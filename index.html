@@ -684,24 +684,6 @@ body.touch #h-top{padding-top:calc(var(--sat) + 8px)}
 }
 
 /* ---- ATOMIC BREATH: unlock takeover (js/nukeui.js) and the hazard-glow button ---- */
-#nk-un{position:fixed;inset:0;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh}
-#nk-un .nk-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(198,255,0,.22),rgba(10,12,0,.78) 62%,rgba(0,0,0,.9));animation:nkvig 2.6s ease-out both}
-#nk-un .nk-rays{position:absolute;left:50%;top:42%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(rgba(216,255,58,.16) 0 7deg,rgba(0,0,0,0) 7deg 20deg);animation:nkspin 9s linear infinite,nkfade 2.6s ease-out both;mix-blend-mode:screen}
-#nk-un .nk-sym{position:relative;width:min(34vmin,260px);height:min(34vmin,260px);filter:drop-shadow(0 0 22px #c6ff00) drop-shadow(0 0 60px rgba(198,255,0,.7));animation:nksym .7s cubic-bezier(.2,1.7,.4,1) both}
-#nk-un .nk-sym svg{width:100%;height:100%;animation:nkspin 4s linear infinite}
-#nk-un .nk-txt{position:relative;text-align:center;max-width:min(92vw,820px);padding:0 4vw}
-#nk-un .nk-k{font-family:var(--disp);font-weight:900;font-style:italic;letter-spacing:.32em;font-size:clamp(12px,2vmin,18px);color:#efffb0;text-shadow:0 0 12px #c6ff00;animation:nkin .5s .25s both}
-#nk-un .nk-t{font-family:var(--disp);font-weight:900;font-style:italic;font-size:clamp(40px,10vmin,104px);line-height:.95;color:#f4ffc8;-webkit-text-stroke:2px #1d2400;text-shadow:0 0 18px #c6ff00,0 0 48px rgba(198,255,0,.8),0 6px 0 #1d2400;animation:nkburn .9s .35s cubic-bezier(.2,1.5,.4,1) both,nkflick 2.2s 1.2s steps(2) infinite}
-#nk-un .nk-s{margin-top:1.4vh;font-weight:800;font-size:clamp(13px,2.2vmin,20px);color:#fff;text-shadow:0 2px 0 #000,0 0 10px #000;animation:nkin .6s .8s both}
-#nk-un .nk-s b{color:#d8ff3a}
-#nk-un.out .nk-vig,#nk-un.out .nk-rays,#nk-un.out .nk-txt{transition:opacity .5s;opacity:0}
-@keyframes nkvig{0%{opacity:0;background-color:#fff}12%{opacity:1}100%{opacity:1}}
-@keyframes nkfade{0%{opacity:0}30%{opacity:1}}
-@keyframes nkspin{to{transform:rotate(360deg)}}
-@keyframes nksym{0%{transform:scale(3.2) rotate(-90deg);opacity:0}100%{transform:none;opacity:1}}
-@keyframes nkin{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
-@keyframes nkburn{0%{opacity:0;transform:scale(1.8);filter:blur(10px) brightness(3)}100%{opacity:1;transform:none;filter:none}}
-@keyframes nkflick{0%,100%{opacity:1}50%{opacity:.86}}
 .slot[data-id=roar]:not(.locked){transform:scale(1.16);margin:0 7px}
 .slot[data-id=roar] .sl-t{position:relative}
 .slot[data-id=roar]:not(.locked) .sl-t{background-image:repeating-linear-gradient(135deg,rgba(216,255,58,.10) 0 7px,rgba(0,0,0,0) 7px 14px)}
@@ -715,6 +697,33 @@ body.touch #h-top{padding-top:calc(var(--sat) + 8px)}
 @keyframes nkland{0%{filter:brightness(3)}40%{transform:scale(1.45)}100%{filter:none}}
 #t-arc .tb[data-a=roar]{box-shadow:0 0 0 2px rgba(216,255,58,.7),0 0 16px 3px rgba(198,255,0,.45)}
 #t-arc .tb[data-a=roar] i{color:#d8ff3a}
+
+/* Atomic Breath unlock moment: the world drains to a dark black-and-white, the HUD keeps its colour */
+#c{transition:filter 1.2s ease}
+body.nk-moment #c{filter:grayscale(1) contrast(1.45) brightness(.5);transition:filter .35s ease-out}
+body.nk-back #c{transition:filter 1.3s ease-in}
+/* the trefoil behind the icon: faint, turning slowly when the breath is ready */
+.slot[data-id=roar]:not(.locked) .sl-t::before{content:"";position:absolute;inset:8%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='%23d8ff3a'%3E%3Cpath d='M0,-9 L-20.8,-37 A43,43 0 0 1 20.8,-37 Z'/%3E%3Cpath transform='rotate(120)' d='M0,-9 L-20.8,-37 A43,43 0 0 1 20.8,-37 Z'/%3E%3Cpath transform='rotate(240)' d='M0,-9 L-20.8,-37 A43,43 0 0 1 20.8,-37 Z'/%3E%3Ccircle r='7.5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.16;pointer-events:none}
+.slot[data-id=roar].ready:not(.locked) .sl-t::before{opacity:.3;animation:nkspin 9s linear infinite}
+.slot[data-id=roar] .cdn{color:#efffb0;text-shadow:var(--ol),0 0 10px rgba(198,255,0,.8)}
+#t-arc .tb[data-a=roar]{position:relative}
+#t-arc .tb[data-a=roar]::before{content:"";position:absolute;inset:6%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='%23d8ff3a'%3E%3Cpath d='M0,-9 L-20.8,-37 A43,43 0 0 1 20.8,-37 Z'/%3E%3Cpath transform='rotate(120)' d='M0,-9 L-20.8,-37 A43,43 0 0 1 20.8,-37 Z'/%3E%3Cpath transform='rotate(240)' d='M0,-9 L-20.8,-37 A43,43 0 0 1 20.8,-37 Z'/%3E%3Ccircle r='7.5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.18;pointer-events:none;animation:nkspin 9s linear infinite}
+/* just unlocked: pop, spinning radiation ring, UNLOCKED tag */
+.sl-t.nk-new,.tb.nk-new{animation:nknewt 1.1s cubic-bezier(.2,1.7,.4,1) both;z-index:3}
+.sl-t.nk-new::before,.tb.nk-new::before{opacity:.9!important;inset:-38%!important;animation:nkspin 2.4s linear infinite!important;filter:drop-shadow(0 0 8px #c6ff00)}
+.sl-t.nk-new::after{opacity:1!important;animation:nkrdy .6s ease-in-out infinite!important}
+.nk-call{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 11px 6px;border-radius:10px;background:#151505;border:2px solid #d8ff3a;box-shadow:0 0 18px rgba(198,255,0,.6),0 4px 0 rgba(0,0,0,.35);animation:nkcall .5s cubic-bezier(.2,1.6,.4,1) both}
+.nk-call::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#d8ff3a}
+.nk-call b{font-family:var(--disp);font-style:italic;font-weight:900;font-size:15px;letter-spacing:.08em;color:#e8ff7a;text-shadow:0 0 10px #c6ff00}
+.nk-call span{font-weight:800;font-size:11px;letter-spacing:.06em;color:#fff;text-transform:uppercase;opacity:.85}
+.nk-call.fx{position:fixed;bottom:auto;transform:translate(-50%,-100%);z-index:70;animation:nkcallf .5s cubic-bezier(.2,1.6,.4,1) both}
+.nk-call.fx.out{transform:translate(-50%,-100%) translateY(6px)}
+@keyframes nkcallf{0%{opacity:0;transform:translate(-50%,-100%) translateY(10px) scale(.7)}100%{opacity:1;transform:translate(-50%,-100%)}}
+.nk-call.out{transition:opacity .45s,transform .45s;opacity:0;transform:translateX(-50%) translateY(6px)}
+@keyframes nkspin{to{transform:rotate(360deg)}}
+@keyframes nknewt{0%{transform:scale(.6);filter:brightness(3)}45%{transform:scale(1.45)}100%{transform:none;filter:none}}
+.tb.nk-new{animation-name:nknewt}
+@keyframes nkcall{0%{opacity:0;transform:translateX(-50%) translateY(10px) scale(.7)}100%{opacity:1;transform:translateX(-50%)}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 </head>
