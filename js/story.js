@@ -6,6 +6,7 @@
 import { SEA } from './world.js';
 import { Police } from './police.js';
 import { Hospital } from './story_hospital.js';   /* STORY:hospital */
+import { Cosmic, PLANETS, SUN_R, UNI_R, lastRival } from './story_cosmic.js';   /* STORY:cosmic */
 
 const KEY = 'dm_story';
 const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
@@ -43,8 +44,18 @@ export const CHAPTERS = [
   { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: false },
   { id: 'isles', n: 10, act: 'ACT V · THREE TITANS', title: 'ISLES AND SEAS', sub: 'The world is getting smaller.', ready: false },
   { id: 'world', n: 11, act: 'ACT V · THREE TITANS', title: 'WORLDBREAKER', sub: 'Only two of you can leave the Earth.', ready: false },
-  { id: 'solar', n: 12, act: 'ACT VI · COSMIC', title: 'SOLAR FEAST', sub: 'The Sun is just big enough.', ready: false },
-  { id: 'horizon', n: 13, act: 'ACT VI · COSMIC', title: 'EVENT HORIZON', sub: 'Eat everything.', ready: false },
+  { id: 'solar', n: 12, act: 'ACT VI · COSMIC', title: 'SOLAR FEAST', sub: 'The Sun is just big enough.', ready: true,   /* STORY:cosmic chapter logic in js/story_cosmic.js */
+    cfg: { startTier: 4, cosmic: true, mood: 'night', military: false, get rivals() { return [{ pal: lastRival(), diff: 'normal' }]; } },
+    goals: [{ id: 'planets', text: 'Eat planets', n: 3, test: (k) => !!k && PLANETS.includes(k.name) }, { id: 'size', text: 'Grow big enough for the Sun', R: SUN_R },
+      { id: 'sun', text: 'Swallow the Sun', fn: (st) => (st.cosmic ? st.cosmic.goal('sun') : { ok: false, txt: '' }) }],
+    tip: 'Planets are marbles now. Keep away from your rival while it is bigger, then grow big enough to swallow the Sun at the centre.',
+    done: 'With a star burning inside you, you are big enough to take on the last kaiju.' },
+  { id: 'horizon', n: 13, act: 'ACT VI · COSMIC', title: 'EVENT HORIZON', sub: 'Eat everything.', ready: true,   /* STORY:cosmic */
+    cfg: { startTier: 5, cosmic: true, mood: 'night', military: false, get rivals() { return [{ pal: lastRival(), diff: 'normal' }]; } },
+    goals: [{ id: 'rival', text: 'Eat the last kaiju', fn: (st) => (st.cosmic ? st.cosmic.goal('rival') : { ok: false, txt: '' }) }, { id: 'size', text: 'Grow big enough for the Universe', R: UNI_R },
+      { id: 'uni', text: 'Swallow THE UNIVERSE', n: 1, test: (k) => !!k && k.name === 'The Universe' }],
+    tip: 'Your rival is smaller than you now. Hunt it down before it grows, then eat the stars, the galaxies, and the Universe at the centre.',
+    done: 'There is nothing left.' },
 ];
 export const chapter = (id) => CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
 export function progress() { try { const p = JSON.parse(localStorage.getItem(KEY) || '{}'); return { done: Array.isArray(p.done) ? p.done : [], seen: !!p.seen }; } catch (e) { return { done: [], seen: false }; } }
@@ -72,6 +83,7 @@ export class Story {
   // ------------------------------------------------------------------ start: prologue (chapter 1, first time or always?) + title card
   begin() {
     const g = this.g; if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity();
+    if (this.ch.cfg && this.ch.cfg.cosmic && !this.cosmic) { try { this.cosmic = new Cosmic(g, this); } catch (e) { console.error('cosmic', e); } }   /* STORY:cosmic */
     if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
     if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
     this.ui(); const p = progress(), first = this.ch.n === 1;
@@ -90,16 +102,16 @@ export class Story {
     if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; this.draw();
   }
-  remove() { this.gone = true; if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  remove() { this.gone = true; if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
     const rows = ch.goals.map((gl) => { const s = this.goalState(gl); const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}"><i>${s.ok ? '✔' : '○'}</i><span>${gl.text}</span><b>${right}</b></div>`; }).join('');
-    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div>${rows}${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}`; if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
+    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div>${rows}${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}${this.cosmic ? this.cosmic.hud() : '' /* STORY:cosmic */}`; if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
   }
   /** an eaten entity (destroy.js -> Monster.gain) */
   onEat(e) {
-    if (this.done) return; if (this.police) this.police.onEat(e); if (this.hosp) this.hosp.onEat(e); /* STORY:hospital */ const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
+    if (this.done) return; if (this.police) this.police.onEat(e); if (this.hosp) this.hosp.onEat(e); /* STORY:hospital */ if (this.cosmic) this.cosmic.onEat(e); /* STORY:cosmic */ const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
   }
   toast(gl) { const h = this.g.hud; if (h && h.toast) h.toast(gl.optional ? 'BONUS' : 'GOAL', gl.text, 'tier'); if (this.g.audio) this.g.audio.play('levelup', null, null, 0.7); }
   /** game.checkEnd: the chapter's end check (defeat stays with the game) */
@@ -107,6 +119,7 @@ export class Story {
     const g = this.g, P = g.player; if (!P || this.done || g.ended) return; this.t += dt;
     if (this.hosp) this.hosp.tick(dt); /* STORY:hospital */
     if (this.police) { this.police.tick(dt); if (this.police.captured) return g.end('defeat', 'The police cornered you. Chapter failed.'); }
+    if (this.cosmic) this.cosmic.tick(dt);   /* STORY:cosmic */
     for (const gl of this.ch.goals) if (gl.R) { const ok = P.R >= gl.R; if (ok && !this.got[gl.id]) { this.got[gl.id] = true; this.toast(gl); } }
     if ((this.dt = (this.dt || 0) + dt) > 0.2) { this.dt = 0; this.draw(); }
     if (this.ch.goals.every((gl) => gl.optional || this.goalState(gl).ok) && !(g.cine && g.cine.active)) this.complete();
@@ -148,6 +161,7 @@ export class Story {
   /** game.end -> the chapter's closing scene (victory only; a defeat uses the game's own) */
   outro(kind) {
     const g = this.g, ch = this.ch, nx = nextOf(ch.id); if (kind !== 'victory' || !g.cine) return null;
+    if (this.cosmic) { const c = this.cosmic.outro(kind); if (c) return c; }   /* STORY:cosmic the finale: supernova, black hole, credits, menu */
     const shots = [{ dur: 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },
       on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 2.7, do: 'caption', text: ch.done || (nx ? `Next: ${nx.title}` : ''), dur: 1.8 }] }];
     return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
