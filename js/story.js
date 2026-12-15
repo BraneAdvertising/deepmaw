@@ -25,7 +25,7 @@ export const CHAPTERS = [
     tip: 'Dogs bite and people kick while they are bigger than you. Grow, then turn the tables.',
     done: 'Somebody called the police about "a thing on the beach".' },
   { id: 'wanted', n: 3, act: 'ACT II · HIDE', title: 'MOST WANTED', sub: 'The police are looking for you.', ready: true,
-    cfg: { startR: 0.76, mood: 'night', military: false, police: true },
+    cfg: { startR: 0.76, mood: 'night', military: false, police: true, startIn: 'city' },
     goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', text: 'Grow to 3.7 m', R: 1.6 },
       { id: 'shake', text: 'Lose the police', fn: (st) => { const p = st.police, rest = st.ch.goals.every((x) => x.id === 'shake' || x.optional || st.goalState(x).ok); return { ok: !!p && rest && p.heat <= 0, txt: p ? (p.heat <= 0 ? 'clear' : 'not yet') : '' }; } }],
     tip: 'Stay out of their torch beams. Break their line of sight, or dive into the sea, and the heat cools. Grow before you bite them.',
@@ -71,11 +71,19 @@ export class Story {
   constructor(g) { this.g = g; this.ch = chapter(g.cfg.story); this.cnt = {}; this.got = {}; this.done = false; this.el = null; this.t = 0; }
   // ------------------------------------------------------------------ start: prologue (chapter 1, first time or always?) + title card
   begin() {
-    const g = this.g; if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
+    const g = this.g; if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity();
+    if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
     if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
     this.ui(); const p = progress(), first = this.ch.n === 1;
     const card = () => this.card();
     if (first && g.cine) { this.prologue().then(() => { if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); }); } else card();
+  }
+  /** chapters set downtown: the hero starts on a back-street corner part way into the city instead of wading in from the sea */
+  startInCity() {
+    const g = this.g, P = g.player, c = g.city, ns = c && c.nodeList; if (!P || !ns || !ns.length) return; const cx = c.center ? c.center.x : 0, cz = c.center ? c.center.z : 0;
+    let far = 0; for (const n of ns) far = Math.max(far, Math.hypot(n.x - cx, n.z - cz)); const a = Math.atan2(P.x - cx, P.z - cz), want = 0.5 * far;
+    let best = null, bd = 1e18; for (const n of ns) { if (n.adj.length < 3) continue; const r = Math.hypot(n.x - cx, n.z - cz), da = Math.abs(Math.atan2(Math.sin(Math.atan2(n.x - cx, n.z - cz) - a), Math.cos(Math.atan2(n.x - cx, n.z - cz) - a))), sc = Math.abs(r - want) + da * want; if (sc < bd) { bd = sc; best = n; } }
+    if (!best) return; const o = 14 / 2 + 1.6, x = best.x + o, z = best.z + o; P.x = x; P.z = z; try { P.y = g.ents.groundY(x, z); } catch (e) { /* keep */ } P.vx = P.vz = 0; P.yaw = Math.atan2(cx - x, cz - z); P.intro = 0; P.invuln = 1.2; if (P.model && P.model.group) P.model.group.visible = true;   /* no rise-from-the-sea intro on a street corner */
   }
   ui() {
     if (typeof document === 'undefined') return;

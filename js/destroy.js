@@ -525,7 +525,7 @@ export class Destruction {
   }
   // an entity destroyed (not eaten) by a blast: counted as destroyed in the world %, a share of its mass for the culprit
   killEntity(e, by, frac, fx) {
-    const G = this.game; if (!e.alive || e.abs) return; G.eatenMass += e.mass; G.stats.items++; if (by && by.alive && frac > 0) { by.gain(e.mass * frac, e.cat, 1, e); if (by.isPlayer && G.story) G.story.onEat(e); }
+    const G = this.game; if (!e.alive || e.abs) return; G.eatenMass += e.mass; G.stats.items++; if (by && by.alive && frac > 0) { by.gain(e.mass * frac, e.cat, 1, e); }
     if (fx) { G.fx.flash(e.x, e.y + e.size * 0.3, e.z, Math.max(1.5, e.size), 0xffd890); G.fx.fire(e.x, e.y, e.z, Math.max(0.8, e.size * 0.35), 2); }
     const br = this.boomR(e); if (br && !e.boomQ && e.size < 40) { e.boomQ = true; this.explQ.push({ t: 0.05, x: e.x, y: e.y + e.size * 0.4, z: e.z, R: br * this.rs(by), power: 1, by, e: null, h: this.huskRec(e) }); }
     G.ents.remove(e);
