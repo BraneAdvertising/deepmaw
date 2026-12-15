@@ -132,7 +132,7 @@ export class Story {
       { dur: 5.2, ease: 'out', shake: 1, cam: { from: wide(15, 33), to: wide(24, 50) }, on: [{ t: 0, do: 'fn', fn: blast }, { t: 2.8, do: 'caption', text: 'The test was a success, they said.', dur: 2.2 }] },
       { dur: 1.3, ease: 'linear', cam: wide(24, 50), on: [{ t: 0, do: 'fade', to: 'black', dur: 1.1 }] },
       { dur: 5.4, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 9, 3], look: { at: 'hero', off: [0, 0.4, 0] }, fov: 40 }, to: { at: 'hero', orbit: [0.2, 5, 1.4], look: { at: 'hero', off: [0, 0.5, 0] }, fov: 42 } },
-        on: [{ t: 0, do: 'fn', fn: () => bw(false) }, { t: 0, do: 'fade', to: 'none', dur: 1.4 }, { t: 0.6, do: 'caption', text: 'Nobody looked down.', dur: 2 }, { t: 1.4, do: 'ring', who: 'hero', size: 3 }, { t: 1.4, do: 'flash', who: 'hero', size: 4, col: 0x9ff0ff }, { t: 1.5, do: 'sfx', name: 'grow', who: 'hero' }, { t: 2.8, do: 'card', title: 'DEEPMAW', sub: 'spawn of the trench', dur: 2.4, style: 'cosmic' }] },
+        on: [{ t: 0, do: 'fn', fn: () => bw(false) }, { t: 0, do: 'fade', to: 'none', dur: 1.4 }, { t: 0.6, do: 'caption', text: 'Nobody looked down.', dur: 2 }, { t: 1.4, do: 'ring', who: 'hero', size: 3 }, { t: 1.4, do: 'flash', who: 'hero', size: 4, col: 0x9ff0ff }, { t: 1.5, do: 'sfx', name: 'tier', who: 'hero' }, { t: 2.8, do: 'card', title: 'DEEPMAW', sub: 'spawn of the trench', dur: 2.4, style: 'cosmic' }] },
     ];
     return g.cine.play({ id: 'story-prologue', letterbox: true, skippable: true, skipAfter: 1, shots, onEnd: () => bw(false) }, { actors: { hero: P }, unit: 1 });
   }

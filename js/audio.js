@@ -493,6 +493,8 @@ export class GameAudio {
     if (this.last[name] && now - this.last[name] < q[0]) return; if (this.voices >= this.cap * 0.6) return;
     if (name === 'scream' && this.smp && this.smp.scream) { const P = ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4'].filter((k) => this.smp[k] && k !== this.last.screamK), k = P[(Math.random() * P.length) | 0];   // recorded men and women, never the same one twice running
       if (now - (this.last.screamS || 0) > 0.7 && this.sample(k, x, z, 0.5 * vol * Math.min(1, Math.pow(3 / (this.cam.R || 1), 1.3)), 0.94 + Math.random() * 0.12, 0, Math.min(4, this.smp[k].duration))) { this.last.screamS = now; this.last.screamK = k; } return; }
+    if (name === 'sirenPolice' && this.smp && this.smp.police) { if (now - (this.last.sirenS || 0) < 2.5) return; if (this.sample('police', x, z, 0.9 * Math.max(0.5, vol), 1, 0, Math.min(5.3, this.smp.police.duration), 140)) this.last.sirenS = now; return; }   /* STORY: a police cruiser always sounds like one */
+    if (name === 'sirenPolice') return this.play('siren', x, z, vol, R, src);
     if (name === 'siren' && this.smp && (this.smp.police || this.smp.ambulance)) {   // recorded police / ambulance sirens: each responder is its own source, fainter with distance and with the monster's size
       if (now - (this.last.sirenS || 0) < 2.5 || (x != null && Math.hypot(x - this.cam.x, z - this.cam.z) > 320 + 20 * (this.cam.R || 1))) return;
       const amb = this.smp.ambulance && (!this.smp.police || Math.random() < 0.4), k = amb ? 'ambulance' : 'police', dur = amb ? 8 : Math.min(5.3, this.smp.police.duration);

@@ -265,7 +265,7 @@ export class Police {
     this.dispT -= dt; const want = this.heat < 0.3 ? 0 : Math.min(this.o.maxCars || 4, Math.ceil(this.heat - 0.2)), active = this.cars.filter((c) => c.st === 'drive' || c.st === 'parked').length;
     if (want > active && this.dispT <= 0 && this.lk) { this.dispT = 9; this.dispatch(); }
     // siren: the nearest moving cruiser
-    this.sirenT -= dt; if (this.sirenT <= 0) { let best = null, bd = 1e9; for (const c of this.cars) if (c.lights && (c.st === 'drive' || c.st === 'parked' && this.heat >= 2)) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = c; } } if (best && bd < 400 && g.audio) { this.sirenT = 5.2; g.audio.play('siren', best.x, best.z, 0.7, 1); } else this.sirenT = 1; }
+    this.sirenT -= dt; if (this.sirenT <= 0) { let best = null, bd = 1e9; for (const c of this.cars) if (c.lights && (c.st === 'drive' || c.st === 'parked' && this.heat >= 2)) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = c; } } if (best && bd < 400 && g.audio) { this.sirenT = 5.2; g.audio.play('sirenPolice', best.x, best.z, 0.7, 1); } else this.sirenT = 1; }
     // tidy: cars that left, officers gone
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.st === 'gone') { this.group.remove(c.m.root); this.cars.splice(i, 1); for (const cop of c.cops) cop.dead = true; } }
     this.cops = this.cops.filter((c) => !c.dead);

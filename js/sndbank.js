@@ -15,7 +15,7 @@ export const BANK = {
   },
   /** at the start of a match: the files this match can use (its monsters, its mode) */
   prep(g) {
-    if (!this.ctx) return; const surv = g.cfg && g.cfg.mode === 'survival'; for (const n of COMMON) this.want(n); if (surv) for (const n of SURV) this.want(n);
+    if (!this.ctx) return; const surv = g.cfg && g.cfg.mode === 'survival'; for (const n of COMMON) this.want(n); if (surv) for (const n of SURV) this.want(n); if (g.cfg && g.cfg.story) for (const n of ['spot_near', 'spot_mid', 'spot_far', 'lost_you']) this.want(n);   /* STORY: the police chapters reuse the spotted / lost stings */
     for (const m of g.monsters || []) for (const n of SPECIES[m.palKey] || []) this.want(n);
     this.loadTrack(surv ? 'mus_survival' : 'mus_small'); this.survS = null;
   },
