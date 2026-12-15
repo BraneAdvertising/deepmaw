@@ -26,6 +26,7 @@ import { showNukeUnlock } from './nukeui.js';
 import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
 import { formOfR } from './monster.js';
+import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
@@ -389,8 +390,8 @@ export class Game {
   }
   swallow(a, o) {
     if (o.swallowed) return; if (this.net && this.net.guest && !this.net.allowSwallow) return; /* online guest: swallows come from the host's PC */ o.swallowed = true; o.alive = false; o.in.x = o.in.z = 0; if (o.human) o.deathMsg = `${a.name} swallowed you whole.`; this.stats.kills += a.isPlayer ? 1 : 0; a.kills++;
-    a.massTarget += o.mass * 0.9; a.score += o.mass; this.swallowAnims.push({ m: o, by: a, t: 0, sx: o.x, sy: o.y, sz: o.z, s0: o.R });
-    this.fx.flash(a.mouthPos.x, a.mouthPos.y, a.mouthPos.z, a.R * 3, 0xffe8c0); this.fx.ring(a.x, a.y + 0.5, a.z, a.R * 5, a.pal.glowHex, 0.9); this.sfx('swallow', a.x, a.z, 1, a.R); this.sfx('roar', a.x, a.z, 1, a.R); a.roarT = 1.2; a.eatT = 1;
+    a.massTarget += o.mass * 0.9; a.score += o.mass; this.swallowAnims.push(swallowAnim(this, a, o));   /* ---- EAT FX ---- clamp, lift, shake, gulp (eatfx.js) */
+    this.fx.flash(a.mouthPos.x, a.mouthPos.y, a.mouthPos.z, a.R * 3, 0xffe8c0); this.fx.ring(a.x, a.y + 0.5, a.z, a.R * 5, a.pal.glowHex, 0.9); this.sfx('chomp', a.x, a.z, 1, a.R); a.eatT = 1; /* ---- EAT FX ---- the swallow sound plays at the gulp and the roar after it (swallowTick) */
     if (a.isPlayer || o.isPlayer) { this.fx.addShake(1.3); this.hud.feel?.swallowed(this, a, o); }
     this.hud.toast(a.isPlayer ? `${o.name} DEVOURED` : `${a.name} DEVOURED ${o.isPlayer ? 'YOU' : o.name}`, a.isPlayer ? 'You swallowed your rival whole' : '', 'swallow');
   }
@@ -535,9 +536,7 @@ export class Game {
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
     // swallow animations
     for (let i = this.swallowAnims.length - 1; i >= 0; i--) {
-      const s = this.swallowAnims[i]; s.t += dt / 0.9; const u = Math.min(1, s.t), g = s.m.model.group, mp = s.by.mouthPos, e = u * u * (3 - 2 * u);
-      g.position.set(lerp(s.sx, mp.x, e), lerp(s.sy, mp.y, e), lerp(s.sz, mp.z, e)); g.scale.setScalar(Math.max(0.001, s.s0 * (1 - e * 0.97))); g.rotation.z += dt * 8; g.rotation.y += dt * 3;
-      if (u >= 1) { g.visible = false; this.swallowAnims.splice(i, 1); }
+      if (swallowTick(this, this.swallowAnims[i], dt)) this.swallowAnims.splice(i, 1);   /* ---- EAT FX ---- */
     }
     // world sim
     const live = this.liveMons(); let maxR = 1; for (const m of live) maxR = Math.max(maxR, m.R);
