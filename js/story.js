@@ -76,7 +76,7 @@ export class Story {
     if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
     this.ui(); const p = progress(), first = this.ch.n === 1;
     const card = () => this.card();
-    if (first && g.cine) { this.prologue().then(() => { if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); }); } else card();
+    if (first && g.cine) { this.prologue().then(() => { if (this.gone) return; /* quit or restarted during the prologue */ if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); }); } else card();
   }
   /** chapters set downtown: the hero starts on a back-street corner part way into the city instead of wading in from the sea */
   startInCity() {
@@ -90,7 +90,7 @@ export class Story {
     if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; this.draw();
   }
-  remove() { if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  remove() { this.gone = true; if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;

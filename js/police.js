@@ -24,8 +24,11 @@ function markTex(ch, col) {
   x.fillStyle = col; x.font = '900 42px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 32, 35); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+/** frees a cruiser's own buffers (its body, doors, wheels, light bar and lamp colours; the shared figure material stays) */
+function freeCar(m) { m.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); m.red.dispose(); if (m.blue !== m.red) m.blue.dispose(); }
+
 class Cop {
-  constructor(P, car, side, i) { this.P = P; this.car = car; this.side = side; this.h = buildHuman({ kind: 'police', seed: 11 + i * 7, beam: true }); this.h.night = P.night; this.e = null; this.st = 'car'; this.k = 0; this.aware = 0; this.sees = false; this.fireT = 1; this.aimT = 0; this.route = null; this.goal = null; this.stuckT = 0; this.lx = 0; this.lz = 0; this.dead = false; this.inCar = true; this.sayT = 0; this.name = 'Officer'; this.R = 0.8; this.mark = null; this.searchT = 0; this.losT = 0; }
+  constructor(P, car, side, i) { this.P = P; this.car = car; this.side = side; this.h = buildHuman({ kind: 'police', seed: 11 + i * 7, beam: true }); this.h.night = P.night; this.e = null; this.st = 'car'; this.k = 0; this.aware = 0; this.sees = false; this.fireT = 1; this.aimT = 0; this.route = null; this.goal = null; this.stuckT = 0; this.lx = 0; this.lz = 0; this.dead = false; this.inCar = true; this.sayT = 0; this.name = 'Officer'; this.R = 0.8; this.mark = null; this.searchT = 0; this.losT = 0; this.goT = 0; }
   get alive() { return !this.dead && !!this.e && this.e.alive; }
   get x() { return this.e ? this.e.x : this.car.x; } get z() { return this.e ? this.e.z : this.car.z; } get y() { return this.e ? this.e.y : this.car.y; }
   get yaw() { return this.e ? this.e.yaw : this.car.yaw; } set yaw(v) { if (this.e) this.e.yaw = v; }
@@ -47,9 +50,9 @@ export class Police {
   warm() {
     const g = this.g; if (!g.renderer || !g.camera) return; const h = buildHuman({ kind: 'police', beam: true }), c = buildCar('police'), tmp = new THREE.Group(); h.beam.visible = true; h.torch.visible = true; if (h.gun) h.gun.visible = true; tmp.add(h.root, c.root);
     if (this.markMat) { const s = new THREE.Sprite(this.markMat.q); tmp.add(s); }
-    tmp.position.set(g.camera.position.x, -500, g.camera.position.z); g.scene.add(tmp); try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* compile is best effort */ } g.scene.remove(tmp);
+    tmp.position.set(g.camera.position.x, -500, g.camera.position.z); g.scene.add(tmp); const r = g.renderer, prev = r.getRenderTarget(); try { if (g.composer && g.composer.readBuffer) r.setRenderTarget(g.composer.readBuffer); r.compile(tmp, g.camera, g.scene); } catch (e) { /* compile is best effort */ } finally { r.setRenderTarget(prev); } g.scene.remove(tmp);   /* programs for the composer's render target (no tone mapping), the state the scene is drawn in */
   }
-  dispose() { for (const c of this.cops) if (c.e && c.e.alive) { c.e.cg = null; this.g.ents.remove(c.e); } this.cops.length = 0; if (this.group.parent) this.group.parent.remove(this.group); }
+  dispose() { for (const c of this.cops) if (c.e && c.e.alive) { c.e.cg = null; this.g.ents.remove(c.e); } this.cops.length = 0; for (const c of this.cars) freeCar(c.m); this.cars.length = 0; for (const t of this.tracers) { t.geometry.dispose(); t.material.dispose(); } if (this.markMat) for (const m of [this.markMat.q, this.markMat.x]) { if (m.map) m.map.dispose(); m.dispose(); } if (this.group.parent) this.group.parent.remove(this.group); }
   say(s) { this.radio.unshift({ s, t: this.t }); this.radio.length = Math.min(this.radio.length, 3); this.radioSfx(); }
   level() { return this.heat < 0.3 ? 0 : Math.max(1, Math.min(5, Math.floor(this.heat + 0.5))); }
 
@@ -102,6 +105,7 @@ export class Police {
     const T = wp[c.pi], last = c.pi === wp.length - 1, dx = T.x - c.x, dz = T.z - c.z, d = Math.hypot(dx, dz);
     if (!last && d < 7.5) { c.pi++; return false; }
     if (last && d < 0.9) { c.spd = Math.max(0, c.spd - 12 * dt); if (c.spd < 0.3) { c.pi++; c.spd = 0; return true; } }
+    if (last && (c.lastT = (c.lastT || 0) + dt) > 12) { c.pi++; c.spd = 0; return true; }   /* failsafe: could not reach the kerb spot (blocked by a stopped vehicle, or circling it): park here */
     let ax = T.x, az = T.z; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     if (c.ov > 0) { c.ov -= dt; if (!last) { ax += fz * 2 * LANE; az -= fx * 2 * LANE; } }   /* passing: aim one lane to the left (left of heading = (cos, -sin)) */
     const want = Math.atan2(ax - c.x, az - c.z), turn = angD(c.yaw, want), rate = Math.min(2.0, 0.3 + c.spd / 5);
@@ -123,15 +127,16 @@ export class Police {
     if (c.st === 'drive' && this.heat < 0.3 && c.cops.every((x) => x.st === 'car')) { this.leave(c); }   /* called off on the way */
     else if (c.st === 'drive') { if (this.driveCar(c, dt)) { c.st = 'parked'; c.k = 0; for (const cop of c.cops) if (cop.inCar && !cop.dead) { cop.st = 'exit'; cop.k = -0.25 - 0.35 * (cop.side < 0 ? 1 : 0); } } }
     else if (c.st === 'parked') {
-      c.spd = 0; const live = c.cops.filter((x) => !x.dead);
+      c.spd = 0; const live = c.cops.filter((x) => !x.dead); if (!live.length) { c.st = 'empty'; return this.poseC(c, dt); }   /* both officers eaten: an abandoned cruiser, no longer an active unit (it used to block every later dispatch) */
       if (live.length && live.every((x) => x.st === 'car')) { if (this.heat < 0.3) this.leave(c); else if (this.lk && Math.hypot(this.lk.x - c.x, this.lk.z - c.z) > 70) this.redrive(c); else if (c.k > 2) { c.k = 0; for (const x of live) { x.st = 'exit'; x.k = -0.2 - 0.35 * (x.side < 0 ? 1 : 0); } } }
     } else if (c.st === 'leave') { this.driveCar(c, dt); if (c.pi >= c.wps.length || (P && Math.hypot(P.x - c.x, P.z - c.z) > 260)) c.st = 'gone'; }
-    c.m.root.position.set(c.x, c.y, c.z); c.m.root.rotation.y = c.yaw; poseCar(c.m, dt, c.spd, c.steer, c.lights, this.t + c.id * 0.37);
+    this.poseC(c, dt);
   }
-  redrive(c) { const path = this.bfs(this.nearestNode(c.x, c.z), this.nearestNode(this.lk.x, this.lk.z)); if (!path) return; c.wps = this.waypoints(path, this.lk.x, this.lk.z); c.pi = 0; c.st = 'drive'; c.skid = false; this.say(`UNIT ${12 + c.id * 7}: Relocating to the last sighting.`); }
+  poseC(c, dt) { c.m.root.position.set(c.x, c.y, c.z); c.m.root.rotation.y = c.yaw; poseCar(c.m, dt, c.spd, c.steer, c.lights, this.t + c.id * 0.37); }
+  redrive(c) { const path = this.bfs(this.nearestNode(c.x, c.z), this.nearestNode(this.lk.x, this.lk.z)); if (!path) return; c.wps = this.waypoints(path, this.lk.x, this.lk.z); c.pi = 0; c.st = 'drive'; c.skid = false; c.lastT = 0; this.say(`UNIT ${12 + c.id * 7}: Relocating to the last sighting.`); }
   leave(c) {
     const ns = this.nodes(); let far = null; for (let i = 0; i < 30; i++) { const n = ns[(Math.random() * ns.length) | 0]; if (Math.hypot(n.x - c.x, n.z - c.z) > 300) { far = n; break; } }
-    const path = far && this.bfs(this.nearestNode(c.x, c.z), far); c.wps = path ? this.waypoints(path) : []; c.pi = 0; c.st = 'leave'; c.lights = false; c.vmax = 12;
+    const path = far && this.bfs(this.nearestNode(c.x, c.z), far); c.wps = path ? this.waypoints(path) : []; c.pi = 0; c.st = 'leave'; c.lights = false; c.vmax = 12; c.lastT = 0;
   }
 
   // ------------------------------------------------------------------ officers
@@ -143,8 +148,8 @@ export class Police {
   place(cop, x, z, yaw) { const e = cop.e, g = this.g; if (!e || !e.alive) return; e.x = x; e.z = z; e.y = g.ents.groundY(x, z); if (yaw !== undefined) e.yaw = yaw; g.ents.hashMove(e); g.ents.write(e); }
   /** walks toward (gx, gz) at speed v, around buildings (road route when the line is blocked); returns the distance left */
   walk(cop, gx, gz, v, dt) {
-    const e = cop.e; if (!e) return 0; let tx = gx, tz = gz; const D = Math.hypot(gx - e.x, gz - e.z);
-    if (!cop.route || cop.routeFor !== gx + ',' + gz || cop.reT <= 0) { cop.reT = 3; cop.routeFor = gx + ',' + gz; cop.route = null;
+    const e = cop.e; if (!e) return 0; let tx = gx, tz = gz; const D = Math.hypot(gx - e.x, gz - e.z), key = Math.round(gx / 4) * 100003 + Math.round(gz / 4);   /* goal cell (4 m): a moving target does not re-route every frame */
+    if (!cop.route || cop.routeFor !== key || cop.reT <= 0) { cop.reT = 3; cop.routeFor = key; cop.route = null;
       if (D > 6 && this.blocked(e.x, e.z, gx, gz, e.y)) { const p = this.bfs(this.nearestNode(e.x, e.z), this.nearestNode(gx, gz)); if (p) cop.route = p.map((n) => ({ x: n.x, z: n.z })); } }
     cop.reT -= dt;
     if (cop.route && cop.route.length) { const r = cop.route[0]; if (Math.hypot(r.x - e.x, r.z - e.z) < 3 || !this.blocked(e.x, e.z, gx, gz, e.y)) cop.route.shift(); else { tx = r.x; tz = r.z; } }
@@ -212,6 +217,7 @@ export class Police {
     // ---- behaviour
     if (this.heat < 0.3 && cop.st !== 'return') { cop.st = 'return'; cop.route = null; } else if (this.heat >= 0.3 && cop.st === 'return') { cop.st = 'go'; cop.goal = this.lk ? { x: this.lk.x, z: this.lk.z } : { x: e.x, z: e.z }; }
     if (cop.sees && cop.st !== 'return') cop.st = 'engage';
+    if (cop.st !== 'go') cop.goT = 0;
     if (cop.st === 'engage') {
       if (!cop.sees) { cop.st = 'go'; cop.goal = this.lk ? { x: this.lk.x, z: this.lk.z } : { x: e.x, z: e.z }; cop.aimT = 0; }
       else {
@@ -223,7 +229,7 @@ export class Police {
       }
     } else if (cop.st === 'go') {
       if (cop.aware > 0.3 && P) { e.yaw += clamp(angD(e.yaw, toP), -3 * dt, 3 * dt); this.walk(cop, P.x, P.z, 1.1, dt); h.mode = 'walk'; }
-      else { const left = this.walk(cop, cop.goal.x, cop.goal.z, this.heat >= 2 ? 4.6 : 1.8, dt); h.mode = this.heat >= 2 ? 'run' : 'walk'; if (left < 2) { cop.st = 'search'; cop.searchT = 0; cop.sp = null; } }
+      else { const left = this.walk(cop, cop.goal.x, cop.goal.z, this.heat >= 2 ? 4.6 : 1.8, dt); h.mode = this.heat >= 2 ? 'run' : 'walk'; if (left < 2 || (cop.goT += dt) > 30) { cop.st = 'search'; cop.searchT = 0; cop.sp = null; } }
     } else if (cop.st === 'search') {
       cop.searchT += dt; if (!cop.sp || Math.hypot(cop.sp.x - e.x, cop.sp.z - e.z) < 1.5 || cop.k > 7) { const c0 = this.lk || { x: e.x, z: e.z }, a = Math.random() * Math.PI * 2, r = 4 + Math.random() * 16; cop.sp = { x: c0.x + Math.sin(a) * r, z: c0.z + Math.cos(a) * r }; cop.k = 0; cop.pause = 1 + Math.random() * 1.5; }
       if (cop.pause > 0) { cop.pause -= dt; h.mode = 'search'; h.spd = 0; if (cop.aware > 0.3) e.yaw += clamp(angD(e.yaw, toP), -3 * dt, 3 * dt); this.place(cop, e.x, e.z); }
@@ -258,7 +264,7 @@ export class Police {
     for (const cop of this.cops) if (!cop.dead) this.tickCop(cop, dt);
     for (const t of this.tracers) if (t.visible && (t.userData.life -= dt) <= 0) t.visible = false;
     // heat: cools once nobody has seen you for a while
-    const ago = this.t - this.lastSeen, busy = (!this.cars.length && this.heat >= 0.3) || (this.heat >= 0.9 && this.cars.some((c) => c.st === 'drive')) || this.cops.some((c) => c.e && !c.dead && (c.st === 'exit' || c.st === 'go' || (c.st === 'search' && c.searchT < 18)));   /* a report stays hot until officers have been there and searched */
+    const ago = this.t - this.lastSeen, busy = (this.heat >= 0.3 && !this.cars.some((c) => c.st === 'drive' || c.st === 'parked')) || (this.heat >= 0.9 && this.cars.some((c) => c.st === 'drive')) || this.cops.some((c) => c.e && !c.dead && (c.st === 'exit' || c.st === 'go' || (c.st === 'search' && c.searchT < 18)));   /* a report stays hot until officers have been there and searched */
     if (!this.seenNow && !busy && ago > 10 && this.heat > 0) { this.heat = Math.max(0, this.heat - dt * (this.heat > 2 ? 0.07 : 0.05)); }
     const hot = this.heat >= 0.3; if (this.wasHot && !hot) this.onLost(); this.wasHot = hot;
     // dispatch: one cruiser per heat level (max 4), the first after a short delay
@@ -267,7 +273,7 @@ export class Police {
     // siren: the nearest moving cruiser
     this.sirenT -= dt; if (this.sirenT <= 0) { let best = null, bd = 1e9; for (const c of this.cars) if (c.lights && (c.st === 'drive' || c.st === 'parked' && this.heat >= 2)) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = c; } } if (best && bd < 400 && g.audio) { this.sirenT = 5.2; g.audio.play('sirenPolice', best.x, best.z, 0.7, 1); } else this.sirenT = 1; }
     // tidy: cars that left, officers gone
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.st === 'gone') { this.group.remove(c.m.root); this.cars.splice(i, 1); for (const cop of c.cops) cop.dead = true; } }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.st === 'gone') { this.group.remove(c.m.root); freeCar(c.m); this.cars.splice(i, 1); for (const cop of c.cops) cop.dead = true; } }
     this.cops = this.cops.filter((c) => !c.dead);
     // capture: knocked down by gunfire with officers around
     if (P.downed > 0 && this.heat >= 2 && this.cops.some((c) => c.alive && Math.hypot(c.x - P.x, c.z - P.z) < 25)) this.captured = true;
