@@ -376,6 +376,8 @@ export class Cordon extends MilSys {
     for (let k = 0; k < 2 && ns.length; k++) { let n = null; for (let i = 0; i < 20; i++) { const c = ns[(Math.random() * ns.length) | 0]; if (Math.hypot(c.x - P.x, c.z - P.z) > 90) { n = c; break; } } if (!n) continue;
       const sq = { id: this.squads.length + 1, members: [], patrol: true }; for (let i = 0; i < 3; i++) { const tr = this.spawnTrooper(n.x + i * 1.6, n.z + i * 0.8, 0, { st: 'search', squad: sq }); if (tr) { tr.searchT = -60; sq.members.push(tr); } } if (sq.members.length) this.squads.push(sq); }
   }
+  /** objective marker: the way out: just past the nearest checkpoint on the line (a smashed one first) */
+  exitMark() { const P = this.g.player; if (!P || this.out) return null; let best = null, bd = 1e9; for (const b of this.blocks) { const d = Math.hypot(b.x - P.x, b.z - P.z) + (b.broken ? 0 : 60); if (d < bd) { bd = d; best = b; } } let x, z; if (best) { const dx = best.x - this.cx, dz = best.z - this.cz, L = Math.hypot(dx, dz) || 1; x = best.x + dx / L * 26; z = best.z + dz / L * 26; } else { let dx = P.x - this.cx, dz = P.z - this.cz; const L = Math.hypot(dx, dz) || 1; x = this.cx + dx / L * (this.RC + 20); z = this.cz + dz / L * (this.RC + 20); } let y = 0; try { y = this.g.ents.groundY(x, z); } catch (e) { /* sea */ } return { x, y: Math.max(0, y), z, h: 3, label: 'WAY OUT', near: 5 }; }
   squadSpawn() {
     const P = this.g.player, live = this.blocks.filter((b) => !b.broken); let best = null, bd = 1e9;
     for (const b of (live.length ? live : this.blocks)) { const d = Math.hypot(b.x - P.x, b.z - P.z); if (d > 60 && d < bd) { bd = d; best = b; } }

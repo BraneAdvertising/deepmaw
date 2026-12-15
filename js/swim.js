@@ -15,7 +15,7 @@ const HEAD = 1.35;                              /* head height over the feet of 
 
 export class Swimmer {
   constructor(m, g, o = {}) {
-    this.m = m; this.g = g; this.player = !!o.player; this.base = m.speedMul; this.on = false; this.sub = false; this.dive = false; this.depthK = 0; this.pitch = 0;
+    this.m = m; this.g = g; this.player = !!o.player; this.open = o.open || 0; this.openK = o.openK || 0.8; this.base = m.speedMul; this.on = false; this.sub = false; this.dive = false; this.depthK = 0; this.pitch = 0;
     this.lunging = false; this.lungeCd = 0; this.apex = false; this.lungeN = 0; this.grabbed = 0; this.onStrike = o.onStrike || null; this.bubT = 0; this.lastSub = false;
     m.swim = this; m.subm = false;
     const grp = m.model && m.model.group; if (grp) grp.rotation.order = 'YXZ';
@@ -25,12 +25,15 @@ export class Swimmer {
   toggle() { this.dive = !this.dive; return this.dive; }
   /** feet height while swimming at the surface / fully dived, over sea bed height gnd */
   ySurf(R) { return SEA - 0.8 * R; }
-  yDive(R, gnd) { return Math.min(this.ySurf(R), Math.max(gnd + 0.15 * R, SEA - 1.75 * R)); }
+  /** STORY chapter 7 (o.open, metres): past the shallows the sea counts as deep enough for any body, so a monster that has outgrown the real sea bed can still swim and dive there.
+      Open water starts at o.open m of depth, or o.openK x R (0.8: where a swimmer's feet would touch) for the biggest. */
+  eff(R, gnd) { return this.open && SEA - gnd > Math.max(this.open, this.openK * R) ? Math.min(gnd, SEA - 2.3 * R) : gnd; }
+  yDive(R, gnd) { gnd = this.eff(R, gnd); return Math.min(this.ySurf(R), Math.max(gnd + 0.15 * R, SEA - 1.75 * R)); }
   /** can this swimmer hide here (is the water deep enough to get the head under)? */
   canHide(R, gnd) { return this.yDive(R, gnd) + HEAD * R < SEA - 0.02 * R; }
   /** Monster.update -> true when the swimmer owns the vertical motion this frame (else the normal walk / wade / jump code runs) */
   step(m, gnd, floorY, dt) {
-    const R = m.R, depth = SEA - gnd; this.lungeCd = Math.max(0, this.lungeCd - dt);
+    const R = m.R, depth = SEA - this.eff(m.R, gnd); this.lungeCd = Math.max(0, this.lungeCd - dt);
     if (this.lunging) return this.lungeStep(m, gnd, floorY, dt);
     if (m.stompState === 1 || m.vy > 0 || m.downed > 0) { this.leave(m); return false; }   /* a jump / stomp / knock-down plays by the normal rules */
     this.on = this.on ? depth > SWIM_OUT * R : depth > SWIM_IN * R;

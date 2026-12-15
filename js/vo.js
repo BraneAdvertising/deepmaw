@@ -20,19 +20,19 @@
 //   transistor, the old newsreel's optical track. The narrator and FERROX (recorded as a machine) are left as they are.
 
 const AMBIENT = 17, FIRST = 9;          // seconds of play between ambient lines / before the first one
-const SCENES = { 'fort-reveal': 'x1', 'deep-reveal': 'x2', 'fission-outro': 'x3', 'late-stepoff': 'x4' };   // cut-scene id -> its lines
-const WITH = { c6: ['x1'], c7: ['x2'], c8: ['x3'], c11: ['x4'], c1: ['p'] };                                // extra files a chapter needs
+const SCENES = { 'fort-reveal': 'x1', 'fort-retreat': 'x2', 'fission-outro': 'x3', 'late-stepoff': 'x4' };   // cut-scene id -> its lines
+const WITH = { c6: ['x1', 'x2'], c8: ['x3'], c11: ['x4'], c1: ['p'] };                                // extra files a chapter needs
 // script notes that are wired to an event; every other noted line simply takes its turn in the ambient order
 const EVENTS = [[/^an officer eaten$/, 'eat:Police Officer'], [/^after the dog is eaten$/, 'eat:Dog'], [/^a patient eaten/, 'eat:Patient'], [/^a jeep eaten/, 'eat:Jeep'],
   [/^spotted( after growth)?$/, 'spotted'], [/^heat reaches zero$/, 'lost'], [/^(\d+) eaten$/, 'count'], [/^(chapter start|fight start|on entering)$/, 'start'], [/^straight after the line above$/, 'chain'],
   [/^first solid hit$/, 'ferrox:hit'], [/^phase change$/, 'ferrox:phase2'], [/^final phase$/, 'ferrox:phase3'], [/^downed$/, 'ferrox:down'], [/^you charge the breath$/, 'ferrox:charge'], [/^it gets back up$/, 'ferrox:up']];   /* the FERROX fight: StoryFission */
 const CUT_AFTER = { x3: 2 };   /* in a cut-scene the other voices come in after this many narrator lines (x3: FERROX's last words follow "A long one.") */
 /* chapters whose goals are worded too differently from their recorded lines to match by shared words: goal index -> its line (null: none) */
-const PIN = { c7: [/^Ambushes/, null, /^70 meters/], c8: [/staggered/, /destroyed/], c9: [/^276/, null], c10: [/^Islands eaten/, /^Seas crossed/, null], c11: [/^One rival dead/, null, null] };
+const PIN = { c6: [/^Radar/, /^Fuel/, /^Barracks/, /^Hangars/, /^46 meters/, null], c7: [/^Ambushes/, null, /^70 meters/], c8: [/staggered/, /destroyed/], c9: [/^276/, null], c10: [/^Islands eaten/, /^Seas crossed/, null], c11: [/^One rival dead/, null, null] };
 /* goal lines that belong to a moment instead of a goal */
 const MOMENT = [[/^FERROX lost you/, 'hunterlost'], [/is down\. Charge|^Rival down/, 'rivaldown'], [/^Bigger than both/, 'bigger'], [/^Big enough\. Pick/, 'held']];
 /* scenes whose captions are the recorded lines: nothing else is said while one runs */
-const HELD = new Set(['fort-reveal', 'deep-reveal', 'fission-outro', 'late-stepoff', 'story-done', 'story-prologue']);
+const HELD = new Set(['fort-reveal', 'fort-retreat', 'deep-reveal', 'fission-outro', 'late-stepoff', 'story-done', 'story-prologue']);
 /** what a line is heard through ('' = as recorded) */
 function fxKind(r) {
   const v = r.voice, w = r.where || '';

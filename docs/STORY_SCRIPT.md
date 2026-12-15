@@ -283,7 +283,7 @@ R 3 → 8 (7 m → 18 m). The city under a military cordon. Soldiers, jeeps, tan
 
 ## 6 · FORT CALDER
 
-R 8 → 20 (18 m → 46 m). The military base. Ends with the Proto FERROX reveal (cut-scenes 1 and 2).
+R 8 → 20 (18 m → 46 m). The military base. Opens with the hero standing on the shore (chapter 5 ended on land). When the base is down and the hero has grown, the Proto FERROX reveal (cut-scene 1) plays in mid chapter; then a last goal appears, `Retreat to the sea`, with the machine walking after the hero. Deep water ends the chapter on cut-scene 2.
 
 **Title card:** `FORT CALDER` · **Subtitle:** `Destroy the base before it destroys you.`
 
@@ -320,7 +320,9 @@ R 8 → 20 (18 m → 46 m). The military base. Ends with the Proto FERROX reveal
 - Destroy the hangars: `Hangars destroyed. All but one.`
 - Grow to 46 m: `46 m. The tallest thing at Fort Calder. For now.`
 
-**Closing line:** `Fort Calder is destroyed. Hangar 9 is open.` then, after the reveal, `Retreat to the sea.`
+**Closing line:** `Fort Calder is destroyed. Hangar 9 is open.` (said as the reveal starts) then, on the reveal's last card, `Retreat to the sea.`
+
+**The retreat (played, not watched):** goal `Retreat to the sea` with a marker on the nearest deep water. PROTO FERROX walks after the hero at about 0.6 of the hero's top speed, in a straight line through whatever is in the way, and hits what it reaches (about a sixth of the health bar, every 2.8 s). It does not go into deep water. Narrator as it starts: `Our creature made a sensible decision.`
 
 **Failure line:** `Fort Calder stands. You are on display in Hangar 3.`
 
@@ -328,7 +330,7 @@ R 8 → 20 (18 m → 46 m). The military base. Ends with the Proto FERROX reveal
 
 ## 7 · INTO THE DEEP
 
-R 20 → 30 (46 m → 70 m). Coast and open water. FERROX hunts; you swim, dive and ambush from below.
+R 20 → 30 (46 m → 70 m). Coast and open water. FERROX hunts; you swim, dive and ambush from below. Past the shallows (about 115 m off the coast) the hero can dive at any size. Other way out: `or outgrow the machine` (reach its size, 85 m); the chapter ends there, before it could be swallowed.
 
 **Title card:** `INTO THE DEEP` · **Subtitle:** `Their machine is bigger than you. Dive.`
 
@@ -630,7 +632,7 @@ Shot lists for `g.cine.play`. Times are seconds and are a guide. "Card" is a `ca
 
 ## Cut-scene 1 · The Proto FERROX reveal
 
-End of chapter 6, when the last base goal is met. Dusk, smoke, burning fuel.
+Chapter 6, when the last base goal is met (the chapter goes on afterwards: see the retreat). Dusk, smoke, burning fuel.
 
 | # | Time | Picture | Sound | Text |
 |---|---|---|---|---|
@@ -642,11 +644,11 @@ End of chapter 6, when the last base goal is met. Dusk, smoke, burning fuel.
 | 6 | 3.0 | Close on the hero, looking up. It takes one step back. | The roar echoes off the hills. | `For the first time, the creature looked up.` |
 | 7 | 3.0 | The machine takes its second step and flattens what is left of a barracks without noticing. | Crunch. Servo whine. | `The army had built a bigger monster. In a shed.` |
 
-Runs straight into cut-scene 2.
+Play resumes with the goal `Retreat to the sea`; cut-scene 2 follows when the hero reaches deep water.
 
 ## Cut-scene 2 · Retreat to the sea
 
-End of chapter 6, and the bridge into chapter 7.
+End of chapter 6, and the bridge into chapter 7 (which opens with the hero rising from that sea). As built, shots 1 and 2 are played by the player (the retreat goal); the scene itself is shots 3 to 5: the hero wades out under its own legs, the view turns back to the machine standing on the shore, then a close shot of it.
 
 | # | Time | Picture | Sound | Text |
 |---|---|---|---|---|

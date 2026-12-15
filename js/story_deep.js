@@ -8,13 +8,14 @@ import { clamp, angDiff } from './util.js';
 import { Swimmer, UnderView, DiveInput } from './swim.js';
 
 const AMBUSH_N = 6;
+const OPEN = 16;   /* m of water from which the sea is 'the deep' for a body of any size (Swimmer.eff): the hero can always dive, however big it has grown */
 const PREY = [['boat', 5], ['fishboat', 4], ['sailboat', 4], ['whale', 7]];
 
 export class Deep {
   constructor(g, story) {
     this.g = g; this.story = story; this.ambush = 0; this.rams = 0; this.t = 0; this.revealed = false; this.prey = []; this.preyT = 2; this.flash = 0;
     const P = g.player, night = g.cfg.mood === 'night';
-    this.sw = new Swimmer(P, g, { player: true, onStrike: (k, x) => this.onStrike(k, x) });
+    this.sw = new Swimmer(P, g, { player: true, open: OPEN, openK: 0.45 /* the hero dives sooner than the machine can follow */, onStrike: (k, x) => this.onStrike(k, x) });
     this.view = new UnderView(g, { night }); this.view.warm(); this.input = new DiveInput(g, this.sw);
     P.deathMsg = 'PROTO FERROX caught you. Chapter failed.';
     this.h = g.monsters.find((m) => m !== P && !m.human) || null; if (this.h) this.setupHunter(this.h);
@@ -27,7 +28,7 @@ export class Deep {
     h.name = 'PROTO FERROX'; h.growth = 0; h.x = Math.cos(th) * r; h.z = Math.sin(th) * r; h.intro = 0; h.vx = h.vz = 0; h.yaw = Math.atan2(P.x - h.x, P.z - h.z);
     try { h.y = h.ground(h.x, h.z, 0); } catch (e) { h.y = 0; } h.startPos = { x: h.x, z: h.z }; h.updateMouth(); h.applyTransform();
     const M = h.model; if (M) { M.group.visible = true; M.suppressEvolve = true; const sm = M.setM; M.setM = (m, f) => sm(Math.min(m, 1.12), f); M.setM(1.12, true); }   /* the unfinished Proto Mk-I body, scaled up past the hero */
-    this.hsw = new Swimmer(h, g, { onStrike: (k, x) => { if (k === 'ram' && x === P) { this.struck = (this.struck || 0) + 1; this.feed('PROTO FERROX struck from the water!'); } } });
+    this.hsw = new Swimmer(h, g, { open: OPEN, onStrike: (k, x) => { if (k === 'ram' && x === P) { this.struck = (this.struck || 0) + 1; this.feed('PROTO FERROX struck from the water!'); } } });
     h.brain = new Hunter(h, g, this);
   }
   // ------------------------------------------------------------------ prey in the water: small boats and whales a hidden hero can ambush
@@ -74,20 +75,7 @@ export class Deep {
   /** after the title card: the machine on the shore */
   reveal() {
     const g = this.g, h = this.h, vo = this.story && this.story.vo, open = () => { if (vo && this.voHeld) { this.voHeld = false; vo.opened = false; } }; if (!g.cine || !h || !h.alive) { open(); return; }
-    /* STORY:voice with the scene's four lines recorded it is four shots, each as long as its line; the hint the old caption carried follows as a toast */
-    const L0 = vo && vo.caps('x2'), L = L0 && L0.length >= 4 ? L0 : null;
-    if (L) {
-      const V = [vo.seq(Math.max(0.5, vo.busy() + 0.3), [L[0]]), vo.seq(0.3, [L[1]]), vo.seq(0.3, [L[2]]), vo.seq(0.3, [L[3]])], pc = (a, r, y) => ({ at: 'proto', orbit: [a, r, y], look: { at: 'proto', off: [0, 1.4, 0] }, fov: 40 }), hc = (a, r, y) => ({ at: 'hero', orbit: [a, r, y], look: { at: 'hero', off: [0, 0.55, 0] }, fov: 44 });
-      const vs = [
-        { dur: Math.max(2.6, V[0].end), blend: 0, ease: 'sine', timeScale: 0.5, occlude: false, cam: { from: pc(0.5, 3.4, 0.5), to: pc(0.25, 2.6, 0.35) },
-          on: [{ t: 0.2, do: 'roar', who: 'proto' }, { t: 0.3, do: 'card', title: 'PROTO FERROX', sub: 'it followed you to the coast', dur: 2.2, style: 'bitter' }, { t: 0.4, do: 'fn', fn: () => this.servo(h, 1) }, ...V[0].on] },
-        { dur: Math.max(2.6, V[1].end), blend: 0, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: hc(0.6, 5, 1.2), to: hc(0.4, 4.2, 0.6) }, on: V[1].on },
-        { dur: Math.max(2.6, V[2].end), blend: 0, ease: 'sine', timeScale: 0.5, occlude: false, cam: { from: pc(-0.7, 4.4, 1.0), to: pc(-0.45, 3.6, 0.8) }, on: [{ t: 0.5, do: 'fn', fn: () => this.servo(h, 0.6) }, ...V[2].on] },
-        { dur: Math.max(2.2, V[3].end), blend: 0, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: hc(0.3, 4.2, 0.6), to: hc(0.15, 3.4, 0.4) }, on: V[3].on },
-      ];
-      g.cine.play({ id: 'deep-reveal', letterbox: true, skippable: true, skipAfter: 0.3, shots: vs }, { actors: { hero: g.player, proto: h } }).then(() => { if (g.story === this.story && !g.ended && g.hud && g.hud.toast) g.hud.toast('THE DEEP IS YOURS', 'Hide under the surface. Strike from below.', 'tier'); open(); }).catch(() => open());
-      return;
-    }
+    /* the retreat lines (x2) close chapter 6 now; here the narrator's opening follows the scene */
     const shots = [
       { dur: 2.6, blend: 0, ease: 'sine', timeScale: 0.5, occlude: false, cam: { from: { at: 'proto', orbit: [0.5, 3.4, 0.5], look: { at: 'proto', off: [0, 1.4, 0] }, fov: 40 }, to: { at: 'proto', orbit: [0.25, 2.6, 0.35], look: { at: 'proto', off: [0, 1.5, 0] }, fov: 38 } },
         on: [{ t: 0.2, do: 'roar', who: 'proto' }, { t: 0.3, do: 'card', title: 'PROTO FERROX', sub: 'it followed you to the coast', dur: 2.2, style: 'bitter' }, { t: 0.4, do: 'fn', fn: () => this.servo(h, 1) }] },

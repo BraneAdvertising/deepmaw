@@ -4,14 +4,16 @@
      and can be eaten once you outgrow it. Bites, claws, stomps, the tail, the heat ray and plain shoving wear it down (destruction carves are read through
      hookCarve); a wreck burns, collapses and leaves rubble to eat. Fuel tanks go up in a fireball that sets their neighbours off.
    Soldiers guard the gate and the barracks (military.js troopers); the regular army (tanks, gunships, jets) answers through game.updateMilitary.
-   When every goal is met the chapter's closing scene is the reveal: the klaxons sound, the doors of Hangar 9 open and PROTO FERROX walks out,
-   the machine in a cruder, unfinished form (an exposed frame, mismatched plating, one working eye), bigger than you. It roars. Retreat to the sea. */
+   When the base is down and the hero has grown, the reveal plays in mid chapter: the klaxons sound, the doors of Hangar 9 open and PROTO FERROX walks out,
+   the machine in a cruder, unfinished form (an exposed frame, mismatched plating, one working eye), bigger than you. It roars.
+   Then the last goal appears, 'Retreat to the sea': the machine walks after you through the city and hits what it reaches; deep water ends the chapter
+   on the closing scene (you wade out, it waits on the shore), and chapter 7 opens with you rising from that sea. */
 import * as THREE from 'three';
 import { MilSys, MGeo, mmesh, charMat, lampMat, textTex, clamp, angD, segDist } from './military.js';
 import { npcMat } from './npc.js';
 import { primeMonsterGen, buildMonster, animateMonster } from './monsterModel.js';
 import { PITCH } from './city.js';
-import { PLAT } from './world.js';
+import { PLAT, SEA } from './world.js';
 
 const Y0 = PLAT + 0.2, HALF = 116, PROTO_SEED = 1957;
 const _v = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1);
@@ -95,7 +97,12 @@ const NAMES = { hangar: 'HANGAR', barracks: 'BARRACKS', radar: 'RADAR', fuel: 'F
 /* ------------------------------------------------------------------ the base */
 export class Fort extends MilSys {
   /** goal readout for story.js: destroyed / total of one structure type */
-  static goal(st, type) { const f = st.sys; if (!f || !f.st) return { ok: false, txt: '' }; const all = f.st.filter((s) => s.type === type), n = all.filter((s) => s.dead).length; return { ok: all.length > 0 && n >= all.length, txt: `${n}/${all.length}` }; }
+  /** objective markers: the standing structures of one type */
+  static marks(st, type) { const f = st.sys; if (!f || !f.st) return []; return f.st.filter((s) => s.type === type && !s.dead).map((s) => ({ x: s.x, y: s.y, z: s.z, h: s.h, near: s.r * 0.7 })); }
+  /** objective marker: the nearest water deep enough to wade out into */
+  static seaMark(st) { const f = st.sys, R = f && f.retreat; return R && R.sea ? [{ x: R.sea.x, y: SEA, z: R.sea.z, h: 3, label: 'THE SEA', near: 2 }] : []; }
+  static goal(st, type) { const f = st.sys; if (!f || !f.st) return { ok: false, txt: '' };
+    if (type === 'sea') { const R = f.retreat, P = f.g.player; if (!R || !P) return { ok: false, txt: '' }; let gy = 0; try { gy = f.g.ents.groundY(P.x, P.z); } catch (e) { /* keep */ } const ok = SEA - gy > 0.55 * P.R, d = R.sea ? Math.round(Math.hypot(R.sea.x - P.x, R.sea.z - P.z)) : 0; return { ok, txt: ok ? '' : d ? `${d} m` : '' }; } const all = f.st.filter((s) => s.type === type), n = all.filter((s) => s.dead).length; return { ok: all.length > 0 && n >= all.length, txt: `${n}/${all.length}` }; }
   constructor(g, story) {
     super(g, story, { alert: 0.4, firstSquad: 25, maxTroops: 24, maxSquads: 3, squadGap: 14, shotHp: 0.005, shotMass: 0.0018, fleeR: 14, spotText: 'FORT CALDER · YOU HAVE BEEN SEEN' });
     this.st = []; this.fence = null; this.burning = []; this.rubbleN = 0; this.h9 = null; this.proto = null; this.protoGen = null; this.alarmT = 0; this.armT = -99; this.lostT = 0; this.wrecked = 0;
@@ -213,6 +220,11 @@ export class Fort extends MilSys {
   tick(dt) {
     const g = this.g, P = g.player; if (!P) return; this.tickArmy(dt);
     this.stepProto();
+    /* every structure down and the hero grown: Hangar 9 opens (the reveal), then the last goal: get to the sea with the machine behind you */
+    if (!this.revealed && !g.ended && !(g.cine && g.cine.active) && this.story && this.story.ch.goals.every((gl) => gl.id === 'sea' || gl.optional || this.story.goalState(gl).ok)) {
+      this.revealed = true; { const vo = this.story.vo; if (vo && vo.speak) vo.speak('Fort Calder is destroyed. Hangar 9 is open.'); } let p = null; try { p = this.reveal(); } catch (e) { console.error('reveal', e); } const go = () => { try { this.startRetreat(); } catch (e) { console.error('retreat', e); } }; if (p && p.then) p.then(go, go); else go();
+    }
+    if (this.retreat) { try { this.tickRetreat(dt); } catch (e) { console.error('retreat', e); } }
     /* structures: hits from carves (capped per frame), shoving, being eaten, being knocked over */
     const sp = Math.hypot(P.vx || 0, P.vz || 0);
     for (const s of this.st) {
@@ -279,16 +291,72 @@ export class Fort extends MilSys {
     if (!a) return; const d = a.out(x, z, 1.0, 2); if (!d) return; const t = a.ctx.currentTime;
     a.tone(d, t, 2.4, 'sawtooth', 110, 52, 0.4, 0.08); a.tone(d, t + 0.05, 2.2, 'square', 220, 96, 0.16, 0.1); a.noise(d, t, 2.4, 'bandpass', 900, 380, 2.5, 0.5, 0, 0.12); a.noise(d, t + 0.1, 1.6, 'highpass', 3200, 1800, 1.2, 0.18, 0, 0.2); a.tone(d, t + 0.2, 1.8, 'sawtooth', 1480, 620, 0.06, 0.3);
   }
-  /* ---------------- the closing scene: the reveal */
+  /* ---------------- the retreat: after the reveal the machine comes for the hero, which has to reach the sea */
+  /** the nearest point of sea deep enough to wade out into (rays from the hero) */
+  seaPoint() {
+    const g = this.g, P = g.player; let best = null, bd = 1e9; const need = 0.6 * P.R + 2;
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a); for (let d = 0; d < Math.min(bd, 1600); d += 10) { const x = P.x + sx * d, z = P.z + sz * d; let y = 0; try { y = g.ents.groundY(x, z); } catch (e) { y = -60; } if (SEA - y > need) { bd = d; best = { x, z }; break; } } }
+    return best;
+  }
+  startRetreat() {
+    const g = this.g, P = g.player; if (this.retreat || !P || g.ended) return;
+    P.invuln = Math.min(P.invuln || 0, 2.5); P.deathMsg = 'PROTO FERROX caught you. Chapter failed.';
+    this.retreat = { t: 0, hitT: 1.5, sea: this.seaPoint(), seaT: 1, stepPh: 0, vmax: 0, wreckT: 0 };
+    if (g.hud && g.hud.toast) g.hud.toast('RETREAT TO THE SEA', 'The machine is bigger than you. Get to the water.', 'warn');
+    const vo = this.story && this.story.vo; if (vo && vo.speak) vo.speak('Our creature made a sensible decision.');
+    this.say('COMMAND: Proto is loose. All units, stay out of its way.');
+  }
+  /** PROTO FERROX walks after the hero in a straight line, through whatever is in the way; it hits what it reaches and does not go into deep water */
+  tickRetreat(dt) {
+    const g = this.g, P = g.player, R = this.retreat, pr = this.proto; R.t += dt; if (g.ended || (g.cine && g.cine.active)) return;
+    if ((R.seaT -= dt) <= 0) { R.seaT = 1; R.sea = this.seaPoint() || R.sea; }
+    if (!pr || !P.alive) return; const st = pr.st, Rp = pr.R, dx = P.x - pr.x, dz = P.z - pr.z, d = Math.hypot(dx, dz) || 1;
+    R.vmax = Math.max(R.vmax, Math.hypot(P.vx || 0, P.vz || 0)); R.hitT -= dt;
+    pr.yaw += clamp(angD(pr.yaw, Math.atan2(dx, dz)), -1.1 * dt, 1.1 * dt);
+    let sp = R.t < 1.2 ? 0 : clamp(0.6 * Math.max(R.vmax, 16), 9, 70); const reach = 0.8 * (Rp + P.R); if (d < reach * 0.9) sp = 0;
+    const nx = pr.x + Math.sin(pr.yaw) * sp * dt, nz = pr.z + Math.cos(pr.yaw) * sp * dt; let ny = 0; try { ny = g.ents.groundY(nx, nz); } catch (e) { ny = -60; }
+    if (SEA - ny > 0.3 * Rp) sp = 0; else { pr.x = nx; pr.z = nz; pr.y = ny; }   /* it does not float */
+    st.speedN = clamp(sp / 20, 0, 1); st.stride = sp / (0.44 * Rp); st.roar = Math.max(0, (st.roar || 0) - dt * 0.8); this.placeProto(dt);
+    if (sp > 0) { const ph = Math.floor(st.phase / Math.PI); if (ph !== R.stepPh) { R.stepPh = ph; try { g.audio.play('step', pr.x, pr.z, 1, Rp, { palKey: 'ferrox' }); } catch (e) { /* quiet */ } if (d < 14 * Rp) g.fx.addShake(clamp(0.5 - d / (28 * Rp), 0.05, 0.5)); g.fx.dust(pr.x, pr.y + 0.5, pr.z, Rp * 0.5, 3); } }
+    if (sp > 0 && !R.noWreck && (R.wreckT -= dt) <= 0) { R.wreckT = 0.22; try { g.destroy.carve(pr.x, pr.y + 0.5 * Rp, pr.z, pr.x, pr.y + 1.6 * Rp, pr.z, 0.85 * Rp, null, 0, 260, 1e9, { sk: 6 }); } catch (e) { console.error('proto wreck', e); R.noWreck = true; } }   /* a straight line through the city */
+    if (d < reach && R.hitT <= 0 && !(P.invuln > 0)) { R.hitT = 2.8; st.roar = 1; try { this.robotRoar(pr.x, pr.z); } catch (e) { /* quiet */ } g.fx.addShake(0.9); P.hurt(null, P.massTarget * 0.03, 'hit', dx / d, dz / d, 0.17); P.vx += dx / d * 26; P.vz += dz / d * 26; if (g.hud && g.hud.toast) g.hud.toast('PROTO FERROX', 'It hits harder than you. Run for the sea!', 'warn'); }
+  }
+  /* ---------------- the closing scene: the hero wades out, the machine waits on the shore */
   outro(kind) {
-    const g = this.g, P = g.player; if (kind !== 'victory' || !g.cine || !P) return null;
+    const g = this.g, P = g.player; if (kind !== 'victory' || !g.cine || !P) return null; const pr = this.proto;
+    /* out to sea: the direction in which the bed falls away fastest from where the hero stands */
+    let sa = P.yaw, low = 1e9; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let y = 0; for (const d of [60, 140, 260]) { try { y += g.ents.groundY(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d); } catch (e) { y -= 60; } } if (y < low) { low = y; sa = a; } }
+    const sx = Math.sin(sa), sz = Math.cos(sa); let shore = { x: P.x - sx * 80, z: P.z - sz * 80 }; for (let d = 0; d < 700; d += 8) { const x = P.x - sx * d, z = P.z - sz * d; let y = -9; try { y = g.ents.groundY(x, z); } catch (e) { /* sea */ } if (y > SEA + 0.6) { shore = { x: x - sx * 14, z: z - sz * 14 }; break; } }
+    const Rp = pr ? pr.R : 27; let walk = 0;
+    const stand = () => { if (!pr) return; pr.x = shore.x; pr.z = shore.z; try { pr.y = g.ents.groundY(pr.x, pr.z); } catch (e) { pr.y = 0; } pr.yaw = Math.atan2(P.x - pr.x, P.z - pr.z); pr.st.speedN = 0; pr.st.stride = 0; pr.M.group.visible = true; this.placeProto(0); };
+    const eyeFx = () => { if (!pr) return; const e = pr.M.eyes && pr.M.eyes[1]; let p = null; if (e && e.g) { e.g.updateWorldMatrix(true, false); p = e.g.getWorldPosition(new THREE.Vector3()); } else p = new THREE.Vector3(pr.x, pr.y + 2 * Rp, pr.z); g.fx.glow(p.x, p.y, p.z, 8, 1.8, 0xff2a1a, 2.2); };
+    const protoA = pr ? { get x() { return pr.x; }, get y() { return pr.y; }, get z() { return pr.z; }, get R() { return pr.R; }, get yaw() { return pr.yaw; }, alive: true } : P;
+    const vo = this.story && this.story.vo, L0 = vo && vo.caps('x2'), L = L0 && L0.length >= 4 ? L0 : null, done = { do: 'card', title: 'CHAPTER COMPLETE', sub: 'FORT CALDER', dur: 2.6, style: 'victory', hold: 2.4 };
+    const S1 = L ? vo.seq(Math.max(0.5, vo.busy() + 0.3), [L[1]]) : null, S2 = L ? vo.seq(0.5, [L[2]]) : null, S3 = L ? vo.seq(0.4, [L[3], done]) : null;
+    const D1 = S1 ? Math.max(4.4, S1.end + 0.3) : 4.4, D2 = S2 ? Math.max(4.4, S2.end + 0.3) : 4.4, D3 = S3 ? Math.max(4.6, S3.end + 0.3) : 4.6;
+    const shots = [
+      { dur: D1, ease: 'sine', occlude: false, timeScale: 0.8, cam: { from: { at: 'hero', orbit: [Math.PI - 0.5, 4.6, 1.5], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 48 }, to: { at: 'hero', orbit: [Math.PI - 0.15, 6.2, 2.4], look: { at: 'hero', off: [0, 0.4, 0] }, fov: 50 } },
+        on: [{ t: 0, do: 'fn', fn: () => { P.yaw = sa; P.vx = P.vz = 0; P.invuln = Math.max(P.invuln || 0, 30); walk = 1; if (pr) stand(); } }, { t: 0.3, do: 'sfx', name: 'bigsplash', who: 'hero' }, ...(S1 ? S1.on : [{ t: 0.6, do: 'caption', text: 'The sea had made it. The sea would hide it.', dur: 3.2 }])] },
+      { dur: D2, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.95, 4.4, 1.7], look: { at: 'proto', off: [0, 1.2, 0] }, fov: 44 }, to: { at: 'hero', orbit: [0.8, 3.8, 1.5], look: { at: 'proto', off: [0, 1.4, 0] }, fov: 40 } },   /* from out at sea, past the hero's shoulder, back at the shore */
+        tick: (ctx, u, rdt) => { walk = u < 0.5 ? 0.5 : 0; if (pr) this.placeProto(rdt); },
+        on: [{ t: 0.4, do: 'fn', fn: eyeFx }, { t: 0.5, do: 'fn', fn: () => { if (pr) { pr.st.roar = 0.6; try { this.robotRoar(pr.x, pr.z); } catch (e) { /* quiet */ } } } }, ...(S2 ? S2.on : [{ t: 0.6, do: 'caption', text: 'Above, the machine waited. Machines are patient.', dur: 3.2 }])] },
+      { dur: D3, ease: 'sine', occlude: false, cam: { from: { at: 'proto', orbit: [0.35, 3.4, 1.5], look: { at: 'proto', off: [0, 1.6, 0] }, fov: 46 }, to: { at: 'proto', orbit: [0.2, 4.2, 1.2], look: { at: 'proto', off: [0, 1.5, 0] }, fov: 44 } },
+        tick: (ctx, u, rdt) => { walk = 0; if (pr) { pr.st.roar = Math.max(0, pr.st.roar - rdt); this.placeProto(rdt); } },
+        on: [...(S3 ? S3.on : [{ t: 0.4, do: 'caption', text: 'So are trenches.', dur: 1.8 }, Object.assign({ t: 2.2 }, done)]), { t: D3 - 0.9, do: 'fade', to: 'black', dur: 0.8 }] },
+    ];
+    const drive = () => { P.in.x = sx * 0.55 * walk; P.in.z = sz * 0.55 * walk; };
+    return g.cine.play({ id: 'fort-retreat', letterbox: true, skippable: true, skipAfter: 0.6, shots, drive, onEnd: () => { walk = 0; } }, { actors: { hero: P, proto: protoA } });
+  }
+  /* ---------------- Hangar 9 opens: the reveal (played from tick when the base is down and the hero has grown) */
+  reveal() {
+    const g = this.g, P = g.player; if (!g.cine || !P) return null;
     if (!this.proto) { try { while (this.protoGen && !this.protoGen.next().done); this.protoGen = null; this.makeProto(); } catch (e) { console.error('proto', e); return null; } }
     const H = this.h9, pr = this.proto, L = this.loc(H.x, H.z), fu = L.u, fv = L.v + H.M.D / 2, Rp = clamp(P.R * 1.42, 26, 29.5); pr.R = Rp;
     const door = this.W(fu, fv), pt = (du, dv, y) => { const p = this.W(fu + du, fv + dv); return [p.x, y, p.z]; }, inside = this.W(fu, fv - 36), outside = this.W(fu, fv + 46);
     const heroAt = this.W(fu - 18, fv + 46 + 2.2 * Rp + 1.5 * P.R);
     const st = pr.st; let stepPh = 0, doorU = 0, walkU = 0;
     let extra = 0; const setDoors = (u) => { doorU = u; for (const d of H.M.doors) d.position.x = d.userData.x0 + (d.userData.open - d.userData.x0) * u; };
-    const walk = (u, rdt) => { const k = ease(u); pr.x = inside.x + (outside.x - inside.x) * k + this.F.x * extra; pr.z = inside.z + (outside.z - inside.z) * k + this.F.z * extra; const v = Math.abs(k - walkU) / Math.max(1e-4, rdt); walkU = k; st.speedN = clamp(v * 4, 0, 1); st.stride = 2.0;
+    const walk = (u, rdt) => { const k = ease(u); const ox = pr.x, oz = pr.z; pr.x = inside.x + (outside.x - inside.x) * k + this.F.x * extra; pr.z = inside.z + (outside.z - inside.z) * k + this.F.z * extra; const v = rdt > 1e-4 ? Math.hypot(pr.x - ox, pr.z - oz) / rdt : 0; walkU = k; st.speedN = clamp(v / 18, 0, 1); st.stride = clamp(v / (0.44 * Rp * 0.9), 0, 3.3);   /* the legs turn as fast as the ground goes by: no sliding, no marching on the spot */
       const ph = Math.floor(st.phase / Math.PI); if (ph !== stepPh && st.speedN > 0.2) { stepPh = ph; try { g.audio.play('step', pr.x, pr.z, 1, Rp, { palKey: 'ferrox' }); } catch (e) { /* quiet */ } g.fx.addShake(0.45); g.fx.dust(pr.x, pr.y + 0.5, pr.z, Rp * 0.5, 4); } };
     const anim = (rdt) => { pr.y = g.ents.groundY(pr.x, pr.z); this.placeProto(rdt * 0.9); };
     const eye = () => { const e = pr.M.eyes && pr.M.eyes[1]; if (e && e.g) { e.g.updateWorldMatrix(true, false); return e.g.getWorldPosition(new THREE.Vector3()); } return new THREE.Vector3(pr.x, pr.y + 2 * Rp, pr.z); };
@@ -298,7 +366,7 @@ export class Fort extends MilSys {
     /* STORY:voice with the scene's six lines recorded they are its captions, one to a shot, and each shot lasts at least as long as its line */
     const vo = this.story && this.story.vo, VL0 = vo && vo.caps('x1'), VL = VL0 && VL0.length >= 6 ? VL0 : null;
     const V = VL ? [vo.seq(Math.max(0.5, vo.busy() + 0.3), [VL[0]]), vo.seq(0.5, [VL[1]]), vo.seq(0.3, [VL[2]]), vo.seq(1.3, [VL[3]]), vo.seq(0.4, [VL[4]]),
-      vo.seq(0.3, [VL[5], { do: 'card', title: 'RETREAT TO THE SEA', sub: 'CHAPTER 6 · FORT CALDER', dur: 3.2, style: 'defeat', hold: 3 }])] : null;   /* the card is the chapter's closing line "Retreat to the sea.": Cine.card has it said */
+      vo.seq(0.3, [VL[5], { do: 'card', title: 'RETREAT TO THE SEA', sub: 'It is bigger than you', dur: 3.2, style: 'defeat', hold: 3 }])] : null;   /* the card is the chapter's closing line "Retreat to the sea.": Cine.card has it said */
     const D = (i, d) => (V ? Math.max(d, V[i].end) : d), cap = (i, own) => (V ? V[i].on : own), D6 = D(5, 4.6);
     const shots = [
       { dur: D(0, 3.0), ease: 'sine', occlude: false, cam: { from: { at: pt(-60, 150, 20), world: true, R: 1, look: pt(0, 0, 34), fov: 48 }, to: { at: pt(-48, 130, 22), world: true, R: 1, look: pt(0, 0, 36), fov: 46 } },
@@ -307,19 +375,19 @@ export class Fort extends MilSys {
       { dur: D(1, 4.6), ease: 'inOut', occlude: false, cam: { from: { at: pt(-24, 112, 11), world: true, R: 1, look: pt(0, 0, 30), fov: 50 }, to: { at: pt(-14, 86, 9), world: true, R: 1, look: pt(0, 0, 34), fov: 52 } },
         on: [{ t: 0.2, do: 'fn', fn: () => { try { g.audio.play('botready', door.x, door.z, 1); } catch (e) { /* quiet */ } } }, ...cap(1, [{ t: 0.5, do: 'caption', text: 'The doors were never meant to open this soon.', dur: 3 }]), { t: 2.6, do: 'fn', fn: () => { const p = eye(); g.fx.glow(p.x, p.y, p.z, 5, 1.2, 0xff2a1a, 2); } }],
         tick: (ctx, u, rdt) => { pr.M.group.visible = true; setDoors(ease(u * 1.15)); if ((this.dG = (this.dG || 0) - rdt) <= 0) { this.dG = 0.2; g.fx.addShake(0.12); const d = H.M.doors[0]; d.updateWorldMatrix(true, false); const p = d.getWorldPosition(new THREE.Vector3()); g.fx.sparks(p.x, p.y + 1, p.z, 2, 3, 0xffd080); } anim(rdt); } },
-      { dur: D(2, 5.2), ease: 'linear', occlude: false, timeScale: 1, cam: { from: { at: pt(34, 70, 3.5), world: true, R: 1, look: { at: 'proto', off: [0, 1.4, 0] }, fov: 58 }, to: { at: pt(30, 56, 3), world: true, R: 1, look: { at: 'proto', off: [0, 1.7, 0] }, fov: 60 } },
+      { dur: D(2, 5.2), ease: 'linear', occlude: false, timeScale: 1, cam: { from: { at: pt(56, 104, 4), world: true, R: 1, look: { at: 'proto', off: [0, 1.3, 0] }, fov: 56 }, to: { at: pt(50, 92, 3.5), world: true, R: 1, look: { at: 'proto', off: [0, 1.5, 0] }, fov: 58 } },   /* far enough back that the machine walks toward the lens without filling it */
         on: [{ t: 1.4, do: 'card', title: 'PROTO FERROX', sub: 'PROJECT FERROX · UNFINISHED', dur: 2.6, style: 'defeat' }, ...cap(2, [])],
         tick: (ctx, u, rdt) => { setDoors(1); walk(u, rdt); anim(rdt); } },
       { dur: D(3, 3.8), ease: 'out', occlude: false, shake: 1.4, cam: { from: { at: 'proto', orbit: [0.4, 3.1, 2.2], look: { at: 'proto', off: [0, 1.85, 0] }, fov: 46 }, to: { at: 'proto', orbit: [0.25, 2.6, 2.0], look: { at: 'proto', off: [0, 1.9, 0] }, fov: 42 } } /* level with the head: the roar and the one working eye in frame */,
         on: [{ t: 0.15, do: 'fn', fn: () => { st.roar = 1; this.robotRoar(pr.x, pr.z); g.fx.addShake(1.2); const p = eye(); g.fx.glow(p.x, p.y, p.z, 9, 1.6, 0xff2a1a, 2.2); g.fx.flash(p.x, p.y, p.z, 8, 0xff4a2a); } }, { t: 0.2, do: 'haptic', ms: 400 }, ...cap(3, [])],
         tick: (ctx, u, rdt) => { st.speedN = Math.max(0, st.speedN - rdt * 3); st.roar = u < 0.8 ? 1 : 1 - (u - 0.8) * 5; anim(rdt); } },
-      { dur: D(4, 3.6), ease: 'sine', occlude: false, cam: { from: { at: 'proto', orbit: [2.15, 2.0, 2.9], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 50 }, to: { at: 'proto', orbit: [2.3, 1.85, 2.8], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 } },
+      { dur: D(4, 3.6), ease: 'sine', occlude: false, cam: { from: { at: 'proto', orbit: [1.3, 2.6, 2.5], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'proto', orbit: [1.45, 2.4, 2.35], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 40 } },   /* from the machine's height, off its shoulder (clear of its head), down at the hero */
         on: cap(4, [{ t: 0.4, do: 'caption', text: 'It is bigger than you.', dur: 2.8 }]), tick: (ctx, u, rdt) => { st.roar = 0; anim(rdt); } },
-      { dur: D6, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [Math.PI - 0.45, 2.6, 1.05], look: { at: 'proto', off: [0, 1.3, 0] }, fov: 52 }, to: { at: 'hero', orbit: [Math.PI - 0.7, 3.4, 1.3], look: { at: 'proto', off: [0, 1.5, 0] }, fov: 54 } },
-        on: cap(5, [{ t: 0.2, do: 'card', title: 'RETREAT TO THE SEA', sub: 'CHAPTER 6 · FORT CALDER', dur: 3.6, style: 'defeat' }, { t: 1.0, do: 'caption', text: 'The base is burning. Its machine is not. Get to the water.', dur: 3.4 }]),
-        tick: (ctx, u, rdt) => { extra += rdt * 3.2 * (4.6 / D6); walk(1, rdt); st.speedN = 0.55; anim(rdt); } },
+      { dur: D6, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [Math.PI - 0.95, 4.2, 1.6], look: { at: 'proto', off: [0, 1.2, 0] }, fov: 50 }, to: { at: 'hero', orbit: [Math.PI - 1.15, 5.0, 1.9], look: { at: 'proto', off: [0, 1.3, 0] }, fov: 52 } },   /* over the hero's shoulder, the machine clear of it */
+        on: cap(5, [{ t: 0.2, do: 'card', title: 'RETREAT TO THE SEA', sub: 'It is bigger than you', dur: 3.6, style: 'defeat' }, { t: 1.0, do: 'caption', text: 'The base is burning. Its machine is not. Get to the water.', dur: 3.4 }]),
+        tick: (ctx, u, rdt) => { extra = Math.min(34, extra + rdt * 9); walk(1, rdt); anim(rdt); } },   /* it keeps coming, at a walk */
     ];
     void top; void angD;
-    return g.cine.play({ id: 'fort-reveal', letterbox: true, skippable: true, skipAfter: 1, shots, onEnd: () => { setDoors(1); if (Object.prototype.hasOwnProperty.call(P, 'hurt')) delete P.hurt; } }, { actors: { hero: P, proto: protoA } });
+    return g.cine.play({ id: 'fort-reveal', letterbox: true, skippable: true, skipAfter: 1, shots, onEnd: () => { setDoors(1); pr.M.group.visible = true; if (Object.prototype.hasOwnProperty.call(P, 'hurt')) delete P.hurt; } }, { actors: { hero: P, proto: protoA } });
   }
 }

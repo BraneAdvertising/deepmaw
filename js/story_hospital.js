@@ -493,6 +493,12 @@ export class Hospital {
   }
   checkToasts() { for (const gl of this.story.ch.goals) if (gl.fn && !gl.R && !this.toasted[gl.id] && gl.id !== 'shake') { const s = this.story.goalState(gl); if (s.ok) { this.toasted[gl.id] = true; this.story.toast(gl); } } }
   inside() { let n = 0; for (const q of this.npcs) if (!q.dead && !q.fled && q.e && q.e.alive && !q.e.abs && q.st !== 'car' && this.inWing(q.e.x, q.e.z, 0.5)) n++; return n; }
+  /** objective markers: who a goal is about (staff, patients, anyone still inside); before the alarm, the building itself */
+  marks(id) {
+    const out = []; for (const q of this.npcs) { const e = q.e; if (q.dead || q.fled || !e || !e.alive || e.abs || q.st === 'car') continue; const pat = q.role === 'patient'; if (id === 'staff' ? pat : id === 'pats' ? !pat : !this.inWing(e.x, e.z, 0.5)) continue; out.push({ e, x: e.x, y: e.y, z: e.z, h: 1.9 }); }
+    if (!out.length && id === 'empty' && !this.seen) { const p = this.w(0, 0); out.push({ x: p.x, y: this.y0, z: p.z, h: 14, label: 'ST. MERCY', near: 30 }); }
+    return out;
+  }
   goal(id) {
     if (id === 'staff') return { ok: this.eaten.staff >= 5, txt: `${Math.min(5, this.eaten.staff)}/5` };
     if (id === 'pats') return { ok: this.eaten.pats >= 4, txt: `${Math.min(4, this.eaten.pats)}/4` };

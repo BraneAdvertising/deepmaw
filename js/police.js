@@ -102,6 +102,8 @@ export class Police {
   say(s) { { const vo = this.g.story && this.g.story.vo; if (vo) vo.match(s); } /* STORY:voice the recorded radio line */ this.radio.unshift({ s, t: this.t }); this.radio.length = Math.min(this.radio.length, 3); this.radioSfx(); }
   level() { return this.heat < 0.3 ? 0 : Math.max(1, Math.min(5, Math.floor(this.heat + 0.5))); }
   /** radius of the search area round the last sighting or report */
+  /** objective marker: the nearest way out of the search area (the point on its edge the suspect is already heading for) */
+  exitMark() { const P = this.g.player; if (!P || this.heat <= 0) return null; const lk = this.lk || { x: P.x, z: P.z }; let dx = P.x - lk.x, dz = P.z - lk.z; const L = Math.hypot(dx, dz); if (L < 2) { dx = Math.sin(P.yaw); dz = Math.cos(P.yaw); } else { dx /= L; dz /= L; } const r = this.areaR() + 16, x = lk.x + dx * r, z = lk.z + dz * r; let y = 0; try { y = this.g.ents.groundY(x, z); } catch (e) { /* sea */ } return { x, y: Math.max(y, 0), z, h: 2.5, label: 'LEAVE THE AREA', near: 4 }; }
   areaR() { return K.areaBase + K.areaPer * Math.max(1, this.level()); }
 
   // ------------------------------------------------------------------ sound (synthesised: radio squelch + garble, gunshot, doors)

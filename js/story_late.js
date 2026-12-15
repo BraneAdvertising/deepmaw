@@ -27,7 +27,7 @@ function sizeGoal(id, R, t, text) {
     return { ok: false, txt: Math.round(Math.min(1, P.R / R) * 100) + '%' };
   } };
 }
-const killGoal = { id: 'kill', text: 'Kill a rival kaiju', fn: (st) => { const g = st.g, n = heroKills(g), none = !alive(g).length; return { ok: n >= 1 || none, txt: n >= 1 ? '' : none ? 'none left' : '0/1' }; } };
+const killGoal = { id: 'kill', text: 'Kill a rival kaiju', mk: (st) => alive(st.g).map((m) => ({ m, x: m.x, y: m.y, z: m.z, h: 2.3 * m.R, near: 0 })), fn: (st) => { const g = st.g, n = heroKills(g), none = !alive(g).length; return { ok: n >= 1 || none, txt: n >= 1 ? '' : none ? 'none left' : '0/1' }; } };
 const swallowBonus = { id: 'gulp', text: 'Swallow a rival (bonus)', optional: true, fn: (st) => { const n = heroKills(st.g); return { ok: n >= 1, txt: n >= 1 ? '' : '0/1' }; } };
 const leaveGoal = { id: 'leave', text: 'Step off the Earth', fn: (st) => { const L = st.late; return { ok: !!(L && L.left), txt: '' }; } };
 
