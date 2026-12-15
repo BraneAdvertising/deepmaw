@@ -78,7 +78,7 @@ export class Cine {
 
   // ---------------------------------------------------------------- lifecycle
   play(scene, ctx = {}) {
-    if (this.active) this.finish('replaced');
+    if (this.active) this.finish('replaced'); { const vo = this.g && this.g.story && this.g.story.vo; if (vo && scene) vo.onScene(scene.id); }   /* STORY:voice a cut-scene with recorded lines */
     return new Promise((resolve) => {
       const g = this.g, S = { scene, ctx, shots: (scene.shots || []).filter(Boolean), i: -1, st: 0, T: 0, real: 0, resolve, yaw0: new Map(), fired: null, ts: 1, card: null, cap: null, fade: { col: '#000', a: 0, from: 0, to: 0, t0: 0, dur: 0 }, bars: 0, hold: 0, lastUpd: performance.now() };
       ctx.g = g; ctx.cine = this; ctx.actors = ctx.actors || {}; ctx.scene = scene;
@@ -259,8 +259,8 @@ export class Cine {
     }
     if (S.scene.skippable !== false && S.real >= (S.scene.skipAfter ?? 1) && !d.skip.classList.contains('on')) { const g = this.g; if (g) d.skip.textContent = g.touchMode ? 'Tap to skip' : g.pad && g.pad.on ? 'Press any button to skip' : 'Press any key to skip'; /* STORY:pad the hint names the input in use when it shows */ d.skip.classList.add('on'); }
   }
-  card(ev) { const S = this.active; if (!S) return; if (this.g && this.g.audio) this.g.audio.play('cine_impact', null, null, 0.85); const d = this.dom; d.t1.textContent = ev.title || ''; d.t2.textContent = ev.sub || ''; d.t2.style.display = ev.sub ? '' : 'none'; d.card.className = 'cc ' + (ev.style || '') + ((ev.title || '').length > 13 ? ' long' : ''); d.card.style.top = ev.pos === 'low' ? '72%' : ev.pos === 'high' ? '28%' : '50%'; S.card = { t0: S.T, dur: ev.dur ?? 2.5, fin: ev.fin, fout: ev.fout }; }
-  caption(ev) { const S = this.active; if (!S) return; this.dom.cap.textContent = ev.text || ''; S.cap = { t0: S.T, dur: ev.dur ?? 2.5, fin: 0.3, fout: 0.4 }; }
+  card(ev) { const S = this.active; if (!S) return; { const vo = this.g && this.g.story && this.g.story.vo; if (vo && ev.title) vo.match(ev.title); } /* STORY:voice */ if (this.g && this.g.audio) this.g.audio.play('cine_impact', null, null, 0.85); const d = this.dom; d.t1.textContent = ev.title || ''; d.t2.textContent = ev.sub || ''; d.t2.style.display = ev.sub ? '' : 'none'; d.card.className = 'cc ' + (ev.style || '') + ((ev.title || '').length > 13 ? ' long' : ''); d.card.style.top = ev.pos === 'low' ? '72%' : ev.pos === 'high' ? '28%' : '50%'; S.card = { t0: S.T, dur: ev.dur ?? 2.5, fin: ev.fin, fout: ev.fout }; }
+  caption(ev) { const S = this.active; if (!S) return; { const vo = this.g && this.g.story && this.g.story.vo; if (vo && ev.text) vo.match(ev.text); } /* STORY:voice */ this.dom.cap.textContent = ev.text || ''; S.cap = { t0: S.T, dur: ev.dur ?? 2.5, fin: 0.3, fout: 0.4 }; }
   fadeTo(ev) { const S = this.active; if (!S) return; const F = S.fade; F.from = F.a; F.to = ev.alpha ?? (ev.to === null || ev.to === 'none' ? 0 : 1); F.t0 = S.T; F.dur = ev.dur ?? 0.5; if (ev.to && ev.to !== 'none') F.col = ev.to === 'black' ? '#000' : ev.to === 'white' ? '#fff' : ev.to; }
 }
 

@@ -90,7 +90,7 @@ export class Police {
     tmp.position.set(g.camera.position.x, -500, g.camera.position.z); g.scene.add(tmp); const r = g.renderer, prev = r.getRenderTarget(); try { if (g.composer && g.composer.readBuffer) r.setRenderTarget(g.composer.readBuffer); r.compile(tmp, g.camera, g.scene); } catch (e) { /* compile is best effort */ } finally { r.setRenderTarget(prev); } g.scene.remove(tmp);   /* programs for the composer's render target (no tone mapping), the state the scene is drawn in */
   }
   dispose() { npcNight(0); for (const c of this.cops) if (c.e && c.e.alive) { c.e.cg = null; this.g.ents.remove(c.e); } this.cops.length = 0; for (const c of this.cars) freeCar(c.m); this.cars.length = 0; for (const t of this.tracers) { t.geometry.dispose(); t.material.dispose(); } if (this.markMat) for (const m of [this.markMat.q, this.markMat.x]) { if (m.map) m.map.dispose(); m.dispose(); } if (this.group.parent) this.group.parent.remove(this.group); }
-  say(s) { this.radio.unshift({ s, t: this.t }); this.radio.length = Math.min(this.radio.length, 3); this.radioSfx(); }
+  say(s) { { const vo = this.g.story && this.g.story.vo; if (vo) vo.match(s); } /* STORY:voice the recorded radio line */ this.radio.unshift({ s, t: this.t }); this.radio.length = Math.min(this.radio.length, 3); this.radioSfx(); }
   level() { return this.heat < 0.3 ? 0 : Math.max(1, Math.min(5, Math.floor(this.heat + 0.5))); }
 
   // ------------------------------------------------------------------ sound (synthesised: radio squelch + garble, gunshot, doors)
@@ -339,7 +339,7 @@ export class Police {
     s.scale.set(hgt * 4, hgt, 1); s.position.set(0, 2.55 + hgt * 0.5 + age * 0.12, 0); s.material.opacity = Math.min(1, cop.yellT / 0.4);
   }
   onSpot(cop) {
-    const g = this.g, P = g.player; this.heat = Math.max(this.heat, K.heatSpot); if (!this.seenEver) { this.seenEver = true; } if (!cop.yelled) { cop.yelled = true; this.yell(cop); }
+    const g = this.g, P = g.player; if (!this.seenEver && g.story && g.story.vo) g.story.vo.event('spotted'); /* STORY:voice */ this.heat = Math.max(this.heat, K.heatSpot); if (!this.seenEver) { this.seenEver = true; } if (!cop.yelled) { cop.yelled = true; this.yell(cop); }
     this.say(`OFFICER: Visual on the suspect! ${Math.round(cop.dist || 0)} metres!`);
     const now = performance.now() / 1000, d = cop.dist || 20;
     if (now - this.spotGap > 3.5 && g.audio && g.audio.svSting) { this.spotGap = now; g.audio.svSting('spot', d); }
@@ -377,7 +377,7 @@ export class Police {
     if (P.downed > 0 && this.heat >= 2 && this.cops.some((c) => c.alive && Math.hypot(c.x - P.x, c.z - P.z) < 25)) this.captured = true;
   }
   onLost() {
-    const g = this.g, P = g.player; this.say('DISPATCH: All units, suspect lost. Resume patrol.'); if (g.audio && g.audio.svSting) g.audio.svSting('lost', 0);
+    const g = this.g, P = g.player; if (g.story && g.story.vo) g.story.vo.event('lost'); /* STORY:voice */ this.say('DISPATCH: All units, suspect lost. Resume patrol.'); if (g.audio && g.audio.svSting) g.audio.svSting('lost', 0);
     let best = null, bd = 1e9; for (const c of this.cops) if (c.alive) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = c; } }
     if (best && this.seenEver && this.beats.cineOk(best) && !(g.cine && g.cine.active)) this.beats.play('lost', best, 'THEY LOST YOU'); this.seenEver = false;
   }
