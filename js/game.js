@@ -42,8 +42,9 @@ const GRADE = {
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb; uniform vec3 uTint; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+  vec3 dmSafe(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? vec3(0.) : clamp(c, vec3(0.), vec3(64.)); }   /* a NaN / Inf pixel (Apple GPUs, half floats) never reaches the screen */
   void main(){ vec2 c=vUv-0.5; float r=length(c); vec2 off=c*uAb*r*0.02;
-    vec3 col=vec3(texture2D(tDiffuse,vUv+off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-off).b);
+    vec3 col=dmSafe(vec3(texture2D(tDiffuse,vUv+off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-off).b));
     float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,uSat); col*=uTint;
     col*=1.0-uVig*smoothstep(0.3,0.95,r*1.3);
     col=mix(col,vec3(1.0,0.1,0.06)*max(l,0.25),uHurt*smoothstep(0.15,0.85,r*1.4)*0.75);
@@ -117,6 +118,8 @@ export class Game {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.6, 0.95);
       if (Q.bloomHalf) { const sz = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => sz(Math.max(2, w >> 1), Math.max(2, h >> 1)); }   // bloom chain at half the usual size
       if (this.ao) { const ao = this.ao; Object.defineProperty(this.bloom, 'sourceFromWrite', { get: () => ao.enabled && ao.didSwap }); }   // ---- AO ---- bloom extracts from the AO-free scene (AO dims the ambient light only, not the glow)
+      { const hp = this.bloom.materialHighPassFilter, src = hp.fragmentShader, A = 'vec4 texel = texture2D( tDiffuse, vUv );';   /* ---- FLICKER ---- the bloom chain blurs one bad pixel into a black block: clean what it reads */
+        if (src.includes(A)) { hp.fragmentShader = src.replace(A, A + ' if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.); texel = clamp(texel, vec4(0.), vec4(64.));'); hp.needsUpdate = true; } }
       this.composer.addPass(this.bloom);
     }
     this.grade = new ShaderPass(GRADE); this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());

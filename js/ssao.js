@@ -147,10 +147,12 @@ void main(){
     }
     a = ws > 1e-3 ? sum / ws : bestAO;                                         // silhouette: no sample with a similar depth -> take the closest one
   }
+  if (isnan(a) || isinf(a)) a = 1.0; a = clamp(a, 0.0, 1.0);   /* ---- FLICKER ---- a degenerate depth sample never darkens (or NaNs) the frame */
   if (uDebug == 1) { gl_FragColor = vec4(vec3(a * a * a), 1.0); return; }
   // AO only dims the ambient light: bright pixels (emissive windows / lamps / glow sources, hard sun) keep their light, so night lights and the bloom they feed are not dirtied
   float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-  gl_FragColor = vec4(c.rgb * mix(1.0, a, uStrength * (1.0 - smoothstep(uLumLo, uLumHi, lum))), c.a);
+  vec3 o = c.rgb * mix(1.0, a, uStrength * (1.0 - smoothstep(uLumLo, uLumHi, lum)));
+  gl_FragColor = vec4((any(isnan(o)) || any(isinf(o))) ? vec3(0.0) : clamp(o, vec3(0.0), vec3(64.0)), c.a);
 }`;
 
 export class SSAOPass extends Pass {
