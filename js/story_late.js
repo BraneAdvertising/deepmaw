@@ -23,7 +23,7 @@ function sizeGoal(id, R, t, text) {
     if ((L && L.got[key]) || (g.tier > t && (!L || L.since > 0.8))) { if (L) L.got[key] = true; return { ok: true, txt: '' }; }   /* a moment after the re-base, so the closing scene does not start in the swap frame */
     if (g.tier > t) return { ok: false, txt: '' };
     if (g.tier < t) return { ok: false, txt: '' };
-    if (P.R >= R) return { ok: false, txt: 'rising…' };   /* the re-base into the next tier ends this goal */
+    if (P.R >= R) return { ok: false, txt: L && L.id === 'world' && !killGoal.fn(st).ok ? 'kill first' : 'rising…' };   /* the re-base into the next tier ends this goal */
     return { ok: false, txt: Math.round(Math.min(1, P.R / R) * 100) + '%' };
   } };
 }
@@ -73,7 +73,7 @@ export class LateEarth {
       if (m.brain) { const b = m.brain; b.goal = null; b.goalT = 0; b.tgt = null; b.rival = null; if (b.bl) b.bl.clear(); b.elig = []; b.eligTier = -99; }
       if (m.updateMouth) m.updateMouth();
     }
-    if (n) { this.spread(up, why ? 6 : 20); if (g.hud && g.hud.toast) g.hud.toast(why ? `${up[0].name} FOLLOWS YOU` : 'THEY FOLLOWED YOU', why || 'The rivals grew up with the world', 'tier'); }
+    if (n) { this.spread(up, why ? 4 : 20); if (g.hud && g.hud.toast) g.hud.toast(why ? `${up[0].name} FOLLOWS YOU` : 'THEY FOLLOWED YOU', why || 'The rivals grew up with the world', 'tier'); }
   }
   /** a direct start in a tier world puts every monster a few metres apart on the home island: the rivals start on other land, 20-45 R away */
   spread(list, d0 = 20) {
@@ -138,13 +138,12 @@ export class LateEarth {
     const mid = () => { const a = rv && rv.alive ? rv : P; return { x: (P.x + a.x) / 2, y: (P.y + a.y) / 2, z: (P.z + a.z) / 2, R: P.R, yaw }; };
     const globe = { x: cx, y: home ? home.cy : P.y - 4 * P.R, z: cz, R: P.R, yaw };
     const actors = { hero: P, mid, globe }; if (rv) actors.rival = rv;
-    const ahead = (k) => [cx + dx * k * P.R, top + 2 * P.R, cz + dz * k * P.R];
     const shots = [
       { dur: 4, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.5, 9, 1.2], look: { at: 'mid', off: [0, 0.6, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.62, 7.5, 2.6], look: { at: 'mid', off: [0, 0.6, 0] }, fov: 46 } },
         on: [{ t: 0, do: 'fn', fn: () => { place(P, 1); if (rv) place(rv, -1); freeze(); } }, { t: 0.3, do: 'caption', text: 'The Earth is a ball under your feet.', dur: 2.6 }] },
       { dur: 3.2, ease: 'inOut', timeScale: 0.6, occlude: false, cam: { from: { at: 'mid', orbit: [Math.PI, 4.2, 1.2], look: { at: 'mid', off: [0, 1, 3] }, fov: 48 }, to: { at: 'mid', orbit: [Math.PI * 0.92, 3.6, 1.4], look: { at: 'mid', off: [0, 1, 3] }, fov: 46 } },
         on: [{ t: 0.2, do: 'roar', who: 'hero' }, { t: 0.9, do: 'roar', who: rv ? 'rival' : 'hero' }, { t: 0.5, do: 'caption', text: rv ? `Only you and ${rv.name} are left to leave it.` : 'There is nobody left to leave it with.', dur: 2.4 }] },
-      { dur: 6.5, ease: 'sine', timeScale: 0.8, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.75, 8, 3], look: { at: 'mid', off: [0, 0.5, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.55, 22, 6], look: ahead(18), fov: 54 } },
+      { dur: 6.5, ease: 'sine', timeScale: 0.8, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.8, 7, 2.6], look: { at: 'mid', off: [0, 0.5, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.68, 15, 5], look: { at: 'mid', off: [0, 0, 0] }, fov: 54 } },
         tick: (ctx, u) => { walk = u > 0.08 ? 1 : 0; },
         on: [{ t: 0.4, do: 'sfx', name: 'quake', who: 'hero' }, { t: 1.8, do: 'caption', text: 'They step off the Earth.', dur: 2.4 }, { t: 4.2, do: 'card', title: 'CHAPTER COMPLETE', sub: 'WORLDBREAKER · INTO SPACE', dur: 2, style: 'cosmic' }] },
     ];
