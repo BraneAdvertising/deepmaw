@@ -9,7 +9,7 @@ The story walks the player up the size ladder. Each chapter is one playable map.
 | P | **Operation Deepwater** (prologue cut-scene) | — | — | 1950s atomic test at sea, in black and white | — | A speck in the trench drinks the light. Colour returns. |
 | 1 | **Spawn** | 0.10 → 0.30 | 23 cm → 70 cm | The surf line | Crabs pinch, jellyfish sting, fish bite | R 0.30 and 25 sea creatures eaten |
 | 2 | **Beach Bully** | 0.30 → 0.76 | → 1.75 m (person size) | Beach and boardwalk | Dogs, crabs, gulls; people kick | Person size |
-| 3 | **Most Wanted** | 0.76 → 1.6 | → 3.7 m | Downtown at night | Police on foot and in cars hunt you. Being SPOTTED brings units. | R 1.6 |
+| 3 | **Most Wanted** | 0.76 → 1.6 | → 3.7 m | Downtown at night | Police on foot and in cars hunt you. Being SPOTTED brings units. | 10 people and 2 officers eaten, R 1.6, then lose the police |
 | 4 | **St. Mercy** | 1.6 → 3 | → 7 m | Hospital district | Doctors, nurses, security, ambulances | R 3 and the hospital emptied |
 | 5 | **Containment** | 3 → 8 | → 18 m | City under a military cordon | Soldiers, jeeps, tanks, helicopters | R 8 |
 | 6 | **Fort Calder** | 8 → 20 | → 46 m | Military base | Base defences | Base destroyed. Reveal: **Proto FERROX**, bigger than you. Retreat to the sea. |
@@ -25,6 +25,7 @@ The story walks the player up the size ladder. Each chapter is one playable map.
 
 1. **Story framework.** Story menu with chapter select and saved progress, chapter cards, objectives panel, chapter-complete flow, prologue cut-scene, chapters 1–2.
 2. **Police.** Cops on foot, cops getting in and out of cars, search behaviour using the survival "spotted" sight test, sirens and radio, better police driving. Chapter 3.
+   Built (`js/police.js`, `js/npc.js`): a HEAT meter (CALM → LOCKDOWN) raised by witnesses who phone in what you eat, by officers who see you, and most by eating an officer. One cruiser per heat level (up to 4) drives the road grid with lights and siren, brakes behind traffic and passes it, skids to the kerb near your last sighting; two officers open the doors and get out, search with flashlights, show `?` (suspicious) and `!` (sees you), aim and fire. Hiding: break their line of sight, stay out of torch beams, or dive into the sea. When the heat is gone they walk back, get in and drive off. Being knocked down by gunfire near officers fails the chapter. Rigged figures for doctors, nurses, paramedics and soldiers and an ambulance with opening doors are in `npc.js` for chapters 4–5.
 3. **Hospital.** Hospital district and building, ward / operating / reception interiors, doctor, nurse and patient models, ambulances kept to the area. Chapter 4.
 4. **Military.** Soldiers on foot, cordon, military base district (bunkers, hangars, radar, barracks), base-destruction goal, Proto FERROX reveal cut-scene. Chapters 5–6.
 5. **Water.** Monsters small enough for the water swim and dive, with underwater movement and look, surfacing ambushes, and AI that uses it. Chapter 7.

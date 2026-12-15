@@ -34,7 +34,7 @@ export class SvBeats {
     if (t - this.lastLost < LOST_GAP || !this.cineOk(m)) return; this.lastLost = t; this.play('lost', m);
   }
   /** the cut-scene: over your shoulder toward the monster, then back to the camera you were playing with */
-  play(kind, m) {
+  play(kind, m, text) {
     const g = this.g, P = g.player, cam = g.camera, spot = kind === 'spot';
     const d = Math.max(2, Math.hypot(m.x - P.x, m.z - P.z)), toM = Math.atan2(m.x - P.x, m.z - P.z);
     const fov = clamp(2 * Math.atan((2.6 * m.R) / d) * 180 / Math.PI, 18, 52);   /* a far monster gets a long lens: it fills the frame either way */
@@ -49,11 +49,11 @@ export class SvBeats {
     if (!spot && m.brain) { const D = 30 + 6 * m.R, B = m.brain; B.goal = { x: m.x + Math.sin(away) * D, z: m.z + Math.cos(away) * D, kind: 'wander' }; B.goalT = 5; }
     const shots = spot ? [
       { dur: 1.5, blend: 1.25, ease: 'sine', timeScale: 0.03, cam: { from: over(Math.min(60, fov * 1.5), 3.4), to: over(fov, 2.8) }, tick: turn(Math.atan2(P.x - m.x, P.z - m.z), 3.5), on: [{ t: 0.05, do: 'haptic', ms: 60 }] },
-      { dur: 1.1, ease: 'linear', timeScale: 0.03, cam: { from: over(fov, 2.8), to: over(fov * 0.86, 2.6) }, tick: turn(Math.atan2(P.x - m.x, P.z - m.z), 5), on: [{ t: 0, do: 'caption', text: `${String(m.name || 'IT').toUpperCase()} SEES YOU`, dur: 1.4 }] },
+      { dur: 1.1, ease: 'linear', timeScale: 0.03, cam: { from: over(fov, 2.8), to: over(fov * 0.86, 2.6) }, tick: turn(Math.atan2(P.x - m.x, P.z - m.z), 5), on: [{ t: 0, do: 'caption', text: text || `${String(m.name || 'IT').toUpperCase()} SEES YOU`, dur: 1.4 }] },
       { dur: 0.85, blend: 0.8, ease: 'inOut', timeScale: 1, cam: home },
     ] : [
       { dur: 1.3, blend: 1.1, ease: 'sine', timeScale: 0.35, cam: { from: over(Math.min(60, fov * 1.4), 3.2), to: over(fov * 1.1, 3) }, tick: turn(away, 2.2) },
-      { dur: 1.2, ease: 'linear', timeScale: 0.35, cam: { from: over(fov * 1.1, 3), to: over(fov * 1.2, 3.1) }, tick: turn(away, 2.2), on: [{ t: 0, do: 'caption', text: 'IT LOST YOU', dur: 1.3 }] },
+      { dur: 1.2, ease: 'linear', timeScale: 0.35, cam: { from: over(fov * 1.1, 3), to: over(fov * 1.2, 3.1) }, tick: turn(away, 2.2), on: [{ t: 0, do: 'caption', text: text || 'IT LOST YOU', dur: 1.3 }] },
       { dur: 0.8, blend: 0.75, ease: 'inOut', timeScale: 1, cam: home },
     ];
     const scene = { id: spot ? 'surv-spotted' : 'surv-lost', letterbox: true, skippable: true, skipAfter: 0.25, hideHud: true, lockInput: true, shots };

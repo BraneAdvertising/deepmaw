@@ -101,6 +101,9 @@ const PERSON_LOOKS = [
   { type: 'man', skin: 0, hair: 0 }, { type: 'woman', skin: 3, hair: 2, h: 0.95 }, { type: 'office', skin: 1, hair: 1, top: 0x5a606c, legs: 0x23262d, shoe: 0x121214 },
   { type: 'tourist', skin: 5, hair: 3, legs: 0xcdb891, h: 0.98, bag: 0x7a4a2a }, { type: 'worker', skin: 2, hair: 5, legs: 0x34455e, h: 1.02, shoe: 0x5a4022 }, { type: 'child', skin: 0, hair: 2, h: 0.74, shoe: 0xf2f2f2 }];
 PERSON_STYLES.forEach((st, i) => def('person' + i, 'life', (m) => person(m, PERSON_LOOKS[i], LO), { ai: 'walker', speed: 1.5, name: 'Civilian', group: 'person', build0: personOld(st, i), tint: PERSON_TINTS }));
+/* STORY people: the instanced stand-ins of the rigged figures in js/npc.js (the rig is drawn, the instance is hidden; eating, crushing and the hash work as for any person) */
+for (const [nm, label, top, legs, shoe] of [['cop', 'Police Officer', 0x2b3a5c, 0x1b2131, 0x0e0e10], ['doctor', 'Doctor', 0xf3f3ef, 0x2f3b4b, 0x2a2a2a], ['nurse', 'Nurse', 0x4fb0a6, 0x4fb0a6, 0xf2f2f2], ['medic', 'Paramedic', 0x2b4a7a, 0x1e2a3c, 0x111111], ['trooper', 'Soldier', 0x58663c, 0x4c5833, 0x2a2418]])
+  def(nm, 'life', (m) => person(m, { type: 'office', skin: 1, hair: 0, top, fixedTop: top, legs, shoe }, LO), { ai: 'static', speed: 1.5, name: label, group: 'person', story: true });
 
 def('crab', 'life', (m) => { m.sph(0.17, 0, 0.1, 0, 0xd8502e, { sy: 0.55, sx: 1.2 }, 6); m.sph(0.06, -0.12, 0.13, 0.12, 0xd8502e); m.sph(0.06, 0.12, 0.13, 0.12, 0xd8502e); m.box(0.05, 0.03, 0.1, -0.15, 0.1, 0.17, 0xc03a20); m.box(0.05, 0.03, 0.1, 0.15, 0.1, 0.17, 0xc03a20); }, { ai: 'crab', speed: 0.8, name: 'Crab', size: 0.4 });
 const fishBuild = (len, col, belly) => (m) => {

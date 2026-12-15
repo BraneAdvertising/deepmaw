@@ -276,7 +276,7 @@ export class Entities {
     const mons = ctx.monsters; RX.prepare(this, mons, dt); // SOCIAL: per-monster awareness / fear / milAggro, caches for this frame
     // absorbing animation
     for (let i = this.absorbing.length - 1; i >= 0; i--) {
-      const e = this.absorbing[i], a = e.abs; if (a.fx) { const done = grabTick(a.fx, e, dt); if (done) { a.fx = null; this.removeInstance(e); this.absorbing.splice(i, 1); } else this.write(e); continue; }   /* ---- EAT FX ---- snatched, held in the jaws, gulped */
+      const e = this.absorbing[i], a = e.abs; if (a.fx) { const done = grabTick(a.fx, e, dt); if (done) { a.fx = null; if (e.cg) this.endCarry(e); this.removeInstance(e); this.absorbing.splice(i, 1); } else this.write(e); continue; }   /* ---- EAT FX ---- snatched, held in the jaws, gulped */
       a.t += dt / a.dur; const u = Math.min(1, a.t); const eu = u * u * (3 - 2 * u);
       const mp = a.mon.mouthPos;
       e.x = a.x + (mp.x - a.x) * eu; e.z = a.z + (mp.z - a.z) * eu; e.y = a.y + (mp.y - a.y) * eu + Math.sin(u * Math.PI) * Math.min(2, e.size * 0.5);
