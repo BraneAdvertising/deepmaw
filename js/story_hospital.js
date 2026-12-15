@@ -89,8 +89,12 @@ export class Hospital {
     this.eaten = { staff: 0, pats: 0 }; this.fledN = 0; this.ambN = 0; this.ambT = 1.5; this.paT = 22; this.beep = 0; this.flats = []; this.zaps = []; this.toasted = {};
     this.drv = Object.create(Police.prototype); this.drv.g = g;   /* the police road helpers (bfs, kerb waypoints, pure-pursuit driving) work on any car object */
     this.root = new THREE.Group(); this.root.name = 'hospital'; g.scene.add(this.root);
+    { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); const pm = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); pm.frustumCulled = false; pm.renderOrder = -1e3;
+      pm.onBeforeRender = () => { if (this.story.done || g.ended) this.cut(); }; this.root.add(pm); }   /* once the chapter has ended the story no longer ticks: the outro camera still needs the walls cut away */
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, emissive: 0xffffff, emissiveIntensity: this.night ? 0.1 : 0.02 });
-    this.matIn = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02, emissive: 0xfff8ec, emissiveIntensity: this.night ? 0.3 : 0.08 });   /* the rooms are lit (fluorescent tubes): no dynamic lights */
+    this.matIn = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02, emissive: 0xffffff, emissiveIntensity: this.night ? 0.42 : 0.12 });   /* the rooms are lit (fluorescent tubes): no dynamic lights */
+    this.matIn.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor.rgb;'); };   /* self-light tinted by each face's own colour, so the pale walls keep their colour and the dado rail and floor lines stay readable */
+    this.matIn.customProgramCacheKey = () => 'hospIn';
     this.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
     this.scrOn = new THREE.MeshBasicMaterial({ color: 0x38e07a }); this.scrFlat = new THREE.MeshBasicMaterial({ color: 0x6a1010 });
     this.zapMat = new THREE.MeshBasicMaterial({ color: 0xb8e4ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -297,9 +301,16 @@ export class Hospital {
   cut() {
     const g = this.g, P = g.player, cam = g.camera; if (!P || !cam) return; const cine = g.cine && g.cine.active, cx = cam.position.x, cz = cam.position.z, px = P.x, pz = P.z;
     const inP = this.inWing(px, pz, 0.6), lc = this.l(cx, cz), camIn = Math.abs(lc.x) < WX && Math.abs(lc.z) < WZ;
-    let any = false; for (const s of this.walls) { if (!s.gr) continue; let hide = false; if (!cine) { hide = segX(cx, cz, px, pz, s.ax, s.az, s.bx, s.bz) || segDist(cx, cz, s) < 1.2; } s.gr.visible = !hide; if (hide) any = true; }
-    const ct = Math.abs(lc.x) < TX && lc.z > WZ && lc.z < TZ; let tw = true; if (!cine && !ct) for (const s of this.walls) if (s.tower && segX(cx, cz, px, pz, s.ax, s.az, s.bx, s.bz)) { tw = false; break; } this.tower.visible = tw;
-    this.roof.visible = cine || !(inP ? (!camIn || cam.position.y > this.y0 + WH - 0.4) : any);
+    let any = false; for (const s of this.walls) { if (!s.gr) continue; let hide = false; { hide = segX(cx, cz, px, pz, s.ax, s.az, s.bx, s.bz) || segDist(cx, cz, s) < 1.2; } s.gr.visible = !hide; if (hide) any = true; }
+    const ct = Math.abs(lc.x) < TX && lc.z > WZ && lc.z < TZ; let tw = true; if (!ct) for (const s of this.walls) if (s.tower && segX(cx, cz, px, pz, s.ax, s.az, s.bx, s.bz)) { tw = false; break; } this.tower.visible = tw;
+    this.roof.visible = !(inP ? (!camIn || cam.position.y > this.y0 + WH - 0.4) : any);
+    this.indoor(inP);   /* the same cut applies in cut-scenes (the chapter outro films the hero wherever it stands) */
+  }
+  /** fluorescent wards: while the hero is inside, the scene's hemisphere light eases toward a cool white so people and furniture read (no new lights) */
+  indoor(on) {
+    const W = this.g.world, h = W && W.hemi; if (!h) return; if (!this.hemi0) this.hemi0 = { sky: h.color.clone(), gr: h.groundColor.clone(), i: h.intensity, k: 0, sky1: new THREE.Color(0xdfe9f2), gr1: new THREE.Color(0x8a948e) };
+    const o = this.hemi0, k1 = clamp(o.k + (on ? 1 : -1) * 0.04, 0, 1); if (k1 === o.k) return; o.k = k1;
+    h.color.copy(o.sky).lerp(o.sky1, k1 * (this.night ? 0.75 : 0.35)); h.groundColor.copy(o.gr).lerp(o.gr1, k1 * (this.night ? 0.7 : 0.3)); h.intensity = o.i * (1 + k1 * (this.night ? 0.6 : 0.1));
   }
 
   // ------------------------------------------------------------------ sound (synthesised)
@@ -417,10 +428,10 @@ export class Hospital {
     return nA;
   }
   dispatchAmb(near) {
-    const g = this.g, drv = this.drv, ns = drv.nodes(), N = this.bayCorner(); if (!N || !ns.length) return false; const T = this.w(34, -6.1);
+    const g = this.g, drv = this.drv, ns = drv.nodes(), N = this.bayCorner(); if (!N || !ns.length) return false; const hz = this.l(N.x, N.z).z < 0 ? 1 : -1, T = this.w(34, -9 - hz * 3.2);   /* stop at the kerb just short of the bay, then pull in */
     let start = null; for (let i = 0; i < 60; i++) { const n = ns[(Math.random() * ns.length) | 0], d = Math.hypot(n.x - N.x, n.z - N.z), dp = Math.hypot(n.x - g.player.x, n.z - g.player.z); if (d > (near ? 70 : 160) && d < (near ? 170 : 380) && dp > 90 && n.adj.length) { start = n; break; } }
     if (!start) return false; const path = drv.bfs(start, N); if (!path || path.length < 2) return false; const wps = drv.waypoints(path, T.x, T.z); if (wps.length < 2) return false;
-    const m = buildCar('ambulance'), w0 = wps[0], w1 = wps[1]; const c = { m, x: w0.x, z: w0.z, y: g.ents.groundY(w0.x, w0.z), yaw: Math.atan2(w1.x - w0.x, w1.z - w0.z), spd: 11, steer: 0, wps, pi: 1, st: 'drive', lights: true, blockT: 0, ov: 0, k: 0, vmax: 15, sirT: 0, id: this.ambN++, crew: [] };
+    const m = buildCar('ambulance'), w0 = wps[0], w1 = wps[1]; const c = { m, x: w0.x, z: w0.z, y: g.ents.groundY(w0.x, w0.z), yaw: Math.atan2(w1.x - w0.x, w1.z - w0.z), spd: 11, steer: 0, wps, pi: 1, st: 'drive', lights: true, blockT: 0, ov: 0, k: 0, vmax: 15, sirT: 0, id: this.ambN++, crew: [], hz };
     this.root.add(m.root); this.ambs.push(c); const lab = 'MEDIC ' + (7 + c.id * 3); this.say(`${lab}: Inbound to St. Mercy with one patient, ETA two minutes.`); return true;
   }
   /** a medic gets out of the cab on side s (crouched, then steps out) */
@@ -430,7 +441,13 @@ export class Hospital {
   }
   tickAmb(c, dt) {
     const g = this.g, drv = this.drv; c.k += dt; const t = c.k, live = c.crew.filter((n) => !n.dead && !n.fled && n.st === 'crew');
-    if (c.st === 'drive') { if (drv.driveCar(c, dt)) { c.st = 'unload'; c.k = 0; c.lights = true; } }
+    if (c.st === 'drive') { if (drv.driveCar(c, dt)) { c.st = 'pull'; c.k = 0; const p = this.l(c.x, c.z); c.p0 = p; } }
+    else if (c.st === 'pull') {   /* an S-curve off the street into the painted bay box, slowing to a stop */
+      const D = 2.6, u = clamp(t / D, 0, 1), e = u * u * (3 - 2 * u), p0 = c.p0, hz = c.hz, p3 = { x: 29.6, z: -9 + hz * 0.6 }, k1 = 2.2, b = (a0, a1, a2, a3) => (1 - e) ** 3 * a0 + 3 * (1 - e) ** 2 * e * a1 + 3 * (1 - e) * e * e * a2 + e ** 3 * a3;
+      const lx = b(p0.x, p0.x, p3.x, p3.x), lz = b(p0.z, p0.z + hz * k1, p3.z - hz * k1, p3.z), W = this.w(lx, lz), dx = W.x - c.x, dz = W.z - c.z, dd = Math.hypot(dx, dz);
+      if (dd > 1e-3) { c.yaw = Math.atan2(dx, dz); c.steer = clamp((p3.x - lx) * 0.1 * hz * this.sx, -0.5, 0.5) * (u < 0.5 ? 1 : -1); } c.spd = dd / Math.max(dt, 1e-3); c.x = W.x; c.z = W.z; c.y = g.ents.groundY(W.x, W.z);
+      if (u >= 1) { c.yaw = this.wyaw(hz > 0 ? 0 : Math.PI); c.spd = 0; c.steer = 0; c.st = 'unload'; c.k = 0; c.lights = true; }
+    }
     else if (c.st === 'unload') {
       c.spd = 0; const L = c.m.L;
       if (t > 0.3 && !c.out) { c.out = true; for (const d of c.m.doors) d.userData.want = 1; this.doorSfx(c.x, c.z, false); this.crewOut(c, -1); this.crewOut(c, 1); }
@@ -447,12 +464,12 @@ export class Hospital {
       live.forEach((n, i) => { const s = i === 0 ? 1 : -1, x = c.sx0 + Math.sin(yaw) * 1.45 * s, z = c.sz0 + Math.cos(yaw) * 1.45 * s; const was = { x: n.e.x, z: n.e.z }; this.place(n, x, z, yaw); n.h.mode = 'walk'; n.h.spd = Math.hypot(x - was.x, z - was.z) / Math.max(dt, 1e-3); });
       if (c.ri >= c.route.length) { c.st = 'back'; c.k = 0; if (c.pat && !c.pat.dead) { c.pat.st = 'gurney'; c.pat.room = 'er'; } c.done = true; this.say('NURSE: New arrival in Emergency, bay three.'); }
     } else if (c.st === 'back') {
-      let all = true; for (const n of live) { const p = drv.local(c, n.side * (c.m.W / 2 + 0.7), c.m.seatZ), left = this.walk(n, p.x, p.z, 1.5, dt); n.h.mode = 'walk'; if (left > 0.5) all = false; else { n.h.mode = 'crouch'; n.inCab = true; } }
+      let all = true; for (const n of live) { const p = drv.local(c, n.side * (c.m.W / 2 + 0.7), c.m.seatZ), left = this.walk(n, p.x, p.z, 2.1, dt); n.h.mode = 'walk'; if (left > 0.5) all = false; else { n.h.mode = 'crouch'; n.inCab = true; } }
       if (all || c.k > 25) { for (const n of live) { n.e.cg = null; g.ents.remove(n.e); if (n.h.root.parent) n.h.root.parent.remove(n.h.root); n.dead = true; n.st = 'car'; } for (const d of c.m.rear) d.userData.want = 0; this.doorSfx(c.x, c.z, true); c.st = 'leave'; c.k = 0; this.leaveAmb(c); }
     } else if (c.st === 'leave') { drv.driveCar(c, dt); if (c.pi >= c.wps.length || Math.hypot(c.x - g.player.x, c.z - g.player.z) > 300) c.st = 'gone'; }
     else if (c.st === 'abandoned') { c.spd = 0; }
     /* Code Black: the crew drops everything and runs */
-    if (this.alert && (c.st === 'unload' || c.st === 'carry' || c.st === 'back')) { for (const n of live) this.react(n, rnd(0, 0.6)); if (c.pat && !c.pat.dead && c.pat.st === 'carried') { c.pat.st = 'cower'; c.pat.lie = true; } c.st = 'abandoned'; }
+    if (this.alert && (c.st === 'pull' || c.st === 'unload' || c.st === 'carry' || c.st === 'back')) { for (const n of live) this.react(n, rnd(0, 0.6)); if (c.pat && !c.pat.dead && c.pat.st === 'carried') { c.pat.st = 'cower'; c.pat.lie = true; } c.st = 'abandoned'; }
     if (this.alert && c.st === 'drive' && !c.turned) { c.turned = true; this.leaveAmb(c); c.st = 'leave'; c.lights = false; }
     if (c.st === 'drive' && c.lights) { c.sirT -= dt; if (c.sirT <= 0) { c.sirT = 7.5; const a = g.audio; if (a && a.sample && a.smp && a.smp.ambulance) a.sample('ambulance', c.x, c.z, 0.85, 1, Math.random() * 6, 7.6, 120); else if (a) a.play('siren', c.x, c.z, 0.7, 1); } }
     c.m.root.position.set(c.x, c.y, c.z); c.m.root.rotation.y = c.yaw; poseCar(c.m, dt, c.spd, c.steer, c.lights, this.t + c.id * 0.41);
@@ -514,7 +531,7 @@ export class Hospital {
     tmp.add(z, c.root, st); if (s) tmp.add(s); tmp.position.set(g.camera.position.x, -500, g.camera.position.z); g.scene.add(tmp); try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* best effort */ } g.scene.remove(tmp);
   }
   dispose() {
-    this.unhook(); const E = this.g.ents;
+    this.unhook(); const E = this.g.ents; const W = this.g.world; if (this.hemi0 && W && W.hemi) { W.hemi.color.copy(this.hemi0.sky); W.hemi.groundColor.copy(this.hemi0.gr); W.hemi.intensity = this.hemi0.i; }
     for (const n of this.npcs) if (n.e && n.e.alive && !n.e.abs) { n.e.cg = null; E.remove(n.e); } this.npcs.length = 0;
     if (this.root.parent) this.root.parent.remove(this.root);
   }
