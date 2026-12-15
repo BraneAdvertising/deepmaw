@@ -235,6 +235,7 @@ export class Game {
   async build(cfg, progress = () => {}) {
     { const OLD = { magmaw: 'gormaul', voidjaw: 'skritch', bonewraith: 'ferrox' }; if (cfg) { if (cfg.hero && !PALETTES[cfg.hero]) cfg.hero = 'deepmaw'; for (const r of cfg.rivals || []) if (!PALETTES[r.pal]) r.pal = OLD[r.pal] || 'gormaul'; } }   /* saved menus may still name a retired species */
     // The work is sliced into <= ~12 ms chunks (runSliced / the furnish loop) with a MessageChannel yield between them; this.buildStats records the chunk lengths.
+    if (this.story) { try { this.story.remove(); } catch (e) { console.error('story', e); } this.story = null; }   /* STORY: end the old chapter (police officers, cruisers, panel) while its Entities still exist: a quit or restart mid-chapter used to dispose them later against the NEW world's Entities */
     const Q = this.Q, yieldUI = () => yieldTask(), bs = (this.buildStats = { slices: 0, maxChunk: 0, maxChunkAt: '', maxStep: 0, maxStepAt: '', compile: 0, t0: performance.now() });
     const reuse = this.world && this.builtKey === this.key(cfg) && this.freshWorld;
     this.cfg = cfg; this.attract = false; this.state = 'loading'; this.fadeTarget = 1;
