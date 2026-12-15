@@ -237,12 +237,14 @@ export class Story {
   }
   /** game.end -> the chapter's closing scene (victory only; a defeat uses the game's own) */
   outro(kind) {
-    const g = this.g, ch = this.ch, nx = nextOf(ch.id); if (this.vo) this.vo.end(kind); /* STORY:voice closing or failure line */ if (kind !== 'victory' || !g.cine) return null; if (this.fission) return this.fission.outro();   /* STORY:atomic */
+    const g = this.g, ch = this.ch, nx = nextOf(ch.id), vo = this.vo; if (vo) vo.end(kind, kind === 'victory' && !!g.cine); /* STORY:voice a failure line; a victory's closing lines are the closing scene's captions */ if (kind !== 'victory' || !g.cine) return null; if (this.fission) return this.fission.outro();   /* STORY:atomic */
     if (this.late) { const c = this.late.outro(kind); if (c) return c; }   /* STORY:lateearth */
     if (this.sys && this.sys.outro) { const c = this.sys.outro(kind); if (c) return c; }   /* STORY:military: a chapter's own closing scene (Fort Calder's reveal) */
     if (this.cosmic) { const c = this.cosmic.outro(kind); if (c) return c; }   /* STORY:cosmic the finale: supernova, black hole, credits, menu */
-    const shots = [{ dur: 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },
-      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 2.7, do: 'caption', text: ch.done || (nx ? `Next: ${nx.title}` : ''), dur: 1.8 }] }];
+    /* STORY:voice the recorded closing lines are the captions (after the last goal's line, if one is still being said); with none, the chapter's written one */
+    const caps = vo && vo.closeCaps(), C = caps ? vo.seq(Math.max(2.7, vo.busy() + 0.4), caps) : null;
+    const shots = [{ dur: C ? Math.max(4.6, C.end + 0.2) : 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },
+      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, ...(C ? C.on : [{ t: 2.7, do: 'caption', text: ch.done || (nx ? `Next: ${nx.title}` : ''), dur: 1.8 }])] }];
     return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
   }
   /** the end screen's buttons: the next chapter if it is playable */

@@ -122,8 +122,9 @@ export class LateEarth {
   /** chapters 9 and 10: the camera climbs away from the hero until the world it outgrew is a toy */
   pullBack() {
     const g = this.g, ch = this.st.ch, T = TIERS[g.tier] || TIERS[0];
-    const shots = [{ dur: 5.2, blend: 0.6, ease: 'sine', timeScale: 0.4, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 6, 2], look: { at: 'hero', off: [0, 0.8, 0] }, fov: 46 }, to: { at: 'hero', orbit: [1.3, 26, 14], look: { at: 'hero', off: [0, 0, 0] }, fov: 52 } },
-      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.4, do: 'card', title: 'CHAPTER COMPLETE', sub: `${ch.title} · ${T.name} SCALE`, dur: 2.4, style: 'victory' }, { t: 3, do: 'caption', text: ch.done || '', dur: 2 }] }];
+    const vo = this.st.vo, caps = vo && vo.closeCaps(), C = caps ? vo.seq(Math.max(3, vo.busy() + 0.4), caps) : null;   /* STORY:voice the recorded closing lines are the captions */
+    const shots = [{ dur: C ? Math.max(5.2, C.end + 0.2) : 5.2, blend: 0.6, ease: 'sine', timeScale: 0.4, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 6, 2], look: { at: 'hero', off: [0, 0.8, 0] }, fov: 46 }, to: { at: 'hero', orbit: [1.3, 26, 14], look: { at: 'hero', off: [0, 0, 0] }, fov: 52 } },
+      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.4, do: 'card', title: 'CHAPTER COMPLETE', sub: `${ch.title} · ${T.name} SCALE`, dur: 2.4, style: 'victory' }, ...(C ? C.on : [{ t: 3, do: 'caption', text: ch.done || '', dur: 2 }])] }];
     return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
   }
   /** chapter 11: the hero and the last rival stand on the globe the map curled into and walk off it, toward the Sun */
@@ -139,16 +140,19 @@ export class LateEarth {
     const mid = () => { const a = rv && rv.alive ? rv : P; return { x: (P.x + a.x) / 2, y: (P.y + a.y) / 2, z: (P.z + a.z) / 2, R: P.R, yaw }; };
     const globe = { x: cx, y: home ? home.cy : P.y - 4 * P.R, z: cz, R: P.R, yaw };
     const actors = { hero: P, mid, globe }; if (rv) { actors.rival = rv; try { localStorage.setItem('dm_story_rival', rv.palKey); } catch (e) { /* private mode */ } }   /* the rival that leaves with you is the one chapters 12 and 13 bring back (story_cosmic lastRival) */
+    /* STORY:voice with its six lines recorded, the scene follows them: each shot lasts as long as its lines take to say */
+    const vo = this.st.vo, L0 = vo && vo.caps('x4'), L = L0 && L0.length >= 6 ? L0 : null, done = { do: 'card', title: 'CHAPTER COMPLETE', sub: 'WORLDBREAKER · INTO SPACE', dur: 2.4, style: 'cosmic', hold: 0.5 };
+    const S1 = L ? vo.seq(Math.max(0.3, vo.busy() + 0.3), [L[0], L[1]]) : null, S2 = L ? vo.seq(0.5, [L[2]]) : null, S3 = L ? vo.seq(1, [L[3], L[4], done, L[5]]) : null, D3 = S3 ? Math.max(6.5, S3.end + 0.2) : 6.5, pace = 6.5 / D3;
     const shots = [
-      { dur: 4, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.5, 9, 1.2], look: { at: 'mid', off: [0, 0.6, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.62, 7.5, 2.6], look: { at: 'mid', off: [0, 0.6, 0] }, fov: 46 } },
-        on: [{ t: 0, do: 'fn', fn: () => { place(P, 1); if (rv) place(rv, -1); freeze(); } }, { t: 0.3, do: 'caption', text: 'The Earth is a ball under your feet.', dur: 2.6 }] },
-      { dur: 3.2, ease: 'inOut', timeScale: 0.6, occlude: false, cam: { from: { at: 'mid', orbit: [Math.PI, 4.2, 1.2], look: { at: 'mid', off: [0, 1, 3] }, fov: 48 }, to: { at: 'mid', orbit: [Math.PI * 0.92, 3.6, 1.4], look: { at: 'mid', off: [0, 1, 3] }, fov: 46 } },
-        on: [{ t: 0.2, do: 'roar', who: 'hero' }, { t: 0.9, do: 'roar', who: rv ? 'rival' : 'hero' }, { t: 0.5, do: 'caption', text: rv ? `Only you and ${rv.name} are left to leave it.` : 'There is nobody left to leave it with.', dur: 2.4 }] },
-      { dur: 6.5, ease: 'sine', timeScale: 0.8, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.8, 7, 2.6], look: { at: 'mid', off: [0, 0.5, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.68, 15, 5], look: { at: 'mid', off: [0, 0, 0] }, fov: 54 } },
+      { dur: S1 ? Math.max(4, S1.end) : 4, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.5, 9, 1.2], look: { at: 'mid', off: [0, 0.6, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.62, 7.5, 2.6], look: { at: 'mid', off: [0, 0.6, 0] }, fov: 46 } },
+        on: [{ t: 0, do: 'fn', fn: () => { place(P, 1); if (rv) place(rv, -1); freeze(); } }, ...(S1 ? S1.on : [{ t: 0.3, do: 'caption', text: 'The Earth is a ball under your feet.', dur: 2.6 }])] },
+      { dur: S2 ? Math.max(3.2, S2.end) : 3.2, ease: 'inOut', timeScale: 0.6, occlude: false, cam: { from: { at: 'mid', orbit: [Math.PI, 4.2, 1.2], look: { at: 'mid', off: [0, 1, 3] }, fov: 48 }, to: { at: 'mid', orbit: [Math.PI * 0.92, 3.6, 1.4], look: { at: 'mid', off: [0, 1, 3] }, fov: 46 } },
+        on: [{ t: 0.2, do: 'roar', who: 'hero' }, { t: 0.9, do: 'roar', who: rv ? 'rival' : 'hero' }, ...(S2 ? S2.on : [{ t: 0.5, do: 'caption', text: rv ? `Only you and ${rv.name} are left to leave it.` : 'There is nobody left to leave it with.', dur: 2.4 }])] },
+      { dur: D3, ease: 'sine', timeScale: 0.8, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.8, 7, 2.6], look: { at: 'mid', off: [0, 0.5, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.68, 15, 5], look: { at: 'mid', off: [0, 0, 0] }, fov: 54 } },
         tick: (ctx, u) => { walk = u > 0.08 ? 1 : 0; },
-        on: [{ t: 0.4, do: 'sfx', name: 'quake', who: 'hero' }, { t: 1.8, do: 'caption', text: 'They step off the Earth.', dur: 2.4 }, { t: 4.2, do: 'card', title: 'CHAPTER COMPLETE', sub: 'WORLDBREAKER · INTO SPACE', dur: 2, style: 'cosmic' }] },
+        on: [{ t: 0.4, do: 'sfx', name: 'quake', who: 'hero' }, ...(S3 ? S3.on : [{ t: 1.8, do: 'caption', text: 'They step off the Earth.', dur: 2.4 }, { t: 4.2, do: 'card', title: 'CHAPTER COMPLETE', sub: 'WORLDBREAKER · INTO SPACE', dur: 2, style: 'cosmic' }])] },
     ];
-    const drive = () => { const k = walk ? 0.75 : 0; P.in.x = dx * k; P.in.z = dz * k; if (rv && rv.alive) { rv.in.x = dx * k; rv.in.z = dz * k; rv.in.breath = false; rv.in.bite = false; } };
+    const drive = () => { const k = walk ? 0.75 * pace : 0;   /* a longer last shot is walked more slowly: the same few steps off the edge */ P.in.x = dx * k; P.in.z = dz * k; if (rv && rv.alive) { rv.in.x = dx * k; rv.in.z = dz * k; rv.in.breath = false; rv.in.bite = false; } };
     return g.cine.play({ id: 'late-stepoff', letterbox: true, skippable: true, skipAfter: 0.6, shots, drive, onEnd: () => { walk = 0; unfreeze(); } }, { actors, unit: P.R });
   }
   dispose() {

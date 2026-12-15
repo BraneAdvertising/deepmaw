@@ -19,6 +19,7 @@ export class Deep {
     P.deathMsg = 'PROTO FERROX caught you. Chapter failed.';
     this.h = g.monsters.find((m) => m !== P && !m.human) || null; if (this.h) this.setupHunter(this.h);
     this.spawnPrey(true);
+    if (story && story.vo) { story.vo.opened = true; this.voHeld = true; }   /* STORY:voice the narrator's opening lines wait for the reveal scene (reveal() lets them go) */
   }
   // ------------------------------------------------------------------ the hunter
   setupHunter(h) {
@@ -72,14 +73,28 @@ export class Deep {
   }
   /** after the title card: the machine on the shore */
   reveal() {
-    const g = this.g, h = this.h; if (!g.cine || !h || !h.alive) return;
+    const g = this.g, h = this.h, vo = this.story && this.story.vo, open = () => { if (vo && this.voHeld) { this.voHeld = false; vo.opened = false; } }; if (!g.cine || !h || !h.alive) { open(); return; }
+    /* STORY:voice with the scene's four lines recorded it is four shots, each as long as its line; the hint the old caption carried follows as a toast */
+    const L0 = vo && vo.caps('x2'), L = L0 && L0.length >= 4 ? L0 : null;
+    if (L) {
+      const V = [vo.seq(Math.max(0.5, vo.busy() + 0.3), [L[0]]), vo.seq(0.3, [L[1]]), vo.seq(0.3, [L[2]]), vo.seq(0.3, [L[3]])], pc = (a, r, y) => ({ at: 'proto', orbit: [a, r, y], look: { at: 'proto', off: [0, 1.4, 0] }, fov: 40 }), hc = (a, r, y) => ({ at: 'hero', orbit: [a, r, y], look: { at: 'hero', off: [0, 0.55, 0] }, fov: 44 });
+      const vs = [
+        { dur: Math.max(2.6, V[0].end), blend: 0, ease: 'sine', timeScale: 0.5, occlude: false, cam: { from: pc(0.5, 3.4, 0.5), to: pc(0.25, 2.6, 0.35) },
+          on: [{ t: 0.2, do: 'roar', who: 'proto' }, { t: 0.3, do: 'card', title: 'PROTO FERROX', sub: 'it followed you to the coast', dur: 2.2, style: 'bitter' }, { t: 0.4, do: 'fn', fn: () => this.servo(h, 1) }, ...V[0].on] },
+        { dur: Math.max(2.6, V[1].end), blend: 0, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: hc(0.6, 5, 1.2), to: hc(0.4, 4.2, 0.6) }, on: V[1].on },
+        { dur: Math.max(2.6, V[2].end), blend: 0, ease: 'sine', timeScale: 0.5, occlude: false, cam: { from: pc(-0.7, 4.4, 1.0), to: pc(-0.45, 3.6, 0.8) }, on: [{ t: 0.5, do: 'fn', fn: () => this.servo(h, 0.6) }, ...V[2].on] },
+        { dur: Math.max(2.2, V[3].end), blend: 0, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: hc(0.3, 4.2, 0.6), to: hc(0.15, 3.4, 0.4) }, on: V[3].on },
+      ];
+      g.cine.play({ id: 'deep-reveal', letterbox: true, skippable: true, skipAfter: 0.3, shots: vs }, { actors: { hero: g.player, proto: h } }).then(() => { if (g.story === this.story && !g.ended && g.hud && g.hud.toast) g.hud.toast('THE DEEP IS YOURS', 'Hide under the surface. Strike from below.', 'tier'); open(); }).catch(() => open());
+      return;
+    }
     const shots = [
       { dur: 2.6, blend: 0, ease: 'sine', timeScale: 0.5, occlude: false, cam: { from: { at: 'proto', orbit: [0.5, 3.4, 0.5], look: { at: 'proto', off: [0, 1.4, 0] }, fov: 40 }, to: { at: 'proto', orbit: [0.25, 2.6, 0.35], look: { at: 'proto', off: [0, 1.5, 0] }, fov: 38 } },
         on: [{ t: 0.2, do: 'roar', who: 'proto' }, { t: 0.3, do: 'card', title: 'PROTO FERROX', sub: 'it followed you to the coast', dur: 2.2, style: 'bitter' }, { t: 0.4, do: 'fn', fn: () => this.servo(h, 1) }] },
       { dur: 2.6, blend: 0, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 5, 1.2], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 }, to: { at: 'hero', orbit: [0.4, 4.2, 0.6], look: { at: 'hero', off: [0, 0.5, 0] }, fov: 44 } },
         on: [{ t: 0.2, do: 'caption', text: 'It is bigger than you. The deep is yours: hide under the surface, strike from below.', dur: 2.3 }] },
     ];
-    g.cine.play({ id: 'deep-reveal', letterbox: true, skippable: true, skipAfter: 0.3, shots }, { actors: { hero: g.player, proto: h } });
+    g.cine.play({ id: 'deep-reveal', letterbox: true, skippable: true, skipAfter: 0.3, shots }, { actors: { hero: g.player, proto: h } }).then(open, open);
   }
   /** robot servo whine + clank (synthesised) */
   servo(m, v = 0.7) { const a = this.g.audio; if (!a || !a.ctx || a.muted || !a.out) return; const d = a.out(m.x, m.z, v, 2); if (!d) return; const t = a.ctx.currentTime; a.tone(d, t, 0.7, 'sawtooth', 180, 620, 0.12, 0.05); a.tone(d, t + 0.05, 0.6, 'square', 92, 300, 0.06, 0.05); a.noise(d, t + 0.72, 0.2, 'lowpass', 900, 200, 0.9, 0.6, 0, 0.002); }

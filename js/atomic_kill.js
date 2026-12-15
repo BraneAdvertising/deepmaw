@@ -26,7 +26,8 @@ export function atomicKill(G, m, a, d, core) {
 }
 
 export function startMeltdown(G, m, a) {
-  m.meltdown = { t: 0, by: a || null, fx: 0, sid: G.sessionId }; m.hp = 0; m.downed = Math.max(m.downed, AK.melt + 1); m.stun = Math.max(m.stun, AK.melt + 1);
+  const T = m.akMelt > 0 ? m.akMelt : AK.melt;   /* a monster may take longer to go (StoryFission: FERROX has last words) */
+  m.meltdown = { t: 0, T, by: a || null, fx: 0, sid: G.sessionId }; m.hp = 0; m.downed = Math.max(m.downed, T + 1); m.stun = Math.max(m.stun, T + 1);
   m.breathOn = false; m.nukeT = 0; m.dashT = 0; m.whirlT = 0; m.wind = null; m.in.x = m.in.z = 0; m.in.bite = false; m.in.breath = false;
   if (m.isPlayer) m.deathMsg = `${a ? a.name : 'An atomic blast'} melted your core down.`;
   const H = G.hud; if (H && H.toast) { if (a && a.isPlayer) H.toast('MELTDOWN', `${m.name}'s core is going critical. Get clear!`, 'tier'); else if (m.isPlayer) H.toast('MELTDOWN', 'Your core is going critical', 'hurt'); }
@@ -36,7 +37,7 @@ export function startMeltdown(G, m, a) {
 
 /** a rising synthesised whine and crackle while the core goes critical */
 function whine(G, m) {
-  const A = G.audio; if (!A || !A.ctx || A.muted || !A.out || !(G.state === 'play' || G.attract)) return; const d = A.out(m.x, m.z, 1, Math.max(1, m.R)); if (!d) return; const t = A.ctx.currentTime, T = AK.melt;
+  const A = G.audio; if (!A || !A.ctx || A.muted || !A.out || !(G.state === 'play' || G.attract)) return; const d = A.out(m.x, m.z, 1, Math.max(1, m.R)); if (!d) return; const t = A.ctx.currentTime, T = (m.meltdown && m.meltdown.T) || AK.melt;
   try {
     A.tone(d, t, T, 'sawtooth', 70, 900, 0.16, 0.3, 0.3); A.tone(d, t + 0.2, T - 0.2, 'sine', 140, 1800, 0.22, 0.4, 0.35);
     for (let i = 0; i < 14; i++) { const u = t + (i / 14) * T * 0.95; A.noise(d, u, 0.05 + 0.08 * Math.random(), 'bandpass', 1800 + 2500 * Math.random(), 900, 2, 0.12 + 0.25 * i / 14, 0, 0.002); }
@@ -51,7 +52,7 @@ export function tickMeltdowns(G, dt) {
 }
 
 function meltStep(G, m, s, dt) {
-  s.t += dt; const k = clamp(s.t / AK.melt, 0, 1), R = m.R, c = m.chest, fx = G.fx, P = G.player;
+  s.t += dt; const MT = s.T || AK.melt, k = clamp(s.t / MT, 0, 1), R = m.R, c = m.chest, fx = G.fx, P = G.player;
   m.hp = 0; m.downed = Math.max(m.downed, 0.6); m.stun = Math.max(m.stun, 0.6); m.in.x = m.in.z = 0; m.breathOn = false; m.nukeT = 0;
   const pulse = 0.5 + 0.5 * Math.sin(s.t * (7 + 34 * k)); if (m.model) m.model.flash = Math.max(m.model.flash || 0, 0.25 + 0.75 * k * pulse);
   fx.glow(c.x, c.y, c.z, R * (0.9 + 2.6 * k * k), 0.12, k > 0.75 ? 0xffffff : 0xa8ff9a, 1.4 + 2.4 * k);
@@ -60,8 +61,8 @@ function meltStep(G, m, s, dt) {
     if (Math.random() < 0.35) fx.smoke(m.x + (Math.random() - 0.5) * R, m.y + R * (0.6 + Math.random()), m.z + (Math.random() - 0.5) * R, Math.min(R * 0.8, 30), 1, 0x9aa69a);
     if (Math.random() < 0.3 + 0.5 * k) fx.ring(m.x, m.y + 0.3 * R, m.z, R * (1.4 + 3 * k), 0x9fff9a, 0.5);
     if (P && Math.hypot(P.x - m.x, P.z - m.z) < 30 * R + 200) fx.addShake(0.06 + 0.3 * k); }
-  if (!s.hush && s.t > AK.melt - 0.45) { s.hush = true; if (G.sndHush) G.sndHush(m, 0.45); }
-  if (s.t < AK.melt) return false;
+  if (!s.hush && s.t > MT - 0.45) { s.hush = true; if (G.sndHush) G.sndHush(m, 0.45); }
+  if (s.t < MT) return false;
   // ---- the reactor blast ----
   const x = m.x, z = m.z, y = Math.max(m.y + 0.6 * R, SEA), by = s.by && s.by.alive ? s.by : null, mass = m.mass;
   m.alive = false; m.dead = 'meltdown'; m.meltdown = null; m.downed = 0; m.in.x = m.in.z = 0; if (m.model && m.model.group) m.model.group.visible = false;
