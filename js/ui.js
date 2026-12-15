@@ -149,10 +149,12 @@ export class HUD {
     if (P.human) { this.survTick(g, P); return; }   /* SURVIVAL: its own readout */
     FEEL.readout(g, P); put($('h-eat'), (touch ? 'Eats up to ' : 'Eats things up to ') + dispLocal(g, EAT_MAX * R)); this.tierUI.update(g); // ---- SCALE ----
     const u = Math.log(R / START_R) / Math.log(1.18), gp = Math.round((u - Math.floor(u)) * 100); sv($('h-grow'), 'width', gp + '%'); sv(this.me.pt, '--grow', gp);   // the ring round the hero's face fills toward the next growth step
-    const tl = g.timeLeft; const tEl = $('h-timer'); put(tEl, tl === Infinity ? fmtTime(g.elapsed) : fmtTime(tl)); const dg = tl < 30 && tl !== Infinity; if (tEl._d !== dg) { tEl._d = dg; tEl.classList.toggle('danger', dg); }
+    const tl = g.timeLeft; const sp = g.cfg.story && g.story && tl === Infinity ? g.story.prog : null;   /* a story chapter has no clock: the top panel counts its objectives */
+    const tEl = $('h-timer'); put(tEl, sp ? sp.done + '/' + sp.n : tl === Infinity ? fmtTime(g.elapsed) : fmtTime(tl)); const dg = tl < 30 && tl !== Infinity; if (tEl._d !== dg) { tEl._d = dg; tEl.classList.toggle('danger', dg); }
     // the bar slides to a new value (the world grows when the hero does: the share eaten falls, it does not snap)
     const pctNow = g.worldPctShown ? g.worldPctShown() : g.worldPct(); /* ---- CINE ---- the universe stage shows a real 90 % as 100 % */ this.pctShown = this.pctShown === undefined || Math.abs(pctNow - this.pctShown) < 0.004 ? pctNow : this.pctShown + (pctNow - this.pctShown) * 0.12; const pct = this.pctShown;
-    sv($('h-world'), 'width', (pct * 100).toFixed(1) + '%'); put($('h-pct'), (pct * 100).toFixed(pct < 0.1 ? 1 : 0) + '% of the ' + (g.tier ? g.tierDef.pctNoun || g.tierDef.noun : 'world') /* ---- SCALE ---- */ + ' devoured');
+    if (sp) { sv($('h-world'), 'width', (sp.n ? sp.done / sp.n * 100 : 0).toFixed(1) + '%'); put($('h-pct'), sp.done >= sp.n ? 'objectives complete' : 'objectives'); } else
+    { sv($('h-world'), 'width', (pct * 100).toFixed(1) + '%'); put($('h-pct'), (pct * 100).toFixed(pct < 0.1 ? 1 : 0) + '% of the ' + (g.tier ? g.tierDef.pctNoun || g.tierDef.noun : 'world') /* ---- SCALE ---- */ + ' devoured'); }
     // stage (the skin follows the hero's form, then the world scale) + the form title
     const st = stageOf(g, P); if (st !== this.stage) { this.setStage(st); this.setForm(P); } else if ((this.fmK | 0) !== formOf(P) + 1) { this.fmK = formOf(P) + 1; this.setForm(P); }
     // rivals: who eats whom

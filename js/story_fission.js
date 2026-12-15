@@ -104,6 +104,7 @@ export class Fission {
   onDown() {
     const g = this.g, B = this.boss, vo = this.story && this.story.vo; if (vo) { vo.event('ferrox:down'); if (this.phase >= 3) vo.event('rivaldown'); }   /* STORY:voice */
     if (this.phase >= 3) { B.downed = Math.max(B.downed, BOSS.downLong); B.stun = Math.max(B.stun, 1); if (g.hud && g.hud.toast) g.hud.toast('REACTOR EXPOSED', 'It is down. Charge your atomic breath and hit it!', 'tier'); g.fx.ring(B.x, B.y + 0.4 * B.R, B.z, B.R * 5, 0xb8ff9a, 1.2); if (g.audio) g.audio.play('levelup', null, null, 0.6); }
+    else if (g.hud && g.hud.toast) g.hud.toast('FERROX IS DOWN', this.phase === 1 ? 'Its armour is breaking. It will get back up.' : 'One more knock-down exposes the reactor.', 'tier');
   }
   onUp() {
     const B = this.boss, vo = this.story && this.story.vo; if (this.phase >= 3) { if (vo) vo.event('ferrox:up'); return; } this.phase++; if (vo) vo.event(this.phase === 2 ? 'ferrox:phase2' : 'ferrox:phase3');   /* STORY:voice */

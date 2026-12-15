@@ -38,7 +38,9 @@ function buffer(ctx, key) {
   if (!ctx || typeof fetch !== 'function') return Promise.resolve(null);
   return BUFS[key] || (BUFS[key] = fetch(new URL('../snd/vo/' + key + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
 }
-const CSS = `#vo-sub{position:fixed;left:50%;bottom:17%;transform:translateX(-50%);z-index:41;max-width:min(880px,88vw);padding:7px 16px 8px;border-radius:10px;background:rgba(10,12,18,.72);color:#fff;font:600 17px/1.35 Inter,system-ui,sans-serif;text-align:center;letter-spacing:.01em;text-shadow:0 1px 2px #000;pointer-events:none;opacity:0;transition:opacity .18s}
+/** fetch and decode a chapter's voice files ahead of time (Game.resetSession: the world takes seconds to build, the newsreel then starts in step with its lines) */
+export function preload(ctx, key) { const keys = [key, ...(WITH[key] || [])]; return lines().then((L) => { const has = new Set(); for (const v of Object.keys(L)) for (const r of L[v]) if (r.f) has.add(r.f); return Promise.all(keys.filter((k) => has.has(k)).map((k) => buffer(ctx, k))); }).catch(() => null); }
+const CSS = `#vo-sub{position:fixed;left:50%;bottom:23%;transform:translateX(-50%);z-index:41;max-width:min(880px,88vw);padding:7px 16px 8px;border-radius:10px;background:rgba(10,12,18,.72);color:#fff;font:600 17px/1.35 Inter,system-ui,sans-serif;text-align:center;letter-spacing:.01em;text-shadow:0 1px 2px #000;pointer-events:none;opacity:0;transition:opacity .18s}
 #vo-sub.on{opacity:1}#vo-sub b{display:inline-block;margin-right:.6em;color:#ffd75e;font-weight:800;font-size:.78em;letter-spacing:.09em}
 body.cine #vo-sub{bottom:21%}@media (max-width:760px),(max-height:500px){#vo-sub{font-size:13px;padding:5px 11px 6px;bottom:20%}}`;
 
@@ -51,8 +53,9 @@ export class Vo {
       this.el = document.getElementById('vo-sub'); if (!this.el) { this.el = document.createElement('div'); this.el.id = 'vo-sub'; document.body.appendChild(this.el); }
     }
     const keys = [key, ...(WITH[key] || [])];
-    lines().then((L) => { if (this.dead) return; this.index(L, keys); this.ready = true; const ctx = g.audio && g.audio.ctx; for (const k of keys) if (this.rows.some((r) => r.f === k)) buffer(ctx, k);   /* a chapter with no recorded lines has no file */
-      const now = Date.now(); for (const w of this.wait) if (now - w.t < 1500) this.match(w.text); this.wait.length = 0; if (this.sceneId) { const id = this.sceneId; this.sceneId = null; this.onScene(id); } });
+    /* loaded: resolves once the lines are sorted and the chapter's files are decoded (the prologue waits for it, briefly) */
+    this.loaded = lines().then((L) => { if (this.dead) return null; this.index(L, keys); this.ready = true; const ctx = g.audio && g.audio.ctx, ps = []; for (const k of keys) if (this.rows.some((r) => r.f === k)) ps.push(buffer(ctx, k));   /* a chapter with no recorded lines has no file */
+      const now = Date.now(); for (const w of this.wait) if (now - w.t < 1500) this.match(w.text); this.wait.length = 0; if (this.sceneId) { const id = this.sceneId; this.sceneId = null; this.onScene(id); } return Promise.all(ps); }).catch(() => null);
   }
   /** sorts the chapter's recorded lines into what triggers them */
   index(L, keys) {
@@ -92,6 +95,12 @@ export class Vo {
   }
   /** a caption, card or radio line the game is showing: speak it if it was recorded. True when it was. */
   match(text) { if (this.dead) return false; if (!this.ready) { this.wait.push({ text, t: Date.now() }); return false; } const r = this.byText.get(norm(text)); if (!r || this.said.has(r.id)) return false; this.say(r, { quiet: !this.cur && !this.q.length }); return true; }
+  /** seconds a shown line takes to say (0: not recorded) */
+  durOf(text) { const r = this.ready && this.byText.get(norm(text)); return r && r.dur ? r.dur : 0; }
+  /** say a recorded line the game does not show itself: with its subtitle */
+  speak(text) { const r = this.ready && this.byText.get(norm(text)); if (r) this.say(r); return !!r; }
+  /** stop talking now and forget what was queued (a skipped newsreel) */
+  hush() { this.q.length = 0; clearTimeout(this.timer); if (this.src) { try { this.src.stop(); } catch (e) { /* ended */ } this.src = null; } if (this.cur) this.duck(false); this.cur = null; if (this.el) this.el.classList.remove('on'); }
   event(name) { if (!this.ready || this.dead) return; const l = this.ev[name]; if (l && l.length) this.say(l.shift(), { front: true }); }
   goal(i) { if (this.ready && this.goals[i]) this.say(this.goals[i], { front: true }); }
   end(kind) { if (!this.ready) return; this.q.length = 0; this.say(kind === 'victory' ? this.closing : this.failure.slice(0, 1)); }

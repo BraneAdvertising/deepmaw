@@ -1,5 +1,5 @@
 import { SvBeats } from './svcine.js';
-import { Story } from './story.js';
+import { Story, preloadVoice } from './story.js';
 import { BEND } from './bend.js';
 import { WaterFX } from './water_fx.js'; // ---- P1:water ----
 import * as THREE from 'three';
@@ -286,7 +286,7 @@ export class Game {
     await this.warmup();
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
-  resetSession(cfg) {
+  resetSession(cfg) { if (cfg && cfg.story) preloadVoice(this, cfg.story); /* STORY:voice */
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
     if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */

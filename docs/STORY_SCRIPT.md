@@ -25,7 +25,7 @@ The other voices borrow his dryness. Police, hospital and army speak in procedur
 
 ## P · OPERATION DEEPWATER (prologue)
 
-Black and white. An atomic test far out at sea. The lines marked *in code* are already in `Story.prologue()`.
+Black and white. An atomic test far out at sea. Every line below is now in `Story.prologue()`, which holds each caption for as long as its recorded line takes to say (about 68 seconds in all; skippable).
 
 **Title card:** `OPERATION DEEPWATER` · **Subtitle:** `a test of the new device` *(in code)*
 
