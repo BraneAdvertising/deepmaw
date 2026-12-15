@@ -7,6 +7,7 @@ import { buildMonster, animateMonster, PALETTES, growthM } from './monsterModel.
 import { nukeRay } from './nuke.js';
 const NUKE_HUSH = 0.42;   // seconds of dead silence between the end of the charge and the beam
 import { CMB, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } from './combat_core.js';   // ---- P1:combat ---- health / knock-down
+import { grabFx } from './eatfx.js';   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
 import { shoveEntity, worldHazards } from './combat_world.js';                  // ---- P1:combat ---- knock-over + the world fights back
 export const formOfR = (R) => { const m = growthM(R); return m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3; };
 
@@ -369,7 +370,7 @@ export class Monster {
   grab(e) {
     const G = this.game; const k = e.k; const m = e.mass;
     if (e.chunk) { G.ents.beginAbsorb(e, this, 0.2); this.massTarget += m; this.score += m * 0.5; eatHeal(this, m * 2.5); this.eatT = 0.35; G.onEat(this, e); G.sfx('gulp', e.x, e.z, 0.7, this.R); G.fx.glow(e.x, e.y + e.size * 0.4, e.z, e.size * 2, 0.3, e.tint, 1.4); return; }   // ---- P1:combat ---- a shed monster chunk: plain mass (no growth bonus, not world progress), heals
-    G.ents.beginAbsorb(e, this, 0.22 + Math.min(0.35, e.size * 0.04));
+    G.ents.beginAbsorb(e, this, 0.22 + Math.min(0.35, e.size * 0.04)); grabFx(this, e);   /* ---- EAT FX ---- a living thing on screen is snatched, held and gulped (presentation only) */
     this.gain(e.k.name === 'Rubble' ? m * BLD_EFF : m, e.cat, 1, e); G.eatenMass += m; G.onEat(this, e); this.eatT = 0.35; eatHeal(this, m);
     if (e.size > this.R * 0.35) { G.fx.dust(e.x, e.y + e.size * 0.3, e.z, Math.min(6, e.size * 0.5), 4); G.sfx('crunch', e.x, e.z, clamp(e.size / (this.R * 1.25), 0.2, 1)); }
     else if (this.isPlayer && Math.random() < 0.35) G.sfx('pop', e.x, e.z, 0.4);

@@ -11,6 +11,7 @@ import { Traffic } from './traffic.js'; // ---- CARS ----
 import { propFx } from './model_fx.js'; // ---- P1:models ----
 
 import { landLying } from './combat_world.js';   // ---- P1:combat ----
+import { grabTick } from './eatfx.js';   // ---- EAT FX ---- grab -> mouth -> gulp
 const HS = 16; // hash cell size
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();   // ---- P1:combat ---- knock-over tilt
@@ -275,7 +276,8 @@ export class Entities {
     const mons = ctx.monsters; RX.prepare(this, mons, dt); // SOCIAL: per-monster awareness / fear / milAggro, caches for this frame
     // absorbing animation
     for (let i = this.absorbing.length - 1; i >= 0; i--) {
-      const e = this.absorbing[i], a = e.abs; a.t += dt / a.dur; const u = Math.min(1, a.t); const eu = u * u * (3 - 2 * u);
+      const e = this.absorbing[i], a = e.abs; if (a.fx) { const done = grabTick(a.fx, e, dt); if (done) { a.fx = null; this.removeInstance(e); this.absorbing.splice(i, 1); } else this.write(e); continue; }   /* ---- EAT FX ---- snatched, held in the jaws, gulped */
+      a.t += dt / a.dur; const u = Math.min(1, a.t); const eu = u * u * (3 - 2 * u);
       const mp = a.mon.mouthPos;
       e.x = a.x + (mp.x - a.x) * eu; e.z = a.z + (mp.z - a.z) * eu; e.y = a.y + (mp.y - a.y) * eu + Math.sin(u * Math.PI) * Math.min(2, e.size * 0.5);
       const sc = Math.max(0.02, 1 - eu * 0.95); e.sx = e.sy = e.sz = sc; e.yaw += dt * 6; this.write(e);

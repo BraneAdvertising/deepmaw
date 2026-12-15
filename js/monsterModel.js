@@ -342,7 +342,7 @@ export function* buildMonsterGen(key, seed = 1) {
 
   // ---------- normalisation (height 2.3 at every form, feet on y=0) ----------
   const norms = [];
-  const M = { group: holder, root, parts, mats, rim: U, U, pal: P, spec: S, norm: 1, KEYS, C, form: 0, m: 0, flash: 0, pulse: 0, blinkT: 2.5, blink: 0, mouth: { y: 1.6, z: 1.0 }, eyes, features, dispose() { disposeObj(holder); } };
+  const M = { group: holder, root, parts, mats, rim: U, U, pal: P, spec: S, norm: 1, KEYS, C, form: 0, m: 0, flash: 0, pulse: 0, blinkT: 2.5, blink: 0, mouth: { x: 0, y: 1.6, z: 1.0 }, eyes, features, dispose() { disposeObj(holder); } };
   function measure(k) {
     M.m = k; M.suppressEvolve = true; applyParams(KEYS[k], k, true); poseNeutral(); root.scale.setScalar(1); root.position.set(0, 0, 0); holder.updateMatrixWorld(true);
     const box = new THREE.Box3(); root.traverse((o) => { if (o.userData.body) box.expandByObject(o, true); });
@@ -435,8 +435,9 @@ export function animateMonster(M, st, dt, silent) {
     }
   } else if (p.spine.rotation.z !== 0) p.spine.rotation.z = 0;
   if (M.spec.update) M.spec.update(M, st, dt, Pm); for (const u of M.C.updates) u(M, st, dt, Pm);
+  if (st.pose) st.pose(M, st, dt);   /* ---- EAT FX ---- grab / gulp head + jaw pose on top of everything (eatfx.js) */
   // mouth point (model space, R=1) for breath / swallow origin
   M.root.updateMatrixWorld(true); _inv.copy(M.root.matrixWorld).invert(); const i = Math.min(2, Math.floor(M.m)), f = M.m - i;
   const hz = lerp(M.C.frontZ('head', i), M.C.frontZ('head', i + 1), f);
-  _p.set(0, Pm.head.ym - 0.02, hz - 0.05).applyMatrix4(p.head.matrixWorld).applyMatrix4(_inv); M.mouth.y = M.root.position.y + _p.y * M.norm; M.mouth.z = _p.z * M.norm;
+  _p.set(0, Pm.head.ym - 0.02, hz - 0.05).applyMatrix4(p.head.matrixWorld).applyMatrix4(_inv); M.mouth.y = M.root.position.y + _p.y * M.norm; M.mouth.z = _p.z * M.norm; M.mouth.x = _p.x * M.norm; /* ---- EAT FX ---- sideways too: where the jaws really are when the head turns */
 }
