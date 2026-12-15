@@ -257,7 +257,8 @@ export class Police {
     for (const cop of this.cops) this.tickCop(cop, dt);
     for (const t of this.tracers) if (t.visible && (t.userData.life -= dt) <= 0) t.visible = false;
     // heat: cools once nobody has seen you for a while
-    const ago = this.t - this.lastSeen; if (!this.seenNow && ago > 10 && this.heat > 0) { this.heat = Math.max(0, this.heat - dt * (this.heat > 2 ? 0.07 : 0.05)); }
+    const ago = this.t - this.lastSeen, busy = (!this.cars.length && this.heat >= 0.3) || this.cars.some((c) => c.st === 'drive') || this.cops.some((c) => c.e && !c.dead && (c.st === 'exit' || c.st === 'go' || (c.st === 'search' && c.searchT < 18)));   /* a report stays hot until officers have been there and searched */
+    if (!this.seenNow && !busy && ago > 10 && this.heat > 0) { this.heat = Math.max(0, this.heat - dt * (this.heat > 2 ? 0.07 : 0.05)); }
     const hot = this.heat >= 0.3; if (this.wasHot && !hot) this.onLost(); this.wasHot = hot;
     // dispatch: one cruiser per heat level (max 4), the first after a short delay
     this.dispT -= dt; const want = this.heat < 0.3 ? 0 : Math.min(this.o.maxCars || 4, Math.ceil(this.heat - 0.2)), active = this.cars.filter((c) => c.st === 'drive' || c.st === 'parked').length;
