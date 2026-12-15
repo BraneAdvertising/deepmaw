@@ -305,7 +305,7 @@ export class Fort extends MilSys {
       { dur: 5.2, ease: 'linear', occlude: false, timeScale: 1, cam: { from: { at: pt(34, 70, 3.5), world: true, R: 1, look: { at: 'proto', off: [0, 1.4, 0] }, fov: 58 }, to: { at: pt(30, 56, 3), world: true, R: 1, look: { at: 'proto', off: [0, 1.7, 0] }, fov: 60 } },
         on: [{ t: 1.4, do: 'card', title: 'PROTO FERROX', sub: 'PROJECT FERROX · UNFINISHED', dur: 2.6, style: 'defeat' }],
         tick: (ctx, u, rdt) => { setDoors(1); walk(u, rdt); anim(rdt); } },
-      { dur: 3.8, ease: 'out', occlude: false, shake: 1.4, cam: { from: { at: 'proto', orbit: [0.4, 2.7, 1.6], look: { at: 'proto', off: [0, 1.7, 0] }, fov: 46 }, to: { at: 'proto', orbit: [0.25, 2.25, 1.6], look: { at: 'proto', off: [0, 1.8, 0] }, fov: 42 } },
+      { dur: 3.8, ease: 'out', occlude: false, shake: 1.4, cam: { from: { at: 'proto', orbit: [0.4, 3.1, 2.2], look: { at: 'proto', off: [0, 1.85, 0] }, fov: 46 }, to: { at: 'proto', orbit: [0.25, 2.6, 2.0], look: { at: 'proto', off: [0, 1.9, 0] }, fov: 42 } } /* level with the head: the roar and the one working eye in frame */,
         on: [{ t: 0.15, do: 'fn', fn: () => { st.roar = 1; this.robotRoar(pr.x, pr.z); g.fx.addShake(1.2); const p = eye(); g.fx.glow(p.x, p.y, p.z, 9, 1.6, 0xff2a1a, 2.2); g.fx.flash(p.x, p.y, p.z, 8, 0xff4a2a); } }, { t: 0.2, do: 'haptic', ms: 400 }],
         tick: (ctx, u, rdt) => { st.speedN = Math.max(0, st.speedN - rdt * 3); st.roar = u < 0.8 ? 1 : 1 - (u - 0.8) * 5; anim(rdt); } },
       { dur: 3.6, ease: 'sine', occlude: false, cam: { from: { at: 'proto', orbit: [2.15, 2.0, 2.9], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 50 }, to: { at: 'proto', orbit: [2.3, 1.85, 2.8], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 } },
