@@ -1,0 +1,2156 @@
+{
+ "narrator": [
+  {
+   "id": "narrator_001",
+   "text": "The Bright Tomorrow Newsreel, reel 7",
+   "caption": "THE BRIGHT TOMORROW NEWSREEL · REEL 7",
+   "ch": "p",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_002",
+   "text": "1954, somewhere in the Pacific",
+   "caption": "1954 · SOMEWHERE IN THE PACIFIC",
+   "ch": "p",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_003",
+   "text": "Our boys prepare a very large firework.",
+   "caption": "Our boys prepare a very large firework.",
+   "ch": "p",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_004",
+   "text": "The fish were not consulted.",
+   "caption": "The fish were not consulted.",
+   "ch": "p",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_005",
+   "text": "The test was a success, they said.",
+   "caption": "The test was a success, they said.",
+   "ch": "p",
+   "where": "after",
+   "note": ""
+  },
+  {
+   "id": "narrator_006",
+   "text": "The sea boiled for an hour. Then it stopped. Mostly.",
+   "caption": "The sea boiled for an hour. Then it stopped. Mostly.",
+   "ch": "p",
+   "where": "after",
+   "note": ""
+  },
+  {
+   "id": "narrator_007",
+   "text": "Nobody looked down.",
+   "caption": "Nobody looked down.",
+   "ch": "p",
+   "where": "after",
+   "note": ""
+  },
+  {
+   "id": "narrator_008",
+   "text": "Four miles below, something drank the light.",
+   "caption": "Four miles below, something drank the light.",
+   "ch": "p",
+   "where": "after",
+   "note": ""
+  },
+  {
+   "id": "narrator_009",
+   "text": "It was small. It was hungry. It was not on any chart.",
+   "caption": "It was small. It was hungry. It was not on any chart.",
+   "ch": "p",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_010",
+   "text": "Newsreel skipped. History happened anyway.",
+   "caption": "Newsreel skipped. History happened anyway.",
+   "ch": "p",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_011",
+   "text": "The shallows, six weeks later",
+   "caption": "THE SHALLOWS · SIX WEEKS LATER",
+   "ch": "c1",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_012",
+   "text": "The tide pools report a new resident.",
+   "caption": "The tide pools report a new resident.",
+   "ch": "c1",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_013",
+   "text": "It is 23 centimeters long and already difficult.",
+   "caption": "It is 23 centimeters long and already difficult.",
+   "ch": "c1",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_014",
+   "text": "The common crab fears nothing. Yet.",
+   "caption": "The common crab fears nothing. Yet.",
+   "ch": "c1",
+   "where": "nature note",
+   "note": "first crab pinch"
+  },
+  {
+   "id": "narrator_015",
+   "text": "The jellyfish has no brain. It shows.",
+   "caption": "The jellyfish has no brain. It shows.",
+   "ch": "c1",
+   "where": "nature note",
+   "note": "first sting"
+  },
+  {
+   "id": "narrator_016",
+   "text": "The big fish has noticed you.",
+   "caption": "The big fish has noticed you.",
+   "ch": "c1",
+   "where": "nature note",
+   "note": "a fish bigger than you turns"
+  },
+  {
+   "id": "narrator_017",
+   "text": "A gull circles overhead, doing arithmetic.",
+   "caption": "A gull circles overhead, doing arithmetic.",
+   "ch": "c1",
+   "where": "ambient",
+   "note": ""
+  },
+  {
+   "id": "narrator_018",
+   "text": "The tide goes out. The crabs do not go with it.",
+   "caption": "The tide goes out. The crabs do not go with it.",
+   "ch": "c1",
+   "where": "ambient",
+   "note": "20 eaten"
+  },
+  {
+   "id": "narrator_019",
+   "text": "Something small has eaten something slightly smaller.",
+   "caption": "Something small has eaten something slightly smaller.",
+   "ch": "c1",
+   "where": "ambient",
+   "note": ""
+  },
+  {
+   "id": "narrator_020",
+   "text": "25 sea creatures eaten. The pool is very quiet.",
+   "caption": "25 sea creatures eaten. The pool is very quiet.",
+   "ch": "c1",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_021",
+   "text": "70 centimeters. You no longer fit in the bucket.",
+   "caption": "70 cm. You no longer fit in the bucket.",
+   "ch": "c1",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_022",
+   "text": "The crabs will remember you.",
+   "caption": "The crabs will remember you.",
+   "ch": "c1",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_023",
+   "text": "The surviving ones, at any rate.",
+   "caption": "The surviving ones, at any rate.",
+   "ch": "c1",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_024",
+   "text": "Eaten by a fish. Science will never know.",
+   "caption": "Eaten by a fish. Science will never know.",
+   "ch": "c1",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_025",
+   "text": "Sunset beach, a holiday weekend",
+   "caption": "SUNSET BEACH · A HOLIDAY WEEKEND",
+   "ch": "c2",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_026",
+   "text": "Families enjoy the sand, the surf and the sausages.",
+   "caption": "Families enjoy the sand, the surf and the sausages.",
+   "ch": "c2",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_027",
+   "text": "One of these will shortly go missing.",
+   "caption": "One of these will shortly go missing.",
+   "ch": "c2",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_028",
+   "text": "The gulls have stopped stealing chips. They are watching.",
+   "caption": "The gulls have stopped stealing chips. They are watching.",
+   "ch": "c2",
+   "where": "ambient",
+   "note": ""
+  },
+  {
+   "id": "narrator_029",
+   "text": "A sandcastle falls. Nobody claims responsibility.",
+   "caption": "A sandcastle falls. Nobody claims responsibility.",
+   "ch": "c2",
+   "where": "ambient",
+   "note": ""
+  },
+  {
+   "id": "narrator_030",
+   "text": "15 critters eaten. The rock pools are closed.",
+   "caption": "15 critters eaten. The rock pools are closed.",
+   "ch": "c2",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_031",
+   "text": "Dog eaten. The stick will not be returned.",
+   "caption": "Dog eaten. The stick will not be returned.",
+   "ch": "c2",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_032",
+   "text": "Person-sized. You may now use the boardwalk.",
+   "caption": "Person-sized. You may now use the boardwalk.",
+   "ch": "c2",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_033",
+   "text": "Somebody called the police about \"a thing on the beach\".",
+   "caption": "Somebody called the police about \"a thing on the beach\".",
+   "ch": "c2",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_034",
+   "text": "Kicked into the sea by a man in sandals. Try again.",
+   "caption": "Kicked into the sea by a man in sandals. Try again.",
+   "ch": "c2",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_035",
+   "text": "Downtown, 11:40 PM",
+   "caption": "DOWNTOWN · 11:40 PM",
+   "ch": "c3",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_036",
+   "text": "The city sleeps. The switchboard does not.",
+   "caption": "The city sleeps. The switchboard does not.",
+   "ch": "c3",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_037",
+   "text": "Police seek a suspect: short, wet, no fixed address.",
+   "caption": "Police seek a suspect: short, wet, no fixed address.",
+   "ch": "c3",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_038",
+   "text": "10 people eaten. Missing Persons has a queue.",
+   "caption": "10 people eaten. Missing Persons has a queue.",
+   "ch": "c3",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_039",
+   "text": "2 officers eaten. The union will hear of this.",
+   "caption": "2 officers eaten. The union will hear of this.",
+   "ch": "c3",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_040",
+   "text": "3.7 meters. You no longer fit down the alley.",
+   "caption": "3.7 m. You no longer fit down the alley.",
+   "ch": "c3",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_041",
+   "text": "Police lost. They are dragging the wrong river.",
+   "caption": "Police lost. They are dragging the wrong river.",
+   "ch": "c3",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_042",
+   "text": "The papers call it \"the Harbor Beast\".",
+   "caption": "The papers call it \"the Harbor Beast\".",
+   "ch": "c3",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_043",
+   "text": "The army is reading the papers.",
+   "caption": "The army is reading the papers.",
+   "ch": "c3",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_044",
+   "text": "Cornered in an alley. The report says \"large dog\".",
+   "caption": "Cornered in an alley. The report says \"large dog\".",
+   "ch": "c3",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_045",
+   "text": "St. Mercy hospital, the small hours",
+   "caption": "ST. MERCY HOSPITAL · THE SMALL HOURS",
+   "ch": "c4",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_046",
+   "text": "A place of healing, clean sheets and regular meals.",
+   "caption": "A place of healing, clean sheets and regular meals.",
+   "ch": "c4",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_047",
+   "text": "Tonight it admits one more. Through the wall.",
+   "caption": "Tonight it admits one more. Through the wall.",
+   "ch": "c4",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_048",
+   "text": "Staff and patients eaten. Waiting times are down.",
+   "caption": "Staff and patients eaten. Waiting times are down.",
+   "ch": "c4",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_049",
+   "text": "Hospital empty. Every bed is now available.",
+   "caption": "Hospital empty. Every bed is now available.",
+   "ch": "c4",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_050",
+   "text": "7 meters. You are taller than the ambulance bay.",
+   "caption": "7 m. You are taller than the ambulance bay.",
+   "ch": "c4",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_051",
+   "text": "St. Mercy reports no patients. A perfect record.",
+   "caption": "St. Mercy reports no patients. A perfect record.",
+   "ch": "c4",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_052",
+   "text": "The mayor telephones the army.",
+   "caption": "The mayor telephones the army.",
+   "ch": "c4",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_053",
+   "text": "Sedated by security. You wake up in a very small tank.",
+   "caption": "Sedated by security. You wake up in a very small tank.",
+   "ch": "c4",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_054",
+   "text": "The city, day three of the emergency",
+   "caption": "THE CITY · DAY THREE OF THE EMERGENCY",
+   "ch": "c5",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_055",
+   "text": "The army has arrived, with sandbags and confidence.",
+   "caption": "The army has arrived, with sandbags and confidence.",
+   "ch": "c5",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_056",
+   "text": "Citizens are asked to remain calm and indoors.",
+   "caption": "Citizens are asked to remain calm and indoors.",
+   "ch": "c5",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_057",
+   "text": "The creature has made no such promise.",
+   "caption": "The creature has made no such promise.",
+   "ch": "c5",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_058",
+   "text": "Soldiers eaten. Morale is under review.",
+   "caption": "Soldiers eaten. Morale is under review.",
+   "ch": "c5",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_059",
+   "text": "Cordon broken. The line is now a suggestion.",
+   "caption": "Cordon broken. The line is now a suggestion.",
+   "ch": "c5",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_060",
+   "text": "18 meters. You can see over the sandbags. And the bank.",
+   "caption": "18 m. You can see over the sandbags. And the bank.",
+   "ch": "c5",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_061",
+   "text": "The cordon held for six hours. The press were told nine.",
+   "caption": "The cordon held for six hours. The press were told nine.",
+   "ch": "c5",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_062",
+   "text": "The army goes home to fetch something bigger.",
+   "caption": "The army goes home to fetch something bigger.",
+   "ch": "c5",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_063",
+   "text": "Contained. The army holds a parade. You are the float.",
+   "caption": "Contained. The army holds a parade. You are the float.",
+   "ch": "c5",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_064",
+   "text": "Fort Calder, restricted area",
+   "caption": "FORT CALDER · RESTRICTED AREA",
+   "ch": "c6",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_065",
+   "text": "Here the taxpayer's money is hard at work.",
+   "caption": "Here the taxpayer's money is hard at work.",
+   "ch": "c6",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_066",
+   "text": "Hangar 9 does not appear on any map.",
+   "caption": "Hangar 9 does not appear on any map.",
+   "ch": "c6",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_067",
+   "text": "Please mind the fence. While there is one.",
+   "caption": "Please mind the fence. While there is one.",
+   "ch": "c6",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_068",
+   "text": "Radar destroyed. The base is now guessing.",
+   "caption": "Radar destroyed. The base is now guessing.",
+   "ch": "c6",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_069",
+   "text": "Fuel tanks destroyed. A lovely evening for it.",
+   "caption": "Fuel tanks destroyed. A lovely evening for it.",
+   "ch": "c6",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_070",
+   "text": "Barracks destroyed. Reveille is cancelled.",
+   "caption": "Barracks destroyed. Reveille is cancelled.",
+   "ch": "c6",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_071",
+   "text": "Hangars destroyed. All but one.",
+   "caption": "Hangars destroyed. All but one.",
+   "ch": "c6",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_072",
+   "text": "46 meters. The tallest thing at Fort Calder. For now.",
+   "caption": "46 m. The tallest thing at Fort Calder. For now.",
+   "ch": "c6",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_073",
+   "text": "Fort Calder is destroyed. Hangar 9 is open.",
+   "caption": "Fort Calder is destroyed. Hangar 9 is open.",
+   "ch": "c6",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_074",
+   "text": "Retreat to the sea.",
+   "caption": "Retreat to the sea.",
+   "ch": "c6",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_075",
+   "text": "Fort Calder stands. You are on display in Hangar 3.",
+   "caption": "Fort Calder stands. You are on display in Hangar 3.",
+   "ch": "c6",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_076",
+   "text": "The coast, the morning after",
+   "caption": "THE COAST · THE MORNING AFTER",
+   "ch": "c7",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_077",
+   "text": "The army's new machine wades out to finish the job.",
+   "caption": "The army's new machine wades out to finish the job.",
+   "ch": "c7",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_078",
+   "text": "It is taller. It is stronger. It does not float.",
+   "caption": "It is taller. It is stronger. It does not float.",
+   "ch": "c7",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_079",
+   "text": "You do.",
+   "caption": "You do.",
+   "ch": "c7",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_080",
+   "text": "Ambushes landed. The fishing fleet is now a dinghy.",
+   "caption": "Ambushes landed. The fishing fleet is now a dinghy.",
+   "ch": "c7",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_081",
+   "text": "FERROX lost you. It is questioning a lighthouse.",
+   "caption": "FERROX lost you. It is questioning a lighthouse.",
+   "ch": "c7",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_082",
+   "text": "70 meters. Big enough to stop hiding.",
+   "caption": "70 m. Big enough to stop hiding.",
+   "ch": "c7",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_083",
+   "text": "It hid for a week and ate for all seven days.",
+   "caption": "It hid for a week and ate for all seven days.",
+   "ch": "c7",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_084",
+   "text": "Then it turned around.",
+   "caption": "Then it turned around.",
+   "ch": "c7",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_085",
+   "text": "Caught in the shallows. Machines 1, nature 0.",
+   "caption": "Caught in the shallows. Machines 1, nature 0.",
+   "ch": "c7",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_086",
+   "text": "The harbor, high tide",
+   "caption": "THE HARBOR · HIGH TIDE",
+   "ch": "c8",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_087",
+   "text": "In this corner: nine thousand tons of national pride.",
+   "caption": "In this corner: nine thousand tons of national pride.",
+   "ch": "c8",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_088",
+   "text": "In the other: a fish that got ideas.",
+   "caption": "In the other: a fish that got ideas.",
+   "ch": "c8",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_089",
+   "text": "The harbor master has left for the day.",
+   "caption": "The harbor master has left for the day.",
+   "ch": "c8",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_090",
+   "text": "FERROX staggered. Its warranty is void.",
+   "caption": "FERROX staggered. Its warranty is void.",
+   "ch": "c8",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_091",
+   "text": "FERROX is down. Charge the breath. All of it.",
+   "caption": "FERROX is down. Charge the breath. All of it.",
+   "ch": "c8",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_092",
+   "text": "FERROX destroyed. The reactor has other plans.",
+   "caption": "FERROX destroyed. The reactor has other plans.",
+   "ch": "c8",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_093",
+   "text": "The machine is dead. The harbor glows in the dark.",
+   "caption": "The machine is dead. The harbor glows in the dark.",
+   "ch": "c8",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_094",
+   "text": "Downwind, the zoo and the sewers got a dose.",
+   "caption": "Downwind, the zoo and the sewers got a dose.",
+   "ch": "c8",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_095",
+   "text": "Scrapped by a robot. The army orders six more.",
+   "caption": "Scrapped by a robot. The army orders six more.",
+   "ch": "c8",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_096",
+   "text": "The city, one month after the blast",
+   "caption": "THE CITY · ONE MONTH AFTER THE BLAST",
+   "ch": "c9",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_097",
+   "text": "The zoo is short one ape. The sewers, one rat.",
+   "caption": "The zoo is short one ape. The sewers, one rat.",
+   "ch": "c9",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_098",
+   "text": "Both have been found. From a great distance.",
+   "caption": "Both have been found. From a great distance.",
+   "ch": "c9",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_099",
+   "text": "The city is now a buffet with three guests.",
+   "caption": "The city is now a buffet with three guests.",
+   "ch": "c9",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_100",
+   "text": "Bigger than both rivals. They have noticed.",
+   "caption": "Bigger than both rivals. They have noticed.",
+   "ch": "c9",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_101",
+   "text": "276 meters. The skyline is now below your chin.",
+   "caption": "276 m. The skyline is now below your chin.",
+   "ch": "c9",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_102",
+   "text": "The city is finished. Ascend.",
+   "caption": "The city is finished. Ascend.",
+   "ch": "c9",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_103",
+   "text": "The city has been eaten. All three want seconds.",
+   "caption": "The city has been eaten. All three want seconds.",
+   "ch": "c9",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_104",
+   "text": "Eaten by a rival. Third place in a field of three.",
+   "caption": "Eaten by a rival. Third place in a field of three.",
+   "ch": "c9",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_105",
+   "text": "The archipelago, holiday season",
+   "caption": "THE ARCHIPELAGO · HOLIDAY SEASON",
+   "ch": "c10",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_106",
+   "text": "Sun-kissed islands, each a short swim apart.",
+   "caption": "Sun-kissed islands, each a short swim apart.",
+   "ch": "c10",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_107",
+   "text": "For some visitors, a short step.",
+   "caption": "For some visitors, a short step.",
+   "ch": "c10",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_108",
+   "text": "The tourist board advises against all travel.",
+   "caption": "The tourist board advises against all travel.",
+   "ch": "c10",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_109",
+   "text": "Islands eaten. The sea is now a puddle. Ascend.",
+   "caption": "Islands eaten. The sea is now a puddle. Ascend.",
+   "ch": "c10",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_110",
+   "text": "Seas crossed. The continent is next. Ascend.",
+   "caption": "Seas crossed. The continent is next. Ascend.",
+   "ch": "c10",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_111",
+   "text": "You have outgrown the map. A new map is issued.",
+   "caption": "You have outgrown the map. A new map is issued.",
+   "ch": "c10",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_112",
+   "text": "The islands are gone. The atlas is now a pamphlet.",
+   "caption": "The islands are gone. The atlas is now a pamphlet.",
+   "ch": "c10",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_113",
+   "text": "Eaten at sea. The rival does not send flowers.",
+   "caption": "Eaten at sea. The rival does not send flowers.",
+   "ch": "c10",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_114",
+   "text": "The Earth, what is left of it",
+   "caption": "THE EARTH · WHAT IS LEFT OF IT",
+   "ch": "c11",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_115",
+   "text": "Three giants now share one small planet.",
+   "caption": "Three giants now share one small planet.",
+   "ch": "c11",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_116",
+   "text": "The planet has asked for volunteers to leave.",
+   "caption": "The planet has asked for volunteers to leave.",
+   "ch": "c11",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_117",
+   "text": "One of the three is not going anywhere.",
+   "caption": "One of the three is not going anywhere.",
+   "ch": "c11",
+   "where": "opening",
+   "note": ""
+  },
+  {
+   "id": "narrator_118",
+   "text": "Big enough. Pick a rival. Either will do.",
+   "caption": "Big enough. Pick a rival. Either will do.",
+   "ch": "c11",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_119",
+   "text": "Rival down. Charge the breath. Do not miss.",
+   "caption": "Rival down. Charge the breath. Do not miss.",
+   "ch": "c11",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_120",
+   "text": "One rival dead. The Earth is now a two-seater.",
+   "caption": "One rival dead. The Earth is now a two-seater.",
+   "ch": "c11",
+   "where": "goal",
+   "note": ""
+  },
+  {
+   "id": "narrator_121",
+   "text": "Two giants remain. The Earth is too small for either.",
+   "caption": "Two giants remain. The Earth is too small for either.",
+   "ch": "c11",
+   "where": "closing",
+   "note": ""
+  },
+  {
+   "id": "narrator_122",
+   "text": "You were the one left behind. In several pieces.",
+   "caption": "You were the one left behind. In several pieces.",
+   "ch": "c11",
+   "where": "failure",
+   "note": ""
+  },
+  {
+   "id": "narrator_123",
+   "text": "Fort Calder had one building left.",
+   "caption": "Fort Calder had one building left.",
+   "ch": "x1",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_124",
+   "text": "Hangar 9 was never on the map.",
+   "caption": "Hangar 9 was never on the map.",
+   "ch": "x1",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_125",
+   "text": "Project Ferrox, prototype, not for public display",
+   "caption": "PROJECT FERROX · PROTOTYPE · NOT FOR PUBLIC DISPLAY",
+   "ch": "x1",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_126",
+   "text": "It had one working eye. It only needed one.",
+   "caption": "It had one working eye. It only needed one.",
+   "ch": "x1",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_127",
+   "text": "For the first time, the creature looked up.",
+   "caption": "For the first time, the creature looked up.",
+   "ch": "x1",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_128",
+   "text": "The army had built a bigger monster. In a shed.",
+   "caption": "The army had built a bigger monster. In a shed.",
+   "ch": "x1",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_129",
+   "text": "Our creature made a sensible decision.",
+   "caption": "Our creature made a sensible decision.",
+   "ch": "x2",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_130",
+   "text": "The sea had made it. The sea would hide it.",
+   "caption": "The sea had made it. The sea would hide it.",
+   "ch": "x2",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_131",
+   "text": "Above, the machine waited. Machines are patient.",
+   "caption": "Above, the machine waited. Machines are patient.",
+   "ch": "x2",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_132",
+   "text": "So are trenches.",
+   "caption": "So are trenches.",
+   "ch": "x2",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_133",
+   "text": "The machine was down. The creature took a breath.",
+   "caption": "The machine was down. The creature took a breath.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_134",
+   "text": "A long one.",
+   "caption": "A long one.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_135",
+   "text": "Its reactor had the last word.",
+   "caption": "Its reactor had the last word.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_136",
+   "text": "The cloud drifted inland, as clouds do.",
+   "caption": "The cloud drifted inland, as clouds do.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_137",
+   "text": "At the city zoo, an ape looked up.",
+   "caption": "At the city zoo, an ape looked up.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_138",
+   "text": "Under the streets, a rat had a drink.",
+   "caption": "Under the streets, a rat had a drink.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_139",
+   "text": "One monster had been a problem.",
+   "caption": "One monster had been a problem.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_140",
+   "text": "Three was an ecosystem.",
+   "caption": "Three was an ecosystem.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_141",
+   "text": "The army's report ran to one word. It was not printed.",
+   "caption": "The army's report ran to one word. It was not printed.",
+   "ch": "x3",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_142",
+   "text": "Two giants stood on one small world.",
+   "caption": "Two giants stood on one small world.",
+   "ch": "x4",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_143",
+   "text": "There was nothing left on the plate.",
+   "caption": "There was nothing left on the plate.",
+   "ch": "x4",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_144",
+   "text": "The other one had the same idea.",
+   "caption": "The other one had the same idea.",
+   "ch": "x4",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_145",
+   "text": "It pushed off. The Earth wobbled and kept the dent.",
+   "caption": "It pushed off. The Earth wobbled and kept the dent.",
+   "ch": "x4",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_146",
+   "text": "Behind them, the Earth: used, slightly.",
+   "caption": "Behind them, the Earth: used, slightly.",
+   "ch": "x4",
+   "where": "scene",
+   "note": ""
+  },
+  {
+   "id": "narrator_147",
+   "text": "From here on there is no sound. Read carefully.",
+   "caption": "From here on there is no sound. Read carefully.",
+   "ch": "x4",
+   "where": "scene",
+   "note": ""
+  }
+ ],
+ "dispatch": [
+  {
+   "id": "dispatch_001",
+   "text": "Caller reports an animal eating a mailman. Whole.",
+   "caption": "Caller reports an animal eating a mailman. Whole.",
+   "ch": "c3",
+   "where": "dispatch",
+   "note": "a witness phones in"
+  },
+  {
+   "id": "dispatch_002",
+   "text": "Witness says dog-sized. Second witness disagrees.",
+   "caption": "Witness says dog-sized. Second witness disagrees.",
+   "ch": "c3",
+   "where": "dispatch",
+   "note": ""
+  },
+  {
+   "id": "dispatch_003",
+   "text": "This is not a prank. Repeat, not a prank.",
+   "caption": "This is not a prank. Repeat, not a prank.",
+   "ch": "c3",
+   "where": "dispatch",
+   "note": ""
+  },
+  {
+   "id": "dispatch_004",
+   "text": "Officer down. All units. Bring a bigger net.",
+   "caption": "Officer down. All units. Bring a bigger net.",
+   "ch": "c3",
+   "where": "dispatch",
+   "note": "an officer eaten"
+  },
+  {
+   "id": "dispatch_005",
+   "text": "Suspect lost. Resume patrol. Stay in pairs.",
+   "caption": "Suspect lost. Resume patrol. Stay in pairs.",
+   "ch": "c3",
+   "where": "dispatch",
+   "note": "heat reaches zero"
+  },
+  {
+   "id": "dispatch_006",
+   "text": "All units, reports of an animal attack near the beach.",
+   "caption": "All units, reports of an animal attack near the beach.",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  },
+  {
+   "id": "dispatch_007",
+   "text": "Multiple callers. Something is eating people.",
+   "caption": "Multiple callers. Something is eating people.",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  },
+  {
+   "id": "dispatch_008",
+   "text": "Officer down. All units, officer down!",
+   "caption": "Officer down. All units, officer down!",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  },
+  {
+   "id": "dispatch_009",
+   "text": "All units, suspect lost. Resume patrol.",
+   "caption": "All units, suspect lost. Resume patrol.",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  }
+ ],
+ "officer_a": [
+  {
+   "id": "officer_a_001",
+   "text": "Dispatch, please define \"animal\".",
+   "caption": "Dispatch, please define \"animal\".",
+   "ch": "c3",
+   "where": "unit 12",
+   "note": ""
+  },
+  {
+   "id": "officer_a_002",
+   "text": "Suspect is low, fast and not stopping for us.",
+   "caption": "Suspect is low, fast and not stopping for us.",
+   "ch": "c3",
+   "where": "unit 12",
+   "note": "spotted"
+  },
+  {
+   "id": "officer_a_003",
+   "text": "Torch on it now. It is bigger than the report.",
+   "caption": "Torch on it now. It is bigger than the report.",
+   "ch": "c3",
+   "where": "unit 9",
+   "note": "spotted after growth"
+  },
+  {
+   "id": "officer_a_004",
+   "text": "Freeze! Police!",
+   "caption": "Freeze! Police!",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  },
+  {
+   "id": "officer_a_005",
+   "text": "Visual on the suspect!",
+   "caption": "Visual on the suspect!",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  },
+  {
+   "id": "officer_a_006",
+   "text": "Shots fired! Suspect is right here!",
+   "caption": "Shots fired! Suspect is right here!",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  },
+  {
+   "id": "officer_a_007",
+   "text": "Responding, lights and siren.",
+   "caption": "Responding, lights and siren.",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  }
+ ],
+ "officer_b": [
+  {
+   "id": "officer_b_001",
+   "text": "Found a hat. No owner. Hat is damp.",
+   "caption": "Found a hat. No owner. Hat is damp.",
+   "ch": "c3",
+   "where": "unit 7",
+   "note": "searching, nothing seen"
+  },
+  {
+   "id": "officer_b_002",
+   "text": "Requesting backup. Also requesting a transfer.",
+   "caption": "Requesting backup. Also requesting a transfer.",
+   "ch": "c3",
+   "where": "unit 7",
+   "note": "heat at MANHUNT"
+  },
+  {
+   "id": "officer_b_003",
+   "text": "I have eyes on it! Send everyone!",
+   "caption": "I have eyes on it! Send everyone!",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  },
+  {
+   "id": "officer_b_004",
+   "text": "On scene. Searching on foot.",
+   "caption": "On scene. Searching on foot.",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  },
+  {
+   "id": "officer_b_005",
+   "text": "En route to assist.",
+   "caption": "En route to assist.",
+   "ch": "c3",
+   "where": "police.js",
+   "note": "already in the game as a caption"
+  }
+ ],
+ "hospital": [
+  {
+   "id": "hospital_001",
+   "text": "Visiting hours are over. Visitors, that means you.",
+   "caption": "Visiting hours are over. Visitors, that means you.",
+   "ch": "c4",
+   "where": "pa",
+   "note": "on entering"
+  },
+  {
+   "id": "hospital_002",
+   "text": "Code Grey, ground floor. Code Grey is not a drill.",
+   "caption": "Code Grey, ground floor. Code Grey is not a drill.",
+   "ch": "c4",
+   "where": "pa",
+   "note": "first seen by a guard"
+  },
+  {
+   "id": "hospital_003",
+   "text": "Ward 3, please stop screaming. Others are resting.",
+   "caption": "Ward 3, please stop screaming. Others are resting.",
+   "ch": "c4",
+   "where": "pa",
+   "note": ""
+  },
+  {
+   "id": "hospital_004",
+   "text": "All staff to the stairwells. Quietly. Do not run.",
+   "caption": "All staff to the stairwells. Quietly. Do not run.",
+   "ch": "c4",
+   "where": "pa",
+   "note": ""
+  },
+  {
+   "id": "hospital_005",
+   "text": "Correction. Run.",
+   "caption": "Correction. Run.",
+   "ch": "c4",
+   "where": "pa",
+   "note": "straight after the line above"
+  },
+  {
+   "id": "hospital_006",
+   "text": "It took the patient and the bed.",
+   "caption": "It took the patient and the bed.",
+   "ch": "c4",
+   "where": "nurse",
+   "note": "a patient eaten in the ward"
+  },
+  {
+   "id": "hospital_007",
+   "text": "Front desk to anyone. It's in Reception. It's big.",
+   "caption": "Front desk to anyone. It's in Reception. It's big.",
+   "ch": "c4",
+   "where": "guard",
+   "note": ""
+  },
+  {
+   "id": "hospital_008",
+   "text": "Bay 2, unloading now. Why is everyone leaving?",
+   "caption": "Bay 2, unloading now. Why is everyone leaving?",
+   "ch": "c4",
+   "where": "medic",
+   "note": "an ambulance arrives"
+  },
+  {
+   "id": "hospital_009",
+   "text": "The cafeteria is closed. Something ate the cafeteria.",
+   "caption": "The cafeteria is closed. Something ate the cafeteria.",
+   "ch": "c4",
+   "where": "pa",
+   "note": ""
+  },
+  {
+   "id": "hospital_010",
+   "text": "The management regrets tonight's inconvenience.",
+   "caption": "The management regrets tonight's inconvenience.",
+   "ch": "c4",
+   "where": "pa",
+   "note": "hospital nearly empty"
+  }
+ ],
+ "military": [
+  {
+   "id": "military_001",
+   "text": "Three.",
+   "caption": "Three.",
+   "ch": "p",
+   "where": "countdown",
+   "note": "the count before the test"
+  },
+  {
+   "id": "military_002",
+   "text": "Two.",
+   "caption": "Two.",
+   "ch": "p",
+   "where": "countdown",
+   "note": "the count before the test"
+  },
+  {
+   "id": "military_003",
+   "text": "One.",
+   "caption": "One.",
+   "ch": "p",
+   "where": "countdown",
+   "note": "the count before the test"
+  },
+  {
+   "id": "military_004",
+   "text": "Weather is fine. Instruments are fine. Proceed.",
+   "caption": "Weather is fine. Instruments are fine. Proceed.",
+   "ch": "p",
+   "where": "control",
+   "note": ""
+  },
+  {
+   "id": "military_005",
+   "text": "All ships report they are a safe distance away.",
+   "caption": "All ships report they are a safe distance away.",
+   "ch": "p",
+   "where": "control",
+   "note": ""
+  },
+  {
+   "id": "military_006",
+   "text": "We will define \"safe\" afterwards. Start the count.",
+   "caption": "We will define \"safe\" afterwards. Start the count.",
+   "ch": "p",
+   "where": "control",
+   "note": ""
+  },
+  {
+   "id": "military_007",
+   "text": "Dark glasses on. Optimism on.",
+   "caption": "Dark glasses on. Optimism on.",
+   "ch": "p",
+   "where": "observer",
+   "note": ""
+  },
+  {
+   "id": "military_008",
+   "text": "Is the water supposed to glow like that?",
+   "caption": "Is the water supposed to glow like that?",
+   "ch": "p",
+   "where": "observer",
+   "note": ""
+  },
+  {
+   "id": "military_009",
+   "text": "Log it as \"within expectations\".",
+   "caption": "Log it as \"within expectations\".",
+   "ch": "p",
+   "where": "control",
+   "note": ""
+  },
+  {
+   "id": "military_010",
+   "text": "Somebody write down \"success\" before lunch.",
+   "caption": "Somebody write down \"success\" before lunch.",
+   "ch": "p",
+   "where": "control",
+   "note": ""
+  },
+  {
+   "id": "military_011",
+   "text": "All posts, the line holds. That is an order.",
+   "caption": "All posts, the line holds. That is an order.",
+   "ch": "c5",
+   "where": "command",
+   "note": "chapter start"
+  },
+  {
+   "id": "military_012",
+   "text": "Target sighted. Larger than the briefing said.",
+   "caption": "Target sighted. Larger than the briefing said.",
+   "ch": "c5",
+   "where": "post 2",
+   "note": "first spotted"
+  },
+  {
+   "id": "military_013",
+   "text": "The briefing was this morning. Update it.",
+   "caption": "The briefing was this morning. Update it.",
+   "ch": "c5",
+   "where": "command",
+   "note": ""
+  },
+  {
+   "id": "military_014",
+   "text": "Rifles are annoying it, sir. Only annoying it.",
+   "caption": "Rifles are annoying it, sir. Only annoying it.",
+   "ch": "c5",
+   "where": "post 6",
+   "note": "under rifle fire"
+  },
+  {
+   "id": "military_015",
+   "text": "Line is holding, sir. The jeep is not.",
+   "caption": "Line is holding, sir. The jeep is not.",
+   "ch": "c5",
+   "where": "post 4",
+   "note": "a jeep eaten or wrecked"
+  },
+  {
+   "id": "military_016",
+   "text": "Armor is two minutes out. Hold for two minutes.",
+   "caption": "Armor is two minutes out. Hold for two minutes.",
+   "ch": "c5",
+   "where": "command",
+   "note": "tanks called"
+  },
+  {
+   "id": "military_017",
+   "text": "Sir, we do not have two minutes.",
+   "caption": "Sir, we do not have two minutes.",
+   "ch": "c5",
+   "where": "post 6",
+   "note": ""
+  },
+  {
+   "id": "military_018",
+   "text": "Eyes on target. It is looking back.",
+   "caption": "Eyes on target. It is looking back.",
+   "ch": "c5",
+   "where": "helo 1",
+   "note": "a helicopter arrives"
+  },
+  {
+   "id": "military_019",
+   "text": "Roadblock breached. It did not use the road.",
+   "caption": "Roadblock breached. It did not use the road.",
+   "ch": "c5",
+   "where": "post 4",
+   "note": "a roadblock destroyed"
+  },
+  {
+   "id": "military_020",
+   "text": "Nobody retreats. We redeploy. Redeploy now.",
+   "caption": "Nobody retreats. We redeploy. Redeploy now.",
+   "ch": "c5",
+   "where": "command",
+   "note": "cordon broken"
+  },
+  {
+   "id": "military_021",
+   "text": "Intruder on the perimeter. This is not a drill.",
+   "caption": "Intruder on the perimeter. This is not a drill.",
+   "ch": "c6",
+   "where": "base pa",
+   "note": "chapter start"
+  },
+  {
+   "id": "military_022",
+   "text": "It ignored the sign, sir. And the gate.",
+   "caption": "It ignored the sign, sir. And the gate.",
+   "ch": "c6",
+   "where": "gate",
+   "note": "fence broken"
+  },
+  {
+   "id": "military_023",
+   "text": "All personnel to stations. Yes, the cooks too.",
+   "caption": "All personnel to stations. Yes, the cooks too.",
+   "ch": "c6",
+   "where": "base pa",
+   "note": ""
+  },
+  {
+   "id": "military_024",
+   "text": "Radar is down. Radar is in its mouth.",
+   "caption": "Radar is down. Radar is in its mouth.",
+   "ch": "c6",
+   "where": "tower",
+   "note": "radar destroyed"
+  },
+  {
+   "id": "military_025",
+   "text": "Requesting permission to be elsewhere.",
+   "caption": "Requesting permission to be elsewhere.",
+   "ch": "c6",
+   "where": "fuel depot",
+   "note": "near the fuel tanks"
+  },
+  {
+   "id": "military_026",
+   "text": "Runway is closed. Runway is in two pieces.",
+   "caption": "Runway is closed. Runway is in two pieces.",
+   "ch": "c6",
+   "where": "tower",
+   "note": "runway damaged"
+  },
+  {
+   "id": "military_027",
+   "text": "Protect Hangar 9. Do not ask about Hangar 9.",
+   "caption": "Protect Hangar 9. Do not ask about Hangar 9.",
+   "ch": "c6",
+   "where": "command",
+   "note": "half the goals met"
+  },
+  {
+   "id": "military_028",
+   "text": "Wake the engineers. Tell them \"ready or not\".",
+   "caption": "Wake the engineers. Tell them \"ready or not\".",
+   "ch": "c6",
+   "where": "command",
+   "note": "one goal left"
+  },
+  {
+   "id": "military_029",
+   "text": "It isn't finished. One eye works. No paint.",
+   "caption": "It isn't finished. One eye works. No paint.",
+   "ch": "c6",
+   "where": "engineer",
+   "note": ""
+  },
+  {
+   "id": "military_030",
+   "text": "It has fists. Open the doors.",
+   "caption": "It has fists. Open the doors.",
+   "ch": "c6",
+   "where": "command",
+   "note": "last line before the reveal"
+  },
+  {
+   "id": "military_031",
+   "text": "Contact bearing zero-four-zero. Large. Organic.",
+   "caption": "Contact bearing zero-four-zero. Large. Organic.",
+   "ch": "c7",
+   "where": "sonar",
+   "note": "you surface"
+  },
+  {
+   "id": "military_032",
+   "text": "Contact lost. It went under the cold layer.",
+   "caption": "Contact lost. It went under the cold layer.",
+   "ch": "c7",
+   "where": "sonar",
+   "note": "you dive and break contact"
+  },
+  {
+   "id": "military_033",
+   "text": "FERROX, sweep the bay. Slowly. It bites.",
+   "caption": "FERROX, sweep the bay. Slowly. It bites.",
+   "ch": "c7",
+   "where": "command",
+   "note": ""
+  },
+  {
+   "id": "military_034",
+   "text": "Unit is wading. Water to the knee joints.",
+   "caption": "Unit is wading. Water to the knee joints.",
+   "ch": "c7",
+   "where": "ferrox control",
+   "note": ""
+  },
+  {
+   "id": "military_035",
+   "text": "Ping. Ping. Ping. Sir, something pinged back.",
+   "caption": "Ping. Ping. Ping. Sir, something pinged back.",
+   "ch": "c7",
+   "where": "sonar",
+   "note": "FERROX close while you hide"
+  },
+  {
+   "id": "military_036",
+   "text": "Contact rising fast under the ferry. Brace, ferry.",
+   "caption": "Contact rising fast under the ferry. Brace, ferry.",
+   "ch": "c7",
+   "where": "sonar",
+   "note": "an ambush begins"
+  },
+  {
+   "id": "military_037",
+   "text": "I have it. No. That is a reef. I have a reef.",
+   "caption": "I have it. No. That is a reef. I have a reef.",
+   "ch": "c7",
+   "where": "sonar",
+   "note": ""
+  },
+  {
+   "id": "military_038",
+   "text": "Target lost. The unit seems annoyed.",
+   "caption": "Target lost. The unit seems annoyed.",
+   "ch": "c7",
+   "where": "ferrox control",
+   "note": "FERROX loses you"
+  },
+  {
+   "id": "military_039",
+   "text": "It is growing. Somebody tell it to stop growing.",
+   "caption": "It is growing. Somebody tell it to stop growing.",
+   "ch": "c7",
+   "where": "command",
+   "note": "near R 30"
+  }
+ ],
+ "ferrox": [
+  {
+   "id": "ferrox_001",
+   "text": "Target acquired. Threat level: Revised upward.",
+   "caption": "TARGET ACQUIRED. THREAT LEVEL: REVISED UPWARD.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": "fight start"
+  },
+  {
+   "id": "ferrox_002",
+   "text": "Armor 82 percent. Within tolerance.",
+   "caption": "ARMOR 82 PERCENT. WITHIN TOLERANCE.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": "first solid hit"
+  },
+  {
+   "id": "ferrox_003",
+   "text": "Left arm offline. Rerouting to right arm.",
+   "caption": "LEFT ARM OFFLINE. REROUTING TO RIGHT ARM.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": ""
+  },
+  {
+   "id": "ferrox_004",
+   "text": "Phase two. Safety limiters: Disengaged.",
+   "caption": "PHASE TWO. SAFETY LIMITERS: DISENGAGED.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": "phase change"
+  },
+  {
+   "id": "ferrox_005",
+   "text": "Coolant low. Reactor temperature: Impolite.",
+   "caption": "COOLANT LOW. REACTOR TEMPERATURE: IMPOLITE.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": ""
+  },
+  {
+   "id": "ferrox_006",
+   "text": "Armor 31 percent. Requesting new armor.",
+   "caption": "ARMOR 31 PERCENT. REQUESTING NEW ARMOR.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": ""
+  },
+  {
+   "id": "ferrox_007",
+   "text": "Optics cracked. Target is now two targets.",
+   "caption": "OPTICS CRACKED. TARGET IS NOW TWO TARGETS.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": "final phase"
+  },
+  {
+   "id": "ferrox_008",
+   "text": "Gyro fault. Unit is horizontal. Stand by.",
+   "caption": "GYRO FAULT. UNIT IS HORIZONTAL. STAND BY.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": "downed"
+  },
+  {
+   "id": "ferrox_009",
+   "text": "Warning. Radiation source charging nearby.",
+   "caption": "WARNING. RADIATION SOURCE CHARGING NEARBY.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": "you charge the breath"
+  },
+  {
+   "id": "ferrox_010",
+   "text": "Righting. Unit is vertical. Threat resumes.",
+   "caption": "RIGHTING. UNIT IS VERTICAL. THREAT RESUMES.",
+   "ch": "c8",
+   "where": "ferrox",
+   "note": "it gets back up"
+  },
+  {
+   "id": "ferrox_011",
+   "text": "Core breach. This unit regrets the error.",
+   "caption": "CORE BREACH. THIS UNIT REGRETS THE ERROR.",
+   "ch": "x3",
+   "where": "ferrox",
+   "note": ""
+  },
+  {
+   "id": "ferrox_012",
+   "text": "Shutdown in 3. 2.",
+   "caption": "SHUTDOWN IN 3. 2.",
+   "ch": "x3",
+   "where": "ferrox",
+   "note": ""
+  }
+ ],
+ "news": [
+  {
+   "id": "news_001",
+   "text": "Three monsters now. Mayor \"disappointed\".",
+   "caption": "THREE MONSTERS NOW. MAYOR \"DISAPPOINTED\".",
+   "ch": "c9",
+   "where": "news",
+   "note": "chapter start"
+  },
+  {
+   "id": "news_002",
+   "text": "Giant ape climbs tower, finds it short, eats it.",
+   "caption": "GIANT APE CLIMBS TOWER, FINDS IT SHORT, EATS IT.",
+   "ch": "c9",
+   "where": "news",
+   "note": "GORMAUL eats a tower"
+  },
+  {
+   "id": "news_003",
+   "text": "Giant rat seen in subway. Subway not seen since.",
+   "caption": "GIANT RAT SEEN IN SUBWAY. SUBWAY NOT SEEN SINCE.",
+   "ch": "c9",
+   "where": "news",
+   "note": "SKRITCH grows"
+  },
+  {
+   "id": "news_004",
+   "text": "Insurers reclassify city as \"act of monsters\".",
+   "caption": "INSURERS RECLASSIFY CITY AS \"ACT OF MONSTERS\".",
+   "ch": "c9",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_005",
+   "text": "Army asks public for ideas. \"any ideas,\" it adds.",
+   "caption": "ARMY ASKS PUBLIC FOR IDEAS. \"ANY IDEAS,\" IT ADDS.",
+   "ch": "c9",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_006",
+   "text": "Property prices down. Property also down.",
+   "caption": "PROPERTY PRICES DOWN. PROPERTY ALSO DOWN.",
+   "ch": "c9",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_007",
+   "text": "Zoo offers reward for ape. Zoo withdraws offer.",
+   "caption": "ZOO OFFERS REWARD FOR APE. ZOO WITHDRAWS OFFER.",
+   "ch": "c9",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_008",
+   "text": "Evacuation is orderly, says man running.",
+   "caption": "EVACUATION IS ORDERLY, SAYS MAN RUNNING.",
+   "ch": "c9",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_009",
+   "text": "Overcast. Cause of overcast: The tall one.",
+   "caption": "OVERCAST. CAUSE OF OVERCAST: THE TALL ONE.",
+   "ch": "c9",
+   "where": "weather",
+   "note": "near R 120"
+  },
+  {
+   "id": "news_010",
+   "text": "Scientists confirm the monsters are \"large\".",
+   "caption": "SCIENTISTS CONFIRM THE MONSTERS ARE \"LARGE\".",
+   "ch": "c9",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_011",
+   "text": "Island nation reported missing, presumed lunch.",
+   "caption": "ISLAND NATION REPORTED MISSING, PRESUMED LUNCH.",
+   "ch": "c10",
+   "where": "news",
+   "note": "first island eaten"
+  },
+  {
+   "id": "news_012",
+   "text": "All areas. Monster. Rough, becoming very rough.",
+   "caption": "ALL AREAS. MONSTER. ROUGH, BECOMING VERY ROUGH.",
+   "ch": "c10",
+   "where": "shipping",
+   "note": ""
+  },
+  {
+   "id": "news_013",
+   "text": "Mapmakers work overtime, mostly erasing.",
+   "caption": "MAPMAKERS WORK OVERTIME, MOSTLY ERASING.",
+   "ch": "c10",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_014",
+   "text": "Ferry service suspended. Ferry also suspended.",
+   "caption": "FERRY SERVICE SUSPENDED. FERRY ALSO SUSPENDED.",
+   "ch": "c10",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_015",
+   "text": "Navy \"monitoring situation\" from another ocean.",
+   "caption": "NAVY \"MONITORING SITUATION\" FROM ANOTHER OCEAN.",
+   "ch": "c10",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_016",
+   "text": "Lighthouse keeper files noise complaint.",
+   "caption": "LIGHTHOUSE KEEPER FILES NOISE COMPLAINT.",
+   "ch": "c10",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_017",
+   "text": "Giant rat can swim. Experts: \"of course it can.\"",
+   "caption": "GIANT RAT CAN SWIM. EXPERTS: \"OF COURSE IT CAN.\"",
+   "ch": "c10",
+   "where": "news",
+   "note": "SKRITCH crosses water"
+  },
+  {
+   "id": "news_018",
+   "text": "Volcano erupts. Giant ape unimpressed.",
+   "caption": "VOLCANO ERUPTS. GIANT APE UNIMPRESSED.",
+   "ch": "c10",
+   "where": "news",
+   "note": "GORMAUL near a volcano"
+  },
+  {
+   "id": "news_019",
+   "text": "World leaders agree to meet somewhere inland.",
+   "caption": "WORLD LEADERS AGREE TO MEET SOMEWHERE INLAND.",
+   "ch": "c10",
+   "where": "news",
+   "note": "second ascension near"
+  },
+  {
+   "id": "news_020",
+   "text": "Continent downgraded to \"large island\".",
+   "caption": "CONTINENT DOWNGRADED TO \"LARGE ISLAND\".",
+   "ch": "c11",
+   "where": "news",
+   "note": "chapter start"
+  },
+  {
+   "id": "news_021",
+   "text": "World governments vote 97 to 0 to panic.",
+   "caption": "WORLD GOVERNMENTS VOTE 97 TO 0 TO PANIC.",
+   "ch": "c11",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_022",
+   "text": "Mountain range eaten. Skiing cancelled.",
+   "caption": "MOUNTAIN RANGE EATEN. SKIING CANCELLED.",
+   "ch": "c11",
+   "where": "news",
+   "note": "mountains eaten"
+  },
+  {
+   "id": "news_023",
+   "text": "All three now visible from the moon.",
+   "caption": "ALL THREE NOW VISIBLE FROM THE MOON.",
+   "ch": "c11",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_024",
+   "text": "Scientists urge calm, board rocket.",
+   "caption": "SCIENTISTS URGE CALM, BOARD ROCKET.",
+   "ch": "c11",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_025",
+   "text": "Weather cancelled until further notice.",
+   "caption": "WEATHER CANCELLED UNTIL FURTHER NOTICE.",
+   "ch": "c11",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_026",
+   "text": "This station now broadcasts from a boat.",
+   "caption": "THIS STATION NOW BROADCASTS FROM A BOAT.",
+   "ch": "c11",
+   "where": "news",
+   "note": ""
+  },
+  {
+   "id": "news_027",
+   "text": "Two monsters remain. Officials call it progress.",
+   "caption": "TWO MONSTERS REMAIN. OFFICIALS CALL IT PROGRESS.",
+   "ch": "c11",
+   "where": "news",
+   "note": "a rival is killed"
+  },
+  {
+   "id": "news_028",
+   "text": "This is our final bulletin. Good luck, everybody.",
+   "caption": "THIS IS OUR FINAL BULLETIN. GOOD LUCK, EVERYBODY.",
+   "ch": "c11",
+   "where": "news",
+   "note": "last line before the cut-scene"
+  }
+ ],
+ "beach": [
+  {
+   "id": "beach_001",
+   "text": "Fine bathing weather all week, folks.",
+   "caption": "Fine bathing weather all week, folks.",
+   "ch": "c1",
+   "where": "beach radio",
+   "note": ""
+  },
+  {
+   "id": "beach_002",
+   "text": "Fishermen report light catches. Curious.",
+   "caption": "Fishermen report light catches. Curious.",
+   "ch": "c1",
+   "where": "beach radio",
+   "note": "10 eaten"
+  },
+  {
+   "id": "beach_003",
+   "text": "Please do not feed the... what is that?",
+   "caption": "Please do not feed the... what is that?",
+   "ch": "c2",
+   "where": "lifeguard",
+   "note": "first seen by people"
+  },
+  {
+   "id": "beach_004",
+   "text": "Swim between the flags. Away from the thing.",
+   "caption": "Swim between the flags. Away from the thing.",
+   "ch": "c2",
+   "where": "lifeguard",
+   "note": ""
+  },
+  {
+   "id": "beach_005",
+   "text": "Hot dogs! Get them before something else does!",
+   "caption": "Hot dogs! Get them before something else does!",
+   "ch": "c2",
+   "where": "barker",
+   "note": ""
+  },
+  {
+   "id": "beach_006",
+   "text": "Put it down, dear. It isn't ours.",
+   "caption": "Put it down, dear. It isn't ours.",
+   "ch": "c2",
+   "where": "mother",
+   "note": ""
+  },
+  {
+   "id": "beach_007",
+   "text": "I kicked it and it looked at me. Looked at me!",
+   "caption": "I kicked it and it looked at me. Looked at me!",
+   "ch": "c2",
+   "where": "man",
+   "note": "after a kick"
+  },
+  {
+   "id": "beach_008",
+   "text": "A lost dog answers to the name of Biscuit.",
+   "caption": "A lost dog answers to the name of Biscuit.",
+   "ch": "c2",
+   "where": "beach radio",
+   "note": ""
+  },
+  {
+   "id": "beach_009",
+   "text": "Biscuit's owner asks you to stop looking.",
+   "caption": "Biscuit's owner asks you to stop looking.",
+   "ch": "c2",
+   "where": "beach radio",
+   "note": "after the dog is eaten"
+  },
+  {
+   "id": "beach_010",
+   "text": "The nets were full. Now there are no nets.",
+   "caption": "The nets were full. Now there are no nets.",
+   "ch": "c7",
+   "where": "trawler",
+   "note": "after an ambush"
+  }
+ ]
+}
