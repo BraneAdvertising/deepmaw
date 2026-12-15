@@ -7,12 +7,16 @@ import { SEA } from './world.js';
 import { Police } from './police.js';
 import { Hospital } from './story_hospital.js';   /* STORY:hospital */
 import { Cosmic, PLANETS, SUN_R, UNI_R, lastRival } from './story_cosmic.js';   /* STORY:cosmic */
+import { Cordon } from './military.js';   /* STORY:military */
+import { Fort } from './fort.js';   /* STORY:military */
 
 const KEY = 'dm_story';
 const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
 const isPerson = (k) => !!k && (k.group === 'person' || k.ai === 'walker');
 const isCop = (k) => !!k && k.name === 'Police Officer';
 const isDog = (k) => !!k && k.ai === 'animal' && /dog/i.test(k.name || '');
+const isSoldier = (k) => !!k && k.name === 'Soldier';   /* STORY:military */
+const isArmor = (k) => !!k && (k.name === 'Tank' || k.name === 'Jeep' || k.name === 'Missile launcher');
 
 export const CHAPTERS = [
   { id: 'spawn', n: 1, act: 'ACT I · THE SHALLOWS', title: 'SPAWN', sub: 'Something new is in the water.', ready: true,
@@ -37,8 +41,21 @@ export const CHAPTERS = [
       { id: 'empty', text: 'Empty the hospital', fn: (st) => (st.hosp ? st.hosp.goal('empty') : { ok: false, txt: '' }) }, { id: 'size', text: 'Grow to 7 m', R: 3 }, { id: 'medic', text: 'Eat a paramedic (bonus)', n: 1, test: (k) => !!k && k.name === 'Paramedic', optional: true }],
     tip: 'Staff run for the exits or hide in the corners. Security calls the police. Leave nobody inside.',
     done: 'St. Mercy is closed. By morning there are soldiers on every bridge.' },
-  { id: 'cordon', n: 5, act: 'ACT III · THE MILITARY', title: 'CONTAINMENT', sub: 'They have drawn a line around the city.', ready: false },
-  { id: 'fort', n: 6, act: 'ACT III · THE MILITARY', title: 'FORT CALDER', sub: 'Destroy the base before it destroys you.', ready: false },
+  { id: 'cordon', n: 5, act: 'ACT III · THE MILITARY', title: 'CONTAINMENT', sub: 'They have drawn a line around the city.', ready: true,   /* STORY:military (js/military.js) */
+    cfg: { startR: 3, mood: 'day', military: true }, make: (g, st) => new Cordon(g, st),
+    goals: [{ id: 'rb', text: 'Smash roadblocks', fn: (st) => { const s = st.sys, n = s ? s.brokenN : 0; return { ok: n >= 3, txt: `${Math.min(3, n)}/3` }; } },
+      { id: 'sold', text: 'Eat soldiers', n: 12, test: isSoldier }, { id: 'armor', text: 'Eat an army vehicle (bonus)', n: 1, test: isArmor, optional: true },
+      { id: 'out', text: 'Break out of the cordon', fn: (st) => { const s = st.sys; if (!s) return { ok: false, txt: '' }; const d = Math.round(s.RC - s.dist()); return { ok: s.out, txt: s.out ? 'out' : d > 0 ? `${d} m` : 'on the line' }; } },
+      { id: 'size', text: 'Grow to 18 m', R: 8 }],
+    tip: 'Soldiers fire in bursts and radio what they see. Smash through the checkpoints on the red line, and grow: the tanks come once you are big enough to scare them.',
+    done: 'The cordon is broken. The army falls back to Fort Calder.' },
+  { id: 'fort', n: 6, act: 'ACT III · THE MILITARY', title: 'FORT CALDER', sub: 'Destroy the base before it destroys you.', ready: true,   /* STORY:military (js/fort.js) */
+    cfg: { startR: 8, mood: 'sunset', military: true }, make: (g, st) => new Fort(g, st),
+    goals: [{ id: 'radar', text: 'Knock out the radar', fn: (st) => Fort.goal(st, 'radar') }, { id: 'fuel', text: 'Blow up the fuel depot', fn: (st) => Fort.goal(st, 'fuel') },
+      { id: 'barracks', text: 'Flatten the barracks', fn: (st) => Fort.goal(st, 'barracks') }, { id: 'hangar', text: 'Wreck the hangars', fn: (st) => Fort.goal(st, 'hangar') },
+      { id: 'size', text: 'Grow to 46 m', R: 20 }],
+    tip: 'Fort Calder: smash the radar, the fuel tanks, the barracks and the hangars. Grow in the city around it. Leave Hangar 9 alone; nothing you have can open it.',
+    done: 'Retreat to the sea. The machine is coming.' },
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: false },
   { id: 'fission', n: 8, act: 'ACT IV · THE DEEP', title: 'FISSION', sub: 'Kill the machine.', ready: false },
   { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: false },
@@ -82,7 +99,7 @@ export class Story {
   constructor(g) { this.g = g; this.ch = chapter(g.cfg.story); this.cnt = {}; this.got = {}; this.done = false; this.el = null; this.t = 0; }
   // ------------------------------------------------------------------ start: prologue (chapter 1, first time or always?) + title card
   begin() {
-    const g = this.g; if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity();
+    const g = this.g; if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity(); if (this.ch.make && !this.sys) { try { this.sys = this.ch.make(g, this); } catch (e) { console.error('story sys', e); } }   /* STORY:military: a chapter's own system (Cordon, Fort) */
     if (this.ch.cfg && this.ch.cfg.cosmic && !this.cosmic) { try { this.cosmic = new Cosmic(g, this); } catch (e) { console.error('cosmic', e); } }   /* STORY:cosmic */
     if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
     if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
@@ -102,16 +119,16 @@ export class Story {
     if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; this.draw();
   }
-  remove() { this.gone = true; if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  remove() { this.gone = true; if (this.sys) { try { this.sys.dispose(); } catch (e) { console.error('story sys', e); } this.sys = null; } /* STORY:military */ if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
     const rows = ch.goals.map((gl) => { const s = this.goalState(gl); const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}"><i>${s.ok ? '✔' : '○'}</i><span>${gl.text}</span><b>${right}</b></div>`; }).join('');
-    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div>${rows}${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}${this.cosmic ? this.cosmic.hud() : '' /* STORY:cosmic */}`; if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
+    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div>${rows}${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}${this.cosmic ? this.cosmic.hud() : '' /* STORY:cosmic */}${this.sys && this.sys.hud ? this.sys.hud() : '' /* STORY:military */}`; if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
   }
   /** an eaten entity (destroy.js -> Monster.gain) */
   onEat(e) {
-    if (this.done) return; if (this.police) this.police.onEat(e); if (this.hosp) this.hosp.onEat(e); /* STORY:hospital */ if (this.cosmic) this.cosmic.onEat(e); /* STORY:cosmic */ const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
+    if (this.done) return; if (this.police) this.police.onEat(e); if (this.hosp) this.hosp.onEat(e); /* STORY:hospital */ if (this.cosmic) this.cosmic.onEat(e); /* STORY:cosmic */ if (this.sys && this.sys.onEat) this.sys.onEat(e); /* STORY:military */ const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
   }
   toast(gl) { const h = this.g.hud; if (h && h.toast) h.toast(gl.optional ? 'BONUS' : 'GOAL', gl.text, 'tier'); if (this.g.audio) this.g.audio.play('levelup', null, null, 0.7); }
   /** game.checkEnd: the chapter's end check (defeat stays with the game) */
@@ -120,6 +137,7 @@ export class Story {
     if (this.hosp) this.hosp.tick(dt); /* STORY:hospital */
     if (this.police) { this.police.tick(dt); if (this.police.captured) return g.end('defeat', 'The police cornered you. Chapter failed.'); }
     if (this.cosmic) this.cosmic.tick(dt);   /* STORY:cosmic */
+    if (this.sys) this.sys.tick(dt);   /* STORY:military */
     for (const gl of this.ch.goals) if (gl.R) { const ok = P.R >= gl.R; if (ok && !this.got[gl.id]) { this.got[gl.id] = true; this.toast(gl); } }
     if ((this.dt = (this.dt || 0) + dt) > 0.2) { this.dt = 0; this.draw(); }
     if (this.ch.goals.every((gl) => gl.optional || this.goalState(gl).ok) && !(g.cine && g.cine.active)) this.complete();
@@ -161,6 +179,7 @@ export class Story {
   /** game.end -> the chapter's closing scene (victory only; a defeat uses the game's own) */
   outro(kind) {
     const g = this.g, ch = this.ch, nx = nextOf(ch.id); if (kind !== 'victory' || !g.cine) return null;
+    if (this.sys && this.sys.outro) { const c = this.sys.outro(kind); if (c) return c; }   /* STORY:military: a chapter's own closing scene (Fort Calder's reveal) */
     if (this.cosmic) { const c = this.cosmic.outro(kind); if (c) return c; }   /* STORY:cosmic the finale: supernova, black hole, credits, menu */
     const shots = [{ dur: 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },
       on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 2.7, do: 'caption', text: ch.done || (nx ? `Next: ${nx.title}` : ''), dur: 1.8 }] }];
