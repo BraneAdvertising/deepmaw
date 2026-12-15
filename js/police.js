@@ -145,7 +145,7 @@ export class Police {
   walk(cop, gx, gz, v, dt) {
     const e = cop.e; if (!e) return 0; let tx = gx, tz = gz; const D = Math.hypot(gx - e.x, gz - e.z);
     if (!cop.route || cop.routeFor !== gx + ',' + gz || cop.reT <= 0) { cop.reT = 3; cop.routeFor = gx + ',' + gz; cop.route = null;
-      if (D > 6 && this.blocked(e.x, e.z, gx, gz, e.y)) { const p = this.bfs(this.nearestNode(e.x, e.z), this.nearestNode(gx, gz)); if (p) cop.route = p.map((n) => ({ x: n.x, z: n.z })); } }
+      if (D > 6 && this.blocked(e.x, e.z, gx, gz, e.y)) { const p = this.bfs(this.nearestNode(e.x, e.z), this.nearestNode(gx, gz)); if (p) { if (p.length > 1 && Math.hypot(p[1].x - e.x, p[1].z - e.z) < Math.hypot(p[1].x - p[0].x, p[1].z - p[0].z)) p.shift(); /* STORY:playtest the officer is already past the nearest node: going back to it every re-plan made him pace around it for ever (search never began, so the heat never cooled) */ cop.route = p.map((n) => ({ x: n.x, z: n.z })); } } }
     cop.reT -= dt;
     if (cop.route && cop.route.length) { const r = cop.route[0]; if (Math.hypot(r.x - e.x, r.z - e.z) < 3 || !this.blocked(e.x, e.z, gx, gz, e.y)) cop.route.shift(); else { tx = r.x; tz = r.z; } }
     let want = Math.atan2(tx - e.x, tz - e.z);
@@ -212,6 +212,7 @@ export class Police {
     // ---- behaviour
     if (this.heat < 0.3 && cop.st !== 'return') { cop.st = 'return'; cop.route = null; } else if (this.heat >= 0.3 && cop.st === 'return') { cop.st = 'go'; cop.goal = this.lk ? { x: this.lk.x, z: this.lk.z } : { x: e.x, z: e.z }; }
     if (cop.sees && cop.st !== 'return') cop.st = 'engage';
+    if (cop.st !== 'go') cop.goT = 0;   /* STORY:playtest */
     if (cop.st === 'engage') {
       if (!cop.sees) { cop.st = 'go'; cop.goal = this.lk ? { x: this.lk.x, z: this.lk.z } : { x: e.x, z: e.z }; cop.aimT = 0; }
       else {
@@ -222,6 +223,7 @@ export class Police {
         if ((cop.sayT -= dt) <= 0) { cop.sayT = 9 + Math.random() * 6; this.say(Math.random() < 0.5 ? `OFFICER: Shots fired! Suspect is ${big ? 'huge' : 'right here'}!` : 'OFFICER: I have eyes on it! Send everyone!'); }
       }
     } else if (cop.st === 'go') {
+      if ((cop.goT = (cop.goT || 0) + dt) > 60 && cop.aware <= 0.3) { cop.goT = 0; cop.st = 'search'; cop.searchT = 0; cop.sp = null; }   /* STORY:playtest an officer who cannot reach the last sighting gives up and searches where he is */
       if (cop.aware > 0.3 && P) { e.yaw += clamp(angD(e.yaw, toP), -3 * dt, 3 * dt); this.walk(cop, P.x, P.z, 1.1, dt); h.mode = 'walk'; }
       else { const left = this.walk(cop, cop.goal.x, cop.goal.z, this.heat >= 2 ? 4.6 : 1.8, dt); h.mode = this.heat >= 2 ? 'run' : 'walk'; if (left < 2) { cop.st = 'search'; cop.searchT = 0; cop.sp = null; } }
     } else if (cop.st === 'search') {
