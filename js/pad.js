@@ -85,11 +85,11 @@ export class Pad {
     if (d && (d !== this.navDir || this.navCd <= 0)) { step = true; this.navCd = d !== this.navDir ? 0.38 : 0.13; }
     this.navDir = d;
     if (step) {
-      if (!f) { this.focus(root.querySelector('.mode.on') || root.querySelector('.btn.pri') || items[0]); return; }
+      if (!f) { this.focus(items.find((e) => e.matches('.mode.on')) || items.find((e) => e.matches('.btn.pri')) || items[0]); return; }   /* STORY:pad only a visible item: the end screen's first .btn.pri is the Next chapter button, hidden outside story mode */
       if (f.type === 'range' && (d === 'l' || d === 'r')) { if (d === 'l') f.stepDown(); else f.stepUp(); f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); return; }
       const n = this.nearest(f, items, d); if (n) this.focus(n);
     }
-    if (this.hit(B.A)) { if (!f) this.focus(root.querySelector('.mode.on') || items[0]); else if (f.type !== 'range') f.click(); }
+    if (this.hit(B.A)) { if (!f) this.focus(items.find((e) => e.matches('.mode.on')) || items.find((e) => e.matches('.btn.pri')) || items[0]); /* STORY:pad */ else if (f.type !== 'range') f.click(); }
     if (this.hit(B.B)) {
       if (root.id === 'help') root.classList.add('hidden');
       else if (root.id === 'pause') { const r = document.getElementById('p-resume'); if (r) r.click(); }

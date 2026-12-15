@@ -89,7 +89,7 @@ export class Cine {
         g.keys = {}; if (g.mouse) { g.mouse.down = 0; g.mouse.dx = g.mouse.dy = 0; } if (g.touch && g.touch.clear) g.touch.clear();
         try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* none */ }
         if (scene.hideHud !== false) document.body.classList.add('cine');
-        const d = this.dom; d.root.classList.add('on'); d.skip.classList.remove('on'); d.skip.textContent = g.touchMode ? 'Tap to skip' : 'Press any key to skip';
+        const d = this.dom; d.root.classList.add('on'); d.skip.classList.remove('on'); d.skip.textContent = g.touchMode ? 'Tap to skip' : g.pad && g.pad.on ? 'Press any button to skip' /* STORY:pad */ : 'Press any key to skip';
         d.card.style.opacity = 0; d.cap.style.opacity = 0; d.fade.style.transition = 'none'; d.fade.style.opacity = 0; for (const b of d.bars) b.style.transition = 'none';
         window.addEventListener('keydown', this._key, true); d.root.addEventListener('pointerdown', this._ptr);
         const cam = g.camera; this.prev.pos.copy(cam.position); cam.getWorldDirection(_a); this.prev.look.copy(cam.position).addScaledVector(_a, 10); this.prev.fov = cam.fov;

@@ -59,7 +59,9 @@ const CSS = `#story-obj{position:fixed;left:22px;top:196px;z-index:6;min-width:2
 #story-obj .g.ok{color:#3a8a3a;text-decoration:line-through;text-decoration-thickness:2px}#story-obj .g.opt{opacity:.75}#story-obj .g b{margin-left:auto;font-weight:800}
 body.cine #story-obj,body.touch #story-obj.min{display:none}@media (max-width:760px){#story-obj{top:auto;bottom:150px;left:10px;font-size:12px;min-width:0}}
 .chaps{display:grid;gap:6px;margin-top:4px}.chap{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 12px;border-radius:12px;border:2px solid #23243a;background:#fff8e8;color:#23243a;font:700 14px/1.2 system-ui,sans-serif;cursor:pointer}
-.chap small{display:block;font-weight:600;opacity:.7;font-size:12px}.chap .n{font:900 18px/1 system-ui,sans-serif;width:26px;text-align:center}.chap.on{background:#ffd76a;box-shadow:0 3px 0 #23243a}.chap[disabled]{opacity:.45;cursor:default}.chap .st{margin-left:auto;font-size:11px;letter-spacing:.08em;opacity:.8}`;
+.chap small{display:block;font-weight:600;opacity:.7;font-size:12px}.chap .n{font:900 18px/1 system-ui,sans-serif;width:26px;text-align:center}.chap.on{background:#ffd76a;box-shadow:0 3px 0 #23243a}.chap[disabled]{opacity:.45;cursor:default}.chap .st{margin-left:auto;font-size:11px;letter-spacing:.08em;opacity:.8}
+/* STORY:mobile */.chap .n{flex:none}.chap>span:nth-child(2){flex:1;min-width:0}.chap .st{flex:none;white-space:nowrap}.chap{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (max-height:500px){.chaps{gap:4px}.chap{padding:5px 10px;font-size:13px}.chap small{font-size:11px}.chap .n{font-size:16px}}`;
 
 export class Story {
   constructor(g) { this.g = g; this.ch = chapter(g.cfg.story); this.cnt = {}; this.got = {}; this.done = false; this.el = null; this.t = 0; }
