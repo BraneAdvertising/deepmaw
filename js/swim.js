@@ -101,14 +101,14 @@ export class Swimmer {
 }
 
 // ---------------------------------------------------------------------------------------------- the view under the surface
-const UW_CSS = `#uw-tint{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at 50% 38%,rgba(70,190,200,.10) 0%,rgba(10,70,90,.28) 55%,rgba(2,22,34,.72) 100%)}
+const UW_CSS = `#uw-tint{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at 50% 38%,rgba(70,190,200,.06) 0%,rgba(10,70,90,.30) 50%,rgba(2,22,34,.82) 100%)}
 #uw-tint.on{opacity:1}#uw-tint i{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(rgba(180,245,250,.16),rgba(180,245,250,0))}`;
 
 const SKY_U = ['uTop', 'uHor', 'uGround', 'uSunCol', 'uCloudCol', 'uFogCol', 'uStars', 'uCloud'];
 export class UnderView {
   constructor(g, o = {}) {
     this.g = g; this.under = false; this.k = 0; this.camK = 0; this.night = !!o.night; this.fogCol = new THREE.Color(this.night ? 0x062a36 : 0x0f5866); this.bubT = 0;
-    const mat = new THREE.MeshBasicMaterial({ color: this.night ? 0x1d6070 : 0x4fb7c2, side: THREE.BackSide, fog: true });
+    const mat = new THREE.MeshBasicMaterial({ color: this.night ? 0x1d6070 : 0x4fb7c2, side: THREE.BackSide, fog: true, transparent: true, opacity: 0.8, depthWrite: false });   /* hulls and swimmers at the surface show through as dim shapes: prey to stalk */
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
     this.ceil = new THREE.Mesh(geo, mat); this.ceil.visible = false; this.ceil.renderOrder = 3; this.ceil.frustumCulled = false; g.scene.add(this.ceil);
     if (typeof document !== 'undefined') {
