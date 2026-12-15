@@ -105,7 +105,7 @@ class Hunter {
     const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz), R = m.R;
     const sees = !P.subm && P.intro <= 0 && d < 300 + 4 * P.R, feels = P.subm && d < 0.95 * (R + P.R);
     if (sees || feels) { if (this.st !== 'chase') this.spotted(sees); this.st = 'chase'; this.last = { x: P.x, z: P.z }; this.lostT = 0; }
-    else if (this.st === 'chase') { this.lostT += dt; if (this.lostT > 0.9) { this.st = 'search'; this.searchT = 18; this.pingT = 1.5; this.deep.feed('PROTO FERROX lost sight of you'); } }
+    else if (this.st === 'chase') { this.lostT += dt; if (this.lostT > 0.9) { this.st = 'search'; this.searchT = 18; this.pingT = 1.5; this.deep.feed('PROTO FERROX lost sight of you'); { const vo = this.g.story && this.g.story.vo; if (vo) vo.event('hunterlost'); } /* STORY:voice */ } }
     if (sw) { sw.dive = false; }
     this.lurk = false;
     if (this.st === 'chase') {

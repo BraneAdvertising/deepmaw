@@ -111,7 +111,7 @@ export class LateEarth {
     if (g.tier !== this.tier) { this.tier = g.tier; this.since = 0; if (this.id === 'isles') this.follow(); } this.since += dt;
     if (this.id === 'world' && !this.left && g.tier >= 4 && this.since > 0.8) this.left = true;
     if (this.id === 'world' && g.tier === 3 && !this.lifted && g.player && g.player.R >= 22 && heroKills(g) >= 1) { this.lifted = true; this.follow(0.7, 'to the edge of the world'); }   /* the last rival comes along to the hand-off (else the re-base leaves it behind) */   /* the hand-off happened: the outro is the step-off scene */
-    if (this.id === 'world' && g.tier === 3 && g.player && g.player.R >= 30 && !killGoal.fn(st).ok) { this.holdT = (this.holdT || 0) - dt; if (this.holdT <= 0 && g.hud && g.hud.toast) { this.holdT = 12; g.hud.toast('THE EARTH HOLDS YOU', 'Kill a rival before you can leave', 'tier'); } }
+    if (this.id === 'world' && g.tier === 3 && g.player && g.player.R >= 30 && !killGoal.fn(st).ok) { this.holdT = (this.holdT || 0) - dt; if (this.holdT <= 0 && g.hud && g.hud.toast) { this.holdT = 12; g.hud.toast('THE EARTH HOLDS YOU', 'Kill a rival before you can leave', 'tier'); if (st.vo) st.vo.event('held'); /* STORY:voice */ } }
   }
   /** the chapter's closing scene (Story.outro asks here first); null = the default "chapter complete" scene */
   outro(kind) {

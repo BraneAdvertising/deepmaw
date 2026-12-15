@@ -20,6 +20,10 @@ const WITH = { c6: ['x1'], c7: ['x2'], c8: ['x3'], c11: ['x4'], c1: ['p'] };    
 // script notes that are wired to an event; every other noted line simply takes its turn in the ambient order
 const EVENTS = [[/^an officer eaten$/, 'eat:Police Officer'], [/^after the dog is eaten$/, 'eat:Dog'], [/^a patient eaten/, 'eat:Patient'], [/^a jeep eaten/, 'eat:Jeep'],
   [/^spotted( after growth)?$/, 'spotted'], [/^heat reaches zero$/, 'lost'], [/^(\d+) eaten$/, 'count'], [/^(chapter start|fight start|on entering)$/, 'start'], [/^straight after the line above$/, 'chain']];
+/* chapters whose goals are worded too differently from their recorded lines to match by shared words: goal index -> its line (null: none) */
+const PIN = { c7: [/^Ambushes/, null, /^70 meters/], c8: [/staggered/, /destroyed/], c9: [/^276/, null], c10: [/^Islands eaten/, /^Seas crossed/, null], c11: [/^One rival dead/, null, null] };
+/* goal lines that belong to a moment instead of a goal */
+const MOMENT = [[/^FERROX lost you/, 'hunterlost'], [/is down\. Charge|^Rival down/, 'rivaldown'], [/^Bigger than both/, 'bigger'], [/^Big enough\. Pick/, 'held']];
 const TAGS = { 'police.js': '', pa: 'P.A.', 'nature note': 'NATURE NOTE', ticker: 'NEWS' };
 const VOICE_TAG = { dispatch: 'DISPATCH', officer_a: 'UNIT 12', officer_b: 'UNIT 7', hospital: 'ST. MERCY', military: 'COMMAND', ferrox: 'FERROX', news: 'NEWS', beach: '' };
 const STOP = new Set(['the', 'and', 'eat', 'eaten', 'grow', 'out', 'now', 'you', 'for', 'are', 'not', 'big', 'enough', 'from', 'below', 'bonus', 'all', 'its']);
@@ -45,7 +49,7 @@ export class Vo {
       this.el = document.getElementById('vo-sub'); if (!this.el) { this.el = document.createElement('div'); this.el.id = 'vo-sub'; document.body.appendChild(this.el); }
     }
     const keys = [key, ...(WITH[key] || [])];
-    lines().then((L) => { if (this.dead) return; this.index(L, keys); this.ready = true; const ctx = g.audio && g.audio.ctx; for (const k of keys) buffer(ctx, k);
+    lines().then((L) => { if (this.dead) return; this.index(L, keys); this.ready = true; const ctx = g.audio && g.audio.ctx; for (const k of keys) if (this.rows.some((r) => r.f === k)) buffer(ctx, k);   /* a chapter with no recorded lines has no file */
       const now = Date.now(); for (const w of this.wait) if (now - w.t < 1500) this.match(w.text); this.wait.length = 0; if (this.sceneId) { const id = this.sceneId; this.sceneId = null; this.onScene(id); } });
   }
   /** sorts the chapter's recorded lines into what triggers them */
@@ -60,7 +64,8 @@ export class Vo {
     this.opening = of('opening'); const gl = of('goal'); this.closing = of('closing'); this.failure = of('failure');
     /* a goal's line: the narrator line that shares the most words with the goal ("Eat soldiers" -> "Soldiers eaten. ..."); goal lines no goal claims are said at the end */
     const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((w) => w.length >= 3 || /^\d+$/.test(w)).filter((w) => !STOP.has(w)).map((w) => (/^\d/.test(w) ? w : w.slice(0, 5))));
-    const free = gl.slice(); this.goals = this.goalTexts.map((t) => { const a = words(t); let best = null, bs = 0; for (const r of free) { let n = 0; for (const w of words(r.text)) if (a.has(w)) n++; if (n > bs) { bs = n; best = r; } } if (best) free.splice(free.indexOf(best), 1); return best; });
+    const free = gl.slice(), pin = PIN[this.key]; this.goals = pin ? this.goalTexts.map((t, i) => { const re = pin[i], r = re ? free.find((x) => re.test(x.text)) : null; if (r) free.splice(free.indexOf(r), 1); return r || null; }) : this.goalTexts.map((t) => { const a = words(t); let best = null, bs = 0; for (const r of free) { let n = 0; for (const w of words(r.text)) if (a.has(w)) n++; if (n > bs) { bs = n; best = r; } } if (best) free.splice(free.indexOf(best), 1); return best; });
+    for (const r of free.slice()) { const m = MOMENT.find((x) => x[0].test(r.text)); if (m) { (this.ev[m[1]] || (this.ev[m[1]] = [])).push(r); free.splice(free.indexOf(r), 1); } }
     this.closing = free.concat(this.closing);
     this.cut = {}; for (const k of cuts) this.cut[k] = this.rows.filter((r) => r.ch === k).sort((a, b) => order(a) - order(b));
     const fixed = new Set([...this.opening, ...this.goals, ...this.closing, ...this.failure]);
