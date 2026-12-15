@@ -95,6 +95,9 @@ export class Hospital {
     this.matIn = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02, emissive: 0xffffff, emissiveIntensity: this.night ? 0.42 : 0.12 });   /* the rooms are lit (fluorescent tubes): no dynamic lights */
     this.matIn.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor.rgb;'); };   /* self-light tinted by each face's own colour, so the pale walls keep their colour and the dado rail and floor lines stay readable */
     this.matIn.customProgramCacheKey = () => 'hospIn';
+    /* the lot and the room floors sit a few cm over the city's lot ground, which is itself pulled toward the camera (polygonOffset -2): pull ours harder or the grass shows through them at a distance */
+    this.matG = this.mat.clone(); this.matF = this.matIn.clone(); this.matF.onBeforeCompile = this.matIn.onBeforeCompile; this.matF.customProgramCacheKey = this.matIn.customProgramCacheKey;
+    for (const m of [this.matG, this.matF]) { m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -8; }
     this.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
     this.scrOn = new THREE.MeshBasicMaterial({ color: 0x38e07a }); this.scrFlat = new THREE.MeshBasicMaterial({ color: 0x6a1010 });
     this.zapMat = new THREE.MeshBasicMaterial({ color: 0xb8e4ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -170,12 +173,12 @@ export class Hospital {
     gm.bx(-5, 0.03, -30.5, 5, 0.06, -16, 0xc9c6bc);   /* the front walk */
     for (let i = 0; i < 8; i++) gm.bx(-28 + i * 3.1, 0.03, 23, -27.88 + i * 3.1, 0.065, 29, 0xf2f2ee);
     gm.bx(26.3, 0.03, -14, 33, 0.06, -4, 0xd7c64a); gm.bx(26.6, 0.035, -13.6, 32.6, 0.065, -4.4, 0x9ea19c);   /* the ambulance bay box */
-    this.mesh(gm.geo()).castShadow = false;
+    this.mesh(gm.geo(), this.matG).castShadow = false;
     // floors of the rooms, wayfinding lines
     const fm = new Mg(), FC = { lobby: 0xd8d2c4, ward: 0xc9ddd6, icu: 0xcfd9e2, er: 0xddd6c4, or: 0xb9d6cf };
     for (const k in ROOMS) { const r = ROOMS[k]; fm.bx(r[0], 0.06, r[1], r[2], 0.1, r[3], FC[k]); }
     fm.bx(-0.3, 0.1, -16, 0.3, 0.115, -9, 0x2f6fc0).bx(-0.3, 0.1, -9.3, 26, 0.115, -8.7, 0x2f6fc0).bx(4, 0.1, -16, 4.6, 0.115, -6, 0xc03030).bx(4, 0.1, -6.3, 18, 0.115, -5.7, 0xc03030).bx(17.7, 0.1, -6, 18.3, 0.115, 8, 0xc03030);
-    this.mesh(fm.geo(), this.matIn).castShadow = false;
+    this.mesh(fm.geo(), this.matF).castShadow = false;
     // walls
     this.hw(-WZ, -WX, WX, [[-22, -17], [-3.5, 3.5]], { ext: -1 }); this.hw(WZ, -WX, WX, [], { ext: 1 }); this.vw(-WX, -WZ, WZ, [], { ext: -1 }); this.vw(WX, -WZ, WZ, [[-12.5, -5.5]], { ext: 1 });
     this.vw(-10, -WZ, WZ, [[-12, -6], [5, 11]]); this.vw(10, -WZ, WZ, [[-12, -6], [5, 11]]); this.hw(-2, -10, 10, [[-3, 3]]); this.hw(0, 10, WX, [[15, 21]]);
@@ -253,11 +256,11 @@ export class Hospital {
   people() {
     const pts = (a) => a.map(([x, z]) => this.w(x, z));
     // patients: in beds (lying), on a gurney, waiting
-    const bed = (x, z, yaw, dz) => this.person('patient', 'patient', x + Math.sin(yaw) * dz, z + Math.cos(yaw) * dz, yaw, { lie: true, ly: 0.55, st: 'bed' });
+    const bed = (x, z, yaw, dz) => this.person('patient', 'patient', x + Math.sin(yaw) * dz, z + Math.cos(yaw) * dz, yaw, { lie: true, ly: 0.66, st: 'bed' });
     for (const i of [0, 1, 3, 5]) { const [x, z] = this.wardBeds[i], n = bed(x, z, Math.PI / 2, 0.15); const mon = this.mons.find((m) => !m.pat && Math.abs(this.l(m.x, m.z).z - z) < 2 && this.l(m.x, m.z).x < -20); if (mon) { mon.pat = n; n.monitor = mon; } }
     this.icuBeds.forEach(([x, z], i) => { if (i === 2) return; const n = bed(x, z, Math.PI, 0.15); const mon = this.mons.find((m) => !m.pat && Math.abs(this.l(m.x, m.z).x - (x + 1.5)) < 0.5); if (mon) { mon.pat = n; n.monitor = mon; } });
     { const n = this.person('patient', 'patient', 18, 8.5, 0, { lie: true, ly: 0.75, st: 'bed' }); const mon = this.mons.find((m) => !m.pat && this.l(m.x, m.z).x < 15 && this.l(m.x, m.z).z > 5); if (mon) { mon.pat = n; n.monitor = mon; } }
-    { const n = this.person('patient', 'patient', 17.5, -12.85, 0, { lie: true, ly: 0.62, st: 'bed' }); const mon = this.mons.find((m) => !m.pat && this.l(m.x, m.z).z < -10); if (mon) { mon.pat = n; n.monitor = mon; } }
+    { const n = this.person('patient', 'patient', 17.5, -12.85, 0, { lie: true, ly: 0.74, st: 'bed' }); const mon = this.mons.find((m) => !m.pat && this.l(m.x, m.z).z < -10); if (mon) { mon.pat = n; n.monitor = mon; } }
     this.person('patient', 'patient', -7.25, -10.1, Math.PI, { sit: true, st: 'sit' });
     // staff
     this.person('staff', 'nurse', 0, -5.6, Math.PI, { st: 'post' });   /* reception */
@@ -474,7 +477,7 @@ export class Hospital {
     if (c.st === 'drive' && c.lights) { c.sirT -= dt; if (c.sirT <= 0) { c.sirT = 7.5; const a = g.audio; if (a && a.sample && a.smp && a.smp.ambulance) a.sample('ambulance', c.x, c.z, 0.85, 1, Math.random() * 6, 7.6, 120); else if (a) a.play('siren', c.x, c.z, 0.7, 1); } }
     c.m.root.position.set(c.x, c.y, c.z); c.m.root.rotation.y = c.yaw; poseCar(c.m, dt, c.spd, c.steer, c.lights, this.t + c.id * 0.41);
   }
-  strAt(c, x, z, yaw) { const m = c.str.m; m.position.set(x, this.inWing(x, z, 0.5) ? this.y0 + 0.1 : this.g.ents.groundY(x, z), z); m.rotation.y = yaw; const p = c.pat; if (p && !p.dead && p.st === 'carried') { p.y0 = m.position.y + 0.62; p.lie = true; this.place(p, x - Math.sin(yaw) * 0.15, z - Math.cos(yaw) * 0.15, yaw + Math.PI); } }
+  strAt(c, x, z, yaw) { const m = c.str.m; m.position.set(x, this.inWing(x, z, 0.5) ? this.y0 + 0.1 : this.g.ents.groundY(x, z), z); m.rotation.y = yaw; const p = c.pat; if (p && !p.dead && p.st === 'carried') { p.y0 = m.position.y + 0.74; p.lie = true; this.place(p, x - Math.sin(yaw) * 0.15, z - Math.cos(yaw) * 0.15, yaw + Math.PI); } }
   leaveAmb(c) { const drv = this.drv, ns = drv.nodes(); let far = null; for (let i = 0; i < 40; i++) { const n = ns[(Math.random() * ns.length) | 0]; if (Math.hypot(n.x - c.x, n.z - c.z) > 260) { far = n; break; } } const path = far && drv.bfs(drv.nearestNode(c.x, c.z), far); c.wps = path ? drv.waypoints(path) : []; c.pi = 0; c.lights = false; c.vmax = 12; }
   doorSfx(x, z, close) { const pol = this.story.police; if (pol && pol.doorSfx) pol.doorSfx(x, z, close); }
 
