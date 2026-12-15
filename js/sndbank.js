@@ -100,18 +100,27 @@ export const BANK = {
     const live = P.alive && !P.dead && !P.aboard && g.state === 'play';
     let hunted = false, hd = 1e9, near = 1e9;
     for (const m of g.monsters) { if (m === P || m.human || !m.alive) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) - 0.5 * m.R; if (m.R >= 1.3 * 0.76) near = Math.min(near, d); if (m.brain && m.brain.prey === P && m.brain.huntT > g.t) { hunted = true; hd = Math.min(hd, d); } }
-    if (live && hunted && !st.hunted && now - st.lastSpot > 9) { st.lastSpot = now; this.fadeOut(st.h, 0.3); st.h = this.flat(hd < 15 ? 'spot_near' : hd < 40 ? 'spot_mid' : 'spot_far', 0.6, 1, 0, 9); }
-    if (live && !hunted && st.hunted && now - st.lastLost > 6) { st.lastLost = now; this.fadeOut(st.h, 0.5); st.h = null; this.flat('lost_you', 0.55); }
-    if (!live && st.h) { this.fadeOut(st.h, 0.3); st.h = null; }
+    /* the SPOTTED / LOST YOU stings are fired by the beats (svcine.js -> svSting), on the very moment a monster locks on or gives up */
+    if (!live && this.svH) { this.fadeOut(this.svH, 0.3); this.svH = null; }
     st.hunted = hunted;
     // heartbeat: a monster that could eat you close by, louder when it is after you; panting: out of breath, or running for your life
     const thr = !live ? 0 : hunted ? clamp(1 - hd / 60, 0.45, 1) : near < 45 ? 0.5 * (1 - near / 45) : 0;
-    this.loopTo('heartbeat', 0.5 * thr + (live && P.hp < 0.35 ? 0.15 : 0), 0.5);
+    this.loopTo('heartbeat', 0.42 * thr + (live && P.hp < 0.35 ? 0.12 : 0), 0.5); { const hb = this.bLoops && this.bLoops.heartbeat; if (hb) hb.s.playbackRate.setTargetAtTime(0.82 + 0.5 * thr, now, 0.8); }   /* the heart races as the monster closes in */
     const winded = live && (P.winded > 0 || P.stamina < 0.25), running = live && hunted && Math.hypot(P.vx || 0, P.vz || 0) > 4;
     this.loopTo('panic1', winded ? 0.45 : 0, 0.6); this.loopTo('panic2', !winded && running ? 0.32 : 0, 0.8);
     // footsteps: one per stride on dry ground
     const dx = P.x - st.px, dz = P.z - st.pz; st.px = P.x; st.pz = P.z; const mv = Math.hypot(dx, dz);
     if (live && mv < 5 && !P.inWater && !P.air && !P.ko && !P.inVehicle) { st.acc += mv; const sprint = mv / Math.max(dt, 1e-3) > 5; if (st.acc > (sprint ? 1.25 : 0.95)) { st.acc = 0; if (S.step_person) this.flat('step_person', (sprint ? 0.42 : 0.28) * (P.crouch > 0.5 ? 0.5 : 1), rnd(0.9, 1.1)); } } else st.acc = 0;
+  },
+  /** SPOTTED (by distance: close / medium / far) and LOST YOU: loud, on their own path to the master, the score pulled down under them */
+  svSting(kind, d) {
+    const c = this.ctx; if (!c || !this.master || this.muted || !this.smp) return;
+    const n = kind === 'lost' ? 'lost_you' : d < 15 ? 'spot_near' : d < 40 ? 'spot_mid' : 'spot_far', b = this.smp[n]; if (!b) return;
+    if (this.svH) { this.fadeOut(this.svH, kind === 'lost' ? 0.35 : 0.12); this.svH = null; }
+    const t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), v = kind === 'lost' ? 0.6 : 0.75, len = Math.min(b.duration, 12);
+    s.buffer = b; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.02); g.gain.setValueAtTime(v, t + Math.max(0.1, len - 1.6)); g.gain.linearRampToValueAtTime(0.0001, t + len);
+    s.connect(g); g.connect(this.master); s.start(t); s.stop(t + len + 0.05); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; this.svH = { s, g };
+    if (this.trkBus) { const G = this.trkBus.gain; G.cancelScheduledValues(t); G.setTargetAtTime(0.15, t, 0.1); G.setTargetAtTime(1, t + Math.min(len - 1, 7), 1.4); }
   },
   /** the title screen's music (needs the audio context: started by the first click or key) */
   menuMusic(on) {
