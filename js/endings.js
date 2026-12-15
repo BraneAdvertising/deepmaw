@@ -129,6 +129,7 @@ export class Endings {
     if (g.evac) { try { g.evac.update(dt); } catch (e) { console.error('evac update', e); } }
     if (g.ended || this.played || !g.cine || g.cine.active || !g.player) return;
     const P = g.player, sa = g.swallowAnims || [], cfg = g.cfg || {};
+    if (g.coop) return;   /* co-op: being eaten is not the end while the teammate plays on; the team's end scene comes from onEnd (js/coop.js) */
     const mine = sa.find((s) => s.m === P);
     if (P.swallowed && mine) return this.startPre(g, 'defeat', { eater: mine.by });
     if (P.alive && cfg.mode !== 'solo' && cfg.mode !== 'survival' && (cfg.rivals || []).length && sa.length) {
@@ -154,6 +155,7 @@ export class Endings {
   }
   pick(g, kind, msg) {
     const P = g.player, cfg = g.cfg || {};
+    if (P.human && g.coop) { const sc = g.coop.scene(this, g, kind, msg); if (sc) return sc; }   /* co-op: each PC films its own side of the team's end */
     if (P.human) {
       const E = g.evac;
       if (E && E.result === 'escaped') return this.escape(g, msg);
@@ -167,7 +169,7 @@ export class Endings {
     if (kind === 'defeat' && P.swallowed) { const s = (g.swallowAnims || []).find((x) => x.m === P); return this.defeat(g, s ? s.by : this.nearest(g, P), msg, false); }
     return this.timeUp(g, kind, msg);
   }
-  nearest(g, P) { let b = null, bd = 1e18; for (const m of g.monsters) { if (m === P || !m.alive) continue; const d = (m.x - P.x) ** 2 + (m.z - P.z) ** 2; if (d < bd) { bd = d; b = m; } } return b; }
+  nearest(g, P) { let b = null, bd = 1e18; for (const m of g.monsters) { if (m === P || !m.alive || m.human) continue; const d = (m.x - P.x) ** 2 + (m.z - P.z) ** 2; if (d < bd) { bd = d; b = m; } } return b; }
   /** freeze a CPU / remote monster for the length of a scene (the camera frames it; restored in onEnd) */
   freeze(list) { const saved = []; for (const m of list) { if (!m || m.isPlayer) continue; saved.push([m, m.brain]); m.brain = null; m.in.x = m.in.z = 0; m.in.breath = false; m.in.bite = false; } return () => { for (const [m, b] of saved) if (m.brain === null) m.brain = b; }; }
   ctxBase(g, actors) { return { actors, sea: SEA, msg: '' }; }
@@ -259,32 +261,32 @@ export class Endings {
     return this.wrap(sc, () => { vd.dispose(); });
   }
   // ---------------------------------------------------------------------------------------- SURVIVAL
-  survDevour(g, eater, msg) {
-    const P = g.player, E = g.evac, bitter = !!E; if (!eater) return this.died(g, msg);
+  survDevour(g, eater, msg, o = {}) {   /* o (co-op, js/coop.js): hero = whose end this films, title / sub of the last card */
+    const P = o.hero || g.player, E = g.evac, bitter = !!E; if (!eater) return this.died(g, msg);
     const shots = this.devourShots(eater, true), sub = msg || `${eater.name} swallowed you whole.`;
     if (bitter) {
       shots.push({ dur: 3.6, ease: 'sine', shake: 0.2,
         cam: { from: { at: 'lz', orbit: [2.0, 7, 0.5], look: { at: 'heli', off: [0, 0.6, 0] }, fov: 48 }, to: { at: 'lz', orbit: [1.7, 8, 0.4], look: { at: 'heli', off: [0, 0.6, 0] }, fov: 52 } },
-        on: [{ t: 0.1, do: 'fn', fn: () => E.depart() }, { t: 0.4, do: 'card', title: 'YOU OUTLASTED THE CLOCK', sub: '...not the monsters.', dur: 2.4, style: 'bitter' }, { t: 0.4, do: 'sfx', name: 'lose' }, { t: 2.9, do: 'fade', to: 'black', alpha: 0.8, dur: 0.7 }] });
+        on: [{ t: 0.1, do: 'fn', fn: () => E.depart() }, { t: 0.4, do: 'card', title: o.title || 'YOU OUTLASTED THE CLOCK', sub: o.sub || '...not the monsters.', dur: 2.4, style: 'bitter' }, { t: 0.4, do: 'sfx', name: 'lose' }, { t: 2.9, do: 'fade', to: 'black', alpha: 0.8, dur: 0.7 }] });
     } else {
       shots.push({ dur: 2.9, ease: 'sine', shake: 0.5,
         cam: { from: { at: 'eater', orbit: [-0.28, 4.8, 1.8], look: { at: 'eater', off: [0, 1.85, 0.3] }, fov: 46 }, to: { at: 'eater', orbit: [-0.16, 3.5, 1.85], look: { at: 'eater', off: [0, 1.9, 0.3] }, fov: 40 } },
-        on: [{ t: 0.2, do: 'card', title: 'DEVOURED', sub, dur: 2.0, style: 'defeat', pos: 'low' }, { t: 0.2, do: 'sfx', name: 'lose' }, { t: 1.9, do: 'fade', to: 'black', alpha: 0.85, dur: 0.8 }] });
+        on: [{ t: 0.2, do: 'card', title: o.title || 'DEVOURED', sub: o.sub || sub, dur: 2.0, style: 'defeat', pos: 'low' }, { t: 0.2, do: 'sfx', name: 'lose' }, { t: 1.9, do: 'fade', to: 'black', alpha: 0.85, dur: 0.8 }] });
     }
     const actors = { hero: P, eater }; if (E) { actors.heli = E.act; actors.lz = E.lzAct; }
     const sc = { id: bitter ? 'surv-bitter' : 'surv-devour', letterbox: true, skipAfter: 1, shots, ctx: this.ctxBase(g, actors) };
     sc.setMsg = (m) => { if (m && !bitter) shots[shots.length - 1].on[0].sub = m; };
     return this.wrap(sc, this.freeze([eater]));
   }
-  died(g, msg) {
-    const P = g.player, E = g.evac;
+  died(g, msg, o = {}) {
+    const P = o.hero || g.player, E = g.evac;
     const shots = [{ dur: 3.4, timeScale: 0.6, ease: 'sine',
       cam: { from: { at: 'hero', orbit: [0.6, 2.6, 1.4], look: { at: 'hero', off: [0, 0.2, 0] }, fov: 50 }, to: { at: 'hero', orbit: [0.9, 5.5, 7], look: { at: 'hero', off: [0, 0, 0] }, fov: 56 } },
-      on: [{ t: 0.3, do: 'card', title: E ? 'SO CLOSE' : 'YOU DIED', sub: E ? 'You outlasted the clock, but not the city.' : msg, dur: 2.2, style: E ? 'bitter' : 'defeat' }, { t: 0.3, do: 'sfx', name: 'lose' }, { t: 2.6, do: 'fade', to: 'black', alpha: 0.8, dur: 0.7 }] }];
+      on: [{ t: 0.3, do: 'card', title: o.title || (E ? 'SO CLOSE' : 'YOU DIED'), sub: o.sub || (E ? 'You outlasted the clock, but not the city.' : msg), dur: 2.2, style: E ? 'bitter' : 'defeat' }, { t: 0.3, do: 'sfx', name: 'lose' }, { t: 2.6, do: 'fade', to: 'black', alpha: 0.8, dur: 0.7 }] }];
     return this.wrap({ id: 'surv-died', letterbox: true, skipAfter: 0.6, shots, ctx: this.ctxBase(g, { hero: P }) });
   }
-  escape(g, msg) {
-    const P = g.player, E = g.evac, A = E.act, mon = this.nearest(g, P), t0 = g.elapsed; let boarded = false;
+  escape(g, msg, o = {}) {   /* o.aboard: the hero is already in the helicopter (co-op) - no run to the door */
+    const P = o.hero || g.player, E = g.evac, A = E.act, mon = 'mon' in o ? o.mon : this.nearest(g, P), t0 = g.elapsed; let boarded = !!o.aboard;
     const door = () => { const y = A.yaw, s = (P.x - A.x) * Math.cos(y) - (P.z - A.z) * Math.sin(y) >= 0 ? 1 : -1; return { x: A.x + Math.cos(y) * 1.9 * s, z: A.z - Math.sin(y) * 1.9 * s }; };
     const shots = [
       { dur: 2.3, ease: 'sine', cam: { from: { at: 'heli', orbit: [Math.PI / 2 + 0.55, 3.6, 0.55], look: { at: 'heli', off: [0, 0.45, 0] }, fov: 50 }, to: { at: 'heli', orbit: [Math.PI / 2 + 0.95, 3.2, 0.5], look: { at: 'heli', off: [0, 0.5, 0] }, fov: 46 } },
@@ -292,23 +294,24 @@ export class Endings {
       { dur: 2.7, ease: 'sine', cam: { from: { at: 'lz', orbit: [Math.PI / 2 + 0.3, 4.6, 0.25], look: { at: 'heli', off: [0, 0.4, 0] }, fov: 54 }, to: { at: 'lz', orbit: [Math.PI / 2 + 0.15, 5.4, 0.3], look: { at: 'heli', off: [0, 0.4, 0] }, fov: 58 } },
         on: [{ t: 0, do: 'fn', fn: () => { if (!boarded) { boarded = true; E.board(P); } E.depart(); } }] },
     ];
+    if (o.aboard) shots.shift();
     if (mon) shots.push({ dur: 2.6, ease: 'sine', cam: { from: { at: 'heli', follow: true, off: [1.2, 1.4, -2.8], look: { at: 'mon', off: [0, 1.4, 0] }, fov: 50 }, to: { at: 'heli', follow: true, off: [1.0, 1.6, -3.2], look: { at: 'mon', off: [0, 1.6, 0] }, fov: 46 } },
       on: [{ t: 0.3, do: 'roar', who: 'mon', dur: 2.2, shake: 0.4, vol: 1 }] });
     shots.push({ dur: 3.8, ease: 'sine', cam: { from: { at: 'heli', follow: true, off: [-2.4, 0.9, -5.5], look: { at: 'heli', follow: true, off: [0, 0.2, 6] }, fov: 56 }, to: { at: 'heli', follow: true, off: [-1.4, 1.4, -7.5], look: { at: 'heli', follow: true, off: [0, 0.4, 9] }, fov: 60 } },
-      on: [{ t: 0.3, do: 'card', title: 'YOU ESCAPED', sub: `${fmtT(t0)} survived. The city falls behind you.`, dur: 2.5, style: 'escape' }, { t: 0.3, do: 'sfx', name: 'win' }, { t: 2.7, do: 'fade', to: '#ffe9c8', alpha: 1, dur: 1.0 }] });
+      on: [{ t: 0.3, do: 'card', title: o.title || 'YOU ESCAPED', sub: o.sub || `${fmtT(t0)} survived. The city falls behind you.`, dur: 2.5, style: 'escape' }, { t: 0.3, do: 'sfx', name: 'win' }, { t: 2.7, do: 'fade', to: '#ffe9c8', alpha: 1, dur: 1.0 }] });
     const sc = { id: 'surv-escape', letterbox: true, skipAfter: 1, shots, ctx: this.ctxBase(g, { hero: P, heli: A, lz: E.lzAct, mon }) };
     sc.drive = () => { if (boarded || !P.alive) return; const d = door(), dx = d.x - P.x, dz = d.z - P.z, l = Math.hypot(dx, dz) || 1; P.in.x = dx / l; P.in.z = dz / l; };   // run to the door
     sc.onStart = () => { P.invuln = 1e6; };
     return this.wrap(sc, this.freeze(mon ? [mon] : []));
   }
-  stranded(g, msg) {
-    const P = g.player, E = g.evac, A = E.act;
+  stranded(g, msg, o = {}) {
+    const P = o.hero || g.player, E = g.evac, A = E.act;
     const behind = () => { const dx = P.x - A.x, dz = P.z - A.z, l = Math.hypot(dx, dz) || 1; return { x: P.x + dx / l * 3.2, y: P.y + 1.7, z: P.z + dz / l * 3.2, R: 1, yaw: 0 }; };
     const shots = [
       { dur: 2.6, ease: 'sine', cam: { from: { at: 'lz', orbit: [2.0, 7, 0.5], look: { at: 'heli', off: [0, 0.6, 0] }, fov: 50 }, to: { at: 'lz', orbit: [1.8, 8.5, 0.4], look: { at: 'heli', off: [0, 0.4, 0] }, fov: 54 } },
         on: [{ t: 0.5, do: 'fn', fn: () => E.depart() }] },
       { dur: 3.6, ease: 'sine', cam: { from: { at: behind, off: [0, 0, 0], world: true, look: { at: 'heli', off: [0, 0.4, 0] }, fov: 46 }, to: { at: behind, off: [0, 0.5, 0], world: true, look: { at: 'heli', off: [0, 0.4, 0] }, fov: 34 } },
-        on: [{ t: 0.3, do: 'card', title: 'LEFT BEHIND', sub: 'You beat the clock, but the helicopter could not wait.', dur: 2.5, style: 'bitter', pos: 'low' }, { t: 0.3, do: 'sfx', name: 'win' }, { t: 2.9, do: 'fade', to: 'black', alpha: 0.7, dur: 0.7 }] },
+        on: [{ t: 0.3, do: 'card', title: o.title || 'LEFT BEHIND', sub: o.sub || 'You beat the clock, but the helicopter could not wait.', dur: 2.5, style: 'bitter', pos: 'low' }, { t: 0.3, do: 'sfx', name: 'win' }, { t: 2.9, do: 'fade', to: 'black', alpha: 0.7, dur: 0.7 }] },
     ];
     const sc = { id: 'surv-stranded', letterbox: true, skipAfter: 1, shots, ctx: this.ctxBase(g, { hero: P, heli: A, lz: E.lzAct }) };
     sc.onStart = () => { P.invuln = 1e6; };

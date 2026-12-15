@@ -7,6 +7,7 @@
 // and tier changes; the guest's PC applies those. Traffic and people are simulated on each PC on their own (cosmetic differences).
 import { Brain } from './ai.js';
 import { massToR, dampAngle } from './util.js';
+import { Coop } from './coop.js';   // co-op Survival rides on this same link (js/coop.js)
 
 const V = 1, HZ = 20, LOST_S = 30;
 const CASTS = ['roar', 'dash', 'stomp', 'whirl', 'bite'];
@@ -79,12 +80,12 @@ export class Net {
   hear(list) {
     const o = list.find((p) => p.dm && p.dm.v === V && p.dm.r === this.other && p.dm.code === this.code);
     const was = this.peer; this.peer = o ? o.dm : null;
-    if (o) { this.peerAt = now(); if (o.dm.me) this.peerState = { me: o.dm.me, c: o.dm.c, tier: o.dm.tr | 0, at: now() }; if (this.guest) this.fromHost(o.dm); }
-    if (!!was !== !!this.peer || (o && was && (was.ph !== o.dm.ph || was.pal !== o.dm.pal))) this.onChange && this.onChange();
+    if (o) { this.peerAt = now(); if (o.dm.me) this.peerState = { me: o.dm.me, c: o.dm.c, tier: o.dm.tr | 0, at: now() }; if (this.co) this.co.hear(o.dm); if (this.guest) this.fromHost(o.dm); }
+    if (!!was !== !!this.peer || (o && was && (was.ph !== o.dm.ph || was.pal !== o.dm.pal || was.gm !== o.dm.gm))) this.onChange && this.onChange();
   }
   /** what this PC tells the other, 20 times a second */
   tick() {
-    if (this.closed) return; const g = this.g, s = { v: V, r: this.host ? 'h' : 'g', code: this.code, ph: this.ph, pal: this.pal };
+    if (this.closed) return; const g = this.g, s = { v: V, r: this.host ? 'h' : 'g', code: this.code, ph: this.ph, pal: this.pal, lk: this.look || 'hoodie', gm: this.gm || 'duel' };   /* lk: the survivor look, gm: the host's game (duel / coop) */
     if (this.cfg && this.host) s.cfg = this.cfg;
     if (g && g.player && (this.ph === 'play' || this.ph === 'end')) {
       const P = g.player;
@@ -96,6 +97,7 @@ export class Net {
         s.ev = this.ev;
       }
     }
+    if (this.co && s.me) this.co.report(s);   /* co-op: survivor state, revives; the host adds the monsters and the evacuation */
     this.tr.send(s);
     // silence: the other PC closed the page or lost its connection
     if (this.ph === 'play' && g && !this.lost && now() - this.peerAt > LOST_S * 1000) this.peerLost();
@@ -105,6 +107,7 @@ export class Net {
   // ---------------- match start ----------------
   /** host: the settings both PCs build from */
   hostCfg(menuCfg, game) {
+    if (menuCfg.coop) { const c = Object.assign({}, menuCfg, { mode: 'survival', coop: true, net: { role: 'host' }, size: 1, density: 1, reach: 'city', mateLook: (this.peer && this.peer.lk) || 'jacket', q: game.quality }); this.cfg = c; return c; }   /* co-op Survival */
     const c = { mode: 'duel', net: { role: 'host' }, seed: menuCfg.seed, reach: menuCfg.reach, mood: menuCfg.mood, size: 1, density: 1, timer: menuCfg.timer, military: menuCfg.military, startR: menuCfg.startR, growth: 1,
       hero: this.pal, rivals: [{ pal: (this.peer && this.peer.pal) || 'gormaul', diff: 'normal' }], q: game.quality };
     this.cfg = c; return c;
@@ -112,11 +115,13 @@ export class Net {
   /** guest: the host's settings, seen from this side (own monster = id 1, the host's = id 0) */
   guestCfg() {
     const h = this.peer && this.peer.cfg; if (!h) return null;
+    if (h.coop) return Object.assign({}, h, { net: { role: 'guest' }, look: this.look || 'hoodie', mateLook: h.look });   /* co-op Survival: own look, the host's survivor is the teammate */
     return Object.assign({}, h, { net: { role: 'guest' }, hero: this.pal, rivals: [{ pal: h.hero, diff: 'normal' }] });
   }
   /** after Game.build: hook the session */
   attach(g) {
     this.g = g; g.net = this; this.ph = 'built'; this.lost = false; this.ev = []; this.evN = 0; this.evSeen = 0; this.cnt = { roar: 0, dash: 0, stomp: 0, whirl: 0, bite: 0 };
+    this.co = null; if (g.cfg && g.cfg.coop) { this.co = new Coop(this, g); return; }   /* co-op Survival: js/coop.js hooks the session */
     const me = g.player, other = g.monsters.find((m) => m !== me); this.me = me; this.rm = other;
     other.brain = new RemoteBrain(other, this); other.isRemote = true;
     const oc = me.cast.bind(me); me.cast = (id) => { const r = oc(id); if (r) this.cnt[id]++; return r; };
@@ -127,7 +132,7 @@ export class Net {
       const sp = g.scale.swap.bind(g.scale); g.scale.swap = (pack) => { this.event('asc', pack.id, g.monsters.map((m) => [m.id, m.x, m.z, m.yaw, m.mass, m.massTarget])); return sp(pack); };
     }
   }
-  begin() { this.ph = 'play'; this.peerAt = now(); }
+  begin() { this.ph = 'play'; this.peerAt = now(); if (this.co) this.co.begin(); }
 
   // ---------------- guest: apply the host's word ----------------
   fromHost(dm) {
@@ -137,12 +142,13 @@ export class Net {
   }
   byId(id) { return this.g.monsters.find((m) => m.id === id); }
   /** called by Game.step before the monsters move */
-  preStep() {
+  preStep(dt) {
+    if (this.co) this.co.preStep(dt);
     if (!this.guest || !this.auth || !this.g) return; const g = this.g, a = this.auth; this.auth = null;
     if (a.tl >= 0) g.timeLeft = a.tl; g.eatenMass = a.em;
     if (a.pg && g.scale && !g.scale.pre && !g.scale.cin && (g.tier | 0) === a.tier) { try { g.scale.startPregen(); } catch (e) { /* the host's tier change will build it */ } }   // build the next tier alongside the host
     for (const r of a.m) {
-      const m = this.byId(r[0]); if (!m) continue; const [, mass, mt, hp, alive, lv, cnt, kills, score, downed, stun, wound] = r;
+      const m = this.byId(r[0]); if (!m || (this.co && m.human)) continue; /* co-op: each PC owns its survivor */ const [, mass, mt, hp, alive, lv, cnt, kills, score, downed, stun, wound] = r;
       m.mass = mass; m.massTarget = mt; m.R = massToR(mass); m.peakR = Math.max(m.peakR, m.R); m.hp = hp; m.kills = kills; m.score = score; m.wound = wound;
       if (m === this.rm) { m.downed = downed; m.stun = Math.max(m.stun, stun); }
       CNT.forEach((k, i) => { m.cnt[k] = cnt[i]; }); LV.forEach((k, i) => { if ((m.lvl[k] | 0) < lv[i]) { m.unlockAbility(k); if ((m.lvl[k] | 0) !== lv[i]) m.lvl[k] = lv[i]; } else if ((m.lvl[k] | 0) > lv[i]) m.lvl[k] = lv[i]; });
@@ -150,7 +156,7 @@ export class Net {
     }
   }
   onEvent(e) {
-    const g = this.g, t = e[1];
+    const g = this.g, t = e[1]; if (this.co && this.co.onEvent(e)) return;
     if (t === 'sw') { const a = this.byId(e[2]), o = this.byId(e[3]); if (a && o && !o.swallowed) { this.allowSwallow = true; try { g.swallow(a, o); } finally { this.allowSwallow = false; } } }
     else if (t === 'asc') this.ascend(e[2], e[3]);
     else if (t === 'end') {
@@ -173,6 +179,7 @@ export class Net {
   }
   peerLost() {
     this.lost = true; const g = this.g; if (!g) return;
+    if (this.co && this.host) { this.co.peerLost(); return; }   /* co-op: the host plays on alone */
     if (this.host) {
       const m = this.rm; if (m && m.alive) { m.brain = new Brain(m, g, 'normal'); m.isRemote = false; }
       g.hud.toast && g.hud.toast('YOUR FRIEND LEFT', 'A wild monster takes their place', 'swallow');

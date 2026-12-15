@@ -74,9 +74,9 @@ const palName = (k) => ({ deepmaw: 'Deepmaw', gormaul: 'Gormaul', skritch: 'Skri
 function netClose() { if (net) net.close(); net = null; }
 function netUi() {
   if (menu.mode !== 'online') return; const host = (menu.netRole || 'host') === 'host'; const c = $('net-code'); if (c && netCode) c.textContent = netCode;
-  if (!net) return; net.pal = menu.hero;
-  if (host) netStatus(net.peer ? `${palName(net.peer.pal)} has joined. Press START MATCH.` : 'Waiting for your friend to join…', net.peer ? 'ok' : '');
-  else netStatus(net.peer ? (net.peer.ph === 'build' ? 'The host started the match…' : `Connected to the host (${palName(net.peer.pal)}). Waiting for them to start…`) : 'Looking for the host…', net.peer ? 'ok' : '');
+  if (!net) return; net.pal = menu.hero; net.look = menu.look || ((menu.netRole || 'host') === 'host' ? 'hoodie' : 'jacket'); net.gm = menu.ngame === 'coop' ? 'coop' : 'duel';   /* co-op Survival: the survivor look, the host's game */
+  if (host) netStatus(net.peer ? `${menu.ngame === 'coop' ? 'Your friend' : palName(net.peer.pal)} has joined. Press START MATCH.` : 'Waiting for your friend to join…', net.peer ? 'ok' : '');
+  else netStatus(net.peer ? (net.peer.ph === 'build' ? 'The host started the match…' : `Connected to the host (${net.peer.gm === 'coop' ? 'Survival co-op' : palName(net.peer.pal)}). Waiting for them to start…`) : 'Looking for the host…', net.peer ? 'ok' : '');
   // the guest builds as soon as the host starts
   if (!host && net.peer && net.peer.ph === 'build' && net.peer.cfg && net.ph === 'lobby' && !busy) { const cfg = net.guestCfg(); if (cfg) { net.ph = 'build'; netQ = game.quality; if (cfg.q && cfg.q !== game.quality) game.setQuality(cfg.q); cfg.seedSet = true; startGame(cfg); } }
 }
@@ -84,7 +84,7 @@ async function netOpen(role, code) {
   netClose(); netStatus('Connecting…'); const tr = await connect(code, netKind);
   if (tr.error) { netStatus(NET_ERR[tr.error] || NET_ERR.join, 'bad'); const c = $('net-code'); if (c) c.textContent = '\u2014'; return null; }
   if (menu.mode !== 'online') { tr.leave(); return null; }
-  net = new Net(role, code, tr); net.pal = menu.hero; net.onChange = netUi; netUi(); return net;
+  net = new Net(role, code, tr); net.pal = menu.hero; net.look = menu.look || ((menu.netRole || 'host') === 'host' ? 'hoodie' : 'jacket'); net.gm = menu.ngame === 'coop' ? 'coop' : 'duel'; net.onChange = netUi; netUi(); return net;
 }
 menu.onNet = (why) => {
   if (menu.mode !== 'online') { netClose(); return; }
@@ -92,7 +92,7 @@ menu.onNet = (why) => {
   const host = (menu.netRole || 'host') === 'host';
   if (host) { if (!netCode) netCode = newCode(); if (!net || !net.host || net.code !== netCode) netOpen('host', netCode); else netUi(); }
   else { if (net && net.host) netClose(); if (net) netUi(); else netStatus('Type the code your friend gave you, then press JOIN MATCH.'); const i = $('net-in'); if (i && net && !net.host) i.value = net.code; }
-  if (net) net.pal = menu.hero;
+  if (net) { net.pal = menu.hero; net.look = menu.look || ((menu.netRole || 'host') === 'host' ? 'hoodie' : 'jacket'); net.gm = menu.ngame === 'coop' ? 'coop' : 'duel'; }
 };
 async function netStart() {
   const host = (menu.netRole || 'host') === 'host';
@@ -116,7 +116,7 @@ function netWaitStart() {
   });
 }
 function netAfterMatch() {
-  if (game.net) game.net = null; if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
+  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
   if (netQ && netQ !== game.quality) game.setQuality(netQ); netQ = null;
 }
 $('m-help').addEventListener('click', () => $('help').classList.remove('hidden'));

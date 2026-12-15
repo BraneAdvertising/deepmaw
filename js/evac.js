@@ -8,7 +8,8 @@ import { KIND_LIST } from './kinds.js';
 import { SEA } from './world.js';
 
 export const EVAC_T = 45;           // seconds from the end of the clock until the helicopter must leave
-const ALT = 62, FAR = 300, SPEED = 34, DESC_T = 3.6, BOARD_D = 5.2, H_R = 3.4;   // approach altitude / distance (m), cruise speed, descent time, boarding reach, camera unit of the helicopter
+export const BOARD_D = 5.2;          // boarding reach (m)
+const ALT = 62, FAR = 300, SPEED = 34, DESC_T = 3.6, H_R = 3.4;   // approach altitude / distance (m), cruise speed, descent time, camera unit of the helicopter
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -68,7 +69,7 @@ function pickLZ(g, P) {
   for (let i = 0; i < Math.min(90, pts.length * 2); i++) {
     const e = pts[(Math.random() * pts.length) | 0]; if (!e) continue; const x = e.x, z = e.z; if (!open(x, z)) continue;
     let s = -Math.abs(Math.hypot(x - P.x, z - P.z) - 75) * 0.4 + Math.random() * 8;
-    for (const m of g.monsters) { if (m === P || !m.alive) continue; const d = Math.hypot(m.x - x, m.z - z) - 0.5 * m.R; s += clamp(d, 0, 140) * 0.25; }
+    for (const m of g.monsters) { if (m === P || !m.alive || m.human) continue; const d = Math.hypot(m.x - x, m.z - z) - 0.5 * m.R; s += clamp(d, 0, 140) * 0.25; }
     if (s > bs) { bs = s; best = { x, z }; }
   }
   if (!best) for (let k = 0; k < 40 && !best; k++) { const a = Math.random() * Math.PI * 2, r = 40 + Math.random() * 60, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (open(x, z)) best = { x, z }; }
@@ -90,9 +91,9 @@ function rotorSound(audio) {
 }
 
 export class Evac {
-  constructor(g) {
-    this.g = g; const P = g.player; this.state = 'inbound'; this.result = ''; this.left = EVAC_T; this.t = 0; this.st = 0; this.boarded = false;
-    this.lz = pickLZ(g, P);
+  constructor(g, o = {}) {   /* co-op (js/coop.js): o.anchor = the survivor to land near, o.lz = the host's landing zone on the guest's PC */
+    this.g = g; const P = o.anchor || g.player; this.state = 'inbound'; this.result = ''; this.left = EVAC_T; this.t = 0; this.st = 0; this.boarded = false;
+    this.lz = o.lz ? { x: o.lz.x, y: o.lz.y, z: o.lz.z } : pickLZ(g, P);
     // come in from the sea side of the landing zone, high and fast
     const a0 = Math.atan2(this.lz.z, this.lz.x), ax = Math.cos(a0), az = Math.sin(a0); this.from = { x: this.lz.x + ax * FAR, z: this.lz.z + az * FAR };
     this.H = buildHeli(); this.Mk = buildMarker(); g.scene.add(this.H.grp); g.scene.add(this.Mk.grp);
@@ -126,7 +127,8 @@ export class Evac {
     // rotor wash on the ground while low
     const gy = this.lz.y, low = A.y - gy; this.dustT -= dt; if (low < 22 && this.dustT <= 0 && g.fx) { this.dustT = 0.12; const r = 4 + Math.random() * 5, a = Math.random() * 6.283; g.fx.dust(A.x + Math.cos(a) * r, gy + 0.3, A.z + Math.sin(a) * r, 2.2, 2, 0xc8bca8, 0.6); }
     // boarding (offered while the skids are near the ground)
-    if (!this.result && P && P.alive && !P.dead && (this.state === 'landed' || (this.state === 'descend' && low < 3)) && this.heliDist < BOARD_D) { this.result = 'escaped'; this.state = 'boarding'; this.st = 0; g.end('victory', 'You reached the helicopter and escaped the city.'); }
+    if (g.coop) g.coop.evacRule(this, low);   /* co-op: boarding and departure follow the team rule (js/coop.js) */
+    else if (!this.result && P && P.alive && !P.dead && (this.state === 'landed' || (this.state === 'descend' && low < 3)) && this.heliDist < BOARD_D) { this.result = 'escaped'; this.state = 'boarding'; this.st = 0; g.end('victory', 'You reached the helicopter and escaped the city.'); }
     else if (!this.result && this.left <= 0 && P && P.alive && !P.dead) { this.result = 'stranded'; g.end('victory', 'You outlasted the clock, but the helicopter had to leave without you.'); }
     this.place(dt);
     if (this.snd) { const cam = g.camera.position, d = Math.hypot(cam.x - A.x, cam.y - A.y, cam.z - A.z); this.snd.set(1 / (1 + d / 45)); }
