@@ -54,7 +54,7 @@ const FORM_R = (() => { const out = [0]; for (let f = 1; f <= 3; f++) { let lo =
 const FORM_MASS = FORM_R.map((r) => (r ? rToMass(r) : 0));
 
 export const ABIL = {
-  roar:   { id: 'roar',   cat: 'life',      name: 'Atomic Breath', key: 'Q',     th: [20, 60, 200], R: [8.5, 13, 18], cd: [135, 112, 90], icon: '☢', desc: 'Plant your feet and charge. You cannot move until it fires: one colossal beam, and an atomic explosion on the first thing it hits.' },
+  roar:   { id: 'roar',   cat: 'life',      name: 'Atomic Breath', key: 'Q',     th: [120, 400, 1200], R: [28, 50, 85], cd: [135, 112, 90], icon: '☢', desc: 'Plant your feet and charge. You cannot move until it fires: one colossal beam, and an atomic explosion on the first thing it hits.' },
   dash:   { id: 'dash',   cat: 'vehicle',   name: 'Surge Dash',    key: 'SHIFT', th: [3, 20, 80],    R: [2.2, 5.5, 11], cd: [7, 6, 5],    icon: '»', desc: 'Burst of speed that rams rivals.' },
   stomp:  { id: 'stomp',  cat: 'structure', name: 'Quake Stomp',   key: 'SPACE', th: [40, 300, 2500], R: [6, 9, 12], cd: [9, 8, 7],    icon: '▼', desc: 'Leap and slam: shatters low floors, flings everything, stuns rivals.' },
   regen:  { id: 'regen',  cat: 'nature',    name: 'Verdant Skin',  key: 'PASSIVE', th: [5, 40, 150],  R: [1.7, 5, 10], cd: [0, 0, 0],    icon: '✚', desc: 'Heals wounds over time and hardens your hide.' },
