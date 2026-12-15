@@ -225,7 +225,7 @@ export class Entities {
     maxFloor = Math.min(b.ny, maxFloor);
     if (b.activeFloors >= maxFloor) return;
     b.activeFloors = maxFloor; this.activeB.add(b);
-    this.furnishFloors(b, minR, false);
+    this.furnishFloors(b, minR, false, 0, b.ny, 2); if (this.furnPending(b)) this.needFurn.add(b);   /* the rest is spread over the next frames by tickFurn (eatBlock still furnishes a floor before it vanishes) */
   }
   // furnishes up to `budget` floors of the range; returns how many it did
   furnishFloors(b, minR, force, y0 = 0, y1 = b.ny, budget = 1e9) {
@@ -248,12 +248,12 @@ export class Entities {
   furnishBeforeEat(b, y0, y1) { if (b.activeFloors > 0) this.furnishFloors(b, this.furnMinR, true, Math.max(0, y0 - 1), Math.min(b.ny, y1 + 1)); }
   // per-frame fast path (Game.updateInteriors): furnish the floors of freshly opened sections of active buildings; <= 2 buildings per call
   tickFurn() {
-    if (!this.needFurn.size) return; let budget = 4;   // <= 4 floors (~1.3 ms each for a dense office floor) per frame: a freshly opened 12-floor cut is furnished within ~3 frames, no hitch
+    if (!this.needFurn.size) return; let budget = 4; const t0 = performance.now();   // <= 4 floors (~1.3 ms each for a dense office floor) per frame: a freshly opened 12-floor cut is furnished within ~3 frames, no hitch
     for (const b of this.needFurn) {
       if (b.activeFloors <= 0 || b.count <= 0) { this.needFurn.delete(b); continue; }
       budget -= this.furnishFloors(b, this.furnMinR, false, 0, b.ny, budget);
       if (!this.furnPending(b)) this.needFurn.delete(b);
-      if (budget <= 0) break;
+      if (budget <= 0 || performance.now() - t0 > 1.5) break;   /* time cap too: the room planner costs more per floor than the old one */
     }
   }
   furnPending(b) { for (let y = 0; y < b.ny; y++) { const sec = (y / SEC) | 0; if (!b.furnDone[y] && (y < b.activeFloors || b.touched[sec]) && b.full[sec]) return true; } return false; }
