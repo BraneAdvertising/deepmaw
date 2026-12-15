@@ -17,15 +17,20 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + 
 const lowQ = (g) => g.quality === 'low' || g.quality === 'mobile' || !!(g.Q && g.Q.fpsCap);
 
 /** the rival that is left after chapter 11 (a later chapter may record it in the saved progress as `rival`; GORMAUL otherwise) */
-export function lastRival() { try { const p = JSON.parse(localStorage.getItem('dm_story') || '{}'); return ['gormaul', 'skritch', 'ferrox'].includes(p.rival) ? p.rival : 'gormaul'; } catch (e) { return 'gormaul'; } }
+export function lastRival() {
+  const ok = (k) => ['gormaul', 'skritch', 'ferrox'].includes(k);
+  try { const p = JSON.parse(localStorage.getItem('dm_story') || '{}'); if (ok(p.rival)) return p.rival; const r = localStorage.getItem('dm_story_rival'); return ok(r) ? r : 'gormaul'; } catch (e) { return 'gormaul'; }
+}
+/** chapter 12 remembers which rival it was, so chapter 13 brings back the same one (Story.save keeps only done / seen in 'dm_story') */
+function keepRival(k) { try { if (['gormaul', 'skritch', 'ferrox'].includes(k)) localStorage.setItem('dm_story_rival', k); } catch (e) { /* private mode */ } }
 
 // ================================================================================================ cosmic forms
 /** per species: a = hide base (deep space), b / c = the two nebula colours, s = star colour, glow = the glowing parts, sc = nebula scale, st = star cells per model unit */
 export const COSMIC = {
-  deepmaw: { a: 0x070b26, b: 0x1ec8ff, c: 0x8a3cff, s: 0xeafcff, glow: 0x8af0ff, sc: 2.3, st: 15 },
-  ferrox: { a: 0x0c0a12, b: 0xff6a2a, c: 0xffcf4a, s: 0xfff4d8, glow: 0xffb24a, sc: 2.0, st: 13 },
-  gormaul: { a: 0x14060f, b: 0xff2f72, c: 0xff9a3a, s: 0xffe8f2, glow: 0xff6a8a, sc: 2.1, st: 14 },
-  skritch: { a: 0x04140d, b: 0x5aff6a, c: 0x6a4aff, s: 0xecffec, glow: 0xa6ff6a, sc: 2.5, st: 16 },
+  deepmaw: { a: 0x050820, b: 0x1ec8ff, c: 0x9a3cff, s: 0xeafcff, glow: 0x8af0ff, sc: 2.3, st: 7 },
+  ferrox: { a: 0x0c0a12, b: 0xff6a2a, c: 0xffcf4a, s: 0xfff4d8, glow: 0xffb24a, sc: 2.0, st: 6 },
+  gormaul: { a: 0x14060f, b: 0xff2f72, c: 0xff9a3a, s: 0xffe8f2, glow: 0xff6a8a, sc: 2.1, st: 6.5 },
+  skritch: { a: 0x04140d, b: 0x5aff6a, c: 0x6a4aff, s: 0xecffec, glow: 0xa6ff6a, sc: 2.5, st: 7.5 },
 };
 const CZ_DECL = `uniform vec3 uCosA, uCosB, uCosC, uCosS; uniform float uCosK, uCosSc, uCosSt;
 float czH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
@@ -41,8 +46,8 @@ const SKIN_COL = `diffuseColor.rgb = hideC;
 const SKIN_EM = `{ float n1 = smoothstep( 0.42, 0.74, czA ), n2 = smoothstep( 0.5, 0.8, czB );
  vec3 ce = uCosB * n1 * 0.8 + uCosC * n2 * 0.75 + ( uCosB + uCosC ) * n1 * n2 * 0.6;
  vec3 sp = vOP * uCosSt, si = floor( sp ), sf = fract( sp ) - 0.5; float sh = czH( si + 0.37 ); vec3 so = vec3( czH( si + 3.1 ), czH( si + 7.3 ), czH( si + 1.9 ) ) - 0.5;
- float st = step( 0.8, sh ) * smoothstep( 0.17, 0.03, length( sf - so * 0.6 ) ) * ( 0.5 + 0.5 * sin( uTime * ( 1.5 + 3.0 * sh ) + sh * 60.0 ) );
- ce += uCosS * st * 2.6;
+ float sd = length( sf - so * 0.5 ), st = step( 0.62, sh ) * ( smoothstep( 0.2, 0.02, sd ) + 0.35 * smoothstep( 0.42, 0.1, sd ) ) * ( 0.45 + 0.55 * sin( uTime * ( 1.5 + 3.0 * sh ) + sh * 60.0 ) );
+ ce += uCosS * st * 4.0;
  float czR = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 ); ce += mix( uCosB, uCosC, 0.35 + 0.3 * n2 ) * czR * 0.85;
  totalEmissiveRadiance += ce * uCosK * ( 1.0 - 0.7 * wM ); }
 #include <aomap_fragment>`;
@@ -60,8 +65,8 @@ export function applyCosmic(m, k = 1) {
   const M = m && m.model; if (!M || !M.mats) return null; if (M.cosmic) { M.cosmic.uCosK.value = k; return M.cosmic; }
   const key = (m.pal && m.pal.key) || m.palKey || 'deepmaw', C = COSMIC[key] || COSMIC.deepmaw, col = (h) => ({ value: new THREE.Color(h) });
   const CU = { uCosA: col(C.a), uCosB: col(C.b), uCosC: col(C.c), uCosS: col(C.s), uCosK: { value: k }, uCosSc: { value: C.sc }, uCosSt: { value: C.st } };
-  patch(M.mats.skin, CU, (s) => rep(rep(s, 'diffuseColor.rgb = hideC;', SKIN_COL), '#include <aomap_fragment>', SKIN_EM), '-cz1');
-  for (const n of ['feat', 'plate']) patch(M.mats[n], CU, (s) => rep(rep(s, 'diffuseColor.rgb *= 1.0 - 0.4 * uHurt;', FEAT_COL), '#include <aomap_fragment>', FEAT_EM), '-cz1');
+  patch(M.mats.skin, CU, (s) => rep(rep(rep(s, 'diffuseColor.rgb = hideC;', SKIN_COL), '#include <aomap_fragment>', SKIN_EM), 'totalEmissiveRadiance += uGlowCol * hk.g * uGlowAmt * 0.62', 'totalEmissiveRadiance += mix( uGlowCol, uCosS, 0.5 * uCosK ) * hk.g * uGlowAmt * 0.62 * ( 1.0 - 0.72 * uCosK )'), '-cz2');
+  for (const n of ['feat', 'plate']) patch(M.mats[n], CU, (s) => rep(rep(s, 'diffuseColor.rgb *= 1.0 - 0.4 * uHurt;', FEAT_COL), '#include <aomap_fragment>', FEAT_EM), '-cz2');
   if (M.mats.glow && M.mats.glow.emissive) M.mats.glow.emissive.set(C.glow);
   if (M.mats.iris && M.mats.iris.color) M.mats.iris.color.set(C.s);
   M.cosmic = CU; return CU;
@@ -226,7 +231,7 @@ function creditsToMenu(g) {
 export class Cosmic {
   constructor(g, story) {
     this.g = g; this.st = story; this.ch = story.ch.id; this.t = 0; this.fx = []; this.sunDone = false; this.sunCine = false; this.rivalEaten = false; this.uniEaten = false; this.planets = 0;
-    const P = g.player; this.rival = g.monsters.find((m) => m !== P) || null;
+    const P = g.player; this.rival = g.monsters.find((m) => m !== P) || null; if (this.ch === 'solar' && this.rival) keepRival(this.rival.palKey || (this.rival.pal && this.rival.pal.key));
     if (this.ch === 'horizon' && P) {   // the hero has the Sun inside it: it starts the cosmos bigger than its rival
       this.setR(P, 1.9); if (this.rival) this.setR(this.rival, 1.15);
     }
