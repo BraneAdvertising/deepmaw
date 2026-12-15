@@ -30,6 +30,20 @@ const FACADE = {
   stone: { win: [TILE.STONE, TILE.STONE_L], wide: [TILE.STONE, TILE.STONE_L], plain: TILE.EXT, curt: [TILE.STONE, TILE.STONE_L] },
 };
 const SHOPS = [[TILE.SHOP, TILE.SHOP_L], [TILE.SHOP2, TILE.SHOP2_L], [TILE.SHOP3, TILE.SHOP3_L]];
+// ---- HOUSE ---- real glazing (Survival, buildings near the survivor: Building.glass): the panes painted in each facade tile, in tile pixels [x0, y0, x1, y1] (y from the top), become
+// openings in the wall with a transparent pane (City.glassMat); the rest of the tile stays the frame. Building.rayBlocked lets monster sight through these panes on every building.
+export const GLAZE = {};
+{ const g = (ids, holes) => { for (const t of ids) GLAZE[t] = holes; }, cols = (n, y0, y1) => Array.from({ length: n }, (_, c) => [c * 128 / n + 2, y0, (c + 1) * 128 / n - 2, y1]);
+  g([TILE.WIN, TILE.WIN_L, TILE.BRICKWIN, TILE.BRICKWIN_L], [[36, 30, 92, 100]]); g([TILE.WIDE, TILE.WIDE_L], [[10, 38, 56, 94], [72, 38, 118, 94]]); g([TILE.SIDING_WIN, TILE.SIDING_WIN_L], [[14, 20, 114, 46]]);
+  g([TILE.CURT, TILE.CURT_L, TILE.CURT_G, TILE.CURT_G_L], cols(3, 2, 126)); g([TILE.CURT_B, TILE.CURT_B_L], cols(4, 2, 126)); g([TILE.RIBBON, TILE.RIBBON_L], cols(4, 34, 92));
+  g([TILE.PUNCH, TILE.PUNCH_L], [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => [10 + c * 38, 12 + r * 38, 36 + c * 38, 40 + r * 38])));
+  g([TILE.PIER, TILE.PIER_L], [0, 1].flatMap((r) => [0, 1, 2, 3].map((c) => [c * 32 + 14, 8 + r * 60, c * 32 + 30, 60 + r * 60])));
+  g([TILE.SHOP, TILE.SHOP_L], [[9, 44, 119, 120]]); g([TILE.SHOP2, TILE.SHOP2_L], [[10, 48, 118, 120]]); g([TILE.SHOP3, TILE.SHOP3_L], [[9, 50, 119, 120]]); g([TILE.STONE, TILE.STONE_L], [[12, 26, 52, 104], [74, 26, 114, 104]]); }
+const GLASS_COL0 = [0.86, 0.94, 1];
+const GLASS_COL = { [TILE.CURT_G]: [0.78, 1, 0.9], [TILE.CURT_G_L]: [0.78, 1, 0.9], [TILE.CURT_B]: [1, 0.86, 0.7], [TILE.CURT_B_L]: [1, 0.86, 0.7] };
+/** the openings of one wall in floor-local metres: [s0, s1, y0, y1], s along the outer face's texture (0..1), y above the floor line; kept clear of the slab and the ceiling */
+const _holes = new Map();
+function holesOf(tile) { let h = _holes.get(tile); if (h !== undefined) return h; const src = GLAZE[tile]; h = null; if (src) { h = []; for (const [x0, y0, x1, y1] of src) { const a = Math.max(SLAB + 0.07, FH * (1 - y1 / 128)), b = Math.min(FH - 0.08, FH * (1 - y0 / 128)); if (b - a > 0.1) h.push([x0 / 128, x1 / 128, a, b]); } if (!h.length) h = null; } _holes.set(tile, h); return h; }
 
 const _c = new THREE.Color();
 const tmpCol = (h, s = 1) => { _c.set(h); return [_c.r * s, _c.g * s, _c.b * s]; };
@@ -60,7 +74,7 @@ class MeshW {
     const I = v > 65000 ? this.I.slice(0, n) : Uint16Array.from(this.I.subarray(0, n)); return { P, N, U, C, I, vc: v };
   }
 }
-const _w = new MeshW();
+const _w = new MeshW(), _gw = new MeshW(256);   // ---- HOUSE ---- _gw: the glass panes of a glazed section
 
 export class Building {
   constructor(o) {
@@ -339,8 +353,8 @@ export class Building {
     const clip = (p, d, lo, hi) => { if (Math.abs(d) < 1e-9) return p >= lo && p <= hi; let u0 = (lo - p) / d, u1 = (hi - p) / d; if (u0 > u1) { const t = u0; u0 = u1; u1 = t; } if (u0 > t0) t0 = u0; if (u1 < t1) t1 = u1; return t0 <= t1; };
     if (!clip(lx, dx, -0.01, nx * CELL + 0.01) || !clip(lz, dz, -0.01, nz * CELL + 0.01) || !clip(ly, dy, -0.5, ny * FH + ROOFT + 0.5)) return false;
     const solid = (t) => t && (t & 127) !== T_OPEN && (t & 127) !== T_DOOR;
-    if (Math.abs(dx) > 1e-9) { const a = lx + dx * t0, b = lx + dx * t1; for (let i = Math.max(0, Math.ceil(Math.min(a, b) / CELL)), ie = Math.min(nx, Math.floor(Math.max(a, b) / CELL)); i <= ie; i++) { const u = (i * CELL - lx) / dx, yy = ly + dy * u, k = Math.floor((lz + dz * u) / CELL); if (k < 0 || k >= nz) continue; for (let f = Math.floor((yy - 0.3) / FH), fe = Math.floor((yy + 0.3) / FH); f <= fe; f++) { if (f < 0 || f >= ny) continue; const t = this.wx[this.wxi(i, f, k)]; if (!solid(t)) continue; const own = t & OWN_LOW ? i - 1 : i; if (own >= 0 && own < nx && this.cells[this.ci(own, f, k)]) return true; } } }
-    if (Math.abs(dz) > 1e-9) { const a = lz + dz * t0, b = lz + dz * t1; for (let j = Math.max(0, Math.ceil(Math.min(a, b) / CELL)), je = Math.min(nz, Math.floor(Math.max(a, b) / CELL)); j <= je; j++) { const u = (j * CELL - lz) / dz, yy = ly + dy * u, k = Math.floor((lx + dx * u) / CELL); if (k < 0 || k >= nx) continue; for (let f = Math.floor((yy - 0.3) / FH), fe = Math.floor((yy + 0.3) / FH); f <= fe; f++) { if (f < 0 || f >= ny) continue; const t = this.wz[this.wzi(k, f, j)]; if (!solid(t)) continue; const own = t & OWN_LOW ? j - 1 : j; if (own >= 0 && own < nz && this.cells[this.ci(k, f, own)]) return true; } } }
+    if (Math.abs(dx) > 1e-9) { const a = lx + dx * t0, b = lx + dx * t1; for (let i = Math.max(0, Math.ceil(Math.min(a, b) / CELL)), ie = Math.min(nx, Math.floor(Math.max(a, b) / CELL)); i <= ie; i++) { const u = (i * CELL - lx) / dx, yy = ly + dy * u, k = Math.floor((lz + dz * u) / CELL); if (k < 0 || k >= nz) continue; for (let f = Math.floor((yy - 0.3) / FH), fe = Math.floor((yy + 0.3) / FH); f <= fe; f++) { if (f < 0 || f >= ny) continue; const t = this.wx[this.wxi(i, f, k)]; if (!solid(t)) continue; const own = t & OWN_LOW ? i - 1 : i; if (own >= 0 && own < nx && this.cells[this.ci(own, f, k)] && !this.paneAt(t, 0, own, f, k, lz + dz * u - k * CELL, yy - f * FH)) return true; } } }
+    if (Math.abs(dz) > 1e-9) { const a = lz + dz * t0, b = lz + dz * t1; for (let j = Math.max(0, Math.ceil(Math.min(a, b) / CELL)), je = Math.min(nz, Math.floor(Math.max(a, b) / CELL)); j <= je; j++) { const u = (j * CELL - lz) / dz, yy = ly + dy * u, k = Math.floor((lx + dx * u) / CELL); if (k < 0 || k >= nx) continue; for (let f = Math.floor((yy - 0.3) / FH), fe = Math.floor((yy + 0.3) / FH); f <= fe; f++) { if (f < 0 || f >= ny) continue; const t = this.wz[this.wzi(k, f, j)]; if (!solid(t)) continue; const own = t & OWN_LOW ? j - 1 : j; if (own >= 0 && own < nz && this.cells[this.ci(k, f, own)] && !this.paneAt(t, 1, k, f, own, lx + dx * u - k * CELL, yy - f * FH)) return true; } } }
     const ya = ly + dy * t0, yb = ly + dy * t1, ylo = Math.min(ya, yb), yhi = Math.max(ya, yb);
     if (Math.abs(dy) > 1e-9) for (let f = Math.max(0, Math.floor(ylo / FH)), fe = Math.min(ny, Math.ceil(yhi / FH)); f <= fe; f++) { const h = f * FH + 0.12; if (h < ylo || h > yhi) continue; const u = (h - ly) / dy, cx = Math.floor((lx + dx * u) / CELL), cz = Math.floor((lz + dz * u) / CELL); if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue;
       if (f < ny) { const k = this.ci(cx, f, cz); if (this.cells[k] && (this.slab[k] & 1)) return true; } if (f > 0) { const k = this.ci(cx, f - 1, cz); if (this.cells[k] && (this.slab[k] & 2)) return true; } }
@@ -396,7 +410,14 @@ export class Building {
 
   // ---------------- meshing ----------------
   // full section mesh (slabs, stairs, both wall faces, roof caps)
-  buildSection(s) { const w = _w; w.reset(); const y0 = s * SEC; this.meshRange(w, y0, Math.min(this.ny, y0 + SEC), false); return w.finish(); }
+  buildSection(s) { const w = _w; w.reset(); _gw.reset(); const y0 = s * SEC; this.meshRange(w, y0, Math.min(this.ny, y0 + SEC), false); const d = w.finish(); if (_gw.ic) d.glass = _gw.finish(); return d; }
+  // ---- HOUSE ---- the facade tile of an exterior wall (unlit variant) and its glazed openings, or null (the same choice meshRange.emit makes)
+  wallHoles(ty, X, Y, Z, axis) {
+    if (ty !== T_WIN && ty !== T_CURT && ty !== T_SHOP) return null; const fac = FACADE[this.facade] || FACADE.concrete; if (ty !== T_SHOP && this.crown && Y >= this.ny - this.crown) return null;
+    const tile = ty === T_WIN ? (hash3(X, Y, Z + this.id) < 0.35 ? fac.wide : fac.win)[0] : ty === T_CURT ? (fac.curt ? fac.curt[0] : TILE.CURT) : SHOPS[(this.shopVar | 0) % 3][0]; return holesOf(tile);
+  }
+  // ---- HOUSE ---- does a sight line cross wall t (axis 0: x-wall, 1: z-wall; owner cell X, Y, Z) through a pane? ul: metres along the wall from its cell corner, yl: metres above the floor line
+  paneAt(t, axis, X, Y, Z, ul, yl) { const H = this.wallHoles(t & 127, X, Y, Z, axis); if (!H) return false; const out = t & OWN_LOW ? 1 : -1, s = (axis === 0 ? out > 0 : out < 0) ? 1 - ul / CELL : ul / CELL; for (const h of H) if (s > h[0] && s < h[1] && yl > h[2] && yl < h[3]) return true; return false; }
   // ---- CITY ---- merged exterior shell of every section that has not been opened yet: outward wall faces, wall top edges, roof tops. Looks identical from outside, ~5x fewer quads for a tower
   buildShell() {
     const w = _w; w.reset();
@@ -492,6 +513,19 @@ export class Building {
       else if (t < 0.88) { if (t < 0.78) box(ax, bx, rt + 0.15, rt + 0.6, czm - 0.3, czm + 0.3, TILE.METAL, G, G, G); else box(cxm - 0.3, cxm + 0.3, rt + 0.15, rt + 0.6, az, bz, TILE.METAL, G, G, G); }   // duct run
       else { box(cxm - 0.55, cxm + 0.55, rt, rt + 0.8, czm - 0.55, czm + 0.55, TILE.EDGE, 0.3, 0.3, 0.32); box(cxm - 0.85, cxm + 0.85, rt + 0.8, rt + 2.4, czm - 0.85, czm + 0.85, TILE.SIDING, 0.62, 0.45, 0.3, TILE.ROOF, 0.5, 0.4, 0.32); }   // tank on a plinth
     };
+    // ---- HOUSE ---- one wall face with rectangular openings ph [[u0, u1, y0, y1]] (u along the wall's axis): bands between the openings' edges, the tile mapped as on the whole face; ao(y) the vertex AO
+    const gw = this.glass && !shell ? _gw : null;
+    const holed = (axis, plane, a0, a1, ya, yb, dir, tile, r, g, b, ph, ao) => {
+      const ys = [ya, yb]; for (const h of ph) ys.push(h[2], h[3]); ys.sort((p, q) => p - q); const uv = uvOf(tile), L = a1 - a0, Hh = yb - ya, flip = axis === 0 ? dir > 0 : dir < 0, P = () => w.P, U = () => w.U;
+      const piece = (u0, u1, y0, y1) => {
+        w.a0 = ao ? ao(y0) : 1; w.a1 = ao ? ao(y1) : 1; const e = 0.003; u0 -= e; u1 += e; y0 -= e; y1 += e;   /* the pieces overlap a hair: no T-junction sparkles along the seams */
+        if (axis === 0) fx(plane, y0, y1, u0, u1, dir, tile, r, g, b); else fz(plane, u0, u1, y0, y1, dir, tile, r, g, b); w.a0 = w.a1 = 1;
+        const v = w.vc - 4, Pa = P(), Ua = U(); for (let i = 0; i < 4; i++) { const o = (v + i) * 3, al = axis === 0 ? Pa[o + 2] : Pa[o], s = flip ? (a1 - al) / L : (al - a0) / L, t = (Pa[o + 1] - ya) / Hh; Ua[(v + i) * 2] = uv[0] + (uv[2] - uv[0]) * s; Ua[(v + i) * 2 + 1] = uv[1] + (uv[3] - uv[1]) * t; }
+      };
+      for (let k = 0; k + 1 < ys.length; k++) { const y0 = ys[k], y1 = ys[k + 1]; if (y1 - y0 < 1e-3) continue; let u = a0;
+        for (const h of ph) { if (h[2] > y0 + 1e-4 || h[3] < y1 - 1e-4) continue; if (h[0] > u + 1e-3) piece(u, h[0], y0, y1); u = Math.max(u, h[1]); }
+        if (a1 > u + 1e-3) piece(u, a1, y0, y1); }
+    };
     // per-cell state read by emit()
     let X = 0, Y = 0, Z = 0, fl = 0, sl = 0, shade = 1, ic = intCols[0];
     const emit = (t, axis, pos, a0, a1, outward) => { // exterior wall; outward = +1/-1 direction of the exterior face
@@ -504,6 +538,22 @@ export class Building {
       if (Y >= crownY && (ty === T_CURT || ty === T_WIN)) { tile = TILE.CROWN; r = g = b = 1; }   // lit glass crown of a landmark tower
       const hgt = fl + FH, topExt = (sl & 2) && !pitched ? 0.9 + ROOFT : 0;
       const inner = outward > 0 ? pos - WT : pos + WT, lo = pos < inner ? pos : inner, hi = pos < inner ? inner : pos;
+      const H = gw ? holesOf(tile) : null;
+      if (H) {   // ---- HOUSE ---- glazed: the tile's panes are openings (outer face, inner face, reveals) with a pane of glass in the middle of the wall
+        const L = a1 - a0, fl0 = axis === 0 ? outward > 0 : outward < 0, ph = []; for (const h of H) { const u0 = fl0 ? a1 - h[1] * L : a0 + h[0] * L, u1 = fl0 ? a1 - h[0] * L : a0 + h[1] * L; ph.push([u0, u1, fl + h[2], fl + h[3]]); } ph.sort((p, q) => p[0] - q[0]);
+        const aoL = Y === 0 ? aoG : aoF, top = hgt + topExt; holed(axis, pos, a0, a1, fl, hgt, outward, tile, r, g, b, ph, (y) => aoL + (1 - aoL) * (y - fl) / (top - fl));
+        if (topExt) { w.a0 = aoL + (1 - aoL) * FH / (top - fl); if (axis === 0) fx(pos, hgt, top, a0, a1, outward, fac.plain, r, g, b); else fz(pos, a0, a1, hgt, top, outward, fac.plain, r, g, b); w.a0 = 1; }
+        holed(axis, inner, a0, a1, fl, hgt, -outward, TILE.INT, ic[0], ic[1], ic[2], ph, null);
+        const gc = GLASS_COL[tile] || GLASS_COL0, mid = (pos + inner) / 2, er = trim[0] * 0.9, eg = trim[1] * 0.9, eb = trim[2] * 0.9;
+        for (const [u0, u1, y0, y1] of ph) {
+          if (axis === 0) { fy(y0, lo, hi, u0, u1, 1, TILE.EDGE, er, eg, eb); fy(y1, lo, hi, u0, u1, -1, TILE.EDGE, er * 0.8, eg * 0.8, eb * 0.8); fz(u0, lo, hi, y0, y1, 1, TILE.EDGE, er, eg, eb); fz(u1, lo, hi, y0, y1, -1, TILE.EDGE, er, eg, eb); gw.q(mid, y0, u1, mid, y0, u0, mid, y1, u0, mid, y1, u1, 1, 0, 0, TILE.EDGE, gc[0], gc[1], gc[2]); }
+          else { fy(y0, u0, u1, lo, hi, 1, TILE.EDGE, er, eg, eb); fy(y1, u0, u1, lo, hi, -1, TILE.EDGE, er * 0.8, eg * 0.8, eb * 0.8); fx(u0, y0, y1, lo, hi, 1, TILE.EDGE, er, eg, eb); fx(u1, y0, y1, lo, hi, -1, TILE.EDGE, er, eg, eb); gw.q(u0, y0, mid, u1, y0, mid, u1, y1, mid, u0, y1, mid, 0, 0, 1, TILE.EDGE, gc[0], gc[1], gc[2]); }
+        }
+        if (topExt) { if (axis === 0) fx(inner, hgt + ROOFT, top, a0, a1, -outward, TILE.EXT, r, g, b); else fz(inner, a0, a1, hgt + ROOFT, top, -outward, TILE.EXT, r, g, b); }
+        if (!this.has(X, Y + 1, Z) || topExt) { if (axis === 0) fy(top, lo, hi, a0, a1, 1, TILE.EDGE, 1, 1, 1); else fy(top, a0, a1, lo, hi, 1, TILE.EDGE, 1, 1, 1); }
+        if (dec >= 2) facade(ty, axis, pos, a0, a1, outward, hgt, topExt);
+        return;
+      }
       w.a0 = Y === 0 ? aoG : aoF;                                   // vertex-colour AO: dark foot on the ground floor, a soft step at every floor line
       if (axis === 0) fx(pos, fl, hgt + topExt, a0, a1, outward, tile, r, g, b); else fz(pos, a0, a1, fl, hgt + topExt, outward, tile, r, g, b);
       w.a0 = 1;

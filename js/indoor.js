@@ -1,29 +1,29 @@
-// ---- HOUSE ---- being a person indoors (Survival). When the survivor walks into a building, the part of it above their floor opens like a
-// doll's house: walls are cut at chest height, the ceiling, the floors above and the roof are not drawn (nor do they cast shadows), within a
-// block of cells around the survivor (a tower is opened locally, a house as a whole). The camera looks in from above over the cut walls; its
-// arm ignores what is cut. The survivor bumps into furniture and slides along it. Monster sight is NOT affected: it still uses the real walls.
-// Cost: one varying + one discard test in the city and prop shaders, compiled only while the player is a person (DM_CUT define); nothing at all
-// in the monster modes.
+// ---- HOUSE ---- being a person indoors (Survival). The camera keeps the ordinary over-the-shoulder chase angle indoors (so you can look out of a
+// window or peek round a door frame): its arm is shortened to fit under the ceiling of the survivor's floor and nudged over the right shoulder, and
+// whatever stands between the camera and the survivor (walls, furniture, a slab when the arm rises through a stairwell) is cut away by a tapered
+// capsule from the camera to just short of the survivor. Walls beyond the survivor (the window you look out of) are never cut. The survivor bumps
+// into furniture and slides along it. Monster sight is NOT affected: it still uses the real walls (glass panes do not hide you, see Building.rayBlocked).
+// Cost: one varying + a point-to-segment test in the city / prop / glass shaders, compiled only while the player is a person (DM_CUT define); nothing
+// at all in the monster modes. Shadows are not cut (walls and roofs keep casting them; a warm lamp follows the survivor indoors).
 import * as THREE from 'three';
 import { CELL, FH, SLAB, WALL_T } from './building.js';
 import { kindBox, COL_R, NO_BLOCK, PLAN, furnishFloor } from './interior.js';
-import { damp } from './util.js';
+import { damp, clamp, lerp } from './util.js';
 
-const CUT_H = 1.3;     // the survivor's floor keeps its walls up to this height above the slab
-const REACH = 5;       // cells around the survivor that are opened (houses: all of it)
-const OFF = 1e6;
-const mkU = () => ({ uDmCutBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uDmCutY: { value: OFF } });
+const ARM = 3.3;       // indoor camera arm (m, x the user's zoom)
+const SHOULDER = 0.42; // sideways offset of the indoor camera and its look point (m): over the right shoulder
+const mkU = () => ({ uDmCutA: { value: new THREE.Vector4(0, 0, 0, 0) }, uDmCutB: { value: new THREE.Vector4(0, 0, 0, 0) } });   // capsule ends (xyz) and radii (w); radius 0 = no cut
 export const CUT = { city: mkU(), prop: mkU() };
 
 const VHEAD = '\n#ifdef DM_CUT\nvarying vec3 vDmCutW;\n#endif\n';
 const VBODY = '\n#ifdef DM_CUT\n{ vec4 dmP = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\ndmP = instanceMatrix * dmP;\n#endif\nvDmCutW = ( modelMatrix * dmP ).xyz; }\n#endif\n';
-const FHEAD = '\n#ifdef DM_CUT\nvarying vec3 vDmCutW;\nuniform vec4 uDmCutBox;\nuniform float uDmCutY;\n#endif\n';
-const FBODY = '\n#ifdef DM_CUT\nif ( vDmCutW.y > uDmCutY && vDmCutW.x > uDmCutBox.x && vDmCutW.x < uDmCutBox.z && vDmCutW.z > uDmCutBox.y && vDmCutW.z < uDmCutBox.w ) discard;\n#endif\n';
-function cutFx(mat, U) {
+const FHEAD = '\n#ifdef DM_CUT\nvarying vec3 vDmCutW;\nuniform vec4 uDmCutA;\nuniform vec4 uDmCutB;\n#endif\n';
+const FBODY = '\n#ifdef DM_CUT\n{ vec3 dmAB = uDmCutB.xyz - uDmCutA.xyz, dmAP = vDmCutW - uDmCutA.xyz; float dmT = clamp( dot( dmAP, dmAB ) / max( dot( dmAB, dmAB ), 1e-4 ), 0.0, 1.0 ); vec3 dmQ = dmAP - dmAB * dmT; float dmR = mix( uDmCutA.w, uDmCutB.w, dmT ); if ( dot( dmQ, dmQ ) < dmR * dmR ) discard; }\n#endif\n';
+export function cutFx(mat, U = CUT.city) {
   if (!mat || mat.userData.dmCut) return mat; mat.userData.dmCut = true; const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r); if (!mat.defines || mat.defines.DM_CUT === undefined) return;
-    sh.uniforms.uDmCutBox = U.uDmCutBox; sh.uniforms.uDmCutY = U.uDmCutY;
+    sh.uniforms.uDmCutA = U.uDmCutA; sh.uniforms.uDmCutB = U.uDmCutB;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VHEAD).replace('#include <project_vertex>', '#include <project_vertex>' + VBODY);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FHEAD).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + FBODY);
   };
@@ -31,21 +31,22 @@ function cutFx(mat, U) {
   mat.customProgramCacheKey = () => (pk ? pk() : '') + (mat.defines && mat.defines.DM_CUT !== undefined ? '|dm-cut' : '');
   return mat;
 }
-function setDef(mat, on) { if (!mat) return; mat.defines = mat.defines || {}; if ((mat.defines.DM_CUT !== undefined) === on) return; if (on) mat.defines.DM_CUT = ''; else delete mat.defines.DM_CUT; mat.needsUpdate = true; }
-let depthMat = null, lamp = null;
-const LAMP_I = 24;   // a warm room light that follows the survivor indoors (candela; 0 outdoors, the light stays in the scene so no shader recompiles)
+export function setDef(mat, on) { if (!mat) return; mat.defines = mat.defines || {}; if ((mat.defines.DM_CUT !== undefined) === on) return; if (on) mat.defines.DM_CUT = ''; else delete mat.defines.DM_CUT; mat.needsUpdate = true; }
+let lamp = null;
+const LAMP_I = 7;   // a warm room light that follows the survivor indoors (candela; 0 outdoors, the light stays in the scene so no shader recompiles)
 /** switch the cut shaders on for a person player and off otherwise (Game.build calls it before the shader warm-up; indoorTick keeps it in step) */
 export function syncIndoor(G) {
   const C = G.city, E = G.ents; if (!C || !C.mat || !E || !E.propMat) return false; const on = !!(G.player && G.player.human);
   if (PLAN.walk !== on) { PLAN.walk = on; for (const b of C.buildings) if (b.furn) for (let y = 0; y < b.furn.length; y++) if (!b.furnDone[y]) b.furn[y] = null; }   /* plans not yet furnished are redone with / without the walk check */
   if (!C._planWarm) { C._planWarm = 1; const t0 = performance.now(); for (const b of C.buildings) { if (performance.now() - t0 > 30) break; if (b.rooms && b.rooms.length) for (let y = 0; y < Math.min(2, b.ny); y++) furnishFloor(b, y); } }   /* warm the planner's JIT at load (results discarded), so the first floors a monster opens do not hitch */
   if (C._cutOn === on && E._cutOn === on) return on;
-  cutFx(C.mat, CUT.city); cutFx(E.propMat, CUT.prop); setDef(C.mat, on); setDef(E.propMat, on);
-  if (on && !depthMat) { depthMat = cutFx(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), CUT.city); setDef(depthMat, true); }
-  C.cutDepth = on ? depthMat : null; for (const b of C.buildings) for (const m of b.meshes) if (m) m.customDepthMaterial = on ? depthMat : undefined;
+  cutFx(C.mat, CUT.city); cutFx(E.propMat, CUT.prop); setDef(C.mat, on); setDef(E.propMat, on); if (C.glassMat) { cutFx(C.glassMat, CUT.city); setDef(C.glassMat, on); }
+  C.cutDepth = null; for (const b of C.buildings) { for (const m of b.meshes) if (m) m.customDepthMaterial = undefined; if (!on && b.glass) { b.glass = 0; for (let s = 0; s < b.sections; s++) if (b.full[s] && b.meshes[s]) b.dirty.add(s); } }
+  if (on && C.glassMat && !C._glassWarm && C.group) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -400, 0, 0.01, -400, 0, 0, -400, 0.01], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3)); C._glassWarm = new THREE.Mesh(g, C.glassMat); C.group.add(C._glassWarm); }   /* the glass shader is compiled by the build's warm-up, not by the first pane */
   if (on && !lamp) { lamp = new THREE.PointLight(0xffdcb0, 0, 15, 1.6); lamp.castShadow = false; } if (lamp) { if (on && G.scene && lamp.parent !== G.scene) G.scene.add(lamp); else if (!on && lamp.parent) lamp.parent.remove(lamp); lamp.intensity = 0; }
-  C._cutOn = on; E._cutOn = on; C.cutB = null; CUT.city.uDmCutY.value = CUT.prop.uDmCutY.value = OFF; return on;
+  C._cutOn = on; E._cutOn = on; C.cutB = null; noCut(); return on;
 }
+function noCut() { for (const U of [CUT.city, CUT.prop]) { U.uDmCutA.value.w = 0; U.uDmCutB.value.w = 0; } }
 
 // which building / floor is the survivor in (or at the street door of)
 const _nb = [];
@@ -62,32 +63,40 @@ function locate(G, P, prev) {
   return hit;
 }
 
-const S = { cur: null, y: OFF, py: OFF, k: 0 };
-/** per frame from Game.updateCamera: finds the survivor's building, animates the cut, returns the camera blend 0..1 (0 = ordinary chase camera) */
+const S = { cur: null, k: 0 };
+/** per frame from Game.updateCamera: finds the survivor's building and floor, returns the indoor blend 0..1 (0 = ordinary chase camera) */
 export function indoorTick(G, dt) {
   const P = G.player, C = G.city; if (!C || !C.mat) return 0;
-  if (!syncIndoor(G)) { S.cur = null; S.k = 0; S.y = OFF; return 0; }
+  if (!syncIndoor(G)) { S.cur = null; S.k = 0; return 0; }
   const live = P && P.alive && !P.dead; const at = live ? locate(G, P, S.cur) : null;
-  if (at) {
-    const b = at.b, f = at.f, top = b.topY + 2;
-    if (!S.cur || S.cur.b !== b) { S.y = S.py = top; }   // a new building opens from the top down
-    S.cur = at;
-    const cx = Math.floor((P.x - b.x0) / CELL), cz = Math.floor((P.z - b.z0) / CELL);
-    const bx0 = b.x0 + Math.max(0, cx - REACH) * CELL, bz0 = b.z0 + Math.max(0, cz - REACH) * CELL, bx1 = b.x0 + Math.min(b.nx, cx + REACH + 1) * CELL, bz1 = b.z0 + Math.min(b.nz, cz + REACH + 1) * CELL;
-    const e = (v, edge) => (Math.abs(v - edge) < 0.01 ? 1.3 : 0);   // a cut that reaches the facade also takes its canopy / awning / balcony / eaves
-    CUT.city.uDmCutBox.value.set(bx0 - e(bx0, b.x0), bz0 - e(bz0, b.z0), bx1 + e(bx1, b.x1), bz1 + e(bz1, b.z1)); CUT.prop.uDmCutBox.value.set(bx0 + 0.02, bz0 + 0.02, bx1 - 0.02, bz1 - 0.02);
-    const ty = b.baseY + f * FH + SLAB + CUT_H, tpy = b.baseY + (f + 1) * FH + 0.12;
-    S.y = damp(S.y, ty, 9, dt); S.py = damp(S.py, tpy, 9, dt); if (Math.abs(S.y - ty) < 0.01) S.y = ty;
-    S.k = Math.min(1, S.k + dt / 0.45);
-    C.cutB = b; C.cutY = S.y; C.cutBox = CUT.city.uDmCutBox.value;
-  } else if (S.cur) {
-    const b = S.cur.b, top = b.topY + 2; S.y = damp(S.y, top, 7, dt) + dt * 4; S.py = damp(S.py, top, 7, dt) + dt * 4; S.k = Math.max(0, S.k - dt / 0.35);
-    C.cutY = S.y; if (S.y >= top - 0.05 && S.k <= 0) { S.cur = null; S.y = S.py = OFF; C.cutB = null; }
-  }
-  CUT.city.uDmCutY.value = S.y; CUT.prop.uDmCutY.value = S.py;
+  glazeTick(G, dt);
+  if (at) { S.cur = at; S.k = Math.min(1, S.k + dt / 0.45); }
+  else if (S.cur) { S.k = Math.max(0, S.k - dt / 0.35); if (S.k <= 0) S.cur = null; }
   const k = S.k, ks = k * k * (3 - 2 * k);
   if (lamp) { lamp.intensity = LAMP_I * ks; if (S.cur && P) { const ly = S.cur.b.baseY + S.cur.f * FH + SLAB + 2.5; if (lamp.intensity > 0 && lamp.position.distanceToSquared(P) < 400) { lamp.position.x = damp(lamp.position.x, P.x, 6, dt); lamp.position.z = damp(lamp.position.z, P.z, 6, dt); lamp.position.y = damp(lamp.position.y, ly, 6, dt); } else lamp.position.set(P.x, ly, P.z); } }
   return ks;
+}
+/* ---- HOUSE ---- buildings within GLAZE_IN m of the survivor get real glass in their windows (their full sections are re-meshed with openings + panes); past GLAZE_OUT m they go back to painted windows */
+const GLAZE_IN = 45, GLAZE_OUT = 75;
+function glazeTick(G, dt) {
+  const C = G.city, P = G.player; if (!P || !C.glassMat) return; S.gT = (S.gT || 0) - dt; if (S.gT > 0) return; S.gT = 0.2; let n = 0;
+  for (const b of C.buildings) { if (b.count <= 0) continue; const d = Math.max(b.x0 - P.x, 0, P.x - b.x1, b.z0 - P.z, P.z - b.z1), want = b.glass ? d < GLAZE_OUT : d < GLAZE_IN; if (want === !!b.glass) continue;
+    b.glass = want ? 1 : 0; for (let s = 0; s < b.sections; s++) if (b.full[s] && b.meshes[s]) b.dirty.add(s); if (++n >= 4) break; }
+}
+/** the indoor camera arm: the chase arm d (before wall collision) shortened to ARM x zoom and to what fits under the ceiling of the survivor's floor at pitch pe; blended with the outdoor (collided) arm dd by k */
+export function indoorArm(G, d, dd, pe, ty, k) {
+  const c = S.cur; if (!c || k <= 0) return dd; const ceil = c.b.baseY + (c.f + 1) * FH - 0.3, room = Math.max(0.2, ceil - ty), sp = Math.sin(pe);
+  let a = Math.min(d, ARM * clamp(G.zoom || 1, 0.7, 1.4)); if (sp > 0.02) a = Math.min(a, Math.max(1.4, room / sp));
+  return lerp(dd, a, k);
+}
+/** over the right shoulder: shift the camera and its look point sideways (camera right = (-fz, 0, fx)) */
+export function indoorShoulder(cam, look, fx, fz, k) { const o = SHOULDER * k; cam.x -= fz * o; cam.z += fx * o; look.x -= fz * o; look.z += fx * o; }
+/** after the camera is placed: aim the cut capsule from the camera to just short of the survivor (cam null: no cut, e.g. a cut-scene owns the camera) */
+export function indoorView(G, cam) {
+  const P = G.player, k = S.k; if (!cam || !S.cur || k <= 0 || !P || !P.human) { noCut(); return; }
+  const ex = P.x, ey = P.y + 0.95 - 0.35 * (P.crouch || 0), ez = P.z, dx = cam.x - ex, dy = cam.y - ey, dz = cam.z - ez, L = Math.hypot(dx, dy, dz) || 1, ux = dx / L, uy = dy / L, uz = dz / L;
+  const back = Math.min(0.6, L * 0.4), ks = k * k * (3 - 2 * k);
+  for (const U of [CUT.city, CUT.prop]) { U.uDmCutA.value.set(cam.x + ux * 0.4, cam.y + uy * 0.4, cam.z + uz * 0.4, 1.0 * ks); U.uDmCutB.value.set(ex + ux * back, ey + uy * back, ez + uz * back, 0.62 * ks); }
 }
 /** is the survivor indoors right now (the building, the floor) */
 export function indoorAt() { return S.cur; }

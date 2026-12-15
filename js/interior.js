@@ -9,7 +9,7 @@ import { KINDS } from './kinds.js';
 // dropped until that holds. The result is the same spec list as before ({ k, x, y, z, yaw, cx, cy, cz, id, person?, area? }) plus sp.sb, the
 // sight box of furniture tall enough to hide behind (Building.rayBlocked tests monster sight lines against it).
 const GS = 0.25, SUB = Math.round(CELL / GS), SCR = { n: 0 }, BLK = new Uint8Array([0, 1, 0, 1]); let GRID = new Uint8Array(4096);   /* scratch buffers of the walk check, reused */
-const { OPEN, DOOR, OWN_LOW } = WALL_T;
+const { OPEN, DOOR, OWN_LOW, WIN, CURT, SHOP } = WALL_T;
 /** height (m) of the solid body of furniture that blocks a monster's line of sight; tables on legs, chairs, lamps and plants do not */
 export const SIGHT_H = { wardrobe: 2.0, fridge: 1.8, shelf: 2.0, shopshelf: 1.9, cabinet: 1.4, crateW: 1.45, pallet: 0.92, counter: 0.96, reception: 1.15, sofa: 0.85, bed: 0.75, piano: 1.2, bathtub: 0.56, barrel: 0.95, bin: 1.0 };
 /** round pieces collide as a small circle (the pot, the lamp foot), not as their leafy / shaded bounding box */
@@ -95,7 +95,11 @@ export function furnishFloor(b, y) {
       if (side === 0) t2 = b.wz[b.wzi(cx, y, r.z0)]; else if (side === 2) t2 = b.wz[b.wzi(cx, y, r.z1)]; else if (side === 3) t2 = b.wx[b.wxi(r.x0, y, cz)]; else t2 = b.wx[b.wxi(r.x1, y, cz)];
       if (!t2) return 0; const own = !!(t2 & OWN_LOW); return side === 0 || side === 3 ? (own ? 0 : WT) : (own ? WT : 0); };
     // a piece with its back to wall `side`, `u` metres along it
-    const atWall = (k, side, u, o = {}) => { const kb = kindBox(k), yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][side], d0 = inT(side, u) + 0.06 + kb.hz - kb.lz + (o.off || 0); let x, z;
+    // ---- HOUSE ---- the wall type on a side at a position along it; a person player sees out through real glass, so tall pieces keep off window walls (PLAN.walk: only while a person is played)
+    const wallT = (side, u) => { const cx = Math.min(r.x1 - 1, Math.max(r.x0, Math.floor((R.X0 + u) / CELL))), cz = Math.min(r.z1 - 1, Math.max(r.z0, Math.floor((R.Z0 + u) / CELL))); return (side === 0 ? b.wz[b.wzi(cx, y, r.z0)] : side === 2 ? b.wz[b.wzi(cx, y, r.z1)] : side === 3 ? b.wx[b.wxi(r.x0, y, cz)] : b.wx[b.wxi(r.x1, y, cz)]) & 127; };
+    const glazed = (side, u0, u1) => { for (let u = u0; u <= u1 + 1e-6; u += Math.max(0.1, (u1 - u0) / 4)) { const t2 = wallT(side, u); if (t2 === WIN || t2 === CURT || t2 === SHOP) return true; } return false; };
+    const atWall = (k, side, u, o = {}) => { if (PLAN.walk && (SIGHT_H[k] || 0) >= 1.2) { const hx = kindBox(k).hx; if (glazed(side, u - hx, u + hx)) return null; }
+      const kb = kindBox(k), yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][side], d0 = inT(side, u) + 0.06 + kb.hz - kb.lz + (o.off || 0); let x, z;
       if (side === 0) { x = R.X0 + u; z = R.Z0 + d0; } else if (side === 2) { x = R.X0 + u; z = R.Z1 - d0; } else if (side === 3) { x = R.X0 + d0; z = R.Z0 + u; } else { x = R.X1 - d0; z = R.Z0 + u; }
       return put(k, x, z, yaw, { ...o, room: R }); };
     // try positions along the given sides (shuffled start, 0.25 m steps); corner: try the two ends first

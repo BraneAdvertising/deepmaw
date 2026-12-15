@@ -103,7 +103,7 @@ export class Coop {
   report(s) {
     const me = this.me, g = this.g;
     const st = me.swallowed ? ST.eaten : me.aboard ? ST.aboard : !me.alive ? ST.dead : me.dead ? ST.dying : me.ko ? ST.ko : ST.ok;
-    const o = { sv: [f3(me.hp), st, f3(me.bleed || 0), f3(this.rv), this.revN, f3(me.diveT || 0), me.air ? 1 : 0, me.inWater ? 1 : 0, me.inside ? 1 : 0] };
+    const o = { sv: [f3(me.hp), st, f3(me.bleed || 0), f3(this.rv), this.revN, f3(me.diveT || 0), me.air ? 1 : 0, me.inWater ? 1 : 0, me.inside ? 1 : 0, f3(me.crouch || 0)] };
     if (this.host) {
       o.mo = this.cpu.map((m) => { const B = m.brain, pr = B && B.prey && B.huntT > g.t ? B.prey.id : -1; return [m.id, f3(m.x), f3(m.z), f3(m.yaw), f3(m.faceYaw ?? m.yaw), f3(m.vx), f3(m.vz), f3(m.in.x), f3(m.in.z), f3(m.in.look || 0), m.in.breath ? 1 : 0, pr, ...(this.cnt[m.id] || [0, 0, 0, 0, 0])]; });
       const E = g.evac; if (E) o.ev = [f3(E.left), EST.indexOf(E.state)];
@@ -200,7 +200,7 @@ export class Coop {
       if (this.snapMate || Math.hypot(dx, dz) > 6) { m.x = tx; m.z = tz; m.y = y; this.snapMate = false; } else { const k = 1 - Math.exp(-12 * dt); m.x += dx * k; m.z += dz * k; m.y += (y - m.y) * (1 - Math.exp(-14 * dt)); }
       m.vx = vx; m.vz = vz; m.yaw = dampAngle(m.yaw, yaw, 14, dt);
     }
-    if (S) { m.air = !!S[6]; m.inWater = !!S[7]; m.inside = !!S[8]; const dv = S[5] > 0.05; if (dv && !m._dv) m.diveT = S[5]; m._dv = dv; }
+    if (S) { m.air = !!S[6]; m.inWater = !!S[7]; m.inside = !!S[8]; m.crouch = +S[9] || 0; /* ---- HOUSE ---- the friend's crouch (older peers send none) */ const dv = S[5] > 0.05; if (dv && !m._dv) m.diveT = S[5]; m._dv = dv; }
     const spd = Math.hypot(m.vx || 0, m.vz || 0); humanAnimate(m, dt, spd, spd > 5); m.updateMouth(); m.applyTransform();
     return true;
   }

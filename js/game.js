@@ -30,7 +30,7 @@ import { formOfR, pvpOpen } from './monster.js';
 import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
-import { indoorTick, syncIndoor } from './indoor.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView } from './indoor.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
 import { dangerLevel } from './reactions.js';
@@ -140,7 +140,7 @@ export class Game {
   // ------------------------------------------------------------------
   bindInput() {
     this.pad = new Pad(this);
-    const gameKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ']);
+    const gameKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ', 'KeyC']);
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
       if (this.state === 'play' && gameKeys.has(e.code)) e.preventDefault();
@@ -593,7 +593,7 @@ export class Game {
     this.audio.setListener(cam.position.x, cam.position.z, 0, 5);
   }
   updateCamera(dt, still) {
-    const P = this.player, cam = this.camera; if (!P) return; if (this.cine && this.cine.active && this.cine.camera(cam, dt)) return; /* ---- CINE ---- the cut-scene owns the camera */ const R = P.R; const f = (this.coop && this.coop.focus()) || (P.alive ? P : (this.liveMons()[0] || P));   /* co-op: the spectator camera follows the teammate */
+    const P = this.player, cam = this.camera; if (!P) return; if (this.cine && this.cine.active && this.cine.camera(cam, dt)) { indoorView(this, null); return; } /* ---- CINE ---- the cut-scene owns the camera */ const R = P.R; const f = (this.coop && this.coop.focus()) || (P.alive ? P : (this.liveMons()[0] || P));   /* co-op: the spectator camera follows the teammate */
     const sk = skU(R), U = UNIT.u, distBase = (4.8 * R + 5.5 * sk) * this.zoom * (this.camK || 1) * (P.human ? 0.62 : 1) /* SURVIVAL: a person is filmed from closer */ * (1 + 0.15 * smoothstep(0, 1, P.anim.breath));
     this.camDist = damp(this.camDist || distBase, distBase, 3, dt);
     const F = this.hud.feel; if (F) { F.update(this, dt, still); this.camDist = F.camDist(F.frame(R), distBase / (4.8 * R + 5.5 * sk), dt); } // Katamari-feel layer: kick spring + toast/combo clocks; rate-limited steady zoom x (user zoom, breath, any camK) taken from distBase, see feel.js
@@ -601,25 +601,27 @@ export class Game {
     const tx = f.x, ty = f.y + 1.25 * f.R, tz = f.z; const tgt = this.camTarget; const k = dt > 0.001 ? 1 - Math.exp(-12 * dt) : 1;
     tgt.x += (tx - tgt.x) * k; tgt.y += (ty - tgt.y) * k; tgt.z += (tz - tgt.z) * k;
     const desired = this._cd || (this._cd = new THREE.Vector3()), look = this._cl || (this._cl = new THREE.Vector3());
-    const IK = indoorTick(this, dt);   /* ---- HOUSE ---- 0..1 while the survivor is indoors: look down over the cut walls */
+    const IK = indoorTick(this, dt);   /* ---- HOUSE ---- 0..1 while the survivor is indoors: the same chase angle on a short arm under the ceiling, what is in between cut away */
     if (P.intro > 0) { // cinematic: low, in front of the rising monster, circling to its flank
       const u = clamp(P.introT / P.intro, 0, 1), a = P.yaw + 0.5 - u * 1.2, d = 7.5 * R + 6 * sk; look.set(P.x, P.y + 1.2 * R + 0.3 * R * u, P.z);
       desired.set(P.x + Math.sin(a) * d, Math.max(SEA + 0.9 * sk, 0.35 * R + 1.0 * sk + u * R * 1.2), P.z + Math.cos(a) * d); this.camYaw = P.yaw; this.camDist = distBase; this.camSmooth = 1.3; this.camCur = null;
     } else {
       look.set(tgt.x, tgt.y + 0.1 * R, tgt.z);
-      const pe = IK > 0 ? lerp(this.camPitch, Math.max(this.camPitch, 0.86), IK) : this.camPitch, cp = Math.cos(pe), sp = Math.sin(pe), d = this.camDist * (1 + 0.18 * IK); const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);   /* ---- HOUSE ---- pe, d */
+      const pe = this.camPitch, cp = Math.cos(pe), sp = Math.sin(pe), d = this.camDist; const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
       let dd = d; // arm collision for small monsters
       const camR = 45 * U;   // ---- CITY ---- BASE3 tested the camera arm against buildings only for R < 9; the new landmark towers (up to ~200 m) put the camera of an R 10..40 monster inside a tower, so the test runs up to R 45
       if (R < camR) { const N = 24, pad = 0.55 * sk + 0.2 * R; for (let i = 1; i <= N; i++) { const t = i / N, x = tgt.x - fx * cp * d * t, y = tgt.y + sp * d * t, z = tgt.z - fz * cp * d * t; if (this.city.camSolidAt(x, y, z) || this.city.camSolidAt(x - fz * pad, y, z + fx * pad) || this.city.camSolidAt(x + fz * pad, y, z - fx * pad)) { dd = Math.max(1.2 * Math.max(sk, 0.1) + 1.2 * R, d * t - pad * 2.2); break; } } }
       { const pa = this._armDd; if (pa !== undefined && pa < dd) dd = Math.min(dd, pa + (dd - pa) * (1 - Math.exp(-5 * dt))); this._armDd = dd < d - 0.01 ? dd : undefined; } // a wall hit still snaps the arm in at once, but a release eases out: an arm that flips hit/miss every frame at a building edge used to strobe the camera by +-30 m
       if (F && F.kickMul !== 1 && dd === d) { const kd = d * F.kickMul; if (R >= camR || !this.city.camSolidAt(tgt.x - fx * cp * kd, tgt.y + sp * kd, tgt.z - fz * cp * kd)) dd = kd; } // kick pull-back is applied AFTER the arm-collision test (never fed into it, so it cannot flip hit/miss and pop the camera) and only where the kicked spot is clear
-      desired.set(tgt.x - fx * cp * dd, tgt.y + sp * dd, tgt.z - fz * cp * dd);
-      if (R < camR && this.city.camSolidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.camSolidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
+      if (IK > 0) dd = indoorArm(this, d, dd, pe, tgt.y, IK);   /* ---- HOUSE ---- */
+      desired.set(tgt.x - fx * cp * dd, tgt.y + sp * dd, tgt.z - fz * cp * dd); if (IK > 0) indoorShoulder(desired, look, fx, fz, IK);
+      if (R < camR && IK < 0.5 && this.city.camSolidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.camSolidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
       const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.city.groundY(desired.x, desired.z), SEA) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
       if (this.camSmooth > 0) { this.camSmooth = Math.max(0, this.camSmooth - dt); if (!this.camCur) this.camCur = cam.position.clone(); const kk = 1 - Math.exp(-3.5 * dt); this.camCur.lerp(desired, kk); desired.copy(this.camCur); }
     }
     cam.position.copy(desired);
-    const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
+    const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
+    indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
     cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix();
   }
   checkEnd(dt) {
