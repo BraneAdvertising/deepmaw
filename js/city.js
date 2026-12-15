@@ -487,7 +487,7 @@ export class City {
     if (sh) b.shellDirty = false;
     if (m) { m.geometry.dispose(); }
     if (!geo) { if (m) { m.visible = false; m.geometry = new THREE.BufferGeometry(); } return; }
-    if (!m) { m = new THREE.Mesh(geo, this.mat); m.castShadow = this.shadowMode === 'all'; m.receiveShadow = true; b.meshes[si] = m; this.group.add(m); } else { m.geometry = geo; m.visible = true; }
+    if (!m) { m = new THREE.Mesh(geo, this.mat); m.castShadow = this.shadowMode === 'all'; m.receiveShadow = true; if (this.cutDepth) m.customDepthMaterial = this.cutDepth; /* ---- HOUSE ---- indoor.js */ b.meshes[si] = m; this.group.add(m); } else { m.geometry = geo; m.visible = true; }
   }
   setShadowMode(mode) {
     this.shadowMode = mode; const on = mode === 'all';
@@ -539,5 +539,13 @@ export class City {
     let pushed = false; const list = this.nearBuildings(p.x, p.z, r + 1, this._tmp || (this._tmp = []));
     for (const b of list) pushed = b.collide(p, r, y0, y1) || pushed; return pushed;
   }
+  // ---- HOUSE ---- exact line of sight (Building.rayBlocked): true when a wall, floor, roof or tall furniture of any building stands between the two points
+  rayBlocked(ax, ay, az, bx, by, bz) {
+    const g0x = Math.floor(Math.min(ax, bx) / 32), g1x = Math.floor(Math.max(ax, bx) / 32), g0z = Math.floor(Math.min(az, bz) / 32), g1z = Math.floor(Math.max(az, bz) / 32), seen = this._rbSeen || (this._rbSeen = new Set()); seen.clear();
+    for (let gx = g0x; gx <= g1x; gx++) for (let gz = g0z; gz <= g1z; gz++) { const a = this.bgrid.get(this.bkey(gx, gz)); if (!a) continue; for (const b of a) { if (seen.has(b) || b.count <= 0) continue; seen.add(b); if (b.rayBlocked(ax, ay, az, bx, by, bz)) return true; } }
+    return false;
+  }
+  // ---- HOUSE ---- the camera arm's test: what indoor.js has cut away from the survivor's building is not drawn, so it does not push the camera in
+  camSolidAt(x, y, z) { const a = this.bgrid.get(this.bkey(Math.floor(x / 32), Math.floor(z / 32))); if (!a) return false; const cb = this.cutB, q = this.cutBox; for (const b of a) { if (b.count <= 0) continue; if (b === cb && q && y > this.cutY - 0.7 && x > q.x && x < q.z && z > q.y && z < q.w) continue; if (b.solidAt(x, y, z)) return true; } return false; }
   solidAt(x, y, z) { const a = this.bgrid.get(this.bkey(Math.floor(x / 32), Math.floor(z / 32))); if (!a) return false; for (const b of a) if (b.count > 0 && b.solidAt(x, y, z)) return true; return false; }
 }

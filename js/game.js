@@ -29,6 +29,7 @@ import { formOfR } from './monster.js';
 import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
+import { indoorTick, syncIndoor } from './indoor.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
 import { dangerLevel } from './reactions.js';
@@ -273,6 +274,7 @@ export class Game {
     this.resetSession(cfg); clearPrimed();
     this.applyQuality(); if (this.governor) this.governor.reset();
     this._stage = 'compile'; progress(0.96, 'Compiling shaders…'); await yieldUI();
+    syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
     await this.warmup();
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
@@ -592,19 +594,20 @@ export class Game {
     const tx = f.x, ty = f.y + 1.25 * f.R, tz = f.z; const tgt = this.camTarget; const k = dt > 0.001 ? 1 - Math.exp(-12 * dt) : 1;
     tgt.x += (tx - tgt.x) * k; tgt.y += (ty - tgt.y) * k; tgt.z += (tz - tgt.z) * k;
     const desired = this._cd || (this._cd = new THREE.Vector3()), look = this._cl || (this._cl = new THREE.Vector3());
+    const IK = indoorTick(this, dt);   /* ---- HOUSE ---- 0..1 while the survivor is indoors: look down over the cut walls */
     if (P.intro > 0) { // cinematic: low, in front of the rising monster, circling to its flank
       const u = clamp(P.introT / P.intro, 0, 1), a = P.yaw + 0.5 - u * 1.2, d = 7.5 * R + 6 * sk; look.set(P.x, P.y + 1.2 * R + 0.3 * R * u, P.z);
       desired.set(P.x + Math.sin(a) * d, Math.max(SEA + 0.9 * sk, 0.35 * R + 1.0 * sk + u * R * 1.2), P.z + Math.cos(a) * d); this.camYaw = P.yaw; this.camDist = distBase; this.camSmooth = 1.3; this.camCur = null;
     } else {
       look.set(tgt.x, tgt.y + 0.1 * R, tgt.z);
-      const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch), d = this.camDist; const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
+      const pe = IK > 0 ? lerp(this.camPitch, Math.max(this.camPitch, 0.86), IK) : this.camPitch, cp = Math.cos(pe), sp = Math.sin(pe), d = this.camDist * (1 + 0.18 * IK); const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);   /* ---- HOUSE ---- pe, d */
       let dd = d; // arm collision for small monsters
       const camR = 45 * U;   // ---- CITY ---- BASE3 tested the camera arm against buildings only for R < 9; the new landmark towers (up to ~200 m) put the camera of an R 10..40 monster inside a tower, so the test runs up to R 45
-      if (R < camR) { const N = 24, pad = 0.55 * sk + 0.2 * R; for (let i = 1; i <= N; i++) { const t = i / N, x = tgt.x - fx * cp * d * t, y = tgt.y + sp * d * t, z = tgt.z - fz * cp * d * t; if (this.city.solidAt(x, y, z) || this.city.solidAt(x - fz * pad, y, z + fx * pad) || this.city.solidAt(x + fz * pad, y, z - fx * pad)) { dd = Math.max(1.2 * Math.max(sk, 0.1) + 1.2 * R, d * t - pad * 2.2); break; } } }
+      if (R < camR) { const N = 24, pad = 0.55 * sk + 0.2 * R; for (let i = 1; i <= N; i++) { const t = i / N, x = tgt.x - fx * cp * d * t, y = tgt.y + sp * d * t, z = tgt.z - fz * cp * d * t; if (this.city.camSolidAt(x, y, z) || this.city.camSolidAt(x - fz * pad, y, z + fx * pad) || this.city.camSolidAt(x + fz * pad, y, z - fx * pad)) { dd = Math.max(1.2 * Math.max(sk, 0.1) + 1.2 * R, d * t - pad * 2.2); break; } } }
       { const pa = this._armDd; if (pa !== undefined && pa < dd) dd = Math.min(dd, pa + (dd - pa) * (1 - Math.exp(-5 * dt))); this._armDd = dd < d - 0.01 ? dd : undefined; } // a wall hit still snaps the arm in at once, but a release eases out: an arm that flips hit/miss every frame at a building edge used to strobe the camera by +-30 m
-      if (F && F.kickMul !== 1 && dd === d) { const kd = d * F.kickMul; if (R >= camR || !this.city.solidAt(tgt.x - fx * cp * kd, tgt.y + sp * kd, tgt.z - fz * cp * kd)) dd = kd; } // kick pull-back is applied AFTER the arm-collision test (never fed into it, so it cannot flip hit/miss and pop the camera) and only where the kicked spot is clear
+      if (F && F.kickMul !== 1 && dd === d) { const kd = d * F.kickMul; if (R >= camR || !this.city.camSolidAt(tgt.x - fx * cp * kd, tgt.y + sp * kd, tgt.z - fz * cp * kd)) dd = kd; } // kick pull-back is applied AFTER the arm-collision test (never fed into it, so it cannot flip hit/miss and pop the camera) and only where the kicked spot is clear
       desired.set(tgt.x - fx * cp * dd, tgt.y + sp * dd, tgt.z - fz * cp * dd);
-      if (R < camR && this.city.solidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.solidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
+      if (R < camR && this.city.camSolidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.camSolidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
       const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.city.groundY(desired.x, desired.z), SEA) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
       if (this.camSmooth > 0) { this.camSmooth = Math.max(0, this.camSmooth - dt); if (!this.camCur) this.camCur = cam.position.clone(); const kk = 1 - Math.exp(-3.5 * dt); this.camCur.lerp(desired, kk); desired.copy(this.camCur); }
     }

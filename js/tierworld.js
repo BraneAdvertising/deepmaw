@@ -224,6 +224,7 @@ export class TierCity {
   groundY(x, z) { return this.world.heightAt(x, z); }
   surfaceAt() { return -1e9; }
   solidAt() { return false; }
+  camSolidAt() { return false; }   // ---- HOUSE ---- camera arm test (City.camSolidAt)
   collide() {}
   nearBuildings(x, z, r, out) { if (out) { out.length = 0; return out; } return []; }   // like City.nearBuildings: callers pass module-level scratch lists (monster.js _tmpB), which must not replay the previous tier's buildings
   loopPos() { return this._lp; }

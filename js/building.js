@@ -14,6 +14,7 @@ export const CELL_MASS = 5.2; // mass of one building cell
 export const CELL_SIZE = 2.4; // characteristic eat size of a single cell
 const T_OPEN = 0, T_INT = 1, T_WIN = 2, T_SOLID = 3, T_CURT = 4, T_SHOP = 5, T_DOOR = 6;
 const OWN_LOW = 128; // wall owned by the lower-index cell
+export const WALL_T = { OPEN: T_OPEN, INT: T_INT, WIN: T_WIN, SOLID: T_SOLID, CURT: T_CURT, SHOP: T_SHOP, DOOR: T_DOOR, OWN_LOW };   // ---- HOUSE ---- edge codes for the interior planner (interior.js)
 export const STAIR_W = 3, STAIR_D = 2;
 
 const FACADE = {
@@ -141,11 +142,49 @@ export class Building {
       this.rooms.push(rooms);
       for (const r of rooms) { r.type = r.type || this.roomType(y, r, rng); for (let z = r.z0; z < r.z1; z++) for (let x = r.x0; x < r.x1; x++) this.ftile[this.ci(x, y, z)] = this.floorTileFor(r.type); }
     }
+    this.retypeRooms();   // ---- HOUSE ---- one kitchen, one living room, bedrooms and a bath per home (the picks above still draw from rng, so the rest of the layout is unchanged)
     // stairs overrides
     if (this.stair) this.carveStairs();
     // doors on ground floor front side
     this.carveDoors(rng);
+    this.linkRooms();   // ---- HOUSE ---- the stairwell's walls can wall off a room: open a doorway until every floor is one walkable piece
     return this;
+  }
+  // ---- HOUSE ---- readable homes: the biggest ground-floor room is the living room, then the kitchen; the smallest room of a floor is the bathroom; upstairs is bedrooms
+  retypeRooms() {
+    const st = this.style; if (st !== 'house' && st !== 'apartment') return;
+    for (let y = 0; y < this.rooms.length; y++) {
+      const rs = this.rooms[y], ord = rs.slice().sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0) || a.x0 - b.x0 || a.z0 - b.z0), n = ord.length; if (!n) continue;
+      let seq; if (st === 'apartment') seq = ['living', 'kitchen', 'bedroom', 'bedroom', 'living', 'bedroom']; else if (y === 0) seq = this.ny === 1 ? ['living', 'kitchen', 'bedroom', 'dining', 'bedroom'] : ['living', 'kitchen', 'dining', 'living', 'dining']; else seq = ['bedroom', 'bedroom', 'bedroom', 'living'];
+      for (let i = 0; i < n; i++) ord[i].type = seq[Math.min(i, seq.length - 1)];
+      if (n >= (st === 'house' && y === 0 && this.ny > 1 ? 4 : 3)) ord[n - 1].type = 'bath';
+      for (const r of rs) for (let z = r.z0; z < r.z1; z++) for (let x = r.x0; x < r.x1; x++) this.ftile[this.ci(x, y, z)] = this.floorTileFor(r.type);
+    }
+  }
+  // ---- HOUSE ---- is (x, z) a stairwell cell on floor y (the flight, its landing, or the hole it climbs through)
+  stairCell(x, y, z) { const s = this.stair; return !!s && y < this.stairNy && x >= s.x && x < s.x + STAIR_W && z >= s.z && z < s.z + STAIR_D && (y < this.stairNy - 1 || x < s.x + STAIR_W - 1); }
+  // ---- HOUSE ---- flood each floor through open edges and doors; join every piece the flood missed with a doorway in a shared inner wall (never next to the stairwell when there is a choice)
+  linkRooms() {
+    const { nx, nz, ny } = this, seen = new Uint8Array(nx * nz), q = [];
+    const pass = (t) => { const ty = t & 127; return !t || ty === T_OPEN || ty === T_DOOR; }, ok = (x, y, z) => this.has(x, y, z) && !this.stairCell(x, y, z);   /* the stairwell is not a corridor: a person cannot walk through under the flights */
+    for (let y = 0; y < ny; y++) {
+      seen.fill(0); let start = -1; for (let k = 0; k < nx * nz; k++) if (ok(k % nx, y, (k / nx) | 0)) { start = k; break; } if (start < 0) continue;
+      for (let guard = 0; guard < 64; guard++) {
+        if (!seen[start]) { seen[start] = 1; q.push(start); }
+        while (q.length) { const k = q.pop(), x = k % nx, z = (k / nx) | 0;
+          if (x > 0 && !seen[k - 1] && ok(x - 1, y, z) && pass(this.wx[this.wxi(x, y, z)])) { seen[k - 1] = 1; q.push(k - 1); }
+          if (x < nx - 1 && !seen[k + 1] && ok(x + 1, y, z) && pass(this.wx[this.wxi(x + 1, y, z)])) { seen[k + 1] = 1; q.push(k + 1); }
+          if (z > 0 && !seen[k - nx] && ok(x, y, z - 1) && pass(this.wz[this.wzi(x, y, z)])) { seen[k - nx] = 1; q.push(k - nx); }
+          if (z < nz - 1 && !seen[k + nx] && ok(x, y, z + 1) && pass(this.wz[this.wzi(x, y, z + 1)])) { seen[k + nx] = 1; q.push(k + nx); } }
+        let best = null, bs = -1;
+        for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const k = z * nx + x; if (!seen[k] || !ok(x, y, z)) continue;
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x2 = x + dx, z2 = z + dz; if (!ok(x2, y, z2) || seen[z2 * nx + x2]) continue;
+            const sc = 2 + (hash3(this.id + x2, y, z2) < 0.5 ? 1 : 0); if (sc > bs) { bs = sc; best = [x, z, dx, dz]; } } }
+        if (!best) break; const [x, z, dx, dz] = best;
+        if (dx) { const e = this.wxi(dx > 0 ? x + 1 : x, y, z); this.wx[e] = T_DOOR; } else { const e = this.wzi(x, y, dz > 0 ? z + 1 : z); this.wz[e] = T_DOOR; }
+        q.push(z * nx + x);
+      }
+    }
   }
   // per-floor footprint rects [x0,z0,x1,z1] in cells (not necessarily nested). profile 'box' = the original look (two setbacks for tall buildings)
   makeFoot() {
@@ -220,6 +259,7 @@ export class Building {
     const so = this.stair ? this.stair.x : -1;
     for (const d of doors) {
       let dd = clamp(d, 0, n - 1);
+      { const inner = (i) => f === 0 ? [i, 0] : f === 2 ? [i, nz - 1] : f === 3 ? [0, i] : [nx - 1, i]; for (let o = 0; o < n; o++) { const i = dd + (o & 1 ? -1 : 1) * ((o + 1) >> 1); if (i < 0 || i >= n) continue; const [cx, cz] = inner(i); if (!this.stairCell(cx, 0, cz) && !(this.stair && cx >= this.stair.x && cx < this.stair.x + STAIR_W && cz >= this.stair.z && cz < this.stair.z + STAIR_D + 1)) { dd = i; break; } } }   // ---- HOUSE ---- the street door never opens onto the stairs (or into their landing / approach)
       if (f === 0) { const e = this.wzi(dd, 0, 0); if (this.wz[e]) this.wz[e] = T_DOOR | (this.wz[e] & OWN_LOW); }
       else if (f === 2) { const e = this.wzi(dd, 0, nz); if (this.wz[e]) this.wz[e] = T_DOOR | (this.wz[e] & OWN_LOW); }
       else if (f === 3) { const e = this.wxi(0, 0, dd); if (this.wx[e]) this.wx[e] = T_DOOR | (this.wx[e] & OWN_LOW); }
@@ -289,6 +329,26 @@ export class Building {
     const tw = this.wx[this.wxi(cx, cy, cz)], te = this.wx[this.wxi(cx + 1, cy, cz)], tn = this.wz[this.wzi(cx, cy, cz)], ts = this.wz[this.wzi(cx, cy, cz + 1)];
     if (w(tw) && !(tw & OWN_LOW) && ox < WT) return true; if (w(te) && (te & OWN_LOW) && ox > CELL - WT) return true;
     if (w(tn) && !(tn & OWN_LOW) && oz < WT) return true; if (w(ts) && (ts & OWN_LOW) && oz > CELL - WT) return true;
+    return false;
+  }
+
+  // ---- HOUSE ---- exact line of sight through this building: walls (doorways are open), floor slabs, roofs and the sight-blocking furniture of furnished floors (interior.js puts a box sp.sb on them).
+  // solidAt() only knows the 0.25 m wall slabs, so a ray sampled every metre or so stepped over most walls; this walks every cell plane the segment crosses instead.
+  rayBlocked(ax, ay, az, bx, by, bz) {
+    const nx = this.nx, nz = this.nz, ny = this.ny, dx = bx - ax, dy = by - ay, dz = bz - az, lx = ax - this.x0, ly = ay - this.baseY, lz = az - this.z0; let t0 = 0, t1 = 1;
+    const clip = (p, d, lo, hi) => { if (Math.abs(d) < 1e-9) return p >= lo && p <= hi; let u0 = (lo - p) / d, u1 = (hi - p) / d; if (u0 > u1) { const t = u0; u0 = u1; u1 = t; } if (u0 > t0) t0 = u0; if (u1 < t1) t1 = u1; return t0 <= t1; };
+    if (!clip(lx, dx, -0.01, nx * CELL + 0.01) || !clip(lz, dz, -0.01, nz * CELL + 0.01) || !clip(ly, dy, -0.5, ny * FH + ROOFT + 0.5)) return false;
+    const solid = (t) => t && (t & 127) !== T_OPEN && (t & 127) !== T_DOOR;
+    if (Math.abs(dx) > 1e-9) { const a = lx + dx * t0, b = lx + dx * t1; for (let i = Math.max(0, Math.ceil(Math.min(a, b) / CELL)), ie = Math.min(nx, Math.floor(Math.max(a, b) / CELL)); i <= ie; i++) { const u = (i * CELL - lx) / dx, yy = ly + dy * u, k = Math.floor((lz + dz * u) / CELL); if (k < 0 || k >= nz) continue; for (let f = Math.floor((yy - 0.3) / FH), fe = Math.floor((yy + 0.3) / FH); f <= fe; f++) { if (f < 0 || f >= ny) continue; const t = this.wx[this.wxi(i, f, k)]; if (!solid(t)) continue; const own = t & OWN_LOW ? i - 1 : i; if (own >= 0 && own < nx && this.cells[this.ci(own, f, k)]) return true; } } }
+    if (Math.abs(dz) > 1e-9) { const a = lz + dz * t0, b = lz + dz * t1; for (let j = Math.max(0, Math.ceil(Math.min(a, b) / CELL)), je = Math.min(nz, Math.floor(Math.max(a, b) / CELL)); j <= je; j++) { const u = (j * CELL - lz) / dz, yy = ly + dy * u, k = Math.floor((lx + dx * u) / CELL); if (k < 0 || k >= nx) continue; for (let f = Math.floor((yy - 0.3) / FH), fe = Math.floor((yy + 0.3) / FH); f <= fe; f++) { if (f < 0 || f >= ny) continue; const t = this.wz[this.wzi(k, f, j)]; if (!solid(t)) continue; const own = t & OWN_LOW ? j - 1 : j; if (own >= 0 && own < nz && this.cells[this.ci(k, f, own)]) return true; } } }
+    const ya = ly + dy * t0, yb = ly + dy * t1, ylo = Math.min(ya, yb), yhi = Math.max(ya, yb);
+    if (Math.abs(dy) > 1e-9) for (let f = Math.max(0, Math.floor(ylo / FH)), fe = Math.min(ny, Math.ceil(yhi / FH)); f <= fe; f++) { const h = f * FH + 0.12; if (h < ylo || h > yhi) continue; const u = (h - ly) / dy, cx = Math.floor((lx + dx * u) / CELL), cz = Math.floor((lz + dz * u) / CELL); if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue;
+      if (f < ny) { const k = this.ci(cx, f, cz); if (this.cells[k] && (this.slab[k] & 1)) return true; } if (f > 0) { const k = this.ci(cx, f - 1, cz); if (this.cells[k] && (this.slab[k] & 2)) return true; } }
+    if (this.furn) for (let f = Math.max(0, Math.floor(ylo / FH)), fe = Math.min(ny - 1, Math.floor(yhi / FH)); f <= fe; f++) { const L = this.furn[f]; if (!L || !this.furnDone[f]) continue; const fy = this.baseY + f * FH + SLAB;
+      for (const sp of L) { const s = sp.sb; if (!s || this.eatenFurn.has(sp.id) || !this.cells[this.ci(sp.cx, sp.cy, sp.cz)]) continue;
+        const px = ax - s.x, pz = az - s.z, qx = px * s.c - pz * s.s, qz = px * s.s + pz * s.c, vx = dx * s.c - dz * s.s, vz = dx * s.s + dz * s.c; let u0 = t0, u1 = t1;
+        const cl = (p, d, h) => { if (Math.abs(d) < 1e-9) return Math.abs(p) <= h; let a = (-h - p) / d, b = (h - p) / d; if (a > b) { const t = a; a = b; b = t; } if (a > u0) u0 = a; if (b < u1) u1 = b; return u0 <= u1; };
+        if (!cl(qx, vx, s.hx) || !cl(qz, vz, s.hz)) continue; const y0 = ay + dy * u0, y1 = ay + dy * u1; if (Math.min(y0, y1) < fy + s.h && Math.max(y0, y1) > fy) return true; } }
     return false;
   }
 

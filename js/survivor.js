@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, dampAngle, TAU } from './util.js';
 import { SEA } from './world.js';
 import { KIND_LIST } from './kinds.js';
+import { furnCollide } from './indoor.js';   // ---- HOUSE ----
 
 export const HUMAN_H = 1.75;                 // metres
 export const HUMAN_R = 0.76;                 // monster-equivalent radius of a person (a monster stands ~2.3 R tall)
@@ -128,6 +129,7 @@ function tick(m, dt) {
   if (sprint) { m.stamina = Math.max(0, m.stamina - dt * 0.2); if (m.stamina <= 0.02) m.winded = 1.6; } else { m.winded = Math.max(0, m.winded - dt); m.stamina = Math.min(1, m.stamina + dt * (il > 0.2 ? 0.1 : 0.17)); }
   m.heat = m.stamina; m.heatLock = m.winded; m.breathOn = false;   // the touch SPRINT button's ring shows the stamina
   let sp = (m.inWater ? SWIM : sprint ? SPRINT : RUN) * (m.hp < 0.35 ? 0.8 : 1);
+  m.stillT = can && il < 0.12 && !m.air && !m.inWater && m.diveT <= 0 ? (m.stillT || 0) + dt : 0; m.crouch = damp(m.crouch || 0, m.stillT > 0.3 ? 1 : 0, m.stillT > 0.3 ? 7 : 14, dt);   /* ---- HOUSE ---- stand still to duck: low enough to hide behind a counter, a sofa or a car (sees() aims at the head) */
   if (!can) { ix = iz = 0; }
   let tvx = ix * sp, tvz = iz * sp;
   if (m.diveT > 0) { m.diveT -= dt; const u = 1 - m.diveT / DIVE_T; tvx = m.diveX * DIVE_V * (1 - 0.5 * u); tvz = m.diveZ * DIVE_V * (1 - 0.5 * u); m.vx = tvx; m.vz = tvz; }
@@ -137,6 +139,7 @@ function tick(m, dt) {
   if (spd > 0.4 && can && m.diveT <= 0) m.yaw = dampAngle(m.yaw, Math.atan2(m.vx, m.vz), 14, dt);
   const p = { x: m.x + (m.vx + m.kx) * dt, z: m.z + (m.vz + m.kz) * dt };
   G.city.collide(p, RAD, m.y + 0.25, m.y + HUMAN_H * 0.95);
+  if (furnCollide(G, p, RAD, m.y)) G.city.collide(p, RAD, m.y + 0.25, m.y + HUMAN_H * 0.95);   /* ---- HOUSE ---- furniture blocks (and the walls still win) */
   m.collideEntities(p, 0);
   for (const o of G.monsters) { if (o === m || !o.alive || o.intro > 0) continue; const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 0.01, rr = 0.48 * o.R + RAD; if (d < rr && m.y < o.y + 1.6 * o.R) { p.x = o.x + dx / d * rr; p.z = o.z + dz / d * rr; } }
   const lim = G.world.limit ?? 1085, dd = Math.hypot(p.x, p.z); if (dd > lim) { p.x *= lim / dd; p.z *= lim / dd; }
@@ -168,6 +171,7 @@ function animate(m, dt, spd, sprint) {
   const lean = swim ? 1.1 : air ? 0.15 : 0.1 + 0.35 * run * (sprint ? 1 : 0.7);
   B.spine.rotation.x = damp(B.spine.rotation.x, lean, 10, dt); B.spine.rotation.y = sw * 0.12 * A; B.pelvis.position.y = 0.94 * (HUMAN_H / 1.75) + Math.abs(cw) * 0.05 * A - (swim ? 0.7 : 0);
   B.head.rotation.x = -lean * 0.6;
+  { const c = m.crouch || 0; if (c > 0.01 && !m.dead && m.diveT <= 0) { for (let i = 0; i < 2; i++) { B.legs[i].a.rotation.x = lerp(B.legs[i].a.rotation.x, -1.3 + i * 0.25, c); B.legs[i].b.rotation.x = lerp(B.legs[i].b.rotation.x, 2.15 - i * 0.3, c); B.arms[i].a.rotation.x = lerp(B.arms[i].a.rotation.x, -0.55, c); B.arms[i].b.rotation.x = lerp(B.arms[i].b.rotation.x, -0.9, c); } B.pelvis.position.y -= 0.42 * c * (HUMAN_H / 1.75); B.spine.rotation.x = lerp(B.spine.rotation.x, 0.42, c); B.head.rotation.x = lerp(B.head.rotation.x, -0.3, c); } }   /* ---- HOUSE ---- crouch */
   // the dive is a forward roll; a knock-down / death lays the body flat
   let rx = 0; if (m.diveT > 0) rx = (1 - m.diveT / DIVE_T) * TAU; else if (m.dead) rx = -Math.min(1, (1.6 - m.dead) / 0.45) * Math.PI / 2; else if (m.stun > 0) rx = -0.35;
   const c = 0.5; if (m.diveT > 0) { B.rig.rotation.x = rx; B.rig.position.set(0, c - c * Math.cos(rx), -c * Math.sin(rx)); } else { B.rig.rotation.x = damp(B.rig.rotation.x % TAU, rx, 12, dt); B.rig.position.set(0, m.dead ? 0.1 : 0, 0); }   /* the roll turns about the waist, not the feet */
@@ -183,10 +187,11 @@ function animate(m, dt, spd, sprint) {
    Only a monster that is hunting you can swallow you; stomps, breath, bodies and traffic stay dangerous by accident. */
 export const SV_EARLY_R = 8;
 export function sees(G, o, h) {
-  const ex = o.x, ez = o.z, ey = o.y + 1.9 * o.R, tx = h.x, tz = h.z, ty = h.y + 1.45, dx = tx - ex, dz = tz - ez, d = Math.hypot(dx, dz) || 0.01;
+  const ex = o.x, ez = o.z, ey = o.y + 1.9 * o.R, tx = h.x, tz = h.z, ty = h.y + 1.45 - 0.55 * (h.crouch || 0) /* ---- HOUSE ---- ducking */, dx = tx - ex, dz = tz - ez, d = Math.hypot(dx, dz) || 0.01;
   const fy = o.faceYaw ?? o.yaw, ang = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - fy), Math.cos(Math.atan2(dx, dz) - fy)));
   if (ang > 1.25 && d > 0.9 * o.R + 1.5) return false;   /* behind it: unseen, unless practically under its nose */
   const city = G.city, world = G.world, a0 = Math.min(0.9, (0.8 * o.R) / d), a1 = Math.max(a0, 1 - 0.7 / d), n = Math.max(2, Math.ceil(d * (a1 - a0) / 1.25));
+  if (city && city.rayBlocked) { const s0 = Math.min(a0, (0.25 * o.R) / d), b1 = Math.max(s0, 1 - 0.32 / d), dy = ty - ey; if (city.rayBlocked(ex + dx * s0, ey + dy * s0, ez + dz * s0, ex + dx * b1, ey + dy * b1, ez + dz * b1)) return false; }   /* ---- HOUSE ---- exact walls / floors / tall furniture: the samples below stepped over most 0.25 m walls */
   for (let i = 0; i <= n; i++) { const u = a0 + (a1 - a0) * i / n, x = ex + dx * u, z = ez + dz * u, y = ey + (ty - ey) * u;
     if (city && city.solidAt && city.solidAt(x, y, z)) return false;
     if (world && world.heightAt && world.heightAt(x, z) > y + 0.3) return false; }
