@@ -32,6 +32,7 @@ The story walks the player up the size ladder. Each chapter is one playable map.
 6. **Atomic kill.** A downed, battered kaiju can be killed outright by atomic breath (hard to set up). Boss fight. GORMAUL / SKRITCH birth cut-scene. Chapter 8.
 7. **Late Earth.** Chapters 9–11 on the existing stages, plus the step-off-Earth cut-scene.
 8. **Cosmic finale.** Cosmic forms of each kaiju, eating the Sun, supernova into black hole, credits. Chapters 12–13.
+   Built (`js/story_cosmic.js`): cosmic forms of DEEPMAW, FERROX, GORMAUL and SKRITCH (the monster's own hide and feature materials are patched in place: deep-space base, drifting nebula glow and twinkling stars in each species' colours, a nebula rim). Chapter 12 starts on the solar-system stage (the ladder stops there): eat 3 planets, grow to R 22, reach the Sun and a cut-scene pulls it out of the sky into your mouth (the rival is capped below Sun size). Chapter 13 starts on the cosmos stage with the hero bigger than the rival: eat the rival, grow to R 32, swallow THE UNIVERSE; then the finale: the hero swells and goes supernova, collapses into a black hole, the universe streams in, black, and the credits roll over a synthesised score before the main menu. The rival is the one recorded as `rival` in `dm_story` (a later chapter may set it), else the one chapter 12 used, else GORMAUL.
 
 ## Sound effects wanted (drop them in like last time)
 
