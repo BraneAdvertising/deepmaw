@@ -52,6 +52,8 @@ const ease = (t, k) => 1 - Math.exp(-t * k);
 
 export class Nukes {
   constructor(game) { this.G = game; this.list = []; this.flashEl = null; }
+  /** one mesh per blast material, for game.warmup(): their shader programs compile behind the loading screen, not on the first blast (a multi-second hitch on some Windows GPUs) */
+  warmGroup() { const g = geos(); LITE = !!(this.G.Q && this.G.Q.fpsCap); const grp = new THREE.Group(); for (const m of [new THREE.Mesh(g.ball, puff(0.3, 3, 0x8c7d70)), new THREE.Mesh(g.ring, glowMat(0xffffff))]) { m.frustumCulled = false; grp.add(m); } return grp; }
   /** rad = blast radius (world units); by = the monster credited with what the wave destroys */
   /** core = radius of total destruction; out to ~1.3 rad things are thrown back */
   spawn(x, gy, z, rad, by, core = rad * 0.36) {
