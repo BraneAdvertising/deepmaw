@@ -29,6 +29,7 @@ import { showNukeUnlock } from './nukeui.js';
 import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
 import { formOfR, pvpOpen } from './monster.js';
+import { atomicKill, tickMeltdowns } from './atomic_kill.js';   /* STORY:atomic */
 import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
@@ -373,6 +374,7 @@ export class Game {
     if (this.nukes) this.nukes.spawn(x, gy, z, rad, a, core); D.juice(3, x, z, a);
     const out = rad * 1.3;
     for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (nuke && m === a)) continue; let dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > out + m.R) continue;
+      if (nuke && atomicKill(this, m, a, d, core)) continue;   /* STORY:atomic a charged breath on a DOWNED kaiju melts it down (cfg.atomicKill only: js/atomic_kill.js) */
       if (d < 0.3 * m.R) { const ax = a ? m.x - a.x : 1, az = a ? m.z - a.z : 0, al = Math.hypot(ax, az) || 1; dx = ax / al * d; dz = az / al * d; if (!a || al < 0.01) { dx = d; dz = 0; } }   /* dead-centre hit: push away from the caster */
       /* SIZE BALANCE: s = victim size / caster size. eff 1 for an equal, up to 2.2 for a small fry, down to ~0.15 for a titan that shrugs it off */
       const s = m.R / Math.max(0.01, srcR), eff = clamp(1.5 / (0.5 + s), 0.12, 2.2), fall = Math.max(0.12, 1 - d / out);
@@ -552,6 +554,7 @@ export class Game {
     for (let i = this.swallowAnims.length - 1; i >= 0; i--) {
       if (swallowTick(this, this.swallowAnims[i], dt)) this.swallowAnims.splice(i, 1);   /* ---- EAT FX ---- */
     }
+    tickMeltdowns(this, dt);   /* STORY:atomic */
     // world sim
     const live = this.liveMons(); let maxR = 1; for (const m of live) maxR = Math.max(maxR, m.R);
     tickTopples(this, dt); tickHazards(this, dt); this._chT = (this._chT || 0) - dt; if (this._chT <= 0) { this._chT = 1; tickChunks(this); }   // ---- P1:combat ---- knock-overs, creature attacks, stale shed chunks

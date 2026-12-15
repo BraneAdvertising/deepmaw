@@ -5,6 +5,7 @@
 // the end screen's "next chapter" button.
 import { SEA } from './world.js';
 import { Police } from './police.js';
+import { Fission } from './story_fission.js';   /* STORY:atomic */
 
 const KEY = 'dm_story';
 const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
@@ -33,7 +34,12 @@ export const CHAPTERS = [
   { id: 'cordon', n: 5, act: 'ACT III · THE MILITARY', title: 'CONTAINMENT', sub: 'They have drawn a line around the city.', ready: false },
   { id: 'fort', n: 6, act: 'ACT III · THE MILITARY', title: 'FORT CALDER', sub: 'Destroy the base before it destroys you.', ready: false },
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: false },
-  { id: 'fission', n: 8, act: 'ACT IV · THE DEEP', title: 'FISSION', sub: 'Kill the machine.', ready: false },
+  { id: 'fission', n: 8, act: 'ACT IV · THE DEEP', title: 'FISSION', sub: 'Kill the machine.', ready: true,   /* STORY:atomic chapter logic in js/story_fission.js, the atomic kill in js/atomic_kill.js */
+    cfg: { startR: 30, mood: 'sunset', military: false, fission: true, atomicKill: true, rivals: [{ pal: 'ferrox', diff: 'brutal', size: 1.1, growth: 1, speed: 1 }] },
+    goals: [{ id: 'armour', text: "Break FERROX's armour (knock it down)", fn: (st) => (st.fission ? st.fission.armourGoal() : { ok: false, txt: '' }) },
+      { id: 'kill', text: 'Atomic breath on FERROX while it is down', fn: (st) => (st.fission ? st.fission.killGoal() : { ok: false, txt: '' }) }],
+    tip: 'Neither of you can swallow the other. Knock it down until its reactor shows, then hit it with your charged atomic breath (Q) while it is down.',
+    done: 'The blast made two more of you.' },
   { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: false },
   { id: 'isles', n: 10, act: 'ACT V · THREE TITANS', title: 'ISLES AND SEAS', sub: 'The world is getting smaller.', ready: false },
   { id: 'world', n: 11, act: 'ACT V · THREE TITANS', title: 'WORLDBREAKER', sub: 'Only two of you can leave the Earth.', ready: false },
@@ -67,6 +73,7 @@ export class Story {
   begin() {
     const g = this.g; if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity();
     if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
+    if (this.ch.cfg && this.ch.cfg.fission && !this.fission) { try { this.fission = new Fission(g, this); } catch (e) { console.error('fission', e); } }   /* STORY:atomic */
     this.ui(); const p = progress(), first = this.ch.n === 1;
     const card = () => this.card();
     if (first && g.cine) { this.prologue().then(() => { if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); }); } else card();
@@ -83,12 +90,12 @@ export class Story {
     if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; this.draw();
   }
-  remove() { if (this.police) { this.police.dispose(); this.police = null; } const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  remove() { if (this.police) { this.police.dispose(); this.police = null; } if (this.fission) { this.fission.dispose(); this.fission = null; } /* STORY:atomic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
     const rows = ch.goals.map((gl) => { const s = this.goalState(gl); const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}"><i>${s.ok ? '✔' : '○'}</i><span>${gl.text}</span><b>${right}</b></div>`; }).join('');
-    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div>${rows}${this.police ? this.police.hud() : ''}`; if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
+    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div>${rows}${this.police ? this.police.hud() : ''}${this.fission ? this.fission.hud() : ''}`;   /* STORY:atomic */ if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
   }
   /** an eaten entity (destroy.js -> Monster.gain) */
   onEat(e) {
@@ -99,6 +106,7 @@ export class Story {
   tick(dt) {
     const g = this.g, P = g.player; if (!P || this.done || g.ended) return; this.t += dt;
     if (this.police) { this.police.tick(dt); if (this.police.captured) return g.end('defeat', 'The police cornered you. Chapter failed.'); }
+    if (this.fission) this.fission.tick(dt);   /* STORY:atomic */
     for (const gl of this.ch.goals) if (gl.R) { const ok = P.R >= gl.R; if (ok && !this.got[gl.id]) { this.got[gl.id] = true; this.toast(gl); } }
     if ((this.dt = (this.dt || 0) + dt) > 0.2) { this.dt = 0; this.draw(); }
     if (this.ch.goals.every((gl) => gl.optional || this.goalState(gl).ok) && !(g.cine && g.cine.active)) this.complete();
@@ -109,7 +117,7 @@ export class Story {
   }
   // ------------------------------------------------------------------ scenes
   card() {
-    const g = this.g, ch = this.ch; if (!g.cine) return;
+    const g = this.g, ch = this.ch; if (!g.cine) return; if (this.fission) return this.fission.card();   /* STORY:atomic */
     const shots = [{ dur: 4.2, blend: 0.6, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [0.35, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },
       on: [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act.split('·')[1].trim()}`, dur: 2.6, style: 'time' }, { t: 2.6, do: 'caption', text: ch.tip || ch.sub, dur: 3.2 }] }];
     return g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: g.player } });
@@ -138,7 +146,7 @@ export class Story {
   }
   /** game.end -> the chapter's closing scene (victory only; a defeat uses the game's own) */
   outro(kind) {
-    const g = this.g, ch = this.ch, nx = nextOf(ch.id); if (kind !== 'victory' || !g.cine) return null;
+    const g = this.g, ch = this.ch, nx = nextOf(ch.id); if (kind !== 'victory' || !g.cine) return null; if (this.fission) return this.fission.outro();   /* STORY:atomic */
     const shots = [{ dur: 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },
       on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 2.7, do: 'caption', text: ch.done || (nx ? `Next: ${nx.title}` : ''), dur: 1.8 }] }];
     return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
