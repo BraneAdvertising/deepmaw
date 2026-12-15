@@ -57,7 +57,7 @@ export class Pad {
   }
   /** in-game: actions that fire on press; movement / camera / held buttons are read by Game.step via this.state() */
   play() {
-    const g = this.g, P = g.player; if (!P || !P.alive || P.brain || (g.scale && g.scale.cin)) return;
+    const g = this.g, P = g.player; if (!P || !P.alive || P.brain || (g.scale && g.scale.cin) || (g.cine && g.cine.active) /* ---- CINE ---- */) return;
     for (const [i, id] of CAST) if (this.hit(i)) P.cast(id);
     if (this.zoomDir()) g.zoom = clamp(g.zoom * Math.exp(this.zoomDir() * 0.03), 0.55, 2.2);
   }

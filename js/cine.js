@@ -1,0 +1,282 @@
+// DEEPMAW cut-scene engine. A scene is plain data (so a story mode can author many of them):
+//
+//   G.cine.play(scene, ctx) -> Promise<{ why: 'done' | 'skip' | 'abort' | 'error' | 'replaced' }>     G.cine.active (truthy while playing)     G.cine.skip()     G.cine.abort()
+//
+//   scene = {
+//     id: 'victory',                  // for logs / tests
+//     letterbox: true,                // cinema bars (a shot can override with bars: true / false)
+//     skippable: true, skipAfter: 1,  // any key / click / tap / pad button skips after this many real seconds
+//     timeScale: 1,                   // world speed while the scene plays (a shot can override; eased, never 0)
+//     hideHud: true, lockInput: true, // defaults; drive(ctx) runs every step after the input lock and may steer actors (e.g. walk the hero to a door)
+//     hold: { until: (ctx) => bool, max: 6 },   // optional: after the last shot keep the last framing until until() is true (or max seconds)
+//     onStart(ctx, cine), onEnd(ctx, why, cine),    // optional hooks; onEnd ALWAYS runs (done, skip, abort, error)
+//     shots: [{
+//       dur: 2.5,                     // real seconds
+//       timeScale: 0.25,              // slow motion for this shot
+//       blend: 0.4,                   // seconds to blend from the previous camera (0 = hard cut, the default)
+//       ease: 'inOut',                // linear | in | out | inOut | sine | expoOut  (camera from -> to)
+//       cam: { from: KEY, to: KEY } | KEY,
+//       shake: 1,                     // multiplier of the game's screen shake inside this shot (0 = steady)
+//       occlude: true,                // pull the lens in front of buildings that hide the subject (city worlds; false = keep the exact framing)
+//       on: [{ t: 0.3, do: 'roar', who: 'hero' }, { t: 1, do: 'card', title: 'UNRIVALLED', sub: '...', dur: 2.5, style: 'victory' }],
+//       tick(ctx, u, rdt, cine) {}    // optional per-frame callback (u = 0..1 through the shot)
+//     }],
+//   }
+//   KEY = { at: ANCHOR, orbit: [angle, dist, height] | off: [right, up, forward], world: false, look: ANCHOR | { at: ANCHOR, off: [r, u, f] }, fov: 50, R: 1, follow: false }
+//     ANCHOR = actor name in ctx.actors ('hero', 'rival', ...), 'player', a world point [x, y, z], an object with x / y / z (/ R / yaw), or a function (ctx) -> such an object.
+//     Distances are in units of the anchor's R (monster radius), so one scene works at every scale. orbit angle 0 = in front of the anchor (facing it), PI = behind it.
+//     The anchor's facing (yaw) is captured when the scene starts (follow: true reads it live).
+//   Built-in actions (`do`): roar, gulp, sfx, stinger, shake, flash, ring, card (title, sub, dur, style: victory | defeat | time | cosmic | escape | bitter, pos: center | low | high), caption, fade, haptic, fn. Add more with cine.actions.name = (ctx, ev, cine) => {}.
+//
+// While a scene plays: body.cine hides the HUD / touch layer, gameplay input is locked (Game.step / input handlers check cine.active), pausing is refused, the camera is
+// driven from here (Game.updateCamera asks cine.camera first) and the world runs at cine.timeScale. Everything is restored on finish, also after an error, a skip or an abort.
+import * as THREE from 'three';
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+export const EASE = {
+  linear: (u) => u, in: (u) => u * u, out: (u) => 1 - (1 - u) * (1 - u), inOut: (u) => u * u * (3 - 2 * u),
+  sine: (u) => 0.5 - 0.5 * Math.cos(Math.PI * u), expoOut: (u) => (u >= 1 ? 1 : 1 - Math.pow(2, -10 * u)), expoIn: (u) => (u <= 0 ? 0 : Math.pow(2, 10 * (u - 1))),
+};
+const ease = (name, u) => (EASE[name] || EASE.inOut)(clamp(u, 0, 1));
+
+const CSS = `
+#cine{position:fixed;inset:0;z-index:36;pointer-events:none;display:none;overflow:hidden;font-family:var(--ui,system-ui,sans-serif)}
+#cine.on{display:block;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cine .cb{position:absolute;left:0;right:0;height:12vh;background:#000;will-change:transform}
+#cine .cb.t{top:0;transform:translateY(-100%)}#cine .cb.b{bottom:0;transform:translateY(100%)}
+#cine .cf{position:absolute;inset:0;background:#000;opacity:0}
+#cine .cc{position:absolute;left:6%;right:6%;top:50%;transform:translateY(-50%);text-align:center;opacity:0;pointer-events:none}
+#cine .cc .t1{font-family:var(--disp,var(--ui,system-ui));font-size:clamp(34px,8.4vw,104px);font-weight:900;line-height:1;letter-spacing:.06em;color:#ffe9b0;text-shadow:0 3px 0 #000,0 0 38px rgba(255,200,90,.55);white-space:normal}
+#cine .cc .t2{margin-top:clamp(8px,1.6vh,16px);font-size:clamp(14px,2.3vw,24px);font-weight:800;letter-spacing:.08em;color:#f6ead0;text-shadow:0 2px 0 #000,0 0 14px rgba(0,0,0,.8)}
+#cine .cc.long .t1{font-size:clamp(26px,6vw,78px)}
+#cine .cc.victory .t1{color:#ffe14a;text-shadow:0 3px 0 #2a1600,0 6px 0 #8a4a00,0 0 46px rgba(255,210,60,.75)}
+#cine .cc.defeat .t1{color:#ff4a36;text-shadow:0 3px 0 #1a0000,0 6px 0 #4a0500,0 0 46px rgba(255,60,40,.75)}
+#cine .cc.time .t1{color:#ffb23c;text-shadow:0 3px 0 #1a0a00,0 6px 0 #5a2c00,0 0 46px rgba(255,160,50,.7)}
+#cine .cc.cosmic .t1{color:#f3ecff;letter-spacing:.14em;text-shadow:0 0 18px rgba(196,173,255,.95),0 0 60px rgba(140,110,255,.8)}
+#cine .cc.cosmic .t2{color:#d9ccff;letter-spacing:.16em}
+#cine .cc.escape .t1{color:#fff1c8;text-shadow:0 3px 0 #2a1600,0 0 40px rgba(255,190,110,.9)}
+#cine .cc.bitter .t1{color:#ffc78a;text-shadow:0 3px 0 #1a0a00,0 6px 0 #4a2200,0 0 40px rgba(255,140,60,.6)}
+#cine .cs{position:absolute;left:8%;right:8%;bottom:calc(12vh + 14px + var(--sab,0px));text-align:center;font-size:clamp(14px,2.2vw,22px);font-weight:800;color:#f6ead0;text-shadow:0 2px 0 #000,0 0 10px #000;opacity:0}
+#cine .ck{position:absolute;right:calc(14px + var(--sar,0px));bottom:calc(10px + var(--sab,0px));font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,234,208,.75);text-shadow:0 1px 0 #000;opacity:0;transition:opacity .4s}
+#cine .ck.on{opacity:1}
+body.cine #hud,body.cine #touch,body.cine #feel,body.cine #tut,body.cine #chip-land,body.cine #chip-snd{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+#end.bitter h2{color:#ffc78a;text-shadow:var(--ol),0 7px 0 #4a2200,0 0 46px rgba(255,150,60,.6)}
+`;
+
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
+
+export class Cine {
+  constructor(g) {
+    this.g = g; this.active = null; this.timeScale = 1; this.dom = null; this.log = [];
+    this.pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, ok: false };
+    this.prev = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55 };
+    this.actions = Object.assign({}, ACTIONS);
+    this._key = (e) => this.onInput(e); this._ptr = (e) => this.onInput(e);
+  }
+  get playing() { return !!this.active; }
+
+  // ---------------------------------------------------------------- lifecycle
+  play(scene, ctx = {}) {
+    if (this.active) this.finish('replaced');
+    return new Promise((resolve) => {
+      const g = this.g, S = { scene, ctx, shots: (scene.shots || []).filter(Boolean), i: -1, st: 0, T: 0, real: 0, resolve, yaw0: new Map(), fired: null, ts: 1, card: null, cap: null, fade: { col: '#000', a: 0, from: 0, to: 0, t0: 0, dur: 0 }, bars: 0, hold: 0, lastUpd: performance.now() };
+      ctx.g = g; ctx.cine = this; ctx.actors = ctx.actors || {}; ctx.scene = scene;
+      try {
+        this.ensureDom();
+        if (g.paused && g.setPaused) g.setPaused(false);   // a pause menu left open (online) must not sit over the scene
+        this.active = S; this.timeScale = 1; S.ts = 1;
+        g.keys = {}; if (g.mouse) { g.mouse.down = 0; g.mouse.dx = g.mouse.dy = 0; } if (g.touch && g.touch.clear) g.touch.clear();
+        try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* none */ }
+        if (scene.hideHud !== false) document.body.classList.add('cine');
+        const d = this.dom; d.root.classList.add('on'); d.skip.classList.remove('on'); d.skip.textContent = g.touchMode ? 'Tap to skip' : 'Press any key to skip';
+        d.card.style.opacity = 0; d.cap.style.opacity = 0; d.fade.style.transition = 'none'; d.fade.style.opacity = 0; for (const b of d.bars) b.style.transition = 'none';
+        window.addEventListener('keydown', this._key, true); d.root.addEventListener('pointerdown', this._ptr);
+        const cam = g.camera; this.prev.pos.copy(cam.position); cam.getWorldDirection(_a); this.prev.look.copy(cam.position).addScaledVector(_a, 10); this.prev.fov = cam.fov;
+        this.log.push(['start', scene.id || '?', +(g.elapsed || 0).toFixed(2)]);
+        if (scene.onStart) scene.onStart(ctx, this);
+        this.enterShot(S, 0);
+        // watchdog: the game loop stopped calling update() (menu, lost context...): never leave a promise hanging
+        const total = S.shots.reduce((a, s) => a + (s.dur || 0), 0) + ((scene.hold && scene.hold.max) || 0);
+        S.dog = setInterval(() => { if (this.active !== S) return clearInterval(S.dog); const idle = performance.now() - S.lastUpd; if ((idle > 8000 && !document.hidden) || S.real > total + 20 || (g.state !== 'play' && idle > 1500)) this.finish('abort'); }, 1000);
+      } catch (e) { console.error('cine start', e); this.finish('error'); if (this.active !== S) resolve({ why: 'error' }); }
+    });
+  }
+  skip() { const S = this.active; if (!S || S.scene.skippable === false) return false; this.log.push(['skip', S.scene.id || '?', +S.T.toFixed(2)]); this.finish('skip'); return true; }
+  abort() { if (this.active) this.finish('abort'); }
+  onInput(e) {
+    const S = this.active; if (!S) return;
+    if (e.type === 'keydown') { if (e.repeat) return; if (e.code === 'KeyM') return; /* mute stays a mute */ e.preventDefault(); e.stopPropagation(); }
+    if (S.real < (S.scene.skipAfter ?? 1)) return; this.skip();
+  }
+  finish(why) {
+    const S = this.active; if (!S) return; this.active = null; this.timeScale = 1; clearInterval(S.dog);
+    const g = this.g, d = this.dom;
+    try { if (S.scene.onEnd) S.scene.onEnd(S.ctx, why, this); } catch (e) { console.error('cine onEnd', e); }
+    try {
+      window.removeEventListener('keydown', this._key, true); if (d) d.root.removeEventListener('pointerdown', this._ptr);
+      document.body.classList.remove('cine');
+      if (d) { d.root.classList.remove('on'); d.skip.classList.remove('on'); d.card.style.opacity = 0; d.cap.style.opacity = 0; for (const b of d.bars) { b.style.transition = 'transform .5s'; b.style.transform = ''; }
+        d.fade.style.transition = 'opacity .7s'; d.fade.style.opacity = 0; d.root.style.display = Number(S.fade.a) > 0.02 ? 'block' : ''; setTimeout(() => { if (!this.active) d.root.style.display = ''; }, 750); }
+      // hand the camera back softly, looking the way the scene last looked
+      if (g.camera && this.pose.ok) { const c = g.camera; _a.subVectors(this.pose.look, this.pose.pos); if (Math.hypot(_a.x, _a.z) > 1e-6) g.camYaw = Math.atan2(_a.x, _a.z); }
+      g.camCur = null; g.camSmooth = 0.9; g.keys = {};
+    } catch (e) { console.error('cine finish', e); }
+    this.pose.ok = false; this.log.push(['end', S.scene.id || '?', why, +S.T.toFixed(2)]);
+    try { S.resolve({ why, skipped: why === 'skip' }); } catch (e) { /* resolved */ }
+  }
+
+  // ---------------------------------------------------------------- per frame (Game.step, real dt)
+  update(rdt) {
+    const S = this.active; if (!S) return; S.lastUpd = performance.now();
+    try {
+      rdt = Math.min(rdt, 0.1); S.real += rdt; S.T += rdt;
+      // pad: any fresh button press skips
+      const pad = this.g.pad; if (pad && pad.on && pad.cur && pad.prev) { for (let i = 0; i < 17; i++) if (pad.cur[i] > 0.5 && pad.prev[i] <= 0.5) { if (S.real >= (S.scene.skipAfter ?? 1)) { this.skip(); return; } break; } }
+      if (S.i < S.shots.length) {
+        S.st += rdt;
+        while (S.i < S.shots.length && S.st >= (S.shots[S.i].dur || 0)) { this.fire(S, Infinity); const over = S.st - (S.shots[S.i].dur || 0); if (S.i + 1 >= S.shots.length) { S.st = S.shots[S.i].dur || 0; S.i = S.shots.length; break; } this.enterShot(S, S.i + 1); S.st = over; }
+      }
+      if (S.i >= S.shots.length) {   // all shots played: hold the last framing (optional), then finish
+        const h = S.scene.hold; if (h && h.until && S.hold < (h.max ?? 5) && !h.until(S.ctx)) S.hold += rdt; else return this.finish('done');
+      } else this.fire(S, S.st);
+      const sh = this.shot(S), u = sh && sh.dur ? clamp(S.st / sh.dur, 0, 1) : 1;
+      if (sh && sh.tick) sh.tick(S.ctx, u, rdt, this);
+      if (!this.active) return;
+      const want = clamp((sh && sh.timeScale) ?? S.scene.timeScale ?? 1, 0.03, 4); S.ts += (want - S.ts) * (1 - Math.exp(-(sh && sh.snapTime ? 60 : 9) * rdt)); this.timeScale = S.ts;
+      this.overlay(S, rdt);
+    } catch (e) { console.error('cine update', e); this.finish('error'); }
+  }
+  /** Game.step, before the monsters move: lock the player's input (scene.lockInput !== false); scene.drive(ctx) may then steer actors for this frame */
+  input(P) {
+    const S = this.active; if (!S || S.scene.lockInput === false) return false;
+    if (P && !P.brain) { P.in.x = P.in.z = 0; P.in.breath = false; P.in.bite = false; }
+    if (S.scene.drive) { try { S.scene.drive(S.ctx, this); } catch (e) { console.error('cine drive', e); } }
+    return true;
+  }
+  shot(S) { return S.shots[Math.min(S.i, S.shots.length - 1)]; }
+  enterShot(S, i) {
+    S.i = i; S.st = 0; S.fired = new Set(); S.occK = 1; S.occY = 0; const sh = S.shots[i]; if (!sh) return;
+    if (this.pose.ok) { this.prev.pos.copy(this.pose.pos); this.prev.look.copy(this.pose.look); this.prev.fov = this.pose.fov; }
+    if (sh.snapTime && sh.timeScale !== undefined) S.ts = sh.timeScale;
+    this.log.push(['shot', S.scene.id || '?', i, +S.T.toFixed(2)]);
+  }
+  fire(S, t) {
+    const sh = S.shots[S.i]; if (!sh || !sh.on) return;
+    for (let k = 0; k < sh.on.length; k++) { const ev = sh.on[k]; if (S.fired.has(k) || (ev.t || 0) > t) continue; S.fired.add(k); if (t === Infinity && ev.skipLate) continue; this.run(S, ev); }
+  }
+  run(S, ev) {
+    const f = this.actions[ev.do || (ev.fn ? 'fn' : '')]; if (!f) { console.warn('cine: unknown action', ev.do); return; }
+    try { f(S.ctx, ev, this); } catch (e) { console.error('cine action ' + ev.do, e); }
+  }
+
+  // ---------------------------------------------------------------- actors / camera
+  actor(ctx, at) {
+    if (at === undefined || at === null) at = 'hero';
+    if (typeof at === 'function') return at(ctx);
+    if (typeof at === 'string') { const a = at === 'player' ? this.g.player : ctx.actors[at]; return typeof a === 'function' ? a(ctx) : a || this.g.player; }
+    if (Array.isArray(at)) return { x: at[0], y: at[1], z: at[2], R: ctx.unit || 1, yaw: 0 };
+    return at;
+  }
+  yawOf(S, name, a, live) { if (live || typeof name !== 'string') return a.yaw || 0; if (!S.yaw0.has(name)) S.yaw0.set(name, a.yaw || 0); return S.yaw0.get(name); }
+  /** world point of a KEY: out = camera position; look = look-at point; returns fov */
+  evalKey(S, k, out, look) {
+    const ctx = S.ctx, a = this.actor(ctx, k.at), R = k.R || (a && a.R) || ctx.unit || 1, yaw = this.yawOf(S, k.at, a, k.follow), sy = Math.sin(yaw), cy = Math.cos(yaw);
+    if (k.orbit) { const [ang, dist, h] = k.orbit; out.set(a.x + Math.sin(yaw + ang) * dist * R, a.y + h * R, a.z + Math.cos(yaw + ang) * dist * R); }
+    else if (k.off) { const [r, u, f] = k.off; if (k.world) out.set(a.x + r * R, a.y + u * R, a.z + f * R); else out.set(a.x + (f * sy - r * cy) * R, a.y + u * R, a.z + (f * cy + r * sy) * R); }
+    else out.set(a.x, a.y + 2 * R, a.z - 6 * R);
+    this.lookAt(S, k.look === undefined ? { at: k.at, off: [0, 1.3, 0] } : k.look, look, a);
+    return k.fov ?? 55;
+  }
+  lookAt(S, L, out, fallback) {
+    const ctx = S.ctx; let at = L, off = null; if (L && !Array.isArray(L) && typeof L === 'object' && ('at' in L || 'off' in L) && !('x' in L)) { at = L.at; off = L.off; }
+    const a = at === undefined ? fallback : this.actor(ctx, at), R = (L && L.R) || a.R || ctx.unit || 1;
+    if (!off) { out.set(a.x, a.y + (a.R ? 1.2 * a.R : 0), a.z); return; }
+    const yaw = this.yawOf(S, typeof at === 'string' ? at : null, a, L.follow), sy = Math.sin(yaw), cy = Math.cos(yaw), [r, u, f] = off;
+    if (L.world) out.set(a.x + r * R, a.y + u * R, a.z + f * R); else out.set(a.x + (f * sy - r * cy) * R, a.y + u * R, a.z + (f * cy + r * sy) * R);
+  }
+  /** Game.updateCamera asks here first; true = the scene placed the camera */
+  camera(cam, dt) {
+    const S = this.active; if (!S) return false; const sh = this.shot(S); if (!sh || !sh.cam) return false;
+    try {
+      const u = sh.dur ? clamp(S.st / sh.dur, 0, 1) : 1, e = ease(sh.ease || 'inOut', u), C = sh.cam, P = this.pose; let fov;
+      if (C.from || C.to) {
+        const A = C.from || C.to, B = C.to || C.from;
+        if (A.orbit && B.orbit && A.at === B.at && !A.off && !B.off) {   // orbit -> orbit: interpolate the polar coordinates (a real arc, not a chord)
+          const k = Object.assign({}, B, { orbit: [lerp(A.orbit[0], B.orbit[0], e), lerp(A.orbit[1], B.orbit[1], e), lerp(A.orbit[2], B.orbit[2], e)], R: A.R && B.R ? lerp(A.R, B.R, e) : B.R });
+          this.evalKey(S, Object.assign(k, { look: A.look }), _a, _b); const fa = A.fov ?? 55; this.evalKey(S, k.look === B.look ? k : Object.assign({}, k, { look: B.look }), _c, _d); P.pos.copy(_c); P.look.lerpVectors(_b, _d, e); fov = lerp(fa, B.fov ?? fa, e);
+        } else { const fa = this.evalKey(S, A, _a, _b), fb = this.evalKey(S, B, _c, _d); P.pos.lerpVectors(_a, _c, e); P.look.lerpVectors(_b, _d, e); fov = lerp(fa, fb, e); }
+      } else fov = this.evalKey(S, C, P.pos, P.look);
+      // keep the lens above the ground / sea
+      const g = this.g, R0 = (this.actor(S.ctx, (C.to || C.from || C).at) || {}).R || 1; let gy = -1e9;
+      try { gy = Math.max(g.world && g.world.heightAt ? g.world.heightAt(P.pos.x, P.pos.z) : -1e9, g.city && g.city.groundY ? g.city.groundY(P.pos.x, P.pos.z) : -1e9, S.ctx.sea ?? -1e9); } catch (e) { /* no ground query */ }
+      if (gy > -1e8 && P.pos.y < gy + 0.12 * R0) P.pos.y = gy + 0.12 * R0;
+      if (sh.occlude !== false && S.scene.occlude !== false) this.unblock(S, P, R0, dt);
+      // blend from the previous shot
+      const bl = sh.blend || 0; if (bl > 0 && S.st < bl) { const b = ease('inOut', S.st / bl); P.pos.lerpVectors(this.prev.pos, P.pos, b); P.look.lerpVectors(this.prev.look, P.look, b); fov = lerp(this.prev.fov, fov, b); }
+      P.fov = fov; P.ok = true;
+      cam.position.copy(P.pos);
+      const shk = (sh.shake ?? 1) * ((g.fx && g.fx.shake) || 0); if (shk > 0.01) { const a = shk * 0.035 * R0; cam.position.x += (Math.random() - 0.5) * a; cam.position.y += (Math.random() - 0.5) * a; cam.position.z += (Math.random() - 0.5) * a; }
+      cam.lookAt(P.look); const dist = cam.position.distanceTo(P.look);
+      cam.near = Math.max(1e-4, Math.min(0.12 * R0, 0.05 * dist)); cam.far = g.camFar ? g.camFar() : 40000; cam.fov = fov; cam.updateProjectionMatrix();
+      return true;
+    } catch (e) { console.error('cine camera', e); this.finish('error'); return false; }
+  }
+
+  /** a building between the subject and the lens: slide the lens toward the subject (snap in, ease back out) */
+  unblock(S, P, R0, dt) {
+    const c = this.g.city; if (!c || !c.solidAt) return; const L = P.look, C = P.pos, n = 14;
+    const clear = (x, y, z) => { for (let i = 1; i <= n; i++) { const f = i / n; if (c.solidAt(L.x + (x - L.x) * f, L.y + (y - L.y) * f, L.z + (z - L.z) * f)) return Math.max(0.1, (i - 1) / n - 0.02); } return 1; };
+    let k = 1, lift = 0;
+    try {
+      if (c.solidAt(L.x, L.y, L.z)) return;
+      k = clear(C.x, C.y, C.z);
+      if (k < 0.45) for (const h of [1.5, 3, 5]) { const kh = clear(C.x, C.y + h * R0, C.z); if (kh > 0.9) { k = 1; lift = h * R0; break; } }   /* too close to the subject: look over the roofs instead */
+    } catch (e) { return; }
+    S.occK = k < S.occK ? k : Math.min(k, S.occK + (dt || 0.016) * 0.8);
+    S.occY = lift > (S.occY || 0) ? lift : Math.max(lift, (S.occY || 0) - (dt || 0.016) * 2 * R0);
+    if (S.occY > 0) C.y += S.occY;
+    if (S.occK < 0.999) { C.x = L.x + (C.x - L.x) * S.occK; C.y = L.y + (C.y - L.y) * S.occK; C.z = L.z + (C.z - L.z) * S.occK; }
+  }
+  // ---------------------------------------------------------------- 2D overlay (bars, fades, cards, captions) - driven per frame from scene time
+  ensureDom() {
+    if (this.dom) return;
+    const st = document.createElement('style'); st.id = 'cine-css'; st.textContent = CSS; document.head.appendChild(st);
+    const r = document.createElement('div'); r.id = 'cine'; r.setAttribute('aria-live', 'polite');
+    r.innerHTML = '<div class="cb t"></div><div class="cb b"></div><div class="cf"></div><div class="cc"><div class="t1"></div><div class="t2"></div></div><div class="cs"></div><div class="ck"></div>';
+    document.body.appendChild(r);
+    this.dom = { root: r, bars: [...r.querySelectorAll('.cb')], fade: r.querySelector('.cf'), card: r.querySelector('.cc'), t1: r.querySelector('.t1'), t2: r.querySelector('.t2'), cap: r.querySelector('.cs'), skip: r.querySelector('.ck') };
+  }
+  overlay(S, rdt) {
+    const d = this.dom, sh = this.shot(S), T = S.T;
+    const bw = (sh && sh.bars !== undefined ? sh.bars : S.scene.letterbox !== false) ? 1 : 0; S.bars += (bw - S.bars) * (1 - Math.exp(-5 * rdt)); const bv = (1 - S.bars) * 100;
+    d.bars[0].style.transform = `translateY(${-bv.toFixed(1)}%)`; d.bars[1].style.transform = `translateY(${bv.toFixed(1)}%)`;
+    const F = S.fade, fu = F.dur > 0 ? clamp((T - F.t0) / F.dur, 0, 1) : 1; F.a = lerp(F.from, F.to, ease('inOut', fu)); d.fade.style.opacity = F.a.toFixed(3); d.fade.style.background = F.col;
+    for (const [c, el] of [[S.card, d.card], [S.cap, d.cap]]) {
+      if (!c) { el.style.opacity = 0; continue; }
+      const k = T - c.t0, fi = c.fin ?? 0.45, fo = c.fout ?? 0.6, a = k < 0 ? 0 : k < fi ? k / fi : k < fi + c.dur ? 1 : Math.max(0, 1 - (k - fi - c.dur) / fo);
+      el.style.opacity = a.toFixed(3); if (el === d.card) { const s = 1.12 - 0.12 * ease('expoOut', clamp(k / 0.9, 0, 1)); el.style.transform = `translateY(-50%) scale(${s.toFixed(4)})`; d.t1.style.letterSpacing = (0.04 + 0.05 * clamp(k / (fi + c.dur + fo), 0, 1)).toFixed(3) + 'em'; }
+    }
+    if (S.scene.skippable !== false && S.real >= (S.scene.skipAfter ?? 1) && !d.skip.classList.contains('on')) d.skip.classList.add('on');
+  }
+  card(ev) { const S = this.active; if (!S) return; const d = this.dom; d.t1.textContent = ev.title || ''; d.t2.textContent = ev.sub || ''; d.t2.style.display = ev.sub ? '' : 'none'; d.card.className = 'cc ' + (ev.style || '') + ((ev.title || '').length > 13 ? ' long' : ''); d.card.style.top = ev.pos === 'low' ? '72%' : ev.pos === 'high' ? '28%' : '50%'; S.card = { t0: S.T, dur: ev.dur ?? 2.5, fin: ev.fin, fout: ev.fout }; }
+  caption(ev) { const S = this.active; if (!S) return; this.dom.cap.textContent = ev.text || ''; S.cap = { t0: S.T, dur: ev.dur ?? 2.5, fin: 0.3, fout: 0.4 }; }
+  fadeTo(ev) { const S = this.active; if (!S) return; const F = S.fade; F.from = F.a; F.to = ev.alpha ?? (ev.to === null || ev.to === 'none' ? 0 : 1); F.t0 = S.T; F.dur = ev.dur ?? 0.5; if (ev.to && ev.to !== 'none') F.col = ev.to === 'black' ? '#000' : ev.to === 'white' ? '#fff' : ev.to; }
+}
+
+// ---------------------------------------------------------------- built-in actions
+const posOf = (cine, ctx, ev) => { const a = cine.actor(ctx, ev.who); if (!a) return null; const R = a.R || 1, m = a.mouthPos && ev.mouth !== false ? a.mouthPos : null; return m ? { x: m.x, y: m.y, z: m.z, R } : { x: a.x, y: a.y + (ev.h ?? 1.2) * R, z: a.z, R }; };
+export const ACTIONS = {
+  roar(ctx, ev, cine) { const m = cine.actor(ctx, ev.who); if (!m || !m.alive) return; m.roarT = Math.max(m.roarT || 0, ev.dur ?? 1.6); if (ev.sfx !== false) ctx.g.sfx('roar', m.x, m.z, ev.vol ?? 1, m.R); if (ev.shake !== 0) ctx.g.fx.addShake(ev.shake ?? 0.6); },
+  gulp(ctx, ev, cine) { const m = cine.actor(ctx, ev.who); if (!m) return; m.eatT = Math.max(m.eatT || 0, ev.dur ?? 1); ctx.g.sfx(ev.name || 'gulp', m.x, m.z, ev.vol ?? 1, m.R); },
+  sfx(ctx, ev, cine) { const a = ev.who ? cine.actor(ctx, ev.who) : null; const au = ctx.g.audio; if (!au) return; if (a) au.play(ev.name, a.x, a.z, ev.vol ?? 1, a.R); else au.play(ev.name, null, null, ev.vol ?? 1); },
+  stinger(ctx, ev) { const au = ctx.g.audio; if (au && au.stinger) au.stinger(ev.name); },
+  shake(ctx, ev) { ctx.g.fx.addShake(ev.amt ?? 0.8); },
+  flash(ctx, ev, cine) { const p = posOf(cine, ctx, ev); if (p) ctx.g.fx.flash(p.x, p.y, p.z, (ev.size ?? 3) * p.R, ev.col ?? 0xfff0c0); },
+  ring(ctx, ev, cine) { const a = cine.actor(ctx, ev.who); if (a) ctx.g.fx.ring(a.x, a.y + (ev.h ?? 0.4) * (a.R || 1), a.z, (ev.size ?? 5) * (a.R || 1), ev.col ?? 0xffffff, ev.life ?? 0.9); },
+  card(ctx, ev, cine) { cine.card(ev); },
+  caption(ctx, ev, cine) { cine.caption(ev); },
+  fade(ctx, ev, cine) { cine.fadeTo(ev); },
+  haptic(ctx, ev) { try { if (window.dmHaptic) window.dmHaptic(ev.ms ?? 40); } catch (e) { /* none */ } },
+  fn(ctx, ev, cine) { if (ev.fn) ev.fn(ctx, ev, cine); },
+};

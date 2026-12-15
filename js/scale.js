@@ -262,7 +262,7 @@ export class TierRuntime {
       }
     } else { this.waitT = 0; this.hint = ''; }   // the hint belongs to the trigger (R >= rAsc or 85 % eaten)
   }
-  canAscend() { const g = this.g, P = g.player; if (g.net && g.net.guest && !g.net.allowAsc) return false; /* online guest: the host's PC starts every tier change */ if (g.cfg && g.cfg.mode === 'survival') return false; /* SURVIVAL: one city, no ladder */ return !this.cin && this.tier < this.last && !g.ended && P && P.alive && !g.swallowAnims.length && g.state === 'play'; }
+  canAscend() { const g = this.g, P = g.player; if (g.net && g.net.guest && !g.net.allowAsc) return false; /* online guest: the host's PC starts every tier change */ if (g.cfg && g.cfg.mode === 'survival') return false; /* SURVIVAL: one city, no ladder */ return !this.cin && !(g.cine && g.cine.active) /* ---- CINE ---- */ && this.tier < this.last && !g.ended && P && P.alive && !g.swallowAnims.length && g.state === 'play'; }
   /** QA hook (window.__dm.ascend): force the next ascension now. opts.instant skips the cinematic (swap in this call). Returns false when there is nothing to ascend to. */
   ascend(force = false, opts = {}) {
     const g = this.g; if (this.cin || this.tier >= (force ? TIERS.length - 1 : this.last) || !g.player) return false;
