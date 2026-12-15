@@ -89,7 +89,7 @@ export class Cine {
         g.keys = {}; if (g.mouse) { g.mouse.down = 0; g.mouse.dx = g.mouse.dy = 0; } if (g.touch && g.touch.clear) g.touch.clear();
         try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* none */ }
         if (scene.hideHud !== false) document.body.classList.add('cine');
-        const d = this.dom; d.root.classList.add('on'); d.skip.classList.remove('on'); d.skip.textContent = g.touchMode ? 'Tap to skip' : 'Press any key to skip';
+        const d = this.dom; d.root.classList.add('on'); d.skip.classList.remove('on'); d.skip.textContent = g.touchMode ? 'Tap to skip' : g.pad && g.pad.on ? 'Press any button to skip' /* STORY:pad */ : 'Press any key to skip';
         d.card.style.opacity = 0; d.cap.style.opacity = 0; d.fade.style.transition = 'none'; d.fade.style.opacity = 0; for (const b of d.bars) b.style.transition = 'none';
         window.addEventListener('keydown', this._key, true); d.root.addEventListener('pointerdown', this._ptr);
         const cam = g.camera; this.prev.pos.copy(cam.position); cam.getWorldDirection(_a); this.prev.look.copy(cam.position).addScaledVector(_a, 10); this.prev.fov = cam.fov;
@@ -257,7 +257,7 @@ export class Cine {
       const k = T - c.t0, fi = c.fin ?? 0.45, fo = c.fout ?? 0.6, a = k < 0 ? 0 : k < fi ? k / fi : k < fi + c.dur ? 1 : Math.max(0, 1 - (k - fi - c.dur) / fo);
       el.style.opacity = a.toFixed(3); if (el === d.card) { const s = 1.12 - 0.12 * ease('expoOut', clamp(k / 0.9, 0, 1)); el.style.transform = `translateY(-50%) scale(${s.toFixed(4)})`; d.t1.style.letterSpacing = (0.04 + 0.05 * clamp(k / (fi + c.dur + fo), 0, 1)).toFixed(3) + 'em'; }
     }
-    if (S.scene.skippable !== false && S.real >= (S.scene.skipAfter ?? 1) && !d.skip.classList.contains('on')) d.skip.classList.add('on');
+    if (S.scene.skippable !== false && S.real >= (S.scene.skipAfter ?? 1) && !d.skip.classList.contains('on')) { const g = this.g; if (g) d.skip.textContent = g.touchMode ? 'Tap to skip' : g.pad && g.pad.on ? 'Press any button to skip' : 'Press any key to skip'; /* STORY:pad the hint names the input in use when it shows */ d.skip.classList.add('on'); }
   }
   card(ev) { const S = this.active; if (!S) return; if (this.g && this.g.audio) this.g.audio.play('cine_impact', null, null, 0.85); const d = this.dom; d.t1.textContent = ev.title || ''; d.t2.textContent = ev.sub || ''; d.t2.style.display = ev.sub ? '' : 'none'; d.card.className = 'cc ' + (ev.style || '') + ((ev.title || '').length > 13 ? ' long' : ''); d.card.style.top = ev.pos === 'low' ? '72%' : ev.pos === 'high' ? '28%' : '50%'; S.card = { t0: S.T, dur: ev.dur ?? 2.5, fin: ev.fin, fout: ev.fout }; }
   caption(ev) { const S = this.active; if (!S) return; this.dom.cap.textContent = ev.text || ''; S.cap = { t0: S.T, dur: ev.dur ?? 2.5, fin: 0.3, fout: 0.4 }; }
