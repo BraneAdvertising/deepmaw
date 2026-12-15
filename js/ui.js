@@ -1,0 +1,385 @@
+import { ABIL, CAT_ABIL, CAT_NAMES, START_R, EAT_MAX, SWALLOW, pvpOpen } from './monster.js';
+import { PALETTES, growthM } from './monsterModel.js';
+import { DIFF } from './ai.js';
+import { PITCH } from './city.js';
+import { clamp, fmtTime, fmtSize, fmtNum, TAU } from './util.js';
+import { ICON, paintFallback } from './ui_art.js';
+import { snapPortrait } from './ui_portrait.js';
+import { fillPortraits } from './ui_menuart.js';
+
+const $ = (id) => document.getElementById(id);
+const roman = ['', 'I', 'II', 'III'];
+const fmtLen = fmtDispLen; // ---- SCALE ---- (same text as before up to ~10 km; tier worlds go on to km / AU / light-years)
+const dispLocal = (g, m) => (g.tier > 0 ? fmtDispLen(m * dispH(g.player.R, g.tier) / (2.3 * g.player.R)) : fmtDispLen(m)); // a LOCAL length (eat window, distance) as the player's displayed size
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const ORDER = ['roar', 'dash', 'stomp', 'whirl', 'breath'];   // the five verbs on the bar; the passive (regen, Verdant Skin) lives on the hero's health widget
+const CAT_OF = { roar: 'life', dash: 'vehicle', stomp: 'structure', whirl: 'military', breath: 'energy', regen: 'nature' };
+const KEYCAP = { Q: 'Q', SHIFT: 'SHIFT', SPACE: 'SPACE', E: 'E', F: 'F' };
+import { FEEL } from './feel.js';
+import { TierHud, mapBaseTier } from './tierui.js'; // ---- SCALE ----
+import { fmtDispLen, dispH, fmtMult } from './scale.js'; // ---- SCALE ----
+
+// ---- the HUD grows up with the hero: body[data-stage] picks the skin (css), see index.html ----
+const STAGES = ['HATCHLING', 'BEAST', 'TITAN', 'COLOSSUS', 'WORLD-EATER', 'COSMIC'];
+const formOf = (m) => { const mm = growthM(m.R), f = mm < 0.5 ? 0 : mm < 1.5 ? 1 : mm < 2.5 ? 2 : 3; return Math.max(f, m.maxForm || 0); };
+const stageOf = (g, P) => { const t = g.tier | 0; if (t >= 4) return 5; if (t === 3) return 4; if (t >= 1) return 3; const f = formOf(P); return f >= 3 ? 2 : f >= 1 ? 1 : 0; };
+// DOM writes only when the value changed (the HUD ticks at 12 Hz; most ticks change nothing)
+const put = (el, v) => { if (el._t !== v) { el._t = v; el.textContent = v; } };
+const sv = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style.setProperty(k, v); } };
+const cls = (el, v) => { if (el._c !== v) { el._c = v; el.className = v; } };
+// a spiked collar: 18 teeth, in % of the box (clip-path)
+const SPIKES = (() => { const n = 18, p = []; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU - Math.PI / 2, r = i % 2 ? 39 : 50; p.push((50 + Math.cos(a) * r).toFixed(1) + '% ' + (50 + Math.sin(a) * r).toFixed(1) + '%'); } return 'polygon(' + p.join(',') + ')'; })();
+const PT_HTML = '<div class="pt-in"><canvas width="128" height="128"></canvas><svg class="pt-cr" viewBox="0 0 100 100" aria-hidden="true"><path d="M58 0 52 17 62 30 50 44 57 58M62 30 80 36 100 30M50 44 30 50 22 66 0 70M30 50 24 34"/><path class="w" d="M58 0 52 17 62 30 50 44 57 58M62 30 80 36 100 30M50 44 30 50 22 66 0 70M30 50 24 34"/><path d="M40 100 46 84 38 72M46 84 64 78 70 100"/></svg><i class="pt-fx"></i></div><div class="pt-ko"><i></i><i></i><i></i></div>';
+const HP_HTML = '<i class="hp-lag"></i><i class="hp-fill"></i><i class="hp-heal"></i><i class="hp-seg"></i><div class="hp-ko"><span>DOWN!</span></div>';
+const rgba = (hex, a) => { const n = parseInt(String(hex).replace('#', ''), 16) || 0; return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+
+/* SURVIVAL: body class (hides the monster-only HUD), touch button labels and the hint, swapped back for every other mode */
+const SURV_LB = { bite: 'DIVE', breath: 'SPRINT', stomp: 'JUMP' }; let survOrig = null;
+function survUi(on) {
+  document.body.classList.toggle('surv', on); const hint = $('h-hint');
+  if (!survOrig) { survOrig = { hint: hint ? hint.innerHTML : '', lb: {} }; document.querySelectorAll('#t-arc .tb').forEach((b) => { const s = b.querySelector('s'); if (s) survOrig.lb[b.dataset.a] = s.textContent; }); }
+  document.querySelectorAll('#t-arc .tb').forEach((b) => { const s = b.querySelector('s'), a = b.dataset.a; if (!s) return; if (s.textContent === '' && !survOrig.lb[a]) survOrig.lb[a] = s.textContent; s.textContent = on && SURV_LB[a] ? SURV_LB[a] : survOrig.lb[a] ?? s.textContent; });
+  if (hint) hint.innerHTML = on ? '<kbd>WASD</kbd> run &nbsp;<kbd>Shift</kbd> sprint &nbsp;<kbd>Space</kbd> jump<br><kbd>LMB</kbd> / <kbd>Q</kbd> dive roll (dodges a hit)<br>Stay away from their mouths. <kbd>P</kbd> pause' : survOrig.hint;
+}
+export class HUD {
+  constructor() {
+    this.root = $('hud'); this.acc = 0; this.mapAcc = 0; this.hintT = 0; this.slots = {}; this.rows = {}; this.mapBase = null; this.built = false; this.clock = 0; this.stage = -1; this.ws = [];
+    this.mapC = $('h-map'); this.mapX = this.mapC.getContext('2d'); this.toasts = [];
+    this.buildHealth(); this.buildAbilityBar(); this.bindPause(); this.tierUI = new TierHud(); // ---- SCALE ----
+    if (!document.body.dataset.stage) document.body.dataset.stage = '2';
+  }
+  // ---------------- health widgets ----------------
+  /** the hero's widget (static markup in index.html: #h-size > #h-pt, #h-name, #h-hp, #h-height, #h-eat) */
+  buildHealth() {
+    const el = $('h-size'), pt = $('h-pt'); pt.innerHTML = PT_HTML + '<div class="pt-lv"></div><div class="pt-rg" title="Verdant Skin">' + ICON.regen + '<u><i></i><i></i><i></i></u></div>'; $('h-hp').innerHTML = HP_HTML;
+    const sp = document.createElement('div'); sp.className = 'pt-sp'; sp.innerHTML = '<i></i>'; sp.firstChild.style.clipPath = SPIKES; el.insertBefore(sp, pt);
+    this.me = { el, pt, cv: pt.querySelector('canvas'), lv: pt.querySelector('.pt-lv'), rg: pt.querySelector('.pt-rg'), base: 'hw me' };
+    this.slots.regen = { el: this.me.rg };   // flashSlot('regen') pops the leaf
+    this.foes = $('h-foes');
+  }
+  /** a rival's widget (top right) */
+  foeWidget(m) {
+    const el = document.createElement('div'); el.className = 'hw foe'; el.style.setProperty('--fc', m.pal.ui);
+    el.innerHTML = `<div class="pt">${PT_HTML}<div class="pt-rel"></div></div><div class="hw-nm"></div><div class="hp">${HP_HTML}</div><div class="hw-rel"><em></em><b></b></div>`;
+    const w = { el, pt: el.firstChild, cv: el.querySelector('canvas'), rel: el.querySelector('.pt-rel'), nm: el.querySelector('.hw-nm'), tag: el.querySelector('.hw-rel em'), sz: el.querySelector('.hw-rel b'), base: 'hw foe' };
+    w.nm.textContent = m.name; return w;
+  }
+  /** bind a widget to its monster: colours, fallback face, fresh state */
+  bindW(w, m) {
+    w.m = m; w.pct = -1; w.hitN = 0; w.hitT = -9; w.healT = -9; w.hurt0 = m.lastHurt; w.snapKey = ''; w.snapAt = 0; w.fails = 0; w.el._c = null;
+    const c = m.pal.colors || {}, hx = (v, d) => (typeof v === 'number' ? '#' + v.toString(16).padStart(6, '0') : v || d);
+    w.pt.style.setProperty('--pc', m.pal.ui); w.pt.style.setProperty('--pg', rgba(m.pal.ui, 0.6)); w.pt.style.setProperty('--pb1', rgba(m.pal.ui, 0.5)); w.pt.style.setProperty('--pb2', hx(c.dark, '#07161b'));
+    try { paintFallback(w.cv, m.pal, m.palKey); } catch (e) {}
+  }
+  /** one widget, one tick: health bar (instant drop, the lost chunk drains after it), hit shake, heal shimmer, low pulse, down, dead */
+  tickW(w, g) {
+    const m = w.m, now = this.clock, hp = m.alive ? clamp(m.hp === undefined ? 1 : m.hp, 0, 1) : 0, pct = Math.round(hp * 100);
+    let hit = m.lastHurt !== w.hurt0 && m.alive; w.hurt0 = m.lastHurt;
+    if (pct !== w.pct) { if (w.pct >= 0 && pct < w.pct - 1) hit = true; else if (w.pct >= 0 && pct > w.pct && m.alive) w.healT = now; w.pct = pct; w.el.style.setProperty('--hp', pct); w.el.style.setProperty('--lag', pct); }
+    if (hit && now - w.hitT > 0.22) { w.hitT = now; w.hitN ^= 1; }
+    const ko = m.alive && m.downed > 0;
+    cls(w.el, w.base + (hp > 0.6 ? ' h3' : hp > 0.3 ? ' h2' : ' h1') + (now - w.hitT < 0.4 ? (w.hitN ? ' hit1' : ' hit2') : '') + (now - w.healT < 0.9 && !ko ? ' heal' : '') + (ko ? ' ko' : '') + (m.alive ? '' : ' dead') + (w.rc ? ' ' + w.rc : ''));
+  }
+  /** portraits: the monster's real face, rendered once per form (and per world scale: the light changes); the painted glyph stays until a snapshot succeeds */
+  tickPortraits(g) {
+    if (this.snapBusy) return;
+    for (const w of this.ws) {
+      const m = w.m; if (!m.alive || !m.model || w.fails > 3) continue; const key = (m.model.form | 0) + '|' + (g.tier | 0);
+      if (key === w.snapKey) continue; if (w.wantKey !== key) { w.wantKey = key; w.snapAt = this.clock + (w.snapKey ? 1.6 : 0.6); w.fails = 0; }   // an evolution: wait for the new body to settle
+      if (this.clock < w.snapAt) continue;
+      this.snapBusy = true; const done = (ok) => { this.snapBusy = false; if (ok) w.snapKey = key; else { w.fails++; w.snapAt = this.clock + 2; } };
+      let p = null; try { p = snapPortrait(g, m, w.cv); } catch (e) { p = null; }
+      if (p && p.then) p.then(done, () => done(false)); else done(!!p);
+      return;   // one snapshot at a time; the read-back is asynchronous
+    }
+  }
+  setStage(s, quiet) {
+    if (s === this.stage) return; const up = s > this.stage && this.stage >= 0; this.stage = s; document.body.dataset.stage = s; this.me.lv.textContent = STAGES[s]; this.me.pt.style.setProperty('--gs', s);
+    if (up && !quiet) { const r = this.root; r.classList.remove('stage-pop'); void r.offsetWidth; r.classList.add('stage-pop'); clearTimeout(this.stageTo); this.stageTo = setTimeout(() => r.classList.remove('stage-pop'), 1500); }   // a beat of drama; nothing is hidden and input never waits on it
+  }
+  buildAbilityBar() {
+    const bar = $('h-abil'); bar.innerHTML = '';
+    for (const id of ORDER) {
+      const A = ABIL[id]; const d = document.createElement('div'); d.className = 'slot locked'; d.dataset.id = id; const k = KEYCAP[A.key] || A.key;
+      d.innerHTML = `<div class="sl-t"><div class="pb"></div><div class="ic">${ICON[id]}</div><div class="cdo"></div><div class="cdn"></div><u class="lk">${ICON.lock}</u></div><div class="key${k.length > 1 ? ' w' : ''}">${k}</div><div class="pips"><i></i><i></i><i></i></div><div class="nm">${A.name.split(' ').pop()}</div><div class="need"><span class="cat">${CAT_NAMES[CAT_OF[id]]}</span> <b class="n">0/${A.th[0]}</b></div>`;
+      bar.appendChild(d); this.slots[id] = { el: d, ic: d.querySelector('.ic'), pips: d.querySelectorAll('.pips i'), cdo: d.querySelector('.cdo'), cdn: d.querySelector('.cdn'), n: d.querySelector('.n'), pb: d.querySelector('.pb'), base: 'slot' };
+    }
+  }
+  bindPause() {
+    this.muteEl = $('p-mute');
+  }
+  reset(g) {
+    this.game = g; this.hintT = 0; this.clock = 0; $('h-feed').innerHTML = ''; $('h-toast').innerHTML = ''; this.rows = {}; $('h-versus').innerHTML = ''; this.lastLvl = {}; this._rects = null;
+    for (const id of ORDER) { const s = this.slots[id]; s.el._c = null; s.el.className = 'slot locked'; s.was = false; s.cdn._t = null; s.cdn.textContent = ''; }
+    this.root.style.setProperty('--acc', g.player.pal.ui); this.root.classList.remove('low', 'stage-pop'); this.rgL = -1;
+    this.stage = -1; this.setStage(stageOf(g, g.player), true); this.setForm(g.player);
+    put($('h-mode'), { duel: 'DUEL', solo: 'SOLO FEAST', free: 'FREE PLAY', survival: 'SURVIVAL' }[g.cfg.mode] || '');
+    survUi(g.cfg.mode === 'survival');
+    // widgets: the hero, then one per rival
+    this.foes.innerHTML = ''; this.ws = [this.me]; this.bindW(this.me, g.player); let n = 0;
+    for (const m of g.monsters) { if (m === g.player) continue; const w = this.foeWidget(m); this.foes.appendChild(w.el); this.bindW(w, m); this.ws.push(w); this.rows[m.id] = w; n++; }
+    this.foes.className = 'n' + n; for (const w of this.ws) this.tickW(w, g);
+    this.buildMapBase(g); this.tierUI.reset(g); // ---- SCALE ----
+  }
+  tierChanged(g, from, to, K) {
+    // ---- ONE WORLD ---- a seamless re-base (K given) keeps the map: the old map becomes the close-up of the home patch, the view zooms out as the hero grows (drawIsleMap)
+    if (K && g.world.isles) this.seamMap(g, K); else this.buildMapBase(g);
+    this.tierUI.update(g, true); if (g.player) { this.setForm(g.player); this.setStage(stageOf(g, g.player)); }
+  } // ---- SCALE ---- after an ascension: new minimap, chip, dots
+  showHud(on) { this.root.classList.toggle('hidden', !on); document.body.classList.toggle('playing', on); }
+  showPause(p) { $('pause').classList.toggle('hidden', !p); if (p) $('p-mute').textContent = this.game && this.game.audio.muted ? 'Sound: OFF' : 'Sound: ON'; }
+  setMuted(m) { if ($('p-mute')) $('p-mute').textContent = m ? 'Sound: OFF' : 'Sound: ON'; }
+  setForm(m) { const fm = m.pal.forms[formOf(m)]; put($('h-name'), document.body.classList.contains('touch') ? fm : `${m.name} · ${fm}`); }   // phones: the form title alone (the full line was clipped)
+  get feel() { return FEEL; } // the game reaches the Katamari-feel layer through hud.feel (optional-chained there)
+  // toasts / banners are routed through the feel.js director (own container under the timer; queue, merge, rate cap)
+  toast(title, sub = '', cls = '') { FEEL.toast(title, sub, cls); }
+  banner(t) { FEEL.banner(t); }
+  feed(line) { const box = $('h-feed'); const d = document.createElement('div'); d.textContent = line; box.appendChild(d); while (box.children.length > 6) box.removeChild(box.firstChild); setTimeout(() => d.classList.add('out'), 2200); setTimeout(() => d.remove(), 2800); }
+  flashSlot(id) { const s = this.slots[id]; if (!s) return; s.el.classList.remove('flash'); void s.el.offsetWidth; s.el.classList.add('flash'); }
+
+  // ---------------- per-frame ----------------
+  update(g, dt) {
+    const P = g.player; this.acc += dt; this.mapAcc += dt; this.hintT += dt; this.clock += dt;
+    this.updateArrow(g);
+    if (this.acc < 0.08) return; this.acc = 0;
+    const R = P.R, touch = document.body.classList.contains('touch');
+    if (P.human) { this.survTick(g, P); return; }   /* SURVIVAL: its own readout */
+    FEEL.readout(g, P); put($('h-eat'), (touch ? 'Eats up to ' : 'Eats things up to ') + dispLocal(g, EAT_MAX * R)); this.tierUI.update(g); // ---- SCALE ----
+    const u = Math.log(R / START_R) / Math.log(1.18), gp = Math.round((u - Math.floor(u)) * 100); sv($('h-grow'), 'width', gp + '%'); sv(this.me.pt, '--grow', gp);   // the ring round the hero's face fills toward the next growth step
+    const tl = g.timeLeft; const tEl = $('h-timer'); put(tEl, tl === Infinity ? fmtTime(g.elapsed) : fmtTime(tl)); const dg = tl < 30 && tl !== Infinity; if (tEl._d !== dg) { tEl._d = dg; tEl.classList.toggle('danger', dg); }
+    // the bar slides to a new value (the world grows when the hero does: the share eaten falls, it does not snap)
+    const pctNow = g.worldPct(); this.pctShown = this.pctShown === undefined || Math.abs(pctNow - this.pctShown) < 0.004 ? pctNow : this.pctShown + (pctNow - this.pctShown) * 0.12; const pct = this.pctShown;
+    sv($('h-world'), 'width', (pct * 100).toFixed(1) + '%'); put($('h-pct'), (pct * 100).toFixed(pct < 0.1 ? 1 : 0) + '% of the ' + (g.tier ? g.tierDef.pctNoun || g.tierDef.noun : 'world') /* ---- SCALE ---- */ + ' devoured');
+    // stage (the skin follows the hero's form, then the world scale) + the form title
+    const st = stageOf(g, P); if (st !== this.stage) { this.setStage(st); this.setForm(P); } else if ((this.fmK | 0) !== formOf(P) + 1) { this.fmK = formOf(P) + 1; this.setForm(P); }
+    // rivals: who eats whom
+    const open = pvpOpen(g);
+    for (let i = 1; i < this.ws.length; i++) {
+      const w = this.ws[i], m = w.m, ratio = P.R / m.R; let tag, rc, badge;
+      if (!m.alive) { tag = 'DEVOURED'; rc = ''; badge = ICON.skull; } else if (!open) { tag = 'TRUCE'; rc = 'truce'; badge = ratio >= 1 ? ICON.down : ICON.up; }
+      else if (ratio >= SWALLOW) { tag = 'SWALLOW IT!'; rc = 'prey'; badge = ICON.bite; } else if (ratio <= 1 / SWALLOW) { tag = 'RUN!'; rc = 'danger'; badge = ICON.skull; }
+      else if (ratio >= 1) { tag = `${ratio.toFixed(2)}× · need ${SWALLOW}×`; rc = 'small'; badge = ICON.down; } else { tag = `${(1 / ratio).toFixed(2)}× your size`; rc = 'big'; badge = ICON.up; }
+      w.rc = rc; put(w.tag, tag); put(w.sz, m.alive ? (g.tier > 0 ? fmtDispLen(dispH(m.R, g.tier)) : fmtSize(m.R)) : '—'); if (w.rel._b !== badge) { w.rel._b = badge; w.rel.innerHTML = badge; }
+    }
+    for (const w of this.ws) this.tickW(w, g);
+    const low = P.alive && (P.hp === undefined ? 1 : P.hp) < 0.3; if (this.root._low !== low) { this.root._low = low; this.root.classList.toggle('low', low); }
+    this.tickPortraits(g);
+    // the passive on the hero's portrait: Verdant Skin level (leaf + pips) and the progress toward the next level (ring)
+    { const A = ABIL.regen, L = P.lvl.regen | 0, cnt = P.cnt[CAT_OF.regen] || 0, next = L >= 3 ? A.th[2] : A.th[L], prev = L === 0 ? 0 : A.th[L - 1]; cls(this.me.rg, 'pt-rg l' + L + (this.me.rg.classList.contains('flash') ? ' flash' : '')); sv(this.me.rg, '--rp', L >= 3 ? 100 : Math.round(clamp((cnt - prev) / (next - prev), 0, 1) * 100));
+      if (this.rgL >= 0 && L > this.rgL) this.flashSlot('regen'); this.rgL = L; }
+    // abilities
+    for (const id of ORDER) {
+      const A = ABIL[id], s = this.slots[id], L = P.lvl[id], cnt = P.cnt[CAT_OF[id]];
+      for (let i = 0; i < 3; i++) { const on = i < L; if (s.pips[i]._on !== on) { s.pips[i]._on = on; s.pips[i].classList.toggle('on', on); } }
+      const next = L >= 3 ? A.th[2] : A.th[L]; const prev = L === 0 ? 0 : A.th[L - 1]; let nt = L >= 3 ? 'MAX' : `${Math.floor(cnt)}/${next}`; let szg = false; if (L < 3 && P.abilityNext) { const nx = P.abilityNext(id); if (nx && nx.countOk) { nt = nx.sizeOk ? 'soon' : 'size ' + fmtSize(nx.R); szg = true; } } put(s.n, nt); /* count met: show what still gates it (size, or the queue between brand-new verbs) instead of an over-threshold count; the category label hides so the line never wraps */ sv(s.pb, 'height', (L >= 3 ? 0 : Math.round(clamp((cnt - prev) / (next - prev), 0, 1) * 100)) + '%');
+      let p = 0, ready = L > 0, sec = '';
+      if (id === 'breath') { p = L > 0 ? 1 - P.heat : 0; ready = L > 0 && P.heatLock <= 0 && P.heat > 0.1; } else { p = L > 0 ? clamp(P.cd[id] / (P.cdMax[id] || 1), 0, 1) : 0; ready = L > 0 && P.cd[id] <= 0; if (L > 0 && P.cd[id] > 0.05) sec = P.cd[id] < 9.5 ? String(Math.ceil(P.cd[id])) : String(Math.round(P.cd[id])); }
+      sv(s.cdo, '--p', Math.round(p * 100)); put(s.cdn, sec);
+      const act = (id === 'breath' && P.breathOn) || (id === 'dash' && P.dashT > 0) || (id === 'whirl' && P.whirlT > 0);
+      if (ready && !s.was && s.seen) { s.popT = this.clock; } s.was = ready; s.seen = true;   // back off cooldown: a pop you can feel in the corner of your eye
+      cls(s.el, 'slot' + (L === 0 ? ' locked' : '') + (szg ? ' szgate' : '') + (ready ? ' ready' : '') + (act ? ' active' : '') + (this.clock - (s.popT === undefined ? -9 : s.popT) < 0.5 ? ' pop' : '') + (s.el.classList.contains('flash') ? ' flash' : ''));
+    }
+    const hint = $('h-hint'), ho = this.hintT < 28 ? (this.hintT > 24 ? ((28 - this.hintT) / 4).toFixed(2) : '1') : '0'; sv(hint, 'opacity', ho);
+    if (this.mapAcc > 0.12) { this.mapAcc = 0; this.drawMap(g); }
+  }
+  survTick(g, P) {   /* SURVIVAL HUD: stamina, the clock, and what each monster is doing about you */
+    const tl = g.timeLeft, tEl = $('h-timer'); put(tEl, fmtTime(Math.max(0, tl))); const dg = tl < 30; if (tEl._d !== dg) { tEl._d = dg; tEl.classList.toggle('danger', dg); }
+    const T = g.cfg.timer || 1, done = clamp(g.elapsed / T, 0, 1); sv($('h-world'), 'width', (done * 100).toFixed(1) + '%'); put($('h-pct'), `${fmtTime(Math.max(0, tl))} left to survive`);
+    sv($('h-grow'), 'width', Math.round(P.stamina * 100) + '%'); sv(this.me.pt, '--grow', Math.round(P.stamina * 100)); put($('h-eat'), P.winded > 0 ? 'Out of breath!' : P.inWater ? 'Swimming' : `Stamina ${Math.round(P.stamina * 100)}%`);
+    put($('h-height'), fmtSize(P.R));
+    const open = pvpOpen(g);
+    for (let i = 1; i < this.ws.length; i++) {
+      const w = this.ws[i], m = w.m; let tag, rc, badge; const d = Math.hypot(m.x - P.x, m.z - P.z) - 0.5 * m.R, hunting = m.brain && m.brain.prey === P && m.brain.huntT > g.t;
+      if (!m.alive) { tag = 'DEVOURED'; rc = ''; badge = ICON.skull; } else if (m.intro > 0) { tag = 'RISING'; rc = 'truce'; badge = ICON.up; } else if (hunting) { tag = 'HUNTING YOU!'; rc = 'danger'; badge = ICON.skull; } else if (d < 25 + 3 * m.R) { tag = 'NEAR YOU · ' + dispLocal(g, Math.max(0, d)); rc = 'danger'; badge = ICON.skull; } else { tag = (open ? 'ON THE PROWL · ' : 'FEEDING · ') + dispLocal(g, d); rc = 'big'; badge = ICON.up; }
+      w.rc = rc; put(w.tag, tag); put(w.sz, m.alive ? fmtSize(m.R) : '—'); if (w.rel._b !== badge) { w.rel._b = badge; w.rel.innerHTML = badge; }
+    }
+    for (const w of this.ws) this.tickW(w, g);
+    const low = P.alive && P.hp < 0.3; if (this.root._low !== low) { this.root._low = low; this.root.classList.toggle('low', low); }
+    this.tickPortraits(g);
+    if (this.mapAcc > 0.12) { this.mapAcc = 0; this.drawMap(g); }
+    const hint = $('h-hint'), ho = this.hintT < 20 ? (this.hintT > 16 ? ((20 - this.hintT) / 4).toFixed(2) : '1') : '0'; sv(hint, 'opacity', ho);
+  }
+  updateArrow(g) {
+    const a = $('h-arrow'); const P = g.player; let best = null, bd = 1e9; for (const m of g.monsters) { if (m === P || !m.alive || m.intro > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) * (m.leftBehind ? 4 : 1); if (d < bd) { bd = d; best = m; } }
+    if (!best || (g.scale && g.scale.lastSwap && g.elapsed - g.scale.lastSwap.t < 5)) { if (a._o !== 0) { a._o = 0; a.style.opacity = 0; } return; } // ---- SCALE ---- the rival arrow steps aside while the ascension banner is up (they overlapped on phones)
+    const cam = g.camera, v = this._v || (this._v = new (cam.position.constructor)()); v.set(best.x, best.y + best.R * 1.4, best.z).project(cam);
+    const behind = v.z > 1; let x = v.x, y = v.y; if (behind) { x = -x; y = -y; } const off = behind || Math.abs(x) > 0.92 || Math.abs(y) > 0.88;
+    if (!off) { if (a._o !== 0) { a._o = 0; a.style.opacity = 0; } return; }
+    const ang = Math.atan2(y, x), m = Math.max(Math.abs(x), Math.abs(y), 0.001); const ex = clamp(x / m * 0.93, -0.93, 0.93), ey = clamp(y / m * 0.86, -0.86, 0.86);
+    const W = window.innerWidth || 1, H = window.innerHeight || 1; let fx = ex * 0.5 + 0.5, fy = 0.5 - ey * 0.5;
+    // keep the pointer off the HUD panels (rects re-read once a second, never per frame): park it just past the panel's inner edge
+    if (!this._rects || this.clock - this._rT > 1 || this._rW !== W) { this._rT = this.clock; this._rW = W; this._rects = []; for (const id of ['h-map', 'h-foes', 'h-size', 'h-top', 'h-abil']) { try { const r = $(id).getBoundingClientRect(); if (r.width > 10 && r.height > 10) this._rects.push(r); } catch (e) {} } }
+    for (const r of this._rects) { const px = fx * W, py = fy * H; if (px > r.left - 70 && px < r.right + 70 && py > r.top - 34 && py < r.bottom + 40) fy = r.top > H * 0.5 ? Math.max(0.08, (r.top - 56) / H) : Math.min(0.92, (r.bottom + 46) / H); }
+    a._o = 1; a.style.opacity = 1; a.style.left = (fx * 100).toFixed(2) + '%'; a.style.top = (fy * 100).toFixed(2) + '%'; a.style.setProperty('--r', (-ang + Math.PI / 2) + 'rad'); a.style.setProperty('--c', best.pal.ui); a.style.setProperty('--k', (ex / 0.93).toFixed(2));
+    put(a.firstElementChild, best.name + ' · ' + dispLocal(g, bd)); // ---- SCALE ----
+  }
+  // ---------------- minimap ----------------
+  buildMapBase(g) {
+    this.isleMap = null; this.pctShown = undefined;
+    if (g.tier > 0 && g.world.isles) { this.seamMap(g, 0); return; }
+    if (g.tier > 0) { const o = mapBaseTier(g, this.mapC.width); this.mapExt = o.ext; this.mapS = o.s; this.mapBaseCanvas = o.canvas; this.mapBlocks = new Map(); this.mapT = 0; return; } // ---- SCALE ---- tier worlds: macro texture / height field, no buildings
+    const S = this.mapC.width, W = g.world, ext = W.R0 * 1.42; this.mapExt = ext; this.mapS = S / (2 * ext);
+    const b = (this.mapBase = document.createElement('canvas')); b.width = b.height = S; const c = b.getContext('2d');
+    const gr = c.createRadialGradient(S / 2, S / 2, S * 0.1, S / 2, S / 2, S * 0.72); gr.addColorStop(0, '#0f5a78'); gr.addColorStop(1, '#06223a'); c.fillStyle = gr; c.fillRect(0, 0, S, S);
+    const toM = (x, z) => [(x + ext) * this.mapS, (z + ext) * this.mapS];
+    const path = (rf) => { c.beginPath(); for (let i = 0; i <= 160; i++) { const th = (i / 160) * TAU, r = W.coastR(th) * rf; const [px, pz] = toM(Math.cos(th) * r, Math.sin(th) * r); i ? c.lineTo(px, pz) : c.moveTo(px, pz); } c.closePath(); };
+    path(1.04); c.fillStyle = '#2a8aa0'; c.fill(); path(1.0); c.fillStyle = '#c8b98a'; c.fill(); path(0.93); c.fillStyle = '#3f6f45'; c.fill(); path(0.72); c.fillStyle = '#4c7d50'; c.fill();
+    this.mapBlocks = new Map(); for (const b2 of g.city.buildings) { const k = Math.round(b2.cx / PITCH) + ',' + Math.round(b2.cz / PITCH); let o = this.mapBlocks.get(k); if (!o) this.mapBlocks.set(k, (o = { x: Math.round(b2.cx / PITCH) * PITCH, z: Math.round(b2.cz / PITCH) * PITCH, bs: [], f: 1 })); o.bs.push(b2); }
+    this.mapBaseCanvas = b; this.mapT = 0;
+  }
+  // ---- ONE WORLD ---- the map of a sea world. One canvas of the whole sea (islands by height), drawn through a view (centre + half extent) that starts as exactly the
+  // previous map and widens with the hero's size; the previous map itself stays on top of its patch as the close-up (inset) while that patch is large on screen.
+  seamMap(g, K) {
+    const W = g.world, S = this.mapC.width, old = this.isleMap, P = g.player;
+    const inset = K ? { cv: old ? old.cv : this.mapBaseCanvas, ext: (old ? old.E : this.mapExt) * K, blocks: old ? null : this.mapBlocks, K, isl: W.home || null } : null;
+    const ext = K ? (old ? old.ext : this.mapExt) * K : Math.max(8, (W.home ? W.home.rad : 10) * 1.3);
+    this.isleMap = { W, E: W.E, N: 640, cv: null, inset, ext, cx: old ? old.cx * K : 0, cz: old ? old.cz * K : 0, ext0: ext, R0: P ? P.R : 1.4, dead: -1 };
+    this.mapBlocks = inset && inset.blocks ? inset.blocks : new Map(); this.mapT = 0; this.paintIsleMap();
+  }
+  paintIsleMap() {
+    const M = this.isleMap, W = M.W, N = M.N, cv = M.cv || (M.cv = document.createElement('canvas')); cv.width = cv.height = N; const c = cv.getContext('2d'), u = W.unit || 1, s = N / (2 * M.E);
+    c.fillStyle = '#06223a'; c.fillRect(0, 0, N, N); let dead = 0;
+    for (const o of W.isles) {
+      if (o.dead) { dead++; continue; }
+      const x0 = Math.max(0, Math.floor((o.cx - o.ext + M.E) * s)), x1 = Math.min(N - 1, Math.ceil((o.cx + o.ext + M.E) * s)), z0 = Math.max(0, Math.floor((o.cz - o.ext + M.E) * s)), z1 = Math.min(N - 1, Math.ceil((o.cz + o.ext + M.E) * s)); if (x1 < x0 || z1 < z0) continue;
+      const img = c.getImageData(x0, z0, x1 - x0 + 1, z1 - z0 + 1), d = img.data, w = x1 - x0 + 1;
+      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
+        const h = o.h((i + 0.5) / s - M.E, (j + 0.5) / s - M.E) / (u * (o.vk || 1)); if (h < -6) continue; const q = ((j - z0) * w + (i - x0)) * 4;
+        let r, gg, b; if (h < 0.2) { r = 42; gg = 138; b = 160; } else if (h < 2) { r = 200; gg = 185; b = 138; } else if (h < 30) { r = 63 + (h > 9 ? 13 : 0); gg = 111 + (h > 9 ? 14 : 0); b = 69 + (h > 9 ? 11 : 0); } else { r = 120; gg = 118; b = 108; }
+        d[q] = r; d[q + 1] = gg; d[q + 2] = b; d[q + 3] = 255;
+      }
+      c.putImageData(img, x0, z0);
+    }
+    M.dead = dead;
+  }
+  drawIsleMap(g, c, S) {
+    const M = this.isleMap, W = M.W, P = g.player, f = P && P.alive ? P : (g.monsters.find((m) => m.alive) || P);
+    let dead = 0; for (const o of W.isles) if (o.dead) dead++; if (dead !== M.dead) this.paintIsleMap();
+    // the view: wider with the hero's size, never losing the hero, never leaving the sea
+    const want = clamp(M.ext0 * Math.pow(Math.max(1, f.R / M.R0), 1.25), M.ext0, M.E); M.ext += (want - M.ext) * 0.06;
+    const dx = f.x - M.cx, dz = f.z - M.cz, d = Math.hypot(dx, dz), lim = 0.55 * M.ext; if (d > lim) { const k = (d - lim) / d; M.cx += dx * k * 0.3; M.cz += dz * k * 0.3; }
+    const cl = Math.max(0, M.E - M.ext); M.cx = clamp(M.cx, -cl, cl); M.cz = clamp(M.cz, -cl, cl);
+    const s = S / (2 * M.ext); this.mapS = s; this.mapExt = M.ext; this.mapCx = M.cx; this.mapCz = M.cz;
+    c.fillStyle = '#06223a'; c.fillRect(0, 0, S, S); c.imageSmoothingEnabled = true;
+    const ws = M.N / (2 * M.E); c.drawImage(M.cv, (M.cx - M.ext + M.E) * ws, (M.cz - M.ext + M.E) * ws, 2 * M.ext * ws, 2 * M.ext * ws, 0, 0, S, S);
+    const I = M.inset; if (I && !(I.isl && I.isl.dead)) { const a = clamp((I.ext * 14 - M.ext) / (I.ext * 8), 0, 1); if (a > 0.01) { const px = (-I.ext - M.cx + M.ext) * s, pz = (-I.ext - M.cz + M.ext) * s, sz = 2 * I.ext * s; c.globalAlpha = a; c.drawImage(I.cv, px, pz, sz, sz); c.globalAlpha = 1; } }
+  }
+  drawMapIsles(g, c, S) {
+    this.drawIsleMap(g, c, S); const M = this.isleMap, I = M.inset, s = this.mapS, toM = (x, z) => [(x - M.cx + M.ext) * s, (z - M.cz + M.ext) * s];
+    // the city blocks of the home patch while it is large enough to read
+    if (I && I.blocks && I.blocks.size && !(I.isl && I.isl.dead) && M.ext < I.ext * 5) {
+      const K = I.K, bw = (PITCH - 14) * K * s; this.mapT += 0.12; if (this.mapT > 0.5) { this.mapT = 0; for (const o of I.blocks.values()) { let n = 0, n0 = 0; for (const b of o.bs) { n += Math.max(0, b.count); n0 += b.initialCount; } o.f = n0 ? n / n0 : 0; } }
+      for (const o of I.blocks.values()) { const [px, pz] = toM(o.x * K, o.z * K); c.fillStyle = `rgba(${Math.round(200 - 140 * (1 - o.f))},${Math.round(190 - 130 * (1 - o.f))},${Math.round(170 - 110 * (1 - o.f))},${0.35 + 0.5 * o.f})`; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); if (o.f < 0.4) { c.fillStyle = 'rgba(30,20,20,0.5)'; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); } }
+    }
+    for (const m of g.monsters) { if (!m.alive) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
+    c.restore();
+  }
+  drawMap(g) {
+    const c = this.mapX, S = this.mapC.width; c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 1, 0, TAU); c.clip();
+    if (this.isleMap) return this.drawMapIsles(g, c, S);
+    c.drawImage(this.mapBaseCanvas, 0, 0);
+    const toM = (x, z) => [(x + this.mapExt) * this.mapS, (z + this.mapExt) * this.mapS], bw = (PITCH - 14) * this.mapS;
+    this.mapT += 0.12; if (this.mapT > 0.5 || !this.mapF) { this.mapT = 0; this.mapF = true; for (const o of this.mapBlocks.values()) { let n = 0, n0 = 0; for (const b of o.bs) { n += b.count; n0 += b.initialCount; } o.f = n0 ? n / n0 : 0; } }
+    for (const o of this.mapBlocks.values()) { const [px, pz] = toM(o.x, o.z); c.fillStyle = `rgba(${Math.round(200 - 140 * (1 - o.f))},${Math.round(190 - 130 * (1 - o.f))},${Math.round(170 - 110 * (1 - o.f))},${0.35 + 0.5 * o.f})`; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); if (o.f < 0.4) { c.fillStyle = 'rgba(30,20,20,0.5)'; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); } }
+    for (const m of g.monsters) { if (!m.alive) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
+    c.restore();
+  }
+  // ---------------- end screen ----------------
+  showEndSurv(r, g) {   /* SURVIVAL: time survived is the score */
+    const S = r.surv, e = $('end'); e.classList.remove('hidden'); e.className = 'overlay ' + r.kind; $('e-title').textContent = r.kind === 'victory' ? 'SURVIVED' : S.swallowed ? 'DEVOURED' : 'YOU DIED'; $('e-msg').textContent = r.msg;
+    const key = 'dm_best_survival_' + (S.timer | 0), best = store.get(key) || { t: 0, won: false }, t = Math.floor(r.time), won = r.kind === 'victory', isBest = (won && !best.won) || (won === best.won && t > best.t && !won); if (isBest || (won && !best.won)) store.set(key, { t: won ? S.timer : t, won });
+    const rows = [['Survived', fmtTime(t) + (won ? '' : ` of ${fmtTime(S.timer)}`)], ['Monsters still standing', `${S.left} of ${S.n}`], ['Biggest monster', S.bigName ? `${S.bigName} · ${fmtSize(S.big)}` : '—'], ['Distance run', fmtLen(S.dist)], ['Close calls', fmtNum(S.close)], ['Best', won || best.won ? (won && !best.won ? 'First survival  ★' : 'Survived the full clock') : (isBest ? fmtTime(t) + '  ★ NEW BEST' : fmtTime(best.t))]];
+    $('e-stats').innerHTML = rows.map((x) => `<div${x[0] === 'Best' ? ' class="sc"' : ''}><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+    this.showHud(false);
+  }
+  showEnd(r, g) {
+    if (r.surv) return this.showEndSurv(r, g);
+    const e = $('end'); e.classList.remove('hidden'); e.className = 'overlay ' + r.kind; $('e-title').textContent = r.kind === 'victory' ? 'VICTORY' : r.kind === 'defeat' ? 'DEVOURED' : 'TIME UP'; $('e-msg').textContent = r.msg;
+    const key = 'dm_best_' + r.mode + (r.tierInfo && r.tierInfo.last > 0 ? '_' + r.tierInfo.last : '') /* ---- SCALE ---- ladder runs (reach planet / cosmos) are tier-weighted: own best-score key, the classic key stays for reach = city */, best = store.get(key) || { score: 0 }; const isBest = r.score > best.score; if (isBest) store.set(key, { score: r.score, size: r.peak, pct: r.pct });
+    const rows = [['Final height', fmtSize(r.peak)], [r.tierInfo && r.tierInfo.reached > 0 ? 'Scale devoured' : 'World devoured', (r.pct * 100).toFixed(0) + '%'], ['Things eaten', fmtNum(r.items)], ['Buildings razed', fmtNum(r.bldgs)], ['Rivals swallowed', r.kills], ['Time', fmtTime(Math.floor(r.time))], ['Score', fmtNum(r.score) + (isBest ? '  ★ NEW BEST' : `   (best ${fmtNum(best.score)})`)]];
+    const gr = r.grow; if (gr && gr.maxSize > 0) rows.splice(1, 0, ['Largest eaten', `${gr.maxName} · ${fmtLen(gr.maxSize)}`]);
+    // ---- SCALE ---- the ladder: scale reached (+ displayed size) and the time / score per tier
+    const ti = r.tierInfo; if (ti && (ti.last > 0 || ti.reached > 0)) { rows.splice(1, 0, ['Scale reached', `${ti.name} (${fmtLen(ti.disp)})`]); if (ti.tiers.length > 1) rows.splice(2, 0, ['Per tier', ti.tiers.map((t) => `${t.name} ${fmtTime(Math.floor(t.t1 - t.t0))}`).join(' · ')]); }
+    const head = gr ? `<div class="ab f-grow"><b>${gr.mult >= 1.05 ? `You grew ${fmtMult(gr.mult)}${/[⁰¹²³⁴⁵⁶⁷⁸⁹]$/.test(fmtMult(gr.mult)) ? '' : '×'} — from ${fmtLen(gr.startH)} to ${fmtLen(gr.peakH)}` : `You stayed at ${fmtLen(gr.startH)}`}</b></div>` : ''; // ---- SCALE ---- fmtMult: 12 / 4,500 / 3.2 million / 1.2×10²⁷ instead of the raw number
+    $('e-stats').innerHTML = head + rows.map((x) => `<div${x[0] === 'Score' ? ' class="sc"' : ''}><span>${x[0]}</span><b>${x[1]}</b></div>`).join('') + `<div class="ab"><span>Abilities</span><b>${r.abilities.length ? r.abilities.join(' · ') : 'none'}</b></div>`;
+    this.showHud(false);
+  }
+}
+
+// ======================================================================
+// Menu
+// ======================================================================
+const seg = (name, opts, def, cls = '') => `<div class="seg ${cls}" data-name="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${String(v) === String(def) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+const pseg = (name, opts, def, cls = '') => `<div class="seg pick ${cls}" data-name="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${String(v) === String(def) ? 'on' : ''}"><canvas class="mpt" data-k="${v}" width="112" height="112" aria-hidden="true"></canvas><span>${l}</span></button>`).join('')}</div>`;   /* monster picker: portrait + name */
+const field = (label, html) => `<div class="fld"><label>${label}</label>${html}</div>`;
+const fmtX = (v) => (+v).toFixed(2).replace(/0$/, '') + '×';   // 1 -> '1.0×', 0.25 -> '0.25×'
+const rng = (id, min, max, step, val, lab = '') => `<div class="rvs">${lab ? `<span>${lab}</span>` : ''}<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><b id="${id}v">${fmtX(val)}</b></div>`;   // slider + live value
+const HEROES = [['deepmaw', 'Deepmaw'], ['gormaul', 'Gormaul'], ['skritch', 'Skritch'], ['ferrox', 'Ferrox']];   // every species is playable, and every species can be a rival
+const RIVALS = [['random', 'Random'], ...HEROES];
+const DIFFS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['brutal', 'Brutal']];
+const MOODS = [['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']];
+const TIMERS = [[300, '5:00'], [480, '8:00'], [720, '12:00'], [1200, '20:00'] /* ---- SCALE ---- */, [2400, '40:00'], [3600, '60:00'], [0, 'None']]; // duel match length; the default follows World scale (8:00 city, 40:00 planet, 60:00 cosmos): an 8-minute duel never leaves the first city
+const SOLO_TIMERS = [[1200, '20:00'], [1620, '27:00'], [2400, '40:00'], [3600, '60:00'], [5400, '90:00']]; // ---- CITY ---- + ---- SCALE ---- the bigger island takes the pace bot ~33 % longer (840 s -> 1120 s to devour 90 %); the ladder adds ~20 min of human-bot play on top, so the Solo limits run 20..90 min
+const REACH = [['city', 'Island only'], ['planet', 'To Earth'], ['cosmos', 'To the stars']]; // ---- SCALE ---- "World scale": how far the ladder goes
+const SIZES = [[0.75, 'Small'], [1, 'Medium'], [1.2, 'Large']];
+const DENS = [[0.7, 'Sparse'], [1, 'Normal'], [1.25, 'Dense']];
+
+export class Menu {
+  constructor(onStart) {
+    this.onStart = onStart; this.mode = 'duel'; this.root = $('menu'); this.free = { n: 2 }; this.surv = { n: 2 }; this.hero = 'deepmaw'; try { const h = localStorage.getItem('dm_hero'); if (h && HEROES.some((x) => x[0] === h)) this.hero = h; } catch (e) { /* private mode */ }
+    this.build(); this.select('duel');
+  }
+  build() {
+    $('modes').innerHTML = [['duel', 'DUEL', 'Rise. Outgrow. Swallow the rival monster whole.'], ['solo', 'SOLO FEAST', 'Devour the world before the clock runs out.'], ['free', 'FREE PLAY', 'Up to 3 rival monsters. Your rules.'], ['survival', 'SURVIVAL', 'You are human. Outlast the monsters.'], ['online', 'ONLINE DUEL', 'Play a friend on their own PC.']].map(([k, t, d]) => `<button class="mode" data-m="${k}"><i class="mi">${ICON[{ duel: 'skull', solo: 'clock', free: 'bite', survival: 'person', online: 'skull' }[k]]}</i><b>${t}</b><span>${d}</span></button>`).join('');
+    $('modes').querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => { this.select(b.dataset.m); this.ui(); }));
+    this.root.addEventListener('input', (e) => { const t = e.target; if (t && t.type === 'range') { const b = $(t.id + 'v'); if (b) b.textContent = fmtX(t.value); } });
+    this.root.addEventListener('click', (e) => { const b = e.target.closest('.seg button'); if (!b) return; const s = b.parentElement; s.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); this.ui(); if (s.dataset.name === 'n') { this.free.n = +b.dataset.v; this.renderFree(); } if (s.dataset.name === 'sn') { this.surv.n = +b.dataset.v; this.renderSurv(); } if (s.dataset.name === 'net') { this.netRole = b.dataset.v; this.select('online'); return; }
+      if (s.dataset.name === 'hero') { this.hero = b.dataset.v; if (this.onNet) this.onNet('hero'); try { localStorage.setItem('dm_hero', this.hero); } catch (e) { /* private mode */ } }
+      if (s.dataset.name === 'timer') this.timerTouched = true; else if (s.dataset.name === 'reach' && !this.timerTouched) { const want = this.mode === 'solo' ? ({ city: '1620', planet: '3600', cosmos: '5400' })[b.dataset.v] : (this.mode === 'duel' || this.mode === 'online') ? ({ city: '480', planet: '2400', cosmos: '3600' })[b.dataset.v] : (b.dataset.v === 'city' ? '1200' : '1800'), ts = this.root.querySelector('.seg[data-name="timer"]'); if (ts) ts.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === want)); } // ---- SCALE ---- solo / free time limit default: 20:00 for the city, 30:00 for the ladder
+    });
+  }
+  ui() { if (window.__dm && window.__dm.audio) { window.__dm.audio.init(); window.__dm.audio.play('ui', null, null, 0.6); } }
+  select(m) {
+    this.mode = m; this.timerTouched = false; $('modes').querySelectorAll('.mode').forEach((b) => b.classList.toggle('on', b.dataset.m === m)); const p = $('cfg');
+    if (m === 'online') { const host = (this.netRole || 'host') === 'host';
+      p.innerHTML = field('Online', seg('net', [['host', 'Host a match'], ['join', 'Join a match']], host ? 'host' : 'join')) + (host
+        ? field('Match code', '<div id="net-code" class="netcode">\u2026</div><div class="hint">Give this code to your friend. They pick ONLINE DUEL, then Join a match.</div>') + '<div id="net-status" class="netstat"></div>' + field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Match length', seg('timer', TIMERS, 1200)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">')
+        : field('Match code', '<input id="net-in" class="netin" placeholder="ABCD" maxlength="4" autocomplete="off" spellcheck="false">') + '<div id="net-status" class="netstat"></div>');
+    }
+    else if (m === 'duel') p.innerHTML = field('Rival', pseg('rival', RIVALS, 'random')) + field('Difficulty', seg('diff', DIFFS, 'normal')) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Match length', seg('timer', TIMERS, 3600)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">');
+    else if (m === 'survival') p.innerHTML = field('Monsters', seg('sn', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], this.surv.n)) + '<div id="srivals"></div>' + field('Survive for', seg('timer', [[180, '3:00'], [300, '5:00'], [480, '8:00'], [720, '12:00'], [1200, '20:00']], 300)) + field('Monster size at start', seg('msz', [[0.4, 'Small'], [1.2, 'Your size'], [3, 'Big'], [8, 'Huge']], 1.2)) + field('Monster growth', seg('mgr', [[1, 'Normal'], [2, 'Fast'], [4, 'Frenzy']], 2)) + field('Monsters are', seg('aggr', [[0.25, 'Wary'], [0.55, 'Hungry'], [0.9, 'Relentless']], 0.55)) + field('Your look', seg('look', [['hoodie', 'Hoodie'], ['jacket', 'Jacket'], ['hivis', 'Hi-vis'], ['suit', 'Office']], this.look || 'hoodie')) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">') + '<div class="hint">The monsters grow and fight each other. They only come for you if they see you: keep buildings between you and them until the clock runs out. Shift sprints, Space jumps, click or Q dives.</div>';
+    else if (m === 'solo') p.innerHTML = field('Time limit', seg('timer', SOLO_TIMERS, 5400)) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Island size', seg('size', SIZES, 1)) + field('City density', seg('dens', DENS, 1)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">');
+    else { p.innerHTML = field('Rival monsters', seg('n', [[0, '0'], [1, '1'], [2, '2'], [3, '3']], this.free.n)) + '<div id="frivals"></div>' + field('Time limit', seg('timer', [[0, 'None'], [300, '5:00'], [480, '8:00'], [900, '15:00'], [1200, '20:00'], [1800, '30:00'], [2700, '45:00'], [3600, '60:00']], 1800)) + field('Time of day', seg('mood', MOODS, 'day')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Island size', seg('size', SIZES, 1)) + field('City density', seg('dens', DENS, 1)) + field('Starting size', seg('start', [[0.05, 'Mite'], [0.1, 'Hatchling'], [0.4, 'Small'], [1.1, 'Person'], [5, 'Huge']], 0.1)) + field('Your growth speed', rng('growth', 0.25, 4, 0.25, 1)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'); this.renderFree(); }
+    if (m !== 'survival') p.insertAdjacentHTML('afterbegin', field('Your monster', pseg('hero', HEROES, this.hero))); else this.renderSurv();
+    const st = $('m-start'); if (st) st.textContent = m === 'survival' ? 'TRY TO SURVIVE' : m !== 'online' ? 'RISE FROM THE DEEP' : (this.netRole || 'host') === 'host' ? 'START MATCH' : 'JOIN MATCH';
+    if (this.onNet) this.onNet('mode');
+    fillPortraits(p);
+  }
+  renderSurv() {   /* SURVIVAL: one species picker per monster (choices survive a change of count) */
+    const box = $('srivals'); if (!box) return; const keep = {}; box.querySelectorAll('.seg[data-name]').forEach((s) => { const on = s.querySelector('.on'); if (on) keep[s.dataset.name] = on.dataset.v; });
+    let h = ''; for (let i = 0; i < this.surv.n; i++) h += `<div class="fld rv"><label>Monster ${i + 1}</label>${pseg('sp' + i, HEROES, keep['sp' + i] || HEROES[i % HEROES.length][0])}</div>`;
+    box.innerHTML = h; fillPortraits(box);
+  }
+  renderFree() {
+    const box = $('frivals'); if (!box) return; const pals = HEROES.map((x) => x[0]).filter((x) => x !== this.hero);   /* default rivals: the other three */
+    const keep = { seg: {}, rng: {} };   // survive a change of the rival count: remember every choice already made
+    box.querySelectorAll('.seg[data-name]').forEach((s) => { const on = s.querySelector('.on'); if (on) keep.seg[s.dataset.name] = on.dataset.v; });
+    box.querySelectorAll('input[type=range]').forEach((r) => { keep.rng[r.id] = r.value; });
+    const sv = (name, def) => (keep.seg[name] !== undefined ? keep.seg[name] : def), rv = (id, def) => (keep.rng[id] !== undefined ? keep.rng[id] : def);
+    let h = '';
+    if (this.free.n > 0) {
+      h += field('Rival start size', seg('rsz', [[0.5, 'Half'], [1, 'Same'], [2, 'Double'], [4, '4×']], sv('rsz', 1))) + field('Rival catch-up help', seg('rb', [[1, 'On'], [0, 'Off']], sv('rb', 1)) + '<div class="hint">On: a rival eases off when far ahead of you and hurries when far behind. Off: pure growth speed.</div>');
+    }
+    for (let i = 0; i < this.free.n; i++) h += `<div class="fld rv"><label>Rival ${i + 1}</label>${pseg('rp' + i, HEROES, sv('rp' + i, pals[i]))}${seg('rd' + i, DIFFS, sv('rd' + i, 'normal'), 'sm')}${rng('rg' + i, 0.25, 4, 0.25, rv('rg' + i, 1), 'Growth')}${rng('rs' + i, 0.5, 1.5, 0.05, rv('rs' + i, 1), 'Speed')}</div>`;
+    box.innerHTML = h; fillPortraits(box);
+  }
+  val(name, def) { const s = this.root.querySelector(`.seg[data-name="${name}"] .on`); return s ? s.dataset.v : def; }
+  cfg() {
+    const m = this.mode, seedT = ($('seed') && $('seed').value.trim()) || ''; const seed = seedT && !isNaN(+seedT) ? Math.abs(Math.floor(+seedT)) % 1000000 + 1 : 1 + Math.floor(Math.random() * 999999);
+    const cfg = { mode: m, seed, reach: this.val('reach', 'cosmos') /* ---- SCALE ---- */, mood: this.val('mood', 'sunset'), size: +this.val('size', 1), density: +this.val('dens', 1), timer: +this.val('timer', 480), military: +this.val('mil', 1) === 1, rivals: [], startR: START_R, growth: 1, hero: this.val('hero', this.hero || 'deepmaw') };
+    if (m === 'duel') { let pal = this.val('rival', 'random'); if (pal === 'random') { const o = HEROES.map((x) => x[0]).filter((x) => x !== cfg.hero); pal = o[Math.floor(Math.random() * o.length)]; } cfg.rivals = [{ pal, diff: this.val('diff', 'normal') }]; }
+    if (m === 'survival') { const aggr = +this.val('aggr', 0.55), diff = aggr < 0.4 ? 'easy' : aggr > 0.8 ? 'hard' : 'normal'; for (let i = 0; i < this.surv.n; i++) cfg.rivals.push({ pal: this.val('sp' + i, HEROES[i % HEROES.length][0]), diff, growth: 1, speed: 1, size: 1 }); cfg.startR = +this.val('msz', 1.2); cfg.aiGrowth = +this.val('mgr', 2); cfg.aggr = aggr; cfg.look = this.val('look', 'hoodie'); this.look = cfg.look; cfg.noCatchup = true; cfg.reach = 'city'; cfg.timer = +this.val('timer', 300); }
+    if (m === 'free') { const rsz = +this.val('rsz', 1), num = (id, d) => { const e = $(id); return e ? +e.value : d; }; for (let i = 0; i < this.free.n; i++) cfg.rivals.push({ pal: this.val('rp' + i, 'gormaul'), diff: this.val('rd' + i, 'normal'), growth: num('rg' + i, 1), speed: num('rs' + i, 1), size: rsz }); cfg.startR = +this.val('start', 0.1); cfg.growth = num('growth', 1); cfg.noCatchup = +this.val('rb', 1) === 0; }
+    return cfg;
+  }
+}

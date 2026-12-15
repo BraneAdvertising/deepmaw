@@ -1,0 +1,107 @@
+// IslesWorld: a sea whose only land is islands placed at a scale (js/tiers/mini.js). No height grid and no terrain mesh of its own: heights come from the islands.
+// The sea shader gets one coarse depth texture for the whole sea plus a fine depth layer for the ISL_MAX islands nearest to the hero (World.setIslands / setSea).
+// Every sea world is the previous world seen from higher up: `unit` is the length of one city metre in this world's units.
+import * as THREE from 'three';
+import { TierWorld } from '../tierworld.js';
+import { ISL_MAX } from '../world.js';
+import { LAYER, killIsland } from './mini.js';
+
+export class IslesWorld extends TierWorld {
+  constructor(seed, def, opts = {}) {
+    super(seed, def, opts);
+    this.unit = opts.unit ?? def.rStart / 120;
+    // the open sea's floor is the same number of LIVE units in every sea (the monster is 1.4 to 30 of them in each): a floor that shrank with the world's own unit
+    // turned the widest sea into a pale shallow once the monster outgrew it
+    this.uBase = this.unit; this.uRef = 30 * this.unit; this.allReach = true; this.isles = []; this.sea0 = -55 * this.unit; this.deep = -350; this.hg = null; this.R0 = this.limit; this.depthN = opts.depthN || 2048;
+    this.isleGroup = new THREE.Group(); this.slots = new Array(ISL_MAX).fill(null); this.layT = 0; this.fine = null;
+  }
+  *buildHeightsGen() { /* no grid */ }
+  // islands are looked up through a coarse grid (cells outside the grid clamp to its edge on both sides, so nothing is missed): heightAt is called for every drifting thing each frame
+  buildGrid() {
+    const G = (this.gN = 64), L = this.isles; let E = this.limit || 1; for (const o of L) E = Math.max(E, Math.abs(o.cx) + o.ext, Math.abs(o.cz) + o.ext);
+    this.gE = E; this.gK = G / (2 * E); const g = (this.grid = new Array(G * G).fill(null)), ix = (v) => { const i = ((v + E) * this.gK) | 0; return i < 0 ? 0 : i >= G ? G - 1 : i; };
+    for (const o of L) { if (o.dead) continue; const i0 = ix(o.cx - o.ext), i1 = ix(o.cx + o.ext), j0 = ix(o.cz - o.ext), j1 = ix(o.cz + o.ext); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) (g[j * G + i] || (g[j * G + i] = [])).push(o); }
+    this.gDirty = false;
+  }
+  heightAt(x, z) {
+    if (this.gDirty !== false) this.buildGrid();
+    const G = this.gN, E = this.gE, K = this.gK; let i = ((x + E) * K) | 0, j = ((z + E) * K) | 0; if (i < 0) i = 0; else if (i >= G) i = G - 1; if (j < 0) j = 0; else if (j >= G) j = G - 1;
+    const L = this.grid[j * G + i]; let h = this.sea0; if (L) for (let n = 0; n < L.length; n++) { const o = L[n]; if (o.dead) continue; const t = o.h(x, z); if (t > h) h = t; }
+    return h;
+  }
+  rawHeight(x, z) { return this.heightAt(x, z); }
+  slopeAt(x, z) { const e = 8 * this.unit; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
+  coastR() { return this.limit; }
+  inlandDist(x, z) { return this.heightAt(x, z) > 0.3 * this.unit ? 1 : -1; }
+  isLand(x, z) { return this.heightAt(x, z) > 0.3 * this.unit; }
+  *buildTerrainGen() { this.terrainMeshes = []; this.terrainTiles = []; }
+  *paintMacro() { /* no macro texture */ }
+  *buildWaterGen(group) { this.noDepth = true; yield* super.buildWaterGen(group); group.add(this.isleGroup); }
+
+  addIsle(isl) { isl.slot = -1; this.gDirty = true; this.isles.push(isl); if (isl.group) this.isleGroup.add(isl.group); return isl; }
+  /** after every island is placed: the layer texture (filled by updateLayers) and the coarse depth texture of the whole sea */
+  finishIsles() {
+    const L = LAYER, data = (this.layerData = new Uint16Array(L * L * ISL_MAX)); data.fill(THREE.DataUtils.toHalfFloat(-60));
+    const tex = (this.islTex = new THREE.DataArrayTexture(data, L, L, ISL_MAX)); tex.format = THREE.RedFormat; tex.type = THREE.HalfFloatType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
+    const N = this.depthN, E = (this.depthE = this.E + 10), d = (this.depthData = new Uint16Array(N * N)), sea = THREE.DataUtils.toHalfFloat(this.deep); d.fill(sea);
+    for (const o of this.isles) if (!o.fine) this.stampDepth(o, false);
+    const dt = (this.depthTex = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.HalfFloatType)); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.wrapS = dt.wrapT = THREE.ClampToEdgeWrapping; dt.needsUpdate = true;
+    this.setSea(dt, E, 1); this.updateLayers(0, 0, true);
+  }
+  stampDepth(o, clear) { this.stampInto(this, o, clear, 1); const I = this.inner; if (I && Math.abs(o.cx) - o.ext < I.depthE && Math.abs(o.cz) - o.ext < I.depthE) { this.stampInto(I, o, clear, I.vs); I.tex.needsUpdate = true; } }
+  stampInto(T, o, clear, vs) {
+    const N = T.depthN, E = T.depthE, d = T.depthData, deep = this.deep / vs, sea = THREE.DataUtils.toHalfFloat(deep), tx = (v) => Math.round(((v + E) / (2 * E)) * (N - 1));
+    const i0 = Math.max(0, tx(o.cx - o.ext)), i1 = Math.min(N - 1, tx(o.cx + o.ext)), j0 = Math.max(0, tx(o.cz - o.ext)), j1 = Math.min(N - 1, tx(o.cz + o.ext));
+    for (let j = j0; j <= j1; j++) { const z = -E + (j / (N - 1)) * 2 * E; for (let i = i0; i <= i1; i++) { if (clear) { d[j * N + i] = sea; continue; } const h = o.hw(-E + (i / (N - 1)) * 2 * E, z) / vs; if (h > deep) d[j * N + i] = THREE.DataUtils.toHalfFloat(Math.max(h, THREE.DataUtils.fromHalfFloat(d[j * N + i]))); } }
+  }
+  /** the sea this one grew out of keeps its own (finer) depth texture for the islands that came along: `from` is that world, K the scale between the two */
+  adoptInner(from, K) { if (!from.depthTex || !this.waterMat) return; this.inner = { tex: from.depthTex, depthData: from.depthData, depthN: from.depthN, depthE: from.depthE * K, vs: K }; this.setSea(from.depthTex, from.depthE, K, 3); }
+  /** the fine depth layers follow the hero: the ISL_MAX nearest islands (by distance to their shore). Called a few times a second; uploads only the layers that changed. */
+  updateLayers(px, pz, force) {
+    if (!this.islTex) return false; const cand = [];
+    for (const o of this.isles) { if (o.dead || o.fine || !o.depth) continue; o._d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; cand.push(o); }
+    cand.sort((a, b) => a._d - b._d); const want = cand.slice(0, ISL_MAX), S = this.slots; let ch = !!force;
+    for (let i = 0; i < ISL_MAX; i++) { const o = S[i]; if (o && (o.dead || o.fine || !want.includes(o))) { o.slot = -1; S[i] = null; ch = true; } }
+    const L = LAYER, tex = this.islTex;
+    for (const o of want) {
+      if (o.slot >= 0) continue; const i = S.indexOf(null); if (i < 0) break; S[i] = o; o.slot = i; this.layerData.set(o.depth, i * L * L); ch = true;
+      if (tex.addLayerUpdate) tex.addLayerUpdate(i); tex.needsUpdate = true;
+    }
+    if (ch) this.pushIslands(); return ch;
+  }
+  slotList() { return this.slots.map((o) => (o ? { cx: o.cx, cz: o.cz, rot: o.rot, k: o.k, E: o.E, on: !o.dead } : { cx: 0, cz: 0, rot: 0, k: 1, E: 1, on: false })); }
+  /** write the layer uniforms into a water material: this world's own, or (f = 1 / K) the smaller world's that shows these islands on its horizon before it grows into this one */
+  pushIslands(target = this, f = 1) { if (target.waterMat) target.setIslands(this.islTex, this.slotList(), f); }
+  /** the island the hero grew up on keeps the city world's own depth texture (finer than a layer) */
+  adoptFine(isl, tex, ext) { const U = this.waterMat.uniforms; this.fine = { isl, tex }; isl.fine = true; U.uDepthTex.value = tex; U.uExt.value = ext * isl.k; U.uDepthK.value = isl.k; }
+  dropFine() { const f = this.fine; if (!f) return; this.fine = null; f.isl.fine = false; const U = this.waterMat.uniforms; U.uExt.value = 0; if (!f.isl.dead && this.depthData) { this.stampDepth(f.isl, false); this.depthTex.needsUpdate = true; } }
+  /** islands whose shore is beyond the fog are not drawn */
+  cullIsles(px, pz, fogFar, R = 0) {
+    const arm = 4 * R;
+    for (const o of this.isles) {
+      if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = d - o.rad * 0.3 < fogFar; if (!o.group.visible) continue;
+      if (o.bldLo || o.detail) this.lodIsle(o, Math.max(0, d) + arm);
+      if (o.kids) for (const t of o.kids) if (!t.dead) this.lodIsle(t, Math.max(0, Math.hypot(t.wx - px, t.wz - pz) - t.rad) + arm);
+    }
+  }
+  /** a city by its size on screen: 0 the real thing (full shells, trees, the retained city's own meshes), 1 one box per building, 2 only its ground */
+  lodIsle(o, d) {
+    if (o.home && !o.detail) return;   // the island the hero still lives on (its real meshes arrive at the swap)
+    const l = d < 14 * o.rad ? 0 : d < 240 * o.rad ? 1 : 2; if (o.lod === l) return; o.lod = l;
+    if (o.bld) o.bld.visible = l === 0; if (o.detail) o.detail.visible = l === 0; if (o.bldLo) o.bldLo.visible = l === 1; if (o.ground) o.ground.visible = l < 2;
+    if (o.decor) for (const m of o.decor) m.visible = l === 0;
+  }
+  update(dt, time, camera, focus, focusR, quality = 1) {
+    super.update(dt, time, camera, focus, focusR, quality);
+    this.layT -= dt; if (this.layT <= 0) { this.layT = 0.4; this.updateLayers(focus.x, focus.z); this.cullIsles(focus.x, focus.z, this.fogFar || 1e9, focusR || 0); }
+  }
+  /** an island leaves the world (grabbed whole): no height and no shoreline from now on; its meshes live on until dropIsle (they fly into the mouth) */
+  takeIsle(isl) {
+    if (isl.dead) return; if (this.fine && this.fine.isl === isl) { this.fine = null; isl.fine = false; this.waterMat.uniforms.uExt.value = 0; }
+    isl.dead = true;
+    if (this.depthData) { this.stampDepth(isl, true); for (const o of this.isles) if (!o.dead && !o.fine && o !== isl && Math.hypot(o.cx - isl.cx, o.cz - isl.cz) < o.ext + isl.ext) this.stampDepth(o, false); this.depthTex.needsUpdate = true; }
+    this.updateLayers(isl.cx, isl.cz, true);
+  }
+  dropIsle(isl) { this.takeIsle(isl); killIsland(isl); }
+  textures() { const a = []; if (this.islTex) a.push(this.islTex); if (this.depthTex) a.push(this.depthTex); if (this.inner) a.push(this.inner.tex); if (this.mats) { const m = this.mats; for (const t of [m.atlas.map, m.atlas.emissive, m.atlas.orm, m.ground.map, m.terrain.map]) if (t) a.push(t); } return a; }
+}

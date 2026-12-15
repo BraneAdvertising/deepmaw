@@ -1,0 +1,538 @@
+import * as THREE from 'three';
+import { RNG, clamp, hash3 } from './util.js';
+import { TILE, tileUV } from './textures.js';
+import { LO } from './model_fx.js';
+
+// ------------------------------------------------------------------
+// A destructible voxel building with full interiors.
+// cell = 3m x 3m x 3m.  Each cell has a floor slab (bottom), up to 4 edge walls, optional roof cap.
+// ------------------------------------------------------------------
+export const CELL = 3, FH = 3, SLAB = 0.25, ROOFT = 0.3, WT = 0.25, SEC = 4; // SEC = floors per mesh section
+export const F_REAL = 8;      // ---- CITY ---- floors (2 sections) that always get the full interior mesh; higher sections are a merged exterior SHELL until a cell of them is removed (see Building.dirtySec)
+export const SHELL = 99;      // pseudo section index used by City's build queue for the merged shell mesh of a building
+export const CELL_MASS = 5.2; // mass of one building cell
+export const CELL_SIZE = 2.4; // characteristic eat size of a single cell
+const T_OPEN = 0, T_INT = 1, T_WIN = 2, T_SOLID = 3, T_CURT = 4, T_SHOP = 5, T_DOOR = 6;
+const OWN_LOW = 128; // wall owned by the lower-index cell
+export const STAIR_W = 3, STAIR_D = 2;
+
+const FACADE = {
+  concrete: { win: [TILE.WIN, TILE.WIN_L], wide: [TILE.WIDE, TILE.WIDE_L], plain: TILE.EXT },
+  brick: { win: [TILE.BRICKWIN, TILE.BRICKWIN_L], wide: [TILE.BRICKWIN, TILE.BRICKWIN_L], plain: TILE.BRICK },
+  siding: { win: [TILE.SIDING_WIN, TILE.SIDING_WIN_L], wide: [TILE.SIDING_WIN, TILE.SIDING_WIN_L], plain: TILE.SIDING },
+  // ---- CITY ---- facade families (district identity): tinted curtain walls, ribbon windows, punched concrete, art-deco piers, stone
+  glassG: { win: [TILE.WIN, TILE.WIN_L], wide: [TILE.WIDE, TILE.WIDE_L], plain: TILE.EXT, curt: [TILE.CURT_G, TILE.CURT_G_L] },
+  glassB: { win: [TILE.WIN, TILE.WIN_L], wide: [TILE.WIDE, TILE.WIDE_L], plain: TILE.EXT, curt: [TILE.CURT_B, TILE.CURT_B_L] },
+  ribbon: { win: [TILE.RIBBON, TILE.RIBBON_L], wide: [TILE.RIBBON, TILE.RIBBON_L], plain: TILE.EXT, curt: [TILE.RIBBON, TILE.RIBBON_L] },
+  punch: { win: [TILE.PUNCH, TILE.PUNCH_L], wide: [TILE.PUNCH, TILE.PUNCH_L], plain: TILE.EXT, curt: [TILE.PUNCH, TILE.PUNCH_L] },
+  deco: { win: [TILE.PIER, TILE.PIER_L], wide: [TILE.PIER, TILE.PIER_L], plain: TILE.EXT, curt: [TILE.PIER, TILE.PIER_L] },
+  stone: { win: [TILE.STONE, TILE.STONE_L], wide: [TILE.STONE, TILE.STONE_L], plain: TILE.EXT, curt: [TILE.STONE, TILE.STONE_L] },
+};
+const SHOPS = [[TILE.SHOP, TILE.SHOP_L], [TILE.SHOP2, TILE.SHOP2_L], [TILE.SHOP3, TILE.SHOP3_L]];
+
+const _c = new THREE.Color();
+const tmpCol = (h, s = 1) => { _c.set(h); return [_c.r * s, _c.g * s, _c.b * s]; };
+
+// ---- CITY ---- growable typed-array mesh writer (replaces push(...spread) arrays); one shared scratch instance, sliced on finish
+const _uvc = [];
+const uvOf = (t) => _uvc[t] || (_uvc[t] = tileUV(t));
+class MeshW {
+  constructor(cap = 4096) { this.cap = cap; this.vc = 0; this.ic = 0; this.P = new Float32Array(cap * 3); this.N = new Float32Array(cap * 3); this.U = new Float32Array(cap * 2); this.C = new Float32Array(cap * 3); this.I = new Uint32Array(cap * 1.5); this.a0 = 1; this.a1 = 1; }
+  reset() { this.vc = 0; this.ic = 0; this.a0 = this.a1 = 1; }
+  grow() {
+    const c = this.cap * 2, f = (a, n, T) => { const b = new T(c * n); b.set(a); return b; };
+    this.P = f(this.P, 3, Float32Array); this.N = f(this.N, 3, Float32Array); this.U = f(this.U, 2, Float32Array); this.C = f(this.C, 3, Float32Array); this.I = f(this.I, 1.5, Uint32Array); this.cap = c;
+  }
+  // quad with per-vertex vertical AO factors: vertices 0,1 are the lower edge (a0), 2,3 the upper edge (a1)
+  q(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, tile, r, g, b) {
+    if (this.vc + 4 > this.cap) this.grow();
+    const v = this.vc, P = this.P, N = this.N, C = this.C, U = this.U, I = this.I, uv = uvOf(tile), a0 = this.a0, a1 = this.a1;
+    let o = v * 3;
+    P[o] = ax; P[o + 1] = ay; P[o + 2] = az; P[o + 3] = bx; P[o + 4] = by; P[o + 5] = bz; P[o + 6] = cx; P[o + 7] = cy; P[o + 8] = cz; P[o + 9] = dx; P[o + 10] = dy; P[o + 11] = dz;
+    for (let i = 0; i < 4; i++) { const t = o + i * 3, f = i < 2 ? a0 : a1; N[t] = nx; N[t + 1] = ny; N[t + 2] = nz; C[t] = r * f; C[t + 1] = g * f; C[t + 2] = b * f; }
+    o = v * 2; U[o] = uv[0]; U[o + 1] = uv[1]; U[o + 2] = uv[2]; U[o + 3] = uv[1]; U[o + 4] = uv[2]; U[o + 5] = uv[3]; U[o + 6] = uv[0]; U[o + 7] = uv[3];
+    o = this.ic; I[o] = v; I[o + 1] = v + 1; I[o + 2] = v + 2; I[o + 3] = v; I[o + 4] = v + 2; I[o + 5] = v + 3;
+    this.vc = v + 4; this.ic = o + 6;
+  }
+  finish() {
+    const v = this.vc, n = this.ic; const P = this.P.slice(0, v * 3), N = this.N.slice(0, v * 3), U = this.U.slice(0, v * 2), C = this.C.slice(0, v * 3);
+    const I = v > 65000 ? this.I.slice(0, n) : Uint16Array.from(this.I.subarray(0, n)); return { P, N, U, C, I, vc: v };
+  }
+}
+const _w = new MeshW();
+
+export class Building {
+  constructor(o) {
+    Object.assign(this, o); // id,x0,z0,baseY,nx,nz,ny,style,seed,facade,front,wallCol,roofCol,pitched,palette
+    // ---- MODELS ---- no two neighbours share a paint batch: brightness and a slight warm / cool shift per building (the varied colour is the building's colour for debris and miniatures too)
+    if (this.wallCol != null && !o.exactCol) { const h = hash3(this.id * 13 + 5, 3, 7), t = hash3(this.id * 13 + 5, 9, 2) - 0.5, k = 0.86 + 0.24 * h; _c.set(this.wallCol); this.wallCol = _c.setRGB(Math.min(1, _c.r * k * (1 + t * 0.09)), Math.min(1, _c.g * k), Math.min(1, _c.b * k * (1 - t * 0.09))).getHex(); }
+    if (this.roofCol != null && !o.exactCol) { const k = 0.8 + 0.4 * hash3(this.id * 13 + 5, 4, 1); _c.set(this.roofCol); this.roofCol = _c.setRGB(Math.min(1, _c.r * k), Math.min(1, _c.g * k), Math.min(1, _c.b * k)).getHex(); }
+    const n = this.nx * this.nz * this.ny;
+    this.cells = new Uint8Array(n).fill(1);
+    this.slab = new Uint8Array(n).fill(1);   // bit0 floor slab, bit1 roof cap
+    this.ftile = new Uint8Array(n).fill(TILE.WOOD);
+    this.wx = new Uint8Array((this.nx + 1) * this.nz * this.ny);
+    this.wz = new Uint8Array(this.nx * (this.nz + 1) * this.ny);
+    this.rooms = []; // per floor [{x0,z0,x1,z1,type}]
+    this.count = n; this.initialCount = n;
+    this.stair = null;
+    this.sections = Math.ceil(this.ny / SEC); this.meshes = new Array(this.sections + 1).fill(null); this.dirty = new Set(); this.furn = null; // meshes[sections] = merged exterior SHELL of the not-yet-exposed upper sections (---- CITY ----)
+    this.full = new Uint8Array(this.sections); for (let q = 0; q < this.sections; q++) this.full[q] = q * SEC < F_REAL ? 1 : 0;   // 1 = section has the full interior mesh
+    this.touched = new Uint8Array(this.sections); this.furnDone = new Uint8Array(this.ny); this.shellDirty = false; this.nShell = 0; for (let q = 0; q < this.sections; q++) if (!this.full[q]) this.nShell++;
+    this.eatenFurn = new Set(); this.supportDirty = false; this.activeFloors = 0; this.entities = [];
+    this.x1 = this.x0 + this.nx * CELL; this.z1 = this.z0 + this.nz * CELL; this.topY = this.baseY + this.ny * FH + (this.pitched ? this.ridgeH : ROOFT + 1);
+    this.cx = (this.x0 + this.x1) / 2; this.cz = (this.z0 + this.z1) / 2; this.rad = Math.hypot(this.nx, this.nz) * CELL * 0.5;
+    this.footMask = null;
+  }
+  ci(x, y, z) { return (y * this.nz + z) * this.nx + x; }
+  wxi(i, y, z) { return (y * this.nz + z) * (this.nx + 1) + i; }
+  wzi(x, y, j) { return (y * (this.nz + 1) + j) * this.nx + x; }
+  has(x, y, z) { return x >= 0 && z >= 0 && y >= 0 && x < this.nx && z < this.nz && y < this.ny && this.cells[(y * this.nz + z) * this.nx + x] === 1; }
+
+  // ---------------- layout generation ----------------
+  generate() {
+    const { nx, nz, ny } = this; const rng = new RNG(this.seed);
+    // footprint rect per floor (profile: setbacks / taper / twist / podium for landmark towers)
+    const foot = this.makeFoot(); this.foot = foot;
+    for (let y = 0; y < ny; y++) { const [a, b, c, d] = foot[y]; for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) if (x < a || x >= c || z < b || z >= d) { const k = this.ci(x, y, z); this.cells[k] = 0; this.slab[k] = 0; this.count--; } }
+    this.initialCount = this.count;
+    // stairs run through the cells that are inside the footprint of every floor they serve (stairNy floors; all of them for ordinary buildings)
+    this.stairNy = 0;
+    if (ny > 1 && nx >= 4 && nz >= 3) {
+      let ia = 0, ib = 0, ic = nx, id = nz, k = 0;
+      for (let y = 0; y < ny; y++) { const f = foot[y]; const na = Math.max(ia, f[0]), nb = Math.max(ib, f[1]), nc = Math.min(ic, f[2]), nd = Math.min(id, f[3]); if (nc - na < STAIR_W + (y ? 1 : 0) || nd - nb < STAIR_D + 1 && y) break; ia = na; ib = nb; ic = nc; id = nd; k = y + 1; }
+      if (k >= 2) { this.stairNy = k; this.stair = { x: ia, z: ib }; }
+    }
+    // caps (roof) where the cell above is absent
+    for (let y = 0; y < ny; y++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const k = this.ci(x, y, z); if (this.cells[k] && (y === ny - 1 || !this.cells[this.ci(x, y + 1, z)])) this.slab[k] |= 2; }
+    // exterior edges
+    const ext = (y, side, rngv) => {
+      const st = this.style; let t = T_WIN;
+      if (st === 'skyscraper' || st === 'office') t = T_CURT; else if (st === 'warehouse' || st === 'industrial') t = rngv < 0.78 ? T_SOLID : T_WIN; else if (st === 'house') t = rngv < 0.12 ? T_SOLID : T_WIN; else if (st === 'stand') t = rngv < 0.72 ? T_SOLID : T_WIN; else t = rngv < 0.08 ? T_SOLID : T_WIN;
+      if (y === 0 && (st === 'shop' || st === 'office' || st === 'skyscraper' || st === 'apartment' || st === 'station') && side === this.front) t = T_SHOP;
+      return t;
+    };
+    for (let y = 0; y < ny; y++) {
+      for (let z = 0; z < nz; z++) for (let i = 0; i <= nx; i++) {
+        const a = this.has(i - 1, y, z), b = this.has(i, y, z); if (a === b) continue;
+        const side = a ? 1 : 3; // wall faces +x (side 1) if lower cell present else -x (3)
+        this.wx[this.wxi(i, y, z)] = ext(y, side, rng.next()) | (a ? OWN_LOW : 0);
+      }
+      for (let x = 0; x < nx; x++) for (let j = 0; j <= nz; j++) {
+        const a = this.has(x, y, j - 1), b = this.has(x, y, j); if (a === b) continue;
+        const side = a ? 2 : 0;
+        this.wz[this.wzi(x, y, j)] = ext(y, side, rng.next()) | (a ? OWN_LOW : 0);
+      }
+    }
+    // interior rooms
+    const tallTemplate = ny > 4;
+    let tmpl = null;
+    for (let y = 0; y < ny; y++) {
+      const [x0, z0, x1, z1] = foot[y];
+      const open = y === 0 && (this.style === 'skyscraper' || this.style === 'office' || this.style === 'warehouse' || this.style === 'industrial' || this.style === 'shop' || this.style === 'station' || this.style === 'stand');
+      let rooms;
+      if (tallTemplate && y >= 1 && tmpl && foot[y].join() === tmpl.foot) { rooms = tmpl.rooms.map((r) => ({ ...r })); this.copyWalls(tmpl.y, y); }
+      else {
+        const r2 = new RNG(this.seed * 7 + y * 131);
+        rooms = []; const maxA = open ? 70 : this.style === 'house' ? 16 : 26;
+        this.bsp(y, x0, z0, x1, z1, r2, rooms, maxA, 0);
+        if (tallTemplate && y >= 1) tmpl = { y, rooms, foot: foot[y].join() };
+      }
+      this.rooms.push(rooms);
+      for (const r of rooms) { r.type = r.type || this.roomType(y, r, rng); for (let z = r.z0; z < r.z1; z++) for (let x = r.x0; x < r.x1; x++) this.ftile[this.ci(x, y, z)] = this.floorTileFor(r.type); }
+    }
+    // stairs overrides
+    if (this.stair) this.carveStairs();
+    // doors on ground floor front side
+    this.carveDoors(rng);
+    return this;
+  }
+  // per-floor footprint rects [x0,z0,x1,z1] in cells (not necessarily nested). profile 'box' = the original look (two setbacks for tall buildings)
+  makeFoot() {
+    const { nx, nz, ny } = this, prof = this.profile || 'box', foot = [], mn = Math.min(nx, nz);
+    const inset = (i) => [i, i, nx - i, nz - i];
+    if (prof === 'taper' && mn >= 10 && ny >= 16) {
+      const maxI = Math.floor((mn - 6) / 2);
+      for (let y = 0; y < ny; y++) foot.push(inset(Math.min(maxI, Math.floor(maxI * Math.pow(y / ny, 1.35) + 0.0001))));
+    } else if (prof === 'stepped' && mn >= 12 && ny >= 18) {
+      for (let y = 0; y < ny; y++) { const f = y / ny; foot.push(inset(f < 0.3 ? 0 : f < 0.52 ? 1 : f < 0.72 ? 2 : f < 0.88 ? 3 : 4)); }
+    } else if (prof === 'podium' && mn >= 10 && ny >= 8) {
+      for (let y = 0; y < ny; y++) foot.push(inset(y < 3 ? 0 : 2));
+    } else if (prof === 'twist' && mn >= 9 && ny >= 14) {
+      for (let y = 0; y < ny; y++) { const a = y * 0.23 + (this.seed % 7); const ox = Math.round(Math.sin(a) * 1.5), oz = Math.round(Math.cos(a) * 1.5); foot.push([Math.max(0, 1 + ox), Math.max(0, 1 + oz), nx - 1 + Math.min(0, ox), nz - 1 + Math.min(0, oz)]); }
+    } else if (prof === 'crown' && mn >= 8 && ny >= 10) {
+      for (let y = 0; y < ny; y++) foot.push(inset(y >= ny - 3 ? 1 : 0));
+    } else {
+      const inset1 = ny >= 14 && nx >= 8 && nz >= 8 ? Math.floor(ny * 0.62) : ny, inset2 = ny >= 24 && nx >= 10 && nz >= 10 ? Math.floor(ny * 0.84) : ny;
+      for (let y = 0; y < ny; y++) foot.push(inset(y >= inset2 ? 2 : y >= inset1 ? 1 : 0));
+    }
+    return foot;
+  }
+  copyWalls(from, to) {
+    const { nx, nz } = this;
+    for (let z = 0; z < nz; z++) for (let i = 0; i <= nx; i++) { const a = this.wx[this.wxi(i, from, z)], k = this.wxi(i, to, z); if (!this.wx[k]) this.wx[k] = a; else if ((this.wx[k] & 127) === T_INT || (a & 127) === T_INT) this.wx[k] = a; }
+    for (let x = 0; x < nx; x++) for (let j = 0; j <= nz; j++) { const a = this.wz[this.wzi(x, from, j)], k = this.wzi(x, to, j); if (!this.wz[k]) this.wz[k] = a; else if ((this.wz[k] & 127) === T_INT || (a & 127) === T_INT) this.wz[k] = a; }
+  }
+  roomType(y, r, rng) {
+    const st = this.style, area = (r.x1 - r.x0) * (r.z1 - r.z0);
+    if (st === 'house') { if (y === 0) return rng.pick(['living', 'kitchen', 'living', 'dining', 'bath']); return rng.pick(['bedroom', 'bedroom', 'bath', 'bedroom']); }
+    if (st === 'apartment') return rng.pick(['living', 'bedroom', 'kitchen', 'bedroom', 'bath', 'living']);
+    if (st === 'shop') return y === 0 ? 'shop' : rng.pick(['office', 'storage']);
+    if (st === 'warehouse' || st === 'industrial') return rng.pick(['warehouse', 'warehouse', 'storage']);
+    if (st === 'stand') return rng.pick(['storage', 'storage', 'shop']);
+    if (st === 'station') return y === 0 ? 'lobby' : rng.pick(['office', 'office', 'meeting']);
+    if (st === 'skyscraper' || st === 'office') return y === 0 ? 'lobby' : rng.pick(['office', 'office', 'office', 'meeting', 'office']);
+    return 'office';
+  }
+  floorTileFor(t) { return t === 'kitchen' || t === 'bath' || t === 'lobby' ? TILE.TILEF : t === 'office' || t === 'meeting' || t === 'storage' ? TILE.CARPET : t === 'warehouse' || t === 'shop' ? TILE.CONC : TILE.WOOD; }
+  bsp(y, x0, z0, x1, z1, rng, out, maxA, depth) {
+    const w = x1 - x0, h = z1 - z0, minW = 2;
+    const can = (w >= minW * 2) || (h >= minW * 2);
+    if (can && (w * h > maxA || (depth < 1 && rng.chance(0.7)) || (depth < 3 && rng.chance(0.25)))) {
+      const splitX = w >= h ? w >= minW * 2 : !(h >= minW * 2);
+      if (splitX) {
+        const s = rng.int(x0 + minW, x1 - minW); for (let z = z0; z < z1; z++) this.wx[this.wxi(s, y, z)] = T_INT;
+        const door = rng.int(z0, z1 - 1); this.wx[this.wxi(s, y, door)] = T_DOOR;
+        this.bsp(y, x0, z0, s, z1, rng, out, maxA, depth + 1); this.bsp(y, s, z0, x1, z1, rng, out, maxA, depth + 1);
+      } else {
+        const s = rng.int(z0 + minW, z1 - minW); for (let x = x0; x < x1; x++) this.wz[this.wzi(x, y, s)] = T_INT;
+        const door = rng.int(x0, x1 - 1); this.wz[this.wzi(door, y, s)] = T_DOOR;
+        this.bsp(y, x0, z0, x1, s, rng, out, maxA, depth + 1); this.bsp(y, x0, s, x1, z1, rng, out, maxA, depth + 1);
+      }
+    } else out.push({ x0, z0, x1, z1 });
+  }
+  carveStairs() {
+    const { nx, nz } = this, ny = this.stairNy; const sx = this.stair.x, sz = this.stair.z;
+    for (let y = 0; y < ny; y++) {
+      for (let k = 0; k < STAIR_D; k++) for (let i = 1; i <= STAIR_W; i++) { // walls between stair cells, plus the east boundary
+        const e = this.wxi(sx + i, y, sz + k); if (i < STAIR_W) { this.wx[e] = T_OPEN; } else if (sx + i < nx) this.wx[e] = T_INT;
+      }
+      for (let c = 0; c < STAIR_W; c++) { // between rows inside, and south boundary
+        const e1 = this.wzi(sx + c, y, sz + 1); this.wz[e1] = T_OPEN;
+        const e2 = this.wzi(sx + c, y, sz + STAIR_D); if (sz + STAIR_D < nz) this.wz[e2] = c < STAIR_W - 1 ? T_OPEN : T_INT;
+      }
+      if (y >= 1) for (let k = 0; k < STAIR_D; k++) for (let c = 0; c < STAIR_W - 1; c++) this.slab[this.ci(sx + c, y, sz + k)] &= ~1;
+    }
+  }
+  carveDoors(rng) {
+    const { nx, nz } = this; const f = this.front; const big = this.style === 'warehouse' || this.style === 'industrial' || this.style === 'skyscraper' || this.style === 'office';
+    const n = f === 0 || f === 2 ? nx : nz; const a = Math.floor(n / 2) - (big ? 0 : 0); const doors = [a]; if (n >= 7) doors.push(rng.int(1, n - 2));
+    const so = this.stair ? this.stair.x : -1;
+    for (const d of doors) {
+      let dd = clamp(d, 0, n - 1);
+      if (f === 0) { const e = this.wzi(dd, 0, 0); if (this.wz[e]) this.wz[e] = T_DOOR | (this.wz[e] & OWN_LOW); }
+      else if (f === 2) { const e = this.wzi(dd, 0, nz); if (this.wz[e]) this.wz[e] = T_DOOR | (this.wz[e] & OWN_LOW); }
+      else if (f === 3) { const e = this.wxi(0, 0, dd); if (this.wx[e]) this.wx[e] = T_DOOR | (this.wx[e] & OWN_LOW); }
+      else { const e = this.wxi(nx, 0, dd); if (this.wx[e]) this.wx[e] = T_DOOR | (this.wx[e] & OWN_LOW); }
+    }
+  }
+
+  // ---------------- walkable surfaces ----------------
+  // returns the highest walkable surface height <= feetY+step at world (x,z), or -Infinity
+  surfaceAt(x, z, feetY, step) {
+    const lx = x - this.x0, lz = z - this.z0; if (lx < 0 || lz < 0 || lx >= this.nx * CELL || lz >= this.nz * CELL) return -Infinity;
+    const cx = (lx / CELL) | 0, cz = (lz / CELL) | 0; let best = -Infinity; const lim = feetY + step;
+    const fy = (feetY - this.baseY) / FH; const f0 = clamp(Math.floor(fy) - 1, 0, this.ny - 1), f1 = clamp(Math.floor(fy) + 2, 0, this.ny - 1);
+    for (let y = f0; y <= f1; y++) {
+      const k = this.ci(cx, y, cz); if (!this.cells[k]) continue;
+      const fl = this.baseY + y * FH;
+      if (this.slab[k] & 1) { const h = fl + SLAB; if (h <= lim && h > best) best = h; }
+      if ((this.slab[k] & 2) && !this.pitched) { const h = fl + FH + ROOFT; if (h <= lim && h > best) best = h; }
+      if (this.stair && y < this.stairNy - 1) {
+        const s = this.stair, rx = lx - s.x * CELL, rz = lz - s.z * CELL;
+        if (rx >= 0 && rz >= 0 && rx < STAIR_W * CELL && rz < STAIR_D * CELL) {
+          const base = fl + SLAB; let h;
+          if (rx >= 2 * CELL) h = base + FH / 2; else if (rz < CELL) h = base + (rx / (2 * CELL)) * (FH / 2); else h = base + FH / 2 + ((2 * CELL - rx) / (2 * CELL)) * (FH / 2);
+          if (h <= lim && h > best) best = h;
+        }
+      }
+    }
+    return best;
+  }
+
+  // ---------------- wall collision for small monsters (circle in XZ, y-range) ----------------
+  collide(p, r, y0, y1) {
+    // p: {x,z} mutated; returns true if pushed
+    const lx = p.x - this.x0, lz = p.z - this.z0; if (lx < -r - 1 || lz < -r - 1 || lx > this.nx * CELL + r + 1 || lz > this.nz * CELL + r + 1) return false;
+    let pushed = false; const fa = clamp(Math.floor((y0 - this.baseY) / FH), 0, this.ny - 1), fb = clamp(Math.floor((y1 - this.baseY) / FH), 0, this.ny - 1);
+    const ia = Math.max(0, Math.floor((lx - r) / CELL)), ib = Math.min(this.nx, Math.floor((lx + r) / CELL) + 1), ka = Math.max(0, Math.floor((lz - r) / CELL)), kb = Math.min(this.nz - 1, Math.floor((lz + r) / CELL));
+    for (let y = fa; y <= fb; y++) {
+      const wy0 = this.baseY + y * FH, wy1 = wy0 + FH; if (wy1 < y0 + 0.4 || wy0 > y1) continue;
+      for (let k = ka; k <= kb; k++) for (let i = ia; i <= ib; i++) { // x-edges
+        const t = this.wx[this.wxi(i, y, k)]; if (!t) continue; const ty = t & 127; if (ty === T_OPEN || ty === T_DOOR) continue;
+        const own = t & OWN_LOW ? i - 1 : i; if (own < 0 || own >= this.nx || !this.cells[this.ci(own, y, k)]) continue;
+        const wxm = t & OWN_LOW ? i * CELL - WT : i * CELL; pushed = this.pushBox(p, r, this.x0 + wxm, this.z0 + k * CELL, this.x0 + wxm + WT, this.z0 + (k + 1) * CELL) || pushed;
+      }
+      const ia2 = Math.max(0, Math.floor((lx - r) / CELL)), ib2 = Math.min(this.nx - 1, Math.floor((lx + r) / CELL)), ka2 = Math.max(0, Math.floor((lz - r) / CELL)), kb2 = Math.min(this.nz, Math.floor((lz + r) / CELL) + 1);
+      for (let j = ka2; j <= kb2; j++) for (let i = ia2; i <= ib2; i++) {
+        const t = this.wz[this.wzi(i, y, j)]; if (!t) continue; const ty = t & 127; if (ty === T_OPEN || ty === T_DOOR) continue;
+        const own = t & OWN_LOW ? j - 1 : j; if (own < 0 || own >= this.nz || !this.cells[this.ci(i, y, own)]) continue;
+        const wzm = t & OWN_LOW ? j * CELL - WT : j * CELL; pushed = this.pushBox(p, r, this.x0 + i * CELL, this.z0 + wzm, this.x0 + (i + 1) * CELL, this.z0 + wzm + WT) || pushed;
+      }
+    }
+    return pushed;
+  }
+  pushBox(p, r, ax, az, bx, bz) {
+    const cx = clamp(p.x, ax, bx), cz = clamp(p.z, az, bz); let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
+    if (d2 >= r * r) return false;
+    if (d2 < 1e-8) { const l = p.x - ax, rr = bx - p.x, t = p.z - az, bt = bz - p.z, m = Math.min(l, rr, t, bt); if (m === l) p.x = ax - r; else if (m === rr) p.x = bx + r; else if (m === t) p.z = az - r; else p.z = bz + r; return true; }
+    const d = Math.sqrt(d2); p.x = cx + (dx / d) * r; p.z = cz + (dz / d) * r; return true;
+  }
+  solidAt(x, y, z) { // point inside a wall/slab (for camera)
+    const lx = x - this.x0, lz = z - this.z0; if (lx < 0 || lz < 0 || lx >= this.nx * CELL || lz >= this.nz * CELL) return false;
+    const cx = (lx / CELL) | 0, cz = (lz / CELL) | 0, fy = (y - this.baseY) / FH; if (fy < 0 || fy >= this.ny + 0.3) return false;
+    const cy = Math.min(this.ny - 1, Math.floor(fy)); const k = this.ci(cx, cy, cz); if (!this.cells[k]) return false;
+    const ry = y - this.baseY - cy * FH;
+    if ((this.slab[k] & 1) && ry < SLAB) return true; if ((this.slab[k] & 2) && fy >= this.ny) return true;
+    const ox = lx - cx * CELL, oz = lz - cz * CELL;
+    const w = (t, own) => t && (t & 127) !== T_OPEN && (t & 127) !== T_DOOR;
+    const tw = this.wx[this.wxi(cx, cy, cz)], te = this.wx[this.wxi(cx + 1, cy, cz)], tn = this.wz[this.wzi(cx, cy, cz)], ts = this.wz[this.wzi(cx, cy, cz + 1)];
+    if (w(tw) && !(tw & OWN_LOW) && ox < WT) return true; if (w(te) && (te & OWN_LOW) && ox > CELL - WT) return true;
+    if (w(tn) && !(tn & OWN_LOW) && oz < WT) return true; if (w(ts) && (ts & OWN_LOW) && oz > CELL - WT) return true;
+    return false;
+  }
+
+  // ---------------- destruction ----------------
+  // remove all cells in aligned block (level L) -> returns number removed; fills `out` with centers for FX
+  eatBlock(bx, by, bz, L, out) {
+    const s = 1 << L; let n = 0;
+    const x0 = bx * s, y0 = by * s, z0 = bz * s, ye = Math.min(this.ny, y0 + s), ze = Math.min(this.nz, z0 + s), xe = Math.min(this.nx, x0 + s);
+    let pre = Building.hooks.beforeEat; // ---- CITY ---- furnish floors that are about to vanish so the eat credit path still sees their furniture (only does work for lazily furnished shell sections)
+    if (pre) { let live = false; scan: for (let y = y0; y < ye; y++) for (let z = z0; z < ze; z++) for (let x = x0; x < xe; x++) if (this.cells[(y * this.nz + z) * this.nx + x]) { live = true; break scan; } if (live) pre(this, y0, ye); }
+    for (let y = y0; y < ye; y++) for (let z = z0; z < ze; z++) for (let x = x0; x < xe; x++) {
+      const k = this.ci(x, y, z); if (!this.cells[k]) continue; this.cells[k] = 0; n++;
+      this.dirtySec(y); if (y > 0 && y % SEC === 0) this.dirtySec(y - 1); if (y % SEC === SEC - 1) this.dirtySec(y + 1);
+    }
+    if (n) { this.count -= n; this.supportDirty = true; if (out) out.push(this.x0 + (x0 + s / 2) * CELL, this.baseY + (y0 + s / 2) * FH, this.z0 + (z0 + s / 2) * CELL); }
+    return n;
+  }
+  removeCell(x, y, z) { const k = this.ci(x, y, z); if (!this.cells[k]) return false; this.cells[k] = 0; this.count--; this.dirtySec(y); if (y > 0 && y % SEC === 0) this.dirtySec(y - 1); if (y % SEC === SEC - 1) this.dirtySec(y + 1); this.supportDirty = true; return true; }
+  // ---- CITY ---- a cell of section s was removed: the section gets (and keeps) its full interior mesh, the merged shell is rebuilt without it, and the exposure hook lets Entities furnish the opened floors
+  dirtySec(y) {
+    const s = Math.floor(y / SEC); if (s < 0 || s >= this.sections) return;
+    this.dirty.add(s);
+    if (!this.full[s]) { this.full[s] = 1; this.nShell--; this.shellDirty = true; }
+    if (!this.touched[s]) { this.touched[s] = 1; const h = Building.hooks.expose; if (h) h(this, s); }
+  }
+  // ---- CITY ---- make the sections that cover floors f0..f1 real (full interior mesh, furnishing allowed) without removing anything: a monster small enough to climb the stairs of a tower walks high up inside it and must find floors there
+  openFloors(f0, f1) { if (this.nShell <= 0) return; const s0 = Math.max(0, Math.floor(f0 / SEC)), s1 = Math.min(this.sections - 1, Math.floor(f1 / SEC)); for (let s = s0; s <= s1; s++) if (!this.full[s]) this.dirtySec(s * SEC); }
+  // returns list of unsupported cell indices (and removes them)
+  findUnsupported() {
+    const { nx, ny, nz } = this; const vis = new Uint8Array(nx * ny * nz); const q = []; this.supportDirty = false;
+    for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const k = this.ci(x, 0, z); if (this.cells[k]) { vis[k] = 1; q.push(k); } }
+    let qi = 0; const layer = nx * nz;
+    while (qi < q.length) {
+      const k = q[qi++]; const x = k % nx, z = ((k / nx) | 0) % nz, y = (k / layer) | 0;
+      if (x > 0) { const j = k - 1; if (this.cells[j] && !vis[j]) { vis[j] = 1; q.push(j); } }
+      if (x < nx - 1) { const j = k + 1; if (this.cells[j] && !vis[j]) { vis[j] = 1; q.push(j); } }
+      if (z > 0) { const j = k - nx; if (this.cells[j] && !vis[j]) { vis[j] = 1; q.push(j); } }
+      if (z < nz - 1) { const j = k + nx; if (this.cells[j] && !vis[j]) { vis[j] = 1; q.push(j); } }
+      if (y > 0) { const j = k - layer; if (this.cells[j] && !vis[j]) { vis[j] = 1; q.push(j); } }
+      if (y < ny - 1) { const j = k + layer; if (this.cells[j] && !vis[j]) { vis[j] = 1; q.push(j); } }
+    }
+    const un = []; for (let k = 0; k < this.cells.length; k++) if (this.cells[k] && !vis[k]) un.push(k);
+    return un;
+  }
+
+  // ---------------- meshing ----------------
+  // full section mesh (slabs, stairs, both wall faces, roof caps)
+  buildSection(s) { const w = _w; w.reset(); const y0 = s * SEC; this.meshRange(w, y0, Math.min(this.ny, y0 + SEC), false); return w.finish(); }
+  // ---- CITY ---- merged exterior shell of every section that has not been opened yet: outward wall faces, wall top edges, roof tops. Looks identical from outside, ~5x fewer quads for a tower
+  buildShell() {
+    const w = _w; w.reset();
+    for (let s = 0; s < this.sections; s++) if (!this.full[s]) this.meshRange(w, s * SEC, Math.min(this.ny, s * SEC + SEC), true);
+    return w.finish();
+  }
+  meshRange(w, y0, y1, shell) {
+    const Q = (p0, p1, p2, p3, nx, ny, nz, tile, col) => w.q(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2], nx, ny, nz, tile, col[0], col[1], col[2]); // array form (stairs, pitched roofs)
+    const fx = (x, ya, yb, za, zb, dir, tile, r, g, b) => dir > 0 ? w.q(x, ya, zb, x, ya, za, x, yb, za, x, yb, zb, 1, 0, 0, tile, r, g, b) : w.q(x, ya, za, x, ya, zb, x, yb, zb, x, yb, za, -1, 0, 0, tile, r, g, b);
+    const fz = (z, xa, xb, ya, yb, dir, tile, r, g, b) => dir > 0 ? w.q(xa, ya, z, xb, ya, z, xb, yb, z, xa, yb, z, 0, 0, 1, tile, r, g, b) : w.q(xb, ya, z, xa, ya, z, xa, yb, z, xb, yb, z, 0, 0, -1, tile, r, g, b);
+    const fy = (y, xa, xb, za, zb, dir, tile, r, g, b) => dir > 0 ? w.q(xa, y, zb, xb, y, zb, xb, y, za, xa, y, za, 0, 1, 0, tile, r, g, b) : w.q(xa, y, za, xb, y, za, xb, y, zb, xa, y, zb, 0, -1, 0, tile, r, g, b);
+    const { nx, nz } = this, fac = FACADE[this.facade] || FACADE.concrete;
+    const wallC = tmpCol(this.wallCol), roofC = tmpCol(this.roofCol);
+    const intCols = this._pc || (this._pc = this.palette.map((c) => tmpCol(c)));
+    const shopVar = (this.shopVar | 0) % 3, crownY = this.crown ? this.ny - this.crown : 1e9;
+    const lit0 = (this.litChance ?? 0.5) * (this.litMul ?? 1), pitched = !!this.pitched, aoG = this.aoLow ?? 0.7, aoF = this.aoFloor ?? 0.9;
+    const roofR = roofC[0] * 0.6 + 0.4, roofG = roofC[1] * 0.6 + 0.4, roofB = roofC[2] * 0.6 + 0.4;
+    // ---- MODELS ---- decoration helpers (quads only: destroy.js tints section meshes quad by quad)
+    const dec = this.decor ?? DECOR_LV, hid = this.id * 7 + 3, gear = this.gearCells || null;
+    const trim = [Math.min(1, wallC[0] * 0.8 + 0.24), Math.min(1, wallC[1] * 0.8 + 0.24), Math.min(1, wallC[2] * 0.8 + 0.23)], awn = AWN_COLS[(hash3(hid, 5, 1) * 8) | 0];
+    const box = (xa, xb, ya, yb, za, zb, tile, r, g, b, tt, tr, tg, tb) => {   // four sides (darker at the foot) and a top
+      w.a0 = 0.78; fx(xa, ya, yb, za, zb, -1, tile, r, g, b); fx(xb, ya, yb, za, zb, 1, tile, r, g, b); fz(za, xa, xb, ya, yb, -1, tile, r, g, b); fz(zb, xa, xb, ya, yb, 1, tile, r, g, b); w.a0 = 1;
+      fy(yb, xa, xb, za, zb, 1, tt ?? tile, tr ?? r, tg ?? g, tb ?? b);
+    };
+    const gq = (a, b, c, d, hx, hy, hz, tile, r, g, bl) => {   // free quad a-b-c-d (a, b = lower edge), wound to face the hint direction
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      if (nx * hx + ny * hy + nz * hz < 0) w.q(b[0], b[1], b[2], a[0], a[1], a[2], d[0], d[1], d[2], c[0], c[1], c[2], -nx, -ny, -nz, tile, r, g, bl);
+      else w.q(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], nx, ny, nz, tile, r, g, bl);
+    };
+    const tier = dec ? this.roofTier() : null;   // towers get a plant room with a mast or spire, or a helipad
+    // facade pieces of one exterior wall face. Pt(u, y, d): u along the wall, y up, d metres out of the wall
+    const facade = (ty, axis, pos, a0, a1, outward, hgt, topExt) => {
+      const Pt = (u, y, d) => axis === 0 ? [pos + outward * d, y, u] : [u, y, pos + outward * d], ox = axis === 0 ? outward : 0, oz = axis === 0 ? 0 : outward, ux = axis === 0 ? 0 : 1, uz = axis === 0 ? 1 : 0;
+      if (this.has(X + ox, Y, Z + oz)) return;   // not an outside face
+      if (ty === T_DOOR) {   // street door: canopy and a step (an inside door laid bare by a cut is not one: its far side lies within the footprint)
+        const f0 = this.foot && this.foot[0]; if (Y !== 0 || (f0 && X + ox >= f0[0] && X + ox < f0[2] && Z + oz >= f0[1] && Z + oz < f0[3])) return;
+        const u0 = a0 + 0.3, u1 = a1 - 0.3, y0 = hgt - 0.46, y1 = hgt - 0.34, D = 1.0;
+        gq(Pt(u0, y1, 0), Pt(u1, y1, 0), Pt(u1, y1, D), Pt(u0, y1, D), 0, 1, 0, TILE.CONC, trim[0], trim[1], trim[2]); gq(Pt(u0, y0, 0), Pt(u1, y0, 0), Pt(u1, y0, D), Pt(u0, y0, D), 0, -1, 0, TILE.CONC, trim[0] * 0.6, trim[1] * 0.6, trim[2] * 0.6);
+        gq(Pt(u0, y0, D), Pt(u1, y0, D), Pt(u1, y1, D), Pt(u0, y1, D), ox, 0, oz, TILE.CONC, trim[0], trim[1], trim[2]);
+        gq(Pt(a0 + 0.1, fl + 0.16, 0), Pt(a1 - 0.1, fl + 0.16, 0), Pt(a1 - 0.1, fl + 0.16, 0.55), Pt(a0 + 0.1, fl + 0.16, 0.55), 0, 1, 0, TILE.CONC, 0.8, 0.8, 0.78); gq(Pt(a0 + 0.1, fl, 0.55), Pt(a1 - 0.1, fl, 0.55), Pt(a1 - 0.1, fl + 0.16, 0.55), Pt(a0 + 0.1, fl + 0.16, 0.55), ox, 0, oz, TILE.CONC, 0.66, 0.66, 0.64);
+        return;
+      }
+      if (ty === T_SHOP) {   // awning (cloth both sides + valance) and, on some fronts, a lit projecting sign above it
+        const u0 = a0 + 0.08, u1 = a1 - 0.08, y1 = hgt - 0.74, y2 = hgt - 1.14, D = 1.15, r = awn[0], g = awn[1], b = awn[2];
+        gq(Pt(u0, y2, D), Pt(u1, y2, D), Pt(u1, y1, 0.02), Pt(u0, y1, 0.02), ox * 0.3, 1, oz * 0.3, TILE.AWN, r, g, b); gq(Pt(u0, y2, D), Pt(u1, y2, D), Pt(u1, y1, 0.02), Pt(u0, y1, 0.02), -ox * 0.3, -1, -oz * 0.3, TILE.AWN, r * 0.55, g * 0.55, b * 0.55);
+        gq(Pt(u0, y2 - 0.24, D), Pt(u1, y2 - 0.24, D), Pt(u1, y2, D), Pt(u0, y2, D), ox, 0, oz, TILE.AWN, r * 0.9, g * 0.9, b * 0.9); gq(Pt(u0, y2 - 0.24, D), Pt(u1, y2 - 0.24, D), Pt(u1, y2, D), Pt(u0, y2, D), -ox, 0, -oz, TILE.AWN, r * 0.5, g * 0.5, b * 0.5);
+        if (hash3(hid + X, Z * 3 + 1, axis + 3) < 0.4) {
+          const s0 = a0 + 0.34, s1 = s0 + 0.12, ya = hgt - 0.66, yb = hgt - 0.06, E = 0.92;
+          gq(Pt(s0, ya, 0.04), Pt(s0, ya, E), Pt(s0, yb, E), Pt(s0, yb, 0.04), -ux, 0, -uz, TILE.SIGN, 1, 1, 1); gq(Pt(s1, ya, 0.04), Pt(s1, ya, E), Pt(s1, yb, E), Pt(s1, yb, 0.04), ux, 0, uz, TILE.SIGN, 1, 1, 1);
+          gq(Pt(s0, ya, E), Pt(s1, ya, E), Pt(s1, yb, E), Pt(s0, yb, E), ox, 0, oz, TILE.EDGE, 0.2, 0.2, 0.22); gq(Pt(s0, yb, 0.04), Pt(s1, yb, 0.04), Pt(s1, yb, E), Pt(s0, yb, E), 0, 1, 0, TILE.EDGE, 0.2, 0.2, 0.22);
+        }
+        return;
+      }
+      if (topExt) {   // cornice under the parapet's coping
+        const yT = hgt + topExt;
+        gq(Pt(a0, yT - 0.46, 0), Pt(a1, yT - 0.46, 0), Pt(a1, yT + 0.04, 0.26), Pt(a0, yT + 0.04, 0.26), ox, -0.5, oz, TILE.EXT, trim[0], trim[1], trim[2]); gq(Pt(a0, yT + 0.04, 0.26), Pt(a1, yT + 0.04, 0.26), Pt(a1, yT + 0.04, 0), Pt(a0, yT + 0.04, 0), 0, 1, 0, TILE.EDGE, 1, 1, 1);
+      }
+      if (ty === T_CURT) return;
+      if (Y === 0 && this.ny >= 2 && this.style !== 'warehouse' && this.style !== 'industrial') {   // string course over the ground floor
+        gq(Pt(a0, hgt - 0.16, 0), Pt(a1, hgt - 0.16, 0), Pt(a1, hgt, 0.15), Pt(a0, hgt, 0.15), ox, -0.6, oz, TILE.EXT, trim[0], trim[1], trim[2]); gq(Pt(a0, hgt, 0.15), Pt(a1, hgt, 0.15), Pt(a1, hgt + 0.1, 0), Pt(a0, hgt + 0.1, 0), ox, 0.8, oz, TILE.EXT, trim[0], trim[1], trim[2]);
+      }
+      if (ty === T_WIN && this.style === 'apartment' && Y >= 1 && Y <= 6 && hash3(this.id + 11, axis === 0 ? Z : X, axis * 2 + (outward > 0 ? 1 : 0)) < 0.3) {   // balcony stacks
+        const u0 = a0 + 0.28, u1 = a1 - 0.28, D = 0.95, y0 = fl + 0.02, y1 = fl + 0.15, yr = fl + 1.08;
+        gq(Pt(u0, y1, 0), Pt(u1, y1, 0), Pt(u1, y1, D), Pt(u0, y1, D), 0, 1, 0, TILE.CONC, 0.82, 0.82, 0.8); gq(Pt(u0, y0, 0), Pt(u1, y0, 0), Pt(u1, y0, D), Pt(u0, y0, D), 0, -1, 0, TILE.CONC, 0.5, 0.5, 0.5);
+        const R = trim[0] * 0.92, Gc = trim[1] * 0.92, Bc = trim[2] * 0.92, R2 = R * 0.62, G2 = Gc * 0.62, B2 = Bc * 0.62;   // solid parapet: light outside, shaded inside
+        gq(Pt(u0, y0, D), Pt(u1, y0, D), Pt(u1, yr, D), Pt(u0, yr, D), ox, 0, oz, TILE.CONC, R, Gc, Bc); gq(Pt(u0, y1, D), Pt(u1, y1, D), Pt(u1, yr, D), Pt(u0, yr, D), -ox, 0, -oz, TILE.CONC, R2, G2, B2);
+        gq(Pt(u0, y0, 0), Pt(u0, y0, D), Pt(u0, yr, D), Pt(u0, yr, 0), -ux, 0, -uz, TILE.CONC, R * 0.86, Gc * 0.86, Bc * 0.86); gq(Pt(u1, y0, 0), Pt(u1, y0, D), Pt(u1, yr, D), Pt(u1, yr, 0), ux, 0, uz, TILE.CONC, R * 0.86, Gc * 0.86, Bc * 0.86);
+      }
+    };
+    // rooftop pieces of one original roof cell (rt = roof surface)
+    const rooftop = (x, z, ax, bx, az, bz, rt) => {
+      const cxm = (ax + bx) / 2, czm = (az + bz) / 2, G = 0.8;
+      if (tier && Y === this.ny - 1 && Math.abs(x - tier.cx) <= tier.r && Math.abs(z - tier.cz) <= tier.r) {
+        const mid = x === tier.cx && z === tier.cz, lm = this.lmTop, tvar = tier.v;
+        if (tier.pad) { const hl = mid && !lm; box(ax, bx, rt, rt + 0.7, az, bz, TILE.CONC, 0.5, 0.5, 0.52, hl ? TILE.HELI : TILE.CONC, hl ? 1 : 0.36, hl ? 1 : 0.37, hl ? 1 : 0.4); return; }
+        box(ax, bx, rt, rt + tier.h, az, bz, TILE.SIDING, trim[0] * 0.8, trim[1] * 0.8, trim[2] * 0.82, TILE.ROOF, roofR, roofG, roofB);   // plant room
+        if (!mid || lm) return;
+        const mh = 5 + this.ny * 0.3, y0 = rt + tier.h;
+        if (tvar < 0.4) { box(cxm - 0.95, cxm + 0.95, y0, y0 + 2.2, czm - 0.95, czm + 0.95, TILE.HVAC, G, G, G); box(cxm - 0.1, cxm + 0.1, y0 + 2.2, y0 + 2.2 + mh, czm - 0.1, czm + 0.1, TILE.EDGE, 0.75, 0.76, 0.8); box(cxm - 0.16, cxm + 0.16, y0 + 2.2 + mh, y0 + 2.5 + mh, czm - 0.16, czm + 0.16, TILE.SIGN, 1, 0.2, 0.15); }
+        else {   // tapering spire
+          const b0 = 1.35, b1 = 0.14, y1 = y0 + mh * 1.8, c = [trim[0] * 0.9, trim[1] * 0.92, trim[2] * 0.98];
+          for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const px = -sz, pz = sx; gq([cxm + sx * b0 - px * b0, y0, czm + sz * b0 - pz * b0], [cxm + sx * b0 + px * b0, y0, czm + sz * b0 + pz * b0], [cxm + sx * b1 + px * b1, y1, czm + sz * b1 + pz * b1], [cxm + sx * b1 - px * b1, y1, czm + sz * b1 - pz * b1], sx, 0.1, sz, TILE.METAL, c[0], c[1], c[2]); }
+        }
+        return;
+      }
+      if (this.stair && Y === this.ny - 1 && x === this.stair.x && z === this.stair.z) { box(ax + 0.3, bx - 0.3, rt, rt + 2.5, az + 0.3, bz - 0.3, TILE.EXT, wallC[0] * 0.9, wallC[1] * 0.9, wallC[2] * 0.9, TILE.ROOF, roofR, roofG, roofB); return; }   // stair head
+      if (gear && gear.has(z * nx + x)) return;   // an entity prop stands here
+      const lim = dec >= 2 ? 0.26 : 0, h = hash3(hid + x * 3, z * 5 + Y, 9); if (h >= lim) return; const t = h / lim;
+      if (t < 0.3) box(cxm - 0.95, cxm + 0.95, rt, rt + 1.15, czm - 0.7, czm + 0.7, TILE.HVAC, G, G, G);                                                                  // air handler
+      else if (t < 0.5) { box(cxm - 0.35, cxm + 0.35, rt, rt + 1.7, czm - 0.35, czm + 0.35, TILE.EXT, trim[0], trim[1], trim[2]); box(cxm - 0.48, cxm + 0.48, rt + 1.7, rt + 1.84, czm - 0.48, czm + 0.48, TILE.EDGE, 0.3, 0.3, 0.32); }   // vent stack
+      else if (t < 0.68) box(cxm - 0.9, cxm + 0.9, rt, rt + 0.42, czm - 1.1, czm + 1.1, TILE.EDGE, 0.85, 0.86, 0.88, TILE.CURT, 1, 1, 1);                                  // skylight
+      else if (t < 0.88) { if (t < 0.78) box(ax, bx, rt + 0.15, rt + 0.6, czm - 0.3, czm + 0.3, TILE.METAL, G, G, G); else box(cxm - 0.3, cxm + 0.3, rt + 0.15, rt + 0.6, az, bz, TILE.METAL, G, G, G); }   // duct run
+      else { box(cxm - 0.55, cxm + 0.55, rt, rt + 0.8, czm - 0.55, czm + 0.55, TILE.EDGE, 0.3, 0.3, 0.32); box(cxm - 0.85, cxm + 0.85, rt + 0.8, rt + 2.4, czm - 0.85, czm + 0.85, TILE.SIDING, 0.62, 0.45, 0.3, TILE.ROOF, 0.5, 0.4, 0.32); }   // tank on a plinth
+    };
+    // per-cell state read by emit()
+    let X = 0, Y = 0, Z = 0, fl = 0, sl = 0, shade = 1, ic = intCols[0];
+    const emit = (t, axis, pos, a0, a1, outward) => { // exterior wall; outward = +1/-1 direction of the exterior face
+      const ty = t & 127; if (ty === T_DOOR && dec >= 2) facade(ty, axis, pos, a0, a1, outward, fl + FH, 0); if (ty === T_OPEN || ty === T_DOOR) return;
+      const lit = hash3(this.id * 31 + X, Y * 17 + Z, axis) < lit0 ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
+      let tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
+      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
+      else if (ty === T_SOLID && (this.style === 'warehouse' || this.style === 'industrial')) tile = TILE.SIDING;
+      if (ty === T_CURT) { r = wallC[0] * 0.35 + 0.65; g = wallC[1] * 0.35 + 0.65; b = wallC[2] * 0.35 + 0.65; }
+      if (Y >= crownY && (ty === T_CURT || ty === T_WIN)) { tile = TILE.CROWN; r = g = b = 1; }   // lit glass crown of a landmark tower
+      const hgt = fl + FH, topExt = (sl & 2) && !pitched ? 0.9 + ROOFT : 0;
+      const inner = outward > 0 ? pos - WT : pos + WT, lo = pos < inner ? pos : inner, hi = pos < inner ? inner : pos;
+      w.a0 = Y === 0 ? aoG : aoF;                                   // vertex-colour AO: dark foot on the ground floor, a soft step at every floor line
+      if (axis === 0) fx(pos, fl, hgt + topExt, a0, a1, outward, tile, r, g, b); else fz(pos, a0, a1, fl, hgt + topExt, outward, tile, r, g, b);
+      w.a0 = 1;
+      if (!shell) { const iw = ty === T_WIN ? TILE.INTWIN : TILE.INT; if (axis === 0) fx(inner, fl, hgt, a0, a1, -outward, iw, ic[0], ic[1], ic[2]); else fz(inner, a0, a1, fl, hgt, -outward, iw, ic[0], ic[1], ic[2]); }
+      if (topExt) { if (axis === 0) fx(inner, hgt + ROOFT, hgt + topExt, a0, a1, -outward, TILE.EXT, r, g, b); else fz(inner, a0, a1, hgt + ROOFT, hgt + topExt, -outward, TILE.EXT, r, g, b); }
+      if (!this.has(X, Y + 1, Z) || topExt) { if (axis === 0) fy(hgt + topExt, lo, hi, a0, a1, 1, TILE.EDGE, 1, 1, 1); else fy(hgt + topExt, a0, a1, lo, hi, 1, TILE.EDGE, 1, 1, 1); }
+      if (dec >= 2) facade(ty, axis, pos, a0, a1, outward, hgt, topExt);
+    };
+    for (let y = y0; y < y1; y++) {
+      fl = this.baseY + y * FH; Y = y;
+      for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
+        const k = this.ci(x, y, z); if (!this.cells[k]) continue;
+        X = x; Z = z; sl = this.slab[k];
+        const ax = this.x0 + x * CELL, bx = ax + CELL, az = this.z0 + z * CELL, bz = az + CELL;
+        const tw = this.wx[this.wxi(x, y, z)], te = this.wx[this.wxi(x + 1, y, z)], tn = this.wz[this.wzi(x, y, z)], ts = this.wz[this.wzi(x, y, z + 1)];
+        ic = intCols[(y + x + z) % intCols.length]; shade = 0.93 + 0.07 * ((y * 7 + x * 3 + z) % 4) / 3;
+        if (!shell) {
+          if (sl & 1) {
+            const ft = this.ftile[k], cm = ft === TILE.CARPET ? 0.85 : 1;
+            fy(fl + SLAB, ax, bx, az, bz, 1, ft, (ic[0] * 0.55 + 0.45) * cm, (ic[1] * 0.55 + 0.45) * cm, (ic[2] * 0.55 + 0.45) * cm);
+            if (y > 0) fy(fl, ax, bx, az, bz, -1, TILE.CEIL, 1, 1, 1);
+          }
+          if (this.stair && y < this.stairNy - 1 && x >= this.stair.x && x < this.stair.x + STAIR_W && z >= this.stair.z && z < this.stair.z + STAIR_D) {
+            const lx = x - this.stair.x, lz = z - this.stair.z; const base = fl + SLAB, hh = FH / 2;
+            const cc = [0.85, 0.85, 0.88];
+            if (lx < 2) {
+              let h0, h1; if (lz === 0) { h0 = base + (lx / 2) * hh; h1 = base + ((lx + 1) / 2) * hh; } else { h0 = base + hh + ((2 - lx) / 2) * hh; h1 = base + hh + ((1 - lx) / 2) * hh; }
+              const sl2 = (h1 - h0) / CELL; const nl = Math.hypot(sl2, 1); const nxn = -sl2 / nl, nyn = 1 / nl;
+              Q([ax, h0, bz], [bx, h1, bz], [bx, h1, az], [ax, h0, az], nxn, nyn, 0, TILE.RAMP, cc);
+              Q([ax, h0, az], [bx, h1, az], [bx, h1, bz], [ax, h0, bz], -nxn, -nyn, 0, TILE.RAMP, cc);
+            } else { fy(base + hh, ax, bx, az, bz, 1, TILE.RAMP, cc[0], cc[1], cc[2]); fy(base + hh - 0.08, ax, bx, az, bz, -1, TILE.RAMP, cc[0], cc[1], cc[2]); }
+          }
+        }
+        // roof cap
+        if (sl & 2) {
+          const top = fl + FH;
+          if (pitched) { this.pitchedRoof(x, z, top, Q, roofC, wallC); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, 1, 1, 1); }
+          else { fy(top + ROOFT, ax, bx, az, bz, 1, TILE.ROOF, roofR, roofG, roofB); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, 1, 1, 1); }
+          if (dec && !pitched) rooftop(x, z, ax, bx, az, bz, top + ROOFT);
+        }
+        // walls owned by this cell: x edges (west edge owned if !OWN_LOW, east edge owned if OWN_LOW), z edges alike
+        const openTop = !shell && !this.has(x, y + 1, z);
+        if (tw && !(tw & OWN_LOW)) { if ((tw & 127) === T_INT) { if (!shell) { fx(ax, fl, fl + FH, az, bz, -1, TILE.INT, ic[0], ic[1], ic[2]); fx(ax + WT, fl, fl + FH, az, bz, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, ax + WT, az, bz, 1, TILE.EDGE, 1, 1, 1); } } else emit(tw, 0, ax, az, bz, -1); }
+        if (te && (te & OWN_LOW)) emit(te, 0, bx, az, bz, 1);
+        if (tn && !(tn & OWN_LOW)) { if ((tn & 127) === T_INT) { if (!shell) { fz(az, ax, bx, fl, fl + FH, -1, TILE.INT, ic[0], ic[1], ic[2]); fz(az + WT, ax, bx, fl, fl + FH, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, bx, az, az + WT, 1, TILE.EDGE, 1, 1, 1); } } else emit(tn, 1, az, ax, bx, -1); }
+        if (ts && (ts & OWN_LOW)) emit(ts, 1, bz, ax, bx, 1);
+      }
+    }
+  }
+  // ---- MODELS ---- raised roof tier of a tall tower (plant room or pad platform on the central roof cells); null when the building has none. lmTop ('pad' | 'spire') marks a landmark whose top prop is an entity.
+  roofTier() {
+    if (!(this.decor ?? DECOR_LV) || this.pitched || this.ny < 10 || !this.foot) return null;
+    const f = this.foot[this.ny - 1], m = Math.min(f[2] - f[0], f[3] - f[1]), r = this.lmTop ? (m >= 9 ? 2 : m >= 5 ? 1 : 0) : m >= 5 ? 1 : 0, v = hash3(this.id * 7 + 3, 77, 1);
+    const pad = this.lmTop ? this.lmTop === 'pad' : v > 0.7 && r === 1;
+    return { cx: (f[0] + f[2] - 1) >> 1, cz: (f[1] + f[3] - 1) >> 1, r, v, pad, h: pad ? 0.7 : this.ny >= 24 ? 6.2 : 3.3 };
+  }
+  decoTop(x, z) { const t = this.roofTier(); return t && Math.abs(x - t.cx) <= t.r && Math.abs(z - t.cz) <= t.r ? t.h : 0; }   // height of the tier under a rooftop prop on roof cell (x, z)
+  pitchedRoof(cx, cz, top, quad, roofC, wallC) {
+    const along = this.nx >= this.nz ? 0 : 1; // ridge axis
+    const n = along === 0 ? this.nz : this.nx, c = along === 0 ? cz : cx, span = (n * CELL) / 2, rh = this.ridgeH;
+    const h = (t) => rh * (1 - Math.abs(t - span) / span);
+    const t0 = c * CELL, t1 = (c + 1) * CELL, h0 = h(t0), h1 = h(t1);
+    const a0 = (along === 0 ? cx : cz) * CELL, a1 = a0 + CELL; const ox = this.x0, oz = this.z0;
+    const slope = rh / span; const nl = Math.hypot(slope, 1); const col = [roofC[0], roofC[1], roofC[2]], wc = [wallC[0], wallC[1], wallC[2]];
+    const rising = t1 <= span + 1e-6; const sg = rising ? -slope / nl : slope / nl;
+    if (along === 0) { // ridge along X, slope along Z
+      const A = ox + a0, B = ox + a1, Z0 = oz + t0, Z1 = oz + t1;
+      quad([A, top + h1, Z1], [B, top + h1, Z1], [B, top + h0, Z0], [A, top + h0, Z0], 0, 1 / nl, sg, TILE.SHINGLE, col);
+      if (cx === 0) quad([A, top, Z0], [A, top, Z1], [A, top + h1, Z1], [A, top + h0, Z0], -1, 0, 0, TILE.EXT, wc);
+      if (cx === this.nx - 1) quad([B, top, Z1], [B, top, Z0], [B, top + h0, Z0], [B, top + h1, Z1], 1, 0, 0, TILE.EXT, wc);
+    } else { // ridge along Z, slope along X
+      const A = oz + a0, B = oz + a1, X0 = ox + t0, X1 = ox + t1;
+      quad([X1, top + h1, B], [X1, top + h1, A], [X0, top + h0, A], [X0, top + h0, B], sg, 1 / nl, 0, TILE.SHINGLE, col);
+      if (cz === 0) quad([X1, top, A], [X0, top, A], [X0, top + h0, A], [X1, top + h1, A], 0, 0, -1, TILE.EXT, wc);
+      if (cz === this.nz - 1) quad([X0, top, B], [X1, top, B], [X1, top + h1, B], [X0, top + h0, B], 0, 0, 1, TILE.EXT, wc);
+    }
+  }
+  toGeometry(d) {
+    if (!d.I.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.N, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(d.U, 2)); g.setAttribute('color', new THREE.BufferAttribute(d.C, 3));
+    g.setIndex(new THREE.BufferAttribute(d.I, 1));
+    g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  }
+}
+// ---- MODELS ---- decoration level of the building meshes: 0 none (phones / low tier), 1 roofs only (miniature islands), 2 full. Building.decor overrides it per building.
+// Every decoration quad is emitted by meshRange() while it meshes the cell that carries it, so a cut, a bite or a collapse that removes the cell re-meshes the section without it.
+export const DECOR_LV = LO ? 0 : 2;
+const AWN_COLS = [[0.78, 0.16, 0.13], [0.12, 0.42, 0.26], [0.13, 0.25, 0.55], [0.85, 0.62, 0.12], [0.5, 0.14, 0.3], [0.1, 0.45, 0.5], [0.82, 0.38, 0.1], [0.25, 0.25, 0.28]];
+// ---- CITY ---- optional hooks installed by Entities (lazy furnishing of exposed floors): expose(b, section) after a section is opened, beforeEat(b, y0, y1) before an eat removes cells
+Building.hooks = { expose: null, beforeEat: null };
