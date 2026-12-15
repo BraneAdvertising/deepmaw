@@ -22,6 +22,7 @@ import { isTouchDevice, snapHz } from './device.js';
 import { KINDS, KIND_LIST, initKinds } from './kinds.js';
 import { Monster, ABIL, CAT_ABIL, START_R, EAT_MAX, CELL_EAT_R, SWALLOW } from './monster.js';
 import { Brain, DIFF, islandTick } from './ai.js';
+import { showNukeUnlock } from './nukeui.js';
 import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
 import { formOfR } from './monster.js';
@@ -311,7 +312,7 @@ export class Game {
   feedAdd(m, name, n = 1) { if (!m.isPlayer) return; this.feedAgg.set(name, (this.feedAgg.get(name) || 0) + n); if (name === 'Building chunk') this.hud.feel?.chunk(this, m); }
   onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); } }
   onAbility(m, id, L) {
-    if (!m.isPlayer) return; if (id === 'roar' && L === 1 && this.audio.stinger) this.audio.stinger('mus_breath'); const A = ABIL[id]; this.hud.toast(A.name.toUpperCase() + (L > 1 ? ' ' + roman[L] : ''), L === 1 ? (A.key === 'PASSIVE' ? 'Ability unlocked — passive' : `Ability unlocked — press ${A.key}`) : 'Ability upgraded', 'ability'); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 4, 0.7, m.pal.glowHex);
+    if (!m.isPlayer) return; if (id === 'roar' && L === 1 && this.audio.stinger) this.audio.stinger('mus_breath'); const A = ABIL[id]; if (id === 'roar' && L === 1) { showNukeUnlock(this); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 7, 1.4, 0xd8ff3a); return; } this.hud.toast(A.name.toUpperCase() + (L > 1 ? ' ' + roman[L] : ''), L === 1 ? (A.key === 'PASSIVE' ? 'Ability unlocked — passive' : `Ability unlocked — press ${A.key}`) : 'Ability upgraded', 'ability'); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 4, 0.7, m.pal.glowHex);
   }
   onEvolve(m, f) {
     if (this.state !== 'play' || f <= (m.maxForm ?? -1)) return; m.maxForm = f; const nm = m.pal.forms[f] || '', big = m.R;
@@ -352,16 +353,23 @@ export class Game {
   }
   /** an atomic explosion: two beams meeting (a, b = the two monsters) or a charged breath landing (o.nuke: a = the caster, who is spared) */
   atomic(x, y, z, R, a, b, o) {
-    const nuke = !!(o && o.nuke), fx = this.fx, D = this.destroy, rad = 5.5 * R + 16, core = 0.36 * rad, gy = Math.max(this.ents.groundY(x, z), SEA), P = this.player;
+    const nuke = !!(o && o.nuke), fx = this.fx, D = this.destroy, rad = 5.8 * R + 2, core = 0.36 * rad, srcR = a && a.R ? a.R : R / 1.5, gy = Math.max(this.ents.groundY(x, z), SEA), P = this.player;
     fx.flash(x, y, z, rad * 1.8, 0xffffff); fx.glow(x, gy + rad * 0.2, z, rad * 2.6, 2.2, 0xfff2d0, 2.6);
     for (let i = 0; i < 3; i++) fx.shock(x, gy + 0.3, z, rad * (0.7 + 0.6 * i), 0.8 + 0.35 * i, i ? 0xffc890 : 0xffffff, 0.6 - 0.12 * i, 0.16);
     // the destruction (js/nuke.js): everything inside `core` is erased, things out to 1.3 rad are thrown back
     if (this.nukes) this.nukes.spawn(x, gy, z, rad, a, core); D.juice(3, x, z, a);
     const out = rad * 1.3;
-    for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (nuke && m === a)) continue; const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > out + m.R) continue;
-      const kb = (4 + 0.4 * rad) * Math.max(0.15, 1 - d / out); m.kx += dx / d * kb; m.kz += dz / d * kb; m.hit = Math.max(m.hit, 0.8);   /* blowback */
-      if (d > rad + m.R) { m.stunFor(0.5); continue; } const f = d < core ? 1 : 1 - 0.6 * Math.min(1, (d - core) / (rad - core));
-      if (m.breathOn) { m.breathOn = false; this.sndBeam(m, false); } m.heat = 0; m.heatLock = 2.5; m.hurt(null, (nuke ? 0.16 : 0.12) * f * m.mass, 'blast', dx, dz, (nuke ? 0.34 : 0.24) * f); m.stunFor(nuke ? 1.5 : 1.1); }
+    for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (nuke && m === a)) continue; let dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > out + m.R) continue;
+      if (d < 0.3 * m.R) { const ax = a ? m.x - a.x : 1, az = a ? m.z - a.z : 0, al = Math.hypot(ax, az) || 1; dx = ax / al * d; dz = az / al * d; if (!a || al < 0.01) { dx = d; dz = 0; } }   /* dead-centre hit: push away from the caster */
+      /* SIZE BALANCE: s = victim size / caster size. eff 1 for an equal, up to 2.2 for a small fry, down to ~0.15 for a titan that shrugs it off */
+      const s = m.R / Math.max(0.01, srcR), eff = clamp(1.5 / (0.5 + s), 0.12, 2.2), fall = Math.max(0.12, 1 - d / out);
+      const kb = (8 + 1.6 * rad) * fall * clamp(1.3 / (0.3 + s), 0.2, 3) * (nuke ? 1 : 0.6); m.kx += dx / d * kb; m.kz += dz / d * kb; m.hit = Math.max(m.hit, 0.8);   /* blowback: a same-size rival at the core flies ~3 body lengths, a small one much further */
+      if (d > rad + m.R) { m.stunFor(0.5 * Math.min(1.5, eff)); continue; } const f = d < core ? 1 : 1 - 0.6 * Math.min(1, (d - core) / (rad - core));
+      if (m.breathOn) { m.breathOn = false; this.sndBeam(m, false); } m.heat = 0; m.heatLock = 2.5;
+      const lossF = Math.min(0.55, (nuke ? 0.3 : 0.18) * f * eff), hpF = Math.min(0.95, (nuke ? 0.45 : 0.28) * f * eff);   /* share of the victim's mass blown off / health lost */
+      const got = m.hurt(null, lossF * m.mass, nuke ? 'nuke' : 'blast', dx, dz, hpF); m.stunFor((nuke ? 2.2 : 1.3) * Math.min(1.6, Math.max(0.35, eff)));
+      if (nuke && got > 1e-6 && m.isPlayer && this.hud.toast) this.hud.toast('BLOWN APART', `The blast tore off ${Math.round(100 * got / Math.max(1e-9, m.mass + got))}% of your bulk`, 'swallow');
+      if (nuke && got > 1e-6 && a && a.isPlayer && m !== a && this.hud.toast && lossF > 0.2) this.hud.toast('DIRECT HIT', `${m.name} lost ${Math.round(100 * lossF)}% of its bulk`, 'tier'); }
     if (this.state === 'play' || this.attract) { if (!this.audio.nukeBoom || !this.audio.nukeBoom(x, z, rad)) { this.audio.play('explode', x, z, 1, rad * 0.5); this.audio.play('quake', x, z, 1, rad * 0.4); } }
     if (P) { const d = Math.hypot(P.x - x, P.z - z); if (d < rad * 5) { fx.addShake(2 * (1 - d / (rad * 5))); this.slowT = 0.7; if (!nuke && this.hud.toast) this.hud.toast('ATOMIC CLASH', 'Two beams met — everything nearby is caught in the blast', 'tier'); } }
   }

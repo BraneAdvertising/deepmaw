@@ -111,7 +111,7 @@ function hurtHuman(m, src, amount, kind, dx = 0, dz = 0, hpAmt = -1) {
 function die(m, src, kind) {
   if (m.dead) return; m.dead = 1.6; m.in.x = m.in.z = 0;
   const who = src && src.name && src !== m ? src.name : null;
-  m.deathMsg = who ? ({ breath: `${who}'s breath burned you down.`, stomp: `${who} stomped you flat.`, bite: `${who} bit you.`, whirl: `${who}'s tail swept you away.`, ram: `${who} ran you over.` })[kind] || `${who} got you.` : ({ shell: 'Caught in the crossfire.', blast: 'Caught in the blast.', debris: 'Crushed by falling debris.', crush: 'Crushed under the rubble.', roadkill: 'Hit by a car.' })[kind] || 'You did not make it.';
+  m.deathMsg = who ? ({ breath: `${who}'s breath burned you down.`, stomp: `${who} stomped you flat.`, bite: `${who} bit you.`, whirl: `${who}'s tail swept you away.`, ram: `${who} ran you over.` })[kind] || `${who} got you.` : ({ shell: 'Caught in the crossfire.', blast: 'Caught in the blast.', nuke: 'Vaporised by an atomic blast.', debris: 'Crushed by falling debris.', crush: 'Crushed under the rubble.', roadkill: 'Hit by a car.' })[kind] || 'You did not make it.';
 }
 
 // ------------------------------------------------------------------------------------------------

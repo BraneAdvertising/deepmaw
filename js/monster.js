@@ -53,7 +53,7 @@ const FORM_R = (() => { const out = [0]; for (let f = 1; f <= 3; f++) { let lo =
 const FORM_MASS = FORM_R.map((r) => (r ? rToMass(r) : 0));
 
 export const ABIL = {
-  roar:   { id: 'roar',   cat: 'life',      name: 'Atomic Breath', key: 'Q',     th: [8, 50, 200],  R: [5.5, 10, 16], cd: [90, 75, 60], icon: '☢', desc: 'Plant your feet and charge. You cannot move until it fires: one colossal beam, and an atomic explosion on the first thing it hits.' },
+  roar:   { id: 'roar',   cat: 'life',      name: 'Atomic Breath', key: 'Q',     th: [8, 50, 200],  R: [5.5, 10, 16], cd: [135, 112, 90], icon: '☢', desc: 'Plant your feet and charge. You cannot move until it fires: one colossal beam, and an atomic explosion on the first thing it hits.' },
   dash:   { id: 'dash',   cat: 'vehicle',   name: 'Surge Dash',    key: 'SHIFT', th: [3, 20, 80],    R: [2.2, 5.5, 11], cd: [7, 6, 5],    icon: '»', desc: 'Burst of speed that rams rivals.' },
   stomp:  { id: 'stomp',  cat: 'structure', name: 'Quake Stomp',   key: 'SPACE', th: [40, 300, 2500], R: [6, 9, 12], cd: [9, 8, 7],    icon: '▼', desc: 'Leap and slam: shatters low floors, flings everything, stuns rivals.' },
   regen:  { id: 'regen',  cat: 'nature',    name: 'Verdant Skin',  key: 'PASSIVE', th: [5, 40, 150],  R: [1.7, 5, 10], cd: [0, 0, 0],    icon: '✚', desc: 'Heals wounds over time and hardens your hide.' },
@@ -151,14 +151,14 @@ export class Monster {
       amount *= PACE.dmgScale * Math.min(1, PACE.dmgCapRatio * this.mass / Math.max(1, src.mass));
     } else {
       if (this.envInv > 0 && kind !== 'shell') return 0;   // brief mercy window after a hit from the world
-      if (PACE.armor) { const a = 1 + PACE.armor * this.R; amount /= a; if (hpAmt > 0) hpAmt /= a; } // military fire: a titan shrugs it off more than a hatchling does
+      if (PACE.armor && kind !== 'nuke') { const a = 1 + PACE.armor * this.R; amount /= a; if (hpAmt > 0) hpAmt /= a; } // military fire: a titan shrugs it off more than a hatchling does
     }
     const L = this.lvl.regen, arm = L >= 3 ? 0.6 : L >= 2 ? 0.8 : 1; amount *= arm; if (hpAmt > 0) hpAmt *= arm;
     if (this.downed > 0) amount *= CMB.downDmg;
     const loss = hpLoss(this, amount, hpAmt, isMon), want = amount;
     // floor: never below the start mass, never below the mass of the evolution form the monster is in (damage cannot un-evolve), and
     // non-monster fire (military shells) can wound but never cut a monster below envFloor x its peak size (no endless late-game shrinking)
-    const formFloor = PACE.formFloor ? FORM_MASS[this.model.form] || 0 : 0, peakFloor = isMon ? 0 : PACE.envFloor * rToMass(this.peakR), floor = Math.max(this.startMass, formFloor, peakFloor); amount = Math.min(amount, Math.max(0, this.massTarget - floor));
+    const formFloor = PACE.formFloor ? FORM_MASS[this.model.form] || 0 : 0, peakFloor = isMon || kind === 'nuke' ? 0 : PACE.envFloor * rToMass(this.peakR),   /* an atomic blast is the one thing that can cut a titan far below its peak */ floor = Math.max(this.startMass, formFloor, peakFloor); amount = Math.min(amount, Math.max(0, this.massTarget - floor));
     if (amount <= 0 && loss <= 0) return 0;
     if (amount > 0) {
       this.massTarget -= amount; this.mass = Math.max(Math.min(floor, this.mass), this.mass - amount * 0.7); this.wound = Math.min(this.wound + amount, this.massTarget * 0.8);
@@ -554,7 +554,7 @@ export class Monster {
     for (const m of G.monsters) {
       if (m === this || !m.alive || m.intro > 0 || !pvpOpen(G)) continue; const rx = m.x - o.x, rz = m.z - o.z, d = Math.hypot(rx, rz); if (d > len + m.R) continue;
       const t = clamp(rx * dir.x + rz * dir.z, 0, len), px = o.x + dir.x * t, pz = o.z + dir.z * t, dd = Math.hypot(m.x - px, m.z - pz); const py = o.y + dir.y * t;
-      if (dd < w + 0.55 * m.R && py < m.y + 2.4 * m.R + w && py > m.y - w) { m.hurt(this, (0.05 + 0.016 * L) * this.mass * tickDt, 'breath', 0, 0); m.hit = Math.max(m.hit, 0.5); G.fx.fire(m.chest.x, m.chest.y, m.chest.z, m.R * 0.5, 2); G.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(3, m.R * 0.3), 2, 0xffa040); }
+      if (dd < w + 0.55 * m.R && py < m.y + 2.4 * m.R + w && py > m.y - w) { m.hurt(this, (0.05 + 0.016 * L) * this.mass * tickDt, 'breath', 0, 0); m.hit = Math.max(m.hit, 0.5); { const rr = clamp(R / Math.max(0.01, m.R), 0.15, 3), pk = 1.75 * m.R * Math.pow(rr, 1.2) * tickDt * (1 + 0.15 * (L - 1)); m.kx += dir.x * pk; m.kz += dir.z * pk; }   /* SIZE BALANCE: the beam shoves a smaller rival back along it and barely moves a bigger one */ G.fx.fire(m.chest.x, m.chest.y, m.chest.z, m.R * 0.5, 2); G.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(3, m.R * 0.3), 2, 0xffa040); }
     }
     // entities along the beam
     let budget = 26; const midx = o.x + dir.x * len * 0.5, midz = o.z + dir.z * len * 0.5;

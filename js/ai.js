@@ -117,7 +117,9 @@ export class Brain {
     if (weak && !threat) { threat = rival; td = rd; rival = null; }
     const press = rival && (rival.downed > 0 || rival.hp < 0.45) && m.hp > rival.hp;
     this.rival = null; this.breathHold = false;
-    if (threat && td < 90 * ps + 9 * threat.R) {
+    /* a vastly bigger monster (often the player) is only fled when it is actually near: before, its huge flee radius kept every rival running forever, and rivals stopped fighting each other */
+    const tq = threat ? threat.R / Math.max(0.01, m.R) : 0, fleeR = tq < 2.5 ? 90 * ps + 9 * (threat ? threat.R : 0) : 40 * ps + 4 * threat.R + 8 * m.R;
+    if (threat && td < fleeR) {
       this.mode = 'flee'; this.rival = threat; const dx = m.x - threat.x, dz = m.z - threat.z, dd = Math.hypot(dx, dz) || 1; let fx = dx / dd, fz = dz / dd;
       // bend toward the nearest food rich direction so we keep growing while fleeing
       if (this.goal && this.goal.kind !== 'wander') { const gx = this.goal.x - m.x, gz = this.goal.z - m.z, gl = Math.hypot(gx, gz) || 1; if ((gx * fx + gz * fz) / gl > -0.2) { fx = fx * 0.6 + gx / gl * 0.4; fz = fz * 0.6 + gz / gl * 0.4; } }
@@ -169,6 +171,13 @@ export function islandTick(m, G, dt) {
   const onLand = land(m.x, m.z);
   const P = G.player; let fx = 0, fz = 0, flee = false, k = 0.5;
   if (P && P.alive && P !== m) { const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1; if (d < 1.5 * P.R + 12 * R) { fx = dx / d; fz = dz / d; flee = true; k = 1; s.pause = 0; s.t = 0; } }
+  /* two rivals left behind on the same island brawl, in fight / peace cycles like the normal AI */
+  if (!flee && m.brain && pvpOpen(G)) { const b = m.brain; let o = null, od = 1e9;
+    for (const q of G.monsters) { if (q === m || !q.alive || !q.leftBehind || q.human || q.intro > 0) continue; const dd = Math.hypot(q.x - m.x, q.z - m.z); if (dd < od) { od = dd; o = q; } }
+    if (o && od < 45 * Math.max(R, o.R) && b.fightOk(false)) { if (b.mode !== 'fight') { b.fightT0 = G.t; b.fightLen = 5 + Math.random() * 4; } b.mode = 'fight';
+      if (od > 1.2 * R + 0.6 * o.R) { fx = (o.x - m.x) / od; fz = (o.z - m.z) / od; k = 0.9; } else { m.faceYaw = Math.atan2(o.x - m.x, o.z - m.z); k = 0; }
+      b.combat(o, od); s.pause = 0; s.t = 0; flee = true; }
+    else if (b.mode === 'fight') { b.fightOk(false); b.mode = 'island'; } }
   if (!flee) {
     s.t -= dt; let dx = s.gx - m.x, dz = s.gz - m.z, d = Math.hypot(dx, dz);
     if (d < 1.5 * R || s.t <= 0) {
