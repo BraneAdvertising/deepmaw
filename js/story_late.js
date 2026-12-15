@@ -64,10 +64,11 @@ export class LateEarth {
     }
     if ((this.g.cfg.startTier | 0) > 0) this.spread(); this.tier = this.g.tier;
   }
-  /** chapter 10: the rivals follow the hero up the ladder. After a re-base a rival that fell far behind is lifted to ~0.6 of the hero's size and put back on the map */
-  follow(minK = 0.45, why) {
+  /** chapter 10: the rivals follow the hero up the ladder. After a re-base a rival that fell behind is lifted to 0.8 of the hero's size (too big to swallow outright) and put back on the map */
+  follow(minK = 0.7, why) {
     const g = this.g, P = g.player; if (!P) return; let n = 0; const up = [];
     for (const m of rivals(g)) {
+      if (m.leftBehind && !m.alive) { m.alive = true; m.swallowed = false; g.outgrown = Math.max(0, (g.outgrown || 0) - 1); if (m.model && m.model.group) m.model.group.visible = true; }   /* Game.checkEnd retires a rival the re-base left on the toy world in the swap frame: bring it back */
       if (!m.alive || m.swallowed || m.R >= minK * P.R) continue; const Rn = Math.max(minK + 0.1, 0.55 + 0.08 * n++) * P.R, ms = rToMass(Rn); up.push(m);
       m.mass = ms; m.massTarget = Math.max(m.massTarget, ms); m.startMass = Math.min(m.startMass, ms); m.R = massToR(ms); m.peakR = Math.max(m.peakR || 0, m.R); m.anim.R = m.R; m.leftBehind = false; m.toy = null; m.lastTier = m.tierOf(m.R); m._prevR = m.R; m.invuln = Math.max(m.invuln || 0, 2);
       if (m.brain) { const b = m.brain; b.goal = null; b.goalT = 0; b.tgt = null; b.rival = null; if (b.bl) b.bl.clear(); b.elig = []; b.eligTier = -99; }
