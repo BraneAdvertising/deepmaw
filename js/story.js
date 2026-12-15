@@ -61,7 +61,7 @@ export const chapter = (id) => CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
 export function progress() { try { const p = JSON.parse(localStorage.getItem(KEY) || '{}'); return { done: Array.isArray(p.done) ? p.done : [], seen: !!p.seen }; } catch (e) { return { done: [], seen: false }; } }
 function save(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* private mode */ } }
 /** a chapter can be played once the one before it is done */
-export function unlocked(id) { const i = CHAPTERS.findIndex((c) => c.id === id); if (i <= 0) return true; return progress().done.includes(CHAPTERS[i - 1].id); }
+export function unlocked(id) { const i = CHAPTERS.findIndex((c) => c.id === id); if (i <= 0) return true; let j = i - 1; while (j >= 0 && !CHAPTERS[j].ready) j--; /* chapters still being built do not block the ones after them */ return j < 0 || progress().done.includes(CHAPTERS[j].id); }
 export function nextOf(id) { const i = CHAPTERS.findIndex((c) => c.id === id); return CHAPTERS[i + 1] || null; }
 /** the chapter a "Continue" would start: the first ready, unlocked one not yet done (else the last ready one) */
 export function current() { const p = progress(); const c = CHAPTERS.find((x) => x.ready && unlocked(x.id) && !p.done.includes(x.id)); return c || CHAPTERS.filter((x) => x.ready).slice(-1)[0]; }
