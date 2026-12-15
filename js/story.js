@@ -4,6 +4,7 @@
 // A story game runs as mode 'solo' with cfg.story = chapter id: game.js asks this module for the end check, the ending scene and
 // the end screen's "next chapter" button.
 import { SEA } from './world.js';
+import { BETA } from './channel.js';   /* beta: every chapter can be started */
 import { Police } from './police.js';
 import { Vo, preload as voPreload } from './vo.js';   /* STORY:voice */
 import { LATE, LateEarth, isLate } from './story_late.js';   /* STORY:lateearth chapters 9-11 */
@@ -36,8 +37,9 @@ export const CHAPTERS = [
   { id: 'wanted', n: 3, act: 'ACT II · HIDE', title: 'MOST WANTED', sub: 'The police are looking for you.', ready: true,
     cfg: { startR: 0.76, mood: 'night', military: false, police: true, startIn: 'city' },
     goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', text: 'Grow to 3.7 m', R: 1.6 },
-      { id: 'shake', text: 'Lose the police', fn: (st) => { const p = st.police, rest = st.ch.goals.every((x) => x.id === 'shake' || x.optional || st.goalState(x).ok); return { ok: !!p && rest && p.heat <= 0, txt: p ? (p.heat <= 0 ? 'clear' : 'not yet') : '' }; } }],
-    tip: 'Stay out of their torch beams. Break their line of sight, or dive into the sea, and the heat cools. Grow before you bite them.',
+      { id: 'shake', text: 'Lose the police', last: true, fn: (st) => { const p = st.police, clear = !!p && p.heat <= 0; return { ok: clear, txt: p ? (clear ? 'clear' : 'wanted') : '' }; } }],   /* a state, not a deed: the chapter ends when the other goals are met while nobody is looking for you */
+    alt: { id: 'big', text: 'or outgrow them: 6.8 m', R: 2.96 },   /* the other way out: too big to arrest (cars, cruisers included, are food from 6.4 m) */
+    tip: 'Out of their sight, slip out of the search area on the map and the heat clears. Or grow until they cannot stop you.',
     done: 'The papers call it "the Harbor Beast". The army is reading the papers.' },
   { id: 'mercy', n: 4, act: 'ACT II · HIDE', title: 'ST. MERCY', sub: 'Visiting hours are over.', ready: true,   /* STORY:hospital (js/story_hospital.js) */
     cfg: { startR: 1.6, mood: 'night', military: false, police: true, hospital: true },
@@ -90,6 +92,10 @@ export const CHAPTERS = [
 export const chapter = (id) => CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
 export function progress() { try { const p = JSON.parse(localStorage.getItem(KEY) || '{}'); return { done: Array.isArray(p.done) ? p.done : [], seen: !!p.seen }; } catch (e) { return { done: [], seen: false }; } }
 function save(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* private mode */ } }
+/** has a story been started? (the menu's "Continue") */
+export function hasProgress() { const p = progress(); return p.seen || p.done.length > 0; }
+/** "New story": forget which chapters are done, and show the newsreel again */
+export function resetProgress() { save({ done: [], seen: false }); try { localStorage.removeItem('dm_story_rival'); } catch (e) { /* private mode */ } }
 /** a chapter can be played once the one before it is done */
 export function unlocked(id) { const i = CHAPTERS.findIndex((c) => c.id === id); if (i <= 0) return true; let j = i - 1; while (j >= 0 && !CHAPTERS[j].ready) j--; /* chapters still being built do not block the ones after them */ return j < 0 || progress().done.includes(CHAPTERS[j].id); }
 /** STORY:voice start loading a chapter's voice files while its world is still being built */
@@ -165,7 +171,8 @@ export class Story {
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
-    let nxd = false, gN = 0, gD = 0; const rows = ch.goals.map((gl) => { const s = this.goalState(gl); if (!gl.optional) { gN++; if (s.ok) gD++; } const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; const nx = !s.ok && !gl.optional && !nxd; if (nx) nxd = true; /* STORY:mobile the next goal stays when the touch card folds */ return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}${nx ? ' nx' : ''}"><i>${s.ok ? '✔' : '○'}</i><span>${gl.text}</span><b>${right}</b></div>`; }).join('');
+    let nxd = false, gN = 0, gD = 0; const rows = ch.goals.map((gl) => { const s = this.goalState(gl); if (!gl.optional) { gN++; if (s.ok) gD++; } const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; const nx = !s.ok && !gl.optional && !nxd; if (nx) nxd = true; /* STORY:mobile the next goal stays when the touch card folds */ return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}${nx ? ' nx' : ''}"><i>${s.ok ? '✔' : '○'}</i><span>${gl.text}</span><b>${right}</b></div>`; }).join('')
+      + (ch.alt ? (() => { const s = this.goalState(ch.alt); return `<div class="g opt${s.ok ? ' ok' : ''}"><i>${s.ok ? '✔' : '◇'}</i><span>${ch.alt.text}</span><b>${P ? Math.round(Math.min(1, s.v || 0) * 100) + '%' : ''}</b></div>`; })() : '');
     const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div><div class="gs">${rows}</div>${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}${this.deep ? this.deep.hud() : '' /* STORY:water */}${this.fission ? this.fission.hud() : '' /* STORY:atomic */}${this.cosmic ? this.cosmic.hud() : '' /* STORY:cosmic */}${this.sys && this.sys.hud ? this.sys.hud() : '' /* STORY:military */}`; this.prog = { done: gD, n: gN };   /* the top panel counts objectives (HUD.update) */ if (html !== this.html) { this.html = html; this.el.innerHTML = html; this.edgeT = 0; }
     if ((this.edgeT = (this.edgeT || 0) - 1) <= 0) { this.edgeT = 20; const r = Math.round(this.el.getBoundingClientRect().right); if (r !== this.edge) { this.edge = r; document.body.style.setProperty('--story-r', r + 'px'); } }   /* the combo counter moves clear of the panel (CSS below) */
     { const el = this.el; if (document.body.classList.contains('touch')) { if (rows !== this.rowsSeen) { this.rowsSeen = rows; this.openT = this.t + 6; } el.classList.toggle('min', this.t > this.openT); let y = 0; const xr = el.getBoundingClientRect().right; for (const id of ['h-size', 't-pause']) { const o = document.getElementById(id), b = o && o.getBoundingClientRect(); if (b && b.height > 0 && b.left < xr) y = Math.max(y, b.bottom); } if (y > 0) el.style.top = Math.round(y + 8) + 'px'; } else if (el.style.top || el.classList.contains('min')) { el.classList.remove('min'); el.style.top = ''; } }   /* STORY:mobile fold the touch card 6 s after the goals last changed; sit it under the size panel (and the pause button where they meet) */
@@ -178,7 +185,7 @@ export class Story {
   /** game.checkEnd: the chapter's end check (defeat stays with the game) */
   tick(dt) {
     const g = this.g, P = g.player; if (!P || this.done || g.ended) return; this.t += dt;
-    if (this.vo) { this.vo.tick(dt); const gs = this.ch.goals; for (let i = 0; i < gs.length; i++) if (!this.vg[i] && this.goalState(gs[i]).ok) { this.vg[i] = 1; this.vo.goal(i); }
+    if (this.vo) { this.vo.tick(dt); const gs = this.ch.goals; for (let i = 0; i < gs.length; i++) if (!this.vg[i] && this.goalState(gs[i]).ok && (!gs[i].last || gs.every((x) => x === gs[i] || x.optional || this.goalState(x).ok))) { this.vg[i] = 1; this.vo.goal(i); }   /* a `last` goal is a state that can hold from the start (no heat): its line is for the end */
       if (g.monsters && this.vo.ready && (this.vo.ev.rivaldown || this.vo.ev.bigger)) { let down = false, big = this.t > 20, n = 0; for (const m of g.monsters) { if (m === P || !m.alive || m.human) continue; n++; if (m.downed > 0 && !m.meltdown) down = true; if (m.R > P.R * 0.95) big = false; } if (down && !this.fission) this.vo.event('rivaldown'); /* FERROX can only be finished in its last phase: StoryFission says when */ if (big && n) this.vo.event('bigger'); } }   /* STORY:voice the narrator's line for a goal just met, a rival knocked down, the hero outgrowing every rival */
     if (this.hosp) this.hosp.tick(dt); /* STORY:hospital */
     if (this.deep) this.deep.tick(dt);   /* STORY:water */
@@ -189,7 +196,7 @@ export class Story {
     if (this.fission) this.fission.tick(dt);   /* STORY:atomic */
     for (const gl of this.ch.goals) if (gl.R) { const ok = P.R >= gl.R; if (ok && !this.got[gl.id]) { this.got[gl.id] = true; this.toast(gl); } }
     if ((this.dt = (this.dt || 0) + dt) > 0.2) { this.dt = 0; this.draw(); }
-    if (this.ch.goals.every((gl) => gl.optional || this.goalState(gl).ok) && !(g.cine && g.cine.active)) this.complete();
+    if ((this.ch.goals.every((gl) => gl.optional || this.goalState(gl).ok) || (this.ch.alt && this.goalState(this.ch.alt).ok)) && !(g.cine && g.cine.active)) this.complete();   /* every goal, or the chapter's other way out (ch.alt) */
   }
   complete() {
     this.done = true; const p = progress(); if (!p.done.includes(this.ch.id)) p.done.push(this.ch.id); save(p); this.draw();
@@ -254,7 +261,12 @@ export class Story {
 /** menu: the chapter list (ui.js Menu, mode 'story') */
 export function chapterListHtml(sel) {
   const p = progress();
-  return '<div class="chaps">' + CHAPTERS.map((c) => { const open = c.ready && unlocked(c.id), done = p.done.includes(c.id); const st = !c.ready ? 'COMING SOON' : !open ? 'LOCKED' : done ? 'DONE ✔' : '';
+  return '<div class="chaps">' + CHAPTERS.map((c) => { const open = c.ready && (BETA || unlocked(c.id)), done = p.done.includes(c.id); const st = !c.ready ? 'COMING SOON' : !open ? 'LOCKED' : done ? 'DONE ✔' : '';
     return `<button class="chap${c.id === sel ? ' on' : ''}" data-ch="${c.id}"${open ? '' : ' disabled'}><span class="n">${c.n}</span><span>${c.title}<small>${c.sub}</small></span><span class="st">${st}</span></button>`; }).join('') + '</div>';
+}
+/** menu, main build: "Continue" (the chapter you are on) and "New story" instead of the list */
+export function storyStartHtml(pick) {
+  const has = hasProgress(), c = current(), row = (id, mark, title, sub) => `<button class="chap${pick === id ? ' on' : ''}" data-sm="${id}"><span class="n">${mark}</span><span>${title}<small>${sub}</small></span><span class="st"></span></button>`;
+  return '<div class="chaps">' + (has ? row('cont', '▶', 'CONTINUE', `Chapter ${c.n} · ${c.title}`) : '') + row('new', '★', 'NEW STORY', has ? 'From the beginning. This replaces your place in the story.' : 'From a speck in the surf to the end of everything.') + '</div>';
 }
 export { CSS as STORY_CSS };

@@ -165,6 +165,7 @@ R 0.76 → 1.6 (1.75 m → 3.7 m). Downtown at night. Police on foot and in cars
 
 1. `Stay out of torch beams. Break their line of sight.`
 2. `Or dive into the sea. Grow before you bite an officer.`
+3. `Out of their sight, slip out of the search area on the map and the heat clears. Or grow until they cannot stop you.`
 
 **Ambient lines** (police radio and dispatch, in the format `police.js` already uses)
 
@@ -178,13 +179,16 @@ R 0.76 → 1.6 (1.75 m → 3.7 m). Downtown at night. Police on foot and in cars
 - `DISPATCH: Officer down. All units. Bring a bigger net.` (an officer eaten)
 - `UNIT 7: Requesting backup. Also requesting a transfer.` (heat at MANHUNT)
 - `DISPATCH: Suspect lost. Resume patrol. Stay in pairs.` (heat reaches zero)
+- `DISPATCH: Suspect is outside the search area. We have nothing.` (you left the search area unseen; not recorded, subtitle only)
+- `DISPATCH: We have lost a unit. The whole unit.` (a cruiser eaten; not recorded, subtitle only)
 
 **Goal toasts**
 
 - Eat people: `10 people eaten. Missing Persons has a queue.`
 - Eat police officers: `2 officers eaten. The union will hear of this.`
 - Grow to 3.7 m: `3.7 m. You no longer fit down the alley.`
-- Lose the police: `Police lost. They are dragging the wrong river.`
+- Lose the police: `Police lost. They are dragging the wrong river.` (a state, not a one-off: it is met whenever the heat is clear, and the chapter ends when the other three goals are met and the heat is clear)
+- Or outgrow them (`◇ or outgrow them: 6.8 m`): reaching 6.8 m ends the chapter whatever the heat and the other goals. Police cars are food from 6.4 m.
 
 **Closing line:** `The papers call it "the Harbor Beast".` then `The army is reading the papers.`
 
