@@ -89,12 +89,13 @@ export class Hospital {
     this.eaten = { staff: 0, pats: 0 }; this.fledN = 0; this.ambN = 0; this.ambT = 1.5; this.paT = 22; this.beep = 0; this.flats = []; this.zaps = []; this.toasted = {};
     this.drv = Object.create(Police.prototype); this.drv.g = g;   /* the police road helpers (bfs, kerb waypoints, pure-pursuit driving) work on any car object */
     this.root = new THREE.Group(); this.root.name = 'hospital'; g.scene.add(this.root);
-    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, emissive: 0xffffff, emissiveIntensity: this.night ? 0.12 : 0.03 });
+    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, emissive: 0xffffff, emissiveIntensity: this.night ? 0.1 : 0.02 });
+    this.matIn = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02, emissive: 0xfff8ec, emissiveIntensity: this.night ? 0.3 : 0.08 });   /* the rooms are lit (fluorescent tubes): no dynamic lights */
     this.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
     this.scrOn = new THREE.MeshBasicMaterial({ color: 0x38e07a }); this.scrFlat = new THREE.MeshBasicMaterial({ color: 0x6a1010 });
     this.zapMat = new THREE.MeshBasicMaterial({ color: 0xb8e4ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
     const mx = markTex('!', '#ff4a3a'); this.markMat = mx ? new THREE.SpriteMaterial({ map: mx, depthTest: false, transparent: true }) : null;
-    this.site(); this.clear(); this.build(); this.furnish(); this.people(); this.hook();
+    this.site(); this.clear(); this.build(); this.furnish(); this.people(); this.hook(); this.startSpot();
     this.say('PA: Visiting hours are now over. Thank you.', true);
     const pol = story.police; if (pol) { pol.heat = 0; pol.lk = null; pol.wasHot = false; pol.radio.length = 0; pol.o.maxCars = 2; pol.dispT = 6; pol.say('DISPATCH: All units, the animal was last seen heading inland. Stay alert.'); }
     this.warm();
@@ -110,6 +111,12 @@ export class Hospital {
     const ns = C.nodeList || [], has = (x, z) => ns.some((n) => (n.x - x) ** 2 + (n.z - z) ** 2 < 25);
     this.sx = 1; const ok = (s) => { this.sx = s; const a = this.w(40, -40), b = this.w(40, 40); return has(a.x, a.z) && has(b.x, b.z); };
     if (!ok(1) && !ok(-1)) this.sx = 1;
+  }
+  /** the hero starts across the street from the front door (the nearest block can be hundreds of metres from the shore) */
+  startSpot() {
+    const g = this.g, P = g.player; if (!P) return; const p = this.w(0, -44), q = this.w(0, 0); P.x = p.x; P.z = p.z; P.yaw = Math.atan2(q.x - p.x, q.z - p.z); P.vx = P.vz = 0; P.intro = 0; P.introT = 0;
+    P.y = P.groundY = g.ents.groundY(P.x, P.z); if (P.model && P.model.group) P.model.group.visible = true; if (P.applyTransform) P.applyTransform();
+    g.camYaw = P.yaw; g.camPitch = 0.3; g.camSmooth = 0; g.camCur = null; if (g.camPos) g.camPos.set(P.x - Math.sin(P.yaw) * 10, P.y + 6, P.z - Math.cos(P.yaw) * 10); if (g.camTarget) g.camTarget.set(P.x, P.y + 2, P.z);
   }
   /** local (x, z) -> world */
   w(lx, lz) { return { x: this.cx + this.sx * lx * this.co + lz * this.si, z: this.cz - this.sx * lx * this.si + lz * this.co }; }
@@ -137,10 +144,10 @@ export class Hospital {
   /** a wall from (ax, az) to (bx, bz) along one axis; o: { ext: outward sign (windows on that face), t, h, y0, col, glow: false, noCol } */
   wall(ax, az, bx, bz, o = {}) {
     const t = o.t || (o.ext ? 0.5 : 0.35), h = o.h || WH, yb = o.y0 || 0, alongX = az === bz, L = alongX ? Math.abs(bx - ax) : Math.abs(bz - az); if (L < 0.05) return;
-    const gr = new THREE.Group(); this.bg.add(gr); const m = new Mg(), col = o.col || (o.ext ? 0xeef0ee : 0xe2ebe7);
+    const gr = new THREE.Group(); this.bg.add(gr); const m = new Mg(), col = o.col || (o.ext ? 0xeef0ee : 0xdcefe8);
     if (alongX) m.bx(Math.min(ax, bx), yb, az - t / 2, Math.max(ax, bx), yb + h, az + t / 2, col); else m.bx(ax - t / 2, yb, Math.min(az, bz), ax + t / 2, yb + h, Math.max(az, bz), col);
     if (!o.ext && !o.y0) { if (alongX) m.bx(Math.min(ax, bx), 0, az - t / 2 - 0.02, Math.max(ax, bx), 1.1, az + t / 2 + 0.02, 0x9fb7ae); else m.bx(ax - t / 2 - 0.02, 0, Math.min(az, bz), ax + t / 2 + 0.02, 1.1, Math.max(az, bz), 0x9fb7ae); }   /* a darker dado rail band */
-    this.mesh(m.geo(), this.mat, gr);
+    this.mesh(m.geo(), o.ext || o.y0 ? this.mat : this.matIn, gr);
     if (o.ext && !o.y0 && L > 2.6) {   /* two bands of lit windows on the outer face (the wing reads as two storeys from the street) */
       const wg = new Mg(), off = o.ext * (t / 2 + 0.03), n = Math.floor((L - 1.2) / 3.4), a0 = (alongX ? Math.min(ax, bx) : Math.min(az, bz)) + (L - n * 3.4) / 2 + 1.7;
       for (let i = 0; i < n; i++) for (const y of [3.0, 6.7]) { const s = a0 + i * 3.4, lit = (i * 7 + y * 3) % 5 !== 1, c = lit ? (y > 5 ? 0xd9ecff : 0xfff1cf) : 0x33404a; if (alongX) wg.box(2.0, 2.0, 0.06, c, s, y, az + off); else wg.box(0.06, 2.0, 2.0, c, ax + off, y, s); }
@@ -164,7 +171,7 @@ export class Hospital {
     const fm = new Mg(), FC = { lobby: 0xd8d2c4, ward: 0xc9ddd6, icu: 0xcfd9e2, er: 0xddd6c4, or: 0xb9d6cf };
     for (const k in ROOMS) { const r = ROOMS[k]; fm.bx(r[0], 0.06, r[1], r[2], 0.1, r[3], FC[k]); }
     fm.bx(-0.3, 0.1, -16, 0.3, 0.115, -9, 0x2f6fc0).bx(-0.3, 0.1, -9.3, 26, 0.115, -8.7, 0x2f6fc0).bx(4, 0.1, -16, 4.6, 0.115, -6, 0xc03030).bx(4, 0.1, -6.3, 18, 0.115, -5.7, 0xc03030).bx(17.7, 0.1, -6, 18.3, 0.115, 8, 0xc03030);
-    this.mesh(fm.geo()).castShadow = false;
+    this.mesh(fm.geo(), this.matIn).castShadow = false;
     // walls
     this.hw(-WZ, -WX, WX, [[-22, -17], [-3.5, 3.5]], { ext: -1 }); this.hw(WZ, -WX, WX, [], { ext: 1 }); this.vw(-WX, -WZ, WZ, [], { ext: -1 }); this.vw(WX, -WZ, WZ, [[-12.5, -5.5]], { ext: 1 });
     this.vw(-10, -WZ, WZ, [[-12, -6], [5, 11]]); this.vw(10, -WZ, WZ, [[-12, -6], [5, 11]]); this.hw(-2, -10, 10, [[-3, 3]]); this.hw(0, 10, WX, [[15, 21]]);
@@ -172,7 +179,7 @@ export class Hospital {
     this.roof = new THREE.Group(); this.bg.add(this.roof); const rm = new Mg(); rm.bx(-WX - 0.3, WH, -WZ - 0.3, WX + 0.3, WH + 0.5, WZ + 0.3, 0xcfd3d2);
     for (const [x0, z0, x1, z1] of [[-WX - 0.3, -WZ - 0.3, WX + 0.3, -WZ + 0.1], [-WX - 0.3, WZ - 0.1, WX + 0.3, WZ + 0.3], [-WX - 0.3, -WZ, -WX + 0.1, WZ], [WX - 0.1, -WZ, WX + 0.3, WZ]]) rm.bx(x0, WH + 0.5, z0, x1, WH + 1.3, z1, 0xeef0ee);
     for (const [x, z] of [[-18, -6], [-14, 8], [16, -8], [20, 9]]) rm.box(2.4, 1.2, 1.6, 0xa9aeb2, x, WH + 1.1, z);
-    this.mesh(rm.geo(), this.mat, this.roof);
+    this.mesh(rm.geo(), this.mat, this.roof); const ce = new Mg(); ce.bx(-WX, WH - 0.12, -WZ, WX, WH - 0.02, WZ, 0xf1f3f0); this.mesh(ce.geo(), this.matIn, this.roof).castShadow = false;
     const lm = new Mg(); for (const k in ROOMS) { const r = ROOMS[k]; for (let x = r[0] + 2.5; x < r[2] - 1; x += 5) for (let z = r[1] + 2.5; z < r[3] - 1; z += 5) lm.box(2.4, 0.05, 0.6, 0xf4f8ff, x, WH - 0.03, z); }
     this.mesh(lm.geo(), this.glow, this.roof).castShadow = false;
     // the tower behind (solid), its windows, the red cross and the helipad
@@ -186,15 +193,15 @@ export class Hospital {
     this.mesh(tw.geo(), this.glow, this.tower).castShadow = false;
     for (const [ax, az, bx, bz] of [[-TX, WZ, -TX, TZ], [-TX, TZ, TX, TZ], [TX, TZ, TX, WZ]]) { const A = this.w(ax, az), B = this.w(bx, bz); this.walls.push({ ax: A.x, az: A.z, bx: B.x, bz: B.z, ht: 0.3, top: TH, bot: 0, gr: null, col: true, tower: true }); }
     // canopies: the main entrance and the ambulance bay (posts, slab, glowing fascia)
-    const cm = new Mg(); cm.bx(-6, 5.2, -23, 6, 5.7, -16, 0xe8ebea); for (const x of [-5.4, 5.4]) cm.bx(x - 0.2, 0, -22.6, x + 0.2, 5.2, -22.2, 0xb9bfc2);
-    cm.bx(26, 5.6, -15, 33.5, 6.1, -3, 0xe8ebea); for (const z of [-14.5, -3.5]) cm.bx(32.8, 0, z - 0.2, 33.2, 5.6, z + 0.2, 0xb9bfc2);
+    const cm = new Mg(); cm.bx(-6, 7.7, -23, 6, 8.2, -16, 0xe8ebea); for (const x of [-5.4, 5.4]) cm.bx(x - 0.2, 0, -22.6, x + 0.2, 7.7, -22.2, 0xb9bfc2);
+    cm.bx(26, 7.7, -15, 33.5, 8.2, -3, 0xe8ebea); for (const z of [-14.5, -3.5]) cm.bx(32.8, 0, z - 0.2, 33.2, 7.7, z + 0.2, 0xb9bfc2);
     this.mesh(cm.geo());
-    const cg = new Mg(); cg.bx(-6, 5.7, -23.06, 6, 6.2, -23.0, 0x1f5fb0).bx(33.5, 6.1, -15, 33.56, 6.7, -3, 0xd82a26).bx(-0.5, 6.25, -23.1, 0.5, 7.85, -23.04, 0xff2a22).bx(-1.3, 6.65, -23.1, 1.3, 7.45, -23.04, 0xff2a22);
+    const cg = new Mg(); cg.bx(-6, 8.2, -23.06, 6, 8.7, -23.0, 0x1f5fb0).bx(33.5, 8.2, -15, 33.56, 8.8, -3, 0xd82a26).bx(-0.5, 8.75, -23.1, 0.5, 10.35, -23.04, 0xff2a22).bx(-1.3, 9.15, -23.1, 1.3, 9.95, -23.04, 0xff2a22);
     this.mesh(cg.geo(), this.glow).castShadow = false;
     // signs (not under the mirrored group, so the letters read the right way)
     const sMerc = textTex([['ST. MERCY', 74], ['GENERAL HOSPITAL', 34]], '#ffffff', '#1f4f96', 512, 160), sEmer = textTex([['EMERGENCY', 92]], '#ffffff', '#c8201c', 512, 112);
     const sign = (tex, w, h, lx, ly, lz, nx, nz) => { if (!tex) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex })); const p = this.w(lx, lz), q = this.w(lx + nx, lz + nz); m.position.set(p.x, this.y0 + ly, p.z); m.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); this.root.add(m); return m; };
-    sign(sMerc, 11, 3.4, 0, WH + 2.2, WZ - 0.25, 0, -1); sign(sMerc, 7.5, 2.3, 0, 3.9, -23.1, 0, -1); sign(sEmer, 9, 1.95, 33.6, 7.3, -9, 1, 0); sign(sEmer, 5.4, 1.2, 26.3, 8.0, -12.2, 1, 0);
+    sign(sMerc, 11, 3.4, 0, WH + 2.2, WZ - 0.25, 0, -1); sign(sMerc, 6.5, 2.0, 0, 6.6, -23.1, 0, -1); sign(sEmer, 9, 1.95, 33.6, 9.8, -9, 1, 0);
     // the helipad on the tower roof (an instanced prop)
     const hp = this.w(0, 21.5), he = this.g.ents.add('helipad', hp.x, this.y0 + TH + 1.1, hp.z, { yaw: this.th, s: 0.7 }); if (he) this.furn.push(he);
   }
@@ -203,7 +210,7 @@ export class Hospital {
   put(k, lx, lz, ly = 0, o = {}) { const p = this.w(lx, lz), e = this.g.ents.add(k, p.x, this.y0 + 0.1 + ly, p.z, { yaw: this.wyaw(o.yaw || 0), tintI: o.tintI ?? 0, s: o.s }); if (e) this.furn.push(e); return e; }
   monitor(lx, lz, ly = 0) {
     const m = new Mg(); m.bx(lx - 0.25, 0, lz - 0.2, lx + 0.25, 0.9, lz + 0.2, 0x8e959b).bx(lx - 0.04, 0.9, lz - 0.04, lx + 0.04, 1.3, lz + 0.04, 0x6a7076).bx(lx - 0.32, 1.3, lz - 0.08, lx + 0.32, 1.78, lz + 0.08, 0x2a2e33);
-    this.mesh(m.geo(), this.mat, this.fix); const s = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.02), this.scrOn); s.position.set(lx, 1.54, lz + 0.085); this.fix.add(s);
+    this.mesh(m.geo(), this.matIn, this.fix); const s = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.02), this.scrOn); s.position.set(lx, 1.54, lz + 0.085); this.fix.add(s);
     const w = this.w(lx, lz); const mon = { s, x: w.x, z: w.z, pat: null, flat: false, beatT: Math.random() }; this.mons.push(mon); return mon;
   }
   furnish() {
@@ -227,7 +234,7 @@ export class Hospital {
     dm.cyl(0.08, 0.08, 6.4, 0xb9bfc2, 18, WH - 3.2, 8.5, {}, 8).box(0.12, 0.12, 2.2, 0xb9bfc2, 18, 6.3, 7.5).cyl(1.0, 0.7, 0.35, 0xdfe3e6, 18, 5.4, 6.6, {}, 16).cyl(0.75, 0.75, 0.05, 0xfffbe8, 18, 5.2, 6.6, {}, 16);
     dm.bx(21, 0, 5.6, 22.2, 0.9, 6.4, 0xb9bfc2).bx(20.9, 0.9, 5.5, 22.3, 0.95, 6.5, 0xdfe3e6).bx(13.6, 0, 10, 14.6, 1.6, 11.2, 0x8a9ea8);
     this.monitor(14.6, 7.8); this.put('cabinet', 25, 15); this.put('cabinet', 25, 13.5); this.put('shelf', 11.2, 15.2);
-    this.mesh(dm.geo(), this.mat, this.fix);
+    this.mesh(dm.geo(), this.matIn, this.fix);
     // the lot: trees and benches by the front walk, lamps
     for (const [x, z] of [[-27, -25], [-20, -25], [-14.5, -27.5], [16, -25], [22, -27.5]]) this.put('treeS', x, z, 0, { yaw: x });
     this.put('bench', -8, -26, 0, { yaw: Math.PI / 2 }); this.put('bench', 8, -26, 0, { yaw: -Math.PI / 2 });
@@ -257,8 +264,8 @@ export class Hospital {
     this.person('staff', 'nurse', 21, -7, 0, { st: 'rounds', pts: pts([[13, -10], [22, -10], [20, -4]]) });
     this.person('staff', 'surgeon', 16.1, 8.5, Math.PI / 2, { st: 'post' }); this.person('staff', 'surgeon', 19.9, 8.7, -Math.PI / 2, { st: 'post' }); this.person('staff', 'nurse', 20.6, 6.9, -Math.PI / 2, { st: 'post' });
     // security: one walks the lobby and the front, one walks round the outside
-    this.person('guard', 'guard', 0, -12, 0, { st: 'patrol', pts: pts([[0, -12], [-6, -14], [0, -21], [6, -14]]) });
-    this.person('guard', 'guard', 29, -18, 0, { st: 'patrol', pts: pts([[29, -18], [29, 13], [-29, 13], [-29, -18], [0, -24]]) });
+    this.person('guard', 'guard', -7, -4, 0, { st: 'patrol', pts: pts([[-7, -4], [7, -4], [7, -13.5], [-7, -13.5]]) });
+    this.person('guard', 'guard', 29, -12, 0, { st: 'patrol', pts: pts([[29, -12], [29, 29], [-29, 29], [-29, -12], [-29, 29], [29, 29]]) });
     for (const n of this.npcs) { n.home = { x: n.e.x, z: n.e.z, yaw: n.e.yaw }; n.room = this.roomOf(n.e.x, n.e.z); }
   }
   setMark(n, on) { if (!this.markMat) return; if (!on) { if (n.mark) n.mark.visible = false; return; } if (!n.mark) { n.mark = new THREE.Sprite(this.markMat); n.mark.scale.set(0.5, 0.5, 1); n.mark.position.set(0, 2.25, 0); n.mark.renderOrder = 9; n.h.root.add(n.mark); } n.mark.visible = true; }
@@ -359,8 +366,8 @@ export class Hospital {
   }
   sees(n) {
     const P = this.g.player, e = n.e; if (!P || !P.alive) return false; const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz); n.dist = d;
-    const rng = (this.night && !this.inWing(e.x, e.z) ? 22 : 30) * (0.8 + 0.25 * P.R); if (d > rng) return false;
-    if (!this.alert && n.st !== 'patrol' && n.st !== 'engage' && d > 4 + P.R && Math.abs(angD(e.yaw, Math.atan2(dx, dz))) > 1.4) return false;   /* calm people notice what is in front of them (or right next to them) */
+    const rng = (this.night && !this.inWing(e.x, e.z) ? 18 : 24) * (0.8 + 0.25 * P.R) * (n.role === 'guard' && this.night ? 1.25 : 1); if (d > rng) return false;
+    if (!this.alert && n.st !== 'engage' && d > 4 + P.R && Math.abs(angD(e.yaw + (n.h.torso.rotation.y || 0) + (n.h.head.rotation.y || 0), Math.atan2(dx, dz))) > 1.2) return false;   /* calm people notice what is in front of them (or right next to them) */
     if (this.blocked(e.x, e.z, P.x, P.z)) return false; return true;
   }
   tickNpc(n, dt) {
@@ -411,7 +418,7 @@ export class Hospital {
   }
   dispatchAmb(near) {
     const g = this.g, drv = this.drv, ns = drv.nodes(), N = this.bayCorner(); if (!N || !ns.length) return false; const T = this.w(34, -6.1);
-    let start = null; for (let i = 0; i < 60; i++) { const n = ns[(Math.random() * ns.length) | 0], d = Math.hypot(n.x - N.x, n.z - N.z), dp = Math.hypot(n.x - g.player.x, n.z - g.player.z); if (d > (near ? 110 : 160) && d < (near ? 220 : 380) && dp > 90 && n.adj.length) { start = n; break; } }
+    let start = null; for (let i = 0; i < 60; i++) { const n = ns[(Math.random() * ns.length) | 0], d = Math.hypot(n.x - N.x, n.z - N.z), dp = Math.hypot(n.x - g.player.x, n.z - g.player.z); if (d > (near ? 70 : 160) && d < (near ? 170 : 380) && dp > 90 && n.adj.length) { start = n; break; } }
     if (!start) return false; const path = drv.bfs(start, N); if (!path || path.length < 2) return false; const wps = drv.waypoints(path, T.x, T.z); if (wps.length < 2) return false;
     const m = buildCar('ambulance'), w0 = wps[0], w1 = wps[1]; const c = { m, x: w0.x, z: w0.z, y: g.ents.groundY(w0.x, w0.z), yaw: Math.atan2(w1.x - w0.x, w1.z - w0.z), spd: 11, steer: 0, wps, pi: 1, st: 'drive', lights: true, blockT: 0, ov: 0, k: 0, vmax: 15, sirT: 0, id: this.ambN++, crew: [] };
     this.root.add(m.root); this.ambs.push(c); const lab = 'MEDIC ' + (7 + c.id * 3); this.say(`${lab}: Inbound to St. Mercy with one patient, ETA two minutes.`); return true;
