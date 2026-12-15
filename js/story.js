@@ -36,8 +36,8 @@ export const CHAPTERS = [
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: false },
   { id: 'fission', n: 8, act: 'ACT IV · THE DEEP', title: 'FISSION', sub: 'Kill the machine.', ready: true,   /* STORY:atomic chapter logic in js/story_fission.js, the atomic kill in js/atomic_kill.js */
     cfg: { startR: 30, mood: 'sunset', military: false, fission: true, atomicKill: true, rivals: [{ pal: 'ferrox', diff: 'brutal', size: 1.1, growth: 1, speed: 1 }] },
-    goals: [{ id: 'armour', text: "Break FERROX's armour (knock it down)", fn: (st) => (st.fission ? st.fission.armourGoal() : { ok: false, txt: '' }) },
-      { id: 'kill', text: 'Atomic breath on FERROX while it is down', fn: (st) => (st.fission ? st.fission.killGoal() : { ok: false, txt: '' }) }],
+    goals: [{ id: 'armour', text: "Break FERROX's armour", fn: (st) => (st.fission ? st.fission.armourGoal() : { ok: false, txt: '' }) },
+      { id: 'kill', text: 'Atomic breath on a downed FERROX', fn: (st) => (st.fission ? st.fission.killGoal() : { ok: false, txt: '' }) }],
     tip: 'Neither of you can swallow the other. Knock it down until its reactor shows, then hit it with your charged atomic breath (Q) while it is down.',
     done: 'The blast made two more of you.' },
   { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: false },

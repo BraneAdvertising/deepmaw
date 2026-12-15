@@ -15,13 +15,13 @@ import { rToMass, clamp } from './util.js';
 import { SEA } from './world.js';
 
 export const BOSS = { ratio: 1.1, downLong: 8, roarCd: 28, introT: 6, names: ['', 'ARMOURED', 'OVERHEATING', 'REACTOR EXPOSED'] };
-const CSS = `#fis-boss{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:6;width:min(560px,58vw);text-align:center;pointer-events:none;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#fff3e0;text-shadow:0 2px 0 #23243a,0 0 8px rgba(0,0,0,.6)}
+const CSS = `#fis-boss{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:6;width:min(460px,40vw);text-align:center;pointer-events:none;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#fff3e0;text-shadow:0 2px 0 #23243a,0 0 8px rgba(0,0,0,.6)}
 #fis-boss .hd{display:flex;justify-content:space-between;gap:10px}#fis-boss .hd b{color:#ff6a5a}#fis-boss .hd i{font-style:normal;color:#ffd76a}
 #fis-boss .bar{position:relative;height:15px;margin-top:4px;border:3px solid #23243a;border-radius:10px;background:#3b2a3a;overflow:hidden;box-shadow:0 3px 0 #23243a}
 #fis-boss .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff7a5a,#c8283a);transition:width .25s}
 #fis-boss .seg{position:absolute;top:0;bottom:0;width:3px;background:#23243a}
 #fis-boss .tip{margin-top:7px;font-size:14px;color:#c8ffb0;letter-spacing:.06em}#fis-boss .tip.hot{color:#b8ff8a;animation:fisblink .45s infinite alternate}
-@keyframes fisblink{from{opacity:1}to{opacity:.35}}body.cine #fis-boss{display:none}@media (max-width:760px){#fis-boss{top:6px;width:70vw;font-size:11px}#fis-boss .tip{font-size:12px}}`;
+@keyframes fisblink{from{opacity:1}to{opacity:.35}}body.cine #fis-boss{display:none}@media (max-width:760px){#fis-boss{bottom:auto;top:96px;width:62vw;font-size:10px}#fis-boss .tip{font-size:12px}}`;
 
 const gyOf = (g, x, z) => { let y = SEA; try { y = Math.max(g.ents.groundY(x, z), SEA); } catch (e) { /* none */ } return y; };
 
@@ -56,7 +56,7 @@ export class Fission {
     this.ape = { M: mk('gormaul', 811), R0: 0.55, R1: 11, R: 0.55, x: 0, y: 0, z: 0, yaw: 0, st: this.animSt(), pal: 'gormaul' };
     this.rat = { M: mk('skritch', 977), R0: 0.11, R1: 9, R: 0.11, x: 0, y: 0, z: 0, yaw: 0, st: this.animSt(), pal: 'skritch', sink: 0 };
     // zoo enclosure: concrete slab, bars, a roof frame and a sign; the sewer: a manhole lid
-    const metal = new THREE.MeshStandardMaterial({ color: 0x5e656c, metalness: 0.6, roughness: 0.45 }), conc = new THREE.MeshStandardMaterial({ color: 0x9a968c, roughness: 0.9 }), sign = new THREE.MeshStandardMaterial({ color: 0x2f6a3a, roughness: 0.7 }), iron = new THREE.MeshStandardMaterial({ color: 0x2b2a28, metalness: 0.5, roughness: 0.6 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0x5e656c, metalness: 0.6, roughness: 0.45 }), conc = new THREE.MeshStandardMaterial({ color: 0x6f6b62, roughness: 0.95 }), sign = new THREE.MeshStandardMaterial({ color: 0x2f6a3a, roughness: 0.7 }), iron = new THREE.MeshStandardMaterial({ color: 0x2b2a28, metalness: 0.5, roughness: 0.6 });
     const cage = this.cage = new THREE.Group(), W = 7, D = 5, H = 3.2, bar = new THREE.CylinderGeometry(0.05, 0.05, H, 6); cage.visible = false; this.grp.add(cage);
     const slab = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, 0.3, D + 0.6), conc); slab.position.y = 0.15; cage.add(slab); this.bars = [];
     for (let s = -W / 2; s <= W / 2 + 1e-6; s += 0.5) for (const zz of [-D / 2, D / 2]) { const b = new THREE.Mesh(bar, metal); b.position.set(s, 0.3 + H / 2, zz); cage.add(b); this.bars.push(b); }
@@ -90,7 +90,7 @@ export class Fission {
     if (P.cdMax.roar > BOSS.roarCd) { P.cdMax.roar = BOSS.roarCd; P.cd.roar = Math.min(P.cd.roar, BOSS.roarCd); }   /* the atomic breath recharges quickly in this chapter */
     if (B && B.alive && !B.meltdown && B.intro <= 0) {
       // size lock: always a little bigger than the hero (no swallowing either way: only the atomic kill ends it)
-      B.massTarget = rToMass(BOSS.ratio * P.R); if (P.R > B.R * 1.06 || B.R > P.R * 1.16) { B.mass = rToMass(BOSS.ratio * P.R * (P.R > B.R ? 0.99 : 1.01)); }
+      const tm = rToMass(BOSS.ratio * P.R); B.massTarget = tm; B.mass += (tm - B.mass) * Math.min(1, 1.5 * dt); if (P.R > B.R * 1.08) B.mass = rToMass(P.R * 1.08);   /* eases back after a knock-down sheds mass; hard floor: never swallowable (combat_core downSwallow 1.12) */
       const br = B.brain; if (br) { br.peaceT = 0; if (br.mode === 'fight') br.fightT0 = g.t; }   /* a boss never walks off to graze */
       const down = B.downed > 0;
       if (down && !this.wasDown) { this.wasDown = true; this.downs++; this.onDown(); } else if (!down && this.wasDown) { this.wasDown = false; this.onUp(); }
@@ -112,7 +112,7 @@ export class Fission {
   /** a short phase beat: slow motion on FERROX as it gets up and roars */
   beat(title, sub) {
     const g = this.g, B = this.boss, P = g.player; if (!g.cine || g.cine.active || !B) { if (g.hud && g.hud.toast) g.hud.toast(title, sub, 'tier'); return; }
-    g.cine.play({ id: 'fission-phase', letterbox: true, skippable: true, skipAfter: 0.3, shots: [{ dur: 2.8, timeScale: 0.35, ease: 'sine', occlude: false,
+    g.cine.play({ id: 'fission-phase', letterbox: true, skippable: true, skipAfter: 0.3, shots: [{ dur: 2.8, timeScale: 0.35, ease: 'sine',
       cam: { from: { at: 'boss', orbit: [0.55, 4.6, 1.3], look: { at: 'boss', off: [0, 1.2, 0] }, fov: 44 }, to: { at: 'boss', orbit: [0.25, 3.6, 1.0], look: { at: 'boss', off: [0, 1.3, 0] }, fov: 42 } },
       on: [{ t: 0.1, do: 'roar', who: 'boss' }, { t: 0.1, do: 'ring', who: 'boss', size: 5, col: this.phase >= 3 ? 0xb8ff9a : 0xff5a3a }, { t: 0.25, do: 'card', title, sub: 'FERROX · PHASE ' + this.phase, dur: 2.2, style: 'defeat' }, { t: 1.2, do: 'caption', text: sub, dur: 1.6 }] }] }, { actors: { boss: B, hero: P } });
   }
@@ -165,7 +165,7 @@ export class Fission {
   growTo(c, u) { c.R = c.R0 * Math.pow(c.R1 / c.R0, clamp(u, 0, 1)); }
   animC(c, dt) {
     if (!c.M.group.visible) return; const st = c.st; st.t += dt; st.R = c.R; st.roar = clamp(c.roarT || 0, 0, 1); c.roarT = Math.max(0, (c.roarT || 0) - dt);
-    st.speedN = 0; try { animateMonster(c.M, st, Math.max(1e-4, dt)); } catch (e) { /* pose stays */ }
+    st.speedN = 0; try { animateMonster(c.M, st, Math.max(1e-4, dt)); } catch (e) { /* pose stays */ } c.M.flash = Math.min(c.M.flash || 0, 0.3);   /* each new form flashes; keep the hide's colours readable while it races through them */
     const g = c.M.group; g.position.set(c.x, c.y - (c.sink || 0) * c.R, c.z); g.rotation.set(0, c.yaw, 0); g.scale.setScalar(c.R);
   }
   roarC(c, vol = 1) { c.roarT = 1.6; const a = this.g.audio; if (a) a.play('roar', c.x, c.z, vol, c.R, { palKey: c.pal }); this.g.fx.ring(c.x, c.y + 0.3 * c.R, c.z, c.R * 4, c.pal === 'gormaul' ? 0xff9a3a : 0x9a8aff, 1); }
@@ -181,6 +181,7 @@ export class Fission {
     const apeA = () => ({ x: A.x, y: A.y, z: A.z, R: Math.max(A.R, 0.8), yaw: A.yaw }), ratA = () => ({ x: R.x, y: R.y, z: R.z, R: Math.max(R.R, 0.3), yaw: R.yaw });
     const wide = { at: [s.x - ix * 520, gyOf(g, s.x, s.z) + 300, s.z - iz * 520], off: [0, 0, 0], world: true, R: 1, look: [s.x + ix * il * 0.45, 60, s.z + iz * il * 0.45], fov: 52 };
     const wide2 = Object.assign({}, wide, { at: [s.x - ix * 600 - iz * 160, gyOf(g, s.x, s.z) + 380, s.z - iz * 600 + ix * 160], fov: 56 });
+    const pr = P.R, faceIn = Math.atan2(ix, iz), heroK = (back, side, up) => ({ at: [P.x - ix * back * pr - iz * side * pr, P.y + up * pr, P.z - iz * back * pr + ix * side * pr], off: [0, 0, 0], world: true, R: 1, look: [P.x + ix * 7 * pr, P.y + 1.1 * pr, P.z + iz * 7 * pr], fov: 54 });
     let clock = 0; const self = this, anim = (rdt) => { clock += rdt; self.animC(A, rdt); self.animC(R, rdt); };
     const falloutRain = (c, n) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random() * 8 * Math.max(1, c.R); g.fx.glow(c.x + Math.cos(a) * r, c.y + (2 + Math.random() * 8) * Math.max(1, c.R), c.z + Math.sin(a) * r, 0.6 * Math.max(1, c.R), 0.5, fall, 1.4); } };
     const burst = () => { for (const b of this.bars) b.visible = false; g.fx.burstDebris(A.x, A.y + 1.5, A.z, 2, 12, [0x5e656c, 0x9a968c, 0x444444], 6); g.sfx('crash', A.x, A.z, 1, 2); };
@@ -188,17 +189,17 @@ export class Fission {
       { dur: 6, ease: 'sine', occlude: false, timeScale: 0.8, cam: { from: wide, to: wide2 }, tick: (c, u, rdt) => anim(rdt),
         on: [{ t: 0, do: 'fade', to: 'none', dur: 0.4 }, { t: 0.3, do: 'caption', text: 'Its reactor breached.', dur: 2 }, { t: 0.6, do: 'fn', fn: spread(0.35, 150) }, { t: 2.0, do: 'fn', fn: spread(0.72, 170) },
           { t: 2.6, do: 'caption', text: 'The fallout drifted over the city.', dur: 2.6 }, { t: 3.2, do: 'fade', to: '#7dff6a', alpha: 0.22, dur: 1.6 }] },
-      { dur: 7.5, ease: 'sine', occlude: false, timeScale: 1, cam: { from: { at: apeA, orbit: [0.55, 6, 1.6], look: { at: apeA, off: [0, 0.9, 0] }, fov: 46, follow: true }, to: { at: apeA, orbit: [0.3, 4.2, 1.1], look: { at: apeA, off: [0, 1.2, 0] }, fov: 48, follow: true } },
+      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: apeA, orbit: [0.55, 6, 1.6], look: { at: apeA, off: [0, 0.9, 0] }, fov: 46, follow: true }, to: { at: apeA, orbit: [0.3, 4.2, 1.1], look: { at: apeA, off: [0, 1.2, 0] }, fov: 48, follow: true } },
         tick: (c, u, rdt) => { anim(rdt); const T = u * 7.5; if (T > 1 && T < 6 && Math.random() < 0.5) falloutRain(A, 2); if (T > 1.8) { const was = A.R; self.growTo(A, (T - 1.8) / 3.6); if (was < 1.7 && A.R >= 1.7) burst(); if (Math.random() < 0.3 && A.R > was) g.fx.glow(A.x, A.y + A.R, A.z, A.R * 2, 0.3, fall, 1.6); } },
         on: [{ t: 0, do: 'fn', fn: () => { A.M.group.visible = true; this.cage.visible = true; for (const b of this.bars) b.visible = true; } }, { t: 0, do: 'fade', to: 'none', dur: 1 }, { t: 0.3, do: 'caption', text: 'THE CITY ZOO', dur: 1.8 },
           { t: 1.6, do: 'fn', fn: () => { if (g.audio) g.audio.play('grow', A.x, A.z, 1, 2); } }, { t: 3.8, do: 'fn', fn: () => this.roarC(A, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(A, 1) }, { t: 5.2, do: 'card', title: 'GORMAUL', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time' }] },
-      { dur: 7.5, ease: 'sine', occlude: false, timeScale: 1, cam: { from: { at: ratA, orbit: [0.5, 7, 1.4], look: { at: ratA, off: [0, 0.6, 0] }, fov: 46, follow: true }, to: { at: ratA, orbit: [0.25, 4.6, 1.0], look: { at: ratA, off: [0, 1.0, 0] }, fov: 48, follow: true } },
+      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: ratA, orbit: [0.5, 7, 1.4], look: { at: ratA, off: [0, 0.6, 0] }, fov: 46, follow: true }, to: { at: ratA, orbit: [0.25, 5.6, 1.1], look: { at: ratA, off: [0, 1.3, 0] }, fov: 50, follow: true } },
         tick: (c, u, rdt) => { anim(rdt); const T = u * 7.5; R.sink = T < 0.8 ? 1.2 : Math.max(0, 1.2 * (1 - (T - 0.8) / 0.8)); if (T > 0.8 && !self.lidOff) { self.lidOff = true; self.lid.position.x += 0.7; self.lid.rotation.z = 0.5; g.sfx('crash', R.x, R.z, 0.4, 0.5); }
           if (Math.random() < 0.3) g.fx.smoke(R.x, R.y + 0.2, R.z, Math.max(0.6, R.R), 1, 0x8a9a88); if (T > 1 && T < 6 && Math.random() < 0.5) falloutRain(R, 2); if (T > 1.9) { const was = R.R; self.growTo(R, (T - 1.9) / 3.5); if (Math.random() < 0.3 && R.R > was) g.fx.glow(R.x, R.y + R.R, R.z, R.R * 2, 0.3, fall, 1.6); } },
         on: [{ t: 0, do: 'fn', fn: () => { R.M.group.visible = true; this.lid.visible = true; } }, { t: 0.3, do: 'caption', text: 'BENEATH THE STREETS', dur: 1.8 }, { t: 1.8, do: 'fn', fn: () => { if (g.audio) g.audio.play('grow', R.x, R.z, 1, 2); } },
           { t: 3.9, do: 'fn', fn: () => this.roarC(R, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(R, 1) }, { t: 5.2, do: 'card', title: 'SKRITCH', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time' }] },
-      { dur: 6, blend: 0.6, ease: 'sine', occlude: false, timeScale: 0.7, cam: { from: { at: 'hero', orbit: [Math.PI * 0.85, 3.6, 1.7], look: [L.cx, 80, L.cz], fov: 54 }, to: { at: 'hero', orbit: [Math.PI * 0.75, 4.4, 2.1], look: [L.cx, 80, L.cz], fov: 56 } }, tick: (c, u, rdt) => anim(rdt),
-        on: [{ t: 0, do: 'fade', to: 'none', dur: 0.6 }, { t: 0.3, do: 'fn', fn: () => { this.growTo(A, 1); this.growTo(R, 1); this.roarC(A, 0.7); } }, { t: 0.9, do: 'fn', fn: () => this.roarC(R, 0.7) }, { t: 1.6, do: 'roar', who: 'hero' },
+      { dur: 6, ease: 'sine', occlude: false, timeScale: 0.7, cam: { from: heroK(4.2, 1.2, 2.0), to: heroK(5.2, 1.9, 2.5) }, tick: (c, u, rdt) => anim(rdt),
+        on: [{ t: 0, do: 'fade', to: 'none', dur: 0.6 }, { t: 0, do: 'fn', fn: () => { P.yaw = faceIn; P.faceYaw = faceIn; P.in.x = P.in.z = 0; } }, { t: 0.3, do: 'fn', fn: () => { this.growTo(A, 1); this.growTo(R, 1); this.roarC(A, 0.7); } }, { t: 0.9, do: 'fn', fn: () => this.roarC(R, 0.7) }, { t: 1.6, do: 'roar', who: 'hero' },
           { t: 2.0, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 4.2, do: 'caption', text: ch.done || '', dur: 1.8 }] },
     ];
     const end = () => { this.growTo(A, 1); this.growTo(R, 1); R.sink = 0; for (const b of this.bars) b.visible = false; A.M.group.visible = R.M.group.visible = true; this.animC(A, 0.016); this.animC(R, 0.016); };
