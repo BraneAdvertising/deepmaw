@@ -10,6 +10,7 @@ import { Cosmic, PLANETS, SUN_R, UNI_R, lastRival } from './story_cosmic.js';   
 import { Cordon } from './military.js';   /* STORY:military */
 import { Fort } from './fort.js';   /* STORY:military */
 import { Fission } from './story_fission.js';   /* STORY:atomic */
+import { Deep } from './story_deep.js';   /* STORY:water chapter 7 */
 
 const KEY = 'dm_story';
 const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
@@ -57,7 +58,11 @@ export const CHAPTERS = [
       { id: 'size', text: 'Grow to 46 m', R: 20 }],
     tip: 'Fort Calder: smash the radar, the fuel tanks, the barracks and the hangars. Grow in the city around it. Leave Hangar 9 alone; nothing you have can open it.',
     done: 'Retreat to the sea. The machine is coming.' },
-  { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: false },
+  { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: true,   /* STORY:water */
+    cfg: { startR: 20, mood: 'sunset', military: false, deep: true, rivals: [{ pal: 'ferrox', diff: 'hard', size: 1.85, growth: 0.1 }] },
+    goals: [{ id: 'ambush', text: 'Ambush prey from below', fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', text: 'Grow to 70 m', R: 30 }],
+    tip: 'Swim out and dive (C, D-pad down, or DIVE). With your head under the surface nothing sees you. Bite from below to burst out and snatch boats and whales.',
+    done: 'The machine stands in the harbour, waiting. So are you.' },
   { id: 'fission', n: 8, act: 'ACT IV · THE DEEP', title: 'FISSION', sub: 'Kill the machine.', ready: true,   /* STORY:atomic chapter logic in js/story_fission.js, the atomic kill in js/atomic_kill.js */
     cfg: { startR: 30, mood: 'sunset', military: false, fission: true, atomicKill: true, rivals: [{ pal: 'ferrox', diff: 'brutal', size: 1.1, growth: 1, speed: 1 }] },
     goals: [{ id: 'armour', text: "Break FERROX's armour", fn: (st) => (st.fission ? st.fission.armourGoal() : { ok: false, txt: '' }) },
@@ -115,6 +120,7 @@ export class Story {
     if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
     if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
     if (this.ch.cfg && this.ch.cfg.fission && !this.fission) { try { this.fission = new Fission(g, this); } catch (e) { console.error('fission', e); } }   /* STORY:atomic */
+    if (this.ch.cfg && this.ch.cfg.deep && !this.deep) { try { this.deep = new Deep(g, this); } catch (e) { console.error('deep', e); } }   /* STORY:water */
     this.ui(); const p = progress(), first = this.ch.n === 1;
     const card = () => this.card();
     if (first && g.cine) { this.prologue().then(() => { if (this.gone) return; /* quit or restarted during the prologue */ if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); }); } else card();
@@ -131,23 +137,24 @@ export class Story {
     if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; this.draw();
   }
-  remove() { this.gone = true; if (this.fission) { this.fission.dispose(); this.fission = null; } /* STORY:atomic */ if (this.sys) { try { this.sys.dispose(); } catch (e) { console.error('story sys', e); } this.sys = null; } /* STORY:military */ if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  remove() { this.gone = true; if (this.deep) { try { this.deep.dispose(); } catch (e) { console.error(e); } this.deep = null; } /* STORY:water */ if (this.fission) { this.fission.dispose(); this.fission = null; } /* STORY:atomic */ if (this.sys) { try { this.sys.dispose(); } catch (e) { console.error('story sys', e); } this.sys = null; } /* STORY:military */ if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
     let nxd = false; const rows = ch.goals.map((gl) => { const s = this.goalState(gl); const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; const nx = !s.ok && !gl.optional && !nxd; if (nx) nxd = true; /* STORY:mobile the next goal stays when the touch card folds */ return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}${nx ? ' nx' : ''}"><i>${s.ok ? '✔' : '○'}</i><span>${gl.text}</span><b>${right}</b></div>`; }).join('');
-    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div><div class="gs">${rows}</div>${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}${this.fission ? this.fission.hud() : '' /* STORY:atomic */}${this.cosmic ? this.cosmic.hud() : '' /* STORY:cosmic */}${this.sys && this.sys.hud ? this.sys.hud() : '' /* STORY:military */}`; if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
+    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div><div class="gs">${rows}</div>${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}${this.deep ? this.deep.hud() : '' /* STORY:water */}${this.fission ? this.fission.hud() : '' /* STORY:atomic */}${this.cosmic ? this.cosmic.hud() : '' /* STORY:cosmic */}${this.sys && this.sys.hud ? this.sys.hud() : '' /* STORY:military */}`; if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
     { const el = this.el; if (document.body.classList.contains('touch')) { if (rows !== this.rowsSeen) { this.rowsSeen = rows; this.openT = this.t + 6; } el.classList.toggle('min', this.t > this.openT); let y = 0; const xr = el.getBoundingClientRect().right; for (const id of ['h-size', 't-pause']) { const o = document.getElementById(id), b = o && o.getBoundingClientRect(); if (b && b.height > 0 && b.left < xr) y = Math.max(y, b.bottom); } if (y > 0) el.style.top = Math.round(y + 8) + 'px'; } else if (el.style.top || el.classList.contains('min')) { el.classList.remove('min'); el.style.top = ''; } }   /* STORY:mobile fold the touch card 6 s after the goals last changed; sit it under the size panel (and the pause button where they meet) */
   }
   /** an eaten entity (destroy.js -> Monster.gain) */
   onEat(e) {
-    if (this.done) return; if (this.police) this.police.onEat(e); if (this.hosp) this.hosp.onEat(e); /* STORY:hospital */ if (this.cosmic) this.cosmic.onEat(e); /* STORY:cosmic */ if (this.sys && this.sys.onEat) this.sys.onEat(e); /* STORY:military */ const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
+    if (this.done) return; if (this.police) this.police.onEat(e); if (this.deep) this.deep.onEat(e); /* STORY:water */ if (this.hosp) this.hosp.onEat(e); /* STORY:hospital */ if (this.cosmic) this.cosmic.onEat(e); /* STORY:cosmic */ if (this.sys && this.sys.onEat) this.sys.onEat(e); /* STORY:military */ const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
   }
   toast(gl) { const h = this.g.hud; if (h && h.toast) h.toast(gl.optional ? 'BONUS' : 'GOAL', gl.text, 'tier'); if (this.g.audio) this.g.audio.play('levelup', null, null, 0.7); }
   /** game.checkEnd: the chapter's end check (defeat stays with the game) */
   tick(dt) {
     const g = this.g, P = g.player; if (!P || this.done || g.ended) return; this.t += dt;
     if (this.hosp) this.hosp.tick(dt); /* STORY:hospital */
+    if (this.deep) this.deep.tick(dt);   /* STORY:water */
     if (this.police) { this.police.tick(dt); if (this.police.captured) return g.end('defeat', 'The police cornered you. Chapter failed.'); }
     if (this.cosmic) this.cosmic.tick(dt);   /* STORY:cosmic */
     if (this.sys) this.sys.tick(dt);   /* STORY:military */

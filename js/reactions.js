@@ -29,6 +29,7 @@ export function prepare(E, mons, dt) {
     const a = on ? awareness(m.R, tier) : 0, f = on ? fear(m.R, tier) : 0, g = on ? milAggro(m.R, tier) : 0;
     m.sAw = a; m.sFear = f; m.sMil = g;
     { const pf = on ? Math.min(1, Math.max(0, (m.R - 0.9) / 0.6)) * 0.6 : 0; if (pf > m.sFear) m.sFear = pf; if (pf > m.sAw) m.sAw = pf; }
+    if (m.subm) { m.sAw = -1; m.sFear = 0; m.sMil = 0; }   /* STORY:water a swimmer with its head under the surface is seen by nobody (js/swim.js) */
     if (a > 0.004) mx = Math.max(mx, rNotice(m.R) * 1.25); if (f > 0.004) mx = Math.max(mx, rPanic(m.R, 1));
     if (g > MIL_ON && nh < 8) S.hostile[nh++] = m;
   }

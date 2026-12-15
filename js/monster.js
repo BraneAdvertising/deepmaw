@@ -258,13 +258,14 @@ export class Monster {
     const g = this.ground(this.x, this.z, this.y); this.groundY = g; const floorY = wadeFloor(G.world, g, R, this.x, this.z); /* ---- P1:water ---- feet under the surface at every size */
     const depth = Math.max(0, SEA - g); this.inWater = depth > 0.15 * R; this.wading = clamp((depth - 0.12 * R) / (1.0 * R), 0, 1);
     const wasAir = this.air;
-    if (this.stompState === 1 || this.vy > 0 || this.y > floorY + 0.15) {
+    if (this.swim && this.swim.step(this, g, floorY, dt)) { /* STORY:water a swimmer floats, dives and lunges (js/swim.js; only monsters given a Swimmer) */ }
+    else if (this.stompState === 1 || this.vy > 0 || this.y > floorY + 0.15) {
       this.vy -= 34 * dt; this.y += this.vy * dt; this.air = true;
       if (this.y <= floorY) { this.y = floorY; this.air = false; if (this.vy < -4) this.land(-this.vy); this.vy = 0; if (this.stompState === 1) { this.stompState = 0; this.shockwave(); } }
     } else { this.air = false; const k = this.y < floorY ? 1 - Math.exp(-22 * dt) : 1 - Math.exp(-30 * dt); this.y += (floorY - this.y) * k; if (Math.abs(this.y - floorY) < 0.005) this.y = floorY; }
     if (this.air && !wasAir) { /* took off */ }
     // ---- eating ----
-    if (!(this.downed > 0)) {   // ---- P1:combat ---- a monster on the ground eats nothing
+    if (!(this.downed > 0) && !this.subm /* STORY:water a hidden swimmer eats only by lunging */) {   // ---- P1:combat ---- a monster on the ground eats nothing
     this.eatEntities(dt);
     this.bldT -= dt; if (this.bldT <= 0) { this.bldT = 0.05; this.eatBuildings(); }
     this.swallowCheck();
@@ -416,7 +417,7 @@ export class Monster {
   swallowCheck() {
     const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G)) return;
     for (const o of G.monsters) {
-      if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
+      if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || o.subm /* STORY:water */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
       if (this.R < (o.downed > 0 ? CMB.downSwallow : SWALLOW) * o.R) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
       const d = Math.hypot(o.x - this.x, o.z - this.z); if (d < 0.95 * this.R + 0.55 * o.R) G.swallow(this, o);
     }
