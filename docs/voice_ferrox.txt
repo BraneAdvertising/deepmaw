@@ -1,23 +1,23 @@
-Target acquired. Threat level: Revised upward.
+目標を捕捉。脅威レベル、上方修正。
 
-Armor 82 percent. Within tolerance.
+装甲、82パーセント。許容範囲内。
 
-Left arm offline. Rerouting to right arm.
+左腕、機能停止。右腕へ切り替えます。
 
-Phase two. Safety limiters: Disengaged.
+第2段階。安全装置、解除。
 
-Coolant low. Reactor temperature: Impolite.
+冷却材、低下。原子炉温度、失礼な水準。
 
-Armor 31 percent. Requesting new armor.
+装甲、31パーセント。新しい装甲を要請します。
 
-Optics cracked. Target is now two targets.
+光学装置に亀裂。目標が、2つになりました。
 
-Gyro fault. Unit is horizontal. Stand by.
+ジャイロ異常。本機は水平です。お待ちください。
 
-Warning. Radiation source charging nearby.
+警告。付近で、放射線源が充填中。
 
-Righting. Unit is vertical. Threat resumes.
+復帰中。本機は垂直です。脅威を再開します。
 
-Core breach. This unit regrets the error.
+炉心破損。本機は、この誤りを遺憾に思います。
 
-Shutdown in 3. 2.
+停止まで、3、2。

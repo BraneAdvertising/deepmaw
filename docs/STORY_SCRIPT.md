@@ -4,6 +4,7 @@ The words for story mode: prologue and chapters 1–13, then the cut-scenes and 
 
 ## How to read this
 
+- **Spoken lines are Japanese; the English here is the subtitle.** Every voiced line is recorded in Japanese (`tools/voice_ja.json`, built into `docs/VOICE_LINES.md`) and the English line below is what the screen shows while it plays. Title cards, tips, goals and the silent intertitles of chapters 12–13 are English text only.
 - **Every on-screen line is written in `code type`.** Each one is under 60 characters, speaker tag included, so it fits the caption bar on one line. Anything not in code type is a direction, not text for the screen.
 - **Title card / subtitle** are `title` and `sub` in `CHAPTERS`. The titles and subtitles below are the ones already in the code.
 - **Opening captions** play one after another over the chapter's opening shot, before the tip.

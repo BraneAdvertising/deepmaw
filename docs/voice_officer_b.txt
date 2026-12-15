@@ -1,9 +1,9 @@
-Found a hat. No owner. Hat is damp.
+帽子を発見。持ち主なし。帽子は湿っている。
 
-Requesting backup. Also requesting a transfer.
+応援を要請する。ついでに、異動も要請する。
 
-I have eyes on it! Send everyone!
+見つけた!全員よこせ!
 
-On scene. Searching on foot.
+現場到着。徒歩で捜索する。
 
-En route to assist.
+応援に向かう。

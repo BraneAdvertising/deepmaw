@@ -1,13 +1,13 @@
-Dispatch, please define "animal".
+本部、「動物」の定義を願います。
 
-Suspect is low, fast and not stopping for us.
+容疑者は低く、速く、止まる気配がありません。
 
-Torch on it now. It is bigger than the report.
+ライトを当てろ。報告より、でかいぞ。
 
-Freeze! Police!
+動くな!警察だ!
 
-Visual on the suspect!
+容疑者を視認!
 
-Shots fired! Suspect is right here!
+発砲!容疑者は目の前だ!
 
-Responding, lights and siren.
+了解、緊急走行で向かう。
