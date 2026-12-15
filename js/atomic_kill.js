@@ -12,7 +12,7 @@ import { SEA } from './world.js';
 export const AK = {
   melt: 3.6,        // seconds from the hit to the reactor blast
   reach: 0.5,       // the blast centre must be within core + reach x victim radius
-  blastR: 1.6,      // the final blast, as Game.atomic's R in victim radii (Game.atomic: radius 5.8 R + 2)
+  blastR: 1.1,      // the final blast, as Game.atomic's R in victim radii (Game.atomic: radius 5.8 R + 2)
   absorb: 0.3,      // share of the victim's mass the killer takes in from the fallout
 };
 
@@ -66,7 +66,7 @@ function meltStep(G, m, s, dt) {
   const x = m.x, z = m.z, y = Math.max(m.y + 0.6 * R, SEA), by = s.by && s.by.alive ? s.by : null, mass = m.mass;
   m.alive = false; m.dead = 'meltdown'; m.meltdown = null; m.downed = 0; m.in.x = m.in.z = 0; if (m.model && m.model.group) m.model.group.visible = false;
   try { G.atomic(x, y, z, AK.blastR * R, by || m, null, { nuke: true }); } catch (e) { console.error('meltdown blast', e); }
-  fx.flash(x, y + R, z, R * 12, 0xeaffe0); fx.glow(x, y + R, z, R * 9, 3, 0xb8ffb0, 2.4); for (let i = 0; i < 3; i++) fx.shock(x, Math.max(G.ents.groundY(x, z), SEA) + 0.5, z, R * (6 + 4 * i), 1.2 + 0.4 * i, i ? 0x9fff9a : 0xffffff, 0.55, 0.12);
+  fx.flash(x, y + R, z, R * 10, 0xeaffe0); fx.glow(x, y + R, z, R * 3, 1.6, 0xb8ffb0, 1.6); for (let i = 0; i < 3; i++) fx.shock(x, Math.max(G.ents.groundY(x, z), SEA) + 0.5, z, R * (6 + 4 * i), 1.2 + 0.4 * i, i ? 0x9fff9a : 0xffffff, 0.55, 0.12);
   fx.burstDebris(x, y + R, z, R * 0.8, 14, [m.pal ? m.pal.glowHex : 0x9fff9a, 0x333333, 0x888888], 10);
   if (by && by !== m) { by.massTarget += AK.absorb * mass; by.score += mass; by.kills++; if (by.isPlayer && G.stats) G.stats.kills++; }
   const H = G.hud; if (H && H.toast) { if (m.isPlayer) H.toast('MELTED DOWN', m.deathMsg || '', 'hurt'); else H.toast(`${m.name} DESTROYED`, by && by.isPlayer ? 'Atomic meltdown. You took in its core.' : 'Atomic meltdown', 'swallow'); }
