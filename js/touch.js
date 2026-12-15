@@ -129,6 +129,7 @@ export class TouchControls {
       const id = tb.dataset.a; p.role = 'btn'; p.btn = id; this.press(id, true); this.stats.presses++;
       if (id === 'bite') { this.biteHeld++; if (P && g.state === 'play' && !g.paused) P.in.bite = true; }
       else if (id === 'breath') this.breath = true;
+      else if (id === 'dash' && P && P.human) { if (P.alive && g.state === 'play' && !g.paused) { P.crouchTog = !P.crouchTog; dmHaptic('tick'); } }   /* SURVIVAL: the dash slot is a CROUCH toggle */
       else if (P && P.alive && g.state === 'play' && !g.paused) { if (P.cast(id)) dmHaptic('ability'); }
       return;
     }
@@ -224,11 +225,12 @@ export class TouchControls {
   refresh() {
     const P = this.g.player; if (!P) return;
     for (const id of ABILS) {
-      const b = this.btn[id]; if (!b) continue; const L = (P.lvl && P.lvl[id]) || 0; const was = !b.classList.contains('hidden');
+      const b = this.btn[id]; if (!b) continue; const hc = id === 'dash' && P.human; /* SURVIVAL: CROUCH toggle */ const L = hc ? 1 : (P.lvl && P.lvl[id]) || 0; const was = !b.classList.contains('hidden');
       b.classList.toggle('hidden', !(L > 0));
       if (L > 0 && !was && this.seen[id] === undefined) { this.seen[id] = 1; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
       if (!(L > 0)) continue;
       let p = 0, ready = true;
+      if (hc) { b.style.setProperty('--p', '0'); b.classList.remove('ready'); b.classList.toggle('on', !!P.crouchTog); continue; }
       if (id === 'breath') { p = 1 - P.heat; ready = P.heatLock <= 0 && P.heat > 0.1; } else { p = clamp(P.cd[id] / (P.cdMax[id] || 1), 0, 1); ready = P.cd[id] <= 0; }
       b.style.setProperty('--p', (p * 100).toFixed(0)); b.classList.toggle('ready', ready);
       b.classList.toggle('on', (id === 'breath' && P.breathOn) || (id === 'dash' && P.dashT > 0) || (id === 'whirl' && P.whirlT > 0));

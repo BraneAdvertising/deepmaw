@@ -2,14 +2,14 @@
 // so the camera, HUD, hazards, swallowing and every attack that loops over game.monsters reach it unchanged; this module replaces its
 // body (a jointed person, not a monster model), its movement (jog / sprint with stamina / jump / dive-roll), its damage and its death.
 import * as THREE from 'three';
-import { clamp, lerp, damp, dampAngle, TAU } from './util.js';
+import { clamp, lerp, damp, dampAngle, TAU, skR } from './util.js';
 import { SEA } from './world.js';
 import { KIND_LIST } from './kinds.js';
 import { furnCollide } from './indoor.js';   // ---- HOUSE ----
 
 export const HUMAN_H = 1.75;                 // metres
 export const HUMAN_R = 0.76;                 // monster-equivalent radius of a person (a monster stands ~2.3 R tall)
-const CRAWL = 0.95, RUN = 4.3, SPRINT = 7.6, SWIM = 1.7, ACC = 11, G_ACC = 20, JUMP_V = 5.6, DIVE_V = 9.5, DIVE_T = 0.46, DIVE_CD = 1.3, RAD = 0.3;
+const CROUCH = 1.9, CRAWL = 0.95, RUN = 4.3, SPRINT = 7.6, SWIM = 1.7, ACC = 11, G_ACC = 20, JUMP_V = 5.6, DIVE_V = 9.5, DIVE_T = 0.46, DIVE_CD = 1.3, RAD = 0.3;
 
 export const LOOKS = {
   hoodie: { name: 'Hoodie', top: 0xe8692a, legs: 0x2b3b5c, shoes: 0xf1f1f1, hair: 0x2a1c12, skin: 0xc98d62, cap: null },
@@ -74,10 +74,10 @@ export function survivorSpawn(G, rnd = Math.random) {
 /** turn a freshly made Monster into the survivor */
 export function makeHuman(m, cfg) {
   const G = m.game; m.human = true; m.pal = HUMAN_PAL; m.palKey = 'human'; m.name = 'You';
-  m.intro = 0; m.invuln = 2.5; m.hp = 1; m.stamina = 1; m.winded = 0; m.diveT = 0; m.diveCd = 0; m.dead = 0; m.dist = 0; m.close = 0; m._closeT = 0; m.lvl.breath = 1; m.lvl.stomp = 1; m.lvl.dash = 0; m.heat = 1;
+  m.intro = 0; m.invuln = 2.5; m.hp = 1; m.stamina = 1; m.winded = 0; m.diveT = 0; m.diveCd = 0; m.dead = 0; m.dist = 0; m.close = 0; m._closeT = 0; m.lvl.breath = 1; m.lvl.stomp = 1; m.lvl.dash = 0; m.heat = 1; m.crouch = 0; m.crouchTog = false;
   m.cdMax.stomp = 0.6; m.cdMax.bite = DIVE_CD; m.y = Math.max(m.ground(m.x, m.z, 50), SEA - 1.2); m.yaw = m.yaw || 0;
   m.humanTick = (dt) => tick(m, dt);
-  m.cast = (id) => { if (id === 'stomp') return jump(m); if (id === 'dash' && (G.keys.ShiftLeft || G.keys.ShiftRight)) return false; /* Shift is the sprint key */ return dive(m); };
+  m.cast = (id) => { if (id === 'stomp') return jump(m); if (id === 'dash') return false; /* Shift is the sprint key; pad B and the touch dash slot crouch (tick reads them) */ return dive(m); };
   m.bite = () => { dive(m); };
   m.hurt = (src, amount, kind, dx, dz, hpAmt) => hurtHuman(m, src, amount, kind, dx, dz, hpAmt);
   m.stunFor = (t) => { if (m.invuln > 0 || m.dead || m.ko) return; m.stun = Math.max(m.stun, Math.min(t, 1.2)); };
@@ -126,11 +126,13 @@ function tick(m, dt) {
   // input
   let ix = m.in.x, iz = m.in.z; const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   const can = !m.dead && m.stun <= 0, sprintKey = !!(G.keys.ShiftLeft || G.keys.ShiftRight || m.in.breath);
-  const sprint = can && !m.ko && sprintKey && il > 0.2 && !m.inWater && m.winded <= 0 && m.stamina > 0.02;
+  const local = m === G.player, pd = local && G.pad && G.pad.on ? G.pad : null, crouchIn = local && !!(G.keys.KeyC || (pd && pd.down(1)) || m.crouchTog), crouching = crouchIn && can && !m.ko && !m.air && !m.inWater && m.diveT <= 0;   /* ---- HOUSE ---- crouch is a control (hold C / pad B, touch toggle), never automatic: low enough to hide behind a counter, a sofa or a car (sees() aims at the head) */
+  m.crouch = damp(m.crouch || 0, crouching ? 1 : 0, crouching ? 9 : 12, dt);
+  const sprint = can && !m.ko && !crouchIn && sprintKey && il > 0.2 && !m.inWater && m.winded <= 0 && m.stamina > 0.02;
   if (sprint) { m.stamina = Math.max(0, m.stamina - dt * 0.2); if (m.stamina <= 0.02) m.winded = 1.6; } else { m.winded = Math.max(0, m.winded - dt); m.stamina = Math.min(1, m.stamina + dt * (il > 0.2 ? 0.1 : 0.17)); }
   m.heat = m.stamina; m.heatLock = m.winded; m.breathOn = false;   // the touch SPRINT button's ring shows the stamina
   let sp = m.ko ? CRAWL : (m.inWater ? SWIM : sprint ? SPRINT : RUN) * (m.hp < 0.35 ? 0.8 : 1);   /* co-op: downed, you can only crawl */
-  m.stillT = can && !m.ko && il < 0.12 && !m.air && !m.inWater && m.diveT <= 0 ? (m.stillT || 0) + dt : 0; m.crouch = damp(m.crouch || 0, m.stillT > 0.3 ? 1 : 0, m.stillT > 0.3 ? 7 : 14, dt);   /* ---- HOUSE ---- stand still to duck: low enough to hide behind a counter, a sofa or a car (sees() aims at the head) */
+  if (crouching) sp = Math.min(sp, lerp(RUN, CROUCH, m.crouch));   /* ---- HOUSE ---- creeping */
   if (!can) { ix = iz = 0; }
   let tvx = ix * sp, tvz = iz * sp;
   if (m.diveT > 0) { m.diveT -= dt; const u = 1 - m.diveT / DIVE_T; tvx = m.diveX * DIVE_V * (1 - 0.5 * u); tvz = m.diveZ * DIVE_V * (1 - 0.5 * u); m.vx = tvx; m.vz = tvz; }
@@ -154,8 +156,23 @@ function tick(m, dt) {
   // danger: close calls and the hush of a giant nearby
   m._closeT -= dt; if (m._closeT <= 0) { m._closeT = 0.5; let near = 0; for (const o of G.monsters) { if (o === m || !o.alive || o.intro > 0) continue; const d = Math.hypot(o.x - m.x, o.z - m.z) - 0.5 * o.R; if (d < 2.5 + 0.6 * o.R && o.R > 1.3 * HUMAN_R) near = 1; } if (near && !m._near) m.close++; m._near = near; }
   if (m.in.bite) { m.in.bite = false; dive(m); }
+  if (local) quake(G, m);   /* ---- HOUSE ---- the ground shakes under nearby monsters */
   animate(m, dt, spd, sprint);
   m.updateMouth(); m.applyTransform();
+}
+
+/* ---- HOUSE ---- ground shake felt by the survivor: a thump for every footfall of a monster nearby (stronger the closer and bigger it is) and a low rumble while one is right on top of you.
+   Footfalls are read from Monster.footsteps' step counter (stepPh). Capped; FX.addShake is scaled down by the feel layer under prefers-reduced-motion. */
+function quake(G, m) {
+  if (m.dead || !G.fx) return; let rum = 0;
+  for (const o of G.monsters) {
+    if (o === m || o.human || !o.alive || o.intro > 0 || o.swallowed) continue; const f = o.stepPh, seen = o._qPh; o._qPh = f;
+    const d = Math.max(0, Math.hypot(o.x - m.x, o.z - m.z) - 0.5 * o.R), reach = 12 + 8 * o.R, p = 1 - d / reach; if (p <= 0 || o.R < HUMAN_R) continue;
+    const big = clamp((o.R - 1) / 6, 0.1, 1.3);
+    if (seen !== undefined && f !== seen && !o.air && Math.hypot(o.vx || 0, o.vz || 0) > 1.5 * Math.max(0.2, skR(o.R))) G.fx.addShake(Math.min(0.6, 0.12 + 0.55 * big * p * p));
+    const near = 2 + 2.5 * o.R; if (d < near) rum = Math.max(rum, big * (1 - d / near));
+  }
+  if (rum > 0.02) G.fx.addShake(Math.min(0.25, 0.25 * rum));
 }
 
 export function animate(m, dt, spd, sprint) {
@@ -173,7 +190,7 @@ export function animate(m, dt, spd, sprint) {
   const lean = crawl ? -0.25 : swim ? 1.1 : air ? 0.15 : 0.1 + 0.35 * run * (sprint ? 1 : 0.7);
   B.spine.rotation.x = damp(B.spine.rotation.x, lean, 10, dt); B.spine.rotation.y = sw * 0.12 * A; B.pelvis.position.y = 0.94 * (HUMAN_H / 1.75) + Math.abs(cw) * 0.05 * A - (swim ? 0.7 : 0);
   B.head.rotation.x = crawl ? -0.7 : -lean * 0.6;
-  { const c = m.crouch || 0; if (c > 0.01 && !crawl && !m.dead && m.diveT <= 0) { for (let i = 0; i < 2; i++) { B.legs[i].a.rotation.x = lerp(B.legs[i].a.rotation.x, -1.3 + i * 0.25, c); B.legs[i].b.rotation.x = lerp(B.legs[i].b.rotation.x, 2.15 - i * 0.3, c); B.arms[i].a.rotation.x = lerp(B.arms[i].a.rotation.x, -0.55, c); B.arms[i].b.rotation.x = lerp(B.arms[i].b.rotation.x, -0.9, c); } B.pelvis.position.y -= 0.42 * c * (HUMAN_H / 1.75); B.spine.rotation.x = lerp(B.spine.rotation.x, 0.42, c); B.head.rotation.x = lerp(B.head.rotation.x, -0.3, c); } }   /* ---- HOUSE ---- crouch */
+  { const c = m.crouch || 0; if (c > 0.01 && !crawl && !m.dead && m.diveT <= 0) { const w = moving ? clamp(spd / CROUCH, 0, 1) : 0; for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; B.legs[i].a.rotation.x = lerp(B.legs[i].a.rotation.x, -1.3 + i * 0.25 * (1 - w) - s * sw * 0.55 * w, c); B.legs[i].b.rotation.x = lerp(B.legs[i].b.rotation.x, 2.15 - i * 0.3 * (1 - w) - 0.35 * w + Math.max(0, s * cw) * 0.5 * w, c); B.arms[i].a.rotation.x = lerp(B.arms[i].a.rotation.x, -0.55, c); B.arms[i].b.rotation.x = lerp(B.arms[i].b.rotation.x, -0.9, c); } B.pelvis.position.y -= 0.42 * c * (HUMAN_H / 1.75); B.spine.rotation.x = lerp(B.spine.rotation.x, 0.42, c); B.head.rotation.x = lerp(B.head.rotation.x, -0.3, c); } }   /* ---- HOUSE ---- crouch */
   // the dive is a forward roll; a knock-down / death lays the body flat
   let rx = 0; if (crawl) rx = Math.PI / 2 * 0.94; else if (m.diveT > 0) rx = (1 - m.diveT / DIVE_T) * TAU; else if (m.dead) rx = -Math.min(1, (1.6 - m.dead) / 0.45) * Math.PI / 2; else if (m.stun > 0) rx = -0.35;
   const c = 0.5; if (m.diveT > 0) { B.rig.rotation.x = rx; B.rig.position.set(0, c - c * Math.cos(rx), -c * Math.sin(rx)); } else { B.rig.rotation.x = damp(B.rig.rotation.x % TAU, rx, 12, dt); B.rig.position.set(0, crawl ? 0.2 : m.dead ? 0.1 : 0, damp(B.rig.position.z, crawl ? -1.15 : 0, 8, dt)); }   /* the roll turns about the waist, not the feet */
@@ -195,7 +212,7 @@ export function sees(G, o, h) {
   const city = G.city, world = G.world, a0 = Math.min(0.9, (0.8 * o.R) / d), a1 = Math.max(a0, 1 - 0.7 / d), n = Math.max(2, Math.ceil(d * (a1 - a0) / 1.25));
   if (city && city.rayBlocked) { const s0 = Math.min(a0, (0.25 * o.R) / d), b1 = Math.max(s0, 1 - 0.32 / d), dy = ty - ey; if (city.rayBlocked(ex + dx * s0, ey + dy * s0, ez + dz * s0, ex + dx * b1, ey + dy * b1, ez + dz * b1)) return false; }   /* ---- HOUSE ---- exact walls / floors / tall furniture: the samples below stepped over most 0.25 m walls */
   for (let i = 0; i <= n; i++) { const u = a0 + (a1 - a0) * i / n, x = ex + dx * u, z = ez + dz * u, y = ey + (ty - ey) * u;
-    if (city && city.solidAt && city.solidAt(x, y, z)) return false;
+    if (city && !city.rayBlocked && city.solidAt && city.solidAt(x, y, z)) return false;   /* ---- HOUSE ---- rayBlocked above is exact (and lets the sight line through window panes); a point sample inside a glazed wall would not */
     if (world && world.heightAt && world.heightAt(x, z) > y + 0.3) return false; }
   return true;
 }
@@ -204,7 +221,7 @@ export function survivalAI(G, dt) {
   const hs = (G.coop ? G.coop.targets() : [G.player]).filter((x) => x && x.human && x.alive && !x.dead && !x.aboard); if (!hs.length) return;   /* co-op: either survivor (not one already aboard the helicopter) */
   G._svT = (G._svT || 0) - dt; const think = G._svT <= 0; if (think) G._svT = 0.25;
   const aggr = clamp(+G.cfg.aggr || 0.5, 0, 1), grace = G.elapsed < (G.cfg.truce ?? 40);   /* same clock as the HUD's 'MONSTERS HUNT IN' (showdownTime) */
-  const loudOf = (x) => { const mv = Math.hypot(x.vx || 0, x.vz || 0); return x.ko ? 1.35 : mv > 5 ? 1.2 : mv < 0.5 ? 0.75 : 1; };   /* a sprinting figure catches the eye, a still one does not; a downed one (co-op) cries out */
+  const loudOf = (x) => { const mv = Math.hypot(x.vx || 0, x.vz || 0); return x.ko ? 1.35 : mv > 5 ? 1.2 : (x.crouch || 0) > 0.5 ? (mv < 0.5 ? 0.55 : 0.65) : mv < 0.5 ? 0.75 : 1; };   /* a sprinting figure catches the eye, a still one does not, a crouching one even less; a downed one (co-op) cries out */
   for (const o of G.monsters) {
     if (o.human || !o.alive || o.intro > 0 || !o.brain) continue;
     const B = o.brain, canEat = o.R >= 1.3 * HUMAN_R, early = o.R <= SV_EARLY_R, range = (x) => Math.min(80, (22 + 5 * o.R) * (0.7 + 0.6 * aggr)) * loudOf(x);

@@ -86,6 +86,7 @@ export class City {
     this.scatterOutside(); yield;
     planExtras(this); yield;   // ---- CITY ----
     this.starterShore(); yield;   // ---- SMALL START ----
+    this.clearFootprints();   // ---- HOUSE ----
     this.computeTotals();
     return this;
   }
@@ -459,6 +460,21 @@ export class City {
       }
     }
   }
+  // ---- HOUSE ---- nothing that stands on the ground outdoors may stand in, or lean into, a building: a yard tree, bush, parked car, bin or person scattered over a lot that a house
+  // covers is moved just clear of its walls (canopy radius included) within the same block, or dropped when there is no room. Runs after the whole layout (no random draws).
+  clearFootprints() {
+    const near = [], hit = (x, z, r) => { for (const b of this.nearBuildings(x, z, r + 0.5, near)) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) return b; return null; };
+    let moved = 0, dropped = 0; const keep = [];
+    for (const s of this.spawns) {
+      const K = KINDS[s.k]; if (s.bld || s.swim || s.walk || !K || !K.dims || s.y > PLAT + 1.5) { keep.push(s); continue; }
+      const r = 0.5 * (K.cat === 'nature' ? Math.max(K.dims[0], K.dims[2]) : Math.min(K.dims[0], K.dims[2])) * (s.s || 1) + 0.15; let b = r < 4 ? hit(s.x, s.z, r) : null; if (!b) { keep.push(s); continue; }   /* trees and bushes keep their whole crown clear; a car, a bin or a person its width */
+      const bcx = Math.round(s.x / PITCH) * PITCH, bcz = Math.round(s.z / PITCH) * PITCH, lim = HALF - 2 - r; let best = null, bd = 8 + 2 * r;
+      for (let pass = 0; pass < 2 && !best; pass++) for (const [nx, nz] of [[b.x0 - r - 0.1, s.z], [b.x1 + r + 0.1, s.z], [s.x, b.z0 - r - 0.1], [s.x, b.z1 + r + 0.1]]) {
+        const d = Math.hypot(nx - s.x, nz - s.z); if (d >= bd || Math.abs(nx - bcx) > lim || Math.abs(nz - bcz) > lim) continue; const b2 = hit(nx, nz, r); if (b2) { if (pass === 0) continue; } else { best = [nx, nz]; bd = d; } }
+      if (!best) { dropped++; continue; } s.x = best[0]; s.z = best[1]; moved++; keep.push(s);
+    }
+    this.spawns = keep; this.footFix = { moved, dropped };
+  }
   nearCity(x, z, m) { const i = Math.round(x / PITCH), j = Math.round(z / PITCH); for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { if (!this.blocks.has(this.bkey(i + a, j + c))) continue; const bx = (i + a) * PITCH, bz = (j + c) * PITCH; if (Math.abs(x - bx) < 47 + m && Math.abs(z - bz) < 47 + m) return true; } return false; }
 
   computeTotals() {
@@ -473,6 +489,7 @@ export class City {
     this.group = group; const a = atlas || makeAtlas(); this.atlas = a;
     this.mat = new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughnessMap: a.orm, metalnessMap: a.orm, roughness: 1, metalness: 1, vertexColors: true, envMapIntensity: 0.9, side: THREE.FrontSide, normalMap: a.normal || null /* ---- MODELS ---- facade relief (full-size atlases only) */ });
     this.mat.onBeforeCompile = (sh) => { /* metalness from ORM.b is scaled below via uniform */ };
+    this.glassMat = new THREE.MeshStandardMaterial({ color: 0xc8dce8, vertexColors: true, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false });   // ---- HOUSE ---- the panes of glazed buildings (Survival, near the survivor: Building.glass)
     this.groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: makeDetailTexture(23, 256, 160, 22), roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.4 });
     this.groundMesh = new THREE.Mesh(this.groundGeo, this.groundMat); this.groundMesh.receiveShadow = true; group.add(this.groundMesh);
     this.queue = []; this.queued = new Set();
@@ -488,6 +505,7 @@ export class City {
     if (m) { m.geometry.dispose(); }
     if (!geo) { if (m) { m.visible = false; m.geometry = new THREE.BufferGeometry(); } return; }
     if (!m) { m = new THREE.Mesh(geo, this.mat); m.castShadow = this.shadowMode === 'all'; m.receiveShadow = true; if (this.cutDepth) m.customDepthMaterial = this.cutDepth; /* ---- HOUSE ---- indoor.js */ b.meshes[si] = m; this.group.add(m); } else { m.geometry = geo; m.visible = true; }
+    { const gd = d.glass ? b.toGeometry(d.glass) : null; let gm = m.userData.glass; if (gm) { gm.geometry.dispose(); if (gd) gm.geometry = gd; else { m.remove(gm); m.userData.glass = null; } } else if (gd) { gm = new THREE.Mesh(gd, this.glassMat); gm.castShadow = gm.receiveShadow = false; gm.renderOrder = 1; m.add(gm); m.userData.glass = gm; } }   // ---- HOUSE ---- glass panes ride on their section mesh
   }
   setShadowMode(mode) {
     this.shadowMode = mode; const on = mode === 'all';
