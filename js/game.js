@@ -273,7 +273,7 @@ export class Game {
       this.builtKey = this.key(cfg); this.freshWorld = true;
       // progress denominator ignores far-offshore ships (never edible)
       let ship = 0; for (const k of KIND_LIST) if (k.batch && k.size > 60) for (const e of k.batch.list) ship += e.mass; this.progMass = Math.max(1, this.city.totalMass - ship);
-      const mood = this.world.mood; this.renderer.toneMappingExposure = mood.exposure; if (this.bloom) { this.bloom.strength = mood.bloom; this.bloom.threshold = this.world.moodKey === 'night' ? 0.8 : 0.95; }
+      const mood = this.world.mood; this.renderer.toneMappingExposure = mood.exposure; if (this.bloom) { this.bloom.strength = mood.bloom; this.bloom.threshold = this.world.moodKey === 'night' ? 0.9 : 0.95;   /* lit windows glow, they do not flare */ }
       this.scene.add(this.camera);
     }
     this._stage = 'monsters'; progress(0.88, 'Waking the deep…'); await yieldUI();

@@ -78,7 +78,7 @@ export class Cine {
 
   // ---------------------------------------------------------------- lifecycle
   play(scene, ctx = {}) {
-    if (this.active) this.finish('replaced'); { const vo = this.g && this.g.story && this.g.story.vo; if (vo && scene) vo.onScene(scene.id); }   /* STORY:voice a cut-scene with recorded lines */
+    if (this.active) this.finish('replaced'); if (this.g && this.g.audio && this.g.audio.cutMark) this.g.audio.cutMark();   /* a skipped scene ends its own sounds */ { const vo = this.g && this.g.story && this.g.story.vo; if (vo && scene) vo.onScene(scene.id); }   /* STORY:voice a cut-scene with recorded lines */
     return new Promise((resolve) => {
       const g = this.g, S = { scene, ctx, shots: (scene.shots || []).filter(Boolean), i: -1, st: 0, T: 0, real: 0, resolve, yaw0: new Map(), fired: null, ts: 1, card: null, cap: null, fade: { col: '#000', a: 0, from: 0, to: 0, t0: 0, dur: 0 }, bars: 0, hold: 0, lastUpd: performance.now() };
       ctx.g = g; ctx.cine = this; ctx.actors = ctx.actors || {}; ctx.scene = scene;
@@ -123,6 +123,7 @@ export class Cine {
       g.camCur = null; g.camSmooth = 0.9; g.keys = {};
     } catch (e) { console.error('cine finish', e); }
     this.pose.ok = false; this.log.push(['end', S.scene.id || '?', why, +S.T.toFixed(2)]); { const vo = this.g && this.g.story && this.g.story.vo; if (vo && vo.sceneEnd) vo.sceneEnd(S.scene.id, why); }   /* STORY:voice */
+    { const au = this.g && this.g.audio; if (au && au.cutStop) { if (why === 'skip') au.cutStop(); else au.cutEnd(); } }   /* skipped: the scene's sounds stop with it */
     try { S.resolve({ why, skipped: why === 'skip' }); } catch (e) { /* resolved */ }
   }
 

@@ -160,6 +160,24 @@ export class GameAudio {
     const t = c.currentTime; a.g.gain.setValueAtTime(a.v, t + dur - 0.04); a.g.gain.linearRampToValueAtTime(0.0001, t + dur); try { a.s.stop(t + dur + 0.02); } catch (e) { /* short file */ } if (this.chargeLayers) a.lay = this.chargeLayers(key, x, z, dur); M.set(key, a);
   }
   /** dead silence: effects, sub and music all drop out for `pre` seconds (the breath fires into it), then stay out for `hold` more while the beam and the blast own the air */
+  /** a cut-scene starts (Cine.play): every sound source made from now on is noted, so that a skipped scene can end its own sounds (cutStop). cutEnd forgets them (the scene ran its course). */
+  cutMark() {
+    const c = this.ctx; if (!c) return; const A = this;
+    if (!c._dmCut) { c._dmCut = true; for (const fn of ['createBufferSource', 'createOscillator']) { const f0 = c[fn].bind(c); c[fn] = function () { const n = f0(), L = A.cutL; if (L) { if (L.length > 900) L.splice(0, 300); L.push(n); const st = n.stop.bind(n); n.stop = function (t) { n._dmStop = 1; return st(t); }; } return n; }; } }
+    this.cutL = [];
+  }
+  cutEnd() { this.cutL = null; }
+  /** the scene was skipped: its one-shot sounds stop now (a 50 ms dip, no click). Loops that were started without an end (ambience, the score) and the music's own notes play on. */
+  cutStop() {
+    const L = this.cutL, c = this.ctx; this.cutL = null; this.cutGen = (this.cutGen | 0) + 1; if (!L || !c || !L.length) return; const t = c.currentTime; let n = 0, sting = false;
+    for (const s of L) { if (s._dmKeep) continue; const one = s._dmStop || (s.buffer && !s.loop); if (!one) continue; if (s._dmSting) sting = true; try { s.stop(t + 0.06); n++; } catch (e) { /* never started, or over */ } }
+    if (!n) return;
+    if (sting) { this.duckEnd = t; this.stingEnd = t; if (this.trkBus) { const G = this.trkBus.gain; G.cancelScheduledValues(t); G.setTargetAtTime(1, t + 0.1, 0.8); } }   /* a stinger that was cut gives the score back */
+    const p = this.sfxPaused ? 0 : t < (this.duckEnd || 0) ? 0.35 : 1;
+    for (const [b, lv] of [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV]]) { if (!b) continue; const G = b.gain; try { G.cancelScheduledValues(t); G.setValueAtTime(G.value, t); G.linearRampToValueAtTime(0, t + 0.05); G.setTargetAtTime(lv * p, t + 0.09, 0.04); } catch (e) { /* keep playing */ } }
+    setTimeout(() => { try { this.sfxLevel(this.sfxPaused); } catch (e) { /* gone */ } }, 260);
+    return n;
+  }
   hush(pre, hold) {
     const c = this.ctx; if (!c) return; const t = c.currentTime, back = t + pre + hold, duck = this.duckEnd || 0, inDuck = back < duck, p = this.sfxPaused ? 0 : inDuck ? 0.35 : 1; this.hushEnd = back;
     const cut = (G, lv, tc) => { G.cancelScheduledValues(t); G.setValueAtTime(G.value, t); G.linearRampToValueAtTime(0, t + 0.05); G.setTargetAtTime(lv, back, tc); };
@@ -213,8 +231,8 @@ export class GameAudio {
   }
   /** a one-off piece of music that owns the moment: the loops go silent under it, the sound effects are pulled down, both come back as it ends */
   stinger(n) {
-    this.loadTrack(n); const go = (k) => { const b = this.trk[n], c = this.ctx; if (!c) return; if (!b) { if (k > 0) setTimeout(() => go(k - 1), 500); return; }
-      const t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), end = t + b.duration - 2.5; s.buffer = b; g.gain.value = STING_LV; g.gain.setTargetAtTime(0, t + b.duration - 2, 0.6); s.connect(g); g.connect(this.master); s.start(); this.stingG = g; this.stingEnd = t + b.duration;
+    this.loadTrack(n); const inCut = !!this.cutL, gen = this.cutGen | 0; const go = (k) => { const b = this.trk[n], c = this.ctx; if (!c) return; if (inCut && (this.cutGen | 0) !== gen) return;   /* asked for by a cut-scene that was skipped while the track was still loading */ if (!b) { if (k > 0) setTimeout(() => go(k - 1), 500); return; }
+      const t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), end = t + b.duration - 2.5; s.buffer = b; g.gain.value = STING_LV; g.gain.setTargetAtTime(0, t + b.duration - 2, 0.6); s._dmSting = 1; s.connect(g); g.connect(this.master); s.start(); this.stingG = g; this.stingEnd = t + b.duration;
       if (this.trkBus) { const G = this.trkBus.gain; G.cancelScheduledValues(t); G.setTargetAtTime(0, t, 0.35); G.setTargetAtTime(1, end, 1.5); }
       this.duckEnd = end; this.sfxLevel(this.sfxPaused); }; go(16);
   }

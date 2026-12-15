@@ -200,7 +200,7 @@ export class Vo {
   /** a cut-scene starts (Cine.play): one that carries the recorded lines as its captions has the floor to itself; anything else waits for it to end */
   onScene(id) { if (this.dead) return; this.hold = HELD.has(id) ? id : null; }
   /** a cut-scene is over (Cine.finish): skipped, its line stops with its caption */
-  sceneEnd(id, why) { if (this.dead) return; if (this.hold === id) this.hold = null; this.q = this.q.filter((it) => !it.cue); if (this.cur && this.cur.cue && why !== 'done') this.stop(0.12); if (!this.cur && this.q.length) { clearTimeout(this.timer); this.timer = setTimeout(() => this.pump(), 400); } }
+  sceneEnd(id, why) { if (this.dead) return; if (this.hold === id) this.hold = null; this.q = this.q.filter((it) => !it.cue); if (this.cur && (why === 'skip' || (this.cur.cue && why !== 'done'))) this.stop(0.12);   /* skipped: whoever is speaking stops, a scene line or not */ if (!this.cur && this.q.length) { clearTimeout(this.timer); this.timer = setTimeout(() => this.pump(), 400); } }
   /** the lines one voice has in a cut-scene, said now with their subtitles in place of whatever was being said (FERROX's last words, as its core goes) */
   sayCut(k, voice) { const l = this.ready && !this.dead && this.cut[k]; if (!l) return 0; const rows = l.filter((r) => r.voice === voice && !this.said.has(r.id)); if (!rows.length) return 0; this.q.length = 0; this.stop(0.08); this.say(rows); return rows.reduce((a, r) => a + r.dur + 0.3, 0); }
   /** the effect chain of a kind of voice, built once */

@@ -13,11 +13,11 @@ export const MOODS = {
   },
   sunset: {
     name: 'Sunset', elev: 8, sunColor: 0xff9650, sunI: 4.2, hemiSky: 0x7488c8, hemiGround: 0x5a4038, hemiI: 0.85, fog: 0xe4a688, skyTop: 0x34498e, skyHor: 0xffa066, skyGround: 0x6a5060,
-    glow: 0.7, exposure: 1.1, bloom: 0.5, cloud: 0.9, stars: 0.1, deep: 0x16385a, shallow: 0x70a0a8, env: 0.75, cloudCol: 0xffc8a0,
+    glow: 0.5, exposure: 1.1, bloom: 0.42, cloud: 0.9, stars: 0.1, deep: 0x16385a, shallow: 0x70a0a8, env: 0.75, cloudCol: 0xffc8a0,
   },
   night: {
     name: 'Night', elev: 42, sunColor: 0x9cb8ff, sunI: 1.1, hemiSky: 0x2a3e78, hemiGround: 0x141a2c, hemiI: 1.0, fog: 0x0b1632, skyTop: 0x020610, skyHor: 0x16294d, skyGround: 0x0a1020,
-    glow: 2.3, exposure: 1.25, bloom: 0.85, cloud: 0.3, stars: 1, deep: 0x02101c, shallow: 0x18465c, env: 0.4, cloudCol: 0x6a7aa8,
+    glow: 1.25, exposure: 1.25, bloom: 0.5, cloud: 0.3, stars: 1, deep: 0x02101c, shallow: 0x18465c, env: 0.4, cloudCol: 0x6a7aa8,
   },
 };
 

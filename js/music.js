@@ -151,7 +151,7 @@ export class MusicEngine {
 
   // ---------- voices ----------
   _src() { if (this.mute || this.live >= this.cap) { this.stats.skipped++; return false; } this.live++; if (this.live > this.stats.maxLive) this.stats.maxLive = this.live; return true; }
-  _end(node, extra, bus) {   // free the voice's nodes when it ends; `bus` (a per-chord helper node) is released when its last voice is gone
+  _end(node, extra, bus) { node._dmKeep = 1;   /* the score's notes are not a cut-scene's sound (Audio.cutStop) */   // free the voice's nodes when it ends; `bus` (a per-chord helper node) is released when its last voice is gone
     node.onended = () => {
       this.live--; try { node.disconnect(); } catch (e) { /* gone */ } if (extra) for (const x of extra) { try { x.disconnect(); } catch (e) { /* gone */ } }
       if (bus && --bus._n <= 0 && bus._sealed) this._free(bus);

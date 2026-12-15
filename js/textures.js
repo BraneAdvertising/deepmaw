@@ -236,6 +236,13 @@ export function makeAtlas(opts = {}) {
     if (opts.release) t.onUpdate = () => { t.image = null; };   // the canvas bytes live on the GPU now; free the CPU copy (3 x 1-4 MB)
     return t;
   };
+  /* light indoors: floors, inner walls and ceilings carry a warm share of their own colour in the emissive map. It is scaled by the same night glow as the lit windows
+     (0 by day), so a building that is opened up or walked into at night is lit inside. No lights, no shader change. */
+  { const IN = [TILE.INT, TILE.INTWIN, TILE.WOOD, TILE.TILEF, TILE.CARPET, TILE.CEIL], at = (i) => [(i % COLS) * TS, Math.floor(i / COLS) * TS];
+    E.save(); E.globalCompositeOperation = 'lighter'; E.globalAlpha = 0.52; for (const i of IN) { const [x, y] = at(i); E.drawImage(cA, x * SC, y * SC, TS * SC, TS * SC, x, y, TS, TS); }
+    E.globalCompositeOperation = 'multiply'; E.globalAlpha = 1; E.fillStyle = 'rgb(255,218,170)'; for (const i of IN) { const [x, y] = at(i); E.fillRect(x, y, TS, TS); }
+    { const [x, y] = at(TILE.INTWIN); E.globalCompositeOperation = 'source-over'; E.fillStyle = 'rgb(34,50,84)'; E.fillRect(x + 35, y + 29, 27, 72); E.fillRect(x + 66, y + 29, 27, 72); }   /* from inside, the panes show the night, not a lamp */
+    E.restore(); }
   const cN = relief(cA, cO, CW, HD);
   const out = { map: mkTex(cA, true), emissive: mkTex(cE, true), orm: mkTex(cO, false), normal: cN ? mkTex(cN, false) : null };
   // refill released canvases (same RNG seed, so identical pixels) after a lost WebGL context; the next render re-uploads them
