@@ -49,7 +49,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
 function yellTex(txt) {
   if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
-  x.font = 'italic 900 54px system-ui,sans-serif'; const w = Math.min(492, x.measureText(txt).width + 56), x0 = (512 - w) / 2, r = 22;
+  x.font = 'italic 900 46px system-ui,sans-serif'; const w = Math.min(492, x.measureText(txt).width + 56), x0 = (512 - w) / 2, r = 22;
   x.fillStyle = 'rgba(14,16,30,.86)'; x.beginPath(); x.moveTo(x0 + r, 8); x.arcTo(x0 + w, 8, x0 + w, 98, r); x.arcTo(x0 + w, 98, x0, 98, r); x.lineTo(270, 98); x.lineTo(256, 122); x.lineTo(242, 98); x.arcTo(x0, 98, x0, 8, r); x.arcTo(x0, 8, x0 + w, 8, r); x.closePath(); x.fill();
   x.lineWidth = 5; x.strokeStyle = '#ff4a3a'; x.stroke(); x.fillStyle = '#fff4e0'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 256, 55, w - 30);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -103,7 +103,7 @@ export class Police {
     for (let i = 0; i < n; i++) {
       const du = 0.06 + Math.random() * 0.12, f0 = base * (1 + (Math.random() - 0.4) * 0.22) * (1 - 0.1 * i / n), f1 = f0 * (0.86 + Math.random() * 0.22);
       if (Math.random() < 0.45) a.nz(hp, u - 0.02, 0.045, { type: 'highpass', f0: 2400, f1: 2400, q: 0.7, g: 0.3, att: 0.004 });   /* a consonant */
-      a.vowel(hp, u, du, f0, f1, VW[(Math.random() * VW.length) | 0], 0.32, 0.012, 0.03, 0, 2); u += du + 0.012 + Math.random() * 0.03 + (Math.random() < 0.2 ? 0.09 : 0);
+      a.vowel(hp, u, du, f0, f1, VW[(Math.random() * VW.length) | 0], 0.45, 0.012, 0.03, 0, 2); u += du + 0.012 + Math.random() * 0.03 + (Math.random() < 0.2 ? 0.09 : 0);
     }
     a.nz(hp, t + 0.12, u - t - 0.1, { type: 'bandpass', f0: 1700, f1: 1500, q: 0.5, g: 0.06, att: 0.02, hold: (u - t) * 0.6 });   /* carrier hiss */
     a.nz(d, u + 0.02, 0.15, { type: 'bandpass', f0: 3000, f1: 2200, q: 0.6, g: 0.3, att: 0.002 });   /* squelch tail "kssht" */
@@ -111,21 +111,21 @@ export class Police {
   /** gunshot: crack (supersonic snap) + body (muzzle blast, low punch on the sub bus) + tail (street rumble and two slap-back echoes) */
   shotSfx(x, z) {
     const a = this.au(); if (!a) return; const v = a.voice(x, z, 1.0, 1.8, 2, 0.35); if (!v) return; const d = v.m, t = a.ctx.currentTime;
-    a.nz(d, t, 0.026, { type: 'highpass', f0: 3400, f1: 1800, q: 0.6, g: 1.3, att: 0.0005 }); a.os(d, t, 0.012, { type: 'square', f0: 2600, f1: 900, g: 0.3, att: 0.0005 });
-    a.nz(d, t + 0.002, 0.12, { type: 'bandpass', f0: 1200, f1: 420, q: 1.0, g: 1.25, att: 0.001 }); a.nz(d, t + 0.003, 0.22, { buf: 'b', type: 'lowpass', f0: 1000, f1: 170, q: 0.7, g: 0.95, att: 0.002 });
-    a.os(a.subOf(v), t, 0.18, { type: 'sine', f0: 150, f1: 44, tp: 0.09, g: 0.85, att: 0.001 });
-    if (v.rich) { a.nz(d, t + 0.03, 1.15, { buf: 'b', type: 'lowpass', f0: 560, f1: 80, q: 0.5, g: 0.38, att: 0.03 }); a.nz(d, t + 0.11, 0.14, { type: 'bandpass', f0: 950, f1: 380, q: 0.9, g: 0.3, att: 0.003 }); a.nz(d, t + 0.27, 0.16, { type: 'bandpass', f0: 800, f1: 320, q: 0.9, g: 0.15, att: 0.004 }); }
+    a.nz(d, t, 0.026, { type: 'highpass', f0: 3400, f1: 1800, q: 0.6, g: 0.9, att: 0.0005 }); a.os(d, t, 0.012, { type: 'square', f0: 2600, f1: 900, g: 0.22, att: 0.0005 });
+    a.nz(d, t + 0.002, 0.12, { type: 'bandpass', f0: 1200, f1: 420, q: 1.0, g: 0.85, att: 0.001 }); a.nz(d, t + 0.003, 0.3, { buf: 'b', type: 'lowpass', f0: 1000, f1: 170, q: 0.7, g: 0.8, att: 0.002 });
+    a.os(a.subOf(v), t, 0.22, { type: 'sine', f0: 150, f1: 44, tp: 0.09, g: 0.7, att: 0.001 });
+    if (v.rich) { a.nz(d, t + 0.03, 1.3, { buf: 'b', type: 'lowpass', f0: 620, f1: 90, q: 0.5, g: 0.6, att: 0.03, hold: 0.12 }); a.nz(d, t + 0.11, 0.16, { type: 'bandpass', f0: 950, f1: 380, q: 0.9, g: 0.38, att: 0.003 }); a.nz(d, t + 0.27, 0.2, { type: 'bandpass', f0: 800, f1: 320, q: 0.9, g: 0.2, att: 0.004 }); }
   }
   /** car door: open = latch click + unlatch clunk + a little panel ring; close = the slam (sub thump, body, panel rattle, latch catch) */
   doorSfx(x, z, close) {
     const a = this.au(); if (!a) return; const v = a.voice(x, z, close ? 0.85 : 0.55, 1, 1, 0); if (!v) return; const d = v.m, t = a.ctx.currentTime;
     if (close) {
-      a.os(a.subOf(v), t, 0.2, { type: 'sine', f0: 118, f1: 46, tp: 0.12, g: 0.75, att: 0.001 }); a.nz(d, t, 0.2, { buf: 'b', type: 'lowpass', f0: 760, f1: 140, q: 0.8, g: 1.0, att: 0.001 });
-      a.nz(d, t, 0.05, { type: 'bandpass', f0: 1500, f1: 700, q: 1.2, g: 0.45, att: 0.0008 }); a.ring(d, t + 0.004, 0.17, 610, 0.028); a.nz(d, t + 0.014, 0.018, { type: 'highpass', f0: 2900, f1: 2900, q: 0.7, g: 0.4, att: 0.0005 });
+      a.os(a.subOf(v), t, 0.3, { type: 'sine', f0: 118, f1: 46, tp: 0.12, g: 0.75, att: 0.001 }); a.nz(d, t, 0.32, { buf: 'b', type: 'lowpass', f0: 760, f1: 140, q: 0.8, g: 1.0, att: 0.001, hold: 0.03 });
+      a.nz(d, t, 0.05, { type: 'bandpass', f0: 1500, f1: 700, q: 1.2, g: 0.45, att: 0.0008 }); a.ring(d, t + 0.004, 0.26, 610, 0.04); a.nz(d, t + 0.014, 0.018, { type: 'highpass', f0: 2900, f1: 2900, q: 0.7, g: 0.4, att: 0.0005 });
       if (v.rich) a.nz(d, t + 0.03, 0.08, { type: 'bandpass', f0: 3600, f1: 3000, q: 2, g: 0.07, att: 0.002 });
     } else {
       a.nz(d, t, 0.012, { type: 'highpass', f0: 2600, f1: 2600, q: 0.7, g: 0.5, att: 0.0005 }); a.os(d, t, 0.008, { type: 'square', f0: 3100, f1: 2500, g: 0.07, att: 0.0005 });
-      a.nz(d, t + 0.028, 0.09, { buf: 'b', type: 'lowpass', f0: 520, f1: 200, q: 0.8, g: 0.4, att: 0.002 }); a.ring(d, t + 0.03, 0.1, 1350, 0.012);
+      a.nz(d, t + 0.028, 0.14, { buf: 'b', type: 'lowpass', f0: 620, f1: 200, q: 0.8, g: 0.85, att: 0.002 }); a.ring(d, t + 0.03, 0.16, 1350, 0.02);
     }
   }
   /** an officer's shout as it first sees you (two formant syllables over a breathy noise; not a word, a bark) */
@@ -321,7 +321,7 @@ export class Police {
   }
   /** "FREEZE!": a caption over an officer the first time it sees you (pops in, floats up, fades) */
   yell(cop) {
-    const tex = this.yellTex[(cop.h.ph + this.cops.indexOf(cop)) % YELLS.length]; if (!tex) return;
+    this.yellN = (this.yellN || 0) + 1; const tex = this.yellTex[(this.yellN - 1) % YELLS.length]; if (!tex) return;
     if (!cop.yellS) { cop.yellS = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); cop.yellS.renderOrder = 10; cop.h.root.add(cop.yellS); }
     cop.yellS.material.map = tex; cop.yellT = K.yellTime; cop.yellS.visible = true; this.yellSfx(cop.x, cop.z);
   }
