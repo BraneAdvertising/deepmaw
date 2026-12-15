@@ -5,6 +5,7 @@
 // the end screen's "next chapter" button.
 import { SEA } from './world.js';
 import { Police } from './police.js';
+import { LATE, LateEarth, isLate } from './story_late.js';   /* STORY:lateearth chapters 9-11 */
 
 const KEY = 'dm_story';
 const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
@@ -34,9 +35,9 @@ export const CHAPTERS = [
   { id: 'fort', n: 6, act: 'ACT III · THE MILITARY', title: 'FORT CALDER', sub: 'Destroy the base before it destroys you.', ready: false },
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: false },
   { id: 'fission', n: 8, act: 'ACT IV · THE DEEP', title: 'FISSION', sub: 'Kill the machine.', ready: false },
-  { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: false },
-  { id: 'isles', n: 10, act: 'ACT V · THREE TITANS', title: 'ISLES AND SEAS', sub: 'The world is getting smaller.', ready: false },
-  { id: 'world', n: 11, act: 'ACT V · THREE TITANS', title: 'WORLDBREAKER', sub: 'Only two of you can leave the Earth.', ready: false },
+  { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: true, ...LATE.titans },   /* STORY:lateearth */
+  { id: 'isles', n: 10, act: 'ACT V · THREE TITANS', title: 'ISLES AND SEAS', sub: 'The world is getting smaller.', ready: true, ...LATE.isles },   /* STORY:lateearth */
+  { id: 'world', n: 11, act: 'ACT V · THREE TITANS', title: 'WORLDBREAKER', sub: 'Only two of you can leave the Earth.', ready: true, ...LATE.world },   /* STORY:lateearth */
   { id: 'solar', n: 12, act: 'ACT VI · COSMIC', title: 'SOLAR FEAST', sub: 'The Sun is just big enough.', ready: false },
   { id: 'horizon', n: 13, act: 'ACT VI · COSMIC', title: 'EVENT HORIZON', sub: 'Eat everything.', ready: false },
 ];
@@ -67,8 +68,9 @@ export class Story {
   begin() {
     const g = this.g; if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity();
     if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
+    if (isLate(this.ch) && !this.late) { try { this.late = new LateEarth(this); } catch (e) { console.error('late', e); } }   /* STORY:lateearth */
     this.ui(); const p = progress(), first = this.ch.n === 1;
-    const card = () => this.card();
+    const card = () => { const c = this.card(); if (this.late) this.late.begin(c); };   /* STORY:lateearth the rivals' intro follows the card */
     if (first && g.cine) { this.prologue().then(() => { if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); }); } else card();
   }
   /** chapters set downtown: the hero starts on a back-street corner part way into the city instead of wading in from the sea */
@@ -83,7 +85,7 @@ export class Story {
     if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; this.draw();
   }
-  remove() { if (this.police) { this.police.dispose(); this.police = null; } const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  remove() { if (this.late) { this.late.dispose(); this.late = null; } /* STORY:lateearth */ if (this.police) { this.police.dispose(); this.police = null; } const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
@@ -99,6 +101,7 @@ export class Story {
   tick(dt) {
     const g = this.g, P = g.player; if (!P || this.done || g.ended) return; this.t += dt;
     if (this.police) { this.police.tick(dt); if (this.police.captured) return g.end('defeat', 'The police cornered you. Chapter failed.'); }
+    if (this.late) this.late.tick(dt);   /* STORY:lateearth */
     for (const gl of this.ch.goals) if (gl.R) { const ok = P.R >= gl.R; if (ok && !this.got[gl.id]) { this.got[gl.id] = true; this.toast(gl); } }
     if ((this.dt = (this.dt || 0) + dt) > 0.2) { this.dt = 0; this.draw(); }
     if (this.ch.goals.every((gl) => gl.optional || this.goalState(gl).ok) && !(g.cine && g.cine.active)) this.complete();
@@ -139,6 +142,7 @@ export class Story {
   /** game.end -> the chapter's closing scene (victory only; a defeat uses the game's own) */
   outro(kind) {
     const g = this.g, ch = this.ch, nx = nextOf(ch.id); if (kind !== 'victory' || !g.cine) return null;
+    if (this.late) { const c = this.late.outro(kind); if (c) return c; }   /* STORY:lateearth */
     const shots = [{ dur: 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },
       on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 2.7, do: 'caption', text: ch.done || (nx ? `Next: ${nx.title}` : ''), dur: 1.8 }] }];
     return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
