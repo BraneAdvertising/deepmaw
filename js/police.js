@@ -51,7 +51,7 @@ export class Police {
   }
   dispose() { for (const c of this.cops) if (c.e && c.e.alive) { c.e.cg = null; this.g.ents.remove(c.e); } this.cops.length = 0; if (this.group.parent) this.group.parent.remove(this.group); }
   say(s) { this.radio.unshift({ s, t: this.t }); this.radio.length = Math.min(this.radio.length, 3); this.radioSfx(); }
-  level() { return Math.min(5, Math.floor(this.heat + 0.5)); }
+  level() { return this.heat < 0.3 ? 0 : Math.max(1, Math.min(5, Math.floor(this.heat + 0.5))); }
 
   // ------------------------------------------------------------------ sound (synthesised: radio squelch + garble, gunshot, doors)
   au() { const a = this.g.audio; return a && a.ctx && !a.muted && a.out ? a : null; }
@@ -120,7 +120,8 @@ export class Police {
   door(c, s) { return c.m.doors[s < 0 ? 0 : 1]; }
   tickCar(c, dt) {
     const g = this.g, P = g.player; c.k += dt;
-    if (c.st === 'drive') { if (this.driveCar(c, dt)) { c.st = 'parked'; c.k = 0; for (const cop of c.cops) if (cop.inCar && !cop.dead) { cop.st = 'exit'; cop.k = -0.25 - 0.35 * (cop.side < 0 ? 1 : 0); } } }
+    if (c.st === 'drive' && this.heat < 0.3 && c.cops.every((x) => x.st === 'car')) { this.leave(c); }   /* called off on the way */
+    else if (c.st === 'drive') { if (this.driveCar(c, dt)) { c.st = 'parked'; c.k = 0; for (const cop of c.cops) if (cop.inCar && !cop.dead) { cop.st = 'exit'; cop.k = -0.25 - 0.35 * (cop.side < 0 ? 1 : 0); } } }
     else if (c.st === 'parked') {
       c.spd = 0; const live = c.cops.filter((x) => !x.dead);
       if (live.length && live.every((x) => x.st === 'car')) { if (this.heat < 0.3) this.leave(c); else if (this.lk && Math.hypot(this.lk.x - c.x, this.lk.z - c.z) > 70) this.redrive(c); else if (c.k > 2) { c.k = 0; for (const x of live) { x.st = 'exit'; x.k = -0.2 - 0.35 * (x.side < 0 ? 1 : 0); } } }
@@ -257,7 +258,7 @@ export class Police {
     for (const cop of this.cops) if (!cop.dead) this.tickCop(cop, dt);
     for (const t of this.tracers) if (t.visible && (t.userData.life -= dt) <= 0) t.visible = false;
     // heat: cools once nobody has seen you for a while
-    const ago = this.t - this.lastSeen, busy = (!this.cars.length && this.heat >= 0.3) || this.cars.some((c) => c.st === 'drive') || this.cops.some((c) => c.e && !c.dead && (c.st === 'exit' || c.st === 'go' || (c.st === 'search' && c.searchT < 18)));   /* a report stays hot until officers have been there and searched */
+    const ago = this.t - this.lastSeen, busy = (!this.cars.length && this.heat >= 0.3) || (this.heat >= 0.9 && this.cars.some((c) => c.st === 'drive')) || this.cops.some((c) => c.e && !c.dead && (c.st === 'exit' || c.st === 'go' || (c.st === 'search' && c.searchT < 18)));   /* a report stays hot until officers have been there and searched */
     if (!this.seenNow && !busy && ago > 10 && this.heat > 0) { this.heat = Math.max(0, this.heat - dt * (this.heat > 2 ? 0.07 : 0.05)); }
     const hot = this.heat >= 0.3; if (this.wasHot && !hot) this.onLost(); this.wasHot = hot;
     // dispatch: one cruiser per heat level (max 4), the first after a short delay

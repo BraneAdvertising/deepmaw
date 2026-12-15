@@ -114,7 +114,7 @@ export class HUD {
     for (const id of ORDER) { const s = this.slots[id]; s.el._c = null; s.el.className = 'slot locked'; s.was = false; s.cdn._t = null; s.cdn.textContent = ''; }
     this.root.style.setProperty('--acc', g.player.pal.ui); this.root.classList.remove('low', 'stage-pop'); this.rgL = -1;
     this.stage = -1; this.setStage(stageOf(g, g.player), true); this.setForm(g.player);
-    put($('h-mode'), { duel: 'DUEL', solo: 'SOLO FEAST', free: 'FREE PLAY', survival: 'SURVIVAL' }[g.cfg.mode] || '');
+    put($('h-mode'), g.story ? `CHAPTER ${g.story.ch.n} · ${g.story.ch.title}` /* STORY */ : { duel: 'DUEL', solo: 'SOLO FEAST', free: 'FREE PLAY', survival: 'SURVIVAL' }[g.cfg.mode] || '');
     survUi(g.cfg.mode === 'survival');
     // widgets: the hero, then one per rival
     this.foes.innerHTML = ''; this.ws = [this.me]; this.bindW(this.me, g.player); let n = 0;
@@ -298,7 +298,7 @@ export class HUD {
   }
   showEnd(r, g) {
     if (r.surv) return this.showEndSurv(r, g);
-    const e = $('end'); e.classList.remove('hidden'); e.className = 'overlay ' + r.kind; $('e-title').textContent = r.kind === 'victory' ? 'VICTORY' : r.kind === 'defeat' ? 'DEVOURED' : 'TIME UP'; $('e-msg').textContent = r.msg;
+    const e = $('end'); e.classList.remove('hidden'); e.className = 'overlay ' + r.kind; $('e-title').textContent = r.kind === 'victory' ? (g && g.cfg && g.cfg.story ? 'CHAPTER COMPLETE' : 'VICTORY') : r.kind === 'defeat' ? (g && g.cfg && g.cfg.story ? 'CHAPTER FAILED' : 'DEVOURED') : 'TIME UP'; $('e-msg').textContent = r.msg;
     const key = 'dm_best_' + r.mode + (r.tierInfo && r.tierInfo.last > 0 ? '_' + r.tierInfo.last : '') /* ---- SCALE ---- ladder runs (reach planet / cosmos) are tier-weighted: own best-score key, the classic key stays for reach = city */, best = store.get(key) || { score: 0 }; const isBest = r.score > best.score; if (isBest) store.set(key, { score: r.score, size: r.peak, pct: r.pct });
     const rows = [['Final height', fmtSize(r.peak)], [r.tierInfo && r.tierInfo.reached > 0 ? 'Scale devoured' : 'World devoured', (r.pct * 100).toFixed(0) + '%'], ['Things eaten', fmtNum(r.items)], ['Buildings razed', fmtNum(r.bldgs)], ['Rivals swallowed', r.kills], ['Time', fmtTime(Math.floor(r.time))], ['Score', fmtNum(r.score) + (isBest ? '  ★ NEW BEST' : `   (best ${fmtNum(best.score)})`)]];
     const gr = r.grow; if (gr && gr.maxSize > 0) rows.splice(1, 0, ['Largest eaten', `${gr.maxName} · ${fmtLen(gr.maxSize)}`]);
