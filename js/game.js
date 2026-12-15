@@ -323,7 +323,7 @@ export class Game {
   // ------------------------------------------------------------------
   sfx(name, x, z, vol = 1, R = 1, src = null) { if (this.state !== 'play' && !this.attract) return; this.audio.play(name, x, z, vol, R, src); }
   feedAdd(m, name, n = 1) { if (!m.isPlayer) return; this.feedAgg.set(name, (this.feedAgg.get(name) || 0) + n); if (name === 'Building chunk') this.hud.feel?.chunk(this, m); }
-  onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); } }
+  onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); if (this.story) this.story.onEat(e); /* STORY: chapter goals count what the hero swallows */ } }
   onAbility(m, id, L) {
     if (!m.isPlayer) return; if (id === 'roar' && L === 1 && this.audio.stinger) this.audio.stinger('mus_breath'); const A = ABIL[id]; if (id === 'roar' && L === 1) { showNukeUnlock(this); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 7, 1.4, 0xd8ff3a); return; } this.hud.toast(A.name.toUpperCase() + (L > 1 ? ' ' + roman[L] : ''), L === 1 ? (A.key === 'PASSIVE' ? 'Ability unlocked — passive' : `Ability unlocked — press ${A.key}`) : 'Ability upgraded', 'ability'); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('levelup', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 4, 0.7, m.pal.glowHex);
   }

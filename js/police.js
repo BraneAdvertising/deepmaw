@@ -182,7 +182,7 @@ export class Police {
   }
   tickCop(cop, dt) {
     const g = this.g, P = g.player, c = cop.car, h = cop.h; cop.k += dt; if (cop.dead) return;
-    if (cop.e && (cop.e.abs || !cop.e.alive) && !cop.inCar) { cop.dead = true; return; }
+    if (cop.e && (cop.e.abs || !cop.e.alive) && !cop.inCar) { cop.dead = true; cop.sees = false; cop.aware = 0; return; }
     if (cop.st === 'car') return;
     if (cop.st === 'exit') {
       const D = this.door(c, cop.side), seat = cop.side * c.m.seatX, out = cop.side * (c.m.W / 2 + 0.8);
@@ -254,7 +254,7 @@ export class Police {
   tick(dt) {
     const g = this.g, P = g.player; if (!P) return; this.t += dt; this.seenNow = false;
     for (const c of this.cars) this.tickCar(c, dt);
-    for (const cop of this.cops) this.tickCop(cop, dt);
+    for (const cop of this.cops) if (!cop.dead) this.tickCop(cop, dt);
     for (const t of this.tracers) if (t.visible && (t.userData.life -= dt) <= 0) t.visible = false;
     // heat: cools once nobody has seen you for a while
     const ago = this.t - this.lastSeen, busy = (!this.cars.length && this.heat >= 0.3) || this.cars.some((c) => c.st === 'drive') || this.cops.some((c) => c.e && !c.dead && (c.st === 'exit' || c.st === 'go' || (c.st === 'search' && c.searchT < 18)));   /* a report stays hot until officers have been there and searched */
@@ -267,7 +267,7 @@ export class Police {
     this.sirenT -= dt; if (this.sirenT <= 0) { let best = null, bd = 1e9; for (const c of this.cars) if (c.lights && (c.st === 'drive' || c.st === 'parked' && this.heat >= 2)) { const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; best = c; } } if (best && bd < 400 && g.audio) { this.sirenT = 5.2; g.audio.play('siren', best.x, best.z, 0.7, 1); } else this.sirenT = 1; }
     // tidy: cars that left, officers gone
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.st === 'gone') { this.group.remove(c.m.root); this.cars.splice(i, 1); for (const cop of c.cops) cop.dead = true; } }
-    this.cops = this.cops.filter((c) => !c.dead || c.e && c.e.abs);
+    this.cops = this.cops.filter((c) => !c.dead);
     // capture: knocked down by gunfire with officers around
     if (P.downed > 0 && this.heat >= 2 && this.cops.some((c) => c.alive && Math.hypot(c.x - P.x, c.z - P.z) < 25)) this.captured = true;
   }
