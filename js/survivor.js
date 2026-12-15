@@ -8,7 +8,7 @@ import { KIND_LIST } from './kinds.js';
 
 export const HUMAN_H = 1.75;                 // metres
 export const HUMAN_R = 0.76;                 // monster-equivalent radius of a person (a monster stands ~2.3 R tall)
-const RUN = 4.3, SPRINT = 7.6, SWIM = 1.7, ACC = 11, G_ACC = 20, JUMP_V = 5.6, DIVE_V = 9.5, DIVE_T = 0.46, DIVE_CD = 1.3, RAD = 0.3;
+const CRAWL = 0.95, RUN = 4.3, SPRINT = 7.6, SWIM = 1.7, ACC = 11, G_ACC = 20, JUMP_V = 5.6, DIVE_V = 9.5, DIVE_T = 0.46, DIVE_CD = 1.3, RAD = 0.3;
 
 export const LOOKS = {
   hoodie: { name: 'Hoodie', top: 0xe8692a, legs: 0x2b3b5c, shoes: 0xf1f1f1, hair: 0x2a1c12, skin: 0xc98d62, cap: null },
@@ -79,19 +79,20 @@ export function makeHuman(m, cfg) {
   m.cast = (id) => { if (id === 'stomp') return jump(m); if (id === 'dash' && (G.keys.ShiftLeft || G.keys.ShiftRight)) return false; /* Shift is the sprint key */ return dive(m); };
   m.bite = () => { dive(m); };
   m.hurt = (src, amount, kind, dx, dz, hpAmt) => hurtHuman(m, src, amount, kind, dx, dz, hpAmt);
-  m.stunFor = (t) => { if (m.invuln > 0 || m.dead) return; m.stun = Math.max(m.stun, Math.min(t, 1.2)); };
+  m.stunFor = (t) => { if (m.invuln > 0 || m.dead || m.ko) return; m.stun = Math.max(m.stun, Math.min(t, 1.2)); };
   return m;
 }
 
-function jump(m) { if (m.air || m.stun > 0 || m.dead || m.cd.stomp > 0 || m.diveT > 0) return false; m.vy = m.inWater ? 3 : JUMP_V; m.air = true; m.cd.stomp = m.cdMax.stomp; m.y += 0.02; return true; }
+function jump(m) { if (m.air || m.stun > 0 || m.dead || m.ko || m.cd.stomp > 0 || m.diveT > 0) return false; m.vy = m.inWater ? 3 : JUMP_V; m.air = true; m.cd.stomp = m.cdMax.stomp; m.y += 0.02; return true; }
 function dive(m) {
-  if (m.dead || m.stun > 0 || m.diveCd > 0 || m.inWater) return false;
+  if (m.dead || m.ko || m.stun > 0 || m.diveCd > 0 || m.inWater) return false;
   let dx = m.in.x, dz = m.in.z; const l = Math.hypot(dx, dz); if (l < 0.2) { dx = Math.sin(m.yaw); dz = Math.cos(m.yaw); } else { dx /= l; dz /= l; }
   m.diveT = DIVE_T; m.diveCd = DIVE_CD; m.cd.bite = DIVE_CD; m.diveX = dx; m.diveZ = dz; m.yaw = Math.atan2(dx, dz); m.invuln = Math.max(m.invuln, 0.38); m.stamina = Math.max(0, m.stamina - 0.12); return true;
 }
 
 function hurtHuman(m, src, amount, kind, dx = 0, dz = 0, hpAmt = -1) {
   const G = m.game; if (!m.alive || m.dead || m.invuln > 0) return 0;
+  if (m.ko && m.onKoHit) return m.onKoHit(src, kind, dx, dz);   /* co-op: already down (js/coop.js) */
   const mon = !!(src && src !== m && src.cd && src.lvl);
   let loss;
   if (mon) {
@@ -104,11 +105,11 @@ function hurtHuman(m, src, amount, kind, dx = 0, dz = 0, hpAmt = -1) {
   const d = Math.hypot(dx, dz); if (d > 0 && kind !== 'breath') { const k = 3 + 9 * loss; m.kx += (dx / d) * k; m.kz += (dz / d) * k; if (loss > 0.25) { m.vy = Math.max(m.vy, 2.5 + 3 * loss); m.air = true; m.stun = Math.max(m.stun, 0.35 + loss); } }
   if (G.t - (m._hurtSfx || -9) > 0.35) { m._hurtSfx = G.t; G.sfx('hit', m.x, m.z, clamp(0.4 + loss, 0.4, 1), 1); }
   G.fx.addShake(Math.min(0.6, 0.15 + loss)); const f = G.hud && G.hud.feel; if (f && f.haptic) f.haptic(30);
-  if (m.hp <= 0) die(m, src, kind);
+  if (m.hp <= 0 && !(m.onLethal && m.onLethal(src, kind))) die(m, src, kind);   /* co-op: a lethal hit (not a swallow) knocks you down instead (js/coop.js) */
   return loss > 0 ? loss : 1e-9;
 }
 
-function die(m, src, kind) {
+export function die(m, src, kind) {
   if (m.dead) return; m.dead = 1.6; m.in.x = m.in.z = 0;
   const who = src && src.name && src !== m ? src.name : null;
   m.deathMsg = who ? ({ breath: `${who}'s breath burned you down.`, stomp: `${who} stomped you flat.`, bite: `${who} bit you.`, whirl: `${who}'s tail swept you away.`, ram: `${who} ran you over.` })[kind] || `${who} got you.` : ({ shell: 'Caught in the crossfire.', blast: 'Caught in the blast.', nuke: 'Vaporised by an atomic blast.', debris: 'Crushed by falling debris.', crush: 'Crushed under the rubble.', roadkill: 'Hit by a car.' })[kind] || 'You did not make it.';
@@ -116,18 +117,18 @@ function die(m, src, kind) {
 
 // ------------------------------------------------------------------------------------------------
 function tick(m, dt) {
-  const G = m.game; if (!m.alive) return;
+  const G = m.game; if (!m.alive) return; if (m.tickHook && m.tickHook(dt)) return;   /* co-op: the teammate follows the other PC; a survivor aboard rides the helicopter */
   m.anim.t += dt; m.stun = Math.max(0, m.stun - dt); m.invuln = Math.max(0, m.invuln - dt); m.envInv = Math.max(0, (m.envInv || 0) - dt); m.hit = Math.max(0, m.hit - dt * 2.4);
   for (const k in m.cd) if (m.cd[k] > 0) m.cd[k] -= dt; m.diveCd = Math.max(0, m.diveCd - dt);
   if (m.dead) { m.dead -= dt; if (m.dead <= 0) { m.alive = false; } m.vx = damp(m.vx, 0, 6, dt); m.vz = damp(m.vz, 0, 6, dt); }
-  if (G.t - m.lastHurt > 6 && m.hp > 0 && !m.dead) m.hp = Math.min(1, m.hp + 0.035 * dt);   // catch your breath: slow recovery out of trouble
+  if (G.t - m.lastHurt > 6 && m.hp > 0 && !m.dead && !m.ko) m.hp = Math.min(1, m.hp + 0.035 * dt);   // catch your breath: slow recovery out of trouble
   // input
   let ix = m.in.x, iz = m.in.z; const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   const can = !m.dead && m.stun <= 0, sprintKey = !!(G.keys.ShiftLeft || G.keys.ShiftRight || m.in.breath);
-  const sprint = can && sprintKey && il > 0.2 && !m.inWater && m.winded <= 0 && m.stamina > 0.02;
+  const sprint = can && !m.ko && sprintKey && il > 0.2 && !m.inWater && m.winded <= 0 && m.stamina > 0.02;
   if (sprint) { m.stamina = Math.max(0, m.stamina - dt * 0.2); if (m.stamina <= 0.02) m.winded = 1.6; } else { m.winded = Math.max(0, m.winded - dt); m.stamina = Math.min(1, m.stamina + dt * (il > 0.2 ? 0.1 : 0.17)); }
   m.heat = m.stamina; m.heatLock = m.winded; m.breathOn = false;   // the touch SPRINT button's ring shows the stamina
-  let sp = (m.inWater ? SWIM : sprint ? SPRINT : RUN) * (m.hp < 0.35 ? 0.8 : 1);
+  let sp = m.ko ? CRAWL : (m.inWater ? SWIM : sprint ? SPRINT : RUN) * (m.hp < 0.35 ? 0.8 : 1);   /* co-op: downed, you can only crawl */
   if (!can) { ix = iz = 0; }
   let tvx = ix * sp, tvz = iz * sp;
   if (m.diveT > 0) { m.diveT -= dt; const u = 1 - m.diveT / DIVE_T; tvx = m.diveX * DIVE_V * (1 - 0.5 * u); tvz = m.diveZ * DIVE_V * (1 - 0.5 * u); m.vx = tvx; m.vz = tvz; }
@@ -154,23 +155,24 @@ function tick(m, dt) {
   m.updateMouth(); m.applyTransform();
 }
 
-function animate(m, dt, spd, sprint) {
+export function animate(m, dt, spd, sprint) {
   const B = m.model.B, a = m.anim; if (!B) return;
   const run = clamp(spd / SPRINT, 0, 1), moving = spd > 0.3 && !m.air;
   a.phase = (a.phase || 0) + dt * (moving ? 2.2 + spd * 1.35 : 0); const ph = a.phase, sw = Math.sin(ph), cw = Math.cos(ph);
   const amp = moving ? lerp(0.35, 1.05, run) : 0; a.amp = damp(a.amp || 0, amp, 10, dt); const A = a.amp;
-  const swim = m.inWater, air = m.air && !swim;
+  const swim = m.inWater && !m.ko, air = m.air && !swim, crawl = !!(m.ko || m.koDead);   /* co-op: downed = prone, crawling */
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1, leg = B.legs[i], arm = B.arms[i], q = s * sw;
     leg.a.rotation.x = air ? (i ? -0.7 : 0.35) : -q * A * 0.9; leg.b.rotation.x = air ? 0.9 : Math.max(0, (s * cw) * A * 1.25) + 0.08 * A;
     arm.a.rotation.x = air ? -1.9 : swim ? -2.6 + Math.sin(ph * 1.2 + i * Math.PI) * 1.1 : q * A * 0.95; arm.a.rotation.z = s * (air ? 0.5 : 0.12 + 0.06 * A); arm.b.rotation.x = air ? -0.3 : -(0.25 + 0.95 * A * (0.5 + 0.5 * Math.max(0, -q)));
   }
-  const lean = swim ? 1.1 : air ? 0.15 : 0.1 + 0.35 * run * (sprint ? 1 : 0.7);
+  if (crawl) for (let i = 0; i < 2; i++) { const s = i ? 1 : -1, q = Math.sin(ph * 0.8 + i * Math.PI) * Math.min(1, A * 2 + (m.koDead ? 0 : 0.15)), leg = B.legs[i], arm = B.arms[i]; arm.a.rotation.x = -2.5 + q * 0.6; arm.a.rotation.z = s * 0.35; arm.b.rotation.x = -0.5 - 0.4 * Math.max(0, q); leg.a.rotation.x = 0.1 + q * 0.35; leg.b.rotation.x = 0.35 + 0.5 * Math.max(0, -q); }
+  const lean = crawl ? -0.25 : swim ? 1.1 : air ? 0.15 : 0.1 + 0.35 * run * (sprint ? 1 : 0.7);
   B.spine.rotation.x = damp(B.spine.rotation.x, lean, 10, dt); B.spine.rotation.y = sw * 0.12 * A; B.pelvis.position.y = 0.94 * (HUMAN_H / 1.75) + Math.abs(cw) * 0.05 * A - (swim ? 0.7 : 0);
-  B.head.rotation.x = -lean * 0.6;
+  B.head.rotation.x = crawl ? -0.7 : -lean * 0.6;
   // the dive is a forward roll; a knock-down / death lays the body flat
-  let rx = 0; if (m.diveT > 0) rx = (1 - m.diveT / DIVE_T) * TAU; else if (m.dead) rx = -Math.min(1, (1.6 - m.dead) / 0.45) * Math.PI / 2; else if (m.stun > 0) rx = -0.35;
-  const c = 0.5; if (m.diveT > 0) { B.rig.rotation.x = rx; B.rig.position.set(0, c - c * Math.cos(rx), -c * Math.sin(rx)); } else { B.rig.rotation.x = damp(B.rig.rotation.x % TAU, rx, 12, dt); B.rig.position.set(0, m.dead ? 0.1 : 0, 0); }   /* the roll turns about the waist, not the feet */
+  let rx = 0; if (crawl) rx = Math.PI / 2 * 0.94; else if (m.diveT > 0) rx = (1 - m.diveT / DIVE_T) * TAU; else if (m.dead) rx = -Math.min(1, (1.6 - m.dead) / 0.45) * Math.PI / 2; else if (m.stun > 0) rx = -0.35;
+  const c = 0.5; if (m.diveT > 0) { B.rig.rotation.x = rx; B.rig.position.set(0, c - c * Math.cos(rx), -c * Math.sin(rx)); } else { B.rig.rotation.x = damp(B.rig.rotation.x % TAU, rx, 12, dt); B.rig.position.set(0, crawl ? 0.2 : m.dead ? 0.1 : 0, damp(B.rig.position.z, crawl ? -1.15 : 0, 8, dt)); }   /* the roll turns about the waist, not the feet */
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -193,22 +195,27 @@ export function sees(G, o, h) {
   return true;
 }
 export function survivalAI(G, dt) {
-  const h = G.player; if (!h || !h.human || !h.alive || h.dead) return;
+  if (G.net && G.net.guest) return;   /* online co-op: the host's PC runs every monster (js/coop.js) */
+  const hs = (G.coop ? G.coop.targets() : [G.player]).filter((x) => x && x.human && x.alive && !x.dead && !x.aboard); if (!hs.length) return;   /* co-op: either survivor (not one already aboard the helicopter) */
   G._svT = (G._svT || 0) - dt; const think = G._svT <= 0; if (think) G._svT = 0.25;
   const aggr = clamp(+G.cfg.aggr || 0.5, 0, 1), grace = G.elapsed < (G.cfg.truce ?? 40);   /* same clock as the HUD's 'MONSTERS HUNT IN' (showdownTime) */
-  const moving = Math.hypot(h.vx || 0, h.vz || 0), loud = moving > 5 ? 1.2 : moving < 0.5 ? 0.75 : 1;   /* a sprinting figure catches the eye, a still one does not */
+  const loudOf = (x) => { const mv = Math.hypot(x.vx || 0, x.vz || 0); return x.ko ? 1.35 : mv > 5 ? 1.2 : mv < 0.5 ? 0.75 : 1; };   /* a sprinting figure catches the eye, a still one does not; a downed one (co-op) cries out */
   for (const o of G.monsters) {
-    if (o === h || !o.alive || o.intro > 0 || !o.brain) continue;
-    const B = o.brain, dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz), canEat = o.R >= 1.3 * HUMAN_R, early = o.R <= SV_EARLY_R, hunting = B.prey === h && B.huntT > G.t;
+    if (o.human || !o.alive || o.intro > 0 || !o.brain) continue;
+    const B = o.brain, canEat = o.R >= 1.3 * HUMAN_R, early = o.R <= SV_EARLY_R, range = (x) => Math.min(80, (22 + 5 * o.R) * (0.7 + 0.6 * aggr)) * loudOf(x);
+    if (B.prey && B.prey.human && !hs.includes(B.prey)) { B.prey = null; B.huntT = 0; }   /* its prey is gone (eaten, aboard): forget it */
+    const h = B.prey && B.prey.human ? B.prey : null, hunting = !!h && B.huntT > G.t;
     // swallow: only a hunter that has reached you (mouth reach, a little generous so a lunge connects)
-    if (hunting && canEat && !grace && d < 1.0 * o.R + 0.45 && h.y < o.y + 2.4 * o.R && h.invuln <= 0) { G.swallow(o, h); h.deathMsg = `${o.name} swallowed you whole.`; return; }
+    if (hunting && canEat && !grace) { const d = Math.hypot(h.x - o.x, h.z - o.z); if (d < 1.0 * o.R + 0.45 && h.y < o.y + 2.4 * o.R && h.invuln <= 0) { G.swallow(o, h); h.deathMsg = `${o.name} swallowed you whole.`; if (!G.coop) return; continue; } }
     if (!think) continue;
-    if (grace || !canEat || (!early && !hunting)) { if (B.prey === h) { B.prey = null; B.huntT = 0; } continue; }
-    const range = Math.min(80, (22 + 5 * o.R) * (0.7 + 0.6 * aggr)) * loud;
-    const vis = d < range && !h.inside && sees(G, o, h);
+    if (grace || !canEat || (!early && !hunting)) { if (h) { B.prey = null; B.huntT = 0; } continue; }
     if (hunting) {
+      const d = Math.hypot(h.x - o.x, h.z - o.z), vis = d < range(h) && !h.inside && sees(G, o, h);
       if (vis) { B.svX = h.x; B.svZ = h.z; B.svT = G.t; B.huntT = G.t + 4; }
       else { const ls = Math.hypot((B.svX ?? h.x) - o.x, (B.svZ ?? h.z) - o.z); if (ls < 0.8 * o.R + 1 || G.t - (B.svT || 0) > 5) { B.prey = null; B.huntT = 0; B.goal = null; B.goalT = 0; } else B.huntT = Math.max(B.huntT, G.t + 0.5); }
-    } else if (vis && B.mode === 'forage' && Math.random() < aggr * 0.5) { B.prey = h; B.svX = h.x; B.svZ = h.z; B.svT = G.t; B.huntT = G.t + 4; }
+    } else if (B.mode === 'forage') {   /* the nearest visible survivor (a downed one counts as much nearer) */
+      let best = null, bs = 1e9; for (const x of hs) { const d = Math.hypot(x.x - o.x, x.z - o.z), r = range(x); if (d < r && !x.inside && sees(G, o, x)) { const sc = d / r - (x.ko ? 0.5 : 0); if (sc < bs) { bs = sc; best = x; } } }
+      if (best && Math.random() < aggr * (best.ko ? 0.9 : 0.5)) { B.prey = best; B.svX = best.x; B.svZ = best.z; B.svT = G.t; B.huntT = G.t + 4; }
+    }
   }
 }

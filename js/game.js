@@ -16,6 +16,7 @@ import { FX } from './fx.js';
 import { Nukes } from './nuke.js';
 import { Pad } from './pad.js';
 import { makeHuman, humanModel, survivorSpawn, survivalAI, HUMAN_R } from './survivor.js';
+import { TEAM_ID, teamMate } from './coop.js';   // online co-op Survival: the second survivor, revive, team end
 import { makeAtlas } from './textures.js';
 import { Governor, DisplayProbe, capK } from './governor.js';
 import { isTouchDevice, snapHz } from './device.js';
@@ -216,7 +217,7 @@ export class Game {
   }
   // build the models of the player + rivals ahead of resetSession (Monster's constructor then gets them from monsterModel's prime cache); same seed formula as monster.js
   async primeMonsters(cfg, tick) {
-    const gst = cfg.net && cfg.net.role === 'guest', list = [...(cfg.mode === 'survival' ? [] : [[cfg.hero || 'deepmaw', gst ? 1 : 0]]), ...(cfg.rivals || []).map((rv, i) => [rv.pal, gst ? 0 : i + 1])];
+    const gst = cfg.net && cfg.net.role === 'guest', list = [...(cfg.mode === 'survival' ? [] : [[cfg.hero || 'deepmaw', gst ? 1 : 0]]), ...(cfg.rivals || []).map((rv, i) => [rv.pal, gst && cfg.mode !== 'survival' ? 0 : i + 1])];   /* co-op Survival: the CPU monsters keep their ids on both PCs */
     for (let i = 0; i < list.length; i++) { const [pal, id] = list[i]; await this.runSliced(primeMonsterGen(pal, (this.seed | 0) + id * 7 + 1), () => tick && tick((i + 0.5) / list.length)); }
   }
   // compile every shader program behind the loading screen instead of in the first rendered frame
@@ -279,6 +280,7 @@ export class Game {
   resetSession(cfg) {
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
+    if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */
     this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
@@ -289,9 +291,10 @@ export class Game {
       if (!isP) { m.brain = new Brain(m, this, diff); if (rv) { m.growth *= clamp(+rv.growth || 1, 0.1, 8) * clamp(+cfg.aiGrowth || 1, 0.1, 8); m.speedMul *= clamp(+rv.speed || 1, 0.3, 2); } } this.monsters.push(m); return m;
     };
     const guest = cfg.net && cfg.net.role === 'guest'; /* online guest: own monster = id 1 (second spawn), the host's = id 0, as on the host's PC */
-    if (cfg.mode === 'survival') { const sp = survivorSpawn(this); this.player = makeHuman(new Monster(this, { id: 0, pal: 'deepmaw', player: true, x: sp.x, z: sp.z, yaw: Math.random() * 6.283, startR: HUMAN_R, intro: 0, model: humanModel(cfg.look) }), cfg); this.monsters.push(this.player); }   /* SURVIVAL: you are a person (survivor.js) */
+    if (cfg.mode === 'survival') { const sp = survivorSpawn(this), cg = !!(cfg.coop && guest); this.player = makeHuman(new Monster(this, { id: cg ? TEAM_ID : 0, pal: 'deepmaw', player: true, x: sp.x, z: sp.z, yaw: Math.random() * 6.283, startR: HUMAN_R, intro: 0, model: humanModel(cfg.look) }), cfg); this.monsters.push(this.player);
+      if (cfg.coop) this.monsters.push(teamMate(new Monster(this, { id: cg ? 0 : TEAM_ID, pal: 'deepmaw', player: false, x: sp.x + 1.3, z: sp.z + 0.9, yaw: this.player.yaw, startR: HUMAN_R, intro: 0, model: humanModel(cfg.mateLook || 'jacket') }), cfg)); }   /* co-op: the friend's survivor (host = id 0, guest = TEAM_ID on both PCs); js/coop.js moves it from the other PC's reports */   /* SURVIVAL: you are a person (survivor.js) */
     else this.player = mk(guest ? 1 : 0, cfg.hero || 'deepmaw', true);
-    (cfg.rivals || []).forEach((rv, i) => mk(guest ? 0 : i + 1, rv.pal, false, rv.diff, rv));
+    (cfg.rivals || []).forEach((rv, i) => mk(guest && cfg.mode !== 'survival' ? 0 : i + 1, rv.pal, false, rv.diff, rv));
     this.player.spawnAng = this.spawnAngles[this.player.id]; if (this.tier > 0) this.scale.afterStart(this.monsters); // ---- SCALE ----
     this.camYaw = this.player.yaw; this.camPitch = 0.34; this.zoom = 1; this.camSmooth = 0; this.camCur = null; this.lastTier = 0; this.hud.reset && this.hud.reset(this);
     this.camPos.set(this.player.x, 6, this.player.z); this.camTarget.set(this.player.x, 2, this.player.z);
@@ -547,7 +550,7 @@ export class Game {
     tickTopples(this, dt); tickHazards(this, dt); this._chT = (this._chT || 0) - dt; if (this._chT <= 0) { this._chT = 1; tickChunks(this); }   // ---- P1:combat ---- knock-overs, creature attacks, stale shed chunks
     this.ents.update(dt, this.t, { game: this, monsters: live, maxR, fire: (type, from, target, shooter) => this.fire(type, from, target, shooter) });
     this.destroy.tick(dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
-    const f = P && P.alive ? P : (live[0] || P);
+    const f = (this.coop && this.coop.focus()) || (P && P.alive ? P : (live[0] || P));   /* co-op: a spectator follows the teammate */
     this.city.processBuildQueue(this.quality === 'low' ? 3 : 5, this.fx, f.x, f.z);
     this.destroy.afterBuild(); // DESTROY-B4: scorch tint on freshly rebuilt sections
     this.fx.update(dt, this.world, this.city, (x, z) => this.ents.groundY(x, z)); if (this.nukes) this.nukes.update(dt);
@@ -584,7 +587,7 @@ export class Game {
     this.audio.setListener(cam.position.x, cam.position.z, 0, 5);
   }
   updateCamera(dt, still) {
-    const P = this.player, cam = this.camera; if (!P) return; if (this.cine && this.cine.active && this.cine.camera(cam, dt)) return; /* ---- CINE ---- the cut-scene owns the camera */ const R = P.R; const f = P.alive ? P : (this.liveMons()[0] || P);
+    const P = this.player, cam = this.camera; if (!P) return; if (this.cine && this.cine.active && this.cine.camera(cam, dt)) return; /* ---- CINE ---- the cut-scene owns the camera */ const R = P.R; const f = (this.coop && this.coop.focus()) || (P.alive ? P : (this.liveMons()[0] || P));   /* co-op: the spectator camera follows the teammate */
     const sk = skU(R), U = UNIT.u, distBase = (4.8 * R + 5.5 * sk) * this.zoom * (this.camK || 1) * (P.human ? 0.62 : 1) /* SURVIVAL: a person is filmed from closer */ * (1 + 0.15 * smoothstep(0, 1, P.anim.breath));
     this.camDist = damp(this.camDist || distBase, distBase, 3, dt);
     const F = this.hud.feel; if (F) { F.update(this, dt, still); this.camDist = F.camDist(F.frame(R), distBase / (4.8 * R + 5.5 * sk), dt); } // Katamari-feel layer: kick spring + toast/combo clocks; rate-limited steady zoom x (user zoom, breath, any camK) taken from distBase, see feel.js
@@ -617,6 +620,7 @@ export class Game {
     // ---- PERSISTENT RIVALS ---- a rival left behind on an earlier tier's miniature world is quietly retired once the hero has outgrown it past the eat window (it can no longer be swallowed, so the duel would never end)
     for (const m of this.monsters) if (m.leftBehind && m.alive && !m.swallowed && P.alive && P.R > 20 * m.R) { m.alive = false; m.swallowed = true; m.in.x = m.in.z = 0; if (m.model && m.model.group) m.model.group.visible = false; this.outgrown = (this.outgrown || 0) + 1; if (this.hud && this.hud.feed) this.hud.feed(`${m.name || 'Rival'} is left far behind`); }
     if (cfg.mode === 'survival') {   /* SURVIVAL: outlast the clock */
+      if (this.coop) return this.coop.checkEnd(dt);   /* co-op: the team's rules (js/coop.js) */
       if (this.timeLeft !== Infinity) this.timeLeft -= dt;
       if (!P.alive && !this.swallowAnims.length) return this.end('defeat', P.deathMsg || 'You were swallowed whole.');
       if (this.timeLeft <= 0 && P.alive && !P.dead) { if (this.endings && this.endings.evac(this)) return; /* ---- CINE ---- the clock ran out: the rescue helicopter comes (js/evac.js ends the match) */ const n = this.monsters.filter((m) => m.alive && m !== P).length; return this.end('victory', n ? `You outlasted ${n === 1 ? 'the monster' : n + ' monsters'}.` : 'You outlasted every monster.'); }
@@ -645,7 +649,7 @@ export class Game {
     this.state = 'end'; const P = this.player; if (!filmed) this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
     try { document.exitPointerLock(); } catch (e) {}
     const res = { kind, msg, mode: this.cfg.mode, time: this.endT ?? this.elapsed, size: P.R, peak: P.peakR, mass: P.mass, pct: this.worldPctShown(), items: this.stats.items, bldgs: this.stats.bldgs, kills: P.kills, score: Math.round(P.score), abilities: Object.entries(P.lvl).filter(([k, v]) => v > 0).map(([k, v]) => ABIL[k].name + ' ' + roman[v]) };
-    if (P.human) { const ms = this.monsters.filter((m) => m !== P); res.surv = { left: ms.filter((m) => m.alive).length, n: ms.length, big: Math.max(0, ...ms.map((m) => m.peakR || m.R)), bigName: (ms.slice().sort((a, b) => (b.peakR || b.R) - (a.peakR || a.R))[0] || {}).name || '', dist: P.dist || 0, close: P.close || 0, swallowed: !!P.swallowed, timer: this.cfg.timer, evac: this.evac ? this.evac.result || 'eaten' : '' }; }   /* SURVIVAL: end-screen numbers */
+    if (P.human) { const ms = this.monsters.filter((m) => m !== P && !m.human); res.surv = { left: ms.filter((m) => m.alive).length, n: ms.length, big: Math.max(0, ...ms.map((m) => m.peakR || m.R)), bigName: (ms.slice().sort((a, b) => (b.peakR || b.R) - (a.peakR || a.R))[0] || {}).name || '', dist: P.dist || 0, close: P.close || 0, swallowed: !!P.swallowed, timer: this.cfg.timer, evac: this.evac ? this.evac.result || 'eaten' : '' }; if (this.coop) res.surv.coop = this.coop.result(); }   /* SURVIVAL: end-screen numbers */
     res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);
