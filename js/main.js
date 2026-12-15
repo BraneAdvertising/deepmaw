@@ -46,13 +46,16 @@ async function toMenu() {
   busy = true; hud.showHud(false); $('pause').classList.add('hidden'); $('end').classList.add('hidden'); showLoading(true); progress(0, 'Loading…');
   attractCfg = { mode: 'duel', seed: params.get('seed') ? +params.get('seed') : 1 + Math.floor(Math.random() * 999999), mood: 'sunset', size: 1, density: 1, timer: 480, military: true, startR: 1.1, growth: 1, hero: 'deepmaw', attract: true, rivals: [{ pal: 'gormaul', diff: 'normal' }] };
   try { await game.buildAttract(attractCfg, progress); } catch (e) { console.error(e); $('l-txt').textContent = 'Failed to build the world: ' + e.message; return; }
-  firstStart = true; $('menu').classList.remove('hidden'); showLoading(false); busy = false;
+  firstStart = true; $('menu').classList.remove('hidden'); showLoading(false); busy = false; menuMusic();
   if (params.get('auto')) startGame(menu.cfg());
 }
 const menu = new Menu((cfg) => startGame(cfg));
 
+/* the title music: browsers allow sound only after a click or key press, so it starts on the first one while the menu is up */
+function menuMusic() { const on = () => !$('menu').classList.contains('hidden'); if (audio.ctx) { if (on() && audio.menuMusic) audio.menuMusic(true); return; }
+  const go = () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); if (!on()) return; audio.init(); audio.resume(); if (audio.menuMusic) audio.menuMusic(true); }; addEventListener('pointerdown', go, true); addEventListener('keydown', go, true); }
 async function startGame(cfg) {
-  if (busy) return; busy = true; audio.init(); audio.resume(); audio.play('ui', null, null, 0.8);
+  if (busy) return; busy = true; audio.init(); audio.resume(); audio.play('ui', null, null, 0.8); if (audio.menuMusic) audio.menuMusic(false);
   audio.stopMusic(); // SOCIAL: 'Play again' / pause-Restart: the old score fades out as loading starts (begin() starts a fresh one; no-op when no music is playing)
   if (firstStart && attractCfg && !cfg.seedSet) { /* reuse the already-built title world when the settings match */ const same = cfg.mood === attractCfg.mood && cfg.size === attractCfg.size && cfg.density === attractCfg.density; if (same && !($('seed') && $('seed').value.trim())) cfg.seed = attractCfg.seed; }
   firstStart = false; $('menu').classList.add('hidden'); $('end').classList.add('hidden'); showLoading(true); progress(0, 'Loading…');

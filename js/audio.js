@@ -10,6 +10,7 @@
 // Size: every recipe takes B (0..1, "bigness"): 0 = a 20 cm hatchling, 0.75 = a 280 m titan at the end of the city, 1 = a universe eater.
 // B changes the character of a sound, not just its level: lower pitch, longer decay, more sub and more hall.
 import { MusicEngine } from './music.js';
+import { BANK } from './sndbank.js';
 const SFX_LV = 0.36, SUB_LV = 0.52, MUS_LV = 0.11, STING_LV = 0.5, BIG_LV = 0.62;   // mix: effects, sub-bass, the looping score, a one-off stinger
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -142,21 +143,21 @@ export class GameAudio {
   beamSnd(key, on, x, z) {
     const M = this.beamS || (this.beamS = new Map()), c = this.ctx, old = M.get(key); if (!c) return;
     if (old) { M.delete(key); try { const t = c.currentTime; old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0.0001, t + 0.16); old.s.stop(t + 0.2); } catch (e) { /* ended */ } }
-    if (on) { const a = this.sample('atomic', x, z, 0.5, 1, 0.75, 5.6); if (a) M.set(key, a); }
+    if (on) { const a = this.sample('atomic', x, z, 0.5, 1, 0.75, 5.6); if (a) M.set(key, a); if (this.laserInit) this.laserInit(x, z); }
   }
   /** a sample that has to cut through everything (charging, the great beam, atomic blasts): its own bus, straight to the master */
-  bigSmp(name, x, z, vol = 1, off = 0, fade = 0.02) {
+  bigSmp(name, x, z, vol = 1, off = 0, fade = 0.02, rate = 1) {
     const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted || !this.master) return null; let v = vol;
     if (x != null) v /= 1 + Math.pow(Math.hypot(x - this.cam.x, z - this.cam.z) / (260 + 30 * this.cam.R), 1.5); if (v < 0.02) return null;
     if (!this.bigBus) { this.bigBus = c.createGain(); this.bigBus.gain.value = BIG_LV; this.bigBus.connect(this.master); }
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + fade); s.connect(g); g.connect(this.bigBus); s.start(t, Math.min(off, b.duration - 0.05)); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; return { s, g, v };
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + fade); s.connect(g); g.connect(this.bigBus); s.start(t, Math.min(off, b.duration - 0.05)); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; return { s, g, v };
   }
   /** charging: the last `dur` seconds of the charge-up recording, so that it peaks exactly as the silence falls */
   nukeCharge(key, on, x, z, dur) {
     const M = this.chgS || (this.chgS = new Map()), c = this.ctx, old = M.get(key); if (!c) return;
-    if (old) { M.delete(key); try { const t = c.currentTime; old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0.0001, t + 0.12); old.s.stop(t + 0.15); } catch (e) { /* ended */ } }
+    if (old) { M.delete(key); for (const o of [old, ...(old.lay || [])]) try { const t = c.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0.0001, t + 0.12); o.s.stop(t + 0.15); } catch (e) { /* ended */ } }
     if (!on || !this.smp || !this.smp.nuke_charge) return; const b = this.smp.nuke_charge, a = this.bigSmp('nuke_charge', x, z, 0.85, Math.max(0, b.duration - dur), 0.3); if (!a) return;
-    const t = c.currentTime; a.g.gain.setValueAtTime(a.v, t + dur - 0.04); a.g.gain.linearRampToValueAtTime(0.0001, t + dur); try { a.s.stop(t + dur + 0.02); } catch (e) { /* short file */ } M.set(key, a);
+    const t = c.currentTime; a.g.gain.setValueAtTime(a.v, t + dur - 0.04); a.g.gain.linearRampToValueAtTime(0.0001, t + dur); try { a.s.stop(t + dur + 0.02); } catch (e) { /* short file */ } if (this.chargeLayers) a.lay = this.chargeLayers(key, x, z, dur); M.set(key, a);
   }
   /** dead silence: effects, sub and music all drop out for `pre` seconds (the breath fires into it), then stay out for `hold` more while the beam and the blast own the air */
   hush(pre, hold) {
@@ -181,22 +182,26 @@ export class GameAudio {
     const c = this.ctx, S = this.smp; if (!c || !S || !P) return; const t = c.currentTime;
     if (S.swim && !this.swimL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.swim; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.swimL = g; }
     if (this.swimL) { const on = P.alive && !this.muted && (P.wading > 0.15 || P.inWater) && Math.hypot(P.vx, P.vz) > 0.25 * P.speed(); this.swimL.gain.setTargetAtTime(on ? 0.3 : 0, t, 0.3); }
+    if (this.bankAmbient && this.bankAmbient(P, dt)) return;   /* a species with its own voice (sndbank.js) */
     this.growlT -= dt; if (this.growlT <= 0 && P.alive && (P.R >= 12 || this._sc.tier > 0)) { this.growlT = 16 + Math.random() * 16; const two = S.growl2 && Math.random() < 0.5, rate = Math.max(0.6, Math.min(1.35, 1.3 - 0.11 * Math.log2(1 + P.R)));
       if (two) this.sample('growl2', null, null, 0.32, rate, Math.random() * 68, 6); else this.sample('growl', null, null, 0.32, rate); }
   }
   // ---------- recorded score (snd/mus_*.mp3): loops chosen by the hero's size; the synth score plays only until a loop has loaded ----------
-  loadTrack(n) { const T = this.trk || (this.trk = {}); if (T[n] !== undefined || !this.ctx || typeof fetch !== 'function') return; T[n] = null; fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) T[n] = b; else if (n !== 'mus_breath') this.trkFail = true; }).catch(() => { if (n !== 'mus_breath') this.trkFail = true; }); }
+  loadTrack(n) { const T = this.trk || (this.trk = {}); if (T[n] !== undefined || !this.ctx || typeof fetch !== 'function') return; T[n] = null; fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) T[n] = b; else this.trkMissed(n); }).catch(() => this.trkMissed(n)); }
+  trkMissed(n) { (this.trkMiss || (this.trkMiss = {}))[n] = true; if (!['mus_breath', 'mus_menu', 'mus_space', 'mus_survival'].includes(n)) this.trkFail = true; }
   score(P, tier, tense) {   /* tense (SURVIVAL): only the dark score, never the starter loop, not even while the dark one loads */
-    const c = this.ctx; if (!c || !this.master || !P) return; const t = c.currentTime, R = P.R; if (!tense) this.loadTrack('mus_small'); if (R > 1.6 && !tense) this.loadTrack('mus_breath'); if (R > 2.4 || tier || tense) this.loadTrack('mus_big');
+    const c = this.ctx; if (!c || !this.master || !P) return; const t = c.currentTime, R = P.R; if (!tense) this.loadTrack('mus_small'); if (R > 1.6 && !tense) this.loadTrack('mus_breath');
+    let BN = tense ? 'mus_survival' : tier >= 4 ? 'mus_space' : 'mus_big'; if (R > 2.4 || tier || tense) this.loadTrack(BN); if (BN === 'mus_space' && !(this.trk && this.trk.mus_space)) BN = 'mus_big'; else if (BN !== 'mus_big' && this.trkMiss && this.trkMiss[BN]) BN = 'mus_big';   /* survival and space have their own scores; the old big loop if theirs will not load */
+    if (BN === 'mus_big' && (R > 2.4 || tier || tense)) this.loadTrack('mus_big');
     const T = this.trk, L = this.trkL || (this.trkL = {}); if (!this.trkBus) { this.trkBus = c.createGain(); this.trkBus.gain.value = 1; this.trkBus.connect(this.master); }
     // the two loops cross-fade with the hero's size (equal power, R 3.2 .. 6.8: the "big" score creeps in long before the evolution and has taken over shortly after it)
-    let k = tier || tense ? 1 : Math.min(1, Math.max(0, (R - 3.2) / 3.6)); k = k * k * (3 - 2 * k); if (!T.mus_big && !tense) k = 0; else if (!T.mus_small) k = 1;
-    for (const n of ['mus_small', 'mus_big']) {
-      const w = n === 'mus_big' ? Math.sin(k * Math.PI / 2) : Math.cos(k * Math.PI / 2); let l = L[n];
+    let k = tier || tense ? 1 : Math.min(1, Math.max(0, (R - 3.2) / 3.6)); k = k * k * (3 - 2 * k); if (!T[BN] && !tense) k = 0; else if (!T.mus_small) k = 1;
+    for (const n of ['mus_small', 'mus_big', 'mus_space', 'mus_survival']) {
+      const w = n === BN ? Math.sin(k * Math.PI / 2) : n === 'mus_small' ? Math.cos(k * Math.PI / 2) : 0; let l = L[n]; if (!l && !w) continue;
       if (!l && T[n] && w > 0.01) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = T[n]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.trkBus); s.start(); l = L[n] = { s, g }; }
       if (l) l.g.gain.setTargetAtTime(MUS_LV * w, t, 1.2);
     }
-    this.trkOn = L.mus_big && k > 0.5 ? 'mus_big' : L.mus_small ? 'mus_small' : L.mus_big ? 'mus_big' : null;
+    this.trkOn = L[BN] && k > 0.5 ? BN : L.mus_small ? 'mus_small' : L[BN] ? BN : null;
     if (this.trkOn && this.music) { const m = this.music; this.music = null; this.musicOn = false; clearInterval(this.sched); m.stop(t); setTimeout(() => m.dispose(), 1100); }   /* a synth score that started before the files arrived */
     if (this.trkFail && !this.musicOn && !this.trkOn) this.startMusic();
   }
@@ -289,8 +294,9 @@ export class GameAudio {
 
   // ---------- one-shot SFX ----------
   has(name) { return !!CUES[name] || !!K[name]; }
-  play(name, x, z, vol = 1, R) {
+  play(name, x, z, vol = 1, R, src) {
     try {
+      if (this.bankPlay && this.bankPlay(name, x, z, vol, R, src)) return;   /* src: the monster making the sound (its species picks the recording) */
       if (this.smp && this.smp.stomp && (name === 'step' || name === 'quake')) { const rt = Math.max(0.6, Math.min(1.4, 1.5 - 0.17 * Math.log2(1 + (R || 1))));
         if (name === 'step') { this.sample('stomp', x, z, 0.9 * vol, rt); return; }
         this.sample('stomp', x, z, vol, rt * 0.7); }
@@ -562,3 +568,4 @@ export class GameAudio {
       big: +this.heroBig().toFixed(3), heroR: this.heroR, lite: this.lite, cap: this.cap, sfx: this.stats };
   }
 }
+Object.assign(GameAudio.prototype, BANK);   // the later recordings and their events (sndbank.js)

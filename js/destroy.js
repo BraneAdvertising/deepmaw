@@ -468,7 +468,7 @@ export class Destruction {
     if (this.rng.next() < fire) this.ignite(e.x, e.y + 0.5, e.z, Math.max(1.2, e.size * 0.4), 9 + this.rng.range(0, 8), by);
   }
   // a launched vehicle ends up as a wreck on its roof / side; maybe burning
-  flip(e, by, fire = 0.15) { if (!e.alive || e.abs || e.wreck || this.flips.length > 60) return; this.flips.push({ e, t: 0, ang: this.rng.next() < 0.55 ? Math.PI : (this.rng.next() < 0.5 ? 1.5 : -1.5), fire, by }); this.dbg.flipped++; }
+  flip(e, by, fire = 0.15) { if (!e.alive || e.abs || e.wreck || this.flips.length > 60) return; this.flips.push({ e, t: 0, ang: this.rng.next() < 0.55 ? Math.PI : (this.rng.next() < 0.5 ? 1.5 : -1.5), fire, by }); this.dbg.flipped++; if (e.k.cat === 'vehicle' && e.size < 12 && this.rng.next() < 0.4 && this.game) this.game.sfx('carAlarm', e.x, e.z, 1, 1); }
 
   // ------------------------------------------------------------------
   // blasts + fires + burning things

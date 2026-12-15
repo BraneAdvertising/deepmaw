@@ -26,7 +26,7 @@ import { Brain, DIFF, islandTick } from './ai.js';
 import { showNukeUnlock } from './nukeui.js';
 import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
-import { formOfR } from './monster.js';
+import { formOfR, pvpOpen } from './monster.js';
 import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
@@ -314,22 +314,22 @@ export class Game {
   }
   // SOCIAL: feed the score the hero's stage (social.stage of R and tier) and the combat pressure; also called by begin() so a new game starts in ITS stage, never the previous game's
   pushScene() { const P = this.player; if (!P || !this.world) return; const sc = this._scene || (this._scene = { stage: 0, form: 0, tier: 0, danger: 0, mood: 'day' }), T = this.tier | 0; sc.stage = socialStage(P.R, T); sc.form = P.model.form | 0; sc.tier = T; sc.danger = dangerLevel(this); sc.mood = this.world.moodKey; this.audio.setScene(sc); }
-  begin() { this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); }
+  begin() { if (this.audio.prep) this.audio.prep(this); if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); }
 
   // ------------------------------------------------------------------
   // hooks used by monsters / destruction
   // ------------------------------------------------------------------
-  sfx(name, x, z, vol = 1, R = 1) { if (this.state !== 'play' && !this.attract) return; this.audio.play(name, x, z, vol, R); }
+  sfx(name, x, z, vol = 1, R = 1, src = null) { if (this.state !== 'play' && !this.attract) return; this.audio.play(name, x, z, vol, R, src); }
   feedAdd(m, name, n = 1) { if (!m.isPlayer) return; this.feedAgg.set(name, (this.feedAgg.get(name) || 0) + n); if (name === 'Building chunk') this.hud.feel?.chunk(this, m); }
   onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); } }
   onAbility(m, id, L) {
-    if (!m.isPlayer) return; if (id === 'roar' && L === 1 && this.audio.stinger) this.audio.stinger('mus_breath'); const A = ABIL[id]; if (id === 'roar' && L === 1) { showNukeUnlock(this); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 7, 1.4, 0xd8ff3a); return; } this.hud.toast(A.name.toUpperCase() + (L > 1 ? ' ' + roman[L] : ''), L === 1 ? (A.key === 'PASSIVE' ? 'Ability unlocked — passive' : `Ability unlocked — press ${A.key}`) : 'Ability upgraded', 'ability'); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 4, 0.7, m.pal.glowHex);
+    if (!m.isPlayer) return; if (id === 'roar' && L === 1 && this.audio.stinger) this.audio.stinger('mus_breath'); const A = ABIL[id]; if (id === 'roar' && L === 1) { showNukeUnlock(this); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 7, 1.4, 0xd8ff3a); return; } this.hud.toast(A.name.toUpperCase() + (L > 1 ? ' ' + roman[L] : ''), L === 1 ? (A.key === 'PASSIVE' ? 'Ability unlocked — passive' : `Ability unlocked — press ${A.key}`) : 'Ability upgraded', 'ability'); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('levelup', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 4, 0.7, m.pal.glowHex);
   }
   onEvolve(m, f) {
     if (this.state !== 'play' || f <= (m.maxForm ?? -1)) return; m.maxForm = f; const nm = m.pal.forms[f] || '', big = m.R;
     this.fx.flash(m.x, m.y + big * 1.3, m.z, big * 5, 0xffffff); this.fx.glow(m.x, m.y + big * 1.4, m.z, big * 7, 1.2, m.pal.glowHex);
     this.fx.ring(m.x, m.y + 0.4, m.z, big * 9, m.pal.glowHex, 1.3); this.fx.ring(m.x, m.y + 0.4, m.z, big * 5, 0xffffff, 0.9); this.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(6, big * 0.5), 26, m.pal.glowHex);
-    m.roarT = 1.4; this.sfx('roar', m.x, m.z, 1, big); this.sfx('unlock', m.x, m.z, 0.8, big);
+    m.roarT = 1.4; this.sfx('roar', m.x, m.z, 1, big, m); this.sfx('unlock', m.x, m.z, 0.8, big);
     if (m.isPlayer) { this.fx.addShake(1.6); this.slowT = 1.1; this.audio.play('tier', null, null, 1); if (this.hud.feel) this.hud.feel.evolve(this, m, f, nm); else { this.hud.banner && this.hud.banner(`EVOLVED — ${nm.toUpperCase()}`); this.hud.toast('EVOLUTION', `${m.name} has become ${nm}`, 'ability'); } this.hud.setForm && this.hud.setForm(m); }
     else if (this.player) { const d = Math.hypot(this.player.x - m.x, this.player.z - m.z); if (d < 400 + 30 * big) this.hud.toast(`${m.name} EVOLVES`, nm, 'tier'); }
   }
@@ -401,7 +401,7 @@ export class Game {
   swallow(a, o) {
     if (o.swallowed) return; if (this.net && this.net.guest && !this.net.allowSwallow) return; /* online guest: swallows come from the host's PC */ o.swallowed = true; o.alive = false; o.in.x = o.in.z = 0; if (o.human) o.deathMsg = `${a.name} swallowed you whole.`; this.stats.kills += a.isPlayer ? 1 : 0; a.kills++;
     a.massTarget += o.mass * 0.9; a.score += o.mass; this.swallowAnims.push(swallowAnim(this, a, o));   /* ---- EAT FX ---- clamp, lift, shake, gulp (eatfx.js) */
-    this.fx.flash(a.mouthPos.x, a.mouthPos.y, a.mouthPos.z, a.R * 3, 0xffe8c0); this.fx.ring(a.x, a.y + 0.5, a.z, a.R * 5, a.pal.glowHex, 0.9); this.sfx('chomp', a.x, a.z, 1, a.R); a.eatT = 1; /* ---- EAT FX ---- the swallow sound plays at the gulp and the roar after it (swallowTick) */
+    this.fx.flash(a.mouthPos.x, a.mouthPos.y, a.mouthPos.z, a.R * 3, 0xffe8c0); this.fx.ring(a.x, a.y + 0.5, a.z, a.R * 5, a.pal.glowHex, 0.9); this.sfx('chomp', a.x, a.z, 1, a.R); if (o.palKey === 'gormaul') this.sfx('apedeath', o.x, o.z, 1, o.R); a.eatT = 1; /* ---- EAT FX ---- the swallow sound plays at the gulp and the roar after it (swallowTick) */
     if (a.isPlayer || o.isPlayer) { this.fx.addShake(1.3); this.hud.feel?.swallowed(this, a, o); }
     this.hud.toast(a.isPlayer ? `${o.name} DEVOURED` : `${a.name} DEVOURED ${o.isPlayer ? 'YOU' : o.name}`, a.isPlayer ? 'You swallowed your rival whole' : '', 'swallow');
   }
@@ -567,7 +567,8 @@ export class Game {
     const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R);
     // audio
     this.audio.setListener(this.camera.position.x, this.camera.position.z, this.camYaw, this.camera.position.y * 0.05 + f.R * 0.5);
-    this.audio.loop('breath', !!(P && P.alive && P.breathOn), P && P.x, P && P.z, P && P.R); if (this.audio.ambient) this.audio.ambient(P, dt); if (this.audio.score) this.audio.score(P, this.tier, this.cfg.mode === 'survival');
+    this.audio.loop('breath', !!(P && P.alive && P.breathOn), P && P.x, P && P.z, P && P.R); if (this.audio.ambient) this.audio.ambient(P, dt); if (this.audio.survTick && P && P.human) this.audio.survTick(this, P, dt);   /* SURVIVAL: feet, breath, heartbeat, spotted / lost */
+    { const op = this.state === 'play' && this.cfg.mode !== 'survival' && this.monsters.filter((m) => m.alive && !m.human).length > 1 && pvpOpen(this); if (op && this._pvpWas === false) this.audio.play('pvp', null, null, 1); this._pvpWas = !!op; }   /* the monsters may now fight each other */ if (this.audio.score) this.audio.score(P, this.tier, this.cfg.mode === 'survival');
     // air-raid siren: one per city, mounted on its clock tower (else the lighthouse / observation tower); sounds once a monster is big enough to alarm the city (military on or off) and until the tower is eaten
     this._airT = (this._airT || 0) - dt; if (this._airT <= 0 && this.audio.airraid) { this._airT = 0.5; const C = this.city || this; if (C._airK === undefined) C._airK = [KINDS.clocktower, KINDS.lighthouse, KINDS.obstower].find((k) => k && k.batch && k.batch.list.some((e) => e.alive && !e.abs)) || null; const K = C._airK, L = K && K.batch ? K.batch.list : null; let b = null, bd = 1e18;
       if (L && P && (this.tier > 0 || live.some((m) => m.R >= 2))) for (const e of L) { if (!e.alive || e.abs) continue; const d = (e.x - P.x) ** 2 + (e.z - P.z) ** 2; if (d < bd) { bd = d; b = e; } }

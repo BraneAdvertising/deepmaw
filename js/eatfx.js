@@ -60,7 +60,7 @@ export function grabFx(m, e) {
   const Y = m.yaw + (m.spinOff || 0), dx = r.x0 - m.x, dz = r.z0 - m.z; holdPt(m, 0, 0, _h);
   r.yawT = clamp(angDiff(Y, Math.atan2(dx, dz)), -0.45, 0.45) * clamp(Math.hypot(dx, dz) / R, 0, 1); r.dip = clamp((_h.y - r.y0) / R, -0.5, 1.3); r.arc = 0.18 * Math.hypot(r.x0 - _h.x, r.y0 - _h.y, r.z0 - _h.z) + 0.1 * e.size;
   g.L[g.n++] = r; ab.fx = r; active++;
-  if (r.mode === 0 && Math.random() < 0.6) G.sfx('scream', e.x, e.z, 0.8, 1);
+  G.sfx('grab', e.x, e.z, 0.8, m.R, m); if (r.mode === 0 && Math.random() < 0.6) G.sfx('scream', e.x, e.z, 0.8, 1);
   return true;
 }
 function drop(r) { const g = r.g; for (let i = 0; i < g.n; i++) if (g.L[i] === r) { g.L[i] = g.L[--g.n]; g.L[g.n] = null; break; } if (!r.pruned) active = Math.max(0, active - 1); r.e = r.mon = r.g = r.q = null; r.pruned = false; pool.push(r); }
@@ -76,7 +76,7 @@ export function grabTick(r, e, dt) {
     const u = T / r.tA, ee = u * u * (3 - 2 * u); _c.set(lerp(r.x0, _h.x, ee), lerp(r.y0, _h.y, ee) + Math.sin(Math.PI * u) * r.arc, lerp(r.z0, _h.z, ee));
     pitch = lerp(r.p0, pitch, ee); yaw = r.yw0 + angDiff(r.yw0, yaw) * ee; roll = lerp(r.r0, roll, ee); k = lerp(1, r.kH, ee); wob = 0.5 * u; flail = u;
   } else if (T < r.tB) {   /* held in the jaws, struggling */
-    if (!(r.ev & 1)) { r.ev |= 1; G.sfx('bite', _h.x, _h.z, 0.55, R); }
+    if (!(r.ev & 1)) { r.ev |= 1; G.sfx('bite', _h.x, _h.z, 0.55, R); G.sfx('bones', _h.x, _h.z, 0.7, R); }
     _c.copy(_h); wob = 1; flail = 1;
   } else {   /* gulp: into the mouth and down */
     const u = (T - r.tB) / (r.dur - r.tB), Fx = Math.sin(Y), Fz = Math.cos(Y), dz = 0.3 * R + 0.25 * r.e.size * r.kH, ee = smoothstep(0.1, 0.75, u);
@@ -111,7 +111,7 @@ export function swallowAnim(G, a, o) {
 /** Game.step: advance one swallow; returns true when the victim is gone */
 export function swallowTick(G, s, dt) {
   const a = s.by, o = s.m, grp = o.model.group, R = a.R; s.t += dt; s.at = a.anim.t; const T = s.t;
-  if (T >= SW_D || !(R > 0)) { grp.visible = false; s.done = true; if (a.alive && a.anim.eg && a.anim.eg.sw === s) { a.roarT = 0.9; G.sfx('roar', a.x, a.z, 1, R); } return true; }
+  if (T >= SW_D || !(R > 0)) { grp.visible = false; s.done = true; if (a.alive && a.anim.eg && a.anim.eg.sw === s) { a.roarT = 0.9; G.sfx('roar', a.x, a.z, 1, R, a); } return true; }
   const g = a.anim.eg || egOf(a), Y = a.yaw + (a.spinOff || 0), hy = Y, hr = s.side * Math.PI / 2;
   holdPt(a, 0, (0.08 + 0.06 * s.kH) * R, _h);
   let k = s.kH, rx = 0, ry = hy, rz = hr; const ph = T * 17;
@@ -120,7 +120,7 @@ export function swallowTick(G, s, dt) {
     _c.set(lerp(s.sx, _h.x, ee), lerp(my, _h.y, ee) + Math.sin(Math.PI * u) * 0.15 * R, lerp(s.sz, _h.z, ee));
     k = lerp(1, s.kH, ee); ry = s.yaw0 + angDiff(s.yaw0, hy) * ee; rz = hr * ee; rx = 0;
   } else if (T < SW_B) {   /* lifted and shaken */
-    if (!(s.ev & 1)) { s.ev |= 1; G.sfx('bite', _h.x, _h.z, 1, R); if (G.fx.ichor) G.fx.ichor(_h.x, _h.y, _h.z, Math.max(0.2, 0.5 * s.s0), o.pal && o.pal.glowHex || 0xff6040, Math.sin(Y), Math.cos(Y), 10); if (a.isPlayer || o.isPlayer) G.fx.addShake(0.7); }
+    if (!(s.ev & 1)) { s.ev |= 1; G.sfx('bite', _h.x, _h.z, 1, R); G.sfx('bones', _h.x, _h.z, 1, R); if (G.fx.ichor) G.fx.ichor(_h.x, _h.y, _h.z, Math.max(0.2, 0.5 * s.s0), o.pal && o.pal.glowHex || 0xff6040, Math.sin(Y), Math.cos(Y), 10); if (a.isPlayer || o.isPlayer) G.fx.addShake(0.7); }
     _c.copy(_h); rz += Math.sin(ph) * 0.3; rx = Math.sin(T * 11) * 0.25;
   } else {   /* gulped down into the throat */
     const u = (T - SW_B) / (SW_D - SW_B), Fx = Math.sin(Y), Fz = Math.cos(Y), ee = smoothstep(0.08, 0.8, u), dz = 0.4 * R;

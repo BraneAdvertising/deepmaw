@@ -341,6 +341,7 @@ export class Entities {
       const dx = -Math.sin(b.th) * Math.sign(b.sp), dz = Math.cos(b.th) * Math.sign(b.sp); e.yaw = Math.atan2(dx, dz);
     } else {
       const m = RX.boatScare(e, ctx.monsters), flee = !!m; // SOCIAL: size-aware (reactions.js)
+      if (flee && !e.fled && this.game) this.game.sfx('boatHorn', e.x, e.z, 1, e.k.size > 30 ? 2 : 0.5); e.fled = flee;   /* the horn as it turns to run */
       if (flee) e.heading = dampAngle(e.heading, Math.atan2(e.x - m.x, e.z - m.z), 2, dt); else if (Math.random() < dt * 0.1) e.heading += (Math.random() - 0.5) * 1.2;
       const sp = e.spd * (flee ? 2 : 1); const ahx = e.x + Math.sin(e.heading) * 30, ahz = e.z + Math.cos(e.heading) * 30;
       if (!this.seaOK(ahx, ahz, 3) || Math.hypot(ahx, ahz) > this.world.E - 50) e.heading += 1.3 * dt; else { e.x += Math.sin(e.heading) * sp * dt; e.z += Math.cos(e.heading) * sp * dt; }

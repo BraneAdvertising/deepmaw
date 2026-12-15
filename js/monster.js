@@ -54,7 +54,7 @@ const FORM_R = (() => { const out = [0]; for (let f = 1; f <= 3; f++) { let lo =
 const FORM_MASS = FORM_R.map((r) => (r ? rToMass(r) : 0));
 
 export const ABIL = {
-  roar:   { id: 'roar',   cat: 'life',      name: 'Atomic Breath', key: 'Q',     th: [8, 50, 200],  R: [5.5, 10, 16], cd: [135, 112, 90], icon: '☢', desc: 'Plant your feet and charge. You cannot move until it fires: one colossal beam, and an atomic explosion on the first thing it hits.' },
+  roar:   { id: 'roar',   cat: 'life',      name: 'Atomic Breath', key: 'Q',     th: [20, 60, 200], R: [8.5, 13, 18], cd: [135, 112, 90], icon: '☢', desc: 'Plant your feet and charge. You cannot move until it fires: one colossal beam, and an atomic explosion on the first thing it hits.' },
   dash:   { id: 'dash',   cat: 'vehicle',   name: 'Surge Dash',    key: 'SHIFT', th: [3, 20, 80],    R: [2.2, 5.5, 11], cd: [7, 6, 5],    icon: '»', desc: 'Burst of speed that rams rivals.' },
   stomp:  { id: 'stomp',  cat: 'structure', name: 'Quake Stomp',   key: 'SPACE', th: [40, 300, 2500], R: [6, 9, 12], cd: [9, 8, 7],    icon: '▼', desc: 'Leap and slam: shatters low floors, flings everything, stuns rivals.' },
   regen:  { id: 'regen',  cat: 'nature',    name: 'Verdant Skin',  key: 'PASSIVE', th: [5, 40, 150],  R: [1.7, 5, 10], cd: [0, 0, 0],    icon: '✚', desc: 'Heals wounds over time and hardens your hide.' },
@@ -174,7 +174,7 @@ export class Monster {
     if (kind !== 'breath') { G.fx.sparks(this.chest.x, this.chest.y, this.chest.z, Math.min(3, this.R * 0.4), 8, this.pal.glowHex); if (loss > 0.02) this.model.flash = Math.max(this.model.flash, 0.5); }
     if (loss > 0) {
       this.hp = Math.max(0, this.hp - loss); if (!isMon && kind !== 'shell') this.envInv = CMB.envInv;
-      if (G.t - this._hurtSfx > (kind === 'breath' ? 0.5 : 0.3)) { this._hurtSfx = G.t; G.sfx(kind === 'breath' ? 'sizzle' : 'hurt', this.x, this.z, clamp(0.35 + loss * 2.5, 0.35, 1), this.R); }
+      if (G.t - this._hurtSfx > (kind === 'breath' ? 0.5 : 0.3)) { this._hurtSfx = G.t; G.sfx(kind === 'breath' ? 'sizzle' : 'hurt', this.x, this.z, clamp(0.35 + loss * 2.5, 0.35, 1), this.R, this); }
       if (this.isPlayer && loss > 0.03 && kind !== 'breath') { G.fx.addShake(Math.min(0.7, 0.18 + loss)); const f = G.hud && G.hud.feel; if (f) { if (f.kick) f.kick(0.02 + 0.05 * loss); if (f.haptic) f.haptic(25); } }
       fxHit(this, kind, loss, dx, dz);
       if (this.hp <= 0 && !(this.downed > 0)) knockDown(this, src, floor);
@@ -296,7 +296,7 @@ export class Monster {
     this.anim.speedN = 0; this.anim.crouch = 0; this.anim.stride = 2;
     if (Math.random() < 0.6) G.fx.spray(this.x + (Math.random() - 0.5) * R * 1.6, SEA, this.z + (Math.random() - 0.5) * R * 1.6, R * 0.7, 3, 1);
     if (!this._emFx && u > 0.35) { this._emFx = true; G.fx.ring(this.x, SEA + 0.2, this.z, R * 4, 0xdfffff, 1.1); G.sfx('splash', this.x, this.z, 1); }
-    if (!this._roarFx && u > 0.66) { this._roarFx = true; G.sfx('roar', this.x, this.z, 1, this.R); if (this.isPlayer) G.fx.addShake(0.9); G.fx.ring(this.x, SEA + 0.5, this.z, R * 6, this.pal.glowHex, 1.2); }
+    if (!this._roarFx && u > 0.66) { this._roarFx = true; G.sfx('roar', this.x, this.z, 1, this.R, this); if (this.isPlayer) G.fx.addShake(0.9); G.fx.ring(this.x, SEA + 0.5, this.z, R * 6, this.pal.glowHex, 1.2); }
     this.anim.R = this.R; animateMonster(this.model, this.anim, dt);
     this.updateMouth(); this.applyTransform(); this.model.group.visible = true;
     if (u >= 1) { this.intro = 0; this.invuln = 1.2; }
@@ -315,7 +315,7 @@ export class Monster {
         const px = this.x + c * side * 0.4 * R + s * 0.2 * R, pz = this.z - s * side * 0.4 * R + c * 0.2 * R;
         if (this.inWater && this.wading > 0.1) G.fx.spray(px, SEA, pz, Math.min(3, R * 0.45), 4, 1);
         else if (R > 1.3) G.fx.dust(px, this.y + 0.1, pz, Math.min(R * 0.4, 6), R > 6 ? 3 : 2, 0xa89e8c, 0.6);
-        if (R > 2.5) G.sfx('step', px, pz, Math.min(1, R / 25 + 0.1), R);
+        if (R > 2.5) G.sfx('step', px, pz, Math.min(1, R / 25 + 0.1), R, this);
         G.destroy.abil.footstep(this, px, pz); // DESTROY-B4: footfall ring / cracks / lamp posts / sprouts
         if (this.isPlayer && R > 3) G.fx.addShake(Math.min(0.4, 0.02 + R * 0.004 + 0.1 * (this.heavy || 0)));
       }
