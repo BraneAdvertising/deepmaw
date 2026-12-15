@@ -6,6 +6,7 @@
 import { SEA } from './world.js';
 import { Police } from './police.js';
 import { Vo } from './vo.js';   /* STORY:voice */
+import { LATE, LateEarth, isLate } from './story_late.js';   /* STORY:lateearth chapters 9-11 */
 import { Hospital } from './story_hospital.js';   /* STORY:hospital */
 import { Cosmic, PLANETS, SUN_R, UNI_R, lastRival } from './story_cosmic.js';   /* STORY:cosmic */
 import { Cordon } from './military.js';   /* STORY:military */
@@ -70,9 +71,9 @@ export const CHAPTERS = [
       { id: 'kill', text: 'Atomic breath on a downed FERROX', fn: (st) => (st.fission ? st.fission.killGoal() : { ok: false, txt: '' }) }],
     tip: 'Neither of you can swallow the other. Knock it down until its reactor shows, then hit it with your charged atomic breath (Q) while it is down.',
     done: 'The blast made two more of you.' },
-  { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: false },
-  { id: 'isles', n: 10, act: 'ACT V · THREE TITANS', title: 'ISLES AND SEAS', sub: 'The world is getting smaller.', ready: false },
-  { id: 'world', n: 11, act: 'ACT V · THREE TITANS', title: 'WORLDBREAKER', sub: 'Only two of you can leave the Earth.', ready: false },
+  { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: true, ...LATE.titans },   /* STORY:lateearth */
+  { id: 'isles', n: 10, act: 'ACT V · THREE TITANS', title: 'ISLES AND SEAS', sub: 'The world is getting smaller.', ready: true, ...LATE.isles },   /* STORY:lateearth */
+  { id: 'world', n: 11, act: 'ACT V · THREE TITANS', title: 'WORLDBREAKER', sub: 'Only two of you can leave the Earth.', ready: true, ...LATE.world },   /* STORY:lateearth */
   { id: 'solar', n: 12, act: 'ACT VI · COSMIC', title: 'SOLAR FEAST', sub: 'The Sun is just big enough.', ready: true,   /* STORY:cosmic chapter logic in js/story_cosmic.js */
     cfg: { startTier: 4, cosmic: true, mood: 'night', military: false, get rivals() { return [{ pal: lastRival(), diff: 'normal' }]; } },
     goals: [{ id: 'planets', text: 'Eat planets', n: 3, test: (k) => !!k && PLANETS.includes(k.name) }, { id: 'size', text: 'Grow big enough for the Sun', R: SUN_R },
@@ -122,8 +123,9 @@ export class Story {
     if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */
     if (this.ch.cfg && this.ch.cfg.fission && !this.fission) { try { this.fission = new Fission(g, this); } catch (e) { console.error('fission', e); } }   /* STORY:atomic */
     if (this.ch.cfg && this.ch.cfg.deep && !this.deep) { try { this.deep = new Deep(g, this); } catch (e) { console.error('deep', e); } }   /* STORY:water */
+    if (isLate(this.ch) && !this.late) { try { this.late = new LateEarth(this); } catch (e) { console.error('late', e); } }   /* STORY:lateearth */
     this.ui(); const p = progress(), first = this.ch.n === 1;
-    const card = () => this.card();
+    const card = () => { const c = this.card(); if (this.late) this.late.begin(c); };   /* STORY:lateearth the rivals' intro follows the card */
     if (first && g.cine) { this.prologue().then(() => { if (this.gone) return; /* quit or restarted during the prologue */ if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); }); } else card();
   }
   /** chapters set downtown: the hero starts on a back-street corner part way into the city instead of wading in from the sea */
@@ -138,7 +140,7 @@ export class Story {
     if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; this.draw();
   }
-  remove() { this.gone = true; if (this.vo) { this.vo.dispose(); this.vo = null; } /* STORY:voice */ if (this.deep) { try { this.deep.dispose(); } catch (e) { console.error(e); } this.deep = null; } /* STORY:water */ if (this.fission) { this.fission.dispose(); this.fission = null; } /* STORY:atomic */ if (this.sys) { try { this.sys.dispose(); } catch (e) { console.error('story sys', e); } this.sys = null; } /* STORY:military */ if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  remove() { this.gone = true; if (this.late) { this.late.dispose(); this.late = null; } /* STORY:lateearth */ if (this.vo) { this.vo.dispose(); this.vo = null; } /* STORY:voice */ if (this.deep) { try { this.deep.dispose(); } catch (e) { console.error(e); } this.deep = null; } /* STORY:water */ if (this.fission) { this.fission.dispose(); this.fission = null; } /* STORY:atomic */ if (this.sys) { try { this.sys.dispose(); } catch (e) { console.error('story sys', e); } this.sys = null; } /* STORY:military */ if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
@@ -158,6 +160,7 @@ export class Story {
     if (this.hosp) this.hosp.tick(dt); /* STORY:hospital */
     if (this.deep) this.deep.tick(dt);   /* STORY:water */
     if (this.police) { this.police.tick(dt); if (this.police.captured) return g.end('defeat', 'The police cornered you. Chapter failed.'); }
+    if (this.late) this.late.tick(dt);   /* STORY:lateearth */
     if (this.cosmic) this.cosmic.tick(dt);   /* STORY:cosmic */
     if (this.sys) this.sys.tick(dt);   /* STORY:military */
     if (this.fission) this.fission.tick(dt);   /* STORY:atomic */
@@ -202,6 +205,7 @@ export class Story {
   /** game.end -> the chapter's closing scene (victory only; a defeat uses the game's own) */
   outro(kind) {
     const g = this.g, ch = this.ch, nx = nextOf(ch.id); if (this.vo) this.vo.end(kind); /* STORY:voice closing or failure line */ if (kind !== 'victory' || !g.cine) return null; if (this.fission) return this.fission.outro();   /* STORY:atomic */
+    if (this.late) { const c = this.late.outro(kind); if (c) return c; }   /* STORY:lateearth */
     if (this.sys && this.sys.outro) { const c = this.sys.outro(kind); if (c) return c; }   /* STORY:military: a chapter's own closing scene (Fort Calder's reveal) */
     if (this.cosmic) { const c = this.cosmic.outro(kind); if (c) return c; }   /* STORY:cosmic the finale: supernova, black hole, credits, menu */
     const shots = [{ dur: 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },

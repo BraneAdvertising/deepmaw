@@ -15,7 +15,7 @@
 //   Lines play through the game's master volume (so mute and the volume slider apply) and push the music down a little.
 
 const AMBIENT = 17, FIRST = 9;          // seconds of play between ambient lines / before the first one
-const SCENES = { 'fort-reveal': 'x1', 'deep-reveal': 'x2', 'fission-outro': 'x3', 'world-leave': 'x4' };   // cut-scene id -> its lines
+const SCENES = { 'fort-reveal': 'x1', 'deep-reveal': 'x2', 'fission-outro': 'x3', 'late-stepoff': 'x4' };   // cut-scene id -> its lines
 const WITH = { c6: ['x1'], c7: ['x2'], c8: ['x3'], c11: ['x4'], c1: ['p'] };                                // extra files a chapter needs
 // script notes that are wired to an event; every other noted line simply takes its turn in the ambient order
 const EVENTS = [[/^an officer eaten$/, 'eat:Police Officer'], [/^after the dog is eaten$/, 'eat:Dog'], [/^a patient eaten/, 'eat:Patient'], [/^a jeep eaten/, 'eat:Jeep'],
