@@ -31,6 +31,7 @@ The story walks the player up the size ladder. Each chapter is one playable map.
 5. **Water.** Monsters small enough for the water swim and dive, with underwater movement and look, surfacing ambushes, and AI that uses it. Chapter 7.
 6. **Atomic kill.** A downed, battered kaiju can be killed outright by atomic breath (hard to set up). Boss fight. GORMAUL / SKRITCH birth cut-scene. Chapter 8.
 7. **Late Earth.** Chapters 9–11 on the existing stages, plus the step-off-Earth cut-scene.
+   Built (`js/story_late.js`): chapter 9 starts in the city at R 30 with GORMAUL and SKRITCH (about 0.8 of your size, growing faster than you) and ends at the seamless re-base into ISLES at R 120; chapter 10 starts directly in ISLES (`cfg.startTier: 1`) and ends when you reach CONTINENTS; the rivals start on other land and, after each re-base, are lifted back to 0.8 of your size. Chapter 11 starts in CONTINENTS: the hand-off into the solar system is held until you have killed a rival (swallowing counts; a rival marked `killedBy` the hero also counts, for the chapter 8 atomic kill), the last rival is brought along, and the closing scene has both of you walk off the globe toward the Sun. Size goals latch across re-bases.
 8. **Cosmic finale.** Cosmic forms of each kaiju, eating the Sun, supernova into black hole, credits. Chapters 12–13.
 
 ## Sound effects wanted (drop them in like last time)

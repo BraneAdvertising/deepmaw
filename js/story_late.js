@@ -34,7 +34,7 @@ const leaveGoal = { id: 'leave', text: 'Step off the Earth', fn: (st) => { const
 /** the chapter entries (story.js CHAPTERS merges these in) */
 export const LATE = {
   titans: {
-    cfg: { startR: 30, mood: 'sunset', military: true, reach: 'planet', rivals: [{ pal: 'gormaul', diff: 'normal', size: 0.8, growth: 1.25 }, { pal: 'skritch', diff: 'normal', size: 0.72, growth: 1.35 }] },
+    cfg: { startR: 30, mood: 'sunset', military: true, reach: 'planet', rivals: [{ pal: 'gormaul', diff: 'normal', size: 0.82, growth: 1.25 }, { pal: 'skritch', diff: 'normal', size: 0.79, growth: 1.35 }] },
     goals: [sizeGoal('size', 120, 0, 'Grow to 276 m and outgrow the city'), swallowBonus],
     tip: 'GORMAUL and SKRITCH grow as fast as you do. Eat the city before they do, and never let one of them grow a third bigger than you.',
     done: 'The city is a toy now. Out on the sea there are more of them.',
