@@ -1,0 +1,138 @@
+// DEEPMAW story mode. A chapter is one map: it starts with a title card (the first one with the OPERATION DEEPWATER prologue),
+// shows its goals in a small panel, and ends when every required goal is met (always including a target size). Progress is kept
+// in localStorage. The plan for all chapters is in docs/STORY.md; chapters marked ready: false show as "coming soon" in the menu.
+// A story game runs as mode 'solo' with cfg.story = chapter id: game.js asks this module for the end check, the ending scene and
+// the end screen's "next chapter" button.
+import { SEA } from './world.js';
+
+const KEY = 'dm_story';
+const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
+const isDog = (k) => !!k && k.ai === 'animal' && /dog/i.test(k.name || '');
+
+export const CHAPTERS = [
+  { id: 'spawn', n: 1, act: 'ACT I · THE SHALLOWS', title: 'SPAWN', sub: 'Something new is in the water.', ready: true,
+    cfg: { startR: 0.1, mood: 'day', military: false },
+    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25, test: isSea }, { id: 'size', text: 'Grow to 70 cm', R: 0.3 }],
+    tip: 'Touch what is smaller than you to eat it. Crabs pinch, jellyfish sting, big fish bite.',
+    done: 'The crabs will remember you.' },
+  { id: 'beach', n: 2, act: 'ACT I · THE SHALLOWS', title: 'BEACH BULLY', sub: 'Up the sand, where the dogs are.', ready: true,
+    cfg: { startR: 0.3, mood: 'sunset', military: false },
+    goals: [{ id: 'sea', text: 'Eat beach critters', n: 15, test: isSea }, { id: 'dog', text: 'Eat a dog (bonus)', n: 1, test: isDog, optional: true }, { id: 'size', text: 'Grow to the size of a person', R: 0.76 }],
+    tip: 'Dogs bite and people kick while they are bigger than you. Grow, then turn the tables.',
+    done: 'Somebody called the police about "a thing on the beach".' },
+  { id: 'wanted', n: 3, act: 'ACT II · HIDE', title: 'MOST WANTED', sub: 'The police are looking for you.', ready: false },
+  { id: 'mercy', n: 4, act: 'ACT II · HIDE', title: 'ST. MERCY', sub: 'Visiting hours are over.', ready: false },
+  { id: 'cordon', n: 5, act: 'ACT III · THE MILITARY', title: 'CONTAINMENT', sub: 'They have drawn a line around the city.', ready: false },
+  { id: 'fort', n: 6, act: 'ACT III · THE MILITARY', title: 'FORT CALDER', sub: 'Destroy the base before it destroys you.', ready: false },
+  { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: false },
+  { id: 'fission', n: 8, act: 'ACT IV · THE DEEP', title: 'FISSION', sub: 'Kill the machine.', ready: false },
+  { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: false },
+  { id: 'isles', n: 10, act: 'ACT V · THREE TITANS', title: 'ISLES AND SEAS', sub: 'The world is getting smaller.', ready: false },
+  { id: 'world', n: 11, act: 'ACT V · THREE TITANS', title: 'WORLDBREAKER', sub: 'Only two of you can leave the Earth.', ready: false },
+  { id: 'solar', n: 12, act: 'ACT VI · COSMIC', title: 'SOLAR FEAST', sub: 'The Sun is just big enough.', ready: false },
+  { id: 'horizon', n: 13, act: 'ACT VI · COSMIC', title: 'EVENT HORIZON', sub: 'Eat everything.', ready: false },
+];
+export const chapter = (id) => CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
+export function progress() { try { const p = JSON.parse(localStorage.getItem(KEY) || '{}'); return { done: Array.isArray(p.done) ? p.done : [], seen: !!p.seen }; } catch (e) { return { done: [], seen: false }; } }
+function save(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* private mode */ } }
+/** a chapter can be played once the one before it is done */
+export function unlocked(id) { const i = CHAPTERS.findIndex((c) => c.id === id); if (i <= 0) return true; return progress().done.includes(CHAPTERS[i - 1].id); }
+export function nextOf(id) { const i = CHAPTERS.findIndex((c) => c.id === id); return CHAPTERS[i + 1] || null; }
+/** the chapter a "Continue" would start: the first ready, unlocked one not yet done (else the last ready one) */
+export function current() { const p = progress(); const c = CHAPTERS.find((x) => x.ready && unlocked(x.id) && !p.done.includes(x.id)); return c || CHAPTERS.filter((x) => x.ready).slice(-1)[0]; }
+/** the game config of a chapter (story worlds are fixed: the same seed every time) */
+export function storyCfg(id) {
+  const ch = chapter(id);
+  return Object.assign({ mode: 'solo', story: ch.id, seed: 1954, seedSet: true, reach: 'city', mood: 'day', size: 1, density: 1, timer: 0, military: false, rivals: [], startR: 0.1, growth: 1, hero: 'deepmaw' }, ch.cfg || {});
+}
+
+const CSS = `#story-obj{position:fixed;left:22px;top:196px;z-index:6;min-width:210px;max-width:300px;padding:10px 14px 11px;border-radius:14px;background:rgba(255,248,232,.93);border:3px solid #23243a;box-shadow:0 4px 0 #23243a;font:600 13px/1.35 system-ui,sans-serif;color:#23243a;pointer-events:none}
+#story-obj .h{font:800 11px/1 system-ui,sans-serif;letter-spacing:.12em;color:#b5542a;margin-bottom:6px}#story-obj .g{display:flex;gap:8px;align-items:baseline;margin-top:3px}#story-obj .g i{font-style:normal;width:14px;flex:none;text-align:center}
+#story-obj .g.ok{color:#3a8a3a;text-decoration:line-through;text-decoration-thickness:2px}#story-obj .g.opt{opacity:.75}#story-obj .g b{margin-left:auto;font-weight:800}
+body.cine #story-obj,body.touch #story-obj.min{display:none}@media (max-width:760px){#story-obj{top:auto;bottom:150px;left:10px;font-size:12px;min-width:0}}
+.chaps{display:grid;gap:6px;margin-top:4px}.chap{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 12px;border-radius:12px;border:2px solid #23243a;background:#fff8e8;color:#23243a;font:700 14px/1.2 system-ui,sans-serif;cursor:pointer}
+.chap small{display:block;font-weight:600;opacity:.7;font-size:12px}.chap .n{font:900 18px/1 system-ui,sans-serif;width:26px;text-align:center}.chap.on{background:#ffd76a;box-shadow:0 3px 0 #23243a}.chap[disabled]{opacity:.45;cursor:default}.chap .st{margin-left:auto;font-size:11px;letter-spacing:.08em;opacity:.8}`;
+
+export class Story {
+  constructor(g) { this.g = g; this.ch = chapter(g.cfg.story); this.cnt = {}; this.got = {}; this.done = false; this.el = null; this.t = 0; }
+  // ------------------------------------------------------------------ start: prologue (chapter 1, first time or always?) + title card
+  begin() {
+    const g = this.g; this.ui(); const p = progress(), first = this.ch.n === 1;
+    const card = () => this.card();
+    if (first && g.cine) { this.prologue().then(() => { if (!p.seen) save(Object.assign(progress(), { seen: true })); card(); }); } else card();
+  }
+  ui() {
+    if (typeof document === 'undefined') return;
+    if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = CSS; document.head.appendChild(s); }
+    let el = document.getElementById('story-obj'); if (!el) { el = document.createElement('div'); el.id = 'story-obj'; document.body.appendChild(el); } this.el = el; el.style.display = ''; this.draw();
+  }
+  remove() { const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
+  goalState(gl) { const P = this.g.player; if (gl.R) return { ok: !!P && P.R >= gl.R, v: P ? Math.min(gl.R, P.R) / gl.R : 0 }; const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
+  draw() {
+    if (!this.el) return; const ch = this.ch, P = this.g.player;
+    const rows = ch.goals.map((gl) => { const s = this.goalState(gl); const right = gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}"><i>${s.ok ? '✔' : '○'}</i><span>${gl.text}</span><b>${right}</b></div>`; }).join('');
+    const html = `<div class="h">CHAPTER ${ch.n} · ${ch.title}</div>${rows}`; if (html !== this.html) { this.html = html; this.el.innerHTML = html; }
+  }
+  /** an eaten entity (destroy.js -> Monster.gain) */
+  onEat(e) {
+    if (this.done) return; const k = e && e.k; for (const gl of this.ch.goals) { if (!gl.test || !gl.test(k)) continue; const was = (this.cnt[gl.id] || 0) >= gl.n; this.cnt[gl.id] = (this.cnt[gl.id] || 0) + 1; if (!was && this.cnt[gl.id] >= gl.n) this.toast(gl); }
+  }
+  toast(gl) { const h = this.g.hud; if (h && h.toast) h.toast(gl.optional ? 'BONUS' : 'GOAL', gl.text, 'tier'); if (this.g.audio) this.g.audio.play('levelup', null, null, 0.7); }
+  /** game.checkEnd: the chapter's end check (defeat stays with the game) */
+  tick(dt) {
+    const g = this.g, P = g.player; if (!P || this.done || g.ended) return; this.t += dt;
+    for (const gl of this.ch.goals) if (gl.R) { const ok = P.R >= gl.R; if (ok && !this.got[gl.id]) { this.got[gl.id] = true; this.toast(gl); } }
+    if ((this.dt = (this.dt || 0) + dt) > 0.2) { this.dt = 0; this.draw(); }
+    if (this.ch.goals.every((gl) => gl.optional || this.goalState(gl).ok) && !(g.cine && g.cine.active)) this.complete();
+  }
+  complete() {
+    this.done = true; const p = progress(); if (!p.done.includes(this.ch.id)) p.done.push(this.ch.id); save(p); this.draw();
+    this.g.end('victory', this.ch.done || 'Chapter complete.');
+  }
+  // ------------------------------------------------------------------ scenes
+  card() {
+    const g = this.g, ch = this.ch; if (!g.cine) return;
+    const shots = [{ dur: 4.2, blend: 0.6, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [0.35, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },
+      on: [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act.split('·')[1].trim()}`, dur: 2.6, style: 'time' }, { t: 2.6, do: 'caption', text: ch.tip || ch.sub, dur: 3.2 }] }];
+    return g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: g.player } });
+  }
+  /** OPERATION DEEPWATER: an atomic test far out at sea, in black and white; then, in the shallows, something drinks the light */
+  prologue() {
+    const g = this.g, P = g.player; if (!P || !g.cine) return Promise.resolve();
+    // the open sea: the direction from the hero with the most water
+    let best = 0, ba = 0; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let n = 0; for (const d of [120, 260, 420, 600]) { const x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; let y = SEA; try { y = g.ents.groundY(x, z); } catch (e) { /* none */ } if (y < SEA - 1) n++; } if (n > best) { best = n; ba = a; } }
+    const dx = Math.sin(ba), dz = Math.cos(ba), bx = P.x + dx * 620, bz = P.z + dz * 620;
+    const cx = P.x - dx * 30, cz = P.z - dz * 30, look = [bx, 40, bz];
+    const wide = (h, f) => ({ at: [cx, h, cz], off: [0, 0, 0], world: true, R: 1, look, fov: f });
+    const body = typeof document !== 'undefined' ? document.body : null, wasBW = !!(body && body.classList.contains('bw'));
+    const bw = (on) => { if (body) body.classList.toggle('bw', on || wasBW); };
+    const beep = (ctx) => { if (g.audio) g.audio.play('ui', null, null, 1); };
+    const blast = () => { try { if (g.nukes) g.nukes.spawn(bx, SEA, bz, 90, null, 30); if (g.audio && g.audio.nukeBoom) g.audio.nukeBoom(bx, bz, 90); if (g.fx) g.fx.addShake(1.4); } catch (e) { console.error('prologue blast', e); } };
+    const shots = [
+      { dur: 4.4, ease: 'sine', cam: { from: wide(9, 38), to: wide(14, 36) }, on: [{ t: 0, do: 'fn', fn: () => bw(true) }, { t: 0, do: 'fade', to: 'black', alpha: 1, dur: 0.01 }, { t: 0.05, do: 'fade', to: 'none', dur: 1.2 }, { t: 0.4, do: 'caption', text: '1954 · SOMEWHERE IN THE PACIFIC', dur: 2.2 }, { t: 2.5, do: 'card', title: 'OPERATION DEEPWATER', sub: 'a test of the new device', dur: 2, style: 'time' }] },
+      { dur: 3, ease: 'linear', cam: { from: wide(14, 36), to: wide(15, 33) }, on: [{ t: 0, do: 'caption', text: 'THREE', dur: 0.8 }, { t: 0, do: 'fn', fn: beep }, { t: 1, do: 'caption', text: 'TWO', dur: 0.8 }, { t: 1, do: 'fn', fn: beep }, { t: 2, do: 'caption', text: 'ONE', dur: 0.8 }, { t: 2, do: 'fn', fn: beep }] },
+      { dur: 5.2, ease: 'out', shake: 1, cam: { from: wide(15, 33), to: wide(24, 50) }, on: [{ t: 0, do: 'fn', fn: blast }, { t: 2.8, do: 'caption', text: 'The test was a success, they said.', dur: 2.2 }] },
+      { dur: 1.3, ease: 'linear', cam: wide(24, 50), on: [{ t: 0, do: 'fade', to: 'black', dur: 1.1 }] },
+      { dur: 5.4, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 9, 3], look: { at: 'hero', off: [0, 0.4, 0] }, fov: 40 }, to: { at: 'hero', orbit: [0.2, 5, 1.4], look: { at: 'hero', off: [0, 0.5, 0] }, fov: 42 } },
+        on: [{ t: 0, do: 'fn', fn: () => bw(false) }, { t: 0, do: 'fade', to: 'none', dur: 1.4 }, { t: 0.6, do: 'caption', text: 'Nobody looked down.', dur: 2 }, { t: 1.4, do: 'ring', who: 'hero', size: 3 }, { t: 1.4, do: 'flash', who: 'hero', size: 4, col: 0x9ff0ff }, { t: 1.5, do: 'sfx', name: 'grow', who: 'hero' }, { t: 2.8, do: 'card', title: 'DEEPMAW', sub: 'spawn of the trench', dur: 2.4, style: 'cosmic' }] },
+    ];
+    return g.cine.play({ id: 'story-prologue', letterbox: true, skippable: true, skipAfter: 1, shots, onEnd: () => bw(false) }, { actors: { hero: P }, unit: 1 });
+  }
+  /** game.end -> the chapter's closing scene (victory only; a defeat uses the game's own) */
+  outro(kind) {
+    const g = this.g, ch = this.ch, nx = nextOf(ch.id); if (kind !== 'victory' || !g.cine) return null;
+    const shots = [{ dur: 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },
+      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 2.7, do: 'caption', text: ch.done || (nx ? `Next: ${nx.title}` : ''), dur: 1.8 }] }];
+    return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
+  }
+  /** the end screen's buttons: the next chapter if it is playable */
+  nextCfg() { const nx = nextOf(this.ch.id); return this.done && nx && nx.ready ? storyCfg(nx.id) : null; }
+}
+
+/** menu: the chapter list (ui.js Menu, mode 'story') */
+export function chapterListHtml(sel) {
+  const p = progress();
+  return '<div class="chaps">' + CHAPTERS.map((c) => { const open = c.ready && unlocked(c.id), done = p.done.includes(c.id); const st = !c.ready ? 'COMING SOON' : !open ? 'LOCKED' : done ? 'DONE ✔' : '';
+    return `<button class="chap${c.id === sel ? ' on' : ''}" data-ch="${c.id}"${open ? '' : ' disabled'}><span class="n">${c.n}</span><span>${c.title}<small>${c.sub}</small></span><span class="st">${st}</span></button>`; }).join('') + '</div>';
+}
+export { CSS as STORY_CSS };

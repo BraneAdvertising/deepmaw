@@ -1,4 +1,5 @@
 import { SvBeats } from './svcine.js';
+import { Story } from './story.js';
 import { BEND } from './bend.js';
 import { WaterFX } from './water_fx.js'; // ---- P1:water ----
 import * as THREE from 'three';
@@ -315,7 +316,7 @@ export class Game {
   }
   // SOCIAL: feed the score the hero's stage (social.stage of R and tier) and the combat pressure; also called by begin() so a new game starts in ITS stage, never the previous game's
   pushScene() { const P = this.player; if (!P || !this.world) return; const sc = this._scene || (this._scene = { stage: 0, form: 0, tier: 0, danger: 0, mood: 'day' }), T = this.tier | 0; sc.stage = socialStage(P.R, T); sc.form = P.model.form | 0; sc.tier = T; sc.danger = dangerLevel(this); sc.mood = this.world.moodKey; this.audio.setScene(sc); }
-  begin() { if (this.audio.prep) this.audio.prep(this); this.svBeats = this.cfg && this.cfg.mode === 'survival' ? new SvBeats(this) : null; if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); }
+  begin() { if (this.audio.prep) this.audio.prep(this); this.svBeats = this.cfg && this.cfg.mode === 'survival' ? new SvBeats(this) : null; if (this.story) this.story.remove(); this.story = this.cfg && this.cfg.story ? new Story(this) : null; /* STORY (js/story.js): started at the end of begin() */ if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); if (this.story) this.story.begin(); }
 
   // ------------------------------------------------------------------
   // hooks used by monsters / destruction
@@ -636,6 +637,7 @@ export class Game {
       if (this.timeLeft <= 0 && P.alive && !P.dead) { if (this.endings && this.endings.evac(this)) return; /* ---- CINE ---- the clock ran out: the rescue helicopter comes (js/evac.js ends the match) */ const n = this.monsters.filter((m) => m.alive && m !== P).length; return this.end('victory', n ? `You outlasted ${n === 1 ? 'the monster' : n + ' monsters'}.` : 'You outlasted every monster.'); }
       return;
     }
+    if (cfg.story && this.story) { if (!P.alive && !this.swallowAnims.length) return this.end('defeat', P.deathMsg || 'You were swallowed whole.'); return this.story.tick(dt); }   /* STORY: the chapter's goals decide the end */
     const alive = this.monsters.filter((m) => m.alive && m !== P);
     if (this.timeLeft !== Infinity) this.timeLeft -= dt;
     if (!P.alive && !this.swallowAnims.length) return this.end('defeat', 'You were swallowed whole.');
@@ -651,7 +653,7 @@ export class Game {
   end(kind, msg) {
     if (this.ended) return; if (this.net && this.net.guest && !this.net.allowEnd) return; this.ended = true; this.endT = this.elapsed; this.audio.loop('breath', false);
     // ---- CINE ---- a short ending scene plays first (the world keeps running in state 'play'); the end screen follows when it ends or is skipped
-    let cut = null; try { cut = this.endings ? this.endings.onEnd(this, kind, msg) : null; } catch (e) { console.error('ending', e); cut = null; }
+    let cut = null; try { cut = (this.story && this.story.outro(kind)) || (this.endings ? this.endings.onEnd(this, kind, msg) : null); } catch (e) { console.error('ending', e); cut = null; }
     if (cut) { const sid = this.sessionId, go = () => { if (this.sessionId === sid && this.ended && this.state === 'play') this.endScreen(kind, msg, true); }; cut.then(go, go); return; }
     this.endScreen(kind, msg, false);
   }
@@ -663,6 +665,7 @@ export class Game {
     res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);
+    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
   }
 
   render(dt) {

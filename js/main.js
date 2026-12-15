@@ -41,7 +41,7 @@ const save = () => store.set('dm_settings', settings);
 function progress(p, t) { $('l-bar').firstElementChild.style.width = (p * 100).toFixed(0) + '%'; if (t) $('l-txt').textContent = t; }
 function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold the breath button to') : t; } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }
 
-async function toMenu() {
+async function toMenu() { { const so = document.getElementById('story-obj'); if (so) so.style.display = 'none'; }
   netAfterMatch();
   busy = true; hud.showHud(false); $('pause').classList.add('hidden'); $('end').classList.add('hidden'); showLoading(true); progress(0, 'Loading…');
   attractCfg = { mode: 'duel', seed: params.get('seed') ? +params.get('seed') : 1 + Math.floor(Math.random() * 999999), mood: 'sunset', size: 1, density: 1, timer: 480, military: true, startR: 1.1, growth: 1, hero: 'deepmaw', attract: true, rivals: [{ pal: 'gormaul', diff: 'normal' }] };
@@ -144,6 +144,7 @@ confirmed('p-restart', () => { const cfg = Object.assign({}, game.cfg); $('pause
 confirmed('p-quit', () => { if (game.net) netClose(); game.state = 'idle'; audio.stopMusic(); toMenu(); });
 // vibration on/off (only present where navigator.vibrate exists; mobile.js removes the rows elsewhere)
 for (const id of ['m-hap', 'p-hap']) { const el = $(id); if (!el) continue; const set = () => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === (settings.haptic !== false))); set(); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.haptic = b.dataset.v === '1'; dmHaptic.enabled = settings.haptic; save(); for (const x of ['m-hap', 'p-hap']) { const o = $(x); if (o) o.querySelectorAll('button').forEach((y) => y.classList.toggle('on', y.dataset.v === b.dataset.v)); } if (settings.haptic) dmHaptic('ability'); }); }
+$('e-next').addEventListener('click', () => { const cfg = game.nextCfg; if (!cfg) return; $('end').classList.add('hidden'); startGame(Object.assign({}, cfg)); });   /* STORY: next chapter */
 $('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = Object.assign({}, game.cfg); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-menu').addEventListener('click', () => { audio.stopMusic(); toMenu(); });
 document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('help').classList.contains('hidden')) $('help').classList.add('hidden'); });
