@@ -157,7 +157,7 @@ export class Story {
   tick(dt) {
     const g = this.g, P = g.player; if (!P || this.done || g.ended) return; this.t += dt;
     if (this.vo) { this.vo.tick(dt); const gs = this.ch.goals; for (let i = 0; i < gs.length; i++) if (!this.vg[i] && this.goalState(gs[i]).ok) { this.vg[i] = 1; this.vo.goal(i); }
-      if (g.monsters && this.vo.ready && (this.vo.ev.rivaldown || this.vo.ev.bigger)) { let down = false, big = this.t > 20, n = 0; for (const m of g.monsters) { if (m === P || !m.alive || m.human) continue; n++; if (m.downed > 0 && !m.meltdown) down = true; if (m.R > P.R * 0.95) big = false; } if (down) this.vo.event('rivaldown'); if (big && n) this.vo.event('bigger'); } }   /* STORY:voice the narrator's line for a goal just met, a rival knocked down, the hero outgrowing every rival */
+      if (g.monsters && this.vo.ready && (this.vo.ev.rivaldown || this.vo.ev.bigger)) { let down = false, big = this.t > 20, n = 0; for (const m of g.monsters) { if (m === P || !m.alive || m.human) continue; n++; if (m.downed > 0 && !m.meltdown) down = true; if (m.R > P.R * 0.95) big = false; } if (down && !this.fission) this.vo.event('rivaldown'); /* FERROX can only be finished in its last phase: StoryFission says when */ if (big && n) this.vo.event('bigger'); } }   /* STORY:voice the narrator's line for a goal just met, a rival knocked down, the hero outgrowing every rival */
     if (this.hosp) this.hosp.tick(dt); /* STORY:hospital */
     if (this.deep) this.deep.tick(dt);   /* STORY:water */
     if (this.police) { this.police.tick(dt); if (this.police.captured) return g.end('defeat', 'The police cornered you. Chapter failed.'); }

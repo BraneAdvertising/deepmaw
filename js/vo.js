@@ -19,7 +19,9 @@ const SCENES = { 'fort-reveal': 'x1', 'deep-reveal': 'x2', 'fission-outro': 'x3'
 const WITH = { c6: ['x1'], c7: ['x2'], c8: ['x3'], c11: ['x4'], c1: ['p'] };                                // extra files a chapter needs
 // script notes that are wired to an event; every other noted line simply takes its turn in the ambient order
 const EVENTS = [[/^an officer eaten$/, 'eat:Police Officer'], [/^after the dog is eaten$/, 'eat:Dog'], [/^a patient eaten/, 'eat:Patient'], [/^a jeep eaten/, 'eat:Jeep'],
-  [/^spotted( after growth)?$/, 'spotted'], [/^heat reaches zero$/, 'lost'], [/^(\d+) eaten$/, 'count'], [/^(chapter start|fight start|on entering)$/, 'start'], [/^straight after the line above$/, 'chain']];
+  [/^spotted( after growth)?$/, 'spotted'], [/^heat reaches zero$/, 'lost'], [/^(\d+) eaten$/, 'count'], [/^(chapter start|fight start|on entering)$/, 'start'], [/^straight after the line above$/, 'chain'],
+  [/^first solid hit$/, 'ferrox:hit'], [/^phase change$/, 'ferrox:phase2'], [/^final phase$/, 'ferrox:phase3'], [/^downed$/, 'ferrox:down'], [/^you charge the breath$/, 'ferrox:charge'], [/^it gets back up$/, 'ferrox:up']];   /* the FERROX fight: StoryFission */
+const CUT_AFTER = { x3: 2 };   /* in a cut-scene the other voices come in after this many narrator lines (x3: FERROX's last words follow "A long one.") */
 /* chapters whose goals are worded too differently from their recorded lines to match by shared words: goal index -> its line (null: none) */
 const PIN = { c7: [/^Ambushes/, null, /^70 meters/], c8: [/staggered/, /destroyed/], c9: [/^276/, null], c10: [/^Islands eaten/, /^Seas crossed/, null], c11: [/^One rival dead/, null, null] };
 /* goal lines that belong to a moment instead of a goal */
@@ -65,10 +67,10 @@ export class Vo {
     /* a goal's line: the narrator line that shares the most words with the goal ("Eat soldiers" -> "Soldiers eaten. ..."); goal lines no goal claims are said at the end */
     const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((w) => w.length >= 3 || /^\d+$/.test(w)).filter((w) => !STOP.has(w)).map((w) => (/^\d/.test(w) ? w : w.slice(0, 5))));
     const free = gl.slice(), pin = PIN[this.key]; this.goals = pin ? this.goalTexts.map((t, i) => { const re = pin[i], r = re ? free.find((x) => re.test(x.text)) : null; if (r) free.splice(free.indexOf(r), 1); return r || null; }) : this.goalTexts.map((t) => { const a = words(t); let best = null, bs = 0; for (const r of free) { let n = 0; for (const w of words(r.text)) if (a.has(w)) n++; if (n > bs) { bs = n; best = r; } } if (best) free.splice(free.indexOf(best), 1); return best; });
-    for (const r of free.slice()) { const m = MOMENT.find((x) => x[0].test(r.text)); if (m) { (this.ev[m[1]] || (this.ev[m[1]] = [])).push(r); free.splice(free.indexOf(r), 1); } }
+    const moment = []; for (const r of free.slice()) { const m = MOMENT.find((x) => x[0].test(r.text)); if (m) { (this.ev[m[1]] || (this.ev[m[1]] = [])).push(r); moment.push(r); free.splice(free.indexOf(r), 1); } }
     this.closing = free.concat(this.closing);
-    this.cut = {}; for (const k of cuts) this.cut[k] = this.rows.filter((r) => r.ch === k).sort((a, b) => order(a) - order(b));
-    const fixed = new Set([...this.opening, ...this.goals, ...this.closing, ...this.failure]);
+    this.cut = {}; for (const k of cuts) { const l = this.rows.filter((r) => r.ch === k).sort((a, b) => order(a) - order(b)), n = CUT_AFTER[k]; if (n) { const nar = l.filter((r) => r.voice === 'narrator'), oth = l.filter((r) => r.voice !== 'narrator'); this.cut[k] = nar.slice(0, n).concat(oth, nar.slice(n)); } else this.cut[k] = l; }
+    const fixed = new Set([...this.opening, ...this.goals, ...this.closing, ...this.failure, ...moment]);
     let prev = null;
     for (const r of this.rows) {
       if (r.ch !== this.key || fixed.has(r) || r.where === 'police.js' || r.where === 'countdown') { prev = r; continue; }   /* police.js lines are spoken when the game shows them */

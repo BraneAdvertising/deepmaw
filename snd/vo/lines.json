@@ -2840,7 +2840,11 @@
    "caption": "TARGET ACQUIRED. THREAT LEVEL: REVISED UPWARD.",
    "ch": "c8",
    "where": "ferrox",
-   "note": "fight start"
+   "note": "fight start",
+   "heard": 0.62,
+   "f": "c8",
+   "off": 31.263,
+   "dur": 3.585
   },
   {
    "id": "ferrox_002",
@@ -2849,7 +2853,11 @@
    "caption": "ARMOR 82 PERCENT. WITHIN TOLERANCE.",
    "ch": "c8",
    "where": "ferrox",
-   "note": "first solid hit"
+   "note": "first solid hit",
+   "heard": 0.57,
+   "f": "c8",
+   "off": 35.098,
+   "dur": 3.271
   },
   {
    "id": "ferrox_003",
@@ -2858,7 +2866,11 @@
    "caption": "LEFT ARM OFFLINE. REROUTING TO RIGHT ARM.",
    "ch": "c8",
    "where": "ferrox",
-   "note": ""
+   "note": "",
+   "heard": 0.86,
+   "f": "c8",
+   "off": 38.619,
+   "dur": 3.492
   },
   {
    "id": "ferrox_004",
@@ -2867,7 +2879,11 @@
    "caption": "PHASE TWO. SAFETY LIMITERS: DISENGAGED.",
    "ch": "c8",
    "where": "ferrox",
-   "note": "phase change"
+   "note": "phase change",
+   "heard": 1.0,
+   "f": "c8",
+   "off": 42.361,
+   "dur": 2.761
   },
   {
    "id": "ferrox_005",
@@ -2876,7 +2892,11 @@
    "caption": "COOLANT LOW. REACTOR TEMPERATURE: IMPOLITE.",
    "ch": "c8",
    "where": "ferrox",
-   "note": ""
+   "note": "",
+   "heard": 0.78,
+   "f": "c8",
+   "off": 45.372,
+   "dur": 4.0
   },
   {
    "id": "ferrox_006",
@@ -2885,7 +2905,11 @@
    "caption": "ARMOR 31 PERCENT. REQUESTING NEW ARMOR.",
    "ch": "c8",
    "where": "ferrox",
-   "note": ""
+   "note": "",
+   "heard": 0.57,
+   "f": "c8",
+   "off": 49.622,
+   "dur": 4.405
   },
   {
    "id": "ferrox_007",
@@ -2894,7 +2918,11 @@
    "caption": "OPTICS CRACKED. TARGET IS NOW TWO TARGETS.",
    "ch": "c8",
    "where": "ferrox",
-   "note": "final phase"
+   "note": "final phase",
+   "heard": 0.6,
+   "f": "c8",
+   "off": 54.277,
+   "dur": 3.874
   },
   {
    "id": "ferrox_008",
@@ -2903,7 +2931,11 @@
    "caption": "GYRO FAULT. UNIT IS HORIZONTAL. STAND BY.",
    "ch": "c8",
    "where": "ferrox",
-   "note": "downed"
+   "note": "downed",
+   "heard": 0.84,
+   "f": "c8",
+   "off": 58.401,
+   "dur": 3.617
   },
   {
    "id": "ferrox_009",
@@ -2912,7 +2944,11 @@
    "caption": "WARNING. RADIATION SOURCE CHARGING NEARBY.",
    "ch": "c8",
    "where": "ferrox",
-   "note": "you charge the breath"
+   "note": "you charge the breath",
+   "heard": 0.96,
+   "f": "c8",
+   "off": 62.268,
+   "dur": 3.275
   },
   {
    "id": "ferrox_010",
@@ -2921,7 +2957,11 @@
    "caption": "RIGHTING. UNIT IS VERTICAL. THREAT RESUMES.",
    "ch": "c8",
    "where": "ferrox",
-   "note": "it gets back up"
+   "note": "it gets back up",
+   "heard": 0.96,
+   "f": "c8",
+   "off": 65.793,
+   "dur": 4.215
   },
   {
    "id": "ferrox_011",
@@ -2930,7 +2970,11 @@
    "caption": "CORE BREACH. THIS UNIT REGRETS THE ERROR.",
    "ch": "x3",
    "where": "ferrox",
-   "note": ""
+   "note": "",
+   "heard": 0.77,
+   "f": "x3",
+   "off": 27.843,
+   "dur": 4.003
   },
   {
    "id": "ferrox_012",
@@ -2939,7 +2983,11 @@
    "caption": "SHUTDOWN IN 3. 2.",
    "ch": "x3",
    "where": "ferrox",
-   "note": ""
+   "note": "",
+   "heard": 1.0,
+   "f": "x3",
+   "off": 32.096,
+   "dur": 2.121
   }
  ],
  "news": [

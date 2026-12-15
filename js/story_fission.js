@@ -92,7 +92,8 @@ export class Fission {
       // size lock: always a little bigger than the hero (no swallowing either way: only the atomic kill ends it)
       const tm = rToMass(BOSS.ratio * P.R); B.massTarget = tm; B.mass += (tm - B.mass) * Math.min(1, 1.5 * dt); if (P.R > B.R * 1.08) B.mass = rToMass(P.R * 1.08);   /* eases back after a knock-down sheds mass; hard floor: never swallowable (combat_core downSwallow 1.12) */
       const br = B.brain; if (br) { br.peaceT = 0; if (br.mode === 'fight') br.fightT0 = g.t; }   /* a boss never walks off to graze */
-      const down = B.downed > 0;
+      const down = B.downed > 0; const vo = this.story && this.story.vo;   /* STORY:voice FERROX's own lines */
+      if (vo) { if (B.hp < 0.85) vo.event('ferrox:hit'); if (P.nukeT > 0 && this.phase >= 3) vo.event('ferrox:charge'); }
       if (down && !this.wasDown) { this.wasDown = true; this.downs++; this.onDown(); } else if (!down && this.wasDown) { this.wasDown = false; this.onUp(); }
       if (this.phase >= 3 && (this.glowT = (this.glowT || 0) - dt) <= 0) { this.glowT = 0.14; const c = B.chest, k = 0.5 + 0.5 * Math.sin(this.t * 5); g.fx.glow(c.x, c.y, c.z, B.R * (0.7 + 0.5 * k), 0.16, down ? 0xb8ff9a : 0xff5a3a, 1.2 + k); if (down) g.fx.sparks(c.x, c.y, c.z, Math.min(3, B.R * 0.2), 3, 0xb8ff9a); }
     }
@@ -101,11 +102,11 @@ export class Fission {
     this.bar();
   }
   onDown() {
-    const g = this.g, B = this.boss;
+    const g = this.g, B = this.boss, vo = this.story && this.story.vo; if (vo) { vo.event('ferrox:down'); if (this.phase >= 3) vo.event('rivaldown'); }   /* STORY:voice */
     if (this.phase >= 3) { B.downed = Math.max(B.downed, BOSS.downLong); B.stun = Math.max(B.stun, 1); if (g.hud && g.hud.toast) g.hud.toast('REACTOR EXPOSED', 'It is down. Charge your atomic breath and hit it!', 'tier'); g.fx.ring(B.x, B.y + 0.4 * B.R, B.z, B.R * 5, 0xb8ff9a, 1.2); if (g.audio) g.audio.play('levelup', null, null, 0.6); }
   }
   onUp() {
-    const B = this.boss; if (this.phase >= 3) return; this.phase++;
+    const B = this.boss, vo = this.story && this.story.vo; if (this.phase >= 3) { if (vo) vo.event('ferrox:up'); return; } this.phase++; if (vo) vo.event(this.phase === 2 ? 'ferrox:phase2' : 'ferrox:phase3');   /* STORY:voice */
     if (this.phase === 2) { B.lvl.roar = 1; B.cd.roar = 7; B.speedMul *= 1.1; this.beat('OVERHEATING', 'Its armour is cracking. Now it charges its own atomic breath.'); }
     else { B.lvl.roar = 2; B.speedMul *= 1.06; this.beat('REACTOR EXPOSED', 'Knock it down once more, then hit it with your atomic breath.'); }
   }
