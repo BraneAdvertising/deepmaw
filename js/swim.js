@@ -50,11 +50,11 @@ export class Swimmer {
   }
   leave(m) { if (this.on || this.sub || this.depthK > 0) { this.on = false; this.sub = false; m.subm = false; this.depthK = 0; this.lastSub = false; } this.pitch = damp(this.pitch, 0, 6, 1 / 30); m.speedMul = this.base; }
   /** burst up and forward out of the water */
-  lunge() {
+  lunge(push = 1) {
     const m = this.m, R = m.R, g = this.g; if (this.lunging || this.lungeCd > 0 || !this.on || m.stun > 0 || m.intro > 0) return false;
     this.lunging = true; this.apex = false; this.lungeCd = 2.4; this.lungeN++; this.grabbed = 0; this.dive = false; this.depthK = 0; this.sub = false; m.subm = false; this.lastSub = false;
-    this.G = 6 * R + 20; const h = Math.max(0.7 * R, SEA + 0.45 * R - m.y); m.vy = Math.sqrt(2 * this.G * h);
-    const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); m.kx += fx * R * 5.5; m.kz += fz * R * 5.5; m.dashT = Math.max(m.dashT || 0, 0.45);
+    this.G = 8 * R + 20; const h = Math.max(0.7 * R, SEA + 0.45 * R - m.y); m.vy = Math.sqrt(2 * this.G * h);
+    const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); m.kx += fx * R * 5.5 * push; m.kz += fz * R * 5.5 * push; m.dashT = Math.max(m.dashT || 0, 0.45);
     if (g.waterfx) g.waterfx.splash(m.x + fx * 0.8 * R, m.z + fz * 0.8 * R, R * 1.1, 1.3);
     g.sfx('roar', m.x, m.z, 0.9, R, m); if (m.isPlayer && g.fx) g.fx.addShake(0.5);
     return true;
@@ -79,8 +79,8 @@ export class Swimmer {
     for (const o of g.monsters) {
       if (o === m || !o.alive || o.intro > 0 || o.swallowed || o.human) continue; const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz); if (d > 1.9 * R + 0.8 * o.R) continue;
       if ((dx * fx + dz * fz) / (d || 1) < 0.1) continue;
-      if (m.R >= SWALLOW * o.R && !o.subm) { g.swallow(m, o); continue; }
-      o.hurt(m, 0.06 * Math.min(m.mass, o.mass * 2), 'ram', dx, dz); o.stunFor(1.2); o.kx += dx / (d || 1) * R * 3; o.kz += dz / (d || 1) * R * 3;
+      if (this.player && m.R >= SWALLOW * o.R && !o.subm) { g.swallow(m, o); continue; }   /* the hero's ambush swallows a small rival whole; an AI's lunge only rams */
+      o.hurt(m, 0.06 * Math.min(m.mass, o.mass * 2), 'ram', dx, dz); o.stunFor(1.2); const kb = this.player ? 3 : 6; o.kx += dx / (d || 1) * R * kb; o.kz += dz / (d || 1) * R * kb;   /* an AI's strike throws the hero clear: a beating and a chance to dive, not a death */
       if (o.swim) { o.swim.dive = false; o.swim.lunging = false; }
       { g.fx.flash(o.chest.x, o.chest.y, o.chest.z, R, 0xe8fbff); g.sfx('hit', o.x, o.z, 1, R); g.sfx('thud', o.x, o.z, 1, R); if (m.isPlayer || o.isPlayer) g.fx.addShake(0.9); }
       if (this.onStrike) this.onStrike('ram', o);
@@ -104,6 +104,7 @@ export class Swimmer {
 const UW_CSS = `#uw-tint{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at 50% 38%,rgba(70,190,200,.10) 0%,rgba(10,70,90,.28) 55%,rgba(2,22,34,.72) 100%)}
 #uw-tint.on{opacity:1}#uw-tint i{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(rgba(180,245,250,.16),rgba(180,245,250,0))}`;
 
+const SKY_U = ['uTop', 'uHor', 'uGround', 'uSunCol', 'uCloudCol', 'uFogCol', 'uStars', 'uCloud'];
 export class UnderView {
   constructor(g, o = {}) {
     this.g = g; this.under = false; this.k = 0; this.camK = 0; this.night = !!o.night; this.fogCol = new THREE.Color(this.night ? 0x062a36 : 0x0f5866); this.bubT = 0;
@@ -132,9 +133,10 @@ export class UnderView {
   }
   fog() {
     const g = this.g, sc = g.scene, f = sc.fog, cam = g.camera; if (!f || !cam) return; const under = cam.position.y < SEA - 0.01;
-    if (under && !this.saved) { this.saved = { c: f.color.clone(), bg: sc.background && sc.background.isColor ? sc.background.clone() : null }; }
-    if (under) { const P = g.player, R = P ? P.R : 10; f.color.copy(this.fogCol); f.density = 1.4 / (9 * R + 30); if (this.saved && this.saved.bg) sc.background.copy(this.fogCol); }
-    else if (this.saved) { f.color.copy(this.saved.c); if (this.saved.bg && sc.background && sc.background.isColor) sc.background.copy(this.saved.bg); this.saved = null; }
+    const sky = g.world && g.world.skyMat && g.world.skyMat.uniforms;
+    if (under && !this.saved) { this.saved = { c: f.color.clone(), bg: sc.background && sc.background.isColor ? sc.background.clone() : null, sky: {} }; if (sky) for (const k of SKY_U) if (sky[k]) this.saved.sky[k] = sky[k].value && sky[k].value.isColor ? sky[k].value.clone() : sky[k].value; }
+    if (under) { const P = g.player, R = P ? P.R : 10; f.color.copy(this.fogCol); f.density = 1.4 / (9 * R + 30); if (this.saved && this.saved.bg) sc.background.copy(this.fogCol); if (sky) for (const k of SKY_U) if (sky[k]) { if (sky[k].value && sky[k].value.isColor) sky[k].value.copy(this.fogCol); else sky[k].value = 0; } }   /* the sky behind the sea bed's far edge is water too */
+    else if (this.saved) this.restore();
     this.ceil.visible = under; if (under) { const s = Math.max(4000, 40 * (g.player ? g.player.R : 10)); this.ceil.scale.set(s, 1, s); this.ceil.position.set(cam.position.x, SEA - 0.01, cam.position.z); }
     if (under !== this.wasUnder) { this.wasUnder = under; if (this.el) this.el.classList.toggle('on', under); this.muffle(under); }
   }
@@ -148,9 +150,13 @@ export class UnderView {
   /** a low-pass on the whole mix while the lens is under water */
   audioIn() { const a = this.g.audio; try { if (!a || !a.ctx || !a.clip || !a.master) return; const lp = a.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.4; a.clip.disconnect(a.master); a.clip.connect(lp); lp.connect(a.master); this.lp = lp; } catch (e) { this.lp = null; } }
   muffle(on) { const a = this.g.audio, lp = this.lp; if (!lp || !a.ctx) return; try { lp.frequency.setTargetAtTime(on ? 520 : 20000, a.ctx.currentTime, on ? 0.06 : 0.15); } catch (e) { /* closed */ } }
+  restore() {
+    const g = this.g, sc = g.scene, S = this.saved; if (!S) return; this.saved = null; if (sc.fog) sc.fog.color.copy(S.c); if (S.bg && sc.background && sc.background.isColor) sc.background.copy(S.bg);
+    const sky = g.world && g.world.skyMat && g.world.skyMat.uniforms; if (sky) for (const k in S.sky) { if (!sky[k]) continue; if (S.sky[k] && S.sky[k].isColor) sky[k].value.copy(S.sky[k]); else sky[k].value = S.sky[k]; }
+  }
   dispose() {
     const g = this.g; delete g.updateCamera; if (this.w) delete this.w.setFog;
-    if (this.saved && g.scene.fog) { g.scene.fog.color.copy(this.saved.c); if (this.saved.bg && g.scene.background && g.scene.background.isColor) g.scene.background.copy(this.saved.bg); this.saved = null; }
+    this.restore();
     if (this.ceil.parent) this.ceil.parent.remove(this.ceil); this.ceil.geometry.dispose(); this.ceil.material.dispose(); if (this.el) this.el.classList.remove('on');
     const a = g.audio, lp = this.lp; if (lp) { try { a.clip.disconnect(lp); lp.disconnect(); a.clip.connect(a.master); } catch (e) { /* closed */ } this.lp = null; }
   }

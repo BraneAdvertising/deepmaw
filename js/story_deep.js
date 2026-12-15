@@ -26,7 +26,7 @@ export class Deep {
     h.name = 'PROTO FERROX'; h.growth = 0; h.x = Math.cos(th) * r; h.z = Math.sin(th) * r; h.intro = 0; h.vx = h.vz = 0; h.yaw = Math.atan2(P.x - h.x, P.z - h.z);
     try { h.y = h.ground(h.x, h.z, 0); } catch (e) { h.y = 0; } h.startPos = { x: h.x, z: h.z }; h.updateMouth(); h.applyTransform();
     const M = h.model; if (M) { M.group.visible = true; M.suppressEvolve = true; const sm = M.setM; M.setM = (m, f) => sm(Math.min(m, 1.12), f); M.setM(1.12, true); }   /* the unfinished Proto Mk-I body, scaled up past the hero */
-    this.hsw = new Swimmer(h, g, { onStrike: (k, x) => { if (k === 'ram' && x === P) this.feed('PROTO FERROX struck from the water!'); } });
+    this.hsw = new Swimmer(h, g, { onStrike: (k, x) => { if (k === 'ram' && x === P) { this.struck = (this.struck || 0) + 1; this.feed('PROTO FERROX struck from the water!'); } } });
     h.brain = new Hunter(h, g, this);
   }
   // ------------------------------------------------------------------ prey in the water: small boats and whales a hidden hero can ambush
@@ -65,7 +65,7 @@ export class Deep {
     const g = this.g, P = g.player, s = this.sw; if (!P) return '';
     const pad = typeof document !== 'undefined' && document.body.classList.contains('pad'), touch = typeof document !== 'undefined' && document.body.classList.contains('touch'), key = touch ? 'DIVE' : pad ? 'D-pad ↓' : 'C';
     const st = s.lunging ? 'Striking!' : s.sub ? 'Submerged · <b style="color:#1f7a8c">HIDDEN</b>' : s.on ? (s.dive ? 'Diving… (too shallow to hide)' : 'Swimming') : 'On land';
-    const hb = this.h && this.h.brain, hs = !this.h || !this.h.alive ? '' : hb.st === 'chase' ? '<b style="color:#c0392b">FERROX is hunting you!</b>' : hb.st === 'search' ? `FERROX searching ${hb.lurk ? '(lurking under water)' : ''}` : 'FERROX patrols the coast';
+    const hb = this.h && this.h.brain instanceof Hunter ? this.h.brain : null, hs = !hb || !this.h.alive ? '' : hb.st === 'chase' ? '<b style="color:#c0392b">FERROX is hunting you!</b>' : hb.st === 'search' ? `FERROX searching ${hb.lurk ? '(lurking under water)' : ''}` : 'FERROX patrols the coast';
     const d = this.h && this.h.alive ? Math.round(Math.hypot(this.h.x - P.x, this.h.z - P.z)) : 0;
     const ping = hb && g.t - hb.pingAt < 1.2 ? ' · <b>PING</b>' : '';
     return `<div class="g" style="margin-top:7px;border-top:2px dashed #23243a33;padding-top:6px"><i>≈</i><span>${st}</span><b>${key}</b></div>` + (hs ? `<div class="g"><i>⚠</i><span>${hs}${ping}</span><b>${d} m</b></div>` : '');
@@ -74,9 +74,9 @@ export class Deep {
   reveal() {
     const g = this.g, h = this.h; if (!g.cine || !h || !h.alive) return;
     const shots = [
-      { dur: 2.6, blend: 0.5, ease: 'sine', timeScale: 0.5, occlude: false, cam: { from: { at: 'proto', orbit: [0.5, 3.4, 0.5], look: { at: 'proto', off: [0, 1.4, 0] }, fov: 40 }, to: { at: 'proto', orbit: [0.25, 2.6, 0.35], look: { at: 'proto', off: [0, 1.5, 0] }, fov: 38 } },
+      { dur: 2.6, blend: 0, ease: 'sine', timeScale: 0.5, occlude: false, cam: { from: { at: 'proto', orbit: [0.5, 3.4, 0.5], look: { at: 'proto', off: [0, 1.4, 0] }, fov: 40 }, to: { at: 'proto', orbit: [0.25, 2.6, 0.35], look: { at: 'proto', off: [0, 1.5, 0] }, fov: 38 } },
         on: [{ t: 0.2, do: 'roar', who: 'proto' }, { t: 0.3, do: 'card', title: 'PROTO FERROX', sub: 'it followed you to the coast', dur: 2.2, style: 'bitter' }, { t: 0.4, do: 'fn', fn: () => this.servo(h, 1) }] },
-      { dur: 2.6, blend: 0.6, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 5, 1.2], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 }, to: { at: 'hero', orbit: [0.4, 4.2, 0.6], look: { at: 'hero', off: [0, 0.5, 0] }, fov: 44 } },
+      { dur: 2.6, blend: 0, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 5, 1.2], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 }, to: { at: 'hero', orbit: [0.4, 4.2, 0.6], look: { at: 'hero', off: [0, 0.5, 0] }, fov: 44 } },
         on: [{ t: 0.2, do: 'caption', text: 'It is bigger than you. The deep is yours: hide under the surface, strike from below.', dur: 2.3 }] },
     ];
     g.cine.play({ id: 'deep-reveal', letterbox: true, skippable: true, skipAfter: 0.3, shots }, { actors: { hero: g.player, proto: h } });
@@ -112,7 +112,7 @@ class Hunter {
       sw && (sw.base = 0.62); const lead = clamp(d / 60, 0, 1.2); this.go(P.x + P.vx * lead, P.z + P.vz * lead, 1);
       const dot = (dx * Math.sin(m.yaw) + dz * Math.cos(m.yaw)) / (d || 1);
       if (d < 1.7 * R + 0.7 * P.R && dot > 0.35) m.in.bite = true;
-      if (sw && sw.on && !P.subm && d < 3.4 * R && d > 1.2 * R && dot > 0.6 && sw.lungeCd <= 0 && !P.air) sw.lunge();   /* out of the water at a swimmer within reach */
+      if (sw && sw.on && !P.subm && d < 3.4 * R && d > 1.2 * R && dot > 0.6 && sw.lungeCd <= 0 && !P.air && sw.lunge(0.55)) { this.recT = 2; this.deep.servo(m, 1); }   /* out of the water at a swimmer within reach, then it stands a moment, recovering */
     } else if (this.st === 'search') {
       this.searchT -= dt; sw && (sw.base = 0.5); const L = this.last || { x: m.x, z: m.z }, dl = Math.hypot(L.x - m.x, L.z - m.z);
       if (dl > 1.6 * R) this.go(L.x, L.z, 1); else { this.orb += dt * 0.25; const r = 2.4 * R; this.go(L.x + Math.cos(this.orb) * r, L.z + Math.sin(this.orb) * r, 0.55); }
@@ -125,6 +125,7 @@ class Hunter {
       const pt = this.coastPt(ah + step, 60); this.go(pt.x, pt.z, Math.abs(step) < 0.02 ? 0.25 : 1);
       if (W.heightAt(m.x, m.z) < -0.5 * R) { const back = this.coastPt(ah, 80); this.go(back.x, back.z, 1); }
     }
+    if (this.recT > 0) { this.recT -= dt; m.in.x = m.in.z = 0; m.in.bite = false; }
     // stuck: something big in the way -> step sideways for a moment
     this.stuckT += dt; if (this.stuckT > 2) { this.stuckT = 0; const mv = Math.hypot(m.x - this.lp.x, m.z - this.lp.z); this.lp = { x: m.x, z: m.z }; if (mv < 0.3 * R && Math.hypot(m.in.x, m.in.z) > 0.3) this.unT = 1.2; }
     if (this.unT > 0) { this.unT -= dt; const a = Math.atan2(m.in.x, m.in.z) + 1.2; m.in.x = Math.sin(a); m.in.z = Math.cos(a); }
