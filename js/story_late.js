@@ -6,6 +6,7 @@
    Size goals latch: after a re-base R drops back to the new tier's start size, so "grow to X" is read from the tier as well as from R.
    Story (js/story.js) creates a LateEarth for these chapters and calls begin / tick / outro / dispose. */
 import { dispH, fmtDispLen, TIERS } from './scale.js';
+import { rToMass, massToR } from './util.js';
 
 const LATE_IDS = ['titans', 'isles', 'world'];
 export const isLate = (ch) => !!ch && LATE_IDS.includes(ch.id);
@@ -19,7 +20,8 @@ export const heroKills = (g) => { const P = g.player; if (!P) return 0; let n = 
 function sizeGoal(id, R, t, text) {
   return { id, text: text || `Grow to ${hgt(R, t)}`, fn: (st) => {
     const g = st.g, P = g.player, L = st.late, key = 'sz_' + id; if (!P) return { ok: false, txt: '' };
-    if (g.tier > t || (L && L.got[key])) { if (L) L.got[key] = true; return { ok: true, txt: '' }; }
+    if ((L && L.got[key]) || (g.tier > t && (!L || L.since > 0.8))) { if (L) L.got[key] = true; return { ok: true, txt: '' }; }   /* a moment after the re-base, so the closing scene does not start in the swap frame */
+    if (g.tier > t) return { ok: false, txt: '' };
     if (g.tier < t) return { ok: false, txt: '' };
     if (P.R >= R) return { ok: false, txt: 'rising…' };   /* the re-base into the next tier ends this goal */
     return { ok: false, txt: Math.round(Math.min(1, P.R / R) * 100) + '%' };
@@ -54,12 +56,35 @@ export const LATE = {
 const sm = (u) => u * u * (3 - 2 * u);
 export class LateEarth {
   constructor(story) {
-    this.st = story; this.g = story.g; this.id = story.ch.id; this.got = {}; this.left = false; this.toasted = {}; this.saved = [];
+    this.st = story; this.g = story.g; this.id = story.ch.id; this.got = {}; this.left = false; this.toasted = {}; this.saved = []; this.since = 99;
     const sc = this.g.scale;
     if (this.id === 'world' && sc) {   /* the hand-off into the solar system waits for a dead rival (instance override; dispose() removes it) */
       const proto = Object.getPrototypeOf(sc).canAscend; this.sc = sc;
       sc.canAscend = () => proto.call(sc) && (this.g.tier !== 3 || killGoal.fn(this.st).ok);
     }
+    if ((this.g.cfg.startTier | 0) > 0) this.spread(); this.tier = this.g.tier;
+  }
+  /** chapter 10: the rivals follow the hero up the ladder. After a re-base a rival that fell far behind is lifted to ~0.6 of the hero's size and put back on the map */
+  follow(minK = 0.45, why) {
+    const g = this.g, P = g.player; if (!P) return; let n = 0; const up = [];
+    for (const m of rivals(g)) {
+      if (!m.alive || m.swallowed || m.R >= minK * P.R) continue; const Rn = Math.max(minK + 0.1, 0.55 + 0.08 * n++) * P.R, ms = rToMass(Rn); up.push(m);
+      m.mass = ms; m.massTarget = Math.max(m.massTarget, ms); m.startMass = Math.min(m.startMass, ms); m.R = massToR(ms); m.peakR = Math.max(m.peakR || 0, m.R); m.anim.R = m.R; m.leftBehind = false; m.toy = null; m.lastTier = m.tierOf(m.R); m._prevR = m.R; m.invuln = Math.max(m.invuln || 0, 2);
+      if (m.brain) { const b = m.brain; b.goal = null; b.goalT = 0; b.tgt = null; b.rival = null; if (b.bl) b.bl.clear(); b.elig = []; b.eligTier = -99; }
+      if (m.updateMouth) m.updateMouth();
+    }
+    if (n) { this.spread(up, why ? 6 : 20); if (g.hud && g.hud.toast) g.hud.toast(why ? `${up[0].name} FOLLOWS YOU` : 'THEY FOLLOWED YOU', why || 'The rivals grew up with the world', 'tier'); }
+  }
+  /** a direct start in a tier world puts every monster a few metres apart on the home island: the rivals start on other land, 20-45 R away */
+  spread(list, d0 = 20) {
+    const g = this.g, P = g.player, w = g.world; if (!P || !w) return; const rs = list || alive(g), a0 = P.yaw + Math.PI;
+    rs.forEach((m, i) => {
+      let best = null; const base = a0 + (i - (rs.length - 1) / 2) * 1.9;
+      for (let k = 0; k < 48 && !best; k++) { const a = base + (k % 8 - 3.5) * 0.18, d = (d0 + 3 * Math.floor(k / 8)) * P.R, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; let land = false; try { land = w.isLand ? w.isLand(x, z) : w.heightAt(x, z) > 0.2; } catch (e) { /* none */ } if (land) best = { x, z }; }
+      if (!best) best = { x: P.x + Math.sin(base) * (d0 + 5) * P.R, z: P.z + Math.cos(base) * (d0 + 5) * P.R };
+      m.x = best.x; m.z = best.z; let y = 0; try { y = w.heightAt(m.x, m.z); } catch (e) { /* flat */ } m.y = m.groundY = Math.max(y, -0.72 * m.R); m.yaw = Math.atan2(P.x - m.x, P.z - m.z); m.startPos = { x: m.x, z: m.z };
+      if (m.brain) m.brain.lastPos = { x: m.x, z: m.z }; if (m.applyTransform) m.applyTransform();
+    });
   }
   /** after the chapter card: the rivals introduce themselves (chapters 9 and 11) */
   begin(cardPromise) {
@@ -82,7 +107,9 @@ export class LateEarth {
   tick(dt) {
     const st = this.st, g = this.g; if (st.done || g.ended) return;
     for (const gl of st.ch.goals) if (gl.fn && !this.toasted[gl.id] && gl.fn(st).ok) { this.toasted[gl.id] = true; if (gl.id !== 'leave') st.toast(gl); }
-    if (this.id === 'world' && !this.left && g.tier >= 4) this.left = true;   /* the hand-off happened: the outro is the step-off scene */
+    if (g.tier !== this.tier) { this.tier = g.tier; this.since = 0; if (this.id === 'isles') this.follow(); } this.since += dt;
+    if (this.id === 'world' && !this.left && g.tier >= 4 && this.since > 0.8) this.left = true;
+    if (this.id === 'world' && g.tier === 3 && !this.lifted && g.player && g.player.R >= 22 && heroKills(g) >= 1) { this.lifted = true; this.follow(0.7, 'to the edge of the world'); }   /* the last rival comes along to the hand-off (else the re-base leaves it behind) */   /* the hand-off happened: the outro is the step-off scene */
     if (this.id === 'world' && g.tier === 3 && g.player && g.player.R >= 30 && !killGoal.fn(st).ok) { this.holdT = (this.holdT || 0) - dt; if (this.holdT <= 0 && g.hud && g.hud.toast) { this.holdT = 12; g.hud.toast('THE EARTH HOLDS YOU', 'Kill a rival before you can leave', 'tier'); } }
   }
   /** the chapter's closing scene (Story.outro asks here first); null = the default "chapter complete" scene */
