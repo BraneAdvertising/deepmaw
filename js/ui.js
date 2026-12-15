@@ -110,13 +110,13 @@ export class HUD {
     this.muteEl = $('p-mute');
   }
   /* STORY: the story object is made after reset(), so game.begin() calls this again once it exists (or is gone) */
-  banner(g) { put($('h-mode'), g.cfg.story && g.story && g.story.ch ? `CHAPTER ${g.story.ch.n} · ${g.story.ch.title}` : { duel: 'DUEL', solo: 'SOLO FEAST', free: 'FREE PLAY', survival: 'SURVIVAL' }[g.cfg.mode] || ''); }
+  modeLabel(g) { put($('h-mode'), g.cfg.story && g.story && g.story.ch ? `CHAPTER ${g.story.ch.n} · ${g.story.ch.title}` : { duel: 'DUEL', solo: 'SOLO FEAST', free: 'FREE PLAY', survival: 'SURVIVAL' }[g.cfg.mode] || ''); }
   reset(g) {
     this.game = g; this.hintT = 0; this.clock = 0; $('h-feed').innerHTML = ''; $('h-toast').innerHTML = ''; this.rows = {}; $('h-versus').innerHTML = ''; this.lastLvl = {}; this._rects = null;
     for (const id of ORDER) { const s = this.slots[id]; s.el._c = null; s.el.className = 'slot locked'; s.was = false; s.cdn._t = null; s.cdn.textContent = ''; }
     this.root.style.setProperty('--acc', g.player.pal.ui); this.root.classList.remove('low', 'stage-pop'); this.rgL = -1;
     this.stage = -1; this.setStage(stageOf(g, g.player), true); this.setForm(g.player);
-    this.banner(g);
+    this.modeLabel(g);
     survUi(g.cfg.mode === 'survival');
     // widgets: the hero, then one per rival
     this.foes.innerHTML = ''; this.ws = [this.me]; this.bindW(this.me, g.player); let n = 0;
