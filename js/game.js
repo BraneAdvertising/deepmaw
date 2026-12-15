@@ -30,6 +30,8 @@ import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, f
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
 import { dangerLevel } from './reactions.js';
+import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
+import { Endings, registerActions, shownPct, worldDone } from './endings.js';   // ---- CINE ---- match endings + survival evacuation
 
 const GRADE = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
@@ -83,7 +85,7 @@ export class Game {
     this.attract = false; this.fade = 1; this.fadeTarget = 1; this.projectiles = []; this.swallowAnims = []; this.milList = []; this.milT = 3;
     this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 };
     this.world = null; this.city = null; this.ents = null; this.fx = null; this.destroy = null; this.testHooks();
-    this.tier = 0; this.tierDef = TIERS[0]; this.zoomK = 1; this.scale = new TierRuntime(this); // ---- SCALE ---- ascension state: g.tier (public), g.tierDef, g.scale (TierRuntime)
+    this.tier = 0; this.tierDef = TIERS[0]; this.zoomK = 1; this.scale = new TierRuntime(this); this.cine = new Cine(this); this.endings = new Endings(this); registerActions(this.cine, this.endings); this.sessionId = 0; /* ---- CINE ---- */ // ---- SCALE ---- ascension state: g.tier (public), g.tierDef, g.scale (TierRuntime)
     this.initPerf(); this.setupComposer(); this.bindInput(); this.setupGovernor(); this.applySize(); this.bindPerfEvents();
     this.lastTs = 0; this.raf = (ts) => this.frame(ts); requestAnimationFrame(this.raf);
   }
@@ -136,7 +138,7 @@ export class Game {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
       if (this.state === 'play' && gameKeys.has(e.code)) e.preventDefault();
       if (e.repeat) return; this.keys[e.code] = true;
-      if (this.state === 'play' && !this.paused && this.player && this.player.alive) {
+      if (this.state === 'play' && !this.paused && this.player && this.player.alive && !(this.cine && this.cine.active) /* ---- CINE ---- */) {
         const p = this.player;
         if (e.code === 'KeyQ') p.cast('roar'); else if (e.code === 'KeyE') p.cast('whirl'); else if (e.code === 'Space') p.cast('stomp'); else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') p.cast('dash'); else if (e.code === 'KeyJ') p.in.bite = true;
       }
@@ -154,7 +156,7 @@ export class Game {
     document.addEventListener('pointerlockerror', () => { this.lockFail = true; this.mouse.locked = false; });
     cv.addEventListener('mousedown', (e) => {
       if (this.touchMode) return; // touch devices drive the game through js/touch.js pointer events
-      if (this.state !== 'play') return; this.mouse.down |= 1 << e.button; this.mouse.moved = 0; this.mouse.drag = false;
+      if (this.state !== 'play' || (this.cine && this.cine.active) /* ---- CINE ---- */) return; this.mouse.down |= 1 << e.button; this.mouse.moved = 0; this.mouse.drag = false;
       if (this.paused) return; if (!this.mouse.locked && !this.lockFail) this.requestLock();
       if (this.mouse.locked && e.button === 0 && this.player) this.player.in.bite = true;
     });
@@ -174,7 +176,7 @@ export class Game {
   }
   requestLock() { if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
   setPaused(p) {
-    if (this.state !== 'play') return; this.paused = p; this.hud.showPause(p); if (this.audio && this.audio.sfxLevel) this.audio.sfxLevel(p); if (p) { if (this.touch) this.touch.clear(); try { document.exitPointerLock(); } catch (e) {} this.audio.loop('breath', false); } else { this.lockFail = false; this.audio.resume(); }
+    if (this.state !== 'play') return; if (p && this.cine && this.cine.active) return; /* ---- CINE ---- no pause menu over a cut-scene (Escape skips it) */ this.paused = p; this.hud.showPause(p); if (this.audio && this.audio.sfxLevel) this.audio.sfxLevel(p); if (p) { if (this.touch) this.touch.clear(); try { document.exitPointerLock(); } catch (e) {} this.audio.loop('breath', false); } else { this.lockFail = false; this.audio.resume(); }
   }
 
   // ------------------------------------------------------------------
@@ -275,7 +277,7 @@ export class Game {
   resetSession(cfg) {
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
-    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = [];
+    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
       const ang = this.spawnAngles[i], sR0 = cfg.startR ?? START_R, r = W.coastR(ang) - 2.5 + 62.5 * Math.pow(skR(sR0), 1.5) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
@@ -507,6 +509,7 @@ export class Game {
   step(dt) {
     // ---- SCALE ---- ascension: the game clock slows during the cinematic, the runtime runs on real dt and (between steps, before anything caches world refs) may swap the tier
     const rdt = dt; if (this.scale.cin) dt *= this.scale.timeScale; this.scale.update(rdt);
+    if (this.cine && this.cine.active) { this.cine.update(rdt); dt *= this.cine.timeScale; } // ---- CINE ---- the cut-scene clock runs on real time; the world runs at the scene's time scale (slow motion)
     this.t += dt; this.elapsed += dt; const P = this.player, mons = this.monsters;
     // input
     if (this.net) this.net.preStep(dt);
@@ -522,6 +525,7 @@ export class Game {
       this.camYaw -= ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.9; this.camPitch = clamp(this.camPitch + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * dt * 1.2, 0.05, 1.35);
     }
     if (this.scale.cin && P) { P.in.x = P.in.z = 0; P.in.breath = false; P.in.bite = false; } // ---- SCALE ---- input is locked while ascending
+    if (this.cine && this.cine.active) this.cine.input(P); // ---- CINE ---- input is locked during a cut-scene (the scene may steer the hero)
     if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028, 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
@@ -555,6 +559,7 @@ export class Game {
       this.audio.airraid(!!b && this.state === 'play', b ? b.x : 0, b ? b.z : 0); }
     this.pushScene(); // SOCIAL: music stage from the hero's size, danger = engaged military / incoming fire / rival
     // mode logic
+    if (this.endings) this.endings.tick(this, dt); // ---- CINE ---- finale pre-triggers (the last swallow plays in slow motion), survival evacuation, scene fx
     this.checkEnd(dt);
     this.hud.update(this, dt);
   }
@@ -572,7 +577,7 @@ export class Game {
     this.audio.setListener(cam.position.x, cam.position.z, 0, 5);
   }
   updateCamera(dt, still) {
-    const P = this.player, cam = this.camera; if (!P) return; const R = P.R; const f = P.alive ? P : (this.liveMons()[0] || P);
+    const P = this.player, cam = this.camera; if (!P) return; if (this.cine && this.cine.active && this.cine.camera(cam, dt)) return; /* ---- CINE ---- the cut-scene owns the camera */ const R = P.R; const f = P.alive ? P : (this.liveMons()[0] || P);
     const sk = skU(R), U = UNIT.u, distBase = (4.8 * R + 5.5 * sk) * this.zoom * (this.camK || 1) * (P.human ? 0.62 : 1) /* SURVIVAL: a person is filmed from closer */ * (1 + 0.15 * smoothstep(0, 1, P.anim.breath));
     this.camDist = damp(this.camDist || distBase, distBase, 3, dt);
     const F = this.hud.feel; if (F) { F.update(this, dt, still); this.camDist = F.camDist(F.frame(R), distBase / (4.8 * R + 5.5 * sk), dt); } // Katamari-feel layer: kick spring + toast/combo clocks; rate-limited steady zoom x (user zoom, breath, any camK) taken from distBase, see feel.js
@@ -607,7 +612,7 @@ export class Game {
     if (cfg.mode === 'survival') {   /* SURVIVAL: outlast the clock */
       if (this.timeLeft !== Infinity) this.timeLeft -= dt;
       if (!P.alive && !this.swallowAnims.length) return this.end('defeat', P.deathMsg || 'You were swallowed whole.');
-      if (this.timeLeft <= 0 && P.alive && !P.dead) { const n = this.monsters.filter((m) => m.alive && m !== P).length; return this.end('victory', n ? `You outlasted ${n === 1 ? 'the monster' : n + ' monsters'}.` : 'You outlasted every monster.'); }
+      if (this.timeLeft <= 0 && P.alive && !P.dead) { if (this.endings && this.endings.evac(this)) return; /* ---- CINE ---- the clock ran out: the rescue helicopter comes (js/evac.js ends the match) */ const n = this.monsters.filter((m) => m.alive && m !== P).length; return this.end('victory', n ? `You outlasted ${n === 1 ? 'the monster' : n + ' monsters'}.` : 'You outlasted every monster.'); }
       return;
     }
     const alive = this.monsters.filter((m) => m.alive && m !== P);
@@ -618,14 +623,22 @@ export class Game {
       if (cfg.mode === 'solo' || !(cfg.rivals || []).length) return this.end('time', "Time's up!");
       const best = this.monsters.filter((m) => m.alive).sort((a, b) => b.mass - a.mass)[0]; return this.end(best === P ? 'victory' : 'defeat', best === P ? "Time's up — you are the largest monster." : `Time's up — ${best.name} is larger.`);
     }
-    if (this.worldPct() >= 0.90 && cfg.mode === 'solo' && this.tier >= this.scale.last) return this.end('victory', this.scale.winMsg()); // ---- SCALE ---- Solo is won at the final reachable tier (classic: 'The city has been devoured.')
+    if (worldDone(this)) return this.end('victory', this.scale.winMsg()); /* ---- CINE ---- endings.js worldDone: Solo at 90 % of the final tier; Solo / Free Play in the universe stage at a real 90 % (shown as 100 %) */ // ---- SCALE ---- Solo is won at the final reachable tier (classic: 'The city has been devoured.')
   }
   worldPct() { return clamp(this.eatenMass / this.progMass, 0, 1); }
+  worldPctShown() { return shownPct(this, this.worldPct()); } // ---- CINE ---- what the HUD / end screen show (the universe stage reads a real 90 % as 100 %)
   end(kind, msg) {
-    if (this.ended) return; if (this.net && this.net.guest && !this.net.allowEnd) return; this.ended = true; this.state = 'end'; const P = this.player; this.audio.loop('breath', false); this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
+    if (this.ended) return; if (this.net && this.net.guest && !this.net.allowEnd) return; this.ended = true; this.endT = this.elapsed; this.audio.loop('breath', false);
+    // ---- CINE ---- a short ending scene plays first (the world keeps running in state 'play'); the end screen follows when it ends or is skipped
+    let cut = null; try { cut = this.endings ? this.endings.onEnd(this, kind, msg) : null; } catch (e) { console.error('ending', e); cut = null; }
+    if (cut) { const sid = this.sessionId, go = () => { if (this.sessionId === sid && this.ended && this.state === 'play') this.endScreen(kind, msg, true); }; cut.then(go, go); return; }
+    this.endScreen(kind, msg, false);
+  }
+  endScreen(kind, msg, filmed) {
+    this.state = 'end'; const P = this.player; if (!filmed) this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
     try { document.exitPointerLock(); } catch (e) {}
-    const res = { kind, msg, mode: this.cfg.mode, time: this.elapsed, size: P.R, peak: P.peakR, mass: P.mass, pct: this.worldPct(), items: this.stats.items, bldgs: this.stats.bldgs, kills: P.kills, score: Math.round(P.score), abilities: Object.entries(P.lvl).filter(([k, v]) => v > 0).map(([k, v]) => ABIL[k].name + ' ' + roman[v]) };
-    if (P.human) { const ms = this.monsters.filter((m) => m !== P); res.surv = { left: ms.filter((m) => m.alive).length, n: ms.length, big: Math.max(0, ...ms.map((m) => m.peakR || m.R)), bigName: (ms.slice().sort((a, b) => (b.peakR || b.R) - (a.peakR || a.R))[0] || {}).name || '', dist: P.dist || 0, close: P.close || 0, swallowed: !!P.swallowed, timer: this.cfg.timer }; }   /* SURVIVAL: end-screen numbers */
+    const res = { kind, msg, mode: this.cfg.mode, time: this.endT ?? this.elapsed, size: P.R, peak: P.peakR, mass: P.mass, pct: this.worldPctShown(), items: this.stats.items, bldgs: this.stats.bldgs, kills: P.kills, score: Math.round(P.score), abilities: Object.entries(P.lvl).filter(([k, v]) => v > 0).map(([k, v]) => ABIL[k].name + ' ' + roman[v]) };
+    if (P.human) { const ms = this.monsters.filter((m) => m !== P); res.surv = { left: ms.filter((m) => m.alive).length, n: ms.length, big: Math.max(0, ...ms.map((m) => m.peakR || m.R)), bigName: (ms.slice().sort((a, b) => (b.peakR || b.R) - (a.peakR || a.R))[0] || {}).name || '', dist: P.dist || 0, close: P.close || 0, swallowed: !!P.swallowed, timer: this.cfg.timer, evac: this.evac ? this.evac.result || 'eaten' : '' }; }   /* SURVIVAL: end-screen numbers */
     res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);

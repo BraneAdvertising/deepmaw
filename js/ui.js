@@ -148,7 +148,7 @@ export class HUD {
     const u = Math.log(R / START_R) / Math.log(1.18), gp = Math.round((u - Math.floor(u)) * 100); sv($('h-grow'), 'width', gp + '%'); sv(this.me.pt, '--grow', gp);   // the ring round the hero's face fills toward the next growth step
     const tl = g.timeLeft; const tEl = $('h-timer'); put(tEl, tl === Infinity ? fmtTime(g.elapsed) : fmtTime(tl)); const dg = tl < 30 && tl !== Infinity; if (tEl._d !== dg) { tEl._d = dg; tEl.classList.toggle('danger', dg); }
     // the bar slides to a new value (the world grows when the hero does: the share eaten falls, it does not snap)
-    const pctNow = g.worldPct(); this.pctShown = this.pctShown === undefined || Math.abs(pctNow - this.pctShown) < 0.004 ? pctNow : this.pctShown + (pctNow - this.pctShown) * 0.12; const pct = this.pctShown;
+    const pctNow = g.worldPctShown ? g.worldPctShown() : g.worldPct(); /* ---- CINE ---- the universe stage shows a real 90 % as 100 % */ this.pctShown = this.pctShown === undefined || Math.abs(pctNow - this.pctShown) < 0.004 ? pctNow : this.pctShown + (pctNow - this.pctShown) * 0.12; const pct = this.pctShown;
     sv($('h-world'), 'width', (pct * 100).toFixed(1) + '%'); put($('h-pct'), (pct * 100).toFixed(pct < 0.1 ? 1 : 0) + '% of the ' + (g.tier ? g.tierDef.pctNoun || g.tierDef.noun : 'world') /* ---- SCALE ---- */ + ' devoured');
     // stage (the skin follows the hero's form, then the world scale) + the form title
     const st = stageOf(g, P); if (st !== this.stage) { this.setStage(st); this.setForm(P); } else if ((this.fmK | 0) !== formOf(P) + 1) { this.fmK = formOf(P) + 1; this.setForm(P); }
@@ -198,6 +198,7 @@ export class HUD {
     this.tickPortraits(g);
     if (this.mapAcc > 0.12) { this.mapAcc = 0; this.drawMap(g); }
     const hint = $('h-hint'), ho = this.hintT < 20 ? (this.hintT > 16 ? ((20 - this.hintT) / 4).toFixed(2) : '1') : '0'; sv(hint, 'opacity', ho);
+    if (g.evac && g.evac.hud) g.evac.hud(this, $); /* ---- CINE ---- the evacuation's countdown, distance and landing-zone marker (js/evac.js) */
   }
   updateArrow(g) {
     const a = $('h-arrow'); const P = g.player; let best = null, bd = 1e9; for (const m of g.monsters) { if (m === P || !m.alive || m.intro > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) * (m.leftBehind ? 4 : 1); if (d < bd) { bd = d; best = m; } }
@@ -282,13 +283,14 @@ export class HUD {
     this.mapT += 0.12; if (this.mapT > 0.5 || !this.mapF) { this.mapT = 0; this.mapF = true; for (const o of this.mapBlocks.values()) { let n = 0, n0 = 0; for (const b of o.bs) { n += b.count; n0 += b.initialCount; } o.f = n0 ? n / n0 : 0; } }
     for (const o of this.mapBlocks.values()) { const [px, pz] = toM(o.x, o.z); c.fillStyle = `rgba(${Math.round(200 - 140 * (1 - o.f))},${Math.round(190 - 130 * (1 - o.f))},${Math.round(170 - 110 * (1 - o.f))},${0.35 + 0.5 * o.f})`; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); if (o.f < 0.4) { c.fillStyle = 'rgba(30,20,20,0.5)'; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); } }
     for (const m of g.monsters) { if (!m.alive) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
+    if (g.evac && g.evac.map) g.evac.map(c, toM); /* ---- CINE ---- the landing zone on the minimap */
     c.restore();
   }
   // ---------------- end screen ----------------
   showEndSurv(r, g) {   /* SURVIVAL: time survived is the score */
-    const S = r.surv, e = $('end'); e.classList.remove('hidden'); e.className = 'overlay ' + r.kind; $('e-title').textContent = r.kind === 'victory' ? 'SURVIVED' : S.swallowed ? 'DEVOURED' : 'YOU DIED'; $('e-msg').textContent = r.msg;
-    const key = 'dm_best_survival_' + (S.timer | 0), best = store.get(key) || { t: 0, won: false }, t = Math.floor(r.time), won = r.kind === 'victory', isBest = (won && !best.won) || (won === best.won && t > best.t && !won); if (isBest || (won && !best.won)) store.set(key, { t: won ? S.timer : t, won });
-    const rows = [['Survived', fmtTime(t) + (won ? '' : ` of ${fmtTime(S.timer)}`)], ['Monsters still standing', `${S.left} of ${S.n}`], ['Biggest monster', S.bigName ? `${S.bigName} · ${fmtSize(S.big)}` : '—'], ['Distance run', fmtLen(S.dist)], ['Close calls', fmtNum(S.close)], ['Best', won || best.won ? (won && !best.won ? 'First survival  ★' : 'Survived the full clock') : (isBest ? fmtTime(t) + '  ★ NEW BEST' : fmtTime(best.t))]];
+    const S = r.surv, e = $('end'), ev = S.evac || '', beat = !!ev; /* ---- CINE ---- ev: the evacuation after the clock ran out ('escaped' | 'stranded' | 'eaten' | 'died'); any of them beat the clock */ e.classList.remove('hidden'); e.className = 'overlay ' + r.kind + (beat && r.kind !== 'victory' ? ' bitter' : ''); $('e-title').textContent = ev === 'escaped' ? 'ESCAPED' : r.kind === 'victory' ? 'SURVIVED' : beat ? 'OUTLASTED' : S.swallowed ? 'DEVOURED' : 'YOU DIED'; $('e-msg').textContent = beat && r.kind !== 'victory' ? (S.swallowed ? 'You outlasted the clock... not the monsters.' : 'You outlasted the clock, but not the city.') : r.msg;
+    const key = 'dm_best_survival_' + (S.timer | 0), best = store.get(key) || { t: 0, won: false }, t = Math.floor(r.time), won = r.kind === 'victory' || beat, isBest = (won && !best.won) || (won === best.won && t > best.t && !won); if (isBest || (won && !best.won)) store.set(key, { t: won ? S.timer : t, won });
+    const rows = [['Survived', fmtTime(t) + (won ? '' : ` of ${fmtTime(S.timer)}`)], ['Monsters still standing', `${S.left} of ${S.n}`], ['Biggest monster', S.bigName ? `${S.bigName} · ${fmtSize(S.big)}` : '—'], ['Distance run', fmtLen(S.dist)], ['Close calls', fmtNum(S.close)], ...(beat ? [['Evacuation', ev === 'escaped' ? 'Made the helicopter' : ev === 'stranded' ? 'Missed the helicopter' : 'Did not make it']] : []), ['Best', won || best.won ? (won && !best.won ? 'First survival  ★' : 'Survived the full clock') : (isBest ? fmtTime(t) + '  ★ NEW BEST' : fmtTime(best.t))]];
     $('e-stats').innerHTML = rows.map((x) => `<div${x[0] === 'Best' ? ' class="sc"' : ''}><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
     this.showHud(false);
   }
