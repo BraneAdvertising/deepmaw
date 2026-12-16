@@ -10,7 +10,8 @@
 //     injury (setDamage), blink / snarl / squint, Ferrox visor (tick), LOD by size on screen, mouth and chest anchors (model.mouth / model.chestK).
 //   * API for other modules: model.kz.setEmissiveBoost(k, colour) adds a uniform radiance to every kaiju material; model.kz.materials().
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+/* Loaded lazily: a host without the loader keeps the procedural models instead of failing the whole game. */
+let GLTFLoader = null; const gltfMod = () => (GLTFLoader ? Promise.resolve() : import('three/addons/loaders/GLTFLoader.js').then((m) => { GLTFLoader = m.GLTFLoader; }));
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { bindKaiju } from '../kaiju/runtime.js';
 import { BETA } from './channel.js';
@@ -31,7 +32,7 @@ const ON_FILE = typeof location === 'undefined' || location.protocol === 'file:'
 function loadPack() { return pack || (pack = Promise.all([fetch(ROOT + 'game.json').then((r) => { if (!r.ok) throw new Error('kaiju pack ' + r.status); return r.json(); }), ON_FILE ? {} : fetch(ROOT + 'assets.json').then((r) => (r.ok ? r.json() : {}), () => ({})).catch(() => ({}))]).then(([P, A]) => { P.glbUrl = (g) => (A && A[g]) || ROOT + g; return P; })); }
 function loadGltf(sp, f) {
   const k = sp + f; let p = gltfs.get(k); if (p) return p;
-  p = loadPack().then((P) => { const form = P.characters[sp].forms[f]; return new GLTFLoader().loadAsync(P.glbUrl(form.glb)).catch((e) => { if (P.glbUrl(form.glb) === ROOT + form.glb) throw e; return new GLTFLoader().loadAsync(ROOT + form.glb); }).then((g) => ({ g, form })); });
+  p = Promise.all([loadPack(), gltfMod()]).then(([P]) => { const form = P.characters[sp].forms[f]; return new GLTFLoader().loadAsync(P.glbUrl(form.glb)).catch((e) => { if (P.glbUrl(form.glb) === ROOT + form.glb) throw e; return new GLTFLoader().loadAsync(ROOT + form.glb); }).then((g) => ({ g, form })); });
   p.catch(() => gltfs.delete(k)); gltfs.set(k, p); return p;
 }
 const _c = new THREE.Color();
