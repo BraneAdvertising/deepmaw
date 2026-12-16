@@ -22,7 +22,7 @@ export const KAIJU_ON = qp === '0' ? false : qp === '1' ? true : BETA;
 const SPECIES = ['deepmaw', 'ferrox', 'gormaul', 'skritch'], QUAD = { gormaul: 1, skritch: 1 };
 const MAPS = ['wounded_basecolor', 'wounded_normal', 'wounded_orm', 'wounded_emissive', 'charge_emissive', 'order'];
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const kaijuStats = { loads: 0, fails: 0, swaps: 0, prefetch: 0, prepMs: 0, ms: 0, frames: 0 };
+export const kaijuStats = { loads: 0, fails: 0, swaps: 0, prefetch: 0, prepMs: 0, ms: 0, frames: 0, log: [] };
 let pack = null, game = null; const gltfs = new Map();
 const formOfM = (m) => (m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3);
 
@@ -39,10 +39,10 @@ async function creature(sp, f) {
   scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) { let c = mm.get(o.material); if (!c) { c = o.material.clone(); mm.set(o.material, c); } o.material = c; } if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
   const c = await bindKaiju({ scene }, form, ROOT + sp + '/'); c.form = form; c.f = f; c.sp = sp; c.side = {};
   /* extra uniforms on top of the pack's shader: glow amount, hit / evolve flash, an emissive boost for other modules (star ending) */
-  const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) } }; c.mats = [...mm.values()];
+  const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzR: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) } }; c.mats = [...mm.values()];
   for (const mat of c.mats) {
     const ob = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB;\n#include <lights_fragment_begin>'); };
+    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); };
     mat.customProgramCacheKey = () => key + '-kz1'; mat.needsUpdate = true;
   }
   for (const n of ['anchor_mouth', 'anchor_chest']) c.side[n] = scene.getObjectByName(n);
@@ -72,7 +72,7 @@ export async function prepKaiju(g) {
   game = g; if (!KAIJU_ON) return; const t0 = performance.now();
   const L = (g.monsters || []).filter((m) => m.model && m.model.kz);
   await Promise.all(L.map(async (m) => {
-    const kz = m.model.kz, R = Math.max(m.R, g.tier > 0 ? 17 : 0), f = Math.max(formOfM(growthM(R)), m.maxForm | 0, g.tier > 0 ? 3 : 0);
+    const kz = m.model.kz, R = m.formR ? m.formR() : Math.max(m.R, g.tier > 0 ? 17 : 0), f = Math.max(formOfM(growthM(R)), m.maxForm | 0, g.tier > 0 ? 3 : 0);
     try { const c = await Promise.race([kz.get(f), new Promise((_, no) => setTimeout(() => no(new Error('kaiju load timeout')), 45000))]); kz.mount(c); } catch (e) { kaijuStats.fails++; console.warn('kaiju: procedural model kept', e && e.message); }
   }));
   try { warmDraw(g, L); } catch (e) { console.warn('kaiju warm draw', e); }
@@ -91,14 +91,18 @@ function warmDraw(g, L) {
 
 class Slot {
   constructor(mon, M) { this.mon = mon; this.M = M; this.cur = null; this.f = -1; this.ready = new Map(); this.busy = new Map(); this.lod = -1; this.dmg = -1; this.down = 0; this.chg = 0; this.boost = new THREE.Color(0); }
-  get(f) { let p = this.busy.get(f); if (!p) { p = creature(this.mon.palKey, f).then(async (c) => { await warm(c); this.ready.set(f, c); return c; }); p.catch(() => { kaijuStats.fails++; }); this.busy.set(f, p); } return p; }
+  get(f) { let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f).then(async (c) => { const t1 = performance.now(); await warm(c); this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { kaijuStats.fails++; }); this.busy.set(f, p); } return p; }
   mount(c) {
     const M = this.M, old = this.cur; if (old === c) return; if (old) { M.group.remove(old.scene); this.ready.delete(old.f); try { old.dispose(); for (const m of old.mats) m.dispose(); } catch (e) { /* gone */ } }
-    this.cur = c; this.f = c.f; M.group.add(c.scene); M.root.visible = false; this.lod = -1; this.dmg = -1; c.K.uKzB.value.copy(this.boost); kaijuStats.swaps++;
-    const U = M.U; Object.defineProperty(c.K.uKzG, 'value', { get: () => clamp(0.55 + 0.45 * (U && U.uGlowAmt ? U.uGlowAmt.value : 1), 0.4, 5), configurable: true });   /* the game scales U.uGlowAmt after animateMonster (tier glow, cosmic finale): read at draw time */
+    c.K.uKzB.value = this.boost; this.cur = c; this.f = c.f; M.group.add(c.scene); M.root.visible = false; this.lod = -1; this.dmg = -1; kaijuStats.swaps++;
+    /* the procedural model's uniforms drive the GLB's glow, flash and rim, read at draw time: the game changes them after animateMonster (tier glow, cosmic finale, starform.applyRadiance) */
+    const U = M.U || {}, glow = new THREE.Color(c.form.glow), F = new THREE.Color(), Rc = new THREE.Color(), v = (u, d) => (u ? u.value : d);
+    Object.defineProperty(c.K.uKzG, 'value', { get: () => clamp(0.55 + 0.45 * v(U.uGlowAmt, 1), 0.4, 6), configurable: true });
+    Object.defineProperty(c.K.uKzF, 'value', { get: () => F.copy(glow).lerp(_w, 0.35).multiplyScalar(1.4 * v(U.uFlash, 0)), configurable: true });
+    Object.defineProperty(c.K.uKzR, 'value', { get: () => (U.uRimC ? Rc.copy(U.uRimC.value) : Rc.copy(glow)).multiplyScalar(0.6 * Math.max(0, v(U.uRimI, 0))), configurable: true });
   }
   materials() { return this.cur ? this.cur.mats : []; }
-  setEmissiveBoost(k, col = 0xffffff) { this.boost.set(col).multiplyScalar(Math.max(0, k)); if (this.cur) this.cur.K.uKzB.value.copy(this.boost); }
+  setEmissiveBoost(k, col = 0xffffff) { this.boost.set(col).multiplyScalar(Math.max(0, k)); }
   /** end of animateMonster: the GLB follows the procedural pose state */
   tick(M, st, dt, silent) {
     if (silent) return; const t0 = performance.now(), f = formOfM(M.m);
@@ -129,8 +133,6 @@ class Slot {
     // knocked down: rolled onto its side
     const e = down * down * (3 - 2 * down), sd = st.downSide || 1; c.scene.rotation.z = sd * 1.3 * e; c.scene.position.y = 0.25 * e;
     // glow and flash (read by the shader each draw: the game multiplies U.uGlowAmt after this call)
-    const U = M.U, gl = c.K;
-    gl.uKzF.value.set(c.form.glow).multiplyScalar(1.4 * (U.uFlash ? U.uFlash.value : 0));
     // anchors for the game's effects (model units = R)
     c.scene.updateMatrixWorld(true); const inv = _m.copy(M.group.matrixWorld).invert(), ms = c.side.anchor_mouth, ch = c.side.anchor_chest;   /* group space: the game scales the group by R */
     if (ms) { _v.setFromMatrixPosition(ms.matrixWorld).applyMatrix4(inv); M.mouth.x = _v.x; M.mouth.y = _v.y; M.mouth.z = _v.z; }
@@ -138,4 +140,5 @@ class Slot {
     kaijuStats.frames++; kaijuStats.ms += performance.now() - t0;
   }
 }
-const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _w = new THREE.Color(1, 1, 1);
+export const _kzTest = { creature, warm };   /* tests */
