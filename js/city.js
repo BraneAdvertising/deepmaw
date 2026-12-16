@@ -4,7 +4,7 @@ import { Building, CELL, FH, SEC, CELL_MASS, CELL_SIZE, STAIR_W, STAIR_D, SHELL 
 import { PLAT } from './world.js';
 import { KINDS, initKinds } from './kinds.js';
 import { makeAtlas, makeDetailTexture } from './textures.js';
-import { LO, addGrit } from './model_fx.js';   // ---- GFX ---- low detail tier: no ground bump
+import { LO, addGrit, facadeFx } from './model_fx.js';   // ---- GFX ---- low detail tier: no ground bump
 import './kindsCity.js';   // ---- CITY ---- registers the extra edible kinds before initKinds()
 import { planCity, buildSuper, buildLandmark, buildHarbour, buildFactory, planExtras } from './cityPlan.js';
 
@@ -489,7 +489,7 @@ export class City {
   attach(group, atlas) {
     this.group = group; const a = atlas || makeAtlas(); this.atlas = a;
     this.mat = new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughnessMap: a.orm, metalnessMap: a.orm, roughness: 1, metalness: 1, vertexColors: true, envMapIntensity: 0.9, side: THREE.FrontSide, normalMap: a.normal || null /* ---- MODELS ---- facade relief (full-size atlases only) */ });
-    this.mat.onBeforeCompile = (sh) => { /* metalness from ORM.b is scaled below via uniform */ };
+    this.mat.onBeforeCompile = (sh) => { /* metalness from ORM.b is scaled below via uniform */ }; facadeFx(this.mat);   /* ---- GFX ---- sky in the glass, window reveals, weathered walls */
     this.glassMat = new THREE.MeshStandardMaterial({ color: 0xc8dce8, vertexColors: true, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false });   // ---- HOUSE ---- the panes of glazed buildings (Survival, near the survivor: Building.glass)
     const gdt = makeDetailTexture(23, 256, 160, 22); this.groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gdt, bumpMap: LO ? null : gdt, bumpScale: 1.1 /* ---- GFX ---- asphalt and paving with a grain */, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.4 }); addGrit(this.groundMat, { amp: 0.13, relief: 0.4, key: 'city' });
     this.groundMesh = new THREE.Mesh(this.groundGeo, this.groundMat); this.groundMesh.receiveShadow = true; group.add(this.groundMesh);
