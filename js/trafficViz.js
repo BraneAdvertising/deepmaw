@@ -160,7 +160,7 @@ export class TrafficViz {
   update(dt, t) {
     const tr = this.tr, g = tr.game, Q = g && g.Q; this.t = t;
     const mood = tr.world && tr.world.moodKey || 'day', mobile = !!(Q && Q.fpsCap), low = !!(g && g.quality === 'low');
-    PROP_FX.night.value = mood === 'night' ? 1 : mood === 'sunset' ? 0.55 : 0;   // ---- MODELS ---- baked lamps on the models (street lamps, signs, parked cars) glow after dark
+    PROP_FX.night.value = mood === 'night' ? 1 : mood === 'sunset' ? 0.55 : 0; PROP_FX.room.value = mood === 'night' ? 0.42 : 0;   /* ---- NIGHT ---- furniture in lit rooms */   // ---- MODELS ---- baked lamps on the models (street lamps, signs, parked cars) glow after dark
     this.on.lamps = tr.cfg.lamps !== false; this.on.cones = !mobile && !low && mood !== 'day' && this.on.lamps;
     this.cam = g && g.camera ? g.camera.position : null;
     this.paintSignals(false);

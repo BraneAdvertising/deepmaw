@@ -19,6 +19,9 @@ export const MOODS = {
   night: {
     name: 'Night', elev: 42, sunColor: 0x9cb8ff, sunI: 1.1, hemiSky: 0x2a3e78, hemiGround: 0x141a2c, hemiI: 1.0, fog: 0x0b1632, skyTop: 0x020610, skyHor: 0x16294d, skyGround: 0x0a1020,
     glow: 1.25, exposure: 1.25, bloom: 0.5, cloud: 0.3, stars: 1, deep: 0x02101c, shallow: 0x18465c, env: 0.4, cloudCol: 0x6a7aa8,
+    /* ---- NIGHT ---- the home island (streets, houses, the beach) gets a brighter, cooler moonlit ambient than the bare mood above: asphalt, pavements and walls stay readable
+       between the lamp pools. The bigger scales (TierWorld) keep the values above. */
+    street: { hemiSky: 0x5a72b8, hemiGround: 0x2e3652, hemiI: 1.65, sunI: 1.7 },
   },
 };
 
@@ -279,8 +282,9 @@ export class World {
     const mood = this.mood; this.scene = scene; const group = (this.group = new THREE.Group());
     scene.add(group);
     // lighting
-    this.hemi = new THREE.HemisphereLight(mood.hemiSky, mood.hemiGround, mood.hemiI); group.add(this.hemi);
-    const sun = (this.sun = new THREE.DirectionalLight(mood.sunColor, mood.sunI)); sun.castShadow = true;
+    const lit = (!this.def && mood.street) || mood;   /* ---- NIGHT ---- see MOODS.night.street */
+    this.hemi = new THREE.HemisphereLight(lit.hemiSky, lit.hemiGround, lit.hemiI); group.add(this.hemi);
+    const sun = (this.sun = new THREE.DirectionalLight(mood.sunColor, lit.sunI)); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.2;
     group.add(sun); group.add(sun.target);
     const az = this.opts.sunAz !== undefined ? this.opts.sunAz : this.rng.range(0, TAU), el = (mood.elev * Math.PI) / 180; this.sunAz = az;

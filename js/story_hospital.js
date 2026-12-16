@@ -214,7 +214,7 @@ export class Hospital {
   }
 
   // ------------------------------------------------------------------ furniture (instanced props: they can be eaten) and fixed medical gear
-  put(k, lx, lz, ly = 0, o = {}) { const p = this.w(lx, lz), e = this.g.ents.add(k, p.x, this.y0 + 0.1 + ly, p.z, { yaw: this.wyaw(o.yaw || 0), tintI: o.tintI ?? 0, s: o.s }); if (e) this.furn.push(e); return e; }
+  put(k, lx, lz, ly = 0, o = {}) { const p = this.w(lx, lz), e = this.g.ents.add(k, p.x, this.y0 + 0.1 + ly, p.z, { yaw: this.wyaw(o.yaw || 0), tintI: o.tintI ?? 0, s: o.s, lit: this.inWing(p.x, p.z) ? 2 : 0 /* ---- NIGHT ---- furniture under the ward's tubes */ }); if (e) this.furn.push(e); return e; }
   monitor(lx, lz, ly = 0) {
     const m = new Mg(); m.bx(lx - 0.25, 0, lz - 0.2, lx + 0.25, 0.9, lz + 0.2, 0x8e959b).bx(lx - 0.04, 0.9, lz - 0.04, lx + 0.04, 1.3, lz + 0.04, 0x6a7076).bx(lx - 0.32, 1.3, lz - 0.08, lx + 0.32, 1.78, lz + 0.08, 0x2a2e33);
     this.mesh(m.geo(), this.matIn, this.fix); const s = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.02), this.scrOn); s.position.set(lx, 1.54, lz + 0.085); this.fix.add(s);
@@ -313,7 +313,7 @@ export class Hospital {
   indoor(on) {
     const W = this.g.world, h = W && W.hemi; if (!h) return; if (!this.hemi0) this.hemi0 = { sky: h.color.clone(), gr: h.groundColor.clone(), i: h.intensity, k: 0, sky1: new THREE.Color(0xdfe9f2), gr1: new THREE.Color(0x8a948e) };
     const o = this.hemi0, k1 = clamp(o.k + (on ? 1 : -1) * 0.04, 0, 1); if (k1 === o.k) return; o.k = k1;
-    h.color.copy(o.sky).lerp(o.sky1, k1 * (this.night ? 0.75 : 0.35)); h.groundColor.copy(o.gr).lerp(o.gr1, k1 * (this.night ? 0.7 : 0.3)); h.intensity = o.i * (1 + k1 * (this.night ? 0.6 : 0.1));
+    h.color.copy(o.sky).lerp(o.sky1, k1 * (this.night ? 0.75 : 0.35)); h.groundColor.copy(o.gr).lerp(o.gr1, k1 * (this.night ? 0.7 : 0.3)); h.intensity = this.night ? o.i + (Math.max(o.i, 1.6) - o.i) * k1 /* ---- NIGHT ---- the same ward level as before, whatever the moonlit level outside is */ : o.i * (1 + k1 * 0.1);
   }
 
   // ------------------------------------------------------------------ sound (synthesised)

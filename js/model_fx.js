@@ -24,10 +24,10 @@ export const LO = (() => {
 export const fxc = (tint = 1, surf = 0, sw = 0, py = 0, pz = 0) => [tint + 4 * surf, sw, py, pz];
 
 /** shared uniforms: night 0 (day) .. 1 (night); set by trafficViz.js every frame from the mood */
-export const PROP_FX = { night: { value: 0 } };
+export const PROP_FX = { night: { value: 0 }, room: { value: 0 } /* ---- NIGHT ---- how strongly room-lit instances (furniture: Entities.add o.lit) emit their own colour; 0 by day and at sunset */ };
 
 const VERT_HEAD = `
-attribute vec4 aFx; varying float vDmSurf; varying vec3 vDmOP;
+attribute vec4 aFx; varying float vDmSurf; varying vec3 vDmOP; varying float vDmRoom;
 `;
 const COLOR_VERT = `
 #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
@@ -37,9 +37,9 @@ const COLOR_VERT = `
   vColor *= color;
 #endif
 float dmSurf = floor( aFx.x * 0.25 + 0.01 ), dmTint = aFx.x - 4.0 * dmSurf, dmAng = 0.0;
-vDmSurf = dmSurf;
+vDmSurf = dmSurf; vDmRoom = 0.0;
 #ifdef USE_INSTANCING_COLOR
-  { vec3 ic = instanceColor.xyz; if ( dmTint > 1.5 ) { float t = fract( dot( ic, vec3( 3.71, 5.33, 7.17 ) ) ); ic = t < 0.5 ? mix( vec3( 0.03, 0.05, 0.13 ), vec3( 0.045, 0.045, 0.055 ), t * 2.0 ) : mix( vec3( 0.045, 0.045, 0.055 ), vec3( 0.36, 0.29, 0.18 ), t * 2.0 - 1.0 ); } vColor.xyz *= mix( vec3( 1.0 ), ic, min( dmTint, 1.0 ) ); }
+  { vec3 ic = instanceColor.xyz; /* red >= 2: a room-lit instance (2 + r warm lamp light, 4 + r cool tube light) */ float dmRm = floor( ic.r * 0.5 + 0.001 ); ic.r -= 2.0 * dmRm; vDmRoom = dmRm; if ( dmTint > 1.5 ) { float t = fract( dot( ic, vec3( 3.71, 5.33, 7.17 ) ) ); ic = t < 0.5 ? mix( vec3( 0.03, 0.05, 0.13 ), vec3( 0.045, 0.045, 0.055 ), t * 2.0 ) : mix( vec3( 0.045, 0.045, 0.055 ), vec3( 0.36, 0.29, 0.18 ), t * 2.0 - 1.0 ); } vColor.xyz *= mix( vec3( 1.0 ), ic, min( dmTint, 1.0 ) ); }
 #endif
 #ifdef USE_INSTANCING
   if ( aFx.y != 0.0 ) { float sc = max( length( instanceMatrix[0].xyz ), 0.02 ); dmAng = aFx.y * sin( ( instanceMatrix[3].x + instanceMatrix[3].z * 0.83 ) * 4.3 / sc ); }
@@ -76,7 +76,7 @@ vec3 dmGrainN( vec3 sp, vec3 N, vec3 op, float h, float fd ) {
   vec3 R1 = cross( sy, N ), R2 = cross( N, sx ); float fDet = dot( sx, R1 ) * fd; vec3 n = abs( fDet ) * N - sign( fDet ) * ( dhx * R1 + dhy * R2 ); float l = length( n ); return l > 1e-12 ? n / l : N; }
 `;
 const FRAG_HEAD = `
-varying float vDmSurf; varying vec3 vDmOP; uniform float dmNight;
+varying float vDmSurf; varying vec3 vDmOP; uniform float dmNight; varying float vDmRoom; uniform float dmRoom;
 ` + GRAIN;
 const GRAIN_COL = LO ? '#include <color_fragment>' : `#include <color_fragment>
 float dmG = vDmSurf < 0.5 ? dmGrain( vDmOP ) : 0.0; diffuseColor.rgb *= 1.0 + 0.62 * dmG;`;
@@ -93,6 +93,7 @@ if ( vDmSurf > 0.5 ) metalnessFactor = vDmSurf < 1.5 ? 0.28 : vDmSurf < 2.5 ? 0.
 const EMIS_FRAG = `
 #include <emissivemap_fragment>
 if ( vDmSurf > 3.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 0.22 + 1.9 * dmNight );
+if ( vDmRoom > 0.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( vDmRoom > 1.5 ? vec3( 1.34, 1.49, 1.6 ) : vec3( 1.0, 0.86, 0.68 ) ) * dmRoom;
 `;
 
 /** install the hook on a MeshStandardMaterial that draws kind geometries with vertex + instance colours (idempotent) */
@@ -101,14 +102,14 @@ export function propFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.dmNight = PROP_FX.night;
+    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <color_vertex>', COLOR_VERT)
       .replace('#include <beginnormal_vertex>', NORMAL_VERT).replace('#include <begin_vertex>', BEGIN_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <color_fragment>', GRAIN_COL).replace('#include <normal_fragment_maps>', GRAIN_NRM).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
       .replace('#include <metalnessmap_fragment>', METAL_FRAG).replace('#include <emissivemap_fragment>', EMIS_FRAG);
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-3';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-4';
   mat.needsUpdate = true; return mat;
 }
 
