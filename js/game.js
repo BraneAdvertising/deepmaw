@@ -16,6 +16,7 @@ import { CMB, tickChunks } from './combat_core.js';            // ---- P1:combat
 import { tickTopples, tickHazards } from './combat_world.js';   // ---- P1:combat ----
 import { FX } from './fx.js';
 import { Nukes } from './nuke.js';
+import { BB } from './blackbox.js';
 import { Pad } from './pad.js';
 import { makeHuman, humanModel, survivorSpawn, survivalAI, HUMAN_R } from './survivor.js';
 import { TEAM_ID, teamMate } from './coop.js';   // online co-op Survival: the second survivor, revive, team end
@@ -374,6 +375,7 @@ export class Game {
   }
   /** an atomic explosion: two beams meeting (a, b = the two monsters) or a charged breath landing (o.nuke: a = the caster, who is spared) */
   atomic(x, y, z, R, a, b, o) {
+    BB.mark((o && o.nuke ? 'charged-breath blast' : 'beam-clash blast') + ' R ' + Math.round(R) + (a && a.name ? ' by ' + a.name : ''));
     const nuke = !!(o && o.nuke), fx = this.fx, D = this.destroy, rad = 5.8 * R + 2, core = 0.36 * rad, srcR = a && a.R ? a.R : R / 1.5, gy = Math.max(this.ents.groundY(x, z), SEA), P = this.player;
     fx.flash(x, y, z, rad * 1.8, 0xffffff); fx.glow(x, gy + rad * 0.2, z, rad * 2.6, 2.2, 0xfff2d0, 2.6);
     for (let i = 0; i < 3; i++) fx.shock(x, gy + 0.3, z, rad * (0.7 + 0.6 * i), 0.8 + 0.35 * i, i ? 0xffc890 : 0xffffff, 0.6 - 0.12 * i, 0.16);
@@ -515,14 +517,15 @@ export class Game {
     if (this.capMs > 0 && ts - this.lastTs < this.capMs) return;  // frame cap: this rAF is skipped (lastTs untouched, so dt spans the skipped refreshes)
     const iv = Math.max(0, ts - this.lastTs); let dt = Math.min(0.05, iv / 1000 || 0.016); this.lastTs = ts;   // lastTs is reset with performance.now() in event handlers: the next rAF timestamp can be older
     this.frameN++; this.fpsAvg = lerp(this.fpsAvg, 1 / Math.max(dt, 0.001), 0.05);
-    const c0 = performance.now();
+    const c0 = performance.now(); let c1 = c0;
     try {
       if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3 + 0.7 * Math.min(1, Math.max(0, 1 - this.slowT / 1.1)) ** 2; }
       try { if (this.state === 'play' && (!this.paused || this.net)) this.step(dt); /* online: the world keeps running behind the pause menu */ else if (this.state === 'attract') this.stepAttract(dt); else if (this.state === 'play' && this.paused) { this.updateCamera(0.0001, true); } }
-      catch (e) { if (!this._err) { this._err = true; console.error('frame error', e); } }   // a throwing step must not also freeze the picture: render below still runs
-      this.render(dt);
-    } catch (e) { if (!this._err) { this._err = true; console.error('frame error', e); } }
-    this.perfFeed(ts, iv, performance.now() - c0);
+      catch (e) { BB.error('step', e); if (!this._err) { this._err = true; console.error('frame error', e); } }   // a throwing step must not also freeze the picture: render below still runs
+      c1 = performance.now(); this.render(dt);
+    } catch (e) { BB.error('render', e); if (!this._err) { this._err = true; console.error('frame error', e); } }
+    const c2 = performance.now(); BB.frame(iv, c1 - c0, c2 - c1);   /* the flight recorder: caught errors, stalls and a snapshot a second (js/blackbox.js) */
+    this.perfFeed(ts, iv, c2 - c0);
   }
   // feed the governor with (rAF-to-rAF interval of rendered frames, JS ms spent in the frame); pause / menus / background are not load
   perfFeed(ts, iv, cpu) {

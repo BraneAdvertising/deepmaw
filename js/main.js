@@ -3,6 +3,7 @@ import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
 import * as DEV from './device.js'; // namespace import: device.js is owned by the PERF agent, every call is guarded
 import { initMobile } from './mobile.js';
+import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
 import { Net, connect, newCode, cleanCode } from './net.js';
 
@@ -34,6 +35,7 @@ const hud = new HUD();
 { const toast0 = hud.toast.bind(hud); hud.toast = (title, sub, ...rest) => toast0(title, typeof sub === 'string' && document.body.classList.contains('touch') ? sub.replace(/press\s+[A-Z]+\b/, 'use its button') : sub, ...rest); }
 let game; try { game = new Game($('c'), audio, hud); } catch (e) { const t = $('l-txt'); if (t) t.textContent = 'DEEPMAW needs WebGL. Enable hardware acceleration in your browser settings and reload.'; throw e; }
 initMobile(game, audio, { params, isTouch: wantTouch, store });
+try { initBlackbox(game); } catch (e) { console.warn('blackbox', e); }
 game.setQuality(settings.q);
 let attractCfg = null, busy = false, firstStart = true;
 const save = () => store.set('dm_settings', settings);
