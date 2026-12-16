@@ -6,6 +6,7 @@ import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
 import { Net, connect, newCode, cleanCode } from './net.js';
+import { warmDrawNow } from './warmdraw.js';
 
 const $ = (id) => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -66,7 +67,7 @@ async function startGame(cfg) {
   try { await game.build(cfg, progress); } catch (e) { console.error(e); $('l-txt').textContent = 'Failed to build the world: ' + e.message; busy = false; return; }
   if (cfg.net && net) { net.attach(game); const ok = await netWaitStart(); if (!ok) { busy = false; toMenu(); return; } }
   $('p-restart').classList.toggle('hidden', !!cfg.net);
-  game.begin(); if (cfg.net && net) net.begin(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
+  game.begin(); warmDrawNow(game); /* ---- WARM DRAW ---- what begin() added (chapter props, patched materials) draws once while the loader is still up */ if (cfg.net && net) net.begin(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
   const hint = $('h-hint'); hint.style.opacity = 1;
 }
 $('m-start').addEventListener('click', () => { if (menu.mode === 'online') return netStart(); startGame(menu.cfg()); });

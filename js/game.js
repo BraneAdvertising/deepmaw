@@ -39,6 +39,7 @@ import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIG
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
 import { dangerLevel } from './reactions.js';
+import { prewarm, warmDrawGen } from './warmdraw.js';   // ---- WARM DRAW ----
 import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
 import { Endings, registerActions, shownPct, worldDone } from './endings.js';   // ---- CINE ---- match endings + survival evacuation
 
@@ -237,6 +238,7 @@ export class Game {
   // compile every shader program behind the loading screen instead of in the first rendered frame
   async warmup() {
     try {
+      if (this.world) prewarm(this);   /* ---- WARM DRAW ---- what the first step would build lazily, built now so it is compiled below */
       if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); } finally { if (rt) this.renderer.setRenderTarget(null); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
     } catch (e) { console.warn('compileAsync failed', e); }
   }
@@ -291,6 +293,7 @@ export class Game {
     this._stage = 'compile'; progress(0.96, 'Compiling shaders…'); await yieldUI();
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
     await this.warmup();
+    if (this.world) await this.runSliced(warmDrawGen(this), () => progress(0.98, 'Compiling shaders…'));   /* ---- WARM DRAW ---- uploads + first draws behind the loader (js/warmdraw.js) */
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
   resetSession(cfg) { if (cfg && cfg.story) preloadVoice(this, cfg.story); /* STORY:voice */
