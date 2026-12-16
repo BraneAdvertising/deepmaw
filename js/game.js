@@ -73,7 +73,7 @@ const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, water
 const qcfg = (q) => ({ ...QD, ...(QUALITY[q] || QUALITY.medium) });
 // Governor ladders: level i = base tier + the changes of levels 1..i (cumulative). Level 0 = best. See governor.js.
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];
-const LADDER_DESKTOP = [{}, { pr: 0.85 }, { pr: 0.7, ao: false }, { pr: 0.55 }];
+const LADDER_DESKTOP = [{}, { pr: 0.85 }, { pr: 0.7, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }, { shadow: 'off', px: 8 }];   /* the rungs after the resolution ones cut draw calls and triangles: a frame bound by geometry (a giant hero sees the whole city) gains nothing from fewer pixels */
 const levelState = (lad, L) => { const s = {}; for (let i = 0; i <= L && i < lad.length; i++) Object.assign(s, lad[i]); return s; };
 // macrotask yield through a MessageChannel (setTimeout(0) is clamped to >= 4 ms once nested); falls back to setTimeout
 const yieldTask = (() => { let ch = null; const q = []; return () => new Promise((res) => { if (typeof MessageChannel === 'undefined') { setTimeout(res, 0); return; } if (!ch) { ch = new MessageChannel(); ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; } q.push(res); ch.port2.postMessage(0); }); })();
@@ -690,6 +690,8 @@ export class Game {
   // Per-frame prep of what gets drawn (mobile tier + governor levels): rival attachment LOD, entity visible sets, near-player building shadow casters.
   prepareView(dt) {
     const Q = this.Q, cam = this.camera, cp = cam.position;
+    /* a giant hero sees the whole city at once (about 2,100 draw calls and 5.7 M triangles a frame at 200 m, measured): props that are specks on screen leave the visible set earlier (x1 at R 25 to x3 from R 75), and only the buildings round the hero cast shadows (R 60 on, R 52 off) */
+    { const R = this.player ? this.player.R : 0, b = this.entPxBase ?? Q.entPx; this.entPx = b > 0 ? Math.min(Math.max(12, b), b * clamp(R / 25, 1, 3)) : b; const big = this.bigHero ? R > 52 : R >= 60; if (big !== !!this.bigHero) { this.bigHero = big; if (this.city) this.setBldShadow(this.bldShadowMode()); } }
     if (Q.fpsCap) {                                // monster attachment LOD (eyes, teeth, claws, plates, horns, species features): rivals beyond 6R + 25 m, or all rivals at governor level >= 1
       for (const m of this.monsters) {
         const md = m.model; if (!md || !md.setAttachLod) continue; if (m.isPlayer) { md.setAttachLod(this.playerAlways); continue; }
@@ -700,7 +702,7 @@ export class Game {
     if (this.ents && this.ents.view && this.world) { const kp = this._keep || (this._keep = { x: 0, z: 0, r: 0 }), tg = this.world.sun.target.position; kp.x = tg.x; kp.z = tg.z; kp.r = this.Q.entKeep ? Math.min(this.world.shadowS || 47, this.Q.entKeep) : 0;   // ---- CITY ---- entities near the shadow focus keep casting when off screen
       this.ents.cull(cam, this.world.fogFar || 40000, this.entPx, (this.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), kp.r > 0 ? kp : null); }
     if (this.city && this.city.shadowMode === 'near' && this.world) {
-      this._shT = (this._shT || 0) - dt; if (this._shT <= 0) { this._shT = 0.25; const t = this.world.sun.target.position; this.city.updateShadowCasters(t.x, t.z, this.world.shadowS || 47); }
+      this._shT = (this._shT || 0) - dt; if (this._shT <= 0) { this._shT = 0.25; const t = this.world.sun.target.position; this.city.updateShadowCasters(t.x, t.z, this.world.shadowS || 47, this.bigHero && !Q.fpsCap ? 0.45 : 0.6); }
     }
   }
   camFar() { const w = this.world; return this.Q.farClip && w && w.fogFar ? Math.max(300, w.fogFar) : 40000; }
@@ -720,7 +722,7 @@ export class Game {
     const k60 = capK(hz, 75), k30 = capK(hz, 38); return { ks: this.ladder.map((_, i) => (i === n - 1 ? k30 : k60)), floor: k30 === k60 ? n - 2 : n - 1 };   // 30 Hz display: the 30 fps level is meaningless
   }
   setupGovernor() {
-    const Q = this.Q, mob = !!Q.fpsCap, lad = (this.ladder = mob ? LADDER_MOBILE : this.quality === 'high' ? LADDER_DESKTOP.slice(0, 2) : this.quality === 'medium' ? LADDER_DESKTOP.slice(0, 3) : LADDER_DESKTOP), n = lad.length; let start = 0;
+    const Q = this.Q, mob = !!Q.fpsCap, lad = (this.ladder = mob ? LADDER_MOBILE : this.quality === 'high' ? LADDER_DESKTOP.slice(0, 4) : this.quality === 'medium' ? LADDER_DESKTOP.slice(0, 5) : LADDER_DESKTOP), n = lad.length; let start = 0;
     if (mob) { try { const s = JSON.parse(localStorage.getItem('dm_gov') || 'null'); if (s && s.q === this.quality && s.n === n) start = Math.max(0, Math.min(n - 1, s.lvl | 0)); } catch (e) { /* storage blocked */ } }
     const { ks, floor } = this.ladderKs(this.displayHz);
     // desktop: a fixed 60 fps budget whatever the monitor (no frame cap there), degrade only below ~34 fps like the old adaptRes
@@ -745,11 +747,13 @@ export class Game {
     const pf = st.pr ?? 1; if (pf !== this.prFactor) { this.prFactor = pf; this.applySize(); }
     if (this.bloom) this.bloom.enabled = st.bloom !== false;
     if (this.ao) this.ao.enabled = !this.ao.failed && st.ao !== false;   // ---- AO ---- the desktop ladder drops it with the resolution
-    this.entPx = st.px ?? Q.entPx; this.rivalAlways = !!st.rival; this.playerAlways = !!st.plr;
-    if (this.city) this.setBldShadow(st.shadow === 'off' ? 'off' : Q.bldShadow === 'near' ? 'near' : 'all');
+    this.entPxBase = this.entPx = st.px ?? Q.entPx; this.rivalAlways = !!st.rival; this.playerAlways = !!st.plr;
+    if (this.city) this.setBldShadow(this.bldShadowMode());
     this.updateCap();
   }
   updateCap() { const g = this.governor; this.capMs = this.Q.fpsCap && g ? ((g.ks[g.level] || 1) - 0.5) * (1000 / this.displayHz) : 0; }
+  /** building shadow casters: all of them, only those near the shadow focus (phones, a governor rung, a giant hero: see prepareView), or none */
+  bldShadowMode() { const st = this.lvlState || {}; return st.shadow === 'off' ? 'off' : this.Q.bldShadow === 'near' || st.shadow === 'near' || this.bigHero ? 'near' : 'all'; }
   setBldShadow(mode) { if (this.city && this.city.shadowMode !== mode) { this.city.setShadowMode(mode); this._shT = 0; } }
   // push the tier's runtime-switchable settings onto the built world (after build() and on setQuality)
   applyQuality() {

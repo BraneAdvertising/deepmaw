@@ -37,6 +37,9 @@ export class Governor {
     if (!this.enabled) return;
     const t = nowMs / 1000; if (this.t0 === null) this.t0 = t;
     if (this.skip > 0) { this.skip--; return; }
+    /* a single frame over 250 ms is a tab switch, a GC or a debugger and is ignored; eight of them in a row is a game that runs under 4 fps, and no window of normal frames will ever form to say so */
+    if (interval > 250 && interval < 5000) { this.stall = (this.stall || 0) + 1; if (this.stall >= 8 && this.level < this.floor && t - this.lastChange >= this.minGap) { this.stall = 0; return this.set(Math.min(this.floor, this.level + 2), +1, 'stalled: ' + interval.toFixed(0) + ' ms frames', t); } return; }
+    this.stall = 0;
     if (!(interval > 0) || interval > 250) return;                          // tab switch / GC / debugger, not a quality problem
     this.win.push([interval, cpu]); if (this.win.length > this.W) this.win.shift();
     if (this.win.length < this.W * 0.66) return;

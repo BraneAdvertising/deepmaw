@@ -513,9 +513,9 @@ export class City {
     for (const b of this.buildings) for (const m of b.meshes) if (m) m.castShadow = on;   // 'near' is filled in by the next updateShadowCasters()
   }
   // mobile: only building sections within 0.6 x the shadow half-extent S of the shadow focus cast shadows (15 % hysteresis). Call ~4x per second.
-  updateShadowCasters(px, pz, S) {
+  updateShadowCasters(px, pz, S, k = 0.6) {
     if (this.shadowMode !== 'near') return;
-    const on = 0.6 * S, off = on * 1.15;
+    const on = k * S, off = on * 1.15;
     for (const b of this.buildings) {
       const ms = b.meshes;
       for (let s = 0; s < ms.length; s++) {
