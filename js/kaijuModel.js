@@ -26,10 +26,12 @@ export const kaijuStats = { loads: 0, fails: 0, swaps: 0, prefetch: 0, prepMs: 0
 let pack = null, game = null; const gltfs = new Map();
 const formOfM = (m) => (m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3);
 
-function loadPack() { return pack || (pack = fetch(ROOT + 'game.json').then((r) => { if (!r.ok) throw new Error('kaiju pack ' + r.status); return r.json(); })); }
+/* Hosts that cannot serve .glb list each model's own URL in assets.json; a missing map means the relative path. */
+const ON_FILE = typeof location !== 'undefined' && location.protocol === 'file:';
+function loadPack() { return pack || (pack = Promise.all([fetch(ROOT + 'game.json').then((r) => { if (!r.ok) throw new Error('kaiju pack ' + r.status); return r.json(); }), ON_FILE ? {} : fetch(ROOT + 'assets.json').then((r) => (r.ok ? r.json() : {}), () => ({})).catch(() => ({}))]).then(([P, A]) => { P.glbUrl = (g) => (A && A[g]) || ROOT + g; return P; })); }
 function loadGltf(sp, f) {
   const k = sp + f; let p = gltfs.get(k); if (p) return p;
-  p = loadPack().then((P) => { const form = P.characters[sp].forms[f]; return new GLTFLoader().loadAsync(ROOT + form.glb).then((g) => ({ g, form })); });
+  p = loadPack().then((P) => { const form = P.characters[sp].forms[f]; return new GLTFLoader().loadAsync(P.glbUrl(form.glb)).catch((e) => { if (P.glbUrl(form.glb) === ROOT + form.glb) throw e; return new GLTFLoader().loadAsync(ROOT + form.glb); }).then((g) => ({ g, form })); });
   p.catch(() => gltfs.delete(k)); gltfs.set(k, p); return p;
 }
 const _c = new THREE.Color();
