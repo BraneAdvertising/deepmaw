@@ -314,8 +314,8 @@ export function eatHomeBuilding(isl, i) {
  * A wild island (no street grid): the cheap cousin of islandDataGen for the many islands of a bigger world. Same shape language as the city island (noisy coast,
  * beach, plateau, forested hills, rock on steep or high ground: all colours come from terrainColor), on a small grid of its own. Rm: coast radius in island metres.
  */
-export function wildData(seed, Rm, Noise) {
-  const n = new Noise(seed), E = Rm * 1.5, N = Math.max(33, Math.min(121, Math.round(Rm / 9) | 1)), cs = (2 * E) / (N - 1), hg = new Float32Array(N * N), Hm = Math.max(6, Math.min(64, 0.05 * Rm)), f = 560 / Rm;
+export function wildData(seed, Rm, Noise, o = {}) {
+  const n = new Noise(seed), E = Rm * 1.5, N = o.N || Math.max(33, Math.min(121, Math.round(Rm / 9) | 1)), cs = (2 * E) / (N - 1), hg = new Float32Array(N * N), Hm = Math.max(6, Math.min(64, 0.05 * Rm)), f = 560 / Rm;
   const p1 = (seed % 97) * 0.13, p2 = (seed % 89) * 0.21, ax = 0.62 + 0.38 * ((seed % 53) / 52), ar = (seed % 61) * 0.103, ac = Math.cos(ar), as = Math.sin(ar), o1 = (seed % 71) * 0.37;   // every island its own outline: elongation, lobes, bays
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = -E + i * cs, z = -E + j * cs, ex = (x * ac + z * as) / (0.55 + 0.45 * ax), ez = (-x * as + z * ac) / ax, d = Math.hypot(ex, ez) * ax, th = Math.atan2(ez, ex);

@@ -18,8 +18,8 @@ def('t1_isle', 'nature', (m) => { m.cyl(0.86, 1.0, 0.05, 0, 0.0, 0, SAND, 18); m
 def('t1_islet', 'nature', (m) => {
   m.cyl(0.5, 0.62, 0.06, 0, 0.0, 0, SAND, 12); m.sph(0.46, 0, 0.03, 0, GRASS, { sy: 0.35 }, 10); m.ico(0.16, 0.2, 0.14, 0.1, ROCK, { sy: 0.8 }); m.ico(0.11, -0.24, 0.1, -0.16, ROCK);
   for (const [x, z, s] of [[0.05, -0.1, 1], [-0.15, 0.12, 0.8], [0.22, -0.2, 0.7], [-0.05, 0.28, 0.9], [-0.28, -0.05, 0.75], [0.12, 0.2, 0.85]]) { m.cyl(0.012 * s, 0.016 * s, 0.07 * s, x, 0.17, z, 0x5a4630, 5); m.cone(0.075 * s, 0.2 * s, x, 0.17 + 0.13 * s, z, FOREST, 6); }
-}, { tier: 1, name: 'Islet', size: 1, massMul: 1.6 });
-def('t1_rock', 'nature', (m) => { m.ico(0.42, 0, 0.1, 0, ROCK, { sy: 1.15 }); m.ico(0.25, 0.3, 0.03, 0.18, 0x6a665e, { sy: 0.9 }); m.ico(0.2, -0.28, 0.0, -0.2, 0x827e74); }, { tier: 1, name: 'Sea rock', size: 0.8, massMul: 1.6 });
+}, { tier: 1, name: 'Islet', size: 1, massMul: 1.6, pxCap: 3 });
+def('t1_rock', 'nature', (m) => { m.ico(0.42, 0, 0.1, 0, ROCK, { sy: 1.15 }); m.ico(0.25, 0.3, 0.03, 0.18, 0x6a665e, { sy: 0.9 }); m.ico(0.2, -0.28, 0.0, -0.2, 0x827e74); }, { tier: 1, name: 'Sea rock', size: 0.8, massMul: 1.6, pxCap: 3 });
 // the city's own ships and sea life, at the scale of this world
 const mini = (id, src, label, o = {}) => def(id, KINDS[src] ? KINDS[src].cat : 'vehicle', (m) => { KINDS[src].build(m); for (let i = 0; i < m.p.length; i++) m.p[i] *= K1; }, { tier: 1, name: label, ai: 'drift', speed: 0.2, tint: KINDS[src] && KINDS[src].tint, ...o });
 mini('t1_sail', 'sailboat', 'Sailboat'); mini('t1_fish', 'fishboat', 'Fishing boat'); mini('t1_cargo', 'cargoship', 'Cargo ship'); mini('t1_tanker', 'tanker', 'Tanker'); mini('t1_whale', 'whale', 'Whale', { massMul: 1.2 });
@@ -104,6 +104,23 @@ export const T1 = {
       p.o.init = (e, ents) => { e.prox = isleProx(isl, w); e.sx = e.sy = e.sz = 0; ents.write(e); isl.e = e; };
       yield;
     }
+    // ---- the sea between the chains is never empty (as in seas.js 3b): islets of the sizes a small monster eats, a fixed number per size class on a jittered grid, so a monster
+    // that heads away from home finds mouthfuls of its own size wherever it goes. Coming from the city they lie under the sea until the re-base (seen from the city they were
+    // islets it could not reach) and rise in the first seconds after it (tierTick).
+    {
+      const E1 = w.limit * 0.97, r0 = 30, taken = [], held = (w.held = prev ? [] : null), lie = held ? (e, ents) => { e.sx = e.sy = e.sz = 0; ents.write(e); held.push(e); } : undefined;
+      for (const [s0, s1, cnt] of mob ? [[1, 1.75, 300], [1.75, 3, 60], [3, 5, 44]] : [[1, 1.75, 420], [1.75, 3, 80], [3, 5, 60]]) {
+        const c = Math.sqrt((Math.PI * (E1 * E1 - r0 * r0)) / cnt), ox = rng.next() * c, oz = rng.next() * c;
+        for (let gx = -E1 - c + ox; gx < E1; gx += c) for (let gz = -E1 - c + oz; gz < E1; gz += c) {
+          const s = s0 * Math.pow(s1 / s0, rng.next());
+          for (let t = 0; t < 6; t++) {
+            const x = gx + rng.next() * c, z = gz + rng.next() * c, d = Math.hypot(x, z); if (d < r0 + s || d > E1 - s || !free(x, z, s * 0.7 + 0.5) || taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + s * 0.7)) continue;
+            taken.push([x, z, s * 0.7]); ctx.add('t1_islet', x, z, { s, yaw: rng.range(0, TAU), init: lie }); break;
+          }
+        }
+        yield;
+      }
+    }
     w.finishIsles(); w.nWild = wi;
   },
   /** islands eaten whole: their buildings go with them (credited to the world %, not to the eater a second time) */
@@ -113,6 +130,7 @@ export const T1 = {
       const isl = w.pendingKill.pop();
       for (const b of isl.blds || []) { const e = b.e; if (e && e.alive && !e.abs) { e.prox = null; game.eatenMass += e.mass; game.ents.remove(e); } b.alive = false; b.e = null; }
     }
+    if (w.held) { w.riseT = (w.riseT || 0) + dt; const a = Math.min(1, w.riseT / 2.4), s = a * a * (3 - 2 * a); for (const e of w.held) if (e.alive && !e.abs) { e.sx = e.sy = e.sz = s; game.ents.write(e); } if (a >= 1) w.held = null; }   // the islets that lay under the sea (populateGen) rise
   },
   /** start positions on the home island (only used by a direct ?tier=1 start: after growing out of the city every monster stays where it stands) */
   spawns(game, world, n) {

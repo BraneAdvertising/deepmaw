@@ -366,7 +366,7 @@ export class Monster {
       const fly = e.k.ai === 'heli' || e.k.ai === 'jet'; const topLim = fly ? this.y + 3.4 * R + 4 : top;
       if (e.y > topLim || e.y + e.size * 0.5 < bot) return;
       if (e.size > maxS) return;
-      if (e.size < minS) { if (d < 0.8 * R + 0.3 * sk) { G.crush(e, self); budget--; } return; }
+      if (e.size < minS && !(G.world.isles && (e.cat === 'nature' || e.cat === 'structure'))) { if (d < 0.8 * R + 0.3 * sk) { G.crush(e, self); budget--; } return; }   /* ---- SCALE ---- in the sea worlds a piece of land is never too small to eat: whoever swallows lands whole takes the islets, towns and woods between them as well (they were only trodden flat, and only when stepped on) */
       if (e.k.ai === 'jet') return; // too fast to grab; use breath
       budget--; self.grab(e);
     });

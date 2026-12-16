@@ -44,7 +44,7 @@ export class IslesWorld extends TierWorld {
     const L = LAYER, data = (this.layerData = new Uint16Array(L * L * ISL_MAX)); data.fill(THREE.DataUtils.toHalfFloat(-60));
     const tex = (this.islTex = new THREE.DataArrayTexture(data, L, L, ISL_MAX)); tex.format = THREE.RedFormat; tex.type = THREE.HalfFloatType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
     const N = this.depthN, E = (this.depthE = this.E + 10), d = (this.depthData = new Uint16Array(N * N)), sea = THREE.DataUtils.toHalfFloat(this.deep); d.fill(sea);
-    for (const o of this.isles) if (!o.fine) this.stampDepth(o, false);
+    for (const o of this.isles) if (!o.fine && !o.hold) this.stampDepth(o, false);   /* hold: no shore in the sea until it rises (seas.js HOLD) */
     const dt = (this.depthTex = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.HalfFloatType)); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.wrapS = dt.wrapT = THREE.ClampToEdgeWrapping; dt.needsUpdate = true;
     this.setSea(dt, E, 1); this.updateLayers(0, 0, true);
   }
@@ -79,7 +79,7 @@ export class IslesWorld extends TierWorld {
   cullIsles(px, pz, fogFar, R = 0) {
     const arm = 4 * R;
     for (const o of this.isles) {
-      if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = d - o.rad * 0.3 < fogFar; if (!o.group.visible) continue;
+      if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = !o.hold && d - o.rad * 0.3 < fogFar; if (!o.group.visible) continue;   /* hold: see seas.js HOLD */
       if (o.bldLo || o.detail) this.lodIsle(o, Math.max(0, d) + arm);
       if (o.kids) for (const t of o.kids) if (!t.dead) this.lodIsle(t, Math.max(0, Math.hypot(t.wx - px, t.wz - pz) - t.rad) + arm);
     }
