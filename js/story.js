@@ -9,7 +9,7 @@ import { Police } from './police.js';
 import { Vo, preload as voPreload } from './vo.js';   /* STORY:voice */
 import { LATE, LateEarth, isLate } from './story_late.js';   /* STORY:lateearth chapters 9-11 */
 import { Hospital } from './story_hospital.js';   /* STORY:hospital */
-import { Cosmic, PLANETS, SUN_R, UNI_R, lastRival } from './story_cosmic.js';   /* STORY:cosmic */
+import { Cosmic, PLANETS, SUN_R, lastRival } from './story_cosmic.js';   /* STORY:cosmic */
 import { Cordon } from './military.js';   /* STORY:military */
 import { Fort } from './fort.js';   /* STORY:military */
 import { Fission } from './story_fission.js';   /* STORY:atomic */
@@ -96,9 +96,9 @@ export const CHAPTERS = [
     done: 'With a star burning inside you, you are big enough to take on the last kaiju.' },
   { id: 'horizon', n: 13, act: 'ACT VI · COSMIC', title: 'EVENT HORIZON', sub: 'Eat everything.', ready: true,   /* STORY:cosmic */
     cfg: { startTier: 5, cosmic: true, mood: 'night', military: false, get rivals() { return [{ pal: lastRival(), diff: 'normal' }]; } },
-    goals: [{ id: 'rival', text: 'Eat the last kaiju', mk: mkRivals, fn: (st) => (st.cosmic ? st.cosmic.goal('rival') : { ok: false, txt: '' }) }, { id: 'size', text: 'Grow big enough for the Universe', R: UNI_R },
-      { id: 'uni', text: 'Swallow THE UNIVERSE', n: 1, test: (k) => !!k && k.name === 'The Universe' }],
-    tip: 'Your rival is smaller than you now. Hunt it down before it grows, then eat the stars, the galaxies, and the Universe at the centre.',
+    goals: [{ id: 'pct', text: 'Devour 80% of the universe', fn: (st) => (st.cosmic ? st.cosmic.goal('pct') : { ok: false, txt: '' }) },   /* the star ending fires at this number (js/starform.js); whatever the rival eats or blasts counts too */
+      { id: 'rival', text: 'Eat the last kaiju (bonus)', optional: true, mk: mkRivals, fn: (st) => (st.cosmic ? st.cosmic.goal('rival') : { ok: false, txt: '' }) }],
+    tip: 'Eat stars, then galaxies. The more of the universe is inside you, the brighter you burn. At 80% you become a star.',
     done: 'There is nothing left.' },
 ];
 export const chapter = (id) => CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];

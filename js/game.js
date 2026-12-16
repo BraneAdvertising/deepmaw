@@ -662,10 +662,10 @@ export class Game {
       if (cfg.mode === 'solo' || !(cfg.rivals || []).length) return this.end('time', "Time's up!");
       const best = this.monsters.filter((m) => m.alive).sort((a, b) => b.mass - a.mass)[0]; return this.end(best === P ? 'victory' : 'defeat', best === P ? "Time's up — you are the largest monster." : `Time's up — ${best.name} is larger.`);
     }
-    if (worldDone(this)) return this.end('victory', this.scale.winMsg()); /* ---- CINE ---- endings.js worldDone: Solo at 90 % of the final tier; Solo / Free Play in the universe stage at a real 90 % (shown as 100 %) */ // ---- SCALE ---- Solo is won at the final reachable tier (classic: 'The city has been devoured.')
+    { const wd = worldDone(this); if (wd) return this.end(wd.kind, wd.msg || this.scale.winMsg()); } /* ---- CINE ---- endings.js worldDone: Solo at 90 % of the final tier; Solo / Free Play / Duel in the universe stage at a real 80 %: the star ending (js/starform.js) */ // ---- SCALE ---- Solo is won at the final reachable tier (classic: 'The city has been devoured.')
   }
   worldPct() { return clamp(this.eatenMass / this.progMass, 0, 1); }
-  worldPctShown() { return shownPct(this, this.worldPct()); } // ---- CINE ---- what the HUD / end screen show (the universe stage reads a real 90 % as 100 %)
+  worldPctShown() { return shownPct(this, this.worldPct()); } // ---- CINE ---- what the HUD / end screen show (the real share; the universe stage's star ending fires at 80 %, endings.js)
   end(kind, msg) {
     if (this.ended) return; if (this.net && this.net.guest && !this.net.allowEnd) return; this.ended = true; this.endT = this.elapsed; this.audio.loop('breath', false);
     // ---- CINE ---- a short ending scene plays first (the world keeps running in state 'play'); the end screen follows when it ends or is skipped

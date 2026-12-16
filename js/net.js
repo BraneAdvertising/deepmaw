@@ -8,6 +8,7 @@
 import { Brain } from './ai.js';
 import { massToR, dampAngle } from './util.js';
 import { Coop } from './coop.js';   // co-op Survival rides on this same link (js/coop.js)
+import { STAR_WIN, starLoss, isStarMsg } from './starform.js';
 
 const V = 1, HZ = 20, LOST_S = 30;
 const CASTS = ['roar', 'dash', 'stomp', 'whirl', 'bite'];
@@ -128,7 +129,7 @@ export class Net {
     const ob = me.bite.bind(me); me.bite = () => { const c0 = me.cd.bite; ob(); if (me.cd.bite > c0 + 0.01) this.cnt.bite++; };
     if (this.host) {
       const sw = g.swallow.bind(g); g.swallow = (a, o) => { const was = o.swallowed; sw(a, o); if (!was && o.swallowed) this.event('sw', a.id, o.id); };
-      const en = g.end.bind(g); g.end = (kind, msg) => { if (g.ended) return; const win = kind === 'victory' ? 0 : kind === 'defeat' ? 1 : -1; this.event('end', win, /time/i.test(msg) ? 'time' : /outgrew|behind/i.test(msg) ? 'outgrown' : /lost/i.test(msg) ? 'lost' : 'swallow'); this.ph = 'end'; en(kind, msg); };
+      const en = g.end.bind(g); g.end = (kind, msg) => { if (g.ended) return; const win = kind === 'victory' ? 0 : kind === 'defeat' ? 1 : -1; this.event('end', win, isStarMsg(msg) ? 'star' /* the universe stage's star ending (js/starform.js) */ : /time/i.test(msg) ? 'time' : /outgrew|behind/i.test(msg) ? 'outgrown' : /lost/i.test(msg) ? 'lost' : 'swallow'); this.ph = 'end'; en(kind, msg); };
       const sp = g.scale.swap.bind(g.scale); g.scale.swap = (pack) => { this.event('asc', pack.id, g.monsters.map((m) => [m.id, m.x, m.z, m.yaw, m.mass, m.massTarget])); return sp(pack); };
     }
   }
@@ -162,7 +163,7 @@ export class Net {
     else if (t === 'end') {
       if (g.ended) return; const win = e[2], why = e[3], me = this.me, them = this.rm, won = win === me.id;
       const kind = win < 0 ? 'time' : won ? 'victory' : 'defeat';
-      const msg = why === 'lost' ? 'The match ended: the connection was lost.' : why === 'time' ? (won ? "Time's up — you are the largest monster." : win < 0 ? "Time's up!" : `Time's up — ${them.name} is larger.`) : why === 'outgrown' ? (won ? 'You outgrew your rival.' : `${them.name} outgrew you.`) : won ? 'You swallowed your rival whole.' : 'You were swallowed whole.';
+      const msg = why === 'star' ? (won ? STAR_WIN : starLoss(them)) : why === 'lost' ? 'The match ended: the connection was lost.' : why === 'time' ? (won ? "Time's up — you are the largest monster." : win < 0 ? "Time's up!" : `Time's up — ${them.name} is larger.`) : why === 'outgrown' ? (won ? 'You outgrew your rival.' : `${them.name} outgrew you.`) : won ? 'You swallowed your rival whole.' : 'You were swallowed whole.';
       this.ph = 'end'; this.allowEnd = true; try { g.end(kind, msg); } finally { this.allowEnd = false; }
     }
   }
