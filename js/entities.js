@@ -95,7 +95,7 @@ export class Entities {
     const m2 = vm[2], m6 = vm[6], m10 = vm[10], m14 = vm[14], f1 = px > 0 ? focal / px : 1e9, f2 = px > 0 ? focal / (px * 0.8) : 1e9, usePx = px > 0;
     let total = 0, shown = 0, kinds = 0; const bent = BEND.on && !!this.bent, kp = !!keep, kx = kp ? keep.x : 0, kz = kp ? keep.z : 0, kr2 = kp ? keep.r * keep.r : 0;
     for (const k of kindList) {
-      const b = k.batch; if (!b) continue; const L = b.list, nL = L.length;
+      const b = k.batch; if (!b) continue; const L = b.list, nL = L.length, pc = k.pxCap && px > k.pxCap ? px / k.pxCap : 1;   /* pxCap: land kinds of the sea worlds stay drawn down to that many pixels whatever the governor asks (they read as land rising in front of the hero) */
       if (!nL) { if (b.view && b.view.visible) { b.view.visible = false; b.view.count = 0; } continue; }
       const v = this.ensureView(b, k, nL), dm = v.instanceMatrix.array, dc = v.instanceColor.array, sm = b.mesh.instanceMatrix.array, sc = b.mesh.instanceColor.array, rad = b.rad, vis = b.vis;
       let n = 0;
@@ -106,7 +106,7 @@ export class Entities {
         let ok = d - r <= dFog
           && a0 * x + b0 * y + c0 * z + d0 >= -r && a1 * x + b1 * y + c1 * z + d1 >= -r && a2 * x + b2 * y + c2 * z + d2 >= -r && a3 * x + b3 * y + c3 * z + d3 >= -r && a4 * x + b4 * y + c4 * z + d4 >= -r;
         if (!ok && kp) { const dx = x - kx, dz = z - kz; ok = dx * dx + dz * dz < kr2; }   // ---- CITY ---- shadow keep disc
-        if (ok && usePx) ok = d <= L[i].size * (vis[i] ? f2 : f1);
+        if (ok && usePx) ok = d <= L[i].size * pc * (vis[i] ? f2 : f1);
         vis[i] = ok ? 1 : 0; if (!ok) continue;
         const o = n * 16; for (let j = 0; j < 16; j++) dm[o + j] = sm[s + j];
         const s3 = i * 3, o3 = n * 3; dc[o3] = sc[s3]; dc[o3 + 1] = sc[s3 + 1]; dc[o3 + 2] = sc[s3 + 2]; n++;
