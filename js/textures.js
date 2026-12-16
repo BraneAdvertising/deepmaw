@@ -242,7 +242,9 @@ export function makeAtlas(opts = {}) {
     E.save(); E.globalCompositeOperation = 'lighter'; E.globalAlpha = 0.52; for (const i of IN) { const [x, y] = at(i); E.drawImage(cA, x * SC, y * SC, TS * SC, TS * SC, x, y, TS, TS); }
     E.globalCompositeOperation = 'multiply'; E.globalAlpha = 1; E.fillStyle = 'rgb(255,218,170)'; for (const i of IN) { const [x, y] = at(i); E.fillRect(x, y, TS, TS); }
     { const [x, y] = at(TILE.INTWIN); E.globalCompositeOperation = 'source-over'; E.fillStyle = 'rgb(34,50,84)'; E.fillRect(x + 35, y + 29, 27, 72); E.fillRect(x + 66, y + 29, 27, 72); }   /* from inside, the panes show the night, not a lamp */
-    E.restore(); }
+    E.restore();
+    /* ---- GFX ---- the same indoor tiles are marked in the red channel of the roughness / metalness canvas (nothing else reads it): 0 indoors, 1 outdoors. The facade shader (model_fx.js facadeFx) keeps its rain streaks off them. */
+    O.save(); O.globalCompositeOperation = 'multiply'; O.fillStyle = 'rgb(0,255,255)'; for (const i of IN) { const [x, y] = at(i); O.fillRect(x, y, TS, TS); } O.restore(); }
   const cN = relief(cA, cO, CW, HD);
   const out = { map: mkTex(cA, true), emissive: mkTex(cE, true), orm: mkTex(cO, false), normal: cN ? mkTex(cN, false) : null };
   // refill released canvases (same RNG seed, so identical pixels) after a lost WebGL context; the next render re-uploads them

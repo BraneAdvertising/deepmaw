@@ -1,6 +1,7 @@
 import { KINDS } from './kinds.js';
 import { LO } from './model_fx.js';
 import { semi, hatch, suv, pickup } from './model_veh.js';
+import { oak, bigtree } from './model_props.js';
 
 // ------------------------------------------------------------------
 // ---- CITY ---- extra edible kinds for the bigger tier-0 island: mid and large things that keep a steady supply
@@ -82,6 +83,8 @@ def('airliner', 'vehicle', (m) => { m.cyl(3.1, 3.1, 52, 0, 4.6, 0, 0xf4f4f2, 12,
 def('hangar', 'structure', (m) => { m.box(26, 9, 22, 0, 4.5, 0, 0xc4c8cc); m.cyl(13, 13, 22, 0, 9, 0, 0xb4b8bc, 12, { rx: Math.PI / 2, sy: 0.38 }); m.box(16, 8, 0.4, 0, 4, 11.1, 0x6a7078); }, { name: 'Hangar', size: 26, massMul: 0.2, solid: true });
 def('bigtree', 'nature', (m) => { m.cyl(0.8, 1.3, 9, 0, 4.5, 0, 0x5b3e24, 7); m.sph(6.5, 0, 12.5, 0, 0x3a7a34, { sy: 0.85 }, 8); m.sph(4.6, 4.4, 10, 1.4, 0x46903e, {}, 6); m.sph(4.4, -4.2, 10.5, -1.8, 0x2f6a2c, {}, 6); m.sph(3.6, 0.6, 16, 1, 0x56a04a, {}, 6); }, { name: 'Giant tree', colR: 1.4, tint: [0xffffff, 0xe8f4d8, 0xd8e8c0], size: 18, massMul: 0.2 });
 def('oak', 'nature', (m) => { m.cyl(0.45, 0.7, 5, 0, 2.5, 0, 0x5b3e24, 6); m.sph(3.8, 0, 7, 0, 0x4a8a3a, { sy: 0.85 }, 7); m.sph(2.6, 2.4, 5.8, 0.6, 0x56a046, {}, 6); m.sph(2.4, -2.2, 6, -0.8, 0x3a7a30, {}, 6); }, { name: 'Oak', colR: 0.78, tint: [0xffffff, 0xe8f4d8, 0xf0ffe0], size: 10.5, massMul: 0.25 });
+/* ---- GFX ---- the two big trees get leafy crowns and bark like the street trees; the simple shapes above stay as build0, so their size, radius and mass are unchanged. Not on phones / low. */
+if (!LO) for (const [key, build] of [['oak', oak], ['bigtree', bigtree]]) { const k = KINDS[key]; if (k && !k.tier) { k.build0 = k.build; k.build = build; } }
 
 // ---- MODELS ---- body variants of the plain car (hatchback, SUV, pickup). Registered last so every earlier kind keeps its id. They take the car's footprint, mass and
 // options (build0 = the car's measuring shape), so the game treats them as cars; `boom` carries the car's blast size for destroy.js, which has no entry for them.
