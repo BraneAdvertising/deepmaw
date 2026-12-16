@@ -171,7 +171,7 @@ export class GameAudio {
   cutStop() {
     const L = this.cutL, c = this.ctx; this.cutL = null; this.cutGen = (this.cutGen | 0) + 1; if (!L || !c || !L.length) return; const t = c.currentTime; let n = 0, sting = false;
     for (const s of L) { if (s._dmKeep) continue; const one = s._dmStop || (s.buffer && !s.loop); if (!one) continue; if (s._dmSting) sting = true; try { s.stop(t + 0.06); n++; } catch (e) { /* never started, or over */ } }
-    if (!n) return;
+    if (!n) return; if (t < (this.hushEnd || 0)) this.hushEnd = t;   /* the skipped scene's hush ends with it (sfxLevel below would otherwise put it back) */
     if (sting) { this.duckEnd = t; this.stingEnd = t; if (this.trkBus) { const G = this.trkBus.gain; G.cancelScheduledValues(t); G.setTargetAtTime(1, t + 0.1, 0.8); } }   /* a stinger that was cut gives the score back */
     const p = this.sfxPaused ? 0 : t < (this.duckEnd || 0) ? 0.35 : 1;
     for (const [b, lv] of [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV]]) { if (!b) continue; const G = b.gain; try { G.cancelScheduledValues(t); G.setValueAtTime(G.value, t); G.linearRampToValueAtTime(0, t + 0.05); G.setTargetAtTime(lv * p, t + 0.09, 0.04); } catch (e) { /* keep playing */ } }
@@ -226,9 +226,13 @@ export class GameAudio {
   stopScore() { const L = this.trkL; if (L && this.ctx) { const t = this.ctx.currentTime; for (const n in L) { const l = L[n]; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, 0.3); try { l.s.stop(t + 2); } catch (e) { /* ended */ } } } this.trkL = null; this.trkOn = null; }
   /** sound-effect level: silent while paused, pulled down while a stinger plays */
   sfxLevel(paused) {
-    const c = this.ctx; if (!c || !this.sfxBus) return; const t = c.currentTime, end = this.duckEnd || 0, d = paused ? 0 : t < end ? 0.35 : 1; this.sfxPaused = !!paused; if (!paused && t < (this.hushEnd || 0)) return;
-    for (const [b, lv] of [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV]]) { if (!b) continue; b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(lv * d, t, paused ? 0.04 : 0.25); if (!paused && t < end) b.gain.setTargetAtTime(lv, end, 0.9); }
+    const c = this.ctx; if (!c || !this.sfxBus) return; const t = c.currentTime, end = this.duckEnd || 0, hb = this.hushEnd || 0, hush = !paused && t < hb, d = paused || hush ? 0 : t < end ? 0.35 : 1; this.sfxPaused = !!paused;
+    /* inside a hush (the charged breath): silent now, back when the hush ends. This used to return without scheduling anything: a pause had by then cancelled the hush's own way back, and the effects stayed silent until the next pause */
+    for (const [b, lv] of [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV]]) { if (!b) continue; b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(lv * d, t, paused || hush ? 0.04 : 0.25); if (hush) b.gain.setTargetAtTime(lv * (hb < end ? 0.35 : 1), hb, 0.7); if (!paused && Math.max(t, hb) < end) b.gain.setTargetAtTime(lv, end, 0.9); }
   }
+  /** a game begins, or a session is rebuilt (Game.resetSession: Restart / Quit in the pause menu, the title screen): the effects are back at their level. Those routes clear Game.paused without Game.setPaused(false),
+   *  so the pause's silence (sfxPaused, both buses at 0) used to stay for the whole next game, until a pause and a resume. A hush left over from the old game ends here too. */
+  sfxReset() { this.hushEnd = 0; this.sfxLevel(false); }
   /** a one-off piece of music that owns the moment: the loops go silent under it, the sound effects are pulled down, both come back as it ends */
   stinger(n) {
     this.loadTrack(n); const inCut = !!this.cutL, gen = this.cutGen | 0; const go = (k) => { const b = this.trk[n], c = this.ctx; if (!c) return; if (inCut && (this.cutGen | 0) !== gen) return;   /* asked for by a cut-scene that was skipped while the track was still loading */ if (!b) { if (k > 0) setTimeout(() => go(k - 1), 500); return; }
