@@ -17,7 +17,7 @@ export default {
     skinCute: '#8e8ea2', bellyCute: 0xffd3d9, skin: '#17120f', belly: 0x3a2b28, glow: '#b6ff3a', glowHex: 0xb6ff3a, eyeCute: 0x1c0f0c, eye: 0x86d81a, blush: 0xff8fa8, rimCute: '#fff0f3',
     plate: ['#4a3c30', '#d9cfae'], horn: ['#5a4a38', '#efe6c4'], tongue: 0xd9627a, mouth: 0x5a1420,
   },
-  skin: { cells: 11, crack: 0.1, veins: 0.2, tile: 0.9 },
+  skin: { cells: 11, crack: 0.1, veins: 0.2, tile: 0.9, style: 'hide', pat: 0.55, patC: [0.62, 0.55, 0.5], gloss: 0.05, bumpH: [0.014, 0.0045, 0.002] },   /* mangy hide */
   keys: [
     { // 0 Squeaklet: baby mouse - round head, tiny pointed muzzle, bead eyes, thin curly tail
       head: { s: 1.5, skull: [0.47, 0.45, 0.46], snoutL: 0.1, snoutR: 0.165, snoutH: 0.85, taper: 0.6, cheek: 0.19, nose: 0.0, jawD: 0.1, jawW: 0.8, tilt: -0.02 },

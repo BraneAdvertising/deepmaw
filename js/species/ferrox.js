@@ -18,7 +18,7 @@ export default {
     plate: ['#3a404a', '#c8d0d8'], horn: ['#2b3038', '#c8d0d8'], tongue: 0x2a2e36, mouth: 0x14161b,
   },
   // few, large cells + a low bump read as bolted hull panels; thin crack lines = glowing seams
-  skin: { cells: 6, crack: 0.05, veins: 0.22, tile: 0.8 },
+  skin: { cells: 6, crack: 0.05, veins: 0.22, tile: 0.8, style: 'panel', pat: 0.3, patC: [0.7, 0.7, 0.74], gloss: 0.25, bumpH: [0.012, 0.003, 0.0012] },   /* flat plating, bevelled seams, brushed grain */
   keys: [
     { // 0 Boltkin: round toy robot
       head: { snoutL: 0.03, snoutR: 0.2, snoutH: 0.8, cheek: 0.14, jawD: 0.13, jawW: 0.9 },

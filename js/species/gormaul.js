@@ -20,7 +20,7 @@ export default {
     skinCute: '#8b5a38', bellyCute: 0xf4dfbc, skin: '#141211', belly: 0x5b5049, glow: '#ffb13a', glowHex: 0xffb13a, eyeCute: 0x2a1508, eye: 0xffa21e, blush: 0xff8f7a, rimCute: '#ffe2b8',
     plate: ['#2b2420', '#d8c8a6'], horn: ['#3a302a', '#e6d8ba'], tongue: 0xd0606a, mouth: 0x5a1418,
   },
-  skin: { cells: 10, crack: 0.16, veins: 0.3, tile: 0.8 },
+  skin: { cells: 10, crack: 0.16, veins: 0.3, tile: 0.8, style: 'hide', pat: 0.5, patC: [0.62, 0.52, 0.46], gloss: 0.08, bumpH: [0.016, 0.005, 0.002] },   /* pebbled leather */
   keys: [
     { // 0 Gormlet: baby monkey - round head, lanky little arms, no fangs, no fur clumps
       head: { s: 1.5, skull: [0.47, 0.45, 0.46], snoutL: 0.03, snoutR: 0.2, snoutH: 0.74, taper: 0.95, cheek: 0.16, jawD: 0.09, jawW: 0.66, nose: 0.0, tilt: -0.04 },

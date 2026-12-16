@@ -27,7 +27,7 @@ export const fxc = (tint = 1, surf = 0, sw = 0, py = 0, pz = 0) => [tint + 4 * s
 export const PROP_FX = { night: { value: 0 } };
 
 const VERT_HEAD = `
-attribute vec4 aFx; varying float vDmSurf;
+attribute vec4 aFx; varying float vDmSurf; varying vec3 vDmOP;
 `;
 const COLOR_VERT = `
 #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
@@ -58,10 +58,30 @@ if ( dmAng != 0.0 ) { float c = cos( dmAng ), s = sin( dmAng ); vec2 q = transfo
 #ifdef USE_ALPHAHASH
   vPosition = vec3( position );
 #endif
+vDmOP = position;
+`;
+/* ---- GFX ---- matte surfaces (leaves, bark, cloth, stone, concrete, crates) get a grain: three sizes of 3-D noise in the model's own space (it stays put on
+   things that move), each fading out before it gets finer than a pixel. It mottles the colour and gives the light something to catch. Not on phones / low. */
+const GRAIN = LO ? '' : `
+float dmH3( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float dmN3( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( dmH3( i ), dmH3( i + vec3( 1, 0, 0 ) ), f.x ), mix( dmH3( i + vec3( 0, 1, 0 ) ), dmH3( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+              mix( mix( dmH3( i + vec3( 0, 0, 1 ) ), dmH3( i + vec3( 1, 0, 1 ) ), f.x ), mix( dmH3( i + vec3( 0, 1, 1 ) ), dmH3( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+float dmGrain( vec3 p ) { float fw = length( fwidth( p ) ), s = 0.0;
+  float w1 = 1.0 - smoothstep( 0.25, 0.7, fw * 1.6 ), w2 = 1.0 - smoothstep( 0.25, 0.7, fw * 6.1 ), w3 = 1.0 - smoothstep( 0.25, 0.7, fw * 23.0 );
+  if ( w1 > 0.0 ) s += ( dmN3( p * 1.6 ) - 0.5 ) * 0.5 * w1; if ( w2 > 0.0 ) s += ( dmN3( p * 6.1 + 7.3 ) - 0.5 ) * 0.32 * w2; if ( w3 > 0.0 ) s += ( dmN3( p * 23.0 + 3.1 ) - 0.5 ) * 0.2 * w3; return s; }
+vec3 dmGrainN( vec3 sp, vec3 N, vec3 op, float h, float fd ) {
+  vec3 sx = dFdx( sp ), sy = dFdy( sp ), ox = dFdx( op ), oy = dFdy( op );
+  float sc = sqrt( ( dot( sx, sx ) + dot( sy, sy ) ) / max( dot( ox, ox ) + dot( oy, oy ), 1e-12 ) ), dhx = dFdx( h ) * sc, dhy = dFdy( h ) * sc;
+  vec3 R1 = cross( sy, N ), R2 = cross( N, sx ); float fDet = dot( sx, R1 ) * fd; vec3 n = abs( fDet ) * N - sign( fDet ) * ( dhx * R1 + dhy * R2 ); float l = length( n ); return l > 1e-12 ? n / l : N; }
 `;
 const FRAG_HEAD = `
-varying float vDmSurf; uniform float dmNight;
-`;
+varying float vDmSurf; varying vec3 vDmOP; uniform float dmNight;
+` + GRAIN;
+const GRAIN_COL = LO ? '#include <color_fragment>' : `#include <color_fragment>
+float dmG = vDmSurf < 0.5 ? dmGrain( vDmOP ) : 0.0; diffuseColor.rgb *= 1.0 + 0.62 * dmG;`;
+const GRAIN_NRM = LO ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
+if ( vDmSurf < 0.5 ) normal = dmGrainN( - vViewPosition, normal, vDmOP, dmG * 0.05, faceDirection );`;
 const ROUGH_FRAG = `
 float roughnessFactor = roughness;
 if ( vDmSurf > 0.5 ) roughnessFactor = vDmSurf < 1.5 ? 0.34 : vDmSurf < 2.5 ? 0.07 : vDmSurf < 3.5 ? 0.28 : 0.6;
@@ -84,10 +104,36 @@ export function propFx(mat) {
     sh.uniforms.dmNight = PROP_FX.night;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <color_vertex>', COLOR_VERT)
       .replace('#include <beginnormal_vertex>', NORMAL_VERT).replace('#include <begin_vertex>', BEGIN_VERT);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <color_fragment>', GRAIN_COL).replace('#include <normal_fragment_maps>', GRAIN_NRM).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
       .replace('#include <metalnessmap_fragment>', METAL_FRAG).replace('#include <emissivemap_fragment>', EMIS_FRAG);
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-2';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-3';
+  mat.needsUpdate = true; return mat;
+}
+
+/* ---- GFX ---- grit: a grain locked to the ground but sized by the screen (each grain 3 to 6 pixels wide at any distance, two sizes cross-faded), so sand,
+   soil, grass and asphalt stay crisp whether the monster is 20 cm or 200 m tall. Colour and a little relief. Not on the low tiers. */
+const GRIT_HEAD = `
+varying vec3 vDmGW;
+float dmGH( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float dmGV( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( dmGH( i ), dmGH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( dmGH( i + vec2( 0.0, 1.0 ) ), dmGH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+float dmGrit( vec2 p, out float cell ) { float fw = clamp( length( fwidth( p ) ), 1e-5, 1e3 ); float l = log2( 1.0 / ( fw * 3.0 ) ), l0 = floor( l ), t = l - l0, f0 = exp2( l0 ); cell = fw * 3.0;
+  return mix( dmGV( p * f0 ) + 0.5 * dmGV( p * f0 * 0.25 + 3.7 ), dmGV( p * f0 * 2.0 ) + 0.5 * dmGV( p * f0 * 0.5 + 3.7 ), t ) / 1.5 - 0.5; }
+vec3 dmGritN( vec3 sp, vec3 N, float h, float fd ) { vec3 sx = dFdx( sp ), sy = dFdy( sp ), R1 = cross( sy, N ), R2 = cross( N, sx ); float det = dot( sx, R1 ) * fd;
+  vec3 g = sign( det ) * ( dFdx( h ) * R1 + dFdy( h ) * R2 ), n = abs( det ) * N - g; float l = length( n ); return l > 1e-12 ? n / l : N; }
+`;
+export function addGrit(mat, { amp = 0.2, relief = 0.5, key = 'g' } = {}) {
+  if (LO || !mat || mat.userData.dmGrit) return mat; mat.userData.dmGrit = true;
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmGW;').replace('#include <project_vertex>', '#include <project_vertex>\n vDmGW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + GRIT_HEAD)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n float dmGc; float dmGr = dmGrit( vDmGW.xz, dmGc ); diffuseColor.rgb *= 1.0 + ' + amp.toFixed(3) + ' * 2.0 * dmGr;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = dmGritN( - vViewPosition, normal, dmGr * dmGc * ' + relief.toFixed(3) + ', faceDirection );');
+  };
+  const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-grit-1-' + key + '-' + amp + '-' + relief;
   mat.needsUpdate = true; return mat;
 }

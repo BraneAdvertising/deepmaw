@@ -299,13 +299,13 @@ export function tileUV(i, inset = 0.012) {
 export function makeDetailTexture(seed = 5, size = 256, base = 128, amp = 40) {
   const c = mk(size, size), x = c.getContext('2d'); const id = x.createImageData(size, size); const r = new RNG(seed);
   const vals = new Float32Array(size * size);
-  for (let o = 0; o < 4; o++) {
+  for (let o = 0; o < 5; o++) {   /* ---- GFX ---- the fifth octave is grit (2-pixel grain) */
     const cells = 8 << o, g = new Float32Array((cells + 1) * (cells + 1)); for (let i = 0; i < g.length; i++) g[i] = r.next() - 0.5;
     for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
       const u = (px / size) * cells, v = (py / size) * cells, iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv;
       const a = (iu % cells) + (iv % cells) * (cells + 1), b = ((iu + 1) % cells) + (iv % cells) * (cells + 1), c2 = (iu % cells) + ((iv + 1) % cells) * (cells + 1), d = ((iu + 1) % cells) + ((iv + 1) % cells) * (cells + 1);
       const val = g[a] * (1 - fu) * (1 - fv) + g[b] * fu * (1 - fv) + g[c2] * (1 - fu) * fv + g[d] * fu * fv;
-      vals[py * size + px] += val / (1 << (o * 0.6 | 0)) * (o === 0 ? 1 : 0.7);
+      vals[py * size + px] += o === 4 ? val * 0.42 : val / (1 << (o * 0.6 | 0)) * (o === 0 ? 1 : 0.7);
     }
   }
   for (let i = 0; i < size * size; i++) { const v = Math.max(0, Math.min(255, base + vals[i] * amp * 2)); id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }

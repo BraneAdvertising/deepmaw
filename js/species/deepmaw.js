@@ -17,7 +17,7 @@ export default {
     skinCute: '#58b8c8', bellyCute: 0xf6ead0, skin: '#0b2a30', belly: 0x2c5a5e, glow: '#38f0ff', glowHex: 0x38f0ff, eyeCute: 0x0d3a4a, eye: 0x18e0ff, blush: 0xff86a8, rimCute: '#aef4ff',
     plate: ['#3a8796', '#d6f4ee'], horn: ['#2c4548', '#e4f6f2'], tongue: 0xd8566e, mouth: 0x701a26,
   },
-  skin: { cells: 9, crack: 0.15, veins: 0.34, tile: 0.8 },
+  skin: { cells: 9, crack: 0.15, veins: 0.34, tile: 0.8, style: 'scale', pat: 0.6, patC: [0.42, 0.55, 0.72], gloss: 0.65, scute: 1, scuteF: 5 },   /* wet scales, darker blue blotches over the back */
   keys: [
     { // 0 Mawlet: round & cute, everything stays soft; bigger, lower eyes, tiny muzzle, a smile line instead of a gnash
       eye: { size: 2.05, dir: [0.52, 0.06, 0.86], hl: 1.2 },

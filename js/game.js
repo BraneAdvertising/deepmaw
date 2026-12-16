@@ -48,7 +48,12 @@ const GRADE = {
   vec3 dmSafe(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? vec3(0.) : clamp(c, vec3(0.), vec3(64.)); }   /* a NaN / Inf pixel (Apple GPUs, half floats) never reaches the screen */
   void main(){ vec2 c=vUv-0.5; float r=length(c); vec2 off=c*uAb*r*0.02;
     vec3 col=dmSafe(vec3(texture2D(tDiffuse,vUv+off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-off).b));
-    float l=dot(col,vec3(.2126,.7152,.0722)); col=mix(vec3(l),col,uSat); col*=uTint;
+    float l=dot(col,vec3(.2126,.7152,.0722));
+  #ifdef DM_SHARP
+    { vec2 px=1.0/vec2(textureSize(tDiffuse,0)); vec3 nb=dmSafe(texture2D(tDiffuse,vUv+vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv-vec2(px.x,0.)).rgb+texture2D(tDiffuse,vUv+vec2(0.,px.y)).rgb+texture2D(tDiffuse,vUv-vec2(0.,px.y)).rgb)*0.25;
+      float ln=dot(nb,vec3(.2126,.7152,.0722)); float k=1.0+0.45*clamp((l-ln)/max(max(l,ln),0.03),-0.3,0.3); col*=k; l*=k; }   /* ---- GFX ---- a light unsharp mask on brightness: texture detail reads at screen size */
+  #endif
+    col=mix(vec3(l),col,uSat); col*=uTint;
     col*=1.0-uVig*smoothstep(0.3,0.95,r*1.3);
     col=mix(col,vec3(1.0,0.1,0.06)*max(l,0.25),uHurt*smoothstep(0.15,0.85,r*1.4)*0.75);
     col+=(h(vUv*vec2(1280.,720.)+uTime)-0.5)*0.012;
@@ -125,7 +130,7 @@ export class Game {
         if (src.includes(A)) { hp.fragmentShader = src.replace(A, A + ' if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.); texel = clamp(texel, vec4(0.), vec4(64.));'); hp.needsUpdate = true; } }
       this.composer.addPass(this.bloom);
     }
-    this.grade = new ShaderPass(GRADE); this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());
+    this.grade = new ShaderPass(Q.fpsCap || this.quality === 'low' ? GRADE : { ...GRADE, defines: { DM_SHARP: 1 } }); this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());
   }
   // resize() is debounced (150 ms: iOS fires several transient resize events per orientation change); applySize() is the immediate version
   resize() { clearTimeout(this._rsT); this._rsT = setTimeout(() => this.applySize(), 150); }

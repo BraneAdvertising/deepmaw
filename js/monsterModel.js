@@ -27,7 +27,7 @@ const KEYS0 = [
     pose: { lean: 0.0, bob: 1.5, swing: 1.3, wag: 2.0, hunch: 0.0, stomp: 0.2 },
     eye: { size: 1.85, dir: [0.52, 0.12, 0.85], lid: 0.0, tilt: 0.0, slit: 0.0, hl: 1.0, glow: 0.3 },
     tooth: { size: 0.30, show: 1.6 }, claw: { size: 0.35 }, plate: { size: 0.28 }, horn: { size: 0.22 }, cute: 1.0,
-    look: { mix: 0, glow: 0.35, bump: 0.3, rim: 0.10 },
+    look: { mix: 0, glow: 0.35, bump: 0.5, rim: 0.10 },
   },
   { // 1 juvenile
     head: { s: 1.3, skull: [0.46, 0.44, 0.50], cy: 0.34, cz: 0.10, ym: 0.07, snoutL: 0.22, snoutR: 0.22, snoutH: 0.66, taper: 0.82, cheek: 0.15, brow: 0.5, fore: 0.3, jawM: 0.4, nose: 0.05, jawD: 0.17, jawW: 0.88, tilt: 0.02 },
@@ -39,7 +39,7 @@ const KEYS0 = [
     pose: { lean: 0.12, bob: 1.1, swing: 1.1, wag: 1.3, hunch: 0.3, stomp: 0.6 },
     eye: { size: 1.45, dir: [0.53, 0.22, 0.82], lid: 0.2, tilt: 0.14, slit: 0.3, hl: 0.7, glow: 0.7 },
     tooth: { size: 0.55, show: 3.5 }, claw: { size: 0.6 }, plate: { size: 0.6 }, horn: { size: 0.55 }, cute: 0.45,
-    look: { mix: 0.4, glow: 0.7, bump: 0.6, rim: 0.14 },
+    look: { mix: 0.4, glow: 0.7, bump: 0.8, rim: 0.14 },
   },
   { // 2 adult
     head: { s: 1.45, skull: [0.54, 0.43, 0.58], cy: 0.34, cz: 0.10, ym: 0.07, snoutL: 0.46, snoutR: 0.24, snoutH: 0.56, taper: 0.7, cheek: 0.13, brow: 0.9, fore: 0.7, jawM: 0.8, nose: 0.05, jawD: 0.20, jawW: 0.9, tilt: 0.08 },
@@ -51,7 +51,7 @@ const KEYS0 = [
     pose: { lean: 0.28, bob: 0.8, swing: 0.9, wag: 0.8, hunch: 0.7, stomp: 1.0 },
     eye: { size: 1.1, dir: [0.55, 0.30, 0.78], lid: 0.5, tilt: 0.34, slit: 0.8, hl: 0.0, glow: 1.0 },
     tooth: { size: 0.85, show: 6 }, claw: { size: 0.9 }, plate: { size: 0.95 }, horn: { size: 0.95 }, cute: 0.0,
-    look: { mix: 0.8, glow: 1.0, bump: 0.9, rim: 0.16 },
+    look: { mix: 0.8, glow: 1.0, bump: 0.95, rim: 0.16 },
   },
   { // 3 titan
     head: { s: 1.62, skull: [0.58, 0.44, 0.64], cy: 0.34, cz: 0.10, ym: 0.07, snoutL: 0.6, snoutR: 0.26, snoutH: 0.52, taper: 0.64, cheek: 0.12, brow: 1.2, fore: 1.0, jawM: 1.2, nose: 0.06, jawD: 0.22, jawW: 0.92, tilt: 0.12 },
@@ -130,10 +130,13 @@ export function buildMonster(key, seed = 1) {
 // Hide texture (384^2 voronoi, ~290 ms at x1 with Math.hypot): same algorithm as monsterSkin.makeHideTexture but sqrt instead of hypot, yields per 16
 // rows, and cached per (seed, options) so a restart reuses it (the old code built a fresh never-disposed texture per monster per restart).
 const HIDE = new Map();
-function* hideTexGen({ cells = 12, size = 384, seed = 1, crack = 0.2, veins = 0.55 } = {}) {
+function* hideTexGen({ cells = 12, size = 384, seed = 1, crack = 0.2, veins = 0.55, style = 'scale' } = {}) {
   const r = new RNG(seed * 131 + 7), n = cells, pts = new Float32Array(n * n * 3);
   for (let i = 0; i < n * n; i++) { pts[i * 3] = r.next(); pts[i * 3 + 1] = r.next(); pts[i * 3 + 2] = 0.82 + r.next() * 0.3; }
   const G = 6, grid = new Float32Array(G * G * 2); for (let i = 0; i < grid.length; i++) grid[i] = r.next();
+  /* ---- GFX ---- alpha: fine grain (pores; brushed scratches on plating), a tileable value noise much finer than the scales */
+  const G2 = 48, g2 = new Float32Array(G2 * G2); for (let i = 0; i < g2.length; i++) g2[i] = r.next();
+  const fine = (u, v, ax, ay) => { const x = u * ax, y = v * ay, xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); const q = (a, b) => g2[((b % ay) + ay) % ay % G2 * G2 + ((a % ax) + ax) % ax % G2]; return (q(xi, yi) * (1 - sx) + q(xi + 1, yi) * sx) * (1 - sy) + (q(xi, yi + 1) * (1 - sx) + q(xi + 1, yi + 1) * sx) * sy; };
   const vnoise = (u, v, o) => { const x = u * G, y = v * G, xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); const g = (a, b) => grid[(((b % G) + G) % G * G + ((a % G) + G) % G) * 2 + o]; return (g(xi, yi) * (1 - sx) + g(xi + 1, yi) * sx) * (1 - sy) + (g(xi, yi + 1) * (1 - sx) + g(xi + 1, yi + 1) * sx) * sy; };
   const data = new Uint8Array(size * size * 4), cw = 1 / n;
   for (let py = 0; py < size; py++) {
@@ -143,18 +146,22 @@ function* hideTexGen({ cells = 12, size = 384, seed = 1, crack = 0.2, veins = 0.
         const gx = cx + dx, gy = cy + dy, k = (((gy % n) + n) % n * n + ((gx % n) + n) % n) * 3; const fx = (gx + pts[k]) * cw, fy = (gy + pts[k + 1]) * cw; const ex = fx - u, ey = fy - v, d = Math.sqrt(ex * ex + ey * ey) * n;
         if (d < f1) { f2 = f1; f1 = d; rb = pts[k + 2]; } else if (d < f2) f2 = d;
       }
-      const dome = Math.max(0, 1 - Math.pow(Math.min(1, f1 / 0.78), 1.7)); const h = Math.min(1, dome * 0.85 * rb + 0.12);
-      const edge = f2 - f1, mask = vnoise(u, v, 0) * 0.65 + vnoise(u * 2 % 1, v * 2 % 1, 1) * 0.35;
+      const edge = f2 - f1; let h;
+      if (style === 'panel') { const pl = Math.min(1, edge / 0.11); h = 0.16 + 0.84 * pl * pl * (3 - 2 * pl) * (0.9 + 0.1 * rb); }   /* flat plates with bevelled seams */
+      else if (style === 'hide') { const pl = Math.min(1, edge / 0.55); h = Math.min(1, 0.14 + 0.86 * Math.pow(pl, 0.62) * rb * 0.92); }   /* pebbled leather: soft cells, deep grooves */
+      else { const pl = Math.min(1, edge / 0.34), dome = Math.max(0, 1 - Math.pow(Math.min(1, f1 / 0.9), 2.2)); h = Math.min(1, 0.06 + Math.pow(pl, 0.55) * (0.6 + 0.4 * dome) * rb * 0.94); }   /* scales: a sharp groove all the way round each one, domed on top */
+      const mask = vnoise(u, v, 0) * 0.65 + vnoise(u * 2 % 1, v * 2 % 1, 1) * 0.35;
       const cr = (1 - Math.min(1, edge / crack)) ** 1.6 * (mask > (1 - veins) ? 1 : mask / (1 - veins + 1e-3) * 0.35);
-      const mot = vnoise((u * 3) % 1, (v * 3) % 1, 1) * 0.6 + vnoise(u, v, 0) * 0.4; const o = (py * size + px) * 4;
-      data[o] = h * 255; data[o + 1] = Math.max(0, Math.min(1, cr)) * 255; data[o + 2] = mot * 255; data[o + 3] = 255;
+      const cellK = style === 'hide' ? 0.14 : 0.3, mot = (vnoise((u * 3) % 1, (v * 3) % 1, 1) * 0.6 + vnoise(u, v, 0) * 0.4) * (1 - cellK) + (rb - 0.82) / 0.3 * cellK; const o = (py * size + px) * 4;   /* each scale or plate a shade of its own */
+      const gr = style === 'panel' ? fine(u, v, 6, 48) * 0.7 + fine(u, v, 48, 48) * 0.3 : fine(u, v, 48, 48) * 0.6 + fine(u, v, 24, 24) * 0.4;
+      data[o] = h * 255; data[o + 1] = Math.max(0, Math.min(1, cr)) * 255; data[o + 2] = mot * 255; data[o + 3] = gr * 255;
     }
     if ((py & 15) === 15) yield;
   }
   const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 export { hideTexGen };
-function* hideTex(o) { const ck = [o.seed, o.cells, o.size, o.crack, o.veins].join('|'); let t = HIDE.get(ck); if (!t) { t = yield* hideTexGen(o); HIDE.set(ck, t); } return t; }
+function* hideTex(o) { const ck = [o.seed, o.cells, o.size, o.crack, o.veins, o.style, 'v4'].join('|'); let t = HIDE.get(ck); if (!t) { t = yield* hideTexGen(o); HIDE.set(ck, t); } return t; }
 // attachment LOD: eyes, teeth, claws, plates, horns, mouth interior, species features (everything that is not body = skinned limbs / head / jaw / torso / hands / feet)
 // move to layer 2, which no camera renders (layers are tested per object, also in the shadow pass; nothing else in the game uses layers).
 function setAttachLayers(root, off) { root.traverse((c) => { if (c.geometry && !c.userData.body) c.layers.set(off ? 2 : 0); }); }
@@ -183,8 +190,10 @@ export function* buildMonsterGen(key, seed = 1) {
   const torso = skinned(tGeo, skinM, [hips, spine, chest], TR, hips); torso.morphTargetInfluences = [0, 0, 0]; yield;
   const neck = grp(chest), head = grp(neck), jaw = grp(head);
   const hGeo = sculpt(KEYS.map((k) => headSDF(k.head, S.headExtra)), { center: KEYS.map((k) => [0, k.head.cy + 0.04, k.head.cz + 0.02]), nu: 60, nv: 44 });
+  { const mk = (g) => g.setAttribute('aSk', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); mk(hGeo); }   /* aSk 1: head and jaw, no belly plates across the face */
   const headMesh = new THREE.Mesh(hGeo, skinM); headMesh.castShadow = true; headMesh.userData.body = true; headMesh.frustumCulled = false; head.add(headMesh); yield;
   const jGeo = sculpt(KEYS.map((k) => jawSDF(k.head)), { center: KEYS.map((k) => [0, k.head.ym - k.head.jawD * 0.5, 0.45 + k.head.snoutL * 0.4]), nu: 40, nv: 28 });
+  jGeo.setAttribute('aSk', new THREE.BufferAttribute(new Float32Array(jGeo.attributes.position.count).fill(1), 1));
   const jawMesh = new THREE.Mesh(jGeo, skinM); jawMesh.castShadow = true; jawMesh.userData.body = true; jawMesh.frustumCulled = false; jaw.add(jawMesh); jawMesh.morphTargetInfluences = [0, 0, 0]; headMesh.morphTargetInfluences = [0, 0, 0]; yield;
   const JAW_PIV = [0, KEYS[0].head.ym, 0.05]; jaw.position.set(...JAW_PIV); jawMesh.position.set(-JAW_PIV[0], -JAW_PIV[1], -JAW_PIV[2]);
   // limbs (skinned tubes)

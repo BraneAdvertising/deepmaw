@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Noise, RNG, clamp, lerp, smoothstep, TAU, skR, skU, UNIT } from './util.js';
 import { BEND, BEND_GLSL } from './bend.js';
 import { makeDetailTexture } from './textures.js';
+import { addGrit } from './model_fx.js';
 
 export const SEA = 0;
 export const PLAT = 4;
@@ -37,9 +38,20 @@ void main(){
   col += uSunCol*smoothstep(0.9993,0.9998,s)*10.;
   if(h>-0.02){
     vec2 p = d.xz/(max(h,0.)+0.18)*0.9 + vec2(uTime*0.006,uTime*0.003);
+#ifdef DM_HI
+    /* ---- GFX ---- clouds with shape: a warped field, lit from the sun's side (the same field sampled a step toward the sun says how much cloud is in the way), dark cores, bright rims, and a thin high layer */
+    vec2 q = p*1.3; float w = fbm(q*0.45+3.1); vec2 qw = q + (w-0.5)*1.5; float c0 = fbm(qw);
+    float c = smoothstep(0.46,0.80,c0), c1 = fbm(qw + uSunDir.xz*0.3);
+    float lit = clamp(0.55 + (c0-c1)*3.2, 0., 1.), a = c*uCloud*smoothstep(0.0,0.22,h);
+    vec3 cc = uCloudCol*(0.4+0.72*lit) * mix(1.0, 0.74, smoothstep(0.62,0.95,c0)) + uSunCol*(pow(s,5.)*0.35 + pow(s,24.)*0.5*(1.-c));
+    float ci = fbm(p*vec2(0.3,1.5)+vec2(11.0,uTime*0.002)); ci = smoothstep(0.56,0.92,ci)*0.3*uCloud*smoothstep(0.06,0.45,h);
+    col = mix(col, mix(col, uCloudCol*1.05, 0.85), ci);
+    col = mix(col, cc, a*0.92);
+#else
     float c = fbm(p*1.3); c = smoothstep(0.48,0.82,c)*uCloud*smoothstep(0.0,0.22,h);
     vec3 cc = uCloudCol*(0.55+0.55*pow(s,3.)) + uSunCol*pow(s,5.)*0.35;
     col = mix(col, cc, c*0.85);
+#endif
   }
   if(uStars>0.01 && h>0.){
     vec2 sp = d.xz/(h+0.4)*180.; vec2 id = floor(sp); float r = h21(id); float tw = step(0.985,r)*smoothstep(0.5,0.,length(fract(sp)-.5));
@@ -281,7 +293,7 @@ export class World {
       uSunCol: { value: new THREE.Color(mood.sunColor).multiplyScalar(this.moodKey === 'night' ? 0.5 : 1.0) }, uCloudCol: { value: new THREE.Color(mood.cloudCol) }, uTime: { value: 0 }, uStars: { value: mood.stars }, uCloud: { value: mood.cloud },
       uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 },
     };
-    this.skyMat = new THREE.ShaderMaterial({ uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+    this.skyMat = new THREE.ShaderMaterial({ defines: this.waterSeg < 200 ? {} : { DM_HI: 1 }, uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10000, 32, 16), this.skyMat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; group.add(this.sky);
     yield;
     this.buildEnv(renderer);                     // environment map from sky
@@ -323,7 +335,7 @@ export class World {
       terrainColor(this.noise, x, z, h, Math.hypot(dx, dz), c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     } }
     const posA = new THREE.BufferAttribute(pos, 3), norA = new THREE.BufferAttribute(nor, 3), colA = new THREE.BufferAttribute(col, 3), uvA = new THREE.BufferAttribute(uv, 2);
-    this.terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: makeDetailTexture(11, 256, 150, 28), roughness: 0.95, metalness: 0, envMapIntensity: 0.5 });
+    { const dt = makeDetailTexture(11, 256, 150, 28); this.terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: dt, bumpMap: this.waterSeg < 200 ? null : dt, bumpScale: 1.4 /* ---- GFX ---- the ground's grain catches the light */, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 }); }
     // ---- SMALL START ---- the terrain detail map repeats every 14 m (5 cm / texel): fine for a 2.5 m monster, a smear for a 23 cm one. Finer copies of the same map
     // fade in as the focus shrinks. Their scales are FIXED (x3, x9, x27 of the base uv); only the blend weights follow the monster's size, so the ground never
     // slides when the monster grows (rescaling the uv itself moved the whole pattern with every bite). All weights are 0 at R >= 1.1: the M3-scale look is untouched.
@@ -332,6 +344,7 @@ export class World {
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uDetW;\nvoid main() {')
         .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\nif (uDetW.x + uDetW.y + uDetW.z > 0.001) { vec3 iv = 1.0 / max(textureLod(map, vec2(0.5), 8.0).rgb, vec3(0.02)); vec3 c1 = clamp(texture2D(map, vMapUv * 3.0).rgb * iv, 0.45, 1.9), c2 = clamp(texture2D(map, vMapUv * 9.0 + 0.37).rgb * iv, 0.45, 1.9), c3 = clamp(texture2D(map, vMapUv * 27.0 + 0.71).rgb * iv, 0.45, 1.9); diffuseColor.rgb *= mix(vec3(1.0), c1, uDetW.x) * mix(vec3(1.0), c2, uDetW.y) * mix(vec3(1.0), c3, uDetW.z); }\n#endif');
     };
+    if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' });   /* ---- GFX ---- sand and soil with grains at every size */
     this.terrainMeshes = []; this.terrainTiles = [];
     // skirts (terrainLod only): every tile border vertex gets a copy 4 m lower; strips between them hide the cracks that appear where a
     // stride-1 tile meets a stride-4 tile (the lower-res edge line can sit up to ~1-2 m above the full-res edge)
