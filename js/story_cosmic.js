@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { KINDS } from './kinds.js';
 import { rToMass, massToR } from './util.js';
+import { growthM } from './monsterModel.js';
 import SPECIES from './species/index.js';
 import { STAR_AT } from './starpct.js';
 
@@ -250,14 +251,71 @@ export class Cosmic {
    *  the scene, so the warm-up compile that follows builds all of it for the render target the game draws into. on = false (any other game) only clears a group left from the last chapter. */
   static prewarm(g, on = true) {
     Cosmic.unwarm(g); if (!on || !g || !g.scene || typeof document === 'undefined') return null;
-    for (const m of g.monsters || []) applyCosmic(m, 1);
+    // beginEntrances uses the full tier form. Build its limbs and features now so the first pose reuses the warmed geometry.
+    for (const m of g.monsters || []) {
+      if (m.model?.setM && m.formR) m.model.setM(growthM(m.formR()));
+      applyCosmic(m, 1);
+    }
     const grp = new THREE.Group(), geo = new THREE.SphereGeometry(1, 8, 6), pg = new THREE.BufferGeometry(); grp.name = 'cosmic-warm'; grp.visible = false;
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(3), 3));
-    const w = { grp, geo, pg, mats: [] }; g.scene.add(grp); g._czWarm = w;
+    const w = { grp, geo, pg, mats: [], firstProgram: g.renderer?.info.programs.length || 0 }; g.scene.add(grp); g._czWarm = w;
     Cosmic.warmAdd(g, [shellMat(0xffffff, 0xffffff), discMat(), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }), spriteMat(0xffffff, 1),
       new THREE.PointsMaterial({ size: 1, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, sizeAttenuation: true })]);
     for (const f of Cosmic.warmers) { try { Cosmic.warmAdd(g, f(g) || []); } catch (e) { console.error('cosmic warmer', e); } }
     return w;
+  }
+  /** r170's compileAsync waits for links, but the first draw still queries uniforms and attributes, uploads geometry and textures,
+   *  and builds native pipelines. Do that here without ticking the entrance, camera, sound or clock. */
+  static async warmDraw(g) {
+    const r = g.renderer, w = g._czWarm;
+    if (!w || !g.composer || g.ctxLost) return;
+    // Without KHR_parallel_shader_compile, r170 resolves after one timer tick, even with links queued.
+    if (!r.extensions.has('KHR_parallel_shader_compile')) await Cosmic.waitForGPU(r);
+    // Resolve the linked programs together. A synchronous program query between draws can wait for all preceding GPU work.
+    await g.runSliced((function* () {
+      for (const p of r.info.programs.slice(w.firstProgram)) {
+        if (p.program) p.getUniforms?.();   // r170 populates both caches on the first call
+        yield;
+      }
+    })());
+
+    // Use the scene target's formats and MSAA. Aim a small viewport at the hero while the game camera still faces the old world.
+    if (g.ctxLost || g._czWarm !== w) return;
+    const rt = g.composer.readBuffer, prev = r.getRenderTarget(), viewport = rt.viewport.clone(), views = [], dust = [], uncull = [];
+    try {
+      // Entity views start empty until the first cull. A single instance warms each batch without drawing the entire universe.
+      for (const o of g.grp.children) if (o.isInstancedMesh && !o.visible && o.count === 0) {
+        views.push(o); o.visible = true; o.count = 1;
+      }
+      for (const { p } of g.world.layers) if (!p.visible) { dust.push(p); p.visible = true; }
+      g.scene.traverseVisible((o) => { if (o.geometry && o.frustumCulled) { uncull.push(o); o.frustumCulled = false; } });
+      const { x, y, z, R, yaw } = g.player, cam = new THREE.PerspectiveCamera(46, 1, 0.05, 40000);
+      cam.position.set(x + 5 * R * Math.sin(yaw + 0.9), y + 2 * R, z + 5 * R * Math.cos(yaw + 0.9));
+      cam.lookAt(x, y + R, z);
+      rt.viewport.set(0, 0, 64, 64);
+      r.setRenderTarget(rt);
+      r.render(g.scene, cam);
+    } finally {
+      for (const o of views) { o.visible = false; o.count = 0; }
+      for (const p of dust) p.visible = false;
+      for (const o of uncull) o.frustumCulled = true;
+      rt.viewport.copy(viewport);
+      r.setRenderTarget(prev);
+    }
+
+    await Cosmic.waitForGPU(r);
+  }
+  /** Poll a WebGL2 fence without blocking the main thread, with a limit for a hung driver. */
+  static async waitForGPU(r) {
+    const gl = r.getContext(), fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) return;
+    try {
+      gl.flush();
+      const limit = performance.now() + 8000;
+      while (!gl.isContextLost() && performance.now() < limit && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+        await new Promise(resolve => setTimeout(resolve, 8));
+      }
+    } finally { gl.deleteSync(fence); }
   }
   /** put materials (or ready-made objects: a mesh with its own geometry, an instanced mesh...) into the warm group; the group owns them from here on and disposes the materials in unwarm(). Returns the objects added. */
   static warmAdd(g, list) {

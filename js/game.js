@@ -239,9 +239,24 @@ export class Game {
   // compile every shader program behind the loading screen instead of in the first rendered frame
   async warmup() {
     try {
-      Story.prewarm(this); this.ensureProjMesh();   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
-      if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); } finally { if (rt) this.renderer.setRenderTarget(null); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
-    } catch (e) { console.warn('compileAsync failed', e); }
+      const afterCompile = Story.prewarm(this), r = this.renderer;
+      this.ensureProjMesh();
+      if (r.compileAsync && this.world) {
+        // Match the scene pass (linear output, no tone mapping). Canvas programs have different cache keys.
+        const t0 = performance.now(), rt = this.composer?.readBuffer, prev = r.getRenderTarget();
+        let wg = null;
+        try {
+          if (rt) r.setRenderTarget(rt);
+          try { wg = this.nukes?.warmGroup?.(); if (wg) this.scene.add(wg); } catch (e) { wg = null; }
+          await Promise.race([r.compileAsync(this.scene, this.camera), new Promise(resolve => setTimeout(resolve, 8000))]);
+        } finally {
+          if (rt) r.setRenderTarget(prev);
+          if (wg) { this.scene.remove(wg); this.nukes._warm = wg; }   // keep the compiled programs alive
+        }
+        if (this.buildStats) this.buildStats.compile = performance.now() - t0;
+      }
+      if (afterCompile) await afterCompile();
+    } catch (e) { console.warn('shader warmup failed', e); }
   }
   async build(cfg, progress = () => {}) {
     { const OLD = { magmaw: 'gormaul', voidjaw: 'skritch', bonewraith: 'ferrox' }; if (cfg) { if (cfg.hero && !PALETTES[cfg.hero]) cfg.hero = 'deepmaw'; for (const r of cfg.rivals || []) if (!PALETTES[r.pal]) r.pal = OLD[r.pal] || 'gormaul'; } }   /* saved menus may still name a retired species */
