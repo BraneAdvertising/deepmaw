@@ -163,7 +163,7 @@ export class Entities {
     b.rad[e.slot] = k.cullR * sc * Math.max(e.sx, e.sy, e.sz); if (e.cg) this.carry(e);
   }
   removeInstance(e) {
-    const b = e.k.batch; const last = b.list.pop();
+    const b = e.k.batch; if (!b || !b.list || e.slot < 0) { e.slot = -1; return; } /* its batch went with the old world at a swap */ const last = b.list.pop();
     if (last !== e) { b.list[e.slot] = last; last.slot = e.slot; b.vis[e.slot] = b.vis[b.list.length]; b.mesh.setColorAt(e.slot, litC(_c.set(last.tint), last)); b.cdirty = true; this.write(last); }
     b.mesh.count = b.list.length; b.dirty = true; e.slot = -1;
   }
