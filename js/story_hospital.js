@@ -214,7 +214,7 @@ export class Hospital {
   }
 
   // ------------------------------------------------------------------ furniture (instanced props: they can be eaten) and fixed medical gear
-  put(k, lx, lz, ly = 0, o = {}) { const p = this.w(lx, lz), e = this.g.ents.add(k, p.x, this.y0 + 0.1 + ly, p.z, { yaw: this.wyaw(o.yaw || 0), tintI: o.tintI ?? 0, s: o.s }); if (e) this.furn.push(e); return e; }
+  put(k, lx, lz, ly = 0, o = {}) { const p = this.w(lx, lz), e = this.g.ents.add(k, p.x, this.y0 + 0.1 + ly, p.z, { yaw: this.wyaw(o.yaw || 0), tintI: o.tintI ?? 0, s: o.s, lit: this.inWing(p.x, p.z) ? 2 : 0 /* ---- NIGHT ---- furniture under the ward's tubes */ }); if (e) this.furn.push(e); return e; }
   monitor(lx, lz, ly = 0) {
     const m = new Mg(); m.bx(lx - 0.25, 0, lz - 0.2, lx + 0.25, 0.9, lz + 0.2, 0x8e959b).bx(lx - 0.04, 0.9, lz - 0.04, lx + 0.04, 1.3, lz + 0.04, 0x6a7076).bx(lx - 0.32, 1.3, lz - 0.08, lx + 0.32, 1.78, lz + 0.08, 0x2a2e33);
     this.mesh(m.geo(), this.matIn, this.fix); const s = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.02), this.scrOn); s.position.set(lx, 1.54, lz + 0.085); this.fix.add(s);
@@ -313,7 +313,7 @@ export class Hospital {
   indoor(on) {
     const W = this.g.world, h = W && W.hemi; if (!h) return; if (!this.hemi0) this.hemi0 = { sky: h.color.clone(), gr: h.groundColor.clone(), i: h.intensity, k: 0, sky1: new THREE.Color(0xdfe9f2), gr1: new THREE.Color(0x8a948e) };
     const o = this.hemi0, k1 = clamp(o.k + (on ? 1 : -1) * 0.04, 0, 1); if (k1 === o.k) return; o.k = k1;
-    h.color.copy(o.sky).lerp(o.sky1, k1 * (this.night ? 0.75 : 0.35)); h.groundColor.copy(o.gr).lerp(o.gr1, k1 * (this.night ? 0.7 : 0.3)); h.intensity = o.i * (1 + k1 * (this.night ? 0.6 : 0.1));
+    h.color.copy(o.sky).lerp(o.sky1, k1 * (this.night ? 0.75 : 0.35)); h.groundColor.copy(o.gr).lerp(o.gr1, k1 * (this.night ? 0.7 : 0.3)); h.intensity = this.night ? o.i + (Math.max(o.i, 1.6) - o.i) * k1 /* ---- NIGHT ---- the same ward level as before, whatever the moonlit level outside is */ : o.i * (1 + k1 * 0.1);
   }
 
   // ------------------------------------------------------------------ sound (synthesised)
@@ -527,6 +527,23 @@ export class Hospital {
   hud() {
     const n = this.inside(), r = this.lines[0];
     return `<div class="g" style="margin-top:7px"><i style="color:#d8262a">✚</i><span style="font-weight:800;letter-spacing:.06em;color:${this.alert ? '#b0203a' : '#2f6fc0'}">${this.alert ? 'CODE BLACK' : 'ST. MERCY'}</span><b>${n} inside</b></div>` + (r && this.t - r.t < 9 ? `<div style="margin-top:6px;font:600 11px/1.3 system-ui,sans-serif;opacity:.8">📢 ${r.s}</div>` : '');
+  }
+  /** Story.outro: the closing shot walks the hero off along `dir` (unit, world) for about `len` metres. Returns { dir, spot, side }: `dir` turned just far enough that the walk
+      meets no wall (the hospital's for certain, the town's where a clear way exists); `spot`, only when the hero stands indoors or in a doorway, is the middle of the street outside
+      the front doors (or outside the ambulance bay, when that is the way it is heading) where the scene cuts to before the walk; `side` (1 / -1) is the side of the walk away from the hospital. */
+  wayOut(dir, len = 44) {
+    const g = this.g, P = g.player, C = g.city; if (!P || !dir) return null; const r = 0.5 * P.R + 0.6; let x = P.x, z = P.z, spot = null;
+    if (this.inWing(x, z, 0.5 * P.R + 0.3)) {
+      const lx = this.sx * (dir[0] * this.co - dir[1] * this.si), lz = dir[0] * this.si + dir[1] * this.co, ns = (C && C.nodeList) || [], has = (p) => ns.some((n) => (n.x - p.x) ** 2 + (n.z - p.z) ** 2 < 25);
+      spot = lx > 0.3 - lz && has(this.w(40, -40)) && has(this.w(40, 40)) ? this.w(40, -9) : this.w(0, -40); x = spot.x; z = spot.z;
+    }
+    /* a direction is refused when the walk would come within the hero's girth of a wall (door lintels count: no walking back in) and nearer to it than where it starts */
+    const walls = (dx, dz) => { for (const s of this.walls) { const d0 = segDist(x, z, s); for (let t = 1; t <= len; t++) { const d = segDist(x + dx * t, z + dz * t, s); if (d < r && d < d0 - 0.05) return false; } } return true; };
+    const town = (dx, dz) => { if (!C || !C.rayBlocked) return true; const y = this.y0 + 1.5; try { for (const o of [0, r, -r]) { const ax = x - dz * o, az = z + dx * o; if (C.rayBlocked(ax, y, az, ax + dx * len, y, az + dz * len)) return false; } } catch (e) { /* no sight test: the walls alone decide */ } return true; };
+    /* tried in order of how far they turn from the way asked for: every 15 degrees, and the four street directions */
+    const a0 = Math.atan2(dir[0], dir[1]), cand = []; for (let k = -11; k <= 12; k++) cand.push(k * Math.PI / 12); for (let k = 0; k < 4; k++) cand.push(angD(a0, this.th + k * Math.PI / 2)); cand.sort((a, b) => Math.abs(a) - Math.abs(b));
+    let best = null, ok = null; for (const a of cand) { const dx = Math.sin(a0 + a), dz = Math.cos(a0 + a); if (!walls(dx, dz)) continue; if (!ok) ok = [dx, dz]; if (Math.abs(a) <= 1.6 && town(dx, dz)) { best = [dx, dz]; break; } }
+    const d = best || ok || dir; return { dir: d, spot, side: (x - this.cx) * d[1] - (z - this.cz) * d[0] < 0 ? -1 : 1 };
   }
   /** Story.card: an establishing shot of the hospital before the hero's card */
   cardShots() {

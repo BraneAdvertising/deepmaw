@@ -1,11 +1,24 @@
 // ---- MODELS ---- street furniture and plants with more to look at from ankle height. Same footprints as the simple models they replace (kinds.js keeps the old sizes).
 import * as THREE from 'three';
-import { fxc } from './model_fx.js';
+import { fxc, leafFx, barkFx, frondFx } from './model_fx.js';
 
 const N0 = fxc(0, 0), GL = fxc(0, 2), CH = fxc(0, 3), LP = fxc(0, 4), T1 = fxc(1, 0);
 const IRON = 0x33373d, WOOD = 0x8a5a30;
-/** smooth blob (canopy, bush): darker underneath, lighter on top */
-const blob = (m, r, x, y, z, col, o = {}, ws = 7, hs = 5) => { const i0 = m.p.length / 3; m._add(new THREE.SphereGeometry(r, ws, hs), x, y, z, col, o); const sy = r * (o.sy ?? 1); m.shadeY(i0, y - sy, y + sy, o.lo ?? 0.62, o.hi ?? 1.12); };
+const LEAF = leafFx(1.2, 1), SPRAY = leafFx(1.2, 1, true), BARK = barkFx(0);
+/** push the vertices added since i0 in and out along their direction from (x, y, z): a smooth function of that direction, so shared corners stay together and a ball becomes a lumpy crown */
+const lump = (m, i0, x, y, z, amp) => { const s = x * 1.7 + y * 2.3 + z * 3.1, P = m.p; for (let i = i0 * 3; i < P.length; i += 3) { const dx = P[i] - x, dy = P[i + 1] - y, dz = P[i + 2] - z, l = Math.hypot(dx, dy, dz) || 1, ux = dx / l, uy = dy / l, uz = dz / l,
+  f = 1 + amp * (Math.sin(3.3 * ux + s) * Math.cos(2.6 * uz - s * 1.7) + 0.7 * Math.sin(4.4 * uy + 2.1 * s + 2.0 * ux) + 0.5 * Math.sin(5.9 * uz + 3.3 * uy + s)); P[i] = x + dx * f; P[i + 1] = y + dy * f; P[i + 2] = z + dz * f; } };
+/** n leaf sprays standing out of a ball of radius r: small two-sided blades (leaf code in its spray form: holes between the leaves) that break the ball's outline. They take the ball's own
+ *  outward direction as their normal on both faces, so they are lit like the crown they grow from. */
+const sprays = (m, n, r, x, y, z, col, sy = 1, fx = SPRAY) => { let s = (Math.abs(x * 911 + y * 577 + z * 313 + r * 131) * 1000 + 7) >>> 0; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  for (let i = 0; i < n; i++) { const uy = 0.95 - 1.25 * (i + 0.5) / n, a = i * 2.39996 + rnd() * 0.8, h = Math.sqrt(Math.max(0, 1 - uy * uy)), d = [Math.cos(a) * h, uy, Math.sin(a) * h];
+    let t = [d[1] * 0.3 - d[2], d[2] * 0.2 - d[0] * 0.3, d[0] - d[1] * 0.2]; const tl = Math.hypot(t[0], t[1], t[2]) || 1, sp = rnd() * 6.28, b = [d[1] * t[2] - d[2] * t[1], d[2] * t[0] - d[0] * t[2], d[0] * t[1] - d[1] * t[0]];
+    t = t.map((v, k) => (v / tl) * Math.cos(sp) + (b[k] / tl) * Math.sin(sp));   /* across the blade: any direction square to d */
+    const L = r * (0.4 + 0.22 * rnd()), w = L * (0.5 + 0.2 * rnd()), at = (k, q) => [x + d[0] * r * k + t[0] * q, y + (d[1] * r * k + t[1] * q) * sy, z + d[2] * r * k + t[2] * q], k0 = 0.74, k1 = k0 + L / r;
+    const A = at(k0, 0), T = at(k1, 0), Lf = at(k0 + (k1 - k0) * 0.45, w), Rt = at(k0 + (k1 - k0) * 0.45, -w), sh = 0.95 + 0.25 * rnd();
+    for (const [p, q, c] of [[A, T, Lf], [A, Lf, T], [A, Rt, T], [A, T, Rt]]) { const v0 = m.n.length; m.tri(p, q, c, col, { shade: sh, fx }); for (let j = v0; j < m.n.length; j += 3) { m.n[j] = d[0]; m.n[j + 1] = d[1]; m.n[j + 2] = d[2]; } } } };
+/** leafy blob (canopy, bush): lumpy, darker underneath, lighter on top, with a few leaf sprays standing out of it. o.fx: its leaf code, o.lump: how lumpy, o.sprays: how many */
+const blob = (m, r, x, y, z, col, o = {}, ws = 7, hs = 5) => { const i0 = m.p.length / 3; m._add(new THREE.SphereGeometry(r, ws, hs), x, y, z, col, { fx: LEAF, ...o }); lump(m, i0, x, y, z, o.lump ?? 0.13); sprays(m, o.sprays ?? (ws >= 7 ? 6 : 3), r, x, y, z, col, o.sy ?? 1); const sy = r * (o.sy ?? 1); m.shadeY(i0, y - sy, y + sy, o.lo ?? 0.58, o.hi ?? 1.12); };
 
 export function lamp(m) {
   m.cyl(0.16, 0.2, 0.5, 0, 0.25, 0, IRON, 6, { fx: N0 });
@@ -67,29 +80,47 @@ export function billboard(m) {
 }
 // ---------- plants (whole model takes the instance tint, like the simple ones) ----------
 export function tree(m) {
-  m.cyl(0.22, 0.34, 3.4, 0, 1.7, 0, 0x6b4a2c, 6, { open: true }); m.cyl(0.34, 0.52, 0.4, 0, 0.2, 0, 0x5d4026, 6, { open: true });
-  m.cyl(0.09, 0.15, 1.7, 0.55, 3.5, 0.2, 0x6b4a2c, 4, { open: true, rz: -0.75 }); m.cyl(0.08, 0.13, 1.6, -0.5, 3.7, -0.25, 0x6b4a2c, 4, { open: true, rz: 0.7, rx: -0.3 });
+  m.cyl(0.22, 0.34, 3.4, 0, 1.7, 0, 0x6b4a2c, 6, { open: true, fx: BARK }); m.cyl(0.34, 0.52, 0.4, 0, 0.2, 0, 0x5d4026, 6, { open: true, fx: BARK });
+  m.cyl(0.09, 0.15, 1.7, 0.55, 3.5, 0.2, 0x6b4a2c, 4, { open: true, rz: -0.75, fx: BARK }); m.cyl(0.08, 0.13, 1.6, -0.5, 3.7, -0.25, 0x6b4a2c, 4, { open: true, rz: 0.7, rx: -0.3, fx: BARK });
   blob(m, 2.3, 0, 5.0, 0, 0x3f8a3a, { sy: 0.86 }, 8, 5); blob(m, 1.6, 1.45, 4.15, 0.6, 0x4a9a42, { sy: 0.9 }, 6, 4); blob(m, 1.5, -1.38, 4.4, -0.7, 0x377a32, { sy: 0.9 }, 6, 4);
   blob(m, 1.3, 0.2, 5.75, -1.1, 0x44923e, { sy: 0.85 }, 5, 3); blob(m, 1.25, -0.5, 4.3, 1.3, 0x4c9c46, { sy: 0.85 }, 5, 3);
 }
 export function treeS(m) {
-  m.cyl(0.1, 0.19, 1.9, 0, 0.95, 0, 0x6b4a2c, 6, { open: true });
+  m.cyl(0.1, 0.19, 1.9, 0, 0.95, 0, 0x6b4a2c, 6, { open: true, fx: BARK });
   blob(m, 1.22, 0, 2.8, 0, 0x5aa040, { sy: 0.94 }, 7, 4); blob(m, 0.85, 0.72, 2.35, 0.3, 0x70b050, {}, 5, 3); blob(m, 0.7, -0.5, 3.1, -0.3, 0x64a848, {}, 5, 3);
 }
 export function bush(m) {
   blob(m, 0.7, 0, 0.55, 0, 0x3f7a35, { sy: 0.8 }, 7, 4); blob(m, 0.5, 0.45, 0.4, 0.2, 0x4a8a3c, {}, 5, 3); blob(m, 0.45, -0.4, 0.4, -0.2, 0x377030, {}, 5, 3); blob(m, 0.36, 0.05, 0.8, 0.3, 0x55963f, {}, 4, 3);
 }
 export function pine(m) {
-  m.cyl(0.16, 0.34, 3.0, 0, 1.5, 0, 0x5a3e28, 6, { open: true });
-  for (let i = 0; i < 5; i++) { const i0 = m.p.length / 3, r = 2.24 - i * 0.42, y = 3.0 + i * 1.55, h = 2.9 - i * 0.12; m.cone(r, h, 0, y, 0, i % 2 ? 0x2f6a3a : 0x275c32, 9, { open: true, ry: i * 0.5 }); m.shadeY(i0, y - h / 2, y + h / 2, 0.66, 1.16); }
+  m.cyl(0.16, 0.34, 3.0, 0, 1.5, 0, 0x5a3e28, 6, { open: true, fx: BARK }); const NEEDLE = leafFx(0.24, 2.2);
+  for (let i = 0; i < 5; i++) { const i0 = m.p.length / 3, r = 2.24 - i * 0.42, y = 3.0 + i * 1.55, h = 2.9 - i * 0.12; m.cone(r, h, 0, y, 0, i % 2 ? 0x2f6a3a : 0x275c32, 10, { open: true, ry: i * 0.5, fx: NEEDLE });
+    for (let j = i0 * 3, P = m.p; j < P.length; j += 3) if (P[j + 1] < y - h / 2 + 0.01) { const k = Math.round((Math.atan2(P[j], P[j + 2]) - i * 0.5) / (Math.PI / 5)); if (k & 1) { P[j] *= 0.7; P[j + 2] *= 0.7; P[j + 1] += h * 0.1; } }   /* every other corner of the skirt pulled in: boughs, not a lampshade */
+    m.shadeY(i0, y - h / 2, y + h / 2, 0.6, 1.16); }
 }
 export function palm(m) {
-  for (let i = 0; i < 6; i++) m.cyl(0.165 - i * 0.012, 0.2 - i * 0.012, 1.42, i * i * 0.02, 0.7 + i * 1.37, 0, i % 2 ? 0x9a7a4e : 0x8a6c44, 6, { open: true, rz: -0.03 - i * 0.02 });
+  const RING = barkFx(1); for (let i = 0; i < 6; i++) m.cyl(0.165 - i * 0.012, 0.2 - i * 0.012, 1.42, i * i * 0.02, 0.7 + i * 1.37, 0, i % 2 ? 0x9a7a4e : 0x8a6c44, 6, { open: true, rz: -0.03 - i * 0.02, fx: RING });
+  /* a frond face: corners as [point, u across the blade, v along it] (frondFx) */
+  const T = (a, b, c, col, shade) => { const n0 = m.f.length; m.tri(a[0], b[0], c[0], col, { shade }); if (m.f.length > n0) [a, b, c].forEach((q, j) => { const F = frondFx(q[1], q[2]); for (let e = 0; e < 4; e++) m.f[n0 + j * 4 + e] = F[e]; }); };
   const cx = 0.5, cy = 8.2;
   for (let i = 0; i < 9; i++) {   // fronds: two-segment arcs with a leaflet V
-    const a = i / 9 * Math.PI * 2 + 0.2, ca = Math.cos(a), sa = Math.sin(a), L1 = 1.6, L2 = 1.55, w = 0.42, px = -sa, pz = ca, g = i % 2 ? 0x4a9a3a : 0x3f8a34;
+    const an = i / 9 * Math.PI * 2 + 0.2, ca = Math.cos(an), sa = Math.sin(an), L1 = 1.6, L2 = 1.55, w = 0.42, px = -sa, pz = ca, g = i % 2 ? 0x4a9a3a : 0x3f8a34;
     const A = [cx, cy, 0], B = [cx + sa * L1, cy + 0.45, ca * L1], C = [cx + sa * (L1 + L2), cy - 0.3, ca * (L1 + L2)], q = (P, s, d) => [P[0] + px * s * w, P[1] - d, P[2] + pz * s * w];
-    for (const s of [-1, 1]) { const b1 = q(B, s, 0.22), c1 = q(C, s * 0.25, 0.1); if (s > 0) { m.tri(A, B, b1, g); m.tri(B, C, c1, g, { shade: 0.9 }); m.tri(B, c1, b1, g, { shade: 0.9 }); m.tri(A, b1, B, g, { shade: 0.7 }); m.tri(B, c1, C, g, { shade: 0.65 }); m.tri(B, b1, c1, g, { shade: 0.65 }); } else { m.tri(A, b1, B, g); m.tri(B, c1, C, g, { shade: 0.9 }); m.tri(B, b1, c1, g, { shade: 0.9 }); m.tri(A, B, b1, g, { shade: 0.7 }); m.tri(B, C, c1, g, { shade: 0.65 }); m.tri(B, c1, b1, g, { shade: 0.65 }); } }
+    const a = [A, 0, 0], b = [B, 0, 0.5], c = [C, 0, 1];
+    for (const s of [-1, 1]) { const b1 = [q(B, s, 0.22), 1, 0.5], c1 = [q(C, s * 0.25, 0.1), 1, 1]; if (s > 0) { T(a, b, b1, g, 1); T(b, c, c1, g, 0.9); T(b, c1, b1, g, 0.9); T(a, b1, b, g, 0.7); T(b, c1, c, g, 0.65); T(b, b1, c1, g, 0.65); } else { T(a, b1, b, g, 1); T(b, c1, c, g, 0.9); T(b, b1, c1, g, 0.9); T(a, b, b1, g, 0.7); T(b, c, c1, g, 0.65); T(b, c1, b1, g, 0.65); } }
   }
   for (const [x, z] of [[0.3, 0.15], [0.7, -0.1], [0.5, 0.25]]) m.sph(0.17, x, 7.95, z, 0x6a4a2a, {}, 5);
+}
+// the two big trees of the city tier (kindsCity.js keeps their simple shapes for size and mass)
+export function oak(m) {
+  m.cyl(0.42, 0.62, 5.2, 0, 2.6, 0, 0x5b3e24, 7, { open: true, fx: BARK }); m.cyl(0.62, 0.95, 0.7, 0, 0.35, 0, 0x4f3620, 7, { open: true, fx: BARK });
+  m.cyl(0.16, 0.26, 2.8, 1.0, 5.2, 0.3, 0x5b3e24, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.15, 0.24, 2.6, -0.9, 5.4, -0.4, 0x5b3e24, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
+  blob(m, 3.7, 0, 7.1, 0, 0x4a8a3a, { sy: 0.85 }, 9, 6); blob(m, 2.6, 2.4, 5.8, 0.6, 0x56a046, { sy: 0.9 }, 7, 4); blob(m, 2.4, -2.2, 6.0, -0.8, 0x3a7a30, { sy: 0.9 }, 7, 4);
+  blob(m, 2.0, 0.3, 8.4, -1.8, 0x4c9240, { sy: 0.85 }, 6, 4); blob(m, 1.9, -0.7, 6.2, 2.1, 0x52983f, { sy: 0.85 }, 6, 4);
+}
+export function bigtree(m) {
+  m.cyl(0.8, 1.25, 9.4, 0, 4.7, 0, 0x5b3e24, 8, { open: true, fx: BARK }); m.cyl(1.25, 1.9, 1.2, 0, 0.6, 0, 0x4f3620, 8, { open: true, fx: BARK });
+  m.cyl(0.3, 0.5, 5, 1.9, 9.2, 0.6, 0x5b3e24, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.28, 0.46, 4.8, -1.8, 9.6, -0.8, 0x5b3e24, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
+  blob(m, 6.3, 0, 12.5, 0, 0x3a7a34, { sy: 0.85 }, 10, 6); blob(m, 4.6, 4.4, 10, 1.4, 0x46903e, { sy: 0.9 }, 8, 5); blob(m, 4.4, -4.2, 10.5, -1.8, 0x2f6a2c, { sy: 0.9 }, 8, 5); blob(m, 3.6, 0.6, 16, 1, 0x56a04a, { sy: 0.9 }, 7, 4);
+  blob(m, 3.4, 0.8, 11, -4.4, 0x3f8438, { sy: 0.85 }, 6, 4); blob(m, 3.2, -1.2, 10.2, 4.6, 0x4a9442, { sy: 0.85 }, 6, 4);
 }
