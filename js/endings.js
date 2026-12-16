@@ -1,37 +1,40 @@
 // DEEPMAW endings: the short cut-scenes (js/cine.js) that close every match before the end screen, the Survival evacuation (js/evac.js) and the
-// universe finale's percentage rule. Hooks (all small, in game.js / ui.js):
+// universe stage's end rule: at a real 80 % of the universe's mass (STAR_AT, js/starform.js) the star ending fires. The HUD shows the real percentage and
+// its bar is full at that 80 % (pctHud), so the number the player watches reaches its target exactly when the ending starts. (The old rule, "a real 90 %
+// shown as 100 %", is gone; Solo on a shorter ladder still ends at 90 % of its last world.) Hooks (all small, in game.js / ui.js):
 //   Game.step        -> endings.tick(g, dt)          pre-triggers (the final swallow plays in slow motion before Game.end is even called) + evacuation + scene fx
 //   Game.end         -> endings.onEnd(g, kind, msg)  a Promise (scene playing) or null; the end screen waits for it
 //   Game.checkEnd    -> endings.evac(g)              Survival: the clock ran out -> the helicopter comes (true while it runs)
-//   ui.js HUD        -> g.worldPctShown()            in the last tier a real 90 % reads as 100 % (UNIVERSE_DONE)
+//   ui.js HUD        -> pctHud(g, pct)               the percentage line and the bar (the universe stage: real %, bar full at STAR_AT)
 //   Game.resetSession-> endings.reset(g)
 import * as THREE from 'three';
 import { SEA } from './world.js';
 import { Evac } from './evac.js';
+import { StarForm, STAR_AT, STAR_WIN, starLoss, starStage, starOf, isStarMsg } from './starform.js';
 
-export const UNIVERSE_DONE = 0.9;   // the universe counts as eaten at 90 % of its mass (eating literally all of it is a chore, not a finale)
-const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fmtT = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const lowQ = (g) => g.quality === 'low' || g.quality === 'mobile' || !!(g.Q && g.Q.fpsCap);
 
-/** the universe stage: the last tier of the whole ladder (cosmos) */
-export function universeStage(g) { return !!(g && g.tierDef && g.tierDef.last && g.tier > 0); }
-/** HUD percentage: in the universe stage a real 90 % is shown as 100 % */
-export function shownPct(g, p) { return universeStage(g) ? Math.min(1, p / UNIVERSE_DONE) : p; }
-/** the "world eaten" end rule shared by every place that ends a match on it */
+/** what the HUD and the end screen show: the real share (the universe stage used to rescale it) */
+export function shownPct(g, p) { return p; }
+/** the HUD's percentage line and bar width (0..1). Universe stage: whole percents rounded down, bar full at STAR_AT, where the star ending fires */
+export function pctHud(g, pct) {
+  const noun = g.tier ? g.tierDef.pctNoun || g.tierDef.noun : 'world', c = g.cfg || {};
+  if (starStage(g) && !c.story && (c.mode === 'solo' || c.mode === 'free' || c.mode === 'duel')) { const p = g.worldPct() >= STAR_AT ? STAR_AT : Math.min(pct, STAR_AT);   /* the bar eases toward the real share; at the trigger it reads the target at once */ return { bar: p / STAR_AT, txt: `${Math.floor(p * 100 + 1e-6)}% of the ${noun} devoured \u00b7 star at ${Math.round(STAR_AT * 100)}%` }; }
+  return { bar: pct, txt: (pct * 100).toFixed(pct < 0.1 ? 1 : 0) + '% of the ' + noun + ' devoured' };
+}
+/** the "world eaten" end rule shared by every place that ends a match on it: null, or { kind, msg, star } */
 export function worldDone(g) {
   const cfg = g.cfg || {}, last = g.tier >= (g.scale ? g.scale.last : 0), p = g.worldPct();
-  if (cfg.mode === 'solo') return last && p >= 0.9;
-  if (cfg.mode === 'free') return last && universeStage(g) && p >= UNIVERSE_DONE;   // Free Play also ends when the universe is eaten (any rivals left go with it)
-  return false;
+  if (last && starStage(g) && (cfg.mode === 'solo' || cfg.mode === 'free' || cfg.mode === 'duel')) {   // the universe stage: 80 % consumed (by anyone, any way) -> the star ending
+    if (p < STAR_AT) return null; const s = starOf(g);   // Solo / Free Play: the player; a duel: the largest monster (the other one falls in)
+    return s === g.player ? { kind: 'victory', msg: STAR_WIN, star: s } : { kind: 'defeat', msg: starLoss(s), star: s };
+  }
+  if (cfg.mode === 'solo') return last && p >= 0.9 ? { kind: 'victory' } : null;   // Solo on a shorter ladder: 90 % of its last world
+  return null;
 }
 
 // ================================================================================================ scene fx (meshes the scenes add; updated on real time, always disposed)
-function dotTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.85)'); gr.addColorStop(0.6, 'rgba(255,255,255,.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
 // soft beam: bright where the surface faces the viewer, transparent at the silhouette edges, fading toward the top
 const BEAM_V = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vY = position.y; gl_Position = projectionMatrix * viewMatrix * wp; }';
 const BEAM_F = 'uniform vec3 uCol; uniform float uOp; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 1.6) * uOp * (1.0 - smoothstep(0.55, 1.0, vY)) * smoothstep(0.0, 0.015, vY); gl_FragColor = vec4(uCol * a, a); }';
@@ -51,70 +54,11 @@ class SkyBeam {   // the winner's beam fired straight into the sky
   }
   dispose() { for (const o of [this.core, this.glow]) { this.g.scene.remove(o); o.material.dispose(); } this.geo.dispose(); }
 }
-class Streaks {   // the last of creation streaking into the hero's mouth
-  constructor(g, m, n) {
-    this.g = g; this.m = m; this.n = n; this.K = 8; this.t = 0; this.stopping = false; const N = n * this.K;
-    this.pos = new Float32Array(N * 3); this.col = new Float32Array(N * 3); this.s = [];
-    const geo = (this.geo = new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
-    this.tex = dotTex(); this.mat = new THREE.PointsMaterial({ size: 0.5 * m.R, map: this.tex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, sizeAttenuation: true });
-    this.pts = new THREE.Points(geo, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 6; g.scene.add(this.pts);
-    const pal = [[1, 1, 1], [0.75, 0.85, 1], [1, 0.85, 0.55], [0.85, 0.7, 1], [0.6, 0.9, 1]];
-    for (let i = 0; i < n; i++) { this.s.push({ c: pal[i % pal.length], sx: 0, sy: 0, sz: 0, d: 0, dur: 1 }); this.spawn(this.s[i], Math.random() * 1.6); }
-  }
-  spawn(s, delay) {
-    const m = this.m, R = m.R, a = Math.random() * Math.PI * 2, y = (Math.random() * 2 - 1) * 0.55, r = R * (9 + Math.random() * 48), h = Math.sqrt(1 - y * y);
-    s.sx = m.x + Math.cos(a) * h * r; s.sy = m.y + 1.5 * R + y * r * 0.6 + R * 2; s.sz = m.z + Math.sin(a) * h * r; s.d = this.t + delay; s.dur = 0.8 + Math.random() * 0.9 + r / (R * 60);
-  }
-  update(rdt) {
-    this.t += rdt; const m = this.m, p = m.mouthPos, K = this.K;
-    for (let i = 0; i < this.n; i++) {
-      const s = this.s[i]; let u = (this.t - s.d) / s.dur; if (u > 1) { if (!this.stopping) { this.spawn(s, Math.random() * 0.25); u = 0; } else u = 2; }
-      for (let k = 0; k < K; k++) {
-        const j = (i * K + k) * 3, uk = clamp(u - k * 0.035 * (0.3 + u), 0, 1), e = Math.pow(uk, 2.2), vis = u < 0 || u > 1 ? 0 : clamp(u * 4, 0, 1) * Math.pow(1 - k / K, 1.4) * (k === 0 ? 1.3 : 0.85);
-        this.pos[j] = lerp(s.sx, p.x, e); this.pos[j + 1] = lerp(s.sy, p.y, e); this.pos[j + 2] = lerp(s.sz, p.z, e);
-        this.col[j] = s.c[0] * vis; this.col[j + 1] = s.c[1] * vis; this.col[j + 2] = s.c[2] * vis;
-      }
-    }
-    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true; this.mat.size = 0.5 * m.R;
-    return !this.stopping || this.t < this.stopT + 2;
-  }
-  stop() { this.stopping = true; this.stopT = this.t; }
-  dispose() { this.g.scene.remove(this.pts); this.geo.dispose(); this.mat.dispose(); this.tex.dispose(); }
-}
-class NewLight {   // the final beat in the void: one new light igniting far away
-  constructor(g, at, R) {
-    this.g = g; this.at = at; this.R = R; this.t = 0; this.tex = dotTex();
-    const mk = (c, o) => new THREE.SpriteMaterial({ map: this.tex, color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, toneMapped: false });
-    this.core = new THREE.Sprite(mk(0xffffff, 1)); this.halo = new THREE.Sprite(mk(0x9fb8ff, 0.6)); this.flare = new THREE.Sprite(mk(0xd8c8ff, 0.5));
-    this.objs = [this.halo, this.flare, this.core]; for (const o of this.objs) { o.position.set(at.x, at.y, at.z); o.renderOrder = 7; o.frustumCulled = false; o.layers.enable(1); g.scene.add(o); }
-  }
-  update(rdt) {
-    this.t += rdt; const t = this.t, R = this.R, ig = clamp(t / 1.8, 0, 1), fl = 1 + 0.12 * Math.sin(t * 9) + 0.06 * Math.sin(t * 23), s = R * (0.2 + 2.2 * ig * ig) * fl;
-    this.core.scale.setScalar(s); this.halo.scale.setScalar(s * 4.5); this.flare.scale.set(s * 16, s * 0.35, 1); this.halo.material.opacity = 0.55 * ig; this.flare.material.opacity = 0.45 * ig; this.core.material.opacity = Math.min(1, 0.2 + ig);
-    return true;
-  }
-  dispose() { for (const o of this.objs) { this.g.scene.remove(o); o.material.dispose(); } this.tex.dispose(); }
-}
-class Void {   // the hero alone in the dark: the camera sees only layer 1 (the hero, the lights, the scene fx)
-  constructor(g) { this.g = g; this.objs = []; this.on = false; }
-  apply(keep) {
-    if (this.on) return; this.on = true; const g = this.g, cam = g.camera; this.mask = cam.layers.mask;
-    g.scene.traverse((o) => { if (o.isLight) { o.layers.enable(1); this.objs.push(o); } });
-    for (const k of keep) if (k) k.traverse((o) => { o.layers.enable(1); this.objs.push(o); });
-    cam.layers.set(1); try { this.cc = new THREE.Color(); g.renderer.getClearColor(this.cc); this.ca = g.renderer.getClearAlpha(); g.renderer.setClearColor(0x000000, 1); } catch (e) { this.cc = null; }
-  }
-  dispose() {
-    if (!this.on) return; this.on = false; const g = this.g; for (const o of this.objs) o.layers.disable(1); this.objs = []; g.camera.layers.mask = this.mask;
-    if (this.cc) try { g.renderer.setClearColor(this.cc, this.ca); } catch (e) { /* lost */ }
-  }
-  update() { return true; }
-}
-
 // ================================================================================================
 export class Endings {
-  constructor(g) { this.g = g; this.fxs = []; this.played = false; this.pre = null; this.lastT = 0; this.log = []; }
+  constructor(g) { this.g = g; this.fxs = []; this.played = false; this.pre = null; this.lastT = 0; this.log = []; g.star = new StarForm(g); /* the universe stage: radiance + the star finale */ }
   reset(g) {
-    if (g.cine) g.cine.abort(); this.clearFx(); this.played = false; this.pre = null;
+    if (g.cine) g.cine.abort(); this.clearFx(); this.played = false; this.pre = null; if (g.star) g.star.reset();
     if (g.evac) { try { g.evac.dispose(); } catch (e) { console.error(e); } } g.evac = null;
   }
   addFx(f) { this.fxs.push(f); return f; }
@@ -127,6 +71,7 @@ export class Endings {
     const rdt = g.cine && g.cine.active ? Math.min(0.1, dt / Math.max(0.03, g.cine.timeScale)) : dt;   /* the scene's own (real-time) clock: fx stay in step with the shots */
     for (let i = this.fxs.length - 1; i >= 0; i--) { let keep = true; try { keep = this.fxs[i].update(rdt); } catch (e) { console.error('fx', e); keep = false; } if (!keep) { try { this.fxs[i].dispose(); } catch (e) { /* gone */ } this.fxs.splice(i, 1); } }
     if (g.evac) { try { g.evac.update(dt); } catch (e) { console.error('evac update', e); } }
+    if (g.star) { try { g.star.tick(g, dt, rdt); } catch (e) { if (!this.starErr) { this.starErr = true; console.error('star form', e); } } }
     if (g.ended || this.played || !g.cine || g.cine.active || !g.player) return;
     const P = g.player, sa = g.swallowAnims || [], cfg = g.cfg || {};
     if (g.coop) return;   /* co-op: being eaten is not the end while the teammate plays on; the team's end scene comes from onEnd (js/coop.js) */
@@ -164,7 +109,8 @@ export class Endings {
       if (kind === 'defeat') return this.died(g, msg);
       return this.timeUp(g, kind, msg);
     }
-    if (kind === 'victory' && worldDone(g)) return universeStage(g) ? this.universe(g, msg) : this.feast(g, msg);
+    if (starStage(g) && g.star && (isStarMsg(msg) || (kind === 'victory' && (worldDone(g) || {}).star))) { const o = starOf(g), S = kind === 'defeat' ? (o && o !== P ? o : this.nearest(g, P)) : P; if (S) return this.wrap(g.star.finale({ star: S })); }   /* the universe stage: star, supernova, black hole (js/starform.js) */
+    if (kind === 'victory' && worldDone(g)) return this.feast(g, msg);
     if (kind === 'victory' && (cfg.rivals || []).length && !/time/i.test(msg)) return this.victory(g, null, msg, false);
     if (kind === 'defeat' && P.swallowed) { const s = (g.swallowAnims || []).find((x) => x.m === P); return this.defeat(g, s ? s.by : this.nearest(g, P), msg, false); }
     return this.timeUp(g, kind, msg);
@@ -234,31 +180,6 @@ export class Endings {
         on: [{ t: 0.2, do: 'card', title: `THE ${noun} IS EATEN`, sub: 'Nothing is left standing.', dur: 2.5, style: 'victory', pos: 'low' }, { t: 0.2, do: 'sfx', name: 'win' }, { t: 2.9, do: 'fade', to: 'black', alpha: 0.5, dur: 0.7 }] },
     ];
     return this.wrap({ id: 'feast', letterbox: true, skipAfter: 1, shots, ctx: this.ctxBase(g, { hero: P }) });
-  }
-  // ---------------------------------------------------------------------------------------- THE UNIVERSE IS EATEN
-  universe(g, msg) {
-    const P = g.player, R = P.R, yaw = P.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), self = this, vd = new Void(g); let streaks = null, light = null;
-    const L = { x: P.x + fx * 46 * R, y: P.y + 6 * R, z: P.z + fz * 46 * R }, L2 = { x: L.x, y: P.y + 1.2 * R, z: L.z };   // the new light, and the aim point that puts it in the upper third
-    const shots = [
-      { dur: 2.8, timeScale: 0.5, ease: 'sine', shake: 0.8,
-        cam: { from: { at: 'hero', orbit: [0.62, 7.5, 1.9], look: { at: 'hero', off: [0, 1.7, 0.4] }, fov: 52 }, to: { at: 'hero', orbit: [0.5, 5.0, 1.75], look: { at: 'hero', off: [0, 1.7, 0.5] }, fov: 46 } },
-        on: [{ t: 0, do: 'fn', fn: () => { streaks = self.addFx(new Streaks(g, P, lowQ(g) ? 110 : 230)); } }, { t: 0, do: 'sfx', name: 'rumble', who: 'hero' }, { t: 0.3, do: 'shake', amt: 0.5 }, { t: 1.3, do: 'sfx', name: 'swallow', who: 'hero' }, { t: 1.6, do: 'shake', amt: 0.9 }],
-        tick: () => { P.eatT = Math.max(P.eatT, 0.8); } },
-      { dur: 1.9, timeScale: 0.5, ease: 'sine', shake: 1,
-        cam: { from: { at: 'hero', orbit: [2.5, 16, 4.2], look: { at: 'hero', off: [0, 1.6, 0] }, fov: 58 }, to: { at: 'hero', orbit: [2.75, 12.5, 3.4], look: { at: 'hero', off: [0, 1.6, 0] }, fov: 56 } },
-        on: [{ t: 0.55, do: 'fade', to: 'black', alpha: 1, dur: 1.1 }, { t: 1.1, do: 'gulp', who: 'hero', name: 'gulp', dur: 0.8 }],
-        tick: () => { P.eatT = Math.max(P.eatT, 0.8); } },
-      { dur: 3.0, ease: 'sine', shake: 0,
-        cam: { from: { at: 'hero', orbit: [1.75, 6.8, 0.8], look: { at: 'hero', off: [0, 1.5, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.45, 8.4, 1.1], look: { at: 'hero', off: [0, 1.6, 0] }, fov: 48 } },
-        on: [{ t: 0, do: 'fn', fn: () => { if (streaks) streaks.stop(); vd.apply([P.model && P.model.group]); g.fx.shake = 0; } }, { t: 0.05, do: 'fade', to: 'black', alpha: 0, dur: 1.7 },
-          { t: 1.5, do: 'fn', fn: () => { light = self.addFx(new NewLight(g, L, R)); } }, { t: 1.6, do: 'sfx', name: 'tier', vol: 0.8 }] },
-      { dur: 3.8, ease: 'sine', shake: 0,
-        cam: { from: { at: 'hero', orbit: [Math.PI - 0.38, 5.6, 1.9], look: L2, fov: 50 }, to: { at: 'hero', orbit: [Math.PI - 0.2, 6.8, 2.2], look: L2, fov: 48 } },
-        on: [{ t: 0.25, do: 'card', title: 'THE UNIVERSE IS EATEN', sub: 'Nothing is left but you, and one new light in the dark.', dur: 2.7, style: 'cosmic', pos: 'low' }, { t: 0.25, do: 'sfx', name: 'win' },
-          { t: 1.2, do: 'roar', who: 'hero', dur: 1.8, shake: 0.2 }, { t: 3.1, do: 'fade', to: 'black', alpha: 0.75, dur: 0.6 }] },
-    ];
-    const sc = { id: 'universe', letterbox: true, skipAfter: 1, shots, ctx: this.ctxBase(g, { hero: P }) };
-    return this.wrap(sc, () => { vd.dispose(); });
   }
   // ---------------------------------------------------------------------------------------- SURVIVAL
   survDevour(g, eater, msg, o = {}) {   /* o (co-op, js/coop.js): hero = whose end this films, title / sub of the last card */

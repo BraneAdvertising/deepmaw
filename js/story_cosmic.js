@@ -2,16 +2,19 @@
 //   * cosmic forms of the kaiju: applyCosmic(monster) patches the monster's own hide / feature materials in place (star-speckled hide, drifting nebula
 //     glow, coloured fresnel rim; one palette per species: DEEPMAW, FERROX, GORMAUL, SKRITCH). Programs are compiled at chapter start (warm()).
 //   * chapter 12: the Sun cut-scene (the hero pulls the Sun out of the sky and swallows it), the rival cannot outgrow the Sun.
-//   * chapter 13: the finale (supernova, black hole, the universe falls in, black screen) and the credits overlay with a synthesised score, then the main menu.
+//   * chapter 13: devour 80 % of the universe (js/starform.js: radiance, the trigger, the finale star -> supernova -> black hole -> black), then the credits
+//     overlay with a synthesised score and the main menu. The rival can never outgrow the hero far enough to swallow it (RIVAL13).
 // Story hooks: Story.begin -> new Cosmic(g, story); Story.tick -> cosmic.tick(dt); Story.onEat -> cosmic.onEat(e); Story.draw -> cosmic.hud(); Story.outro -> cosmic.outro(kind); Story.remove -> cosmic.dispose().
 import * as THREE from 'three';
 import { KINDS } from './kinds.js';
 import { rToMass, massToR } from './util.js';
 import SPECIES from './species/index.js';
+import { STAR_AT } from './starpct.js';
 
 export const PLANETS = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
 export const SUN_R = 22;     // the hero must be this big (local R, tier 4) before the Sun can be swallowed (the Sun is 33 m across: normally edible from R 26.4)
-export const UNI_R = 32;     // THE UNIVERSE (size 40) is edible from R 32
+export const UNI_R = 32;     // THE UNIVERSE (size 40) is edible from R 32 (no goal depends on it: swallowing it is an early trigger, js/starform.js)
+const RIVAL13 = 1.08;        // chapter 13: the rival stays below this multiple of the hero's R (a swallow needs 1.3, 1.12 on a knocked-down hero): it fights and competes for food, it cannot end the finale
 const RIVAL_CAP = 24;        // chapter 12: the rival never grows big enough to eat the Sun first
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lowQ = (g) => g.quality === 'low' || g.quality === 'mobile' || !!(g.Q && g.Q.fpsCap);
@@ -167,6 +170,7 @@ class Void {   // the universe is gone: the camera sees only layer 1 (scene fx, 
   dispose() { if (!this.on) return; this.on = false; const g = this.g; for (const o of this.objs) o.layers.disable(1); this.objs = []; g.camera.layers.mask = this.mask; if (this.cc) try { g.renderer.setClearColor(this.cc, this.ca); } catch (e) { /* lost */ } }
 }
 
+export { Stream, Nova, Hole, Void, dotTex, droneSfx, novaSfx };   /* the star ending (js/starform.js) builds its finale from these */
 // ================================================================================================ sound (synthesised)
 const au = (g) => { const a = g.audio; return a && a.ctx && !a.muted && a.sfxBus ? a : null; };
 function sfx(g, name, vol = 1) { const a = g.audio; try { if (a && (!a.has || a.has(name))) a.play(name, null, null, vol); } catch (e) { /* no sound */ } }
@@ -259,6 +263,7 @@ export class Cosmic {
   goal(id) {
     const P = this.g.player, rv = this.rival;
     if (id === 'sun') return { ok: this.sunDone, txt: this.sunDone ? '' : P && P.R >= SUN_R ? 'go to it' : 'too small' };
+    if (id === 'pct') { const p = this.g.worldPct(), ok = p >= STAR_AT; return { ok, txt: `${Math.floor(Math.min(p, STAR_AT) * 100 + 1e-6)}%` }; }   /* reads 80% (and ticks) the moment the finale fires */
     if (id === 'rival') return { ok: this.rivalEaten, txt: this.rivalEaten ? '' : !rv ? '' : P.R >= 1.3 * rv.R ? 'catch it' : rv.R >= 1.3 * P.R ? 'too big' : 'grow' };
     return { ok: false, txt: '' };
   }
@@ -279,6 +284,10 @@ export class Cosmic {
     if (this.ch === 'solar') {
       if (rv && rv.alive && rv.R > RIVAL_CAP) { const cap = rToMass(RIVAL_CAP); rv.massTarget = Math.min(rv.massTarget, cap); rv.mass = Math.min(rv.mass, cap); }
       if (!this.sunDone && !this.sunCine && P.alive && P.R >= SUN_R && !(g.cine && g.cine.active)) { const s = this.sun(); if (s) { const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < s.size * 0.5 + 1.6 * P.R) this.sunScene(s); } else this.sunDone = true; }
+    }
+    if (this.ch === 'horizon') {
+      if (rv && rv.alive && P.alive) { const cap = rToMass(RIVAL13 * massToR(Math.min(P.mass, P.massTarget))); /* the hero's mass after this step's hits, not its R from before them */ if (rv.massTarget > cap) rv.massTarget = cap; if (rv.mass > cap) rv.mass = cap; }
+      if (!this.burnT && g.star && g.star.k > 0.18 && !g.ended) { this.burnT = true; if (g.hud && g.hud.toast) g.hud.toast('YOU ARE STARTING TO BURN', 'The more of the universe you hold, the brighter you get', 'tier'); }
     }
     if (!(g.cine && g.cine.active)) this.stepFx(dt);
   }
@@ -315,42 +324,11 @@ export class Cosmic {
     g.cine.play(sc, { actors: { hero: P, rival: rv, sun: S, mid } });
   }
 
-  // ---------------------------------------------------------------- chapter 13: supernova, black hole, the end of everything, credits
+  // ---------------------------------------------------------------- chapter 13: the star finale (js/starform.js), then the credits
   outro(kind) {
-    if (kind !== 'victory' || this.ch !== 'horizon' || !this.g.cine) return null;
-    const g = this.g, P = g.player, self = this, R = P.R, C = { x: P.x, y: P.y + 1.2 * R, z: P.z, R }, vd = (this.vd = new Void(g)); let nova = null, hole = null, pull = null, hid = false;
-    const U = P.model && P.model.U, M0 = P.massTarget, lowq = lowQ(g);
-    const upd = (ctx, u, rdt) => { self.stepFx(rdt); if (hid && P.model && P.model.group) P.model.group.visible = false; };
-    const far = (s) => { const a = Math.random() * 6.283, r = R * (14 + Math.random() * 70), y = (Math.random() * 2 - 1) * R * 10; s.sx = C.x + Math.cos(a) * r; s.sy = C.y + y; s.sz = C.z + Math.sin(a) * r; s.dur = 1.1 + Math.random() * 1.2 + r / (R * 70); };
-    try { if (g.audio && g.audio.stopMusic) g.audio.stopMusic(); } catch (e) { /* none */ }
-    const shots = [
-      // 1. too big: the hide burns white, the body keeps swelling, the ground shakes
-      { dur: 3.6, timeScale: 0.5, ease: 'sine', shake: 0.6, cam: { from: { at: 'hero', orbit: [0.6, 4.2, 1.4], look: { at: 'hero', off: [0, 1.4, 0] }, fov: 48 }, to: { at: 'hero', orbit: [0.4, 6.2, 1.8], look: { at: 'hero', off: [0, 1.6, 0] }, fov: 54 } },
-        on: [{ t: 0, do: 'fn', fn: () => { P.massTarget = M0 * 2.6; droneSfx(g, 4.2, true); } }, { t: 0.2, do: 'caption', text: 'Nothing is left to eat. Nothing can hold you.', dur: 3 }, { t: 0.6, do: 'roar', who: 'hero', dur: 2.6, shake: 0.6 }, { t: 2.2, do: 'shake', amt: 1.2 }],
-        tick: (ctx, u, rdt) => { upd(ctx, u, rdt); if (U && U.uFlash) U.uFlash.value = 3 * u * u; if (U && U.uGlowAmt) U.uGlowAmt.value = 1 + 4 * u; } },
-      // 2. SUPERNOVA
-      { dur: 4.4, timeScale: 0.5, ease: 'expoOut', shake: 1.4, cam: { from: { at: C, orbit: [0.7, 9, 2.4], look: { at: C }, fov: 56 }, to: { at: C, orbit: [0.9, 60, 14], look: { at: C }, fov: 62 } },
-        on: [{ t: 0, do: 'fade', to: 'white', alpha: 1, dur: 0.08 }, { t: 0, do: 'fn', fn: () => { hid = true; if (U && U.uFlash) U.uFlash.value = 0; nova = self.addFx(new Nova(g, C, R)); novaSfx(g, P); try { g.fx.addShake(2); } catch (e) { /* none */ } } }, { t: 0.15, do: 'fade', to: 'none', dur: 1.6 },
-          { t: 1.3, do: 'card', title: 'SUPERNOVA', sub: 'You burned brighter than everything you ever ate.', dur: 2.6, style: 'cosmic' }, { t: 0, do: 'haptic', ms: 120 }],
-        tick: upd },
-      // 3. collapse: the light falls back in and a hole opens where the hero stood
-      { dur: 4.2, timeScale: 0.6, ease: 'sine', shake: 0.3, cam: { from: { at: C, orbit: [1.1, 26, 6], look: { at: C }, fov: 56 }, to: { at: C, orbit: [1.3, 9, 2.2], look: { at: C }, fov: 50 } },
-        on: [{ t: 0, do: 'fn', fn: () => { if (nova) nova.fade(); hole = self.addFx(new Hole(g, C, R)); droneSfx(g, 9, false); } }, { t: 0.6, do: 'caption', text: 'What was left of you fell inward, and kept falling.', dur: 3.2 }],
-        tick: upd },
-      // 4. EVENT HORIZON: the universe streams into it and goes out
-      { dur: 5.2, ease: 'sine', shake: 0.2, cam: { from: { at: C, orbit: [1.5, 10, 2.6], look: { at: C }, fov: 52 }, to: { at: C, orbit: [1.9, 7, 1.6], look: { at: C }, fov: 48 } },
-        on: [{ t: 0, do: 'fn', fn: () => { pull = self.addFx(new Stream(g, lowq ? 140 : 300, far, () => C, { swirl: 0.6, size: () => 0.4 * R, cols: [[1, 1, 1], [0.75, 0.85, 1], [1, 0.8, 0.6], [0.9, 0.7, 1]] })); } }, { t: 0.4, do: 'card', title: 'EVENT HORIZON', sub: 'Every star. Every galaxy. Everything.', dur: 2.8, style: 'cosmic', pos: 'low' },
-          { t: 2.8, do: 'fade', to: 'black', alpha: 1, dur: 0.6 }, { t: 3.45, do: 'fn', fn: () => vd.apply() }, { t: 3.5, do: 'fade', to: 'none', dur: 0.8 }],
-        tick: upd },
-      // 5. alone in the void; the hole closes; black
-      { dur: 3.6, ease: 'sine', cam: { from: { at: C, orbit: [1.9, 7, 1.6], look: { at: C }, fov: 48 }, to: { at: C, orbit: [2.1, 4.5, 1.0], look: { at: C }, fov: 44 } },
-        on: [{ t: 0.2, do: 'fn', fn: () => { if (pull) pull.stop(); if (hole) hole.end(); } }, { t: 1.2, do: 'caption', text: 'And then there was nothing at all.', dur: 2 }, { t: 2.4, do: 'fade', to: 'black', alpha: 1, dur: 1 }, { t: 3.45, do: 'fn', fn: () => self.creditsCover() }],
-        tick: upd },
-    ];
-    const sc = { id: 'story-finale', letterbox: true, skippable: true, skipAfter: 1.5, shots,
-      onStart: () => { P.invuln = 1e6; },
-      onEnd: () => { self.creditsCover(); self.clearFx(); vd.dispose(); if (U && U.uFlash) U.uFlash.value = 0; } };
-    return g.cine.play(sc, { actors: { hero: P } }).then(() => rollCredits(g)).then((why) => { this.creditsDone = why; creditsToMenu(g); return why; });
+    const g = this.g; if (kind !== 'victory' || this.ch !== 'horizon' || !g.cine || !g.star) return null;
+    const sc = g.star.finale({ story: true, cover: () => this.creditsCover() });   /* js/starform.js: star -> supernova -> black hole -> everything falls in -> black */
+    return g.cine.play(sc, sc.ctx).then(() => rollCredits(g)).then((why) => { this.creditsDone = why; creditsToMenu(g); return why; });
   }
   /** the black cover the credits roll on (put up before the scene ends, so no frame of the world shows in between) */
   creditsCover() { if (typeof document === 'undefined' || document.getElementById('dm-credits-cover')) return; const d = document.createElement('div'); d.id = 'dm-credits-cover'; d.style.cssText = 'position:fixed;inset:0;z-index:59;background:#000;pointer-events:none'; document.body.appendChild(d); setTimeout(() => d.remove(), 60000); this.cover = d; }
