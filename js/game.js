@@ -244,18 +244,23 @@ export class Game {
       if (r.compileAsync && this.world) {
         // Match the scene pass (linear output, no tone mapping). Canvas programs have different cache keys.
         const t0 = performance.now(), rt = this.composer?.readBuffer, prev = r.getRenderTarget();
-        let wg = null;
+        let wg = null, timer, compiled;
         try {
           if (rt) r.setRenderTarget(rt);
           try { wg = this.nukes?.warmGroup?.(); if (wg) this.scene.add(wg); } catch (e) { wg = null; }
-          await Promise.race([r.compileAsync(this.scene, this.camera), new Promise(resolve => setTimeout(resolve, 8000))]);
+          compiled = await Promise.race([
+            r.compileAsync(this.scene, this.camera).then(() => true),
+            new Promise(resolve => { timer = setTimeout(() => resolve(false), 8000); })
+          ]);
         } finally {
+          clearTimeout(timer);
           if (rt) r.setRenderTarget(prev);
           if (wg) { this.scene.remove(wg); this.nukes._warm = wg; }   // keep the compiled programs alive
         }
         if (this.buildStats) this.buildStats.compile = performance.now() - t0;
+        // A timeout releases the loader. Querying unfinished programs here would block it again.
+        if (compiled && afterCompile) await afterCompile();
       }
-      if (afterCompile) await afterCompile();
     } catch (e) { console.warn('shader warmup failed', e); }
   }
   async build(cfg, progress = () => {}) {

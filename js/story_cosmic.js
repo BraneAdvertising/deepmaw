@@ -270,7 +270,8 @@ export class Cosmic {
     const r = g.renderer, w = g._czWarm;
     if (!w || !g.composer || g.ctxLost) return;
     // Without KHR_parallel_shader_compile, r170 resolves after one timer tick, even with links queued.
-    if (!r.extensions.has('KHR_parallel_shader_compile')) await Cosmic.waitForGPU(r);
+    if (!r.extensions.has('KHR_parallel_shader_compile') && !(await Cosmic.waitForGPU(r))) return;
+    if (g.ctxLost || g._czWarm !== w) return;
     // Resolve the linked programs together. A synchronous program query between draws can wait for all preceding GPU work.
     await g.runSliced((function* () {
       for (const p of r.info.programs.slice(w.firstProgram)) {
@@ -305,16 +306,19 @@ export class Cosmic {
 
     await Cosmic.waitForGPU(r);
   }
-  /** Poll a WebGL2 fence without blocking the main thread, with a limit for a hung driver. */
+  /** Only a signaled fence makes it safe to proceed with synchronous program queries. */
   static async waitForGPU(r) {
     const gl = r.getContext(), fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    if (!fence) return;
+    if (!fence) return false;
     try {
       gl.flush();
       const limit = performance.now() + 8000;
-      while (!gl.isContextLost() && performance.now() < limit && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) {
+      while (!gl.isContextLost() && performance.now() < limit) {
+        const status = gl.clientWaitSync(fence, 0, 0);
+        if (status !== gl.TIMEOUT_EXPIRED) return status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED;
         await new Promise(resolve => setTimeout(resolve, 8));
       }
+      return false;
     } finally { gl.deleteSync(fence); }
   }
   /** put materials (or ready-made objects: a mesh with its own geometry, an instanced mesh...) into the warm group; the group owns them from here on and disposes the materials in unwarm(). Returns the objects added. */
