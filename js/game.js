@@ -30,6 +30,7 @@ import { showNukeUnlock } from './nukeui.js';
 import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
 import { formOfR, pvpOpen } from './monster.js';
+import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';   /* STORY:atomic */
 import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
@@ -325,7 +326,7 @@ export class Game {
   }
   // SOCIAL: feed the score the hero's stage (social.stage of R and tier) and the combat pressure; also called by begin() so a new game starts in ITS stage, never the previous game's
   pushScene() { const P = this.player; if (!P || !this.world) return; const sc = this._scene || (this._scene = { stage: 0, form: 0, tier: 0, danger: 0, mood: 'day' }), T = this.tier | 0; sc.stage = socialStage(P.R, T); sc.form = P.model.form | 0; sc.tier = T; sc.danger = dangerLevel(this); sc.mood = this.world.moodKey; this.audio.setScene(sc); }
-  begin() { if (this.audio.prep) this.audio.prep(this); this.svBeats = this.cfg && this.cfg.mode === 'survival' ? new SvBeats(this) : null; if (this.story) this.story.remove(); this.story = this.cfg && this.cfg.story ? new Story(this) : null; /* STORY (js/story.js): started at the end of begin() */ if (this.hud && this.hud.modeLabel) this.hud.modeLabel(this); /* STORY: chapter title in the HUD mode label */ if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); if (this.story) this.story.begin(); }
+  begin() { if (this.audio.prep) this.audio.prep(this); this.svBeats = this.cfg && this.cfg.mode === 'survival' ? new SvBeats(this) : null; if (this.story) this.story.remove(); this.story = this.cfg && this.cfg.story ? new Story(this) : null; /* STORY (js/story.js): started at the end of begin() */ if (this.hud && this.hud.modeLabel) this.hud.modeLabel(this); /* STORY: chapter title in the HUD mode label */ if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); if (this.story) this.story.begin(); beginEntrances(this); /* ENTRANCE: after every start position is final */ }
 
   // ------------------------------------------------------------------
   // hooks used by monsters / destruction
@@ -617,6 +618,7 @@ export class Game {
     tgt.x += (tx - tgt.x) * k; tgt.y += (ty - tgt.y) * k; tgt.z += (tz - tgt.z) * k;
     const desired = this._cd || (this._cd = new THREE.Vector3()), look = this._cl || (this._cl = new THREE.Vector3());
     const IK = indoorTick(this, dt);   /* ---- HOUSE ---- 0..1 while the survivor is indoors: the same chase angle on a short arm under the ceiling, what is in between cut away */
+    if (P.intro > 0 && P.ent && P.ent.cam && P.ent.cam(this, desired, look)) { /* ENTRANCE: the walk-in / drift tripod (js/entrance.js) */ } else
     if (P.intro > 0) { // cinematic: low, in front of the rising monster, circling to its flank
       const u = clamp(P.introT / P.intro, 0, 1), a = P.yaw + 0.5 - u * 1.2, d = 7.5 * R + 6 * sk; look.set(P.x, P.y + 1.2 * R + 0.3 * R * u, P.z);
       desired.set(P.x + Math.sin(a) * d, Math.max(SEA + 0.9 * sk, 0.35 * R + 1.0 * sk + u * R * 1.2), P.z + Math.cos(a) * d); this.camYaw = P.yaw; this.camDist = distBase; this.camSmooth = 1.3; this.camCur = null;
