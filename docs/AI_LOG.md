@@ -54,3 +54,12 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - Local probes under ignored `tools/test/out/` included debug, probe and preview scripts for GL calls and draw/fence experiments, route.js and validate.js for the extra transitions and GL checkpoints, compare/ for the paired tests, logs and screenshots. A draw-only prototype still spent 232.9/196.3 ms in the warm draw on high. Resolving program inputs first reduced those calls to 8.3/7.9 ms in the high prototype. Initial sandboxed Chromium launch and remote lookup failed on permissions/DNS, both succeeded outside the sandbox.
 - Not verified: the original player's device/build, a cold OS shader cache, live artifacts, physical phones, Safari or Windows drivers. Mobile quality ran on the Mac. No full unassisted playthrough or audible sound check.
 - Open problems / next steps: Software rasterization still showed long gaps outside the measured JS frame work. Retest on the reporting device with the recorder and compare JS times against gaps. The intermittent earlier GL 1281 warning and single long-route stall could not be localized on repeat. Three's program interface is version-specific, so rerun the browser check after renderer changes.
+
+## 2026-12-16: Review of cosmic startup changes
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend` at `feaf9ac`, reviewed from the `origin/main` merge base `b8d51bf` through `23c92c9`, `fa34b99`, `72d2bd0` and `feaf9ac`. This entry follows the review.
+- Goal: Run the review-bugbot branch review and report findings without applying fixes.
+- Changed: `docs/AI_LOG.md` only, to record the review. The dedicated Bugbot agent type was unavailable. One local review agent used the skill's branch prompt.
+- Tests: The reviewer simulated a readiness timeout and observed a call to getUniforms on an unready program. Review returned one medium and one low finding. No game or test code changed. Regression suite not rerun for this review.
+- Not verified: how long a driver stalls after the timeout on real hardware, or whether an earlier WebGL error has caused a false test failure.
+- Open problems / next steps: `js/story_cosmic.js:277` can synchronously query unfinished programs after a timeout. `tools/test/cosmic.js:149` can attribute a pending WebGL error from a prior scene to the current chapter. Both findings remain open.
