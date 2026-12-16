@@ -7,7 +7,8 @@ import { buildMonster, animateMonster, PALETTES, growthM } from './monsterModel.
 import { nukeRay } from './nuke.js';
 const NUKE_HUSH = 0.42;   // seconds of dead silence between the end of the charge and the beam
 import { CMB, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } from './combat_core.js';   // ---- P1:combat ---- health / knock-down
-import { grabFx } from './eatfx.js';   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
+import { grabFx } from './eatfx.js';
+import { attachKaiju } from './kaijuModel.js';   /* KAIJU: GLB models over the procedural one */   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
 import { shoveEntity, worldHazards } from './combat_world.js';                  // ---- P1:combat ---- knock-over + the world fights back
 export const formOfR = (R) => { const m = growthM(R); return m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3; };
 
@@ -88,6 +89,7 @@ export class Monster {
     this.intro = o.intro ?? 3.2; this.introT = 0; this.y = -2.8 * this.R; this.groundY = 0; this.stepPh = 0;
     this.eatBudget = 0; this.bldT = Math.random() * 0.05; this.abilT = 0; this.lastTier = this.tierOf(this.R);
     this.brain = null; this.startPos = { x: this.x, z: this.z };
+    attachKaiju(this);   /* KAIJU */
     this.updateMouth(); this.applyTransform();
   }
   tierOf(R) { return Math.floor(Math.log(R / START_R) / Math.log(1.18)); }
@@ -118,6 +120,7 @@ export class Monster {
     const mo = this.model.mouth, my = mo ? mo.y : 1.62, mz = (mo ? mo.z : 0.93) + 0.12;
     this.mouthPos.set(this.x + fx * mz * R, this.y + my * R, this.z + fz * mz * R);
     this.chest.set(this.x + fx * 0.3 * R, this.y + 1.2 * R, this.z + fz * 0.3 * R);
+    const ck = this.model.chestK; if (ck) this.chest.set(this.x + fx * ck.z * R, this.y + ck.y * R, this.z + fz * ck.z * R);   /* KAIJU: the GLB's chest anchor */
   }
   applyTransform() {
     const g = this.model.group; g.position.set(this.x, this.y, this.z); g.rotation.set(0, this.yaw + this.spinOff, 0); g.scale.setScalar(this.R);

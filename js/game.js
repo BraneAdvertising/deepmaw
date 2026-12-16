@@ -29,6 +29,7 @@ import { Brain, DIFF, islandTick } from './ai.js';
 import { showNukeUnlock } from './nukeui.js';
 import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
+import { prepKaiju } from './kaijuModel.js';   /* KAIJU */
 import { formOfR, pvpOpen } from './monster.js';
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';   /* STORY:atomic */
 import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
@@ -287,6 +288,7 @@ export class Game {
     await this.primeMonsters(cfg, (f) => progress(0.88 + 0.05 * f, 'Waking the deep…'));
     this._stage = 'session'; progress(0.93, 'Waking the deep…'); await yieldUI();
     this.resetSession(cfg); clearPrimed();
+    if (!cfg.attract) { progress(0.94, 'Waking the deep…'); await prepKaiju(this); }   /* KAIJU: each monster's GLB form, before the warm-up compile */
     this.applyQuality(); if (this.governor) this.governor.reset();
     this._stage = 'compile'; progress(0.96, 'Compiling shaders…'); await yieldUI();
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
