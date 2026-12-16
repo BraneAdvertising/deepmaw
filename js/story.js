@@ -147,6 +147,8 @@ body.touch #story-obj.ph.open .g span{display:-webkit-box;-webkit-box-orient:ver
 
 export class Story {
   constructor(g) { this.g = g; this.ch = chapter(g.cfg.story); this.cnt = {}; this.got = {}; this.done = false; this.el = null; this.t = 0; }
+  /** Game.warmup, behind the loading screen (the monsters exist, nothing is compiled yet): what a chapter would otherwise compile when it begins. Every game start calls it: a chapter that is not cosmic clears what the last one left. */
+  static prewarm(g) { try { const id = g.cfg && g.cfg.story, c = id ? chapter(id).cfg : null; Cosmic.prewarm(g, !!(c && c.cosmic)); } catch (e) { console.error('story prewarm', e); } }   /* STORY:cosmic */
   // ------------------------------------------------------------------ start: prologue (chapter 1, first time or always?) + title card
   begin() {
     const g = this.g; if (!this.vo) { try { this.vo = new Vo(g, 'c' + this.ch.n, this.ch.goals.map((x) => x.text)); this.vg = {}; } catch (e) { console.error('voice', e); } }   /* STORY:voice */ if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity(); else if (this.ch.cfg && this.ch.cfg.startIn === 'shore') this.startOnShore(); if (this.ch.make && !this.sys) { try { this.sys = this.ch.make(g, this); } catch (e) { console.error('story sys', e); } }   /* STORY:military: a chapter's own system (Cordon, Fort) */

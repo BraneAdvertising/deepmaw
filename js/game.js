@@ -237,6 +237,7 @@ export class Game {
   // compile every shader program behind the loading screen instead of in the first rendered frame
   async warmup() {
     try {
+      Story.prewarm(this); this.ensureProjMesh();   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
       if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); } finally { if (rt) this.renderer.setRenderTarget(null); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
     } catch (e) { console.warn('compileAsync failed', e); }
   }
@@ -298,7 +299,7 @@ export class Game {
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
     if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */
     this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */
-    this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; this.lockFail = false;
+    this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
       const ang = this.spawnAngles[i], sR0 = cfg.startR ?? START_R, r = W.coastR(ang) - 2.5 + 62.5 * Math.pow(skR(sR0), 1.5) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
       if (this.tier > 0) { const t = this.scale.startSpot(i, !isP, diff); x = t.x; z = t.z; yaw = t.yaw; sR = t.R; } // ---- SCALE ---- a ?tier=N session starts at that tier's spawn / start size

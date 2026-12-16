@@ -51,7 +51,7 @@ const SKIN_EM = `{ float n1 = smoothstep( 0.42, 0.74, czA ), n2 = smoothstep( 0.
  float czR = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 ); ce += mix( uCosB, uCosC, 0.35 + 0.3 * n2 ) * czR * 0.85;
  totalEmissiveRadiance += ce * uCosK * ( 1.0 - 0.7 * wM ); }
 #include <aomap_fragment>`;
-const FEAT_COL = 'diffuseColor.rgb *= 1.0 - 0.4 * uHurt;\n diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.3 + uCosA * 0.9, uCosK );';
+const FEAT_COL = 'diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.3 + uCosA * 0.9, uCosK );\n#include <roughnessmap_fragment>';   /* hooked on an include the feature shader keeps (monsterSkin.js featureMaterial), right after its own colour line: the line itself has changed since, and the old hook on its text no longer matched */
 const FEAT_EM = `{ float czR = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 ); totalEmissiveRadiance += ( uCosB * 0.6 + uCosC * 0.4 ) * ( 0.08 + czR * 0.9 ) * uCosK; }
 #include <aomap_fragment>`;
 const rep = (s, a, b) => { if (!s.includes(a)) { console.warn('cosmic skin: shader hook missing', a.slice(0, 30)); return s; } return s.replace(a, b); };
@@ -66,7 +66,7 @@ export function applyCosmic(m, k = 1) {
   const key = (m.pal && m.pal.key) || m.palKey || 'deepmaw', C = COSMIC[key] || COSMIC.deepmaw, col = (h) => ({ value: new THREE.Color(h) });
   const CU = { uCosA: col(C.a), uCosB: col(C.b), uCosC: col(C.c), uCosS: col(C.s), uCosK: { value: k }, uCosSc: { value: C.sc }, uCosSt: { value: C.st } };
   patch(M.mats.skin, CU, (s) => rep(rep(rep(s, 'diffuseColor.rgb = hideC;', SKIN_COL), '#include <aomap_fragment>', SKIN_EM), 'totalEmissiveRadiance += uGlowCol * hk.g * uGlowAmt * 0.62', 'totalEmissiveRadiance += mix( uGlowCol, uCosS, 0.5 * uCosK ) * hk.g * uGlowAmt * 0.62 * ( 1.0 - 0.72 * uCosK )'), '-cz2');
-  for (const n of ['feat', 'plate']) patch(M.mats[n], CU, (s) => rep(rep(s, 'diffuseColor.rgb *= 1.0 - 0.4 * uHurt;', FEAT_COL), '#include <aomap_fragment>', FEAT_EM), '-cz2');
+  for (const n of ['feat', 'plate']) patch(M.mats[n], CU, (s) => rep(rep(s, '#include <roughnessmap_fragment>', FEAT_COL), '#include <aomap_fragment>', FEAT_EM), '-cz2');
   if (M.mats.glow && M.mats.glow.emissive) M.mats.glow.emissive.set(C.glow);
   if (M.mats.iris && M.mats.iris.color) M.mats.iris.color.set(C.s);
   M.cosmic = CU; return CU;
@@ -239,17 +239,41 @@ export class Cosmic {
     this.warm();
   }
   setR(m, R) { const ms = rToMass(R); m.mass = m.massTarget = ms; m.R = massToR(ms); m.peakR = Math.max(m.peakR || 0, m.R); if (m.anim) m.anim.R = m.R; if (m.updateMouth) m.updateMouth(); if (m.applyTransform) m.applyTransform(); }
-  /** compile the cosmic hide and the scene-fx programs now (a first use mid-scene would stall a frame) */
-  warm() {
-    const g = this.g; if (!g.renderer || !g.camera || typeof document === 'undefined') return; const tmp = new THREE.Group(), c = g.camera.position;
-    const geo = new THREE.SphereGeometry(1, 8, 6), mats = [shellMat(0xffffff, 0xffffff), discMat(), new THREE.MeshBasicMaterial({ color: 0 }), spriteMat(0xffffff, 1)];
-    for (const m of mats) tmp.add(m.isSpriteMaterial ? new THREE.Sprite(m) : new THREE.Mesh(geo, m));
-    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(3), 3));
-    const pm = new THREE.PointsMaterial({ size: 1, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }); tmp.add(new THREE.Points(pg, pm));
-    tmp.position.set(c.x, -5000, c.z); g.scene.add(tmp); try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* best effort */ } g.scene.remove(tmp);
-    geo.dispose(); pg.dispose(); pm.dispose(); for (const m of mats) m.dispose();
+  /** THE WARM GROUP: one hidden object for every material the cosmic scene fx draw with (Stream, Nova, Hole; more through Cosmic.warmers), kept in the scene for the whole chapter.
+   *  A hidden object is never drawn, but renderer.compile / compileAsync take it, so its program is compiled with the scene's. The materials are kept alive until unwarm(): three gives a program back when
+   *  the last material using it is disposed, and the first real use would then compile it again in the middle of a scene.
+   *  prewarm(g, on) is called by Game.warmup (through Story.prewarm) behind the loading screen, when the monsters exist and nothing is compiled yet: the monsters take their cosmic hides and the group joins
+   *  the scene, so the warm-up compile that follows builds all of it for the render target the game draws into. on = false (any other game) only clears a group left from the last chapter. */
+  static prewarm(g, on = true) {
+    Cosmic.unwarm(g); if (!on || !g || !g.scene || typeof document === 'undefined') return null;
+    for (const m of g.monsters || []) applyCosmic(m, 1);
+    const grp = new THREE.Group(), geo = new THREE.SphereGeometry(1, 8, 6), pg = new THREE.BufferGeometry(); grp.name = 'cosmic-warm'; grp.visible = false;
+    pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(3), 3));
+    const w = { grp, geo, pg, mats: [] }; g.scene.add(grp); g._czWarm = w;
+    Cosmic.warmAdd(g, [shellMat(0xffffff, 0xffffff), discMat(), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }), spriteMat(0xffffff, 1),
+      new THREE.PointsMaterial({ size: 1, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, sizeAttenuation: true })]);
+    for (const f of Cosmic.warmers) { try { Cosmic.warmAdd(g, f(g) || []); } catch (e) { console.error('cosmic warmer', e); } }
+    return w;
   }
-  dispose() { this.clearFx(); if (this.vd) { this.vd.dispose(); this.vd = null; } }
+  /** put materials (or ready-made objects: a mesh with its own geometry, an instanced mesh...) into the warm group; the group owns them from here on and disposes the materials in unwarm(). Returns the objects added. */
+  static warmAdd(g, list) {
+    const w = g && g._czWarm, out = []; if (!w) return out;
+    for (const x of list) { if (!x) continue; const o = x.isObject3D ? x : x.isSpriteMaterial ? new THREE.Sprite(x) : x.isPointsMaterial ? new THREE.Points(w.pg, x) : new THREE.Mesh(w.geo, x); o.frustumCulled = false; w.grp.add(o); out.push(o);
+      o.traverse((c) => { for (const m of c.material ? (Array.isArray(c.material) ? c.material : [c.material]) : []) if (!w.mats.includes(m)) w.mats.push(m); }); }
+    return out;
+  }
+  static unwarm(g) { const w = g && g._czWarm; if (!w) return; g._czWarm = null; try { if (w.grp.parent) w.grp.parent.remove(w.grp); w.geo.dispose(); w.pg.dispose(); for (const m of w.mats) m.dispose(); } catch (e) { console.error('cosmic unwarm', e); } }
+  /** the scene-fx programs are compiled before the chapter plays. Normally there is nothing to do here: Game.warmup has compiled the warm group behind the loading screen (prewarm above).
+   *  Called with no group (a Cosmic made without a build) it makes the group; called with `extra` (materials or objects, see warmAdd) it adds them. Either way only what is NEW is compiled, now and synchronously:
+   *  the new objects alone (never the whole scene), against the live scene's lights and fog, with the composer's render target set. The render target decides tone mapping and output colour space, so a
+   *  program compiled for the canvas is a different program from the one the game uses and is never used. */
+  warm(extra) {
+    const g = this.g; if (!g.renderer || !g.scene || !g.camera || typeof document === 'undefined') return;
+    let fresh = null; if (!g._czWarm) { const w = Cosmic.prewarm(g); fresh = w ? w.grp.children.slice().concat((g.monsters || []).map((m) => m.model && m.model.group).filter(Boolean)) : null; }   /* no warm-up ran: the cosmic hides are new too */ if (extra) fresh = (fresh || []).concat(Cosmic.warmAdd(g, Array.isArray(extra) ? extra : [extra]));
+    if (!fresh || !fresh.length) return; const r = g.renderer, rt = g.composer && g.composer.readBuffer, prev = r.getRenderTarget();
+    try { if (rt) r.setRenderTarget(rt); for (const o of fresh) r.compile(o, g.camera, g.scene); } catch (e) { console.warn('cosmic warm', e); } finally { if (rt) r.setRenderTarget(prev); }
+  }
+  dispose() { this.clearFx(); if (this.vd) { this.vd.dispose(); this.vd = null; } Cosmic.unwarm(this.g); }
   addFx(f) { this.fx.push(f); return f; }
   stepFx(rdt) { for (let i = this.fx.length - 1; i >= 0; i--) { let keep = true; try { keep = this.fx[i].update(rdt); } catch (e) { console.error('cosmic fx', e); keep = false; } if (!keep) { try { this.fx[i].dispose(); } catch (e) { /* gone */ } this.fx.splice(i, 1); } } }
   clearFx() { for (const f of this.fx) { try { f.dispose(); } catch (e) { console.error('cosmic fx dispose', e); } } this.fx = []; }
@@ -355,3 +379,5 @@ export class Cosmic {
   /** the black cover the credits roll on (put up before the scene ends, so no frame of the world shows in between) */
   creditsCover() { if (typeof document === 'undefined' || document.getElementById('dm-credits-cover')) return; const d = document.createElement('div'); d.id = 'dm-credits-cover'; d.style.cssText = 'position:fixed;inset:0;z-index:59;background:#000;pointer-events:none'; document.body.appendChild(d); setTimeout(() => d.remove(), 60000); this.cover = d; }
 }
+/** more materials for the warm group: functions (g) => [material | object, ...] run by Cosmic.prewarm at every cosmic chapter start (a module with its own cosmic fx pushes one here when it loads) */
+Cosmic.warmers = [];
