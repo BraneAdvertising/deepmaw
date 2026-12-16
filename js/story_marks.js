@@ -1,6 +1,7 @@
 // STORY objective markers. Every goal that is about something in the world (things to eat, things to smash, a rival, a place to reach) gets a colour;
 // the nearest few of its targets carry a pin of that colour on screen (at the screen edge, turned toward the target, when it is out of view) and a
-// dot on the minimap, and the goal's row in the panel shows the same colour. Targets come from the goal itself: `test` goals mark the nearest
+// dot on the minimap, and the goal's row in the panel shows the same colour. A rival that is out of view keeps the HUD's own tag (its name and distance, HUD.updateArrow),
+// which then wears the goal's colour: a monster never carries a pin and a tag at once. Targets come from the goal itself: `test` goals mark the nearest
 // matching entities (dimmed while they are still too big to eat), other goals name theirs with `mk: (story) => [{ x, y, z, ... }]` in the chapter table.
 // Driven from js/story.js: built in Story.ui, ticked from Story.tick (a re-scan every 0.4 s, the pins re-placed every frame), dots drawn by HUD.drawMap.
 import * as THREE from 'three';
@@ -26,12 +27,16 @@ export class Marks {
   }
   dispose() { if (this.el) { this.el.innerHTML = ''; this.el.style.display = 'none'; } this.pins.length = 0; this.list.length = 0; }
   hide() { this.list.length = 0; for (const p of this.pins) if (p.on) { p.on = false; p.d.style.display = 'none'; } }
+  /** the colour of the goal that is about monster m right now ('' when none is): the HUD's rival tag wears it (HUD.updateArrow) */
+  colFor(m) { for (const t of this.list) if (t.m === m) return t.col; return ''; }
+  /** the HUD's rival tag has just come up for monster m: its pin goes at once (the pins were placed earlier in the frame) */
+  hideFor(m) { for (let i = 0; i < this.pins.length; i++) { const t = this.list[i], p = this.pins[i]; if (t && t.m === m && p.on) { p.on = false; p.d.style.display = 'none'; } } }
   /** the colour of goal i's markers, or '' when it has none on the map right now (the panel row shows it) */
   colOf(i) { return this.cols[i] || ''; }
   /** the kinds a `test` goal counts (looked up again every few seconds: the kinds in play change with the world's scale) */
   kinds(gl, i) { if (!this.kc || this.g.t - this.kcT > 4) { this.kc = {}; this.kcT = this.g.t; } return this.kc[i] || (this.kc[i] = KIND_LIST.filter((k) => k.batch && gl.test(k))); }
   scan() {
-    const st = this.story, g = this.g, P = g.player, out = [], per = []; this.cols = {}; if (!P || !P.alive || st.done) { this.list = out; return; }
+    const st = this.story, g = this.g, P = g.player, out = [], per = [], seen = new Map(); this.cols = {}; if (!P || !P.alive || st.done) { this.list = out; return; }
     const goals = st.ch.goals;
     for (let i = 0; i < goals.length; i++) {
       const gl = goals[i]; if (gl.when && !gl.when(st)) continue; let s = null; try { s = st.goalState(gl); } catch (e) { continue; } if (!s || s.ok) continue;
@@ -42,7 +47,10 @@ export class Marks {
         for (const k of this.kinds(gl, i)) for (const e of k.batch.list) { if (!e.alive || e.abs) continue; const d = Math.hypot(e.x - P.x, e.z - P.z), size = e.size != null ? e.size : (k.size || 1) * (e.s || 1), dim = size > lim; got.push({ e, x: e.x, y: e.y, z: e.z, h: size, d, dim, key: d + (dim ? 1e6 : 0) }); }
         got.sort((a, b) => a.key - b.key); if (got.length > left) got.length = Math.max(1, Math.min(got.length, left));
       }
-      if (!got.length) continue; if (got.length > cap) got.length = cap; for (const t of got) { t.col = col; t.opt = !!gl.optional; } per.push({ i, col, got });
+      if (!got.length) continue; if (got.length > cap) got.length = cap;
+      /* one marker a monster: a rival that an earlier goal already marks is not marked a second time, and this goal's row in the panel shows that marker's colour */
+      { let c2 = ''; got = got.filter((t) => { if (!t.m) return true; const c = seen.get(t.m); if (c) { c2 = c2 || c; return false; } seen.set(t.m, col); return true; }); if (!got.length) { if (c2) this.cols[i] = c2; continue; } }
+      for (const t of got) { t.col = col; t.opt = !!gl.optional; } per.push({ i, col, got });
     }
     /* the pins are shared out a round at a time (every goal's nearest target first), so a chapter with many goals still marks each of them */
     for (let r = 0; r < PER_GOAL && out.length < MAX; r++) for (const q of per) { if (out.length >= MAX) break; if (q.got[r]) { out.push(q.got[r]); this.cols[q.i] = q.col; } }
@@ -52,12 +60,12 @@ export class Marks {
     if (!this.el) return; const g = this.g, P = g.player, cam = g.camera;
     if ((this.acc += dt) >= SCAN) { this.acc = 0; this.scan(); }
     const W = window.innerWidth, H = window.innerHeight, touch = document.body.classList.contains('touch'), mx = touch ? 26 : 34, top = touch ? 70 : 84, bot = touch ? 150 : 176, used = this.used || (this.used = []); used.length = 0;   /* clear of the ability bar */
-    const metres = !g.cfg.startTier && !this.story.late && !this.story.cosmic;
+    const metres = !g.cfg.startTier && !this.story.late && !this.story.cosmic, tagM = (g.hud && g.hud.arrowM) || null;   /* the rival the HUD's own tag (name and distance, at the screen edge) points at: no second marker for it */
     if (cam) { cam.updateMatrixWorld(); _inv.copy(cam.matrixWorld).invert(); }
     for (let i = 0; i < this.pins.length; i++) {
       const p = this.pins[i], t = this.list[i]; let show = !!(t && cam && P);
       if (show) {
-        const e = t.e; if (e) { if (!e.alive || e.abs) show = false; else { t.x = e.x; t.y = e.y; t.z = e.z; } } else if (t.m) { if (t.m.alive === false) show = false; else { t.x = t.m.x; t.y = t.m.y; t.z = t.m.z; if (t.m.R) t.h = 2.3 * t.m.R; } }
+        const e = t.e; if (e) { if (!e.alive || e.abs) show = false; else { t.x = e.x; t.y = e.y; t.z = e.z; } } else if (t.m) { if (t.m.alive === false || t.m === tagM) show = false; else { t.x = t.m.x; t.y = t.m.y; t.z = t.m.z; if (t.m.R) t.h = 2.3 * t.m.R; } }
       }
       if (show) { const d = Math.hypot(t.x - P.x, t.z - P.z); if (d < (t.near ?? 1.1 * P.R + 0.5 * (t.h || 1))) show = false; else t.d = d; }   /* on top of it: no pin needed */
       if (!show) { if (p.on) { p.on = false; p.d.style.display = 'none'; } continue; }

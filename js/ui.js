@@ -208,16 +208,16 @@ export class HUD {
   }
   updateArrow(g) {
     const a = $('h-arrow'); const P = g.player; let best = null, bd = 1e9; for (const m of g.monsters) { if (m === P || !m.alive || m.intro > 0 || m.human) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) * (m.leftBehind ? 4 : 1); if (d < bd) { bd = d; best = m; } }
-    if (!best || (g.scale && g.scale.lastSwap && g.elapsed - g.scale.lastSwap.t < 5)) { if (a._o !== 0) { a._o = 0; a.style.opacity = 0; } return; } // ---- SCALE ---- the rival arrow steps aside while the ascension banner is up (they overlapped on phones)
+    if (!best || (g.scale && g.scale.lastSwap && g.elapsed - g.scale.lastSwap.t < 5)) { this.arrowM = null; if (a._o !== 0) { a._o = 0; a.style.opacity = 0; } return; } // ---- SCALE ---- the rival arrow steps aside while the ascension banner is up (they overlapped on phones)
     const cam = g.camera, v = this._v || (this._v = new (cam.position.constructor)()); v.set(best.x, best.y + best.R * 1.4, best.z).project(cam);
     const behind = v.z > 1; let x = v.x, y = v.y; if (behind) { x = -x; y = -y; } const off = behind || Math.abs(x) > 0.92 || Math.abs(y) > 0.88;
-    if (!off) { if (a._o !== 0) { a._o = 0; a.style.opacity = 0; } return; }
+    if (!off) { this.arrowM = null; if (a._o !== 0) { a._o = 0; a.style.opacity = 0; } return; }
     const ang = Math.atan2(y, x), m = Math.max(Math.abs(x), Math.abs(y), 0.001); const ex = clamp(x / m * 0.93, -0.93, 0.93), ey = clamp(y / m * 0.86, -0.86, 0.86);
     const W = window.innerWidth || 1, H = window.innerHeight || 1; let fx = ex * 0.5 + 0.5, fy = 0.5 - ey * 0.5;
     // keep the pointer off the HUD panels (rects re-read once a second, never per frame): park it just past the panel's inner edge
-    if (!this._rects || this.clock - this._rT > 1 || this._rW !== W) { this._rT = this.clock; this._rW = W; this._rects = []; for (const id of ['h-map', 'h-foes', 'h-size', 'h-top', 'h-abil']) { try { const r = $(id).getBoundingClientRect(); if (r.width > 10 && r.height > 10) this._rects.push(r); } catch (e) {} } }
+    if (!this._rects || this.clock - this._rT > 1 || this._rW !== W) { this._rT = this.clock; this._rW = W; this._rects = []; for (const id of ['h-map', 'h-foes', 'h-size', 'story-obj' /* STORY the goals panel, under the size plate */, 'h-top', 'h-abil']) { try { const r = document.getElementById(id).getBoundingClientRect(); if (r.width > 10 && r.height > 10) this._rects.push(r); } catch (e) {} } }
     for (const r of this._rects) { const px = fx * W, py = fy * H; if (px > r.left - 70 && px < r.right + 70 && py > r.top - 34 && py < r.bottom + 40) fy = r.top > H * 0.5 ? Math.max(0.08, (r.top - 56) / H) : Math.min(0.92, (r.bottom + 46) / H); }
-    a._o = 1; a.style.opacity = 1; a.style.left = (fx * 100).toFixed(2) + '%'; a.style.top = (fy * 100).toFixed(2) + '%'; a.style.setProperty('--r', (-ang + Math.PI / 2) + 'rad'); a.style.setProperty('--c', best.pal.ui); a.style.setProperty('--k', (ex / 0.93).toFixed(2));
+    a._o = 1; a.style.opacity = 1; a.style.left = (fx * 100).toFixed(2) + '%'; a.style.top = (fy * 100).toFixed(2) + '%'; a.style.setProperty('--r', (-ang + Math.PI / 2) + 'rad'); { const mk = g.story && g.story.marks; a.style.setProperty('--c', (mk && mk.colFor && mk.colFor(best)) || best.pal.ui); this.arrowM = best; if (mk && mk.hideFor) mk.hideFor(best); } /* STORY a rival a goal is about: the tag takes the goal's colour and is its one marker while it is out of view (story_marks.js leaves its pin off) */ a.style.setProperty('--k', (ex / 0.93).toFixed(2));
     put(a.firstElementChild, best.name + ' · ' + dispLocal(g, bd)); // ---- SCALE ----
   }
   // ---------------- minimap ----------------
