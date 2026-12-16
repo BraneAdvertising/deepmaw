@@ -91,6 +91,8 @@ export class Monster {
     this.updateMouth(); this.applyTransform();
   }
   tierOf(R) { return Math.floor(Math.log(R / START_R) / Math.log(1.18)); }
+  /** ENTRANCE: the size the model is drawn at (form latch, full form in every tier world): the same rule while entering as in play, so the look never switches when the entrance ends */
+  formR() { return PACE.formLatch ? Math.max(this.R, FORM_R[this.maxForm] || 0, this.game.tier > 0 ? 17 : 0) : this.R; }
 
   // ------------------------------------------------------------------
   get maxSize() { return EAT_MAX * this.R; }
@@ -290,6 +292,7 @@ export class Monster {
   }
 
   updateIntro(dt) {
+    if (this.ent && this.ent.run(this, dt)) return;   /* ENTRANCE (js/entrance.js): stride / wade / drift; the code below is the classic rise */
     const G = this.game; this.introT += dt; const u = clamp(this.introT / this.intro, 0, 1), R = this.R;
     const floorY = wadeFloor(G.world, this.ground(this.x, this.z, 0), R, this.x, this.z); /* ---- P1:water ---- */
     this.y = lerp(-2.7 * R, floorY, smoothstep(0, 0.8, u)); this.vy = 0;
@@ -298,7 +301,7 @@ export class Monster {
     if (Math.random() < 0.6) G.fx.spray(this.x + (Math.random() - 0.5) * R * 1.6, SEA, this.z + (Math.random() - 0.5) * R * 1.6, R * 0.7, 3, 1);
     if (!this._emFx && u > 0.35) { this._emFx = true; G.fx.ring(this.x, SEA + 0.2, this.z, R * 4, 0xdfffff, 1.1); G.sfx('splash', this.x, this.z, 1); }
     if (!this._roarFx && u > 0.66) { this._roarFx = true; G.sfx('roar', this.x, this.z, 1, this.R, this); if (this.isPlayer) G.fx.addShake(0.9); G.fx.ring(this.x, SEA + 0.5, this.z, R * 6, this.pal.glowHex, 1.2); }
-    this.anim.R = this.R; animateMonster(this.model, this.anim, dt);
+    this.anim.R = this.formR() /* ENTRANCE: was the raw R, which drew a hatchling during the rise in every tier world */; animateMonster(this.model, this.anim, dt);
     this.updateMouth(); this.applyTransform(); this.model.group.visible = true;
     if (u >= 1) { this.intro = 0; this.invuln = 1.2; }
   }
