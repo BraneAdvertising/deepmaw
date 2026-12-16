@@ -27,7 +27,7 @@ export class Brain {
    *  Without it a forager picks things it can never eat (a static satellite on the seabed of a sea world) and stands next to them for ever. */
   unreach(e) { const m = this.m, y = Math.max(this.G.world.heightAt(e.x, e.z), -0.72 * m.R); return e.y > y + 2.3 * m.R || e.y + e.size * 0.5 < y - 0.6 * skR(m.R); }
   refreshElig() {
-    const R = this.m.R, lo = EAT_MIN * R * 2.5, hi = EAT_MAX * R * 0.95, small = skR(R) < 1;   // ---- SMALL START ---- below the reference size scaled-down instances (a 0.25 crab) hide behind their kind's base size: judge them by instance
+    const R = this.m.R, lo = EAT_MIN * R * 2.5, hi = EAT_MAX * R * 0.95, small = skR(R) < 1 || this.G.tier > 0;   /* ---- SCALE ---- so do the things of a sea world: every island, land and islet is an instance of one kind at its own scale */   // ---- SMALL START ---- below the reference size scaled-down instances (a 0.25 crab) hide behind their kind's base size: judge them by instance
     this.elig = KIND_LIST.filter((k) => k.batch && k.batch.list.length && !k.furn && k.cat !== 'military' && k.ai !== 'jet' && (small || k.ai !== 'fish') && k.ai !== 'jelly' && k.name !== 'Whale' && (small ? anyFits(k.batch.list, lo, hi) : k.size >= lo && k.size <= hi));
     this.eligTier = this.m.lastTier;
   }
@@ -49,7 +49,7 @@ export class Brain {
     const el = this.elig; if (el.length) for (let i = 0; i < 24; i++) {
       const k = el[(Math.random() * el.length) | 0], list = k.batch.list; const e = list[(Math.random() * list.length) | 0]; if (!e || !e.alive || e.abs || e.indoor || this.isBad(e)) continue;
       if (G.tier > 0 && this.unreach(e)) continue; // ---- SCALE ----
-      if (sk < 1 && (e.size < m.minSize * 2.5 || e.size > m.maxSize * 0.95)) continue;   // ---- SMALL START ---- the kind passed on some instance, not necessarily this one
+      if ((sk < 1 || G.tier > 0) && (e.size < m.minSize * 2.5 || e.size > m.maxSize * 0.95)) continue;   // ---- SMALL START ---- the kind passed on some instance, not necessarily this one
       if (!G.ents.world.allReach && !G.ents.world.isLand(e.x, e.z) && e.k.cat !== 'life' && e.k.cat !== 'vehicle') continue;
       const d = Math.hypot(e.x - m.x, e.z - m.z); const s = Math.pow(Math.max(0.05, e.mass * mk), 0.75) / (d + 40 * sk + R * 2) * (R < 3 ? 1.5 : 1) * (1 + (e.k.cat === 'life' ? 0.3 : 0)); if (s > bs) { bs = s; best = { x: e.x, z: e.z, kind: 'ent', e }; }
     }

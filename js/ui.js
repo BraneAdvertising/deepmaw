@@ -18,6 +18,7 @@ const ORDER = ['roar', 'dash', 'stomp', 'whirl', 'breath'];   // the five verbs 
 const CAT_OF = { roar: 'life', dash: 'vehicle', stomp: 'structure', whirl: 'military', breath: 'energy', regen: 'nature' };
 const KEYCAP = { Q: 'Q', SHIFT: 'SHIFT', SPACE: 'SPACE', E: 'E', F: 'F' };
 import { FEEL } from './feel.js';
+import { pctHud } from './endings.js';
 import { TierHud, mapBaseTier } from './tierui.js'; // ---- SCALE ----
 import { fmtDispLen, dispH, fmtMult } from './scale.js'; // ---- SCALE ----
 
@@ -153,9 +154,9 @@ export class HUD {
     const tl = g.timeLeft; const sp = g.cfg.story && g.story && tl === Infinity ? g.story.prog : null;   /* a story chapter has no clock: the top panel counts its objectives */
     const tEl = $('h-timer'); put(tEl, sp ? sp.done + '/' + sp.n : tl === Infinity ? fmtTime(g.elapsed) : fmtTime(tl)); const dg = tl < 30 && tl !== Infinity; if (tEl._d !== dg) { tEl._d = dg; tEl.classList.toggle('danger', dg); }
     // the bar slides to a new value (the world grows when the hero does: the share eaten falls, it does not snap)
-    const pctNow = g.worldPctShown ? g.worldPctShown() : g.worldPct(); /* ---- CINE ---- the universe stage shows a real 90 % as 100 % */ this.pctShown = this.pctShown === undefined || Math.abs(pctNow - this.pctShown) < 0.004 ? pctNow : this.pctShown + (pctNow - this.pctShown) * 0.12; const pct = this.pctShown;
+    const pctNow = g.worldPctShown ? g.worldPctShown() : g.worldPct(); /* ---- CINE ---- the real share (endings.js) */ this.pctShown = this.pctShown === undefined || Math.abs(pctNow - this.pctShown) < 0.004 ? pctNow : this.pctShown + (pctNow - this.pctShown) * 0.12; const pct = this.pctShown;
     if (sp) { sv($('h-world'), 'width', (sp.n ? sp.done / sp.n * 100 : 0).toFixed(1) + '%'); put($('h-pct'), sp.done >= sp.n ? 'objectives complete' : 'objectives'); } else
-    { sv($('h-world'), 'width', (pct * 100).toFixed(1) + '%'); put($('h-pct'), (pct * 100).toFixed(pct < 0.1 ? 1 : 0) + '% of the ' + (g.tier ? g.tierDef.pctNoun || g.tierDef.noun : 'world') /* ---- SCALE ---- */ + ' devoured'); }
+    { const ph = pctHud(g, pct); /* endings.js: the universe stage counts to the star ending's 80 % */ sv($('h-world'), 'width', (ph.bar * 100).toFixed(1) + '%'); put($('h-pct'), ph.txt); }
     // stage (the skin follows the hero's form, then the world scale) + the form title
     const st = stageOf(g, P); if (st !== this.stage) { this.setStage(st); this.setForm(P); } else if ((this.fmK | 0) !== formOf(P) + 1) { this.fmK = formOf(P) + 1; this.setForm(P); }
     // rivals: who eats whom
@@ -196,7 +197,7 @@ export class HUD {
     const open = pvpOpen(g);
     for (let i = 1; i < this.ws.length; i++) {
       const w = this.ws[i], m = w.m; let tag, rc, badge; const d = Math.hypot(m.x - P.x, m.z - P.z) - 0.5 * m.R, hunting = m.brain && m.brain.prey === P && m.brain.huntT > g.t;
-      const ct = g.coop && g.coop.tag(g, m, (d) => dispLocal(g, Math.max(0, d))); /* co-op: the friend's panel, monsters hunting the friend */ if (ct) { tag = ct[0]; rc = ct[1]; badge = ICON[ct[2]]; } else if (!m.alive) { tag = 'DEVOURED'; rc = ''; badge = ICON.skull; } else if (m.intro > 0) { tag = 'RISING'; rc = 'truce'; badge = ICON.up; } else if (hunting) { tag = 'HUNTING YOU!'; rc = 'danger'; badge = ICON.skull; } else if (d < 25 + 3 * m.R) { tag = 'NEAR YOU · ' + dispLocal(g, Math.max(0, d)); rc = 'danger'; badge = ICON.skull; } else { tag = (open ? 'ON THE PROWL · ' : 'FEEDING · ') + dispLocal(g, d); rc = 'big'; badge = ICON.up; }
+      const ct = g.coop && g.coop.tag(g, m, (d) => dispLocal(g, Math.max(0, d))); /* co-op: the friend's panel, monsters hunting the friend */ if (ct) { tag = ct[0]; rc = ct[1]; badge = ICON[ct[2]]; } else if (!m.alive) { tag = 'DEVOURED'; rc = ''; badge = ICON.skull; } else if (m.intro > 0) { tag = (m.ent && m.ent.tag) || 'RISING' /* ENTRANCE: ARRIVING while it walks or drifts in, WAKING while it stands; only the rise from the water is RISING */; rc = 'truce'; badge = ICON.up; } else if (hunting) { tag = 'HUNTING YOU!'; rc = 'danger'; badge = ICON.skull; } else if (d < 25 + 3 * m.R) { tag = 'NEAR YOU · ' + dispLocal(g, Math.max(0, d)); rc = 'danger'; badge = ICON.skull; } else { tag = (open ? 'ON THE PROWL · ' : 'FEEDING · ') + dispLocal(g, d); rc = 'big'; badge = ICON.up; }
       w.rc = rc; put(w.tag, tag); put(w.sz, m.alive ? fmtSize(m.R) : '—'); if (w.rel._b !== badge) { w.rel._b = badge; w.rel.innerHTML = badge; }
     }
     for (const w of this.ws) this.tickW(w, g);
