@@ -1,0 +1,15 @@
+const C=require('/tmp/claude-0/s/187562438895/scratchpad/mil/common.js'); const BOT=require('./bot.js');
+const ALL=['spawn','beach','wanted','mercy','cordon','fort','deep','fission','titans','isles','world','solar'];
+(async()=>{ const t=await C.startChapter('horizon',ALL,'low'); const pg=t.page; const fr=(n)=>pg.evaluate((n)=>window.__fr(n),n); try{
+ let r; for(let i=0;i<60;i++){ r=await fr(10); if(!r.cine && i>3 && await pg.evaluate(()=>!(window.__dm.player.intro>0))) break; if(r.cine && i>2) await pg.evaluate(()=>{ const c=window.__dm.cine; if(c.active && c.active.scene.skippable) c.skip(); }); }
+ await BOT.install(pg);
+ const info=await pg.evaluate(()=>{ const g=window.__dm, K=window.K; const bins={}; let tot=0; const kinds={}; for(const k of K.KIND_LIST){ if(!k.batch) continue; for(const e of k.batch.list){ if(!e.alive) continue; tot+=e.mass; const b=e.size<1?'<1':e.size<2?'1-2':e.size<4?'2-4':e.size<8?'4-8':e.size<16?'8-16':e.size<24?'16-24':e.size<32?'24-32':e.size<40?'32-40':'40+'; bins[b]=(bins[b]||0)+e.mass; kinds[k.name]=(kinds[k.name]||0)+e.mass; } }
+   const top=Object.entries(kinds).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>k+':'+(100*v/tot).toFixed(1)+'%');
+   return {seed:g.cfg.seed, prog:Math.round(g.progMass), tot:Math.round(tot), bins:Object.fromEntries(Object.entries(bins).map(([k,v])=>[k,(100*v/g.progMass).toFixed(1)+'%'])), top, growth:g.cfg.growth, pg:g.player.growth, lateK:g.tierDef.lateK, mon:g.monsters.map(m=>m.name+':'+m.R.toFixed(2)+':g'+m.growth), massP:Math.round(g.player.mass), m32:Math.round(window.U.rToMass(32)), m34:Math.round(window.U.rToMass(34))}; });
+ console.log('info',JSON.stringify(info));
+ await pg.evaluate(({m,rv})=>{ window.__botMode=m; window.__botOn(); const g=window.__dm, P=g.player; if(rv==='none'){ for(const x of g.monsters) if(x!==P){ x.alive=false; x.swallowed=true; if(x.model&&x.model.group) x.model.group.visible=false; } } if(rv==='safe'){ window.__noRival=true; window.__safe=true; } if(rv==='inv'){ window.__safe=true; } }, {m:process.env.MODE||'near', rv:process.env.RIVAL||''});
+ let last=null, same=0;
+ const t00=Date.now(); for(let i=0;i<400;i++){ const r=await pg.evaluate(()=>{ if(window.__safe){ window.__dm.player.invuln=30; } const r=window.__bot(300); r.left=window.__left(); { const g=window.__dm; r.x={kill:Object.fromEntries(Object.entries(window.__B.kill).map(([k,v])=>[k,(100*v/g.progMass).toFixed(1)])), ate:g.monsters.map(m=>(100*m.eatenMass/g.progMass).toFixed(1)), uni:!!(window.K.KINDS.t5_universe.batch.list.find(e=>e.alive&&!e.abs))}; } r.big=window.__B.big.splice(0); return r; }); console.log(JSON.stringify(r)); if(r.err||r.end) break; if(r.left.ne===0){ same++; if(same>=3) break; } else same=0; }
+ console.log('wall',Date.now()-t00); console.log('goals',await pg.evaluate(()=>{ const s=window.__dm.story; return s? JSON.stringify(s.ch.goals.map(gl=>[gl.id,s.goalState(gl)])) : 'none'; }));
+ console.log('bb',JSON.stringify(await BOT.bb(pg)));
+ }catch(e){ console.log('EXC',String(e&&e.stack||e).slice(0,600)); }finally{ console.log('errs',JSON.stringify(t.errs.slice(0,8)).slice(0,1500)); await t.stop(); console.log('done'); } })();

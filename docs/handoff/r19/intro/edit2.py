@@ -1,0 +1,28 @@
+def rep(path, old, new, n=1):
+    s=open(path,encoding='utf-8').read(); assert s.count(old)==n, (path, old[:60], s.count(old)); s=s.replace(old,new); open(path,'w',encoding='utf-8').write(s)
+R='/home/user/deepmaw/.claude/worktrees/r19-intro/'
+E=R+'js/entrance.js'
+rep(E, "const DUR = { stride: 2.4, wade: 2.6, drift: 2.9 };", "const DUR = { stride: 2.4, wade: 3.0, drift: 2.9 }, EASE = 1.6;   // a walk-in arrives decelerating: it starts at EASE x its average pace")
+rep(E, "u = clamp(m.introT / e.dur, 0, 1), s = 1 - (1 - u) * (1 - u), v = (e.D * 2 * (1 - u)) / e.dur;   /* arrives decelerating */",
+       "u = clamp(m.introT / e.dur, 0, 1), s = 1 - Math.pow(1 - u, EASE), v = (e.D * EASE * Math.pow(1 - u, EASE - 1)) / e.dur;")
+rep(E, "dist = s.dist ? s.dist * R : Math.min(sp * dur * 0.62, 9 * R)", "dist = s.dist ? s.dist * R : Math.min(sp * dur * 0.9, 9 * R) /* its own walking pace on average: a hatchling covers four body lengths, a titan takes two or three heavy steps */")
+rep(E, "  if (u >= 1) { m.model.group.rotation.set(0, e.yaw1, 0); finish(m, e); }", "  if (u >= 1) { m.model.group.rotation.set(0, e.yaw1, 0, 'XYZ'); finish(m, e); }")
+rep(E, """    const S = g.cine && g.cine.active; if (S && S.scene && S.scene.id === e.hold && !e.go) { if (e.fn) { m.x = e.x0; m.z = e.z0; if (e.fn === drift) m.y = e.y1 + e.H; } m.introT = 0; pose(m, dt); if (e.fn) m.model.group.visible = false; return true; }
+    e.hold = null; m.model.group.visible = true;""",
+"""    const S = g.cine && g.cine.active, on = !!(S && S.scene && S.scene.id === e.hold); if (on) e.seen = true; else e.wait = (e.wait || 0) + dt;   /* the scene may start a moment after the game does (it waits for its voice files) */
+    if (!e.go && (on || (!e.seen && e.wait < 4))) { if (e.fn) { m.x = e.x0; m.z = e.z0; if (e.fn === drift) m.y = e.y1 + e.H; } m.introT = 0; pose(m, dt); if (e.fn) m.model.group.visible = false; return true; }
+    e.hold = null; m.model.group.visible = true;""")
+S=R+'js/story.js'
+rep(S, "    cfg: { startR: 0.1, mood: 'day', military: false },\n    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25,", "    cfg: { startR: 0.1, mood: 'day', military: false, entrance: { hero: 'rise', hold: 'story-prologue' } },   /* ENTRANCE: it really does come out of the sea, at the newsreel's last line */\n    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25,")
+rep(S, "    cfg: { startR: 0.3, mood: 'sunset', military: false },", "    cfg: { startR: 0.3, mood: 'sunset', military: false, entrance: 'wade' },   /* ENTRANCE: chapter 1 ended in the shallows: it wades in to the sand */")
+rep(S, "    cfg: { startR: 0.76, mood: 'night', military: false, police: true, startIn: 'city' },", "    cfg: { startR: 0.76, mood: 'night', military: false, police: true, startIn: 'city', entrance: 'stride' },   /* ENTRANCE: chapter 2 closed walking up into the town: it walks onto its street corner */")
+rep(S, "    cfg: { startR: 1.6, mood: 'night', military: false, police: true, hospital: true },", "    cfg: { startR: 1.6, mood: 'night', military: false, police: true, hospital: true, entrance: 'stand' },   /* ENTRANCE: lurking across the street; the card shows the hospital first */")
+rep(S, "    cfg: { startR: 3, mood: 'day', military: true, startIn: 'shore' }, make: (g, st) => new Cordon(g, st),", "    cfg: { startR: 3, mood: 'day', military: true, startIn: 'shore', entrance: 'wade' }, make: (g, st) => new Cordon(g, st),   /* ENTRANCE: chapter 4 closed heading for the water: it comes out of the surf where the cordon is drawn */")
+rep(S, "    cfg: { startR: 8, mood: 'sunset', military: true, startIn: 'shore' }, make: (g, st) => new Fort(g, st),", "    cfg: { startR: 8, mood: 'sunset', military: true, startIn: 'shore', entrance: 'stand' }, make: (g, st) => new Fort(g, st),")
+rep(S, "    cfg: { startR: 20, mood: 'sunset', military: false, deep: true, rivals: [", "    cfg: { startR: 20, mood: 'sunset', military: false, deep: true, entrance: 'rise' /* ENTRANCE: chapter 6 ended with the retreat into the sea: it surfaces */, rivals: [")
+rep(S, "    cfg: { startR: 30, mood: 'sunset', military: false, fission: true, atomicKill: true, rivals: [", "    cfg: { startR: 30, mood: 'sunset', military: false, fission: true, atomicKill: true, entrance: 'stand' /* ENTRANCE: waiting on the quay; the rise in this chapter is FERROX's (story_fission.js) */, rivals: [")
+rep(S, "'Four miles below, something drank the light.', { do: 'ring', who: 'hero', size: 3 },", "'Four miles below, something drank the light.', { do: 'fn', fn: () => { if (P.ent) P.ent.go = true; } } /* ENTRANCE: now it rises */, { do: 'ring', who: 'hero', size: 3 },")
+L=R+'js/story_late.js'
+rep(L, "    cfg: { startR: 30, mood: 'sunset', military: true, reach: 'planet', rivals: [", "    cfg: { startR: 30, mood: 'sunset', military: true, reach: 'planet', startIn: 'shore', entrance: { hero: 'stand', rivals: { type: 'stand', at: 'shore' } } /* ENTRANCE: chapter 8 ended on the quay; the newborns come from the zoo and the sewers, not from the sea: all three stand on the shore (the rivals' cut-scene introduces them) */, rivals: [")
+rep(L, "    cfg: { startTier: 1, reach: 'planet', mood: 'day', military: false, rivals: [", "    cfg: { startTier: 1, reach: 'planet', mood: 'day', military: false, entrance: 'wade' /* ENTRANCE: through the sea between the isles (the rivals too, each a little later) */, rivals: [")
+rep(L, "    cfg: { startTier: 3, reach: 'cosmos', mood: 'day', military: false, atomicKill: true, rivals: [", "    cfg: { startTier: 3, reach: 'cosmos', mood: 'day', military: false, atomicKill: true, entrance: 'wade', rivals: [")
