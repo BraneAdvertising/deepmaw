@@ -449,4 +449,5 @@ export function animateMonster(M, st, dt, silent) {
   M.root.updateMatrixWorld(true); _inv.copy(M.root.matrixWorld).invert(); const i = Math.min(2, Math.floor(M.m)), f = M.m - i;
   const hz = lerp(M.C.frontZ('head', i), M.C.frontZ('head', i + 1), f);
   _p.set(0, Pm.head.ym - 0.02, hz - 0.05).applyMatrix4(p.head.matrixWorld).applyMatrix4(_inv); M.mouth.y = M.root.position.y + _p.y * M.norm; M.mouth.z = _p.z * M.norm; M.mouth.x = _p.x * M.norm; /* ---- EAT FX ---- sideways too: where the jaws really are when the head turns */
+  if (M.kz) M.kz.tick(M, st, dt, silent);   /* KAIJU: the GLB model follows this pose (js/kaijuModel.js) */
 }
