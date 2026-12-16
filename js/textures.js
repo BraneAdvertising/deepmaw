@@ -10,6 +10,8 @@ export const TILE = {
   CURT_G: 27, CURT_G_L: 28, CURT_B: 29, CURT_B_L: 30, RIBBON: 31, RIBBON_L: 32, PUNCH: 33, PUNCH_L: 34, PIER: 35, PIER_L: 36, SHOP2: 37, SHOP2_L: 38, SHOP3: 39, SHOP3_L: 40, CROWN: 41, STONE: 42, STONE_L: 43,
   // ---- MODELS ---- tiles of the building decoration (building.js): striped awning cloth (tinted by vertex colour), lit shop sign, rooftop plant grille, helipad
   AWN: 44, SIGN: 45, HVAC: 46, HELI: 47,
+  /* ---- NIGHT ---- the concrete floor of shops and warehouses: the pixels of CONC on a tile of its own, so that at night it can be lit like the other floors (CONC is also used outdoors) */
+  CONCF: 48,
 };
 
 function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -230,6 +232,7 @@ export function makeAtlas(opts = {}) {
     a.fillStyle = '#4b4f55'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 200, 0.04, 0.08); a.strokeStyle = '#e8c62a'; a.lineWidth = 7; a.beginPath(); a.arc(TS / 2, TS / 2, 50, 0, Math.PI * 2); a.stroke();
     a.fillStyle = '#f2f2ee'; a.fillRect(40, 34, 11, 60); a.fillRect(77, 34, 11, 60); a.fillRect(40, 58, 48, 11);
   });
+  { const sx = (TILE.CONC % COLS) * TS * SC, sy = Math.floor(TILE.CONC / COLS) * TS * SC, dx = (TILE.CONCF % COLS) * TS, dy = Math.floor(TILE.CONCF / COLS) * TS; A.drawImage(cA, sx, sy, TS * SC, TS * SC, dx, dy, TS, TS); O.drawImage(cO, sx, sy, TS * SC, TS * SC, dx, dy, TS, TS); }   /* ---- NIGHT ---- TILE.CONCF: a copy (no random numbers drawn, every other pixel unchanged) */
 
   const mkTex = (c, srgb) => {
     const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = opts.aniso ?? 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -238,13 +241,35 @@ export function makeAtlas(opts = {}) {
   };
   /* light indoors: floors, inner walls and ceilings carry a warm share of their own colour in the emissive map. It is scaled by the same night glow as the lit windows
      (0 by day), so a building that is opened up or walked into at night is lit inside. No lights, no shader change. */
-  { const IN = [TILE.INT, TILE.INTWIN, TILE.WOOD, TILE.TILEF, TILE.CARPET, TILE.CEIL], at = (i) => [(i % COLS) * TS, Math.floor(i / COLS) * TS];
+  { const IN = [TILE.INT, TILE.INTWIN, TILE.WOOD, TILE.TILEF, TILE.CARPET, TILE.CEIL].concat(opts.night ? [TILE.CONCF] : []) /* ---- NIGHT ---- shop and warehouse floors too, after dark only (sunset is as it was) */, at = (i) => [(i % COLS) * TS, Math.floor(i / COLS) * TS];
     E.save(); E.globalCompositeOperation = 'lighter'; E.globalAlpha = 0.52; for (const i of IN) { const [x, y] = at(i); E.drawImage(cA, x * SC, y * SC, TS * SC, TS * SC, x, y, TS, TS); }
     E.globalCompositeOperation = 'multiply'; E.globalAlpha = 1; E.fillStyle = 'rgb(255,218,170)'; for (const i of IN) { const [x, y] = at(i); E.fillRect(x, y, TS, TS); }
     { const [x, y] = at(TILE.INTWIN); E.globalCompositeOperation = 'source-over'; E.fillStyle = 'rgb(34,50,84)'; E.fillRect(x + 35, y + 29, 27, 72); E.fillRect(x + 66, y + 29, 27, 72); }   /* from inside, the panes show the night, not a lamp */
     E.restore();
     /* ---- GFX ---- the same indoor tiles are marked in the red channel of the roughness / metalness canvas (nothing else reads it): 0 indoors, 1 outdoors. The facade shader (model_fx.js facadeFx) keeps its rain streaks off them. */
-    O.save(); O.globalCompositeOperation = 'multiply'; O.fillStyle = 'rgb(0,255,255)'; for (const i of IN) { const [x, y] = at(i); O.fillRect(x, y, TS, TS); } O.restore(); }
+    O.save(); O.globalCompositeOperation = 'multiply'; O.fillStyle = 'rgb(0,255,255)'; for (const i of IN.concat(opts.night ? [] : [TILE.CONCF]) /* the indoor concrete floor is indoors by day too; only its light waits for the night */) { const [x, y] = at(i); O.fillRect(x, y, TS, TS); } O.restore(); }
+  /* ---- NIGHT ---- (opts.night only: day and sunset atlases are pixel-identical to before) lit windows are not flat cards. Each facade tile's own light is
+     blurred twice inside the tile: the fine blur shades every lit pane from a bright middle to a dimmer rim, the wide one is laid back over the wall
+     around it, times the wall's colour, as the glow a lit window throws on its frame, sill and the masonry next to it. It fades out before the tile's edge
+     (no seams between neighbours). Unlit tiles have no light to blur and stay black. */
+  if (opts.night) {
+    const INS = new Set([TILE.INT, TILE.INTWIN, TILE.WOOD, TILE.TILEF, TILE.CARPET, TILE.CEIL, TILE.CONCF]), cx = (s) => { const c = mk(s, s); return [c, c.getContext('2d')]; };
+    const dn = [64, 32, 16, 8].map(cx), up = [16, 32, 64].map(cx), [tA, xA] = cx(TS), [tB, xB] = cx(TS), FADE = 16;
+    for (const i of Object.values(TILE)) {
+      if (INS.has(i)) continue; const x = (i % COLS) * TS, y = Math.floor(i / COLS) * TS;
+      dn[0][1].drawImage(cE, x * SC, y * SC, TS * SC, TS * SC, 0, 0, 64, 64); for (let j = 1; j < 4; j++) dn[j][1].drawImage(dn[j - 1][0], 0, 0, 128 >> j, 128 >> j, 0, 0, 64 >> j, 64 >> j);
+      { const d = dn[3][1].getImageData(0, 0, 8, 8).data; let m = 0; for (let q = 0; q < d.length; q += 4) m = Math.max(m, d[q], d[q + 1], d[q + 2]); if (m < 6) continue; }
+      /* pane shading: 0.25 + 0.75 x the grey of the fine blur */
+      xA.globalCompositeOperation = 'source-over'; xA.globalAlpha = 1; xA.drawImage(dn[1][0], 0, 0, 32, 32, 0, 0, TS, TS); xA.globalCompositeOperation = 'color'; xA.fillStyle = '#fff'; xA.fillRect(0, 0, TS, TS);
+      xA.globalCompositeOperation = 'source-over'; xA.globalAlpha = 0.25; xA.fillRect(0, 0, TS, TS);
+      /* halo: the wide blur (8 px -> 128 px in four smooth steps) x the wall colour, faded to nothing at the tile's edges */
+      up[0][1].drawImage(dn[3][0], 0, 0, 8, 8, 0, 0, 16, 16); up[1][1].drawImage(up[0][0], 0, 0, 16, 16, 0, 0, 32, 32); up[2][1].drawImage(up[1][0], 0, 0, 32, 32, 0, 0, 64, 64);
+      xB.globalCompositeOperation = 'source-over'; xB.globalAlpha = 1; xB.fillStyle = '#000'; xB.fillRect(0, 0, TS, TS); xB.drawImage(up[2][0], 0, 0, 64, 64, 0, 0, TS, TS);
+      xB.globalCompositeOperation = 'multiply'; xB.drawImage(cA, x * SC, y * SC, TS * SC, TS * SC, 0, 0, TS, TS); xB.globalCompositeOperation = 'destination-out';
+      for (let e = 0; e < 4; e++) { const g = e === 0 ? xB.createLinearGradient(0, 0, FADE, 0) : e === 1 ? xB.createLinearGradient(TS, 0, TS - FADE, 0) : e === 2 ? xB.createLinearGradient(0, 0, 0, FADE) : xB.createLinearGradient(0, TS, 0, TS - FADE); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); xB.fillStyle = g; xB.fillRect(0, 0, TS, TS); }
+      E.save(); E.beginPath(); E.rect(x, y, TS, TS); E.clip(); E.globalCompositeOperation = 'multiply'; E.drawImage(tA, x, y, TS, TS); E.globalCompositeOperation = 'lighter'; E.globalAlpha = 0.9; E.drawImage(tB, x, y, TS, TS); E.restore();
+    }
+  }
   const cN = relief(cA, cO, CW, HD);
   const out = { map: mkTex(cA, true), emissive: mkTex(cE, true), orm: mkTex(cO, false), normal: cN ? mkTex(cN, false) : null };
   // refill released canvases (same RNG seed, so identical pixels) after a lost WebGL context; the next render re-uploads them

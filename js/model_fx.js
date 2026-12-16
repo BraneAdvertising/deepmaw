@@ -34,10 +34,10 @@ export const barkFx = (ring = 0) => (LO ? fxc(1, 0) : [1 + 4 * 6, 0, ring, 0]);
 export const frondFx = (u = 0, v = 0) => (LO ? fxc(1, 0) : [1 + 4 * 7, 0, u, v]);
 
 /** shared uniforms: night 0 (day) .. 1 (night); set by trafficViz.js every frame from the mood */
-export const PROP_FX = { night: { value: 0 } };
+export const PROP_FX = { night: { value: 0 }, room: { value: 0 } /* ---- NIGHT ---- how strongly room-lit instances (furniture: Entities.add o.lit) emit their own colour; 0 by day and at sunset */ };
 
 const VERT_HEAD = `
-attribute vec4 aFx; varying float vDmSurf; varying vec3 vDmOP;
+attribute vec4 aFx; varying float vDmSurf; varying vec3 vDmOP; varying float vDmRoom;
 ` + (LO ? '' : `varying vec2 vDmLf;
 `);
 const COLOR_VERT = `
@@ -48,10 +48,10 @@ const COLOR_VERT = `
   vColor *= color;
 #endif
 float dmSurf = floor( aFx.x * 0.25 + 0.01 ), dmTint = aFx.x - 4.0 * dmSurf, dmAng = 0.0;
-vDmSurf = dmSurf;
+vDmSurf = dmSurf; vDmRoom = 0.0;
 ` + (LO ? '' : `vDmLf = aFx.zw;
 `) + `#ifdef USE_INSTANCING_COLOR
-  { vec3 ic = instanceColor.xyz; if ( dmTint > 1.5 ) { float t = fract( dot( ic, vec3( 3.71, 5.33, 7.17 ) ) ); ic = t < 0.5 ? mix( vec3( 0.03, 0.05, 0.13 ), vec3( 0.045, 0.045, 0.055 ), t * 2.0 ) : mix( vec3( 0.045, 0.045, 0.055 ), vec3( 0.36, 0.29, 0.18 ), t * 2.0 - 1.0 ); } vColor.xyz *= mix( vec3( 1.0 ), ic, min( dmTint, 1.0 ) ); }
+  { vec3 ic = instanceColor.xyz; /* red >= 2: a room-lit instance (2 + r warm lamp light, 4 + r cool tube light) */ float dmRm = floor( ic.r * 0.5 + 0.001 ); ic.r -= 2.0 * dmRm; vDmRoom = dmRm; if ( dmTint > 1.5 ) { float t = fract( dot( ic, vec3( 3.71, 5.33, 7.17 ) ) ); ic = t < 0.5 ? mix( vec3( 0.03, 0.05, 0.13 ), vec3( 0.045, 0.045, 0.055 ), t * 2.0 ) : mix( vec3( 0.045, 0.045, 0.055 ), vec3( 0.36, 0.29, 0.18 ), t * 2.0 - 1.0 ); } vColor.xyz *= mix( vec3( 1.0 ), ic, min( dmTint, 1.0 ) ); }
 #endif
 #ifdef USE_INSTANCING
   if ( aFx.y != 0.0 ) { float sc = max( length( instanceMatrix[0].xyz ), 0.02 ); dmAng = aFx.y * sin( ( instanceMatrix[3].x + instanceMatrix[3].z * 0.83 ) * 4.3 / sc ); }
@@ -109,7 +109,7 @@ float dmBarkH( vec3 p, float fw, float ring ) { vec3 q = p * vec3( 13.0, 1.5, 13
   return 0.7 * mix( 0.7, a, w1 ) + 0.3 * ( w2 > 0.0 ? mix( 0.5, dmN3( q * vec3( 2.6, 5.0, 2.6 ) + 2.3 ), w2 ) : 0.5 ); }
 `;
 const FRAG_HEAD = `
-varying float vDmSurf; varying vec3 vDmOP; uniform float dmNight;
+varying float vDmSurf; varying vec3 vDmOP; uniform float dmNight; varying float vDmRoom; uniform float dmRoom;
 ` + GRAIN;
 /* dmHt: relief height (model metres) of the grain or the plant pattern; dmPl: 1 on leaves and fronds (they pass light), dmOpen: 0 in the dark between leaf clumps .. 1 on a clump */
 const GRAIN_COL = LO ? '#include <color_fragment>' : `#include <color_fragment>
@@ -144,13 +144,16 @@ float metalnessFactor = metalness;
 if ( vDmSurf > 4.5 ) metalnessFactor = 0.0;
 else if ( vDmSurf > 0.5 ) metalnessFactor = vDmSurf < 1.5 ? 0.28 : vDmSurf < 2.5 ? 0.6 : vDmSurf < 3.5 ? 0.95 : 0.0;
 `;
-const EMIS_FRAG = LO ? `
+/* ---- NIGHT ---- furniture in a lit room gives back a share of its own colour (warm lamp or cool tube light), on every tier */
+const ROOM_FRAG = `if ( vDmRoom > 0.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( vDmRoom > 1.5 ? vec3( 1.34, 1.49, 1.6 ) : vec3( 1.0, 0.86, 0.68 ) ) * dmRoom;
+`;
+const EMIS_FRAG = (LO ? `
 #include <emissivemap_fragment>
 if ( vDmSurf > 3.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 0.22 + 1.9 * dmNight );
 ` : `
 #include <emissivemap_fragment>
 if ( vDmSurf > 3.5 && vDmSurf < 4.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 0.22 + 1.9 * dmNight );
-`;
+`) + ROOM_FRAG;
 /* leaves pass light: the sun wraps a little way round a clump, and a canopy seen against the sun glows yellow-green. The sun is the scene's one directional light;
    half of the term follows its shadow (directLight still holds it after the light loop), so a tree in a tower's shade only glows faintly. */
 const LEAF_LIGHT = `#include <lights_fragment_end>
@@ -167,7 +170,7 @@ export function propFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.dmNight = PROP_FX.night;
+    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <color_vertex>', COLOR_VERT)
       .replace('#include <beginnormal_vertex>', NORMAL_VERT).replace('#include <begin_vertex>', BEGIN_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <color_fragment>', GRAIN_COL).replace('#include <normal_fragment_maps>', GRAIN_NRM).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
@@ -175,7 +178,7 @@ export function propFx(mat) {
     if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT);
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-4';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-5';
   mat.needsUpdate = true; return mat;
 }
 

@@ -18,6 +18,7 @@ const _q2 = new THREE.Quaternion(), _ax = new THREE.Vector3();   // ---- P1:comb
 const _vm = new THREE.Matrix4(), _pm = new THREE.Matrix4(), _fr = new THREE.Frustum();
 
 const _bp = { x: 0, y: 0, z: 0 };
+const litC = (c, e) => { if (e.lit) c.r += 2 * e.lit; return c; };   /* ---- NIGHT ---- the room-lit flag rides in the instance colour's red (see model_fx.js COLOR_VERT) */
 export class Entities {
   constructor(group, world, city, fx) {
     initKinds(); this.group = group; this.world = world; this.city = city; this.fx = fx;
@@ -131,10 +132,10 @@ export class Entities {
   add(name, x, y, z, o = {}) {
     const k = KINDS[name]; if (!k) return null; const b = this.batch(k); if (b.list.length >= b.cap) return null;
     const s = o.s ?? 1;
-    const e = { id: this.nextId++, k, x, y, z, yaw: o.yaw ?? 0, s, sx: 1, sy: 1, sz: 1, oy: 0, pitch: 0, roll: 0, size: k.size * s, r: k.radius * s, mass: k.mass * s * s * s, cat: k.cat, alive: true, slot: b.list.length, hk: null, hi: 0, di: -1, state: 0, abs: null, phys: null, bld: o.bld || null, cell: o.cell || null, spec: o.spec || null };
+    const e = { id: this.nextId++, k, x, y, z, yaw: o.yaw ?? 0, s, sx: 1, sy: 1, sz: 1, oy: 0, pitch: 0, roll: 0, size: k.size * s, r: k.radius * s, mass: k.mass * s * s * s, cat: k.cat, alive: true, slot: b.list.length, hk: null, hi: 0, di: -1, state: 0, abs: null, phys: null, bld: o.bld || null, cell: o.cell || null, spec: o.spec || null, lit: k.glow ? 0 : (o.lit | 0) /* ---- NIGHT ---- 1 / 2: stands in a lit room (model_fx.js PROP_FX.room) */ };
     b.list.push(e);
     const tint = k.tint ? k.tint[(o.tintI ?? Math.floor(this.rng.next() * k.tint.length)) % k.tint.length] : 0xffffff; e.tint = tint;
-    b.mesh.setColorAt(e.slot, _c.set(tint)); b.cdirty = true;
+    b.mesh.setColorAt(e.slot, litC(_c.set(tint), e)); b.cdirty = true;
     if (k.dynScale) { e.size *= o.dscale || 1; e.mass *= (o.dscale || 1) ** 3; }
     this.write(e); b.mesh.count = b.list.length;
     this.hashAdd(e);
@@ -163,7 +164,7 @@ export class Entities {
   }
   removeInstance(e) {
     const b = e.k.batch; const last = b.list.pop();
-    if (last !== e) { b.list[e.slot] = last; last.slot = e.slot; b.vis[e.slot] = b.vis[b.list.length]; b.mesh.setColorAt(e.slot, _c.set(last.tint)); b.cdirty = true; this.write(last); }
+    if (last !== e) { b.list[e.slot] = last; last.slot = e.slot; b.vis[e.slot] = b.vis[b.list.length]; b.mesh.setColorAt(e.slot, litC(_c.set(last.tint), last)); b.cdirty = true; this.write(last); }
     b.mesh.count = b.list.length; b.dirty = true; e.slot = -1;
   }
   remove(e) {
@@ -242,7 +243,7 @@ export class Entities {
     if (!b.furn[y]) b.furn[y] = furnishFloor(b, y);
     for (const sp of b.furn[y]) {
       if (b.eatenFurn.has(sp.id)) continue; if (!b.cells[b.ci(sp.cx, sp.cy, sp.cz)]) continue; const k = KINDS[sp.k]; if (k.size < minR) continue;
-      const e = this.add(sp.k, sp.x, sp.y, sp.z, { yaw: sp.yaw, bld: b, cell: [sp.cx, sp.cy, sp.cz], spec: sp.id, area: sp.area, indoor: true, indoorY: sp.y }); if (e) { e.furn = true; e.indoor = true; }
+      const e = this.add(sp.k, sp.x, sp.y, sp.z, { yaw: sp.yaw, bld: b, cell: [sp.cx, sp.cy, sp.cz], spec: sp.id, area: sp.area, indoor: true, indoorY: sp.y, lit: 1 }); if (e) { e.furn = true; e.indoor = true; }
     }
   }
   furnishBeforeEat(b, y0, y1) { if (b.activeFloors > 0) this.furnishFloors(b, this.furnMinR, true, Math.max(0, y0 - 1), Math.min(b.ny, y1 + 1)); }

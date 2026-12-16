@@ -237,7 +237,7 @@ export class Building {
     if (st === 'skyscraper' || st === 'office') return y === 0 ? 'lobby' : rng.pick(['office', 'office', 'office', 'meeting', 'office']);
     return 'office';
   }
-  floorTileFor(t) { return t === 'kitchen' || t === 'bath' || t === 'lobby' ? TILE.TILEF : t === 'office' || t === 'meeting' || t === 'storage' ? TILE.CARPET : t === 'warehouse' || t === 'shop' ? TILE.CONC : TILE.WOOD; }
+  floorTileFor(t) { return t === 'kitchen' || t === 'bath' || t === 'lobby' ? TILE.TILEF : t === 'office' || t === 'meeting' || t === 'storage' ? TILE.CARPET : t === 'warehouse' || t === 'shop' ? TILE.CONCF /* ---- NIGHT ---- looks like CONC, lit indoors at night (textures.js) */ : TILE.WOOD; }
   bsp(y, x0, z0, x1, z1, rng, out, maxA, depth) {
     const w = x1 - x0, h = z1 - z0, minW = 2;
     const can = (w >= minW * 2) || (h >= minW * 2);
