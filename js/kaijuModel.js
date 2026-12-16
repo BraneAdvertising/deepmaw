@@ -27,7 +27,7 @@ let pack = null, game = null; const gltfs = new Map();
 const formOfM = (m) => (m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3);
 
 /* Hosts that cannot serve .glb list each model's own URL in assets.json; a missing map means the relative path. */
-const ON_FILE = typeof location !== 'undefined' && location.protocol === 'file:';
+const ON_FILE = typeof location === 'undefined' || location.protocol === 'file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname); /* local dev serves .glb itself */
 function loadPack() { return pack || (pack = Promise.all([fetch(ROOT + 'game.json').then((r) => { if (!r.ok) throw new Error('kaiju pack ' + r.status); return r.json(); }), ON_FILE ? {} : fetch(ROOT + 'assets.json').then((r) => (r.ok ? r.json() : {}), () => ({})).catch(() => ({}))]).then(([P, A]) => { P.glbUrl = (g) => (A && A[g]) || ROOT + g; return P; })); }
 function loadGltf(sp, f) {
   const k = sp + f; let p = gltfs.get(k); if (p) return p;
