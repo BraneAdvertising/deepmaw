@@ -310,6 +310,7 @@ export class TierRuntime {
     const mood = pack.world.mood; g.renderer.toneMappingExposure = mood.exposure; if (g.bloom) { g.bloom.strength = mood.bloom; g.bloom.threshold = pack.world.moodKey === 'night' ? 0.8 : 0.95; }
   }
   swap(pack) {
+    if (this.g.nukes) this.g.nukes.clear();   /* a blast cloud belongs to the world it was born in: its work lists hold that world's buildings and its radius is in that world's units. Left alive across the swap it kept carving the old buildings (the simulation threw on about a third of the frames) and ate the new world at 80 times its size */
     if (pack.seam) return this.swapSeam(pack);
     this.endPreview(pack);
     this.fails = 0; this.retryAt = 0;   // a successful ascension clears the failure budget (two failures in different tiers must not cap the run)
