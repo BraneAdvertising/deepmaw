@@ -6,7 +6,8 @@
 
    Types (cfg.entrance, else the default below):
      rise    the classic emergence out of the water (Monster.updateIntro). City worlds, where everybody spawns in the sea off the coast.
-     stand   already there. No animation; a chapter card or the play camera does the work.
+     stand   already there. No animation; a chapter card or the play camera does the work. With dur it stays put (and protected) that long before it
+             may act: dur 'keep' = as long as its rise used to take, so a rival moved onto land starts eating no sooner than before.
      stride  walks in a few body lengths, on land, footfalls and all.
      wade    walks in out of deeper water, hip-deep to shin-deep. The sea worlds (tiers 1-3).
      drift   tumbles in out of the dark and settles. Space (tiers 4-5).
@@ -103,6 +104,14 @@ function walk(m, e, dt) {
   if (u >= 1) finish(m, e);
 }
 
+// ---------------------------------------------------------------- stand with a wait: in place, idle, until its time is up
+function idle(m, e, dt) {
+  const g = m.game, a = m.anim, u = clamp(m.introT / e.dur, 0, 1); m.x = e.x1; m.z = e.z1; m.yaw = e.yaw1; m.vx = m.vz = m.vy = 0; m.air = false;
+  m.groundY = m.ground(m.x, m.z, m.y); m.y = wadeFloor(g.world, m.groundY, m.R, m.x, m.z); a.speedN = damp(a.speedN, 0, 8, dt); a.stride = 2; a.air = 0; a.turn = 0;
+  roarAt(m, e, u, 0.62); pose(m, dt); m.model.group.visible = true;
+  if (u >= 1) finish(m, e);
+}
+
 // ---------------------------------------------------------------- drift: out of the dark, tumbling, then upright on the plane of the world
 function drift(m, e, dt) {
   const g = m.game, R = m.R, a = m.anim, u = clamp(m.introT / e.dur, 0, 1), q = 1 - u, s = 1 - q * q * q, k = 1 - smoothstep(0, 0.86, u);   /* k: how much tumble is left */
@@ -119,7 +128,7 @@ function drift(m, e, dt) {
 
 /** the hero's entrance camera: a fixed tripod in front of the spot it is coming to, turning with it as it arrives. true = camera set */
 function cam(game, desired, look) {
-  const P = game.player, e = P && P.ent; if (!e || e.done || !e.fn || !(P.intro > 0)) return false;
+  const P = game.player, e = P && P.ent; if (!e || e.done || !e.fn || e.fn === idle || !(P.intro > 0)) return false;
   const R = P.R, sk = skU(R), u = clamp(P.introT / e.dur, 0, 1), a = e.yaw1 + 0.62 * e.camSide - u * 0.5 * e.camSide, d = 6.6 * R + 6 * sk;
   desired.set(e.x1 + Math.sin(a) * d, 0, e.z1 + Math.cos(a) * d); let gy = SEA; try { gy = Math.max(SEA, game.world.heightAt(desired.x, desired.z)); } catch (er) { /* off the map */ }
   desired.y = gy + 0.35 * R + 1.0 * sk + u * R * 1.1;
@@ -141,7 +150,7 @@ function run(m, dt) {
 
 function setup(g, m, s) {
   const lag = m.isPlayer || (g.cfg && g.cfg.net) ? 0 : m.id;   /* rivals arrive a little after the hero, each in its own time; online both monsters are somebody's hero: no lag, the same on both PCs */
-  const type = s.type, R = m.R, e = { type, run, cam, fn: null, done: false, hold: s.hold || null, go: false, roar: s.roar, x1: m.x, z1: m.z, yaw1: m.yaw, y1: 0, dt: 0, ringT: 0, camSide: m.id & 1 ? -1 : 1 }; m.ent = e;
+  const type = s.type, R = m.R, e = { type, tag: type === 'rise' ? 'RISING' : type === 'stand' ? 'WAKING' : 'ARRIVING' /* the HUD's word for a rival that is not in play yet */, run, cam, fn: null, done: false, hold: s.hold || null, go: false, roar: s.roar, x1: m.x, z1: m.z, yaw1: m.yaw, y1: 0, dt: 0, ringT: 0, camSide: m.id & 1 ? -1 : 1 }; m.ent = e;
   if (s.at === 'shore' && g.tier === 0) toShore(g, m);
   e.x1 = m.x; e.z1 = m.z; e.yaw1 = m.yaw; e.y1 = floorAt(g, m, m.x, m.z);
   if (type === 'rise') {   /* Monster.updateIntro plays it; a monster a chapter had already placed goes back under first */
@@ -153,7 +162,7 @@ function setup(g, m, s) {
       Object.assign(e, { fn: walk, dur, sp, D: p.D, x0: p.x0, z0: p.z0, yaw0: Math.atan2(e.x1 - p.x0, e.z1 - p.z0) }); if (e.roar === undefined) e.roar = type === 'wade' && m.isPlayer;
       m.intro = dur; m.introT = 0; m.x = p.x0; m.z = p.z0; m.yaw = e.yaw0; m.y = floorAt(g, m, m.x, m.z); return e;
     }
-    e.type = 'stand';   /* no room to walk in: it is simply there */
+    e.type = 'stand'; e.tag = 'WAKING';   /* no room to walk in: it is simply there */
   }
   if (type === 'drift') {
     const dur = clamp(s.dur ?? DUR.drift + Math.min(0.3, 0.15 * lag), 0.6, MAX), side = m.id & 1 ? -1 : 1, a = m.yaw + Math.PI + side * (m.isPlayer ? 0.5 : 1.1), D = (s.dist || 7) * R;
@@ -161,6 +170,8 @@ function setup(g, m, s) {
     m.intro = dur; m.introT = 0; m.x = e.x0; m.z = e.z0; m.y = e.y1 + e.H; return e;
   }
   /* stand */
+  const wait = type === 'stand' ? (s.dur === 'keep' ? (m.intro > 0 ? m.intro : 0) : +s.dur || 0) : 0;
+  if (wait > 0) { Object.assign(e, { fn: idle, dur: m.isPlayer ? Math.min(wait, MAX) : wait }); if (e.roar === undefined) e.roar = false; m.y = e.y1; m.intro = e.dur; m.introT = 0; return e; }
   if (m.intro > 0 || m.y < e.y1 - 0.5 * R) { m.y = e.y1; m.groundY = m.ground(m.x, m.z, m.y); } m.intro = 0; m.introT = 0; m.invuln = Math.max(m.invuln || 0, 1.2); e.done = true; return e;
 }
 
