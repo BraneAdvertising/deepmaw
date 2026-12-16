@@ -9,6 +9,7 @@ run combat  node combat.js
 run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js
 run world   env CH=world END=1 node chapter.js
+run cosmic_guards node cosmic_guards.js
 run cosmic  node cosmic.js
 run duel    node duel.js
 exit $fail

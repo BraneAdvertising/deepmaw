@@ -109,8 +109,30 @@ async function instrument(first) {
   document.getElementById('menu').classList.remove('hidden');
   document.querySelector('.mode[data-m="story"]').click();
   document.querySelector('.chap[data-sm="cont"]').click();
-  document.getElementById('m-start').click();
   return { ...JSON.parse(window.__dmDiag()).current.dev, parallel: !!gl.getExtension('KHR_parallel_shader_compile') };
+}
+
+// WebGL error flags belong to the context, which survives the menu, builds and outros.
+// Drain all pending flags in the same task as the click, before any chapter work runs.
+function chapterBoundary(button) {
+  const gl = window.__dm.renderer.getContext(), errors = [];
+  for (let code = gl.getError(); code !== gl.NO_ERROR; code = gl.getError()) errors.push(code);
+  if (!button) return { ...window.trace, glErrors: errors };
+  document.getElementById(button).click();
+  return errors;
+}
+
+async function enterChapter(pg, ch, button) {
+  const glBefore = await pg.evaluate(chapterBoundary, button);
+  if (glBefore.length) console.log('WebGL errors before', ch, glBefore);
+  if (ch === 'world') {
+    await pg.waitForFunction(() => window.__dm.story?.ch.id === 'world' && !window.__dm.cine.active, null, { timeout: 180000 });
+    return;
+  }
+  await pg.waitForFunction(id => window.trace?.ch === id && window.trace.ready, ch, { timeout: 180000 });
+  const trace = await pg.evaluate(chapterBoundary);
+  assert.deepEqual(trace.glErrors, [], 'WebGL errors during ' + ch + ' startup');
+  return { ...trace, glBefore };
 }
 
 function check({ frames, ...data }) {
@@ -122,7 +144,6 @@ function check({ frames, ...data }) {
     maxMs: { gap: peak('gapMs'), step: peak('stepMs'), render: peak('renderMs') } }));
   assert.equal(data.tier, data.ch === 'solar' ? 4 : 5);
   assert.equal(data.shortFx, 0, 'space geometry must supply aFx for every vertex');
-  assert.equal(data.glError, 0, 'WebGL error during chapter startup');
   assert.equal(data.card, 'story-card');
   assert.equal(data.models, KAIJU === '1' ? 2 : 0);
   assert(warm.scene.composer && warm.scene.hides && warm.scene.fx && warm.scene.projectile);
@@ -133,7 +154,8 @@ function check({ frames, ...data }) {
   assert.equal(first.buffers + first.textures, 0, 'first-frame GPU allocations');
 }
 
-(async () => {
+module.exports = { enterChapter };
+if (require.main === module) (async () => {
   const chapters = ['world', 'solar', 'horizon'];
   assert(chapters.includes(CH));
   const t = await H.start({ metal: METAL === '1', viewport: { width: 800, height: 450 } });
@@ -143,17 +165,13 @@ function check({ frames, ...data }) {
     await wait(() => window.__dm.frameN > 1);
     console.log('browser', t.b.version(), Q, await pg.evaluate(instrument, CH));
     for (const ch of chapters.slice(chapters.indexOf(CH))) {
-      if (ch === 'world') await wait(() => window.__dm.story?.ch.id === 'world' && !window.__dm.cine.active);
-      else {
-        await wait(id => window.trace?.ch === id && window.trace.ready, ch);
-        check(await pg.evaluate(() => ({ ...window.trace, glError: window.__dm.renderer.getContext().getError() })));
-      }
+      const trace = await enterChapter(pg, ch, ch === CH ? 'm-start' : 'e-next');
+      if (trace) check(trace);
       if (ch === 'horizon') break;
       // Bypass the goals, keep the outro, teardown, nextCfg and the actual Next Chapter handler.
       await pg.evaluate(() => window.__dm.story.complete());
       await wait(() => window.__dm.state === 'end');
       assert(await pg.evaluate(() => !window.__dm._czWarm && !document.getElementById('e-next').classList.contains('hidden')));
-      await pg.evaluate(() => document.getElementById('e-next').click());
     }
     await pg.evaluate(() => { window.__dm.setPaused(true); document.getElementById('p-quit').click(); });
     await wait(() => window.__dm.state === 'attract');
