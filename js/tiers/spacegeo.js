@@ -1,6 +1,6 @@
 // Geometry helpers for the two space tiers (T4 solar system, T5 cosmos): everything that the stock Model primitives cannot do -
 // per-vertex colours (banded planets, galaxies), flat annuli (rings, accretion discs), lumpy rocks, tori, spirals.
-// A kind's build(m) receives a kinds.js Model; these helpers write straight into its p / n / c arrays (positions, normals, linear colours), so the result is merged exactly like
+// A kind's build(m) receives a kinds.js Model; these helpers write straight into its p / n / c / f arrays (positions, normals, linear colours, effects), so the result is merged exactly like
 // m.box() & co. Colours are LINEAR rgb triples (use lin(hex, mult)); mult > 1 = HDR (blooms on the shared glow material).
 // Pure geometry (THREE maths only, no DOM): runs in node for tools/supply_check.js.
 import * as THREE from 'three';
@@ -30,12 +30,13 @@ export const hash1 = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 export function emit(m, P, N, C, idx, cx = 0, cy = 0, cz = 0, o = {}) {
   _e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); _q.setFromEuler(_e); _s.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1); _m.compose(_p.set(cx, cy, cz), _q, _s); _n3.getNormalMatrix(_m);
-  const sh = o.shade ?? 1, n = idx ? idx.length : P.length / 3, e = _m.elements, nm = _n3.elements;
+  const sh = o.shade ?? 1, F = o.fx || m.fx, n = idx ? idx.length : P.length / 3, e = _m.elements, nm = _n3.elements;
   for (let t = 0; t < n; t++) {
     const i = idx ? idx[t] : t, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     m.p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
     const nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2]; let ax = nm[0] * nx + nm[3] * ny + nm[6] * nz, ay = nm[1] * nx + nm[4] * ny + nm[7] * nz, az = nm[2] * nx + nm[5] * ny + nm[8] * nz; const il = 1 / (Math.hypot(ax, ay, az) || 1);
     m.n.push(ax * il, ay * il, az * il); m.c.push(C[i * 3] * sh, C[i * 3 + 1] * sh, C[i * 3 + 2] * sh);
+    m.f.push(F[0], F[1], F[2], F[3]);   // propFx reads aFx for every vertex, including these raw triangles
   }
   return m;
 }

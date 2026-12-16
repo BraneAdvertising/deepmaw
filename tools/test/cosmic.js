@@ -122,6 +122,8 @@ async function instrument(first) {
           maxMs:{gap:peak('gapMs'), step:peak('stepMs'), render:peak('renderMs')},
           live:{links:total('links'), reflect:total('reflect'), buffers:total('buffers'), textures:total('textures')} }));
         assert.equal(data.tier, ch === 'solar' ? 4 : 5);
+        assert.equal(data.shortFx, 0, 'space geometry must supply aFx for every vertex');
+        assert.equal(data.glError, 0, 'WebGL error during chapter startup');
         assert.equal(data.card, 'story-card');
         assert.equal(data.models, KAIJU === '1' ? 2 : 0);
         assert(data.warm.scene.composer && data.warm.scene.hides && data.warm.scene.fx && data.warm.scene.projectile);
