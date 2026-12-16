@@ -267,7 +267,17 @@ export class Story {
     const caps = vo && vo.closeCaps(), C = caps ? vo.seq(Math.max(2.7, vo.busy() + 0.4), caps) : null;
     /* continuity: a chapter with `exit` ends on the hero walking off toward where the next one begins (the shore, or up into town), under its own legs */
     let ex = null; if (ch.exit) { try { ex = exitDir(g, ch.exit); } catch (e) { ex = null; } }
-    if (ex) { const P = g.player, D = C ? Math.max(6.2, C.end + 0.2) : 6.2; let go = 0;
+    if (ex) { const P = g.player, D = C ? Math.max(6.2, C.end + 0.2) : 6.2; let go = 0, way = null;
+      if (this.hosp) { try { way = this.hosp.wayOut(ex, (D - 1.5) * 0.8 * P.speed() + 2 * P.R); } catch (e) { console.error('way out', e); way = null; } if (way) ex = way.dir; }   /* STORY:hospital the walk meets no wall; from indoors the scene first cuts to the street outside (below) */
+      if (way && way.spot) {   /* STORY:hospital finished indoors: the roar and the card where it stands, then a cut to the street outside the doors, and it walks off from there (never into a wall) */
+        const T1 = 2.6, yaw = Math.atan2(ex[0], ex[1]), s = way.side, A = { get x() { return P.x; }, get y() { return P.y; }, get z() { return P.z; }, get R() { return P.R; }, yaw };   /* the hero, facing the way it walks (the scene's own 'hero' keeps the facing it had indoors) */
+        const out = () => { const q = way.spot; P.x = q.x; P.z = q.z; P.vx = P.vz = 0; P.yaw = yaw; try { P.y = P.groundY = g.ents.groundY(q.x, q.z); } catch (e) { /* keep its height */ } if (P.applyTransform) P.applyTransform(); go = 1; P.invuln = Math.max(P.invuln || 0, 20); };
+        const late = (C ? C.on : [{ t: 2.7, do: 'caption', text: ch.done || '', dur: 2.2 }]).concat([{ t: D - 0.8, do: 'fade', to: 'black', dur: 0.7 }]);
+        const sh2 = [{ dur: T1, blend: 0.7, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [0.95, 5.6, 1.8], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 45 } },
+          on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, ...late.filter((e) => e.t < T1)] },
+        { dur: D - T1, ease: 'sine', cam: { from: { at: A, orbit: [s * 0.5, 5, 1.6], look: { at: A, off: [0, 0.7, 0] }, fov: 44 }, to: { at: A, orbit: [s * (Math.PI - 0.5), 7.5, 2.6], look: { at: A, off: [0, 0.6, 0] }, fov: 48 } },
+          on: [{ t: 0, do: 'fn', fn: out }, ...late.filter((e) => e.t >= T1).map((e) => Object.assign({}, e, { t: e.t - T1 }))] }];
+        return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots: sh2, drive: () => { P.in.x = ex[0] * 0.8 * go; P.in.z = ex[1] * 0.8 * go; }, onEnd: () => { go = 0; } }, { actors: { hero: P } }); }
       const sh = [{ dur: D, blend: 0.7, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [Math.PI - 0.5, 7.5, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 48 } },
         on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 1.5, do: 'fn', fn: () => { go = 1; P.invuln = Math.max(P.invuln || 0, 20); } }, ...(C ? C.on : [{ t: 2.7, do: 'caption', text: ch.done || '', dur: 2.2 }]), { t: D - 0.8, do: 'fade', to: 'black', dur: 0.7 }] }];
       return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots: sh, drive: () => { P.in.x = ex[0] * 0.8 * go; P.in.z = ex[1] * 0.8 * go; }, onEnd: () => { go = 0; } }, { actors: { hero: P } }); }

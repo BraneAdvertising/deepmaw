@@ -528,6 +528,23 @@ export class Hospital {
     const n = this.inside(), r = this.lines[0];
     return `<div class="g" style="margin-top:7px"><i style="color:#d8262a">✚</i><span style="font-weight:800;letter-spacing:.06em;color:${this.alert ? '#b0203a' : '#2f6fc0'}">${this.alert ? 'CODE BLACK' : 'ST. MERCY'}</span><b>${n} inside</b></div>` + (r && this.t - r.t < 9 ? `<div style="margin-top:6px;font:600 11px/1.3 system-ui,sans-serif;opacity:.8">📢 ${r.s}</div>` : '');
   }
+  /** Story.outro: the closing shot walks the hero off along `dir` (unit, world) for about `len` metres. Returns { dir, spot, side }: `dir` turned just far enough that the walk
+      meets no wall (the hospital's for certain, the town's where a clear way exists); `spot`, only when the hero stands indoors or in a doorway, is the middle of the street outside
+      the front doors (or outside the ambulance bay, when that is the way it is heading) where the scene cuts to before the walk; `side` (1 / -1) is the side of the walk away from the hospital. */
+  wayOut(dir, len = 44) {
+    const g = this.g, P = g.player, C = g.city; if (!P || !dir) return null; const r = 0.5 * P.R + 0.6; let x = P.x, z = P.z, spot = null;
+    if (this.inWing(x, z, 0.5 * P.R + 0.3)) {
+      const lx = this.sx * (dir[0] * this.co - dir[1] * this.si), lz = dir[0] * this.si + dir[1] * this.co, ns = (C && C.nodeList) || [], has = (p) => ns.some((n) => (n.x - p.x) ** 2 + (n.z - p.z) ** 2 < 25);
+      spot = lx > 0.3 - lz && has(this.w(40, -40)) && has(this.w(40, 40)) ? this.w(40, -9) : this.w(0, -40); x = spot.x; z = spot.z;
+    }
+    /* a direction is refused when the walk would come within the hero's girth of a wall (door lintels count: no walking back in) and nearer to it than where it starts */
+    const walls = (dx, dz) => { for (const s of this.walls) { const d0 = segDist(x, z, s); for (let t = 1; t <= len; t++) { const d = segDist(x + dx * t, z + dz * t, s); if (d < r && d < d0 - 0.05) return false; } } return true; };
+    const town = (dx, dz) => { if (!C || !C.rayBlocked) return true; const y = this.y0 + 1.5; try { for (const o of [0, r, -r]) { const ax = x - dz * o, az = z + dx * o; if (C.rayBlocked(ax, y, az, ax + dx * len, y, az + dz * len)) return false; } } catch (e) { /* no sight test: the walls alone decide */ } return true; };
+    /* tried in order of how far they turn from the way asked for: every 15 degrees, and the four street directions */
+    const a0 = Math.atan2(dir[0], dir[1]), cand = []; for (let k = -11; k <= 12; k++) cand.push(k * Math.PI / 12); for (let k = 0; k < 4; k++) cand.push(angD(a0, this.th + k * Math.PI / 2)); cand.sort((a, b) => Math.abs(a) - Math.abs(b));
+    let best = null, ok = null; for (const a of cand) { const dx = Math.sin(a0 + a), dz = Math.cos(a0 + a); if (!walls(dx, dz)) continue; if (!ok) ok = [dx, dz]; if (Math.abs(a) <= 1.6 && town(dx, dz)) { best = [dx, dz]; break; } }
+    const d = best || ok || dir; return { dir: d, spot, side: (x - this.cx) * d[1] - (z - this.cz) * d[0] < 0 ? -1 : 1 };
+  }
   /** Story.card: an establishing shot of the hospital before the hero's card */
   cardShots() {
     const f = this.w(0, -70), f2 = this.w(-14, -58), c = this.w(0, 6), y = this.y0;
