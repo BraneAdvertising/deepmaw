@@ -22,7 +22,7 @@ export const BANK = {
   /** a sound with no place in the world, straight to the master */
   flat(n, vol = 1, rate = 1, off = 0, dur = 0) {
     const b = this.smp && this.smp[n], c = this.ctx; if (!b || !c || this.muted || !this.master) return null;
-    if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus.gain.value = FLAT_LV; this.flatBus.connect(this.master); }
+    if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus.gain.value = FLAT_LV; this.flatBus.connect(this.voxBus || this.master); }   /* MIX BUS: under the limiter */
     const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.03);
     if (dur > 0) { g.gain.setValueAtTime(vol, t + dur * 0.75); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
     s.connect(g); g.connect(this.flatBus); s.start(t, Math.min(off, b.duration - 0.05)); if (dur > 0) s.stop(t + dur + 0.05); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; return { s, g };
@@ -32,7 +32,7 @@ export const BANK = {
   loopTo(n, v, tc = 0.4, flat = true) {
     const L = this.bLoops || (this.bLoops = {}), c = this.ctx; let l = L[n];
     if (!l) { const b = this.smp && this.smp[n]; if (!b || v <= 0.001 || !c) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g);
-      if (flat) { if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus.gain.value = FLAT_LV; this.flatBus.connect(this.master); } g.connect(this.flatBus); } else g.connect(this.sfxBus);
+      if (flat) { if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus.gain.value = FLAT_LV; this.flatBus.connect(this.voxBus || this.master); } g.connect(this.flatBus); } else g.connect(this.sfxBus);
       s.start(0, Math.random() * b.duration * 0.9); l = L[n] = { s, g }; if (this.regLoop) { const ll = l; this.regLoop('b:' + n, s, g, { lease: 2, onStop: () => { if (L[n] === ll) delete L[n]; } }); } }
     if (this.touchLoop) this.touchLoop('b:' + n);   /* LOOPS: alive only while its driver (the frame loop) keeps setting it: Quit, the end screen or another hero's game let it go */
     l.g.gain.setTargetAtTime(this.muted ? 0 : v, c.currentTime, tc);
@@ -120,7 +120,7 @@ export const BANK = {
     if (this.svH) { this.fadeOut(this.svH, kind === 'lost' ? 0.35 : 0.12); this.svH = null; }
     const t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), v = kind === 'lost' ? 0.6 : 0.75, len = Math.min(b.duration, 12);
     s.buffer = b; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.02); g.gain.setValueAtTime(v, t + Math.max(0.1, len - 1.6)); g.gain.linearRampToValueAtTime(0.0001, t + len);
-    s.connect(g); g.connect(this.master); s.start(t); s.stop(t + len + 0.05); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; this.svH = { s, g };
+    s.connect(g); g.connect(this.voxBus || this.master); s.start(t); s.stop(t + len + 0.05); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; this.svH = { s, g };
     if (this.trkBus) { const G = this.trkBus.gain; G.cancelScheduledValues(t); G.setTargetAtTime(0.15, t, 0.1); G.setTargetAtTime(1, t + Math.min(len - 1, 7), 1.4); }
   },
   /** the title screen's music (needs the audio context: started by the first click or key) */
@@ -128,6 +128,6 @@ export const BANK = {
     if (!this.ctx || !this.master) return; this.loadTrack('mus_menu'); const c = this.ctx, t = c.currentTime;
     if (!on) { if (this.menuL) { const l = this.menuL; this.menuL = null; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, 0.4); try { l.s.stop(t + 2.5); } catch (e) { /* ended */ } } this.menuWant = false; return; }
     this.menuWant = true; if (this.menuL) return; const go = (k) => { if (!this.menuWant || this.menuL) return; const b = this.trk && this.trk.mus_menu; if (!b) { if (k > 0) setTimeout(() => go(k - 1), 400); return; }
-      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.master); s.start(); g.gain.setTargetAtTime(this.muted ? 0 : 0.17, c.currentTime, 0.8); const ml = this.menuL = { s, g }; if (this.regLoop) this.regLoop('menu', s, g, { kind: 'music', onStop: () => { if (this.menuL === ml) this.menuL = null; } }); }; go(40);
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.musOut || this.master); s.start(); g.gain.setTargetAtTime(this.muted ? 0 : 0.17, c.currentTime, 0.8); const ml = this.menuL = { s, g }; if (this.regLoop) this.regLoop('menu', s, g, { kind: 'music', onStop: () => { if (this.menuL === ml) this.menuL = null; } }); }; go(40);
   },
 };
