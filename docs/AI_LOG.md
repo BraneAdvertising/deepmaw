@@ -86,3 +86,26 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Tests: tools/test/restart_chunks.js (new, in run_all.sh): OLD code -> FAIL with the exact player errors ('slot' in step, 'size' in view), 6 holes; FIXED -> PASS, errs []. combat 23 PASS errs []; smoke, nuke, CH=world END=1 PASS errs [].
 - Published: beta, then main on the owner's approval (same 3 files).
 - Not verified: the full run_all on this commit; the owner's exact session.
+
+## 2026-12-17: audio crackle and dropouts under heavy load (helper on h22/audio)
+- Who: owner's Claude session, audio helper working in a worktree on branch `h22/audio` (from `main`).
+- Branch / commits: `h22/audio`, 757319f (mix bus + voice budget), 303384f (audio_stress test), plus this log commit. Not pushed, not merged, not published.
+- Goal (player report): "having lots of audio, especially bass-heavy audio, going simultaneously seems to overwhelm something, causing all game audio to crackle and eventually go out entirely until things calm down" (Windows, Chrome/Electron, GTX 1660 SUPER).
+- Root causes (measured headless, 40 s in-game chaos: Free Play, 3 rivals, army, a nuke every 4 s):
+  - Many buses bypassed the limiter: the big-blast bus (nuke layers, laser, charge), the recorded score, stingers, voice lines, menu music all went straight to `master` after the limiter/soft clip. Master peak 2.17, 69,342 samples above 1.0 (hard digital clipping = crackle). Even normal walking drove the old limiter ~4 dB and the soft clip all the time (offline normal play: peak 1.17, 446 clipped samples).
+  - No global voice/source budget: up to 197 live sources, each footstep made its own brown-noise rumble + sub tone, filters automated per sample. The audio clock fell 1.29 s behind real time (render thread missing deadlines; Chrome then outputs silence = "goes out entirely" until load drops).
+- Changed:
+  - js/audio.js: all categories (sfx, sub, big blasts, music, voice) meet in one mix bus -> transparent brickwall limiter (-3.5 dB, 1 ms) -> soft safety clip (knee 0.9) -> output. Lower bus gains for headroom (big bus 0.62 -> 0.42, sfx 0.62, sub 0.5). Global voice manager: every sound is a voice with priority x level; when over the cap (28, phones 18) or the live-source cap (96, phones 56) the weakest voice fades out in 30 ms (far monsters' steps first, UI/win/lose never). At most 4 sub-bass layers (2 from steps). Nodes are disconnected on end with a fallback timer. Ducking: SFX/music dip under big blasts (nukeBoom) and under voice lines. Clamps on filter frequency (below Nyquist), Q, gains, NaN positions; filter/osc frequency automation at control rate (cheaper). Fixed `cue()` passing an undefined variable to `play('siren', ...)`.
+  - js/footfall.js: one shared looping rumble bed for all footsteps (lease-based loop) instead of a new rumble + 16-19 Hz tone per step; step sub thumps share the sub pool.
+  - js/sndbank.js, js/vo.js: voice lines, radio hiss, svSting go to the voice bus (ducks SFX); menu music to the music bus.
+  - js/blackbox.js: `__dmDiag()` snapshots now include audio state (voices, live sources, steals, drops, limiter reduction, clock lag).
+  - tools/test/audio_stress.js (new, in run_all.sh): seeded 26 s offline chaos render + 25 s in-game chaos with a master tap; asserts no sample >= 1.0, no NaN, voices/sources in budget, nothing left alive after the calm, clock lag < 0.6 s.
+  - Nuke files (js/nuke.js, js/nuke_sea.js) not touched; nothing needed there (game calls audio.nukeBoom, which now ducks).
+- Before -> after (same scenarios):
+  - In-game 40 s chaos: peak 2.170 -> 0.757; samples > 1.0: 69,342 -> 0; RMS -9 dB -> -12.8 dB; clock lag 1.29 s -> -0.03 s; max live sources 197 -> 139; max voices 36 -> 28; NaN 0 -> 0; main-thread audio ~13.6 -> ~14.6 ms/s.
+  - Offline chaos 20 s: peak 1.414 (3,539 clipped) -> ~0.77 (0); render load 0.345 -> ~0.20; max live sources 114 -> 95.
+  - Offline normal play: peak 1.173 (446 clipped) -> 0.757 (0); RMS -9.6 -> -11.6 dB; limiter reduction p50 0.5 dB / p95 2.3 dB.
+  - audio_stress.js on OLD code: 7 FAIL (offline peak 1.414 clip 3539; in-game peak 1.916 clip 39,842). On new code: all PASS.
+- Tests (all with H_ROOT = the worktree): smoke errs []; combat 23 PASS errs []; mobile ERRS []; audio_leak 13 PASS "RESULT all passed" errs []; audio_stress 14 PASS "RESULT all passed" errs []. Full `bash tools/test/run_all.sh` (H_PORT=8914): PASS smoke, combat, mobile, titans, world, duel, audio_leak, audio_stress, nuke, kaiju, kaiju_assets, seam, units, cheats, restart (15/15, exit 0, 11 min).
+- Not verified: listening by ear (headless has no speakers); the player's Windows machine; real-time dropouts directly (headless Chromium has no AudioContext.renderCapacity or playoutStats, so overload was inferred from audio-clock lag); phones.
+- Open problems / next steps: normal play is ~2 dB quieter in RMS (no more distortion; raise MIX_LV a little if it feels small); in extreme chaos the limiter works 4-6 dB (no clipping, check by ear for pumping); the sub limiter and glue compressor inside the sfx path still reduce ~5-6 dB (old character, left alone); the nuke charge "hush" silences sfx/sub/music ~3 s on purpose and may also read as "audio went out".
