@@ -41,7 +41,7 @@ import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView } from '.
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
-import { dangerLevel } from './reactions.js';
+import { dangerLevel, warmFlash } from './reactions.js';
 import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
 import { Endings, registerActions, shownPct, worldDone } from './endings.js';   // ---- CINE ---- match endings + survival evacuation
 
@@ -241,7 +241,7 @@ export class Game {
   async warmup() {
     try {
       Story.prewarm(this); this.ensureProjMesh();   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
-      if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); } finally { if (rt) this.renderer.setRenderTarget(null); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
+      if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } let wf = null; try { wf = warmFlash(); this.scene.add(wf); } catch (e) { wf = null; } try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); } finally { if (rt) this.renderer.setRenderTarget(null); if (wf) this.scene.remove(wf); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
     } catch (e) { console.warn('compileAsync failed', e); }
   }
   async build(cfg, progress = () => {}) {

@@ -37,6 +37,8 @@ export function prepare(E, mons, dt) {
   if (S.flash) S.flash.update(dt);
 }
 export function dispose(E) { const S = E.rxs; if (S && S.flash) { S.flash.dispose(); S.flash = null; } }
+let warmF = null;
+export function warmFlash() { if (!warmF) { const g = new THREE.Group(); const F = new Flashes(g); F.pts.visible = true; warmF = g; } return warmF; }   /* a stand-in phone-flash Points for the shader warmup: the real one is made on the first flash, and its program used to compile mid-game. Kept, never disposed, so the compiled program stays */
 
 // ------------------------------------------------------------------
 // phone-camera flash sprites: one additive Points object (round glow texture), a ring buffer of 40 flashes, 0 cost while idle
