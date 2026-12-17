@@ -32,7 +32,8 @@ import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monste
 import { prepKaiju } from './kaijuModel.js';   /* KAIJU */
 import { formOfR, pvpOpen } from './monster.js';
 import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
-import { atomicKill, tickMeltdowns } from './atomic_kill.js';   /* STORY:atomic */
+import { atomicKill, tickMeltdowns } from './atomic_kill.js';
+import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
 import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
@@ -294,6 +295,7 @@ export class Game {
     this.applyQuality(); if (this.governor) this.governor.reset();
     this._stage = 'compile'; progress(0.96, 'Compiling shaders…'); await yieldUI();
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
+    if (!this.nukes && this.fx) this.nukes = new Nukes(this);   /* a game started in a later tier (?tier=N, story chapters with startTier) is built by scale.buildStart, which made no blast rig: its atomic blasts had no cloud at all */
     await this.warmup();
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
@@ -381,7 +383,7 @@ export class Game {
   atomic(x, y, z, R, a, b, o) {
     BB.mark((o && o.nuke ? 'charged-breath blast' : 'beam-clash blast') + ' R ' + Math.round(R) + (a && a.name ? ' by ' + a.name : ''));
     const nuke = !!(o && o.nuke), fx = this.fx, D = this.destroy, rad = 5.8 * R + 2, core = 0.36 * rad, srcR = a && a.R ? a.R : R / 1.5, gy = Math.max(this.ents.groundY(x, z), SEA), P = this.player;
-    fx.flash(x, y, z, rad * 1.8, 0xffffff); fx.glow(x, gy + rad * 0.2, z, rad * 2.6, 2.2, 0xfff2d0, 2.6);
+    fx.flash(x, y, z, rad * 1.8, 0xffffff); fx.glow(x, gy + rad * 0.2, z, rad * 2.2, 0.8, 0xfff2d0, 2.6);   /* short: a sharp flash, then the fireball and the cloud are seen (js/nuke.js) */
     for (let i = 0; i < 3; i++) fx.shock(x, gy + 0.3, z, rad * (0.7 + 0.6 * i), 0.8 + 0.35 * i, i ? 0xffc890 : 0xffffff, 0.6 - 0.12 * i, 0.16);
     // the destruction (js/nuke.js): everything inside `core` is erased, things out to 1.3 rad are thrown back
     if (this.nukes) this.nukes.spawn(x, gy, z, rad, a, core); D.juice(3, x, z, a);
@@ -394,8 +396,8 @@ export class Game {
       const kb = (8 + 1.6 * rad) * fall * clamp(1.3 / (0.3 + s), 0.2, 3) * (nuke ? 1 : 0.6); m.kx += dx / d * kb; m.kz += dz / d * kb; m.hit = Math.max(m.hit, 0.8);   /* blowback: a same-size rival at the core flies ~3 body lengths, a small one much further */
       if (d > rad + m.R) { m.stunFor(0.5 * Math.min(1.5, eff)); continue; } const f = d < core ? 1 : 1 - 0.6 * Math.min(1, (d - core) / (rad - core));
       if (m.breathOn) { m.breathOn = false; this.sndBeam(m, false); } m.heat = 0; m.heatLock = 2.5;
-      const lossF = Math.min(0.55, (nuke ? 0.3 : 0.18) * f * eff), hpF = Math.min(0.95, (nuke ? 0.45 : 0.28) * f * eff);   /* share of the victim's mass blown off / health lost */
-      const got = m.hurt(null, lossF * m.mass, nuke ? 'nuke' : 'blast', dx, dz, hpF); m.stunFor((nuke ? 2.2 : 1.3) * Math.min(1.6, Math.max(0.35, eff)));
+      const direct = nuke && d < core, lossF = nukeLoss(direct, nuke, f, eff), hpF = Math.min(0.95, (nuke ? 0.45 : 0.28) * f * eff);   /* share of the victim's mass blown off / health lost */
+      const got = m.hurt(null, lossF * m.mass, nuke ? 'nuke' : 'blast', dx, dz, hpF); m.stunFor((nuke ? 2.2 : 1.3) * Math.min(1.6, Math.max(0.35, eff))); if (direct) directHit(this, m, a, got, eff);
       if (nuke && got > 1e-6 && m.isPlayer && this.hud.toast) this.hud.toast('BLOWN APART', `The blast tore off ${Math.round(100 * got / Math.max(1e-9, m.mass + got))}% of your bulk`, 'swallow');
       if (nuke && got > 1e-6 && a && a.isPlayer && m !== a && this.hud.toast && lossF > 0.2) this.hud.toast('DIRECT HIT', `${m.name} lost ${Math.round(100 * lossF)}% of its bulk`, 'tier'); }
     if (this.state === 'play' || this.attract) { if (!this.audio.nukeBoom || !this.audio.nukeBoom(x, z, rad)) { this.audio.play('explode', x, z, 1, rad * 0.5); this.audio.play('quake', x, z, 1, rad * 0.4); } }

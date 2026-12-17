@@ -90,7 +90,7 @@ export class Fission {
     if (P.cdMax.roar > BOSS.roarCd) { P.cdMax.roar = BOSS.roarCd; P.cd.roar = Math.min(P.cd.roar, BOSS.roarCd); }   /* the atomic breath recharges quickly in this chapter */
     if (B && B.alive && !B.meltdown && B.intro <= 0) {
       // size lock: always a little bigger than the hero (no swallowing either way: only the atomic kill ends it)
-      const tm = rToMass(BOSS.ratio * P.R); B.massTarget = tm; B.mass += (tm - B.mass) * Math.min(1, 1.5 * dt); if (P.R > B.R * 1.08) B.mass = rToMass(P.R * 1.08);   /* eases back after a knock-down sheds mass; hard floor: never swallowable (combat_core downSwallow 1.12) */
+      const tm = rToMass(BOSS.ratio * P.R); B.massTarget = tm; B.mass += (tm - B.mass) * Math.min(1, 1.5 * dt); if (P.R > B.R * 1.08) B.mass = rToMass(P.R * 1.08); if (B.R > P.R * BOSS.ratio * 1.01) { B.mass = rToMass(P.R * BOSS.ratio); B.R = P.R * BOSS.ratio; }   /* and a ceiling: when the hero is blown small (a direct atomic hit takes most of its bulk) FERROX shrinks with it at once, so it never gets big enough to swallow the downed hero */   /* eases back after a knock-down sheds mass; hard floor: never swallowable (combat_core downSwallow 1.12) */
       const br = B.brain; if (br) { br.peaceT = 0; if (br.mode === 'fight') br.fightT0 = g.t; }   /* a boss never walks off to graze */
       const down = B.downed > 0; const vo = this.story && this.story.vo;   /* STORY:voice FERROX's own lines */
       if (vo && vo.ready && !this.lastT) { const l = vo.cut && vo.cut.x3 ? vo.cut.x3.filter((r) => r.voice === 'ferrox') : []; this.lastT = l.length ? l.reduce((a, r) => a + r.dur + 0.32, 0.25) : -1; if (this.lastT > 0) B.akMelt = Math.max(3.6, this.lastT); }   /* its core takes as long to go as its last words take to say */
