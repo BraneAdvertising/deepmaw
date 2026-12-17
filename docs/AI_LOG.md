@@ -71,3 +71,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - AGENTS.md: notes on the two asset maps and the new default.
 - Tests (main mode, H_BETA=0, models now on by default): smoke, mobile, kaiju, kaiju_assets PASS, errs []; kaiju_assets loaded and freed real GLBs in main mode.
 - Not verified: the live main artifact loading the GLBs from its own /_blob/ URLs in a real browser (localhost skips the map); load time and memory on real phones.
+
+## 2026-12-17: beta cheat panel (owner's Claude session)
+- Goal (owner): "add a cheat menu to the in game menu on the beta so it's easier for me to playtest".
+- Changed: js/cheats.js (new): a "Cheats · beta only" box in the pause menu, under Resume/Restart/Quit, shown only when BETA is true: Grow x2, Shrink 1/2 (mass), Heal, God (invuln on/off, kept across restarts), Max powers (every ability to level 3 via game.onAbility), Recharge (all cooldowns incl. Atomic Breath), Win chapter (story goal met, same hook as tools/test/chapter.js END=1). js/main.js: installCheats(game). tools/test/cheats.js (new, in run_all.sh): each button + no panel with beta=0.
+- Tests: cheats.js 10/10 PASS errs []; smoke PASS errs []. Screenshots desktop and iPhone landscape checked: on the phone "Win chapter" needs a scroll of the pause card.
+- Published: beta only (js/cheats.js, js/main.js). NOTE for the next main promotion: main.js now imports cheats.js, so publish cheats.js with it (it does nothing on main).
+- Not verified: Max powers announcements while paused (several unlock banners may queue); Win chapter in every chapter (uses the same hook the chapter tests use).

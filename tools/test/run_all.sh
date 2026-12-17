@@ -16,4 +16,5 @@ run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
 run seam    node seam.js
 run units   node units.js
+run cheats  node cheats.js
 exit $fail

@@ -6,7 +6,8 @@ import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
 import { Net, connect, newCode, cleanCode } from './net.js';
-import { setUnits, ulen } from './units.js';   /* the Units setting */
+import { setUnits, ulen } from './units.js';
+import { installCheats } from './cheats.js';   /* beta: cheat panel in the pause menu */   /* the Units setting */
 
 const $ = (id) => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -145,6 +146,7 @@ for (const id of ['m-vol', 'p-vol']) { const el = $(id); el.value = settings.vol
 
 // pause / end buttons
 $('p-resume').addEventListener('click', () => { game.setPaused(false); game.requestLock(); });
+try { installCheats(game); } catch (e) { console.warn('cheats', e); }
 $('p-mute').addEventListener('click', () => { audio.setMuted(!audio.muted); hud.setMuted(audio.muted); });
 // on touch, Restart / Quit need a second tap (a stray thumb must not throw the run away); desktop acts on the first click as before
 const confirmed = (id, fn) => { const el = $(id), label = el.textContent; let t = 0; el.addEventListener('click', () => { if (!game.touchMode || t) { clearTimeout(t); t = 0; el.textContent = label; fn(); return; } el.textContent = 'Tap again to confirm'; t = setTimeout(() => { t = 0; el.textContent = label; }, 3000); }); };
