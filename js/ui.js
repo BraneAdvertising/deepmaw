@@ -87,7 +87,7 @@ export class HUD {
   tickPortraits(g) {
     if (this.snapBusy) return;
     for (const w of this.ws) {
-      const m = w.m; if (!m.alive || !m.model || w.fails > 3) continue; const key = (m.model.form | 0) + '|' + (g.tier | 0);
+      const m = w.m; if (!m.alive || !m.model || w.fails > 3) continue; const key = (m.model.kz && m.model.kz.cur ? 'k' + m.model.kz.f : m.model.form | 0) + '|' + (g.tier | 0);   /* KAIJU: re-shot when the GLB form is swapped in (it can come a little after the evolution) */
       if (key === w.snapKey) continue; if (w.wantKey !== key) { w.wantKey = key; w.snapAt = this.clock + (w.snapKey ? 1.6 : 0.6); w.fails = 0; }   // an evolution: wait for the new body to settle
       if (this.clock < w.snapAt) continue;
       this.snapBusy = true; const done = (ok) => { this.snapBusy = false; if (ok) w.snapKey = key; else { w.fails++; w.snapAt = this.clock + 2; } };

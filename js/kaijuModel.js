@@ -16,6 +16,7 @@ import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { bindKaiju } from '../kaiju/runtime.js';
 import { BETA } from './channel.js';
 import { growthM } from './monsterModel.js';
+import { poseKaiju } from './kaijuAnim.js';   /* every pose of the procedural model, on the GLB */
 
 const ROOT = './kaiju/';
 const qp = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('kaiju') : null;
@@ -67,15 +68,39 @@ async function warm(c) {
 
 /** Monster constructor: give a monster's procedural model a kaiju slot (nothing is loaded here) */
 export function attachKaiju(mon) {
-  const M = mon.model; if (!KAIJU_ON || !M || M.human || !M.root || M.kz || !SPECIES.includes(mon.palKey) || (mon.game && mon.game.cfg && mon.game.cfg.attract)) return;   /* the title screen keeps the procedural hero (no download before a game is chosen) */
+  const M = mon.model; if (!KAIJU_ON || !M || M.human || !M.root || M.kz || !SPECIES.includes(mon.palKey) || (mon.game && mon.game.cfg && mon.game.cfg.attract && !mon.isPlayer)) return;   /* the title screen: only its hero (the rival is hidden there) */
   M.kz = new Slot(mon, M); game = mon.game;
+}
+/** a model-only actor (cut-scene newborns, the fort's prototype): a kaiju slot on a procedural model that has no Monster; animateMonster drives it as usual.
+ *  forms: the forms to start loading now (in the background; the procedural model shows until the first is mounted) */
+export function attachKaijuModel(M, key, g, forms = []) {
+  if (!KAIJU_ON || !M || !M.root || M.kz || !SPECIES.includes(key)) return null; if (g) game = g;
+  const kz = M.kz = new Slot({ palKey: key, game: g, stub: true }, M);
+  for (const f of forms) kz.get(f).then((c) => { if (kz.f < 0 || (kz.f !== formOfM(M.m) && c.f === formOfM(M.m))) kz.mount(c); }, () => { /* procedural kept */ });
+  return kz;
+}
+/** a posed, standalone creature for the menu pickers' portraits (ui_menuart.js): { group, parts.head, mouth, dispose() }. dispose() frees the GPU copy
+ *  again unless a game had already loaded that form (a menu visit must not keep four large forms resident) */
+export async function kaijuShowcase(sp, f = 2, g) {
+  if (!KAIJU_ON || !SPECIES.includes(sp)) return null; if (g) game = g;
+  const had = gltfs.has(sp + f), c = await creature(sp, f); await warm(c);
+  c.setLOD(0); c.setDamage(0); c.setCharge(0); c.setJaw(c.form.jaw.rest + 16); c.setTurn(0); for (const k of ['snarl_L', 'snarl_R']) c.morph(k, 0.45); c.morph('brow_angry', 0.6);
+  const group = new THREE.Group(); group.add(c.scene); group.updateMatrixWorld(true); const a = c.side.anchor_mouth, mouth = { x: 0, y: 1.6, z: 1 };
+  if (a) { _v.setFromMatrixPosition(a.matrixWorld); mouth.x = _v.x; mouth.y = _v.y; mouth.z = _v.z; }
+  return { group, parts: { head: c.bones.head }, mouth, kzShow: c, dispose() { try { c.dispose(); for (const m of c.mats) m.dispose(); } catch (e) { /* gone */ } if (!had) releaseGltf(sp, f); } };
+}
+function releaseGltf(sp, f) {
+  const k = sp + f, p = gltfs.get(k); if (!p) return; gltfs.delete(k);
+  p.then(({ g }) => g.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m && !Array.isArray(m)) { for (const key in m) { const v = m[key]; if (v && v.isTexture) v.dispose(); } m.dispose(); } }), () => { /* never loaded */ });
 }
 /** Game.build, behind the loading screen: load and mount each monster's current form, then start the prefetch of the next one */
 export async function prepKaiju(g) {
   game = g; if (!KAIJU_ON) return; const t0 = performance.now();
   const L = (g.monsters || []).filter((m) => m.model && m.model.kz);
   await Promise.all(L.map(async (m) => {
-    const kz = m.model.kz, R = m.formR ? m.formR() : Math.max(m.R, g.tier > 0 ? 17 : 0), f = Math.max(formOfM(growthM(R)), m.maxForm | 0, g.tier > 0 ? 3 : 0);
+    const kz = m.model.kz, R = m.formR ? m.formR() : Math.max(m.R, g.tier > 0 ? 17 : 0); let f = Math.max(formOfM(growthM(R)), m.maxForm | 0, g.tier > 0 ? 3 : 0);
+    if (g.cfg && g.cfg.attract) f = 2;   /* Game.buildAttract pre-sizes the title hero to its adult form after the build */
+    else if (g.cfg && g.cfg.deep && !m.isPlayer && m.palKey === 'ferrox') f = 1;   /* STORY:water story_deep.js holds PROTO FERROX at the Proto Mk-I body (m 1.12) */
     try { const c = await Promise.race([kz.get(f), new Promise((_, no) => setTimeout(() => no(new Error('kaiju load timeout')), 45000))]); kz.mount(c); } catch (e) { kaijuStats.fails++; console.warn('kaiju: procedural model kept', e && e.message); }
   }));
   try { warmDraw(g, L); } catch (e) { console.warn('kaiju warm draw', e); }
@@ -93,11 +118,11 @@ function warmDraw(g, L) {
 }
 
 class Slot {
-  constructor(mon, M) { this.mon = mon; this.M = M; this.cur = null; this.f = -1; this.ready = new Map(); this.busy = new Map(); this.lod = -1; this.dmg = -1; this.down = 0; this.chg = 0; this.boost = new THREE.Color(0); }
-  get(f) { let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f).then(async (c) => { const t1 = performance.now(); await warm(c); this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { kaijuStats.fails++; }); this.busy.set(f, p); } return p; }
+  constructor(mon, M) { this.mon = mon; this.M = M; this.cur = null; this.f = -1; this.ready = new Map(); this.busy = new Map(); this.lod = -1; this.dmg = -1; this.boost = new THREE.Color(0); this.t0 = performance.now(); this.lost = false; }
+  get(f) { let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f).then(async (c) => { const t1 = performance.now(); await warm(c); this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { kaijuStats.fails++; this.lost = true; }); this.busy.set(f, p); } return p; }
   mount(c) {
     const M = this.M, old = this.cur; if (old === c) return; if (old) { M.group.remove(old.scene); this.ready.delete(old.f); try { old.dispose(); for (const m of old.mats) m.dispose(); } catch (e) { /* gone */ } }
-    c.K.uKzB.value = this.boost; this.cur = c; this.f = c.f; M.group.add(c.scene); M.root.visible = false; this.lod = -1; this.dmg = -1; kaijuStats.swaps++;
+    c.K.uKzB.value = this.boost; this.cur = c; this.f = c.f; M.group.add(c.scene); M.root.visible = false; this.lod = -1; this.dmg = -1; kaijuStats.swaps++; if (this.onSwap) try { this.onSwap(c); } catch (e) { /* listener */ }
     /* the procedural model's uniforms drive the GLB's glow, flash and rim, read at draw time: the game changes them after animateMonster (tier glow, cosmic finale, starform.applyRadiance) */
     const U = M.U || {}, glow = new THREE.Color(c.form.glow), F = new THREE.Color(), Rc = new THREE.Color(), v = (u, d) => (u ? u.value : d);
     Object.defineProperty(c.K.uKzG, 'value', { get: () => clamp(0.55 + 0.45 * v(U.uGlowAmt, 1), 0.4, 6), configurable: true });
@@ -105,37 +130,26 @@ class Slot {
     Object.defineProperty(c.K.uKzR, 'value', { get: () => (U.uRimC ? Rc.copy(U.uRimC.value) : Rc.copy(glow)).multiplyScalar(0.6 * Math.max(0, v(U.uRimI, 0))), configurable: true });
   }
   materials() { return this.cur ? this.cur.mats : []; }
+  /** start loading (and warming) these forms now, e.g. a cut-scene that is about to race through them */
+  want(forms) { for (const f of forms) if (f >= 0 && f <= 3) this.get(f).catch(() => { /* procedural kept */ }); }
+  /** model-only actors: free every creature of this slot (sidecar maps, own materials) */
+  free() { const all = new Set([this.cur, ...this.ready.values()].filter(Boolean)); for (const c of all) { try { if (c.scene.parent) c.scene.parent.remove(c.scene); c.dispose(); for (const m of c.mats) m.dispose(); } catch (e) { /* gone */ } } this.ready.clear(); this.cur = null; this.f = -1; }
   setEmissiveBoost(k, col = 0xffffff) { this.boost.set(col).multiplyScalar(Math.max(0, k)); }
   /** end of animateMonster: the GLB follows the procedural pose state */
   tick(M, st, dt, silent) {
-    if (silent) return; const t0 = performance.now(), f = formOfM(M.m);
+    if (M.suppressKz) return; const t0 = performance.now(), f = formOfM(M.m);
     if (f !== this.f) { const c = this.ready.get(f); if (c) this.mount(c); else this.get(f); }
     if (this.f >= 0 && this.f < 3 && M.m > this.f + 0.2 && !this.busy.has(this.f + 1)) { kaijuStats.prefetch++; this.get(this.f + 1); }   /* the next form, well before the swap */
-    const c = this.cur; if (!c) return; const mon = this.mon, B = c.bones, p = M.parts, t = st.t, quad = !!QUAD[c.sp];
+    const c = this.cur; if (!c) { if (!this.mon.stub) M.root.visible = !(this.busy.size && !this.lost && performance.now() - this.t0 < 8000); return; }   /* a monster that arrives mid-game: hidden (not the procedural body for a moment) while its GLB loads; shown procedural if that fails or takes over 8 s */
+    const G = M.group, gR = G.scale.x || 1;
     // LOD by the creature's height on screen
-    const cam = game && game.camera; if (cam) { const d = Math.max(0.01, Math.hypot(cam.position.x - mon.x, cam.position.y - (mon.y + mon.R), cam.position.z - mon.z)), px = (2.3 * mon.R / (d * Math.tan(cam.fov * D2R * 0.5))) * 0.5 * (game.H || 720), cut = this.lod; let L = px > (cut === 0 ? 220 : 280) ? 0 : px > (cut === 1 ? 55 : 70) ? 1 : 2; if (M.attachOff && L < 1) L = 1; if (L !== this.lod) { this.lod = L; c.setLOD(L); } }
-    // walk: hips forward / back with the stride phase, the swinging leg folds, the feet stay level; quadrupeds move diagonal pairs
-    const amp = clamp(st.speedN, 0, 1.2), ph = st.phase, idle = 1 - clamp(amp * 2, 0, 1), down = st.down || 0, A = (20 + 10 * (st.heavy || 0)) * amp * (1 - down), crouch = st.crouch || 0;
-    for (const [s, off] of [['L', 0], ['R', Math.PI]]) {
-      const hip = A * Math.sin(ph + off) + crouch * 25, arm = quad ? A * 0.9 * Math.sin(ph + off + Math.PI) : -0.6 * A * Math.sin(ph + off) - 12 * (st.roar || 0);
-      c.setLimb(s, hip, arm); const sh = B['shin_' + s], th = B['thigh_' + s]; sh.rotation.x += c.kneeS * D2R * (28 * amp * Math.max(0, Math.cos(ph + off)) + crouch * 40);
-      const ft = B['foot_' + s]; if (ft) ft.rotation.x = -(th.rotation.x + sh.rotation.x) * 0.85;
-    }
-    const hy = c.hipY; B.hips.position.y = hy * (1 - 0.035 * amp * Math.abs(Math.cos(ph)) - 0.2 * crouch) + Math.sin(t * 1.4) * 0.012 * idle;
-    B.hips.rotation.z = Math.sin(ph) * 0.05 * amp; B.hips.rotation.x = 0.04 * amp;
-    for (let i = 0; i < c.tail.length; i++) c.tail[i].rotation.y = Math.sin(t * 1.9 - i * 0.6 + ph * 0.25) * (0.04 + amp * 0.07) + (st.turn || 0) * 0.08 + Math.sin(ph - i * 0.55) * 0.05 * amp;
-    // charge: the atomic breath (stand and charge, then fire), a little for the heat ray
-    const n = mon.nukeT > 0 ? clamp(1 - mon.nukeT / (mon.nukeDur || 3), 0, 1) : mon.nukeFire > 0 ? 1 : mon.breathOn ? 0.35 : 0; this.chg += (n - this.chg) * Math.min(1, dt * (n > this.chg ? 10 : 3)); c.setCharge(this.chg);
-    // jaw and head from the procedural pose (bite, roar, eat / swallow, breath)
-    c.setJaw(clamp(p.jaw.rotation.x * R2D * 1.15, 0, 75) + (mon.nukeFire > 0 ? 40 : 0)); c.setTurn(clamp(p.head.rotation.y * R2D * 1.1, -60, 60));
-    // injury, face
-    const hurt = clamp(st.hurt || 0, 0, 1); if (Math.abs(hurt - this.dmg) > 0.01) { this.dmg = hurt; c.setDamage(hurt); }
-    const bl = M.blink > 0 ? Math.sin(Math.min(1, M.blink) * Math.PI) : 0; c.morph('blink_L', Math.max(bl, down)); c.morph('blink_R', Math.max(bl, down));
-    c.morph('snarl_L', st.roar || 0); c.morph('snarl_R', st.roar || 0); c.morph('squint', Math.max(st.hit || 0, 0.5 * (st.wind || 0))); c.morph('brow_angry', Math.max(st.wind || 0, st.roar || 0));
-    if (c.form.character === 'FERROX') c.tick(t);
-    // knocked down: rolled onto its side
-    const e = down * down * (3 - 2 * down), sd = st.downSide || 1; c.scene.rotation.z = sd * 1.3 * e; c.scene.position.y = 0.25 * e;
-    // glow and flash (read by the shader each draw: the game multiplies U.uGlowAmt after this call)
+    const cam = game && game.camera; if (cam) { G.getWorldPosition(_v); const d = Math.max(0.01, Math.hypot(cam.position.x - _v.x, cam.position.y - (_v.y + gR), cam.position.z - _v.z)), px = (2.3 * gR / (d * Math.tan(cam.fov * D2R * 0.5))) * 0.5 * (game.H || 720), cut = this.lod; let L = px > (cut === 0 ? 220 : 280) ? 0 : px > (cut === 1 ? 55 : 70) ? 1 : 2; if (M.attachOff && L < 1) L = 1; if (L !== this.lod) { this.lod = L; c.setLOD(L); } }
+    /* the GLB's jaws reach 2.0-3.0 R ahead of its hips, the procedural model's 0.6-1.1 R: the GLB sits back by the difference, so the jaws you see are where the game eats and fires from (eat reach and balance unchanged) */
+    if (c.mz0 === undefined) { const a = c.side.anchor_mouth; c.mz0 = 0; if (a) { c.scene.updateMatrixWorld(true); _v.setFromMatrixPosition(a.matrixWorld); c.scene.worldToLocal(_v); c.mz0 = _v.z; } }
+    const mon = this.mon, calm = !(st.eat > 0.05) && !(st.eg && st.eg.n) && !(st.roar > 0.05) && !(mon && mon.downed > 0), pz = M.mouth.z;
+    if (this.pz0 === undefined || this.pzF !== c) { this.pz0 = pz; this.pzF = c; } else if (calm) this.pz0 += (pz - this.pz0) * (1 - Math.exp(-2 * dt));
+    this.shift = clamp(c.mz0 - this.pz0, 0, 2.5);
+    poseKaiju(this, c, M, st, dt);   /* js/kaijuAnim.js: gait, idle, bite, eat / gulp, roar, breath, charge, hit, down, swim, wade ... */
     // anchors for the game's effects (model units = R)
     c.scene.updateMatrixWorld(true); const inv = _m.copy(M.group.matrixWorld).invert(), ms = c.side.anchor_mouth, ch = c.side.anchor_chest;   /* group space: the game scales the group by R */
     if (ms) { _v.setFromMatrixPosition(ms.matrixWorld).applyMatrix4(inv); M.mouth.x = _v.x; M.mouth.y = _v.y; M.mouth.z = _v.z; }
