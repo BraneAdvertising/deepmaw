@@ -6,7 +6,7 @@
 //     data driven: the attack comes from the kind's ai (or an optional kind field `haz`: 'pinch' | 'kick' | 'bite' | 'zap' | 'none'), never from a kind name.
 //     Every attack has a telegraph (wind-up), a per-attacker cooldown, and the victim gets CMB.envInv seconds of mercy after each hit.
 import { clamp, damp, dampAngle, skR } from './util.js';
-import { CMB } from './combat_core.js';
+import { CMB, worldList } from './combat_core.js';
 import { SEA } from './world.js';
 import { knockFlat } from './reactions.js';
 
@@ -38,7 +38,7 @@ export function shoveEntity(G, e, m, ux, uz, pw, vn) {
   if (!canTopple(e, m.maxSize)) return false;
   const now = G.t, ents = G.ents, k = e.k; let t = e.top;
   if (!t) {
-    const list = G._tops || (G._tops = []); if (list.length >= CMB.topMax) return false;
+    const list = worldList(G, '_tops'); if (list.length >= CMB.topMax) return false;
     const d0 = k.dims[0], d2 = k.dims[2], h = k.dims[1], w = Math.min(d0, d2);
     const wb = baseW(k); t = e.top = { ux, uz, a: 0, va: 0, max: restAngle(w, wb, h) * (0.97 + 0.03 * hz01(e.id, 2)), s: 0, vx: 0, vz: 0, w, wb, h, tip: w > 2.2 * h ? 9 : clamp(Math.atan2(0.5 * (w + wb), h), 0.1, 0.9), f: 1, fl: false, by: m, cd: 0, sT: -9, rel: false };
     t.fl = k.ai !== 'boat' && e.y > Math.max(ents.groundY(e.x, e.z), ents.world.heightAt(e.x, e.z) < SEA ? SEA : -1e9) + 0.35 * e.size;   // hangs in the air / in space: it only rocks and drifts
@@ -96,7 +96,7 @@ function toppleLand(G, e, t) {
 }
 /** per-frame: rocking / falling / sliding things (bounded by CMB.topMax; lying things are not in the list) */
 export function tickTopples(G, dt) {
-  const list = G._tops; if (!list || !list.length) return; const ents = G.ents;
+  const list = worldList(G, '_tops'); if (!list.length) return; const ents = G.ents;
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i], t = e.top;
     if (!e.alive || e.abs || !t || e.phys || t.s === 2) { list[i] = list[list.length - 1]; list.pop(); continue; }
@@ -138,7 +138,7 @@ function profOf(k) {
 export const HAZ = { PROF, profOf };
 
 function startAttack(G, e, m, p, wind) {
-  const list = G._hz || (G._hz = []); if (list.length >= CMB.hazMax) return;
+  const list = worldList(G, '_hz'); if (list.length >= CMB.hazMax) return;
   e.hzM = m; e.hzP = p; e.hzS = wind ? 1 : 0; e.hzW = wind ? p.wind : p.chaseT; e.hzCd = G.t + p.cd + 0.8 * hz01(e.id, 3 + (G.t | 0)); m.hzN = (m.hzN | 0) + 1; list.push(e);
   if (wind) telegraph(G, e, p);
 }
@@ -148,7 +148,7 @@ function telegraph(G, e, p) { // the warning the player reads: a ring on the gro
 function endAttack(G, e) { const m = e.hzM; if (m && m.hzN > 0) m.hzN--; e.hzM = null; e.hzP = null; e.pitch = 0; e.oy = 0; }
 /** per-frame: attackers that are chasing / winding up / recovering. The creature's own updater stands still while e.hzM is set (reactions.js). */
 export function tickHazards(G, dt) {
-  const list = G._hz; if (!list || !list.length) return; const ents = G.ents;
+  const list = worldList(G, '_hz'); if (!list.length) return; const ents = G.ents;
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i], m = e.hzM, p = e.hzP;
     if (!m || !e.alive || e.abs || e.phys || !m.alive || (e.rx && e.rx.trip > 0)) { if (m) endAttack(G, e); list[i] = list[list.length - 1]; list.pop(); continue; }
