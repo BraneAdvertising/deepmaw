@@ -155,14 +155,20 @@ export class TierRuntime {
     if (!this.sync && g.composer && r.compile) {
       const par = !!(r.extensions && r.extensions.has && r.extensions.has('KHR_parallel_shader_compile') && r.compileAsync), cam = g.camera, seen = new Set(), packList = [], persList = [];
       const drawable = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material;
-      const take = (o, to) => { const ms = Array.isArray(o.material) ? o.material : [o.material]; const k = ms.map((m) => m.uuid).join() + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.morphTargetInfluences ? 'm' : ''); if (!seen.has(k)) { seen.add(k); to.push(o); } };
+      // the key: what of an object a program depends on besides its material. The geometry counts too: a monster's LOD meshes share one material but not their morph targets
+      // (morphTargetsCount / morph normals are in the program), so compiling only the first of them left the others to link in the first frame they showed (at a swap: the rescale resets the LOD)
+      const gsig = (o) => { const gm = o.geometry; if (!gm) return ''; const ma = gm.morphAttributes, ca = gm.attributes.color; let s = (ca ? 'C' + ca.itemSize : '') + (gm.attributes.tangent ? 'T' : '') + (gm.attributes.uv1 ? 'U1' : ''); for (const a in ma) if (ma[a] && ma[a].length) s += a[0] + ma[a].length; return s; };
+      const take = (o, to) => { const ms = Array.isArray(o.material) ? o.material : [o.material]; const k = ms.map((m) => m.uuid).join() + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.morphTargetInfluences ? 'm' : '') + gsig(o); if (!seen.has(k)) { seen.add(k); to.push(o); } };
       scene.traverse((o) => { if (drawable(o)) take(o, packList); });
       for (const c of g.scene.children) { if (c === g.world.group || c === g.grp || c.isCamera || c.isLight) continue; c.traverse((o) => { if (drawable(o)) take(o, persList); }); }
+      const S = pack.seam, carry = S && S.carry ? (S.carry(g) || []) : [], liveList = []; for (const c of carry) if (c) c.traverse((o) => { if (drawable(o)) take(o, persList); });   // ONE WORLD: what of the live world moves into the next one
+      if (S && S.show) { const seen2 = new Set(); for (const c of [...S.show(pack), ...carry]) if (c) c.traverse((o) => { if (!drawable(o)) return; const ms = Array.isArray(o.material) ? o.material : [o.material], k = ms.map((m) => m.uuid).join() + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + gsig(o); if (!seen2.has(k)) { seen2.add(k); liveList.push(o); } }); }   // ... and the next world's preview is first drawn under the live world's lights
       const prev = r.getRenderTarget(); let left = 0; const t0 = performance.now();
       const fin = () => { if (--left <= 0) { pack.compiling = false; const f = pack.afterCompile; if (f) { pack.afterCompile = null; f(); } } };
-      const syncOne = (o) => { try { r.setRenderTarget(g.composer.readBuffer); r.compile(o, cam, scene); } catch (e) { console.warn('compile', e); } finally { r.setRenderTarget(prev); } };
+      const syncOne = (o, tgt = scene) => { try { r.setRenderTarget(g.composer.readBuffer); r.compile(o, cam, tgt); } catch (e) { console.warn('compile', e); } finally { r.setRenderTarget(prev); } };
       // the PERSISTENT objects always take the synchronous, sliced path: compileAsync polls their materials from a detached timer, and a restart / quit meanwhile disposes them (pageerror 'reading isReady')
       for (const o of persList) { syncOne(o); yield; }
+      for (const o of liveList) { syncOne(o, g.scene); yield; }
       if (par) {
         // pack.compiling: three polls the programs of the pack's materials from a timer until they are ready; disposing one of them meanwhile makes that poll throw,
         // so cancelPregen() defers the disposal of a pending pack to pack.afterCompile
