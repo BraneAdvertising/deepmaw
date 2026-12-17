@@ -31,10 +31,10 @@ const formOfM = (m) => (m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3);
 
 /* Hosts that cannot serve .glb list each model's own URL in assets.json; a missing map means the relative path. */
 const ON_FILE = typeof location === 'undefined' || location.protocol === 'file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname); /* local dev serves .glb itself */
-function loadPack() { return pack || (pack = Promise.all([fetch(ROOT + 'game.json').then((r) => { if (!r.ok) throw new Error('kaiju pack ' + r.status); return r.json(); }), ON_FILE ? {} : fetch(ROOT + 'assets.json').then((r) => (r.ok ? r.json() : {}), () => ({})).catch(() => ({}))]).then(([P, A]) => { P.glbUrl = (g) => (A && A[g]) || ROOT + g; return P; })); }
+function loadPack() { return pack || (pack = Promise.all([fetch(ROOT + 'game.json').then((r) => { if (!r.ok) throw new Error('kaiju pack ' + r.status); return r.json(); }), ON_FILE ? {} : fetch(ROOT + 'assets.json').then((r) => (r.ok ? r.json() : {}), () => ({})).catch(() => ({}))]).then(([P, A]) => { P.glbUrl = (g) => (A && A[g]) || ROOT + g; P.hasGlb = (g) => ON_FILE || !!(A && A[g]); return P; })); }
 /** one reference on the shared GLB parse of a form (the phone set on LO / mobile tiers, js/kaijuAssets.js): give it back with giveGltf(key) */
 async function loadGltf(sp, f) {
-  const [P] = await Promise.all([loadPack(), gltfMod()]), form = pickForm(P.characters[sp].forms[f], game), key = form.glb, url = P.glbUrl(form.glb);
+  const [P] = await Promise.all([loadPack(), gltfMod()]), hi = P.characters[sp].forms[f], lo = pickForm(hi, game), form = P.hasGlb(lo.glb) ? lo : hi, key = form.glb, url = P.glbUrl(form.glb);   /* a host whose asset map lacks the phone file keeps the full set */
   const g = await takeGltf(key, () => new GLTFLoader().loadAsync(url).catch((e) => { if (url === ROOT + form.glb) throw e; return new GLTFLoader().loadAsync(ROOT + form.glb); }));
   return { g, form, key };
 }
