@@ -205,7 +205,7 @@ export class Vo {
   /** the lines one voice has in a cut-scene, said now with their subtitles in place of whatever was being said (FERROX's last words, as its core goes) */
   sayCut(k, voice) { const l = this.ready && !this.dead && this.cut[k]; if (!l) return 0; const rows = l.filter((r) => r.voice === voice && !this.said.has(r.id)); if (!rows.length) return 0; this.q.length = 0; this.stop(0.08); this.say(rows); return rows.reduce((a, r) => a + r.dur + 0.3, 0); }
   /** the effect chain of a kind of voice, built once */
-  chain(kind) { const A = this.g.audio, ctx = A.ctx; if (!kind) return A.master; return this.fx[kind] || (this.fx[kind] = voiceFx(ctx, kind, A.master, A.verb || null)); }
+  chain(kind) { const A = this.g.audio, ctx = A.ctx, out = A.voxBus || A.master; /* MIX BUS: voice lines go under the master limiter */ if (!kind) return out; return this.fx[kind] || (this.fx[kind] = voiceFx(ctx, kind, out, A.verb || null)); }
   pump() {
     if (this.cur || this.dead || !this.q.length || (this.hold && !this.q[0].cue)) return; const it = this.q.shift(), r = it.r, g = this.g, A = g.audio, ctx = A && A.ctx; this.cur = it;
     const done = () => { if (this.cur !== it) return; clearTimeout(this.timer); this.node = null; this.cur = null; if (this.el) this.el.classList.remove('on'); this.duck(false); this.timer = setTimeout(() => this.pump(), 260); };
@@ -217,7 +217,7 @@ export class Vo {
           const kind = fxKind(r), s = ctx.createBufferSource(), gn = ctx.createGain(), t0 = ctx.currentTime + 0.02, len = r.dur + 0.05; s.buffer = buf; gn.gain.value = lineGain(buf, r) * (r.voice === 'ferrox' ? 1.25 : 1) /* the boss speaks up */; s.connect(gn); gn.connect(this.chain(kind));
           const node = { src: s, g: gn, ctx, end: t0 + len };
           if (kind === 'radio' && A.noiseBuf) {   /* a radio opens and closes with a burst of static and hisses a little under the voice */
-            const h = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), hg = ctx.createGain(); h.buffer = A.noiseBuf; h.loop = true; bp.type = 'bandpass'; bp.frequency.value = 2300; bp.Q.value = 0.7; h.connect(bp); bp.connect(hg); hg.connect(A.master);
+            const h = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), hg = ctx.createGain(); h.buffer = A.noiseBuf; h.loop = true; bp.type = 'bandpass'; bp.frequency.value = 2300; bp.Q.value = 0.7; h.connect(bp); bp.connect(hg); hg.connect(A.voxBus || A.master);
             const e = hg.gain; e.setValueAtTime(0, t0 - 0.015); e.linearRampToValueAtTime(0.11, t0 - 0.005); e.setTargetAtTime(0.012, t0 + 0.03, 0.03); e.setValueAtTime(0.012, t0 + len); e.linearRampToValueAtTime(0.1, t0 + len + 0.012); e.setTargetAtTime(0, t0 + len + 0.05, 0.02);
             h.start(Math.max(ctx.currentTime, t0 - 0.015)); h.stop(t0 + len + 0.2); node.hiss = h; node.hg = hg;
           }
@@ -228,6 +228,6 @@ export class Vo {
       this.timer = setTimeout(done, wait * 1000);
     });
   }
-  duck(on) { const A = this.g.audio, c = A && A.ctx; if (!c || !A.musBus) return; try { A.musBus.gain.setTargetAtTime(on ? 0.13 : 0.26, c.currentTime, on ? 0.12 : 0.5); } catch (e) { /* closed */ } }
+  duck(on) { const A = this.g.audio, c = A && A.ctx; if (!c || !A.musBus) return; try { A.musBus.gain.setTargetAtTime(on ? 0.13 : 0.26, c.currentTime, on ? 0.12 : 0.5); if (A.voDuck) A.voDuck(on); /* the recorded score and the effects step back too */ } catch (e) { /* closed */ } }
   dispose() { this.q.length = 0; this.stop(); this.dead = true; this.hold = null; }
 }
