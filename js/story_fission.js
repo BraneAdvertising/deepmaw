@@ -11,6 +11,7 @@
 // Story hooks (js/story.js): begin -> new Fission(g, story); tick -> fission.tick(dt); draw -> fission.hud(); card -> fission.card(); outro -> fission.outro(); remove -> fission.dispose().
 import * as THREE from 'three';
 import { buildMonster, animateMonster } from './monsterModel.js';
+import { attachKaijuModel } from './kaijuModel.js';   /* KAIJU: the newborns in their GLB forms */
 import { rToMass, clamp } from './util.js';
 import { SEA } from './world.js';
 
@@ -52,7 +53,7 @@ export class Fission {
   }
   // ------------------------------------------------------------------ the newborns (model-only actors for the closing scene)
   buildActors() {
-    const g = this.g, mk = (key, seed) => { const M = buildMonster(key, seed); M.form = 0; M.group.visible = false; this.grp.add(M.group); return M; };
+    const g = this.g, mk = (key, seed) => { const M = buildMonster(key, seed); M.form = 0; M.group.visible = false; this.grp.add(M.group); attachKaijuModel(M, key, g, [0]); return M; };
     this.ape = { M: mk('gormaul', 811), R0: 0.55, R1: 11, R: 0.55, x: 0, y: 0, z: 0, yaw: 0, st: this.animSt(), pal: 'gormaul' };
     this.rat = { M: mk('skritch', 977), R0: 0.11, R1: 9, R: 0.11, x: 0, y: 0, z: 0, yaw: 0, st: this.animSt(), pal: 'skritch', sink: 0 };
     // zoo enclosure: concrete slab, bars, a roof frame and a sign; the sewer: a manhole lid
@@ -80,7 +81,7 @@ export class Fission {
   }
   dispose() {
     if (this.grp.parent) this.grp.parent.remove(this.grp); this.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-    for (const c of [this.ape, this.rat]) if (c && c.M && c.M.dispose) { try { c.M.dispose(); } catch (e) { /* gone */ } }
+    for (const c of [this.ape, this.rat]) if (c && c.M && c.M.dispose) { try { if (c.M.kz) c.M.kz.free(); c.M.dispose(); } catch (e) { /* gone */ } }
     if (this.el) this.el.style.display = 'none';
   }
 
@@ -176,6 +177,7 @@ export class Fission {
   outro() {
     const g = this.g, P = g.player, ch = this.story.ch; if (!g.cine || !P) return null;
     const L = this.places(), { s, ix, iz, il } = L, A = this.ape, R = this.rat, fall = 0x9fff7a;
+    for (const c of [A, R]) if (c.M.kz) c.M.kz.want([1, 2]);   /* KAIJU: the forms they race through, loading while the blast spreads */
     const spread = (f, rad) => () => { const x = s.x + ix * il * f, z = s.z + iz * il * f, y = gyOf(g, x, z); try { if (g.nukes) g.nukes.spawn(x, y, z, rad, P, rad * 0.3); if (g.audio && g.audio.nukeBoom) g.audio.nukeBoom(x, z, rad); g.fx.addShake(0.8); } catch (e) { console.error('fission spread', e); } };
     // the newborns' places
     A.x = L.zoo.x; A.z = L.zoo.z; A.y = gyOf(g, A.x, A.z) + 0.3; A.yaw = Math.atan2(s.x - A.x, s.z - A.z); A.R = A.R0; A.M.form = 0;
