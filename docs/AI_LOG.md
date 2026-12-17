@@ -61,3 +61,13 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Tests: h20/space branch: run_all 10/10 PASS + seam PASS; CH=world END=1 and CH=solar END=0 errs []. h20/gait branch: run_all 10 PASS, 1 FAIL (nuke shader check; reran PASS, also PASS on unmodified HEAD -> flaky). After the warmup fix: nuke.js PASS (85,85) once. Merged main full suite (`run_all.sh`): 12/12 PASS (smoke, combat, mobile, titans, world, duel, audio_leak, nuke, kaiju, kaiju_assets, seam, units). Published to the beta artifact as version 1797487450-cc2b (21 files); then promoted to the main artifact on the owner's approval as version 1797487661-3ab6 (159 code files incl. the chapter 9 chunk-crash fix; js/channel.js kept as main, so main still uses the procedural monsters; no GLB/WebP on main). Main-mode check before that (H_BETA=0): smoke, mobile, nuke, units PASS, errs [].
 - Not verified: footstep sound by ear; real GPU/phone; the owner's "300+ M" issue could NOT be reproduced (chapter 12 from 2,765 km to 4.9 AU: no seams or spikes in software GL) -> need the HUD text, quality setting or a __dmDiag() dump; tier 4 -> 5 pregen links ~50 programs (pre-existing, possible stutter on real GPUs).
 - Open problems: feet slip more with the slow cadence (quadrupeds ~0.5-0.6 slip ratio at R 8); hatchling at R 1.4 steps ~2/s (old 1.2); imperial lines vs metric voice recordings.
+
+## 2026-12-17: kaiju models on in the main game (owner's Claude session)
+- Goal (owner): "Enable models on main".
+- Changed:
+  - js/kaijuModel.js: `KAIJU_ON` is now on in every build (was `BETA`); `?kaiju=0` still gives the procedural monsters.
+  - kaiju/assets.main.json (new): the 32 GLBs copied server-side from the beta artifact to the main artifact (copy_asset; every sha256 matched the local file); published on main as kaiju/assets.json.
+  - Main artifact: assets capability declared; 192 WebP textures, kaijuModel.js and the map published -> version 1797488045-7104. Beta got the same kaijuModel.js -> 1797488047-3449.
+  - AGENTS.md: notes on the two asset maps and the new default.
+- Tests (main mode, H_BETA=0, models now on by default): smoke, mobile, kaiju, kaiju_assets PASS, errs []; kaiju_assets loaded and freed real GLBs in main mode.
+- Not verified: the live main artifact loading the GLBs from its own /_blob/ URLs in a real browser (localhost skips the map); load time and memory on real phones.
