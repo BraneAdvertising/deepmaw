@@ -14,7 +14,6 @@ import * as THREE from 'three';
 let GLTFLoader = null; const gltfMod = () => (GLTFLoader ? Promise.resolve() : import('three/addons/loaders/GLTFLoader.js').then((m) => { GLTFLoader = m.GLTFLoader; }));
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { bindKaiju } from '../kaiju/runtime.js';
-import { BETA } from './channel.js';
 import { growthM } from './monsterModel.js';
 import { pickForm, takeGltf, giveGltf, sideTex, giveTex, collect } from './kaijuAssets.js';   /* phone set, shared GLB parses / side maps, freeing */
 import { kzCosmic } from './kaijuCosmic.js';   /* chapters 12-13: the space look */
@@ -22,7 +21,7 @@ import { poseKaiju } from './kaijuAnim.js';   /* every pose of the procedural mo
 
 const ROOT = './kaiju/';
 const qp = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('kaiju') : null;
-export const KAIJU_ON = qp === '0' ? false : qp === '1' ? true : BETA;
+export const KAIJU_ON = qp !== '0';   /* the rigged kaiju models are on in every build (main and beta); ?kaiju=0 falls back to the procedural monsters */
 const SPECIES = ['deepmaw', 'ferrox', 'gormaul', 'skritch'], QUAD = { gormaul: 1, skritch: 1 };
 const MAPS = ['wounded_basecolor', 'wounded_normal', 'wounded_orm', 'wounded_emissive', 'charge_emissive', 'order'];
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

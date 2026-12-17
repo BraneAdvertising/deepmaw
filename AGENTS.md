@@ -27,17 +27,18 @@ Browser kaiju game. three.js r170 vendored in `lib/` (import map in `index.html`
 ```bash
 python3 -m http.server 8000
 ```
-Open http://localhost:8000/ . Useful URL flags: `?beta=1` (beta channel: every story chapter selectable, kaiju GLB models on), `?kaiju=1` / `?kaiju=0` (force the new GLB models on/off), `?q=low|medium|high` (quality), `?seed=7`.
+Open http://localhost:8000/ . Useful URL flags: `?beta=1` (beta channel: every story chapter selectable), `?kaiju=0` (use the old procedural monsters instead of the GLB models, which are on by default), `?q=low|medium|high` (quality), `?seed=7`.
 
 ## Map of the code (js/)
 
 - `main.js` boot, `game.js` the Game (build a world, frame loop `frame()` -> `step()` + `render()`, warmup / shader pre-compile), `ui.js` menus + HUD.
-- `monster.js` monster logic (growth, eating, abilities), `monsterModel.js` procedural model, `kaijuModel.js` adapter for the GLB models in `kaiju/` (beta only), `ai.js` CPU monsters.
+- `monster.js` monster logic (growth, eating, abilities), `monsterModel.js` procedural model, `kaijuModel.js` adapter for the GLB models in `kaiju/`, `ai.js` CPU monsters.
 - `entities.js` every instanced thing (people, cars, buildings, islands), `city.js` / `kinds*.js` the starting city, `combat_core.js` / `combat_world.js` health, knock-downs, chunks.
 - `scale.js` + `tiers/*` the size ladder and the worlds of each tier (`tiers/seas.js` sea worlds, `tiers/mini.js` miniature city islands, `tiers/space*.js` solar system and cosmos).
 - `story.js` (chapters 1-8 config), `story_late.js` (9-11), `story_cosmic.js` (12-13), `entrance.js` how monsters appear, `starform.js` the star ending, `endings.js`.
 - `audio.js` / `music.js` procedural sound (no files), `sndbank.js` recorded sounds in `snd/`, `vo.js` voice lines.
 - `blackbox.js` flight recorder: catches errors and stalls; `window.__dmDiag()` in the browser console returns the record. Players paste this JSON as bug reports.
+- `kaiju/assets.json` maps each GLB to its upload on the **beta** artifact; `kaiju/assets.main.json` is the same map for the **main** artifact and is published there as `kaiju/assets.json` (the artifact host cannot serve .glb, so they are uploaded assets). Local servers ignore both.
 - `channel.js` (BETA false) is what the main game ships; `channel.beta.js` (BETA true) is published as `channel.js` on the beta. Never swap them in the repo.
 - Docs: `docs/STORY.md` (story outline), `kaiju/NOTES.md` (the GLB model pack).
 
@@ -63,6 +64,6 @@ If you add a feature, add or extend a test in `tools/test/` and say in the log w
 
 ## Known open issues (as of the handoff; see docs/AI_LOG.md for the latest)
 
-- Kaiju GLB models (beta only): not yet hooked to the space look of chapters 12-13; no phone-sized textures; no swim/tongue/gulp animations; gait not tuned; SKRITCH sits low in water; the mouth anchor moved forward (shifts bite zone and beam origin); about 224 MB GPU per large form.
+- Kaiju GLB models (main and beta since round 20): not yet hooked to the space look of chapters 12-13; no phone-sized textures; no swim/tongue/gulp animations; gait not tuned; SKRITCH sits low in water; the mouth anchor moved forward (shifts bite zone and beam origin); about 224 MB GPU per large form.
 - Rivals are stronger in the sea worlds since the food fix. Free Play can still end "Last monster standing" if every rival is eaten before 80%.
 - Possible 3 s stalls at the start of chapters 12 and 13 were reported from an older build; the shader pre-warm fix should cover them but this is not confirmed on real hardware.
