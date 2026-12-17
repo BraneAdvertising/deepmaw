@@ -33,7 +33,8 @@ export const BANK = {
     const L = this.bLoops || (this.bLoops = {}), c = this.ctx; let l = L[n];
     if (!l) { const b = this.smp && this.smp[n]; if (!b || v <= 0.001 || !c) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g);
       if (flat) { if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus.gain.value = FLAT_LV; this.flatBus.connect(this.master); } g.connect(this.flatBus); } else g.connect(this.sfxBus);
-      s.start(0, Math.random() * b.duration * 0.9); l = L[n] = { s, g }; }
+      s.start(0, Math.random() * b.duration * 0.9); l = L[n] = { s, g }; if (this.regLoop) { const ll = l; this.regLoop('b:' + n, s, g, { lease: 2, onStop: () => { if (L[n] === ll) delete L[n]; } }); } }
+    if (this.touchLoop) this.touchLoop('b:' + n);   /* LOOPS: alive only while its driver (the frame loop) keeps setting it: Quit, the end screen or another hero's game let it go */
     l.g.gain.setTargetAtTime(this.muted ? 0 : v, c.currentTime, tc);
   },
   /** called by play() first: true = handled here (the synth cue is skipped), false = the usual cue plays too */
@@ -127,6 +128,6 @@ export const BANK = {
     if (!this.ctx || !this.master) return; this.loadTrack('mus_menu'); const c = this.ctx, t = c.currentTime;
     if (!on) { if (this.menuL) { const l = this.menuL; this.menuL = null; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, 0.4); try { l.s.stop(t + 2.5); } catch (e) { /* ended */ } } this.menuWant = false; return; }
     this.menuWant = true; if (this.menuL) return; const go = (k) => { if (!this.menuWant || this.menuL) return; const b = this.trk && this.trk.mus_menu; if (!b) { if (k > 0) setTimeout(() => go(k - 1), 400); return; }
-      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.master); s.start(); g.gain.setTargetAtTime(this.muted ? 0 : 0.17, c.currentTime, 0.8); this.menuL = { s, g }; }; go(40);
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.master); s.start(); g.gain.setTargetAtTime(this.muted ? 0 : 0.17, c.currentTime, 0.8); const ml = this.menuL = { s, g }; if (this.regLoop) this.regLoop('menu', s, g, { kind: 'music', onStop: () => { if (this.menuL === ml) this.menuL = null; } }); }; go(40);
   },
 };

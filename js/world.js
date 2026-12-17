@@ -3,6 +3,7 @@ import { Noise, RNG, clamp, lerp, smoothstep, TAU, skR, skU, UNIT } from './util
 import { BEND, BEND_GLSL } from './bend.js';
 import { makeDetailTexture } from './textures.js';
 import { addGrit } from './model_fx.js';
+import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
 export const SEA = 0;
 export const PLAT = 4;
@@ -68,12 +69,13 @@ void main(){
 // old one scaled down looks exactly like the old sea.
 const WATER_VERT = `uniform float uTime,uSc,uAmp,uU,uVA,uVB,uMix; uniform vec3 uSunDir; varying vec3 vWorld,vView,vSun;
 ${BEND_GLSL}
+${BLAST_GLSL}
 float swell(vec2 p){ return sin(p.x*0.011+uTime*0.6)*0.32 + sin(p.y*0.017-uTime*0.5+p.x*0.004)*0.26 + sin((p.x+p.y)*0.031+uTime*0.9)*0.11; }
 void main(){ vec4 wp = modelMatrix*vec4(position,1.);
   float dcam = length(wp.xz - cameraPosition.xz)/uU;
   float fade = 1. - smoothstep(600.,1800.,dcam);
   float h = swell(wp.xz/uVA); if (uMix > 0.002) h = mix(h, swell(wp.xz/uVB), uMix);
-  wp.y += h*fade*uAmp; vWorld = wp.xyz;
+  wp.y += h*fade*uAmp; { vec2 bg; float bf; wp.y += dmBlast(wp.xz, uTime, bg, bf); } vWorld = wp.xyz;   // ---- ATOMIC SEA ----
   // on the globe the sea is lit and seen in its own flat frame: the view ray and the sun are brought back into it
   vec3 bp = dmBendP(wp.xyz); vView = dmFlatV(cameraPosition - bp, wp.xyz); vSun = dmBend.x > 0. ? normalize(dmFlatV(uSunDir, wp.xyz)) : uSunDir;
   gl_Position = projectionMatrix*viewMatrix*vec4(bp,1.); }`;
@@ -85,6 +87,7 @@ varying vec3 vWorld,vView,vSun; uniform sampler2D uDepthTex,uSeaTex,uSea2Tex,uSe
 uniform sampler2DArray uIslTex; uniform vec4 uIslA[${ISL_MAX}]; uniform float uIslK[${ISL_MAX}]; uniform int uIslN;
 // ---- WATER TOUCH ---- things standing in the sea: uMon = x, z, waterline radius, how deep in (0..1); uMonV = heading x, z, speed (0..1.3), phase. uRip = x, z, birth time, size (rings spreading from steps and splashes)
 uniform vec4 uMon[WMON]; uniform vec4 uMonV[WMON]; uniform vec4 uRip[WRIP]; uniform int uMonN, uRipN;
+${BLAST_GLSL}
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 // THE SURFACE: six wave trains of different headings, each ~1.6x finer than the last, on a slowly warped domain so no train reads as a ruler line. Height and slope
@@ -129,6 +132,7 @@ void main(){
   for (int i = 0; i < WRIP; i++) { if (i >= uRipN) break; vec4 rp = uRip[i]; float age = t - rp.z, sz = rp.w; if (age < 0. || age > 3.6 || sz <= 0.) continue; vec2 q = vWorld.xz - rp.xy; float d = length(q);
     float rad = sz*(0.35+age*1.9), wd = sz*(0.22+age*0.3), x = (d-rad)/wd; if (abs(x) > 3.) continue; float env = exp(-x*x)*exp(-age*1.05)*smoothstep(0.,0.12,age);
     tN += (q/max(d,1e-5))*sin(x*3.1416)*env*1.1; tFoam += env*smoothstep(1.5,0.1,age)*0.55*(0.3+0.7*lf); }
+  { vec2 bg; float bf; dmBlast(vWorld.xz, t, bg, bf); tN += bg; tFoam += bf*(0.35+0.65*lf); }   // ---- ATOMIC SEA ---- the blast wave's slope and white water (js/nuke_sea.js)
   slope += tN*mix(1., 0.4, smoothstep(40.,900.,dM));
   vec3 N = normalize(vec3(-slope.x, 1., -slope.y));
   vec2 uv = vWorld.xz/(2.*uExt)+0.5;
@@ -425,6 +429,7 @@ export class World {
       },
       defines: { WMON: this.waterSeg < 200 ? WMON_LITE : WMON, WRIP: this.waterSeg < 200 ? WRIP_LITE : WRIP }, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: false,
     });
+    Object.assign(this.waterMat.uniforms, blastUniforms(this.waterSeg));   // ---- ATOMIC SEA ----
     const isz = Math.max(3400, 2 * (this.E + 200)), iseg = Math.round(this.waterSeg * isz / 3400); const inner = new THREE.PlaneGeometry(isz, isz, iseg, iseg); inner.rotateX(-Math.PI / 2);
     this.water = new THREE.Mesh(inner, this.waterMat); this.water.position.y = SEA; this.water.renderOrder = 2; group.add(this.water);
     // the far sea is a FRAME around the fine sheet, never under it: two 40,000-unit triangles cannot hold a height to better than a few

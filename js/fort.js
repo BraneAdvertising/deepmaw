@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { MilSys, MGeo, mmesh, charMat, lampMat, textTex, clamp, angD, segDist } from './military.js';
 import { npcMat } from './npc.js';
 import { primeMonsterGen, buildMonster, animateMonster } from './monsterModel.js';
+import { attachKaijuModel } from './kaijuModel.js';   /* KAIJU: the prototype is the GLB's Proto Mk-I form */
 import { PITCH } from './city.js';
 import { PLAT, SEA } from './world.js';
 
@@ -250,7 +251,7 @@ export class Fort extends MilSys {
     if ((this.trafT = (this.trafT || 0) - dt) <= 0) { this.trafT = 1; const kill = []; g.ents.query(this.bx, this.bz, HALF * 1.45, (e) => { if (e.veh && e.alive && !e.abs && e.k.cat === 'vehicle' && this.inside(e.x, e.z, -2)) kill.push(e); }); for (const e of kill) g.ents.remove(e); }
   }
   hud() { return this.meter('FORT CALDER'); }
-  dispose() { super.dispose(); const P = this.g.player; if (P && Object.prototype.hasOwnProperty.call(P, 'hurt')) delete P.hurt; for (const s of this.st) if (s.ent && s.ent.alive) { s.ent.cg = null; this.g.ents.remove(s.ent); } this.st.length = 0; if (this.proto) { try { this.proto.M.dispose(); } catch (e) { /* gone */ } } }
+  dispose() { if (this.proto && this.proto.M && this.proto.M.kz) { try { this.proto.M.kz.free(); } catch (e) { /* gone */ } } super.dispose(); const P = this.g.player; if (P && Object.prototype.hasOwnProperty.call(P, 'hurt')) delete P.hurt; for (const s of this.st) if (s.ent && s.ent.alive) { s.ent.cg = null; this.g.ents.remove(s.ent); } this.st.length = 0; if (this.proto) { try { this.proto.M.dispose(); } catch (e) { /* gone */ } } }
 
   /* ---------------- PROTO FERROX: built a slice per frame while you play, then hidden inside Hangar 9 */
   stepProto() {
@@ -280,7 +281,7 @@ export class Fort extends MilSys {
     if (P.head) { const cab = new MGeo(); for (let k = 0; k < 5; k++) cab.cyl(0.012, 0.012, 0.3, [0xb8301a, 0xd8b43a, 0x2a6ab8, 0x222222, 0xb8301a][k], -0.1 + k * 0.05, -0.12, -0.2, { rx: 0.5 + k * 0.08 }, 4); add(P.head, cab, 0, 0, 0); }
     const H = this.h9, a = this.W(this.loc(H.x, H.z).u, this.loc(H.x, H.z).v - 8);
     this.proto = { M, x: a.x, y: H.y, z: a.z, yaw: this.yawF, R: 27, st: { t: 0, phase: 0, stride: 2.2, speedN: 0, eat: 0, roar: 0, breath: 0, crouch: 0, hit: 0, air: 0, turn: 0, look: 0, tailSwing: 0, charge: 0, R: 27, hurt: 0, down: 0, wind: 0, downSide: 1, heavy: 1 } };
-    this.placeProto(0); this.group.add(M.group);
+    attachKaijuModel(M, 'ferrox', g, [1]); this.placeProto(0); this.group.add(M.group);
     /* compile its programs now, out of sight, then hide it until the reveal */
     const gp = M.group.position.clone(); M.group.position.set(g.camera.position.x, -900, g.camera.position.z); M.group.visible = true; try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* best effort */ } M.group.position.copy(gp); M.group.visible = false;
   }
