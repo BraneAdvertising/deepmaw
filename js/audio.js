@@ -12,6 +12,7 @@
 import { MusicEngine } from './music.js';
 import { BANK } from './sndbank.js';
 import { LOOPS } from './audioloops.js';
+import { stepSnd } from './footfall.js';   /* monster footsteps: deeper, longer and heavier up the whole size ladder */
 const SFX_LV = 0.36, SUB_LV = 0.52, MUS_LV = 0.11, STING_LV = 0.5, BIG_LV = 0.62;   // mix: effects, sub-bass, the looping score, a one-off stinger
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -320,6 +321,7 @@ export class GameAudio {
   has(name) { return !!CUES[name] || !!K[name]; }
   play(name, x, z, vol = 1, R, src) {
     try {
+      if (name === 'step' && stepSnd(this, x, z, vol, R, src)) return;   /* js/footfall.js */
       if (this.bankPlay && this.bankPlay(name, x, z, vol, R, src)) return;   /* src: the monster making the sound (its species picks the recording) */
       if (this.smp && this.smp.stomp && (name === 'step' || name === 'quake')) { const rt = Math.max(0.6, Math.min(1.4, 1.5 - 0.17 * Math.log2(1 + (R || 1))));
         if (name === 'step') { this.sample('stomp', x, z, 0.9 * vol, rt); return; }
