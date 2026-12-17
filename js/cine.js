@@ -41,25 +41,42 @@ export const EASE = {
 const ease = (name, u) => (EASE[name] || EASE.inOut)(clamp(u, 0, 1));
 
 const CSS = `
-#cine{position:fixed;inset:0;z-index:36;pointer-events:none;display:none;overflow:hidden;font-family:var(--ui,system-ui,sans-serif)}
+/* the frame: scope bars (2.39:1, at most 13 % of the height each), --cbk = how far they are in (0..1, set per frame), --cbn = the bar height now */
+#cine{position:fixed;inset:0;z-index:36;pointer-events:none;display:none;overflow:hidden;font-family:var(--ui,system-ui,sans-serif);--cbh:clamp(24px,calc((100vh - 100vw / 2.39) / 2),13vh);--cbk:0;--cbn:calc(var(--cbh) * var(--cbk));--sub:clamp(14px,min(calc(8px + 1.1vw),4.6vh),26px)}
 #cine.on{display:block;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#cine .cb{position:absolute;left:0;right:0;height:12vh;background:#000;will-change:transform}
+#cine .cb{position:absolute;left:0;right:0;height:var(--cbh);background:#000;will-change:transform}
 #cine .cb.t{top:0;transform:translateY(-100%)}#cine .cb.b{bottom:0;transform:translateY(100%)}
+#cine .cb::after{content:'';position:absolute;left:0;right:0;height:18px;pointer-events:none}#cine .cb.t::after{top:100%;background:linear-gradient(rgba(0,0,0,.28),transparent)}#cine .cb.b::after{bottom:100%;background:linear-gradient(transparent,rgba(0,0,0,.28))}
 #cine .cf{position:absolute;inset:0;background:#000;opacity:0}
-#cine .cc{position:absolute;left:6%;right:6%;top:50%;transform:translateY(-50%);text-align:center;opacity:0;pointer-events:none}
-#cine .cc .t1{font-family:var(--disp,var(--ui,system-ui));font-size:clamp(34px,8.4vw,104px);font-weight:900;line-height:1;letter-spacing:.06em;color:#ffe9b0;text-shadow:0 3px 0 #000,0 0 38px rgba(255,200,90,.55);white-space:normal}
-#cine .cc .t2{margin-top:clamp(8px,1.6vh,16px);font-size:clamp(14px,2.3vw,24px);font-weight:800;letter-spacing:.08em;color:#f6ead0;text-shadow:0 2px 0 #000,0 0 14px rgba(0,0,0,.8)}
-#cine .cc.long .t1{font-size:clamp(26px,6vw,78px)}
+/* title / chapter cards: kicker (CHAPTER 3), title, a line under it between two rules that draw out as the card lands; a soft dark pool behind them so they read over a bright sky */
+#cine .cc{position:absolute;left:4%;right:4%;top:50%;transform:translateY(-50%);text-align:center;opacity:0;pointer-events:none;isolation:isolate;--ck:1}
+#cine .cc::before{content:'';position:absolute;left:50%;top:50%;width:min(1200px,118%);height:250%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(0,0,0,.46),rgba(0,0,0,.22) 58%,transparent);z-index:-1}
+#cine .cc .t0{display:none;margin-bottom:clamp(6px,1.4vh,14px);font-size:clamp(11px,min(1.35vw,3.2vh),17px);font-weight:800;letter-spacing:.42em;text-indent:.42em;color:rgba(255,240,214,.86);text-shadow:0 1px 0 #000,0 0 12px rgba(0,0,0,.9)}
+#cine .cc.kick .t0{display:block}
+#cine .cc .t1{font-family:var(--disp,var(--ui,system-ui));font-size:clamp(30px,min(7.2vw,15vh),100px);font-weight:900;line-height:1.02;letter-spacing:.06em;color:#ffe9b0;text-shadow:0 3px 0 #000,0 0 38px rgba(255,200,90,.55);white-space:normal;text-wrap:balance}
+#cine .cc .t2{display:flex;align-items:center;justify-content:center;gap:.9em;margin:clamp(8px,1.8vh,18px) auto 0;max-width:min(46em,92%);font-size:clamp(13px,min(1.7vw,3.9vh),22px);font-weight:700;letter-spacing:.1em;line-height:1.3;color:#f6ead0;text-shadow:0 2px 0 #000,0 0 14px rgba(0,0,0,.85);text-wrap:balance}
+#cine .cc .t2::before,#cine .cc .t2::after{content:'';flex:none;height:2px;width:calc(var(--ck) * clamp(18px,7vw,110px));background:linear-gradient(90deg,transparent,currentColor);opacity:.6}#cine .cc .t2::after{transform:scaleX(-1)}
+#cine .cc.low{top:auto;bottom:calc(var(--cbn) + max(10px,2.4vh) + var(--sab,0px) + var(--caph,0px) + 3.5vh)}   /* a low card sits on the subtitle (or the bar), never under it */
+#cine .cc.long .t1{font-size:clamp(24px,min(5.4vw,12vh),76px)}
 #cine .cc.victory .t1{color:#ffe14a;text-shadow:0 3px 0 #2a1600,0 6px 0 #8a4a00,0 0 46px rgba(255,210,60,.75)}
 #cine .cc.defeat .t1{color:#ff4a36;text-shadow:0 3px 0 #1a0000,0 6px 0 #4a0500,0 0 46px rgba(255,60,40,.75)}
 #cine .cc.time .t1{color:#ffb23c;text-shadow:0 3px 0 #1a0a00,0 6px 0 #5a2c00,0 0 46px rgba(255,160,50,.7)}
 #cine .cc.cosmic .t1{color:#f3ecff;letter-spacing:.14em;text-shadow:0 0 18px rgba(196,173,255,.95),0 0 60px rgba(140,110,255,.8)}
-#cine .cc.cosmic .t2{color:#d9ccff;letter-spacing:.16em}
+#cine .cc.cosmic .t2,#cine .cc.cosmic .t0{color:#d9ccff;letter-spacing:.16em}#cine .cc.cosmic::before{background:radial-gradient(closest-side,rgba(8,0,24,.5),rgba(8,0,24,.22) 58%,transparent)}
 #cine .cc.escape .t1{color:#fff1c8;text-shadow:0 3px 0 #2a1600,0 0 40px rgba(255,190,110,.9)}
 #cine .cc.bitter .t1{color:#ffc78a;text-shadow:0 3px 0 #1a0a00,0 6px 0 #4a2200,0 0 40px rgba(255,140,60,.6)}
-#cine .cs{position:absolute;left:8%;right:8%;bottom:calc(12vh + 14px + var(--sab,0px));text-align:center;font-size:clamp(14px,2.2vw,22px);font-weight:800;color:#f6ead0;text-shadow:0 2px 0 #000,0 0 10px #000;opacity:0}
-#cine .ck{position:absolute;right:calc(14px + var(--sar,0px));bottom:calc(10px + var(--sab,0px));font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,234,208,.75);text-shadow:0 1px 0 #000;opacity:0;transition:opacity .4s}
-#cine .ck.on{opacity:1}
+/* subtitles: one size everywhere (scales with the screen, never under 14 px), white on a soft dark box per line, the speaker's name in amber small caps, at most ~2 lines, just above the lower bar */
+#cine .cs{position:absolute;left:50%;bottom:calc(var(--cbn) + max(10px,2.4vh) + var(--sab,0px));transform:translateX(-50%);width:max-content;max-width:min(32em,90vw);text-align:center;font-size:var(--sub);font-weight:600;line-height:1.38;letter-spacing:.005em;color:#fff;opacity:0;text-wrap:balance;pointer-events:none}
+#cine .cs .ln{padding:.1em .5em .14em;background:rgba(5,7,11,.64);border-radius:.28em;-webkit-box-decoration-break:clone;box-decoration-break:clone;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+#cine .cs .who{display:inline-block;margin-right:.5em;color:#ffd36b;font-size:.72em;font-weight:800;letter-spacing:.14em;vertical-align:.1em}
+#cine .cs.big{font-size:calc(var(--sub) * 1.7);font-weight:900;letter-spacing:.2em}#cine .cs.big .ln{background:none;padding:0;text-shadow:0 2px 0 #000,0 0 18px rgba(0,0,0,.9)}
+#cine:not(.on) .cc,#cine:not(.on) .cs{transition:opacity .35s}
+/* skip: a small pill centred in the lower bar, the same words everywhere ("Press any key / Tap / Press any button to skip") */
+#cine .ck{position:absolute;right:calc(max(12px,1.6vw) + var(--sar,0px));bottom:calc(max(var(--cbn) / 2, 16px) + var(--sab,0px));transform:translateY(50%);display:flex;align-items:center;gap:.7em;padding:.5em .95em .5em 1.05em;border:1px solid rgba(246,234,208,.28);border-radius:99px;background:rgba(0,0,0,.42);font-size:clamp(10px,min(1vw,2.5vh),12.5px);font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:rgba(246,234,208,.8);opacity:0;transition:opacity .4s;pointer-events:none}
+#cine .ck::after{content:'';width:.5em;height:.5em;border:2px solid currentColor;border-left:0;border-bottom:0;transform:rotate(45deg);margin-left:-.2em}
+#cine .ck.on{opacity:1}@media (max-height:500px){#cine .ck{padding:.32em .75em .32em .85em;font-size:10px}}
+/* other overlays during a scene: the voice subtitles take the subtitle slot (above a scene caption when one is up); nothing else may sit over the picture */
+body.cine #vo-sub{bottom:calc(var(--cine-b,12vh) + max(10px,2.4vh) + var(--sab,0px) + var(--cine-cap,0px))}
 body.cine #hud,body.cine #touch,body.cine #feel,body.cine #tut,body.cine #chip-land,body.cine #chip-snd{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
 #end.bitter h2{color:#ffc78a;text-shadow:var(--ol),0 7px 0 #4a2200,0 0 46px rgba(255,150,60,.6)}
 `;
@@ -117,7 +134,8 @@ export class Cine {
       window.removeEventListener('keydown', this._key, true); if (d) d.root.removeEventListener('pointerdown', this._ptr);
       document.body.classList.remove('cine');
       if (d) { d.root.classList.remove('on'); d.skip.classList.remove('on'); d.card.style.opacity = 0; d.cap.style.opacity = 0; for (const b of d.bars) { b.style.transition = 'transform .5s'; b.style.transform = ''; }
-        d.fade.style.transition = 'opacity .7s'; d.fade.style.opacity = 0; d.root.style.display = Number(S.fade.a) > 0.02 ? 'block' : ''; setTimeout(() => { if (!this.active) d.root.style.display = ''; }, 750); }
+        d.fade.style.transition = 'opacity .7s'; d.fade.style.opacity = 0; d.root.style.display = 'block'; setTimeout(() => { if (!this.active) d.root.style.display = ''; }, 750); }   /* the bars slide out and the text fades (the root stays shown for that, without catching input) */
+      document.body.style.setProperty('--cine-cap', '0px'); this._ck = null;
       // hand the camera back softly, looking the way the scene last looked
       if (g.camera && this.pose.ok) { const c = g.camera; _a.subVectors(this.pose.look, this.pose.pos); if (Math.hypot(_a.x, _a.z) > 1e-6) g.camYaw = Math.atan2(_a.x, _a.z); }
       g.camCur = null; g.camSmooth = 0.9; g.keys = {};
@@ -244,24 +262,33 @@ export class Cine {
     if (this.dom) return;
     const st = document.createElement('style'); st.id = 'cine-css'; st.textContent = CSS; document.head.appendChild(st);
     const r = document.createElement('div'); r.id = 'cine'; r.setAttribute('aria-live', 'polite');
-    r.innerHTML = '<div class="cb t"></div><div class="cb b"></div><div class="cf"></div><div class="cc"><div class="t1"></div><div class="t2"></div></div><div class="cs"></div><div class="ck"></div>';
+    r.innerHTML = '<div class="cb t"></div><div class="cb b"></div><div class="cf"></div><div class="cc"><div class="t0"></div><div class="t1"></div><div class="t2"></div></div><div class="cs"></div><div class="ck"></div>';
     document.body.appendChild(r);
-    this.dom = { root: r, bars: [...r.querySelectorAll('.cb')], fade: r.querySelector('.cf'), card: r.querySelector('.cc'), t1: r.querySelector('.t1'), t2: r.querySelector('.t2'), cap: r.querySelector('.cs'), skip: r.querySelector('.ck') };
+    this.dom = { root: r, bars: [...r.querySelectorAll('.cb')], fade: r.querySelector('.cf'), card: r.querySelector('.cc'), t0: r.querySelector('.t0'), t1: r.querySelector('.t1'), t2: r.querySelector('.t2'), cap: r.querySelector('.cs'), skip: r.querySelector('.ck') };
   }
   overlay(S, rdt) {
     const d = this.dom, sh = this.shot(S), T = S.T;
     const bw = (sh && sh.bars !== undefined ? sh.bars : S.scene.letterbox !== false) ? 1 : 0; S.bars += (bw - S.bars) * (1 - Math.exp(-5 * rdt)); const bv = (1 - S.bars) * 100;
-    d.bars[0].style.transform = `translateY(${-bv.toFixed(1)}%)`; d.bars[1].style.transform = `translateY(${bv.toFixed(1)}%)`;
+    d.bars[0].style.transform = `translateY(${-bv.toFixed(1)}%)`; d.bars[1].style.transform = `translateY(${bv.toFixed(1)}%)`; d.root.style.setProperty('--cbk', S.bars.toFixed(3));
+    { const vk = innerWidth + 'x' + innerHeight; if (vk !== this._vk) { this._vk = vk; this._bh = d.bars[1].offsetHeight || 0; } const bh = Math.round(S.bars * this._bh); if (bh !== this._cb) { this._cb = bh; document.body.style.setProperty('--cine-b', bh + 'px'); } }   /* the voice subtitles (vo.js) sit above the lower bar too (bar height measured once per screen size) */
     const F = S.fade, fu = F.dur > 0 ? clamp((T - F.t0) / F.dur, 0, 1) : 1; F.a = lerp(F.from, F.to, ease('inOut', fu)); d.fade.style.opacity = F.a.toFixed(3); d.fade.style.background = F.col;
     for (const [c, el] of [[S.card, d.card], [S.cap, d.cap]]) {
       if (!c) { el.style.opacity = 0; continue; }
       const k = T - c.t0, fi = c.fin ?? 0.45, fo = c.fout ?? 0.6, a = k < 0 ? 0 : k < fi ? k / fi : k < fi + c.dur ? 1 : Math.max(0, 1 - (k - fi - c.dur) / fo);
-      el.style.opacity = a.toFixed(3); if (el === d.card) { const s = 1.12 - 0.12 * ease('expoOut', clamp(k / 0.9, 0, 1)); el.style.transform = `translateY(-50%) scale(${s.toFixed(4)})`; d.t1.style.letterSpacing = (0.04 + 0.05 * clamp(k / (fi + c.dur + fo), 0, 1)).toFixed(3) + 'em'; }
+      el.style.opacity = a.toFixed(3);
+      if (el === d.card) { const s = 1.1 - 0.1 * ease('expoOut', clamp(k / 0.9, 0, 1)); el.style.transform = `${c.low ? '' : 'translateY(-50%) '}scale(${s.toFixed(4)})`; d.t1.style.letterSpacing = (0.04 + 0.05 * clamp(k / (fi + c.dur + fo), 0, 1)).toFixed(3) + 'em';
+        el.style.setProperty('--ck', ease('expoOut', clamp((k - 0.15) / 0.9, 0, 1)).toFixed(3)); const u = clamp((k - 0.2) / 0.5, 0, 1); d.t2.style.opacity = d.t0.style.opacity = u.toFixed(3); d.t2.style.transform = `translateY(${((1 - ease('out', u)) * 8).toFixed(1)}px)`; }   /* the line under the title follows it in */
+      else { const r = c.fin > 0.1 ? 1 - ease('out', clamp(k / c.fin, 0, 1)) : 0; el.style.transform = `translate(-50%,${(r * 6).toFixed(1)}px)`; }   /* a subtitle rises a few pixels as it fades in */
     }
+    { const on = !!S.cap && Number(d.cap.style.opacity) > 0.02, vo = this._vo || (this._vo = document.getElementById('vo-sub')), vOn = !!(vo && vo.classList.contains('on')), key = (on ? d.cap.textContent : '') + '|' + (vOn ? vo.textContent : '');
+      if (key !== this._ck) { this._ck = key; const h = on ? d.cap.offsetHeight + 8 : 0, hv = vOn ? vo.offsetHeight + 8 : 0; document.body.style.setProperty('--cine-cap', h + 'px'); d.root.style.setProperty('--caph', h + hv + 'px'); } }   /* a low card clears both subtitles */   /* a voice subtitle during the scene stacks above the scene's own, never on it */
     if (S.scene.skippable !== false && S.real >= (S.scene.skipAfter ?? 1) && !d.skip.classList.contains('on')) { const g = this.g; if (g) d.skip.textContent = g.touchMode ? 'Tap to skip' : g.pad && g.pad.on ? 'Press any button to skip' : 'Press any key to skip'; /* STORY:pad the hint names the input in use when it shows */ d.skip.classList.add('on'); }
   }
-  card(ev) { const S = this.active; if (!S) return; { const vo = this.g && this.g.story && this.g.story.vo; if (vo && ev.title) vo.cue(ev.title); } /* STORY:voice */ if (this.g && this.g.audio) this.g.audio.play('cine_impact', null, null, 0.85); const d = this.dom; d.t1.textContent = ev.title || ''; d.t2.textContent = ev.sub || ''; d.t2.style.display = ev.sub ? '' : 'none'; d.card.className = 'cc ' + (ev.style || '') + ((ev.title || '').length > 13 ? ' long' : ''); d.card.style.top = ev.pos === 'low' ? '72%' : ev.pos === 'high' ? '28%' : '50%'; S.card = { t0: S.T, dur: ev.dur ?? 2.5, fin: ev.fin, fout: ev.fout }; }
-  caption(ev) { const S = this.active; if (!S) return; let said = 0; { const vo = this.g && this.g.story && this.g.story.vo; if (vo && ev.text) said = vo.cue(ev.text) || 0; } /* STORY:voice a recorded caption is said as it appears and stays up for as long as it is being said */ this.dom.cap.textContent = ev.text || ''; S.cap = { t0: S.T, dur: Math.max(ev.dur ?? 2.5, said ? said + 0.2 : 0), fin: 0.3, fout: 0.4 }; }
+  card(ev) { const S = this.active; if (!S) return; { const vo = this.g && this.g.story && this.g.story.vo; if (vo && ev.title) vo.cue(ev.title); } /* STORY:voice */ if (this.g && this.g.audio) this.g.audio.play('cine_impact', null, null, 0.85); const d = this.dom; let sub = ev.sub || '', kick = ev.kicker || ''; { const m = !kick && /^(CHAPTER\s+\w+)\s*[·:\-]\s*(.+)$/.exec(sub); if (m) { kick = m[1]; sub = m[2]; } }   /* 'CHAPTER 3 · THE CITY': the chapter number above the title, the act under it */
+    d.t0.textContent = kick; d.t1.textContent = ev.title || ''; d.t2.textContent = sub; d.t2.style.display = sub ? '' : 'none'; d.t2.style.opacity = d.t0.style.opacity = 0; d.card.className = 'cc ' + (ev.style || '') + ((ev.title || '').length > 13 ? ' long' : '') + (kick ? ' kick' : '') + (ev.pos === 'low' ? ' low' : ''); d.card.style.top = ev.pos === 'low' ? '' : ev.pos === 'high' ? '30%' : '50%'; S.card = { t0: S.T, dur: ev.dur ?? 2.5, fin: ev.fin, fout: ev.fout, low: ev.pos === 'low' }; }
+  caption(ev) { const S = this.active; if (!S) return; let said = 0; { const vo = this.g && this.g.story && this.g.story.vo; if (vo && ev.text) said = vo.cue(ev.text) || 0; } /* STORY:voice a recorded caption is said as it appears and stays up for as long as it is being said */ const was = S.cap && Number(this.dom.cap.style.opacity) > 0.5; this.setCap(ev.text || ''); S.cap = { t0: S.T, dur: Math.max(ev.dur ?? 2.5, said ? said + 0.2 : 0), fin: was ? 0.06 : 0.22, fout: 0.35 }; }   /* one caption straight after another: a cut, not a blink through black */
+  /** a subtitle line: 'SPEAKER: words' shows the speaker as a tag; a short all-caps word alone (a countdown) is shown big */
+  setCap(text) { const el = this.dom.cap, m = /^([A-Z][A-Z0-9 .'’&\-]{0,22}):\s+(.+)$/.exec(text), big = !m && text.length <= 8 && /^[A-Z0-9 !.]+$/.test(text); el.textContent = ''; el.classList.toggle('big', big); const ln = document.createElement('span'); ln.className = 'ln'; if (m) { const w = document.createElement('span'); w.className = 'who'; w.textContent = m[1]; ln.appendChild(w); } ln.appendChild(document.createTextNode(m ? m[2] : text)); el.appendChild(ln); }
   fadeTo(ev) { const S = this.active; if (!S) return; const F = S.fade; F.from = F.a; F.to = ev.alpha ?? (ev.to === null || ev.to === 'none' ? 0 : 1); F.t0 = S.T; F.dur = ev.dur ?? 0.5; if (ev.to && ev.to !== 'none') F.col = ev.to === 'black' ? '#000' : ev.to === 'white' ? '#fff' : ev.to; }
 }
 
