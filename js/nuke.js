@@ -88,7 +88,7 @@ void main() {
     if (abs(det) > 1e-10) { vec3 Nb = normalize(abs(det) * Nv - sign(det) * (dFdx(H) * r1 + dFdy(H) * r2)); N = normalize((vec4(Nb, 0.) * viewMatrix).xyz); } }
   float db = 0.16;
 #else
-  hg = vN * 0.7 + mix(n3(vQb * 2.3 + 5.), n3(vQa * 2.3), wa) * 0.3; float db = 0.3;   // phones: one octave of detail, no bump
+  hg = 0.5 + (vN * 0.7 + mix(n3(vQb * 2.3 + 5.), n3(vQa * 2.3), wa) * 0.3 - 0.5) * 0.65; float db = 0.3;   // phones: one octave of detail, no bump
 #endif
   // the light on the smoke: sun (wrapped: light soaks in) with the cloud's own shadow on the far side and in the creases, sky above / ground below, the fire under it
   float ao = mix(0.38, 1., smoothstep(0.12, 0.85, hg)), bulk = mix(0.42, 1., smoothstep(-0.35, 0.55, dot(normalize(vNw), uSunD)));
