@@ -15,4 +15,5 @@ run nuke    node nuke.js
 run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
 run seam    node seam.js
+run units   node units.js
 exit $fail

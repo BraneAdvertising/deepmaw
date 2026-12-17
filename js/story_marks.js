@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { KIND_LIST } from './kinds.js';
 import { EAT_MAX } from './monster.js';
+import { fmtDist } from './units.js';   /* the Units setting */
 
 export const MARK_COLS = ['#ffb400', '#35c8ea', '#ff6a5a', '#8fdc55', '#c79bff', '#ff8ad1'];
 const PER_GOAL = 3, MAX = 7, SCAN = 0.4;
@@ -79,7 +80,7 @@ export class Marks {
         const flat = Math.abs(dy) * hx > Math.abs(dx) * hy; const ox = sx, oy = sy; for (let n = 1; n < 9; n++) { let hit = false; for (let q = 0; q < used.length; q += 2) if (Math.abs(used[q] - sx) < 46 && Math.abs(used[q + 1] - sy) < 40) { hit = true; break; } if (!hit) break; const st = (n % 2 ? 1 : -1) * Math.ceil(n / 2); if (flat) sx = Math.min(W - mx, Math.max(mx, ox + st * 50)); else sy = Math.min(H - bot, Math.max(top, oy + st * 44)); }
         used.push(sx, sy);
       }
-      const cls = 'smk' + (off ? ' off' : '') + (t.dim ? ' dim' : '') + (t.opt ? ' opt' : ''), txt = t.label || (metres && (off || t.d > 12 * P.R + 20) ? `${t.d < 950 ? Math.round(t.d) + ' m' : (t.d / 1000).toFixed(1) + ' km'}` : '');
+      const cls = 'smk' + (off ? ' off' : '') + (t.dim ? ' dim' : '') + (t.opt ? ' opt' : ''), txt = t.label || (metres && (off || t.d > 12 * P.R + 20) ? fmtDist(t.d) : '');
       if (p.col !== t.col) { p.col = t.col; p.d.firstChild.outerHTML = PIN(t.col); }
       if (p.cls !== cls) { p.cls = cls; p.d.className = cls; }
       if (p.txt !== txt) { p.txt = txt; p.d.lastChild.textContent = txt; }

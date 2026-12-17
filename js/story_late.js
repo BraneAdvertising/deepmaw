@@ -6,6 +6,7 @@
    Size goals latch: after a re-base R drops back to the new tier's start size, so "grow to X" is read from the tier as well as from R.
    Story (js/story.js) creates a LateEarth for these chapters and calls begin / tick / outro / dispose. */
 import { dispH, fmtDispLen, TIERS } from './scale.js';
+import { ulen } from './units.js';   /* the Units setting */
 import { rToMass, massToR } from './util.js';
 
 const LATE_IDS = ['titans', 'isles', 'world'];
@@ -18,7 +19,7 @@ export const heroKills = (g) => { const P = g.player; if (!P) return 0; let n = 
 
 /** "grow to <height>": done while the hero stands at R in tier t, or once the game has moved past tier t (latched) */
 function sizeGoal(id, R, t, text) {
-  return { id, text: text || `Grow to ${hgt(R, t)}`, fn: (st) => {
+  return { id, get text() { return typeof text === 'function' ? text() : text || `Grow to ${hgt(R, t)}`; }, fn: (st) => {   /* worded at display time (the Units setting) */
     const g = st.g, P = g.player, L = st.late, key = 'sz_' + id; if (!P) return { ok: false, txt: '' };
     if ((L && L.got[key]) || (g.tier > t && (!L || L.since > 0.8))) { if (L) L.got[key] = true; return { ok: true, txt: '' }; }   /* a moment after the re-base, so the closing scene does not start in the swap frame */
     if (g.tier > t) return { ok: false, txt: '' };
@@ -35,19 +36,19 @@ const leaveGoal = { id: 'leave', text: 'Step off the Earth', fn: (st) => { const
 export const LATE = {
   titans: {
     cfg: { startR: 30, mood: 'sunset', military: true, reach: 'planet', startIn: 'shore', entrance: { hero: 'stand', rivals: { type: 'stand', at: 'shore', dur: 'keep' } } /* ENTRANCE: chapter 8 ended on the quay; the newborns come from the zoo and the sewers, not from the sea: all three stand on the shore (the rivals' cut-scene introduces them) */, rivals: [{ pal: 'gormaul', diff: 'normal', size: 0.82, growth: 1.25 }, { pal: 'skritch', diff: 'normal', size: 0.79, growth: 1.35 }] },
-    goals: [sizeGoal('size', 120, 0, 'Grow to 276 m and outgrow the city'), swallowBonus],
+    goals: [sizeGoal('size', 120, 0, () => `Grow to ${ulen(276, '276 m')} and outgrow the city`), swallowBonus],
     tip: 'GORMAUL and SKRITCH grow as fast as you do. Eat the city before they do, and never let one of them grow a third bigger than you.',
     done: 'The city is a toy now. Out on the sea there are more of them.',
   },
   isles: {
     cfg: { startTier: 1, reach: 'planet', mood: 'day', military: false, entrance: 'wade' /* ENTRANCE: through the sea between the isles (the rivals too, each a little later) */, rivals: [{ pal: 'gormaul', diff: 'normal', growth: 1.15 }, { pal: 'skritch', diff: 'normal', growth: 1.2 }] },
-    goals: [sizeGoal('isles', 30, 1, `Grow to ${fmtDispLen(TIERS[1].dispH1)}: outgrow the ISLES`), sizeGoal('arch', 30, 2, `Grow to ${fmtDispLen(TIERS[2].dispH1)}: outgrow the ARCHIPELAGO`), swallowBonus],
+    goals: [sizeGoal('isles', 30, 1, () => `Grow to ${fmtDispLen(TIERS[1].dispH1)}: outgrow the ISLES`), sizeGoal('arch', 30, 2, () => `Grow to ${fmtDispLen(TIERS[2].dispH1)}: outgrow the ARCHIPELAGO`), swallowBonus],
     tip: 'Whole cities are a bite now, then whole islands. The rivals follow you up. Outgrow the sea twice.',
     done: 'The lands are crumbs. The Earth is starting to feel small.',
   },
   world: {
     cfg: { startTier: 3, reach: 'cosmos', mood: 'day', military: false, atomicKill: true, entrance: 'wade', rivals: [{ pal: 'gormaul', diff: 'hard', growth: 1.1 }, { pal: 'skritch', diff: 'normal', growth: 1.15 }] },
-    goals: [killGoal, sizeGoal('size', 30, 3, `Grow to ${fmtDispLen(TIERS[3].dispH1)}: the Earth curls under your feet`), leaveGoal],
+    goals: [killGoal, sizeGoal('size', 30, 3, () => `Grow to ${fmtDispLen(TIERS[3].dispH1)}: the Earth curls under your feet`), leaveGoal],
     tip: 'Only two of you can leave the Earth. Knock a rival down, then swallow it or hit it with a fully charged atomic breath, and grow until the world is a ball under your feet.',
     done: 'Two monsters left the Earth. Only one of them will come back.',
   },

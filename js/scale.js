@@ -1,6 +1,7 @@
 // THE SCALE LADDER: tier table (+ display-size mapping + unit formatting) and TierRuntime (pregen, trigger, cinematic, swap/rebase, rival rebasing).
 // Each tier is the same game replayed at a new scale: local R stays in ~[1.4, 30]; at rAsc the world is replaced by the next tier's world and R drops to rStart.
 // Only the displayed (logical) size keeps growing: dispH(R, tier). The tierDef contract is documented in js/tiers/README.md.
+import { UNITS, fmtImpLen } from './units.js';   /* the Units setting */
 import * as THREE from 'three';
 import { TIERS } from './tiers/index.js';
 import { BEND } from './bend.js';
@@ -37,7 +38,8 @@ const grp = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','
 const sig = (v) => (v < 10 ? v.toFixed(1) : v < 100 ? v.toFixed(0) : grp(v));
 /** format a displayed length (metres) with natural units: m, km, million km, AU, light-years, million/billion ly, the observable universe */
 export function fmtDispLen(h) {
-  if (!(h > 0)) return '0 m';
+  if (UNITS.imperial && h > 0) { const t = fmtImpLen(h); if (t) return t; }   /* js/units.js: Imperial up to 0.3 AU, then AU / light-years as below */
+  if (!(h > 0)) return UNITS.imperial ? '0 ft' : '0 m';
   if (h < 0.01) return Math.max(1, Math.round(h * 1000)) + ' mm';
   if (h < 1) return Math.round(h * 100) + ' cm';
   if (h < 10) return h.toFixed(1) + ' m';

@@ -71,12 +71,15 @@ export function poseKaiju(S, c, M, st, dt) {
   let vt = 0; const yw = g.rotation.y; if (S.yw !== undefined && dt > 0) { let dy = yw - S.yw; dy -= Math.round(dy / TAU) * TAU; vt = Math.min(4, Math.abs(dy) / dt * ((S.shift || 0) + 0.6 * ri.legL)); } S.yw = yw;   /* turning on the spot: the hips swing round the body's centre (ahead of them, see Slot.shift), so the legs step */
   S.vt = damp(S.vt || 0, vt * up * (1 - swim), 6, dt); v = Math.hypot(v, S.vt);
   S.v = damp(S.v || 0, v, 8, dt);
-  // stance: a share d of the cycle in which the planted foot sweeps back at the body's speed (linear for a light body; sinusoidal for a heavy one, whose body
-  // Monster.update slows as a foot lands at st.phase = 0, pi and drives forward mid-stance). A fast small body takes longer strides instead of a blur of steps.
-  const duty = 0.6 - 0.1 * heavy, CAP = 2.6 * TAU * 1.2, Amax = (quad ? 24 : 30) * (1 - 0.12 * heavy);
-  let A = Amax * clamp(Math.max(amp, S.vt * 0.8), 0, 1) * up * (1 - air) * (1 - swim); if (A > 1 && S.v > 0) A = Math.max(A, Math.min(42, Math.asin(clamp(TAU * duty * S.v / CAP / (2 * ri.legK), 0, 0.67)) / D2R));
-  const Sl = Math.max(0.14 * ri.legK, 2 * ri.legK * Math.sin(Math.max(A, 4) * D2R));
-  let rate = Math.max(TAU * duty * S.v / Sl, amp > 0.25 ? 0.6 * (st.stride || 0) : 0);
+  // cadence: the procedural stride rate (Monster.update a.stride: about 1.4 R per step for a heavy body, slowing as it grows) is the slow, heavy walk
+  // that sells the size; a light body may step up to twice as often where its feet would otherwise skate far. The stance (a share duty of the cycle,
+  // in which the planted foot sweeps back at the body's speed: linear for a light body, sinusoidal for a heavy one, whose body Monster.update slows as
+  // a foot lands at st.phase = 0, pi) covers the ground with a long stride (up to Acap of hip swing) and a slow swing; past that the foot slips a little.
+  const duty = 0.6 - 0.1 * heavy, Amax = (quad ? 24 : 30) * (1 - 0.12 * heavy), Acap = quad ? 42 : 46, reach = (a) => 2 * ri.legK * Math.sin(a * D2R);
+  let A = Amax * clamp(Math.max(amp, S.vt * 0.8), 0, 1) * up * (1 - air) * (1 - swim);
+  const base = st.stride > 0 ? st.stride : 0; let rate = base;
+  if (S.v > 0 && A > 1) { const lock = TAU * duty * S.v / reach(Acap); rate = base > 0 ? clamp(lock, base, base * (2 - clamp(heavy, 0, 1))) : lock; A = Math.max(A, Math.min(Acap, Math.asin(clamp(TAU * duty * S.v / Math.max(rate, 1e-3) / (2 * ri.legK), 0, 0.99)) / D2R)); }
+  S.cad = rate;   /* tests: the cadence in rad/s (two steps per cycle) */
   if (swim > 0.01) rate = rate * (1 - swim) + swim * (2.2 + 2.4 * clamp(S.v, 0, 2));
   if (flail) rate = 2.6 * TAU;
   rate = Math.min(rate, 2.6 * TAU * 1.2); S.ph = (S.ph === undefined ? st.phase || 0 : S.ph) + rate * dt; if (S.ph > 1e4) S.ph -= 2 * TAU * 1000; st.phase = S.ph;
@@ -138,14 +141,14 @@ export function poseKaiju(S, c, M, st, dt) {
   const hy = c.hipY, imp = Math.pow(Math.max(0, Math.cos(2 * ph)), 3) * amp * heavy;
   const rear = quad ? roar * (sp === 'gormaul' ? 24 : 12) * up : 0;
   B.hips.position.y = hy * (1 - 0.2 * crouch - 0.06 * Math.max(S.nk, S.fire)) - 0.04 * hv * up + (quad ? 0 : 0.02 * air);
-  B.hips.rotation.set(D2R * (2.5 * amp - rear + 4 * S.dash), 0, sA * 0.05 * amp * (1 + heavy) + (hv * 0.04 + hv * amp * 0.08 * Math.max(0, sA)) * up);
+  B.hips.rotation.set(D2R * (2.5 * amp - rear + 4 * S.dash), 0, sA * 0.05 * amp * (1 + 1.6 * heavy) + (hv * 0.04 + hv * amp * 0.08 * Math.max(0, sA)) * up);
   // ground contact: the lower foot rests on the ground (the stride, crouch and roar poses move the body, not the planted foot)
   const gnd = up * (1 - air) * (1 - swim); if (gnd > 0.01 && B.foot_L && B.foot_R) {
     c.scene.updateMatrixWorld(true); _inv.copy(c.scene.matrixWorld).invert();
     const yl = _a.setFromMatrixPosition(B.foot_L.matrixWorld).applyMatrix4(_inv).y, yr = _a.setFromMatrixPosition(B.foot_R.matrixWorld).applyMatrix4(_inv).y;
     B.hips.position.y += clamp(ri.footY0 - Math.min(yl, yr), -0.5 * hy, 0.5 * hy) * gnd;
   }
-  B.hips.position.y += -imp * 0.05 + Math.sin(t * 1.4) * 0.012 * idle;   /* the weight landing on a heavy step, breathing */
+  B.hips.position.y += -imp * 0.075 + Math.sin(t * 1.4) * 0.012 * idle;   /* the weight landing on a heavy step, breathing */
 
   // ---------------- spine: lean, roar arch, flinch, twist into the turn, breathing; a swimmer undulates
   let bend = (4 * amp + 6 * breath + 8 * hv - 14 * roar * (quad ? 0.3 : 1) - 12 * wind + 10 * S.dash + 8 * S.fire - 6 * S.nk - 10 * hit) * up + e * 10 + (quad && roar ? rear * 0.2 : 0);

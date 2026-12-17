@@ -15,6 +15,7 @@ import { Fort } from './fort.js';   /* STORY:military */
 import { Fission } from './story_fission.js';   /* STORY:atomic */
 import { Deep } from './story_deep.js';   /* STORY:water chapter 7 */
 import { Marks } from './story_marks.js';   /* objective markers */
+import { ulen, fmtDist, UNITS } from './units.js';   /* the Units setting: lengths in objective texts */
 
 const KEY = 'dm_story';
 const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
@@ -36,7 +37,7 @@ function exitDir(g, how) {
 export const CHAPTERS = [
   { id: 'spawn', n: 1, act: 'ACT I · THE SHALLOWS', title: 'SPAWN', sub: 'Something new is in the water.', ready: true,
     cfg: { startR: 0.1, mood: 'day', military: false, entrance: { hero: 'rise', hold: 'story-prologue' } },   /* ENTRANCE: it really does come out of the sea, at the newsreel's last line */
-    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25, test: isSea }, { id: 'size', text: 'Grow to 70 cm', R: 0.3 }],
+    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25, test: isSea }, { id: 'size', get text() { return 'Grow to ' + ulen(0.7, '70 cm'); }, R: 0.3 }],
     tip: 'Touch what is smaller than you to eat it. Crabs pinch, jellyfish sting, big fish bite.',
     done: 'The crabs will remember you.' },
   { id: 'beach', n: 2, act: 'ACT I · THE SHALLOWS', title: 'BEACH BULLY', sub: 'Up the sand, where the dogs are.', ready: true,
@@ -46,36 +47,36 @@ export const CHAPTERS = [
     done: 'Somebody called the police about "a thing on the beach".', exit: 'inland' },   /* the closing shot walks up into the town, where chapter 3 begins */
   { id: 'wanted', n: 3, act: 'ACT II · HIDE', title: 'MOST WANTED', sub: 'The police are looking for you.', ready: true,
     cfg: { startR: 0.76, mood: 'night', military: false, police: true, startIn: 'city', entrance: 'stride' },   /* ENTRANCE: chapter 2 closed walking up into the town: it walks onto its street corner */
-    goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', text: 'Grow to 3.7 m', R: 1.6 },
+    goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', get text() { return 'Grow to ' + ulen(3.7, '3.7 m'); }, R: 1.6 },
       { id: 'shake', text: 'Lose the police', last: true, mk: (st) => (st.police && othersMet(st, 'shake') ? [st.police.exitMark()] : []), fn: (st) => { const p = st.police, clear = !!p && p.heat <= 0; return { ok: clear, txt: p ? (clear ? 'clear' : 'wanted') : '' }; } }],   /* a state, not a deed: the chapter ends when the other goals are met while nobody is looking for you */
-    alt: { id: 'big', text: 'or outgrow them: 6.8 m', R: 2.96 },   /* the other way out: too big to arrest (cars, cruisers included, are food from 6.4 m) */
+    alt: { id: 'big', get text() { return 'or outgrow them: ' + ulen(6.8, '6.8 m'); }, R: 2.96 },   /* the other way out: too big to arrest (cars, cruisers included, are food from 6.4 m) */
     tip: 'Out of their sight, slip out of the search area on the map and the heat clears. Or grow until they cannot stop you.',
     done: 'The papers call it "the Harbor Beast". The army is reading the papers.' },
   { id: 'mercy', n: 4, act: 'ACT II · HIDE', title: 'ST. MERCY', sub: 'Visiting hours are over.', ready: true,   /* STORY:hospital (js/story_hospital.js) */
     cfg: { startR: 1.6, mood: 'night', military: false, police: true, hospital: true, entrance: 'stand' },   /* ENTRANCE: lurking across the street; the card shows the hospital first */
     goals: [{ id: 'staff', text: 'Eat hospital staff', mk: (st) => (st.hosp ? st.hosp.marks('staff') : []), fn: (st) => (st.hosp ? st.hosp.goal('staff') : { ok: false, txt: '' }) }, { id: 'pats', text: 'Eat patients', mk: (st) => (st.hosp ? st.hosp.marks('pats') : []), fn: (st) => (st.hosp ? st.hosp.goal('pats') : { ok: false, txt: '' }) },
-      { id: 'empty', text: 'Empty the hospital', mk: (st) => (st.hosp ? st.hosp.marks('empty') : []), fn: (st) => (st.hosp ? st.hosp.goal('empty') : { ok: false, txt: '' }) }, { id: 'size', text: 'Grow to 7 m', R: 3 }, { id: 'medic', text: 'Eat a paramedic (bonus)', n: 1, test: (k) => !!k && k.name === 'Paramedic', optional: true }],
+      { id: 'empty', text: 'Empty the hospital', mk: (st) => (st.hosp ? st.hosp.marks('empty') : []), fn: (st) => (st.hosp ? st.hosp.goal('empty') : { ok: false, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(7, '7 m'); }, R: 3 }, { id: 'medic', text: 'Eat a paramedic (bonus)', n: 1, test: (k) => !!k && k.name === 'Paramedic', optional: true }],
     tip: 'Staff run for the exits or hide in the corners. Security calls the police. Leave nobody inside.',
     done: 'St. Mercy is closed. By morning there are soldiers on every bridge.', exit: 'sea' },   /* the closing shot heads for the shore, where chapter 5 begins */
   { id: 'cordon', n: 5, act: 'ACT III · THE MILITARY', title: 'CONTAINMENT', sub: 'They have drawn a line around the city.', ready: true,   /* STORY:military (js/military.js) */
     cfg: { startR: 3, mood: 'day', military: true, startIn: 'shore', entrance: 'wade' }, make: (g, st) => new Cordon(g, st),   /* ENTRANCE: chapter 4 closed heading for the water: it comes out of the surf where the cordon is drawn */
     goals: [{ id: 'rb', text: 'Smash roadblocks', mk: (st) => (st.sys && st.sys.blocks ? st.sys.blocks.filter((b) => !b.broken).map((b) => ({ x: b.x, y: b.y, z: b.z, h: 4, near: 6 })) : []), fn: (st) => { const s = st.sys, n = s ? s.brokenN : 0; return { ok: n >= 3, txt: `${Math.min(3, n)}/3` }; } },
       { id: 'sold', text: 'Eat soldiers', n: 12, test: isSoldier }, { id: 'armor', text: 'Eat an army vehicle (bonus)', n: 1, test: isArmor, optional: true },
-      { id: 'out', text: 'Break out of the cordon', mk: (st) => (st.sys && st.sys.exitMark ? [st.sys.exitMark()] : []), fn: (st) => { const s = st.sys; if (!s) return { ok: false, txt: '' }; const d = Math.round(s.RC - s.dist()); return { ok: s.out, txt: s.out ? 'out' : d > 0 ? `${d} m` : 'on the line' }; } },
-      { id: 'size', text: 'Grow to 18 m', R: 8 }],
+      { id: 'out', text: 'Break out of the cordon', mk: (st) => (st.sys && st.sys.exitMark ? [st.sys.exitMark()] : []), fn: (st) => { const s = st.sys; if (!s) return { ok: false, txt: '' }; const d = Math.round(s.RC - s.dist()); return { ok: s.out, txt: s.out ? 'out' : d > 0 ? fmtDist(d) : 'on the line' }; } },
+      { id: 'size', get text() { return 'Grow to ' + ulen(18, '18 m'); }, R: 8 }],
     tip: 'Soldiers fire in bursts and radio what they see. Smash through the checkpoints on the red line, and grow: the tanks come once you are big enough to scare them.',
     done: 'The cordon is broken. The army falls back to Fort Calder.' },
   { id: 'fort', n: 6, act: 'ACT III · THE MILITARY', title: 'FORT CALDER', sub: 'Destroy the base before it destroys you.', ready: true,   /* STORY:military (js/fort.js) */
     cfg: { startR: 8, mood: 'sunset', military: true, startIn: 'shore', entrance: 'stand' }, make: (g, st) => new Fort(g, st),   /* chapter 5 ended on land: no rising from the sea */
     goals: [{ id: 'radar', text: 'Knock out the radar', mk: (st) => Fort.marks(st, 'radar'), fn: (st) => Fort.goal(st, 'radar') }, { id: 'fuel', text: 'Blow up the fuel depot', mk: (st) => Fort.marks(st, 'fuel'), fn: (st) => Fort.goal(st, 'fuel') },
       { id: 'barracks', text: 'Flatten the barracks', mk: (st) => Fort.marks(st, 'barracks'), fn: (st) => Fort.goal(st, 'barracks') }, { id: 'hangar', text: 'Wreck the hangars', mk: (st) => Fort.marks(st, 'hangar'), fn: (st) => Fort.goal(st, 'hangar') },
-      { id: 'size', text: 'Grow to 46 m', R: 20 },
+      { id: 'size', get text() { return 'Grow to ' + ulen(46, '46 m'); }, R: 20 },
       { id: 'sea', text: 'Retreat to the sea', last: true, when: (st) => !!(st.sys && st.sys.revealed), mk: (st) => Fort.seaMark(st), fn: (st) => Fort.goal(st, 'sea') }],   /* appears once Hangar 9 has opened: the chapter ends in the water, where chapter 7 begins */
     tip: 'Fort Calder: smash the radar, the fuel tanks, the barracks and the hangars. Grow in the city around it. Leave Hangar 9 alone; nothing you have can open it.',
     done: 'The sea had made it. The sea would hide it.' },
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: true,   /* STORY:water */
     cfg: { startR: 20, mood: 'sunset', military: false, deep: true, entrance: 'rise' /* ENTRANCE: chapter 6 ended with the retreat into the sea: it surfaces */, rivals: [{ pal: 'ferrox', diff: 'hard', size: 1.85, growth: 0.1 }] },
-    goals: [{ id: 'ambush', text: 'Ambush prey from below', mk: (st) => (st.deep ? st.deep.prey.filter((e) => e.alive && !e.abs).map((e) => ({ e, x: e.x, y: e.y, z: e.z, h: (e.k.size || 6) * (e.s || 1) })) : []), fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, mk: mkRivals, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', text: 'Grow to 70 m', R: 30 }],
+    goals: [{ id: 'ambush', text: 'Ambush prey from below', mk: (st) => (st.deep ? st.deep.prey.filter((e) => e.alive && !e.abs).map((e) => ({ e, x: e.x, y: e.y, z: e.z, h: (e.k.size || 6) * (e.s || 1) })) : []), fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, mk: mkRivals, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(70, '70 m'); }, R: 30 }],
     alt: { id: 'big', text: 'or outgrow the machine', fn: (st) => { const h = st.deep && st.deep.h, P = st.g.player; if (!h || !P) return { ok: false, v: 0 }; return { ok: !h.alive || P.R >= h.R, v: h.alive ? P.R / h.R : 1 }; } },   /* the other way out: once you are its size it cannot hunt you (and it is never swallowed here: the chapter ends first) */
     tip: 'Swim out and dive (C, D-pad down, or DIVE). With your head under the surface nothing sees you. Bite from below to burst out and snatch boats and whales.',
     done: 'The machine stands in the harbour, waiting. So are you.' },
@@ -151,7 +152,7 @@ export class Story {
   static prewarm(g) { try { const id = g.cfg && g.cfg.story, c = id ? chapter(id).cfg : null; Cosmic.prewarm(g, !!(c && c.cosmic)); } catch (e) { console.error('story prewarm', e); } }   /* STORY:cosmic */
   // ------------------------------------------------------------------ start: prologue (chapter 1, first time or always?) + title card
   begin() {
-    const g = this.g; if (!this.vo) { try { this.vo = new Vo(g, 'c' + this.ch.n, this.ch.goals.map((x) => x.text)); this.vg = {}; } catch (e) { console.error('voice', e); } }   /* STORY:voice */ if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity(); else if (this.ch.cfg && this.ch.cfg.startIn === 'shore') this.startOnShore(); if (this.ch.make && !this.sys) { try { this.sys = this.ch.make(g, this); } catch (e) { console.error('story sys', e); } }   /* STORY:military: a chapter's own system (Cordon, Fort) */
+    const g = this.g; if (!this.vo) { try { { const imp = UNITS.imperial; UNITS.imperial = false; const gt = this.ch.goals.map((x) => x.text); UNITS.imperial = imp; this.vo = new Vo(g, 'c' + this.ch.n, gt); }   /* the recorded lines are matched on the metric wording */ this.vg = {}; } catch (e) { console.error('voice', e); } }   /* STORY:voice */ if (this.ch.cfg && this.ch.cfg.startIn === 'city') this.startInCity(); else if (this.ch.cfg && this.ch.cfg.startIn === 'shore') this.startOnShore(); if (this.ch.make && !this.sys) { try { this.sys = this.ch.make(g, this); } catch (e) { console.error('story sys', e); } }   /* STORY:military: a chapter's own system (Cordon, Fort) */
     if (this.ch.cfg && this.ch.cfg.cosmic && !this.cosmic) { try { this.cosmic = new Cosmic(g, this); } catch (e) { console.error('cosmic', e); } }   /* STORY:cosmic */
     if (this.ch.cfg && this.ch.cfg.police && !this.police) { try { this.police = new Police(g, { night: g.cfg.mood === 'night', heat: 1, firstCall: 16 }); } catch (e) { console.error('police', e); } }
     if (this.ch.cfg && this.ch.cfg.hospital && !this.hosp) { try { this.hosp = new Hospital(g, this); } catch (e) { console.error('hospital', e); } }   /* STORY:hospital */

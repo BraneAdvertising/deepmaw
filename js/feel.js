@@ -17,6 +17,7 @@
 // ======================================================================
 import * as MON from './monster.js';
 import { clamp, massToR, fmtSize, fmtTime, SIZE, skR, skU } from './util.js';
+import { UNITS, fmtImpLen } from './units.js';   /* the Units setting */
 
 export const FLAGS = {
   cadence: true,    // 1. layered milestone feedback + toast director (queue, merge, rate cap)
@@ -60,7 +61,7 @@ const PENT = [0, 2, 4, 7, 9];
 const CHAIN = ['SMASH!', 'WRECKING SPREE', 'RAMPAGE!', 'DEVASTATION!', 'CATACLYSM!', 'EXTINCTION EVENT'];
 // real-world references by height (m): [height, name]
 const REFS = [[0.03, 'a ladybird'], [0.1, 'a mouse'], [0.25, 'a cat'], [0.6, 'a toddler'], [1.7, 'a person'], [3, 'a bus'], [8, 'a house'], [15, 'a tree'], [30, 'a church'], [60, 'a ship'], [100, 'a radio tower'], [200, 'a big ship'], [330, 'the Eiffel Tower']];
-const len0 = (m) => (m < 0.01 ? Math.max(1, Math.round(m * 1000)) + ' mm' : m < 1 ? Math.round(m * 100) + ' cm' : m < 10 ? m.toFixed(1) + ' m' : m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km');
+const len0 = (m) => (UNITS.imperial ? fmtImpLen(m) : m < 0.01 ? Math.max(1, Math.round(m * 1000)) + ' mm' : m < 1 ? Math.round(m * 100) + ' cm' : m < 10 ? m.toFixed(1) + ' m' : m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km');
 const len = (m) => (SIZE.h && SIZE.fmt ? SIZE.fmt(m) : len0(m)); // ---- SCALE ---- tier worlds show displayed sizes (km / AU / light-years)
 const titleCase = (s) => s.toLowerCase().replace(/(^|\s)([a-z])/g, (a, b, c) => b + c.toUpperCase()).replace(/\b(Ii|Iii)\b/g, (x) => x.toUpperCase());
 const $ = (id) => document.getElementById(id);
@@ -425,6 +426,7 @@ class Feel {
       hh.textContent = ''; this.hhNode = document.createTextNode(''); hh.appendChild(this.hhNode); this.hhX = document.createElement('small'); this.hhX.className = 'f-mult'; hh.appendChild(this.hhX);
       const pan = $('h-size'), eat = $('h-eat'); if (pan) { this.cmpEl = document.createElement('div'); this.cmpEl.id = 'f-cmp'; if (eat && eat.parentNode === pan) pan.insertBefore(this.cmpEl, eat.nextSibling); else pan.appendChild(this.cmpEl); this.digEl = document.createElement('div'); this.digEl.id = 'f-dig'; this.digEl.innerHTML = '<u></u><s><i></i></s>'; this.digU = this.digEl.firstChild; this.digI = this.digEl.lastChild.firstChild; pan.appendChild(this.digEl); }
     }
+    if (this.uv !== UNITS.v) { this.uv = UNITS.v; this.rdPrev = -1; this.dgMT = -1; this.hhTxt = null; }   /* the Units setting changed: write the texts again */
     const Rd = this.Rd; // text only when the displayed radius moved by > 0.15 % (no string work in the steady state)
     if (!(Math.abs(Rd - this.rdPrev) < 0.0015 * Rd)) {
       this.rdPrev = Rd; const txt = fmtSize(Rd); if (txt !== this.hhTxt) { this.hhTxt = txt; this.hhNode.nodeValue = txt; }
