@@ -86,6 +86,7 @@ function rotorSound(audio) {
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8;
     const chop = c.createGain(); chop.gain.value = 0.55; const lfo = c.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 12.5; const lfoG = c.createGain(); lfoG.gain.value = 0.45; lfo.connect(lfoG); lfoG.connect(chop.gain);
     const vol = c.createGain(); vol.gain.value = 0; src.connect(lp); lp.connect(chop); chop.connect(vol); vol.connect(out); src.start(); lfo.start();
+    if (audio.regLoop) audio.regLoop('evac', [src, lfo], vol, { nodes: [vol, chop, lp, lfoG] });   /* LOOPS: a session reset or the title screen stops it even if the rescue was never disposed */
     return { set(v) { try { vol.gain.setTargetAtTime(clamp(v, 0, 1) * 0.9, c.currentTime, 0.15); } catch (e) { /* closed */ } }, stop() { try { const t = c.currentTime; vol.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.2); lfo.stop(t + 1.2); } catch (e) { /* stopped */ } } };
   } catch (e) { return null; }
 }

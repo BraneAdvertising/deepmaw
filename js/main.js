@@ -44,6 +44,7 @@ function progress(p, t) { $('l-bar').firstElementChild.style.width = (p * 100).t
 function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold the breath button to') : t; } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }
 
 async function toMenu() { { const so = document.getElementById('story-obj'); if (so) so.style.display = 'none'; }
+  if (audio.stopLoops) audio.stopLoops();   /* LOOPS (audioloops.js): the game's loops end with the game, not when the title world has been built */
   netAfterMatch();
   busy = true; hud.showHud(false); $('pause').classList.add('hidden'); $('end').classList.add('hidden'); showLoading(true); progress(0, 'Loading…');
   attractCfg = { mode: 'duel', seed: params.get('seed') ? +params.get('seed') : 1 + Math.floor(Math.random() * 999999), mood: 'sunset', size: 1, density: 1, timer: 480, military: true, startR: 1.1, growth: 1, hero: 'deepmaw', attract: true, rivals: [{ pal: 'gormaul', diff: 'normal' }] };

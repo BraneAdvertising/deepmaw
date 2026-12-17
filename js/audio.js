@@ -11,6 +11,7 @@
 // B changes the character of a sound, not just its level: lower pitch, longer decay, more sub and more hall.
 import { MusicEngine } from './music.js';
 import { BANK } from './sndbank.js';
+import { LOOPS } from './audioloops.js';
 const SFX_LV = 0.36, SUB_LV = 0.52, MUS_LV = 0.11, STING_LV = 0.5, BIG_LV = 0.62;   // mix: effects, sub-bass, the looping score, a one-off stinger
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -192,13 +193,14 @@ export class GameAudio {
   /** the city's air-raid siren: ONE looped source at (x, z) (its radio tower). on = false (tower eaten / no alarm yet) fades it out. */
   airraid(on, x, z) {
     const c = this.ctx, S = this.smp; if (!c || !S || !S.airraid) return;
-    if (!this.airL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.airraid; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.airL = g; }
-    const v = on && !this.muted ? 0.34 / (1 + Math.pow(Math.hypot(x - this.cam.x, z - this.cam.z) / (260 + 25 * this.cam.R), 1.5)) : 0; this.airL.gain.setTargetAtTime(v, c.currentTime, 0.5);
+    if (!this.airL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.airraid; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.airL = g; if (this.regLoop) this.regLoop('airraid', s, g, { lease: 2.5, onStop: () => { if (this.airL === g) this.airL = null; } }); }
+    if (this.touchLoop) this.touchLoop('airraid'); const v = on && !this.muted ? 0.34 / (1 + Math.pow(Math.hypot(x - this.cam.x, z - this.cam.z) / (260 + 25 * this.cam.R), 1.5)) : 0; this.airL.gain.setTargetAtTime(v, c.currentTime, 0.5);
   }
   /** hero ambience, once a frame: swimming loop while it moves through water, a passive growl now and then */
   ambient(P, dt) {
     const c = this.ctx, S = this.smp; if (!c || !S || !P) return; const t = c.currentTime;
-    if (S.swim && !this.swimL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.swim; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.swimL = g; }
+    if (S.swim && !this.swimL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.swim; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.swimL = g; if (this.regLoop) this.regLoop('swim', s, g, { lease: 2, onStop: () => { if (this.swimL === g) this.swimL = null; } }); }
+    if (this.touchLoop) this.touchLoop('swim');   /* LOOPS: the frame loop keeps it; it stops when the frame loop does */
     if (this.swimL) { const on = P.alive && !this.muted && (P.wading > 0.15 || P.inWater) && Math.hypot(P.vx, P.vz) > 0.25 * P.speed(); this.swimL.gain.setTargetAtTime(on ? 0.3 : 0, t, 0.3); }
     if (this.bankAmbient && this.bankAmbient(P, dt)) return;   /* a species with its own voice (sndbank.js) */
     this.growlT -= dt; if (this.growlT <= 0 && P.alive && (P.R >= 12 || this._sc.tier > 0)) { this.growlT = 16 + Math.random() * 16; const two = S.growl2 && Math.random() < 0.5, rate = Math.max(0.6, Math.min(1.35, 1.3 - 0.11 * Math.log2(1 + P.R)));
@@ -216,7 +218,7 @@ export class GameAudio {
     let k = tier || tense ? 1 : Math.min(1, Math.max(0, (R - 3.2) / 3.6)); k = k * k * (3 - 2 * k); if (!T[BN] && !tense) k = 0; else if (!T.mus_small) k = 1;
     for (const n of ['mus_small', 'mus_big', 'mus_space', 'mus_survival']) {
       const w = n === BN ? Math.sin(k * Math.PI / 2) : n === 'mus_small' ? Math.cos(k * Math.PI / 2) : 0; let l = L[n]; if (!l && !w) continue;
-      if (!l && T[n] && w > 0.01) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = T[n]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.trkBus); s.start(); l = L[n] = { s, g }; }
+      if (!l && T[n] && w > 0.01) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = T[n]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.trkBus); s.start(); l = L[n] = { s, g }; if (this.regLoop) this.regLoop('trk:' + n, s, g, { kind: 'music', onStop: () => { if (this.trkL && this.trkL[n] === l) delete this.trkL[n]; } }); }
       if (l) l.g.gain.setTargetAtTime(MUS_LV * w, t, 1.2);
     }
     this.trkOn = L[BN] && k > 0.5 ? BN : L.mus_small ? 'mus_small' : L[BN] ? BN : null;
@@ -232,7 +234,7 @@ export class GameAudio {
   }
   /** a game begins, or a session is rebuilt (Game.resetSession: Restart / Quit in the pause menu, the title screen): the effects are back at their level. Those routes clear Game.paused without Game.setPaused(false),
    *  so the pause's silence (sfxPaused, both buses at 0) used to stay for the whole next game, until a pause and a resume. A hush left over from the old game ends here too. */
-  sfxReset() { this.hushEnd = 0; this.sfxLevel(false); }
+  sfxReset() { this.hushEnd = 0; if (this.stopLoops) this.stopLoops(); /* LOOPS: no effect loop lives on into the next game (the bus comes back up just below) */ this.sfxLevel(false); }
   /** a one-off piece of music that owns the moment: the loops go silent under it, the sound effects are pulled down, both come back as it ends */
   stinger(n) {
     this.loadTrack(n); const inCut = !!this.cutL, gen = this.cutGen | 0; const go = (k) => { const b = this.trk[n], c = this.ctx; if (!c) return; if (inCut && (this.cutGen | 0) !== gen) return;   /* asked for by a cut-scene that was skipped while the track was still loading */ if (!b) { if (k > 0) setTimeout(() => go(k - 1), 500); return; }
@@ -488,8 +490,9 @@ export class GameAudio {
         // throbbing sub
         const so = osc('sine', 40), tg = gain(0.7), tl = osc('sine', 8.5), tlg = gain(0.3); so.connect(tg); tg.connect(sg); tl.connect(tlg); tlg.connect(tg.gain);
         L = this.loops[name] = { g, sg, bp, o1, o2, so, src, nodes: N.concat([g, sg, bp, sh, bb, hp]), was: false };
+        if (this.regLoop) { const LL = L; this.regLoop('loop:' + name, src, g, { lease: 2, nodes: LL.nodes, onStop: () => { clearTimeout(LL.stopT); if (this.loops[name] === LL) delete this.loops[name]; } }); }
       }
-      if (!L) return; const t = c.currentTime;
+      if (!L) return; const t = c.currentTime; if (this.touchLoop) this.touchLoop('loop:' + name);
       if (on) {
         const d = this.cam, B = bigOf(R, this._sc.tier); let v = 0.6; if (x !== undefined && x !== null) { const dd = Math.hypot(x - d.x, z - d.z); v *= 1 / (1 + Math.pow(dd / (30 + 12 * d.R), 1.6)); }
         const m = this.muted ? 0 : v; L.g.gain.setTargetAtTime(m, t, 0.07); L.sg.gain.setTargetAtTime(m * (0.35 + 0.65 * B), t, 0.07);
@@ -550,8 +553,9 @@ export class GameAudio {
       const g = c.createGain(), bp = c.createBiquadFilter(), o = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(); g.gain.value = 0; bp.type = 'bandpass'; bp.frequency.value = 950; bp.Q.value = 0.8;
       o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = o2.frequency.value = 800; lfo.type = 'triangle'; lfo.frequency.value = 0.42; lg.gain.value = 210; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
       o.connect(bp); o2.connect(bp); bp.connect(g); g.connect(this.sfxBus); o.start(); o2.start(); lfo.start(); L = this.loops.siren = { g, o, o2, lfo, nodes: [g, bp, o, o2, lfo, lg] };
+      if (this.regLoop) { const LL = L; this.regLoop('loop:siren', [o, o2, lfo], g, { lease: 2, nodes: LL.nodes, onStop: () => { clearTimeout(LL.stopT); if (this.loops.siren === LL) delete this.loops.siren; } }); }
     }
-    if (!L) return;
+    if (!L) return; if (this.touchLoop) this.touchLoop('loop:siren');
     if (on) { let v = 0.38; if (x !== undefined) { const dd = Math.hypot(x - this.cam.x, z - this.cam.z); v *= 1 / (1 + Math.pow(dd / (60 + 14 * this.cam.R), 1.6)); } L.g.gain.setTargetAtTime(this.muted ? 0 : v, c.currentTime, 0.12); if (L.stopT) { clearTimeout(L.stopT); L.stopT = 0; } }
     else { L.g.gain.setTargetAtTime(0, c.currentTime, 0.12); if (!L.stopT) L.stopT = setTimeout(() => { try { L.o.stop(); L.o2.stop(); L.lfo.stop(); } catch (e) { /* stopped */ } for (const n of L.nodes) { try { n.disconnect(); } catch (e) { /* gone */ } } delete this.loops.siren; }, 700); }
   }
@@ -592,4 +596,4 @@ export class GameAudio {
       big: +this.heroBig().toFixed(3), heroR: this.heroR, lite: this.lite, cap: this.cap, sfx: this.stats };
   }
 }
-Object.assign(GameAudio.prototype, BANK);   // the later recordings and their events (sndbank.js)
+Object.assign(GameAudio.prototype, BANK, LOOPS);   /* LOOPS (audioloops.js): every looping source registered, leased, stopped by sfxReset / the title screen */   // the later recordings and their events (sndbank.js)
