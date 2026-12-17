@@ -11,6 +11,7 @@ import { clamp, dampAngle } from './util.js';
 import { HUMAN_PAL, makeHuman, animate as humanAnimate, die as humanDie } from './survivor.js';
 import { Evac, BOARD_D } from './evac.js';
 import { SEA } from './world.js';
+import { fmtDist } from './units.js';   /* the Units setting */
 
 export const TEAM_ID = 9;                        // the guest's survivor (the host's is id 0, the CPU monsters 1..n) - the same on both PCs
 export const BLEED_T = 30, REVIVE_T = 3, REVIVE_D = 2.4;
@@ -320,7 +321,7 @@ export class Coop {
       const d = Math.round(Math.hypot(m.x - me.x, m.z - me.z)), watching = this.focus() === m;
       set(mk, 'cls', 'co-mk' + (m.ko ? ' ko' : '') + (off ? ' off' : '')); if (m.ko) set(mk, '--b', (clamp((m.bleed || 0) / BLEED_T, 0, 1) * 100).toFixed(1));
       set(E0.mkI, 'txt', off ? ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][((Math.round(Math.atan2(-y, x) * 180 / Math.PI / 45) % 8) + 8) % 8] : m.ko ? '✚' : '★');
-      set(E0.mkN, 'txt', m.ko ? 'REVIVE!' : 'FRIEND'); set(E0.mkD, 'txt', watching ? '' : m.ko ? `${d} m · ${fmt(m.bleed || 0)}` : `${d} m`);
+      set(E0.mkN, 'txt', m.ko ? 'REVIVE!' : 'FRIEND'); set(E0.mkD, 'txt', watching ? '' : m.ko ? `${fmtDist(d, 1)} · ${fmt(m.bleed || 0)}` : fmtDist(d, 1));
     }
     // spectating
     const spec = playing && this.focus() === m;

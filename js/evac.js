@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { KIND_LIST } from './kinds.js';
 import { SEA } from './world.js';
+import { fmtDist } from './units.js';   /* the Units setting */
 
 export const EVAC_T = 45;           // seconds from the end of the clock until the helicopter must leave
 export const BOARD_D = 5.2;          // boarding reach (m)
@@ -148,7 +149,7 @@ export class Evac {
   hud(ui, $) {
     const g = this.g, P = g.player, tEl = $('h-timer'), pEl = $('h-pct'), d = Math.round(this.lzDist), txt = this.state === 'inbound' ? 'Helicopter inbound' : this.state === 'descend' ? 'Helicopter landing' : 'Board the helicopter';
     if (tEl) { tEl.textContent = fmt(this.left); tEl.classList.toggle('danger', true); }
-    if (pEl) pEl.textContent = `${txt}! · ${d} m · leaves in ${fmt(this.left)}`;
+    if (pEl) pEl.textContent = `${txt}! · ${fmtDist(d, 1)} · leaves in ${fmt(this.left)}`;
     const w = $('h-world'); if (w) w.style.width = (clamp(this.left / EVAC_T, 0, 1) * 100).toFixed(1) + '%';
     this.marker(g, P, d);
   }
@@ -161,8 +162,8 @@ export class Evac {
     let x = v.x, y = v.y; const behind = v.z > 1; if (behind) { x = -x; y = -y; }
     const off = behind || Math.abs(x) > 0.9 || Math.abs(y) > 0.86; if (off) { const m = Math.max(Math.abs(x), Math.abs(y), 1e-3); x = clamp(x / m * 0.9, -0.88, 0.88); y = clamp(y / m * 0.8, -0.8, 0.8); }
     y = clamp(y, -0.55, 0.5);   /* keep clear of the rival panels (top) and the ability bar / sticks (bottom) */
-    el.style.left = ((x * 0.5 + 0.5) * 100).toFixed(2) + '%'; el.style.top = ((0.5 - y * 0.5) * 100).toFixed(2) + '%'; el.lastChild.textContent = (off ? '◀ ' : '') + d + ' m';
-    if (off) { const ang = Math.atan2(-y, x) * 180 / Math.PI; el.lastChild.textContent = d + ' m'; el.firstChild.style.transform = ''; el.style.opacity = 1; el.firstChild.style.borderColor = '#ffd040'; el.firstChild.firstChild.textContent = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][((Math.round(ang / 45) % 8) + 8) % 8]; }
+    el.style.left = ((x * 0.5 + 0.5) * 100).toFixed(2) + '%'; el.style.top = ((0.5 - y * 0.5) * 100).toFixed(2) + '%'; el.lastChild.textContent = (off ? '◀ ' : '') + fmtDist(d, 1);
+    if (off) { const ang = Math.atan2(-y, x) * 180 / Math.PI; el.lastChild.textContent = fmtDist(d, 1); el.firstChild.style.transform = ''; el.style.opacity = 1; el.firstChild.style.borderColor = '#ffd040'; el.firstChild.firstChild.textContent = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][((Math.round(ang / 45) % 8) + 8) % 8]; }
     else el.firstChild.firstChild.textContent = 'H';
   }
   // ---------------- minimap (ui.js drawMap calls this after the monsters)

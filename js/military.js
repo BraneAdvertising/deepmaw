@@ -13,6 +13,7 @@ import { SvBeats } from './svcine.js';
 import { ROAD } from './city.js';
 import { PLAT, SEA } from './world.js';
 import { milAggro, MIL_ON } from './social.js';
+import { fmtDistWord } from './units.js';   /* the Units setting */
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const angD = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -217,7 +218,7 @@ export class MilSys {
   }
   lineEngage(tr, P) { const big = P.R > 5, lines = big ? ['TROOPER: Contact! It is the size of a building!', 'TROOPER: Rounds are bouncing off it!', 'SERGEANT: Keep firing! Do not let it through!'] : ['TROOPER: Contact front! Engaging!', 'SERGEANT: Short bursts! Aim for the head!', 'TROOPER: I have eyes on the target!']; return lines[(Math.random() * lines.length) | 0]; }
   onSpot(tr) {
-    const g = this.g; this.alert = Math.max(this.alert, 2.2); this.say(`TROOPER: Target in sight! ${Math.round(tr.dist || 0)} metres!`);
+    const g = this.g; this.alert = Math.max(this.alert, 2.2); this.say(`TROOPER: Target in sight! ${fmtDistWord(tr.dist || 0)}!`);
     const now = performance.now() / 1000, d = tr.dist || 30;
     if (now - this.spotGap > 4 && g.audio && g.audio.svSting) { this.spotGap = now; g.audio.svSting('spot', d); }
     if (!this.seenEver) { this.seenEver = true; if (now - this.cineGap > 40 && this.beats.cineOk(tr) && !(g.cine && g.cine.active) && !tr.far) { this.cineGap = now; this.beats.play('spot', tr, this.o.spotText || 'THE ARMY HAS SEEN YOU'); } }

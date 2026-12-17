@@ -14,4 +14,5 @@ run audio_leak node audio_leak.js
 run nuke    node nuke.js
 run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
+run units   node units.js
 exit $fail

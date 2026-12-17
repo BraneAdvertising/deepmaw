@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { buildHuman, poseHuman, muzzle, buildCar, poseCar, npcNight, groundGlow, decalMat } from './npc.js';
 import { SvBeats } from './svcine.js';
 import { ROAD } from './city.js';
+import { fmtDistWord } from './units.js';   /* the Units setting */
 
 /** DIFFICULTY KNOBS: every number that sets how hard chapter 3 is lives here (Police options o.firstCall, o.maxCars and o.shotHp override theirs).
  *  Distances in metres, times in seconds, rates per second. */
@@ -360,7 +361,7 @@ export class Police {
   }
   onSpot(cop) {
     const g = this.g, P = g.player; if (!this.seenEver && g.story && g.story.vo) g.story.vo.event('spotted'); /* STORY:voice */ this.heat = Math.max(this.heat, K.heatSpot); if (!this.seenEver) { this.seenEver = true; } if (!cop.yelled) { cop.yelled = true; this.yell(cop); }
-    this.say(`OFFICER: Visual on the suspect! ${Math.round(cop.dist || 0)} metres!`);
+    this.say(`OFFICER: Visual on the suspect! ${fmtDistWord(cop.dist || 0)}!`);
     const now = performance.now() / 1000, d = cop.dist || 20;
     if (now - this.spotGap > 3.5 && g.audio && g.audio.svSting) { this.spotGap = now; g.audio.svSting('spot', d); }
     if (now - (this.cineGap || -1e9) > 28 && this.beats.cineOk(cop) && !(g.cine && g.cine.active)) { this.cineGap = now; this.beats.play('spot', cop, 'POLICE · YOU HAVE BEEN SEEN'); }

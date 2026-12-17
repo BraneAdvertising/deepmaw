@@ -6,6 +6,7 @@ import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
 import { Net, connect, newCode, cleanCode } from './net.js';
+import { setUnits, ulen } from './units.js';   /* the Units setting */
 
 const $ = (id) => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -136,6 +137,10 @@ qSeg('m-q'); qSeg('p-q');
 // picture: colour, or black and white ("1954")
 { const setBW = (on) => { settings.bw = on ? 1 : 0; document.body.classList.toggle('bw', !!on); for (const id of ['m-bw', 'p-bw']) $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === !!on)); };
   setBW(settings.bw); for (const id of ['m-bw', 'p-bw']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setBW(b.dataset.v === '1'); save(); }); }
+// units: Metric or Imperial (js/units.js); the HUD, objectives and markers follow at once, static texts carry data-len (metres)
+{ const setU = (u) => { settings.units = u === 'imperial' ? 'imperial' : 'metric'; setUnits(settings.units); for (const id of ['m-units', 'p-units']) { const el = $(id); if (el) el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === settings.units)); } document.querySelectorAll('[data-len]').forEach((el) => { el.textContent = ulen(+el.dataset.len, el.dataset.len + ' m'); });
+    if (game.state === 'play') { try { game.hud.acc = 1; game.hud.update(game, 0); if (game.story) game.story.draw(); } catch (e) { console.warn('units refresh', e); } } };   /* the pause menu: the HUD and the objectives behind it at once */
+  setU(settings.units); for (const id of ['m-units', 'p-units']) { const el = $(id); if (el) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setU(b.dataset.v); save(); }); } }
 for (const id of ['m-vol', 'p-vol']) { const el = $(id); el.value = settings.vol; el.addEventListener('input', () => { settings.vol = +el.value; audio.setVolume(settings.vol); $('m-vol').value = settings.vol; $('p-vol').value = settings.vol; save(); }); }
 
 // pause / end buttons
