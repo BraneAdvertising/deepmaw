@@ -215,6 +215,34 @@ const H = require('./h.js');
         if (p.model.kz.cur !== c || p.model.kz.busy.size!==1) throw Error('Unexpected mesh swap');
       }
     });
+    // A second blast reuses the warmed meshes, never the stale targeting
+    // state. Check deterministic geometry budgets instead of GPU timings.
+    const reuse = await page.evaluate(() => {
+      const g = __dm, N = g.nukes, first = N.list[0];
+      const meshes = first.grp.children;
+      const vertices = meshes.reduce((sum,m) => sum + m.geometry.attributes.position.count, 0);
+      const before = first.cap.material;
+      N.update(first.life);
+      const detached = !first.grp.parent && !N.list.length;
+      const second = N.spawn(4000, 0, 4000, 10, null);
+      const third = N.spawn(4030, 0, 4000, 10, null, 3.6, 4);
+      const result = {
+        detached, vertices, draws:meshes.length,
+        warmed:first.grp===N._warm,
+        reused:second.grp===first.grp && second.cap.material===before,
+        fresh:second.wave===0 && second.cap.position.x===0 && second.ball.visible &&
+          second.cap.material.uniforms.uIon.value===0 && !second.by && second.bl!==first.bl,
+        independent:third.cap.material!==before && third.cap.material.uniforms.uIon.value===1 &&
+          third.ball.position.y===4 && third.cap.geometry===second.cap.geometry
+      };
+      const flash = N.flashEl;
+      N.clear();
+      return {...result, cleared:!second.grp.parent && !third.grp.parent && !flash?.isConnected};
+    });
+    console.log('cloud reuse',reuse);
+    assert(reuse.draws<=6 && reuse.vertices<=4000);
+    assert(reuse.warmed && reuse.reused && reuse.fresh && reuse.independent);
+    assert(reuse.detached && reuse.cleared);
     await t.load('?beta=0&q=low&seed=7');
     assert.equal(await page.locator('[data-name="hero"] [data-v="abyssal"]').count(),0);
     assert.deepEqual(t.errs,[]);

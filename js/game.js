@@ -209,6 +209,8 @@ export class Game {
   teardown(keepWorld) {
     const sc = this.scene, wg = keepWorld && this.world ? this.world.group : null;
     const free = freeNode;   // ---- CITY ---- (body moved to the module-level freeNode: resetSession uses it too)
+    // Detach pooled clouds before freeNode visits the scene's shared textures and geometry.
+    if (this.nukes) { this.nukes.dispose(); this.nukes = null; }
     nightOff(); if (this.ents) this.ents.disposeAll();
     if (wg) { for (const ch of sc.children.slice()) { if (ch === wg) continue; ch.traverse(free); sc.remove(ch); } }
     else {
@@ -217,7 +219,6 @@ export class Game {
       if (this.world && this.world.sun && this.world.sun.shadow.map) this.world.sun.shadow.map.dispose();
     }
     for (const k of KIND_LIST) k.batch = null;
-    if (this.nukes) { this.nukes.clear(); this.nukes = null; }
     this.scale.teardown(); // ---- SCALE ---- cancel a pregen, back to tier 0 (kind tables, size hooks, flash)
     if (!wg) { this.scene = new THREE.Scene(); this.renderPass.scene = this.scene; this.world = null; }
     this.city = this.ents = this.fx = this.destroy = null; this.monsters = []; this.player = null; this.projectiles = []; this.swallowAnims = []; this.milList = []; this.projMesh = null;

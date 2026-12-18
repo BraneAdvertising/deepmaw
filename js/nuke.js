@@ -5,89 +5,186 @@ import { CELL, FH } from './building.js';
 import { SEA } from './world.js';
 import { DECAL } from './envfx.js';
 
-const NOISE = `
-float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-float fbm(vec3 p) { return n3(p) * .55 + n3(p * 2.1 + 3.1) * .3 + n3(p * 4.3 + 7.7) * .15; }
-`;
+// Shared R8 volume, 32 KiB. Hardware interpolation gives continuous noise in
+// all three directions, including across the wrap. Keep the gameplay RNG untouched.
+let volume;
+function noiseVolume() {
+  if (volume) return volume;
+  const data = new Uint8Array(32 ** 3);
+  let seed = 713;
+  for (let i = 0; i < data.length; i++) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    data[i] = seed >>> 24;
+  }
+  volume = new THREE.Data3DTexture(data, 32, 32, 32);
+  volume.format = THREE.RedFormat;
+  volume.wrapS = volume.wrapT = volume.wrapR = THREE.RepeatWrapping;
+  volume.minFilter = volume.magFilter = THREE.LinearFilter;
+  volume.needsUpdate = true;
+  return volume;
+}
+
 const VS = `
-uniform float uT, uAmp, uFreq;
-varying float vN; varying vec3 vNrm, vV, vQ;
-${NOISE}
+uniform highp sampler3D uNoise;
+uniform float uT, uAmp, uRoll;
+uniform vec3 uFreq;
+varying vec3 vQ;
+varying vec3 vShade;
 void main() {
-  vec3 q = position * uFreq + vec3(0., -uT * 0.45, 0.); float n = fbm(q); vN = n; vQ = q;
-  vec3 p = position + normal * (n - 0.42) * uAmp;
-  vec4 mv = modelViewMatrix * vec4(p, 1.); vNrm = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv;
+  // Hot material pours up the center, then rolls out and down around the lip.
+  float radius = length(position.xz);
+  float flow = smoothstep(.48, 1.12, radius) * uRoll;
+  vec3 q = position * uFreq;
+  q.y += (1.19 * flow - .6) * uT;
+  q.xz *= 1. - .09 * flow * min(uT, 2.);
+  vQ = q / 32.;
+  float n = texture(uNoise, vQ).r;
+  n = .68*n + .32*texture(uNoise, vQ*2.13 + .23).r;
+  vec3 p = position + normal * (n - .42) * uAmp;
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  float facing = dot(normalize(normalMatrix * normal), normalize(-mv.xyz));
+  vShade = vec3(n, normal.y * .5 + .5, clamp(facing, 0., 1.));
+  gl_Position = projectionMatrix * mv;
 }`;
 const FS = `
 uniform float uHeat, uAlpha, uIon;
 uniform vec3 uSmoke;
-varying float vN; varying vec3 vNrm, vV, vQ;
-#ifdef FINE
-${NOISE}
-#endif
+varying vec3 vQ;
+varying vec3 vShade;
+uniform highp sampler3D uNoise;
 void main() {
-  vec3 normalV = normalize(vNrm);
-  float rim = 1. - clamp(dot(normalV, normalize(vV)), 0., 1.);
-  float n = vN;
+  // Cold smoke uses the interpolated vertex noise alone. Ease the extra
+  // detail out before skipping the texture fetches across the entire draw.
+  float n = vShade.x;
+  if (uHeat > .14) {
+    float detail = texture(uNoise, vQ*3.1).r;
 #ifdef FINE
-  n = mix(n, fbm(vQ * 3.1 + 11.), .42);
+    float grain = texture(uNoise, vQ*7.4 + detail*.023).r;
+    detail = .62*detail + .38*grain;
+    float weight = .57;
+#else
+    float weight = .49;
 #endif
-  // Lit tops of the billows cool to soot first. Keep fire in the folds underneath.
-  float top = normalV.y * .5 + .5;
-  float hot = clamp(uHeat * 1.26 + (.5 - n) * 1.95 * smoothstep(.05,.38,uHeat) - .36 * top - .18 * rim - .23, 0., 1.);
-  vec3 smoke = uSmoke * (.16 + 1.15 * top * top) * (.45 + n);
-  smoke += vec3(.35, .092, .016) * uHeat * (1. - top + rim * .5);
+    n = mix(n, detail, weight * smoothstep(.14, .26, uHeat));
+  }
+  float rim = 1. - vShade.z;
+  float top = vShade.y;
+  // The underside stays incandescent as the crests cool. Break the smoke up
+  // at grazing angles, then erode the thinnest parts first as it disperses.
+  float hot = clamp(uHeat*1.29 + (.5-n)*2.3*smoothstep(.14,.38,uHeat) - .36*top - .17*rim - .23, 0., 1.);
+  vec3 smoke = uSmoke * (.16 + 1.1*top*top) * (.08 + 1.84*n);
+  smoke += vec3(.48,.107,.018) * uHeat * (1. - top + rim*.42);
   vec3 fire = mix(vec3(1.25,.055,.004), vec3(4.,1.17,.085), smoothstep(.21,.72,hot));
   fire += vec3(1.,2.,1.65) * smoothstep(.7,1.,hot);
   fire = mix(fire, mix(vec3(.005,.24,1.65),vec3(.72,2.75,4.),hot*hot*hot), uIon);
   vec3 col = mix(smoke, fire, smoothstep(.04,.48,hot));
-  gl_FragColor = vec4(col, uAlpha);
+  float density = n + vShade.z*.49 + hot*.55;
+  float alpha = uAlpha * smoothstep(.23, .68, density - .46*(1. - uAlpha));
+  gl_FragColor = vec4(col, alpha);
 }`;
 
-let GEO = null;
-function geos() {
-  if (GEO) return GEO;
+const meshes = new Map();
+function geos(lite) {
+  if (meshes.has(lite)) return meshes.get(lite);
   // One draw per layer. Vary the overlapping lobes without consuming the game's RNG.
-  const lobe = (x,y,z,w,h) => new THREE.IcosahedronGeometry(1, w > .25 ? 3 : 1).scale(w,h,w).translate(x,y,z);
+  // Indexed latitudes share displaced vertices. Drop subdivisions on small
+  // ground puffs and on phones, where the impact occupies fewer pixels.
+  const lobe = (x,y,z,w,h) => {
+    const sides = w < .25 ? (lite ? 6 : 8) : (lite ? 8 : 12);
+    const geo = new THREE.SphereGeometry(1, sides, sides/2 + 1);
+    // Preserve round shading normals for the stem. These puffs only reach
+    // their full height once the rising plume scales the entire column.
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      pos.setXYZ(i, x + w*pos.getX(i), y + h*pos.getY(i), z + w*pos.getZ(i));
+    }
+    return geo;
+  };
   const belt = (count, radius, width, height, y) => Array.from({ length: count }, (_,i) => {
     const a = i * Math.PI * 2 / count, k = 1 + .21 * Math.cos(4.7*i + .8);
-    return lobe(radius*Math.cos(a), y + .24*height*Math.sin(i*2.3), radius*Math.sin(a), width*k, height*k);
+    const r = radius + width * .24 * Math.sin(i*3.7);
+    return lobe(r*Math.cos(a), y + .33*height*Math.sin(i*2.3), r*Math.sin(a), width*k, height*k);
   });
-  const ball = new THREE.IcosahedronGeometry(1, 5);
+  const ball = new THREE.SphereGeometry(1, lite ? 14 : 22, lite ? 9 : 14);
   const cap = mergeGeometries([lobe(0,.26,0,.64,.62), ...belt(9,.51,.47,.49,.15)]);
-  const roll = mergeGeometries(belt(16,.82,.315,.35,0));
-  const skirt = mergeGeometries(belt(32,1,.145,.135,0));
-  const stem = mergeGeometries(Array.from({length: 9}, (_,i) =>
-    lobe(.18*Math.cos(i*2), i/9, .18*Math.sin(i*2), .86 + .55*Math.cos(i*.39)**2, .19)));
-  const ring = new THREE.TorusGeometry(1, .012, 6, 80);
+  const roll = mergeGeometries([
+    ...belt(16,.82,.315,.35,0),
+    ...(lite ? [] : belt(13,.92,.173,.2,-.195))
+  ]);
+  const skirt = mergeGeometries(belt(32,1,.155,.167,0));
+  const stem = mergeGeometries(Array.from({length: 11}, (_,i) =>
+    lobe(.31*Math.cos(i*2.4), i/11, .31*Math.sin(i*2.4), .71 + .63*Math.cos(i*.314)**2, .146)));
+  const ring = new THREE.TorusGeometry(1, .012, 4, lite ? 48 : 72);
   ring.rotateX(Math.PI / 2);
-  return (GEO = { cap, ball, roll, skirt, stem, ring });
+  const layers = { cap, ball, roll, skirt, stem, ring };
+  for (const geo of Object.values(layers)) {
+    geo.deleteAttribute('uv');
+    geo.computeBoundingSphere();
+    geo.boundingSphere.radius += .3;  // allow for shader displacement
+  }
+  meshes.set(lite, layers);
+  return layers;
 }
-const puff = (lite, amp, freq, smoke) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, defines: lite ? {} : { FINE: 1 }, transparent: true, depthWrite: true, uniforms: { uIon: { value: 0 }, uT: { value: 0 }, uAmp: { value: amp }, uFreq: { value: freq }, uHeat: { value: 1 }, uAlpha: { value: 1 }, uSmoke: { value: new THREE.Color(smoke) } } });
+function puff(lite, amp, freq, smoke, roll = 0, verticalFreq = freq) {
+  return new THREE.ShaderMaterial({
+    vertexShader: VS, fragmentShader: FS, defines: lite ? {} : { FINE: 1 },
+    transparent: true, depthWrite: true,
+    uniforms: {
+      uNoise: { value: noiseVolume() }, uRoll: { value: roll },
+      uAmp: { value: amp }, uFreq: { value: new THREE.Vector3(freq, verticalFreq, freq) }, uSmoke: { value: new THREE.Color(smoke) },
+      uIon: { value: 0 }, uT: { value: 0 }, uHeat: { value: 1 }, uAlpha: { value: 1 }
+    }
+  });
+}
 const glowMat = (col) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const ease = (t, k) => 1 - Math.exp(-t * k);
 
 export class Nukes {
   constructor(game) {
-    this.G = game; this.list = []; this.flashEl = null;
+    this.G = game; this.list = []; this.pool = []; this.flashEl = null;
     // Pin the shader variant used at warmup for every blast in this world.
     this.lite = !!game.Q?.fpsCap || game.quality === 'low';
   }
-  /** one mesh per blast material, for game.warmup(): their shader programs compile behind the loading screen, not on the first blast (a multi-second hitch on some Windows GPUs) */
-  warmGroup() { const g = geos(); const grp = new THREE.Group(); for (const m of [new THREE.Mesh(g.ball, puff(this.lite, 0.3, 3, 0x8c7d70)), new THREE.Mesh(g.ring, glowMat(0xffffff))]) { m.frustumCulled = false; grp.add(m); } return grp; }
-  /** rad = blast radius (world units); by = the monster credited with what the wave destroys */
-  /** core = radius of total destruction. Only a charged breath supplies a beam contact height (hitY). */
+  // Reuse only the render objects. A blast's targets, caster and wave state
+  // belong to the current world and must never survive in the pool.
+  makeCloud() {
+    const g = geos(this.lite), grp = new THREE.Group();
+    const mk = (geo, mat) => {
+      // Dust stays translucent. Keep the cloud's depth test consistent
+      // through the fade so the back of the crown never pops into view.
+      if (geo === g.skirt) mat.depthWrite = false;
+      const mesh = new THREE.Mesh(geo, mat);
+      // Far and near water draw at 1 and 2 without writing depth. Their
+      // horizon must stay behind the cloud even when its smoke turns translucent.
+      mesh.renderOrder = 3;
+      grp.add(mesh);
+      return mesh;
+    };
+    return {
+      grp,
+      ball: mk(g.ball, puff(this.lite, .36, 3.4, 0x51454a)),
+      cap: mk(g.cap, puff(this.lite, .27, 4.5, 0x746b68, .6)),
+      roll: mk(g.roll, puff(this.lite, .17, 5.5, 0x585059, 1)),
+      stem: mk(g.stem, puff(this.lite, .15, 1.72, 0x655e5c, 0, 8.6)),
+      skirt: mk(g.skirt, puff(this.lite, .085, 9, 0xb2a694)),
+      front: mk(g.ring, glowMat(0xffe5bd))
+    };
+  }
+  warmGroup() {
+    this.G.renderer?.initTexture(noiseVolume());
+    const cloud = this.makeCloud();
+    this.pool.push(cloud);
+    return cloud.grp;
+  }
+  /** rad = blast radius, core = radius of total destruction, hitY = charged beam contact height */
   spawn(x, gy, z, rad, by, core = rad * 0.36, hitY = null) {
-    const G = this.G, g = geos(), mob = !!(G.Q && G.Q.fpsCap); if (this.list.length >= (mob ? 2 : 3)) this.kill(this.list[0]);
-    const grp = new THREE.Group(); grp.position.set(x, gy, z); const mk = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; grp.add(m); return m; };
-    const n = { x, gy, z, rad, by, ri: core, mob, t: 0, life: mob ? 9 : 13, grp, wave: 0, pulse: 0, cs: 0, bl: [], bi: 0, kl: [],
-      hit: hitY == null ? null : Math.max(0, hitY - gy),
-      ball: mk(g.ball, puff(this.lite, .46, 3.4, 0x51454a)), cap: mk(g.cap, puff(this.lite, .31, 4.5, 0x605860)),
-      roll: mk(g.roll, puff(this.lite, .24, 5.5, 0x524952)), stem: mk(g.stem, puff(this.lite, .23, 4.2, 0x62565a)),
-      skirt: mk(g.skirt, puff(this.lite, .094, 9, 0xa39485)), front: mk(g.ring, glowMat(0xffe5bd)) };
-    G.scene.add(grp); this.list.push(n); this.tick(n, 0); this.wreck(n);
+    const G = this.G, mob = !!G.Q?.fpsCap;
+    if (this.list.length >= (mob ? 2 : 3)) this.kill(this.list[0]);
+    const cloud = this.pool.pop() || this.makeCloud();
+    cloud.grp.position.set(x, gy, z);
+    const n = { ...cloud, cloud, x, gy, z, rad, by, ri: core, mob, t: 0, life: mob ? 9 : 13,
+      wave: 0, pulse: 0, cs: 0, bl: [], bi: 0, kl: [], hit: hitY == null ? null : Math.max(0, hitY - gy) };
+    G.scene.add(n.grp); this.list.push(n); this.tick(n, 0); this.wreck(n);
     // Leave the beam visible through the brief exposure change.
     const P = G.player; if (P && G.state === 'play') { const d = Math.hypot(P.x - x, P.z - z), k = Math.max(0, 1 - d / (rad * 9)); if (k > 0.05) this.flash(.33 * k); }
     return n;
@@ -95,34 +192,61 @@ export class Nukes {
   flash(a) {
     if (typeof document === 'undefined') return; let el = this.flashEl;
     if (!el) { el = this.flashEl = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;background:#fff8e6;pointer-events:none;opacity:0;z-index:5;will-change:opacity'; document.body.appendChild(el); }
-    el.style.transition = 'none'; el.style.opacity = String(a); void el.offsetWidth; el.style.transition = 'opacity .34s cubic-bezier(.2,.6,.3,1)'; el.style.opacity = '0';
+    this.exposure?.cancel();
+    this.exposure = el.animate([{opacity:a}, {opacity:0}], {duration:340, easing:'cubic-bezier(.2,.6,.3,1)'});
   }
-  kill(n) { const i = this.list.indexOf(n); if (i >= 0) this.list.splice(i, 1); this.G.scene.remove(n.grp); n.grp.traverse((o) => { if (o.material) o.material.dispose(); }); }
-  clear() { while (this.list.length) this.kill(this.list[0]); if (this.flashEl) this.flashEl.style.opacity = '0'; }
+  kill(n) {
+    const i = this.list.indexOf(n);
+    if (i < 0) return;
+    this.list.splice(i, 1);
+    this.G.scene.remove(n.grp);
+    this.pool.push(n.cloud);
+  }
+  clear() {
+    while (this.list.length) this.kill(this.list[0]);
+    this.exposure?.cancel();
+    this.flashEl?.remove();
+    this.exposure = this.flashEl = null;
+  }
+  dispose() {
+    this.clear();
+    for (const cloud of this.pool) for (const mesh of cloud.grp.children) mesh.material.dispose();
+    this.pool.length = 0;
+  }
   tick(n, dt) {
     n.t += dt; const t = n.t, R = n.rad, G = this.G, fx = G.fx;
-    const fade = Math.min(1, Math.max(0, (n.life - t) / 3.5));
+    // Leave the simulation lifetime intact, but finish the translucent tail
+    // sooner on phones so the largest billows stop covering the screen.
+    const fade = 1 - THREE.MathUtils.smoothstep(t, n.mob ? 3.6 : 4.5, n.mob ? 7.6 : n.life);
+    n.grp.visible = fade > .01;
     const grow = ease(t, 1.55), rise = ease(t, .32), heat = Math.exp(-t / 2.45);
     // Ignite at the beam contact. The first round pressure bubble opens into a rising crown.
     const ignition = n.hit ?? R * .1, ion = n.hit == null ? 0 : 1 - THREE.MathUtils.smoothstep(t, .14, .41);
     const H = ignition * (1 - rise) + R * (1.12 * rise + .095 * grow);
-    const capR = R * (.075 + .55 * grow), bs = R * (.065 + .31 * ease(t, 5));
+    const capR = R * (.075 + .47 * grow + .17 * rise), bs = R * (.065 + .31 * ease(t, 5));
     n.ball.position.y = H; n.ball.scale.setScalar(bs * (1 - THREE.MathUtils.smoothstep(t, .58, 1.38)));
     this.set(n.ball, t, heat, t < 1.38 ? 1 : 0, ion);
+    // Momentum carries the rim out past the stem. The cooling crown
+    // continues to spread and drifts with the upper air.
+    const drift = R * .032 * Math.max(0, t - 1.3) * rise;
+    n.cap.position.x = n.roll.position.x = drift;
+    n.stem.rotation.z = -Math.atan2(drift, H);
     n.cap.position.y = H; n.cap.scale.set(capR, capR * (.88 - .24*grow), capR);
     this.set(n.cap, t, heat * .94, fade, ion);
-    n.roll.position.y = H - capR * .12; n.roll.scale.setScalar(capR);
+    n.roll.position.y = H - capR * (.06 + .14*rise);
+    const lip = capR * (.91 + .14*grow);
+    n.roll.scale.set(lip, lip * (1 - .32*rise), lip);
     this.set(n.roll, t * 1.55, heat, fade, ion);
     const sw = R * (.062 + .086 * grow);
-    n.stem.scale.set(sw, Math.max(.01,H), sw);
-    this.set(n.stem, t * 1.75, Math.exp(-t / 1.56), fade * ease(t, 4), ion);
+    n.stem.scale.set(sw, Math.max(.01,Math.hypot(H,drift)), sw);
+    this.set(n.stem, t * 2.9, Math.exp(-t / 1.56), fade * ease(t, 4), ion);
     // A thin leading edge runs at the speed of the physical wave. Dust rolls in behind it.
     const front = R * 1.3 * ease(t, 1.6), sr = .84 * front;
     n.front.scale.set(front, R * 1.6, front); n.front.position.y = .018 * R;
     n.front.material.opacity = .52 * Math.max(0, 1 - t / 1.45);
     n.front.visible = t > 0 && n.front.material.opacity > .01;
     n.skirt.scale.set(sr, R * .59 * grow, sr); n.skirt.position.y = R * .018;
-    this.set(n.skirt, t, .16 * heat, .88 * ease(t, 6) * Math.max(0, 1 - t / 4.6));
+    this.set(n.skirt, t, .39 * heat, .88 * ease(t, 6) * Math.max(0, 1 - t / 4.6));
     if (dt <= 0) return;
     const D = G.destroy, by = n.by && n.by.alive ? n.by : G.player, core = n.ri;
     // the core: every building cell inside it goes, a shell a frame so no single frame carries the whole city block (towers standing on it come down with their base)
