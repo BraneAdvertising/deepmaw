@@ -141,3 +141,17 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - portraits.py and edgeview.py rendered two 2400 × 1280 full views and two 1220 × 1260 details. Checked dimensions with sips and visually reviewed all four. `git diff --cached --check` passed.
 - Not verified: Full jaw travel, animation or in-game behavior. No JavaScript changed or game tests run.
 - Open problems / next steps: The model is still static. The front and hidden surfaces are interpretations of the supplied views.
+
+## 2026-12-17: Evenly spaced eyes
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `e8c7447` (model and previews). This log entry follows the art commit.
+- Goal: “can you give it 3 evenly spaced eyes?” Interpreted as a row of three on each side, keeping the paired layout and cyan emission.
+- Changed:
+  - `art/Abyssal.blend` has three matched eyes with individual sockets and irises under each brow.
+  - `art/Abyssal.png`, `art/Abyssal-Head.png`, `art/Clay.png` and `art/Clay-Head.png` show the new arrangement. `docs/AI_LOG.md` appends this record.
+- Tests:
+  - Blender 4.5.17 LTS with temporary scripts in /private/tmp. Reviewed eyeviews.py renders of both sides, the profile and the whole creature. Reopened the saved model with eyecheck.py. Three irises, three eyes and three recesses on each side. Mirrored iris centers matched. Distances between neighboring iris centers measured 0.38317722 and 0.38317799 Blender units on both sides. All 434 other meshes matched the prior vertex coordinates and transforms.
+  - inspect.py and teethcheck.py reported 2 scenes with shared objects, 4 cameras, 0 external paths and 0 mesh corrections. The creature has 451 meshes, 1016728 vertices and 1000082 polygons. No non-manifold, inward or disconnected meshes reported. All 38 teeth remain attached with no tooth-to-tooth contacts.
+  - Reviewed both final color and clay renders from portraits.py and edgeview.py. sips reported 2400 × 1280 for both full views and 1220 × 1260 for both details. `git diff --cached --check` passed.
+- Not verified: Animated movement and gameplay. No changes to JavaScript or game tests.
+- Open problems / next steps: None identified for this static eye layout.
