@@ -1,6 +1,6 @@
 // Abyssal's light-weight rig has three mesh resolutions and a single bind pose.
 // Work in game model units (one radius), independent of the current growth tier.
-import { AdditiveBlending, DoubleSide, Mesh, PlaneGeometry, Quaternion, RepeatWrapping, ShaderMaterial, TextureLoader, Vector3 } from 'three';
+import { AdditiveBlending, DoubleSide, Mesh, PlaneGeometry, Quaternion, RepeatWrapping, ShaderMaterial, TextureLoader, Vector3, Vector4 } from 'three';
 import { LO } from './model_fx.js';
 
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
@@ -59,25 +59,147 @@ function chargeSkin(material, energy) {
       vRest = position;
     `);
     if (mapped) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', scaleSurface);
-    shader.fragmentShader = `uniform float uAtomic;
+    shader.fragmentShader = `uniform vec4 uAtomic;
       varying vec4 vPlate; varying vec3 vRest;
     ` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
       #include <emissivemap_fragment>
-      if (uAtomic > 0.001) {
-        float wave = smoothstep(0., .18, uAtomic - .76*vPlate.r);
+      if (uAtomic.y > 0.001) {
+        // Red is distance along the body, green is height up each blade.
+        float behind = uAtomic.x - vPlate.r;
+        float wave = smoothstep(-.012, .044, behind);
+        float front = wave * (1. - smoothstep(.04,.14,behind));
+        float tail = 1. - smoothstep(.33,.51,vPlate.r);
+        totalEmissiveRadiance *= 1. + (wave + 2.6*front)*uAtomic.y;
         vec3 p = vRest * vec3(16., 12., 13.);
         float ridge = sin(p.z + .71*sin(1.3*p.y + p.x)) + .78*sin(p.y + .54*cos(p.z*2. - p.x));
         float veins = 1. - smoothstep(.018,.112,abs(ridge));
         #ifdef USE_NORMALMAP
           veins = mix(veins, scaleSeam * (.21 + .72*smoothstep(.12, .88, ridge)), scaleMask);
         #endif
-        vec3 cyan = vec3(.015, .63, 1.);
-        float lit = wave * uAtomic;
-        totalEmissiveRadiance += lit * (cyan * (vPlate.g * 1.19 + vPlate.b * veins * 1.95)
-          + vec3(.38, .9, 1.) * vPlate.a * 1.62 * uAtomic);
+        vec3 cyan = vec3(.008, .51, 1.);
+        float blade = vPlate.g * (1.22*wave + 1.85*front);
+        float cracks = vPlate.b * veins * wave * (1.25*tail + 2.4*uAtomic.z);
+        float surge = front * tail * vPlate.b;
+        totalEmissiveRadiance += uAtomic.y * (cyan * (blade + cracks + surge)
+          + vec3(.42,.96,1.) * (vPlate.a * 2.15 * uAtomic.w + surge*.72));
       }
     `);
   };
+}
+
+// Dorsal tips in model space (height, forward, weight on chest). Their
+// offsets follow the same hip drop and chest heave that drive the mesh.
+const crest = [
+  [1.715,-.955,.09], [1.788,-.735,.34], [1.975,-.5,.62],
+  [2.25,-.24,1], [2.115,.412,1], [1.94,.717,1]
+];
+function tip(out, i, bones, rest, chest) {
+  const [y,z,w] = crest[i], c = bones.chest.position;
+  return out.set(0, y + bones.hips.position.y-rest + (c.y-chest.y)*w, z + (c.z-chest.z)*w);
+}
+
+// One reusable strip, briefly visible as the current jumps the next gap.
+function makeArc(scene) {
+  const uniforms = {a:{value:new Vector3()}, b:{value:new Vector3()}, phase:{value:0}, gain:{value:0}};
+  const material = new ShaderMaterial({
+    uniforms, transparent:true, depthWrite:false, blending:AdditiveBlending,
+    side:DoubleSide, toneMapped:false,
+    vertexShader: `
+      uniform vec3 a, b;
+      varying vec2 v;
+      void main() {
+        vec3 p = (modelViewMatrix*vec4(a,1.)).xyz;
+        vec3 q = (modelViewMatrix*vec4(b,1.)).xyz;
+        vec3 side = cross(q-p,p);
+        side /= max(length(side),.00001);
+        vec3 pos = mix(p,q,uv.x) + side * position.y * length(modelViewMatrix[0].xyz)*.16;
+        gl_Position = projectionMatrix*vec4(pos,1.);
+        v = vec2(uv.x,position.y);
+      }`,
+    fragmentShader: `
+      varying vec2 v;
+      uniform float phase, gain;
+      float zig(float x) { return abs(fract(x)*2.-1.)-.5; }
+      void main() {
+        float x = v.x, d = 4.*x*(1.-x);
+        float path = d*(.34 + .58*zig(3.*x + phase) + .29*zig(7.*x - phase) + .16*zig(13.*x + phase));
+        float gap = abs(v.y-path);
+        float fork = abs(v.y - path + d*(.26+.27*zig(5.*x-phase)));
+        float line = 1. - smoothstep(.014,.083,gap);
+        float branch = (1.-smoothstep(.0,.052,fork))*d;
+        vec3 color = vec3(.02,.58,1.) * exp(-6.*gap) + vec3(1.25,1.7,2.) * (line+.52*branch);
+        gl_FragColor = vec4(color,gain);
+      }`
+  });
+  material.forceSinglePass = true;
+  const mesh = new Mesh(new PlaneGeometry(1,2), material);
+  mesh.visible = mesh.frustumCulled = false;
+  mesh.userData.warm = true;
+  scene.add(mesh);
+  return mesh;
+}
+
+function makeCharge(scene, bones, rest, chest, energy) {
+  const arc = makeArc(scene), u = arc.material.uniforms;
+  const feet = [bones.foot_L, bones.foot_R, bones.hand_L, bones.hand_R];
+  const point = new Vector3(), pulse = energy.value;
+  let last = 0, cooling = 0, vent = 0, throat = 0;
+  function update(mon, dt, k, firing, distant) {
+    const fx = mon.game.fx, R = mon.R;
+    arc.visible = false;
+    if (firing) {
+      pulse.set(1.2, 1 + .5*ease((mon.nukeFire-.99)/.16), 1, 1);
+      cooling = 1.65;
+      vent = 0;
+    } else if (mon.nukeT > 0) {
+      cooling = 0;
+      // The sound system owns the hush. Quench the plates but leave a
+      // pinprick of light in the throat until the discharge.
+      const power = mon.nukeHushed ? Math.max(.035,pulse.y*Math.exp(-dt*18)) : ease(k/.055);
+      pulse.set(k*1.23+.035, power, ease((k-.53)/.26), ease((k-.66)/.17));
+      if (!distant && !mon.nukeHushed) {
+        const jump = (k-.39)*13;
+        if (jump>=0 && jump<crest.length-1) {
+          const i = Math.floor(jump), t = jump%1;
+          tip(u.a.value,i,bones,rest,chest);
+          tip(u.b.value,i+1,bones,rest,chest);
+          u.phase.value = Math.floor(jump*5)*.618;
+          u.gain.value = ease(t/.12)*ease((.9-t)/.34);
+          arc.visible = u.gain.value > .01;
+        }
+        if (pulse.w>0 && (throat-=dt)<=0) {
+          throat = .04;
+          bones.anchor_mouth.getWorldPosition(point);
+          fx.glow(point.x,point.y,point.z,(.19+.37*pulse.w)*R,.085,0x44faff,1.3*pulse.w);
+        }
+        if (!mon.air && !mon.inWater && mon.game.tier===0) {
+          for (let i=0; i<feet.length; i++) {
+            const plant = .19 + .054*i;
+            if ((last < plant && k >= plant) || (last < .73 && k >= .73)) {
+              feet[i].getWorldPosition(point);
+              const dx = point.x-mon.x, dz = point.z-mon.z, len = Math.max(.001,Math.hypot(dx,dz));
+              fx.pawGust(point.x, mon.y, point.z, R, dx/len, dz/len, k>.7 ? 1.48 : .86);
+            }
+          }
+        }
+      }
+    } else if (cooling > 0) {
+      cooling = Math.max(0,cooling-dt);
+      pulse.set(1.2, ease(cooling/1.65), ease((cooling-.9)/.75), ease((cooling-1.29)/.36));
+      vent -= dt;
+      if (vent<=0 && cooling>.37 && !distant && !mon.subm) {
+        vent = LO ? .26 : .135;
+        const i = 1 + Math.floor(Math.random()*4);
+        scene.localToWorld(tip(point,i,bones,rest,chest));
+        fx.ventSteam(point.x,point.y,point.z,R);
+      }
+    } else {
+      // Interruption: no discharge, residual glow or venting.
+      pulse.set(0,0,0,0);
+    }
+    last = k;
+  }
+  return { arc, pulse, update, dispose() { arc.geometry.dispose(); arc.material.dispose(); } };
 }
 
 // A camera-facing ribbon starts between the jaws and flares towards the
@@ -173,7 +295,7 @@ function leg(upper, lower, paw, front, offset, side) {
 
 export async function bindAbyssal(scene) {
   const bones = {}, levels = [], legs = [], tail = [];
-  const energy = {value:0}, surfaces = new Set();
+  const energy = {value:new Vector4(0,0,0,0)}, surfaces = new Set();
   let light, skin;
   scene.traverse(o => {
     if (o.isBone) bones[o.name] = o;
@@ -200,6 +322,7 @@ export async function bindAbyssal(scene) {
   const chest = bones.chest.position.clone(), neck = bones.neck.position.clone();
   const mouth = bones.anchor_mouth.position.clone();
   const atomicBeam = makeBeam(bones.anchor_mouth);
+  const atomicCharge = makeCharge(scene, bones, rest, chest, energy);
   let x, z, phase = 0, speed = 0, brace = 0, coil = 0, gape = 0, recoil = 0;
   function pose(mon, st, dt, charge) {
     // Track actual displacement so walking into a wall stops the feet. Ignore
@@ -215,7 +338,6 @@ export async function bindAbyssal(scene) {
     brace = follow(brace, ease(k/.42), k ? 12 : 6);
     coil = follow(coil, brace, k ? 9 : 4.2);
     gape = follow(gape, ease((k-.51)/.4), k ? 15 : 8);
-    energy.value = follow(energy.value, k, k ? 15 : 7);
     recoil = follow(recoil, firing ? ease((mon.nukeFire-.81)/.34) : 0, 21);
     const run = clamp(speed/5,0,1), active = Math.min(1,speed*2.4)*(1-(st.down || 0))*(1-brace);
     const amplitude = (1.44 + .84*run) * active;
@@ -254,9 +376,12 @@ export async function bindAbyssal(scene) {
       const wag = sway + clamp(st.turn || 0,-1,1)*.087;
       tail[i].rotation.set(hook + .018*Math.sin(st.t*2-i*.5), wag*(1-coil) + coil*(i<3 ? .13 : .018), 0);
     }
-    light.emissiveIntensity = 1.6 + 2.5*charge + .16*breath;
+    atomicCharge.update(mon,dt,k,firing,levels[2].visible);
+    const hush = mon.nukeT > 0 && mon.nukeHushed;
+    light.emissiveIntensity = hush ? .18 + energy.value.y : 1.6 + (mon.breathOn ? 2.5*charge : 0) + .16*breath;
   }
-  return { scene, bones, pose, setLOD, atomicBeam, dispose() {
+  return { scene, bones, pose, setLOD, atomicBeam, atomicCharge, dispose() {
+    atomicCharge.dispose();
     atomicBeam.dispose();
     scene.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); });
   } };

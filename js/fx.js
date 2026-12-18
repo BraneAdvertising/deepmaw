@@ -144,6 +144,27 @@ export class FX {
     n = this.nn(n); const a0 = Math.random() * TAU;
     for (let i = 0; i < n; i++) { const a = a0 + (i / n) * TAU + this.rnd() * 0.25, c = Math.cos(a), s = Math.sin(a), v = R * sp * (0.7 + Math.random() * 0.6); this.norm.spawn(x + c * R * r0, y + R * 0.04 + Math.random() * R * 0.05, z + s * R * r0, c * v, R * 0.06 * Math.random(), s * v, 1.8 + Math.random() * 1.6, R * 0.22, R * 0.62, setC(_c0, col, alpha), setC(_c1, col, 0), -0.02 * R, 1.5); }
   }
+  // A short gust escaping a planted foot, with grit carried in the same direction.
+  pawGust(x, y, z, R, dx, dz, force) {
+    const n = this.nn(5), speed = R * force;
+    for (let i = 0; i < n; i++) {
+      const v = speed * (.85 + Math.random()), lateral = this.rnd() * .6 * speed;
+      this.norm.spawn(x + this.rnd()*.15*R, y + R*.04, z + this.rnd()*.15*R,
+        dx*v - dz*lateral, R*(.05 + Math.random()*.14), dz*v + dx*lateral,
+        .62 + Math.random()*.37, .16*R, .78*R, setC(_c0, 0xc4b7a2, .44), setC(_c1, 0xa49b91, 0), 0, 1.7);
+    }
+    this.chips(x, y + R*.03, z, Math.min(1.4, R*.105), 3, 0x84796c, dx, dz, speed*1.1);
+  }
+
+  // Thin steam stays close to a cooling plate at every growth tier.
+  ventSteam(x, y, z, R) {
+    const n = this.nn(3);
+    for (let i=0; i<n; i++) {
+      this.norm.spawn(x,y,z, this.rnd()*.13*R, (.33+Math.random()*.35)*R, this.rnd()*.13*R,
+        .81 + Math.random()*.51, .105*R, .58*R, setC(_c0,0xc4ecf6,.26), setC(_c1,0xdfe7ea,0), -.09*R, .48);
+    }
+  }
+
   // slow glowing cinders that drift up and wink out (after a burn)
   embers(x, y, z, size = 1, n = 6, col = 0xff9a3c) {
     n = this.nn(n); const f = sm(size); for (let i = 0; i < n; i++) this.add.spawn(x + this.rnd() * size, y + Math.random() * size * 0.3, z + this.rnd() * size, this.rnd() * 0.7 * f, (0.6 + Math.random() * 1.6) * Math.min(2.5, 0.5 + size * 0.3) * f, this.rnd() * 0.7 * f, 1.4 + Math.random() * 1.8, (0.12 + 0.05 * size) * (0.6 + Math.random() * 0.8), 0.03 * f, setC(_c0, col, 1, 1.9), setC(_c1, 0xff3008, 0, 1), -0.25 * f, 0.25);

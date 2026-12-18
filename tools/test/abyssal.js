@@ -79,39 +79,68 @@ const H = require('./h.js');
     const blast = await page.evaluate(() => {
       const g = __dm, p = g.player, c = p.model.kz.cur, b = c.bones;
       const step = n => { for (let i=0;i<n;i++) g.step(1/60); };
-      const beam = c.atomicBeam.mesh;
+      const beam = c.atomicBeam.mesh, charge = c.atomicCharge;
       const pose = () => ({
         hips:b.hips.position.y, spread:b.arm_L.rotation.z-b.arm_R.rotation.z,
-        jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, firing:beam.visible
+        jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, firing:beam.visible,
+        arc:charge.arc.visible, pulse:charge.pulse.toArray()
       });
       g.keys.KeyW = false;
       step(60);
       const idle = pose();
+      const counts = {ring:0, pawGust:0, ventSteam:0};
+      for (const key of Object.keys(counts)) {
+        const original = g.fx[key];
+        g.fx[key] = function(...args) {
+          if (key!=='ring' || (p.nukeT>0 && args[0]===p.x && args[2]===p.z)) counts[key]++;
+          return original.apply(this,args);
+        };
+      }
       p.lvl.roar = 1;
       if (!p.cast('roar')) throw Error('Cannot start charge');
-      step(120);
+      step(40);
+      const tail = pose();
+      step(80);
       const braced = pose();
       p.stun = .25;
       step(90);
-      const cancelled = pose();
+      const cancelled = pose(), interruptedSteam = counts.ventSteam;
       p.cd.roar = 0;
       if (!p.cast('roar')) throw Error('Cannot restart charge');
-      step(215);
+      step(132);
+      g.render(1/60);
+      const arcing = pose();
+      step(43);
+      const peak = pose();
+      step(24);
+      const hush = pose();
+      step(16);
       g.render(1/60);
       const firing = pose(), ray = p.nukeBeam;
       const dir = beam.getWorldDirection(p.mouthPos.clone());
       const alignment = dir.x*ray.dx + dir.y*ray.dy + dir.z*ray.dz;
       const paws = ['hand_L','hand_R','foot_L','foot_R'].map(k =>
         c.scene.worldToLocal(b[k].getWorldPosition(p.mouthPos.clone())).y);
-      step(180);
-      return {idle, braced, cancelled, firing, alignment, paws, recovered:pose()};
+      step(92);
+      const cooling = pose();
+      step(88);
+      return {idle, tail, braced, cancelled, interruptedSteam, arcing, peak, hush, firing,
+        alignment, paws, cooling, recovered:pose(), counts};
     });
     console.log('atomic',blast);
     assert(blast.braced.hips < blast.idle.hips-.15 && blast.braced.spread>.5);
+    assert.equal(blast.counts.ring,0);
+    assert(blast.counts.pawGust>=8 && blast.counts.ventSteam>0);
+    assert.equal(blast.interruptedSteam,0);
+    assert(blast.tail.pulse[0]>0 && blast.tail.pulse[0]<.4 && blast.tail.pulse[3]===0);
+    assert(blast.arcing.arc && !blast.hush.arc && !blast.firing.arc);
+    assert(blast.peak.pulse[3]>.95 && blast.hush.pulse[1]<.1 && blast.firing.pulse[1]>=1);
+    assert(blast.cooling.pulse[1]>0 && blast.cooling.pulse[1]<1 && !blast.cooling.firing);
     assert(!blast.braced.firing && blast.braced.tail < -.8);
     assert(blast.firing.firing && blast.firing.jaw>.6 && blast.alignment>.999);
     assert(blast.paws.every(y => Math.abs(y-.29)<.05));
     for (const pose of [blast.cancelled,blast.recovered]) {
+      assert(!pose.arc && pose.pulse[1]===0);
       assert(!pose.firing && Math.abs(pose.spread)<.01 && Math.abs(pose.hips-blast.idle.hips)<.04);
     }
     await page.evaluate(async () => {

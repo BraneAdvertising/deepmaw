@@ -451,7 +451,9 @@ export class Monster {
   castNuke(aim) {
     const G = this.game, L = this.lvl.roar; this.startCd('roar'); this.nukeDur = [3.4, 3.1, 2.8][L - 1]; this.nukeT = this.nukeDur; this.nukeHushed = false; this.nukeAim = aim || null; this.nukeFx = 0;
     this.dashT = 0; if (this.breathOn) { this.breathOn = false; G.sndBeam(this, false); }
-    G.sndCharge(this, true, this.nukeDur - NUKE_HUSH); G.fx.ring(this.x, this.y + 0.4, this.z, 3 * this.R, this.pal.glowHex, 0.9); return true;
+    G.sndCharge(this, true, this.nukeDur - NUKE_HUSH);
+    if (this.palKey !== 'abyssal') G.fx.ring(this.x, this.y + 0.4, this.z, 3 * this.R, this.pal.glowHex, 0.9);
+    return true;
   }
   updateNuke(dt, can) {
     const focused = this.model.kz?.cur?.atomicBeam;
@@ -460,14 +462,22 @@ export class Monster {
       if (!can || this.downed > 0) { this.nukeT = 0; this.cd.roar = Math.min(this.cd.roar, 15); G.sndCharge(this, false); return; }   // knocked out of it: the charge is lost
       this.nukeT -= dt; const k = clamp(1 - this.nukeT / this.nukeDur, 0, 1), q = this.nukeAim; if (q && q.alive) this.faceYaw = Math.atan2(q.x - this.x, q.z - this.z);
       if (this.faceYaw !== undefined) { const d = angDiff(this.yaw, this.faceYaw), mx = 0.85 * dt; this.yaw += clamp(d, -mx, mx); }
-      // light gathers in the throat, sparks are drawn in, the ground trembles
-      if (focused) G.fx.glow(o.x, o.y, o.z, R * (.16 + .3*k*k), .08, 0x46eaff, .55 + .35*k);
-      else G.fx.glow(o.x, o.y, o.z, R * (0.5 + 1.9 * k * k), 0.1, k > 0.8 ? 0xffffff : this.pal.glowHex, 1.2 + 2.2 * k);
-      this.nukeFx -= dt; if (this.nukeFx <= 0) { this.nukeFx = 0.07; const a = Math.random() * TAU, rr = R * (1.6 + 2 * Math.random()), py = this.y + R * (0.4 + 2 * Math.random());
-        G.fx.sparks(this.x + Math.cos(a) * rr, py, this.z + Math.sin(a) * rr, Math.min(3, R * 0.25), 2 + (4 * k | 0), k > 0.6 ? 0xffffff : this.pal.glowHex);
-        if (Math.random() < 0.25 + 0.5 * k) G.fx.ring(this.x, this.y + 0.4, this.z, R * (1.2 + 2.4 * k), this.pal.glowHex, 0.5);
-        if (this.isPlayer) G.fx.addShake(0.05 + 0.16 * k); }
       if (!this.nukeHushed && this.nukeT <= NUKE_HUSH) { this.nukeHushed = true; G.sndHush(this, NUKE_HUSH); }
+      // Abyssal charges through his plates. Keep the procedural fallback
+      // ring-free too, with a small throat glow as its charge cue.
+      const internal = this.palKey === 'abyssal';
+      if (!internal) G.fx.glow(o.x, o.y, o.z, R * (0.5 + 1.9 * k * k), 0.1, k > 0.8 ? 0xffffff : this.pal.glowHex, 1.2 + 2.2 * k);
+      else if (!focused && !this.nukeHushed) G.fx.glow(o.x, o.y, o.z, R * (.16 + .3*k*k), .08, 0x46eaff, .55 + .35*k);
+      this.nukeFx -= dt;
+      if (this.nukeFx <= 0) {
+        this.nukeFx = 0.07;
+        if (!internal) {
+          const a = Math.random() * TAU, rr = R * (1.6 + 2 * Math.random()), py = this.y + R * (0.4 + 2 * Math.random());
+          G.fx.sparks(this.x + Math.cos(a) * rr, py, this.z + Math.sin(a) * rr, Math.min(3, R * 0.25), 2 + (4 * k | 0), k > 0.6 ? 0xffffff : this.pal.glowHex);
+          if (Math.random() < 0.25 + 0.5 * k) G.fx.ring(this.x, this.y + 0.4, this.z, R * (1.2 + 2.4 * k), this.pal.glowHex, 0.5);
+        }
+        if (this.isPlayer && !(internal && this.nukeHushed)) G.fx.addShake(0.05 + 0.16 * k);
+      }
       if (this.nukeT <= 0) { this.nukeT = 0; this.fireNuke(); }
     }
     if (this.nukeFire > 0) {
