@@ -50,6 +50,9 @@ def('mchunk', 'life', (m) => {
 const _col = new THREE.Color();
 
 /** hp lost for a hit that removes `amount` of mass (already scaled for armour / pvp), or the explicit hp amount when hpAmt >= 0 */
+/** a per-world entity list kept on the Game (chunks, knocked-over props, hazards). It is emptied when the world changes (restart, new chapter, world swap):
+ *  its entities belong to the old Entities and removing or moving them in the new one corrupted the instance lists (a frozen game). */
+export function worldList(G, key) { const of = key + 'Of'; if (G[of] !== G.ents || !G[key]) { G[key] = []; G[of] = G.ents; } return G[key]; }
 export function hpLoss(m, amount, hpAmt, isMon) {
   if (m.downed > 0) return 0;
   const raw = hpAmt >= 0 ? hpAmt : amount / (CMB.hpMass * Math.max(1e-9, m.mass));
@@ -98,7 +101,7 @@ export function eatHeal(m, mass) { if (m.hp < 1 && !(m.downed > 0)) m.hp = Math.
 // ---- shed chunks ----
 function spawnChunks(G, m, mass) {
   const ents = G.ents, K = KINDS.mchunk; if (!ents || !K || !K.geo || mass <= 0) return;
-  const list = G._chunks || (G._chunks = []); for (let i = list.length - 1; i >= 0; i--) if (!list[i].alive) list.splice(i, 1);
+  const list = worldList(G, '_chunks'); for (let i = list.length - 1; i >= 0; i--) if (!list[i].alive) list.splice(i, 1);
   const lite = !!(G.Q && G.Q.mobile) || G.quality === 'low', n = Math.max(1, Math.min(lite ? 4 : CMB.chunks, CMB.chunkMax - list.length)); if (list.length >= CMB.chunkMax) return;
   const R = m.R, size = clamp(0.34 * R, 0.05 * R, 1.0 * R), s = size / K.size, sq = Math.sqrt(R), a0 = Math.random() * TAU;
   for (let i = 0; i < n; i++) {
@@ -111,6 +114,6 @@ function spawnChunks(G, m, mass) {
 }
 /** remove stale chunks (called about once a second) */
 export function tickChunks(G) {
-  const list = G._chunks; if (!list || !list.length) return;
+  const list = worldList(G, '_chunks'); if (!list.length) return;
   for (let i = list.length - 1; i >= 0; i--) { const e = list[i]; if (!e.alive) { list.splice(i, 1); continue; } if (G.t - e.born > CMB.chunkLife && !e.phys) { G.fx.glow(e.x, e.y + e.size * 0.4, e.z, e.size * 1.5, 0.4, e.tint, 1.2); G.ents.remove(e); list.splice(i, 1); } }
 }

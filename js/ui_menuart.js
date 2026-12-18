@@ -4,8 +4,9 @@
 import { PALETTES, buildMonsterGen, animateMonster } from './monsterModel.js';
 import { snapPortrait } from './ui_portrait.js';
 import { paintFallback } from './ui_art.js';
+import { KAIJU_ON, kaijuShowcase } from './kaijuModel.js';   /* KAIJU: with the GLB models on, the pickers show their faces (the namesake adult form) */
 
-const STORE = 'dm_mpt_v3', SHOT = new Map(), queue = [], FAIL = new Map();
+const STORE = KAIJU_ON ? 'dm_mpt_k2' : 'dm_mpt_v3', SHOT = new Map(), queue = [], FAIL = new Map();
 let busy = false, retry = 0;
 try { const o = JSON.parse(localStorage.getItem(STORE) || '{}'); for (const k in o) { if (!PALETTES[k]) continue; const im = new Image(); im.onload = () => { SHOT.set(k, im); refresh(k); }; im.src = o[k]; } } catch (e) { /* private mode / bad cache */ }
 
@@ -58,10 +59,14 @@ async function pump() {
       const k = queue[0], i = Object.keys(PALETTES).indexOf(k);
       if (SHOT.has(k)) { queue.shift(); continue; }
       if (g.state !== 'attract') break;   // a match is loading: leave the rest for the next menu visit
+      let M = null;
+      if (KAIJU_ON) { try { M = await kaijuShowcase(k, 2, g); } catch (e) { M = null; } if (g.state !== 'attract') { if (M) M.dispose(); break; } }
+      if (!M) {
       const gen = buildMonsterGen(k, 9001 + i * 13); let r;
       for (;;) { const t0 = performance.now(); while (!(r = gen.next()).done && performance.now() - t0 < 8); if (r.done) break; await frame(); if (g.state !== 'attract') break; }
       if (!r || !r.done) break;
-      const M = r.value, grp = M.group; const st = { t: 0, phase: 0.4, stride: 0, speedN: 0, eat: 0, roar: 0, breath: 0, crouch: 0, hit: 0, air: 0, turn: 0, look: 0, tailSwing: 0, charge: 0, R: 30 }; for (let n = 0; n < 4; n++) { st.t += 0.05; try { animateMonster(M, st, 0.05); } catch (e) { /* pose stays neutral */ } } M.flash = 0; M.pulse = 0; for (let n = 0; n < 3; n++) { st.t += 0.05; try { animateMonster(M, st, 0.05); } catch (e) { /* ignore */ } M.flash = 0; M.pulse = 0; }   /* the adult form, posed: the face the player knows from the title screen */
+      M = r.value; }
+      const grp = M.group; if (!M.kzShow) { const st = { t: 0, phase: 0.4, stride: 0, speedN: 0, eat: 0, roar: 0, breath: 0, crouch: 0, hit: 0, air: 0, turn: 0, look: 0, tailSwing: 0, charge: 0, R: 30 }; for (let n = 0; n < 4; n++) { st.t += 0.05; try { animateMonster(M, st, 0.05); } catch (e) { /* pose stays neutral */ } } M.flash = 0; M.pulse = 0; for (let n = 0; n < 3; n++) { st.t += 0.05; try { animateMonster(M, st, 0.05); } catch (e) { /* ignore */ } M.flash = 0; M.pulse = 0; } }   /* the adult form, posed: the face the player knows from the title screen */
       grp.position.set(0, -1e5, 0); grp.updateMatrixWorld(true); g.scene.add(grp);   // far below every camera: only the portrait camera (its own layer) sees it
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; let ok = false;
       try { ok = await snapPortrait(g, { model: M }, cv); } catch (e) { ok = false; }

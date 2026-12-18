@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { KIND_LIST } from './kinds.js';
 import { SEA } from './world.js';
+import { fmtDist } from './units.js';   /* the Units setting */
 
 export const EVAC_T = 45;           // seconds from the end of the clock until the helicopter must leave
 export const BOARD_D = 5.2;          // boarding reach (m)
@@ -86,6 +87,7 @@ function rotorSound(audio) {
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8;
     const chop = c.createGain(); chop.gain.value = 0.55; const lfo = c.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 12.5; const lfoG = c.createGain(); lfoG.gain.value = 0.45; lfo.connect(lfoG); lfoG.connect(chop.gain);
     const vol = c.createGain(); vol.gain.value = 0; src.connect(lp); lp.connect(chop); chop.connect(vol); vol.connect(out); src.start(); lfo.start();
+    if (audio.regLoop) audio.regLoop('evac', [src, lfo], vol, { nodes: [vol, chop, lp, lfoG] });   /* LOOPS: a session reset or the title screen stops it even if the rescue was never disposed */
     return { set(v) { try { vol.gain.setTargetAtTime(clamp(v, 0, 1) * 0.9, c.currentTime, 0.15); } catch (e) { /* closed */ } }, stop() { try { const t = c.currentTime; vol.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.2); lfo.stop(t + 1.2); } catch (e) { /* stopped */ } } };
   } catch (e) { return null; }
 }
@@ -147,7 +149,7 @@ export class Evac {
   hud(ui, $) {
     const g = this.g, P = g.player, tEl = $('h-timer'), pEl = $('h-pct'), d = Math.round(this.lzDist), txt = this.state === 'inbound' ? 'Helicopter inbound' : this.state === 'descend' ? 'Helicopter landing' : 'Board the helicopter';
     if (tEl) { tEl.textContent = fmt(this.left); tEl.classList.toggle('danger', true); }
-    if (pEl) pEl.textContent = `${txt}! · ${d} m · leaves in ${fmt(this.left)}`;
+    if (pEl) pEl.textContent = `${txt}! · ${fmtDist(d, 1)} · leaves in ${fmt(this.left)}`;
     const w = $('h-world'); if (w) w.style.width = (clamp(this.left / EVAC_T, 0, 1) * 100).toFixed(1) + '%';
     this.marker(g, P, d);
   }
@@ -160,8 +162,8 @@ export class Evac {
     let x = v.x, y = v.y; const behind = v.z > 1; if (behind) { x = -x; y = -y; }
     const off = behind || Math.abs(x) > 0.9 || Math.abs(y) > 0.86; if (off) { const m = Math.max(Math.abs(x), Math.abs(y), 1e-3); x = clamp(x / m * 0.9, -0.88, 0.88); y = clamp(y / m * 0.8, -0.8, 0.8); }
     y = clamp(y, -0.55, 0.5);   /* keep clear of the rival panels (top) and the ability bar / sticks (bottom) */
-    el.style.left = ((x * 0.5 + 0.5) * 100).toFixed(2) + '%'; el.style.top = ((0.5 - y * 0.5) * 100).toFixed(2) + '%'; el.lastChild.textContent = (off ? '◀ ' : '') + d + ' m';
-    if (off) { const ang = Math.atan2(-y, x) * 180 / Math.PI; el.lastChild.textContent = d + ' m'; el.firstChild.style.transform = ''; el.style.opacity = 1; el.firstChild.style.borderColor = '#ffd040'; el.firstChild.firstChild.textContent = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][((Math.round(ang / 45) % 8) + 8) % 8]; }
+    el.style.left = ((x * 0.5 + 0.5) * 100).toFixed(2) + '%'; el.style.top = ((0.5 - y * 0.5) * 100).toFixed(2) + '%'; el.lastChild.textContent = (off ? '◀ ' : '') + fmtDist(d, 1);
+    if (off) { const ang = Math.atan2(-y, x) * 180 / Math.PI; el.lastChild.textContent = fmtDist(d, 1); el.firstChild.style.transform = ''; el.style.opacity = 1; el.firstChild.style.borderColor = '#ffd040'; el.firstChild.firstChild.textContent = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][((Math.round(ang / 45) % 8) + 8) % 8]; }
     else el.firstChild.firstChild.textContent = 'H';
   }
   // ---------------- minimap (ui.js drawMap calls this after the monsters)

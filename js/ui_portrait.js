@@ -27,10 +27,11 @@ function shoot(g, m, k) {
   grp.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { o.layers.enable(LAYER); hidden.push(o); } }); // 'hidden' = the objects to take off the portrait layer again afterwards
   // frame the face: the head joint when the rig has one, else the mouth anchor
   grp.updateWorldMatrix(true, true);
-  grp.matrixWorld.decompose(_a, _q, _s); const S = _s.x || 1, head = M.parts && M.parts.head, mo = M.mouth || { y: 1.6, z: 1 };
+  const kz = (M.kz && M.kz.cur) || M.kzShow; if (kz) { kz.setLOD(0); if (M.kz) M.kz.lod = -1; }   /* KAIJU: the GLB's own head, at full detail (its next tick picks the LOD again) */
+  grp.matrixWorld.decompose(_a, _q, _s); const S = _s.x || 1, head = (kz && kz.bones.head) || (M.parts && M.parts.head), mo = M.mouth || { y: 1.6, z: 1 };
   if (head && head.matrixWorld) _b.setFromMatrixPosition(head.matrixWorld); else _b.set(0, mo.y + 0.1, mo.z - 0.45).applyMatrix4(grp.matrixWorld);
   _c.set(0, mo.y, mo.z).applyMatrix4(grp.matrixWorld); // mouth tip
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(_q), span = Math.max(0.5 * S, _b.distanceTo(_c) * 1.3), tgt = _b.clone().lerp(_c, 0.3).addScaledVector(up, span * 0.34);   // the head joint sits at the jaw hinge: aim above it, at the eyes
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(_q), span = kz ? Math.max(0.45 * S, _b.distanceTo(_c) * 0.95) : Math.max(0.5 * S, _b.distanceTo(_c) * 1.3), tgt = kz ? _b.clone().lerp(_c, 0.42).addScaledVector(up, span * 0.08) : _b.clone().lerp(_c, 0.3).addScaledVector(up, span * 0.34);   // the head joint sits at the jaw hinge: aim above it, at the eyes
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(_q), right = new THREE.Vector3(1, 0, 0).applyQuaternion(_q);
   const d = span / Math.tan((cam.fov * Math.PI) / 360) * 1.12;
   cam.position.copy(tgt).addScaledVector(fwd, d * 0.86).addScaledVector(right, d * 0.46).addScaledVector(up, d * 0.1);

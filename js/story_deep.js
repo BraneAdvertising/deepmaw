@@ -6,6 +6,7 @@
 import { SEA } from './world.js';
 import { clamp, angDiff } from './util.js';
 import { Swimmer, UnderView, DiveInput } from './swim.js';
+import { fmtDist } from './units.js';   /* the Units setting */
 
 const AMBUSH_N = 6;
 const OPEN = 16;   /* m of water from which the sea is 'the deep' for a body of any size (Swimmer.eff): the hero can always dive, however big it has grown */
@@ -70,7 +71,7 @@ export class Deep {
     const hb = this.h && this.h.brain instanceof Hunter ? this.h.brain : null, hs = !hb || !this.h.alive ? '' : hb.st === 'chase' ? '<b style="color:#c0392b">FERROX is hunting you!</b>' : hb.st === 'search' ? `FERROX searching ${hb.lurk ? '(lurking under water)' : ''}` : 'FERROX patrols the coast';
     const d = this.h && this.h.alive ? Math.round(Math.hypot(this.h.x - P.x, this.h.z - P.z)) : 0;
     const ping = hb && g.t - hb.pingAt < 1.2 ? ' · <b>PING</b>' : '';
-    return `<div class="g" style="margin-top:7px;border-top:2px dashed #23243a33;padding-top:6px"><i>≈</i><span>${st}</span><b>${key}</b></div>` + (hs ? `<div class="g"><i>⚠</i><span>${hs}${ping}</span><b>${d} m</b></div>` : '');
+    return `<div class="g" style="margin-top:7px;border-top:2px dashed #23243a33;padding-top:6px"><i>≈</i><span>${st}</span><b>${key}</b></div>` + (hs ? `<div class="g"><i>⚠</i><span>${hs}${ping}</span><b>${fmtDist(d, 1)}</b></div>` : '');
   }
   /** after the title card: the machine on the shore */
   reveal() {

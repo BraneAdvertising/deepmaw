@@ -99,9 +99,10 @@ function buffer(ctx, key) {
 }
 /** fetch and decode a chapter's voice files ahead of time (Game.resetSession: the world takes seconds to build, the newsreel then starts in step with its lines) */
 export function preload(ctx, key) { const keys = [key, ...(WITH[key] || [])]; return lines().then((L) => { const has = new Set(); for (const v of Object.keys(L)) for (const r of L[v]) if (r.f) has.add(r.f); return Promise.all(keys.filter((k) => has.has(k)).map((k) => buffer(ctx, k))); }).catch(() => null); }
-const CSS = `#vo-sub{position:fixed;left:50%;bottom:23%;transform:translateX(-50%);z-index:41;max-width:min(880px,88vw);padding:7px 16px 8px;border-radius:10px;background:rgba(10,12,18,.72);color:#fff;font:600 17px/1.35 Inter,system-ui,sans-serif;text-align:center;letter-spacing:.01em;text-shadow:0 1px 2px #000;pointer-events:none;opacity:0;transition:opacity .18s}
-#vo-sub.on{opacity:1}#vo-sub b{display:inline-block;margin-right:.6em;color:#ffd75e;font-weight:800;font-size:.78em;letter-spacing:.09em}
-body.cine #vo-sub{bottom:21%}@media (max-width:760px),(max-height:500px){#vo-sub{font-size:13px;padding:5px 11px 6px;bottom:20%}}`;
+/* the same subtitle look as the cut-scene captions (cine.js): one size that scales with the screen, a soft dark box, the speaker in amber small caps; in a cut-scene it takes the subtitle slot above the lower bar (cine.js sets --cine-b / --cine-cap) */
+const CSS = `#vo-sub{position:fixed;left:50%;bottom:23%;transform:translate(-50%,4px);z-index:41;width:max-content;max-width:min(32em,90vw);padding:.18em .6em .22em;border-radius:.3em;background:rgba(5,7,11,.66);color:#fff;font:600 clamp(14px,min(calc(7px + 1vw),4.2vh),23px)/1.38 var(--ui,system-ui,sans-serif);text-align:center;letter-spacing:.005em;text-shadow:0 1px 2px rgba(0,0,0,.9);text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s}
+#vo-sub.on{opacity:1;transform:translate(-50%,0)}#vo-sub b{display:inline-block;margin-right:.5em;color:#ffd36b;font-weight:800;font-size:.72em;letter-spacing:.14em;vertical-align:.1em}
+@media (max-width:760px),(max-height:500px){#vo-sub{bottom:20%}}`;
 
 export class Vo {
   constructor(g, key, goalTexts) {
@@ -204,7 +205,7 @@ export class Vo {
   /** the lines one voice has in a cut-scene, said now with their subtitles in place of whatever was being said (FERROX's last words, as its core goes) */
   sayCut(k, voice) { const l = this.ready && !this.dead && this.cut[k]; if (!l) return 0; const rows = l.filter((r) => r.voice === voice && !this.said.has(r.id)); if (!rows.length) return 0; this.q.length = 0; this.stop(0.08); this.say(rows); return rows.reduce((a, r) => a + r.dur + 0.3, 0); }
   /** the effect chain of a kind of voice, built once */
-  chain(kind) { const A = this.g.audio, ctx = A.ctx; if (!kind) return A.master; return this.fx[kind] || (this.fx[kind] = voiceFx(ctx, kind, A.master, A.verb || null)); }
+  chain(kind) { const A = this.g.audio, ctx = A.ctx, out = A.voxBus || A.master; /* MIX BUS: voice lines go under the master limiter */ if (!kind) return out; return this.fx[kind] || (this.fx[kind] = voiceFx(ctx, kind, out, A.verb || null)); }
   pump() {
     if (this.cur || this.dead || !this.q.length || (this.hold && !this.q[0].cue)) return; const it = this.q.shift(), r = it.r, g = this.g, A = g.audio, ctx = A && A.ctx; this.cur = it;
     const done = () => { if (this.cur !== it) return; clearTimeout(this.timer); this.node = null; this.cur = null; if (this.el) this.el.classList.remove('on'); this.duck(false); this.timer = setTimeout(() => this.pump(), 260); };
@@ -216,7 +217,7 @@ export class Vo {
           const kind = fxKind(r), s = ctx.createBufferSource(), gn = ctx.createGain(), t0 = ctx.currentTime + 0.02, len = r.dur + 0.05; s.buffer = buf; gn.gain.value = lineGain(buf, r) * (r.voice === 'ferrox' ? 1.25 : 1) /* the boss speaks up */; s.connect(gn); gn.connect(this.chain(kind));
           const node = { src: s, g: gn, ctx, end: t0 + len };
           if (kind === 'radio' && A.noiseBuf) {   /* a radio opens and closes with a burst of static and hisses a little under the voice */
-            const h = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), hg = ctx.createGain(); h.buffer = A.noiseBuf; h.loop = true; bp.type = 'bandpass'; bp.frequency.value = 2300; bp.Q.value = 0.7; h.connect(bp); bp.connect(hg); hg.connect(A.master);
+            const h = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), hg = ctx.createGain(); h.buffer = A.noiseBuf; h.loop = true; bp.type = 'bandpass'; bp.frequency.value = 2300; bp.Q.value = 0.7; h.connect(bp); bp.connect(hg); hg.connect(A.voxBus || A.master);
             const e = hg.gain; e.setValueAtTime(0, t0 - 0.015); e.linearRampToValueAtTime(0.11, t0 - 0.005); e.setTargetAtTime(0.012, t0 + 0.03, 0.03); e.setValueAtTime(0.012, t0 + len); e.linearRampToValueAtTime(0.1, t0 + len + 0.012); e.setTargetAtTime(0, t0 + len + 0.05, 0.02);
             h.start(Math.max(ctx.currentTime, t0 - 0.015)); h.stop(t0 + len + 0.2); node.hiss = h; node.hg = hg;
           }
@@ -227,6 +228,6 @@ export class Vo {
       this.timer = setTimeout(done, wait * 1000);
     });
   }
-  duck(on) { const A = this.g.audio, c = A && A.ctx; if (!c || !A.musBus) return; try { A.musBus.gain.setTargetAtTime(on ? 0.13 : 0.26, c.currentTime, on ? 0.12 : 0.5); } catch (e) { /* closed */ } }
+  duck(on) { const A = this.g.audio, c = A && A.ctx; if (!c || !A.musBus) return; try { A.musBus.gain.setTargetAtTime(on ? 0.13 : 0.26, c.currentTime, on ? 0.12 : 0.5); if (A.voDuck) A.voDuck(on); /* the recorded score and the effects step back too */ } catch (e) { /* closed */ } }
   dispose() { this.q.length = 0; this.stop(); this.dead = true; this.hold = null; }
 }

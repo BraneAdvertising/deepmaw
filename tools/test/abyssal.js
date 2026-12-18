@@ -80,6 +80,7 @@ const H = require('./h.js');
       const g = __dm, p = g.player, c = p.model.kz.cur, b = c.bones;
       const step = n => { for (let i=0;i<n;i++) g.step(1/60); };
       const beam = c.atomicBeam.mesh, charge = c.atomicCharge;
+      const warmed = new Set(g.nukes._warm.children);
       const pose = () => ({
         hips:b.hips.position.y, spread:b.arm_L.rotation.z-b.arm_R.rotation.z,
         jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, bend:b.tail_4.rotation.x, firing:beam.visible,
@@ -160,10 +161,11 @@ const H = require('./h.js');
       g.render(1/60);
       const firing = pose(), ray = p.nukeBeam;
       const n = g.nukes.list[0];
+      if (!n.cloud || !warmed.has(n.cloud.grp)) throw Error('Expected the prewarmed land cloud');
       const cloud = () => ({
-        ion:n.cap.material.uniforms.uIon.value, heat:n.cap.material.uniforms.uHeat.value,
-        height:n.cap.position.y, width:n.cap.scale.x, front:n.front.visible,
-        waveGap:(n.front.scale.x - n.wave)/n.rad, ball:n.ball.visible
+        ion:n.cloud.cap.material.uniforms.uIon.value, heat:n.cloud.cap.material.uniforms.uHeat.value,
+        height:n.cloud.cap.position.y, width:n.cloud.cap.scale.x, front:n.cloud.front.visible,
+        waveGap:(n.cloud.front.scale.x - n.wave)/n.rad, ball:n.cloud.ball.visible
       });
       const impact = cloud();
       const dir = beam.getWorldDirection(p.mouthPos.clone());
@@ -219,29 +221,28 @@ const H = require('./h.js');
     // state. Check deterministic geometry budgets instead of GPU timings.
     const reuse = await page.evaluate(() => {
       const g = __dm, N = g.nukes, first = N.list[0];
-      const meshes = first.grp.children;
+      const meshes = first.cloud.grp.children;
       const vertices = meshes.reduce((sum,m) => sum + m.geometry.attributes.position.count, 0);
-      const before = first.cap.material;
+      const before = first.cloud.cap.material;
       N.update(first.life);
-      const detached = !first.grp.parent && !N.list.length;
-      const second = N.spawn(4000, 0, 4000, 10, null);
-      const third = N.spawn(4030, 0, 4000, 10, null, 3.6, 4);
+      const detached = !first.cloud.grp.parent && !N.list.length;
+      const second = N.spawn(first.x, first.gy, first.z, 10, null);
+      const third = N.spawn(first.x, first.gy, first.z, 10, null, 3.6, first.gy + 4);
       const result = {
         detached, vertices, draws:meshes.length,
-        warmed:first.grp===N._warm,
-        reused:second.grp===first.grp && second.cap.material===before,
-        fresh:second.wave===0 && second.cap.position.x===0 && second.ball.visible &&
-          second.cap.material.uniforms.uIon.value===0 && !second.by && second.bl!==first.bl,
-        independent:third.cap.material!==before && third.cap.material.uniforms.uIon.value===1 &&
-          third.ball.position.y===4 && third.cap.geometry===second.cap.geometry
+        reused:second.cloud.grp===first.cloud.grp && second.cloud.cap.material===before,
+        fresh:second.wave===0 && second.cloud.cap.position.x===0 && second.cloud.ball.visible &&
+          second.cloud.cap.material.uniforms.uIon.value===0 && !second.by && second.bl!==first.bl,
+        independent:third.cloud.cap.material!==before && third.cloud.cap.material.uniforms.uIon.value===1 &&
+          Math.abs(third.cloud.ball.position.y-4)<1e-9 && third.cloud.cap.geometry===second.cloud.cap.geometry
       };
       const flash = N.flashEl;
       N.clear();
-      return {...result, cleared:!second.grp.parent && !third.grp.parent && !flash?.isConnected};
+      return {...result, cleared:!second.cloud.grp.parent && !third.cloud.grp.parent && !flash?.isConnected};
     });
     console.log('cloud reuse',reuse);
     assert(reuse.draws<=6 && reuse.vertices<=4000);
-    assert(reuse.warmed && reuse.reused && reuse.fresh && reuse.independent);
+    assert(reuse.reused && reuse.fresh && reuse.independent);
     assert(reuse.detached && reuse.cleared);
     await t.load('?beta=0&q=low&seed=7');
     assert.equal(await page.locator('[data-name="hero"] [data-v="abyssal"]').count(),0);

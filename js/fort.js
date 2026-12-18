@@ -12,8 +12,10 @@ import * as THREE from 'three';
 import { MilSys, MGeo, mmesh, charMat, lampMat, textTex, clamp, angD, segDist } from './military.js';
 import { npcMat } from './npc.js';
 import { primeMonsterGen, buildMonster, animateMonster } from './monsterModel.js';
+import { attachKaijuModel } from './kaijuModel.js';   /* KAIJU: the prototype is the GLB's Proto Mk-I form */
 import { PITCH } from './city.js';
 import { PLAT, SEA } from './world.js';
+import { fmtDist } from './units.js';   /* the Units setting */
 
 const Y0 = PLAT + 0.2, HALF = 116, PROTO_SEED = 1957;
 const _v = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1);
@@ -102,7 +104,7 @@ export class Fort extends MilSys {
   /** objective marker: the nearest water deep enough to wade out into */
   static seaMark(st) { const f = st.sys, R = f && f.retreat; return R && R.sea ? [{ x: R.sea.x, y: SEA, z: R.sea.z, h: 3, label: 'THE SEA', near: 2 }] : []; }
   static goal(st, type) { const f = st.sys; if (!f || !f.st) return { ok: false, txt: '' };
-    if (type === 'sea') { const R = f.retreat, P = f.g.player; if (!R || !P) return { ok: false, txt: '' }; let gy = 0; try { gy = f.g.ents.groundY(P.x, P.z); } catch (e) { /* keep */ } const ok = SEA - gy > 0.55 * P.R, d = R.sea ? Math.round(Math.hypot(R.sea.x - P.x, R.sea.z - P.z)) : 0; return { ok, txt: ok ? '' : d ? `${d} m` : '' }; } const all = f.st.filter((s) => s.type === type), n = all.filter((s) => s.dead).length; return { ok: all.length > 0 && n >= all.length, txt: `${n}/${all.length}` }; }
+    if (type === 'sea') { const R = f.retreat, P = f.g.player; if (!R || !P) return { ok: false, txt: '' }; let gy = 0; try { gy = f.g.ents.groundY(P.x, P.z); } catch (e) { /* keep */ } const ok = SEA - gy > 0.55 * P.R, d = R.sea ? Math.round(Math.hypot(R.sea.x - P.x, R.sea.z - P.z)) : 0; return { ok, txt: ok ? '' : d ? fmtDist(d, 1) : '' }; } const all = f.st.filter((s) => s.type === type), n = all.filter((s) => s.dead).length; return { ok: all.length > 0 && n >= all.length, txt: `${n}/${all.length}` }; }
   constructor(g, story) {
     super(g, story, { alert: 0.4, firstSquad: 25, maxTroops: 24, maxSquads: 3, squadGap: 14, shotHp: 0.005, shotMass: 0.0018, fleeR: 14, spotText: 'FORT CALDER · YOU HAVE BEEN SEEN' });
     this.st = []; this.fence = null; this.burning = []; this.rubbleN = 0; this.h9 = null; this.proto = null; this.protoGen = null; this.alarmT = 0; this.armT = -99; this.lostT = 0; this.wrecked = 0;
@@ -250,7 +252,7 @@ export class Fort extends MilSys {
     if ((this.trafT = (this.trafT || 0) - dt) <= 0) { this.trafT = 1; const kill = []; g.ents.query(this.bx, this.bz, HALF * 1.45, (e) => { if (e.veh && e.alive && !e.abs && e.k.cat === 'vehicle' && this.inside(e.x, e.z, -2)) kill.push(e); }); for (const e of kill) g.ents.remove(e); }
   }
   hud() { return this.meter('FORT CALDER'); }
-  dispose() { super.dispose(); const P = this.g.player; if (P && Object.prototype.hasOwnProperty.call(P, 'hurt')) delete P.hurt; for (const s of this.st) if (s.ent && s.ent.alive) { s.ent.cg = null; this.g.ents.remove(s.ent); } this.st.length = 0; if (this.proto) { try { this.proto.M.dispose(); } catch (e) { /* gone */ } } }
+  dispose() { if (this.proto && this.proto.M && this.proto.M.kz) { try { this.proto.M.kz.free(); } catch (e) { /* gone */ } } super.dispose(); const P = this.g.player; if (P && Object.prototype.hasOwnProperty.call(P, 'hurt')) delete P.hurt; for (const s of this.st) if (s.ent && s.ent.alive) { s.ent.cg = null; this.g.ents.remove(s.ent); } this.st.length = 0; if (this.proto) { try { this.proto.M.dispose(); } catch (e) { /* gone */ } } }
 
   /* ---------------- PROTO FERROX: built a slice per frame while you play, then hidden inside Hangar 9 */
   stepProto() {
@@ -280,7 +282,7 @@ export class Fort extends MilSys {
     if (P.head) { const cab = new MGeo(); for (let k = 0; k < 5; k++) cab.cyl(0.012, 0.012, 0.3, [0xb8301a, 0xd8b43a, 0x2a6ab8, 0x222222, 0xb8301a][k], -0.1 + k * 0.05, -0.12, -0.2, { rx: 0.5 + k * 0.08 }, 4); add(P.head, cab, 0, 0, 0); }
     const H = this.h9, a = this.W(this.loc(H.x, H.z).u, this.loc(H.x, H.z).v - 8);
     this.proto = { M, x: a.x, y: H.y, z: a.z, yaw: this.yawF, R: 27, st: { t: 0, phase: 0, stride: 2.2, speedN: 0, eat: 0, roar: 0, breath: 0, crouch: 0, hit: 0, air: 0, turn: 0, look: 0, tailSwing: 0, charge: 0, R: 27, hurt: 0, down: 0, wind: 0, downSide: 1, heavy: 1 } };
-    this.placeProto(0); this.group.add(M.group);
+    attachKaijuModel(M, 'ferrox', g, [1]); this.placeProto(0); this.group.add(M.group);
     /* compile its programs now, out of sight, then hide it until the reveal */
     const gp = M.group.position.clone(); M.group.position.set(g.camera.position.x, -900, g.camera.position.z); M.group.visible = true; try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* best effort */ } M.group.position.copy(gp); M.group.visible = false;
   }

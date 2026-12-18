@@ -6,6 +6,8 @@ import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
 import { Net, connect, newCode, cleanCode } from './net.js';
+import { setUnits, ulen } from './units.js';
+import { installCheats } from './cheats.js';   /* beta: cheat panel in the pause menu */   /* the Units setting */
 
 const $ = (id) => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -44,6 +46,7 @@ function progress(p, t) { $('l-bar').firstElementChild.style.width = (p * 100).t
 function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold the breath button to') : t; } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }
 
 async function toMenu() { { const so = document.getElementById('story-obj'); if (so) so.style.display = 'none'; }
+  if (audio.stopLoops) audio.stopLoops();   /* LOOPS (audioloops.js): the game's loops end with the game, not when the title world has been built */
   netAfterMatch();
   busy = true; hud.showHud(false); $('pause').classList.add('hidden'); $('end').classList.add('hidden'); showLoading(true); progress(0, 'Loading…');
   attractCfg = { mode: 'duel', seed: params.get('seed') ? +params.get('seed') : 1 + Math.floor(Math.random() * 999999), mood: 'sunset', size: 1, density: 1, timer: 480, military: true, startR: 1.1, growth: 1, hero: 'deepmaw', attract: true, rivals: [{ pal: 'gormaul', diff: 'normal' }] };
@@ -135,10 +138,15 @@ qSeg('m-q'); qSeg('p-q');
 // picture: colour, or black and white ("1954")
 { const setBW = (on) => { settings.bw = on ? 1 : 0; document.body.classList.toggle('bw', !!on); for (const id of ['m-bw', 'p-bw']) $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === !!on)); };
   setBW(settings.bw); for (const id of ['m-bw', 'p-bw']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setBW(b.dataset.v === '1'); save(); }); }
+// units: Metric or Imperial (js/units.js); the HUD, objectives and markers follow at once, static texts carry data-len (metres)
+{ const setU = (u) => { settings.units = u === 'imperial' ? 'imperial' : 'metric'; setUnits(settings.units); for (const id of ['m-units', 'p-units']) { const el = $(id); if (el) el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === settings.units)); } document.querySelectorAll('[data-len]').forEach((el) => { el.textContent = ulen(+el.dataset.len, el.dataset.len + ' m'); });
+    if (game.state === 'play') { try { game.hud.acc = 1; game.hud.update(game, 0); if (game.story) game.story.draw(); } catch (e) { console.warn('units refresh', e); } } };   /* the pause menu: the HUD and the objectives behind it at once */
+  setU(settings.units); for (const id of ['m-units', 'p-units']) { const el = $(id); if (el) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setU(b.dataset.v); save(); }); } }
 for (const id of ['m-vol', 'p-vol']) { const el = $(id); el.value = settings.vol; el.addEventListener('input', () => { settings.vol = +el.value; audio.setVolume(settings.vol); $('m-vol').value = settings.vol; $('p-vol').value = settings.vol; save(); }); }
 
 // pause / end buttons
 $('p-resume').addEventListener('click', () => { game.setPaused(false); game.requestLock(); });
+try { installCheats(game); } catch (e) { console.warn('cheats', e); }
 $('p-mute').addEventListener('click', () => { audio.setMuted(!audio.muted); hud.setMuted(audio.muted); });
 // on touch, Restart / Quit need a second tap (a stray thumb must not throw the run away); desktop acts on the first click as before
 const confirmed = (id, fn) => { const el = $(id), label = el.textContent; let t = 0; el.addEventListener('click', () => { if (!game.touchMode || t) { clearTimeout(t); t = 0; el.textContent = label; fn(); return; } el.textContent = 'Tap again to confirm'; t = setTimeout(() => { t = 0; el.textContent = label; }, 3000); }); };

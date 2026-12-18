@@ -1,3 +1,4 @@
+import { UNITS, fmtImpLen } from './units.js';   /* the Units setting: fmtSize in Imperial */
 // ---------- small math + RNG + noise helpers ----------
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -71,7 +72,7 @@ export function fmtTime(s) {
 export const SIZE = { h: null, fmt: null, cmp: null, mult: null };   // h(R) displayed height in m, fmt(m) text, cmp(m) comparison line above 800 m, mult(x) big multiple text
 export function fmtSize(r) {
   if (SIZE.h) return SIZE.fmt(SIZE.h(r));
-  const h = r * 2.3;
+  const h = r * 2.3; if (UNITS.imperial) return fmtImpLen(h);   /* js/units.js */
   if (h < 0.01) return Math.max(1, Math.round(h * 1000)) + ' mm';
   if (h < 1) return Math.round(h * 100) + ' cm';
   if (h < 10) return h.toFixed(1) + ' m';

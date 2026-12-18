@@ -440,6 +440,7 @@ body[data-stage="5"]:not(.touch) #hud::before{opacity:.8;animation:embers 14s li
    and --sf = max(--s, 1) are set from JS (touch.js measure()).
    ===================================================================================================================== */
 .hapw{display:flex;align-items:center;gap:10px}
+.card .row .unitw{color:var(--ink2);font-size:14px;font-weight:800;letter-spacing:.04em;flex:none}.card .row .unitw .seg button{min-width:0;flex:none;padding:3px 10px 4px;font-size:13px}body.touch #pause .row .unitw .seg button{min-height:44px;padding:8px 7px;font-size:14px}body.touch #pause .row #p-mute{flex:1 1 0;min-width:0}
 body.touch{--lift:4px}
 body.touch .mode:hover{transform:none;filter:none}body.touch .mode.on:hover{transform:translateX(6px) scale(1.02)}
 body.touch .mode.on{transform:translateX(6px) scale(1.02)}
@@ -766,7 +767,7 @@ body.nk-back #c{transition:filter 1.3s ease-in}
     <div id="modes"></div>
     <div class="foot"><button class="linkbtn" id="m-help">How to play</button><span>Graphics</span>
       <div class="seg" id="m-q" data-name="q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium" class="on">Medium</button><button type="button" data-v="high">High</button></div>
-      <span>Volume</span><input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.8"><span>Picture</span><div class="seg" id="m-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div>
+      <span>Volume</span><input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.8"><span>Picture</span><div class="seg" id="m-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div><span class="hapw unitw"><span>Units</span><div class="seg" id="m-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></span>
       <span class="touch-only hapw" id="m-hap-wrap"><span>Vibration</span><div class="seg" id="m-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></span>
       <button class="linkbtn touch-only" id="m-full" type="button">Fullscreen</button></div>
   </div>
@@ -775,7 +776,7 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 
 <div id="pause" class="overlay hidden"><div class="card"><h2>PAUSED</h2>
   <div class="row"><button class="btn pri" id="p-resume">Resume</button><button class="btn" id="p-restart">Restart</button><button class="btn" id="p-quit">Quit to menu</button></div>
-  <div class="row"><button class="btn" id="p-mute">Sound: ON</button></div>
+  <div class="row"><button class="btn" id="p-mute">Sound: ON</button><span class="hapw unitw"><span>Units</span><div class="seg" id="p-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></span></div>
   <div class="foot"><span>Volume</span><input type="range" id="p-vol" min="0" max="1" step="0.05" value="0.8"><span>Graphics</span><div class="seg" id="p-q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div><span>Picture</span><div class="seg" id="p-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div></div>
   <div class="foot touch-only hapw" id="p-hap-wrap"><span>Vibration</span><div class="seg" id="p-hap"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">Off</button></div></div>
   <div class="help touch-only" style="margin-top:6px"><div class="help-g tg"><span>Left thumb</span><span>move</span><span>Right thumb</span><span>look · pinch to zoom</span><span>Tap / BITE</span><span>bite</span><span>Round buttons</span><span>powers (appear as you eat) · hold BREATH</span></div></div>
@@ -789,7 +790,7 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 <div id="help" class="overlay hidden"><div class="card help"><h2>HOW TO PLAY</h2>
   <p>You are a monster born of the deep. <b>Touch things smaller than you and you eat them</b> — passively, like a Katamari — and grow. Things bigger than about <b>1.25× your size</b> are off-limits (they block you); things tiny compared to you are simply crushed, giving nothing. Eating pieces of buildings exposes the interiors; while you're small enough you can walk right inside. Unsupported floors collapse.</p>
   <p><b>What you eat unlocks powers:</b> life → Atomic Breath (stand still, charge, one colossal blast) · vehicles → Surge Dash · structures → Quake Stomp · energy → Heat Ray · military → Tail Whirl · nature → Verdant Skin (regeneration). Each upgrades twice more.</p>
-  <p><b>Evolution:</b> your monster changes form as it grows — a cute hatchling, then a juvenile around <b>5 m</b>, an adult around <b>13 m</b> and a titan around <b>30 m</b>. Each evolution is bigger, meaner and glows brighter, and rivals evolve too.</p>
+  <p><b>Evolution:</b> your monster changes form as it grows — a cute hatchling, then a juvenile around <b data-len="5">5 m</b>, an adult around <b data-len="13">13 m</b> and a titan around <b data-len="30">30 m</b>. Each evolution is bigger, meaner and glows brighter, and rivals evolve too.</p>
   <p><b>Reading the screen:</b> your monster's face, health and size sit top-left; the leaf on its portrait is Verdant Skin. Rivals line up top-right: a <b>green fang</b> means you can swallow that one, a <b>red skull</b> means it can swallow you.</p>
   <p><b>Duel:</b> a rival monster rose from the opposite side of the island. Grow to <b>1.3×</b> its size and touch it to swallow it whole — but if it gets 1.3× bigger than you, run.</p>
   <div class="help-g tg touch-only"><span>Left thumb</span><span>Drag anywhere on the left half: floating stick, move relative to the camera</span><span>Right thumb</span><span>Drag on the right half to orbit the camera; pinch with two fingers to zoom</span><span>Tap / BITE</span><span>Tap the world (or the big BITE button, hold to repeat): bite, hurts rivals, steals mass</span><span>Round buttons</span><span>Powers appear here as you eat their food: Dash, Stomp, Roar, Whirl; hold BREATH to burn</span><span>❚❚</span><span>Pause (top of the screen)</span></div>

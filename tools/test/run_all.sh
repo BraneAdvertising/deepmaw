@@ -14,4 +14,13 @@ run cosmic  node cosmic.js
 run duel    node duel.js
 run abyssal node abyssal.js
 run topple node topple.js
+run audio_leak node audio_leak.js
+run audio_stress node audio_stress.js
+run nuke    node nuke.js
+run kaiju   node kaiju.js
+run kaiju_assets node kaiju_assets.js
+run seam    node seam.js
+run units   node units.js
+run cheats  node cheats.js
+run restart node restart_chunks.js
 exit $fail

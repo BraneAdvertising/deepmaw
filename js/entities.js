@@ -121,7 +121,7 @@ export class Entities {
   // ---------- spatial hash ----------
   hkey(x, z) { return ((Math.floor(x / HS) + 2000) * 5000) + Math.floor(z / HS) + 2000; }
   hashAdd(e) { const k = this.hkey(e.x, e.z); let a = this.hash.get(k); if (!a) this.hash.set(k, (a = [])); e.hk = k; e.hi = a.length; a.push(e); }
-  hashRemove(e) { if (e.hk === undefined || e.hk === null) return; const a = this.hash.get(e.hk); if (a) { const last = a.pop(); if (last !== e) { a[e.hi] = last; last.hi = e.hi; } } e.hk = null; }
+  hashRemove(e) { if (e.hk === undefined || e.hk === null) return; const a = this.hash.get(e.hk); if (a) { let i = e.hi; if (a[i] !== e) i = a.indexOf(e); if (i >= 0) { const last = a.pop(); if (last !== e) { a[i] = last; last.hi = i; } } } e.hk = null; }   /* an entity of an old world is not in this hash: leave the cell alone */
   hashMove(e) { const k = this.hkey(e.x, e.z); if (k !== e.hk) { this.hashRemove(e); this.hashAdd(e); } }
   query(x, z, r, cb) {
     const x0 = Math.floor((x - r) / HS), x1 = Math.floor((x + r) / HS), z0 = Math.floor((z - r) / HS), z1 = Math.floor((z + r) / HS);
@@ -163,7 +163,7 @@ export class Entities {
     b.rad[e.slot] = k.cullR * sc * Math.max(e.sx, e.sy, e.sz); if (e.cg) this.carry(e);
   }
   removeInstance(e) {
-    const b = e.k.batch; if (!b || !b.list || e.slot < 0) { e.slot = -1; return; } /* its batch went with the old world at a swap */ const last = b.list.pop();
+    const b = e.k.batch; if (!b || !b.list || e.slot < 0 || b.list[e.slot] !== e) { e.slot = -1; return; } /* not in this batch (it went with an old world at a swap or restart): never pop someone else's slot */ const last = b.list.pop();
     if (last !== e) { b.list[e.slot] = last; last.slot = e.slot; b.vis[e.slot] = b.vis[b.list.length]; b.mesh.setColorAt(e.slot, litC(_c.set(last.tint), last)); b.cdirty = true; this.write(last); }
     b.mesh.count = b.list.length; b.dirty = true; e.slot = -1;
   }

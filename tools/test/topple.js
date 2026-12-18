@@ -13,7 +13,7 @@ boot({ mode:'free', startR:2 }, async (t, run) => {
     const saved = g.fx.sparks;
     g.fx.sparks = () => sparks++;
     for (let i=0; i<300; i++) {
-      g.nukes.tick(n, 1/60);
+      g.nukes.update(1/60);
       D.tickTopples(1/60);
       for (const e of hit) {
         if (e.fallen && Math.hypot(e.x-x,e.z-z) > n.wave) early = true;

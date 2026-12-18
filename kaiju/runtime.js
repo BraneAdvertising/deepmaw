@@ -5,11 +5,13 @@ const clamp = x => Math.min(1, Math.max(0, x));
 const maps = ['wounded_basecolor', 'wounded_normal', 'wounded_orm',
               'wounded_emissive', 'charge_emissive', 'order'];
 
-export async function bindKaiju(gltf, form, directory = form.glb.slice(0, form.glb.lastIndexOf('/')+1)) {
+// getTexture(url, srgb) (optional): a shared texture for a side map; the caller then owns those textures (dispose() leaves them alone).
+export async function bindKaiju(gltf, form, directory = form.glb.slice(0, form.glb.lastIndexOf('/')+1), getTexture = null) {
   const scene = gltf.scene;
   const loader = new TextureLoader();
   const prefix = directory + form.glb.split('/').pop().replace(/\.glb$/, '_');
   const textures = await Promise.all(maps.map(async (name, i) => {
+    if (getTexture) return getTexture(prefix + name + '.webp', [0,3,4].includes(i));
     const tex = await loader.loadAsync(prefix + name + '.webp');
     tex.flipY = false;
     if ([0,3,4].includes(i)) tex.colorSpace = SRGBColorSpace;
@@ -178,5 +180,5 @@ export async function bindKaiju(gltf, form, directory = form.glb.slice(0, form.g
   }
   update();
   return {scene,bones,morph,setJoint,setLimb,tick,setTurn,setJaw,setSwim,setCharge,setDamage,setLOD(level){lod=level;update()},
-          dispose(){textures.forEach(tex=>tex.dispose())}};
+          dispose(){if(!getTexture) textures.forEach(tex=>tex.dispose())}};
 }

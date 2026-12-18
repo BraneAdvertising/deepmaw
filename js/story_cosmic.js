@@ -73,6 +73,7 @@ export function applyCosmic(m, k = 1) {
   for (const n of ['feat', 'plate']) patch(M.mats[n], CU, (s) => rep(rep(s, '#include <roughnessmap_fragment>', FEAT_COL), '#include <aomap_fragment>', FEAT_EM), '-cz2');
   if (M.mats.glow && M.mats.glow.emissive) M.mats.glow.emissive.set(C.glow);
   if (M.mats.iris && M.mats.iris.color) M.mats.iris.color.set(C.s);
+  if (M.kz && M.kz.cosmic) M.kz.cosmic(CU, C);   /* KAIJU: the GLB model's materials take the same look (js/kaijuCosmic.js) */
   M.cosmic = CU; return CU;
 }
 

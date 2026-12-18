@@ -37,6 +37,20 @@ function placeAtmo(m, camera, a) {
   m.scale.set(s, s, 1); m.lookAt(camera.position); m.material.opacity = a * (D > r * 1.02 ? 1 : 0); m.visible = m.material.opacity > 0.004;
 }
 
+/** the far sea of a flat map is a square frame of a few huge quads (world.js frameGeo): wrapped on the globe their straight chords cut under the limb and the
+ *  horizon turned into a stair-stepped polygon, then jumped when the frame was hidden. The same frame in rings (geometric spacing) wraps into a smooth sphere. */
+function ringFrameGeo(H, h, S = 32, NR = 28) {
+  const g = new THREE.BufferGeometry(), P = [], N = [], U = [], I = [], rs = []; for (let j = 0; j <= NR; j++) rs.push(h * Math.pow(H / h, j / NR));
+  for (let k = 0; k < 4; k++) {
+    const c = Math.cos(k * Math.PI / 2), s = Math.sin(k * Math.PI / 2), b = P.length / 3;
+    for (let i = 0; i <= S; i++) { const t = -1 + 2 * i / S; for (const r of rs) { const x = r, z = t * r, px = x * c - z * s, pz = x * s + z * c; P.push(px, 0, pz); N.push(0, 1, 0); U.push(px / (2 * H) + 0.5, pz / (2 * H) + 0.5); } }
+    for (let i = 0; i < S; i++) for (let j = 0; j < NR; j++) { const a = b + i * (NR + 1) + j, d = a + NR + 1; I.push(a, d, a + 1, a + 1, d, d + 1); }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
+}
+/** the instance batches of the live sea's own kinds (woods, mountain country, cities, cays, rocks, the lands' stand-ins) */
+const seaBatches = (g) => { const a = []; for (const key in KINDS) { const k = KINDS[key]; if (k.tier === g.tier && k.batch) a.push(k); } return a; };
+
 /** true while the pack being built follows the last sea (the home planet comes along) */
 export const followsSea = (game, world) => !!(game && game.world && game.world.isles && game.world.level === 3 && game.world !== world && game.world.waterMat);
 
@@ -76,6 +90,14 @@ export function homeSeam(game, prev, pack, site, yTop) {
   const ow = prev.world, nw = pack.world, K = KS, RP4 = site.size * 0.5, RP = RP4 / K;   // RP: the globe's radius in the sea's numbers
   if (!ow || !ow.isles || !ow.waterMat || !nw.floor) return null;
   const st = { s: 0, a: 0, sv: null, t: 0 }, off = new THREE.Vector3();
+  // the solar system's own things hang around the globe from the first frame of the preview; seen through a blue day sky they were pale, fogged blocks the size of
+  // countries ("ghosts"). They fade in with the space sky instead: plain alpha blending, but drawn in the opaque pass like the sea bed (no sorting; the globe's sea is
+  // drawn after them and stays behind or in front as before) and set here, before the pack's warm compile: the program is the one they keep for good (at opacity 1
+  // the blend is a no-op), so nothing is compiled later. A screen-door dissolve (alpha hash) read as static on the screen.
+  const fadeMats = pack.ents ? [pack.ents.propMat, pack.ents.glowMat].filter(Boolean) : [];
+  for (const m of fadeMats) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.needsUpdate = true; }   // (faded out from begin(): a swap without a preview keeps them as they are)
+  // the air ring and the sea bed exist before the preview starts, so the pack's warm compile sees them (carry): built in begin() they linked their programs mid-seam and again at the swap
+  const mkGlobe = () => { if (!st.atmo) st.atmo = makeAtmo(); if (!st.bed) st.bed = makeBed(RP, _c.copy(ow.waterMat.uniforms.uDeep.value).multiplyScalar(0.85).getHex()); };
   const setOff = (g) => { const P = g.player; off.set(site.x - P.x * K, yTop - SEA * K, site.z - P.z * K); };
   const look = (g, a) => {
     const sv = st.sv, sc = g.scene, U = ow.waterMat.uniforms, a1 = smoothstep(0, 0.55, a), a2 = smoothstep(0.4, 1, a), cam = g.camera;
@@ -90,19 +112,25 @@ export function homeSeam(game, prev, pack, site, yTop) {
     _c.set(nw.mood.fog); if (sc.fog) sc.fog.color.copy(sv.fogCol).lerp(_c, a); U.uFogCol.value.copy(sv.wFog).lerp(_c, a); ow.fogK = lerp(1, nw.fogMul, a); ow.ampK = 1 - a;
     U.uCalm.value = a; if (st.atmo) placeAtmo(st.atmo, cam, 0.75 * a2);
     U.uSunCol.value.copy(sv.wSun).lerp(nw.sun.color, a2); U.uSkyTop.value.copy(sv.wTop).lerp(OCEAN_TOP, a); U.uSkyHor.value.copy(sv.wHor).lerp(OCEAN_HOR, a);
-    sc.environmentIntensity = lerp(sv.env, 0.12, a);
+    sc.environmentIntensity = lerp(sv.env, 0, a);   // to nothing: the reflections of the day sky's map cannot turn into those of space's map, so the swap hands over at 0 (SpaceWorld.setDecor eases its own back in)
     g.renderer.toneMappingExposure = lerp(sv.exp, nw.mood.exposure, a); if (g.bloom) { g.bloom.strength = lerp(sv.bS, nw.mood.bloom, a); g.bloom.threshold = lerp(sv.bT, 0.95, a); }
-    nw.terrainMat.opacity = a; nw.floor.visible = a > 0.002;
+    // the solar system's floor is a plane at the camera's feet: drawn through the day fog it was a pale sheet with a hard edge across the sky at eye level; it comes in once the air is space's
+    const fl = smoothstep(0.45, 1, a); nw.terrainMat.opacity = fl; nw.floor.visible = fl > 0.002;
+    const fo = smoothstep(0.55, 0.85, a); for (const m of fadeMats) { m.opacity = fo; m.visible = fo > 0.004; }   // late and quick: through air that is still half day's they stay fogged silhouettes, and a long dissolve reads as static
   };
   const S = {
     K, off, state: st,
     show: (pk) => [pk.world.floor, pk.grp],
+    /** what of the live sea is carried into the solar system: its programs are compiled against the next world's lights during the pregen (TierRuntime.warmGen),
+     *  or every island, sea and forest material relinks in the swap frame (a visible hitch right at the hand-off) */
+    carry: (g) => { mkGlobe(); return [ow.isleGroup, ow.water, st.bed, st.atmo, ...seaBatches(g).map((k) => k.batch.mesh)]; },
     begin(g) {
       const sc = g.scene, U = ow.waterMat.uniforms;
+      if (ow.waterFar && !ow.waterFar.userData.rings) { const o = ow.waterFar.geometry, p = o.attributes.position.array; let h = Infinity, H = 0; for (let i = 0; i < p.length; i += 3) { const r = Math.max(Math.abs(p[i]), Math.abs(p[i + 2])); h = Math.min(h, r); H = Math.max(H, r); } ow.waterFar.geometry = ringFrameGeo(H, h); ow.waterFar.userData.rings = true; o.dispose(); }
       st.sv = { sunDir: ow.sunDir.clone(), sunCol: ow.sun.color.clone(), sunI: ow.sun.intensity, shI: ow.sun.shadow ? (ow.sun.shadow.intensity ?? 1) : 1, hemiSky: ow.hemi.color.clone(), hemiGr: ow.hemi.groundColor.clone(), hemiI: ow.hemi.intensity,
         fogCol: sc.fog ? sc.fog.color.clone() : new THREE.Color(0), env: sc.environmentIntensity ?? 1, exp: g.renderer.toneMappingExposure, bS: g.bloom ? g.bloom.strength : 0, bT: g.bloom ? g.bloom.threshold : 1,
         wFog: U.uFogCol.value.clone(), wSun: U.uSunCol.value.clone(), wTop: U.uSkyTop.value.clone(), wHor: U.uSkyHor.value.clone() };
-      st.atmo = makeAtmo(); ow.group.add(st.atmo); st.bed = makeBed(RP, _c.copy(U.uDeep.value).multiplyScalar(0.85).getHex()); ow.group.add(st.bed);
+      mkGlobe(); ow.group.add(st.atmo); ow.group.add(st.bed);
       st.skyPar = nw.sky.parent; sc.add(nw.sky); nw.sky.renderOrder = -9; nw.floor.renderOrder = -8; st.s = 0; st.a = 0; setOff(g); look(g, 0);
     },
     tick(g, pk, dt) {
@@ -111,11 +139,12 @@ export function homeSeam(game, prev, pack, site, yTop) {
       BEND.set(st.s / RP, P.x, P.z); BEND.live = st.s > 1e-4; setOff(g);
       ow.waterFar.visible = st.s < 0.23;
       if (st.bed) { const b = st.bed, o = smoothstep(0.22, 0.5, st.s); b.visible = o > 0.003; if (b.visible) { const k = 1 / Math.max(0.2, st.s); b.position.set(P.x, 0, P.z); b.scale.set(k, 1, k); b.material.opacity = o; } }
-      st.t -= dt; if (st.t <= 0 && BEND.live) { st.t = 1; ow.isleGroup.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); }   // the wrap moves everything: no per-mesh frustum test
+      st.t -= dt; if (st.t <= 0 && BEND.live) { st.t = 0.3; ow.isleGroup.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); }   // the wrap moves everything: no per-mesh frustum test
       look(g, st.a);
     },
     ready: () => st.s >= 0.9995,
     end(g, pk, cancelled) {
+      for (const m of fadeMats) { m.opacity = 1; m.visible = true; }
       if (st.skyPar) st.skyPar.add(nw.sky); nw.sky.renderOrder = -10; nw.sky.visible = true; nw.skyMat.uniforms.uFade.value = 1; nw.floor.renderOrder = -7; nw.floor.visible = true; nw.terrainMat.opacity = 1;
       st.envNow = g.scene.environmentIntensity;
       if (cancelled && st.bed) { const m = st.bed; st.bed = null; if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
@@ -135,7 +164,15 @@ export function homeSeam(game, prev, pack, site, yTop) {
       // every land that is left rides along; those the wrap squeezes into the far pole (it closes there) are dropped
       for (const o of ow.isles || []) if (!o.dead && o.group) o.group.visible = Math.hypot(o.cx - P.x, o.cz - P.z) + 0.3 * (o.rad || 0) < 0.93 * Math.PI * RP;
       ow.isleGroup.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
-      home.add(ow.isleGroup); home.add(ow.water); if (st.atmo) home.add(st.atmo); if (st.bed) { const b = st.bed; b.position.set(P.x, 0, P.z); b.scale.set(1, 1, 1); b.material.opacity = 1; b.visible = true; home.add(b); } ow.water.frustumCulled = false; ow.waterFar.visible = false; nw.group.add(home);
+      home.add(ow.isleGroup); home.add(ow.water);
+      // what stands on the lands (woods, mountain country, cities, cays, rocks) rides along exactly as it is drawn now: each kind's instance batch is frozen into the
+      // planet (the old Entities must not free it). Freeing them with the old world emptied every land on the globe in the swap frame.
+      for (const k of seaBatches(g)) {
+        const b = k.batch, m = b.mesh, L = b.list, a = m.instanceMatrix.array; k.batch = null; if (b.view) { if (b.view.parent) b.view.parent.remove(b.view); b.view.dispose(); b.view = null; } if (m.parent) m.parent.remove(m);
+        if (!L.length) { m.dispose(); continue; }
+        for (let i = 0; i < L.length; i++) { const e = L[i]; if (!e.alive || e.abs) a.fill(0, i * 16, i * 16 + 16); }   // on its way into a mouth: it ends with its world
+        m.count = L.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.castShadow = false; m.visible = true; home.add(m);
+      } if (st.atmo) home.add(st.atmo); if (st.bed) { const b = st.bed; b.position.set(P.x, 0, P.z); b.scale.set(1, 1, 1); b.material.opacity = 1; b.visible = true; home.add(b); } ow.water.frustumCulled = false; ow.waterFar.visible = false; nw.group.add(home);
       st.hx = P.x; st.hz = P.z;
       nw.home = { on: true, dead: false, x: site.x, z: site.z, R: RP4, r2: (0.8 * RP4) ** 2, cy: yTop - RP4, sink: (SEA - P.y) * K, group: home, atmo: st.atmo, K0: K, mat: ow.waterMat, sunDir: ow.sunDir, M: new THREE.Matrix4(), L: null, c: null, e: nw.homeE || null };
       const m = matsOf(home); if (ow.mats) for (const k in ow.mats) { const v = ow.mats[k]; if (v && v.isMaterial) m.mats.add(v); } m.mats.add(ow.waterMat);
