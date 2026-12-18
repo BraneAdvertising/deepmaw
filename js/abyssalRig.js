@@ -41,14 +41,13 @@ const scaleSurface = `
   normal = normalize(tbn * vec3(slope, 1.));
   diffuseColor.rgb *= mix(1., .15 + tile.b*1.46, scaleMask);
   roughnessFactor = mix(roughnessFactor, tile.a, scaleMask);
-  float scaleSeam = 1. - smoothstep(.16, .6, tile.b);
 `;
 
 // The pulse is evaluated in bind space so the fine lines stay on the moving
 // plates. Both materials and every LOD are compiled by the standard warm draw.
 function chargeSkin(material, energy) {
   const mapped = !!material.normalMap;
-  material.customProgramCacheKey = () => mapped ? 'abyssal-scales-v1' : 'abyssal-charge-v1';
+  material.customProgramCacheKey = () => mapped ? 'abyssal-scales-v2' : 'abyssal-charge-v2';
   material.onBeforeCompile = shader => {
     shader.uniforms.uAtomic = energy;
     shader.vertexShader = `attribute vec4 _pulse;
@@ -69,19 +68,23 @@ function chargeSkin(material, energy) {
         float wave = smoothstep(-.012, .044, behind);
         float front = wave * (1. - smoothstep(.04,.14,behind));
         float tail = 1. - smoothstep(.33,.51,vPlate.r);
-        totalEmissiveRadiance *= 1. + (wave + 2.6*front)*uAtomic.y;
+        totalEmissiveRadiance *= 1. + (wave + 2.6*front)*uAtomic.y*(1. - .55*tail);
         vec3 p = vRest * vec3(16., 12., 13.);
         float ridge = sin(p.z + .71*sin(1.3*p.y + p.x)) + .78*sin(p.y + .54*cos(p.z*2. - p.x));
-        float veins = 1. - smoothstep(.018,.112,abs(ridge));
         #ifdef USE_NORMALMAP
-          veins = mix(veins, scaleSeam * (.21 + .72*smoothstep(.12, .88, ridge)), scaleMask);
+          // Filtering softens the narrow grooves around the tapering tail.
+          float seam = 1. - smoothstep(.16 + .22*tail, .6 + .155*tail, tile.b);
+          float veins = seam * scaleMask * mix(.24 + .3*tail, .96, smoothstep(.12, .88, ridge));
+        #else
+          float veins = 1. - smoothstep(.018,.112,abs(ridge));
         #endif
         vec3 cyan = vec3(.008, .51, 1.);
-        float blade = vPlate.g * (1.22*wave + 1.85*front);
-        float cracks = vPlate.b * veins * wave * (1.25*tail + 2.4*uAtomic.z);
-        float surge = front * tail * vPlate.b;
-        totalEmissiveRadiance += uAtomic.y * (cyan * (blade + cracks + surge)
-          + vec3(.42,.96,1.) * (vPlate.a * 2.15 * uAtomic.w + surge*.72));
+        // Only the dorsal blades light up across their faces. On the tail
+        // even the leading edge of the pulse is confined to scale gaps.
+        float blade = vPlate.g * (1. - tail) * (1.22*wave + 1.85*front);
+        float cracks = vPlate.b * veins * (wave * (1.25*tail + 2.4*uAtomic.z) + 2.5*front*tail);
+        totalEmissiveRadiance += uAtomic.y * (cyan * (blade + cracks)
+          + vec3(.42,.96,1.) * vPlate.a * 2.15 * uAtomic.w);
       }
     `);
   };
