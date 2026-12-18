@@ -401,10 +401,11 @@ export class Game {
   atomic(x, y, z, R, a, b, o) {
     BB.mark((o && o.nuke ? 'charged-breath blast' : 'beam-clash blast') + ' R ' + Math.round(R) + (a && a.name ? ' by ' + a.name : ''));
     const nuke = !!(o && o.nuke), fx = this.fx, D = this.destroy, rad = 5.8 * R + 2, core = 0.36 * rad, srcR = a && a.R ? a.R : R / 1.5, gy = Math.max(this.ents.groundY(x, z), SEA), P = this.player;
-    fx.flash(x, y, z, rad * 1.8, 0xffffff); fx.glow(x, gy + rad * 0.2, z, rad * 2.6, 2.2, 0xfff2d0, 2.6);
-    for (let i = 0; i < 3; i++) fx.shock(x, gy + 0.3, z, rad * (0.7 + 0.6 * i), 0.8 + 0.35 * i, i ? 0xffc890 : 0xffffff, 0.6 - 0.12 * i, 0.16);
+    fx.flash(x, y, z, rad * .54, nuke ? 0x8aefff : 0xfff3cd);
+    fx.glow(x, y, z, rad * 1.28, .78, 0xff873c, .84);
+    if (nuke) fx.blastSpray(x, y, z, rad);
     // the destruction (js/nuke.js): everything inside `core` is erased, things out to 1.3 rad are thrown back
-    if (this.nukes) this.nukes.spawn(x, gy, z, rad, a, core); D.juice(3, x, z, a);
+    if (this.nukes) this.nukes.spawn(x, gy, z, rad, a, core, nuke ? y : null); D.juice(3, x, z, a);
     const out = rad * 1.3;
     for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (nuke && m === a)) continue; let dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > out + m.R) continue;
       if (nuke && atomicKill(this, m, a, d, core)) continue;   /* STORY:atomic a charged breath on a DOWNED kaiju melts it down (cfg.atomicKill only: js/atomic_kill.js) */

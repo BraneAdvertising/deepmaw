@@ -88,7 +88,7 @@ const H = require('./h.js');
       g.keys.KeyW = false;
       step(60);
       const idle = pose();
-      const counts = {ring:0, pawGust:0, ventSteam:0};
+      const counts = {ring:0, pawGust:0, ventSteam:0, blastSpray:0};
       for (const key of Object.keys(counts)) {
         const original = g.fx[key];
         g.fx[key] = function(...args) {
@@ -117,19 +117,32 @@ const H = require('./h.js');
       step(16);
       g.render(1/60);
       const firing = pose(), ray = p.nukeBeam;
+      const n = g.nukes.list[0];
+      const cloud = () => ({
+        ion:n.cap.material.uniforms.uIon.value, heat:n.cap.material.uniforms.uHeat.value,
+        height:n.cap.position.y, width:n.cap.scale.x, front:n.front.visible,
+        waveGap:(n.front.scale.x - n.wave)/n.rad, ball:n.ball.visible
+      });
+      const impact = cloud();
       const dir = beam.getWorldDirection(p.mouthPos.clone());
       const alignment = dir.x*ray.dx + dir.y*ray.dy + dir.z*ray.dz;
       const paws = ['hand_L','hand_R','foot_L','foot_R'].map(k =>
         c.scene.worldToLocal(b[k].getWorldPosition(p.mouthPos.clone())).y);
       step(92);
-      const cooling = pose();
+      const cooling = pose(), plume = cloud();
       step(88);
       return {idle, tail, braced, cancelled, interruptedSteam, arcing, peak, hush, firing,
-        alignment, paws, cooling, recovered:pose(), counts};
+        alignment, paws, cooling, recovered:pose(), counts, impact, plume};
     });
     console.log('atomic',blast);
     assert(blast.braced.hips < blast.idle.hips-.15 && blast.braced.spread>.5);
     assert.equal(blast.counts.ring,0);
+    assert.equal(blast.counts.blastSpray,1);
+    const {impact, plume} = blast;
+    assert(impact.ion>0 && impact.front && impact.ball);
+    assert(impact.waveGap>=0 && impact.waveGap<=.1);
+    assert(plume.height>impact.height && plume.width>impact.width && plume.heat<impact.heat);
+    assert(plume.ion===0 && !plume.front && !plume.ball);
     assert(blast.counts.pawGust>=8 && blast.counts.ventSteam>0);
     assert.equal(blast.interruptedSteam,0);
     assert(blast.tail.pulse[0]>0 && blast.tail.pulse[0]<.4 && blast.tail.pulse[3]===0);

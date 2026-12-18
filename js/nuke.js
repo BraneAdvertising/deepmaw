@@ -1,102 +1,135 @@
-// Atomic explosions: a blinding flash, a rising fireball that rolls into a mushroom cloud (stem, cap, roll collar), a dust skirt racing out along the
-// ground, condensation rings, and a blast wave that reaches things in order of distance. Purely visual + the staged blast; the damage to monsters and the
-// crater are done by Game.atomic(). At most three clouds live at once; geometry is shared, each cloud owns a handful of small shader materials.
+// Atomic explosions share cloud meshes and a staged blast wave. Game.atomic handles monster damage.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CELL, FH } from './building.js';
 import { SEA } from './world.js';
 import { DECAL } from './envfx.js';
 
-const VS = `
-uniform float uT, uAmp, uFreq; varying float vN; varying vec3 vNrm; varying vec3 vV; varying vec3 vQ;
+const NOISE = `
 float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float fbm(vec3 p) { return n3(p) * .55 + n3(p * 2.1 + 3.1) * .3 + n3(p * 4.3 + 7.7) * .15; }
+`;
+const VS = `
+uniform float uT, uAmp, uFreq;
+varying float vN; varying vec3 vNrm, vV, vQ;
+${NOISE}
 void main() {
   vec3 q = position * uFreq + vec3(0., -uT * 0.45, 0.); float n = fbm(q); vN = n; vQ = q;
   vec3 p = position + normal * (n - 0.42) * uAmp;
   vec4 mv = modelViewMatrix * vec4(p, 1.); vNrm = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv;
 }`;
 const FS = `
-uniform float uHeat, uAlpha; uniform vec3 uSmoke; varying float vN; varying vec3 vNrm; varying vec3 vV; varying vec3 vQ;
-float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-float fbm(vec3 p) { return n3(p) * .55 + n3(p * 2.1 + 3.1) * .3 + n3(p * 4.3 + 7.7) * .15; }
-void main() {
-  float fres = pow(clamp(1. - dot(normalize(vNrm), normalize(vV)), 0.0001, 1.), 1.6), n = vN;   // clamped: a negative base is NaN on real GPUs, and bloom smears one NaN pixel into a black block
+uniform float uHeat, uAlpha, uIon;
+uniform vec3 uSmoke;
+varying float vN; varying vec3 vNrm, vV, vQ;
 #ifdef FINE
-  n = mix(vN, fbm(vQ * 2.6 + 11.), 0.45);
+${NOISE}
 #endif
-    // billows within billows, per pixel
-  float hot = clamp(uHeat * 1.9 - n * 1.1 * (1. - uHeat * 0.6) - fres * 0.35 * (1. - uHeat), 0., 1.);   // the creases between the billows stay incandescent longest
-  vec3 fire = mix(vec3(1.0, 0.22, 0.03), vec3(1.0, 0.9, 0.6), hot) * (1.2 + 3.2 * hot);
-  vec3 smoke = uSmoke * (0.35 + 1.25 * n) * (0.62 + 0.38 * vNrm.y) * (1. - 0.3 * fres) + vec3(0.9, 0.35, 0.1) * uHeat * 0.25;
-  vec3 col = mix(smoke, fire, smoothstep(0.04, 0.55, hot));
-  gl_FragColor = vec4(clamp(col, 0., 8.), uAlpha);
+void main() {
+  vec3 normalV = normalize(vNrm);
+  float rim = 1. - clamp(dot(normalV, normalize(vV)), 0., 1.);
+  float n = vN;
+#ifdef FINE
+  n = mix(n, fbm(vQ * 3.1 + 11.), .42);
+#endif
+  // Lit tops of the billows cool to soot first. Keep fire in the folds underneath.
+  float top = normalV.y * .5 + .5;
+  float hot = clamp(uHeat * 1.26 + (.5 - n) * 1.95 * smoothstep(.05,.38,uHeat) - .36 * top - .18 * rim - .23, 0., 1.);
+  vec3 smoke = uSmoke * (.16 + 1.15 * top * top) * (.45 + n);
+  smoke += vec3(.35, .092, .016) * uHeat * (1. - top + rim * .5);
+  vec3 fire = mix(vec3(1.25,.055,.004), vec3(4.,1.17,.085), smoothstep(.21,.72,hot));
+  fire += vec3(1.,2.,1.65) * smoothstep(.7,1.,hot);
+  fire = mix(fire, mix(vec3(.005,.24,1.65),vec3(.72,2.75,4.),hot*hot*hot), uIon);
+  vec3 col = mix(smoke, fire, smoothstep(.04,.48,hot));
+  gl_FragColor = vec4(col, uAlpha);
 }`;
 
-let GEO = null, LITE = false;   // LITE (phones): no per-pixel billows
+let GEO = null;
 function geos() {
   if (GEO) return GEO;
-  const cap = new THREE.IcosahedronGeometry(1, 5), ball = new THREE.IcosahedronGeometry(1, 4), roll = new THREE.TorusGeometry(1, 0.42, 14, 40), skirt = new THREE.TorusGeometry(1, 0.2, 10, 48);
-  roll.rotateX(Math.PI / 2); skirt.rotateX(Math.PI / 2);
-  const stem = new THREE.CylinderGeometry(0.55, 1, 1, 24, 10, true); stem.translate(0, 0.5, 0);
-  const ring = new THREE.TorusGeometry(1, 0.035, 6, 64); ring.rotateX(Math.PI / 2);
-  const disc = new THREE.CircleGeometry(1, 40); disc.rotateX(-Math.PI / 2);
-  return (GEO = { cap, ball, roll, skirt, stem, ring, disc });
+  // One draw per layer. Vary the overlapping lobes without consuming the game's RNG.
+  const lobe = (x,y,z,w,h) => new THREE.IcosahedronGeometry(1, w > .25 ? 3 : 1).scale(w,h,w).translate(x,y,z);
+  const belt = (count, radius, width, height, y) => Array.from({ length: count }, (_,i) => {
+    const a = i * Math.PI * 2 / count, k = 1 + .21 * Math.cos(4.7*i + .8);
+    return lobe(radius*Math.cos(a), y + .24*height*Math.sin(i*2.3), radius*Math.sin(a), width*k, height*k);
+  });
+  const ball = new THREE.IcosahedronGeometry(1, 5);
+  const cap = mergeGeometries([lobe(0,.26,0,.64,.62), ...belt(9,.51,.47,.49,.15)]);
+  const roll = mergeGeometries(belt(16,.82,.315,.35,0));
+  const skirt = mergeGeometries(belt(32,1,.145,.135,0));
+  const stem = mergeGeometries(Array.from({length: 9}, (_,i) =>
+    lobe(.18*Math.cos(i*2), i/9, .18*Math.sin(i*2), .86 + .55*Math.cos(i*.39)**2, .19)));
+  const ring = new THREE.TorusGeometry(1, .012, 6, 80);
+  ring.rotateX(Math.PI / 2);
+  return (GEO = { cap, ball, roll, skirt, stem, ring });
 }
-const puff = (amp, freq, smoke) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, defines: LITE ? {} : { FINE: 1 }, transparent: true, depthWrite: true, uniforms: { uT: { value: 0 }, uAmp: { value: amp }, uFreq: { value: freq }, uHeat: { value: 1 }, uAlpha: { value: 1 }, uSmoke: { value: new THREE.Color(smoke) } } });
+const puff = (lite, amp, freq, smoke) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, defines: lite ? {} : { FINE: 1 }, transparent: true, depthWrite: true, uniforms: { uIon: { value: 0 }, uT: { value: 0 }, uAmp: { value: amp }, uFreq: { value: freq }, uHeat: { value: 1 }, uAlpha: { value: 1 }, uSmoke: { value: new THREE.Color(smoke) } } });
 const glowMat = (col) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const ease = (t, k) => 1 - Math.exp(-t * k);
 
 export class Nukes {
-  constructor(game) { this.G = game; this.list = []; this.flashEl = null; }
+  constructor(game) {
+    this.G = game; this.list = []; this.flashEl = null;
+    // Pin the shader variant used at warmup for every blast in this world.
+    this.lite = !!game.Q?.fpsCap || game.quality === 'low';
+  }
   /** one mesh per blast material, for game.warmup(): their shader programs compile behind the loading screen, not on the first blast (a multi-second hitch on some Windows GPUs) */
-  warmGroup() { const g = geos(); LITE = !!(this.G.Q && this.G.Q.fpsCap); const grp = new THREE.Group(); for (const m of [new THREE.Mesh(g.ball, puff(0.3, 3, 0x8c7d70)), new THREE.Mesh(g.ring, glowMat(0xffffff))]) { m.frustumCulled = false; grp.add(m); } return grp; }
+  warmGroup() { const g = geos(); const grp = new THREE.Group(); for (const m of [new THREE.Mesh(g.ball, puff(this.lite, 0.3, 3, 0x8c7d70)), new THREE.Mesh(g.ring, glowMat(0xffffff))]) { m.frustumCulled = false; grp.add(m); } return grp; }
   /** rad = blast radius (world units); by = the monster credited with what the wave destroys */
-  /** core = radius of total destruction; out to ~1.3 rad things are thrown back */
-  spawn(x, gy, z, rad, by, core = rad * 0.36) {
-    const G = this.G, g = geos(), mob = !!(G.Q && G.Q.fpsCap); LITE = mob; if (this.list.length >= (mob ? 2 : 3)) this.kill(this.list[0]);
+  /** core = radius of total destruction. Only a charged breath supplies a beam contact height (hitY). */
+  spawn(x, gy, z, rad, by, core = rad * 0.36, hitY = null) {
+    const G = this.G, g = geos(), mob = !!(G.Q && G.Q.fpsCap); if (this.list.length >= (mob ? 2 : 3)) this.kill(this.list[0]);
     const grp = new THREE.Group(); grp.position.set(x, gy, z); const mk = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; grp.add(m); return m; };
     const n = { x, gy, z, rad, by, ri: core, mob, t: 0, life: mob ? 9 : 13, grp, wave: 0, pulse: 0, cs: 0, bl: [], bi: 0, kl: [],
-      ball: mk(g.ball, puff(0.34, 2.6, 0x8c7d70)), cap: mk(g.cap, puff(0.42, 3.2, 0xa39384)), roll: mk(g.roll, puff(0.24, 3.4, 0x94857a)), stem: mk(g.stem, puff(0.3, 3.8, 0x8f8074)), skirt: mk(g.skirt, puff(0.16, 6.5, 0xb3a591)),
-      ring1: mk(g.ring, glowMat(0xffffff)), ring2: mk(g.ring, glowMat(0xfff0dc)), disc: mk(g.disc, glowMat(0xfff4d8)), core: mk(g.ball, glowMat(0xfffbe8)) };
-    n.disc.position.y = 0.3; G.scene.add(grp); this.list.push(n); this.tick(n, 0); this.wreck(n);
-    // the flash: the whole screen whites out for a moment when the player can see it
-    const P = G.player; if (P && G.state === 'play') { const d = Math.hypot(P.x - x, P.z - z), k = Math.max(0, 1 - d / (rad * 9)); if (k > 0.05) this.flash(Math.min(1, 0.35 + k)); }
+      hit: hitY == null ? null : Math.max(0, hitY - gy),
+      ball: mk(g.ball, puff(this.lite, .46, 3.4, 0x51454a)), cap: mk(g.cap, puff(this.lite, .31, 4.5, 0x605860)),
+      roll: mk(g.roll, puff(this.lite, .24, 5.5, 0x524952)), stem: mk(g.stem, puff(this.lite, .23, 4.2, 0x62565a)),
+      skirt: mk(g.skirt, puff(this.lite, .094, 9, 0xa39485)), front: mk(g.ring, glowMat(0xffe5bd)) };
+    G.scene.add(grp); this.list.push(n); this.tick(n, 0); this.wreck(n);
+    // Leave the beam visible through the brief exposure change.
+    const P = G.player; if (P && G.state === 'play') { const d = Math.hypot(P.x - x, P.z - z), k = Math.max(0, 1 - d / (rad * 9)); if (k > 0.05) this.flash(.33 * k); }
     return n;
   }
   flash(a) {
     if (typeof document === 'undefined') return; let el = this.flashEl;
     if (!el) { el = this.flashEl = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;background:#fff8e6;pointer-events:none;opacity:0;z-index:5;will-change:opacity'; document.body.appendChild(el); }
-    el.style.transition = 'none'; el.style.opacity = String(a); void el.offsetWidth; el.style.transition = 'opacity 1.6s cubic-bezier(.2,.6,.3,1)'; el.style.opacity = '0';
+    el.style.transition = 'none'; el.style.opacity = String(a); void el.offsetWidth; el.style.transition = 'opacity .34s cubic-bezier(.2,.6,.3,1)'; el.style.opacity = '0';
   }
   kill(n) { const i = this.list.indexOf(n); if (i >= 0) this.list.splice(i, 1); this.G.scene.remove(n.grp); n.grp.traverse((o) => { if (o.material) o.material.dispose(); }); }
   clear() { while (this.list.length) this.kill(this.list[0]); if (this.flashEl) this.flashEl.style.opacity = '0'; }
   tick(n, dt) {
     n.t += dt; const t = n.t, R = n.rad, G = this.G, fx = G.fx;
-    const fade = Math.min(1, Math.max(0, (n.life - t) / 3.5)), heat = Math.exp(-t / 3.2), rise = ease(t, 0.42), grow = ease(t, 1.5);
-    const H = R * (0.16 + 1.4 * rise), capR = R * (0.22 + 0.38 * grow);
-    // fireball -> the hot heart of the cap
-    const bs = R * (0.1 + 0.26 * ease(t, 4)) * (1 - 0.35 * ease(Math.max(0, t - 1.5), 0.5));
-    n.ball.position.y = H * 0.96; n.ball.scale.setScalar(bs); this.set(n.ball, t, Math.min(1, heat * 1.5), fade);
-    n.core.position.y = H * 0.96; n.core.scale.setScalar(bs * (1.5 - ease(t, 3) * 0.6)); n.core.material.opacity = Math.max(0, 1 - t / 0.9);
-    n.cap.position.y = H; n.cap.scale.set(capR, capR * 0.5, capR); this.set(n.cap, t, heat, fade);
-    n.roll.position.y = H - capR * 0.22; n.roll.scale.setScalar(capR * 0.78); n.roll.scale.y = capR * 0.62; this.set(n.roll, t * 1.6, heat * 0.85, fade);
-    const sw = R * (0.07 + 0.06 * grow); n.stem.scale.set(sw, Math.max(0.01, H - capR * 0.2), sw); this.set(n.stem, t * 2.2, Math.exp(-t / 1.5), fade);
-    const sr = R * (0.1 + 0.95 * ease(t, 0.85)); n.skirt.scale.set(sr, R * 0.5 * (0.5 + 0.5 * ease(t, 1.2)), sr); n.skirt.position.y = R * 0.03; this.set(n.skirt, t, 0, fade * Math.max(0, 1 - t / (n.life * 0.75)));
-    // condensation rings and the ground flash
-    const r1 = R * (0.2 + 1.9 * ease(t, 1.3)); n.ring1.scale.set(r1, R * 2.2, r1); n.ring1.position.y = R * 0.04; n.ring1.material.opacity = Math.max(0, 0.9 - t / 2.2);
-    const t2 = Math.max(0, t - 0.5), r2 = capR * (1.1 + 1.6 * ease(t2, 1.1)); n.ring2.scale.set(r2, R * 1.4, r2); n.ring2.position.y = H * 0.72; n.ring2.material.opacity = t < 0.5 ? 0 : Math.max(0, 0.6 - t2 / 2.6);
-    n.disc.scale.setScalar(R * (0.5 + 1.6 * ease(t, 3))); n.disc.material.opacity = Math.max(0, 0.9 - t / 0.8);
+    const fade = Math.min(1, Math.max(0, (n.life - t) / 3.5));
+    const grow = ease(t, 1.55), rise = ease(t, .32), heat = Math.exp(-t / 2.45);
+    // Ignite at the beam contact. The first round pressure bubble opens into a rising crown.
+    const ignition = n.hit ?? R * .1, ion = n.hit == null ? 0 : 1 - THREE.MathUtils.smoothstep(t, .14, .41);
+    const H = ignition * (1 - rise) + R * (1.12 * rise + .095 * grow);
+    const capR = R * (.075 + .55 * grow), bs = R * (.065 + .31 * ease(t, 5));
+    n.ball.position.y = H; n.ball.scale.setScalar(bs * (1 - THREE.MathUtils.smoothstep(t, .58, 1.38)));
+    this.set(n.ball, t, heat, t < 1.38 ? 1 : 0, ion);
+    n.cap.position.y = H; n.cap.scale.set(capR, capR * (.88 - .24*grow), capR);
+    this.set(n.cap, t, heat * .94, fade, ion);
+    n.roll.position.y = H - capR * .12; n.roll.scale.setScalar(capR);
+    this.set(n.roll, t * 1.55, heat, fade, ion);
+    const sw = R * (.062 + .086 * grow);
+    n.stem.scale.set(sw, Math.max(.01,H), sw);
+    this.set(n.stem, t * 1.75, Math.exp(-t / 1.56), fade * ease(t, 4), ion);
+    // A thin leading edge runs at the speed of the physical wave. Dust rolls in behind it.
+    const front = R * 1.3 * ease(t, 1.6), sr = .84 * front;
+    n.front.scale.set(front, R * 1.6, front); n.front.position.y = .018 * R;
+    n.front.material.opacity = .52 * Math.max(0, 1 - t / 1.45);
+    n.front.visible = t > 0 && n.front.material.opacity > .01;
+    n.skirt.scale.set(sr, R * .59 * grow, sr); n.skirt.position.y = R * .018;
+    this.set(n.skirt, t, .16 * heat, .88 * ease(t, 6) * Math.max(0, 1 - t / 4.6));
     if (dt <= 0) return;
     const D = G.destroy, by = n.by && n.by.alive ? n.by : G.player, core = n.ri;
     // the core: every building cell inside it goes, a shell a frame so no single frame carries the whole city block (towers standing on it come down with their base)
     if (n.cs < 16 && t > 0.04) { const cap = n.mob ? 500 : 1300, r = core * Math.min(1, (n.cs + 1) / 4), got = D.carve(n.x, n.gy, n.z, n.x, n.gy + core * 0.5, n.z, r, by, 0.25, cap, 1e9, { quiet: true, heat: 0.25 }); n.cs = r >= core && got < cap ? 99 : n.cs + 1; }
     else if (n.cs === 99 && n.kl.length) { const b = n.kl[0], cap = n.mob ? 500 : 1300; if (!(b.count > 0) || D.carve(b.cx, b.baseY, b.cz, b.cx, b.topY, b.cz, b.rad + CELL, by, 0.25, cap, 1e9, { quiet: true, heat: 0.25, only: b }) < cap) n.kl.shift(); }   /* a building with its foot in the core does not survive on the part that was outside it */
     // the blast wave runs outward: beyond the core things are thrown back, not erased; walls facing the blast are punched in; dust trails the front
-    const outer = R * 1.3, wr = t >= 2.8 ? outer : outer * ease(t, 1.6);
+    const outer = R * 1.3, wr = t >= 2.8 ? outer : front;
     if (n.wave < outer && (wr > n.wave + R * 0.1 || wr === outer)) {
       const r0 = n.wave; n.wave = wr; let budget = n.mob ? 22 : 44; const mx = by ? by.maxSize * 3.2 : 1e9, Rm = R / 9, span = Math.max(1, R * 1.3 - core);
       // The spatial hash returns whole cells. Only hit the newly swept annulus.
@@ -114,7 +147,11 @@ export class Nukes {
     }
     n.pulse -= dt; if (n.pulse <= 0 && t < 5) { n.pulse = 0.12; const a = Math.random() * 6.283, rr = capR * (0.3 + 0.7 * Math.random()); fx.embers(n.x + Math.cos(a) * rr, n.gy + H * (0.3 + 0.7 * Math.random()), n.z + Math.sin(a) * rr, Math.min(8, R * 0.06), 3); if (t < 2.5) fx.fire(n.x + Math.cos(a) * sw * 2, n.gy + H * Math.random() * 0.6, n.z + Math.sin(a) * sw * 2, Math.min(10, R * 0.08), 2); }
   }
-  set(mesh, t, heat, alpha) { const u = mesh.material.uniforms; u.uT.value = t; u.uHeat.value = heat; u.uAlpha.value = alpha; mesh.visible = alpha > 0.01; }
+  set(mesh, t, heat, alpha, ion = 0) {
+    const u = mesh.material.uniforms;
+    u.uIon.value = ion; u.uT.value = t; u.uHeat.value = heat; u.uAlpha.value = alpha;
+    mesh.visible = alpha > 0.01;
+  }
   /** what the blast leaves at once: everything in the core destroyed, the ground burnt in many small patches (one huge decal floats over uneven ground), fires round the rim, and the list of walls the wave will reach */
   wreck(n) {
     const G = this.G, D = G.destroy, fx = G.fx, by = n.by && n.by.alive ? n.by : G.player, core = n.ri, gf = (a, b) => D.gy(a, b);

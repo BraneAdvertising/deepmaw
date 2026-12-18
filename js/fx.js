@@ -165,6 +165,21 @@ export class FX {
     }
   }
 
+  // Narrow fans of incandescent fragments. A spread of launch speeds stretches
+  // each trail, then drag and gravity pull the tips down through the dust.
+  blastSpray(x, y, z, R) {
+    const rays = this.mobile ? 12 : 24, steps = this.mobile ? 7 : 12;
+    for (let i = 0; i < rays; i++) {
+      const a = i * 2.4, speed = R * (1.33 + .48*Math.cos(i*4.1));
+      const vx = speed*Math.sin(a), vz = speed*Math.cos(a), vy = R * (1.13 + .72*Math.sin(i*1.7));
+      for (let j = 0; j < steps; j++) {
+        const f = j / (steps - 1), k = .76 + .24*f;
+        this.add.spawn(x, y, z, vx*k, vy*k, vz*k, .61 + .78*f, R*(.026 + .016*f), .004*R,
+          setC(_c0, 0xffd780, .28 + .72*f, 3.6), setC(_c1, 0xff400c, 0), R*1.24, .94);
+      }
+    }
+  }
+
   // slow glowing cinders that drift up and wink out (after a burn)
   embers(x, y, z, size = 1, n = 6, col = 0xff9a3c) {
     n = this.nn(n); const f = sm(size); for (let i = 0; i < n; i++) this.add.spawn(x + this.rnd() * size, y + Math.random() * size * 0.3, z + this.rnd() * size, this.rnd() * 0.7 * f, (0.6 + Math.random() * 1.6) * Math.min(2.5, 0.5 + size * 0.3) * f, this.rnd() * 0.7 * f, 1.4 + Math.random() * 1.8, (0.12 + 0.05 * size) * (0.6 + Math.random() * 0.8), 0.03 * f, setC(_c0, col, 1, 1.9), setC(_c1, 0xff3008, 0, 1), -0.25 * f, 0.25);
