@@ -354,7 +354,7 @@ export async function bindAbyssal(scene) {
   const atomicBeam = makeBeam(bones.anchor_mouth);
   const atomicCharge = makeCharge(scene, bones, rest, chest, energy);
   let x, z, phase = 0, speed = 0, stance = 0, brace = 0, coil = 0, gape = 0;
-  let recoveryTime = 0, recoveryWeight = 0, arch = 0, lift = 0;
+  let recoveryTime = 0, recoveryWeight = 0, arch = 0, neckLift = 0, headLift = 0;
   function pose(mon, st, dt, charge) {
     // Track actual displacement so walking into a wall stops the feet. Ignore
     // teleports and cap the cadence during dashes and the small starting size.
@@ -372,14 +372,16 @@ export async function bindAbyssal(scene) {
     brace = follow(brace, stance, k ? 22 : 8);
     coil = follow(coil, brace, k ? 9 : 3.8);
     gape = follow(gape, ease((k-.46)/.29), k ? 15 : 8);
-    // Sink into the haunches, then throw the head back. Lead the downswing
-    // with the chest during the hush and finish before the ray is aimed.
+    // The neck pulls first in both directions. Time the return in seconds
+    // so even the shortest charge settles into aim before the ray is cast.
     if (k) {
       arch = ease((k-.31)/.4) * ease((mon.nukeT-.075)/.51);
-      lift = ease((k-.45)/.31) * ease((mon.nukeT-.055)/.39);
+      neckLift = ease((k-.4)/.30) * ease((mon.nukeT-.165)/.4);
+      headLift = ease((k-.49)/.30) * ease((mon.nukeT-.055)/.38);
     } else {
       arch = follow(arch, 0, 8);
-      lift = follow(lift, 0, 9);
+      neckLift = follow(neckLift, 0, 9);
+      headLift = follow(headLift, 0, 7);
     }
     // The head checks first, then the shoulders and finally the hind legs.
     // Keep some load on the stance until the beam pressure falls away.
@@ -421,8 +423,8 @@ export async function bindAbyssal(scene) {
     bones.chest.rotation.x = -.32*arch;
     bones.chest.position.y = chest.y + heave;
     bones.chest.position.z = chest.z + .076*support - pull + thrust;
-    bones.neck.position.y = neck.y + .103*lift;
-    bones.neck.position.z = neck.z + .127*gape - .099*snap - .289*lift;
+    bones.neck.position.y = neck.y + .103*neckLift;
+    bones.neck.position.z = neck.z + .127*gape - .099*snap - .289*neckLift;
     // Offset the shoulder's arc in the foot solver so the claws stay put.
     const arm = bones.arm_L.position;
     shoulder.copy(arm).applyQuaternion(bones.chest.quaternion).sub(arm);
@@ -438,13 +440,16 @@ export async function bindAbyssal(scene) {
     const pitch = beam ? Math.asin(clamp(beam.dy,-.55,.55)) : -.07;
     const yaw = beam ? Math.atan2(beam.dx,beam.dz)-mon.yaw : 0;
     const turn = clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)), -.6,.6);
-    bones.neck.rotation.x = bones.neck.rotation.x*(1-brace) - .144*gape - .083*snap - .045*haunches - .53*lift;
+    bones.neck.rotation.x = bones.neck.rotation.x*(1-brace) - .144*gape - .083*snap - .045*haunches - .53*neckLift;
     bones.neck.rotation.y = bones.neck.rotation.y*(1-brace) + turn*.34;
     bones.head.rotation.x = bones.head.rotation.x*(1-brace) - (.081+pitch)*gape + .054*shoulders;
     bones.head.rotation.y = bones.head.rotation.y*(1-brace) + turn*.66;
-    bones.jaw.rotation.x += (.72 - bones.jaw.rotation.x)*gape + .19*lift;
-    bones.anchor_mouth.position.y = mouth.y - .098*gape - .048*lift;
-    bones.anchor_mouth.position.z = mouth.z - .372*gape - .115*lift;
+    // The skull inherits both parent rotations. Counter their pitch until
+    // it catches up, leaving the neck free to carry the base of the skull.
+    bones.head.rotation.x += .32*(arch-headLift) + .53*(neckLift-headLift);
+    bones.jaw.rotation.x += (.72 - bones.jaw.rotation.x)*gape + .19*headLift;
+    bones.anchor_mouth.position.y = mouth.y - .098*gape - .048*headLift;
+    bones.anchor_mouth.position.z = mouth.z - .372*gape - .115*headLift;
     atomicBeam.update(mon, beam, st.t);
     // Each joint follows the preceding one. Use absolute pitch targets so
     // the delay along the chain cannot wind the hook into an extra turn.

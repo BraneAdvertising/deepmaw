@@ -82,10 +82,12 @@ const H = require('./h.js');
       const beam = c.atomicBeam.mesh, charge = c.atomicCharge;
       const warmed = new Set(g.nukes._warm.children);
       const local = key => c.scene.worldToLocal(b[key].getWorldPosition(p.mouthPos.clone()));
+      const pitch = bone => Math.asin(bone.getWorldDirection(p.mouthPos.clone()).y);
       const feet = ['hand_L','hand_R','foot_L','foot_R'];
       const pose = () => ({
         hips:b.hips.position.y, spread:b.arm_L.rotation.z-b.arm_R.rotation.z,
         mouth:local('anchor_mouth').y, chest:b.chest.rotation.x,
+        neckPitch:pitch(b.neck), headPitch:pitch(b.head),
         jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, bend:b.tail_4.rotation.x, firing:beam.visible,
         arc:charge.arc.visible, pulse:charge.pulse.toArray()
       });
@@ -126,7 +128,9 @@ const H = require('./h.js');
       const peak = pose();
       peak.hook = local('tail_7').z - local('tail_4').z;
       peak.tip = local('tail_7').z - local('tail_9').z;
-      chargeSteps(34);
+      chargeSteps(18);
+      const downswing = pose();
+      chargeSteps(16);
       const hush = pose();
       peak.drift = archDrift;
       const restZ = [b.neck,b.chest,b.hips].map(j=>j.position.z);
@@ -187,7 +191,7 @@ const H = require('./h.js');
       track(92);
       const cooling = pose(), plume = cloud();
       track(88);
-      return {idle, tail, braced, cancelled, interruptedSteam, arcing, peak, hush, firing,
+      return {idle, tail, braced, cancelled, interruptedSteam, arcing, peak, downswing, hush, firing,
         alignment, paws, recoil, steps, cooling, recovered:pose(), counts, impact, plume};
     });
     console.log('atomic',blast);
@@ -204,7 +208,11 @@ const H = require('./h.js');
     assert(blast.tail.pulse[0]>0 && blast.tail.pulse[0]<.4 && blast.tail.pulse[3]===0);
     assert(blast.arcing.arc && !blast.hush.arc && !blast.firing.arc);
     assert(blast.peak.pulse[3]>.95 && blast.hush.pulse[1]<.1 && blast.firing.pulse[1]>=1);
-    const {peak, hush} = blast;
+    const {braced, peak, downswing, hush} = blast;
+    assert(braced.neckPitch > braced.headPitch+.22 && downswing.neckPitch < downswing.headPitch-.22,
+      'neck leads the skull up and then pulls it down into aim');
+    for (const pose of [peak, hush, blast.cancelled])
+      assert(Math.abs(pose.headPitch-pose.neckPitch)<.04, 'head catches up at the peak, before firing and after interruption');
     assert(peak.hips<hush.hips-.13 && peak.chest<-.28 && peak.jaw>.8 && peak.mouth>hush.mouth+.5,
       'sink the hips and lift the open mouth before dropping into aim');
     assert(peak.hook>.4 && peak.tip>.15, 'tail bends forward and back at peak charge');
