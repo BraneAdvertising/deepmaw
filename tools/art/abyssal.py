@@ -8,6 +8,106 @@ import struct
 import bpy
 import numpy as np
 
+# Bake a seamless six-by-six patch of staggered scutes. RG contains tangent
+# slopes, B the shadow under each lip, A the roughness of the mineral surface.
+def scales():
+    n = 512
+    y,x = (np.indices((n,n))+.5)*6/n
+    t = 2*np.pi/6
+    x += .071*np.sin(t*(3*y+2*x)) + .024*np.cos(t*(7*x-9*y))
+    y += .085*np.cos(t*(3*x-2*y)) + .018*np.sin(t*(11*x+6*y))
+    rng = np.random.default_rng(37)
+    offset = rng.uniform(-1,1,(6,6,3))
+    best, second, across, along, tint = 99,99,0,0,0
+    # Wrap the jitter as well as the centers at the patch boundary.
+    for j in (-1,0,1):
+        row = np.rint(y).astype(int)+j
+        u = x-.5*(row%2)
+        for i in (-1,0,1):
+            col = np.rint(u).astype(int)+i
+            dx,dy,shade = offset[row%6,col%6].transpose(2,0,1)
+            a,b = u-col+.093*dx, y-row+.09*dy
+            d = a*a + .74*(b+.62*a*a)**2 + .05*shade
+            second = np.minimum(second,np.maximum(best,d))
+            across,along,tint = (np.where(d<best,new,old) for new,old in
+                                 ((a,across),(b,along),(shade,tint)))
+            best = np.minimum(best,d)
+    gap = second-best
+    lip = 1-np.exp(-gap*11)
+    grain = .44*np.sin(t*(21*x+15*y)) + .3*np.sin(t*(46*x-19*y)) + .26*np.cos(t*(13*x-32*y))
+    height = lip*(.65-.38*best+.27*along+.12*np.exp(-65*across**2)+.055*grain)
+    slopes = [(np.roll(height,1,k)-np.roll(height,-1,k))*(.055*n/12) for k in (1,0)]
+    shade = .055 + .78*lip + .145*np.exp(-((gap-.22)*8)**2) + .055*tint + .045*grain
+    rough = .72-.31*lip+.06*tint+.075*grain
+    data = np.stack([.5+.5*slopes[0],.5+.5*slopes[1],shade,rough],axis=-1).clip(0,1)
+    for size in (256,128):
+        data = data.reshape(size,2,size,2,4).mean((1,3))
+        tile = bpy.data.images.new('Scute channels',size,size,alpha=True)
+        tile.colorspace_settings.name = 'Non-Color'
+        tile.alpha_mode = 'CHANNEL_PACKED'
+        tile.pixels.foreach_set(data[::-1].flatten().astype('f'))
+        tile.filepath_raw = str(Path(f'kaiju/abyssal/scales-{size}.png').resolve())
+        tile.file_format = 'PNG'
+        tile.save()
+        bpy.data.images.remove(tile)
+
+scales()
+
+# The sculpt was lofted ring by ring. Pass the seam-free circular coordinates
+# through decimation and unwrap only the surviving vertices afterwards.
+def wrap(obj):
+    name = obj.name
+    if name.startswith(('Axial','Hind limb','Brachium','Heavy forearm','Carpus')):
+        repeats = 5 if name.startswith('Axial') else 3
+    elif name.startswith(('Scapular','Pectoral','Latissimus','Oblique','Flexor','Triceps',
+                          'Jaw hinge','Cranial vault','Mandibular arch')):
+        repeats = 3 if name.startswith(('Scapular','Latissimus','Cranial','Mandibular')) else 2
+    elif name.startswith(('Splayed digit','Hind digit','Vent wall','Gill fold','Wrist guard')):
+        repeats = 1
+    else:
+        return
+    m = obj.data
+    w = len(m.polygons[-1].vertices)
+    h = len(m.vertices)//w
+    assert w*h == len(m.vertices) and w>4, name
+    a = 2*np.pi*np.arange(w)/w
+    f = np.linspace(0,1,h)[:,None]
+    rows = max(5,round(max(obj.dimensions)*4.1))
+    if name.startswith('Axial') or (h,w)==(68,112):
+        f = 1-f
+    uv = np.empty((h,w,3),'f')
+    uv[:,:,0],uv[:,:,1] = np.cos(a),np.sin(a)
+    uv[:,:,2] = .25 + (f*rows+.15*np.sin(4*a+f*14))/6
+    m.attributes.new('Wrap','FLOAT_VECTOR','POINT').data.foreach_set('vector',uv.ravel())
+    return repeats
+
+def unwrap(mesh, repeats, tri, mat, p):
+    n = len(mesh.vertices)
+    if not repeats:
+        uv = np.zeros((n,2),'<u2')
+        # Shallow, elongated chips on hard plates. Planar bind coordinates
+        # keep even the tiny tail barbs seam-free. U >= 8 marks armor.
+        if mat in (2,3):
+            x,y,z = p.T
+            axis = .86*x+.61*y+.54*z
+            u,v = 11+axis-axis.mean(), 4+.19*z-.14*x+.1*y
+            assert u.min()>=8 and u.max()<16
+            uv = np.rint(np.column_stack([u,v])*(65535/16)).astype('<u2')
+        return uv, np.arange(n), tri
+    coords = np.empty(n*3,'f')
+    mesh.attributes['Wrap'].data.foreach_get('vector',coords)
+    x,y,v = coords.reshape(-1,3).T
+    u = np.arctan2(y,x)/(2*np.pi)+.5
+    # Share all but the seam vertices. No new triangles.
+    corners = u[tri].reshape(-1,3)
+    seam = ((np.ptp(corners,axis=1)[:,None]>.5) & (corners<.5)).ravel()
+    extra, indices = np.unique(tri[seam],return_inverse=True)
+    tri[seam] = n + indices
+    source = np.r_[np.arange(n),extra]
+    uv = np.column_stack([np.r_[u,1+u[extra]]*repeats,v[source]])
+    assert uv.min()>=0 and uv.max()<16
+    return np.rint(uv*(65535/16)).astype('<u2'), source, tri
+
 # Coordinates in the sculpt are nose, left, up. Game space is left, up, nose.
 def game(p):
     return ((np.asarray(p) - [3.28, 0, 0])[..., [1, 2, 0]] * .273).astype('<f4')
@@ -86,7 +186,7 @@ def weights(obj, points):
 # Bake the sculpt's per-vertex relief and a cool mineral palette in linear color.
 palette = np.array([[15,18,21],[24,28,32],[34,37,42],[53,52,51],[158,139,108],
                     [9,4,5],[3,5,7],[1,22,27],[1,43,50],[66,66,66],[20,6,8],[8,26,30],[1,26,30]])
-def primitive(obj, mesh):
+def primitive(obj, mesh, level):
     n = len(mesh.vertices)
     p = np.empty(n*3,'f')
     normal = np.empty_like(p)
@@ -116,7 +216,11 @@ def primitive(obj, mesh):
         pulse[:,2] = .42 if obj.users_collection[0].name[:2] != '05' else .16
     elif mat in (5,10,11,12):
         pulse[:,3] = 1
-    return (game(p),normal,color,js,ws,np.rint(pulse*255).astype('B'),tri)
+    attrs = (game(p),normal,color,js,ws,np.rint(pulse*255).astype('B'))
+    if level == 2:
+        return (*attrs, None, tri)
+    uv, source, tri = unwrap(mesh, wraps[obj], tri, mat, p)
+    return (*(a[source] for a in attrs),uv,tri)
 
 # Write a single buffer with one shared skeleton and just two draws per level.
 buf = bytearray()
@@ -127,7 +231,7 @@ def accessor(a, normalized=False):
     views.append(dict(buffer=0, byteOffset=len(buf), byteLength=a.nbytes))
     buf.extend(a.tobytes())
     ac = dict(bufferView=len(views)-1, componentType={'f':5126,'B':5121,'H':5123}[a.dtype.char],
-              count=len(a), type={1:'SCALAR',3:'VEC3',4:'VEC4',16:'MAT4'}[a.shape[-1] if a.ndim>1 else 1])
+              count=len(a), type={1:'SCALAR',2:'VEC2',3:'VEC3',4:'VEC4',16:'MAT4'}[a.shape[-1] if a.ndim>1 else 1])
     if normalized:
         ac['normalized'] = True
     if ac['type']=='VEC3' and a.dtype.char=='f':
@@ -140,7 +244,9 @@ inverse[:,3,:3] = -np.asarray(bind)
 skin = dict(joints=list(range(len(bind))), skeleton=0, inverseBindMatrices=accessor(inverse.reshape(-1,16)))
 mats = [dict(name='Basalt',pbrMetallicRoughness=dict(metallicFactor=.32,roughnessFactor=.51)),
         dict(name='Luminous',emissiveFactor=[0,.78,1],pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.35))]
+mats.append(dict(mats[0], name='Distant basalt'))
 parts = [o for o in bpy.context.scene.objects if o.type=='MESH' and o.name!='Stage']
+wraps = {o:wrap(o) for o in parts}
 mods = {o:o.modifiers.new('Game detail','DECIMATE') for o in parts}
 for level, ratio in enumerate([.025,.008,.0026]):
     active = []
@@ -161,19 +267,22 @@ for level, ratio in enumerate([.025,.008,.0026]):
     for o in active:
         m = o.evaluated_get(dg).data
         if len(m.polygons):
-            groups[int(o.active_material.name[:2]) in (8,9,13)].append(primitive(o,m))
+            groups[int(o.active_material.name[:2]) in (8,9,13)].append(primitive(o,m,level))
     primitives = []
     for material,group in enumerate(groups):
         attr = {}
-        for i,key in enumerate(['POSITION','NORMAL','COLOR_0','JOINTS_0','WEIGHTS_0','_PULSE']):
+        for i,key in enumerate(['POSITION','NORMAL','COLOR_0','JOINTS_0','WEIGHTS_0','_PULSE','TEXCOORD_0']):
+            if key=='TEXCOORD_0' and (material or level==2):
+                continue
             a = np.concatenate([g[i] for g in group])
             if key=='COLOR_0':
                 a = np.column_stack([a,np.full(len(a),255,'B')])
-            attr[key] = accessor(a,key in ('COLOR_0','WEIGHTS_0','_PULSE'))
+            attr[key] = accessor(a,key in ('COLOR_0','WEIGHTS_0','_PULSE','TEXCOORD_0'))
         offsets = np.cumsum([0]+[len(g[0]) for g in group])
         assert offsets[-1]<65535
         indices = np.concatenate([g[-1]+k for g,k in zip(group,offsets)])
-        primitives.append(dict(attributes=attr, indices=accessor(indices.astype('<u2')),material=material))
+        slot = 2 if level==2 and material==0 else material
+        primitives.append(dict(attributes=attr, indices=accessor(indices.astype('<u2')),material=slot))
         print('LOD',level,material,offsets[-1],'vertices',len(indices)//3,'triangles',flush=True)
     nodes.append(dict(name='Abyssal_LOD'+str(level),mesh=len(meshes),skin=0))
     meshes.append(dict(primitives=primitives))

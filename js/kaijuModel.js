@@ -41,7 +41,7 @@ const _c = new THREE.Color();
 async function creature(sp, f) {
   const { g, form } = await loadGltf(sp, f), scene = skClone(g.scene), mm = new Map();
   scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) { let c = mm.get(o.material); if (!c) { c = o.material.clone(); mm.set(o.material, c); } o.material = c; } if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-  const c = sp === 'abyssal' ? bindAbyssal(scene) : await bindKaiju({ scene }, form, ROOT + sp + '/'); c.form = form; c.f = f; c.sp = sp; c.side = {};
+  const c = sp === 'abyssal' ? await bindAbyssal(scene) : await bindKaiju({ scene }, form, ROOT + sp + '/'); c.form = form; c.f = f; c.sp = sp; c.side = {};
   /* extra uniforms on top of the pack's shader: glow amount, hit / evolve flash, an emissive boost for other modules (star ending) */
   const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzR: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) } }; c.mats = [...mm.values()];
   for (const mat of c.mats) {

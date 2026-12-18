@@ -1,6 +1,7 @@
 // Abyssal's light-weight rig has three mesh resolutions and a single bind pose.
 // Work in game model units (one radius), independent of the current growth tier.
-import { AdditiveBlending, DoubleSide, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, DoubleSide, Mesh, PlaneGeometry, Quaternion, RepeatWrapping, ShaderMaterial, TextureLoader, Vector3 } from 'three';
+import { LO } from './model_fx.js';
 
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const angle = v => Math.atan2(v.z, -v.y);
@@ -12,10 +13,42 @@ const curl = [-.12, -.22, -.08, .71, 1.52, 2.01, 2.19, 1.9, .77, -.39];
 const right = new Vector3(1,0,0), toe = new Quaternion();
 const ease = t => { t = clamp(t, 0, 1); return t*t*(3-2*t); };
 
+// One shared linear texture for every instance. The GLB stores UVs in
+// normalized shorts, with (0,0) reserved for bare horns, teeth and soft tissue.
+let scales;
+function scaleMap() {
+  if (!scales) scales = new TextureLoader().loadAsync('./kaiju/abyssal/scales-'+(LO ? 128 : 256)+'.png')
+    .then(map => {
+      map.flipY = false;
+      map.wrapS = map.wrapT = RepeatWrapping;
+      map.repeat.set(16,16);
+      return map;
+    }).catch(() => {
+      scales = null;
+      console.warn('Abyssal scale map unavailable, keeping the base skin');
+      return null;
+    });
+  return scales;
+}
+
+// Use Three's skinned tangent frame. A single filtered read supplies surface
+// slope, occlusion, roughness and the gaps for the charge. Smaller mip levels
+// average the slopes towards zero as the creature recedes.
+const scaleSurface = `
+  float scaleMask = step(.001, vNormalMapUv.y) - .48*step(8., vNormalMapUv.x);
+  vec4 tile = texture2D(normalMap, vNormalMapUv);
+  vec2 slope = (tile.rg * 2. - 1.) * (scaleMask*1.22);
+  normal = normalize(tbn * vec3(slope, 1.));
+  diffuseColor.rgb *= mix(1., .15 + tile.b*1.46, scaleMask);
+  roughnessFactor = mix(roughnessFactor, tile.a, scaleMask);
+  float scaleSeam = 1. - smoothstep(.16, .6, tile.b);
+`;
+
 // The pulse is evaluated in bind space so the fine lines stay on the moving
 // plates. Both materials and every LOD are compiled by the standard warm draw.
 function chargeSkin(material, energy) {
-  material.customProgramCacheKey = () => 'abyssal-charge-v1';
+  const mapped = !!material.normalMap;
+  material.customProgramCacheKey = () => mapped ? 'abyssal-scales-v1' : 'abyssal-charge-v1';
   material.onBeforeCompile = shader => {
     shader.uniforms.uAtomic = energy;
     shader.vertexShader = `attribute vec4 _pulse;
@@ -25,6 +58,7 @@ function chargeSkin(material, energy) {
       vPlate = _pulse;
       vRest = position;
     `);
+    if (mapped) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', scaleSurface);
     shader.fragmentShader = `uniform float uAtomic;
       varying vec4 vPlate; varying vec3 vRest;
     ` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
@@ -34,6 +68,9 @@ function chargeSkin(material, energy) {
         vec3 p = vRest * vec3(16., 12., 13.);
         float ridge = sin(p.z + .71*sin(1.3*p.y + p.x)) + .78*sin(p.y + .54*cos(p.z*2. - p.x));
         float veins = 1. - smoothstep(.018,.112,abs(ridge));
+        #ifdef USE_NORMALMAP
+          veins = mix(veins, scaleSeam * (.21 + .72*smoothstep(.12, .88, ridge)), scaleMask);
+        #endif
         vec3 cyan = vec3(.015, .63, 1.);
         float lit = wave * uAtomic;
         totalEmissiveRadiance += lit * (cyan * (vPlate.g * 1.19 + vPlate.b * veins * 1.95)
@@ -134,15 +171,17 @@ function leg(upper, lower, paw, front, offset, side) {
   };
 }
 
-export function bindAbyssal(scene) {
+export async function bindAbyssal(scene) {
   const bones = {}, levels = [], legs = [], tail = [];
   const energy = {value:0}, surfaces = new Set();
-  let light;
+  let light, skin;
   scene.traverse(o => {
     if (o.isBone) bones[o.name] = o;
+    if (o.isSkinnedMesh && o.material.name === 'Basalt' && o.geometry.hasAttribute('uv')) skin = o.material;
     if (o.isSkinnedMesh) surfaces.add(o.material);
     if (o.isSkinnedMesh && o.material.name === 'Luminous') light = o.material;
   });
+  if (skin) skin.normalMap = await scaleMap();
   for (const material of surfaces) chargeSkin(material, energy);
   for (let i = 0; i < 3; i++) {
     const level = scene.getObjectByName('Abyssal_LOD'+i);

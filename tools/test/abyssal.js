@@ -36,6 +36,28 @@ const H = require('./h.js');
     assert.equal(setup.skin,'abyssal');
     assert.equal(setup.tier,0);
     assert.equal(setup.visible,true);
+    // The two closer meshes share one small map on low quality. Distant
+    // monsters, eyes and light strips keep the cheaper shader.
+    const detail = await page.evaluate(() => {
+      const c = __dm.player.model.kz.cur;
+      const maps = new Set();
+      const levels = [0,1,2].map(i => {
+        const meshes = c.scene.getObjectByName('Abyssal_LOD'+i).children;
+        const mapped = meshes.filter(o => o.material.normalMap);
+        for (const o of mapped) maps.add(o.material.normalMap);
+        return {draws:meshes.length, triangles:meshes.reduce((n,o)=>n+o.geometry.index.count/3,0),
+          mapped:mapped.length, uv:mapped.every(o=>o.geometry.attributes.uv?.normalized)};
+      });
+      return {levels, maps:[...maps].map(m => [m.image.width,m.image.height,m.generateMipmaps])};
+    });
+    console.log('skin',detail);
+    assert.deepEqual(detail.maps,[[128,128,true]]);
+    detail.levels.forEach(({draws,triangles,mapped,uv},i) => {
+      assert.equal(draws,2);
+      assert(triangles>0 && triangles<=[52092,16534,3714][i]);
+      assert.equal(mapped,i<2 ? 1 : 0);
+      assert(uv);
+    });
     const walk = await page.evaluate(() => {
       const g = __dm, p = g.player, c = p.model.kz.cur;
       const parts = ['arm_L','arm_R','thigh_L','thigh_R','tail_5'];
