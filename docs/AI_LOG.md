@@ -111,3 +111,18 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - portraits.py rendered both final portraits. Reviewed both and checked dimensions with sips. Each is 2400 × 1280. `git diff --cached --check` passed.
 - Not verified: Animated movement, game performance and interactive editing. No JS changed or game tests run.
 - Open problems / next steps: The pose is static. Foot angles and the rear view are inferred from the supplied view. Toes and claws remain separately editable.
+
+## 2026-12-17: Match the open-jawed head reference
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `0579981` (head and renders). This log entry follows the art commit.
+- Goal: “can you fix the head?” using the new open-mouthed gray reference.
+- Changed:
+  - `art/Abyssal.blend` replaces the skull and jaw meshes. Added swept forehead and cheek plates, narrow eyes, recessed nostrils, staggered fangs, paired tusks, palate, tongue and a pointed lower jaw with a manual pivot. Reframed the Detail camera. The color scene retains the cyan accents from the earlier reference.
+  - `art/Abyssal.png` and `art/Clay.png` show the revised pose. `art/Abyssal-Head.png` provides a closer color view. `docs/AI_LOG.md` appends this record.
+- Tests:
+  - Blender 4.5.17 LTS in background mode, with temporary scripts in /private/tmp. The first two generation attempts stopped on NumPy axis comparison and integer casting errors. Corrected both in skull.py. The first contact check found overlap between the two central upper fangs. Corrected the spacing and checked again.
+  - Reopened the saved file with headcompare.py, teethcheck.py and inspect.py. All 240 meshes outside the head collection including the stage matched the prior vertices and world transforms. The creature contains 452 meshes, 1008152 vertices and 990948 polygons. No non-manifold, inward or disconnected meshes reported. All 38 teeth including tusks intersect supporting geometry and have zero tooth-to-tooth contacts in the saved pose. Validation required 0 mesh corrections. Two scenes share the objects, with 4 cameras and no external dependencies.
+  - pivotcheck.py found 64 children of Jaw pivot. A temporary 3° Y rotation moved a lower tusk by (-0.0486, 0, -0.0949), left the upper fang fixed and returned the tusk to the original location with zero measured error.
+  - Reviewed the front, profile and both three-quarter previews from skullviews.py. Rendered and checked the final two 2400 × 1280 portraits and the 1472 × 1152 head detail using portraits.py and headportrait.py. `git diff --cached --check` passed.
+- Not verified: Full jaw travel, animation, in-game use and hidden anatomy beyond the supplied views. No JS changes or game tests.
+- Open problems / next steps: The static model has a manual jaw pivot only. Larger pose changes may need fitting around the hinge or teeth.
