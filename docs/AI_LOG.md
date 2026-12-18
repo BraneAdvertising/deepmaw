@@ -126,3 +126,18 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - Reviewed the front, profile and both three-quarter previews from skullviews.py. Rendered and checked the final two 2400 × 1280 portraits and the 1472 × 1152 head detail using portraits.py and headportrait.py. `git diff --cached --check` passed.
 - Not verified: Full jaw travel, animation, in-game use and hidden anatomy beyond the supplied views. No JS changes or game tests.
 - Open problems / next steps: The static model has a manual jaw pivot only. Larger pose changes may need fitting around the hinge or teeth.
+
+## 2026-12-17: Match the axe silhouette in the head close-up
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `cbe5098` (revised crown and jaw and four renders). This log entry follows the art commit.
+- Goal: Caleb pointed out the axe-like outline in a close-up of the reference. Interpreted this as a request to emphasize the continuous curve of the forehead, the notch behind the crest and the pointed lower jaw.
+- Changed:
+  - `art/Abyssal.blend` replaces the separate tall horns with overlapping plates and a hooked crest, revises the brow, muzzle, cheek armor, chin and tongue, retains the jaw pivot and points the Detail camera at the reference side.
+  - `art/Abyssal-Head.png` and the new `art/Clay-Head.png` show the same left-facing angle. `art/Abyssal.png` and `art/Clay.png` are the updated full-body views. `docs/AI_LOG.md` appends this record.
+- Tests:
+  - Blender 4.5.17 LTS with temporary scripts under /private/tmp. Reviewed front, side, both three-quarter and full-body renders from axeviews.py. Fixed inverted winding on the first 14 shield meshes and smoothed the ridges that appeared in the front and clay views.
+  - Reopened the saved file with inspect.py, teethcheck.py and headcompare.py. 2 scenes, 4 cameras, no external paths, all objects shared, 0 validation corrections. 445 creature meshes, 1013272 vertices, 996806 polygons. No non-manifold edges, inward shells or disconnected parts reported. All 38 teeth including tusks touch supporting geometry and there were 0 tooth-to-tooth contacts. Vertex and transform hashes matched for all 240 meshes outside the head including the stage.
+  - pivotcheck.py on the candidate copied into art found 66 children. A 3° Y rotation moved the lower tusk by (-0.0486, 0, -0.0949) while the upper fang stayed fixed. Measured return error 0.
+  - portraits.py and edgeview.py rendered two 2400 × 1280 full views and two 1220 × 1260 details. Checked dimensions with sips and visually reviewed all four. `git diff --cached --check` passed.
+- Not verified: Full jaw travel, animation or in-game behavior. No JavaScript changed or game tests run.
+- Open problems / next steps: The model is still static. The front and hidden surfaces are interpretations of the supplied views.
