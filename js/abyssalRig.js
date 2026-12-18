@@ -15,6 +15,8 @@ const peakYaw = [.1, .09, .06, .02, .07, .08, .1, .08, .06, .02];
 const right = new Vector3(1,0,0), toe = new Quaternion(), shoulder = new Vector3();
 const identity = new Quaternion();
 const ease = t => { t = clamp(t, 0, 1); return t*t*(3-2*t); };
+// Seconds left on the charge clock when the neck starts down.
+const downswing = .55;
 // Impulse response of a critically damped spring, sampled on the beam clock.
 function kick(time, peak) {
   const u = Math.max(0, time / peak);
@@ -158,7 +160,7 @@ function makeCharge(scene, bones, rest, chest, energy) {
   const feet = [bones.foot_L, bones.foot_R, bones.hand_L, bones.hand_R];
   const point = new Vector3(), pulse = energy.value;
   let last = 0, cooling = 0, vent = 0, throat = 0;
-  function update(mon, dt, k, firing, distant) {
+  function update(mon, dt, k, firing, distant, lit) {
     const fx = mon.game.fx, R = mon.R;
     arc.visible = false;
     if (firing) {
@@ -167,11 +169,9 @@ function makeCharge(scene, bones, rest, chest, energy) {
       vent = 0;
     } else if (mon.nukeT > 0) {
       cooling = 0;
-      // The sound system owns the hush. Quench the plates but leave a
-      // pinprick of light in the throat until the discharge.
-      const power = mon.nukeHushed ? Math.max(.035,pulse.y*Math.exp(-dt*18)) : ease(k/.055);
-      pulse.set(k*1.23+.035, power, ease((k-.53)/.26), ease((k-.66)/.17));
-      if (!distant && !mon.nukeHushed) {
+      const power = ease(k/.055) * (.035 + .965*lit);
+      pulse.set(k*1.23+.035, power, ease((k-.53)/.26), ease((k-.62)/.13));
+      if (!distant && lit === 1) {
         const jump = (k-.39)*13;
         if (jump>=0 && jump<crest.length-1) {
           const i = Math.floor(jump), t = jump%1;
@@ -373,16 +373,16 @@ export async function bindAbyssal(scene) {
     brace = follow(brace, stance, k ? 22 : 8);
     coil = follow(coil, brace, k ? 9 : 3.8);
     gape = follow(gape, ease((k-.46)/.29), k ? 15 : 8);
-    // The neck pulls first in both directions. Time the return in seconds
-    // so even the shortest charge settles into aim before the ray is cast.
+    // The neck leads. Chest and muzzle finish on the beam's first frame.
     if (k) {
-      arch = ease((k-.31)/.4) * ease((mon.nukeT-.075)/.51);
-      neckLift = ease((k-.4)/.30) * ease((mon.nukeT-.165)/.4);
-      headLift = ease((k-.49)/.30) * ease((mon.nukeT-.055)/.38);
+      const remaining = mon.nukeT;
+      arch = ease((k-.31)/.4) * ease(remaining/downswing);
+      neckLift = ease((k-.4)/.30) * ease((remaining-.08)/(downswing-.08));
+      headLift = ease((k-.49)/.30) * ease(remaining/.38);
       // Let the muzzle hang as the neck starts to lift the back of the skull.
       droop = .15 * ease((k-.25)/.20) * ease((.63-k)/.18);
       // Reverse the tilt as the neck pulls down. Clear it well before aim.
-      droop -= .12 * ease((.59-mon.nukeT)/.18) * ease((mon.nukeT-.19)/.22);
+      droop -= .12 * ease((downswing-remaining)/.17) * ease((remaining-.16)/.22);
     } else {
       arch = follow(arch, 0, 8);
       neckLift = follow(neckLift, 0, 9);
@@ -485,9 +485,11 @@ export async function bindAbyssal(scene) {
       joint.set(tailPitch - priorPitch + .018*Math.sin(st.t*2-i*.5), joint.y + (yawTarget[i]-joint.y)*yawBlend, 0);
       priorPitch = tailPitch;
     }
-    atomicCharge.update(mon,dt,k,firing,levels[2].visible);
-    const hush = mon.nukeT > 0 && mon.nukeHushed;
-    light.emissiveIntensity = hush ? .18 + energy.value.y : 1.6 + (mon.breathOn ? 2.5*charge : 0) + .16*breath;
+    // Fade before the neck drops, independent of the later audio hush.
+    const lit = mon.nukeT > 0 ? ease((mon.nukeT-downswing-.02)/.12) : 1;
+    atomicCharge.update(mon,dt,k,firing,levels[2].visible,lit);
+    const glow = 1.6 + (mon.breathOn ? 2.5*charge : 0) + .16*breath;
+    light.emissiveIntensity = .22 + (glow-.22)*lit;
   }
   return { scene, bones, pose, setLOD, atomicBeam, atomicCharge, dispose() {
     atomicCharge.dispose();

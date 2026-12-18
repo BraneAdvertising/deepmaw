@@ -478,7 +478,12 @@ export class Monster {
         }
         if (this.isPlayer && !(internal && this.nukeHushed)) G.fx.addShake(0.05 + 0.16 * k);
       }
-      if (this.nukeT <= 0) { this.nukeT = 0; this.fireNuke(); }
+      // Ignore floating-point residue at the end of an exact frame count.
+      if (this.nukeT <= 1e-9) {
+        this.nukeT = 0; this.fireNuke();
+        // The rig draws its own beam. Show the aligned pose before advancing recoil.
+        if (focused) return;
+      }
     }
     if (this.nukeFire > 0) {
       this.nukeFire -= dt; const B = this.nukeBeam, u = clamp(this.nukeFire / 0.35, 0, 1);

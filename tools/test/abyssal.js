@@ -129,16 +129,22 @@ const H = require('./h.js');
           feet.forEach((key,j) => { archDrift = Math.max(archDrift, planted[j].distanceTo(local(key))); });
         }
       };
-      chargeSteps(33);
+      chargeSteps(29);
       const peak = pose();
       peak.hook = local('tail_7').z - local('tail_4').z;
       peak.tip = local('tail_7').z - local('tail_9').z;
-      chargeSteps(14);
+      chargeSteps(9);
+      const dim = pose();
+      chargeSteps(12);
       const pullDown = pose();
       chargeSteps(4);
       const downswing = pose();
-      chargeSteps(16);
+      chargeSteps(13);
       const hush = pose();
+      chargeSteps(4);
+      const approaching = pose();
+      chargeSteps(1);
+      const launch = pose();
       peak.drift = archDrift;
       const restZ = [b.neck,b.chest,b.hips].map(j=>j.position.z);
       const recoil = {drift:0, peaks:[0,0,0], peakAt:[0,0,0], tailStep:0, tailAccel:0};
@@ -180,7 +186,7 @@ const H = require('./h.js');
           });
         }
       };
-      track(16);
+      track(11);
       g.render(1/60);
       const firing = pose(), ray = p.nukeBeam;
       const n = g.nukes.list[0];
@@ -198,7 +204,7 @@ const H = require('./h.js');
       track(92);
       const cooling = pose(), plume = cloud();
       track(88);
-      return {idle, tail, dip, lift, braced, cancelled, interruptedSteam, arcing, peak, pullDown, downswing, hush, firing,
+      return {idle, tail, dip, lift, braced, cancelled, interruptedSteam, arcing, peak, dim, pullDown, downswing, hush, approaching, launch, firing,
         alignment, paws, recoil, steps, cooling, recovered:pose(), counts, impact, plume};
     });
     console.log('atomic',blast);
@@ -215,7 +221,13 @@ const H = require('./h.js');
     assert(blast.tail.pulse[0]>0 && blast.tail.pulse[0]<.4 && blast.tail.pulse[3]===0);
     assert(blast.arcing.arc && !blast.hush.arc && !blast.firing.arc);
     assert(blast.peak.pulse[3]>.95 && blast.hush.pulse[1]<.1 && blast.firing.pulse[1]>=1);
-    const {dip, lift, braced, peak, downswing, hush} = blast;
+    const {dip, lift, braced, peak, dim, downswing, hush, approaching, launch} = blast;
+    assert(peak.pulse[1]>.95 && dim.pulse[1]<.05 && Math.abs(dim.neckPitch-peak.neckPitch)<.005,
+      'plates dim while the neck is still raised');
+    assert(!approaching.firing && approaching.headPitch>launch.headPitch+.003 && approaching.chest<-.0005,
+      'head and chest are still moving on the last frame before firing');
+    assert(launch.firing && launch.pulse[1]>=1 && launch.chest===0 && Math.abs(launch.neckPitch-.144)<.001,
+      'beam and light return on the first aligned frame before recoil');
     assert(dip.headPitch<-.08 && dip.neckPitch<.04, 'muzzle dips before the neck rises');
     assert(lift.skullHeight>dip.skullHeight+.05 && lift.headPitch<-.12 && lift.headPitch>-.2,
       'back of the skull rises while the muzzle still points slightly down');
@@ -225,12 +237,12 @@ const H = require('./h.js');
       && blast.pullDown.headPitch > peak.headPitch+.07, 'neck pulls down while the muzzle tips up');
     assert(braced.neckPitch > braced.headPitch+.22 && downswing.neckPitch < downswing.headPitch-.22,
       'neck leads the skull up and then pulls it down into aim');
-    for (const pose of [peak, hush, blast.cancelled])
-      assert(Math.abs(pose.headPitch-pose.neckPitch)<.04, 'head catches up at the peak, before firing and after interruption');
-    assert(peak.hips<hush.hips-.13 && peak.chest<-.28 && peak.jaw>.8 && peak.mouth>hush.mouth+.5,
+    for (const pose of [peak, launch, blast.cancelled])
+      assert(Math.abs(pose.headPitch-pose.neckPitch)<.04, 'head catches up at the peak, at discharge and after interruption');
+    assert(peak.hips<launch.hips-.13 && peak.chest<-.28 && peak.jaw>.8 && peak.mouth>launch.mouth+.5,
       'sink the hips and lift the open mouth before dropping into aim');
     assert(peak.hook>.4 && peak.tip>.15, 'tail bends forward and back at peak charge');
-    assert(peak.drift<.003 && Math.abs(hush.chest)<.01, 'hold all four paws through the arch and return to aim');
+    assert(peak.drift<.003 && hush.chest<0, 'hold all four paws through the arch and return to aim');
     assert(blast.cooling.pulse[1]>0 && blast.cooling.pulse[1]<1 && !blast.cooling.firing);
     assert(!blast.braced.firing && blast.braced.tail < -.8);
     assert(blast.firing.firing && blast.firing.jaw>.6 && blast.alignment>.999);
