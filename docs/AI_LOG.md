@@ -256,3 +256,17 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - Captured twice in Chromium Metal with no browser errors. Adjusted dust, throat light and steam after inspecting the first capture. Reviewed the second capture using Video Understanding on a 768 × 432 copy at 1.5 fps over 7.3 s and 30 fps during 2.69–2.98 and 3.93–4.28 s. Verified the arc, dimming and beam release. Trimmed the opening half-second to avoid an overhead obstruction and rechecked the final preview with FFmpeg at 2 fps.
 - Not verified: Sound playback, physical phones, online games, hosted beta, and all late-game environments. The preview uses an accelerated unlock and a custom camera.
 - Open problems / next steps: Evolution and blast impact retain their own effects. The procedural fallback has a throat glow only during charge. The earlier local deletion of art/Abyssal-360.mp4 remains unstaged.
+
+## 2026-12-18: Keep the atomic charge beneath Abyssal's scales
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `b63d676` (shader), followed by this log-only commit.
+- Goal: Remove the light covering the tail during atomic breath. Show the cyan charge through gaps in the armor and keep the dorsal spikes bright.
+- Changed:
+  - `js/abyssalRig.js` removes the broad white and cyan tail pulse. It uses the existing scale texture's shadow channel for the moving glow and adjusts the threshold along the narrowing tail to keep the grooves visible after filtering. It reduces the boost on the tail markings, fades full blade emission toward the tail, and retains thin procedural cracks on the untextured fallback. Updated shader cache keys. No additional draws, texture samples or lights.
+  - `docs/AI_LOG.md` appends this record. The silent preview at `tools/test/out/Abyssal-Under-Scales.mp4` is local and git-ignored. Temporary capture files stayed in /private/tmp.
+- Tests:
+  - `node --input-type=module --check < js/abyssalRig.js`, `git diff --check` and `git diff --cached --check` passed. `H_PORT=8968 H_METAL=1 bash tools/test/run_all.sh` exited 0. PASS smoke, combat (23 PASS), mobile, titans, world, cosmic_guards, cosmic, duel, abyssal. Abyssal had 0 charge rings, 12 paw gusts, 5 steam emissions and recovered to [0,0,0,0].
+  - `H_PORT=8962 TAKE=seams2 SHOTS=219 R=1.8 X=40 Z=32.36 MOOD=sunset node /private/tmp/chargeClip.cjs` in Chromium returned errs []. The first pass (TAKE=seams1) also returned errs [] but the tail seams were hard to see. Adjusted the threshold and inspected the second capture. In the same 80 × 60 patch at (388,376) in frame 45, an FFmpeg RGB24 and Node count found 2314 of 4800 pixels with R >= 135, G >= 190, B >= 210 before (crest2) and 3 after (seams2).
+  - Reviewed the full 6.8 s preview with Video Understanding on a 768 × 432 copy at 1.65 fps and at 30 fps over 0.84–1.23 and 3.45–3.74 s. Saw the curling tail retain detail and the dorsal blades light up on release. Checked full-size stills and tail crops. Local server on port 8012 returned the v2 shader.
+- Not verified: Physical phone appearance, performance benchmarks, hosted beta and all environments. The clip uses an accelerated unlock and side camera.
+- Open problems / next steps: The separate blast impact wave still crosses the view after firing. The pre-existing local deletion of art/Abyssal-360.mp4 remains unstaged.
