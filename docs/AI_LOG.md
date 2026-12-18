@@ -324,3 +324,20 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - `H_PORT=8968 H_METAL=1 bash tools/test/run_all.sh` exited 0 twice, including after the final smoothing changes. PASS smoke, combat (23 PASS), mobile, titans, world, cosmic_guards, cosmic, duel, abyssal, topple.
 - Not verified: Physical phones, sound, online play, every terrain or size, or the hosted beta. The video uses a custom side camera, accelerated unlock and canvas capture. The CSS flash is outside that capture.
 - Open problems / next steps: No known blocker. Paw measurements exclude overall growth or external pushes. The earlier deletion of art/Abyssal-360.mp4 remains unstaged.
+
+## 2026-12-18: Abyssal steps back into stance after firing
+- Who: Caleb with Codex
+- Branch / commits: `friend`, `b102406` (animation and test), followed by this log-only commit.
+- Goal: Fix all four feet sliding back together after atomic breath.
+- Changed:
+  - `js/abyssalRig.js` gives each paw a timed lift, toe roll, move and plant after grounded discharge. The torso shifts weight and rises in stages. Moving blends into a matching stride without waiting for recovery.
+  - `tools/test/abyssal.js` counts lifts, tracks maximum simultaneous airborne paws and measures horizontal drift near ground level in model coordinates.
+  - `docs/AI_LOG.md` appends this entry. Local silent previews are git-ignored in tools/test/out/Abyssal-Footwork.mp4 (6.8 s) and tools/test/out/Abyssal-Steps.mp4 (4.23 s, opposite side at half speed).
+- Tests:
+  - `node --input-type=module --check` via stdin for both JS files, `node --check tools/test/abyssal.js`, `git diff --check` and `git diff --cached --check` passed.
+  - `H_PORT=8966 H_METAL=1 node tools/test/abyssal.js` passed, errors []. At 60 Hz each paw lifted once, peak heights 0.14959, 0.14886, 0.12996 and 0.12964 in hand L/R and foot L/R order. At most one paw above 0.015 and maximum planted horizontal displacement 0.00005943 model units per frame.
+  - Temporary Chromium traces via /private/tmp/pawTrace.cjs at R 1.8, seed 7, sunset, x 40, z 32.36 returned errs []. At 30/60/120 Hz maximum per-frame planted movement was 0.0001063/0.0000640/0.0000361 model units, with at most one paw raised. At 60 Hz walking input 0 and 0.43 s into recovery produced movement by 0.033 and 0.450 s respectively.
+  - /private/tmp/chargeClip.cjs, pawWalk.cjs and pawSlow.cjs captured the beta with errs []. Reviewed the old slide and revised in-game takes with Video Understanding. Sampled the final full clip at 1.7 fps then 24 fps from 4.74–5.87 s, the half-speed reverse view at 3 fps then 12 fps at 0.92–1.80 and 2.05–2.98 s, and the walking transition at 4 fps then 24 fps from 0.84–1.29 s. Widened the reverse angle to keep the claws in frame. Port 8012 served the new rig.
+  - `H_PORT=8968 H_METAL=1 bash tools/test/run_all.sh` exited 0. PASS smoke, combat (23 PASS), mobile, titans, world, cosmic_guards, cosmic, duel, abyssal, topple (6 PASS).
+- Not verified: Physical phones, online play, hosted beta, uneven ground or every size. Videos use custom cameras on a flat street. Measurements exclude growth and external pushes.
+- Open problems / next steps: Lowest resting claw vertex about 0.005 model units below the ground plane. Normal walking is not foot-locked. A foreground traffic light obscures part of the separate walking test after the transition. No known blocker. Left the pre-existing deletion of art/Abyssal-360.mp4 unstaged.
