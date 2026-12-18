@@ -155,3 +155,17 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - Reviewed both final color and clay renders from portraits.py and edgeview.py. sips reported 2400 × 1280 for both full views and 1220 × 1260 for both details. `git diff --cached --check` passed.
 - Not verified: Animated movement and gameplay. No changes to JavaScript or game tests.
 - Open problems / next steps: None identified for this static eye layout.
+
+## 2026-12-17: 360° turntable of the three-eyed model
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `8a5618e` (video). This log follows the video commit.
+- Goal: “360 video of the model”
+- Changed:
+  - `art/Abyssal-360.mp4` shows one 12-second, 30 fps camera orbit of the current colored model. The camera moves slightly higher around the back and the lighting follows it. Chose a silent, looping H.264 turntable. Kept `art/Abyssal.blend` unchanged.
+  - `docs/AI_LOG.md` appends this entry. Temporary scripts and render intermediates were generated outside the repository in /private/tmp/aby-orbit.
+- Tests:
+  - Blender 4.5.17 LTS background renders. The initial engine ID BLENDER_EEVEE was rejected. Switched to BLENDER_EEVEE_NEXT. Tested framing, corrected the direction of smoothing, checked the projected silhouette at every angle and rendered 1920 × 1080 RGB frames. The first run stopped during frame 180. Resumed from 180 through 299 and rendered 300 through 360 separately. No repeated 361st pose. Encoded with FFmpeg 9.0.2, libx264, CRF 16, yuv420p, BT.709 and faststart.
+  - verify.py decoded 360 frames without error, all 360 distinct at 320 × 180 luma. Minimum projected left/right/bottom/top margins were 80.64/80.64/80.43/79.02 pixels. Mean absolute luma change at the wrap was 5.5985, compared with 5.1853 just before and 5.5062 just after. The maximum change relative to the local 21-frame median was 1.116×. File size 38,397,661 bytes.
+  - Video Understanding reported 12.0 s, 1920 × 1080, 30 fps, no audio. Reviewed the whole rotation at 1 fps, then 30 fps around 0.5–0.667 s, 5.9–6.066 s, 9.9–10.066 s and the last and first 0.1 s. No visible framing cuts, slipping feet, missing frames or motion jumps at the batch boundaries or wrap. FFmpeg confirmed H.264 High, yuv420p. git diff --cached --check passed.
+- Not verified: Playback on physical phones or other players. No game code changed or game tests run.
+- Open problems / next steps: No known issues with the exported orbit. Playback repeat depends on the player. The model stays in its original pose throughout.
