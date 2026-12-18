@@ -135,3 +135,4 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Full `run_all.sh` on 9dbbd85: exit 0, 15/15 PASS (smoke, combat, mobile, titans, world, duel, audio_leak, audio_stress, nuke, kaiju, kaiju_assets, seam, units, cheats, restart).
 - Beta: js/audio.js, footfall.js, sndbank.js, vo.js, blackbox.js (version 1797551389-ee01), then js/nuke.js (1797551457-f2a2). Main not yet promoted.
 - Not verified: sound by ear, blast speed on real GPUs and phones (about 33k triangles per desktop rig, was about 4k), space-tier blasts, the motion as video.
+- 2026-12-18 follow-up: promoted to main on the owner's approval. Published js/audio.js, footfall.js, sndbank.js, vo.js, blackbox.js, nuke.js to the main artifact (version 1797552062-1231, over 1797521789-fc17). Main-mode checks (H_BETA=0): smoke PASS errs [], nuke PASS errs [], audio_stress RESULT all passed errs [].
