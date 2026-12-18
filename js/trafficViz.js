@@ -113,7 +113,7 @@ export class TrafficViz {
     if (!this.lm) return;
     const H = this.heads; let hd = false;
     for (let i = 0; i < H.length; i++) {
-      const h = H[i], pe = h.pe; if (!pe) continue; const ok = !!pe.alive && !pe.phys && !pe.abs; if (ok === h.vis) continue; h.vis = ok; hd = true;
+      const h = H[i], pe = h.pe; if (!pe) continue; const ok = !!pe.alive && !pe.phys && !pe.abs && !pe.fallen; if (ok === h.vis) continue; h.vis = ok; hd = true;
       const hA = this.hm.instanceMatrix.array, lA = this.lm.instanceMatrix.array;
       if (ok) { hA.set(this.headM.subarray(i * 16, i * 16 + 16), i * 16); lA.set(this.lensM.subarray(i * 48, i * 48 + 48), i * 48); }
       else { hA.fill(0, i * 16, i * 16 + 16); lA.fill(0, i * 48, i * 48 + 48); hA[i * 16 + 15] = 1; for (let k = 0; k < 3; k++) lA[i * 48 + k * 16 + 15] = 1; }

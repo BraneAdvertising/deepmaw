@@ -96,11 +96,18 @@ export class Nukes {
     if (n.cs < 16 && t > 0.04) { const cap = n.mob ? 500 : 1300, r = core * Math.min(1, (n.cs + 1) / 4), got = D.carve(n.x, n.gy, n.z, n.x, n.gy + core * 0.5, n.z, r, by, 0.25, cap, 1e9, { quiet: true, heat: 0.25 }); n.cs = r >= core && got < cap ? 99 : n.cs + 1; }
     else if (n.cs === 99 && n.kl.length) { const b = n.kl[0], cap = n.mob ? 500 : 1300; if (!(b.count > 0) || D.carve(b.cx, b.baseY, b.cz, b.cx, b.topY, b.cz, b.rad + CELL, by, 0.25, cap, 1e9, { quiet: true, heat: 0.25, only: b }) < cap) n.kl.shift(); }   /* a building with its foot in the core does not survive on the part that was outside it */
     // the blast wave runs outward: beyond the core things are thrown back, not erased; walls facing the blast are punched in; dust trails the front
-    const wr = R * 1.3 * ease(t, 1.6);
-    if (t < 2.8 && wr > n.wave + R * 0.1) {
+    const outer = R * 1.3, wr = t >= 2.8 ? outer : outer * ease(t, 1.6);
+    if (n.wave < outer && (wr > n.wave + R * 0.1 || wr === outer)) {
       const r0 = n.wave; n.wave = wr; let budget = n.mob ? 22 : 44; const mx = by ? by.maxSize * 3.2 : 1e9, Rm = R / 9, span = Math.max(1, R * 1.3 - core);
-      G.ents.query(n.x, n.z, wr, (e) => { if (budget <= 0 || !e.alive || e.abs || e.indoor || e.furn) return; const dx = e.x - n.x, dz = e.z - n.z, d = Math.hypot(dx, dz) || 1; if (d < r0 || d <= core) return; budget--;
-        const ai = e.k.ai; if (ai === 'heli' || ai === 'jet') { G.blast(e, by); return; } if (D.TOPPLE[e.k._dk] && !e.fallen) { D.topple(e, dx / d, dz / d, 0); return; } if (e.size > mx) return;
+      // The spatial hash returns whole cells. Only hit the newly swept annulus.
+      G.ents.query(n.x, n.z, wr, (e) => {
+        if (budget <= 0 || !e.alive || e.abs || e.indoor || e.furn || e.fallen) return;
+        const dx = e.x - n.x, dz = e.z - n.z, d = Math.hypot(dx, dz);
+        if (d <= r0 || d <= core || d > wr) return;
+        budget--;
+        const ai = e.k.ai; if (ai === 'heli' || ai === 'jet') { G.blast(e, by); return; }
+        if (D.TOPPLE[e.k._dk]) { D.topple(e, dx, dz); return; }
+        if (e.size > mx) return;
         const f = 1 - (d - core) / span, hv = (10 + 24 * f) * (1 + Rm * 0.04); G.ents.launch(e, dx / d * hv, 6 + 12 * f + Math.min(14, Rm * 0.6), dz / d * hv, 2 + Math.random() * 5, by); });
       while (n.bi < n.bl.length && n.bl[n.bi].d <= wr) { const q = n.bl[n.bi++], b = q.b; if (!(b.count > 0)) continue; const y0 = b.baseY + FH * (0.6 + Math.random() * Math.min(b.ny - 1, 3)); D.carve(q.x, y0, q.z, q.x + q.dx * CELL, y0 + FH, q.z + q.dz * CELL, CELL * (1.1 + 0.5 * Math.random()), by, 0.2, 26, 1e9, { dir: [q.dx, q.dz] }); }
       for (let i = 0; i < 6; i++) { const a = Math.random() * 6.283, px = n.x + Math.cos(a) * wr, pz = n.z + Math.sin(a) * wr, py = G.ents.groundY(px, pz); if (py > SEA) fx.dust(px, py + 0.3, pz, Math.min(14, R * 0.09), 2, 0xb8a890, 0.6); }

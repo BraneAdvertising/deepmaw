@@ -13,4 +13,5 @@ run cosmic_guards node cosmic_guards.js
 run cosmic  node cosmic.js
 run duel    node duel.js
 run abyssal node abyssal.js
+run topple node topple.js
 exit $fail

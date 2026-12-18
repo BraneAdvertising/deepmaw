@@ -32,6 +32,38 @@ function baseW(k) {
 }
 // how far a thing of overall width w, base width wb, height h tips before it lies: a top-heavy thing (tree) rests on its base edge and its crown, a box lies flat on its side
 const restAngle = (w, wb, h) => Math.min(Math.PI / 2, Math.atan2(0.72 * h, Math.max(1e-4, 0.5 * (w - wb))));
+
+// A blast tips scenery about its base just like a shove. A lamp's arm can
+// reach the road before its shaft does, depending on which way it falls.
+export function propFall(e, dx, dz) {
+  const k = e.k, d = Math.hypot(dx, dz), ux = d ? dx / d : 1, uz = d ? dz / d : 0;
+  const h = k.dims[1], w = Math.min(k.dims[0], k.dims[2]);
+  let wb = baseW(k), max = restAngle(w, wb, h);
+  if (k._dk === 'lamp' || k._dk === 'trafficlight') {
+    // Project the mesh onto the fall direction once, in local space.
+    const yaw = e.yaw + (k.yawOff || 0), c = Math.cos(yaw), s = Math.sin(yaw);
+    const x = ux*c - uz*s, z = ux*s + uz*c, p = k.geo.attributes.position.array;
+    let foot = 0, slope = 0;
+    for (let i = 0; i < p.length; i += 3) {
+      if (p[i+1] < .01) foot = Math.max(foot, x*p[i] + z*p[i+2]);
+    }
+    for (let i = 0; i < p.length; i += 3) {
+      if (p[i+1] >= .01) slope = Math.max(slope, (x*p[i] + z*p[i+2] - foot) / p[i+1]);
+    }
+    wb = 2 * foot;
+    max = Math.atan2(1, slope);
+  }
+  return { ux, uz, a: 0, va: 1.1, max, s: 1, wb, h };
+}
+
+// Integrate the tilt only. Combat and scenery have different impact effects.
+export function advanceFall(t, scale, dt) {
+  const acc = clamp(22 / Math.sqrt(Math.max(1, t.h * scale)), 2.5, 14);
+  t.va += acc * Math.max(.25, Math.abs(Math.sin(t.a))) * dt;
+  if (t.s === 1 && t.va < .6) t.va = .6;
+  t.a = Math.min(t.max, t.a + t.va * dt);
+  return t.a >= t.max;
+}
 /** a monster pushes / rams entity e along (ux, uz) (unit, from the monster to e). pw: strength (about 1 = walking into something of its own weight,
  *  2.5+ = dash / tail whirl); vn: push speed in m/s (how fast the thing slides away). Returns true when the entity took the shove. */
 export function shoveEntity(G, e, m, ux, uz, pw, vn) {
@@ -110,9 +142,8 @@ export function tickTopples(G, dt) {
       if (t.a < 0) { t.a = 0; t.va = Math.abs(t.va) * 0.35; }
       if (t.a > t.tip && !t.fl) { t.s = 1; e.fallen = true; if (e.di >= 0) ents.undyn(e); }
       else if (t.a < 0.004 && Math.abs(t.va) < 0.06 && sv < 0.0004 * e.size * e.size) done = 1;
-    } else {
-      const acc = clamp(22 / Math.sqrt(Math.max(1, t.h * e.s)), 2.5, 14); t.va += acc * Math.max(0.25, Math.abs(Math.sin(t.a))) * dt; if (t.s === 1 && t.va < 0.6) t.va = 0.6; t.a += t.va * dt;
-      if (t.a >= t.max) { t.a = t.max; if (t.s === 1) { toppleLand(G, e, t); if (t.va > 1.4) { t.va *= -0.22; t.s = 3; } else done = 2; } else done = 2; }
+    } else if (advanceFall(t, e.s, dt)) {
+      if (t.s === 1) { toppleLand(G, e, t); if (t.va > 1.4) { t.va *= -0.22; t.s = 3; } else done = 2; } else done = 2;
     }
     if (done) { settle(G, e, t, done === 2); list[i] = list[list.length - 1]; list.pop(); } else ents.write(e);
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, RNG, TAU, smoothstep } from './util.js';
-import { debrisHit } from './combat_world.js'; // ---- P1:lead ----
+import { debrisHit, propFall, advanceFall } from './combat_world.js'; // ---- P1:lead ----
 import { CELL, FH, SEC, CELL_MASS } from './building.js';
 import { KINDS } from './kinds.js';
 import { BLD_EFF } from './monster.js';
@@ -435,23 +435,76 @@ export class Destruction {
   // lamp posts / signs / poles fall over under a big stride; sparks from the wires
   stride(m, px, pz) {
     const R = m.R; if (R < 3) return;
-    this.game.ents.query(px, pz, 1.1 * R + 2, (e) => { if (!e.alive || e.abs || e.fallen || !TOPPLE[e.k._dk]) return; if (e.size <= m.maxSize) return; if (this.rng.next() < TOPPLE[e.k._dk] * 0.7) { const dx = e.x - px, dz = e.z - pz, d = Math.hypot(dx, dz) || 1; this.topple(e, dx / d, dz / d, this.rng.next() * 0.15); } });
+    const radius = 1.1 * R + 2;
+    this.game.ents.query(px, pz, radius, (e) => {
+      if (!e.alive || e.abs || e.fallen || !TOPPLE[e.k._dk] || e.size <= m.maxSize) return;
+      const dx = e.x - px, dz = e.z - pz;
+      if (dx*dx + dz*dz <= radius*radius && this.rng.next() < TOPPLE[e.k._dk] * .7) this.topple(e, dx, dz, this.rng.next() * .15);
+    });
   }
 
   // ------------------------------------------------------------------
   // toppling poles / flipping cars
   // ------------------------------------------------------------------
+  // Limit a pole's arc if the shaft would hit a facade or its roof edge.
+  // Check once per fall, using the same walls and openings as the camera.
+  poleStop(e, tilt) {
+    const { ux, uz } = tilt, h = tilt.h * e.s;
+    for (const b of this.game.city.nearBuildings(e.x, e.z, h, _list2)) {
+      const tx = ux ? ((ux > 0 ? b.x0 : b.x1) - e.x) / ux : -Infinity;
+      const tz = uz ? ((uz > 0 ? b.z0 : b.z1) - e.z) / uz : -Infinity;
+      const d = Math.max(tx, tz);
+      if (d <= 0 || d >= h) continue;
+      const reach = Math.max(.01, d - .12 * e.s);
+      const rise = Math.min(b.topY - e.y, Math.sqrt(h*h - reach*reach));
+      if (rise <= 0 || !b.solidAt(e.x + ux*(d+.02), e.y + Math.min(rise, b.baseY + b.ny*FH - e.y) - .05, e.z + uz*(d+.02))) continue;
+      const angle = Math.atan2(reach, rise);
+      if (angle < tilt.max) {
+        tilt.max = angle;
+        tilt.wall = { reach, rise };
+      }
+    }
+  }
   topple(e, dx, dz, delay = 0) {
-    if (e.fallen || !e.alive || e.abs || e.phys || this.topples.length > 90) return false; e.fallen = true;
-    this.topples.push({ e, t: -delay, dur: 0.7 + Math.min(1.4, e.size * 0.06), dx, dz, yaw: e.yaw }); this.dbg.toppled++; return true;
+    if (e.fallen || e.top || !e.alive || e.abs || e.phys || this.topples.length >= 90) return false;
+    e.fallen = true;
+    e.top = propFall(e, dx, dz);
+    if (e.k._dk === 'lamp' || e.k._dk === 'trafficlight') this.poleStop(e, e.top);
+    this.topples.push({ e, tilt: e.top, delay });
+    this.dbg.toppled++;
+    return true;
   }
   tickTopples(dt) {
     const ents = this.game.ents, fx = this.game.fx;
     for (let i = this.topples.length - 1; i >= 0; i--) {
-      const q = this.topples[i], e = q.e; if (!e.alive || e.abs) { this.topples.splice(i, 1); continue; } q.t += dt; if (q.t < 0) continue;
-      const u = Math.min(1, q.t / q.dur), a = 1.45 * u * u * (3 - 2 * u * 0.2), cy = Math.cos(e.yaw + (e.k.yawOff || 0)), sy = Math.sin(e.yaw + (e.k.yawOff || 0)), fz = q.dx * sy + q.dz * cy, rx = q.dx * cy - q.dz * sy;
-      e.pitch = a * fz; e.roll = -a * rx; ents.write(e);
-      if (u >= 1) { this.topples.splice(i, 1); const sp = SPARKY[e.k._dk]; if (sp) { fx.sparks(e.x + q.dx * e.size * 0.5, e.y + 0.4, e.z + q.dz * e.size * 0.5, 1.6, 8, 0xbfe6ff); this.game.sfx('hit', e.x, e.z, 0.4); this.sfx('zap', e.x, e.z, 0.4, 1); } if (e.size > 2) this.sfx('topple', e.x, e.z, clamp(e.size * 0.08, 0.3, 0.9), e.size * 0.3); fx.dust(e.x + q.dx * e.size * 0.5, e.y + 0.3, e.z + q.dz * e.size * 0.5, Math.max(1, e.size * 0.3), 2); if (sp && sp > 0.6 && this.rng.next() < 0.3) this.ignite(e.x, e.y + 0.3, e.z, 0.9, 5, null); }
+      const q = this.topples[i], { e, tilt } = q;
+      // Eating or launching the prop hands its transform to another system.
+      if (!e.alive || e.abs || e.phys || e.top !== tilt) { this.topples.splice(i, 1); continue; }
+      q.delay -= dt;
+      if (q.delay > 0) continue;
+      const contact = advanceFall(tilt, e.s, Math.min(dt, -q.delay));
+      ents.write(e);
+      if (!contact) continue;
+      if (tilt.s === 3) {
+        tilt.s = 2; tilt.va = 0;
+        this.topples.splice(i, 1);
+        continue;
+      }
+      // One small rebound. Fire sparks and dust only on first contact.
+      tilt.s = 3; tilt.va *= -.13;
+      const sp = SPARKY[e.k._dk], reach = tilt.wall?.reach ?? tilt.h * e.s * Math.sin(tilt.a);
+      const x = e.x + tilt.ux * reach, z = e.z + tilt.uz * reach, y = e.y + (tilt.wall?.rise ?? 0);
+      if (e.k._dk === 'lamp') {
+        const b = e.k.batch;
+        e.tint = 0x25262a; b.mesh.setColorAt(e.slot, _wc.set(e.tint)); b.cdirty = true;
+      }
+      if (sp) {
+        fx.sparks(x, y + .16, z, 1.6, 8, 0xbfe6ff);
+        this.game.sfx('hit', x, z, .4); this.sfx('zap', x, z, .4, 1);
+      }
+      if (e.size > 2) this.sfx('topple', x, z, clamp(e.size * .08, .3, .9), e.size * .3);
+      fx.dust(x, y + .12, z, Math.max(1, e.size * .3), 2);
+      if (sp > .6 && this.rng.next() < .3) this.ignite(x, y + .3, z, .9, 5, null);
     }
     for (let i = this.flips.length - 1; i >= 0; i--) {
       const f = this.flips[i], e = f.e; if (!e.alive || e.abs) { this.flips[i] = this.flips[this.flips.length - 1]; this.flips.pop(); continue; }
