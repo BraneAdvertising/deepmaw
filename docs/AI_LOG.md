@@ -82,3 +82,18 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - `bash tools/test/run_all.sh` exited 0 with 8 PASS (smoke, combat 23/23, mobile, titans, world, cosmic_guards, cosmic, duel). World stopped at late-stepoff with no errors. The high Metal run above checked Next Chapter. In the suite, SwiftShader without parallel compilation took 8085.6/5663.4 ms for the full warm-up and 2.8/1 ms for the first render. Both chapters reached play with no pending or startup GL errors, browser errors, late links or uniform scans, or first-frame bufferData or texStorage2D calls. The recorder flagged gaps of 2658 and 1658 ms in solar and 1692 ms in horizon. Peak measured step/render times were 9.2/2.8 ms and 3.4/1.6 ms. Software frame gaps remain outside those measurements.
 - Not verified: actual GPU or driver hangs, the original reporting device, physical phones, cold driver caches, Safari, Windows or live artifacts. Timeout and context loss were simulated. Mobile quality used the Mac. Chapter tests bypassed goals with Story.complete.
 - Open problems / next steps: Both review findings are addressed. Skipping optional warm-up on timeout can leave work for the first visible draw. The underlying cause of the intermittent Chapter 11 GL error remains unknown.
+
+## 2026-12-17: Armored quadruped Blender study
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `daea22b` (scene and two renders, pushed to origin). This log entry follows the art commit.
+- Goal: Create a Blender model from Caleb’s clay and colored images of the same creature.
+- Changed:
+  - `art/Abyssal.blend` contains the editable static model, shared color and clay scenes, procedural materials, studio lights and four cameras. The creature has one parent for placement. Abyssal is a working title.
+  - `art/Abyssal.png` shows the dark armor, fangs and luminous markings. `art/Clay.png` shows the same model with the clay override.
+  - `docs/AI_LOG.md` appends this record. Creation, inspection and render scripts ran from /private/tmp outside the repository.
+- Tests:
+  - Sandboxed Blender crashed on startup. Blender 4.5.17 LTS ran outside the sandbox. The final generation process saved the file then reported Cycles ViewLayer and deleted-engine exceptions during shutdown. Neither exception recurred in two fresh background loads.
+  - Blender `--background --factory-startup --disable-autoexec --python-exit-code 1 art/Abyssal.blend --python /private/tmp/inspect.py` reported 2 scenes, 4 cameras, Portrait active, all objects shared, no external paths and 0 meshes requiring validation fixes.
+  - Reopened with `--python /private/tmp/check.py --python /private/tmp/render.py`. Creature only, 360 meshes, 837508 vertices, 823828 polygons. All coordinates finite, 0 meshes with non-manifold edges, 0 nonpositive signed volumes, 0 parts disconnected from the body by mesh intersection tests. Visually checked the elevated, head detail and side previews and both final Cycles renders. `sips -g pixelWidth -g pixelHeight art/*.png` returned 2400 × 1280 for both. `git diff --cached --check` passed.
+- Not verified: The references show one angle. Opposite and hidden surfaces are inferred. Interactive editing and game performance not verified. No JS changed and no game tests run.
+- Open problems / next steps: The model uses overlapping separate meshes. It has no rig, animation, game export or runtime integration. No changes to the existing kaiju pack.
