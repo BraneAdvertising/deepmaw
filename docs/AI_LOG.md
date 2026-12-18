@@ -126,3 +126,12 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Tests: nuke.js 18 PASS errs [] ("no shader program compiled by the blasts" [86,86]); Q=mobile nuke.js 18 PASS errs [] ([82,82], pool 2); smoke PASS errs []; mobile ERRS []; combat 23 PASS errs []. Full `bash tools/test/run_all.sh` on fbf7059: smoke, combat, mobile, titans, world, duel, audio_leak, nuke, kaiju, kaiju_assets, seam, units, cheats, restart: all PASS, exit 0.
 - Not verified: real GPUs / phones (software GL only; the desktop pixel shader is heavier than before: ~64 noise hashes per cloud pixel); the flow motion only judged from stills and a 0.5 s frame sequence; space-tier blasts (sphere path) not shot; sunset mood not shot (night checked once); online duel look.
 - Open problems: when more blasts overlap than the pool holds (beam clashes, story FISSION volleys) the oldest still vanishes at once (pre-existing); small sky-coloured notches can show between cap and collar from below; the land condensation ring is a stylised torus.
+
+## 2026-12-18 — Round 22 merge: atomic blast polish + audio overload fix (owner's session)
+
+- Goal: merge h22/audio and h22/nuke, test, publish to the beta.
+- Merged h22/audio (0e99e71) and h22/nuke (9dbbd85) into main. Only conflict: docs/AI_LOG.md (kept both entries).
+- Reviewed the blast before/after contact sheets (land/sea, high/low) by eye: clear improvement. Seen flaws: small sky-coloured gaps between cap and collar from below, angular shards in the stem while fading, the 0.15 s flash is still a hard white disc.
+- Full `run_all.sh` on 9dbbd85: exit 0, 15/15 PASS (smoke, combat, mobile, titans, world, duel, audio_leak, audio_stress, nuke, kaiju, kaiju_assets, seam, units, cheats, restart).
+- Beta: js/audio.js, footfall.js, sndbank.js, vo.js, blackbox.js (version 1797551389-ee01), then js/nuke.js (1797551457-f2a2). Main not yet promoted.
+- Not verified: sound by ear, blast speed on real GPUs and phones (about 33k triangles per desktop rig, was about 4k), space-tier blasts, the motion as video.
