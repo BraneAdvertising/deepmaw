@@ -13,7 +13,7 @@ exports.cfg = (o = {}) => ({ mode: 'free', seed: 7, mood: 'day', size: 1, densit
 exports.start = async function (o = {}) {
   const srv = http.createServer((q, res) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') u = '/index.html'; const f = path.join(ROOT, u); if (f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile()) { res.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); return fs.createReadStream(f).pipe(res); } res.writeHead(404); res.end('nf'); });
   await new Promise((r) => srv.listen(PORT, r));
-  const b = await chromium.launch({ args: o.metal ? ['--enable-gpu', '--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+  const b = await chromium.launch({ args: o.metal || process.env.H_METAL === '1' ? ['--enable-gpu', '--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
   try { fs.writeFileSync(path.join(OUT, 'pids.txt'), String(b.process() && b.process().pid) + '\n'); } catch (e) { /* ignore */ }
   const dev = o.device || 'desktop'; let ctx;
   if (dev === 'iphone') ctx = await b.newContext({ ...devices['iPhone 13'] }); else if (dev === 'iphone-land') ctx = await b.newContext({ ...devices['iPhone 13 landscape'] }); else ctx = await b.newContext({ viewport: o.viewport || { width: 1280, height: 720 } });

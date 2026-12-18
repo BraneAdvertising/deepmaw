@@ -1,4 +1,4 @@
-// KAIJU: the rigged GLB models of kaiju/ (four species x four growth forms) drawn in place of the procedural monster meshes.
+// KAIJU: the rigged GLB models of kaiju/ drawn in place of the procedural monster meshes.
 // The procedural model (monsterModel.js) still exists and still animates: it is the source of every pose value the game writes (jaw, head yaw,
 // eat / swallow poses, mouth point for fallback) and the automatic fallback. When a GLB form is ready it is added to the model's group
 // (metres of the pack = R units of the game: the pack's height 2.3 is the game's displayed height 2.3 R) and the procedural root is hidden.
@@ -14,13 +14,14 @@ import * as THREE from 'three';
 let GLTFLoader = null; const gltfMod = () => (GLTFLoader ? Promise.resolve() : import('three/addons/loaders/GLTFLoader.js').then((m) => { GLTFLoader = m.GLTFLoader; }));
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { bindKaiju } from '../kaiju/runtime.js';
+import { bindAbyssal } from './abyssalRig.js';
 import { BETA } from './channel.js';
-import { growthM } from './monsterModel.js';
+import { growthM, PALETTES } from './monsterModel.js';
 
 const ROOT = './kaiju/';
 const qp = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('kaiju') : null;
 export const KAIJU_ON = qp === '0' ? false : qp === '1' ? true : BETA;
-const SPECIES = ['deepmaw', 'ferrox', 'gormaul', 'skritch'], QUAD = { gormaul: 1, skritch: 1 };
+const QUAD = { gormaul: 1, skritch: 1 };
 const MAPS = ['wounded_basecolor', 'wounded_normal', 'wounded_orm', 'wounded_emissive', 'charge_emissive', 'order'];
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const kaijuStats = { loads: 0, fails: 0, swaps: 0, prefetch: 0, prepMs: 0, ms: 0, frames: 0, log: [] };
@@ -32,7 +33,7 @@ const ON_FILE = typeof location === 'undefined' || location.protocol === 'file:'
 function loadPack() { return pack || (pack = Promise.all([fetch(ROOT + 'game.json').then((r) => { if (!r.ok) throw new Error('kaiju pack ' + r.status); return r.json(); }), ON_FILE ? {} : fetch(ROOT + 'assets.json').then((r) => (r.ok ? r.json() : {}), () => ({})).catch(() => ({}))]).then(([P, A]) => { P.glbUrl = (g) => (A && A[g]) || ROOT + g; return P; })); }
 function loadGltf(sp, f) {
   const k = sp + f; let p = gltfs.get(k); if (p) return p;
-  p = Promise.all([loadPack(), gltfMod()]).then(([P]) => { const form = P.characters[sp].forms[f]; return new GLTFLoader().loadAsync(P.glbUrl(form.glb)).catch((e) => { if (P.glbUrl(form.glb) === ROOT + form.glb) throw e; return new GLTFLoader().loadAsync(ROOT + form.glb); }).then((g) => ({ g, form })); });
+  p = Promise.all([loadPack(), gltfMod()]).then(([P]) => { const form = sp === 'abyssal' ? { glb: 'abyssal/abyssal.glb', glow: PALETTES[sp].glowHex } : P.characters[sp].forms[f]; return new GLTFLoader().loadAsync(P.glbUrl(form.glb)).catch((e) => { if (P.glbUrl(form.glb) === ROOT + form.glb) throw e; return new GLTFLoader().loadAsync(ROOT + form.glb); }).then((g) => ({ g, form })); });
   p.catch(() => gltfs.delete(k)); gltfs.set(k, p); return p;
 }
 const _c = new THREE.Color();
@@ -40,7 +41,7 @@ const _c = new THREE.Color();
 async function creature(sp, f) {
   const { g, form } = await loadGltf(sp, f), scene = skClone(g.scene), mm = new Map();
   scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) { let c = mm.get(o.material); if (!c) { c = o.material.clone(); mm.set(o.material, c); } o.material = c; } if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-  const c = await bindKaiju({ scene }, form, ROOT + sp + '/'); c.form = form; c.f = f; c.sp = sp; c.side = {};
+  const c = sp === 'abyssal' ? bindAbyssal(scene) : await bindKaiju({ scene }, form, ROOT + sp + '/'); c.form = form; c.f = f; c.sp = sp; c.side = {};
   /* extra uniforms on top of the pack's shader: glow amount, hit / evolve flash, an emissive boost for other modules (star ending) */
   const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzR: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) } }; c.mats = [...mm.values()];
   for (const mat of c.mats) {
@@ -49,10 +50,12 @@ async function creature(sp, f) {
     mat.customProgramCacheKey = () => key + '-kz1'; mat.needsUpdate = true;
   }
   for (const n of ['anchor_mouth', 'anchor_chest']) c.side[n] = scene.getObjectByName(n);
+  kaijuStats.loads++;
+  if (c.pose) return c;
   c.legL = Math.max(0.2, form.bones.hips.position[1]); const kp = form.rom_test.poses;
   c.kneeS = Math.sign((kp['Knee B'].shin_L[1] - kp['Knee A'].shin_L[1]) || 1);
   c.tail = []; for (const n in form.bones) if (/^(x_)?tail_\d+$/.test(n)) c.tail.push(c.bones[n]);
-  c.hipY = c.bones.hips.position.y; kaijuStats.loads++;
+  c.hipY = c.bones.hips.position.y;
   return c;
 }
 /** upload the textures and compile the programs of a creature now (behind the loader, or for a prefetched form between frames) */
@@ -67,7 +70,7 @@ async function warm(c) {
 
 /** Monster constructor: give a monster's procedural model a kaiju slot (nothing is loaded here) */
 export function attachKaiju(mon) {
-  const M = mon.model; if (!KAIJU_ON || !M || M.human || !M.root || M.kz || !SPECIES.includes(mon.palKey) || (mon.game && mon.game.cfg && mon.game.cfg.attract)) return;   /* the title screen keeps the procedural hero (no download before a game is chosen) */
+  const M = mon.model; if (!KAIJU_ON || !M || M.human || !M.root || M.kz || !PALETTES[mon.palKey] || (mon.game && mon.game.cfg && mon.game.cfg.attract)) return;   /* the title screen keeps the procedural hero (no download before a game is chosen) */
   M.kz = new Slot(mon, M); game = mon.game;
 }
 /** Game.build, behind the loading screen: load and mount each monster's current form, then start the prefetch of the next one */
@@ -88,13 +91,13 @@ function warmDraw(g, L) {
   const r = g.renderer, sc = g.scene, rt = g.composer && g.composer.readBuffer, keep = new Set(L.map((m) => m.model.group)), hid = [], shown = [];
   const lit = (o) => { let f = false; o.traverse((c) => { if (c.isLight) f = true; }); return f; };
   for (const ch of sc.children) if (ch.visible && !ch.isLight && !keep.has(ch) && !lit(ch)) { ch.visible = false; hid.push(ch); }
-  for (const m of L) { const c = m.model.kz.cur; if (c) c.scene.traverse((o) => { if (o.userData.lod !== undefined && !o.visible) { o.visible = true; shown.push(o); } }); }
+  for (const m of L) { const c = m.model.kz.cur; if (c) c.scene.traverse((o) => { if ((o.userData.lod !== undefined || o.userData.warm) && !o.visible) { o.visible = true; shown.push(o); } }); }
   try { r.setRenderTarget(rt || null); r.render(sc, g.camera); } finally { r.setRenderTarget(null); for (const o of hid) o.visible = true; for (const o of shown) o.visible = false; }
 }
 
 class Slot {
-  constructor(mon, M) { this.mon = mon; this.M = M; this.cur = null; this.f = -1; this.ready = new Map(); this.busy = new Map(); this.lod = -1; this.dmg = -1; this.down = 0; this.chg = 0; this.boost = new THREE.Color(0); }
-  get(f) { let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f).then(async (c) => { const t1 = performance.now(); await warm(c); this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { kaijuStats.fails++; }); this.busy.set(f, p); } return p; }
+  constructor(mon, M) { this.single = mon.palKey === 'abyssal'; this.mon = mon; this.M = M; this.cur = null; this.f = -1; this.ready = new Map(); this.busy = new Map(); this.lod = -1; this.dmg = -1; this.down = 0; this.chg = 0; this.boost = new THREE.Color(0); }
+  get(f) { if (this.single) f = 0; let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f).then(async (c) => { const t1 = performance.now(); await warm(c); this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { kaijuStats.fails++; }); this.busy.set(f, p); } return p; }
   mount(c) {
     const M = this.M, old = this.cur; if (old === c) return; if (old) { M.group.remove(old.scene); this.ready.delete(old.f); try { old.dispose(); for (const m of old.mats) m.dispose(); } catch (e) { /* gone */ } }
     c.K.uKzB.value = this.boost; this.cur = c; this.f = c.f; M.group.add(c.scene); M.root.visible = false; this.lod = -1; this.dmg = -1; kaijuStats.swaps++;
@@ -102,18 +105,12 @@ class Slot {
     const U = M.U || {}, glow = new THREE.Color(c.form.glow), F = new THREE.Color(), Rc = new THREE.Color(), v = (u, d) => (u ? u.value : d);
     Object.defineProperty(c.K.uKzG, 'value', { get: () => clamp(0.55 + 0.45 * v(U.uGlowAmt, 1), 0.4, 6), configurable: true });
     Object.defineProperty(c.K.uKzF, 'value', { get: () => F.copy(glow).lerp(_w, 0.35).multiplyScalar(1.4 * v(U.uFlash, 0)), configurable: true });
-    Object.defineProperty(c.K.uKzR, 'value', { get: () => (U.uRimC ? Rc.copy(U.uRimC.value) : Rc.copy(glow)).multiplyScalar(0.6 * Math.max(0, v(U.uRimI, 0))), configurable: true });
+    Object.defineProperty(c.K.uKzR, 'value', { get: () => (U.uRimC ? Rc.copy(U.uRimC.value) : Rc.copy(glow)).multiplyScalar((c.atomicBeam ? .6 - .4*this.chg : .6) * Math.max(0, v(U.uRimI, 0))), configurable: true });
   }
   materials() { return this.cur ? this.cur.mats : []; }
   setEmissiveBoost(k, col = 0xffffff) { this.boost.set(col).multiplyScalar(Math.max(0, k)); }
-  /** end of animateMonster: the GLB follows the procedural pose state */
-  tick(M, st, dt, silent) {
-    if (silent) return; const t0 = performance.now(), f = formOfM(M.m);
-    if (f !== this.f) { const c = this.ready.get(f); if (c) this.mount(c); else this.get(f); }
-    if (this.f >= 0 && this.f < 3 && M.m > this.f + 0.2 && !this.busy.has(this.f + 1)) { kaijuStats.prefetch++; this.get(this.f + 1); }   /* the next form, well before the swap */
-    const c = this.cur; if (!c) return; const mon = this.mon, B = c.bones, p = M.parts, t = st.t, quad = !!QUAD[c.sp];
-    // LOD by the creature's height on screen
-    const cam = game && game.camera; if (cam) { const d = Math.max(0.01, Math.hypot(cam.position.x - mon.x, cam.position.y - (mon.y + mon.R), cam.position.z - mon.z)), px = (2.3 * mon.R / (d * Math.tan(cam.fov * D2R * 0.5))) * 0.5 * (game.H || 720), cut = this.lod; let L = px > (cut === 0 ? 220 : 280) ? 0 : px > (cut === 1 ? 55 : 70) ? 1 : 2; if (M.attachOff && L < 1) L = 1; if (L !== this.lod) { this.lod = L; c.setLOD(L); } }
+  posePack(c, M, st) {
+    const mon = this.mon, B = c.bones, p = M.parts, t = st.t, quad = !!QUAD[c.sp];
     // walk: hips forward / back with the stride phase, the swinging leg folds, the feet stay level; quadrupeds move diagonal pairs
     const amp = clamp(st.speedN, 0, 1.2), ph = st.phase, idle = 1 - clamp(amp * 2, 0, 1), down = st.down || 0, A = (20 + 10 * (st.heavy || 0)) * amp * (1 - down), crouch = st.crouch || 0;
     for (const [s, off] of [['L', 0], ['R', Math.PI]]) {
@@ -124,8 +121,7 @@ class Slot {
     const hy = c.hipY; B.hips.position.y = hy * (1 - 0.035 * amp * Math.abs(Math.cos(ph)) - 0.2 * crouch) + Math.sin(t * 1.4) * 0.012 * idle;
     B.hips.rotation.z = Math.sin(ph) * 0.05 * amp; B.hips.rotation.x = 0.04 * amp;
     for (let i = 0; i < c.tail.length; i++) c.tail[i].rotation.y = Math.sin(t * 1.9 - i * 0.6 + ph * 0.25) * (0.04 + amp * 0.07) + (st.turn || 0) * 0.08 + Math.sin(ph - i * 0.55) * 0.05 * amp;
-    // charge: the atomic breath (stand and charge, then fire), a little for the heat ray
-    const n = mon.nukeT > 0 ? clamp(1 - mon.nukeT / (mon.nukeDur || 3), 0, 1) : mon.nukeFire > 0 ? 1 : mon.breathOn ? 0.35 : 0; this.chg += (n - this.chg) * Math.min(1, dt * (n > this.chg ? 10 : 3)); c.setCharge(this.chg);
+    c.setCharge(this.chg);
     // jaw and head from the procedural pose (bite, roar, eat / swallow, breath)
     c.setJaw(clamp(p.jaw.rotation.x * R2D * 1.15, 0, 75) + (mon.nukeFire > 0 ? 40 : 0)); c.setTurn(clamp(p.head.rotation.y * R2D * 1.1, -60, 60));
     // injury, face
@@ -133,6 +129,19 @@ class Slot {
     const bl = M.blink > 0 ? Math.sin(Math.min(1, M.blink) * Math.PI) : 0; c.morph('blink_L', Math.max(bl, down)); c.morph('blink_R', Math.max(bl, down));
     c.morph('snarl_L', st.roar || 0); c.morph('snarl_R', st.roar || 0); c.morph('squint', Math.max(st.hit || 0, 0.5 * (st.wind || 0))); c.morph('brow_angry', Math.max(st.wind || 0, st.roar || 0));
     if (c.form.character === 'FERROX') c.tick(t);
+  }
+  /** end of animateMonster: the GLB follows the procedural pose state */
+  tick(M, st, dt, silent) {
+    if (silent) return; const t0 = performance.now(), f = this.single ? 0 : formOfM(M.m);
+    if (f !== this.f) { const c = this.ready.get(f); if (c) this.mount(c); else this.get(f); }
+    if (!this.single && this.f >= 0 && this.f < 3 && M.m > this.f + 0.2 && !this.busy.has(this.f + 1)) { kaijuStats.prefetch++; this.get(this.f + 1); }   /* the next form, well before the swap */
+    const c = this.cur; if (!c) return; const mon = this.mon, down = st.down || 0;
+    // LOD by the creature's height on screen
+    const cam = game && game.camera; if (cam) { const d = Math.max(0.01, Math.hypot(cam.position.x - mon.x, cam.position.y - (mon.y + mon.R), cam.position.z - mon.z)), px = (2.3 * mon.R / (d * Math.tan(cam.fov * D2R * 0.5))) * 0.5 * (game.H || 720), cut = this.lod; let L = px > (cut === 0 ? 220 : 280) ? 0 : px > (cut === 1 ? 55 : 70) ? 1 : 2; if (c.pose && mon.isPlayer) L = px >= (cut === 0 ? 85 : 110) && !game.Q.fpsCap ? 0 : 1; if (M.attachOff && L < 1) L = 1; if (L !== this.lod) { this.lod = L; c.setLOD(L); } }
+    // charge: the atomic breath (stand and charge, then fire), a little for the heat ray
+    const n = mon.nukeT > 0 ? clamp(1 - mon.nukeT / (mon.nukeDur || 3), 0, 1) : mon.nukeFire > 0 ? 1 : mon.breathOn ? 0.35 : 0; this.chg += (n - this.chg) * Math.min(1, dt * (n > this.chg ? 10 : 3));
+    if (c.pose) c.pose(mon, st, dt, this.chg);
+    else this.posePack(c, M, st);
     // knocked down: rolled onto its side
     const e = down * down * (3 - 2 * down), sd = st.downSide || 1; c.scene.rotation.z = sd * 1.3 * e; c.scene.position.y = 0.25 * e;
     // glow and flash (read by the shader each draw: the game multiplies U.uGlowAmt after this call)

@@ -454,13 +454,15 @@ export class Monster {
     G.sndCharge(this, true, this.nukeDur - NUKE_HUSH); G.fx.ring(this.x, this.y + 0.4, this.z, 3 * this.R, this.pal.glowHex, 0.9); return true;
   }
   updateNuke(dt, can) {
+    const focused = this.model.kz?.cur?.atomicBeam;
     const G = this.game, R = this.R, o = this.mouthPos;
     if (this.nukeT > 0) {
       if (!can || this.downed > 0) { this.nukeT = 0; this.cd.roar = Math.min(this.cd.roar, 15); G.sndCharge(this, false); return; }   // knocked out of it: the charge is lost
       this.nukeT -= dt; const k = clamp(1 - this.nukeT / this.nukeDur, 0, 1), q = this.nukeAim; if (q && q.alive) this.faceYaw = Math.atan2(q.x - this.x, q.z - this.z);
       if (this.faceYaw !== undefined) { const d = angDiff(this.yaw, this.faceYaw), mx = 0.85 * dt; this.yaw += clamp(d, -mx, mx); }
       // light gathers in the throat, sparks are drawn in, the ground trembles
-      G.fx.glow(o.x, o.y, o.z, R * (0.5 + 1.9 * k * k), 0.1, k > 0.8 ? 0xffffff : this.pal.glowHex, 1.2 + 2.2 * k);
+      if (focused) G.fx.glow(o.x, o.y, o.z, R * (.16 + .3*k*k), .08, 0x46eaff, .55 + .35*k);
+      else G.fx.glow(o.x, o.y, o.z, R * (0.5 + 1.9 * k * k), 0.1, k > 0.8 ? 0xffffff : this.pal.glowHex, 1.2 + 2.2 * k);
       this.nukeFx -= dt; if (this.nukeFx <= 0) { this.nukeFx = 0.07; const a = Math.random() * TAU, rr = R * (1.6 + 2 * Math.random()), py = this.y + R * (0.4 + 2 * Math.random());
         G.fx.sparks(this.x + Math.cos(a) * rr, py, this.z + Math.sin(a) * rr, Math.min(3, R * 0.25), 2 + (4 * k | 0), k > 0.6 ? 0xffffff : this.pal.glowHex);
         if (Math.random() < 0.25 + 0.5 * k) G.fx.ring(this.x, this.y + 0.4, this.z, R * (1.2 + 2.4 * k), this.pal.glowHex, 0.5);
@@ -469,9 +471,13 @@ export class Monster {
       if (this.nukeT <= 0) { this.nukeT = 0; this.fireNuke(); }
     }
     if (this.nukeFire > 0) {
-      this.nukeFire -= dt; const B = this.nukeBeam, u = clamp(this.nukeFire / 0.35, 0, 1), w = B.w * (0.25 + 0.75 * u), n = Math.min(44, Math.ceil(B.len / Math.max(2, w * 0.9)));
-      for (let i = 0; i < n; i++) { const t = (i + Math.random()) / n * B.len, px = o.x + B.dx * t, py = o.y + B.dy * t, pz = o.z + B.dz * t; G.fx.beam(px, py, pz, B.dx * R * 2, B.dy * R * 2, B.dz * R * 2, w * 1.5, 0x9feaff); if (i % 2 === 0) G.fx.beam(px, py, pz, B.dx * R * 2, B.dy * R * 2, B.dz * R * 2, w * 0.7, 0xffffff); }
-      G.fx.glow(o.x + B.dx * w, o.y + B.dy * w, o.z + B.dz * w, w * 3.2, 0.12, 0xffffff, 3); if (this.isPlayer) G.fx.addShake(0.25 * u);
+      this.nukeFire -= dt; const B = this.nukeBeam, u = clamp(this.nukeFire / 0.35, 0, 1);
+      if (!focused) {
+        const w = B.w * (0.25 + 0.75 * u), n = Math.min(44, Math.ceil(B.len / Math.max(2, w * 0.9)));
+        for (let i = 0; i < n; i++) { const t = (i + Math.random()) / n * B.len, px = o.x + B.dx * t, py = o.y + B.dy * t, pz = o.z + B.dz * t; G.fx.beam(px, py, pz, B.dx * R * 2, B.dy * R * 2, B.dz * R * 2, w * 1.5, 0x9feaff); if (i % 2 === 0) G.fx.beam(px, py, pz, B.dx * R * 2, B.dy * R * 2, B.dz * R * 2, w * 0.7, 0xffffff); }
+        G.fx.glow(o.x + B.dx * w, o.y + B.dy * w, o.z + B.dz * w, w * 3.2, 0.12, 0xffffff, 3);
+      }
+      if (this.isPlayer) G.fx.addShake(0.25 * u);
       if (this.nukeFire <= 0) this.nukeFire = 0;
     }
   }
@@ -481,7 +487,7 @@ export class Monster {
     if (best) { yaw = Math.atan2(best.chest.x - o.x, best.chest.z - o.z); pitch = Math.atan2(best.chest.y - o.y, bd); }
     const cp = Math.cos(pitch), dir = { x: Math.sin(yaw) * cp, y: Math.sin(pitch), z: Math.cos(yaw) * cp }, h = nukeRay(G, this, o, dir, len);
     this.nukeFire = 1.15; this.nukeBeam = { dx: dir.x, dy: dir.y, dz: dir.z, len: Math.max(R, h.t), w: 0.6 * R + 2 }; this.roarT = 1.3; this.kx -= dir.x * R * 1.6; this.kz -= dir.z * R * 1.6;
-    G.sndLaser(this); G.fx.flash(o.x, o.y, o.z, R * 5, 0xffffff); G.atomic(h.x, h.y, h.z, 1.5 * R, this, null, { nuke: true }); if (this.isPlayer) G.fx.addShake(1.3);
+    G.sndLaser(this); G.fx.flash(o.x, o.y, o.z, this.model.kz?.cur?.atomicBeam ? R * .63 : R * 5, 0xffffff); G.atomic(h.x, h.y, h.z, 1.5 * R, this, null, { nuke: true }); if (this.isPlayer) G.fx.addShake(1.3);
   }
   shockwave() {
     const G = this.game, R = this.R, L = this.lvl.stomp || 1; const radius = ((3.6 + 0.9 * (L - 1)) * R + 5) * G.destroy.abil.quakeMul(this); // DESTROY-B4: roar + stomp = bigger quake

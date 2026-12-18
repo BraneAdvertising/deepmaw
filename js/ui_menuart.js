@@ -10,6 +10,22 @@ let busy = false, retry = 0;
 try { const o = JSON.parse(localStorage.getItem(STORE) || '{}'); for (const k in o) { if (!PALETTES[k]) continue; const im = new Image(); im.onload = () => { SHOT.set(k, im); refresh(k); }; im.src = o[k]; } } catch (e) { /* private mode / bad cache */ }
 
 function save(k, cv) { try { const o = JSON.parse(localStorage.getItem(STORE) || '{}'); o[k] = cv.toDataURL('image/png'); localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) { /* quota / private mode */ } }
+// The beta mesh is loaded only when a match starts. Use the sculpt portrait
+// here so a procedural fallback snapshot never overwrites its menu tile.
+if (PALETTES.abyssal) {
+  const im = new Image();
+  im.onload = () => { SHOT.set('abyssal', im); refresh('abyssal'); };
+  im.src = './kaiju/abyssal/portrait.png';
+}
+
+export function paintSculpt(cv, key) {
+  if (key !== 'abyssal' || !SHOT.has(key)) return false;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(SHOT.get(key), 0, 0, cv.width, cv.height);
+  return true;
+}
+
 function refresh(k) { document.querySelectorAll(`canvas.mpt[data-k="${k}"]`).forEach(draw); }
 
 function paintRandom(cv) {
@@ -25,7 +41,7 @@ function draw(cv) {
   const s = SHOT.get(k);
   if (s) { c.clearRect(0, 0, cv.width, cv.height); c.imageSmoothingQuality = 'high'; c.drawImage(s, 0, 0, cv.width, cv.height); return; }
   try { paintFallback(cv, PALETTES[k], k); } catch (e) { /* keep blank */ }
-  if (PALETTES[k] && !queue.includes(k) && (FAIL.get(k) || 0) < 2) queue.push(k);
+  if (k !== 'abyssal' && PALETTES[k] && !queue.includes(k) && (FAIL.get(k) || 0) < 2) queue.push(k);
 }
 
 /** paint every picker portrait under `root` and start shooting the missing species in the background */

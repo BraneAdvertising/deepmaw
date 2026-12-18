@@ -7,7 +7,7 @@ import { PITCH } from './city.js';
 import { clamp, fmtTime, fmtSize, fmtNum, TAU } from './util.js';
 import { ICON, paintFallback } from './ui_art.js';
 import { snapPortrait } from './ui_portrait.js';
-import { fillPortraits } from './ui_menuart.js';
+import { fillPortraits, paintSculpt } from './ui_menuart.js';
 
 const $ = (id) => document.getElementById(id);
 const roman = ['', 'I', 'II', 'III'];
@@ -91,7 +91,7 @@ export class HUD {
       if (key === w.snapKey) continue; if (w.wantKey !== key) { w.wantKey = key; w.snapAt = this.clock + (w.snapKey ? 1.6 : 0.6); w.fails = 0; }   // an evolution: wait for the new body to settle
       if (this.clock < w.snapAt) continue;
       this.snapBusy = true; const done = (ok) => { this.snapBusy = false; if (ok) w.snapKey = key; else { w.fails++; w.snapAt = this.clock + 2; } };
-      let p = null; try { p = snapPortrait(g, m, w.cv); } catch (e) { p = null; }
+      let p = null; try { p = paintSculpt(w.cv, m.palKey) || snapPortrait(g, m, w.cv); } catch (e) { p = null; }
       if (p && p.then) p.then(done, () => done(false)); else done(!!p);
       return;   // one snapshot at a time; the read-back is asynchronous
     }
@@ -324,7 +324,7 @@ const pseg = (name, opts, def, cls = '') => `<div class="seg pick ${cls}" data-n
 const field = (label, html) => `<div class="fld"><label>${label}</label>${html}</div>`;
 const fmtX = (v) => (+v).toFixed(2).replace(/0$/, '') + '×';   // 1 -> '1.0×', 0.25 -> '0.25×'
 const rng = (id, min, max, step, val, lab = '') => `<div class="rvs">${lab ? `<span>${lab}</span>` : ''}<input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><b id="${id}v">${fmtX(val)}</b></div>`;   // slider + live value
-const HEROES = [['deepmaw', 'Deepmaw'], ['gormaul', 'Gormaul'], ['skritch', 'Skritch'], ['ferrox', 'Ferrox']];   // every species is playable, and every species can be a rival
+const HEROES = Object.values(PALETTES).map(({ key, name }) => [key, name[0]+name.slice(1).toLowerCase()]);
 const RIVALS = [['random', 'Random'], ...HEROES];
 const DIFFS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['brutal', 'Brutal']];
 const MOODS = [['day', 'Day'], ['sunset', 'Sunset'], ['night', 'Night']];

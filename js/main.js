@@ -75,7 +75,7 @@ $('m-start').addEventListener('click', () => { if (menu.mode === 'online') retur
 let net = null, netCode = null, netQ = null; const netKind = params.get('net') === 'bc' ? 'bc' : 'room';
 const NET_ERR = { offsite: 'Online play works on the game’s claude.ai page: open it there while signed in.', noroom: 'Can’t connect. Both players must be signed in to claude.ai, and your friend must be invited to this game from its Share menu (people who only have the public link can’t connect).', join: 'Couldn’t open the match. Try again.' };
 const netStatus = (t, cls = '') => { const e = $('net-status'); if (e) { e.textContent = t; e.className = 'netstat ' + cls; } };
-const palName = (k) => ({ deepmaw: 'Deepmaw', gormaul: 'Gormaul', skritch: 'Skritch', ferrox: 'Ferrox' })[k] || 'Your friend';
+const palName = (k) => ({ deepmaw: 'Deepmaw', gormaul: 'Gormaul', skritch: 'Skritch', ferrox: 'Ferrox', abyssal: 'Abyssal' })[k] || 'Your friend';
 function netClose() { if (net) net.close(); net = null; }
 function netUi() {
   if (menu.mode !== 'online') return; const host = (menu.netRole || 'host') === 'host'; const c = $('net-code'); if (c && netCode) c.textContent = netCode;

@@ -1,0 +1,224 @@
+// Abyssal's light-weight rig has three mesh resolutions and a single bind pose.
+// Work in game model units (one radius), independent of the current growth tier.
+import { AdditiveBlending, DoubleSide, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from 'three';
+
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const angle = v => Math.atan2(v.z, -v.y);
+const length = v => Math.hypot(v.z, v.y);
+const cosine = (a, b, c) => Math.acos(clamp((a*a + b*b - c*c) / (2*a*b), -1, 1));
+
+// Pitch of each successive tail segment in the braced pose, from base to tip.
+const curl = [-.12, -.22, -.08, .71, 1.52, 2.01, 2.19, 1.9, .77, -.39];
+const right = new Vector3(1,0,0), toe = new Quaternion();
+const ease = t => { t = clamp(t, 0, 1); return t*t*(3-2*t); };
+
+// The pulse is evaluated in bind space so the fine lines stay on the moving
+// plates. Both materials and every LOD are compiled by the standard warm draw.
+function chargeSkin(material, energy) {
+  material.customProgramCacheKey = () => 'abyssal-charge-v1';
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uAtomic = energy;
+    shader.vertexShader = `attribute vec4 _pulse;
+      varying vec4 vPlate; varying vec3 vRest;
+    ` + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vPlate = _pulse;
+      vRest = position;
+    `);
+    shader.fragmentShader = `uniform float uAtomic;
+      varying vec4 vPlate; varying vec3 vRest;
+    ` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      if (uAtomic > 0.001) {
+        float wave = smoothstep(0., .18, uAtomic - .76*vPlate.r);
+        vec3 p = vRest * vec3(16., 12., 13.);
+        float ridge = sin(p.z + .71*sin(1.3*p.y + p.x)) + .78*sin(p.y + .54*cos(p.z*2. - p.x));
+        float veins = 1. - smoothstep(.018,.112,abs(ridge));
+        vec3 cyan = vec3(.015, .63, 1.);
+        float lit = wave * uAtomic;
+        totalEmissiveRadiance += lit * (cyan * (vPlate.g * 1.19 + vPlate.b * veins * 1.95)
+          + vec3(.38, .9, 1.) * vPlate.a * 1.62 * uAtomic);
+      }
+    `);
+  };
+}
+
+// A camera-facing ribbon starts between the jaws and flares towards the
+// existing ray hit. The bright center and two arcs share one draw call.
+function makeBeam(mouth) {
+  const uniforms = {range:{value:1}, power:{value:0}, time:{value:0}};
+  const material = new ShaderMaterial({
+    uniforms, transparent:true, depthWrite:false, side:DoubleSide,
+    blending:AdditiveBlending, toneMapped:false,
+    vertexShader: `
+      uniform float range, power;
+      varying vec2 vRay;
+      void main() {
+        vec3 start = modelViewMatrix[3].xyz, axis = modelViewMatrix[2].xyz;
+        vec3 side = cross(axis, start);
+        side = dot(side,side) < .000001 ? vec3(1.,0.,0.) : normalize(side);
+        float s = uv.y * range;
+        float width = (.192 + min(.84, s*.224))*power*length(axis);
+        vRay = vec2(position.x, s);
+        gl_Position = projectionMatrix * vec4(start + s*axis + position.x*width*side, 1.);
+      }`,
+    fragmentShader: `
+      uniform float time, power;
+      varying vec2 vRay;
+      float arc(float x, float t) {
+        float gap = abs(x - .34 - .14*sin(t + sin(3.*t)) - .047*sin(8.*t));
+        return 1. - smoothstep(.008,.045,gap);
+      }
+      void main() {
+        float t = vRay.y*6. - time*19., x = vRay.x;
+        float d = abs(x + .024*sin(t+sin(t*2.7)));
+        float core = 1. - smoothstep(.045,.24,d);
+        float halo = 1. - smoothstep(.2,1.,d);
+        float bolts = arc(x,t) + arc(-x,t*.8+1.7);
+        vec3 color = vec3(.016,.54,1.12)*halo + vec3(1.2,1.4,1.6)*core + vec3(.72,1.,1.)*bolts;
+        gl_FragColor = vec4(color, power);
+      }`
+  });
+  material.forceSinglePass = true;
+  const mesh = new Mesh(new PlaneGeometry(2,1,1,32), material);
+  mesh.visible = mesh.frustumCulled = false;
+  mesh.userData.warm = true;
+  mouth.add(mesh);
+  const forward = new Vector3(0,0,1), dir = new Vector3();
+  return {
+    mesh,
+    update(mon, beam, time) {
+      mesh.visible = !!beam;
+      if (!beam) return;
+      uniforms.time.value = time;
+      uniforms.power.value = ease(mon.nukeFire/.35);
+      uniforms.range.value = beam.len / mon.R;
+      mouth.getWorldQuaternion(mesh.quaternion).invert();
+      dir.set(beam.dx,beam.dy,beam.dz).applyQuaternion(mesh.quaternion);
+      mesh.quaternion.setFromUnitVectors(forward,dir);
+    },
+    dispose() { mesh.geometry.dispose(); material.dispose(); }
+  };
+}
+
+function leg(upper, lower, paw, front, offset, side) {
+  const a = length(lower.position), b = length(paw.position);
+  const alpha = angle(lower.position), beta = angle(paw.position);
+  const y = -lower.position.y - paw.position.y, z = lower.position.z + paw.position.z;
+  const bend = front ? -1 : 1;
+  upper.rotation.order = 'ZXY';
+  return (phase, run, amplitude, bounce, st, brace, recoil) => {
+    // The loaded paw travels backwards at ground speed. Ease the unloaded
+    // foot forwards over the rest of the stride, with a rounded toe lift.
+    const t = (phase + offset) % 1, stance = .5 - .18 * run;
+    const u = Math.max(0, (t - stance) / (1 - stance));
+    const swing = u*u*(3 - 2*u), lift = Math.sin(Math.PI*u) ** 2;
+    const reach = (stance*.5 - t + swing) * amplitude;
+    const swipe = front && st.swipeSide === side ? st.swipe || 0 : 0;
+    const spread = side * (front ? .32 : .285) * brace;
+    const stagger = front ? (side > 0 ? .208 : -.123) : (side > 0 ? .27 : -.204);
+    const forward = z + stagger*brace + (front ? .052*recoil : 0) + reach + (front ? -.044 : .058)*amplitude + .24 * swipe;
+    // Account for the extra reach as the shoulders and thighs spread out.
+    const lateral = lower.position.x + paw.position.x;
+    const drop = (y + bounce + lateral*Math.sin(spread))/Math.cos(spread) - (front ? .071 : .054) * amplitude * lift - swipe*.32 - .12*(st.air || 0);
+    const d = clamp(Math.hypot(forward,drop), Math.abs(a-b)+.001, a+b-.001);
+    const line = Math.atan2(forward,drop);
+    // Solve in the sagittal plane. Elbows point back and knees point forward.
+    const top = alpha - (line + bend*cosine(d,a,b));
+    const bottom = beta - (line - bend*cosine(d,b,a));
+    upper.rotation.set(top,0,spread);
+    lower.rotation.x = bottom - top;
+    paw.quaternion.copy(upper.quaternion).multiply(lower.quaternion).invert();
+    paw.quaternion.multiply(toe.setFromAxisAngle(right, lift*amplitude*.098*Math.sin(2*Math.PI*u)));
+    paw.rotateY(side * brace * (front ? .33 : .45));
+  };
+}
+
+export function bindAbyssal(scene) {
+  const bones = {}, levels = [], legs = [], tail = [];
+  const energy = {value:0}, surfaces = new Set();
+  let light;
+  scene.traverse(o => {
+    if (o.isBone) bones[o.name] = o;
+    if (o.isSkinnedMesh) surfaces.add(o.material);
+    if (o.isSkinnedMesh && o.material.name === 'Luminous') light = o.material;
+  });
+  for (const material of surfaces) chargeSkin(material, energy);
+  for (let i = 0; i < 3; i++) {
+    const level = scene.getObjectByName('Abyssal_LOD'+i);
+    level.userData.lod = i;
+    levels.push(level);
+  }
+  function setLOD(n) { for (let i = 0; i < levels.length; i++) levels[i].visible = i === n; }
+  setLOD(0);
+  for (const s of ['L','R']) {
+    const left = s === 'L', side = left ? 1 : -1;
+    legs.push(leg(bones['arm_'+s],bones['elbow_'+s],bones['hand_'+s],true,left ? 0 : .5,side));
+    legs.push(leg(bones['thigh_'+s],bones['shin_'+s],bones['foot_'+s],false,left ? .5 : 0,side));
+  }
+  for (let i = 0; i < 10; i++) tail.push(bones['tail_'+i]);
+  const rest = bones.hips.position.y;
+  const chest = bones.chest.position.clone(), neck = bones.neck.position.clone();
+  const mouth = bones.anchor_mouth.position.clone();
+  const atomicBeam = makeBeam(bones.anchor_mouth);
+  let x, z, phase = 0, speed = 0, brace = 0, coil = 0, gape = 0, recoil = 0;
+  function pose(mon, st, dt, charge) {
+    // Track actual displacement so walking into a wall stops the feet. Ignore
+    // teleports and cap the cadence during dashes and the small starting size.
+    const distance = x === undefined ? 0 : Math.hypot(mon.x-x, mon.z-z) / mon.R;
+    x = mon.x; z = mon.z;
+    const rate = dt > 0 && distance < 1.5 ? Math.min(7.2,distance/dt) : 0;
+    speed += (rate - speed) * (1 - Math.exp(-14 * dt));
+    const firing = mon.nukeFire > 0;
+    const k = firing ? 1 : mon.nukeT > 0 ? 1 - mon.nukeT / mon.nukeDur : 0;
+    // Release gradually on a normal finish, a cancelled charge or a knockdown.
+    const follow = (value, target, rate) => value + (target-value)*(1-Math.exp(-rate*dt));
+    brace = follow(brace, ease(k/.42), k ? 12 : 6);
+    coil = follow(coil, brace, k ? 9 : 4.2);
+    gape = follow(gape, ease((k-.51)/.4), k ? 15 : 8);
+    energy.value = follow(energy.value, k, k ? 15 : 7);
+    recoil = follow(recoil, firing ? ease((mon.nukeFire-.81)/.34) : 0, 21);
+    const run = clamp(speed/5,0,1), active = Math.min(1,speed*2.4)*(1-(st.down || 0))*(1-brace);
+    const amplitude = (1.44 + .84*run) * active;
+    phase = (phase + rate*dt/(1.44 + .84*run)) % 1;
+    const beat = phase * Math.PI * 2, breath = Math.sin(2.4*st.t);
+    const bounce = .012*breath - active*(.045+.024*Math.cos(beat*2 - 1.7)) - .27*st.crouch*(1-brace) - .217*brace;
+    bones.hips.position.y = rest + bounce;
+    // Counter the stride with a small lateral weight shift over the loaded pair.
+    bones.hips.position.x = active*.037*Math.sin(beat + .6);
+    const heave = .114*brace - .052*recoil;
+    bones.chest.position.y = chest.y + heave;
+    bones.chest.position.z = chest.z + .076*brace - .052*recoil;
+    bones.neck.position.z = neck.z + .127*gape;
+    for (let i=0;i<legs.length;i++) legs[i](phase,run,amplitude,bounce + (i%2===0 ? heave : 0),st,brace,recoil);
+    const roar = st.roar * (1 - coil);
+    bones.neck.rotation.set(.13*st.eat - .34*roar + .035*active*Math.sin(beat*2), st.look*.19, 0);
+    bones.head.rotation.set(.09*st.eat - .24*roar - .08*st.breath - .017*breath, st.look*.32, .035*active*Math.sin(beat));
+    bones.jaw.rotation.x = -.21 + .68*Math.max(st.roar,st.breath,st.eat) + .015*breath;
+    // During discharge the usual roar would throw the head skyward.
+    // Aim the open mouth along the beam, with the throat behind the fangs.
+    const beam = firing ? mon.nukeBeam : null;
+    const pitch = beam ? Math.asin(clamp(beam.dy,-.55,.55)) : -.07;
+    const yaw = beam ? Math.atan2(beam.dx,beam.dz)-mon.yaw : 0;
+    const turn = clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)), -.6,.6);
+    bones.neck.rotation.x = bones.neck.rotation.x*(1-brace) - .144*gape - .04*recoil;
+    bones.neck.rotation.y = bones.neck.rotation.y*(1-brace) + turn*.34;
+    bones.head.rotation.x = bones.head.rotation.x*(1-brace) - (.081+pitch)*gape;
+    bones.head.rotation.y = bones.head.rotation.y*(1-brace) + turn*.66;
+    bones.jaw.rotation.x += (.72 - bones.jaw.rotation.x)*gape;
+    bones.anchor_mouth.position.y = mouth.y - .098*gape;
+    bones.anchor_mouth.position.z = mouth.z - .372*gape;
+    atomicBeam.update(mon, beam, st.t);
+    for (let i = 0; i < tail.length; i++) {
+      const sway = .04*Math.sin(st.t*1.83 - i*.49) + active*.066*Math.sin(beat-i*.48);
+      const hook = (curl[i] - (curl[i-1] || 0)) * coil;
+      const wag = sway + clamp(st.turn || 0,-1,1)*.087;
+      tail[i].rotation.set(hook + .018*Math.sin(st.t*2-i*.5), wag*(1-coil) + coil*(i<3 ? .13 : .018), 0);
+    }
+    light.emissiveIntensity = 1.6 + 2.5*charge + .16*breath;
+  }
+  return { scene, bones, pose, setLOD, atomicBeam, dispose() {
+    atomicBeam.dispose();
+    scene.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); });
+  } };
+}

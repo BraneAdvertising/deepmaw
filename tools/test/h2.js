@@ -4,7 +4,7 @@ const http=require('http'),fs=require('fs'),path=require('path'); const { chromi
 const ROOT=process.env.H_ROOT||path.join(__dirname,'..','..'), PORT=+(process.env.H_PORT||8881); exports.OUT=__dirname+'/out/'; fs.mkdirSync(exports.OUT,{recursive:true});
 const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.png':'image/png','.woff2':'font/woff2','.mp3':'audio/mpeg','.ogg':'audio/ogg'};
 exports.start=async(dev)=>{ const srv=http.createServer((q,res)=>{let u=decodeURIComponent(q.url.split('?')[0]); if(u==='/')u='/index.html'; const f=path.join(ROOT,u); if(f.startsWith(ROOT)&&fs.existsSync(f)&&fs.statSync(f).isFile()){res.writeHead(200,{'content-type':mime[path.extname(f)]||'application/octet-stream','cache-control':'no-store'}); return fs.createReadStream(f).pipe(res);} res.writeHead(404); res.end('nf');});
- await new Promise(r=>srv.listen(PORT,r)); const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-webgl']});
+ await new Promise(r=>srv.listen(PORT,r)); const b=await chromium.launch({args:process.env.H_METAL==='1'?['--enable-gpu','--use-angle=metal']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-webgl']});
  const ctx=await b.newContext(dev? (typeof dev==='string'? {...devices[dev]} : dev) : {viewport:{width:1280,height:720}}); const page=await ctx.newPage(); const errs=[];
  page.on('console',m=>{ if(m.type()==='error'&&!/ReadPixels|KHR_parallel/.test(m.text())) errs.push('console.error: '+m.text().slice(0,300)); });
  page.on('pageerror',e=>errs.push('PAGEERROR '+e.message+' '+(e.stack||'').split('\n').slice(0,3).join('|')));

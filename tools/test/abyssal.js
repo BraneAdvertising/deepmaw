@@ -1,0 +1,113 @@
+// Boot through the picker and walk a deterministic city road with player input.
+const assert = require('node:assert/strict');
+const H = require('./h.js');
+(async () => {
+  const t = await H.start({viewport:{width:960,height:540}});
+  const page = t.page;
+  try {
+    await t.load('?beta=1&q=low&seed=7');
+    await t.manual();
+    await page.evaluate(() => {
+      document.querySelector('#menu').classList.remove('hidden');
+      document.querySelector('[data-m="free"]').click();
+      for (const [name,v] of Object.entries({hero:'abyssal',n:'0',start:'1.1',mil:'0',mood:'day'})) {
+        document.querySelector('[data-name="'+name+'"] [data-v="'+v+'"]').click();
+      }
+    });
+    await page.locator('[data-name="hero"]').scrollIntoViewIfNeeded(); await t.shot('abyssal-picker');
+    await page.evaluate(() => document.querySelector('#m-start').click());
+    await page.waitForFunction(() => __dm.state === 'play' || document.querySelector('#l-txt').textContent.startsWith('Failed'), null,{timeout:120000});
+    const setup = await page.evaluate(async () => {
+      const g = window.__dm, p = g.player, c = p.model.kz?.cur;
+      if (!c?.pose) throw Error('Missing skin: '+document.querySelector('#l-txt').textContent);
+      g.paused = false;
+      for (let i=0; p.intro > 0 && i<600; i++) g.step(1/30);
+      const road = g.city.edges.filter(([a,b]) => a.x === b.x && b.z > a.z)
+        .sort(([a],[b]) => Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0][0];
+      p.x = road.x; p.z = road.z; p.y = p.ground(p.x,p.z,0);
+      g.camYaw = p.yaw = 0;
+      p.vx = p.vz = 0;
+      g.keys.KeyW = true;
+      return {hero:p.palKey, skin:c.sp, tier:g.tier, visible:c.scene.visible && !p.model.root.visible,
+        x:p.x, z:p.z, bones:Object.keys(c.bones).length};
+    });
+    console.log('start',setup);
+    assert.equal(setup.hero,'abyssal');
+    assert.equal(setup.skin,'abyssal');
+    assert.equal(setup.tier,0);
+    assert.equal(setup.visible,true);
+    const walk = await page.evaluate(() => {
+      const g = __dm, p = g.player, c = p.model.kz.cur;
+      const parts = ['arm_L','arm_R','thigh_L','thigh_R','tail_5'];
+      const samples = parts.map(() => []);
+      for (let i=0;i<90;i++) {
+        g.step(1/60);
+        parts.forEach((k,j) => samples[j].push(c.bones[k].rotation[k==='tail_5'?'y':'x']));
+      }
+      g.fade = 1; g.render(1/60);
+      return {z:p.z, ranges:samples.map(s => Math.max(...s)-Math.min(...s)),mouth:p.model.mouth,
+        levels:c.scene.children.filter(o=>o.visible && o.userData.lod!==undefined).length};
+    });
+    console.log('walk',walk);
+    assert(walk.z-setup.z>2);
+    assert(walk.ranges.every(r => r>.05 && r<3));
+    assert.equal(walk.levels,1);
+    assert(walk.mouth.z>1 && walk.mouth.y>0);
+    await page.waitForTimeout(750); await t.shot('abyssal-walk');
+    const blast = await page.evaluate(() => {
+      const g = __dm, p = g.player, c = p.model.kz.cur, b = c.bones;
+      const step = n => { for (let i=0;i<n;i++) g.step(1/60); };
+      const beam = c.atomicBeam.mesh;
+      const pose = () => ({
+        hips:b.hips.position.y, spread:b.arm_L.rotation.z-b.arm_R.rotation.z,
+        jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, firing:beam.visible
+      });
+      g.keys.KeyW = false;
+      step(60);
+      const idle = pose();
+      p.lvl.roar = 1;
+      if (!p.cast('roar')) throw Error('Cannot start charge');
+      step(120);
+      const braced = pose();
+      p.stun = .25;
+      step(90);
+      const cancelled = pose();
+      p.cd.roar = 0;
+      if (!p.cast('roar')) throw Error('Cannot restart charge');
+      step(215);
+      g.render(1/60);
+      const firing = pose(), ray = p.nukeBeam;
+      const dir = beam.getWorldDirection(p.mouthPos.clone());
+      const alignment = dir.x*ray.dx + dir.y*ray.dy + dir.z*ray.dz;
+      const paws = ['hand_L','hand_R','foot_L','foot_R'].map(k =>
+        c.scene.worldToLocal(b[k].getWorldPosition(p.mouthPos.clone())).y);
+      step(180);
+      return {idle, braced, cancelled, firing, alignment, paws, recovered:pose()};
+    });
+    console.log('atomic',blast);
+    assert(blast.braced.hips < blast.idle.hips-.15 && blast.braced.spread>.5);
+    assert(!blast.braced.firing && blast.braced.tail < -.8);
+    assert(blast.firing.firing && blast.firing.jaw>.6 && blast.alignment>.999);
+    assert(blast.paws.every(y => Math.abs(y-.29)<.05));
+    for (const pose of [blast.cancelled,blast.recovered]) {
+      assert(!pose.firing && Math.abs(pose.spread)<.01 && Math.abs(pose.hips-blast.idle.hips)<.04);
+    }
+    await page.evaluate(async () => {
+      const g = __dm, p = g.player, c = p.model.kz.cur, U = await import('./js/util.js');
+      g.keys.KeyW = false;
+      for (const r of [.1,5,18]) {
+        p.R=r; p.mass=p.massTarget=U.rToMass(r);
+        g.step(1/30);
+        if (p.model.kz.cur !== c || p.model.kz.busy.size!==1) throw Error('Unexpected mesh swap');
+      }
+    });
+    await t.load('?beta=0&q=low&seed=7');
+    assert.equal(await page.locator('[data-name="hero"] [data-v="abyssal"]').count(),0);
+    assert.deepEqual(t.errs,[]);
+    console.log('PASS beta picker, city movement, four legs, tail, anchors, atomic stance, interruption, aim, recovery, growth, main roster');
+  } finally {
+    if (t.errs.length) console.log('errs',JSON.stringify(t.errs.slice(0,5)));
+    console.log(t.warns.filter(x=>x.includes('kaiju')).slice(-4));
+    await t.stop();
+  }
+})().catch(e => { console.error('FAIL',e); process.exitCode = 1; });
