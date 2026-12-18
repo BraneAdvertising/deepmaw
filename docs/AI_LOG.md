@@ -169,3 +169,35 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - Video Understanding reported 12.0 s, 1920 × 1080, 30 fps, no audio. Reviewed the whole rotation at 1 fps, then 30 fps around 0.5–0.667 s, 5.9–6.066 s, 9.9–10.066 s and the last and first 0.1 s. No visible framing cuts, slipping feet, missing frames or motion jumps at the batch boundaries or wrap. FFmpeg confirmed H.264 High, yuv420p. git diff --cached --check passed.
 - Not verified: Playback on physical phones or other players. No game code changed or game tests run.
 - Open problems / next steps: No known issues with the exported orbit. Playback repeat depends on the player. The model stays in its original pose throughout.
+
+## 2026-12-18: Abyssal in a braced roar
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `c05fda5` (pose and render). This log follows the art commit.
+- Goal: “can you pose him like this” using the supplied low, wide roaring stance with a raised head and double-curved tail.
+- Changed:
+  - `art/Abyssal-Roar.blend` is an independent static pose derived from the three-eyed model. Lowered the haunches, spread the paws, lifted the chest and head and opened the jaw. Lengthened the tail into a raised S, added scutes and lights around the return bend, curled the tongue and filled in the throat. Kept the jaw pivot, shared color and clay geometry and adjusted the studio lights and cameras.
+  - `art/Abyssal-Roar.png` is the 2400 × 1280 color portrait from the saved file, rendered with 32 Cycles samples.
+  - `docs/AI_LOG.md` appends this entry. Temporary Blender scripts and test views were kept in /private/tmp.
+- Tests:
+  - Blender 4.5.17 LTS, background with auto-execution disabled. Reviewed portrait, mouth, reverse and overhead proofs. An early blade generation pass failed on a NumPy axis comparison and was fixed by passing a tuple. Refined the framing, tail bends, jaw webbing and toe contact. An initial projection assertion found the Carapace camera cropped 45.52 px from the bottom. Reframed it and checked again.
+  - Reopened the saved file with inspect.py, measureR.py, over.py, teethcheck.py, pivotcheck.py and beautyR.py. Two scenes, four cameras, no external dependencies, 0 mesh validation repairs. Minimum full-body margins in pixels were 66.80 (Portrait), 85.96 (Carapace), 90.61 (Elevation). The fourth view is a deliberate head detail. Three irises per side spaced 0.38317710 and 0.38317779 units apart.
+  - 554 creature meshes, 1,113,560 vertices, 1,093,360 polygons. 0 nonmanifold, inward or disconnected parts, 0 within-mesh BVH overlaps between faces without shared vertices. Lowest vertex 0.0, individual toe and claw minima from 0.0 to 0.0009. 38 teeth with 0 tooth-to-tooth contacts. The 3° jaw test moved the lower tusk by (-0.0207, 0, -0.1057), upper movement 0.0, return error 0.0. 66 jaw children.
+  - Final render reviewed at full composition. git diff --cached --check passed.
+- Not verified: Animation, extreme jaw angles, printing and game integration. Separate sculpted parts intentionally intersect at attachments. No game code changed or game tests run.
+- Open problems / next steps: Static sculpt with a movable jaw and no full-body armature. The original Blender file is unchanged. An unrelated local deletion of art/Abyssal-360.mp4 appeared during work and was left unstaged. That video remains tracked in Git.
+
+## 2026-12-18: Second portrait with the tail across the foreground
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `ccbd22b` (second pose and render). Both entries follow the two art commits.
+- Goal: “can you also pose it like this? for a separate image” using the left-facing reference.
+- Changed:
+  - `art/Abyssal-Stalk.blend` starts from the original model. Turned the head back toward the camera, angled the snout down and shifted the feet into a staggered stance. Swept a longer, tapered tail around the rear leg and up in front of the feet. Turned the jaw pivot with the head. Kept the color and clay scenes, reframed the cameras and adjusted the lighting.
+  - `art/Abyssal-Stalk.png` is a separate 2400 × 1500 Cycles render at 32 samples.
+  - `docs/AI_LOG.md` appends this record. Scripts and proof images were temporary in /private/tmp.
+- Tests:
+  - Reviewed the portrait, head close-up, opposite side and overhead views in Blender 4.5.17 LTS. The first proof cropped the far foot by 27.67 px and the near knee touched the upper arm. Adjusted the pose and framing. Corrected a test script scope error by running the contact test in the same script as its mesh data. Replaced the eye test's original world Y split with the rotated skull's center plane after the former failed on the turned head.
+  - Reopened the saved file with inspect.py, measureS.py, over.py, verifyS.py, pivotcheck.py and beautyS.py. Two scenes, four cameras, 0 external dependencies, 0 mesh validation repairs. Minimum full-body frame margins 92.95 px (Portrait), 184.73 px (Carapace), 172.84 px (Elevation). Three eyes per side, spacings from 0.38317724 to 0.38317809.
+  - 451 creature meshes, 1,016,728 vertices, 1,000,082 polygons. 0 nonmanifold, inward or disconnected parts, 0 within-mesh BVH overlaps between faces without shared vertices, 0 foreleg to hind leg contacts, 0 distal tail surface contacts with the tested leg meshes. Lowest vertex 0.0, individual toe and claw minima from 0.0 to 0.0007. 38 teeth with 0 tooth-to-tooth contacts. The 3° jaw test moved the lower tusk by (-0.0475, -0.085, -0.0461), upper movement 0.0 and return error 0.0. 66 jaw children.
+  - Reviewed the full final image. git diff --cached --check passed.
+- Not verified: Animation, printing or game integration. No game code changes or game tests.
+- Open problems / next steps: Static pose with an adjustable jaw. The tail partly hides the paws in the main camera as in the reference. The earlier local video deletion remains unstaged.
