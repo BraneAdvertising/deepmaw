@@ -87,7 +87,8 @@ const H = require('./h.js');
       const pose = () => ({
         hips:b.hips.position.y, spread:b.arm_L.rotation.z-b.arm_R.rotation.z,
         mouth:local('anchor_mouth').y, chest:b.chest.rotation.x,
-        neckPitch:pitch(b.neck), headPitch:pitch(b.head),
+        basePitch:pitch(b.neck), neckPitch:pitch(b.neck_upper), headPitch:pitch(b.head),
+        skullHeight:local('head').y,
         jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, bend:b.tail_4.rotation.x, firing:beam.visible,
         arc:charge.arc.visible, pulse:charge.pulse.toArray()
       });
@@ -106,7 +107,11 @@ const H = require('./h.js');
       if (!p.cast('roar')) throw Error('Cannot start charge');
       step(40);
       const tail = pose();
-      step(80);
+      step(37);
+      const dip = pose();
+      step(17);
+      const lift = pose();
+      step(26);
       const braced = pose();
       p.stun = .25;
       step(90);
@@ -128,7 +133,9 @@ const H = require('./h.js');
       const peak = pose();
       peak.hook = local('tail_7').z - local('tail_4').z;
       peak.tip = local('tail_7').z - local('tail_9').z;
-      chargeSteps(18);
+      chargeSteps(14);
+      const pullDown = pose();
+      chargeSteps(4);
       const downswing = pose();
       chargeSteps(16);
       const hush = pose();
@@ -191,7 +198,7 @@ const H = require('./h.js');
       track(92);
       const cooling = pose(), plume = cloud();
       track(88);
-      return {idle, tail, braced, cancelled, interruptedSteam, arcing, peak, downswing, hush, firing,
+      return {idle, tail, dip, lift, braced, cancelled, interruptedSteam, arcing, peak, pullDown, downswing, hush, firing,
         alignment, paws, recoil, steps, cooling, recovered:pose(), counts, impact, plume};
     });
     console.log('atomic',blast);
@@ -208,7 +215,14 @@ const H = require('./h.js');
     assert(blast.tail.pulse[0]>0 && blast.tail.pulse[0]<.4 && blast.tail.pulse[3]===0);
     assert(blast.arcing.arc && !blast.hush.arc && !blast.firing.arc);
     assert(blast.peak.pulse[3]>.95 && blast.hush.pulse[1]<.1 && blast.firing.pulse[1]>=1);
-    const {braced, peak, downswing, hush} = blast;
+    const {dip, lift, braced, peak, downswing, hush} = blast;
+    assert(dip.headPitch<-.08 && dip.neckPitch<.04, 'muzzle dips before the neck rises');
+    assert(lift.skullHeight>dip.skullHeight+.05 && lift.headPitch<-.12 && lift.headPitch>-.2,
+      'back of the skull rises while the muzzle still points slightly down');
+    assert(peak.basePitch > -peak.chest+.2 && peak.neckPitch > peak.basePitch+.1,
+      'both neck joints bend through the lift');
+    assert(blast.pullDown.neckPitch < peak.neckPitch-.12 && blast.pullDown.skullHeight < peak.skullHeight-.05
+      && blast.pullDown.headPitch > peak.headPitch+.07, 'neck pulls down while the muzzle tips up');
     assert(braced.neckPitch > braced.headPitch+.22 && downswing.neckPitch < downswing.headPitch-.22,
       'neck leads the skull up and then pulls it down into aim');
     for (const pose of [peak, hush, blast.cancelled])

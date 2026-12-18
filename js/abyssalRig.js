@@ -13,6 +13,7 @@ const curl = [-.12, -.22, -.08, .71, 1.52, 2.01, 2.19, 1.9, .77, -.39];
 const peakCurl = [.1, .09, .1, .49, 1.74, 2.61, 2.48, 1.4, .16, -.09];
 const peakYaw = [.1, .09, .06, .02, .07, .08, .1, .08, .06, .02];
 const right = new Vector3(1,0,0), toe = new Quaternion(), shoulder = new Vector3();
+const identity = new Quaternion();
 const ease = t => { t = clamp(t, 0, 1); return t*t*(3-2*t); };
 // Impulse response of a critically damped spring, sampled on the beam clock.
 function kick(time, peak) {
@@ -354,7 +355,7 @@ export async function bindAbyssal(scene) {
   const atomicBeam = makeBeam(bones.anchor_mouth);
   const atomicCharge = makeCharge(scene, bones, rest, chest, energy);
   let x, z, phase = 0, speed = 0, stance = 0, brace = 0, coil = 0, gape = 0;
-  let recoveryTime = 0, recoveryWeight = 0, arch = 0, neckLift = 0, headLift = 0;
+  let recoveryTime = 0, recoveryWeight = 0, arch = 0, neckLift = 0, headLift = 0, droop = 0;
   function pose(mon, st, dt, charge) {
     // Track actual displacement so walking into a wall stops the feet. Ignore
     // teleports and cap the cadence during dashes and the small starting size.
@@ -378,10 +379,15 @@ export async function bindAbyssal(scene) {
       arch = ease((k-.31)/.4) * ease((mon.nukeT-.075)/.51);
       neckLift = ease((k-.4)/.30) * ease((mon.nukeT-.165)/.4);
       headLift = ease((k-.49)/.30) * ease((mon.nukeT-.055)/.38);
+      // Let the muzzle hang as the neck starts to lift the back of the skull.
+      droop = .15 * ease((k-.25)/.20) * ease((.63-k)/.18);
+      // Reverse the tilt as the neck pulls down. Clear it well before aim.
+      droop -= .12 * ease((.59-mon.nukeT)/.18) * ease((mon.nukeT-.19)/.22);
     } else {
       arch = follow(arch, 0, 8);
       neckLift = follow(neckLift, 0, 9);
       headLift = follow(headLift, 0, 7);
+      droop = follow(droop, 0, 7);
     }
     // The head checks first, then the shoulders and finally the hind legs.
     // Keep some load on the stance until the beam pressure falls away.
@@ -442,11 +448,17 @@ export async function bindAbyssal(scene) {
     const turn = clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)), -.6,.6);
     bones.neck.rotation.x = bones.neck.rotation.x*(1-brace) - .144*gape - .083*snap - .045*haunches - .53*neckLift;
     bones.neck.rotation.y = bones.neck.rotation.y*(1-brace) + turn*.34;
+    // Share the turn along the neck. The two rotations compose to the same
+    // aim while the gills and overlapping plates follow a shallow curve.
+    if (bones.neck_upper) {
+      bones.neck_upper.quaternion.identity().slerp(bones.neck.quaternion,.38);
+      bones.neck.quaternion.slerp(identity,.38);
+    }
     bones.head.rotation.x = bones.head.rotation.x*(1-brace) - (.081+pitch)*gape + .054*shoulders;
     bones.head.rotation.y = bones.head.rotation.y*(1-brace) + turn*.66;
     // The skull inherits both parent rotations. Counter their pitch until
     // it catches up, leaving the neck free to carry the base of the skull.
-    bones.head.rotation.x += .32*(arch-headLift) + .53*(neckLift-headLift);
+    bones.head.rotation.x += .32*(arch-headLift) + .53*(neckLift-headLift) + droop;
     bones.jaw.rotation.x += (.72 - bones.jaw.rotation.x)*gape + .19*headLift;
     bones.anchor_mouth.position.y = mouth.y - .098*gape - .048*headLift;
     bones.anchor_mouth.position.z = mouth.z - .372*gape - .115*headLift;

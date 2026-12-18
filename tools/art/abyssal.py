@@ -127,7 +127,8 @@ def bone(name, parent, pos):
 bone('hips', None, (.4, 0, 4.2))
 bone('chest', 'hips', (4.86, 0, 4.68))
 bone('neck', 'chest', (6.14, 0, 4.8))
-bone('head', 'neck', (7.75, 0, 5.1))
+bone('neck_upper', 'neck', (6.96, 0, 4.95))
+bone('head', 'neck_upper', (7.75, 0, 5.1))
 bone('jaw', 'head', (8.291, 0, 5.212))
 bone('anchor_mouth', 'head', (10.24, 0, 4.77))
 bone('anchor_chest', 'chest', (5.52, 0, 4.1))
@@ -144,13 +145,23 @@ tail = [(-.61,0,4.04),(-1.64,.1,3.8),(-2.7,.25,3.56),(-3.8,.37,3.38),
 for i, pos in enumerate(tail):
     bone(f'tail_{i}', f'tail_{i-1}' if i else 'hips', pos)
 
+def neck_plate(name):
+    return name.startswith(('Nuchal fan', 'Temple scute', 'Temple spur'))
+
+plate_setback, plate_width = .88, .90
+
 def weights(obj, points):
     """Blend at anatomical joints. Keep teeth, feet and dorsal blades rigid."""
     name = obj.name
     x,y,z = points.T.astype(float)
     side = 'R' if y.mean() < 0 else 'L'
     group = obj.users_collection[0].name[:2]
-    if group == '05':
+    if neck_plate(name):
+        # The side plates are in the sculpt's head collection. Anchor each
+        # whole piece along the neck so the skull can turn underneath it.
+        chain = [('neck', 6.35), ('neck_upper', 7.48)]
+        x = np.full_like(x, plate_centers[obj])
+    elif group == '05':
         chain = [('jaw' if obj.parent.name == 'Jaw pivot' else 'head', 0)]
     elif group == '02' or name.startswith(('Ulna blade','Lateral barb','Wrist guard')):
         if name.startswith('Hind limb'):
@@ -168,9 +179,11 @@ def weights(obj, points):
         x = z
     else:
         chain = [(f'tail_{i}', t[0]) for i,t in reversed(list(enumerate(tail)))]
-        chain += [('hips', .53), ('chest', 4.94), ('neck', 6.65), ('head', 7.98)]
+        chain += [('hips', .53), ('chest', 4.94), ('neck', 6.35), ('neck_upper', 7.48)]
         if name.startswith('Recurved dorsal'):
             x = np.full_like(x, x[z < np.quantile(z,.18)].mean())
+        elif name.startswith('Axial'):
+            chain.append(('head', 8.12))
     ids, knots = zip(*chain)
     indices = np.array([joints[i] for i in ids])
     idx = np.interp(x, knots, np.arange(len(knots)))
@@ -194,6 +207,13 @@ def primitive(obj, mesh, level):
     mesh.vertices.foreach_get('normal',normal)
     p = p.reshape(-1,3) + np.array(obj.matrix_world.translation)
     normal = normal.reshape(-1,3)[:,[1,2,0]]
+    if neck_plate(obj.name):
+        # Seat the fan against the gills, clear of the rear eye even when
+        # the neck swings forward before the skull.
+        p[:,0] -= plate_setback
+        p[:,1] *= plate_width
+        normal[:,0] /= plate_width
+        normal /= np.maximum(np.linalg.norm(normal,axis=1,keepdims=True),1e-8)
     js,ws = weights(obj,p)
     tint = np.ones(n,'f')
     if mesh.attributes.get('Relief'):
@@ -246,6 +266,9 @@ mats = [dict(name='Basalt',pbrMetallicRoughness=dict(metallicFactor=.32,roughnes
         dict(name='Luminous',emissiveFactor=[0,.78,1],pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.35))]
 mats.append(dict(mats[0], name='Distant basalt'))
 parts = [o for o in bpy.context.scene.objects if o.type=='MESH' and o.name!='Stage']
+# Read bounds before adding modifiers so decimation cannot move an attachment.
+plate_centers = {o:o.matrix_world.translation.x + np.mean([v[0] for v in o.bound_box]) - plate_setback
+                 for o in parts if neck_plate(o.name)}
 wraps = {o:wrap(o) for o in parts}
 mods = {o:o.modifiers.new('Game detail','DECIMATE') for o in parts}
 for level, ratio in enumerate([.025,.008,.0026]):
