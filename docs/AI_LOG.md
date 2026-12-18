@@ -97,3 +97,17 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - Reopened with `--python /private/tmp/check.py --python /private/tmp/render.py`. Creature only, 360 meshes, 837508 vertices, 823828 polygons. All coordinates finite, 0 meshes with non-manifold edges, 0 nonpositive signed volumes, 0 parts disconnected from the body by mesh intersection tests. Visually checked the elevated, head detail and side previews and both final Cycles renders. `sips -g pixelWidth -g pixelHeight art/*.png` returned 2400 × 1280 for both. `git diff --cached --check` passed.
 - Not verified: The references show one angle. Opposite and hidden surfaces are inferred. Interactive editing and game performance not verified. No JS changed and no game tests run.
 - Open problems / next steps: The model uses overlapping separate meshes. It has no rig, animation, game export or runtime integration. No changes to the existing kaiju pack.
+
+## 2026-12-17: Rebuild the hind legs on the Blender study
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `f0cd719` (hind legs and both previews). This log entry follows the art commit.
+- Goal: “fix the back legs”
+- Changed:
+  - `art/Abyssal.blend` replaces the five overlapping sections of each rear leg with a continuous mesh from hip through heel. The new hind feet have their own toe spacing and orientation, giving the far claws clearance from the forearm in the portrait view.
+  - `art/Abyssal.png` and `art/Clay.png` show the updated stance in color and clay. `docs/AI_LOG.md` appends this record.
+- Tests:
+  - Used Blender 4.5.17 LTS in background mode with temporary scripts in /private/tmp. Reviewed close side, rear and three-quarter renders from legviews.py and the whole silhouette against the supplied references.
+  - Reopened art/Abyssal.blend with hindcheck.py, check.py and inspect.py. Vertex coordinates and transforms matched on all 335 retained meshes including the stage. Replaced 26 hind meshes with 18. All 18 have a minimum height of 0.001 units, with no faces of area at or below 1e-10. The creature has 352 meshes, 833072 vertices and 820028 polygons. Zero non-manifold, inward or disconnected meshes reported. Mesh validation required zero corrections. Both scenes share geometry and have four cameras and no external dependencies.
+  - portraits.py rendered both final portraits. Reviewed both and checked dimensions with sips. Each is 2400 × 1280. `git diff --cached --check` passed.
+- Not verified: Animated movement, game performance and interactive editing. No JS changed or game tests run.
+- Open problems / next steps: The pose is static. Foot angles and the rear view are inferred from the supplied view. Toes and claws remain separately editable.
