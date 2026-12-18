@@ -509,3 +509,19 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - `H_PORT=8968 H_METAL=1 bash tools/test/run_all.sh` exited 0, 19/19 PASS: smoke, combat (23 PASS), mobile, titans, world, cosmic_guards, cosmic, duel, abyssal, topple (6 PASS), audio_leak, audio_stress, nuke (18 PASS), kaiju, kaiju_assets, seam, units, cheats, restart. The jaw timing changed while the early groups were running, before abyssal. Reran smoke through duel on the final code: in tools/test, `(head -n 14 run_all.sh; echo 'exit "$fail"') | H_PORT=8975 H_METAL=1 bash -s` exited 0, 8/8 PASS. Two earlier attempts to run this subset failed in the shell (unset exit status, then wrong directory with seven module lookup failures). Moved those scratch logs to /private/tmp.
 - Not verified: Hosted beta, physical phones, audio by ear, every terrain or online play. Silent preview uses a custom side camera, accelerated ability unlock and a flat street. The fixed-length rig gives a more compact tail loop than the illustration.
 - Open problems / next steps: No known blocker for this pose. Existing deletion of art/Abyssal-360.mp4 left unstaged.
+
+## 2026-12-18: Neck leads the head during both halves of atomic breath
+- Who: Caleb with Codex
+- Branch / commits: `friend`, `1e8a221` (rig and regression test), followed by this log-only commit.
+- Goal: Make the neck appear to pull the head around on both the charge and the release.
+- Changed:
+  - `js/abyssalRig.js` separates neck and head timing, counters inherited chest and neck pitch at the skull and carries the jaw and throat glow with it. The delayed rotation settles by the peak and before the beam. Cancelled attacks ease out independently.
+  - `tools/test/abyssal.js` measures world pitch in both directions and checks for convergence at peak, before discharge and on interruption. `docs/AI_LOG.md` appends this record.
+- Tests:
+  - `node --input-type=module --check` via stdin on both JS files, `node --check tools/test/abyssal.js`, `git diff --check` and `git diff --cached --check` passed.
+  - `H_PORT=8979 H_METAL=1 node tools/test/abyssal.js` exited 0, PASS, errors []. Neck minus head pitch at the two samples was +0.39584 and -0.33841 rad. Alignment 1, planted paw drift 1.402e-9 model units, lifts [1,1,1,1]. Negative control `H_PORT=8979 H_METAL=1 node /private/tmp/neckOldTest.cjs` served the 518fb49 rig via Playwright. Exited 1 as expected at “neck leads the skull up and then pulls it down into aim” with differences -0.00365 and -0.01100 rad.
+  - `H_PORT=8978 FPS=<rate> R=1.8 X=40 Z=32.36 MOOD=sunset node /private/tmp/neckLead.cjs` exited 0 with errors [] at 30/60/90/120 Hz (levels 3/1/3/2). Skull crossed 30 degrees 233/283/233/258 ms after neck on ascent and 133/117/111/108 ms later on descent. Final pitch difference 0.63 degrees before discharge in each case. Port 8012 served the new rig.
+  - /private/tmp/peakClip.cjs and neckSweep.cjs captures returned errs []. Reframed the close-up to keep the snout and crest visible and avoid a traffic signal behind the jaws. Reviewed with Video Understanding. Normal speed at 1.7 fps over 6.6 s, 12 fps at 1.36–2.75 s and 30 fps at 2.86–3.47 s. Matched 60 Hz side views of the old and new rigs at half speed, 2 fps over 5.33 s then 10 fps at 1.07–2.33 s and 18 fps at 3.52–4.48 s. Silent local previews under ignored tools/test/out/ are Abyssal-Neck-Lead.mp4 and Abyssal-Neck-Comparison.mp4.
+  - `H_PORT=8968 H_METAL=1 bash tools/test/run_all.sh` exited 0. 19/19 PASS: smoke, combat (23 PASS), mobile, titans, world, cosmic_guards, cosmic, duel, abyssal, topple (6 PASS), audio_leak, audio_stress, nuke (18 PASS), kaiju, kaiju_assets, seam, units, cheats, restart.
+- Not verified: Hosted beta, physical phones, audio by ear or online play. Videos use a custom camera and a flat street.
+- Open problems / next steps: No known blocker for this change. The earlier deletion of art/Abyssal-360.mp4 remains unstaged.
