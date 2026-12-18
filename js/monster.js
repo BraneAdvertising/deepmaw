@@ -496,7 +496,11 @@ export class Monster {
     for (const m of G.monsters) { if (m === this || !m.alive || m.intro > 0) continue; const dx = m.chest.x - o.x, dz = m.chest.z - o.z, d = Math.hypot(dx, dz); if (d > len || d < 0.5 * R || d >= bd) continue; if (Math.abs(angDiff(yaw, Math.atan2(dx, dz))) < (this.isPlayer ? 0.17 : 0.3)) { bd = d; best = m; } }   // a rival close to the line of fire is aimed at properly
     if (best) { yaw = Math.atan2(best.chest.x - o.x, best.chest.z - o.z); pitch = Math.atan2(best.chest.y - o.y, bd); }
     const cp = Math.cos(pitch), dir = { x: Math.sin(yaw) * cp, y: Math.sin(pitch), z: Math.cos(yaw) * cp }, h = nukeRay(G, this, o, dir, len);
-    this.nukeFire = 1.15; this.nukeBeam = { dx: dir.x, dy: dir.y, dz: dir.z, len: Math.max(R, h.t), w: 0.6 * R + 2 }; this.roarT = 1.3; this.kx -= dir.x * R * 1.6; this.kz -= dir.z * R * 1.6;
+    this.nukeFire = 1.15; this.nukeBeam = { dx: dir.x, dy: dir.y, dz: dir.z, len: Math.max(R, h.t), w: 0.6 * R + 2 }; this.roarT = 1.3;
+    // On land Abyssal takes the recoil through his braced legs.
+    if (this.palKey !== 'abyssal' || this.air || this.inWater) {
+      this.kx -= dir.x * R * 1.6; this.kz -= dir.z * R * 1.6;
+    }
     G.sndLaser(this); G.fx.flash(o.x, o.y, o.z, this.model.kz?.cur?.atomicBeam ? R * .63 : R * 5, 0xffffff); G.atomic(h.x, h.y, h.z, 1.5 * R, this, null, { nuke: true }); if (this.isPlayer) G.fx.addShake(1.3);
   }
   shockwave() {

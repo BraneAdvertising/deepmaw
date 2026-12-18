@@ -82,7 +82,7 @@ const H = require('./h.js');
       const beam = c.atomicBeam.mesh, charge = c.atomicCharge;
       const pose = () => ({
         hips:b.hips.position.y, spread:b.arm_L.rotation.z-b.arm_R.rotation.z,
-        jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, firing:beam.visible,
+        jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, bend:b.tail_4.rotation.x, firing:beam.visible,
         arc:charge.arc.visible, pulse:charge.pulse.toArray()
       });
       g.keys.KeyW = false;
@@ -114,7 +114,30 @@ const H = require('./h.js');
       const peak = pose();
       step(24);
       const hush = pose();
-      step(16);
+      const local = key => c.scene.worldToLocal(b[key].getWorldPosition(p.mouthPos.clone()));
+      const feet = ['hand_L','hand_R','foot_L','foot_R'], planted = feet.map(local);
+      const restZ = [b.neck,b.chest,b.hips].map(j=>j.position.z);
+      const recoil = {drift:0, peaks:[0,0,0], peakAt:[0,0,0], tailStep:0, tailAccel:0};
+      let lastDelta;
+      const track = frames => {
+        for (let i=0;i<frames;i++) {
+          const tip = local('tail_9');
+          step(1);
+          const delta = local('tail_9').sub(tip);
+          recoil.tailStep = Math.max(recoil.tailStep, delta.length());
+          if (lastDelta) recoil.tailAccel = Math.max(recoil.tailAccel, delta.distanceTo(lastDelta)*60*60);
+          lastDelta = delta;
+          if (p.nukeFire<=0) continue;
+          feet.forEach((key,j) => {
+            recoil.drift = Math.max(recoil.drift, planted[j].distanceTo(local(key)));
+          });
+          [b.neck,b.chest,b.hips].forEach((joint,j) => {
+            const shift = restZ[j] - joint.position.z;
+            if (shift>recoil.peaks[j]) { recoil.peaks[j]=shift; recoil.peakAt[j]=1.15-p.nukeFire; }
+          });
+        }
+      };
+      track(16);
       g.render(1/60);
       const firing = pose(), ray = p.nukeBeam;
       const n = g.nukes.list[0];
@@ -126,13 +149,13 @@ const H = require('./h.js');
       const impact = cloud();
       const dir = beam.getWorldDirection(p.mouthPos.clone());
       const alignment = dir.x*ray.dx + dir.y*ray.dy + dir.z*ray.dz;
-      const paws = ['hand_L','hand_R','foot_L','foot_R'].map(k =>
-        c.scene.worldToLocal(b[k].getWorldPosition(p.mouthPos.clone())).y);
-      step(92);
+      const paws = feet.map(k=>local(k).y);
+      recoil.push = Math.hypot(p.kx,p.kz)/p.R;
+      track(92);
       const cooling = pose(), plume = cloud();
-      step(88);
+      track(88);
       return {idle, tail, braced, cancelled, interruptedSteam, arcing, peak, hush, firing,
-        alignment, paws, cooling, recovered:pose(), counts, impact, plume};
+        alignment, paws, recoil, cooling, recovered:pose(), counts, impact, plume};
     });
     console.log('atomic',blast);
     assert(blast.braced.hips < blast.idle.hips-.15 && blast.braced.spread>.5);
@@ -152,6 +175,11 @@ const H = require('./h.js');
     assert(!blast.braced.firing && blast.braced.tail < -.8);
     assert(blast.firing.firing && blast.firing.jaw>.6 && blast.alignment>.999);
     assert(blast.paws.every(y => Math.abs(y-.29)<.05));
+    const {drift, push, peaks, peakAt, tailStep, tailAccel} = blast.recoil;
+    assert(drift < .003 && push < .01, 'grounded recoil keeps all four paws planted');
+    assert(peaks.every(v=>v>.045) && peakAt[0]<peakAt[1] && peakAt[1]<peakAt[2], 'kick travels from neck to hips');
+    assert(blast.tail.bend>.04 && Math.abs(blast.tail.tail)<.12, 'tail curls from the base before the tip');
+    assert(tailStep>.02 && tailStep<.055 && tailAccel<25 && Math.abs(blast.recovered.tail)<.06, 'tail uncoils smoothly and settles');
     for (const pose of [blast.cancelled,blast.recovered]) {
       assert(!pose.arc && pose.pulse[1]===0);
       assert(!pose.firing && Math.abs(pose.spread)<.01 && Math.abs(pose.hips-blast.idle.hips)<.04);
@@ -168,7 +196,7 @@ const H = require('./h.js');
     await t.load('?beta=0&q=low&seed=7');
     assert.equal(await page.locator('[data-name="hero"] [data-v="abyssal"]').count(),0);
     assert.deepEqual(t.errs,[]);
-    console.log('PASS beta picker, city movement, four legs, tail, anchors, atomic stance, interruption, aim, recovery, growth, main roster');
+    console.log('PASS beta picker, city movement, four legs, tail, anchors, atomic stance, interruption, aim, recoil, tail recovery, growth, main roster');
   } finally {
     if (t.errs.length) console.log('errs',JSON.stringify(t.errs.slice(0,5)));
     console.log(t.warns.filter(x=>x.includes('kaiju')).slice(-4));
