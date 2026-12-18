@@ -118,6 +118,8 @@ const H = require('./h.js');
       const feet = ['hand_L','hand_R','foot_L','foot_R'], planted = feet.map(local);
       const restZ = [b.neck,b.chest,b.hips].map(j=>j.position.z);
       const recoil = {drift:0, peaks:[0,0,0], peakAt:[0,0,0], tailStep:0, tailAccel:0};
+      const steps = {lifts:[0,0,0,0], highest:[0,0,0,0], airborne:0, slide:0};
+      let previous = planted;
       let lastDelta;
       const track = frames => {
         for (let i=0;i<frames;i++) {
@@ -127,7 +129,24 @@ const H = require('./h.js');
           recoil.tailStep = Math.max(recoil.tailStep, delta.length());
           if (lastDelta) recoil.tailAccel = Math.max(recoil.tailAccel, delta.distanceTo(lastDelta)*60*60);
           lastDelta = delta;
-          if (p.nukeFire<=0) continue;
+          if (p.nukeFire<=0) {
+            if (!recoil.peaks[0]) continue; // pre-fire hush
+            const current = feet.map(local);
+            let airborne = 0;
+            current.forEach((paw,j) => {
+              const prev = previous[j], floor = planted[j].y;
+              steps.highest[j] = Math.max(steps.highest[j], paw.y-floor);
+              if (paw.y > floor+.015) {
+                airborne++;
+                if (prev.y <= floor+.015) steps.lifts[j]++;
+              }
+              if (Math.max(prev.y,paw.y) < floor+.01)
+                steps.slide = Math.max(steps.slide, Math.hypot(paw.x-prev.x, paw.z-prev.z));
+            });
+            steps.airborne = Math.max(steps.airborne, airborne);
+            previous = current;
+            continue;
+          }
           feet.forEach((key,j) => {
             recoil.drift = Math.max(recoil.drift, planted[j].distanceTo(local(key)));
           });
@@ -155,7 +174,7 @@ const H = require('./h.js');
       const cooling = pose(), plume = cloud();
       track(88);
       return {idle, tail, braced, cancelled, interruptedSteam, arcing, peak, hush, firing,
-        alignment, paws, recoil, cooling, recovered:pose(), counts, impact, plume};
+        alignment, paws, recoil, steps, cooling, recovered:pose(), counts, impact, plume};
     });
     console.log('atomic',blast);
     assert(blast.braced.hips < blast.idle.hips-.15 && blast.braced.spread>.5);
@@ -180,6 +199,9 @@ const H = require('./h.js');
     assert(peaks.every(v=>v>.045) && peakAt[0]<peakAt[1] && peakAt[1]<peakAt[2], 'kick travels from neck to hips');
     assert(blast.tail.bend>.04 && Math.abs(blast.tail.tail)<.12, 'tail curls from the base before the tip');
     assert(tailStep>.02 && tailStep<.055 && tailAccel<25 && Math.abs(blast.recovered.tail)<.06, 'tail uncoils smoothly and settles');
+    assert.deepEqual(blast.steps.lifts,[1,1,1,1], 'each paw takes one recovery step');
+    assert(blast.steps.highest.every(h=>h>.11) && blast.steps.airborne===1, 'keep three paws supporting the body');
+    assert(blast.steps.slide<.001, 'planted paws stay still during recovery');
     for (const pose of [blast.cancelled,blast.recovered]) {
       assert(!pose.arc && pose.pulse[1]===0);
       assert(!pose.firing && Math.abs(pose.spread)<.01 && Math.abs(pose.hips-blast.idle.hips)<.04);

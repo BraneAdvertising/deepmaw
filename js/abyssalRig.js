@@ -273,8 +273,10 @@ function leg(upper, lower, paw, front, offset, side) {
   const alpha = angle(lower.position), beta = angle(paw.position);
   const y = -lower.position.y - paw.position.y, z = lower.position.z + paw.position.z;
   const bend = front ? -1 : 1;
+  // Recover in staggered diagonal pairs, starting with the outstretched hand.
+  const pickup = front ? (side > 0 ? .045 : .575) : (side > 0 ? .835 : .305);
   upper.rotation.order = 'ZXY';
-  return (phase, run, amplitude, bounce, st, brace, setback) => {
+  return (phase, run, amplitude, bounce, st, support, setback, lean, time, recovery) => {
     // The loaded paw travels backwards at ground speed. Ease the unloaded
     // foot forwards over the rest of the stride, with a rounded toe lift.
     const t = (phase + offset) % 1, stance = .5 - .18 * run;
@@ -282,12 +284,21 @@ function leg(upper, lower, paw, front, offset, side) {
     const swing = u*u*(3 - 2*u), lift = Math.sin(Math.PI*u) ** 2;
     const reach = (stance*.5 - t + swing) * amplitude;
     const swipe = front && st.swipeSide === side ? st.swipe || 0 : 0;
+    // Unweight and lift before drawing the claws inward. Keep the target
+    // fixed in model space on either side of the step, even as the chest rises.
+    let plant = support, pickupLift = 0, roll = 0;
+    if (recovery > 0) {
+      const step = clamp((time-pickup)/.30, 0, 1);
+      plant += recovery * (1 - ease((step-.13)/.74) - support);
+      pickupLift = recovery * Math.sin(Math.PI*step)**2;
+      roll = pickupLift * .13 * Math.sin(2*Math.PI*step);
+    }
     const stagger = front ? (side > 0 ? .208 : -.123) : (side > 0 ? .27 : -.204);
-    const forward = z + stagger*brace + setback + reach + (front ? -.044 : .058)*amplitude + .24 * swipe;
+    const forward = z + stagger*plant + (front ? .076*(plant-support) : 0) + setback + reach + (front ? -.044 : .058)*amplitude + .24 * swipe;
     // Hold the planted paw at a fixed width while the body compresses.
     const lateral = lower.position.x + paw.position.x;
-    const width = lateral + side * (front ? .298 : .198) * brace;
-    const height = y + bounce - (front ? .071 : .054) * amplitude * lift - swipe*.32 - .12*(st.air || 0);
+    const width = lateral + side * (front ? .298 : .198) * plant - lean;
+    const height = y + bounce - (front ? .071 : .054) * amplitude * lift - (front ? .15 : .13)*pickupLift - swipe*.32 - .12*(st.air || 0);
     const drop = Math.sqrt(height*height + width*width - lateral*lateral);
     const spread = Math.atan2(width,height) - Math.atan2(lateral,drop);
     const d = clamp(Math.hypot(forward,drop), Math.abs(a-b)+.001, a+b-.001);
@@ -298,8 +309,8 @@ function leg(upper, lower, paw, front, offset, side) {
     upper.rotation.set(top,0,spread);
     lower.rotation.x = bottom - top;
     paw.quaternion.copy(upper.quaternion).multiply(lower.quaternion).invert();
-    paw.quaternion.multiply(toe.setFromAxisAngle(right, lift*amplitude*.098*Math.sin(2*Math.PI*u)));
-    paw.rotateY(side * brace * (front ? .33 : .45));
+    paw.quaternion.multiply(toe.setFromAxisAngle(right, lift*amplitude*.098*Math.sin(2*Math.PI*u) + roll));
+    paw.rotateY(side * plant * (front ? .33 : .45));
   };
 }
 
@@ -335,6 +346,7 @@ export async function bindAbyssal(scene) {
   const atomicBeam = makeBeam(bones.anchor_mouth);
   const atomicCharge = makeCharge(scene, bones, rest, chest, energy);
   let x, z, phase = 0, speed = 0, stance = 0, brace = 0, coil = 0, gape = 0;
+  let recoveryTime = 0, recoveryWeight = 0;
   function pose(mon, st, dt, charge) {
     // Track actual displacement so walking into a wall stops the feet. Ignore
     // teleports and cap the cadence during dashes and the small starting size.
@@ -360,20 +372,38 @@ export async function bindAbyssal(scene) {
     const shoulders = firing ? kick(elapsed-.016,.096) + .26*pressure : 0;
     const haunches = firing ? kick(elapsed,.204)**3 + .23*pressure : 0;
     const back = .057*haunches, pull = .074*shoulders;
-    const run = clamp(speed/5,0,1), active = Math.min(1,speed*2.4)*(1-(st.down || 0))*(1-brace);
+    // Only a completed, grounded discharge needs the four reset steps.
+    // Blend straight into the gait if the player moves during recovery.
+    if (firing) {
+      recoveryTime = 0;
+      recoveryWeight = mon.air || mon.inWater ? 0 : 1;
+    } else if (recoveryWeight > 0) {
+      recoveryTime += dt;
+      if (k || recoveryTime > 1.3) recoveryWeight = 0;
+      else if (speed > .12 || st.down || mon.air || mon.inWater || recoveryWeight < 1) {
+        // Start the stride on the diagonal that was already lifting.
+        if (recoveryWeight === 1 && speed > .12) phase = recoveryTime < .555 ? .5 : 0;
+        recoveryWeight = Math.max(0, recoveryWeight - dt*4.5);
+      }
+    }
+    const recovery = firing ? 0 : ease(recoveryWeight) * (1 - ease((recoveryTime-1.14)/.16));
+    const support = brace + recovery * (1 - ease((recoveryTime-.27)/.78) - brace);
+    const lean = recovery * .035 * (2*ease((recoveryTime-.19)/.24) - ease(recoveryTime/.16)
+      - 2*ease((recoveryTime-.71)/.24) + ease((recoveryTime-.98)/.19));
+    const run = clamp(speed/5,0,1), active = Math.min(1,speed*2.4)*(1-(st.down || 0))*(1-Math.max(brace,recovery));
     const amplitude = (1.44 + .84*run) * active;
     phase = (phase + rate*dt/(1.44 + .84*run)) % 1;
     const beat = phase * Math.PI * 2, breath = Math.sin(2.4*st.t);
-    const bounce = .012*breath*(1-brace) - active*(.045+.024*Math.cos(beat*2 - 1.7)) - .27*st.crouch*(1-brace) - .217*brace - .051*haunches;
+    const bounce = .012*breath*(1-support) - active*(.045+.024*Math.cos(beat*2 - 1.7)) - .27*st.crouch*(1-support) - .217*support - .051*haunches;
     bones.hips.position.y = rest + bounce;
     bones.hips.position.z = hipZ - back;
     // Counter the stride with a small lateral weight shift over the loaded pair.
-    bones.hips.position.x = active*.037*Math.sin(beat + .6);
-    const heave = .09*brace - .036*shoulders;
+    bones.hips.position.x = active*.037*Math.sin(beat + .6) + lean;
+    const heave = .09*support - .036*shoulders;
     bones.chest.position.y = chest.y + heave;
-    bones.chest.position.z = chest.z + .076*brace - pull;
+    bones.chest.position.z = chest.z + .076*support - pull;
     bones.neck.position.z = neck.z + .127*gape - .099*snap;
-    for (let i=0;i<legs.length;i++) legs[i](phase,run,amplitude,bounce + (i%2===0 ? heave : 0),st,brace,back + (i%2===0 ? pull : 0));
+    for (let i=0;i<legs.length;i++) legs[i](phase,run,amplitude,bounce + (i%2===0 ? heave : 0),st,support,back + (i%2===0 ? pull : 0),lean,recoveryTime,recovery);
     const roar = st.roar * (1 - coil);
     bones.neck.rotation.set(.13*st.eat - .34*roar + .035*active*Math.sin(beat*2), st.look*.19, 0);
     bones.head.rotation.set(.09*st.eat - .24*roar - .08*st.breath - .017*breath, st.look*.32, .035*active*Math.sin(beat));
