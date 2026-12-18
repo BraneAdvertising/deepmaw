@@ -341,3 +341,13 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - `H_PORT=8968 H_METAL=1 bash tools/test/run_all.sh` exited 0. PASS smoke, combat (23 PASS), mobile, titans, world, cosmic_guards, cosmic, duel, abyssal, topple (6 PASS).
 - Not verified: Physical phones, online play, hosted beta, uneven ground or every size. Videos use custom cameras on a flat street. Measurements exclude growth and external pushes.
 - Open problems / next steps: Lowest resting claw vertex about 0.005 model units below the ground plane. Normal walking is not foot-locked. A foreground traffic light obscures part of the separate walking test after the transition. No known blocker. Left the pre-existing deletion of art/Abyssal-360.mp4 unstaged.
+
+## 2026-12-18: Check friend against main
+- Who: Caleb with Codex
+- Branch / commits: `friend` at `5dbb271`, compared with `origin/main` at `28e7a2a` before this log entry.
+- Goal: Check whether friend includes Josh's latest changes on main.
+- Changed:
+  - docs/AI_LOG.md: record this comparison. No merge or game changes.
+- Tests: `git fetch origin main friend` updated origin/main from b8d51bf to 28e7a2a. `git rev-list --left-right --count HEAD...origin/main` returned 39 and 43. Adding --cherry-pick returned 39 and 43. `git rev-list --left-right --count HEAD...origin/friend` returned 0 and 0.
+- Not verified: Merge conflicts and gameplay. No game tests run for this log entry.
+- Open problems / next steps: Main changed js/game.js and js/nuke.js, both with local edits. Left these, the local tools/test/abyssal.js edits and the art/Abyssal-360.mp4 deletion untouched.
