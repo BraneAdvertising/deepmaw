@@ -543,3 +543,21 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - `H_PORT=8968 H_METAL=1 bash tools/test/run_all.sh` exited 0 twice, once for the initial dip (before the final edits during the later groups), then again from the start for the final rig and GLB. Both 19/19 PASS: smoke, combat (23 PASS), mobile, titans, world, cosmic_guards, cosmic, duel, abyssal, topple, audio_leak, audio_stress, nuke, kaiju, kaiju_assets, seam, units, cheats, restart. Pushed c280a86 to origin/friend.
 - Not verified: Hosted artifacts, physical phones, online play or audio by ear. Replays used custom cameras on a flat city street.
 - Open problems / next steps: No known blocker. Existing deletion of art/Abyssal-360.mp4 left unstaged.
+
+## 2026-12-18: Fire on alignment and fade before the neck drops
+- Who: Caleb with Codex
+- Branch / commits: `friend`, `b8a68e3` (release timing and test), followed by this log-only commit.
+- Goal: Fire Abyssal’s laser the instant the body lines up. Dim the lights just before the neck starts down.
+- Changed:
+  - `js/abyssalRig.js` times the plates, throat and luminous material to the downswing, independent of the audio hush. The throat reaches full glow earlier. The fade runs from 690 to 570 ms before firing. The neck starts down at 550 ms, with the chest and head completing their arcs on the beam frame.
+  - `js/monster.js` ignores timer residue up to 1e-9 seconds for the shared charge countdown. The rig with its own beam starts recoil on the tick after launch so the aligned pose is visible at discharge.
+  - `tools/test/abyssal.js` samples the peak, fade, neck lead, last pre-fire frame and first beam frame. `docs/AI_LOG.md` appends this record.
+- Tests:
+  - `node --input-type=module --check` via stdin on all three JS files, `node --check tools/test/abyssal.js`, `git diff --check` and `git diff --cached --check` exited 0.
+  - `H_PORT=8979 H_METAL=1 node tools/test/abyssal.js` exited 0, PASS, errors []. Tightened the launch check to measure neck pitch before recoil and reran in the suite. Pulse power 1 then 0.035 before descent, 1.5 on launch. Launch chest 0, neck 0.144 rad, beam alignment 1, paw drift 1.402e-9, lifts [1,1,1,1].
+  - Negative controls via `OLD=clock` and `OLD=rig` with H_PORT=8978 H_METAL=1 node /private/tmp/laserControl.cjs each exited 1 as expected at the launch and peak glow checks respectively. OLD=rig with laserFadeControl.cjs isolated a late fade and exited 1 at “plates dim while the neck is still raised”.
+  - `H_PORT=8978 FPS=<rate> R=1.8 X=40 Z=32.36 MOOD=sunset node /private/tmp/laserTrace.cjs` exited 0 with errors [] at 30/60/90/120/47 Hz, levels 3/1/3/2/1. First beam, sound trigger and aligned pose on steps 84/204/252/372/160, recoil on next step, beam dot product >=0.9999999999999999. Local beta on 8012 served byte-identical monster.js and abyssalRig.js (curl and cmp).
+  - /private/tmp/laserTight.cjs and peakClip.cjs headless captures had errs []. Reviewed with Video Understanding at 2 fps over the whole 5.4 s third-speed close-up and 20 fps at 1.45–2.05 and 3.22–3.82 s. Full-body 6.9 s replay at 1.65 fps then 30 fps at 3.29–4.38 s and 7 fps at 5.2–6.65 s. Silent previews under ignored tools/test/out/ are Abyssal-Laser-Release.mp4 and Abyssal-Laser-Release-Close.mp4.
+  - `H_PORT=8968 H_METAL=1 bash tools/test/run_all.sh` exited 0, 19/19 PASS: smoke, combat (23 PASS), mobile, titans, world, cosmic_guards, cosmic, duel, abyssal, topple, audio_leak, audio_stress, nuke, kaiju, kaiju_assets, seam, units, cheats, restart. Pushed b8a68e3 to origin/friend.
+- Not verified: Audio by ear, physical phones, hosted artifacts, online play or every target angle. Previews used a custom camera on a flat street.
+- Open problems / next steps: No known blocker. Existing deletion of art/Abyssal-360.mp4 left unstaged.
