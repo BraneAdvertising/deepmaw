@@ -81,8 +81,11 @@ const H = require('./h.js');
       const step = n => { for (let i=0;i<n;i++) g.step(1/60); };
       const beam = c.atomicBeam.mesh, charge = c.atomicCharge;
       const warmed = new Set(g.nukes._warm.children);
+      const local = key => c.scene.worldToLocal(b[key].getWorldPosition(p.mouthPos.clone()));
+      const feet = ['hand_L','hand_R','foot_L','foot_R'];
       const pose = () => ({
         hips:b.hips.position.y, spread:b.arm_L.rotation.z-b.arm_R.rotation.z,
+        mouth:local('anchor_mouth').y, chest:b.chest.rotation.x,
         jaw:b.jaw.rotation.x, tail:b.tail_8.rotation.x, bend:b.tail_4.rotation.x, firing:beam.visible,
         arc:charge.arc.visible, pulse:charge.pulse.toArray()
       });
@@ -111,12 +114,21 @@ const H = require('./h.js');
       step(132);
       g.render(1/60);
       const arcing = pose();
-      step(43);
+      const planted = feet.map(local);
+      let archDrift = 0;
+      const chargeSteps = frames => {
+        for (let i=0;i<frames;i++) {
+          step(1);
+          feet.forEach((key,j) => { archDrift = Math.max(archDrift, planted[j].distanceTo(local(key))); });
+        }
+      };
+      chargeSteps(33);
       const peak = pose();
-      step(24);
+      peak.hook = local('tail_7').z - local('tail_4').z;
+      peak.tip = local('tail_7').z - local('tail_9').z;
+      chargeSteps(34);
       const hush = pose();
-      const local = key => c.scene.worldToLocal(b[key].getWorldPosition(p.mouthPos.clone()));
-      const feet = ['hand_L','hand_R','foot_L','foot_R'], planted = feet.map(local);
+      peak.drift = archDrift;
       const restZ = [b.neck,b.chest,b.hips].map(j=>j.position.z);
       const recoil = {drift:0, peaks:[0,0,0], peakAt:[0,0,0], tailStep:0, tailAccel:0};
       const steps = {lifts:[0,0,0,0], highest:[0,0,0,0], airborne:0, slide:0};
@@ -192,6 +204,11 @@ const H = require('./h.js');
     assert(blast.tail.pulse[0]>0 && blast.tail.pulse[0]<.4 && blast.tail.pulse[3]===0);
     assert(blast.arcing.arc && !blast.hush.arc && !blast.firing.arc);
     assert(blast.peak.pulse[3]>.95 && blast.hush.pulse[1]<.1 && blast.firing.pulse[1]>=1);
+    const {peak, hush} = blast;
+    assert(peak.hips<hush.hips-.13 && peak.chest<-.28 && peak.jaw>.8 && peak.mouth>hush.mouth+.5,
+      'sink the hips and lift the open mouth before dropping into aim');
+    assert(peak.hook>.4 && peak.tip>.15, 'tail bends forward and back at peak charge');
+    assert(peak.drift<.003 && Math.abs(hush.chest)<.01, 'hold all four paws through the arch and return to aim');
     assert(blast.cooling.pulse[1]>0 && blast.cooling.pulse[1]<1 && !blast.cooling.firing);
     assert(!blast.braced.firing && blast.braced.tail < -.8);
     assert(blast.firing.firing && blast.firing.jaw>.6 && blast.alignment>.999);
@@ -206,7 +223,7 @@ const H = require('./h.js');
     assert(blast.steps.slide<.001, 'planted paws stay still during recovery');
     for (const pose of [blast.cancelled,blast.recovered]) {
       assert(!pose.arc && pose.pulse[1]===0);
-      assert(!pose.firing && Math.abs(pose.spread)<.01 && Math.abs(pose.hips-blast.idle.hips)<.04);
+      assert(!pose.firing && Math.abs(pose.spread)<.01 && Math.abs(pose.hips-blast.idle.hips)<.04 && Math.abs(pose.chest)<.01);
     }
     await page.evaluate(async () => {
       const g = __dm, p = g.player, c = p.model.kz.cur, U = await import('./js/util.js');

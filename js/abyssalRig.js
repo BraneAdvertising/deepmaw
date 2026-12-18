@@ -10,7 +10,9 @@ const cosine = (a, b, c) => Math.acos(clamp((a*a + b*b - c*c) / (2*a*b), -1, 1))
 
 // Pitch of each successive tail segment in the braced pose, from base to tip.
 const curl = [-.12, -.22, -.08, .71, 1.52, 2.01, 2.19, 1.9, .77, -.39];
-const right = new Vector3(1,0,0), toe = new Quaternion();
+const peakCurl = [.1, .09, .1, .49, 1.74, 2.61, 2.48, 1.4, .16, -.09];
+const peakYaw = [.1, .09, .06, .02, .07, .08, .1, .08, .06, .02];
+const right = new Vector3(1,0,0), toe = new Quaternion(), shoulder = new Vector3();
 const ease = t => { t = clamp(t, 0, 1); return t*t*(3-2*t); };
 // Impulse response of a critically damped spring, sampled on the beam clock.
 function kick(time, peak) {
@@ -96,14 +98,17 @@ function chargeSkin(material, energy) {
 }
 
 // Dorsal tips in model space (height, forward, weight on chest). Their
-// offsets follow the same hip drop and chest heave that drive the mesh.
+// offsets follow the same hip drop, heave and pitch that drive the mesh.
 const crest = [
   [1.715,-.955,.09], [1.788,-.735,.34], [1.975,-.5,.62],
   [2.25,-.24,1], [2.115,.412,1], [1.94,.717,1]
 ];
 function tip(out, i, bones, rest, chest) {
-  const [y,z,w] = crest[i], c = bones.chest.position;
-  return out.set(0, y + bones.hips.position.y-rest + (c.y-chest.y)*w, z + (c.z-chest.z)*w);
+  const [y,z,w] = crest[i], c = bones.chest;
+  out.set(0, y-rest-chest.y, z-bones.hips.position.z-chest.z);
+  out.applyQuaternion(c.quaternion).add(c.position);
+  return out.set(0, bones.hips.position.y + (y-rest)*(1-w) + out.y*w,
+    z + (bones.hips.position.z + out.z-z)*w);
 }
 
 // One reusable strip, briefly visible as the current jumps the next gap.
@@ -178,7 +183,7 @@ function makeCharge(scene, bones, rest, chest, energy) {
         if (pulse.w>0 && (throat-=dt)<=0) {
           throat = .04;
           bones.anchor_mouth.getWorldPosition(point);
-          fx.glow(point.x,point.y,point.z,(.19+.37*pulse.w)*R,.085,0x44faff,1.3*pulse.w);
+          fx.glow(point.x,point.y,point.z,(.19+.22*pulse.w)*R,.085,0x44faff,1.3*pulse.w);
         }
         if (!mon.air && !mon.inWater && mon.game.tier===0) {
           for (let i=0; i<feet.length; i++) {
@@ -311,6 +316,9 @@ function leg(upper, lower, paw, front, offset, side) {
     paw.quaternion.copy(upper.quaternion).multiply(lower.quaternion).invert();
     paw.quaternion.multiply(toe.setFromAxisAngle(right, lift*amplitude*.098*Math.sin(2*Math.PI*u) + roll));
     paw.rotateY(side * plant * (front ? .33 : .45));
+    // The arm angles above are in body space, independent of chest pitch.
+    if (front && upper.parent.rotation.x)
+      upper.quaternion.premultiply(toe.copy(upper.parent.quaternion).invert());
   };
 }
 
@@ -346,7 +354,7 @@ export async function bindAbyssal(scene) {
   const atomicBeam = makeBeam(bones.anchor_mouth);
   const atomicCharge = makeCharge(scene, bones, rest, chest, energy);
   let x, z, phase = 0, speed = 0, stance = 0, brace = 0, coil = 0, gape = 0;
-  let recoveryTime = 0, recoveryWeight = 0;
+  let recoveryTime = 0, recoveryWeight = 0, arch = 0, lift = 0;
   function pose(mon, st, dt, charge) {
     // Track actual displacement so walking into a wall stops the feet. Ignore
     // teleports and cap the cadence during dashes and the small starting size.
@@ -363,7 +371,16 @@ export async function bindAbyssal(scene) {
     stance = follow(stance, ease(k/.42), k ? 22 : 7);
     brace = follow(brace, stance, k ? 22 : 8);
     coil = follow(coil, brace, k ? 9 : 3.8);
-    gape = follow(gape, ease((k-.51)/.4), k ? 15 : 8);
+    gape = follow(gape, ease((k-.46)/.29), k ? 15 : 8);
+    // Sink into the haunches, then throw the head back. Lead the downswing
+    // with the chest during the hush and finish before the ray is aimed.
+    if (k) {
+      arch = ease((k-.31)/.4) * ease((mon.nukeT-.075)/.51);
+      lift = ease((k-.45)/.31) * ease((mon.nukeT-.055)/.39);
+    } else {
+      arch = follow(arch, 0, 8);
+      lift = follow(lift, 0, 9);
+    }
     // The head checks first, then the shoulders and finally the hind legs.
     // Keep some load on the stance until the beam pressure falls away.
     const elapsed = firing ? 1.15 - mon.nukeFire : 0;
@@ -394,16 +411,23 @@ export async function bindAbyssal(scene) {
     const amplitude = (1.44 + .84*run) * active;
     phase = (phase + rate*dt/(1.44 + .84*run)) % 1;
     const beat = phase * Math.PI * 2, breath = Math.sin(2.4*st.t);
-    const bounce = .012*breath*(1-support) - active*(.045+.024*Math.cos(beat*2 - 1.7)) - .27*st.crouch*(1-support) - .217*support - .051*haunches;
+    const sink = .166*arch, thrust = .096*arch;
+    const bounce = .012*breath*(1-support) - active*(.045+.024*Math.cos(beat*2 - 1.7)) - .27*st.crouch*(1-support) - .217*support - .051*haunches - sink;
     bones.hips.position.y = rest + bounce;
     bones.hips.position.z = hipZ - back;
     // Counter the stride with a small lateral weight shift over the loaded pair.
     bones.hips.position.x = active*.037*Math.sin(beat + .6) + lean;
-    const heave = .09*support - .036*shoulders;
+    const heave = .09*support - .036*shoulders + sink;
+    bones.chest.rotation.x = -.32*arch;
     bones.chest.position.y = chest.y + heave;
-    bones.chest.position.z = chest.z + .076*support - pull;
-    bones.neck.position.z = neck.z + .127*gape - .099*snap;
-    for (let i=0;i<legs.length;i++) legs[i](phase,run,amplitude,bounce + (i%2===0 ? heave : 0),st,support,back + (i%2===0 ? pull : 0),lean,recoveryTime,recovery);
+    bones.chest.position.z = chest.z + .076*support - pull + thrust;
+    bones.neck.position.y = neck.y + .103*lift;
+    bones.neck.position.z = neck.z + .127*gape - .099*snap - .289*lift;
+    // Offset the shoulder's arc in the foot solver so the claws stay put.
+    const arm = bones.arm_L.position;
+    shoulder.copy(arm).applyQuaternion(bones.chest.quaternion).sub(arm);
+    const rise = heave + shoulder.y, draw = pull - thrust - shoulder.z;
+    for (let i=0;i<legs.length;i++) legs[i](phase,run,amplitude,bounce + (i%2===0 ? rise : 0),st,support,back + (i%2===0 ? draw : 0),lean,recoveryTime,recovery);
     const roar = st.roar * (1 - coil);
     bones.neck.rotation.set(.13*st.eat - .34*roar + .035*active*Math.sin(beat*2), st.look*.19, 0);
     bones.head.rotation.set(.09*st.eat - .24*roar - .08*st.breath - .017*breath, st.look*.32, .035*active*Math.sin(beat));
@@ -414,13 +438,13 @@ export async function bindAbyssal(scene) {
     const pitch = beam ? Math.asin(clamp(beam.dy,-.55,.55)) : -.07;
     const yaw = beam ? Math.atan2(beam.dx,beam.dz)-mon.yaw : 0;
     const turn = clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)), -.6,.6);
-    bones.neck.rotation.x = bones.neck.rotation.x*(1-brace) - .144*gape - .083*snap - .045*haunches;
+    bones.neck.rotation.x = bones.neck.rotation.x*(1-brace) - .144*gape - .083*snap - .045*haunches - .53*lift;
     bones.neck.rotation.y = bones.neck.rotation.y*(1-brace) + turn*.34;
     bones.head.rotation.x = bones.head.rotation.x*(1-brace) - (.081+pitch)*gape + .054*shoulders;
     bones.head.rotation.y = bones.head.rotation.y*(1-brace) + turn*.66;
-    bones.jaw.rotation.x += (.72 - bones.jaw.rotation.x)*gape;
-    bones.anchor_mouth.position.y = mouth.y - .098*gape;
-    bones.anchor_mouth.position.z = mouth.z - .372*gape;
+    bones.jaw.rotation.x += (.72 - bones.jaw.rotation.x)*gape + .19*lift;
+    bones.anchor_mouth.position.y = mouth.y - .098*gape - .048*lift;
+    bones.anchor_mouth.position.z = mouth.z - .372*gape - .115*lift;
     atomicBeam.update(mon, beam, st.t);
     // Each joint follows the preceding one. Use absolute pitch targets so
     // the delay along the chain cannot wind the hook into an extra turn.
@@ -432,12 +456,13 @@ export async function bindAbyssal(scene) {
       drive = (old + weight)*.5;
       const lag = i/9, time = elapsed - .045*i;
       const ripple = firing ? (kick(time,.22)**3 - .72*kick(time-.12,.27)**3)*ease(mon.nukeFire/.28) : 0;
-      const tailPitch = curl[i]*weight + lag*.16*ripple;
+      const tailPitch = (curl[i] + (peakCurl[i]-curl[i])*arch)*weight + lag*.16*ripple;
       const sway = .04*Math.sin(st.t*1.83 - i*.49) + active*.066*Math.sin(beat-i*.48);
       const wag = sway + clamp(st.turn || 0,-1,1)*.087;
       // Carry the side swing through the walk-to-brace transition. Filtering
       // both the target and the joint prevents a snap as the stride stops.
-      const sweep = wag*(1-weight) + weight*(i<3 ? .13 : .018) + .03*(weight-coil);
+      const yaw = (i<3 ? .13 : .018)*(1-arch) + peakYaw[i]*arch;
+      const sweep = wag*(1-weight) + weight*yaw + .03*(weight-coil);
       yawTarget[i] += (sweep-yawTarget[i])*yawBlend;
       const joint = tail[i].rotation;
       joint.set(tailPitch - priorPitch + .018*Math.sin(st.t*2-i*.5), joint.y + (yawTarget[i]-joint.y)*yawBlend, 0);
