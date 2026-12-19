@@ -15,6 +15,8 @@ parser.add_argument("--mesh", type=Path, help="Unscaled, Y-up PLY or GLB")
 parser.add_argument("--yaw", type=float, default=0, help="Rotation about Z to point the nose along +X")
 parser.add_argument("--size", type=int, default=1440)
 parser.add_argument("--samples", type=int, default=8)
+parser.add_argument("--painted", action="store_true", help="Keep imported PBR for a separate review")
+parser.add_argument("--save", action="store_true", help="Also save an isolated copy of the imported subject")
 parser.add_argument("--views", nargs="+", default=["front", "rear", "left", "right", "overhead"])
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 out = args.output.resolve()
@@ -77,6 +79,21 @@ if args.mesh:
             obj.matrix_world = transform @ obj.matrix_world
     print("Bounds in studio", (high - low) * scale, "faces", sum(len(m.data.polygons) for m in meshes))
     del vertices, points
+    if args.painted:
+        scene.view_layers[0].material_override = None
+    if args.save:
+        # Remove the old subject only from this background process, never from its source file.
+        for other in list(bpy.data.scenes):
+            if other != scene:
+                bpy.data.scenes.remove(other)
+        for obj in list(scene.objects):
+            if obj not in imported and obj.type not in ("LIGHT", "CAMERA"):
+                bpy.data.objects.remove(obj, do_unlink=True)
+        bpy.data.orphans_purge(do_recursive=True)
+        bpy.context.view_layer.objects.active = meshes[0]
+        scene.name = "Abyssal  /  " + ("Material test" if args.painted else "High resolution clay")
+elif args.painted or args.save:
+    parser.error("--painted and --save need an imported asset")
 
 # Animal left is +Y. Camera positions are relative to the aim point.
 full = (0, 0, 4.55)
@@ -108,4 +125,12 @@ for name in args.views:
     with dest.with_suffix(".json").open("x") as stream:
         json.dump(dict(subject=args.mesh.name if args.mesh else "Studio", yaw=args.yaw,
                        camera=list(map(list, camera.matrix_world)), width=width,
-                       samples=args.samples, seed=scene.cycles.seed), stream, indent=2)
+                       samples=args.samples, seed=scene.cycles.seed,
+                       material="PBR" if args.painted else "clay"), stream, indent=2)
+
+if args.save:
+    dest = out / "studio.blend"
+    if dest.exists():
+        raise FileExistsError(dest)
+    scene.render.filepath = "//preview-"
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest), copy=True, compress=True)
