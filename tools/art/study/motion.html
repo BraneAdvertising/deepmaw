@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abyssal · Stand to roar</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--ice:#74e1ff;--dim:#a5b4be;--rule:#23343e}
+body{margin:0;background:#080d11;color:#eaf3f6;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(94vw,1600px,max(840px,calc((100svh - 205px)*16/9)));margin:0 auto;padding:15px 0}
+header,footer,section,nav,.brand,aside{display:flex;align-items:center;gap:8px}
+header,footer{justify-content:space-between;flex-wrap:wrap}header{padding-bottom:12px;border-bottom:1px solid var(--rule)}
+h1{margin:0;font-size:21px;letter-spacing:.14em;font-weight:620}.brand svg{color:var(--ice);filter:drop-shadow(0 0 6px #38c7e878)}
+button,a,select{color:var(--dim);font:inherit;border:0;text-decoration:none;cursor:pointer;border-radius:6px;background:transparent;padding:.4em .7em}
+button[aria-pressed=true]{color:var(--ice);background:#12303a}a{color:var(--ice)}
+button:hover,a:hover,select:hover{background:#19252d;color:white}:focus-visible{outline:2px solid var(--ice)}
+video{display:block;cursor:pointer;aspect-ratio:16/9;width:100%;background:#0b1217}
+section{padding-top:10px}input{width:100%;flex:1;min-width:30px;accent-color:var(--ice);cursor:ew-resize}
+#play{background:var(--ice);color:#06232b;font-weight:600;min-width:5.4em}
+output{font:14px ui-monospace,monospace;color:var(--dim)}
+aside{font-size:14px;justify-content:center;flex-wrap:wrap;gap:4px;padding:7px 0}
+footer{font-size:14px;color:var(--dim);border-top:1px solid var(--rule);padding-top:10px}
+@media(max-width:720px){header{gap:8px}.brand{width:100%}header nav{width:100%}button,a,select{font-size:14px;padding:7px 5px}section{gap:4px}output{font-size:11px}aside button{font-size:13px;min-width:21%}footer nav{gap:12px}}
+</style>
+<main>
+<header>
+<div class="brand">
+<svg width="42" height="26" viewBox="0 0 42 26" fill="currentColor" aria-hidden="true">
+<g transform="rotate(-21 21 13)"><ellipse cx="7" cy="13" rx="5.4" ry="2.2"/><ellipse cx="21" cy="13" rx="5.4" ry="2.2"/><ellipse cx="35" cy="13" rx="5.4" ry="2.2"/></g>
+</svg><h1>ABYSSAL</h1></div>
+<nav aria-label="Camera"><button aria-pressed="true">Stand to roar</button><button aria-pressed="false">Rig · fixed camera</button></nav>
+</header>
+<video src="Stand-to-roar.mp4" muted playsinline preload="auto" aria-label="Abyssal steps back, crouches and roars"></video>
+<video hidden src="Rig.mp4" muted playsinline preload="auto" aria-label="Fixed camera with the bones visible"></video>
+<section aria-label="Playback">
+<button id="play">Play</button>
+<input id="frame" type="range" min="1" max="128" value="1" aria-label="Blender frame">
+<output for="frame">001 / 128</output>
+<select aria-label="Speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select>
+</section>
+<aside aria-label="Jump to frame">
+<button data-f="1">Stand</button><button data-f="29">Step back</button><button data-f="46">Brace</button>
+<button data-f="65">Sit back</button><button data-f="79">Gather</button><button data-f="95">Roar</button><button data-f="128">Hold</button>
+</aside>
+<footer><span id="note">Use the arrow keys to step through the motion.</span>
+<nav><a id="file" href="Stand-to-roar.mp4" download>MP4 ↓</a><a href="Abyssal.blend" download>Blender file ↓</a></nav></footer>
+</main>
+<script>
+const all=q=>[...document.querySelectorAll(q)], get=q=>document.querySelector(q);
+const clips=all("video"), views=all("header button"), bar=get("input"), speed=get("select"), play=get("#play");
+let active=clips[0], pending;
+function show(f){
+  bar.value=f;
+  get("output").textContent=bar.value.padStart(3,"0")+" / 128";
+  for(const b of all("aside button")) b.setAttribute("aria-pressed",b.dataset.f===bar.value);
+}
+function seek(f){
+  active.pause();
+  show(f);
+  active.currentTime=(Number(bar.value)-.5)/24;
+}
+function tick(){
+  cancelAnimationFrame(pending);
+  play.textContent=active.ended?"Replay":active.paused?"Play":"Pause";
+  if(!active.paused) show(Math.floor(active.currentTime*24)+1);
+  if(active.ended) show(128);
+  if(!active.paused)pending=requestAnimationFrame(tick);
+}
+function toggle(){
+  if(active.paused && Number(bar.value)===128) active.currentTime=0;
+  if(active.paused) active.play().catch(err=>{if(err.name!=="AbortError")get("#note").textContent="Open the MP4 to watch in a video player."});
+  else active.pause();
+}
+views.forEach((button,i)=>button.onclick=()=>{
+  if(active===clips[i]) return;
+  const playing=!active.paused, f=Number(bar.value);
+  active.pause();
+  active.hidden=true;
+  active=clips[i];
+  active.hidden=false;
+  seek(f);
+  active.playbackRate=Number(speed.value);
+  if(playing)toggle();
+  tick();
+  views.forEach(b=>b.setAttribute("aria-pressed",b===button));
+  get("#file").href=active.src;
+  get("#note").textContent=i?"Gold follows the spine, jaws and tail. Cyan and violet mark the two sides.":"Use the arrow keys to step through the motion.";
+});
+clips.forEach(v=>{
+  v.onclick=toggle;
+  v.onplay=v.onpause=v.onended=()=>{if(v===active)tick()};
+});
+play.onclick=toggle;
+bar.oninput=()=>seek(bar.value);
+speed.onchange=()=>active.playbackRate=Number(speed.value);
+for(const b of all("aside button")) b.onclick=()=>seek(b.dataset.f);
+document.addEventListener("keydown",e=>{
+  if(e.target===speed || e.altKey || e.ctrlKey || e.metaKey)return;
+  if(["ArrowLeft","ArrowRight"].includes(e.key)){
+    e.preventDefault();
+    seek(Number(bar.value)+(e.key==="ArrowRight"?1:-1));
+  }else if(e.code==="Space" && !e.target.matches("button,a")){
+    e.preventDefault();toggle();
+  }
+});
+show(1);
+tick();
+</script>
+</html>
