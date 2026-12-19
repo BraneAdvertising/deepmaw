@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · Mesh comparison</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#11161a;--rule:#354048;--label:#99adb9;--ice:#7ee5e0}
+body{margin:0 auto;max-width:1960px;padding:28px 3vw;background:var(--paper);color:#f1f2f2;font:15px/1.45 system-ui,sans-serif}
+header,.toolbar,aside,.cap{display:flex;gap:1rem;align-items:center;justify-content:space-between}
+header{padding-bottom:20px;border-bottom:1px solid var(--rule)}
+small,mark{color:var(--ice);text-transform:uppercase;letter-spacing:.13em;font:600 12px ui-monospace,monospace;background:none}
+h1{font-size:clamp(26px,3.4vw,58px);font-weight:570;letter-spacing:-.05em;line-height:1.18;margin:.18em 0}
+p{margin:.32em 0;color:#bcc7cf;max-width:68ch}
+aside{max-width:47%;gap:1.4vw}
+aside img{width:100%;max-height:140px;object-fit:contain}
+aside a{text-align:center;font-size:12px;color:var(--label)}
+a{color:var(--ice);text-underline-offset:4px;text-decoration:none}
+a:hover{text-decoration:underline}
+.toolbar{margin:18px 0;flex-wrap:wrap}
+nav,#pair{display:flex;gap:5px;flex-wrap:wrap}
+button,select{border:1px solid var(--rule);color:#ccd5da;background:none;font:inherit;font-size:14px;border-radius:5px;padding:.5em .82em;cursor:pointer}
+button:hover,select:hover{border-color:var(--ice)}
+button[aria-pressed=true]{background:var(--ice);border-color:var(--ice);color:#0c2629}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:#1c242a;border-top:2px solid var(--rule);padding:16px 18px 17px}
+article.pick{border-color:var(--ice)}
+h2{font-size:clamp(17px,1.48vw,28px);line-height:1.16;letter-spacing:-.025em;font-weight:560;margin:4px 0}
+.cap span{color:var(--label);font-size:13px;text-align:right}
+.shot{display:block;margin:6px 0 10px;background:radial-gradient(ellipse,#344149 0%,#232c32 72%)}
+.shot img{display:block;width:100%;max-height:66vh;object-fit:contain}
+footer{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+footer p{font-size:14px}footer a{white-space:nowrap;font-size:14px}
+.note{margin:24px 0;color:var(--label);max-width:100ch;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:780px){header{display:block}aside{margin-top:12px;max-width:100%}main{grid-template-columns:1fr}select{max-width:90vw}}
+@media print{body{print-color-adjust:exact}article{break-inside:avoid}.toolbar{display:none}.shot img{max-height:none}}
+</style>
+<header>
+  <div>
+    <small>Deepmaw &nbsp; / &nbsp; Geometry study</small>
+    <h1>{{title}}</h1>
+    <p id="description"></p>
+  </div>
+  <aside>
+    <a href="inputs/color.png"><img src="inputs/color.png" alt="Original painted design">Color reference</a>
+    <a href="inputs/clay.png"><img src="inputs/clay.png" alt="Provided neutral design">Clay reference</a>
+  </aside>
+</header>
+<div class="toolbar"><nav aria-label="Camera"></nav><button id="switch" type="button">Compare two</button></div>
+<div id="pair" class="toolbar" hidden><select aria-label="First subject"></select><select aria-label="Second subject"></select></div>
+<main></main>
+<p class="note">Each render uses the same studio lights, fixed camera and clay material. The subjects share a nose-to-tail length and rest on the same ground plane. Open a render at full size to inspect the surface. Triangle counts refer to the source meshes, before display shading.</p>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+const {views,rows}=JSON.parse(document.getElementById('data').textContent)
+const controls=document.querySelector('nav'), grid=document.querySelector('main'), pair=document.getElementById('pair')
+const mode=document.getElementById('switch'), [a,b]=pair.querySelectorAll('select')
+let view='quarter'
+function label(tag,text){
+  const node=document.createElement(tag)
+  node.textContent=text
+  return node
+}
+function render(){
+  document.getElementById('description').textContent=views[view]+'   /   Neutral clay   /   Matched orthographic cameras'
+  for(const button of controls.children)button.setAttribute('aria-pressed',button.value===view)
+  grid.replaceChildren()
+  const list=pair.hidden?rows:[rows[a.value],rows[b.value]]
+  for(const row of list){
+    const card=label('article',''),cap=label('div',''),title=label('div','')
+    cap.className='cap'
+    if(row.pick)card.className='pick'
+    title.append(label('mark',row.category),label('h2',row.name))
+    cap.append(title,label('span',row.triangles?row.triangles.toLocaleString('en-US')+' tris':'Source scene'))
+    const shot=label('a',''),img=new Image()
+    shot.className='shot'
+    img.alt=row.name+' · '+views[view]
+    img.src=shot.href=row.path+'/'+view+'.png'
+    shot.append(img)
+    const foot=label('footer','')
+    foot.append(label('p',row.note))
+    if(row.triangles){
+      const model=label('a','Open GLB ↗')
+      model.href=row.path+'/model.glb'
+      foot.append(model)
+    }
+    card.append(cap,shot,foot)
+    grid.append(card)
+  }
+}
+for(const [key,text] of Object.entries(views)){
+  const button=label('button',text)
+  button.value=key
+  button.onclick=()=>{view=key;render()}
+  controls.append(button)
+}
+for(const select of [a,b]){
+  rows.forEach((row,i)=>select.add(new Option(row.name,i)))
+  select.onchange=render
+}
+b.selectedIndex=Math.max(0,rows.findIndex(r=>r.pick))||Math.min(1,rows.length-1)
+mode.onclick=()=>{
+  pair.hidden=!pair.hidden
+  mode.textContent=pair.hidden?'Compare two':'Show all'
+  render()
+}
+render()
+</script>
+</html>
