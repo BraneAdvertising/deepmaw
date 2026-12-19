@@ -205,6 +205,11 @@ def run(args):
         ("Final/Roar", "Roar"),
     ]:
         measure(out / label / (name + ".blend"), outline, eyes)
+    _, first, _ = open_scene(out / "Final/Stalk/Stalk.blend")
+    original = surface.world(first)
+    _, second, _ = open_scene(out / "Final/Stalk/Dusk.blend")
+    assert np.array_equal(original, surface.world(second))
+    print("Stalk and Dusk body coordinates identical")
     if not args.mesh_only:
         a, b = map(mask, [out / "before.png", out / "Detail/transparent.png"])
         score = (a & b).sum() / (a | b).sum()

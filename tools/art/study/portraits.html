@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abyssal · Sculpt study</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--ice:#74e1ff;--muted:#a5b4be;--rule:#23343e;--split:46%;--crop:1;--position:50% 50%}
+body{margin:0;background:#080d11;color:#eaf3f6;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(94vw,1850px);margin:auto;padding:18px 0 14px}header,footer,.tools,nav,.brand{display:flex;align-items:center;gap:16px}
+header,footer{justify-content:space-between;flex-wrap:wrap}header{padding-bottom:12px;border-bottom:1px solid var(--rule)}
+h1{margin:0;font-size:21px;letter-spacing:.14em;font-weight:620}.brand{gap:11px}.brand svg{color:var(--ice);filter:drop-shadow(0 0 6px #38c7e878)}
+nav,.tools{gap:3px;flex-wrap:wrap}
+a,button{font:inherit;color:var(--muted);background:transparent;border:0;text-decoration:none;padding:.39em .76em;border-radius:6px;cursor:pointer}
+a{color:var(--ice)}button[aria-pressed=true]{color:var(--ice);background:#12303a}
+a:hover,button:hover{color:white;background:#19252d}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+figure{margin:0 auto;position:relative;overflow:hidden;isolation:isolate;aspect-ratio:var(--ratio);width:min(100%,max(53vw,calc((100svh - 218px) * var(--ratio))));background:#0c1319}
+.layer,.layer img,#wipe,#line{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.layer{overflow:hidden}.layer img{display:block;object-fit:contain;transform:scale(var(--crop));transform-origin:var(--position)}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#new{clip-path:inset(0 0 0 var(--split))}
+#frame.single #new{clip-path:none} #frame.single #old,#frame.single #line,#frame.single #wipe,.single small{display:none}
+#frame:has(#wipe:focus-visible){outline:2px solid var(--ice)}
+#frame small{position:absolute;top:10px;color:#d6e8f1;padding:4px 10px;background:#070c11c4;letter-spacing:.07em;font-size:12px}
+#left{left:6px}#right{right:6px}#line{left:var(--split);width:1px;background:#91e9f9;box-shadow:0 0 7px #000;pointer-events:none}
+#line:before{content:"‹  ›";display:grid;place-items:center;position:absolute;left:0;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%;color:#b1f3ff;border:1px solid #92e7f5;background:#0c1c24;font-size:22px}
+#wipe{opacity:0;cursor:ew-resize;touch-action:pan-y}
+.tools{justify-content:center;min-height:55px}.tools button{font-size:14px}
+footer{padding-top:12px;border-top:1px solid var(--rule);color:var(--muted);font-size:14px}
+footer p{margin:0;max-width:75ch}.file{white-space:nowrap}
+@media(max-width:840px){main{padding-top:12px}header{gap:8px}nav{width:100%}button,a{padding:.44em .6em;font-size:14px}.tools{padding:9px 0}footer{gap:5px}figure{width:100%}#frame small{font-size:10px;top:4px}#line:before{width:27px;height:27px;font-size:18px}.file a{padding-left:0}}
+@media(max-width:580px){nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{font-size:13px;padding:7px 0;white-space:nowrap}.tools{justify-content:space-between}.tools button{padding:6px 4px;font-size:13px}}
+@media(max-width:370px){nav button{font-size:12px}.tools button{font-size:12px;padding-inline:2px}}
+</style>
+<main>
+<header>
+<div class="brand">
+<svg width="42" height="26" viewBox="0 0 42 26" fill="currentColor" aria-hidden="true">
+<g transform="rotate(-21 21 13)"><ellipse cx="7" cy="13" rx="5.4" ry="2.2"/><ellipse cx="21" cy="13" rx="5.4" ry="2.2"/><ellipse cx="35" cy="13" rx="5.4" ry="2.2"/></g>
+</svg>
+<h1>ABYSSAL</h1>
+</div>
+<nav aria-label="Views"></nav>
+</header>
+<div class="tools" id="zoom" role="group" aria-label="Compare details"></div>
+<figure id="frame" style="--ratio:1.754">
+<div class="layer" id="old"><img alt="Original textured study" src="before.png"></div>
+<div class="layer" id="new"><img id="picture" alt=""></div>
+<small id="left">Original</small><small id="right">Detailed</small>
+<div id="line"></div>
+<input type="range" min="0" max="100" value="46" id="wipe" aria-label="Original image coverage">
+</figure>
+<footer>
+<p id="caption" aria-live="polite"></p>
+<div class="file"><a id="image" target="_blank" rel="noopener">Full PNG ↗</a><a id="blend" download>Blender file ↓</a></div>
+</footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const frame=byId("frame"), picture=byId("picture"), wipe=byId("wipe");
+const openFile="Final/Open/Study.blend";
+const views=[
+  ["Compare","Final/Open/transparent.png",openFile,2880/1642,"Drag the line to compare the same camera and lights. Choose a region to look closer."],
+  ["Standing","Final/Open/Study.png",openFile,2880/1541,"The original stance with the jaw open, fangs tucked behind the lip and light in the throat."],
+  ["Head","Final/Open/face.png",openFile,2160/1534,"Three eyes on each side. The upper teeth sit behind the armored lip."],
+  ["Stalk","Final/Stalk/Stalk.png","Final/Stalk/Stalk.blend",2400/1500,"The head turns back toward the viewer as the tail sweeps across the foreground."],
+  ["Roar","Final/Roar/Roar.png","Final/Roar/Roar.blend",2400/1280,"The chest lifts over the forelegs and the tail curls behind the raised head."],
+  ["Dusk","Final/Stalk/Dusk.png","Final/Stalk/Dusk.blend",2048/1290,"Stalk under subdued lighting with a transparent background, inspired by the original concept."],
+  ["Narrow bite","Detail/face.png","Detail/Study.blend",2160/1534,"Alternate expression with two rows of interlocking teeth set into a recessed bite."]
+];
+const crops=[
+  ["Full body",1,"50% 50%"],["Head",3.1,"100% 55%"],["Shoulder",2.5,"85% 46%"],
+  ["Hind leg",2.1,"47% 82%"],["Tail",2.65,"5% 48%"]
+];
+function group(box,items,select){
+  const buttons=items.map(([text],index)=>{
+    const button=document.createElement("button");
+    button.textContent=text;
+    button.onclick=()=>{buttons.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));select(items[index],index)};
+    box.appendChild(button);
+    return button;
+  });
+  buttons[0].click();
+  return buttons;
+}
+function move(){frame.style.setProperty("--split",wipe.value+"%")}
+wipe.oninput=move;
+const regions=group(byId("zoom"),crops,([,scale,at])=>{
+  frame.style.setProperty("--crop",scale);
+  frame.style.setProperty("--position",at);
+});
+group(document.querySelector("nav"),views,([name,path,model,ratio,note],index)=>{
+  frame.classList.toggle("single",index!==0);
+  byId("zoom").hidden=index!==0;
+  frame.style.setProperty("--ratio",ratio);
+  frame.style.marginBlock=index===0?"0 14px":"16px";
+  picture.src=path;
+  picture.alt="Abyssal · "+name;
+  byId("caption").textContent=note;
+  byId("image").href=path;
+  byId("blend").href=model;
+  regions[0].click();
+});
+</script>
+</html>
