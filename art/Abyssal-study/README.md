@@ -1,5 +1,17 @@
 # Abyssal · Mesh study
 
+[Compare the original Blender sculpt and the new rig](local/comparison/index.html) · [Standing and roar](local/comparison/Abyssal.png) · [Heads](local/comparison/Heads.png) · [Clay](local/comparison/Clay.png)
+
+The comparison pairs `art/Abyssal.blend` and `art/Abyssal-Roar.blend` with frames 1 and 128 of the animated sculpt. Both standing models measure 21.31 units nose to tail. Each pair uses a shared orthographic view, five studio lights and the models' native scale. The original roar extends the tail. The rig preserves its standing length. To rebuild in a fresh folder from the repository root, use the following commands.
+
+```zsh
+set -e
+export VERSIONS="art/Abyssal-study/local/comparison-$(date +%Y%m%d-%H%M%S)"
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/art/study/versions.py -- "$VERSIONS"
+cp tools/art/study/versions.html "$VERSIONS/index.html"
+node tools/test/abyssal_versions.cjs --sheets
+```
+
 Watch [Stand to roar](local/motion/index.html) or open the [animated Blender rig](local/motion/Abyssal.blend). The [animation guide](MOTION.md) covers the fixed-camera view and editing the motion.
 
 The [updated portraits](POSES.md) build on this study. [Compare the additional relief and open jaw](local/portraits/index.html), or open the [standing Blender file](local/portraits/Final/Open/Study.blend).

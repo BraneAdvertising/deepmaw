@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abyssal · Original and rigged models</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#77e4ff;--muted:#b2c3cd;--edge:#24323c;--cut:50%;--ratio:1.85}
+body{margin:0;background:#080e13;color:#edf5fa;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(95vw,2020px);margin:auto;padding:18px 0}
+header,nav,.bar,footer,.brand,section{display:flex;align-items:center;gap:8px}
+header,.bar,footer{justify-content:space-between;flex-wrap:wrap}
+header{padding-bottom:12px;border-bottom:1px solid var(--edge)}
+.brand svg{color:var(--ice);filter:drop-shadow(0 0 6px #38c7e878)}
+h1{margin:0;font-size:21px;letter-spacing:.14em;font-weight:620}
+nav{flex-wrap:wrap;gap:4px}
+button,a{color:var(--muted);font:inherit;border:0;text-decoration:none;cursor:pointer;border-radius:6px;background:transparent;padding:.39em .74em}
+button[aria-pressed=true]{color:var(--ice);background:#12303a}
+button:hover,a:hover{background:#19252d;color:white}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.bar{font-size:14px;padding:11px 0;gap:6px}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:auto;width:min(100%,max(63vw,calc((100svh - 240px)*2*var(--ratio))))}
+figure{margin:0;background:#0d161d}
+figcaption{padding:10px 16px;display:flex;align-items:center;gap:10px;font-weight:550}
+figcaption:before{content:"";width:8px;height:8px;border-radius:50%;background:#f1bf8a}
+#new figcaption:before{background:var(--ice)}
+img{display:block;width:100%;aspect-ratio:var(--ratio)}
+#slider,#line{display:none}
+#pair.wipe{display:block;position:relative;width:min(100%,max(42vw,calc((100svh - 210px)*var(--ratio))))}
+.wipe #old{position:absolute;inset:0;z-index:1;background:transparent}
+.wipe #old img{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.wipe figcaption{position:absolute;top:8px;z-index:2;background:#080e13c9;padding:5px 10px;border-radius:5px;font-size:13px}
+.wipe #old figcaption{left:7px}.wipe #new figcaption{right:7px}
+.wipe #slider,.wipe #line{display:block;position:absolute;inset:0;z-index:3;margin:0;height:100%}
+.wipe #slider{opacity:0;width:100%;cursor:ew-resize;touch-action:pan-y}
+.wipe #line{left:var(--cut);pointer-events:none;width:2px;background:var(--ice);box-shadow:0 0 5px #000a}
+#line:before{content:"‹ ›";position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--ice);border-radius:50%;color:var(--ice);background:#08131d;font-size:20px}
+#pair:has(#slider:focus-visible){outline:2px solid var(--ice)}
+footer{padding-top:13px;margin-top:15px;border-top:1px solid var(--edge);font-size:14px;color:var(--muted)}
+footer p{margin:0;max-width:83ch}a{color:var(--ice)}
+@media(max-width:820px){
+main{padding-top:10px}header,.bar{gap:8px}header nav{width:100%;justify-content:space-between}
+button,a{font-size:13px;padding:6px 7px}.bar nav{gap:0}
+#pair,#pair.wipe{width:100%}#pair{grid-template-columns:1fr}figcaption{font-size:13px;padding:6px 10px}
+.wipe figcaption{top:3px;padding:2px 4px;font-size:11px;gap:4px}
+footer{font-size:14px}footer a{padding-left:0}}
+@media(max-width:510px){header nav{display:grid;grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+<header>
+<div class="brand">
+<svg width="42" height="26" viewBox="0 0 42 26" fill="currentColor" aria-hidden="true">
+<g transform="rotate(-21 21 13)"><ellipse cx="7" cy="13" rx="5.4" ry="2.2"/><ellipse cx="21" cy="13" rx="5.4" ry="2.2"/><ellipse cx="35" cy="13" rx="5.4" ry="2.2"/></g>
+</svg><h1>ABYSSAL</h1></div>
+<nav id="angles" aria-label="View"></nav>
+</header>
+<div class="bar"><nav id="finish" aria-label="Materials"></nav><nav id="layout" aria-label="Comparison mode"></nav></div>
+<div id="pair">
+<figure id="old"><figcaption>Original Blender sculpt</figcaption><img alt="Original"></figure>
+<figure id="new"><figcaption>New rigged model</figcaption><img alt="New rig"></figure>
+<input id="slider" aria-label="Portion showing original" type="range" min="0" max="100" value="50"><div id="line"></div>
+</div>
+<footer>
+<p id="caption" aria-live="polite"></p>
+<nav><a id="left" href="#" target="_blank" rel="noopener">Original PNG ↗</a><a id="right" href="#" target="_blank" rel="noopener">New PNG ↗</a><a href="../motion/index.html">Watch the roar ↗</a></nav>
+</footer>
+</main>
+<script>
+const get=q=>document.querySelector(q);
+const views=[
+  ["standing","Standing",1800/972,"Both models measure 21.31 Blender units nose to tail. The new one carries its shoulders higher and stands with its feet closer together."],
+  ["face","Head",1500/1200,"The original has a tall axe crest, larger eye openings and a pointed chin. In this stance the snout projects 2.32 units ahead of the original jaw hinge and 1.97 ahead of the new one."],
+  ["profile","Profile",1800/864,"Follow the outline from the brow to the tail. The original has regularly spaced hooks and a smooth taper. The rig has thicker back plates and a narrow section before the tail tip."],
+  ["front","Front",1440/1296,"The standing feet span 9.20 Blender units on the original and 7.78 on the rig. That’s a 15% narrower stance. Both views use the same camera and scale."],
+  ["haunch","Hind legs",1500/1240,"The original has a rounder thigh, a deeper bend at the hock and individually defined claws. The new leg has rows of larger scales and a more upright stance."],
+  ["roar","Roar",1800/1008,"The original roar sculpt has an extended S-shaped tail and a wider reach. Frame 128 of the rig keeps the standing tail length, so the curl ends closer to the hips."]
+];
+const slider=get("#slider"), pair=get("#pair");
+let current=views[0], finish="color";
+function update(){
+  const [key,label,ratio,text]=current;
+  const prefix=key+"-"+finish+"-";
+  pair.style.setProperty("--ratio",ratio);
+  get("#caption").textContent=text;
+  [["#old","#left","original"],["#new","#right","rig"]].forEach(([figure,link,version])=>{
+    const image=get(figure+" img");
+    image.alt=label+" · "+get(figure+" figcaption").textContent+" in "+finish;
+    image.src=get(link).href=prefix+version+".png";
+  });
+}
+function buttons(id,labels,choose){
+  const choices=labels.map((label,i)=>{
+    const b=document.createElement("button");
+    b.textContent=label;
+    b.setAttribute("aria-pressed",i===0);
+    b.onclick=()=>{choices.forEach(el=>el.setAttribute("aria-pressed",el===b));choose(i)};
+    get(id).append(b);
+    return b;
+  });
+}
+buttons("#angles",views.map(v=>v[1]),i=>{current=views[i];update()});
+buttons("#finish",["Color","Clay"],i=>{finish=i?"clay":"color";update()});
+buttons("#layout",["Side by side","Drag to compare"],i=>pair.classList.toggle("wipe",i===1));
+slider.oninput=()=>pair.style.setProperty("--cut",slider.value+"%");
+update();
+</script>
+</html>
