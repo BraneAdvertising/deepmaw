@@ -50,7 +50,7 @@ footer p{font-size:14px}footer a{white-space:nowrap;font-size:14px}
 <div class="toolbar"><nav aria-label="Camera"></nav><button id="switch" type="button">Compare two</button></div>
 <div id="pair" class="toolbar" hidden><select aria-label="First subject"></select><select aria-label="Second subject"></select></div>
 <main></main>
-<p class="note">Each render uses the same studio lights, fixed camera and clay material. The subjects share a nose-to-tail length and rest on the same ground plane. Open a render at full size to inspect the surface. Triangle counts refer to the source meshes, before display shading.</p>
+<p class="note">Each angle uses the same studio lights and fixed camera. The subjects share a nose-to-tail length and rest on the same ground plane. Open a render at full size to inspect the surface. Triangle counts describe the GLB files. The Blender retopology files preserve the original quads.</p>
 <script type="application/json" id="data">{{data}}</script>
 <script>
 const {views,rows}=JSON.parse(document.getElementById('data').textContent)
@@ -63,7 +63,7 @@ function label(tag,text){
   return node
 }
 function render(){
-  document.getElementById('description').textContent=views[view]+'   /   Neutral clay   /   Matched orthographic cameras'
+  document.getElementById('description').textContent=views[view]+'   /   Shared studio lighting   /   Orthographic cameras'
   for(const button of controls.children)button.setAttribute('aria-pressed',button.value===view)
   grid.replaceChildren()
   const list=pair.hidden?rows:[rows[a.value],rows[b.value]]
