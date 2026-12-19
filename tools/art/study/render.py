@@ -11,11 +11,12 @@ from mathutils import Matrix, Vector
 
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
-parser.add_argument("--mesh", type=Path, help="Unscaled, Y-up PLY or GLB")
+parser.add_argument("--mesh", type=Path, help="Unscaled, Y-up PLY/GLB or the editable character blend")
 parser.add_argument("--yaw", type=float, default=0, help="Rotation about Z to point the nose along +X")
 parser.add_argument("--size", type=int, default=1440)
 parser.add_argument("--samples", type=int, default=8)
 parser.add_argument("--painted", action="store_true", help="Keep imported PBR for a separate review")
+parser.add_argument("--exposure", type=float, default=0, help="Optional exposure offset for a separate portrait")
 parser.add_argument("--save", action="store_true", help="Also save an isolated copy of the imported subject")
 parser.add_argument("--views", nargs="+", default=["front", "rear", "left", "right", "overhead"])
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -36,6 +37,7 @@ scene.cycles.seed = 7
 scene.cycles.use_denoising = True
 scene.render.threads_mode = "FIXED"
 scene.render.threads = 8
+scene.view_settings.exposure += args.exposure
 
 # Keep the source scene, material override and all five lights. Only replace the subject in memory.
 if args.mesh:
@@ -48,8 +50,15 @@ if args.mesh:
         bpy.ops.wm.ply_import(filepath=path, forward_axis="NEGATIVE_Z", up_axis="Y")
     elif args.mesh.suffix.lower() == ".glb":
         bpy.ops.import_scene.gltf(filepath=path)
+    elif args.mesh.suffix.lower() == ".blend":
+        with bpy.data.libraries.load(path, link=False) as (library, target):
+            target.objects = list(library.objects)
+        for obj in target.objects:
+            if obj.type == "MESH":
+                scene.collection.objects.link(obj)
+        bpy.context.view_layer.update()
     else:
-        raise ValueError("Expected a PLY or GLB")
+        raise ValueError("Expected a PLY, GLB or character blend")
     imported = set(bpy.data.objects) - before
     meshes = [o for o in imported if o.type == "MESH"]
     for obj in imported:
@@ -90,7 +99,10 @@ if args.mesh:
             if obj not in imported and obj.type not in ("LIGHT", "CAMERA"):
                 bpy.data.objects.remove(obj, do_unlink=True)
         bpy.data.orphans_purge(do_recursive=True)
-        bpy.context.view_layer.objects.active = meshes[0]
+        subject = max(meshes, key=lambda obj: len(obj.data.polygons))
+        bpy.ops.object.select_all(action="DESELECT")
+        subject.select_set(True)
+        bpy.context.view_layer.objects.active = subject
         scene.name = "Abyssal  /  " + ("Material test" if args.painted else "High resolution clay")
 elif args.painted or args.save:
     parser.error("--painted and --save need an imported asset")
@@ -128,6 +140,7 @@ for name in args.views:
         json.dump(dict(subject=args.mesh.name if args.mesh else "Studio", yaw=args.yaw,
                        camera=list(map(list, camera.matrix_world)), width=width,
                        samples=args.samples, seed=scene.cycles.seed,
+                       exposure=scene.view_settings.exposure,
                        material="PBR" if args.painted else "clay"), stream, indent=2)
 
 if args.save:
@@ -135,4 +148,12 @@ if args.save:
     if dest.exists():
         raise FileExistsError(dest)
     scene.render.filepath = "//preview-"
+    for area in bpy.context.screen.areas:
+        if area.type == "VIEW_3D":
+            space = area.spaces.active
+            space.region_3d.view_perspective = "CAMERA"
+            space.region_3d.view_camera_zoom = 12
+            space.overlay.show_overlays = False
+            if args.painted:
+                space.shading.color_type = "TEXTURE"
     bpy.ops.wm.save_as_mainfile(filepath=str(dest), copy=True, compress=True)

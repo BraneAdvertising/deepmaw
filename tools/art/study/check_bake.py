@@ -33,6 +33,8 @@ def inspect(path, source, color):
     assert "TEXCOORD_0" in attributes and "NORMAL" in attributes
     maps, files = {}, {}
     required = ["normalTexture"] + (["baseColorTexture", "metallicRoughnessTexture"] if color else [])
+    if "emissiveTexture" in slots:
+        required.append("emissiveTexture")
     for key in required:
         record = spec["images"][spec["textures"][slots[key]["index"]]["source"]]
         view = spec["bufferViews"][record["bufferView"]]
