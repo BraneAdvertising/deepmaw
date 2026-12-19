@@ -357,6 +357,49 @@ def material(o):
     iris.inputs["Emission Strength"].default_value = 10.0
 
 
+def channel(body, course):
+    """Cut the bite behind the upper and lower lips. Keep the nose bridge closed."""
+    m = body.data
+    p = read(m.vertices)
+    x, y, z = p.T
+    ids = np.flatnonzero((x > 9.12) & (z > 4.62) & (z < 5.55))
+    u, v, h = p[ids].T
+    angle = np.arctan2(abs(v), u - 8.89)
+    norm = np.column_stack([np.cos(angle), np.sin(angle) * np.sign(v)])
+    distance = np.hypot(u - 8.89, v)
+    arc = course[::-1] - [8.89, 0]
+    radius = np.interp(angle, np.arctan2(arc[:, 1], arc[:, 0]), np.linalg.norm(arc, axis=1))
+    r = radius * np.cos(angle) + 8.89
+    t = smooth(r, 9.3, 10.56)
+    dz = h - (5.18 - 0.17 * (r - 9.2))
+    dr = distance - radius
+    gap = np.where(dz > 0, 0.065 + 0.02 * t, 0.071 + 0.026 * t)
+    along = smooth(angle, 0.073, 0.139) * smooth(angle, 1.309, 1.203)
+    inside = smooth(dr, -0.48, -0.15)
+    lip = 1.0 - smooth(np.abs(dz) / gap, 0.42, 1.19)
+    width = lip * along * inside
+    relief = np.maximum(0.0, 0.146 + 0.74 * dr - 0.19 * dz)
+    p[ids, :2] -= norm * (width * relief)[:, None]
+    shade = m.attributes["Recess"]
+    c = np.empty(len(p), "f")
+    shade.data.foreach_get("value", c)
+    c[ids] *= 1.0 - 0.965 * smooth(width, 0.09, 0.68)
+    shade.data.foreach_set("value", c)
+    apply(body, p)
+    for step in range(5):
+        bad = intersections(body)
+        if not bad:
+            break
+        hit = np.zeros(len(p), "f")
+        for a, b in bad:
+            for face in [m.polygons[a], m.polygons[b]]:
+                hit[list(face.vertices)] = 1.0
+        smooth_patch(body, p, hit, 1 + step)
+        apply(body, p)
+    assert not bad
+    print("BITE", np.count_nonzero(width), "vertices in the lip channel", flush=True)
+
+
 def dentition(body):
     """Small interlocking crowns seated on the existing closed tooth line."""
     mat = bpy.data.materials.new("Smoky ivory")
@@ -395,11 +438,12 @@ def dentition(body):
             [10.57, 0.175],
         ]
     )
+    channel(body, course)
     lengths = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(course, axis=0), axis=1))]
     for side, sgn in [("R", -1), ("L", 1)]:
         for lower in (False, True):
             vertices, faces, colors = [], [], []
-            track = np.linspace(0.142, lengths[-1] - 0.086, 11)
+            track = np.linspace(0.176, lengths[-1] - 0.096, 11)
             track += np.array(
                 [-0.023, -0.02, -0.035, -0.055, -0.04, -0.03, -0.03, -0.029, -0.026, -0.01, 0]
             )
@@ -411,41 +455,34 @@ def dentition(body):
                     return np.array([np.interp(t, lengths, a) for a in course.T])
 
                 x, y = along(station)
-                dx, dy = along(station + 0.048) - along(station - 0.048)
-                forward = Vector((dx, sgn * dy, 0)).normalized()
-                norm = Vector((-dy, sgn * dx, 0)).normalized()
+                norm = Vector((x - 8.89, sgn * y, 0)).normalized()
+                forward = Vector((abs(norm.y), -sgn * norm.x, 0))
                 center = Vector((x, sgn * y, 5.18 - 0.17 * (x - 9.2)))
-                # Move just inside the armor and raycast outward from the camera side.
-                ok, hit, _, _ = body.ray_cast(center + norm * 0.28, -norm, distance=0.5)
-                assert ok
-                center = hit
                 t = station / lengths[-1]
                 sign = 1 if lower else -1
-                radius = (0.053 + 0.022 * t) * (0.84 if lower else 1.0)
-                tall = (0.228 + 0.109 * t) * (0.66 if lower else 1.0) * (1 + 0.055 * np.cos(j * 3.2))
-                top = (0.139 if lower else 0.151) * (0.84 + 0.25 * t)
+                radius = ((0.049 + 0.017 * t) * (1 + 0.088 * np.cos(j * 2.55))) * (
+                    0.77 if lower else 1.0
+                )
+                tall = (0.222 + 0.078 * t) * (0.78 if lower else 1.0) * (1 + 0.061 * np.cos(j * 2.22))
+                top = (0.148 if lower else 0.155) * (0.96 + 0.27 * t)
                 rings = 15
                 segments = 22
                 start = len(vertices)
                 for i, f in enumerate(np.linspace(0.0, 1.0, rings)):
                     arc = radius * (0.024 + np.sin(np.pi * f**0.59) ** 0.90 * (1.18 - 0.65 * f))
                     z = sign * (tall * f - top)
-                    pos = (
-                        center
-                        + Vector((0, 0, z))
-                        + norm
-                        * (
-                            0.014
-                            - 0.072 * (1 - f) ** 4
-                            + z * 0.46 * t
-                            - 0.008 * f**4
-                            - (0.012 if lower else 0.0)
+                    depth = 0.123 if lower else 0.076
+                    depth += 0.011 * (1.0 - f) ** 2 + 0.009 * f**3
+                    if not lower:
+                        depth += (0.045 + 0.055 * (1.0 - smooth(t, 0.10, 0.36))) * smooth(
+                            z, 0.018, 0.111
                         )
-                    )
-                    pos -= forward * (0.043 * f**2)
+                        depth += 0.026 * (1.0 - smooth(t, 0.09, 0.24))
+                    pos = center + Vector((0, 0, z)) + norm * (0.22 * t * z - depth)
+                    pos -= forward * (0.025 * f**2)
                     brightness = (
-                        (0.09 + 0.91 * smooth(f, 0.15, 0.78))
-                        * (0.73 if lower else 1)
+                        (0.16 + 0.84 * smooth(f, 0.26, 0.87))
+                        * (0.88 if lower else 1)
                         * (0.96 + 0.1 * np.cos(j * 1.73))
                     )
                     for a in range(segments):
@@ -504,7 +541,7 @@ def portrait(sc):
     eye.name = "05  /  Eyes and enamel"
     eye.data = sc.camera.data.copy()
     sc.collection.objects.link(eye)
-    target = Vector((8.18, 0.0, 5.62))
+    target = Vector((8.18, 0.0, 5.19 if sc.objects.get("Abyssal • chin") else 5.62))
     eye.location = target + 42 * Vector((0.41, -1, 0.055)).normalized()
     eye.rotation_euler = (target - eye.location).to_track_quat("-Z", "Y").to_euler()
     eye.data.ortho_scale = 7.0

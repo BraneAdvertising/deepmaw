@@ -1,4 +1,4 @@
-"""Fit the textured quad sculpt to the Stalk and Roar portrait scenes in Blender 4.5."""
+"""Open the jaw on the standing sculpt or fit the character to the Stalk and Roar portraits."""
 
 import argparse
 import json
@@ -87,6 +87,15 @@ def solve(base, middle, end, to, goal, pole):
     up = unit(pole - axis * np.dot(pole, axis))
     joint = to + axis * run + up * bend
     return joint, target
+
+
+class Standing:
+    pivot = HINGE
+    head = np.eye(3)
+    jaw = rotation(np.deg2rad(-54))
+
+    def skull(self, p):
+        return p
 
 
 class Skeleton:
@@ -223,14 +232,31 @@ ARCADE = (
 )
 
 
-def fit_arcade(scene, rig):
+def seat_teeth(o, p, rig):
+    """Sink the roots and tooth collars into their own gum in the open pose."""
+    if not o.name.startswith(
+        ("Upper fang", "Lower fang", "Alveolar collar", "Swept lower tusk", "Tusk socket")
+    ):
+        return p
+    lower = o.parent.name == "Jaw pivot"
+    frame = rig.jaw if lower else rig.head
+    x, y, _ = (p.mean(axis=0) - rig.pivot) @ frame.T
+    # The sides of the arcade are flatter than the curve under the nose.
+    radial = unit(np.array([max(x - 0.61, 0.0), 1.6 * y, 0.0]))
+    inset = 0.036 if lower else 0.054
+    step = -inset * radial
+    step[2] = -0.009 if lower else 0.011
+    return p + step @ frame
+
+
+def fit_arcade(scene, rig, guide):
     """Fit only the pocket of soft tissue and the teeth into the study's native jaw."""
     pivot = bpy.data.objects["Jaw pivot"]
     hinge = np.array(pivot.matrix_world.translation)
     size = np.array([0.818, 0.90, 0.81])
 
     def adapt(p):
-        return ((p - hinge) @ rig.head.T * size) @ rig.head + rig.pivot
+        return ((p - hinge) @ guide.T * size) @ rig.head + rig.pivot
 
     pending = []
     for o in scene.objects:
@@ -239,7 +265,7 @@ def fit_arcade(scene, rig):
             o.data.energy *= size[0] ** 2
             o.data.shadow_soft_size *= size[0]
         if o.type == "MESH" and o.name.startswith(ARCADE):
-            pending.append((o, adapt(points(o))))
+            pending.append((o, seat_teeth(o, adapt(points(o)), rig)))
     pivot.location = rig.pivot
     bpy.context.view_layer.update()
     for o, p in pending:
@@ -430,40 +456,66 @@ def build(args):
     roar = args.pose == "Roar"
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    bpy.ops.wm.open_mainfile(
-        filepath=str(Path("art/Abyssal-" + args.pose + ".blend").resolve()),
-        load_ui=False,
-        use_scripts=False,
-    )
-    sc = bpy.context.scene
-    guides = ring_frames(bpy.data.objects["Axial musculature"])
-    col = bpy.data.objects["Axial musculature"].users_collection[0]
-    rig = Skeleton(roar)
-    for o in list(sc.objects):
-        if o.type != "MESH" or o.name == "Stage" or o.name.startswith(ARCADE):
-            continue
-        if o.name.startswith(
-            (
-                "Caudal thorn",
-                "Return crest",
-                "Return scute",
-                "Edge scute",
-                "Ventral photophore",
-                "Ventral socket",
-            )
+    standing = args.pose == "Open"
+    if standing:
+        bpy.ops.wm.open_mainfile(filepath=str(args.source.resolve()), load_ui=False, use_scripts=False)
+        sc = bpy.context.scene
+        sc.name = "ABYSSAL  /  Open jaw"
+        col = sc.collection
+        objects = [o for o in sc.objects if o.name.startswith(("Abyssal · color study", "Eye."))]
+        with bpy.data.libraries.load(str(Path("art/Abyssal-Stalk.blend").resolve()), link=False) as (
+            src,
+            dst,
         ):
-            continue
-        bpy.data.objects.remove(o, do_unlink=True)
-    fit_arcade(sc, rig)
-    with bpy.data.libraries.load(str(args.source.resolve()), link=False) as (library, new):
-        new.objects = [n for n in library.objects if n.startswith(("Abyssal · color study", "Eye."))]
-    assert len(new.objects) == 7
-    for obj in new.objects:
-        col.objects.link(obj)
+            dst.objects = [
+                n
+                for n in src.objects
+                if n.startswith(ARCADE) or n in ("Breath", "Jaw pivot", "ABYSSAL  /  move creature")
+            ]
+        for obj in dst.objects:
+            col.objects.link(obj)
+        bpy.context.view_layer.update()
+        guide = rotation(-0.257, 1.061)
+        rig = Standing()
+        fit_arcade(sc, rig, guide)
+    else:
+        bpy.ops.wm.open_mainfile(
+            filepath=str(Path("art/Abyssal-" + args.pose + ".blend").resolve()),
+            load_ui=False,
+            use_scripts=False,
+        )
+        sc = bpy.context.scene
+        guides = ring_frames(bpy.data.objects["Axial musculature"])
+        col = bpy.data.objects["Axial musculature"].users_collection[0]
+        rig = Skeleton(roar)
+        for o in list(sc.objects):
+            if o.type != "MESH" or o.name == "Stage" or o.name.startswith(ARCADE):
+                continue
+            if o.name.startswith(
+                (
+                    "Caudal thorn",
+                    "Return crest",
+                    "Return scute",
+                    "Edge scute",
+                    "Ventral photophore",
+                    "Ventral socket",
+                )
+            ):
+                continue
+            bpy.data.objects.remove(o, do_unlink=True)
+        fit_arcade(sc, rig, rig.head)
+        with bpy.data.libraries.load(str(args.source.resolve()), link=False) as (library, new):
+            new.objects = [
+                n for n in library.objects if n.startswith(("Abyssal · color study", "Eye."))
+            ]
+        assert len(new.objects) == 7
+        for obj in new.objects:
+            col.objects.link(obj)
+        objects = new.objects
     bpy.context.view_layer.update()
     root = bpy.data.objects["Jaw pivot"].parent
-    body = max(new.objects, key=lambda o: len(o.data.vertices))
-    eyes = {o: points(o) for o in new.objects if o != body}
+    body = max(objects, key=lambda o: len(o.data.vertices))
+    eyes = {o: points(o) for o in objects if o != body}
     transform = body.matrix_world.copy()
     surface.apply(body, points(body))
     jaw = body.copy()
@@ -474,7 +526,7 @@ def build(args):
     split(body)
     p = points(body)
     jp = points(jaw)
-    q = pose_body(body, p, guides, rig)
+    q = p if standing else pose_body(body, p, guides, rig)
     print("RANGE", q.min(0), q.max(0))
     assert np.isfinite(q).all()
     surface.apply(body, q)
@@ -488,7 +540,8 @@ def build(args):
         else:
             surface.field(part.data, "Recess", np.ones(len(rest)))
             surface.field(part.data, "Rest", rest)
-    caudal_details(sc, body, guides[0], roar)
+    if not standing:
+        caudal_details(sc, body, guides[0], roar)
     surface.material(body)
     jaw.parent = bpy.data.objects["Jaw pivot"]
     jaw.matrix_parent_inverse = jaw.parent.matrix_world.inverted()
@@ -499,6 +552,14 @@ def build(args):
         o.matrix_parent_inverse = Matrix.Identity(4)
         surface.apply(o, rig.skull(pos))
         o.parent = root
+    if standing:
+        assert np.allclose(np.ptp(points(body), axis=0), np.ptp(p, axis=0), atol=0.0003)
+        args.width = round(2400 * args.percent / 100)
+        if "02" in args.views:
+            raise ValueError("Use 01 (portrait), 03 (mouth) or 04 (clear background) when standing.")
+        args.views = [{"01": "Study", "03": "face", "04": "transparent"}[name] for name in args.views]
+        surface.output(sc, args, out)
+        return
     (out / "joints.json").write_text(json.dumps(rig.links, indent=2) + "\n")
     bpy.data.orphans_purge(do_recursive=True)
     bpy.context.view_layer.update()
@@ -544,7 +605,7 @@ def build(args):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("pose", choices=["Stalk", "Roar"])
+    cli.add_argument("pose", choices=["Stalk", "Roar", "Open"])
     cli.add_argument("output", type=Path)
     cli.add_argument(
         "--source", type=Path, default=Path("art/Abyssal-study/local/results/presentation/studio.blend")

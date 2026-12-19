@@ -1,4 +1,4 @@
-"""Reopen the three Blender studies and check saved meshes, placement and matched renders."""
+"""Reopen the Blender studies and check saved meshes, placement and matched renders."""
 
 import argparse
 import json
@@ -91,6 +91,11 @@ def inserts(sc, body):
             hits = t.overlap(tree)
             if hits:
                 links.append((other, o))
+                pair = (other.name, o.name)
+                assert not (
+                    any(n.startswith("Maxillary.") for n in pair)
+                    and any(n.startswith("Dentary.") for n in pair)
+                ), pair
             if other == body:
                 if o.name.startswith("Eye."):
                     assert hits, o.name
@@ -140,10 +145,17 @@ def measure(path, outline, source_eyes):
     if path.stem == "Study":
         extent = np.ptp(coords, axis=0)
         assert np.allclose(outline, extent, atol=0.0003)
-        assert crowns == 42 and np.allclose(source_eyes, eyes, atol=0.00001)
-        print("Neutral extent", extent.round(6), "seated teeth", crowns)
-        return
+        assert np.allclose(source_eyes, eyes, atol=0.00001)
+        print("Standing extent", extent.round(6))
+        if "Abyssal • chin" not in sc.objects:
+            assert crowns == 42
+            print("Seated crowns", crowns)
+            return
     continuous(sc.objects["Abyssal • chin"])
+    fangs = [
+        o for o in sc.objects if o.name.startswith(("Upper fang", "Lower fang", "Swept lower tusk"))
+    ]
+    assert len(fangs) == 38
     rest = surface.read(body.data.attributes["Rest"].data, "vector")
     x, y, z = rest.T
     skull = (x > 8.4) & (z > 5.34)
@@ -153,6 +165,8 @@ def measure(path, outline, source_eyes):
         np.percentile(err, [50, 95]).round(6),
     )
     assert np.percentile(err, 95) < 0.08
+    if path.stem == "Study":
+        return
     soles = [
         coords[((x - 3) * end > 0) & (y * side > 0) & (z < 0.55), 2].min()
         for end in [-1, 1]
@@ -184,13 +198,25 @@ def run(args):
         return
     _, body, eyes = open_scene(surface.ROOT / "presentation/studio.blend")
     outline = np.ptp(surface.world(body), axis=0)
-    for label, name in [("Neutral", "Study"), ("Stalk", "Stalk"), ("Roar", "Roar")]:
+    for label, name in [
+        ("Final/Open", "Study"),
+        ("Detail", "Study"),
+        ("Final/Stalk", "Stalk"),
+        ("Final/Roar", "Roar"),
+    ]:
         measure(out / label / (name + ".blend"), outline, eyes)
     if not args.mesh_only:
-        a, b = map(mask, [out / "before.png", out / "Neutral/transparent.png"])
+        a, b = map(mask, [out / "before.png", out / "Detail/transparent.png"])
         score = (a & b).sum() / (a | b).sum()
-        print("Mask intersection over union", round(score, 6))
+        print("Narrow bite mask intersection over union", round(score, 6))
         assert score > 0.985
+        c = mask(out / "Final/Open/transparent.png")
+        print("Open jaw mask intersection over union", round((a & c).sum() / (a | c).sum(), 6))
+        # Ignore the moving jaw and compare the tail, legs, torso and dorsal plates.
+        a, c = (image[:, : round(image.shape[1] * 0.75)] for image in [a, c])
+        body_score = (a & c).sum() / (a | c).sum()
+        print("Open jaw left 75% of frame", round(body_score, 6))
+        assert body_score > 0.985
     print("PASS")
 
 
