@@ -44,7 +44,7 @@ def overlap(v, target):
     return (region & target).sum() / (region | target).sum()
 
 
-def fit(source, ref, output):
+def fit(source, ref, output, reuse):
     m = trimesh.load(source, force="mesh", process=False)
     v = m.vertices.copy()
     extent = np.ptp(v, axis=0)
@@ -59,11 +59,17 @@ def fit(source, ref, output):
         penalty = np.sum(((params-start)/[.24, .16, .075, .035])**2)
         return 1-overlap(deform(v, params), ref_mask) + .006*penalty
 
-    estimate = differential_evolution(loss, limits, seed=2026, maxiter=18, popsize=6,
-                                      polish=False, tol=.002, x0=start)
-    final = deform(v, estimate.x)
+    if reuse is None:
+        params = differential_evolution(loss, limits, seed=2026, maxiter=18, popsize=6,
+                                        polish=False, tol=.002, x0=start).x
+    else:
+        params = np.asarray(json.loads(reuse.read_text())["width_height_hip_shoulder"])
+        if params.shape != (4,) or not all(lo <= p <= hi for p, (lo, hi) in zip(params, limits)):
+            raise ValueError("Prior fit outside the search bounds")
+    final = deform(v, params)
     m.vertices = final*extent[2] + origin
-    metrics = dict(source=str(source), reference=str(ref), width_height_hip_shoulder=estimate.x.tolist(),
+    metrics = dict(source=str(source), reference=str(ref), prior=str(reuse) if reuse else None,
+                   width_height_hip_shoulder=params.tolist(),
                    proxy_before=overlap(v, ref_mask), proxy_after=overlap(final, ref_mask),
                    vertices=len(m.vertices), triangles=len(m.faces))
     assert metrics["proxy_after"] >= metrics["proxy_before"]
@@ -79,5 +85,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("mesh", "reference", "output"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--reuse", type=Path, help="Apply a coarse run.json to its refined counterpart")
     args = parser.parse_args()
-    fit(args.mesh, args.reference, args.output)
+    fit(args.mesh, args.reference, args.output, args.reuse)
