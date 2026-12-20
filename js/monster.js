@@ -132,7 +132,7 @@ export class Monster {
   // growth + damage
   // ------------------------------------------------------------------
   gain(mass, cat, units = 1, e = null) {
-    const G = this.game; if (e) mass *= 1 + 1.4 * (1 - smoothstep(1.0, 6.5, this.R)); { const lk = G.tierDef?.lateK; if (lk) mass *= 1 + lk * smoothstep(G.tierDef.lateR0 ?? 8, G.tierDef.lateR1 ?? 40, this.R); /* ---- MASSIVE ---- late-game growth boost: eating the last of a map makes you tower over it */ } mass *= this.growth * G.cfg.growth * this.catchup; this.massTarget += mass; this.score += mass * (G.tierDef?.scoreMul ?? 1) /* ---- SCALE ---- */; this.eaten += units > 0 ? 1 : 0; this.eatenMass += mass;
+    const G = this.game; if (e) mass *= 1 + 1.4 * (1 - smoothstep(1.0, 6.5, this.R)); { const lk = G.tierDef?.lateK; if (lk) mass *= 1 + lk * smoothstep(G.tierDef.lateR0 ?? 8, G.tierDef.lateR1 ?? 40, this.R); /* ---- MASSIVE ---- late-game growth boost: eating the last of a map makes you tower over it */ } mass *= this.growth * G.cfg.growth * this.catchup; this.massTarget += mass; this.score += mass * (G.tierDef?.scoreMul ?? 1) /* ---- SCALE ---- */; this.eaten += units > 0 ? 1 : 0; this.eatenMass += mass; this.lastGain = mass; /* FRENZY: js/combo.js reads what this meal added */
     if (cat && units > 0) this.addCount(cat, units);
   }
   addCount(cat, units) { this.cnt[cat] += units; this.unlockAbility(CAT_ABIL[cat]); }
@@ -410,7 +410,7 @@ export class Monster {
           if (fxBudget > 0) { fxBudget--; D.eatFx(this, b, px, py, pz, bs, n); } // DESTROY-B4: dust sized by R, debris, torn-off chunk flying to the mouth, swallow ring
         }
         if (got) {
-          let mass = got * CELL_MASS * 1.25; mass -= D.spillEaten(this, b, gx / ng, gy / ng, gz / ng, mass, bs); /* DESTROY-B4: ~10% of a big bite stays as eatable rubble (mass-neutral) */ this.gain(mass * BLD_EFF, 'structure', got * 0.25); G.eatenMass += mass; this.eatT = 0.5; any = true; eatHeal(this, mass * BLD_EFF);
+          let mass = got * CELL_MASS * 1.25; mass -= D.spillEaten(this, b, gx / ng, gy / ng, gz / ng, mass, bs); /* DESTROY-B4: ~10% of a big bite stays as eatable rubble (mass-neutral) */ this.gain(mass * BLD_EFF, 'structure', got * 0.25); if (this.isPlayer) G.combo?.eat(this, this.lastGain); /* FRENZY */ G.eatenMass += mass; this.eatT = 0.5; any = true; eatHeal(this, mass * BLD_EFF);
           G.sfx('crunch', gx / ng, gz / ng, clamp(Math.sqrt(got) / 12 + 0.25, 0.25, 1)); G.feedAdd(this, 'Building chunk', ng);
           if (b.supportDirty) D.mark(b, this);
           if (b.count <= 0) G.onBuildingGone(b, this);

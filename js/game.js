@@ -34,7 +34,8 @@ import { formOfR, pvpOpen } from './monster.js';
 import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';
 import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
-import { swallowAnim, swallowTick } from './eatfx.js';   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
+import { swallowAnim, swallowTick } from './eatfx.js';
+import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView } from './indoor.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
@@ -103,7 +104,7 @@ export class Game {
     this.attract = false; this.fade = 1; this.fadeTarget = 1; this.projectiles = []; this.swallowAnims = []; this.milList = []; this.milT = 3;
     this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 };
     this.world = null; this.city = null; this.ents = null; this.fx = null; this.destroy = null; this.testHooks();
-    this.tier = 0; this.tierDef = TIERS[0]; this.zoomK = 1; this.scale = new TierRuntime(this); this.cine = new Cine(this); this.endings = new Endings(this); registerActions(this.cine, this.endings); this.sessionId = 0; /* ---- CINE ---- */ // ---- SCALE ---- ascension state: g.tier (public), g.tierDef, g.scale (TierRuntime)
+    this.tier = 0; this.tierDef = TIERS[0]; this.zoomK = 1; this.scale = new TierRuntime(this); this.cine = new Cine(this); this.endings = new Endings(this); registerActions(this.cine, this.endings); this.sessionId = 0; this.combo = new Combo(this); /* FRENZY */ /* ---- CINE ---- */ // ---- SCALE ---- ascension state: g.tier (public), g.tierDef, g.scale (TierRuntime)
     this.initPerf(); this.setupComposer(); this.bindInput(); this.setupGovernor(); this.applySize(); this.bindPerfEvents();
     this.lastTs = 0; this.raf = (ts) => this.frame(ts); requestAnimationFrame(this.raf);
   }
@@ -303,7 +304,7 @@ export class Game {
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
     if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */
-    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */
+    this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
       const ang = this.spawnAngles[i], sR0 = cfg.startR ?? START_R, r = W.coastR(ang) - 2.5 + 62.5 * Math.pow(skR(sR0), 1.5) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
@@ -338,7 +339,7 @@ export class Game {
   // ------------------------------------------------------------------
   sfx(name, x, z, vol = 1, R = 1, src = null) { if (this.state !== 'play' && !this.attract) return; this.audio.play(name, x, z, vol, R, src); }
   feedAdd(m, name, n = 1) { if (!m.isPlayer) return; this.feedAgg.set(name, (this.feedAgg.get(name) || 0) + n); if (name === 'Building chunk') this.hud.feel?.chunk(this, m); }
-  onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); if (this.story) this.story.onEat(e); /* STORY: chapter goals count what the hero swallows */ } }
+  onEat(m, e) { this.stats.items++; if (m.isPlayer) { this.combo.eat(m, e.chunk ? e.mass : m.lastGain); /* FRENZY: what the meal added to the hero (gain() leaves it in lastGain; a shed chunk is plain mass) */ this.feedAdd(m, e.k.name, 1); this.hud.feel?.pickup(this, m, e); if (this.story) this.story.onEat(e); /* STORY: chapter goals count what the hero swallows */ } }
   onAbility(m, id, L) {
     if (!m.isPlayer) return; if (id === 'roar' && L === 1 && this.audio.stinger) this.audio.stinger('mus_breath'); const A = ABIL[id]; if (id === 'roar' && L === 1) { showNukeUnlock(this); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('unlock', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 7, 1.4, 0xd8ff3a); return; } this.hud.toast(A.name.toUpperCase() + (L > 1 ? ' ' + roman[L] : ''), L === 1 ? (A.key === 'PASSIVE' ? 'Ability unlocked — passive' : `Ability unlocked — press ${A.key}`) : 'Ability upgraded', 'ability'); this.hud.flashSlot && this.hud.flashSlot(id); this.audio.play('levelup', null, null, 1); this.fx.glow(m.x, m.y + m.R * 1.4, m.z, m.R * 4, 0.7, m.pal.glowHex);
   }
@@ -419,7 +420,7 @@ export class Game {
   }
   swallow(a, o) {
     if (o.swallowed) return; if (this.net && this.net.guest && !this.net.allowSwallow) return; /* online guest: swallows come from the host's PC */ o.swallowed = true; o.alive = false; o.in.x = o.in.z = 0; if (o.human) o.deathMsg = `${a.name} swallowed you whole.`; this.stats.kills += a.isPlayer ? 1 : 0; a.kills++;
-    a.massTarget += o.mass * 0.9; a.score += o.mass; this.swallowAnims.push(swallowAnim(this, a, o));   /* ---- EAT FX ---- clamp, lift, shake, gulp (eatfx.js) */
+    a.massTarget += o.mass * 0.9; a.score += o.mass; if (a.isPlayer) this.combo.swallow(a, o); /* FRENZY */ this.swallowAnims.push(swallowAnim(this, a, o));   /* ---- EAT FX ---- clamp, lift, shake, gulp (eatfx.js) */
     this.fx.flash(a.mouthPos.x, a.mouthPos.y, a.mouthPos.z, a.R * 3, 0xffe8c0); this.fx.ring(a.x, a.y + 0.5, a.z, a.R * 5, a.pal.glowHex, 0.9); this.sfx('chomp', a.x, a.z, 1, a.R); if (o.palKey === 'gormaul') this.sfx('apedeath', o.x, o.z, 1, o.R); a.eatT = 1; /* ---- EAT FX ---- the swallow sound plays at the gulp and the roar after it (swallowTick) */
     if (a.isPlayer || o.isPlayer) { this.fx.addShake(1.3); this.hud.feel?.swallowed(this, a, o); }
     this.hud.toast(a.isPlayer ? `${o.name} DEVOURED` : `${a.name} DEVOURED ${o.isPlayer ? 'YOU' : o.name}`, a.isPlayer ? 'You swallowed your rival whole' : '', 'swallow');
@@ -597,7 +598,7 @@ export class Game {
     this.pushScene(); // SOCIAL: music stage from the hero's size, danger = engaged military / incoming fire / rival
     // mode logic
     if (this.endings) this.endings.tick(this, dt); // ---- CINE ---- finale pre-triggers (the last swallow plays in slow motion), survival evacuation, scene fx
-    this.checkEnd(dt);
+    this.checkEnd(dt); this.combo.tick(dt); /* FRENZY: timer + HUD */
     this.hud.update(this, dt);
   }
   stepAttract(dt) {
@@ -682,7 +683,7 @@ export class Game {
     try { document.exitPointerLock(); } catch (e) {}
     const res = { kind, msg, mode: this.cfg.mode, time: this.endT ?? this.elapsed, size: P.R, peak: P.peakR, mass: P.mass, pct: this.worldPctShown(), items: this.stats.items, bldgs: this.stats.bldgs, kills: P.kills, score: Math.round(P.score), abilities: Object.entries(P.lvl).filter(([k, v]) => v > 0).map(([k, v]) => ABIL[k].name + ' ' + roman[v]) };
     if (P.human) { const ms = this.monsters.filter((m) => m !== P && !m.human); res.surv = { left: ms.filter((m) => m.alive).length, n: ms.length, big: Math.max(0, ...ms.map((m) => m.peakR || m.R)), bigName: (ms.slice().sort((a, b) => (b.peakR || b.R) - (a.peakR || a.R))[0] || {}).name || '', dist: P.dist || 0, close: P.close || 0, swallowed: !!P.swallowed, timer: this.cfg.timer, evac: this.evac ? this.evac.result || 'eaten' : '' }; if (this.coop) res.surv.coop = this.coop.result(); }   /* SURVIVAL: end-screen numbers */
-    res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
+    res.combo = this.combo.result(); /* FRENZY: run score, best frenzy, personal best */ res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);
     { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
