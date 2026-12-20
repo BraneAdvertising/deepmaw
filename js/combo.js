@@ -126,7 +126,7 @@ export class Combo {
     const d = this.ensure(); if (!d) return;
     if (this.chain > 0) {
       const m = this.mult, lo = m > 1 ? FRENZY.steps[m - 2] : 0, hi = FRENZY.steps[m - 1], nx = hi ? clamp((this.chain - lo) / (hi - lo), 0, 1) : 1;
-      const key = 'c' + m + '|' + this.steps + '|' + this.flip; if (key !== this.shown) { this.shown = key; d.className = 'on s' + m + (this.steps ? (this.flip ? ' u1' : ' u2') : '') + (this.popBig ? ' big' : ''); this.bEl.textContent = '\u00d7' + m; this.iEl.textContent = m === MAXM ? 'MAX FRENZY' : 'FRENZY'; }
+      const hold = this.frozen(), key = 'c' + m + '|' + this.steps + '|' + this.flip + '|' + hold; if (key !== this.shown) { this.shown = key; d.className = 'on s' + m + (this.steps ? (this.flip ? ' u1' : ' u2') : '') + (this.popBig ? ' big' : '') + (hold ? ' fade' : '') /* the ascension's titles own the screen: the held chain stays hidden until play resumes */; this.bEl.textContent = '\u00d7' + m; this.iEl.textContent = m === MAXM ? 'MAX FRENZY' : 'FRENZY'; }
       d.style.setProperty('--p', clamp(this.timer / this.full, 0, 1).toFixed(3)); this.eEl.style.transform = 'scaleX(' + nx.toFixed(3) + ')'; const u = fmtPts(this.score); if (u !== this.uTxt) { this.uTxt = u; this.uEl.textContent = u; }
     } else if (this.brkT > 0) {
       const key = 'b' + this.brkMult + '|' + (this.brkT < 0.6 ? 1 : 0); if (key !== this.shown) { this.shown = key; d.className = 'on brk s' + this.brkMult + (this.brkT < 0.6 ? ' fade' : ''); this.bEl.textContent = '\u00d7' + this.brkMult; this.iEl.textContent = 'FRENZY OVER'; this.uTxt = '+' + fmtPts(this.brkPts); this.uEl.textContent = this.uTxt; d.style.setProperty('--p', '0'); }
