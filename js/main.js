@@ -56,8 +56,9 @@ async function toMenu() { { const so = document.getElementById('story-obj'); if 
   busy = true; hud.showHud(false); $('pause').classList.add('hidden'); $('end').classList.add('hidden'); showLoading(true); progress(0, 'Loading…');
   attractCfg = { mode: 'duel', seed: params.get('seed') ? +params.get('seed') : 1 + Math.floor(Math.random() * 999999), mood: 'sunset', size: 1, density: 1, timer: 480, military: true, startR: 1.1, growth: 1, hero: 'deepmaw', attract: true, rivals: [{ pal: 'gormaul', diff: 'normal' }] };
   try { await game.buildAttract(attractCfg, progress); } catch (e) { console.error(e); $('l-txt').textContent = 'Failed to build the world: ' + e.message; return; }
-  try { await deep.enter(); } catch (e) { console.warn('menu deep', e); deep.leave(); }
-  firstStart = true; menu.show('main', null, true); $('menu').classList.remove('hidden'); showLoading(false); busy = false; menuMusic();
+  firstStart = true; menu.show('main', null, true); $('menu').classList.remove('hidden');   /* shown at once, under the loading screen (tests hide it right when the title world exists) */
+  try { await deep.enter(); } catch (e) { console.warn('menu deep', e); deep.leave(); }   /* the underwater backdrop, compiled while the loading screen is still up */
+  showLoading(false); busy = false; menuMusic();
   if (params.get('auto')) startGame(menu.cfg());
 }
 const menu = new Menu((cfg) => startGame(cfg));
