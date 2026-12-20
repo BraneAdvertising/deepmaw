@@ -1,4 +1,5 @@
-// DEEPMAW swimming (story chapter 7 INTO THE DEEP; off everywhere else: a monster swims only when it carries a Swimmer in m.swim).
+// DEEPMAW swimming. Every monster in every mode swims in a world with a sea (SwimSys below; the space tiers have none); story chapter 7 INTO THE DEEP sets up its own
+// Swimmers (js/story_deep.js) and SwimSys stays out of it. A monster swims only when it carries a Swimmer in m.swim.
 // * Swimmer: a monster in water deeper than about its own radius floats and swims (faster than wading), can DIVE until its head is under the surface
 //   (m.subm = hidden: unseen by people, boats and fish, cannot be swallowed, eats nothing) and can strike from below with a SURFACING LUNGE that bursts
 //   out of the water, grabs the prey above it and rams monsters. Monster.update hands it the vertical motion (hook marked STORY:water in monster.js).
@@ -17,11 +18,14 @@ export class Swimmer {
   constructor(m, g, o = {}) {
     this.m = m; this.g = g; this.player = !!o.player; this.open = o.open || 0; this.openK = o.openK || 0.8; this.base = m.speedMul; this.on = false; this.sub = false; this.dive = false; this.depthK = 0; this.pitch = 0;
     this.lunging = false; this.lungeCd = 0; this.apex = false; this.lungeN = 0; this.grabbed = 0; this.onStrike = o.onStrike || null; this.bubT = 0; this.lastSub = false;
-    m.swim = this; m.subm = false;
+    this.mul = !!o.mul;   /* SwimSys swimmers: the swim speed goes through m.swimK (Monster.speed); chapter 7's own set m.speedMul from `base` (its hunter tunes base) */
+    if (m.swim && m.swim !== this) m.swim.dispose();   /* never two on one monster */
+    m.swim = this; m.subm = false; m.swimK = 1;
     const grp = m.model && m.model.group; if (grp) grp.rotation.order = 'YXZ';
-    const at = m.applyTransform; this._at = at; m.applyTransform = function () { at.call(this); const s = this.swim; if (s && grp && s.pitch) grp.rotation.x = s.pitch; };   /* the swim pose: pitched forward, reared back in a lunge */
+    const at = m.applyTransform; this._at = at; m.applyTransform = function () { at.call(this); const s = this.swim, g2 = this.model && this.model.group; if (s && g2 && s.pitch) { g2.rotation.order = 'YXZ'; g2.rotation.x = s.pitch; } };   /* the swim pose: pitched forward, reared back in a lunge */
   }
-  dispose() { const m = this.m; if (m.swim === this) { m.swim = null; m.subm = false; } if (this._at) delete m.applyTransform; m.speedMul = this.base; if (m.model && m.model.group) m.model.group.rotation.x = 0; }
+  dispose() { const m = this.m; if (m.swim === this) { m.swim = null; m.subm = false; } if (this._at) delete m.applyTransform; if (this.mul) m.swimK = 1; else m.speedMul = this.base; if (m.model && m.model.group) m.model.group.rotation.x = 0; }
+  speedK(k) { if (this.mul) this.m.swimK = k; else this.m.speedMul = this.base * k; }
   toggle() { this.dive = !this.dive; return this.dive; }
   /** feet height while swimming at the surface / fully dived, over sea bed height gnd */
   ySurf(R) { return SEA - 0.8 * R; }
@@ -34,6 +38,7 @@ export class Swimmer {
   /** Monster.update -> true when the swimmer owns the vertical motion this frame (else the normal walk / wade / jump code runs) */
   step(m, gnd, floorY, dt) {
     const R = m.R, depth = SEA - this.eff(m.R, gnd); this.lungeCd = Math.max(0, this.lungeCd - dt);
+    { const w = this.g.world; if (!w || w.mode === 'space' || w.hasSea === false) { this.lunging = false; this.leave(m); return false; } }   /* the space tiers have no sea */
     if (this.lunging) return this.lungeStep(m, gnd, floorY, dt);
     if (m.stompState === 1 || m.vy > 0 || m.downed > 0) { this.leave(m); return false; }   /* a jump / stomp / knock-down plays by the normal rules */
     this.on = this.on ? depth > SWIM_OUT * R : depth > SWIM_IN * R;
@@ -46,12 +51,12 @@ export class Swimmer {
     // a submerged swimmer that bites strikes from below
     if (this.sub && m.in.bite) { m.in.bite = false; this.lunge(); }
     const spd = Math.hypot(m.vx, m.vz); this.pitch = damp(this.pitch, (this.sub ? 0.3 : 0.16) + 0.08 * clamp(spd / (0.5 * R + 1), 0, 1), 4, dt);
-    m.speedMul = this.base * (this.sub ? 1.6 : 1.35);
+    this.speedK(this.sub ? 1.6 : 1.35);
     if (this.sub !== this.lastSub) { this.lastSub = this.sub; if (this.sub) this.gurgle(); else if (this.g.waterfx) this.g.waterfx.splash(m.x, m.z, R * 0.7, 0.5); }
     this.bubbles(dt);
     return true;
   }
-  leave(m) { if (this.on || this.sub || this.depthK > 0) { this.on = false; this.sub = false; m.subm = false; this.depthK = 0; this.lastSub = false; } this.pitch = damp(this.pitch, 0, 6, 1 / 30); m.speedMul = this.base; }
+  leave(m) { if (this.on || this.sub || this.depthK > 0) { this.on = false; this.sub = false; m.subm = false; this.depthK = 0; this.lastSub = false; } this.pitch = damp(this.pitch, 0, 6, 1 / 30); this.speedK(1); }
   /** burst up and forward out of the water */
   lunge(push = 1) {
     const m = this.m, R = m.R, g = this.g; if (this.lunging || this.lungeCd > 0 || !this.on || m.stun > 0 || m.intro > 0) return false;
@@ -167,10 +172,10 @@ export class UnderView {
 
 // ---------------------------------------------------------------------------------------------- dive input
 const BTN_CSS = `#swim-dive{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(210px * var(--s,1) + env(safe-area-inset-bottom));z-index:7;width:calc(64px * var(--sf,1));height:calc(64px * var(--sf,1));border-radius:50%;border:3px solid #23243a;background:#bfeaf0;color:#23243a;font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;display:none;touch-action:none;box-shadow:0 3px 0 #23243a}
-body.touch #swim-dive.show{display:block}body.cine #swim-dive{display:none!important}#swim-dive.on{background:#1f6f86;color:#e8fbff}`;
+body.touch.playing #swim-dive.show{display:block}body.cine #swim-dive{display:none!important}#swim-dive.on{background:#1f6f86;color:#e8fbff}`;
 export class DiveInput {
-  constructor(g, sw) {
-    this.g = g; this.sw = sw; this.padWas = false; this.kd = (e) => { if (e.code !== 'KeyC' || e.repeat) return; if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return; this.press(); };
+  constructor(g, sw, o = {}) {
+    this.g = g; this.sw = sw; this.padWas = false; this.tooBig = o.tooBig || null;   /* o.tooBig(): SwimSys, true when no water in this world is deep enough to hide the hero */ this.kd = (e) => { if (e.code !== 'KeyC' || e.repeat) return; if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return; this.press(); };
     if (typeof window !== 'undefined') window.addEventListener('keydown', this.kd);
     if (typeof document !== 'undefined') {
       if (!document.getElementById('swim-css')) { const s = document.createElement('style'); s.id = 'swim-css'; s.textContent = BTN_CSS; document.head.appendChild(s); }
@@ -179,11 +184,69 @@ export class DiveInput {
     }
   }
   ok() { const g = this.g, P = g.player; return g.state === 'play' && !g.paused && P && P.alive && P.swim === this.sw && !(g.cine && g.cine.active); }
-  press() { if (!this.ok()) return; const on = this.sw.toggle(); if (on && !this.sw.on) this.toast('Too shallow to dive: swim further out'); if (typeof window !== 'undefined' && window.dmHaptic) try { window.dmHaptic('tick'); } catch (e) { /* none */ } }
+  press() {
+    if (!this.ok()) return; const s = this.sw, m = s.m;
+    if (!s.dive && this.tooBig && this.tooBig()) { const h = this.g.hud; if (h && h.toast) h.toast('TOO BIG TO DIVE', 'No sea in this world is deep enough to hide you now: you wade', 'warn'); else this.toast('Too big to dive: no sea here is deep enough'); return; }
+    const on = s.toggle(); if (on && !s.on) this.toast('Too shallow to dive: swim further out'); else if (on && this.tooBig && !s.canHide(m.R, m.groundY)) this.toast('Too shallow to hide here: swim out to deeper water'); if (typeof window !== 'undefined' && window.dmHaptic) try { window.dmHaptic('tick'); } catch (e) { /* none */ } }
   toast(t) { const h = this.g.hud; if (h && h.feed) h.feed(t); }
   tick() {
     const p = this.g.pad, dn = !!(p && p.on && (p.down(13) || p.down(10))); if (dn && !this.padWas) this.press(); this.padWas = dn;   /* pad: D-pad down or a left-stick click */
     if (this.btn) { const s = this.sw; this.btn.classList.toggle('show', !!s.on || s.dive); this.btn.classList.toggle('on', !!s.dive); const t = s.dive ? 'RISE' : 'DIVE'; if (this.btn.textContent !== t) this.btn.textContent = t; }
   }
   dispose() { if (typeof window !== 'undefined') window.removeEventListener('keydown', this.kd); if (this.btn) { this.btn.removeEventListener('pointerdown', this.bd); this.btn.classList.remove('show', 'on'); } }
+}
+
+// ---------------------------------------------------------------------------------------------- every mode: SwimSys
+/** deepest water of a world (local units), and the biggest radius that can still get its head under there (Swimmer.canHide: depth > ~1.52 R) */
+export const deepestOf = (w) => (w && w.deepest ? w.deepest() : 0);
+export const HIDE_K = 1.55;
+const keyHint = () => { const b = typeof document !== 'undefined' ? document.body.classList : null; return b && b.contains('touch') ? ['Tap DIVE', 'DIVE'] : b && b.contains('pad') ? ['D-pad down (or click the left stick)', 'D-pad down'] : ['Press C', 'C']; };
+/**
+ * Swimming in every mode (Game.begin makes one, Game.step ticks it before the monsters move, Game.resetSession disposes it). Gives every monster a Swimmer (the people
+ * of Survival excepted), the hero the dive input (C, D-pad down or a left-stick click, the DIVE thumb button) and the view under the surface, rebuilt when a tier swap
+ * brings a new world (none in the space tiers). Chapter 7 (cfg.deep) has its own (js/story_deep.js): this one then does nothing.
+ */
+export class SwimSys {
+  constructor(g) {
+    this.g = g; this.off = !!((g.cfg && g.cfg.deep) || (g.story && g.story.deep)); this.list = []; this.view = null; this.input = null; this.w = null; this.warmed = false; this.ensT = 0;
+    this.hint = { deep: false, sub: false, big: null }; this.deep = 0; this.pSw = null;
+    if (!this.off) this.ensure();
+  }
+  /** a Swimmer for every monster that has none */
+  ensure() {
+    const g = this.g; for (const m of g.monsters) { if (m.swim || m.human || !m.alive) continue; this.list.push(new Swimmer(m, g, { player: m === g.player, mul: true })); }
+    const P = g.player, ps = P && P.swim;
+    if (ps && ps !== this.pSw) { if (this.input) this.input.dispose(); this.pSw = ps; this.input = new DiveInput(g, ps, { tooBig: () => this.tooBig(P) }); }
+  }
+  seaOK(w) { return !!w && w.mode !== 'space' && w.hasSea !== false; }
+  /** no water in this world is deep enough to get the head of monster m under */
+  tooBig(m) { return !m || this.deep < HIDE_K * m.R; }
+  /** the biggest radius that can still hide in this world */
+  hideR() { return this.deep / HIDE_K; }
+  tick(dt) {
+    const g = this.g; if (this.off) return;
+    if (g.story && g.story.deep) { this.dispose(); this.off = true; return; }   /* chapter 7 took over */
+    if (g.state !== 'play') { if (this.input && this.input.btn) this.input.btn.classList.remove('show'); return; }
+    this.ensT -= dt; if (this.ensT <= 0) { this.ensT = 0.5; this.ensure(); }
+    // a new world (start, tier swap): the deepest water, and the view under the surface (rebuilt: it hooks the world's fog)
+    if (this.w !== g.world) {
+      this.w = g.world; this.deep = deepestOf(g.world); this.hint.big = null;
+      if (this.view) { this.view.dispose(); this.view = null; }
+      if (this.seaOK(g.world)) { this.view = new UnderView(g, { night: g.world.moodKey === 'night' }); if (!this.warmed) { this.warmed = true; this.view.warm(); } }   /* the ceiling's program is compiled once; a rebuilt view reuses it */
+    }
+    if (this.view) this.view.tick(dt); if (this.input) this.input.tick(dt);
+    this.hints();
+  }
+  /** the first time the hero is in water deep enough to dive; the first time it is hidden; the day it outgrows the deepest sea of its world */
+  hints() {
+    const g = this.g, P = g.player, s = P && P.swim, h = g.hud; if (!s || !P.alive || !h || !h.toast || (g.cine && g.cine.active) || (g.scale && g.scale.cin)) return;
+    const can = s.on && !this.tooBig(P) && s.canHide(P.R, P.groundY);
+    if (can && !this.hint.deep && !s.dive) { this.hint.deep = true; const [k] = keyHint(); h.toast('DEEP WATER', `${k} to dive. Under the surface nothing can see you`, 'tier'); }
+    if (s.sub && !this.hint.sub) { this.hint.sub = true; h.toast('HIDDEN', 'People, the army and the other monsters lose you. Bite to burst out', 'tier'); }
+    if (this.seaOK(g.world) && this.deep > 0) { const big = this.tooBig(P); if (this.hint.big === null) this.hint.big = big; else if (big && !this.hint.big) { this.hint.big = true; if (h.feed) h.feed('You have outgrown the deepest sea of this world: no more hiding under water'); } }
+  }
+  dispose() {
+    for (const s of this.list) s.dispose(); this.list = [];
+    if (this.view) { this.view.dispose(); this.view = null; } if (this.input) { this.input.dispose(); this.input = null; } this.pSw = null;
+  }
 }

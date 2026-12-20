@@ -101,7 +101,7 @@ export class Monster {
   get minSize() { return EAT_MIN * this.R; }
   speed() {
     let s = baseSpeed(this.R);
-    s *= this.speedMul;
+    s *= this.speedMul * (this.swimK || 1);   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
     if (this.dashT > 0) s *= 2.0 + 0.25 * Math.max(0, this.lvl.dash - 1);
     if (this.wading > 0) s *= 1 - (0.2 + 0.18 * skR(this.R)) * this.wading;   // ---- SMALL START ---- a hatchling wades almost as fast as it walks (a fish swims ~0.9 m/s)
     if (this.breathOn) s *= 0.7;
