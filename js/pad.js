@@ -93,8 +93,9 @@ export class Pad {
     if (this.hit(B.B)) {
       if (root.id === 'help') root.classList.add('hidden');
       else if (root.id === 'pause') { const r = document.getElementById('p-resume'); if (r) r.click(); }
+      else if (root.id === 'menu') { const bk = root.querySelector('.mn-view:not(.hidden) .mn-back'); if (bk) bk.click(); }   /* the title screen: B goes back one view */
     }
-    if (root.id === 'menu' && this.hit(B.START)) { const s = document.getElementById('m-start'); if (s) s.click(); }
+    if (root.id === 'menu' && this.hit(B.START)) { const s = document.getElementById('m-start'); if (s && !s.closest('.hidden')) s.click(); else if (f) f.click(); }   /* Start begins the hunt once its setup is showing; before that it picks like A */
   }
   focus(el) { if (!el) return; try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} }
   nearest(f, items, d) {

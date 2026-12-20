@@ -7,16 +7,17 @@ import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
 import { Net, connect, newCode, cleanCode } from './net.js';
 import { setUnits, ulen } from './units.js';
+import { MenuDeep } from './menu_deep.js';   /* the title screen's backdrop: DEEPMAW under its own sea */
 import { installCheats } from './cheats.js';   /* beta: cheat panel in the pause menu */   /* the Units setting */
 
 const $ = (id) => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const TIPS = [
   'Eat things smaller than you. Things much bigger will block your path.',
-  'Eating life unlocks Atomic Breath — press Q, stand your ground while it charges, and the beam ends in an atomic explosion.',
+  'Eating life unlocks Atomic Breath. Press Q and hold still while it charges; the beam ends in an atomic explosion.',
   'Smash through the lowest floors and the whole tower above collapses.',
-  'Grow to 1.3× your rival\'s size, touch it, and swallow it whole.',
-  'Energy unlocks the Heat Ray — hold F to burn buildings and rivals.',
+  'Grow to 1.3 times your rival\'s size, then touch it to swallow it whole.',
+  'Energy unlocks the Heat Ray: hold F to burn buildings and rivals.',
   'While small you can walk through doors and eat the furniture inside.',
   'Bite your rival to steal its mass. Regeneration heals your wounds.',
   'Tanks and helicopters hit hard once you are big. Eat or burn them.',
@@ -39,6 +40,10 @@ let game; try { game = new Game($('c'), audio, hud); } catch (e) { const t = $('
 initMobile(game, audio, { params, isTouch: wantTouch, store });
 try { initBlackbox(game); } catch (e) { console.warn('blackbox', e); }
 game.setQuality(settings.q);
+// the title screen's backdrop (js/menu_deep.js): it takes over the title world's frame step while the menu is up and is taken down before any world is built
+const deep = new MenuDeep(game); window.__dmDeep = deep;
+{ const b0 = game.build; game.build = function (...a) { deep.leave(); return b0.apply(this, a); }; }
+game.stepAttract = (dt) => { if (deep.grp && deep.step(dt)) return; Game.prototype.stepAttract.call(game, dt); };
 let attractCfg = null, busy = false, firstStart = true;
 const save = () => store.set('dm_settings', settings);
 
@@ -51,7 +56,9 @@ async function toMenu() { { const so = document.getElementById('story-obj'); if 
   busy = true; hud.showHud(false); $('pause').classList.add('hidden'); $('end').classList.add('hidden'); showLoading(true); progress(0, 'Loading…');
   attractCfg = { mode: 'duel', seed: params.get('seed') ? +params.get('seed') : 1 + Math.floor(Math.random() * 999999), mood: 'sunset', size: 1, density: 1, timer: 480, military: true, startR: 1.1, growth: 1, hero: 'deepmaw', attract: true, rivals: [{ pal: 'gormaul', diff: 'normal' }] };
   try { await game.buildAttract(attractCfg, progress); } catch (e) { console.error(e); $('l-txt').textContent = 'Failed to build the world: ' + e.message; return; }
-  firstStart = true; $('menu').classList.remove('hidden'); showLoading(false); busy = false; menuMusic();
+  firstStart = true; menu.show('main', null, true); $('menu').classList.remove('hidden');   /* shown at once, under the loading screen (tests hide it right when the title world exists) */
+  try { await deep.enter(); } catch (e) { console.warn('menu deep', e); deep.leave(); }   /* the underwater backdrop, compiled while the loading screen is still up */
+  showLoading(false); busy = false; menuMusic();
   if (params.get('auto')) startGame(menu.cfg());
 }
 const menu = new Menu((cfg) => startGame(cfg));
@@ -63,6 +70,7 @@ async function startGame(cfg) {
   if (busy) return; busy = true; audio.init(); audio.resume(); audio.play('ui', null, null, 0.8); if (audio.menuMusic) audio.menuMusic(false);
   audio.stopMusic(); // SOCIAL: 'Play again' / pause-Restart: the old score fades out as loading starts (begin() starts a fresh one; no-op when no music is playing)
   if (firstStart && attractCfg && !cfg.seedSet) { /* reuse the already-built title world when the settings match */ const same = cfg.mood === attractCfg.mood && cfg.size === attractCfg.size && cfg.density === attractCfg.density; if (same && !($('seed') && $('seed').value.trim())) cfg.seed = attractCfg.seed; }
+  if (deep.on && game.state === 'attract' && !$('menu').classList.contains('hidden')) { $('menu').classList.add('hidden'); try { await deep.surge(); } catch (e) { console.warn('menu deep', e); } }   /* DEEPMAW rises toward the light, then the loading screen */
   firstStart = false; $('menu').classList.add('hidden'); $('end').classList.add('hidden'); showLoading(true); progress(0, 'Loading…');
   // ---- SCALE ---- ?tier=N starts in that tier's world (QA / shortcuts), ?reach=city|planet|cosmos overrides the menu's "World scale"
   { const t = params.get('tier'), r = params.get('reach'); if (t !== null && t !== '' && !cfg.startTier) cfg.startTier = Math.max(0, Math.min(5, +t | 0)); if (r && ['city', 'planet', 'cosmos'].includes(r)) cfg.reach = r; }
