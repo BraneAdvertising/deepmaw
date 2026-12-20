@@ -30,32 +30,12 @@ export const ICON = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Logo: seven chunky letters as polygons on a 100-unit cap height. M is a fang, A a tooth, W the lower jaw, D carries the eye.
-const L = {
-  D: [70, 'M0 0H46L70 22V78L46 100H0ZM24 23V77H38L46 69V31L38 23Z'],
-  E: [66, 'M0 0H66L59 22H24V39H56L50 61H24V78H59L66 100H0Z'],
-  P: [70, 'M0 0H48L70 20V47L48 67H24V100H0ZM24 22V45H39L46 38V29L39 22Z'],
-  M: [92, 'M0 0H24L46 38 68 0H92V100H68V46L46 84 24 46V100H0Z'],
-  A: [86, 'M27 0H59L86 100H61L55 77H31L25 100H0ZM43 24 36 55H50Z'],
-  W: [104, 'M0 0H25L31 58 45 16H59L73 58 79 0H104L89 100H64L52 62 40 100H15Z'],
-};
-function logoPaths(word, gap = 7) { let x = 0, d = ''; const parts = []; for (const ch of word) { const [w, p] = L[ch]; parts.push(`<path transform="translate(${x} 0)" d="${p}"/>`); x += w + gap; } return { w: x - gap, d: parts.join('') }; }
+// Logo
 let logoN = 0;
-/** the DEEPMAW wordmark as a self-contained SVG (own gradient ids, so several can live on one page) */
+/** the DEEPMAW wordmark (direction A "The Lure", the same markup as #menu / #loading in index.html; tools/logo/logos.py draws it) as a self-contained SVG with its own gradient id */
 export function logoSVG() {
-  const id = 'lg' + (++logoN), { w, d } = logoPaths('DEEPMAW');
-  return `<svg class="logo-svg" viewBox="-14 -22 ${w + 40} 150" role="img" aria-label="DEEPMAW">
-<defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset=".42" stop-color="var(--lg1,#9ff7ff)"/><stop offset=".78" stop-color="var(--lg2,#17a6c4)"/><stop offset="1" stop-color="var(--lg3,#0a5a78)"/></linearGradient>
-<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="${id}c"><g>${d}</g></clipPath></defs>
-<g transform="skewX(-9)">
-<g transform="translate(7 10)" fill="#020507" opacity=".9" stroke="#020507" stroke-width="16" stroke-linejoin="miter">${d}</g>
-<g fill="#06131b" stroke="#06131b" stroke-width="16" stroke-linejoin="miter">${d}</g>
-<g fill="url(#${id}a)" stroke="var(--lg0,#eaffff)" stroke-width="2.500" stroke-linejoin="miter">${d}</g>
-<g clip-path="url(#${id}c)"><path d="M-20 60H${w + 20}V110H-20Z" fill="#00121c" opacity=".28"/><path class="logo-shine" d="M-80 -10H-30L-70 110H-120Z" fill="url(#${id}b)"/>
-<g stroke="#06131b" stroke-width="5.500" stroke-linecap="round" opacity=".92"><path d="M182 -6 150 104"/><path d="M204 -6 172 104"/><path d="M226 -6 194 104"/></g></g>
-<g transform="translate(35 50)"><ellipse rx="9.500" ry="14" fill="var(--lg1,#9ff7ff)"/><ellipse rx="2.600" ry="11.500" fill="#020507"/><ellipse class="logo-eye" rx="9.500" ry="14" fill="none" stroke="#fff" stroke-width="1.500" opacity=".8"/></g>
-</g></svg>`;
+  const id = 'lgw' + (++logoN);
+  return `<svg class="logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="-10 -64 554 174" role="img" aria-label="DEEPMAW"><defs><radialGradient id="${id}"><stop offset="0" stop-color="#f2feff"/><stop offset=".16" stop-color="#bff7ff"/><stop offset=".32" stop-color="#56e3ff" stop-opacity=".55"/><stop offset=".62" stop-color="#1aa8cc" stop-opacity=".16"/><stop offset="1" stop-color="#0a6f8c" stop-opacity="0"/></radialGradient></defs><g fill="#ece5d3" fill-rule="evenodd"><path transform="translate(0.00 0.00) scale(1)" d="M0 0H38C56 0 66 11 66 30V70C66 89 56 100 38 100H0ZM25 22H34C39 22 41 25 41 31V69C41 75 39 78 34 78H25Z"/><path transform="translate(73.00 0.00) scale(1)" d="M0 0H52V22H25V39H47V60H25V78H52V100H0Z"/><path transform="translate(132.00 0.00) scale(1)" d="M0 0H52V22H25V39H47V60H25V78H52V100H0Z"/><path transform="translate(191.00 0.00) scale(1)" d="M0 0H38C55 0 62 10 62 28V36C62 54 55 64 38 64H25V100H0ZM25 21H34C38 21 39 24 39 28V36C39 40 38 43 34 43H25Z"/><path transform="translate(260.00 0.00) scale(1)" d="M0 0H28L44 50L60 0H88V100H64V46L52 84H36L24 46V100H0Z"/><path transform="translate(355.00 0.00) scale(1)" d="M20 0H52L72 100H48L45 82H27L24 100H0ZM30 62H42L36 30Z"/><path transform="translate(434.00 0.00) scale(1)" d="M0 0H24L31 54L40 0H60L69 54L76 0H100L84 100H60L50 50L40 100H16Z"/></g><g class="lure"><path d="M272.0 0C270.0 -40 244.0 -64 224.0 -54C222.0 -52 222.0 -48 222.0 -30" fill="none" stroke="#ece5d3" stroke-width="2.6" stroke-linecap="round" opacity=".62"/><circle class="lure-halo" cx="222.0" cy="-24" r="27" fill="url(#${id})"/><circle cx="222.0" cy="-24" r="6.2" fill="#effdff"/></g></svg>`;
 }
 
 // ---------------------------------------------------------------------------------------------
