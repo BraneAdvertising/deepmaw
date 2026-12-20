@@ -217,6 +217,12 @@ function frameGeo(H, h) {
 }
 /** the sea floor the WATER is drawn with: the island's own heights near its shore, falling away to an abyss toward the edge of the island's grid (round, so no grid outline
  *  shows when a far bigger monster looks down on it). The floor monsters walk on is unchanged. d: distance from the island's centre, E: half size of its grid. */
+// ---- DEEP SEA ---- the city's sea floor, s metres off the shore: the beach and the surf as before (5 m deep 50 m out, 46 m at 200 m), a shelf to 69 m at 250 m out, then
+// the slope (steep: the whole island is a kilometre across, a real slope would not fit) down to SEA_DMAX. A monster can hide under the surface where the water is
+// about 1.5 times its radius deep (js/swim.js), so even the biggest city monster (R 120) finds water deep enough ~350 m off the beach. The colours of the sea
+// only see the first ~25 m of depth (world.js WATER_FRAG), so the deeper floor changes nothing on screen.
+export const SHELF_S = 250, SEA_DMAX = 600;
+export const seaDepth = (s) => (s <= SHELF_S ? 0.05 * s + 0.0009 * s * s : Math.min(SEA_DMAX, 68.75 + 0.5 * (s - SHELF_S) + 0.006 * (s - SHELF_S) * (s - SHELF_S)));
 export const abyss = (h, d, E, t0 = 0.6) => { if (h >= 0) return h; const t = (d / E - t0) / (0.98 - t0); if (t <= 0) return h; const u = t > 1 ? 1 : t; return Math.max(-30000, h * (1 + 500 * u * u * u)); };
 let _islDummy = null;
 const islDummy = () => { if (!_islDummy) { _islDummy = new THREE.DataArrayTexture(new Uint16Array([THREE.DataUtils.toHalfFloat(-60)]), 1, 1, 1); _islDummy.format = THREE.RedFormat; _islDummy.type = THREE.HalfFloatType; _islDummy.minFilter = _islDummy.magFilter = THREE.LinearFilter; _islDummy.needsUpdate = true; } return _islDummy; };
@@ -244,7 +250,7 @@ export class World {
   harbourW(th) { let a = Math.abs(th - this.hth) % TAU; if (a > Math.PI) a = TAU - a; return 1 - smoothstep(0.14, 0.3, a); }   // ---- CITY ---- 1 inside the harbour valley, 0 outside
   rawHeight(x, z, crIn) {                        // crIn: optional precomputed coastR(atan2(z, x)) (buildHeightsGen interpolates a table: the 3-octave noise in coastR was ~40 % of the grid cost)  ---- CITY ----
     const d = Math.hypot(x, z), th = Math.atan2(z, x), cr = crIn !== undefined ? crIn : this.coastR(th), u = cr - d;
-    if (u < 0) { const s = -u; return -Math.min(80, 0.05 * s + 0.0009 * s * s); }
+    if (u < 0) return -seaDepth(-u);   /* ---- DEEP SEA ---- */
     const t = d / cr, hw = this.harbourW(th), ramp = 90 - 74 * hw;   // ---- CITY ---- shore ramp 90 m, in the harbour valley 16 m (a quay-like drop)
     let h = PLAT * smoothstep(0, ramp, u) - 0.0;
     if (u < 90) h = PLAT * smoothstep(0, ramp, u) * (0.96 + 0.04) + 0.15 * this.noise.fbm(x * 0.05, z * 0.05, 2) * smoothstep(0, 30, u);
@@ -272,13 +278,15 @@ export class World {
   heightAt(x, z) {
     const E = this.E, N = this.N, cs = this.cs;
     let fx = (x + E) / cs, fz = (z + E) / cs;
-    if (fx < 0 || fz < 0 || fx >= N - 1 || fz >= N - 1) return -60;
+    if (fx < 0 || fz < 0 || fx >= N - 1 || fz >= N - 1) return -SEA_DMAX;   /* ---- DEEP SEA ---- off the grid: the open sea */
     const i = fx | 0, j = fz | 0; fx -= i; fz -= j; const g = this.hg, k = j * N + i;
     return (g[k] * (1 - fx) + g[k + 1] * fx) * (1 - fz) + (g[k + N] * (1 - fx) + g[k + N + 1] * fx) * fz;
   }
   slopeAt(x, z) { const e = 2; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
   inlandDist(x, z) { return this.coastR(Math.atan2(z, x)) - Math.hypot(x, z); }
   isLand(x, z) { return this.heightAt(x, z) > 0.3; }
+  /** ---- DEEP SEA ---- depth of the deepest water in this world (local units; js/swim.js: how big a monster can still hide under the surface) */
+  deepest() { if (this._deep === undefined && this.hg) { let m = 0; const g = this.hg; for (let i = 0; i < g.length; i++) if (g[i] < m) m = g[i]; this._deep = -m; } return this._deep || 0; }
 
   // ---------- visuals ----------
   build(scene, renderer) { for (const _ of this.buildGen(scene, renderer)); }

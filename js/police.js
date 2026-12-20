@@ -258,7 +258,7 @@ export class Police {
   /** can this officer see the hero? (cone, range, line past the buildings, the sea hides a diver) */
   look(cop) {
     const P = this.g.player, e = cop.e; if (!P || !P.alive || !e) return false;
-    const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz) || 0.01; if (P.inWater && (P.wading || 0) > 0.55) return false;
+    const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz) || 0.01; if (P.subm || (P.inWater && (P.wading || 0) > 0.55)) return false;   /* SWIM: a diver is unseen */
     const ang = Math.abs(angD(e.yaw + (cop.h.torso.rotation.y || 0), Math.atan2(dx, dz))), torch = this.night && cop.h.torch.visible && ang < K.torchCone;
     const mv = Math.hypot(P.vx || 0, P.vz || 0), rng = (torch ? K.sightTorch : this.night ? K.sightNight : K.sightDay) * (0.75 + 0.33 * P.R) * (mv > 4 ? 1.2 : mv < 0.4 ? 0.8 : 1);
     if (d > rng || (ang > K.fov && d > 2.5 + P.R)) return false;

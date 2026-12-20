@@ -21,6 +21,7 @@ export class Brain {
     this.m = m; this.G = game; this.d = DIFF[diff] || DIFF.normal; this.mode = 'forage'; this.goal = null; this.t = Math.random() * 0.4; this.goalT = 0; this.tgt = null; this.rival = null;
     m.speedMul = this.d.speed; m.growth = this.d.growth; this.elig = []; this.eligTier = -99; this.wander = Math.random() * 6; this.stuckT = 0; this.lastPos = { x: m.x, z: m.z }; this.catchT = 0; this.act = 0;
     this.bl = new Map(); this.unT = 0; this.unDir = 0; // goal blacklist (object -> expiry in G.t) and "get unstuck" steering state
+    this.mem = new Map(); this.foe = null; this.hideT = 0; this.searchT = 0; this.sOrb = Math.random() * 6.283;   /* SWIM: where each monster was last seen (a diver is lost), the monster it last fought, hiding / searching clocks */
   }
   isBad(o) { const t = this.bl.get(o); return t !== undefined && t > this.G.t; }
   /** ---- SCALE ---- (tier worlds) true when a monster of this size cannot reach e vertically: its mouth window is [y - 0.6, y + 2.3 R] with y = max(ground, SEA - 0.72 R) at e's spot (see Monster.eatEntities).
@@ -108,6 +109,7 @@ export class Brain {
     const pvp = pvpOpen(G); // before the showdown rivals neither hunt, fear nor fight each other (monster-vs-monster damage is off)
     if (pvp) for (const o of G.monsters) {
       if (o === m || !o.alive || o.intro > 0 || o.human) continue; const dist = Math.hypot(o.x - m.x, o.z - m.z);   /* SURVIVAL: the person is prey only through survivalAI */
+      if (!this.perceive(o, dist)) continue;   /* SWIM: a monster with its head under the surface is unseen (felt only when it brushes past) */
       // ---- P1:combat ---- health changes the picture: a DOWNED rival my own size is prey (it can be swallowed right now); I am no prey for a monster that is itself on the ground
       const down = o.downed > 0.25;
       if (m.R >= (down ? CMB.downSwallow : SWALLOW) * o.R * 1.0) { if (dist < pd) { pd = dist; prey = o; } } else if (o.R >= SWALLOW * m.R * 0.97 && !down) { if (dist < td) { td = dist; threat = o; } } else if (dist < rd) { rd = dist; rival = o; }
@@ -133,7 +135,42 @@ export class Brain {
     } else if (rival && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R) && m.massTarget > m.startMass * 1.3 && this.fightOk(press)) {
       if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightLen = 5 + Math.random() * 4; }
       this.mode = 'fight'; this.rival = rival; this.goal = { x: rival.x, z: rival.z, kind: 'fight' }; this.goalT = 2; this.combat(rival, rd);
+    } else if (this.searchOk()) {
+      // SWIM: the monster it was fighting dived out of sight: it goes to where it last saw it and circles there (under the water itself where it can)
+      const L = this.mem.get(this.foe); this.mode = 'search'; this.sOrb += 0.9; const r = 1.5 * m.R + 0.5 * this.foe.R, dl = Math.hypot(L.x - m.x, L.z - m.z);
+      this.goal = dl > 2.5 * m.R ? { x: L.x, z: L.z, kind: 'search' } : { x: L.x + Math.cos(this.sOrb) * r, z: L.z + Math.sin(this.sOrb) * r, kind: 'search' }; this.goalT = 2;
     } else { if (this.mode !== 'forage') { this.goal = null; this.goalT = 0; } this.mode = 'forage'; this.forageAbilities(); }
+    if (this.rival) this.foe = this.rival;
+    this.water();
+  }
+  /** SWIM: can this monster see o? Seen: its last position is remembered. A submerged monster is felt only within about a body length (js/swim.js m.subm). */
+  perceive(o, dist) {
+    if (o.subm && dist > 1.1 * (this.m.R + o.R)) return false;
+    let k = this.mem.get(o); if (!k) { k = { x: 0, z: 0, t: 0 }; this.mem.set(o, k); } k.x = o.x; k.z = o.z; k.t = this.G.t; return true;
+  }
+  /** SWIM: lost a fight partner under the water less than 12 s ago, and it is still alive and still hidden */
+  searchOk() {
+    const o = this.foe, L = o && this.mem.get(o); if (!L || !o.alive || !o.subm || this.G.t - L.t > 12 || !pvpOpen(this.G)) { if (this.mode === 'search') this.foe = null; return false; }
+    return this.mode === 'hunt' || this.mode === 'fight' || this.mode === 'search';
+  }
+  /** SWIM: the water as cover and as a hunting ground. Flee: dive where it is deep enough, else steer for deep water. Hunt / fight: stalk under the surface and burst
+   *  out at the rival (Swimmer.lunge). Search: lurk under the water. Foraging: back up to the surface (a hidden monster eats nothing) once the hiding time is over. */
+  water() {
+    const m = this.m, G = this.G, sw = m.swim; if (!sw || !sw.mul) return; const R = m.R, can = sw.on && sw.canHide(R, m.groundY), o = this.rival;
+    if (this.mode === 'flee') {
+      if (can) { sw.dive = true; this.hideT = G.t + 5 + Math.random() * 5; }
+      else if (this.goal && this.goal.kind === 'flee') {   /* steer for the nearest deep water that is not toward the threat */
+        const fx = this.goal.x, fz = this.goal.z, need = 1.6 * R; let bx = 0, bz = 0, bd = 1e9;
+        for (let i = 0; i < 8; i++) { const a = i * 0.785, dx = Math.sin(a), dz = Math.cos(a); if (dx * fx + dz * fz < -0.2) continue; for (const d of [3, 6, 10]) { if (G.world.heightAt(m.x + dx * d * R, m.z + dz * d * R) < -need) { if (d < bd) { bd = d; bx = dx; bz = dz; } break; } } }
+        if (bd < 1e9) { const nx = fx * 0.4 + bx * 0.6, nz = fz * 0.4 + bz * 0.6, l = Math.hypot(nx, nz) || 1; this.goal.x = nx / l; this.goal.z = nz / l; }
+      }
+    } else if ((this.mode === 'hunt' || this.mode === 'fight') && o) {
+      const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, face = (dx * Math.sin(m.yaw) + dz * Math.cos(m.yaw)) / d;
+      if (sw.sub && d < 2.8 * R + 0.8 * o.R && face > 0.5 && !(o.subm)) { if (sw.lunge(0.8)) this.hideT = 0; }   /* the ambush */
+      else if (can && d > 3.4 * R + o.R && this.d.aggr > 0.3) sw.dive = true;   /* the bolder ones close in unseen */
+      else if (!can) sw.dive = false;
+    } else if (this.mode === 'search') { sw.dive = can; }
+    else if (!(this.hideT > G.t)) sw.dive = false;
   }
   /** may this rival (keep) brawl? A hurt opponent is always pressed; otherwise a brawl lasts fightLen seconds, then the rival walks off and eats for 7-12 s. */
   fightOk(press) {

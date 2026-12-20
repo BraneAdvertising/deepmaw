@@ -141,7 +141,7 @@ export class MilSys {
   /** can this trooper see the hero? (cone, range, line past the buildings, a monster under water is hidden) */
   look(tr) {
     const g = this.g, P = g.player, e = tr.e; if (!P || !P.alive || !e) return false;
-    const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz) || 0.01; if (P.inWater && (P.wading || 0) > 0.6 && P.R < 7) return false;
+    const dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz) || 0.01; if (P.subm || (P.inWater && (P.wading || 0) > 0.6 && P.R < 7)) return false;   /* SWIM: a diver is unseen */
     const ang = Math.abs(angD(e.yaw + (tr.h.torso.rotation.y || 0), Math.atan2(dx, dz))), mv = Math.hypot(P.vx || 0, P.vz || 0);
     const rng = (55 + 9 * P.R) * (this.night ? 0.6 : 1) * (mv > 4 ? 1.15 : mv < 0.4 ? 0.85 : 1);
     if (d > rng || (ang > 1.25 && d > 4 + P.R)) return false;

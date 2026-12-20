@@ -121,7 +121,7 @@ export const T1 = {
         yield;
       }
     }
-    w.finishIsles(); w.nWild = wi;
+    yield* w.buildBathy(mob); w.finishIsles(); w.nWild = wi;   /* ---- DEEP SEA ---- */
   },
   /** islands eaten whole: their buildings go with them (credited to the world %, not to the eater a second time) */
   tierTick(game, dt, pack) {

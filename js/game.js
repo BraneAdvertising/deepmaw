@@ -31,6 +31,7 @@ import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
 import { prepKaiju } from './kaijuModel.js';   /* KAIJU */
 import { formOfR, pvpOpen } from './monster.js';
+import { SwimSys } from './swim.js';   /* SWIM: swimming and diving in every mode */
 import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';
 import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
@@ -301,6 +302,7 @@ export class Game {
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
   resetSession(cfg) { if (cfg && cfg.story) preloadVoice(this, cfg.story); /* STORY:voice */
+    if (this.swim) { this.swim.dispose(); this.swim = null; }   /* SWIM */
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)
     if (this.coop) { try { this.coop.dispose(); } catch (e) { console.error(e); } } this.coop = null;   /* co-op: js/coop.js attaches after the build */
@@ -332,7 +334,7 @@ export class Game {
   }
   // SOCIAL: feed the score the hero's stage (social.stage of R and tier) and the combat pressure; also called by begin() so a new game starts in ITS stage, never the previous game's
   pushScene() { const P = this.player; if (!P || !this.world) return; const sc = this._scene || (this._scene = { stage: 0, form: 0, tier: 0, danger: 0, mood: 'day' }), T = this.tier | 0; sc.stage = socialStage(P.R, T); sc.form = P.model.form | 0; sc.tier = T; sc.danger = dangerLevel(this); sc.mood = this.world.moodKey; this.audio.setScene(sc); }
-  begin() { if (this.audio.prep) this.audio.prep(this); this.svBeats = this.cfg && this.cfg.mode === 'survival' ? new SvBeats(this) : null; if (this.story) this.story.remove(); this.story = this.cfg && this.cfg.story ? new Story(this) : null; /* STORY (js/story.js): started at the end of begin() */ if (this.hud && this.hud.modeLabel) this.hud.modeLabel(this); /* STORY: chapter title in the HUD mode label */ if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); if (this.story) this.story.begin(); beginEntrances(this); /* ENTRANCE: after every start position is final */ }
+  begin() { if (this.audio.prep) this.audio.prep(this); this.svBeats = this.cfg && this.cfg.mode === 'survival' ? new SvBeats(this) : null; if (this.story) this.story.remove(); this.story = this.cfg && this.cfg.story ? new Story(this) : null; /* STORY (js/story.js): started at the end of begin() */ if (this.hud && this.hud.modeLabel) this.hud.modeLabel(this); /* STORY: chapter title in the HUD mode label */ if (this.audio.menuMusic) this.audio.menuMusic(false); this._pvpWas = undefined; this.state = 'play'; this.freshWorld = false; this.audio.stopMusic(); this.pushScene(); this.audio.startMusic(); this.fadeTarget = 1; this.fade = 0; this.attract = false; this.hud.showHud(true); this.t0 = performance.now(); this.paused = false; this.hud.showPause(false); if (this.story) this.story.begin(); beginEntrances(this); /* ENTRANCE: after every start position is final */ if (this.swim) this.swim.dispose(); this.swim = new SwimSys(this); /* SWIM: after Story.begin (chapter 7 brings its own) */ }
 
   // ------------------------------------------------------------------
   // hooks used by monsters / destruction
@@ -565,6 +567,7 @@ export class Game {
     if (this.scale.cin && P) { P.in.x = P.in.z = 0; P.in.breath = false; P.in.bite = false; } // ---- SCALE ---- input is locked while ascending
     if (this.cine && this.cine.active) this.cine.input(P); // ---- CINE ---- input is locked during a cut-scene (the scene may steer the hero)
     if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028, 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
+    if (this.swim) this.swim.tick(dt);   /* SWIM: swimmers, dive input, the view under the surface */
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
     // swallow animations

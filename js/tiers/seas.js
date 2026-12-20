@@ -197,7 +197,7 @@ function seaTier(n, F) {
         }
         w.nFeat = nf;
       }
-      w.finishIsles(); w.nLand = li; w.nTown = w.towns.length; w.nSeaCity = ci; w.nSmall = wi;
+      yield* w.buildBathy(mob); w.finishIsles(); w.nLand = li;   /* ---- DEEP SEA ---- */ w.nTown = w.towns.length; w.nSeaCity = ci; w.nSmall = wi;
     },
     /** islands eaten whole take what stands on them along (credited to the world %, not to the eater a second time) */
     tierTick(game, dt, pack) {
