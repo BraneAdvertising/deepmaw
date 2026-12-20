@@ -19,4 +19,5 @@ run seam    node seam.js
 run units   node units.js
 run cheats  node cheats.js
 run restart node restart_chunks.js
+run menu    node menu.js
 exit $fail
