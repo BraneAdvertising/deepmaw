@@ -41,9 +41,9 @@ const H = require('./h.js');
           P.x = spot.x; P.z = spot.z; P.y = SEA - 0.8 * R; P.vx = P.vz = 0; window.st(30);
           out.on = P.swim.on; out.hint = S.hint.deep;
           // the rival (bigger: the hero is its prey) sees the hero and hunts it
-          window.setR(R * 1.6, O); const ob = window.findNear(P.x, P.z, (h, x, z) => Math.hypot(x - P.x, z - P.z) > 5 * R, R, 40 * R); O.x = ob.x; O.z = ob.z; O.y = Math.max(W.heightAt(O.x, O.z), SEA - 0.8 * O.R); O.brain.t = 0; window.st(20);
+          window.setR(R * 1.6, O); const ob = window.findNear(P.x, P.z, (h, x, z) => Math.hypot(x - P.x, z - P.z) > 9 * R, R, 40 * R); O.x = ob.x; O.z = ob.z; O.y = Math.max(W.heightAt(O.x, O.z), SEA - 0.8 * O.R); O.brain.t = 0; window.st(20);
           out.huntBefore = O.brain.mode + ':' + (O.brain.rival === P);
-          S.input.press(); window.st(70); out.subm = P.subm; out.sAw = P.sAw; out.sMil = P.sMil; out.hostile = !!(g.ents.rxs && Array.from(g.ents.rxs.hostile).slice(0, g.ents.rxs.nh).includes(P));
+          S.input.press(); window.st(70); out.subm = P.subm; out.diveY = +(P.y / R).toFixed(2); out.sAw = P.sAw; out.sMil = P.sMil; out.hostile = !!(g.ents.rxs && Array.from(g.ents.rxs.hostile).slice(0, g.ents.rxs.nh).includes(P));
           // the hero slips away under the water to another deep spot; the rival must not follow it there
           const away = window.findNear(P.x, P.z, (h, x, z) => h < -need && Math.hypot(x - O.x, z - O.z) > 18 * R, R, 200 * R);
           if (away) { const lx = P.x, lz = P.z; P.x = away.x; P.z = away.z; window.st(90); if (!O.brain) { out.notes.push('rival lost its brain: alive ' + O.alive + ' dead ' + O.dead + ' R ' + O.R.toFixed(2) + ' hp ' + O.hp); } else out.after = O.brain.mode + ':' + (O.brain.rival === P); out.subm2 = P.subm; out.rivDist = +(Math.hypot(O.x - P.x, O.z - P.z) / R).toFixed(1); out.rivToLast = +(Math.hypot(O.x - lx, O.z - lz) / R).toFixed(1); }
