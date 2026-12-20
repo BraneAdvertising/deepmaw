@@ -314,6 +314,6 @@ export function chapterListHtml(sel) {
 /** menu, main build: "Continue" (the chapter you are on) and "New story" instead of the list */
 export function storyStartHtml(pick) {
   const has = hasProgress(), c = current(), row = (id, mark, title, sub) => `<button class="chap${pick === id ? ' on' : ''}" data-sm="${id}"><span class="n">${mark}</span><span>${title}<small>${sub}</small></span><span class="st"></span></button>`;
-  return '<div class="chaps">' + (has ? row('cont', '▶', 'CONTINUE', `Chapter ${c.n} · ${c.title}`) : '') + row('new', '★', 'NEW STORY', has ? 'From the beginning. This replaces your place in the story.' : 'From a speck in the surf to the end of everything.') + '</div>';
+  return '<div class="chaps">' + (has ? row('cont', '▶', 'CONTINUE', `Chapter ${c.n} · ${c.title}`) : '') + row('new', '★', 'NEW STORY', has ? 'Start again at chapter 1. Your saved place is lost.' : 'Start at chapter 1.') + '</div>';
 }
 export { CSS as STORY_CSS };

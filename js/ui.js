@@ -333,15 +333,22 @@ const SOLO_TIMERS = [[1200, '20:00'], [1620, '27:00'], [2400, '40:00'], [3600, '
 const REACH = [['city', 'Island only'], ['planet', 'To Earth'], ['cosmos', 'To the stars']]; // ---- SCALE ---- "World scale": how far the ladder goes
 const SIZES = [[0.75, 'Small'], [1, 'Medium'], [1.2, 'Large']];
 const DENS = [[0.7, 'Sparse'], [1, 'Normal'], [1.25, 'Dense']];
+// the title screen's lists (index.html #menu): HUNT holds the single-player modes, TOGETHER the online ones
+const HUNT = [['duel', 'Duel', 'One rival monster wakes on the far shore. Outgrow it and swallow it before it swallows you.'], ['solo', 'Feast', 'No rivals. Eat as much as you can, the island first, then the world, before the clock runs out.'], ['free', 'Free Play', 'Choose up to three rivals, their size and speed, the clock and how fast you grow.'], ['survival', 'Survival', 'You are a person in the street. Stay out of the monsters\' sight until the helicopter comes.']];
+const TOGETHER = [['duel', 'Online duel', 'Host a match. You and a friend each play a monster on the same island.'], ['coop', 'Survive together', 'Host a match. You both play people and pull each other up until the helicopter comes.'], ['join', 'Join a friend', 'Type the four-letter code your friend\'s game shows.']];
 
 export class Menu {
   constructor(onStart) {
     this.onStart = onStart; this.mode = 'duel'; this.root = $('menu'); this.free = { n: 2 }; this.surv = { n: 2 }; this.hero = 'deepmaw'; try { const h = localStorage.getItem('dm_hero'); if (h && HEROES.some((x) => x[0] === h)) this.hero = h; } catch (e) { /* private mode */ }
-    this.build(); this.select('duel');
+    this.view = 'main'; this.from = {}; this.build(); this.select('duel'); this.show('main', null, true);
   }
   build() {
-    $('modes').innerHTML = [['story', 'STORY', 'From a speck in the surf to the end of everything.'], ['duel', 'DUEL', 'Rise. Outgrow. Swallow the rival monster whole.'], ['solo', 'SOLO FEAST', 'Devour the world before the clock runs out.'], ['free', 'FREE PLAY', 'Up to 3 rival monsters. Your rules.'], ['survival', 'SURVIVAL', 'You are human. Outlast the monsters.'], ['online', 'ONLINE', 'Duel a friend, or survive together. Each on their own PC.']].map(([k, t, d]) => `<button class="mode" data-m="${k}"><i class="mi">${ICON[{ story: 'roar', duel: 'skull', solo: 'clock', free: 'bite', survival: 'person', online: 'skull' }[k]]}</i><b>${t}</b><span>${d}</span></button>`).join('');
-    $('modes').querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => { this.select(b.dataset.m); this.ui(); }));
+    $('modes').innerHTML = HUNT.map(([k, t, d]) => `<button class="mode" data-m="${k}" type="button"><b>${t}</b><span>${d}</span></button>`).join('');
+    $('modes-net').innerHTML = TOGETHER.map(([k, t, d]) => `<button class="mode" data-m="online" data-net="${k}" type="button"><b>${t}</b><span>${d}</span></button>`).join('');
+    this.root.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => { const n = b.dataset.net; if (n) { this.netRole = n === 'join' ? 'join' : 'host'; if (n !== 'join') this.ngame = n; } this.select(b.dataset.m); this.ui(); this.show('setup', b); }));
+    this.root.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { this.ui(); this.show(b.dataset.go, b); }));
+    this.root.querySelectorAll('.mn-back').forEach((b) => b.addEventListener('click', () => { this.ui(); this.back(); }));
+    document.addEventListener('keydown', (e) => this.key(e));
     this.root.addEventListener('input', (e) => { const t = e.target; if (t && t.type === 'range') { const b = $(t.id + 'v'); if (b) b.textContent = fmtX(t.value); } });
     this.root.addEventListener('click', (e) => { const chp = e.target.closest('.chap'); if (chp && chp.dataset.sm) { const had = document.activeElement === chp; this.storyPick = chp.dataset.sm; this.select('story'); this.ui(); if (had) { const nf = this.root.querySelector(`.chap[data-sm="${chp.dataset.sm}"]`); if (nf) nf.focus({ preventScroll: true }); } return; } /* main build: Continue / New story */ if (chp && !chp.disabled) { const had = document.activeElement === chp; this.storyCh = chp.dataset.ch; this.select('story'); this.ui(); if (had) { const nf = this.root.querySelector(`.chap[data-ch="${chp.dataset.ch}"]`); if (nf) nf.focus({ preventScroll: true }); } /* STORY:pad the list is re-rendered: keep pad / keyboard focus on the picked chapter */ return; } const b = e.target.closest('.seg button'); if (!b) return; const s = b.parentElement; s.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); this.ui(); if (s.dataset.name === 'n') { this.free.n = +b.dataset.v; this.renderFree(); } if (s.dataset.name === 'sn') { this.surv.n = +b.dataset.v; this.renderSurv(); } if (s.dataset.name === 'net') { this.netRole = b.dataset.v; this.select('online'); return; } if (s.dataset.name === 'ngame') { this.ngame = b.dataset.v; this.select('online'); if (this.onNet) this.onNet('game'); return; } if (s.dataset.name === 'look') { this.look = b.dataset.v; if (this.onNet) this.onNet('look'); }
       if (s.dataset.name === 'hero') { this.hero = b.dataset.v; if (this.onNet) this.onNet('hero'); try { localStorage.setItem('dm_hero', this.hero); } catch (e) { /* private mode */ } }
@@ -350,23 +357,61 @@ export class Menu {
   }
   ui() { if (window.__dm && window.__dm.audio) { window.__dm.audio.init(); window.__dm.audio.play('ui', null, null, 0.6); } }
   select(m) {
-    this.mode = m; this.timerTouched = false; $('modes').querySelectorAll('.mode').forEach((b) => b.classList.toggle('on', b.dataset.m === m)); const p = $('cfg');
+    this.mode = m; this.timerTouched = false; this.root.querySelectorAll('.mn-list .mode').forEach((b) => b.classList.toggle('on', b.dataset.m === m && (m !== 'online' || b.dataset.net === this.netKey()))); const p = $('cfg'); { const h = $('mn-setup-h'); if (h) h.textContent = m === 'online' ? (TOGETHER.find((x) => x[0] === this.netKey()) || TOGETHER[0])[1] : m === 'story' ? 'Story' : (HUNT.find((x) => x[0] === m) || HUNT[0])[1]; }
     if (m === 'online') { const host = (this.netRole || 'host') === 'host';
       p.innerHTML = field('Online', seg('net', [['host', 'Host a match'], ['join', 'Join a match']], host ? 'host' : 'join')) + (host
-        ? field('Match code', '<div id="net-code" class="netcode">\u2026</div><div class="hint">Give this code to your friend. They pick ONLINE, then Join a match.</div>') + '<div id="net-status" class="netstat"></div>' + field('Game', seg('ngame', [['duel', 'Duel'], ['coop', 'Survival co-op']], this.ngame === 'coop' ? 'coop' : 'duel')) + (this.ngame === 'coop' ? this.survHtml() + '<div class="hint">Co-op: you and your friend are both people. A crushing blow knocks you down instead of killing you: your friend holds E (pad X, touch REVIVE) next to you to pull you up. Being swallowed is final. When the clock runs out, a helicopter comes for you both.</div>' : field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Match length', seg('timer', TIMERS, 1200)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'))
+        ? field('Match code', '<div id="net-code" class="netcode">\u2026</div><div class="hint">Give this code to your friend. On their computer they open Together, then Join a friend.</div>') + '<div id="net-status" class="netstat"></div>' + field('Game', seg('ngame', [['duel', 'Duel'], ['coop', 'Survival co-op']], this.ngame === 'coop' ? 'coop' : 'duel')) + (this.ngame === 'coop' ? this.survHtml() + '<div class="hint">Co-op: you and your friend are both people. A crushing blow knocks you down instead of killing you: your friend holds E (pad X, touch REVIVE) next to you to pull you up. Being swallowed is final. When the clock runs out, a helicopter comes for you both.</div>' : field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Match length', seg('timer', TIMERS, 1200)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'))
         : field('Match code', '<input id="net-in" class="netin" placeholder="ABCD" maxlength="4" autocomplete="off" spellcheck="false">') + '<div id="net-status" class="netstat"></div>' + field('Your look (Survival co-op)', seg('look', [['hoodie', 'Hoodie'], ['jacket', 'Jacket'], ['hivis', 'Hi-vis'], ['suit', 'Office']], this.look || 'jacket')));
     }
-    else if (m === 'story') { if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = STORY_CSS; document.head.appendChild(s); } this.storyCh = this.storyCh || storyCurrent().id; if (BETA) p.innerHTML = field('Chapter', chapterListHtml(this.storyCh)) + '<div class="hint">You are DEEPMAW. Each chapter ends when you reach its size and goals. Beta preview: every chapter is open.</div>';
-      else { if (!storyHas() || !this.storyPick) this.storyPick = storyHas() ? 'cont' : 'new'; p.innerHTML = field('Story', storyStartHtml(this.storyPick)) + '<div class="hint">You are DEEPMAW. Each chapter ends when you reach its size and goals; finishing one opens the next.</div>'; } }
+    else if (m === 'story') { if (!document.getElementById('story-css')) { const s = document.createElement('style'); s.id = 'story-css'; s.textContent = STORY_CSS; document.head.appendChild(s); } this.storyCh = this.storyCh || storyCurrent().id; if (BETA) p.innerHTML = field('Chapter', chapterListHtml(this.storyCh)) + '<div class="hint">You play DEEPMAW. A chapter ends when you reach its size and finish its goals. Beta build: every chapter is open.</div>';
+      else { if (!storyHas() || !this.storyPick) this.storyPick = storyHas() ? 'cont' : 'new'; p.innerHTML = field('Story', storyStartHtml(this.storyPick)) + '<div class="hint">You play DEEPMAW. A chapter ends when you reach its size and finish its goals. Finishing a chapter opens the next one.</div>'; } }
     else if (m === 'duel') p.innerHTML = field('Rival', pseg('rival', RIVALS, 'random')) + field('Difficulty', seg('diff', DIFFS, 'normal')) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Match length', seg('timer', TIMERS, 3600)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">');
     else if (m === 'survival') p.innerHTML = this.survHtml() + '<div class="hint">The monsters grow and fight each other. They only come for you if they see you: keep buildings between you and them until the clock runs out. Shift sprints, Space jumps, click or Q dives, hold C to crouch out of sight (pad B).</div>';
     else if (m === 'solo') p.innerHTML = field('Time limit', seg('timer', SOLO_TIMERS, 5400)) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Island size', seg('size', SIZES, 1)) + field('City density', seg('dens', DENS, 1)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">');
     else { p.innerHTML = field('Rival monsters', seg('n', [[0, '0'], [1, '1'], [2, '2'], [3, '3']], this.free.n)) + '<div id="frivals"></div>' + field('Time limit', seg('timer', [[0, 'None'], [300, '5:00'], [480, '8:00'], [900, '15:00'], [1200, '20:00'], [1800, '30:00'], [2700, '45:00'], [3600, '60:00']], 1800)) + field('Time of day', seg('mood', MOODS, 'day')) + field('World scale', seg('reach', REACH, 'cosmos')) + field('Island size', seg('size', SIZES, 1)) + field('City density', seg('dens', DENS, 1)) + field('Starting size', seg('start', [[0.05, 'Mite'], [0.1, 'Hatchling'], [0.4, 'Small'], [1.1, 'Person'], [5, 'Huge']], 0.1)) + field('Your growth speed', rng('growth', 0.25, 4, 0.25, 1)) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'); this.renderFree(); }
     const coopHost = m === 'online' && (this.netRole || 'host') === 'host' && this.ngame === 'coop';   /* online co-op Survival: you are a person, not a monster */
     if (m !== 'survival' && m !== 'story' && !coopHost) p.insertAdjacentHTML('afterbegin', field('Your monster', pseg('hero', HEROES, this.hero))); else this.renderSurv();
-    const st = $('m-start'); if (st) st.textContent = m === 'story' ? (BETA ? `BEGIN CHAPTER ${storyChapter(this.storyCh).n}` : this.storyPick === 'new' ? 'BEGIN THE STORY' : `CONTINUE · CHAPTER ${storyCurrent().n}`) : m === 'survival' ? 'TRY TO SURVIVE' : m !== 'online' ? 'RISE FROM THE DEEP' : (this.netRole || 'host') === 'host' ? 'START MATCH' : 'JOIN MATCH';
+    const st = $('m-start'); if (st) st.textContent = m === 'story' ? (BETA ? `Start chapter ${storyChapter(this.storyCh).n}` : this.storyPick === 'new' ? (storyHas() ? 'Start over at chapter 1' : 'Start chapter 1') : `Continue chapter ${storyCurrent().n}`) : m !== 'online' ? ({ duel: 'Start duel', solo: 'Start feast', free: 'Start free play', survival: 'Start survival' })[m] || 'Start' : (this.netRole || 'host') === 'host' ? 'Start match' : 'Join match';
     if (this.onNet) this.onNet('mode');
     fillPortraits(p);
+  }
+  netKey() { return (this.netRole || 'host') === 'join' ? 'join' : this.ngame === 'coop' ? 'coop' : 'duel'; }
+  /** switch the visible view: main | hunt | together | settings | setup. `from` is the button that opened it (Back returns focus to it) */
+  show(v, from, quiet) {
+    const prev = this.view; if (v !== 'main' && from) this.from[v] = { el: from, view: prev };
+    this.view = v; this.root.dataset.view = v; this.root.querySelectorAll('.mn-view').forEach((el) => el.classList.toggle('hidden', el.dataset.v !== v));
+    if (v === 'main') this.storySub();
+    if (v === 'setup') { const sc = this.root.querySelector('.mn-scroll'); if (sc) sc.scrollTop = 0; }
+    if (!quiet) this.focusIn(v, from && from._back ? from : null);
+  }
+  back() {
+    if (this.view === 'main') return false; const f = this.from[this.view], to = this.view === 'setup' ? (f && f.view && f.view !== 'setup' ? f.view : 'main') : 'main';
+    const el = f && f.el; if (el) el._back = true; this.show(to, el || null); if (el) el._back = false; return true;
+  }
+  /** keyboard / pad focus: the item that opened the view when going back, else the first item of the view */
+  focusIn(v, el) {
+    if (this.root.classList.contains('hidden')) return; const view = this.root.querySelector(`.mn-view[data-v="${v}"]`); if (!view) return;
+    const first = (...q) => { for (const s of q) { const e = view.querySelector(s); if (e && !e.closest('.hidden')) return e; } return null; };   /* by priority, not document order: Back comes first in the markup */
+    const t = el && view.contains(el) ? el : v === 'setup' ? first('#cfg .on', '#cfg button', '#cfg input', '#m-start') : first('.mode.on', '.mn-item', '.mode', '.seg .on', 'input', 'button:not(.mn-back)', 'button');
+    if (t) try { t.focus({ preventScroll: true }); if (v === 'setup' && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' }); } catch (e) { /* not focusable */ }
+  }
+  /** keyboard on the title screen: arrows move between items (nearest on screen, the gamepad's rule), Esc / Backspace go back */
+  key(e) {
+    if (this.root.classList.contains('hidden')) return; const help = $('help'); if (help && !help.classList.contains('hidden')) return;
+    const t = e.target, typing = t && (t.tagName === 'INPUT' && t.type !== 'range' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA');
+    if (e.code === 'Escape' || (e.code === 'Backspace' && !typing)) { if (this.back()) { e.preventDefault(); this.ui(); } return; }
+    const d = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.code]; if (!d || typing || (t && t.type === 'range' && (d === 'l' || d === 'r'))) return;
+    const view = this.root.querySelector(`.mn-view[data-v="${this.view}"]`), pad = window.__dm && window.__dm.pad; if (!view) return; e.preventDefault();
+    const items = pad ? pad.items(view) : [...view.querySelectorAll('button, input')]; if (!items.length) return; const f = items.includes(document.activeElement) ? document.activeElement : null;
+    let n = !f ? items[0] : pad ? pad.nearest(f, items, d) : items[(items.indexOf(f) + (d === 'u' || d === 'l' ? items.length - 1 : 1)) % items.length];
+    if (n && f && pad && n.matches('.chap') && !f.matches('.chap')) { const on = items.find((x) => x.matches('.chap.on')); if (on) n = on; }
+    if (n) try { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); } catch (err) { /* not focusable */ }
+  }
+  /** STORY's line on the main list: where the story stands */
+  storySub() {
+    const el = $('mn-story-sub'); if (!el) return; const tc = (s) => String(s).toLowerCase().replace(/(^|\s|-)(\S)/g, (a, b, c) => b + c.toUpperCase()), n = STORY_CHAPTERS.length;
+    if (BETA) { el.textContent = `${n} chapters, all open in the beta`; return; }
+    const c = storyCurrent(); el.textContent = storyHas() ? `Continue chapter ${c.n}: ${tc(c.title)}` : `${n} chapters. Chapter 1: ${tc(STORY_CHAPTERS[0].title)}`;
   }
   survHtml() { return field('Monsters', seg('sn', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], this.surv.n)) + '<div id="srivals"></div>' + field('Survive for', seg('timer', [[180, '3:00'], [300, '5:00'], [480, '8:00'], [720, '12:00'], [1200, '20:00']], 300)) + field('Monster size at start', seg('msz', [[0.4, 'Small'], [1.2, 'Your size'], [3, 'Big'], [8, 'Huge']], 1.2)) + field('Monster growth', seg('mgr', [[1, 'Normal'], [2, 'Fast'], [4, 'Frenzy']], 2)) + field('Monsters are', seg('aggr', [[0.25, 'Wary'], [0.55, 'Hungry'], [0.9, 'Relentless']], 0.55)) + field('Your look', seg('look', [['hoodie', 'Hoodie'], ['jacket', 'Jacket'], ['hivis', 'Hi-vis'], ['suit', 'Office']], this.look || 'hoodie')) + field('Time of day', seg('mood', MOODS, 'sunset')) + field('Military', seg('mil', [[1, 'On'], [0, 'Off']], 1)) + field('Seed', '<input id="seed" placeholder="random" maxlength="9" inputmode="numeric">'); }   /* SURVIVAL settings (also the host's co-op settings in ONLINE) */
   renderSurv() {   /* SURVIVAL: one species picker per monster (choices survive a change of count) */
