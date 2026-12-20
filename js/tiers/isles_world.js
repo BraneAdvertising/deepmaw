@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TierWorld } from '../tierworld.js';
 import { ISL_MAX } from '../world.js';
 import { LAYER, killIsland } from './mini.js';
+import { bathyGen, bathyAt } from './bathy.js';   /* ---- DEEP SEA ---- */
 
 export class IslesWorld extends TierWorld {
   constructor(seed, def, opts = {}) {
@@ -26,7 +27,7 @@ export class IslesWorld extends TierWorld {
   heightAt(x, z) {
     if (this.gDirty !== false) this.buildGrid();
     const G = this.gN, E = this.gE, K = this.gK; let i = ((x + E) * K) | 0, j = ((z + E) * K) | 0; if (i < 0) i = 0; else if (i >= G) i = G - 1; if (j < 0) j = 0; else if (j >= G) j = G - 1;
-    const L = this.grid[j * G + i]; let h = this.sea0; if (L) for (let n = 0; n < L.length; n++) { const o = L[n]; if (o.dead) continue; const t = o.h(x, z); if (t > h) h = t; }
+    const L = this.grid[j * G + i]; let h = this.bathy ? bathyAt(this.bathy, x, z) : this.sea0;   /* ---- DEEP SEA ---- the floor between the islands (js/tiers/bathy.js) */ if (L) for (let n = 0; n < L.length; n++) { const o = L[n]; if (o.dead) continue; const t = o.h(x, z); if (t > h) h = t; }
     return h;
   }
   rawHeight(x, z) { return this.heightAt(x, z); }
@@ -38,6 +39,10 @@ export class IslesWorld extends TierWorld {
   *paintMacro() { /* no macro texture */ }
   *buildWaterGen(group) { this.noDepth = true; yield* super.buildWaterGen(group); group.add(this.isleGroup); }
 
+  /** ---- DEEP SEA ---- generator: the sea floor (open sea, trenches, every island's cone), once every island is placed. sea0 stays the depth the footprint wading rule
+   *  (water_fx.js wadeFloor) treats as 'fully in the sea'. */
+  *buildBathy(mobile) { this.bathy = null; const B = yield* bathyGen(this, mobile ? 192 : 320); this.bathy = B; this.maxDepth = B.deepest; }
+  deepest() { return this.maxDepth || -this.sea0; }
   addIsle(isl) { isl.slot = -1; this.gDirty = true; this.isles.push(isl); if (isl.group) this.isleGroup.add(isl.group); return isl; }
   /** after every island is placed: the layer texture (filled by updateLayers) and the coarse depth texture of the whole sea */
   finishIsles() {

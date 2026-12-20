@@ -17,6 +17,11 @@ import { RNG, TAU } from '../util.js';
 import { bendable } from '../bend.js';
 
 export const LAYER = 256;   // depth layer resolution per island
+// ---- DEEP SEA ---- under the water an island falls away like a volcano's flank: the beach and shelf as before (60 m deep 200 m out, in the island's own shape units), then on down
+// to ISLE_DMAX. Where a sea world's floor (js/tiers/bathy.js: the shelf, slope and basin round every island) is higher, that floor wins; near the edge of its grid an island
+// sinks smoothly out of the height lookup (EDGE0..1 of its half size) so the floor takes over without a step.
+export const ISLE_DMAX = 400;
+const EDGE0 = 0.9, EDGE_DROP = 2e4;
 const FLY = { heli: 1, jet: 1, fish: 1, jelly: 1, whale: 1, walker: 1, animal: 1, crab: 1 };
 const DECOR = { tree: 1, treeS: 1, pine: 1, palm: 1, bigrock: 1, windturbine: 1, watertower: 1, radiotower: 1, crane: 1 };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -265,7 +270,7 @@ export function placeIsland(isl, cx, cz, rot, k) {
   if (isl.group) { isl.group.position.set(cx, 0, cz); isl.group.rotation.y = rot; isl.group.scale.setScalar(k); isl.group.updateMatrixWorld(true); }
   isl.to = (mx, mz, out = {}) => { out.x = cx + k * (mx * c + mz * s); out.z = cz + k * (-mx * s + mz * c); return out; };
   isl.from = (x, z, out = {}) => { const dx = x - cx, dz = z - cz; out.x = (dx * c - dz * s) / k; out.z = (dx * s + dz * c) / k; return out; };
-  isl.h = (x, z) => { const dx = x - cx, dz = z - cz; if (dx > isl.ext || dx < -isl.ext || dz > isl.ext || dz < -isl.ext) return -1e9; const mx = (dx * c - dz * s) / k, mz = (dx * s + dz * c) / k; if (mx >= E || mx <= -E || mz >= E || mz <= -E) return -1e9; return w.heightAt(mx, mz) * k; };
+  isl.h = (x, z) => { const dx = x - cx, dz = z - cz; if (dx > isl.ext || dx < -isl.ext || dz > isl.ext || dz < -isl.ext) return -1e9; const mx = (dx * c - dz * s) / k, mz = (dx * s + dz * c) / k; if (mx >= E || mx <= -E || mz >= E || mz <= -E) return -1e9; const v = w.heightAt(mx, mz) * k, e = (mx > mz ? (mx > -mz ? mx : -mz) : (mz > -mx ? mz : -mx)) / E; if (e <= EDGE0) return v; const t = (e - EDGE0) / (1 - EDGE0); return v - (v + EDGE_DROP * k) * t * t * (3 - 2 * t); };   /* ---- DEEP SEA ---- the outer band sinks out of the lookup */
   // the height the sea is drawn with (see world.js abyss)
   isl.hw = (x, z) => { const dx = x - cx, dz = z - cz, mx = (dx * c - dz * s) / k, mz = (dx * s + dz * c) / k; if (mx >= E || mx <= -E || mz >= E || mz <= -E) return -1e9; return abyss(w.heightAt(mx, mz), Math.hypot(mx, mz), E, isl.wild ? 0.74 : 0.6) * k; };
   return isl;
@@ -321,13 +326,13 @@ export function wildData(seed, Rm, Noise, o = {}) {
     const x = -E + i * cs, z = -E + j * cs, ex = (x * ac + z * as) / (0.55 + 0.45 * ax), ez = (-x * as + z * ac) / ax, d = Math.hypot(ex, ez) * ax, th = Math.atan2(ez, ex);
     const cr = Rm * (0.86 + 0.46 * n.fbm(Math.cos(th) * 0.9 + 3.1 + o1, Math.sin(th) * 0.9 + 7.7, 3) + 0.1 * Math.sin(2 * th + p1) + 0.06 * Math.sin(5 * th + p2)), u = cr - d;
     let h;
-    if (u < 0) { const s = -u * f; h = -Math.min(60, 0.06 * s + 0.0012 * s * s); }
+    if (u < 0) { const s = -u * f; h = -Math.min(ISLE_DMAX, 0.06 * s + 0.0012 * s * s); }   /* ---- DEEP SEA ---- */
     else { const uu = u * f; h = 4.2 * Math.min(1, uu / 55) * (2 - Math.min(1, uu / 55)) + 0.5 * n.fbm(x * 0.02, z * 0.02, 2); const m = Math.max(0, Math.min(1, (uu - 70) / 260)); h += Hm * m * m * (3 - 2 * m) * (0.15 + 1.5 * Math.abs(n.fbm(x * 0.0045 * f + 40, z * 0.0045 * f + 40, 4))); }
     hg[j * N + i] = h;
   }
   const world = {
     seed, R0: Rm, E, N, cs, hg, noise: n,
-    heightAt(x, z) { const fx = (x + E) / cs, fz = (z + E) / cs; if (!(fx >= 0 && fz >= 0 && fx <= N - 1 && fz <= N - 1)) return -60; const i = Math.min(N - 2, fx | 0), j = Math.min(N - 2, fz | 0), a = fx - i, b = fz - j; return (hg[j * N + i] * (1 - a) + hg[j * N + i + 1] * a) * (1 - b) + (hg[(j + 1) * N + i] * (1 - a) + hg[(j + 1) * N + i + 1] * a) * b; },
+    heightAt(x, z) { const fx = (x + E) / cs, fz = (z + E) / cs; if (!(fx >= 0 && fz >= 0 && fx <= N - 1 && fz <= N - 1)) return -ISLE_DMAX; const i = Math.min(N - 2, fx | 0), j = Math.min(N - 2, fz | 0), a = fx - i, b = fz - j; return (hg[j * N + i] * (1 - a) + hg[j * N + i + 1] * a) * (1 - b) + (hg[(j + 1) * N + i] * (1 - a) + hg[(j + 1) * N + i + 1] * a) * b; },
   };
   return { seed, world, city: null, wild: true };
 }
@@ -345,7 +350,7 @@ export function landData(seed, Rv, Noise, o = {}) {
     const x = -E + i * cs, z = -E + j * cs, ex = (x * ac + z * as) / (0.55 + 0.45 * ax), ez = (-x * as + z * ac) / ax, d = Math.hypot(ex, ez) * ax, th = Math.atan2(ez, ex);
     const cr = Rv * (0.84 + 0.5 * n.fbm(Math.cos(th) * 1.1 + 3.1 + o1, Math.sin(th) * 1.1 + 7.7, 4) + 0.12 * Math.sin(2 * th + p1) + 0.07 * Math.sin(3 * th + p2)) + 0.05 * Rv * n.fbm(x * 6 / Rv + 11, z * 6 / Rv + 5, 3), u = cr - d;
     let h;
-    if (u < 0) { const s = -u * f; h = -Math.min(60, 0.06 * s + 0.0012 * s * s); }
+    if (u < 0) { const s = -u * f; h = -Math.min(ISLE_DMAX, 0.06 * s + 0.0012 * s * s); }   /* ---- DEEP SEA ---- */
     else {
       const uu = u * f, b = Math.min(1, uu / 45); h = 4.2 * b * (2 - b) + 1.6 * (0.5 + 0.5 * n.fbm(x * 0.012 * f, z * 0.012 * f, 2)) * b;
       const m = Math.max(0, Math.min(1, (uu - 55) / 230)), mask = Math.max(0, n.fbm(x * 0.0026 * f + 40, z * 0.0026 * f + 40, 3) * 1.6 + 0.25), rd = 1 - Math.abs(n.fbm(x * 0.0058 * f + 9, z * 0.0058 * f + 3, 4));
@@ -367,7 +372,7 @@ export function landData(seed, Rv, Noise, o = {}) {
   }
   const world = {
     seed, R0: Rv, E, N, cs, hg, noise: n, top,
-    heightAt(x, z) { const fx = (x + E) / cs, fz = (z + E) / cs; if (!(fx >= 0 && fz >= 0 && fx <= N - 1 && fz <= N - 1)) return -60; const i = Math.min(N - 2, fx | 0), j = Math.min(N - 2, fz | 0), a = fx - i, b = fz - j; return (hg[j * N + i] * (1 - a) + hg[j * N + i + 1] * a) * (1 - b) + (hg[(j + 1) * N + i] * (1 - a) + hg[(j + 1) * N + i + 1] * a) * b; },
+    heightAt(x, z) { const fx = (x + E) / cs, fz = (z + E) / cs; if (!(fx >= 0 && fz >= 0 && fx <= N - 1 && fz <= N - 1)) return -ISLE_DMAX; const i = Math.min(N - 2, fx | 0), j = Math.min(N - 2, fz | 0), a = fx - i, b = fz - j; return (hg[j * N + i] * (1 - a) + hg[j * N + i + 1] * a) * (1 - b) + (hg[(j + 1) * N + i] * (1 - a) + hg[(j + 1) * N + i + 1] * a) * b; },
   };
   return { seed, world, city: null, wild: true, big: true, sites, treeCap: 0, color: (nn, x, z, h, sl, c) => landColor(nn, x, z, h, sl, c, top) };
 }
