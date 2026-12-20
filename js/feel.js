@@ -44,7 +44,7 @@ export const TUNE = {
   capAbility: 8, capText: 7, capInfo: 6, // sliding 60 s window: ability toasts are held at 8 shown, 'YOU GROW' text waits at 7, low-priority info is dropped at 6 (evolution / swallow / showdown are never capped)
   abilityAfterBanner: 2.2,             // ability toasts wait this long after an evolution banner
   toastLife: 3.0, bannerLife: 2.6,
-  comboWin: 1.5, comboMin: 4, comboMilestones: [10, 25, 50, 100],
+  comboWin: 1.5, comboMin: Infinity, comboMilestones: [],   // the pickup counter and its milestone chords gave way to the feeding frenzy (js/combo.js); the pickup pitch ladder stays
   chainWin: 4.0, chainAt: [3, 7, 14, 24, 38, 60],   // rampage chain: weighted destruction events inside a 4 s window; the label steps up at these totals
   mouthful: 0.75, feast: 0.92,                    // a pickup this big relative to the widest thing the mouth takes gets the heavy treatment (kick, ring, label; feast: + hit-stop)
   flashGap: 1.4, popGap: 0.45,                      // min seconds between two impact frames / two label pops
