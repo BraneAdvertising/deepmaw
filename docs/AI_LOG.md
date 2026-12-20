@@ -200,3 +200,14 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Screenshots (coast and underwater, desktop and iphone-land, tiers 0-2; tier 3 desktop): scratchpad only, not in the repo.
 - Not verified: real phones and GPUs (bathy grid adds about 150 KB on phones, build time not measured precisely); online play (remote monsters get swimmers but the dive state is not sent over the network); by-ear check of the muffled sound; how often rivals dive in long real games (only scripted chases tested).
 - Open problems: water colour and depth textures saturate long before the new depths (visuals unchanged, deep water looks the same as before); eaten islands leave their underwater cone; seabed meshes still hidden below their old depth; under water the camera stays just under the surface (chapter 7's look) and tall spines of the big forms can poke through it; on a beach next to deep water the footprint wading rule can sink a monster to about -0.37 R (old behaviour).
+
+## 2026-12-20 — Round 23 merge: menu, frenzy combo, swim everywhere (owner's session)
+
+- Goal: owner's phase 1 (menu, logo, mode layout, combo) and phase 2 (swim/dive in every mode, realistic sea depths).
+- Merged h23/combo (849fc91), h23/menu (63edf5f), h23/swim (1e5bdaa) into main. Conflicts only in docs/AI_LOG.md and tools/test/run_all.sh (kept both sides).
+- Reviewed each helper's screenshots by eye. Combo HUD and end screen fine. Menu, setup screens, phone views and logo sheet fine. Swim: works, but a diving monster sits just under the surface with the camera at the waterline and big forms' spines break the surface; it does not yet read as swimming in the deep.
+- Tests after merging menu with combo: smoke errs [], menu PASS, mobile ERRS []; combo failed once on "AI hero reaches x2+ at every size [4,4,1]", then passed 3 reruns (random AI play, not a merge bug; the check is flaky).
+- Full run_all.sh on 1e5bdaa: exit 0, 18/18 PASS (smoke, combat, mobile, titans, world, duel, audio_leak, audio_stress, nuke, kaiju, kaiju_assets, seam, swim, units, cheats, restart, combo, menu).
+- Beta: combo (1797746147-46b1), menu (1797747296-3f89), swim (1797749112-b023). Main not promoted.
+- Not verified: anything on real GPUs/phones, sound by ear, a person playing the combo, online diving (dive state is not sent over the network).
+- Open: true dive depth (hold to sink, camera follows down, colour darkens with depth); water colour flat past tens of metres; eaten islands leave underwater cones; #help card still has old wording (dashes, a reference to another game); menu drone and title music not ducked; combo AI check is flaky.
