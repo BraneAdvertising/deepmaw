@@ -38,10 +38,10 @@ function shoot(g, m, k) {
   cam.up.copy(up); cam.near = Math.max(1e-4, d - span * 2.6); cam.far = d + span * 3.2; cam.lookAt(tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
 
   const prevRT = r.getRenderTarget(), prevA = r.getClearAlpha(), prevAuto = r.shadowMap.autoUpdate, prevNeeds = r.shadowMap.needsUpdate, bg = scene.background, envI = scene.environmentIntensity;
-  r.getClearColor(_col); const base = lights.map((l) => l.intensity); let ok = true;
+  r.getClearColor(_col); const base = lights.map((l) => l.intensity), lit = lights.map((l) => l.userData.dmBase ?? l.intensity), envL = scene.userData.dmEnv ?? envI; let ok = true;   /* the title screen's deep (js/menu_deep.js) dims the lights and keeps their full levels in userData: portraits are lit at full */
   try {
     scene.background = null; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
-    for (let i = 0; i < lights.length; i++) lights[i].intensity = base[i] * k; if (envI !== undefined) scene.environmentIntensity = envI * k;
+    for (let i = 0; i < lights.length; i++) lights[i].intensity = lit[i] * k; if (envI !== undefined) scene.environmentIntensity = envL * k;
     r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(true, true, true); r.render(scene, cam);
   } catch (e) { ok = false; }
   for (let i = 0; i < lights.length; i++) lights[i].intensity = base[i]; if (envI !== undefined) scene.environmentIntensity = envI;
