@@ -83,6 +83,21 @@ function limb(c, ri, side, hip, arm, w) {
   if (ri.quad) { const ua = B['upperarm_' + side]; if (ua) ua.rotation.set(-arm * D2R, 0, sg * D2R * 4, 'XYZ'); }
 }
 
+const SKY = [['spine_2', 0.1], ['chest', 0.2], ['neck_1', 0.26], ['neck_2', 0.22], ['head', 0.22]], _j = new THREE.Vector3(), _h2 = new THREE.Vector3(), _ax = new THREE.Vector3(), _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion();
+/** THE WINNER'S BEAM: back, neck and head bend back together until the open mouth points at the sky (k 0..1), whatever the pose under it. The angle is measured on the posed bones and shared
+ *  out, so it holds for every species, form and stance. M.sky: throat point and mouth axis in group space for the beam (js/endings.js SkyBeam) */
+function skyPose(c, M, k) {
+  const B = c.bones, a = c.side.anchor_mouth, hd = B.head, jb = B.jaw || hd, G = M.group; const o = M.sky || (M.sky = { p: new THREE.Vector3(), d: new THREE.Vector3(0, 1, 0), on: false }); if (!a || !hd) { o.on = false; return; }
+  const meas = () => { G.updateMatrixWorld(true); _inv.copy(G.matrixWorld).invert(); _j.setFromMatrixPosition(jb.matrixWorld).applyMatrix4(_inv); _h2.setFromMatrixPosition(a.matrixWorld).applyMatrix4(_inv); return Math.atan2(_h2.y - _j.y, _h2.z - _j.z); };
+  for (let pass = 0; pass < 2; pass++) {
+    const need = (SKYA - meas()) * k; if (Math.abs(need) < 1e-3) break;
+    for (const [n, w] of SKY) { const b = B[n]; if (!b) continue; b.parent.getWorldQuaternion(_q0); G.getWorldQuaternion(_q1); _ax.set(1, 0, 0).applyQuaternion(_q1).applyQuaternion(_q0.invert()); b.quaternion.premultiply(_q1.setFromAxisAngle(_ax, -need * w)); }
+    if (k < 0.999) break;
+  }
+  meas(); o.p.copy(_j).lerp(_h2, 0.45); o.d.copy(_h2).sub(_j); o.d.x = 0; o.d.normalize(); o.on = k > 0.02;
+}
+const SKYA = 88 * D2R;   /* the mouth's axis over the horizon */
+
 /** pose creature c (mounted in slot S on procedural model M) from the animation state st */
 export function poseKaiju(S, c, M, st, dt) {
   dt = Math.max(dt || 0, 1e-4); const B = c.bones, p = M.parts, ri = rig(c), quad = ri.quad, sp = c.sp, mon = S.mon, t = st.t || 0;
@@ -96,6 +111,7 @@ export function poseKaiju(S, c, M, st, dt) {
   const swim = S.sw * up * (1 - upr), tread = upr * up, wade = mon ? clamp(mon.wading || 0, 0, 1) * (1 - S.sw) : 0, sq = SA ? SA.ph : 0, swK = SA ? 0.35 + 0.65 * clamp(SA.v / 1.0, 0, 1.3) + 0.35 * (SA.burst || 0) : 0, swD = SA ? sm(0.1, 0.9, SA.dive) : 0, ag = amp * (1 - swim);   /* ag: the walk's body motion (hip roll, bob, lean), none in the water */
   const nk = mon ? (mon.nukeT > 0 ? clamp(1 - mon.nukeT / (mon.nukeDur || 3), 0, 1) : 0) : 0, fire = mon && mon.nukeFire > 0 ? clamp(mon.nukeFire / 0.4, 0, 1) : 0;
   S.nk = damp(S.nk || 0, nk, 6, dt); S.fire = damp(S.fire || 0, fire, 12, dt); const dash = mon && (mon.dashT > 0) ? 1 : 0; S.dash = damp(S.dash || 0, dash, 8, dt);
+  S.sky = damp(S.sky || 0, mon && mon.sky ? 1 : 0, 4.5, dt); const sky = S.sky > 0.002 ? S.sky * up : 0;   /* the winner's beam: head thrown all the way back (skyPose) */
   const flail = air > 0.5 && amp > 1.1 && (st.stride || 0) > 9;   /* eatfx.swallowTick: a victim kicking in the jaws */
 
   // ---------------- gait phase from the real ground speed (model units = R per second)
@@ -202,7 +218,7 @@ export function poseKaiju(S, c, M, st, dt) {
   if (Math.abs(hurt - S.dmg) > 0.01 || S.dmg < 0) { S.dmg = hurt; c.setDamage(hurt); }
 
   // ---------------- jaw (the procedural bite / roar / eat / breath / hang) and head aim
-  let jaw = clamp(p.jaw.rotation.x * 57.29578 * 1.15, 0, 75) + 40 * S.fire + 45 * lg;
+  let jaw = clamp(p.jaw.rotation.x * 57.29578 * 1.15, 0, 75) + 40 * S.fire + 45 * lg + 60 * sky;
   c.setJaw(clamp(jaw, 0, 75)); c.setTurn(clamp(p.head.rotation.y * 57.29578 * 1.1 * up, -60, 60));
   // spine for the species whose setTurn drives the whole chain (DEEPMAW): add the lean on top
   if (ri.swimPose) for (let i = 0; i < 3; i++) { const b = B[SPINE[i]]; if (b) { b.rotateX(D2R * bend * BEND[i] * (1 - 0.7 * swim)); b.rotateZ(D2R * roll * BEND[i]); if (!swim) b.rotateY(D2R * twist * TWIST[i]); } }
@@ -234,6 +250,8 @@ export function poseKaiju(S, c, M, st, dt) {
   // ---------------- species extras: the lure sways (DEEPMAW), the ears flick and pin back (SKRITCH)
   if (ri.lure.length) { const b = ri.lure[0]; b.rotation.x += (Math.sin(t * 1.7) * 0.1 + roar * 0.35 - amp * 0.05) * up; b.rotation.z = Math.sin(t * 1.1) * 0.08; if (ri.lure[1]) ri.lure[1].rotation.x += Math.sin(t * 2.3 + 1) * 0.08; }
   for (let i = 0; i < ri.ears.length; i++) { const b = ri.ears[i], s = i ? -1 : 1, fl = Math.pow(Math.max(0, Math.sin(t * 0.83 + i * 2)), 28); b.rotation.set(-amp * 0.22 - roar * 0.45 + fl * 0.3, 0, -s * (fl * 0.22 + roar * 0.25)); }
+
+  if (sky > 0 || (M.sky && M.sky.on)) skyPose(c, M, sky);
 
   // ---------------- face: blink, eyes shut when down, snarl, squint, brow, nostrils, the eat flick of the tongue and the gulp
   const bl = M.blink > 0 ? Math.sin(Math.min(1, M.blink) * Math.PI) : 0, shut = Math.max(bl, e, 0.5 * hv * (0.5 + 0.5 * Math.sin(t * 0.7)));
