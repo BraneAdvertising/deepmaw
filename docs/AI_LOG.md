@@ -754,3 +754,8 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Published: beta only, 22 files, version 1797892955-7158 (over 1797881707-fb9e). The main game stays on round 26 (1797881719-56d1) until the owner approves.
 - Not verified: real phones and GPUs, frame times, sound by ear, the cost of the second mixer chain on slow phones, online play.
 - Open: a giant now bobs on a sea that is drawn flat (up to about 0.03 R of true swell; not judged by eye); blocks in the air lose their windows and shells in flight vanish at 276 m; a few small creatures turn at tier 4 -> 5; lunge gravity and the shockwave's push are in world units; FERROX's armour casts no shadow; the home island's sea bed after the swap was not checked for the green band.
+## 2026-12-21 Round 27 promoted to the main game
+- Who: lead session, approved by the owner ("Promote round 27").
+- Published: main, 22 files, version 1797893624-4296 (over 1797881719-56d1). Same game code as beta 1797892955-7158 and as the tested 17e0701. sha256 of all 445 served files compared after publishing.
+- Tests: none rerun; the game code has not changed since the full run (26 of 26, main mode 4 of 4).
+- Not verified and open: as in the entry above.
