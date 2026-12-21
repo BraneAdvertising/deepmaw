@@ -14,6 +14,12 @@
 // (what the audio thread has to render) and the concurrent sub-bass layers; when it is full the weakest voice (far, quiet, nearly over) is faded out and stopped
 // to make room for a stronger one. A voice lets go of its nodes when its last source ends.
 //
+// DISTANCE (att): one law for every sound placed in the world. The listener is the camera; distance is measured in 3D (the camera's height over the hero counts)
+// in units of the listener's yardstick L = the chase camera's arm (>= 5 hero radii), so it reads the same at every tier, from 2 m to thousands of km.
+// u = distance / (L * carry), carry = sqrt-ish of the cue's own reach (a roar or a collapse carries further than a footstep) and of the source's size against the hero's.
+// Level: flat in the near zone (u < 1.2: the hero and what is next to it), then falls ~10 dB per doubling; it fades to nothing by u = 30, past which the sound
+// is not built at all (no voice, no place in the budget). Low-pass from 20 kHz down to ~300 Hz near the cutoff (far fights are dull), stereo pan, more hall, and an
+// arrival delay of up to 0.45 s for far events. Sounds with no position (the interface, the hero's milestones, voice lines, music) are never attenuated.
 // Size: every recipe takes B (0..1, "bigness"): 0 = a 20 cm hatchling, 0.75 = a 280 m titan at the end of the city, 1 = a universe eater.
 // B changes the character of a sound, not just its level: lower pitch, longer decay, more sub and more hall.
 import { MusicEngine } from './music.js';
@@ -33,6 +39,7 @@ const kr = (f) => { try { f.frequency.automationRate = 'k-rate'; f.Q.automationR
 
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const AT_U0 = 1.2, AT_P = 1.7, AT_UC = 30, AT_SUB = 0.7;   /* DISTANCE: near zone, rolloff power (10 dB / doubling), cutoff (in yardsticks), the sub layer carries a little further */
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const fq = (hi, lo, B) => hi * Math.pow(lo / hi, clamp(B, 0, 1));   // geometric blend: B = 0 -> hi, B = 1 -> lo
@@ -91,10 +98,10 @@ const LV = { quake: [0.5, 1], rumble: [0.2, 0.9], groan: [0.35, 0.85], down: [0.
   splash: [0.5, 1], bigsplash: [0.6, 1], shatter: [0.6, 0.9], zap: [0.5, 0.5], sizzle: [0.5, 0.5], tier: [0.75, 0.75], win: [0.8, 0.8], unlock: [0.9, 0.9], glass: [1.5, 1.5], bite: [1.8, 1], crunch: [3, 1], roar: [0.7, 1] };
 export class GameAudio {
   constructor() {
-    this.ctx = null; this.vol = 0.8; this.muted = false; this.last = {}; this.cam = { x: 0, z: 0, yaw: 0, R: 1 }; this.intensity = 0; this.musicOn = false; this.loops = {}; this.vl = []; this.xv = 0; this.srcLive = 0; this._cv = null; this.ready = false;
+    this.ctx = null; this.vol = 0.8; this.muted = false; this.last = {}; this.cam = { x: 0, z: 0, yaw: 0, R: 1, h: 0, L: 16, hr: 0 }; this._rs = 0; this._att = { g: 1, gs: 1, fc: 20000, pan: 0, dl: 0, u: 0 }; this.intensity = 0; this.musicOn = false; this.loops = {}; this.vl = []; this.xv = 0; this.srcLive = 0; this._cv = null; this.ready = false;
     // SOCIAL: music state (see music.js); _sc is the reused scene object, ctx0 lets tests inject an OfflineAudioContext
     this.music = null; this.ctx0 = null; this.lite = false; this._sceneDriven = false; this._sc = { stage: 0, form: 0, tier: 0, danger: 0, mood: 'day' };
-    this.heroR = 0; this.cap = 28; this.srcCap = 96; this.subCap = 4; this.stepSubCap = 2; this.stats = { played: 0, dropped: 0, stolen: 0, subCut: 0, unknown: 0, errors: 0 }; this.dropBy = {};
+    this.heroR = 0; this.cap = 28; this.srcCap = 96; this.subCap = 4; this.stepSubCap = 2; this.stats = { played: 0, dropped: 0, stolen: 0, subCut: 0, unknown: 0, errors: 0, culled: 0 }; this.dropBy = {};
   }
   init() { this.init0(); this.loadSamples(); }
   init0() {
@@ -162,29 +169,32 @@ export class GameAudio {
     for (const n of ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4', 'police', 'ambulance', 'airraid', 'swim', 'growl', 'growl2', 'atomic', 'stomp', 'nuke_charge', 'nuke_laser', 'nuke_ex1', 'nuke_ex2']) fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) this.smp[n] = b; }).catch(() => {});
   }
   /** one-shot sample: distance-attenuated, optional slice (off, dur) with a fade out. Returns { s, g } or null. */
-  sample(name, x, z, vol = 1, rate = 1, off = 0, dur = 0, ref = 0) {
-    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted) return null; let v = vol;
-    if (x != null) v /= 1 + Math.pow(Math.hypot(x - this.cam.x, z - this.cam.z) / (ref || 35 + 6 * this.cam.R), 1.6); v = fin(v, 0); if (v < 0.012) return null;
-    const nm = this._pname || name, r = this.vBegin(nm, PRI[nm] || 3, v, dur > 0 ? dur : Math.min(6, b.duration / Math.max(0.3, rate))); if (!r) return null;   /* VOICE BUDGET: a recording is a voice like any other */
+  sample(name, x, z, vol = 1, rate = 1, off = 0, dur = 0, carry = 0) {   /* carry: the recording's reach (DISTANCE: 1 a footstep, 2-3 a roar or a collapse); 0 = that of the cue it plays for */
+    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted) return null; const q = this._pname && (K[this._pname] || CUES[this._pname]), A = this.att(x, z, carry || (q ? q[2] : 1)), fc = A.fc, pan = A.pan, dl = A.dl; const v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null && vol > 0.012) this.stats.culled++; return null; }
+    const nm = this._pname || name, r = this.vBegin(nm, PRI[nm] || 3, v, dl + (dur > 0 ? dur : Math.min(6, b.duration / Math.max(0.3, rate)))); if (!r) return null;   /* VOICE BUDGET: a recording is a voice like any other */
     try {
-      const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = fin(rate, 1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04);
+      const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + dl, N = [g]; s.buffer = b; s.playbackRate.value = fin(rate, 1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04);
       if (dur > 0) { g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
-      s.connect(g); g.connect(this.sfxBus); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = [g]; r.fade = [g.gain]; return { s, g };
+      s.connect(g); const node = this.dChain(g, fc, pan, N); node.connect(this.sfxBus); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return { s, g, v };
     } finally { this.vClose(r); }
+  }
+  /** DISTANCE: after a voice's gain, the distance low-pass and the pan (only when they do something); returns the node to connect onward */
+  dChain(node, fc, pan, N) {
+    const c = this.ctx; if (fc < 15000) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fc; lp.Q.value = 0.5; node.connect(lp); node = lp; N.push(lp); }
+    if (Math.abs(pan) > 0.04 && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; node.connect(p); node = p; N.push(p); } return node;
   }
   // ---------- the two breaths ----------
   /** the Heat Ray's sound, one per monster: starts with the beam, and is gone a fraction of a second after the beam stops */
   beamSnd(key, on, x, z) {
     const M = this.beamS || (this.beamS = new Map()), c = this.ctx, old = M.get(key); if (!c) return;
     if (old) { M.delete(key); try { const t = c.currentTime; old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0.0001, t + 0.16); old.s.stop(t + 0.2); } catch (e) { /* ended */ } }
-    if (on) { const a = this.sample('atomic', x, z, 0.5, 1, 0.75, 5.6); if (a) M.set(key, a); if (this.laserInit) this.laserInit(x, z); }
+    if (on) { const a = this.sample('atomic', x, z, 0.5, 1, 0.75, 5.6, 2); if (a) M.set(key, a); if (this.laserInit) this.laserInit(x, z); }
   }
   /** a sample that has to cut through everything (charging, the great beam, atomic blasts): its own bus, straight to the master */
   bigSmp(name, x, z, vol = 1, off = 0, fade = 0.02, rate = 1) {
-    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted || !this.master) return null; let v = vol;
-    if (x != null) v /= 1 + Math.pow(Math.hypot(x - this.cam.x, z - this.cam.z) / (260 + 30 * this.cam.R), 1.5); if (v < 0.02) return null;
+    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted || !this.master) return null; const A = this.att(x, z, 4), fc = A.fc, pan = A.pan, dl = A.dl, v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null) this.stats.culled++; return null; }   /* DISTANCE: the blasts carry furthest (carry 4), but they too fall off and are cut */
     if (!this.bigBus) { this.bigBus = c.createGain(); this.bigBus.gain.value = BIG_LV; this.bigBus.connect(this.mix || this.master); }
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + fade); s.connect(g); g.connect(this.bigBus); s.start(t, Math.min(off, b.duration - 0.05)); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; return { s, g, v };
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + dl, N = [g]; s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + fade); s.connect(g); this.dChain(g, fc, pan, N).connect(this.bigBus); s.start(t, Math.min(off, b.duration - 0.05)); s.onended = () => { for (const n of N) { try { n.disconnect(); } catch (e) { /* gone */ } } }; return { s, g, v, dl };
   }
   /** charging: the last `dur` seconds of the charge-up recording, so that it peaks exactly as the silence falls */
   nukeCharge(key, on, x, z, dur) {
@@ -227,7 +237,7 @@ export class GameAudio {
   airraid(on, x, z) {
     const c = this.ctx, S = this.smp; if (!c || !S || !S.airraid) return;
     if (!this.airL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.airraid; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.airL = g; if (this.regLoop) this.regLoop('airraid', s, g, { lease: 2.5, onStop: () => { if (this.airL === g) this.airL = null; } }); }
-    if (this.touchLoop) this.touchLoop('airraid'); const v = on && !this.muted ? 0.34 / (1 + Math.pow(Math.hypot(x - this.cam.x, z - this.cam.z) / (260 + 25 * this.cam.R), 1.5)) : 0; this.airL.gain.setTargetAtTime(v, c.currentTime, 0.5);
+    if (this.touchLoop) this.touchLoop('airraid'); const v = on && !this.muted ? 0.34 * this.att(x, z, 4).g : 0;   /* DISTANCE: a city-wide siren carries far, but not for ever */ this.airL.gain.setTargetAtTime(v, c.currentTime, 0.5);
   }
   /** hero ambience, once a frame: swimming loop while it moves through water, a passive growl now and then */
   ambient(P, dt) {
@@ -275,7 +285,18 @@ export class GameAudio {
       if (this.trkBus) { const G = this.trkBus.gain; G.cancelScheduledValues(t); G.setTargetAtTime(0, t, 0.35); G.setTargetAtTime(1, end, 1.5); }
       this.duckEnd = end; this.sfxLevel(this.sfxPaused); }; go(16);
   }
-  setListener(x, z, yaw, R) { this.cam.x = x; this.cam.z = z; this.cam.yaw = yaw; this.cam.R = R; }
+  /** the listener (the camera): x, z, yaw; R the old size hint (crowd / siren levels); h the camera's height over the hero; L the yardstick (the chase camera's arm); hr the hero's radius.
+   *  Callers that give only x, z, yaw, R (the title screen, attract mode) get a yardstick from R. */
+  setListener(x, z, yaw, R, h, L, hr) { const k = this.cam; k.x = fin(x, 0); k.z = fin(z, 0); k.yaw = fin(yaw, 0); k.R = fin(R, 1); k.h = fin(h, 0); k.L = L > 0 ? L : 10 + 6 * k.R; k.hr = hr > 0 ? hr : 0; }
+  /** DISTANCE: the one law (see the top of the file). carry: the cue's reach (its K-table scale); the source's size (this._rs, a monster's radius) carries further when it is bigger than the hero.
+   *  Returns a shared object { g level 0..1, gs sub level, fc low-pass Hz, pan, dl arrival delay s, u distance in yardsticks after carry }; x == null: no position, full level. */
+  att(x, z, carry = 1) {
+    const A = this._att; if (x === undefined || x === null || !Number.isFinite(x) || !Number.isFinite(z)) { A.g = A.gs = 1; A.fc = 20000; A.pan = 0; A.dl = 0; A.u = 0; return A; }
+    const L = this.cam, dx = x - L.x, dz = z - L.z, dh = Math.hypot(dx, dz), d = Math.hypot(dh, L.h), rs = this._rs, k = Math.pow(clamp(fin(carry, 1), 0.5, 6), 0.35) * (rs > 0 && L.hr > 0 ? Math.pow(clamp(rs / L.hr, 1, 1000), 0.5) : 1), u = d / (Math.max(1e-6, L.L) * k);
+    const cut = 1 - smooth((u - 0.6 * AT_UC) / (0.4 * AT_UC)), law = (w) => Math.pow(1 + Math.pow(w / AT_U0, 6), -AT_P / 6);
+    A.u = u; A.g = u >= AT_UC ? 0 : law(u) * cut; A.gs = u >= AT_UC ? 0 : law(u * AT_SUB) * cut; A.fc = u <= AT_U0 ? 20000 : clamp(20000 * Math.pow(AT_U0 / u, 1.4), 300, 20000); A.dl = clamp(0.035 * (u - 4), 0, 0.45);
+    A.pan = clamp(Math.sin(Math.atan2(dx, dz) - L.yaw) * 0.8, -0.9, 0.9) * clamp(dh / (0.5 * L.L), 0, 1); return A;
+  }
   // bigness of the hero (the yardstick for every sound that does not name its own size) and of an explicit local radius
   heroBig() { return bigOf(this.heroR > 0 ? this.heroR : this.cam.R * 1.5, this._sc.tier); }
   big(R) { return R === undefined || R === null || R === 1 ? this.heroBig() : bigOf(R, this._sc.tier); }
@@ -340,20 +361,13 @@ export class GameAudio {
     r.nodes = v.nodes; r.fade = [v.m.gain]; v.rec = r; v.m._rec = r; (typeof queueMicrotask === 'function' ? queueMicrotask : (f) => Promise.resolve().then(f))(() => this.vClose(r)); return v;
   }
   /** level of a voice at the listener (the same law as vchain) */
-  dGain(x, z, vol, scale = 1) { vol = fin(vol, 0); if (x === undefined || x === null) return vol; const d = Math.hypot(x - this.cam.x, z - this.cam.z), ref = (24 + 14 * this.cam.R) * scale; return fin(vol / (1 + Math.pow(d / ref, 1.6)), 0); }
+  dGain(x, z, vol, scale = 1) { vol = fin(vol, 0); if (x === undefined || x === null) return vol; return fin(vol * this.att(x, z, scale).g, 0); }
   vchain(x, z, vol, scale = 1, wet = 1, B = 0, bus = null) {
-    const c = this.ctx, cam = this.cam; vol = fin(vol, 0); B = clamp(fin(B, 0), 0, 1); let g = vol, gs = vol, pan = 0, fc = 20000, dn = 0;
-    if (x !== undefined && x !== null) {
-      const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz), ref = (24 + 14 * cam.R) * scale; dn = d / ref; g *= 1 / (1 + Math.pow(dn, 1.6)); if (!(g >= 0.01)) return null;
-      gs *= 1 / (1 + Math.pow(dn * 0.55, 1.6)); fc = clamp(20000 / (1 + 2.2 * Math.pow(dn, 1.3)), 500, 20000);
-      const a = Math.atan2(dx, dz) - cam.yaw; pan = clamp(Math.sin(a) * 0.8, -0.9, 0.9) * clamp(d / 12, 0, 1);
-    }
-    const m = c.createGain(); m.gain.value = Math.min(4, g); let node = m; const N = [m];
-    if (fc < 15000) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fc; lp.Q.value = 0.5; node.connect(lp); node = lp; N.push(lp); }
-    if (Math.abs(pan) > 0.04 && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; node.connect(p); node = p; N.push(p); }
+    const c = this.ctx; vol = fin(vol, 0); B = clamp(fin(B, 0), 0, 1); const A = this.att(x, z, scale), g = vol * A.g, gs = vol * A.gs, dn = A.u / AT_U0, dl = A.dl; if (x !== undefined && x !== null && !(g >= 0.01)) return null;   /* DISTANCE: one law (att) */
+    const m = c.createGain(); m.gain.value = Math.min(4, g); const N = [m], node = this.dChain(m, A.fc, A.pan, N);
     node.connect(bus || this.sfxBus);
-    if (wet) { const far = 0.25 * Math.min(1, dn), hall = wet === 2 && this.verbL, dst = hall ? this.verbL : this.verbS; if (dst) { const sg = c.createGain(); sg.gain.value = hall ? 0.1 + 0.5 * B + far : 0.16 + far; node.connect(sg); sg.connect(dst); N.push(sg); } }
-    return { m, s: null, gs: Math.min(4, gs), B, dn, nodes: N, rec: null, rich: !this.lite && this.voices < this.cap * 0.6 };
+    if (wet) { const far = 0.25 * clamp((dn - 1) / 4, 0, 1), hall = wet === 2 && this.verbL, dst = hall ? this.verbL : this.verbS; if (dst) { const sg = c.createGain(); sg.gain.value = hall ? 0.1 + 0.5 * B + far : 0.16 + far; node.connect(sg); sg.connect(dst); N.push(sg); } }
+    return { m, s: null, gs: Math.min(4, gs), B, dn, dl, nodes: N, rec: null, rich: !this.lite && this.voices < this.cap * 0.6 };
   }
   /** the voice's sub-bass layer (made on demand). At most subCap of them at once (stepSubCap for footsteps): a weaker holder loses its sub layer (a 40 ms fade), or this voice gets none */
   subOf(v) {
@@ -429,7 +443,7 @@ export class GameAudio {
   play(name, x, z, vol = 1, R, src) {
     try {
       if (!Number.isFinite(x) || !Number.isFinite(z)) x = z = null;   /* a NaN position never reaches a panner or a filter */
-      this._pname = name;   /* the priority of the recordings sample() plays for this cue */
+      this._pname = name;   /* the priority of the recordings sample() plays for this cue */ this._rs = x === null ? 0 : src && src.R > 0 ? src.R : R > 1 && Number.isFinite(R) ? R : 0;   /* DISTANCE: a source bigger than the hero (a monster over a survivor, a toppling tower) carries further */
       if (name === 'step' && stepSnd(this, x, z, vol, R, src)) return;   /* js/footfall.js */
       if (this.bankPlay && this.bankPlay(name, x, z, vol, R, src)) return;   /* src: the monster making the sound (its species picks the recording) */
       if (this.smp && this.smp.stomp && (name === 'step' || name === 'quake')) { const rt = Math.max(0.6, Math.min(1.4, 1.5 - 0.17 * Math.log2(1 + (R || 1))));
@@ -445,14 +459,14 @@ export class GameAudio {
       if (this.last[name] !== undefined && now - this.last[name] < q[0]) return;
       const prio = q[4] > 0 || q[1] >= 0.9 || name === 'ui', nl = this.nlive; if (!prio && nl[name] >= this.poly) { this.stats.dropped++; this.dropBy[name] = (this.dropBy[name] || 0) + 1; return; }   // per-name polyphony: ten overlapping crunches sound like three, and cost like ten
       vol = fin(vol, 1); const B = this.big(R); if (name === 'step' && this._sc.tier > 0) vol = Math.max(vol, 0.8);   // later tiers re-base R to ~1.4: the footfall of a continent-sized monster is never faint
-      const lv = LV[name], gv = Math.min(1.2, vol) * (lv ? lv[0] + (lv[1] - lv[0]) * B : 1), lvl = this.dGain(x, z, gv, q[2]); if (!(lvl >= 0.01)) return;
-      const r = this.vBegin(name, PRI[name] || 2, lvl * (prio ? 1.5 : 1), q[1] * (0.7 + 1.8 * B)); if (!r) return;   /* VOICE BUDGET: full -> the weakest voice makes room, or this one is dropped */
+      const lv = LV[name], gv = Math.min(1.2, vol) * (lv ? lv[0] + (lv[1] - lv[0]) * B : 1), lvl = this.dGain(x, z, gv, q[2]); if (!(lvl >= 0.01)) { if (gv >= 0.01) this.stats.culled++; return; }   /* DISTANCE: past the cutoff no voice is built */
+      const r = this.vBegin(name, PRI[name] || 2, lvl * (prio ? 1.5 : 1), this._att.dl + q[1] * (0.7 + 1.8 * B)); if (!r) return;   /* VOICE BUDGET: full -> the weakest voice makes room, or this one is dropped */
       try {
         const v = this.vchain(x, z, gv, q[2], q[3], B); if (!v) return; v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; this.last[name] = now; this.stats.played++;
         if (q[4] && v.dn < 1.5) this.duck(q[4] * Math.min(1, vol) * (0.35 + 0.65 * B) / (1 + v.dn), 0.15 + q[1] * 0.3);
-        this['_' + name](v, now + 0.003, Math.min(1.2, vol), B);
+        this['_' + name](v, now + 0.003 + (v.dl || 0), Math.min(1.2, vol), B);   /* DISTANCE: a far event arrives a little late */
       } finally { this.vClose(r); }
-    } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.play', name, e); } finally { this._pname = null; }
+    } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.play', name, e); } finally { this._pname = null; this._rs = 0; }
   }
   // ---- body: steps, landings, stomps ----
   _step(v, t, vol, B) {
@@ -609,7 +623,7 @@ export class GameAudio {
       }
       if (!L) return; const t = c.currentTime; if (this.touchLoop) this.touchLoop('loop:' + name);
       if (on) {
-        const d = this.cam, B = bigOf(R, this._sc.tier); let v = 0.6; if (x !== undefined && x !== null) { const dd = Math.hypot(x - d.x, z - d.z); v *= 1 / (1 + Math.pow(dd / (30 + 12 * d.R), 1.6)); }
+        const d = this.cam, B = bigOf(R, this._sc.tier); const v = 0.6 * this.att(x, z, 2).g; void d;
         const m = this.muted ? 0 : v; L.g.gain.setTargetAtTime(m, t, 0.07); L.sg.gain.setTargetAtTime(m * (0.35 + 0.65 * B), t, 0.07);
         const f = fq(150, 46, B); L.o1.frequency.setTargetAtTime(f, t, 0.1); L.o2.frequency.setTargetAtTime(f * 1.012, t, 0.1); L.so.frequency.setTargetAtTime(fq(92, 36, B), t, 0.1); L.bp.frequency.setTargetAtTime(fq(1700, 800, B) + 180 * Math.sin(t * 7), t, 0.05);
         if (L.stopT) { clearTimeout(L.stopT); L.stopT = 0; } L.was = true;
@@ -633,16 +647,16 @@ export class GameAudio {
     if (this.last[name] && now - this.last[name] < q[0]) return; if (this.voices >= this.cap * 0.8) return;   /* the crowd is the first to give way */
     if (name === 'scream' && this.smp && this.smp.scream) { const P = ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4'].filter((k) => this.smp[k] && k !== this.last.screamK), k = P[(Math.random() * P.length) | 0];   // recorded men and women, never the same one twice running
       if (now - (this.last.screamS || 0) > 0.7 && this.sample(k, x, z, 0.5 * vol * Math.min(1, Math.pow(3 / (this.cam.R || 1), 1.3)), 0.94 + Math.random() * 0.12, 0, Math.min(4, this.smp[k].duration))) { this.last.screamS = now; this.last.screamK = k; } return; }
-    if (name === 'sirenPolice' && this.smp && this.smp.police) { if (now - (this.last.sirenS || 0) < 2.5) return; if (this.sample('police', x, z, 0.9 * Math.max(0.5, vol), 1, 0, Math.min(5.3, this.smp.police.duration), 140)) this.last.sirenS = now; return; }   /* STORY: a police cruiser always sounds like one */
+    if (name === 'sirenPolice' && this.smp && this.smp.police) { if (now - (this.last.sirenS || 0) < 2.5) return; if (this.sample('police', x, z, 0.9 * Math.max(0.5, vol), 1, 0, Math.min(5.3, this.smp.police.duration), 2)) this.last.sirenS = now; return; }   /* STORY: a police cruiser always sounds like one */
     if (name === 'sirenPolice') return this.play('siren', x, z, vol, R);
     if (name === 'siren' && this.smp && (this.smp.police || this.smp.ambulance)) {   // recorded police / ambulance sirens: each responder is its own source, fainter with distance and with the monster's size
-      if (now - (this.last.sirenS || 0) < 2.5 || (x != null && Math.hypot(x - this.cam.x, z - this.cam.z) > 320 + 20 * (this.cam.R || 1))) return;
+      if (now - (this.last.sirenS || 0) < 2.5 || (x != null && this.att(x, z, 2).g < 0.03)) return;   /* DISTANCE: far sirens are not played at all */
       const amb = this.smp.ambulance && (!this.smp.police || Math.random() < 0.4), k = amb ? 'ambulance' : 'police', dur = amb ? 8 : Math.min(5.3, this.smp.police.duration);
-      if (this.sample(k, x, z, 0.9 * Math.max(0.5, vol) * Math.max(0.1, Math.min(1, 5 / (this.cam.R || 1))), 1, amb ? Math.random() * 9 : 0, dur, 120 + 10 * (this.cam.R || 1))) this.last.sirenS = now; return; }
+      if (this.sample(k, x, z, 0.9 * Math.max(0.5, vol) * Math.max(0.1, Math.min(1, 5 / (this.cam.R || 1))), 1, amb ? Math.random() * 9 : 0, dur, 2)) this.last.sirenS = now; return; }
     if (name === 'siren') vol *= Math.max(0.12, Math.min(1, 4 / (this.cam.R || 1)));   // the bigger the monster, the further its ears are from the street
-    if (name === 'siren' && x != null && this.cam && Math.hypot(x - this.cam.x, z - this.cam.z) > 170 + 14 * (this.cam.R || 1)) return;   // far sirens are not played at all
+    if (name === 'siren' && x != null && this.att(x, z, q[2]).g < 0.03) return;   // far sirens are not played at all
     const lvl = this.dGain(x, z, vol * 0.6, q[2]); if (!(lvl >= 0.01)) return; const r = this.vBegin('crowd', PRI.crowd, lvl, q[1]); if (!r) return;
-    try { const v = this.vchain(x, z, vol * 0.6, q[2], 1, this.heroBig()); if (!v) return; v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; const d = v.m; this.last[name] = now; this.cueRun(name, v, d, now, c); } finally { this.vClose(r); }
+    try { const v = this.vchain(x, z, vol * 0.6, q[2], 1, this.heroBig()); if (!v) return; v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; const d = v.m; this.last[name] = now; this.cueRun(name, v, d, now + (v.dl || 0), c); } finally { this.vClose(r); }
   }
   cueRun(name, v, d, now, c) {
     switch (name) {
@@ -674,7 +688,7 @@ export class GameAudio {
       if (this.regLoop) { const LL = L; this.regLoop('loop:siren', [o, o2, lfo], g, { lease: 2, nodes: LL.nodes, onStop: () => { clearTimeout(LL.stopT); if (this.loops.siren === LL) delete this.loops.siren; } }); }
     }
     if (!L) return; if (this.touchLoop) this.touchLoop('loop:siren');
-    if (on) { let v = 0.38; if (x !== undefined) { const dd = Math.hypot(x - this.cam.x, z - this.cam.z); v *= 1 / (1 + Math.pow(dd / (60 + 14 * this.cam.R), 1.6)); } L.g.gain.setTargetAtTime(this.muted ? 0 : v, c.currentTime, 0.12); if (L.stopT) { clearTimeout(L.stopT); L.stopT = 0; } }
+    if (on) { const v = 0.38 * this.att(x, z, 2).g; L.g.gain.setTargetAtTime(this.muted ? 0 : v, c.currentTime, 0.12); if (L.stopT) { clearTimeout(L.stopT); L.stopT = 0; } }
     else { L.g.gain.setTargetAtTime(0, c.currentTime, 0.12); if (!L.stopT) L.stopT = setTimeout(() => { try { L.o.stop(); L.o2.stop(); L.lfo.stop(); } catch (e) { /* stopped */ } for (const n of L.nodes) { try { n.disconnect(); } catch (e) { /* gone */ } } delete this.loops.siren; }, 700); }
   }
 

@@ -28,18 +28,18 @@ export function stepSnd(au, x, z, vol, R, src) {
   const c = au.ctx, S = au.smp; if (!c || !S || au.muted) return false;
   const fer = src && src.palKey === 'ferrox', B = au.big(R), n = fer ? (B > 0.5 ? 'bot_step_l' : 'bot_step_m') : 'stomp', b = S[n]; if (!b) return false;
   vol = Number.isFinite(vol) ? vol : 1; if (au._sc && au._sc.tier > 0) vol = Math.max(vol, 0.8);   /* the later tiers re-base R to ~1.4: a continent's footfall is never faint */
-  const sh = stepShape(B), t = c.currentTime, near = x == null ? 1 : 1 / (1 + Math.pow(Math.hypot(x - au.cam.x, z - au.cam.z) / (40 + 8 * au.cam.R), 1.6));
+  const sh = stepShape(B), A = au.att ? au.att(x, z, 1.4) : { g: 1, fc: 20000, pan: 0, dl: 0 }, near = A.g, fc = A.fc, pan = A.pan, dl = A.dl, t = c.currentTime + dl;   /* DISTANCE (audio.js att): level, low-pass, pan and arrival delay of a step at the listener */
   const v = (fer ? 0.85 : 0.9) * vol * near, gSub = sh.sub && au.dGain ? au.dGain(x, z, Math.min(1.2, vol), 1.6) : 0, lvl = Math.max(v, gSub); if (!(lvl >= 0.01)) return true;
-  if (sh.rumble) stepBed(au, B, sh.rumble, Math.min(1.2, vol) * (x == null ? 1 : 1 / (1 + Math.pow(Math.hypot(x - au.cam.x, z - au.cam.z) / ((24 + 14 * au.cam.R) * 1.6), 1.6))));   /* before the voice opens: the bed is nobody's voice */
+  if (sh.rumble) stepBed(au, B, sh.rumble, Math.min(1.2, vol) * (au.att ? au.att(x, z, 1.6).gs : 1));   /* before the voice opens: the bed is nobody's voice */
   const r = au.vBegin ? au.vBegin('step', src && src.isPlayer ? 5 : 2.5, lvl, sh.sub ? sh.sub.dur : 0.6) : null; if (au.vBegin && !r) return true;   /* no room: a far step is the first to go */
   if (r) r.step = true; const bus = au.stepIn || au.sfxBus;
   try {
     // recorded layer: pitched down and darkened with size (FERROX's servo step a little less: it stays metal)
     if (v >= 0.012) {
       const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), rate = (fer ? Math.max(0.6, sh.rate * 1.08) : sh.rate) * (0.96 + 0.08 * Math.random()), len = Math.min(2.8, b.duration / rate);
-      s.buffer = b; s.playbackRate.value = rate; f.type = 'lowpass'; f.frequency.value = fer ? Math.max(1400, sh.lp * 1.6) : sh.lp; f.Q.value = 0.6;
+      s.buffer = b; s.playbackRate.value = rate; f.type = 'lowpass'; f.frequency.value = Math.min(fc, fer ? Math.max(1400, sh.lp * 1.6) : sh.lp); f.Q.value = 0.6;
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * (1 + 0.35 * clamp((B - 0.4) / 0.6, 0, 1)), t + 0.02); g.gain.setValueAtTime(v, t + len * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + len);
-      s.connect(f); f.connect(g); g.connect(bus); s.start(t); s.stop(t + len + 0.05); if (r) { r.nodes = [f, g]; r.fade.push(g.gain); } else s.onended = () => { try { g.disconnect(); f.disconnect(); } catch (e) { /* gone */ } };
+      const N = [f, g], out = au.dChain ? au.dChain(g, 20000, pan, N) : g; s.connect(f); f.connect(g); out.connect(bus); s.start(t); s.stop(t + len + 0.05); if (r) { r.nodes = N; r.fade.push(g.gain); } else s.onended = () => { for (const n of N) { try { n.disconnect(); } catch (e) { /* gone */ } } };
     }
     // sub-bass thump (synth, spatial, through the sub bus): what makes a big step feel heavy
     if (!sh.sub) return true;
