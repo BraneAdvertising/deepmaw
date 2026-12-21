@@ -78,7 +78,7 @@ export class WaterFX {
     if (w.mood && w.moodKey === 'night') this.tint.setHex(0x6c7f96); else this.tint.setHex(0xeaf6ff);
     // ---- bodies in the water ----
     const L = this._sort; L.length = 0; const P = g.player;
-    for (const m of g.monsters) { if (!m.alive || !m.model || (m.model.group && m.model.group.visible === false)) continue; const R = m.R, sub = SEA - m.y; if (!(sub > 0.02 * R) || m.y > SEA) { const o = this.mem.get(m); if (o) { o.in = false; o.x = m.x; o.z = m.z; } continue; } L.push(m); }
+    for (const m of g.monsters) { if (!m.alive || !m.model || (m.model.group && m.model.group.visible === false)) continue; const R = m.R, sub = SEA - m.y; if (!(sub > 0.02 * R) || m.y > SEA || (m.subm && m.swim && m.swim.free && sub > 2.2 * R) /* SWIM: a body all under the surface leaves no collar or wake */) { const o = this.mem.get(m); if (o) { o.in = false; o.x = m.x; o.z = m.z; } continue; } L.push(m); }
     if (L.length > this.nMon) { const px = P ? P.x : 0, pz = P ? P.z : 0; L.sort((a, b) => (a === P ? -1 : b === P ? 1 : Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))); L.length = this.nMon; }
     const A = U.uMon.value, V = U.uMonV.value; let n = 0;
     for (const m of L) {

@@ -247,7 +247,7 @@ export class Monster {
     const p = { x: nx, z: nz };
     if (R < CELL_EAT_R) G.city.collide(p, 0.5 * R, this.y + 0.35, this.y + Math.min(2.3 * R, FH * 0.92));
     this.collideEntities(p, dt);
-    for (const o of G.monsters) { if (o === this || !o.alive || o.intro > 0) continue; const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 0.01, rr = 0.62 * (R + o.R); if (d < rr) { const push = (rr - d) * (o.mass / (o.mass + this.mass)); p.x += dx / d * push; p.z += dz / d * push; if (this.dashT > 0 && o.stun <= 0 && G.t - (this._ramT || 0) > 0.8 && pvpOpen(G)) {
+    for (const o of G.monsters) { if (o === this || !o.alive || o.intro > 0) continue; if ((this.subm || o.subm) && (this.y > o.y + 2.3 * o.R || o.y > this.y + 2.3 * R)) continue; /* SWIM: a deep diver passes under a swimmer */ const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 0.01, rr = 0.62 * (R + o.R); if (d < rr) { const push = (rr - d) * (o.mass / (o.mass + this.mass)); p.x += dx / d * push; p.z += dz / d * push; if (this.dashT > 0 && o.stun <= 0 && G.t - (this._ramT || 0) > 0.8 && pvpOpen(G)) {
           this._ramT = G.t;
           if (o.dashT > 0 && this.vx * o.vx + this.vz * o.vz < 0) { // ---- P1:combat ---- two dashes meet head-on: a clash, both are thrown back and dazed
             o._ramT = G.t; const kb = CMB.clashKb + 0.5 * baseSpeed(Math.max(R, o.R)), w = o.mass / (o.mass + this.mass);
@@ -436,6 +436,7 @@ export class Monster {
   startCd(id) { const A = ABIL[id]; this.cdMax[id] = A.cd[Math.max(0, this.lvl[id] - 1)]; this.cd[id] = this.cdMax[id]; }
   cast(id) {
     if (!this.can(id) || this.air) return false;
+    if (id === 'stomp' && this.swim && this.swim.free && this.swim.dive && this.swim.on) return false;   /* SWIM: under the water Space / A rise instead (js/swim.js DiveInput) */
     switch (id) {
       case 'roar': return this.castNuke();
       case 'dash': this.dashT = 1.2 + 0.35 * (this.lvl.dash - 1); this.startCd('dash'); this.game.sfx('dash', this.x, this.z, 0.8); this.game.fx.glow(this.x, this.y + this.R, this.z, this.R * 3, 0.4, this.pal.glowHex); return true;

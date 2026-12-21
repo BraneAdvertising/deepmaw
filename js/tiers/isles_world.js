@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TierWorld } from '../tierworld.js';
 import { ISL_MAX } from '../world.js';
 import { LAYER, killIsland } from './mini.js';
-import { bathyGen, bathyAt } from './bathy.js';   /* ---- DEEP SEA ---- */
+import { bathyGen, bathyAt, bathyRedo } from './bathy.js';   /* ---- DEEP SEA ---- */
 
 export class IslesWorld extends TierWorld {
   constructor(seed, def, opts = {}) {
@@ -51,7 +51,19 @@ export class IslesWorld extends TierWorld {
     const N = this.depthN, E = (this.depthE = this.E + 10), d = (this.depthData = new Uint16Array(N * N)), sea = THREE.DataUtils.toHalfFloat(this.deep); d.fill(sea);
     for (const o of this.isles) if (!o.fine && !o.hold) this.stampDepth(o, false);   /* hold: no shore in the sea until it rises (seas.js HOLD) */
     const dt = (this.depthTex = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.HalfFloatType)); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.wrapS = dt.wrapT = THREE.ClampToEdgeWrapping; dt.needsUpdate = true;
-    this.setSea(dt, E, 1); this.updateLayers(0, 0, true);
+    this.setSea(dt, E, 1); this.updateLayers(0, 0, true); this.pushBathy();
+  }
+  /** ---- DEEP SEA ---- the floor grid as a texture for the sea shader (world.js uBathy: the water keeps darkening with real depth, km down) */
+  pushBathy() {
+    const B = this.bathy, W = this.waterMat; if (!B || !W || !W.uniforms.uBathy) return; const G = B.G, d = (this.bathyData = new Uint16Array(G * G)); for (let k = 0; k < d.length; k++) d[k] = THREE.DataUtils.toHalfFloat(B.g[k]);
+    const t = (this.bathyTex = new THREE.DataTexture(d, G, G, THREE.RedFormat, THREE.HalfFloatType)); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    W.uniforms.uBathy.value = t; W.uniforms.uBathyA.value.set(B.E * (G / (G - 1)), 1, 1); this.bathyV = (this.bathyV | 0) + 1;
+  }
+  /** ---- DEEP SEA ---- an eaten island's cone leaves the sea floor, a few rows a frame (bathy.js bathyRedo) */
+  bathyStep() {
+    const J = this.bathyJobs; if (!J || !J.length) return; const t0 = performance.now();
+    while (J.length && performance.now() - t0 < 2.5) { const r = J[0].next(); if (!r.done) continue; J.shift(); const b = r.value, B = this.bathy; if (!b || !B) continue; this.maxDepth = B.deepest; this.bathyV = (this.bathyV | 0) + 1;
+      const d = this.bathyData; if (d && this.bathyTex) { for (let j = b.j0; j <= b.j1; j++) for (let i = b.i0; i <= b.i1; i++) d[j * B.G + i] = THREE.DataUtils.toHalfFloat(B.g[j * B.G + i]); this.bathyTex.needsUpdate = true; } }
   }
   stampDepth(o, clear) { this.stampInto(this, o, clear, 1); const I = this.inner; if (I && Math.abs(o.cx) - o.ext < I.depthE && Math.abs(o.cz) - o.ext < I.depthE) { this.stampInto(I, o, clear, I.vs); I.tex.needsUpdate = true; } }
   stampInto(T, o, clear, vs) {
@@ -98,15 +110,15 @@ export class IslesWorld extends TierWorld {
   }
   update(dt, time, camera, focus, focusR, quality = 1) {
     super.update(dt, time, camera, focus, focusR, quality);
-    this.layT -= dt; if (this.layT <= 0) { this.layT = 0.4; this.updateLayers(focus.x, focus.z); this.cullIsles(focus.x, focus.z, this.fogFar || 1e9, focusR || 0); }
+    this.bathyStep(); this.layT -= dt; if (this.layT <= 0) { this.layT = 0.4; this.updateLayers(focus.x, focus.z); this.cullIsles(focus.x, focus.z, this.fogFar || 1e9, focusR || 0); }
   }
   /** an island leaves the world (grabbed whole): no height and no shoreline from now on; its meshes live on until dropIsle (they fly into the mouth) */
   takeIsle(isl) {
     if (isl.dead) return; if (this.fine && this.fine.isl === isl) { this.fine = null; isl.fine = false; this.waterMat.uniforms.uExt.value = 0; }
-    isl.dead = true;
+    isl.dead = true; if (this.bathy) (this.bathyJobs || (this.bathyJobs = [])).push(bathyRedo(this, this.bathy, isl));   /* ---- DEEP SEA ---- its cone goes too */
     if (this.depthData) { this.stampDepth(isl, true); for (const o of this.isles) if (!o.dead && !o.fine && o !== isl && Math.hypot(o.cx - isl.cx, o.cz - isl.cz) < o.ext + isl.ext) this.stampDepth(o, false); this.depthTex.needsUpdate = true; }
     this.updateLayers(isl.cx, isl.cz, true);
   }
   dropIsle(isl) { this.takeIsle(isl); killIsland(isl); }
-  textures() { const a = []; if (this.islTex) a.push(this.islTex); if (this.depthTex) a.push(this.depthTex); if (this.inner) a.push(this.inner.tex); if (this.mats) { const m = this.mats; for (const t of [m.atlas.map, m.atlas.emissive, m.atlas.orm, m.ground.map, m.terrain.map]) if (t) a.push(t); } return a; }
+  textures() { const a = []; if (this.islTex) a.push(this.islTex); if (this.depthTex) a.push(this.depthTex); if (this.bathyTex) a.push(this.bathyTex); if (this.inner) a.push(this.inner.tex); if (this.mats) { const m = this.mats; for (const t of [m.atlas.map, m.atlas.emissive, m.atlas.orm, m.ground.map, m.terrain.map]) if (t) a.push(t); } return a; }
 }

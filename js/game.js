@@ -32,7 +32,7 @@ import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monste
 import { prepKaiju } from './kaijuModel.js';   /* KAIJU */
 import { formOfR, pvpOpen } from './monster.js';
 import { SeaLife } from './sealife.js';   /* SEALIFE: corals, kelp, fish and the deep's own creatures in every sea world */
-import { SwimSys } from './swim.js';   /* SWIM: swimming and diving in every mode */
+import { SwimSys, warmUnder } from './swim.js';   /* SWIM: swimming and diving in every mode */
 import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';
 import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
@@ -245,7 +245,7 @@ export class Game {
   async warmup() {
     try {
       Story.prewarm(this); this.ensureProjMesh();   /* STORY:cosmic a chapter's own shader programs (cosmic hides, scene fx), and the projectile mesh the first step would make, are compiled with the rest, not in the first frame */
-      if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } let wf = null; try { wf = warmFlash(); this.scene.add(wf); } catch (e) { wf = null; } try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); } finally { if (rt) this.renderer.setRenderTarget(null); if (wf) this.scene.remove(wf); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
+      if (this.renderer.compileAsync && this.world) { const t0 = performance.now(), rt = this.composer && this.composer.readBuffer; if (rt) this.renderer.setRenderTarget(rt); let wg = null; try { wg = this.nukes && this.nukes.warmGroup ? this.nukes.warmGroup() : null; if (wg) this.scene.add(wg); } catch (e) { wg = null; } let wf = null; try { wf = warmFlash(); this.scene.add(wf); } catch (e) { wf = null; } let wu = null; try { wu = warmUnder(); this.scene.add(wu); } catch (e) { wu = null; } /* SWIM: the deep look's materials (kept, never disposed) */ try { await Promise.race([this.renderer.compileAsync(this.scene, this.camera), new Promise((r) => setTimeout(r, 8000))]); } finally { if (rt) this.renderer.setRenderTarget(null); if (wf) this.scene.remove(wf); if (wu) this.scene.remove(wu); if (wg) { this.scene.remove(wg); this.nukes._warm = wg; /* kept, not disposed: disposing would release the compiled programs again */ } } if (this.buildStats) this.buildStats.compile = performance.now() - t0; }   // programs are compiled for the composer's render target (no tone mapping, linear output), the state the scene is really drawn in
     } catch (e) { console.warn('compileAsync failed', e); }
   }
   async build(cfg, progress = () => {}) {
@@ -564,12 +564,12 @@ export class Game {
       const sy = Math.sin(this.camYaw), cy = Math.cos(this.camYaw); P.in.x = sy * fz - cy * fx; P.in.z = cy * fz + sy * fx; P.in.look = fx;   // camera right = (-cos yaw, 0, sin yaw): D / stick-right move to the screen's right (the old signs were mirrored)
       P.in.breath = !!(k.KeyF || (this.mouse.locked && (this.mouse.down & 2))); P.faceYaw = this.camYaw;   /* the beam, and the charged breath, aim where the camera looks */
       if (this.touchMode && this.touch && this.touch.breath) P.in.breath = true; // BREATH thumb button (hold)
-      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6, 0.05, 1.35); this.lastMouseT = this.t; } }
-      this.camYaw -= ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.9; this.camPitch = clamp(this.camPitch + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * dt * 1.2, 0.05, 1.35);
+      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6, this.pitchLo ?? 0.05, 1.35); this.lastMouseT = this.t; } }
+      this.camYaw -= ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.9; this.camPitch = clamp(this.camPitch + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * dt * 1.2, this.pitchLo ?? 0.05, 1.35);
     }
     if (this.scale.cin && P) { P.in.x = P.in.z = 0; P.in.breath = false; P.in.bite = false; } // ---- SCALE ---- input is locked while ascending
     if (this.cine && this.cine.active) this.cine.input(P); // ---- CINE ---- input is locked during a cut-scene (the scene may steer the hero)
-    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028, 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
+    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028, this.pitchLo ?? 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
     if (this.swim) this.swim.tick(dt);   /* SWIM: swimmers, dive input, the view under the surface */
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
@@ -645,7 +645,7 @@ export class Game {
       if (IK > 0) dd = indoorArm(this, d, dd, pe, tgt.y, IK);   /* ---- HOUSE ---- */
       desired.set(tgt.x - fx * cp * dd, tgt.y + sp * dd, tgt.z - fz * cp * dd); if (IK > 0) indoorShoulder(desired, look, fx, fz, IK);
       if (R < camR && IK < 0.5 && this.city.camSolidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.camSolidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
-      const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.city.groundY(desired.x, desired.z), SEA) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
+      const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.uwCam ? -1e9 : this.city.groundY(desired.x, desired.z), this.uwCam ? -1e9 : SEA /* SWIM: a diving hero's camera goes under too (js/swim.js UnderView.freeCam keeps it over the sea floor) */) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
       if (this.camSmooth > 0) { this.camSmooth = Math.max(0, this.camSmooth - dt); if (!this.camCur) this.camCur = cam.position.clone(); const kk = 1 - Math.exp(-3.5 * dt); this.camCur.lerp(desired, kk); desired.copy(this.camCur); }
     }
     cam.position.copy(desired);

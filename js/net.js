@@ -55,6 +55,7 @@ class RemoteBrain {
       m.vx = vx; m.vz = vz; m.yaw = dampAngle(m.yaw, yaw, 14, dt);
     }
     m.faceYaw = fy; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br;
+    { const sw = m.swim, q = s.sw; if (sw) { if (q && sameTier) { sw.dive = !!q[0]; sw.netY = q[0] ? +q[1] : null; } else sw.netY = null; } }   /* SWIM: the other monster's dive and its depth (absent from an older build: it swims at the surface) */
     // abilities the other PC's monster used: counters, so a dropped update loses nothing
     const c = s.c || []; if (!this.seen) this.seen = c.slice();
     for (let i = 0; i < CASTS.length; i++) { const n = c[i] | 0; if (n > (this.seen[i] | 0)) { this.seen[i] = n; this.mirror(CASTS[i], fy); } }
@@ -81,7 +82,7 @@ export class Net {
   hear(list) {
     const o = list.find((p) => p.dm && p.dm.v === V && p.dm.r === this.other && p.dm.code === this.code);
     const was = this.peer; this.peer = o ? o.dm : null;
-    if (o) { this.peerAt = now(); if (o.dm.me) this.peerState = { me: o.dm.me, c: o.dm.c, tier: o.dm.tr | 0, at: now() }; if (this.co) this.co.hear(o.dm); if (this.guest) this.fromHost(o.dm); }
+    if (o) { this.peerAt = now(); if (o.dm.me) this.peerState = { me: o.dm.me, c: o.dm.c, tier: o.dm.tr | 0, at: now(), sw: Array.isArray(o.dm.sw) ? o.dm.sw : null }; if (this.co) this.co.hear(o.dm); if (this.guest) this.fromHost(o.dm); }
     if (!!was !== !!this.peer || (o && was && (was.ph !== o.dm.ph || was.pal !== o.dm.pal || was.gm !== o.dm.gm))) this.onChange && this.onChange();
   }
   /** what this PC tells the other, 20 times a second */
@@ -91,7 +92,7 @@ export class Net {
     if (g && g.player && (this.ph === 'play' || this.ph === 'end')) {
       const P = g.player;
       s.me = [f3(P.x), f3(P.y), f3(P.z), f3(P.yaw), f3(P.faceYaw ?? P.yaw), f3(P.vx), f3(P.vz), f3(P.in.x), f3(P.in.z), f3(P.in.look || 0), P.in.breath ? 1 : 0];
-      s.c = CASTS.map((k) => this.cnt[k]); s.tr = g.tier | 0;
+      s.c = CASTS.map((k) => this.cnt[k]); s.tr = g.tier | 0; if (P.swim) s.sw = [P.swim.dive ? 1 : 0, f3(P.y), P.subm ? 1 : 0];   /* SWIM: dived, feet height, hidden (an older build ignores it) */
       if (this.host) {
         s.a = { tl: g.timeLeft === Infinity ? -1 : f3(g.timeLeft), em: f6(g.eatenMass), tier: g.tier | 0, pg: g.scale && g.scale.pre ? 1 : 0,
           m: g.monsters.map((m) => [m.id, f6(m.mass), f6(m.massTarget), f3(m.hp), m.alive ? 1 : 0, LV.map((k) => m.lvl[k] | 0), CNT.map((k) => f3(m.cnt[k])), m.kills | 0, Math.round(m.score), f3(m.downed || 0), f3(m.stun || 0), f6(m.wound || 0)]) };
