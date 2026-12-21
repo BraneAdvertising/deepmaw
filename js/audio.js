@@ -16,10 +16,13 @@
 //
 // DISTANCE (att): one law for every sound placed in the world. The listener is the camera; distance is measured in 3D (the camera's height over the hero counts)
 // in units of the listener's yardstick L = the chase camera's arm (>= 5 hero radii), so it reads the same at every tier, from 2 m to thousands of km.
-// u = distance / (L * carry), carry = sqrt-ish of the cue's own reach (a roar or a collapse carries further than a footstep) and of the source's size against the hero's.
-// Level: flat in the near zone (u < 1.2: the hero and what is next to it), then falls ~10 dB per doubling; it fades to nothing by u = 30, past which the sound
-// is not built at all (no voice, no place in the budget). Low-pass from 20 kHz down to ~300 Hz near the cutoff (far fights are dull), stereo pan, more hall, and an
-// arrival delay of up to 0.45 s for far events. Sounds with no position (the interface, the hero's milestones, voice lines, music) are never attenuated.
+// u = distance / (L * carry), carry = a little of the cue's own reach (reach^0.12: a roar carries only a bit further than a footstep) and the sqrt of the source's size against the hero's.
+// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.5 with an air loss that grows with distance (the law: -8 dB at 2 L,
+// -21 at 5 L, -33 at 10 L; at the speakers, after the mix bus's compressors, a whole fight measures about -3..-4 / -12..-16 / -23..-27, one sound alone about
+// -5..-7 / -17..-21 / -28..-32, tools/test/audio_distance.js); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
+// Huge events (reach >= 4: the atomic blasts, the charge, the great beam, the air raid) keep a longer law: 10 dB per doubling, u = distance / (L * reach^0.35), cut at u = 30.
+// Low-pass from 20 kHz down to ~300 Hz far away (far fights are dull), stereo pan, more hall, and an arrival delay of up to 0.45 s for far events.
+// Sounds with no position (the interface, the hero's milestones, voice lines, music) are never attenuated.
 // Size: every recipe takes B (0..1, "bigness"): 0 = a 20 cm hatchling, 0.75 = a 280 m titan at the end of the city, 1 = a universe eater.
 // B changes the character of a sound, not just its level: lower pitch, longer decay, more sub and more hall.
 import { MusicEngine } from './music.js';
@@ -39,7 +42,8 @@ const kr = (f) => { try { f.frequency.automationRate = 'k-rate'; f.Q.automationR
 
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const AT_U0 = 1.2, AT_P = 1.7, AT_UC = 30, AT_SUB = 0.7;   /* DISTANCE: near zone, rolloff power (10 dB / doubling), cutoff (in yardsticks), the sub layer carries a little further */
+const AT_U0 = 1.0, AT_N = 12, AT_P = 1.5, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
+const AT_HUGE = 4, AH_U0 = 1.2, AH_P = 1.7, AH_UC = 30, AH_CE = 0.35;   /* DISTANCE (huge events, reach >= AT_HUGE: the blasts, the charge, the great beam, the air raid): the older, longer law, 10 dB per doubling, cut at 30 x reach^0.35 */
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const fq = (hi, lo, B) => hi * Math.pow(lo / hi, clamp(B, 0, 1));   // geometric blend: B = 0 -> hi, B = 1 -> lo
@@ -292,9 +296,10 @@ export class GameAudio {
    *  Returns a shared object { g level 0..1, gs sub level, fc low-pass Hz, pan, dl arrival delay s, u distance in yardsticks after carry }; x == null: no position, full level. */
   att(x, z, carry = 1) {
     const A = this._att; if (x === undefined || x === null || !Number.isFinite(x) || !Number.isFinite(z)) { A.g = A.gs = 1; A.fc = 20000; A.pan = 0; A.dl = 0; A.u = 0; return A; }
-    const L = this.cam, dx = x - L.x, dz = z - L.z, dh = Math.hypot(dx, dz), d = Math.hypot(dh, L.h), rs = this._rs, k = Math.pow(clamp(fin(carry, 1), 0.5, 6), 0.35) * (rs > 0 && L.hr > 0 ? Math.pow(clamp(rs / L.hr, 1, 1000), 0.5) : 1), u = d / (Math.max(1e-6, L.L) * k);
-    const cut = 1 - smooth((u - 0.6 * AT_UC) / (0.4 * AT_UC)), law = (w) => Math.pow(1 + Math.pow(w / AT_U0, 6), -AT_P / 6);
-    A.u = u; A.g = u >= AT_UC ? 0 : law(u) * cut; A.gs = u >= AT_UC ? 0 : law(u * AT_SUB) * cut; A.fc = u <= AT_U0 ? 20000 : clamp(20000 * Math.pow(AT_U0 / u, 1.4), 300, 20000); A.dl = clamp(0.035 * (u - 4), 0, 0.45);
+    const cy = clamp(fin(carry, 1), 0.5, 6), huge = cy >= AT_HUGE, U0 = huge ? AH_U0 : AT_U0, UC = huge ? AH_UC : AT_UC;
+    const L = this.cam, dx = x - L.x, dz = z - L.z, dh = Math.hypot(dx, dz), d = Math.hypot(dh, L.h), rs = this._rs, k = Math.pow(cy, huge ? AH_CE : AT_CE) * (rs > 0 && L.hr > 0 ? Math.pow(clamp(rs / L.hr, 1, 1000), 0.5) : 1), u = d / (Math.max(1e-6, L.L) * k);
+    const cut = 1 - smooth((u - 0.6 * UC) / (0.4 * UC)), geo = (w) => Math.pow(1 + Math.pow(w / AT_U0, AT_N), -AT_P / AT_N), law = huge ? (w) => Math.pow(1 + Math.pow(w / AH_U0, 6), -AH_P / 6) : (w) => geo(w) * Math.exp(-AT_AIR * Math.max(0, w - AT_U0));   /* a fight: near zone, then u^-1.5 with air loss (steeper the further it is); huge events: 10 dB per doubling */
+    A.u = u; A.g = u >= UC ? 0 : law(u) * cut; A.gs = u >= UC ? 0 : (huge ? law(u * AH_SUB) : geo(u)) * cut; A.fc = u <= U0 ? 20000 : clamp(20000 * Math.pow(U0 / u, 1.4), 300, 20000); A.dl = clamp(0.035 * (u - 4), 0, 0.45);
     A.pan = clamp(Math.sin(Math.atan2(dx, dz) - L.yaw) * 0.8, -0.9, 0.9) * clamp(dh / (0.5 * L.L), 0, 1); return A;
   }
   // bigness of the hero (the yardstick for every sound that does not name its own size) and of an explicit local radius
@@ -363,7 +368,7 @@ export class GameAudio {
   /** level of a voice at the listener (the same law as vchain) */
   dGain(x, z, vol, scale = 1) { vol = fin(vol, 0); if (x === undefined || x === null) return vol; return fin(vol * this.att(x, z, scale).g, 0); }
   vchain(x, z, vol, scale = 1, wet = 1, B = 0, bus = null) {
-    const c = this.ctx; vol = fin(vol, 0); B = clamp(fin(B, 0), 0, 1); const A = this.att(x, z, scale), g = vol * A.g, gs = vol * A.gs, dn = A.u / AT_U0, dl = A.dl; if (x !== undefined && x !== null && !(g >= 0.01)) return null;   /* DISTANCE: one law (att) */
+    const c = this.ctx; vol = fin(vol, 0); B = clamp(fin(B, 0), 0, 1); const A = this.att(x, z, scale), g = vol * A.g, gs = vol * A.gs, dn = A.u / 1.2, dl = A.dl; if (x !== undefined && x !== null && !(g >= 0.01)) return null;   /* DISTANCE: one law (att) */
     const m = c.createGain(); m.gain.value = Math.min(4, g); const N = [m], node = this.dChain(m, A.fc, A.pan, N);
     node.connect(bus || this.sfxBus);
     if (wet) { const far = 0.25 * clamp((dn - 1) / 4, 0, 1), hall = wet === 2 && this.verbL, dst = hall ? this.verbL : this.verbS; if (dst) { const sg = c.createGain(); sg.gain.value = hall ? 0.1 + 0.5 * B + far : 0.16 + far; node.connect(sg); sg.connect(dst); N.push(sg); } }
