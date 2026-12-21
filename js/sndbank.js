@@ -70,13 +70,13 @@ export const BANK = {
     return false;
   },
   /** the Heat Ray starts: a charge-up crack on top of the beam */
-  laserInit(x, z) { if (this.smp && this.smp.laser_init) this.sample('laser_init', x, z, 0.7, 1, 0, 0, 2.5); },
+  laserInit(x, z) { return this.smp && this.smp.laser_init ? this.sample('laser_init', x, z, 0.7, 1, 0, 0, 2.5, true) : null; },   /* held: it follows the monster and ends with the beam (beamSnd / follow in audio.js) */
   /** layers on the atomic charge: the wind-up (pre-stretched to the level-2 charge, re-sped to this one), and FERROX's machine charge, pitched down and quieter */
   chargeLayers(m, x, z, dur) {
     const out = [], S = this.smp; if (!S) return out; const c = this.ctx, t = c.currentTime;
     const end = (a) => { if (!a) return; a.g.gain.setValueAtTime(a.v, t + dur - 0.06); a.g.gain.linearRampToValueAtTime(0.0001, t + dur); try { a.s.stop(t + dur + 0.02); } catch (e) { /* short */ } out.push(a); };
-    if (S.nuke_wind) end(this.bigSmp('nuke_wind', x, z, 0.55, 0, 0.05, clamp(S.nuke_wind.duration / Math.max(0.5, dur), 0.6, 1.6)));
-    if (m && m.palKey === 'ferrox' && S.bot_charge) { const r = 0.88, b = S.bot_charge; end(this.bigSmp('bot_charge', x, z, 0.4, Math.max(0, b.duration - dur * r), 0.2, r)); }
+    if (S.nuke_wind) end(this.bigSmp('nuke_wind', x, z, 0.55, 0, 0.05, clamp(S.nuke_wind.duration / Math.max(0.5, dur), 0.6, 1.6), true));   /* held: they follow the monster with the charge (follow in audio.js) */
+    if (m && m.palKey === 'ferrox' && S.bot_charge) { const r = 0.88, b = S.bot_charge; end(this.bigSmp('bot_charge', x, z, 0.4, Math.max(0, b.duration - dur * r), 0.2, r, true)); }
     return out;
   },
   /** once a frame (from ambient): the hero's own voice by species and size, the crowd's panic. Returns true when the species voice replaced the stock growl. */

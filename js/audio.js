@@ -22,7 +22,8 @@
 // -5..-7 / -17..-21 / -28..-32, tools/test/audio_distance.js); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
 // Huge events (reach >= 4: the atomic blasts, the charge, the great beam, the air raid) keep a longer law: 10 dB per doubling, u = distance / (L * reach^0.35), cut at u = 30.
 // Low-pass from 20 kHz down to ~300 Hz far away (far fights are dull), stereo pan, more hall, and an arrival delay of up to 0.45 s for far events.
-// Sounds with no position (the interface, the hero's milestones, voice lines, music) are never attenuated.
+// Held sounds (a monster's Heat Ray, its atomic charge) follow their monster every frame (follow). Sounds with no position (the interface, the hero's milestones,
+// voice lines, music) are never attenuated.
 // Size: every recipe takes B (0..1, "bigness"): 0 = a 20 cm hatchling, 0.75 = a 280 m titan at the end of the city, 1 = a universe eater.
 // B changes the character of a sound, not just its level: lower pitch, longer decay, more sub and more hall.
 import { MusicEngine } from './music.js';
@@ -173,39 +174,54 @@ export class GameAudio {
     for (const n of ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4', 'police', 'ambulance', 'airraid', 'swim', 'growl', 'growl2', 'atomic', 'stomp', 'nuke_charge', 'nuke_laser', 'nuke_ex1', 'nuke_ex2']) fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) this.smp[n] = b; }).catch(() => {});
   }
   /** one-shot sample: distance-attenuated, optional slice (off, dur) with a fade out. Returns { s, g } or null. */
-  sample(name, x, z, vol = 1, rate = 1, off = 0, dur = 0, carry = 0) {   /* carry: the recording's reach (DISTANCE: 1 a footstep, 2-3 a roar or a collapse); 0 = that of the cue it plays for */
-    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted) return null; const q = this._pname && (K[this._pname] || CUES[this._pname]), A = this.att(x, z, carry || (q ? q[2] : 1)), fc = A.fc, pan = A.pan, dl = A.dl; const v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null && vol > 0.012) this.stats.culled++; return null; }
+  sample(name, x, z, vol = 1, rate = 1, off = 0, dur = 0, carry = 0, held = false) {   /* carry: the recording's reach (DISTANCE: 1 a footstep, 2-3 a roar or a collapse); 0 = that of the cue it plays for. held: a sound that follows its source (see follow) */
+    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted) return null; const q = this._pname && (K[this._pname] || CUES[this._pname]), A = this.att(x, z, carry || (q ? q[2] : 1)), fc = A.fc, pan = A.pan, dl = A.dl, g0 = A.g; const v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null && vol > 0.012) this.stats.culled++; return null; }
     const nm = this._pname || name, r = this.vBegin(nm, PRI[nm] || 3, v, dl + (dur > 0 ? dur : Math.min(6, b.duration / Math.max(0.3, rate)))); if (!r) return null;   /* VOICE BUDGET: a recording is a voice like any other */
     try {
       const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + dl, N = [g]; s.buffer = b; s.playbackRate.value = fin(rate, 1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04);
       if (dur > 0) { g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
-      s.connect(g); const node = this.dChain(g, fc, pan, N); node.connect(this.sfxBus); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return { s, g, v };
+      s.connect(g); const node = this.dChain(g, fc, pan, N, held); node.connect(this.sfxBus); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return held ? this.heldOf({ s, g, v }, N, g0) : { s, g, v };
     } finally { this.vClose(r); }
   }
   /** DISTANCE: after a voice's gain, the distance low-pass and the pan (only when they do something); returns the node to connect onward */
-  dChain(node, fc, pan, N) {
-    const c = this.ctx; if (fc < 15000) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fc; lp.Q.value = 0.5; node.connect(lp); node = lp; N.push(lp); }
-    if (Math.abs(pan) > 0.04 && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; node.connect(p); node = p; N.push(p); } return node;
+  dChain(node, fc, pan, N, held = false) {
+    const c = this.ctx; if (held) { const dg = c.createGain(); node.connect(dg); node = dg; N.push(dg); N.dg = dg; }   /* LOOPS: a held sound gets all three nodes, so that follow() can move it */
+    if (held || fc < 15000) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fc; lp.Q.value = 0.5; node.connect(lp); node = lp; N.push(lp); N.lp = lp; }
+    if ((held || Math.abs(pan) > 0.04) && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; node.connect(p); node = p; N.push(p); N.pn = p; } return node;
   }
+  /** LOOPS: the handle of a held sound: its distance nodes and the level it started at (follow() sets the distance gain to now / start) */
+  heldOf(h, N, g0) { h.dg = N.dg; h.lp = N.lp || null; h.pn = N.pn || null; h.g0 = g0; h.done = false; try { h.s.addEventListener('ended', () => { h.done = true; }); } catch (e) { /* old engine */ } return h; }
+  /** LOOPS: once a frame (from ambient): every held sound that belongs to a monster (the Heat Ray, the atomic charge and its layers) follows it. Level, low-pass and pan are set again
+   *  from where the monster is now and where the listener is now; a monster that died, went down or lost its beam / charge without saying so is faded out (0.16 s). */
+  follow() {
+    const c = this.ctx; if (!c) return 0; const t = c.currentTime; let n = 0;
+    const move = (m, h) => { if (!h || h.done || !h.dg) return; this._rs = m.R > 0 ? m.R : 0; const A = this.att(m.x, m.z, h.cy || 2), r = h.g0 > 0 ? A.g / h.g0 : 0; this._rs = 0;
+      try { h.dg.gain.setTargetAtTime(fin(Math.min(r, 400), 0), t, 0.05); if (h.lp) h.lp.frequency.setTargetAtTime(A.fc, t, 0.05); if (h.pn) h.pn.pan.setTargetAtTime(A.pan, t, 0.05); n++; } catch (e) { /* ended */ } };
+    if (this.beamS) for (const [m, h] of [...this.beamS]) { if (!m || typeof m !== 'object') continue; if (h.done) { this.beamS.delete(m); continue; } if (m.alive === false || m.breathOn === false) { this.beamSnd(m, false); continue; } move(m, h); move(m, h.ini); }
+    if (this.chgS) for (const [m, h] of [...this.chgS]) { if (!m || typeof m !== 'object') continue; if (h.done && !(h.lay || []).some((o) => !o.done)) { this.chgS.delete(m); continue; } if (m.alive === false || !(m.nukeT > 0)) { this.nukeCharge(m, false); continue; } move(m, h); for (const o of h.lay || []) move(m, o); }
+    return n;
+  }
+  /** LOOPS: the held sounds end with the game (a new match, the title screen) */
+  endHeld() { for (const M of [this.beamS, this.chgS]) if (M) for (const m of [...M.keys()]) { if (M === this.beamS) this.beamSnd(m, false); else this.nukeCharge(m, false); } }
   // ---------- the two breaths ----------
   /** the Heat Ray's sound, one per monster: starts with the beam, and is gone a fraction of a second after the beam stops */
   beamSnd(key, on, x, z) {
     const M = this.beamS || (this.beamS = new Map()), c = this.ctx, old = M.get(key); if (!c) return;
-    if (old) { M.delete(key); try { const t = c.currentTime; old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t); old.g.gain.linearRampToValueAtTime(0.0001, t + 0.16); old.s.stop(t + 0.2); } catch (e) { /* ended */ } }
-    if (on) { const a = this.sample('atomic', x, z, 0.5, 1, 0.75, 5.6, 2); if (a) M.set(key, a); if (this.laserInit) this.laserInit(x, z); }
+    if (old) { M.delete(key); for (const o of [old, old.ini]) { if (!o) continue; try { const t = c.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0.0001, t + 0.16); o.s.stop(t + 0.2); } catch (e) { /* ended */ } } }   /* the ignition crack (3 s) goes with it */
+    if (on) { this._rs = key && key.R > 0 ? key.R : 0; const a = this.sample('atomic', x, z, 0.5, 1, 0.75, 5.6, 2, true), ini = this.laserInit ? this.laserInit(x, z) : null; this._rs = 0; if (ini) ini.cy = 2.5; if (a) { a.cy = 2; a.ini = ini; M.set(key, a); } }   /* LOOPS: held: follow() keeps the beam and its crack on the monster every frame */
   }
   /** a sample that has to cut through everything (charging, the great beam, atomic blasts): its own bus, straight to the master */
-  bigSmp(name, x, z, vol = 1, off = 0, fade = 0.02, rate = 1) {
-    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted || !this.master) return null; const A = this.att(x, z, 4), fc = A.fc, pan = A.pan, dl = A.dl, v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null) this.stats.culled++; return null; }   /* DISTANCE: the blasts carry furthest (carry 4), but they too fall off and are cut */
+  bigSmp(name, x, z, vol = 1, off = 0, fade = 0.02, rate = 1, held = false) {
+    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted || !this.master) return null; const A = this.att(x, z, 4), fc = A.fc, pan = A.pan, dl = A.dl, g0 = A.g, v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null) this.stats.culled++; return null; }   /* DISTANCE: the blasts carry furthest (carry 4), but they too fall off and are cut */
     if (!this.bigBus) { this.bigBus = c.createGain(); this.bigBus.gain.value = BIG_LV; this.bigBus.connect(this.mix || this.master); }
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + dl, N = [g]; s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + fade); s.connect(g); this.dChain(g, fc, pan, N).connect(this.bigBus); s.start(t, Math.min(off, b.duration - 0.05)); s.onended = () => { for (const n of N) { try { n.disconnect(); } catch (e) { /* gone */ } } }; return { s, g, v, dl };
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + dl, N = [g]; s.buffer = b; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + fade); s.connect(g); this.dChain(g, fc, pan, N, held).connect(this.bigBus); s.start(t, Math.min(off, b.duration - 0.05)); s.onended = () => { for (const n of N) { try { n.disconnect(); } catch (e) { /* gone */ } } }; const h = { s, g, v, dl }; if (held) { this.heldOf(h, N, g0); h.cy = 4; } return h;
   }
   /** charging: the last `dur` seconds of the charge-up recording, so that it peaks exactly as the silence falls */
   nukeCharge(key, on, x, z, dur) {
     const M = this.chgS || (this.chgS = new Map()), c = this.ctx, old = M.get(key); if (!c) return;
     if (old) { M.delete(key); for (const o of [old, ...(old.lay || [])]) try { const t = c.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0.0001, t + 0.12); o.s.stop(t + 0.15); } catch (e) { /* ended */ } }
-    if (!on || !this.smp || !this.smp.nuke_charge) return; const b = this.smp.nuke_charge, a = this.bigSmp('nuke_charge', x, z, 0.85, Math.max(0, b.duration - dur), 0.3); if (!a) return;
-    const t = c.currentTime; a.g.gain.setValueAtTime(a.v, t + dur - 0.04); a.g.gain.linearRampToValueAtTime(0.0001, t + dur); try { a.s.stop(t + dur + 0.02); } catch (e) { /* short file */ } if (this.chargeLayers) a.lay = this.chargeLayers(key, x, z, dur); M.set(key, a);
+    if (!on || !this.smp || !this.smp.nuke_charge) return; const b = this.smp.nuke_charge; this._rs = key && key.R > 0 ? key.R : 0; const a = this.bigSmp('nuke_charge', x, z, 0.85, Math.max(0, b.duration - dur), 0.3, 1, true); this._rs = 0; if (!a) return;   /* LOOPS: held (follow) */
+    const t = c.currentTime; a.g.gain.setValueAtTime(a.v, t + dur - 0.04); a.g.gain.linearRampToValueAtTime(0.0001, t + dur); try { a.s.stop(t + dur + 0.02); } catch (e) { /* short file */ } if (this.chargeLayers) { this._rs = key && key.R > 0 ? key.R : 0; a.lay = this.chargeLayers(key, x, z, dur); this._rs = 0; } M.set(key, a);
   }
   /** dead silence: effects, sub and music all drop out for `pre` seconds (the breath fires into it), then stay out for `hold` more while the beam and the blast own the air */
   /** a cut-scene starts (Cine.play): every sound source made from now on is noted, so that a skipped scene can end its own sounds (cutStop). cutEnd forgets them (the scene ran its course). */
@@ -245,6 +261,7 @@ export class GameAudio {
   }
   /** hero ambience, once a frame: swimming loop while it moves through water, a passive growl now and then */
   ambient(P, dt) {
+    if (this.follow) this.follow();   /* LOOPS: the Heat Ray and the charge follow their monsters */
     const c = this.ctx, S = this.smp; if (!c || !S || !P) return; const t = c.currentTime;
     if (S.swim && !this.swimL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.swim; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.swimL = g; if (this.regLoop) this.regLoop('swim', s, g, { lease: 2, onStop: () => { if (this.swimL === g) this.swimL = null; } }); }
     if (this.touchLoop) this.touchLoop('swim');   /* LOOPS: the frame loop keeps it; it stops when the frame loop does */
@@ -281,7 +298,7 @@ export class GameAudio {
   }
   /** a game begins, or a session is rebuilt (Game.resetSession: Restart / Quit in the pause menu, the title screen): the effects are back at their level. Those routes clear Game.paused without Game.setPaused(false),
    *  so the pause's silence (sfxPaused, both buses at 0) used to stay for the whole next game, until a pause and a resume. A hush left over from the old game ends here too. */
-  sfxReset() { this.hushEnd = 0; if (this.stopLoops) this.stopLoops(); /* LOOPS: no effect loop lives on into the next game (the bus comes back up just below) */ this.sfxLevel(false); }
+  sfxReset() { this.hushEnd = 0; if (this.stopLoops) this.stopLoops(); if (this.endHeld) this.endHeld(); /* LOOPS: no effect loop lives on into the next game (the bus comes back up just below) */ this.sfxLevel(false); }
   /** a one-off piece of music that owns the moment: the loops go silent under it, the sound effects are pulled down, both come back as it ends */
   stinger(n) {
     this.loadTrack(n); const inCut = !!this.cutL, gen = this.cutGen | 0; const go = (k) => { const b = this.trk[n], c = this.ctx; if (!c) return; if (inCut && (this.cutGen | 0) !== gen) return;   /* asked for by a cut-scene that was skipped while the track was still loading */ if (!b) { if (k > 0) setTimeout(() => go(k - 1), 500); return; }
