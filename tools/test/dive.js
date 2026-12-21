@@ -46,7 +46,7 @@ const H = require('./h.js');
         let camBad = 0, camAbove = 0, n = 0, minDy = 0, tops = 0; const y0 = P.y; g.keys.KeyC = true;
         for (; n < 2400; n++) { window.st(1); const c = g.camera.position, fl = W.heightAt(c.x, c.z); if (P.y < SEA - 3 * R) { if (c.y > SEA - 1e-6) camAbove++; if (c.y < fl) camBad++; } if (n % 40 === 0) { const tt = window.trueTop(P); if (tt > SEA) tops++; } if (P.y <= sw.lo + 0.02 * R && Math.abs(sw.vyS) < 0.05 * R) break; }
         g.keys.KeyC = false; out.sinkN = n; out.floorGap = +((P.y - P.groundY) / R).toFixed(2); out.depthM = Math.round((SEA - P.y) / u); out.bedM = Math.round((SEA - P.groundY) / u); out.camAbove = camAbove; out.camBad = camBad; out.topsOut = tops; out.subDeep = P.subm; out.sAwDeep = P.sAw;
-        out.camDeep = +((g.camera.position.y - P.y) / R).toFixed(2); out.fog = g.scene.fog.color.getHexString(); out.under = !!S.view.under; out.bedVis = S.view.bed.mesh.visible; out.light = +(g.world.sun.intensity).toFixed(3);
+        out.camDeep = +((g.camera.position.y - P.y) / R).toFixed(2); out.fog = g.scene.fog.color.getHexString(); out.under = !!S.view.under; out.bedVis = S.view.bed.mesh.visible || !!(g.sealife && g.sealife.on && g.sealife.floor && g.sealife.floor.visible); out.twoFloors = S.view.bed.mesh.visible && !!(g.sealife && g.sealife.floor && g.sealife.floor.visible); out.light = +(g.world.sun.intensity).toFixed(3);
         window.st(30); out.stayFloor = +((P.y - P.groundY) / R).toFixed(2);
         // rise with Space held, on through the surface
         let rn = 0; g.keys.Space = true; for (; rn < 2400; rn++) { window.st(1); if (!P.swim.dive && P.y > SEA - 1.0 * R) break; } g.keys.Space = false; out.riseN = rn; out.surfaced = !P.swim.dive; window.st(45); out.subAfter = P.subm; out.camAfter = +((g.camera.position.y - SEA) / R).toFixed(2); out.fogAfter = g.scene.fog.color.getHexString(); out.lightAfter = +(g.world.sun.intensity).toFixed(3); { const kz = P.model.kz; out.liftAfter = [!!g.swim.view.lifted, kz && kz.boost ? +kz.boost.b.toFixed(3) : -1]; }
@@ -85,12 +85,12 @@ const H = require('./h.js');
       ck(r.camAbove === 0, T + 'the camera stayed under the surface while deep', r.camAbove);
       ck(r.camBad === 0, T + 'the camera never went into the sea floor', r.camBad);
       ck(Math.abs(r.camDeep) < 4, T + 'the camera followed it down to the floor', r.camDeep);
-      ck(r.under && r.bedVis, T + 'the deep look is on (sea floor drawn)');
+      ck(r.under && r.bedVis && !r.twoFloors, T + 'the deep look is on (one sea floor drawn)');
       ck(r.camBelowPitch, T + 'the camera can look up from below the body', [r.camLook, r.pitchLo]);
       ck(r.surfaced && !r.subAfter && r.camAfter > 0, T + 'held Space rises and breaks the surface; the camera is back over the water', { riseN: r.riseN, cam: r.camAfter });
       ck(r.lightAfter > r.light, T + 'the sun comes back over the surface', [r.light, r.lightAfter]);
       ck(!r.liftAfter[0] && r.liftAfter[1] <= 0, T + 'the deep rim and fill are taken back over the surface', r.liftAfter);
-      if (r.fogs && r.fogs.length > 2) { const a = r.fogs[0], z = r.fogs[2]; ck(a.lift === 0 && a.rimAdd === 0 && z.lift > 0.9 && z.rimAdd > 0.5 && (z.fill > 0 || z.fill === -1), T + 'monsters get a rim and fill deep, none in the shallows', [a.lift, a.rimAdd, a.fill, z.lift, z.rimAdd, z.fill]); }
+      if (r.fogs && r.fogs.length > 2) { const a = r.fogs[0], z = r.fogs[2]; ck(a.lift === 0 && a.rimAdd === 0 && z.lift > 0.9 && z.rimAdd >= 0.4 && (z.fill > 0 || z.fill === -1), T + 'monsters get a rim and fill deep, none in the shallows', [a.lift, a.rimAdd, a.fill, z.lift, z.rimAdd, z.fill]); }
       if (r.fogs) { const L = r.fogs.map((f) => f.lum), hx = r.fogs.map((f) => f.hex); const M = r.fogs.map((f) => f.m); ck(new Set(hx).size === hx.length && L.every((v, i) => !i || v < L[i - 1]) && M.every((v, i) => !i || v > M[i - 1] * 2), T + 'the water darkens with depth ' + JSON.stringify(r.fogs)); } else fail(T + 'no water deep enough for the colour check');
       ck(r.ashore, T + 'swam and walked ashore', { n: r.walkN, land: r.landR });
       ck(r.maxDy <= 0.35 && r.maxStep <= 0.5, T + 'no jump on the way ashore', { dy: r.maxDy, step: r.maxStep });

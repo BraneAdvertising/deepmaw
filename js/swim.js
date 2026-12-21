@@ -160,7 +160,8 @@ export class Swimmer {
 
 
 // ---------------------------------------------------------------------------------------------- the view under the surface
-const UW_CSS = `#uw-tint{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at 50% 38%,rgba(70,190,200,.06) 0%,rgba(10,70,90,.30) 50%,rgba(2,22,34,.82) 100%)}
+const UW_CSS = `#uw-tint{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .35s}#uw-tint s,#uw-tint b{position:absolute;inset:0}
+#uw-tint s{background:radial-gradient(ellipse at 50% 38%,rgba(70,190,200,.06) 0%,rgba(10,70,90,.30) 50%,rgba(2,22,34,.82) 100%)}#uw-tint b{opacity:0;background:radial-gradient(ellipse at 50% 38%,rgba(0,2,8,0) 0%,rgba(0,2,8,.22) 50%,rgba(0,1,5,.66) 100%)}
 #uw-tint.on{opacity:1}#uw-tint i{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(rgba(180,245,250,.16),rgba(180,245,250,0))}#uw-tint.deep i{opacity:0}`;
 
 // ---- DEEP: shared materials. Made once per page and never disposed, so their programs stay compiled (Game.warmup compiles them through warmUnder()).
@@ -261,7 +262,7 @@ export class UnderView {
     }
     if (typeof document !== 'undefined') {
       if (!document.getElementById('uw-css')) { const s = document.createElement('style'); s.id = 'uw-css'; s.textContent = UW_CSS; document.head.appendChild(s); }
-      let el = document.getElementById('uw-tint'); if (!el) { el = document.createElement('div'); el.id = 'uw-tint'; el.innerHTML = '<i></i>'; document.body.appendChild(el); } this.el = el; el.classList.remove('on', 'deep');
+      let el = document.getElementById('uw-tint'); if (!el) { el = document.createElement('div'); el.id = 'uw-tint'; el.innerHTML = '<s></s><b></b><i></i>'; document.body.appendChild(el); } this.el = el; el.classList.remove('on', 'deep');
     }
     // hooks on this game instance only (removed by dispose): the camera may follow a diving swimmer under the water; the fog turns to water while the lens is under
     const self = this, uc = g.updateCamera; g.updateCamera = function (dt, still) { uc.call(this, dt, still); self.afterCam(dt); };
@@ -313,7 +314,7 @@ export class UnderView {
     }
     else if (this.saved) this.restore();
     this.ceil.visible = under; if (under) { const R = g.player ? g.player.R : 10, s = Math.max(4000, 40 * R); this.ceil.scale.set(s, 1, s); this.ceil.position.set(cam.position.x, SEA - Math.min(0.01, 0.002 * R), cam.position.z); }
-    if (this.depth) { this.bed.mesh.visible = under; this.snow.visible = under && this.snowOn; for (const s of this.shafts) s.visible = under && this.shaftOn; }
+    if (this.depth) { this.bed.mesh.visible = under && this.bedOwn !== false; this.snow.visible = under && this.snowOn; for (const s of this.shafts) s.visible = under && this.shaftOn; }
     if (this.depth) this.liftMonsters(under ? this.liftK || 0 : 0);
     if (under !== this.wasUnder) { this.wasUnder = under; if (this.el) this.el.classList.toggle('on', under); this.muffle(under); }
   }
@@ -324,18 +325,19 @@ export class UnderView {
     ramp(WAT, dm, f.color); f.color.lerp(WAT_TQ, (1 - smoothstep(10, 45, bedM)) * (1 - smoothstep(4, 28, dm)) * 0.75); if (nt) f.color.multiplyScalar(0.22);
     f.density = 1.4 / (9 * R + 30 * u);
     // the light: sunlight is gone below ~200 m, the sky's glow a little deeper; a trace stays so the swimmer's own body reads (glowing things keep their glow: emissive)
-    const sunK = Math.exp(-dm / 45), ambK = 0.06 + 0.94 * Math.exp(-dm / 140); this.dimLights(sunK, ambK);
+    const sunK = Math.exp(-dm / 45), ambK = 0.06 + 0.94 * Math.exp(-dm / 140); this.dimLights(sunK, ambK); this.sunK = sunK; this.ambK = ambK;   /* read by other modules (sea life) that darken by depth themselves, to avoid darkening twice */
     this.liftK = smoothstep(250, 1300, dm) * (1 - 0.4 * nt);   /* monsters stay readable deep: a bioluminescent rim and a faint fill (no light, no new shader) */
     // the surface from below: the bright window fades with depth
     const C = this.ceil.material.uniforms; if (C) { C.uFogC.value.copy(f.color); C.uFogD.value = f.density; C.uCam.value.copy(cp); C.uT.value = t; C.uU.value = 0.5 * R + 3 * u; C.uK.value = Math.exp(-dm / 70) * (1 - 0.8 * nt); this.ceil.material.color.copy(f.color).multiplyScalar(1.25);
       const S = this.saved && this.saved.sky; if (S && S.uHor && S.uHor.isColor) { C.uSky.value.copy(S.uHor); if (S.uTop && S.uTop.isColor) C.uSky.value.lerp(S.uTop, 0.5); } const sd = W.sunDir; if (sd) C.uSunD.value.set(sd.x * 0.6, Math.max(0.35, Math.abs(sd.y)), sd.z * 0.6).normalize(); }
     // the floor (caustics near the surface only)
-    this.bed.update(cp.x, cp.z, R, u); const B = bedMat().userData.U; B.uCaus.value = nt ? 0.08 : 0.55; B.uCausK.value = 1 / (16 * u); B.uCS.value = Math.max(2.4 * u, 0.16 * R); B.uT.value = t;
+    const SL = g.sealife; this.bedOwn = !(SL && SL.on && SL.floor);   /* the sea life module lays its own floor patch (lit by its own depth shader): then this one stays hidden, no second floor */
+    if (this.bedOwn) this.bed.update(cp.x, cp.z, R, u); const B = bedMat().userData.U; B.uCaus.value = nt ? 0.08 : 0.55; B.uCausK.value = 1 / (16 * u); B.uCS.value = Math.max(2.4 * u, 0.16 * R); B.uT.value = t;
     // marine snow round the lens, from the twilight zone down
     this.snowOn = dm > 12; if (this.snowOn) this.snowStep(cp, R, u, dt, dm);
     // light shafts from the surface, by day near it
     this.shaftOn = !nt && dm < 240; if (this.shaftOn) this.shaftStep(cp, R, u, t, dm);
-    if (this.el) this.el.classList.toggle('deep', dm > 60);
+    if (this.el) { this.el.classList.toggle('deep', dm > 60); this.tintK(smoothstep(30, 400, dm)); }   /* the teal vignette gives way to a near-black one: deep water stays dark at the screen's edges, not teal */
     this.sndT -= dt; if (this.sndT <= 0) { this.sndT = 0.25; this.depthSound(dm); }
   }
   /** scale every scene light (and the environment) by the depth; a light someone else changed meanwhile is taken as its new base */
@@ -374,7 +376,7 @@ export class UnderView {
    *  frame by animateMonster; GLB models read it as uKzR) and add a faint cool fill (the GLB's emissive boost uniform). Both programs already exist, so nothing compiles.
    *  Idempotent: a value this wrote last frame and nobody reset is taken back before adding again (a monster not animated this frame). k 0 takes everything back. */
   liftMonsters(k) {
-    if (k <= 1e-3 && !this.lifted) return; this.lifted = k > 1e-3; const L = this.g.monsters || [], rim = (LO ? 0.65 : 0.8) * k, fill = 0.1 * k;
+    if (k <= 1e-3 && !this.lifted) return; this.lifted = k > 1e-3; const L = this.g.monsters || [], rim = (LO ? 0.5 : 0.6) * k, fill = 0.08 * k;
     for (const m of L) {
       const M = m && m.model; if (!M) continue; const U = M.U;
       if (U && U.uRimI) { const r = m._uwRim || (m._uwRim = { b: 0, l: NaN }), b = U.uRimI.value === r.l ? r.b : U.uRimI.value; r.b = b; U.uRimI.value = b + rim; r.l = U.uRimI.value; }
@@ -384,8 +386,9 @@ export class UnderView {
   restore() {
     const g = this.g, sc = g.scene, S = this.saved; if (!S) return; this.saved = null; if (sc.fog) sc.fog.color.copy(S.c); if (S.bg && sc.background && sc.background.isColor) sc.background.copy(S.bg);
     const sky = g.world && g.world.skyMat && g.world.skyMat.uniforms; if (sky) for (const k in S.sky) { if (!sky[k]) continue; if (S.sky[k] && S.sky[k].isColor) sky[k].value.copy(S.sky[k]); else sky[k].value = S.sky[k]; }
-    if (this.depth) { this.undimLights(); if (this.el) this.el.classList.remove('deep'); }
+    if (this.depth) { this.undimLights(); this.sunK = this.ambK = 1; if (this.el) { this.el.classList.remove('deep'); this.tintK(0); } }
   }
+  tintK(k) { const el = this.el; if (!el || Math.abs(k - (this._tk ?? -1)) < 0.02) return; this._tk = k; const a = el.querySelector('s'), b = el.querySelector('b'); if (a) a.style.opacity = (1 - k).toFixed(2); if (b) b.style.opacity = k.toFixed(2); }
   dispose() {
     const g = this.g; delete g.updateCamera; if (this.w) delete this.w.setFog; if (this.depth) { g.uwCam = false; this.liftMonsters(0); }
     this.restore();
