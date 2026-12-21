@@ -94,11 +94,13 @@ export const bldBox = (b) => ({ cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, w:
 /**
  * ---- DEEP SEA ---- the flank of an island under its shelf. The island mesh stops where the sea bed of the city it was made from is 18 m deep; from under the water that
  * edge hung in the open sea as a thin lens over the deep (the sea floor round it is kilometres down at the archipelago's scale). A skirt from that edge goes on out and
- * down like a volcano's flank (the fall-off of landData, rows SK_DS metres out), to far below any sea floor, so it runs into the bed wherever a bed is drawn and fades
+ * down like a volcano's flank (the fall-off of landData, rows SK_DS metres out; the last row is 12 km down, under any sea floor), so it runs into the bed wherever a bed is drawn and fades
  * into the dark water elsewhere. Grid edges whose neighbouring quad is not drawn are the rim; each rim vertex leaves along the smoothed outward normal of the rim.
  * Returns the vertex arrays grown by the skirt's vertices (the land and sea-bed index sets do not use them), its triangles and its bounding radius.
  */
-const SK_DS = LO ? [150, 700, 2600] : [90, 360, 1000, 2600], SK_C0 = new THREE.Color(0x9fbcc0), SK_C1 = new THREE.Color(0x6f8f96);
+const SK_DS = LO ? [150, 700, 2600] : [90, 360, 1000, 2600], SK_A = new THREE.Color(), SK_B = new THREE.Color();
+/** the sea-life floor patch's colour at depth d metres and steepness st (js/sealife.js updateFloor), so the flank is the same sand and rock as the bed it meets */
+const bedColor = (d, st, c) => { if (d < 60) c.set(0xe2d4aa).lerp(SK_B.set(0xb8aa88), Math.max(0, d) / 60); else if (d < 1000) c.set(0xb8aa88).lerp(SK_B.set(0x7a7064), (d - 60) / 940); else if (d < 5000) c.set(0x7a7064).lerp(SK_B.set(0x5a4e44), (d - 1000) / 4000); else c.set(0x5a4e44).lerp(SK_B.set(0x6a6460), Math.min(1, (d - 5000) / 4000)); if (st > 0.25) c.lerp(SK_B.set(0x4a4642), Math.min(1, (st - 0.25) * 2.5)); return c; };
 function skirtOf(pos, nor, col, uv, M, inc) {
   const Q = M - 1, nV = M * M, vid = new Int32Array(nV).fill(-1), verts = [], acc = [], edges = [], ed = [];
   const inq = (a, b) => a >= 0 && b >= 0 && a < Q && b < Q && inc[b * Q + a] === 1;
@@ -120,9 +122,9 @@ function skirtOf(pos, nor, col, uv, M, inc) {
     const v = verts[k], y = Math.min(pos[v * 3 + 1], -18), dx = D[k * 2], dz = D[k * 2 + 1];
     for (let r = 0; r < K; r++) {
       const s = SK_DS[r], j = nV + k * K + r, w = r ? 1 : 0.6, x = pos[v * 3] + (B[k * 2] - pos[v * 3]) * w, z = pos[v * 3 + 2] + (B[k * 2 + 1] - pos[v * 3 + 2]) * w;
-      const m = 0.35 * (0.06 + 0.0024 * s), nl = Math.hypot(dx * m, 1, dz * m), px = x + dx * s, py = y - (0.06 * s + 0.0012 * s * s), pz = z + dz * s;   /* m: a gentler slope than the true one for the light, so the flank is lit from above like the bed round it */
+      const m = 0.06 + 0.0024 * s, nl = Math.hypot(dx * m, 1, dz * m), px = x + dx * s, py = r === K - 1 ? Math.min(-12000, y - (0.06 * s + 0.0012 * s * s)) : y - (0.06 * s + 0.0012 * s * s), pz = z + dz * s;   /* m: the slope there; under the water the flank is drawn with the sea-life floor material (IslesWorld.skirts), lit by its own depth like the bed */
       P2[j * 3] = px; P2[j * 3 + 1] = py; P2[j * 3 + 2] = pz; N2[j * 3] = (dx * m) / nl; N2[j * 3 + 1] = 1 / nl; N2[j * 3 + 2] = (dz * m) / nl; U2[j * 2] = px / 14; U2[j * 2 + 1] = pz / 14;
-      c.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]).lerp(SK_C0, r ? 1 : 0.6).lerp(SK_C1, r / (K - 1)); C2[j * 3] = c.r; C2[j * 3 + 1] = c.g; C2[j * 3 + 2] = c.b;
+      bedColor(-py, 1 - 1 / nl, c); if (!r) c.lerp(SK_A.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]), 0.4); C2[j * 3] = c.r; C2[j * 3 + 1] = c.g; C2[j * 3 + 2] = c.b;
       r2 = Math.max(r2, px * px + py * py + pz * pz);
     }
   }
@@ -166,6 +168,7 @@ export function* islandMeshGen(isl, mats, o = {}) {
   const tm = isl.big && mats.land ? mats.land : mats.terrain;
   isl.land = new THREE.Mesh(tgeo(land), tm); isl.land.receiveShadow = true; grp.add(isl.land);
   isl.under = new THREE.Mesh(tgeo(under, Math.max(E * 1.45, sk.r)), tm); grp.add(isl.under);
+  isl.under.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Uint8Array(sk.pos.length / 3 * 4), 4, true));   /* no glow, no sway for the sea-life floor material (IslesWorld.skirts) */
   isl.under.geometry.userData.nU = nU; isl.under.geometry.setDrawRange(0, nU);   /* the flank is drawn only while the camera is under the water (IslesWorld.skirts) */
   yield;
   // ---- depth layer (half floats, island metres)
