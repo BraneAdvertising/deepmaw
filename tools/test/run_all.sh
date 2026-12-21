@@ -20,6 +20,7 @@ run seam    node seam.js
 run swim    node swim.js
 run dive    node dive.js
 run breach  node breach.js
+run swim_anim node swim_anim.js
 run sealife node sealife.js
 run waterfx node waterfx.js
 run units   node units.js

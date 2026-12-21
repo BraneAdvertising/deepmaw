@@ -15,26 +15,30 @@
 import * as THREE from 'three';
 const D2R = Math.PI / 180, sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const QUAD = { gormaul: 1, skritch: 1 };
-const HEADUP = { deepmaw: 7, ferrox: 12, gormaul: 18, skritch: 22 };   /* SWIM: degrees of neck lift at the surface (the head held out of the water) */
+const HEADUP = { deepmaw: 7, ferrox: 12, gormaul: 26, skritch: 22 };   /* SWIM: degrees of neck lift at the surface (the head held out of the water) */
 /** SWIM: the limbs of one side (i 0 left, 1 right) at stroke phase q for each species (degrees: hip / arm forward, knee / elbow flex, raise outward). k: stroke strength
- *  (speed, burst), d: dived 0..1, a: in the air (a breach). DEEPMAW tucks its limbs and swims with its body and tail; GORMAUL hauls itself through the water with a heavy
- *  alternating crawl at the surface and a breaststroke below; SKRITCH paddles fast with all four, diagonal pairs; FERROX, a machine, rides low and kicks slowly at the surface, and below it glides on
- *  pulses of its leg thrusters, arms at its sides. */
-/** an overarm crawl stroke at phase q (degrees; base 0 for a quadruped's fore limb, 90 for a biped lying forward): the pull from the reach ahead back to the hip under
- *  the water (55% of the cycle), then the recovery high and wide over it, elbow up */
+ *  (speed, burst), d: dived 0..1, a: in the air (a breach), tn: turn (-1..1), br: braking (0..1).
+ *  DEEPMAW and SKRITCH swim with the body and tail (spine and tail waves, below): the legs tuck and trail, the small fore limbs work as fins (the inside one out in a
+ *  turn, both flared to slow down). GORMAUL dog-paddles at the surface (quick alternating paws pulling under the chin, the legs kicking) and does a breaststroke
+ *  under it (both arms sweep out and back together, then a glide; a frog kick). FERROX makes no stroke at all: a machine, legs locked straight behind its level body,
+ *  arms locked at its sides; its thrusters drive it (js/ferrox_jets.js). */
 const FXH = 52, FXK = -92;   /* FERROX's legs straight out behind its lying body (its rest leg is angled back with the knee bent: measured on the posed bones) */
-function crawl(q, base, k) {
-  const u = (((q / TAU) % 1) + 1) % 1, A = 0.7 + 0.3 * Math.min(1, k);
-  if (u < 0.55) { const v = u / 0.55; return { arm: base + (75 - 125 * v) * A, raise: 8, elb: 18 + 40 * Math.sin(Math.PI * v) }; }
-  const v = (u - 0.55) / 0.45, s = Math.sin(Math.PI * v); return { arm: base + (-50 + 125 * v) * A, raise: 10 + 62 * s * A, elb: 25 + 60 * s };
+const fr = (q) => (((q / TAU) % 1) + 1) % 1;
+function breast(q) {   /* one breaststroke cycle: pull (out and back), recovery (hands in under the chest, shot forward), glide; the frog kick drives into the glide */
+  const u = fr(q); let arm, raise, elb, hip, knee;
+  if (u < 0.3) { const v = u / 0.3, s = Math.sin(Math.PI * v); arm = 85 - 95 * v; raise = 14 + 46 * s; elb = 15 + 50 * s; }
+  else if (u < 0.5) { const v = (u - 0.3) / 0.2; arm = -10 + 95 * v; raise = 14; elb = 100 - 85 * v; }
+  else { arm = 85; raise = 12; elb = 15; }
+  if (u < 0.3) { hip = -18; knee = 12; } else if (u < 0.5) { const v = (u - 0.3) / 0.2; hip = -18 + 60 * v; knee = 12 + 95 * v; } else if (u < 0.66) { const v = (u - 0.5) / 0.16; hip = 42 - 60 * v; knee = 107 - 95 * v; } else { hip = -18; knee = 12; }
+  return { arm, raise, elb, hip, knee };
 }
-function swimLimb(sp, quad, i, q, k, d, a) {
-  const off = i ? Math.PI : 0, s1 = Math.sin(q + off), c1 = Math.cos(q + off), k2 = 0.55 + 0.45 * Math.min(1.2, k); let o;
-  if (sp === 'gormaul') { const c = crawl(q + off, 0, k2), kd = 1 - 0.45 * d; o = { arm: c.arm, raise: 8 + (c.raise - 8) * kd, elb: c.elb, hip: 4 + 14 * Math.sin(q + off + 1.2) * k, knee: 34 + 26 * Math.max(0, Math.cos(q + off + 1.2)) }; }   /* an ape: an alternating overarm crawl, the recovering arm high and wide over the water (lower under it) */
-  else if (sp === 'skritch') { const s2 = Math.sin(q + off + Math.PI), c2 = Math.cos(q + off + Math.PI); o = { arm: 24 + 36 * s2 * k2, raise: 6, elb: 34 + 46 * Math.max(0, -c2), hip: 10 + 30 * s1 * k2, knee: 36 + 40 * Math.max(0, c1) }; }
-  else if (sp === 'ferrox') { const pu = Math.pow(Math.max(0, Math.sin(q)), 3), c = crawl(q + off, 90, k2), sf = { arm: c.arm, raise: c.raise, elb: c.elb, hip: FXH + 14 * s1 * k, knee: FXK + 14 * Math.max(0, s1) }, dv = { arm: -40, raise: 4, elb: 4, hip: FXH - 6 * pu * k2, knee: FXK + 8 * pu * k2 }; o = {}; for (const n in sf) o[n] = sf[n] + (dv[n] - sf[n]) * d; }   /* a machine lying along the water: a crawl and a flutter kick at the surface; under it a streamlined glide, arms along its sides, legs together, thruster pulses */
-  else o = { arm: -56 + 7 * s1 * k, raise: 10 + 4 * Math.sin(q) * k, elb: 78, hip: -34 + 6 * s1 * k, knee: 20 + 10 * Math.max(0, s1) };   /* DEEPMAW: limbs tucked */
-  if (a > 0.01) { const A = quad ? { arm: 55, raise: 14, elb: 22, hip: -22, knee: 24 } : { arm: 30, raise: 48, elb: 26, hip: -30, knee: 18 }; for (const n in A) o[n] += (A[n] - o[n]) * a; }   /* a breach: limbs flung out */
+function swimLimb(sp, quad, i, q, k, d, a, tn, br) {
+  const off = i ? Math.PI : 0, s1 = Math.sin(q + off), c1 = Math.cos(q + off), k2 = 0.55 + 0.45 * Math.min(1.2, k), fin = Math.max(br, Math.max(0, (i ? -1 : 1) * tn)); let o;
+  if (sp === 'gormaul') { const dp = { arm: 36 + 28 * c1 * k2, raise: 10 + 5 * s1, elb: 50 + 40 * Math.max(0, s1),   /* the paw reaches to the chin, not over the head */ hip: 8 + 22 * Math.sin(q + off + Math.PI) * k2, knee: 45 + 30 * Math.max(0, Math.cos(q + off + Math.PI)) }, bs = breast(q); o = {}; for (const n in dp) o[n] = dp[n] + (bs[n] - dp[n]) * d; }
+  else if (sp === 'skritch') { o = { arm: -45 + 3 * s1 * k, raise: 6, elb: 70, hip: -38 + 3 * s1 * k, knee: 18 }; o.arm += (25 - o.arm) * fin; o.raise += (45 - o.raise) * fin; o.elb += (20 - o.elb) * fin; }
+  else if (sp === 'ferrox') o = { arm: -40, raise: 4, elb: 4, hip: FXH, knee: FXK };
+  else { o = { arm: -56 + 2 * s1 * k, raise: 10, elb: 78, hip: -34 + 1.5 * s1 * k, knee: 20 }; o.arm += (10 - o.arm) * fin; o.raise += (55 - o.raise) * fin; o.elb += (25 - o.elb) * fin; }   /* DEEPMAW */
+  if (a > 0.01 && sp !== 'ferrox') { const A = quad ? { arm: 55, raise: 14, elb: 22, hip: -22, knee: 24 } : { arm: 30, raise: 48, elb: 26, hip: -30, knee: 18 }; for (const n in A) o[n] += (A[n] - o[n]) * a; }   /* a breach: limbs flung out */
   return o;
 }
 const _inv = new THREE.Matrix4(), _a = new THREE.Vector3();
@@ -82,7 +86,7 @@ export function poseKaiju(S, c, M, st, dt) {
   const sw = mon && mon.swim, swimOn = sw && (sw.on || sw.lunging || sw.br) && !(mon.downed > 0) ? 1 : 0, lunge = sw && sw.lunging ? 1 : 0; S.sw = damp(S.sw || 0, swimOn, 4, dt); S.lg = damp(S.lg || 0, lunge, 8, dt);
   /* SWIM (js/swim.js Swimmer.animTick, st.sw): the stroke phase, speed, depth, climb, turn; upright treading for a cut-scene (rear); a breach in the air (swAir) */
   const SA = st.sw || null, upr = SA ? SA.rear * S.sw : 0, swAir = SA ? SA.air * S.sw : 0, air = (st.air || 0) * (1 - S.sw);
-  const swim = S.sw * up * (1 - upr), tread = upr * up, wade = mon ? clamp(mon.wading || 0, 0, 1) * (1 - S.sw) : 0, sq = SA ? SA.ph : 0, swK = SA ? 0.35 + 0.65 * clamp(SA.v / 1.0, 0, 1.3) + 0.35 * (SA.burst || 0) : 0, swD = SA ? sm(0.1, 0.9, SA.dive) : 0;
+  const swim = S.sw * up * (1 - upr), tread = upr * up, wade = mon ? clamp(mon.wading || 0, 0, 1) * (1 - S.sw) : 0, sq = SA ? SA.ph : 0, swK = SA ? 0.35 + 0.65 * clamp(SA.v / 1.0, 0, 1.3) + 0.35 * (SA.burst || 0) : 0, swD = SA ? sm(0.1, 0.9, SA.dive) : 0, ag = amp * (1 - swim);   /* ag: the walk's body motion (hip roll, bob, lean), none in the water */
   const nk = mon ? (mon.nukeT > 0 ? clamp(1 - mon.nukeT / (mon.nukeDur || 3), 0, 1) : 0) : 0, fire = mon && mon.nukeFire > 0 ? clamp(mon.nukeFire / 0.4, 0, 1) : 0;
   S.nk = damp(S.nk || 0, nk, 6, dt); S.fire = damp(S.fire || 0, fire, 12, dt); const dash = mon && (mon.dashT > 0) ? 1 : 0; S.dash = damp(S.dash || 0, dash, 8, dt);
   const flail = air > 0.5 && amp > 1.1 && (st.stride || 0) > 9;   /* eatfx.swallowTick: a victim kicking in the jaws */
@@ -123,7 +127,7 @@ export function poseKaiju(S, c, M, st, dt) {
     // hind legs
     let hip = A * s + crouch * 25 + air * 38 - 10 * hv * up * (i ? 0 : 1) * amp;
     let knee = 30 * amp * sw1 * up * (1 - swim) + crouch * 40 + air * 62 + (i ? 0 : 10 * hv * up);
-    let sP = null; if (swim > 0.01 || tread > 0.01) { sP = swimLimb(sp, quad, i, sq, swK, swD, swAir); hip = hip * (1 - swim) + swim * sP.hip + tread * (18 + 16 * Math.sin(sq + off)); knee += swim * sP.knee + tread * (35 + 20 * Math.max(0, Math.cos(sq + off))); }
+    let sP = null; if (swim > 0.01 || tread > 0.01) { sP = swimLimb(sp, quad, i, sq, swK, swD, swAir, SA ? SA.turn : 0, SA ? SA.brake || 0 : 0); const trd = sp === 'ferrox' ? 0 : tread; hip = hip * (1 - swim) + swim * sP.hip + trd * (18 + 16 * Math.sin(sq + off)); knee += swim * sP.knee + trd * (35 + 20 * Math.max(0, Math.cos(sq + off))); }
     if (flail) { hip = 30 * Math.sin(ph + off) + 20; knee = 40 + 35 * sw1; }
     // fore limbs: arms (bipeds) or front legs (quadrupeds)
     let arm, raise = 0, elb = 0;
@@ -133,7 +137,7 @@ export function poseKaiju(S, c, M, st, dt) {
       if (sP) { arm = arm * (1 - swim) + swim * sP.arm + tread * (30 + 14 * Math.sin(sq + off)); elb += swim * sP.elb + tread * 30; raise += swim * sP.raise; }
     } else {
       arm = -0.6 * A * s * (1 - 0.6 * roar) + air * 45 + breath * 10 - 25 * S.dash * up;
-      raise = 8 + air * 25 + 12 * idle * Math.sin(t * 1.6 + i) * 0.15; elb = 18 + 25 * Math.max(0, s) * amp + 15 * S.dash;
+      raise = 8 + air * 25 + 12 * idle * Math.sin(t * 1.6 + i) * 0.15; elb = 18 + 25 * Math.max(0, s) * ag + 15 * S.dash;
       if (sP) { arm = arm * (1 - swim) + swim * sP.arm + tread * (22 + 12 * Math.sin(sq + off)); raise += swim * sP.raise + tread * 28; elb += swim * sP.elb + tread * 35; }
     }
     // roar: bipeds fling the arms up and wide; GORMAUL rears and drums its chest; SKRITCH paws the air a little
@@ -163,10 +167,10 @@ export function poseKaiju(S, c, M, st, dt) {
   }
 
   // ---------------- hips: stride drop and roll, crouch, breathing, rearing
-  const hy = c.hipY, imp = Math.pow(Math.max(0, Math.cos(2 * ph)), 3) * amp * heavy;
+  const hy = c.hipY, imp = Math.pow(Math.max(0, Math.cos(2 * ph)), 3) * ag * heavy;
   const rear = quad ? roar * (sp === 'gormaul' ? 24 : 12) * up : 0;
   B.hips.position.y = hy * (1 - 0.2 * crouch - 0.06 * Math.max(S.nk, S.fire)) - 0.04 * hv * up + (quad ? 0 : 0.02 * air);
-  B.hips.rotation.set(D2R * (2.5 * amp - rear + 4 * S.dash), 0, sA * 0.05 * amp * (1 + 1.6 * heavy) + (hv * 0.04 + hv * amp * 0.08 * Math.max(0, sA)) * up);
+  B.hips.rotation.set(D2R * (2.5 * ag - rear + 4 * S.dash), 0, sA * 0.05 * ag * (1 + 1.6 * heavy) + (hv * 0.04 + hv * ag * 0.08 * Math.max(0, sA)) * up);
   // ground contact: the lower foot rests on the ground (the stride, crouch and roar poses move the body, not the planted foot)
   const gnd = up * (1 - air) * (1 - swim); if (gnd > 0.01 && B.foot_L && B.foot_R) {
     c.scene.updateMatrixWorld(true); _inv.copy(c.scene.matrixWorld).invert();
@@ -176,11 +180,11 @@ export function poseKaiju(S, c, M, st, dt) {
   B.hips.position.y += -imp * 0.075 + Math.sin(t * 1.4) * 0.012 * idle;   /* the weight landing on a heavy step, breathing */
 
   // ---------------- spine: lean, roar arch, flinch, twist into the turn, breathing; a swimmer undulates
-  let bend = (4 * amp + 6 * breath + 8 * hv - 14 * roar * (quad ? 0.3 : 1) - 12 * wind + 10 * S.dash + 8 * S.fire - 6 * S.nk - 10 * hit) * up + e * 10 + (quad && roar ? rear * 0.2 : 0);
+  let bend = (4 * ag + 6 * breath + 8 * hv - 14 * roar * (quad ? 0.3 : 1) - 12 * wind + 10 * S.dash + 8 * S.fire - 6 * S.nk - 10 * hit) * up + e * 10 + (quad && roar ? rear * 0.2 : 0);
   if (eg) bend += 5 * (eg.lunge || 0) * Math.max(0, eg.dip || 0) - 3 * (eg.toss || 0);
-  const twist = (lean * 14 + Math.cos(ph) * 5 * amp) * up + swim * Math.sin(sq + (sp === 'gormaul' ? 0 : 0.6)) * (sp === 'gormaul' ? 18 * swK : sp === 'skritch' ? 3 : sp === 'ferrox' ? 12 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle;
+  const twist = (lean * 14 + Math.cos(ph) * 5 * ag) * up + swim * Math.sin(sq) * (sp === 'gormaul' ? 6 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle;
   const swBend = SA && swim > 0.01 ? swim * SA.turn * (quad ? 7 : 4) : 0;   /* SWIM: the body curves into a turn */
-  for (let i = 0; i < 3; i++) { const b = B[SPINE[i]]; if (!b) continue; if (ri.swimPose) continue; b.rotation.set(D2R * bend * BEND[i], D2R * twist * TWIST[i], D2R * (roll * BEND[i] + swBend * BEND[i] * 1.6), 'XYZ'); }
+  for (let i = 0; i < 3; i++) { const b = B[SPINE[i]]; if (!b) continue; if (ri.swimPose) continue; b.rotation.set(D2R * bend * BEND[i], D2R * twist * TWIST[i], D2R * (roll * BEND[i] + swBend * BEND[i] * 1.6 + (sp === 'skritch' ? swim * (5 + 8 * swK) * Math.sin(sq - (2 - i) * 0.95) * (0.55 + 0.25 * i) : 0)), 'XYZ'); }   /* SKRITCH: a quick lateral wave from the shoulders back */
 
   // ---------------- charge (atomic breath and heat ray) and injury
   const nAll = S.nk > 0.001 ? S.nk : 0, chg = mon ? (mon.nukeFire > 0 ? 1 : mon.breathOn ? 0.35 : nAll) : 0; S.chg = damp(S.chg || 0, chg, chg > (S.chg || 0) ? 10 : 3, dt); c.setCharge(S.chg);
@@ -192,15 +196,14 @@ export function poseKaiju(S, c, M, st, dt) {
   // spine for the species whose setTurn drives the whole chain (DEEPMAW): add the lean on top
   if (ri.swimPose) for (let i = 0; i < 3; i++) { const b = B[SPINE[i]]; if (b) { b.rotateX(D2R * bend * BEND[i] * (1 - 0.7 * swim)); b.rotateZ(D2R * roll * BEND[i]); if (!swim) b.rotateY(D2R * twist * TWIST[i]); } }
   // SWIM: DEEPMAW swims like a great fish / crocodile: a lateral wave runs from the chest down the spine into the tail (tail beats, below), curving into turns
-  if (sp === 'deepmaw' && swim > 0.01) for (let i = 0; i < 3; i++) { const b = B[SPINE[2 - i]]; if (b) b.rotateZ(D2R * swim * ((2.5 + 4.5 * swK) * Math.sin(sq - i * 0.7) * (0.5 + 0.25 * i) + swBend * 1.5)); }
+  if (sp === 'deepmaw' && swim > 0.01) for (let i = 0; i < 3; i++) { const b = B[SPINE[2 - i]]; if (b) b.rotateZ(D2R * swim * ((4 + 7 * swK) * Math.sin(sq - i * 0.7) * (0.5 + 0.25 * i) + swBend * 1.5)); }
   // neck and head pitch (+ = down): roar rears the head back, eating dips and tosses it, the heat ray levels it, a swimmer looks ahead
   let pitch = -18 * roar * up - 10 * wind + 6 * eat + 4 * breath + 14 * hv * up + 18 * S.fire - 22 * S.nk - 4 * hit + e * 12;
   if (eg) pitch += 57.29578 * ((eg.lunge || 0) * (eg.dip || 0) * 0.5 - 0.3 * (eg.lift || 0) - 0.45 * (eg.toss || 0));
   if (sw && swim > 0.01) pitch -= swim * ((sw.pitch || 0) * (ri.swimPose ? 0.4 : 0.9) + (sw.lie || 0) * 0.7) * 57.29578;
-  if (SA && swim > 0.01) pitch -= swim * ((1 - swD) * (HEADUP[sp] || 8) + 10 * clamp(SA.climb, -1, 1) + (sp === 'gormaul' ? 4 * Math.sin(2 * sq) * swK : 0));   /* the head held out of the water at the surface; it leads a climb / a dive; an ape's head bobs with its strokes */
+  if (SA && swim > 0.01) pitch -= swim * ((1 - swD) * (HEADUP[sp] || 8) + 10 * clamp(SA.climb, -1, 1) + (sp === 'gormaul' ? 3 * Math.sin(2 * sq) * swK * (1 - swD) : 0));   /* the head held out of the water at the surface; it leads a climb / a dive; an ape's head bobs with its strokes */
   pitch -= lg * 25; if (quad && roar) pitch += rear * 0.6;
   for (let i = 0; i < 3; i++) { const b = B[NECK[i]]; if (b) b.rotateX(D2R * pitch * PITCH[i] * 1.2); }
-  if (SA && swim > 0.01 && (sp === 'gormaul' || sp === 'ferrox')) { const hr = swim * (1 - swD) * 16 * Math.sin(sq - 0.9) * Math.min(1, swK); for (let i = 0; i < 3; i++) { const b = B[NECK[i]]; if (b) b.rotateY(D2R * hr * TWIST[i]); } }   /* SWIM: a crawler turns its head with the stroke (to breathe on the recovering side) */
   if (eg && eg.shY) { const b = B.head; if (b) b.rotateZ(eg.shY * 1.4); }
   if (e > 0.001 && B.head) B.head.rotateZ(-sd * 0.25 * e);
 
@@ -212,7 +215,7 @@ export function poseKaiju(S, c, M, st, dt) {
     let lift = Math.sin(t * 1.3 - i * 0.5) * 0.02 - 0.05 * hv * up;
     if (i === 0) yaw += st.tailSwing || 0;
     if (roar > 0.01 && sp === 'skritch') yaw += Math.sin(t * 9 - i * 0.8) * 0.1 * roar * u * 2;
-    if (swim > 0.01) { const tn = SA ? SA.turn : 0, tw = sp === 'skritch' ? Math.sin(sq * 0.5 - i * 0.45) * 0.03 + tn * 0.16 * (0.4 + u) : Math.sin(sq - 2.1 - i * 0.62) * (0.05 + 0.17 * u) * swK + tn * 0.09 * (1 + u); yaw = yaw * (1 - swim) + swim * tw; lift = lift * (1 - swim) + swim * (sp === 'skritch' ? 0.035 : 0.01 * Math.sin(sq - i * 0.5)) - swAir * 0.05 * u; }   /* DEEPMAW: the tail drives in a travelling wave; SKRITCH: a straight rudder that steers */
+    if (swim > 0.01) { const tn = SA ? SA.turn : 0, tw = sp === 'skritch' ? Math.sin(sq - 2.6 - i * 0.42) * (0.03 + 0.11 * u) * swK + tn * 0.1 * (0.4 + u) : Math.sin(sq - 2.1 - i * 0.62) * (0.06 + 0.21 * u) * swK + tn * 0.09 * (1 + u); yaw = yaw * (1 - swim) + swim * tw; lift = lift * (1 - swim) + swim * (sp === 'skritch' ? 0.02 : 0.01 * Math.sin(sq - i * 0.5)) - swAir * 0.05 * u; }   /* DEEPMAW and SKRITCH: the tail drives in a travelling wave (SKRITCH's shorter and quicker) and steers */
     if (flail) yaw += Math.sin(t * 12 - i) * 0.25;
     if (e > 0.001) { yaw = yaw * up + e * sd * 0.12; lift = lift * up + e * 0.01; }
     b.rotation.set(lift, yaw, 0);

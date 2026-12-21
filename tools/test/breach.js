@@ -1,7 +1,7 @@
 // Swim animation, breach and the win ending in the sea (js/swim.js Swimmer: animTick / surgeStep / launch / breachStep / sceneRise; js/kaijuAnim.js and
 // js/monsterModel.js swim poses; js/cine.js camera under / over the surface). Free Play, every species (pose: the city; breach and endings: tier 1, the isles):
 //  1. POSE: each species' swim pose (moving at the surface) differs from its walk pose (bone rotations), the swim state is on (m.anim.sw.w ~ 1), and the
-//     swim pose moves over a stroke (two samples apart differ).
+//     swim pose moves over a stroke (two samples apart differ; FERROX's does not: it is driven by thrusters, tools/test/swim_anim.js).
 //  2. BREACH: the hero, dived a few radii down, holds Space (rise): it surges, launches out of the water (Swimmer.br), its feet clear the surface by a
 //     size-scaled amount (a bigger body leaps relatively lower but higher in metres), then it falls back, swims again at the surface (not in the air, br
 //     cleared) and the camera's pull-back (g.zoomK) is back to 1.
@@ -54,7 +54,7 @@ const H = require('./h.js'), path = require('path');
       ck(!s.walkSwim && s.walkV > 0.2, s.sp + ' walks on land', s);
       ck(s.on && s.w > 0.9, s.sp + ' swims (anim.sw.w ~ 1)', s);
       ck(s.vsWalk.n > 5 && s.vsWalk.max > 15 && s.vsWalk.sum > 1.5, s.sp + ' swim pose differs from walk pose', s.vsWalk);
-      ck(s.stroke.max > 2, s.sp + ' swim pose moves over a stroke', s.stroke);
+      if (s.sp === 'ferrox') ck(s.stroke.max < 2, 'ferrox swims on thrusters: its limbs hold still (no stroke)', s.stroke); else ck(s.stroke.max > 2, s.sp + ' swim pose moves over a stroke', s.stroke);
     }
     // ------------------------------------------------------------------ 2. the breach (hold Space while dived), two sizes
     await setup(['gormaul']); const shots = process.env.SHOT; let k = 0; const brRes = [];
@@ -67,16 +67,16 @@ const H = require('./h.js'), path = require('path');
         g.keys = { Space: true }; window.brMax = -1e9; window.brT = 0; out.n0 = P.swim.brN || 0; return out;
       }, R);
       if (r2.err) { fail('breach R ' + R + ': ' + r2.err); continue; }
-      let launched = false, landed = -1, zk = 1;
+      let launched = false, landed = -1, zk = 1; const settle = [];
       for (let f = 0; f < 420; f++) {
         const s = await pg.evaluate((sh) => { const g = window.__dm, P = g.player; window.st(1); if (P.swim.br) { window.brMax = Math.max(window.brMax, P.y); window.brT++; } if (sh) g.render(1 / 30); return { br: !!P.swim.br, y: +(P.y / P.R).toFixed(2), on: P.swim.on, air: !!P.air, zk: g.zoomK || 1, n: P.swim.brN || 0, sub: P.subm }; }, !!shots && R === 2.5);
         if (s.br) { launched = true; zk = Math.max(zk, s.zk); }
-        if (shots && R === 2.5 && f % 4 === 0 && (s.br || (launched && landed < 0) || (!launched && s.y > -2.5))) await pg.screenshot({ path: path.join(shots, `breach_${String(k++).padStart(2, '0')}.png`) });
+        if (shots && R === 2.5 && f % 4 === 0 && (s.br || launched || (!launched && s.y > -2.5))) await pg.screenshot({ path: path.join(shots, `breach_${String(k++).padStart(2, '0')}.png`) });
         if (launched && !s.br && landed < 0) { landed = f; await pg.evaluate(() => { window.__dm.keys = {}; }); }
-        if (landed >= 0 && f > landed + 45) break;
+        if (landed >= 0 && shots && R === 2.5 && f % 6 === 0) settle.push(s.y); if (landed >= 0 && f > landed + (shots && R === 2.5 ? 120 : 45)) break;   /* SHOT: the float settling after the fall, too */
       }
       const r3 = await pg.evaluate(() => { const g = window.__dm, P = g.player; return { maxY: +(window.brMax / P.R).toFixed(2), maxW: +window.brMax.toFixed(2), airF: window.brT, br: !!P.swim.br, on: P.swim.on, air: !!P.air, y: +(P.y / P.R).toFixed(2), zk: g.zoomK || 1 }; });
-      const r = { ...r2, ...r3, launched, landed, zkMax: +zk.toFixed(2) }; brRes.push(r); console.log('breach', JSON.stringify(r));
+      const r = { ...r2, ...r3, launched, landed, zkMax: +zk.toFixed(2) }; if (settle.length) r.settle = settle; brRes.push(r); console.log('breach', JSON.stringify(r));
       ck(r.dived && r.y0 < -3.5, 'R ' + R + ': dived before the rise', r);
       ck(launched, 'R ' + R + ': holding Space while dived breaches', r);
       ck(r.maxY > Math.max(0.6, 0.35 * r.HR) && r.maxY < 1.6 * r.HR, 'R ' + R + ': the feet clear the surface by about the size-scaled leap height H (0.35..1.6 H)', r);
