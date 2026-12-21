@@ -103,7 +103,7 @@ export class Spray {
     this.N = N; this.geo = quadGeo(N); this.mat = sprayMat(); this.mesh = new THREE.Mesh(this.geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false; this.mesh.name = 'seaSpray';
     this.A = this.geo.attributes.aA.array; this.B = this.geo.attributes.aB.array; this.C = this.geo.attributes.aC.array; this.D = this.geo.attributes.aD.array;
     for (let i = 0; i < N; i++) { this.A[i * 4 + 3] = -1e9; this.B[i * 4 + 3] = 1; }
-    this.head = 0; this.t = 0; this.until = -1; this.lo = N; this.hi = -1; this.wrap = false; this.born = 0; this.queue = [];
+    this.head = 0; this.t = 0; this.until = -1; this.lo = N; this.hi = -1; this.wrap = false; this.born = 0; this.queue = []; this.conv = null;
     this.mesh.onBeforeRender = (r, scene, cam) => this.view(scene, cam);
   }
   /** the camera-dependent uniforms, from the camera that draws the spray (a cut-scene or test camera may sit on the other side of the surface from the game's) */
@@ -113,6 +113,7 @@ export class Spray {
   }
   /** one particle. kind DROP / SHEET / MIST / FOAM / BUB; (x, y, z) start, (vx, vy, vz) velocity, s0 -> s1 half size, life (s), g gravity (units/s^2, negative rises), dr drag (1/s), a alpha, st stretch (s of travel drawn) */
   add(kind, x, y, z, vx, vy, vz, s0, s1, life, g, dr, a, st = 0) {
+    const c = this.conv; if (c) { x = x * c.K + c.x; y = y * c.K + c.y; z = z * c.K + c.z; vx *= c.K; vy *= c.K; vz *= c.K; s0 *= c.K; s1 *= c.K; g *= c.K; }
     const i = this.head, j = i * 4; this.head = (i + 1) % this.N; if (this.head === 0) this.wrap = true;
     const A = this.A, B = this.B, C = this.C, D = this.D;
     A[j] = x; A[j + 1] = y; A[j + 2] = z; A[j + 3] = this.t; B[j] = vx; B[j + 1] = vy; B[j + 2] = vz; B[j + 3] = life; C[j] = s0; C[j + 1] = s1; C[j + 2] = g; C[j + 3] = dr; D[j] = kind; D[j + 1] = a; D[j + 2] = Math.random(); D[j + 3] = st;
@@ -120,12 +121,17 @@ export class Spray {
     return i;
   }
   /** a call at time t + delay (pops of bubbles at the surface, foam where drops land, the late jet of a splash); bounded */
-  later(delay, fn) { if (this.queue.length < 160) this.queue.push({ t: this.t + delay, fn }); }
+  later(delay, fn) { if (this.queue.length < 160) this.queue.push({ t: this.t + delay, fn, c: this.conv }); }
+  /** ---- ONE WORLD ---- every length becomes K times what it was, then moves: the particles in the air at once; what is still queued was written in the old numbers, so it is converted when it runs (conv) */
+  rescale(K, x, y, z) {
+    const { A, B, C } = this; for (let i = 0; i < this.N; i++) { const j = i * 4; A[j] = A[j] * K + x; A[j + 1] = A[j + 1] * K + y; A[j + 2] = A[j + 2] * K + z; B[j] *= K; B[j + 1] *= K; B[j + 2] *= K; C[j] *= K; C[j + 1] *= K; C[j + 2] *= K; }
+    this.lo = 0; this.hi = this.N - 1; for (const e of this.queue) { const c = e.c; e.c = c ? { K: c.K * K, x: c.x * K + x, y: c.y * K + y, z: c.z * K + z } : { K, x, y, z }; }
+  }
   clear() { for (let i = 0; i < this.N; i++) this.A[i * 4 + 3] = -1e9; this.lo = 0; this.hi = this.N - 1; this.until = -1; this.queue.length = 0; this.flush(); this.mesh.visible = false; }
   /** advance the clock, run what is due, upload the slots written this frame */
   update(dt) {
     this.t += dt; const q = this.queue;
-    if (q.length) { let k = 0; for (let i = 0; i < q.length; i++) { const e = q[i]; if (e.t <= this.t) { try { e.fn(); } catch (err) { /* a stale callback */ } } else q[k++] = e; } q.length = k; }
+    if (q.length) { let k = 0; for (let i = 0; i < q.length; i++) { const e = q[i]; if (e.t <= this.t) { this.conv = e.c || null; try { e.fn(); } catch (err) { /* a stale callback */ } this.conv = null; } else q[k++] = e; } q.length = k; }
     this.mat.uniforms.uT.value = this.t; this.flush(); this.mesh.visible = this.t < this.until;
   }
   flush() {
