@@ -57,7 +57,7 @@ const ZN = ['sunlit', 'twilight', 'midnight', 'abyss', 'hadal'], ZD = [[2, 150],
               s.x = P.x + 2.0 * P.R + 1.5 * s.sp; s.z = P.z; s.y = Math.max(g.world.heightAt(s.x, s.z) + s.L, Math.min(-0.5 * s.L, P.y + 0.5 * P.R)); s.fl = 0; s.v = 0; const n0 = s.m.length, d0 = Math.hypot(s.x - P.x, s.z - P.z); P.vx = P.vz = 0; T.st(30);
               const alive = S.schools.includes(s) && s.m.length === n0; out.flee = { key: s.S.key, fl: +s.fl.toFixed(2), d0: +(d0 / P.R).toFixed(3), d1: +(Math.hypot(s.x - P.x, s.z - P.z) / P.R).toFixed(3), alive, tries: n + 1 };
               const i = S.schools.indexOf(s); if (i >= 0) S.dropSchool(i);   /* the school moved out of its band for the test: gone before the band checks */
-              if (alive) break; } }
+              if (alive && out.flee.d1 > out.flee.d0) break; } }   /* a school hemmed in by shallows turns back toward the hero (turning from shallows wins over fleeing): try another */
           // bounded over a long swim: circle the hero through the sea, count draw calls, the creatures and the programs
           { const W = g.world, c0 = T.info(), p = T.find(30, 4000) || T.find(5, 600); const calls = [], cnt = [];
             if (p) for (let i = 0; i < 8; i++) { const a = i * 0.8, q = T.find(30, 4000, null, p.x + Math.cos(a) * 30 * P.R, p.z + Math.sin(a) * 30 * P.R) || p; T.park(q, { camUp: Math.min(q.d * 0.5, 40 * P.R / u), back: -1.5 }); T.run(12); const I = T.info(); calls.push(I.calls); cnt.push(S.count); check('swim ' + i); }
