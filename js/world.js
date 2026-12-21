@@ -83,7 +83,7 @@ export const ISL_MAX = 16;
 export const WMON = 6, WRIP = 16, WMON_LITE = 3, WRIP_LITE = 6;   // ---- WATER TOUCH ---- bodies and rings the sea shader reacts to (phones: fewer)
 const WATER_FRAG = `
 precision highp sampler2DArray;
-varying vec3 vWorld,vView,vSun; uniform sampler2D uDepthTex,uSeaTex,uSea2Tex,uSea3Tex; uniform vec3 uSeaA,uSea2A,uSea3A; uniform float uDepthK,uExt,uTime,uFogDen,uNight,uScale,uSc,uU,uKA,uKB,uWA,uWB,uMix,uCalm; uniform vec3 uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShallow,uFogCol;
+varying vec3 vWorld,vView,vSun; uniform sampler2D uDepthTex,uSeaTex,uSea2Tex,uSea3Tex,uBathy; uniform vec3 uBathyA; uniform float uMpu; uniform vec3 uSeaA,uSea2A,uSea3A; uniform float uDepthK,uExt,uTime,uFogDen,uNight,uScale,uSc,uU,uKA,uKB,uWA,uWB,uMix,uCalm; uniform vec3 uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShallow,uFogCol;
 uniform sampler2DArray uIslTex; uniform vec4 uIslA[${ISL_MAX}]; uniform float uIslK[${ISL_MAX}]; uniform int uIslN;
 // ---- WATER TOUCH ---- things standing in the sea: uMon = x, z, waterline radius, how deep in (0..1); uMonV = heading x, z, speed (0..1.3), phase. uRip = x, z, birth time, size (rings spreading from steps and splashes)
 uniform vec4 uMon[WMON]; uniform vec4 uMonV[WMON]; uniform vec4 uRip[WRIP]; uniform int uMonN, uRipN;
@@ -150,6 +150,9 @@ void main(){
     if (uSea3A.z > 0.) { vec2 sv = vWorld.xz/(2.*uSea3A.x)+0.5; if (sv.x>0.&&sv.x<1.&&sv.y>0.&&sv.y<1.) th = max(th, texture2D(uSea3Tex, sv).r*uSea3A.y); }
   }
   float depth = max(-th, 0.);
+  // ---- DEEP SEA ---- the depth in real metres (uMpu: metres per unit); out past the shallows a sea world's floor grid (uBathy) knows the real ocean, kilometres down
+  float dR = depth*uMpu;
+  if (uBathyA.z > 0.) { vec2 bv = vWorld.xz/(2.*uBathyA.x)+0.5; if (bv.x>0.&&bv.x<1.&&bv.y>0.&&bv.y<1.) dR = mix(dR, max(dR, max(-texture2D(uBathy, bv).r*uBathyA.y, 0.)*uMpu), smoothstep(15.,45.,dR)); }
   float fres = 0.03 + 0.97*pow(1.-max(dot(N,V),0.), 5.);
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   vec3 sky = mix(uSkyHor, uSkyTop, pow(clamp(R.y,0.,1.), 0.45));
@@ -161,6 +164,7 @@ void main(){
   // body colour by depth: clear shallows over the sand, a saturated mid band, then the deep
   vec3 mid = mix(uShallow, uDeep, 0.52)*vec3(0.82,1.06,1.08);
   vec3 body = mix(mix(uShallow, mid, smoothstep(0.3,5.5,dS)), uDeep, smoothstep(4.,24.,dS));
+  body = mix(body, uDeep*vec3(0.42,0.56,0.8), 0.82*smoothstep(3.4, 8.5, log(max(dR, 1.))));   // ---- DEEP SEA ---- past ~30 m the blue keeps deepening, down to the abyss (~5 km)
   body *= 1. - 0.28*tDark*(1.-uCalm);                                             // stirred water is darker around a body
   // light through the backs of the waves, towards the sun
   float sss = pow(max(dot(V, normalize(vec3(-L.x, 0.25, -L.z))), 0.), 3.)*smoothstep(0.35,0.95,w0)*(1.-uNight)*(1.-uCalm);
@@ -429,7 +433,7 @@ export class World {
     const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
     this.waterMat = new THREE.ShaderMaterial({
       uniforms: {
-        uDepthTex: { value: tex }, uDepthK: { value: 1 }, uSeaTex: { value: tex }, uSeaA: { value: new THREE.Vector3(1, 1, 0) }, uSea2Tex: { value: tex }, uSea2A: { value: new THREE.Vector3(1, 1, 0) }, uSea3Tex: { value: tex }, uSea3A: { value: new THREE.Vector3(1, 1, 0) }, uExt: { value: this.noDepth ? 0 : E }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uFogDen: { value: 0.001 }, uNight: { value: this.moodKey === 'night' ? 1 : 0 }, uScale: { value: 0.5 }, uSc: { value: 1 }, uAmp: { value: 1 }, uU: { value: 1 }, uVA: { value: 1 }, uVB: { value: 1 }, uKA: { value: 1 }, uKB: { value: 1 }, uWA: { value: 1 }, uWB: { value: 1 }, uMix: { value: 0 },
+        uDepthTex: { value: tex }, uDepthK: { value: 1 }, uSeaTex: { value: tex }, uSeaA: { value: new THREE.Vector3(1, 1, 0) }, uSea2Tex: { value: tex }, uSea2A: { value: new THREE.Vector3(1, 1, 0) }, uSea3Tex: { value: tex }, uSea3A: { value: new THREE.Vector3(1, 1, 0) }, uBathy: { value: tex }, uBathyA: { value: new THREE.Vector3(1, 1, 0) }, uMpu: { value: 1 / (this.unit || 1) } /* ---- DEEP SEA ---- */, uExt: { value: this.noDepth ? 0 : E }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uFogDen: { value: 0.001 }, uNight: { value: this.moodKey === 'night' ? 1 : 0 }, uScale: { value: 0.5 }, uSc: { value: 1 }, uAmp: { value: 1 }, uU: { value: 1 }, uVA: { value: 1 }, uVB: { value: 1 }, uKA: { value: 1 }, uKB: { value: 1 }, uWA: { value: 1 }, uWB: { value: 1 }, uMix: { value: 0 },
         uIslTex: { value: islDummy() }, uIslA: { value: Array.from({ length: ISL_MAX }, () => new THREE.Vector4()) }, uIslK: { value: new Float32Array(ISL_MAX) }, uIslN: { value: 0 },
         uMon: { value: new Float32Array(WMON * 4) }, uMonV: { value: new Float32Array(WMON * 4) }, uRip: { value: new Float32Array(WRIP * 4) }, uMonN: { value: 0 }, uRipN: { value: 0 },   // ---- WATER TOUCH ---- filled by js/water_fx.js
         uCalm: { value: 0 }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color(mood.sunColor) }, uSkyTop: { value: new THREE.Color(mood.skyTop) }, uSkyHor: { value: new THREE.Color(mood.skyHor) },

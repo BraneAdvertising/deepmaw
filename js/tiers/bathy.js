@@ -52,7 +52,32 @@ export function* bathyGen(world, G) {
   const tw = { w: 0, d: 0 }, a0 = 1500 * u, a1 = 4000 * u;
   for (let j = 0; j < G; j++) { const z = (-E + j * cs) * ui; for (let i = 0; i < G; i++) { trenchAt((-E + i * cs) * ui, z, T, tw); if (tw.w < 0.01) continue; const k = j * G + i, v = g[k], dv = -tw.d * u; if (dv >= v) continue; let f = (-v - a0) / (a1 - a0); f = f < 0 ? 0 : f > 1 ? 1 : f; g[k] = v + (dv - v) * tw.w * f * f * (3 - 2 * f); } if ((j & 7) === 7) yield; }
   let lo = 0; for (let k = 0; k < g.length; k++) if (g[k] < lo) lo = g[k];
-  return { g, G, E, cs, deepest: -lo };
+  return { g, G, E, cs, deepest: -lo, n, T };
+}
+
+/**
+ * Generator: island `dead` left the world (eaten whole): where its cone was the floor, the floor goes back to the open sea, the other islands' cones and the
+ * trenches (the same rules as bathyGen). Only cells the cone could have raised are redone (it is under the abyssal plain beyond ~23 km of its shore). Yields per
+ * row; returns the changed block { i0, i1, j0, j1 } (grid cells) or null.
+ */
+export function* bathyRedo(world, B, dead) {
+  const u = world.unit, E = B.E, cs = B.cs, G = B.G, g = B.g, ui = 1 / u, S = SHELF * u, reach = (TRENCH_D * u - S) / SLOPE, r0 = dead.rad || 0, plain = -(ABYSS + 900) * u;
+  const Rr = r0 + (-plain - S) / SLOPE, cl = (v) => (v < 0 ? 0 : v > G - 1 ? G - 1 : v);
+  const i0 = cl(Math.floor((dead.cx - Rr + E) / cs)), i1 = cl(Math.ceil((dead.cx + Rr + E) / cs)), j0 = cl(Math.floor((dead.cz - Rr + E) / cs)), j1 = cl(Math.ceil((dead.cz + Rr + E) / cs)); if (i1 < i0 || j1 < j0) return null;
+  const near = world.isles.filter((o) => !o.dead && o !== dead && Math.hypot(o.cx - dead.cx, o.cz - dead.cz) < Rr + (o.rad || 0) + reach), tw = { w: 0, d: 0 }, a0 = 1500 * u, a1 = 4000 * u, n = B.n || new Noise(((world.seed0 | 0) * 7 + 4049) >>> 0), T = B.T || trenches(world.seed0 | 0);
+  let lo = -B.deepest;
+  for (let j = j0; j <= j1; j++) {
+    const z = -E + j * cs, dz = z - dead.cz;
+    for (let i = i0; i <= i1; i++) {
+      const x = -E + i * cs, d = Math.hypot(x - dead.cx, dz) - r0; if (-S - SLOPE * (d > 0 ? d : 0) < plain) continue;   /* the plain was higher than this cone here anyway */
+      let v = seaFloor(x * ui, z * ui, n) * u;
+      for (const o of near) { const e = Math.hypot(x - o.cx, z - o.cz) - (o.rad || 0), c = -S - SLOPE * (e > 0 ? e : 0); if (c > v) v = c; }
+      trenchAt(x * ui, z * ui, T, tw); if (tw.w >= 0.01) { const dv = -tw.d * u; if (dv < v) { let f = (-v - a0) / (a1 - a0); f = f < 0 ? 0 : f > 1 ? 1 : f; v = v + (dv - v) * tw.w * f * f * (3 - 2 * f); } }
+      g[j * G + i] = v; if (v < lo) lo = v;
+    }
+    if ((j & 3) === 3) yield;
+  }
+  B.deepest = -lo; return { i0, i1, j0, j1 };
 }
 
 /** bilinear lookup in a floor grid (clamped at its edge) */
