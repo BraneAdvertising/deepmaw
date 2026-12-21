@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Regression suite. Needs Node 18+ and Playwright with Chromium (npm i -g playwright && npx playwright install chromium).
-# Usage: bash tools/test/run_all.sh        Each line ends in PASS/FAIL; logs go to tools/test/out/.
+# Usage: bash tools/test/run_all.sh   (JOBS=3 bash tools/test/run_all.sh: three at a time)        Each line ends in PASS/FAIL; logs go to tools/test/out/.
 # Rendering is software, so timings mean nothing: trust error lists and counts.
 cd "$(dirname "$0")"; mkdir -p out; export H_PORT=${H_PORT:-8890}; fail=0
-run() { local name=$1; shift; if timeout 480 "$@" > out/$name.log 2>&1 && ! grep -qE 'errs \[".|ERRS \[".|FAIL' out/$name.log; then echo "PASS $name"; else echo "FAIL $name (see tools/test/out/$name.log)"; fail=1; fi; }
+JOBS=${JOBS:-1}; n=0
+one() { local name=$1 port=$2; shift 2; if H_PORT=$port timeout ${T:-480} "$@" > out/$name.log 2>&1 && ! grep -qE 'errs \[".|ERRS \[".|FAIL' out/$name.log; then echo "PASS $name"; else echo "FAIL $name (see tools/test/out/$name.log)"; echo $name >> out/failed.txt; fi; }
+: > out/failed.txt
+# JOBS=3 runs three tests at a time, each on its own port (4 cores: not more than 3); what depends on real time (audio_stress) then runs alone at the end.
+run() { local name=$1; n=$((n+1)); if [ "$JOBS" -gt 1 ]; then if [ "$name" = audio_stress ]; then late=1; return; fi; while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; T=900 one "$name" $((H_PORT+n)) "${@:2}" & else one "$name" $H_PORT "${@:2}"; fi; }
 run smoke   node smoke.js
 run combat  node combat.js
 run mobile  node mobile.js
@@ -30,4 +34,6 @@ run cheats  node cheats.js
 run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
+wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
+[ -s out/failed.txt ] && fail=1
 exit $fail
