@@ -492,3 +492,4 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
     - FERROX at the surface reads hunched from a level side view.
     - GORMAUL's dived pull phase briefly hangs an arm straight down.
     - Whether the beam pre-warm removes the stall is not verified on real hardware.
+- Anim follow-up merged (c5a6796): FERROX lies forward and crawls, GORMAUL overarm crawl, nose-down breach fall, eased cut-scene surface crossing, lighter deep endings, beam pre-warm. Helper tests on its branch with main merged in: breach 39 PASS, swim, dive 71, combat 23, smoke PASS. Beta: 1797845583-4652.
