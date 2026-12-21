@@ -8,6 +8,8 @@
 //  4. BODY, NOT LEGS: DEEPMAW and SKRITCH swimming forward: the tail tip sweeps side to side far more than the feet move (body frame).
 //  5. GORMAUL: at the surface the paws alternate (doggy paddle: hand fore-aft positions anti-correlated); dived they move together (breaststroke).
 //  6. FERROX: no strokes: its thruster rotors spin (faster when it moves), the pods are shown, its hands and feet barely move in the body frame.
+//  6b. FERROX's hull (js/ferrox_hull.js): out at the surface and dived, gone within 1.5 s on land and when it is knocked down, back when it swims again; two draw calls;
+//     showing it links no shader program that the warm-up did not; its mouth is clear and over the point the game eats around (< 1.45 R ahead), ahead of every plate; folded, no plate is left out; on every form.
 //  7. GORMAUL dived stays near level: its spine (hips -> chest bone, degrees over the horizontal, + = head up; its knuckle-walk torso rises about 45 deg at rest)
 //     varies under 6 deg over a breaststroke cycle with a mean of 5-25 deg, its hands stay within 0.6 R of shoulder height (body frame: the old pull swung the huge
 //     fore limbs straight down, which read as the body tipping over), and a real climb / dive (AI depth aim changed) tips the spine only modestly (below 45 deg
@@ -56,11 +58,24 @@ const H = require('./h.js');
       const ex = (a) => (a.length ? Math.max(rng(a.map((p) => p[0])), rng(a.map((p) => p[1])), rng(a.map((p) => p[2]))) : -1);
       out.surf = M.map((m, i) => { const o = smp[i]; return { sp: m.palKey, on: m.swim.on, sub: m.subm, tail: +rng(o.tail).toFixed(3), foot: +Math.max(ex(o.footL), ex(o.footR)).toFixed(3), hand: +Math.max(ex(o.hL), ex(o.hR)).toFixed(3), hz: o.hL.length ? +corr(o.hL.map((p) => p[2]), o.hR.map((p) => p[2])).toFixed(3) : null, hzR: o.hL.length ? +rng(o.hL.map((p) => p[2])).toFixed(3) : null }; });
       out.jets = J ? { vis: !!(J.grp && J.grp.visible), turnsPerS: +((J.spun - spun0) / 2.5).toFixed(2), pods: J.pods.length, onModel: !!(J.grp && J.grp.parent === M[1].model.group) } : null;
+      // 6b: the hull
+      if (J) { const F1 = M[1], HU = await import('./js/ferrox_hull.js'), rd = g.renderer, look = () => { const c = g.camera; c.position.set(F1.x + 6 * R, F1.y + 2 * R, F1.z); c.lookAt(F1.x, F1.y, F1.z); c.updateMatrixWorld(); }, H2 = out.hull = {};
+        H2.surf = +J.h.toFixed(2); H2.shown = J.grp.visible; { let n = 0; J.grp.traverse((o) => { if (o.isMesh) n++; }); H2.meshes = n; } H2.tris = HU.hullTris(); H2.mouth = +(Math.hypot(F1.mouthPos.x - F1.x, F1.mouthPos.z - F1.z) / R).toFixed(2);
+        J.grp.visible = false; for (let i = 0; i < 3; i++) { look(); g.render(1 / 30); } const n0 = rd.info.programs.length; J.grp.visible = true; look(); g.render(1 / 30); H2.newPrograms = rd.info.programs.length - n0;
+        // the mouth is clear: no hull triangle in a tube of 0.18 R ahead of it (4 R long, along the way it faces)
+        { J.grp.updateWorldMatrix(true, true); const sm = J.hull.solid, pa = sm.geometry.attributes.position; sm.skeleton.update(); const fx = Math.sin(F1.yaw), fz = Math.cos(F1.yaw); let n = 0, far = -9; for (let i = 0; i < pa.count; i++) { sm.getVertexPosition(i, v); v.applyMatrix4(sm.matrixWorld); const dx = v.x - F1.mouthPos.x, dy = v.y - F1.mouthPos.y, dz = v.z - F1.mouthPos.z, t = dx * fx + dz * fz; far = Math.max(far, t / R); if (t > 0 && t < 4 * R && Math.hypot(dx - fx * t, dy, dz - fz * t) < 0.18 * R) n++; } H2.inMouth = n; H2.ahead = +far.toFixed(2); }
+        // folded, every plate is really gone (each hangs on a bone that folds)
+        { J.hull.pose(0, 0, 0); J.grp.updateWorldMatrix(true, true); J.grp.updateMatrixWorld(true); const sm = J.hull.solid, pa = sm.geometry.attributes.position, si = sm.geometry.attributes.skinIndex, bx = {}; sm.skeleton.update(); for (let i = 0; i < pa.count; i++) { sm.getVertexPosition(i, v); v.applyMatrix4(sm.matrixWorld); const k = si.getX(i), b = bx[k] = bx[k] || { a: v.clone(), d: 0 }; b.d = Math.max(b.d, b.a.distanceTo(v) / R); } H2.folded = +Math.max(...Object.values(bx).map((b) => b.d)).toFixed(3); }
+        F1.downed = 2; step(45); H2.down = [+J.h.toFixed(2), J.grp.visible]; F1.downed = 0; step(120); H2.again = +J.h.toFixed(2); F1.alive = false; for (let i = 0; i < 12; i++) g.swim.tick(1 / 30); H2.dead = [+J.h.toFixed(2), J.grp.visible]; F1.alive = true; step(90);
+        // on land: the same spot with the sea bed raised over the water
+        const hA = W.heightAt; W.heightAt = () => 0.5; for (const m of M) { m.y = 0.6; m.vy = 0; } step(60); H2.land = [+J.h.toFixed(2), J.grp.visible, F1.swim.on]; delete W.heightAt; if (W.heightAt !== hA) W.heightAt = hA; mode = 'surf'; place(); step(90); H2.back = +J.h.toFixed(2);
+        // every growth form: its own paint and width, the same skeleton
+        H2.forms = [0, 1, 2, 3].map((f) => { J.hull.setForm(f, 0.72 + 0.09 * f); J.hull.pose(1, 1, 0); return J.hull.solid.geometry.attributes.uv.count; }); J.hull.setForm(3, 1); }
       mode = 'idle'; step(60); { const s0 = J ? J.spun : 0; step(30); out.jetsIdle = J ? +((J.spun - s0) / 1).toFixed(2) : null; }
       // dived
       mode = 'dive'; place(); step(150); smp.forEach((o) => { o.tail = []; o.footL = []; o.footR = []; o.hL = []; o.hR = []; }); step(75, rec);
       out.dive = M.map((m, i) => { const o = smp[i]; return { sp: m.palKey, sub: m.subm, tail: +rng(o.tail).toFixed(3), foot: +Math.max(ex(o.footL), ex(o.footR)).toFixed(3), hand: +Math.max(ex(o.hL), ex(o.hR)).toFixed(3), hz: o.hL.length ? +corr(o.hL.map((p) => p[2]), o.hR.map((p) => p[2])).toFixed(3) : null, hzR: o.hL.length ? +rng(o.hL.map((p) => p[2])).toFixed(3) : null }; });
-      out.jetsDive = J ? { vis: !!(J.grp && J.grp.visible), glow: +J.glowMat.opacity.toFixed(3) } : null;
+      out.jetsDive = J ? { hull: +J.h.toFixed(2), vis: !!(J.grp && J.grp.visible), glow: +J.glowMat.opacity.toFixed(3) } : null;
       // 7: GORMAUL dived, level and climbing
       { const G = M[2], c = G.model.kz && G.model.kz.cur, a = new v.constructor(), b2 = new v.constructor();
         const spine = () => { G.model.group.updateMatrixWorld(true); a.setFromMatrixPosition(c.bones.hips.matrixWorld); b2.setFromMatrixPosition(c.bones.chest.matrixWorld); const fx = Math.sin(G.yaw), fz = Math.cos(G.yaw); return Math.atan2(b2.y - a.y, (b2.x - a.x) * fx + (b2.z - a.z) * fz) * 57.2958; };
@@ -96,6 +111,9 @@ const H = require('./h.js');
       ck(r.jets && r.jets.vis && r.jets.onModel && r.jets.pods === 2, 'FERROX thruster pods shown on its model', r.jets);
       ck(r.jets && r.jets.turnsPerS > 20 && r.jetsIdle > 2 && r.jetsIdle < r.jets.turnsPerS, 'FERROX rotors spin, faster when moving', [r.jets, r.jetsIdle]);
       ck(r.jetsDive && r.jetsDive.vis && r.jetsDive.glow > 0.1, 'FERROX pods glow dived', r.jetsDive);
+      { const h = r.hull; ck(h && h.surf === 1 && h.shown && r.jetsDive.hull === 1, 'FERROX hull out at the surface and dived', [h, r.jetsDive]);
+        ck(h && h.land[0] === 0 && !h.land[1] && !h.land[2] && h.back === 1, 'FERROX hull stowed on land, out again in the water', h); ck(h && h.down[0] === 0 && !h.down[1] && h.again === 1, 'FERROX hull stowed when knocked down', h); ck(h && h.dead[0] === 0 && !h.dead[1], 'FERROX hull gone when it dies', h);
+        ck(h && h.newPrograms === 0 && h.meshes === 2, 'FERROX hull: two draw calls, no program linked after the warm-up', h); ck(h && h.inMouth === 0 && h.mouth < 1.45 && h.ahead < 0, 'FERROX mouth clear of the hull, ahead of every plate and where the game eats', h); ck(h && h.folded < 0.05, 'FERROX: every plate folds away', h); ck(h && h.forms.every((n) => n === h.forms[0] && n > 0), 'FERROX hull on every form', h); }
       const GL = r.gLevel; ck(GL && GL.sub, 'gormaul dived for the level check', GL);
       if (GL) { ck(GL.rng < 6 && GL.mean > 5 && GL.mean < 25, 'gormaul dived spine near level and steady over a stroke (range < 6 deg, mean 5-25 deg)', GL); ck(GL.hMin > -0.6 && GL.hMax < 0.6, 'gormaul breaststroke hands within 0.6 R of shoulder height (no limbs swung under the chest)', GL); ck(GL.riseMax < 45 && GL.sinkMin > 0, 'gormaul climb / dive tips the spine only modestly (< 45 deg rising, > 0 sinking)', GL); }
       for (const L of [r.lungeDeep, r.lungeSurf]) ck(L && L.ok && L.apexed && L.ring === 0, 'lunge ' + (L && L.deep ? 'from 3.5 R down' : 'from the surface') + ' reaches its strike with no fx.ring', L);
