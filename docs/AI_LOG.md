@@ -328,3 +328,8 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Updated the claude:search meta (7d09088). Published 14 served files to the beta: 1797826026-9b5f.
 - Reviewed screenshots: depth colour ramp and hero readability are good. Weak: sea life double-darkened between 20 and 300 m, floor patch colour mismatched, isles reef flat grey from the surface, deep zones thin, sealife school-flee check flaky. A polish pass is under way on h24/life.
 - Not verified: real GPUs and phones, sound by ear, online diving between two browsers, controls on a real pad or touch screen. Main not promoted (needs user approval).
+
+## 2026-12-21 Rounds 23 and 24 promoted to main
+- User approved ("Yes promote"). Compared every served file to the main artifact's sha256 list: 24 changed plus 6 new (cheats.js, combo.js, menu_deep.js, sealife.js, sealife_models.js, tiers/bathy.js). channel.js and kaiju/assets.json already matched main's versions and were not sent.
+- Main-mode (H_BETA=0) checks on 4599530: smoke errs [], menu all PASS errs [], dive 71 PASS errs []. cheats.js is inert on main (BETA false).
+- Published to main: 1797827546-df3e (base 1797552062-1231). The sea-life polish pass is still running and will go to the beta first.
