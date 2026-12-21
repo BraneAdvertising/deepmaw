@@ -5,6 +5,7 @@ import { PALETTES, growthM } from './monsterModel.js';
 import { DIFF } from './ai.js';
 import { PITCH } from './city.js';
 import { clamp, fmtTime, fmtSize, fmtNum, TAU } from './util.js';
+import { SEA_EDGE0 } from './farsea.js';   /* OPEN SEA */
 import { ICON, paintFallback } from './ui_art.js';
 import { snapPortrait } from './ui_portrait.js';
 import { fillPortraits } from './ui_menuart.js';
@@ -285,12 +286,19 @@ export class HUD {
   drawMap(g) {
     const c = this.mapX, S = this.mapC.width; c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 1, 0, TAU); c.clip();
     if (this.isleMap) return this.drawMapIsles(g, c, S);
-    c.drawImage(this.mapBaseCanvas, 0, 0);
-    const toM = (x, z) => [(x + this.mapExt) * this.mapS, (z + this.mapExt) * this.mapS], bw = (PITCH - 14) * this.mapS;
+    /* OPEN SEA: out at sea the map zooms out so that the island and the swimmer both stay on it, with the reef banks as pale spots and the reach of the swim as a faint ring */
+    const P0 = g.player, F = g.world.far, zw = F && P0 ? Math.max(1, Math.hypot(P0.x, P0.z) / (0.86 * this.mapExt)) : 1; this.mapZ = this.mapZ > 0 && Math.abs(this.mapZ - zw) < 1.5 ? this.mapZ + (zw - this.mapZ) * 0.35 : zw; if (this.mapZ < 1.01) this.mapZ = 1;
+    const Z = this.mapZ, ext = this.mapExt * Z, ms = this.mapS / Z, toM = (x, z) => [(x + ext) * ms, (z + ext) * ms], bw = (PITCH - 14) * ms;
+    if (Z > 1) {
+      c.fillStyle = '#0d3a58'; c.fillRect(0, 0, S, S); const [ox, oz] = toM(0, 0); c.strokeStyle = 'rgba(160,215,235,0.28)'; c.lineWidth = 1.5; c.setLineDash([5, 5]); c.beginPath(); c.arc(ox, oz, SEA_EDGE0 * ms, 0, TAU); c.stroke(); c.setLineDash([]);
+      for (const m of F.marks) { if (m.type !== 'bank' && !(m.type === 'mount' && m.top < 130)) continue; const [px, pz] = toM(m.x, m.z), r = Math.max(2.5, m.r * 1.5 * ms); c.fillStyle = m.type === 'bank' ? 'rgba(110,215,205,0.75)' : 'rgba(70,140,170,0.6)'; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); }
+      const w = S / Z; c.save(); c.beginPath(); c.arc(S / 2, S / 2, w / 2 - 1, 0, TAU); c.clip(); c.drawImage(this.mapBaseCanvas, (S - w) / 2, (S - w) / 2, w, w); c.restore();
+      if (g.world.guests) for (const q of g.world.guests) { if (q.up <= 0) continue; const [px, pz] = toM(q.cx, q.cz); c.fillStyle = '#c9b27c'; c.beginPath(); c.arc(px, pz, Math.max(2, q.rad * 0.85 * ms), 0, TAU); c.fill(); c.fillStyle = '#5f8f3e'; c.beginPath(); c.arc(px, pz, Math.max(1.2, q.rad * 0.7 * ms), 0, TAU); c.fill(); }
+    } else c.drawImage(this.mapBaseCanvas, 0, 0);
     this.mapT += 0.12; if (this.mapT > 0.5 || !this.mapF) { this.mapT = 0; this.mapF = true; for (const o of this.mapBlocks.values()) { let n = 0, n0 = 0; for (const b of o.bs) { n += b.count; n0 += b.initialCount; } o.f = n0 ? n / n0 : 0; } }
     for (const o of this.mapBlocks.values()) { const [px, pz] = toM(o.x, o.z); c.fillStyle = `rgba(${Math.round(200 - 140 * (1 - o.f))},${Math.round(190 - 130 * (1 - o.f))},${Math.round(170 - 110 * (1 - o.f))},${0.35 + 0.5 * o.f})`; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); if (o.f < 0.4) { c.fillStyle = 'rgba(30,20,20,0.5)'; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); } }
     for (const m of g.monsters) { if (!m.alive) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
-    if (g.evac && g.evac.map) g.evac.map(c, toM); if (g.coop) g.coop.map(c, toM); if (g.story && g.story.police && g.story.police.map) g.story.police.map(c, toM, this.mapS); if (g.story && g.story.marks) g.story.marks.map(c, toM);   /* objective markers */   /* STORY police: the search area */ /* ---- CINE ---- the landing zone on the minimap */
+    if (g.evac && g.evac.map) g.evac.map(c, toM); if (g.coop) g.coop.map(c, toM); if (g.story && g.story.police && g.story.police.map) g.story.police.map(c, toM, ms); if (g.story && g.story.marks) g.story.marks.map(c, toM);   /* objective markers */   /* STORY police: the search area */ /* ---- CINE ---- the landing zone on the minimap */
     c.restore();
   }
   // ---------------- end screen ----------------

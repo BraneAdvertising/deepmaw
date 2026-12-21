@@ -1,5 +1,6 @@
 import { clamp, angDiff, lerp, skR } from './util.js';
 import { KIND_LIST } from './kinds.js';
+import { seaLeash } from './farsea.js';   /* OPEN SEA */
 import { CELL_MASS } from './building.js';
 import { SWALLOW, CELL_EAT_R, EAT_MAX, EAT_MIN, pvpOpen } from './monster.js';
 import { CMB } from './combat_core.js';
@@ -103,6 +104,7 @@ export class Brain {
     // dash
     if (m.lvl.dash && m.cd.dash <= 0 && run && (this.mode === 'hunt' || this.mode === 'flee') && this.rival && Math.hypot(this.rival.x - m.x, this.rival.z - m.z) > 5 * m.R) m.cast('dash');
     else if (m.lvl.dash && m.cd.dash <= 0 && run && this.mode === 'forage' && this.goal && Math.hypot(this.goal.x - m.x, this.goal.z - m.z) > 60 + 10 * m.R && Math.random() < dt * 0.5) m.cast('dash');
+    seaLeash(this, dt);   /* OPEN SEA: not for ever out at sea (js/farsea.js) */
   }
   decide() {
     const m = this.m, G = this.G, d = this.d, ps = Math.max(skR(m.R), 0.3); let threat = null,   // ---- SMALL START ---- ps: perception range scale (a small creature still has to find its rival on a 2 km island)

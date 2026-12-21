@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, dampAngle, angDiff, massToR, rToMass, smoothstep, skR, skU, metres, TAU, UNIT } from './util.js';
 import { CELL, FH, CELL_MASS, CELL_SIZE } from './building.js';
 import { SEA, PLAT } from './world.js';
+import { seaEdge } from './farsea.js';   /* OPEN SEA */
 import { wadeFloor } from './water_fx.js'; // ---- P1:water ----
 import { buildMonster, animateMonster, PALETTES, growthM } from './monsterModel.js';
 import { nukeRay } from './nuke.js';
@@ -260,7 +261,7 @@ export class Monster {
             G.sfx('hit', mx, mz, 1, R); G.sfx('thud', mx, mz, 1, R); if (this.isPlayer || o.isPlayer) { G.fx.addShake(1.0); const f = G.hud && G.hud.feel; if (f && f.kick) f.kick(0.05); }
           } else { o.hurt(this, 0.03 * (1 + 0.3 * this.lvl.dash) * this.mass, 'ram', dx * -1, dz * -1); o.stunFor(0.9); G.sfx('hit', this.x, this.z, 1, R); G.fx.flash(o.chest.x, o.chest.y, o.chest.z, R, 0xfff0c0); if (this.isPlayer || o.isPlayer) G.fx.addShake(0.6); }
         } } }
-    const lim = G.world.limit ?? 1085 /* ---- SCALE ---- */, dd = Math.hypot(p.x, p.z); if (dd > lim) { p.x *= lim / dd; p.z *= lim / dd; }
+    seaEdge(this, p, dt);   /* OPEN SEA: the world's limit (js/farsea.js) */
     this.x = p.x; this.z = p.z;
     // ---- height / jumping / water ----
     const g = this.ground(this.x, this.z, this.y); this.groundY = g; const floorY = wadeFloor(G.world, g, R, this.x, this.z); /* ---- P1:water ---- feet under the surface at every size */
