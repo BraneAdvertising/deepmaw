@@ -398,3 +398,44 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Tests on a7dfa9c (targeted, not the full suite): sealife PASS x2, combat, combo, smoke, nuke PASS, errs []. Before the fix: dive, swim, smoke, combat, mobile PASS.
 - Beta: 1797836820-4b16 (destroy.js, game.js, monster.js, sealife.js, sealife_models.js). Main not updated; the full suite runs before any promotion.
 - Open: t0 reef at 5 m rose from 0.47M to 1.39M triangles on desktop (phone not re-measured there); vent chimneys stay small next to a 276 m hero; a school trapped by shallows can drift toward the hero.
+
+## 2026-12-21: sea bugs (green discs, islands under water) and sea spray (round 25, helper h25/fx)
+- Who: owner with Claude Code (cloud), helper session for the coordinator
+- Branch / commits: `h25/fx` from main efea07e: 7d36f48 (sea life), e7aefd1 (surface from below), d46e6a3 (sea spray), f647378 (no dust under the sea), af27cf8 (tests), plus this log entry. Not pushed, not merged, not published.
+- Goal: "underwater assets are strange, such as weird puke green circles appearing huge above water and islands appearing below water" and "continue polishing the sea ... extremely realistic water, including splashes above water, bubbles, etc." (the breach motion itself belongs to the h25/anim helper).
+- Root causes and fixes:
+  - Green circles: the sea-life `canopy` family (lv 2, kelp habitat) was a tract with an opaque olive base disc 0.15-0.35 x the hero's height across (about 90-210 m at tier 1, about 1 km at tier 2), placed at SEA + 0.02 u (above the water) and listed in SHALLOW, so it was drawn from above, also over islands. Now: no base disc, brown frond clumps, placed under the surface by its own height, under-only (not in SHALLOW), only on a flat bed.
+  - Islands under water: (a) the surface seen from below (UnderView depth `ceil`) was 88% opaque, did not write depth and drew after everything opaque, so island tops, cities and the hero's back above the sea showed through it. Now opaque outside the window overhead, writes depth, renderOrder -5. (b) far-above tract patches (reef, cold-water coral) had flat base discs laid at the centre's depth; on a sloping bed they hung in open water like sunken islands. Base discs removed; a patch is only laid where its rim sits on the bed (shrunk until it does, else dropped). (c) not fixed: at tier 2 the island mesh's own shore skirt (teal, 0 to about -94 m) still reads as a floating lens far away under water, because the bathymetry under it is dark.
+  - Tan blobs under a breaching monster: a lunge sets the dash timer and the dash dropped dust puffs, a dust devil, clods, a shock ring and a furrow along its path under the sea. abilfx.js now skips them over deep water (new `wet(m)`); monster.js: one condition on the dash dust line.
+- Sea spray API (`game.waterfx`, js/water_fx.js + new js/water_spray.js):
+  - `splashAt(x, y, z, size, energy)` (size = radius of what hit, energy 0.1-2.5; under the water it becomes a bubble burst); `splash(x, y, z, size, energy)` is the same with 5 args, the old `splash(x, z, size, power)` still works.
+  - `breach(monster, speed)`: curtain round the waterline (an ellipse along the heading), drops, a column, mist, foam, water running off the body for about 1.5 s, then `crash` and ring waves when it falls back. Found automatically for every monster whose head crosses the surface going up faster than 1.6 R/s (slower = emerge: ripple, foam, a little run-off); a manual call within 1.5 s of another for the same monster is ignored, so h25/anim can call it or not.
+  - `bubbles(x, y, z, size, n, vx, vy, vz)`: rise at a terminal speed, wobble, pop with a fleck of foam (and a ring for big ones). `foam(x, z, size, life, alpha)`, `ripple`, `spray`, `mist`, `steam`, `spawn` (old single particle) still exist.
+  - Automatic: dive (bubble burst, ring, foam), bite at the surface (small splash) or under it (bubbles from the jaws), trail bubbles under the water (more when fast), roar burst, breath stream, wake foam and bow spray for surface swimmers. Counters in `waterfx.stat`.
+  - One InstancedBufferGeometry mesh, motion on the GPU (written once per particle), ring buffer 4096 (LO 1400), counts x0.45 on LO. One ShaderMaterial, compiled at warm-up through `warmWater()` (game.js two-line hook). No lights, no textures.
+- Changed (served game files marked *):
+  - *js/sealife.js, *js/sealife_models.js: canopy and tract fixes above.
+  - *js/swim.js: UnderView ceil only (alpha, depthWrite, renderOrder). No swim motion or control change.
+  - *js/water_spray.js (new), *js/water_fx.js (rewritten class, old points kept only for js/nuke.js warmGroup), *js/game.js (import + warm-up hook).
+  - *js/abilfx.js, *js/monster.js: no dash dust under the sea.
+  - tools/test/waterfx.js (new, in run_all.sh), tools/test/waterfx_shots.js (new, screenshots only).
+- Tests (H_PORT 9203-9216, software GL, other sessions running at the same time):
+  - `node tools/test/waterfx.js` -> waterfx: PASS, errs [] (tiers 0, 1, 2 medium and tier 1 low; 155 s). On a main export it FAILs: "kelp canopy drawn from above the water" and "rays hit sea life above the surface" at tiers 1 and 2.
+  - After the last code change: combat 23 PASS errs []; smoke rc 0 errs []; swim PASS errs []; dive 71 PASS, PASS dive, errs []; mobile ERRS [] rc 0. sealife PASS errs [] (run before f647378, which does not touch sea life).
+  - Full run_all.sh: not run (coordinator runs it).
+- renderer.info, tier 0, R 4 at the surface of deep water, main efea07e -> h25/fx (draw calls; triangles; programs):
+  - desktop 1600x900 q=medium: idle 207 -> 207; 1.80M -> 1.77M; 146 -> 147. Splash: 208 -> 207; 1.81M -> 1.79M. Under water: 221 -> 220; 1.42M -> 1.40M.
+  - iphone-land (mobile): idle 157 -> 160; 259k -> 265k; 141 -> 142. Splash 158 -> 160. Under water 165 -> 168; 247k -> 256k.
+  - The +1 program is the spray, compiled at warm-up; waterfx.js checks no program is linked after it.
+- Screenshots (scratchpad, not in the repo): `/tmp/claude-0/s/187562438895/scratchpad/r25fx/before_desktop_t{1,2}_canopy_on.png` vs `after_desktop_t{1,2}_canopy_on.png`; `v3/before_iphone-land_t2_canopy_on.png` vs `v3/after_iphone-land_t2_canopy_on.png`; `v2/r4_cmp.png` (tier 2 under water, ceil before/after); splashes `v1/splash_sheet.png`, `v3/wfx_desktop_splash_*`, `v3/wfx_iphone-land_splash_*`; wake `v2/wfx_desktop_wake_*`, `v3/wfx_iphone-land_wake_*`; bubbles `v2/wb_sheet.png`; breach `v2/breach_t0_sheet.png`, `v1/breach_t1_sheet.png`, `v3/wfx_desktop_breach_t*`. iphone-land shots are at the device preset's scale (3), not 1.
+- Not verified:
+  - Real phones and GPUs; frame times (software GL).
+  - A pixel test that land above the surface is hidden from below: an opaque test slab above the surface at tier 2 stayed visible with and without the ceil, on main and on this branch, and I could not find why in time; the test checks the ceil's configuration instead. The tier 2 shot shows the hero's back above the surface now hidden.
+  - How the spray looks with the h25/anim breach motion (tested with `swim.lunge`).
+  - Story chapters in the sea (only Free Play worlds were used).
+- Open problems / next steps:
+  - Tier 2 island shore skirt still reads as a floating lens under water (see above).
+  - In tier 2 depth views the ceil sits min(0.01, 0.002 R) units under the true surface (about 5 m at tier 2), so things in the top metres are above it.
+  - swim.js `lunge()` calls a surface splash at launch even when the swimmer starts 3-4 R deep, and `strike()` draws a hard white `fx.ring` at the apex; both belong to the motion code (h25/anim).
+  - Spray look: big crowns read as many similar white streaks; roar bubble bursts are small; no screen-space water sheeting on the camera.
+  - waterfx.js covers few sea-life instances at tiers 1-2 (10-82) against 4689 at tier 0.
