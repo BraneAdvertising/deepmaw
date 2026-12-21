@@ -17,6 +17,7 @@ run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
 run seam    node seam.js
 run swim    node swim.js
+run dive    node dive.js
 run sealife node sealife.js
 run units   node units.js
 run cheats  node cheats.js
