@@ -30,7 +30,7 @@ export const realU = (w) => (w && w.unit) || UNIT.u || 1;
 const _v = new THREE.Vector3();
 const TAU = Math.PI * 2;
 /** per species: stroke rate (cycles per second at cruise for a ~10 m body), surface ride (feet under the surface, radii), pitch at the surface / dived, bank into turns */
-const SPEC = { deepmaw: { f: 0.62, ride: 0.8, p0: 0.16, p1: 0.3, bank: 0.42 }, ferrox: { f: 0.42, ride: 1.0, p0: 0.06, p1: 0.85, bank: 0.16 }, gormaul: { f: 0.5, ride: 0.86, p0: 0.2, p1: 0.38, bank: 0.3 }, skritch: { f: 1.35, ride: 0.72, p0: 0.12, p1: 0.26, bank: 0.36 } };
+const SPEC = { deepmaw: { f: 0.62, ride: 0.8, p0: 0.16, p1: 0.3, bank: 0.42 }, ferrox: { f: 0.42, ride: 0.42, p0: 0.0, p1: 0.08, bank: 0.16, lie0: 1.12, lie1: 1.45 }, gormaul: { f: 0.5, ride: 0.72, p0: 0.05, p1: 0.3, bank: 0.3 }, skritch: { f: 1.35, ride: 0.72, p0: 0.12, p1: 0.26, bank: 0.36 } };
 const REAR = 1.02;   /* cut-scene: feet this many radii under the surface, body upright (chest and head out) */
 
 export class Swimmer {
@@ -40,19 +40,19 @@ export class Swimmer {
     this.mul = !!o.mul;   /* SwimSys swimmers: the swim speed goes through m.swimK (Monster.speed); chapter 7's own set m.speedMul from `base` (its hunter tunes base) */
     this.free = this.mul;   /* DEEP: free depth control (SwimSys swimmers); chapter 7's keep the shallow dive */
     this.vin = 0; this.aimK = null; this.netY = null; this.vyS = 0; this.topK = TOP0; this.topT = 0; this.topM = null; this.topI = 0; this.ceilT = 0; this.hi = SEA; this.lo = -1e9;
-    this.sp = SPEC[m.palKey] || SPEC.deepmaw; this.bank = 0; this.yawP = null; this.yawRate = 0; this.ph = Math.random() * TAU; this.w = 0; this.rear = 0; this.sceneUp = false; this.riseHeld = false; this.surge = 0; this.surgeT = 0; this.ambushT = 0; this.br = null; this.brW = 0; this.vMaxL = 1;
+    this.sp = SPEC[m.palKey] || SPEC.deepmaw; this.bank = 0; this.yawP = null; this.yawRate = 0; this.ph = Math.random() * TAU; this.w = 0; this.rear = 0; this.sceneUp = false; this.riseHeld = false; this.surge = 0; this.surgeT = 0; this.ambushT = 0; this.br = null; this.brW = 0; this.vMaxL = 1; this.lie = 0;
     this.A = { w: 0, dive: 0, v: 0, climb: 0, turn: 0, ph: 0, rear: 0, air: 0, burst: 0, sp: m.palKey }; if (m.anim) m.anim.sw = this.A;   /* the swim animation state (kaijuAnim.js, monsterModel.js) */
     if (m.swim && m.swim !== this) m.swim.dispose();   /* never two on one monster */
     m.swim = this; m.subm = false; m.swimK = 1;
     const grp = m.model && m.model.group; if (grp) grp.rotation.order = 'YXZ';
-    const at = m.applyTransform; this._at = at; m.applyTransform = function () { at.call(this); const s = this.swim, g2 = this.model && this.model.group; if (s && g2 && (s.pitch || s.bank)) { g2.rotation.order = 'YXZ'; g2.rotation.x = s.pitch; g2.rotation.z = s.bank; if (s.brW > 0.001) { const o = s.pivot(this, _v); g2.position.x += o.x; g2.position.y += o.y; g2.position.z += o.z; } } };   /* the swim pose: pitched with the climb, banked into turns; a breach turns about the body's middle */
-    const um = m.updateMouth; this._um = um; m.updateMouth = function () { um.call(this); const s = this.swim; if (s && (s.pitch || s.bank)) s.tiltAnchors(this); };   /* the mouth (bite, beams) and chest follow the pitched body */
+    const at = m.applyTransform; this._at = at; m.applyTransform = function () { at.call(this); const s = this.swim, g2 = this.model && this.model.group; if (s && g2 && (s.pitch || s.bank || s.lie)) { g2.rotation.order = 'YXZ'; g2.rotation.x = s.pitch + s.lie; g2.rotation.z = s.bank; if (s.brW > 0.001) { const o = s.pivot(this, _v); g2.position.x += o.x; g2.position.y += o.y; g2.position.z += o.z; } } };   /* the swim pose: pitched with the climb, banked into turns; a breach turns about the body's middle */
+    const um = m.updateMouth; this._um = um; m.updateMouth = function () { um.call(this); const s = this.swim; if (s && (s.pitch || s.bank || s.lie)) s.tiltAnchors(this); };   /* the mouth (bite, beams) and chest follow the pitched body */
   }
   /** a breach turns the body about its middle (1 R over the feet), not its feet: the offset of the feet for the current pitch, world units */
-  pivot(m, out) { const k = this.brW, c = 1.0 * m.R * k, p = this.pitch, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), f = -c * Math.sin(p); out.set(fx * f, c * (1 - Math.cos(p)), fz * f); return out; }
+  pivot(m, out) { const k = this.brW, c = 1.0 * m.R * k, p = this.pitch + this.lie, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), f = -c * Math.sin(p); out.set(fx * f, c * (1 - Math.cos(p)), fz * f); return out; }
   /** Monster.updateMouth placed the mouth and chest as if the body were level: turn them with the swim pitch and bank (and the breach pivot) */
   tiltAnchors(m) {
-    const R = m.R, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch), cb = Math.cos(this.bank), sb = Math.sin(this.bank), o = this.brW > 0.001 ? this.pivot(m, _v) : null;
+    const R = m.R, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), cp = Math.cos(this.pitch + this.lie), sp = Math.sin(this.pitch + this.lie), cb = Math.cos(this.bank), sb = Math.sin(this.bank), o = this.brW > 0.001 ? this.pivot(m, _v) : null;
     for (const P of [m.mouthPos, m.chest]) {
       const dx = P.x - m.x, dz = P.z - m.z, f = (dx * fx + dz * fz) / R, y = (P.y - m.y) / R; let s = (dx * fz - dz * fx) / R;   /* forward, up, right (body frame, radii) */
       const y1 = y * cp - f * sp, f1 = y * sp + f * cp, s1 = s * cb + y1 * sb, y2 = y1 * cb - s * sb;   /* pitch about the side axis, then bank about the forward axis */
@@ -170,7 +170,7 @@ export class Swimmer {
   launch(m, v, B) {
     const R = m.R, g = this.g, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), k = clamp(v / B.vB, 0, 1);
     v = Math.sqrt(2 * B.G * Math.max(0, SEA - m.y + (0.35 + 0.65 * k) * B.H));   /* launched from the ceiling (the whole body still under): enough speed for the feet to clear the surface by up to H */
-    this.br = { G: B.G, v0: v, t: 0, apex: false, k, strike: this.ambushT > 0 || (this.player && !this.sceneUp && k > 0.6) }; this.ambushT = 0; this.dive = false; this.depthK = 0; this.sub = false; m.subm = false; this.lastSub = false; this.surge = 1; this.surgeT = 0; this.vyS = 0;
+    this.br = { G: B.G, v0: v, t: 0, apex: false, k, side: Math.random() < 0.5 ? -1 : 1, strike: this.ambushT > 0 || (this.player && !this.sceneUp && k > 0.6) }; this.ambushT = 0; this.dive = false; this.depthK = 0; this.sub = false; m.subm = false; this.lastSub = false; this.surge = 1; this.surgeT = 0; this.vyS = 0;
     m.vy = v; m.air = true; m.kx += fx * R * 1.6 * k; m.kz += fz * R * 1.6 * k; this.brN = (this.brN || 0) + 1;
     const wf = g.waterfx; if (wf && typeof wf.breach === 'function') wf.breach(m, v); else if (wf && wf.splash) wf.splash(m.x + fx * 0.6 * R, m.z + fz * 0.6 * R, R * (0.9 + 0.6 * k), 0.9 + 0.6 * k);   /* water effects (js/water_fx.js): its breach() when it has one */
     if (k > 0.5) { m.roarT = Math.max(m.roarT || 0, 0.9 * B.tUp + 0.4); g.sfx('roar', m.x, m.z, 0.7 + 0.3 * k, R, m); }
@@ -181,7 +181,7 @@ export class Swimmer {
     const R = m.R, b = this.br, g = this.g; b.t += dt; m.air = true; m.subm = false; this.sub = false; this.on = true;
     const hang = 0.5 + 0.5 * clamp(Math.abs(m.vy) / (0.35 * b.v0), 0, 1); m.vy -= b.G * hang * dt; m.y += m.vy * dt;
     const deep = SEA - gnd > SWIM_OUT * R, hv = Math.hypot(m.vx + m.kx, m.vz + m.kz), ang = Math.atan2(m.vy, Math.max(0.9 * R, hv)), land = !deep && m.vy < 0;
-    this.pitch = damp(this.pitch, land ? 0 : clamp(-ang * 1.05, -1.25, 0.75), land ? 6 : 4, dt); this.brW = damp(this.brW, land ? 0 : 1, 6, dt);
+    this.pitch = damp(this.pitch, land ? 0 : clamp(-ang * 1.15 + (b.apex ? 0.35 : 0), -1.3, 1.3), land ? 6 : b.apex ? 5 : 4, dt);   /* nose up out of the water, over the top and nose down back in, an arc (a whale's breach) */ this.brW = damp(this.brW, land ? 0 : 1, 6, dt);
     if (!b.apex && m.vy <= 0) { b.apex = true; if (b.strike) this.strike(); }
     if (m.isPlayer && !(g.scale && g.scale.cin)) { const zk = 1 + 0.3 * b.k * Math.sin(Math.PI * clamp(b.t / (2.2 * this.bTune(m).tUp), 0, 1)); g.zoomK = zk; this.zoomed = true; }   /* the camera pulls back over the leap */
     const rest = deep ? this.ySurf(R) : floorY;
@@ -201,12 +201,14 @@ export class Swimmer {
     const burst = Math.max(this.surge, this.br ? 1 - clamp(this.br.t / 0.5, 0, 1) : 0, this.lunging ? 1 : 0), f = sp.f * sz * (0.4 + 0.6 * clamp(v / 1.1, 0, 1.5)) * (1 + 0.9 * burst) * (1 - 0.25 * this.rear);
     this.ph += TAU * f * dt; if (this.ph > 1e4) this.ph -= TAU * 1000;
     const tb = on && !this.br && !this.lunging ? -clamp(this.yawRate * 0.35, -1, 1) * sp.bank * (1 - this.rear) : 0, drift = on ? Math.sin(this.ph * 0.25 + m.id) * 0.03 * (1 - clamp(v, 0, 1)) * (1 - this.rear) : 0;
-    this.bank = damp(this.bank, tb + drift, 3, dt);
+    const roll = this.br && this.br.apex ? this.br.side * (0.35 + 0.45 * this.br.k) : 0;   /* falling back: onto one side */
+    this.bank = damp(this.bank, tb + drift + roll, this.br ? 2.5 : 3, dt);
+    { const L0 = sp.lie0 || 0, L1 = sp.lie1 || L0, lieT = L0 || L1 ? (L0 + (L1 - L0) * smoothstep(0.1, 0.9, this.depthK)) * (this.free && this.on && !this.br && !this.lunging ? 1 : 0) * (1 - this.rear) : 0; this.lie = damp(this.lie, lieT, 2.5, dt); }   /* a biped body (FERROX) lies forward along the water: its base swim attitude */
     A.w = this.w; A.dive = this.depthK; A.v = v; A.climb = this.br ? clamp(m.vy / Math.max(1e-4, this.br.v0), -1, 1) : clamp(this.vyS / Math.max(1e-4, this.vMaxL), -1, 1) * (this.surge > 0.05 ? 1 : 0.6); A.turn = clamp(this.yawRate / 1.2, -1, 1);
     A.ph = this.ph; A.rear = this.rear; A.air = damp(A.air, this.br || this.lunging ? 1 : 0, 6, dt); A.burst = burst; A.sz = sz;
   }
   /** a cut-scene films this swimmer (SwimSys.tick: the endings): come up, from the deep with a breach, and tread water upright until the scene is over */
-  sceneRise() { if (this.sceneUp || !(this.on || this.dive)) return false; this.sceneUp = true; const m = this.m, R = m.R; if (this.free && this.dive && m.y < SEA - 4.5 * R) { m.y = Math.max(m.y, SEA - 4.5 * R, this.lo); this.vyS = 0; } return true; }   /* far down: start from a few body lengths under (the scene opens on a cut) */
+  sceneRise() { if (this.sceneUp || !(this.on || this.dive)) return false; this.sceneUp = true; const m = this.m, R = m.R; { const d0 = Math.max(this.topK + 0.6, 2.4) * R; if (this.free && this.dive && m.y < SEA - d0) { m.y = Math.max(m.y, SEA - d0, this.lo); this.vyS = 0; } } return true; }   /* far down: start from a few body lengths under (the scene opens on a cut) */
   /** the top of the lunge: snatch what floats over and in front of the swimmer, ram monsters */
   strike() {
     const m = this.m, g = this.g, R = m.R, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), cx = m.x + fx * 1.1 * R, cz = m.z + fz * 1.1 * R, rr = 2.3 * R; let budget = 14, n = 0;
@@ -404,12 +406,12 @@ export class UnderView {
   /** DEEP: colour, fog, light, sea floor, snow, shafts and sound by the camera's depth in real metres (dm) */
   deepLook(R) {
     const g = this.g, sc = g.scene, f = sc.fog, cam = g.camera, cp = cam.position, W = g.world, u = realU(W), t = g.t || 0, dt = clamp(t - this.lastT, 0, 0.1); this.lastT = t;
-    const dm = (this.dm = Math.max(0, (SEA - cp.y) / u)), bedM = Math.max(0, (SEA - W.heightAt(cp.x, cp.z)) / u), nt = this.night ? 1 : 0;
-    ramp(WAT, dm, f.color); f.color.lerp(WAT_TQ, (1 - smoothstep(10, 45, bedM)) * (1 - smoothstep(4, 28, dm)) * 0.75); if (nt) f.color.multiplyScalar(0.22);
+    const dm = (this.dm = Math.max(0, (SEA - cp.y) / u)), cineK = g.cine && g.cine.active ? 1 : 0, dL = cineK ? Math.min(dm, 40 + 0.12 * dm) : dm, bedM = Math.max(0, (SEA - W.heightAt(cp.x, cp.z)) / u), nt = this.night ? 1 : 0;
+    ramp(WAT, dL, f.color); f.color.lerp(WAT_TQ, (1 - smoothstep(10, 45, bedM)) * (1 - smoothstep(4, 28, dL)) * 0.75);   /* a cut-scene lens is lit as if shallower (dL): a deep ending stays readable */ if (nt) f.color.multiplyScalar(0.22);
     f.density = 1.4 / (9 * R + 30 * u);
     // the light: sunlight is gone below ~200 m, the sky's glow a little deeper; a trace stays so the swimmer's own body reads (glowing things keep their glow: emissive)
-    const sunK = Math.exp(-dm / 45), ambK = 0.06 + 0.94 * Math.exp(-dm / 140); this.dimLights(sunK, ambK); this.sunK = sunK; this.ambK = ambK;   /* read by other modules (sea life) that darken by depth themselves, to avoid darkening twice */
-    this.liftK = smoothstep(250, 1300, dm) * (1 - 0.4 * nt);   /* monsters stay readable deep: a bioluminescent rim and a faint fill (no light, no new shader) */
+    const sunK = Math.exp(-dL / 45), ambK = 0.06 + 0.94 * Math.exp(-dL / 140); this.dimLights(sunK, ambK); this.sunK = sunK; this.ambK = ambK;   /* read by other modules (sea life) that darken by depth themselves, to avoid darkening twice */
+    this.liftK = Math.max(smoothstep(250, 1300, dm), 0.7 * cineK * smoothstep(20, 200, dm)) * (1 - 0.4 * nt);   /* monsters stay readable deep: a bioluminescent rim and a faint fill (no light, no new shader) */
     // the surface from below: the bright window fades with depth
     const C = this.ceil.material.uniforms; if (C) { C.uFogC.value.copy(f.color); C.uFogD.value = f.density; C.uCam.value.copy(cp); C.uT.value = t; C.uU.value = 0.5 * R + 3 * u; C.uK.value = Math.exp(-dm / 70) * (1 - 0.8 * nt); this.ceil.material.color.copy(f.color).multiplyScalar(1.25);
       const S = this.saved && this.saved.sky; if (S && S.uHor && S.uHor.isColor) { C.uSky.value.copy(S.uHor); if (S.uTop && S.uTop.isColor) C.uSky.value.lerp(S.uTop, 0.5); } const sd = W.sunDir; if (sd) C.uSunD.value.set(sd.x * 0.6, Math.max(0.35, Math.abs(sd.y)), sd.z * 0.6).normalize(); }
@@ -420,7 +422,7 @@ export class UnderView {
     this.snowOn = dm > 12; if (this.snowOn) this.snowStep(cp, R, u, dt, dm);
     // light shafts from the surface, by day near it
     this.shaftOn = !nt && dm < 240; if (this.shaftOn) this.shaftStep(cp, R, u, t, dm);
-    if (this.el) { this.el.classList.toggle('deep', dm > 60); this.tintK(smoothstep(30, 400, dm)); }   /* the teal vignette gives way to a near-black one: deep water stays dark at the screen's edges, not teal */
+    if (this.el) { this.el.classList.toggle('deep', dm > 60); this.tintK(smoothstep(30, 400, dL)); }   /* the teal vignette gives way to a near-black one: deep water stays dark at the screen's edges, not teal */
     this.sndT -= dt; if (this.sndT <= 0) { this.sndT = 0.25; this.depthSound(dm); }
   }
   /** scale every scene light (and the environment) by the depth; a light someone else changed meanwhile is taken as its new base */

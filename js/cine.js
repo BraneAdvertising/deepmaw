@@ -176,7 +176,7 @@ export class Cine {
   }
   shot(S) { return S.shots[Math.min(S.i, S.shots.length - 1)]; }
   enterShot(S, i) {
-    S.i = i; S.st = 0; S.fired = new Set(); S.occK = 1; S.occY = 0; S.under = null; const sh = S.shots[i]; if (!sh) return;
+    S.i = i; S.st = 0; S.fired = new Set(); S.occK = 1; S.occY = 0; S.under = null; S.ux = 0; S.uy = undefined; const sh = S.shots[i]; if (!sh) return;
     if (this.pose.ok) { this.prev.pos.copy(this.pose.pos); this.prev.look.copy(this.pose.look); this.prev.fov = this.pose.fov; }
     if (sh.snapTime && sh.timeScale !== undefined) S.ts = sh.timeScale;
     this.log.push(['shot', S.scene.id || '?', i, +S.T.toFixed(2)]); if (i > 0 && this.g && this.g.audio) this.g.audio.play('cine_whoosh', null, null, 0.6);   /* a cut */
@@ -229,13 +229,14 @@ export class Cine {
       } else fov = this.evalKey(S, C, P.pos, P.look);
       // keep the lens above the ground / sea. SWIM: a shot that opens on a subject under the water films it under the water (kept off the sea floor), every other one
       // from over the surface; the side is chosen once per shot, and the lens never sits in the thin band at the waterline (no frame cut in half by the surface)
-      const g = this.g, sub = this.actor(S.ctx, (C.to || C.from || C).at) || {}, R0 = sub.R || 1; let gy = -1e9; if (S.under === null || S.under === undefined) S.under = !!sub.subm; else if (S.under && !sub.subm) S.under = false;   /* the subject came up: the lens follows it out */
-      const band = Math.max(0.05 * R0, 3 * (cam.near || 0.1)), hw = (x, z) => (g.world && g.world.heightAt ? g.world.heightAt(x, z) : -1e9);
-      if (S.under) { try { const fl = hw(P.pos.x, P.pos.z); if (P.pos.y < fl + 0.3 * R0) P.pos.y = fl + 0.3 * R0; } catch (e) { /* no ground query */ } if (P.pos.y > SEA - band) P.pos.y = SEA - band; }
+      const g = this.g, sub = this.actor(S.ctx, (C.to || C.from || C).at) || {}, R0 = sub.R || 1, band0 = Math.max(0.05 * R0, 3 * (cam.near || 0.1)); let gy = -1e9; if (S.under === null || S.under === undefined) S.under = !!sub.subm; else if (S.under && !sub.subm) { S.under = false; S.ux = 1; if (S.uy === undefined) S.uy = SEA - band0; }   /* the subject came up: the lens follows it out, eased across the surface (S.ux) */
+      const band = band0, hw = (x, z) => (g.world && g.world.heightAt ? g.world.heightAt(x, z) : -1e9);
+      if (S.under) { try { const fl = hw(P.pos.x, P.pos.z); if (P.pos.y < fl + 0.3 * R0) P.pos.y = fl + 0.3 * R0; } catch (e) { /* no ground query */ } if (P.pos.y > SEA - band) P.pos.y = SEA - band; S.uy = P.pos.y; }
       else {
         try { gy = Math.max(hw(P.pos.x, P.pos.z), g.city && g.city.groundY ? g.city.groundY(P.pos.x, P.pos.z) : -1e9); } catch (e) { /* no ground query */ }
         if (gy > -1e8 && P.pos.y < gy + 0.12 * R0) P.pos.y = gy + 0.12 * R0;
         const sea = S.ctx.sea; if (sea !== undefined && sea !== null && P.pos.y < sea + 0.2 * R0) P.pos.y = sea + 0.2 * R0; else if (Math.abs(P.pos.y - SEA) < band && hw(P.pos.x, P.pos.z) < SEA) P.pos.y = SEA + band;
+        if (S.ux > 0) { const e = S.ux * S.ux * (3 - 2 * S.ux); P.pos.y = P.pos.y + (S.uy - P.pos.y) * e; S.ux = Math.max(0, S.ux - (dt || 1 / 30) / 0.8); }   /* coming out from under: eased up through the surface over 0.8 s */
       }
       if (sh.occlude !== false && S.scene.occlude !== false) this.unblock(S, P, R0, dt);
       // blend from the previous shot
