@@ -492,6 +492,30 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
     - FERROX at the surface reads hunched from a level side view.
     - GORMAUL's dived pull phase briefly hangs an arm straight down.
     - Whether the beam pre-warm removes the stall is not verified on real hardware.
+- Round 3 (after merging main 52e68e3, merge commit 23c932c): buoyancy and per-species swimming.
+  - Changes:
+    - js/swim.js: a float spring (`floatStep`). Each species has its own float level and damping, and FERROX rides lowest (`ride` 0.74). The body heaves, pitches and rolls with the sea's own swell (`seaH`, the same formula as the water shader, sampled at five points). Rocking is scaled down with size. A hit pushes it under; a drop or landing overshoots and settles. The bow lifts at speed. A `brake` signal is added for the fins. The old FERROX bubble code is removed.
+    - js/kaijuAnim.js:
+      - DEEPMAW and SKRITCH swim with the body (spine and tail wave), with legs tucked and the small arms as steering and brake fins.
+      - GORMAUL does a doggy paddle at the surface (alternating paws to the chin) and a breaststroke with frog kick when dived.
+      - FERROX keeps its limbs locked.
+      - The walk's hip roll, bob, lean and elbow swing no longer leak into swimming (`ag`).
+    - New js/ferrox_jets.js: two ducted thruster pods fold out of FERROX's back when it swims. The rotors spin with speed (about 11 turns/s idle, 24 moving) and the nozzles glow, with a pulse on a surge or breach. They leave foam wash at the surface and bubble streams under water (`waterfx.foam` / `bubbles`). Pre-warmed in Game.warmup (`warmJets`). No lights.
+    - Tests: new tools/test/swim_anim.js (added to run_all.sh). It checks float levels by species, FERROX's freeboard, settling after a drop, bob against the swell, body versus leg motion, GORMAUL's paw phase at the surface and dived, and the FERROX rotors and locked limbs. breach.js now expects FERROX's limbs to hold still, and its SHOT also saves the settle after the fall.
+  - Tests, all with errs []: swim_anim ALL PASS (38), breach ALL PASS (39), swim PASS, dive 71 PASS, waterfx PASS, combat 23 PASS, smoke PASS, mobile ERRS [].
+  - Shots in /tmp/claude-0/s/187562438895/scratchpad/r25anim/v3/:
+    - sheet_v3s_{surf,dive}_desktop.png (side)
+    - sheet_v3t_{surf,dive}_desktop.png (from above; dived is from below)
+    - sheet_v3p_{surf,dive}_iphone-land.png
+    - ferrox_jets_closeup.png
+    - settle_after_breach.png
+    - breach/
+  - Still open:
+    - FERROX at the surface still reads as a block of plates from the side; its pods are hard to see from above.
+    - The settle after a breach is mostly hidden by the crash splash.
+    - At R 2.5 (about 200 m) the swell is only about 0.01-0.02 R, so the bob is subtle.
+    - The first frame of each sheet is dark (camera jump in the harness, not the game).
+    - Real devices: not verified.
 - Anim follow-up merged (c5a6796): FERROX lies forward and crawls, GORMAUL overarm crawl, nose-down breach fall, eased cut-scene surface crossing, lighter deep endings, beam pre-warm. Helper tests on its branch with main merged in: breach 39 PASS, swim, dive 71, combat 23, smoke PASS. Beta: 1797845583-4652.
 ## 2026-12-21: sea bugs (green discs, islands under water) and sea spray (round 25, helper h25/fx)
 - Who: owner with Claude Code (cloud), helper session for the coordinator
