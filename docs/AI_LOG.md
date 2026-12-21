@@ -665,3 +665,16 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - Compared the two browser species lists, both asset maps on friend and the local Unity Names and creature resources. Only friend beta lists Abyssal. Main and Unity have four species. Deepmaw's own final form is named Abyssal Titan.
 - Not verified: Published artifacts, Unity runtime, new age meshes, swimming or device performance. No full game suite run for a review.
 - Open problems / next steps: Recommendation only. Keep one species. Prototype Hatchling against the playable adult in the chase camera, then Reef Stalker and Trench Titan. Use the detailed sculpt for the Titan's armor and surface detail. Share the gameplay bone hierarchy, fit mouth, foot and crest points by form, then test growth swaps, swimming and atomic breath. Both artifact maps currently lack the Abyssal GLB.
+
+## 2026-12-21: Growth references and four Abyssal prompts
+- Who: Caleb Telander with Codex
+- Branch / commits: `friend`, `2894cc7` plus this log-only commit.
+- Goal: Count the needed models, give an image prompt for each and show the four existing species at each age.
+- Changed:
+  - `art/Abyssal-study/GROWTH.md` explains the two new designs, existing adult and proposed Titan conversion. It links the reference images and has one standalone prompt per stage. `art/Abyssal-study/Growth.jpg`, `Growth-profile.jpg` and `Growth-rear.jpg` show the 16 current game forms at three angles. Each frame fits the full body independently.
+  - Ignored `art/Abyssal-study/local/growth/index.html` includes all 48 views, enlarged models, four copy buttons and links to the existing local standing references. Temporary files under `/private/tmp/maw-growth-1221` include render.cjs, build.cjs, guide.html, 48 WebPs, three sheets and two viewer screenshots. No changes to gameplay, models or the unrelated pre-existing deletion of `art/Abyssal-360.mp4`.
+- Tests:
+  - Node syntax checks passed for both scripts. Sandbox launch of headless Chromium failed with Mach port permission denied. Outside the sandbox, `node /private/tmp/maw-growth-1221/render.cjs` exited 0, “48 renders, errors []”. Loaded the standard GLBs and side maps with the project's adapter at LOD0 with no damage or charge, a slightly parted jaw and fixed studio lighting.
+  - `node /private/tmp/maw-growth-1221/build.cjs` exited 0. At 1500×980 and 390×844, “16 forms x 3 angles, 2 references, fit, zoom, arrow key, next, four prompts copied to mock clipboard, errors []”. All 48 encoded views were distinct. Visually reviewed the three sheets and narrow viewer. Node check reported “PASS 7 links, 4 matching prompts, viewer syntax and 16 labels matched to game files”. `git diff --cached --check` passed.
+- Not verified: System clipboard access, a physical phone and image generation with the prompts. No game JS changes or full game suite run.
+- Open problems / next steps: The offline viewer and detailed sculpt references stay local. New Abyssal concepts and game meshes remain future work.
