@@ -642,3 +642,11 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - The skirt is darker than the sea-life floor patch round it and its foot can float over a much deeper bed far from the island.
   - The white beaded ring round a lunge is fx.ring from SwimCtl.strike() in js/swim.js (outside UnderView, not touched).
   - Tier 1 on LO draws about 1.1M triangles under water and 1.2M at the surface without any sea life (rest of the scene, not checked).
+
+## 2026-12-21 Round 26 merge and beta (open items)
+- Goal (user): "Fix the open items". Three helpers in worktrees r26-anim / r26-fx / r26-audio (entries above). Removed 40 clean, merged worktrees (4.9 GB -> 127 MB); kept agent-a60bf02179f021fe0, agent-aa560237fed68504e, r19-handoff (unmerged or dirty).
+- Merged h26/anim (clean), h26/audio and h26/fx (AI_LOG conflicts only, both sides kept). swim.js: the anim side removed strike()'s fx.ring, the fx side changed UnderView only; no overlap.
+- Full run_all.sh on 8292683 (alone): 24/24 PASS, exit 0.
+- Beta: 1797876581-2e2f (js/ai, audio, ferrox_jets, kaijuAnim, sealife, sndbank, swim, tiers/isles_world, tiers/mini, tiers/seas, tiers/t1_isles, water_fx, water_spray). Main still 1797866237-c3cf.
+- My screenshot review: GORMAUL dived now level through the stroke; lunge spray white (no dark flecks); tier 2 islands from below no longer show the floating green lens, but the new shore skirt reads as a dark mass, darker than the sea bed; huge splash sheets include flat white rectangles that look like confetti; FERROX at the surface still plate-like up close.
+- Still open: skirt colour; rectangular splash sheets; FERROX side view (model limit); whole fight at 2 L only -3 to -4 dB (mix compression); tier 1 phones ~1.1-1.2M triangles without sea life; Chapter 12 "300+ M" needs the player's __dmDiag dump. Not verified on real devices or by ear.
