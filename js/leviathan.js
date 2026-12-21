@@ -110,7 +110,7 @@ export class Leviathans {
   /** a new world: the hunters round the hero come along into the sea world the city becomes (same place, K times smaller numbers), otherwise the sea starts empty */
   setWorld(w, u) {
     const old = this.world, K = u / this.u; this.world = w; this.u = u; this.ribs(w || {});
-    if (old && w && old.far && w.near && w.near.far === old.far) { for (const b of this.list) { b.x *= K; b.y *= K; b.z *= K; b.v *= K; b.hx = b.x; b.hz = b.z; } return; }
+    if (old && w && old.far && w.near && w.near.far === old.far) { for (const b of this.list) { b.x *= K; b.y *= K; b.z *= K; b.v *= K; b.L *= K; b.wp = null; if (b.L0) b.L0 *= K; if (b.far) { b.far *= K; b.gone0 *= K; b.vr *= K; } b.hx = b.x; b.hz = b.z; } return; }
     this.clear();
   }
   clear() { for (const b of this.list) this.drop(b); this.list.length = 0; for (const s of this.slots) { s.b = null; s.mesh.visible = s.rib.visible = false; } this.swimT = 0; this.spawnT = 6; }
@@ -192,10 +192,10 @@ export class Leviathans {
         this.steer(b, tx + Math.cos(a) * rr, up ? -0.115 * L : ty + dy, tz + Math.sin(a) * rr, Math.max(cr, 1.15 * mv + 0.25 * L), dt, 1.3); if (m === P) this.beat(b, dt); if (!this.mayAttack(b, m)) { b.cool = 5; this.go(b, 'roam'); } else if (b.t > b.dur && d < 1.25 * rr + 0.6 * L) { this.go(b, 'tell'); b.told = false; } else if (b.t > b.dur + 7) { b.cool = 6; this.go(b, 'roam'); } break; }
       case 'tell': {   /* it stops and faces its prey */
         const T = S.tell * (m === P ? 1 : 0.7); if (!b.told) { b.told = true; g.sfx('groan', b.x, b.z, 1, Math.max(4, L / u)); if (S.big) this.snd('dm_growl_l', b.x, b.z, 0.9, clamp(1.15 - 0.09 * Math.log2(L / u), 0.45, 1), 2.4, 4); if (S.big && m === P && g.fx) g.fx.addShake(0.35); this.bub(b, 0.42, 0.1 * L, 10); }
-        this.steer(b, tx, ty, tz, 0.12 * L, dt, 2.4); b.jawT = 0.55 * smoothstep(0.25, 0.9, b.t / T); b.flT = 0.75 * smoothstep(0.1, 0.8, b.t / T); if (b.k === 'gape') glow = b.t < 0.5 * T ? 1 - 2 * b.t / T : Math.floor(b.t * 14) % 3 === 0 ? 2.4 : 0;
-        if (b.t > T) { const lead = 0.22, dx = tx + (m ? m.vx : 0) * lead - b.x, dy = ty - b.y, dz = tz + (m ? m.vz : 0) * lead - b.z; if (Math.abs(angDiff(b.yaw, Math.atan2(dx, dz))) > 0.9 && b.t < T + 1.2) break; this.go(b, 'rush'); b.far = Math.hypot(dx, dy, dz) + 0.9 * L; b.gone0 = 0; b.vr = Math.max(2 * base, 1.35 * mv, 0.7 * L); b.n++; this.stat.attacks++; g.sfx('dash', b.x, b.z, 0.9, Math.max(1, L / 6)); } break; }
+        this.steer(b, tx, ty, tz, 0.12 * L, dt, 3.6); b.jawT = 0.55 * smoothstep(0.25, 0.9, b.t / T); b.flT = 0.75 * smoothstep(0.1, 0.8, b.t / T); if (b.k === 'gape') glow = b.t < 0.5 * T ? 1 - 2 * b.t / T : Math.floor(b.t * 14) % 3 === 0 ? 2.4 : 0;
+        if (b.t > T) { const lead = 0.22, dx = tx + (m ? m.vx : 0) * lead - b.x, dy = ty - b.y, dz = tz + (m ? m.vz : 0) * lead - b.z; if (Math.max(Math.abs(angDiff(b.yaw, Math.atan2(dx, dz))), Math.abs(b.pitch - clamp(Math.atan2(dy, Math.hypot(dx, dz)), -1.25, 1.25))) > 0.16 && b.t < T + 1.5) break; this.go(b, 'rush'); b.far = Math.hypot(dx, dy, dz) + 0.9 * L; b.gone0 = 0; b.vr = Math.max(2 * base, 1.35 * mv, 0.7 * L); b.n++; this.stat.attacks++; g.sfx('dash', b.x, b.z, 0.9, Math.max(1, L / 6)); } break; }
       case 'rush': {
-        const free = b.gone0 < 0.3 * b.far && d > 0.55 * L; if (free) this.steer(b, tx, ty, tz, b.vr, dt, 0.5); else { b.yr = damp(b.yr, 0, 5, dt); b.pr = damp(b.pr, 0, 5, dt); } b.v = damp(b.v, b.vr, 5, dt); b.gone0 += b.v * dt; b.jawT = d < 1.1 * L + 2 * tR ? 1 : 0.6; b.flT = d < 1.2 * L ? 1 : 0.6; b.reT = S.grab ? 0.42 * smoothstep(1.5 * L, 0.7 * L, d) : 0; if (b.k === 'gape') glow = 0;
+        const free = b.gone0 < 0.3 * b.far && d > 0.55 * L; if (free) this.steer(b, tx, ty, tz, b.vr, dt, 0.7); else { b.yr = damp(b.yr, 0, 5, dt); b.pr = damp(b.pr, 0, 5, dt); } b.v = damp(b.v, b.vr, 5, dt); b.gone0 += b.v * dt; b.jawT = d < 1.1 * L + 2 * tR ? 1 : 0.6; b.flT = d < 1.2 * L ? 1 : 0.6; b.reT = S.grab ? 0.42 * smoothstep(1.5 * L, 0.7 * L, d) : 0; if (b.k === 'gape') glow = 0;
         if (m) { const c = Math.cos(b.pitch), q = S.grab ? 0.5 : 0.42, mx = b.x + Math.sin(b.yaw) * c * q * L, my = b.y + Math.sin(b.pitch) * q * L, mz = b.z + Math.cos(b.yaw) * c * q * L, dm = Math.hypot(tx - mx, ty - my, tz - mz); if (dm < (S.grab ? 0.17 : 0.075) * L + 0.8 * tR && this.hunted(m, b)) { this.strike(b, m); break; } }
         if (b.gone0 > b.far) { this.go(b, 'pass'); b.miss = true; } break; }
       case 'grab': return this.hold(b, dt);
@@ -279,9 +279,9 @@ export class Leviathans {
     return false;
   }
   beaten(b, m) { const g = this.g; if (b.held) this.release(b, false); b.hp = 0; this.go(b, 'dead'); b.meal = 1; b.vs = 0; this.stat.beaten++; this.log.push([+g.t.toFixed(1), 'beaten', b.k]); g.sfx('down', b.x, b.z, 1, Math.max(4, b.L / 6)); if (m === g.player) this.say(`${b.S.name.toUpperCase()} BEATEN`, 'A mountain of meat. Eat it', 'tier'); if (m) m._lvRest = g.t + 14; for (let i = 0; i < 3; i++) this.blood(b, 0.3); }
-  /** what a whole one is worth to m (mass): its real bulk, but never less than a good meal nor more than two thirds of the eater */
-  bulk(b, m) { return clamp(0.045 * b.L * b.L * b.L * (b.S.girth / 0.11) * (b.S.girth / 0.11), 0.12 * m.mass, 0.65 * m.mass); }
-  feed(b, m, part) { const g = this.g, a = this.bulk(b, m) * part; m.gain(a, 'life', 1, null); eatHeal(m, a); m.eatT = 0.5; g.sfx('gulp', b.x, b.z, 1, m.R); if (g.fx && g.fx.glow) g.fx.glow(m.mouthPos.x, m.mouthPos.y, m.mouthPos.z, m.R * 1.2, 0.3, 0xffd0a0, 1.4); }
+  /** what a whole one is worth to m (mass): its real bulk, up to a share of the eater's own (a shark a third, a megatooth 0.6, the great ones 0.9: some 24 % taller). The world's growth multipliers do not apply on top */
+  bulk(b, m) { return clamp(0.045 * b.L * b.L * b.L * (b.S.girth / 0.11) * (b.S.girth / 0.11), 0.05 * m.mass, (b.k === 'mega' ? 0.6 : b.S.big ? 0.9 : 0.35) * m.mass); }
+  feed(b, m, part) { const g = this.g, a = this.bulk(b, m) * part, t0 = m.massTarget; m.gain(a, 'life', 1, null); m.massTarget = Math.min(m.massTarget, t0 + a); eatHeal(m, a); m.eatT = 0.5; g.sfx('gulp', b.x, b.z, 1, m.R); if (g.fx && g.fx.glow) g.fx.glow(m.mouthPos.x, m.mouthPos.y, m.mouthPos.z, m.R * 1.2, 0.3, 0xffd0a0, 1.4); }
   chew(b, m) {
     if ((m._lvChew || 0) > this.g.t) return; m._lvChew = this.g.t + 0.38; const n = clamp(Math.ceil(b.L / (3.2 * m.R)), 1, 6), part = Math.min(b.meal, 1 / n + 0.001); this.feed(b, m, part); b.meal -= part; b.chew = 1; this.blood(b, 0.12, m.mouthPos.x, m.mouthPos.y, m.mouthPos.z); if (b.meal < 0.02) { this.done(b, m); this.go(b, 'gulp'); b.eater = m; b.L0 = b.L; }
   }

@@ -106,6 +106,7 @@ export function seaEdge(m, p, dt) {
     const k = (d - SEA_EDGE0) / (SEA_LIMIT - SEA_EDGE0), v = (m.speed() * 1.25 + 0.4) * k * k * (3 - 2 * Math.min(1, k)); p.x -= (p.x / d) * v * dt; p.z -= (p.z / d) * v * dt;
     const G = m.game; if (m.isPlayer && k > 0.25 && !(G.t - (m._edgeT ?? -99) < 40)) { m._edgeT = G.t; if (G.hud && G.hud.toast) G.hud.toast('THE CURRENT TURNS YOU BACK', 'The wide ocean is too strong for you yet. Grow, and it opens', 'tier'); G.sfx('wade', m.x, m.z, 0.8, m.R); }
   }
+  if (lim === SEA_LIMIT && d > SHORE_LIMIT + 60 && m.isPlayer && !m._openSea) { m._openSea = true; const G = m.game; if (G.t > 20 && G.hud && G.hud.toast) G.hud.toast('THE OPEN SEA', 'Your island is on the map. Not everything out here is smaller than you', 'tier'); }
   const e = Math.hypot(p.x, p.z); if (e > lim) { p.x *= lim / e; p.z *= lim / e; }
 }
 /** Brain.update, last: a CPU monster that has gone past the shelf after its prey turns home after LEASH seconds, or at once when there is nothing to chase */
