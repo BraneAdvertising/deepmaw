@@ -233,13 +233,16 @@ sp('hadalcuke', 'Hadal sea cucumber', (m) => { const L = 0.22, i0 = nv(m); m.sph
 const ball = (key, name, of, n, R, o) => {
   const S = SPECIES[of];
   sp(key, name, (m) => {
-    const one = new Model(); KINDS[S.kind].build(one); const rng = new RNG(n * 7 + 3);
-    for (let i = 0; i < n; i++) { const u = rng.next(), v = rng.next(), r = R * Math.cbrt(rng.next()), th = Math.acos(2 * u - 1), ph = 2 * PI * v; appendXf(m, one, r * Math.sin(th) * Math.cos(ph), S.hab === 'bottom' ? Math.abs(r * Math.cos(th)) * 0.06 : r * Math.cos(th) * 0.55, r * Math.sin(th) * Math.sin(ph), rng.range(-0.25, 0.25), rng.range(0.8, 1.2)); }
-  }, { ...S, ...o, L: 2 * R, hover: S.hab === 'bottom' ? 0.03 : S.hover, n: [1, 1], spd: Math.max(0.02, (S.spd * S.L) / (2 * R) * 0.8), ball: null, school: S.kind, mass: (S.mass ?? 0.32) * 0.12 });
+    const ones = [of, ...(o.mix || [])].map((k) => { const one = new Model(); KINDS[SPECIES[k].kind].build(one); return one; }), rng = new RNG(n * 7 + 3), fs = o.fs || 1;
+    for (let i = 0; i < n; i++) { const u = rng.next(), v = rng.next(), r = R * Math.cbrt(rng.next()), th = Math.acos(2 * u - 1), ph = 2 * PI * v; appendXf(m, ones[i % ones.length], r * Math.sin(th) * Math.cos(ph), S.hab === 'bottom' ? Math.abs(r * Math.cos(th)) * 0.06 : r * Math.cos(th) * 0.55, r * Math.sin(th) * Math.sin(ph), rng.range(-0.25, 0.25), rng.range(0.8, 1.2) * fs); }
+  }, { ...S, ...o, mix: undefined, fs: undefined, L: 2 * R, hover: S.hab === 'bottom' ? 0.03 : S.hover, n: [1, 1], spd: Math.max(0.02, (S.spd * S.L) / (2 * R) * 0.8), ball: null, school: S.kind, mass: (S.mass ?? 0.32) * 0.12 });
 };
 ball('reefball', 'Reef fish school', 'anthias', LO ? 18 : 34, 1.8, {});
+ball('reefshoal', 'Reef fish shoal', 'anthias', LO ? 30 : 64, 7, { mix: ['chromis', 'tang', 'butterfly'], fs: 2.5, w: 4 });   /* a whole reef's fish seen from far: drawn 2.5x so they still show as a shimmer to a hero hundreds of metres tall (tier 1) */
 ball('baitball', 'Bait ball', 'sardine', LO ? 22 : 46, 5, {});
 ball('lanternball', 'Lanternfish swarm', 'lantern', LO ? 20 : 40, 6, {});
+ball('lanternlayer', 'Deep scattering layer', 'lantern', LO ? 40 : 96, 24, { mix: ['hatchet'], fs: 5, w: 3 });   /* the twilight zone's living layer seen by a hero hundreds of metres tall: drawn 5x so its lights still read as a swarm */
+ball('atollaball', 'Crown jelly swarm', 'atolla', LO ? 12 : 28, 10, { fs: 4, mat: 't', w: 2 });
 ball('squidball', 'Squid shoal', 'squid', LO ? 7 : 12, 5, {});
 ball('jellyball', 'Jellyfish bloom', 'moonjelly', LO ? 10 : 20, 3, { mat: 't' });
 ball('amphiball', 'Amphipod swarm', 'amphipod', LO ? 24 : 48, 2, {});   /* swarms of thousands gather on bait in the trenches */
@@ -275,7 +278,8 @@ function chimney(m) { const rng = new RNG(17); let y = 0, r = 0.9; for (let i = 
 function tubeworms(m) { const i0 = nv(m), rng = new RNG(23); for (let i = 0; i < (LO ? 8 : 16); i++) { const a = rng.range(0, 2 * PI), r = rng.range(0, 0.35), h = rng.range(0.8, 1.6), x = Math.cos(a) * r, z = Math.sin(a) * r; m.cyl(0.03, 0.035, h, x, h / 2, z, 0xf2ece0, 5); m.sph(0.06, x, h + 0.05, z, 0xe8102a, { sy: 1.6 }, 5); } m.cyl(0.6, 0.7, 0.08, 0, 0.04, 0, 0xe8e0c8, 10); anim(m, i0, (x, y) => [0.04 * y, 2 * PI * 0.4, SWAY]); }
 function whalebones(m) { const L = 22; m.sph(0.5, 0, 0.7, 0.42 * L, 0xe8e0c8, { sx: 2.4, sy: 1.3, sz: 5 }, LO ? 7 : 10); for (let i = 0; i < (LO ? 26 : 44); i++) { const z = 0.32 * L - (i / 44) * 0.82 * L; m.box(0.32, 0.36, 0.3, 0, 0.32, z, 0xece4cc, { ry: i * 0.07 }); if (i < 20 && i % 2 === 0) for (const s of [-1, 1]) m.cyl(0.07, 0.05, 2.6, s * 1.0, 0.95, z, 0xe4dcc0, 4, { rz: s * 0.9 }); } const rng = new RNG(41); for (let i = 0; i < 14; i++) m.cyl(rng.range(0.6, 1.4), rng.range(0.6, 1.4), 0.03, rng.range(-3, 3), 0.02, rng.range(-0.5, 0.5) * L, i % 3 ? 0xf2f0e8 : 0xe08a3a, 8); for (let i = 0; i < 30; i++) m.sph(0.08, rng.range(-1, 1), 0.4 + rng.range(0, 0.4), rng.range(-0.3, 0.4) * L, 0xff4060, { sy: 1.5 }, 4); }
 function nodules(m) { const rng = new RNG(51); for (let i = 0; i < (LO ? 8 : 16); i++) m.ico(rng.range(0.04, 0.09), rng.range(-0.8, 0.8), 0.02, rng.range(-0.8, 0.8), 0x2a2620, { sy: 0.6 }); for (let i = 0; i < 3; i++) { const x = rng.range(-0.6, 0.6), z = rng.range(-0.6, 0.6); for (let k = 0; k < 5; k++) { const a = (k / 5) * 2 * PI; m.box(0.012, 0.006, 0.22, x + Math.cos(a) * 0.11, 0.01, z + Math.sin(a) * 0.11, 0xe8d0b0, { ry: -a + H }); } m.cyl(0.03, 0.03, 0.01, x, 0.01, z, 0xf0d8b8, 5); } for (let i = 0; i < 2; i++) m.sph(0.1, rng.range(-0.6, 0.6), 0.03, rng.range(-0.6, 0.6), 0xd8ccb0, { sy: 0.4 }, 6); }
-function tract(m, pal, seed, flat) { const rng = new RNG(seed), i0 = nv(m); m.cyl(1, 1, 0.01, 0, 0.0, 0, pal[0], LO ? 12 : 18); const n = LO ? 12 : 26; for (let i = 0; i < n; i++) { const a = rng.range(0, 2 * PI), r = Math.sqrt(rng.next()) * 0.92, s = rng.range(0.08, 0.2); m.sph(s, Math.cos(a) * r, 0.005, Math.sin(a) * r, pal[1 + (i % (pal.length - 1))], { sy: flat }, 5); } paint(m, i0, (x, y, z) => (Math.hypot(x, z) > 0.98 ? null : null)); }
+function tract(m, pal, seed, flat, o = {}) { const rng = new RNG(seed), i0 = nv(m); m.cyl(1, 1, 0.01, 0, 0.0, 0, pal[0], LO ? 12 : 18); const n = o.n || (LO ? 12 : 26), sr = o.s || [0.08, 0.2], cl = o.cl || 0, cs = []; for (let c = 0; c < cl; c++) { const a = rng.range(0, 2 * PI), r = Math.sqrt(rng.next()) * 0.75; cs.push(Math.cos(a) * r, Math.sin(a) * r); }
+  for (let i = 0; i < n; i++) { let x, z; if (cl) { const c = (i % cl) * 2, a = rng.range(0, 2 * PI), r = Math.sqrt(rng.next()) * 0.22; x = cs[c] + Math.cos(a) * r; z = cs[c + 1] + Math.sin(a) * r; } else { const a = rng.range(0, 2 * PI), r = Math.sqrt(rng.next()) * 0.92; x = Math.cos(a) * r; z = Math.sin(a) * r; } const s = rng.range(sr[0], sr[1]); m.sph(s, x, 0.005, z, pal[1 + (i % (pal.length - 1))], { sy: flat }, 5); } paint(m, i0, (x, y, z) => (Math.hypot(x, z) > 0.98 ? null : null)); }
 
 const geo = (fn) => { const m = new Model(); m.fx = Z0; fn(m); return m; };
 /** the scenery pieces: key -> { m (Model), cap, zone data } (sizes in m; js/sealife.js turns each family into an InstancedMesh) */
@@ -304,7 +308,7 @@ export function sceneryModels() {
   add('tubeworm', geo(tubeworms), { tint: [0xffffff] });
   add('bones', geo(whalebones), { tint: [0xffffff] });
   // far above: whole reef tracts and kelp canopies as patches (a unit disc, scaled per instance)
-  add('reeftract', geo((m) => tract(m, [0xc8b890, 0xff7aa0, 0xb080ff, 0x60d8e0, 0xffb050, 0x90e070, 0xff6060], 3, 0.06)), { tint: [0xffffff, 0xf0e0ff, 0xe0fff0] });
+  add('reeftract', geo((m) => tract(m, [0xecdcaa, 0xf08a78, 0xe8a860, 0xb88ad8, 0x6cc8b8, 0x98c868, 0xf4e6c8, 0xd86a8a], 3, 0.5, { n: LO ? 30 : 70, s: [0.025, 0.07], cl: 7 })), { tint: [0xffffff, 0xfff0e8, 0xf0fff4] });   /* a shallow reef seen from far: bright sand with coral heads in clumps */
   add('cwctract', geo((m) => tract(m, [0x7a6e60, 0xf4ece0, 0xf0a070, 0xe8d8c8, 0xffc0a0], 7, 0.3)), { tint: [0xffffff, 0xf0e8e0] });   /* cold-water coral mounds: the reefs of the twilight zone, kilometres long */
   add('canopy', geo((m) => tract(m, [0x5a5020, 0x7a6a24, 0x6a6020, 0x8a7a30], 5, 0.1)), { tint: [0xffffff, 0xe0e8c0] });
   // clusters for a monster tens to hundreds of metres tall: a coral head, a kelp grove, a vent field as one instance each
