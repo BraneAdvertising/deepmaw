@@ -1,13 +1,20 @@
 // AUDIO DISTANCE: the sound of a fight far away gets quieter and duller the farther away it is, and is not played at all past the cutoff (player report:
 // "If I am far away from the action among the other monsters, the sound of their battle should be quieter and quieter").
 // Free Play with two CPU rivals (GORMAUL, FERROX). The world is not stepped while it measures (nothing else makes a sound); the camera is placed by the game's own
-// chase camera and the listener set by the game's own code (Game.listen). The SAME scripted battle (roars, steps, hits, bites, a grab, the Heat Ray, collapses, explosions,
-// crowd screams, a siren, shells and missiles, each with the arguments the game passes: every call goes through g.sfx / the game's breath routing with the rivals as the source) and the SAME atomic blast
-// (charge, laser, boom) are played with the two rivals near, mid, far and very far from the hero, at two tiers (0 the city, 2 the archipelago).
+// chase camera and the listener set by the game's own code (Game.listen). The fight is placed at 1, 2, 5, 10, 20 and 100 yardsticks L from the listener
+// (L = the chase camera's arm, >= 5 hero radii: the unit of the distance law in audio.js att), off to one side.
+// Played there, every call through g.sfx / the game's breath routing with the rivals as the source and the arguments the game passes:
+//   battle: the SAME scripted fight (roars, steps, hits, bites, a grab, the Heat Ray, collapses, explosions, crowd screams, a siren, shells, missiles);
+//   the real game sounds one class at a time: roars, hits (hit + hurt), the Heat Ray (the recorded beam), footfalls;
+//   blast: a huge event (charge, the great beam, the atomic boom), which keeps its own longer reach.
 // An AudioWorklet taps the master output (what the speakers get) and integrates the energy of each window: the levels are printed in dB (RMS over the window).
-// Checks: the level falls at every step out; by "far" it is at least 18 dB under "near"; past the cutoff nothing is played (no voice is opened, the output is silent);
-// the far battle is duller (its high band falls faster than the whole); the hero's own sounds and the interface are as loud wherever the fight is, and the hero's own
-// sounds are within 1.5 dB of the same sounds played flat (no position).
+// Checks (levels relative to the same sounds at 1 L, the hero's own distance from the camera): the battle and every class fall at every step out, about
+// -6 dB at 2 L, -15 dB at 5 L, -25 dB at 10 L (windows below); nothing of the battle is played at 20 L and beyond (no voice, silence); the blast falls too but
+// carries further (still heard at 20 L, silent at 100 L); the far battle is duller (its
+// high band falls faster); the hero's own sounds and the interface are as loud wherever the fight is, and within 1.5 dB of the same sounds unplaced.
+// HELD SOUNDS: a CPU monster's Heat Ray and atomic charge follow it (audio.js follow, run by the frame's ambient()): the beam started 1.5 L away gets >= 15 dB
+// quieter when the monster walks to 10 L, its pan follows it to the other side, and it stops (silence, no handle left) when the monster's beam ends without a
+// stop call (knocked down); the same for the charge (>= 8 dB, a huge event) and its end.
 // Usage: node tools/test/audio_distance.js   (TIERS=0,2 by default)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js');
@@ -15,9 +22,12 @@ const TAP = `class Tap extends AudioWorkletProcessor { constructor(){ super(); t
   z(){ this.pk = 0; this.ss = 0; this.hs = 0; this.n = 0; }
   process(ins){ const i = ins[0]; if (i && i.length) { for (let c = 0; c < i.length && c < 2; c++) { const ch = i[c]; let y = this.hp[c], xp = this.xp ? this.xp[c] : 0; for (let k = 0; k < ch.length; k++) { const x = ch[k]; if (!(x === x)) continue; const a = x < 0 ? -x : x; if (a > this.pk) this.pk = a; this.ss += x * x; y = 0.84 * (y + x - xp); xp = x; this.hs += y * y; } this.hp[c] = y; (this.xp || (this.xp = [0, 0]))[c] = xp; } this.n += i[0].length * Math.min(2, i.length); } else this.n += 256; return true; } }
   registerProcessor('dm-dtap', Tap);`;
-const DIST = { near: 3, mid: 20, far: 80, veryfar: 600 };   /* the fight's distance from the hero, in hero radii */
+const DIST = { u1: 1, u2: 2, u5: 5, u10: 10, u20: 20, u100: 100 };   /* the fight's distance from the listener, in yardsticks L */
+const WANT = { u2: [-9.5, -2.5], u5: [-19, -10.5], u10: [-30, -19] };   /* the whole battle relative to 1 L: about -6 / -15 / -25 dB (the mix bus's compressors and limiters take back a few dB of a loud near fight: -3..-4 / -12..-16 / -23..-27 measured) */
+const WANT_CLASS = { u2: [-11, -2.5], u5: [-23, -9.5], u10: [-36, -18] };   /* each class alone (the mix bus compresses a full battle a little; a single class less). At 10 L a quiet class may already be cut (a light footstep): only the upper bound */
+const CLASSES = ['roar', 'hit', 'beam', 'step'];
 (async () => {
-  const t = await H.start({ viewport: { width: 640, height: 360 } }); const pg = t.page; let fails = 0; const rows = [];
+  const t = await H.start({ viewport: { width: 640, height: 360 } }); const pg = t.page; let fails = 0;
   const ok = (c, msg, info) => { console.log((c ? 'PASS ' : 'FAIL ') + msg + (info !== undefined ? ' ' + JSON.stringify(info) : '')); if (!c) fails++; };
   try {
     await pg.addInitScript((code) => { window.__tapURL = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); }, TAP);
@@ -34,56 +44,91 @@ const DIST = { near: 3, mid: 20, far: 80, veryfar: 600 };   /* the fight's dista
         const z = c.createGain(); z.gain.value = 0; tap.connect(z); z.connect(c.destination); au.master.connect(tap); window.__tap = tap;
         window.__get = () => new Promise((res) => { tap.port.onmessage = (e) => res(e.data); tap.port.postMessage('get'); });
       }, tier);
-      await pg.waitForFunction(() => { const S = window.__dm.audio.smp || {}; return ['stomp', 'growl', 'atomic', 'nuke_ex1', 'nuke_ex2', 'nuke_charge', 'nuke_laser', 'ape_roar_l1', 'ape_roar_m1', 'bot_step_m', 'bot_hurt', 'crumble', 'grab', 'laser_init'].every((n) => S[n]); }, null, { timeout: 60000 }).catch(() => console.log('note: not all samples loaded'));
-      const r = await pg.evaluate(async ({ DIST }) => {
+      await pg.waitForFunction(() => { const S = window.__dm.audio.smp || {}; return ['stomp', 'growl', 'atomic', 'nuke_ex1', 'nuke_ex2', 'nuke_charge', 'nuke_laser', 'ape_roar_l1', 'ape_roar_m1', 'bot_step_m', 'bot_hurt', 'crumble', 'grab', 'laser_init', 'nuke_wind'].every((n) => S[n]); }, null, { timeout: 60000 }).catch(() => console.log('note: not all samples loaded'));
+      const r = await pg.evaluate(async ({ DIST, CLASSES }) => {
         const g = window.__dm, au = g.audio, P = g.player, [A, B] = g.monsters.filter((m) => m !== P), U = window.U, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const setR = (R0, m) => { m.mass = U.rToMass(R0); m.massTarget = m.mass; m.R = R0; m.peakR = Math.max(m.peakR || 0, R0); };
         const R = g.tier ? 3 : 4; for (const m of g.monsters) { setR(R, m); m.brain = null; m.in.x = m.in.z = 0; m.in.breath = false; m.breathOn = false; m.invuln = 1e6; }
         au.stopScore(); if (au.stopLoops) au.stopLoops(); g.camDist = 0; for (let i = 0; i < 90; i++) g.updateCamera(1 / 30);
-        const listen = () => { if (g.listen) g.listen(P); else au.setListener(g.camera.position.x, g.camera.position.z, g.camYaw, g.camera.position.y * 0.05 + P.R * 0.5); };
+        const listen = () => g.listen(P);
         listen(); await sleep(3500);   /* the intro's sounds and the leased loops die away */
+        const K = au.cam, Ly = K.L;   /* the listener and its yardstick, as the game set them */
         let seed = 1; const rnd0 = Math.random, seeded = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
         const win = async (ms, fn) => { await window.__get(); window.__tap.port.postMessage('z'); const p0 = au.stats.played, v0 = au.vl.length; let vmax = 0; seed = 7; Math.random = seeded; const T = []; try { await fn(T); } finally { Math.random = rnd0; }
           const t0 = performance.now(); while (performance.now() - t0 < ms) { vmax = Math.max(vmax, au.vl.length - v0); await sleep(30); } for (const id of T) clearTimeout(id); const e = await window.__get();
           return { db: +(10 * Math.log10(e.ss / Math.max(1, e.n) + 1e-14)).toFixed(1), hi: +(10 * Math.log10(e.hs / Math.max(1, e.n) + 1e-14)).toFixed(1), pk: +e.pk.toFixed(3), played: au.stats.played - p0, vmax }; };
         const at = (T, ms, f) => T.push(setTimeout(() => { Math.random = seeded; try { f(); } catch (e) { window.__berr = String(e); } finally { Math.random = rnd0; } }, ms));
-        // the fight: A and B face each other 2 R apart, at distance D from the hero, off to the side of the camera's view (so the pan works too)
-        const place = (D) => { const a = g.camYaw + 0.6, cx = P.x + Math.sin(a) * D, cz = P.z + Math.cos(a) * D; A.x = cx - R; A.z = cz; B.x = cx + R; B.z = cz; for (const m of [A, B]) m.y = P.y; };
+        // a point u yardsticks from the listener (3D: the camera's height over the hero counts), at a bearing off the camera's axis
+        const spot = (u, side = 1) => { const a = K.yaw + side * 0.6, dh = Math.sqrt(Math.max(0, (u * Ly) ** 2 - K.h * K.h)); return { x: K.x + Math.sin(a) * dh, z: K.z + Math.cos(a) * dh }; };
+        const uOf = (x, z) => Math.hypot(Math.hypot(x - K.x, z - K.z), K.h) / Ly;
+        // the fight: A and B face each other 2 R apart around the spot
+        const place = (u) => { const p = spot(u), a = K.yaw + 0.6 + Math.PI / 2; A.x = p.x - Math.sin(a) * R; A.z = p.z - Math.cos(a) * R; B.x = p.x + Math.sin(a) * R; B.z = p.z + Math.cos(a) * R; for (const m of [A, B]) m.y = P.y; };
         const battle = (T) => {
           for (let k = 0; k < 8; k++) { at(T, 80 + k * 460, () => g.sfx('step', A.x, A.z, Math.min(1, A.R / 25 + 0.1), A.R, A)); at(T, 300 + k * 470, () => g.sfx('step', B.x, B.z, Math.min(1, B.R / 25 + 0.1), B.R, B)); }
           at(T, 100, () => g.sfx('roar', A.x, A.z, 1, A.R, A)); at(T, 1700, () => g.sfx('roar', B.x, B.z, 1, B.R, B));
           at(T, 700, () => g.sfx('hit', B.x, B.z, 1, A.R)); at(T, 760, () => g.sfx('hurt', B.x, B.z, 0.8, B.R, B)); at(T, 1300, () => g.sfx('bite', A.x, A.z, 0.7, A.R, A)); at(T, 1340, () => g.sfx('chomp', B.x, B.z, 1, A.R));
           at(T, 2100, () => g.sfx('grab', B.x, B.z, 0.8, A.R, A)); at(T, 2300, () => g.sfx('thud', B.x, B.z, 1, B.R)); at(T, 2500, () => g.sfx('quake', B.x, B.z, 1, B.R));
           at(T, 900, () => g.sndBeam(A, true)); at(T, 2300, () => g.sndBeam(A, false));
-          at(T, 1100, () => g.sfx('collapse', A.x - 3 * R, A.z + 2 * R, 0.8)); at(T, 1500, () => g.sfx('explode', B.x + 2 * R, B.z, 0.8, Math.max(1, 0.4 * R))); at(T, 2700, () => g.sfx('crumble', A.x, A.z - 2 * R, 0.6)); at(T, 3000, () => g.sfx('debris', A.x, A.z, 0.8, 1));
-          at(T, 600, () => g.sfx('scream', A.x + R, A.z + 3 * R, 0.9, 1)); at(T, 1900, () => g.sfx('siren', B.x, B.z + 4 * R, 0.8, 1)); at(T, 2000, () => g.sfx('shell', B.x, B.z, 1, 1)); at(T, 2900, () => g.sfx('missile', A.x, A.z, 1, 1));
+          at(T, 1100, () => g.sfx('collapse', A.x, A.z, 0.8)); at(T, 1500, () => g.sfx('explode', B.x, B.z, 0.8, Math.max(1, 0.4 * R))); at(T, 2700, () => g.sfx('crumble', A.x, A.z, 0.6)); at(T, 3000, () => g.sfx('debris', A.x, A.z, 0.8, 1));
+          at(T, 600, () => g.sfx('scream', B.x, B.z, 0.9, 1)); at(T, 1900, () => g.sfx('siren', B.x, B.z, 0.8, 1)); at(T, 2000, () => g.sfx('shell', B.x, B.z, 1, 1)); at(T, 2900, () => g.sfx('missile', A.x, A.z, 1, 1));
         };
-        const blast = (T) => { at(T, 50, () => g.sndCharge(A, true, 1.2)); at(T, 1250, () => { g.sndCharge(A, false); g.sndLaser(A); }); at(T, 1600, () => { if (!au.nukeBoom(B.x, B.z, 4 * R)) { au.play('explode', B.x, B.z, 1, 2 * R); } }); };
-        const out = { tier: g.tier, R, cam: +g.camDist.toFixed(1), rows: {} };
-        for (const [k, D] of Object.entries(DIST)) {
-          place(D * R); listen(); await sleep(400);
-          await sleep(2500); const row = (out.rows[k] = { D: D * R, quiet: (await win(1000, () => {})).db });   /* the floor: what is left of the last window's tails */
-          row.battle = await win(5600, battle); await sleep(300); row.blast = await win(6500, blast); await sleep(300);
-          // the hero's own sounds and the interface, with the fight at this distance
-          row.hero = await win(3200, (T) => { at(T, 20, () => g.sfx('roar', P.x, P.z, 1, P.R, P)); at(T, 900, () => g.sfx('bite', P.x, P.z, 0.7, P.R, P)); at(T, 1300, () => g.sfx('step', P.x, P.z, 1, P.R, P)); at(T, 1700, () => g.sfx('hit', P.x, P.z, 1, P.R)); });
-          row.ui = await win(1600, (T) => { at(T, 20, () => au.play('ui', null, null, 1)); at(T, 300, () => au.feel('combo', 2)); at(T, 900, () => au.play('pvp', null, null, 1)); });
+        const CL = {
+          roar: (T) => { at(T, 20, () => g.sfx('roar', A.x, A.z, 1, A.R, A)); at(T, 1300, () => g.sfx('roar', B.x, B.z, 1, B.R, B)); },
+          hit: (T) => { for (let k = 0; k < 3; k++) { at(T, 20 + k * 650, () => g.sfx('hit', B.x, B.z, 1, A.R)); at(T, 80 + k * 650, () => g.sfx('hurt', B.x, B.z, 0.8, B.R, B)); } },
+          beam: (T) => { at(T, 20, () => g.sndBeam(A, true)); at(T, 1700, () => g.sndBeam(A, false)); },
+          step: (T) => { for (let k = 0; k < 4; k++) { at(T, 20 + k * 520, () => g.sfx('step', A.x, A.z, Math.min(1, A.R / 25 + 0.1), A.R, A)); at(T, 280 + k * 520, () => g.sfx('step', B.x, B.z, Math.min(1, B.R / 25 + 0.1), B.R, B)); } },
+        };
+        const blast = (T) => { at(T, 50, () => { A.nukeT = 2; g.sndCharge(A, true, 1.2); }); at(T, 1250, () => { g.sndCharge(A, false); A.nukeT = 0; g.sndLaser(A); }); at(T, 1600, () => { if (!au.nukeBoom(B.x, B.z, 4 * R)) { au.play('explode', B.x, B.z, 1, 2 * R); } }); };
+        const heroW = (T) => { at(T, 20, () => g.sfx('roar', P.x, P.z, 1, P.R, P)); at(T, 900, () => g.sfx('bite', P.x, P.z, 0.7, P.R, P)); at(T, 1300, () => g.sfx('step', P.x, P.z, 1, P.R, P)); at(T, 1700, () => g.sfx('hit', P.x, P.z, 1, P.R)); };
+        const uiW = (T) => { at(T, 20, () => au.play('ui', null, null, 1)); at(T, 300, () => au.feel('combo', 2)); at(T, 900, () => au.play('pvp', null, null, 1)); };
+        const out = { tier: g.tier, R, cam: +g.camDist.toFixed(1), L: +Ly.toFixed(1), h: +K.h.toFixed(1), heroU: +uOf(P.x, P.z).toFixed(2), rows: {} };
+        for (const [k, u] of Object.entries(DIST)) {
+          place(u); await sleep(1500); const row = (out.rows[k] = { u, uA: +uOf(A.x, A.z).toFixed(2), quiet: (await win(800, () => {})).db });   /* the floor: what is left of the last window's tails */
+          if (u <= 10) for (const c of CLASSES) { row[c] = await win(2300, CL[c]); await sleep(500); }
+          row.battle = await win(4600, battle); await sleep(500); row.blast = await win(5000, blast); await sleep(500);
+          if (u === 1 || u === 5 || u === 100) { row.hero = await win(3000, heroW); row.ui = await win(1500, uiW); }   /* the hero's own sounds and the interface, with the fight at this distance */
           await sleep(300);
         }
-        out.flat = await win(3200, (T) => { at(T, 20, () => g.sfx('roar', null, null, 1, P.R, P)); at(T, 900, () => g.sfx('bite', null, null, 0.7, P.R, P)); at(T, 1300, () => g.sfx('step', null, null, 1, P.R, P)); at(T, 1700, () => g.sfx('hit', null, null, 1, P.R)); });
+        out.flat = await win(3000, (T) => { at(T, 20, () => g.sfx('roar', null, null, 1, P.R, P)); at(T, 900, () => g.sfx('bite', null, null, 0.7, P.R, P)); at(T, 1300, () => g.sfx('step', null, null, 1, P.R, P)); at(T, 1700, () => g.sfx('hit', null, null, 1, P.R)); });
+        // HELD SOUNDS: the frame loop's ambient() moves them (dt 0: nothing else in it changes); a frame every 30 ms
+        /* the crowd's panic loop (fed by the battle's screams) is let go first: ambient() would keep it at its level */ const frames = (ms) => new Promise((res) => { const t0 = performance.now(), id = setInterval(() => { au.ambient(P, 0); if (performance.now() - t0 >= ms) { clearInterval(id); res(); } }, 30); });
+        const go = (m, u, side) => { const p = spot(u, side); m.x = p.x; m.z = p.z; };
+        au.crowdK = 0; if (au.stopLoops) au.stopLoops(); await sleep(2500); const H = (out.held = {}); H.floor = (await win(600, () => {})).db;
+        go(A, 1.5, 1); A.breathOn = true; g.sndBeam(A, true); const hb = au.beamS && au.beamS.get(A); await frames(150);
+        H.beamNear = await win(1000, () => frames(1000)); H.panNear = hb && hb.pn ? +hb.pn.pan.value.toFixed(2) : null;
+        for (let i = 1; i <= 10; i++) { go(A, 1.5 + 0.85 * i, 1); await frames(40); }   /* it walks off to 10 L */
+        await frames(200); H.beamFar = await win(1000, () => frames(1000));
+        go(A, 1.5, -1); await frames(300); H.panOther = hb && hb.pn ? +hb.pn.pan.value.toFixed(2) : null;   /* now on the other side of the listener */
+        g.sndBeam(A, false); A.breathOn = false; await sleep(700);   /* a fresh beam for the next check: the recording is 5.6 s long and this one is near its end */
+        A.breathOn = true; g.sndBeam(A, true); await frames(500); A.breathOn = false; await frames(400); H.beamGone = !(au.beamS && au.beamS.has(A)); H.beamAfter = (await win(800, () => frames(800))).db;   /* knocked down 0.5 s into the beam: it ended without a stop call */
+        await sleep(1500); go(A, 1.5, 1); A.nukeT = 3; g.sndCharge(A, true, 2.6); await frames(150); H.chgNear = await win(700, () => frames(700));
+        go(A, 12, 1); await frames(250); H.chgFar = await win(700, () => frames(700));
+        A.nukeT = 0; await frames(300); H.chgGone = !(au.chgS && au.chgS.has(A)); H.chgAfter = (await win(800, () => frames(800))).db;
         out.berr = window.__berr || null; out.stats = au.stats; return out;
-      }, { DIST });
-      console.log('tier ' + tier + ' (hero R ' + r.R + ', camera ' + r.cam + ')', JSON.stringify(r));
-      const L = Object.keys(DIST), b = L.map((k) => r.rows[k].battle.db), x = L.map((k) => r.rows[k].blast.db), h = L.map((k) => r.rows[k].hero.db), u = L.map((k) => r.rows[k].ui.db);
-      console.log(`tier ${tier} dB (RMS at the master over the window)   ` + L.map((k, i) => `${k} ${(DIST[k])}R: battle ${b[i]} (hi ${r.rows[k].battle.hi}, played ${r.rows[k].battle.played}), blast ${x[i]}, hero ${h[i]}, ui ${u[i]}`).join(' | ') + ` | hero flat ${r.flat.db}`);
-      rows.push({ tier, b, x, h, u });
-      ok(!r.berr, `tier ${tier}: the battle script ran`, r.berr);
-      ok(b[0] > -45 && b[0] > b[1] + 2 && b[1] > b[2] + 2 && b[2] > b[3] + 2, `tier ${tier}: the battle gets quieter at every step out (near > mid > far > very far)`, b);
-      ok(x[0] > x[1] + 2 && x[1] > x[2] + 2 && x[2] > x[3] + 2, `tier ${tier}: the atomic blast gets quieter at every step out`, x);
-      ok(b[0] - b[2] >= 18 && x[0] - x[2] >= 12, `tier ${tier}: by "far" (${DIST.far} R) the battle is >= 18 dB and the blast >= 12 dB under "near"`, { battle: +(b[0] - b[2]).toFixed(1), blast: +(x[0] - x[2]).toFixed(1) });
-      const vf = r.rows.veryfar; ok(vf.battle.played === 0 && vf.battle.vmax === 0 && vf.battle.db < Math.max(-85, vf.quiet + 3) && vf.blast.db < Math.max(-85, vf.quiet + 3), `tier ${tier}: past the cutoff (${DIST.veryfar} R) nothing is played: no voice, silence`, { played: vf.battle.played, vmax: vf.battle.vmax, db: vf.battle.db, blast: vf.blast.db, floor: vf.quiet });
-      const hiN = r.rows.near.battle.hi - b[0], hiF = r.rows.far.battle.hi - b[2]; ok(hiF < hiN - 3, `tier ${tier}: the far battle is duller (its high band, relative to the whole, is >= 3 dB lower than near)`, { near: +hiN.toFixed(1), far: +hiF.toFixed(1) });
+      }, { DIST, CLASSES });
+      console.log('tier ' + tier + ' (hero R ' + r.R + ', camera ' + r.cam + ', L ' + r.L + ', camera height ' + r.h + ', hero at u ' + r.heroU + ')', JSON.stringify(r));
+      const Ks = Object.keys(DIST), rel = (k, f) => +(r.rows[k][f].db - r.rows.u1[f].db).toFixed(1);
+      console.log(`tier ${tier} dB (RMS at the master over the window; relative to 1 L in brackets)   ` + Ks.map((k) => `${DIST[k]} L: battle ${r.rows[k].battle.db} (${rel(k, 'battle')}, played ${r.rows[k].battle.played})` + (r.rows[k].roar ? CLASSES.map((c) => `, ${c} ${r.rows[k][c].db} (${rel(k, c)})`).join('') : '') + `, blast ${r.rows[k].blast.db} (${rel(k, 'blast')}, played ${r.rows[k].blast.played})` + (r.rows[k].hero ? `, hero ${r.rows[k].hero.db}, ui ${r.rows[k].ui.db}` : '')).join(' | ') + ` | hero flat ${r.flat.db}`);
+      console.log(`tier ${tier} held sounds`, JSON.stringify(r.held));
+      ok(!r.berr, `tier ${tier}: the scripts ran`, r.berr);
+      const b = Ks.map((k) => r.rows[k].battle.db), x = Ks.map((k) => r.rows[k].blast.db);
+      ok(b[0] > -45 && b[0] > b[1] + 2 && b[1] > b[2] + 2 && b[2] > b[3] + 2 && b[3] > b[4] + 2, `tier ${tier}: the battle gets quieter at every step out (1 > 2 > 5 > 10 > 20 L)`, b);
+      for (const k of Object.keys(WANT)) { const d = rel(k, 'battle'); ok(d >= WANT[k][0] && d <= WANT[k][1], `tier ${tier}: the battle at ${DIST[k]} L is ${WANT[k][0]}..${WANT[k][1]} dB under 1 L`, d); }
+      for (const c of CLASSES) { const v = ['u1', 'u2', 'u5', 'u10'].map((k) => r.rows[k][c].db), d = Object.keys(WANT_CLASS).map((k) => rel(k, c)), inW = Object.keys(WANT_CLASS).every((k, i) => (k === 'u10' || d[i] >= WANT_CLASS[k][0]) && d[i] <= WANT_CLASS[k][1]);
+        ok(v[0] > -60 && v[0] > v[1] + 2 && v[1] > v[2] + 2 && v[2] > v[3] + 2 && inW, `tier ${tier}: ${c} alone falls at every step and keeps to the curve (2 / 5 / 10 L: ${Object.values(WANT_CLASS).map((w) => w.join('..')).join(' / ')} dB)`, { db: v, rel: d }); }
+      for (const k of ['u20', 'u100']) { const w = r.rows[k]; ok(w.battle.played === 0 && w.battle.vmax === 0 && w.battle.db < Math.max(-85, w.quiet + 3), `tier ${tier}: the battle at ${DIST[k]} L is cut: no voice, silence`, { played: w.battle.played, vmax: w.battle.vmax, db: w.battle.db, floor: w.quiet }); }
+      ok(x[0] >= x[1] && x[1] > x[2] + 2 && x[2] > x[3] + 2 && x[3] > x[4] + 2, `tier ${tier}: the atomic blast gets quieter at every step out (its near zone reaches past 2 L)`, x);
+      ok(x[4] > Math.max(-85, r.rows.u20.quiet + 6), `tier ${tier}: the blast (a huge event) keeps a longer reach: still heard at 20 L, where the battle is cut`, { db20: x[4], floor: r.rows.u20.quiet, battle20: b[4] });
+      { const w = r.rows.u100; ok(w.blast.db < Math.max(-85, w.quiet + 3), `tier ${tier}: the blast too is cut at 100 L`, { db: w.blast.db, floor: w.quiet }); }
+      const hiN = r.rows.u1.battle.hi - b[0], hiF = r.rows.u10.battle.hi - b[3]; ok(hiF < hiN - 3, `tier ${tier}: the far battle is duller (its high band, relative to the whole, is >= 3 dB lower at 10 L than at 1 L)`, { near: +hiN.toFixed(1), far: +hiF.toFixed(1) });
+      const h = ['u1', 'u5', 'u100'].map((k) => r.rows[k].hero.db), u = ['u1', 'u5', 'u100'].map((k) => r.rows[k].ui.db);
       ok(Math.max(...h) - Math.min(...h) < 1.5 && Math.max(...u) - Math.min(...u) < 1.5, `tier ${tier}: the hero's own sounds and the interface do not change with the fight's distance`, { hero: h, ui: u });
-      ok(Math.abs(h[3] - r.flat.db) < 1.5, `tier ${tier}: the hero's own sounds are within 1.5 dB of the same sounds unplaced (not attenuated)`, { placed: h[3], flat: r.flat.db });
+      ok(Math.abs(h[2] - r.flat.db) < 1.5, `tier ${tier}: the hero's own sounds are within 1.5 dB of the same sounds unplaced (not attenuated)`, { placed: h[2], flat: r.flat.db });
+      const Hd = r.held;
+      ok(Hd.beamNear.played >= 0 && Hd.beamNear.db > -60 && Hd.beamNear.db - Hd.beamFar.db >= 15, `tier ${tier}: a CPU monster's Heat Ray follows it: >= 15 dB quieter once it has walked from 1.5 L to 10 L`, { near: Hd.beamNear.db, far: Hd.beamFar.db });
+      ok(Hd.panNear !== null && Hd.panOther !== null && Hd.panNear * Hd.panOther < 0 && Math.abs(Hd.panOther) > 0.2, `tier ${tier}: the Heat Ray's pan follows the monster to the other side`, { before: Hd.panNear, after: Hd.panOther });
+      ok(Hd.beamGone && Hd.beamAfter < Math.max(-85, Hd.floor + 3), `tier ${tier}: the Heat Ray stops when the monster's beam ends without a stop call (knocked down)`, { gone: Hd.beamGone, db: Hd.beamAfter, floor: Hd.floor });
+      ok(Hd.chgNear.db > -60 && Hd.chgNear.db - Hd.chgFar.db >= 8 && Hd.chgGone && Hd.chgAfter < Math.max(-85, Hd.floor + 3), `tier ${tier}: the atomic charge follows its monster (>= 8 dB down from 1.5 L to 12 L) and stops when the charge is lost`, { near: Hd.chgNear.db, far: Hd.chgFar.db, gone: Hd.chgGone, after: Hd.chgAfter });
     }
     console.log(fails ? 'RESULT ' + fails + ' failed' : 'RESULT all passed');
   } catch (e) { console.log('FAIL', e.message.slice(0, 1500)); }

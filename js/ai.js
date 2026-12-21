@@ -88,11 +88,12 @@ export class Brain {
     { const rv = this.rival; if (rv && rv.alive && (this.mode === 'fight' || this.mode === 'hunt') && Math.hypot(rv.x - m.x, rv.z - m.z) < 0.7 * (m.R + rv.R)) { m.in.x *= 0.12; m.in.z *= 0.12; } }
     // get-unstuck steering: a random heading for 2-3.5 s after a stall, then re-plan (the goal that stalled stays blacklisted ~8 s)
     if (this.unT > 0) { this.unT -= dt; m.in.x = Math.sin(this.unDir); m.in.z = Math.cos(this.unDir); if (this.unT <= 0) { this.goalT = 0; if (this.mode === 'forage') this.goal = null; } }
-    // stuck detection
-    this.stuckT += dt; if (this.stuckT > 1.2) {
-      this.stuckT = 0;
+    // stuck detection: it moved under half a body length in 1.2 s although its legs carried it at least three times as far (it walks into something). A heavy monster
+    // that is still getting going or turning round (slow on its feet, wading) moves little but is not stuck: it used to be thrown onto a random heading, again and again.
+    this.stuckT += dt; this.stuckGo = (this.stuckGo || 0) + Math.hypot(m.vx, m.vz) * dt; if (this.stuckT > 1.2) {
+      this.stuckT = 0; const moved = Math.hypot(m.x - this.lastPos.x, m.z - this.lastPos.z), went = this.stuckGo; this.stuckGo = 0;
       const rv = this.rival, melee = (this.mode === 'hunt' || this.mode === 'fight') && rv && rv.alive && Math.hypot(rv.x - m.x, rv.z - m.z) < 1.6 * (m.R + rv.R); // pinned against the rival itself (melee) is not geometry-stuck: no break-off steering (verifier fix)
-      if (this.unT <= 0 && run && !melee && Math.hypot(m.x - this.lastPos.x, m.z - this.lastPos.z) < 0.5 * m.R && m.stun <= 0) {
+      if (this.unT <= 0 && run && !melee && moved < 0.5 * m.R && moved < 0.35 * went && m.stun <= 0) {
         const key = this.goal && (this.goal.e || this.goal.b); if (key) this.bl.set(key, G.t + 8 + Math.random() * 2);
         if (this.bl.size > 24) for (const [k, t] of this.bl) if (t < G.t) this.bl.delete(k);
         this.unDir = Math.atan2(m.in.x, m.in.z) + (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 1.3); this.unT = 2 + Math.random() * 1.5; this.goalT = 0; if (this.mode === 'forage') this.goal = null;
