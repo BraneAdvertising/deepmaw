@@ -38,11 +38,15 @@ export function worldDone(g) {
 // soft beam: bright where the surface faces the viewer, transparent at the silhouette edges, fading toward the top
 const BEAM_V = 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vY = position.y; gl_Position = projectionMatrix * viewMatrix * wp; }';
 const BEAM_F = 'uniform vec3 uCol; uniform float uOp; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 1.6) * uOp * (1.0 - smoothstep(0.55, 1.0, vY)) * smoothstep(0.0, 0.015, vY); gl_FragColor = vec4(uCol * a, a); }';
+const BEAM_MAT = (c, o) => new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(c) }, uOp: { value: o } }, vertexShader: BEAM_V, fragmentShader: BEAM_F, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+let _warmBeam = null;
+/** Game.warmup: a mesh with the beam's material, so its program is compiled with the world, not when the beam fires (kept, never disposed, so the program stays) */
+export function warmBeam() { if (!_warmBeam) { _warmBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.01, 3, 1, true), BEAM_MAT(0xffffff, 0)); _warmBeam.frustumCulled = false; } return _warmBeam; }
 class SkyBeam {   // the winner's beam fired straight into the sky
   constructor(g, m, dur) {
     this.g = g; this.m = m; this.dur = dur; this.t = 0; const col = new THREE.Color(m.pal && m.pal.glowHex !== undefined ? m.pal.glowHex : 0x7ae0ff);
     const geo = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true); geo.translate(0, 0.5, 0); this.geo = geo;
-    const mk = (c, o) => new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(c) }, uOp: { value: o } }, vertexShader: BEAM_V, fragmentShader: BEAM_F, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    const mk = BEAM_MAT;
     this.core = new THREE.Mesh(geo, mk(new THREE.Color(1, 1, 1).lerp(col, 0.25), 0.95)); this.glow = new THREE.Mesh(geo, mk(col, 0.45));
     for (const o of [this.core, this.glow]) { o.frustumCulled = false; o.renderOrder = 5; g.scene.add(o); }
   }
