@@ -1,5 +1,6 @@
 // Screenshots of deep diving (not part of run_all): per tier, the lens at several real depths, and a surface crossing on the way up.
 // Usage: DEV=desktop|iphone-land TIERS=0,1 OUTDIR=/some/dir node tools/test/dive_shots.js   (desktop is 1600x900 at device scale 1)
+// Optional: D1=500,1500 (depths in metres for tier 1, likewise D0, D2), EXTRA=0 (skip the look-up, floor and crossing shots)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), path = require('path');
 (async () => {
@@ -26,8 +27,9 @@ const H = require('./h.js'), path = require('path');
       }, { tier, R });
       console.log('tier', tier, JSON.stringify(info)); if (info.err) continue;
       await shot(`t${tier}_surface`);
-      const depths = tier === 0 ? [4, 25, 55] : tier === 1 ? [10, 120, 500, 1500, 3200] : [80, 1500, 4000];
+      const depths = process.env['D' + tier] ? process.env['D' + tier].split(',').map(Number) : tier === 0 ? [4, 25, 55] : tier === 1 ? [10, 120, 500, 1500, 3200] : [80, 1500, 4000];
       for (const m of depths) { const got = await pg.evaluate((m) => window.camAt(m), m); console.log(' depth', m, '->', got); await shot(`t${tier}_${m}m`); }
+      if (process.env.EXTRA === '0') continue;   /* depth shots only */
       // looking up from below, near the surface
       await pg.evaluate((tier) => window.camAt(tier === 0 ? 8 : 40, -0.5), tier); await shot(`t${tier}_lookup`);
       // the floor

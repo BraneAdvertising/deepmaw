@@ -214,7 +214,7 @@ export function warmUnder() {
 // sea floor colours by real depth (metres): sand, shelf sand, silt, grey ooze, trench basalt; rock on steep walls
 const BED = [[0, 0xd4c08e], [25, 0xc6b386], [90, 0x9c8f6e], [400, 0x6e6957], [2000, 0x4d4e50], [8000, 0x303238]].map(([d, h]) => [Math.log(1 + d), new THREE.Color(h)]), BED_ROCK = new THREE.Color(0x5b5853);
 // water colours by the camera's real depth, by day: the sunlit blue, darker through the twilight zone, near black in the midnight zone (turquoise over shallow sand)
-const WAT = [[0, 0x2a93bb], [30, 0x1b72a8], [200, 0x0c3a76], [1000, 0x04163a], [4000, 0x01050e]].map(([d, h]) => [Math.log(1 + d), new THREE.Color(h)]), WAT_TQ = new THREE.Color(0x3cc2bb);
+const WAT = [[0, 0x2a93bb], [30, 0x1b72a8], [200, 0x0c3a76], [1000, 0x04163a], [4000, 0x01050e]].map(([d, h]) => [Math.log(1 + d), new THREE.Color(h)]), WAT_TQ = new THREE.Color(0x3cc2bb), UW_FILL = new THREE.Color(0x3a6d9a);
 const ramp = (T, d, out) => { const x = Math.log(1 + Math.max(0, d)); if (x <= T[0][0]) return out.copy(T[0][1]); for (let i = 1; i < T.length; i++) if (x <= T[i][0]) return out.copy(T[i - 1][1]).lerp(T[i][1], (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return out.copy(T[T.length - 1][1]); };
 const _c = new THREE.Color();
 
@@ -314,6 +314,7 @@ export class UnderView {
     else if (this.saved) this.restore();
     this.ceil.visible = under; if (under) { const R = g.player ? g.player.R : 10, s = Math.max(4000, 40 * R); this.ceil.scale.set(s, 1, s); this.ceil.position.set(cam.position.x, SEA - Math.min(0.01, 0.002 * R), cam.position.z); }
     if (this.depth) { this.bed.mesh.visible = under; this.snow.visible = under && this.snowOn; for (const s of this.shafts) s.visible = under && this.shaftOn; }
+    if (this.depth) this.liftMonsters(under ? this.liftK || 0 : 0);
     if (under !== this.wasUnder) { this.wasUnder = under; if (this.el) this.el.classList.toggle('on', under); this.muffle(under); }
   }
   /** DEEP: colour, fog, light, sea floor, snow, shafts and sound by the camera's depth in real metres (dm) */
@@ -324,6 +325,7 @@ export class UnderView {
     f.density = 1.4 / (9 * R + 30 * u);
     // the light: sunlight is gone below ~200 m, the sky's glow a little deeper; a trace stays so the swimmer's own body reads (glowing things keep their glow: emissive)
     const sunK = Math.exp(-dm / 45), ambK = 0.06 + 0.94 * Math.exp(-dm / 140); this.dimLights(sunK, ambK);
+    this.liftK = smoothstep(250, 1300, dm) * (1 - 0.4 * nt);   /* monsters stay readable deep: a bioluminescent rim and a faint fill (no light, no new shader) */
     // the surface from below: the bright window fades with depth
     const C = this.ceil.material.uniforms; if (C) { C.uFogC.value.copy(f.color); C.uFogD.value = f.density; C.uCam.value.copy(cp); C.uT.value = t; C.uU.value = 0.5 * R + 3 * u; C.uK.value = Math.exp(-dm / 70) * (1 - 0.8 * nt); this.ceil.material.color.copy(f.color).multiplyScalar(1.25);
       const S = this.saved && this.saved.sky; if (S && S.uHor && S.uHor.isColor) { C.uSky.value.copy(S.uHor); if (S.uTop && S.uTop.isColor) C.uSky.value.lerp(S.uTop, 0.5); } const sd = W.sunDir; if (sd) C.uSunD.value.set(sd.x * 0.6, Math.max(0.35, Math.abs(sd.y)), sd.z * 0.6).normalize(); }
@@ -368,13 +370,24 @@ export class UnderView {
   /** a low-pass (and, for the depth views, a level) on the whole mix while the lens is under water */
   audioIn() { const a = this.g.audio; try { if (!a || !a.ctx || !a.clip || !a.master) return; const lp = a.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.4; a.clip.disconnect(a.master); a.clip.connect(lp); if (this.depth) { const gn = a.ctx.createGain(); gn.gain.value = 1; lp.connect(gn); gn.connect(a.master); this.gn = gn; } else lp.connect(a.master); this.lp = lp; } catch (e) { this.lp = null; } }
   muffle(on) { const a = this.g.audio, lp = this.lp; if (!lp || !a.ctx) return; try { const t = a.ctx.currentTime; lp.frequency.setTargetAtTime(on ? 520 : 20000, t, on ? 0.06 : 0.15); if (this.gn && !on) this.gn.gain.setTargetAtTime(1, t, 0.15); } catch (e) { /* closed */ } }
+  /** DEEP: below ~300 m the lights are nearly gone and a monster would be only its glow spots. Raise every monster's own rim (the hide's fresnel edge, uRimI, set fresh each
+   *  frame by animateMonster; GLB models read it as uKzR) and add a faint cool fill (the GLB's emissive boost uniform). Both programs already exist, so nothing compiles.
+   *  Idempotent: a value this wrote last frame and nobody reset is taken back before adding again (a monster not animated this frame). k 0 takes everything back. */
+  liftMonsters(k) {
+    if (k <= 1e-3 && !this.lifted) return; this.lifted = k > 1e-3; const L = this.g.monsters || [], rim = (LO ? 0.65 : 0.8) * k, fill = 0.1 * k;
+    for (const m of L) {
+      const M = m && m.model; if (!M) continue; const U = M.U;
+      if (U && U.uRimI) { const r = m._uwRim || (m._uwRim = { b: 0, l: NaN }), b = U.uRimI.value === r.l ? r.b : U.uRimI.value; r.b = b; U.uRimI.value = b + rim; r.l = U.uRimI.value; }
+      const kz = M.kz; if (kz && kz.setEmissiveBoost) kz.setEmissiveBoost(fill, UW_FILL);
+    }
+  }
   restore() {
     const g = this.g, sc = g.scene, S = this.saved; if (!S) return; this.saved = null; if (sc.fog) sc.fog.color.copy(S.c); if (S.bg && sc.background && sc.background.isColor) sc.background.copy(S.bg);
     const sky = g.world && g.world.skyMat && g.world.skyMat.uniforms; if (sky) for (const k in S.sky) { if (!sky[k]) continue; if (S.sky[k] && S.sky[k].isColor) sky[k].value.copy(S.sky[k]); else sky[k].value = S.sky[k]; }
     if (this.depth) { this.undimLights(); if (this.el) this.el.classList.remove('deep'); }
   }
   dispose() {
-    const g = this.g; delete g.updateCamera; if (this.w) delete this.w.setFog; if (this.depth) { g.uwCam = false; }
+    const g = this.g; delete g.updateCamera; if (this.w) delete this.w.setFog; if (this.depth) { g.uwCam = false; this.liftMonsters(0); }
     this.restore();
     if (this.ceil.parent) this.ceil.parent.remove(this.ceil); this.ceil.geometry.dispose(); this.ceil.material.dispose(); if (this.el) this.el.classList.remove('on', 'deep');
     if (this.depth) { this.bed.dispose(); if (this.grp.parent) this.grp.parent.remove(this.grp); this.snow.geometry.dispose(); this.shaftG.dispose(); }
