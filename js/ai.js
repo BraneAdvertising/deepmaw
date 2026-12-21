@@ -169,7 +169,8 @@ export class Brain {
       }
     } else if ((this.mode === 'hunt' || this.mode === 'fight') && o) {
       const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, face = (dx * Math.sin(m.yaw) + dz * Math.cos(m.yaw)) / d;
-      sw.aimK = d < 6 * R + o.R ? 0 : 0.55;   /* DEEP: stalk at depth, come up under the prey */
+      sw.aimK = o.subm && sw.lo < sw.hi ? Math.min(1, Math.max(0, (sw.hi - o.y - 0.9 * (o.R - R)) / (sw.hi - sw.lo))) : d < 6 * R + o.R ? 0 : 0.55;   /* DEEP: go to the depth of a rival it feels under the water; else stalk at depth, come up under the prey */
+      if (o.subm && can) { sw.dive = true; return; }
       if (sw.sub && d < 2.8 * R + 0.8 * o.R && face > 0.5 && !(o.subm)) { if (sw.lunge(0.8)) this.hideT = 0; }   /* the ambush */
       else if (can && d > 3.4 * R + o.R && this.d.aggr > 0.3) sw.dive = true;   /* the bolder ones close in unseen */
       else if (!can) sw.dive = false;

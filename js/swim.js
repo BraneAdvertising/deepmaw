@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { SEA } from './world.js';
 import { cruise, seaClear } from './farsea.js';   /* OPEN SEA */
 import { clamp, damp, smoothstep, UNIT } from './util.js';
-import { SWALLOW } from './monster.js';
+import { SWALLOW, wetReach } from './monster.js';
 import { LO } from './model_fx.js';
 import { FerroxJets } from './ferrox_jets.js';
 
@@ -138,7 +138,7 @@ export class Swimmer {
     m.y = y; m.vy = 0; m.air = false;
     const head = m.y + HEAD * R; this.sub = head < SEA - 0.02 * R && (this.dive || head < SEA - 0.4 * R); m.subm = this.sub;   /* hidden as soon as the head is under */
     this.depthK = damp(this.depthK, this.dive ? 1 : 0, 3, dt);
-    if (this.sub && m.in.bite) { m.in.bite = false; if (m.y > SEA - 4.5 * R) this.lunge(); }   /* a bite near the surface bursts out; deeper down it does nothing */
+    if (this.sub && m.in.bite) { m.in.bite = false; if (!this.snap() && m.y > SEA - 4.5 * R) this.lunge(); }   /* a bite under water snaps at what is in front; with nothing there, near the surface, it bursts out */
     const spd = Math.hypot(m.vx, m.vz), vk = clamp(this.vyS / vMax, -1, 1), SP = this.sp, dk = smoothstep(0.1, 0.9, this.depthK); let pt = SP.p0 + (SP.p1 - SP.p0) * dk + 0.08 * clamp(spd / (0.5 * R + 1), 0, 1) - (SP.cg || 0.6) * vk;
     if (this.surge > 0.05) pt = pt * (1 - this.surge) - 1.0 * this.surge;   /* surging up for a breach: nose up */
     else if (m.y > hi - 0.6 * R) pt = clamp(pt, -0.15, 0.45);   /* near the top the body stays almost level: no nose or tail through the surface */
@@ -164,6 +164,20 @@ export class Swimmer {
     return m.y + this.vyS * dt;
   }
   leave(m) { if (this.on || this.sub || this.depthK > 0) { this.on = false; this.sub = false; m.subm = false; this.depthK = 0; this.lastSub = false; this.vyS = 0; this.ceilT = 0; this.surge = 0; this.surgeT = 0; } this.pitch = damp(this.pitch, 0, 6, 1 / 30); this.bank = damp(this.bank, 0, 6, 1 / 30); this.speedK(1); }
+  /** UNDER WATER: a bite at a rival or a sea beast in front (above, below too): a dart at it, then the jaws. False: nothing in reach (then a bite is a lunge) */
+  snap() {
+    const m = this.m, g = this.g, R = m.R; if (m.cd.bite > 0) return this.snapT > g.t; const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); let best = null, bd = 1e9;
+    for (const o of g.monsters) {
+      if (o === m || !o.alive || o.intro > 0 || o.swallowed || !wetReach(m, o, 2.6, 0.8)) continue; if (!o.subm && o.y + 0.9 * o.R > SEA && m.y > SEA - 4.5 * R) continue;   /* it floats overhead: burst up at it */
+      const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1; if ((dx * fx + dz * fz) / d < 0.1 && d > 0.5 * R) continue; if (d < bd) { bd = d; best = o; }
+    }
+    const mp = m.mouthPos, sl = g.sealife, hit = sl && sl.bitten ? sl.bitten(m, mp.x + fx * 0.5 * R, mp.y, mp.z + fz * 0.5 * R, 1.3 * R) : null;   /* the giants of the deep (js/leviathan.js) */
+    if (!best && !hit) return false;
+    if (best) { const dx = best.x - m.x, dz = best.z - m.z, d = Math.hypot(dx, dz) || 1; m.yaw += clamp(Math.atan2(Math.sin(Math.atan2(dx, dz) - m.yaw), Math.cos(Math.atan2(dx, dz) - m.yaw)), -0.6, 0.6); m.kx += dx / d * R * 2.6; m.kz += dz / d * R * 2.6; this.vyS += clamp((best.y + 0.9 * best.R - m.y - 0.9 * R) * 3, -3 * R, 3 * R); }
+    m.bite(); this.snapT = g.t + 1.2; if (hit && !(m.cd.bite > 0)) m.cd.bite = m.cdMax.bite;
+    { const wf = g.waterfx; if (wf && wf.bubbles) wf.bubbles(mp.x, mp.y, mp.z, R * 0.55, 14, fx * R, R * 0.6, fz * R); }
+    return true;
+  }
   /** burst up and forward out of the water */
   lunge(push = 1) {
     const m = this.m, R = m.R, g = this.g; if (this.lunging || this.lungeCd > 0 || !this.on || m.stun > 0 || m.intro > 0) return false;
@@ -254,7 +268,7 @@ export class Swimmer {
     for (const o of g.monsters) {
       if (o === m || !o.alive || o.intro > 0 || o.swallowed || o.human) continue; const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz); if (d > 1.9 * R + 0.8 * o.R) continue;
       if ((dx * fx + dz * fz) / (d || 1) < 0.1) continue;
-      if (this.player && m.R >= SWALLOW * o.R && !o.subm) { g.swallow(m, o); continue; }   /* the hero's ambush swallows a small rival whole; an AI's lunge only rams */
+      if (this.player && m.R >= SWALLOW * o.R && (!o.subm || wetReach(m, o, 1.3, 0.8))) { g.swallow(m, o); continue; }   /* the hero's ambush swallows a small rival whole; an AI's lunge only rams */
       o.hurt(m, 0.06 * Math.min(m.mass, o.mass * 2), 'ram', dx, dz); o.stunFor(1.2); const kb = this.player ? 3 : 6; o.kx += dx / (d || 1) * R * kb; o.kz += dz / (d || 1) * R * kb;   /* an AI's strike throws the hero clear: a beating and a chance to dive, not a death */
       if (o.swim) { o.swim.dive = false; o.swim.lunging = false; }
       { g.fx.flash(o.chest.x, o.chest.y, o.chest.z, R, 0xe8fbff); g.sfx('hit', o.x, o.z, 1, R); g.sfx('thud', o.x, o.z, 1, R); if (m.isPlayer || o.isPlayer) g.fx.addShake(0.9); }

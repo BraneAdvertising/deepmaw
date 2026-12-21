@@ -25,6 +25,7 @@ run seam_city node seam_city.js
 run swim    node swim.js
 run dive    node dive.js
 run breach  node breach.js
+run wet_fight node wet_fight.js
 run swim_anim node swim_anim.js
 run sealife node sealife.js
 run tris    node tris.js

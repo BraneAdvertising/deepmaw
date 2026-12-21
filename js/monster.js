@@ -66,10 +66,17 @@ export const ABIL = {
   breath: { id: 'breath', cat: 'energy',    name: 'Heat Ray', key: 'F',     th: [2, 15, 60],    R: [2.8, 6.5, 12], cd: [0, 0, 0],    icon: '≋', desc: 'Hold to burn a beam through buildings, military and rivals.' },
   whirl:  { id: 'whirl',  cat: 'military',  name: 'Tail Whirl',    key: 'E',     th: [1, 6, 12],     R: [4, 8, 12], cd: [8, 7, 6],    icon: '↻', desc: 'Spin your tail: flings everything, hurts rivals, swats missiles.' },
 };
+/** seconds: when a computer rival may own the Atomic Breath (Monster.roarHeld), and the wait before its first shot */
+export const AI_ROAR = { fight: 120, hero: 60, max: 420, first: 40 };
 const UNLOCK_ORDER = ['dash', 'breath', 'regen', 'whirl', 'roar', 'stomp']; // tie-break when several verbs become available together
 export const CAT_ABIL = { life: 'roar', vehicle: 'dash', structure: 'stomp', nature: 'regen', energy: 'breath', military: 'whirl' };
 export const CAT_NAMES = { life: 'Life', vehicle: 'Vehicles', structure: 'Structures', nature: 'Nature', energy: 'Energy', military: 'Military' };
 
+/** UNDER WATER two bodies can be over and under each other: is o within kR of m's radii + kO of its own, in all three directions, from m's body or from its jaws? */
+export function wetReach(m, o, kR, kO) {
+  const r = kR * m.R + kO * o.R, oy = o.y + 0.9 * o.R, p = m.mouthPos; if (Math.hypot(o.x - m.x, oy - (m.y + 0.9 * m.R), o.z - m.z) < r) return true;
+  return Math.hypot(o.x - p.x, oy - p.y, o.z - p.z) < 0.6 * kR * m.R + kO * o.R;
+}
 const _tmpB = [];
 
 export class Monster {
@@ -140,13 +147,20 @@ export class Monster {
     if (cat && units > 0) this.addCount(cat, units);
   }
   addCount(cat, units) { this.cnt[cat] += units; this.unlockAbility(CAT_ABIL[cat]); }
+  /** a computer rival's Atomic Breath (level 1): never the moment fighting opens. It waits AI_ROAR.fight seconds after the truce, and AI_ROAR.hero seconds after the hero has its own
+   *  (a hero who never earns it holds the rivals back for AI_ROAR.max seconds of open fighting at most). Scripted bosses (js/story_fission.js) set their level themselves. */
+  roarHeld() {
+    const G = this.game, P = G.player; if (this.isPlayer || this.isRemote || !this.brain || this.lvl.roar > 0) return false; const open = G.elapsed - showdownTime(G);
+    if (open < AI_ROAR.fight) return true; if (!P || P.human || P === this || open > AI_ROAR.max) return false;
+    return !(P.lvl.roar > 0) || G.elapsed - (P.roarAt ?? -1e9) < AI_ROAR.hero;
+  }
   // an ability level needs BOTH its eat-count threshold (A.th) and a minimum size (A.R), so verbs arrive spread across the evolution forms
   unlockAbility(id) {
     const A = ABIL[id], c = this.cnt[A.cat]; let L = 0; for (let i = 0; i < 3; i++) { if (c >= A.th[i] && (this.R >= A.R[i] || this.game.tier > 0 /* ---- SCALE ---- tier worlds: counts only */)) L = i + 1; else break; }
-    const cur = this.lvl[id], G = this.game; if (L <= cur) return;
+    const cur = this.lvl[id], G = this.game; if (L <= cur) return; if (id === 'roar' && cur === 0 && this.roarHeld()) return;
     if (G.t - this.lastUnlockT < PACE.unlockGap) return;                                     // one unlock event at a time (retried by the periodic check)
     if (cur === 0) { if (G.t - this.lastVerbT < PACE.verbGap) return; this.lastVerbT = G.t; } // brand-new verbs arrive well apart
-    this.lastUnlockT = G.t; this.lvl[id] = cur + 1; G.onAbility(this, id, cur + 1);          // levels are granted one step at a time (L1 is always announced as an unlock)
+    this.lastUnlockT = G.t; this.lvl[id] = cur + 1; if (id === 'roar' && cur === 0) { this.roarAt = G.elapsed; if (this.brain && !this.isRemote) this.cd.roar = this.cdMax.roar = AI_ROAR.first * (0.8 + 0.6 * Math.random()); /* a rival's first one still has to build up */ } G.onAbility(this, id, cur + 1);          // levels are granted one step at a time (L1 is always announced as an unlock)
   }
   // progress toward an ability's next level: count and size gates separately (for the HUD)
   abilityNext(id) { const A = ABIL[id], L = this.lvl[id]; if (L >= 3) return null; const c = this.cnt[A.cat]; return { level: L + 1, th: A.th[L], R: A.R[L], cnt: c, countOk: c >= A.th[L], sizeOk: this.R >= A.R[L] || this.game.tier > 0 /* ---- SCALE ---- */ }; }
@@ -274,7 +288,8 @@ export class Monster {
     } else { this.air = false; const k = this.y < floorY ? 1 - Math.exp(-22 * dt) : 1 - Math.exp(-30 * dt); this.y += (floorY - this.y) * k; if (Math.abs(this.y - floorY) < 0.005) this.y = floorY; }
     if (this.air && !wasAir) { /* took off */ }
     // ---- eating ----
-    if (!(this.downed > 0) && !this.subm /* STORY:water a hidden swimmer eats only by lunging */) {   // ---- P1:combat ---- a monster on the ground eats nothing
+    if (this.subm && !(this.downed > 0)) this.swallowCheck();   /* UNDER WATER: rivals in reach of its jaws (sea life: js/sealife.js) */
+    if (!(this.downed > 0) && !this.subm /* STORY:water a hidden swimmer eats nothing else but by lunging */) {   // ---- P1:combat ---- a monster on the ground eats nothing
     this.eatEntities(dt);
     this.bldT -= dt; if (this.bldT <= 0) { this.bldT = 0.05; this.eatBuildings(); }
     this.swallowCheck();
@@ -426,10 +441,11 @@ export class Monster {
   }
 
   swallowCheck() {
-    const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G)) return;
+    const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G)) return; if (this.subm && !(this.swim && this.swim.free)) return;
     for (const o of G.monsters) {
-      if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || o.subm /* STORY:water */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
+      if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || (o.subm && !(o.swim && o.swim.free)) /* STORY:water chapter 7's own swimmers are safe under the surface */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
       if (this.R < (o.downed > 0 ? CMB.downSwallow : SWALLOW) * o.R) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
+      if (this.subm || o.subm) { if (wetReach(this, o, 0.95, 0.55)) G.swallow(this, o); continue; }
       const d = Math.hypot(o.x - this.x, o.z - this.z); if (d < 0.95 * this.R + 0.55 * o.R) G.swallow(this, o);
     }
   }
@@ -545,7 +561,7 @@ export class Monster {
     const G = this.game; if (this.cd.bite > 0 || this.stun > 0 || this.intro > 0 || this.air) return; this.cd.bite = this.cdMax.bite; this.eatT = 0.6; G.sfx('bite', this.x, this.z, 0.7);
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
     for (const o of G.monsters) {
-      if (o === this || !o.alive || o.intro > 0) continue; const dx = o.x - this.x, dz = o.z - this.z, d = Math.hypot(dx, dz); if (d > 1.7 * this.R + 0.7 * o.R) continue;
+      if (o === this || !o.alive || o.intro > 0) continue; const dx = o.x - this.x, dz = o.z - this.z, d = Math.hypot(dx, dz); if (d > 1.7 * this.R + 0.7 * o.R) continue; if ((this.subm || o.subm) && !wetReach(this, o, 1.7, 0.7)) continue;
       const dot = (dx * fx + dz * fz) / (d || 1); if (dot < 0.35) continue;
       const fin = o.downed > 0, dmg = this.hurtOther(o, 0.045 * Math.min(this.mass, o.mass * 2.2) * (fin ? CMB.finisher : 1), 'bite', dx, dz); if (dmg > 0) { G.sfx(fin ? 'chomp' : 'hit', o.x, o.z, 1, this.R); if (fin) { if (this.isPlayer) popBig(G, 'FINISHER', 3); G.fx.sparks(o.chest.x, o.chest.y, o.chest.z, Math.min(4, o.R * 0.6), 16, o.pal.glowHex); G.fx.ring(o.x, o.y + 0.3 * o.R, o.z, o.R * 2.2, 0xff6040, 0.6); } G.fx.flash(o.chest.x, o.chest.y, o.chest.z, this.R * 0.8, 0xffe0b0); if (this.isPlayer || o.isPlayer) G.fx.addShake(0.35); }
     }
