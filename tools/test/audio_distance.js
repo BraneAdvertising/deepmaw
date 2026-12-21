@@ -8,13 +8,16 @@
 //   the real game sounds one class at a time: roars, hits (hit + hurt), the Heat Ray (the recorded beam), footfalls;
 //   blast: a huge event (charge, the great beam, the atomic boom), which keeps its own longer reach.
 // An AudioWorklet taps the master output (what the speakers get) and integrates the energy of each window: the levels are printed in dB (RMS over the window).
-// Checks (levels relative to the same sounds at 1 L, the hero's own distance from the camera): the battle and every class fall at every step out, about
-// -6 dB at 2 L, -15 dB at 5 L, -25 dB at 10 L (windows below); nothing of the battle is played at 20 L and beyond (no voice, silence); the blast falls too but
+// Checks (levels relative to the same sounds at 1 L, the hero's own distance from the camera): the battle and every class fall at every step out, the whole battle
+// at least 6 dB down at 2 L (the far path, audio.js route: the mix bus no longer gives back what it takes off a loud fight next to the hero), about -15 dB at 5 L,
+// -25 dB at 10 L (windows below); no window's peak reaches 0.98 (the limiter's ceiling holds); nothing of the battle is played at 20 L and beyond (no voice, silence); the blast falls too but
 // carries further (still heard at 20 L, silent at 100 L); the far battle is duller (its
 // high band falls faster); the hero's own sounds and the interface are as loud wherever the fight is, and within 1.5 dB of the same sounds unplaced.
 // HELD SOUNDS: a CPU monster's Heat Ray and atomic charge follow it (audio.js follow, run by the frame's ambient()): the beam started 1.5 L away gets >= 15 dB
 // quieter when the monster walks to 10 L, its pan follows it to the other side, and it stops (silence, no handle left) when the monster's beam ends without a
-// stop call (knocked down); the same for the charge (>= 8 dB, a huge event) and its end.
+// stop call (knocked down); the same for the charge (>= 8 dB, a huge event) and its end. FAR PATH: a steady tone held on a monster that walks out from 1 to 2.6 L
+// (through the crossfade from the main to the far path) falls smoothly: never up, no jump. The air-raid siren follows the listener every frame: its pan flips when the
+// listener turns round (no new call from the game), and it is >= 6 dB quieter once the listener has walked 10 L away.
 // Usage: node tools/test/audio_distance.js   (TIERS=0,2 by default)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js');
@@ -23,7 +26,7 @@ const TAP = `class Tap extends AudioWorkletProcessor { constructor(){ super(); t
   process(ins){ const i = ins[0]; if (i && i.length) { for (let c = 0; c < i.length && c < 2; c++) { const ch = i[c]; let y = this.hp[c], xp = this.xp ? this.xp[c] : 0; for (let k = 0; k < ch.length; k++) { const x = ch[k]; if (!(x === x)) continue; const a = x < 0 ? -x : x; if (a > this.pk) this.pk = a; this.ss += x * x; y = 0.84 * (y + x - xp); xp = x; this.hs += y * y; } this.hp[c] = y; (this.xp || (this.xp = [0, 0]))[c] = xp; } this.n += i[0].length * Math.min(2, i.length); } else this.n += 256; return true; } }
   registerProcessor('dm-dtap', Tap);`;
 const DIST = { u1: 1, u2: 2, u5: 5, u10: 10, u20: 20, u100: 100 };   /* the fight's distance from the listener, in yardsticks L */
-const WANT = { u2: [-9.5, -2.5], u5: [-19, -10.5], u10: [-30, -19] };   /* the whole battle relative to 1 L: about -6 / -15 / -25 dB (the mix bus's compressors and limiters take back a few dB of a loud near fight: -3..-4 / -12..-16 / -23..-27 measured) */
+const WANT = { u2: [-10, -6], u5: [-19, -10.5], u10: [-30, -19] };   /* the whole battle relative to 1 L: at least -6 at 2 L, about -15 at 5 L, -25 at 10 L (measured -6.5..-7.5 / -13..-16 / -23..-27; before the far path 2 L was -3..-4) */
 const WANT_CLASS = { u2: [-11, -2.5], u5: [-23, -9.5], u10: [-36, -18] };   /* each class alone (the mix bus compresses a full battle a little; a single class less). At 10 L a quiet class may already be cut (a light footstep): only the upper bound */
 const CLASSES = ['roar', 'hit', 'beam', 'step'];
 (async () => {
@@ -44,7 +47,7 @@ const CLASSES = ['roar', 'hit', 'beam', 'step'];
         const z = c.createGain(); z.gain.value = 0; tap.connect(z); z.connect(c.destination); au.master.connect(tap); window.__tap = tap;
         window.__get = () => new Promise((res) => { tap.port.onmessage = (e) => res(e.data); tap.port.postMessage('get'); });
       }, tier);
-      await pg.waitForFunction(() => { const S = window.__dm.audio.smp || {}; return ['stomp', 'growl', 'atomic', 'nuke_ex1', 'nuke_ex2', 'nuke_charge', 'nuke_laser', 'ape_roar_l1', 'ape_roar_m1', 'bot_step_m', 'bot_hurt', 'crumble', 'grab', 'laser_init', 'nuke_wind'].every((n) => S[n]); }, null, { timeout: 60000 }).catch(() => console.log('note: not all samples loaded'));
+      await pg.waitForFunction(() => { const S = window.__dm.audio.smp || {}; return ['stomp', 'growl', 'atomic', 'nuke_ex1', 'nuke_ex2', 'nuke_charge', 'nuke_laser', 'ape_roar_l1', 'ape_roar_m1', 'bot_step_m', 'bot_hurt', 'crumble', 'grab', 'laser_init', 'nuke_wind', 'airraid'].every((n) => S[n]); }, null, { timeout: 60000 }).catch(() => console.log('note: not all samples loaded'));
       const r = await pg.evaluate(async ({ DIST, CLASSES }) => {
         const g = window.__dm, au = g.audio, P = g.player, [A, B] = g.monsters.filter((m) => m !== P), U = window.U, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const setR = (R0, m) => { m.mass = U.rToMass(R0); m.massTarget = m.mass; m.R = R0; m.peakR = Math.max(m.peakR || 0, R0); };
@@ -104,6 +107,16 @@ const CLASSES = ['roar', 'hit', 'beam', 'step'];
         await sleep(1500); go(A, 1.5, 1); A.nukeT = 3; g.sndCharge(A, true, 2.6); await frames(150); H.chgNear = await win(700, () => frames(700));
         go(A, 12, 1); await frames(250); H.chgFar = await win(700, () => frames(700));
         A.nukeT = 0; await frames(300); H.chgGone = !(au.chgS && au.chgS.has(A)); H.chgAfter = (await win(800, () => frames(800))).db;
+        // FAR PATH continuity: a steady 220 Hz tone, held (like the beam) on a stand-in monster that walks out from 1 to 2.6 L in steps of 0.1 L
+        { const c = au.ctx, sr = c.sampleRate, tb = c.createBuffer(1, sr * 12, sr), td = tb.getChannelData(0); for (let i = 0; i < td.length; i++) td[i] = 0.5 * Math.sin(2 * Math.PI * 220 * i / sr); au.smp.__tone = tb;
+          const M = { x: 0, z: 0, R: A.R, alive: true, breathOn: true }; go(M, 1, 1); au._rs = M.R; const th = au.sample('__tone', M.x, M.z, 0.6, 1, 0, 0, 2, true); au._rs = 0; H.walk = [];
+          if (th) { th.s.loop = true; th.cy = 2; (au.beamS || (au.beamS = new Map())).set(M, th); await frames(300); for (let i = 0; i <= 16; i++) { go(M, 1 + 0.1 * i, 1); await frames(200); H.walk.push((await win(250, () => frames(250))).db); } au.beamS.delete(M); try { th.s.stop(); } catch (e) { /* over */ } }
+          delete au.smp.__tone; await sleep(400); }
+        // the air-raid siren: its tower 1.5 L off to one side; the listener turns round (the frame loop alone moves it), then walks 10 L away (the game calls airraid every 0.5 s)
+        { const p = spot(1.5, 1), y0 = K.yaw, x0 = K.x, z0 = K.z; au.airraid(true, p.x, p.z); await frames(1200); H.airNear = await win(600, () => frames(600)); H.airPanA = au.airH && au.airH.pn ? +au.airH.pn.pan.value.toFixed(2) : null;
+          au.airraid(true, p.x, p.z); K.yaw = y0 + Math.PI;   /* the game's last call (its lease is 2.5 s): from here only the frame loop */ await frames(400); H.airPanB = au.airH && au.airH.pn ? +au.airH.pn.pan.value.toFixed(2) : null; K.yaw = y0;
+          K.x = x0 - Math.sin(y0 + 0.6) * 10 * Ly; K.z = z0 - Math.cos(y0 + 0.6) * 10 * Ly; for (let i = 0; i < 5; i++) { au.airraid(true, p.x, p.z); await frames(500); } H.airFar = await win(600, async () => { au.airraid(true, p.x, p.z); await frames(400); au.airraid(true, p.x, p.z); await frames(200); });
+          au.airraid(false, p.x, p.z); K.x = x0; K.z = z0; await frames(300); if (au.stopLoops) au.stopLoops(); await sleep(500); }
         out.berr = window.__berr || null; out.stats = au.stats; return out;
       }, { DIST, CLASSES });
       console.log('tier ' + tier + ' (hero R ' + r.R + ', camera ' + r.cam + ', L ' + r.L + ', camera height ' + r.h + ', hero at u ' + r.heroU + ')', JSON.stringify(r));
@@ -128,6 +141,9 @@ const CLASSES = ['roar', 'hit', 'beam', 'step'];
       ok(Hd.beamNear.played >= 0 && Hd.beamNear.db > -60 && Hd.beamNear.db - Hd.beamFar.db >= 15, `tier ${tier}: a CPU monster's Heat Ray follows it: >= 15 dB quieter once it has walked from 1.5 L to 10 L`, { near: Hd.beamNear.db, far: Hd.beamFar.db });
       ok(Hd.panNear !== null && Hd.panOther !== null && Hd.panNear * Hd.panOther < 0 && Math.abs(Hd.panOther) > 0.2, `tier ${tier}: the Heat Ray's pan follows the monster to the other side`, { before: Hd.panNear, after: Hd.panOther });
       ok(Hd.beamGone && Hd.beamAfter < Math.max(-85, Hd.floor + 3), `tier ${tier}: the Heat Ray stops when the monster's beam ends without a stop call (knocked down)`, { gone: Hd.beamGone, db: Hd.beamAfter, floor: Hd.floor });
+      { const w = Hd.walk || [], dW = w.slice(1).map((v, i) => +(v - w[i]).toFixed(1)); ok(w.length === 17 && w[0] > -60 && dW.every((d) => d <= 0.4 && d >= -3) && w[0] - w[16] >= 5, `tier ${tier}: a steady sound walking out from 1 to 2.6 L (from the main to the far path) falls smoothly: never up, no step over 3 dB`, { db: w, steps: dW }); }
+      ok(Hd.airNear.db > -60 && Hd.airPanA !== null && Hd.airPanB !== null && Hd.airPanA * Hd.airPanB < 0 && Math.abs(Hd.airPanB) > 0.2 && Hd.airNear.db - Hd.airFar.db >= 6, `tier ${tier}: the air-raid siren follows the listener (pan flips when it turns round, >= 6 dB down 10 L away)`, { near: Hd.airNear.db, far: Hd.airFar.db, pan: [Hd.airPanA, Hd.airPanB] });
+      { const pk = Math.max(...Ks.flatMap((k) => Object.values(r.rows[k]).filter((v) => v && typeof v === 'object' && 'pk' in v).map((v) => v.pk)), r.flat.pk); ok(pk < 0.98, `tier ${tier}: no window's peak at the master reaches 0.98 (the limiter's ceiling)`, pk); }
       ok(Hd.chgNear.db > -60 && Hd.chgNear.db - Hd.chgFar.db >= 8 && Hd.chgGone && Hd.chgAfter < Math.max(-85, Hd.floor + 3), `tier ${tier}: the atomic charge follows its monster (>= 8 dB down from 1.5 L to 12 L) and stops when the charge is lost`, { near: Hd.chgNear.db, far: Hd.chgFar.db, gone: Hd.chgGone, after: Hd.chgAfter });
     }
     console.log(fails ? 'RESULT ' + fails + ' failed' : 'RESULT all passed');
