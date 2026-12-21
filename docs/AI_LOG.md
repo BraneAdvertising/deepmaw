@@ -391,3 +391,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - The new balls use stylised member scales (fs 2.5/5/4), so that shoals read at a kaiju's scale. Single animals keep real sizes.
   - Fog limits the deep view to about 600 m. Deep scenes read through glints, snow, rim-lit hero and vents.
   - A school spread over shallows is now dropped, which can pop near coasts.
+
+## 2026-12-21 Sea life polish: merge, fix, beta
+- Merged h24/life polish (3ce76ce): light by each shape's own depth, floor tint from the dive fog, isles reef tract and shoals, deep layers with rims, small blue-green glints, vent glow, view-cone spawning, sturdier flee test.
+- The merged sealife test then failed twice: the flee check stopped at a school hemmed in by shallows (test now retries, 2cf62c6), and eaten sea life lowered world progress (-0.00005) because sealife subtracted mass that some death paths never added. Fixed at the source (a7dfa9c): grab, crush, blast, burn, damage and collapse never add sea-life mass (k.sea) to eatenMass; sealife no longer subtracts; the test waits for the hero's own bite.
+- Tests on a7dfa9c (targeted, not the full suite): sealife PASS x2, combat, combo, smoke, nuke PASS, errs []. Before the fix: dive, swim, smoke, combat, mobile PASS.
+- Beta: 1797836820-4b16 (destroy.js, game.js, monster.js, sealife.js, sealife_models.js). Main not updated; the full suite runs before any promotion.
+- Open: t0 reef at 5 m rose from 0.47M to 1.39M triangles on desktop (phone not re-measured there); vent chimneys stay small next to a 276 m hero; a school trapped by shallows can drift toward the hero.
