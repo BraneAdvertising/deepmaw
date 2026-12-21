@@ -67,6 +67,58 @@ for ob in spines + eyes:
     )
     assert shell.overlap(surface), ob.name + " detached in bind pose"
 print("PASS 34 spine roots and 6 eye surfaces seated in the bind pose")
+
+# Each vent has seven cross sections. Test the center of the slit against the
+# two overhanging edges and against the actual tail, including the full curl.
+vents = [obj for obj in sc.objects if obj.name.startswith("Vent.")]
+assert len(vents) == 10 and not any(o.name.startswith("Pearl.") for o in sc.objects)
+for vent in vents:
+    lit = [
+        f
+        for f in vent.data.polygons
+        if vent.data.materials[f.material_index].name == "Luminous"
+    ]
+    assert len(lit) == 4 and all({v % 8 for v in f.vertices} == {3, 4} for f in lit)
+
+
+def patch(lo, hi):
+    faces = [f.vertices[:] for f in skin.data.polygons if lo < f.center.y < hi]
+    indices, remap = np.unique(np.concatenate(faces), return_inverse=True)
+    faces = np.split(remap, np.cumsum(list(map(len, faces)))[:-1])
+    return lambda vertices: BVHTree.FromPolygons(vertices[indices], faces)
+
+
+tail_surface = patch(2.94, 4.2)
+tip = patch(3.80, 4.2)
+shaft = patch(1.75, 3.08)
+
+
+def check_vents(graph, evaluated):
+    surface = tail_surface(evaluated)
+    assert not tip(evaluated).overlap(shaft(evaluated)), (
+        sc.frame_current,
+        "tail tip crosses shaft",
+    )
+    depth = []
+    for vent in vents:
+        mesh = vent.evaluated_get(graph).data
+        v = mesh.vertices
+        # Sample halfway between the upper and lower scales in the widest row.
+        inside = (v[27].co + v[28].co) / 2
+        edge = (v[26].co + v[29].co) / 2
+        outward = (edge - inside).normalized()
+        depth.append((edge - inside).length)
+        assert surface.ray_cast(inside, outward, 0.04)[0] is None, (
+            vent.name,
+            "blocked",
+        )
+        assert surface.ray_cast(inside, -outward, 0.04)[0] is not None, (
+            vent.name,
+            "detached",
+        )
+    return min(depth)
+
+
 feet = {
     name + "_" + suffix: (p[:, 2] < 0.217)
     & (p[:, 0] * sign > 0.3)
@@ -80,6 +132,7 @@ for name, frames in record["clips"].items():
     rig.animation_data.action = bpy.data.actions[name]
     hits = []
     palate_hits = []
+    depths = []
     ground = []
     tracks = []
     gape = []
@@ -89,6 +142,7 @@ for name, frames in record["clips"].items():
         graph = bpy.context.evaluated_depsgraph_get()
         evaluated = coords(skin.evaluated_get(graph))
         assert np.isfinite(evaluated).all()
+        depths.append(check_vents(graph, evaluated))
         if f == 0:
             first = evaluated
         ground.append([float(evaluated[mask, 2].min()) for mask in feet.values()])
@@ -128,6 +182,7 @@ for name, frames in record["clips"].items():
         lift=dy.max(axis=0).round(4).tolist(),
         intersections=hits,
         palateIntersections=palate_hits,
+        minVentDepth=min(depths),
         jawDegrees=[round(min(gape), 2), round(max(gape), 2)],
         maxRotationError=max(errors),
         closure=float(np.max(abs(first - evaluated))),
@@ -148,6 +203,7 @@ for name, frames in record["clips"].items():
 for name, results in stats.items():
     assert not results["intersections"], name
     assert not results["palateIntersections"], name
+    assert results["minVentDepth"] > 0.008, name
     assert results["maxRotationError"] < 0.00001
     if name in ("Idle", "Walk", "Swim"):
         assert results["closure"] < 0.00002
@@ -155,6 +211,7 @@ for name, results in stats.items():
         assert results["minZ"] > -0.015 and results["support"] < 0.02, name
 assert min(stats["Walk"]["lift"]) > 0.065
 assert min(stats["Walk"]["contactIntervals"]) >= 7
+print("PASS 10 recessed tail openings and tail tip clearance on all frames")
 print(
     "PASS",
     sum(len(v) for v in record["clips"].values()),

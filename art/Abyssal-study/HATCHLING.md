@@ -4,15 +4,17 @@
 
 The standalone [browser model](../../kaiju/abyssal/hatchling.glb) includes a skin, textures and six actions. The [editable scene](local/hatchling/final/Delivery/Hatchling.blend), [Unity package](local/hatchling/final/Delivery/Hatchling.unitypackage), [FBX](local/hatchling/final/Delivery/Hatchling.fbx) and review media are local on the art Mac. The current beta continues to use the adult at every size.
 
-The delivery mesh has **51,572 triangles** in eight material groups. It uses 2048² color and tangent-normal maps plus one shared 256² iris texture. The local [raw 1536 reconstruction](local/hatchling/detail/model.glb) has 3,443,794 triangles. The [fitted sculpt](local/hatchling/final/high.glb) and [retopologized body](local/hatchling/final/Quads.blend) precede the jaw split. The 18,906-face shell has a welded midline. Fine scales supplement the reconstructed detail in smooth areas. The two supplied images show one angle, so the opposite side is mirrored and the hidden surfaces are inferred.
+The delivery mesh has **52,052 triangles** in eight material groups. It uses 2048² color and tangent-normal maps plus one shared 256² iris texture. The local [raw 1536 reconstruction](local/hatchling/detail/model.glb) has 3,443,794 triangles. The [fitted sculpt](local/hatchling/final/high.glb) and [retopologized body](local/hatchling/final/Quads.blend) precede the jaw split. The 18,906-face shell has a welded midline. Fine scales supplement the reconstructed detail in smooth areas. The two supplied images show one angle, so the opposite side is mirrored and the hidden surfaces are inferred.
 
-[Full body](local/hatchling/final/Delivery/Quarter.png) · [Open jaw](local/hatchling/final/Delivery/Head-Roar.png)
+[Full body](local/hatchling/final/Delivery/Quarter.png) · [Open jaw](local/hatchling/final/Delivery/Head-Roar.png) · [Tail detail](local/hatchling/final/Delivery/Tail.png) · [Tail in motion](local/hatchling/final/Delivery/Tail.mp4)
 
 The six slit pupils sit under a continuous brow. The sloped nostrils, swept nasal crest, paired temple spines and tapering dorsal row are modeled in relief. The lips and lower jaw share a hinge falloff. Each tusk flares beyond the upper lip during the bite. The GLB includes vertex shading inside the mouth so the throat stays dark under ambient light.
 
+Five pairs of scale edges on each side of the tail part to expose a recessed cyan membrane. The openings stay parted as the tail flexes. The offline viewer brightens the membrane during the charge. In Blender, select the objects named `Vent.1.R` through `Vent.5.R` or their left-side counterparts to edit the overhangs and luminous surfaces together.
+
 ## Playback
 
-Open `index.html` directly. Choose a motion and camera, drag to orbit or scroll to zoom. Use Space to pause and the arrow keys to inspect individual frames. The Face camera follows the skull and muzzle. The cyan beam is drawn by the viewer. The animation files contain the body motion and an `anchor_mouth` attachment for effects.
+Open `index.html` directly. Choose a motion and camera, drag to orbit or scroll to zoom. Use Space to pause and the arrow keys to inspect individual frames. The Face camera follows the skull and muzzle. Use Tail to follow the last three tail joints through a swim or charge. The cyan beam is drawn by the viewer. The animation files contain the body motion and an `anchor_mouth` attachment for effects.
 
 | Clip | Duration | Use |
 | --- | ---: | --- |
@@ -62,10 +64,11 @@ studio_run "$W/Anatomy.blend" --python "$H/export.py" -- "$W"
 A="$W/Delivery"
 cp "$W"/{Albedo,Normal,Iris}.png "$A/"
 studio_run "$A/Hatchling.blend" --python tools/test/hatchling.py -- "$W"
-studio_run "$A/Hatchling.blend" --python "$H/portrait.py" -- "$A" 1920 24 Idle-Quarter-0 Idle-Head-0 Roar-Head-37
+studio_run "$A/Hatchling.blend" --python "$H/portrait.py" -- "$A" 1920 24 Idle-Quarter-0 Idle-Head-0 Roar-Head-37 Idle-Tail-0
 node "$H/player.cjs" "$A"
 node tools/test/hatchling.cjs "$A" --movie
 ffmpeg -loglevel error -framerate 30 -i "$W/checks/frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Hatchling.mp4"
+ffmpeg -loglevel error -framerate 30 -i "$W/checks/tail-frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Tail.mp4"
 ```
 
 Run the Unity importer in a disposable project. It writes assets under `Assets/AbyssalHatchling` and exports a package to the root of that project. These commands use the neighboring Unity checkout only to read the project version and package manifests.

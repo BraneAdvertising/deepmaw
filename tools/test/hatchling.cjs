@@ -73,6 +73,11 @@ async function launch() {
     await page.goto(url+'?film');
     await page.waitForFunction(()=>window.inspectModel);
     const frame=async params=>Buffer.from(await page.evaluate(p=>inspectModel.frame(...p),params),'base64');
+    assert.equal(await page.locator('#views button').count(),5);
+    for(const [id,t] of [[0,0],[3,.67],[5,2.7]]){
+      const png=await frame([id,t,-1.33,.19,1,4]);
+      fs.writeFileSync(path.join(output,'Tail-'+stats.clips[id]+'.png'),png);
+    }
     let n=0;
     const movie=process.argv.includes('--movie');
     const frames=path.join(output,'frames');
@@ -97,8 +102,25 @@ async function launch() {
       }
     }
     assert.equal(n,movie?498:6);
+    if(movie){
+      const tail=path.join(output,'tail-frames');
+      fs.mkdirSync(tail,{recursive:true});
+      let k=0;
+      // Orbit across the scale edges, follow one swimming stroke and the curl.
+      for(const [id,count] of [[0,90],[3,45],[5,183]]){
+        for(let i=0;i<count;i++){
+          const t=i/(count-1);
+          const yaw=id===0?-1.54+.7*Math.cos(Math.PI*t):-1.33;
+          const pitch=id===0?.16+.43*Math.sin(Math.PI*t):.21;
+          const png=await frame([id,i/30,yaw,pitch,id===0?.84:1,4]);
+          fs.writeFileSync(path.join(tail,String(k++).padStart(4,'0')+'.png'),png);
+        }
+      }
+      assert.equal(k,318);
+      console.log('PASS tail close-up,',k,'frames');
+    }
     assert.deepEqual(issues,[]);
-    console.log('PASS two layouts, four views, six clips, offline,',n,'frames, errors',issues);
+    console.log('PASS two layouts, five views, six clips, offline,',n,'frames, errors',issues);
   } finally { await browser.close() }
 }
 launch().catch(e=>{console.error(e);process.exitCode=1});

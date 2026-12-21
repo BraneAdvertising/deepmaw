@@ -70,6 +70,13 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
     // The new jaws are parted in bind pose. The adult starts with a wider gape.
     bones.jaw.rotation.x = .77*(bones.jaw.rotation.x+.21);
     if(name==='Bite') bones.jaw.rotation.x -= .139*pulse(t,.47,.55,.615,.83);
+    if(name==='AtomicBreath'){
+      // The hatchling's tapered tip reaches back to the shaft at full curl.
+      for(const joint of [bones.tail_7,bones.tail_8]){
+        const bend=joint.rotation.x;
+        joint.rotation.x=bend+.045*ease((-bend-.65)/.41);
+      }
+    }
     if(name==='Swim') {
       // A travelling lateral wave countered by the skull. Hands scull back,
       // thighs trail and the feet point downstream on the power stroke.

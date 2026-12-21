@@ -811,28 +811,134 @@ for side, s in [("R", -1), ("L", 1)]:
             r = 0.0086 * (0.15 + 0.85 * sin(t * np.pi) ** 0.43)
             rows.append((ring(q, Vector((r, 0, 0)), Vector((0, 0.009 * s, 0)), 6), 0))
         skin(loft(f"Gill.{i + 1}.{side}", rows, [glow], None))
-    for i, x in enumerate([-3.726, -3.608, -3.477, -3.332, -3.173]):
-        z = np.interp(
-            x, [-3.76, -3.61, -3.46, -3.31, -3.15], [1.115, 1.154, 1.161, 1.151, 1.137]
-        )
-        p = surface(x, z, s)
-        normal = Vector((0, s, 0))
-        rows = [
-            (
-                ring(
-                    p + normal * h,
-                    Vector((0.038 * k, 0, 0)),
-                    Vector((0, 0, 0.016 * k)),
-                    8,
-                ),
-                m,
-            )
-            for k, h, m in [
-                (0.39, 0.009, 0),
-                (0.94, 0.006, 0),
-                (1.32, 0.002, 1),
-                (1.36, -0.014, 1),
-            ]
+
+# Centerline of the seam and the half-width of the tail at that height.
+tail_path = np.array(
+    [
+        (-3.855, 0.993, 0.037),
+        (-3.784, 1.04, 0.052),
+        (-3.705, 1.086, 0.069),
+        (-3.61, 1.121, 0.085),
+        (-3.49, 1.141, 0.098),
+        (-3.365, 1.144, 0.114),
+        (-3.224, 1.131, 0.137),
+        (-3.095, 1.106, 0.159),
+        (-3.015, 1.086, 0.174),
+    ]
+)
+
+
+def tail_surface(x, dz):
+    xs, heights, radii = tail_path.T
+    radius = np.interp(x, xs, radii)
+    return np.interp(x, xs, heights) + dz, radius - 0.22 * dz - 0.64 * dz**2 / radius
+
+
+openings = [
+    (-3.712, 0.061, 0.78),
+    (-3.60, 0.066, 0.91),
+    (-3.468, 0.076, 1),
+    (-3.326, 0.081, 0.99),
+    (-3.17, 0.088, 1.09),
+]
+
+
+def recess():
+    # Flatten the original knobs and sink the skin between the rows of plates.
+    for v in body.data.vertices:
+        x, y, z = v.co
+        if not -3.846 < x < -3.024:
+            continue
+        mid, width = tail_surface(x, 0)
+        dz = z - mid
+        if abs(dz) > 0.09 or abs(y) < 0.2 * width:
+            continue
+        _, surface_width = tail_surface(x, dz)
+        ends = smooth(x, -3.833, -3.773) * smooth(x, -3.051, -3.105)
+        blend = ends * smooth(abs(dz), 0.08, 0.041) * smooth(abs(y) / width, 0.2, 0.55)
+        dist = min(abs(x - cx) / span for cx, span, _ in openings)
+        channel = (0.023 * smooth(dist, 0.96, 0.43)) * smooth(abs(dz), 0.047, 0.024)
+        v.co.y = np.sign(y) * (abs(y) + blend * (surface_width - channel - abs(y)))
+    body.data.update()
+    bpy.context.view_layer.update()
+
+
+def vent(side, s, index, x, span, size):
+    # The only luminous faces span the bottom of the slit. Both scale edges
+    # curl back over this membrane. Their outer roots sink into the mantle.
+    rows = []
+    uv = []
+    for t, gap, lift in [
+        (-1.11, 0, 0),
+        (-0.598, 0.03, 0.78),
+        (-0.356, 0.751, 1),
+        (-0.021, 1, 1),
+        (0.309, 0.731, 0.95),
+        (0.555, 0.04, 0.57),
+        (0.986, 0, 0),
+    ]:
+        opening = 0.012 * size * gap * (1 + 0.08 * cos(3 * index))
+        margin = 0.0011 + opening
+        root = 0.061 * size * (0.30 + 0.70 * lift)
+        ridge = 0.0087 * size * lift - 0.008 * (1 - lift)
+        profile = [
+            (root, -0.02),
+            (root * 0.52, ridge * 0.91 - 0.002),
+            (margin, ridge),
+            (0.00075 + opening * 1.14, -0.009),
+            (-0.001 - opening * 1.12, -0.009),
+            (-margin, ridge * 0.73),
+            (-root * 0.47, ridge * 0.775 - 0.002),
+            (-root * 0.93, -0.018),
         ]
-        skin(loft(f"Pearl.{i + 1}.{side}", rows, [glow, rim], None))
+        points = []
+        for j, (height, depth) in enumerate(profile):
+            # Skew the two rows a little to break up the line of the seam.
+            dx = (
+                span * t
+                + height * (0.38 + 0.22 * cos(index * 2.7) - 0.23 * t)
+                - 0.003 * gap
+                + 0.009 * (height / root) ** 2
+            )
+            h = (
+                height
+                + 0.003 * (1 - t * t)
+                + 0.004 * t * cos(index * 2.8)
+                + 0.0016 * cos(index * 2.4) * gap
+            )
+            z, width = tail_surface(x + dx, h)
+            if j in (0, 7):
+                hit, skin_point, _, _ = body.ray_cast((x + dx, s, z), (0, -s, 0))
+                if hit:
+                    width = min(width, abs(skin_point.y) + 0.003)
+            points.append(Vector((x + dx, s * (width + depth), z)))
+            uv.append(
+                (
+                    (274 - height * 330 + index * 1.4) / 2048,
+                    1 - (1950 - 361 * (x + dx + 3.71)) / 2048,
+                )
+            )
+        rows.append((points, 0))
+    ob = loft(f"Vent.{index + 1}.{side}", rows, [slate, rim, glow], None)
+    for f in ob.data.polygons:
+        if len(f.vertices) != 4:
+            continue
+        row = min(f.vertices) // 8
+        edge = {i % 8 for i in f.vertices}
+        if edge == {3, 4}:
+            f.material_index = 2 if 1 <= row <= 4 else 1
+            f.use_smooth = False
+        elif edge in ({2, 3}, {4, 5}):
+            f.material_index = 1
+            f.use_smooth = False
+    layer = ob.data.uv_layers.new(name=body.data.uv_layers.active.name)
+    for loop in ob.data.loops:
+        layer.data[loop.index].uv = uv[loop.vertex_index]
+    skin(ob)
+
+
+recess()
+for side, sign in [("R", -1), ("L", 1)]:
+    for i, (x, span, size) in enumerate(openings):
+        vent(side, sign, i, x, span, size)
 bpy.ops.wm.save_as_mainfile(filepath=str(root / "Anatomy.blend"), compress=True)
