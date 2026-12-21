@@ -47,7 +47,7 @@ const FRAG = `varying vec4 vCol; void main(){ vec2 q = gl_PointCoord*2.-1.; floa
 
 const _rnd = (a, b) => a + (b - a) * Math.random();
 /** SWIM, per species (radii): r: waterline radius of what sticks out, h: its middle behind the mouth, t: the tail's boil behind the body's middle, w: how far to the side, b: its size, wash: a steady jet wash */
-const SWK = { deepmaw: { r: 0.42, h: 0.45, t: 3.3, w: 0.45, b: 0.22 }, skritch: { r: 0.36, h: 0.45, t: 3.4, w: 0.32, b: 0.15 }, gormaul: { r: 0.72, h: 0.7, t: 0.5, w: 0.85, b: 0.17 }, ferrox: { r: 0.6, h: 0.6, t: 2.0, w: 0.3, b: 0.35, wash: true } };
+const SWK = { deepmaw: { r: 0.42, h: 0.45, t: 3.3, w: 0.45, b: 0.13 }, skritch: { r: 0.36, h: 0.45, t: 3.4, w: 0.32, b: 0.15 }, gormaul: { r: 0.72, h: 0.7, t: 0.5, w: 0.85, b: 0.13 }, ferrox: { r: 0.6, h: 0.6, t: 2.0, w: 0.3, b: 0.35, wash: true } };
 export class WaterFX {
   constructor(game) {
     this.g = game; const lite = (game.Q && game.Q.waterSeg < 200) || game.quality === 'low'; this.lite = !!lite; this.q = lite ? 0.45 : 1;
@@ -237,7 +237,7 @@ export class WaterFX {
     if (kk > 0.12) {
       const c = Math.cos(ph) > 0 ? 1 : -1;
       if (W.wash) { so.foamT -= dt; if (so.foamT <= 0) { so.foamT = _rnd(0.07, 0.12) / this.q; const s = Math.random() < 0.5 ? -1 : 1; this.foam(m.x - fx * R * W.t + fz * s * 0.3 * R, m.z - fz * R * W.t - fx * s * 0.3 * R, R * _rnd(0.12, 0.2), _rnd(2.2, 3.6), 0.4 * kk); } }
-      else if (c !== so.beat) { so.beat = c; const x = m.x - fx * R * W.t + fz * c * W.w * R, z = m.z - fz * R * W.t - fx * c * W.w * R; this.foam(x, z, R * W.b * (0.7 + 0.5 * kk), _rnd(3, 4.5), 0.55 * kk); this.foam(x - fx * 0.3 * R, z - fz * 0.3 * R, R * W.b * 0.6, _rnd(2.5, 4), 0.35 * kk); this.ripple(x, z, R * W.b * 0.9); }
+      else if (c !== so.beat) { so.beat = c; const x = m.x - fx * R * W.t + fz * c * W.w * R, z = m.z - fz * R * W.t - fx * c * W.w * R; this.foam(x, z, R * W.b * (0.7 + 0.5 * kk), _rnd(1.8, 2.8), 0.38 * kk); this.foam(x - fx * 0.3 * R, z - fz * 0.3 * R, R * W.b * 0.6, _rnd(1.5, 2.4), 0.25 * kk); this.ripple(x, z, R * W.b * 0.9); }
       so.bowT -= dt * (3 + 12 * kk) * this.q; const gB = this.grav(R * 0.3, R * 0.3 * kk + 0.03 * R), mp = m.mouthPos || m;
       while (so.bowT <= 0) { so.bowT += 1; const side = Math.random() < 0.5 ? -1 : 1, bx = mp.x - fx * R * 0.2 + fz * side * R * W.r * 0.9, bz = mp.z - fz * R * 0.2 - fx * side * R * W.r * 0.9, vy = Math.sqrt(2 * gB * R * _rnd(0.03, 0.16) * kk + 1e-6), vh = R * _rnd(0.3, 0.7) * kk, s = R * _rnd(0.018, 0.04);
         this.sp.add(Math.random() < 0.3 ? SHEET : DROP, bx, SEA, bz, (fz * side * 0.9 + fx * 0.5) * vh, vy, (-fx * side * 0.9 + fz * 0.5) * vh, s, s * 1.3, (2 * vy) / gB * 1.05, gB, 0.1, 0.8, 0.07); }

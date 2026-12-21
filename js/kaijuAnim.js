@@ -20,7 +20,7 @@ const HEADUP = { ferrox: 24 };   /* SWIM: degrees of neck lift at the surface (t
 const NECKUP = { deepmaw: { n: 44, h: 0 }, skritch: { n: 27, h: 4 }, gormaul: { n: 24, h: 0 } };
 /** SWIM: the travelling wave of the tail swimmers. The body's centre line is x(s) = A(s) sin(q - K s): nothing at the neck (the head stays steady), a at the hips, b at the tail tip (radii), growing as
  *  the power p; K: waves along the whole length; lift: the tail carried toward the surface (radians at its root, then per bone) */
-const WAVE = { deepmaw: { a: 0.09, b: 0.8, p: 1.7, K: 0.92, l0: 0.62, l1: -0.03 }, skritch: { a: 0.07, b: 0.62, p: 1.5, K: 1.35, l0: 0.16, l1: 0.012 } };
+const WAVE = { deepmaw: { a: 0.09, b: 0.8, p: 1.7, K: 0.92, l0: 0.62, l1: -0.03 }, skritch: { a: 0.07, b: 0.74, p: 1.5, K: 1.35, l0: 0.16, l1: 0.012 } };
 /** SWIM: the limbs of one side (i 0 left, 1 right) at stroke phase q for each species (degrees: hip / arm forward, knee / elbow flex, raise outward). k: stroke strength
  *  (speed, burst), d: dived 0..1, a: in the air (a breach), tn: turn (-1..1), br: braking (0..1).
  *  DEEPMAW and SKRITCH swim with the body and tail (spine and tail waves, below): the legs tuck and trail, the small fore limbs work as fins (the inside one out in a
