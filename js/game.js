@@ -368,7 +368,7 @@ export class Game {
   }
   onBuildingGone(b, m) { this.stats.bldgs++; this.hud.feel?.bld(this, b, m); if (b.ny >= 14 && m && m.isPlayer) this.hud.toast('TOWER DEVOURED', `${b.ny} floors reduced to rubble`, 'tier'); }
   onCollapse(b, n) { this.stats.collapses++; if (n > 600 && this.player && Math.hypot(this.player.x - b.cx, this.player.z - b.cz) < 400) this.hud.banner && this.hud.banner('STRUCTURAL COLLAPSE'); }
-  crush(e, m) { this.ents.remove(e); if (!e.chunk) this.eatenMass += e.mass; { const sk = skR(m ? m.R : 1.1); if (e.size > 0.15 * sk) this.fx.dust(e.x, e.y, e.z, Math.max(0.6 * sk, e.size), 1); } }   // ---- SMALL START ---- dust minimum scales with a small monster
+  crush(e, m) { this.ents.remove(e); if (!e.chunk && !e.k.sea) this.eatenMass += e.mass;   /* sea life is not world progress */ { const sk = skR(m ? m.R : 1.1); if (e.size > 0.15 * sk) this.fx.dust(e.x, e.y, e.z, Math.max(0.6 * sk, e.size), 1); } }   // ---- SMALL START ---- dust minimum scales with a small monster
   // two atomic beams that cross: a knot of light grows where they meet, then an atomic explosion injures everything inside its radius (both monsters included)
   breathClash(dt) {
     const M = this.monsters, C = this.clash || (this.clash = { t: 0, cd: 0 }); C.cd = Math.max(0, C.cd - dt); let hit = false;
@@ -417,7 +417,7 @@ export class Game {
   sndHush(m, pre) { const A = this.audio, P = this.player; if (!A.hush || !this.sndOk()) return; if (m === P || (P && Math.hypot(P.x - m.x, P.z - m.z) < 12 * m.R + 12 * P.R + 60)) A.hush(pre, 2.4); }
   sndLaser(m) { const A = this.audio; if (A.nukeLaser && this.sndOk()) A.nukeLaser(m.x, m.z); }
   blast(e, m) {
-    const sz = e.size; this.eatenMass += e.mass; m.gain(e.mass * 0.4, e.cat, 1, e); this.stats.items++; if (m.isPlayer) this.feedAdd(m, e.k.name, 1);
+    const sz = e.size; if (!e.k.sea) this.eatenMass += e.mass; m.gain(e.mass * 0.4, e.cat, 1, e); this.stats.items++; if (m.isPlayer) this.feedAdd(m, e.k.name, 1);
     this.destroy.entBlast(e, m); // DESTROY-B4: fuel / vehicles / electrics explode (chain), plants burn
     const bk = skR(m.R); this.fx.flash(e.x, e.y + sz * 0.4, e.z, Math.max(2 * bk, sz), 0xffe0a0); this.fx.fire(e.x, e.y, e.z, Math.max(1 * bk, sz * 0.4), 3); this.fx.smoke(e.x, e.y + sz * 0.5, e.z, Math.max(1.5 * bk, sz * 0.6), 2); this.fx.sparks(e.x, e.y + sz * 0.4, e.z, Math.min(4, sz * 0.4), 6);   // ---- SMALL START ---- minimum blast sizes scale with a small monster
     if (sz > 2) this.fx.burstDebris(e.x, e.y + sz * 0.4, e.z, sz * 0.5, Math.min(8, 3 + sz), [e.tint || 0x777777, 0x333333, 0x998877], 6); if (sz > 2.5) this.sfx('boom', e.x, e.z, clamp(sz / 10, 0.3, 1), 1);

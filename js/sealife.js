@@ -299,7 +299,7 @@ export class SeaLife {
   }
   /** true when the water under the rim of a school (its spread, opened up when it scatters, times k) is shallower than f of what its kind needs */
   shallowRim(s, f, k = 1) { if (s.S.hab === 'bottom' || !s.S.floor) return false; const r = s.sp * (1 + 1.6 * s.fl) * k, a0 = Math.random() * TAU; for (let i = 0; i < 4; i++) { const a = a0 + i * TAU / 4; if (this.depthAt(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r) < f * s.S.floor) return true; } return false; }
-  dropSchool(i) { const s = this.schools[i], g = this.g; for (const e of s.m) { if (e.alive && !e.abs) { g.ents.remove(e); this.stat.recycled++; } else if (!e.slOut) { e.slOut = true; g.eatenMass = Math.max(0, g.eatenMass - e.mass); this.stat.eaten++; } }   /* one eaten or being swallowed since the last move: off the world's progress, as in tickCreatures */ this.count -= s.m.length; this.tris -= s.kt * s.m.length; this.schools[i] = this.schools[this.schools.length - 1]; this.schools.pop(); }
+  dropSchool(i) { const s = this.schools[i], g = this.g; for (const e of s.m) { if (e.alive && !e.abs) { g.ents.remove(e); this.stat.recycled++; } else if (!e.slOut) { e.slOut = true; this.stat.eaten++; } }   /* one eaten or being swallowed since the last move: counted (sea life never adds to world progress: js/game.js, js/monster.js, js/destroy.js) */ this.count -= s.m.length; this.tris -= s.kt * s.m.length; this.schools[i] = this.schools[this.schools.length - 1]; this.schools.pop(); }
   tickCreatures(dt, P) {
     const g = this.g, cam = g.camera, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, Rs = this.Rs, u = this.u;
     // recycle: far from the camera, or of a size that no longer matters to the hero
@@ -321,7 +321,7 @@ export class SeaLife {
     for (let si = this.schools.length - 1; si >= 0; si--) {
       const s = this.schools[si], S = s.S, L = s.L;
       // the eaten: gone from the school; the world's progress does not count the sea's refill
-      for (let i = s.m.length - 1; i >= 0; i--) { const e = s.m[i]; if (e.alive && !e.abs) continue; if (!e.slOut) { e.slOut = true; g.eatenMass = Math.max(0, g.eatenMass - e.mass); this.stat.eaten++; if ((SEA - e.y) / u > 150) this.burst(e.x, e.y, e.z, L * 2, 6); } s.m.splice(i, 1); s.o.splice(i * 4, 4); this.count--; this.tris -= s.kt; }
+      for (let i = s.m.length - 1; i >= 0; i--) { const e = s.m[i]; if (e.alive && !e.abs) continue; if (!e.slOut) { e.slOut = true; this.stat.eaten++; if ((SEA - e.y) / u > 150) this.burst(e.x, e.y, e.z, L * 2, 6); } s.m.splice(i, 1); s.o.splice(i * 4, 4); this.count--; this.tris -= s.kt; }
       if (!s.m.length) { this.schools[si] = this.schools[this.schools.length - 1]; this.schools.pop(); continue; }
       // the nearest threat
       let tx = 0, tz = 0, ty = 0, th = 0, tr = 0;

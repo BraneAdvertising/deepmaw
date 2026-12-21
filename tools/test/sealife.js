@@ -48,7 +48,7 @@ const ZN = ['sunlit', 'twilight', 'midnight', 'abyss', 'hadal'], ZD = [[2, 150],
           { T.unhold(); const p = T.find(2 * P.R / u + 2, 12 * P.R / u + 40); if (p) { T.park(p, { camUp: 4 * P.R / u, back: 4, pitch: -0.3 }); T.run(10); T.unhold(); P.y = -0.72 * P.R; }
             const fits = S.schools.filter((s) => s.m.some((e) => e.alive && !e.abs && e.size <= P.maxSize && e.size >= P.minSize));
             out.fits = fits.length; const life0 = P.cnt ? P.cnt.life || 0 : null, em0 = g.eatenMass, e0 = S.stat.eaten, onEat = []; const oe = g.onEat; g.onEat = function (m, e) { if (m === P) onEat.push(e.cat + ':' + !!e.k.sea); return oe.apply(this, arguments); };
-            for (let i = 0; i < 90 && S.stat.eaten === e0 && fits.length; i++) { const mp = P.mouthPos; for (const s of fits) { s.x = mp.x; s.z = mp.z; s.y = mp.y; s.fl = 0; s.sp = 0.05 * P.R; } T.st(1); }
+            for (let i = 0; i < 90 && !onEat.length && fits.length; i++) { const mp = P.mouthPos; for (const s of fits) { s.x = mp.x; s.z = mp.z; s.y = mp.y; s.fl = 0; s.sp = 0.05 * P.R; } T.st(1); }
             g.onEat = oe; out.eaten = S.stat.eaten - e0; out.onEat = onEat.slice(0, 4); out.dMass = +(g.eatenMass - em0).toFixed(6); out.lifeGain = P.cnt ? (P.cnt.life || 0) - life0 : null; }
           // flee: a school next to a monster big enough to eat it swims away
           { T.unhold(); out.flee = null; const tried = new Set();   /* a school placed just outside the bite, inside the fright; one that is bitten anyway (a scattering school opens up) is replaced by another, up to 4 */

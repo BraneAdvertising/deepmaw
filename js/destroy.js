@@ -371,8 +371,8 @@ export class Destruction {
   }
   crushQuery(e) {
     const c = this._cr; if (!e.alive || e.abs || e.indoor || e.furn) return; const dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz); if (d > c.r) return;
-    if (e.k.cat === 'life' || e.k.cat === 'vehicle') { if (e.size <= c.r * 1.2) { this.game.eatenMass += e.mass; this.game.stats.items++; this.game.fx.dust(e.x, e.y, e.z, Math.max(1, e.size), 2); this.game.ents.remove(e); } else this.game.ents.launch(e, dx / (d || 1) * 8, 6, dz / (d || 1) * 8, 3); }
-    else if (e.size < c.r && e.k.ai === 'static') { this.game.eatenMass += e.mass; this.game.ents.remove(e); }
+    if (e.k.cat === 'life' || e.k.cat === 'vehicle') { if (e.size <= c.r * 1.2) { if (!e.k.sea) this.game.eatenMass += e.mass; this.game.stats.items++; this.game.fx.dust(e.x, e.y, e.z, Math.max(1, e.size), 2); this.game.ents.remove(e); } else this.game.ents.launch(e, dx / (d || 1) * 8, 6, dz / (d || 1) * 8, 3); }
+    else if (e.size < c.r && e.k.ai === 'static') { if (!e.k.sea) this.game.eatenMass += e.mass; this.game.ents.remove(e); }
   }
   // radial ground cracks (decals); n capped
   cracks(x, z, rad, n, alpha = 0.85) {
@@ -525,7 +525,7 @@ export class Destruction {
   }
   // an entity destroyed (not eaten) by a blast: counted as destroyed in the world %, a share of its mass for the culprit
   killEntity(e, by, frac, fx) {
-    const G = this.game; if (!e.alive || e.abs) return; G.eatenMass += e.mass; G.stats.items++; if (by && by.alive && frac > 0) { by.gain(e.mass * frac, e.cat, 1, e); }
+    const G = this.game; if (!e.alive || e.abs) return; if (!e.k.sea) G.eatenMass += e.mass; G.stats.items++; if (by && by.alive && frac > 0) { by.gain(e.mass * frac, e.cat, 1, e); }
     if (fx) { G.fx.flash(e.x, e.y + e.size * 0.3, e.z, Math.max(1.5, e.size), 0xffd890); G.fx.fire(e.x, e.y, e.z, Math.max(0.8, e.size * 0.35), 2); }
     const br = this.boomR(e); if (br && !e.boomQ && e.size < 40) { e.boomQ = true; this.explQ.push({ t: 0.05, x: e.x, y: e.y + e.size * 0.4, z: e.z, R: br * this.rs(by), power: 1, by, e: null, h: this.huskRec(e) }); }
     G.ents.remove(e);
@@ -545,7 +545,7 @@ export class Destruction {
     if (gy < SEA - 0.05) { if (e.y < SEA + s) { if (G.waterfx && G.waterfx.steam) G.waterfx.steam(e.x, e.z, Math.max(1, s * 0.8)); else fx.steam(e.x, SEA + 0.1, e.z, Math.max(1, s * 0.8), 5); fx.husk(e.x, SEA + s * 0.05, e.z, s * 0.8, 0x1c1a18, [1, 0.3, 0.42], 30, e.yaw || 0, 0.25); this.ignite(e.x, SEA + s * 0.15, e.z, Math.max(1, s * 0.3), 6 + Math.min(8, s), null); } return; }   // a burning hulk that settles into the water
     if (e.y - gy < s + 1) { fx.decal(DECAL.scorch, e.x, e.z, Math.max(2, s * 1.9), this._gf, Math.random() * TAU, 0.85, 200); fx.decal(DECAL.ember, e.x, e.z, Math.max(2, s * 1.5), this._gf, Math.random() * TAU, 0.9, 160, 1, 1.0, 0.06); this.ignite(e.x, gy + 0.2, e.z, Math.max(1, s * 0.3), 5 + Math.min(8, s), null); }
   }
-  burnEntity(e, by) { if (!e.alive || e.abs) return; this.game.eatenMass += e.mass; this.game.stats.items++; this.ignite(e.x, e.y + 0.2, e.z, Math.max(1.2, e.size * 0.35), 3.5 + e.size * 0.6, by); this.game.fx.decal(DECAL.scorch, e.x, e.z, Math.max(2, e.size * 0.9), this._gf, Math.random() * TAU, 0.7, 150); this.charHusk(e); this.game.ents.remove(e); }
+  burnEntity(e, by) { if (!e.alive || e.abs) return; if (!e.k.sea) this.game.eatenMass += e.mass; this.game.stats.items++; this.ignite(e.x, e.y + 0.2, e.z, Math.max(1.2, e.size * 0.35), 3.5 + e.size * 0.6, by); this.game.fx.decal(DECAL.scorch, e.x, e.z, Math.max(2, e.size * 0.9), this._gf, Math.random() * TAU, 0.7, 150); this.charHusk(e); this.game.ents.remove(e); }
   burnQuery(e) { const c = this._bu; if (!e.alive || e.abs || !BURN[e.k._dk]) return; if (Math.hypot(e.x - c.x, e.z - c.z) < c.r && this.rng.next() < 0.5 * BURN[e.k._dk]) this.burnEntity(e, c.by); }
 
   // fire emitters (capped, oldest/weakest recycled): flames + smoke column + glow, slow spread over flammable cells, burn-through of building cells
