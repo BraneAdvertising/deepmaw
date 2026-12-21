@@ -40,7 +40,7 @@ export class Destruction {
     const fx = game.fx; this.mobile = !!(fx && fx.mobile); this.maxFires = this.mobile ? 12 : 26;
     if (fx) fx.onImpact = (x, y, z, r, by) => this.chunkImpact(x, y, z, r, by);
     this._qEx = (e) => this.exQuery(e); this._qCr = (e) => this.crushQuery(e); this._qBu = (e) => this.burnQuery(e);
-    if (fx && fx.env && fx.env.reset) fx.env.reset();   // a tier swap re-creates Destruction but keeps the FX object: free the old world's blocks / decals / rings / sprouts
+    if (fx && fx.env && fx.env.reset && !fx.carry /* ONE WORLD: a seamless re-base takes them along (Fx.rescale) */) fx.env.reset();   // a tier swap re-creates Destruction but keeps the FX object: free the old world's blocks / decals / rings / sprouts
     for (const key in KINDS) {   // the registry key (k.name is the display name); kinds may override the tables below with their own boom / burn / topple numbers
       const k = KINDS[key]; k._dk = key;
       if (k.boom != null) BOOM[key] = k.boom; if (k.burn != null) BURN[key] = k.burn; if (k.topple != null) TOPPLE[key] = k.topple;

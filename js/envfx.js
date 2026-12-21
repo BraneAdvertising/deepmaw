@@ -137,12 +137,22 @@ export class EnvFX {
     this._m = new THREE.Matrix4(); this._c = new THREE.Color(); this.t = 0;
   }
   setBudget(k) { this.k = k; }
+  clearBlocks() { this.bfn = this.bhi = this.bused = 0; this.blocks.count = 0; this.blocks.instanceMatrix.array.fill(0); this.bdirty = true; }
   // drop everything (a new Destruction takes over, e.g. a tier swap that keeps the FX object): blocks, decals, rings and sprouts of the old world must not linger
   reset() {
-    this.bfn = this.bhi = this.bused = 0; this.blocks.count = 0; this.blocks.instanceMatrix.array.fill(0); this.bdirty = true;
+    this.clearBlocks();
     this.dn = this.dhead = 0; this.decMesh.count = 0; this.dlife.fill(0); this.dheat.fill(0); this.hot = 0;
     this.rl.fill(0); this.ringMesh.count = 0; this._ringDirty = false;
     this.sn = this.shead = 0; this.sprMesh.count = 0; this.sprAlive = 0;
+  }
+
+  /** ---- ONE WORLD ---- every length becomes `K` times what it was, then moves by O: marks on the ground, shock rings and sprouts stay where they are in the picture */
+  rescale(K, O) {
+    const ox = O ? O.x : 0, oy = O ? O.y : 0, oz = O ? O.z : 0, e = this.decMesh.instanceMatrix.array;
+    for (let i = 0; i < this.dn; i++) { const o = i * 16; e[o] *= K; e[o + 2] *= K; e[o + 8] *= K; e[o + 10] *= K; e[o + 12] = e[o + 12] * K + ox; e[o + 13] = e[o + 13] * K + oy; e[o + 14] = e[o + 14] * K + oz; }
+    this.decMesh.instanceMatrix.needsUpdate = true;
+    const L = this.rl; for (let i = 0; i < this.rcap; i++) { const o = i * 12; L[o] = L[o] * K + ox; L[o + 1] = L[o + 1] * K + oy; L[o + 2] = L[o + 2] * K + oz; L[o + 3] *= K; L[o + 4] *= K; }
+    const d = this.sdat; for (let i = 0; i < this.sn; i++) { const o = i * 12; d[o] = d[o] * K + ox; d[o + 1] = d[o + 1] * K + oy; d[o + 2] = d[o + 2] * K + oz; d[o + 3] *= K; }
   }
 
   // ---------------- decals ----------------

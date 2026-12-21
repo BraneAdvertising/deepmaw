@@ -15,6 +15,7 @@ import { KINDS, KIND_LIST } from '../kinds.js';
 import { makeAtlas, makeDetailTexture } from '../textures.js';
 import { RNG, TAU } from '../util.js';
 import { bendable } from '../bend.js';
+import { keepViews } from './kept.js';
 import { LO } from '../model_fx.js';
 
 export const LAYER = 256;   // depth layer resolution per island
@@ -344,21 +345,17 @@ export function homeIsland(world, city) {
 
 /**
  * Move what is left of a live tier-0 world into its island group (called by TierRuntime.swap BEFORE the old world is freed): terrain tiles, the city's ground mesh,
- * every building mesh, and the instance batches of the bigger kinds (trees, vehicles, ships) frozen as they are. Nothing is rebuilt, so the picture does not change.
+ * every building mesh, and the bigger kinds (trees, vehicles, ships) frozen as they are, still drawn as the visible set of the city (kept.js). Nothing is rebuilt, so the picture does not change.
  * minSize: kinds smaller than this (island metres) are too small to see from the new size and are freed with the old world.
  */
-export function retainCity(game, isl, world, city, ents, minSize = 3) {
+export function retainCity(game, isl, world, city, ents, minSize = 1.5) {
   const g = isl.group, det = (isl.detail = new THREE.Group()), take = (o, d) => { if (o.parent) o.parent.remove(o); (d ? det : g).add(o); }; g.add(det);
-  if (world.lodOn && world.setTerrainLod && !LO) world.setTerrainLod(false);   /* phones keep the terrain tiles' LOD as it stands at the swap (the camera is far above the ground from now on) */
   for (const m of world.terrainMeshes || []) take(m);
   if (city.groundMesh) take(city.groundMesh);
   for (const b of city.buildings) for (const m of b.meshes) if (m) { if (b.count > 0 && m.visible) { take(m, true); if (isl.bldSh) m.castShadow = false; } }
-  // phones: the entities were culled by their size on screen before the swap (js/entities.js cull, game.entPx); a kind too small to pass that test even straight under
-  // the camera was not drawn, so it is not kept either (the picture does not change at the swap, and the city's thousands of cars and lamps are not drawn from now on)
-  if (LO && ents && ents.view && game && game.camera && game.entPx > 0 && game.H > 0) { const c = game.camera, f = (game.H * 0.5) / Math.tan((c.fov * Math.PI) / 360); minSize = Math.max(minSize, (game.entPx * 0.8 * Math.max(0, c.position.y)) / f); isl.keptMin = minSize; }   /* 0.8 h: the nearest view depth of the ground (>= h cos(fov / 2)) */
-  let kept = 0;
-  for (const k of KIND_LIST) {
-    const b = k.batch; if (!b) continue; if (k.tier || !b.list.length || k.size < minSize || k.furn || k.group === 'person' || k.name === 'rubble' || FLY[k.ai] || (LO && k.sea)) continue;   /* phones: the sea life is not frozen into the island (the next sea has its own) */
+  const want = (k) => !(k.tier || k.size < minSize || k.furn || k.group === 'person' || k.name === 'rubble' || FLY[k.ai]), pr = keepViews(ents, world, det, want); let kept = pr.kinds.length;
+  for (const k of KIND_LIST) {   // quality levels without visible sets draw the full lists, before the swap and after it
+    const b = k.batch; if (!b || !b.list.length || !want(k)) continue;
     const m = b.mesh; m.count = b.list.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.visible = true; take(m, true); kept++;
     if (ents && ents.view && ents.entShadow === false) m.castShadow = false;   /* the batch casts as its view set did before the swap (phones: entities cast no shadow) */
     if (b.view) { if (b.view.parent) b.view.parent.remove(b.view); b.view.dispose(); b.view = null; }

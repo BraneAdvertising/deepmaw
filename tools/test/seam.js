@@ -14,7 +14,7 @@ const H = require('./h.js');
       await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: true, startR: 3, growth: 1, hero: 'deepmaw', rivals: [{ pal: 'magmaw', diff: 'easy' }], reach: 'cosmos', startTier: 3 }, () => {});
       g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false;
       window.__X = { TS: performance.now() }; g.lastTs = window.__X.TS; g.lastRaf = window.__X.TS; if (g.hzProbe) g.hzProbe.done = true;
-      window.__fr = (n, R) => { const g = window.__dm, P = g.player; for (let k = 0; k < n; k++) { if (R && g.tier === 3 && P.R < R) { P.mass = P.massTarget = window.U.rToMass(R); P.R = R; } P.invuln = 5; window.__X.TS += 33; g.frame(window.__X.TS); } };
+      window.__fr = (n, R) => { const g = window.__dm, P = g.player; for (let k = 0; k < n; k++) { if (R && g.tier === 3 && P.R < R) { P.mass = P.massTarget = window.U.rToMass(R); P.R = R; } P.invuln = 5; /* the rival grows along: forced growth alone leaves it 24 times smaller, which ends the match in the swap frame ("You outgrew every rival"), and the end screen then came sooner or later by the speed of the machine */ for (const m of g.monsters) if (m !== P && g.tier === 3 && m.R < 0.5 * P.R) { m.R = 0.5 * P.R; m.mass = m.massTarget = window.U.rToMass(m.R); m.invuln = 5; } window.__X.TS += 33; g.frame(window.__X.TS); } };
     });
     // the pregen of the solar system (sliced, as in a real game: its warm stage compiles the carried materials)
     let w = 0; for (; w < 400; w++) if (await pg.evaluate(() => { const g = window.__dm; if (g.scale.pre && g.scale.pre.done) return true; window.__fr(10, 3.3); return false; })) break;
@@ -44,8 +44,8 @@ const H = require('./h.js');
       if (post.dProgs > 0) fail(`${post.dProgs} shader programs linked in the swap frame`);
     }
     for (let i = 0; i < 6; i++) await pg.evaluate(() => window.__fr(10));
-    const st = await pg.evaluate(() => ({ tier: window.__dm.tier, st: window.__dm.state }));
-    if (st.tier !== 4 || st.st !== 'play') fail('after the swap: ' + JSON.stringify(st));
+    const st = await pg.evaluate(() => ({ tier: window.__dm.tier, st: window.__dm.state, ended: !!window.__dm.ended, rival: +(Math.max(0, ...window.__dm.monsters.filter((m) => m !== window.__dm.player && m.alive).map((m) => m.R / window.__dm.player.R))).toFixed(2) }));
+    console.log('after', JSON.stringify(st)); if (st.tier !== 4 || st.st !== 'play' || st.ended) fail('after the swap: ' + JSON.stringify(st));
     console.log(ok ? 'PASS seam' : 'FAIL seam');
   } catch (e) { console.log('FAIL', e.message.slice(0, 1500)); }
   finally { console.log('errs', JSON.stringify(t.errs.slice(0, 12))); await t.stop(); }

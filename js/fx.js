@@ -68,7 +68,7 @@ export class FX {
     this.dcap = this.mobile ? 1300 : 2600; const g = new THREE.BoxGeometry(1, 1, 1);
     this.debrisMesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.05 }), this.dcap); this.debrisMesh.count = 0; this.debrisMesh.frustumCulled = false; this.debrisMesh.castShadow = !this.mobile;
     this.debrisMesh.setColorAt(0, new THREE.Color(1, 1, 1)); this.group.add(this.debrisMesh);
-    this.dn = 0; this.dd = new Float32Array(this.dcap * DS); this.dcol = new Float32Array(this.dcap * 3); this.dstr = new Float32Array(this.dcap * 3); this.dto = new Array(this.dcap).fill(null); this.dby = new Array(this.dcap).fill(null);
+    this.dn = 0; this.dd = new Float32Array(this.dcap * DS); this.dcol = new Float32Array(this.dcap * 3); this.dstr = new Float32Array(this.dcap * 3); this.dg = new Float32Array(this.dcap).fill(24); /* gravity of each piece, units/s^2 */ this.dto = new Array(this.dcap).fill(null); this.dby = new Array(this.dcap).fill(null);
     this.onImpact = null; // (x, y, z, radius, culprit) -> void, set by Destruction: thrown chunks that land
     this.shake = 0; this.shakeT = 0; this.world = null; this.city = null;
     this.env = new EnvFX(this.group, { mobile: this.mobile, k: this.k }); this.marks = new Marks(this.group, { mobile: this.mobile });
@@ -78,6 +78,18 @@ export class FX {
   // compatibility with the old array: callers read the count, and a tier swap clears it (`fx.debris.length = 0`)
   get debris() { if (!this._dbgView) { const f = this; this._dbgView = { get length() { return f.dn; }, set length(v) { if (v < f.dn) f.clearDebris(v | 0); } }; } return this._dbgView; }
   clearDebris(keep = 0) { for (let i = keep; i < this.dn; i++) { this.dto[i] = null; this.dby[i] = null; } this.dn = Math.max(0, keep); this.debrisMesh.count = this.dn; }
+  /** ---- ONE WORLD ---- the live world is re-based (TierRuntime.swapSeam): every length becomes K times what it was, then moves by O. Nothing in the air or on the ground may vanish.
+   *  The big chunks that were toppling belong to the old world's Destruction, which is gone: what is left of them falls as loose pieces from where it was. */
+  rescale(K, O) {
+    const ox = O ? O.x : 0, oy = O ? O.y : 0, oz = O ? O.z : 0;
+    const B = this.env.blocks, bm = B.instanceMatrix.array, bc = B.instanceColor.array;
+    for (let i = 0; i < B.count; i++) { const o = i * 16, sx = Math.hypot(bm[o], bm[o + 1], bm[o + 2]); if (!(sx > 0)) continue; const n = this.dn; this.addDebris(bm[o + 12], bm[o + 13], bm[o + 14], sx, 0xffffff, { vx: this.rnd() * 2, vy: 0, vz: this.rnd() * 2, life: 3 + Math.random() * 2, stretch: [1, Math.hypot(bm[o + 4], bm[o + 5], bm[o + 6]) / sx, Math.hypot(bm[o + 8], bm[o + 9], bm[o + 10]) / sx] }); if (this.dn === n) break; this.dcol.set(bc.subarray(i * 3, i * 3 + 3), n * 3); }
+    this.env.clearBlocks();
+    for (const p of [this.norm, this.add, this.sm]) { for (const a of [p.pos, p.vel, p.size, p.s0, p.s1, p.g]) if (a) for (let i = 0; i < a.length; i++) a[i] *= K; if (O) { const a = p.pos; for (let i = 0; i + 2 < a.length; i += 3) { a[i] += ox; a[i + 1] += oy; a[i + 2] += oz; } } for (const a of [p.pa, p.sa]) if (a) a.needsUpdate = true; }
+    const d = this.dd; for (let i = 0; i < this.dn; i++) { const b = i * DS; for (const j of [X, SX0]) { d[b + j] = d[b + j] * K + ox; d[b + j + 1] = d[b + j + 1] * K + oy; d[b + j + 2] = d[b + j + 2] * K + oz; } d[b + VX] *= K; d[b + VY] *= K; d[b + VZ] *= K; d[b + SZ] *= K; if (d[b + IMP] > 0) d[b + IMP] *= K; this.dg[i] *= K; }
+    for (const s of this.marks.arcs) { s.mesh.position.multiplyScalar(K); if (O) s.mesh.position.add(O); s.mesh.scale.multiplyScalar(K); }
+    this.env.rescale(K, O);
+  }
   setScale(h, fov) { const s = (h * 0.5) / Math.tan((fov * Math.PI) / 360); this.norm.mat.uniforms.uScale.value = s; this.add.mat.uniforms.uScale.value = s; this.sm.mat.uniforms.uScale.value = s; }
   setBudget(k) { this.k = k; this.env.setBudget(k); }
   addShake(a) { this.shake = Math.min(1.6, Math.max(this.shake, a)); }
@@ -196,10 +208,10 @@ export class FX {
     d[b + RX] = Math.random() * 6; d[b + RY] = Math.random() * 6; d[b + RZ] = Math.random() * 6; d[b + WX] = this.rnd() * 4; d[b + WY] = this.rnd() * 4; d[b + WZ] = this.rnd() * 4;
     d[b + SZ] = size; d[b + LF] = o.life ?? 5 + Math.random() * 4; d[b + HT] = 0; d[b + HD] = o.dur || 0.5; d[b + SX0] = x; d[b + SY0] = y; d[b + SZ0] = z; d[b + IMP] = o.imp || 0;
     this.dcol[i * 3] = _tc.r; this.dcol[i * 3 + 1] = _tc.g; this.dcol[i * 3 + 2] = _tc.b; const st = o.stretch; this.dstr[i * 3] = st ? st[0] : 1; this.dstr[i * 3 + 1] = st ? st[1] : 1; this.dstr[i * 3 + 2] = st ? st[2] : 1;
-    this.dto[i] = o.to || null; this.dby[i] = o.by || null;
+    this.dto[i] = o.to || null; this.dby[i] = o.by || null; this.dg[i] = 24;
   }
   killDebris(i) {
-    const l = --this.dn; if (i !== l) { const d = this.dd; d.copyWithin(i * DS, l * DS, l * DS + DS); this.dcol[i * 3] = this.dcol[l * 3]; this.dcol[i * 3 + 1] = this.dcol[l * 3 + 1]; this.dcol[i * 3 + 2] = this.dcol[l * 3 + 2]; this.dstr[i * 3] = this.dstr[l * 3]; this.dstr[i * 3 + 1] = this.dstr[l * 3 + 1]; this.dstr[i * 3 + 2] = this.dstr[l * 3 + 2]; this.dto[i] = this.dto[l]; this.dby[i] = this.dby[l]; }
+    const l = --this.dn; if (i !== l) { const d = this.dd; d.copyWithin(i * DS, l * DS, l * DS + DS); this.dcol[i * 3] = this.dcol[l * 3]; this.dcol[i * 3 + 1] = this.dcol[l * 3 + 1]; this.dcol[i * 3 + 2] = this.dcol[l * 3 + 2]; this.dstr[i * 3] = this.dstr[l * 3]; this.dstr[i * 3 + 1] = this.dstr[l * 3 + 1]; this.dstr[i * 3 + 2] = this.dstr[l * 3 + 2]; this.dto[i] = this.dto[l]; this.dby[i] = this.dby[l]; this.dg[i] = this.dg[l]; }
     this.dto[l] = null; this.dby[l] = null;
   }
   update(dt, world, city, groundFn) {
@@ -213,11 +225,11 @@ export class FX {
         d[b + RX] += d[b + WX] * dt * 3; d[b + RY] += d[b + WY] * dt * 3; if (u >= 1) { this.killDebris(i); continue; }
       } else {
         if (d[b + IMP] < 0) { if (d[b + LF] <= 0) this.killDebris(i); continue; }   // a husk: stays put
-        d[b + VY] -= 24 * dt; d[b + X] += d[b + VX] * dt; d[b + Y] += d[b + VY] * dt; d[b + Z] += d[b + VZ] * dt; d[b + RX] += d[b + WX] * dt; d[b + RY] += d[b + WY] * dt; d[b + RZ] += d[b + WZ] * dt;
+        const G = this.dg[i]; d[b + VY] -= G * dt; d[b + X] += d[b + VX] * dt; d[b + Y] += d[b + VY] * dt; d[b + Z] += d[b + VZ] * dt; d[b + RX] += d[b + WX] * dt; d[b + RY] += d[b + WY] * dt; d[b + RZ] += d[b + WZ] * dt;
         const g = groundFn(d[b + X], d[b + Z]) + d[b + SZ] * 0.4;
         if (d[b + Y] < g) {
           if (d[b + IMP] > 0) { if (this.onImpact) this.onImpact(d[b + X], g, d[b + Z], d[b + IMP], this.dby[i]); this.killDebris(i); continue; }
-          d[b + Y] = g; if (d[b + VY] < -3) { d[b + VY] *= -0.3; d[b + VX] *= 0.6; d[b + VZ] *= 0.6; d[b + WX] *= 0.5; d[b + WY] *= 0.5; d[b + WZ] *= 0.5; } else { d[b + VY] = 0; d[b + VX] *= 0.8; d[b + VZ] *= 0.8; d[b + WX] *= 0.7; d[b + WY] *= 0.7; d[b + WZ] *= 0.7; }
+          d[b + Y] = g; if (d[b + VY] < -0.125 * G) { d[b + VY] *= -0.3; d[b + VX] *= 0.6; d[b + VZ] *= 0.6; d[b + WX] *= 0.5; d[b + WY] *= 0.5; d[b + WZ] *= 0.5; } else { d[b + VY] = 0; d[b + VX] *= 0.8; d[b + VZ] *= 0.8; d[b + WX] *= 0.7; d[b + WY] *= 0.7; d[b + WZ] *= 0.7; }
         }
         if (d[b + LF] <= 0) { this.killDebris(i); continue; }
       }

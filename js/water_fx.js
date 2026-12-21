@@ -19,21 +19,25 @@ import { Spray, DROP, MIST, FOAM, BUB, SHEET, CROWN, RING } from './water_spray.
 
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-9))); return t * t * (3 - 2 * t); };
 
+const CITY_BED = 55;   // depth of the open sea of the island world, in city metres (js/tiers/isles_world.js sea0)
+/** the footprint rule (see wadeFloor); D: depth of the open sea */
+function byFootprint(world, g, R, x, z, D) {
+  const o = 0.6 * R; if (!(D > 0)) return g;
+  let u = 0; for (let i = 0; i < 5; i++) { const h = i === 0 ? world.heightAt(x, z) : world.heightAt(x + (i === 1 ? o : i === 2 ? -o : 0), z + (i === 3 ? o : i === 4 ? -o : 0)); u += h >= SEA ? 0 : Math.min(1, (SEA - h) / D); }
+  u *= 0.2; if (u <= 0) return g;
+  return Math.max(g, SEA) * (1 - u) + SEA * u - R * (0.30 * sm(0, 0.25, u) + 0.42 * sm(0.25, 0.9, u));
+}
 /** y of the feet of a monster of radius R over ground height g. Dry land: the ground. Water: shin-deep as soon as the bed is under the surface, hip-deep (0.72 R,
  *  the old open-water depth) where the sea is deep for its size.
  *  A sea world (world.sea0: islands on a nominal bed that is centimetres deep at a titan's scale) has no meaningful depth, so there the rule is by FOOTPRINT: the share of
  *  the body's footprint that is over open sea decides how deep it stands. Open sea = hip-deep at any size; an island smaller than the monster does not lift it out
  *  (it wades through); an island bigger than it is climbed, rising gradually across the shore. */
 export function wadeFloor(world, g, R, x, z) {
-  if (world && world.sea0 !== undefined && x !== undefined) {
-    const D = SEA - world.sea0, o = 0.6 * R; if (!(D > 0)) return g;
-    let u = 0; for (let i = 0; i < 5; i++) { const h = i === 0 ? world.heightAt(x, z) : world.heightAt(x + (i === 1 ? o : i === 2 ? -o : 0), z + (i === 3 ? o : i === 4 ? -o : 0)); u += h >= SEA ? 0 : Math.min(1, (SEA - h) / D); }
-    u *= 0.2; if (u <= 0) return g;
-    return Math.max(g, SEA) * (1 - u) + SEA * u - R * (0.30 * sm(0, 0.25, u) + 0.42 * sm(0.25, 0.9, u));
-  }
-  if (g >= SEA) return g;
-  const d = SEA - g;
-  return SEA - R * (0.30 * sm(0, 0.06 * R, d) + 0.42 * sm(0.06 * R, 0.6 * R, d));
+  if (world && world.sea0 !== undefined && x !== undefined) return byFootprint(world, g, R, x, z, SEA - world.sea0);
+  const d = SEA - g, y0 = d <= 0 ? g : SEA - R * (0.30 * sm(0, 0.06 * R, d) + 0.42 * sm(0.06 * R, 0.6 * R, d));
+  // the city's sea becomes a sea world when the hero reaches R 120: its rule comes in on the way there, or every body near the shore would drop by a third of its height in one frame
+  const k = x !== undefined && world && world.wadeK || 0; if (k <= 0) return y0;   // wadeK: by the HERO's size, it is the hero who changes the world for everyone (js/world.js updateWaterScale)
+  return y0 + (byFootprint(world, g, R, x, z, CITY_BED) - y0) * k;
 }
 
 const VERT = `attribute float aSize; attribute vec4 aCol; varying vec4 vCol; uniform float uPx;
@@ -54,11 +58,11 @@ export class WaterFX {
     this.nMon = lite ? WMON_LITE : WMON; this.nRip = lite ? WRIP_LITE : WRIP; this.rip = 0; this.ripUsed = 0; this.mem = new Map(); this.st = new Map(); this.recent = []; this.worldRef = null; this.tint = new THREE.Color(0xeaf6ff); this._sort = []; this.stat = { splash: 0, breach: 0, crash: 0, dive: 0, emerge: 0, bubbles: 0, foam: 0, merged: 0 };
   }
   /** live units per real metre in this world */
-  uM() { const w = this.g.world; return (w && w.unit) || UNIT.u || 1; }
+  uM() { const w = this.g.world, c = this.sp.conv; return ((w && w.unit) || UNIT.u || 1) / (c ? c.K : 1); }
   /** gravity for spray thrown h units up by something of size S: real gravity for small things, growing slower than size so big splashes are slow and heavy; at most ~3.2 s to the top */
   grav(S, h) { const u = this.uM(), Sm = Math.max(0.05, S / u); return Math.max(9.8 * u * Math.max(1, Math.pow(Sm / 2, 0.35)), (2 * h) / 10.2); }
   /** a ring spreading from (x, z); size = radius of what touched the water */
-  ripple(x, z, size) { const U = this.U; if (!U || !(size > 0)) return; const a = U.uRip.value, i = this.rip * 4; a[i] = x; a[i + 1] = z; a[i + 2] = U.uTime.value; a[i + 3] = size; this.rip = (this.rip + 1) % this.nRip; this.ripUsed = Math.min(this.nRip, this.ripUsed + 1); U.uRipN.value = this.ripUsed; }
+  ripple(x, z, size) { const U = this.U, c = this.sp.conv; if (!U || !(size > 0)) return; if (c) { x = x * c.K + c.x; z = z * c.K + c.z; size *= c.K; } const a = U.uRip.value, i = this.rip * 4; a[i] = x; a[i + 1] = z; a[i + 2] = U.uTime.value; a[i + 3] = size; this.rip = (this.rip + 1) % this.nRip; this.ripUsed = Math.min(this.nRip, this.ripUsed + 1); U.uRipN.value = this.ripUsed; }
   /** the old single-particle call (bubbles from js/swim.js, the dive view): negative gravity = a bubble, else a drop. size = old point diameter */
   spawn(x, y, z, vx, vy, vz, size, life, grav, grow, alpha) {
     if (grav < 0 || y < SEA - size) this.sp.add(BUB, x, y, z, vx, vy, vz, size * 0.55, size * 0.7, life, grav, 0.4, Math.min(1, alpha * 1.6));
@@ -168,6 +172,16 @@ export class WaterFX {
   crash(m, speed) { const R = m.R, x = m.x, z = m.z; this.stat.crash++; this.splashAt(x, SEA, z, R * 1.25, Math.min(2.5, Math.max(0.7, speed / (2 * R)))); const sp = this.sp; this.ripple(x, z, R * 2); sp.later(0.45, () => this.ripple(x, z, R * 3.1)); sp.later(1.0, () => this.ripple(x, z, R * 4.4)); this.foam(x, z, R * 1.6, 12, 0.85); }
   state(m) { let o = this.st.get(m); if (!o) { o = { y: m.y, vy: 0, head: m.y + 1.35 * m.R, sub: !!m.subm, cdB: m.cd ? m.cd.bite : 0, roar: false, br: null, brT: -9, hU: false, sheetT: 0, sheetK: 1, bubT: 0, foamT: 0, bowT: 0, brthT: 0 }; this.st.set(m, o); } return o; }
   clear() { const U = this.U; this.ripUsed = this.rip = 0; if (U) { U.uRipN.value = 0; U.uMonN.value = 0; U.uRip.value.fill(0); } this.sp.clear(); this.live = 0; this.mem.clear(); this.st.clear(); this.recent.length = 0; }
+  /** ---- ONE WORLD ---- the sea the hero stands in becomes the sea of world `nw`, every length K times what it was, then moved by O (TierRuntime.swapSeam): rings, foam, spray and what is known
+   *  about each body go along instead of being cleared */
+  rescale(K, O, nw) {
+    const U = this.U, N = nw && nw.waterMat && nw.waterMat.uniforms; if (!U || !N || !N.uMon || !N.uRip) return; const ox = O ? O.x : 0, oy = O ? O.y : 0, oz = O ? O.z : 0;
+    const a = U.uRip.value, b = N.uRip.value; for (let i = 0; i < a.length; i += 4) { b[i] = a[i] * K + ox; b[i + 1] = a[i + 1] * K + oz; b[i + 2] = a[i + 2]; b[i + 3] = a[i + 3] * K; } N.uRipN.value = U.uRipN.value; U.uRipN.value = U.uMonN.value = 0;
+    for (const o of this.mem.values()) { o.x = o.x * K + ox; o.z = o.z * K + oz; o.y = o.y * K + oy; }
+    for (const o of this.st.values()) { o.y = o.y * K + oy; o.head = o.head * K + oy; o.vy *= K; }
+    for (const o of this.recent) { o.x = o.x * K + ox; o.z = o.z * K + oz; o.S *= K; }
+    this.sp.rescale(K, ox, oy, oz); this.U = N; this.worldRef = nw;
+  }
 
   update(dt) {
     const g = this.g, w = g.world, mat = w && w.waterMat;

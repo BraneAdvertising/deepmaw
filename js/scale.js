@@ -372,7 +372,8 @@ export class TierRuntime {
     const ents = pack.ents; if (ents && ents.view) {
       const c = this.pvCam || (this.pvCam = new THREE.PerspectiveCamera()), cam = g.camera; c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near * K; c.far = cam.far * K; c.updateProjectionMatrix();
       c.position.copy(cam.position).multiplyScalar(K); if (S.off) c.position.add(S.off); c.quaternion.copy(cam.quaternion); c.updateMatrixWorld(true);
-      ents.cull(c, (S.far ? S.far(g) : (ow.fogFar || 40000)) * K, g.entPx, (g.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), null, kindsOfTier(pack.id));
+      /* small things of the next world come in one by one while the hero grows: in the city the smallest drawn size is up to 3 times the base (Game.cityPx), after the swap it is the base */ const b = g.entPxBase ?? g.Q.entPx, px = g.tier ? g.entPx : lerp(g.entPx, b, smoothstep(0.5, 0.95, P.R / this.def.rAsc));
+      ents.cull(c, (S.far ? S.far(g) : (ow.fogFar || 40000)) * K, px, (g.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), null, kindsOfTier(pack.id));
     }
   }
   /** take the preview apart: the pack's groups go back under the pack (dispose: a cancelled pregen frees them with the rest) */
@@ -396,16 +397,16 @@ export class TierRuntime {
     for (const k of ['wLv', 'wLvPrev', 'wUn', 'wUnPrev', 'wMix']) if (ow[k] !== undefined) nw[k] = ow[k];
     if (ow.wSq !== undefined) { nw.wSq = ow.wSq * K; nw.wU = ow.wU * K; } if (ow._sLog !== undefined) nw._sLog = ow._sLog + Math.log(K);
     // 3. containers
+    const pm = g.projMesh; g.projMesh = null;   // the shell mesh belongs to no world: freeing it here made the next frame link its program again
     this.dropOld({ ents: g.ents, world: ow });
     for (const m of kept.mats) delete m.userData.keep; for (const t of kept.texs) if (t.userData._kept) { delete t.userData._kept; delete t.userData.shared; }
-    activateTierKinds(to); nw.attach(g.scene); g.scene.add(pack.grp); this.adopt(pack);
+    activateTierKinds(to); nw.attach(g.scene); g.scene.add(pack.grp); g.fx.carry = true; try { this.adopt(pack); } finally { g.fx.carry = false; } if (pm) { g.projMesh = pm; pm.count = 0; }
     if (S.after) S.after(g, pack);
     // 4. every monster: same place, same pose, same relative size
     for (const m of g.monsters) this.rescaleOne(m, K, B, O, S, g);
     for (const m of g.monsters) { m.leftBehind = !g.net && m !== P && m.alive && m.R < 0.2 * P.R; if (g.net && m !== P && m.alive) this.netCatchUp(m, P, B); }   /* ONLINE: two players, nobody is left behind (see netCatchUp) */
-    // 5. particles and camera
-    const fx = g.fx; for (const p of [fx.norm, fx.add, fx.sm]) if (p && p.pos) { for (const a of [p.pos, p.vel, p.size, p.s0, p.s1, p.g]) if (a) for (let i = 0; i < a.length; i++) a[i] *= K; if (O && p.pos) { const a = p.pos; for (let i = 0; i + 2 < a.length; i += 3) { a[i] += O.x; a[i + 1] += O.y; a[i + 2] += O.z; } } for (const a of [p.pa, p.sa]) if (a) a.needsUpdate = true; }
-    if (fx.debris) fx.debris.length = 0; if (fx.debrisMesh) fx.debrisMesh.count = 0;
+    // 5. particles, debris, marks on the ground, rings and spray on the sea; then the camera
+    g.fx.rescale(K, O); if (g.waterfx) g.waterfx.rescale(K, O, nw);
     g.camTarget.multiplyScalar(K); if (g.camCur) g.camCur.multiplyScalar(K); g.camDist *= K; if (g._armDd !== undefined) g._armDd *= K; g.camera.position.multiplyScalar(K); g.zoomK = 1;
     if (O) { g.camTarget.add(O); if (g.camCur) g.camCur.add(O); g.camera.position.add(O); }
     if (S.settled) S.settled(g, pack);
@@ -431,6 +432,7 @@ export class TierRuntime {
     if (S && S.place) S.place(g, m);   // (in the old numbers: a seam may move a monster first, e.g. off the far side of a globe)
     m.x *= K; m.z *= K; m.y *= K; m.groundY *= K; m.vx *= K; m.vz *= K; m.vy *= K; m.kx *= K; m.kz *= K; if (m.startPos) { m.startPos.x *= K; m.startPos.z *= K; }
     if (O) { m.x += O.x; m.z += O.z; m.y += O.y; m.groundY += O.y; if (m.startPos) { m.startPos.x += O.x; m.startPos.z += O.z; } }
+    { const w = m.swim; if (w) { for (const k of ['vyS', 'vMaxL', 'heave', 'bobV', 'hi', 'lo', 'G', 'netY']) if (typeof w[k] === 'number') w[k] *= K; if (w.br) { w.br.G *= K; w.br.v0 *= K; } } }   // a swimmer's own speeds and heights: left in the old unit, a sink rate of a few cm/s became a plunge of a third of the body
     m.toy = null; m.lastTier = m.tierOf(m.R); m._prevR = m.R; m._lodFar = false; m.eatBudget = 0; m.updateMouth(); m.applyTransform();
     if (m.brain) { const b = m.brain; b.goal = null; b.goalT = 0; b.tgt = null; b.rival = null; if (b.bl) b.bl.clear(); b.arriveT = 0; b.eligTier = -99; b.elig = []; b.stuckT = 0; b.lastPos = { x: m.x, z: m.z }; b.unT = 0; b.catchT = 0; }
   }

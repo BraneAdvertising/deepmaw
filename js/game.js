@@ -41,6 +41,7 @@ import { swallowAnim, swallowTick } from './eatfx.js';
 import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
+import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
 import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView } from './indoor.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
@@ -713,7 +714,7 @@ export class Game {
   prepareView(dt) {
     const Q = this.Q, cam = this.camera, cp = cam.position;
     /* a giant hero sees the whole city at once (about 2,100 draw calls and 5.7 M triangles a frame at 200 m, measured): props that are specks on screen leave the visible set earlier (x1 at R 25 to x3 from R 75), and only the buildings round the hero cast shadows (R 60 on, R 52 off) */
-    { const R = this.player ? this.player.R : 0, b = this.entPxBase ?? Q.entPx; this.entPx = b > 0 ? Math.min(Math.max(12, b), b * clamp(R / 25, 1, 3)) : b; const big = this.bigHero ? R > 52 : R >= 60; if (big !== !!this.bigHero) { this.bigHero = big; if (this.city) this.setBldShadow(this.bldShadowMode()); } }
+    { const R = this.player ? this.player.R : 0, b = this.entPxBase ?? Q.entPx; /* ONE WORLD: the size of a city metre is not the size of a unit of the bigger worlds, hence the tier test (their own kinds are few and big) */ this.entPx = this.tier ? b : this.cityPx(R); const big = this.bigHero ? R > 52 : R >= 60; if (big !== !!this.bigHero) { this.bigHero = big; if (this.city) this.setBldShadow(this.bldShadowMode()); } }
     if (Q.fpsCap) {                                // monster attachment LOD (eyes, teeth, claws, plates, horns, species features): rivals beyond 6R + 25 m, or all rivals at governor level >= 1
       for (const m of this.monsters) {
         const md = m.model; if (!md || !md.setAttachLod) continue; if (m.isPlayer) { md.setAttachLod(this.playerAlways); continue; }
@@ -723,11 +724,14 @@ export class Game {
     }
     if (this.ents && this.ents.view && this.world) { const kp = this._keep || (this._keep = { x: 0, z: 0, r: 0 }), tg = this.world.sun.target.position; kp.x = tg.x; kp.z = tg.z; kp.r = this.Q.entKeep ? Math.min(this.world.shadowS || 47, this.Q.entKeep) : 0;   // ---- CITY ---- entities near the shadow focus keep casting when off screen
       this.ents.cull(cam, this.world.fogFar || 40000, this.entPx, (this.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), kp.r > 0 ? kp : null); }
+    if (this.world && this.world.isles) cullKept(this, this.world.isles);
     if (this.city && this.city.shadowMode === 'near' && this.world) {
       this._shT = (this._shT || 0) - dt; if (this._shT <= 0) { this._shT = 0.25; const t = this.world.sun.target.position; this.city.updateShadowCasters(t.x, t.z, this.world.shadowS || 47, this.bigHero && !Q.fpsCap ? 0.45 : 0.6); }
     }
   }
-  camFar() { const w = this.world; return this.Q.farClip && w && w.fogFar ? Math.max(300, w.fogFar) : 40000; }
+  /** smallest thing on screen (CSS px) that a city still draws for a hero of R city metres; the home island of the sea world goes on with it (js/tiers/kept.js) */
+  cityPx(R) { const b = this.entPxBase ?? this.Q.entPx; return b > 0 ? Math.min(Math.max(12, b), b * clamp(R / 25, 1, 3)) : b; }
+  camFar() { const w = this.world, sc = this.scale, S = sc && sc.pv && sc.pre && sc.pre.pack && sc.pre.pack.seam; /* while the next world is shown behind this one: at least as far as that world will see from its first frame (300 of its units), or its far things appear all at once at the swap */ return this.Q.farClip && w && w.fogFar ? Math.max(S && S.K > 0 ? 300 / S.K : 300, w.fogFar) : 40000; }
 
   // ------------------------------------------------------------------
   // performance: governor, display refresh, frame cap, context loss. API for UI / tests:

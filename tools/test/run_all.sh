@@ -17,6 +17,7 @@ run nuke    node nuke.js
 run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
 run seam    node seam.js
+run seam_city node seam_city.js
 run swim    node swim.js
 run dive    node dive.js
 run breach  node breach.js
