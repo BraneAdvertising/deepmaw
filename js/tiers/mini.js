@@ -119,14 +119,17 @@ function skirtOf(pos, nor, col, uv, M, inc) {
   const B = new Float32Array(n * 2); for (let k = 0; k < n; k++) { B[k * 2] = pos[verts[k] * 3]; B[k * 2 + 1] = pos[verts[k] * 3 + 2]; }
   for (let it = 0; it < 12; it++) { const S = B.slice(); for (let k = 0; k < n; k++) { const L = nb[k]; if (!L.length) continue; let sx = 0, sz = 0; for (const j of L) { sx += S[j * 2]; sz += S[j * 2 + 1]; } B[k * 2] = 0.5 * S[k * 2] + (0.5 * sx) / L.length; B[k * 2 + 1] = 0.5 * S[k * 2 + 1] + (0.5 * sz) / L.length; } }
   const T = nV + n * K, P2 = new Float32Array(T * 3), N2 = new Float32Array(T * 3), C2 = new Float32Array(T * 3), U2 = new Float32Array(T * 2); P2.set(pos); N2.set(nor); C2.set(col); U2.set(uv);
-  let r2 = 0; const c = new THREE.Color();
+  let r2 = 0; const c = new THREE.Color(), U = new Uint8Array(T * 3), u8 = (j) => { U[j * 3] = Math.min(255, c.r * 255 + 0.5); U[j * 3 + 1] = Math.min(255, c.g * 255 + 0.5); U[j * 3 + 2] = Math.min(255, c.b * 255 + 0.5); };
+  // the colours seen from under the water (IslesWorld.skirt swaps them in): the island's own sea bed runs from the wet sand at the waterline into the sand of the sea-life floor
+  // within 1.5 m of depth, so its top has no band of the teal sea-bed colour of terrainColor between the beach and the flank
+  for (let v = 0; v < nV; v++) { const h = pos[v * 3 + 1]; c.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]); if (h < -0.05) c.lerp(bedColor(-h, 1 - nor[v * 3 + 1], SK_A), THREE.MathUtils.smoothstep(-h, 0.05, 1.5)); u8(v); }
   for (let k = 0; k < n; k++) {
     const v = verts[k], y = Math.min(pos[v * 3 + 1], -18), dx = D[k * 2], dz = D[k * 2 + 1];
     for (let r = 0; r < K; r++) {
       const s = SK_DS[r], j = nV + k * K + r, w = r ? 1 : 0.6, x = pos[v * 3] + (B[k * 2] - pos[v * 3]) * w, z = pos[v * 3 + 2] + (B[k * 2 + 1] - pos[v * 3 + 2]) * w;
       const m = 0.06 + 0.0024 * s, nl = Math.hypot(dx * m, 1, dz * m), px = x + dx * s, py = r === K - 1 ? Math.min(-12000, y - (0.06 * s + 0.0012 * s * s)) : y - (0.06 * s + 0.0012 * s * s), pz = z + dz * s;   /* m: the slope there; under the water the flank is drawn with the sea-life floor material (IslesWorld.skirts), lit by its own depth like the bed */
       P2[j * 3] = px; P2[j * 3 + 1] = py; P2[j * 3 + 2] = pz; N2[j * 3] = (dx * m) / nl; N2[j * 3 + 1] = 1 / nl; N2[j * 3 + 2] = (dz * m) / nl; U2[j * 2] = px / 14; U2[j * 2 + 1] = pz / 14;
-      bedColor(-py, 1 - 1 / nl, c); if (!r) c.lerp(SK_A.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]), 0.4); C2[j * 3] = c.r; C2[j * 3 + 1] = c.g; C2[j * 3 + 2] = c.b;
+      bedColor(-py, 1 - 1 / nl, c); if (!r) c.lerp(SK_A.setRGB(U[v * 3] / 255, U[v * 3 + 1] / 255, U[v * 3 + 2] / 255), 0.4); C2[j * 3] = c.r; C2[j * 3 + 1] = c.g; C2[j * 3 + 2] = c.b; u8(j);
       r2 = Math.max(r2, px * px + py * py + pz * pz);
     }
   }
@@ -138,7 +141,7 @@ function skirtOf(pos, nor, col, uv, M, inc) {
     const flip = -az * by * ox + ax * by * oz < 0;   /* the x and z of (q - p) x (p1 - p) against the rim's outward side (the rim edge is level enough to drop its y) */
     for (let r = 0; r < K; r++) { const a0 = ring(kp, p, r), b0 = ring(kq, q, r), a1 = ring(kp, p, r + 1), b1 = ring(kq, q, r + 1); if (flip) idx.push(a0, a1, b0, b0, a1, b1); else idx.push(a0, b0, a1, b0, b1, a1); }
   }
-  return { pos: P2, nor: N2, col: C2, uv: U2, idx, r: Math.sqrt(r2) * 1.02 };
+  return { pos: P2, nor: N2, col: C2, colU: U, uv: U2, idx, r: Math.sqrt(r2) * 1.02 };
 }
 export function* islandMeshGen(isl, mats, o = {}) {
   const { world: w, city: c } = isl, N = w.N, E = w.E, cs = w.cs, hg = w.hg, S = o.stride || 3, grp = (isl.group = new THREE.Group());
@@ -171,7 +174,7 @@ export function* islandMeshGen(isl, mats, o = {}) {
   isl.land = new THREE.Mesh(tgeo(land), tm); isl.land.receiveShadow = true; grp.add(isl.land);
   isl.under = new THREE.Mesh(tgeo(under, Math.max(E * 1.45, sk.r)), tm); grp.add(isl.under);
   isl.under.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Uint8Array(sk.pos.length / 3 * 4), 4, true));   /* no glow, no sway for the sea-life floor material (IslesWorld.skirts) */
-  isl.under.geometry.userData.nU = nU; isl.under.geometry.setDrawRange(0, nU);   /* the flank is drawn only while the camera is under the water (IslesWorld.skirts) */
+  isl.under.geometry.userData.nU = nU; isl.under.geometry.setDrawRange(0, nU); { const cu = new THREE.BufferAttribute(sk.colU, 3, true); isl.land.geometry.setAttribute('colorB', cu); isl.under.geometry.setAttribute('colorB', cu); }   /* the flank is drawn only while the camera is under the water (IslesWorld.skirts); colorB: the colours from under the water (skirtOf; IslesWorld.skirt swaps them with 'color', both stay on the geometry so dispose frees both) */
   yield;
   // ---- depth layer (half floats, island metres)
   { const L = LAYER, d = (isl.depth = new Uint16Array(L * L)); for (let j = 0; j < L; j++) { const z = -E + (j / (L - 1)) * 2 * E; for (let i = 0; i < L; i++) { const x = -E + (i / (L - 1)) * 2 * E; d[j * L + i] = THREE.DataUtils.toHalfFloat(abyss(w.heightAt(x, z), Math.hypot(x, z), E, isl.wild ? 0.74 : 0.6)); } if ((j & 31) === 31) yield; } }
