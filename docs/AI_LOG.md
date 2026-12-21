@@ -564,3 +564,11 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Tests on merged main: waterfx, breach 39, swim, dive, sealife, smoke, combat 23, mobile PASS, errs [].
 - Beta: 1797848059-79f8. Main still on round 24 (has the canopy bug); promotion awaits the user.
 - Open: tier 2 island shore skirt reads as a floating lens under water; big splash crowns look streaky; sparse roar bubbles; no real-device timings.
+
+## 2026-12-21 Round 25 anim round 3 merge (buoyancy, swim strokes, FERROX thrusters)
+- Goal (user): proper buoyancy at the surface; per-species swim animations (DEEPMAW/SKRITCH body-and-tail with small arms steering, GORMAUL doggy paddle / breaststroke dived, FERROX thrusters instead of strokes).
+- Merged h25/anim d602515 into main (clean, no conflicts). Files: js/swim.js (damped-spring float per species, swell sampled at 5 points), js/kaijuAnim.js (per-species strokes; walk hip roll no longer leaks into swimming), js/ferrox_jets.js (new: thruster pods, rotors, glow, foam/bubbles via game.waterfx), js/game.js (warmJets in warm-up), tools/test/swim_anim.js (new, in run_all.sh), tools/test/breach.js.
+- Helper's tests on its branch: swim_anim 38 PASS; breach 39, swim, dive 71, waterfx, combat 23, smoke PASS; mobile ERRS [].
+- Full run_all.sh on the merge: see the next entry / commit.
+- Screenshot review (scratchpad r25anim/v3): surface wakes and tail S-curves read well; FERROX pods read well close up. GORMAUL dived tilts strongly between frames (frames 6-7 near vertical): cause not checked (may be the test's own climb/dive driving pitch in swim.js), not fixed.
+- Open: GORMAUL dived tilt; FERROX at the surface looks blocky from the side; the crash splash hides the float settle; bob subtle at large sizes. Real devices not verified.
