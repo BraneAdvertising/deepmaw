@@ -37,7 +37,7 @@ const FAM_CAP = LO ? 320 : 1100, PTS = LO ? 700 : 2200;
 const FAM_TRI = LO ? 18000 : 160000, LIFE_TRI = LO ? 60000 : 420000, FAM_W = { kelp: 2.5, grove: 2, grass: 1.5, branch: 1.5, brain: 1.3, bommie: 1.5 };
 
 // ------------------------------------------------------------------------------------------------ shaders
-const U = { uT: { value: 0 }, uUnit: { value: 1 }, uLure: { value: new THREE.Vector4() }, uLureC: { value: new THREE.Color(0, 0, 0) } };
+const U = { uT: { value: 0 }, uUnit: { value: 1 }, uLure: { value: new THREE.Vector4() }, uLureC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(0, 0, 0) } };
 const VH = 'attribute vec4 aFx; uniform float uT; uniform float uUnit; varying float vSlG; varying vec3 vSlW;\n';
 const VB = `
 vSlG = aFx.x; {
@@ -62,13 +62,13 @@ vSlG = aFx.x; {
   vSlW = ( modelMatrix * slP ).xyz;
 }
 `;
-const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; varying float vSlG; varying vec3 vSlW;\n';
+const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; uniform vec3 uAmb; varying float vSlG; varying vec3 vSlW;\n';
 const FOUT = `
 float slD = max( 0.0, ${SEA.toFixed(1)} - vSlW.y ) / uUnit;
 vec3 slAtt = exp( -slD * vec3( 0.0714, 0.0182, 0.0083 ) );
-vec3 slAdd = diffuseColor.rgb * vSlG * 1.5;
+vec3 slAdd = diffuseColor.rgb * ( vSlG * 1.5 + uAmb );
 #ifndef SL_LO
-if ( uLure.w > 0.0 ) { float q = clamp( 1.0 - length( vSlW - uLure.xyz ) / uLure.w, 0.0, 1.0 ); slAdd += diffuseColor.rgb * uLureC * q * q; }
+if ( uLure.w > 0.0 ) { float q = clamp( 1.0 - length( vSlW - uLure.xyz ) / uLure.w, 0.0, 1.0 ); slAdd += diffuseColor.rgb * uLureC * q * q * 2.0; }
 #endif
 #ifndef SL_LO
 if ( slD < 40.0 ) { vec2 cp = vSlW.xz / uUnit * 0.55; float c = sin( cp.x + sin( cp.y * 0.8 + uT * 0.9 ) ) * sin( cp.y * 1.1 + sin( cp.x * 0.7 - uT * 0.7 ) ); slAdd += diffuseColor.rgb * slAtt * pow( max( c, 0.0 ), 3.0 ) * 0.6 * exp( -slD * 0.08 ); }
@@ -229,6 +229,7 @@ export class SeaLife {
     const fog = g.scene.fog, den = fog && fog.density > 0 ? fog.density : 0.001, vis = 2.0 / den;
     const R = Math.max(P.R, 0.02), u = this.u, hM = (g.dispH ? g.dispH(R) : 2.3 * R / u), under = cam.position.y < SEA - 0.01;
     this.R = R; this.hM = hM; this.vis = vis; this.under = under; this.camD = Math.max(0, (SEA - cam.position.y) / u);
+    { const fc = fog && fog.color, k = under && fc ? 1.2 * smoothstep(150, 1000, this.camD) : 0; U.uAmb.value.setRGB(k && fc.r * k, k && fc.g * k, k && fc.b * k); }   /* in the dark the shapes still read against the water: lit a little by the water's own colour (the dive view's fog, js/swim.js) */
     this.Rs = Math.min(vis * (under ? 1.0 : 0.6), 24 * R + 20 * u); this.lvNow = hM < 14 ? 0 : hM < 220 ? 1 : 2;
     this.lure(P, cam);
     this.tickCreatures(dt, P);
