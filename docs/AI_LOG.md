@@ -211,3 +211,32 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Beta: combo (1797746147-46b1), menu (1797747296-3f89), swim (1797749112-b023). Main not promoted.
 - Not verified: anything on real GPUs/phones, sound by ear, a person playing the combo, online diving (dive state is not sent over the network).
 - Open: true dive depth (hold to sink, camera follows down, colour darkens with depth); water colour flat past tens of metres; eaten islands leave underwater cones; #help card still has old wording (dashes, a reference to another game); menu drone and title music not ducked; combo AI check is flaky.
+
+## 2026-12-21: Round 24 deep diving helper (h24/dive)
+- Who: owner's coordinator session with Claude Code (cloud), helper agent
+- Branch / commits: h24/dive (from main c7653b7): e9d5cd3 (sea colour by real depth, eaten island cone), b84416a (deep diving), 820ee07 (online dive state), 4f4f597 (help card), 8ca348a (tests), plus this log entry. Not pushed, not merged, not published.
+- Goal: "build true deep diving with vibrant sea life ranging realistically from corals to deep sea" (this helper: the diving, camera and depth look; sea life is a separate helper).
+- Controls chosen:
+  - Keyboard: C dives; hold C to sink deeper, hold Space to rise; tap C while under to surface. Rising into the surface for 0.3 s also surfaces.
+  - Pad: D-pad down dives (hold to sink, tap to surface), left-stick click toggles, D-pad up or A rises.
+  - Touch: DIVE button (becomes RISE while under: tap surfaces, hold rises) and a new SINK button (hold).
+  - Also: pitching the camera down/up while moving slowly sinks/rises (dead zone around the normal pitch).
+- Changed:
+  - js/swim.js: free swimmers (every monster outside chapter 7) get a real depth between the sea floor (+0.2 R) and a ceiling that keeps the whole model under the surface. The model's true top is measured from its vertices (skinned) near the surface, so spines no longer break the water. Sink/rise speed scales with size. Bites near the surface still lunge; deep down they do not. Body pitches with vertical speed. Hidden as soon as the head is under. Chase camera (freeCam): goes to any depth, arm shortened against sea floor and reef walls (eased release), never in the thin band at the waterline, and for giants the arm swings down so the lens sits at most halfway between the body and the surface (otherwise a 5 km monster at the floor had the lens at 100 m). Depth look by real metres: fog/background colour ramp (turquoise over shallow sand, blue to 200 m, twilight to 1000 m, near-black below), light dimmed by depth (ambient and environment), a local sea floor mesh coloured by depth with caustics near the surface only, marine snow below 12 m, light shafts in daylight above 240 m, Snell's window on the underside of the surface. Sound: low-pass and gain through the existing underwater bus. Shared materials are singletons, compiled at warmup (warmUnder).
+  - js/game.js: camera pitch may go under the body while diving (pitchLo), the camera height clamp ignores the surface and city ground while under; warmup compiles the underwater materials.
+  - js/monster.js: no monster-monster push between a deep diver and one at the surface; no stomp while dived.
+  - js/water_fx.js: no foam collar over a deep diver.
+  - js/ai.js: CPU monsters choose a depth (flee: deep, hunt/fight: near the target's depth, search: mid), perception uses 3D distance for submerged targets.
+  - js/net.js: sends dive flag, depth and submerged state; older builds without it swim at the surface.
+  - js/tiers/bathy.js: bathyRedo() recomputes the floor where an eaten island's cone was (depth numbers unchanged).
+  - js/tiers/isles_world.js: sea floor grid uploaded as a texture for the water shader; eaten-island floor rebuilt over a few frames (2.5 ms budget).
+  - js/world.js: the water surface keeps darkening past tens of metres (real metres from the sea floor grid, log scale), instead of saturating.
+  - index.html: #help card rewritten plainly (no em dashes, no references to other games), diving controls documented for keyboard, pad and touch.
+  - tools/test/dive.js (new, in run_all.sh), tools/test/dive_shots.js (new, screenshots, not in run_all).
+- Tests (H_ROOT = the worktree, ports 9003-9010):
+  - dive.js: 67 PASS, PASS dive, errs [] (tiers 0, 1, 2: dived hidden, true top under the surface, no foam over the hero, camera goes under and can look up, held C sinks to the floor and stays over it, never breaks the surface, camera stays under and never in the floor, fog darkens with depth: tier 1 11 m 207cae, 259 m 0b366f, 2957 m 020a1e; Space surfaces, sun returns, ashore without a jump, chased rival dives deep, eaten island cone gone: -130 -> -444).
+  - combat 23 PASS errs []; smoke errs []; mobile ERRS []; seam PASS errs []; duel errs []; menu all PASS errs []; CH=deep END=0 chapter.js errs []; CH=isles END=0 chapter.js errs []; swim.js PASS errs [].
+  - Full run_all.sh after the last code change: exit 0, 19/19 PASS (smoke, combat, mobile, titans, world, duel, audio_leak, audio_stress, nuke, kaiju, kaiju_assets, seam, swim, dive, units, cheats, restart, combo, menu). Another helper's suite was running on the same machine at the time.
+- Screenshots (scratchpad only, not in the repo): desktop 1600x900 tiers 0-2 at several depths, looking up, at the floor and a surface crossing; iphone-land tiers 0-1. Checked by eye: colour goes turquoise -> blue -> navy -> near-black, emissive spots stay visible deep, crossing goes under -> just above without a frame cut by the waterline.
+- Not verified: real phones and GPUs (frame cost of the sea floor mesh, snow and shafts; LO uses smaller counts); sound by ear; online diving between two real browsers; how it feels with a real pad and touch; chapter 7 keeps its own old shallow dive look on purpose.
+- Open problems: in the city the sea inside the island limit is only about 60-70 m deep near the hero, so city dives are short; the measured top is conservative (2.5-2.9 R), so big forms dive a little deeper than strictly needed; terrain in the city shallows has no caustics (only the new sea floor mesh does); in tier 2+ the lens reaches about 1.3 km while the body is at 5 km (halfway rule), which reads well but is not the body's depth; the HUD size of a test-forced R 0.75 in tier 2 drifts (the tier clamps R to 1.11; test setup, not a game bug).
