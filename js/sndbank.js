@@ -43,8 +43,8 @@ export const BANK = {
     const gap = (k, s) => { if (now - (T[k] || -1e9) < s) return false; T[k] = now; return true; };
     switch (name) {
       case 'roar':
-        if (sp === 'gormaul') { const L = B > 0.5, n = L ? pick(['ape_roar_l1', 'ape_roar_l2']) : pick(['ape_roar_m1', 'ape_roar_m2']); if (S[n]) { this.sample(n, x, z, 0.95 * vol, L ? clamp(1.25 - 0.35 * B, 0.85, 1) : clamp(1.35 - 0.8 * B, 1, 1.3), 0, 0, 90 + 12 * this.cam.R); return true; } }
-        if (sp === 'skritch') { const n = B < 0.36 ? 'rat_roar_s' : 'rat_roar'; if (S[n]) { this.sample(n, x, z, 0.95 * vol, B < 0.36 ? 1 : clamp(1.2 - 0.4 * B, 0.85, 1.05), 0, 0, 90 + 12 * this.cam.R); return true; } }
+        if (sp === 'gormaul') { const L = B > 0.5, n = L ? pick(['ape_roar_l1', 'ape_roar_l2']) : pick(['ape_roar_m1', 'ape_roar_m2']); if (S[n]) { this.sample(n, x, z, 0.95 * vol, L ? clamp(1.25 - 0.35 * B, 0.85, 1) : clamp(1.35 - 0.8 * B, 1, 1.3), 0, 0, 2.5); return true; } }   /* DISTANCE: carry 2.5 */
+        if (sp === 'skritch') { const n = B < 0.36 ? 'rat_roar_s' : 'rat_roar'; if (S[n]) { this.sample(n, x, z, 0.95 * vol, B < 0.36 ? 1 : clamp(1.2 - 0.4 * B, 0.85, 1.05), 0, 0, 2.5); return true; } }
         return false;
       case 'hurt': if (sp === 'ferrox' && S.bot_hurt) { if (gap('bh', 1.2)) this.sample('bot_hurt', x, z, 0.7 * vol, clamp(1.15 - 0.35 * B, 0.8, 1.15)); return true; } return false;
       case 'step': if (sp === 'ferrox') { const n = B > 0.5 ? 'bot_step_l' : 'bot_step_m'; if (S[n]) { this.sample(n, x, z, 0.85 * vol, clamp(1.1 - 0.3 * B, 0.8, 1.1) * rnd(0.96, 1.04)); return true; } } return false;
@@ -52,9 +52,9 @@ export const BANK = {
       case 'bones': { const n = pick(['bone1', 'bone2', 'bone3']); if (S[n] && gap('bn', 0.9) && Math.random() < 0.6) this.sample(n, x, z, 0.8 * vol, clamp(1.2 - 0.5 * B, 0.75, 1.2) * rnd(0.95, 1.05)); return true; }
       case 'grab':
         if (S.grab && gap('gr', 1.1)) this.sample('grab', x, z, 0.55 * vol, rnd(0.95, 1.08), 0, 1.4);
-        if (S.grab_growl && sp !== 'ferrox' && src && (src.isPlayer || Math.hypot(x - this.cam.x, z - this.cam.z) < 30 + 8 * this.cam.R) && gap('gg', 14)) this.sample('grab_growl', x, z, 0.45 * vol, clamp(1.15 - 0.4 * B, 0.75, 1.1), 0, 3.2);
+        if (S.grab_growl && sp !== 'ferrox' && src && (src.isPlayer || this.att(x, z, 1).u < 2.5) && gap('gg', 14)) this.sample('grab_growl', x, z, 0.45 * vol, clamp(1.15 - 0.4 * B, 0.75, 1.1), 0, 3.2);
         return true;
-      case 'collapse': if (S.crumble && gap('cr', 2)) this.sample('crumble', x, z, vol * (0.45 + 0.5 * B), rnd(0.92, 1.05), 0, 0, 120 + 10 * this.cam.R); return false;   /* layered under the synth collapse */
+      case 'collapse': if (S.crumble && gap('cr', 2)) this.sample('crumble', x, z, vol * (0.45 + 0.5 * B), rnd(0.92, 1.05), 0, 0, 3); return false;   /* layered under the synth collapse */
       case 'crumble': if (S.crumble && gap('cr', 2.5) && Math.random() < 0.5) this.sample('crumble', x, z, 0.4 * vol, rnd(0.95, 1.1), rnd(0, 3), 2.4); return false;
       case 'tier': if (S.grow) { if (gap('tr', 1)) this.flat('grow', 0.85 * vol); return true; } return false;
       case 'levelup': if (S.level_up) { this.flat('level_up', 0.8 * vol); return true; } this.play('unlock', x, z, vol, R); return true;
@@ -62,15 +62,15 @@ export const BANK = {
       case 'pvp': if (S.pvp) this.flat('pvp', 0.8); return true;
       case 'botready': if (S.bot_ready) this.flat('bot_ready', 0.75); return true;
       case 'cine_impact': case 'cine_whoosh': if (S[name] && gap(name, name === 'cine_whoosh' ? 1.2 : 0.4)) { if (x == null) this.flat(name, 0.75 * vol); else this.sample(name, x, z, vol); } return true;
-      case 'apedeath': if (S.ape_death) this.sample('ape_death', x, z, vol, 1, 0, 0, 120 + 12 * this.cam.R); return true;
+      case 'apedeath': if (S.ape_death) this.sample('ape_death', x, z, vol, 1, 0, 0, 3); return true;
       case 'carAlarm': if (S.car_alarm && gap('ca', 9)) this.sample('car_alarm', x, z, 0.32 * vol, rnd(0.94, 1.06), 0, rnd(4, 7)); return true;
-      case 'boatHorn': { const n = R > 1 ? 'boat_big' : 'boat_small'; if (S[n] && gap('bo', 8)) this.sample(n, x, z, 0.6 * vol, rnd(0.96, 1.04), 0, 0, 120 + 10 * this.cam.R); return true; }
-      case 'scream': if (x != null) this.crowdK = Math.min(3, (this.crowdK || 0) + 0.35 * vol / (1 + Math.hypot(x - this.cam.x, z - this.cam.z) / (25 + 4 * this.cam.R))); return false;
+      case 'boatHorn': { const n = R > 1 ? 'boat_big' : 'boat_small'; if (S[n] && gap('bo', 8)) this.sample(n, x, z, 0.6 * vol, rnd(0.96, 1.04), 0, 0, 3); return true; }
+      case 'scream': if (x != null) this.crowdK = Math.min(3, (this.crowdK || 0) + 0.35 * vol * this.att(x, z, 1).g); return false;
     }
     return false;
   },
   /** the Heat Ray starts: a charge-up crack on top of the beam */
-  laserInit(x, z) { if (this.smp && this.smp.laser_init) this.sample('laser_init', x, z, 0.7, 1, 0, 0, 120 + 10 * this.cam.R); },
+  laserInit(x, z) { if (this.smp && this.smp.laser_init) this.sample('laser_init', x, z, 0.7, 1, 0, 0, 2.5); },
   /** layers on the atomic charge: the wind-up (pre-stretched to the level-2 charge, re-sped to this one), and FERROX's machine charge, pitched down and quieter */
   chargeLayers(m, x, z, dur) {
     const out = [], S = this.smp; if (!S) return out; const c = this.ctx, t = c.currentTime;

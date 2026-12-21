@@ -594,7 +594,7 @@ export class Game {
     // world visuals
     const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
     // audio
-    this.audio.setListener(this.camera.position.x, this.camera.position.z, this.camYaw, this.camera.position.y * 0.05 + f.R * 0.5);
+    this.listen(f);
     this.audio.loop('breath', !!(P && P.alive && P.breathOn), P && P.x, P && P.z, P && P.R); if (this.audio.ambient) this.audio.ambient(P, dt); if (this.audio.survTick && P && P.human) this.audio.survTick(this, P, dt); if (this.svBeats && P && P.human) this.svBeats.tick(); /* SPOTTED / LOST YOU beats (svcine.js) */   /* SURVIVAL: feet, breath, heartbeat, spotted / lost */
     { const op = this.state === 'play' && this.cfg.mode !== 'survival' && this.monsters.filter((m) => m.alive && !m.human).length > 1 && pvpOpen(this); if (op && this._pvpWas === false) this.audio.play('pvp', null, null, 1); this._pvpWas = !!op; }   /* the monsters may now fight each other */ if (this.audio.score) this.audio.score(P, this.tier, this.cfg.mode === 'survival');
     // air-raid siren: one per city, mounted on its clock tower (else the lighthouse / observation tower); sounds once a monster is big enough to alarm the city (military on or off) and until the tower is eaten
@@ -620,6 +620,8 @@ export class Game {
     this.world.setFog(1.98 / (700 + 90 * R) * 1.3); this.world.update(dt, this.t, cam, { x: p.x, y: p.y + R, z: p.z }, R);
     this.audio.setListener(cam.position.x, cam.position.z, 0, 5);
   }
+  /** the audio listener = the camera; distances are measured against the chase arm (>= 5 radii of the followed monster), so sound falls off alike at every tier (audio.js att) */
+  listen(f) { const c = this.camera.position; this.audio.setListener(c.x, c.z, this.camYaw, c.y * 0.05 + f.R * 0.5, c.y - f.y, Math.max(this.camDist || 0, 5 * f.R), f.R); }
   updateCamera(dt, still) {
     const P = this.player, cam = this.camera; if (!P) return; if (this.cine && this.cine.active && this.cine.camera(cam, dt)) { indoorView(this, null); return; } /* ---- CINE ---- the cut-scene owns the camera */ const R = P.R; const f = (this.coop && this.coop.focus()) || (P.alive ? P : (this.liveMons()[0] || P));   /* co-op: the spectator camera follows the teammate */
     const sk = skU(R), U = UNIT.u, distBase = (4.8 * R + 5.5 * sk) * this.zoom * (this.camK || 1) * (P.human ? 0.62 : 1) /* SURVIVAL: a person is filmed from closer */ * (1 + 0.15 * smoothstep(0, 1, P.anim.breath));
