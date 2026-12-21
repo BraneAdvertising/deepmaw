@@ -470,3 +470,8 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - When an under-water shot follows its subject out, the lens jumps through the surface in one frame.
   - The victory scene's first shots in deep water are very dark.
   - The SkyBeam material still compiles when it fires (not pre-warmed; unchanged).
+
+## 2026-12-21 Round 25 anim merge and beta
+- Merged h25/anim (a617f5c): swim per species, Space-held breach, win ending surfaces swimmers and fires the beam above water, mouth follows swim pitch. On merged main: breach ALL PASS (39), smoke, audio_distance, swim PASS, errs [].
+- Beta: 1797844524-d6f8 (swim.js, cine.js, kaijuAnim.js, monsterModel.js).
+- Review: breach and win scene good; DEEPMAW and SKRITCH swim fine; FERROX upright at the surface and GORMAUL a lump: sent back with breach fall arc, cut-scene surface crossing, dark deep shots, beam pre-warm. h25/fx still running.
