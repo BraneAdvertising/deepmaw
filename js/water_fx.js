@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { SEA, WMON, WRIP, WMON_LITE, WRIP_LITE } from './world.js';
 import { BEND, BEND_GLSL } from './bend.js';
 import { UNIT } from './util.js';
-import { Spray, DROP, MIST, FOAM, BUB, SHEET } from './water_spray.js';
+import { Spray, DROP, MIST, FOAM, BUB, SHEET, CROWN, RING } from './water_spray.js';
 
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-9))); return t * t * (3 - 2 * t); };
 
@@ -79,10 +79,10 @@ export class WaterFX {
   /** white lace lying on the water at (x, z), spreading from size to ~2.2x and fading over `life` s */
   foam(x, z, size, life = 7, alpha = 0.7) { if (!this.U || !(size > 0)) return; this.stat.foam++; this.sp.add(FOAM, x, SEA, z, 0, 0, 0, size, size * _rnd(1.8, 2.5), life * _rnd(0.85, 1.15), 0, 0, alpha); }
   /** n bubbles of a body of size `size` at (x, y, z), with an optional push (vx, vy, vz); they rise, wobble and pop at the surface (a fleck of foam, a ring for big ones) */
-  bubbles(x, y, z, size, n, vx = 0, vy = 0, vz = 0) {
+  bubbles(x, y, z, size, n, vx = 0, vy = 0, vz = 0, big = 0.12) {
     if (!this.U || !(size > 0) || y > SEA) return; n = Math.max(1, Math.round(n * this.q)); this.stat.bubbles += n; const sp = this.sp;
     for (let i = 0; i < n; i++) {
-      const bx = x + (Math.random() - 0.5) * size, by = y + (Math.random() - 0.5) * size * 0.6, bz = z + (Math.random() - 0.5) * size, r = size * (Math.random() < 0.12 ? _rnd(0.08, 0.14) : _rnd(0.018, 0.06)), up = size * _rnd(1.0, 2.2) * (0.6 + 4 * r / size), dr = 1.3;
+      const bx = x + (Math.random() - 0.5) * size, by = y + (Math.random() - 0.5) * size * 0.6, bz = z + (Math.random() - 0.5) * size, r = size * (Math.random() < big ? _rnd(0.08, 0.16) : _rnd(0.012, 0.06) * (0.6 + 0.8 * Math.random())), up = size * _rnd(1.0, 2.2) * (0.6 + 4 * r / size), dr = 1.3;
       const v0x = vx * _rnd(0.5, 1) + (Math.random() - 0.5) * size * 0.6, v0y = vy * 0.6 + up * 0.25, v0z = vz * _rnd(0.5, 1) + (Math.random() - 0.5) * size * 0.6, g = -up * dr;   /* buoyancy: terminal rise speed `up` */
       // time to the surface (no closed form with drag: a few steps of the same formula the shader uses)
       let T = 8; for (let t = 0.1; t < 8; t += 0.1) { const ex = Math.exp(-dr * t), e = (1 - ex) / dr; if (by + v0y * e - g * (t - e) / dr >= SEA - 0.3 * r) { T = t; break; } }
@@ -97,19 +97,48 @@ export class WaterFX {
     R.push({ x, z, S, t }); if (R.length > 8) R.shift(); this.stat.splash++;
     const q = this.q, sp = this.sp, H = S * (0.5 + 1.3 * E), g = this.grav(S, H), vT = Math.sqrt(2 * g * H);
     this.ripple(x, z, S * (0.9 + 0.5 * E)); sp.later(0.35, () => this.ripple(x, z, S * (1.5 + 0.7 * E)));
-    // the crown: torn sheets thrown up and out round the rim
-    const nC = Math.round((14 + 22 * E) * q); for (let i = 0; i < nC; i++) { const a = (i / nC) * 6.2832 + Math.random() * 0.3, r0 = S * _rnd(0.5, 0.8), vy = vT * Math.sqrt(_rnd(0.35, 1)), vh = vy * _rnd(0.16, 0.4), s = S * _rnd(0.06, 0.11), c = Math.cos(a), si = Math.sin(a);
-      sp.add(SHEET, x + c * r0, SEA, z + si * r0, c * vh, vy, si * vh, s, s * 1.6, (2 * vy) / g * _rnd(0.85, 1.02), g, 0.12, 0.6, 0.1); }
-    // drops: a wider, faster spread; some leave a fleck of foam where they land
-    const nD = Math.round((20 + 34 * E) * q); for (let i = 0; i < nD; i++) { const a = Math.random() * 6.2832, r0 = S * _rnd(0.3, 0.85), vy = vT * Math.sqrt(_rnd(0.15, 1.25)), vh = vy * _rnd(0.08, 0.6), s = S * _rnd(0.014, 0.035), c = Math.cos(a), si = Math.sin(a), T = (2 * vy) / g;
-      sp.add(DROP, x + c * r0, SEA, z + si * r0, c * vh, vy, si * vh, s, s, T * 1.05, g, 0.05, 0.92, 0.06); if (i % 5 === 0) { const lx = x + c * (r0 + vh * T * 0.95), lz = z + si * (r0 + vh * T * 0.95); sp.later(T, () => this.foam(lx, lz, s * 7, 3, 0.55)); } }
-    // the hanging mist and the foam on the water
+    // the crown: a wall of water round the rim (panels side by side, lobed: its height runs round the ring in a few slow waves), torn fingers thrown from its top
+    const lobe = this.lobes(), nC = Math.round((18 + 14 * E) * q), rC = S * _rnd(0.62, 0.78);
+    this.crown(x, z, nC, (a) => rC, (a) => vT * (0.62 + 0.3 * lobe(a)) * _rnd(0.92, 1.06), (a, vy) => vy * _rnd(0.22, 0.38), g, (2 * Math.PI * rC) / nC * _rnd(0.75, 0.95), 0.55);
+    const nF = Math.round((8 + 12 * E) * q); for (let i = 0; i < nF; i++) { const a = Math.random() * 6.2832, l = lobe(a), r0 = rC * _rnd(0.9, 1.05), vy = vT * (0.75 + 0.45 * l) * _rnd(0.85, 1.1), vh = vy * _rnd(0.25, 0.5), s = S * Math.pow(Math.random(), 1.6) * 0.09 + S * 0.02, c = Math.cos(a), si = Math.sin(a);
+      sp.add(SHEET, x + c * r0, SEA + vy * 0.08, z + si * r0, c * vh, vy, si * vh, s, s * _rnd(1.1, 1.8), (2 * vy) / g * _rnd(0.9, 1.04), g, 0.1, _rnd(0.45, 0.7), _rnd(0.04, 0.16)); }
+    // drops of every size (many fine ones, a few big beads): fine ones fly faster and further; some leave a fleck of foam where they land
+    this.drops(x, z, Math.round((30 + 46 * E) * q), S, S * 0.25, S * 0.85, vT, g, 0, 0, 1);
+    // the hanging mist and a haze that spreads over the whole splash and lingers
     const tU = vT / g, nM = Math.round((4 + 6 * E) * q); for (let i = 0; i < nM; i++) { const a = Math.random() * 6.2832, r0 = S * _rnd(0.2, 0.8), s = S * _rnd(0.25, 0.4), l = 1.4 + tU * _rnd(1.1, 1.8);
       sp.add(MIST, x + Math.cos(a) * r0, SEA + H * _rnd(0.05, 0.3), z + Math.sin(a) * r0, Math.cos(a) * S * 0.35, vT * _rnd(0.05, 0.2), Math.sin(a) * S * 0.35, s, s + S * _rnd(0.6, 1.1), l, g * 0.04, 0.8, 0.32); }
+    if (E > 0.4) this.haze(x, z, S, H, vT, g, Math.round((2 + 3 * E) * q + 1));
+    // the foam: a patch where it hit, flecks round it, and a ring that runs out and thins
     this.foam(x, z, S * 0.9, 6 + 2 * E, 0.8); for (let i = 0; i < Math.round(3 * q + 1); i++) { const a = Math.random() * 6.2832; this.foam(x + Math.cos(a) * S, z + Math.sin(a) * S, S * 0.45, 5, 0.6); }
+    this.ring(x, z, S * 0.95, S * (2.4 + 0.9 * E), 5 + 2 * E, 0.8); if (E > 0.9) sp.later(tU * 0.9, () => this.ring(x, z, S * 0.8, S * (1.8 + 0.6 * E), 4.5 + E, 0.6));
     // the late jet: the crater closing throws a column straight up
-    if (E > 0.55) sp.later(tU * 0.5, () => { const nJ = Math.round((6 + 8 * E) * q), vj = Math.sqrt(2 * g * H * 0.7); for (let i = 0; i < nJ; i++) { const vy = vj * _rnd(0.6, 1.05), s = S * _rnd(0.05, 0.1); sp.add(i % 2 ? SHEET : DROP, x + (Math.random() - 0.5) * S * 0.2, SEA, z + (Math.random() - 0.5) * S * 0.2, (Math.random() - 0.5) * vy * 0.12, vy, (Math.random() - 0.5) * vy * 0.12, s, s * 1.3, (2 * vy) / g, g, 0.05, 0.8, 0.08); } });
+    if (E > 0.55) sp.later(tU * 0.5, () => { const nJ = Math.round((6 + 8 * E) * q), vj = Math.sqrt(2 * g * H * 0.7); for (let i = 0; i < nJ; i++) { const vy = vj * _rnd(0.6, 1.05), s = S * (0.03 + 0.08 * Math.pow(Math.random(), 1.5)); sp.add(i % 2 ? SHEET : DROP, x + (Math.random() - 0.5) * S * 0.2, SEA, z + (Math.random() - 0.5) * S * 0.2, (Math.random() - 0.5) * vy * 0.12, vy, (Math.random() - 0.5) * vy * 0.12, s, s * 1.3, (2 * vy) / g, g, 0.05, 0.8, 0.08); } this.drops(x, z, Math.round((8 + 8 * E) * q), S * 0.5, 0, S * 0.15, vj, g, 0, 0, 0.6); });
     const G = this.g; try { if (G.audio && G.audio.has && G.audio.has('bigsplash')) G.sfx('bigsplash', x, z, Math.min(1, 0.4 + 0.4 * E), S); else if (E > 0.5) G.sfx('splash', x, z, Math.min(1, 0.5 * E)); } catch (e) { /* no sound */ }
+  }
+  /** three slow waves of random phase round a ring, 0..1: a crown is higher in some places than others (lobes), never the same twice */
+  lobes() { const p1 = Math.random() * 6.28, p2 = Math.random() * 6.28, p3 = Math.random() * 6.28, k3 = 3 + Math.floor(Math.random() * 3); return (a) => 0.5 + 0.22 * Math.sin(2 * a + p1) + 0.16 * Math.sin(k3 * a + p2) + 0.12 * Math.sin(7 * a + p3); }
+  /** a crown wall round (x, z): n panels evenly round the ring (jittered), radius rr(a), rise vy(a), outward vh(a, vy), half width w (they overlap) */
+  crown(x, z, n, rr, vyOf, vhOf, g, w, a0, bvx = 0, bvz = 0) {
+    const sp = this.sp, ph = Math.random() * 6.28; for (let i = 0; i < n; i++) { const a = ph + ((i + _rnd(-0.3, 0.3)) / n) * 6.2832, c = Math.cos(a), si = Math.sin(a), r0 = rr(a), vy = vyOf(a), vh = vhOf(a, vy), s = w * _rnd(0.85, 1.25);
+      sp.add(CROWN, x + c * r0, SEA, z + si * r0, c * vh + bvx, vy, si * vh + bvz, s, s * _rnd(1.2, 1.5), (2 * vy) / g * _rnd(0.95, 1.05), g, 0.15, a0 * _rnd(0.8, 1.15), 0); }
+  }
+  /** n drops from a ring r0..r1 round (x, z), sizes spread over a power law (S: the splash's size; k scales them), the fine ones faster; a few leave foam where they land */
+  drops(x, z, n, S, r0, r1, vT, g, bvx = 0, bvz = 0, k = 1) {
+    const sp = this.sp; for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, rr = _rnd(r0, r1), q = Math.random(), s = S * k * (0.007 + 0.05 * q * q * q), fine = 1 - q, vy = vT * Math.sqrt(_rnd(0.15, 0.85 + 0.45 * fine)), vh = vy * _rnd(0.08, 0.35 + 0.35 * fine), c = Math.cos(a), si = Math.sin(a), T = (2 * vy) / g;
+      sp.add(DROP, x + c * rr, SEA, z + si * rr, c * vh + bvx, vy, si * vh + bvz, s, s * (q > 0.7 ? 0.8 : 1), T * 1.05, g, 0.05, _rnd(0.8, 0.95), q > 0.75 ? 0.015 : 0.07); if (i % 6 === 0) { const lx = x + c * (rr + vh * T * 0.95), lz = z + si * (rr + vh * T * 0.95); sp.later(T, () => this.foam(lx, lz, Math.max(s * 6, S * 0.06), 3, 0.5)); } }
+  }
+  /** a haze of fine spray over a big splash: large soft puffs that rise a little, spread wide and hang for seconds */
+  haze(x, z, S, H, vT, g, n) {
+    const sp = this.sp; for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, r0 = S * _rnd(0.3, 1.0), s = S * _rnd(0.35, 0.6);
+      sp.add(MIST, x + Math.cos(a) * r0, SEA + H * _rnd(0.15, 0.55), z + Math.sin(a) * r0, Math.cos(a) * S * _rnd(0.3, 0.7), vT * _rnd(0.02, 0.08), Math.sin(a) * S * _rnd(0.3, 0.7), s, s + S * _rnd(0.9, 1.6), _rnd(2.5, 4) + H / Math.max(vT, 1e-6), g * 0.012, 0.6, _rnd(0.06, 0.1)); }
+  }
+  /** a ring of foam on the water round (x, z), running out from radius r0 to r1 over `life` s and thinning */
+  ring(x, z, r0, r1, life = 6, alpha = 0.75) { if (!this.U || !(r1 > 0)) return; this.stat.foam++; this.sp.add(RING, x, SEA, z, 0, 0, 0, r0, r1, life * _rnd(0.9, 1.1), 0, 0, alpha); }
+  /** a roar under the water: a dense cone of bubbles blown out of the jaws, big wobbling ones among them, and a second gust right after */
+  roarBubbles(mp, fx, fz, R) {
+    const k = R * 2.8; this.bubbles(mp.x + fx * R * 0.3, mp.y, mp.z + fz * R * 0.3, R * 0.9, 90, fx * k, R * 0.35, fz * k, 0.1);
+    this.bubbles(mp.x + fx * R * 0.6, mp.y, mp.z + fz * R * 0.6, R * 1.3, 18, fx * k * 0.7, R * 0.2, fz * k * 0.7, 0.7);
+    this.sp.later(0.16, () => this.bubbles(mp.x + fx * R * 0.4, mp.y, mp.z + fz * R * 0.4, R * 1.1, 60, fx * k * 1.15, R * 0.3, fz * k * 1.15, 0.15));
   }
   /** something hits the water: splash(x, z, size, power) (the old call: size = radius of the thing, power 0..1.5), or splash(x, y, z, size, energy) as splashAt */
   splash(x, a, b, c, e) { if (e !== undefined) return this.splashAt(x, a, b, c, e); return this.splashAt(x, SEA, a, b * 0.85, 0.3 + 0.75 * (c ?? 1)); }
@@ -124,11 +153,14 @@ export class WaterFX {
     const ring = (n, kind, rMin, rMax, kv, vhMin, vhMax, sMin, sMax, a, st0) => { for (let i = 0; i < n; i++) { const an = Math.random() * 6.2832, c = Math.cos(an), si = Math.sin(an), rr = _rnd(rMin, rMax), ex = 1.35 * Math.abs(c * hx + si * hz) + 0.85 * Math.abs(c * hz - si * hx) * 0.8;   /* the waterline of a long body: an ellipse along its heading */
       const px = x + c * rr * ex, pz = z + si * rr * ex, vy = vT * Math.sqrt(_rnd(kv[0], kv[1])), vh = vy * _rnd(vhMin, vhMax), s = R * _rnd(sMin, sMax);
       sp.add(kind, px, SEA, pz, c * vh + bvx * 0.4, vy, si * vh + bvz * 0.4, s, s * 1.7, (2 * vy) / g * _rnd(0.9, 1.03), g, 0.1, a, st0); } };
-    ring(Math.round((34 + 26 * E) * q), SHEET, 0.65, 0.95, [0.5, 1], 0.06, 0.22, 0.07, 0.13, 0.6, 0.12);     // the curtain
-    ring(Math.round((40 + 30 * E) * q), DROP, 0.55, 1.0, [0.2, 1.15], 0.1, 0.55, 0.015, 0.04, 0.92, 0.06);   // drops flung from it
+    { const lobe = this.lobes(), el = (a) => 1.35 * Math.abs(Math.cos(a) * hx + Math.sin(a) * hz) + 0.68 * Math.abs(Math.cos(a) * hz - Math.sin(a) * hx), nC = Math.round((24 + 14 * E) * q);   // the curtain: a crown wall round the waterline
+      this.crown(x, z, nC, (a) => R * 0.8 * el(a), (a) => vT * (0.6 + 0.35 * lobe(a)), (a, vy) => vy * _rnd(0.1, 0.24), g, (2 * Math.PI * R * 0.9) / nC * 0.95, 0.5, bvx * 0.4, bvz * 0.4); }
+    ring(Math.round((10 + 10 * E) * q), SHEET, 0.65, 0.95, [0.5, 1.1], 0.06, 0.25, 0.03, 0.11, 0.55, 0.12);   // torn fingers off its rim
+    this.drops(x, z, Math.round((40 + 34 * E) * q), R * 1.1, R * 0.55, R * 1.05, vT, g, bvx * 0.4, bvz * 0.4, 1);   // drops flung from it, every size
     ring(Math.round((10 + 6 * E) * q), SHEET, 0.1, 0.45, [0.7, 1.3], 0.0, 0.08, 0.09, 0.16, 0.55, 0.14);   // the column the head lifts
     const tU = vT / g; for (let i = 0, n = Math.round((8 + 8 * E) * q); i < n; i++) { const an = Math.random() * 6.2832, s = R * _rnd(0.35, 0.55); sp.add(MIST, x + Math.cos(an) * R, SEA + H * _rnd(0.05, 0.35), z + Math.sin(an) * R, Math.cos(an) * R * 0.5, vT * _rnd(0.04, 0.16), Math.sin(an) * R * 0.5, s, s + R * _rnd(0.9, 1.5), 2 + tU * _rnd(1.2, 2), g * 0.03, 0.7, 0.34); }
     this.foam(x, z, R * 1.5, 11, 0.9); for (let i = 0; i < Math.round(5 * q + 1); i++) { const an = Math.random() * 6.2832; this.foam(x + Math.cos(an) * R * 1.6, z + Math.sin(an) * R * 1.6, R * 0.6, 8, 0.7); }
+    this.haze(x, z, R * 1.2, H, vT, g, Math.round((3 + 3 * E) * q + 1)); this.ring(x, z, R * 1.2, R * (3 + 0.8 * E), 7, 0.8);
     st.sheetT = 1.2 + 0.4 * E; st.sheetK = E; st.br = { t, E };
     const G = this.g; try { if (G.audio && G.audio.has && G.audio.has('bigsplash')) G.sfx('bigsplash', x, z, 1, R * 1.5); else G.sfx('splash', x, z, 1); } catch (e) { /* no sound */ }
   }
@@ -215,7 +247,7 @@ export class WaterFX {
       // under the water: a trail of bubbles (more when fast), a burst on a roar, a stream while breathing
       const spd = Math.hypot(m.vx || 0, m.vz || 0) + Math.abs(o.vy) * 0.5, spN = Math.min(1.5, spd / (1.2 * R + 0.1));
       o.bubT -= dt * (2 + 22 * spN) * q; while (o.bubT <= 0) { o.bubT += 1; const back = Math.random(); const bx = back < 0.5 && mp ? mp.x : m.x - fx * R * back, by = back < 0.5 && mp ? mp.y : m.y + R * (0.8 + 0.6 * Math.random()), bz = back < 0.5 && mp ? mp.z : m.z - fz * R * back; this.bubbles(bx, by, bz, R * 0.35, 1 / q); }
-      if (roared && mp) this.bubbles(mp.x, mp.y, mp.z, R * 0.6, 40, fx * R * 2.2, R * 0.3, fz * R * 2.2);
+      if (roared && mp) this.roarBubbles(mp, fx, fz, R);
       if ((m.breathOn || m.nukeFire > 0) && mp) { o.brthT -= dt * 30 * q; while (o.brthT <= 0) { o.brthT += 1; this.bubbles(mp.x + fx * R * 0.3, mp.y, mp.z + fz * R * 0.3, R * 0.3, 1 / q, fx * R * 3, 0, fz * R * 3); } }
     }
     if (this.st.size > 16) for (const m of this.st.keys()) if (!m.alive) this.st.delete(m);
