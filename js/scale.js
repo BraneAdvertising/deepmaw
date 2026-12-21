@@ -432,7 +432,7 @@ export class TierRuntime {
     if (S && S.place) S.place(g, m);   // (in the old numbers: a seam may move a monster first, e.g. off the far side of a globe)
     m.x *= K; m.z *= K; m.y *= K; m.groundY *= K; m.vx *= K; m.vz *= K; m.vy *= K; m.kx *= K; m.kz *= K; if (m.startPos) { m.startPos.x *= K; m.startPos.z *= K; }
     if (O) { m.x += O.x; m.z += O.z; m.y += O.y; m.groundY += O.y; if (m.startPos) { m.startPos.x += O.x; m.startPos.z += O.z; } }
-    { const w = m.swim; if (w) { for (const k of ['vyS', 'vMaxL', 'heave', 'bobV', 'hi', 'lo', 'G', 'netY']) if (typeof w[k] === 'number') w[k] *= K; if (w.br) { w.br.G *= K; w.br.v0 *= K; } } }   // a swimmer's own speeds and heights: left in the old unit, a sink rate of a few cm/s became a plunge of a third of the body
+    { const w = m.swim; if (w) { for (const k of ['vyS', 'vMaxL', 'heave', 'bobV', 'offY', 'hi', 'lo', 'G', 'netY']) if (typeof w[k] === 'number') w[k] *= K; if (w.br) { w.br.G *= K; w.br.v0 *= K; } } }   // a swimmer's own speeds and heights: left in the old unit, a sink rate of a few cm/s became a plunge of a third of the body
     m.toy = null; m.lastTier = m.tierOf(m.R); m._prevR = m.R; m._lodFar = false; m.eatBudget = 0; m.updateMouth(); m.applyTransform();
     if (m.brain) { const b = m.brain; b.goal = null; b.goalT = 0; b.tgt = null; b.rival = null; if (b.bl) b.bl.clear(); b.arriveT = 0; b.eligTier = -99; b.elig = []; b.stuckT = 0; b.lastPos = { x: m.x, z: m.z }; b.unT = 0; b.catchT = 0; }
   }
