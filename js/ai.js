@@ -145,7 +145,7 @@ export class Brain {
   }
   /** SWIM: can this monster see o? Seen: its last position is remembered. A submerged monster is felt only within about a body length (js/swim.js m.subm). */
   perceive(o, dist) {
-    if (o.subm && dist > 1.1 * (this.m.R + o.R)) return false;
+    if (o.subm && Math.hypot(dist, o.y - this.m.y) > 1.1 * (this.m.R + o.R)) return false;   /* a deep diver is out of reach of the senses even straight below */
     let k = this.mem.get(o); if (!k) { k = { x: 0, z: 0, t: 0 }; this.mem.set(o, k); } k.x = o.x; k.z = o.z; k.t = this.G.t; return true;
   }
   /** SWIM: lost a fight partner under the water less than 12 s ago, and it is still alive and still hidden */
@@ -158,7 +158,7 @@ export class Brain {
   water() {
     const m = this.m, G = this.G, sw = m.swim; if (!sw || !sw.mul) return; const R = m.R, can = sw.on && sw.canHide(R, m.groundY), o = this.rival;
     if (this.mode === 'flee') {
-      if (can) { sw.dive = true; this.hideT = G.t + 5 + Math.random() * 5; }
+      if (can) { sw.dive = true; sw.aimK = 1; this.hideT = G.t + 5 + Math.random() * 5; }   /* DEEP: down to the floor */
       else if (this.goal && this.goal.kind === 'flee') {   /* steer for the nearest deep water that is not toward the threat */
         const fx = this.goal.x, fz = this.goal.z, need = 1.6 * R; let bx = 0, bz = 0, bd = 1e9;
         for (let i = 0; i < 8; i++) { const a = i * 0.785, dx = Math.sin(a), dz = Math.cos(a); if (dx * fx + dz * fz < -0.2) continue; for (const d of [3, 6, 10]) { if (G.world.heightAt(m.x + dx * d * R, m.z + dz * d * R) < -need) { if (d < bd) { bd = d; bx = dx; bz = dz; } break; } } }
@@ -166,10 +166,11 @@ export class Brain {
       }
     } else if ((this.mode === 'hunt' || this.mode === 'fight') && o) {
       const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, face = (dx * Math.sin(m.yaw) + dz * Math.cos(m.yaw)) / d;
+      sw.aimK = d < 6 * R + o.R ? 0 : 0.55;   /* DEEP: stalk at depth, come up under the prey */
       if (sw.sub && d < 2.8 * R + 0.8 * o.R && face > 0.5 && !(o.subm)) { if (sw.lunge(0.8)) this.hideT = 0; }   /* the ambush */
       else if (can && d > 3.4 * R + o.R && this.d.aggr > 0.3) sw.dive = true;   /* the bolder ones close in unseen */
       else if (!can) sw.dive = false;
-    } else if (this.mode === 'search') { sw.dive = can; }
+    } else if (this.mode === 'search') { sw.dive = can; sw.aimK = 0.4; }
     else if (!(this.hideT > G.t)) sw.dive = false;
   }
   /** may this rival (keep) brawl? A hurt opponent is always pressed; otherwise a brawl lasts fightLen seconds, then the rival walks off and eats for 7-12 s. */
