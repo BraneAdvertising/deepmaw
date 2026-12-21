@@ -533,3 +533,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - swim.js `lunge()` calls a surface splash at launch even when the swimmer starts 3-4 R deep, and `strike()` draws a hard white `fx.ring` at the apex; both belong to the motion code (h25/anim).
   - Spray look: big crowns read as many similar white streaks; roar bubble bursts are small; no screen-space water sheeting on the camera.
   - waterfx.js covers few sea-life instances at tiers 1-2 (10-82) against 4689 at tier 0.
+
+## 2026-12-21 Round 25 fx merge and beta
+- Merged h25/fx (4de9667). Causes: green circles = sea-life kelp "canopy" opaque base discs (90-210 m at tier 1, ~1 km at tier 2) placed above the sea and drawn from above (also on main since round 24); islands under water = see-through UnderView ceiling without depth write, plus reef/cold-water-coral base discs floating on slopes; tan blobs = dash dust under the sea. Added sea spray (js/water_spray.js): splashes, breach curtain, wake, foam, bubbles; game.waterfx API.
+- game.js conflict: both sides added a warm-up object on the same line; kept both (warmBeam and warmWater).
+- Tests on merged main: waterfx, breach 39, swim, dive, sealife, smoke, combat 23, mobile PASS, errs [].
+- Beta: 1797848059-79f8. Main still on round 24 (has the canopy bug); promotion awaits the user.
+- Open: tier 2 island shore skirt reads as a floating lens under water; big splash crowns look streaky; sparse roar bubbles; no real-device timings.
