@@ -659,3 +659,11 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Screenshots (scratchpad r26fx/p2, before = main c299aa2): cmp_isl_t2.png and cmp_isl_t1.png (columns before, after), crop_a_t2_near.png, cmp_splash_huge.png (top before, bottom after), crop_b_huge_c.png / crop_a_huge_c.png.
 - Not verified: real GPUs and phones; the far end of a flank over a hadal bed (no such view taken); a sea-life rebuild while the camera stays under the water (the material is passed again on every fog call, so the next frame should pick up the new one).
 - Open: the island's own shallow sea bed (terrain colours) shows a slightly greener band at the top of the flank.
+
+## 2026-12-21 Round 26 polish merge and main promotion
+- Goal (user): "Polish then promote". Merged h26/fx polish (c916b0b island flanks use the sea-bed material under water, foot below any bed; cc3d8b0 soft torn splash sheets, no rectangles). My screenshot review: flank blends into the sand slope; no white cards in huge splashes.
+- Full run_all.sh on the merge (alone): 24/24 PASS, exit 0. Main mode (H_BETA=0): smoke, menu, dive PASS.
+- Beta: 1797881707-fb9e (swim, tiers/isles_world, tiers/mini, water_spray).
+- Main: 1797881719-56d1 (13 files: js/ai, audio, ferrox_jets, kaijuAnim, sealife, sndbank, swim, tiers/isles_world, tiers/mini, tiers/seas, tiers/t1_isles, water_fx, water_spray). Post-publish sha compare of every served file: no mismatch.
+- Not verified: real devices, frame times, audio by ear, online.
+- Open: FERROX close side view (model limit); whole fight at 2 L only -3 to -4 dB; slightly greener band at the top of island flanks; tier 1 phones ~1.1-1.2M triangles without sea life; Chapter 12 "300+ M" needs the player's __dmDiag dump.
