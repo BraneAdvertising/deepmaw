@@ -51,7 +51,13 @@ const ZN = ['sunlit', 'twilight', 'midnight', 'abyss', 'hadal'], ZD = [[2, 150],
             for (let i = 0; i < 90 && S.stat.eaten === e0 && fits.length; i++) { const mp = P.mouthPos; for (const s of fits) { s.x = mp.x; s.z = mp.z; s.y = mp.y; s.fl = 0; s.sp = 0.05 * P.R; } T.st(1); }
             g.onEat = oe; out.eaten = S.stat.eaten - e0; out.onEat = onEat.slice(0, 4); out.dMass = +(g.eatenMass - em0).toFixed(6); out.lifeGain = P.cnt ? (P.cnt.life || 0) - life0 : null; }
           // flee: a school next to a monster big enough to eat it swims away
-          { T.unhold(); const s = S.schools.find((s) => s.S.spd > 0.001 && s.m.length && P.maxSize >= 0.5 * s.L * (s.S.school ? 0.3 : 1) && s.S.hab !== 'bottom'); if (s) { s.x = P.x + 2.0 * P.R + s.sp; s.z = P.z;   /* outside the bite, inside the fright */ s.y = Math.max(g.world.heightAt(s.x, s.z) + s.L, Math.min(-0.5 * s.L, P.y + 0.5 * P.R)); const d0 = Math.hypot(s.x - P.x, s.z - P.z); P.vx = P.vz = 0; T.st(30); out.flee = { key: s.S.key, fl: +s.fl.toFixed(2), d0: +(d0 / P.R).toFixed(3), d1: +(Math.hypot(s.x - P.x, s.z - P.z) / P.R).toFixed(3), alive: S.schools.includes(s) }; const i = S.schools.indexOf(s); if (i >= 0) S.dropSchool(i); }   /* the school moved out of its band for the test: gone before the band checks */ else out.flee = null; }
+          { T.unhold(); out.flee = null; const tried = new Set();   /* a school placed just outside the bite, inside the fright; one that is bitten anyway (a scattering school opens up) is replaced by another, up to 4 */
+            for (let n = 0; n < 6; n++) {
+              const s = S.schools.find((s) => !tried.has(s) && s.S.spd > 0.001 && s.m.length && s.m.every((e) => e.alive && !e.abs) && P.maxSize >= 0.5 * s.L * (s.S.school ? 0.3 : 1) && s.S.hab !== 'bottom'); if (!s) { T.st(45); continue; } tried.add(s);   /* none at hand: let the sea refill, then look again */
+              s.x = P.x + 2.0 * P.R + 1.5 * s.sp; s.z = P.z; s.y = Math.max(g.world.heightAt(s.x, s.z) + s.L, Math.min(-0.5 * s.L, P.y + 0.5 * P.R)); s.fl = 0; s.v = 0; const n0 = s.m.length, d0 = Math.hypot(s.x - P.x, s.z - P.z); P.vx = P.vz = 0; T.st(30);
+              const alive = S.schools.includes(s) && s.m.length === n0; out.flee = { key: s.S.key, fl: +s.fl.toFixed(2), d0: +(d0 / P.R).toFixed(3), d1: +(Math.hypot(s.x - P.x, s.z - P.z) / P.R).toFixed(3), alive, tries: n + 1 };
+              const i = S.schools.indexOf(s); if (i >= 0) S.dropSchool(i);   /* the school moved out of its band for the test: gone before the band checks */
+              if (alive) break; } }
           // bounded over a long swim: circle the hero through the sea, count draw calls, the creatures and the programs
           { const W = g.world, c0 = T.info(), p = T.find(30, 4000) || T.find(5, 600); const calls = [], cnt = [];
             if (p) for (let i = 0; i < 8; i++) { const a = i * 0.8, q = T.find(30, 4000, null, p.x + Math.cos(a) * 30 * P.R, p.z + Math.sin(a) * 30 * P.R) || p; T.park(q, { camUp: Math.min(q.d * 0.5, 40 * P.R / u), back: -1.5 }); T.run(12); const I = T.info(); calls.push(I.calls); cnt.push(S.count); check('swim ' + i); }
@@ -77,7 +83,7 @@ const ZN = ['sunlit', 'twilight', 'midnight', 'abyss', 'hadal'], ZD = [[2, 150],
         if (r.tier === 1 && r.zones.filter((z) => z.reach && z.spot !== false).length < 5) fail(Tn + 'the isles should reach every zone down to the trenches');
         if (r.fits) { if (!(r.eaten > 0)) fail(Tn + 'the hero could not eat sea life'); else { if (!r.onEat.some((s) => s === 'life:true')) fail(Tn + 'an eaten sea creature did not count as life ' + r.onEat); if (Math.abs(r.dMass) > 1e-6) fail(Tn + 'eating sea life changed world progress by ' + r.dMass); } }
         else if (r.tier <= 1) fail(Tn + 'no sea creature of an edible size near the hero');
-        if (r.flee) { if (!(r.flee.fl > 0.5) || !(r.flee.d1 > r.flee.d0 || !r.flee.alive)) fail(Tn + 'a school did not flee ' + JSON.stringify(r.flee)); }
+        if (r.flee) { if (!(r.flee.fl > 0.5) || !r.flee.alive || !(r.flee.d1 > r.flee.d0)) fail(Tn + 'a school did not flee ' + JSON.stringify(r.flee)); }
         else if (r.tier <= 1) fail(Tn + 'no school to test fleeing');
         if (r.newSL) fail(Tn + `${r.newSL} sea-life shader programs linked after the warm-up`);
         if (r.calls && r.calls.length) { const mx = Math.max(...r.calls); if (mx > r.calls0 + 400) fail(Tn + `draw calls grew from ${r.calls0} to ${mx}`); }
