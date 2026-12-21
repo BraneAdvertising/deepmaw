@@ -759,3 +759,13 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Published: main, 22 files, version 1797893624-4296 (over 1797881719-56d1). Same game code as beta 1797892955-7158 and as the tested 17e0701. sha256 of all 445 served files compared after publishing.
 - Tests: none rerun; the game code has not changed since the full run (26 of 26, main mode 4 of 4).
 - Not verified and open: as in the entry above.
+## 2026-12-21 Round 28, lead: eating under water, the rivals' Atomic Breath, the winner's beam
+- Branch h28/lead from main d2d63e8. Player reports: "can't eat enemy monsters when underwater"; "when you win, the monsters' heads should be thrown all the way into the sky so when the laser comes out, it seamlessly shows as originating from inside the monsters' mouths"; "seems like monster enemies are unlocking atomic breath as soon as they are able to fight?"
+- Causes: a dived monster was coded to swallow no rival and to be swallowed by none, and a bite below 4.5 R did nothing; the roar pose tilts the head about 18 degrees while the beam was a vertical tube at the mouth point, fading in over its first 2 R; rivals passed the size and food test for the breath long before the truce ended.
+- Changed:
+  - js/monster.js: swallowCheck and bite() reach dived rivals by distance in three dimensions from the body or the jaws (wetReach). It works both ways: a rival that dives after the hero can swallow it. Chapter 7's own swimmers stay safe. roarHeld / AI_ROAR: a computer rival gets the Atomic Breath 120 s after the truce at the earliest and 60 s after the hero has its own (after 420 s of open fighting in any case), then waits 32-56 s before the first shot. Scripted bosses unchanged.
+  - js/swim.js snap(): a bite under water darts at the rival in front; with nothing in reach near the surface it is a lunge as before. Calls game.sealife.bitten when it exists. js/ai.js: a rival that feels a dived foe goes to its depth.
+  - js/kaijuAnim.js skyPose: back, neck and head bend back until the open mouth points up, measured on the posed bones. js/endings.js: 'headback' before the beam; the beam starts in the throat along the mouth's axis.
+  - tools/test/wet_fight.js (new, in run_all.sh).
+- Tests (worktree): wet_fight 24 passed; mouth axis at the first beam frame 85.7-86.7 degrees for the four species. combat, breach (40), swim, dive, duel: PASS, no page errors. Full suite: after the other two branches are merged.
+- Not verified: online play; the procedural fallback models (no GLB) keep the old head pose; in water by eye for GORMAUL and FERROX from the front only.
