@@ -355,7 +355,7 @@ const SKY_U = ['uTop', 'uHor', 'uGround', 'uSunCol', 'uCloudCol', 'uFogCol', 'uS
 export class UnderView {
   constructor(g, o = {}) {
     this.g = g; this.under = false; this.k = 0; this.camK = 0; this.night = !!o.night; this.depth = !!o.depth; this.fogCol = new THREE.Color(this.night ? 0x062a36 : 0x0f5866); this.bubT = 0; this.armK = 1; this.lastT = 0; this.sndT = 0; this.dm = 0; this.lights = new Map();
-    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const geo = UnderView.ceilGeo();
     const mat = this.depth ? ceilMat(this.night ? 0x0a2a36 : 0x1d5c74) : new THREE.MeshBasicMaterial({ color: this.night ? 0x1d6070 : 0x4fb7c2, side: THREE.BackSide, fog: true, transparent: true, opacity: 0.8, depthWrite: false });   /* hulls and swimmers at the surface show through as dim shapes: prey to stalk */
     this.ceil = new THREE.Mesh(geo, mat); this.ceil.visible = false; this.ceil.renderOrder = this.depth ? -5 : 3; this.ceil.frustumCulled = false; g.scene.add(this.ceil);
     if (this.depth) {
@@ -373,6 +373,16 @@ export class UnderView {
     const self = this, uc = g.updateCamera; g.updateCamera = function (dt, still) { uc.call(this, dt, still); self.afterCam(dt); };
     const w = g.world, sf = w.setFog; this.w = w; w.setFog = function (d) { sf.call(this, d); self.fog(); };
     this.audioIn();
+  }
+  /** the surface seen from below: a disc of unit diameter facing up, in rings that grow outward by a fixed ratio from a few millionths of its radius. It is scaled to
+   *  thousands of units round the lens, which sits a hair under it: one quad that size was dropped whole by the rasteriser at the archipelago's scale (nothing of the
+   *  ceiling was drawn, so islands, islets and hulls above the surface showed through as floating lenses); small triangles near the lens are clipped and drawn right */
+  static ceilGeo() {
+    const NR = 34, NS = 48, K = 1.48, r1 = 0.5 / Math.pow(K, NR - 1), P = [0, 0, 0], I = [];
+    for (let i = 0; i < NR; i++) { const r = r1 * Math.pow(K, i); for (let j = 0; j < NS; j++) { const a = (j / NS) * Math.PI * 2; P.push(Math.cos(a) * r, 0, -Math.sin(a) * r); } }
+    for (let j = 0; j < NS; j++) I.push(0, 1 + j, 1 + ((j + 1) % NS));
+    for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NS; j++) { const a = 1 + i * NS + j, b = 1 + i * NS + ((j + 1) % NS), c = a + NS, d = b + NS; I.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
   }
   /** compile the ceiling's shader (and the deep look's) now, not the first time the camera dips under */
   warm() {
@@ -418,10 +428,10 @@ export class UnderView {
       if (this.saved && this.saved.bg) sc.background.copy(f.color); if (sky) for (const k of SKY_U) if (sky[k]) { if (sky[k].value && sky[k].value.isColor) sky[k].value.copy(f.color); else sky[k].value = 0; }   /* the sky behind the sea bed's far edge is water too */
     }
     else if (this.saved) this.restore();
-    this.ceil.visible = under; if (under) { const R = g.player ? g.player.R : 10, s = Math.max(4000, 40 * R); this.ceil.scale.set(s, 1, s); this.ceil.position.set(cam.position.x, SEA - Math.min(0.01, 0.002 * R), cam.position.z); }
+    this.ceil.visible = under; if (under) { const R = g.player ? g.player.R : 10, s = Math.max(4000, 40 * R); this.ceil.scale.set(s, 1, s); this.ceil.position.set(cam.position.x, SEA - Math.min(0.01, 0.002 * R, 0.1 * realU(g.world)), cam.position.z); }   /* at most 10 cm under the true surface (it was ~5 m at the archipelago's scale): what floats in the top metres stays under it */
     if (this.depth) { this.bed.mesh.visible = under && this.bedOwn !== false; this.snow.visible = under && this.snowOn; for (const s of this.shafts) s.visible = under && this.shaftOn; }
     if (this.depth) this.liftMonsters(under ? this.liftK || 0 : 0);
-    if (under !== this.wasUnder) { this.wasUnder = under; if (this.el) this.el.classList.toggle('on', under); this.muffle(under); }
+    if (under !== this.wasUnder) { this.wasUnder = under; if (this.el) this.el.classList.toggle('on', under); this.muffle(under); const W = g.world; if (W && W.skirts) W.skirts(under); }   /* the islands' flanks under their shelves (js/tiers/isles_world.js) */
   }
   /** DEEP: colour, fog, light, sea floor, snow, shafts and sound by the camera's depth in real metres (dm) */
   deepLook(R) {

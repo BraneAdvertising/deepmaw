@@ -14,12 +14,15 @@ export const K1 = 1.4 / 120;
 const SAND = 0xd8c48e, GRASS = 0x5f8f3e, FOREST = 0x2f5a2c, ROCK = 0x77736a, _c = new THREE.Color();
 
 def('t1_bld', 'structure', (m) => { m.box(1, 1, 1, 0, 0.5, 0, 0xffffff); }, { tier: 1, name: 'Building', size: 1, massMul: 0.5, passable: true });
-def('t1_isle', 'nature', (m) => { m.cyl(0.86, 1.0, 0.05, 0, 0.0, 0, SAND, 18); m.sph(0.8, 0, 0.0, 0, GRASS, { sy: 0.22 }, 14); m.sph(0.42, 0.1, 0.1, -0.08, FOREST, { sy: 0.3 }, 10); }, { tier: 1, name: 'Island', size: 1.9, massMul: 4, passable: true });
-def('t1_islet', 'nature', (m) => {
+/** ---- DEEP SEA ---- a model that sits in the sea with nothing under the waterline: every vertex below it is lifted onto it (the lower halves of the islets' domes and
+ *  beach rings were seen from under the water as floating lenses, tens of metres deep at the archipelago's scale; the surface seen from below now hides the rest) */
+export const aboveSea = (fn) => (m) => { fn(m); const p = m.p; for (let i = 1; i < p.length; i += 3) if (p[i] < 0) p[i] = 0; };
+def('t1_isle', 'nature', aboveSea((m) => { m.cyl(0.86, 1.0, 0.05, 0, 0.0, 0, SAND, 18); m.sph(0.8, 0, 0.0, 0, GRASS, { sy: 0.22 }, 14); m.sph(0.42, 0.1, 0.1, -0.08, FOREST, { sy: 0.3 }, 10); }), { tier: 1, name: 'Island', size: 1.9, massMul: 4, passable: true });
+def('t1_islet', 'nature', aboveSea((m) => {
   m.cyl(0.5, 0.62, 0.06, 0, 0.0, 0, SAND, 12); m.sph(0.46, 0, 0.03, 0, GRASS, { sy: 0.35 }, 10); m.ico(0.16, 0.2, 0.14, 0.1, ROCK, { sy: 0.8 }); m.ico(0.11, -0.24, 0.1, -0.16, ROCK);
   for (const [x, z, s] of [[0.05, -0.1, 1], [-0.15, 0.12, 0.8], [0.22, -0.2, 0.7], [-0.05, 0.28, 0.9], [-0.28, -0.05, 0.75], [0.12, 0.2, 0.85]]) { m.cyl(0.012 * s, 0.016 * s, 0.07 * s, x, 0.17, z, 0x5a4630, 5); m.cone(0.075 * s, 0.2 * s, x, 0.17 + 0.13 * s, z, FOREST, 6); }
-}, { tier: 1, name: 'Islet', size: 1, massMul: 1.6, pxCap: 3 });
-def('t1_rock', 'nature', (m) => { m.ico(0.42, 0, 0.1, 0, ROCK, { sy: 1.15 }); m.ico(0.25, 0.3, 0.03, 0.18, 0x6a665e, { sy: 0.9 }); m.ico(0.2, -0.28, 0.0, -0.2, 0x827e74); }, { tier: 1, name: 'Sea rock', size: 0.8, massMul: 1.6, pxCap: 3 });
+}), { tier: 1, name: 'Islet', size: 1, massMul: 1.6, pxCap: 3 });
+def('t1_rock', 'nature', aboveSea((m) => { m.ico(0.42, 0, 0.1, 0, ROCK, { sy: 1.15 }); m.ico(0.25, 0.3, 0.03, 0.18, 0x6a665e, { sy: 0.9 }); m.ico(0.2, -0.28, 0.0, -0.2, 0x827e74); }), { tier: 1, name: 'Sea rock', size: 0.8, massMul: 1.6, pxCap: 3 });
 // the city's own ships and sea life, at the scale of this world
 const mini = (id, src, label, o = {}) => def(id, KINDS[src] ? KINDS[src].cat : 'vehicle', (m) => { KINDS[src].build(m); for (let i = 0; i < m.p.length; i++) m.p[i] *= K1; }, { tier: 1, name: label, ai: 'drift', speed: 0.2, tint: KINDS[src] && KINDS[src].tint, ...o });
 mini('t1_sail', 'sailboat', 'Sailboat'); mini('t1_fish', 'fishboat', 'Fishing boat'); mini('t1_cargo', 'cargoship', 'Cargo ship'); mini('t1_tanker', 'tanker', 'Tanker'); mini('t1_whale', 'whale', 'Whale', { massMul: 1.2 });

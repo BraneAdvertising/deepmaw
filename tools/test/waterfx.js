@@ -5,6 +5,9 @@
 //    and the under-only families (the kelp canopy) are hidden;
 //  - from under the water (depth views) the surface seen from below is opaque outside the window overhead, writes depth and draws first among the see-through
 //    things, so land and hulls above the surface do not show through it (a configuration check: not a pixel test);
+//    the surface from below lies within 0.15 m of the sea plane at every scale and is a tessellated disc (one huge quad was dropped by the software rasterizer at
+//    the archipelago's scale), the islands' shore flanks (skirts) are drawn only while the camera is under the water, and the islet models of the sea tiers have
+//    nothing under the waterline (their lower halves were seen from below as floating lenses);
 //  - a splash, a dive (bubbles), a breach (a lunge out of the water from below) and the crash when it falls back are all detected and spawn spray;
 //  - no new shader program is linked after the warm-up by any of it; the spray mesh stays one draw call; no page errors.
 // Usage: node tools/test/waterfx.js   (TIERS=0,1,2  LOW=1)
@@ -36,16 +39,23 @@ const H = require('./h.js'), { SL_LIB } = require('./sealife_lib.js');
         const cam = g.camera; cam.position.set(P.x - 6 * P.R, SEA + 3 * P.R, P.z - 6 * P.R); cam.lookAt(P.x, SEA - 2 * P.R, P.z); cam.updateMatrixWorld(); if (S) { S.tick(1 / 30); }
         const fams = S ? Object.values(S.fam).filter((f) => f.mesh.visible && f.n > 0) : []; out.visAbove = fams.map((f) => f.key);
         if (S && S.fam.canopy && S.fam.canopy.mesh.visible && S.fam.canopy.n > 0) out.bad.push('kelp canopy drawn from above the water');
+        const skirtsOf = () => (W.isles || []).filter((o) => o.under && o.under.geometry && o.under.geometry.userData.nU !== undefined).map((o) => ({ n: o.under.geometry.drawRange.count, nU: o.under.geometry.userData.nU, all: o.under.geometry.index.count }));
+        if (W.skirts) { const sk = skirtsOf(); out.skirts = sk.length; if (sk.some((k) => k.n !== k.nU)) out.bad.push('island shore flanks drawn with the camera above the water'); }
         { const rc = new THREE.Raycaster(), v = new THREE.Vector2(); let hits = 0, above = 0; const ms = fams.map((f) => f.mesh);
           if (ms.length) for (let iy = 0; iy < 9; iy++) for (let ix = 0; ix < 16; ix++) { v.set(-0.95 + (ix / 15) * 1.9, -0.95 + (iy / 8) * 1.9); rc.setFromCamera(v, cam); const h = rc.intersectObjects(ms, false)[0]; if (!h) continue; hits++; if (h.point.y > SEA + 0.02 * u) above++; }
           out.rayHits = hits; if (above) out.bad.push(`${above} rays hit sea life above the surface`); }
         // 3) under the water (depth views): the surface seen from below is opaque outside the window overhead, writes depth and draws first among the see-through things
-        { const p = T.find(30, 400); if (p) { T.park(p, { camUp: 10, back: 2, pitch: 0.12 }); T.mine = true; fr(4); T.mine = false; }
+        { const need = 0.02 / u + 2, p = T.find(Math.max(30, need + 12), Math.max(400, 6 * need)); if (p) { T.park(p, { camUp: Math.max(2, Math.min(10, p.d - need - 8)), back: 2, pitch: 0.12 });   /* deep enough for the depth view at every scale (js/swim.js: 2 cm of world under the surface) */ T.mine = true; fr(4); T.mine = false; }
           const vw = g.swim && g.swim.view, c = g.camera; out.under = c.position.y < SEA;
           if (vw && vw.ceil && vw.depth) { const m = vw.ceil.material; out.ceil = { vis: vw.ceil.visible, dw: m.depthWrite, ro: vw.ceil.renderOrder, op: /mix\(1\.0, *0\.72/.test(m.fragmentShader || '') };
-            out.viewUnder = !!vw.under; if (vw.under && !vw.ceil.visible) out.bad.push('the surface from below is not drawn under the water');
+            out.viewUnder = !!vw.wasUnder; if (vw.wasUnder && !vw.ceil.visible) out.bad.push('the surface from below is not drawn under the water');
             if (!m.depthWrite || !(vw.ceil.renderOrder < 0) || !out.ceil.op) out.bad.push(`the surface from below lets what is above it show through: ${JSON.stringify(out.ceil)}`); }
-          else out.notes.push('no depth view: the surface-from-below check did not run'); }
+          else out.notes.push('no depth view: the surface-from-below check did not run');
+          if (vw && vw.ceil && vw.wasUnder) { const off = (SEA - vw.ceil.position.y) / u, ge = vw.ceil.geometry, tri = ge.index ? ge.index.count / 3 : ge.attributes.position.count / 3; out.ceilM = +off.toFixed(3); out.ceilTri = tri;
+            if (!(off >= 0 && off <= 0.15)) out.bad.push(`the surface from below sits ${off.toFixed(2)} m under the sea plane`); if (tri < 200) out.bad.push(`the surface from below is ${tri} triangles (one big quad is dropped by some rasterizers)`); }
+          if (vw && vw.wasUnder && W.skirts) { const sk = skirtsOf(); if (sk.some((k) => k.n < k.all)) out.bad.push('island shore flanks not drawn under the water'); }
+          for (const k of ['t1_isle', 't1_islet', 't1_rock', `t${tier}_cay`, `t${tier}_skerry`]) { const K = T.KINDS[k]; if (!K || !K.build || tier < 1) continue; const ge = K.geo; if (!ge) continue; const pa = ge.attributes.position; let lo = 0; for (let i = 0; i < pa.count; i++) lo = Math.min(lo, pa.getY(i)); if (lo < -1e-6) out.bad.push(`${k} model reaches ${lo.toFixed(3)} under the waterline`); }
+        }
         T.hold = null;
         // ---- the spray: splash, dive, breach, crash ----
         if (!wf || !wf.sp) { out.bad.push('no sea spray (game.waterfx.sp)'); return out; } out.N = wf.sp.N;

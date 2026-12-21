@@ -43,7 +43,11 @@ export class IslesWorld extends TierWorld {
    *  (water_fx.js wadeFloor) treats as 'fully in the sea'. */
   *buildBathy(mobile) { this.bathy = null; const B = yield* bathyGen(this, mobile ? 192 : 320); this.bathy = B; this.maxDepth = B.deepest; }
   deepest() { return this.maxDepth || -this.sea0; }
-  addIsle(isl) { isl.slot = -1; this.gDirty = true; this.isles.push(isl); if (isl.group) this.isleGroup.add(isl.group); return isl; }
+  addIsle(isl) { isl.slot = -1; this.gDirty = true; this.isles.push(isl); if (isl.group) this.isleGroup.add(isl.group); if (this.skirtOn) this.skirt(isl, true); return isl; }
+  /** ---- DEEP SEA ---- the islands' flanks under their shelves (mini.js skirtOf) and the sea beds of copied islands: drawn only while the camera is under the water
+   *  (from above they would darken the sea round every shore). Called by the dive view (js/swim.js UnderView) when the camera crosses the surface. */
+  skirts(on) { on = !!on; if (on === !!this.skirtOn) return; this.skirtOn = on; for (const o of this.isles) this.skirt(o, on); }
+  skirt(o, on) { const m = o.under; if (!m || !m.geometry) return; const n = m.geometry.userData.nU; if (n !== undefined) m.geometry.setDrawRange(0, on ? Infinity : n); if (o.underDive) m.visible = on; }
   /** after every island is placed: the layer texture (filled by updateLayers) and the coarse depth texture of the whole sea */
   finishIsles() {
     const L = LAYER, data = (this.layerData = new Uint16Array(L * L * ISL_MAX)); data.fill(THREE.DataUtils.toHalfFloat(-60));
