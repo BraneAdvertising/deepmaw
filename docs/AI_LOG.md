@@ -422,3 +422,51 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - User reported bugs: win scene and laser broken while swimming, huge green circles above water and islands under water, far battles too loud, poor swim animation; wants realistic splashes, bubbles and a Space-held breach. Main promotion of the sea-life polish put on hold until the green circles are explained. Three helpers: h25/fx (sea bugs + water effects), h25/anim (swim animation, breach, win scene), h25/audio (distance falloff).
 - Merged h25/audio (fa2ac14); main had not moved since the branch, so its test results apply: audio_distance 16 PASS (8 FAIL on the old code), audio_leak, audio_stress (alone), smoke, combat 23, duel, dive PASS.
 - Beta: 1797840907-3a54 (audio.js, blackbox.js, footfall.js, game.js, sndbank.js). Not verified by ear.
+## 2026-12-21: swim animation, breach, win ending while swimming (helper h25/anim)
+- Who: owner with Claude Code (cloud), helper session in worktree `h25/anim` (from main efea07e)
+- Branch / commits: `h25/anim`, 5822e8e (code and test); this log entry in the next commit. Not pushed, not merged.
+- Goal (owner's words): "swim animation is terrible"; "I want the monsters to dramatically emerge from the water when they hold the space bar while ascending above the water"; "animation when monster wins is broken if monster is swimming, the lazer doesn't work properly".
+- Root cause of the ending bug (reproduced on efea07e with a scratch script): a dived hero stayed about 5 radii under the water for the whole victory scene; the cut-scene camera was clamped to just above the sea, so it looked down through the surface, and the beam started about 3.5 radii under water. At the surface the hero lay flat in its swim pose, and every shot's camera was pressed onto the waterline. `mouthPos` also ignored the swim pitch, so the beam and bite origin were off while pitched.
+- Changed:
+  - `js/swim.js` (served):
+    - Per-species swim constants: stroke rate, ride depth, pitch at the surface and dived, bank.
+    - `animTick` fills `m.anim.sw` (stroke phase, speed, dive, climb, turn, rear, air, burst). The stroke rate scales with speed and size, the body banks into turns, and the transform adds roll.
+    - BREACH: `surgeStep`, `launch`, `breachStep`, `bTune`. The leap height is H = (3.4 - 0.6*clamp(log10(R in m) - 1, 0, 4)) R (x0.8 for FERROX). The rise time tUp = 0.5 + 0.14*log10(R in m) (0.45..1.25 s), with a hang at the top. On landing: a plunge back under in deep water, or `m.land()` on a shore.
+    - Calls `waterfx.breach(m, v)` if it exists, otherwise `waterfx.splash`. Also a roar, shake, kick, haptic and a camera pull-back (`g.zoomK`, up to about 1.25).
+    - A deep CPU lunge becomes an ambush breach (strike at the apex).
+    - FERROX thruster bubbles.
+    - `sceneRise`: a cut-scene in an ending lifts the scene's swimmers (from at most 4.5 R down) to the surface and stands them upright (rear), with no leap in a cut-scene.
+    - `tiltAnchors`: `mouthPos` and `chest` follow pitch and bank.
+  - `js/cine.js` (served): the camera clamp. A shot that opens on a submerged subject films under the water and follows it out when it surfaces. Every other shot stays above the sea and out of the waterline band. A swimmer's ring is placed on the water.
+  - `js/kaijuAnim.js` (served): `swimLimb` per species, treading while upright, a lateral spine and tail wave for DEEPMAW, a SKRITCH rudder tail, head held up at the surface, body curving into turns, limbs flung out in a breach.
+  - `js/monsterModel.js` (served): a swim blend for the procedural models (`?kaiju=0`).
+  - `tools/test/breach.js` (new, in `run_all.sh`). It checks:
+    - each species' swim pose differs from its walk pose and moves over a stroke;
+    - holding Space while dived breaches at two sizes; the feet clear the surface by 0.35..1.6 H; it falls back and swims; the camera pull-back returns to 1; the bigger body has a lower H/R and a higher leap in world units;
+    - the win ending, dived and at the surface, reaches the end state with the beam's base above the water and the camera above the water while the beam shows.
+- Tests (worktree, ports 9220-9239), each exit 0 with errs []:
+  - breach.js: ALL PASS (39), run 3 times (960x540, 1600x900, iphone-land).
+  - dive.js 71 PASS; swim.js PASS; combat 23 PASS; smoke PASS; mobile PASS; duel PASS.
+  - `CH=titans END=0` and `CH=deep END=0` chapter.js PASS.
+  - Extra checks: `CH=deep END=1` and `CH=isles END=1` chapter.js reached the end state with no errors (the hero was not necessarily swimming there).
+  - Scratch checks: the defeat ending with a dived hero (it is swallowed) ends after 43 frames with no cut-scene and no errors. An AI ambush breach from 6.3 R down leaps 2.5 R clear.
+  - dive.js and swim.js were re-run after the last code change. combat, smoke, mobile, duel, titans and deep ran on the final code except for one comment edit.
+- Screenshots (scratchpad, not in the repo), under `/tmp/claude-0/s/187562438895/scratchpad/r25anim/`:
+  - swim per species: `sheet_final_{surf,dive}_desktop.png` (1600x900 frames), `sheet_final_{surf,dive}_iphone-land.png`, procedural `sheet_proc_{surf,dive}_desktop.png`; before: `sheet_swim_before_*.png`;
+  - breach: `sheet_breach_1600.png`, `sheet_breach_iphone-land.png`, frames in `breach1600/`, `breachphone/`;
+  - win: `sheet_win_before_{dive,surf}.png` vs `sheet_win_after_{dive,surf}.png` (desktop), `sheet_win_{before,after}_dive_iphone-land.png`.
+- Not verified:
+  - Real phones and GPUs (software GL only); frame times.
+  - Gamepad and touch RISE driving the breach (only the keyboard path is tested; they share `riseHeld`).
+  - A breach that lands on a shore.
+  - Breach in chapters 12-13 and at cosmic sizes.
+  - Chapter 7's ambush (not a free swimmer, unchanged path).
+  - The procedural models only looked at once at the surface.
+  - `waterfx.breach` does not exist on this branch (the fallback splash was used).
+- Open problems:
+  - FERROX dived still looks like a robot leaning forward with folded legs, not a clean glide. At the surface it stands waist-deep with one arm out.
+  - GORMAUL's breaststroke reads as a flailing near arm from the side.
+  - The breach fall is fairly flat (not a clear nose-down dive back in).
+  - When an under-water shot follows its subject out, the lens jumps through the surface in one frame.
+  - The victory scene's first shots in deep water are very dark.
+  - The SkyBeam material still compiles when it fires (not pre-warmed; unchanged).
