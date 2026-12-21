@@ -3,9 +3,19 @@
 //  * WaterFX: every frame tells the sea shader (world.js: uMon / uMonV / uRip) which bodies are in the water, how fast they move and where rings start, and
 //    throws the spray: droplets and mist from legs pushing through water, rooster tails, landings, whirls. All sizes are in units of the body that made them,
 //    so a hatchling's splash and a titan's look alike at their own scale. Pools are fixed; nothing is allocated per frame.
+//  * SEA SPRAY (js/water_spray.js draws it: one instanced mesh, motion on the GPU): splashes with a torn crown of sheets, drops, hanging mist, a late jet and foam where
+//    the drops land; bow spray and a foam trail that lingers behind a swimmer at the surface; bubbles under the water (trails from moving bodies, bursts on a dive, a
+//    roar, a bite, breath) that rise, wobble and pop at the surface; the BREACH: a body crossing the surface going up fast throws a curtain and a column of water,
+//    water sheets off it for a while, and when it falls back a crash and a ring wave. Big splashes are slower (gravity grows slower than size), so a 300 m monster's
+//    curtain hangs hundreds of metres up for seconds while a hatchling's drops are gone in a blink. Surface crossings are found by watching every monster's height and
+//    vertical speed (and its swimmer state), so any motion that crosses the surface gets them.
+//  API (game.waterfx): splashAt(x, y, z, size, energy) or splash(x, y, z, size, energy) (5 args; the old splash(x, z, size, power) still works), breach(monster, speed),
+//    bubbles(x, y, z, size, n, vx, vy, vz), foam(x, z, size, life, alpha), ripple(x, z, size), spray / mist / steam / spawn as before.
 import * as THREE from 'three';
 import { SEA, WMON, WRIP, WMON_LITE, WRIP_LITE } from './world.js';
 import { BEND, BEND_GLSL } from './bend.js';
+import { UNIT } from './util.js';
+import { Spray, DROP, MIST, FOAM, BUB, SHEET } from './water_spray.js';
 
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-9))); return t * t * (3 - 2 * t); };
 
@@ -31,50 +41,108 @@ ${BEND_GLSL}
 void main(){ vCol = aCol; vec4 mv = viewMatrix*vec4(dmBendP(position),1.); gl_Position = projectionMatrix*mv; gl_PointSize = clamp(aSize*uPx/max(-mv.z,1e-4), 0., 220.); }`;
 const FRAG = `varying vec4 vCol; void main(){ vec2 q = gl_PointCoord*2.-1.; float d = dot(q,q); if (d > 1.) discard; float a = vCol.a*(1.-d)*(1.-d*0.6); gl_FragColor = vec4(vCol.rgb*(0.94+0.06*(1.-d)), a); }`;
 
+const _rnd = (a, b) => a + (b - a) * Math.random();
 export class WaterFX {
   constructor(game) {
-    this.g = game; const lite = (game.Q && game.Q.waterSeg < 200) || game.quality === 'low'; this.lite = !!lite;
-    const N = (this.N = lite ? 220 : 640);
-    this.p = new Float32Array(N * 3); this.v = new Float32Array(N * 3); this.c = new Float32Array(N * 4); this.s = new Float32Array(N);
-    this.life = new Float32Array(N); this.life0 = new Float32Array(N); this.grav = new Float32Array(N); this.grow = new Float32Array(N); this.a0 = new Float32Array(N); this.head = 0; this.live = 0;
-    const geo = (this.geo = new THREE.BufferGeometry());
-    geo.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aSize', new THREE.BufferAttribute(this.s, 1).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aCol', new THREE.BufferAttribute(this.c, 4).setUsage(THREE.DynamicDrawUsage));
+    this.g = game; const lite = (game.Q && game.Q.waterSeg < 200) || game.quality === 'low'; this.lite = !!lite; this.q = lite ? 0.45 : 1;
+    // the old spray points: kept only so js/nuke.js can compile their material with its warm-up group; everything is now drawn by the spray mesh below
+    const N = (this.N = 4);
+    this.p = new Float32Array(N * 3).fill(-1e6); this.c = new Float32Array(N * 4); this.s = new Float32Array(N); const geo = (this.geo = new THREE.BufferGeometry());
+    geo.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(this.s, 1)); geo.setAttribute('aCol', new THREE.BufferAttribute(this.c, 4));
     this.mat = new THREE.ShaderMaterial({ uniforms: { uPx: { value: 600 }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false });
-    this.pts = new THREE.Points(geo, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 4; this.pts.visible = false;
-    for (let i = 0; i < N; i++) this.p[i * 3 + 1] = -1e6;
-    this.nMon = lite ? WMON_LITE : WMON; this.nRip = lite ? WRIP_LITE : WRIP; this.rip = 0; this.ripUsed = 0; this.mem = new Map(); this.worldRef = null; this.tint = new THREE.Color(0xeaf6ff); this._sort = [];
+    this.sp = new Spray(lite ? 1400 : 4096); this.pts = this.sp.mesh; this.live = 0;
+    this.nMon = lite ? WMON_LITE : WMON; this.nRip = lite ? WRIP_LITE : WRIP; this.rip = 0; this.ripUsed = 0; this.mem = new Map(); this.st = new Map(); this.recent = []; this.worldRef = null; this.tint = new THREE.Color(0xeaf6ff); this._sort = []; this.stat = { splash: 0, breach: 0, crash: 0, dive: 0, emerge: 0, bubbles: 0, foam: 0, merged: 0 };
   }
+  /** live units per real metre in this world */
+  uM() { const w = this.g.world; return (w && w.unit) || UNIT.u || 1; }
+  /** gravity for spray thrown h units up by something of size S: real gravity for small things, growing slower than size so big splashes are slow and heavy; at most ~3.2 s to the top */
+  grav(S, h) { const u = this.uM(), Sm = Math.max(0.05, S / u); return Math.max(9.8 * u * Math.max(1, Math.pow(Sm / 2, 0.35)), (2 * h) / 10.2); }
   /** a ring spreading from (x, z); size = radius of what touched the water */
   ripple(x, z, size) { const U = this.U; if (!U || !(size > 0)) return; const a = U.uRip.value, i = this.rip * 4; a[i] = x; a[i + 1] = z; a[i + 2] = U.uTime.value; a[i + 3] = size; this.rip = (this.rip + 1) % this.nRip; this.ripUsed = Math.min(this.nRip, this.ripUsed + 1); U.uRipN.value = this.ripUsed; }
+  /** the old single-particle call (bubbles from js/swim.js, the dive view): negative gravity = a bubble, else a drop. size = old point diameter */
   spawn(x, y, z, vx, vy, vz, size, life, grav, grow, alpha) {
-    const i = this.head; this.head = (i + 1) % this.N; const j = i * 3;
-    this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; this.v[j] = vx; this.v[j + 1] = vy; this.v[j + 2] = vz; this.s[i] = size; this.life[i] = this.life0[i] = life; this.grav[i] = grav; this.grow[i] = grow; this.a0[i] = alpha;
-    const k = i * 4, c = this.tint; this.c[k] = c.r; this.c[k + 1] = c.g; this.c[k + 2] = c.b; this.c[k + 3] = alpha;
+    if (grav < 0 || y < SEA - size) this.sp.add(BUB, x, y, z, vx, vy, vz, size * 0.55, size * 0.7, life, grav, 0.4, Math.min(1, alpha * 1.6));
+    else this.sp.add(DROP, x, y, z, vx, vy, vz, size * 0.32, size * 0.32 + grow * life * 0.5, life, grav, 0, alpha, 0.05);
   }
   /** droplets thrown up and out from (x, z): size = scale of the source, power 0..1.5, (dx, dz) optional heading the spray leans to */
   spray(x, z, size, n, power = 1, dx = 0, dz = 0, spread = 1) {
-    if (!this.U) return; n = this.lite ? Math.ceil(n * 0.45) : n;
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, r = Math.random(), h = (0.5 + Math.random()) * power, o = size * 0.35 * r;
-      this.spawn(x + Math.cos(a) * o, SEA + size * 0.03, z + Math.sin(a) * o, (Math.cos(a) * spread * (0.4 + r) + dx * 1.6) * size * 1.5 * power, size * 3.4 * h, (Math.sin(a) * spread * (0.4 + r) + dz * 1.6) * size * 1.5 * power, size * (0.10 + 0.13 * Math.random()), 0.6 + 0.6 * Math.random(), size * 8, 0, 0.92); }
+    if (!this.U) return; n = Math.ceil(n * this.q);
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, r = Math.random(), h = (0.5 + Math.random()) * power, o = size * 0.35 * r, s = size * _rnd(0.035, 0.08);
+      this.sp.add(Math.random() < 0.25 ? SHEET : DROP, x + Math.cos(a) * o, SEA + size * 0.03, z + Math.sin(a) * o, (Math.cos(a) * spread * (0.4 + r) + dx * 1.6) * size * 1.5 * power, size * 3.4 * h, (Math.sin(a) * spread * (0.4 + r) + dz * 1.6) * size * 1.5 * power, s, s * 1.4, 0.6 + 0.6 * Math.random(), size * 8, 0, 0.85, 0.05); }
   }
   /** soft white puffs that hang and spread (the body of a splash, steam where a beam meets the sea) */
   mist(x, z, size, n, rise = 1) {
-    if (!this.U) return; n = this.lite ? Math.ceil(n * 0.4) : n;
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, r = Math.random() * size * 0.6;
-      this.spawn(x + Math.cos(a) * r, SEA + size * (0.1 + 0.3 * Math.random()), z + Math.sin(a) * r, Math.cos(a) * size * 0.5, size * (0.5 + 0.9 * Math.random()) * rise, Math.sin(a) * size * 0.5, size * (0.35 + 0.3 * Math.random()), 0.8 + 0.7 * Math.random(), size * 0.6, size * 0.7, 0.34); }
+    if (!this.U) return; n = Math.ceil(n * this.q * 0.9);
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, r = Math.random() * size * 0.6, s = size * _rnd(0.2, 0.34), l = 0.8 + 0.7 * Math.random();
+      this.sp.add(MIST, x + Math.cos(a) * r, SEA + size * (0.1 + 0.3 * Math.random()), z + Math.sin(a) * r, Math.cos(a) * size * 0.5, size * (0.5 + 0.9 * Math.random()) * rise, Math.sin(a) * size * 0.5, s, s + size * 0.45 * l, l, size * 0.6, 1.6, 0.3); }
   }
-  /** something hits the water: column of spray, mist, a strong ring. size = radius of the thing, power 0..1.5 */
-  splash(x, z, size, power = 1) { if (!this.U) return; this.ripple(x, z, size * (0.9 + 0.5 * power)); this.spray(x, z, size, Math.round(10 + 22 * power), 0.7 + 0.6 * power); this.mist(x, z, size * (0.8 + 0.4 * power), Math.round(3 + 6 * power)); const g = this.g; if (g.audio && g.audio.has && g.audio.has('bigsplash')) g.sfx('bigsplash', x, z, Math.min(1, 0.5 + 0.5 * power), size); else if (power > 0.6) g.sfx('splash', x, z, Math.min(1, 0.6 * power)); }
+  /** white lace lying on the water at (x, z), spreading from size to ~2.2x and fading over `life` s */
+  foam(x, z, size, life = 7, alpha = 0.7) { if (!this.U || !(size > 0)) return; this.stat.foam++; this.sp.add(FOAM, x, SEA, z, 0, 0, 0, size, size * _rnd(1.8, 2.5), life * _rnd(0.85, 1.15), 0, 0, alpha); }
+  /** n bubbles of a body of size `size` at (x, y, z), with an optional push (vx, vy, vz); they rise, wobble and pop at the surface (a fleck of foam, a ring for big ones) */
+  bubbles(x, y, z, size, n, vx = 0, vy = 0, vz = 0) {
+    if (!this.U || !(size > 0) || y > SEA) return; n = Math.max(1, Math.round(n * this.q)); this.stat.bubbles += n; const sp = this.sp;
+    for (let i = 0; i < n; i++) {
+      const bx = x + (Math.random() - 0.5) * size, by = y + (Math.random() - 0.5) * size * 0.6, bz = z + (Math.random() - 0.5) * size, r = size * (Math.random() < 0.12 ? _rnd(0.08, 0.14) : _rnd(0.018, 0.06)), up = size * _rnd(1.0, 2.2) * (0.6 + 4 * r / size), dr = 1.3;
+      const v0x = vx * _rnd(0.5, 1) + (Math.random() - 0.5) * size * 0.6, v0y = vy * 0.6 + up * 0.25, v0z = vz * _rnd(0.5, 1) + (Math.random() - 0.5) * size * 0.6, g = -up * dr;   /* buoyancy: terminal rise speed `up` */
+      // time to the surface (no closed form with drag: a few steps of the same formula the shader uses)
+      let T = 8; for (let t = 0.1; t < 8; t += 0.1) { const ex = Math.exp(-dr * t), e = (1 - ex) / dr; if (by + v0y * e - g * (t - e) / dr >= SEA - 0.3 * r) { T = t; break; } }
+      sp.add(BUB, bx, by, bz, v0x, v0y, v0z, r, r * 1.25, T, g, dr, 0.9);
+      if (r > size * 0.05 || Math.random() < 0.2) { const e = (1 - Math.exp(-dr * T)) / dr, px = bx + v0x * e, pz = bz + v0z * e; sp.later(T, () => { sp.add(FOAM, px, SEA, pz, 0, 0, 0, r * 1.6, r * 4.5, 1.4, 0, 0, 0.8); if (r > 0.1 * size && size > 0) this.ripple(px, pz, r * 3); }); }
+    }
+  }
+  /** something hits the water at (x, y, z): size = radius of what hit, energy ~0.2 (a dip) .. 1 (a body falling in) .. 2.5 (a titan crashing down). Under the water: a burst of bubbles */
+  splashAt(x, y, z, S, E = 1) {
+    if (!this.U || !(S > 0)) return; if (y < SEA - 1.2 * S) { this.bubbles(x, y, z, S * 0.8, 24 + 20 * E); return; }
+    E = Math.min(2.5, Math.max(0.1, E)); const t = this.sp.t, R = this.recent; for (const o of R) if (t - o.t < 0.3 && o.S >= 0.7 * S && Math.hypot(o.x - x, o.z - z) < 0.8 * Math.max(o.S, S)) { this.stat.merged++; return; }   /* the same splash reported twice (a lunge, a landing, a crossing) */
+    R.push({ x, z, S, t }); if (R.length > 8) R.shift(); this.stat.splash++;
+    const q = this.q, sp = this.sp, H = S * (0.5 + 1.3 * E), g = this.grav(S, H), vT = Math.sqrt(2 * g * H);
+    this.ripple(x, z, S * (0.9 + 0.5 * E)); sp.later(0.35, () => this.ripple(x, z, S * (1.5 + 0.7 * E)));
+    // the crown: torn sheets thrown up and out round the rim
+    const nC = Math.round((14 + 22 * E) * q); for (let i = 0; i < nC; i++) { const a = (i / nC) * 6.2832 + Math.random() * 0.3, r0 = S * _rnd(0.5, 0.8), vy = vT * Math.sqrt(_rnd(0.35, 1)), vh = vy * _rnd(0.16, 0.4), s = S * _rnd(0.06, 0.11), c = Math.cos(a), si = Math.sin(a);
+      sp.add(SHEET, x + c * r0, SEA, z + si * r0, c * vh, vy, si * vh, s, s * 1.6, (2 * vy) / g * _rnd(0.85, 1.02), g, 0.12, 0.6, 0.1); }
+    // drops: a wider, faster spread; some leave a fleck of foam where they land
+    const nD = Math.round((20 + 34 * E) * q); for (let i = 0; i < nD; i++) { const a = Math.random() * 6.2832, r0 = S * _rnd(0.3, 0.85), vy = vT * Math.sqrt(_rnd(0.15, 1.25)), vh = vy * _rnd(0.08, 0.6), s = S * _rnd(0.014, 0.035), c = Math.cos(a), si = Math.sin(a), T = (2 * vy) / g;
+      sp.add(DROP, x + c * r0, SEA, z + si * r0, c * vh, vy, si * vh, s, s, T * 1.05, g, 0.05, 0.92, 0.06); if (i % 5 === 0) { const lx = x + c * (r0 + vh * T * 0.95), lz = z + si * (r0 + vh * T * 0.95); sp.later(T, () => this.foam(lx, lz, s * 7, 3, 0.55)); } }
+    // the hanging mist and the foam on the water
+    const tU = vT / g, nM = Math.round((4 + 6 * E) * q); for (let i = 0; i < nM; i++) { const a = Math.random() * 6.2832, r0 = S * _rnd(0.2, 0.8), s = S * _rnd(0.25, 0.4), l = 1.4 + tU * _rnd(1.1, 1.8);
+      sp.add(MIST, x + Math.cos(a) * r0, SEA + H * _rnd(0.05, 0.3), z + Math.sin(a) * r0, Math.cos(a) * S * 0.35, vT * _rnd(0.05, 0.2), Math.sin(a) * S * 0.35, s, s + S * _rnd(0.6, 1.1), l, g * 0.04, 0.8, 0.32); }
+    this.foam(x, z, S * 0.9, 6 + 2 * E, 0.8); for (let i = 0; i < Math.round(3 * q + 1); i++) { const a = Math.random() * 6.2832; this.foam(x + Math.cos(a) * S, z + Math.sin(a) * S, S * 0.45, 5, 0.6); }
+    // the late jet: the crater closing throws a column straight up
+    if (E > 0.55) sp.later(tU * 0.5, () => { const nJ = Math.round((6 + 8 * E) * q), vj = Math.sqrt(2 * g * H * 0.7); for (let i = 0; i < nJ; i++) { const vy = vj * _rnd(0.6, 1.05), s = S * _rnd(0.05, 0.1); sp.add(i % 2 ? SHEET : DROP, x + (Math.random() - 0.5) * S * 0.2, SEA, z + (Math.random() - 0.5) * S * 0.2, (Math.random() - 0.5) * vy * 0.12, vy, (Math.random() - 0.5) * vy * 0.12, s, s * 1.3, (2 * vy) / g, g, 0.05, 0.8, 0.08); } });
+    const G = this.g; try { if (G.audio && G.audio.has && G.audio.has('bigsplash')) G.sfx('bigsplash', x, z, Math.min(1, 0.4 + 0.4 * E), S); else if (E > 0.5) G.sfx('splash', x, z, Math.min(1, 0.5 * E)); } catch (e) { /* no sound */ }
+  }
+  /** something hits the water: splash(x, z, size, power) (the old call: size = radius of the thing, power 0..1.5), or splash(x, y, z, size, energy) as splashAt */
+  splash(x, a, b, c, e) { if (e !== undefined) return this.splashAt(x, a, b, c, e); return this.splashAt(x, SEA, a, b * 0.85, 0.3 + 0.75 * (c ?? 1)); }
   /** a beam or something hot on the water */
   steam(x, z, size) { if (!this.U) return; this.mist(x, z, size, 2, 1.8); if (Math.random() < 0.25) this.ripple(x, z, size * 0.6); }
-  clear() { const U = this.U; this.ripUsed = this.rip = 0; if (U) { U.uRipN.value = 0; U.uMonN.value = 0; U.uRip.value.fill(0); } for (let i = 0; i < this.N; i++) { this.life[i] = 0; this.p[i * 3 + 1] = -1e6; this.c[i * 4 + 3] = 0; } this.live = 0; this.mem.clear(); this.geo.attributes.position.needsUpdate = this.geo.attributes.aCol.needsUpdate = true; }
+  /** monster m crosses the surface going up at `speed` (units/s): a curtain and a column of water round it, water sheeting off it, and a crash with a ring wave when it falls back.
+   *  Found by itself in update() for any crossing; another module may call it for a crossing it makes (a second call within 1.5 s for the same monster is ignored). */
+  breach(m, speed) {
+    if (!this.U || !m) return; const st = this.state(m), t = this.sp.t; if (t - st.brT < 1.5) return; st.brT = t; this.stat.breach++;
+    const R = m.R, q = this.q, sp = this.sp, E = Math.min(2.5, Math.max(0.6, speed / (2.2 * R))), H = R * (1.0 + 1.1 * E), g = this.grav(R * 1.2, H), vT = Math.sqrt(2 * g * H), hx = Math.sin(m.yaw || 0), hz = Math.cos(m.yaw || 0), bvx = m.vx || 0, bvz = m.vz || 0, x = m.x, z = m.z;
+    this.ripple(x, z, R * 1.4); sp.later(0.3, () => this.ripple(x, z, R * 2.3));
+    const ring = (n, kind, rMin, rMax, kv, vhMin, vhMax, sMin, sMax, a, st0) => { for (let i = 0; i < n; i++) { const an = Math.random() * 6.2832, c = Math.cos(an), si = Math.sin(an), rr = _rnd(rMin, rMax), ex = 1.35 * Math.abs(c * hx + si * hz) + 0.85 * Math.abs(c * hz - si * hx) * 0.8;   /* the waterline of a long body: an ellipse along its heading */
+      const px = x + c * rr * ex, pz = z + si * rr * ex, vy = vT * Math.sqrt(_rnd(kv[0], kv[1])), vh = vy * _rnd(vhMin, vhMax), s = R * _rnd(sMin, sMax);
+      sp.add(kind, px, SEA, pz, c * vh + bvx * 0.4, vy, si * vh + bvz * 0.4, s, s * 1.7, (2 * vy) / g * _rnd(0.9, 1.03), g, 0.1, a, st0); } };
+    ring(Math.round((34 + 26 * E) * q), SHEET, 0.65, 0.95, [0.5, 1], 0.06, 0.22, 0.07, 0.13, 0.6, 0.12);     // the curtain
+    ring(Math.round((40 + 30 * E) * q), DROP, 0.55, 1.0, [0.2, 1.15], 0.1, 0.55, 0.015, 0.04, 0.92, 0.06);   // drops flung from it
+    ring(Math.round((10 + 6 * E) * q), SHEET, 0.1, 0.45, [0.7, 1.3], 0.0, 0.08, 0.09, 0.16, 0.55, 0.14);   // the column the head lifts
+    const tU = vT / g; for (let i = 0, n = Math.round((8 + 8 * E) * q); i < n; i++) { const an = Math.random() * 6.2832, s = R * _rnd(0.35, 0.55); sp.add(MIST, x + Math.cos(an) * R, SEA + H * _rnd(0.05, 0.35), z + Math.sin(an) * R, Math.cos(an) * R * 0.5, vT * _rnd(0.04, 0.16), Math.sin(an) * R * 0.5, s, s + R * _rnd(0.9, 1.5), 2 + tU * _rnd(1.2, 2), g * 0.03, 0.7, 0.34); }
+    this.foam(x, z, R * 1.5, 11, 0.9); for (let i = 0; i < Math.round(5 * q + 1); i++) { const an = Math.random() * 6.2832; this.foam(x + Math.cos(an) * R * 1.6, z + Math.sin(an) * R * 1.6, R * 0.6, 8, 0.7); }
+    st.sheetT = 1.2 + 0.4 * E; st.sheetK = E; st.br = { t, E };
+    const G = this.g; try { if (G.audio && G.audio.has && G.audio.has('bigsplash')) G.sfx('bigsplash', x, z, 1, R * 1.5); else G.sfx('splash', x, z, 1); } catch (e) { /* no sound */ }
+  }
+  /** a body that breached falls back: a crash, the crater's jet, and a ring wave that runs out over a few seconds */
+  crash(m, speed) { const R = m.R, x = m.x, z = m.z; this.stat.crash++; this.splashAt(x, SEA, z, R * 1.25, Math.min(2.5, Math.max(0.7, speed / (2 * R)))); const sp = this.sp; this.ripple(x, z, R * 2); sp.later(0.45, () => this.ripple(x, z, R * 3.1)); sp.later(1.0, () => this.ripple(x, z, R * 4.4)); this.foam(x, z, R * 1.6, 12, 0.85); }
+  state(m) { let o = this.st.get(m); if (!o) { o = { y: m.y, vy: 0, head: m.y + 1.35 * m.R, sub: !!m.subm, cdB: m.cd ? m.cd.bite : 0, roar: false, br: null, brT: -9, hU: false, sheetT: 0, sheetK: 1, bubT: 0, foamT: 0, bowT: 0, brthT: 0 }; this.st.set(m, o); } return o; }
+  clear() { const U = this.U; this.ripUsed = this.rip = 0; if (U) { U.uRipN.value = 0; U.uMonN.value = 0; U.uRip.value.fill(0); } this.sp.clear(); this.live = 0; this.mem.clear(); this.st.clear(); this.recent.length = 0; }
 
   update(dt) {
     const g = this.g, w = g.world, mat = w && w.waterMat;
-    if (!mat || !mat.uniforms.uMon) { if (this.U) { this.U.uMonN.value = 0; this.U.uRipN.value = 0; this.U = null; this.worldRef = null; this.pts.visible = false; } return; }
+    if (!mat || !mat.uniforms.uMon) { if (this.U) { this.U.uMonN.value = 0; this.U.uRipN.value = 0; this.U = null; this.worldRef = null; this.sp.clear(); } return; }
     if (this.worldRef !== w) { if (this.U) { this.U.uMonN.value = 0; this.U.uRipN.value = 0; } this.U = mat.uniforms; this.worldRef = w; this.clear(); }   // a new world (new stage, restart): its coordinates are not the old ones
     if (this.pts.parent !== g.scene && g.scene) g.scene.add(this.pts);
-    const U = this.U, cam = g.camera; if (cam && g.renderer) this.mat.uniforms.uPx.value = g.renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
+    const U = this.U, cam = g.camera;
     if (w.mood && w.moodKey === 'night') this.tint.setHex(0x6c7f96); else this.tint.setHex(0xeaf6ff);
     // ---- bodies in the water ----
     const L = this._sort; L.length = 0; const P = g.player;
@@ -90,28 +158,67 @@ export class WaterFX {
       if (m.intro > 0) { o.in = true; o.y = m.y; continue; }   // the emergence has its own show
       // entering the water / landing in it
       const fell = (o.y - m.y) / Math.max(dt, 1e-3);
-      if (!o.in) { o.in = true; if (fell > 2.5 * R || o.air) this.splash(m.x, m.z, R * 0.9, Math.min(1.4, 0.5 + fell / (9 * R))); else this.ripple(m.x, m.z, R * 0.7); }
-      else if (o.air && !m.air) this.splash(m.x, m.z, R * 1.1, 1.2);
+      if (!o.in) { o.in = true; if (fell > 2.5 * R || o.air) this.splashAt(m.x, SEA, m.z, R * 0.9, Math.min(2.2, 0.5 + fell / (5 * R))); else this.ripple(m.x, m.z, R * 0.7); }
+      else if (o.air && !m.air) this.splashAt(m.x, SEA, m.z, R * 1.05, Math.min(2.2, 0.7 + fell / (5 * R)));
       o.air = !!m.air; o.y = m.y;
       if (m.air) continue;
+      const swimS = m.swim && m.swim.on && !m.subm;
+      if (swimS) {   // swimming at the surface: spray off the bow, a foam trail that lingers behind
+        const so = this.state(m); if (o.sp > 0.06) { const kk = Math.min(1, o.sp * 1.4);
+          so.foamT -= dt; if (so.foamT <= 0) { so.foamT = _rnd(0.1, 0.22) / this.q; this.foam(m.x - o.hx * R * 0.8 + (Math.random() - 0.5) * R * 0.5, m.z - o.hz * R * 0.8 + (Math.random() - 0.5) * R * 0.5, R * _rnd(0.4, 0.6), _rnd(6, 10), 0.55 * kk); }
+          so.bowT -= dt * (8 + 30 * kk) * this.q; const gB = this.grav(R * 0.5, R * 0.5 * kk + 0.05 * R);
+          while (so.bowT <= 0) { so.bowT += 1; const side = Math.random() < 0.5 ? -1 : 1, bx = m.x + o.hx * R * 1.05 - o.hz * side * R * 0.35, bz = m.z + o.hz * R * 1.05 + o.hx * side * R * 0.35, vy = Math.sqrt(2 * gB * R * _rnd(0.1, 0.55) * kk + 1e-6), vh = R * _rnd(0.4, 1.1) * kk, s = R * _rnd(0.025, 0.06);
+            this.sp.add(Math.random() < 0.35 ? SHEET : DROP, bx, SEA, bz, (-o.hz * side * 0.9 + o.hx * 0.6) * vh, vy, (o.hx * side * 0.9 + o.hz * 0.6) * vh, s, s * 1.4, (2 * vy) / gB * 1.05, gB, 0.1, 0.85, 0.07); }
+          if (o.sp > 0.5 && Math.random() < dt * 3 * this.q) this.mist(m.x + o.hx * R, m.z + o.hz * R, R * 0.45, 1); } }
       // legs pushing through
-      if (o.sp > 0.07) {
+      else if (o.sp > 0.07) {
         o.stepT -= dt; if (o.stepT <= 0) { o.stepT = Math.min(0.85, Math.max(0.24, 0.42 / (0.35 + o.sp))); o.side = -o.side; const sx = m.x - o.hz * o.side * R * 0.3 + o.hx * R * 0.35, sz = m.z + o.hx * o.side * R * 0.3 + o.hz * R * 0.35;
-          this.ripple(sx, sz, R * 0.5); this.spray(sx, sz, R * 0.7 * (0.6 + 0.5 * k), 9, 0.5 + 0.5 * o.sp, o.hx * 0.35, o.hz * 0.35); if (o.sp > 0.45) this.mist(sx, sz, R * 0.45, 2); }
+          this.ripple(sx, sz, R * 0.5); this.spray(sx, sz, R * 0.7 * (0.6 + 0.5 * k), 9, 0.5 + 0.5 * o.sp, o.hx * 0.35, o.hz * 0.35); if (Math.random() < 0.5) this.foam(sx, sz, R * 0.3, 4, 0.5); if (o.sp > 0.45) this.mist(sx, sz, R * 0.45, 2); }
         if (m.dashT > 0 && Math.random() < dt * 40) this.spray(m.x - o.hx * R * 0.7, m.z - o.hz * R * 0.7, R * 0.6, 3, 1.1, -o.hx * 0.6, -o.hz * 0.6, 0.6);   // rooster tail
       } else { o.idleT -= dt; if (o.idleT <= 0) { o.idleT = 1.4 + Math.random() * 1.2; this.ripple(m.x, m.z, R * 0.55); } }
       if (m.whirlT > 0 && Math.random() < dt * 30) { const a = Math.random() * 6.2832; this.spray(m.x + Math.cos(a) * R * 1.15, m.z + Math.sin(a) * R * 1.15, R * 0.5, 2, 1, Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5); if (Math.random() < 0.3) this.ripple(m.x, m.z, R * 1.1); }
     }
     for (let i = n * 4; i < A.length; i++) { A[i] = 0; V[i] = 0; } U.uMonN.value = n;
     if (this.mem.size > 12) for (const m of this.mem.keys()) if (!m.alive) this.mem.delete(m);
-    // ---- particles ----
-    let live = 0; const p = this.p, v = this.v, c = this.c;
-    for (let i = 0; i < this.N; i++) { let l = this.life[i]; if (l <= 0) continue; l -= dt; this.life[i] = l; const j = i * 3;
-      if (l <= 0 || (p[j + 1] < SEA - this.s[i] && v[j + 1] < 0)) { if (l > 0 && this.grav[i] > this.s[i] * 20 && Math.random() < 0.06) this.ripple(p[j], p[j + 2], this.s[i] * 1.6); this.life[i] = 0; p[j + 1] = -1e6; c[i * 4 + 3] = 0; continue; }
-      v[j + 1] -= this.grav[i] * dt; const drag = this.grow[i] > 0 ? Math.exp(-1.6 * dt) : 1; v[j] *= drag; v[j + 2] *= drag; if (this.grow[i] > 0) v[j + 1] *= drag;
-      p[j] += v[j] * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += v[j + 2] * dt; this.s[i] += this.grow[i] * dt; const u = l / this.life0[i]; c[i * 4 + 3] = this.a0[i] * Math.min(1, u * 2.2) * Math.min(1, (1 - u) * 12); live++; }
-    this.live = live; this.pts.visible = live > 0;
-    if (live > 0 || this._dirty) { const at = this.geo.attributes; at.position.needsUpdate = at.aSize.needsUpdate = at.aCol.needsUpdate = true; this._dirty = live > 0; }
+    this.track(dt);
+    // ---- the spray mesh: its clock, the light and fog it is seen in ----
+    const Mu = this.sp.mat.uniforms, under = !!(cam && cam.position.y < SEA - 0.01), fog = g.scene && g.scene.fog;
+    Mu.uSea.value = SEA; Mu.uUnder.value = under ? 1 : 0; Mu.uTint.value.copy(this.tint); if (fog && fog.color) { Mu.uFogC.value.copy(fog.color); Mu.uFogD.value = fog.density || 0; } else Mu.uFogD.value = 0; if (cam) Mu.uCam.value.copy(cam.position);
+    { const vw = g.swim && g.swim.view; Mu.uLight.value = under && vw && vw.ambK > 0 ? 0.35 + 0.65 * Math.min(1, vw.ambK) : 1; }
+    this.sp.update(dt); this.live = this.pts.visible ? 1 : 0;
   }
-  dispose() { if (this.pts.parent) this.pts.parent.remove(this.pts); this.geo.dispose(); this.mat.dispose(); }
+  /** every monster, in the water or not: surface crossings (breach, dive, emerge, falling back), water sheeting off a body that broke out, bubbles under the water */
+  track(dt) {
+    const g = this.g, w = g.world; if (!w || w.mode === 'space' || w.hasSea === false || !(dt > 0)) return; const q = this.q, t = this.sp.t;
+    for (const m of g.monsters) {
+      if (!m.alive || !m.model || m.human || m.swallowed) continue; const R = m.R; if (!(R > 0)) continue; const o = this.state(m);
+      const vy = (m.y - o.y) / dt; o.vy += (vy - o.vy) * Math.min(1, dt * 20); const head = m.y + 1.35 * R, sub = !!m.subm, prevY = o.y, prevHead = o.head, wasSub = o.sub; o.y = m.y; o.head = head; o.sub = sub;
+      const cdB = m.cd ? m.cd.bite : 0, bit = cdB > o.cdB + 0.05; o.cdB = cdB; const roar = m.roarT > 0, roared = roar && !o.roar; o.roar = roar;
+      if (m.intro > 0 || Math.abs(vy) > 60 * R + 1e3) continue;   /* an entrance, a teleport */
+      // up through the surface: fast = a breach, slow = rising out of it
+      if (head < SEA - 0.05 * R) o.hU = true; else if (head > SEA + 0.3 * R) o.hU = false;   /* latched: one frame can jump the head across the whole band */
+      if (o.hU && prevHead < SEA && head >= SEA) { o.hU = false; if (o.vy > 1.6 * R) this.breach(m, o.vy); else if (o.vy > 0.15 * R) { this.stat.emerge++; this.ripple(m.x, m.z, R * 1.2); this.foam(m.x, m.z, R * 1.1, 8, 0.75); o.sheetT = 1.4; o.sheetK = 0.5; } }
+      // falling back after a breach
+      if (o.br && t - o.br.t < 9 && prevY > SEA - 0.3 * R && m.y <= SEA - 0.3 * R && o.vy < -0.5 * R) { this.crash(m, -o.vy); o.br = null; }
+      if (o.br && t - o.br.t >= 9) o.br = null;
+      // going under
+      if (sub && !wasSub) { this.stat.dive++; this.bubbles(m.x, m.y + 0.9 * R, m.z, R * 1.1, 36, (m.vx || 0) * 0.3, 0, (m.vz || 0) * 0.3); this.ripple(m.x, m.z, R * 1.1); this.foam(m.x, m.z, R * 0.9, 6, 0.7); }
+      // water running off a body that came out
+      if (o.sheetT > 0) { o.sheetT -= dt; const k = Math.min(1, o.sheetT) * o.sheetK, nS = (14 + 22 * k) * q * dt * 30 * Math.min(1, o.sheetT); const gS = this.grav(R, R); let nn = Math.floor(nS + Math.random());
+        while (nn-- > 0) { const an = Math.random() * 6.2832, el = Math.random() * 2 - 0.6, px = m.x + Math.cos(an) * R * 0.85 * Math.sqrt(1 - Math.min(0.95, el * el * 0.5)), pz = m.z + Math.sin(an) * R * 0.85, py = m.y + R * (1.1 + 1.1 * el); if (py < SEA + 0.05 * R) continue; const s = R * _rnd(0.015, 0.045);
+          this.sp.add(Math.random() < 0.4 ? SHEET : DROP, px, py, pz, (m.vx || 0) * 0.5 + Math.cos(an) * R * 0.25, Math.min(o.vy * 0.3, 0) - R * _rnd(0.1, 0.5), (m.vz || 0) * 0.5 + Math.sin(an) * R * 0.25, s, s * 1.3, Math.sqrt((2 * (py - SEA + R)) / gS) + 0.2, gS, 0.05, 0.85, 0.09); } }
+      if (m.y + 1.35 * R > SEA + 0.4 * R && !sub) continue;   /* the rest is under the water */
+      const mp = m.mouthPos, fx = Math.sin(m.yaw || 0), fz = Math.cos(m.yaw || 0);
+      // a bite at the surface splashes; under the water it bursts bubbles from the jaws
+      if (bit && mp) { if (Math.abs(mp.y - SEA) < 0.7 * R) this.splashAt(mp.x, SEA, mp.z, 0.45 * R, 0.7); else if (mp.y < SEA) this.bubbles(mp.x, mp.y, mp.z, 0.5 * R, 18, fx * R, 0, fz * R); }
+      if (!sub) continue;
+      // under the water: a trail of bubbles (more when fast), a burst on a roar, a stream while breathing
+      const spd = Math.hypot(m.vx || 0, m.vz || 0) + Math.abs(o.vy) * 0.5, spN = Math.min(1.5, spd / (1.2 * R + 0.1));
+      o.bubT -= dt * (2 + 22 * spN) * q; while (o.bubT <= 0) { o.bubT += 1; const back = Math.random(); const bx = back < 0.5 && mp ? mp.x : m.x - fx * R * back, by = back < 0.5 && mp ? mp.y : m.y + R * (0.8 + 0.6 * Math.random()), bz = back < 0.5 && mp ? mp.z : m.z - fz * R * back; this.bubbles(bx, by, bz, R * 0.35, 1 / q); }
+      if (roared && mp) this.bubbles(mp.x, mp.y, mp.z, R * 0.6, 40, fx * R * 2.2, R * 0.3, fz * R * 2.2);
+      if ((m.breathOn || m.nukeFire > 0) && mp) { o.brthT -= dt * 30 * q; while (o.brthT <= 0) { o.brthT += 1; this.bubbles(mp.x + fx * R * 0.3, mp.y, mp.z + fz * R * 0.3, R * 0.3, 1 / q, fx * R * 3, 0, fz * R * 3); } }
+    }
+    if (this.st.size > 16) for (const m of this.st.keys()) if (!m.alive) this.st.delete(m);
+  }
+  dispose() { this.sp.dispose(); this.geo.dispose(); this.mat.dispose(); }
 }

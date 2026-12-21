@@ -503,7 +503,7 @@ export class Monster {
     const G = this.game, R = this.R; this.updateNuke(dt, can);
     if (this.roarT > 0) this.roarT -= dt;
     // dash
-    if (this.dashT > 0) { this.dashT -= dt; if (Math.random() < 0.8) G.fx.dust(this.x - Math.sin(this.yaw) * R * 0.4, this.y + 0.2, this.z - Math.cos(this.yaw) * R * 0.4, R * 0.5, 2, 0xc8c0b0); }
+    if (this.dashT > 0) { this.dashT -= dt; if (Math.random() < 0.8 && !(this.swim && (this.swim.on || this.swim.lunging))) G.fx.dust(this.x - Math.sin(this.yaw) * R * 0.4, this.y + 0.2, this.z - Math.cos(this.yaw) * R * 0.4, R * 0.5, 2, 0xc8c0b0); }
     G.destroy.abil.swipe(this, dt); G.destroy.abil.dash(this, dt); // DESTROY-B4: plow capsule, shoved / flipped vehicles, scrape marks
     G.destroy.abil.regen(this, dt); // DESTROY-B4: Verdant Skin sprouts / repairs scorch
     // whirl
