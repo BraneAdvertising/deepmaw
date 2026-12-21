@@ -195,12 +195,12 @@ void main(){
   float win = smoothstep(0.6, 0.7, v.y + (w - 0.75)*0.06)*uK;   // the bright window overhead (Snell: ~48 deg round the vertical), its edge rippling; outside it the surface mirrors the deep
   vec3 col = mix(uCol, uSky*(0.8 + 0.35*w), win) + uSunC*pow(max(dot(v, uSunD), 0.), 30.)*win*1.5;
   float f = 1. - exp(-pow(L*uFogD*(1. - 0.45*win), 2.)); col = mix(col, uFogC, f);
-  gl_FragColor = vec4(col, mix(0.88, 0.7, win));
+  gl_FragColor = vec4(col, mix(1.0, 0.72, win));   // outside the window the surface is a mirror (total internal reflection): nothing above the water shows through it
 }`;
 /** the surface seen from below (depth views): .color is the water colour outside the window (the title screen sets .color on the old basic material) */
 function ceilMat(col) {
   const c = new THREE.Color(col), m = new THREE.ShaderMaterial({ uniforms: { uCol: { value: c }, uSky: { value: new THREE.Color(0x9fd8ea) }, uFogC: { value: new THREE.Color(0x0f5866) }, uCam: { value: new THREE.Vector3() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(0xfff2d0) }, uFogD: { value: 0.01 }, uK: { value: 1 }, uT: { value: 0 }, uU: { value: 4 } },
-    vertexShader: CEIL_V, fragmentShader: CEIL_F, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false });
+    vertexShader: CEIL_V, fragmentShader: CEIL_F, side: THREE.BackSide, transparent: true, depthWrite: true, fog: false });   /* writes depth and draws first among the see-through things (UnderView): land, spray and hulls above the surface stay hidden behind it, bubbles and jellies under it draw over it */
   m.color = c; return m;
 }
 /** stand-ins for Game.warmup: one of each underwater material, so the first dive compiles nothing */
@@ -252,7 +252,7 @@ export class UnderView {
     this.g = g; this.under = false; this.k = 0; this.camK = 0; this.night = !!o.night; this.depth = !!o.depth; this.fogCol = new THREE.Color(this.night ? 0x062a36 : 0x0f5866); this.bubT = 0; this.armK = 1; this.lastT = 0; this.sndT = 0; this.dm = 0; this.lights = new Map();
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
     const mat = this.depth ? ceilMat(this.night ? 0x0a2a36 : 0x1d5c74) : new THREE.MeshBasicMaterial({ color: this.night ? 0x1d6070 : 0x4fb7c2, side: THREE.BackSide, fog: true, transparent: true, opacity: 0.8, depthWrite: false });   /* hulls and swimmers at the surface show through as dim shapes: prey to stalk */
-    this.ceil = new THREE.Mesh(geo, mat); this.ceil.visible = false; this.ceil.renderOrder = 3; this.ceil.frustumCulled = false; g.scene.add(this.ceil);
+    this.ceil = new THREE.Mesh(geo, mat); this.ceil.visible = false; this.ceil.renderOrder = this.depth ? -5 : 3; this.ceil.frustumCulled = false; g.scene.add(this.ceil);
     if (this.depth) {
       this.bed = new Seabed(g); const t = texs(); this.grp = new THREE.Group(); this.grp.name = 'underDeep'; g.scene.add(this.grp);
       const n = (this.snowN = LO ? 160 : 520), pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-1e7), 3)); pg.attributes.position.setUsage(THREE.DynamicDrawUsage);
