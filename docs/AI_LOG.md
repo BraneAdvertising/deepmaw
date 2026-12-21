@@ -240,3 +240,83 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Screenshots (scratchpad only, not in the repo): desktop 1600x900 tiers 0-2 at several depths, looking up, at the floor and a surface crossing; iphone-land tiers 0-1. Checked by eye: colour goes turquoise -> blue -> navy -> near-black, emissive spots stay visible deep, crossing goes under -> just above without a frame cut by the waterline.
 - Not verified: real phones and GPUs (frame cost of the sea floor mesh, snow and shafts; LO uses smaller counts); sound by ear; online diving between two real browsers; how it feels with a real pad and touch; chapter 7 keeps its own old shallow dive look on purpose.
 - Open problems: in the city the sea inside the island limit is only about 60-70 m deep near the hero, so city dives are short; the measured top is conservative (2.5-2.9 R), so big forms dive a little deeper than strictly needed; terrain in the city shallows has no caustics (only the new sea floor mesh does); in tier 2+ the lens reaches about 1.3 km while the body is at 5 km (halfway rule), which reads well but is not the body's depth; the HUD size of a test-forced R 0.75 in tier 2 drifts (the tier clamps R to 1.11; test setup, not a game bug).
+
+## 2026-12-21: Round 24 helper: a living sea by depth zone (owner's Claude session, helper)
+- Who: owner with Claude Code (cloud), helper session
+- Branch / commits: `h24/life` (from main c7653b7): d0935f0, a909ff3, 91bd16a, 41ed600, b655e70, 57311f0 (+ this log entry). Not merged, not pushed, not published.
+- Goal (owner): "Yes build true deep diving with vibrant sea life ranging realistically from corals to deep sea". This helper built the sea life. A parallel helper owns the diving itself (js/swim.js, js/world.js, index.html), which this round did not touch.
+- What it does:
+  - Every sea world (tiers 0-3: city sea, isles, archipelago, continents) gets life placed from the real sea floor depth (`world.heightAt`):
+    - **sunlit, 0-200 m:** coral reefs in warm shallows; kelp forests and seagrass in cooler water; rocks, sponges and sea fans further down.
+    - **twilight, 200-1000 m:** cold-water coral mounds and sea pens.
+    - **midnight / abyss, 1000-6000 m:** deep gardens (glass sponges, crinoids, nodules) and whale falls (600 m and deeper).
+    - **hadal, 6000 m and deeper:** hydrothermal vent fields with chimneys, tube worms and plumes, only where the floor is 1500-8000 m deep.
+  - 42 species plus 8 school "balls" (one entity stands in for a whole school once the fish are specks to the hero). All have real sizes and depth bands, for example:
+    - reef fish, 1-45 m;
+    - blue whale 25 m, sperm whale to 1600 m;
+    - lanternfish 180-950 m, giant squid 400-1500 m, anglerfish 900-3600 m;
+    - sea pigs 1000-6000 m on the bottom, snailfish 6000-8300 m, hadal amphipods 5000-11000 m.
+  - Deep species appear only over floors deep enough for them. Red light is lost with depth (shader attenuation per colour channel). Shallow water gets caustics. Deep animals glow (emissive), and sparks fly when a deep school is disturbed or eaten. A lure light follows the hero below 25 m.
+  - Creatures are edible (category 'life', `m.cnt.life`), including by a submerged monster (its own eat hook). They do not count as world progress (eatenMass is subtracted back). Schools flee a monster big enough to eat them.
+  - Everything is instanced and spawned and recycled round the camera. Limits:
+    - creature cap 520/320/90/40 by tier (phones 170/110/30/16);
+    - a triangle budget for creatures (420k, phones 60k) and for each scenery family (160k, phones 18k).
+  - The materials, including a hidden stand-in, are compiled at world start: no sea-life shader program is linked after warm-up (tested). The system is rebuilt on every world build (restart, tier change).
+- Changed:
+  - js/sealife_models.js (new, served): the species, school balls and scenery families (corals, kelp, deep gardens, vents, whale falls), built procedurally from vertex-coloured triangles.
+  - js/sealife.js (new, served): the `SeaLife` system:
+    - zones and placement rules;
+    - tile-based scenery round the camera, with three levels by hero size;
+    - creature schools: spawn, flee, depth band, recycle;
+    - the submerged eat hook;
+    - the depth-lit shader (`slMat`, onBeforeCompile);
+    - glow particles (one Points draw call);
+    - a floor patch under water (the isles have no terrain mesh);
+    - `stats()` for the tests.
+  - js/game.js (served): creates SeaLife in build (not in the menu backdrop), ticks it after world.update, disposes it in teardown.
+  - js/entities.js (served): a kind may carry its own material (`k.mat`); such kinds never cast shadows.
+  - js/ai.js (served): CPU monsters do not forage sea life.
+  - js/story_deep.js (served): fish swum through in chapter 7 are not counted as ambushes.
+  - tools/test/sealife.js (new, in run_all.sh), checking:
+    - zones present where the floor reaches them and absent where it does not;
+    - nothing outside its zone (no coral deeper than 45 m, no vents shallower than 1400 m, every creature inside its band);
+    - caps and triangle budgets on desktop (q=medium) and phones (q=low);
+    - eating counts as life and not as progress;
+    - a school flees;
+    - restart and tier swap leave no stale creatures;
+    - no new sea-life shader after warm-up;
+    - draw calls bounded over a long swim;
+    - no page errors.
+  - tools/test/sealife_lib.js, tools/test/sealife_shots.js (new): test helpers and a screenshot script (`DEV=desktop|iphone-land TIERS=0,1 ONLY=t0_kelp`).
+- renderer.info before -> after the sea life (screenshot spots, camera held under water):
+  - **Desktop (q=high):**
+    - t0 reef: calls 971->982, triangles 3.37M->4.29M;
+    - t0 kelp: 989->1000, 3.39M->4.36M;
+    - t0 twilight: 763->772, 2.20M->2.28M;
+    - chapter 7 size (R 20): 1086->1093, 4.23M->5.12M;
+    - t1: about +2-5 calls and +13k-110k triangles;
+    - t2: 245->247, +24k; t3: 222->223, +0.6k.
+  - **iPhone landscape (LO):**
+    - t0 reef: 539->549, 457k->588k;
+    - t0 kelp: 477->488, 365k->544k;
+    - t0 twilight: 273->282, +39k;
+    - ch7: 523->532, +111k;
+    - t1: +2-5 calls, +5k-36k.
+  - Program counts were unchanged before and after in every shot.
+- Tests (H_ROOT = the worktree):
+  - sealife.js: PASS, errs [] (164 s).
+  - Full `bash tools/test/run_all.sh` (H_PORT=9026) on 57311f0: 18 PASS and 1 FAIL. The FAIL was combo, "AI hero reaches x2+ at every size [4,5,1]", the flaky check already noted in round 23. Three combo reruns all PASSed ([3,3,7], [3,4,5], [5,3,6]).
+  - combat: 23 PASS.
+  - `CH=deep END=0` and `CH=isles END=0` chapter.js: errs [] both.
+- Not verified:
+  - Real phones and GPUs (software GL only).
+  - The look while actually diving with the new dive helper. The screenshots hold the camera under water by hand, and the hero model is not drawn at the held spot, so the lure glow is not visible in them.
+  - Online play (sea life is local to each player and not synced).
+  - Long real games (only scripted swims).
+- Open problems / next steps:
+  - Tiers 2-3 have no creatures: no species is a meaningful size to a hero of 6 km and more. They get scenery tracts, vent fields and the deep glow only.
+  - Story chapters 1-2 goals that count sea creatures ("Eat sea creatures", beach critters) now also count sea life eaten (cat 'life'). This was left as is, because it makes those goals easier, not harder.
+  - The deep zones are dark by design and read mostly through glow, vents and the faint water-colour fill.
+  - The phone reef is sparser than the desktop one, because of the triangle budget.
+  - In the city sea, the 600 m floor limits the zones to sunlit and twilight.
+  - In the isles, sizes at the trench (amphipods, snailfish) are tiny next to a 276 m hero, so only their swarms show.

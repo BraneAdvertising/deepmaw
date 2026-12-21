@@ -49,7 +49,7 @@ export class Deep {
     return n;
   }
   // ------------------------------------------------------------------ story hooks
-  onEat(e) { const s = this.sw; if (s && (s.lunging || this.g.t - (s.lungeEnd || -9) < 0.6)) { this.ambush++; if (this.ambush === AMBUSH_N) this.story.toast({ text: 'Ambush prey from below' }); } }
+  onEat(e) { const s = this.sw; if (e && e.k && e.k.sea) return; /* SEALIFE: the fish a diving monster swims through are not ambushes */ if (s && (s.lunging || this.g.t - (s.lungeEnd || -9) < 0.6)) { this.ambush++; if (this.ambush === AMBUSH_N) this.story.toast({ text: 'Ambush prey from below' }); } }
   onStrike(k, x) {
     const g = this.g;
     if (k === 'grab' && x > 0) { const h = g.hud; if (h && h.toast) h.toast('AMBUSH', x > 1 ? `${x} snatched from below` : 'Snatched from below', 'tier'); }
