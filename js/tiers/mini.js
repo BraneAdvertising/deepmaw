@@ -15,6 +15,7 @@ import { KINDS, KIND_LIST } from '../kinds.js';
 import { makeAtlas, makeDetailTexture } from '../textures.js';
 import { RNG, TAU } from '../util.js';
 import { bendable } from '../bend.js';
+import { LO } from '../model_fx.js';
 
 export const LAYER = 256;   // depth layer resolution per island
 // ---- DEEP SEA ---- under the water an island falls away like a volcano's flank: the beach and shelf as before (60 m deep 200 m out, in the island's own shape units), then on down
@@ -90,6 +91,51 @@ export function* islandDataGen(seed, wopts, density = 1) {
 export const bldBox = (b) => ({ cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, w: b.x1 - b.x0, d: b.z1 - b.z0, h: Math.max(3, (b.topY ?? b.baseY + 3) - b.baseY), y: b.baseY });
 
 /** generator: the island's meshes into isl.group (island metres; the caller scales the group). o.stride: terrain grid stride (3). */
+/**
+ * ---- DEEP SEA ---- the flank of an island under its shelf. The island mesh stops where the sea bed of the city it was made from is 18 m deep; from under the water that
+ * edge hung in the open sea as a thin lens over the deep (the sea floor round it is kilometres down at the archipelago's scale). A skirt from that edge goes on out and
+ * down like a volcano's flank (the fall-off of landData, rows SK_DS metres out), to far below any sea floor, so it runs into the bed wherever a bed is drawn and fades
+ * into the dark water elsewhere. Grid edges whose neighbouring quad is not drawn are the rim; each rim vertex leaves along the smoothed outward normal of the rim.
+ * Returns the vertex arrays grown by the skirt's vertices (the land and sea-bed index sets do not use them), its triangles and its bounding radius.
+ */
+const SK_DS = LO ? [150, 700, 2600] : [90, 360, 1000, 2600], SK_C0 = new THREE.Color(0x9fbcc0), SK_C1 = new THREE.Color(0x6f8f96);
+function skirtOf(pos, nor, col, uv, M, inc) {
+  const Q = M - 1, nV = M * M, vid = new Int32Array(nV).fill(-1), verts = [], acc = [], edges = [], ed = [];
+  const inq = (a, b) => a >= 0 && b >= 0 && a < Q && b < Q && inc[b * Q + a] === 1;
+  const rim = (p, q, da, db) => { for (const v of [p, q]) { if (vid[v] < 0) { vid[v] = verts.length; verts.push(v); acc.push(0, 0); } acc[vid[v] * 2] += da; acc[vid[v] * 2 + 1] += db; } edges.push(p, q); ed.push(da, db); };
+  for (let b = 0; b < Q; b++) for (let a = 0; a < Q; a++) {
+    if (inc[b * Q + a] !== 1) continue; const v00 = b * M + a, v10 = v00 + 1, v01 = v00 + M, v11 = v01 + 1;
+    if (!inq(a + 1, b)) rim(v10, v11, 1, 0); if (!inq(a - 1, b)) rim(v00, v01, -1, 0); if (!inq(a, b + 1)) rim(v01, v11, 0, 1); if (!inq(a, b - 1)) rim(v00, v10, 0, -1);
+  }
+  const n = verts.length, K = SK_DS.length, D = new Float32Array(n * 2), nb = Array.from({ length: n }, () => []);
+  for (let k = 0; k < n; k++) { const v = verts[k], x = pos[v * 3], z = pos[v * 3 + 2], rl = Math.hypot(x, z) || 1, al = Math.hypot(acc[k * 2], acc[k * 2 + 1]) || 1; let dx = acc[k * 2] / al + 0.35 * x / rl, dz = acc[k * 2 + 1] / al + 0.35 * z / rl; const l = Math.hypot(dx, dz) || 1; D[k * 2] = dx / l; D[k * 2 + 1] = dz / l; }
+  for (let i = 0; i < edges.length; i += 2) { const a = vid[edges[i]], b = vid[edges[i + 1]]; nb[a].push(b); nb[b].push(a); }
+  for (let it = 0; it < 24; it++) { const S = D.slice(); for (let k = 0; k < n; k++) { let dx = S[k * 2], dz = S[k * 2 + 1]; for (const j of nb[k]) { dx += 0.5 * S[j * 2]; dz += 0.5 * S[j * 2 + 1]; } const l = Math.hypot(dx, dz) || 1; D[k * 2] = dx / l; D[k * 2 + 1] = dz / l; } }
+  // the rim itself is a staircase of grid edges: the rows below it start from the rim smoothed along itself (more the deeper the row), so the flank has no teeth
+  const B = new Float32Array(n * 2); for (let k = 0; k < n; k++) { B[k * 2] = pos[verts[k] * 3]; B[k * 2 + 1] = pos[verts[k] * 3 + 2]; }
+  for (let it = 0; it < 12; it++) { const S = B.slice(); for (let k = 0; k < n; k++) { const L = nb[k]; if (!L.length) continue; let sx = 0, sz = 0; for (const j of L) { sx += S[j * 2]; sz += S[j * 2 + 1]; } B[k * 2] = 0.5 * S[k * 2] + (0.5 * sx) / L.length; B[k * 2 + 1] = 0.5 * S[k * 2 + 1] + (0.5 * sz) / L.length; } }
+  const T = nV + n * K, P2 = new Float32Array(T * 3), N2 = new Float32Array(T * 3), C2 = new Float32Array(T * 3), U2 = new Float32Array(T * 2); P2.set(pos); N2.set(nor); C2.set(col); U2.set(uv);
+  let r2 = 0; const c = new THREE.Color();
+  for (let k = 0; k < n; k++) {
+    const v = verts[k], y = Math.min(pos[v * 3 + 1], -18), dx = D[k * 2], dz = D[k * 2 + 1];
+    for (let r = 0; r < K; r++) {
+      const s = SK_DS[r], j = nV + k * K + r, w = r ? 1 : 0.6, x = pos[v * 3] + (B[k * 2] - pos[v * 3]) * w, z = pos[v * 3 + 2] + (B[k * 2 + 1] - pos[v * 3 + 2]) * w;
+      const m = 0.35 * (0.06 + 0.0024 * s), nl = Math.hypot(dx * m, 1, dz * m), px = x + dx * s, py = y - (0.06 * s + 0.0012 * s * s), pz = z + dz * s;   /* m: a gentler slope than the true one for the light, so the flank is lit from above like the bed round it */
+      P2[j * 3] = px; P2[j * 3 + 1] = py; P2[j * 3 + 2] = pz; N2[j * 3] = (dx * m) / nl; N2[j * 3 + 1] = 1 / nl; N2[j * 3 + 2] = (dz * m) / nl; U2[j * 2] = px / 14; U2[j * 2 + 1] = pz / 14;
+      c.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]).lerp(SK_C0, r ? 1 : 0.6).lerp(SK_C1, r / (K - 1)); C2[j * 3] = c.r; C2[j * 3 + 1] = c.g; C2[j * 3 + 2] = c.b;
+      r2 = Math.max(r2, px * px + py * py + pz * pz);
+    }
+  }
+  const idx = [], ring = (k, v, r) => (r === 0 ? v : nV + k * K + r - 1);
+  for (let i = 0; i < edges.length; i += 2) {
+    const p = edges[i], q = edges[i + 1], kp = vid[p], kq = vid[q], ox = ed[i], oz = ed[i + 1];
+    // winding: the face must look out (toward the side the rim faces), so the flank is seen from the open water
+    const ax = P2[q * 3] - P2[p * 3], az = P2[q * 3 + 2] - P2[p * 3 + 2], p1 = ring(kp, p, 1), by = P2[p1 * 3 + 1] - P2[p * 3 + 1];
+    const flip = -az * by * ox + ax * by * oz < 0;   /* the x and z of (q - p) x (p1 - p) against the rim's outward side (the rim edge is level enough to drop its y) */
+    for (let r = 0; r < K; r++) { const a0 = ring(kp, p, r), b0 = ring(kq, q, r), a1 = ring(kp, p, r + 1), b1 = ring(kq, q, r + 1); if (flip) idx.push(a0, a1, b0, b0, a1, b1); else idx.push(a0, b0, a1, b0, b1, a1); }
+  }
+  return { pos: P2, nor: N2, col: C2, uv: U2, idx, r: Math.sqrt(r2) * 1.02 };
+}
 export function* islandMeshGen(isl, mats, o = {}) {
   const { world: w, city: c } = isl, N = w.N, E = w.E, cs = w.cs, hg = w.hg, S = o.stride || 3, grp = (isl.group = new THREE.Group());
   isl.E = E; isl.blds = []; isl.dead = false;
@@ -109,16 +155,18 @@ export function* islandMeshGen(isl, mats, o = {}) {
   }
   // two index sets on the same vertices: the land (every quad that reaches the waterline) and the sea bed. The sea bed is hidden while the island is only a
   // far backdrop of a smaller world (that world's own sea is drawn over it).
-  const land = [], under = [];
+  const land = [], under = [], inc = new Uint8Array((M - 1) * (M - 1));
   for (let b = 0; b < M - 1; b++) for (let a = 0; a < M - 1; a++) {
     const v00 = b * M + a, v10 = v00 + 1, v01 = v00 + M, v11 = v01 + 1, hm = Math.max(pos[v00 * 3 + 1], pos[v10 * 3 + 1], pos[v01 * 3 + 1], pos[v11 * 3 + 1]);
-    if (hm < -18) continue; (hm < -0.05 ? under : land).push(v00, v01, v10, v10, v01, v11);
+    if (hm < -18) continue; inc[b * (M - 1) + a] = 1; (hm < -0.05 ? under : land).push(v00, v01, v10, v10, v01, v11);
   }
-  const pa = new THREE.BufferAttribute(pos, 3), na = new THREE.BufferAttribute(nor, 3), ca = new THREE.BufferAttribute(col, 3), ua = new THREE.BufferAttribute(uv, 2);
-  const tgeo = (idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setAttribute('color', ca); g.setAttribute('uv', ua); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), E * 1.45); return g; };
+  const sk = skirtOf(pos, nor, col, uv, M, inc), nU = under.length; for (const v of sk.idx) under.push(v);   /* ---- DEEP SEA ---- the flank under the shelf, after the sea bed's own triangles */
+  const pa = new THREE.BufferAttribute(sk.pos, 3), na = new THREE.BufferAttribute(sk.nor, 3), ca = new THREE.BufferAttribute(sk.col, 3), ua = new THREE.BufferAttribute(sk.uv, 2);
+  const tgeo = (idx, r = E * 1.45) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setAttribute('normal', na); g.setAttribute('color', ca); g.setAttribute('uv', ua); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), r); return g; };
   const tm = isl.big && mats.land ? mats.land : mats.terrain;
   isl.land = new THREE.Mesh(tgeo(land), tm); isl.land.receiveShadow = true; grp.add(isl.land);
-  isl.under = new THREE.Mesh(tgeo(under), tm); grp.add(isl.under);
+  isl.under = new THREE.Mesh(tgeo(under, Math.max(E * 1.45, sk.r)), tm); grp.add(isl.under);
+  isl.under.geometry.userData.nU = nU; isl.under.geometry.setDrawRange(0, nU);   /* the flank is drawn only while the camera is under the water (IslesWorld.skirts) */
   yield;
   // ---- depth layer (half floats, island metres)
   { const L = LAYER, d = (isl.depth = new Uint16Array(L * L)); for (let j = 0; j < L; j++) { const z = -E + (j / (L - 1)) * 2 * E; for (let i = 0; i < L; i++) { const x = -E + (i / (L - 1)) * 2 * E; d[j * L + i] = THREE.DataUtils.toHalfFloat(abyss(w.heightAt(x, z), Math.hypot(x, z), E, isl.wild ? 0.74 : 0.6)); } if ((j & 31) === 31) yield; } }
@@ -209,6 +257,7 @@ function eatBox(isl, i) {
 export function cloneIsle(p, mats) {
   const g = new THREE.Group(), c = { seed: p.seed, world: p.world, city: null, E: p.E, blds: [], dead: false, group: g, clone: true, depth: p.depth, proto: p };
   c.land = new THREE.Mesh(p.land.geometry, mats.terrain); c.land.receiveShadow = true; g.add(c.land);
+  if (p.under) { c.under = new THREE.Mesh(p.under.geometry, mats.terrain); c.under.visible = false; c.underDive = true; g.add(c.under); }   /* ---- DEEP SEA ---- the sea bed and flank of a copy: drawn only from under the water (IslesWorld.skirts) */
   if (p.ground) { c.ground = new THREE.Mesh(p.ground.geometry, mats.ground); c.ground.receiveShadow = true; g.add(c.ground); }
   if (p.bld) { c.bld = new THREE.Mesh(p.bld.geometry, mats.bld); c.bld.castShadow = true; c.bld.receiveShadow = true; c.bld.visible = false; g.add(c.bld); }
   if (p.bldLo) { c.bldLo = new THREE.Mesh(p.bldLo.geometry, mats.prop); c.bldLo.castShadow = true; c.bldLo.receiveShadow = true; c.bldLo.frustumCulled = false; g.add(c.bldLo); }
