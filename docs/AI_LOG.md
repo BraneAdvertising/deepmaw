@@ -767,5 +767,5 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - js/swim.js snap(): a bite under water darts at the rival in front; with nothing in reach near the surface it is a lunge as before. Calls game.sealife.bitten when it exists. js/ai.js: a rival that feels a dived foe goes to its depth.
   - js/kaijuAnim.js skyPose: back, neck and head bend back until the open mouth points up, measured on the posed bones. js/endings.js: 'headback' before the beam; the beam starts in the throat along the mouth's axis.
   - tools/test/wet_fight.js (new, in run_all.sh).
-- Tests (worktree): wet_fight 24 passed; mouth axis at the first beam frame 85.7-86.7 degrees for the four species. combat, breach, swim, dive, duel: see the merge entry.
+- Tests (worktree): wet_fight 24 passed; mouth axis at the first beam frame 85.7-86.7 degrees for the four species. combat, breach (40), swim, dive, duel: PASS, no page errors. Full suite: after the other two branches are merged.
 - Not verified: online play; the procedural fallback models (no GLB) keep the old head pose; in water by eye for GORMAUL and FERROX from the front only.
