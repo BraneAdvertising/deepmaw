@@ -273,7 +273,7 @@ export function poseKaiju(S, c, M, st, dt) {
     let lift = Math.sin(t * 1.3 - i * 0.5) * 0.02 - 0.05 * hv * up;
     if (i === 0) yaw += st.tailSwing || 0;
     if (roar > 0.01 && sp === 'skritch') yaw += Math.sin(t * 9 - i * 0.8) * 0.1 * roar * u * 2;
-    if (swim > 0.01) { const Wv = WAVE[sp]; yaw *= 1 - swim; if (Wv) lift = lift * (1 - swim) + swim * ((i ? Wv.l1 : Wv.l0 - (fl > 0 ? (sw.pitch || 0) : 0)) * (1 - 0.6 * swD) - swAir * 0.05 * u); }   /* SWIM: the tail is carried up toward the surface; its strokes: swimWave, below */
+    if (swim > 0.01) { const Wv = WAVE[sp]; yaw *= 1 - swim; if (Wv) lift = lift * (1 - swim) + swim * ((i ? Wv.l1 : Wv.l0 - (sw.pitch || 0) * fl / swim) * (1 - 0.6 * swD) - swAir * 0.05 * u); }   /* SWIM: the tail is carried up toward the surface; its strokes: swimWave, below */
     if (flail) yaw += Math.sin(t * 12 - i) * 0.25;
     if (e > 0.001) { yaw = yaw * up + e * sd * 0.12; lift = lift * up + e * 0.01; }
     b.rotation.set(lift, yaw, 0);
