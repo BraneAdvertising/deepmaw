@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, lerp, damp, dampAngle, angDiff, massToR, rToMass, smoothstep, skR, TAU, UNIT } from './util.js';
+import { clamp, lerp, damp, dampAngle, angDiff, massToR, rToMass, smoothstep, skR, skU, metres, TAU, UNIT } from './util.js';
 import { CELL, FH, CELL_MASS, CELL_SIZE } from './building.js';
 import { SEA, PLAT } from './world.js';
 import { wadeFloor } from './water_fx.js'; // ---- P1:water ----
@@ -41,6 +41,9 @@ const speedM = (R) => R >= 1.1 ? PACE.speedA + PACE.speedB * Math.pow(R, PACE.sp
 // ---- ONE WORLD ---- speed is a law of the monster's size in city metres, so it is the same number on both sides of a re-base. Above ~40 m the pace stops falling:
 // a giant covers 1.25 of its own radius per second at any size (the old law, re-started in every bigger world, made the hero 6x faster in the frame after it grew).
 export const GIANT_PACE = 1.25, HEAVY_R = 60;
+/** gravity of a jump (live units / s^2): 34 m/s^2 for bodies up to R 20 (city metres), growing with size above that, so a jump of its own height takes the same two seconds for every giant.
+ *  (A fixed 34 units/s^2 made the stomp of a 276 m monster last 5 s in the city and 0.6 s one frame later, when the unit of length changes.) */
+export const jumpG = (R) => 34 * UNIT.u * Math.max(1, R / UNIT.u / 20);
 const baseSpeed = (R) => { const u = UNIT.u, r = R / u; return u * Math.max(speedM(r), GIANT_PACE * r); };
 const heavyR = (R) => Math.min(R / UNIT.u, HEAVY_R);
 // Showdown gate: seconds before monster-vs-monster damage/stun and swallowing are enabled (0 = no rivals, no gate). HUD countdown uses this.
@@ -264,9 +267,9 @@ export class Monster {
     const depth = Math.max(0, SEA - g); this.inWater = depth > 0.15 * R; this.wading = clamp((depth - 0.12 * R) / (1.0 * R), 0, 1);
     const wasAir = this.air;
     if (this.swim && this.swim.step(this, g, floorY, dt)) { /* STORY:water a swimmer floats, dives and lunges (js/swim.js; only monsters given a Swimmer) */ }
-    else if (this.stompState === 1 || this.vy > 0 || this.y > floorY + 0.15) {
-      this.vy -= 34 * dt; this.y += this.vy * dt; this.air = true;
-      if (this.y <= floorY) { this.y = floorY; this.air = false; if (this.vy < -4) this.land(-this.vy); this.vy = 0; if (this.stompState === 1) { this.stompState = 0; this.shockwave(); } }
+    else if (this.stompState === 1 || this.vy > 0 || this.y > floorY + 0.15 * UNIT.u + 0.1 * R * smoothstep(10, 60, R / UNIT.u) /* a giant walking downhill steps down, it does not take off */) {
+      this.vy -= jumpG(R) * dt; this.y += this.vy * dt; this.air = true;
+      if (this.y <= floorY) { this.y = floorY; this.air = false; if (this.vy < -4 * UNIT.u) this.land(-this.vy / UNIT.u); this.vy = 0; if (this.stompState === 1) { this.stompState = 0; this.shockwave(); } }
     } else { this.air = false; const k = this.y < floorY ? 1 - Math.exp(-22 * dt) : 1 - Math.exp(-30 * dt); this.y += (floorY - this.y) * k; if (Math.abs(this.y - floorY) < 0.005) this.y = floorY; }
     if (this.air && !wasAir) { /* took off */ }
     // ---- eating ----
@@ -281,14 +284,14 @@ export class Monster {
     this.footsteps(dt, spd);
     // ---- anim ----
     const a = this.anim, effSpd = spd;
-    a.speedN = damp(a.speedN, clamp(effSpd / Math.max(0.3, baseSpeed(R)), 0, 1.4), 8, dt); a.stride = clamp(effSpd / (R * lerp(1.5, 0.44, this.heavy) + 0.2 * skR(R)), 1.4, lerp(7.5, 3.3, this.heavy)) * (this.dashT > 0 ? 1.2 : 1); a.heavy = this.heavy;   /* heavy bodies take real steps (about 1.4 R each) instead of sliding */
+    a.speedN = damp(a.speedN, clamp(effSpd / Math.max(0.3, baseSpeed(R)), 0, 1.4), 8, dt); a.stride = clamp(effSpd / (R * lerp(1.5, 0.44, this.heavy) + 0.2 * skU(R)), 1.4, lerp(7.5, 3.3, this.heavy)) * (this.dashT > 0 ? 1.2 : 1); a.heavy = this.heavy;   /* heavy bodies take real steps (about 1.4 R each) instead of sliding */
     if (this.swipeT > 0) { this.swipeT -= dt; const u = clamp(1 - this.swipeT / 0.5, 0, 1); a.swipe = Math.sin(Math.PI * u); a.swipeU = u; a.swipeSide = this.swipeSide; } else a.swipe = 0;
     a.eat = damp(a.eat, this.eatT > 0 ? 1 : 0, 14, dt); a.roar = damp(a.roar, this.roarT > 0 ? 1 : 0, 10, dt); a.breath = damp(a.breath, this.breathOn || this.nukeFire > 0 ? 1 : 0, 10, dt);
     a.crouch = damp(a.crouch, this.stompState === 1 ? 0 : (this.inWater ? 0.18 * this.wading : 0), 8, dt); a.hit = this.hit; a.air = damp(a.air, this.air ? 1 : 0, 10, dt);
     a.hurt = damp(a.hurt, 1 - this.hp, 4, dt); a.down = damp(a.down, this.downed > 0.4 ? 1 : 0, this.downed > 0 ? 8 : 4.5, dt); a.wind = damp(a.wind, this.wind ? 1 : 0, 18, dt); this.woundFx(dt);   // ---- P1:combat ---- injury drives the model
     a.look = damp(a.look, clamp(this.in.look || 0, -1, 1), 5, dt); a.charge = damp(a.charge, this.dashT > 0 || this.whirlT > 0 ? 1 : this.nukeT > 0 ? 0.3 + 1.5 * (1 - this.nukeT / this.nukeDur) : 0, 8, dt);
     if (this.whirlT > 0) { this.spinOff += dt * TAU * 2.4; } else { this.spinOff = damp(this.spinOff, Math.round(this.spinOff / TAU) * TAU, 8, dt); if (Math.abs(this.spinOff) < 0.001) this.spinOff = 0; }
-    a.R = PACE.formLatch ? Math.max(R, FORM_R[this.maxForm] || 0, G.tier > 0 ? 17 : 0 /* ---- SCALE ---- full form in every tier world */) : R; animateMonster(this.model, a, dt); if (G.tier > 0) this.model.U.uGlowAmt.value *= 1 + 0.18 * G.tier; // ---- SCALE ---- the creature glows brighter each ascension // latch: a monster that evolved never reverts to an earlier form
+    a.R = PACE.formLatch ? Math.max(R, FORM_R[this.maxForm] || 0, G.tier > 0 ? 17 : 0 /* ---- SCALE ---- full form in every tier world */) : R; animateMonster(this.model, a, dt); { const gl = 1 + 0.18 * G.tier; this.tierGlow = this.tierGlow === undefined ? gl : damp(this.tierGlow, gl, 0.4, dt); /* eased over a few seconds: the hide must not flash at the change of world */ if (this.tierGlow !== 1) this.model.U.uGlowAmt.value *= this.tierGlow; } // ---- SCALE ---- the creature glows brighter each ascension // latch: a monster that evolved never reverts to an earlier form
     this.updateMouth(); this.applyTransform();
     // tier change
     const tr = this.tierOf(this.R); if (tr !== this.lastTier) { if (tr > this.lastTier) G.onTier(this, this.R); this.lastTier = tr; }
@@ -310,21 +313,22 @@ export class Monster {
   }
 
   land(v) {
-    const G = this.game, R = this.R; if (R > 1.5) { G.fx.dust(this.x, this.y + 0.2, this.z, R * 0.8, 6); }
-    if (R > 3 && v > 8) { G.sfx('thud', this.x, this.z, Math.min(1, v / 30)); if (this.isPlayer) G.fx.addShake(Math.min(0.6, R * 0.02 + 0.1)); }
+    const G = this.game, R = this.R, M = metres(R); if (M > 1.5) { G.fx.dust(this.x, this.y + 0.2 * UNIT.u, this.z, R * 0.8, 6); }   // v: city metres / s
+    if (M > 3 && v > 8) { G.sfx('thud', this.x, this.z, Math.min(1, v / 30)); if (this.isPlayer) G.fx.addShake(Math.min(0.6, M * 0.02 + 0.1)); }
   }
   footsteps(dt, spd) {
     const a = this.anim, ph = a.phase / Math.PI; const f = Math.floor(ph);
     if (this.air) { this.stepPh = f; return; }
     if (f !== this.stepPh) {
-      this.stepPh = f; if (spd > 1.5 * Math.max(0.2, skR(this.R))) {
-        const G = this.game, R = this.R, side = (f & 1) ? 1 : -1, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+      this.stepPh = f; if (spd > 1.5 * Math.max(0.2 * UNIT.u, skU(this.R))) {
+        const G = this.game, R = this.R, U = UNIT.u, M = metres(R), xl = Math.max(0, M - 60),   // M: every threshold is in city metres, or a monster's steps go silent and soft each time the unit of length changes
+          side = (f & 1) ? 1 : -1, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
         const px = this.x + c * side * 0.4 * R + s * 0.2 * R, pz = this.z - s * side * 0.4 * R + c * 0.2 * R;
-        if (this.inWater && this.wading > 0.1) G.fx.spray(px, SEA, pz, Math.min(3, R * 0.45), 4, 1);
-        else if (R > 1.3) G.fx.dust(px, this.y + 0.1, pz, Math.min(R * 0.4, 6), R > 6 ? 3 : 2, 0xa89e8c, 0.6);
-        if (R > 2.5) G.sfx('step', px, pz, Math.min(1, R / 25 + 0.1), R, this);
+        if (this.inWater && this.wading > 0.1) G.fx.spray(px, SEA, pz, Math.min((3 + 0.9 * xl) * U, R * 0.45), 4, 1);
+        else if (M > 1.3) G.fx.dust(px, this.y + 0.1 * U, pz, Math.min(R * 0.4, (6 + 0.75 * xl) * U), M > 6 ? 3 : 2, 0xa89e8c, 0.6);
+        if (M > 2.5) G.sfx('step', px, pz, Math.min(1, M / 25 + 0.1), R, this);
         G.destroy.abil.footstep(this, px, pz); // DESTROY-B4: footfall ring / cracks / lamp posts / sprouts
-        if (this.isPlayer && R > 3) G.fx.addShake(Math.min(0.4, 0.02 + R * 0.004 + 0.1 * (this.heavy || 0)));
+        if (this.isPlayer && M > 3) G.fx.addShake(Math.min(0.4, 0.02 + M * 0.004 + 0.1 * (this.heavy || 0)) * (1 - 0.4 * smoothstep(120, 2500, M)));
       }
     }
   }
@@ -441,7 +445,7 @@ export class Monster {
       case 'roar': return this.castNuke();
       case 'dash': this.dashT = 1.2 + 0.35 * (this.lvl.dash - 1); this.startCd('dash'); this.game.sfx('dash', this.x, this.z, 0.8); this.game.fx.glow(this.x, this.y + this.R, this.z, this.R * 3, 0.4, this.pal.glowHex); return true;
       case 'stomp': {
-        const L = this.lvl.stomp, R = this.R; this.vy = Math.sqrt(2 * 34 * (0.7 + 0.12 * L) * R) + 2; this.stompState = 1; this.air = true; this.startCd('stomp');
+        const L = this.lvl.stomp, R = this.R; this.vy = Math.sqrt(2 * jumpG(R) * (0.7 + 0.12 * L) * R) + 2 * UNIT.u; this.stompState = 1; this.air = true; this.startCd('stomp');
         this.vx += Math.sin(this.yaw) * R * 0.5; this.vz += Math.cos(this.yaw) * R * 0.5; this.game.sfx('jump', this.x, this.z, 0.7); return true;
       }
       case 'whirl': this.whirlT = 0.95; this.whirlHitT = 0; this.startCd('whirl'); this.game.sfx('whirl', this.x, this.z, 0.9); return true;
@@ -485,7 +489,7 @@ export class Monster {
     G.sndLaser(this); G.fx.flash(o.x, o.y, o.z, R * 5, 0xffffff); G.atomic(h.x, h.y, h.z, 1.5 * R, this, null, { nuke: true }); if (this.isPlayer) G.fx.addShake(1.3);
   }
   shockwave() {
-    const G = this.game, R = this.R, L = this.lvl.stomp || 1; const radius = ((3.6 + 0.9 * (L - 1)) * R + 5) * G.destroy.abil.quakeMul(this); // DESTROY-B4: roar + stomp = bigger quake
+    const G = this.game, R = this.R, L = this.lvl.stomp || 1; const radius = ((3.6 + 0.9 * (L - 1)) * R + 5 * UNIT.u) * G.destroy.abil.quakeMul(this); // DESTROY-B4: roar + stomp = bigger quake
     G.fx.ring(this.x, this.y + 0.3, this.z, radius * 0.55, 0xffe0b0, 0.8); G.fx.ring(this.x, this.y + 0.3, this.z, radius * 0.3, 0xffffff, 0.6); G.fx.dust(this.x, this.y + 0.3, this.z, Math.min(R * 2.4, 40), 14, 0xb8ae9c);
     G.destroy.abil.stomp(this, L, radius); // DESTROY-B4: quake ring, cracks, crater, collapse of weak buildings
     G.sfx('quake', this.x, this.z, 1, R); if (this.isPlayer) G.fx.addShake(1.0); else if (G.player && Math.hypot(G.player.x - this.x, G.player.z - this.z) < 80 + 4 * R) G.fx.addShake(0.5);

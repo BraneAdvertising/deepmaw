@@ -1,4 +1,4 @@
-import { clamp, TAU } from './util.js';
+import { clamp, TAU, UNIT } from './util.js';
 import { CELL, FH } from './building.js';
 import { DECAL } from './envfx.js';
 import { SEA } from './world.js';
@@ -393,15 +393,15 @@ export class AbilFX {
     D.sfx('debris', bx, bz, 0.55, R); if (m.isPlayer) fx.addShake(0.14);
   }
   footstep(m, px, pz) {
-    const G = this.G, D = this.D, fx = this.fx, R = m.R;
-    if (R >= 2.5 && !D.mobile && !this.space && G.t - (m._fpT ?? -9) > 0.4 && this.nearPlayer(px, pz) && Math.abs(D.gy(px, pz) - m.y) < 0.6) { m._fpT = G.t; fx.decal(DECAL.foot, px, pz, R * 0.95, this._gf, Math.atan2(-Math.cos(m.yaw), Math.sin(m.yaw)), 0.42, 45); }   // a footprint pressed into the street
-    if (R >= 4 && !this.space && G.t - (m._dvT ?? -9) > 0.3 && this.nearPlayer(px, pz) && Math.abs(D.gy(px, pz) - m.y) < 0.6) {   // the ground gives way under the weight: a short-lived divot with rubble thrown up around it
-      m._dvT = G.t; fx.decal(DECAL.crater, px, pz, R * 0.85, this._gf, Math.random() * TAU, 0.7, D.mobile ? 8 : 14); fx.chips(px, m.y + 0.15, pz, Math.min(R * 0.22 + 0.3, 3.5), D.mobile ? 3 : 7, 0x6e675c, 0, 0, 3 + R * 0.45);
+    const G = this.G, D = this.D, fx = this.fx, R = m.R, U = UNIT.u, M = R / U;   // M, U: thresholds and fixed lengths in city metres (the unit of length changes from world to world)
+    if (M >= 2.5 && !D.mobile && !this.space && G.t - (m._fpT ?? -9) > 0.4 && this.nearPlayer(px, pz) && Math.abs(D.gy(px, pz) - m.y) < 0.6 * U) { m._fpT = G.t; fx.decal(DECAL.foot, px, pz, R * 0.95, this._gf, Math.atan2(-Math.cos(m.yaw), Math.sin(m.yaw)), 0.42, 45); }   // a footprint pressed into the street
+    if (M >= 4 && !this.space && G.t - (m._dvT ?? -9) > 0.3 && this.nearPlayer(px, pz) && Math.abs(D.gy(px, pz) - m.y) < 0.6 * U) {   // the ground gives way under the weight: a short-lived divot with rubble thrown up around it
+      m._dvT = G.t; fx.decal(DECAL.crater, px, pz, R * 0.85, this._gf, Math.random() * TAU, 0.7, D.mobile ? 8 : 14); fx.chips(px, m.y + 0.15 * U, pz, Math.min(M * 0.22 + 0.3, 3.5) * U, D.mobile ? 3 : 7, 0x6e675c, 0, 0, (3 + M * 0.45) * U);
     }
-    if (R < 6 || !this.nearPlayer(px, pz)) return;
-    if (G.t - (m._fsT ?? -9) > 0.22) { m._fsT = G.t; fx.shock(px, m.y + 0.2, pz, clamp(R * 0.8 + 2, 5, 30), 0.5, 0xcfc6b4, 0.2, 0.14); }
-    fx.dust(px, m.y + 0.15, pz, Math.min(R * 0.7, 16), 1 + (fx.sc(R) * 0.5 | 0), 0xa89e8c, 0.6);
-    if (R >= 10) D.cracks(px, pz, R * 0.7, 1, 0.55);
+    if (M < 6 || !this.nearPlayer(px, pz)) return;
+    if (G.t - (m._fsT ?? -9) > 0.22) { m._fsT = G.t; fx.shock(px, m.y + 0.2 * U, pz, clamp(M * 0.8 + 2, 5, Math.max(30, 0.25 * M)) * U, 0.5, 0xcfc6b4, 0.2, 0.14); }
+    fx.dust(px, m.y + 0.15 * U, pz, Math.min(M * 0.7, Math.max(16, 0.13 * M)) * U, 1 + (fx.sc(M) * 0.5 | 0), 0xa89e8c, 0.6);
+    if (M >= 10) D.cracks(px, pz, R * 0.7, 1, 0.55);
     D.stride(m, px, pz);
   }
 }
