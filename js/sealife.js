@@ -37,7 +37,7 @@ const FAM_CAP = LO ? 320 : 1100, PTS = LO ? 700 : 2200;
 const FAM_TRI = LO ? 18000 : 160000, LIFE_TRI = LO ? 60000 : 420000, FAM_W = { kelp: 2.5, grove: 2, grass: 1.5, branch: 1.5, brain: 1.3, bommie: 1.5 };
 
 // ------------------------------------------------------------------------------------------------ shaders
-const U = { uT: { value: 0 }, uUnit: { value: 1 }, uLure: { value: new THREE.Vector4() }, uLureC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(0, 0, 0) } };
+const U = { uT: { value: 0 }, uUnit: { value: 1 }, uLure: { value: new THREE.Vector4() }, uLureC: { value: new THREE.Color(0, 0, 0) }, uAmb: { value: new THREE.Color(0, 0, 0) }, uSunK: { value: 1 }, uAmbK: { value: 1 }, uWat: { value: new THREE.Color(0, 0, 0) }, uRim: { value: 0 } };
 const VH = 'attribute vec4 aFx; uniform float uT; uniform float uUnit; varying float vSlG; varying vec3 vSlW;\n';
 const VB = `
 vSlG = aFx.x; {
@@ -62,18 +62,25 @@ vSlG = aFx.x; {
   vSlW = ( modelMatrix * slP ).xyz;
 }
 `;
-const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; uniform vec3 uAmb; varying float vSlG; varying vec3 vSlW;\n';
+const FH = 'uniform float uT; uniform float uUnit; uniform vec4 uLure; uniform vec3 uLureC; uniform vec3 uAmb; uniform float uSunK; uniform float uAmbK; uniform vec3 uWat; uniform float uRim; varying float vSlG; varying vec3 vSlW;\n';
 const FOUT = `
 float slD = max( 0.0, ${SEA.toFixed(1)} - vSlW.y ) / uUnit;
 vec3 slAtt = exp( -slD * vec3( 0.0714, 0.0182, 0.0083 ) );
-vec3 slAdd = diffuseColor.rgb * ( vSlG * 1.5 + uAmb );
+vec3 slAdd = diffuseColor.rgb * ( vSlG * 1.5 + uAmb ), slLu = vec3( 0.0 );
 #ifndef SL_LO
-if ( uLure.w > 0.0 ) { float q = clamp( 1.0 - length( vSlW - uLure.xyz ) / uLure.w, 0.0, 1.0 ); slAdd += diffuseColor.rgb * uLureC * q * q * 2.0; }
+if ( uLure.w > 0.0 ) { float q = clamp( 1.0 - length( vSlW - uLure.xyz ) / uLure.w, 0.0, 1.0 ); slLu = diffuseColor.rgb * uLureC * q * q * 2.0; }
+#endif
+#ifndef SL_FLOOR
+if ( uRim > 0.0 ) { float rk = 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ); slAdd += ( vec3( 0.10, 0.34, 0.46 ) + diffuseColor.rgb * 0.35 ) * rk * rk * uRim * smoothstep( 200.0, 900.0, slD ); }
 #endif
 #ifndef SL_LO
 if ( slD < 40.0 ) { vec2 cp = vSlW.xz / uUnit * 0.55; float c = sin( cp.x + sin( cp.y * 0.8 + uT * 0.9 ) ) * sin( cp.y * 1.1 + sin( cp.x * 0.7 - uT * 0.7 ) ); slAdd += diffuseColor.rgb * slAtt * pow( max( c, 0.0 ), 3.0 ) * 0.6 * exp( -slD * 0.08 ); }
 #endif
-vec3 outgoingLight = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * slAtt * ( 1.0 + 0.8 * exp( -slD * 0.04 ) ) + diffuseColor.rgb * slAtt * 0.5 * exp( -slD * 0.025 ) + totalEmissiveRadiance + slAdd;
+vec3 outgoingLight = ( reflectedLight.directDiffuse / max( uSunK, 1e-3 ) + reflectedLight.indirectDiffuse / max( uAmbK, 0.02 ) ) * slAtt * ( 1.0 + 0.8 * exp( -slD * 0.04 ) ) + diffuseColor.rgb * slAtt * 0.5 * exp( -slD * 0.025 ) + totalEmissiveRadiance + slAdd;
+#ifdef SL_FLOOR
+outgoingLight = mix( outgoingLight, uWat * ( 0.95 + 2.2 * dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) ), smoothstep( 40.0, 500.0, slD ) );
+#endif
+outgoingLight += slLu;
 `;
 function slCompile(sh) {
   for (const k in U) sh.uniforms[k] = U[k];
@@ -107,7 +114,7 @@ varying vec3 vC; varying float vA;
 #include <fog_pars_fragment>
 void main() {
   float r = length( gl_PointCoord - 0.5 ) * 2.0; if ( r > 1.0 ) discard;
-  float a = vA * ( pow( 1.0 - r, 1.6 ) * 1.1 + pow( 1.0 - r, 6.0 ) * 2.6 );
+  float a = vA * ( pow( 1.0 - r, 2.4 ) * 0.7 + pow( 1.0 - r, 9.0 ) * 1.3 );   /* a small hard point with a little halo, not a soft disc */
 #ifdef USE_FOG
 #ifdef FOG_EXP2
   a *= exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
@@ -181,7 +188,7 @@ export class SeaLife {
     this.ptsMat.uniforms.uT = U.uT;
     this.pts = new THREE.Points(pg, this.ptsMat); this.pts.frustumCulled = false; this.ptDrawn = true; this.ptFull = false; this.pts.onBeforeRender = () => { this.ptDrawn = true; this.ptFull = false; }; this.pts.name = 'sl_glow'; this.grp.add(this.pts); this.pI = 0; this.pLo = P; this.pHi = -1;
     this.world = null; this.ents = null; this.schools = []; this.tiles = new Map(); this.vents = []; this.rr = 0; this.spawnT = 0; this.tileT = 0; this.lv = -1; this.stat = { eaten: 0, spawned: 0, recycled: 0, subEat: 0, sparks: 0 };
-    this.on = false; this.first = true;
+    this.on = false; this.first = true; this.fwA = null;
   }
   dispose() {
     this.clearWorld(true);
@@ -229,7 +236,8 @@ export class SeaLife {
     const fog = g.scene.fog, den = fog && fog.density > 0 ? fog.density : 0.001, vis = 2.0 / den;
     const R = Math.max(P.R, 0.02), u = this.u, hM = (g.dispH ? g.dispH(R) : 2.3 * R / u), under = cam.position.y < SEA - 0.01;
     this.R = R; this.hM = hM; this.vis = vis; this.under = under; this.camD = Math.max(0, (SEA - cam.position.y) / u);
-    { const fc = fog && fog.color, k = under && fc ? 1.2 * smoothstep(150, 1000, this.camD) : 0; U.uAmb.value.setRGB(k && fc.r * k, k && fc.g * k, k && fc.b * k); }   /* in the dark the shapes still read against the water: lit a little by the water's own colour (the dive view's fog, js/swim.js) */
+    { const fc = fog && fog.color, k = under && fc ? 1.2 * smoothstep(150, 1000, this.camD) : 0; U.uAmb.value.setRGB(k && fc.r * k, k && fc.g * k, k && fc.b * k); if (fc) U.uWat.value.copy(fc); U.uRim.value = under ? (LO ? 0.8 : 1) : 0; }
+    { const vw = g.swim && g.swim.view; U.uSunK.value = vw && vw.under && vw.sunK > 0 ? vw.sunK : 1; U.uAmbK.value = vw && vw.under && vw.ambK > 0 ? vw.ambK : 1; }   /* the dive view (js/swim.js) dims the scene's lights by the camera's depth; each shape here is lit by its own depth instead, so the dimming is undone, not doubled */   /* in the dark the shapes still read against the water: lit a little by the water's own colour (the dive view's fog, js/swim.js) */
     this.Rs = Math.min(vis * (under ? 1.0 : 0.6), 24 * R + 20 * u); this.lvNow = hM < 14 ? 0 : hM < 220 ? 1 : 2;
     this.lure(P, cam);
     this.tickCreatures(dt, P);
@@ -267,18 +275,20 @@ export class SeaLife {
     return [a, b];
   }
   spawnOne(cx, cz, rIn, rOut) {
-    const g = this.g, u = this.u, a = Math.random() * TAU, r = rIn + (rOut - rIn) * Math.sqrt(Math.random()), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+    const g = this.g, u = this.u, cone = !this.first && this.fwA !== null && Math.random() < 0.7, a = cone ? this.fwA + (Math.random() - 0.5) * 1.5 : Math.random() * TAU;   /* most new life comes in where the camera looks, nearer: it is there to be seen */
+    if (cone) { rIn = 0.25 * rOut; rOut *= 0.6; } const r = rIn + (rOut - rIn) * Math.sqrt(Math.random()), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     if (this.world.limit && Math.hypot(x, z) > this.world.limit * 0.98) return 0;
     const F = this.depthAt(x, z); if (F < 0.6) return 0;
-    const xr = x / u, zr = z / u, V = this.Rs / u, lo = Math.max(0, this.camD - V), hi = this.camD + V;
+    const xr = x / u, zr = z / u, V = (this.Rs / u) * (cone ? 0.3 : 0.6), lo = Math.max(0, this.camD - V), hi = this.camD + V;   /* near the camera's own depth: further up or down they would be out of sight, and soon out of range */
     let tw = 0; const el = this._el || (this._el = []); el.length = 0;
-    const room = LIFE_TRI - this.tris; for (const key in SPECIES) { const S = SPECIES[key]; if ((KINDS[S.kind].tris || 0) * S.n[0] > room) continue; const w = this.eligible(S, 0, F, xr, zr, lo, hi); if (!w) continue; el.push(S, w); tw += S.w; }
+    const room = LIFE_TRI - this.tris; for (const key in SPECIES) { const S = SPECIES[key]; if ((KINDS[S.kind].tris || 0) * S.n[0] > room) continue; const w = this.eligible(S, 0, F, xr, zr, lo, hi); if (!w) continue; const sw = S.w * (S.glow && this.camD > 200 ? 2.5 : 1); el.push(S, w, sw); tw += sw; }   /* in the dark the glowing ones are what the eye finds */
     if (!el.length) return 0;
-    let t = Math.random() * tw, S = el[0], W = el[1]; for (let i = 0; i < el.length; i += 2) { t -= el[i].w; if (t <= 0) { S = el[i]; W = el[i + 1]; break; } }
+    let t = Math.random() * tw, S = el[0], W = el[1]; for (let i = 0; i < el.length; i += 3) { t -= el[i + 2]; if (t <= 0) { S = el[i]; W = el[i + 1]; break; } }
     const kt = KINDS[S.kind].tris || 0, n = Math.min(this.cap - this.count, Math.floor(room / Math.max(1, kt)), Math.round(S.n[0] + Math.random() * (S.n[1] - S.n[0]))); if (n <= 0) return 0;
     const dm = W[0] + Math.random() * (W[1] - W[0]), L = S.L * u, k = KINDS[S.kind];
     const sch = { S, k, kt, x, y: SEA - dm * u, z, hd: Math.random() * TAU, v: 0, vy: 0, m: [], o: [], sp: L * (1.1 + 1.3 * Math.cbrt(n)), fl: 0, ft: 0, fy: SEA - F * u, fyT: 0, ph: Math.random() * 100, lo: SEA - W[1] * u, hi: SEA - W[0] * u, L };
     if (S.hab === 'bottom') { sch.lo = sch.hi = sch.y; sch.sp = L * (2 + 2 * Math.cbrt(n)); }
+    else if (S.floor && this.shallowRim(sch, 0.9, 1.3)) return 0;   /* a wide school needs deep enough water under all of it, not just its centre */
     for (let i = 0; i < n; i++) {
       const s = u * (0.82 + 0.36 * Math.random()), ox = (Math.random() - 0.5) * 2, oy = (Math.random() - 0.5) * (S.hab === 'bottom' ? 0 : 1.1), oz = (Math.random() - 0.5) * 2;
       const e = g.ents.add(S.kind, x + ox * sch.sp, sch.y + oy * sch.sp, z + oz * sch.sp, { s, yaw: sch.hd }); if (!e) break;
@@ -287,16 +297,19 @@ export class SeaLife {
     if (!sch.m.length) return 0;
     this.schools.push(sch); this.count += sch.m.length; this.tris += kt * sch.m.length; this.stat.spawned += sch.m.length; return sch.m.length;
   }
-  dropSchool(i) { const s = this.schools[i], g = this.g; for (const e of s.m) if (e.alive && !e.abs) { g.ents.remove(e); this.stat.recycled++; } this.count -= s.m.length; this.tris -= s.kt * s.m.length; this.schools[i] = this.schools[this.schools.length - 1]; this.schools.pop(); }
+  /** true when the water under the rim of a school (its spread, opened up when it scatters, times k) is shallower than f of what its kind needs */
+  shallowRim(s, f, k = 1) { if (s.S.hab === 'bottom' || !s.S.floor) return false; const r = s.sp * (1 + 1.6 * s.fl) * k, a0 = Math.random() * TAU; for (let i = 0; i < 4; i++) { const a = a0 + i * TAU / 4; if (this.depthAt(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r) < f * s.S.floor) return true; } return false; }
+  dropSchool(i) { const s = this.schools[i], g = this.g; for (const e of s.m) { if (e.alive && !e.abs) { g.ents.remove(e); this.stat.recycled++; } else if (!e.slOut) { e.slOut = true; g.eatenMass = Math.max(0, g.eatenMass - e.mass); this.stat.eaten++; } }   /* one eaten or being swallowed since the last move: off the world's progress, as in tickCreatures */ this.count -= s.m.length; this.tris -= s.kt * s.m.length; this.schools[i] = this.schools[this.schools.length - 1]; this.schools.pop(); }
   tickCreatures(dt, P) {
     const g = this.g, cam = g.camera, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, Rs = this.Rs, u = this.u;
     // recycle: far from the camera, or of a size that no longer matters to the hero
     for (let n = 0; n < 6 && this.schools.length; n++) {
       this.rr = (this.rr + 1) % this.schools.length; const s = this.schools[this.rr], dx = s.x - cx, dy = (s.y - cy) * 1.0, dz = s.z - cz;
-      const far = dx * dx + dz * dz + dy * dy > (1.45 * Rs + s.sp) ** 2;
-      if (far || !s.m.length || !this.sizeOk(s.S)) this.dropSchool(this.rr);
+      const far = dx * dx + dz * dz + dy * dy > (1.45 * Rs + s.sp) ** 2, shoal = s.S.floor && (s.fy > SEA - 0.6 * s.S.floor * this.u || this.shallowRim(s, 0.8));   /* driven into water far too shallow for its kind, or spread out over it: gone (out of sight, it would have turned back) */
+      if (far || shoal || !s.m.length || !this.sizeOk(s.S)) this.dropSchool(this.rr);
     }
-    // spawn
+    // spawn (the camera's heading: new life mostly comes in where it looks)
+    { const f = this._fw2 || (this._fw2 = new THREE.Vector3()); cam.getWorldDirection(f); this.fwA = Math.hypot(f.x, f.z) > 0.15 ? Math.atan2(f.z, f.x) : null; }
     this.spawnT -= dt;
     if (this.cap > 0 && this.count < this.cap && this.spawnT <= 0) {
       const tries = this.first ? 160 : 4; let made = 0;
@@ -314,20 +327,20 @@ export class SeaLife {
       let tx = 0, tz = 0, ty = 0, th = 0, tr = 0;
       for (const m of mons) { if (!m.alive || m.maxSize < 0.45 * L * (S.school ? 0.3 : 1)) continue; const my = m.y + 0.8 * m.R, dx = s.x - m.x, dy = s.y - my, dz = s.z - m.z, d = Math.hypot(dx, dy, dz), fr = 2.4 * m.R + 10 * L + s.sp; if (d < fr && d > 1e-6) { const k = 1 - d / fr; if (k > th) { th = k; tx = dx / d; ty = dy / d; tz = dz / d; tr = m.R; } } }
       s.fl = damp(s.fl, th > 0 ? 1 : 0, th > 0 ? 6 : 0.8, dt);
-      if (th > 0 && S.spd > 0.001) { s.hd = Math.atan2(tx, tz) + Math.sin(s.ph) * 0.3; if (!s.fled) { s.fled = true; if ((SEA - s.y) / u > 200 && s.m.length) this.burst(s.x, s.y, s.z, s.sp * 2, LO ? 6 : 14); } } else { s.fled = false; s.hd += Math.sin(g.t * 0.3 + s.ph) * 0.35 * dt; }
+      if (th > 0 && S.spd > 0.001 && !(s.turn > 0)) { s.hd = Math.atan2(tx, tz) + Math.sin(s.ph) * 0.3; if (!s.fled) { s.fled = true; if ((SEA - s.y) / u > 200 && s.m.length) this.burst(s.x, s.y, s.z, s.sp * 2, LO ? 6 : 14); } } else { s.fled = false; s.hd += Math.sin(g.t * 0.3 + s.ph) * 0.35 * dt; }
       if (th > 0) s.thR = tr; const v = Math.max(S.spd * L * (1 + 3.2 * s.fl), s.fl * 0.25 * (s.thR || 0)); s.v = damp(s.v, v, 2, dt);   /* a slow swarm before a monster hundreds of times its size still bolts, as far as the eye can tell */
       // keep to the band, off the floor and clear of land ahead
-      s.fyT -= dt; if (s.fyT <= 0) { s.fyT = 0.4 + Math.random() * 0.3; const ax = s.x + Math.sin(s.hd) * (s.sp + 3 * L), az = s.z + Math.cos(s.hd) * (s.sp + 3 * L), fa = this.world.heightAt(ax, az); s.fy = this.world.heightAt(s.x, s.z); if (fa > Math.min(s.y, s.lo) - 0.5 * L || (this.world.limit && Math.hypot(ax, az) > this.world.limit * 0.97)) s.turn = 1.6; }
+      s.fyT -= dt; if (s.fyT <= 0) { s.fyT = 0.4 + Math.random() * 0.3; const pr = s.sp * (1 + 1.6 * s.fl) + 3 * L, ax = s.x + Math.sin(s.hd) * pr, az = s.z + Math.cos(s.hd) * pr, fa = this.world.heightAt(ax, az); s.fy = this.world.heightAt(s.x, s.z); if (fa > Math.min(s.y - 0.5 * L - 0.5 * s.sp, SEA - (S.floor || 0) * u) || (this.world.limit && Math.hypot(ax, az) > this.world.limit * 0.97)) s.turn = 1.6; }   /* turn from a slope ahead, or from water too shallow for its kind */
       if (s.turn > 0) { s.turn -= dt; s.hd += 2.2 * dt; }
       const bot = S.hab === 'bottom';
       if (bot) s.y = s.fy + (S.hover || 0.1) * L;
       else { const lo = Math.max(s.lo, s.fy + 0.6 * L + 0.4 * s.sp), hi = Math.min(s.hi, SEA - 0.3 * L - 0.3 * s.sp); let wy = Math.sin(g.t * 0.11 + s.ph) * 0.5 + 0.5; let tyy = hi >= lo ? lo + (hi - lo) * wy : hi; if (th > 0) tyy += ty * s.sp; s.vy = damp(s.vy, clamp((tyy - s.y) * 0.4, -v, v), 1.5, dt); s.y += s.vy * dt; if (s.y < s.fy + 0.3 * L) s.y = s.fy + 0.3 * L; if (s.y > SEA - 0.2 * L) s.y = SEA - 0.2 * L; }
       s.x += Math.sin(s.hd) * s.v * dt; s.z += Math.cos(s.hd) * s.v * dt;
       // the members: a loose ball round the centre that opens up when the school scatters
-      const sp = s.sp * (1 + 1.6 * s.fl), pt = clamp(-s.vy / Math.max(1e-6, s.v + 1e-6), -0.6, 0.6) * 0.6;
+      const sp = s.sp * (1 + 1.6 * s.fl), spv = s.sp * (1 + 0.4 * s.fl), pt = clamp(-s.vy / Math.max(1e-6, s.v + 1e-6), -0.6, 0.6) * 0.6;
       for (let i = 0; i < s.m.length; i++) {
         const e = s.m[i], o = i * 4, w = s.o[o + 3], wb = Math.sin(g.t * 0.7 + w) * 0.25;
-        const nx = s.x + (s.o[o] + wb) * sp, ny = bot ? (this.world.heightAt(e.x, e.z) + (S.hover || 0.1) * L * e.s / u) : s.y + (s.o[o + 1] + Math.cos(g.t * 0.5 + w) * 0.15) * sp, nz = s.z + (s.o[o + 2] - wb) * sp;
+        const nx = s.x + (s.o[o] + wb) * sp, ny = bot ? (this.world.heightAt(e.x, e.z) + (S.hover || 0.1) * L * e.s / u) : s.y + (s.o[o + 1] + Math.cos(g.t * 0.5 + w) * 0.15) * spv, nz = s.z + (s.o[o + 2] - wb) * sp;
         const vx = nx - e.x, vz = nz - e.z; e.x = nx; e.y = ny; e.z = nz;
         if (S.spd > 0.001 || s.fl > 0.05) e.yaw = s.hd + Math.sin(g.t * 0.9 + w) * 0.25 * (1 - s.fl) + (vx * vx + vz * vz > 1e-12 && s.fl > 0.3 ? 0 : 0);
         e.pitch = bot ? 0 : pt;
@@ -345,7 +358,8 @@ export class SeaLife {
     }
     // the glowing ones flash: a spark on a random member of a lit school near the camera (lanternfish, squid, jellies, anglers)
     this.gT = (this.gT || 0) + dt * (LO ? 6 : 20); const V2 = (this.vis * 0.7) ** 2;
-    for (let n = 0; this.gT >= 1 && n < 8; n++) { this.gT -= 1; if (!this.schools.length) break; const s = this.schools[(Math.random() * this.schools.length) | 0]; if (!s.S.glow || (SEA - s.y) / u < 120) continue; const dx = s.x - cx, dy = s.y - cy, dz = s.z - cz; if (dx * dx + dy * dy + dz * dz > V2) continue; const e = s.m[(Math.random() * s.m.length) | 0]; if (!e) continue; const c = Math.random(); this.emit(e.x, e.y, e.z, 0, 0, 0, 0.5 + Math.random() * 0.9, 0.2 + 0.3 * c, 0.7 + 0.25 * c, 1, Math.max(1.2 * s.L * e.s / u, 0.4 * u) * (s.S.school ? 0.35 : 1)); }
+    for (let n = 0; this.gT >= 1 && n < 8; n++) { this.gT -= 1; if (!this.schools.length) break; const s = this.schools[(Math.random() * this.schools.length) | 0]; if (!s.S.glow || (SEA - s.y) / u < 120) continue; const dx = s.x - cx, dy = s.y - cy, dz = s.z - cz; if (dx * dx + dy * dy + dz * dz > V2) continue; const e = s.m[(Math.random() * s.m.length) | 0]; if (!e) continue; const c = Math.random(), hi = Math.random() < 0.12, k = hi ? 1 : 0.45, sw = s.S.school ? 0.5 * s.L * e.s / u : 0, a = Math.random() * TAU, b = Math.random() - 0.5;   /* a swarm sparkles all through, a single animal at its body; mostly dim blue-green, a few bright */
+      this.emit(e.x + Math.cos(a) * sw * Math.random(), e.y + b * sw * 0.55, e.z + Math.sin(a) * sw * Math.random(), 0, 0, 0, 0.5 + Math.random() * 0.9, (0.05 + 0.15 * c) * k, (0.6 + 0.3 * c) * k, (0.75 + 0.2 * c) * k, Math.max(0.4 * u, (s.S.school ? 0.05 : 0.5) * s.L * e.s / u) * (hi ? 1.5 : 1)); }
     this.flushEnts(); void under;
   }
   flushEnts() { if (this.g.ents.view) return; for (const key in SPECIES) { const k = KINDS[SPECIES[key].kind], b = k && k.batch; if (!b) continue; if (b.dirty) { b.mesh.instanceMatrix.needsUpdate = true; b.dirty = false; } if (b.cdirty) { b.mesh.instanceColor.needsUpdate = true; b.cdirty = false; } } }
@@ -443,22 +457,30 @@ export class SeaLife {
     this.pLo = PTS; this.pHi = -1;
   }
   /** bioluminescent sparks round a disturbance: n points in a ball of radius r */
-  burst(x, y, z, r, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), k = r * Math.cbrt(Math.random()); const c = Math.random(); this.emit(x + Math.cos(a) * q * k, y + b * k, z + Math.sin(a) * q * k, 0, r * 0.05, 0, 0.8 + Math.random() * 1.2, 0.25 + 0.3 * c, 0.75 + 0.2 * c, 1.0, r * 0.08 + this.R * 0.02); } }
+  burst(x, y, z, r, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), k = r * Math.cbrt(Math.random()); const c = Math.random(); this.emit(x + Math.cos(a) * q * k, y + b * k, z + Math.sin(a) * q * k, 0, r * 0.05, 0, 0.8 + Math.random() * 1.2, 0.08 + 0.15 * c, 0.5 + 0.3 * c, 0.65 + 0.2 * c, r * 0.035 + this.R * 0.006); } }
   /** the deep: a body pushing through the water lights up what drifts in it */
   disturb(dt, P) {
     const g = this.g, u = this.u; if (!this.under || !P.alive) return; const d = (SEA - P.y) / u; if (d < 180) return;
     const sp = Math.hypot(P.vx || 0, P.vz || 0), R = P.R; this.dT = (this.dT || 0) - dt * (0.4 + 3 * clamp(sp / (0.6 * R + 1e-6), 0, 2)); if (this.dT > 0) return; this.dT = LO ? 0.18 : 0.08;
-    for (let i = 0; i < (LO ? 2 : 4); i++) { const a = Math.random() * TAU, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), k = R * (1.1 + 0.9 * Math.random()); this.emit(P.x + Math.cos(a) * q * k, P.y + R + b * k, P.z + Math.sin(a) * q * k, 0, 0, 0, 0.6 + Math.random(), 0.3, 0.85, 1, R * 0.06); }
+    for (let i = 0; i < (LO ? 2 : 4); i++) { const a = Math.random() * TAU, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), k = R * (1.1 + 0.9 * Math.random()); this.emit(P.x + Math.cos(a) * q * k, P.y + R + b * k, P.z + Math.sin(a) * q * k, 0, 0, 0, 0.6 + Math.random(), 0.08, 0.55, 0.65, R * 0.018); }
     void g;
   }
   /** the deep's own light: below 150 m, faint blue sparks of drifting bioluminescent plankton round the camera (the deep scattering layer is densest at 300-700 m) */
   ambient(dt) {
+    if (this.under && this.camD > 60) this.snow(dt);
     if (!this.under || this.camD < 150) return; const u = this.u, cam = this.g.camera, d = this.camD, rate = (LO ? 12 : 40) * (d < 1000 ? 1.4 : d < 4000 ? 0.8 : 0.4);
-    this.aT = (this.aT || 0) + dt * rate; const rr = Math.min(this.vis * 0.6, 40 * this.R + 60 * u), sz = Math.max(0.6 * u, rr * 0.014);
+    this.aT = (this.aT || 0) + dt * rate; const rr = Math.min(this.vis * 0.6, 40 * this.R + 60 * u), sz = Math.max(0.6 * u, rr * 0.0045);
     const f = this._fw || (this._fw = new THREE.Vector3()); cam.getWorldDirection(f);
     while (this.aT >= 1) { this.aT -= 1; const a = Math.random() * TAU, sp = Math.random() * 0.8, k = rr * (0.12 + 0.88 * Math.pow(Math.random(), 0.7)), ca = Math.cos(a) * sp, sa = Math.sin(a) * sp;   /* mostly in front of the camera: a cone round the view direction */
       let dx = f.x + ca * f.z, dy = f.y + sa, dz = f.z - ca * f.x; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; const x = cam.position.x + dx * k, z = cam.position.z + dz * k; let y = cam.position.y + dy * k;
-      const fl = this.world.heightAt(x, z); if (y < fl + sz) y = fl + sz; if (y > SEA - 150 * u) continue; const c = Math.random(); this.emit(x, y, z, 0, sz * 0.05, 0, 2.5 + Math.random() * 3, 0.15 + 0.25 * c, 0.55 + 0.4 * c, 0.9 + 0.1 * c, sz); }
+      const fl = this.world.heightAt(x, z); if (y < fl + sz) y = fl + sz; if (y > SEA - 150 * u) continue; const c = Math.random(), hi = Math.random() < 0.1, kk = hi ? 0.9 : 0.4; this.emit(x, y, z, 0, sz * 0.05, 0, 2.5 + Math.random() * 3, (0.05 + 0.12 * c) * kk, (0.55 + 0.35 * c) * kk, (0.7 + 0.25 * c) * kk, sz * (hi ? 1.6 : 1)); }
+  }
+  /** marine snow settling on the sea bed ahead of the camera: pale flecks drifting down near the floor (the dive view's own snow is round the lens) */
+  snow(dt) {
+    const u = this.u, cam = this.g.camera, rate = LO ? 10 : 30; this.sT = (this.sT || 0) + dt * rate; const rr = Math.min(this.vis * 0.5, 30 * this.R + 60 * u), f = this._fw || (this._fw = new THREE.Vector3()); cam.getWorldDirection(f);
+    const hz = Math.hypot(f.x, f.z) || 1, fx = f.x / hz, fz = f.z / hz;
+    while (this.sT >= 1) { this.sT -= 1; const k = rr * (0.1 + 0.9 * Math.random()), sd = (Math.random() - 0.5) * 1.4 * k, x = cam.position.x + fx * k - fz * sd, z = cam.position.z + fz * k + fx * sd, fl = this.world.heightAt(x, z), sz = Math.max(0.5 * u, k * 0.008);
+      if (fl > SEA - 30 * u) continue; const h = fl + sz * (1 + 25 * Math.random() * Math.random()); if (h > cam.position.y + rr * 0.3) continue; const c = 0.32 + 0.12 * Math.random(); this.emit(x, h, z, sz * 0.05 * (Math.random() - 0.5), -sz * 0.12, 0, 4 + 3 * Math.random(), c, c * 1.04, c * 1.06, sz); }
   }
   /** vent plumes: warm shimmering water rising off the chimneys; from far above, a column */
   tickVents(dt) {
@@ -468,6 +490,8 @@ export class SeaLife {
       v.t = (far ? 0.12 : 0.09) * (LO ? 2 : 1);
       const r = v.r, rise = far ? r * 0.12 : 1.2 * u, life = far ? 9 : 7, n = far ? 2 : 1;
       for (let i = 0; i < n; i++) { const a = Math.random() * TAU, k = r * Math.random() * (far ? 1 : 0.4); this.emit(v.x + Math.cos(a) * k, v.y + (far ? r * 0.2 : 0), v.z + Math.sin(a) * k, (Math.random() - 0.5) * rise * 0.15, rise, (Math.random() - 0.5) * rise * 0.15, life, 0.22, 0.19, 0.16, far ? r * 0.18 : 0.9 * u + r * 0.3); }   /* warm shimmering water: faint, it only shows against the dark */
+      if (far) { const a = Math.random() * TAU, k = r * 0.7 * Math.sqrt(Math.random()), q = Math.random(); this.emit(v.x + Math.cos(a) * k, v.y + r * 0.03, v.z + Math.sin(a) * k, 0, r * 0.02, 0, 1.6 + q, 0.9, 0.38 + 0.2 * q, 0.1, r * (0.05 + 0.05 * q)); }   /* seen from far, a field of hot mouths glows on the sea bed */
+      else { const q = Math.random(); this.emit(v.x + (Math.random() - 0.5) * r * 0.5, v.y + r * 0.2 * q, v.z + (Math.random() - 0.5) * r * 0.5, 0, rise * 0.5, 0, 1.4 + q, 0.95, 0.42 + 0.2 * q, 0.12, 0.6 * u + r * (0.5 + 0.4 * q)); }   /* the hot mouth of the chimney glows */
     }
   }
   // ---------------------------------------------------------------- tests / diagnostics
