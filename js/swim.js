@@ -265,6 +265,7 @@ export class Swimmer {
       budget--; n++; m.grab(e);
     });
     this.grabbed += n;
+    if (g.sealife && g.sealife.lev) g.sealife.lev.struck(m, m.x + fx * 1.1 * R, m.y + 0.7 * R, m.z + fz * 1.1 * R, 1.4 * R, 1.5, 'lunge');   /* the hunters of the sea */
     for (const o of g.monsters) {
       if (o === m || !o.alive || o.intro > 0 || o.swallowed || o.human) continue; const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz); if (d > 1.9 * R + 0.8 * o.R) continue;
       if ((dx * fx + dz * fz) / (d || 1) < 0.1) continue;

@@ -510,6 +510,7 @@ export class Monster {
     G.fx.ring(this.x, this.y + 0.3, this.z, radius * 0.55, 0xffe0b0, 0.8); G.fx.ring(this.x, this.y + 0.3, this.z, radius * 0.3, 0xffffff, 0.6); G.fx.dust(this.x, this.y + 0.3, this.z, Math.min(R * 2.4, 40), 14, 0xb8ae9c);
     G.destroy.abil.stomp(this, L, radius); // DESTROY-B4: quake ring, cracks, crater, collapse of weak buildings
     G.sfx('quake', this.x, this.z, 1, R); if (this.isPlayer) G.fx.addShake(1.0); else if (G.player && Math.hypot(G.player.x - this.x, G.player.z - this.z) < 80 + 4 * R) G.fx.addShake(0.5);
+    if (G.sealife && G.sealife.lev) G.sealife.lev.struck(this, this.x, this.y, this.z, radius * 0.6, 0.9, 'stomp');   /* the hunters of the sea (js/leviathan.js) */
     const maxS = this.maxSize * 3.2;
     G.ents.query(this.x, this.z, radius, (e) => {
       if (!e.alive || e.abs || e.size > maxS || e.indoor || e.furn) return; const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz) || 1; if (d > radius) return;
@@ -524,12 +525,13 @@ export class Monster {
     const G = this.game, R = this.R; this.updateNuke(dt, can);
     if (this.roarT > 0) this.roarT -= dt;
     // dash
+    if (this.dashT > 0 && this.inWater && G.sealife && G.sealife.lev) G.sealife.lev.struck(this, this.chest.x, this.chest.y, this.chest.z, 1.2 * this.R, 1.1, 'dash');
     if (this.dashT > 0) { this.dashT -= dt; if (Math.random() < 0.8 && !(this.swim && (this.swim.on || this.swim.lunging))) G.fx.dust(this.x - Math.sin(this.yaw) * R * 0.4, this.y + 0.2, this.z - Math.cos(this.yaw) * R * 0.4, R * 0.5, 2, 0xc8c0b0); }
     G.destroy.abil.swipe(this, dt); G.destroy.abil.dash(this, dt); // DESTROY-B4: plow capsule, shoved / flipped vehicles, scrape marks
     G.destroy.abil.regen(this, dt); // DESTROY-B4: Verdant Skin sprouts / repairs scorch
     // whirl
     if (this.whirlT > 0) {
-      this.whirlT -= dt; this.whirlHitT -= dt; G.destroy.abil.whirl(this, this.lvl.whirl, dt); // DESTROY-B4: tail sweep carves cells every frame, wind streaks, thrown debris
+      if (this.inWater && G.sealife && G.sealife.lev) G.sealife.lev.struck(this, this.chest.x, this.chest.y, this.chest.z, 2.4 * this.R, 1.2, 'whirl'); this.whirlT -= dt; this.whirlHitT -= dt; G.destroy.abil.whirl(this, this.lvl.whirl, dt); // DESTROY-B4: tail sweep carves cells every frame, wind streaks, thrown debris
       if (this.whirlHitT <= 0) {
         this.whirlHitT = 0.15; const L = this.lvl.whirl, rad = (2.7 + 0.25 * (L - 1)) * R + 2, maxS = this.maxSize * 4;
         G.ents.query(this.x, this.z, rad, (e) => {
@@ -559,7 +561,7 @@ export class Monster {
   }
   bite() {
     const G = this.game; if (this.cd.bite > 0 || this.stun > 0 || this.intro > 0 || this.air) return; this.cd.bite = this.cdMax.bite; this.eatT = 0.6; G.sfx('bite', this.x, this.z, 0.7);
-    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); if (!this.subm && this.inWater && G.sealife && G.sealife.bitten) G.sealife.bitten(this, this.mouthPos.x + fx * 0.5 * this.R, this.mouthPos.y - 0.4 * this.R, this.mouthPos.z + fz * 0.5 * this.R, 1.5 * this.R);   /* afloat: a hunter at the surface (under water js/swim.js snap has done it) */
     for (const o of G.monsters) {
       if (o === this || !o.alive || o.intro > 0) continue; const dx = o.x - this.x, dz = o.z - this.z, d = Math.hypot(dx, dz); if (d > 1.7 * this.R + 0.7 * o.R) continue; if ((this.subm || o.subm) && !wetReach(this, o, 1.7, 0.7)) continue;
       const dot = (dx * fx + dz * fz) / (d || 1); if (dot < 0.35) continue;
@@ -586,6 +588,7 @@ export class Monster {
       const t = clamp(rx * dir.x + rz * dir.z, 0, len), px = o.x + dir.x * t, pz = o.z + dir.z * t, dd = Math.hypot(m.x - px, m.z - pz); const py = o.y + dir.y * t;
       if (dd < w + 0.55 * m.R && py < m.y + 2.4 * m.R + w && py > m.y - w) { m.hurt(this, (0.05 + 0.016 * L) * this.mass * tickDt, 'breath', 0, 0); m.hit = Math.max(m.hit, 0.5); { const rr = clamp(R / Math.max(0.01, m.R), 0.15, 3), pk = 1.75 * m.R * Math.pow(rr, 1.2) * tickDt * (1 + 0.15 * (L - 1)); m.kx += dir.x * pk; m.kz += dir.z * pk; }   /* SIZE BALANCE: the beam shoves a smaller rival back along it and barely moves a bigger one */ G.fx.fire(m.chest.x, m.chest.y, m.chest.z, m.R * 0.5, 2); G.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(3, m.R * 0.3), 2, 0xffa040); }
     }
+    if (G.sealife && G.sealife.lev) G.sealife.lev.beam(this, o, dir, len, w, 0.11 + 0.03 * L);
     // entities along the beam
     let budget = 26; const midx = o.x + dir.x * len * 0.5, midz = o.z + dir.z * len * 0.5;
     G.ents.query(midx, midz, len * 0.5 + w + 8, (e) => {

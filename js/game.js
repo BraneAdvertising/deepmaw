@@ -397,7 +397,7 @@ export class Game {
     for (let i = 0; i < 3; i++) fx.shock(x, gy + 0.3, z, rad * (0.7 + 0.6 * i), 0.8 + 0.35 * i, i ? 0xffc890 : 0xffffff, 0.6 - 0.12 * i, 0.16);
     // the destruction (js/nuke.js): everything inside `core` is erased, things out to 1.3 rad are thrown back
     if (this.nukes) this.nukes.spawn(x, gy, z, rad, a, core); D.juice(3, x, z, a);
-    const out = rad * 1.3;
+    const out = rad * 1.3; if (this.sealife && this.sealife.lev) this.sealife.lev.blast(a, x, y, z, out);   /* the hunters of the sea */
     for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (nuke && m === a)) continue; let dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > out + m.R) continue;
       if (nuke && atomicKill(this, m, a, d, core)) continue;   /* STORY:atomic a charged breath on a DOWNED kaiju melts it down (cfg.atomicKill only: js/atomic_kill.js) */
       if (d < 0.3 * m.R) { const ax = a ? m.x - a.x : 1, az = a ? m.z - a.z : 0, al = Math.hypot(ax, az) || 1; dx = ax / al * d; dz = az / al * d; if (!a || al < 0.01) { dx = d; dz = 0; } }   /* dead-centre hit: push away from the caster */

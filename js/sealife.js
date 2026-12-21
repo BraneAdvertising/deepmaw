@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { KINDS } from './kinds.js';
 import { SPECIES, sceneryModels } from './sealife_models.js';
 import { LO } from './model_fx.js';
+import { Leviathans } from './leviathan.js';   /* the hunters: sharks, the old bull, the colossal squid, the nightgape */
 import { bendable } from './bend.js';
 import { SEA } from './world.js';
 import { Noise, hash3, clamp, damp, smoothstep, TAU, skR } from './util.js';
@@ -82,7 +83,7 @@ outgoingLight = mix( outgoingLight, uWat * ( 0.95 + 2.2 * dot( diffuseColor.rgb,
 #endif
 outgoingLight += slLu;
 `;
-function slCompile(sh) {
+export function slCompile(sh) {
   for (const k in U) sh.uniforms[k] = U[k];
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VH).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VB);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FH).replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', FOUT);
@@ -188,10 +189,12 @@ export class SeaLife {
     this.ptsMat.uniforms.uT = U.uT;
     this.pts = new THREE.Points(pg, this.ptsMat); this.pts.frustumCulled = false; this.ptDrawn = true; this.ptFull = false; this.pts.onBeforeRender = () => { this.ptDrawn = true; this.ptFull = false; }; this.pts.name = 'sl_glow'; this.grp.add(this.pts); this.pI = 0; this.pLo = P; this.pHi = -1;
     this.world = null; this.ents = null; this.schools = []; this.tiles = new Map(); this.vents = []; this.rr = 0; this.spawnT = 0; this.tileT = 0; this.lv = -1; this.stat = { eaten: 0, spawned: 0, recycled: 0, subEat: 0, sparks: 0 };
-    this.on = false; this.first = true; this.fwA = null;
+    this.on = false; this.first = true; this.fwA = null; this.lev = new Leviathans(this);
   }
+  /** a bite under water (js/swim.js snap) at (x, y, z) with reach `radius`: what it does to a hunter there (js/leviathan.js). null: nothing in reach */
+  bitten(m, x, y, z, radius) { return this.on && this.lev ? this.lev.bitten(m, x, y, z, radius) : null; }
   dispose() {
-    this.clearWorld(true);
+    this.clearWorld(true); if (this.lev) { this.lev.dispose(); this.lev = null; }
     if (this.grp.parent) this.grp.parent.remove(this.grp);
     this.grp.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); });
     for (const m of [this.matO, this.matT, this.matF, this.ptsMat]) m.dispose();
@@ -207,7 +210,7 @@ export class SeaLife {
     this.floor.visible = false; this.count = 0; this.tris = 0;
   }
   setWorld(w) {
-    this.clearWorld(false); this.world = w; this.ents = this.g.ents; this.on = this.seaWorld(w);
+    this.clearWorld(false); if (w && this.lev && this.seaWorld(w)) this.lev.setWorld(w, w.unit || 1); else if (this.lev) this.lev.clear(); this.world = w; this.ents = this.g.ents; this.on = this.seaWorld(w);
     this.u = (w && w.unit) || 1; U.uUnit.value = this.u; this.tier = this.g.tier | 0; this.isles = !!(w && w.isles);
     this.noise = new Noise((((w && w.seed) | 0) * 13 + 977) >>> 0); this.seed = (w && w.seed) | 0;
     this.cap = CAP[clamp(this.tier, 0, 3)] || 0; this.first = true; this.spawnT = 0; this.tileT = 0;
@@ -246,6 +249,7 @@ export class SeaLife {
     this.updateFloor(cam);
     this.tickVents(dt);
     this.disturb(dt, P); this.ambient(dt);
+    if (this.lev) this.lev.tick(dt);
     this.flushPts(); this.pts.visible = under && (this.pHi >= 0 || !!this.pAny);   /* the glow of the deep is seen from under the water only */ this.ptsMat.uniforms.uPx.value = (g.H || 600) * 0.5 / Math.tan((cam.fov * Math.PI) / 360);
     this.first = false;
   }
@@ -401,6 +405,15 @@ export class SeaLife {
         { const fm = this.fam[F[0]]; if (fm && fm.top > 0 && !o.surf) { const room = SEA - 0.3 * u - y, top = fm.top * s * u * sy; if (top > room) { if (room < 0.35 * top) continue; s *= room / top; } } }   /* nothing grows through the surface: a coral head in shallow water is scaled to stay under it */
         list.push(F[0], x, y, z, hash3(a, b, ri * 31 + 19) * TAU, s * u, sy, Math.floor(hash3(a, b, ri * 31 + 23) * 8));
       }
+    }
+    if (lv <= 1 && this.world.far) this.landmarks(t, x0, z0, T, list);
+  }
+  /** the places js/farsea.js names (marks): a whale's skeleton picked clean, a field of hot vents. Always there, not left to the dice */
+  landmarks(t, x0, z0, T, list) {
+    const M = this.world.far.marks || [], u = this.u; for (let i = 0; i < M.length; i++) {
+      const m = M[i], x = m.x, z = m.z; if ((m.type !== 'fall' && m.type !== 'vent') || x / u < x0 || x / u >= x0 + T || z / u < z0 || z / u >= z0 + T) continue; const d = this.depthAt(x, z);
+      if (m.type === 'fall') { list.push('bones', x, SEA - d * u, z, i * 1.7, 1.35 * u, 1, i); for (let q = 0; q < 5; q++) { const a = hash3(i, q, 3) * TAU, r = (14 + 22 * hash3(i, q, 5)) * u, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; list.push('rock', px, SEA - this.depthAt(px, pz) * u, pz, a, (1 + 2 * hash3(i, q, 7)) * u, 1, q); } }
+      else for (let q = 0; q < 3; q++) { const a = q * 2.1 + i, r = q ? 34 * u : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (this.depthAt(px, pz) < 1450) continue; this.vents.push({ x: px, y: SEA - this.depthAt(px, pz) * u, z: pz, lv: 1, t: 0, key: t.key, r: 12 * u }); this.ventField(list, px, pz, 900 + i, q, 77, t.key); }
     }
   }
   ventField(list, x, z, a, b, ri, key) {

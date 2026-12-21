@@ -20,6 +20,7 @@ export class FarSea {
   constructor(W, plain) {
     this.W = W; this.n = W.noise; this.plain = plain; const c = (this.ct = new Float32Array(NA + 2)); for (let k = 0; k <= NA + 1; k++) c[k] = W.coastR((k / NA) * TAU - Math.PI);
     const r = new RNG(((W.seed * 7919) ^ 0x5ea5ea) >>> 0), a0 = r.range(0, TAU), sp = TAU / 8, at = (i, d, o) => { const a = a0 + sp * i + r.range(-0.14, 0.14), dd = Math.max(d, this.coast(a) + 520); return { a, d: dd, x: Math.cos(a) * dd, z: Math.sin(a) * dd, ...o }; };
+    this.th0 = a0;
     // top: depth of the top (m), r: flat radius, s: steepness of the flank
     this.mounts = plain ? [] : [
       at(0, 1720, { type: 'bank', top: 13, r: 135, s: 2.1 }), at(3, 2050, { type: 'bank', top: 19, r: 175, s: 1.9 }),
@@ -29,8 +30,13 @@ export class FarSea {
     this.pit = plain ? null : at(4, 3050, { type: 'pit', r: 420, deep: 620 });
     const th = a0 + sp * 6.9; this.canyon = plain ? null : { th, w: 70, deep: 230 };
     /** the places a chart would name: { type, x, z, top? }. sealife.js grows the vents and the whale falls on them, the minimap shows the banks */
-    this.marks = plain ? [] : [...this.mounts, this.pit, at(5, 2500, { type: 'fall' }), at(1, 2900, { type: 'fall' }), at(2.9, 2780, { type: 'vent' }), at(6.7, 2620, { type: 'vent' })];
-    this.basin = 1980;
+    this.marks = plain ? [] : [...this.mounts, this.pit];
+    this.basin = 1980; if (!plain) this.flat([['fall', 700, 1450], ['vent', 1550, 2100], ['fall', 1500, 2100], ['vent', 1550, 2100]]);
+  }
+  /** picks level ground for the whale falls and the vents: the flattest of a few hundred places at the right depth, well apart from the others */
+  flat(want) {
+    const C = []; for (let r = 1500; r <= 3500; r += 100) for (let k = 0; k < 40; k++) { const t = this.th0 + (k + (r % 200 ? 0.5 : 0)) * (TAU / 40), x = Math.cos(t) * r, z = Math.sin(t) * r, h = this.at(x, z); if (h > -650) continue; let s = 0; for (const [a, b] of [[30, 0], [-30, 0], [0, 30], [0, -30], [70, 70], [-70, -70]]) s = Math.max(s, Math.abs(this.at(x + a, z + b) - h) / Math.hypot(a, b)); C.push([x, z, -h, s]); }
+    for (const [type, lo, hi] of want) { let best = null, bs = 1e9; for (const c of C) { if (c[2] < lo || c[2] > hi) continue; let q = c[3] + 0.00002 * Math.hypot(c[0], c[1]); for (const m of this.marks) if (Math.hypot(m.x - c[0], m.z - c[1]) < (m.type === 'mount' || m.type === 'bank' ? 300 : 900)) q += 1; if (q < bs) { bs = q; best = c; } } if (best) this.marks.push({ type, x: best[0], z: best[1] }); }
   }
   coast(th) { const f = ((th / TAU + 0.5) - Math.floor(th / TAU + 0.5)) * NA, k = f | 0, w = f - k; return this.ct[k] * (1 - w) + this.ct[k + 1] * w; }
   /** height of the floor (m, negative) at (x, z); only meaningful off the shore. s: distance off the shore when the caller knows it */
