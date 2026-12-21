@@ -31,6 +31,7 @@ import { Destruction } from './destroy.js';
 import { PALETTES, animateMonster, primeMonsterGen, clearPrimed } from './monsterModel.js';
 import { prepKaiju } from './kaijuModel.js';   /* KAIJU */
 import { formOfR, pvpOpen } from './monster.js';
+import { SeaLife } from './sealife.js';   /* SEALIFE: corals, kelp, fish and the deep's own creatures in every sea world */
 import { SwimSys } from './swim.js';   /* SWIM: swimming and diving in every mode */
 import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster comes on (rise / stand / stride / wade / drift) */
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';
@@ -211,6 +212,7 @@ export class Game {
   // keepWorld: free the city, entities, fx and monsters but keep the (stateless) World objects (heights, terrain, water, sky, env map): a restart with the same world key skips ~half the build
   teardown(keepWorld) {
     const sc = this.scene, wg = keepWorld && this.world ? this.world.group : null;
+    if (this.sealife) { this.sealife.dispose(); this.sealife = null; }   /* SEALIFE */
     const free = freeNode;   // ---- CITY ---- (body moved to the module-level freeNode: resetSession uses it too)
     nightOff(); if (this.ents) this.ents.disposeAll();
     if (wg) { for (const ch of sc.children.slice()) { if (ch === wg) continue; ch.traverse(free); sc.remove(ch); } }
@@ -296,6 +298,7 @@ export class Game {
     progress(0.94, 'Waking the deep…'); await prepKaiju(this);   /* KAIJU: each monster's GLB form, before the warm-up compile (the title screen's hero too) */
     this.applyQuality(); if (this.governor) this.governor.reset();
     this._stage = 'compile'; progress(0.96, 'Compiling shaders…'); await yieldUI();
+    if (this.sealife) { this.sealife.dispose(); this.sealife = null; } if (!cfg.attract) { try { this.sealife = new SeaLife(this); } catch (e) { console.error('sealife', e); this.sealife = null; } }   /* SEALIFE: made before the warm-up so its shaders compile behind the loading screen */
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
     if (!this.nukes && this.fx) this.nukes = new Nukes(this);   /* a game started in a later tier (?tier=N, story chapters with startTier) is built by scale.buildStart, which made no blast rig: its atomic blasts had no cloud at all */
     await this.warmup();
@@ -589,7 +592,7 @@ export class Game {
     this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : k + 's') : k}`); } this.feedAgg.clear(); }
     this.updateCamera(dt);
     // world visuals
-    const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R);
+    const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
     // audio
     this.audio.setListener(this.camera.position.x, this.camera.position.z, this.camYaw, this.camera.position.y * 0.05 + f.R * 0.5);
     this.audio.loop('breath', !!(P && P.alive && P.breathOn), P && P.x, P && P.z, P && P.R); if (this.audio.ambient) this.audio.ambient(P, dt); if (this.audio.survTick && P && P.human) this.audio.survTick(this, P, dt); if (this.svBeats && P && P.human) this.svBeats.tick(); /* SPOTTED / LOST YOU beats (svcine.js) */   /* SURVIVAL: feet, breath, heartbeat, spotted / lost */
