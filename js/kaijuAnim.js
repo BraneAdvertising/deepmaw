@@ -15,14 +15,21 @@
 import * as THREE from 'three';
 const D2R = Math.PI / 180, sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const QUAD = { gormaul: 1, skritch: 1 };
-const HEADUP = { deepmaw: 7, ferrox: 12, gormaul: 26, skritch: 22 };   /* SWIM: degrees of neck lift at the surface (the head held out of the water) */
+const HEADUP = { deepmaw: 7, ferrox: 24, gormaul: 26, skritch: 22 };   /* SWIM: degrees of neck lift at the surface (the head held out of the water) */
 /** SWIM: the limbs of one side (i 0 left, 1 right) at stroke phase q for each species (degrees: hip / arm forward, knee / elbow flex, raise outward). k: stroke strength
  *  (speed, burst), d: dived 0..1, a: in the air (a breach), tn: turn (-1..1), br: braking (0..1).
  *  DEEPMAW and SKRITCH swim with the body and tail (spine and tail waves, below): the legs tuck and trail, the small fore limbs work as fins (the inside one out in a
  *  turn, both flared to slow down). GORMAUL dog-paddles at the surface (quick alternating paws pulling under the chin, the legs kicking) and does a breaststroke
  *  under it (both arms sweep out and back together, then a glide; a frog kick). FERROX makes no stroke at all: a machine, legs locked straight behind its level body,
- *  arms locked at its sides; its thrusters drive it (js/ferrox_jets.js). */
-const FXH = 52, FXK = -92;   /* FERROX's legs straight out behind its lying body (its rest leg is angled back with the knee bent: measured on the posed bones) */
+ *  and together, arms locked back along its flanks, the head run out ahead on its collar (ferroxSwim); plates close the gaps between them (js/ferrox_hull.js) and
+ *  its thrusters drive it (js/ferrox_jets.js). */
+const FXH = 38, FXK = -96;   /* FERROX's legs straight out behind its lying body (its rest leg is angled back with the knee bent: measured on the posed bones) */
+/** FERROX, a machine, slides its joints into a streamlined shape to swim: the head runs forward and up on its collar (at rest it sits low before the chest: lying down, that
+ *  is under it), the shoulders draw in (only as far as the form's shoulders stand out), the legs close together behind. k: 0 on land .. 1 swimming. Positions: only these three bones */
+function ferroxSwim(B, k) {
+  const n = B.neck_1; if (n) { const p = n.userData.p0 || (n.userData.p0 = n.position.clone()); n.position.set(p.x, p.y + 0.38 * k, p.z - 0.54 * k); }
+  for (const s of [1, -1]) { const S = s > 0 ? 'L' : 'R', u = B['upperarm_' + S], t = B['thigh_' + S]; if (u) { const x = u.userData.x0 === undefined ? (u.userData.x0 = u.position.x) : u.userData.x0; u.position.x = x - s * 0.14 * clamp((Math.abs(x) - 0.6) / 0.35, 0, 1) * k; } if (t) t.rotation.z -= s * 27 * D2R * k; }
+}
 const fr = (q) => (((q / TAU) % 1) + 1) % 1;
 function breast(q) {   /* one breaststroke cycle: pull (out to the sides and back at shoulder height, the elbows bending), recovery (hands in under the chin, shot forward), glide; the frog kick drives into the glide. GORMAUL's fore limbs are huge: swung straight down under the chest (or up over the back) they read as the whole body tipping over, so the hands stay within about 0.5 R of shoulder height (measured on the dived model: forward 75 reaches level ahead, raise lifts the hand as well as spreading it, the elbow bend lifts it) */
   const u = fr(q); let arm, raise, elb, hip, knee;
@@ -36,7 +43,7 @@ function swimLimb(sp, quad, i, q, k, d, a, tn, br) {
   const off = i ? Math.PI : 0, s1 = Math.sin(q + off), c1 = Math.cos(q + off), k2 = 0.55 + 0.45 * Math.min(1.2, k), fin = Math.max(br, Math.max(0, (i ? -1 : 1) * tn)); let o;
   if (sp === 'gormaul') { const dp = { arm: 36 + 28 * c1 * k2, raise: 10 + 5 * s1, elb: 50 + 40 * Math.max(0, s1),   /* the paw reaches to the chin, not over the head */ hip: 8 + 22 * Math.sin(q + off + Math.PI) * k2, knee: 45 + 30 * Math.max(0, Math.cos(q + off + Math.PI)) }, bs = breast(q); o = {}; for (const n in dp) o[n] = dp[n] + (bs[n] - dp[n]) * d; }
   else if (sp === 'skritch') { o = { arm: -45 + 3 * s1 * k, raise: 6, elb: 70, hip: -38 + 3 * s1 * k, knee: 18 }; o.arm += (25 - o.arm) * fin; o.raise += (45 - o.raise) * fin; o.elb += (20 - o.elb) * fin; }
-  else if (sp === 'ferrox') o = { arm: 4, raise: 5, elb: 6, hip: FXH, knee: FXK };   /* arms straight along the flanks toward the feet (lying forward, its hanging arm points back along the body: streamlined, not up over its back) */
+  else if (sp === 'ferrox') o = { arm: -14, raise: -24, elb: -68, hip: FXH, knee: FXK };   /* the arms swept straight back along the flanks (the elbow opened out from its bent rest pose), the hands drawn in against the legs */
   else { o = { arm: -56 + 2 * s1 * k, raise: 10, elb: 78, hip: -34 + 1.5 * s1 * k, knee: 20 }; o.arm += (10 - o.arm) * fin; o.raise += (55 - o.raise) * fin; o.elb += (25 - o.elb) * fin; }   /* DEEPMAW */
   if (a > 0.01 && sp !== 'ferrox') { const A = quad ? { arm: 55, raise: 14, elb: 22, hip: -22, knee: 24 } : { arm: 30, raise: 48, elb: 26, hip: -30, knee: 18 }; for (const n in A) o[n] += (A[n] - o[n]) * a; }   /* a breach: limbs flung out */
   return o;
@@ -140,22 +147,23 @@ export function poseKaiju(S, c, M, st, dt) {
       raise = 8 + air * 25 + 12 * idle * Math.sin(t * 1.6 + i) * 0.15; elb = 18 + 25 * Math.max(0, s) * ag + 15 * S.dash;
       if (sP) { arm = arm * (1 - swim) + swim * sP.arm + tread * (22 + 12 * Math.sin(sq + off)); raise += swim * sP.raise + tread * 28; elb += swim * sP.elb + tread * 35; }
     }
+    const lk = sp === 'ferrox' ? 1 - swim : 1;   /* SWIM: FERROX's arms and legs are locked to the plates between them (js/ferrox_hull.js): no gesture moves them; it strikes with its whole body (Swimmer.animTick rolls it) */
     // roar: bipeds fling the arms up and wide; GORMAUL rears and drums its chest; SKRITCH paws the air a little
     if (roar > 0.001) {
-      if (!quad) { arm += roar * 55; raise += roar * 45; elb += roar * 35; }
+      if (!quad) { arm += roar * 55 * lk; raise += roar * 45 * lk; elb += roar * 35 * lk; }
       else if (sp === 'gormaul') { const dr = Math.sin(t * 17 + i * 2.2); arm = arm * (1 - roar) + roar * (62 + 12 * dr); raise += roar * 10; elb += roar * (95 + 18 * dr); hip -= roar * 22; }
       else { arm += roar * 25; elb += roar * 30; hip -= roar * 10; }
     }
     // atomic breath: arms out and back while it charges, braced on the shot
-    if (S.nk > 0.001 || S.fire > 0.001) { const k = Math.max(S.nk, S.fire); if (!quad) { arm -= 30 * k; raise += 35 * k; elb += 20 * k; } hip += 12 * k; knee += 22 * k; if (quad) { elb += 18 * k; } }
+    if (S.nk > 0.001 || S.fire > 0.001) { const k = Math.max(S.nk, S.fire) * lk; if (!quad) { arm -= 30 * k; raise += 35 * k; elb += 20 * k; } hip += 12 * k; knee += 22 * k; if (quad) { elb += 18 * k; } }
     // wind-up and swipe (one arm)
-    if (wind > 0.01) { arm += quad ? 10 * wind : -20 * wind; raise += 15 * wind; }
-    const sws = (st.swipeSide || 1) === sg ? swipe : 0;
+    if (wind > 0.01) { arm += (quad ? 10 * wind : -20 * wind) * lk; raise += 15 * wind * lk; }
+    const sws = (st.swipeSide || 1) === sg ? swipe * lk : 0;
     if (sws > 0.01) { const u = st.swipeU || 0; arm = arm * (1 - sws) + sws * (-29 + 85 * u); raise = raise * (1 - sws) + sws * 75; elb = elb * (1 - sws) + sws * 10; }
     // the surfacing lunge: reach out
-    if (lg > 0.01) { arm = arm * (1 - lg) + lg * 70; raise += lg * 20; elb = elb * (1 - lg); }
+    if (lg > 0.01 && lk > 0.5) { arm = arm * (1 - lg) + lg * 70; raise += lg * 20; elb = elb * (1 - lg); }
     // injury: the left arm hangs
-    if (hv > 0) { arm -= 12 * hv * up * (i ? 0.4 : 1); elb += 10 * hv * up; }
+    if (hv > 0) { arm -= 12 * hv * up * (i ? 0.4 : 1) * lk; elb += 10 * hv * up * lk; }
     // knocked down: curled up on the ground
     if (e > 0.001) { hip = hip * up + e * (60 + (i ? 0 : 14) + Math.sin(t * 9) * 2); knee = knee * up + e * 85; arm = arm * up + e * (quad ? 50 : 30); raise = raise * up + e * 15; elb = elb * up + e * 45; }
     limb(c, ri, side, hip, arm, up * (1 - air) * (1 - swim));
@@ -165,6 +173,8 @@ export function poseKaiju(S, c, M, st, dt) {
     if (ft) ft.rotation.x = -(th.rotation.x + sh.rotation.x) * (0.85 * up * (1 - swim)) + swim * (sp === 'ferrox' ? 0.6 : 0.75);   /* the sole stays level with the ground; a swimmer points its feet */
     if (hd && quad) hd.rotation.x = -(ua.rotation.x + fa.rotation.x) * 0.8 * up * (1 - swim);   /* the paw / knuckles stay flat */
   }
+
+  if (sp === 'ferrox') ferroxSwim(B, swim);
 
   // ---------------- hips: stride drop and roll, crouch, breathing, rearing
   const hy = c.hipY, imp = Math.pow(Math.max(0, Math.cos(2 * ph)), 3) * ag * heavy;
@@ -181,6 +191,7 @@ export function poseKaiju(S, c, M, st, dt) {
 
   // ---------------- spine: lean, roar arch, flinch, twist into the turn, breathing; a swimmer undulates
   let bend = (4 * ag + 6 * breath + 8 * hv - 14 * roar * (quad ? 0.3 : 1) - 12 * wind + 10 * S.dash + 8 * S.fire - 6 * S.nk - 10 * hit) * up + e * 10 + (quad && roar ? rear * 0.2 : 0);
+  if (sp === 'ferrox') bend *= 1 - 0.9 * swim;   /* the spine is braced by the plates */
   if (eg) bend += 5 * (eg.lunge || 0) * Math.max(0, eg.dip || 0) - 3 * (eg.toss || 0);
   const twist = (lean * 14 + Math.cos(ph) * 5 * ag) * up + swim * Math.sin(sq) * (sp === 'gormaul' ? 6 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle;
   const swBend = SA && swim > 0.01 ? swim * SA.turn * (quad ? 7 : 4) : 0;   /* SWIM: the body curves into a turn */
@@ -201,7 +212,7 @@ export function poseKaiju(S, c, M, st, dt) {
   let pitch = -18 * roar * up - 10 * wind + 6 * eat + 4 * breath + 14 * hv * up + 18 * S.fire - 22 * S.nk - 4 * hit + e * 12;
   if (eg) pitch += 57.29578 * ((eg.lunge || 0) * (eg.dip || 0) * 0.5 - 0.3 * (eg.lift || 0) - 0.45 * (eg.toss || 0));
   if (sw && swim > 0.01) pitch -= swim * ((sw.pitch || 0) * (ri.swimPose ? 0.4 : 0.9) + (sw.lie || 0) * 0.7) * 57.29578;
-  if (SA && swim > 0.01) pitch -= swim * ((1 - swD) * (HEADUP[sp] || 8) + 10 * clamp(SA.climb, -1, 1) + (sp === 'gormaul' ? 3 * Math.sin(2 * sq) * swK * (1 - swD) : 0));   /* the head held out of the water at the surface; it leads a climb / a dive; an ape's head bobs with its strokes */
+  if (SA && swim > 0.01) pitch -= swim * ((sp === 'ferrox' ? 1 : 1 - swD) * (HEADUP[sp] || 8) + 10 * clamp(SA.climb, -1, 1) + (sp === 'gormaul' ? 3 * Math.sin(2 * sq) * swK * (1 - swD) : 0));   /* the head held out of the water at the surface; FERROX, lying level, looks ahead under it too; it leads a climb / a dive; an ape's head bobs with its strokes */
   pitch -= lg * 25; if (quad && roar) pitch += rear * 0.6;
   for (let i = 0; i < 3; i++) { const b = B[NECK[i]]; if (b) b.rotateX(D2R * pitch * PITCH[i] * 1.2); }
   if (eg && eg.shY) { const b = B.head; if (b) b.rotateZ(eg.shY * 1.4); }
