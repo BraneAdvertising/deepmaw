@@ -18,6 +18,8 @@ Run each prompt separately. Start with the Hatchling and compare the silhouette 
 
 ### 1 · Hatchling
 
+[Open the rigged hatchling, playback guide and export notes](HATCHLING.md)
+
 Create one full-body studio render of the newly hatched version of the armored sea predator in the attached reference. Keep its four-legged stance, three distinct cyan eyes on each side, paired lower tusks and one tapering tail. Give it a relatively large wedge-shaped head, short snout, tiny tusk buds, broad paws and a compact rib cage. The folded brow crest is just emerging. A low row of soft triangular scutes runs between narrow shoulders. Pale slate-blue pebbled skin, lighter underside, faint cyan gill slits. It looks wary and wild, with small watchful eyes. Show the entire animal facing right in a front three-quarter view near shoulder height. All four feet planted and visible, tail trailing left, jaw slightly parted. Neutral gray seamless background, soft studio light, clear edges, no scenery, text or effects.
 
 ### 2 · Reef Stalker

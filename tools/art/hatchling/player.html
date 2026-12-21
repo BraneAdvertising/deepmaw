@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abyssal • Hatchling</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b21;color:#e3edf0;font:14px system-ui;height:100dvh;display:flex;flex-direction:column}
+header,footer,nav,.bar{display:flex;gap:10px;align-items:center}header,footer{padding:18px 4vw}header{justify-content:space-between;flex-wrap:wrap}
+h1{font-size:22px;letter-spacing:-.5px;margin:0}h1 span{font-size:11px;display:block;letter-spacing:3.2px;color:#7adde7;margin-bottom:2px}
+button,select{background:#1e3038;color:inherit;border:1px solid #ffffff20;cursor:pointer;border-radius:6px;font:inherit;padding:8px 13px}
+button:hover,select:hover{border-color:#99edf4}button[aria-pressed=true]{background:#97e5e9;color:#0a2832}
+main{min-height:0;flex:1;position:relative}canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+footer{flex-direction:column;gap:15px;padding-bottom:24px}nav{flex-wrap:wrap;justify-content:center}.bar{width:min(820px,100%);font-variant-numeric:tabular-nums}
+input{accent-color:#93e3eb;min-width:45px;flex:1}output{min-width:84px;text-align:center}#play{min-width:72px}
+small{color:#a0b6bf}body.film header,body.film footer{display:none}
+@media(max-width:680px){header,footer{padding:10px 12px;gap:8px}button,select{font-size:13px;padding:7px 8px}nav,.bar{gap:5px}small{font-size:10px}h1{font-size:18px}#play{min-width:55px}}
+</style>
+<header><h1><span>ABYSSAL</span>Hatchling</h1>
+<nav id="views" aria-label="Camera"><button>Studio</button><button>Face</button><button>Profile</button><button>Chase</button></nav></header>
+<main><canvas aria-label="Interactive 3D model"></canvas></main>
+<footer><nav id="moves" aria-label="Animation"></nav>
+<div class="bar"><button id="play">Pause</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Playback position"><output></output>
+<select aria-label="Speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></div>
+<small>Drag to rotate · Scroll to zoom · Space to pause · Arrow keys to step</small></footer>
+<script type="importmap">IMPORTS</script>
+<script type="module">
+import * as T from 'three';
+import { GLTFLoader } from 'loader';
+const $=s=>document.querySelector(s);
+const film=location.search.includes('film');
+if(film)document.body.className='film';
+const {scene:model,animations}=await new GLTFLoader().parseAsync(Uint8Array.from(atob('BINARY'),c=>c.charCodeAt(0)).buffer,'');
+const canvas=$('canvas'), renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:film});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,80),mixer=new T.AnimationMixer(model);
+scene.add(model);
+const bones={},lights=new Set();
+let triangles=0;
+model.traverse(o=>{
+  if(o.isBone)bones[o.name]=o;
+  if(o.isMesh){
+    o.castShadow=o.receiveShadow=true;
+    o.frustumCulled=false;
+    triangles+=o.geometry.index.count/3;
+    if(o.material.name==='Luminous')lights.add(o.material);
+  }
+});
+const floor=new T.Mesh(new T.PlaneGeometry(140,140),new T.MeshStandardMaterial({color:0x989694,roughness:.98}));
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-.005;
+floor.receiveShadow=true;
+scene.add(floor);
+const dry=new T.Color(0xafafb0), sea=new T.Color(0x184357);
+// Broad ambient contact on the floor. The key shadow carries the sharper silhouette.
+const spots=['hand_R','hand_L','foot_R','foot_L','chest','hips'].map((id,i)=>{
+  const contact=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    uniforms:{opacity:{value:1}},transparent:true,depthWrite:false,
+    vertexShader:'varying vec2 v; void main(){v=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec2 v; uniform float opacity; void main(){gl_FragColor=vec4(.018,.012,.01,opacity*exp(-18.*dot(v,v)));}'
+  }));
+  contact.rotation.x=-Math.PI/2;
+  contact.scale.set(i<4?1.64:3.9,i<4?1.74:4.6,1);
+  scene.add(contact);
+  return [bones[id],contact];
+});
+scene.background=dry;
+scene.fog=new T.Fog(dry,16,32);
+scene.add(new T.HemisphereLight(0xfffaf4,0xd2beb6,1.4));
+function studio(x,y,z,color,power){
+  const l=new T.DirectionalLight(color,power);
+  l.position.set(x,y,z);
+  scene.add(l);
+  return l;
+}
+const key=studio(-4,7,4,0xfff1df,2.1);
+key.castShadow=true;
+Object.assign(key.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.5,far:20});
+key.shadow.mapSize.set(2048,2048);
+key.shadow.normalBias=.006;
+key.shadow.bias=-.00012;
+studio(3,3,-4,0xb5dbff,2.85);
+studio(-2,2,-5,0xbedfff,.75);
+// Feathered ribbon for the review only. Runtime effects use the same mouth anchor.
+const ray=new T.Group();
+scene.add(ray);
+const beam=new T.Mesh(new T.PlaneGeometry(14,1.4),new T.ShaderMaterial({
+  uniforms:{seconds:{value:0}},transparent:true,blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false,
+  vertexShader:'varying vec2 coord; void main(){coord=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`
+    uniform float seconds;
+    varying vec2 coord;
+    void main(){
+      float u=coord.x*14.;
+      float t=seconds*28.;
+      float q=(coord.y-.5)/(.54+.46*smoothstep(0.,1.6,u));
+      float y=abs(q+.012*sin(11.*u-t)+.008*sin(23.*u+t*1.6));
+      float line=.18+.065*sin(7.*u-t*.7)+.014*cos(28.*u-t);
+      float arc=1.-smoothstep(.0,.013,abs(y-line));
+      vec3 col=vec3(.01,.36,.98)*exp(-19.*y*y)+vec3(.12,.84,1.)*(arc*.85+exp(-90.*y*y))
+        +vec3(1.,1.,1.)*(1.-smoothstep(.033,.092,y));
+      gl_FragColor=vec4(col,smoothstep(0.,.075,u));
+    }`
+}));
+beam.rotation.y=-Math.PI/2;
+beam.position.z=7;
+ray.add(beam);
+const moves=['Idle','Walk','Bite','Swim','Roar','AtomicBreath'];
+const clips=moves.map(id=>T.AnimationClip.findByName(animations,id));
+const slider=$('input'),play=$('#play'),clock=new T.Clock();
+let index=0,clip,action,running=true,t=0,angle,pitch,zoom,view=0,drag;
+function select(id){
+  index=id;
+  t=0;
+  if(action)action.stop();
+  clip=clips[id];
+  action=mixer.clipAction(clip);
+  action.setLoop(T.LoopOnce,1);
+  action.clampWhenFinished=true;
+  action.play().paused=true;
+  [...$('#moves').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===id));
+}
+function setView(id){
+  view=id;
+  [angle,pitch,zoom]=[[-1,.13,1],[-.92,.08,2.04],[-Math.PI/2,.1,1],[Math.PI-.18,.44,1.05]][id];
+  [...$('#views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===id));
+}
+function draw(){
+  action.time=t;
+  mixer.update(0);
+  model.updateMatrixWorld(true);
+  const a=canvas.clientWidth/canvas.clientHeight, swim=index===3, charge=index===5;
+  const size=Math.max(charge||index===4?4.55:swim?4.45:3.48,6.9/a)/zoom;
+  Object.assign(cam,{left:-size*a/2,right:size*a/2,top:size/2,bottom:-size/2});
+  cam.updateProjectionMatrix();
+  const target=new T.Vector3(0,charge||index===4?1.53:swim?.95:1.12,-.76);
+  if(view===1)target.lerpVectors(bones.head.getWorldPosition(new T.Vector3()), bones.anchor_mouth.getWorldPosition(new T.Vector3()),.44);
+  if(view===3)target.set(0,.93,-.43);
+  const dir=new T.Vector3(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
+  cam.position.copy(target).addScaledVector(dir,14);
+  cam.lookAt(target);
+  floor.visible=!swim;
+  spots.forEach(([bone,spot],i)=>{
+    spot.visible=!swim;
+    bone.getWorldPosition(spot.position);
+    spot.material.uniforms.opacity.value=i<4?.69*T.MathUtils.clamp((.555-spot.position.y)/.29,.1,1):.26;
+    spot.position.y=-.001;
+    spot.position.z+=i<4?.145:0;
+  });
+  scene.background=swim?sea:dry;
+  scene.fog.color.copy(scene.background);
+  ray.visible=charge&&t>=3&&t<4.15;
+  if(ray.visible){
+    bones.anchor_mouth.getWorldPosition(ray.position);
+    beam.material.uniforms.seconds.value=t;
+    ray.scale.setScalar(1);
+    ray.scale.x=ray.scale.y=Math.min(1,(4.15-t)*4)*(1+.05*Math.sin(85*t));
+  }
+  lights.forEach(m=>m.emissiveIntensity=charge?1+4*Math.min(1,Math.max(0,t-1),Math.max(0,5-t)):1);
+  renderer.render(scene,cam);
+  slider.value=t/clip.duration*1000;
+  $('output').value=t.toFixed(2)+' / '+clip.duration.toFixed(2);
+}
+function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);draw()}
+function run(flag){running=flag;play.textContent=flag?'Pause':'Play'}
+for(const [i,id] of moves.entries()){
+  const b=document.createElement('button');
+  b.textContent=i===5?'Atomic breath':id;
+  b.onclick=()=>{select(i);run(true);b.blur()};
+  $('#moves').append(b);
+}
+[...$('#views').children].forEach((b,i)=>b.onclick=()=>{setView(i);b.blur()});
+play.onclick=()=>{run(!running);play.blur()};
+slider.oninput=()=>{run(false);t=slider.value/1000*clip.duration};
+window.onkeydown=e=>{
+  if(e.target.matches('select,button,input'))return;
+  if(e.code==='Space')run(!running);
+  else if(['ArrowLeft','ArrowRight'].includes(e.code)){
+    run(false); t=T.MathUtils.clamp(t+(e.code==='ArrowLeft'?-1:1)/30,0,clip.duration);
+  }else return;
+  e.preventDefault();
+};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e;document.activeElement.blur()};
+canvas.onpointermove=e=>{
+  if(!drag)return;
+  angle-=(e.clientX-drag.clientX)*.009;
+  pitch=T.MathUtils.clamp(pitch+(e.clientY-drag.clientY)*.007,.018,1.45);
+  drag=e;
+};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onwheel=e=>{e.preventDefault();zoom=T.MathUtils.clamp(zoom*Math.exp(-.001*e.deltaY),.6,5)};
+select(0);
+setView(0);
+resize();
+window.onresize=resize;
+window.inspectModel={meshes:triangles,joints:Object.keys(bones),clips:clips.map(c=>c.name),
+  frame(i,seconds,az,el,scale,focus){
+    if(index!==i)select(i);
+    view=focus;angle=az;pitch=el;zoom=scale;t=seconds;draw();
+    return canvas.toDataURL('image/png').split(',')[1];
+  }};
+if(!film)renderer.setAnimationLoop(()=>{
+  const dt=Math.min(.08,clock.getDelta());
+  if(running)t=(t+dt*Number($('select').value))%clip.duration;
+  draw();
+});
+</script>
+</html>
