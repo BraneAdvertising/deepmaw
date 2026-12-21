@@ -395,7 +395,7 @@ export class TierRuntime {
     for (const m of kept.mats) (m.userData || (m.userData = {})).keep = true; for (const t of kept.texs) if (!t.userData.shared) { t.userData.shared = true; t.userData._kept = true; }
     // 2. the sea and the shadow frustum keep their state (same pattern, same texel grid), in the new numbers
     for (const k of ['wLv', 'wLvPrev', 'wUn', 'wUnPrev', 'wMix']) if (ow[k] !== undefined) nw[k] = ow[k];
-    if (ow.wSq !== undefined) { nw.wSq = ow.wSq * K; nw.wU = ow.wU * K; } if (ow._sLog !== undefined) nw._sLog = ow._sLog + Math.log(K);
+    if (ow.wSq !== undefined) { nw.wSq = ow.wSq * K; nw.wU = ow.wU * K; } if (ow.swA !== undefined) nw.swA = ow.swA * K; if (O || ow.swO) nw.swO = { x: (ow.swO ? ow.swO.x * K : 0) + (O ? O.x : 0), z: (ow.swO ? ow.swO.z * K : 0) + (O ? O.z : 0) }; if (ow._sLog !== undefined) nw._sLog = ow._sLog + Math.log(K);
     // 3. containers
     const pm = g.projMesh; g.projMesh = null;   // the shell mesh belongs to no world: freeing it here made the next frame link its program again
     this.dropOld({ ents: g.ents, world: ow });

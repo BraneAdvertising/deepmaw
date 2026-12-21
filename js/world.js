@@ -468,7 +468,8 @@ export class World {
     // the swell's real height stops growing where the city's sea ends (a 120 m monster): a sea that kept rising with a mountain-sized monster would roll over every island
     // and it is laid flat before the city becomes an island of the sea world (R 60 to 110 city metres): that world's sea mesh has cells of about 900 m and cannot carry a 2.6 m swell,
     // so the surf that ran over the beaches would be gone from one frame to the next
-    U.uAmp.value = Math.min(this.wSq, 3.72 * uBase) * (this.ampK ?? 1) * (1 - smoothstep(60, 110, focusR / (this.unit || 1)));
+    this.swA = Math.min(this.wSq, 3.72 * uBase) * (this.ampK ?? 1);   // the swell that lifts a floating body (js/swim.js seaH): it goes on at every size, only the drawn surface is laid flat
+    U.uAmp.value = this.swA * (1 - smoothstep(60, 110, focusR / (this.unit || 1)));
     this.wadeK = this.unit ? 0 : smoothstep(60, 112, focusR);   // how far the wading rule of the sea worlds has come in (js/water_fx.js wadeFloor)
     U.uKA.value = Math.pow(1.3, 0.6 * this.wLv) / uA; U.uKB.value = Math.pow(1.3, 0.6 * this.wLvPrev) / uB; U.uWA.value = Math.pow(1.3, this.wLv) / uA; U.uWB.value = Math.pow(1.3, this.wLvPrev) / uB;
     U.uMix.value = this.wMix * this.wMix * (3 - 2 * this.wMix);

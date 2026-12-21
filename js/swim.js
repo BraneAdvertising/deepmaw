@@ -33,8 +33,9 @@ const TAU = Math.PI * 2;
 /** per species: stroke rate (cycles per second at cruise for a ~10 m body), surface ride (feet under the surface, radii), pitch at the surface / dived, bank into turns */
 const SPEC = { deepmaw: { f: 0.55, ride: 0.62, p0: 0.1, p1: 0.22, bank: 0.42, zeta: 0.3 }, ferrox: { f: 0.42, ride: 0.75, p0: -0.02, p1: 0.0, bank: 0.2, lie0: 1.4, lie1: 1.52, zeta: 0.42, plane: 0.06 }, gormaul: { f: 0.95, fd: 0.45, ride: 0.8, p0: 0.0, p1: 0.34, cg: 0.25, bank: 0.3, zeta: 0.3 }, skritch: { f: 1.05, ride: 0.56, p0: 0.06, p1: 0.2, bank: 0.36, zeta: 0.26 } };   /* ride: the float level (feet under the surface, radii): FERROX, heavy and lying level, shows least; fd: stroke rate dived when it differs (GORMAUL's breaststroke); zeta: the float spring's damping; plane: afloat, the bow-up pitch at cruise speed (default 0.1; FERROX planes like a hull, lying nearly flat: lie0); cg: pitch per unit of climb (default 0.6). GORMAUL's torso rises about 45 deg from hips to chest in its knuckle-walk rest pose: dived it pitches further forward (p1) to lie near level, and a climb or dive tips it only a little (cg) */
 const swell = (x, z, t) => Math.sin(x * 0.011 + t * 0.6) * 0.32 + Math.sin(z * 0.017 - t * 0.5 + x * 0.004) * 0.26 + Math.sin((x + z) * 0.031 + t * 0.9) * 0.11;
-/** BUOYANCY: the sea's swell height (world units) at x, z, the same as the water mesh's vertex shader (js/world.js WATER_VERT: swell, uAmp, uVA / uVB, uMix); 0 without a sea */
-export function seaH(W, x, z) { const U = W && W.waterMat && W.waterMat.uniforms; if (!U || !U.uAmp || !U.uVA) return 0; const t = U.uTime.value, a = U.uVA.value || 1; let h = swell(x / a, z / a, t); const mx = U.uMix ? U.uMix.value : 0; if (mx > 0.002) { const b = U.uVB.value || a; h += (swell(x / b, z / b, t) - h) * mx; } return h * U.uAmp.value; }
+/** BUOYANCY: the sea's swell height (world units) at x, z, the same as the water mesh's vertex shader (js/world.js WATER_VERT: swell, uVA / uVB, uMix) with the full height W.swA (the drawn surface goes flat for a giant, a floating body still rides);
+ *  W.swO: where the origin of the pattern went at a scale swap, so that the swell under a swimmer goes on in phase; 0 without a sea */
+export function seaH(W, x, z) { const U = W && W.waterMat && W.waterMat.uniforms; if (!U || !U.uAmp || !U.uVA) return 0; if (W.swO) { x -= W.swO.x; z -= W.swO.z; } const t = U.uTime.value, a = U.uVA.value || 1; let h = swell(x / a, z / a, t); const mx = U.uMix ? U.uMix.value : 0; if (mx > 0.002) { const b = U.uVB.value || a; h += (swell(x / b, z / b, t) - h) * mx; } return h * (W.swA ?? U.uAmp.value); }
 const REAR = 1.02;   /* cut-scene: feet this many radii under the surface, body upright (chest and head out) */
 
 export class Swimmer {
@@ -151,7 +152,7 @@ export class Swimmer {
     const rk = clamp(1.25 - 0.22 * lg, 0.25, 1) * (1 - this.rear), heave = (2 * h0 + hF + hB + hR + hL) / 6; this.heave = heave;
     /* READABLE AT ANY SIZE: the swell's real height stops growing past a ~120 m body (js/world.js updateWaterScale), so a giant's true heave is a few hundredths of
        its radius. The model (not m.y, which the chase camera follows) rides it up to 3.5x higher, in phase with the swell, so the bob reads at a glance while the camera stays steady */
-    const U = W && W.waterMat && W.waterMat.uniforms, aS = U && U.uAmp ? 0.69 * U.uAmp.value : 0, gk = aS > 1e-6 ? clamp(0.045 * R / aS, 1, 3.5) : 1;
+    const U = W && W.waterMat && W.waterMat.uniforms, aS = U && U.uAmp ? 0.69 * (W.swA ?? U.uAmp.value) : 0, gk = aS > 1e-6 ? clamp(0.045 * R / aS, 1, 3.5) : 1;
     this.fw = damp(this.fw, 1 - this.rear, 2, dt); this.bobV = damp(this.bobV, (gk - 1) * heave * this.fw, 6, dt);
     this.wp = damp(this.wp, -Math.atan2(hF - hB, 1.8 * R) * rk * Math.sqrt(gk), 2.5, dt); this.wr = damp(this.wr, Math.atan2(hR - hL, 1.2 * R) * rk * Math.sqrt(gk), 2.5, dt);   /* the body follows the swell's slope */
     const v = Math.hypot(m.vx, m.vz) / R, hk = m.anim ? m.anim.hit || 0 : 0; if (hk > this.hitP + 0.3) this.vyS -= 0.7 * R * Math.min(1, hk); this.hitP = hk;   /* a blow pushes it under a little */
