@@ -77,6 +77,8 @@ export function miniMats(glow = 0) {
   };
   // everything that stands on a sea world's map can be drawn on the globe (bend.js)
   for (const k of ['bld', 'ground', 'land', 'terrain', 'prop']) bendable(M[k]);
+  // phones: the buildings' shadows come from their boxes (bldSh, the far look's geometry drawn into the shadow map only): the prop material's program, writing no colour or depth
+  if (LO) M.shade = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6, colorWrite: false, depthWrite: false }));
   return M;
 }
 
@@ -118,14 +120,17 @@ function skirtOf(pos, nor, col, uv, M, inc) {
   const B = new Float32Array(n * 2); for (let k = 0; k < n; k++) { B[k * 2] = pos[verts[k] * 3]; B[k * 2 + 1] = pos[verts[k] * 3 + 2]; }
   for (let it = 0; it < 12; it++) { const S = B.slice(); for (let k = 0; k < n; k++) { const L = nb[k]; if (!L.length) continue; let sx = 0, sz = 0; for (const j of L) { sx += S[j * 2]; sz += S[j * 2 + 1]; } B[k * 2] = 0.5 * S[k * 2] + (0.5 * sx) / L.length; B[k * 2 + 1] = 0.5 * S[k * 2 + 1] + (0.5 * sz) / L.length; } }
   const T = nV + n * K, P2 = new Float32Array(T * 3), N2 = new Float32Array(T * 3), C2 = new Float32Array(T * 3), U2 = new Float32Array(T * 2); P2.set(pos); N2.set(nor); C2.set(col); U2.set(uv);
-  let r2 = 0; const c = new THREE.Color();
+  let r2 = 0; const c = new THREE.Color(), U = new Uint8Array(T * 3), u8 = (j) => { U[j * 3] = Math.min(255, c.r * 255 + 0.5); U[j * 3 + 1] = Math.min(255, c.g * 255 + 0.5); U[j * 3 + 2] = Math.min(255, c.b * 255 + 0.5); };
+  // the colours seen from under the water (IslesWorld.skirt swaps them in): the island's own sea bed runs from the wet sand at the waterline into the sand of the sea-life floor
+  // within 1.5 m of depth, so its top has no band of the teal sea-bed colour of terrainColor between the beach and the flank
+  for (let v = 0; v < nV; v++) { const h = pos[v * 3 + 1]; c.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]); if (h < -0.05) c.lerp(bedColor(-h, 1 - nor[v * 3 + 1], SK_A), THREE.MathUtils.smoothstep(-h, 0.05, 1.5)); u8(v); }
   for (let k = 0; k < n; k++) {
     const v = verts[k], y = Math.min(pos[v * 3 + 1], -18), dx = D[k * 2], dz = D[k * 2 + 1];
     for (let r = 0; r < K; r++) {
       const s = SK_DS[r], j = nV + k * K + r, w = r ? 1 : 0.6, x = pos[v * 3] + (B[k * 2] - pos[v * 3]) * w, z = pos[v * 3 + 2] + (B[k * 2 + 1] - pos[v * 3 + 2]) * w;
       const m = 0.06 + 0.0024 * s, nl = Math.hypot(dx * m, 1, dz * m), px = x + dx * s, py = r === K - 1 ? Math.min(-12000, y - (0.06 * s + 0.0012 * s * s)) : y - (0.06 * s + 0.0012 * s * s), pz = z + dz * s;   /* m: the slope there; under the water the flank is drawn with the sea-life floor material (IslesWorld.skirts), lit by its own depth like the bed */
       P2[j * 3] = px; P2[j * 3 + 1] = py; P2[j * 3 + 2] = pz; N2[j * 3] = (dx * m) / nl; N2[j * 3 + 1] = 1 / nl; N2[j * 3 + 2] = (dz * m) / nl; U2[j * 2] = px / 14; U2[j * 2 + 1] = pz / 14;
-      bedColor(-py, 1 - 1 / nl, c); if (!r) c.lerp(SK_A.setRGB(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]), 0.4); C2[j * 3] = c.r; C2[j * 3 + 1] = c.g; C2[j * 3 + 2] = c.b;
+      bedColor(-py, 1 - 1 / nl, c); if (!r) c.lerp(SK_A.setRGB(U[v * 3] / 255, U[v * 3 + 1] / 255, U[v * 3 + 2] / 255), 0.4); C2[j * 3] = c.r; C2[j * 3 + 1] = c.g; C2[j * 3 + 2] = c.b; u8(j);
       r2 = Math.max(r2, px * px + py * py + pz * pz);
     }
   }
@@ -137,7 +142,7 @@ function skirtOf(pos, nor, col, uv, M, inc) {
     const flip = -az * by * ox + ax * by * oz < 0;   /* the x and z of (q - p) x (p1 - p) against the rim's outward side (the rim edge is level enough to drop its y) */
     for (let r = 0; r < K; r++) { const a0 = ring(kp, p, r), b0 = ring(kq, q, r), a1 = ring(kp, p, r + 1), b1 = ring(kq, q, r + 1); if (flip) idx.push(a0, a1, b0, b0, a1, b1); else idx.push(a0, b0, a1, b0, b1, a1); }
   }
-  return { pos: P2, nor: N2, col: C2, uv: U2, idx, r: Math.sqrt(r2) * 1.02 };
+  return { pos: P2, nor: N2, col: C2, colU: U, uv: U2, idx, r: Math.sqrt(r2) * 1.02 };
 }
 export function* islandMeshGen(isl, mats, o = {}) {
   const { world: w, city: c } = isl, N = w.N, E = w.E, cs = w.cs, hg = w.hg, S = o.stride || 3, grp = (isl.group = new THREE.Group());
@@ -170,7 +175,7 @@ export function* islandMeshGen(isl, mats, o = {}) {
   isl.land = new THREE.Mesh(tgeo(land), tm); isl.land.receiveShadow = true; grp.add(isl.land);
   isl.under = new THREE.Mesh(tgeo(under, Math.max(E * 1.45, sk.r)), tm); grp.add(isl.under);
   isl.under.geometry.setAttribute('aFx', new THREE.BufferAttribute(new Uint8Array(sk.pos.length / 3 * 4), 4, true));   /* no glow, no sway for the sea-life floor material (IslesWorld.skirts) */
-  isl.under.geometry.userData.nU = nU; isl.under.geometry.setDrawRange(0, nU);   /* the flank is drawn only while the camera is under the water (IslesWorld.skirts) */
+  isl.under.geometry.userData.nU = nU; isl.under.geometry.setDrawRange(0, nU); { const cu = new THREE.BufferAttribute(sk.colU, 3, true); isl.land.geometry.setAttribute('colorB', cu); isl.under.geometry.setAttribute('colorB', cu); }   /* the flank is drawn only while the camera is under the water (IslesWorld.skirts); colorB: the colours from under the water (skirtOf; IslesWorld.skirt swaps them with 'color', both stay on the geometry so dispose frees both) */
   yield;
   // ---- depth layer (half floats, island metres)
   { const L = LAYER, d = (isl.depth = new Uint16Array(L * L)); for (let j = 0; j < L; j++) { const z = -E + (j / (L - 1)) * 2 * E; for (let i = 0; i < L; i++) { const x = -E + (i / (L - 1)) * 2 * E; d[j * L + i] = THREE.DataUtils.toHalfFloat(abyss(w.heightAt(x, z), Math.hypot(x, z), E, isl.wild ? 0.74 : 0.6)); } if ((j & 31) === 31) yield; } }
@@ -190,7 +195,7 @@ export function* islandMeshGen(isl, mats, o = {}) {
     for (const d of parts) { P.set(d.P, v * 3); Nn.set(d.N, v * 3); U.set(d.U, v * 2); C.set(d.C, v * 3); for (let t = 0; t < d.I.length; t++) I[q + t] = d.I[t] + v; v += d.vc; q += d.I.length; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 60, 0), E * 1.45);
-    isl.bld = new THREE.Mesh(g, mats.bld); isl.bld.castShadow = true; isl.bld.receiveShadow = true; grp.add(isl.bld); isl.tris = ni / 3;
+    isl.bld = new THREE.Mesh(g, mats.bld); isl.bld.castShadow = !mats.shade; isl.bld.receiveShadow = true; grp.add(isl.bld); isl.tris = ni / 3;
     addBoxLod(isl, mats);
   }
   yield;
@@ -207,7 +212,7 @@ function addDecor(isl, mats, by) {
     const K = KINDS[k], list = by[k]; if (!K || !K.geo || !list.length) continue;
     const im = new THREE.InstancedMesh(K.geo, mats.prop, list.length);
     for (let i = 0; i < list.length; i++) { const s = list[i], sc = s.s ?? 1; _e.set(0, (s.yaw ?? 0) + (K.yawOff || 0), 0); _q.setFromEuler(_e); _m.compose(_p.set(s.x, s.y, s.z), _q, _s.set(sc, sc, sc)); im.setMatrixAt(i, _m); }
-    im.instanceMatrix.needsUpdate = true; im.castShadow = K.size >= 6; im.receiveShadow = true; im.frustumCulled = false; isl.group.add(im); isl.decor.push(im);
+    im.instanceMatrix.needsUpdate = true; im.castShadow = K.size >= 6 && !LO; im.receiveShadow = true; im.frustumCulled = LO; if (LO) im.computeBoundingSphere(); isl.group.add(im); isl.decor.push(im);   /* phones: no tree shadows (as the city's own trees on a phone, js/game.js entShadow), and culled by its bounds in the main and the shadow pass */
   }
 }
 /** an island without a street grid: trees by height band */
@@ -252,6 +257,7 @@ export function boxGeo(blds) {
 }
 export function addBoxLod(isl, mats) {
   if (!isl.blds || !isl.blds.length || isl.bldLo) return; const m = (isl.bldLo = new THREE.Mesh(boxGeo(isl.blds), mats.prop)); m.castShadow = true; m.receiveShadow = true; m.visible = false; m.frustumCulled = false; isl.group.add(m);
+  if (mats.shade) { const s = (isl.bldSh = new THREE.Mesh(m.geometry, mats.shade)); s.castShadow = true; s.visible = false; s.frustumCulled = false; s.renderOrder = -1; isl.group.add(s); }   /* phones: the shells' shadow, while the shells are shown (IslesWorld.lodIsle) */
 }
 function eatBox(isl, i) {
   const m = isl.bldLo; if (!m || isl.clone || isl.disposed) return; const a = m.geometry.attributes.position, P = a.array, b = isl.blds[i];
@@ -346,11 +352,12 @@ export function retainCity(game, isl, world, city, ents, minSize = 1.5) {
   const g = isl.group, det = (isl.detail = new THREE.Group()), take = (o, d) => { if (o.parent) o.parent.remove(o); (d ? det : g).add(o); }; g.add(det);
   for (const m of world.terrainMeshes || []) take(m);
   if (city.groundMesh) take(city.groundMesh);
-  for (const b of city.buildings) for (const m of b.meshes) if (m) { if (b.count > 0 && m.visible) take(m, true); }
+  for (const b of city.buildings) for (const m of b.meshes) if (m) { if (b.count > 0 && m.visible) { take(m, true); if (isl.bldSh) m.castShadow = false; } }
   const want = (k) => !(k.tier || k.size < minSize || k.furn || k.group === 'person' || k.name === 'rubble' || FLY[k.ai]), pr = keepViews(ents, world, det, want); let kept = pr.kinds.length;
   for (const k of KIND_LIST) {   // quality levels without visible sets draw the full lists, before the swap and after it
     const b = k.batch; if (!b || !b.list.length || !want(k)) continue;
     const m = b.mesh; m.count = b.list.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.visible = true; take(m, true); kept++;
+    if (ents && ents.view && ents.entShadow === false) m.castShadow = false;   /* the batch casts as its view set did before the swap (phones: entities cast no shadow) */
     if (b.view) { if (b.view.parent) b.view.parent.remove(b.view); b.view.dispose(); b.view = null; }
     k.batch = null;   // the old Entities must not dispose it
   }
