@@ -69,7 +69,7 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
     rig.pose(mon,state,1/(fps*2),0);
     // The new jaws are parted in bind pose. The adult starts with a wider gape.
     bones.jaw.rotation.x = .77*(bones.jaw.rotation.x+.21);
-    if(name==='Bite') bones.jaw.rotation.x -= .07*pulse(t,.49,.55,.62,.83);
+    if(name==='Bite') bones.jaw.rotation.x -= .139*pulse(t,.47,.55,.615,.83);
     if(name==='Swim') {
       // A travelling lateral wave countered by the skull. Hands scull back,
       // thighs trail and the feet point downstream on the power stroke.

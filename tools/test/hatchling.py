@@ -43,7 +43,7 @@ def coords(obj):
 def group(prefix):
     points = []
     faces = []
-    for ob in teeth:
+    for ob in sc.objects:
         if ob.name.startswith(prefix):
             shift = len(points)
             faces.extend([[i + shift for i in f.vertices] for f in ob.data.polygons])
@@ -54,7 +54,19 @@ def group(prefix):
 upper, uf = group("Upper")
 lower, lf = group(("Lower", "Tusk"))
 bvh = BVHTree.FromPolygons(upper, uf)
+mouth, mf = group(("Tusk.", "Lower.", "Tongue"))
+palate, pf = group(("Mantle", "Lip.Maxilla", "Upper."))
+roof = BVHTree.FromPolygons(palate, pf)
 p = coords(skin)
+shell = BVHTree.FromPolygons(p, [f.vertices[:] for f in skin.data.polygons])
+spines = [o for o in sc.objects if o.name.startswith(("Spine.", "Temple.", "Crest."))]
+assert len(spines) == 34
+for ob in spines + eyes:
+    surface = BVHTree.FromPolygons(
+        coords(ob), [f.vertices[:] for f in ob.data.polygons]
+    )
+    assert shell.overlap(surface), ob.name + " detached in bind pose"
+print("PASS 34 spine roots and 6 eye surfaces seated in the bind pose")
 feet = {
     name + "_" + suffix: (p[:, 2] < 0.217)
     & (p[:, 0] * sign > 0.3)
@@ -67,6 +79,7 @@ stats = {}
 for name, frames in record["clips"].items():
     rig.animation_data.action = bpy.data.actions[name]
     hits = []
+    palate_hits = []
     ground = []
     tracks = []
     gape = []
@@ -92,6 +105,11 @@ for name, frames in record["clips"].items():
         moved = lower @ matrix[:3, :3].T + matrix[:3, 3]
         if bvh.overlap(BVHTree.FromPolygons(moved, lf)):
             hits.append(f)
+        # In skull space the upper lip and palate are fixed. The tongue,
+        # lower teeth and tusks move as a unit with the jaw.
+        axis = mouth @ matrix[:3, :3].T + matrix[:3, 3]
+        if roof.overlap(BVHTree.FromPolygons(axis, mf)):
+            palate_hits.append(f)
         gape.append(float(np.rad2deg(2 * np.arcsin(jaw.rotation_quaternion.x))))
         for b in rig.pose.bones:
             assert abs(b.scale.length_squared - 3) < 0.00001
@@ -109,6 +127,7 @@ for name, frames in record["clips"].items():
         support=float(dy.min(axis=1).max()),
         lift=dy.max(axis=0).round(4).tolist(),
         intersections=hits,
+        palateIntersections=palate_hits,
         jawDegrees=[round(min(gape), 2), round(max(gape), 2)],
         maxRotationError=max(errors),
         closure=float(np.max(abs(first - evaluated))),
@@ -128,6 +147,7 @@ for name, frames in record["clips"].items():
 (out / "deformation.json").write_text(json.dumps(stats, indent=2))
 for name, results in stats.items():
     assert not results["intersections"], name
+    assert not results["palateIntersections"], name
     assert results["maxRotationError"] < 0.00001
     if name in ("Idle", "Walk", "Swim"):
         assert results["closure"] < 0.00002

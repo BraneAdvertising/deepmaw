@@ -32,7 +32,7 @@ assert.equal(model.images.length,3);
 assert(model.images.every(image=>image.bufferView!==undefined));
 assert.equal(model.meshes.length,1);
 for(const {attributes} of model.meshes[0].primitives){
-  for(const key of ['POSITION','NORMAL','JOINTS_0','WEIGHTS_0']){
+  for(const key of ['POSITION','NORMAL','COLOR_0','JOINTS_0','WEIGHTS_0']){
     assert.equal(model.accessors[attributes[key]].count,model.accessors[attributes.POSITION].count);
   }
   assert(!('JOINTS_1' in attributes));

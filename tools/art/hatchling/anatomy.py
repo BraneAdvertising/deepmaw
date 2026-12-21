@@ -48,16 +48,16 @@ def cornea():
         + 0.08 * np.cos(angle * 177)
     )
     brightness = (
-        (0.45 + 0.52 * np.exp(-(((r - 0.38) * 3) ** 2)) + fibre)
+        (0.52 + 0.54 * np.exp(-(((r - 0.38) * 3) ** 2)) + fibre)
         * smooth(r, 0.99, 0.55)
         * (0.86 - 0.53 * v)
     )
     pupil = smooth(abs(u) * 7.3 + abs(v * 1.45) ** 1.6, 0.86, 1.005)
     color = (brightness * pupil)[:, :, None] * np.array(
-        [0.013, 0.48, 0.585]
+        [0.015, 0.31, 0.403]
     ) + np.array([0.002, 0.008, 0.012])
     # Reflections on the upper cornea remain legible at gameplay distance.
-    wet = np.exp(-(((u + 0.17) / 0.115) ** 2) - ((v - 0.37) / 0.098) ** 2)
+    wet = np.exp(-(((u + 0.17) / 0.082) ** 2) - ((v - 0.37) / 0.072) ** 2)
     wet += 0.51 * np.exp(-(((u - 0.025) / 0.034) ** 2) - ((v - 0.27) / 0.058) ** 2)
     color += wet[:, :, None] * np.array([1.22, 1.52, 1.63])
     image = bpy.data.images.new("Iris", size, size, alpha=False)
@@ -68,7 +68,7 @@ def cornea():
     image.file_format = "PNG"
     image.save()
     image.pack()
-    m = material("Iris", (0.01, 0.34, 0.44), 0.18, 0.69)
+    m = material("Iris", (0.01, 0.34, 0.44), 0.207, 0.475)
     g = m.node_tree
     tex = g.nodes.new("ShaderNodeTexImage")
     tex.location = (-460, 120)
@@ -79,11 +79,14 @@ def cornea():
 
 
 iris = cornea()
-black = material("Obsidian", (0.002, 0.006, 0.009), 0.16)
+black = material("Obsidian", (0.002, 0.002, 0.003), 0.71)
+black.node_tree.nodes.get("Principled BSDF").inputs[
+    "Specular IOR Level"
+].default_value = 0.26
 rim = material("Scute", (0.078, 0.106, 0.138), 0.4)
-enamel = material("Enamel", (0.59, 0.52, 0.402), 0.31)
-lining = material("Mucosa", (0.077, 0.022, 0.026), 0.34)
-rose = material("Tongue", (0.235, 0.073, 0.076), 0.27)
+enamel = material("Enamel", (0.432, 0.36, 0.295), 0.31)
+lining = material("Mucosa", (0.115, 0.037, 0.043), 0.34)
+rose = material("Tongue", (0.172, 0.056, 0.062), 0.27)
 
 
 def rigid(obj, joint):
@@ -135,86 +138,229 @@ def surface(x, z, s):
     return p
 
 
-def orbit(x, z, s, r, label, nose=False):
-    point = surface(x, z, s)
+# The planes of the eyelids follow the cheek. The pupil remains vertical.
+eyes = [(1.603, 1.654, 0.084), (1.421, 1.698, 0.068), (1.27, 1.735, 0.052)]
+slate = body.data.materials[0]
 
-    def sample(dx, dz):
-        return surface(x + dx, z + dz, s)
 
-    u = (sample(0.035, 0) - sample(-0.035, 0)).normalized()
-    v = (sample(0, 0.023) - sample(0, -0.023)).normalized()
-    normal = u.cross(v).normalized() * (-s)
-    if not nose:
-        normal = (normal * 0.68 + Vector((0.54, 0.84 * s, 0.02)) * 0.32).normalized()
-    v = Vector((0.245 if not nose else -0.36, 0, 1))
-    u = v.cross(normal).normalized()
-    v = normal.cross(u).normalized()
-    rows = []
-    if nose:
-        profile = [
-            (0.18, 0.18, 0.024, 0),
-            (0.64, 0.64, 0.11, 0),
-            (0.86, 0.85, 0.22, 1),
-            (1, 1, 0.11, 1),
-            (1.12, 1.12, -0.52, 1),
-        ]
-        mats = [black, rim]
-    else:
-        # Pupil, luminous iris, darker outer ring, a wet lid and a closed back.
-        profile = [
-            (0.034, 0.27, 0.51, 0),
-            (0.102, 0.523, 0.49, 0),
-            (0.27, 0.516, 0.466, 1),
-            (0.412, 0.574, 0.397, 1),
-            (0.692, 0.673, 0.261, 2),
-            (0.8, 0.747, 0.19, 0),
-            (0.85, 0.81, 0.273, 3),
-            (0.996, 0.976, 0.285, 3),
-            (1.18, 1.19, -0.145, 3),
-            (0.79, 0.81, -0.64, 0),
-            (0.21, 0.21, -0.88, 0),
-        ]
-        mats = [black, glow, iris, rim]
-    for w, h, depth, k in profile:
-        rows.append(
-            (
-                ring(
-                    point + r * normal * depth,
-                    u * w * r,
-                    v * h * r * 0.695,
-                    12 if nose else 20,
-                ),
-                k,
-            )
+def scales(obj, coords):
+    # Reuse a patch of the flank for small overlapping plates.
+    uv = obj.data.uv_layers.new(name=body.data.uv_layers.active.name)
+    for loop in obj.data.loops:
+        u, v = coords[loop.vertex_index]
+        uv.data[loop.index].uv = (0.504 + 0.033 * u, 0.491 + 0.043 * v)
+    return obj
+
+
+def orbit(x, z, s, r, label):
+    p = surface(x, z, s)
+    normal = Vector((0.44 if x > 1.34 else 0.335, s, 0)).normalized()
+    u = Vector((abs(normal.y), -s * normal.x, 0))
+    v = Vector((0, 0, 1))
+
+    def contour(w, h, depth):
+        pts = []
+        for j in range(16):
+            a = tau * j / 16
+            t = cos(a)
+            y = sin(a)
+            dz = h * y * (1 - 0.32 * t * t) - 0.495 * w * t
+            d = depth - 0.17 * dz - 0.075 * (w * t) ** 2
+            pts.append(p + r * (w * t * u + dz * v + d * normal))
+        return pts
+
+    globe = loft(
+        "Eye." + label,
+        [
+            (contour(w, 0.674 * w, d), k)
+            for w, d, k in [
+                (0.16, 0.404, 0),
+                (0.49, 0.36, 0),
+                (0.81, 0.245, 0),
+                (1.046, 0.104, 0),
+                (0.85, -0.39, 1),
+                (0.24, -0.77, 1),
+            ]
+        ],
+        [iris, black],
+        "head",
+    )
+    uv = globe.data.uv_layers.new(name=body.data.uv_layers.active.name)
+    for loop in globe.data.loops:
+        delta = (globe.data.vertices[loop.vertex_index].co - p) / r
+        uv.data[loop.index].uv = (0.5 + delta.dot(u) / 2.0, 0.5 + delta.z / 1.49)
+
+    # Recessed dark waterline with a fine fold below, tucked under the brow.
+    sections = []
+    coords = []
+    for w, h, d, k in [
+        (0.90, 0.58, 0.065, 0),
+        (0.965, 0.643, 0.217, 0),
+        (1.025, 0.712, 0.218, 1),
+        (1.115, 0.794, 0.144, 2),
+        (1.17, 0.871, 0.18, 2),
+        (1.33, 1.11, -0.39, 2),
+    ]:
+        ring_pts = contour(w, h, d)
+        sections.append((ring_pts, k))
+        coords.extend(
+            [((q - p).dot(u) / r * 0.65, (q.z - z) / r * 0.65) for q in ring_pts]
         )
-    if not nose:
-        # Flatten the top lid under the brow and taper the two canthi.
-        for row, slot in rows:
-            for q in row:
-                width = abs((q - point).dot(u)) / r
-                h = (q - point).dot(v)
-                q -= v * (h * 0.27 * width * width + 0.006 * max(h / r, 0))
-    eye = loft(label, rows, mats, "head")
-    if not nose:
-        uv = eye.data.uv_layers.new(name=body.data.uv_layers.active.name)
-        for f in eye.data.polygons:
-            if f.material_index in (1, 2) or (
-                f.material_index == 0 and max(f.vertices) < 40
-            ):
-                f.material_index = 2
-        for loop in eye.data.loops:
-            q = (eye.data.vertices[loop.vertex_index].co - point) / r
-            uv.data[loop.index].uv = (0.5 + q.dot(u) / 1.44, 0.5 + q.dot(v) / 0.96)
-    print(label, *[round(t, 4) for t in point], flush=True)
+    scales(loft("Socket." + label, sections, [black, rim, slate], "head"), coords)
+
+
+def bridge(y, z):
+    return 1.946 - 0.55 * (y - 0.134) - 0.447 * (z - 1.574)
+
+
+def naris(s, side):
+    # An elliptical inner wall returns into the hollow sculpted in the skin.
+    sections = []
+    coords = []
+    for w, offset, k in [
+        (0.15, -0.032, 0),
+        (0.635, -0.007, 0),
+        (0.817, 0.01, 0),
+        (0.99, 0.013, 1),
+        (1.15, 0.012, 1),
+        (1.53, -0.061, 1),
+    ]:
+        pts = []
+        for j in range(14):
+            t = tau * j / 14
+            h = w * sin(t)
+            y = 0.134 + 0.038 * w * cos(t) + 0.006 * h
+            z = 1.574 + 0.047 * h
+            pts.append(Vector((bridge(y, z) + offset, s * y, z)))
+            coords.append((w * cos(t) * 0.43, h * 0.42))
+        sections.append((pts, k))
+    scales(loft("Naris." + side, sections, [black, slate], "head"), coords)
+
+
+def refine_skull():
+    mesh = body.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+
+    # Retain UVs around the nasal cavities while adding local depth resolution.
+    def muzzle(p):
+        return p.x > 1.864 and 0.032 < abs(p.y) < 0.242 and 1.486 < p.z < 1.692
+
+    area = [e for e in bm.edges if all(muzzle(v.co) for v in e.verts)]
+    bmesh.ops.subdivide_edges(bm, edges=area, cuts=2, use_grid_fill=True)
+
+    def distance(p):
+        h = (p.z - 1.574) / 0.047
+        return np.hypot((abs(p.y) - 0.134 - 0.006 * h) / 0.038, h)
+
+    for vert in bm.verts:
+        p = vert.co
+        x, y, z = p
+        if muzzle(p):
+            d = distance(p)
+            plane = bridge(abs(y), z)
+            blend = smooth(d, 2.21, 1.12)
+            p.x += (
+                (plane - x) * blend
+                + 0.01 * np.exp(-(((d - 1.32) / 0.42) ** 2))
+                - 0.064 * smooth(d, 1.13, 0.53)
+            )
+        # Tuck the rounded ends of the original scutes within their new tips.
+        if z > 1.8 and abs(y) < 0.16:
+            for cx, cz in [(0.724, 2.125), (0.198, 2.051), (-0.26, 1.886)]:
+                if abs(x - cx) < 0.2 and abs(z - cz) < 0.17:
+                    p.x += (
+                        0.102
+                        * smooth(x, cx + 0.127, cx - 0.08)
+                        * smooth(z, cz - 0.057, cz + 0.03)
+                        * smooth(abs(y), 0.16, 0.045)
+                    )
+
+        if x < 0.97 or x > 1.92 or z < 1.625 or abs(y) < 0.26:
+            continue
+        # A long temple point and a continuous low brow with three shallow arches.
+        a = abs(y)
+        sign = 1 if y > 0 else -1
+        wing = (
+            smooth(x, 1.335, 1.062) * smooth(a, 0.41, 0.567) * smooth(z, 1.791, 1.906)
+        )
+        p.x -= 0.211 * wing
+        p.y += sign * 0.075 * wing
+        p.z += 0.051 * wing
+        height = 1.808 - 0.258 * (x - 1.267)
+        edge = (
+            np.exp(-(((z - height) / 0.078) ** 2))
+            * smooth(x, 1.062, 1.218)
+            * smooth(x, 1.91, 1.612)
+        )
+        ledge = smooth(a, 0.528 - 0.48 * (x - 1.267), 0.578 - 0.48 * (x - 1.267))
+        arch = max(np.exp(-(((x - c) / r) ** 2)) for c, _, r in eyes)
+        p.y += sign * edge * ledge * 0.032
+        p.z -= edge * ledge * (0.045 - 0.032 * arch)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    bpy.context.view_layer.update()
 
 
 def lips(p):
     x = p[:, 0]
-    return np.interp(
-        x,
-        [0.96, 1.22, 1.37, 1.53, 1.76, 1.96, 2.2],
-        [1.47, 1.54, 1.572, 1.537, 1.435, 1.393, 1.37],
+    return (
+        1.497
+        + 0.046 * smooth(x, 1.066, 1.388)
+        - 0.154 * smooth(x, 1.374, 1.929)
+        + 0.015 * smooth(x, 1.832, 1.976)
     )
+
+
+def hinge(obj):
+    # The lip and chin must share the same falloff when the jaw opens.
+    x = np.array([v.co.x for v in obj.data.vertices])
+    fraction = smooth(x, 1.077, 1.435)
+    for bone, weights in [("jaw", fraction), ("head", 1 - fraction)]:
+        group = obj.vertex_groups.new(name=bone)
+        for i, w in enumerate(weights):
+            if w > 0:
+                group.add([i], float(w), "REPLACE")
+
+
+def labial_edge(border, lower):
+    # A low fold follows each tooth row, with a thicker lip at the symphysis.
+    cheek = np.array([(x, y, z) for x, y, z in border if x > 1.124 and y >= -1e-5])
+    phi = np.arctan2(cheek[:, 1], cheek[:, 0] - 1.417)
+    order = np.argsort(phi)
+    angle = np.linspace(-phi.max(), phi.max(), 53)
+    pts = np.array([np.interp(abs(angle), phi[order], col[order]) for col in cheek.T]).T
+    pts[:, 1] *= np.sign(angle)
+    pts[1:-1] = 0.2 * pts[:-2] + 0.6 * pts[1:-1] + 0.2 * pts[2:]
+    rows = []
+    uv = []
+    for i, (x, y, z) in enumerate(pts):
+        tangent = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
+        norm = Vector((tangent[1], -tangent[0], 0)).normalized()
+        w = (0.026 if lower else 0.021) * (0.35 + 0.65 * smooth(x, 1.12, 1.372))
+        w *= 1 + 0.11 * cos(i * 2.83)
+        shift = w * 0.59 if lower else w * 0.83
+        center = Vector((x, y, z + (-shift if lower else shift))) - norm * w * 0.16
+        if lower:
+            root = np.exp(-(((x - 1.785) / 0.061) ** 2))
+            center += norm * 0.015 * root
+            center.z += 0.009 * root
+            w *= 1 + 0.31 * root
+        rows.append((ring(center, norm * w, Vector((0, 0, w)), 6), 0))
+        uv.extend(
+            [
+                (0.83 * cos(i * 0.325), 0.42 * sin(j * tau / 6) + 0.32 * sin(i * 0.325))
+                for j in range(6)
+            ]
+        )
+    ob = scales(
+        loft("Lip.Mandible" if lower else "Lip.Maxilla", rows, [slate], None), uv
+    )
+    if lower:
+        hinge(ob)
+    else:
+        rigid(ob, "head")
 
 
 def split(obj, lower):
@@ -224,9 +370,9 @@ def split(obj, lower):
     # Bend the plane down at the hinge. Signed distance also protects the feet underneath.
     def offset(p):
         x, y, z = p.T
-        gap = 0.008 + 0.076 * smooth(x, 1.3, 1.9)
+        gap = 0.0025 + 0.072 * smooth(x, 1.265, 1.875)
         h = lips(p) + (-gap if lower else gap)
-        return -1 + (h + 1) * smooth(x, 1.017, 1.20) * smooth(z, 0.41, 0.83)
+        return -1 + (h + 1) * smooth(x, 0.94, 1.122) * smooth(z, 0.41, 0.83)
 
     pts = np.array([v.co for v in mesh.vertices])
     # The intervening air below the head has no vertices. The foot stays on the upper side.
@@ -260,9 +406,16 @@ def split(obj, lower):
         min(v.co.x for e in border for v in e.verts),
         min(v.co.z for e in border for v in e.verts),
     )
+    # Trace the edge before rolling it toward the gum.
+    labial_edge([tuple(v.co) for e in border for v in e.verts], lower)
+    for v in {v for e in border for v in e.verts}:
+        q = v.co
+        a = smooth(q.x, 1.13, 1.549)
+        q.y *= 1 - 0.014 * a
+        q.x -= 0.009 * smooth(q.x, 1.75, 1.95)
     # Roll the lips inward, then line the palate and the floor of the mouth.
     for step, (scale, height) in enumerate(
-        [(0.955, 0.005), (0.72, 0.035), (0.24, 0.067)]
+        [(0.965, 0.008), (0.735, 0.048), (0.24, 0.064)]
     ):
         verts = {v for e in border for v in e.verts}
         copy = {}
@@ -272,6 +425,9 @@ def split(obj, lower):
             q.y *= scale
             center = 1.446 if lower else 1.566
             q.z = center + (q.z - center) * scale + (-1 if lower else 1) * height * 0.35
+            if not lower and step == 1:
+                # Arch the palate clear of the tongue as the jaw bites shut.
+                q.z = max(q.z, 1.565 - 0.098 * smooth(q.x, 1.514, 1.87))
             copy[v] = bm.verts.new(q)
         for e in border:
             a, b = e.verts
@@ -291,50 +447,61 @@ def split(obj, lower):
     mesh.update()
 
 
+# Soften the pointed chin, round off the cut lip margins and give the lower
+# jaw a broad pad beneath each tusk.
+for vertex in body.data.vertices:
+    p = vertex.co
+    x, y, z = p
+    if x > 1.4 and z > 1.0:
+        pad = np.exp(-(((x - 1.789) / 0.082) ** 2) - ((z - 1.308) / 0.07) ** 2)
+        p.y += 0.029 * pad * smooth(abs(y), 0.106, 0.219) * (1 if y > 0 else -1)
+        p.z += 0.077 * smooth(z, 1.306, 1.048) * smooth(x, 1.585, 1.825)
+        p.x += 0.024 * np.exp(-(((z - 1.29) / 0.072) ** 2)) * smooth(x, 1.775, 1.903)
+        p.x -= 0.033 * smooth(x, 1.81, 2.002) * smooth(z, 1.567, 1.467)
+body.data.update()
 jaw = body.copy()
 jaw.data = body.data.copy()
 jaw.name = "Mandible"
 scene.collection.objects.link(jaw)
 split(jaw, True)
-# Keep the skin under the hinge continuous as the mandible drops.
-chin = np.array([v.co for v in jaw.data.vertices])
-amount = 0.035 + 0.965 * smooth(chin[:, 0], 1.15, 1.414)
-for key, weights in [("jaw", amount), ("head", 1 - amount)]:
-    g = jaw.vertex_groups.new(name=key)
-    for i, w in enumerate(weights):
-        if w > 0:
-            g.add([i], float(w), "REPLACE")
-
+hinge(jaw)
 split(body, False)
-bpy.context.view_layer.update()
+refine_skull()
 for side, s in [("R", -1), ("L", 1)]:
-    for e, (x, z, r) in enumerate(
-        [(1.65, 1.652, 0.105), (1.461, 1.716, 0.092), (1.273, 1.745, 0.076)]
-    ):
-        orbit(x, z, s, r, f"Eye.{e + 1}.{side}")
-    orbit(1.93, 1.606, s, 0.056, "Naris." + side, True)
+    naris(s, side)
+    for e, (x, z, r) in enumerate(eyes):
+        orbit(x, z, s, r, f"{e + 1}.{side}")
 
 
 def tooth(label, p, sign, r, h, direction, big=False):
     axis = Vector((1, 0, 0))
     width = Vector((0, 1, 0))
     rows = []
-    for t, k in [(0, 0.89), (0.24, 1), (0.58, 0.64), (0.86, 0.275), (1, 0.045)]:
-        q = p + Vector(
-            (
-                (0.038 * t - 0.023 * t * t) if big else -0.3 * h * t * t,
-                sign * ((0.152 * t - 0.016) if big else 0.004 * t),
-                direction * h * t,
-            )
-        )
+    if big:
+        # Keep the root inside the lower gum, then flare past the upper lip.
+        path = [
+            (0, 0.89, 0, 0),
+            (0.24, 1, 0.017, 0.03),
+            (0.39, 0.835, 0.033, 0.058),
+            (0.58, 0.64, 0.055, 0.101),
+            (0.86, 0.275, 0.071, 0.132),
+            (1, 0.045, 0.077, 0.14),
+        ]
+    else:
+        path = [
+            (t, k, -0.258 * h * t * t, 0.003 * t)
+            for t, k in [(0, 0.89), (0.24, 1), (0.58, 0.64), (1, 0.045)]
+        ]
+    for t, k, dx, dy in path:
+        q = p + Vector((dx, sign * dy, direction * h * t))
         rows.append(
-            (ring(q, axis * (r * k), width * (r * k * 0.83), 12 if big else 6), 0)
+            (ring(q, axis * (r * k), width * (r * k * 0.83), 12 if big else 5), 0)
         )
     loft(label, rows, [enamel], "jaw" if direction == 1 else "head")
 
 
 for side, s in [("R", -1), ("L", 1)]:
-    tooth("Tusk." + side, Vector((1.793, 0.192 * s, 1.246)), s, 0.041, 0.227, 1, True)
+    tooth("Tusk." + side, Vector((1.769, 0.196 * s, 1.284)), s, 0.044, 0.181, 1, True)
     for top, positions in [
         (
             True,
@@ -368,27 +535,54 @@ for side, s in [("R", -1), ("L", 1)]:
         ),
     ]:
         model = body if top else jaw
+        roots = []
         for j, (x, w) in enumerate(positions):
             axis = -1 if top else 1
             mid = float(lips(np.array([[x, 0, 0]]))[0])
             hit, pt, _, _ = model.ray_cast((x, s * w, mid), (0, 0, -axis))
             assert hit, (model.name, x, w)
-            pt.z -= axis * 0.017
-            size = 0.012 + 0.008 * smooth(x, 1.42, 1.73)
-            length = min(0.079, 0.041 + 0.113 * (x - 1.43)) * (1 if top else 0.82)
+            roots.append(pt.copy())
+            pt.z -= axis * 0.008
+            variation = (
+                0.96,
+                0.78,
+                1.12,
+                0.87,
+                1.05,
+                0.82,
+                1.1,
+                0.93,
+                1.15,
+                0.86,
+                1.0,
+            )[j]
+            size = (0.013 + 0.006 * smooth(x, 1.42, 1.72)) * variation
+            length = (
+                min(0.069, 0.039 + 0.091 * (x - 1.43))
+                * variation
+                * (1 if top else 0.754)
+            )
             label = "Upper" if top else "Lower"
             tooth(f"{label}.{side}.{j + 1:02}", pt, s, size, length, axis)
+        # A continuous gum ridge surrounds the tooth roots on each arch.
+        row = []
+        for i, p in enumerate(roots):
+            tangent = roots[min(i + 1, len(roots) - 1)] - roots[max(i - 1, 0)]
+            radial = Vector((-tangent.y, tangent.x, 0)).normalized()
+            p = p + Vector((0, 0, -0.003 * axis))
+            row.append((ring(p, 0.024 * radial, Vector((0, 0, 0.014)), 6), 0))
+        loft("Gum." + label + "." + side, row, [lining], "head" if top else "jaw")
 
 rows = []
 for x, w, z, r in [
-    (1.17, 0.13, 1.44, 0.066),
-    (1.29, 0.235, 1.515, 0.053),
-    (1.41, 0.244, 1.514, 0.048),
-    (1.56, 0.204, 1.438, 0.052),
-    (1.69, 0.152, 1.387, 0.041),
-    (1.756, 0.111, 1.351, 0.038),
-    (1.805, 0.076, 1.339, 0.032),
-    (1.832, 0.036, 1.34, 0.02),
+    (1.314, 0.13, 1.45, 0.038),
+    (1.362, 0.216, 1.466, 0.04),
+    (1.41, 0.237, 1.468, 0.044),
+    (1.56, 0.181, 1.432, 0.044),
+    (1.69, 0.142, 1.384, 0.044),
+    (1.756, 0.111, 1.366, 0.042),
+    (1.803, 0.079, 1.355, 0.035),
+    (1.84, 0.021, 1.35, 0.015),
 ]:
     pts = ring(Vector((x, 0, z)), Vector((0, w, 0)), Vector((0, 0, r)), 16)
     for p in pts:
@@ -514,13 +708,103 @@ def skin(obj):
 
 
 skin(body)
+
+
+def blade(name, x, y, z, length, height, width, splay=0, bone=None):
+    # Turn the elliptical section as it narrows, so the very tip points aft.
+    profile = [
+        (-0.62, -0.10, 0.92, 0),
+        (-0.16, 0, 1, 0.11),
+        (0.34, 0.12, 0.81, 0.31),
+        (0.71, 0.40, 0.59, 0.55),
+        (0.96, 0.77, 0.245, 0.79),
+        (1, 1, 0.026, 0.92),
+    ]
+    n = 12 if width > 0.08 else 8 if width > 0.04 else 6
+    sections = []
+    coords = []
+    for h, back, scale, bend in profile:
+        p = Vector((x - length * back, y + splay * back, z + h * height))
+        pts = []
+        for j in range(n):
+            a = tau * j / n
+            flute = scale * (1 + 0.096 * cos(4 * a))
+            dx = 0.615 * length * flute * cos(a)
+            dy = width * flute * sin(a)
+            pts.append(p + Vector((dx * (1 - bend), dy, bend * 0.65 * dx)))
+            coords.append(
+                (flute * sin(a) * 0.87, h * 0.89 - 0.24 + flute * cos(a) * 0.29)
+            )
+        sections.append((pts, 0))
+    part = scales(loft(name, sections, [slate], bone), coords)
+    if not bone:
+        skin(part)
+
+
+blade("Crest.Nasal", 1.709, 0, 1.866, 0.21, 0.22, 0.102, bone="head")
+for side, s in [("R", -1), ("L", 1)]:
+    for i, (x, y, z, length, height, width) in enumerate(
+        [
+            (1.272, 0.376, 1.91, 0.157, 0.145, 0.059),
+            (1.106, 0.235, 1.99, 0.171, 0.152, 0.069),
+            (0.639, 0.244, 1.991, 0.166, 0.127, 0.062),
+            (0.19, 0.232, 1.923, 0.144, 0.104, 0.053),
+            (-0.438, 0.205, 1.686, 0.115, 0.089, 0.041),
+        ]
+    ):
+        blade(
+            f"Temple.{i + 1}.{side}",
+            x,
+            s * y,
+            z,
+            length,
+            height,
+            width,
+            s * 0.061,
+            "head" if i < 2 else None,
+        )
+
+for i, (x, z, length, height, width) in enumerate(
+    [
+        (0.866, 2.096, 0.346, 0.171, 0.092),
+        (0.355, 2.015, 0.315, 0.187, 0.091),
+        (-0.123, 1.88, 0.29, 0.162, 0.082),
+        (-0.40, 1.723, 0.181, 0.126, 0.058),
+        (-0.688, 1.648, 0.168, 0.121, 0.053),
+        (-0.928, 1.597, 0.159, 0.11, 0.051),
+        (-1.163, 1.535, 0.171, 0.129, 0.052),
+        (-1.333, 1.466, 0.131, 0.105, 0.043),
+        (-1.484, 1.413, 0.13, 0.107, 0.044),
+        (-1.627, 1.362, 0.123, 0.096, 0.041),
+        (-1.767, 1.287, 0.112, 0.089, 0.035),
+        (-1.93, 1.221, 0.117, 0.087, 0.037),
+        (-2.121, 1.172, 0.114, 0.086, 0.035),
+        (-2.332, 1.151, 0.113, 0.079, 0.034),
+    ]
+):
+    blade(f"Spine.{i + 1:02}", x, 0, z, length, height, width)
+for i in range(9):
+    x = -2.51 - 0.134 * i
+    hit, p, _, _ = body.ray_cast((x, 0, 3), (0, 0, -1))
+    assert hit
+    size = 1 - 0.049 * i
+    blade(
+        f"Spine.{15 + i}",
+        x,
+        0,
+        p.z - 0.033 * size,
+        0.103 * size,
+        0.063 * size,
+        0.03 * size,
+    )
+
 w = smooth(np.array([v.co.z for v in throat.data.vertices]), 1.51, 1.366)
 assign(throat, {"head": 1 - w, "jaw": w})
 for side, s in [("R", -1), ("L", 1)]:
     for i in range(3):
         x = 0.644 + 0.118 * i
         rows = []
-        for t in np.linspace(0, 1, 11):
+        for t in np.linspace(0, 1, 9):
             z = 1.76 - 0.034 * i - 0.338 * t
             q = surface(x - 0.058 * sin(t * np.pi) + 0.039 * t, z, s)
             q.y += s * 0.002
@@ -539,7 +823,7 @@ for side, s in [("R", -1), ("L", 1)]:
                     p + normal * h,
                     Vector((0.038 * k, 0, 0)),
                     Vector((0, 0, 0.016 * k)),
-                    10,
+                    8,
                 ),
                 m,
             )

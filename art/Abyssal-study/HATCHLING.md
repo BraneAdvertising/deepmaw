@@ -4,7 +4,11 @@
 
 The standalone [browser model](../../kaiju/abyssal/hatchling.glb) includes a skin, textures and six actions. The [editable scene](local/hatchling/final/Delivery/Hatchling.blend), [Unity package](local/hatchling/final/Delivery/Hatchling.unitypackage), [FBX](local/hatchling/final/Delivery/Hatchling.fbx) and review media are local on the art Mac. The current beta continues to use the adult at every size.
 
-The delivery mesh has **46,736 triangles** in eight material groups. It uses 2048² color and tangent-normal maps plus one shared 256² iris texture. The local [raw 1536 reconstruction](local/hatchling/detail/model.glb) has 3,443,794 triangles. The [fitted sculpt](local/hatchling/final/high.glb) and [retopologized body](local/hatchling/final/Quads.blend) precede the jaw split. The 18,906-face shell has a welded midline. Fine scales supplement the reconstructed detail in smooth areas. The two supplied images show one angle, so the opposite side is mirrored and the hidden surfaces are inferred.
+The delivery mesh has **51,572 triangles** in eight material groups. It uses 2048² color and tangent-normal maps plus one shared 256² iris texture. The local [raw 1536 reconstruction](local/hatchling/detail/model.glb) has 3,443,794 triangles. The [fitted sculpt](local/hatchling/final/high.glb) and [retopologized body](local/hatchling/final/Quads.blend) precede the jaw split. The 18,906-face shell has a welded midline. Fine scales supplement the reconstructed detail in smooth areas. The two supplied images show one angle, so the opposite side is mirrored and the hidden surfaces are inferred.
+
+[Full body](local/hatchling/final/Delivery/Quarter.png) · [Open jaw](local/hatchling/final/Delivery/Head-Roar.png)
+
+The six slit pupils sit under a continuous brow. The sloped nostrils, swept nasal crest, paired temple spines and tapering dorsal row are modeled in relief. The lips and lower jaw share a hinge falloff. Each tusk flares beyond the upper lip during the bite. The GLB includes vertex shading inside the mouth so the throat stays dark under ambient light.
 
 ## Playback
 
@@ -23,7 +27,7 @@ The browser export faces +Z with +Y up. Use the named clips with a Three.js Anim
 
 Import `Hatchling.unitypackage` into a Unity 6000.7 project with URP. Place `Assets/AbyssalHatchling/Hatchling.prefab` in the scene. Its Generic Animator defaults to Idle. Use `animator.CrossFadeInFixedTime("Swim", 0.15f)` or another clip name to change motion. The standalone FBX uses the adjacent Albedo, Normal and Iris PNGs. The package includes the configured materials, controller and prefab.
 
-In Blender, select Abyssal and choose a clip in the Action Editor. The eyes, teeth, tusks, tongue, pharynx and mandible remain separate. The rig uses baked local transforms. Edit the action range for clips longer than the default 90-frame idle timeline. The exported game copies batch the parts by material.
+In Blender, select Abyssal and choose a clip in the Action Editor. The eyes, lids, nasal rims, spines, lips, gums, teeth, tusks, tongue, pharynx and mandible remain separate. The spines overlap the skin at their roots. The lip folds overlap at the mouth corners to keep the hinge closed during motion. The rig uses baked local transforms. Edit the action range for clips longer than the default 90-frame idle timeline. The exported game copies batch the parts by material.
 
 ## Rebuild on the art Mac
 
@@ -58,7 +62,7 @@ studio_run "$W/Anatomy.blend" --python "$H/export.py" -- "$W"
 A="$W/Delivery"
 cp "$W"/{Albedo,Normal,Iris}.png "$A/"
 studio_run "$A/Hatchling.blend" --python tools/test/hatchling.py -- "$W"
-studio_run "$A/Hatchling.blend" --python "$H/portrait.py" -- "$A" 1920 24 Idle-Quarter-0 Idle-Head-0
+studio_run "$A/Hatchling.blend" --python "$H/portrait.py" -- "$A" 1920 24 Idle-Quarter-0 Idle-Head-0 Roar-Head-37
 node "$H/player.cjs" "$A"
 node tools/test/hatchling.cjs "$A" --movie
 ffmpeg -loglevel error -framerate 30 -i "$W/checks/frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Hatchling.mp4"

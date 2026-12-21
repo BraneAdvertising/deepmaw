@@ -107,19 +107,6 @@ print(
 )
 rig.select_set(True)
 bpy.context.view_layer.objects.active = rig
-bpy.ops.export_scene.gltf(
-    filepath=str(dest / "Hatchling.glb"),
-    export_format="GLB",
-    export_tangents=True,
-    export_animations=True,
-    export_animation_mode="ACTIONS",
-    export_frame_range=False,
-    export_force_sampling=True,
-    export_optimize_animation_size=True,
-    export_def_bones=False,
-    use_selection=True,
-    export_yup=True,
-)
 bpy.ops.export_scene.fbx(
     filepath=str(dest / "Hatchling.fbx"),
     use_selection=True,
@@ -136,4 +123,44 @@ bpy.ops.export_scene.fbx(
     use_tspace=False,
     apply_scale_options="FBX_SCALE_UNITS",
     use_armature_deform_only=False,
+)
+
+
+# Real-time fill lighting reaches through the cheeks. Fade the oral lining
+# toward the throat using vertex colors on the browser copy only.
+def oral_shading(mesh):
+    pigment = mesh.color_attributes.new(
+        name="Depth", type="BYTE_COLOR", domain="CORNER"
+    )
+    mesh.color_attributes.active_color = pigment
+    for f in mesh.polygons:
+        material = mesh.materials[f.material_index].name
+        for index in f.loop_indices:
+            value = 1
+            if material in ("Mucosa", "Tongue", "Enamel"):
+                side, back, _ = mesh.vertices[mesh.loops[index].vertex_index].co
+                forward = max(0, min(1, (-back - 1.32) / 0.566))
+                if material == "Mucosa":
+                    value = 0.043 + 0.56 * forward**2 + 0.23 * abs(side)
+                elif material == "Tongue":
+                    value = 0.08 + 0.85 * forward**1.55
+                else:
+                    value = 0.51 + 0.49 * forward
+            pigment.data[index].color = (value, value, value, 1)
+
+
+oral_shading(body.data)
+bpy.ops.export_scene.gltf(
+    filepath=str(dest / "Hatchling.glb"),
+    export_format="GLB",
+    export_tangents=True,
+    export_vertex_color="ACTIVE",
+    export_animations=True,
+    export_animation_mode="ACTIONS",
+    export_frame_range=False,
+    export_force_sampling=True,
+    export_optimize_animation_size=True,
+    export_def_bones=False,
+    use_selection=True,
+    export_yup=True,
 )

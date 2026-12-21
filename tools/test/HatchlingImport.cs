@@ -73,7 +73,7 @@ public static class HatchlingImport
                 m.SetTexture("_BaseMap",tex);
                 m.SetFloat("_Smoothness",.82f);
                 m.SetTexture("_EmissionMap",tex);
-                m.SetColor("_EmissionColor",Color.white*.69f);
+                m.SetColor("_EmissionColor",Color.white*.475f);
                 m.EnableKeyword("_EMISSION");
             }
             if(m.name == "Luminous")
