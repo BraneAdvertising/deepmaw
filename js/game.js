@@ -731,7 +731,7 @@ export class Game {
   }
   /** smallest thing on screen (CSS px) that a city still draws for a hero of R city metres; the home island of the sea world goes on with it (js/tiers/kept.js) */
   cityPx(R) { const b = this.entPxBase ?? this.Q.entPx; return b > 0 ? Math.min(Math.max(12, b), b * clamp(R / 25, 1, 3)) : b; }
-  camFar() { const w = this.world; return this.Q.farClip && w && w.fogFar ? Math.max(300, w.fogFar) : 40000; }
+  camFar() { const w = this.world, sc = this.scale, S = sc && sc.pv && sc.pre && sc.pre.pack && sc.pre.pack.seam; /* while the next world is shown behind this one: at least as far as that world will see from its first frame (300 of its units), or its far things appear all at once at the swap */ return this.Q.farClip && w && w.fogFar ? Math.max(S && S.K > 0 ? 300 / S.K : 300, w.fogFar) : 40000; }
 
   // ------------------------------------------------------------------
   // performance: governor, display refresh, frame cap, context loss. API for UI / tests:
