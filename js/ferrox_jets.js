@@ -55,7 +55,7 @@ export class FerroxJets {
     }
     // afloat and under way: its shoulders push a low bow wave and a fan of foam along its flanks
     if (sw.on && !sw.sub && !sw.br && v > 0.3 && wf.foam) { const mp = m.mouthPos, hx = mp ? mp.x : m.x + fx * R, hz = mp ? mp.z : m.z + fz * R, kv = clamp(v / 1.5, 0, 1.3), hull = this.h > 0.9;
-      for (const sd of [1, -1]) { if (hull) { const b = this.hull.bone(sd > 0 ? 'prowL' : 'prowR'); b.updateWorldMatrix(true, false); _p.set(0.1 * sd, 0.4, 0.2).applyMatrix4(b.matrixWorld); wf.foam(_p.x, _p.z, R * (0.12 + 0.12 * kv), 3.5, 0.7); if (wf.spray && Math.random() < 0.35 * kv) wf.spray(_p.x, _p.z, R * 0.16, LO ? 1 : 2, 0.2 + 0.25 * kv, fz * sd * 0.5, -fx * sd * 0.5, 0.8); continue; }   /* each shoulder cuts its own wave */ const ox = hx - fx * 0.5 * R + fz * sd * 0.45 * R, oz = hz - fz * 0.5 * R - fx * sd * 0.45 * R; wf.foam(ox, oz, R * (0.14 + 0.12 * kv), 3.5, 0.6); }
+      for (const sd of [1, -1]) { if (hull) { const b = this.hull.bone(sd > 0 ? 'prowL' : 'prowR'); b.updateWorldMatrix(true, false); _p.set(0.1 * sd, 0.4, 0.2).applyMatrix4(b.matrixWorld); wf.foam(_p.x, _p.z, R * (0.07 + 0.05 * kv), 1.8, 0.4); if (wf.spray && Math.random() < 0.35 * kv) wf.spray(_p.x, _p.z, R * 0.16, LO ? 1 : 2, 0.2 + 0.25 * kv, fz * sd * 0.5, -fx * sd * 0.5, 0.8); continue; }   /* each shoulder cuts its own wave */ const ox = hx - fx * 0.5 * R + fz * sd * 0.45 * R, oz = hz - fz * 0.5 * R - fx * sd * 0.45 * R; wf.foam(ox, oz, R * (0.14 + 0.12 * kv), 3.5, 0.6); }
       if (!hull && wf.spray && Math.random() < 0.4 * kv) wf.spray(hx, hz, R * 0.22, LO ? 1 : 2, 0.25 + 0.25 * kv, fx * 0.3, fz * 0.3, 0.9); }
     this.burst = false;
   }

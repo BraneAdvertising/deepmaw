@@ -258,7 +258,7 @@ export class Monster {
     let nx = this.x + (this.vx * gait + this.kx) * dt, nz = this.z + (this.vz * gait + this.kz) * dt;
     const turnMax = lerp(7, 1.25, hv) / (1 + 0.012 * Math.max(0, hR - 9));
     if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { this.yaw += clamp(hd * 5 * dt, -turnMax * dt, turnMax * dt); this.anim.turn = damp(this.anim.turn, clamp(hd * 0.8, -1, 1), 6, dt); }
-    else if (spd > 0.5 * Math.max(0.2, skR(R)) && can && this.whirlT <= 0 && !this.breathOn) { const ty = Math.atan2(this.vx, this.vz); const before = this.yaw; this.yaw = dampAngle(this.yaw, ty, 9 / (1 + 0.02 * heavyR(R)), dt); this.anim.turn = damp(this.anim.turn, clamp(angDiff(before, ty) * 0.8, -1, 1), 6, dt); } else this.anim.turn = damp(this.anim.turn, 0, 6, dt);
+    else if (spd > 0.5 * Math.max(0.2, skR(R)) && can && this.whirlT <= 0 && !this.breathOn) { const ty = Math.atan2(this.vx, this.vz); const before = this.yaw; this.yaw = dampAngle(this.yaw, ty, (this.swim && this.swim.on ? 3.2 : 9) / (1 + 0.02 * heavyR(R)), dt);   /* SWIM: a long body swims round in an arc, it does not spin on the spot */  this.anim.turn = damp(this.anim.turn, clamp(angDiff(before, ty) * 0.8, -1, 1), 6, dt); } else this.anim.turn = damp(this.anim.turn, 0, 6, dt);
     if (this.breathOn && this.faceYaw !== undefined) { const d = angDiff(this.yaw, this.faceYaw), mx = lerp(8, 1.7, hv) * dt; this.yaw += clamp(d * (1 - Math.exp(-8 * dt)), -mx, mx); }   /* a titan sweeps its beam slowly */
     // collisions: buildings (small), big entities, other monsters
     const p = { x: nx, z: nz };
