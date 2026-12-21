@@ -573,3 +573,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Beta: 1797865632-d606 (js/swim.js, js/kaijuAnim.js, js/ferrox_jets.js, js/game.js). Main still on round 24; promotion awaits the user.
 - Screenshot review (scratchpad r25anim/v3): surface wakes and tail S-curves read well; FERROX pods read well close up. GORMAUL dived tilts strongly between frames (frames 6-7 near vertical): cause not checked (may be the test's own climb/dive driving pitch in swim.js), not fixed.
 - Open: GORMAUL dived tilt; FERROX at the surface looks blocky from the side; the crash splash hides the float settle; bob subtle at large sizes. Real devices not verified.
+
+## 2026-12-21 Main promotion: sea-life polish + round 25
+- Goal (user, "Yes"): promote everything on the beta to the main game.
+- Checks: full run_all.sh 24/24 PASS on 20073eb's code (entry above); main mode (H_BETA=0) smoke, menu, dive PASS.
+- Published 18 files to main (16 changed: js/abilfx, audio, blackbox, cine, destroy, endings, footfall, game, kaijuAnim, monster, monsterModel, sealife, sealife_models, sndbank, swim, water_fx; 2 new: js/ferrox_jets.js, js/water_spray.js). channel.js and kaiju/assets.json already matched. Main: 1797866237-c3cf. Post-publish sha compare of every served file: no mismatch.
+- Not verified: real devices, frame rates, audio by ear, online diving.
+- Open (carried): GORMAUL dived tilt; FERROX blocky at the surface from the side; tier 2 island shore-skirt lens under water; streaky big splash crowns; mid-distance audio only 3-6 dB down.
