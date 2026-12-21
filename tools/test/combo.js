@@ -29,10 +29,11 @@ const H = require('./h.js');
       g.cine.play({ id: 'test-view', letterbox: false, skippable: false, hideHud: true, shots: [{ dur: 60, occlude: false, cam: { at: [P.x + 20, P.y + 10, P.z], world: true, R: 1, look: [P.x, P.y, P.z], fov: 50 } }] }, { actors: { hero: g.player } });
       run(2); L = edible(P).filter((e) => e.mass >= 0.04 * P.mass && e.alive && !e.abs); for (let i = 0; i < 3 && i < L.length; i++) P.grab(L[i]); run(90);
       out.cine = { c0, c1: C.chain, tm0: +tm0.toFixed(2), tm1: +C.timer.toFixed(2), active: !!g.cine.active, body: document.body.classList.contains('cine') }; g.cine.abort(); run(2);
-      // 4. a large hero: hundreds of tiny swallows do not build it
-      await start(cfg({ startR: 1.1 })); P = g.player; setMass(P, 3000); run(3); const sb = C.bites; L = edible(P).sort((a, b) => a.mass - b.mass).slice(0, 300); let share = 0;
+      // 4. a large hero: hundreds of tiny swallows do not build it. The hero grown 3000x can crush or eat something real in the 3 s before (seen: chain 2, no tiny bite),
+      //    so a chain left from that is ended first and reported as pre.
+      await start(cfg({ startR: 1.1 })); P = g.player; setMass(P, 3000); run(3); const pre = C.chain; if (C.chain > 0) C.breakChain(); const sb = C.bites; L = edible(P).sort((a, b) => a.mass - b.mass).slice(0, 300); let share = 0;
       for (let i = 0; i < L.length; i++) { const e = L[i]; if (!e.alive || e.abs) continue; share += e.mass / P.mass; P.grab(e); if (i % 10 === 9) run(1); }   /* 300 eats in ~1 s */
-      out.tiny = { n: L.length, share: +share.toExponential(2), bites: C.bites - sb, chain: C.chain, R: +P.R.toFixed(1) };
+      out.tiny = { n: L.length, share: +share.toExponential(2), bites: C.bites - sb, chain: C.chain, pre, R: +P.R.toFixed(1) };
       // 5. a swallowed rival: FRENZY.rival bites at once
       await start(cfg({ startR: 3, rivals: [{ pal: 'ferrox', diff: 'easy', size: 0.5 }] })); P = g.player; const rv = g.monsters.find((m) => m !== P); const b0 = C.bites; g.swallow(P, rv); out.rival = { bites: C.bites - b0, want: CB.FRENZY.rival, mult: C.mult }; run(60);
       // 6. AI-driven hero (CPU brain on the player) at a few sizes: what the frenzy reaches through the real eat paths, building bites included.
