@@ -5,6 +5,7 @@
 //   footsteps (recorded layer, shared rumble bed) -> stepIn -> step duck -> sfxBus                             |
 //   voice sub layer (gain) -------------------> subBus -> harmonics -> low-pass -> sub limiter -> subOut ------+-> impact duck -> voice duck -+
 //   voice sends -> short room / long dark hall (convolvers) -> glue compressor                                                             |
+//   a placed sound away from the hero (route): the same three chains again (farBus / farStep / farSub), fed 1 / FAR_T louder, trimmed by FAR_T -> fxOut / subOut
 //   blasts, the charge, the great beam (bigSmp) -> bigBus ---------------------------------------------------------------------------------+-> mix -> limiter -> safety clip -> master -> speakers
 //   recorded score, stingers, title music -> musOut -> impact duck -> voice duck ----------------------------------------------------------+
 //   voice lines, flat stings (UI), the spotted stings -> voxBus -----------------------------------------------------------------------------+
@@ -18,8 +19,8 @@
 // in units of the listener's yardstick L = the chase camera's arm (>= 5 hero radii), so it reads the same at every tier, from 2 m to thousands of km.
 // u = distance / (L * carry), carry = a little of the cue's own reach (reach^0.12: a roar carries only a bit further than a footstep) and the sqrt of the source's size against the hero's.
 // Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.5 with an air loss that grows with distance (the law: -8 dB at 2 L,
-// -21 at 5 L, -33 at 10 L; at the speakers, after the mix bus's compressors, a whole fight measures about -3..-4 / -12..-16 / -23..-27, one sound alone about
-// -5..-7 / -17..-21 / -28..-32, tools/test/audio_distance.js); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
+// -21 at 5 L, -33 at 10 L; at the speakers, after the mix bus's compressors, a whole fight measures about -7 / -14..-16 / -23..-27, one sound alone about
+// -8 / -17..-21 / -28..-32, tools/test/audio_distance.js; the 2 L figure is the far path's, see FAR PATH below); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
 // Huge events (reach >= 4: the atomic blasts, the charge, the great beam, the air raid) keep a longer law: 10 dB per doubling, u = distance / (L * reach^0.35), cut at u = 30.
 // Low-pass from 20 kHz down to ~300 Hz far away (far fights are dull), stereo pan, more hall, and an arrival delay of up to 0.45 s for far events.
 // Held sounds (a monster's Heat Ray, its atomic charge) follow their monster every frame (follow). Sounds with no position (the interface, the hero's milestones,
@@ -32,6 +33,12 @@ import { LOOPS } from './audioloops.js';
 import { stepSnd } from './footfall.js';   /* monster footsteps: deeper, longer and heavier up the whole size ladder */
 const SFX_LV = 0.36, SUB_LV = 0.52, MUS_LV = 0.11, STING_LV = 0.5, BIG_LV = 0.42;   // mix: effects, sub-bass, the looping score, a one-off stinger, the blast recordings (bigBus)
 const FX_OUT = 0.62, SUB_OUT = 0.5, MIX_LV = 1;   // headroom: the effects and the sub bus sit ~4 dB under the limiter, so that a busy normal fight rarely touches it (it used to work 3-5 dB on every big footstep)
+// FAR PATH (route): the glue compressor and the sub limiter press a loud fight next to the hero down 4-8 dB, and their make-up gain lifts every quiet sound: a fight 2 L
+// away used to read only 3-4 dB under the same fight at 1 L. A placed sound away from the hero goes through a copy of the same chain (saturation, low shelf, glue compressor;
+// sub: saturation, filters, limiter) that hears it FAR_T times louder, so a fight 2 L away is compressed there as a fight 1 L away is on the main chain, and is then
+// trimmed by FAR_T: the drop from 1 to 2 L is the distance law's, not 3-4 dB less. Farther out the copy compresses less and gives back as the main chain did before.
+// Crossfade by distance from u = FAR_U0 (all main: the hero and what touches it) to FAR_U1 (all far).
+const FAR_U0 = 1.25, FAR_U1 = 1.9, FAR_T = 0.36;
 // voice priority (x the voice's level at the listener = its score in the budget). >= 50: never stolen (the interface, the hero's own milestones).
 const PRI = { ui: 50, unlock: 50, tier: 50, win: 50, lose: 50, quake: 8, roar: 7, down: 7, collapse: 6, explode: 6, swallow: 6, breath_on: 6, hurt: 5, boom: 5, bigsplash: 5, getup: 4, thud: 4, hit: 4, impact: 4, rumble: 4, chomp: 4, whirl: 4,
   dash: 3.5, jump: 3.5, topple: 3, crumble: 3, groan: 3, shell: 3, missile: 3, splash: 3, bite: 3, gulp: 3, breath_off: 3, step: 2.5, shatter: 2.5, metal: 2.5, debris: 2, glass: 2, crunch: 2, wade: 2, ext: 2, fire: 1.5, alarm: 1.5, crowd: 1.5, zap: 1.2, sizzle: 1, pop: 1, pinch: 1,
@@ -135,7 +142,7 @@ export class GameAudio {
       this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -17; this.comp.knee.value = 14; this.comp.ratio.value = 3.2; this.comp.attack.value = 0.012; this.comp.release.value = 0.24; this.comp.connect(this.fxOut);
       // ---- sfx bus: saturation for weight, low shelf for body ----
       this.shelf = c.createBiquadFilter(); this.shelf.type = 'lowshelf'; this.shelf.frequency.value = 130; this.shelf.gain.value = 4; this.shelf.connect(this.comp);
-      this.sat = shaper(c, (x) => Math.tanh(1.3 * x) / Math.tanh(1.3)); this.sat.connect(this.shelf);
+      const satF = (x) => Math.tanh(1.3 * x) / Math.tanh(1.3); this.sat = shaper(c, satF); this.sat.connect(this.shelf);
       this.sfxBus = c.createGain(); this.sfxBus.gain.value = SFX_LV; this.sfxBus.connect(this.sat);
       this.stepDk = c.createGain(); this.stepDk.gain.value = 1; this.stepDk.connect(this.sfxBus); this.stepIn = c.createGain(); this.stepIn.gain.value = 1; this.stepIn.connect(this.stepDk);   /* footsteps: their own duck (they step back first under a blast) */
       // ---- sub bus: asymmetric saturation adds 2nd / 3rd harmonics (so 35 Hz still reads on small speakers), own limiter, skips the glue compressor ----
@@ -143,10 +150,20 @@ export class GameAudio {
       this.subOut = c.createGain(); this.subOut.gain.value = (lite ? 0.8 : 1) * SUB_OUT; this.subLim.connect(this.subOut); this.subOut.connect(this.fxDk);
       const slp = c.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 380; slp.Q.value = 0.5; slp.connect(this.subLim);
       const shp = c.createBiquadFilter(); shp.type = 'highpass'; shp.frequency.value = 20; shp.Q.value = 0.5; shp.connect(slp);
-      this.subSat = shaper(c, (x) => { const y = x + 0.45 * x * x; return Math.tanh(1.7 * y) / Math.tanh(1.7); }); this.subSat.connect(shp);
+      const subSatF = (x) => { const y = x + 0.45 * x * x; return Math.tanh(1.7 * y) / Math.tanh(1.7); }; this.subSat = shaper(c, subSatF); this.subSat.connect(shp);
       this.subBus = c.createGain(); this.subBus.gain.value = SUB_LV; this.subBus.connect(this.subSat);
       // sub harmonics: the same sub signal driven hard and band-limited to 170 Hz - 1.3 kHz. A phone speaker cannot play 40 Hz, but it plays this, and the ear fills in the fundamental
-      { const hx = shaper(c, (x) => Math.tanh(5 * x + 2.2 * x * x)), hh = c.createBiquadFilter(), hl = c.createBiquadFilter(); this.subHarm = c.createGain(); hh.type = 'highpass'; hh.frequency.value = 170; hh.Q.value = 0.6; hl.type = 'lowpass'; hl.frequency.value = 1300; hl.Q.value = 0.5; this.subHarm.gain.value = 0.2; this.subBus.connect(hx); hx.connect(hh); hh.connect(hl); hl.connect(this.subHarm); this.subHarm.connect(this.comp); }
+      const subHarmOf = (from, to) => { const hx = shaper(c, (x) => Math.tanh(5 * x + 2.2 * x * x)), hh = c.createBiquadFilter(), hl = c.createBiquadFilter(), hg = c.createGain(); hh.type = 'highpass'; hh.frequency.value = 170; hh.Q.value = 0.6; hl.type = 'lowpass'; hl.frequency.value = 1300; hl.Q.value = 0.5; hg.gain.value = 0.2; from.connect(hx); hx.connect(hh); hh.connect(hl); hl.connect(hg); hg.connect(to); return hg; }; this.subHarm = subHarmOf(this.subBus, this.comp);
+      // ---- far path (route): the same chain again, fed FAR_T times louder and trimmed by FAR_T after its compressors ----
+      { const F = this.farFx = {}, trim = (to) => { const n = c.createGain(); n.gain.value = FAR_T; n.connect(to); return n; };
+        F.comp = c.createDynamicsCompressor(); for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release']) F.comp[k].value = this.comp[k].value; F.comp.connect(trim(this.fxOut));
+        F.shelf = c.createBiquadFilter(); F.shelf.type = 'lowshelf'; F.shelf.frequency.value = 130; F.shelf.gain.value = 4; F.shelf.connect(F.comp); F.sat = shaper(c, satF); F.sat.connect(F.shelf);
+        this.farBus = c.createGain(); this.farBus.gain.value = SFX_LV / FAR_T; this.farBus.connect(F.sat);
+        this.farStepDk = c.createGain(); this.farStepDk.gain.value = 1; this.farStepDk.connect(this.farBus); this.farStep = c.createGain(); this.farStep.gain.value = 1; this.farStep.connect(this.farStepDk);
+        F.lim = c.createDynamicsCompressor(); for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release']) F.lim[k].value = this.subLim[k].value; F.lim.connect(trim(this.subOut));
+        const lp = c.createBiquadFilter(), hp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 0.5; lp.connect(F.lim); hp.type = 'highpass'; hp.frequency.value = 20; hp.Q.value = 0.5; hp.connect(lp);
+        F.subSat = shaper(c, subSatF); F.subSat.connect(hp); this.farSub = c.createGain(); this.farSub.gain.value = SUB_LV / FAR_T; this.farSub.connect(F.subSat); subHarmOf(this.farSub, F.comp);
+        this.farOf = new Map([[this.sfxBus, this.farBus], [this.stepIn, this.farStep], [this.subBus, this.farSub]]); }
       // ---- music bus with ducking ----
       this.duckG = c.createGain(); this.duckG.gain.value = 1; this.duckG.connect(this.comp);
       this.musBus = c.createGain(); this.musBus.gain.value = 0.26; this.musBus.connect(this.duckG);
@@ -175,12 +192,12 @@ export class GameAudio {
   }
   /** one-shot sample: distance-attenuated, optional slice (off, dur) with a fade out. Returns { s, g } or null. */
   sample(name, x, z, vol = 1, rate = 1, off = 0, dur = 0, carry = 0, held = false) {   /* carry: the recording's reach (DISTANCE: 1 a footstep, 2-3 a roar or a collapse); 0 = that of the cue it plays for. held: a sound that follows its source (see follow) */
-    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted) return null; const q = this._pname && (K[this._pname] || CUES[this._pname]), A = this.att(x, z, carry || (q ? q[2] : 1)), fc = A.fc, pan = A.pan, dl = A.dl, g0 = A.g; const v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null && vol > 0.012) this.stats.culled++; return null; }
+    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted) return null; const q = this._pname && (K[this._pname] || CUES[this._pname]), A = this.att(x, z, carry || (q ? q[2] : 1)), fc = A.fc, pan = A.pan, dl = A.dl, g0 = A.g, u0 = A.u; const v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null && vol > 0.012) this.stats.culled++; return null; }
     const nm = this._pname || name, r = this.vBegin(nm, PRI[nm] || 3, v, dl + (dur > 0 ? dur : Math.min(6, b.duration / Math.max(0.3, rate)))); if (!r) return null;   /* VOICE BUDGET: a recording is a voice like any other */
     try {
       const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + dl, N = [g]; s.buffer = b; s.playbackRate.value = fin(rate, 1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04);
       if (dur > 0) { g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
-      s.connect(g); const node = this.dChain(g, fc, pan, N, held); node.connect(this.sfxBus); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return held ? this.heldOf({ s, g, v }, N, g0) : { s, g, v };
+      s.connect(g); const node = this.dChain(g, fc, pan, N, held); this.route(node, u0, this.sfxBus, N, held); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return held ? this.heldOf({ s, g, v }, N, g0) : { s, g, v };
     } finally { this.vClose(r); }
   }
   /** DISTANCE: after a voice's gain, the distance low-pass and the pan (only when they do something); returns the node to connect onward */
@@ -189,16 +206,27 @@ export class GameAudio {
     if (held || fc < 15000) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fc; lp.Q.value = 0.5; node.connect(lp); node = lp; N.push(lp); N.lp = lp; }
     if ((held || Math.abs(pan) > 0.04) && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; node.connect(p); node = p; N.push(p); N.pn = p; } return node;
   }
+  /** FAR PATH: share of a sound at distance u (yardsticks) that takes the far path */
+  fwt(u) { return smooth((fin(u, 0) - FAR_U0) / (FAR_U1 - FAR_U0)); }
+  /** FAR PATH: connect a placed sound's last node to its bus (sfxBus, stepIn, subBus) or to that bus's far path, by distance; in the crossfade both, through two gains
+   *  (1 - w, w: the two paths carry the same signal, so the level is continuous as a sound crosses over). held: always both, so that follow() can move it. Other buses: as given. */
+  route(node, u, bus, N, held = false) {
+    const far = this.farOf && this.farOf.get(bus), w = far ? this.fwt(u) : 0; if (!far || (!held && w <= 0)) { node.connect(bus); return; } if (!held && w >= 1) { node.connect(far); return; }
+    const c = this.ctx, a = c.createGain(), b = c.createGain(); a.gain.value = 1 - w; b.gain.value = w; node.connect(a); node.connect(b); a.connect(bus); b.connect(far); if (N) { N.push(a, b); N.fa = a; N.fb = b; }
+  }
+  /** the effects buses and their levels (pause, hush, stinger duck) */
+  busLv() { return [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV], [this.farBus, SFX_LV / FAR_T], [this.farSub, SUB_LV / FAR_T]]; }
   /** LOOPS: the handle of a held sound: its distance nodes and the level it started at (follow() sets the distance gain to now / start) */
-  heldOf(h, N, g0) { h.dg = N.dg; h.lp = N.lp || null; h.pn = N.pn || null; h.g0 = g0; h.done = false; try { h.s.addEventListener('ended', () => { h.done = true; }); } catch (e) { /* old engine */ } return h; }
+  heldOf(h, N, g0) { h.dg = N.dg; h.lp = N.lp || null; h.pn = N.pn || null; h.fa = N.fa || null; h.fb = N.fb || null; h.g0 = g0; h.done = false; try { h.s.addEventListener('ended', () => { h.done = true; }); } catch (e) { /* old engine */ } return h; }
   /** LOOPS: once a frame (from ambient): every held sound that belongs to a monster (the Heat Ray, the atomic charge and its layers) follows it. Level, low-pass and pan are set again
    *  from where the monster is now and where the listener is now; a monster that died, went down or lost its beam / charge without saying so is faded out (0.16 s). */
   follow() {
     const c = this.ctx; if (!c) return 0; const t = c.currentTime; let n = 0;
     const move = (m, h) => { if (!h || h.done || !h.dg) return; this._rs = m.R > 0 ? m.R : 0; const A = this.att(m.x, m.z, h.cy || 2), r = h.g0 > 0 ? A.g / h.g0 : 0; this._rs = 0;
-      try { h.dg.gain.setTargetAtTime(fin(Math.min(r, 400), 0), t, 0.05); if (h.lp) h.lp.frequency.setTargetAtTime(A.fc, t, 0.05); if (h.pn) h.pn.pan.setTargetAtTime(A.pan, t, 0.05); n++; } catch (e) { /* ended */ } };
+      try { h.dg.gain.setTargetAtTime(fin(Math.min(r, 400), 0), t, 0.05); if (h.lp) h.lp.frequency.setTargetAtTime(A.fc, t, 0.05); if (h.pn) h.pn.pan.setTargetAtTime(A.pan, t, 0.05); if (h.fa) { const w = this.fwt(A.u); h.fa.gain.setTargetAtTime(1 - w, t, 0.05); h.fb.gain.setTargetAtTime(w, t, 0.05); } n++; } catch (e) { /* ended */ } };
     if (this.beamS) for (const [m, h] of [...this.beamS]) { if (!m || typeof m !== 'object') continue; if (h.done) { this.beamS.delete(m); continue; } if (m.alive === false || m.breathOn === false) { this.beamSnd(m, false); continue; } move(m, h); move(m, h.ini); }
     if (this.chgS) for (const [m, h] of [...this.chgS]) { if (!m || typeof m !== 'object') continue; if (h.done && !(h.lay || []).some((o) => !o.done)) { this.chgS.delete(m); continue; } if (m.alive === false || !(m.nukeT > 0)) { this.nukeCharge(m, false); continue; } move(m, h); for (const o of h.lay || []) move(m, o); }
+    if (this.airH) this.airSet();   /* the air-raid siren: its tower stays, the listener moves */
     return n;
   }
   /** LOOPS: the held sounds end with the game (a new match, the title screen) */
@@ -238,14 +266,14 @@ export class GameAudio {
     if (!n) return; if (t < (this.hushEnd || 0)) this.hushEnd = t;   /* the skipped scene's hush ends with it (sfxLevel below would otherwise put it back) */
     if (sting) { this.duckEnd = t; this.stingEnd = t; if (this.trkBus) { const G = this.trkBus.gain; G.cancelScheduledValues(t); G.setTargetAtTime(1, t + 0.1, 0.8); } }   /* a stinger that was cut gives the score back */
     const p = this.sfxPaused ? 0 : t < (this.duckEnd || 0) ? 0.35 : 1;
-    for (const [b, lv] of [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV]]) { if (!b) continue; const G = b.gain; try { G.cancelScheduledValues(t); G.setValueAtTime(G.value, t); G.linearRampToValueAtTime(0, t + 0.05); G.setTargetAtTime(lv * p, t + 0.09, 0.04); } catch (e) { /* keep playing */ } }
+    for (const [b, lv] of this.busLv()) { if (!b) continue; const G = b.gain; try { G.cancelScheduledValues(t); G.setValueAtTime(G.value, t); G.linearRampToValueAtTime(0, t + 0.05); G.setTargetAtTime(lv * p, t + 0.09, 0.04); } catch (e) { /* keep playing */ } }
     setTimeout(() => { try { this.sfxLevel(this.sfxPaused); } catch (e) { /* gone */ } }, 260);
     return n;
   }
   hush(pre, hold) {
     const c = this.ctx; if (!c) return; const t = c.currentTime, back = t + pre + hold, duck = this.duckEnd || 0, inDuck = back < duck, p = this.sfxPaused ? 0 : inDuck ? 0.35 : 1; this.hushEnd = back;
     const cut = (G, lv, tc) => { G.cancelScheduledValues(t); G.setValueAtTime(G.value, t); G.linearRampToValueAtTime(0, t + 0.05); G.setTargetAtTime(lv, back, tc); };
-    for (const [b, lv] of [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV]]) { if (!b) continue; cut(b.gain, lv * p, 0.7); if (inDuck && !this.sfxPaused) b.gain.setTargetAtTime(lv, duck, 0.9); }
+    for (const [b, lv] of this.busLv()) { if (!b) continue; cut(b.gain, lv * p, 0.7); if (inDuck && !this.sfxPaused) b.gain.setTargetAtTime(lv, duck, 0.9); }
     if (this.trkBus) { cut(this.trkBus.gain, inDuck ? 0 : 1, 0.9); if (inDuck) this.trkBus.gain.setTargetAtTime(1, duck, 1.5); }
     if (this.musBus) cut(this.musBus.gain, 0.26, 0.9);
     if (this.stingG && t < this.stingEnd) { cut(this.stingG.gain, STING_LV, 0.6); if (this.stingEnd - 2 > back) this.stingG.gain.setTargetAtTime(0, this.stingEnd - 2, 0.6); }   /* a stinger still playing goes silent too */
@@ -253,12 +281,15 @@ export class GameAudio {
   nukeLaser(x, z) { return this.bigSmp('nuke_laser', x, z, 1); }
   /** the blast: both recorded layers at once. Returns false when the files are not there (the caller falls back to the synth). */
   nukeBoom(x, z, rad) { if (!this.smp || !this.smp.nuke_ex1) return false; const a = this.bigSmp('nuke_ex1', x, z, 1); this.bigSmp('nuke_ex2', x, z, 0.9); if (a) this.impactDuck(Math.min(1, a.v), 1.3); return true; }   /* the rest of the mix steps back under the blast */
-  /** the city's air-raid siren: ONE looped source at (x, z) (its radio tower). on = false (tower eaten / no alarm yet) fades it out. */
+  /** the city's air-raid siren: ONE looped source at (x, z) (its radio tower). on = false (tower eaten / no alarm yet) fades it out. Level, low-pass and pan follow the listener every frame (airSet from follow). */
   airraid(on, x, z) {
     const c = this.ctx, S = this.smp; if (!c || !S || !S.airraid) return;
-    if (!this.airL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.airraid; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.airL = g; if (this.regLoop) this.regLoop('airraid', s, g, { lease: 2.5, onStop: () => { if (this.airL === g) this.airL = null; } }); }
-    if (this.touchLoop) this.touchLoop('airraid'); const v = on && !this.muted ? 0.34 * this.att(x, z, 4).g : 0;   /* DISTANCE: a city-wide siren carries far, but not for ever */ this.airL.gain.setTargetAtTime(v, c.currentTime, 0.5);
+    if (!this.airL) { const s = c.createBufferSource(), g = c.createGain(), N = [g]; s.buffer = S.airraid; s.loop = true; g.gain.value = 0; s.connect(g); this.dChain(g, 20000, 0, N, true).connect(this.sfxBus); s.start(); this.airL = g; this.airH = { lp: N.lp, pn: N.pn || null, on: false, x, z };
+      if (this.regLoop) this.regLoop('airraid', s, g, { lease: 2.5, nodes: N, onStop: () => { if (this.airL === g) { this.airL = null; this.airH = null; } } }); }
+    if (this.touchLoop) this.touchLoop('airraid'); const H = this.airH; if (H) { H.on = !!on && !this.muted; H.x = x; H.z = z; } this.airSet();
   }
+  /** LOOPS: the siren from where its tower is and where the listener is now (DISTANCE: a city-wide siren carries far, but not for ever) */
+  airSet() { const H = this.airH, c = this.ctx; if (!H || !c || !this.airL) return; const t = c.currentTime, A = this.att(H.x, H.z, 4); try { this.airL.gain.setTargetAtTime(H.on ? 0.34 * A.g : 0, t, 0.5); if (H.lp) H.lp.frequency.setTargetAtTime(A.fc, t, 0.05); if (H.pn) H.pn.pan.setTargetAtTime(A.pan, t, 0.05); } catch (e) { /* closed */ } }
   /** hero ambience, once a frame: swimming loop while it moves through water, a passive growl now and then */
   ambient(P, dt) {
     if (this.follow) this.follow();   /* LOOPS: the Heat Ray and the charge follow their monsters */
@@ -294,7 +325,7 @@ export class GameAudio {
   sfxLevel(paused) {
     const c = this.ctx; if (!c || !this.sfxBus) return; const t = c.currentTime, end = this.duckEnd || 0, hb = this.hushEnd || 0, hush = !paused && t < hb, d = paused || hush ? 0 : t < end ? 0.35 : 1; this.sfxPaused = !!paused;
     /* inside a hush (the charged breath): silent now, back when the hush ends. This used to return without scheduling anything: a pause had by then cancelled the hush's own way back, and the effects stayed silent until the next pause */
-    for (const [b, lv] of [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV]]) { if (!b) continue; b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(lv * d, t, paused || hush ? 0.04 : 0.25); if (hush) b.gain.setTargetAtTime(lv * (hb < end ? 0.35 : 1), hb, 0.7); if (!paused && Math.max(t, hb) < end) b.gain.setTargetAtTime(lv, end, 0.9); }
+    for (const [b, lv] of this.busLv()) { if (!b) continue; b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(lv * d, t, paused || hush ? 0.04 : 0.25); if (hush) b.gain.setTargetAtTime(lv * (hb < end ? 0.35 : 1), hb, 0.7); if (!paused && Math.max(t, hb) < end) b.gain.setTargetAtTime(lv, end, 0.9); }
   }
   /** a game begins, or a session is rebuilt (Game.resetSession: Restart / Quit in the pause menu, the title screen): the effects are back at their level. Those routes clear Game.paused without Game.setPaused(false),
    *  so the pause's silence (sfxPaused, both buses at 0) used to stay for the whole next game, until a pause and a resume. A hush left over from the old game ends here too. */
@@ -368,7 +399,7 @@ export class GameAudio {
   /** an atomic blast (a = its level at the listener, 0..1): the effects, the sub, the score and above all the footsteps step back for `hold` s, so the blast reads without pushing the limiter */
   impactDuck(a, hold = 1.2) {
     const c = this.ctx; if (!c || !this.fxDk) return; const t = c.currentTime; a = clamp(fin(a, 0), 0, 1); if (a < 0.05) return;
-    for (const [n, k] of [[this.fxDk, 0.5], [this.stepDk, 0.7], [this.musDk, 0.6]]) { const p = n.gain, lv = 1 - k * a; try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.setTargetAtTime(Math.min(p.value, lv), t, 0.02); p.setTargetAtTime(1, t + hold, 0.6); } catch (e) { /* keep playing */ } }
+    for (const [n, k] of [[this.fxDk, 0.5], [this.stepDk, 0.7], [this.farStepDk, 0.7], [this.musDk, 0.6]]) { const p = n.gain, lv = 1 - k * a; try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.setTargetAtTime(Math.min(p.value, lv), t, 0.02); p.setTargetAtTime(1, t + hold, 0.6); } catch (e) { /* keep playing */ } }
   }
   /** a voice line is being said (vo.js): the score and the effects step back while it lasts */
   voDuck(on) { const c = this.ctx; if (!c || !this.fxDkV) return; const t = c.currentTime; try { this.fxDkV.gain.setTargetAtTime(on ? 0.7 : 1, t, on ? 0.12 : 0.5); this.musDkV.gain.setTargetAtTime(on ? 0.5 : 1, t, on ? 0.12 : 0.5); } catch (e) { /* closed */ } }
@@ -385,11 +416,11 @@ export class GameAudio {
   /** level of a voice at the listener (the same law as vchain) */
   dGain(x, z, vol, scale = 1) { vol = fin(vol, 0); if (x === undefined || x === null) return vol; return fin(vol * this.att(x, z, scale).g, 0); }
   vchain(x, z, vol, scale = 1, wet = 1, B = 0, bus = null) {
-    const c = this.ctx; vol = fin(vol, 0); B = clamp(fin(B, 0), 0, 1); const A = this.att(x, z, scale), g = vol * A.g, gs = vol * A.gs, dn = A.u / 1.2, dl = A.dl; if (x !== undefined && x !== null && !(g >= 0.01)) return null;   /* DISTANCE: one law (att) */
+    const c = this.ctx; vol = fin(vol, 0); B = clamp(fin(B, 0), 0, 1); const A = this.att(x, z, scale), g = vol * A.g, gs = vol * A.gs, dn = A.u / 1.2, dl = A.dl, u = A.u; if (x !== undefined && x !== null && !(g >= 0.01)) return null;   /* DISTANCE: one law (att) */
     const m = c.createGain(); m.gain.value = Math.min(4, g); const N = [m], node = this.dChain(m, A.fc, A.pan, N);
-    node.connect(bus || this.sfxBus);
+    this.route(node, u, bus || this.sfxBus, N);   /* FAR PATH */
     if (wet) { const far = 0.25 * clamp((dn - 1) / 4, 0, 1), hall = wet === 2 && this.verbL, dst = hall ? this.verbL : this.verbS; if (dst) { const sg = c.createGain(); sg.gain.value = hall ? 0.1 + 0.5 * B + far : 0.16 + far; node.connect(sg); sg.connect(dst); N.push(sg); } }
-    return { m, s: null, gs: Math.min(4, gs), B, dn, dl, nodes: N, rec: null, rich: !this.lite && this.voices < this.cap * 0.6 };
+    return { m, s: null, gs: Math.min(4, gs), B, dn, dl, u, nodes: N, rec: null, rich: !this.lite && this.voices < this.cap * 0.6 };
   }
   /** the voice's sub-bass layer (made on demand). At most subCap of them at once (stepSubCap for footsteps): a weaker holder loses its sub layer (a 40 ms fade), or this voice gets none */
   subOf(v) {
@@ -401,7 +432,7 @@ export class GameAudio {
       }
       r.sub = true;
     }
-    v.s = this.ctx.createGain(); v.s.gain.value = v.gs; v.s.connect(this.subBus); if (r) { r.sg = v.s; r.fade.push(v.s.gain); (r.nodes || (r.nodes = [])).push(v.s); } return v.s;
+    v.s = this.ctx.createGain(); v.s.gain.value = v.gs; const X = [v.s]; this.route(v.s, v.u, this.subBus, X); if (r) { r.sg = v.s; r.fade.push(v.s.gain); (r.nodes || (r.nodes = [])).push(...X); } else if (v.nodes) v.nodes.push(...X); return v.s;
   }
   out(x, z, vol, scale = 1) { const v = this.voice(x, z, vol, scale, 1, 0); return v ? v.m : null; } // legacy: plain gain node routed through the spatial chain (crowd cues)
   env(t, dur, g, att = 0.005, hold = 0, g1 = 0) { // linear attack -> optional hold -> exponential decay
