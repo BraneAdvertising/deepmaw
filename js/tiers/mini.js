@@ -76,6 +76,8 @@ export function miniMats(glow = 0) {
   };
   // everything that stands on a sea world's map can be drawn on the globe (bend.js)
   for (const k of ['bld', 'ground', 'land', 'terrain', 'prop']) bendable(M[k]);
+  // phones: the buildings' shadows come from their boxes (bldSh, the far look's geometry drawn into the shadow map only): the prop material's program, writing no colour or depth
+  if (LO) M.shade = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6, colorWrite: false, depthWrite: false }));
   return M;
 }
 
@@ -189,7 +191,7 @@ export function* islandMeshGen(isl, mats, o = {}) {
     for (const d of parts) { P.set(d.P, v * 3); Nn.set(d.N, v * 3); U.set(d.U, v * 2); C.set(d.C, v * 3); for (let t = 0; t < d.I.length; t++) I[q + t] = d.I[t] + v; v += d.vc; q += d.I.length; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 60, 0), E * 1.45);
-    isl.bld = new THREE.Mesh(g, mats.bld); isl.bld.castShadow = true; isl.bld.receiveShadow = true; grp.add(isl.bld); isl.tris = ni / 3;
+    isl.bld = new THREE.Mesh(g, mats.bld); isl.bld.castShadow = !mats.shade; isl.bld.receiveShadow = true; grp.add(isl.bld); isl.tris = ni / 3;
     addBoxLod(isl, mats);
   }
   yield;
@@ -206,7 +208,7 @@ function addDecor(isl, mats, by) {
     const K = KINDS[k], list = by[k]; if (!K || !K.geo || !list.length) continue;
     const im = new THREE.InstancedMesh(K.geo, mats.prop, list.length);
     for (let i = 0; i < list.length; i++) { const s = list[i], sc = s.s ?? 1; _e.set(0, (s.yaw ?? 0) + (K.yawOff || 0), 0); _q.setFromEuler(_e); _m.compose(_p.set(s.x, s.y, s.z), _q, _s.set(sc, sc, sc)); im.setMatrixAt(i, _m); }
-    im.instanceMatrix.needsUpdate = true; im.castShadow = K.size >= 6; im.receiveShadow = true; im.frustumCulled = false; isl.group.add(im); isl.decor.push(im);
+    im.instanceMatrix.needsUpdate = true; im.castShadow = K.size >= 6 && !LO; im.receiveShadow = true; im.frustumCulled = LO; if (LO) im.computeBoundingSphere(); isl.group.add(im); isl.decor.push(im);   /* phones: no tree shadows (as the city's own trees on a phone, js/game.js entShadow), and culled by its bounds in the main and the shadow pass */
   }
 }
 /** an island without a street grid: trees by height band */
@@ -251,6 +253,7 @@ export function boxGeo(blds) {
 }
 export function addBoxLod(isl, mats) {
   if (!isl.blds || !isl.blds.length || isl.bldLo) return; const m = (isl.bldLo = new THREE.Mesh(boxGeo(isl.blds), mats.prop)); m.castShadow = true; m.receiveShadow = true; m.visible = false; m.frustumCulled = false; isl.group.add(m);
+  if (mats.shade) { const s = (isl.bldSh = new THREE.Mesh(m.geometry, mats.shade)); s.castShadow = true; s.visible = false; s.frustumCulled = false; s.renderOrder = -1; isl.group.add(s); }   /* phones: the shells' shadow, while the shells are shown (IslesWorld.lodIsle) */
 }
 function eatBox(isl, i) {
   const m = isl.bldLo; if (!m || isl.clone || isl.disposed) return; const a = m.geometry.attributes.position, P = a.array, b = isl.blds[i];
@@ -343,14 +346,18 @@ export function homeIsland(world, city) {
  */
 export function retainCity(game, isl, world, city, ents, minSize = 3) {
   const g = isl.group, det = (isl.detail = new THREE.Group()), take = (o, d) => { if (o.parent) o.parent.remove(o); (d ? det : g).add(o); }; g.add(det);
-  if (world.lodOn && world.setTerrainLod) world.setTerrainLod(false);
+  if (world.lodOn && world.setTerrainLod && !LO) world.setTerrainLod(false);   /* phones keep the terrain tiles' LOD as it stands at the swap (the camera is far above the ground from now on) */
   for (const m of world.terrainMeshes || []) take(m);
   if (city.groundMesh) take(city.groundMesh);
-  for (const b of city.buildings) for (const m of b.meshes) if (m) { if (b.count > 0 && m.visible) take(m, true); }
+  for (const b of city.buildings) for (const m of b.meshes) if (m) { if (b.count > 0 && m.visible) { take(m, true); if (isl.bldSh) m.castShadow = false; } }
+  // phones: the entities were culled by their size on screen before the swap (js/entities.js cull, game.entPx); a kind too small to pass that test even straight under
+  // the camera was not drawn, so it is not kept either (the picture does not change at the swap, and the city's thousands of cars and lamps are not drawn from now on)
+  if (LO && ents && ents.view && game && game.camera && game.entPx > 0 && game.H > 0) { const c = game.camera, f = (game.H * 0.5) / Math.tan((c.fov * Math.PI) / 360); minSize = Math.max(minSize, (game.entPx * 0.8 * Math.max(0, c.position.y)) / f); isl.keptMin = minSize; }   /* 0.8 h: the nearest view depth of the ground (>= h cos(fov / 2)) */
   let kept = 0;
   for (const k of KIND_LIST) {
-    const b = k.batch; if (!b) continue; if (k.tier || !b.list.length || k.size < minSize || k.furn || k.group === 'person' || k.name === 'rubble' || FLY[k.ai]) continue;
+    const b = k.batch; if (!b) continue; if (k.tier || !b.list.length || k.size < minSize || k.furn || k.group === 'person' || k.name === 'rubble' || FLY[k.ai] || (LO && k.sea)) continue;   /* phones: the sea life is not frozen into the island (the next sea has its own) */
     const m = b.mesh; m.count = b.list.length; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.frustumCulled = false; m.visible = true; take(m, true); kept++;
+    if (ents && ents.view && ents.entShadow === false) m.castShadow = false;   /* the batch casts as its view set did before the swap (phones: entities cast no shadow) */
     if (b.view) { if (b.view.parent) b.view.parent.remove(b.view); b.view.dispose(); b.view = null; }
     k.batch = null;   // the old Entities must not dispose it
   }

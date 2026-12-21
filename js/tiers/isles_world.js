@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TierWorld } from '../tierworld.js';
 import { ISL_MAX } from '../world.js';
 import { LAYER, killIsland } from './mini.js';
+import { LO } from '../model_fx.js';
 import { bathyGen, bathyAt, bathyRedo } from './bathy.js';   /* ---- DEEP SEA ---- */
 
 export class IslesWorld extends TierWorld {
@@ -102,14 +103,15 @@ export class IslesWorld extends TierWorld {
     const arm = 4 * R;
     for (const o of this.isles) {
       if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = !o.hold && d - o.rad * 0.3 < fogFar; if (!o.group.visible) continue;   /* hold: see seas.js HOLD */
-      if (o.bldLo || o.detail) this.lodIsle(o, Math.max(0, d) + arm);
+      if (o.bldLo || o.detail || (LO && o.decor)) this.lodIsle(o, Math.max(0, d) + arm);   /* phones: an island without a city drops its trees with the same distance as a city does (they are under a pixel by then) */
       if (o.kids) for (const t of o.kids) if (!t.dead) this.lodIsle(t, Math.max(0, Math.hypot(t.wx - px, t.wz - pz) - t.rad) + arm);
     }
   }
   /** a city by its size on screen: 0 the real thing (full shells, trees, the retained city's own meshes), 1 one box per building, 2 only its ground */
   lodIsle(o, d) {
     if (o.home && !o.detail) return;   // the island the hero still lives on (its real meshes arrive at the swap)
-    const l = d < 14 * o.rad ? 0 : d < 240 * o.rad ? 1 : 2; if (o.lod === l) return; o.lod = l;
+    const l = d < (LO ? 6 : 14) * o.rad ? 0 : d < 240 * o.rad ? 1 : 2; if (o.lod === l) return; o.lod = l;   /* phones: the full shells and the trees go at 6 island radii (a building is ~3 px there) */
+    if (o.bldSh) o.bldSh.visible = l === 0;
     if (o.bld) o.bld.visible = l === 0; if (o.detail) o.detail.visible = l === 0; if (o.bldLo) o.bldLo.visible = l === 1; if (o.ground) o.ground.visible = l < 2;
     if (o.decor) for (const m of o.decor) m.visible = l === 0;
   }
