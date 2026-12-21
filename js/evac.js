@@ -78,7 +78,7 @@ function pickLZ(g, P) {
   best.y = gy(best.x, best.z); return best;
 }
 
-// ------------------------------------------------------------------ rotor sound: filtered noise, chopped ~12 times a second, level by distance (silent when there is no audio)
+// ------------------------------------------------------------------ rotor sound: filtered noise, chopped ~12 times a second, level by distance (silent when there is no audio); low-pass and pan from the listener (audio.js att) every step
 function rotorSound(audio) {
   const c = audio && audio.ctx, out = audio && (audio.sfxBus || audio.master); if (!c || !out) return null;
   try {
@@ -86,9 +86,10 @@ function rotorSound(audio) {
     const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8;
     const chop = c.createGain(); chop.gain.value = 0.55; const lfo = c.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 12.5; const lfoG = c.createGain(); lfoG.gain.value = 0.45; lfo.connect(lfoG); lfoG.connect(chop.gain);
-    const vol = c.createGain(); vol.gain.value = 0; src.connect(lp); lp.connect(chop); chop.connect(vol); vol.connect(out); src.start(); lfo.start();
-    if (audio.regLoop) audio.regLoop('evac', [src, lfo], vol, { nodes: [vol, chop, lp, lfoG] });   /* LOOPS: a session reset or the title screen stops it even if the rescue was never disposed */
-    return { set(v) { try { vol.gain.setTargetAtTime(clamp(v, 0, 1) * 0.9, c.currentTime, 0.15); } catch (e) { /* closed */ } }, stop() { try { const t = c.currentTime; vol.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.2); lfo.stop(t + 1.2); } catch (e) { /* stopped */ } } };
+    const vol = c.createGain(); vol.gain.value = 0; const dlp = c.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 20000; dlp.Q.value = 0.5; const pn = c.createStereoPanner ? c.createStereoPanner() : null;
+    src.connect(lp); lp.connect(chop); chop.connect(vol); vol.connect(dlp); if (pn) { dlp.connect(pn); pn.connect(out); } else dlp.connect(out); src.start(); lfo.start();
+    if (audio.regLoop) audio.regLoop('evac', [src, lfo], vol, { nodes: [vol, chop, lp, lfoG, dlp, pn].filter(Boolean) });   /* LOOPS: a session reset or the title screen stops it even if the rescue was never disposed */
+    return { set(v, x, z) { try { const t = c.currentTime; vol.gain.setTargetAtTime(clamp(v, 0, 1) * 0.9, t, 0.15); const A = audio.att && Number.isFinite(x) ? audio.att(x, z, 2) : null; if (A) { dlp.frequency.setTargetAtTime(A.fc, t, 0.05); if (pn) pn.pan.setTargetAtTime(A.pan, t, 0.05); } } catch (e) { /* closed */ } }, stop() { try { const t = c.currentTime; vol.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.2); lfo.stop(t + 1.2); } catch (e) { /* stopped */ } } };
   } catch (e) { return null; }
 }
 
@@ -133,7 +134,7 @@ export class Evac {
     else if (!this.result && P && P.alive && !P.dead && (this.state === 'landed' || (this.state === 'descend' && low < 3)) && this.heliDist < BOARD_D) { this.result = 'escaped'; this.state = 'boarding'; this.st = 0; g.end('victory', 'You reached the helicopter and escaped the city.'); }
     else if (!this.result && this.left <= 0 && P && P.alive && !P.dead) { this.result = 'stranded'; g.end('victory', 'You outlasted the clock, but the helicopter had to leave without you.'); }
     this.place(dt);
-    if (this.snd) { const cam = g.camera.position, d = Math.hypot(cam.x - A.x, cam.y - A.y, cam.z - A.z); this.snd.set(1 / (1 + d / 45)); }
+    if (this.snd) { const cam = g.camera.position, d = Math.hypot(cam.x - A.x, cam.y - A.y, cam.z - A.z); this.snd.set(1 / (1 + d / 45), A.x, A.z); }
   }
   sunward() { const w = this.g.world, s = (w && w.sunDir) || { x: 1, z: 0.3 }; let x = s.x, z = s.z, l = Math.hypot(x, z); if (l < 0.1) { x = 1; z = 0; l = 1; } return { x: x / l, z: z / l }; }
   depart() { if (this.state === 'leaving') return; this.state = 'leaving'; this.st = 0; this.leaveY0 = Math.max(0, this.act.y - this.lz.y); }
