@@ -220,15 +220,16 @@ export class AbilFX {
   // ------------------------------------------------------------------
   dash(m, dt) {
     let st = m._dsh; if (!st) st = m._dsh = { x: m.x, z: m.z, on: false, run: 0, sx: 0 };
-    if (!(m.dashT > 0)) { if (st.on && st.run > m.R && this.nearPlayer(m.x, m.z)) { const gy = this.D.gy(m.x, m.z); this.fx.roll(m.x, gy, m.z, m.R * 1.3 + 1, 8, 0xc2b8a6, 0.4, 1.0, 0.4); } st.on = false; return; }   // the skid at the end of a dash
-    if (!st.on) { st.on = true; st.x = m.x; st.z = m.z; st.run = 0; st.sx = 0; this.fx.shock(m.x, this.D.gy(m.x, m.z) + 0.3, m.z, m.R * 2.4 + 5, 0.45, 0xffe0b0, 0.4, 0.13); }
+    if (!(m.dashT > 0)) { if (st.on && st.run > m.R && this.nearPlayer(m.x, m.z) && !this.wet(m)) { const gy = this.D.gy(m.x, m.z); this.fx.roll(m.x, gy, m.z, m.R * 1.3 + 1, 8, 0xc2b8a6, 0.4, 1.0, 0.4); } st.on = false; return; }   // the skid at the end of a dash
+    if (!st.on) { st.on = true; st.x = m.x; st.z = m.z; st.run = 0; st.sx = 0; if (!this.wet(m)) this.fx.shock(m.x, this.D.gy(m.x, m.z) + 0.3, m.z, m.R * 2.4 + 5, 0.45, 0xffe0b0, 0.4, 0.13); }
     const G = this.G, D = this.D, fx = this.fx, R = m.R, L = m.lvl.dash || 1, dx = m.x - st.x, dz = m.z - st.z, len = Math.sqrt(dx * dx + dz * dz); if (len < 0.04) return;
     if (len > 4 * R + 40) { st.x = m.x; st.z = m.z; return; }   // teleported / rebased (tier change) since the last frame: no giant capsule
-    const ux = dx / len, uz = dz / len, rc = (0.5 + 0.07 * L) * R + 1.2, y = m.y + 0.45 * R, ax = st.x, az = st.z; st.x = m.x; st.z = m.z; st.run += len; st.sx += len;
+    const ux = dx / len, uz = dz / len, rc = (0.5 + 0.07 * L) * R + 1.2, y = m.y + 0.45 * R, ax = st.x, az = st.z, wet = this.wet(m);   /* through the sea: no dust, sparks, clods or furrow (js/water_fx.js throws the spray) */
+    st.x = m.x; st.z = m.z; st.run += len; st.sx += len;
     const n = D.carve(ax - ux * 0.5, y, az - uz * 0.5, m.x + ux * 0.5, y, m.z + uz * 0.5, rc, m, 0.45, 150, m.y + 0.9 * R + 0.2, this.opt(this._oD, clamp(R / 5, 1, 8), 0, uz * 0.6, -ux * 0.6));
     if (n) {
-      this.stat.plowed += n; const hx = m.x + ux * rc, hz = m.z + uz * rc; fx.sparks(hx, m.y + 0.5, hz, Math.min(3, R * 0.2), 4, 0xffc890); fx.dust(hx, m.y + 0.6, hz, Math.min(R * 0.9 + 2, 18), 2, 0xc2b8a6, 0.55);
-      if (n >= 6 && G.t - (st.pt || -9) > 0.25 && this.nearPlayer(m.x, m.z)) {   // punching through a wall: glass and masonry burst out ahead, a ring marks the breach
+      this.stat.plowed += n; const hx = m.x + ux * rc, hz = m.z + uz * rc; if (!wet) { fx.sparks(hx, m.y + 0.5, hz, Math.min(3, R * 0.2), 4, 0xffc890); fx.dust(hx, m.y + 0.6, hz, Math.min(R * 0.9 + 2, 18), 2, 0xc2b8a6, 0.55); }
+      if (n >= 6 && !wet && G.t - (st.pt || -9) > 0.25 && this.nearPlayer(m.x, m.z)) {   // punching through a wall: glass and masonry burst out ahead, a ring marks the breach
         st.pt = G.t; fx.glassShards(hx, y, hz, 5, 0.6, ux * 6, uz * 6); fx.chips(hx, y, hz, Math.min(R * 0.35 + 0.5, 4), 6, 0x9a968c, ux, uz, 8 + R * 0.5); fx.shock(hx, y, hz, rc * 2.2, 0.4, 0xffe8c8, 0.4, 0.12); fx.haze(hx, y, hz, clamp(rc * 1.4, 3, 16), 1); D.sfx('debris', hx, hz, 0.6, R);
       }
     }
@@ -242,10 +243,10 @@ export class AbilFX {
       bud--; e._ds = t; const side = dd > 0.05 ? 1 / dd : 0, sx = side ? ddx * side : -uz, sz = side ? ddz * side : ux, sp = veh ? 9 + 0.6 * R : 5 + 0.3 * R;
       G.ents.launch(e, sx * sp + ux * 4, (veh ? 5 : 3) + R * 0.12, sz * sp + uz * 4, 3 + this.sr() * 4); if (veh) this.bat(e, m);
       if (veh && this.sr() < 0.4 + 0.3 * (L - 1)) D.flip(e, m, 0.18);
-      if (e.size > 2) { fx.dust(e.x, e.y + 0.5, e.z, Math.min(e.size, 6), 3); fx.sparks(e.x, e.y + 0.6, e.z, 1.4, 5); }
+      if (e.size > 2 && !wet) { fx.dust(e.x, e.y + 0.5, e.z, Math.min(e.size, 6), 3); fx.sparks(e.x, e.y + 0.6, e.z, 1.4, 5); }
     });
     // heavy dust + debris trail and scrape marks on the ground
-    if (this.nearPlayer(m.x, m.z)) {
+    if (!wet && this.nearPlayer(m.x, m.z)) {
       const bx = m.x - ux * R * 0.9, bz = m.z - uz * R * 0.9; fx.dust(bx + uz * R * 0.5, m.y + 0.3, bz - ux * R * 0.5, R * 0.55, 1, 0xc8c0b0); fx.dust(bx - uz * R * 0.5, m.y + 0.3, bz + ux * R * 0.5, R * 0.55, 1, 0xc8c0b0);
       if (Math.random() < 0.5) fx.addDebris(bx, m.y + 0.4, bz, 0.3 + R * 0.05, 0x8a867c, { vx: -ux * 4 + rr(-3, 3), vy: 3 + Math.random() * 4, vz: -uz * 4 + rr(-3, 3), life: 2.5 });
       if (Math.random() < 0.6) { const s = Math.random() < 0.5 ? 1 : -1; fx.chips(bx + uz * R * 0.6 * s, m.y + 0.2, bz - ux * R * 0.6 * s, Math.min(R * 0.3 + 0.4, 3), 1, 0x6e6a60, uz * s * 0.8 - ux * 0.3, -ux * s * 0.8 - uz * 0.3, 4 + R * 0.3); }   // clods thrown off both flanks
@@ -258,8 +259,10 @@ export class AbilFX {
   }
 
   // dash + whirl: a short-lived dust devil is left behind and sucks small things up
+  /** over deep water (swimming, lunging, or the bed well under the sea): no dust; js/water_fx.js throws the spray instead */
+  wet(m) { return !!(m.swim && (m.swim.on || m.swim.lunging)) || this.D.gy(m.x, m.z) < SEA - 0.3 * m.R; }
   devil(m) {
-    const D = this.D, cap = D.mobile ? 2 : 4; if (this.devils.length >= cap || this.G.t - (m._dvT ?? -9) < 0.5) return; m._dvT = this.G.t;
+    if (this.wet(m)) return; const D = this.D, cap = D.mobile ? 2 : 4; if (this.devils.length >= cap || this.G.t - (m._dvT ?? -9) < 0.5) return; m._dvT = this.G.t;
     this.devils.push({ x: m.x, z: m.z, R: Math.max(2, m.R * 0.7), t: 0, life: 3.2, a: Math.random() * TAU, q: 0, m }); this.stat.devils++;
   }
   updateDevils(dt) {

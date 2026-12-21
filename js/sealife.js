@@ -153,7 +153,7 @@ const RULES = [
   { lv: 2, sp: -1.0, p: 0.45, d: [220, 1000], hab: 'cwc', f: [['cwctract', 1, -0.2, -0.5]] },
 ];
 // families that live in the sunlit zone stay drawn when the camera is above the water (seen through the shallows)
-const SHALLOW = new Set(['branch', 'table', 'brain', 'fan', 'soft', 'sponge', 'barrel', 'kelp', 'grass', 'rock', 'bommie', 'grove', 'meadow', 'canopy', 'reeftract']);
+const SHALLOW = new Set(['branch', 'table', 'brain', 'fan', 'soft', 'sponge', 'barrel', 'kelp', 'grass', 'rock', 'bommie', 'grove', 'meadow', 'reeftract']);   /* not the kelp canopy: it floats just under the surface and is seen from below (from above, the sea shader's own shallows show the bed) */
 const FAM_ZONE = { branch: [0, 40], table: [0, 40], brain: [0, 40], fan: [0, 200], soft: [0, 200], sponge: [0, 200], barrel: [0, 200], kelp: [0, 40], grass: [0, 15], rock: [0, 1000], cwc: [200, 1000], glass: [1000, 12000], cloud: [1000, 3300], seapen: [200, 6000], crinoid: [1000, 12000], nodules: [3500, 12000], chimney: [1500, 8000], tubeworm: [1500, 8000], bones: [600, 8000], bommie: [0, 40], grove: [0, 40], meadow: [0, 15], garden: [30, 200], mound: [200, 1000], deepgarden: [1000, 12000], ventfield: [1500, 8000], reeftract: [0, 40], canopy: [0, 40], cwctract: [200, 1000] };
 export { FAM_ZONE, LIFE_TRI };
 
@@ -170,7 +170,7 @@ export class SeaLife {
     for (const key in C) {
       const geo = C[key].m.geometry(), mesh = new THREE.InstancedMesh(geo, this.matO, FAM_CAP); mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'sl_' + key;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.setColorAt(0, _c.set(0xffffff)); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage); this.grp.add(mesh);
-      const tris = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3; this.fam[key] = { key, mesh, tint: C[key].tint.map((h) => new THREE.Color(h)), n: 0, tris, cap: Math.max(12, Math.min(FAM_CAP, Math.floor((FAM_TRI * (FAM_W[key] || 1)) / Math.max(1, tris)))) };
+      const tris = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3; geo.computeBoundingBox(); this.fam[key] = { key, top: Math.max(0, geo.boundingBox.max.y), mesh, tint: C[key].tint.map((h) => new THREE.Color(h)), n: 0, tris, cap: Math.max(12, Math.min(FAM_CAP, Math.floor((FAM_TRI * (FAM_W[key] || 1)) / Math.max(1, tris)))) };
     }
     // a transparent stand-in so the jellyfish program is compiled with the rest (its batch only exists once a jelly spawns)
     { const k = KINDS.sl_moonjelly, m = new THREE.InstancedMesh(k.geo, this.matT, 1); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, _c.set(0xffffff)); this.grp.add(m); this.warmT = m; }
@@ -396,7 +396,9 @@ export class SeaLife {
         const h = hash3(a, b, ri * 31 + 17); let s = F[2] + (F[3] - F[2]) * h, sy = 1, y = SEA - d * u;
         if (o.kelp) { s = clamp((d * 0.92) / 12, 0.25, 3) * (0.85 + 0.2 * h); }
         if (F[2] < 0) s = -s * this.hMq;   /* far-above patches: a fraction of the hero's height */
-        if (o.surf) y = SEA + 0.02 * u * Math.max(1, s * 0.002); else if (F[2] < 0) y = Math.min(y, SEA - 3 * u);   /* a far-above patch lies under the surface */
+        if (F[2] < 0) { let ok = false; for (let k = 0; k < 4 && !ok; k++) { ok = true; const rr = 0.75 * s * u; for (let q = 0; q < 4 && ok; q++) { const dq = this.depthAt(x + (q === 0 ? rr : q === 1 ? -rr : 0), z + (q === 2 ? rr : q === 3 ? -rr : 0)); if (dq < 0.3 || dq > r.d[1] * 1.6 + 15 || Math.abs(dq - d) > 0.05 * s + 4) ok = false; } if (!ok) s *= 0.6; } if (!ok) continue; }   /* a far-above patch is a flat piece laid on the bed: only where the bed is flat under it (shrunk until its rim sits on the bed, else none), never over land or the deep. A tilted floor left its rim hanging in open water, read as a sunken island */
+        if (o.surf) { const fm = this.fam[F[0]]; y = SEA - (0.4 + 0.002 * s) * u - (fm ? fm.top * s * u * sy : 0); } else if (F[2] < 0) y = Math.min(y, SEA - 3 * u);   /* a far-above patch lies under the surface (the kelp canopy just under it) */
+        { const fm = this.fam[F[0]]; if (fm && fm.top > 0 && !o.surf) { const room = SEA - 0.3 * u - y, top = fm.top * s * u * sy; if (top > room) { if (room < 0.35 * top) continue; s *= room / top; } } }   /* nothing grows through the surface: a coral head in shallow water is scaled to stay under it */
         list.push(F[0], x, y, z, hash3(a, b, ri * 31 + 19) * TAU, s * u, sy, Math.floor(hash3(a, b, ri * 31 + 23) * 8));
       }
     }
