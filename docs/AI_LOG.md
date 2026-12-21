@@ -321,3 +321,62 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - The phone reef is sparser than the desktop one, because of the triangle budget.
   - In the city sea, the 600 m floor limits the zones to sunlit and twilight.
   - In the isles, sizes at the trench (amphipods, snailfish) are tiny next to a 276 m hero, so only their swarms show.
+
+## 2026-12-21: Round 24 helper: sea life polish (owner's Claude session, helper)
+- Who: owner with Claude Code (cloud), helper session in worktree h24/life.
+- Branch / commits: `h24/life`. b36ea6f merges main 64af2de (sea life + deep diving), then 928a66a (code), 6d80121 (tests) and the commit with this entry. Not pushed.
+- Goal (coordinator's words, from the owner's "Then polish sea life"): fix the double darkening, tint the floor by depth, make the tier 1 shallows read as a reef, make the deep zones read as places (glowing animals as shapes, warm vents, marine snow, life in the camera's view), and make the flee check reliable. Feedback after the first shots: smaller, dimmer, blue-green glow points with few bright ones; visible chimneys and warm glow at the vents.
+- Changed:
+  - `js/sealife.js`:
+    - The lit term is divided by `g.swim.view.sunK` / `ambK` (guarded at 1e-3 / 0.02). The dive view no longer darkens sea life a second time.
+    - Floor patches mix to the dive fog colour by distance.
+    - Creatures get a faint blue rim beyond 200 m from the camera.
+    - New schools come mostly (70%) from the camera's view cone, nearer, within ±0.3 of the view range in depth. Glowing kinds weigh 2.5x below 200 m.
+    - Glints are small and blue-green; 12% are bright. Ambient points are 3x smaller. The points shader is sharper.
+    - New marine snow near the floor ahead of the camera (LO 10/s, desktop 30/s).
+    - Vents: warm glow at near chimney mouths, and a warm glow over far vent fields on the bed.
+    - Schools:
+      - turn from water too shallow for their kind and no longer flee straight into it;
+      - need deep water under their whole spread to spawn (`shallowRim`);
+      - are dropped when spread over shallows;
+      - scatter mostly sideways (vertical spread x1.4, not x2.6).
+    - `dropSchool` now takes members that were eaten or are being swallowed off `g.eatenMass`, as the move loop does. Before, a school dropped right after a bite leaked world progress; sealife.js caught it once, 0.00106.
+  - `js/sealife_models.js`:
+    - `ball()` takes `mix` (more species) and `fs` (member scale).
+    - New balls: `reefshoal` (anthias, chromis, tang, butterfly, fs 2.5), `lanternlayer` (lanternfish and hatchetfish, fs 5) and `atollaball` (crown jellies, fs 4).
+    - New `reeftract`: sand and coral heads in clumps, so the isles' shallows read as reef.
+  - `tools/test/sealife.js`: the flee check retries with untouched, whole schools, up to 6 times (waiting 45 steps for a refill if none). It needs fl > 0.5, alive, and further away.
+  - `tools/test/sealife_dive_shots.js` (new, not in run_all): screenshots and renderer.info with the real chase camera while diving.
+- Tests (H_ROOT = worktree, H_PORT 9022/9024; on the final code):
+  - sealife.js x5: PASS, PASS, PASS, PASS, PASS; errs [].
+  - dive.js: PASS dive (71 PASS lines), errs [].
+  - smoke: errs [].
+  - combat: 23 PASS, errs [].
+  - Before the last two fixes (rim check, dropSchool mass, sideways scatter), one batch of 3 sealife runs gave PASS/FAIL/FAIL:
+    - "lanternlayer over a 64 m floor (needs 220)";
+    - "lanternlayer at 16 m (band 180,950)";
+    - "eating sea life changed world progress by 0.00106".
+    Those failures are what the fixes address.
+  - Full run_all.sh: not run in this round (the coordinator runs it).
+- renderer.info, desktop 1600x900 q=medium, sea life hidden -> shown (draw calls; triangles; programs):
+  - t0 reef 5 m: 200->211; 474k->1.39M; 146->146.
+  - t1 reef 20 m: 389->392; 6.02M->6.08M; 148.
+  - t1 500 m: 286->290; 4.99M->5.02M; 148.
+  - t1 1500 m: 249->252; 1.89M->1.93M; 148.
+  - t1 vents: 236->239; 1.84M->1.87M; 148.
+  - t1 4000 m: 209->212; 448k->478k; 148.
+  - Phone (iphone-land, LO):
+    - t1 1500 m: 215->218; 442k->460k; 144.
+    - t1 vents: 233->237; 828k->836k; 144.
+- Shots: `/tmp/claude-0/s/187562438895/scratchpad/r24life/v2/sl_desktop_{t0_reef_5m,t1_reef_20m,t1_500m,t1_1500m,t1_vents,t1_4000m}.png`, `sl_iphone-land_{t1_1500m,t1_vents}.png` (scratchpad, not in the repo).
+- Not verified:
+  - Real phones and GPUs (software GL only).
+  - Frame times (software rendering).
+  - How the cone spawning feels while swimming for minutes.
+  - Online play.
+- Open problems / next steps:
+  - Vent fields are small next to a 276 m tier 1 hero: chimneys (up to 60 m) and tube worms show as small silhouettes with a plume and warm sparks, and the warm colour is modest.
+  - The tier 1 hero cannot get near reefs at 45 m or shallower, so the t1 reef is seen from about 850 m away as a coloured band.
+  - The new balls use stylised member scales (fs 2.5/5/4), so that shoals read at a kaiju's scale. Single animals keep real sizes.
+  - Fog limits the deep view to about 600 m. Deep scenes read through glints, snow, rim-lit hero and vents.
+  - A school spread over shallows is now dropped, which can pop near coasts.
