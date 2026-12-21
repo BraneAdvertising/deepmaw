@@ -423,7 +423,7 @@ export class SeaLife {
     for (const k in F) { const f = F[k], m = f.mesh; m.count = f.n; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, f.n * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, f.n * 3); m.instanceColor.needsUpdate = true; }
     this.showFams();
   }
-  showFams() { for (const k in this.fam) { const f = this.fam[k]; f.mesh.visible = f.n > 0 && (this.under || SHALLOW.has(k)); } }
+  showFams() { for (const k in this.fam) { const f = this.fam[k]; f.mesh.visible = f.n > 0 && (this.under || SHALLOW.has(k)); f.mesh.count = LO && !this.under ? Math.min(f.n, Math.max(8, Math.ceil(f.n * 0.35))) : f.n; } }   /* on a phone, from above the water only the nearest third of the bed is drawn (the instances are in near-first order): the far ones are lost in the sea shader anyway */
   // ---------------------------------------------------------------- the floor patch
   updateFloor(cam) {
     const fl = this.floor, under = this.under; this.showFams();
