@@ -64,9 +64,12 @@ void main(){
   else if (vK < 2.5) { vec2 p = vQ*3.2 + vS*53.; float n = vn(p + vU*1.5)*vn(p*2.3 - vU*2.1 + 4.1); float lace = smoothstep(0.12, 0.34, n + 0.1*vn(p*6.));   // FOAM: lace, thinning out as it ages
     a = lace*smoothstep(1., 0.55 + 0.2*vU, r)*(1. - 0.5*vU); col *= 0.96; }
   else if (vK < 3.5) { float rim = smoothstep(0.62, 0.86, r)*smoothstep(1., 0.9, r), gl = smoothstep(0.32, 0., length(vQ - vec2(-0.32, 0.34))); a = rim*0.85 + gl + 0.07*(1. - r); col = mix(uTint, vec3(1.), gl)*1.1; }   // BUB
-  else if (vK < 4.5) { float sh = fract(vS*7.31), y = vQ.y*0.5 + 0.5, w = mix(1., 0.25 + 0.75*(1. - y), sh)*mix(1., 0.6 + 0.4*sin(y*3.1416), 1. - sh);   // SHEET: a ribbon, a teardrop or a forked jet, by its seed
-    float n = vn(vec2(vQ.x*3., vQ.y*1.3) + vS*29.), fork = sh > 0.7 ? smoothstep(0.05, 0.3, abs(vQ.x + 0.2*sin(vS*20.)))*smoothstep(0.3, 0.9, y) + (1. - smoothstep(0.3, 0.9, y)) : 1.;
-    a = smoothstep(w, w*0.4, abs(vQ.x))*smoothstep(1., 0.55, abs(vQ.y))*(0.35 + 0.65*n)*fork*0.8; }
+  else if (vK < 4.5) { float sh = fract(vS*7.31), y = vQ.y*0.5 + 0.5, yt = mix(y, y*y*(3. - 2.*y), sh);   // SHEET: a torn sheet of water, long along its motion (y: tail 0 .. head 1)
+    float n1 = vn(vec2(vQ.x*2.2 + vS*29., y*3. - vU*1.5)), n2 = vn(vQ*vec2(6., 5.) + vS*13. + vU*2.), n3 = vn(vQ*vec2(11., 8.) + vS*5. - vU);
+    float w = (0.18 + 0.62*pow(sin(3.1416*yt), 0.6 + 0.8*sh))*(0.7 + 0.6*n1)*(1. - 0.35*vU);                                             // a lens or a teardrop, ragged, narrowing as it breaks up
+    a = smoothstep(w, w*0.3, abs(vQ.x + 0.3*(n1 - 0.5)*(1. - y)));                                                                      // feathered torn edges, the tail wandering
+    float brk = smoothstep(0.2 + 0.6*vU, 0.6 + 0.5*vU, n2 + 0.55*y);                                                                    // from the tail (and more with age) it breaks into droplets
+    a *= mix(smoothstep(0.6, 0.78, n3)*0.9, 1., brk)*(0.3 + 0.45*n1 + 0.25*n2)*smoothstep(1., 0.72, r)*0.85; col *= 0.95 + 0.1*n2; }   // never reaches the quad's border: no straight edge
   else if (vK < 5.5) { float y = vQ.y*0.5 + 0.5, n = vn(vec2(vQ.x*2.5 + vS*31., y*1.4)), st = vn(vec2(vQ.x*9. + vS*13., y*2.5 - vU));          // CROWN: a translucent wall, streaked, a torn bright rim on top
     float edge = 0.8 + 0.18*vn(vec2(vQ.x*3.5 + vS*7., vS*3.)) - 0.1*vU, holes = smoothstep(0.18, 0.4, vn(vQ*vec2(3., 2.4) + vS*17. + vU*1.7) + 0.55 - 0.6*vU);
     a = smoothstep(1., 0.55, abs(vQ.x))*smoothstep(edge + 0.06, edge - 0.05, y)*smoothstep(0., 0.12, y)*(0.22 + 0.3*st + 0.25*smoothstep(edge - 0.3, edge - 0.02, y))*holes*(0.75 + 0.25*n);

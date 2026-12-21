@@ -436,7 +436,8 @@ export class UnderView {
     this.ceil.visible = under; if (under) { const R = g.player ? g.player.R : 10, s = Math.max(4000, 40 * R); this.ceil.scale.set(s, 1, s); this.ceil.position.set(cam.position.x, SEA - Math.min(0.01, 0.002 * R, 0.1 * realU(g.world)), cam.position.z); }   /* at most 10 cm under the true surface (it was ~5 m at the archipelago's scale): what floats in the top metres stays under it */
     if (this.depth) { this.bed.mesh.visible = under && this.bedOwn !== false; this.snow.visible = under && this.snowOn; for (const s of this.shafts) s.visible = under && this.shaftOn; }
     if (this.depth) this.liftMonsters(under ? this.liftK || 0 : 0);
-    if (under !== this.wasUnder) { this.wasUnder = under; if (this.el) this.el.classList.toggle('on', under); this.muffle(under); const W = g.world; if (W && W.skirts) W.skirts(under); }   /* the islands' flanks under their shelves (js/tiers/isles_world.js) */
+    if (under !== this.wasUnder) { this.wasUnder = under; if (this.el) this.el.classList.toggle('on', under); this.muffle(under); }
+    { const W = g.world; if (W && W.skirts) W.skirts(under, (under && g.sealife && g.sealife.matF) || null); }   /* the islands' flanks under their shelves (js/tiers/isles_world.js) */
   }
   /** DEEP: colour, fog, light, sea floor, snow, shafts and sound by the camera's depth in real metres (dm) */
   deepLook(R) {
