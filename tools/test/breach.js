@@ -4,7 +4,8 @@
 //     swim pose moves over a stroke (two samples apart differ; FERROX's does not: it is driven by thrusters, tools/test/swim_anim.js).
 //  2. BREACH: the hero, dived a few radii down, holds Space (rise): it surges, launches out of the water (Swimmer.br), its feet clear the surface by a
 //     size-scaled amount (a bigger body leaps relatively lower but higher in metres), then it falls back, swims again at the surface (not in the air, br
-//     cleared) and the camera's pull-back (g.zoomK) is back to 1.
+//     cleared) and the camera's pull-back (g.zoomK) is back to 1. R 2.5: the float SETTLE still shows once the crash splash has gone (an upward overshoot of
+//     more than 0.05 R over the float level between 2.5 and 6 s after the fall) and is done by 10-11 s (within 0.05 R).
 //  3. WIN ENDING in the sea: the last rival swallowed while the hero is dived, and while it swims at the surface: the ending plays to the end state, the
 //     victory beam appears with its base (the mouth) above the water, the camera is above the water while the beam shows, no page errors.
 // Usage: node tools/test/breach.js   (SHOT=dir also saves a breach sequence there; VW=1600 a wider window; DEV=iphone-land a phone)
@@ -67,22 +68,23 @@ const H = require('./h.js'), path = require('path');
         g.keys = { Space: true }; window.brMax = -1e9; window.brT = 0; out.n0 = P.swim.brN || 0; return out;
       }, R);
       if (r2.err) { fail('breach R ' + R + ': ' + r2.err); continue; }
-      let launched = false, landed = -1, zk = 1; const settle = [];
+      let launched = false, landed = -1, zk = 1; const settle = [], dvs = [];
       for (let f = 0; f < 420; f++) {
-        const s = await pg.evaluate((sh) => { const g = window.__dm, P = g.player; window.st(1); if (P.swim.br) { window.brMax = Math.max(window.brMax, P.y); window.brT++; } if (sh) g.render(1 / 30); return { br: !!P.swim.br, y: +(P.y / P.R).toFixed(2), on: P.swim.on, air: !!P.air, zk: g.zoomK || 1, n: P.swim.brN || 0, sub: P.subm }; }, !!shots && R === 2.5);
+        const s = await pg.evaluate((sh) => { const g = window.__dm, P = g.player; window.st(1); if (P.swim.br) { window.brMax = Math.max(window.brMax, P.y); window.brT++; } if (sh) g.render(1 / 30); return { br: !!P.swim.br, y: +(P.y / P.R).toFixed(2), on: P.swim.on, air: !!P.air, zk: g.zoomK || 1, n: P.swim.brN || 0, sub: P.subm, dv: (P.y - P.swim.ySurf(P.R) - P.swim.heave) / P.R }; }, !!shots && R === 2.5);
         if (s.br) { launched = true; zk = Math.max(zk, s.zk); }
         if (shots && R === 2.5 && f % 4 === 0 && (s.br || launched || (!launched && s.y > -2.5))) await pg.screenshot({ path: path.join(shots, `breach_${String(k++).padStart(2, '0')}.png`) });
         if (launched && !s.br && landed < 0) { landed = f; await pg.evaluate(() => { window.__dm.keys = {}; }); }
-        if (landed >= 0 && shots && R === 2.5 && f % 6 === 0) settle.push(s.y); if (landed >= 0 && f > landed + (shots && R === 2.5 ? 120 : 45)) break;   /* SHOT: the float settling after the fall, too */
+        if (landed >= 0 && shots && R === 2.5 && f % 6 === 0) settle.push(s.y); if (landed >= 0) dvs.push(s.dv); if (landed >= 0 && f > landed + (R === 2.5 ? 330 : 45)) break;   /* SHOT: the float settling after the fall, too */
       }
       const r3 = await pg.evaluate(() => { const g = window.__dm, P = g.player; return { maxY: +(window.brMax / P.R).toFixed(2), maxW: +window.brMax.toFixed(2), airF: window.brT, br: !!P.swim.br, on: P.swim.on, air: !!P.air, y: +(P.y / P.R).toFixed(2), zk: g.zoomK || 1 }; });
-      const r = { ...r2, ...r3, launched, landed, zkMax: +zk.toFixed(2) }; if (settle.length) r.settle = settle; brRes.push(r); console.log('breach', JSON.stringify(r));
+      const r = { ...r2, ...r3, launched, landed, zkMax: +zk.toFixed(2) }; if (settle.length) r.settle = settle; if (R === 2.5 && dvs.length > 300) { r.popUp = +Math.max(...dvs.slice(75, 180)).toFixed(3); r.endDev = +Math.max(...dvs.slice(300).map(Math.abs)).toFixed(3); } brRes.push(r); console.log('breach', JSON.stringify(r));
       ck(r.dived && r.y0 < -3.5, 'R ' + R + ': dived before the rise', r);
       ck(launched, 'R ' + R + ': holding Space while dived breaches', r);
       ck(r.maxY > Math.max(0.6, 0.35 * r.HR) && r.maxY < 1.6 * r.HR, 'R ' + R + ': the feet clear the surface by about the size-scaled leap height H (0.35..1.6 H)', r);
       ck(r.airF > 15, 'R ' + R + ': a real leap (more than half a second out)', r);
       ck(landed > 0 && !r.br && r.on && !r.air && r.y < 0 && r.y > -2, 'R ' + R + ': falls back and swims at the surface', r);
       ck(r.zkMax > 1.05 && Math.abs(r.zk - 1) < 1e-6, 'R ' + R + ': the camera pulls back over the leap and returns', r);
+      if (R === 2.5) ck(r.popUp > 0.05 && r.endDev < 0.05, 'R 2.5: the float settle shows after the crash splash (pops up > 0.05 R at 2.5-6 s) and is done by 10 s', { popUp: r.popUp, endDev: r.endDev });
     }
     if (brRes.length === 2) ck(brRes[1].HR < brRes[0].HR && brRes[1].maxW > brRes[0].maxW, 'a bigger body: a relatively lower leap height, a higher leap in world units', brRes.map((r) => [r.HR, r.maxY, r.maxW]));
     // ------------------------------------------------------------------ 3. the win ending while dived / at the surface

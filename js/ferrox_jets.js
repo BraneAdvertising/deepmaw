@@ -68,8 +68,15 @@ export class FerroxJets {
     for (const p of this.pods) {
       const d = p.userData.disc; d.updateWorldMatrix(true, false); _p.setFromMatrixPosition(d.matrixWorld); const n = this.burst ? 10 : 1 + Math.round(2 * this.thr);
       if (_p.y < SEA - 0.05 * R) { if (wf.bubbles) wf.bubbles(_p.x, _p.y, _p.z, R * 0.14, n, -fx * R * (1 + 2.5 * this.thr), R * 0.2, -fz * R * (1 + 2.5 * this.thr)); }
-      else if (wf.foam && (v > 0.2 || this.burst) && Math.random() < 0.5) wf.foam(_p.x - fx * 0.4 * R, _p.z - fz * 0.4 * R, R * (0.18 + 0.16 * this.thr), 3.5, 0.6);
+      else if (_p.y < SEA + 0.6 * R && (v > 0.2 || this.burst)) {   /* at the surface the jets blast the water behind them: churned foam and a low rooster tail of spray, more with thrust */
+        const bx = _p.x - fx * 0.45 * R, bz = _p.z - fz * 0.45 * R; if (wf.foam) wf.foam(bx, bz, R * (0.16 + 0.14 * this.thr), 3 + 2 * this.thr, 0.75);
+        if (wf.spray && Math.random() < 0.25 + 0.35 * clamp(this.thr, 0, 1)) wf.spray(bx, bz, R * (0.16 + 0.1 * this.thr), LO ? 2 : 3, 0.35 + 0.35 * clamp(this.thr, 0, 1), -fx * 0.8, -fz * 0.8, 0.35);
+      }
     }
+    // afloat and under way: the hull's bow (its head end, lying ahead along the water) pushes a low bow wave and a fan of foam along its flanks
+    if (sw.on && !sw.sub && !sw.br && v > 0.3 && wf.foam) { const mp = m.mouthPos, hx = mp ? mp.x : m.x + fx * 2 * R, hz = mp ? mp.z : m.z + fz * 2 * R, kv = clamp(v / 1.5, 0, 1.3);
+      for (const sd of [1, -1]) { const ox = hx - fx * 0.5 * R + fz * sd * 0.45 * R, oz = hz - fz * 0.5 * R - fx * sd * 0.45 * R; wf.foam(ox, oz, R * (0.14 + 0.12 * kv), 3.5, 0.6); }
+      if (wf.spray && Math.random() < 0.4 * kv) wf.spray(hx, hz, R * 0.22, LO ? 1 : 2, 0.25 + 0.25 * kv, fx * 0.3, fz * 0.3, 0.9); }
     this.burst = false;
   }
 }

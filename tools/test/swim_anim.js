@@ -8,6 +8,13 @@
 //  4. BODY, NOT LEGS: DEEPMAW and SKRITCH swimming forward: the tail tip sweeps side to side far more than the feet move (body frame).
 //  5. GORMAUL: at the surface the paws alternate (doggy paddle: hand fore-aft positions anti-correlated); dived they move together (breaststroke).
 //  6. FERROX: no strokes: its thruster rotors spin (faster when it moves), the pods are shown, its hands and feet barely move in the body frame.
+//  7. GORMAUL dived stays near level: its spine (hips -> chest bone, degrees over the horizontal, + = head up; its knuckle-walk torso rises about 45 deg at rest)
+//     varies under 6 deg over a breaststroke cycle with a mean of 5-25 deg, its hands stay within 0.6 R of shoulder height (body frame: the old pull swung the huge
+//     fore limbs straight down, which read as the body tipping over), and a real climb / dive (AI depth aim changed) tips the spine only modestly (below 45 deg
+//     rising, above 0 sinking; before: 62 and -7).
+//  8. LUNGE water: a lunge from 3.5 R down starts with bubbles, not a surface splash; from the surface it splashes; the strike at the top draws no hard fx.ring.
+//  9. BOB readable at large R: afloat, the model (group) rides the swell at least 1.5x higher than m.y does (the swell is only ~0.01-0.02 R at R 2.5), in phase
+//     with it, while the chase camera's height moves less than half as much as the hero's model.
 // Usage: node tools/test/swim_anim.js   (V=1 prints every check)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js');
@@ -26,8 +33,8 @@ const H = require('./h.js');
       let b = null; for (let rr = 0; rr < 900 * R && !b; rr += R) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = P.x + Math.cos(a) * rr, z = P.z + Math.sin(a) * rr; if (Math.hypot(x, z) > (W.limit || 1085) * 0.9) continue; let okk = W.heightAt(x, z) < -6 * R; for (let j = -2; j <= 2 && okk; j++) if (!(W.heightAt(x, z + j * 4 * R) < -4 * R)) okk = false; if (okk) { b = { x, z }; break; } }
       if (!b) return { err: 'no deep water' };
       const out = { kz: M.map((m) => !!(m.model.kz && m.model.kz.cur)) }, sea = 0, inv = new (M[0].model.group.matrixWorld.constructor)(), v = new (M[0].model.group.position.constructor)();
-      let mode = 'idle'; const inp = (m) => { m.invuln = 1e9; m.hp = 1; m.stun = 0; if (mode === 'idle') { m.in.x = m.in.z = 0; } else { m.in.x = 0; m.in.z = 1; } };
-      const step = (n, f) => { for (let s = 0; s < n; s++) { M.forEach(inp); g.camYaw = 0; g.keys = mode === 'idle' ? {} : { KeyW: true }; if (mode === 'dive') for (const m of M) { m.swim.dive = true; m.swim.aimK = 0.05; } g.step(1 / 30); if (f) f(s); } };
+      let mode = 'idle', aimG = null; const inp = (m) => { m.invuln = 1e9; m.hp = 1; m.stun = 0; if (mode === 'idle') { m.in.x = m.in.z = 0; } else { m.in.x = 0; m.in.z = 1; } };
+      const step = (n, f) => { for (let s = 0; s < n; s++) { M.forEach(inp); g.camYaw = 0; g.keys = mode === 'idle' ? {} : { KeyW: true }; if (mode === 'dive') for (const m of M) { m.swim.dive = true; m.swim.aimK = m === M[2] && aimG !== null ? aimG : 0.05; } g.step(1 / 30); if (f) f(s); } };
       const place = () => M.forEach((m, i) => { m.x = b.x; m.z = b.z + (i - 1.5) * 4.5 * R; m.y = m.swim.ySurf(R); m.vx = m.vz = 0; m.yaw = 0; m.swim.dive = false; m.swim.vyS = 0; });
       /** a bone's position in the monster's body frame (the model group's own frame: radii, forward +z) */
       const loc = (m, n) => { const c = m.model.kz && m.model.kz.cur; const bn = c && (n === 'tailTip' ? c.tail && c.tail[c.tail.length - 1] : c.bones[n]); if (!bn) return null; m.model.group.updateMatrixWorld(true); inv.copy(m.model.group.matrixWorld).invert(); return v.setFromMatrixPosition(bn.matrixWorld).applyMatrix4(inv).toArray(); };
@@ -36,8 +43,8 @@ const H = require('./h.js');
       const rng = (a) => Math.max(...a) - Math.min(...a);
       // 1 + 3: float and bob
       mode = 'idle'; place(); step(240); const ys = M.map(() => []), tg = M.map(() => []), fb = M.map(() => []), hv = M.map(() => []);
-      step(180, () => M.forEach((m, i) => { ys[i].push(m.y / R); tg[i].push((m.swim.ySurf(R) + m.swim.heave) / R); hv[i].push(S.seaH(W, m.x, m.z) / R); fb[i].push(top(m)); }));
-      out.float = M.map((m, i) => ({ sp: m.palKey, on: m.swim.on, y: +(ys[i].reduce((s, x) => s + x, 0) / ys[i].length).toFixed(3), fb: +(fb[i].reduce((s, x) => s + x, 0) / fb[i].length).toFixed(3), corr: +corr(ys[i], tg[i]).toFixed(3), hvR: +rng(hv[i]).toFixed(4), yR: +rng(ys[i]).toFixed(4), wp: +m.swim.wp.toFixed(4) }));
+      const gy = M.map(() => []), cy = []; step(180, () => { cy.push(g.camera.position.y / R); M.forEach((m, i) => { ys[i].push(m.y / R); tg[i].push((m.swim.ySurf(R) + m.swim.heave) / R); hv[i].push(S.seaH(W, m.x, m.z) / R); fb[i].push(top(m)); gy[i].push(m.model.group.position.y / R); }); });
+      out.float = M.map((m, i) => ({ sp: m.palKey, on: m.swim.on, y: +(ys[i].reduce((s, x) => s + x, 0) / ys[i].length).toFixed(3), fb: +(fb[i].reduce((s, x) => s + x, 0) / fb[i].length).toFixed(3), corr: +corr(ys[i], tg[i]).toFixed(3), hvR: +rng(hv[i]).toFixed(4), yR: +rng(ys[i]).toFixed(4), wp: +m.swim.wp.toFixed(4), gR: +rng(gy[i]).toFixed(4), gCorr: +corr(gy[i], tg[i]).toFixed(3) })); out.camR = +rng(cy).toFixed(4);
       // 2: settle after a drop
       const lv = M.map((m, i) => out.float[i].y); M.forEach((m, i) => { m.y = (lv[i] + 0.5) * R; m.swim.vyS = 0; }); const tr = M.map(() => []);
       step(240, () => M.forEach((m, i) => tr[i].push(m.y / R - (m.swim.ySurf(R) + m.swim.heave) / R)));
@@ -54,6 +61,19 @@ const H = require('./h.js');
       mode = 'dive'; place(); step(150); smp.forEach((o) => { o.tail = []; o.footL = []; o.footR = []; o.hL = []; o.hR = []; }); step(75, rec);
       out.dive = M.map((m, i) => { const o = smp[i]; return { sp: m.palKey, sub: m.subm, tail: +rng(o.tail).toFixed(3), foot: +Math.max(ex(o.footL), ex(o.footR)).toFixed(3), hand: +Math.max(ex(o.hL), ex(o.hR)).toFixed(3), hz: o.hL.length ? +corr(o.hL.map((p) => p[2]), o.hR.map((p) => p[2])).toFixed(3) : null, hzR: o.hL.length ? +rng(o.hL.map((p) => p[2])).toFixed(3) : null }; });
       out.jetsDive = J ? { vis: !!(J.grp && J.grp.visible), glow: +J.glowMat.opacity.toFixed(3) } : null;
+      // 7: GORMAUL dived, level and climbing
+      { const G = M[2], c = G.model.kz && G.model.kz.cur, a = new v.constructor(), b2 = new v.constructor();
+        const spine = () => { G.model.group.updateMatrixWorld(true); a.setFromMatrixPosition(c.bones.hips.matrixWorld); b2.setFromMatrixPosition(c.bones.chest.matrixWorld); const fx = Math.sin(G.yaw), fz = Math.cos(G.yaw); return Math.atan2(b2.y - a.y, (b2.x - a.x) * fx + (b2.z - a.z) * fz) * 57.2958; };
+        if (c) { const sp = [], hy = []; step(90, () => { sp.push(spine()); const sh = loc(G, 'upperarm_L')[1]; for (const n of ['hand_L', 'hand_R']) hy.push(loc(G, n)[1] - sh); });
+          const up = [], dn = []; aimG = 0.75; step(90, () => dn.push(spine())); aimG = 0.05; step(90, () => up.push(spine())); aimG = null;
+          out.gLevel = { sub: G.subm, mean: +(sp.reduce((s2, x) => s2 + x, 0) / sp.length).toFixed(1), rng: +rng(sp).toFixed(1), hMin: +Math.min(...hy).toFixed(2), hMax: +Math.max(...hy).toFixed(2), sinkMin: +Math.min(...dn).toFixed(1), riseMax: +Math.max(...up).toFixed(1) }; } }
+      // 8: lunge water effects (SKRITCH, an AI)
+      { const Sk = M[3], s3 = Sk.swim, wf = g.waterfx, fxc = { sp: [], bub: 0, ring: 0 }, o1 = wf.splashAt, o2 = wf.bubbles, o3 = g.fx.ring;
+        wf.splashAt = function (...q) { fxc.sp.push(q[1] / R); return o1.apply(this, q); }; wf.bubbles = function (...q) { fxc.bub++; return o2.apply(this, q); }; g.fx.ring = function (...q) { fxc.ring++; return o3.apply(this, q); };
+        const lg = (deep) => { fxc.sp = []; fxc.bub = 0; fxc.ring = 0; s3.lungeCd = 0; Sk.stun = 0; const ok2 = s3.lunge(); const r0 = { deep, ok: ok2, y0: +(Sk.y / R).toFixed(2), on: s3.on, launchSurf: fxc.sp.filter((y) => y > -0.5).length, launchBub: fxc.bub }; let n = 0; mode = 'idle'; for (; n < 150 && s3.lunging; n++) step(1); r0.apexed = s3.apex; r0.ring = fxc.ring; r0.frames = n; return r0; };
+        mode = 'dive'; step(60); Sk.y = -3.5 * R; s3.vyS = 0; out.lungeDeep = lg(true);
+        mode = 'idle'; Sk.swim.dive = false; step(150); out.lungeSurf = lg(false);
+        wf.splashAt = o1; wf.bubbles = o2; g.fx.ring = o3; }
       return out;
     });
     console.log(JSON.stringify(r));
@@ -76,6 +96,13 @@ const H = require('./h.js');
       ck(r.jets && r.jets.vis && r.jets.onModel && r.jets.pods === 2, 'FERROX thruster pods shown on its model', r.jets);
       ck(r.jets && r.jets.turnsPerS > 20 && r.jetsIdle > 2 && r.jetsIdle < r.jets.turnsPerS, 'FERROX rotors spin, faster when moving', [r.jets, r.jetsIdle]);
       ck(r.jetsDive && r.jetsDive.vis && r.jetsDive.glow > 0.1, 'FERROX pods glow dived', r.jetsDive);
+      const GL = r.gLevel; ck(GL && GL.sub, 'gormaul dived for the level check', GL);
+      if (GL) { ck(GL.rng < 6 && GL.mean > 5 && GL.mean < 25, 'gormaul dived spine near level and steady over a stroke (range < 6 deg, mean 5-25 deg)', GL); ck(GL.hMin > -0.6 && GL.hMax < 0.6, 'gormaul breaststroke hands within 0.6 R of shoulder height (no limbs swung under the chest)', GL); ck(GL.riseMax < 45 && GL.sinkMin > 0, 'gormaul climb / dive tips the spine only modestly (< 45 deg rising, > 0 sinking)', GL); }
+      for (const L of [r.lungeDeep, r.lungeSurf]) ck(L && L.ok && L.apexed && L.ring === 0, 'lunge ' + (L && L.deep ? 'from 3.5 R down' : 'from the surface') + ' reaches its strike with no fx.ring', L);
+      ck(r.lungeDeep && r.lungeDeep.launchSurf === 0 && r.lungeDeep.launchBub > 0, 'deep lunge launches with bubbles, no surface splash', r.lungeDeep);
+      ck(r.lungeSurf && r.lungeSurf.launchSurf > 0, 'surface lunge launches with a splash', r.lungeSurf);
+      for (const o of r.float) ck(o.gR > 1.5 * o.yR && o.gCorr > 0.8, o.sp + ' model bob readable at R 2.5 (model rides > 1.5x the swell heave of m.y, in phase)', o);
+      { const P0 = r.float[0]; ck(r.camR < 0.5 * P0.gR, 'chase camera height moves < half the hero model bob', { camR: r.camR, gR: P0.gR, yR: P0.yR }); }
     }
   } catch (e) { fail('exception ' + e.message.slice(0, 600)); }
   finally { console.log('errs', JSON.stringify(t.errs.slice(0, 12))); console.log(ok ? `ALL PASS (${npass})` : 'FAIL'); await t.stop(); }

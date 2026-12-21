@@ -24,11 +24,11 @@ const HEADUP = { deepmaw: 7, ferrox: 12, gormaul: 26, skritch: 22 };   /* SWIM: 
  *  arms locked at its sides; its thrusters drive it (js/ferrox_jets.js). */
 const FXH = 52, FXK = -92;   /* FERROX's legs straight out behind its lying body (its rest leg is angled back with the knee bent: measured on the posed bones) */
 const fr = (q) => (((q / TAU) % 1) + 1) % 1;
-function breast(q) {   /* one breaststroke cycle: pull (out and back), recovery (hands in under the chest, shot forward), glide; the frog kick drives into the glide */
+function breast(q) {   /* one breaststroke cycle: pull (out to the sides and back at shoulder height, the elbows bending), recovery (hands in under the chin, shot forward), glide; the frog kick drives into the glide. GORMAUL's fore limbs are huge: swung straight down under the chest (or up over the back) they read as the whole body tipping over, so the hands stay within about 0.5 R of shoulder height (measured on the dived model: forward 75 reaches level ahead, raise lifts the hand as well as spreading it, the elbow bend lifts it) */
   const u = fr(q); let arm, raise, elb, hip, knee;
-  if (u < 0.3) { const v = u / 0.3, s = Math.sin(Math.PI * v); arm = 85 - 95 * v; raise = 14 + 46 * s; elb = 15 + 50 * s; }
-  else if (u < 0.5) { const v = (u - 0.3) / 0.2; arm = -10 + 95 * v; raise = 14; elb = 100 - 85 * v; }
-  else { arm = 85; raise = 12; elb = 15; }
+  if (u < 0.34) { const v = u / 0.34, s = Math.sin(Math.PI * v); arm = 75 - 60 * (1 - (1 - v) * (1 - v)); raise = 6 + 44 * s; elb = 15 + 80 * v * v; }
+  else if (u < 0.52) { const v = (u - 0.34) / 0.18, e = v * v * (3 - 2 * v); arm = 15 + 60 * e; raise = 6; elb = 95 - 80 * e; }
+  else { arm = 75; raise = 6; elb = 15; }
   if (u < 0.3) { hip = -18; knee = 12; } else if (u < 0.5) { const v = (u - 0.3) / 0.2; hip = -18 + 60 * v; knee = 12 + 95 * v; } else if (u < 0.66) { const v = (u - 0.5) / 0.16; hip = 42 - 60 * v; knee = 107 - 95 * v; } else { hip = -18; knee = 12; }
   return { arm, raise, elb, hip, knee };
 }
@@ -36,7 +36,7 @@ function swimLimb(sp, quad, i, q, k, d, a, tn, br) {
   const off = i ? Math.PI : 0, s1 = Math.sin(q + off), c1 = Math.cos(q + off), k2 = 0.55 + 0.45 * Math.min(1.2, k), fin = Math.max(br, Math.max(0, (i ? -1 : 1) * tn)); let o;
   if (sp === 'gormaul') { const dp = { arm: 36 + 28 * c1 * k2, raise: 10 + 5 * s1, elb: 50 + 40 * Math.max(0, s1),   /* the paw reaches to the chin, not over the head */ hip: 8 + 22 * Math.sin(q + off + Math.PI) * k2, knee: 45 + 30 * Math.max(0, Math.cos(q + off + Math.PI)) }, bs = breast(q); o = {}; for (const n in dp) o[n] = dp[n] + (bs[n] - dp[n]) * d; }
   else if (sp === 'skritch') { o = { arm: -45 + 3 * s1 * k, raise: 6, elb: 70, hip: -38 + 3 * s1 * k, knee: 18 }; o.arm += (25 - o.arm) * fin; o.raise += (45 - o.raise) * fin; o.elb += (20 - o.elb) * fin; }
-  else if (sp === 'ferrox') o = { arm: -40, raise: 4, elb: 4, hip: FXH, knee: FXK };
+  else if (sp === 'ferrox') o = { arm: 4, raise: 5, elb: 6, hip: FXH, knee: FXK };   /* arms straight along the flanks toward the feet (lying forward, its hanging arm points back along the body: streamlined, not up over its back) */
   else { o = { arm: -56 + 2 * s1 * k, raise: 10, elb: 78, hip: -34 + 1.5 * s1 * k, knee: 20 }; o.arm += (10 - o.arm) * fin; o.raise += (55 - o.raise) * fin; o.elb += (25 - o.elb) * fin; }   /* DEEPMAW */
   if (a > 0.01 && sp !== 'ferrox') { const A = quad ? { arm: 55, raise: 14, elb: 22, hip: -22, knee: 24 } : { arm: 30, raise: 48, elb: 26, hip: -30, knee: 18 }; for (const n in A) o[n] += (A[n] - o[n]) * a; }   /* a breach: limbs flung out */
   return o;
