@@ -321,3 +321,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - The phone reef is sparser than the desktop one, because of the triangle budget.
   - In the city sea, the 600 m floor limits the zones to sunlit and twilight.
   - In the isles, sizes at the trench (amphipods, snailfish) are tiny next to a 276 m hero, so only their swarms show.
+
+## 2026-12-21 Round 24 merge: deep diving and sea life
+- Merged h24/life (e137b0c) and h24/dive (64af2de; the dive helper had merged main with sea life into its branch first and added a monster rim and fill below 250 m so the hero reads at depth).
+- Full run_all.sh alone on 64af2de: exit 0, 20/20 PASS (smoke, combat, mobile, titans, world, duel, audio_leak, audio_stress, nuke, kaiju, kaiju_assets, seam, swim, dive, sealife, units, cheats, restart, combo, menu).
+- Updated the claude:search meta (7d09088). Published 14 served files to the beta: 1797826026-9b5f.
+- Reviewed screenshots: depth colour ramp and hero readability are good. Weak: sea life double-darkened between 20 and 300 m, floor patch colour mismatched, isles reef flat grey from the surface, deep zones thin, sealife school-flee check flaky. A polish pass is under way on h24/life.
+- Not verified: real GPUs and phones, sound by ear, online diving between two browsers, controls on a real pad or touch screen. Main not promoted (needs user approval).
