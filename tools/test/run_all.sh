@@ -22,6 +22,7 @@ run dive    node dive.js
 run breach  node breach.js
 run swim_anim node swim_anim.js
 run sealife node sealife.js
+run tris    node tris.js
 run waterfx node waterfx.js
 run units   node units.js
 run cheats  node cheats.js

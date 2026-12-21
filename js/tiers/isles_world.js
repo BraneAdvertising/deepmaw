@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TierWorld } from '../tierworld.js';
 import { ISL_MAX } from '../world.js';
 import { LAYER, killIsland } from './mini.js';
+import { LO } from '../model_fx.js';
 import { bathyGen, bathyAt, bathyRedo } from './bathy.js';   /* ---- DEEP SEA ---- */
 
 export class IslesWorld extends TierWorld {
@@ -48,7 +49,7 @@ export class IslesWorld extends TierWorld {
    *  (from above they would darken the sea round every shore). Called by the dive view (js/swim.js UnderView) when the camera crosses the surface.
    *  mat: the material the sea beds and flanks are drawn with meanwhile (the sea-life floor patch's, js/sealife.js: lit by their own depth and fogged like the bed round them) */
   skirts(on, mat = null) { on = !!on; if (on === !!this.skirtOn && mat === this.skirtMat) return; this.skirtOn = on; this.skirtMat = mat; for (const o of this.isles) this.skirt(o, on, mat); }
-  skirt(o, on, mat) { const m = o.under; if (!m || !m.geometry) return; const n = m.geometry.userData.nU; if (n !== undefined) m.geometry.setDrawRange(0, on ? Infinity : n); if (o.underDive) m.visible = on; if (!m.userData.mat0) m.userData.mat0 = m.material; m.material = on && mat && m.geometry.attributes.aFx ? mat : m.userData.mat0; }
+  skirt(o, on, mat) { const m = o.under; if (!m || !m.geometry) return; const n = m.geometry.userData.nU; if (n !== undefined) m.geometry.setDrawRange(0, on ? Infinity : n); if (o.underDive) m.visible = on; if (!m.userData.mat0) m.userData.mat0 = m.material; m.material = on && mat && m.geometry.attributes.aFx ? mat : m.userData.mat0; for (const q of [o.land, m]) { const g = q && q.geometry, b = g && g.attributes.colorB; if (!b || !!g.userData.wet === on) continue; g.userData.wet = on; g.setAttribute('colorB', g.attributes.color); g.setAttribute('color', b); } }   /* from under the water the shallow sea bed is drawn in the sand colours of the floor (mini.js skirtOf) */
   /** after every island is placed: the layer texture (filled by updateLayers) and the coarse depth texture of the whole sea */
   finishIsles() {
     const L = LAYER, data = (this.layerData = new Uint16Array(L * L * ISL_MAX)); data.fill(THREE.DataUtils.toHalfFloat(-60));
@@ -102,14 +103,15 @@ export class IslesWorld extends TierWorld {
     const arm = 4 * R;
     for (const o of this.isles) {
       if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = !o.hold && d - o.rad * 0.3 < fogFar; if (!o.group.visible) continue;   /* hold: see seas.js HOLD */
-      if (o.bldLo || o.detail) this.lodIsle(o, Math.max(0, d) + arm);
+      if (o.bldLo || o.detail || (LO && o.decor)) this.lodIsle(o, Math.max(0, d) + arm);   /* phones: an island without a city drops its trees with the same distance as a city does (they are under a pixel by then) */
       if (o.kids) for (const t of o.kids) if (!t.dead) this.lodIsle(t, Math.max(0, Math.hypot(t.wx - px, t.wz - pz) - t.rad) + arm);
     }
   }
   /** a city by its size on screen: 0 the real thing (full shells, trees, the retained city's own meshes), 1 one box per building, 2 only its ground */
   lodIsle(o, d) {
     if (o.home && !o.detail) return;   // the island the hero still lives on (its real meshes arrive at the swap)
-    const l = d < 14 * o.rad ? 0 : d < 240 * o.rad ? 1 : 2; if (o.lod === l) return; o.lod = l;
+    const l = d < (LO ? 6 : 14) * o.rad ? 0 : d < 240 * o.rad ? 1 : 2; if (o.lod === l) return; o.lod = l;   /* phones: the full shells and the trees go at 6 island radii (a building is ~3 px there) */
+    if (o.bldSh) o.bldSh.visible = l === 0;
     if (o.bld) o.bld.visible = l === 0; if (o.detail) o.detail.visible = l === 0; if (o.bldLo) o.bldLo.visible = l === 1; if (o.ground) o.ground.visible = l < 2;
     if (o.decor) for (const m of o.decor) m.visible = l === 0;
   }

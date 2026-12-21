@@ -235,7 +235,7 @@ function seaTier(n, F) {
             const o = r.src; r.src = null;
             if (!o || o.dead || o.disposed || !o.group) { const e = r.e; r.e = null; drop(e); w.takeIsle(r); continue; }
             const g0 = o.group; if (g0.parent) g0.parent.remove(g0); w.isleGroup.add(g0); r.group = g0; g0.visible = true;
-            for (const f of ['land', 'under', 'ground', 'bld', 'bldLo', 'decor', 'detail', 'retained', 'clone']) if (o[f] !== undefined) r[f] = o[f];
+            for (const f of ['land', 'under', 'ground', 'bld', 'bldLo', 'bldSh', 'decor', 'detail', 'retained', 'clone']) if (o[f] !== undefined) r[f] = o[f];
             if (o.kids) { r.kids = o.kids.filter((t) => !t.dead); for (const t of r.kids) { t.e = null; t.wx *= KS; t.wz *= KS; t.rad *= KS; t.lod = undefined; t.land = r; } }
             placeIsland(r, r.cx, r.cz, r.rot, r.k); o.group = null; o.disposed = true; o.dead = true;
           }
