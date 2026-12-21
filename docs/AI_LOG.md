@@ -470,3 +470,20 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - When an under-water shot follows its subject out, the lens jumps through the surface in one frame.
   - The victory scene's first shots in deep water are very dark.
   - The SkyBeam material still compiles when it fires (not pre-warmed; unchanged).
+- Follow-up (3cae855, after merging main a617f5c):
+  - Changes:
+    - FERROX lies forward: a new per-species base attitude, `lie`, in js/swim.js. At the surface it crawls with a flutter kick; dived it is a straight glide with the legs trailing (the leg pose was measured on the posed bones). Swimming arms skip the pack's 90 degree and thigh-clearance clamp.
+    - GORMAUL does an overarm crawl with shoulder roll and head turn.
+    - Breach: the fall is nose-down in an arc and rolls onto one side.
+    - Cut-scene lens: it eases up through the surface over 0.8 s.
+    - Deep endings: the hero starts just under the surface, and the cut-scene lens under water is lit as if shallower.
+    - The beam shader is pre-warmed in Game.warmup (warmBeam).
+  - Tests, all with errs []: breach.js ALL PASS (39, at 1600x900), swim.js PASS, dive.js 71 PASS, combat 23 PASS, smoke PASS.
+  - Shots in /tmp/claude-0/s/187562438895/scratchpad/r25anim/v2/:
+    - sheet_fg_{surf,dive}_{desktop,iphone-land}.png
+    - sheet_breach_1600.png
+    - sheet_win_after_dive_{desktop,iphone-land}.png
+  - Still open:
+    - FERROX at the surface reads hunched from a level side view.
+    - GORMAUL's dived pull phase briefly hangs an arm straight down.
+    - Whether the beam pre-warm removes the stall is not verified on real hardware.
