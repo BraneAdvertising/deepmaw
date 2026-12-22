@@ -21,6 +21,7 @@ import { kzCosmic } from './kaijuCosmic.js';   /* chapters 12-13: the space look
 import { bitePatch } from './bitemarks.js';   /* MELEE lane: bite marks in the skin */
 import { meleePose } from './melee_pose.js';   /* MELEE lane: grapple, chomp and consume poses, after the base pose */
 import { weightPose, weightPatch } from './weight.js';   /* WEIGHT lane: springs, feet, wet skin; last of all */
+import { alivePose, aliveHands, aliveMouth } from './alive.js';   /* ALIVE lane: attention, breath, condition, acts of its own */
 import { poseKaiju } from './kaijuAnim.js';   /* every pose of the procedural model, on the GLB */
 
 const ROOT = './kaiju/';
@@ -168,10 +169,10 @@ class Slot {
     const mon = this.mon, calm = !(st.eat > 0.05) && !(st.eg && st.eg.n) && !(st.roar > 0.05) && !(mon && mon.downed > 0), pz = M.mouth.z;
     if (this.pz0 === undefined || this.pzF !== c) { this.pz0 = pz; this.pzF = c; } else if (calm) this.pz0 += (pz - this.pz0) * (1 - Math.exp(-2 * dt));
     this.shift = clamp(c.mz0 - this.pz0, 0, 2.5);
-    poseKaiju(this, c, M, st, dt); meleePose(this, c, M, st, dt); weightPose(this, c, M, st, dt);   /* js/kaijuAnim.js: gait, idle, bite, eat / gulp, roar, breath, charge, hit, down, swim, wade ... */
+    poseKaiju(this, c, M, st, dt); alivePose(this, c, M, st, dt); meleePose(this, c, M, st, dt); weightPose(this, c, M, st, dt);   /* js/kaijuAnim.js: gait, idle, bite, eat / gulp, roar, breath, charge, hit, down, swim, wade ... */
     // anchors for the game's effects (model units = R)
-    c.scene.updateMatrixWorld(true); const inv = _m.copy(M.group.matrixWorld).invert(), ms = c.side.anchor_mouth, ch = c.side.anchor_chest;   /* group space: the game scales the group by R */
-    if (ms) { _v.setFromMatrixPosition(ms.matrixWorld).applyMatrix4(inv); M.mouth.x = _v.x; M.mouth.y = _v.y; M.mouth.z = _v.z; }
+    c.scene.updateMatrixWorld(true); aliveHands(this, c, gR); const inv = _m.copy(M.group.matrixWorld).invert(), ms = c.side.anchor_mouth, ch = c.side.anchor_chest;   /* group space: the game scales the group by R */
+    if (ms) { _v.setFromMatrixPosition(ms.matrixWorld).applyMatrix4(inv); M.mouth.x = _v.x; M.mouth.y = _v.y; M.mouth.z = _v.z; aliveMouth(this, c, inv, ms, M.mouth); }
     if (ch) { _v.setFromMatrixPosition(ch.matrixWorld).applyMatrix4(inv); const k = M.chestK || (M.chestK = { x: 0, y: 0, z: 0 }); k.x = _v.x; k.y = _v.y; k.z = _v.z; }
     kaijuStats.frames++; kaijuStats.ms += performance.now() - t0;
   }
