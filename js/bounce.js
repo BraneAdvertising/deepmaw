@@ -12,7 +12,7 @@ const NL = 5, A0 = 0.26, A1 = 0.76, HS = [];                       /* the height
 for (let i = 0; i < NL; i++) HS.push(5 * (Math.exp(A0 + A1 * i) - 1));
 const JMAX = 1.6, SMAX = 256;                                       /* full scale of the stored light (as a share of the sun) and of the shade height (m) */
 const NA = 12, STEP = [1, 2, 3.2, 5, 8, 12.5, 19];           /* directions, and how far the look goes along each (cells) */
-const GAIN = { day: 4, sunset: 4, night: 1.6 }, WARM = [1.0, 0.72, 0.42];   /* the colour of window light */
+const GAIN = { day: 4, sunset: 6, night: 1.6 }, WARM = [1.0, 0.72, 0.42];   /* the colour of window light */
 const SKYMIN = { day: 0.8, sunset: 0.75, night: 0.85 };             /* what is left of the sky's light where no sky is seen */
 /* mean colour of a facade tile, times the building's own colour (linear) */
 const FACC = { brick: [0.5, 0.25, 0.17], siding: [0.62, 0.6, 0.55], concrete: [0.55, 0.52, 0.47], punch: [0.5, 0.48, 0.45], ribbon: [0.42, 0.44, 0.46], deco: [0.55, 0.48, 0.38], stone: [0.55, 0.49, 0.4], glassG: [0.22, 0.36, 0.34], glassB: [0.2, 0.3, 0.42] };
@@ -164,7 +164,7 @@ function blocks() {
 
 /** work out the volume of a new city (a generator: Game.build runs it in slices behind the loading screen) */
 export function* bounceGen(G) {
-  bounceOff(); const C = G.city, W = G.world; if (LO || !C || !W || C.isTierCity || !C.buildings || !C.buildings.length || !C.groundMat) return;
+  bounceOff(); const C = G.city, W = G.world; if (LO || !C || !W || (G.cfg && G.cfg.attract) || C.isTierCity || !C.buildings || !C.buildings.length || !C.groundMat) return;
   bounceFx(C.mat, 'wall'); bounceFx(C.groundMat, 'ground'); bounceFx(W.terrainMat); if (G.ents) bounceFx(G.ents.propMat);
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const b of C.buildings) { x0 = Math.min(x0, b.x0); z0 = Math.min(z0, b.z0); x1 = Math.max(x1, b.x1); z1 = Math.max(z1, b.z1); }
   x0 -= 60; z0 -= 60; x1 += 60; z1 += 60; const c = (S.c = Math.max(5, (x1 - x0) / 288, (z1 - z0) / 288)), n = (S.n = Math.ceil((x1 - x0) / c)), m = (S.m = Math.ceil((z1 - z0) / c)), N = n * m;
@@ -212,6 +212,6 @@ export function shadeMonster(m, dt) {
   const q = 0.9 * R; for (let i = 0; i < 4; i++) { bounceAt(m.x + (i & 1 ? q : -q), y, m.z + (i & 2 ? q : -q), o); if (o.sh < -1e5) continue; sh += o.sh; r += o.r; g += o.g; b += o.b; dx += o.dx; dy += o.dy; dz += o.dz; sky += o.sky; }
   r /= 5; g /= 5; b /= 5; dx /= 5; dy /= 5; dz /= 5; sky = Math.min(1, sky / 5); sh = sh < -1e5 ? -1e4 : sh / 5;
   if (sh < PLAT + 1.2) sh = -1e4;                                  /* the open: no shade at all */
-  const to = sh > -1e3 ? (S.night ? 0.6 : 0.82) : 0; if (to > 0) A.x = A.x < -1e3 ? sh : A.x + (sh - A.x) * f; A.y = 1.5 + 0.35 * R; A.z += (to - A.z) * f; A.w += (BU.uBncK.value.x + (1 - BU.uBncK.value.x) * sky - A.w) * f;
+  const to = sh > -1e3 ? (S.night ? 0.4 : 0.82) : 0; if (to > 0) A.x = A.x < -1e3 ? sh : A.x + (sh - A.x) * f; A.y = 1.5 + 0.35 * R; A.z += (to - A.z) * f; A.w += (BU.uBncK.value.x + (1 - BU.uBncK.value.x) * sky - A.w) * f;
   E.x += (r * V.x - E.x) * f; E.y += (g * V.y - E.y) * f; E.z += (b * V.z - E.z) * f; E.w = 1; D.x += (dx - D.x) * f; D.y += (dy - D.y) * f; D.z += (dz - D.z) * f;
 }

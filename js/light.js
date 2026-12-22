@@ -45,7 +45,7 @@ function monsterLights(G) {
 const EYE = { v: 1, to: 1, i: 0, w: null, ring: new Float32Array(24).fill(-1), n: 0 }, _v = new THREE.Vector3(), _d = new THREE.Vector3();
 export const eyeState = EYE;
 /* mean light of an ordinary view in each mood (measured): there the exposure is what the mood asks for */
-const KEY = { day: 1.05, sunset: 0.75, night: 0.3 };
+const KEY = { day: 0.45, sunset: 0.26, night: 0.13 };
 /* how bright the world looks along one ray, from the same height map the bounced light uses: sky, sun, a wall or street in the sun or in shade */
 function look(G, cp, d) {
   const w = G.world, sun = w.sun, si = sun.intensity * lum(sun.color), amb = (w.hemi.intensity * lum(w.hemi.color) + G.scene.environmentIntensity * 0.9) * 0.35, s = Math.max(0, d.dot(w.sunDir));
@@ -59,10 +59,10 @@ function look(G, cp, d) {
 }
 function eye(G, dt) {
   const w = G.world, U = G.grade && G.grade.uniforms.uExp; if (!U) return; if (LO || !w || !w.skyMat || w.mode === 'space' || G.tier !== 0 || G.quality === 'low') { EYE.v += (1 - EYE.v) * Math.min(1, dt); U.value = EYE.v; return; }
-  const cam = G.camera, cp = cam.position, th = Math.tan(cam.fov * Math.PI / 360), first = EYE.w !== w || EYE.sid !== G.sessionId; if (first) { EYE.w = w; EYE.sid = G.sessionId; EYE.ring.fill(-1); EYE.i = 0; }
+  const cam = G.camera, cp = cam.position, th = Math.tan(cam.fov * Math.PI / 360), first = EYE.w !== w || EYE.sid !== G.sessionId || G.t < 0.4; if (first) { EYE.w = w; EYE.sid = G.sessionId; EYE.ring.fill(-1); EYE.i = 0; }
   for (let k = 0; k < (first ? 24 : 2); k++) { const i = EYE.i; EYE.i = (i + 1) % 24; const x = ((i % 6) + 0.5) / 3 - 1, y = (((i / 6) | 0) + 0.5) / 2 - 1; _d.set(x * th * cam.aspect * 0.85, y * th * 0.85, -1).applyQuaternion(cam.quaternion).normalize(); EYE.ring[i] = Math.log(Math.max(0.01, look(G, cp, _d))); }
   let s = 0; for (let i = 0; i < 24; i++) s += EYE.ring[i]; const key = Math.exp(s / 24); EYE.key = key;
-  EYE.to = clamp(Math.pow((KEY[w.moodKey] || 1) / key, 0.32), 0.82, 1.28);
+  EYE.to = clamp(Math.pow((KEY[w.moodKey] || 0.45) / key, 0.45), 0.82, 1.28);
   EYE.v = first ? EYE.to : EYE.v + (EYE.to - EYE.v) * (1 - Math.exp(-dt * (EYE.to < EYE.v ? 1.1 : 0.55)));   /* quick to close, slow to open */
   U.value = EYE.v;
 }
