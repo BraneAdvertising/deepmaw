@@ -44,7 +44,7 @@ import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multip
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
-import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView } from './indoor.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
@@ -644,11 +644,12 @@ export class Game {
       desired.set(P.x + Math.sin(a) * d, Math.max(SEA + 0.9 * sk, 0.35 * R + 1.0 * sk + u * R * 1.2), P.z + Math.cos(a) * d); this.camYaw = P.yaw; this.camDist = distBase; this.camSmooth = 1.3; this.camCur = null;
     } else {
       look.set(tgt.x, tgt.y + 0.1 * R, tgt.z);
-      const pe = this.camPitch, cp = Math.cos(pe), sp = Math.sin(pe), d = this.camDist; const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
+      let pe = this.camPitch, cp = Math.cos(pe), sp = Math.sin(pe); const d = this.camDist; const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
       let dd = d; // arm collision for small monsters
-      const camR = 45 * U;   // ---- CITY ---- BASE3 tested the camera arm against buildings only for R < 9; the new landmark towers (up to ~200 m) put the camera of an R 10..40 monster inside a tower, so the test runs up to R 45
+      const armM = !P.human && !this.uwCam, camR = armM ? 0 : 45 * U;   // ---- CITY ---- BASE3 tested the camera arm against buildings only for R < 9; the new landmark towers (up to ~200 m) put the camera of an R 10..40 monster inside a tower, so the test runs up to R 45
       if (R < camR) { const N = 24, pad = 0.55 * sk + 0.2 * R; for (let i = 1; i <= N; i++) { const t = i / N, x = tgt.x - fx * cp * d * t, y = tgt.y + sp * d * t, z = tgt.z - fz * cp * d * t; if (this.city.camSolidAt(x, y, z) || this.city.camSolidAt(x - fz * pad, y, z + fx * pad) || this.city.camSolidAt(x + fz * pad, y, z - fx * pad)) { dd = Math.max(1.2 * Math.max(sk, 0.1) + 1.2 * R, d * t - pad * 2.2); break; } } }
       { const pa = this._armDd; if (pa !== undefined && pa < dd) dd = Math.min(dd, pa + (dd - pa) * (1 - Math.exp(-5 * dt))); this._armDd = dd < d - 0.01 ? dd : undefined; } // a wall hit still snaps the arm in at once, but a release eases out: an arm that flips hit/miss every frame at a building edge used to strobe the camera by +-30 m
+      if (armM) { const A = armTick(this, tgt, fx, fz, pe, d, R, dt, canCut(this)); pe = A.pitch ?? pe; cp = Math.cos(pe); sp = Math.sin(pe); dd = A.dd > 0.985 * d ? d : A.dd; } else armReset();   /* js/camarm.js: over, in, or cut open */
       if (F && F.kickMul !== 1 && dd === d) { const kd = d * F.kickMul; if (R >= camR || !this.city.camSolidAt(tgt.x - fx * cp * kd, tgt.y + sp * kd, tgt.z - fz * cp * kd)) dd = kd; } // kick pull-back is applied AFTER the arm-collision test (never fed into it, so it cannot flip hit/miss and pop the camera) and only where the kicked spot is clear
       if (IK > 0) dd = indoorArm(this, d, dd, pe, tgt.y, IK);   /* ---- HOUSE ---- */
       desired.set(tgt.x - fx * cp * dd, tgt.y + sp * dd, tgt.z - fz * cp * dd); if (IK > 0) indoorShoulder(desired, look, fx, fz, IK);
@@ -659,7 +660,7 @@ export class Game {
     cam.position.copy(desired);
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
     indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
-    cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix();
+    cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }
   }
   checkEnd(dt) {
     if (this.ended) return; if (this.net && this.net.guest) return; /* online guest: the host's PC decides the end */ const cfg = this.cfg, P = this.player;
