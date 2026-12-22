@@ -101,7 +101,7 @@ export class FX {
     this.dn = 0; this.dd = new Float32Array(this.dcap * DS); this.dcol = new Float32Array(this.dcap * 3); this.dstr = new Float32Array(this.dcap * 3); this.dg = new Float32Array(this.dcap).fill(24); /* gravity of each piece, units/s^2 */ this.dto = new Array(this.dcap).fill(null); this.dby = new Array(this.dcap).fill(null);
     this.onImpact = null; // (x, y, z, radius, culprit) -> void, set by Destruction: thrown chunks that land
     this.shake = 0; this.shakeT = 0; this.world = null; this.city = null;
-    this.heroOf = null;   /* () -> the monster the camera follows (set by Destruction): dust thins out in front of it */
+    DU.uMaxPt.value = this.mobile ? 420 : 700; this.heroOf = null;   /* () -> the monster the camera follows (set by Destruction): dust thins out in front of it */
     this.norm.points.onBeforeRender = this.sm.points.onBeforeRender = (r, sc, cam) => this.view(cam, this.heroOf ? this.heroOf() : null);
     this.env = new EnvFX(this.group, { mobile: this.mobile, k: this.k }); this.marks = new Marks(this.group, { mobile: this.mobile });
     this.breakup = new Breakup(this);
