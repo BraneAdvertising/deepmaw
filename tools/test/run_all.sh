@@ -23,6 +23,8 @@ run nuke    node nuke.js
 run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
 run light   node light.js
+run smoke_fire node smoke_fire.js
+run smoke_low env Q=low node smoke_fire.js
 run surfaces node surfaces.js
 run camera  node camera.js
 run seam    node seam.js

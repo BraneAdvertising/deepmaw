@@ -103,7 +103,10 @@ void main(){ float kd = floor(vDec.x + 0.5), cx = mod(kd, 4.), cy = floor(kd * 0
 #include <fog_fragment>
 }`;
 const RING_V = `attribute vec4 aRing; attribute vec3 aCol; varying vec2 vUv; varying vec4 vR; varying vec3 vC; void main(){ vUv = uv; vR = aRing; vC = aCol; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`;
-const RING_F = `varying vec2 vUv; varying vec4 vR; varying vec3 vC; void main(){ vec2 p = vUv * 2. - 1.; float d = length(p); float w = vR.z; float edge = smoothstep(1. - 2.2 * w, 1. - w, d) * (1. - smoothstep(1. - w * 0.35, 1., d)); float fill = (1. - smoothstep(0., 1., d)) * 0.10 * (1. - vR.x); float a = clamp(edge + fill, 0., 1.) * vR.y; if (a < 0.004) discard; gl_FragColor = vec4(vC * (1. + edge), a); }`;
+const RING_F = `varying vec2 vUv; varying vec4 vR; varying vec3 vC;
+float h1(float n){ return fract(sin(n*127.1)*43758.5453); } float rn(float a, float p){ float x = a*p, i = floor(x), f = x - i; f = f*f*(3. - 2.*f); return mix(h1(mod(i, p) + p), h1(mod(i + 1., p) + p), f); }
+void main(){ vec2 p = vUv * 2. - 1.; float d = length(p), a0 = atan(p.y, p.x)*0.1591549 + 0.5, n = rn(a0, 9.)*0.6 + rn(a0, 31.)*0.4;   /* a broken front, not a drawn circle */
+  float w = vR.z*(0.6 + 0.8*n), o = 1. - (1. - n)*0.09, e = (d - o + w)/w, edge = e*e*step(0., e)*(1. - smoothstep(o, o + 0.05 + 0.1*vR.x, d))*(0.35 + 0.65*n); float a = clamp(edge, 0., 1.)*vR.y*0.5*(1. - vR.x*0.6); if (a < 0.004) discard; gl_FragColor = vec4(vC * (0.8 + edge*0.6), a); }`;
 
 export class EnvFX {
   constructor(group, o = {}) {

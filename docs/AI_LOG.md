@@ -944,3 +944,18 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Tests: speed.js PASS (new); seam_city, surfaces, mobile, restart_chunks, combat, smoke, nuke, light, seam, sealife, ocean, menu PASS; chapters mercy and fort start without errors. destruction failed once in four runs on 'the landing hands over' (one block too many inside the measured window, timing) and passed on repeat, also on main.
 - Not verified: a real GPU, phones by hand.
 
+
+## 2026-12-22: round 31, smoke lane: lit smoke, fire, staged blasts, collapse dust
+- Who: owner with Claude Code (cloud), smoke lane agent
+- Branch / commits: `h31/smoke`, 64d3ee7, 42ef731, and the commit of this entry
+- Goal: smoke, dust, fire and explosions that look like film, not like sprites.
+- Changed:
+  - `js/smoke_draw.js` (new): puffs baked in code (light from six sides, thickness), one sorted instanced draw, half-size pass behind the AO pass (soft against the depth, air and fog, sun shadow), drawn only in the rectangle that has smoke; cap on the screen area (medium 6 screens, high 9, low 2.6, phones 2); puffs fade at the lens and in front of the hero. Low / phones: the same puffs in the scene with a lighter program.
+  - `js/fx.js`: pools are plain data; kinds puff, flame, fireball, glow; `fireball` in stages (flash, ball that cools to soot, burning pieces with trails, ground dust, smoking crater); fronts climb walls; wind and passing bodies move the smoke; `lightPulse` for blasts.
+  - `js/envfx.js`: the ground ring is a broken front, not a drawn circle.
+  - `js/nuke.js`: the ball is solid from the start, loose lit billows round cap, stem and skirt, the faceted condensation shell is replaced by puffs, `lightPulse`; screen flash at most every 0.4 s and 30 % with reduced motion.
+  - Outside the lane: `js/game.js` (3 insertions: import, `smokePass` after the AO pass, `fx.frame` before `composer.render`), `js/destroy.js` (import, `lightHold` per fire, glow for fire smoke, weaker blast halo), `js/scale.js` (`clearBlast` in clearFX), `tools/test/run_all.sh` (2 lines).
+- Tests: new `smoke_fire.js` medium 11 PASS, Q=low 9 PASS. destruction 32 ok, nuke 18 ok, light 13 ok, surfaces 19 ok, seam_city 19 PASS, restart_chunks 6 PASS, combat 23 PASS, units 10 PASS, tris, weight, seam PASS, mobile errs []. smoke: first run failed on a 30 s screenshot timeout while the machine was loaded, second run errs [].
+- Cost (software drawing, medium, 960x540, CPU time of a frame with the particles against the same frame without): ordinary play R 8 +4.7 % (old build -1.0 %, so noise is a few %), burning building +4.7 % (old +0.2 %), three collapses round R 2 -1.4 % (old +10.1 %). Draw calls of the scene unchanged (667, 709, 576).
+- Not verified: a real graphics card or phone; online play, survivor, space and the higher tiers by eye (seam and units tests only); stomp and fire at R 70, blasts over the sea by eye; the full run_all.sh.
+- Open problems / next steps: heat shimmer not made (no budget left in ordinary play). Single light pixels can show where thick smoke stands behind a hard near edge. `dm-plant-depth` is compiled in play when the camera looks from high up: not from this lane, the new test lists it and lets it pass. +5 programs at load.
