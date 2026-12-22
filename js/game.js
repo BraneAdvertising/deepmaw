@@ -8,6 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
 import { World, MOODS, SEA, PLAT } from './world.js';
 import { seaSight } from './farsea.js';   /* OPEN SEA */
@@ -53,9 +54,9 @@ import { Endings, registerActions, shownPct, worldDone, warmBeam } from './endin
 import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uCon: { value: 1 }, uSh: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb; uniform vec3 uTint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb,uCon; uniform vec3 uTint,uSh,uHi; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
   vec3 dmSafe(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? vec3(0.) : clamp(c, vec3(0.), vec3(64.)); }   /* a NaN / Inf pixel (Apple GPUs, half floats) never reaches the screen */
   void main(){ vec2 c=vUv-0.5; float r=length(c); vec2 off=c*uAb*r*0.02;
@@ -66,6 +67,7 @@ const GRADE = {
       float ln=dot(nb,vec3(.2126,.7152,.0722)); float k=1.0+0.45*clamp((l-ln)/max(max(l,ln),0.03),-0.3,0.3); col*=k; l*=k; }   /* ---- GFX ---- a light unsharp mask on brightness: texture detail reads at screen size */
   #endif
     col=mix(vec3(l),col,uSat); col*=uTint;
+    { float g=max(dot(col,vec3(.2126,.7152,.0722)),1e-5); col*=pow(g/0.2,uCon-1.)*mix(uSh,uHi,smoothstep(0.04,0.75,g)); }   /* LIGHT AND AIR: contrast around mid grey, cool shadows, warm lights */
     col*=1.0-uVig*smoothstep(0.3,0.95,r*1.3);
     col=mix(col,vec3(1.0,0.1,0.06)*max(l,0.25),uHurt*smoothstep(0.15,0.85,r*1.4)*0.75);
     col+=(h(vUv*vec2(1280.,720.)+uTime)-0.5)*0.012;
@@ -223,7 +225,7 @@ export class Game {
     else {
       sc.traverse(free);
       if (this.world && this.world.envRT) this.world.envRT.dispose(); if (sc.environment) sc.environment = null;
-      if (this.world && this.world.sun && this.world.sun.shadow.map) this.world.sun.shadow.map.dispose();
+      if (this.world && this.world.sun && this.world.sun.shadow.map) this.world.sun.shadow.map.dispose(); if (this.world && this.world.farSun && this.world.farSun.shadow.map) this.world.farSun.shadow.map.dispose();
     }
     for (const k of KIND_LIST) k.batch = null;
     if (this.nukes) { this.nukes.clear(); this.nukes = null; }
@@ -707,9 +709,11 @@ export class Game {
     this.fade = damp(this.fade, this.fadeTarget, 2.2, dt || 0.016); G.uFade.value = this.fade; G.uTime.value = this.t % 100;
     G.uHurt.value = P ? Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 1.0 : 0;
     this.prepareView(dt || 0.016);
-    if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
+    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); } }
+    if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016);   /* LIGHT AND AIR */
+    if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on
-    this.composer.render(dt);
+    this.composer.render(dt); this.air.after();
   }
   // Per-frame prep of what gets drawn (mobile tier + governor levels): rival attachment LOD, entity visible sets, near-player building shadow casters.
   prepareView(dt) {
@@ -773,7 +777,7 @@ export class Game {
     const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q;
     const pf = st.pr ?? 1; if (pf !== this.prFactor) { this.prFactor = pf; this.applySize(); }
     if (this.bloom) this.bloom.enabled = st.bloom !== false;
-    if (this.ao) this.ao.enabled = !this.ao.failed && st.ao !== false;   // ---- AO ---- the desktop ladder drops it with the resolution
+    if (this.ao) { this.ao.enabled = !this.ao.failed; this.ao.aoOn = st.ao !== false; } /* LIGHT AND AIR: the haze stays when the AO goes */   // ---- AO ---- the desktop ladder drops it with the resolution
     this.entPxBase = this.entPx = st.px ?? Q.entPx; this.rivalAlways = !!st.rival; this.playerAlways = !!st.plr;
     if (this.city) this.setBldShadow(this.bldShadowMode());
     this.updateCap();

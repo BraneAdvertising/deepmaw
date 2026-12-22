@@ -129,7 +129,7 @@ export class City {
     G.U.push(0, 0, 1, 0, 1, 1, 0, 1); G.I.push(this.gv, this.gv + 1, this.gv + 2, this.gv, this.gv + 2, this.gv + 3); this.gv += 4;
   }
   buildRoadMeshes() {
-    const y = PLAT + 0.04, asph = 0x3a3b3e, line = 0xe8e4d0, yel = 0xe0b020;
+    const y = PLAT + 0.04, asph = 0x4b4b4d, line = 0xe8e4d0, yel = 0xe0b020;
     for (const n of this.nodeList) { // intersection
       this.gquad(n.x - ROAD / 2, n.z - ROAD / 2, n.x + ROAD / 2, n.z + ROAD / 2, y, asph);
       // crosswalks
@@ -500,12 +500,13 @@ export class City {
   enqueue(b, s) { const k = b.id * 100 + s; if (this.queued.has(k)) return; this.queued.add(k); this.queue.push([b, s]); }
   setGlow(g, lit) { this.mat.emissiveIntensity = g; for (const b of this.buildings) b.litChance = lit; }
   buildNow(b, s) {
+    this.meshV = (this.meshV | 0) + 1;   /* LIGHT AND AIR: the far shadow map is out of date */
     const sh = s === SHELL, si = sh ? b.sections : s;   // ---- CITY ---- meshes[sections] is the merged shell
     const d = sh ? b.buildShell() : b.buildSection(s); const geo = b.toGeometry(d); let m = b.meshes[si];
     if (sh) b.shellDirty = false;
     if (m) { m.geometry.dispose(); }
     if (!geo) { if (m) { m.visible = false; m.geometry = new THREE.BufferGeometry(); } return; }
-    if (!m) { m = new THREE.Mesh(geo, this.mat); m.castShadow = this.shadowMode === 'all'; m.receiveShadow = true; if (this.cutDepth) m.customDepthMaterial = this.cutDepth; /* ---- HOUSE ---- indoor.js */ b.meshes[si] = m; this.group.add(m); } else { m.geometry = geo; m.visible = true; }
+    if (!m) { m = new THREE.Mesh(geo, this.mat); m.userData.bld = 1; m.castShadow = this.shadowMode === 'all'; m.receiveShadow = true; if (this.cutDepth) m.customDepthMaterial = this.cutDepth; /* ---- HOUSE ---- indoor.js */ b.meshes[si] = m; this.group.add(m); } else { m.geometry = geo; m.visible = true; }
     { const gd = d.glass ? b.toGeometry(d.glass) : null; let gm = m.userData.glass; if (gm) { gm.geometry.dispose(); if (gd) gm.geometry = gd; else { m.remove(gm); m.userData.glass = null; } } else if (gd) { gm = new THREE.Mesh(gd, this.glassMat); gm.castShadow = gm.receiveShadow = false; gm.renderOrder = 1; m.add(gm); m.userData.glass = gm; } }   // ---- HOUSE ---- glass panes ride on their section mesh
   }
   setShadowMode(mode) {
