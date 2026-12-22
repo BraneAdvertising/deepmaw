@@ -985,3 +985,16 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Tests: bounce PASS on e1635a0 (final code). smoke (errs []) and light PASS on 5a13bb3, before the last change (strength and reach of the breath's light by night). surfaces (includes a building cut open, DM_CUT 2), seam_city, mobile, restart_chunks, destruction, nuke, kaiju PASS on 6f118dd or with small later edits to js/light.js. run_all.sh as a whole not run.
 - Not verified: real GPUs and phones, frame times on them, high quality, online play, the survivor, the look of tiers 1 and up, the eye in motion by eye, meltdown and FERROX light by eye, js/weather.js together with this branch (WX was set by hand), loading time on a quiet machine (the volume took about 3 s on a busy one, behind the loading screen).
 - Open: sunset shade is better but still leans purple (the sky itself is pink); lit windows add only a little by night; local lights cast no shadow, so they shine through walls; the governor drops local slots but has no cheaper rung for the bounced light.
+
+## 2026-12-22 Round 31, integration (main): lighting, weather, smoke and fire, speed together
+- Merged h31/speed, h31/smoke, h31/weather, h31/light (all --no-ff). Conflicts only in js/game.js (imports, the render lines), run_all.sh and this log; both sides kept.
+- Fixed on the way:
+  - js/swim.js `UnderView.warm` compiled the whole scene for the bare canvas (sRGB, tone mapped) in the first second of each match: some 60 programs nobody draws with, on main too. Now only the under-water materials, for the composer's target: 167 -> 107 programs after the first frames. The same mistake in js/story_hospital.js and js/story_fission.js.
+  - js/game.js warmup: the plants' shadow is also compiled without fog, as the shadow pass draws it; tools/test/smoke_fire.js no longer lets it pass.
+  - js/game.js: the growth flash (glow 1.5 -> 1) is as strong as before; the new glow is brighter.
+  - tools/test/light.js: merged city blocks still being made in the background are not counted. tools/test/breach.js: draws one picture before the endings (the first picture takes seconds in software; on a busy machine the 8 s watchdog of js/cine.js then ended the scene. First picture old 4.7 to 10.2 s, new 3.0 to 5.2 s).
+- Tests: full run_all.sh 38 of 40 PASS; light and breach failed for the two reasons above and PASS after the test fixes (breach 40 checks). H_BETA=0: smoke, menu, dive, seam_city PASS. Chapters mercy and fission start with errs []. audio_stress PASS, alone at the end.
+- Frame time, software renderer, medium, 960x540, new / old beta (8578fe2), alternating: day street 0.74, mid 0.76, big 0.78, giant 0.84; night street 0.78 (medians).
+- Seen by eye: day, sunset, night at R 2, 8, 24, 70, clear and storm / rain.
+- Not verified: a real GPU, phones, high quality, online, sound by ear.
+- Open: sunset rain is pink; mist by day is flat; local lights shine through walls; heat shimmer not made.

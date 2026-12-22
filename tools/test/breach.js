@@ -23,6 +23,7 @@ const H = require('./h.js'), path = require('path');
       window.st = (n, f) => { for (let i = 0; i < n; i++) { if (g.player) g.player.invuln = 5; g.step(1 / 30); if (f && f(i)) return i; } return n; };
       await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: false, startR: 1.4, growth: 1, hero: 'deepmaw', rivals: rivals.map((p) => ({ pal: p, diff: 'easy' })), reach: 'cosmos', startTier: tier }, () => {});
       g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false; for (let i = 0; i < 500 && g.monsters.some((m) => m.intro > 0); i++) g.step(1 / 30);
+      g.render(1 / 30);   /* the first picture of a world uploads it all: many seconds in software. Without it that fell on the first frame of the ending, and the 8 s watchdog of js/cine.js ended the scene */
       g.elapsed = 1e4; const W = g.world;
       /** deep open water around a point: the centre deeper than d, the neighbours along z deeper than 0.66 d */
       window.deepAt = (x0, z0, d, R) => { for (let r = 0; r < 900 * R; r += R) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (Math.hypot(x, z) > (W.limit || 1085) * 0.9) continue; let okk = W.heightAt(x, z) < -d; for (let j = -2; j <= 2 && okk; j++) if (W.heightAt(x, z + j * 4 * R) < -0.66 * d === false) okk = false; if (okk) return { x, z }; } return null; };
