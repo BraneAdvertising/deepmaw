@@ -937,3 +937,15 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Measured: first hit after 6 to 20 s; with only the truce removed it was 71 to 135 s, walking straight at the rival.
 - New tools/test/truce.js (in run_all.sh) PASS; menu, smoke, duel, mobile, restart_chunks, combat PASS. The rest of run_all.sh was not run again.
 
+
+## Round 31, weather lane (branch h31/weather)
+- New js/weather.js, the only writer of js/wx.js. Row "Weather" in Free Play, Duel and Feast: Clear (default) / Rain / Storm / Mist / Changing. `cfg.weather`, absent = clear. The weather is a function of seed, mode and match time. Online it stays clear: js/net.js copies a fixed list of settings and was not touched. Story chapters are unchanged.
+- Rain and mist banks in one draw call, splashes and rings in a second, the lightning bolt in a third while it strikes. Low quality and phones: 700 streaks instead of 9000, no splashes, no sheets, no new sky mirror. The governor's surface rung drops to 3600 streaks without splashes.
+- js/surfaces.js: define DM_WX (wet roofs, walls, panes, street film, long lamp streaks), only in a match with weather. js/weight.js: monsters get wet from the head down. js/audio.js: beds of rain and wind, thunder. js/ui.js: the row.
+- Insertions in other files: js/game.js (import, weatherOff, weatherSetup before the warm-up, weatherTick, saturation in render), js/world.js (SKY_FRAG: uCloud above 1 = overcast), js/air_glsl.js (w.airH), js/nightlight.js (exports NL_U), tools/test/run_all.sh.
+- Clear against main fb918d4: 8 outdoor views, day and night, no pixel differs; 157 / 162 programs in both.
+- Tests: weather (new), surfaces, light, smoke, seam_city, mobile, restart_chunks, audio_leak, menu, weight PASS. weather, smoke and light ran again on the last code; the others ran before the last change, which touches only the drawing of the bolt.
+- audio_stress is NOT clean: on a busy machine (load 9 to 12) it failed 4 of 5 runs here and 2 of 4 on main, always because fewer than 5 atomic breaths fit into its 25 s of real time (`nukes >= 5`). Voices, sources and peaks stayed within their limits. Run it alone on a quiet machine. Its process exits with 0 even when it fails; only the log tells.
+- Cost, software renderer, 960x540, medium, storm against the same frame without rain and dry (paired, median, quartiles): R 2 night +3 % (-4 to +8), R 20 day +6 % (-3 to +28). The machine was shared, so this does not prove the 5 % budget at R 20. CPU 0.05 ms per step. Mirroring the darkened sky again costs one long frame (at most every 3 s, only while the sky changes).
+- Found, not changed: about 60 programs are first compiled at the first drawn frame after build(), on main as well (city and ground: warmed for a linear target, drawn as sRGB). Weather adds none beyond the wet versions of those two.
+- Not verified: a real GPU, real phones, sound by ear, motion by eye, the cost of the wet surfaces against main in play.
