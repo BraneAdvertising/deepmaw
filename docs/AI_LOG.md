@@ -865,3 +865,7 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Measured: slide of planted feet per distance walked at R 12, pose alone -> now: DEEPMAW 0.223 -> 0.072, FERROX 0.107 -> 0, GORMAUL 0.437 -> 0.121, SKRITCH 0.549 -> 0.100. Mouth moves at most 0.059 R at rest and walking. Dry in 31 s, 5 s under its own fire. 0.06 to 0.09 ms of JS per monster and frame.
 - Not verified: real hardware (GPU cost of the two shader parts, phones); the full run_all.sh; the feet in the real city (kerbs, rubble: the test uses made-up ground); pictures of drips, damp footprints and the phone version; tiers 1 and up, space and online beyond what the listed tests cover.
 - Open problems / next steps: a small, fast body (R 2.4) still slides as much as before, because its speed outruns the fixed cadence; on low steps SKRITCH and GORMAUL still slide about 0.25; FERROX's antennas have no bones and do not move; the flinch on a hit is modest by design of the mouth limit.
+## 2026-12-22 Round 30, camera + weight merged into main
+- Merged h30/cam and h30/weight (4aa4f94, 3eb4895). Merged code: menu, weight, camera, smoke PASS (the menu run on h30/cam alone had one FAIL at its last start while the machine was at load 14; it did not repeat).
+- js/weight.js: water beads on metal at a quarter strength (FERROX glittered at sunset). Bright isolated pixels, wet against dry in the same poses: 536-1044 against 539-1215 in 5 frames.
+- Not verified: the wet look on a real screen in motion; phones.

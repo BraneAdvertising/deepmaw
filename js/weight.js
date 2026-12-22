@@ -233,7 +233,7 @@ if ( uWtA.x * uWtM.x > 0.002 ) { vec3 wn = normalize( vWtN ), wp = vWtP; float w
  if ( wtW > 0.002 ) { float ax = wn.x * wn.x, az = wn.z * wn.z, wk = ax / max( ax + az, 1e-4 ); wk = smoothstep( 0.3, 0.7, wk ); float st = 1.0 - smoothstep( 0.55, 0.95, abs( wn.y ) ), fw = max( length( dFdx( wp ) ), length( dFdy( wp ) ) );
   float rv = 0.0; float dt1 = 1.0 - smoothstep( 0.012, 0.035, fw ); if ( dt1 > 0.0 && uWtA.w > 0.0 ) { if ( wk > 0.01 ) rv += wk * max( wtRiv( wp.zy, 15.0, uWtA.z ), 0.7 * wtRiv( wp.zy + 3.7, 31.0, uWtA.z ) ); if ( wk < 0.99 ) rv += ( 1.0 - wk ) * max( wtRiv( wp.xy, 15.0, uWtA.z ), 0.7 * wtRiv( wp.xy + 3.7, 31.0, uWtA.z ) ); }
   vec3 wc = floor( wp * 34.0 ); float bd = wtH( wc.xy + wc.z * 7.13 ), bl = length( fract( wp * 34.0 ) - 0.5 ); float be = step( 0.80, bd ) * smoothstep( 0.42, 0.12, bl ) * ( 1.0 - st * 0.65 * ( 1.0 - uWtM.y ) ) * ( 1.0 - smoothstep( 0.006, 0.02, fw ) );
-  float hg = ( rv * st + 0.6 * be ) * uWtA.w * wtW * dt1;
+  float hg = ( rv * st + 0.6 * be * ( 1.0 - 0.75 * uWtM.y ) ) * uWtA.w * wtW * dt1;
   normal = normalize( mix( normal, nonPerturbedNormal, 0.35 * wtW ) );
   { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), R1 = cross( sy, normal ), R2 = cross( normal, sx ); float dd = dot( sx, R1 ) * faceDirection, hs = 0.010 * uWtR; vec3 gr = sign( dd ) * ( dFdx( hg ) * hs * R1 + dFdy( hg ) * hs * R2 ); normal = normalize( abs( dd ) * normal - gr ); }
   float lm = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ), dk = mix( 0.55, 0.2, uWtM.y ); diffuseColor.rgb = mix( diffuseColor.rgb, max( vec3( 0.0 ), mix( vec3( lm ), diffuseColor.rgb, 1.25 ) ) * ( 1.0 - dk ), wtW );
