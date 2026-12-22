@@ -147,7 +147,7 @@ if ( dmGl > 0.01 ) {
     room = mix( room, vec3( 0.44, 0.42, 0.38 ) * slat * ( amb * 0.55 + sun * sl.z * sh * 0.5 ) + ( te * 0.3 + raw * on * hue * ( 0.8 + 0.4 * rh.y ) ) * slat, bl );
     inn = mix( room, inn + lamp * step( glow, 0.05 ), dmFarR ); }
   float F = mix( 0.13, 0.4, coat ); F = F + ( 1.0 - F ) * pow( 1.0 - cv, 4.0 ); vec3 rt = mix( vec3( 1.0 ), tint, coat * 0.7 );
-  outgoingLight = mix( outgoingLight, inn * tint * ( 1.0 - F ) + refl * rt * F * 0.95 + reflectedLight.directSpecular * 2.0, dmGl ); }
+  outgoingLight = mix( outgoingLight, inn * tint * ( 1.0 - F ) + refl * rt * F * 0.95 + reflectedLight.directSpecular * 1.3, dmGl ); }
 `;
 export function facadeFx(mat) {
   if (LO || !mat || mat.userData.dmFacade) return mat; mat.userData.dmFacade = true;
