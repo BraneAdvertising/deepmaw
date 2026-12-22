@@ -9,16 +9,18 @@ import * as THREE from 'three';
 import { CELL, FH, SLAB, WALL_T } from './building.js';
 import { kindBox, COL_R, NO_BLOCK, PLAN, furnishFloor } from './interior.js';
 import { damp, clamp, lerp } from './util.js';
+import { LO } from './model_fx.js';
 
 const ARM = 3.3;       // indoor camera arm (m, x the user's zoom)
 const SHOULDER = 0.42; // sideways offset of the indoor camera and its look point (m): over the right shoulder
 const mkU = () => ({ uDmCutA: { value: new THREE.Vector4(0, 0, 0, 0) }, uDmCutB: { value: new THREE.Vector4(0, 0, 0, 0) } });   // capsule ends (xyz) and radii (w); radius 0 = no cut
 export const CUT = { city: mkU(), prop: mkU() };
+/* DM_CUT 1: the capsule above (a person indoors). DM_CUT 2 (monsters, js/camarm.js): one building is open in front of the hero: inside the box A.xyz .. B.xyz whatever is nearer to the camera than A.w metres (view depth) is not drawn; B.w: the width of the dithered edge */
 
 const VHEAD = '\n#ifdef DM_CUT\nvarying vec3 vDmCutW;\n#endif\n';
 const VBODY = '\n#ifdef DM_CUT\n{ vec4 dmP = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\ndmP = instanceMatrix * dmP;\n#endif\nvDmCutW = ( modelMatrix * dmP ).xyz; }\n#endif\n';
 const FHEAD = '\n#ifdef DM_CUT\nvarying vec3 vDmCutW;\nuniform vec4 uDmCutA;\nuniform vec4 uDmCutB;\n#endif\n';
-const FBODY = '\n#ifdef DM_CUT\n{ vec3 dmAB = uDmCutB.xyz - uDmCutA.xyz, dmAP = vDmCutW - uDmCutA.xyz; float dmT = clamp( dot( dmAP, dmAB ) / max( dot( dmAB, dmAB ), 1e-4 ), 0.0, 1.0 ); vec3 dmQ = dmAP - dmAB * dmT; float dmR = mix( uDmCutA.w, uDmCutB.w, dmT ); if ( dot( dmQ, dmQ ) < dmR * dmR ) discard; }\n#endif\n';
+const FBODY = '\n#ifdef DM_CUT\n#if DM_CUT == 2\nif ( uDmCutA.w > 0.0 && all( greaterThan( vDmCutW, uDmCutA.xyz ) ) && all( lessThan( vDmCutW, uDmCutB.xyz ) ) ) { float dmN = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ); if ( vViewPosition.z < uDmCutA.w - dmN * uDmCutB.w ) discard; }\n#else\n{ vec3 dmAB = uDmCutB.xyz - uDmCutA.xyz, dmAP = vDmCutW - uDmCutA.xyz; float dmT = clamp( dot( dmAP, dmAB ) / max( dot( dmAB, dmAB ), 1e-4 ), 0.0, 1.0 ); vec3 dmQ = dmAP - dmAB * dmT; float dmR = mix( uDmCutA.w, uDmCutB.w, dmT ); if ( dot( dmQ, dmQ ) < dmR * dmR ) discard; }\n#endif\n#endif\n';
 export function cutFx(mat, U = CUT.city) {
   if (!mat || mat.userData.dmCut) return mat; mat.userData.dmCut = true; const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
@@ -28,23 +30,23 @@ export function cutFx(mat, U = CUT.city) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FHEAD).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + FBODY);
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + (mat.defines && mat.defines.DM_CUT !== undefined ? '|dm-cut' : '');
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + (mat.defines && mat.defines.DM_CUT !== undefined ? '|dm-cut' + mat.defines.DM_CUT : '');
   return mat;
 }
-export function setDef(mat, on) { if (!mat) return; mat.defines = mat.defines || {}; if ((mat.defines.DM_CUT !== undefined) === on) return; if (on) mat.defines.DM_CUT = ''; else delete mat.defines.DM_CUT; mat.needsUpdate = true; }
+export function setDef(mat, on) { if (!mat) return; on = +on; mat.defines = mat.defines || {}; if ((mat.defines.DM_CUT || 0) === on) return; if (on) mat.defines.DM_CUT = on; else delete mat.defines.DM_CUT; mat.needsUpdate = true; }
 let lamp = null;
 const LAMP_I = 7;   // a warm room light that follows the survivor indoors (candela; 0 outdoors, the light stays in the scene so no shader recompiles)
 /** switch the cut shaders on for a person player and off otherwise (Game.build calls it before the shader warm-up; indoorTick keeps it in step) */
 export function syncIndoor(G) {
-  const C = G.city, E = G.ents; if (!C || !C.mat || !E || !E.propMat) return false; const on = !!(G.player && G.player.human);
+  const C = G.city, E = G.ents; if (!C || !C.mat || !E || !E.propMat) return false; const on = !!(G.player && G.player.human), mode = on ? 1 : LO || !G.Q || G.Q.mobile || G.quality === 'low' || G.attract ? 0 : 2;
   if (PLAN.walk !== on) { PLAN.walk = on; for (const b of C.buildings) if (b.furn) for (let y = 0; y < b.furn.length; y++) if (!b.furnDone[y]) b.furn[y] = null; }   /* plans not yet furnished are redone with / without the walk check */
   if (!C._planWarm) { C._planWarm = 1; const t0 = performance.now(); for (const b of C.buildings) { if (performance.now() - t0 > 30) break; if (b.rooms && b.rooms.length) for (let y = 0; y < Math.min(2, b.ny); y++) furnishFloor(b, y); } }   /* warm the planner's JIT at load (results discarded), so the first floors a monster opens do not hitch */
-  if (C._cutOn === on && E._cutOn === on) return on;
-  cutFx(C.mat, CUT.city); cutFx(E.propMat, CUT.prop); setDef(C.mat, on); setDef(E.propMat, on); if (C.glassMat) { cutFx(C.glassMat, CUT.city); setDef(C.glassMat, on); }
+  if (C._cutOn === mode && E._cutOn === mode) return on;
+  cutFx(C.mat, CUT.city); cutFx(E.propMat, CUT.prop); setDef(C.mat, mode); setDef(E.propMat, mode); if (C.glassMat) { cutFx(C.glassMat, CUT.city); setDef(C.glassMat, on); }
   C.cutDepth = null; for (const b of C.buildings) { for (const m of b.meshes) if (m) m.customDepthMaterial = undefined; if (!on && b.glass) { b.glass = 0; for (let s = 0; s < b.sections; s++) if (b.full[s] && b.meshes[s]) b.dirty.add(s); } }
   if (on && C.glassMat && !C._glassWarm && C.group) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -400, 0, 0.01, -400, 0, 0, -400, 0.01], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3)); C._glassWarm = new THREE.Mesh(g, C.glassMat); C.group.add(C._glassWarm); }   /* the glass shader is compiled by the build's warm-up, not by the first pane */
   if (on && !lamp) { lamp = new THREE.PointLight(0xffdcb0, 0, 15, 1.6); lamp.castShadow = false; } if (lamp) { if (on && G.scene && lamp.parent !== G.scene) G.scene.add(lamp); else if (!on && lamp.parent) lamp.parent.remove(lamp); lamp.intensity = 0; }
-  C._cutOn = on; E._cutOn = on; C.cutB = null; noCut(); return on;
+  C._cutOn = mode; E._cutOn = mode; C.cutB = null; noCut(); return on;
 }
 function noCut() { for (const U of [CUT.city, CUT.prop]) { U.uDmCutA.value.w = 0; U.uDmCutB.value.w = 0; } }
 
@@ -91,9 +93,15 @@ export function indoorArm(G, d, dd, pe, ty, k) {
 }
 /** over the right shoulder: shift the camera and its look point sideways (camera right = (-fz, 0, fx)) */
 export function indoorShoulder(cam, look, fx, fz, k) { const o = SHOULDER * k; cam.x -= fz * o; cam.z += fx * o; look.x -= fz * o; look.z += fx * o; }
+/** monsters: open the building the camera arm runs into (js/camarm.js ARM) up to just in front of the hero. true while the cut shaders are in */
+export const canCut = (G) => !!(G.city && G.city._cutOn === 2);
+export function monsterCut(G, A, cam, R) {
+  const P = G.player, b = A.b; if (!b || A.cut <= 0 || !P) { noCut(); return; } const e = cam.matrixWorldInverse.elements, z = -(e[2] * P.x + e[6] * (P.y + 1.1 * R) + e[10] * P.z + e[14]), k = A.cut * A.cut * (3 - 2 * A.cut), D = Math.max(0, z - 1.15 * R) * k;
+  for (const U of [CUT.city, CUT.prop]) { U.uDmCutA.value.set(b.x0 - 1.5, b.baseY + 0.3, b.z0 - 1.5, D); U.uDmCutB.value.set(b.x0 + b.nx * CELL + 1.5, b.baseY + b.ny * FH + 30, b.z0 + b.nz * CELL + 1.5, 0.1 * R + 0.25); }
+}
 /** after the camera is placed: aim the cut capsule from the camera to just short of the survivor (cam null: no cut, e.g. a cut-scene owns the camera) */
 export function indoorView(G, cam) {
-  const P = G.player, k = S.k; if (!cam || !S.cur || k <= 0 || !P || !P.human) { noCut(); return; }
+  const P = G.player, k = S.k; if (P && !P.human && cam) return;   /* monsterCut has set it */ if (!cam || !S.cur || k <= 0 || !P || !P.human) { noCut(); return; }
   const ex = P.x, ey = P.y + 0.95 - 0.35 * (P.crouch || 0), ez = P.z, dx = cam.x - ex, dy = cam.y - ey, dz = cam.z - ez, L = Math.hypot(dx, dy, dz) || 1, ux = dx / L, uy = dy / L, uz = dz / L;
   const back = Math.min(0.6, L * 0.4), ks = k * k * (3 - 2 * k);
   for (const U of [CUT.city, CUT.prop]) { U.uDmCutA.value.set(cam.x + ux * 0.4, cam.y + uy * 0.4, cam.z + uz * 0.4, 1.0 * ks); U.uDmCutB.value.set(ex + ux * back, ey + uy * back, ez + uz * back, 0.62 * ks); }

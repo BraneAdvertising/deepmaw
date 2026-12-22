@@ -23,6 +23,7 @@ run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
 run light   node light.js
 run surfaces node surfaces.js
+run camera  node camera.js
 run seam    node seam.js
 run seam_city node seam_city.js
 run swim    node swim.js
@@ -39,6 +40,7 @@ run cheats  node cheats.js
 run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
+run weight  node weight.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail

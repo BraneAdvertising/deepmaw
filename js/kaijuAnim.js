@@ -91,7 +91,7 @@ const flex = (bone, j, deg) => { if (bone) bone.rotation[j.ax] += D2R * j.k * de
 /** a limb pose: the pack's setLimb (thigh spread, knee fold, arm clearance) blended out by w toward a plain stride swing (w = 1 walking on the ground:
  *  the stance leg stays straight under the hip and the fore paws of a quadruped are not pushed forward by the hind leg's clearance rule) */
 function limb(c, ri, side, hip, arm, w) {
-  const B = c.bones, sg = side === 'L' ? 1 : -1, G = c.form.limbGuide || {}; c.setLimb(side, hip, ri.quad ? 0 : arm);
+  const B = c.bones, sg = side === 'L' ? 1 : -1, G = c.form.limbGuide || {}; if (B['shin_' + side]) B['shin_' + side].rotation.set(0, 0, 0);   /* WEIGHT: the feet's IK (js/weight.js) turns it on every axis */ c.setLimb(side, hip, ri.quad ? 0 : arm);
   const th = B['thigh_' + side], sh = B['shin_' + side]; if (th) th.rotation.z *= 1 - 0.7 * w; if (sh) sh.rotation.x -= D2R * (G.kneeFold || 0) * sm(5, 71, hip) * w;
   if (ri.quad) { const ua = B['upperarm_' + side]; if (ua) ua.rotation.set(-arm * D2R, 0, sg * D2R * 4, 'XYZ'); }
 }
@@ -135,7 +135,7 @@ export function poseKaiju(S, c, M, st, dt) {
   const hv = clamp((hurt - 0.22) / 0.6, 0, 1), idle = 1 - clamp(amp * 2, 0, 1), swipe = st.swipe || 0, eg = st.eg || null, lean = st.turn || 0;
   const sw = mon && mon.swim, swimOn = sw && (sw.on || sw.lunging || sw.br) && !(mon.downed > 0) ? 1 : 0, lunge = sw && sw.lunging ? 1 : 0; S.sw = damp(S.sw || 0, swimOn, 4, dt); S.lg = damp(S.lg || 0, lunge, 8, dt);
   /* SWIM (js/swim.js Swimmer.animTick, st.sw): the stroke phase, speed, depth, climb, turn; upright treading for a cut-scene (rear); a breach in the air (swAir) */
-  const SA = st.sw || null, upr = SA ? SA.rear * S.sw : 0, swAir = SA ? SA.air * S.sw : 0, air = (st.air || 0) * (1 - S.sw);
+  const SA = st.sw || null, upr = SA ? SA.rear * S.sw : 0, swAir = SA ? SA.air * S.sw : 0, air = S.air = (st.air || 0) * (1 - S.sw) * (mon && mon.alive && !mon.swallowed && !mon.stub && mon.groundY !== undefined ? sm(0.06, 0.32, (mon.y - mon.groundY) / Math.max(1e-6, mon.R)) : 1);   /* WEIGHT: stepping off a kerb is a step, not a jump; the legs reach for the ground before a landing */
   const swim = S.sw * up * (1 - upr), tread = upr * up, wade = mon ? clamp(mon.wading || 0, 0, 1) * (1 - S.sw) : 0, sq = SA ? SA.ph : 0, swK = SA ? 0.35 + 0.65 * clamp(SA.v / 1.0, 0, 1.3) + 0.35 * (SA.burst || 0) : 0, swD = SA ? sm(0.1, 0.9, SA.dive) : 0, ag = amp * (1 - swim);   /* ag: the walk's body motion (hip roll, bob, lean), none in the water */
   const nk = mon ? (mon.nukeT > 0 ? clamp(1 - mon.nukeT / (mon.nukeDur || 3), 0, 1) : 0) : 0, fire = mon && mon.nukeFire > 0 ? clamp(mon.nukeFire / 0.4, 0, 1) : 0;
   S.nk = damp(S.nk || 0, nk, 6, dt); S.fire = damp(S.fire || 0, fire, 12, dt); const dash = mon && (mon.dashT > 0) ? 1 : 0; S.dash = damp(S.dash || 0, dash, 8, dt);
@@ -269,7 +269,7 @@ export function poseKaiju(S, c, M, st, dt) {
   const tl = c.tail, n = tl.length;
   for (let i = 0; i < n; i++) {
     const b = tl[i], u = i / Math.max(1, n - 1);
-    let yaw = Math.sin(t * 1.9 - i * 0.6 + ph * 0.25) * (0.04 + amp * 0.07) + lean * 0.08 * (1 + u) + Math.sin(ph - i * 0.55) * 0.05 * amp;
+    let yaw = Math.sin(t * 1.9 - i * 0.6 + ph * 0.25) * (0.04 + amp * 0.07) + lean * 0.08 * (1 + u) * swim /* on land the tail drags behind a turn (js/weight.js) */ + Math.sin(ph - i * 0.55) * 0.05 * amp;
     let lift = Math.sin(t * 1.3 - i * 0.5) * 0.02 - 0.05 * hv * up;
     if (i === 0) yaw += st.tailSwing || 0;
     if (roar > 0.01 && sp === 'skritch') yaw += Math.sin(t * 9 - i * 0.8) * 0.1 * roar * u * 2;
