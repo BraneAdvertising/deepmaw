@@ -806,3 +806,4 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Published: beta 1797904697-1350 (20 files over 1797892955-7158, code of 904c329). Main unchanged (round 27).
 - Not verified: real phones and GPUs, frame times, sound by ear, online play, story chapter 7 with the new ride depth.
 - Open: as listed in the two helper entries; the most visible: an online guest's fights with hunters do not count, no hunters above about 950 m body radius.
+- Full run on 904c329 (the code on the beta): 28 of 28 PASS (945 s), main mode smoke, dive, seam_city, menu PASS (1135 s in all). Ready to promote once the user approves.
