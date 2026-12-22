@@ -139,7 +139,7 @@ function tether(G, m, v, e, dt) {
 }
 function contact(G, m, e) {
   const v = e.v, S = SPEC[m.palKey] || SPEC.deepmaw; e.ph = HOLD; e.t = 0; e.w = 1; if (!(v.melV && v.melV.on && !v.melV.quick)) v.melV = e; e.nipOk = e.q < 0.85 && G.t - (m.nipT ?? -1e9) > MEL.nip; if (e.nipOk) m.nipT = G.t;
-  /* the bitten one may tear itself loose before the piece is off: the player by tapping bite, a CPU now and then */ e.n = 0; e.last = -9; e.auto = 0; e.esc = -1; e.need = 2 + 1.6 * clamp(e.q - 0.6, 0, 1.2) + 0.8 * Math.random(); e.free = !e.quick && !G.net && !G.coop && !e.fin && !m.isRemote && !v.isRemote;
+  /* the bitten one may tear itself loose before the piece is off: the player by tapping bite, a CPU now and then */ e.n = 0; e.last = -9; e.auto = 0; e.esc = -1; e.need = 2.6 + 1.6 * clamp(e.q - 0.6, 0, 1.2) + 0.8 * Math.random(); e.free = !e.quick && !G.net && !G.coop && !e.fin && !m.isRemote && !v.isRemote;
   if (e.free && v.isPlayer && e.q >= 0.5) e.T1 *= 1.35; else if (e.free && !v.isPlayer) { const p = (MEL.cpu[v.brain && v.brain.d && v.brain.d.name] ?? 0.06) * clamp(1.6 - 0.6 * e.q, 0.2, 1.4); if (Math.random() < p) e.esc = e.T1 * MEL.tear * (0.55 + 0.4 * Math.random()); }
   if (e.quick) melStats.quicks++; else melStats.chomps++; site(e, _t, _n); e.dx = v.x - m.x; e.dz = v.z - m.z;
   /* which side of the victim the jaws are on (its left +) */ const rx = _t.x - v.x, rz = _t.z - v.z; e.vs = Math.sign(rx * Math.cos(v.yaw) - rz * Math.sin(v.yaw)) || 1; e.vf = (rx * Math.sin(v.yaw) + rz * Math.cos(v.yaw)) / v.R;

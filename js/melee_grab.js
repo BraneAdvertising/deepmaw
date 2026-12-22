@@ -1,6 +1,6 @@
 // THE GRAB (owner: the melee lane): being caught is a fight. Before a monster that is big enough swallows another one, it holds it for about a second (pinned, clamped in the jaws, or in its hand):
 // the prey is still alive, nothing is paid yet, and it can struggle free by tapping bite. Only when the time is up does Game.swallow run, and the consume (js/melee_eat.js) goes on from the held pose.
-// No grab phase, swallowed at once as before: morsels (q > 8), people, the water, online and co-op (both PCs must agree without a new message), a story chapter's rivals, and every scripted swallow.
+// No grab phase, swallowed at once as before: morsels (q > 8), people, dived monsters, online and co-op (both PCs must agree without a new message), a story chapter's rivals, and every scripted swallow.
 import { clamp, lerp, UNIT } from './util.js';
 import { FH } from './building.js';
 import { pvpOpen, CELL_EAT_R } from './monster.js';
@@ -26,11 +26,11 @@ const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3
 /** Monster.swallowCheck: a wants to swallow o. True: nothing more to do (a grab began, or o is held / safe); false: swallow it now */
 export function tryGrab(G, a, o) {
   if (o.caught || a.caught || a.clutch) return true; if (o.safeBy === a && G.t < o.safeT || G.t < (o.safeAll || 0) || G.t < (a.grabCd || 0)) return true;
-  if (G.net || G.coop || G.cfg.mode === 'survival' || a.human || o.human || a.isRemote || o.isRemote || a.subm || o.subm || (o.swim && o.swim.on) || (a.swim && a.swim.on) || o.air || a.air || o.nukeT > 0 || o.nukeFire > 0) return false;
+  if (G.net || G.coop || G.cfg.mode === 'survival' || a.human || o.human || a.isRemote || o.isRemote || a.subm || o.subm || (o.swim && (o.swim.br || o.swim.lunging)) || (a.swim && (a.swim.br || a.swim.lunging)) || o.air || a.air || o.nukeT > 0 || o.nukeFire > 0) return false;
   if ((G.cfg.story && !o.isPlayer) || (G.scale && G.scale.cin) || (G.cine && G.cine.active) || o.leftBehind || a.leftBehind) return false;
   const s = eatPlan(G, a, o); if (!s || s.how === 'snap') return false; if (o.clutch) release(G, o.clutch, false); meleeClear(o); meleeClear(a);
   const q = a.R / o.R, W = GRAB.win[s.how], b = o.brain, r = { a, o, s, t: 0, W, n: 0, need: 0, esc: -1, last: -9, auto: 0, q };
-  r.need = q >= GRAB.never ? 60 : (GRAB.taps + GRAB.tapsQ * Math.max(0, q - 1.3)) * (0.8 + 0.42 * Math.random()) * (1.2 - 0.2 * o.hp) * (o.downed > 0 ? 1.3 : 1);
+  r.need = q >= GRAB.never ? 60 : (GRAB.taps + GRAB.tapsQ * Math.max(0, q - 1.3)) * (0.8 + 0.55 * Math.random()) * (1.2 - 0.2 * o.hp) * (o.downed > 0 ? 1.3 : 1);
   if (!o.isPlayer) { let p = (GRAB.cpu[b && b.d && b.d.name] ?? 0.1) * clamp(1 - (q - 1.3) / 1.6, 0, 1) * (0.5 + 0.5 * o.hp) * (o.downed > 0 ? 0.4 : 1); if (q >= 1.5) p = Math.min(p, GRAB.cpuCap); if (Math.random() < p) r.esc = W * (0.55 + 0.4 * Math.random()); }
   o.caught = r; a.clutch = r; grabStats.n++; o.breathOn = false; o.whirlT = 0; o.dashT = 0; o.wind = null; o.in.bite = false; a.wind = null; (G._grabs || (G._grabs = [])).push(r); return true;
 }
@@ -55,7 +55,7 @@ export function grabsTick(G, dt) {
 /** let go. free: it tore itself loose (or was rescued): thrown apart, torn: share of a chomp it pays; else quietly put back on its feet (world change, cut-scene) */
 export function release(G, r, free, torn = 0) {
   const a = r.a, o = r.o, s = r.s; o.caught = null; if (a.clutch === r) a.clutch = null; a.melK = 1; eatDrop(s); if (o.stun <= 0.06) o.stun = 0; if (!o.alive || !(a.R > 0)) return; if (!free) { grabStats.quiet++; } else grabStats.free++;
-  const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), d = 0.62 * (a.R + o.R) + 0.25 * o.R, p = { x: a.x + fx * d, z: a.z + fz * d }; if (o.R < CELL_EAT_R && G.city && G.city.collide) G.city.collide(p, 0.5 * o.R, a.y + 0.35, a.y + Math.min(2.3 * o.R, FH * 0.92)); o.x = p.x; o.z = p.z; const gy = o.ground(o.x, o.z, a.y + o.R); o.y = Math.max(gy, free ? o.y : gy); o.groundY = gy; o.vy = 0; o.vx = o.vz = 0; o.applyTransform(); o.model.group.updateMatrixWorld(true);
+  const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), d = 0.62 * (a.R + o.R) + 0.25 * o.R, p = { x: a.x + fx * d, z: a.z + fz * d }; if (o.R < CELL_EAT_R && G.city && G.city.collide) G.city.collide(p, 0.5 * o.R, a.y + 0.35, a.y + Math.min(2.3 * o.R, FH * 0.92)); o.x = p.x; o.z = p.z; const gy = o.ground(o.x, o.z, a.y + o.R); const wet = o.swim && o.swim.on; o.y = Math.max(gy, free || wet ? o.y : gy); if (wet) o.swim.vyS = 0; o.groundY = gy; o.vy = 0; o.vx = o.vz = 0; o.applyTransform(); o.model.group.updateMatrixWorld(true);
   o.safeBy = a; o.safeT = G.t + GRAB.safe; o.safeAll = G.t + 1; a.grabCd = G.t + GRAB.again; if (!free) return;
   if (torn > 0) {
     const c = kzOf(o); _a.copy(a.mouthPos); let i = -1; if (c) { const S = sitesOf(c); let b = 1e9; for (let k = 0; k < S.n; k++) { if (S.reg[k] === 0 || S.reg[k] === 4) continue; sitePos(c, k, _p, _n); const q = _p.distanceTo(_a) - 0.4 * o.R * (_n.x * -fx + _n.z * -fz); if (q < b) { b = q; i = k; } } if (i >= 0) { sitePos(c, i, _p, _n); const j = i * 3, rad = biteRadius(a, o) * 0.8; addMark(o, S.P[j], S.P[j + 1], S.P[j + 2], Math.min(0.32, rad), S.N[j], S.N[j + 1], S.N[j + 2], _a.set(1, 0, 0.01), a.palKey, 0.9); } } if (i < 0) { _p.copy(o.chest); _n.set(-fx, 0, -fz); }

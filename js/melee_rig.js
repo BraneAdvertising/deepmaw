@@ -14,7 +14,8 @@ const N = 110;
 export function sitesOf(c) {
   const f = c.form; if (f._ms) return f._ms; const V = []; let lod = 9;
   c.scene.traverse((o) => { if (o.isSkinnedMesh) { const l = o.userData.lod ?? (o.parent && o.parent.userData.lod); if (l !== undefined && l < lod) lod = l; } });
-  c.scene.traverse((o) => { if (!o.isSkinnedMesh || (o.userData.lod ?? o.parent.userData.lod) !== lod || !/^(skin|armor)$/.test(o.material.name) || SKIP.test(o.name)) return; const a = o.geometry.attributes, n = a.position.count, st = Math.max(1, Math.floor(n / 420)); for (let i = 0; i < n; i += st) V.push([a, i]); });
+  const use = (o) => o.isSkinnedMesh && (o.userData.lod ?? o.parent.userData.lod) === lod && /^(skin|armor)$/.test(o.material.name) && !SKIP.test(o.name); let tot = 0; c.scene.traverse((o) => { if (use(o)) tot += o.geometry.attributes.position.count; });
+  c.scene.traverse((o) => { if (!use(o)) return; const a = o.geometry.attributes, n = a.position.count, st = Math.max(1, Math.floor(Math.max(n / 420, Math.min(n / 40, tot / 2200)))); for (let i = 0; i < n; i += st) V.push([a, i]); });
   const m = V.length, P = new Float32Array(m * 3), Nn = new Float32Array(m * 3); for (let k = 0; k < m; k++) { const [a, i] = V[k]; P[k * 3] = a.position.getX(i); P[k * 3 + 1] = a.position.getY(i); P[k * 3 + 2] = a.position.getZ(i); Nn[k * 3] = a.normal.getX(i); Nn[k * 3 + 1] = a.normal.getY(i); Nn[k * 3 + 2] = a.normal.getZ(i); }
   /* spread: each next point is the one farthest from those taken; points under another layer of the body (inside the shell) are left out */
   const dist = new Float32Array(m).fill(1e9), out = { n: 0, P: new Float32Array(N * 3), N: new Float32Array(N * 3), I: new Uint16Array(N * 4), W: new Float32Array(N * 4), reg: new Uint8Array(N), bone: [] }; const sk = skel(c); if (!m || !sk) return (f._ms = out);
