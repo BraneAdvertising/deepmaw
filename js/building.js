@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RNG, clamp, hash3 } from './util.js';
 import { TILE, tileUV } from './textures.js';
 import { LO } from './model_fx.js';
+import { Rim, RIM } from './rim.js';   /* ---- BREAK ---- broken edges round every hole */
 
 // ------------------------------------------------------------------
 // A destructible voxel building with full interiors.
@@ -74,6 +75,7 @@ class MeshW {
     const I = v > 65000 ? this.I.slice(0, n) : Uint16Array.from(this.I.subarray(0, n)); return { P, N, U, C, I, vc: v };
   }
 }
+const _rim = new Rim(), _icD = [1, 1, 1];   // ---- BREAK ----
 const _w = new MeshW(), _gw = new MeshW(256);   // ---- HOUSE ---- _gw: the glass panes of a glazed section
 
 export class Building {
@@ -424,7 +426,13 @@ export class Building {
     for (let s = 0; s < this.sections; s++) if (!this.full[s]) this.meshRange(w, s * SEC, Math.min(this.ny, s * SEC + SEC), true);
     return w.finish();
   }
+  // ---- BREAK ---- the mesh of a group of cells on its own (a piece that breaks off and falls): marks = Uint8Array over all cells (1 = part of the piece). Same facade, broken edges on every side
+  // where it was torn from the rest; rooms that only touch rooms of the piece are left out and closed off with a dark wall.
+  /* the tile and tint of this building's facade, for loose blocks */
+  faceTile() { const f = FACADE[this.facade] || FACADE.concrete; return this.style === 'skyscraper' || this.style === 'office' ? (f.curt ? f.curt[0] : TILE.CURT) : this.style === 'warehouse' || this.style === 'industrial' ? TILE.SIDING : f.win[0]; }
+  buildPiece(marks, y0, y1) { const p = Object.create(this); p.cells = marks; p.count = 1; p.initialCount = 2; p.glass = null; p.piece = true; p.decor = Math.min(1, this.decor ?? DECOR_LV); const w = _w; w.reset(); p.meshRange(w, y0, y1, false); return w.finish(); }
   meshRange(w, y0, y1, shell) {
+    /* ---- BREAK ---- */ const brk0 = RIM.on && !shell && !LO, brk = RIM.on && this.count < this.initialCount && (!shell || !LO), rim = _rim, piece = !!this.piece, shell0 = shell; let bk = 0, cl = 1; if (brk || brk0) rim.begin(this, w);
     const Q = (p0, p1, p2, p3, nx, ny, nz, tile, col) => w.q(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2], nx, ny, nz, tile, col[0], col[1], col[2]); // array form (stairs, pitched roofs)
     const fx = (x, ya, yb, za, zb, dir, tile, r, g, b) => dir > 0 ? w.q(x, ya, zb, x, ya, za, x, yb, za, x, yb, zb, 1, 0, 0, tile, r, g, b) : w.q(x, ya, za, x, ya, zb, x, yb, zb, x, yb, za, -1, 0, 0, tile, r, g, b);
     const fz = (z, xa, xb, ya, yb, dir, tile, r, g, b) => dir > 0 ? w.q(xa, ya, z, xb, ya, z, xb, yb, z, xa, yb, z, 0, 0, 1, tile, r, g, b) : w.q(xb, ya, z, xa, ya, z, xa, yb, z, xb, yb, z, 0, 0, -1, tile, r, g, b);
@@ -529,7 +537,9 @@ export class Building {
     // per-cell state read by emit()
     let X = 0, Y = 0, Z = 0, fl = 0, sl = 0, shade = 1, ic = intCols[0];
     const emit = (t, axis, pos, a0, a1, outward) => { // exterior wall; outward = +1/-1 direction of the exterior face
-      const ty = t & 127; if (ty === T_DOOR && dec >= 2) facade(ty, axis, pos, a0, a1, outward, fl + FH, 0); if (ty === T_OPEN || ty === T_DOOR) return;
+      let ty = t & 127; if (ty === T_DOOR && dec >= 2) facade(ty, axis, pos, a0, a1, outward, fl + FH, 0);
+      let pop = false; if (ty === T_OPEN) { if (!brk0 || rim.st(X + (axis === 0 ? outward : 0), Y, Z + (axis === 0 ? 0 : outward)) >= 0) return; pop = true; ty = Y === 0 && this.front === (axis === 0 ? (outward > 0 ? 1 : 3) : outward > 0 ? 2 : 0) && (this.style === 'shop' || this.style === 'apartment' || this.style === 'station') ? T_SHOP : this.style === 'skyscraper' || this.style === 'office' ? T_CURT : T_WIN; }   /* ---- BREAK ---- an outside edge without a wall: its window was blown out (AbilFX.popGlass), a ragged frame is left */
+      if (ty === T_DOOR) return;
       const lit = hash3(this.id * 31 + X, Y * 17 + Z, axis) < lit0 ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
       let tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
       if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
@@ -538,7 +548,13 @@ export class Building {
       if (Y >= crownY && (ty === T_CURT || ty === T_WIN)) { tile = TILE.CROWN; r = g = b = 1; }   // lit glass crown of a landmark tower
       const hgt = fl + FH, topExt = (sl & 2) && !pitched ? 0.9 + ROOFT : 0;
       const inner = outward > 0 ? pos - WT : pos + WT, lo = pos < inner ? pos : inner, hi = pos < inner ? inner : pos;
+      if (pop) { if (!shell) rim.popped(axis, pos, inner, X, Y, Z, a0, fl, outward, tile, r, g, b, ic[0], ic[1], ic[2]); return; }
       const H = gw ? holesOf(tile) : null;
+      if (bk && !H) { const wm = rim.wmask(axis, bk); if (wm) {   /* ---- BREAK ---- next to a hole: ragged border */
+        rim.wall(axis, pos, inner, X, Y, Z, a0, fl, hgt + topExt, outward, wm, tile, r, g, b, ty === T_WIN ? TILE.INTWIN : TILE.INT, ic[0], ic[1], ic[2], Y === 0 ? aoG : aoF, shell);
+        if (!(wm & 8) && !this.has(X, Y + 1, Z)) { const c0 = a0 + rim.t0, c1 = a0 + rim.t1; if (axis === 0) fy(hgt + topExt, lo, hi, c0, c1, 1, TILE.EDGE, 1, 1, 1); else fy(hgt + topExt, c0, c1, lo, hi, 1, TILE.EDGE, 1, 1, 1); }
+        if (dec >= 2 && !(wm & 11)) facade(ty, axis, pos, a0, a1, outward, hgt, 0);
+        return; } }
       if (H) {   // ---- HOUSE ---- glazed: the tile's panes are openings (outer face, inner face, reveals) with a pane of glass in the middle of the wall
         const L = a1 - a0, fl0 = axis === 0 ? outward > 0 : outward < 0, ph = []; for (const h of H) { const u0 = fl0 ? a1 - h[1] * L : a0 + h[0] * L, u1 = fl0 ? a1 - h[0] * L : a0 + h[1] * L; ph.push([u0, u1, fl + h[2], fl + h[3]]); } ph.sort((p, q) => p[0] - q[0]);
         const aoL = Y === 0 ? aoG : aoF, top = hgt + topExt; holed(axis, pos, a0, a1, fl, hgt, outward, tile, r, g, b, ph, (y) => aoL + (1 - aoL) * (y - fl) / (top - fl));
@@ -563,18 +579,24 @@ export class Building {
       if (dec >= 2) facade(ty, axis, pos, a0, a1, outward, hgt, topExt);
     };
     for (let y = y0; y < y1; y++) {
-      fl = this.baseY + y * FH; Y = y;
+      fl = this.baseY + y * FH; Y = y; const ff = this.foot && this.foot[y], fx0 = ff ? ff[0] : 0, fz0 = ff ? ff[1] : 0;
       for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
         const k = this.ci(x, y, z); if (!this.cells[k]) continue;
         X = x; Z = z; sl = this.slab[k];
         const ax = this.x0 + x * CELL, bx = ax + CELL, az = this.z0 + z * CELL, bz = az + CELL;
         const tw = this.wx[this.wxi(x, y, z)], te = this.wx[this.wxi(x + 1, y, z)], tn = this.wz[this.wzi(x, y, z)], ts = this.wz[this.wzi(x, y, z + 1)];
         ic = intCols[(y + x + z) % intCols.length]; shade = 0.93 + 0.07 * ((y * 7 + x * 3 + z) % 4) / 3;
+        /* ---- BREAK ---- rooms at a hole are covered in grey dust; broken lips on every torn side of the floor and roof slabs */
+        cl = 1; if (brk) { bk = rim.gone(x, y, z); if (piece) shell = !bk;
+          if (bk) { const d = 0.52 + 0.2 * hash3(this.id + x * 3, y, z * 5); _icD[0] = ic[0] * d * 1.04; _icD[1] = ic[1] * d * 0.97; _icD[2] = ic[2] * d * 0.88; ic = _icD; cl = piece ? 0.36 : 0.62;
+            if (rim.n < RIM.hard) for (let q = 0; q < 4; q++) if (bk & (1 << q)) { if (sl & 1) rim.lip(x, y, z, q, fl + SLAB, fl, null, 0); if ((sl & 2) && !pitched) rim.lip(x, y, z, q, fl + FH + ROOFT, fl + FH, { t: TILE.ROOF, r: roofR * 0.8, g: roofG * 0.8, b: roofB * 0.8 }, 1); }
+            if ((sl & 1) && !piece) rim.crumbs(x, y, z, fl + SLAB);
+            if (piece) for (let q = 0; q < 6; q++) if (!(bk & (1 << q))) { const X1 = x + (q === 0 ? -1 : q === 1 ? 1 : 0), Z1 = z + (q === 2 ? -1 : q === 3 ? 1 : 0), Y1 = y + (q === 4 ? 1 : q === 5 ? -1 : 0); if (rim.st(X1, Y1, Z1) === 1 && !rim.gone(X1, Y1, Z1)) rim.close(x, y, z, q); } } }
         if (!shell) {
           if (sl & 1) {
             const ft = this.ftile[k], cm = ft === TILE.CARPET ? 0.85 : 1;
-            fy(fl + SLAB, ax, bx, az, bz, 1, ft, (ic[0] * 0.55 + 0.45) * cm, (ic[1] * 0.55 + 0.45) * cm, (ic[2] * 0.55 + 0.45) * cm);
-            if (y > 0) fy(fl, ax, bx, az, bz, -1, TILE.CEIL, 1, 1, 1);
+            fy(fl + SLAB, ax, bx, az, bz, 1, ft, (ic[0] * 0.55 + 0.45) * cm * cl, (ic[1] * 0.55 + 0.45) * cm * cl * 0.95, (ic[2] * 0.55 + 0.45) * cm * cl * 0.86);
+            if (y > 0) fy(fl, ax, bx, az, bz, -1, TILE.CEIL, cl, cl * 0.96, cl * 0.9);
           }
           if (this.stair && y < this.stairNy - 1 && x >= this.stair.x && x < this.stair.x + STAIR_W && z >= this.stair.z && z < this.stair.z + STAIR_D) {
             const lx = x - this.stair.x, lz = z - this.stair.z; const base = fl + SLAB, hh = FH / 2;
@@ -590,15 +612,17 @@ export class Building {
         // roof cap
         if (sl & 2) {
           const top = fl + FH;
-          if (pitched) { this.pitchedRoof(x, z, top, Q, roofC, wallC); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, 1, 1, 1); }
-          else { fy(top + ROOFT, ax, bx, az, bz, 1, TILE.ROOF, roofR, roofG, roofB); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, 1, 1, 1); }
+          if (pitched) { this.pitchedRoof(x, z, top, Q, roofC, wallC); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, cl, cl * 0.96, cl * 0.9); }
+          else { fy(top + ROOFT, ax, bx, az, bz, 1, TILE.ROOF, roofR, roofG, roofB); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, cl, cl * 0.96, cl * 0.9); }
           if (dec && !pitched) rooftop(x, z, ax, bx, az, bz, top + ROOFT);
         }
         // walls owned by this cell: x edges (west edge owned if !OWN_LOW, east edge owned if OWN_LOW), z edges alike
         const openTop = !shell && !this.has(x, y + 1, z);
-        if (tw && !(tw & OWN_LOW)) { if ((tw & 127) === T_INT) { if (!shell) { fx(ax, fl, fl + FH, az, bz, -1, TILE.INT, ic[0], ic[1], ic[2]); fx(ax + WT, fl, fl + FH, az, bz, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, ax + WT, az, bz, 1, TILE.EDGE, 1, 1, 1); } } else emit(tw, 0, ax, az, bz, -1); }
+        if (tw && !(tw & OWN_LOW)) { if ((tw & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(0, bk) : 0; if (wm) rim.wall(0, ax, ax + WT, x, y, z, az, fl, fl + FH, -1, wm, TILE.INT, ic[0], ic[1], ic[2], TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fx(ax, fl, fl + FH, az, bz, -1, TILE.INT, ic[0], ic[1], ic[2]); fx(ax + WT, fl, fl + FH, az, bz, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, ax + WT, az, bz, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tw, 0, ax, az, bz, -1); }
+        else if (!tw && brk0 && x === fx0) emit(0, 0, ax, az, bz, -1);   /* ---- BREAK ---- blown-out window on a -x face (its edge code is 0) */
         if (te && (te & OWN_LOW)) emit(te, 0, bx, az, bz, 1);
-        if (tn && !(tn & OWN_LOW)) { if ((tn & 127) === T_INT) { if (!shell) { fz(az, ax, bx, fl, fl + FH, -1, TILE.INT, ic[0], ic[1], ic[2]); fz(az + WT, ax, bx, fl, fl + FH, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, bx, az, az + WT, 1, TILE.EDGE, 1, 1, 1); } } else emit(tn, 1, az, ax, bx, -1); }
+        if (tn && !(tn & OWN_LOW)) { if ((tn & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(1, bk) : 0; if (wm) rim.wall(1, az, az + WT, x, y, z, ax, fl, fl + FH, -1, wm, TILE.INT, ic[0], ic[1], ic[2], TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fz(az, ax, bx, fl, fl + FH, -1, TILE.INT, ic[0], ic[1], ic[2]); fz(az + WT, ax, bx, fl, fl + FH, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, bx, az, az + WT, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tn, 1, az, ax, bx, -1); }
+        else if (!tn && brk0 && z === fz0) emit(0, 1, az, ax, bx, -1);
         if (ts && (ts & OWN_LOW)) emit(ts, 1, bz, ax, bx, 1);
       }
     }
