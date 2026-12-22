@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { def, KINDS, scatterByMass, defaultBudget, TAU, RNG } from './kit.js';
 import { Noise } from '../util.js';
 import { IslesWorld } from './isles_world.js';
+import { FAR_E } from '../world.js';
 import { miniMats, islandDataGen, islandMeshGen, placeIsland, homeIsland, retainCity, eatBuilding, eatHomeBuilding, grabBuilding, grabHomeBuilding, grabIsland, wildData, addBoxLod } from './mini.js';
 
 export const K1 = 1.4 / 120;
@@ -73,7 +74,7 @@ export const T1 = {
     const plan = mob ? [[36, 0.5], [70, 1.0], [120, 0.45], [190, 0.8], [270, 0.55]] : [[34, 0.5], [58, 0.8], [84, 1.0], [112, 0.4], [146, 0.75], [176, 0.5], [214, 1.0], [250, 0.6], [292, 0.85], [338, 0.45], [386, 0.7]];
     const a0 = rng.range(0, TAU); let n = 0;
     for (const [dist, mul] of plan) {
-      const isl = yield* islandDataGen((seed * 7919 + 101 * ++n) >>> 0, { ...wopts, scale: base * mul }, 1); yield* islandMeshGen(isl, mats, { stride });
+      const isl = yield* islandDataGen((seed * 7919 + 101 * ++n) >>> 0, { ...wopts, scale: base * mul, isle: true }, 1); yield* islandMeshGen(isl, mats, { stride });
       const rad = isl.world.R0 * 1.15 * k; let d = dist, a = a0 + n * 2.39996, x = 0, z = 0;
       for (let t = 0; t < 12; t++) { x = Math.cos(a) * d; z = Math.sin(a) * d; if (!w.isles.some((o) => Math.hypot(o.cx - x, o.cz - z) < o.rad + rad + 14)) break; d += 16; a += 0.35; }
       placeIsland(isl, x, z, rng.range(0, TAU), k); w.addIsle(isl); addBuildings(ctx, isl, w); addIsleEntity(ctx, isl, w); yield;
@@ -82,6 +83,7 @@ export const T1 = {
     const free = (x, z, r) => !w.isles.some((o) => Math.hypot(o.cx - x, o.cz - z) < o.rad + r) && ctx.free(x, z, r);
     const sea = (keep, pad) => (r, s) => { const E = w.limit * 0.98; for (let i = 0; i < 40; i++) { const x = r.range(-E, E), z = r.range(-E, E), d = Math.hypot(x, z); if (d > E || d < keep + s * 0.6) continue; if (!free(x, z, s * pad + 1)) continue; ctx.tmpPt.x = x; ctx.tmpPt.z = z; return ctx.tmpPt; } return null; };
     const near = (r, s) => { for (let i = 0; i < 40; i++) { const o = w.isles[Math.floor(r.next() * w.isles.length)], a = r.range(0, TAU), d = o.rad * r.range(1.15, 2.4) + s, x = o.cx + Math.cos(a) * d, z = o.cz + Math.sin(a) * d; if (Math.hypot(x, z) < 30 || Math.hypot(x, z) > w.limit * 0.97 || w.heightAt(x, z) > -0.2 * k * 60) continue; ctx.tmpPt.x = x; ctx.tmpPt.z = z; return ctx.tmpPt; } return null; };
+    const held = (w.held = prev ? [] : null), lie = held ? (e, ents) => { e._s0 = [e.sx, e.sy, e.sz]; e.sx = e.sy = e.sz = 0; ents.write(e); held.push(e); } : undefined;
     // wild islands come in chains (archipelagos with open sea between), not as an even sprinkle
     const hubs = []; for (let t = 0; t < 400 && hubs.length < 9; t++) { const a = rng.range(0, TAU), d = rng.range(110, w.limit * 0.86), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!hubs.some((h) => Math.hypot(h.x - x, h.z - z) < 150)) hubs.push({ x, z, a: rng.range(0, TAU) }); }
     const chain = (r, s) => { for (let i = 0; i < 60; i++) { const h = hubs[Math.floor(r.next() * hubs.length)], u = (r.next() + r.next() + r.next() - 1.5) * 120, v = (r.next() + r.next() - 1) * 34, x = h.x + Math.cos(h.a) * u - Math.sin(h.a) * v, z = h.z + Math.sin(h.a) * u + Math.cos(h.a) * v, d = Math.hypot(x, z); if (d > w.limit * 0.97 || d < 44 + s * 0.6 || !free(x, z, s * 0.62 + 1)) continue; ctx.tmpPt.x = x; ctx.tmpPt.z = z; return ctx.tmpPt; } return sea(44, 0.75)(r, s); };
@@ -94,7 +96,7 @@ export const T1 = {
       { kind: 't1_cargo', weight: 1.4, minSize: 0.45, maxSize: Math.max(2.6, KS('t1_cargo') * 2.2), place: sea(34, 0.6), opts: sail(70, 0.3) },
       { kind: 't1_tanker', weight: 1.2, minSize: 0.55, maxSize: Math.max(3.2, KS('t1_tanker') * 2.4), place: sea(38, 0.6), opts: sail(80, 0.26) },
       { kind: 't1_rock', weight: 0.2, minSize: 0.14, maxSize: 1.5, place: near },
-      { kind: 't1_islet', weight: 3.2, minSize: 0.5, maxSize: 6.5, place: sea(30, 0.7), claim: true, claimK: 0.7 },
+      { kind: 't1_islet', weight: 3.2, minSize: 0.5, maxSize: 6.5, place: sea(30, 0.7), claim: true, claimK: 0.7, opts: (s, r, pt) => (prev && Math.hypot(pt.x, pt.z) < 56 ? { init: lie } : {}) },   /* OPEN SEA: the ones a city monster can swim to also wait under the sea */
       { kind: 't1_isle', weight: 3.0, minSize: 5.5, maxSize: 36, place: chain, claim: true, claimK: 0.66, opts: () => ({ wild: true }) },
     ];
     const i0 = ctx.plan.length; yield* scatterByMass(ctx, G, ctx.budget - ctx.mass, { alpha: 1.9 });
@@ -111,7 +113,7 @@ export const T1 = {
     // that heads away from home finds mouthfuls of its own size wherever it goes. Coming from the city they lie under the sea until the re-base (seen from the city they were
     // islets it could not reach) and rise in the first seconds after it (tierTick).
     {
-      const E1 = w.limit * 0.97, r0 = 30, taken = [], held = (w.held = prev ? [] : null), lie = held ? (e, ents) => { e.sx = e.sy = e.sz = 0; ents.write(e); held.push(e); } : undefined;
+      const E1 = w.limit * 0.97, r0 = 30, taken = [];
       for (const [s0, s1, cnt] of mob ? [[1, 1.75, 300], [1.75, 3, 60], [3, 5, 44]] : [[1, 1.75, 420], [1.75, 3, 80], [3, 5, 60]]) {
         const c = Math.sqrt((Math.PI * (E1 * E1 - r0 * r0)) / cnt), ox = rng.next() * c, oz = rng.next() * c;
         for (let gx = -E1 - c + ox; gx < E1; gx += c) for (let gz = -E1 - c + oz; gz < E1; gz += c) {
@@ -124,6 +126,7 @@ export const T1 = {
         yield;
       }
     }
+    if (home.world.far) w.near = { far: home.world.far, K: k, isl: home };   /* OPEN SEA */
     yield* w.buildBathy(mob); w.finishIsles(); w.nWild = wi;   /* ---- DEEP SEA ---- */
   },
   /** islands eaten whole: their buildings go with them (credited to the world %, not to the eater a second time) */
@@ -133,7 +136,9 @@ export const T1 = {
       const isl = w.pendingKill.pop();
       for (const b of isl.blds || []) { const e = b.e; if (e && e.alive && !e.abs) { e.prox = null; game.eatenMass += e.mass; game.ents.remove(e); } b.alive = false; b.e = null; }
     }
-    if (w.held) { w.riseT = (w.riseT || 0) + dt; const a = Math.min(1, w.riseT / 2.4), s = a * a * (3 - 2 * a); for (const e of w.held) if (e.alive && !e.abs) { e.sx = e.sy = e.sz = s; game.ents.write(e); } if (a >= 1) w.held = null; }   // the islets that lay under the sea (populateGen) rise
+    if (w.held) { w.riseT = (w.riseT || 0) + dt; const a = Math.min(1, w.riseT / 2.4), s = a * a * (3 - 2 * a); for (const e of w.held) { if (!e.alive || e.abs) { e._up = 1; continue; } if (!e._up) { e._up = 0; for (const m of game.monsters) if (m.alive && Math.hypot(m.x - e.x, m.z - e.z) < 0.62 * e.size + 1.3 * m.R) e._up = -1; if (e._up < 0) { e._up = 0; continue; } e._u0 = w.riseT; }
+        const b = Math.min(1, (w.riseT - (e._u0 > dt * 1.5 ? e._u0 : 0)) / 2.4), v = b * b * (3 - 2 * b), S0 = e._s0 || [1, 1, 1]; e._up = Math.max(1e-6, b); e.sx = S0[0] * v; e.sy = S0[1] * v; e.sz = S0[2] * v; game.ents.write(e); }
+      if (a >= 1) { w.held = w.held.filter((e) => e._up < 1); if (!w.held.length) w.held = null; } }   // the islets that lay under the sea (populateGen) rise; one with a swimmer over it waits until it has left
   },
   /** start positions on the home island (only used by a direct ?tier=1 start: after growing out of the city every monster stays where it stands) */
   spawns(game, world, n) {
@@ -149,7 +154,7 @@ export const T1 = {
       show: (pk) => [pk.world.isleGroup, pk.grp],
       retain(g, pk, old) {
         const kept = retainCity(g, isl, old.world, old.city, old.ents), U = old.world.waterMat.uniforms, tex = U.uDepthTex.value;
-        kept.texs.push(tex); w.adoptFine(isl, tex, U.uExt.value);
+        kept.texs.push(tex); w.adoptFine(isl, tex, U.uExt.value); if (old.world.farTex) { kept.texs.push(old.world.farTex); w.setSea(old.world.farTex, FAR_E, isl.k, 3); }   /* OPEN SEA: its reef banks go on showing pale */
         // buildings eaten since the island record was made have no entity here
         isl.blds.forEach((b, i) => { if (!(b.b && b.b.count > 0)) eatHomeBuilding(isl, i); });
         for (const b of isl.blds) { if (b.b && b.b.count > 0) continue; const e = b.e; if (e && e.alive) { e.prox = null; pk.progMass -= e.mass; pk.ents.remove(e); } b.alive = false; b.e = null; b.b = null; }

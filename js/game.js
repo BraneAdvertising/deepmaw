@@ -10,6 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
 import { World, MOODS, SEA, PLAT } from './world.js';
+import { seaSight } from './farsea.js';   /* OPEN SEA */
 import { City, PITCH } from './city.js';
 import { Entities } from './entities.js';
 import { CMB, tickChunks } from './combat_core.js';            // ---- P1:combat ----
@@ -396,7 +397,7 @@ export class Game {
     for (let i = 0; i < 3; i++) fx.shock(x, gy + 0.3, z, rad * (0.7 + 0.6 * i), 0.8 + 0.35 * i, i ? 0xffc890 : 0xffffff, 0.6 - 0.12 * i, 0.16);
     // the destruction (js/nuke.js): everything inside `core` is erased, things out to 1.3 rad are thrown back
     if (this.nukes) this.nukes.spawn(x, gy, z, rad, a, core); D.juice(3, x, z, a);
-    const out = rad * 1.3;
+    const out = rad * 1.3; if (this.sealife && this.sealife.lev) this.sealife.lev.blast(a, x, y, z, out);   /* the hunters of the sea */
     for (const m of this.monsters) { if (!m.alive || m.intro > 0 || (nuke && m === a)) continue; let dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 0.01; if (d > out + m.R) continue;
       if (nuke && atomicKill(this, m, a, d, core)) continue;   /* STORY:atomic a charged breath on a DOWNED kaiju melts it down (cfg.atomicKill only: js/atomic_kill.js) */
       if (d < 0.3 * m.R) { const ax = a ? m.x - a.x : 1, az = a ? m.z - a.z : 0, al = Math.hypot(ax, az) || 1; dx = ax / al * d; dz = az / al * d; if (!a || al < 0.01) { dx = d; dz = 0; } }   /* dead-centre hit: push away from the caster */
@@ -595,7 +596,7 @@ export class Game {
     this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : k + 's') : k}`); } this.feedAgg.clear(); }
     this.updateCamera(dt);
     // world visuals
-    const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
+    const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R + seaSight(this.world, f.x, f.z)); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
     // audio
     this.listen(f);
     this.audio.loop('breath', !!(P && P.alive && P.breathOn), P && P.x, P && P.z, P && P.R); if (this.audio.ambient) this.audio.ambient(P, dt); if (this.audio.survTick && P && P.human) this.audio.survTick(this, P, dt); if (this.svBeats && P && P.human) this.svBeats.tick(); /* SPOTTED / LOST YOU beats (svcine.js) */   /* SURVIVAL: feet, breath, heartbeat, spotted / lost */

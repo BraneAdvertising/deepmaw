@@ -18,6 +18,7 @@
 //   (js/kaijuAnim.js) and the procedural model (js/monsterModel.js); the whole body pitches with the climb and banks into turns (applyTransform hook).
 import * as THREE from 'three';
 import { SEA } from './world.js';
+import { cruise, seaClear } from './farsea.js';   /* OPEN SEA */
 import { clamp, damp, smoothstep, UNIT } from './util.js';
 import { SWALLOW, wetReach } from './monster.js';
 import { LO } from './model_fx.js';
@@ -99,6 +100,7 @@ export class Swimmer {
     this.ambushT = Math.max(0, this.ambushT - dt); if (this.sceneUp && !(this.g.cine && this.g.cine.active)) this.sceneUp = false; this.rear = damp(this.rear, this.sceneUp && this.on && !this.br && !this.lunging ? 1 : 0, 2.5, dt);
     if (this.br) return this.breachStep(m, gnd, floorY, dt);
     if (this.lunging) return this.lungeStep(m, gnd, floorY, dt);
+    if (m.downed > 0 && this.on && this.free && this.sub && m.y < SEA - 3 * R) { m.y = Math.max(m.y - 0.12 * R * dt, gnd + 0.2 * R); m.vy = 0; m.air = false; this.vyS = 0; this.speedK(1); return true; }   /* knocked out in the deep: it hangs there (the walk code would put it at the surface) */
     if (m.stompState === 1 || m.vy > 0 || m.downed > 0) { this.leave(m); return m.stompState === 1 || m.vy > 0 ? (this.wet = false) : this.settleOut(m, floorY, dt); }   /* a jump / stomp / knock-down plays by the normal rules */
     this.on = this.on ? depth > SWIM_OUT * R : depth > SWIM_IN * R;
     if (!this.on) { this.leave(m); return this.settleOut(m, floorY, dt); }
@@ -114,7 +116,7 @@ export class Swimmer {
       if (this.sub && m.in.bite) { m.in.bite = false; this.lunge(); }
       const spd = Math.hypot(m.vx, m.vz); this.pitch = damp(this.pitch, this.sub ? 0.3 + 0.08 * clamp(spd / (0.5 * R + 1), 0, 1) : this.afloatPitch(spd / R), 4, dt);
     }
-    this.speedK(this.sub ? 1.6 : 1.35);
+    this.speedK((this.sub ? 1.6 : 1.35) * cruise(this, m, dt));   /* OPEN SEA: a long straight swim picks up speed (js/farsea.js) */
     if (this.sub !== this.lastSub) { this.lastSub = this.sub; if (this.sub) this.gurgle(); else if (this.g.waterfx) this.g.waterfx.splash(m.x, m.z, R * 0.7, 0.5); }
     this.bubbles(dt);
     return true;
@@ -282,6 +284,7 @@ export class Swimmer {
       budget--; n++; m.grab(e);
     });
     this.grabbed += n;
+    if (g.sealife && g.sealife.lev) g.sealife.lev.struck(m, m.x + fx * 1.1 * R, m.y + 0.7 * R, m.z + fz * 1.1 * R, 1.4 * R, 1.5, 'lunge');   /* the hunters of the sea */
     for (const o of g.monsters) {
       if (o === m || !o.alive || o.intro > 0 || o.swallowed || o.human) continue; const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz); if (d > 1.9 * R + 0.8 * o.R) continue;
       if ((dx * fx + dz * fz) / (d || 1) < 0.1) continue;
@@ -483,7 +486,7 @@ export class UnderView {
     const g = this.g, sc = g.scene, f = sc.fog, cam = g.camera, cp = cam.position, W = g.world, u = realU(W), t = g.t || 0, dt = clamp(t - this.lastT, 0, 0.1); this.lastT = t;
     const dm = (this.dm = Math.max(0, (SEA - cp.y) / u)), cineK = g.cine && g.cine.active ? 1 : 0, dL = cineK ? Math.min(dm, 40 + 0.12 * dm) : dm, bedM = Math.max(0, (SEA - W.heightAt(cp.x, cp.z)) / u), nt = this.night ? 1 : 0;
     ramp(WAT, dL, f.color); f.color.lerp(WAT_TQ, (1 - smoothstep(10, 45, bedM)) * (1 - smoothstep(4, 28, dL)) * 0.75);   /* a cut-scene lens is lit as if shallower (dL): a deep ending stays readable */ if (nt) f.color.multiplyScalar(0.22);
-    f.density = 1.4 / (9 * R + 30 * u);
+    f.density = 1.4 / (9 * R + (30 + seaClear(bedM)) * u);   /* OPEN SEA: clearer off the shelf */
     // the light: sunlight is gone below ~200 m, the sky's glow a little deeper; a trace stays so the swimmer's own body reads (glowing things keep their glow: emissive)
     const sunK = Math.exp(-dL / 45), ambK = 0.06 + 0.94 * Math.exp(-dL / 140); this.dimLights(sunK, ambK); this.sunK = sunK; this.ambK = ambK;   /* read by other modules (sea life) that darken by depth themselves, to avoid darkening twice */
     this.liftK = Math.max(smoothstep(250, 1300, dm), 0.7 * cineK * smoothstep(20, 200, dm)) * (1 - 0.4 * nt);   /* monsters stay readable deep: a bioluminescent rim and a faint fill (no light, no new shader) */
@@ -674,7 +677,7 @@ export class SwimSys {
   hints() {
     const g = this.g, P = g.player, s = P && P.swim, h = g.hud; if (!s || !P.alive || !h || !h.toast || (g.cine && g.cine.active) || (g.scale && g.scale.cin)) return;
     const can = s.on && !this.tooBig(P) && s.canHide(P.R, P.groundY);
-    if (can && !this.hint.deep && !s.dive) { this.hint.deep = true; const [k] = keyHint(); h.toast('DEEP WATER', `${k} to dive. Under the surface nothing can see you`, 'tier'); }
+    if (can && !this.hint.deep && !s.dive) { this.hint.deep = true; const [k] = keyHint(); h.toast('DEEP WATER', `${k} to dive. Under the surface the army cannot see you`, 'tier'); }
     if (s.sub && !this.hint.sub) { this.hint.sub = true; const kh = keyHint(); h.toast('HIDDEN', `People, the army and the other monsters lose you. ${kh[2][0].toUpperCase() + kh[2].slice(1)}. Bite near the surface to burst out`, 'tier'); }
     if (this.seaOK(g.world) && this.deep > 0) { const big = this.tooBig(P); if (this.hint.big === null) this.hint.big = big; else if (big && !this.hint.big) { this.hint.big = true; if (h.feed) h.feed('You have outgrown the deepest sea of this world: no more hiding under water'); } }
   }

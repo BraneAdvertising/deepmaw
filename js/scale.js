@@ -4,6 +4,7 @@
 import { UNITS, fmtImpLen } from './units.js';   /* the Units setting */
 import * as THREE from 'three';
 import { TIERS } from './tiers/index.js';
+import { takeGuests, guestTick, guestsDone } from './farsea.js';   /* OPEN SEA */
 import { BEND } from './bend.js';
 import { ensureTierKinds, activateTierKinds, kindsOfTier, makeCtx, supplyTable, entityY } from './tiers/kit.js';
 import { KINDS, KIND_LIST, buildKind } from './kinds.js';
@@ -354,13 +355,13 @@ export class TierRuntime {
   // or announced, so the frame after the swap is the frame before it.
   startPreview(pack) {
     const g = this.g, S = pack.seam, pv = (this.pv = new THREE.Group()); pv.scale.setScalar(1 / S.K); pv.userData.preview = true;
-    const back = (pv.userData.back = []); for (const o of S.show(pack)) { back.push([o, o.parent]); pv.add(o); } g.scene.add(pv); if (S.begin) S.begin(g, pack, pv); this.placePreview(S); pv.updateMatrixWorld(true); this.pvT = 0; this.log.push(['preview', +g.elapsed.toFixed(1), pack.id]);
+    const back = (pv.userData.back = []); for (const o of S.show(pack)) { back.push([o, o.parent]); pv.add(o); } g.scene.add(pv); if (S.begin) S.begin(g, pack, pv); if (!this.tier && g.world.far && pack.world.isles) takeGuests(g.world, pack.world, S.K, g.monsters);   /* OPEN SEA: its islands are solid here too */ this.placePreview(S); pv.updateMatrixWorld(true); this.pvT = 0; this.log.push(['preview', +g.elapsed.toFixed(1), pack.id]);
   }
   /** the preview group: the next world, drawn in the live world's numbers (new = old * K + off) */
   placePreview(S) { const pv = this.pv, O = S.off, K = S.K; if (pv && O) pv.position.set(-O.x / K, -O.y / K, -O.z / K); }
   tickPreview(pack, dt) {
     const g = this.g, S = pack.seam, P = g.player, K = S.K, nw = pack.world, ow = g.world; if (!this.pv || !ow) return;
-    if (S.tick) S.tick(g, pack, dt); this.placePreview(S);
+    if (S.tick) S.tick(g, pack, dt); this.placePreview(S); guestTick(g, dt);
     this.pvT -= dt; if (this.pvT <= 0 && ow.waterMat && !S.off) {
       this.pvT = 0.4; const px = P.x * K, pz = P.z * K;
       if (nw.cullIsles) nw.cullIsles(px, pz, (ow.fogFar || 1e9) * K, P.R * K);
@@ -378,7 +379,7 @@ export class TierRuntime {
   }
   /** take the preview apart: the pack's groups go back under the pack (dispose: a cancelled pregen frees them with the rest) */
   endPreview(pack, dispose) {
-    const pv = this.pv; if (!pv) return; this.pv = null; const S = pack.seam, ow = this.g.world;
+    const pv = this.pv; if (!pv) return; this.pv = null; const S = pack.seam, ow = this.g.world; guestsDone(ow);
     if (S && S.end) { try { S.end(this.g, pack, !!dispose); } catch (e) { console.warn('seam end', e); } }
     for (const [o, par] of pv.userData.back || []) { pv.remove(o); (par || pack.scene).add(o); }
     if (pv.parent) pv.parent.remove(pv);
