@@ -39,6 +39,7 @@ run cheats  node cheats.js
 run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
+run weight  node weight.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail
