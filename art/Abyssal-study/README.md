@@ -14,6 +14,8 @@ node tools/test/abyssal_versions.cjs --sheets
 
 Watch [Stand to roar](local/motion/index.html) or open the [animated Blender rig](local/motion/Abyssal.blend). The [animation guide](MOTION.md) covers the fixed-camera view and editing the motion.
 
+The [A1 print guide](PRINT.md) compares two PLA versions of the adult roar, with close-ups of the recessed markings and black crescent fork.
+
 The [updated portraits](POSES.md) build on this study. [Compare the additional relief and open jaw](local/portraits/index.html), or open the [standing Blender file](local/portraits/Final/Open/Study.blend).
 
 **Keep the fitted 1536 single-stage sculpt as the detail master. Use the 19,547-quad body for further rigging work.** The new sculpt is a substantial improvement over the fresh raw reconstruction in tooth shape, scale boundaries, claws and joint definition. Its tail still curves less than the drawing, and the axe-shaped crest breaks into several smaller blades. The earlier Blender character remains useful for its deliberate jaw construction and existing animation work. No game assets were replaced.
