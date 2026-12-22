@@ -5,10 +5,11 @@ from pathlib import Path
 import sys
 from zipfile import ZipFile
 
-from shapely import LineString, Polygon, union_all
+import numpy as np
+from shapely import LineString, Polygon, box, union_all
 
-from abyssal_continuous import check_assembly
-from abyssal_inserts import PLATES, inspect
+from abyssal_continuous import check_assembly, check_entry
+from abyssal_inserts import PLATES, check_seats, inspect
 from abyssal_print import DEFAULT
 
 
@@ -35,6 +36,63 @@ def check_widths(red):
         print("PASS", len(SECTIONS), "reinforced sections at", z, "mm")
 
 
+def check_trial(folder, red, small, sample, body, trial):
+    # Copy the original five spares into socket order without rotating them.
+    positions = {
+        "test-flank": -17,
+        "test-neck": 3,
+        "test-tail": 17.5,
+        "test-eye": 26.5,
+        "spare-eye": 33.5,
+    }
+    seats = json.loads(Path(__file__).with_name("abyssal_stripes.json").read_text())
+    seats.update(trial)
+    seated = []
+    originals = red.decompose()
+    copies = sorted(small.decompose(), key=lambda m: m.bounding_box()[0])
+    assert len(copies) == len(positions)
+    for (tag, x), piece in zip(positions.items(), copies):
+        seat = seats[tag]
+        xy = np.array(seat["plate_xy"])
+        (orig,) = (
+            m
+            for m in originals
+            if np.all(np.array(m.bounding_box()[:2]) < xy)
+            and np.all(np.array(m.bounding_box()[3:5]) > xy)
+        )
+        moved = piece.translate([xy[0] - x, xy[1], 0])
+        assert orig.num_tri() == moved.num_tri()
+        assert (orig - moved).volume() + (moved - orig).volume() < 0.001, tag
+        placed = moved.transform(np.array(seat["to_body"]))
+        assert check_entry(placed, seat, sample) > 0.19
+        if tag == "spare-eye":
+            check_seats(sample, [(tag, placed)], individual=positions)
+        else:
+            seated.append((tag, placed))
+    check_seats(sample, seated, individual=positions)
+    with (
+        ZipFile(folder / "17-Reinforced-Inlays-A1.3mf") as full,
+        ZipFile(folder / "19-Red-Fit-Check-A1.3mf") as compact,
+    ):
+        cfg = "Metadata/project_settings.config"
+        assert json.loads(full.read(cfg)) == json.loads(compact.read(cfg))
+    print("PASS five matching trial pieces and unchanged red profile")
+
+    # At these slice centers the original left S1 surface and rim produced
+    # isolated extrusion dots. Check the same locations in both layouts.
+    def clear(mesh, z, x, y, half):
+        region = box(x - half, y - half, x + half, y + half)
+        assert all(
+            not region.intersects(Polygon(ring)) for ring in mesh.slice(z).to_polygons()
+        )
+
+    for plate, x, y in [(small, -17, 0), (red, -53, 15), (red, 67, 23)]:
+        clear(plate, 6.52, x - 0.93, y - 1.70, 0.09)
+    clear(sample, 11.64, -11.8, -4.02, 0.24)
+    clear(body, 60.28, 23.15, 27.87, 0.24)
+    print("PASS isolated left S1 peak and rim removed from trial and full kit")
+
+
 def main(folder):
     with ZipFile(folder / "Abyssal-Reinforced-Inlays-STL.zip") as archive:
         assert archive.testzip() is None
@@ -46,7 +104,7 @@ def main(folder):
             ["Black"],
             [1],
             1,
-            paint=(73262, 1),
+            paint=(72958, 1),
         )
         red = inspect(folder, archive, "17-Reinforced-Inlays-A1", ["Red"], [36], 36)
         sample = inspect(
@@ -56,10 +114,12 @@ def main(folder):
             ["Black"],
             [3],
             3,
-            paint=(8964, 0),
+            paint=(8660, 0),
         )
+        small = inspect(folder, archive, "19-Red-Fit-Check-A1", ["Red"], [5], 5)
     check_widths(red)
     trial = json.loads(Path(__file__).with_name("abyssal_reinforced.json").read_text())
+    check_trial(folder, red, small, sample, body, trial)
     check_assembly(white, body, [], red, sample, inlays=True, trial=trial)
 
 

@@ -6,6 +6,26 @@
 
 ![Roaring Abyssal with recessed red markings, white teeth and a black forked tail](print/Reinforced-Roar.jpg)
 
+## Quick fit test
+
+[Two-plate test kit](local/print/Delivery/Glue-In/Abyssal-Fit-Test.zip) · [Black 18](local/print/Delivery/Glue-In/18-Reinforced-Samples-A1.3mf) · [Red 19](local/print/Delivery/Glue-In/19-Red-Fit-Check-A1.3mf)
+
+Try these plates first if you want to check fit before printing the complete red set. **Skip 19 if you have printed 17.** The same five trial pieces are in the shaded boxes on the [full placement map](print/Reinforced-Map.png).
+
+| Trial | Time | PLA |
+| --- | ---: | ---: |
+| 18 · Three black blocks | 26 m 08 s | 3.55 g |
+| 19 · Four red inserts and one spare eye | 12 m 53 s | 0.37 g |
+| **Both** | **39 m 01 s** | **3.92 g** |
+
+![Top view of the red pieces and front view of the black blocks with S1 and N4 turned 180 degrees](print/Fit-Map.png)
+
+Use the same spools you plan to use for the figure. Let the bed cool. Clear external supports, then try the pieces without glue. With the shaped face toward you, rotate S1 and N4 half a turn from the plate view. Put the flat face inward. S1 points down and left at its narrow end. R5 slopes up to the right. Either eye fits.
+
+The side, neck and tail should sit below the scales. The eye should project above the rim. A glue-in part may fall out when tilted. If a piece binds, stop and check its orientation, the top of the opening for sag and the base for a flared first layer. Keep a tight part for measurement before sanding.
+
+The test and full projects both omit two tiny details at left S1 that produced disconnected dots in the slice. The red base, width of the join and socket clearance stayed the same. Earlier 16 and 17 prints are compatible.
+
 ## Where the extra material goes
 
 The narrowest joins sit between wider sections of the markings. Those joins take the strain when you lift the parts off the bed or press them into the slots. Widening just those areas keeps the ends tapered and the red faces recessed behind the black scales.
@@ -31,10 +51,10 @@ Open each 3MF as a project in Bambu Studio. Keep the full mesh at 100%, saved or
 | --- | --- | ---: | ---: | ---: |
 | [17 · Markings, tongue and five spares](local/print/Delivery/Glue-In/17-Reinforced-Inlays-A1.3mf) | Red | 0.16 mm | 34 m 51 s | 3.33 g |
 | [18 · Optional socket samples](local/print/Delivery/Glue-In/18-Reinforced-Samples-A1.3mf) | Black | 0.16 mm | 26 m 08 s | 3.55 g |
-| [16 · Body](local/print/Delivery/Glue-In/16-Reinforced-Slots-A1.3mf) | Black | 0.16 mm | 12 h 45 m 28 s | 175.16 g |
+| [16 · Body](local/print/Delivery/Glue-In/16-Reinforced-Slots-A1.3mf) | Black | 0.16 mm | 12 h 45 m 22 s | 175.16 g |
 | [02 · Tooth rows](local/print/Delivery/Glue-In/02-White-Teeth-A1.3mf) | White | 0.12 mm | 19 m 08 s | 0.83 g |
 
-Bambu Studio 2.8.2.61 estimates **13 h 39 m 27 s and 179.32 g** for the three required plates. This adds 0.66 g over the clear slots kit. With 18, allow 14 h 05 m 35 s and 182.87 g, plus cleanup and assembly.
+Bambu Studio 2.8.2.61 estimates **13 h 39 m 21 s and 179.32 g** for the three required plates. This adds 0.66 g over the clear slots kit. With 18 and the spares from 17, allow 14 h 05 m 29 s and 182.87 g, plus cleanup and assembly.
 
 ![Four trial sockets with the spare side slash, upper neck stripe, tail mark and eye installed](print/Reinforced-Sample.jpg)
 
@@ -51,7 +71,7 @@ Bambu Studio 2.8.2.61 estimates **13 h 39 m 27 s and 179.32 g** for the three re
 
 All 33 fitted pieces cleared the body and each other. All six joins stayed connected in seven sampled layers through 1.08 mm. The tested support paths cleared all 30 markings, the tongue seat and the four trial sockets. A branch still supports the scale beside right S1. Check Preview again if you change profiles or slicer versions. Physical strength, bridging and fit still need a print test.
 
-Run the following check from the repository root with the local kit present. It compares the 3MFs with the backup STLs, counts painted faces, measures the six joins at three heights and checks the assembly and trial fits. The local scripts in `local/print/final/Solo/Ribs/` also check the sliced extrusion widths and support paths.
+Run the following check from the repository root with the local kit present. It compares the 3MFs with the backup STLs, counts painted faces, measures the six joins at three heights and checks the assembly and trial fits. The local scripts in `local/print/final/Solo/Trial/` check the revised slices against the previous `Solo/Ribs/` version. The smaller red plate uses the same profile as 17. All five pieces have a connected first layer, and the slice shows material below each subsequent section.
 
 ```zsh
 P=art/Abyssal-study/local/print
