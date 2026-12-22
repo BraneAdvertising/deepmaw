@@ -8,7 +8,7 @@ import { furnishFloor } from './interior.js';
 import { Building, CELL, FH, SEC } from './building.js';
 import * as RX from './reactions.js'; // SOCIAL: size-aware civilian / animal / military reactions
 import { Traffic } from './traffic.js'; // ---- CARS ----
-import { propFx } from './model_fx.js'; // ---- P1:models ----
+import { propFx, plantDepth, windTick, warmPlantDepth } from './model_fx.js'; // ---- P1:models ----
 
 import { landLying } from './combat_world.js';   // ---- P1:combat ----
 import { grabTick } from './eatfx.js';   // ---- EAT FX ---- grab -> mouth -> gulp
@@ -25,6 +25,7 @@ export class Entities {
     this.hash = new Map(); this.dyn = []; this.absorbing = []; this.count = 0; this.nextId = 1; this.t = 0; this.rng = new RNG(world.seed + 99); this.frame = 0;
     this.propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6 });
     propFx(this.propMat); // ---- P1:models ----
+    { const w = warmPlantDepth(); if (w) group.add(w); }   /* ---- SURFACES ---- the trees' shadow program is compiled with the world */
     this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
     // the things of a sea world stand on its map: they go round the globe with it (bend.js)
     if (world && world.isles) { bendable(this.propMat); bendable(this.glowMat); this.bent = true; }
@@ -45,7 +46,7 @@ export class Entities {
     const cap = this.capHint[k.name] ? Math.ceil(this.capHint[k.name] * 1.2 + 64) : (k.group === 'person' ? 900 : k.name === 'rubble' ? 1500 : 4000);
     const mesh = new THREE.InstancedMesh(k.geo, k.mat || (k.glow ? this.glowMat : this.propMat), cap); /* SEALIFE: k.mat, a kind's own material (js/sealife.js) */ mesh.count = 0; mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.setColorAt(0, _c.set(0xffffff)); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    mesh.castShadow = k.size >= 2.2 && !k.furn && !k.mat; mesh.receiveShadow = true; if (!this.view) this.group.add(mesh);
+    mesh.castShadow = k.size >= 2.2 && !k.furn && !k.mat; if (k.geo.userData.leafy) mesh.customDepthMaterial = plantDepth(); /* SURFACES */ mesh.receiveShadow = true; if (!this.view) this.group.add(mesh);
     if (k.cullR === undefined) { const g = k.geo; if (!g.boundingSphere) g.computeBoundingSphere(); k.cullR = g.boundingSphere.center.length() + g.boundingSphere.radius; }
     // rad / vis: per-slot cull radius (world units) and "was visible last frame" flag, kept in typed arrays so cull() never has to touch the entity objects of the ~90 % it rejects
     k.batch = { mesh, list: [], cap, dirty: false, cdirty: false, view: null, vcap: 0, rad: new Float32Array(cap), vis: new Uint8Array(cap) }; return k.batch;
@@ -76,7 +77,7 @@ export class Entities {
     const vcap = Math.min(b.cap, Math.max(64, Math.ceil(need * 1.25) + 16)), old = b.view;
     const v = new THREE.InstancedMesh(k.geo, k.mat || (k.glow ? this.glowMat : this.propMat), vcap); v.count = 0; v.frustumCulled = false; v.visible = false;
     v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; v.receiveShadow = true; this.group.add(v);
+    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (k.geo.userData.leafy) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; this.group.add(v);
     if (old) { this.group.remove(old); old.dispose(); }
     b.view = v; b.vcap = vcap; return v;
   }
@@ -273,7 +274,7 @@ export class Entities {
 
   // ---------- update ----------
   update(dt, t, ctx) {
-    this.t = t; this.frame++;
+    this.t = t; this.frame++; windTick(dt, ctx.game && ctx.game.player, ctx.game && ctx.game.lvlState);   /* ---- SURFACES ---- */
     const mons = ctx.monsters; RX.prepare(this, mons, dt); // SOCIAL: per-monster awareness / fear / milAggro, caches for this frame
     // absorbing animation
     for (let i = this.absorbing.length - 1; i >= 0; i--) {

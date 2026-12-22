@@ -16,7 +16,8 @@ import { makeAtlas, makeDetailTexture } from '../textures.js';
 import { RNG, TAU } from '../util.js';
 import { bendable } from '../bend.js';
 import { keepViews } from './kept.js';
-import { LO } from '../model_fx.js';
+import { LO, propFx, plantDepth } from '../model_fx.js';
+import { facadeFx } from '../surfaces.js';
 
 export const LAYER = 256;   // depth layer resolution per island
 // ---- DEEP SEA ---- under the water an island falls away like a volcano's flank: the beach and shelf as before (60 m deep 200 m out, in the island's own shape units), then on down
@@ -75,6 +76,7 @@ export function miniMats(glow = 0) {
     terrain: new THREE.MeshStandardMaterial({ vertexColors: true, map: makeDetailTexture(11, 256, 150, 28), roughness: 0.95, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     prop: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6 }),
   };
+  if (!LO) { propFx(M.prop); facadeFx(M.bld); }   /* ---- SURFACES ---- the same leaves and glass as the city's own; phones keep the plain materials */
   // everything that stands on a sea world's map can be drawn on the globe (bend.js)
   for (const k of ['bld', 'ground', 'land', 'terrain', 'prop']) bendable(M[k]);
   // phones: the buildings' shadows come from their boxes (bldSh, the far look's geometry drawn into the shadow map only): the prop material's program, writing no colour or depth
@@ -212,7 +214,7 @@ function addDecor(isl, mats, by) {
     const K = KINDS[k], list = by[k]; if (!K || !K.geo || !list.length) continue;
     const im = new THREE.InstancedMesh(K.geo, mats.prop, list.length);
     for (let i = 0; i < list.length; i++) { const s = list[i], sc = s.s ?? 1; _e.set(0, (s.yaw ?? 0) + (K.yawOff || 0), 0); _q.setFromEuler(_e); _m.compose(_p.set(s.x, s.y, s.z), _q, _s.set(sc, sc, sc)); im.setMatrixAt(i, _m); }
-    im.instanceMatrix.needsUpdate = true; im.castShadow = K.size >= 6 && !LO; im.receiveShadow = true; im.frustumCulled = LO; if (LO) im.computeBoundingSphere(); isl.group.add(im); isl.decor.push(im);   /* phones: no tree shadows (as the city's own trees on a phone, js/game.js entShadow), and culled by its bounds in the main and the shadow pass */
+    im.instanceMatrix.needsUpdate = true; im.castShadow = K.size >= 6 && !LO; if (K.geo.userData.leafy) im.customDepthMaterial = plantDepth(); im.receiveShadow = true; im.frustumCulled = LO; if (LO) im.computeBoundingSphere(); isl.group.add(im); isl.decor.push(im);   /* phones: no tree shadows (as the city's own trees on a phone, js/game.js entShadow), and culled by its bounds in the main and the shadow pass */
   }
 }
 /** an island without a street grid: trees by height band */

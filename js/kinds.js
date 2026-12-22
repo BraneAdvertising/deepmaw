@@ -73,6 +73,7 @@ export class Model {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aFx', new THREE.Float32BufferAttribute(this.f, 4));
+    for (let i = 0; i < this.f.length; i += 4) if (this.f[i] >= 20) { g.userData.leafy = true; break; }   /* ---- SURFACES ---- a plant (surf 5 and up): its shadow sways with it (model_fx.js plantDepth) */
     g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   }
 }
