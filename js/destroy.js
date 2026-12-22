@@ -8,6 +8,7 @@ import { DECAL } from './envfx.js';
 import { SEA } from './world.js';
 import { AbilFX } from './abilfx.js';
 import { SHARD } from './shards.js';   /* ---- BREAK ---- */
+import { lightHold } from './locallight.js';
 
 const _tl = { vx: 0, vy: 0, vz: 0, life: 3, stretch: [1, 0.5, 0.8], kind: SHARD.masonry, gen: 0 };   /* ---- BREAK ---- reused */
 const _list = [], _only = [null], _list2 = [], _wc = new THREE.Color(), _wc2 = new THREE.Color();
@@ -515,7 +516,7 @@ export class Destruction {
   explode(x, y, z, R, power = 1, by = null, src = null) {
     const G = this.game, fx = G.fx; this.dbg.explosions++; const gy = this.gy(x, z), sk = clamp(R / 3, 1, 10);
     fx.fireball(x, Math.max(gy, y - R * 0.3), z, R); fx.shock(x, gy + 0.2, z, R * 3.2, 0.7, 0xffc080, 0.55, 0.15); G.fx.decal(DECAL.scorch, x, z, R * 3.4, (a, b) => this.gy(a, b), Math.random() * TAU, 0.9, 220); if (R >= 3) fx.decal(DECAL.crater, x, z, R * 1.8, (a, b) => this.gy(a, b), Math.random() * TAU, 0.8, 240);
-    fx.glow(x, gy + R * 0.6, z, R * 5, 1.1, 0xff8a30, 1.3); if (R >= 3) fx.haze(x, gy + R * 0.5, z, R * 1.6, 2, 0x7a736a);
+    fx.glow(x, gy + R * 0.6, z, R * 4.5, 0.6, 0xff8a30, 0.7); if (R >= 3) fx.haze(x, gy + R * 0.5, z, R * 1.6, 2, 0x7a736a);
     if (!this.quiet) this.sfx('explode', x, z, clamp(R / 8 + 0.35, 0.4, 1), Math.max(1, R * 0.4)); const P = G.player; if (P) { const d = Math.hypot(P.x - x, P.z - z), reach = 60 + R * 14; if (d < reach) fx.addShake(clamp(0.1 + R * 0.05, 0.1, 0.7) * (1 - d / reach)); }
     this.carve(x, y, z, x, y, z, R * 1.15, by, 0.25, 300, 1e9, { heat: 0.9, sk });
     this.charSphere(x, y, z, R * 1.8, 230);
@@ -595,9 +596,10 @@ export class Destruction {
     const G = this.game, fx = G.fx, F = this.fires, night = G.world && G.world.mood ? G.world.mood.glow : 0; let spreadsLeft = 1;
     for (let i = F.length - 1; i >= 0; i--) {
       const f = F[i]; f.life -= dt; if (f.life <= 0) { if (f.size > 1.5) fx.decal(DECAL.soot, f.x, f.z, f.size * 2.4, this._gf, Math.random() * TAU, 0.5, 120); if (f.size > 0.9 && f.y - this.gy(f.x, f.z) < 2.5) { fx.decal(DECAL.ember, f.x, f.z, f.size * 2.1, this._gf, Math.random() * TAU, 0.85, 130, 1, 0.9, 0.08); fx.embers(f.x, f.y + 0.2, f.z, f.size * 0.6, 4); } F[i] = F[F.length - 1]; F.pop(); continue; }
+      lightHold(f, f.x, f.y + f.size * 0.6, f.z, 7 + f.size * 7, 0xff8a38, (0.55 + 0.1 * Math.sin(G.t * 11 + f.x) + 0.07 * Math.sin(G.t * 23 + f.z)) * Math.min(1, f.life / 3) * Math.min(1.6, 0.5 + f.size * 0.25));   /* the street in front of a fire is lit by it */
       if (f.b && (f.b.count <= 0 || !f.b.cells[f.cell])) { f.b = null; f.cell = -1; }
       const q = Math.min(1, f.life / 3); f.t -= dt; if (f.t <= 0) { f.t = 0.09 + Math.random() * 0.08; fx.flame(f.x, f.y, f.z, f.size * (0.7 + 0.3 * q), 1 + (f.size > 2.5 ? 1 : 0)); if (Math.random() < 0.12) fx.sparks(f.x, f.y + f.size * 0.5, f.z, 0.9, 2, 0xffa040); }
-      f.sm -= dt; if (f.sm <= 0) { f.sm = 0.32 + Math.random() * 0.2; fx.smokeCol(f.x, f.y + f.size * 0.7, f.z, Math.max(1.4, f.size * 0.9), 1, 0x2a2826, 4 + f.size * 0.6); if (night > 0.3 && Math.random() < 0.7) fx.glow(f.x, f.y + f.size * 0.5, f.z, f.size * (3 + night), 0.55, 0xff7a20, 0.9 + night * 0.3); }
+      f.sm -= dt; if (f.sm <= 0) { f.sm = 0.32 + Math.random() * 0.2; fx.smokeCol(f.x, f.y + f.size * 0.7, f.z, Math.max(1.4, f.size * 0.9), 1, 0x2a2826, 4 + f.size * 0.6, 1.4 * q); if (night > 0.3 && Math.random() < 0.7) fx.glow(f.x, f.y + f.size * 0.5, f.z, f.size * (3 + night), 0.55, 0xff7a20, 0.9 + night * 0.3); }
       if (f.b && f.cell >= 0) {
         f.st -= dt; if (f.st <= 0 && spreadsLeft > 0 && F.length < this.maxFires) { f.st = 2.5 + this.rng.next() * 3.5; spreadsLeft--; const [ci, cj, ck] = this.cellXYZ(f.b, f.cell); const idx = this.neighbourCell(f.b, ci, cj, ck); if (idx >= 0 && this.rng.next() < (FLAM[f.b.style] ?? 0.3) * 0.7) { this.charCell(f.b, ci, cj, ck, 200); this.igniteCell(f.b, idx, f.by); } }
         f.bt -= dt; if (f.bt <= 0) { f.bt = 5 + this.rng.next() * 5; const [ci, cj, ck] = this.cellXYZ(f.b, f.cell); const b = f.b; if (this.rng.next() < (FLAM[b.style] ?? 0.3) && this.burnThrough(b, ci, cj, ck, f.by)) { f.b = null; f.cell = -1; } }

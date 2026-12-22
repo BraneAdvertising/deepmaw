@@ -17,6 +17,7 @@ import { Entities } from './entities.js';
 import { CMB, tickChunks } from './combat_core.js';            // ---- P1:combat ----
 import { tickTopples, tickHazards } from './combat_world.js';   // ---- P1:combat ----
 import { FX } from './fx.js';
+import { SmokePass } from './smoke_draw.js';   /* SMOKE */
 import { Nukes } from './nuke.js';
 import { BB } from './blackbox.js';
 import { Pad } from './pad.js';
@@ -138,6 +139,7 @@ export class Game {
     this.composer = new EffectComposer(r, rt); this.renderPass = new RenderPass(this.scene, this.camera); this.composer.addPass(this.renderPass);
     // ---- AO ---- depth-only SSAO between the scene and the bloom (needs depth textures on both composer buffers); null = off (low / mobile tier, ?ao=0, or it failed)
     this.ao = null; if (this.aoForce !== undefined ? this.aoForce : aoWanted(Q)) { this.ao = createAO(this.composer, this.camera, () => { this.ao = null; }); if (this.ao) this.composer.addPass(this.ao); }
+    this.smokePass = null; if (this.ao) { try { this.smokePass = new SmokePass(this); this.composer.addPass(this.smokePass); } catch (e) { console.warn('smoke pass', e); this.smokePass = null; } }   /* SMOKE: puffs and flames, sorted, soft against the depth of the frame */
     this.bloom = null;
     if (Q.bloom) {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.6, 0.95);
@@ -722,6 +724,7 @@ export class Game {
     if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016);   /* LIGHT AND AIR */
     if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on
+    if (this.fx) this.fx.frame(this.camera, this);   /* SMOKE */
     this.composer.render(dt); this.air.after();
   }
   // Per-frame prep of what gets drawn (mobile tier + governor levels): rival attachment LOD, entity visible sets, near-player building shadow casters.
