@@ -519,9 +519,9 @@ export class City {
     if (this.shadowMode !== 'near') return;
     const on = k * S, off = on * 1.15;
     for (const b of this.buildings) {
-      const ms = b.meshes;
+      const ms = b.meshes, bx = this.shadowBox && this.shadowBox.boxed(b);   /* SPEED: boxes cast for it (shadowproxy.js) */
       for (let s = 0; s < ms.length; s++) {
-        const m = ms[s]; if (!m || !m.visible) continue; const bb = m.geometry.boundingBox; if (!bb) continue;
+        const m = ms[s]; if (!m || !m.visible) continue; if (bx) { m.castShadow = false; continue; } const bb = m.geometry.boundingBox; if (!bb) continue;
         const d = Math.max(bb.min.x - px, 0, px - bb.max.x, bb.min.z - pz, pz - bb.max.z);   // Chebyshev distance from the focus to the section box
         m.castShadow = m.castShadow ? d < off : d < on;
       }

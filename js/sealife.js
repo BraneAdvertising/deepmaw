@@ -245,7 +245,7 @@ export class SeaLife {
     this.lure(P, cam);
     this.tickCreatures(dt, P);
     this.tileT -= dt; if (this.tileT <= 0 || this.first) { this.tileT = 0.3; this.updateTiles(cam); }
-    this.genTiles(this.first ? 400 : 3);
+    this.genTiles(this.first ? 400 : 3); this.seen(cam, dt);
     this.updateFloor(cam);
     this.tickVents(dt);
     this.disturb(dt, P); this.ambient(dt);
@@ -421,11 +421,24 @@ export class SeaLife {
     for (let i = 0; i < 6; i++) { const an = hash3(a, b, ri * 37 + i) * TAU, r = 12 * Math.sqrt(hash3(a, b, ri * 41 + i)), px = x + Math.cos(an) * r * this.u, pz = z + Math.sin(an) * r * this.u, d = this.depthAt(px, pz), s = 0.6 + 1.1 * hash3(a, i, ri); list.push('chimney', px, SEA - d * this.u, pz, an * 3, s * this.u, 1, i); if (i < 4) this.vents.push({ x: px, y: SEA - d * this.u + 6.3 * s * this.u, z: pz, lv: 1, t: 0, r: 0.6 * s * this.u, key }); }
     for (let i = 0; i < (LO ? 7 : 14); i++) { const an = hash3(a, b, ri * 43 + i) * TAU, r = 3 + 14 * Math.sqrt(hash3(a, b, ri * 47 + i)), px = x + Math.cos(an) * r * this.u, pz = z + Math.sin(an) * r * this.u, d = this.depthAt(px, pz); list.push('tubeworm', px, SEA - d * this.u, pz, an * 5, (0.8 + 0.8 * hash3(i, a, b)) * this.u, 1, i); }
   }
+  /* SPEED: from above the water only the tiles of bed that can be seen through the surface are drawn. At a glancing angle (under 5 degrees: from a street, from a beach far away) the sea is a mirror over
+     metres of water and shows nothing of its bed; what lies outside the view is left out too, with a margin that covers a quick turn between two looks (ten a second). Under water nothing is left out */
+  seen(cam, dt) {
+    if (this.under) { if (this.sig !== 0) { this.sig = 0; for (const t of this.tiles.values()) t.off = false; this.rebuild(); } return; }
+    this.seenT = (this.seenT || 0) - dt; if (this.seenT > 0 && this.sig) return; this.seenT = 0.1;
+    const e = cam.matrixWorld.elements, cx = cam.position.x, cy = cam.position.y - SEA, cz = cam.position.z, fx = -e[8], fy = -e[9], fz = -e[10], tv = Math.tan(cam.fov * Math.PI / 360), half = Math.atan(tv * Math.hypot(1, cam.aspect || 1.6)) + 0.35, rT = 0.75 * (this.tT || this.tileM(this.lv));
+    let sig = 17; for (const t of this.tiles.values()) {
+      const dx = t.x - cx, dz = t.z - cz, h = Math.hypot(dx, dz), near = Math.max(0, h - rT); let on = cy > near * 0.0875;
+      if (on && near > 0) { const l = Math.hypot(h, cy) || 1, a = Math.acos(clamp((dx * fx - cy * fy + dz * fz) / l, -1, 1)); on = a < half + Math.asin(Math.min(1, rT / l)); }
+      t.off = !on; if (on) sig = (Math.imul(sig, 31) + t.key) | 0;
+    }
+    sig = sig || 1; if (sig !== this.sig) { this.sig = sig; this.rebuild(); }
+  }
   rebuild() {
     const tiles = [...this.tiles.values()].filter((t) => t.done).sort((a, b) => a.d - b.d), F = this.fam;
     for (const k in F) F[k].n = 0;
     for (const t of tiles) {
-      const L = t.list; if (!L) continue;
+      const L = t.list; if (!L || t.off) continue;
       for (let i = 0; i < L.length; i += 8) {
         const f = F[L[i]]; if (!f || f.n >= f.cap) continue; const s = L[i + 5];
         _e.set(0, L[i + 4], 0, 'YXZ'); _q.setFromEuler(_e); _p.set(L[i + 1], L[i + 2], L[i + 3]); _s.set(s, s * L[i + 6], s); _m4.compose(_p, _q, _s);

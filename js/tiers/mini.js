@@ -352,6 +352,7 @@ export function homeIsland(world, city) {
  */
 export function retainCity(game, isl, world, city, ents, minSize = 1.5) {
   const g = isl.group, det = (isl.detail = new THREE.Group()), take = (o, d) => { if (o.parent) o.parent.remove(o); (d ? det : g).add(o); }; g.add(det);
+  if (city.shadowBox) { city.shadowBox.release(); city.shadowBox = null; }   /* SPEED: every house casts for itself again */
   for (const m of world.terrainMeshes || []) take(m);
   if (city.groundMesh) take(city.groundMesh);
   for (const b of city.buildings) for (const m of b.meshes) if (m) { if (b.count > 0 && m.visible) { take(m, true); if (isl.bldSh) m.castShadow = false; } }

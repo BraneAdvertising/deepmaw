@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { KINDS, KIND_LIST, initKinds } from './kinds.js';
 import { clamp, lerp, damp, dampAngle, angDiff, RNG, TAU } from './util.js';
 import { BEND, bendable } from './bend.js';
-import { PLAT } from './world.js';
+import { PLAT, SEA } from './world.js';
+import { PROP_ORDER } from './shadowproxy.js';
 import { PITCH, HALF } from './city.js';
 import { furnishFloor } from './interior.js';
 import { Building, CELL, FH, SEC } from './building.js';
@@ -77,7 +78,7 @@ export class Entities {
     const vcap = Math.min(b.cap, Math.max(64, Math.ceil(need * 1.25) + 16)), old = b.view;
     const v = new THREE.InstancedMesh(k.geo, k.mat || (k.glow ? this.glowMat : this.propMat), vcap); v.count = 0; v.frustumCulled = false; v.visible = false;
     v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (k.geo.userData.leafy) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; this.group.add(v);
+    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (k.geo.userData.leafy) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; if (!v.material.transparent) v.renderOrder = PROP_ORDER; /* SPEED: after the houses */ this.group.add(v);
     if (old) { this.group.remove(old); old.dispose(); }
     b.view = v; b.vcap = vcap; return v;
   }
@@ -94,14 +95,16 @@ export class Entities {
     for (let i = 0; i < 6; i++) { if (i === 4) continue; const pl = _fr.planes[i]; P[pi++] = pl.normal.x; P[pi++] = pl.normal.y; P[pi++] = pl.normal.z; P[pi++] = pl.constant; }   // far plane skipped: dFog does it
     const a0 = P[0], b0 = P[1], c0 = P[2], d0 = P[3], a1 = P[4], b1 = P[5], c1 = P[6], d1 = P[7], a2 = P[8], b2 = P[9], c2 = P[10], d2 = P[11], a3 = P[12], b3 = P[13], c3 = P[14], d3 = P[15], a4 = P[16], b4 = P[17], c4 = P[18], d4 = P[19];
     const m2 = vm[2], m6 = vm[6], m10 = vm[10], m14 = vm[14], f1 = px > 0 ? focal / px : 1e9, f2 = px > 0 ? focal / (px * 0.8) : 1e9, usePx = px > 0;
+    const W = this.world, deepY = W && W.water && camera.position.y > SEA + 0.02 ? SEA - 14 * (W.unit || 1) : -1e9;
     let total = 0, shown = 0, kinds = 0; const bent = BEND.on && !!this.bent, kp = !!keep, kx = kp ? keep.x : 0, kz = kp ? keep.z : 0, kr2 = kp ? keep.r * keep.r : 0;
     for (const k of kindList) {
       const b = k.batch; if (!b) continue; const L = b.list, nL = L.length, pc = k.pxCap && px > k.pxCap ? px / k.pxCap : 1;   /* pxCap: land kinds of the sea worlds stay drawn down to that many pixels whatever the governor asks (they read as land rising in front of the hero) */
       if (!nL) { if (b.view && b.view.visible) { b.view.visible = false; b.view.count = 0; } continue; }
       const v = this.ensureView(b, k, nL), dm = v.instanceMatrix.array, dc = v.instanceColor.array, sm = b.mesh.instanceMatrix.array, sc = b.mesh.instanceColor.array, rad = b.rad, vis = b.vis;
-      let n = 0;
+      let n = 0; const dy = k.mat ? deepY : -1e9;
       for (let i = 0; i < nL; i++) {                 // position comes from the master matrix (exactly what the unculled renderer would have drawn)
         const s = i << 4, r = rad[i]; let x = sm[s + 12], y = sm[s + 13], z = sm[s + 14];
+        if (y + r < dy) { vis[i] = 0; continue; }   /* SPEED: too deep to be seen from above the water */
         if (bent) { BEND.point(x, y, z, _bp); x = _bp.x; y = _bp.y; z = _bp.z; }
         const d = -(m2 * x + m6 * y + m10 * z + m14);
         let ok = d - r <= dFog

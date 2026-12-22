@@ -11,6 +11,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
 import { World, MOODS, SEA, PLAT } from './world.js';
+import { CityShadow, drawOrder } from './shadowproxy.js';
 import { seaSight } from './farsea.js';   /* OPEN SEA */
 import { City, PITCH } from './city.js';
 import { Entities } from './entities.js';
@@ -86,7 +87,7 @@ export const QUALITY = {
   mobile: { pr: 1.25, prBudget: 450000, msaa: 0, bloom: true, bloomHalf: true, shadow: 1024, atlas: 0.5, aniso: 2, waterSeg: 113, terrainLod: true, lodNear: 100, lodYK: 0, cityK: 1, bldShadow: 'near', entCull: true, entPx: 3, entKeep: 0, entShadow: false, lateSky: true, farClip: true, fpsCap: 60, name: 'Mobile' },
 };
 // defaults for fields a tier does not list (the desktop tiers keep exactly the look they had)
-const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: false, farClip: false, fpsCap: 0 };
+const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: true, farClip: false, fpsCap: 0 };
 const qcfg = (q) => ({ ...QD, ...(QUALITY[q] || QUALITY.medium) });
 // Governor ladders: level i = base tier + the changes of levels 1..i (cumulative). Level 0 = best. See governor.js.
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];
@@ -722,7 +723,7 @@ export class Game {
     if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016);   /* LIGHT AND AIR */
     if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on
-    this.composer.render(dt); this.air.after();
+    this.composer.render(dt); this.air.after(); if (this.city && this.city.shadowBox) this.city.shadowBox.after();
   }
   // Per-frame prep of what gets drawn (mobile tier + governor levels): rival attachment LOD, entity visible sets, near-player building shadow casters.
   prepareView(dt) {
@@ -739,6 +740,7 @@ export class Game {
     if (this.ents && this.ents.view && this.world) { const kp = this._keep || (this._keep = { x: 0, z: 0, r: 0 }), tg = this.world.sun.target.position; kp.x = tg.x; kp.z = tg.z; kp.r = this.Q.entKeep ? Math.min(this.world.shadowS || 47, this.Q.entKeep) : 0;   // ---- CITY ---- entities near the shadow focus keep casting when off screen
       this.ents.cull(cam, this.world.fogFar || 40000, this.entPx, (this.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), kp.r > 0 ? kp : null); }
     if (this.world && this.world.isles) cullKept(this, this.world.isles);
+    if (this.city && this.city.shadowBox && this.world.sun) this.city.shadowBox.frame(this.world);   /* SPEED: boxes instead of houses in the shadow maps */
     if (this.city && this.city.shadowMode === 'near' && this.world) {
       this._shT = (this._shT || 0) - dt; if (this._shT <= 0) { this._shT = 0.25; const t = this.world.sun.target.position; this.city.updateShadowCasters(t.x, t.z, this.world.shadowS || 47, this.bigHero && !Q.fpsCap ? 0.45 : 0.6); }
     }
@@ -798,6 +800,7 @@ export class Game {
   // push the tier's runtime-switchable settings onto the built world (after build() and on setQuality)
   applyQuality() {
     const Q = this.Q, w = this.world;
+    drawOrder(this); if (this.city && !this.city.isTierCity && !this.city.shadowBox && this.city.group && this.city.buildings && !this.tier) this.city.shadowBox = new CityShadow(this.city);   /* SPEED */
     if (w) { w.setLateSky(Q.lateSky); w.setFarClip(Q.farClip); w.setTerrainLod(Q.terrainLod, Q.lodNear, Q.lodYK); }
     if (this.ents) this.ents.setView(Q.entCull, Q.entShadow);
     if (this.city) { this.city.shadowMode = '?'; this.applyLevelState(); }   // force setBldShadow to re-apply the mode
