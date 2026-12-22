@@ -845,3 +845,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - The owner approved ("Promote round 29"). Published the 15 js files to the main artifact, version 1797912480-28e4 (was 1797905952-2a82). All 455 served files match the repository by sha256.
 - Same code as tested on bb3be93 (30 of 30, main mode smoke, dive, seam_city, menu PASS); only this log changed since.
 - Not verified: frame rate on real GPUs, real phones, online play.
+## 2026-12-22 Round 30, camera (branch h30/cam)
+- Goal: the chase camera must not sit inside buildings (open point of round 29).
+- Cause: camSolidAt knew only the 0.25 m wall slabs and was sampled at 24 points: the arm stepped over walls into rooms.
+- js/camarm.js (new): the arm is tested against whole standing cells; it rises (up to 0.55 rad) before it shortens, slides instead of snapping; with no free arm the building is cut open in front of the hero. js/indoor.js: DM_CUT is 1 (survivor capsule, as before) or 2 (monsters: one building, everything nearer than the hero's plane; off on phones and low). js/game.js updateCamera: uses it for monsters; the survivor keeps the old path.
+- tools/test/camera.js (new, in run_all.sh): walk and eat through the city at R 2, 5, 9, 16, 30. Before: 1-19 % of the frames in a room, 3-30 % pressed into the hero, 31-64 jumps in 900 frames. After: under 1.5 % in a room uncut, 0 % pressed in, 0-5 jumps in 600 frames.
+- Tests: camera, smoke, mobile, seam_city PASS; the rest below in the merge entry.
+- Not verified: cost of the extra discard on a real GPU.
