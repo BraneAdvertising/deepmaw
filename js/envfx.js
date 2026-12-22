@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Model } from './kinds.js';
 import { clamp, TAU, RNG } from './util.js';
+import { shardGeometry, shardMaterial, SHARD } from './shards.js';   /* ---- BREAK ---- */
+import { tileUV } from './textures.js';
 
 // ------------------------------------------------------------------
 // EnvFX: the GPU side of the environment effects (everything is parented under the FX group, so Game.teardown frees it with the scene traverse):
@@ -123,7 +125,8 @@ export class EnvFX {
     this.ringMesh = new THREE.InstancedMesh(rg, this.ringMat, this.rcap); this.ringMesh.count = 0; this.ringMesh.frustumCulled = false; this.ringMesh.renderOrder = 6; this.ringMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(this.ringMesh); this.rhead = 0;
     // ---- blocks (toppling chunks, flying chunks)
     this.bcap = mob ? 900 : 2400; const wt = new THREE.CanvasTexture(windowCanvas()); wt.colorSpace = THREE.SRGBColorSpace; wt.anisotropy = 2;
-    this.blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.85, metalness: 0.05 }), this.bcap);
+    this.blocks = new THREE.InstancedMesh(shardGeometry(this.bcap, 2, true), shardMaterial({ map: wt, tiled: true, glass: false }), this.bcap); this.bmap = wt;   /* ---- BREAK ---- broken blocks: the building's own facade tile outside, concrete inside */
+    { const v = this.blocks.geometry.attributes.aVar.array; for (let i = 0; i < this.bcap; i++) { v[i * 2] = (i * 0.61803) % 1; v[i * 2 + 1] = SHARD.masonry; } }
     this.blocks.count = 0; this.blocks.frustumCulled = false; this.blocks.castShadow = !mob; this.blocks.receiveShadow = true; this.blocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.blocks.setColorAt(0, new THREE.Color(1, 1, 1)); this.blocks.instanceColor.setUsage(THREE.DynamicDrawUsage); group.add(this.blocks);
     this.bfree = new Int32Array(this.bcap); this.bfn = 0; this.bhi = 0; this.bused = 0; this.bdirty = false; this._z = new Float32Array(16);
@@ -176,6 +179,10 @@ export class EnvFX {
     const a = this.blocks.instanceMatrix.array; a.fill(0, i * 16, i * 16 + 16); a[i * 16 + 15] = 1; this.bfree[this.bfn++] = i; this.bused--; this.bdirty = true;
     if (this.bused === 0) { this.bfn = 0; this.bhi = 0; this.blocks.count = 0; }
   }
+  /** ---- BREAK ---- which way a block shows its facade is part of its shape; hide: drawn by a mesh instead (Breakup), the block only carries the position */
+  /** the city's atlas for the blocks (null: the plain window pattern) */
+  setAtlas(tex) { const m = this.blocks.material; m.map = tex || this.bmap; this.tiled = !!tex; if (!tex) { const t = this.blocks.geometry.attributes.aTile; for (let i = 0; i < this.bcap; i++) { t.array[i * 4] = t.array[i * 4 + 1] = 0; t.array[i * 4 + 2] = t.array[i * 4 + 3] = 1; } t.needsUpdate = true; } }
+  setBlockTile(i, tile) { if (!this.tiled) return; const t = this.blocks.geometry.attributes.aTile, u = tileUV(tile), o = i * 4; t.array[o] = u[0]; t.array[o + 1] = u[1]; t.array[o + 2] = u[2] - u[0]; t.array[o + 3] = u[3] - u[1]; t.needsUpdate = true; }
   setBlockColor(i, r, g, b) { const a = this.blocks.instanceColor.array; a[i * 3] = r; a[i * 3 + 1] = g; a[i * 3 + 2] = b; this.blocks.instanceColor.needsUpdate = true; }
   // ---------------- sprouts ----------------
   sprout(x, y, z, size, r, g, b, life = 70) {
