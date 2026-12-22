@@ -841,3 +841,7 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Published to the beta, version 1797911581-9d5b (15 js files). Main still has round 28 (1797905952-2a82): needs the owner's approval.
 - Not verified: frame rate on real GPUs, real phones, online play, sound by ear.
 - Open: the chase camera can sit inside a building behind the hero, so floor slabs cross the view (also in round 28); near a collapse a very small hero is in dust for some seconds; rubble is grey whatever the building.
+## 2026-12-22 Round 29 promoted to main
+- The owner approved ("Promote round 29"). Published the 15 js files to the main artifact, version 1797912480-28e4 (was 1797905952-2a82). All 455 served files match the repository by sha256.
+- Same code as tested on bb3be93 (30 of 30, main mode smoke, dive, seam_city, menu PASS); only this log changed since.
+- Not verified: frame rate on real GPUs, real phones, online play.
