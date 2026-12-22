@@ -9,6 +9,7 @@
 //   * per frame: animateMonster -> M.kz.tick: walk cycle (setLimb), tail sway, head aim (setTurn), jaw (setJaw), charge (setCharge),
 //     injury (setDamage), blink / snarl / squint, Ferrox visor (tick), LOD by size on screen, mouth and chest anchors (model.mouth / model.chestK).
 //   * API for other modules: model.kz.setEmissiveBoost(k, colour) adds a uniform radiance to every kaiju material; model.kz.materials().
+import { shadePatch, shadeK } from './bounce.js';   /* BOUNCE: the light of the street a monster stands in */
 import * as THREE from 'three';
 /* Loaded lazily: a host without the loader keeps the procedural models instead of failing the whole game. */
 let GLTFLoader = null; const gltfMod = () => (GLTFLoader ? Promise.resolve() : import('three/addons/loaders/GLTFLoader.js').then((m) => { GLTFLoader = m.GLTFLoader; }));
@@ -61,11 +62,11 @@ async function creature(sp, f) {
   /** give everything back: its materials and skeletons, its references on the GLB parse and the side maps (disposed by collect() once unused) */
   c.free = () => { if (c.freed) return; c.freed = true; if (c.scene.parent) c.scene.parent.remove(c.scene); try { for (const m of c.mats) m.dispose(); c.scene.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); } catch (e) { /* gone */ } for (const u of urls) giveTex(u); giveGltf(key); };
   /* extra uniforms on top of the pack's shader: glow amount, hit / evolve flash, an emissive boost for other modules (star ending) */
-  const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzR: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) } }; c.mats = [...mm.values()];
+  const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzR: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) }, ...shadeK() }; c.mats = [...mm.values()];
   for (const mat of c.mats) {
     const ob = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); bitePatch(sh, mat, c); weightPatch(sh, mat, c); };
-    mat.customProgramCacheKey = () => key + '-kz2'; mat.needsUpdate = true;
+    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); bitePatch(sh, mat, c); weightPatch(sh, mat, c); shadePatch(sh, K); };
+    mat.customProgramCacheKey = () => key + '-kz3'; mat.needsUpdate = true;
   }
   for (const n of ['anchor_mouth', 'anchor_chest']) c.side[n] = scene.getObjectByName(n);
   c.legL = Math.max(0.2, form.bones.hips.position[1]); const kp = form.rom_test.poses;
