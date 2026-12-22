@@ -207,7 +207,7 @@ if ( dmCls > 0 ) {
     diffuseColor.rgb *= ( 0.8 + 0.26 * n1 + 0.14 * n2 ) * mix( 1.0, 0.92 + 0.16 * dmR1( floor( g ) ), fd ) * ( 1.0 - 0.42 * fd * ( 1.0 - smoothstep( 0.012, 0.03 + dmFwp, d ) ) ) * ( 1.0 - 0.2 * smoothstep( 0.62, 0.8, dmSN( p * 0.8 + 60.0 ) ) );
   }
   /* rain water that has not dried yet: thin films in the gutters, in the corners of crossings and in a few hollows; damp asphalt round them */
-  if ( uDmWet > 0.0 ) { float h = 0.58 * dmSN( p * 0.075 + 19.0 ) + 0.3 * dmSN( p * 0.31 + 5.0 ) + 0.12 * n2 + 0.035 * ( n3 - 0.5 ), th = dmCls == 3 ? 0.79 : dmCls == 4 ? 0.71 : 0.71, v = h + ( dmCls == 3 ? 0.0 : 0.17 * low ) - th - ( 1.0 - uDmWet ), w = max( 0.012, dmFwp * 0.02 );
+  if ( uDmWet > 0.0 ) { float h = 0.36 * dmSN( p * 0.11 + 19.0 ) + 0.42 * dmSN( p * 0.29 + 5.0 ) + 0.22 * dmSN( p * 0.55 + 7.7 ) + 0.035 * ( n3 - 0.5 ), th = dmCls == 3 ? 0.81 : 0.74 /* about 6 % of the road is wet, no puddle over some 60 m2 */, v = h + ( dmCls == 3 ? 0.0 : 0.17 * low ) - th - ( 1.0 - uDmWet ), w = max( 0.012, dmFwp * 0.02 );
     dmPud = smoothstep( 0.0, w, v ); dmDamp = smoothstep( -0.085, 0.004, v + 0.05 * ( n3 - 0.5 ) ); diffuseColor.rgb *= mix( 1.0, 0.5, dmDamp ) * mix( 1.0, 0.72, dmPud ); }
 }
 `;

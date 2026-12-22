@@ -9,6 +9,7 @@
 //   swing = limb swing amplitude in radians (sign = which leg / arm leads); the limb turns about the model's x axis through (pivotY, pivotZ).
 //           The phase comes from the instance position, so a figure swings its limbs as fast as it actually covers ground and holds a pose when it stands.
 // Materials without the hook simply multiply everything by the instance colour, as before.
+import * as THREE from 'three';
 import { isTouchDevice, defaultQuality } from './device.js';
 
 /** low detail (phone / low quality tier): kinds are built with the cheaper geometry variants. Decided once at start-up, like main.js decides the quality tier. */
@@ -33,13 +34,55 @@ export const barkFx = (ring = 0) => (LO ? fxc(1, 0) : [1 + 4 * 6, 0, ring, 0]);
 /** a point of a leaf blade: u 0 on the rib .. 1 on the edge, v 0 at the stem .. 1 at the tip */
 export const frondFx = (u = 0, v = 0) => (LO ? fxc(1, 0) : [1 + 4 * 7, 0, u, v]);
 
+/* ---- SURFACES ---- leaf cards: a crown is a dark core (foliage, surf 5) with cards round it, each a painted twig of leaves (surf 8) or needles (surf 9) that turns to whoever looks at it, so the outline is
+   leaves from every side. aFx = (code, half size of the card, corner u, corner v); the normal is the crown's outward direction, also the basis the corners are laid out in (cardBasis, the same in GLSL). */
+export const cardFx = (needle, r, u, v) => [1 + 4 * (needle ? 9 : 8), r, u, v];
+export const cardBasis = (n) => { const h = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let a = [h[1] * n[2] - h[2] * n[1], h[2] * n[0] - h[0] * n[2], h[0] * n[1] - h[1] * n[0]]; const l = Math.hypot(a[0], a[1], a[2]) || 1; a = a.map((v) => v / l); return [a, [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]]]; };
+/** the wind in the trees: w = (time s, direction x, z, strength); hero = where the monster stands and its radius (trees lean out of its way), push = how fast it goes 0 .. 1. windTick once per simulated frame */
+export const WIND = { w: { value: new THREE.Vector4(0, 0.8, 0.6, 1) }, hero: { value: new THREE.Vector4(0, -1e6, 0, 1) }, push: { value: 0 }, x: 0, z: 0 };
+export function windTick(dt, P) {
+  if (LO || !(dt > 0)) return; WIND.w.value.x = (WIND.w.value.x + Math.min(dt, 0.1)) % 6283.185; if (!P || !(P.R > 0)) { WIND.push.value *= 0.9; return; }
+  const v = Math.hypot(P.x - WIND.x, P.z - WIND.z) / (dt * P.R); WIND.x = P.x; WIND.z = P.z; WIND.push.value += (Math.min(1, v * 0.3) - WIND.push.value) * Math.min(1, dt * 4); WIND.hero.value.set(P.x, P.y || 0, P.z, P.R);
+}
+/** two painted twigs side by side (leaves | needles). Red: is there a leaf, green: its shade, blue: which half of the blade (relief). Painted once, no download. */
+let leafT = null; export function leafTex() {
+  if (leafT) return leafT; const N = 256, c = document.createElement('canvas'); c.width = N * 2; c.height = N; const g = c.getContext('2d'); g.fillStyle = 'rgb(0,128,128)'; g.fillRect(0, 0, N * 2, N); let s = 12345; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const leaf = (x, y, a, L, w, sh) => { g.save(); g.translate(x, y); g.rotate(a); for (const k of [-1, 1]) { g.fillStyle = `rgb(255,${sh + k * 14 | 0},${k < 0 ? 70 : 190})`; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(k * w, -L * 0.42, 0, -L); g.closePath(); g.fill(); } g.restore(); };
+  /* leaves: rings from outside in, so the inner, lighter ones lie on top; they point away from the twig's foot */
+  for (let ring = 0; ring < 4; ring++) for (let i = 0, n = [17, 13, 9, 5][ring]; i < n; i++) { const a = (i + rnd() * 0.8) / n * 6.283, d = [78, 56, 32, 8][ring] + rnd() * 14, x = N / 2 + Math.sin(a) * d, y = N / 2 - Math.cos(a) * d; leaf(x, y, a + (rnd() - 0.5) * 1.3, 34 + rnd() * 12, 17 + rnd() * 7, 60 + ring * 28 + rnd() * 80); }
+  /* a bough of needles: a stem from the foot up with side twigs */
+  g.lineCap = 'round'; const needle = (x, y, a, L, sh) => { g.strokeStyle = `rgb(255,${sh | 0},${rnd() < 0.5 ? 80 : 180})`; g.lineWidth = 5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * L, y - Math.cos(a) * L); g.stroke(); };
+  for (let t = 0; t < 15; t++) { const k = t / 14, y0 = N - 14 - k * 200, x0 = N * 1.5; for (const sd of [-1, 1]) { const A = sd * (1.15 - 0.6 * k), L = (1 - k * 0.72) * 96; for (let j = 0; j < 9; j++) { const q = j / 8, x = x0 + Math.sin(A) * L * q, y = y0 - Math.cos(A) * L * q; needle(x, y, A + (j & 1 ? 0.75 : -0.75), 20 - 6 * q, 70 + 110 * rnd()); } } }
+  leafT = new THREE.CanvasTexture(c); leafT.anisotropy = 2; leafT.wrapS = leafT.wrapT = THREE.ClampToEdgeWrapping; leafT.userData = { shared: true }; return leafT;
+}
+
 /** shared uniforms: night 0 (day) .. 1 (night); set by trafficViz.js every frame from the mood */
 export const PROP_FX = { night: { value: 0 }, room: { value: 0 } /* ---- NIGHT ---- how strongly room-lit instances (furniture: Entities.add o.lit) emit their own colour; 0 by day and at sunset */ };
 
+/* where a point of a plant is, in the wind: the trunk's foot stands, the crown sways slowly, leaves flutter, all by the height over the root; a card is turned to the eye. Used by the entity material and by the
+   shadow (plantDepth), with the same clock, so the shadow follows. dmPlant(position, surf) returns the moved point in the model's own space. */
+const PLANT_HEAD = `
+uniform vec4 uDmWind, uDmHero; uniform float uDmPush;
+vec3 dmPlant( vec3 p, vec3 n, float surf, vec4 fx, mat4 M ) {
+  float sc = max( length( M[1].xyz ), 1e-6 ), up = max( M[1].y / sc, 0.0 ), t = uDmWind.x, ph = dot( M[3].xz, vec2( 0.137, 0.171 ) ) / sc; bool card = surf > 7.5; vec3 c = p, A, B;
+  if ( card ) { A = normalize( cross( abs( n.y ) > 0.9 ? vec3( 1.0, 0.0, 0.0 ) : vec3( 0.0, 1.0, 0.0 ), n ) ); B = cross( n, A ); c -= fx.y * ( A * fx.z + B * fx.w ); }
+  float h = max( c.y, 0.0 ), b = h * h / ( h + 7.0 ) * 0.024 * up * uDmWind.w, gust = 0.55 + 0.45 * sin( t * 0.41 + ph * 0.35 ) * sin( t * 0.23 + ph * 0.21 + 1.3 );
+  vec2 w = uDmWind.yz, D = b * gust * ( w * ( 0.7 + 0.8 * sin( t * 1.35 + ph ) ) + vec2( - w.y, w.x ) * 0.35 * sin( t * 0.97 + ph * 1.7 ) );
+  vec2 away = M[3].xz - uDmHero.xz; float dh = length( away ), ps = uDmPush * ( 1.0 - smoothstep( uDmHero.w * 1.2, uDmHero.w * 4.0, dh ) ) * smoothstep( 0.1, 0.6, uDmHero.w * 2.0 / ( sc * 5.0 ) ); D += b * 7.0 * ps * away / max( dh, 1e-5 );
+  vec3 d = vec3( D.x, 0.0, D.y ) * mat3( M ) / sc;
+  if ( surf > 6.5 && ! card ) d.y += 0.13 * fx.w * up * sin( t * 1.9 + ph + p.x * 1.3 + p.z * 1.7 );   /* palm fronds nod */
+  if ( ! card ) return p + d;
+  d += fx.y * 0.075 * uDmWind.w * gust * sin( t * vec3( 3.1, 2.3, 2.7 ) + ph * 3.0 + c.zxy * vec3( 2.9, 3.7, 2.3 ) );
+  bool eye = isPerspectiveMatrix( projectionMatrix ); vec3 V = eye ? cameraPosition - ( M * vec4( c, 1.0 ) ).xyz : vec3( viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2] ); V = normalize( V * mat3( M ) );
+  vec3 F = normalize( V + 0.45 * n + vec3( 1e-4, 0.0, 2e-4 ) ), v = n - dot( n, F ) * F + vec3( 0.07, 0.11, 0.05 ), u; v = normalize( v - dot( v, F ) * F ); u = cross( v, F );
+  float a = surf > 8.5 ? 0.0 : fract( dot( c, vec3( 7.13, 3.71, 5.37 ) ) ) * 6.283 + 0.12 * sin( t * 2.2 + ph + c.x * 3.0 ); vec2 q = mat2( cos( a ), sin( a ), - sin( a ), cos( a ) ) * fx.zw;
+  if ( ! eye ) { q.x = - q.x; c -= V * fx.y * 0.5; }   /* the shadow pass draws back faces: turn the card over, and set it a little deeper so a leaf does not shade itself */
+  return c + d + fx.y * ( u * q.x + v * q.y ); }
+`;
 const VERT_HEAD = `
 attribute vec4 aFx; varying float vDmSurf; varying vec3 vDmOP; varying float vDmRoom;
 ` + (LO ? '' : `varying vec2 vDmLf;
-`);
+` + PLANT_HEAD);
 const COLOR_VERT = `
 #if defined( USE_COLOR ) || defined( USE_INSTANCING_COLOR )
   vColor = vec3( 1.0 );
@@ -54,7 +97,7 @@ vDmSurf = dmSurf; vDmRoom = 0.0;
   { vec3 ic = instanceColor.xyz; /* red >= 2: a room-lit instance (2 + r warm lamp light, 4 + r cool tube light) */ float dmRm = floor( ic.r * 0.5 + 0.001 ); ic.r -= 2.0 * dmRm; vDmRoom = dmRm; if ( dmTint > 1.5 ) { float t = fract( dot( ic, vec3( 3.71, 5.33, 7.17 ) ) ); ic = t < 0.5 ? mix( vec3( 0.03, 0.05, 0.13 ), vec3( 0.045, 0.045, 0.055 ), t * 2.0 ) : mix( vec3( 0.045, 0.045, 0.055 ), vec3( 0.36, 0.29, 0.18 ), t * 2.0 - 1.0 ); } vColor.xyz *= mix( vec3( 1.0 ), ic, min( dmTint, 1.0 ) ); }
 #endif
 #ifdef USE_INSTANCING
-  if ( aFx.y != 0.0 ) { float sc = max( length( instanceMatrix[0].xyz ), 0.02 ); dmAng = aFx.y * sin( ( instanceMatrix[3].x + instanceMatrix[3].z * 0.83 ) * 4.3 / sc ); }
+  if ( aFx.y != 0.0 && dmSurf < 4.5 ) { float sc = max( length( instanceMatrix[0].xyz ), 0.02 ); dmAng = aFx.y * sin( ( instanceMatrix[3].x + instanceMatrix[3].z * 0.83 ) * 4.3 / sc ); }
 #endif
 `;
 const NORMAL_VERT = `
@@ -71,7 +114,14 @@ if ( dmAng != 0.0 ) { float c = cos( dmAng ), s = sin( dmAng ); vec2 q = transfo
   vPosition = vec3( position );
 #endif
 vDmOP = position;
-`;
+` + (LO ? '' : `if ( dmSurf > 4.5 ) {
+  #ifdef USE_INSTANCING
+  transformed = dmPlant( position, normal, dmSurf, aFx, modelMatrix * instanceMatrix );
+  #else
+  transformed = dmPlant( position, normal, dmSurf, aFx, modelMatrix );
+  #endif
+}
+`);
 /* ---- GFX ---- matte surfaces (leaves, bark, cloth, stone, concrete, crates) get a grain: three sizes of 3-D noise in the model's own space (it stays put on
    things that move), each fading out before it gets finer than a pixel. It mottles the colour and gives the light something to catch. Not on phones / low. */
 const GRAIN = LO ? '' : `
@@ -89,7 +139,9 @@ vec3 dmGrainN( vec3 sp, vec3 N, vec3 op, float h, float fd ) {
 /* ---- GFX ---- plants (surf 5 .. 7, tagged where the trees are built: never guessed from the colour). Leaves: two sizes of scattered cells in the tree's
    own space (it stays put on a tree that is knocked over): big ones are the clumps of a crown, with dark between them, small ones are single leaves, each with its own shade,
    lit from above and gone here and there. Each size fades to its mean before it gets finer than a pixel. Bark: plates between furrows running up the trunk, or the rings of a palm. */
-varying vec2 vDmLf;
+varying vec2 vDmLf; uniform sampler2D uDmLeafT;
+/* the painted twig at corner coordinates q (-1 .. 1). x: solid?, y: shade, z: relief. Far away the mean of a mostly empty card falls under the threshold and trees would thin out: the threshold goes with it */
+vec3 dmTwig( vec2 q, float needle ) { vec2 uv = clamp( q * 0.5 + 0.5, 0.004, 0.996 ); float lod = max( log2( length( fwidth( uv ) ) * 256.0 * 0.7 ), 0.0 ); vec3 t = texture2D( uDmLeafT, vec2( ( uv.x + needle ) * 0.5, uv.y ) ).rgb; t.x = step( mix( 0.5, 0.26, min( lod * 0.22, 1.0 ) ), t.x ); return t; }
 vec3 dmH33( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 /* cells: the nearest two of the 8 scattered points around p. x: distance to the nearest, y: to the second, z: a random number of the nearest one's cell, w: how far p is above that point */
 vec4 dmCell( vec3 p ) { vec3 i = floor( p - 0.5 ), f = p - i; float d1 = 8.0, d2 = 8.0, id = 0.0, up = 0.0;
@@ -113,8 +165,9 @@ varying float vDmSurf; varying vec3 vDmOP; uniform float dmNight; varying float 
 ` + GRAIN;
 /* dmHt: relief height (model metres) of the grain or the plant pattern; dmPl: 1 on leaves and fronds (they pass light), dmOpen: 0 in the dark between leaf clumps .. 1 on a clump */
 const GRAIN_COL = LO ? '#include <color_fragment>' : `#include <color_fragment>
-float dmG = 0.0, dmHt = 0.0, dmPl = 0.0, dmOpen = 1.0, dmFw = length( fwidth( vDmOP ) );
+float dmG = 0.0, dmHt = 0.0, dmPl = 0.0, dmOpen = 1.0, dmFw = length( fwidth( vDmOP ) ); vec3 dmTw = dmTwig( vDmLf, step( 8.5, vDmSurf ) );
 if ( vDmSurf < 0.5 ) { dmG = dmGrain( vDmOP ); diffuseColor.rgb *= 1.0 + 0.62 * dmG; dmHt = dmG * 0.05; }
+else if ( vDmSurf > 7.5 ) { if ( dmTw.x < 0.5 ) discard; dmOpen = 0.45 + 0.55 * dmTw.y; dmPl = 1.0; diffuseColor.rgb *= mix( vec3( 0.62, 0.72, 0.8 ), vec3( 1.42, 1.3, 0.86 ), smoothstep( 0.15, 0.85, dmTw.y ) ); }   /* a leaf card */
 else if ( vDmSurf > 6.5 ) {   /* frond: leaflets cut into the blade's edge, a pale rib, darker between leaflets */
   float u = vDmLf.x, st = vDmLf.y * 17.0 - u * 1.7, lod = 1.0 - smoothstep( 0.35, 0.9, fwidth( st ) ), t = abs( fract( st ) - 0.5 ) * 2.0;
   if ( u > mix( 0.78, 1.0 - 0.66 * t * t, lod ) ) discard;
@@ -127,7 +180,8 @@ else if ( vDmSurf > 4.5 ) {   /* foliage: dark gaps, sunlit crowns, leaves of th
   dmOpen = smoothstep( 0.1, 0.85, lf.x ); diffuseColor.rgb *= mix( vec3( 0.46, 0.54, 0.6 ), vec3( 1.28, 1.24, 0.94 ), dmOpen ) * mix( vec3( 0.74, 0.86, 1.0 ), vec3( 1.26, 1.16, 0.78 ), lf.y );
   dmHt = lf.z * 0.2 / max( vDmLf.y, 0.2 ); dmPl = 1.0; }`;
 const GRAIN_NRM = LO ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
-if ( vDmSurf < 0.5 || vDmSurf > 4.5 ) normal = dmGrainN( - vViewPosition, normal, vDmOP, dmHt, faceDirection );`;
+if ( vDmSurf > 7.5 ) normal = normalize( normal + vec3( dmTw.y - 0.5, dmTw.z - 0.5, 0.0 ) * 0.7 );
+else if ( vDmSurf < 0.5 || vDmSurf > 4.5 ) normal = dmGrainN( - vViewPosition, normal, vDmOP, dmHt, faceDirection );`;
 const ROUGH_FRAG = LO ? `
 float roughnessFactor = roughness;
 if ( vDmSurf > 0.5 ) roughnessFactor = vDmSurf < 1.5 ? 0.34 : vDmSurf < 2.5 ? 0.07 : vDmSurf < 3.5 ? 0.28 : 0.6;
@@ -164,13 +218,28 @@ if ( dmPl > 0.5 ) { vec3 dmL = directionalLights[ 0 ].direction; float dmNL = do
 #endif
 `;
 
+const plantU = (sh) => { sh.uniforms.uDmWind = WIND.w; sh.uniforms.uDmHero = WIND.hero; sh.uniforms.uDmPush = WIND.push; sh.uniforms.uDmLeafT = { value: leafTex() }; };
+/** the shadow of a plant: same sway, leaves cut out of the cards. One material for every tree of every world (the shadow map is drawn on the flat map, bend.js) */
+let plantD = null; export function plantDepth() {
+  if (LO) return undefined; if (plantD) return plantD; plantD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  plantD.onBeforeCompile = (sh) => { plantU(sh);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; varying vec3 vDmCd;' + PLANT_HEAD).replace('#include <begin_vertex>', `#include <begin_vertex>
+{ float s = floor( aFx.x * 0.25 + 0.01 ); vDmCd = vec3( aFx.zw, s ); mat4 M = modelMatrix;
+#ifdef USE_INSTANCING
+M = modelMatrix * instanceMatrix;
+#endif
+if ( s > 4.5 ) transformed = dmPlant( position, normal, s, aFx, M ); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmCd; uniform sampler2D uDmLeafT;').replace('#include <map_fragment>', '#include <map_fragment>\nif ( vDmCd.z > 7.5 && texture2D( uDmLeafT, vec2( ( clamp( vDmCd.x * 0.5 + 0.5, 0.004, 0.996 ) + step( 8.5, vDmCd.z ) ) * 0.5, vDmCd.y * 0.5 + 0.5 ) ).r < 0.36 ) discard;'); };
+  plantD.customProgramCacheKey = () => 'dm-plant-depth-1'; return plantD;
+}
+
 /** install the hook on a MeshStandardMaterial that draws kind geometries with vertex + instance colours (idempotent) */
 export function propFx(mat) {
   if (!mat || !mat.isMeshStandardMaterial || mat.userData.dmPropFx) return mat; mat.userData.dmPropFx = true;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room;
+    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room; if (!LO) plantU(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <color_vertex>', COLOR_VERT)
       .replace('#include <beginnormal_vertex>', NORMAL_VERT).replace('#include <begin_vertex>', BEGIN_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <color_fragment>', GRAIN_COL).replace('#include <normal_fragment_maps>', GRAIN_NRM).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
@@ -178,7 +247,7 @@ export function propFx(mat) {
     if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT);
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-5';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-6';
   mat.needsUpdate = true; return mat;
 }
 
