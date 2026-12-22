@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { LO, DETAIL } from './model_fx.js';
 
-export const SURF = { wet: { value: 1 } /* 0 dries the streets (tests) */, glass: { value: 1 } /* 0: the plain tile colour in the panes (tests) */, det: DETAIL.u /* 1 full; 0: no rooms, no mirrored houses, no puddle mirror (skipped by a branch on this uniform: no recompile). The governor's ladder drops it on a slow GPU (LADDER_DESKTOP `surf`, eased in windTick) */ };
+export const SURF = { wet: { value: 1 } /* 0 dries the streets (tests) */, glass: { value: 1 } /* 0: the plain tile colour in the panes (tests) */, det: DETAIL.u /* 1 full; 0: no rooms, no mirrored houses, no puddle mirror, no window reveals or wall streaks (skipped by a branch on this uniform: no recompile). The governor's ladder drops it on a slow GPU (LADDER_DESKTOP `surf`, eased in windTick) */ };
 const PLAT = 4;            /* m: street level (world.js) */
 const C3 = (h) => { const c = new THREE.Color(h); return `vec3( ${c.r.toFixed(5)}, ${c.g.toFixed(5)}, ${c.b.toFixed(5)} )`; };
 
@@ -80,11 +80,11 @@ float dmGl = 0.0, dmJamb = 0.0, dmOut = 1.0, dmFar = 0.0, dmPane = 0.0, dmCoat =
   dmGl = mix( dmGl, clamp( ( 0.45 - texelRoughness.g ) / 0.35, 0.0, 1.0 ) * clamp( texelRoughness.b / 0.45, 0.0, 1.0 ), smoothstep( 0.012, 0.035, dmTf ) );   /* window bars thinner than a pixel: take the share of glass in it, not a yes or no that flickers */
   /* in view space (so it holds on a bent sea world too): the wall's own normal and the directions in which the atlas' u and v run across it */
   vec3 wx = - dFdx( vViewPosition ), wy = - dFdy( vViewPosition ), fn = normalize( cross( wx, wy ) ); vec2 s0 = dFdx( vMapUv ), s1 = dFdy( vMapUv ); float det = s0.x * s1.y - s1.x * s0.y; vec3 U = wx * s1.y - wy * s0.y, V = wy * s0.x - wx * s1.x; float uu = dot( U, U ), vv = dot( V, V );
-  if ( dmTf < 0.085 && uu > 1e-24 && vv > 1e-24 ) { vec3 vw = normalize( vViewPosition ); float nv = dot( vw, fn ); vec3 dt = ( fn * nv - vw ) * ( 0.11 * dmMpu / max( abs( nv ), 0.5 ) );   /* where the line of sight is, 11 cm deeper (held back at glancing angles, or narrow panes would close up) */
+  if ( uDmDet > 0.0 && dmTf < 0.085 && uu > 1e-24 && vv > 1e-24 ) { vec3 vw = normalize( vViewPosition ); float nv = dot( vw, fn ); vec3 dt = ( fn * nv - vw ) * ( 0.11 * dmMpu / max( abs( nv ), 0.5 ) );   /* where the line of sight is, 11 cm deeper (held back at glancing angles, or narrow panes would close up) */
     vec2 o = vec2( dot( dt, U ) / uu, dot( dt, V ) / vv ) * det; o += sign( o ) * 0.002;   /* and a texel or two further, so the sample is well inside the frame and its colour is the frame's, not a blend with the glass */
     vec2 t0 = tl / 8.0, ua = t0 + fract( ( vMapUv + vec2( o.x, 0.0 ) - t0 ) * 8.0 ) / 8.0, ub = t0 + fract( ( vMapUv + vec2( 0.0, o.y ) - t0 ) * 8.0 ) / 8.0;
     float ga = dmGlass( texture2D( roughnessMap, ua ) ), gb = dmGlass( texture2D( roughnessMap, ub ) ), side = step( ga, gb ); vec3 jc = texture2D( map, mix( ub, ua, side ) ).rgb;
-    dmJamb = dmGl * ( 1.0 - min( ga, gb ) ) * ( 1.0 - smoothstep( 0.03, 0.085, dmTf ) ); dmJN = normalize( mix( V * - sign( o.y * det ), U * - sign( o.x * det ), side ) );
+    dmJamb = uDmDet * dmGl * ( 1.0 - min( ga, gb ) ) * ( 1.0 - smoothstep( 0.03, 0.085, dmTf ) ); dmJN = normalize( mix( V * - sign( o.y * det ), U * - sign( o.x * det ), side ) );
     vec3 jt = jc * 0.9;
     #ifdef USE_COLOR
     jt *= vColor.rgb;
@@ -105,7 +105,7 @@ float dmGl = 0.0, dmJamb = 0.0, dmOut = 1.0, dmFar = 0.0, dmPane = 0.0, dmCoat =
     ivec2 ts = textureSize( roughnessMap, 0 ); dmPane = fract( texelFetch( roughnessMap, ivec2( vMapUv * vec2( ts ) ), 0 ).r * 61.7 + dot( dmId, vec3( 0.137, 0.271, 0.379 ) ) ); } }
 #endif
 { float fw = length( fwidth( vDmLP ) ), sw = 1.0 - smoothstep( 0.25, 0.7, fw * 2.3 ), wall = ( 1.0 - dmGl ) * dmOut, up = 1.0 - abs( dmLN.y );
-  float st = sw > 0.0 ? smoothstep( 0.52, 0.92, dmCN( vec3( vDmLP.x * 2.3, vDmLP.y * 0.12, vDmLP.z * 2.3 ) ) ) * sw * up : 0.0, bl = dmCN( vDmLP * 0.17 + 7.3 ) - 0.5;
+  float st = sw * uDmDet > 0.0 ? uDmDet * smoothstep( 0.52, 0.92, dmCN( vec3( vDmLP.x * 2.3, vDmLP.y * 0.12, vDmLP.z * 2.3 ) ) ) * sw * up : 0.0, bl = dmCN( vDmLP * 0.17 + 7.3 ) - 0.5;
   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.8, 0.78, 0.73 ), wall * st * 0.9 ) * ( 1.0 + wall * bl * ( 0.2 + 0.12 * abs( dmLN.y ) ) ); }
 `;
 const FAC_NRM = `#include <normal_fragment_maps>
@@ -122,7 +122,8 @@ if ( dmGl > 0.01 ) {
   amb = getHemisphereLightIrradiance( hemisphereLights[ 0 ], gN ) * RECIPROCAL_PI;
   #endif
   #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
-  amb += textureCubeUV( envMap, envMapRotation * inverseTransformDirection( normalize( gN + gU * 0.3 ), viewMatrix ), 1.0 ).rgb * envMapIntensity;   /* what a wall in the shade really gets */
+  { vec3 a0 = iblIrradiance * RECIPROCAL_PI;   /* what a wall in the shade really gets; at the reduced level the lookups three has already made are used again */
+  if ( uDmDet > 0.0 ) a0 = mix( a0, textureCubeUV( envMap, envMapRotation * inverseTransformDirection( normalize( gN + gU * 0.3 ), viewMatrix ), 1.0 ).rgb * envMapIntensity, uDmDet ); amb += a0; }
   #endif
   #if NUM_DIR_LIGHTS > 0
   sun = directionalLights[ 0 ].color * RECIPROCAL_PI; sl = directionalLights[ 0 ].direction; sl = vec3( dot( sl, gT ), dot( sl, gU ), dot( sl, gN ) );
@@ -133,7 +134,7 @@ if ( dmGl > 0.01 ) {
   vec3 rv = reflect( - gV, normal ), rl = vec3( dot( rv, gT ), dot( rv, gU ), max( dot( rv, gN ), 0.03 ) ); float hy = max( vDmLP.y - ${PLAT.toFixed(1)}, 0.5 ), al = dot( vDmLP, vec3( dmLN.z, 0.0, - dmLN.x ) ), dist = length( vViewPosition ) / dmMpu, px = length( fwidth( vViewPosition ) ) / length( vViewPosition ) * 0.7 / max( cv, 0.2 );
   float t1 = 23.0 / rl.z, t2 = 105.0 / rl.z, backlit = max( - sl.z, 0.0 ); vec3 refl;
   #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
-  refl = textureCubeUV( envMap, envMapRotation * inverseTransformDirection( rv, viewMatrix ), 0.0 ).rgb;
+  refl = radiance / max( envMapIntensity, 0.01 ); if ( uDmDet > 0.0 ) refl = mix( refl, textureCubeUV( envMap, envMapRotation * inverseTransformDirection( rv, viewMatrix ), 0.0 ).rgb, uDmDet );
   #else
   refl = amb * 2.0;
   #endif
@@ -179,7 +180,7 @@ export function facadeFx(mat) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-6';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-7';
   mat.needsUpdate = true; return mat;
 }
 
