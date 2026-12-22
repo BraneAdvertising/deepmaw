@@ -998,3 +998,4 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Seen by eye: day, sunset, night at R 2, 8, 24, 70, clear and storm / rain.
 - Not verified: a real GPU, phones, high quality, online, sound by ear.
 - Open: sunset rain is pink; mist by day is flat; local lights shine through walls; heat shimmer not made.
+- Published to the beta: 35 files, version 1797978068-0ea3, code 90ba400; checked file by file with list_files. The main version is unchanged (round 29).
