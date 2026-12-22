@@ -221,7 +221,7 @@ if ( dmPl > 0.5 ) { vec3 dmL = directionalLights[ 0 ].direction; float dmNL = do
 const plantU = (sh) => { sh.uniforms.uDmWind = WIND.w; sh.uniforms.uDmHero = WIND.hero; sh.uniforms.uDmPush = WIND.push; sh.uniforms.uDmLeafT = { value: leafTex() }; };
 /** the shadow of a plant: same sway, leaves cut out of the cards. One material for every tree of every world (the shadow map is drawn on the flat map, bend.js) */
 let plantD = null; export function plantDepth() {
-  if (LO) return undefined; if (plantD) return plantD; plantD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  if (LO) return undefined; if (plantD) return plantD; plantD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.BackSide /* what the shadow pass makes of it: the warm-up compiles the same program */ }); plantD.userData.keep = true;
   plantD.onBeforeCompile = (sh) => { plantU(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; varying vec3 vDmCd;' + PLANT_HEAD).replace('#include <begin_vertex>', `#include <begin_vertex>
 { float s = floor( aFx.x * 0.25 + 0.01 ); vDmCd = vec3( aFx.zw, s ); mat4 M = modelMatrix;
@@ -232,6 +232,9 @@ if ( s > 4.5 ) transformed = dmPlant( position, normal, s, aFx, M ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmCd; uniform sampler2D uDmLeafT;').replace('#include <map_fragment>', '#include <map_fragment>\nif ( vDmCd.z > 7.5 && texture2D( uDmLeafT, vec2( ( clamp( vDmCd.x * 0.5 + 0.5, 0.004, 0.996 ) + step( 8.5, vDmCd.z ) ) * 0.5, vDmCd.y * 0.5 + 0.5 ) ).r < 0.36 ) discard;'); };
   plantD.customProgramCacheKey = () => 'dm-plant-depth-1'; return plantD;
 }
+
+/** a stand-in with the plant shadow as its material, never drawn: the warm-up compiles what hangs in the scene, and a shadow material only shows up there in the first shadow it casts */
+export function warmPlantDepth() { if (LO) return null; const g = new THREE.BufferGeometry(); for (const [n, k] of [['position', 3], ['normal', 3], ['color', 3], ['aFx', 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(new Float32Array(3 * k), k)); const m = new THREE.InstancedMesh(g, plantDepth(), 1); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; m.visible = false; m.frustumCulled = false; m.name = 'plantWarm'; return m; }
 
 /** install the hook on a MeshStandardMaterial that draws kind geometries with vertex + instance colours (idempotent) */
 export function propFx(mat) {

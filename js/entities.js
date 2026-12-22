@@ -8,7 +8,7 @@ import { furnishFloor } from './interior.js';
 import { Building, CELL, FH, SEC } from './building.js';
 import * as RX from './reactions.js'; // SOCIAL: size-aware civilian / animal / military reactions
 import { Traffic } from './traffic.js'; // ---- CARS ----
-import { propFx, plantDepth, windTick } from './model_fx.js'; // ---- P1:models ----
+import { propFx, plantDepth, windTick, warmPlantDepth } from './model_fx.js'; // ---- P1:models ----
 
 import { landLying } from './combat_world.js';   // ---- P1:combat ----
 import { grabTick } from './eatfx.js';   // ---- EAT FX ---- grab -> mouth -> gulp
@@ -25,6 +25,7 @@ export class Entities {
     this.hash = new Map(); this.dyn = []; this.absorbing = []; this.count = 0; this.nextId = 1; this.t = 0; this.rng = new RNG(world.seed + 99); this.frame = 0;
     this.propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6 });
     propFx(this.propMat); // ---- P1:models ----
+    { const w = warmPlantDepth(); if (w) group.add(w); }   /* ---- SURFACES ---- the trees' shadow program is compiled with the world */
     this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
     // the things of a sea world stand on its map: they go round the globe with it (bend.js)
     if (world && world.isles) { bendable(this.propMat); bendable(this.glowMat); this.bent = true; }
