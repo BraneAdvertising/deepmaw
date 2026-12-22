@@ -22,6 +22,7 @@ import { DECAL } from './envfx.js';
 import { LO } from './model_fx.js';
 import { seaBlast } from './nuke_sea.js';
 import { WaterFX } from './water_fx.js';
+import { lightPulse } from './locallight.js';
 
 const NOISE = `
 float h(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -199,6 +200,7 @@ export class Nukes {
     for (const k of PUFFS) rg[k].material.uniforms.uSmoke.value.setHex(C[k]); rg.wall.material.uniforms.uCol.value.setHex(C.wall);
     rg.grp.position.set(x, y0, z); G.scene.add(rg.grp);
     const n = { id: ++this.seq, x, gy: y0, z, rad, by, ri: core, mob: lite, t: 0, life: lite ? 12 : 15, wx: Math.cos(this.seq * 2.4), wz: Math.sin(this.seq * 2.4), rg, wave: 0, pulse: 0, cs: 0, bl: [], bi: 0, kl: [], ce: [], ci: 0, wet, water, space };
+    lightPulse(x, y0 + rad * 0.25, z, rad * 3, 0xffc890, 4, 3.5);   /* the city round it is lit by the ball of fire */
     this.list.push(n); this.tick(n, 0); this.wreck(n);
     if (water) { seaBlast(G.world, x, z, rad); const Wf = G.waterfx; if (Wf) { Wf.ripple(x, z, rad * 0.35); Wf.spray(x, z, rad * 0.3, lite ? 16 : 34, 1.4); Wf.mist(x, z, rad * 0.3, lite ? 3 : 6, 1.5); } }
     // the flash: the whole screen whites out for a moment when the player can see it
@@ -207,7 +209,7 @@ export class Nukes {
   }
   /** the screen flash: full white at once, a fast drop, then a slow fade (one element, reused) */
   flash(a) {
-    if (typeof document === 'undefined') return; let el = this.flashEl;
+    if (typeof document === 'undefined') return; const now = this.G.t || 0, fe = this.G.hud && this.G.hud.feel; if (now - (this.flT ?? -9) < 0.4 && now >= this.flT) return; this.flT = now; if (fe && fe.reduced) a *= 0.3;   /* never a strobe; soft with reduced motion */ let el = this.flashEl;
     if (!el) { el = this.flashEl = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;background:#fffaf0;pointer-events:none;opacity:0;z-index:5;will-change:opacity'; document.body.appendChild(el); }
     if (el.animate) { if (this.flashAnim) this.flashAnim.cancel(); el.style.transition = 'none'; el.style.opacity = '0'; this.flashAnim = el.animate([{ opacity: a }, { opacity: a, offset: 0.04 }, { opacity: a * 0.42, offset: 0.13 }, { opacity: a * 0.18, offset: 0.4 }, { opacity: 0 }], { duration: 1900, easing: 'linear' }); return; }
     el.style.transition = 'none'; el.style.opacity = String(a); void el.offsetWidth; el.style.transition = 'opacity 1.6s cubic-bezier(.2,.6,.3,1)'; el.style.opacity = '0';
@@ -218,6 +220,15 @@ export class Nukes {
     if (W && W.sunDir) SH.uSunD.value.copy(W.sunDir); if (s) SH.uSunC.value.copy(s.color).multiplyScalar(s.intensity); if (hm) { SH.uSkyC.value.copy(hm.color).multiplyScalar(hm.intensity); SH.uGndC.value.copy(hm.groundColor).multiplyScalar(hm.intensity); }
     if (F && F.density) { SH.uFogC.value.copy(F.color); SH.uFogD.value = F.density; } else SH.uFogD.value = 0; }
   set(mesh, t, heat, alpha, dis = 0, glow = 0) { const u = mesh.material.uniforms; u.uT.value = t; u.uHeat.value = heat; u.uAlpha.value = alpha; u.uDis.value = dis; u.uGlow.value = glow; mesh.visible = alpha > 0.01 && dis < 0.95; }
+  /* loose billows round the solid cloud: they break its outline, roll out along the ground with the front, climb the stem and peel off the collar (the particles of js/fx.js: lit, soft, capped) */
+  billow(n, dt, H, capR, front, heat, dx, dz) {
+    const fx = this.G.fx, R = n.rad, t = n.t; if (n.space || !fx || !fx.billow || t > n.life * 0.55) return; n.bt = (n.bt || 0) - dt; if (n.bt > 0) return; const q = t / (n.life * 0.55); n.bt = (n.mob ? 0.16 : 0.04) * (1 + 3 * q);
+    const C = n.water ? COL.sea : COL.land, a = (n.ba = (n.ba || 0) + 2.4), c = Math.cos(a), s = Math.sin(a), k = 1 - 0.6 * q, r1 = R * (0.12 + 0.95 * ease(t, 0.9));
+    if (t < 4.5) fx.billow(n.x + c * r1, n.gy + R * 0.05, n.z + s * r1, c * R * 0.3 * k, R * 0.03, s * R * 0.3 * k, R * 0.11, R * 0.3, 3.4, C.skirt, 0.62 * k, n.gy, 0);
+    const cr = capR * 0.92, u = -0.25 + 0.55 * Math.random(); fx.billow(n.x + dx + c * cr, n.gy + H + u * capR, n.z + dz + s * cr, c * capR * 0.1, capR * (0.06 - 0.25 * u), s * capR * 0.1, capR * 0.22, capR * 0.5, 3, C.cap, 0.6 * k, -1e5, 1.05 * heat);
+    if (!n.mob && t > 0.25 && t < 1.5) { const rc = R * (0.3 + 0.75 * ease(t - 0.3, 1.4)); fx.billow(n.x + dx * 0.5 - s * rc, n.gy + H * 0.6, n.z + dz * 0.5 + c * rc, -s * R * 0.2, 0, c * R * 0.2, R * 0.08, R * 0.24, 1.5, 0xf4f6f8, 0.34, -1e5, 0); }   /* the air condenses in a ring round the stem, and clears */
+    if (t > 0.8 && !n.mob) { const h = Math.random(), sr = R * 0.12 * (1 + 0.5 * h); fx.billow(n.x + dx * h * h + s * sr, n.gy + H * 0.75 * h, n.z + dz * h * h - c * sr, 0, R * 0.12, 0, R * 0.08, R * 0.2, 2.6, C.stem, 0.6 * k, n.gy, 0.6 * heat); }
+  }
   tick(n, dt) {
     n.t += dt; const t = n.t, R = n.rad, G = this.G, fx = G.fx, r = n.rg, sp = n.space, wa = n.water, L = n.life, S = r.S, gp = r.grp.position;
     // the whole cloud thins out over the second half of its life and is clear (alpha 0) by the time its rig is freed: it never pops out
@@ -236,15 +247,15 @@ export class Nukes {
     const cl = !sp; r.cap.visible = r.roll.visible = r.stem.visible = cl;
     if (cl) {
       // the cap: a round fireball at first, flattening as it climbs, spreading and flattening more as it cools; a vortex ring turns over inside it (the shader's flow)
-      r.cap.position.set(dx, H, dz); r.cap.scale.set(capR, capR * (0.55 + 0.4 * (1 - grow) - 0.1 * late), capR); this.set(r.cap, t, 1.1 * heat ** 1.4, fade * sst(0.12, 0.8, t), dis, 1); r.cap.material.uniforms.uB.value = capR * 0.09;
-      r.roll.position.set(dx, H - capR * 0.24, dz); r.roll.scale.set(capR * 0.8, capR * 0.62, capR * 0.8); this.set(r.roll, t * 1.3, 0.9 * heat ** 1.4, fade * sst(0.35, 1.3, t), dis, 1.2); r.roll.material.uniforms.uB.value = capR * 0.06;
+      r.cap.position.set(dx, H, dz); r.cap.scale.set(capR, capR * (0.55 + 0.4 * (1 - grow) - 0.1 * late), capR); this.set(r.cap, t, 1.1 * heat ** 1.4, fade * sst(0, 0.1, t), dis, 1); r.cap.material.uniforms.uB.value = capR * 0.09;
+      r.roll.position.set(dx, H - capR * 0.24, dz); r.roll.scale.set(capR * 0.8, capR * 0.62, capR * 0.8); this.set(r.roll, t * 1.3, 0.9 * heat ** 1.4, fade * sst(0.25, 0.7, t), dis, 1.2); r.roll.material.uniforms.uB.value = capR * 0.06;
       // the stem: dust drawn up off the ground (revealed from the foot up, uFill) to meet the cap, leaning with the wind (uShear)
       const sw = R * (0.2 + 0.12 * grow) * (1 - 0.15 * late), su = r.stem.material.uniforms; r.stem.scale.set(sw, Math.max(0.01, H - capR * 0.25), sw); su.uShear.value.set(dx / sw, dz / sw); su.uFill.value = 0.05 + 1.3 * sst(0.25, 2.6, t);
       this.set(r.stem, t * 1.8, 0.75 * Math.exp(-t / 1.2), fade, Math.max(dis, 0.45 * sst(L - 7, L - 1, t)), 1.4); su.uB.value = sw * 0.1;
     }
     // the skirt: dust rolling out from ground zero (land), the base surge of the collapsing column (sea): thin, a mist rather than a wall
     if (sp) r.skirt.visible = false;
-    else if (!wa) { const sr = R * (0.12 + 0.95 * ease(t, 0.9) + 0.3 * late); r.skirt.scale.set(sr, R * 0.45 * (0.4 + 0.6 * ease(t, 1.2)) * (1 + 0.3 * late), sr); r.skirt.position.set(dx * 0.2, R * 0.03, dz * 0.2); this.set(r.skirt, t * 0.8, 0, fade * 0.62, Math.max(dis, 0.18 + 0.6 * sst(1.5, L, t)), 0.4); r.skirt.material.uniforms.uB.value = R * 0.025; }
+    else if (!wa) { const sr = R * (0.12 + 0.95 * ease(t, 0.9) + 0.3 * late); r.skirt.scale.set(sr, R * 0.45 * (0.4 + 0.6 * ease(t, 1.2)) * (1 + 0.3 * late), sr); r.skirt.position.set(dx * 0.2, R * 0.03, dz * 0.2); this.set(r.skirt, t * 0.8, 0, fade * 0.34, Math.max(dis, 0.18 + 0.6 * sst(1.5, L, t)), 0.4); r.skirt.material.uniforms.uB.value = R * 0.025; }
     else { const tt = t - 1.7, sr = R * (0.18 + 1.2 * ease(tt, 0.55) + 0.2 * late); r.skirt.scale.set(sr, R * 0.5 * (0.4 + 0.6 * ease(tt, 1.5)), sr); r.skirt.position.set(dx * 0.2, R * 0.03, dz * 0.2); this.set(r.skirt, t * 0.8, 0, tt > 0 ? fade * 0.6 * sst(0, 1.2, tt) * (1 - sst(4, 8.5, t)) : 0, Math.max(dis, 0.22 + 0.5 * sst(3, 9, t)), 0.5); r.skirt.material.uniforms.uB.value = R * 0.04; }
     // the sea: a dome of water, the column out of it falling back, the condensation cloud
     if (wa) {
@@ -254,7 +265,7 @@ export class Nukes {
       const tw = t - 0.08, rw = R * (0.3 + 0.95 * ease(tw, 2.2)), uw = r.wil.material.uniforms; r.wil.scale.set(rw, rw * 0.8, rw); uw.uAlpha.value = 0.55 * sst(0, 0.12, tw) * (1 - sst(0.6, 2, tw)); uw.uDis.value = 0.85 * sst(0.4, 2, tw); uw.uT.value = t; r.wil.visible = uw.uAlpha.value > 0.01;
     } else { r.col.visible = r.dome.visible = r.wil.visible = false; }
     // land: the condensation ring, flashing out round the stem as the shock passes through the air above, then evaporating
-    if (!sp && !wa) { const tc = t - 0.3, rc = R * (0.3 + 0.75 * ease(tc, 1.4)); r.cond.position.set(dx * 0.5, H * 0.6, dz * 0.5); r.cond.scale.set(rc, rc * 0.35, rc); this.set(r.cond, t, 0, 0.45 * sst(0, 0.3, tc) * (1 - sst(1.2, 3.6, tc)), 0.3 + 0.6 * sst(0.6, 3.6, tc), 0.3); r.cond.material.uniforms.uB.value = rc * 0.03; } else r.cond.visible = false;
+    if (!sp && !wa) { const tc = t - 0.3, rc = R * (0.3 + 0.75 * ease(tc, 1.4)); r.cond.position.set(dx * 0.5, H * 0.6, dz * 0.5); r.cond.scale.set(rc, rc * 0.35, rc); this.set(r.cond, t, 0, 0 * (1 - sst(1.2, 3.6, tc)), 0.3 + 0.6 * sst(0.6, 3.6, tc), 0.3); r.cond.material.uniforms.uB.value = rc * 0.03; } else r.cond.visible = false;
     // space: the shock shell
     if (sp) { const rs = R * (0.25 + 2.2 * ease(t, 1.1)), us = r.shell.material.uniforms; r.shell.scale.setScalar(rs); us.uAlpha.value = 0.55 * (1 - sst(0.15, 2.6, t)); us.uDis.value = 0.8 * sst(0.4, 2.6, t); us.uT.value = t; r.shell.visible = us.uAlpha.value > 0.01; } else r.shell.visible = false;
     // the shock front along the ground: a bright line and a low wall of dust / spray
@@ -263,6 +274,7 @@ export class Nukes {
     // what glows on at ground zero: mottled, cooling for seconds
     { const u = r.hot.material.uniforms; r.hot.position.y = R * 0.012; r.hot.scale.setScalar(n.ri * 1.4); u.uOp.value = sp ? 0 : (wa ? 0.3 : 0.9) * Math.min(1, t / 0.3) * Math.exp(-t / 5.5) * fade; u.uT.value = t; r.hot.visible = u.uOp.value > 0.01; }
     if (dt <= 0) return;
+    this.billow(n, dt, H, capR, front, heat, dx, dz);
     const D = G.destroy, by = n.by && n.by.alive ? n.by : G.player, core = n.ri, B = this.B;
     // the core: everything standing in it goes, a few a frame (budget shared by all blasts)
     while (n.ci < n.ce.length && B.core > 0) { const e = n.ce[n.ci++]; if (e.alive && !e.abs) { G.blast(e, by); B.core--; } }

@@ -448,7 +448,7 @@ export class TierRuntime {
   }
   clearFX(fx) {
     for (const p of [fx.norm, fx.add, fx.sm]) if (p && p.life) { p.life.fill(0); if (p.size) p.size.fill(0); for (const a of [p.pa, p.ca, p.sa]) if (a) a.needsUpdate = true; }
-    if (fx.debris) fx.debris.length = 0; if (fx.debrisMesh) fx.debrisMesh.count = 0; fx.shake = 0;
+    if (fx.debris) fx.debris.length = 0; if (fx.debrisMesh) fx.debrisMesh.count = 0; fx.shake = 0; if (fx.clearBlast) fx.clearBlast();
   }
   announce(B) {
     const g = this.g, f = g.hud.feel; const sub = B.tagline + ((B.nowEdible || B.kinds).length ? '  \u00b7  now edible: ' + (B.nowEdible || B.kinds).slice(0, 3).join(', ') : '');

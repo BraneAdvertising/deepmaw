@@ -40,7 +40,7 @@ class Pool {
       const u = 1 - life[i] / max[i], dr = Math.exp(-drag[i] * dt), o = i * 3, q = i * 4, k = gd[o + 1], w = k > 0 ? 1 : 0.25, ax = wx * w, az = wz * w;
       vel[o] = ax + (vel[o] - ax) * dr; vel[o + 1] = vel[o + 1] * dr - g[i] * dt; vel[o + 2] = az + (vel[o + 2] - az) * dr;
       pos[o] += vel[o] * dt; pos[o + 1] += vel[o + 1] * dt; pos[o + 2] += vel[o + 2] * dt;
-      if (k < 0.5 || k === K_GLOW) { size[i] = s0[i] + (s1[i] - s0[i]) * u; for (let j = 0; j < 4; j++) col[q + j] = c0[q + j] + (c1[q + j] - c0[q + j]) * u; continue; }
+      if (k < 0.5 || k === K_GLOW) { if (g[i] < 0) { const s = -g[i] * 5 * dt, h = i * 2.4 + t * 2.6; vel[o] += Math.sin(h + pos[o + 1] * 0.6) * s; vel[o + 2] += Math.cos(h * 1.21) * s; }   /* embers and motes that rise dance in the hot air */ size[i] = s0[i] + (s1[i] - s0[i]) * u; for (let j = 0; j < 4; j++) col[q + j] = c0[q + j] + (c1[q + j] - c0[q + j]) * u; continue; }
       const age = u * max[i], f = 1 - u; this.ang[i] += this.spin[i] * dt * (k === K_FLAME ? 0 : 0.25 + f);
       if (k === K_FLAME) { size[i] = s0[i] + (s1[i] - s0[i]) * Math.min(1, u * 2.5) * (1 - 0.35 * u); const a = c0[q + 3] * Math.min(1, age / 0.09) * Math.min(1, f * 3); for (let j = 0; j < 3; j++) col[q + j] = c0[q + j]; col[q + 3] = a; this.heat[i] = this.h0[i] * (1 - 0.35 * u); continue; }
       /* billows: they swell fast and then slower and slower, wander a little, and thin out late */
@@ -121,7 +121,7 @@ export class FX {
   flash(x, y, z, size = 4, col = 0xfff0c0) { this.halo(x, y, z, 0, 0, 0, 0.22, size, size * 2.3, setC(_c0, col, 1, 2), setC(_c1, col, 0, 1), 0, 0); }
   /* a halo is drawn with the puffs (soft where it meets the ground and the walls), a spark in the scene */
   halo(x, y, z, vx, vy, vz, life, s0, s1, c0, c1, g, drag) { this.add.as(this.add.spawn(x, y, z, vx, vy, vz, life, s0, s1, c0, c1, g, drag), K_GLOW); }
-  ring(x, y, z, size, col = 0xffffff, life = 0.7) { const n = this.nn(28), r0 = Math.min(0.3, size * 0.1); for (let i = 0; i < n; i++) { const a = (i / n) * TAU; this.add.spawn(x + Math.cos(a) * r0, y, z + Math.sin(a) * r0, Math.cos(a) * size * 1.6, 0.1, Math.sin(a) * size * 1.6, life, size * 0.14 * (28 / n) ** 0.5, size * 0.08, rgba(col, 0.85, 1.3), rgba(col, 0, 1), 0, 1.5); } }
+  ring(x, y, z, size, col = 0xffffff, life = 0.7) { this.shock(x, y, z, size * 1.3, life, col, col === 0xcfc6b4 ? 0.28 : 0.55, 0.1); }   /* one broken front (EnvFX.ring), not a string of dots */
   beam(x, y, z, dx, dy, dz, size, col) { this.add.spawn(x, y, z, dx, dy, dz, 0.45, size * 0.55, size * 1.5, rgba(col, 0.85, 1.6), rgba(0x2060ff, 0, 1), 0, 0.2); }
 
   // ---------- environment effects (new) ----------
@@ -137,7 +137,7 @@ export class FX {
   }
   // big flames (burning building, wreck): tall tongues that lick up from a base
   flame(x, y, z, size = 1.5, n = 2) {
-    n = this.nn(n); const P = this.norm; for (let i = 0; i < n; i++) { const s = size * (0.75 + 0.6 * Math.random()); P.as(P.spawn(x + this.rnd() * size * 0.55, y - size * 0.1, z + this.rnd() * size * 0.55, this.rnd() * 0.3, (0.5 + Math.random() * 0.8) * Math.min(3, 0.5 + size * 0.4), this.rnd() * 0.3, 0.55 + Math.random() * 0.6, s * 1.5, s * 2.5, setC(_c0, 0xffffff, 0.95), _c0, -0.4, 0.5), K_FLAME, y, 1); }
+    n = this.nn(n); const P = this.norm; for (let i = 0; i < n; i++) { const q = Math.random(), s = size * (0.45 + 0.95 * q * q); P.as(P.spawn(x + this.rnd() * size * 0.8 * (1.2 - q), y + this.rnd() * size * 0.25, z + this.rnd() * size * 0.8 * (1.2 - q), this.rnd() * 0.3, (0.5 + Math.random() * 0.8) * Math.min(3, 0.5 + size * 0.4), this.rnd() * 0.3, 0.55 + Math.random() * 0.6, s * 1.5, s * 2.5, setC(_c0, 0xffffff, 0.95), _c0, -0.4, 0.5), K_FLAME, y, 1); }
   }
   /* A BLAST, from a barrel to a fuel depot, in stages, all sizes in R (the radius of the ball of fire): a flash; a ball of fire that rolls up, folds over and goes out as black smoke (one set of
      puffs: they cool from white through orange to soot); burning pieces thrown out on smoking trails; a ring of dust along the ground; and a crater that smokes on for a while (tickBlast). */
@@ -149,11 +149,14 @@ export class FX {
     if (R >= 1.4) { let k = this.nn(3 + Math.round(5 * big)); for (const t of this.trails) { if (k <= 0) break; if (t.t >= 0) continue; k--; const a = Math.random() * TAU, v = sp * (1.7 + 1.5 * Math.random()), e = 0.55 + 0.7 * Math.random(); t.t = 0; t.x = x; t.y = y + R * 0.4; t.z = z; t.vx = Math.cos(a) * Math.cos(e) * v; t.vz = Math.sin(a) * Math.cos(e) * v; t.vy = Math.sin(e) * v * 1.15; t.g = sp * sp / R * 0.75; t.s = R * (0.13 + 0.1 * Math.random()); t.d = 0; t.L = 1.1 + 0.7 * Math.random(); } }
     if (R >= 1.6) { let b = this.plumes[0]; for (const p of this.plumes) { if (p.t < 0) { b = p; break; } if (p.t / p.L > b.t / b.L) b = p; } b.t = 0; b.L = 2.2 + 3.4 * big; b.x = x; b.y = gy + R * 0.3; b.z = z; b.R = R; b.d = 0.5; }
   }
+  clearBlast() { for (const p of this.plumes) p.t = -1; for (const e of this.trails) e.t = -1; }
   tickBlast(dt) {
     for (const p of this.plumes) { if (p.t < 0) continue; p.t += dt; if (p.t > p.L) { p.t = -1; continue; } if ((p.d -= dt) > 0) continue; p.d = 0.26 + 0.12 * Math.random(); const q = 1 - p.t / p.L; this.smokeCol(p.x, p.y, p.z, p.R * (0.4 + 0.35 * q), 1, 0x2b2724, 3 + 0.4 * Math.min(8, p.R), 1.3 * q); }
     const P = this.norm; for (const e of this.trails) { if (e.t < 0) continue; e.t += dt; e.vy -= e.g * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; const u = e.t / e.L; if (u >= 1 || (e.vy < 0 && e.y < this.gyAt(e.x, e.z))) { e.t = -1; continue; }
-      if ((e.d -= dt) <= 0) { e.d = 0.045; const s = e.s * (1 - 0.45 * u); P.as(P.spawn(e.x, e.y, e.z, e.vx * 0.12, e.vy * 0.12, e.vz * 0.12, 0.9 + 0.7 * Math.random(), s * 1.1, s * 3.4, setC(_c0, 0x3a3530, 0.75), _c0, -0.05 * e.g * 0.2, 1.2), K_FIRE, -1e5, 0.95 * (1 - 0.7 * u), 4.5, 0.3); this.add.spawn(e.x, e.y, e.z, 0, 0, 0, 0.07, s * 1.6, s * 1.2, setC(_c0, 0xffb060, 1, 2), setC(_c1, 0xff6020, 0, 1), 0, 0); } }
+      if ((e.d -= dt) <= 0) { e.d = 0.045; const s = e.s * (1 - 0.45 * u); P.as(P.spawn(e.x, e.y, e.z, e.vx * 0.12, e.vy * 0.12, e.vz * 0.12, 0.9 + 0.7 * Math.random(), s * 1.1, s * 3.4, setC(_c0, 0x3a3530, 0.75), _c0, -0.05 * e.g * 0.2, 1.2), K_FIRE, -1e5, 0.95 * (1 - 0.7 * u), 4.5, 0.3); this.add.spawn(e.x, e.y, e.z, 0, 0, 0, 0.07, s * 0.9, s * 0.6, setC(_c0, 0xffa050, 1, 2), setC(_c1, 0xff6020, 0, 1), 0, 0); } }
   }
+  /* one big billow of a great cloud (js/nuke.js) */
+  billow(x, y, z, vx, vy, vz, s0, s1, life, col, alpha, gy, heat) { const S = this.sm; S.as(S.spawn(x, y, z, vx, vy, vz, life * (0.8 + 0.4 * Math.random()), s0, s1, setC(_c0, col, alpha), _c0, 0, 0.5), heat > 0.12 ? K_FIRE : K_PUFF, gy, heat, 0.8, 0.3 * heat); }
   // wind streak (tail whirl, dash): a short bright additive smear moving with the given velocity
   streak(x, y, z, vx, vy, vz, size = 0.6, life = 0.35, col = 0xffffff) { this.add.spawn(x, y, z, vx, vy, vz, life, size, size * 0.35, setC(_c0, col, 0.5, 1.2), setC(_c1, col, 0, 1), 0, 0.6); }
   // leaves / green motes rising (Verdant Skin)
@@ -296,7 +299,7 @@ export class FX {
   /* the light on dust, from the world's own sun and sky (four times a second), and where the hero is on screen */
   dustLight(world) {
     const W = world, L = DU.uLit.value, S = DU.uShade.value; if (!W || !W.sun || !W.hemi || W.mode === 'space') { L.setRGB(1, 1, 1); S.setRGB(0.62, 0.62, 0.64); DU.uAmb.value.setRGB(1, 1, 1); return; }
-    const h = W.hemi.color, hi = W.hemi.intensity, s = W.sun.color, si = W.sun.intensity, m = (h.r + h.g + h.b) / 3, nt = clamp((si - 0.8) / 2.2, 0.42, 1) /* by night there is little light to catch */, k = 0.62 * hi * nt; S.setRGB((h.r * 0.55 + m * 0.45) * k * 1.15, (h.g * 0.55 + m * 0.45) * k * 1.05, (h.b * 0.55 + m * 0.45) * k); const a = si * nt; S.r += s.r * a * 0.07; S.g += s.g * a * 0.07; S.b += s.b * a * 0.07; const q = (s.r + s.g + s.b) / 3, w = 0.3 * a, d = 0.25; /* the haze of the street takes some colour out of a low sun */ L.setRGB(S.r + (s.r * (1 - d) + q * d) * w, S.g + (s.g * (1 - d) + q * d) * w, S.b + (s.b * (1 - d) + q * d) * w); if (W.sunDir) this._sd = W.sunDir;
+    const h = W.hemi.color, hi = W.hemi.intensity, s = W.sun.color, si = W.sun.intensity, m = (h.r + h.g + h.b) / 3, nt = clamp((si - 1) / 2, 0.19, 1) /* by night there is little light to catch */, k = 0.62 * Math.min(hi, 0.8) * nt; S.setRGB((h.r * 0.55 + m * 0.45) * k * 1.15, (h.g * 0.55 + m * 0.45) * k * 1.05, (h.b * 0.55 + m * 0.45) * k); const a = si * nt; S.r += s.r * a * 0.07; S.g += s.g * a * 0.07; S.b += s.b * a * 0.07; const q = (s.r + s.g + s.b) / 3, w = 0.3 * a, d = 0.25; /* the haze of the street takes some colour out of a low sun */ L.setRGB(S.r + (s.r * (1 - d) + q * d) * w, S.g + (s.g * (1 - d) + q * d) * w, S.b + (s.b * (1 - d) + q * d) * w); if (W.sunDir) this._sd = W.sunDir;
     const A = DU.uAmb.value, f = WEATHER.flash; A.setRGB(Math.min(1, S.r + L.r * 0.4), Math.min(1, S.g + L.g * 0.4), Math.min(1, S.b + L.b * 0.4)); if (f > 0.01) { S.r += f; S.g += f; S.b += f * 1.1; }
   }
   /** called by the game right before a frame is drawn: sorts, caps and writes the puffs (js/smoke_draw.js). post: the frame has a pass behind the scene that can read its depth */
