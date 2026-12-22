@@ -255,11 +255,11 @@ export class Monster {
     const lam = (this.air ? 1.2 : (want ? PACE.lamBase : PACE.lamStop) * (this.dashT > 0 ? PACE.dashLam : 1)) / (1 + PACE.lamHeavy * heavyR(R)); // big monsters are heavier (up to 60 m: past that the weight stays, see heavyR) (slower to start/stop), dash stays snappy
     this.vx = damp(this.vx, tvx, lam, dt); this.vz = damp(this.vz, tvz, lam, dt);
     this.kx = damp(this.kx, 0, 3.5, dt); this.kz = damp(this.kz, 0, 3.5, dt);
-    const spd = Math.hypot(this.vx, this.vz), gait = 1 - 0.55 * this.heavy * Math.cos(2 * this.anim.phase) * clamp(spd / Math.max(0.01, 0.45 * sp), 0, 1);   // the body all but halts as a foot lands, then heaves forward
+    const spd = Math.hypot(this.vx, this.vz), gait = this.swim && this.swim.on ? this.swim.pulse ?? 1 /* SWIM: no footfalls in the water: the speed follows the strokes */ : 1 - 0.55 * this.heavy * Math.cos(2 * this.anim.phase) * clamp(spd / Math.max(0.01, 0.45 * sp), 0, 1);   // the body all but halts as a foot lands, then heaves forward
     let nx = this.x + (this.vx * gait + this.kx) * dt, nz = this.z + (this.vz * gait + this.kz) * dt;
     const turnMax = lerp(7, 1.25, hv) / (1 + 0.012 * Math.max(0, hR - 9));
     if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { this.yaw += clamp(hd * 5 * dt, -turnMax * dt, turnMax * dt); this.anim.turn = damp(this.anim.turn, clamp(hd * 0.8, -1, 1), 6, dt); }
-    else if (spd > 0.5 * Math.max(0.2, skR(R)) && can && this.whirlT <= 0 && !this.breathOn) { const ty = Math.atan2(this.vx, this.vz); const before = this.yaw; this.yaw = dampAngle(this.yaw, ty, 9 / (1 + 0.02 * heavyR(R)), dt); this.anim.turn = damp(this.anim.turn, clamp(angDiff(before, ty) * 0.8, -1, 1), 6, dt); } else this.anim.turn = damp(this.anim.turn, 0, 6, dt);
+    else if (spd > 0.5 * Math.max(0.2, skR(R)) && can && this.whirlT <= 0 && !this.breathOn) { const ty = Math.atan2(this.vx, this.vz); const before = this.yaw; this.yaw = dampAngle(this.yaw, ty, (this.swim && this.swim.on ? 3.2 : 9) / (1 + 0.02 * heavyR(R)), dt);   /* SWIM: a long body swims round in an arc, it does not spin on the spot */  this.anim.turn = damp(this.anim.turn, clamp(angDiff(before, ty) * 0.8, -1, 1), 6, dt); } else this.anim.turn = damp(this.anim.turn, 0, 6, dt);
     if (this.breathOn && this.faceYaw !== undefined) { const d = angDiff(this.yaw, this.faceYaw), mx = lerp(8, 1.7, hv) * dt; this.yaw += clamp(d * (1 - Math.exp(-8 * dt)), -mx, mx); }   /* a titan sweeps its beam slowly */
     // collisions: buildings (small), big entities, other monsters
     const p = { x: nx, z: nz };
@@ -334,7 +334,7 @@ export class Monster {
   }
   footsteps(dt, spd) {
     const a = this.anim, ph = a.phase / Math.PI; const f = Math.floor(ph);
-    if (this.air) { this.stepPh = f; return; }
+    if (this.air || (this.swim && (this.swim.on || this.swim.br || this.swim.lunging))) { this.stepPh = f; return; }   /* SWIM: a swimmer takes no steps (it stamped, splashed and shook the camera with every stride of the walk cycle) */
     if (f !== this.stepPh) {
       this.stepPh = f; if (spd > 1.5 * Math.max(0.2 * UNIT.u, skU(this.R))) {
         const G = this.game, R = this.R, U = UNIT.u, M = metres(R), xl = Math.max(0, M - 60),   // M: every threshold is in city metres, or a monster's steps go silent and soft each time the unit of length changes

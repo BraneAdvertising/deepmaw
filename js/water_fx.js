@@ -46,6 +46,8 @@ void main(){ vCol = aCol; vec4 mv = viewMatrix*vec4(dmBendP(position),1.); gl_Po
 const FRAG = `varying vec4 vCol; void main(){ vec2 q = gl_PointCoord*2.-1.; float d = dot(q,q); if (d > 1.) discard; float a = vCol.a*(1.-d)*(1.-d*0.6); gl_FragColor = vec4(vCol.rgb*(0.94+0.06*(1.-d)), a); }`;
 
 const _rnd = (a, b) => a + (b - a) * Math.random();
+/** SWIM, per species (radii): r: waterline radius of what sticks out, h: its middle behind the mouth, t: the tail's boil behind the body's middle, w: how far to the side, b: its size, wash: a steady jet wash */
+const SWK = { deepmaw: { r: 0.42, h: 0.45, t: 3.3, w: 0.45, b: 0.13 }, skritch: { r: 0.36, h: 0.45, t: 3.4, w: 0.32, b: 0.15 }, gormaul: { r: 0.72, h: 0.7, t: 0.5, w: 0.85, b: 0.13 }, ferrox: { r: 0.6, h: 0.6, t: 2.0, w: 0.3, b: 0.35, wash: true } };
 export class WaterFX {
   constructor(game) {
     this.g = game; const lite = (game.Q && game.Q.waterSeg < 200) || game.quality === 'low'; this.lite = !!lite; this.q = lite ? 0.45 : 1;
@@ -197,10 +199,11 @@ export class WaterFX {
     const A = U.uMon.value, V = U.uMonV.value; let n = 0;
     for (const m of L) {
       const R = m.R, sub = SEA - m.y; let o = this.mem.get(m); if (!o) { o = { x: m.x, z: m.z, hx: 0, hz: 1, sp: 0, stepT: 0, side: 1, in: false, air: false, idleT: Math.random(), y: m.y }; this.mem.set(m, o); }
-      const k = sm(0.02 * R, 0.22 * R, sub), r = R * (0.5 + 0.42 * Math.min(1, sub / (0.72 * R)));
+      let cx = m.x, cz = m.z; const k = sm(0.02 * R, 0.22 * R, sub); let r = R * (0.5 + 0.42 * Math.min(1, sub / (0.72 * R)));
       const dx = m.x - o.x, dz = m.z - o.z, d = Math.hypot(dx, dz), spd = dt > 0 ? d / dt : 0, spN = Math.min(1.3, spd / (1.7 * R + 0.25)); o.x = m.x; o.z = m.z;
       o.sp += (spN - o.sp) * Math.min(1, dt * 6); if (d > 1e-5 && spN > 0.03) { const t = Math.min(1, dt * 10); o.hx += (dx / d - o.hx) * t; o.hz += (dz / d - o.hz) * t; const l = Math.hypot(o.hx, o.hz) || 1; o.hx /= l; o.hz /= l; }
-      const i = n * 4; A[i] = m.x; A[i + 1] = m.z; A[i + 2] = r; A[i + 3] = k; V[i] = o.hx; V[i + 1] = o.hz; V[i + 2] = o.sp * k; V[i + 3] = 0; n++;
+      { const w = m.swim && m.swim.on && !m.subm ? m.swim.w : 0; if (w > 0.01) { const W = SWK[m.palKey] || SWK.deepmaw, mp = m.mouthPos || m, f = W.h * R; cx += (mp.x - Math.sin(m.yaw) * f - m.x) * w; cz += (mp.z - Math.cos(m.yaw) * f - m.z) * w; r += (W.r * R - r) * w; } }   /* SWIM: the water is parted by the head */
+      const i = n * 4; A[i] = cx; A[i + 1] = cz; A[i + 2] = r; A[i + 3] = k; V[i] = o.hx; V[i + 1] = o.hz; V[i + 2] = o.sp * k; V[i + 3] = 0; n++;
       if (m.intro > 0) { o.in = true; o.y = m.y; continue; }   // the emergence has its own show
       // entering the water / landing in it
       const fell = (o.y - m.y) / Math.max(dt, 1e-3);
@@ -209,13 +212,7 @@ export class WaterFX {
       o.air = !!m.air; o.y = m.y;
       if (m.air) continue;
       const swimS = m.swim && m.swim.on && !m.subm;
-      if (swimS) {   // swimming at the surface: spray off the bow, a foam trail that lingers behind
-        const so = this.state(m); if (o.sp > 0.06) { const kk = Math.min(1, o.sp * 1.4);
-          so.foamT -= dt; if (so.foamT <= 0) { so.foamT = _rnd(0.1, 0.22) / this.q; this.foam(m.x - o.hx * R * 0.8 + (Math.random() - 0.5) * R * 0.5, m.z - o.hz * R * 0.8 + (Math.random() - 0.5) * R * 0.5, R * _rnd(0.4, 0.6), _rnd(6, 10), 0.55 * kk); }
-          so.bowT -= dt * (8 + 30 * kk) * this.q; const gB = this.grav(R * 0.5, R * 0.5 * kk + 0.05 * R);
-          while (so.bowT <= 0) { so.bowT += 1; const side = Math.random() < 0.5 ? -1 : 1, bx = m.x + o.hx * R * 1.05 - o.hz * side * R * 0.35, bz = m.z + o.hz * R * 1.05 + o.hx * side * R * 0.35, vy = Math.sqrt(2 * gB * R * _rnd(0.1, 0.55) * kk + 1e-6), vh = R * _rnd(0.4, 1.1) * kk, s = R * _rnd(0.025, 0.06);
-            this.sp.add(Math.random() < 0.35 ? SHEET : DROP, bx, SEA, bz, (-o.hz * side * 0.9 + o.hx * 0.6) * vh, vy, (o.hx * side * 0.9 + o.hz * 0.6) * vh, s, s * 1.4, (2 * vy) / gB * 1.05, gB, 0.1, 0.85, 0.07); }
-          if (o.sp > 0.5 && Math.random() < dt * 3 * this.q) this.mist(m.x + o.hx * R, m.z + o.hz * R, R * 0.45, 1); } }
+      if (swimS) this.wake(m, o, this.state(m), dt);
       // legs pushing through
       else if (o.sp > 0.07) {
         o.stepT -= dt; if (o.stepT <= 0) { o.stepT = Math.min(0.85, Math.max(0.24, 0.42 / (0.35 + o.sp))); o.side = -o.side; const sx = m.x - o.hz * o.side * R * 0.3 + o.hx * R * 0.35, sz = m.z + o.hx * o.side * R * 0.3 + o.hz * R * 0.35;
@@ -233,12 +230,25 @@ export class WaterFX {
     { const vw = g.swim && g.swim.view; Mu.uLight.value = under && vw && vw.ambK > 0 ? 0.35 + 0.65 * Math.min(1, vw.ambK) : 1; }
     this.sp.update(dt); this.live = this.pts.visible ? 1 : 0;
   }
+  /** SWIM: what a swimmer at the surface does to the sea. The wake (uMon) starts at the head, the only part that parts the water; behind the tail tip a patch of foam boils up at
+   *  every beat, on the side the tail has swept to (an ape: where each arm pulls; a machine: a steady wash) */
+  wake(m, o, so, dt) {
+    const R = m.R, W = SWK[m.palKey] || SWK.deepmaw, kk = Math.min(1, o.sp * 1.4), fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), ph = m.swim.ph || 0;
+    if (kk > 0.12) {
+      const c = Math.cos(ph) > 0 ? 1 : -1;
+      if (W.wash) { so.foamT -= dt; if (so.foamT <= 0) { so.foamT = _rnd(0.07, 0.12) / this.q; const s = Math.random() < 0.5 ? -1 : 1; this.foam(m.x - fx * R * W.t + fz * s * 0.3 * R, m.z - fz * R * W.t - fx * s * 0.3 * R, R * _rnd(0.12, 0.2), _rnd(2.2, 3.6), 0.4 * kk); } }
+      else if (c !== so.beat) { so.beat = c; const x = m.x - fx * R * W.t + fz * c * W.w * R, z = m.z - fz * R * W.t - fx * c * W.w * R; this.foam(x, z, R * W.b * (0.7 + 0.5 * kk), _rnd(1.8, 2.8), 0.38 * kk); this.foam(x - fx * 0.3 * R, z - fz * 0.3 * R, R * W.b * 0.6, _rnd(1.5, 2.4), 0.25 * kk); this.ripple(x, z, R * W.b * 0.9); }
+      so.bowT -= dt * (3 + 12 * kk) * this.q; const gB = this.grav(R * 0.3, R * 0.3 * kk + 0.03 * R), mp = m.mouthPos || m;
+      while (so.bowT <= 0) { so.bowT += 1; const side = Math.random() < 0.5 ? -1 : 1, bx = mp.x - fx * R * 0.2 + fz * side * R * W.r * 0.9, bz = mp.z - fz * R * 0.2 - fx * side * R * W.r * 0.9, vy = Math.sqrt(2 * gB * R * _rnd(0.03, 0.16) * kk + 1e-6), vh = R * _rnd(0.3, 0.7) * kk, s = R * _rnd(0.018, 0.04);
+        this.sp.add(Math.random() < 0.3 ? SHEET : DROP, bx, SEA, bz, (fz * side * 0.9 + fx * 0.5) * vh, vy, (-fx * side * 0.9 + fz * 0.5) * vh, s, s * 1.3, (2 * vy) / gB * 1.05, gB, 0.1, 0.8, 0.07); }
+    } else { o.idleT -= dt; if (o.idleT <= 0) { o.idleT = 1.5 + Math.random() * 1.2; const mp = m.mouthPos || m; this.ripple(mp.x - fx * 0.4 * R, mp.z - fz * 0.4 * R, R * W.r * 0.8); } }   /* at rest: small rings from the head */
+  }
   /** every monster, in the water or not: surface crossings (breach, dive, emerge, falling back), water sheeting off a body that broke out, bubbles under the water */
   track(dt) {
     const g = this.g, w = g.world; if (!w || w.mode === 'space' || w.hasSea === false || !(dt > 0)) return; const q = this.q, t = this.sp.t;
     for (const m of g.monsters) {
       if (!m.alive || !m.model || m.human || m.swallowed) continue; const R = m.R; if (!(R > 0)) continue; const o = this.state(m);
-      const vy = (m.y - o.y) / dt; o.vy += (vy - o.vy) * Math.min(1, dt * 20); const head = m.y + 1.35 * R, sub = !!m.subm, prevY = o.y, prevHead = o.head, wasSub = o.sub; o.y = m.y; o.head = head; o.sub = sub;
+      const vy = (m.y - o.y) / dt; o.vy += (vy - o.vy) * Math.min(1, dt * 20); const head = m.y + (m.swim ? m.swim.hk ?? 1.35 : 1.35) * R, sub = !!m.subm, prevY = o.y, prevHead = o.head, wasSub = o.sub; o.y = m.y; o.head = head; o.sub = sub;
       const cdB = m.cd ? m.cd.bite : 0, bit = cdB > o.cdB + 0.05; o.cdB = cdB; const roar = m.roarT > 0, roared = roar && !o.roar; o.roar = roar;
       if (m.intro > 0 || Math.abs(vy) > 60 * R + 1e3) continue;   /* an entrance, a teleport */
       // up through the surface: fast = a breach, slow = rising out of it
@@ -253,7 +263,7 @@ export class WaterFX {
       if (o.sheetT > 0) { o.sheetT -= dt; const k = Math.min(1, o.sheetT) * o.sheetK, nS = (14 + 22 * k) * q * dt * 30 * Math.min(1, o.sheetT); const gS = this.grav(R, R); let nn = Math.floor(nS + Math.random());
         while (nn-- > 0) { const an = Math.random() * 6.2832, el = Math.random() * 2 - 0.6, px = m.x + Math.cos(an) * R * 0.85 * Math.sqrt(1 - Math.min(0.95, el * el * 0.5)), pz = m.z + Math.sin(an) * R * 0.85, py = m.y + R * (1.1 + 1.1 * el); if (py < SEA + 0.05 * R) continue; const s = R * _rnd(0.015, 0.045);
           this.sp.add(Math.random() < 0.4 ? SHEET : DROP, px, py, pz, (m.vx || 0) * 0.5 + Math.cos(an) * R * 0.25, Math.min(o.vy * 0.3, 0) - R * _rnd(0.1, 0.5), (m.vz || 0) * 0.5 + Math.sin(an) * R * 0.25, s, s * 1.3, Math.sqrt((2 * (py - SEA + R)) / gS) + 0.2, gS, 0.05, 0.85, 0.09); } }
-      if (m.y + 1.35 * R > SEA + 0.4 * R && !sub) continue;   /* the rest is under the water */
+      if (m.y + (m.swim ? m.swim.hk ?? 1.35 : 1.35) * R > SEA + 0.5 * R && !sub) continue;   /* the rest is under the water */
       const mp = m.mouthPos, fx = Math.sin(m.yaw || 0), fz = Math.cos(m.yaw || 0);
       // a bite at the surface splashes; under the water it bursts bubbles from the jaws
       if (bit && mp) { if (Math.abs(mp.y - SEA) < 0.7 * R) this.splashAt(mp.x, SEA, mp.z, 0.45 * R, 0.7); else if (mp.y < SEA) this.bubbles(mp.x, mp.y, mp.z, 0.5 * R, 18, fx * R, 0, fz * R); }
