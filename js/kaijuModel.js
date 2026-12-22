@@ -17,6 +17,9 @@ import { bindKaiju } from '../kaiju/runtime.js';
 import { growthM } from './monsterModel.js';
 import { pickForm, takeGltf, giveGltf, sideTex, giveTex, collect } from './kaijuAssets.js';   /* phone set, shared GLB parses / side maps, freeing */
 import { kzCosmic } from './kaijuCosmic.js';   /* chapters 12-13: the space look */
+import { bitePatch } from './bitemarks.js';   /* MELEE lane: bite marks in the skin */
+import { meleePose } from './melee_pose.js';   /* MELEE lane: grapple, chomp and consume poses, after the base pose */
+import { weightPose, weightPatch } from './weight.js';   /* WEIGHT lane: springs, feet, wet skin; last of all */
 import { poseKaiju } from './kaijuAnim.js';   /* every pose of the procedural model, on the GLB */
 
 const ROOT = './kaiju/';
@@ -61,8 +64,8 @@ async function creature(sp, f) {
   const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzR: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) } }; c.mats = [...mm.values()];
   for (const mat of c.mats) {
     const ob = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); };
-    mat.customProgramCacheKey = () => key + '-kz1'; mat.needsUpdate = true;
+    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); bitePatch(sh, mat, c); weightPatch(sh, mat, c); };
+    mat.customProgramCacheKey = () => key + '-kz2'; mat.needsUpdate = true;
   }
   for (const n of ['anchor_mouth', 'anchor_chest']) c.side[n] = scene.getObjectByName(n);
   c.legL = Math.max(0.2, form.bones.hips.position[1]); const kp = form.rom_test.poses;
@@ -164,7 +167,7 @@ class Slot {
     const mon = this.mon, calm = !(st.eat > 0.05) && !(st.eg && st.eg.n) && !(st.roar > 0.05) && !(mon && mon.downed > 0), pz = M.mouth.z;
     if (this.pz0 === undefined || this.pzF !== c) { this.pz0 = pz; this.pzF = c; } else if (calm) this.pz0 += (pz - this.pz0) * (1 - Math.exp(-2 * dt));
     this.shift = clamp(c.mz0 - this.pz0, 0, 2.5);
-    poseKaiju(this, c, M, st, dt);   /* js/kaijuAnim.js: gait, idle, bite, eat / gulp, roar, breath, charge, hit, down, swim, wade ... */
+    poseKaiju(this, c, M, st, dt); meleePose(this, c, M, st, dt); weightPose(this, c, M, st, dt);   /* js/kaijuAnim.js: gait, idle, bite, eat / gulp, roar, breath, charge, hit, down, swim, wade ... */
     // anchors for the game's effects (model units = R)
     c.scene.updateMatrixWorld(true); const inv = _m.copy(M.group.matrixWorld).invert(), ms = c.side.anchor_mouth, ch = c.side.anchor_chest;   /* group space: the game scales the group by R */
     if (ms) { _v.setFromMatrixPosition(ms.matrixWorld).applyMatrix4(inv); M.mouth.x = _v.x; M.mouth.y = _v.y; M.mouth.z = _v.z; }
