@@ -2,19 +2,22 @@
 
 ![Assembled roar with white teeth, black spikes, a curled tongue and five recessed tail lights](print/Scale-Roar.jpg)
 
-**For a seamless head and tail, choose the [continuous scales kit and guide](CONTINUOUS.md).** The black body has individual sockets for six eyes and ten tail markings. Each plate prints in one color. The optional fit sample adds 15 minutes and 0.64 g to the total below.
+**For continuous black scales everywhere, choose the [individual inlays kit and guide](INLAYS.md).** The red pieces sit directly in the body. Each required plate uses one color. See the [before and after](INLAYS.md) to compare the neck and sides.
+
+The [continuous head and tail kit](CONTINUOUS.md) keeps the neck and side stripes grouped. It saves six glue joints and leaves four fine panel outlines. Both kits include optional socket samples, excluded from the totals below.
 
 To keep the markings grouped, choose the earlier single-color kit shown above. Eight solid red backings fit behind eight black scale covers. Compared with the two-color panels, you save about three hours and 46.5 g of PLA in exchange for eight extra glue joints and one more plate. Both panel options leave fine seams around the rims. The teeth kit keeps the surface across the scales continuous.
 
 | Choose one | Plates to print | Glue joints | Estimated total | Total PLA |
 | --- | --- | ---: | ---: | ---: |
-| [Continuous scales · ZIP](local/print/Delivery/Glue-In/Abyssal-Continuous-Scales-Kit.zip) | 09 + 07 + 08 + 02 | 27 | 14 h 28 m | 187 g |
+| [Individual inlays · ZIP](local/print/Delivery/Glue-In/Abyssal-All-Inlays-Kit.zip) | 12 + 11 + 02 | 33 | 13 h 53 m | 181 g |
+| [Continuous head and tail · ZIP](local/print/Delivery/Glue-In/Abyssal-Continuous-Scales-Kit.zip) | 09 + 07 + 08 + 02 | 27 | 14 h 28 m | 187 g |
 | [Single-color plates · ZIP](local/print/Delivery/Glue-In/Abyssal-Single-Color-Plates.zip) | 05 + 06 + 03 + 02 | 19 | 14 h 42 m | 191 g |
 | [Two-color panels · ZIP](local/print/Delivery/Glue-In/Abyssal-Panel-Kit.zip) | 03 + 04 + 02 | 11 | 17 h 43 m | 237 g |
 | [Teeth kit · ZIP](local/print/Delivery/Glue-In/Abyssal-Teeth-Kit.zip) | 01 + 02 | 2 | 25 h 45 m | 346 g |
 | [Original three-color print](PRINT.md) | One project | 0 | 33 h 14 m | 470 g |
 
-Each kit includes the matching 3MF projects, assembly instructions and reference images. The figures are Bambu Studio estimates for the A1 with a 0.4 mm nozzle, textured PEI and Generic PLA. They include supports, flushing and prime towers where used. Allow extra time for plate changes, cleanup and gluing. Fit and print quality still need a physical test.
+Each kit includes the matching 3MF projects, assembly instructions and reference images. The figures are Bambu Studio estimates for the A1 with a 0.4 mm nozzle, textured PEI and Generic PLA. The first two rows use version 2.8.2.61. The earlier kits use 2.4.0.70. Totals include supports, flushing and prime towers where used. Allow extra time for plate changes, cleanup and gluing. Fit and print quality still need a physical test.
 
 ## Open the projects
 

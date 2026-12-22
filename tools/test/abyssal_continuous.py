@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from zipfile import ZipFile
 
+import manifold3d as md
 import numpy as np
 
 from abyssal_covers import check_pair
@@ -20,49 +21,89 @@ PROJECTS = [
 ]
 
 
-def check_entry(piece, seat, body):
+def check_entry(piece, seat, body, travel=15):
     normal = np.array(seat["to_body"])[:, 2]
+    # Crop to the swept volume with a margin larger than the search radius.
+    lo, hi = np.array(piece.bounding_box()).reshape(2, 3)
+    lo += np.minimum(normal * travel, 0) - 1
+    hi += np.maximum(normal * travel, 0) + 1
+    region = body ^ md.Manifold.cube(hi - lo).translate(lo)
     # After lifting clear of the floor, the closest surface is the socket wall.
     return min(
-        body.min_gap(piece.translate(normal * height), 0.5)
-        for height in np.linspace(0.25, 15, 60)
+        region.min_gap(piece.translate(normal * height), 0.5)
+        for height in np.linspace(0.25, travel, travel * 4)
     )
 
 
-def main(folder):
-    with ZipFile(folder / "Abyssal-Continuous-Scales-STL.zip") as archive:
+def main(folder, *, inlays=False):
+    if inlays:
+        projects = [
+            PROJECTS[0],
+            ("11-Unbroken-Scales-A1", ["Black"], [1], 1),
+            ("12-All-Red-Inlays-A1", ["Red"], [36], 36),
+            ("13-Optional-Socket-Samples-A1", ["Black"], [3], 3),
+        ]
+        kit = "All-Inlays"
+    else:
+        projects = PROJECTS
+        kit = "Continuous-Scales"
+    with ZipFile(folder / f"Abyssal-{kit}-STL.zip") as archive:
         assert archive.testzip() is None
-        white, body, black, red, sample = [
-            inspect(folder, archive, *spec) for spec in PROJECTS
+        white, body, *covers, red, sample = [
+            inspect(folder, archive, *spec) for spec in projects
         ]
 
     seats = json.loads(Path(__file__).with_name("abyssal_seats.json").read_text())
     dots = json.loads(Path(__file__).with_name("abyssal_spots.json").read_text())
     rows = seat_parts(white, {key: seats[key] for key in ("upper", "lower")})
-    panels = {k: v for k, v in seats.items() if k.startswith(("neck-", "flank-"))}
-    red_parts = dict(seat_parts(red, {**panels, "tongue": seats["tongue"], **dots}))
+    if inlays:
+        stripes = json.loads(
+            Path(__file__).with_name("abyssal_stripes.json").read_text()
+        )
+    else:
+        stripes = {k: v for k, v in seats.items() if k.startswith(("neck-", "flank-"))}
+    # The new sample moves the eye and tail block to make room for two more.
+    placements = {**dots, **stripes, "tongue": seats["tongue"]}
+    red_parts = dict(seat_parts(red, placements))
     pairs = [
-        (key, check_pair(key, panels[key], cover, red_parts.pop(key)))
-        for key, cover in seat_parts(black, panels)
+        (key, check_pair(key, stripes[key], cover, red_parts.pop(key)))
+        for plate in covers
+        for key, cover in seat_parts(plate, stripes)
     ]
     tongue = red_parts.pop("tongue")
-    for key in ("test-eye", "spare-eye", "test-tail"):
+    spares = {key for key in placements if key.startswith(("test-", "spare-"))}
+    assert len(spares) == (5 if inlays else 3)
+    for key in sorted(spares):
         spare = red_parts.pop(key)
         check_seats(sample, [(key, spare)], individual={key})
-        assert check_entry(spare, dots[key], sample) > 0.19
+        assert check_entry(spare, placements[key], sample) > 0.19
 
     pieces = rows + pairs + [("tongue", tongue)] + list(red_parts.items())
-    assert len(pieces) == 23
+    assert len(pieces) == (33 if inlays else 23)
     check_seats(body, pieces, individual=red_parts)
-    for kind, count in (("eyes", 3), ("tail", 5)):
+    groups = [("eyes", 3), ("tail", 5)]
+    if inlays:
+        groups.extend([("neck", 4), ("flank", 3)])
+    for kind, count in groups:
+        stripe = kind in ("neck", "flank")
         for side in ("left", "right"):
             gaps = []
             for index in range(1, count + 1):
                 key = f"{kind}-{side}-{index}"
-                gaps.append(check_entry(red_parts[key], dots[key], body))
-            assert min(gaps) > 0.19 and max(gaps) < 0.25, gaps
+                gaps.append(
+                    check_entry(
+                        red_parts[key],
+                        placements[key],
+                        body,
+                        travel=32 if stripe else 15,
+                    )
+                )
+            lo, hi = (0.20, 0.285) if stripe else (0.19, 0.25)
+            assert min(gaps) > lo and max(gaps) < hi, gaps
             print("PASS", kind, side, count, "inserts, min", round(min(gaps), 4), "mm")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT / "Glue-In")
+    directory = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT / "Glue-In"
+    main(directory, inlays=True)
+    main(directory)
