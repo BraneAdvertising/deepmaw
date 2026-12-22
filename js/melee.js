@@ -124,16 +124,18 @@ function broke(G, m, v, e) {
   G.sfx('hit', v.x, v.z, 1, v.R); G.fx.ring(v.x, v.y + 0.4 * v.R, v.z, 1.8 * v.R, v.pal.glowHex, 0.4); if (v.isPlayer) { popBig(G, 'BROKE FREE!', 2); G.fx.addShake(0.45); }
 }
 function recoil(m, e) { const v = e.v; if (v && v.melV === e) { v.melV = null; v.melK = 1; v.melSoft = m.game.t; if (e.ph === HOLD && !e.quick) v.melGuard = m.game.t + MEL.guard; if (m.game.t - (v._bq ?? -9) < 0.7 && !v.isRemote) { v._bq = -9; v.in.bite = true; } } e.ph = RECOIL; e.t = 0; e.pull = 0; m.melSoft = m.game.t; site(e, _t, _n); e.hx = _t.x - m.x; e.hy = _t.y - m.y; e.hz = _t.z - m.z; }
+/** in the water the attacker also rises or sinks to the wound (only what the pose cannot reach is left over here) */
+function level(m, v, y, dt) { if (m.isRemote || !(m.swim && m.swim.on && (v.swim && v.swim.on || m.subm))) return; const d = y - m.mouthPos.y, mx = Math.max(7 * m.R, 2.5 * v.R) * dt, dy = clamp(d, -mx, mx) * 0.8; if (Math.abs(d) < 0.05 * m.R) return; m.y += dy; if (m.swim.vyS * d < 0) m.swim.vyS = 0; }
 /** slide the attacker to where its mouth meets the point without stretching: k 0..1 of the way there */
 function stance(G, m, e, dt, k) {
-  site(e, _t, _n); const mz = Math.max(0.45, (m.model.mouth ? m.model.mouth.z : 0.93)) * m.R, tx = _t.x - e.fx * mz, tz = _t.z - e.fz * mz, yw = Math.atan2(e.fx, e.fz), r = 1 - Math.exp(-dt * (6 + 26 * k)); m.yaw += angDiff(m.yaw, yw) * r; if (m.isRemote) return; const dx = tx - m.x, dz = tz - m.z, D = Math.hypot(dx, dz), left = e.ph === REACH ? Math.max(dt, e.T0 - e.t) : 0.1; if (e.ph === REACH && D > 3 * m.R * left / 0.34) { const f = Math.min(1, dt / left); move(G, m, dx * f, dz * f, 60 * m.R * dt); } else move(G, m, dx * r, dz * r, 9 * m.R * dt);
+  site(e, _t, _n); const mz = Math.max(0.45, (m.model.mouth ? m.model.mouth.z : 0.93)) * m.R, tx = _t.x - e.fx * mz, tz = _t.z - e.fz * mz, yw = Math.atan2(e.fx, e.fz), r = 1 - Math.exp(-dt * (6 + 26 * k)); m.yaw += angDiff(m.yaw, yw) * r; if (m.isRemote) return; level(m, m.mel.v, _t.y, dt); const dx = tx - m.x, dz = tz - m.z, D = Math.hypot(dx, dz), left = e.ph === REACH ? Math.max(dt, e.T0 - e.t) : 0.1; if (e.ph === REACH && D > 3 * m.R * left / 0.34) { const f = Math.min(1, dt / left); move(G, m, dx * f, dz * f, 60 * m.R * dt); } else move(G, m, dx * r, dz * r, 9 * m.R * dt);
 }
 function move(G, m, dx, dz, mx) {
   const d = Math.hypot(dx, dz); if (d > mx) { dx *= mx / d; dz *= mx / d; } _p.x = m.x + dx; _p.z = m.z + dz; if (m.R < CELL_EAT_R) G.city.collide(_p, 0.5 * m.R, m.y + 0.35, m.y + Math.min(2.3 * m.R, FH * 0.92)); m.x = _p.x; m.z = _p.z; m.vx *= 0.8; m.vz *= 0.8;
 }
 /** one chomp long the two are tied together: the lighter one is dragged */
 function tether(G, m, v, e, dt) {
-  site(e, _t, _n); const mz = Math.max(0.45, (m.model.mouth ? m.model.mouth.z : 0.93)) * m.R, k = 1 - Math.exp(-14 * dt), wr = Math.sin(e.t * TAU * 1.6) * e.pull * 0.1 * Math.min(m.R, v.R) * e.side, tx = _t.x - e.fx * mz + e.fz * wr, tz = _t.z - e.fz * mz - e.fx * wr, ex = (tx - m.x) * k, ez = (tz - m.z) * k, wa = clamp(v.mass / (v.mass + m.mass), 0.08, 1);
+  site(e, _t, _n); const mz = Math.max(0.45, (m.model.mouth ? m.model.mouth.z : 0.93)) * m.R, k = 1 - Math.exp(-14 * dt), wr = Math.sin(e.t * TAU * 1.6) * e.pull * 0.1 * Math.min(m.R, v.R) * e.side, tx = _t.x - e.fx * mz + e.fz * wr, tz = _t.z - e.fz * mz - e.fx * wr, ex = (tx - m.x) * k, ez = (tz - m.z) * k, wa = clamp(v.mass / (v.mass + m.mass), 0.08, 1); level(m, v, _t.y, dt);
   if (!m.isRemote) move(G, m, ex * wa, ez * wa, Math.max(6 * m.R, 2.5 * v.R) * dt); if (!v.isRemote && !(v.air)) move(G, v, -ex * (1 - wa) * 0.8, -ez * (1 - wa) * 0.8, 4 * v.R * dt);
   const pl = 0.5 * e.pull * m.R * dt * Math.min(1, e.q); if (!v.isRemote) { v.x -= e.fx * pl; v.z -= e.fz * pl; } if (!m.isRemote) { m.x -= e.fx * pl; m.z -= e.fz * pl; m.yaw += angDiff(m.yaw, Math.atan2(e.fx, e.fz)) * k; }
 }

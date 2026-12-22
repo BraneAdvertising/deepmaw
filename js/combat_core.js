@@ -113,6 +113,10 @@ function spawnChunks(G, m, mass) {
     ents.launch(e, c * v, vy, sn * v, 2 + Math.random() * 4); list.push(e);
   }
 }
+/** an empty mesh with the program of the torn pieces, so a world without other glowing kinds does not build it at the first bite */
+export function warmChunks(ents) {
+  const K = KINDS.mchunk; if (!K || !K.geo || !ents.glowMat) return; const o = new THREE.InstancedMesh(K.geo, ents.glowMat, 1); o.setColorAt(0, new THREE.Color(0xffffff)); o.count = 0; o.frustumCulled = false; o.receiveShadow = true; o.name = 'warm_chunk'; ents.group.add(o);
+}
 /** MELEE: n pieces torn off monster m at the world point (x, y, z), carrying `mass` together, size: their height in world units; (dx, dz): the way they fly. Same edible lumps as a knock-down's. Returns how many (the mass is split over them) */
 export function dropPieces(G, m, mass, x, y, z, n, size, dx, dz) {
   const ents = G.ents, K = KINDS.mchunk; if (!ents || !K || !K.geo || !(mass > 0)) return 0; const list = worldList(G, '_chunks'); for (let i = list.length - 1; i >= 0; i--) if (!list[i].alive) list.splice(i, 1);
