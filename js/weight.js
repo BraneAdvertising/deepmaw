@@ -18,6 +18,7 @@ import { UNIT } from './util.js';
 import { SEA } from './world.js';
 import { LO } from './model_fx.js';
 import { DECAL } from './envfx.js';
+import { rainOn } from './weather.js'; import { WX } from './wx.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, soft = (x, l) => l * Math.tanh(x / l), ease = (k, dt) => 1 - Math.exp(-k * dt), wrap = (a) => a - Math.round(a / TAU) * TAU, fr = (q) => (((q / TAU) % 1) + 1) % 1;
 const NB = 6;   /* soft places per creature */
@@ -192,14 +193,15 @@ const _qF = Q();
 function slope(w, mon, l, x, z, R) { const d = 0.2 * R, a = gy(w, mon, x + d, z), b = gy(w, mon, x - d, z), p = gy(w, mon, x, z + d), q = gy(w, mon, x, z - d); let sx = (a - b) / (2 * d), sz = (p - q) / (2 * d); const s = Math.hypot(sx, sz), m = 0.5; if (s > m) { sx *= m / s; sz *= m / s; } if (s > 1.6) sx = sz = 0; l.nx = sx; l.nz = sz; }
 
 /** a wet foot leaves a damp patch on dry ground (the monster near the camera only, a few seconds) */
-function print(w, mon, l, R, yaw) { if (LO || !(w.wet > 0.25) || !mon.isPlayer && !(mon.game.player && Math.hypot(mon.x - mon.game.player.x, mon.z - mon.game.player.z) < 14 * R)) return; const G = mon.game; if (!G.fx || !G.fx.decal || G.world && G.world.mode === 'space' || l.W.y < SEA + 0.02) return; w.gf = w.gf || ((a, b) => G.ents.groundY(a, b)); G.fx.decal(DECAL.scorch, l.W.x, l.W.z, R * (l.fore ? 0.62 : 0.8), w.gf, yaw, 0.42 * sm(0.25, 0.8, w.wet), 9 + 8 * w.wet); w.prints = (w.prints | 0) + 1; }
+function print(w, mon, l, R, yaw) { if (LO || WX.wet > 0.3 /* the street is as wet as the foot */ || !(w.wet > 0.25) || !mon.isPlayer && !(mon.game.player && Math.hypot(mon.x - mon.game.player.x, mon.z - mon.game.player.z) < 14 * R)) return; const G = mon.game; if (!G.fx || !G.fx.decal || G.world && G.world.mode === 'space' || l.W.y < SEA + 0.02) return; w.gf = w.gf || ((a, b) => G.ents.groundY(a, b)); G.fx.decal(DECAL.scorch, l.W.x, l.W.z, R * (l.fore ? 0.62 : 0.8), w.gf, yaw, 0.42 * sm(0.25, 0.8, w.wet), 9 + 8 * w.wet); w.prints = (w.prints | 0) + 1; }
 
 /* a drop of water: pale, small, falling */
 const DC0 = [0.72, 0.84, 0.92, 0.75], DC1 = [0.72, 0.84, 0.92, 0.35];
 /** wet skin: soaked in the water up to the line it reaches, then the line sinks and the film dries */
 function wet(w, S, c, M, st, dt, mon, real, R, gY, sw, inW, swim, wade, sf) {
-  const U = c.wtU, H = c.ri.H; let dip = -1; if (real) { if (sw && sw.on || mon.subm) dip = 2.6; else if (inW || mon.intro > 0 && gY < SEA - 0.1 * R) dip = clamp((SEA - gY) / R + 0.1, 0, 2.6); }
+  const U = c.wtU, H = c.ri.H; let dip = -1; const rn = WX.rain > 0.02 && real && !(sw && sw.on || mon.subm) ? rainOn(mon.x, gY + 1.9 * R, mon.z, R) : 0;   /* RAIN: soaked from the head down */ if (real) { if (sw && sw.on || mon.subm) dip = 2.6; else if (inW || mon.intro > 0 && gY < SEA - 0.1 * R) dip = clamp((SEA - gY) / R + 0.1, 0, 2.6); }
   if (dip > 0) { const k = ease(5, dt); if (dip > w.line || w.wet < 0.2) w.line += (dip - w.line) * k; else w.line += (dip - w.line) * ease(2 / WT.dry, dt); w.wet += (1 - w.wet) * k; w.top = w.line; }
+  else if (rn > 0.02) { w.wet += (Math.max(w.wet, 0.55 + 0.45 * rn) - w.wet) * ease(0.35, dt); w.line += (3 - w.line) * ease(0.8, dt); w.top = Math.max(w.top || 0, w.line); }
   else if (w.wet > 0) { const hot = Math.max(st.breath || 0, S.fire || 0, S.nk || 0); w.wet = Math.max(0, w.wet - dt / WT.dry * (1 + 5 * hot)); w.line = (w.top || 0) * (0.12 + 0.88 * sm(0, 0.85, w.wet)) - 0.35 * (1 - sm(0, 0.25, w.wet)); }
   w.run += dt * (0.35 + 0.65 * sf); if (w.run > 600) w.run -= 600;
   if (U) { U.uWtA.value.set(sm(0, 0.3, w.wet), w.line, w.run, sm(0.25, 0.85, w.wet)); U.uWtR.value = R; }

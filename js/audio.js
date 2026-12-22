@@ -40,7 +40,7 @@ const FX_OUT = 0.62, SUB_OUT = 0.5, MIX_LV = 1;   // headroom: the effects and t
 // Crossfade by distance from u = FAR_U0 (all main: the hero and what touches it) to FAR_U1 (all far).
 const FAR_U0 = 1.25, FAR_U1 = 1.9, FAR_T = 0.36;
 // voice priority (x the voice's level at the listener = its score in the budget). >= 50: never stolen (the interface, the hero's own milestones).
-const PRI = { ui: 50, unlock: 50, tier: 50, win: 50, lose: 50, quake: 8, roar: 7, down: 7, collapse: 6, explode: 6, swallow: 6, breath_on: 6, hurt: 5, boom: 5, bigsplash: 5, getup: 4, thud: 4, hit: 4, impact: 4, rumble: 4, chomp: 4, whirl: 4, tear: 4, plate: 4, harvest: 5, clunk: 3, servo: 2, nibble: 2, steam: 2,
+const PRI = { ui: 50, unlock: 50, tier: 50, win: 50, lose: 50, quake: 8, roar: 7, down: 7, collapse: 6, explode: 6, swallow: 6, breath_on: 6, hurt: 5, boom: 5, bigsplash: 5, getup: 4, thud: 4, hit: 4, impact: 4, rumble: 4, chomp: 4, whirl: 4, tear: 4, thunder: 6, plate: 4, harvest: 5, clunk: 3, servo: 2, nibble: 2, steam: 2,
   dash: 3.5, jump: 3.5, topple: 3, crumble: 3, groan: 3, shell: 3, missile: 3, splash: 3, bite: 3, gulp: 3, breath_off: 3, step: 2.5, shatter: 2.5, metal: 2.5, debris: 2, glass: 2, crunch: 2, wade: 2, ext: 2, fire: 1.5, alarm: 1.5, crowd: 1.5, zap: 1.2, sizzle: 1, pop: 1, pinch: 1,
   atomic: 6, grab: 3, bones: 2, scream: 1.5, siren: 2, sirenPolice: 2, carAlarm: 1.2, boatHorn: 2, apedeath: 7, cine_impact: 8, cine_whoosh: 8 };   /* recordings played for a cue (sample) take the cue's priority; the Heat Ray's beam (atomic) holds on */
 const fin = (v, d) => (Number.isFinite(v) ? v : d);   // no NaN / Infinity ever reaches an AudioParam
@@ -103,6 +103,7 @@ const K = {
   crumble: [0.09, 0.6, 1.5, 2, 0.1, 1], collapse: [0.5, 2.8, 3, 2, 0.6, 1], debris: [0.12, 0.8, 1.4, 1, 0, 0], groan: [0.5, 1.4, 2, 2, 0, 1], rumble: [0.6, 2.2, 3, 2, 0.2, 1], topple: [0.12, 0.7, 1.4, 1, 0.08, 1],
   explode: [0.08, 0.9, 2.2, 2, 0.4, 1], boom: [0.06, 0.8, 2, 2, 0.3, 1], impact: [0.08, 0.4, 1.4, 1, 0, 1], shell: [0.1, 0.35, 1.8, 1, 0, 1], missile: [0.15, 0.9, 1.6, 1, 0, 0],
   glass: [0.07, 0.35, 1, 1, 0, 0], shatter: [0.15, 0.9, 1.5, 2, 0, 1], metal: [0.1, 0.6, 1.2, 1, 0, 1], fire: [0.18, 0.5, 1, 1, 0, 0], sizzle: [0.12, 0.5, 1, 0, 0, 0], alarm: [0.5, 0.9, 1, 1, 0, 0],
+  thunder: [0.4, 5.5, 1000, 2, 0.3, 1],   /* WEATHER */
   unlock: [0.2, 1.4, 1000, 2, 0.3, 1], tier: [0.2, 1.3, 1000, 2, 0.35, 1], ui: [0.03, 0.12, 1000, 0, 0, 0], win: [1, 3.6, 1000, 2, 0.7, 1], lose: [1, 3.4, 1000, 2, 0.7, 1],
 };
 
@@ -291,6 +292,20 @@ export class GameAudio {
   }
   /** LOOPS: the siren from where its tower is and where the listener is now (DISTANCE: a city-wide siren carries far, but not for ever) */
   airSet() { const H = this.airH, c = this.ctx; if (!H || !c || !this.airL) return; const t = c.currentTime, A = this.att(H.x, H.z, 4); try { this.airL.gain.setTargetAtTime(H.on ? 0.34 * A.g : 0, t, 0.5); if (H.lp) H.lp.frequency.setTargetAtTime(A.fc, t, 0.05); if (H.pn) H.pn.pan.setTargetAtTime(A.pan, t, 0.05); } catch (e) { /* closed */ } }
+  /** WEATHER (js/weather.js, every step of a match with weather): the bed of rain (a hiss, the patter of near drops, a low wash when it pours) and the wind. cover: under a roof 0..1, under: the lens is under water */
+  weather(rain, wind, cover, under, dt) {
+    const c = this.ctx; if (!c || !this.sfxBus || !this.noiseBuf) return; const t = c.currentTime, quiet = this.muted ? 0 : 1; this._wxT = (this._wxT || 0) - dt;
+    if (rain > 0.02 && !this.wxR) { const mk = (buf, rate, type, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); s.start(0, Math.random() * 1.5); return { s, b, g }; };
+      const lp = c.createBiquadFilter(), out = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 9000; out.gain.value = 1; lp.connect(out); out.connect(this.sfxBus); const a = mk(this.noiseBuf, 0.9, 'bandpass', 4200, 0.35), b = mk(this.dustBuf, 1.2, 'highpass', 1800, 0.4), d = mk(this.brownBuf, 1, 'lowpass', 620, 0.4); a.g.connect(lp); b.g.connect(lp); d.g.connect(lp); const L = (this.wxR = { a, b, d, lp, out });
+      if (this.regLoop) this.regLoop('wx-rain', [a.s, b.s, d.s], out, { lease: 2, nodes: [a.b, a.g, b.b, b.g, d.b, d.g, lp, out], onStop: () => { if (this.wxR === L) this.wxR = null; } }); }
+    if (wind > 0.02 && !this.wxW) { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.brownBuf; s.loop = true; s.playbackRate.value = 1.3; b.type = 'bandpass'; b.frequency.value = 320; b.Q.value = 1.1; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.sfxBus); s.start(); const L = (this.wxW = { s, b, g }); if (this.regLoop) this.regLoop('wx-wind', s, g, { lease: 2, nodes: [b, g], onStop: () => { if (this.wxW === L) this.wxW = null; } }); }
+    if (this.touchLoop) { if (this.wxR) this.touchLoop('wx-rain'); if (this.wxW) this.touchLoop('wx-wind'); } if (this._wxT > 0) return; this._wxT = 0.12;
+    const R = this.wxR, W = this.wxW, h = Math.max(0, (rain - 0.45) / 0.55), wet = under ? 0.25 : 1;
+    if (R) { R.a.g.gain.setTargetAtTime(quiet * wet * (0.02 + 0.055 * rain) * Math.min(1, rain * 8) * (1 - 0.55 * cover), t, 0.4); R.b.g.gain.setTargetAtTime(quiet * wet * 0.16 * rain * (1 - 0.8 * cover), t, 0.4); R.d.g.gain.setTargetAtTime(quiet * wet * (0.08 * rain + 0.22 * h * h + 0.12 * cover * rain), t, 0.4); R.lp.frequency.setTargetAtTime(cover > 0.02 ? 9000 * Math.pow(0.085, cover) : 9000, t, 0.15); }
+    if (W) { W.g.gain.setTargetAtTime(quiet * wet * 0.42 * wind * wind * (1 - 0.6 * cover), t, 0.5); W.b.frequency.setTargetAtTime(190 + 330 * wind, t, 0.6); }
+  }
+  /** thunder: near 0 (a long roll from far away) .. 1 (a crack overhead) */
+  thunder(near, cover, R) { this._thN = near; this.play('thunder', null, null, (0.35 + 0.65 * near) * (1 - 0.35 * (cover || 0)), R); }
   /** hero ambience, once a frame: swimming loop while it moves through water, a passive growl now and then */
   ambient(P, dt) {
     if (this.follow) this.follow();   /* LOOPS: the Heat Ray and the charge follow their monsters */
@@ -538,6 +553,13 @@ export class GameAudio {
     const dur = du(1.1, 3.0, B), s = this.subOf(v); this.boom(v, t, { g: 1.15, f0: fq(130, 72, B), f1: fq(42, 21, B), dur, body: 1600, crack: 0.75, tail: 0.9 });
     this.os(s, t + 0.12, dur * 0.85, { f0: fq(72, 46, B), f1: 21, g: 0.6, att: 0.04 });                                                               // the ground rolling away from the impact
     this.nz(v.m, t + 0.06, dur * 0.7, { buf: 'd', type: 'bandpass', f0: 2600, f1: 480, q: 0.7, g: 1.6, att: 0.02 }); if (v.rich) this.nz(v.m, t + dur * 0.3, dur * 0.6, { buf: 'd', type: 'bandpass', f0: 1400, f1: 380, q: 0.9, g: 1.0, att: 0.05 });
+  }
+  _thunder(v, t, vol, B) {
+    const n = this._thN || 0, s = this.subOf(v), dur = 3.2 + 2 * Math.random();
+    if (n > 0.45) { const k = (n - 0.45) / 0.55; for (let i = 0, a = 0; i < 4; i++) { this.nz(v.m, t + a, 0.05 + 0.09 * i, { type: 'highpass', f0: 2600 - 500 * i, f1: 900, q: 0.5, g: 0.9 * k * (1 - 0.18 * i), att: 0.001 }); a += 0.025 + 0.05 * Math.random(); } this.nz(v.m, t + 0.04, 0.7, { type: 'bandpass', f0: 900, f1: 180, q: 0.6, g: 1.3 * k, att: 0.004 }); }
+    const t1 = t + (n > 0.45 ? 0.08 : 0); this.nz(v.m, t1, dur, { buf: 'b', f0: 240 + 700 * n, f1: 60, q: 0.5, g: 1.1, att: n > 0.45 ? 0.02 : 0.5, hold: 0.3 });
+    for (let i = 0; i < (v.rich ? 5 : 3); i++) { const a = 0.35 + i * (0.45 + 0.35 * Math.random()), d = 0.7 + 0.9 * Math.random(); this.nz(v.m, t1 + a, d, { buf: 'b', f0: 170 + 420 * n * Math.random(), f1: 55, q: 0.6, g: (0.55 + 0.6 * Math.random()) * (1 - 0.13 * i), att: d * 0.35 }); }
+    this.os(s, t1, dur * 0.8, { f0: 46 + 18 * n, f1: 26, g: 0.35 + 0.5 * n, att: n > 0.45 ? 0.02 : 0.5 });
   }
   _rumble(v, t, vol, B) { const dur = du(1.6, 3.4, B), s = this.subOf(v); this.nz(v.m, t, dur, { buf: 'b', f0: 180, f1: 60, q: 0.6, g: 1.1, att: dur * 0.3, hold: dur * 0.2 }); const k = this.os(s, t, dur, { f0: fq(52, 34, B), f1: fq(40, 26, B), g: 0.8, att: dur * 0.3, hold: dur * 0.2 }); if (k) { const l = this.ctx.createOscillator(), lg = this.ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = 4; l.connect(lg); lg.connect(k.frequency); l.start(t); l.stop(t + dur); } if (v.rich) this.nz(v.m, t + dur * 0.2, dur * 0.6, { buf: 'd', type: 'bandpass', f0: 900, f1: 400, q: 0.8, g: 0.6, att: dur * 0.2 }); }
   // ---- voice ----

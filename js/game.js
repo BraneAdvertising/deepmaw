@@ -48,6 +48,7 @@ import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
 import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { weatherSetup, weatherTick, weatherOff } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
 import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
@@ -261,6 +262,7 @@ export class Game {
     { const OLD = { magmaw: 'gormaul', voidjaw: 'skritch', bonewraith: 'ferrox' }; if (cfg) { if (cfg.hero && !PALETTES[cfg.hero]) cfg.hero = 'deepmaw'; for (const r of cfg.rivals || []) if (!PALETTES[r.pal]) r.pal = OLD[r.pal] || 'gormaul'; } }   /* saved menus may still name a retired species */
     // The work is sliced into <= ~12 ms chunks (runSliced / the furnish loop) with a MessageChannel yield between them; this.buildStats records the chunk lengths.
     if (this.story) { try { this.story.remove(); } catch (e) { console.error('story', e); } this.story = null; }   /* STORY: end the old chapter (police officers, cruisers, panel) while its Entities still exist: a quit or restart mid-chapter used to dispose them later against the NEW world's Entities */
+    weatherOff(this);   /* WEATHER: the last match's goes, and gives back what it changed */
     const Q = this.Q, yieldUI = () => yieldTask(), bs = (this.buildStats = { slices: 0, maxChunk: 0, maxChunkAt: '', maxStep: 0, maxStepAt: '', compile: 0, t0: performance.now() });
     const reuse = this.world && this.builtKey === this.key(cfg) && this.freshWorld;
     this.cfg = cfg; this.attract = false; this.state = 'loading'; this.fadeTarget = 1;
@@ -310,6 +312,7 @@ export class Game {
     if (this.sealife) { this.sealife.dispose(); this.sealife = null; } if (!cfg.attract) { try { this.sealife = new SeaLife(this); } catch (e) { console.error('sealife', e); this.sealife = null; } }   /* SEALIFE: made before the warm-up so its shaders compile behind the loading screen */
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
     if (!this.nukes && this.fx) this.nukes = new Nukes(this);   /* a game started in a later tier (?tier=N, story chapters with startTier) is built by scale.buildStart, which made no blast rig: its atomic blasts had no cloud at all */
+    try { weatherSetup(this); } catch (e) { console.error('weather', e); }   /* WEATHER: before the warm-up, which compiles it */
     await this.warmup();
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
@@ -604,7 +607,7 @@ export class Game {
     this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : k + 's') : k}`); } this.feedAgg.clear(); }
     this.updateCamera(dt);
     // world visuals
-    const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R + seaSight(this.world, f.x, f.z)); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
+    const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R + seaSight(this.world, f.x, f.z)); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); weatherTick(this, dt); /* WEATHER */ if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
     // audio
     this.listen(f);
     this.audio.loop('breath', !!(P && P.alive && P.breathOn), P && P.x, P && P.z, P && P.R); if (this.audio.ambient) this.audio.ambient(P, dt); if (this.audio.survTick && P && P.human) this.audio.survTick(this, P, dt); if (this.svBeats && P && P.human) this.svBeats.tick(); /* SPOTTED / LOST YOU beats (svcine.js) */   /* SURVIVAL: feet, breath, heartbeat, spotted / lost */
@@ -718,7 +721,7 @@ export class Game {
     this.fade = damp(this.fade, this.fadeTarget, 2.2, dt || 0.016); G.uFade.value = this.fade; G.uTime.value = this.t % 100;
     G.uHurt.value = P ? Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 1.0 : 0;
     this.prepareView(dt || 0.016);
-    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); } }
+    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); } }
     if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016);   /* LIGHT AND AIR */
     if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on

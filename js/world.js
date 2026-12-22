@@ -48,16 +48,16 @@ void main(){
 #ifdef DM_HI
     /* ---- GFX ---- clouds with shape: a warped field, lit from the sun's side (the same field sampled a step toward the sun says how much cloud is in the way), dark cores, bright rims, and a thin high layer */
     vec2 q = p*1.3; float w = fbm(q*0.45+3.1); vec2 qw = q + (w-0.5)*1.5; float c0 = fbm(qw);
-    float c = smoothstep(0.46,0.80,c0), c1 = fbm(qw + uSunDir.xz*0.3);
-    float lit = clamp(0.55 + (c0-c1)*3.2, 0., 1.), a = c*uCloud*smoothstep(0.0,0.22,h);
-    vec3 cc = uCloudCol*(0.4+0.72*lit) * mix(1.0, 0.74, smoothstep(0.62,0.95,c0)) + uSunCol*(pow(s,5.)*0.35 + pow(s,24.)*0.5*(1.-c));
-    float ci = fbm(p*vec2(0.3,1.5)+vec2(11.0,uTime*0.002)); ci = smoothstep(0.56,0.92,ci)*0.3*uCloud*smoothstep(0.06,0.45,h);
+    float ov = clamp(uCloud-1.,0.,1.) /* WEATHER: above 1 the sky is overcast: the gaps close, the undersides stay uneven */, uc = min(uCloud,1.); float c = smoothstep(0.46-0.5*ov,0.80-0.42*ov,c0), c1 = fbm(qw + uSunDir.xz*0.3);
+    float lit = clamp(0.55 + (c0-c1)*3.2, 0., 1.), a = c*uc*smoothstep(0.0,0.22-0.12*ov,h);
+    vec3 cc = uCloudCol*(0.4+0.72*lit) * mix(1.0, 0.74, smoothstep(0.62-0.3*ov,0.95-0.25*ov,c0)) + uSunCol*(pow(s,5.)*0.35 + pow(s,24.)*0.5*(1.-c));
+    float ci = fbm(p*vec2(0.3,1.5)+vec2(11.0,uTime*0.002)); ci = smoothstep(0.56,0.92,ci)*0.3*uc*(1.-ov)*smoothstep(0.06,0.45,h);
     col = mix(col, mix(col, uCloudCol*1.05, 0.85), ci);
-    col = mix(col, cc, a*0.92);
+    col = mix(col, cc, a*(0.92+0.08*ov));
 #else
-    float c = fbm(p*1.3); c = smoothstep(0.48,0.82,c)*uCloud*smoothstep(0.0,0.22,h);
+    float ov = clamp(uCloud-1.,0.,1.); float c = fbm(p*1.3); c = smoothstep(0.48-0.5*ov,0.82-0.4*ov,c)*min(uCloud,1.)*smoothstep(0.0,0.22,h);
     vec3 cc = uCloudCol*(0.55+0.55*pow(s,3.)) + uSunCol*pow(s,5.)*0.35;
-    col = mix(col, cc, c*0.85);
+    col = mix(col, cc, c*(0.85+0.13*ov));
 #endif
   }
   if(uStars>0.01 && h>0.){
