@@ -29,8 +29,8 @@ def check_mesh(vertices, faces, components):
     return solid
 
 
-def outer_shell(parts):
-    """Cancel coincident interface triangles and check that only one shell remains."""
+def outer_shell(parts, expected=1, *, interfaces=True):
+    """Cancel coincident interface triangles and count finished solids."""
     vertices, ids = np.unique(
         np.vstack([v for v, _ in parts]), axis=0, return_inverse=True
     )
@@ -38,13 +38,13 @@ def outer_shell(parts):
     faces = np.vstack([ids[start + f] for start, (_, f) in zip(offsets, parts)])
     key = np.sort(faces, axis=1)
     _, first, counts = np.unique(key, axis=0, return_index=True, return_counts=True)
-    assert counts.max() == 2
+    assert counts.max() == (2 if interfaces else 1)
     outer = faces[first[counts == 1]]
     used, dense = np.unique(outer, return_inverse=True)
-    return check_mesh(vertices[used], dense.reshape(-1, 3), 1)
+    return check_mesh(vertices[used], dense.reshape(-1, 3), expected)
 
 
-def check_fork(shell):
+def check_fork(shell, *, socketed=False):
     """The raised fork should have a solid root and two distinct prongs."""
 
     def tail_at(z):
@@ -57,8 +57,16 @@ def check_fork(shell):
     for z in np.arange(71, 76, 0.25):
         (root,) = tail_at(z)
         areas.append(root.area())
-    # A tight collar on the early fork dropped to 41 mm² in this interval.
-    assert min(areas) > 70 and max(abs(np.diff(areas))) < 4
+    if socketed:
+        # Before gluing, two opposing recesses extend into the fork base.
+        # Verify the solid web at each opening and near the end of the slot.
+        assert min(areas) > 40 and max(abs(np.diff(areas))) < 6
+        for x, z in [(-89, 56), (-81, 61), (-72, 63), (-64, 65), (-57, 69), (-54, 72)]:
+            a, b = shell.ray_cast([x, -14, z], [x, 8, z])
+            assert b.position[1] - a.position[1] >= 1.45
+    else:
+        # A tight collar on the early fork dropped to 41 mm² in this interval.
+        assert min(areas) > 70 and max(abs(np.diff(areas))) < 4
     inner, outer = tail_at(84)
     assert outer.bounds()[0] - inner.bounds()[2] > 5
     assert min(inner.area(), outer.area()) > 12

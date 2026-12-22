@@ -4,7 +4,9 @@
 
 The figure stands on four paws and measures **209.9 × 170.7 × 121.4 mm**. It uses the adult roar at frame 128 of the [45-bone rig](MOTION.md). The extended scales and thicker curl belong to the print. The animation and game assets stay unchanged.
 
-## Choose a project
+For less waste with white teeth, see the [glue-in kits and assembly guide](INSERTS.md). Both kits combine all the teeth and tusks into two rows. One also moves the recessed red details onto a separate plate.
+
+## One-piece projects
 
 Both versions have black spikes and a black fork. I prefer **white teeth** for the contrast against the tongue. Red teeth save about seven hours and 116 g of PLA. These are estimates from Bambu Studio 02.04.00.70 for one figure, including supports, flushing and the prime tower. Physical print quality is unverified.
 
