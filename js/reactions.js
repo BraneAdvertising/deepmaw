@@ -319,12 +319,18 @@ export function milPick(e, opts) {
 export function heli(E, e, dt, ctx) {
   const m = alert(E, e), mr = e.mr; let tgt = m;
   if (!tgt) { tgt = e.target && e.target.alive ? e.target : null; if (!tgt || ((E.frame + e.id) & 63) === 0) tgt = E.nearestMon(e, ctx.monsters)[0]; }
+  if (e.police && e.target && e.target.alive) tgt = e.target;
   if (!tgt) return; e.target = tgt;
   if (E.t - mr.born < 2.2 + 2 * hz(e.id, 8)) { e.y = damp(e.y, E.groundY(e.x, e.z) + 0.3, 3, dt); return; }   // rotors spooling up on the pad: the lift-off is visible
-  e.orb = (e.orb || Math.random() * 6) + dt * 0.35; const rad = (m ? 35 : 80) + tgt.R * 4, alt = 12 + tgt.R * 2.0;
+  if (!e.od) e.od = e.id & 1 ? 1 : -1; e.pb = (e.pb || 0) - dt; if (e.pb <= 0 && E.city.solidAt) {   /* SIEGE: it does not fly through houses: something ahead makes it climb, a tower makes it turn round */
+    e.pb = 0.3; const vx = e.x - (e.ox ?? e.x), vz = e.z - (e.oz ?? e.z), v = Math.hypot(vx, vz) || 1; e.ox = e.x; e.oz = e.z; let b = 0; for (let s = 0; s <= 24; s += 8) if (E.city.solidAt(e.x + vx / v * s, e.y + 1.5, e.z + vz / v * s)) { b = s ? 1 : 2; break; }
+    if (b) { if (!(e.cl > 0) && E.city.solidAt(e.x + vx / v * 16, e.y + 24, e.z + vz / v * 16)) e.od = -e.od; e.cl = 2.2; }
+  }
+  if (e.cl > 0) { e.cl -= dt; e.y += 11 * dt; }
+  e.orb = (e.orb || Math.random() * 6) + dt * 0.35 * e.od; const rad = e.leave ? 700 : (e.police ? 30 : m ? 35 : 80) + tgt.R * (e.police ? 3.2 : 4), L = e.sl, alt = 12 + tgt.R * 2.0 + (e.police ? 7 + 0.6 * tgt.R : 0) + (L && !L.seen && L.lost > 0 ? 9 : 0);   /* SIEGE: the police keep closer and higher; a crew that has lost it climbs for a better view */
   const tx = tgt.x + Math.cos(e.orb) * rad, tz = tgt.z + Math.sin(e.orb) * rad; const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz) || 1; const sp = Math.min(e.spd, d * 0.8 + 2);
-  e.x += dx / d * sp * dt; e.z += dz / d * sp * dt; e.y = damp(e.y, E.groundY(e.x, e.z) + alt, 1, dt); e.yaw = dampAngle(e.yaw, Math.atan2(tgt.x - e.x, tgt.z - e.z), 2, dt); e.roll = Math.sin(E.t) * 0.06;
-  mr.ft -= dt; if (m && mr.act && mr.ft <= 0 && ctx.fire && MD < rad * 3 + 60) { mr.ft = 4 + Math.random() * 2; ctx.fire('missile', { x: e.x, y: e.y, z: e.z }, tgt, e); }
+  e.x += dx / d * sp * dt; e.z += dz / d * sp * dt; if (!(e.cl > 0)) e.y = damp(e.y, E.groundY(e.x, e.z) + alt, 0.8, dt); e.yaw = dampAngle(e.yaw, Math.atan2(tgt.x - e.x, tgt.z - e.z), 2, dt); e.roll = Math.sin(E.t) * 0.06;
+  mr.ft -= dt; if (m && mr.act && !e.police && mr.ft <= 0 && ctx.fire && MD < rad * 3 + 60) { mr.ft = 4 + Math.random() * 2; ctx.fire('missile', { x: e.x, y: e.y, z: e.z }, tgt, e); }
 }
 export function jet(E, e, dt, ctx) {
   e.x += Math.sin(e.yaw) * e.spd * dt; e.z += Math.cos(e.yaw) * e.spd * dt;

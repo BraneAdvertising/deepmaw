@@ -14,6 +14,11 @@ export const hazard = (R, tier = 0) => 1 - ss(0.35, 1.1, evoM(R, tier));    // 1
 // one-line stage name for HUD / music: 0 peaceful, 1 wonder, 2 unease, 3 terror, 4+ cosmic (tier >= 1)
 export const stage = (R, tier = 0) => (tier > 0 ? 3 + Math.min(tier, 6) : Math.min(3, Math.floor(evoM(R, 0) + 0.5)));
 
+// ---- SIEGE (round 32): the city's answer in clear steps, each one more than the last: 0 nothing, 1 the police close streets, 2 a helicopter keeps its eye (at night its light) on the monster,
+// 3 the army comes in a column (MIL_ON), 4 gunships, 5 jets. The city island only.
+export const SIEGE = { cordon: 2.4, eye: 3.3, gunship: 7, jets: 10 };   /* body radius R at which a step begins; the army's step is milAggro > MIL_ON (R ~5.7) */
+export const siegeStep = (R, tier = 0) => (tier > 0 ? 0 : R >= SIEGE.jets ? 5 : R >= SIEGE.gunship ? 4 : milAggro(R, 0) > MIL_ON ? 3 : R >= SIEGE.eye ? 2 : R >= SIEGE.cordon ? 1 : 0);
+
 // ---- derived distances / thresholds used by the reaction code (reactions.js) and the tests ----
 export const MIL_ON = 0.5;                                  // the military engages a monster once milAggro() exceeds this
 export const FLEE_ON = 0.12;                                // a civilian runs once its personal panic (fear * 0.75..1.25) exceeds this

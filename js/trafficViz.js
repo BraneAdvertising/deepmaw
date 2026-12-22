@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { segPoint, MODE_DEAD, MODE_WRECK } from './trafficNet.js';
 import { KINDS } from './kinds.js';
 import { PROP_FX, LO } from './model_fx.js';
+import { standing } from './siege.js'; import { powerAt, GRID } from './power.js';   /* SIEGE: cruisers standing across the road; signals without power */
 import { paintFx } from './surfaces.js'; import { nightFx } from './nightlight.js';   // ---- SURFACES ---- worn stop lines, lit by the street lamps
 
 // ---- lamp table (heading frame: f forward, s to the right, h height; sizes: w across, g height, d depth). Positions follow the baked lamps of the kind models.
@@ -104,7 +105,7 @@ export class TrafficViz {
     if (!this.lm) return;
     const H = this.heads, sg = this.tr.cfg.signals, arr = this.lm.instanceColor.array; let dirty = false;
     for (let i = 0; i < H.length; i++) {
-      const h = H[i]; const st = sg ? h.lane.sg : 2; if (st === h.st && !force) continue; h.st = st; dirty = true;
+      const h = H[i]; const st = GRID.cut && powerAt(h.lane.node.x + (h.lane.ax < h.lane.node.x ? -9 : 9), h.lane.node.z + (h.lane.az < h.lane.node.z ? -9 : 9)) < 0.3 ? 3 /* dark */ : sg ? h.lane.sg : 2; if (st === h.st && !force) continue; h.st = st; dirty = true;
       for (let k = 0; k < 3; k++) { const lit = (k === 0 && st === 0) || (k === 1 && st === 1) || (k === 2 && st === 2), C = lit ? LENS_ON[k] : LENS_OFF[k], o = (i * 3 + k) * 3; arr[o] = C[0]; arr[o + 1] = C[1]; arr[o + 2] = C[2]; }
     }
     if (dirty) this.lm.instanceColor.needsUpdate = true;
@@ -175,8 +176,8 @@ export class TrafficViz {
     const mA = this.lampM.instanceMatrix.array, cA = this.lampM.instanceColor.array, kA = this.coneM.instanceMatrix.array;
     const blinkOn = ((t * 2.7) | 0) & 1, ph = ((t * 4.6) | 0) & 1, night = mood === 'night', sunset = mood === 'sunset'; let n = 0, nk = 0;
     const k0 = Math.min(1, dt * 10);
-    for (let i = 0; i < vs.length; i++) {
-      const v = vs[i]; if (v.mode === MODE_DEAD) continue; const T = LAMP[v.key]; if (!T) continue; const e = v.e;
+    for (let i = 0, nv = vs.length, N = nv + standing.length; i < N; i++) {
+      const v = i < nv ? vs[i] : standing[i - nv]; if (v.mode === MODE_DEAD) continue; const T = LAMP[v.key]; if (!T) continue; const e = v.e;
       const ddx = e.x - cx, ddz = e.z - cz, d2 = ddx * ddx + ddz * ddz; if (d2 > r2) continue;
       if (n > LAMP_CAP - 12) break;
       const wreck = v.mode === MODE_WRECK, sc = e.s || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), rx = -cs, rz = sn, y0 = e.y + (e.oy || 0);

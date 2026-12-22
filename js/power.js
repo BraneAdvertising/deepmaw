@@ -55,7 +55,7 @@ function look(G) {
 /* the moment a block fails: a transformer in the street goes with a blue flash and a bang */
 function pop(G, b) {
   const P = G.player, night = G.world && G.world.moodKey !== 'day'; W.seq++; const a = (b.i * 5 + b.j * 3) & 3, x = b.x + (a & 1 ? 33 : -33), z = b.z + (a & 2 ? 33 : -33), y = G.ents.groundY(x, z) + 5; if (!P) return; const d = Math.hypot(P.x - x, P.z - z); if (d > 420) return;
-  if (G.fx && G.fx.sparks) G.fx.sparks(x, y, z, 2.2, 9, 0x9fd0ff); if (night) lightPulse(x, y, z, 46, 0x8fc4ff, 0.7, 0.5); if (d < 260 && G.t - (W.snd || -9) > 0.9) { W.snd = G.t; G.sfx('zap', x, z, 0.55); }
+  if (G.fx && G.fx.sparks) G.fx.sparks(x, y, z, 2.2, 9, 0x9fd0ff); if (night) lightPulse(x, y, z, 46, 0x8fc4ff, 0.7, 0.5); if (d < 260 && G.t - (W.snd || -9) > 0.9) { W.snd = G.t; G.sfx('brown', x, z, 0.6); }
 }
 function level(b, soft) {
   if (soft) return Math.max(0, 1 - b.t / 1.9); const F = FLICK; let k = 0; while (k + 2 < F.length && F[k + 2] <= b.t) k += 2; if (k + 2 >= F.length) return 0;
