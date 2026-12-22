@@ -9,7 +9,7 @@ const synced = (G) => !!(G.net || G.coop);   /* two PCs run the same clock: no s
 export function hitStop(G, k, fin, a, v) {
   if (!(a && a.isPlayer) && !(v && v.isPlayer)) return false; const F = G.hud && G.hud.feel; if (synced(G) || (G.scale && G.scale.cin) || (G.cine && G.cine.active) || (F && F.reduced) || G.slowT > 0) return false;
   if (G.elapsed - (G._hsT ?? -99) < HS.gap && G.elapsed >= (G._hsT ?? 0)) return false; G._hsT = G.elapsed; k = clamp(k, 0, 1); hitStats.n++; const h = G._hs || (G._hs = { on: false, t: 0, a: 0, b: 0, w: 0 }); h.on = true; h.t = 0; h.a = lerp(HS.min, HS.max, k); h.b = fin ? lerp(HS.slowMin, HS.slowMax, k) : 0; h.w = performance.now();
-  if (F && F.kx !== undefined) { F.kx = Math.max(-0.09, F.kx - (fin ? 0.055 : 0.03) * (0.5 + 0.5 * k)); F.kickMul = 1 + F.kx; }   /* the camera punches in and springs back (js/feel.js kick spring) */
+  if (F && F.kx !== undefined) { F.kx = Math.max(-0.09, Math.min(0, F.kx) - (fin ? 0.055 : 0.03) * (0.5 + 0.5 * k)); F.kickMul = 1 + F.kx; }   /* the camera punches in and springs back (js/feel.js kick spring) */
   return true;
 }
 /** Game.step: factor on this step's dt. rdt: the step's own length. It always runs out: by the steps, and by the wall clock */

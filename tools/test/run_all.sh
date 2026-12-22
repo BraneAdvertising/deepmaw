@@ -10,6 +10,7 @@ one() { local name=$1 port=$2; shift 2; if H_PORT=$port timeout ${T:-480} "$@" >
 run() { local name=$1; n=$((n+1)); if [ "$JOBS" -gt 1 ]; then if [ "$name" = audio_stress ]; then late=1; return; fi; while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; T=900 one "$name" $((H_PORT+n)) "${@:2}" & else one "$name" $H_PORT "${@:2}"; fi; }
 run smoke   node smoke.js
 run combat  node combat.js
+run melee   node melee.js
 run destruction node destruction.js
 run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js

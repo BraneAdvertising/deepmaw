@@ -386,7 +386,7 @@ export class Monster {
     const top = this.y + 2.3 * R, bot = this.y - 0.6 * sk; let budget = 40 + Math.floor(R * 2);
     const self = this; const cx = this.x, cz = this.z;
     ents.query(cx, cz, qr, (e) => {
-      if (budget <= 0 || !e.alive || e.abs) return;
+      if (budget <= 0 || !e.alive || e.abs || (e.torn && G.t - e.born < 1.3)) return;   /* MELEE: a piece just bitten off is seen to fall first */
       const dx = e.x - cx, dz = e.z - cz, d = Math.hypot(dx, dz); const rr = reach + Math.min(e.r * 0.5, maxS * 0.3);
       if (d > rr) return;
       const fly = e.k.ai === 'heli' || e.k.ai === 'jet'; const topLim = fly ? this.y + 3.4 * R + 4 : top;

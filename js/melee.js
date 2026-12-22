@@ -63,7 +63,7 @@ function start(m, v) {
   const h = v.melV, held = h && h.on && h.v === v && !h.quick; e.quick = held || G.t < (v.melGuard || 0) || v.air || v.dashT > 0 || v.whirlT > 0 || v.invuln > 0; if (v.stompState) e.quick = true;
   const dx = v.x - m.x, dz = v.z - m.z, d = Math.hypot(dx, dz) || 1; e.fx = dx / d; e.fz = dz / d; e.site = c ? pickSite(c, m.mouthPos, m.R, v.R, m.y, e.fx, e.fz, v.downed > 0, 0.35 * Math.random()) : -1;
   site(e, _t, _n); const D = Math.max(0, _t.distanceTo(m.mouthPos) - 0.05 * m.R), b = big(m); e.sx = m.x; e.sz = m.z; e.y0 = m.yaw;
-  e.T0 = clamp(D / (m.R * (9 - 3.5 * b)), 0.09, 0.34); e.T1 = e.quick ? 0.2 : lerp(MEL.hold[0], MEL.hold[1], b) * (S.n > 1 ? 1.05 : 1); e.T2 = MEL.rec * (0.8 + 0.5 * b); e.arr = G.t + e.T0;
+  e.T0 = clamp(D / (m.R * (9 - 3.5 * b)), 0.09, 0.34) + clamp(0.03 * (D / m.R - 4), 0, 0.2);   /* a small one darts in between the legs */ e.T1 = e.quick ? 0.2 : lerp(MEL.hold[0], MEL.hold[1], b) * (S.n > 1 ? 1.05 : 1); e.T2 = MEL.rec * (0.8 + 0.5 * b); e.arr = G.t + e.T0;
   /* the approach: between the straight line and the skin's own normal, so that the jaws close on the flank, not across it */
   const nh = Math.hypot(_n.x, _n.z); let ax = _t.x - m.x, az = _t.z - m.z, al = Math.hypot(ax, az) || 1; ax /= al; az /= al; if (nh > 0.2) { const k = 0.45 * nh; ax += -_n.x / nh * k; az += -_n.z / nh * k; al = Math.hypot(ax, az) || 1; ax /= al; az /= al; } e.fx = ax; e.fz = az;
 }
@@ -126,7 +126,7 @@ function broke(G, m, v, e) {
 function recoil(m, e) { const v = e.v; if (v && v.melV === e) { v.melV = null; v.melK = 1; v.melSoft = m.game.t; if (e.ph === HOLD && !e.quick) v.melGuard = m.game.t + MEL.guard; if (m.game.t - (v._bq ?? -9) < 0.7 && !v.isRemote) { v._bq = -9; v.in.bite = true; } } e.ph = RECOIL; e.t = 0; e.pull = 0; m.melSoft = m.game.t; site(e, _t, _n); e.hx = _t.x - m.x; e.hy = _t.y - m.y; e.hz = _t.z - m.z; }
 /** slide the attacker to where its mouth meets the point without stretching: k 0..1 of the way there */
 function stance(G, m, e, dt, k) {
-  site(e, _t, _n); const mz = Math.max(0.45, (m.model.mouth ? m.model.mouth.z : 0.93)) * m.R, tx = _t.x - e.fx * mz, tz = _t.z - e.fz * mz, yw = Math.atan2(e.fx, e.fz), r = 1 - Math.exp(-dt * (6 + 26 * k)); m.yaw += angDiff(m.yaw, yw) * r; if (m.isRemote) return; move(G, m, (tx - m.x) * r, (tz - m.z) * r, 9 * m.R * dt);
+  site(e, _t, _n); const mz = Math.max(0.45, (m.model.mouth ? m.model.mouth.z : 0.93)) * m.R, tx = _t.x - e.fx * mz, tz = _t.z - e.fz * mz, yw = Math.atan2(e.fx, e.fz), r = 1 - Math.exp(-dt * (6 + 26 * k)); m.yaw += angDiff(m.yaw, yw) * r; if (m.isRemote) return; const dx = tx - m.x, dz = tz - m.z, D = Math.hypot(dx, dz), left = e.ph === REACH ? Math.max(dt, e.T0 - e.t) : 0.1; if (e.ph === REACH && D > 3 * m.R * left / 0.34) { const f = Math.min(1, dt / left); move(G, m, dx * f, dz * f, 60 * m.R * dt); } else move(G, m, dx * r, dz * r, 9 * m.R * dt);
 }
 function move(G, m, dx, dz, mx) {
   const d = Math.hypot(dx, dz); if (d > mx) { dx *= mx / d; dz *= mx / d; } _p.x = m.x + dx; _p.z = m.z + dz; if (m.R < CELL_EAT_R) G.city.collide(_p, 0.5 * m.R, m.y + 0.35, m.y + Math.min(2.3 * m.R, FH * 0.92)); m.x = _p.x; m.z = _p.z; m.vx *= 0.8; m.vz *= 0.8;
@@ -134,7 +134,7 @@ function move(G, m, dx, dz, mx) {
 /** one chomp long the two are tied together: the lighter one is dragged */
 function tether(G, m, v, e, dt) {
   site(e, _t, _n); const mz = Math.max(0.45, (m.model.mouth ? m.model.mouth.z : 0.93)) * m.R, k = 1 - Math.exp(-14 * dt), wr = Math.sin(e.t * TAU * 1.6) * e.pull * 0.1 * Math.min(m.R, v.R) * e.side, tx = _t.x - e.fx * mz + e.fz * wr, tz = _t.z - e.fz * mz - e.fx * wr, ex = (tx - m.x) * k, ez = (tz - m.z) * k, wa = clamp(v.mass / (v.mass + m.mass), 0.08, 1);
-  if (!m.isRemote) move(G, m, ex * wa, ez * wa, 6 * m.R * dt); if (!v.isRemote && !(v.air)) move(G, v, -ex * (1 - wa) * 0.8, -ez * (1 - wa) * 0.8, 4 * v.R * dt);
+  if (!m.isRemote) move(G, m, ex * wa, ez * wa, Math.max(6 * m.R, 2.5 * v.R) * dt); if (!v.isRemote && !(v.air)) move(G, v, -ex * (1 - wa) * 0.8, -ez * (1 - wa) * 0.8, 4 * v.R * dt);
   const pl = 0.5 * e.pull * m.R * dt * Math.min(1, e.q); if (!v.isRemote) { v.x -= e.fx * pl; v.z -= e.fz * pl; } if (!m.isRemote) { m.x -= e.fx * pl; m.z -= e.fz * pl; m.yaw += angDiff(m.yaw, Math.atan2(e.fx, e.fz)) * k; }
 }
 function contact(G, m, e) {
@@ -146,7 +146,7 @@ function contact(G, m, e) {
   v.hit = Math.max(v.hit, clamp(0.25 + 0.6 * e.q, 0.2, 0.9)); G.sfx(e.fin ? 'chomp' : 'bite', _t.x, _t.z, clamp(0.6 + 0.4 * e.q, 0.4, 1), m.R); if (v.palKey === 'ferrox' || m.palKey === 'ferrox') G.sfx('clunk', _t.x, _t.z, 0.8, m.R); else G.sfx('bones', _t.x, _t.z, 0.6, m.R); if (m.palKey === 'ferrox') G.sfx('servo', m.x, m.z, 0.8, m.R);
   if (G.fx.hitStar) G.fx.hitStar(_t.x, _t.y, _t.z, Math.min(m.R, 1.2 * v.R) * 0.55, m.palKey === 'ferrox' ? 0xffe0a0 : 0xffe8d0, _n.x * 0.3, _n.z * 0.3); if (GORE.on) blood(G, v, _t, _n, 0.35 * Math.min(1, e.q), 4);
   if (m.isPlayer || v.isPlayer) { G.fx.addShake(0.12 + 0.28 * Math.min(1, v.isPlayer ? e.q : 1 / e.q)); const f = G.hud && G.hud.feel; if (f) { if (f.kick) f.kick(0.015 + 0.02 * Math.min(1, e.q)); if (f.haptic) f.haptic(18); } }
-  if (!e.quick && e.q < 1.6 && Math.random() < 0.75) { v.swipeT = 0.5; v.swipeSide = e.vs; }   /* it paws at the biter */
+  const sr = kzOf(v) && e.site >= 0 ? sitesOf(kzOf(v)).reg[e.site] : 0; if (!e.quick && e.q < 1.6 && sr !== REG.arm && sr !== REG.hand && Math.random() < 0.75) { v.swipeT = 0.5; v.swipeSide = e.vs; }   /* it paws at the biter */
 }
 /** ichor in the victim's own colour; a machine leaks coolant and sparks */
 export function blood(G, v, p, n, k, cnt) { const R = v.R * clamp(k, 0.12, 1.1), col = v.pal.glowHex; if (v.palKey === 'ferrox') { G.fx.sparks(p.x, p.y, p.z, Math.min(3, 0.4 * R), cnt, 0xffc060); if (G.fx.ichor) G.fx.ichor(p.x, p.y, p.z, 0.7 * R, 0x7fe8ff, n.x, n.z, Math.max(2, cnt >> 1)); } else if (G.fx.ichor) G.fx.ichor(p.x, p.y, p.z, R, col, n.x * 0.8, n.z * 0.8, cnt); }
@@ -182,7 +182,7 @@ function contactPose(m, e) {
     if (e.ph === REACH) { const s = (1 - e.w) * 0.25 * R; _t.addScaledVector(_n, s); }
   }
   const sway = e.ph === HOLD ? Math.sin(e.t * TAU * S.f * (e.quick ? 1.5 : 1)) * e.pull * e.side : 0;
-  _o.R = R; _o.k = e.ph === HOLD ? S.sink * smoothstep(0, 0.2, u) * clamp(1.3 - 0.5 * (e.q < 1 ? 1 - e.q : 0), 0.3, 1.3) : 0.1; _o.max = 1.9; _o.wet = !!(m.swim && (m.swim.on || m.swim.lunging)); _o.quad = !!QUAD[m.palKey]; _o.roll = S.roll * sway; _o.hands = false;
+  _o.R = R; _o.k = e.ph === HOLD ? S.sink * smoothstep(0, 0.2, u) * clamp(1.3 - 0.5 * (e.q < 1 ? 1 - e.q : 0), 0.3, 1.3) : 0.1; _o.max = Math.max(1.9, 0.5 * v.R / R); _o.wet = !!(m.swim && (m.swim.on || m.swim.lunging)); _o.quad = !!QUAD[m.palKey]; _o.roll = S.roll * sway; _o.hands = false;
   if (sway) { _c.set(e.fz, 0, -e.fx); _d.addScaledVector(_c, S.side * 2.2 * sway).normalize(); }
   const wet = _o.wet; e.gap = aimMouth(c, _t, _d, e.w, _o); if (e.ph === HOLD) { melStats.lastGap = e.gap / Math.min(R, v.R); if (e.t > 0.02 && melStats.lastGap > melStats.maxGap) melStats.maxGap = melStats.lastGap; }
   if (!e.miss && (e.ph !== RECOIL)) arms(m, c, e, _t, _d, wet);

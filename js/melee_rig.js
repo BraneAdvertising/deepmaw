@@ -49,7 +49,7 @@ export function pickSite(c, mp, Ra, Rv, ya, fx, fz, down, jit = 0) {
     const dx = W.x[i] - mp.x, dy = W.y[i] - mp.y, dz = W.z[i] - mp.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6, g = S.reg[i];
     const nh = Math.hypot(W.nx[i], W.nz[i]) + 1e-6, ds = Math.hypot(dx, dz) + 1e-6, face = -(W.nx[i] * (0.5 * fx + 0.5 * dx / ds) + W.nz[i] * (0.5 * fz + 0.5 * dz / ds));   /* 1: looks straight at the attacker */
     let s = d / Ra + 0.9 * (1 - face) + (down ? 0 : 0.5 * Math.max(0, -W.ny[i])) + jit * (((i * 7919) % 101) / 101); if (face < 0.05 && !(down && W.ny[i] > 0.3)) s += 1.2;
-    if (g === 0) s += 1.3; else if (g === 4) s += q < 0.7 ? 0 : 0.9; else if (g === 6) s += q < 0.55 ? 0.1 : 1; else if (g === 5) s += q < 0.7 ? -0.35 : 0.25; else if (g === 7) s += q < 0.7 ? -0.2 : 0.2; else if (g === 3) s -= 0.1; else if (g === 1) s -= 0.15;
+    if (g === 0) s += 1.3; else if (g === 4) s += q < 0.7 ? 0.5 : 0.9; else if (g === 6) s += q < 0.55 ? 0.1 : 1; else if (g === 5) s += q < 0.7 ? -0.35 : 0.25; else if (g === 7) s += q < 0.7 ? -0.2 : 0.2; else if (g === 3) s -= 0.1; else if (g === 1) s -= 0.15;
     if (W.y[i] > topOk) s += 2.2 * (W.y[i] - topOk) / Ra; if (W.y[i] < ya + 0.12 * Ra) s += 0.5; if (s >= bs) continue;
     /* is another part of the body in the way? */
     let bl = 0; if (d > 0.35 * Ra) for (let j = 0; j < S.n; j++) { if (j === i) continue; const ex = W.x[j] - mp.x, ey = W.y[j] - mp.y, ez = W.z[j] - mp.z, t = (ex * dx + ey * dy + ez * dz) / d; if (t < 0.1 * Ra || t > d - 0.3 * Math.max(Ra, 0.5 * Rv)) continue; if (ex * ex + ey * ey + ez * ez - t * t < clr * clr) bl++; }
