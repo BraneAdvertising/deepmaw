@@ -73,7 +73,7 @@ async function launch() {
     await page.goto(url+'?film');
     await page.waitForFunction(()=>window.inspectModel);
     const frame=async params=>Buffer.from(await page.evaluate(p=>inspectModel.frame(...p),params),'base64');
-    assert.equal(await page.locator('#views button').count(),5);
+    assert.equal(await page.locator('#views button').count(),6);
     for(const [id,t] of [[0,0],[3,.67],[5,2.7]]){
       const png=await frame([id,t,-1.33,.19,1,4]);
       fs.writeFileSync(path.join(output,'Tail-'+stats.clips[id]+'.png'),png);
@@ -103,6 +103,21 @@ async function launch() {
     }
     assert.equal(n,movie?498:6);
     if(movie){
+      const walk=path.join(output,'walk-frames');
+      fs.mkdirSync(walk,{recursive:true});
+      let step=0;
+      // Hold the camera still for two strides per angle so the footfalls read clearly.
+      for(const [yaw,tilt,scale,focus] of [
+        [-1.44,.13,1.02,0],[-Math.PI/2,.045,2.06,5],
+        [-2.75,.15,1.78,5],[1.09,.18,1.03,0]
+      ]){
+        for(let i=0;i<60;i++){
+          const png=await frame([1,(i%30)/30,yaw,tilt,scale,focus]);
+          fs.writeFileSync(path.join(walk,String(step++).padStart(4,'0')+'.png'),png);
+        }
+      }
+      assert.equal(step,240);
+      console.log('PASS walk review,',step,'frames');
       const tail=path.join(output,'tail-frames');
       fs.mkdirSync(tail,{recursive:true});
       let k=0;
@@ -120,7 +135,7 @@ async function launch() {
       console.log('PASS tail close-up,',k,'frames');
     }
     assert.deepEqual(issues,[]);
-    console.log('PASS two layouts, five views, six clips, offline,',n,'frames, errors',issues);
+    console.log('PASS two layouts, six views, six clips, offline,',n,'frames, errors',issues);
   } finally { await browser.close() }
 }
 launch().catch(e=>{console.error(e);process.exitCode=1});

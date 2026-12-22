@@ -16,7 +16,7 @@ small{color:#a0b6bf}body.film header,body.film footer{display:none}
 @media(max-width:680px){header,footer{padding:10px 12px;gap:8px}button,select{font-size:13px;padding:7px 8px}nav,.bar{gap:5px}small{font-size:10px}h1{font-size:18px}#play{min-width:55px}}
 </style>
 <header><h1><span>ABYSSAL</span>Hatchling</h1>
-<nav id="views" aria-label="Camera"><button>Studio</button><button>Face</button><button>Profile</button><button>Chase</button><button>Tail</button></nav></header>
+<nav id="views" aria-label="Camera"><button>Studio</button><button>Face</button><button>Profile</button><button>Chase</button><button>Tail</button><button>Hind legs</button></nav></header>
 <main><canvas aria-label="Interactive 3D model"></canvas></main>
 <footer><nav id="moves" aria-label="Animation"></nav>
 <div class="bar"><button id="play">Pause</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Playback position"><output></output>
@@ -123,7 +123,7 @@ function select(id){
 }
 function setView(id){
   view=id;
-  [angle,pitch,zoom]=[[-1,.13,1],[-.92,.08,2.04],[-Math.PI/2,.1,1],[Math.PI-.18,.44,1.05],[-1.33,.19,1]][id];
+  [angle,pitch,zoom]=[[-1,.13,1],[-.92,.08,2.04],[-Math.PI/2,.1,1],[Math.PI-.18,.44,1.05],[-1.33,.19,1],[-1.83,.1,1.92]][id];
   [...$('#views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===id));
 }
 function draw(){
@@ -137,6 +137,7 @@ function draw(){
   const target=new T.Vector3(0,charge||index===4?1.53:swim?.95:1.12,-.76);
   if(view===1)target.lerpVectors(bones.head.getWorldPosition(new T.Vector3()), bones.anchor_mouth.getWorldPosition(new T.Vector3()),.44);
   if(view===3)target.set(0,.93,-.43);
+  if(view===5)target.set(0,.8,-1.32);
   const dir=new T.Vector3(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch));
   cam.up.set(0,1,0);
   if(view===4){

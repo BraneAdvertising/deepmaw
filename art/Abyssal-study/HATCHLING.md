@@ -1,6 +1,6 @@
 # Abyssal hatchling
 
-[Open the offline turntable](local/hatchling/final/Delivery/index.html) · [Watch the motion reel](local/hatchling/final/Delivery/Hatchling.mp4) · [Inspect the head](local/hatchling/final/Delivery/Head.png)
+[Open the offline turntable](local/hatchling/final/Delivery/index.html) · [Inspect the walk](local/hatchling/final/Delivery/Walk.mp4) · [Watch the motion reel](local/hatchling/final/Delivery/Hatchling.mp4) · [Inspect the head](local/hatchling/final/Delivery/Head.png)
 
 The standalone [browser model](../../kaiju/abyssal/hatchling.glb) includes a skin, textures and six actions. The [editable scene](local/hatchling/final/Delivery/Hatchling.blend), [Unity package](local/hatchling/final/Delivery/Hatchling.unitypackage), [FBX](local/hatchling/final/Delivery/Hatchling.fbx) and review media are local on the art Mac. The current beta continues to use the adult at every size.
 
@@ -16,16 +16,18 @@ Five pairs of scale edges on each side of the tail part to expose a recessed cya
 
 Open `index.html` directly. Choose a motion and camera, drag to orbit or scroll to zoom. Use Space to pause and the arrow keys to inspect individual frames. The Face camera follows the skull and muzzle. Use Tail to follow the last three tail joints through a swim or charge. The cyan beam is drawn by the viewer. The animation files contain the body motion and an `anchor_mouth` attachment for effects.
 
+Select **Walk** and **Hind legs** to inspect the knees and paws. Each hind paw lands before the front paw on the same side. The hips and shoulders turn in opposite directions. The clip stays in place, so move the character forward by 1.22 model units per cycle to keep the paws planted during travel.
+
 | Clip | Duration | Use |
 | --- | ---: | --- |
 | Idle | 3 s | Loop with breathing and a cautious glance |
-| Walk | 1 s | In-place loop for 1.731 model units of forward travel per cycle |
+| Walk | 1 s | In-place loop for 1.22 model units of forward travel per cycle |
 | Bite | 1 s | Open, snap and recover |
 | Swim | 1.5 s | In-place loop with a lateral wave and alternating strokes |
 | Roar | 2.5 s | Crouch, raise the head, hold and settle |
 | AtomicBreath | 6.1 s | Charge through 3 s, fire until 4.15 s, then reset the stance |
 
-The browser export faces +Z with +Y up. Use the named clips with a Three.js AnimationMixer. The 30 joint names and parents come from the playable adult. The bind positions and jaw opening are fitted to this smaller head and stance. The motion sampler uses the game's leg solver and charge sequence. Swimming is authored separately. For a future live growth swap, account for this rest gape, the new crest and the mouth anchor. The adult's LOD groups, packed scale channels and charge shader are specific to that asset. This GLB has a single resolution and standard PBR materials.
+The browser export faces +Z with +Y up. Use the named clips with a Three.js AnimationMixer. The 30 joint names and parents come from the playable adult. The bind positions and jaw opening are fitted to this smaller head and stance. The motion sampler uses the game’s charge sequence. Walk and Swim have their own leg motion fitted to the hatchling. For a future live growth swap, account for this rest gape, the new crest and the mouth anchor. The adult's LOD groups, packed scale channels and charge shader are specific to that asset. This GLB has a single resolution and standard PBR materials.
 
 Import `Hatchling.unitypackage` into a Unity 6000.7 project with URP. Place `Assets/AbyssalHatchling/Hatchling.prefab` in the scene. Its Generic Animator defaults to Idle. Use `animator.CrossFadeInFixedTime("Swim", 0.15f)` or another clip name to change motion. The standalone FBX uses the adjacent Albedo, Normal and Iris PNGs. The package includes the configured materials, controller and prefab.
 
@@ -68,6 +70,7 @@ studio_run "$A/Hatchling.blend" --python "$H/portrait.py" -- "$A" 1920 24 Idle-Q
 node "$H/player.cjs" "$A"
 node tools/test/hatchling.cjs "$A" --movie
 ffmpeg -loglevel error -framerate 30 -i "$W/checks/frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Hatchling.mp4"
+ffmpeg -loglevel error -framerate 30 -i "$W/checks/walk-frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Walk.mp4"
 ffmpeg -loglevel error -framerate 30 -i "$W/checks/tail-frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Tail.mp4"
 ```
 

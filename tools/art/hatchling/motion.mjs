@@ -32,7 +32,56 @@ const fps = 30;
 const ease = x=>(x=T.MathUtils.clamp(x,0,1), x*x*(3-2*x));
 const pulse = (t,a,b,c,d)=>ease((t-a)/(b-a))*ease((d-t)/(d-c));
 const tau = 2*Math.PI;
-const stride = 1.44/(1-.84/5);
+const adultStride = 1.44/(1-.84/5);
+const stride = 1.22;
+
+// A four-beat walk for the hatchling's short legs. Move each girdle over
+// its support paw, letting the shoulders counter the pelvis under the head.
+function walk(bones, cycle) {
+  const beat = cycle*tau, shoulders = beat+tau*.15;
+  const {hips,chest} = bones;
+  hips.position.x = -.058*Math.sin(beat-.4);
+  hips.position.y = skeleton.hips.world[1]-.034-.019*Math.cos(2*beat-.85);
+  hips.rotation.y = .076*Math.cos(beat-.24);
+  chest.rotation.y = -hips.rotation.y-.055*Math.cos(shoulders-.24);
+  bones.neck.rotation.y = .038*Math.cos(shoulders-.24);
+  hips.updateMatrixWorld(true);
+
+  // Set targets in the unrotated travel frame. Keep the sole stationary
+  // through stance and swing it out past the body with a little toe roll.
+  for (const [side,sign] of [['R',-1],['L',1]]) {
+    for (const front of [false,true]) {
+      const keys = front ? ['arm','elbow','hand'] : ['thigh','shin','foot'];
+      const [upper,lower,paw] = keys.map(k=>bones[k+'_'+side]);
+      const stance = .6, t = (cycle+(front ? .65 : 0)+(sign>0 ? .5 : 0))%1;
+      const u = Math.max(0,(t-stance)/(1-stance));
+      const lift = Math.sin(Math.PI*u)**2;
+      const goal = new T.Vector3(...skeleton[paw.name].world);
+      goal.z += stride*(stance/2-t+ease(u))+(front ? -.046 : .065);
+      goal.y += lift*(front ? .125 : .112);
+      goal.x += sign*lift*(front ? .042 : .058);
+
+      // Rotate the fixed-length chain out to the paw's lane, then solve
+      // the two segments in that plane. A clamped reach would slide the paw.
+      const delta = goal.sub(new T.Vector3().setFromMatrixPosition(upper.matrixWorld));
+      const a = lower.position, b = paw.position, width = a.x+b.x;
+      const drop = Math.sqrt(delta.y**2+delta.x**2-width**2);
+      const spread = Math.atan2(delta.x,-delta.y)-Math.atan2(width,drop);
+      const line = Math.atan2(delta.z,drop), d = Math.hypot(delta.z,drop);
+      const l = Math.hypot(a.y,a.z), r = Math.hypot(b.y,b.z);
+      assert(d<l+r && d>Math.abs(l-r), 'unreachable '+paw.name+' at '+cycle);
+      const bend = front ? -1 : 1;
+      const top = Math.atan2(a.z,-a.y)-line-bend*Math.acos((d*d+l*l-r*r)/(2*d*l));
+      const bottom = Math.atan2(b.z,-b.y)-line+bend*Math.acos((d*d+r*r-l*l)/(2*d*r));
+      upper.rotation.set(top,0,spread,'ZXY');
+      lower.rotation.x = bottom-top;
+      paw.quaternion.copy(upper.quaternion).multiply(lower.quaternion).invert();
+      paw.rotateX(.17*lift*Math.sin(tau*u));
+      upper.quaternion.premultiply(upper.parent.getWorldQuaternion(new T.Quaternion()).invert());
+    }
+  }
+}
+
 const clips = {};
 for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, Roar:75, AtomicBreath:183})) {
   const scene = new T.Group(), bones = {};
@@ -55,7 +104,8 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
   for (let f = -fps*4; f <= frames*2; f++) {
     const t = f/(fps*2), phase = tau*f/(frames*2);
     const state = {t, eat:0,breath:0,roar:0,crouch:0,look:0,turn:0,air:0,down:0};
-    if(name==='Walk') { mon.z=t*stride; state.t=0; }
+    // Drive the adult head and tail through one full beat per second.
+    if(name==='Walk') { mon.z=t*adultStride; state.t=0; }
     if(name==='Idle') state.look=.22*Math.sin(phase);
     if(name==='Bite') state.eat=pulse(t,.04,.32,.4,.55);
     if(name==='Roar') {
@@ -67,6 +117,7 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
       mon.nukeFire=t>=3 && t<4.15 ? 4.15-t : 0;
     }
     rig.pose(mon,state,1/(fps*2),0);
+    if(fit && name==='Walk' && f>=0) walk(bones,t);
     // The new jaws are parted in bind pose. The adult starts with a wider gape.
     bones.jaw.rotation.x = .77*(bones.jaw.rotation.x+.21);
     if(name==='Bite') bones.jaw.rotation.x -= .139*pulse(t,.47,.55,.615,.83);

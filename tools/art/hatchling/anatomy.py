@@ -615,11 +615,11 @@ bones = dict(
 )
 for side, s in [("R", -1), ("L", 1)]:
     for name, (x, y, z) in dict(
-        arm=(0.25, 0.583, 1.229),
-        elbow=(0.133, 0.827, 0.764),
+        arm=(0.344, 0.583, 1.229),
+        elbow=(0.216, 0.827, 0.764),
         hand=(0.698, 0.959, 0.29),
-        thigh=(-1.116, 0.443, 1.116),
-        shin=(-0.99, 0.602, 0.752),
+        thigh=(-1.23, 0.443, 1.116),
+        shin=(-1.105, 0.602, 0.752),
         foot=(-1.677, 0.735, 0.253),
     ).items():
         bones[name + "_" + side] = (x, s * y, z)
@@ -651,8 +651,40 @@ def assign(ob, W):
                 groups[k].add([vi], float(w), "REPLACE")
 
 
+def relax_folds(mesh, p, a, b, degree):
+    # The projected quads double back inside the hip and shoulder creases.
+    # Relax only those pockets before binding, leaving the outer scales fixed.
+    x, y, z = p.T
+    d = abs(y)
+
+    def pocket(cx, cy, cz, radius):
+        r2 = (x - cx) ** 2 + (d - cy) ** 2 + (z - cz) ** 2
+        return smooth(r2 / radius**2, 1, 0.26)
+
+    hip = pocket(-1.29, 0.33, 1.23, 0.21)
+    under = np.maximum.reduce(
+        [
+            pocket(0.12, 0.60, 0.90, 0.24),
+            pocket(-0.77, 0.37, 0.85, 0.20),
+            pocket(-1.00, 0.30, 0.74, 0.16),
+        ]
+    )
+    for i in range(90):
+        # The dense knot above the hip needs more passes than the broad folds.
+        amount = 0.64 * (np.maximum(under, hip) if i < 5 else hip)
+        for col in p.T:
+            col += amount * (np.bincount(a, col[b]) / degree - col)
+    mesh.vertices.foreach_set("co", p.astype("f").ravel())
+    mesh.update()
+
+
 def skin(obj):
     p = np.array([v.co for v in obj.data.vertices])
+    if obj == body:
+        edges = np.array([e.vertices[:] for e in obj.data.edges])
+        a, b = np.concatenate((edges, edges[:, ::-1])).T
+        degree = np.maximum(1, np.bincount(a))
+        relax_folds(obj.data, p, a, b, degree)
     x, y, z = p.T
     d = abs(y)
     chain = [(f"tail_{i}", tx) for i, tx in reversed(list(enumerate(tailx)))]
@@ -681,9 +713,6 @@ def skin(obj):
     rear[(z < 0.406) & (x < -0.65)] = 1
     # Smooth across the skin's edge graph, avoiding transfer through empty armpits.
     if obj == body:
-        edges = np.array([e.vertices[:] for e in obj.data.edges])
-        a, b = np.concatenate((edges, edges[:, ::-1])).T
-        degree = np.maximum(1, np.bincount(a))
         release = 0.95 * smooth(z, 0.334, 0.677) * smooth(z, 1.499, 1.117)
         for target in (fore, rear):
             base = target.copy()
@@ -696,12 +725,18 @@ def skin(obj):
         for k, (key, t) in enumerate(chain)
     }
     for side, s in [("R", -1), ("L", 1)]:
-        for mask, keys, knee, ankle in [
-            (fore, ["arm", "elbow", "hand"], 0.756, 0.283),
-            (rear, ["thigh", "shin", "foot"], 0.744, 0.259),
+        for mask, keys, slope in [
+            (fore, ["arm", "elbow", "hand"], -0.46),
+            (rear, ["thigh", "shin", "foot"], 0.76),
         ]:
-            upper = smooth(z, knee - 0.176, knee + 0.176)
-            paw = smooth(z, ankle + 0.156, ankle - 0.053)
+            # Follow the crease through the pivot. A horizontal blend reaches
+            # down the swept calf and pulls it into the thigh during flexion.
+            pivot, _, height = bones[keys[1] + "_" + side]
+            crease = z - height + slope * (x - pivot)
+            upper = smooth(crease, -0.29, 0.29)
+            ankle = bones[keys[2] + "_" + side][2]
+            paw = smooth(z, ankle + 0.171, ankle - 0.061)
+            upper *= 1 - paw
             for key, w in zip(keys, [upper, 1 - upper - paw, paw]):
                 W[key + "_" + side] = w * mask * (y * s > 0)
     assign(obj, W)

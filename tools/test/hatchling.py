@@ -127,6 +127,56 @@ feet = {
     for suffix, sign in [("L", 1), ("R", -1)]
 }
 assert min(m.sum() for m in feet.values()) > 20
+
+# Track the same rings of skin as they move. The two principal spans of each
+# cross section ignore rigid motion but catch pinching even at fixed bone length.
+x, y, z = p.T
+sections = {}
+for side, sign in [("L", 1), ("R", -1)]:
+    for center in (1.425, 1.525):
+        sections[f"calf_{side}_{center}"] = (
+            (x * sign > 0.4)
+            & (z > 0.4)
+            & (z < 0.99)
+            & (abs(y - center - 0.49 * (z - 0.69)) < 0.035)
+        )
+    sections["forearm_" + side] = (
+        (x * sign > 0.578)
+        & (z > 0.4)
+        & (z < 0.85)
+        & (abs(y + 0.46 + 0.72 * (z - 0.625)) < 0.035)
+    )
+assert all(m.sum() >= 30 for m in sections.values())
+
+
+def spans(vertices):
+    result = []
+    for mask in sections.values():
+        ring = vertices[mask]
+        result.append(np.linalg.svd(ring - ring.mean(0), compute_uv=False)[:2])
+    return np.array(result)
+
+
+rest_spans = spans(p)
+leg_faces = [
+    f.vertices[:]
+    for f in skin.data.polygons
+    if abs(f.center.x) > 0.15 and -0.715 < f.center.y < 2 and f.center.z < 1.43
+]
+neighbors = list(map(set, leg_faces))
+
+
+def check_legs(vertices):
+    surface = BVHTree.FromPolygons(vertices, leg_faces)
+    for i, j in surface.overlap(surface):
+        assert not neighbors[i].isdisjoint(neighbors[j]), (
+            sc.frame_current,
+            "intersecting leg faces",
+            i,
+            j,
+        )
+
+
 stats = {}
 for name, frames in record["clips"].items():
     rig.animation_data.action = bpy.data.actions[name]
@@ -135,12 +185,16 @@ for name, frames in record["clips"].items():
     depths = []
     ground = []
     tracks = []
+    widths = []
     gape = []
     errors = []
     for f, sample in enumerate(frames):
         sc.frame_set(f)
         graph = bpy.context.evaluated_depsgraph_get()
         evaluated = coords(skin.evaluated_get(graph))
+        if name == "Walk":
+            widths.append(spans(evaluated) / rest_spans)
+            check_legs(evaluated)
         assert np.isfinite(evaluated).all()
         depths.append(check_vents(graph, evaluated))
         if f == 0:
@@ -197,6 +251,11 @@ for name, frames in record["clips"].items():
         results["maxSlidePerFrame"] = float(
             np.linalg.norm(steps[planted], axis=1).max()
         )
+        results["minPlanted"] = int((dy < 0.001).sum(axis=1).min())
+        results["spanRatios"] = {
+            key: [round(float(r.min()), 4), round(float(r.max()), 4)]
+            for key, r in zip(sections, np.array(widths).transpose(1, 0, 2))
+        }
     stats[name] = results
     print(name, results, flush=True)
 (out / "deformation.json").write_text(json.dumps(stats, indent=2))
@@ -210,7 +269,12 @@ for name, results in stats.items():
     if name != "Swim":
         assert results["minZ"] > -0.015 and results["support"] < 0.02, name
 assert min(stats["Walk"]["lift"]) > 0.065
-assert min(stats["Walk"]["contactIntervals"]) >= 7
+for key, (low, high) in stats["Walk"]["spanRatios"].items():
+    assert 0.94 <= low <= high <= 1.06, (key, low, high)
+assert min(stats["Walk"]["contactIntervals"]) >= 16
+assert stats["Walk"]["minPlanted"] >= 2
+assert stats["Walk"]["maxSlidePerFrame"] < 0.0001
+print("PASS stable calf and forearm sections, grounded walk and planted paw travel")
 print("PASS 10 recessed tail openings and tail tip clearance on all frames")
 print(
     "PASS",
