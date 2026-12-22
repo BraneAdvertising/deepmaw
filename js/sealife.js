@@ -342,10 +342,11 @@ export class SeaLife {
       s.x += Math.sin(s.hd) * s.v * dt; s.z += Math.cos(s.hd) * s.v * dt;
       // the members: a loose ball round the centre that opens up when the school scatters
       const sp = s.sp * (1 + 1.6 * s.fl), spv = s.sp * (1 + 0.4 * s.fl), pt = clamp(-s.vy / Math.max(1e-6, s.v + 1e-6), -0.6, 0.6) * 0.6;
+      const um = this.world.waterMat && this.world.waterMat.uniforms.uAmp, top = SEA - Math.max(0.3 * L, Math.min(0.72 * (um ? um.value : 0) + 0.15 * L, 0.5 * Math.max(0, SEA - s.fy)));   /* no member hangs in the air over a trough of the swell */
       for (let i = 0; i < s.m.length; i++) {
         const e = s.m[i], o = i * 4, w = s.o[o + 3], wb = Math.sin(g.t * 0.7 + w) * 0.25;
         const nx = s.x + (s.o[o] + wb) * sp, ny = bot ? (this.world.heightAt(e.x, e.z) + (S.hover || 0.1) * L * e.s / u) : s.y + (s.o[o + 1] + Math.cos(g.t * 0.5 + w) * 0.15) * spv, nz = s.z + (s.o[o + 2] - wb) * sp;
-        const vx = nx - e.x, vz = nz - e.z; e.x = nx; e.y = ny; e.z = nz;
+        const vx = nx - e.x, vz = nz - e.z; e.x = nx; e.y = ny > top ? top : ny; e.z = nz;
         if (S.spd > 0.001 || s.fl > 0.05) e.yaw = s.hd + Math.sin(g.t * 0.9 + w) * 0.25 * (1 - s.fl) + (vx * vx + vz * vz > 1e-12 && s.fl > 0.3 ? 0 : 0);
         e.pitch = bot ? 0 : pt;
         if (e.hk !== null) g.ents.hashMove(e); g.ents.write(e);
