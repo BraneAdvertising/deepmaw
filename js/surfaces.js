@@ -26,17 +26,19 @@ const float DM_RW = 7.0;   /* half the width of a road */
 /* how low the ground lies: 1 at the kerb, 0 at the crown of the road; crossings drain to their corners */
 float dmLow( vec2 a ) { bool x = a.x < DM_RW, z = a.y < DM_RW; float k = x && z ? length( DM_RW - a ) + 0.8 : x ? DM_RW - a.x : z ? DM_RW - a.y : 4.0; return exp( - max( k, 0.0 ) * 0.85 ); }
 float dmLum( vec3 c ) { return dot( c, vec3( 0.3, 0.59, 0.11 ) ); }
+/* how much of a pixel w wide round x lies between a and b: a hard edge that does not flicker */
+float dmBox( float x, float a, float b, float w ) { return clamp( ( min( x + 0.5 * w, b ) - max( x - 0.5 * w, a ) ) / w, 0.0, 1.0 ); }
 /* one house of a mirrored row. s: along the row, y: height over the street, w: metres per pixel there, row: which row, tall: height of the tallest; amb / sun: light on its face; glow: what a lit window gives off. rgb, a = is there a house */
 vec4 dmRow( float s, float y, float w, float row, float tall, vec3 amb, vec3 sun, vec3 glow ) {
   float k = s / 19.0, i = floor( k ), e = abs( fract( k ) - 0.5 ) * 19.0; vec3 h = dmR3( vec3( i, row, 7.0 ) );
-  float top = mix( 0.22, 1.0, h.x * h.x ) * tall - step( 8.6 - 2.6 * h.z, e ) * ( 0.12 + 0.2 * h.y ) * tall;
+  float top = mix( 0.22, 1.0, h.x * h.x ) * tall - smoothstep( 8.6 - 2.6 * h.z - 0.5 * w, 8.6 - 2.6 * h.z + 0.5 * w + 0.01, e ) * ( 0.12 + 0.2 * h.y ) * tall;
   float a = step( 0.07, h.y ) * ( 1.0 - smoothstep( top - w, top + w, y ) ); if ( a <= 0.0 ) return vec4( 0.0 );
   vec3 alb = h.z < 0.35 ? vec3( 0.46, 0.43, 0.38 ) : h.z < 0.6 ? vec3( 0.32, 0.17, 0.12 ) : h.z < 0.8 ? vec3( 0.16, 0.2, 0.26 ) : vec3( 0.52, 0.5, 0.47 );
   vec2 c = vec2( s, y ) / vec2( 2.7, 3.2 ), f = fract( c ), ic = floor( c ); float lod = 1.0 - smoothstep( 0.25, 0.9, w );
-  float win = mix( 0.34, step( 0.18, f.x ) * step( f.x, 0.82 ) * step( 0.26, f.y ) * step( f.y, 0.8 ), lod ), on = mix( 0.42, step( 0.58, dmR1( ic + row * 7.0 ) ), lod );
+  float win = mix( 0.34, dmBox( f.x, 0.18, 0.82, max( w * 0.37, 0.01 ) ) * dmBox( f.y, 0.26, 0.8, max( w * 0.31, 0.01 ) ), lod ), on = mix( 0.42, step( 0.58, dmR1( ic + row * 7.0 ) ), lod );
   vec3 col = alb * ( amb + sun * smoothstep( 3.0, 20.0, y ) ); col = mix( col, amb * vec3( 0.3, 0.34, 0.4 ), win * 0.85 );
   col += glow * win * on * mix( vec3( 1.0, 0.7, 0.38 ), vec3( 0.75, 0.86, 1.0 ), step( 0.72, h.y ) );
-  if ( y < 4.2 ) { vec3 n = 0.5 + 0.5 * cos( 6.283 * ( h.x * 3.0 + vec3( 0.0, 0.33, 0.67 ) ) ); col += glow * ( 0.1 + 0.75 * n * step( 2.9, y ) * step( y, 3.8 ) ) * step( 0.35, h.x ) * mix( 1.0, step( 0.12, fract( s / 4.7 ) ), lod ); }   /* shop fronts and their signs */
+  if ( y < 4.2 ) { vec3 n = 0.5 + 0.5 * cos( 6.283 * ( h.x * 3.0 + vec3( 0.0, 0.33, 0.67 ) ) ); col += glow * ( 0.1 + 0.75 * n * dmBox( y, 2.9, 3.8, max( w, 0.02 ) ) ) * step( 0.35, h.x ) * mix( 1.0, step( 0.12, fract( s / 4.7 ) ), lod ); }   /* shop fronts and their signs */
   return vec4( col, a ); }
 `;
 
@@ -51,6 +53,7 @@ float dmCN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 
 float dmGlass( vec4 orm ) { return ( 1.0 - smoothstep( 0.16, 0.3, orm.g ) ) * smoothstep( 0.3, 0.45, orm.b ); }
 /* the room behind a pane. p: where the line of sight enters (x along the wall, y above the floor), d: its direction (x, y, z into the house), W: width of the room, h: its random numbers, id: its number,
    day: daylight outside, sun: sunlight on the wall, sl: the way to the sun (x, y, z out of the wall), lamp: light of its lamps. Returns what is seen; mean over a lit room is about lamp. */
+float dmRw = 0.01;   /* metres per pixel on the pane: what the edges in the room are softened by */
 vec3 dmRoomAt( vec2 p, vec3 d, float W, vec3 h, float id, vec3 day, vec3 sun, vec3 sl, vec3 lamp ) {
   float D = 3.0 + 3.2 * h.y; vec3 k = vec3( ( ( d.x > 0.0 ? W : 0.0 ) - p.x ) / ( abs( d.x ) < 1e-4 ? 1e-4 : d.x ), ( ( d.y > 0.0 ? 2.86 : 0.12 ) - p.y ) / ( abs( d.y ) < 1e-4 ? 1e-4 : d.y ), D / d.z ); k = max( k, 0.0 );
   float t = min( k.x, min( k.y, k.z ) ); vec3 q = vec3( p, 0.0 ) + d * t, alb, e = vec3( 0.0 ); float g = 1.0, up = 0.35;
@@ -58,7 +61,7 @@ vec3 dmRoomAt( vec2 p, vec3 d, float W, vec3 h, float id, vec3 day, vec3 sun, ve
   if ( t == k.z ) { alb = paint; float a = abs( q.x - W * ( 0.22 + 0.56 * h.z ) ); if ( a < 0.46 && q.y < 2.15 ) { alb = vec3( 0.2, 0.13, 0.08 ); } else if ( a > 0.8 && a < 1.5 && q.y > 1.25 && q.y < 1.95 ) alb = mix( vec3( 0.5, 0.2, 0.12 ), vec3( 0.12, 0.25, 0.4 ), h.y ); g = 1.15; }   /* a door, a picture */
   else if ( t == k.x ) { alb = paint * 0.86; g = 1.0; }
   else if ( d.y < 0.0 ) { alb = h.z < 0.5 ? vec3( 0.26, 0.16, 0.09 ) : vec3( 0.2, 0.22, 0.25 ); g = 0.9; up = 1.0; }
-  else { alb = vec3( 0.7 ); g = 0.85; vec2 c = abs( fract( vec2( q.x / 1.5, q.z / 1.6 ) ) - 0.5 ); if ( c.x < 0.34 && c.y < 0.14 ) e = lamp * 2.6; }
+  else { alb = vec3( 0.7 ); g = 0.85; vec2 c = abs( fract( vec2( q.x / 1.5, q.z / 1.6 ) ) - 0.5 ); e = lamp * 2.6 * ( 1.0 - smoothstep( 0.34 - dmRw, 0.34 + dmRw, c.x ) ) * ( 1.0 - smoothstep( 0.14 - dmRw, 0.14 + dmRw, c.y ) ); }
   /* two rows of furniture: desks, chairs, shelves as plain shapes standing across the line of sight */
   for ( int j = 0; j < 2; j ++ ) { float z = j == 0 ? 0.75 + 0.5 * h.z : 1.9 + 0.9 * h.x, tf = z / d.z; if ( tf >= t ) break; vec2 f = p + d.xy * tf; float c = floor( f.x / 0.62 ), r = dmR1( vec2( c + id * 3.7, float( j ) * 9.0 + h.x * 57.0 ) );
     float top = r < 0.42 ? 0.0 : r < 0.7 ? 0.82 : r < 0.84 ? 1.2 : j == 1 ? 1.95 : 0.6; float fx = abs( fract( f.x / 0.62 ) - 0.5 );
@@ -66,21 +69,22 @@ vec3 dmRoomAt( vec2 p, vec3 d, float W, vec3 h, float id, vec3 day, vec3 sun, ve
     if ( f.y < top && f.y > 0.12 ) { q = vec3( f, z ); t = tf; e = vec3( 0.0 ); up = 0.3; g = 0.55; float v = fract( r * 13.7 ); alb = v < 0.4 ? vec3( 0.24, 0.15, 0.09 ) : v < 0.7 ? vec3( 0.16, 0.17, 0.2 ) : mix( vec3( 0.4, 0.12, 0.08 ), vec3( 0.1, 0.24, 0.3 ), fract( v * 9.0 ) );
       if ( top > 0.9 && top < 1.23 && f.y > 0.86 && r < 0.7 ) { alb = vec3( 0.03 ); e = lamp * vec3( 0.35, 0.55, 0.8 ); } break; } }
   vec3 L = day * ( 0.62 * exp( - q.z * 0.5 ) + 0.1 );
-  if ( sl.z > 0.05 ) { vec2 w = q.xy + sl.xy * ( q.z / sl.z ); L += sun * up * step( 0.75, w.y ) * step( w.y, 2.45 ) * step( 0.25, fract( w.x / 1.5 ) ); }   /* the sun comes in through the window and lies on floor and walls */
+  if ( sl.z > 0.05 ) { vec2 w = q.xy + sl.xy * ( q.z / sl.z ); L += sun * up * dmBox( w.y, 0.75, 2.45, dmRw * 1.5 ) * dmBox( fract( w.x / 1.5 ), 0.25, 1.0, dmRw ); }   /* the sun comes in through the window and lies on floor and walls */
   return alb * ( L + lamp * g * 2.9 ) * ( 1.0 - 0.25 * smoothstep( 0.4, 0.0, min( min( q.x, W - q.x ), min( q.y - 0.12, 2.86 - q.y ) ) + 0.12 ) ) + e; }
 `;
 const FAC_SURF = `#include <metalnessmap_fragment>
 float dmGl = 0.0, dmJamb = 0.0, dmOut = 1.0, dmFar = 0.0, dmPane = 0.0, dmCoat = 0.0, dmFarR = 1.0, dmTf = 1.0; vec3 dmJN = vec3( 0.0 ), dmLN = normalize( vDmLN ), dmMean = vec3( 0.0 ), dmId = vec3( 0.0 ); vec2 dmTuv = vec2( 0.0 ); float dmMpu = length( vDmUp );   /* view units per city metre */
 #if defined( USE_ROUGHNESSMAP ) && defined( USE_MAP )
 { dmGl = dmGlass( texelRoughness ); dmOut = texelRoughness.r;
-  vec2 fw8 = fwidth( vMapUv ) * 8.0, tl = floor( vMapUv * 8.0 ); dmFar = smoothstep( 0.11, 0.32, max( fw8.x, fw8.y ) );   /* 0: a tile is wider than 9 pixels, 1: narrower than 3 */ dmTf = max( fw8.x, fw8.y ); dmFarR = smoothstep( 0.035, 0.1, max( fw8.x, fw8.y ) );   /* rooms go flat earlier: they are full of small bright things */
+  vec2 fw8 = fwidth( vMapUv ) * 8.0, tl = floor( vMapUv * 8.0 ); dmFar = smoothstep( 0.11, 0.32, max( fw8.x, fw8.y ) );   /* 0: a tile is wider than 9 pixels, 1: narrower than 3 */ dmTf = max( fw8.x, fw8.y ); dmFarR = smoothstep( 0.03, 0.08, max( fw8.x, fw8.y ) );   /* rooms go flat earlier: they are full of small bright things */
+  dmGl = mix( dmGl, clamp( ( 0.45 - texelRoughness.g ) / 0.35, 0.0, 1.0 ) * clamp( texelRoughness.b / 0.45, 0.0, 1.0 ), smoothstep( 0.012, 0.035, dmTf ) );   /* window bars thinner than a pixel: take the share of glass in it, not a yes or no that flickers */
   /* in view space (so it holds on a bent sea world too): the wall's own normal and the directions in which the atlas' u and v run across it */
   vec3 wx = - dFdx( vViewPosition ), wy = - dFdy( vViewPosition ), fn = normalize( cross( wx, wy ) ); vec2 s0 = dFdx( vMapUv ), s1 = dFdy( vMapUv ); float det = s0.x * s1.y - s1.x * s0.y; vec3 U = wx * s1.y - wy * s0.y, V = wy * s0.x - wx * s1.x; float uu = dot( U, U ), vv = dot( V, V );
-  if ( dmFar < 1.0 && uu > 1e-24 && vv > 1e-24 ) { vec3 vw = normalize( vViewPosition ); float nv = dot( vw, fn ); vec3 dt = ( fn * nv - vw ) * ( 0.11 * dmMpu / max( abs( nv ), 0.5 ) );   /* where the line of sight is, 11 cm deeper (held back at glancing angles, or narrow panes would close up) */
+  if ( dmTf < 0.085 && uu > 1e-24 && vv > 1e-24 ) { vec3 vw = normalize( vViewPosition ); float nv = dot( vw, fn ); vec3 dt = ( fn * nv - vw ) * ( 0.11 * dmMpu / max( abs( nv ), 0.5 ) );   /* where the line of sight is, 11 cm deeper (held back at glancing angles, or narrow panes would close up) */
     vec2 o = vec2( dot( dt, U ) / uu, dot( dt, V ) / vv ) * det; o += sign( o ) * 0.002;   /* and a texel or two further, so the sample is well inside the frame and its colour is the frame's, not a blend with the glass */
     vec2 t0 = tl / 8.0, ua = t0 + fract( ( vMapUv + vec2( o.x, 0.0 ) - t0 ) * 8.0 ) / 8.0, ub = t0 + fract( ( vMapUv + vec2( 0.0, o.y ) - t0 ) * 8.0 ) / 8.0;
     float ga = dmGlass( texture2D( roughnessMap, ua ) ), gb = dmGlass( texture2D( roughnessMap, ub ) ), side = step( ga, gb ); vec3 jc = texture2D( map, mix( ub, ua, side ) ).rgb;
-    dmJamb = dmGl * ( 1.0 - min( ga, gb ) ) * ( 1.0 - dmFar ); dmJN = normalize( mix( V * - sign( o.y * det ), U * - sign( o.x * det ), side ) );
+    dmJamb = dmGl * ( 1.0 - min( ga, gb ) ) * ( 1.0 - smoothstep( 0.03, 0.085, dmTf ) ); dmJN = normalize( mix( V * - sign( o.y * det ), U * - sign( o.x * det ), side ) );
     vec3 jt = jc * 0.9;
     #ifdef USE_COLOR
     jt *= vColor.rgb;
@@ -133,9 +137,11 @@ if ( dmGl > 0.01 ) {
   #else
   refl = amb * 2.0;
   #endif
-  if ( uDmDet > 0.0 ) { vec3 r0 = refl, hz = mix( refl, amb * 1.6, 0.5 ), g1 = vec3( 0.12 ) * glow; float y2 = hy + rl.y * t2, y1 = hy + rl.y * t1, tg = rl.y < -0.001 ? hy / - rl.y : 1e6;
+  /* without the houses: their mean colour, thinning out towards the height of the roofs, over the sky */
+  vec3 rs = refl; if ( uDmDet < 1.0 ) rs = mix( refl, amb * 0.36 + sun * backlit * 0.22 + glow * vec3( 0.017, 0.013, 0.009 ), ( 1.0 - smoothstep( 6.0, 44.0, hy + rl.y * t1 ) ) * 0.93 );
+  if ( uDmDet > 0.0 ) { vec3 hz = mix( refl, amb * 1.6, 0.5 ), g1 = vec3( 0.12 ) * glow; float y2 = hy + rl.y * t2, y1 = hy + rl.y * t1, tg = rl.y < -0.001 ? hy / - rl.y : 1e6;
     if ( y2 < 150.0 && y2 > 0.0 ) { vec4 r2 = dmRow( al + rl.x * t2, y2, px * ( dist + t2 ), dmId.z + 5.0, 125.0, amb, sun * backlit, g1 ); refl = mix( refl, mix( r2.rgb, hz, 0.35 ), r2.a ); }
-    if ( y1 < 50.0 ) { if ( tg < t1 ) refl = vec3( 0.1, 0.1, 0.105 ) * ( amb + sun * 0.3 * max( sl.y, 0.0 ) ) * ( 1.0 + 1.4 * step( 0.55, abs( tg * rl.z / 23.0 - 0.5 ) * 2.0 ) ); else { vec4 r1 = dmRow( al + rl.x * t1, y1, px * ( dist + t1 ), dmId.z, 48.0, amb, sun * backlit, g1 ); refl = mix( refl, r1.rgb, r1.a ); } } refl = mix( r0, refl, uDmDet ); }
+    if ( y1 < 50.0 ) { if ( tg < t1 ) refl = vec3( 0.1, 0.1, 0.105 ) * ( amb + sun * 0.3 * max( sl.y, 0.0 ) ) * ( 1.0 + 1.4 * step( 0.55, abs( tg * rl.z / 23.0 - 0.5 ) * 2.0 ) ); else { vec4 r1 = dmRow( al + rl.x * t1, y1, px * ( dist + t1 ), dmId.z, 48.0, amb, sun * backlit, g1 ); refl = mix( refl, r1.rgb, r1.a ); } } } refl = mix( rs, refl, uDmDet );
   /* the room: one or two bays wide */
   vec3 raw = totalEmissiveRadiance, inn = amb * 0.15 + raw;
   float sh = sl.z > 0.02 ? clamp( dmLum( reflectedLight.directDiffuse ) / max( dmLum( sun ) * sl.z * dmLum( diffuseColor.rgb ) * ( 1.0 - metalnessFactor ), 1e-4 ), 0.0, 1.0 ) * smoothstep( 0.02, 0.1, sl.z ) : 0.0;   /* how much sun reaches the pane (its shadows, clouds) */
@@ -146,9 +152,9 @@ if ( dmGl > 0.01 ) {
     /* lit rooms: warm lamps, office tubes, a few in between, brighter and darker ones; the mean of all rooms stays what the atlas gives */
     vec3 hue = rh.z < 0.5 ? vec3( 1.06, 0.98, 0.82 ) : rh.z < 0.72 ? vec3( 1.16, 0.9, 0.56 ) : rh.z < 0.93 ? vec3( 0.86, 1.03, 1.22 ) : vec3( 0.62, 1.0, 1.7 ); vec3 lamp = raw * on * hue * ( 0.5 + 1.0 * rh.y );
     if ( glow < 0.05 ) lamp = vec3( 1.0, 0.93, 0.8 ) * 0.3 * step( 0.8, rh.x );   /* by day a fifth of the rooms have the light on */
-    vec3 room = dmRoomAt( rp, rd, W, rh, rid, amb * 1.25, sun * sl.z * sh * 0.8, sl, lamp );
+    dmRw = max( dmTf * 3.0, 0.004 ); vec3 room = dmRoomAt( rp, rd, W, rh, rid, amb * 1.25, sun * sl.z * sh * 0.8, sl, lamp );
     /* blinds: some rooms have them half down, some panes their own shade closed (and every unlit pane of a lit storey does) */
-    float sd = step( 0.8, dmPane ), bh = pr.y < 0.36 ? 2.7 - 1.9 * pr.z : 9.0, bl = max( sd, step( bh, rp.y - rd.y * 0.1 ) ); if ( tel > 0.004 ) bl = max( bl * on, 1.0 - on );
+    float sd = step( 0.8, dmPane ), bh = pr.y < 0.36 ? 2.7 - 1.9 * pr.z : 9.0, bl = max( sd, smoothstep( bh - 0.5 * dmRw, bh + 0.5 * dmRw, rp.y - rd.y * 0.1 ) ); if ( tel > 0.004 ) bl = max( bl * on, 1.0 - on );
     float sf = 1.0 - smoothstep( 0.15, 0.45, fwidth( rp.y ) * 11.0 ), slat = mix( 0.8, 0.62 + 0.38 * smoothstep( 0.1, 0.5, abs( fract( rp.y * 11.0 ) - 0.5 ) * 2.0 ), sf );
     room = mix( room, vec3( 0.44, 0.42, 0.38 ) * slat * ( amb * 0.55 + sun * sl.z * sh * 0.5 ) + ( te * 0.3 + raw * on * hue * ( 0.8 + 0.4 * rh.y ) ) * slat, bl );
     inn = mix( inn, room, ( 1.0 - dmFarR ) * uDmDet ); }
@@ -158,8 +164,8 @@ if ( dmGl > 0.01 ) {
   if ( sh > 0.0 ) { vec3 vl = vec3( dot( gV, gT ), dot( gV, gU ), cv ), hv = normalize( vl + sl ); vec2 sp = hv.xy / max( hv.z, 0.05 );
     if ( dot( sp, sp ) < 0.25 ) { vec3 nl = vec3( dot( normal, gT ), dot( normal, gU ), max( dot( normal, gN ), 0.1 ) ); vec2 d1 = sp - nl.xy / nl.z - ( dmR3( vec3( dmPane * 97.0, dmId.xy + 3.0 ) ).xy - 0.5 ) * 0.15; float g = 1.0 / ( 1.0 + 420.0 * dot( d1, d1 ) ); g *= g * mix( 1.6, 4.5, smoothstep( 25.0, 110.0, dist ) );
       if ( dmFar > 0.0 ) { float l = max( log2( dmTf * 3.0 ), 0.0 ), l0 = floor( l ), e0 = exp2( l0 ); vec2 ca = floor( dmId.xy / e0 ), cb = floor( dmId.xy / ( e0 * 2.0 ) ), da = sp - ( dmR3( vec3( ca, l0 + dmId.z ) ).xy - 0.5 ) * 0.17, db = sp - ( dmR3( vec3( cb, l0 + 1.0 + dmId.z ) ).xy - 0.5 ) * 0.17;
-        vec2 k = 1.0 / ( 1.0 + 260.0 * vec2( dot( da, da ), dot( db, db ) ) ); k *= k; g = mix( g, mix( k.x, k.y, l - l0 ) * 5.0, dmFar ); }
-      float fh = 0.3 + 0.7 * pow( 1.0 - max( dot( vl, hv ), 0.0 ), 4.0 ); glint = min( sun * sh * g * ( 1.0 - smoothstep( 0.1, 0.25, dot( sp, sp ) ) ) * fh * 5.0, vec3( mix( 2.4, 6.5, smoothstep( 25.0, 110.0, dist ) ) ) ); } }
+        vec2 k = 1.0 / ( 1.0 + 260.0 * vec2( dot( da, da ), dot( db, db ) ) ); k *= k; g = mix( g, mix( k.x, k.y, l - l0 ) * 4.0, dmFar ); }
+      float fh = 0.3 + 0.7 * pow( 1.0 - max( dot( vl, hv ), 0.0 ), 4.0 ); glint = min( sun * sh * g * ( 1.0 - smoothstep( 0.1, 0.25, dot( sp, sp ) ) ) * fh * 5.0, vec3( mix( 2.4, 5.2, smoothstep( 25.0, 110.0, dist ) ) ) ); } }
   float F = mix( 0.13, 0.4, coat ); F = F + ( 1.0 - F ) * pow( 1.0 - cv, 4.0 ); vec3 rt = mix( vec3( 1.0 ), tint, coat * 0.7 );
   outgoingLight = mix( outgoingLight, inn * tint * ( 1.0 - F ) + refl * rt * F * 0.95 + glint, dmGl ); }
 `;
@@ -173,7 +179,7 @@ export function facadeFx(mat) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-3';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-6';
   mat.needsUpdate = true; return mat;
 }
 
