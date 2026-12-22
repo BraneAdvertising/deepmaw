@@ -154,6 +154,7 @@ export class Swimmer {
     const spd = Math.hypot(m.vx, m.vz), vk = clamp(this.vyS / vMax, -1, 1), SP = this.sp, dk = smoothstep(0.1, 0.9, this.depthK); let pt = SP.p1 + 0.08 * clamp(spd / (0.5 * R + 1), 0, 1) - (SP.cg || 0.6) * vk;
     if (this.surge > 0.05) pt = pt * (1 - this.surge) - 1.0 * this.surge;   /* surging up for a breach: nose up */
     else if (m.y > hi - 0.6 * R) pt = clamp(pt, -0.15, 0.45);   /* near the top the body stays almost level: no nose or tail through the surface */
+    if (this.dive && m.y <= hi + 0.02 * R && !(this.surge > 0.05)) pt = Math.min(pt, 0.25 + (hi - m.y) / (3.6 * R));   /* going down from just under the surface: the nose tips only as far as the water over the long tail allows (SKRITCH's tail came 1 R out of the sea) */
     pt = pt * dk + (1 - dk) * (this.afloatPitch(spd / R) - (SP.plane || 0) * clamp(spd / (1.5 * R + 1e-4), 0, 1.3) - (SP.cg || 0.6) * 0.5 * (this.dive ? vk : 0) - 0.12 * this.fire);   /* afloat: along the surface; going under, the nose leads */
     pt = pt * (1 - this.rear);   /* upright for a cut-scene */
     this.pitch = damp(this.pitch, clamp(pt, -1.1, 1.0), this.surge > 0.05 ? 5 : 3, dt);
