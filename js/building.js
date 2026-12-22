@@ -587,16 +587,16 @@ export class Building {
         const tw = this.wx[this.wxi(x, y, z)], te = this.wx[this.wxi(x + 1, y, z)], tn = this.wz[this.wzi(x, y, z)], ts = this.wz[this.wzi(x, y, z + 1)];
         ic = intCols[(y + x + z) % intCols.length]; shade = 0.93 + 0.07 * ((y * 7 + x * 3 + z) % 4) / 3;
         /* ---- BREAK ---- rooms at a hole are covered in grey dust; broken lips on every torn side of the floor and roof slabs */
-        cl = 1; if (brk) { bk = rim.gone(x, y, z); if (piece) shell = !bk;
-          if (bk) { const d = 0.52 + 0.2 * hash3(this.id + x * 3, y, z * 5); _icD[0] = ic[0] * d * 1.04; _icD[1] = ic[1] * d * 0.97; _icD[2] = ic[2] * d * 0.88; ic = _icD; cl = piece ? 0.36 : 0.62;
+        const icF = ic; cl = 1; if (brk) { bk = rim.gone(x, y, z); if (piece) shell = !bk;
+          if (bk) { const d = 0.42 + 0.24 * hash3(this.id + x * 3, y, z * 5); _icD[0] = ic[0] * d * 1.04; _icD[1] = ic[1] * d * 0.97; _icD[2] = ic[2] * d * 0.88; ic = _icD; cl = piece ? 0.36 : 1;
             if (rim.n < RIM.hard) for (let q = 0; q < 4; q++) if (bk & (1 << q)) { if (sl & 1) rim.lip(x, y, z, q, fl + SLAB, fl, null, 0); if ((sl & 2) && !pitched) rim.lip(x, y, z, q, fl + FH + ROOFT, fl + FH, { t: TILE.ROOF, r: roofR * 0.8, g: roofG * 0.8, b: roofB * 0.8 }, 1); }
             if ((sl & 1) && !piece) rim.crumbs(x, y, z, fl + SLAB);
             if (piece) for (let q = 0; q < 6; q++) if (!(bk & (1 << q))) { const X1 = x + (q === 0 ? -1 : q === 1 ? 1 : 0), Z1 = z + (q === 2 ? -1 : q === 3 ? 1 : 0), Y1 = y + (q === 4 ? 1 : q === 5 ? -1 : 0); if (rim.st(X1, Y1, Z1) === 1 && !rim.gone(X1, Y1, Z1)) rim.close(x, y, z, q); } } }
         if (!shell) {
           if (sl & 1) {
             const ft = this.ftile[k], cm = ft === TILE.CARPET ? 0.85 : 1;
-            fy(fl + SLAB, ax, bx, az, bz, 1, ft, (ic[0] * 0.55 + 0.45) * cm * cl, (ic[1] * 0.55 + 0.45) * cm * cl * 0.95, (ic[2] * 0.55 + 0.45) * cm * cl * 0.86);
-            if (y > 0) fy(fl, ax, bx, az, bz, -1, TILE.CEIL, cl, cl * 0.96, cl * 0.9);
+            fy(fl + SLAB, ax, bx, az, bz, 1, ft, (icF[0] * 0.55 + 0.45) * cm * cl, (icF[1] * 0.55 + 0.45) * cm * cl, (icF[2] * 0.55 + 0.45) * cm * cl); if (brk) rim.soil(x, y, z);
+            if (y > 0) { fy(fl, ax, bx, az, bz, -1, TILE.CEIL, cl, cl, cl); if (brk) rim.soil(x, y, z); }
           }
           if (this.stair && y < this.stairNy - 1 && x >= this.stair.x && x < this.stair.x + STAIR_W && z >= this.stair.z && z < this.stair.z + STAIR_D) {
             const lx = x - this.stair.x, lz = z - this.stair.z; const base = fl + SLAB, hh = FH / 2;
@@ -612,8 +612,8 @@ export class Building {
         // roof cap
         if (sl & 2) {
           const top = fl + FH;
-          if (pitched) { this.pitchedRoof(x, z, top, Q, roofC, wallC); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, cl, cl * 0.96, cl * 0.9); }
-          else { fy(top + ROOFT, ax, bx, az, bz, 1, TILE.ROOF, roofR, roofG, roofB); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, cl, cl * 0.96, cl * 0.9); }
+          if (pitched) { this.pitchedRoof(x, z, top, Q, roofC, wallC); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, cl, cl, cl); }
+          else { fy(top + ROOFT, ax, bx, az, bz, 1, TILE.ROOF, roofR, roofG, roofB); if (!shell) fy(top, ax, bx, az, bz, -1, TILE.CEIL, cl, cl, cl); }
           if (dec && !pitched) rooftop(x, z, ax, bx, az, bz, top + ROOFT);
         }
         // walls owned by this cell: x edges (west edge owned if !OWN_LOW, east edge owned if OWN_LOW), z edges alike

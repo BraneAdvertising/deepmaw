@@ -14,7 +14,7 @@ const PVERT = `
 attribute float aSize; attribute vec4 aColor; attribute vec3 aG; varying vec4 vColor; varying vec4 vG; uniform float uScale; uniform vec4 uHero; uniform float uMaxPt;
 void main(){ vColor = aColor; vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; float dz = max(-mv.z,0.1); gl_PointSize = clamp(aSize*uScale/dz, 0., aG.y > 0.5 ? uMaxPt : 400.);
   vG = vec4(position.y - aG.x, gl_PointSize*dz/uScale, aG.y, aG.z);
-  if (aG.y > 0.5) { vColor.a = min(vColor.a, 0.8);   /* a puff that starts above 0.8 holds before it thins */
+  if (aG.y > 0.5) { vColor.a = min(vColor.a, 0.7);   /* a puff that starts above 0.7 holds before it thins */
     vColor.a *= smoothstep(0.35, 1.6, dz/(uHero.w*2.2 + 0.25*aSize + 0.01));
     float hz = -uHero.z; if (hz > 0.01 && dz < hz + uHero.w) { vec2 d = mv.xy/dz*hz - uHero.xy; float r = uHero.w*1.5 + 0.35*aSize*hz/dz; vColor.a *= mix(0.14, 1., smoothstep(r*0.55, r*1.25, length(d))); } } }`;
 const PFRAG = `
@@ -290,7 +290,7 @@ export class FX {
       const f = this.fronts[j]; f.t += dt; const want = Math.min(f.n, Math.ceil(f.n * Math.min(1, f.t / f.dur) ** 0.7));
       for (; f.k < want; f.k++) {
         if (this.k < 1 && Math.random() > this.k) continue; const q = f.k * 7 % 24, a = ((q + this.rnd() * 0.45) / 24) * TAU, c = Math.cos(a), s = Math.sin(a), D = f.d[q], open = D > f.R * 0.75, r0 = f.R * (0.1 + 0.12 * Math.random()), far = Math.max(0.1 * f.R, D * (0.45 + 0.55 * Math.random()) - r0), dr = 0.75, life = 4.5 + 3.5 * Math.random(), s1 = Math.min(34, f.R * (open ? 0.42 : 0.36)) * (0.75 + 0.5 * Math.random()), px = f.x + c * r0, pz = f.z + s * r0, gy = this.gyAt(px, pz);
-        this.sm.lit(this.sm.spawn(px, Math.max(gy, f.y) + s1 * 0.12, pz, c * far * dr * 1.15, (open ? 0.012 : 0.05) * f.R * (0.5 + Math.random()), s * far * dr * 1.15, life, s1 * 0.34, s1 * 1.2, setC(_c0, f.col, 1.5), setC(_c1, f.col, 0), 0, dr), Math.max(gy, f.y - 0.3 * f.R));
+        this.sm.lit(this.sm.spawn(px, Math.max(gy, f.y) + s1 * 0.12, pz, c * far * dr * 1.15, (open ? 0.012 : 0.05) * f.R * (0.5 + Math.random()), s * far * dr * 1.15, life, s1 * 0.34, s1 * 1.2, setC(_c0, f.col, 1.2), setC(_c1, f.col, 0), 0, dr), Math.max(gy, f.y - 0.3 * f.R));
       }
       if (f.k >= f.n) { this.fronts[j] = this.fronts[this.fronts.length - 1]; this.fronts.pop(); }
     }
@@ -308,7 +308,7 @@ export class FX {
   /* the light on dust, from the world's own sun and sky (four times a second), and where the hero is on screen */
   dustLight(world) {
     const W = world, L = DU.uLit.value, S = DU.uShade.value; if (!W || !W.sun || !W.hemi || W.mode === 'space') { L.setRGB(1, 1, 1); S.setRGB(0.62, 0.62, 0.64); return; }
-    const h = W.hemi.color, hi = W.hemi.intensity, s = W.sun.color, si = W.sun.intensity, m = (h.r + h.g + h.b) / 3, k = 0.62 * hi; S.setRGB((h.r * 0.55 + m * 0.45) * k * 1.15, (h.g * 0.55 + m * 0.45) * k * 1.05, (h.b * 0.55 + m * 0.45) * k); S.r += s.r * si * 0.07; S.g += s.g * si * 0.07; S.b += s.b * si * 0.07; L.setRGB(S.r + s.r * si * 0.33, S.g + s.g * si * 0.33, S.b + s.b * si * 0.33); if (W.sunDir) this._sd = W.sunDir;
+    const h = W.hemi.color, hi = W.hemi.intensity, s = W.sun.color, si = W.sun.intensity, m = (h.r + h.g + h.b) / 3, nt = clamp((si - 0.8) / 2.2, 0.42, 1) /* by night there is little light to catch */, k = 0.62 * hi * nt; S.setRGB((h.r * 0.55 + m * 0.45) * k * 1.15, (h.g * 0.55 + m * 0.45) * k * 1.05, (h.b * 0.55 + m * 0.45) * k); const a = si * nt; S.r += s.r * a * 0.07; S.g += s.g * a * 0.07; S.b += s.b * a * 0.07; L.setRGB(S.r + s.r * a * 0.33, S.g + s.g * a * 0.33, S.b + s.b * a * 0.33); if (W.sunDir) this._sd = W.sunDir;
   }
   /** called before a frame is drawn: what the dust shader needs to know about the camera and the hero (view space) */
   view(cam, hero) {

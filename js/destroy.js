@@ -386,7 +386,7 @@ export class Destruction {
   landChunk(c, lx, ly, lz, me) {
     const G = this.game, env = G.fx.env, fx = G.fx, ext = c.ext, b = c.b; let nd = 0; c.landed = true; const gm = clamp(c.n / 160, 0.5, 6), step = Math.max(1, (c.nb / 30) | 0), smp = c.job.samples;
     for (let q = 0; q < c.nb; q++) {
-      const id = c.idx[q], o = id * 16, x = me[o + 12], y = me[o + 13], z = me[o + 14];
+      const id = c.idx[q], o = id * 16, x = me[o + 12], y = c.parts ? c.g0 + Math.max(0.5, (me[o + 13] - c.g0) * 0.25) /* ---- BREAK ---- the mesh pieces go to pieces at the ground */ : me[o + 13], z = me[o + 14];
       if (q % step === 0 && nd < 30) { nd++; const a = Math.atan2(z - lz, x - lx), sp = 3 + Math.random() * 6; fx.addDebris(x, y, z, Math.min(c.bs * 0.35, 1.2 + Math.random() * 2.5), this.pickCol(b), { vx: Math.cos(a) * sp, vy: 2 + Math.random() * 7, vz: Math.sin(a) * sp, life: 6 + Math.random() * 5, kind: SHARD.masonry, gen: 1, stretch: [1, 0.35 + Math.random() * 0.6, 0.6 + Math.random() * 0.7] }); if (nd % 3 === 0) fx.dust(x, Math.max(y, ly), z, Math.min(c.bs * 1.4, 9), 2, 0xaaa294); if (smp.length < 150) smp.push(x, Math.max(ly, c.g0) + 0.5, z); }
       env.freeBlock(id);
     }

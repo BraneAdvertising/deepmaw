@@ -30,7 +30,7 @@ attribute vec4 aTile; varying vec4 vShT;
 vec3 dmSh( vec3 p, float s, float k ) { vec3 q = floor( p * 5.0 + 0.5 ); vec3 h = fract( sin( vec3( dot( q, vec3( 12.99, 78.23, 37.72 ) ), dot( q, vec3( 39.35, 11.14, 83.16 ) ), dot( q, vec3( 73.16, 52.24, 9.15 ) ) ) + s * 6.2831 ) * 43758.5453 );
   float mid = step( 0.5, 3.0 - dot( abs( sign( q ) ), vec3( 1.0 ) ) );   /* a point inside a face or edge (not a corner) */
   if ( k > 1.5 ) return vec3( p.x * mix( 0.12 + 0.5 * fract( s * 7.3 ), 1.0, step( 0.0, p.z ) ) + ( fract( s * 3.7 ) - 0.5 ) * 0.5 * step( p.z, 0.0 ), p.yz ) / ${CORE};   /* glass: a flat splinter, pointed at one end */
-  return p * ( mix( 0.86, 0.92, mid ) + mix( 0.5, 0.42, mid ) * h.x ) / ${CORE} + ( h.yzx - 0.5 ) * 0.26; }
+  return p * ( mix( 0.82, 0.86, mid ) + mix( 0.6, 0.62, mid ) * h.x ) / ${CORE} + ( h.yzx - 0.5 ) * vec3( 0.46, 0.34, 0.46 ); }
 `;
 const FH = `
 varying vec3 vShO; varying vec3 vShN; varying vec2 vShV;
@@ -61,7 +61,7 @@ vShT = aTile;
  float dmK = vShV.y, dmG = dmShN( vShO * 6.0 ) * 0.6 + dmShN( vShO * 19.0 ) * 0.4; float dmOut = 0.0;
  if ( dmK < 0.5 || dmK > 2.5 ) dmC *= 0.6 + 0.6 * dmG;
  else if ( dmK < 1.5 ) { dmOut = step( 0.5, vShN.z ); float dmB = step( 0.5, - vShN.z ) * step( 0.5, fract( vShV.x * 3.0 ) );
-   vec3 dmR = vec3( 0.36, 0.335, 0.295 ) * ( 0.45 + 0.9 * dmG ); dmR = mix( dmR, dmC * 0.7, 0.18 + 0.4 * dmB );
+   vec3 dmR = vec3( 0.31, 0.285, 0.25 ) * ( 0.45 + 0.9 * dmG ); dmR = mix( dmR, dmC * 0.7, 0.18 + 0.4 * dmB );
 #ifdef DM_TILE
    vec3 dmF = dmC * texture2D( map, vShT.xy + clamp( vMapUv, 0.02, 0.98 ) * vShT.zw ).rgb;
 #else

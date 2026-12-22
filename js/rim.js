@@ -69,7 +69,7 @@ export class Rim {
       else if (e && (i ? R : L)) { const cu = i ? 1 : 0, h = this.h((x + lx * cu) * 16 + axis, y * 16 + j, (z + lz * cu) * 16 + 9); du = this.jag(h) * 0.62; iu = cu ? -1 : 1; }
       else if (f && (j ? T : B)) { const cv = j ? 1 : 0, h = this.h(x * 16 + i * lx + axis, (y + cv) * 16, z * 16 + i * lz + 3); dv = y + cv === 0 ? 0 : this.jag(h) * 0.62; iv = cv ? -1 : 1; }
       const q = 0.04 + 0.3 * this.h(x * 9 + i * 3 + axis, y * 9 + j * 5, z * 9 + 1); GU[k] = UL[i] * C + du; GV[k] = VL[j] * H + dv; IU[k] = GU[k] + iu * q; IV[k] = GV[k] + iv * q;
-      GK[k] = (e && (i ? R : L)) || (f && (j ? T : B)) ? 0.58 + 0.24 * q : 1;   /* soot and dust: the wall darkens toward the break */
+      GK[k] = (e && (i ? R : L)) || (f && (j ? T : B)) ? 0.44 + 0.3 * q : 1;   /* soot and dust: the wall darkens toward the break */
       if (GV[k] + yb < this.b.baseY) GV[k] = this.b.baseY - yb; if (IV[k] + yb < this.b.baseY) IV[k] = this.b.baseY - yb;
     }
     const X = axis === 0, set = (n, pl, u, v, s, t, k) => X ? this.p(n, pl, yb + v, a0 + u, s, t, k) : this.p(n, a0 + u, yb + v, pl, s, t, k), fo = X ? outward > 0 : outward < 0, cl = (q) => q < 0 ? 0 : q > 1 ? 1 : q, hx = X ? outward : 0, hz = X ? 0 : outward;
@@ -86,6 +86,13 @@ export class Rim {
     };
     for (let j = 0; j + 1 < nv; j++) { if (L) edge(j * 4, j * 4 + 4, -1, 0, 1); if (R) edge(j * 4 + nu - 1, j * 4 + 3 + nu, 1, 0, 2); }
     for (let i = 0; i + 1 < nu; i++) { if (B && y > 0) edge(i, i + 1, 0, -1, 3); if (T) edge((nv - 1) * 4 + i, (nv - 1) * 4 + i + 1, 0, 1, 4); }
+  }
+  /* the floor / ceiling quad of cell (x, y, z) just written: dust and soot toward every corner that touches a missing cell (all cells round that corner darken alike, so there is no checkerboard) */
+  soil(x, y, z) {
+    const w = this.w, b = this.b; for (let q = w.vc - 4; q < w.vc; q++) {
+      const lx = Math.round((w.P[q * 3] - b.x0) / C), lz = Math.round((w.P[q * 3 + 2] - b.z0) / C); if (this.st(lx, y, lz) !== 0 && this.st(lx - 1, y, lz) !== 0 && this.st(lx, y, lz - 1) !== 0 && this.st(lx - 1, y, lz - 1) !== 0) continue;
+      const h = this.h(lx * 3 + 1, y * 5, lz * 3 + 2), k = h < 0.25 ? 0.16 + h * 0.4 : 0.3 + 0.36 * h; w.C[q * 3] *= k; w.C[q * 3 + 1] *= k * 0.95; w.C[q * 3 + 2] *= k * 0.87;
+    }
   }
   /* mask of missing cells for a wall of cell (x, y, z) from the cell's gone() bits */
   wmask(axis, m) { return (axis === 0 ? (m >> 2) & 3 : m & 3) | (m & 32 ? 4 : 0) | (m & 16 ? 8 : 0); }
