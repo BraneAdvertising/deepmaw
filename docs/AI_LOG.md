@@ -834,3 +834,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Mass: a fixed carve of 22 cells gives 143.00 of 143.00 due, the landing of 1184 cells hands over 6541.6 of 6541.6 due. Landings come up to 0.5 s later than before because of the tell.
 - Not verified: real phones and GPUs, frame times, the cost of the large dust sprites on a weak GPU, sound by ear, online play, a real miniature city by eye (its shell mesher was looked at in the big city), the story chapters other than world and titans.
 - Open: rubble heaps are grey whatever the building was made of; a piece sinks into the ground behind dust and blocks instead of coming to rest whole; for a hero of about 2 m the dust of a near collapse fills most of the picture for some seconds; on phones holes stay fairly straight (edges move at the corners only) and have no bars.
+## 2026-12-22 Round 29 merged (light and air + destruction) and published to the beta
+- Merged h29/light and h29/destroy into main (23d8369); then dust rings take the light of the scene (bb3be93, js/fx.js: a ring in the dust colour is multiplied by the mean of uShade and uLit).
+- Tests on bb3be93: run_all.sh JOBS=3: 30 of 30 PASS (1082 s). Main mode (H_BETA=0): smoke, dive, seam_city, menu PASS (menu rerun after the container restarted in the middle of it).
+- Looked at: collapses at hero sizes 3, 8, 14 by day, 8 at sunset and by night, old (904c329) against new.
+- Published to the beta, version 1797911581-9d5b (15 js files). Main still has round 28 (1797905952-2a82): needs the owner's approval.
+- Not verified: frame rate on real GPUs, real phones, online play, sound by ear.
+- Open: the chase camera can sit inside a building behind the hero, so floor slabs cross the view (also in round 28); near a collapse a very small hero is in dust for some seconds; rubble is grey whatever the building.
