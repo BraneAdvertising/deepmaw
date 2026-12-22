@@ -19,6 +19,9 @@ export const stage = (R, tier = 0) => (tier > 0 ? 3 + Math.min(tier, 6) : Math.m
 export const SIEGE = { cordon: 2.4, eye: 3.3, gunship: 7, jets: 10 };   /* body radius R at which a step begins; the army's step is milAggro > MIL_ON (R ~5.7) */
 export const siegeStep = (R, tier = 0) => (tier > 0 ? 0 : R >= SIEGE.jets ? 5 : R >= SIEGE.gunship ? 4 : milAggro(R, 0) > MIL_ON ? 3 : R >= SIEGE.eye ? 2 : R >= SIEGE.cordon ? 1 : 0);
 
+/** what the crowd and the traffic know of a city under attack; js/siege.js fills it, everything stays as it was while `on` is false. inc: fires and collapses that call the fire brigade and the ambulances */
+export const CROWD = { on: false, lite: false, inc: [], stats: { cross: 0, hide: 0, help: 0, look: 0, left: 0, called: 0, out: 0 } };
+
 // ---- derived distances / thresholds used by the reaction code (reactions.js) and the tests ----
 export const MIL_ON = 0.5;                                  // the military engages a monster once milAggro() exceeds this
 export const FLEE_ON = 0.12;                                // a civilian runs once its personal panic (fear * 0.75..1.25) exceeds this

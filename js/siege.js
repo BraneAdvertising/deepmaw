@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { clamp } from './util.js';
 import { LO } from './model_fx.js';
 import { KINDS, def } from './kinds.js';
-import { siegeStep } from './social.js';
+import { siegeStep, CROWD } from './social.js';
 import { lightHold } from './locallight.js';
 import { siegeMode } from './power.js';
 import { rotorSound } from './evac.js';
@@ -22,7 +22,7 @@ def('hedgehog', 'military', (m) => { for (const [rx, rz] of [[0.75, 0.62], [-0.7
 const S = { grp: null, G: null, cone: null, rot: null, glo: null, uni: null, t: 0, sid: null };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Euler(), _Z = new THREE.Vector3(0, 0, 1), _Y = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 export const siegeState = S;
-const reset = () => { S.step = 0; S.stepT = 0; S.rb = []; S.rbT = 3; S.air = 0; S.airAt = 0; S.mega = 6; S.eye = null; S.eyeT = 2; S.t = 0; S.boom = []; S.jets = new Map(); S.lit = 0; S.stats = { beams: 0, seen: 0, lost: 0, found: 0, blocks: 0, passes: 0, booms: 0, mega: 0, raids: 0, broken: 0, props: 0 }; if (S.snd) { S.snd.stop(); S.snd = null; } };
+const reset = () => { CROWD.on = false; CROWD.inc.length = 0; S.step = 0; S.stepT = 0; S.rb = []; S.rbT = 3; S.air = 0; S.airAt = 0; S.mega = 6; S.eye = null; S.eyeT = 2; S.t = 0; S.boom = []; S.jets = new Map(); S.lit = 0; S.stats = { beams: 0, seen: 0, lost: 0, found: 0, blocks: 0, passes: 0, booms: 0, mega: 0, raids: 0, broken: 0, props: 0 }; if (S.snd) { S.snd.stop(); S.snd = null; } };
 reset();
 
 function coneGeo() {   /* unit cone along +z, open; z is also the way along the beam */
@@ -120,10 +120,12 @@ const seenBy = (G, x, y, z) => { const c = G.camera, p = c.position, dx = x - p.
 function spare(tr, cam, key) { let b = null, bd = 150 * 150; for (const v of tr.vs) { if (v.mode !== 0 || v.key !== key || v.em || !v.e.alive) continue; const d = (v.e.x - cam.x) ** 2 + (v.e.z - cam.z) ** 2; if (d > bd) { bd = d; b = v; } } return b; }
 function build(G, m, step) {
   const E = G.ents, tr = E.traffic; if (!tr || !tr.net || !tr.react) return; const rc = 34 + 9 * m.R, lanes = tr.net.lanes, cam = G.camera.position; let S1 = null, bs = 1e9;
-  for (let k = 0; k < 26; k++) {
-    const L = lanes[(Math.random() * lanes.length) | 0]; if (!L || !L.rev || L.len < 34 || L.n > 3 || L.rev.n > 3) continue; const x = L.ax + L.dx * L.len * 0.5, z = L.az + L.dz * L.len * 0.5, dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz); if (d < rc * 0.75 || d > rc * 1.9 + 50) continue;
+  const fx = m.x - cam.x, fz = m.z - cam.z, fd = Math.hypot(fx, fz) || 1; const far = 170 + 8 * m.R;
+  for (let k = 0, q = 0, N = lanes.length; k < N + 26; k++) {   /* first the street the player looks down, then anywhere around */
+    const L = k < N ? lanes[k] : lanes[(Math.random() * N) | 0]; if (k === N && S1) break; if (!L || !L.rev || L.len < 34 || L.n > 3 || L.rev.n > 3) continue;
+    if (k < N) { const px = L.ax - m.x, pz = L.az - m.z; if (Math.abs(px * L.dz - pz * L.dx) > 10 + 0.4 * m.R || L.dx * fx + L.dz * fz > -0.75 * fd || ++q > 40) continue; } const x = L.ax + L.dx * L.len * 0.5, z = L.az + L.dz * L.len * 0.5, dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz); if (d < rc * 0.75 || d > (k < N ? 330 + 10 * m.R : rc * 1.9 + 50)) continue;
     if ((dx * L.dx + dz * L.dz) / d < 0.55) continue;   /* the lane leads towards the monster: the cars it holds back come from outside */
-    let ok = true; for (const b of S.rb) if (Math.hypot(b.x - x, b.z - z) < 70 + 3 * m.R) { ok = false; break; } if (!ok || seenBy(G, x, L.y0 || 4, z)) continue;
+    let ok = true; for (const b of S.rb) if (Math.hypot(b.x - x, b.z - z) < 70 + 3 * m.R) { ok = false; break; } if (!ok || (Math.hypot(x - cam.x, z - cam.z) < far && seenBy(G, x, L.y0 || 4, z))) continue;
     for (const v of tr.vs) if (v.mode !== 2 && Math.hypot(v.e.x - x, v.e.z - z) < 15) { ok = false; break; } if (!ok) continue;
     const sc = Math.abs(d - rc) - 25 * ((m.x - cam.x) * -dx + (m.z - cam.z) * -dz > 0 ? 1 : 0); if (sc < bs) { bs = sc; S1 = L; }   /* rather in front of the player than behind */
   }
@@ -164,6 +166,27 @@ function sound(G, dt, m) {
 /** the siren of the whole city: once, when the army is called out. Everywhere but in the siege modes: as before (big = a monster of R 2 or more is about) */
 export function airRaid(G, big) { if (!S.on || S.G !== G) return big; return S.air > 0; }
 
+/* ---- people and incidents ---- */
+const PEOPLE = ['person0', 'person1', 'person2', 'person3', 'person4', 'person5'];
+/* somebody of the everyday crowd far away whom nobody sees: the pool the streets near the monster are filled from (no more people than before) */
+function farWalker(G, m, far) { const c = G.camera.position; for (let k = 0; k < 10; k++) { const L = list(PEOPLE[(Math.random() * 6) | 0]); if (!L || !L.length) continue; const e = L[(Math.random() * L.length) | 0]; if (!e.alive || e.abs || e.phys || !e.walk || e.lure || e.hzM || (e.rx && e.rx.s)) continue; if (Math.hypot(e.x - m.x, e.z - m.z) < far || seenBy(G, e.x, e.y, e.z)) continue; e.visT = 0; if (Math.hypot(e.x - c.x, e.z - c.z) < far * 0.8) continue; return e; } return null; }
+function moveTo(G, e, x, z) { const E = G.ents; e.x = x; e.z = z; e.y = E.groundY(x, z); E.hashMove(e); }
+function crowd(G, dt, m) {
+  S.cT = (S.cT || 0) - dt; if (S.cT > 0 || !(m.R > 2)) return; S.cT = CROWD.lite ? 1.2 : 0.35; const near = 50 + 9 * m.R, cp = G.camera.position, fx = m.x - cp.x, fz = m.z - cp.z, fa = Math.atan2(fz, fx), want = CROWD.lite ? 8 : m.R < 4 ? 16 : m.R < 7 ? 26 : 38; let n = 0;
+  for (const k of PEOPLE) { const L = list(k); if (L) for (const e of L) if (e.walk && e.alive && !e.abs && Math.abs(e.x - m.x) < near && Math.abs(e.z - m.z) < near && (e.x - m.x) * fx + (e.z - m.z) * fz > 0) n++; } S.stats.people = n; if (n >= want) return;
+  const e = farWalker(G, m, near + 60); if (!e) return; const B = G.city.blocks; if (!B) return;
+  for (let k = 0; k < 8; k++) { const a = fa + (Math.random() - 0.5) * 2, d = near * (0.35 + 0.6 * Math.random()), b = G.city.blocks.get(G.city.bkey(Math.round((m.x + Math.cos(a) * d) / 80), Math.round((m.z + Math.sin(a) * d) / 80))); if (!b || (b.sp && b.sp.blocks && b.sp.blocks.length > 1)) continue; const w = e.walk, s = Math.random() * 8 * w.edge, p = G.city.loopPos(b, s, w.edge); if (Math.hypot(p.x - m.x, p.z - m.z) < 9 + 1.6 * m.R || (Math.hypot(p.x - cp.x, p.z - cp.z) < 105 + 2 * m.R && seenBy(G, p.x, 5, p.z)) || G.city.solidAt(p.x, 6, p.z)) continue;   /* so far off that a figure is a few pixels, or out of sight */ e.walk = { b, s, dir: w.dir, edge: w.edge, lat: 0 }; moveTo(G, e, p.x, p.z); S.stats.moved = (S.stats.moved || 0) + 1; return; }
+}
+/* the driver of an abandoned car: gets out beside it and runs for the pavement */
+CROWD.getOut = (c) => { const G = S.G; if (!G || !S.mode) return; const m = G.player, e = m && farWalker(G, m, 90 + 9 * m.R); if (!e || !G.city.blocks) return; const x = c.x - Math.cos(c.yaw) * -1.6, z = c.z + Math.sin(c.yaw) * -1.6, b = G.city.blocks.get(G.city.bkey(Math.round(x / 80), Math.round(z / 80))); if (!b || (b.sp && b.sp.blocks && b.sp.blocks.length > 1)) return; const w = e.walk, g = w.edge, X = clamp(x - b.cx, -g, g), Z = clamp(z - b.cz, -g, g), sideX = Math.abs(x - b.cx) > Math.abs(z - b.cz), s = sideX ? (x > b.cx ? 2 * g + Z + g : 6 * g + g - Z) : z < b.cz ? X + g : 4 * g + g - X; e.walk = { b, s, dir: 1, edge: g, lat: 0 }; moveTo(G, e, x, z); if (e.rx) e.rx.of = clamp(Math.max(Math.abs(x - b.cx), Math.abs(z - b.cz)) - g, 0, 9); };
+/** a building came down here (Game.onCollapse) */
+export function siegeFall(G, b, n) { if (S.G !== G || !S.mode || n < 90) return; if (CROWD.inc.length < 10) CROWD.inc.push({ x: b.cx, z: b.cz, y: 0, fire: false, left: 14, t: 0, v: null, there: false }); }
+function incidents(G, dt) {
+  const I = CROWD.inc, D = G.destroy; for (let i = I.length - 1; i >= 0; i--) { const q = I[i]; q.t += dt; if (q.left <= 0 || q.t > 150) { I.splice(i, 1); continue; }
+    if (q.fire && q.there && q.v && q.v.e && q.v.mode === 0 && q.v.inc === q) { q.w = (q.w || 0) - dt; if (q.w <= 0) { q.w = LO ? 0.3 : 0.12; const e = q.v.e, k = Math.random(), x = e.x + (q.x - e.x) * k, z = e.z + (q.z - e.z) * k, y0 = e.y + 3.2; if (G.fx) G.fx.spray(x, y0 + (q.y - y0) * k + 5.5 * 4 * k * (1 - k), z, 0.8 + 0.8 * k, k > 0.8 ? 5 : 2, 0.5); } if (q.left < 4 && !q.done) { q.done = true; D.extinguish(q.x, q.z, 9); S.stats.outed = (S.stats.outed || 0) + 1; } } }
+  S.iT = (S.iT || 0) - dt; if (S.iT > 0) return; S.iT = 1.4; const F = D && D.fires; if (!F || !F.length || I.length >= 8) return; const f = F[(Math.random() * F.length) | 0]; if (f.size !== undefined && f.size < 0.8) return; for (const q of I) if (q.fire && Math.hypot(q.x - f.x, q.z - f.z) < 30) return; I.push({ x: f.x, z: f.z, y: f.y, fire: true, left: 14, t: 0, v: null, there: false });
+}
+
 /* ---- jets ---- */
 function jets(G, dt) {
   const J = list('jet'), cp = G.camera.position;
@@ -175,10 +198,11 @@ function jets(G, dt) {
 
 /** every step of a match, after the entities have moved */
 export function siegeTick(G, dt) {
-  if (!S.grp || S.G !== G || S.grp !== G.grp || (G.tier | 0) > 0) { if (S.snd && S.G) { S.snd.stop(); S.snd = null; } standing.length = 0; if (S.cone) S.cone.visible = S.rot.visible = S.glo.visible = false; return; }
+  if (!S.grp || S.G !== G || S.grp !== G.grp || (G.tier | 0) > 0) { if (S.snd && S.G) { S.snd.stop(); S.snd = null; } standing.length = 0; if (S.G === G || !S.G) CROWD.on = false; if (S.cone) S.cone.visible = S.rot.visible = S.glo.visible = false; return; }
   if (S.sid !== G.sessionId) { S.sid = G.sessionId; for (const b of S.rb) for (const q of b.blk) if (q.owner === b && G.ents.traffic) G.ents.traffic.react.dropBlock(q); reset(); }
-  S.t += dt; S.mode = siegeMode(G); S.on = S.mode && !!G.cfg.military && !(G.net && G.net.guest);
+  S.t += dt; S.mode = siegeMode(G) && !(G.net && G.net.guest); CROWD.on = S.mode; CROWD.lite = LO || G.quality === 'low' || !!(G.Q && G.Q.mobile); S.on = S.mode && !!G.cfg.military && !(G.net && G.net.guest);
   let m = G.player, big = 0; for (const q of G.monsters) if (q.alive && !q.human && q.R > big) { big = q.R; if (!m || !m.alive || q.R > 1.6 * m.R) m = q; } if (!m || !m.alive) return;
+  if (S.mode) { incidents(G, dt); crowd(G, dt, m); }
   const st = S.on ? siegeStep(big, 0) : 0; if (st > S.step) { S.stepT += dt; if (S.stepT > 1.2 || st - S.step > 1) { if (st >= 3 && !S.airAt) { S.airAt = S.t; S.air = 42; S.stats.raids++; } S.step++; S.stepT = 0; } } else { S.stepT = 0; if (st < S.step) S.step = st; }   /* one step at a time, so that each is seen */
   if (S.air > 0) S.air -= dt;
   flyers(G, dt);

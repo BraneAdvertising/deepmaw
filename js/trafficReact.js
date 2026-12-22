@@ -6,7 +6,7 @@
 //   police / ambulance / fire truck: respond to big monsters (sirens, cautious red-light running, others pull over), stop at a safe radius
 // Also here: bus stops, blockers (U-turn arcs, wrecks), tow timers, parked-car curb placement, and the audio cue fall back (horn / siren / skid / crash).
 import { clamp } from './util.js';
-import { awareness, fear, hazard } from './social.js';
+import { CROWD, awareness, fear, hazard } from './social.js';
 import { PITCH } from './city.js';
 import { KINDS } from './kinds.js';
 import { Seg, bakeBezier, segPoint, SEG_LANE, SEG_CONN, MODE_DRIVE, MODE_WRECK, MODE_DEAD, MODE_FREE } from './trafficNet.js';
@@ -62,6 +62,12 @@ export class React {
   }
 
   // ---------- blockers: stretches of a lane that vehicles must stop in front of (U-turn arcs, wrecks) ----------
+  /* ---- SIEGE ---- fires and collapses call the fire brigade and the ambulances: the nearest one that the monster is not standing on */
+  incident(v, e) {
+    const L = CROWD.inc; let b = null, bd = 520 * 520; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.left <= 0 || (q.fire ? v.key !== 'firetruck' : v.key !== 'ambulance') || (q.v && q.v !== v && q.v.inc === q && q.v.mode === MODE_DRIVE)) continue; let hot = false; for (let j = 0; j < this.nM; j++) if (Math.hypot(this.mx[j] - q.x, this.mz[j] - q.z) < 18 + 3 * this.mR[j]) hot = true; if (hot) continue; const d = (q.x - e.x) ** 2 + (q.z - e.z) ** 2 * (q === v.inc ? 0.5 : 1); if (d < bd) { bd = d; b = q; } }
+    if (b && b !== v.inc) { b.v = v; CROWD.stats.called++; } v.inc = b;
+    if (b && v.mode === MODE_DRIVE && bd < 26 * 26 && v.spd < 0.6) { b.left -= 0.5; if (!b.there) { b.there = true; CROWD.stats.out++; } }
+  }
   addBlock(lane, a, b, lat, hw, owner, until) {
     const o = this.blkPool.pop() || {}; o.lane = lane; o.a = a; o.b = b; o.lat = lat; o.hw = hw; o.owner = owner; o.until = until; this.blk.push(o); this.nblk = this.blk.length; return o;
   }
@@ -91,12 +97,12 @@ export class React {
       for (let u = r.ahead, k = 0; u && k < 6; u = u.ahead, k++) { if (u.pos - u.L - r.pos > 70) break; if (u.seg.len - u.pos > 30 && u.mode === MODE_DRIVE && !u.em) u.yl = stamp; }
       for (let u = r.behind, k = 0; u && k < 3; u = u.behind, k++) { if (r.pos - r.L - u.pos > 8) break; if (u.mode === MODE_DRIVE && !u.em) u.yl = stamp; }
     }
-    const em2 = this.ems2; em2.length = 0; this.near.length = 0; let nP = 0, nS = 0, nNew = 0;
+    this.left = 0; const em2 = this.ems2; em2.length = 0; this.near.length = 0; let nP = 0, nS = 0, nNew = 0;
     for (let i = 0; i < vs.length; i++) {
       const v = vs[i]; if (v.mode === MODE_DEAD) continue; const e = v.e;
       if (v.hitT > 0) v.hitT -= dt; if (v.honkT > 0) v.honkT -= dt;
       if (v.steam > 0) { v.steam -= dt; if (g && ((this.fr + v.id) & 7) === 0) g.fx.smoke(e.x + Math.sin(e.yaw) * v.L * 0.3, e.y + 1.1, e.z + Math.cos(e.yaw) * v.L * 0.3, 1.1, 1, 0xd8d8d8); }
-      if (v.mode === MODE_WRECK) { if (v.tow > 0) { v.tow -= dt; if (v.tow <= 0) { this.stats.towed++; tr.removeSilent(v); } } continue; }
+      if (v.mode === MODE_WRECK) { if (v.abandoned) this.left++; if (v.tow > 0) { v.tow -= dt; if (v.tow <= 0) { this.stats.towed++; tr.removeSilent(v); } } continue; }
       // ---- nearest monster / panic / responder target
       let nm = -1, bd = 1e18, pm = -1, pt = 0, bj = -1, bjd = 1e18; const role = v.role, resp = role === 1 || role === 2; v.rl = 0;
       for (let j = 0; j < nM; j++) {
@@ -114,8 +120,9 @@ export class React {
       const ps = v.panic; v.panic = pt > ps ? Math.min(pt, ps + dt * 1.6) : Math.max(pt, ps - dt * 0.25); v.pm = pm; if (v.panic > 0.12) nP++;
       // responders
       if (resp) {
-        if (bj >= 0 && (v.em || nNew + this.ems.length < EM_MAX)) { if (!v.em) nNew++; v.em = true; v.emT = 30; v.tm = bj; } else if (v.em) { v.emT -= dt; if (v.emT <= 0) { v.em = false; v.tm = -1; } else if (v.tm >= nM) v.tm = -1; }
-        if (v.em) { em2.push(v); nS++; if (v.tm >= 0) v.rl |= 4; if (v.sirenT > 0) v.sirenT -= dt; else { v.sirenT = 1.25 + tr.rng.next() * 0.4; if (nM && t >= this.nextSiren) { this.nextSiren = t + 0.25; this.cue('siren', e.x, e.z, 0.55, 1); } } }
+        if (CROWD.on && role === 2) { v.icT = (v.icT || 0) - dt; if (v.icT <= 0) { v.icT = 0.5; this.incident(v, e); } } else if (v.inc) v.inc = null;
+        if ((bj >= 0 || v.inc) && (v.em || nNew + this.ems.length < EM_MAX)) { if (!v.em) nNew++; v.em = true; v.emT = 30; v.tm = v.inc ? -1 : bj; } else if (v.em) { v.emT -= dt; if (v.emT <= 0) { v.em = false; v.tm = -1; } else if (v.tm >= nM) v.tm = -1; }
+        if (v.em) { em2.push(v); nS++; if (v.tm >= 0) v.rl |= 4; if (v.inc) v.rl |= 8; if (v.sirenT > 0) v.sirenT -= dt; else { v.sirenT = 1.25 + tr.rng.next() * 0.4; if (nM && t >= this.nextSiren) { this.nextSiren = t + 0.25; this.cue('siren', e.x, e.z, 0.55, 1); } } }
       }
       let d = 1e9;
       if (nm >= 0) { d = Math.sqrt(bd); const R = this.mR[nm]; if (d < SIGHT0 + SIGHT1 * R + 30 + R * 1.2) { v.nmi = nm; v.nd = d; v.rl |= 1; if (d < 12 + v.L + 0.7 * R) this.near.push(v); } else v.nmi = -1; } else v.nmi = -1;
@@ -138,7 +145,7 @@ export class React {
       if (v.role === 3 && v.seg && v.seg.kind === SEG_LANE && v.seg.stops) v.rl |= 2;
       if (v.bsDw > 0) { v.bsDw -= dt; v.rl |= 2; if (v.bsDw <= 0) v.blink = 0; }
       // ---- abandon: terrified driver stuck next to the monster
-      if (v.panic > 0.9 && v.spd < 0.3 && v.mode === MODE_DRIVE && !v.claim && v.seg && v.seg.kind === SEG_LANE && role === 0 && v.key !== 'tank') { v.abT += dt; if (v.abT > 4 && nm >= 0 && d < 25 + 3 * this.mR[nm]) this.abandon(v); } else if (v.abT > 0) v.abT = Math.max(0, v.abT - dt);
+      if (v.panic > 0.9 && v.spd < 0.3 && v.mode === MODE_DRIVE && !v.claim && v.seg && v.seg.kind === SEG_LANE && role === 0 && v.key !== 'tank') { v.abT += dt; if (v.abT > 4 && nm >= 0 && d < 25 + 3 * this.mR[nm]) this.abandon(v); } else if (CROWD.on && v.panic > 0.5 && v.spd < 0.3 && this.left < (CROWD.lite ? 5 : 16) && v.mode === MODE_DRIVE && !v.claim && v.seg && v.seg.kind === SEG_LANE && role === 0 && v.key !== 'tank' && v.key !== 'jeep') { v.abT += dt; if (v.abT > 3 + 5 * ((v.id * 37 % 11) / 11) && d < 50 + 6 * this.mR[nm]) { this.abandon(v); v.tow = 70 + 40 * tr.rng.next(); } }   /* SIEGE: in the jam in front of a roadblock people get out and run */ else if (v.abT > 0) v.abT = Math.max(0, v.abT - dt);
       // ---- U-turn start
       if (v.uw && v.spd < 4.6 && v.mode === MODE_DRIVE) { if (this.tryUturn(v)) continue; }
       // ---- drive around a small monster standing in the lane (hatchling): swerve inside the lane, slowly
@@ -229,6 +236,7 @@ export class React {
       const j = v.tm, e = v.e, dx = this.mx[j] - e.x, dz = this.mz[j] - e.z, d = Math.sqrt(dx * dx + dz * dz) || 1, safe = this.safeR(v, j);
       if (d < safe + v.spd * v.spd / 7 + 6) { const dot = (dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw)) / d; if (dot > -0.1 || d < safe) { let gg = d - safe; if (gg < 0) gg = 0; if (g < 0 || gg < g) g = gg; } }
     }
+    if ((v.rl & 8) && v.inc) { const q = v.inc, e = v.e, dx = q.x - e.x, dz = q.z - e.z, d = Math.sqrt(dx * dx + dz * dz), r = 21; if (d < r + v.spd * v.spd / 7 + 3) { let gg = d - r; if (gg < 0) gg = 0; if (g < 0 || gg < g) g = gg; } }
     // bus stops
     if ((v.rl & 2) && S.kind === SEG_LANE) {
       if (v.bsDw > 0) return 0;
@@ -257,6 +265,7 @@ export class React {
   routeWeight(v, c, w) {
     const nM = this.nM; let mode = 0, tx = 0, tz = 0;
     if (v.lured && v.lured.alive) { mode = 2; tx = v.lured.x; tz = v.lured.z; }
+    else if (v.em && v.inc) { mode = 2; tx = v.inc.x; tz = v.inc.z; }
     else if (v.em && v.tm >= 0 && v.tm < nM) { mode = 2; tx = this.mx[v.tm]; tz = this.mz[v.tm]; }
     else if (v.panic > 0.12 && v.pm >= 0 && v.pm < nM) { mode = 1; tx = this.mx[v.pm]; tz = this.mz[v.pm]; }
     else if (v.e.mr && v.e.mr.goal && v.e.mr.goal.alive) { mode = 2; tx = v.e.mr.goal.x; tz = v.e.mr.goal.z; }   // MERGE: responding tanks / jeeps drive toward the monster they answer to
@@ -338,7 +347,7 @@ export class React {
     const rg = tr.rng; tr.ents.launch(e, dx / d * sp, 4 + 0.25 * R + rg.next() * 2, dz / d * sp, 3 + rg.next() * 3);
   }
   abandon(v) {
-    v.mode = MODE_WRECK; v.tow = 25 + this.tr.rng.next() * 35; v.abandoned = true; v.blink = 2; this.stats.abandoned++; v.lat = 0;
+    v.mode = MODE_WRECK; v.tow = 25 + this.tr.rng.next() * 35; v.abandoned = true; v.blink = 2; this.stats.abandoned++; v.lat = 0; if (CROWD.on) { CROWD.stats.left++; if (CROWD.getOut) CROWD.getOut(v.e); }
   }
 
   // ---------- U-turn (panic): kinematic arc across the road onto the opposite lane ----------
