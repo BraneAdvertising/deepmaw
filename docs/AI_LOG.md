@@ -807,3 +807,7 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Not verified: real phones and GPUs, frame times, sound by ear, online play, story chapter 7 with the new ride depth.
 - Open: as listed in the two helper entries; the most visible: an online guest's fights with hunters do not count, no hunters above about 950 m body radius.
 - Full run on 904c329 (the code on the beta): 28 of 28 PASS (945 s), main mode smoke, dive, seam_city, menu PASS (1135 s in all). Ready to promote once the user approves.
+## 2026-12-22 Round 28 promoted to the main game
+- The user approved ("Promote round 28"). Published: main 1797905952-2a82, 20 files over 1797893624-4296, the code of 904c329 (same as beta 1797904697-1350). sha256 of every served file compared after publishing (channel.js and the asset map are main's own).
+- Tests: none rerun; the game code has not changed since the full run on 904c329 (28 of 28, main mode 4 of 4).
+- Not verified and open: as in the entries above.
