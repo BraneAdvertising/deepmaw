@@ -135,7 +135,7 @@ export class Brain {
       this.combat(threat, td);
     } else if (prey && (pd < 140 * ps + 12 * m.R || Math.random() < d.aggr * 0.5)) {
       this.mode = 'hunt'; this.rival = prey; this.goal = { x: prey.x + prey.vx * 0.4, z: prey.z + prey.vz * 0.4, kind: 'hunt' }; this.goalT = 3; this.combat(prey, pd);
-    } else if (rival && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R) && m.massTarget > m.startMass * 1.3 && this.fightOk(press)) {
+    } else if (rival && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R) && (m.massTarget > m.startMass * 1.3 || (G.cfg.mode === 'free' && G.cfg.truce >= 0) /* the player chose when fighting starts */) && this.fightOk(press)) {
       if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightLen = 5 + Math.random() * 4; }
       this.mode = 'fight'; this.rival = rival; this.goal = { x: rival.x, z: rival.z, kind: 'fight' }; this.goalT = 2; this.combat(rival, rd);
     } else if (this.searchOk()) {

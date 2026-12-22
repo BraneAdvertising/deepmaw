@@ -930,3 +930,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Looked at by eye: fights and meals downtown by day and at night through the player's camera (medium).
 - Not verified: frame rate on a real GPU (in software the new surfaces cost 11-20 % more per frame), real phones, gamepad, a real online room, sound by ear, motion by eye (glass at night in the street view changes more from frame to frame than before).
 - Open: escape tuning is steep (at 1.35:1, 7.5 taps/s always frees, 6 rarely); half-healed marks are faint on SKRITCH and FERROX; the skyline mirrored in glass is invented; puddles do not mirror monsters or cars.
+
+## Free Play: when monsters can fight
+- Asked for by the owner: the opening truce (3:20 to 5:00) could not be changed, so fights were hard to test. New row 'Monsters can fight' under the rival count: Right away / 0:30 / 1:00 / 2:00 / After 3 to 5 min (default, as before). `cfg.truce` (free mode only) read by `showdownTime` in js/monster.js.
+- 'Right away' also puts the rivals next to the hero (js/game.js resetSession; they used to start 1.7 km away) and, whenever a time was chosen, a rival fights without first having to grow 30 % (js/ai.js).
+- Measured: first hit after 6 to 20 s; with only the truce removed it was 71 to 135 s, walking straight at the rival.
+- New tools/test/truce.js (in run_all.sh) PASS; menu, smoke, duel, mobile, restart_chunks, combat PASS. The rest of run_all.sh was not run again.
+

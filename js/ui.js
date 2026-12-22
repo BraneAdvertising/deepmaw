@@ -436,7 +436,7 @@ export class Menu {
     const sv = (name, def) => (keep.seg[name] !== undefined ? keep.seg[name] : def), rv = (id, def) => (keep.rng[id] !== undefined ? keep.rng[id] : def);
     let h = '';
     if (this.free.n > 0) {
-      h += field('Rival start size', seg('rsz', [[0.5, 'Half'], [1, 'Same'], [2, 'Double'], [4, '4×']], sv('rsz', 1))) + field('Rival catch-up help', seg('rb', [[1, 'On'], [0, 'Off']], sv('rb', 1)) + '<div class="hint">On: a rival eases off when far ahead of you and hurries when far behind. Off: pure growth speed.</div>');
+      h += field('Monsters can fight', seg('truce', [[0, 'Right away'], [30, 'After 0:30'], [60, 'After 1:00'], [120, 'After 2:00'], ['auto', 'After 3 to 5 min']], sv('truce', 'auto')) + '<div class="hint">Right away: your rivals also start close to you.</div>') + field('Rival start size', seg('rsz', [[0.5, 'Half'], [1, 'Same'], [2, 'Double'], [4, '4×']], sv('rsz', 1))) + field('Rival catch-up help', seg('rb', [[1, 'On'], [0, 'Off']], sv('rb', 1)) + '<div class="hint">On: a rival eases off when far ahead of you and hurries when far behind. Off: pure growth speed.</div>');
     }
     for (let i = 0; i < this.free.n; i++) h += `<div class="fld rv"><label>Rival ${i + 1}</label>${pseg('rp' + i, HEROES, sv('rp' + i, pals[i]))}${seg('rd' + i, DIFFS, sv('rd' + i, 'normal'), 'sm')}${rng('rg' + i, 0.25, 4, 0.25, rv('rg' + i, 1), 'Growth')}${rng('rs' + i, 0.5, 1.5, 0.05, rv('rs' + i, 1), 'Speed')}</div>`;
     box.innerHTML = h; fillPortraits(box);
@@ -451,7 +451,7 @@ export class Menu {
     if (m === 'duel') { let pal = this.val('rival', 'random'); if (pal === 'random') { const o = HEROES.map((x) => x[0]).filter((x) => x !== cfg.hero); pal = o[Math.floor(Math.random() * o.length)]; } cfg.rivals = [{ pal, diff: this.val('diff', 'normal') }]; }
     const coop = m === 'online' && (this.netRole || 'host') === 'host' && this.ngame === 'coop'; if (coop) cfg.coop = true;   /* online co-op Survival: net.js hostCfg turns this into a survival match */
     if (m === 'survival' || coop) { const aggr = +this.val('aggr', 0.55), diff = aggr < 0.4 ? 'easy' : aggr > 0.8 ? 'hard' : 'normal'; for (let i = 0; i < this.surv.n; i++) cfg.rivals.push({ pal: this.val('sp' + i, HEROES[i % HEROES.length][0]), diff, growth: 1, speed: 1, size: 1 }); cfg.startR = +this.val('msz', 1.2); cfg.aiGrowth = +this.val('mgr', 2); cfg.aggr = aggr; cfg.look = this.val('look', 'hoodie'); this.look = cfg.look; cfg.noCatchup = true; cfg.reach = 'city'; cfg.timer = +this.val('timer', 300); }
-    if (m === 'free') { const rsz = +this.val('rsz', 1), num = (id, d) => { const e = $(id); return e ? +e.value : d; }; for (let i = 0; i < this.free.n; i++) cfg.rivals.push({ pal: this.val('rp' + i, 'gormaul'), diff: this.val('rd' + i, 'normal'), growth: num('rg' + i, 1), speed: num('rs' + i, 1), size: rsz }); cfg.startR = +this.val('start', 0.1); cfg.growth = num('growth', 1); cfg.noCatchup = +this.val('rb', 1) === 0; }
+    if (m === 'free') { const rsz = +this.val('rsz', 1), num = (id, d) => { const e = $(id); return e ? +e.value : d; }; for (let i = 0; i < this.free.n; i++) cfg.rivals.push({ pal: this.val('rp' + i, 'gormaul'), diff: this.val('rd' + i, 'normal'), growth: num('rg' + i, 1), speed: num('rs' + i, 1), size: rsz }); cfg.startR = +this.val('start', 0.1); cfg.growth = num('growth', 1); cfg.noCatchup = +this.val('rb', 1) === 0; const tr = this.val('truce', 'auto'); if (tr !== 'auto' && cfg.rivals.length) cfg.truce = +tr; }
     return cfg;
   }
 }
