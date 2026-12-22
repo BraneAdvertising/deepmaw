@@ -15,7 +15,7 @@ import { setCut, clearCut, bmOf, GORE } from './bitemarks.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4;
 export const STYLE_Q = [1.8, 3.5, 8];
 export const styleOf = (q) => (q <= STYLE_Q[0] ? 'two' : q <= STYLE_Q[1] ? 'clamp' : q <= STYLE_Q[2] ? 'grab' : 'snap');
-const DUR = { engulf: 2.5, clamp: 2.1, heron: 1.9, fruit: 2.2, snap: 1.1, harvest: 2.2 };
+const DUR = { engulf: 2.5, clamp: 2.1, heron: 2.08, fruit: 2.2, snap: 1.1, harvest: 2.2 };
 const _p = new V3(), _q = new V3(), _r = new V3(), _s = new V3(), _u = new V3(), _v = new V3(), _w = new V3(), _I = new V3(), _F = new V3(), _S = new V3(), _D = new V3(), _T = new V3(), _H = new V3(), _q0 = new Q4(), _q1 = new Q4(), _m = new M4(), UP = new V3(0, 1, 0), _o = { k: 0, R: 1, max: 1, wet: false, quad: false, roll: 0, hands: true };
 
 /** the long axis of a body, head to feet, in its bind pose: where a cut at height d goes through, and which bone carries it */
@@ -107,11 +107,18 @@ const HOW = {
     c.setJaw(T < 1.05 ? lerp(60, 26, ease(0.3, 0.36, T)) : T < 1.8 ? lerp(26, 48, ease(1.05, 1.2, T)) - 18 * ease(1.36, 1.42, T) * (1 - ease(1.5, 1.58, T)) : 40 * (1 - ease(1.8, 1.92, T))); throat(c, T, 1.3, 1.95);
     if (sh > 0.4 && (s.dr = (s.dr || 0) - dt) < 0) { s.dr = 0.12; mouthPt(c, 0, _H); splash(G, a, o, _H, 0.35, 3); } if (T > 1.25 && once(s, 1)) G.sfx('gulp', a.x, a.z, 1, R); if (T > 1.6 && once(s, 2)) { hitStop(G, 0.6, true, a, o); G.sfx('swallow', a.x, a.z, 1, R); if (a.isPlayer || o.isPlayer) G.fx.addShake(0.6); } if (T > 1.8) o.model.group.visible = false;
   },
-  heron(G, s, a, o, c, p, T, dt, R, A) {   /* arms too short to lift it to the mouth: it stoops, presses the prey against its jaw with both hands, throws its head back and gulps */
-    if (T < 0.42) { pullIn(s, a, p, A.chest, R, dt, T * 0.8); secWorld(p, A.chest, _H); _D.copy(_F).addScaledVector(UP, -0.9).normalize(); aimMouth(c, _H, _D, ease(0.02, 0.38, T), mouthOpts(a, 0.2, 1.0, 0, s.wet)); c.setJaw(lerp(5, 70, ease(0.1, 0.3, T)) * (1 - 0.6 * ease(0.38, 0.42, T))); hook(s, a, c, p, A, R, ease(0.05, 0.3, T)); return; }
+  heron(G, s, a, o, c, p, T1, dt, R, A) {   /* arms too short to reach its own mouth: one hand grabs the prey and lifts it to the chest, the head bows to it, a flip into the jaws, head back, two gulps */
+    const dh = lerp(A.hip, A.chest, 0.4), T = T1 - 0.6;
+    if (T1 < 0.36) { pullIn(s, a, p, dh, R, dt, T1 * 0.9, 0.6); secWorld(p, dh, _H); stoop(c, _H, R, ease(0, 0.3, T1), false); aimHand(c, s.hand, _H, ease(0.02, 0.32, T1), 5); c.setJaw(6 + 20 * ease(0.1, 0.3, T1)); s.xf.copy(_H); return; }
+    if (T1 < 1.02) {
+      if (once(s, 5)) { G.sfx('grab', s.xf.x, s.xf.z, 1, R, a); if (a.isPlayer || o.isPlayer) G.fx.addShake(0.35); }
+      const sg = s.hand === 'L' ? 1 : -1, u = ease(0.36, 0.72, T1), w = ease(0.62, 0.86, T1), f = ease(0.86, 1.02, T1); stoop(c, s.xf, R, 1 - u, false); wpos(c.bones['upperarm_' + s.hand], _H).addScaledVector(_F, 0.86 * armReach(c, s.hand, R)).addScaledVector(_S, -0.12 * sg * R).addScaledVector(UP, 0.12 * R); _H.lerpVectors(s.xf, _H, u); s.hy = (s.hy || new V3()).copy(_H);
+      if (w > 0) { _T.copy(_H).addScaledVector(UP, (A.hi - dh) * o.R); _D.copy(_F).multiplyScalar(-0.25).addScaledVector(UP, -1).normalize(); aimMouth(c, _T, _D, w * (1 - 0.35 * f), mouthOpts(a, 0.1, 0.3, 0, s.wet)); }
+      aimHand(c, s.hand, _H, 1, 6); handPt(c, s.hand, _T); if (f <= 0) s.hy.copy(_T); _H.copy(f <= 0 ? _T : s.hy); mouthPt(c, 0.35, _p); _H.lerp(_p, f); _H.y += 0.3 * R * Math.sin(Math.PI * f); _v.copy(UP).addScaledVector(_F, -0.2).normalize(); place(s, p, lerp(dh, A.chest, f), _H, _I.copy(_v), dt, 12); c.setJaw(lerp(14, 72, ease(0.6, 0.84, T1)) * (1 - 0.55 * ease(0.97, 1.02, T1))); return;
+    }
     if (once(s, 0)) { mouthPt(c, 0, _H); G.sfx('grab', _H.x, _H.z, 1, R, a); G.sfx('bite', _H.x, _H.z, 1, R); splash(G, a, o, _H, 0.6, 6); if (a.isPlayer || o.isPlayer) G.fx.addShake(0.45); }
-    const up = ease(0.42, 0.85, T) - 0.5 * ease(1.55, 1.9, T); headUp(a, c, R, up, 0, s.wet, 0.05 * Math.sin(T * 22) * (1 - ease(0.8, 1, T))); inward(c, _I); const tn = ease(0.5, 0.85, T); _v.copy(_S).multiplyScalar(s.side).addScaledVector(UP, 0.3).normalize().lerp(_I, tn).normalize(); const hop = 0.28 * R * Math.sin(Math.PI * clamp((T - 0.82) / 0.18, 0, 1)), d = T < 0.95 ? lerp(A.chest, A.hi, tn) : sweep(A, A.hi, 0.5 * ease(0.95, 1.08, T) + 0.5 * ease(1.18, 1.32, T));   /* tossed a little, caught, two swallows */
-    mouthPt(c, 0.35, _T).addScaledVector(UP, hop); _s.copy(_v); place(s, p, d, _T, _I.copy(_s), dt, 20); if (T > 0.95) cutAt(s, p, d, Math.min(0.4, SPEC[a.palKey].wid * s.q)); c.setJaw(T < 0.8 ? 30 : T < 1.0 ? lerp(30, 72, ease(0.8, 0.88, T)) : T < 1.35 ? 34 - 14 * Math.sin((T - 1) * 18) : 26 * (1 - ease(1.35, 1.45, T))); hook(s, a, c, p, A, R, 1 - ease(0.42, 0.7, T)); throat(c, T, 1.05, 1.7);
+    const up = ease(0.42, 0.85, T) - 0.4 * ease(1.33, 1.5, T); headUp(a, c, R, up, 0, s.wet, 0.05 * Math.sin(T * 22) * (1 - ease(0.8, 1, T))); inward(c, _I); const tn = ease(0.5, 0.85, T); _v.copy(_S).multiplyScalar(s.side).addScaledVector(UP, 0.3).normalize().lerp(_I, tn).normalize(); const hop = 0.28 * R * Math.sin(Math.PI * clamp((T - 0.82) / 0.18, 0, 1)), d = T < 0.95 ? lerp(A.chest, A.hi, tn) : sweep(A, A.hi, 0.5 * ease(0.95, 1.08, T) + 0.5 * ease(1.18, 1.32, T));   /* tossed a little, caught, two swallows */
+    mouthPt(c, 0.35, _T).addScaledVector(UP, hop); _s.copy(_v); place(s, p, d, _T, _I.copy(_s), dt, 20); if (T > 0.95) cutAt(s, p, d, Math.min(0.4, SPEC[a.palKey].wid * s.q)); c.setJaw(T < 0.8 ? 30 : T < 1.0 ? lerp(30, 72, ease(0.8, 0.88, T)) : T < 1.35 ? 34 - 14 * Math.sin((T - 1) * 18) : 26 * (1 - ease(1.35, 1.45, T))); throat(c, T, 1.0, 1.45);
     if (T > 1.0 && once(s, 1)) G.sfx('gulp', a.x, a.z, 1, R); if (T > 1.2 && once(s, 2)) { hitStop(G, 0.5, true, a, o); G.sfx('swallow', a.x, a.z, 1, R); if (a.isPlayer || o.isPlayer) G.fx.addShake(0.5); } if (T > 1.33) o.model.group.visible = false;
   },
   fruit(G, s, a, o, c, p, T, dt, R, A) {   /* held in one hand or both, bitten off from the head down */

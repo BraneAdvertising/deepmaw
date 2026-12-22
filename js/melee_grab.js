@@ -14,7 +14,7 @@ import * as THREE from 'three';
 
 export const GRAB = {
   win: { engulf: 1.1, clamp: 1.15, fruit: 1.1, heron: 0.95, harvest: 1.1 },          // seconds the prey can fight
-  hold: { engulf: 0.31, clamp: 1.04, fruit: 0.7, heron: 0.8, harvest: 0.75 },        // where the consume stops and waits meanwhile (its own clock)
+  hold: { engulf: 0.31, clamp: 1.04, fruit: 0.7, heron: 0.72, harvest: 0.75 },        // where the consume stops and waits meanwhile (its own clock)
   taps: 5.2, tapsQ: 3.4, never: 3.5,                                                  // taps needed at the swallow limit, more per unit of size ratio, no chance from here on
   cpu: { Easy: 0.05, Normal: 0.13, Hard: 0.24, Brutal: 0.3 }, cpuCap: 0.18,           // chance that a CPU prey gets away at the limit; never more than cpuCap from ratio 1.5 on
   safe: 3.5, again: 1.2,                                                              // an escaped prey is safe from this eater that long; the eater cannot grab anyone that long
