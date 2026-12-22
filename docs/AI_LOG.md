@@ -903,3 +903,16 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - With P set to `art/Abyssal-study/local/print` and PYTHONPATH to `$P/core:$P/pylib`, `python3.12 -Bu tools/test/abyssal_reinforced.py` gave 26 PASS against both staged and delivered files with identical logs. All 33 seated parts and trial assembly passed. Exact STL matches for 02/16/17/18/19 with 25016/1161304/82346/28592/11798 exterior triangles. ZIP integrity passed for trial (5 entries, 1443531 bytes), full kit (15, 24757199 bytes) and STL (7, 28929621 bytes). Verified embedded 3MFs and delivery copies byte for byte. Reviewed the render and map. 21 links resolved. Syntax passed for 15 Python files. Ruff “All checks passed!” and “1 file already formatted”. `git diff --cached --check` passed. Pushed b0ac1a1 to origin/friend.
 - Not verified: Physical fit, adhesion, layer cooling, sag, support removal, strength, actual time and usage. No printer connection or print. No game suite because no game files changed.
 - Open problems / next steps: Dry-fit 18 and 19 with the intended spools. If 17 is already printed use its spares instead of 19. Left the pre-existing deletion of `art/Abyssal-360.mp4` unstaged.
+
+## 2026-12-22: Start the black Abyssal socket trial
+- Who: Caleb with Codex
+- Branch / commits: `friend`, trial documented in `b0ac1a11d0c2` and `48760073db8d`, followed by this log-only commit.
+- Goal: Start the initial fit print, using judgment on the settings.
+- Changed:
+  - `docs/AI_LOG.md` records the physical job start. Sent only local `18-Reinforced-Samples-A1.3mf` to the A1 through Bambu Studio. No model, profile or project files edited. Reopened the previous saved project and restored Device > Update. No other plates queued.
+- Tests:
+  - `shasum -a 256` on 18 before and after submission gave `925e596ef8d278d8ef0f9397b3b24b2426a98a289f7b39bfc311dc1391a7451b`, matching the latest tested 3MF. The A1 was idle. Camera showed faint outlines and no visible raised objects on the bed. Restored the lamp and stopped the preview stream.
+  - Desktop Bambu Studio reported “Slice ok.” Three sample blocks, 97 layers, 3.48 g model plus 0.07 g support, 3.55 g total, 26 m 26 s estimated. Retained A1 0.4 mm, textured PEI, Generic PLA, 0.16 mm layers and painted tree supports. Black PLA mapped to AMS slot A2, auto bed leveling and flow dynamics calibration on, timelapse off.
+  - Confirmed job `18_Reinforced_Samples_A1` on Device at 0/97, homing toolhead, estimated finish 15:42 local. Printer reported Printing. No game suite because no code changed.
+- Not verified: First layer, completion, physical quality, fit and actual usage. No red parts or full figure sent.
+- Open problems / next steps: After cooling and clearing the bed, try the matching red samples from 19 or the spares from 17. Pre-existing deletion of `art/Abyssal-360.mp4` left unstaged.
