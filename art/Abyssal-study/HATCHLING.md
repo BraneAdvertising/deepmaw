@@ -1,6 +1,6 @@
 # Abyssal hatchling
 
-[Open the offline turntable](local/hatchling/final/Delivery/index.html) · [Inspect the walk](local/hatchling/final/Delivery/Walk.mp4) · [Watch the motion reel](local/hatchling/final/Delivery/Hatchling.mp4) · [Inspect the head](local/hatchling/final/Delivery/Head.png)
+[Open the offline turntable](local/hatchling/final/Delivery/index.html) · [Inspect the walk](local/hatchling/final/Delivery/Walk.mp4) · [Inspect the swim](local/hatchling/final/Delivery/Swim.mp4) · [Watch the motion reel](local/hatchling/final/Delivery/Hatchling.mp4) · [Inspect the head](local/hatchling/final/Delivery/Head.png)
 
 The standalone [browser model](../../kaiju/abyssal/hatchling.glb) includes a skin, textures and six actions. The [editable scene](local/hatchling/final/Delivery/Hatchling.blend), [Unity package](local/hatchling/final/Delivery/Hatchling.unitypackage), [FBX](local/hatchling/final/Delivery/Hatchling.fbx) and review media are local on the art Mac. The current beta continues to use the adult at every size.
 
@@ -18,12 +18,14 @@ Open `index.html` directly. Choose a motion and camera, drag to orbit or scroll 
 
 Select **Walk** and **Hind legs** to inspect the knees and paws. Each hind paw lands before the front paw on the same side. The hips and shoulders turn in opposite directions. The clip stays in place, so move the character forward by 1.22 model units per cycle to keep the paws planted during travel.
 
+Select **Swim** and **Overhead** to see the stroke travel from the hips to the tip of the tail. The head stays steady, the forelegs fold against the ribs and the rear paws trail beside the tail. Use **Chase** to check clearance as the tail changes direction. The clip loops in place, so the game controls forward speed.
+
 | Clip | Duration | Use |
 | --- | ---: | --- |
 | Idle | 3 s | Loop with breathing and a cautious glance |
 | Walk | 1 s | In-place loop for 1.22 model units of forward travel per cycle |
 | Bite | 1 s | Open, snap and recover |
-| Swim | 1.5 s | In-place loop with a lateral wave and alternating strokes |
+| Swim | 1.5 s | In-place loop driven by a side-to-side tail sweep |
 | Roar | 2.5 s | Crouch, raise the head, hold and settle |
 | AtomicBreath | 6.1 s | Charge through 3 s, fire until 4.15 s, then reset the stance |
 
@@ -71,6 +73,7 @@ node "$H/player.cjs" "$A"
 node tools/test/hatchling.cjs "$A" --movie
 ffmpeg -loglevel error -framerate 30 -i "$W/checks/frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Hatchling.mp4"
 ffmpeg -loglevel error -framerate 30 -i "$W/checks/walk-frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Walk.mp4"
+ffmpeg -loglevel error -framerate 30 -i "$W/checks/swim-frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Swim.mp4"
 ffmpeg -loglevel error -framerate 30 -i "$W/checks/tail-frames/%04d.png" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart -an -n "$A/Tail.mp4"
 ```
 

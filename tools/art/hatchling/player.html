@@ -16,7 +16,7 @@ small{color:#a0b6bf}body.film header,body.film footer{display:none}
 @media(max-width:680px){header,footer{padding:10px 12px;gap:8px}button,select{font-size:13px;padding:7px 8px}nav,.bar{gap:5px}small{font-size:10px}h1{font-size:18px}#play{min-width:55px}}
 </style>
 <header><h1><span>ABYSSAL</span>Hatchling</h1>
-<nav id="views" aria-label="Camera"><button>Studio</button><button>Face</button><button>Profile</button><button>Chase</button><button>Tail</button><button>Hind legs</button></nav></header>
+<nav id="views" aria-label="Camera"><button>Studio</button><button>Face</button><button>Profile</button><button>Chase</button><button>Tail</button><button>Hind legs</button><button>Overhead</button></nav></header>
 <main><canvas aria-label="Interactive 3D model"></canvas></main>
 <footer><nav id="moves" aria-label="Animation"></nav>
 <div class="bar"><button id="play">Pause</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Playback position"><output></output>
@@ -123,7 +123,7 @@ function select(id){
 }
 function setView(id){
   view=id;
-  [angle,pitch,zoom]=[[-1,.13,1],[-.92,.08,2.04],[-Math.PI/2,.1,1],[Math.PI-.18,.44,1.05],[-1.33,.19,1],[-1.83,.1,1.92]][id];
+  [angle,pitch,zoom]=[[-1,.13,1],[-.92,.08,2.04],[-Math.PI/2,.1,1],[Math.PI-.18,.44,1.05],[-1.33,.19,1],[-1.83,.1,1.92],[-Math.PI/2,1.565,1]][id];
   [...$('#views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===id));
 }
 function draw(){
@@ -131,10 +131,10 @@ function draw(){
   mixer.update(0);
   model.updateMatrixWorld(true);
   const a=canvas.clientWidth/canvas.clientHeight, swim=index===3, charge=index===5;
-  const size=(view===4?Math.max(charge?.93:.68,1.25/a):Math.max(charge||index===4?4.55:swim?4.45:3.48,6.9/a))/zoom;
+  const size=(view===4?Math.max(charge?.93:.68,1.25/a):Math.max(charge||index===4?4.55:3.48,6.9/a))/zoom;
   Object.assign(cam,{left:-size*a/2,right:size*a/2,top:size/2,bottom:-size/2});
   cam.updateProjectionMatrix();
-  const target=new T.Vector3(0,charge||index===4?1.53:swim?.95:1.12,-.76);
+  const target=new T.Vector3(0,charge||index===4?1.53:1.12,-.76);
   if(view===1)target.lerpVectors(bones.head.getWorldPosition(new T.Vector3()), bones.anchor_mouth.getWorldPosition(new T.Vector3()),.44);
   if(view===3)target.set(0,.93,-.43);
   if(view===5)target.set(0,.8,-1.32);
@@ -196,7 +196,7 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e;document.a
 canvas.onpointermove=e=>{
   if(!drag)return;
   angle-=(e.clientX-drag.clientX)*.009;
-  pitch=T.MathUtils.clamp(pitch+(e.clientY-drag.clientY)*.007,.018,1.45);
+  pitch=T.MathUtils.clamp(pitch+(e.clientY-drag.clientY)*.007,.018,1.565);
   drag=e;
 };
 canvas.onlostpointercapture=()=>drag=null;

@@ -652,7 +652,7 @@ def assign(ob, W):
 
 
 def relax_folds(mesh, p, a, b, degree):
-    # The projected quads double back inside the hip and shoulder creases.
+    # The projected quads double back at the joints and under two tail scales.
     # Relax only those pockets before binding, leaving the outer scales fixed.
     x, y, z = p.T
     d = abs(y)
@@ -667,6 +667,8 @@ def relax_folds(mesh, p, a, b, degree):
             pocket(0.12, 0.60, 0.90, 0.24),
             pocket(-0.77, 0.37, 0.85, 0.20),
             pocket(-1.00, 0.30, 0.74, 0.16),
+            pocket(-3.985, 0, 0.835, 0.07),
+            pocket(-3.35, 0.10, 1.12, 0.055),
         ]
     )
     for i in range(90):
@@ -720,6 +722,9 @@ def skin(obj):
                 target[:] = (
                     base * (1 - release) + release * np.bincount(a, target[b]) / degree
                 )
+        # Keep the tiny pleat above each hip together as the leg folds back.
+        crease = np.sqrt((x + 1.32) ** 2 + (d - 0.39) ** 2 + (z - 1.18) ** 2)
+        rear += (0.4 - rear) * smooth(crease, 0.095, 0.034)
     W = {
         key: np.maximum(0, 1 - abs(idx - k)) * np.maximum(0, 1 - fore - rear)
         for k, (key, t) in enumerate(chain)

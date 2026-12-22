@@ -82,6 +82,52 @@ function walk(bones, cycle) {
   }
 }
 
+function swim(bones, phase) {
+  const {hips,chest,neck,neck_upper,head,jaw} = bones;
+  const sway = Math.sin(phase), roll = Math.cos(phase);
+  // Follow the pelvis with a small counter-turn through the ribs and neck.
+  // The snout stays on course while the tail pushes water to either side.
+  const pelvis = -.12*Math.sin(phase-.16);
+  hips.position.x = .135*sway;
+  hips.position.y = skeleton.hips.world[1]+.012*Math.cos(2*phase-.5);
+  hips.rotation.set(.095,pelvis,.035*roll,'YXZ');
+  chest.rotation.set(.025,-pelvis+.028*sway,-.023*roll);
+  neck.rotation.set(.046,-.02*sway,0);
+  neck_upper.rotation.set(.014,-.012*sway,0);
+  head.rotation.set(-.10,.013*roll,-.01*roll);
+  jaw.rotation.x = -.065+.006*Math.sin(2*phase);
+
+  // Set each segment's heading, then key only the difference to its parent.
+  // This gives the tip a delayed sweep without winding up the whole chain.
+  let previous = pelvis;
+  for (let i=0;i<10;i++) {
+    const wave = phase-.38-.33*i;
+    const heading = -(.22+.108*i)*Math.sin(wave);
+    bones['tail_'+i].rotation.set(i===0 ? -.095 : .009*Math.cos(wave),heading-previous,0);
+    previous = heading;
+  }
+  for(const [side,sign] of [['L',1],['R',-1]]) {
+    const drift = sign*Math.sin(phase-.55);
+    // Let the forearms turn along their own axes so the broad paws lie
+    // against the flanks. The rear pair trails the base of the tail.
+    const arm = bones['arm_'+side], elbow = bones['elbow_'+side], hand = bones['hand_'+side];
+    arm.rotation.set(1.146+.022*drift,pelvis+sign*.053,0,'YXZ');
+    elbow.rotation.set(.645,0,-sign*.008);
+    elbow.rotateOnAxis(hand.position.clone().normalize(),-sign*.786);
+    hand.rotation.set(.426+.025*drift,-sign*.359,0);
+
+    const thigh = bones['thigh_'+side], shin = bones['shin_'+side], foot = bones['foot_'+side];
+    thigh.rotation.set(.78+.022*drift,.165*Math.cos(phase+.08),sign*.02,'YXZ');
+    shin.rotation.set(-.16,0,-sign*.11);
+    shin.rotateOnAxis(new T.Vector3(...skeleton[foot.name].local).normalize(),-sign*1.16);
+    foot.rotation.set(1.78+.025*drift,0,0);
+    // Hold the back of the heel fixed in shin space as the toes fold aft.
+    const heel = new T.Vector3(0,.01,-.14);
+    const offset = heel.clone().sub(heel.applyQuaternion(foot.quaternion));
+    foot.position.fromArray(skeleton[foot.name].local).add(offset);
+  }
+}
+
 const clips = {};
 for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, Roar:75, AtomicBreath:183})) {
   const scene = new T.Group(), bones = {};
@@ -128,28 +174,7 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
         joint.rotation.x=bend+.045*ease((-bend-.65)/.41);
       }
     }
-    if(name==='Swim') {
-      // A travelling lateral wave countered by the skull. Hands scull back,
-      // thighs trail and the feet point downstream on the power stroke.
-      const s = Math.sin(phase), c = Math.cos(phase);
-      bones.hips.position.y = skeleton.hips.world[1]+.042*Math.cos(phase*2);
-      bones.hips.position.x = .075*c;
-      bones.hips.rotation.set(.04,.16*s,-.105*c);
-      bones.chest.rotation.y = -.21*Math.sin(phase+.7);
-      bones.neck.rotation.set(.08,.075*c,0);
-      bones.head.rotation.set(.04,.085*c+.05*s,.05*c);
-      bones.jaw.rotation.x = .015*c;
-      for(let i=0;i<10;i++)
-        bones['tail_'+i].rotation.set(.013*Math.cos(phase-.4*i),(.085+.014*i)*Math.sin(phase-.5*i),0);
-      for(const [side,sign] of [['L',1],['R',-1]]) {
-        bones['arm_'+side].rotation.set(.62+.26*s*sign,0,sign*(.61+.17*c*sign));
-        bones['elbow_'+side].rotation.x=.18+.15*c*sign;
-        bones['hand_'+side].rotation.set(-.56,sign*.62,0);
-        bones['thigh_'+side].rotation.set(.9-.17*s*sign,0,sign*.19);
-        bones['shin_'+side].rotation.x=-.51-.14*c*sign;
-        bones['foot_'+side].rotation.set(1.16,sign*.16,0);
-      }
-    }
+    if(name==='Swim') swim(bones,phase);
     if(f%2 || f<0) continue;
     const sample={};
     for (const [id,b] of Object.entries(bones)) {

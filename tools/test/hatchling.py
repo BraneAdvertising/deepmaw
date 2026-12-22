@@ -158,23 +158,36 @@ def spans(vertices):
 
 
 rest_spans = spans(p)
-leg_faces = [
-    f.vertices[:]
-    for f in skin.data.polygons
-    if abs(f.center.x) > 0.15 and -0.715 < f.center.y < 2 and f.center.z < 1.43
+
+
+def collision_check(include):
+    faces = [f.vertices[:] for f in skin.data.polygons if include(f.center)]
+    neighbors = list(map(set, faces))
+
+    def check(vertices):
+        surface = BVHTree.FromPolygons(vertices, faces)
+        for i, j in surface.overlap(surface):
+            assert not neighbors[i].isdisjoint(neighbors[j]), (
+                sc.frame_current,
+                "intersecting skin faces",
+                i,
+                j,
+            )
+
+    return check
+
+
+check_legs = collision_check(
+    lambda c: abs(c.x) > 0.15 and -0.715 < c.y < 2 and c.z < 1.43
+)
+# The tucked claws now reach back past the thigh and beside the swinging tail.
+check_swim = collision_check(lambda c: c.y > -0.85 or c.z < 1)
+swim_sections = [
+    y < -1.7,  # snout
+    (y > 1.35) & (y < 1.55) & (abs(x) < 0.21) & (z > 0.8),
+    (y > 2.55) & (y < 2.78),
+    y > 3.72,
 ]
-neighbors = list(map(set, leg_faces))
-
-
-def check_legs(vertices):
-    surface = BVHTree.FromPolygons(vertices, leg_faces)
-    for i, j in surface.overlap(surface):
-        assert not neighbors[i].isdisjoint(neighbors[j]), (
-            sc.frame_current,
-            "intersecting leg faces",
-            i,
-            j,
-        )
 
 
 stats = {}
@@ -185,6 +198,7 @@ for name, frames in record["clips"].items():
     depths = []
     ground = []
     tracks = []
+    sweep = []
     widths = []
     gape = []
     errors = []
@@ -195,6 +209,13 @@ for name, frames in record["clips"].items():
         if name == "Walk":
             widths.append(spans(evaluated) / rest_spans)
             check_legs(evaluated)
+        if name == "Swim":
+            check_swim(evaluated)
+            sweep.append([evaluated[mask, 0].mean() for mask in swim_sections])
+            if f:
+                sc.frame_set(f - 1, subframe=0.5)
+                check_swim(coords(skin.evaluated_get(graph)))
+                sc.frame_set(f)
         assert np.isfinite(evaluated).all()
         depths.append(check_vents(graph, evaluated))
         if f == 0:
@@ -241,6 +262,21 @@ for name, frames in record["clips"].items():
         maxRotationError=max(errors),
         closure=float(np.max(abs(first - evaluated))),
     )
+    if name == "Swim":
+        # Measure the actual traveling wave and foot motion in model space.
+        lateral = np.array(sweep[:-1])
+        spans_x = np.ptp(lateral, axis=0)
+        peaks = lateral.argmax(axis=0)[1:]
+        results["lateralTravel"] = [round(float(v), 4) for v in spans_x]
+        results["tailPeakFrames"] = peaks.tolist()
+        results["pawBob"] = float(np.ptp(tracks[:, :, 2], axis=0).max())
+        assert spans_x[0] < 0.1 < spans_x[1] < spans_x[2] < spans_x[3]
+        assert spans_x[3] > 1.8 and np.all(np.diff(peaks) > 2)
+        assert results["pawBob"] < 0.15
+        for key, track in zip(feet, tracks.transpose(1, 0, 2)):
+            assert np.max(abs(track[:, 0])) < 1.2, key
+            assert track[:, 1].min() > (0.7 if key.startswith("hand") else 2.3), key
+        print("PASS swim wave, tucked paws and limb clearance")
     if name == "Walk":
         # Subtract the forward travel the game supplies to an in-place stride.
         steps = np.diff(tracks, axis=0)

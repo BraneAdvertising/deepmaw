@@ -61,7 +61,9 @@ for name, frames in data["clips"].items():
             b.rotation_quaternion = (p[6], *p[3:6])
             b.location = Vector(p[:3]) - Vector(joints[id]["local"])
             b.keyframe_insert(data_path="rotation_quaternion", frame=f, group=id)
-            if id in ("hips", "chest", "neck", "anchor_mouth"):
+            # Swim rolls the toes around the heel. Key the rest offset in
+            # the other actions too so a clip switch resets both ankles.
+            if id in ("hips", "chest", "neck", "anchor_mouth", "foot_L", "foot_R"):
                 b.keyframe_insert(data_path="location", frame=f, group=id)
     action.use_frame_range = True
     action.frame_start = 0
