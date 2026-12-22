@@ -1,5 +1,7 @@
 # Abyssal · Clear slots
 
+For wider joins on six red markings, use [reinforced plates 16 and 17](REINFORCED.md) together. Keep this kit if you already printed 14 or 12.
+
 [Complete A1 kit](local/print/Delivery/Glue-In/Abyssal-Clear-Slots-Kit.zip) · [Black body](local/print/Delivery/Glue-In/14-Open-Inlay-Slots-A1.3mf) · [Optional samples](local/print/Delivery/Glue-In/15-Open-Slot-Samples-A1.3mf) · [Red placement map](print/Clear-Map.png)
 
 ![Abyssal with individual recessed red markings and white teeth](print/Inlay-Roar.jpg)

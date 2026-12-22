@@ -20,15 +20,25 @@ PLATES = [
 ]
 
 
-def inspect(folder, archive, stem, labels, counts, pieces):
+def inspect(folder, archive, stem, labels, counts, pieces, *, paint=None):
     path = folder / (stem + ".3mf")
     model = lib3mf.get_wrapper().CreateModel()
     reader = model.QueryReader("3mf")
     reader.ReadFromFile(str(path))
-    assert reader.GetWarningCount() == 0
+    warnings = reader.GetWarningCount()
+    if paint is None:
+        assert warnings == 0
+    else:
+        # lib3mf 2.5 reports Bambu's per-face support attributes as unknown.
+        assert warnings in (0, sum(paint))
+        assert all(reader.GetWarning(i)[0] == 32935 for i in range(warnings))
     white = stem.startswith("02")
     with ZipFile(path) as file:
         assert file.testzip() is None
+        if paint is not None:
+            xml = file.read("3D/3dmodel.model")
+            assert xml.count(b' paint_supports="8"') == paint[0]
+            assert xml.count(b' paint_supports="4"') == paint[1]
         cfg = json.loads(file.read("Metadata/project_settings.config"))
         assert cfg["printer_settings_id"] == "Bambu Lab A1 0.4 nozzle"
         assert cfg["layer_height"] == ("0.12" if white else "0.16")

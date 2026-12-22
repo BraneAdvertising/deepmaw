@@ -53,6 +53,10 @@ def main(folder, *, inlays=False):
             inspect(folder, archive, *spec) for spec in projects
         ]
 
+    check_assembly(white, body, covers, red, sample, inlays=inlays)
+
+
+def check_assembly(white, body, covers, red, sample, *, inlays, trial=None):
     seats = json.loads(Path(__file__).with_name("abyssal_seats.json").read_text())
     dots = json.loads(Path(__file__).with_name("abyssal_spots.json").read_text())
     rows = seat_parts(white, {key: seats[key] for key in ("upper", "lower")})
@@ -64,6 +68,8 @@ def main(folder, *, inlays=False):
         stripes = {k: v for k, v in seats.items() if k.startswith(("neck-", "flank-"))}
     # The new sample moves the eye and tail block to make room for two more.
     placements = {**dots, **stripes, "tongue": seats["tongue"]}
+    if trial is not None:
+        placements.update(trial)
     red_parts = dict(seat_parts(red, placements))
     pairs = [
         (key, check_pair(key, stripes[key], cover, red_parts.pop(key)))
