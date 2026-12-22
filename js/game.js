@@ -369,7 +369,7 @@ export class Game {
   }
   onEvolve(m, f) {
     if (this.state !== 'play' || f <= (m.maxForm ?? -1)) return; m.maxForm = f; const nm = m.pal.forms[f] || '', big = m.R;
-    this.fx.flash(m.x, m.y + big * 1.3, m.z, big * 5, 0xffffff); this.fx.glow(m.x, m.y + big * 1.4, m.z, big * 7, 1.2, m.pal.glowHex);
+    this.fx.flash(m.x, m.y + big * 1.3, m.z, big * 5, 0xffffff); this.fx.glow(m.x, m.y + big * 1.4, m.z, big * 7, 1.2, m.pal.glowHex, 1);
     this.fx.ring(m.x, m.y + 0.4, m.z, big * 9, m.pal.glowHex, 1.3); this.fx.ring(m.x, m.y + 0.4, m.z, big * 5, 0xffffff, 0.9); this.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(6, big * 0.5), 26, m.pal.glowHex);
     m.roarT = 1.4; this.sfx('roar', m.x, m.z, 1, big, m); this.sfx('unlock', m.x, m.z, 0.8, big);
     if (m.isPlayer) { this.fx.addShake(1.6); this.slowT = 1.1; this.audio.play('tier', null, null, 1); if (this.hud.feel) this.hud.feel.evolve(this, m, f, nm); else { this.hud.banner && this.hud.banner(`EVOLVED — ${nm.toUpperCase()}`); this.hud.toast('EVOLUTION', `${m.name} has become ${nm}`, 'ability'); } this.hud.setForm && this.hud.setForm(m); }

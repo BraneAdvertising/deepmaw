@@ -71,7 +71,7 @@ export class Fission {
   warm() {
     const g = this.g; if (!g.renderer || !g.camera) return; const c = g.camera.position, put = [];
     for (const [o, dx] of [[this.ape.M.group, 0], [this.rat.M.group, 3], [this.cage, 6], [this.lid, 9]]) { put.push([o, o.visible]); o.visible = true; o.position.set(c.x + dx, -500, c.z); }
-    try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* best effort */ }
+    { const r = g.renderer, prev = r.getRenderTarget(); try { if (g.composer && g.composer.readBuffer) r.setRenderTarget(g.composer.readBuffer); r.compile(g.scene, g.camera); } catch (e) { /* best effort */ } finally { r.setRenderTarget(prev); } }
     for (const [o, v] of put) o.visible = v;
   }
   ui() {

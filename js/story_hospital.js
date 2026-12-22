@@ -555,7 +555,7 @@ export class Hospital {
   /** compile the new programs now (sign texture, glow, screens, the zap) so nothing stalls mid-game */
   warm() {
     const g = this.g; if (!g.renderer || !g.camera) return; const tmp = new THREE.Group(), z = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 1), this.zapMat), s = this.markMat ? new THREE.Sprite(this.markMat) : null, c = buildCar('ambulance'), st = new THREE.Mesh(stretcherGeo(), npcMat());
-    tmp.add(z, c.root, st); if (s) tmp.add(s); tmp.position.set(g.camera.position.x, -500, g.camera.position.z); g.scene.add(tmp); try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* best effort */ } g.scene.remove(tmp);
+    tmp.add(z, c.root, st); if (s) tmp.add(s); tmp.position.set(g.camera.position.x, -500, g.camera.position.z); g.scene.add(tmp); { const r = g.renderer, prev = r.getRenderTarget(); try { if (g.composer && g.composer.readBuffer) r.setRenderTarget(g.composer.readBuffer); r.compile(g.scene, g.camera); } catch (e) { /* best effort */ } finally { r.setRenderTarget(prev); } } g.scene.remove(tmp);
   }
   dispose() {
     this.unhook(); const E = this.g.ents; const W = this.g.world; if (this.hemi0 && W && W.hemi) { W.hemi.color.copy(this.hemi0.sky); W.hemi.groundColor.copy(this.hemi0.gr); W.hemi.intensity = this.hemi0.i; }

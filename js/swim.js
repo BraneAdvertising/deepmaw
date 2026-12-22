@@ -434,7 +434,7 @@ export class UnderView {
   /** compile the ceiling's shader (and the deep look's) now, not the first time the camera dips under */
   warm() {
     const g = this.g, L = [this.ceil]; if (this.depth) L.push(this.bed.mesh, this.snow, ...this.shafts); for (const o of L) o.visible = true;
-    try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* first frame compiles it */ } for (const o of L) o.visible = false;
+    const r = g.renderer, prev = r.getRenderTarget(); try { if (g.composer && g.composer.readBuffer) r.setRenderTarget(g.composer.readBuffer); for (const o of L) r.compile(o, g.camera, g.scene); } catch (e) { /* first frame compiles it */ } finally { r.setRenderTarget(prev); }   /* into the target they are drawn to, and only these: the whole scene for the bare canvas was some 60 programs nobody draws with, in the first second of a match */ for (const o of L) o.visible = false;
   }
   afterCam(dt) {
     const g = this.g, P = g.player, cam = g.camera, s = P && P.swim; if (!cam) return; const cine = !!(g.cine && g.cine.active);
