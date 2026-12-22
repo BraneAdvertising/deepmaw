@@ -22,8 +22,8 @@ uniform sampler2D uMap, uDust; uniform float uAdd, uUpY; uniform vec3 uLit, uSha
 void main(){ if (vG.z < 0.5) { vec4 t = texture2D(uMap, gl_PointCoord); vec4 c = vColor*t; if(c.a<0.004) discard; gl_FragColor = c; return; }
   vec2 p = gl_PointCoord - 0.5; float r2 = dot(p,p)*4.; if (r2 > 1.) discard; float a0 = vG.w*6.2831, cs = cos(a0), sn = sin(a0), rr = sqrt(r2); vec2 q = vec2(cs*p.x - sn*p.y, sn*p.x + cs*p.y)*0.62 + vec2(vG.w*3.7, vG.w*7.3), sd = vec2(uSunV.x, -uSunV.y); sd = vec2(cs*sd.x - sn*sd.y, sn*sd.x + cs*sd.y);
   float a = texture2D(uDust, q).r, b = texture2D(uDust, q*2.3 + 0.37).r, n0 = a*0.7 + b*0.3, a2 = texture2D(uDust, q + sd*0.07).r*0.7 + b*0.3;   /* billows: noise eats the ball from outside in; a second look toward the sun shades each billow */
-  float dn = smoothstep(0.0, 0.62, 1.0 - rr + (n0 - 0.52)*1.9*(0.35 + rr)), al = vColor.a * dn * smoothstep(1., 0.8, rr); float h = vG.x + (0.5 - gl_PointCoord.y)*vG.y*uUpY; al *= smoothstep(0., 0.2*vG.y, h);
-  if (al < 0.004) discard; vec3 n = normalize(vec3(p.x*2., -p.y*2., sqrt(max(0.05, 1. - r2)))); float l = clamp(dot(n, uSunV)*0.45 + 0.46 + (n0 - a2)*2.4, 0., 1.); l = max(l, (1. - dn*0.75)*max(0., -uSunV.z)*1.1);   /* thin dust in front of the sun glows */
+  float dn = smoothstep(0.0, 0.62, 1.0 - rr + (n0 - 0.52)*1.9*(0.35 + rr)), al = vColor.a * dn * smoothstep(1., 0.5, rr); float h = vG.x + (0.5 - gl_PointCoord.y)*vG.y*uUpY; al *= smoothstep(0., 0.2*vG.y, h);
+  if (al < 0.004) discard; vec3 n = normalize(vec3(p.x*2., -p.y*2., sqrt(max(0.05, 1. - r2)))); float l = clamp(dot(n, uSunV)*0.45 + 0.46 + (n0 - a2)*2.4, 0., 1.); l = max(l, (1. - dn*0.8)*max(0., -uSunV.z)*0.85);   /* thin dust in front of the sun glows */
   gl_FragColor = vec4(vColor.rgb*mix(uShade, uLit, min(l, 1.))*(0.72 + 0.5*n0), al); }`;
 /* the billow texture: tiling fractal noise, 128 x 128, one channel (made once, shared) */
 let _dustT = null;
@@ -308,7 +308,7 @@ export class FX {
   /* the light on dust, from the world's own sun and sky (four times a second), and where the hero is on screen */
   dustLight(world) {
     const W = world, L = DU.uLit.value, S = DU.uShade.value; if (!W || !W.sun || !W.hemi || W.mode === 'space') { L.setRGB(1, 1, 1); S.setRGB(0.62, 0.62, 0.64); return; }
-    const h = W.hemi.color, hi = W.hemi.intensity, s = W.sun.color, si = W.sun.intensity, m = (h.r + h.g + h.b) / 3, nt = clamp((si - 0.8) / 2.2, 0.42, 1) /* by night there is little light to catch */, k = 0.62 * hi * nt; S.setRGB((h.r * 0.55 + m * 0.45) * k * 1.15, (h.g * 0.55 + m * 0.45) * k * 1.05, (h.b * 0.55 + m * 0.45) * k); const a = si * nt; S.r += s.r * a * 0.07; S.g += s.g * a * 0.07; S.b += s.b * a * 0.07; L.setRGB(S.r + s.r * a * 0.33, S.g + s.g * a * 0.33, S.b + s.b * a * 0.33); if (W.sunDir) this._sd = W.sunDir;
+    const h = W.hemi.color, hi = W.hemi.intensity, s = W.sun.color, si = W.sun.intensity, m = (h.r + h.g + h.b) / 3, nt = clamp((si - 0.8) / 2.2, 0.42, 1) /* by night there is little light to catch */, k = 0.62 * hi * nt; S.setRGB((h.r * 0.55 + m * 0.45) * k * 1.15, (h.g * 0.55 + m * 0.45) * k * 1.05, (h.b * 0.55 + m * 0.45) * k); const a = si * nt; S.r += s.r * a * 0.07; S.g += s.g * a * 0.07; S.b += s.b * a * 0.07; const q = (s.r + s.g + s.b) / 3, w = 0.3 * a, d = 0.4; /* the haze of the street takes some colour out of a low sun */ L.setRGB(S.r + (s.r * (1 - d) + q * d) * w, S.g + (s.g * (1 - d) + q * d) * w, S.b + (s.b * (1 - d) + q * d) * w); if (W.sunDir) this._sd = W.sunDir;
   }
   /** called before a frame is drawn: what the dust shader needs to know about the camera and the hero (view space) */
   view(cam, hero) {

@@ -27,9 +27,10 @@ const H = require('./h.js'), Q = process.env.Q || 'medium';
         const b = X.pick(f, 4, 14); if (!b) continue; const n = X.hole(b); X.st(40); const secs = b.sections, a = [], c = []; let rq = 0, bad = false, quads = true, worst = 0; X.RIM.quads = 0;
         for (let s = 0; s < secs; s++) { const q0 = X.RIM.quads, m = b.buildSection(s).main || b.buildSection(s); if (!m || !m.P) continue; a.push(X.sum(m)); if (X.nan(m)) bad = true; if (m.vc % 4 || m.I.length !== m.vc * 1.5) quads = false; worst = Math.max(worst, X.RIM.quads - q0); }
         rq = X.RIM.quads; for (let s = secs - 1; s >= 0; s--) { const m = b.buildSection(s).main || b.buildSection(s); if (m && m.P) c.unshift(X.sum(m)); }
-        out.push({ f, id: b.id, n, rq, worst, same: a.length > 0 && a.join() === c.join(), bad, quads }); }
+        /* the merged shell of the same building, as a far (miniature) city draws it */ const fl = b.full.slice(); b.full.fill(0); let sh = b.buildShell(); sh = sh.main || sh; const sh1 = X.sum(sh); let sh2 = b.buildShell(); sh2 = sh2.main || sh2; b.full.set(fl); const shOk = sh1 === X.sum(sh2) && !X.nan(sh), shT = sh.I.length / 3;
+        out.push({ shOk, shT, f, id: b.id, n, rq, worst, same: a.length > 0 && a.join() === c.join(), bad, quads }); }
       return out; });
-    for (const r of rim) { check(r.n > 5 && r.rq > 30, `rim ${r.f} #${r.id}: ${r.n} cells gone, ${r.rq} rim quads, worst section ${r.worst}`); check(r.same, `rim ${r.f}: identical when meshed again in another order`); check(!r.bad && r.quads, `rim ${r.f}: finite, whole quads`); }
+    for (const r of rim) { check(r.n > 5 && r.rq > 30, `rim ${r.f} #${r.id}: ${r.n} cells gone, ${r.rq} rim quads, worst section ${r.worst}`); check(r.same, `rim ${r.f}: identical when meshed again in another order`); check(!r.bad && r.quads, `rim ${r.f}: finite, whole quads`); check(r.shOk && r.shT > 0 && r.shT < 14000, `far shell ${r.f}: stable, finite, ${r.shT} triangles`); }
     check(rim.length >= 3, 'three facade families or more seen: ' + rim.length);
     // 2. budget: a heavily damaged city, meshed with and without the rims
     const bud = await pg.evaluate(() => {

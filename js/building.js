@@ -432,7 +432,7 @@ export class Building {
   faceTile() { const f = FACADE[this.facade] || FACADE.concrete; return this.style === 'skyscraper' || this.style === 'office' ? (f.curt ? f.curt[0] : TILE.CURT) : this.style === 'warehouse' || this.style === 'industrial' ? TILE.SIDING : f.win[0]; }
   buildPiece(marks, y0, y1) { const p = Object.create(this); p.cells = marks; p.count = 1; p.initialCount = 2; p.glass = null; p.piece = true; p.decor = Math.min(1, this.decor ?? DECOR_LV); const w = _w; w.reset(); p.meshRange(w, y0, y1, false); return w.finish(); }
   meshRange(w, y0, y1, shell) {
-    /* ---- BREAK ---- */ const brk0 = RIM.on && !shell && !LO, brk = RIM.on && this.count < this.initialCount && (!shell || !LO), rim = _rim, piece = !!this.piece, shell0 = shell; let bk = 0, cl = 1; if (brk || brk0) rim.begin(this, w);
+    /* ---- BREAK ---- */ const brk0 = RIM.on && !shell && !LO, brk = RIM.on && this.count < this.initialCount && (!shell || !LO), rim = _rim, piece = !!this.piece, shell0 = shell && !this.piece; let bk = 0, cl = 1; if (brk || brk0) rim.begin(this, w);
     const Q = (p0, p1, p2, p3, nx, ny, nz, tile, col) => w.q(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2], nx, ny, nz, tile, col[0], col[1], col[2]); // array form (stairs, pitched roofs)
     const fx = (x, ya, yb, za, zb, dir, tile, r, g, b) => dir > 0 ? w.q(x, ya, zb, x, ya, za, x, yb, za, x, yb, zb, 1, 0, 0, tile, r, g, b) : w.q(x, ya, za, x, ya, zb, x, yb, zb, x, yb, za, -1, 0, 0, tile, r, g, b);
     const fz = (z, xa, xb, ya, yb, dir, tile, r, g, b) => dir > 0 ? w.q(xa, ya, z, xb, ya, z, xb, yb, z, xa, yb, z, 0, 0, 1, tile, r, g, b) : w.q(xb, ya, z, xa, ya, z, xa, yb, z, xb, yb, z, 0, 0, -1, tile, r, g, b);
@@ -587,11 +587,11 @@ export class Building {
         const tw = this.wx[this.wxi(x, y, z)], te = this.wx[this.wxi(x + 1, y, z)], tn = this.wz[this.wzi(x, y, z)], ts = this.wz[this.wzi(x, y, z + 1)];
         ic = intCols[(y + x + z) % intCols.length]; shade = 0.93 + 0.07 * ((y * 7 + x * 3 + z) % 4) / 3;
         /* ---- BREAK ---- rooms at a hole are covered in grey dust; broken lips on every torn side of the floor and roof slabs */
-        const icF = ic; cl = 1; if (brk) { bk = rim.gone(x, y, z); if (piece) shell = !bk;
+        const icF = ic; cl = 1; if (brk) { bk = rim.gone(x, y, z); if (piece || shell0) shell = !bk;   /* a merged shell (far cities) and a falling piece show the inside of the torn rooms only */
           if (bk) { const d = 0.42 + 0.24 * hash3(this.id + x * 3, y, z * 5); _icD[0] = ic[0] * d * 1.04; _icD[1] = ic[1] * d * 0.97; _icD[2] = ic[2] * d * 0.88; ic = _icD; cl = piece ? 0.36 : 1;
             if (rim.n < RIM.hard) for (let q = 0; q < 4; q++) if (bk & (1 << q)) { if (sl & 1) rim.lip(x, y, z, q, fl + SLAB, fl, null, 0); if ((sl & 2) && !pitched) rim.lip(x, y, z, q, fl + FH + ROOFT, fl + FH, { t: TILE.ROOF, r: roofR * 0.8, g: roofG * 0.8, b: roofB * 0.8 }, 1); }
             if ((sl & 1) && !piece) rim.crumbs(x, y, z, fl + SLAB);
-            if (piece) for (let q = 0; q < 6; q++) if (!(bk & (1 << q))) { const X1 = x + (q === 0 ? -1 : q === 1 ? 1 : 0), Z1 = z + (q === 2 ? -1 : q === 3 ? 1 : 0), Y1 = y + (q === 4 ? 1 : q === 5 ? -1 : 0); if (rim.st(X1, Y1, Z1) === 1 && !rim.gone(X1, Y1, Z1)) rim.close(x, y, z, q); } } }
+            if (piece || shell0) for (let q = 0; q < 6; q++) if (!(bk & (1 << q))) { const X1 = x + (q === 0 ? -1 : q === 1 ? 1 : 0), Z1 = z + (q === 2 ? -1 : q === 3 ? 1 : 0), Y1 = y + (q === 4 ? 1 : q === 5 ? -1 : 0); if (rim.st(X1, Y1, Z1) === 1 && !rim.gone(X1, Y1, Z1)) rim.close(x, y, z, q); } } }
         if (!shell) {
           if (sl & 1) {
             const ft = this.ftile[k], cm = ft === TILE.CARPET ? 0.85 : 1;
