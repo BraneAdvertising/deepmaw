@@ -557,7 +557,7 @@ export class GameAudio {
   _thunder(v, t, vol, B) {
     const n = this._thN || 0, s = this.subOf(v), dur = 3.2 + 2 * Math.random();
     if (n > 0.45) { const k = (n - 0.45) / 0.55; for (let i = 0, a = 0; i < 4; i++) { this.nz(v.m, t + a, 0.05 + 0.09 * i, { type: 'highpass', f0: 2600 - 500 * i, f1: 900, q: 0.5, g: 0.9 * k * (1 - 0.18 * i), att: 0.001 }); a += 0.025 + 0.05 * Math.random(); } this.nz(v.m, t + 0.04, 0.7, { type: 'bandpass', f0: 900, f1: 180, q: 0.6, g: 1.3 * k, att: 0.004 }); }
-    const t1 = t + (n > 0.45 ? 0.08 : 0); this.nz(v.m, t1, dur, { buf: 'b', f0: 240 + 700 * n, f1: 60, q: 0.5, g: 1.1, att: n > 0.45 ? 0.02 : 0.5, hold: 0.3 });
+    const t1 = t + (n > 0.45 ? 0.08 : 0); this.nz(v.m, t1, dur, { buf: 'b', f0: 240 + 700 * n, f1: 60, q: 0.5, g: 1.1 + 0.5 * n, att: n > 0.45 ? 0.02 : 0.5, hold: 0.3 });
     for (let i = 0; i < (v.rich ? 5 : 3); i++) { const a = 0.35 + i * (0.45 + 0.35 * Math.random()), d = 0.7 + 0.9 * Math.random(); this.nz(v.m, t1 + a, d, { buf: 'b', f0: 170 + 420 * n * Math.random(), f1: 55, q: 0.6, g: (0.55 + 0.6 * Math.random()) * (1 - 0.13 * i), att: d * 0.35 }); }
     this.os(s, t1, dur * 0.8, { f0: 46 + 18 * n, f1: 26, g: 0.35 + 0.5 * n, att: n > 0.45 ? 0.02 : 0.5 });
   }

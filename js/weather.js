@@ -112,7 +112,7 @@ const BOLT_V = `precision highp float; uniform mat4 viewMatrix, projectionMatrix
 void main() { vec3 p = mix( aA, aB, position.y ), s = normalize( cross( aB - aA, p - cameraPosition ) ); p += s * position.x * 2.0 * aW.x; vQ = vec3( position.x * 2.0, aW.y, aW.z ); gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 ); }`;
 const BOLT_F = `precision highp float; in vec3 vQ; uniform float uI; out vec4 o; void main() { float x = 1.0 - abs( vQ.x ); o = vec4( vQ.z > 0.5 ? vec3( 0.36, 0.44, 0.95 ) * x * x * 0.5 : vec3( 7.0, 7.4, 9.0 ) * smoothstep( 0.0, 0.5, x ), 1.0 ) * uI * vQ.y; }`;
 
-const N_RAIN = LO ? 700 : 9000, N_SHEET = LO ? 0 : 20, N_SPL = LO ? 0 : 700, MAP = 64, BOLT_N = 260;
+const N_RAIN = LO ? 700 : 9000, N_SHEET = LO ? 0 : 20, N_SPL = LO ? 0 : 700, MAP = 64, BOLT_N = 400;
 function quad(n) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; return g; }
 const V3 = () => ({ value: new THREE.Vector3() }), V4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) }), F1 = (v = 0) => ({ value: v });
 
@@ -164,11 +164,11 @@ class Weather {
 
   /* -------------------------------------------------- the values that are borrowed -------------------------------------------------- */
   take() {
-    const g = this.g, w = g.world; if (this.world === w && this.keeps && this.ents === g.ents) return; this.give(); this.world = w; this.ents = g.ents; const K = (this.keeps = {}), sky = w.skyMat && w.skyMat.uniforms, sea = w.waterMat && w.waterMat.uniforms, add = (n, o, k = 'value') => { if (o && o[k] !== undefined && o[k] !== null) K[n] = new Keep(o, k); };
+    const g = this.g, w = g.world; if (this.world === w && this.keeps && this.ents === g.ents) return; this.give(); if (this.world0) { this.bakeD = 0; this.bakeT = 0.5; } this.world0 = this.world = w; this.ents = g.ents; const K = (this.keeps = {}), sky = w.skyMat && w.skyMat.uniforms, sea = w.waterMat && w.waterMat.uniforms, add = (n, o, k = 'value') => { if (o && o[k] !== undefined && o[k] !== null) K[n] = new Keep(o, k); };
     if (sky && sky.uCloudCol) { for (const k of ['uTop', 'uHor', 'uGround', 'uSunCol', 'uCloudCol', 'uFogCol', 'uStars', 'uCloud']) add(k, sky[k]); }
     if (sea && sea.uSkyTop) for (const k of ['uSkyTop', 'uSkyHor', 'uSunCol', 'uFogCol', 'uDeep', 'uShallow']) add('w' + k, sea[k]);
     if (g.scene.fog) add('fog', g.scene.fog, 'color'); add('env', g.scene, 'environmentIntensity');
-    if (!g.tier) { if (w.terrainMat) { add('tc', w.terrainMat, 'color'); add('tr', w.terrainMat, 'roughness'); } const p = g.ents && g.ents.propMat; if (p) { add('pc', p, 'color'); add('pr', p, 'roughness'); } }
+    if (!g.tier) { const L = (this.land = {}), p = g.ents && g.ents.propMat; if (w.terrainMat) { L.tc = new Keep(w.terrainMat, 'color'); L.tr = new Keep(w.terrainMat, 'roughness'); } if (p) { L.pc = new Keep(p, 'color'); L.pr = new Keep(p, 'roughness'); } }   /* the home island: it stays as wet as it is when it becomes an island of the bigger sea */
   }
   give() { const K = this.keeps, w = this.world; if (K) for (const k in K) K[k].back(); if (w) { w.airK = undefined; w.airH = undefined; } this.keeps = null; this.world = null; }
   paint(fl) {
@@ -181,7 +181,7 @@ class Weather {
     if (K.wuSkyTop) { K.wuSkyTop.tint(0.92 * ds, g1, 0.97, 1, 1.04, F * 0.4, F * 0.45, F * 0.65); K.wuSkyHor.tint(dh, gh, 1, 1, 1.03, F * 0.4, F * 0.45, F * 0.65); K.wuSunCol.tint(0, (1 - 0.97 * sm(0, 0.8, d)) * (1 - 0.7 * f), 1, 1, 1); K.wuFogCol.tint(dh, gh, hr, 1, hb, F * 0.3, F * 0.34, F * 0.45); K.wuDeep.tint(0.45 * ds, 1 - 0.45 * d, 0.9, 1, 1.05); K.wuShallow.tint(0.5 * ds, 1 - 0.5 * d, 0.9, 1, 1.05); }
     if (K.fog) K.fog.tint(dh, gh, hr, 1, hb, F * 0.3 + cg, F * 0.34 + cg, F * 0.45 + cg);
     if (K.env) { const e = K.env.read(); K.env.set(e * (1 - 0.45 * (d - this.bakeD)) * (1 + 0.6 * fl)); }
-    if (K.tc) { K.tc.tint(0, 1 - 0.38 * wet, 1, 1, 1); K.tr.set(lerp(K.tr.read(), 0.62, wet)); } if (K.pc) { K.pc.tint(0, 1 - 0.2 * wet, 1, 1, 1); K.pr.set(lerp(K.pr.read(), 0.4, wet)); }
+    const I = this.land; if (I && I.tc) { I.tc.tint(0, 1 - 0.38 * wet, 1, 1, 1); I.tr.set(lerp(I.tr.read(), 0.62, wet)); } if (I && I.pc) { I.pc.tint(0, 1 - 0.2 * wet, 1, 1, 1); I.pr.set(lerp(I.pr.read(), 0.4, wet)); }
     /* the haze: a length in metres for the mist and one for the rain, on top of the air of a clear day */
     const L = lookOf(w), r = (this.g.player ? this.g.player.R : 1) / UNIT.u, clear = (420 + 34 * r) * L.haze, inv = 1 / clear + f / (62 + 10 * r) + WX.rain / (900 + 34 * r); w.airK = inv * clear; w.airH = lerp(lerp(1, 2.2, WX.rain * (1 - f)), 0.42, f);   /* mist lies low; rain fills the air up to the clouds */
   }
@@ -202,10 +202,10 @@ class Weather {
   }
   /** the bolt: a crooked line from the clouds to the ground with forks that die out in the air */
   draw(n, x, y, z, H, w) {
-    const G = this.bolt.geometry, A = G.attributes.aA, B = G.attributes.aB, W = G.attributes.aW; let c = 0, q = 0; const s = this.seed, rnd = () => h1(s, n, 100 + q++), seg = (ax, ay, az, bx, by, bz, wd, br) => { for (let i = 0; i < 2 && c < BOLT_N; i++) { A.setXYZ(c, ax, ay, az); B.setXYZ(c, bx, by, bz); W.setXYZ(c, i ? wd * 11 : wd, i ? br * 0.8 : br, i); c++; } };
-    const path = (px, py, pz, dx, dy, dz, m, wd, br, fork) => { const L = Math.hypot(dx, dy, dz) / m; let ox = 0, oz = 0, ax = px, ay = py, az = pz; for (let i = 1; i <= m; i++) { const t = i / m; ox += (rnd() - 0.5) * L * 1.15; oz += (rnd() - 0.5) * L * 1.15; const pin = fork ? 1 : 1 - t * t * t, bx = px + dx * t + ox * pin, by = py + dy * t + (rnd() - 0.5) * L * 0.3 * pin, bz = pz + dz * t + oz * pin, k = fork ? 1 - t * 0.8 : 1; seg(ax, ay, az, bx, by, bz, wd * k, br * k);
-      if (!fork && i > 3 && i < m - 5 && rnd() < 0.3) { const a = rnd() * 6.283, l = H * (0.12 + 0.22 * rnd()); path(bx, by, bz, Math.cos(a) * l * 0.8, -l, Math.sin(a) * l * 0.8, 9, wd * 0.5, br * 0.55, true); } ax = bx; ay = by; az = bz; } };
-    const a = rnd() * 6.283; path(x + Math.cos(a) * H * 0.25, y + H, z + Math.sin(a) * H * 0.25, -Math.cos(a) * H * 0.25, -H, -Math.sin(a) * H * 0.25, 34, w, 1, false); G.instanceCount = c; A.needsUpdate = B.needsUpdate = W.needsUpdate = true;
+    const G = this.bolt.geometry, A = G.attributes.aA, B = G.attributes.aB, W = G.attributes.aW; let c = 0, q = 0; const s = this.seed, forks = [] /* drawn after the trunk: should there be too many, a fork is missing and not the way to the ground */, rnd = () => h1(s, n, 100 + q++), seg = (ax, ay, az, bx, by, bz, wd, br) => { for (let i = 0; i < 2 && c < BOLT_N; i++) { A.setXYZ(c, ax, ay, az); B.setXYZ(c, bx, by, bz); W.setXYZ(c, i ? wd * 6.5 : wd, i ? br * 0.62 : br, i); c++; } };
+    const path = (px, py, pz, dx, dy, dz, m, wd, br, fork) => { const L = Math.hypot(dx, dy, dz) / m; let ox = 0, oz = 0, ax = px, ay = py, az = pz; for (let i = 1; i <= m; i++) { const t = i / m; { const j = i % 5 === 0 ? 4.2 : 1.5; ox += (rnd() - 0.5) * L * j; oz += (rnd() - 0.5) * L * j; }   /* small kinks, and now and then a long step aside */ const pin = fork ? 1 : 1 - t ** 9, bx = px + dx * t + ox * pin, by = py + dy * t + (rnd() - 0.5) * L * 0.3 * pin, bz = pz + dz * t + oz * pin, k = fork ? 1 - t * 0.8 : 1; seg(ax, ay, az, bx, by, bz, wd * k, br * k);
+      if (!fork && i > 3 && i < m - 5 && rnd() < 0.34) { const a = rnd() * 6.283, l = H * (0.12 + 0.22 * rnd()); forks.push([bx, by, bz, Math.cos(a) * l * 0.8, -l, Math.sin(a) * l * 0.8, 9, wd * 0.62, br * 0.75, true]); } ax = bx; ay = by; az = bz; } };
+    const a = rnd() * 6.283; path(x + Math.cos(a) * H * 0.25, y + H, z + Math.sin(a) * H * 0.25, -Math.cos(a) * H * 0.25, -H, -Math.sin(a) * H * 0.25, 34, w, 1, false); for (const f of forks) path(...f); G.instanceCount = c; A.needsUpdate = B.needsUpdate = W.needsUpdate = true;
   }
 
   /* -------------------------------------------------- every step -------------------------------------------------- */
@@ -245,7 +245,7 @@ class Weather {
     if (this.spl && this.spl.visible) { const Q = this.uP, bx = Math.min(80 * u, 1.5 * b + 6 * u); Q.uCen.value.set(p.x + fx * 0.75 * b, 0, p.z + fz * 0.75 * b); Q.uCol.value.copy(U.uCol.value).multiplyScalar(1.1); Q.uSz.value.set(bx, 0.055 * u * Math.pow(Math.max(0.6, sc), 0.8), 2.6 / Math.pow(Math.max(1, sc), 0.3), (0.2 + 0.8 * WX.rain) * (1 - sm(16, 30, Rm))); const s = w.waterMat && w.waterMat.uniforms; if (s && s.uAmp) Q.uSw.value.set(s.uTime.value, s.uAmp.value, (s.uVA && s.uVA.value) || 1, 1); }
   }
   dispose() {
-    this.give(); for (const m of [this.rain, this.spl, this.bolt]) if (m) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); } this.tex.dispose(); if (this.pm) { this.pm.dispose(); this.em.geometry.dispose(); this.pm = null; }
+    this.give(); if (this.land) for (const k in this.land) this.land[k].back(); this.land = null; for (const m of [this.rain, this.spl, this.bolt]) if (m) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); } this.tex.dispose(); if (this.pm) { this.pm.dispose(); this.em.geometry.dispose(); this.pm = null; }
     WIND.w.value.y = 0.8; WIND.w.value.z = 0.6; WIND.w.value.w = 1;
   }
 }
