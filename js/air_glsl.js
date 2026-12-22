@@ -44,7 +44,7 @@ export function setAir(U, w, cam, R) {
   const sun = w && w.sun, sh = sun && sun.castShadow && sun.shadow, map = sh && sh.map, on = !!(w && w.skyMat && sh && w.airOn !== false), sea = 0; let k = on ? (w.airK ?? 1) : 0; if (cam.position.y < sea + 0.02 * R) k = 0;
   if (!(k > 0)) { U.uAir.value.x = 0; return; }
   const L = lookOf(w), u = UNIT.u, r = R / u, len = u * (420 + 34 * r) * L.haze, S = w.shadowS || 47 * u;
-  U.uAir.value.set(k / len, 1 / (u * (60 + 11 * r) * (L.h / 0.5)), L.sun * sun.intensity, L.shaft); { const f = w.farSun, fm = f && f.shadow.map, far = !!(fm && AIR.b[2] > 0); U.uAirX.value.set(far ? 1 : 0, L.dust); if (far) { U.uAirF.value.copy(f.shadow.matrix); U.tShadowF.value = fm.texture; } else U.tShadowF.value = map ? map.texture : null; }
+  U.uAir.value.set(k / len, 1 / (u * (60 + 11 * r) * (L.h / 0.5) * (w.airH ?? 1 /* WEATHER: mist lies low */)), L.sun * sun.intensity, L.shaft); { const f = w.farSun, fm = f && f.shadow.map, far = !!(fm && AIR.b[2] > 0); U.uAirX.value.set(far ? 1 : 0, L.dust); if (far) { U.uAirF.value.copy(f.shadow.matrix); U.tShadowF.value = fm.texture; } else U.tShadowF.value = map ? map.texture : null; }
   U.uAirS.value.set(Math.min(S * (AIR.b[2] > 0 ? 5 : 1.9), 460 * u + 12 * R), sea, map ? 1 : 0, 0.95);
   U.uAirW.value.copy(cam.matrixWorld); U.uAirDir.value.copy(w.sunDir); U.uAirSun.value.copy(sun.color);
   const F = w.skyMat.uniforms.uHor ? w.skyMat.uniforms.uHor.value : _c.setRGB(0.6, 0.7, 0.85); U.uAirCol.value.setRGB(F.r * lerpK(L.amb[0], L.ambK), F.g * lerpK(L.amb[1], L.ambK), F.b * lerpK(L.amb[2], L.ambK));

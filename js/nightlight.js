@@ -18,6 +18,7 @@ const GAIN = 1.9;       /* pool brightness (times the surface colour) */
 const MARGIN = 24;      /* m of black around the city (clamped lookups outside the map read black) */
 
 const U = { uDmNLm: { value: null }, uDmNLr: { value: new THREE.Vector4(0, 0, 1, 1) } /* x0, z0, 1 / width, 1 / depth */, uDmNLk: { value: new THREE.Vector3(0, 0, 1.6) } /* gain, ground y, wall step (m) */ };
+export { U as NL_U };   /* WEATHER: rain and splashes under a street lamp catch its light (js/weather.js reads the same map) */
 const S = { cv: null, ctx: null, tex: null, spr: null, city: null, ents: null, world: null, lamps: [], seen: null, bst: null, x0: 0, z0: 0, k: 1, W: 0, H: 0, t: 0, up: false };
 
 const VHEAD = '\n#ifdef DM_NL\nvarying vec3 vDmNL;\nuniform vec4 uDmNLr;\nuniform vec3 uDmNLk;\n#endif\n';
