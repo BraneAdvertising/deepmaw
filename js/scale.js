@@ -8,6 +8,7 @@ import { takeGuests, guestTick, guestsDone } from './farsea.js';   /* OPEN SEA *
 import { BEND } from './bend.js';
 import { ensureTierKinds, activateTierKinds, kindsOfTier, makeCtx, supplyTable, entityY } from './tiers/kit.js';
 import { KINDS, KIND_LIST, buildKind } from './kinds.js';
+import { warmChunks } from './combat_core.js';   /* MELEE lane */
 import { TierWorld, TierCity } from './tierworld.js';
 import { Entities } from './entities.js';
 import { FX } from './fx.js';
@@ -144,6 +145,7 @@ export class TierRuntime {
     }
     ents.entMass = ctx.mass; pack.entMass = ctx.mass; pack.n = plan.length;
     // visible-set mode (mobile): create the per-kind view meshes now, so the warm render / compile sees their programs
+    warmChunks(ents);   /* MELEE lane: the piece a bite tears off, compiled with the tier (no other glowing kind may be on show here) */
     if (ents.view) for (const k of kindsOfTier(pack.id)) { const b = k.batch; if (b && b.list.length) ents.ensureView(b, k, b.list.length); }
   }
   /** upload warm-up: init textures, compile programs (async where supported), draw the detached scene piecewise into a tiny target so GL buffers exist before the swap */

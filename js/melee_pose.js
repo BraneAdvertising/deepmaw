@@ -1,3 +1,18 @@
-// MELEE POSES (owner: the melee lane): grapple, chomp and consume, on top of the base pose of js/kaijuAnim.js.
+// MELEE POSES (owner: the melee lane): grapple, chomp and consume, on top of the base pose of js/kaijuAnim.js. The exact contact (mouth or hand onto the other body) follows in js/melee.js, on the final matrices.
+import { SPEC, REACH, HOLD, RECOIL } from './melee.js';
+import { tickMarks } from './bitemarks.js';
+import { clamp, lerp, smoothstep, TAU } from './util.js';
+const D = Math.PI / 180;
 /** once a frame, right after poseKaiju (which writes every bone absolutely) and before weightPose. S: the Slot (S.mon: the Monster), c: the creature (c.bones, c.setJaw ...), M: the procedural model, st: the animation state */
-export function meleePose(S, c, M, st, dt) { /* nothing yet */ }
+export function meleePose(S, c, M, st, dt) {
+  const m = S.mon; if (!m || !m.game || !m.palKey) return; tickMarks(m, c); const B = c.bones, e = m.mel;
+  // ---- the biter: jaws, snarl
+  if (e && e.on) { const s = SPEC[m.palKey] || SPEC.deepmaw, a = e.ph === RECOIL ? s.open * e.jaw : lerp(e.ph === HOLD ? s.shut * (e.quick ? 0.6 : 1) : 4, s.open, e.jaw); c.setJaw(a); const k = e.ph === RECOIL ? 1 - clamp(e.t / Math.max(0.01, e.T2), 0, 1) : clamp(e.w, 0, 1); if (c.morph) { c.morph('snarl_L', 0.9 * k); c.morph('snarl_R', 0.9 * k); c.morph('brow_angry', k); c.morph('squint', e.ph === HOLD ? 0.7 : 0.3 * k); } }
+  // ---- the bitten: it winces, curls towards the bite and looks at its attacker
+  const v = m.melV, q = m.flin || (m.flin = { k: 0, s: 0, f: 0, p: 0 }); let kt = 0; if (v && v.on && v.ph === HOLD) { kt = clamp(0.3 + 0.6 * v.q, 0.25, 1) * (1 - 0.35 * smoothstep(0.7, 1, v.t / v.T1)); q.s = v.vs; q.f = v.vf; q.p += dt; }
+  q.k += (kt - q.k) * (1 - Math.exp(-(kt > q.k ? 20 : 7) * Math.max(dt, 0.001))); if (q.k > 0.01 && !(m.downed > 0)) {
+    const k = q.k, tr = Math.sin(q.p * TAU * 6.5) * 0.05 * k, fr = clamp(q.f, -1, 1); if (B.spine_1) { B.spine_1.rotation.z -= 0.12 * k * q.s; B.spine_1.rotation.x += 0.07 * k * fr; } if (B.spine_2) B.spine_2.rotation.z -= 0.13 * k * q.s; if (B.chest) { B.chest.rotation.y += 0.16 * k * q.s + tr; B.chest.rotation.x += 0.08 * k * fr; }
+    if (B.neck_1) { B.neck_1.rotation.y += 0.25 * k * q.s; B.neck_1.rotation.x -= 0.12 * k; } if (B.head) { B.head.rotation.y += 0.38 * k * q.s; B.head.rotation.x -= 0.18 * k; B.head.rotation.z += 0.12 * k * q.s + tr; }
+    if (!(e && e.on)) c.setJaw(Math.max(m._jawV || 0, lerp(6, 40, k))); if (c.morph) { c.morph('squint', 0.8 * k); c.morph('brow_pain', k); }
+  }
+}

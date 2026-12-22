@@ -31,7 +31,7 @@ const H = require('./h.js');
       set(P, R); set(F, R * 0.5); put(P, 0, D, 0, true); put(F, 0, D - 4 * R, 1.2 * R, true); st(12, () => { P.swim.netY = D; F.swim.netY = D - 4 * R; }); out.subm = [P.subm, F.subm]; out.below = F.alive;
       put(P, 0, P.swim.ySurf(R), 0, false); put(F, 0, D, 0.5 * R, true); st(12); out.over = [F.alive, P.subm, F.subm];
       // 2. bite at depth, own size
-      set(P, R); set(F, R); put(P, 0, D, 0, true); put(F, 0, D, 2.0 * R, true); st(8, () => { P.swim.netY = D; F.swim.netY = D; F.z = b.z + 2.0 * R; }); const h0 = F.hp, l0 = P.swim.lungeN; P.cd.bite = 0; P.in.bite = true; st(3, () => { F.swim.netY = D; P.swim.netY = D; }); out.bite = { h0, h1: +F.hp.toFixed(3), lunges: P.swim.lungeN - l0, sub: [P.subm, F.subm] };
+      set(P, R); set(F, R); put(P, 0, D, 0, true); put(F, 0, D, 2.0 * R, true); st(8, () => { P.swim.netY = D; F.swim.netY = D; F.z = b.z + 2.0 * R; }); const h0 = F.hp, l0 = P.swim.lungeN; P.cd.bite = 0; P.in.bite = true; st(30 /* the bite is a chomp now: the piece comes off about half a second after the jaws shut */, () => { F.swim.netY = D; P.swim.netY = D; }); out.bite = { h0, h1: +F.hp.toFixed(3), lunges: P.swim.lungeN - l0, sub: [P.subm, F.subm] };
       // 1b. swim into it
       set(P, R); set(F, R * 0.5); put(P, 0, D, 0, true); put(F, 0, D, 4 * R, true); let n = 0; st(90, () => { P.swim.netY = D; F.swim.netY = D; g.camYaw = 0; g.keys = F.alive ? { KeyW: true } : {}; if (F.alive) n++; }); out.eat = { alive: F.alive, frames: n, kills: P.kills, anims: g.swallowAnims.length, ended: g.ended };
       // 3. the hero is eaten by a giant that dived after it
@@ -58,8 +58,8 @@ const H = require('./h.js');
         const U = await import('./js/util.js'), g = window.__dm; await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: false, startR: 12, growth: 1, hero, rivals: [{ pal: hero === 'gormaul' ? 'skritch' : 'gormaul', diff: 'easy' }], reach: 'city', startTier: 0 }, () => {});
         g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false; for (let i = 0; i < 500 && g.monsters.some((m) => m.intro > 0); i++) g.step(1 / 30); g.elapsed = 1e4; const P = g.player, F = g.monsters.find((m) => m !== P); F.brain = null;
         const set = (m, R) => { m.mass = U.rToMass(R); m.massTarget = m.mass; m.R = R; m.peakR = R; m.growth = 0; }; for (let i = 0; i < 40 && !(P.model.kz && P.model.kz.cur); i++) { g.step(1 / 30); await new Promise((q) => setTimeout(q, 100)); }
-        set(P, 12); set(F, 5); for (let i = 0; i < 40 && F.alive; i++) { F.x = P.x + 8; F.z = P.z; F.y = P.y; g.step(1 / 30); }
-        const o = { kz: !!(P.model.kz && P.model.kz.cur), dead: !F.alive, fire: null, off: 0, tilt: 0 }; const v = P.mouthPos.clone();
+        set(P, 12); set(F, 5); let nSw = 0; for (let i = 0; i < 150 /* it is held for about a second first and may break free once */ && F.alive; i++) { nSw++; F.x = P.x + 8; F.z = P.z; F.y = P.y; g.step(1 / 30); }
+        const o = { kz: !!(P.model.kz && P.model.kz.cur), dead: !F.alive, nSw, fire: null, off: 0, tilt: 0 }; const v = P.mouthPos.clone();
         for (let i = 0; i < 260; i++) { g.step(1 / 30); const B = g.endings.fxs.find((x) => x.core), S = P.model.sky; if (!B || !S) continue; const a = Math.atan2(S.d.y, S.d.z) * 57.3; if (o.fire === null) o.fire = +a.toFixed(1); if (B.t > 0.2 && B.t < 2) { B.update(0); P.model.group.updateMatrixWorld(true); v.copy(S.p).applyMatrix4(P.model.group.matrixWorld); o.off = Math.max(o.off, v.distanceTo(B.core.position) / P.R); v.set(0, 1, 0).applyQuaternion(B.core.quaternion); o.tilt = Math.max(o.tilt, Math.acos(Math.min(1, v.y)) * 57.3); o.mouth = +(Math.hypot(P.mouthPos.x - B.core.position.x, P.mouthPos.y - B.core.position.y, P.mouthPos.z - B.core.position.z) / P.R).toFixed(2); } if (B.t > 2) break; }
         g.endings.clearFx(); o.cleared = P.sky === false; o.off = +o.off.toFixed(3); o.tilt = +o.tilt.toFixed(1); return o;
       }, hero);

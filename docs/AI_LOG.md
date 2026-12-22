@@ -869,3 +869,37 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Merged h30/cam and h30/weight (4aa4f94, 3eb4895). Merged code: menu, weight, camera, smoke PASS (the menu run on h30/cam alone had one FAIL at its last start while the machine was at load 14; it did not repeat).
 - js/weight.js: water beads on metal at a quarter strength (FERROX glittered at sunset). Bright isolated pixels, wet against dry in the same poses: 536-1044 against 539-1215 in 5 frames.
 - Not verified: the wet look on a real screen in motion; phones.
+## 2026-12-22 Round 30, melee lane: clinch and chomp, bite marks, consume by size, grab escape, hit slow-motion
+- Who: one of the parallel helpers of the owner's Claude Code session (cloud)
+- Branch / commits: h30/melee from e150bce: 51e8635, 0224f68, c129e65, 413ea6b, aef0d4e, 69c81ca, 389a5fe, then this entry. Not merged, not published.
+- Goal (owner's words, shortened): "improved melee between monsters ... a soft amount of gore ... biting off parts of their body but temporarily showing an actual bump or bruise or bite ... a real, nice animated chomp where the monster is temporarily tethered ... when the mouth reaches the body before the other monster's mouth does ... bites that scale with your size ... Does the bigger monster need to take two bites ... they should have to grab the smaller foe with their arm first ... Should the robot truly consume its foe? Should the ape take different bites? Same with the rat." Added later, also approved by the owner: tap bite to break free when grabbed; a split-second freeze on big bites and finishers.
+- Changed:
+  - js/melee.js (new): a bite is a lunge, a hold (0.45 to 0.8 s, tied together, the lighter one is dragged), a tear, a recoil. First mouth on the body wins, a tie is a jaw clash. The share of mass lost grows with the size ratio. A small attacker darts in to the feet of a giant. In the water the attacker rises or sinks to the wound. A held victim can tear loose (player: tapping bite).
+  - js/melee_rig.js (new): points of the skin (110 per form) and the pose that puts the mouth or the hand on one. js/melee_pose.js: the entry point called from js/kaijuModel.js.
+  - js/bitemarks.js: up to 8 wounds per body (3 on phones and low quality), 20 to 40 s to heal; torn edge, glow, bruise; dents and wiring on FERROX; the cut plane for a prey bitten in two. js/combat_core.js: dropPieces (the torn piece), warmChunks.
+  - js/melee_eat.js (new), js/eatfx.js: the consume by ratio (two bites / clamp / grab / snap): DEEPMAW engulfs, clamps, lifts small prey by hand; GORMAUL eats from the fist like a fruit; SKRITCH gnaws; FERROX melts it down in its furnace ("HARVESTED").
+  - js/melee_grab.js (new): the prey is held for about a second before it is swallowed and may struggle free. Not over 8:1, not online, not for people, not for the CPU rivals of story chapters.
+  - js/melee_feel.js (new): hit-stop / slow motion and the "TAP BITE TO BREAK FREE" prompt.
+  - js/monster.js, js/audio.js (tear, plate, nibble, clunk, servo, harvest, steam).
+  - Small insertions in shared files: js/game.js (3 imports, the clock line, the two ticks, the HARVESTED toast), js/scale.js (import + warmChunks in commit), js/main.js and index.html (setting "Gore: Soft / Off" in the menu and the pause screen), tools/test/run_all.sh (melee line).
+- Tests, each run on its own on 389a5fe or on the same js/ files just before that commit: melee (new, 21 PASS), combat (23 PASS), wet_fight, smoke, duel, breach, kaiju, swim, combo, mobile, titans, world (END=1), restart_chunks, seam: all PASS, no page errors. run_all.sh as a whole: not run (as asked).
+- Tests changed: wet_fight.js only: the bite check waits 30 steps instead of 3 (the piece comes off about half a second after the jaws shut) and the final swallow may take up to 150 steps instead of 40 (the prey is held first). It failed on both before the change.
+- Measured:
+  - Mouth to skin: 0 gap in 20 cases of melee.js (1:6 to 6:1), in 144 cases of small attackers, in shallow water (36) and on a 24 degree slope (34 of 36 made contact, the other 2 were a clean miss by a small attacker with 3 to 4 m of height between them). Deep water: 36 of 36 made contact, 2 of them (small attacker) left a gap of 0.4 and 0.7 of the attacker's radius.
+  - Escapes, 20 tries each: tapping 6 per second: 6 at 1.35:1, 5 at 1.6:1, 0 at 2:1. 7.5 per second: 20, 14, 4. Earlier build: 0 of 20 at 3:1 and 5:1; holding the button never works. CPU prey: 1.35:1 Easy 3, Normal 1, Hard 8; 1.7:1 Easy 1, Normal 3, Hard 2. An escape costs about 4 % of the prey's mass and gives 3.5 s of safety.
+  - Length of AI duels between equals: first knock-down, median 9.0 s before, 9.1 s now (20 duels each). Time to the win swings too much to compare: medians of 55.7 and 26.2 s before, 38.7, 29 and 52 s now; unfinished at 150 s: 4 of 34 before, 7 of 48 now.
+  - Cost of a step with a hold running: 16.5 ms against 15.9 ms idle (software machine, noisy). First bite on a form no longer builds its skin points in play (up to 86 ms before; now 10 to 16 ms, while loading).
+  - No program is compiled by bites, marks or a consume in the city or in a sea world (melee.js checks both). The sea world did compile one at the first torn piece until warmChunks.
+- Not verified: a real online room and co-op (two tabs over BroadcastChannel agreed on health and mass, nobody stayed held; that was before the last two code commits); real phones and GPUs, frame rate; sound by ear; the gamepad prompt; tiers other than 0 and 2; story bosses beyond the titans and world chapters; the length of play of a whole match.
+- Open problems:
+  - At contact the attacker's head goes into the body, so from some camera angles the bite itself is hidden behind the victim's arm or the attacker's own head.
+  - DEEPMAW lifts prey high: at 2.5:1 it can leave the top of a close picture (the chase camera is another lane's).
+  - 7.5 taps per second near the size limit always escapes, 6 per second at 2:1 never does: the numbers in GRAB (js/melee_grab.js) may need the owner's thumb.
+  - A half healed mark is small and dark on SKRITCH and FERROX, hard to see from far.
+  - No chest beat for GORMAUL after a meal.
+
+## Round 30: melee + camera + weight combined, the side view
+- Filmed through the player's own camera (not a test camera), a meal was hidden behind the hero's back in every frame. New `js/meleecam.js`: while the player bites, eats, is held or swallowed, the picture swings to the flank (bite up to 0.85 rad, meal and grab up to 1.6 rad), lower and closer, then drifts back. `camYaw` is never written, so steering and aim do not change. Reduced motion: only closer. Hook: `updateCamera` in js/game.js, before the arm test.
+- `js/weight.js`: water beads fade out before they are smaller than a pixel, wet gloss is a little rougher far away (white specks on a wet DEEPMAW at R 20).
+- Tests: tools/test/melee.js has a new check (side view); melee all PASS, weight 160 PASS (weight run before the wet-skin edit).
+- Not verified: how the swing feels in the hand, on a phone or with a gamepad.
