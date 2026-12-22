@@ -923,3 +923,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - js/nightlight.js: nightFx is exported. tests/surfaces.js checks the flash, the detail level, a building cut open (DM_CUT 2) and the stop lines.
   - Tests on 06f2880: surfaces, light, destruction, smoke, mobile, seam_city, tris, camera: all PASS on the first try. run_all.sh as a whole not run.
   - Not verified: whether the detail rung wins enough on a real GPU (no frame times measured), real phones, high quality, online play.
+
+## Round 30 on the beta (camera, weight, melee, city surfaces)
+- Merged into main: camera 4aa4f94, weight 3eb4895, melee 2eda868, surfaces 6c9c2b4. Published to the BETA only: version `1797935241-f938`. Every served file with a checksum matches the repository. The main game is still round 29 (`1797912480-28e4`) and waits for the owner's OK.
+- Tests on 6c9c2b4: run_all.sh (JOBS=3) 33 of 34 PASS; smoke failed on a 30 s screenshot timeout while pictures were being taken on the same machine, and passes when run alone. Main mode (H_BETA=0): smoke, menu, dive, seam_city PASS.
+- Looked at by eye: fights and meals downtown by day and at night through the player's camera (medium).
+- Not verified: frame rate on a real GPU (in software the new surfaces cost 11-20 % more per frame), real phones, gamepad, a real online room, sound by ear, motion by eye (glass at night in the street view changes more from frame to frame than before).
+- Open: escape tuning is steep (at 1.35:1, 7.5 taps/s always frees, 6 rarely); half-healed marks are faint on SKRITCH and FERROX; the skyline mirrored in glass is invented; puddles do not mirror monsters or cars.
