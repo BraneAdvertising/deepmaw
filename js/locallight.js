@@ -36,7 +36,8 @@ if ( dmLLn.x + dmLLn.y > 0.0 ) {
 		dmI.direction = normalize( ( viewMatrix * vec4( v + vec3( 0.0, 1e-4, 0.0 ), 0.0 ) ).xyz ); dmI.color = dmLLc[ i ].rgb * a;
 		RE_Direct( dmI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, dmR );
 	}
-	if ( dmLLn.y > 0.0 ) { dmI.direction = normalize( ( viewMatrix * vec4( dmLLd.xyz, 0.0 ) ).xyz ); dmI.color = vec3( 0.78, 0.86, 1.0 ) * dmLLn.y; RE_Direct( dmI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, dmR );
+	if ( dmLLn.y > 0.0 ) { dmI.direction = normalize( ( viewMatrix * vec4( dmLLd.xyz, 0.0 ) ).xyz ); dmI.color = vec3( 0.78, 0.86, 1.0 ) * dmLLn.y; vec3 dmS = dmR.directSpecular; RE_Direct( dmI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, dmR );
+		dmR.directSpecular = dmS + min( ( dmR.directSpecular - dmS ) * 0.3, vec3( 0.5 ) );   /* a whole cloud is lit, not a point: no burning mirror spot */
 		dmR.directDiffuse += dmI.color * 0.06 * diffuseColor.rgb; }
 	reflectedLight.indirectDiffuse += dmR.directDiffuse; reflectedLight.indirectSpecular += dmR.directSpecular; dmLLs = dmR.directSpecular;
 }

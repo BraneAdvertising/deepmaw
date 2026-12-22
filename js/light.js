@@ -49,7 +49,7 @@ const KEY = { day: 0.45, sunset: 0.26, night: 0.13 };
 /* how bright the world looks along one ray, from the same height map the bounced light uses: sky, sun, a wall or street in the sun or in shade */
 function look(G, cp, d) {
   const w = G.world, sun = w.sun, si = sun.intensity * lum(sun.color), amb = (w.hemi.intensity * lum(w.hemi.color) + G.scene.environmentIntensity * 0.9) * 0.35, s = Math.max(0, d.dot(w.sunDir));
-  if (cp.y < SEA) return 0.12 + amb * 0.3 + si * 0.02;
+  if (cp.y < SEA) return (KEY[w.moodKey] || 0.45) * 0.72;   /* dimmer than the world above: coming up, the day dazzles for a moment */
   let hit = -1, y = 0, x = 0, z = 0; const u = UNIT.u;
   if (BS.ready && G.city === BS.city) { let t = 4; for (let i = 0; i < 26; i++) { x = cp.x + d.x * t; y = cp.y + d.y * t; z = cp.z + d.z * t; const a = Math.floor((x - BS.x0) / BS.c), b = Math.floor((z - BS.z0) / BS.c), q = a >= 0 && b >= 0 && a < BS.n && b < BS.m ? b * BS.n + a : -1; if (y < PLAT + (q >= 0 ? BS.H[q] : -3)) { hit = q; break; } t *= 1.19; if (t > 420) break; } }
   else if (d.y < -0.02) y = -1;
@@ -58,7 +58,7 @@ function look(G, cp, d) {
   const S = w.skyMat.uniforms, k = Math.max(0, d.y) ** 0.42; return ((1 - k) * lum(S.uHor.value) + k * lum(S.uTop.value)) + lum(S.uSunCol.value) * (s ** 6 * 0.3 + s ** 40 * 1.2) + 0.02;
 }
 function eye(G, dt) {
-  const w = G.world, U = G.grade && G.grade.uniforms.uExp; if (!U) return; if (LO || !w || !w.skyMat || w.mode === 'space' || G.tier !== 0 || G.quality === 'low') { EYE.v += (1 - EYE.v) * Math.min(1, dt); U.value = EYE.v; return; }
+  const w = G.world, U = G.grade && G.grade.uniforms.uExp; if (!U) return; if (LO || !w || !w.skyMat || w.mode === 'space' || G.tier !== 0 || G.attract || G.quality === 'low') { EYE.v += (1 - EYE.v) * Math.min(1, dt); U.value = EYE.v; return; }
   const cam = G.camera, cp = cam.position, th = Math.tan(cam.fov * Math.PI / 360), first = EYE.w !== w || EYE.sid !== G.sessionId || G.t < 0.4; if (first) { EYE.w = w; EYE.sid = G.sessionId; EYE.ring.fill(-1); EYE.i = 0; }
   for (let k = 0; k < (first ? 24 : 2); k++) { const i = EYE.i; EYE.i = (i + 1) % 24; const x = ((i % 6) + 0.5) / 3 - 1, y = (((i / 6) | 0) + 0.5) / 2 - 1; _d.set(x * th * cam.aspect * 0.85, y * th * 0.85, -1).applyQuaternion(cam.quaternion).normalize(); EYE.ring[i] = Math.log(Math.max(0.01, look(G, cp, _d))); }
   let s = 0; for (let i = 0; i < 24; i++) s += EYE.ring[i]; const key = Math.exp(s / 24); EYE.key = key;
@@ -74,7 +74,7 @@ export function lightFrame(G, dt) {
   skyDark(G, w.mode === 'space' || !w.skyMat ? 0 : clamp(WX.dark, 0, 1));
   if (LO) return;
   bounceTick(G, dt); if (BS.ready) for (const m of G.monsters) if (m.alive && !m.human) shadeMonster(m, dt);
-  const low = G.quality === 'low' || !!(G.Q && G.Q.mobile), night = w.moodKey === 'night', lv = G.lvlState || LV0; if (!low) monsterLights(G); lightTick(dt, G.camera.position, 1, low ? 0 : lv.pr < 0.8 ? 3 : G.quality === 'medium' ? 6 : 8 /* fewer slots on the governor's lower rungs */, night ? 1 : w.moodKey === 'sunset' ? 0.8 : 0.55);
+  const low = G.quality === 'low' || !!(G.Q && G.Q.mobile), night = w.moodKey === 'night', lv = G.lvlState || LV0; if (!low) monsterLights(G); lightTick(dt, G.camera.position, 1, low ? 0 : lv.pr < 0.8 ? 3 : G.quality === 'medium' ? 6 : 8 /* fewer slots on the governor's lower rungs */, (night ? 0.6 : 0.55) * (G.hud && G.hud.feel && G.hud.feel.reduced ? 0.4 : 1));
   eye(G, dt);
 }
 export function lightAfter() { undark(); }
