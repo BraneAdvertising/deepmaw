@@ -143,6 +143,7 @@ export class Hospital {
       const i = C.buildings.indexOf(b); if (i >= 0) C.buildings.splice(i, 1); if (E.activeB) E.activeB.delete(b); if (E.needFurn) E.needFurn.delete(b);
       for (const a of C.bgrid.values()) { const j = a.indexOf(b); if (j >= 0) a.splice(j, 1); }
     }
+    C.meshV = (C.meshV | 0) + 1;   /* SPEED: js/shadowproxy.js, js/cityfar.js look again */
     const kill = []; E.query(cx, cz, 50, (e) => { if (e.alive && !e.abs && Math.abs(e.x - cx) < H && Math.abs(e.z - cz) < H) kill.push(e); }); for (const e of kill) E.remove(e);
   }
 

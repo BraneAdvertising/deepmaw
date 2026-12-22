@@ -426,6 +426,8 @@ export class Building {
     for (let s = 0; s < this.sections; s++) if (!this.full[s]) this.meshRange(w, s * SEC, Math.min(this.ny, s * SEC + SEC), true);
     return w.finish();
   }
+  /* SPEED: the outside of floors y0..y1 whatever their state (js/cityfar.js) */
+  buildOutside(y0, y1) { const w = _w; w.reset(); this.meshRange(w, y0, y1, true); return w.finish(); }
   // ---- BREAK ---- the mesh of a group of cells on its own (a piece that breaks off and falls): marks = Uint8Array over all cells (1 = part of the piece). Same facade, broken edges on every side
   // where it was torn from the rest; rooms that only touch rooms of the piece are left out and closed off with a dark wall.
   /* the tile and tint of this building's facade, for loose blocks */

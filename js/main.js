@@ -1,4 +1,5 @@
 import { setGore } from './bitemarks.js';
+import { setMeter } from './framemeter.js';
 import { Game, QUALITY } from './game.js';
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
@@ -150,6 +151,9 @@ qSeg('m-q'); qSeg('p-q');
 /* MELEE: Gore Soft (bite marks, coloured ichor) or Off */
 { const setG = (on) => { settings.gore = on ? 1 : 0; setGore(on); for (const id of ['m-gore', 'p-gore']) $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === !!on)); };
   setG(settings.gore !== 0); for (const id of ['m-gore', 'p-gore']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setG(b.dataset.v === '1'); save(); }); }
+/* SPEED: the frame rate in the corner, Off or On */
+{ const setF = (on) => { settings.fps = on ? 1 : 0; setMeter(game, on); for (const id of ['m-fps', 'p-fps']) $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === !!on)); };
+  setF(settings.fps === 1); for (const id of ['m-fps', 'p-fps']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setF(b.dataset.v === '1'); save(); }); }
 // units: Metric or Imperial (js/units.js); the HUD, objectives and markers follow at once, static texts carry data-len (metres)
 { const setU = (u) => { settings.units = u === 'imperial' ? 'imperial' : 'metric'; setUnits(settings.units); for (const id of ['m-units', 'p-units']) { const el = $(id); if (el) el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === settings.units)); } document.querySelectorAll('[data-len]').forEach((el) => { el.textContent = ulen(+el.dataset.len, el.dataset.len + ' m'); });
     if (game.state === 'play') { try { game.hud.acc = 1; game.hud.update(game, 0); if (game.story) game.story.draw(); } catch (e) { console.warn('units refresh', e); } } };   /* the pause menu: the HUD and the objectives behind it at once */

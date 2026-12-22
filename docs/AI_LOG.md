@@ -937,3 +937,10 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Measured: first hit after 6 to 20 s; with only the truce removed it was 71 to 135 s, walking straight at the rival.
 - New tools/test/truce.js (in run_all.sh) PASS; menu, smoke, duel, mobile, restart_chunks, combat PASS. The rest of run_all.sh was not run again.
 
+## Round 31, speed lane (h31/speed)
+- js/shadowproxy.js (new): draw order (houses, props, ground, terrain, sky; frame time in software down 19-24 % at street and medium size), and one mesh of boxes that casts the shadows of all undamaged houses into the far map, and into the sharp map when its texel is over 0.2 m. js/cityfar.js (new): one mesh per 84 m cell for the outside of its untouched houses, 31.5 MB, desktop only; a rebuilt or damaged house leaves it for good. js/sealife.js `seen()`: from above the water only bed tiles in view and seen steeper than 5 degrees; js/entities.js: sea kinds deeper than 14 m are not drawn from above. js/framemeter.js (new): setting 'Frame rate' (menu and pause).
+- Draw calls old -> new: street 554 -> 411, R 24 1274 -> 443, R 70 1430 -> 644, beach 1160 -> 526. Pictures compared pixel by pixel: street and R 8 under 0.1 % of the pixels differ; R 24 and R 70 about 1 % (parapet shadow edges, breathing).
+- Small insertions: js/game.js (imports, prepareView, after the frame, applyQuality, lateSky on every tier), js/city.js (rev, updateShadowCasters), js/building.js (buildOutside), js/tiers/mini.js (release at the swap), js/story_hospital.js and js/fort.js (meshV), js/main.js, index.html, tools/test/h.js (180 s for pictures), run_all.sh.
+- Tests: speed.js PASS (new); seam_city, surfaces, mobile, restart_chunks, combat, smoke, nuke, light, seam, sealife, ocean, menu PASS; chapters mercy and fort start without errors. destruction failed once in four runs on 'the landing hands over' (one block too many inside the measured window, timing) and passed on repeat, also on main.
+- Not verified: a real GPU, phones by hand.
+
