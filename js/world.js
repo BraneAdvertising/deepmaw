@@ -17,7 +17,7 @@ export const MOODS = {
     glow: 0, exposure: 1.0, bloom: 0.22, cloud: 0.8, stars: 0, deep: 0x0a4668, shallow: 0x35bccb, env: 0.72, cloudCol: 0xffffff,
   },
   sunset: {
-    name: 'Sunset', elev: 11, sunColor: 0xff9448, sunI: 6.2, hemiSky: 0x6888dc, hemiGround: 0x5c4844, hemiI: 1.0, fog: 0xd09a8c, skyTop: 0x34498e, skyHor: 0xffa066, skyGround: 0x6a5060,
+    name: 'Sunset', elev: 14, sunColor: 0xff9448, sunI: 6.2, hemiSky: 0x6888dc, hemiGround: 0x6a5450, hemiI: 1.1, fog: 0xd09a8c, skyTop: 0x34498e, skyHor: 0xffa066, skyGround: 0x6a5060,
     glow: 0.5, exposure: 1.1, bloom: 0.42, cloud: 0.9, stars: 0.1, deep: 0x16385a, shallow: 0x70a0a8, env: 0.55, cloudCol: 0xffc8a0,
   },
   night: {
