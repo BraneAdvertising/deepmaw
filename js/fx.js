@@ -34,6 +34,7 @@ function dustTexture() {
   _dustT = new THREE.DataTexture(d, S, S); _dustT.wrapS = _dustT.wrapT = THREE.RepeatWrapping; _dustT.magFilter = THREE.LinearFilter; _dustT.minFilter = THREE.LinearMipmapLinearFilter; _dustT.generateMipmaps = true; _dustT.needsUpdate = true; return _dustT;
 }
 /* shared by all pools: the light on the dust, the hero's place in view space */
+const _ringC = new THREE.Color(), _ringL = new THREE.Color();
 const DU = { uLit: { value: new THREE.Color(1, 1, 1) }, uShade: { value: new THREE.Color(0.6, 0.6, 0.6) }, uSunV: { value: new THREE.Vector3(0, 0.7, 0.7) }, uUpY: { value: 1 }, uHero: { value: new THREE.Vector4(0, 0, 1, 0.01) }, uMaxPt: { value: 700 } };
 
 class Pool {
@@ -179,7 +180,7 @@ export class FX {
     }
     if (Math.random() < 0.7) this.add.spawn(x, y, z, 0, 0, 0, 0.35, size * 1.8, size * 0.3, setC(_c0, 0xffffff, 0.9, 1.8), setC(_c1, 0xaee0ff, 0, 1), 0, 0);
   }
-  shock(x, y, z, R, life = 0.8, col = 0xffe0b0, alpha = 0.6, thick = 0.13) { this.env.ring(x, y, z, R, life, col, alpha, thick, Math.max(0.2, R * 0.04)); }
+  shock(x, y, z, R, life = 0.8, col = 0xffe0b0, alpha = 0.6, thick = 0.13) { if (col === 0xcfc6b4) col = _ringC.setHex(col).multiply(_ringL.copy(DU.uShade.value).lerp(DU.uLit.value, 0.5)).getHex(); /* a ring of dust takes the light of the scene, a ring of energy keeps its own */ this.env.ring(x, y, z, R, life, col, alpha, thick, Math.max(0.2, R * 0.04)); }
   // heat / cool / asp: see EnvFX.decal (a glowing core that cools to char; elongated marks)
   decal(kind, x, z, size, groundFn, yaw = Math.random() * TAU, alpha = 0.9, life = 120, shade = 1, heat = 0, cool = 0.25, asp = 1) {
     const h = groundFn(x, z), hs = size * 0.45 * Math.min(1, asp + 0.3); if (h < SEA - 0.02) return;   // the sea bed keeps no marks
