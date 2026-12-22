@@ -59,7 +59,7 @@ const PARTS = (process.env.PART || 'sea,hunt,rules,tiers,over').split(',');
         if (!r) continue; const nm = `${k} at R ${R}`; if (r.none || r.nospawn) { check(nm + ' appears', false, r); continue; }
         check(`${nm}: fits, bigger than the hero, warns, then bites; it hurts and does not knock out`, r.fits > 0 && r.L > 8 * R * 0.95 && r.warn > 0 && r.hit > r.warn + 2 && r.tell > 0.6 && r.hp < 0.96 && r.hp > 0.4 && r.up, { L: r.L, warn: r.warn, hit: r.hit, hp: r.hp, tell: r.tell, st: r.st });
         if (r.held !== undefined) check(`${nm}: its hold breaks when the hero bites`, r.held && r.broke === 1 && r.brokeT < 3.5, [r.held, r.broke, r.brokeT + ' s']);
-        check(`${nm}: a dived hero's bites wound it, it flees, is beaten and eaten; a big meal that is not the world's`, r.first > 0.02 && r.bites >= 2 && r.bites <= 30 && r.fled && r.beaten === 1 && r.eaten === 1 && r.grew > 1.08 && r.grew < 2 && r.world < 1e-9, { first: r.first, bites: r.bites, fled: r.fled, beaten: r.beaten, eaten: r.eaten, grew: r.grew, world: r.world });
+        check(`${nm}: a dived hero's bites wound it, it flees, is beaten and eaten; a big meal that is not the world's`, r.first > 0.02 && r.bites >= 2 && r.bites <= 30 && r.fled && r.beaten === 1 && r.eaten === 1 && r.grew > 1.2 && r.grew < 3 && r.world < 1e-9, { first: r.first, bites: r.bites, fled: r.fled, beaten: r.beaten, eaten: r.eaten, grew: r.grew, world: r.world });
       }
       // ------------------------------------------------ the rules
       const rules = await run('rules', () => {

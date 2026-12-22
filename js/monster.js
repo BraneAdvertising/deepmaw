@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp, damp, dampAngle, angDiff, massToR, rToMass, smoothstep, skR, skU, metres, TAU, UNIT } from './util.js';
 import { CELL, FH, CELL_MASS, CELL_SIZE } from './building.js';
 import { SEA, PLAT } from './world.js';
-import { seaEdge } from './farsea.js';   /* OPEN SEA */
+import { seaMeal, seaEdge } from './farsea.js';   /* OPEN SEA */
 import { wadeFloor } from './water_fx.js'; // ---- P1:water ----
 import { buildMonster, animateMonster, PALETTES, growthM } from './monsterModel.js';
 import { nukeRay } from './nuke.js';
@@ -398,7 +398,7 @@ export class Monster {
     const G = this.game; const k = e.k; const m = e.mass;
     if (e.chunk) { G.ents.beginAbsorb(e, this, 0.2); this.massTarget += m; this.score += m * 0.5; eatHeal(this, m * 2.5); this.eatT = 0.35; G.onEat(this, e); G.sfx('gulp', e.x, e.z, 0.7, this.R); G.fx.glow(e.x, e.y + e.size * 0.4, e.z, e.size * 2, 0.3, e.tint, 1.4); return; }   // ---- P1:combat ---- a shed monster chunk: plain mass (no growth bonus, not world progress), heals
     G.ents.beginAbsorb(e, this, 0.22 + Math.min(0.35, e.size * 0.04)); grabFx(this, e);   /* ---- EAT FX ---- a living thing on screen is snatched, held and gulped (presentation only) */
-    this.gain(e.k.name === 'Rubble' ? m * BLD_EFF : m, e.cat, 1, e); if (!k.sea) G.eatenMass += m; G.onEat(this, e);   /* sea life (js/sealife.js) feeds the monster but is not world progress */ this.eatT = 0.35; eatHeal(this, m);
+    this.gain(e.k.name === 'Rubble' ? m * BLD_EFF : k.sea ? m * seaMeal(this) : m, e.cat, 1, e); if (!k.sea) G.eatenMass += m; G.onEat(this, e);   /* sea life (js/sealife.js) feeds the monster but is not world progress */ this.eatT = 0.35; eatHeal(this, m);
     if (e.size > this.R * 0.35) { G.fx.dust(e.x, e.y + e.size * 0.3, e.z, Math.min(6, e.size * 0.5), 4); G.sfx('crunch', e.x, e.z, clamp(e.size / (this.R * 1.25), 0.2, 1)); }
     else if (this.isPlayer && Math.random() < 0.35) G.sfx('pop', e.x, e.z, 0.4);
     if (e.k.cat === 'energy' && e.size > 2) G.fx.sparks(e.x, e.y + e.size * 0.5, e.z, 1.2, 8, 0x9ad8ff);

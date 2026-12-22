@@ -85,7 +85,7 @@ function shark(o) {
 
 /** the old bull: a sperm whale gone pale and rough with age, with broken harpoons in its back and its jaw a little crooked */
 function whale() {
-  const b = new Body(), skin = hex(0x4c4e54), pale = hex(0x9a9a98), hz = 0.17, tz = 0.415, my = -0.083;
+  const b = new Body(), skin = hex(0x5c5f66), pale = hex(0xaaaaa6), hz = 0.17, tz = 0.415, my = -0.083;
   const col = (z, a, x, y) => { const e = (1 - Math.cos(a)) / 2; let c = mix(skin, [skin[0] * 0.75, skin[1] * 0.75, skin[2] * 0.8], 1 - e); const p = Math.sin(z * 23 + 3 * Math.sin(a * 2)) * Math.sin(a * 3 + z * 9); if (z > 0.3) c = mix(c, pale, 0.5 * smoothstep(0.25, 0.9, p * smoothstep(0.499, 0.47, z) + (z - 0.3) * 2.2)); if (e > 0.75) c = mix(c, pale, 0.35 * smoothstep(0.75, 0.95, e) * (0.5 + 0.5 * p)); if (z > hz && z < tz + 0.01 && Math.cos(a) < -0.85) c = mix(pale, MAW, 0.55); return c; };
   const surf = b.loft([[0.5, 0.01, 0.012, 0.02, 0.02, 3], [0.494, 0.01, 0.05, 0.062, 0.05, 3.4], [0.47, 0.01, 0.068, 0.088, 0.075, 3.6], [0.38, 0.01, 0.078, 0.102, 0.088, 3.4], [0.26, 0.007, 0.088, 0.106, 0.093, 3], [0.14, 0.002, 0.096, 0.104, 0.1, 2.5], [0, 0, 0.098, 0.1, 0.1, 2.1], [-0.14, 0, 0.082, 0.086, 0.085], [-0.27, 0.002, 0.052, 0.06, 0.055], [-0.37, 0.003, 0.029, 0.04, 0.035], [-0.44, 0.003, 0.016, 0.022, 0.018], [-0.47, 0.003, 0.006, 0.006, 0.006]], col, { nr: LO ? 16 : 34 });
   const rim = b.jaw(hz, tz, my, 0.027, 0.03, pale, hex(0xb08a88), { pw: 3.2, taper: 0.5 }); teeth(b, rim, LO ? 14 : 30, 0.019, 0.0062, hex(0xe8dcc0), [1, 0, 0, 0], true, { rows: 1, span: 0.98, flat: 0.9, hook: -0.25 });

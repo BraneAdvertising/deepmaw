@@ -100,6 +100,8 @@ export function guestsDone(W) { if (W && W.guests) { for (const q of W.guests) {
 // ------------------------------------------------------------------------------------------------ the edge
 /** the furthest monster m may go from the centre of this world */
 export function seaLimitOf(m) { const G = m.game, W = G.world; if (W.limit !== undefined) return W.limit; return !m.human && W.far && !(G.story && G.story.deep) && !(G.cfg && G.cfg.deep) && !(G.attract) ? SEA_LIMIT : SHORE_LIMIT; }
+/** fish are lighter than houses: round the starting island what the hero eats at sea counts for more, so that going out to feed is a real choice (the city still feeds faster) */
+export function seaMeal(m) { const G = m.game; return G.tier || !m.isPlayer ? 1 : 1 + 1.3 * (1 - smoothstep(25, 90, m.R)); }
 /** Monster.update: keeps position p inside the world. In the open sea a current builds up over the last stretch and carries the swimmer back */
 export function seaEdge(m, p, dt) {
   const lim = seaLimitOf(m), d = Math.hypot(p.x, p.z); if (lim === SEA_LIMIT && d > SEA_EDGE0) {
