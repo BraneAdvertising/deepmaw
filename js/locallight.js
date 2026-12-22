@@ -32,7 +32,7 @@ if ( dmLLn.x + dmLLn.y > 0.0 ) {
 		if ( float( i ) >= dmLLn.x ) break;
 		vec3 v = dmLLp[ i ].xyz - dmW, e = dmLLe[ i ].xyz; float ee = dot( e, e ); if ( ee > 0.0 ) v += e * clamp( - dot( v, e ) / ee, 0.0, 1.0 );
 		float a = dot( v, v ) / ( dmLLp[ i ].w * dmLLp[ i ].w ); if ( a >= 1.0 ) continue;
-		a = ( 1.0 - a ) * ( 1.0 - a ) / ( 1.0 + 7.0 * a );
+		a = ( 1.0 - a ) * ( 1.0 - a ) / ( 1.0 + 4.0 * a );
 		dmI.direction = normalize( ( viewMatrix * vec4( v + vec3( 0.0, 1e-4, 0.0 ), 0.0 ) ).xyz ); dmI.color = dmLLc[ i ].rgb * a;
 		RE_Direct( dmI, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, dmR );
 	}

@@ -54,7 +54,7 @@ export function bounceFx(mat, kind = '') {
   const prev = mat.onBeforeCompile, pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r); Object.assign(sh.uniforms, BU);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD).replace('#include <lights_fragment_end>', BODY + (ground ? 'if ( uBncC.w > 0.0 ) material.diffuseColor += 0.02;   /* even black asphalt gives a little of the light around it back: the street in the shade stays readable */\n' : '') + '#include <lights_fragment_end>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + HEAD).replace('#include <lights_fragment_end>', BODY + (ground ? 'if ( uBncC.w > 0.0 ) material.diffuseColor += vec3( 0.032, 0.028, 0.022 ) * ( 1.0 - min( dot( reflectedLight.directDiffuse, vec3( 1.5 ) ) / max( dot( diffuseColor.rgb, vec3( 1.0 ) ), 1e-3 ), 1.0 ) );   /* even black asphalt gives a little of the light around it back: the street in the shade stays readable */\n' : '') + '#include <lights_fragment_end>');
     if (wall) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#ifdef USE_ROUGHNESSMAP\noutgoingLight += ( dmBncE * 0.05 + dmLLs ) * dmGl;\n#endif\n#include <opaque_fragment>');
   };
   mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-bnc' + kind; mat.needsUpdate = true;
@@ -150,11 +150,11 @@ function finish(j, i0, i1) {
   const n = S.n, m = S.m, D = S.raw, O = S.data, P = n * m, H = S.H;
   for (let k = 0; k < NL; k++) for (let i = i0; i <= i1; i++) { const p = j * n + i, h0 = HS[k], inn = h0 < H[p], e = (k * P + p) * 4, f = e + NL * P * 4, N = inn ? 8 : 20; let w = 0, t0 = 0, t1 = 0, t2 = 0, t3 = 0, u0 = 0, u1 = 0, u2 = 0, u3 = 0;
     for (let a = 0; a < N; a++) { const x = i + RA[a], z = j + RB[a]; if (x < 0 || z < 0 || x >= n || z >= m) continue; const q = z * n + x; if (h0 < H[q]) continue; const g = (k * P + q) * 4; w++; t0 += SQ[D[g]]; t1 += SQ[D[g + 1]]; t2 += SQ[D[g + 2]];
-      if (inn) { const h = g + NL * P * 4; t3 += D[g + 3]; u0 += D[h]; u1 += D[h + 1]; u2 += D[h + 2]; u3 += D[h + 3]; } }
+      const h = g + NL * P * 4; u0 += D[h]; u1 += D[h + 1]; u2 += D[h + 2]; if (inn) { t3 += D[g + 3]; u3 += D[h + 3]; } }
     if (inn) { if (!w) { O[e] = O[e + 1] = O[e + 2] = 0; O[e + 3] = 255; O[f] = O[f + 1] = O[f + 2] = 127; O[f + 3] = 0; continue; }
       O[e] = Math.sqrt(t0 / w) * 255; O[e + 1] = Math.sqrt(t1 / w) * 255; O[e + 2] = Math.sqrt(t2 / w) * 255; O[e + 3] = t3 / w; O[f] = u0 / w; O[f + 1] = u1 / w; O[f + 2] = u2 / w; O[f + 3] = u3 / w; continue; }
     const c = w ? 0.5 / w : 0, a0 = SQ[D[e]], a1 = SQ[D[e + 1]], a2 = SQ[D[e + 2]], r0 = a0 * 0.75 + t0 * c, r1 = a1 * 0.75 + t1 * c, r2 = a2 * 0.75 + t2 * c, d = 0.75 * (a0 + a1 + a2) / Math.max(1e-6, r0 + r1 + r2);
-    O[e] = Math.min(255, Math.sqrt(r0) * 255 + 0.5); O[e + 1] = Math.min(255, Math.sqrt(r1) * 255 + 0.5); O[e + 2] = Math.min(255, Math.sqrt(r2) * 255 + 0.5); O[e + 3] = D[e + 3]; for (let x = 0; x < 3; x++) O[f + x] = 127.5 + (D[f + x] - 127.5) * d; O[f + 3] = D[f + 3]; }
+    O[e] = Math.min(255, Math.sqrt(r0) * 255 + 0.5); O[e + 1] = Math.min(255, Math.sqrt(r1) * 255 + 0.5); O[e + 2] = Math.min(255, Math.sqrt(r2) * 255 + 0.5); O[e + 3] = D[e + 3]; const v = w ? 0.8 * (1 - d) / w : 0, v0 = w * 127.5; O[f] = 127.5 + (D[f] - 127.5) * d + (u0 - v0) * v; O[f + 1] = 127.5 + (D[f + 1] - 127.5) * d + (u1 - v0) * v; O[f + 2] = 127.5 + (D[f + 2] - 127.5) * d + (u2 - v0) * v; O[f + 3] = D[f + 3]; }
 }
 /* the tallest thing within reach of each block of ten cells: layers above it see nothing but what the layer below sees */
 function blocks() {
@@ -169,7 +169,7 @@ export function* bounceGen(G) {
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const b of C.buildings) { x0 = Math.min(x0, b.x0); z0 = Math.min(z0, b.z0); x1 = Math.max(x1, b.x1); z1 = Math.max(z1, b.z1); }
   x0 -= 60; z0 -= 60; x1 += 60; z1 += 60; const c = (S.c = Math.max(5, (x1 - x0) / 288, (z1 - z0) / 288)), n = (S.n = Math.ceil((x1 - x0) / c)), m = (S.m = Math.ceil((z1 - z0) / c)), N = n * m;
   S.city = C; S.world = W; S.x0 = x0; S.z0 = z0; S.night = W.moodKey === 'night'; S.mood = W.moodKey; S.sx = W.sunDir.x; S.sy = Math.max(0.05, W.sunDir.y); S.sz = W.sunDir.z;
-  S.H = new Float32Array(N); S.Si = new Float32Array(N); S.col = new Float32Array(N * 3); S.em = new Float32Array(N); S.park = new Uint8Array(N); S.data = new Uint8Array(N * 4 * NL * 2); S.raw = new Uint8Array(N * 4 * NL * 2); S.cnt = new Int32Array(C.buildings.length); S.q = []; S.qi = 0; S.up = 0; S.b = [1e9, 1e9, -1, -1];
+  S.H = new Float32Array(N); S.Si = new Float32Array(N); S.col = new Float32Array(N * 3); S.em = new Float32Array(N); S.park = new Uint8Array(N); S.data = new Uint8Array(N * 4 * NL * 2); S.raw = new Uint8Array(N * 4 * NL * 2); S.cnt = new Int32Array(C.buildings.length); S.q = []; S.qi = 0; S.up = S.st = 0; S.b = [1e9, 1e9, -1, -1];
   if (C.blocks) for (const b of C.blocks.values()) if (b && b.kind === 'park') for (let j = Math.max(0, Math.floor((b.cz - 30 - z0) / c)); j < Math.min(m, (b.cz + 30 - z0) / c); j++) for (let i = Math.max(0, Math.floor((b.cx - 30 - x0) / c)); i < Math.min(n, (b.cx + 30 - x0) / c); i++) S.park[j * n + i] = 1;
   for (let i = 0; i < C.buildings.length; i++) { raster(C.buildings[i]); S.cnt[i] = key(C.buildings[i]); } yield;
   sweep(S.Si); blocks(); yield;
@@ -189,13 +189,15 @@ const _ns = { a: null };
 export function bounceTick(G, dt) {
   bounceLight(G); if (!S.ready || G.city !== S.city) return;
   S.t -= dt; const B = S.city.buildings, c = S.c, n = S.n, m = S.m;
-  if (S.t <= 0 && !S.up && !S.q.length) { S.t = 0.7; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  if (S.t <= 0 && !S.up && !S.q.length && !S.st) { S.t = 0.7; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
     for (let i = 0; i < B.length && i < S.cnt.length; i++) { const k = key(B[i]); if (k !== S.cnt[i]) { S.cnt[i] = k; const b = B[i]; raster(b, true); for (const o of B) if (o !== b && o.x0 < b.x1 + c && o.x1 > b.x0 - c && o.z0 < b.z1 + c && o.z1 > b.z0 - c) raster(o); x0 = Math.min(x0, b.x0); z0 = Math.min(z0, b.z0); x1 = Math.max(x1, b.x1); z1 = Math.max(z1, b.z1); } }
-    if (x1 > x0) { const o = _ns.a && _ns.a.length === n * m ? _ns.a : (_ns.a = new Float32Array(n * m)); sweep(o); blocks(); if (!S.mark) S.mark = new Uint8Array(n * m);
-      const r = 9, i0 = Math.max(0, Math.floor((x0 - S.x0) / c) - r), i1 = Math.min(n - 1, Math.floor((x1 - S.x0) / c) + r), j0 = Math.max(0, Math.floor((z0 - S.z0) / c) - r), j1 = Math.min(m - 1, Math.floor((z1 - S.z0) / c) + r);
-      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = j * n + i; if (((i >= i0 && i <= i1 && j >= j0 && j <= j1) || Math.abs(o[p] - S.Si[p]) > 1.5) && !S.mark[p]) { S.mark[p] = 1; S.q.push(p); } }
-      _ns.a = S.Si; S.Si = o; } }
-  if (S.qi < S.q.length) { const t0 = performance.now(); let k = 0; do { const p = S.q[S.qi++]; const i = p % n, j = (p / n) | 0; S.mark[p] = 0; cell(i, j); if (i < S.b[0]) S.b[0] = i; if (i > S.b[2]) S.b[2] = i; if (j < S.b[1]) S.b[1] = j; if (j > S.b[3]) S.b[3] = j; } while (S.qi < S.q.length && (++k & 15 || performance.now() - t0 < 1)); if (S.qi >= S.q.length) { S.q.length = 0; S.qi = 0; S.up = 1; S.j = Math.max(0, S.b[1] - 6); } }
+    if (x1 > x0) { S.box = [x0, z0, x1, z1]; S.st = 1; } }
+  else if (S.st === 1) { S.st = 2; const o = _ns.a && _ns.a.length === n * m ? _ns.a : (_ns.a = new Float32Array(n * m)); sweep(o); }
+  else if (S.st === 2) { S.st = 3; blocks(); if (!S.mark) S.mark = new Uint8Array(n * m); }
+  else if (S.st === 3) { S.st = 0; const r = 9, o = _ns.a, [x0, z0, x1, z1] = S.box, i0 = Math.max(0, Math.floor((x0 - S.x0) / c) - r), i1 = Math.min(n - 1, Math.floor((x1 - S.x0) / c) + r), j0 = Math.max(0, Math.floor((z0 - S.z0) / c) - r), j1 = Math.min(m - 1, Math.floor((z1 - S.z0) / c) + r);
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = j * n + i; if (((i >= i0 && i <= i1 && j >= j0 && j <= j1) || Math.abs(o[p] - S.Si[p]) > 1.5) && !S.mark[p]) { S.mark[p] = 1; S.q.push(p); } }
+    _ns.a = S.Si; S.Si = o; }
+  else if (S.qi < S.q.length) { const t0 = performance.now(); let k = 0; do { const p = S.q[S.qi++]; const i = p % n, j = (p / n) | 0; S.mark[p] = 0; cell(i, j); if (i < S.b[0]) S.b[0] = i; if (i > S.b[2]) S.b[2] = i; if (j < S.b[1]) S.b[1] = j; if (j > S.b[3]) S.b[3] = j; } while (S.qi < S.q.length && (++k & 15 || performance.now() - t0 < 1)); if (S.qi >= S.q.length) { S.q.length = 0; S.qi = 0; S.up = 1; S.j = Math.max(0, S.b[1] - 6); } }
   else if (S.up) { const b = S.b, i0 = Math.max(0, b[0] - 6), i1 = Math.min(n - 1, b[2] + 6), j1 = Math.min(m - 1, b[3] + 6), t0 = performance.now(); while (S.j <= j1 && performance.now() - t0 < 1) finish(S.j++, i0, i1); if (S.j > j1) { S.up = 0; b[0] = b[1] = 1e9; b[2] = b[3] = -1; S.tex.needsUpdate = true; } }
 }
 export function bounceOff() {

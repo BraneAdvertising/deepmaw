@@ -31,14 +31,14 @@ function monsterLights(G) {
   for (const m of G.monsters) {
     if (!m.alive || m.human || !m.model || !m.chest) continue; const R = m.R; if (Math.hypot(m.x - cp.x, m.y - cp.y, m.z - cp.z) > 160 * R + 400 * UNIT.u) continue;
     const I = m._ll || (m._ll = { ray: {}, hit: {}, nuke: {}, nhit: {}, core: {}, body: {} }), col = m.pal ? m.pal.glowHex : 0xffd0a0, c = m.chest, o = m.mouthPos || c;
-    if (m.breathOn && m.beam) { const b = m.beam, l = b.len, f = 0.92 + 0.08 * Math.sin(G.t * 47); lightLine(I.ray, b.ox, b.oy, b.oz, b.dx * l, b.dy * l, b.dz * l, 5 * R, col, 0.55 * K * f); lightHold(I.hit, b.ox + b.dx * l * 0.97, b.oy + b.dy * l * 0.97, b.oz + b.dz * l * 0.97, 7 * R, col, 1.1 * K * f); }
-    if (m.nukeFire > 0 && m.nukeBeam) { const b = m.nukeBeam, l = b.len, f = Math.min(1, m.nukeFire * 2.2); lightLine(I.nuke, o.x, o.y, o.z, b.dx * l, b.dy * l, b.dz * l, 9 * R, col, 1.6 * K * f); lightHold(I.nhit, o.x + b.dx * l * 0.96, o.y + b.dy * l * 0.96, o.z + b.dz * l * 0.96, 14 * R, 0xfff0d8, 2 * K * f); }
+    if (m.breathOn && m.beam) { const b = m.beam, l = b.len, f = 0.92 + 0.08 * Math.sin(G.t * 47); lightLine(I.ray, b.ox, b.oy, b.oz, b.dx * l, b.dy * l, b.dz * l, 6 * R, col, 0.85 * K * f); lightHold(I.hit, b.ox + b.dx * l * 0.97, b.oy + b.dy * l * 0.97, b.oz + b.dz * l * 0.97, 7 * R, col, 1.1 * K * f); }
+    if (m.nukeFire > 0 && m.nukeBeam) { const b = m.nukeBeam, l = b.len, f = Math.min(1, m.nukeFire * 2.2); lightLine(I.nuke, o.x, o.y, o.z, b.dx * l, b.dy * l, b.dz * l, 9 * R, col, 1.3 * K * f); lightHold(I.nhit, o.x + b.dx * l * 0.96, o.y + b.dy * l * 0.96, o.z + b.dz * l * 0.96, 14 * R, 0xfff0d8, 2 * K * f); }
     else if (m.nukeT > 0) { const k = clamp(1 - m.nukeT / Math.max(0.1, m.nukeDur || 1), 0, 1); lightHold(I.core, o.x, o.y, o.z, (3 + 4 * k) * R, col, (0.15 + 1.25 * k * k) * K); }
     if (m.meltdown) { const k = clamp(m.meltdown.t / (m.meltdown.T || 3.6), 0, 1), p = 0.6 + 0.4 * Math.sin(m.meltdown.t * (7 + 34 * k)); lightHold(I.core, c.x, c.y, c.z, (4 + 7 * k) * R, 0xc0ffb0, (0.4 + 1.8 * k * p) * K); }
     else if (m.palKey === 'ferrox') lightHold(I.body, c.x, c.y, c.z, 3.4 * R, 0xff7a28, (night ? 0.34 : 0.12) * (0.85 + 0.15 * Math.sin(G.t * 9 + Math.sin(G.t * 23))));
     else if (night) lightHold(I.body, c.x, c.y + 0.3 * R, c.z, 3 * R, col, 0.13);
   }
-  if (G.nukes) for (const n of G.nukes.list) { if (n.space || n.t > 9) continue; const R = n.rad, t = n.t; lightHold(n, n.x, n.gy + R * (0.12 + 0.75 * (1 - Math.exp(-t * 0.42))), n.z, R * 3.4, t < 0.25 ? 0xfff4e0 : t < 1.6 ? 0xffb468 : 0xff7a34, K * (3.2 * Math.exp(-t / 0.3) + 1.9 * Math.exp(-t / 2))); }
+  if (G.nukes) for (const n of G.nukes.list) { if (n.space || n.t > 9) continue; const R = n.rad, t = n.t; lightHold(n, n.x, n.gy + R * (0.12 + 0.75 * (1 - Math.exp(-t * 0.42))), n.z, R * 3.4, t < 0.25 ? 0xfff4e0 : t < 1.6 ? 0xffb468 : 0xff7a34, K * (3.2 * Math.exp(-t / 0.3) + 2.6 * Math.exp(-t / 2))); }
 }
 
 /* ---- the eye ---- */
@@ -67,13 +67,14 @@ function eye(G, dt) {
   U.value = EYE.v;
 }
 
+const LV0 = {};
 /** once per frame, right before the scene is drawn (Game.render); lightAfter() right after it */
 export function lightFrame(G, dt) {
   if (G.paused) dt = 0; const w = G.world; if (!w || !w.sun) return;
   skyDark(G, w.mode === 'space' || !w.skyMat ? 0 : clamp(WX.dark, 0, 1));
   if (LO) return;
   bounceTick(G, dt); if (BS.ready) for (const m of G.monsters) if (m.alive && !m.human) shadeMonster(m, dt);
-  const low = G.quality === 'low' || !!(G.Q && G.Q.mobile), night = w.moodKey === 'night'; if (!low) monsterLights(G); lightTick(dt, G.camera.position, 1, low ? 0 : G.quality === 'medium' ? 6 : 8, night ? 1 : w.moodKey === 'sunset' ? 0.8 : 0.55);
+  const low = G.quality === 'low' || !!(G.Q && G.Q.mobile), night = w.moodKey === 'night', lv = G.lvlState || LV0; if (!low) monsterLights(G); lightTick(dt, G.camera.position, 1, low ? 0 : lv.pr < 0.8 ? 3 : G.quality === 'medium' ? 6 : 8 /* fewer slots on the governor's lower rungs */, night ? 1 : w.moodKey === 'sunset' ? 0.8 : 0.55);
   eye(G, dt);
 }
 export function lightAfter() { undark(); }
