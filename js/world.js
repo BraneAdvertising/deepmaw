@@ -3,6 +3,7 @@ import { Noise, RNG, clamp, lerp, smoothstep, TAU, skR, skU, UNIT } from './util
 import { BEND, BEND_GLSL } from './bend.js';
 import { makeDetailTexture } from './textures.js';
 import { addGrit } from './model_fx.js';
+import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
 import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
@@ -12,19 +13,19 @@ export const PLAT = 4;
 
 export const MOODS = {
   day: {
-    name: 'Day', elev: 54, sunColor: 0xfff0d8, sunI: 3.4, hemiSky: 0xa6ccff, hemiGround: 0x7a6a52, hemiI: 1.0, fog: 0xb4d0ec, skyTop: 0x2a78d6, skyHor: 0xbddcf6, skyGround: 0x8a9aa8,
-    glow: 0, exposure: 1.0, bloom: 0.22, cloud: 0.8, stars: 0, deep: 0x0a4668, shallow: 0x35bccb, env: 0.9, cloudCol: 0xffffff,
+    name: 'Day', elev: 41, sunColor: 0xffecc8, sunI: 5.2, hemiSky: 0xacc6e8, hemiGround: 0x8a7658, hemiI: 0.72, fog: 0xb4d0ec, skyTop: 0x2a78d6, skyHor: 0xbddcf6, skyGround: 0x8a9aa8,
+    glow: 0, exposure: 1.0, bloom: 0.22, cloud: 0.8, stars: 0, deep: 0x0a4668, shallow: 0x35bccb, env: 0.72, cloudCol: 0xffffff,
   },
   sunset: {
-    name: 'Sunset', elev: 8, sunColor: 0xff9650, sunI: 4.2, hemiSky: 0x7488c8, hemiGround: 0x5a4038, hemiI: 0.85, fog: 0xe4a688, skyTop: 0x34498e, skyHor: 0xffa066, skyGround: 0x6a5060,
-    glow: 0.5, exposure: 1.1, bloom: 0.42, cloud: 0.9, stars: 0.1, deep: 0x16385a, shallow: 0x70a0a8, env: 0.75, cloudCol: 0xffc8a0,
+    name: 'Sunset', elev: 14, sunColor: 0xff9448, sunI: 6.2, hemiSky: 0x6888dc, hemiGround: 0x6a5450, hemiI: 1.1, fog: 0xd09a8c, skyTop: 0x34498e, skyHor: 0xffa066, skyGround: 0x6a5060,
+    glow: 0.5, exposure: 1.1, bloom: 0.42, cloud: 0.9, stars: 0.1, deep: 0x16385a, shallow: 0x70a0a8, env: 0.55, cloudCol: 0xffc8a0,
   },
   night: {
     name: 'Night', elev: 42, sunColor: 0x9cb8ff, sunI: 1.1, hemiSky: 0x2a3e78, hemiGround: 0x141a2c, hemiI: 1.0, fog: 0x0b1632, skyTop: 0x020610, skyHor: 0x16294d, skyGround: 0x0a1020,
     glow: 1.25, exposure: 1.25, bloom: 0.5, cloud: 0.3, stars: 1, deep: 0x02101c, shallow: 0x18465c, env: 0.4, cloudCol: 0x6a7aa8,
     /* ---- NIGHT ---- the home island (streets, houses, the beach) gets a brighter, cooler moonlit ambient than the bare mood above: asphalt, pavements and walls stay readable
        between the lamp pools. The bigger scales (TierWorld) keep the values above. */
-    street: { hemiSky: 0x5a72b8, hemiGround: 0x2e3652, hemiI: 1.65, sunI: 1.7 },
+    street: { hemiSky: 0x64789e, hemiGround: 0x3a3e50, hemiI: 1.75, sunI: 2.1 },
   },
 };
 
@@ -306,6 +307,7 @@ export class World {
     const sun = (this.sun = new THREE.DirectionalLight(mood.sunColor, lit.sunI)); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.2;
     group.add(sun); group.add(sun.target);
+    if (this.waterSeg >= 200) { const f = (this.farSun = makeFarSun()); group.add(f); group.add(f.target); }   /* LIGHT AND AIR: after the sun, it is the second shadow light */
     const az = this.opts.sunAz !== undefined ? this.opts.sunAz : this.rng.range(0, TAU), el = (mood.elev * Math.PI) / 180; this.sunAz = az;
     this.sunDir = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).normalize();
     scene.fog = new THREE.FogExp2(mood.fog, 0.0008);

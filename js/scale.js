@@ -243,7 +243,7 @@ export class TierRuntime {
     const p = this.pre; if (!p) return; this.pre = null; try { p.gen.return(); } catch (e) { /* generator already finished */ }
     if (p.pack) this.endPreview(p.pack, true);
     const bp = p.bpack || p.pack, w = bp && bp.world;   // bpack exists from the first slice on (p.pack only once the build finished): a mid-build cancel must free the environment map / shadow map too
-    const free = () => { try { p.scene.traverse(freeObject); if (w && w.envRT) w.envRT.dispose(); if (w && w.sun && w.sun.shadow.map) w.sun.shadow.map.dispose(); } catch (e) { /* already freed */ } };
+    const free = () => { try { p.scene.traverse(freeObject); if (w && w.envRT) w.envRT.dispose(); if (w && w.sun && w.sun.shadow.map) w.sun.shadow.map.dispose(); if (w && w.farSun && w.farSun.shadow.map) w.farSun.shadow.map.dispose(); } catch (e) { /* already freed */ } };
     if (bp && bp.compiling) { bp.afterCompile = free; setTimeout(() => { const f = bp.afterCompile; if (f) { bp.afterCompile = null; f(); } }, 60000); } else free();   // compileAsync still polling its materials: free when it settles (60 s safety net)
     this.clearTierBatches(p.id);   // only the pregen's OWN tier kinds (KIND_LIST holds the LIVE tier's kinds: never touch their batches)
   }
@@ -441,7 +441,7 @@ export class TierRuntime {
     const g = this.g; try { old.ents.disposeAll(); } catch (e) { console.warn('dispose ents', e); }
     for (const k of KIND_LIST) k.batch = null;   // the OLD tier's kinds (the pregen batches belong to the new tier's kinds, which are not in KIND_LIST yet)
     const w = old.world; for (const o of [w && w.group, g.grp, g.projMesh]) if (o) { o.traverse(freeObject); if (o.parent) o.parent.remove(o); }
-    if (w) { if (w.envRT) { w.envRT.dispose(); w.envRT = null; } if (w.sun && w.sun.shadow.map) { w.sun.shadow.map.dispose(); w.sun.shadow.map = null; } }
+    if (w) { if (w.envRT) { w.envRT.dispose(); w.envRT = null; } if (w.sun && w.sun.shadow.map) { w.sun.shadow.map.dispose(); w.sun.shadow.map = null; } if (w.farSun && w.farSun.shadow.map) { w.farSun.shadow.map.dispose(); w.farSun.shadow.map = null; } }
     g.scene.environment = null; g.scene.fog = null; for (const a of g.swallowAnims) a.m.model.group.visible = false; g.swallowAnims.length = 0;
   }
   clearFX(fx) {

@@ -20,6 +20,7 @@ run audio_distance node audio_distance.js
 run nuke    node nuke.js
 run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
+run light   node light.js
 run seam    node seam.js
 run seam_city node seam_city.js
 run swim    node swim.js

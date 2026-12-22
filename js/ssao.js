@@ -18,6 +18,7 @@
 // frame in flight is passed through untouched (needsSwap = false), so rendering never breaks.
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { AIR_GLSL, airUniforms, setAir } from './air_glsl.js';   /* LIGHT AND AIR */
 
 export const AO_DEFAULT = true;   // on for the desktop medium / high tiers (QUALITY[q].ao); false = opt-in only (?ao=1); ?ao=0 always switches it off
 
@@ -50,23 +51,23 @@ float bayer(ivec2 p){
 `;
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-const RAW_FRAG = COMMON + `
+/* LIGHT AND AIR: the red channel is the AO, the green one how much of the air along the view ray stands in the sun (js/air_glsl.js); both go through the same blur and upsample */
+const RAW_FRAG = '#include <packing>\n' + COMMON + AIR_GLSL + `
+uniform float uAoOn;
 uniform float uRadius, uPxScale, uMaxPx, uIntensity, uBias, uPower, uSea, uFadeFrom, uFadeTo, uMinPx;
 uniform vec4 uCamY;
 varying vec2 vUv;
 const int ND = 4, NS = 2;     // 4 slices x 2 sides x 2 steps = 16 depth taps
-void main(){
-  ivec2 hp = ivec2(gl_FragCoord.xy), fp = hp * 2;
-  float d = fetchD(fp);
-  if (d >= 1.0) { gl_FragColor = vec4(1.0); return; }                       // sky / open sea: nothing there
+float aoAt(ivec2 hp, ivec2 fp, float d){
+  if (d >= 1.0 || uAoOn < 0.5) return 1.0;                       // sky / open sea: nothing there
   float Z = linZ(d);
   float rpxU = uRadius * uPxScale / Z;                                         // screen radius (full-res px) of the world radius at this depth
   float fade = smoothstep(uMinPx, uMinPx * 3.5, rpxU) * (1.0 - smoothstep(uFadeFrom, uFadeTo, Z));
-  if (fade <= 0.0) { gl_FragColor = vec4(1.0); return; }
+  if (fade <= 0.0) return 1.0;
   vec3 P = viewPos(fp, Z);
   float yw = dot(uCamY, vec4(P, 1.0));                                         // world height of the point: the water plane is transparent (no depth), so what is under it must not be darkened
   fade *= smoothstep(uSea - 0.15 * uRadius, uSea + 0.06 * uRadius, yw);
-  if (fade <= 0.0) { gl_FragColor = vec4(1.0); return; }
+  if (fade <= 0.0) return 1.0;
   // normal from the depth buffer: on each axis use the neighbour with the smaller depth step (keeps silhouettes clean)
   float Zl = linZ(fetchD(fp + ivec2(-1, 0))), Zr = linZ(fetchD(fp + ivec2(1, 0))), Zd = linZ(fetchD(fp + ivec2(0, -1))), Zu = linZ(fetchD(fp + ivec2(0, 1)));
   vec3 dx = abs(Zr - Z) < abs(Z - Zl) ? viewPos(fp + ivec2(1, 0), Zr) - P : P - viewPos(fp + ivec2(-1, 0), Zl);
@@ -100,7 +101,12 @@ void main(){
   }
   float ao = clamp(1.0 - uIntensity * occ / float(2 * ND), 0.0, 1.0);
   ao = pow(ao, uPower);
-  gl_FragColor = vec4(mix(1.0, ao, fade), 0.0, 0.0, 1.0);
+  return mix(1.0, ao, fade);
+}
+void main(){
+  ivec2 hp = ivec2(gl_FragCoord.xy), fp = hp * 2; float d = fetchD(fp);
+  vec3 vp = viewPos(fp, linZ(d));
+  gl_FragColor = vec4(aoAt(hp, fp, d), uAir.x > 0.0 && uAirS.z > 0.0 ? airLit(vp, bayer(hp)) : 1.0, 0.0, 1.0);
 }`;
 
 const BLUR_FRAG = COMMON + `
@@ -108,50 +114,49 @@ uniform sampler2D tAO; uniform vec2 uDir; uniform vec2 uHalf; uniform float uSig
 void main(){
   ivec2 hp = ivec2(gl_FragCoord.xy);
   float d0 = fetchD(hp * 2);
-  if (d0 >= 1.0) { gl_FragColor = vec4(1.0); return; }
-  float Z0 = linZ(d0), sum = 0.0, ws = 0.0;
+  float Z0 = linZ(d0), ws = 0.0; vec2 sum = vec2(0.0);
   for (int k = -2; k <= 2; k++) {
     ivec2 q = clamp(hp + ivec2(uDir) * k, ivec2(0), ivec2(uHalf) - 1);
     float dq = fetchD(q * 2);
     float w = (k == 2 || k == -2) ? 0.5 : 1.0;
-    if (dq >= 1.0) w = 0.0;
-    else { float t = (linZ(dq) - Z0) / (Z0 * uSig); w *= exp(-0.5 * t * t); }  // edge stopping on the relative depth step
-    sum += texelFetch(tAO, q, 0).r * w; ws += w;
+    { float t = (linZ(dq) - Z0) / (Z0 * uSig); w *= exp(-0.5 * t * t); }  // edge stopping on the relative depth step
+    sum += texelFetch(tAO, q, 0).rg * w; ws += w;
   }
-  gl_FragColor = vec4(sum / ws, 0.0, 0.0, 1.0);
+  gl_FragColor = vec4(sum / ws, 0.0, 1.0);
 }`;
 
-const COMP_FRAG = COMMON + `
+const COMP_FRAG = COMMON + AIR_GLSL + `
 uniform sampler2D tColor, tAO; uniform vec2 uHalf; uniform float uStrength, uSig, uLumLo, uLumHi; uniform int uDebug;
 void main(){
   ivec2 fp = ivec2(gl_FragCoord.xy);
   vec4 c = texelFetch(tColor, fp, 0);
   float d = texelFetch(tDepth, fp, 0).r;
-  float a = 1.0;
-  if (d < 1.0) {
-    float Z0 = linZ(d);
+  float a = 1.0, lit = 1.0, Z0 = linZ(d);
+  {
     vec2 hc = (vec2(fp) + 0.5) * 0.5 - 0.5;                                  // half-res texel q sits exactly on full-res texel 2q
     ivec2 b = ivec2(floor(hc)); vec2 f = hc - vec2(b);
-    float sum = 0.0, ws = 0.0, best = 1e9, bestAO = 1.0;
+    float ws = 0.0, best = 1e9; vec2 sum = vec2(0.0), bestAO = vec2(1.0);
     for (int j = 0; j < 4; j++) {
       ivec2 o = ivec2(j & 1, j >> 1);
       ivec2 q = clamp(b + o, ivec2(0), ivec2(uHalf) - 1);
       float dq = fetchD(q * 2);
-      float aoq = texelFetch(tAO, q, 0).r;
+      vec2 aoq = texelFetch(tAO, q, 0).rg;
       float bil = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
-      float t = dq >= 1.0 ? 1e3 : (linZ(dq) - Z0) / (Z0 * uSig);
+      float t = (linZ(dq) - Z0) / (Z0 * uSig);
       float dist = abs(t);
       if (dist < best) { best = dist; bestAO = aoq; }
       float w = bil * exp(-0.5 * t * t);
       sum += aoq * w; ws += w;
     }
-    a = ws > 1e-3 ? sum / ws : bestAO;                                         // silhouette: no sample with a similar depth -> take the closest one
+    vec2 al = ws > 1e-3 ? sum / ws : bestAO; a = d < 1.0 ? al.x : 1.0; lit = al.y;                                         // silhouette: no sample with a similar depth -> take the closest one
   }
-  if (isnan(a) || isinf(a)) a = 1.0; a = clamp(a, 0.0, 1.0);   /* ---- FLICKER ---- a degenerate depth sample never darkens (or NaNs) the frame */
+  if (isnan(a) || isinf(a)) a = 1.0; a = clamp(a, 0.0, 1.0); if (isnan(lit) || isinf(lit)) lit = 1.0;   /* ---- FLICKER ---- a degenerate depth sample never darkens (or NaNs) the frame */
   if (uDebug == 1) { gl_FragColor = vec4(vec3(a * a * a), 1.0); return; }
   // AO only dims the ambient light: bright pixels (emissive windows / lamps / glow sources, hard sun) keep their light, so night lights and the bloom they feed are not dirtied
   float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
   vec3 o = c.rgb * mix(1.0, a, uStrength * (1.0 - smoothstep(uLumLo, uLumHi, lum)));
+  if (uDebug == 2) { gl_FragColor = vec4(vec3(lit), 1.0); return; }
+  if (uAir.x > 0.0) o = airMix(o, viewPos(fp, Z0), d >= 1.0, clamp(lit, 0.0, 1.0));   /* LIGHT AND AIR */
   gl_FragColor = vec4((any(isnan(o)) || any(isinf(o))) ? vec3(0.0) : clamp(o, vec3(0.0), vec3(64.0)), c.a);
 }`;
 
@@ -171,13 +176,14 @@ export class SSAOPass extends Pass {
     this.lumLo = 0.9; this.lumHi = 3;   // scene luminance (linear HDR) above which the AO is faded out (emissive / bloom sources); lo = start, hi = fully off
     this.debug = 0;           // 1: show the AO only
     this.W = 0; this.H = 0;
-    const mk = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+    const mk = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, defines: frag === RAW_FRAG ? { DM_AIR_MARCH: 1 } : {}, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
     const sh = {   // uniforms shared by the three materials that read the depth
       tDepth: { value: null }, uNF: { value: new THREE.Vector2(0.1, 1000) }, uFull: { value: new THREE.Vector2(1, 1) }, uProjS: { value: new THREE.Vector2(1, 1) },
     };
-    this.mRaw = mk(RAW_FRAG, { ...sh, uRadius: { value: 1 }, uPxScale: { value: 1 }, uMaxPx: { value: 64 }, uIntensity: { value: 1 }, uBias: { value: 0.1 }, uPower: { value: 1 }, uSea: { value: 0 }, uFadeFrom: { value: 1e8 }, uFadeTo: { value: 2e8 }, uMinPx: { value: 2 }, uCamY: { value: new THREE.Vector4() } });
+    this.air = airUniforms(); this.aoOn = true;   /* LIGHT AND AIR: aoOn false keeps the air when the governor drops the AO */
+    this.mRaw = mk(RAW_FRAG, { ...sh, ...this.air, uAoOn: { value: 1 }, uRadius: { value: 1 }, uPxScale: { value: 1 }, uMaxPx: { value: 64 }, uIntensity: { value: 1 }, uBias: { value: 0.1 }, uPower: { value: 1 }, uSea: { value: 0 }, uFadeFrom: { value: 1e8 }, uFadeTo: { value: 2e8 }, uMinPx: { value: 2 }, uCamY: { value: new THREE.Vector4() } });
     this.mBlur = mk(BLUR_FRAG, { ...sh, tAO: { value: null }, uDir: { value: new THREE.Vector2(1, 0) }, uHalf: { value: new THREE.Vector2(1, 1) }, uSig: { value: 0.035 } });
-    this.mComp = mk(COMP_FRAG, { ...sh, tColor: { value: null }, tAO: { value: null }, uHalf: { value: new THREE.Vector2(1, 1) }, uStrength: { value: 1 }, uSig: { value: 0.035 }, uLumLo: { value: 0.9 }, uLumHi: { value: 3 }, uDebug: { value: 0 } });
+    this.mComp = mk(COMP_FRAG, { ...sh, ...this.air, tColor: { value: null }, tAO: { value: null }, uHalf: { value: new THREE.Vector2(1, 1) }, uStrength: { value: 1 }, uSig: { value: 0.035 }, uLumLo: { value: 0.9 }, uLumHi: { value: 3 }, uDebug: { value: 0 } });
     this.mats = [this.mRaw, this.mBlur, this.mComp];
     const rtOpt = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false };
     this.rtA = new THREE.WebGLRenderTarget(2, 2, rtOpt); this.rtB = new THREE.WebGLRenderTarget(2, 2, rtOpt);
@@ -219,6 +225,7 @@ export class SSAOPass extends Pass {
       mr.uSea.value = this.sea; mr.uFadeFrom.value = this.fadeFromK * this.scale; mr.uFadeTo.value = this.fadeToK * this.scale; mr.uMinPx.value = this.minPx * H / 720;   // thresholds are in 720p pixels, so the fade distance must not grow with the resolution
       mr.uCamY.value.set(me[1], me[5], me[9], me[13]);
       mb.uSig.value = mc.uSig.value = this.sigma; mc.uStrength.value = this.strength; mc.uLumLo.value = this.lumLo; mc.uLumHi.value = this.lumHi; mc.uDebug.value = this.debug | 0;
+      mr.uAoOn.value = this.aoOn ? 1 : 0; mc.uStrength.value = this.aoOn ? this.strength : 0; setAir(this.air, this.world, cam, this.scale);
       const q = this.quad;
       q.material = this.mRaw; renderer.setRenderTarget(this.rtA); q.render(renderer);
       q.material = this.mBlur; mb.tAO.value = this.rtA.texture; mb.uDir.value.set(1, 0); renderer.setRenderTarget(this.rtB); q.render(renderer);
