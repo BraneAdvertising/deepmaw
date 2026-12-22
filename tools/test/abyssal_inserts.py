@@ -33,9 +33,12 @@ def inspect(folder, archive, stem, labels, counts, pieces):
         assert cfg["printer_settings_id"] == "Bambu Lab A1 0.4 nozzle"
         assert cfg["layer_height"] == ("0.12" if white else "0.16")
         assert cfg["enable_support"] == ("0" if white else "1")
-        assert cfg["filament_colour"] == (
-            ["#FFFFFF"] if white else ["#101012", "#D01223"][: len(labels)]
-        )
+        colors = {"White": "#FFFFFF", "Red": "#D01223", "Black": "#101012"}
+        expected = ["White"] if white else labels
+        assert cfg["filament_colour"] == [colors[name] for name in expected]
+        if len(expected) == 1:
+            assert cfg["enable_prime_tower"] == "0"
+            assert cfg["flush_volumes_matrix"] == ["0"]
         parts = ET.fromstring(file.read("Metadata/model_settings.config")).findall(
             "object/part"
         )
@@ -65,7 +68,9 @@ def inspect(folder, archive, stem, labels, counts, pieces):
         outer_shell(meshes, pieces, interfaces=not white) if len(meshes) > 1 else solid
     )
     assert abs(volume - shell.volume()) < 1e-4
-    assert shell.bounding_box()[2] == 0
+    # Allow less than half a micron of mesh simplification error at the bed.
+    # Verify the contact footprint of every piece at first-layer height below.
+    assert abs(shell.bounding_box()[2]) < 0.0005
     if pieces == 1:
         check_fork(shell, socketed=stem.startswith("03"))
         assert len(shell.slice(0.1).decompose()) == 4
@@ -77,7 +82,7 @@ def inspect(folder, archive, stem, labels, counts, pieces):
         shell.num_tri(),
         "exterior triangles,",
         pieces,
-        "pieces, exact STL match",
+        "piece, exact STL match" if pieces == 1 else "pieces, exact STL match",
     )
     return shell
 

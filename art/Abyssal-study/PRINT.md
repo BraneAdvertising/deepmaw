@@ -4,7 +4,7 @@
 
 The figure stands on four paws and measures **209.9 × 170.7 × 121.4 mm**. It uses the adult roar at frame 128 of the [45-bone rig](MOTION.md). The extended scales and thicker curl belong to the print. The animation and game assets stay unchanged.
 
-For less waste with white teeth, see the [glue-in kits and assembly guide](INSERTS.md). Both kits combine all the teeth and tusks into two rows. One also moves the recessed red details onto a separate plate.
+For less waste with white teeth, see the [glue-in kits and assembly guide](INSERTS.md). All three kits combine the teeth and tusks into two rows. The fastest uses separate red backings and black scale covers so each plate prints in one color.
 
 ## One-piece projects
 
