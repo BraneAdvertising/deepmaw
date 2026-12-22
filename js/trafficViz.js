@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { segPoint, MODE_DEAD, MODE_WRECK } from './trafficNet.js';
 import { KINDS } from './kinds.js';
-import { PROP_FX } from './model_fx.js';
+import { PROP_FX, LO } from './model_fx.js';
+import { paintFx } from './surfaces.js'; import { nightFx } from './nightlight.js';   // ---- SURFACES ---- worn stop lines, lit by the street lamps
 
 // ---- lamp table (heading frame: f forward, s to the right, h height; sizes: w across, g height, d depth). Positions follow the baked lamps of the kind models.
 const mk = (hf, hs, hh, hw, hg, tf, ts, th, tw, tg, bs, bh, sirens) => ({ hf, hs, hh, hw, hg, tf, ts, th, tw, tg, bs, bh, sirens: sirens || null, hd: 1 });
@@ -126,7 +127,7 @@ export class TrafficViz {
     const tr = this.tr, lanes = tr.net.lanes, list = []; for (const l of lanes) if (l.node && l.node.ins.length >= 3 && l.len > 20) list.push(l);
     this.stats.stopLines = list.length; if (!list.length) return;
     const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); this.geos.push(g);
-    const m = new THREE.MeshStandardMaterial({ color: 0xe6e2d2, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.mats.push(m);
+    const m = new THREE.MeshStandardMaterial({ color: 0xe6e2d2, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.mats.push(m); if (!LO) { paintFx(m); if (tr.ents.world && tr.ents.world.moodKey === 'night') nightFx(m, 'ground'); }
     const mesh = this.add(instanced(g, m, list.length, false)); mesh.count = list.length; mesh.receiveShadow = true;
     for (let i = 0; i < list.length; i++) {
       const l = list[i]; segPoint(l, l.len - 0.38, 0, _o);

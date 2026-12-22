@@ -8,9 +8,9 @@
    All patterns hang on the geometry's own coordinates (city metres), so they stay put when the island shrinks into the next, bigger world and on a falling piece of facade.
    No textures of its own, no lights, no extra draw calls. Phones and the low tier: untouched materials. */
 import * as THREE from 'three';
-import { LO } from './model_fx.js';
+import { LO, DETAIL } from './model_fx.js';
 
-export const SURF = { wet: { value: 1 } /* 0 dries the streets (tests) */, glass: { value: 1 } /* 0: the plain tile colour in the panes (tests) */ };
+export const SURF = { wet: { value: 1 } /* 0 dries the streets (tests) */, glass: { value: 1 } /* 0: the plain tile colour in the panes (tests) */, det: DETAIL.u /* 1 full; 0: no rooms, no mirrored houses, no puddle mirror (skipped by a branch on this uniform: no recompile). The governor's ladder drops it on a slow GPU (LADDER_DESKTOP `surf`, eased in windTick) */ };
 const PLAT = 4;            /* m: street level (world.js) */
 const C3 = (h) => { const c = new THREE.Color(h); return `vec3( ${c.r.toFixed(5)}, ${c.g.toFixed(5)}, ${c.b.toFixed(5)} )`; };
 
@@ -19,6 +19,12 @@ const LIB = `
 float dmR1( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 vec3 dmR3( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 float dmSN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( dmR1( i ), dmR1( i + vec2( 1.0, 0.0 ) ), f.x ), mix( dmR1( i + vec2( 0.0, 1.0 ) ), dmR1( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+/* how much of the road paint is left at p; how far the ground at p lies under water (above 0: a puddle; low: 1 at the kerb .. 0 at the crown of the road; th: the height it takes) */
+float dmPaintLeft( vec2 p, float n1, float n3, float fw ) { return smoothstep( 0.4, 0.56, 0.5 * dmSN( p * 1.7 + 5.0 ) + 0.3 * n3 + 0.2 * mix( 0.5, dmSN( p * 13.0 ), 1.0 - smoothstep( 0.02, 0.09, fw ) ) - 0.1 + 0.1 * n1 ); }
+float dmWater( vec2 p, float n3, float low, float th ) { return 0.36 * dmSN( p * 0.11 + 19.0 ) + 0.42 * dmSN( p * 0.29 + 5.0 ) + 0.22 * dmSN( p * 0.55 + 7.7 ) + 0.035 * ( n3 - 0.5 ) + 0.17 * low - th; }
+const float DM_RW = 7.0;   /* half the width of a road */
+/* how low the ground lies: 1 at the kerb, 0 at the crown of the road; crossings drain to their corners */
+float dmLow( vec2 a ) { bool x = a.x < DM_RW, z = a.y < DM_RW; float k = x && z ? length( DM_RW - a ) + 0.8 : x ? DM_RW - a.x : z ? DM_RW - a.y : 4.0; return exp( - max( k, 0.0 ) * 0.85 ); }
 float dmLum( vec3 c ) { return dot( c, vec3( 0.3, 0.59, 0.11 ) ); }
 /* one house of a mirrored row. s: along the row, y: height over the street, w: metres per pixel there, row: which row, tall: height of the tallest; amb / sun: light on its face; glow: what a lit window gives off. rgb, a = is there a house */
 vec4 dmRow( float s, float y, float w, float row, float tall, vec3 amb, vec3 sun, vec3 glow ) {
@@ -36,7 +42,7 @@ vec4 dmRow( float s, float y, float w, float row, float tall, vec3 amb, vec3 sun
 
 /* ------------------------------------------------------------------ facades ------------------------------------------------------------------ */
 const FAC_HEAD = `
-varying vec3 vDmLP, vDmLN, vDmUp; uniform float uDmGlass;
+varying vec3 vDmLP, vDmLN, vDmUp; uniform float uDmGlass, uDmDet;
 ` + LIB + `
 float dmCH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float dmCN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
@@ -64,10 +70,10 @@ vec3 dmRoomAt( vec2 p, vec3 d, float W, vec3 h, float id, vec3 day, vec3 sun, ve
   return alb * ( L + lamp * g * 2.9 ) * ( 1.0 - 0.25 * smoothstep( 0.4, 0.0, min( min( q.x, W - q.x ), min( q.y - 0.12, 2.86 - q.y ) ) + 0.12 ) ) + e; }
 `;
 const FAC_SURF = `#include <metalnessmap_fragment>
-float dmGl = 0.0, dmJamb = 0.0, dmOut = 1.0, dmFar = 0.0, dmPane = 0.0, dmCoat = 0.0, dmFarR = 1.0; vec3 dmJN = vec3( 0.0 ), dmLN = normalize( vDmLN ), dmMean = vec3( 0.0 ), dmId = vec3( 0.0 ); vec2 dmTuv = vec2( 0.0 ); float dmMpu = length( vDmUp );   /* view units per city metre */
+float dmGl = 0.0, dmJamb = 0.0, dmOut = 1.0, dmFar = 0.0, dmPane = 0.0, dmCoat = 0.0, dmFarR = 1.0, dmTf = 1.0; vec3 dmJN = vec3( 0.0 ), dmLN = normalize( vDmLN ), dmMean = vec3( 0.0 ), dmId = vec3( 0.0 ); vec2 dmTuv = vec2( 0.0 ); float dmMpu = length( vDmUp );   /* view units per city metre */
 #if defined( USE_ROUGHNESSMAP ) && defined( USE_MAP )
 { dmGl = dmGlass( texelRoughness ); dmOut = texelRoughness.r;
-  vec2 fw8 = fwidth( vMapUv ) * 8.0, tl = floor( vMapUv * 8.0 ); dmFar = smoothstep( 0.11, 0.32, max( fw8.x, fw8.y ) );   /* 0: a tile is wider than 9 pixels, 1: narrower than 3 */ dmFarR = smoothstep( 0.035, 0.1, max( fw8.x, fw8.y ) );   /* rooms go flat earlier: they are full of small bright things */
+  vec2 fw8 = fwidth( vMapUv ) * 8.0, tl = floor( vMapUv * 8.0 ); dmFar = smoothstep( 0.11, 0.32, max( fw8.x, fw8.y ) );   /* 0: a tile is wider than 9 pixels, 1: narrower than 3 */ dmTf = max( fw8.x, fw8.y ); dmFarR = smoothstep( 0.035, 0.1, max( fw8.x, fw8.y ) );   /* rooms go flat earlier: they are full of small bright things */
   /* in view space (so it holds on a bent sea world too): the wall's own normal and the directions in which the atlas' u and v run across it */
   vec3 wx = - dFdx( vViewPosition ), wy = - dFdy( vViewPosition ), fn = normalize( cross( wx, wy ) ); vec2 s0 = dFdx( vMapUv ), s1 = dFdy( vMapUv ); float det = s0.x * s1.y - s1.x * s0.y; vec3 U = wx * s1.y - wy * s0.y, V = wy * s0.x - wx * s1.x; float uu = dot( U, U ), vv = dot( V, V );
   if ( dmFar < 1.0 && uu > 1e-24 && vv > 1e-24 ) { vec3 vw = normalize( vViewPosition ); float nv = dot( vw, fn ); vec3 dt = ( fn * nv - vw ) * ( 0.11 * dmMpu / max( abs( nv ), 0.5 ) );   /* where the line of sight is, 11 cm deeper (held back at glancing angles, or narrow panes would close up) */
@@ -100,7 +106,7 @@ float dmGl = 0.0, dmJamb = 0.0, dmOut = 1.0, dmFar = 0.0, dmPane = 0.0, dmCoat =
 `;
 const FAC_NRM = `#include <normal_fragment_maps>
 if ( dmJamb > 0.0 ) normal = normalize( mix( normal, dmJN, dmJamb ) );
-if ( dmGl > 0.01 ) { vec3 fnv = normalize( vNormal ), q = vDmLP * 0.42, wb = vec3( dmCN( q + 3.1 ), dmCN( q + 11.7 ), dmCN( q.zxy + 5.5 ) ) - 0.5, tl = dmR3( vec3( dmPane * 97.0, dmId.x, dmId.y ) ) - 0.5;
+if ( dmGl > 0.01 ) { vec3 fnv = normalize( vNormal ), q = vDmLP * 0.42, wb = vec3( 0.0 ), tl = dmR3( vec3( dmPane * 97.0, dmId.x, dmId.y ) ) - 0.5; if ( uDmDet > 0.0 && dmFar < 1.0 ) wb = ( vec3( dmCN( q + 3.1 ), dmCN( q + 11.7 ), dmCN( q.zxy + 5.5 ) ) - 0.5 ) * uDmDet;
   normal = normalize( mix( normal, fnv + ( 0.05 * wb + 0.03 * tl ) * ( 1.0 - 0.8 * dmFar ), dmGl ) ); }   /* the sheet is a little uneven, and each pane sits in its frame at its own slight tilt */
 `;
 const FAC_OUT = `
@@ -127,13 +133,13 @@ if ( dmGl > 0.01 ) {
   #else
   refl = amb * 2.0;
   #endif
-  { vec3 hz = mix( refl, amb * 1.6, 0.5 ), g1 = vec3( 0.12 ) * glow; float y2 = hy + rl.y * t2, y1 = hy + rl.y * t1, tg = rl.y < -0.001 ? hy / - rl.y : 1e6;
+  if ( uDmDet > 0.0 ) { vec3 r0 = refl, hz = mix( refl, amb * 1.6, 0.5 ), g1 = vec3( 0.12 ) * glow; float y2 = hy + rl.y * t2, y1 = hy + rl.y * t1, tg = rl.y < -0.001 ? hy / - rl.y : 1e6;
     if ( y2 < 150.0 && y2 > 0.0 ) { vec4 r2 = dmRow( al + rl.x * t2, y2, px * ( dist + t2 ), dmId.z + 5.0, 125.0, amb, sun * backlit, g1 ); refl = mix( refl, mix( r2.rgb, hz, 0.35 ), r2.a ); }
-    if ( y1 < 50.0 ) { if ( tg < t1 ) refl = vec3( 0.1, 0.1, 0.105 ) * ( amb + sun * 0.3 * max( sl.y, 0.0 ) ) * ( 1.0 + 1.4 * step( 0.55, abs( tg * rl.z / 23.0 - 0.5 ) * 2.0 ) ); else { vec4 r1 = dmRow( al + rl.x * t1, y1, px * ( dist + t1 ), dmId.z, 48.0, amb, sun * backlit, g1 ); refl = mix( refl, r1.rgb, r1.a ); } } }
+    if ( y1 < 50.0 ) { if ( tg < t1 ) refl = vec3( 0.1, 0.1, 0.105 ) * ( amb + sun * 0.3 * max( sl.y, 0.0 ) ) * ( 1.0 + 1.4 * step( 0.55, abs( tg * rl.z / 23.0 - 0.5 ) * 2.0 ) ); else { vec4 r1 = dmRow( al + rl.x * t1, y1, px * ( dist + t1 ), dmId.z, 48.0, amb, sun * backlit, g1 ); refl = mix( refl, r1.rgb, r1.a ); } } refl = mix( r0, refl, uDmDet ); }
   /* the room: one or two bays wide */
   vec3 raw = totalEmissiveRadiance, inn = amb * 0.15 + raw;
-  if ( dmFarR < 1.0 ) {
-    float sh = NUM_DIR_LIGHTS > 0 && sl.z > 0.02 ? clamp( dmLum( reflectedLight.directDiffuse ) / max( dmLum( sun ) * sl.z * dmLum( diffuseColor.rgb ), 1e-4 ), 0.0, 1.0 ) : 0.0;
+  float sh = sl.z > 0.02 ? clamp( dmLum( reflectedLight.directDiffuse ) / max( dmLum( sun ) * sl.z * dmLum( diffuseColor.rgb ) * ( 1.0 - metalnessFactor ), 1e-4 ), 0.0, 1.0 ) * smoothstep( 0.02, 0.1, sl.z ) : 0.0;   /* how much sun reaches the pane (its shadows, clouds) */
+  if ( dmFarR < 1.0 && uDmDet > 0.0 ) {
     vec3 pr = dmR3( vec3( floor( dmId.x * 0.5 ), dmId.yz ) ); float two = step( 0.5, pr.x ), rid = mix( dmId.x, floor( dmId.x * 0.5 ) + 0.5, two ), W = 3.0 + 3.0 * two; vec3 rh = dmR3( vec3( rid * 2.0, dmId.y, dmId.z + 5.0 ) );
     vec2 rp = vec2( ( dmTuv.x + two * mod( dmId.x, 2.0 ) ) * 3.0, dmTuv.y * 3.0 ); vec3 rd = vec3( - dot( gV, gT ), - dot( gV, gU ), cv ), te = textureLod( emissiveMap, ( floor( vMapUv * 8.0 ) + 0.5 ) / 8.0, log2( float( textureSize( map, 0 ).x ) / 8.0 ) ).rgb * emissive;
     float tel = dmLum( te ), on = tel > 0.004 ? smoothstep( 0.35, 0.8, dmLum( raw ) / ( tel * 1.2 ) ) : 0.0;
@@ -145,21 +151,29 @@ if ( dmGl > 0.01 ) {
     float sd = step( 0.8, dmPane ), bh = pr.y < 0.36 ? 2.7 - 1.9 * pr.z : 9.0, bl = max( sd, step( bh, rp.y - rd.y * 0.1 ) ); if ( tel > 0.004 ) bl = max( bl * on, 1.0 - on );
     float sf = 1.0 - smoothstep( 0.15, 0.45, fwidth( rp.y ) * 11.0 ), slat = mix( 0.8, 0.62 + 0.38 * smoothstep( 0.1, 0.5, abs( fract( rp.y * 11.0 ) - 0.5 ) * 2.0 ), sf );
     room = mix( room, vec3( 0.44, 0.42, 0.38 ) * slat * ( amb * 0.55 + sun * sl.z * sh * 0.5 ) + ( te * 0.3 + raw * on * hue * ( 0.8 + 0.4 * rh.y ) ) * slat, bl );
-    inn = mix( room, inn + lamp * step( glow, 0.05 ), dmFarR ); }
+    inn = mix( inn, room, ( 1.0 - dmFarR ) * uDmDet ); }
+  /* the sun in the glass: every pane sits at its own slight tilt, so the flash breaks up into panes that catch it and panes that do not. Far away, where panes are finer than a pixel, blocks of 2, 4, 8 ..
+     storeys (at least three pixels wide, blended from size to size) sparkle in their place */
+  vec3 glint = vec3( 0.0 );
+  if ( sh > 0.0 ) { vec3 vl = vec3( dot( gV, gT ), dot( gV, gU ), cv ), hv = normalize( vl + sl ); vec2 sp = hv.xy / max( hv.z, 0.05 );
+    if ( dot( sp, sp ) < 0.25 ) { vec3 nl = vec3( dot( normal, gT ), dot( normal, gU ), max( dot( normal, gN ), 0.1 ) ); vec2 d1 = sp - nl.xy / nl.z - ( dmR3( vec3( dmPane * 97.0, dmId.xy + 3.0 ) ).xy - 0.5 ) * 0.15; float g = 1.0 / ( 1.0 + 420.0 * dot( d1, d1 ) ); g *= g * mix( 1.6, 4.5, smoothstep( 25.0, 110.0, dist ) );
+      if ( dmFar > 0.0 ) { float l = max( log2( dmTf * 3.0 ), 0.0 ), l0 = floor( l ), e0 = exp2( l0 ); vec2 ca = floor( dmId.xy / e0 ), cb = floor( dmId.xy / ( e0 * 2.0 ) ), da = sp - ( dmR3( vec3( ca, l0 + dmId.z ) ).xy - 0.5 ) * 0.17, db = sp - ( dmR3( vec3( cb, l0 + 1.0 + dmId.z ) ).xy - 0.5 ) * 0.17;
+        vec2 k = 1.0 / ( 1.0 + 260.0 * vec2( dot( da, da ), dot( db, db ) ) ); k *= k; g = mix( g, mix( k.x, k.y, l - l0 ) * 5.0, dmFar ); }
+      float fh = 0.3 + 0.7 * pow( 1.0 - max( dot( vl, hv ), 0.0 ), 4.0 ); glint = min( sun * sh * g * ( 1.0 - smoothstep( 0.1, 0.25, dot( sp, sp ) ) ) * fh * 5.0, vec3( mix( 2.4, 6.5, smoothstep( 25.0, 110.0, dist ) ) ) ); } }
   float F = mix( 0.13, 0.4, coat ); F = F + ( 1.0 - F ) * pow( 1.0 - cv, 4.0 ); vec3 rt = mix( vec3( 1.0 ), tint, coat * 0.7 );
-  outgoingLight = mix( outgoingLight, inn * tint * ( 1.0 - F ) + refl * rt * F * 0.95 + reflectedLight.directSpecular * 1.3, dmGl ); }
+  outgoingLight = mix( outgoingLight, inn * tint * ( 1.0 - F ) + refl * rt * F * 0.95 + glint, dmGl ); }
 `;
 export function facadeFx(mat) {
   if (LO || !mat || mat.userData.dmFacade) return mat; mat.userData.dmFacade = true;
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.uDmGlass = SURF.glass;
+    sh.uniforms.uDmGlass = SURF.glass; sh.uniforms.uDmDet = SURF.det;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmLN, vDmUp;').replace('#include <project_vertex>', '#include <project_vertex>\n vDmLP = position; vDmLN = normal; vDmUp = ( modelViewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-2';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-3';
   mat.needsUpdate = true; return mat;
 }
 
@@ -170,14 +184,11 @@ const STR_VERT = `
  { vec3 c = color; float mx = max( c.r, max( c.g, c.b ) ), mn = min( c.r, min( c.g, c.b ) ); vDmSf = distance( c, ${C3(0x4b4b4d)} ) < 0.004 ? 1.0 : distance( c, ${C3(0x56575b)} ) < 0.004 ? 4.0 : ( distance( c, ${C3(0xe8e4d0)} ) < 0.01 || distance( c, ${C3(0xe0b020)} ) < 0.01 ) ? 2.0 : mx - mn < 0.09 && mn > 0.1 ? 3.0 : 0.0; }
 `;
 const STR_HEAD = `
-varying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf; uniform float uDmWet;
+varying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf; uniform float uDmWet, uDmDet;
 #ifdef DM_NL
 uniform vec4 uDmNLr;
 #endif
 ` + LIB + `
-const float DM_RW = 7.0;
-/* how low the ground lies: 1 at the kerb, 0 at the crown of the road; crossings drain to their corners */
-float dmLow( vec2 a ) { bool x = a.x < DM_RW, z = a.y < DM_RW; float k = x && z ? length( DM_RW - a ) + 0.8 : x ? DM_RW - a.x : z ? DM_RW - a.y : 4.0; return exp( - max( k, 0.0 ) * 0.85 ); }
 `;
 const STR_COL = `#include <color_fragment>
 float dmPud = 0.0, dmDamp = 0.0, dmPol = 0.0; int dmCls = int( vDmSf + 0.5 ); vec2 dmQ = mod( vDmLP.xz, 80.0 ) - 40.0; float dmFwp = length( fwidth( vDmLP.xz ) );
@@ -194,11 +205,11 @@ if ( dmCls > 0 ) {
     /* two worn, dark tracks in each lane, a drip line between them */
     if ( lane ) { float s = abs( l ) - 2.5, tr = exp( - pow( ( abs( s ) - 0.82 ) * 2.6, 2.0 ) ); m *= 1.0 - 0.24 * tr * ( 0.6 + 0.8 * n1 ); dmPol = 0.3 * tr; m *= 1.0 - 0.28 * exp( - s * s * 9.0 ) * smoothstep( 0.45, 0.75, dmSN( vec2( a * 0.7, ln + floor( l ) ) ) ); m *= 1.0 - 0.3 * smoothstep( 5.6, 7.0, abs( l ) ) * ( 0.5 + n2 ); }
     /* cracks: thin wandering lines in some places */
-    { float fd = 1.0 - smoothstep( 0.025, 0.11, dmFwp ); if ( fd > 0.0 ) { vec2 q = p + 1.4 * ( vec2( dmSN( p * 0.7 ), dmSN( p * 0.7 + 31.0 ) ) - 0.5 ) + 0.16 * vec2( dmSN( p * 5.0 ), dmSN( p * 5.0 + 9.0 ) );
+    { float fd = 1.0 - smoothstep( 0.025, 0.11, dmFwp ); fd *= uDmDet; if ( fd > 0.0 ) { vec2 q = p + 1.4 * ( vec2( dmSN( p * 0.7 ), dmSN( p * 0.7 + 31.0 ) ) - 0.5 ) + 0.16 * vec2( dmSN( p * 5.0 ), dmSN( p * 5.0 + 9.0 ) );
         float c1 = abs( dmSN( q * 0.42 + 11.0 ) - 0.5 ), c2 = abs( dmSN( q * 1.1 + 47.0 ) - 0.5 ), in1 = smoothstep( 0.4, 0.62, n1 ), in2 = smoothstep( 0.6, 0.75, dmSN( p * 0.16 + 90.0 ) ); float w = 0.006 + dmFwp * 0.35;
         m *= 1.0 - fd * 0.62 * max( in1 * ( 1.0 - smoothstep( w * 0.5, w * 1.6, c1 ) ), in2 * ( 1.0 - smoothstep( w * 0.9, w * 2.6, c2 ) ) ); } }
     asph *= m;
-    if ( dmCls == 2 ) { float w = 0.5 * dmSN( p * 1.7 + 5.0 ) + 0.3 * n3 + 0.2 * mix( 0.5, dmSN( p * 13.0 ), 1.0 - smoothstep( 0.02, 0.09, dmFwp ) ), wo = smoothstep( 0.4, 0.56, w - 0.1 + 0.1 * n1 ); asph = mix( asph, diffuseColor.rgb * ( 0.62 + 0.2 * n2 ), 0.22 + 0.7 * wo ); }   /* paint: traffic has rubbed it down to the stone in places */
+    if ( dmCls == 2 ) { float wo = dmPaintLeft( p, n1, n3, dmFwp ); asph = mix( asph, diffuseColor.rgb * ( 0.62 + 0.2 * n2 ), 0.22 + 0.7 * wo ); }   /* paint: traffic has rubbed it down to the stone in places */
     if ( lane ) { float i = floor( a / 26.0 ), h = dmR1( vec2( i, floor( p.x / 80.0 ) + ln * 3.0 + floor( p.y / 80.0 ) * 7.0 ) ); vec2 c = vec2( a - ( i + 0.2 + 0.6 * h ) * 26.0, l - ( h < 0.5 ? 2.5 : -2.5 ) ); float d = length( c ), w = max( dmFwp, 0.012 );
       if ( h > 0.25 && h < 0.8 && d < 0.6 ) { float inr = 1.0 - smoothstep( 0.4 - w, 0.4, d ), rim = 1.0 - smoothstep( 0.52 - w, 0.52, d ); vec2 t = abs( fract( c * 7.0 ) - 0.5 ); float tx = mix( 0.8, step( 0.18, max( t.x, t.y ) - min( t.x, t.y ) * 0.4 ), 1.0 - smoothstep( 0.02, 0.06, dmFwp ) ); asph = mix( asph, vec3( 0.045 ), rim ); asph = mix( asph, vec3( 0.085, 0.08, 0.075 ) * ( 0.55 + 0.6 * tx ), inr ); dmPol = max( dmPol, 0.55 * inr ); } }
     diffuseColor.rgb = asph;
@@ -207,7 +218,7 @@ if ( dmCls > 0 ) {
     diffuseColor.rgb *= ( 0.8 + 0.26 * n1 + 0.14 * n2 ) * mix( 1.0, 0.92 + 0.16 * dmR1( floor( g ) ), fd ) * ( 1.0 - 0.42 * fd * ( 1.0 - smoothstep( 0.012, 0.03 + dmFwp, d ) ) ) * ( 1.0 - 0.2 * smoothstep( 0.62, 0.8, dmSN( p * 0.8 + 60.0 ) ) );
   }
   /* rain water that has not dried yet: thin films in the gutters, in the corners of crossings and in a few hollows; damp asphalt round them */
-  if ( uDmWet > 0.0 ) { float h = 0.36 * dmSN( p * 0.11 + 19.0 ) + 0.42 * dmSN( p * 0.29 + 5.0 ) + 0.22 * dmSN( p * 0.55 + 7.7 ) + 0.035 * ( n3 - 0.5 ), th = dmCls == 3 ? 0.81 : 0.74 /* about 6 % of the road is wet, no puddle over some 60 m2 */, v = h + ( dmCls == 3 ? 0.0 : 0.17 * low ) - th - ( 1.0 - uDmWet ), w = max( 0.012, dmFwp * 0.02 );
+  if ( uDmWet > 0.0 ) { float v = dmWater( p, n3, dmCls == 3 ? 0.0 : low, dmCls == 3 ? 0.81 : 0.74 /* about 6 % of the road is wet, no puddle over some 60 m2 */ ) - ( 1.0 - uDmWet ), w = max( 0.012, dmFwp * 0.02 );
     dmPud = smoothstep( 0.0, w, v ); dmDamp = smoothstep( -0.085, 0.004, v + 0.05 * ( n3 - 0.5 ) ); diffuseColor.rgb *= mix( 1.0, 0.5, dmDamp ) * mix( 1.0, 0.72, dmPud ); }
 }
 `;
@@ -218,7 +229,7 @@ const STR_NRM = `
 if ( dmPud > 0.0 ) { float k = 1.0 - smoothstep( 0.03, 0.2, dmFwp ); vec2 q = vDmLP.xz * 3.1; vec2 e = k > 0.0 ? ( vec2( dmSN( q ), dmSN( q + 27.0 ) ) - 0.5 ) * 0.022 * k : vec2( 0.0 ); vec3 up = normalize( vDmUp ), ex = normalize( vDmEx ); normal = normalize( mix( normal, up + ex * e.x + cross( ex, up ) * e.y, dmPud ) ); }
 #include <clearcoat_normal_fragment_begin>`;
 const STR_OUT = `
-if ( dmPud > 0.0 || dmDamp > 0.01 ) {
+if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
   vec3 gU = normalize( vDmUp ), gX = normalize( vDmEx ), gZ = cross( gX, gU ), gV = normalize( vViewPosition ); float cv = max( dot( gV, gU ), 0.02 ), mpu = length( vDmUp );
   vec3 amb = vec3( 0.0 ), sun = vec3( 0.0 ), sl = vec3( 0.0, 1.0, 0.0 );
   #if NUM_HEMI_LIGHTS > 0
@@ -250,8 +261,8 @@ if ( dmPud > 0.0 || dmDamp > 0.01 ) {
   #ifdef DM_NL
   { vec2 lp = ( vDmLP.xz + rl.xz * ( 6.6 / rl.y ) - uDmNLr.xy ) * uDmNLr.zw; vec3 L = texture2D( uDmNLm, lp ).rgb; L *= L; L *= L; lampR = min( L * L * 9.0, vec3( 3.0 ) ) * vec3( 1.0, 0.84, 0.6 ); }   /* the head of a street lamp stands where its pool is brightest: look the light map up where the mirrored ray passes that height */
   #endif
-  outgoingLight = mix( outgoingLight, outgoingLight * 0.45 + ( refl + lampR ) * F + reflectedLight.directSpecular, dmPud );
-  outgoingLight += ( refl * 0.22 + lampR * 0.05 ) * F * dmDamp * ( 1.0 - dmPud );
+  outgoingLight = mix( outgoingLight, outgoingLight * 0.45 + ( refl + lampR ) * F + reflectedLight.directSpecular, dmPud * uDmDet );
+  outgoingLight += ( refl * 0.22 + lampR * 0.05 ) * F * uDmDet * dmDamp * ( 1.0 - dmPud );
 }
 `;
 export function streetFx(mat) {
@@ -259,11 +270,24 @@ export function streetFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.uDmWet = SURF.wet;
+    sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmDet = SURF.det;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf;').replace('#include <project_vertex>', '#include <project_vertex>' + STR_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + STR_HEAD).replace('#include <color_fragment>', STR_COL).replace('#include <roughnessmap_fragment>', STR_ROUGH).replace('#include <clearcoat_normal_fragment_begin>', STR_NRM).replace('#include <opaque_fragment>', STR_OUT + '#include <opaque_fragment>');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-1';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-2';
   mat.needsUpdate = true; return mat;
+}
+
+/* the stop lines of the crossings (trafficViz.js) are quads of their own just above the road: the same wear as the paint in the ground, worn through by blending to the road below; under water where a puddle lies over them */
+export function paintFx(mat) {
+  if (LO || !mat || mat.userData.dmPaint) return mat; mat.userData.dmPaint = true; mat.transparent = true; mat.depthWrite = false;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uDmWet = SURF.wet;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDmPx;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nvDmPx = ( modelMatrix * q ).xz; }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDmPx; uniform float uDmWet;' + LIB).replace('#include <color_fragment>', `#include <color_fragment>
+{ vec2 p = vDmPx; float fw = length( fwidth( p ) ), n1 = dmSN( p * 0.11 + 3.1 ), n2 = mix( 0.5, dmSN( p * 0.55 + 7.7 ), 1.0 - smoothstep( 0.4, 1.4, fw ) ), n3 = mix( 0.5, dmSN( p * 2.6 ), 1.0 - smoothstep( 0.1, 0.35, fw ) ), v = dmWater( p, n3, dmLow( abs( mod( p, 80.0 ) - 40.0 ) ), 0.74 ) - ( 1.0 - uDmWet );
+  diffuseColor.rgb *= ( 0.62 + 0.2 * n2 ) * mix( 1.0, 0.5, smoothstep( -0.085, 0.004, v ) ); diffuseColor.a = ( 0.22 + 0.7 * dmPaintLeft( p, n1, n3, fw ) ) * ( 1.0 - 0.7 * smoothstep( 0.0, max( 0.012, fw * 0.02 ), v ) ); }`);
+  };
+  mat.customProgramCacheKey = () => 'dm-paint-1'; mat.needsUpdate = true; return mat;
 }

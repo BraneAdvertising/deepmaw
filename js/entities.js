@@ -274,7 +274,7 @@ export class Entities {
 
   // ---------- update ----------
   update(dt, t, ctx) {
-    this.t = t; this.frame++; windTick(dt, ctx.game && ctx.game.player);   /* ---- SURFACES ---- */
+    this.t = t; this.frame++; windTick(dt, ctx.game && ctx.game.player, ctx.game && ctx.game.lvlState);   /* ---- SURFACES ---- */
     const mons = ctx.monsters; RX.prepare(this, mons, dt); // SOCIAL: per-monster awareness / fear / milAggro, caches for this frame
     // absorbing animation
     for (let i = this.absorbing.length - 1; i >= 0; i--) {

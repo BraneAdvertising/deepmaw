@@ -28,7 +28,7 @@ const RESP = { ground: ['0.42', '0.075', ''], wall: ['0.45', '0.03', ' * 0.6 * (
 const fbody = (kind) => '\n#ifdef DM_NL\n{ vec3 dmL = texture2D( uDmNLm, vDmNL.xy ).rgb; dmL *= dmL; totalEmissiveRadiance += ( diffuseColor.rgb * ' + RESP[kind][0] + ' + ' + RESP[kind][1] + ' ) * dmL * ( uDmNLk.x' + RESP[kind][2] + ' ); }\n#endif\n';
 
 /** install the light-map lookup on a MeshStandardMaterial and switch it on. kind: 'ground' | 'wall' (looks up in front of the face, fades with height) | 'prop' (fades with height) */
-function nightFx(mat, kind) {
+export function nightFx(mat, kind) {
   if (!mat || !mat.isMeshStandardMaterial) return;
   if (!mat.userData.dmNL) {
     mat.userData.dmNL = kind; const prev = mat.onBeforeCompile;

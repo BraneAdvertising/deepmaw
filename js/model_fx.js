@@ -40,8 +40,11 @@ export const cardFx = (needle, r, u, v) => [1 + 4 * (needle ? 9 : 8), r, u, v];
 export const cardBasis = (n) => { const h = Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let a = [h[1] * n[2] - h[2] * n[1], h[2] * n[0] - h[0] * n[2], h[0] * n[1] - h[1] * n[0]]; const l = Math.hypot(a[0], a[1], a[2]) || 1; a = a.map((v) => v / l); return [a, [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]]]; };
 /** the wind in the trees: w = (time s, direction x, z, strength); hero = where the monster stands and its radius (trees lean out of its way), push = how fast it goes 0 .. 1. windTick once per simulated frame */
 export const WIND = { w: { value: new THREE.Vector4(0, 0.8, 0.6, 1) }, hero: { value: new THREE.Vector4(0, -1e6, 0, 1) }, push: { value: 0 }, x: 0, z: 0 };
-export function windTick(dt, P) {
-  if (LO || !(dt > 0)) return; WIND.w.value.x = (WIND.w.value.x + Math.min(dt, 0.1)) % 6283.185; if (!P || !(P.R > 0)) { WIND.push.value *= 0.9; return; }
+/** how much the glass and the wet streets show (surfaces.js): 1 full .. 0 plain. Follows the governor's ladder (`surf` of the level's settings), over about a second, so the rooms fade instead of popping */
+export const DETAIL = { u: { value: 1 } };
+export function windTick(dt, P, lvl) {
+  if (LO || !(dt > 0)) return; { const d = DETAIL.u, to = lvl ? lvl.surf ?? 1 : 1; if (d.value !== to) d.value = to > d.value ? Math.min(to, d.value + dt) : Math.max(to, d.value - dt); }
+  WIND.w.value.x = (WIND.w.value.x + Math.min(dt, 0.1)) % 6283.185; if (!P || !(P.R > 0)) { WIND.push.value *= 0.9; return; }
   const v = Math.hypot(P.x - WIND.x, P.z - WIND.z) / (dt * P.R); WIND.x = P.x; WIND.z = P.z; WIND.push.value += (Math.min(1, v * 0.3) - WIND.push.value) * Math.min(1, dt * 4); WIND.hero.value.set(P.x, P.y || 0, P.z, P.R);
 }
 /** two painted twigs side by side (leaves | needles). Red: is there a leaf, green: its shade, blue: which half of the blade (relief). Painted once, no download. */
