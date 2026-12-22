@@ -2,10 +2,13 @@
 
 ![Assembled roar with white teeth, black spikes, a curled tongue and five recessed tail lights](print/Scale-Roar.jpg)
 
-**Choose the single-color plates to save the most time and PLA.** Eight solid red backings fit behind eight black scale covers. Each plate uses one filament from start to finish. Compared with the two-color panels, you save about three hours and 46.5 g of PLA in exchange for eight extra glue joints and one more plate. Both panel options leave fine seams around the rims. The teeth kit keeps the surface across the scales continuous.
+**For a seamless head and tail, choose the [continuous scales kit and guide](CONTINUOUS.md).** The black body has individual sockets for six eyes and ten tail markings. Each plate prints in one color. The optional fit sample adds 15 minutes and 0.64 g to the total below.
+
+To keep the markings grouped, choose the earlier single-color kit shown above. Eight solid red backings fit behind eight black scale covers. Compared with the two-color panels, you save about three hours and 46.5 g of PLA in exchange for eight extra glue joints and one more plate. Both panel options leave fine seams around the rims. The teeth kit keeps the surface across the scales continuous.
 
 | Choose one | Plates to print | Glue joints | Estimated total | Total PLA |
 | --- | --- | ---: | ---: | ---: |
+| [Continuous scales · ZIP](local/print/Delivery/Glue-In/Abyssal-Continuous-Scales-Kit.zip) | 09 + 07 + 08 + 02 | 27 | 14 h 28 m | 187 g |
 | [Single-color plates · ZIP](local/print/Delivery/Glue-In/Abyssal-Single-Color-Plates.zip) | 05 + 06 + 03 + 02 | 19 | 14 h 42 m | 191 g |
 | [Two-color panels · ZIP](local/print/Delivery/Glue-In/Abyssal-Panel-Kit.zip) | 03 + 04 + 02 | 11 | 17 h 43 m | 237 g |
 | [Teeth kit · ZIP](local/print/Delivery/Glue-In/Abyssal-Teeth-Kit.zip) | 01 + 02 | 2 | 25 h 45 m | 346 g |
@@ -14,6 +17,8 @@
 Each kit includes the matching 3MF projects, assembly instructions and reference images. The figures are Bambu Studio estimates for the A1 with a 0.4 mm nozzle, textured PEI and Generic PLA. They include supports, flushing and prime towers where used. Allow extra time for plate changes, cleanup and gluing. Fit and print quality still need a physical test.
 
 ## Open the projects
+
+Use the [numbered map and separate plate list](CONTINUOUS.md) for the continuous scales kit. The directions below cover the three earlier kits.
 
 Unzip one kit. Open each 3MF separately as a project. Keep the original arrangement, orientation and **100% scale**. Skip mesh simplification so the mating surfaces match. Check the actual spool mapping and slice each plate before printing. The original one-piece body has no sockets.
 

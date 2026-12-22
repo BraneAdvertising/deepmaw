@@ -71,7 +71,7 @@ def inspect(folder, archive, stem, labels, counts, pieces):
     # Allow less than half a micron of mesh simplification error at the bed.
     # Verify the contact footprint of every piece at first-layer height below.
     assert abs(shell.bounding_box()[2]) < 0.0005
-    if pieces == 1:
+    if pieces == 1 and not stem.startswith("10-"):
         check_fork(shell, socketed=stem.startswith("03"))
         assert len(shell.slice(0.1).decompose()) == 4
     else:
@@ -106,11 +106,14 @@ def seat_parts(plate, seats):
     return assembled
 
 
-def check_seats(body, pieces):
+def check_seats(body, pieces, *, individual=()):
     """Each insert should sit near its socket floor and clear its neighbors."""
     for i, (name, piece) in enumerate(pieces):
         gap = piece.min_gap(body, 0.5)
-        assert 0.025 < gap < 0.045, (name, gap)
+        if name in individual:
+            assert 0.05 < gap < 0.06, (name, gap)
+        else:
+            assert 0.025 < gap < 0.045, (name, gap)
         assert (piece ^ body).is_empty(), name
         for other, fixed in pieces[:i]:
             assert piece.min_gap(fixed, 0.5) > 0.01, (name, other)
