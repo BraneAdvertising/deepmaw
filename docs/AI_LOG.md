@@ -845,3 +845,16 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - The owner approved ("Promote round 29"). Published the 15 js files to the main artifact, version 1797912480-28e4 (was 1797905952-2a82). All 455 served files match the repository by sha256.
 - Same code as tested on bb3be93 (30 of 30, main mode smoke, dive, seam_city, menu PASS); only this log changed since.
 - Not verified: frame rate on real GPUs, real phones, online play.
+
+## 2026-12-22: round 30, the monster weight lane (helper session)
+- Who: owner with Claude Code (cloud), parallel helper
+- Branch / commits: `h30/weight`: 7497560 3ddc249 c77d4cd (plus the commit of this entry)
+- Goal: monsters that feel like thousands of tonnes: flesh that jiggles, a tail that whips, feet that settle on uneven ground, wet skin after a swim. Steps no more frequent than before.
+- Changed:
+  - js/weight.js: the whole feature. Springs (tail, neck, body, lure, ears, quills, FERROX plates, rams and cables), foot planting with two-bone IK (legs, and the hands of GORMAUL and SKRITCH), landing squash, lean, breathing, flesh waves in the vertex shader, wet skin (film, waterline, running drops, drips, damp footprints). `WT.on = false` leaves the pose untouched.
+  - js/kaijuAnim.js: the shin rotation is reset on all axes before the walk cycle (the IK turns it); on land the tail no longer leads a turn; the air pose now depends on the height above the ground, so a kerb is a step and not a jump.
+  - tools/test/weight.js (new), tools/test/run_all.sh (one line): springs at 20 / 60 / 144 steps a second, feet on flat ground, slope and low steps at two sizes, mouth point, cadence, wetting and drying, nothing left behind in the bones, no program linked in play, JS time.
+- Tests (this branch, final js): weight PASS 160; swim_anim ALL PASS (81); swim errs []; kaiju errs []; combat 23 PASS, errs []; breach ALL PASS (40); smoke errs []; seam errs []; restart_chunks PASS; mobile ERRS []. Scratch merge with the melee lane at 0224f68: no conflict, weight PASS 160, one chomp by each of the four species with contact gap 0, same with the springs on and off.
+- Measured: slide of planted feet per distance walked at R 12, pose alone -> now: DEEPMAW 0.223 -> 0.072, FERROX 0.107 -> 0, GORMAUL 0.437 -> 0.121, SKRITCH 0.549 -> 0.100. Mouth moves at most 0.059 R at rest and walking. Dry in 31 s, 5 s under its own fire. 0.06 to 0.09 ms of JS per monster and frame.
+- Not verified: real hardware (GPU cost of the two shader parts, phones); the full run_all.sh; the feet in the real city (kerbs, rubble: the test uses made-up ground); pictures of drips, damp footprints and the phone version; tiers 1 and up, space and online beyond what the listed tests cover.
+- Open problems / next steps: a small, fast body (R 2.4) still slides as much as before, because its speed outruns the fixed cadence; on low steps SKRITCH and GORMAUL still slide about 0.25; FERROX's antennas have no bones and do not move; the flinch on a hit is modest by design of the mouth limit.
