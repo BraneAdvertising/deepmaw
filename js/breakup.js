@@ -30,7 +30,7 @@ export class Breakup {
       for (let i = 0; i < n; i++) { const k = comp[i], x = k % nx, z = ((k / nx) | 0) % nz, y = (k / layer) | 0, jg = np > 1 ? ((hash3(b.id + (x >> 1), z >> 1, 5) * 2) | 0) : 0; if (clamp(Math.floor((y - y0 + jg) / hf), 0, np - 1) !== q) continue; mk[k] = 1; m++; if (y < a0) a0 = y; if (y > a1) a1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
       if (!m) continue;
       const d = b.buildPiece(mk, a0, a1 + 1), nI = d.I.length, full = this.cracks(d, b, mk, a0, a1, x0, x1, z0, z1, q); for (let i = 0; i < n; i++) mk[comp[i]] = 0;
-      if (!nI) continue; const cx = b.x0 + (x0 + x1 + 1) * 0.5 * CELL, cy = b.baseY + (a0 + a1 + 1) * 0.5 * FH, cz = b.z0 + (z0 + z1 + 1) * 0.5 * CELL, P = full.P; for (let i = 0; i < P.length; i += 3) { P[i] -= cx; P[i + 1] -= cy; P[i + 2] -= cz; }
+      if (!nI) continue; const cx = b.x0 + (x0 + x1 + 1) * 0.5 * CELL, cy = b.baseY + (a0 + a1 + 1) * 0.5 * FH, cz = b.z0 + (z0 + z1 + 1) * 0.5 * CELL;   /* the mesh keeps the city's own coordinates (place() turns it about its middle): the rooms behind its windows and the stains on its walls are looked up by them (surfaces.js) and stay what they were */
       const g = b.toGeometry(full); g.setDrawRange(0, nI); const mesh = new THREE.Mesh(g, mat); mesh.castShadow = !!cast; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = true; fx.group.add(mesh);
       this.list.push({ mesh, c, b, q, np, n: m, nI, nC: full.I.length - nI, cx, cy, cz, x: cx, y: cy, z: cz, hx: (x1 - x0 + 1) * CELL / 2, hy: (a1 - a0 + 1) * FH / 2, hz: (z1 - z0 + 1) * CELL / 2, rot: new THREE.Quaternion(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, st: 0, t: 0, em: 0, g: 26, rel: 0.34 + 0.2 * (np - 1 - q) + Math.random() * 0.12, ph: Math.random() * TAU, col: b.wallCol || 0xcccccc, left: 0, sink: 0, k: 1 }); this.stat.tris += full.I.length / 3; c.parts++; this.stat.made++;
       this.place(this.list[this.list.length - 1]);
@@ -60,7 +60,7 @@ export class Breakup {
   }
   /* write the mesh matrix from the piece's place and turn */
   place(p) { const e = p.mesh.matrix.elements, q = p.rot, x2 = q.x * 2, y2 = q.y * 2, z2 = q.z * 2, xx = q.x * x2, xy = q.x * y2, xz = q.x * z2, yy = q.y * y2, yz = q.y * z2, zz = q.z * z2, wx = q.w * x2, wy = q.w * y2, wz = q.w * z2, k = p.k;
-    e[0] = (1 - yy - zz) * k; e[1] = (xy + wz) * k; e[2] = (xz - wy) * k; e[4] = (xy - wz) * k; e[5] = (1 - xx - zz) * k; e[6] = (yz + wx) * k; e[8] = (xz + wy) * k; e[9] = (yz - wx) * k; e[10] = (1 - xx - yy) * k; e[12] = p.x; e[13] = p.y; e[14] = p.z; p.mesh.matrixWorldNeedsUpdate = true; }
+    e[0] = (1 - yy - zz) * k; e[1] = (xy + wz) * k; e[2] = (xz - wy) * k; e[4] = (xy - wz) * k; e[5] = (1 - xx - zz) * k; e[6] = (yz + wx) * k; e[8] = (xz + wy) * k; e[9] = (yz - wx) * k; e[10] = (1 - xx - yy) * k; { const X = p.cx, Y = p.cy, Z = p.cz; e[12] = p.x - e[0] * X - e[4] * Y - e[8] * Z; e[13] = p.y - e[1] * X - e[5] * Y - e[9] * Z; e[14] = p.z - e[2] * X - e[6] * Y - e[10] * Z; } p.mesh.matrixWorldNeedsUpdate = true; }
   /* half the height the turned piece takes up */
   ext(p) { const e = p.mesh.matrix.elements; return Math.abs(e[1]) * p.hx + Math.abs(e[5]) * p.hy + Math.abs(e[9]) * p.hz; }
   /* blocks and splinters out of the foot (or the whole body) of a piece */

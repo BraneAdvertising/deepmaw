@@ -182,63 +182,6 @@ export function propFx(mat) {
   mat.needsUpdate = true; return mat;
 }
 
-/* ---- GFX ---- facades by day (the city's atlas material; not on phones / low). Three things, all from what the atlas already says and where the wall stands in the world:
-   * glass (the atlas tags it in its roughness / metalness texture: smooth and metallic) mirrors the sky: more at a glancing angle, hardly at all when the mirrored ray
-     points down into the street, and a slow wobble of the pane normals makes neighbouring panes catch different sky
-   * the glass sits 11 cm behind the wall: where the line of sight through an opening ends on the wall beside it, the reveal (jamb, head or sill) is drawn there with its
-     own normal, so the sun lights one side of every window and the reveals shift as the camera moves
-   * walls weather: rain streaks down the vertical faces and slow blotches, in world space so no two bays match. Not indoors: the atlas marks its indoor tiles in the
-     otherwise unused red channel of that texture (textures.js) */
-const FAC_HEAD = `
-varying vec3 vDmCW;
-float dmCH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
-float dmCN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
-  return mix( mix( mix( dmCH( i ), dmCH( i + vec3( 1, 0, 0 ) ), f.x ), mix( dmCH( i + vec3( 0, 1, 0 ) ), dmCH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
-              mix( mix( dmCH( i + vec3( 0, 0, 1 ) ), dmCH( i + vec3( 1, 0, 1 ) ), f.x ), mix( dmCH( i + vec3( 0, 1, 1 ) ), dmCH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
-float dmGlass( vec4 orm ) { return ( 1.0 - smoothstep( 0.16, 0.3, orm.g ) ) * smoothstep( 0.3, 0.45, orm.b ); }
-`;
-const FAC_SURF = `#include <metalnessmap_fragment>
-float dmGl = 0.0, dmJamb = 0.0, dmOut = 1.0; vec3 dmJN = vec3( 0.0 ), dmFN = normalize( cross( dFdx( vDmCW ), dFdy( vDmCW ) ) );
-#if defined( USE_ROUGHNESSMAP ) && defined( USE_MAP )
-{ dmGl = dmGlass( texelRoughness ); dmOut = texelRoughness.r;
-  /* in view space (so it holds on a bent sea world too): the wall's own normal and the directions in which the atlas' u and v run across it */
-  vec3 wx = - dFdx( vViewPosition ), wy = - dFdy( vViewPosition ), fn = normalize( cross( wx, wy ) ); vec2 s0 = dFdx( vMapUv ), s1 = dFdy( vMapUv ); float det = s0.x * s1.y - s1.x * s0.y; vec3 U = wx * s1.y - wy * s0.y, V = wy * s0.x - wx * s1.x; float uu = dot( U, U ), vv = dot( V, V );
-  if ( uu > 1e-24 && vv > 1e-24 ) { vec3 vw = normalize( vViewPosition ); float nv = dot( vw, fn ); vec3 dt = ( fn * nv - vw ) * ( 0.11 / max( abs( nv ), 0.5 ) );   /* where the line of sight is, 11 cm deeper (held back at glancing angles, or narrow panes would close up) */
-    vec2 o = vec2( dot( dt, U ) / uu, dot( dt, V ) / vv ) * det; o += sign( o ) * 0.002;   /* and a texel or two further, so the sample is well inside the frame and its colour is the frame's, not a blend with the glass */
-    vec2 t0 = floor( vMapUv * 8.0 ) / 8.0, ua = t0 + fract( ( vMapUv + vec2( o.x, 0.0 ) - t0 ) * 8.0 ) / 8.0, ub = t0 + fract( ( vMapUv + vec2( 0.0, o.y ) - t0 ) * 8.0 ) / 8.0;
-    float ga = dmGlass( texture2D( roughnessMap, ua ) ), gb = dmGlass( texture2D( roughnessMap, ub ) ), side = step( ga, gb ); vec3 jc = texture2D( map, mix( ub, ua, side ) ).rgb;
-    dmJamb = dmGl * ( 1.0 - min( ga, gb ) ); dmJN = normalize( mix( V * - sign( o.y * det ), U * - sign( o.x * det ), side ) );
-    vec3 jt = jc * 0.9;
-    #ifdef USE_COLOR
-    jt *= vColor.rgb;
-    #endif
-    diffuseColor.rgb = mix( diffuseColor.rgb, jt, dmJamb ); roughnessFactor = mix( roughnessFactor, 0.85, dmJamb ); metalnessFactor *= 1.0 - dmJamb; dmGl *= 1.0 - dmJamb; } }
-#endif
-{ float fw = length( fwidth( vDmCW ) ), sw = 1.0 - smoothstep( 0.25, 0.7, fw * 2.3 ), wall = ( 1.0 - dmGl ) * dmOut, up = 1.0 - abs( dmFN.y );
-  float st = sw > 0.0 ? smoothstep( 0.52, 0.92, dmCN( vec3( vDmCW.x * 2.3, vDmCW.y * 0.12, vDmCW.z * 2.3 ) ) ) * sw * up : 0.0, bl = dmCN( vDmCW * 0.17 + 7.3 ) - 0.5;
-  diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.8, 0.78, 0.73 ), wall * st * 0.9 ) * ( 1.0 + wall * bl * ( 0.2 + 0.12 * abs( dmFN.y ) ) ); }
-`;
-const FAC_NRM = `#include <normal_fragment_maps>
-if ( dmJamb > 0.0 ) normal = normalize( mix( normal, dmJN, dmJamb ) );
-if ( dmGl > 0.01 ) { vec3 q = vDmCW * 0.42; normal = normalize( normal + dmGl * 0.085 * ( vec3( dmCN( q + 3.1 ), dmCN( q + 11.7 ), dmCN( q.zxy + 5.5 ) ) - 0.5 ) ); }
-`;
-const FAC_SPEC = `#include <lights_physical_fragment>
-if ( dmGl > 0.01 ) { vec3 rw = inverseTransformDirection( reflect( - normalize( vViewPosition ), normal ), viewMatrix );
-  material.specularColor = mix( material.specularColor, vec3( 0.4, 0.43, 0.46 ) * ( 0.14 + 0.86 * smoothstep( - 0.08, 0.36, rw.y ) ), dmGl ); }   /* seen from above a pane mirrors the street, not the sky: it stays dark */
-`;
-export function facadeFx(mat) {
-  if (LO || !mat || mat.userData.dmFacade) return mat; mat.userData.dmFacade = true;
-  const prev = mat.onBeforeCompile;
-  mat.onBeforeCompile = (sh, r) => {
-    if (prev) prev.call(mat, sh, r);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmCW;').replace('#include <project_vertex>', '#include <project_vertex>\n vDmCW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <lights_physical_fragment>', FAC_SPEC);
-  };
-  const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-1';
-  mat.needsUpdate = true; return mat;
-}
-
 /* ---- GFX ---- grit: a grain locked to the ground but sized by the screen (each grain 3 to 6 pixels wide at any distance, two sizes cross-faded), so sand,
    soil, grass and asphalt stay crisp whether the monster is 20 cm or 200 m tall. Colour and a little relief. Not on the low tiers. */
 const GRIT_HEAD = `
