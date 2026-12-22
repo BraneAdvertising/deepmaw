@@ -811,3 +811,12 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - The user approved ("Promote round 28"). Published: main 1797905952-2a82, 20 files over 1797893624-4296, the code of 904c329 (same as beta 1797904697-1350). sha256 of every served file compared after publishing (channel.js and the asset map are main's own).
 - Tests: none rerun; the game code has not changed since the full run on 904c329 (28 of 28, main mode 4 of 4).
 - Not verified and open: as in the entries above.
+## 2026-12-22 Round 29, light and air (branch h29/light)
+- Goal: the approved plan "Light and air": sun shafts, haze that shows size, cloud shadows, far shadows, stronger colour per time of day. Desktop tiers; phones keep the old look apart from the moods.
+- js/atmos.js (new): look per mood (LOOK); a second directional light of intensity 0 that lends a shadow map over the whole city (houses only, redrawn when a building mesh changed, at most every 2.4 s); drifting cloud shade; one patch of three's lights chunk that uses both, active only with two shadow lights.
+- js/air_glsl.js (new): height haze and sun shafts (16 steps through the sharp and the far shadow map, half resolution), run inside the AO pass (js/ssao.js), which owns the depth. The haze stays when the governor drops the AO. None under water, in space or on low / mobile.
+- js/world.js: moods (day sun lower, stronger, less ambient; sunset cooler shade; night less blue, a little brighter on the streets), the second light. js/game.js: contrast, split tone, Air per frame. js/city.js: lighter asphalt, mesh version. js/scale.js: frees the second map.
+- tools/test/light.js (new, 13 checks, in run_all.sh).
+- Tests on this branch: light, seam_city, smoke, menu, dive, seam, world PASS. After them only the day haze was thinned (this commit): not rerun here, the merged run covers it.
+- Cost: a frame at 960x540 on the software renderer 886 ms against 790 ms (median of 14, another job on the machine): about 12 %. Real GPUs: not verified.
+- Weak spots: trees and moving things cast no far shadow; the sea shows no cloud shade; phones have none of this.

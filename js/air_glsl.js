@@ -29,7 +29,7 @@ vec3 airMix(vec3 c, vec3 vp, bool sky, float lit){
   vec3 o = uAirW[3].xyz, w = (uAirW * vec4(vp, 1.)).xyz - o; float d = length(w); vec3 dir = w / max(d, 1e-6);
   if (sky) d = 1e6 * uAirS.x;                                        // the sky fades into the same haze at the horizon as the last of the land and the sea
   if (dir.y < -1e-4) d = min(d, (o.y - uAirS.y) / -dir.y);          // the sea writes no depth: the air ends at its surface, not at its floor
-  float tau = airTau(o, dir, d), T = max(exp(-tau), 1. - uAirS.w), dn = min(d, uAirS.x), ph = airPhase(dot(dir, uAirDir));
+  float tau = airTau(o, dir, d) * (sky ? 0.5 : 1.), T = max(exp(-tau), 1. - uAirS.w), dn = min(d, uAirS.x), ph = airPhase(dot(dir, uAirDir));
   float near = 1. - exp(-airTau(o, dir, dn) * uAirX.y);              // the shafts live in the near air, a few times thicker than the haze: dust and spray over a city under attack
   float lt = mix(1., lit, uAir.w); vec3 sun = uAirSun * (uAir.z * ph);
   return c * T * (1. - 0.22 * near * (1. - lt)) + uAirCol * (1. - T) + sun * (near * lt + 0.6 * (1. - T));
