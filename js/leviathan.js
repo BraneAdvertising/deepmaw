@@ -105,7 +105,8 @@ export class Leviathans {
     this.slots = []; for (let i = 0; i < MAXN; i++) { const mat = lvMat(), mesh = new THREE.Mesh(shape(i === 1 ? 'whale' : i === 2 ? 'squid' : 'white').geo, mat); mesh.frustumCulled = false; mesh.name = 'leviathan'; this.grp.add(mesh); this.slots.push({ mat, mesh, rib: null, b: null }); }
     this.ribs(this.g.world || {}); this.warm = true; this.arrowEl = null;
   }
-  ribs(W) { for (const s of this.slots) { if (s.rib) { this.grp.remove(s.rib); s.rib.geometry.dispose(); s.rib.material.dispose(); } s.rib = ribbon(W); this.grp.add(s.rib); } }
+  /** the ribbons share the water sheet's own uniforms. The materials stay (a new one would link its program again in the middle of a match) */
+  ribs(W) { const w = W.waterMat && W.waterMat.uniforms; for (const s of this.slots) { if (!s.rib) { s.rib = ribbon(W); this.grp.add(s.rib); } else if (w) for (const k of ['uTime', 'uAmp', 'uVA', 'uVB', 'uMix', 'uFogDen']) if (w[k]) s.rib.material.uniforms[k] = w[k]; } }
   dispose() { for (const s of this.slots) { s.mat.dispose(); s.rib.geometry.dispose(); s.rib.material.dispose(); } this.list.length = 0; if (this.grp.parent) this.grp.parent.remove(this.grp); if (this.arrowEl) this.arrowEl.remove(); this.arrowEl = null; }
   /** a new world: the hunters round the hero come along into the sea world the city becomes (same place, K times smaller numbers), otherwise the sea starts empty */
   setWorld(w, u) {
@@ -137,7 +138,7 @@ export class Leviathans {
   /** who it hunts: the hero first, else a CPU monster at sea nearby */
   prey(b) {
     const g = this.g, P = g.player; let best = null, bd = 1e9; for (const m of g.monsters) {
-      if (!this.hunted(m, b)) continue; const d = Math.hypot(m.x - b.x, m.y - b.y, m.z - b.z) * (m === P ? 0.45 : 1); if (d < bd) { bd = d; best = m; } } return bd < 3.2 * this.sight() + 2 * b.L ? best : null;
+      if (!this.hunted(m, b)) continue; const d = Math.hypot(m.x - b.x, m.y - b.y, m.z - b.z) * (m === P ? 0.45 : 1) * (this.mayAttack(b, m) ? 1 : 8); if (d < bd) { bd = d; best = m; } } return bd < 3.2 * this.sight() + 2 * b.L ? best : null;
   }
   hunted(m, b) {
     if (!m || !m.alive || m.swallowed || m.human || m.isRemote || m.intro > 0 || m.leftBehind || !m.swim || !(m.swim.on || m.swim.br || m.swim.lunging)) return false; const r = m.R / this.u, S = b.S; if (b.L < 4.5 * m.R || r < 0.5 * S.r[0]) return false;
