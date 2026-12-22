@@ -41,6 +41,8 @@ import { atomicKill, tickMeltdowns } from './atomic_kill.js';
 import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
 import { swallowAnim, swallowTick } from './eatfx.js';
 import { meleeTick } from './melee.js';   /* MELEE */
+import { grabsTick } from './melee_grab.js';
+import { meleeClock } from './melee_feel.js';
 import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
@@ -435,7 +437,7 @@ export class Game {
     a.massTarget += o.mass * 0.9; a.score += o.mass; if (a.isPlayer) this.combo.swallow(a, o); /* FRENZY */ this.swallowAnims.push(swallowAnim(this, a, o));   /* ---- EAT FX ---- clamp, lift, shake, gulp (eatfx.js) */
     this.fx.flash(a.mouthPos.x, a.mouthPos.y, a.mouthPos.z, a.R * 3, 0xffe8c0); this.fx.ring(a.x, a.y + 0.5, a.z, a.R * 5, a.pal.glowHex, 0.9); this.sfx('chomp', a.x, a.z, 1, a.R); if (o.palKey === 'gormaul') this.sfx('apedeath', o.x, o.z, 1, o.R); a.eatT = 1; /* ---- EAT FX ---- the swallow sound plays at the gulp and the roar after it (swallowTick) */
     if (a.isPlayer || o.isPlayer) { this.fx.addShake(1.3); this.hud.feel?.swallowed(this, a, o); }
-    this.hud.toast(a.isPlayer ? `${o.name} DEVOURED` : `${a.name} DEVOURED ${o.isPlayer ? 'YOU' : o.name}`, a.isPlayer ? 'You swallowed your rival whole' : '', 'swallow');
+    this.hud.toast(a.isPlayer ? `${o.name} ${a.palKey === 'ferrox' ? 'HARVESTED' : 'DEVOURED'}` : `${a.name} ${a.palKey === 'ferrox' ? 'HARVESTED' : 'DEVOURED'} ${o.isPlayer ? 'YOU' : o.name}`, a.isPlayer ? a.palKey === 'ferrox' ? 'Melted down in your furnace' : 'You swallowed your rival whole' : '', 'swallow');
   }
   killProjectilesNear(x, y, z, r) { for (let i = this.projectiles.length - 1; i >= 0; i--) { const p = this.projectiles[i]; if (Math.hypot(p.x - x, p.z - z) < r && Math.abs(p.y - y) < r) { this.explodeProjectile(p, false); this.projectiles.splice(i, 1); } } }
   projectilesNear(x, z, r) { for (const p of this.projectiles) if (Math.hypot(p.x - x, p.z - z) < r) return true; return false; }
@@ -560,6 +562,7 @@ export class Game {
     // ---- SCALE ---- ascension: the game clock slows during the cinematic, the runtime runs on real dt and (between steps, before anything caches world refs) may swap the tier
     const rdt = dt; if (this.scale.cin) dt *= this.scale.timeScale; this.scale.update(rdt);
     if (this.cine && this.cine.active) { this.cine.update(rdt); dt *= this.cine.timeScale; } // ---- CINE ---- the cut-scene clock runs on real time; the world runs at the scene's time scale (slow motion)
+    dt *= meleeClock(this, rdt);   /* MELEE: hit-stop and slow motion of a big bite; 1 online, in cut-scenes and while ascending */
     this.t += dt; this.elapsed += dt; const P = this.player, mons = this.monsters;
     // input
     if (this.net) this.net.preStep(dt);
@@ -580,7 +583,7 @@ export class Game {
     if (this.swim) this.swim.tick(dt);   /* SWIM: swimmers, dive input, the view under the surface */
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
-    meleeTick(this, dt);   /* MELEE: clinches: tether, tear and the exact contact, on the final poses */
+    meleeTick(this, dt); grabsTick(this, dt);   /* MELEE: clinches: tether, tear and the exact contact, on the final poses */
     // swallow animations
     for (let i = this.swallowAnims.length - 1; i >= 0; i--) {
       if (swallowTick(this, this.swallowAnims[i], dt)) this.swallowAnims.splice(i, 1);   /* ---- EAT FX ---- */

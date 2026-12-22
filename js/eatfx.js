@@ -103,6 +103,7 @@ export function grabTick(r, e, dt) {
 const SW_A = 0.3, SW_B = 0.95, SW_D = 1.45;   /* clamp | lift + shake | gulp (seconds) */
 /** Game.swallow: the record Game.swallowAnims keeps (fields m / by are read elsewhere) */
 export function swallowAnim(G, a, o) {
+  if (o.eatRec && o.eatRec.by === a) { const s = o.eatRec; o.eatRec = null; return s; }   /* MELEE: it was held first (js/melee_grab.js): the consume goes on from there */
   const g = egOf(a), grp = o.model.group, hum = !!(o.model && o.model.human), s0 = o.R;
   const mid = hum ? 0.95 / Math.max(1e-6, s0) : 1.05, Y = a.yaw + (a.spinOff || 0);
   const s = { m: o, by: a, t: 0, sx: o.x, sy: o.y, sz: o.z, s0, mid, hum, yaw0: o.yaw + (o.spinOff || 0), side: Math.random() < 0.5 ? -1 : 1, ev: 0, at: a.anim.t, done: false, kH: Math.min(1, 0.45 * a.R / Math.max(1e-6, s0)), yawT: 0, dip: 0 };

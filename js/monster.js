@@ -9,6 +9,7 @@ import { nukeRay } from './nuke.js';
 const NUKE_HUSH = 0.42;   // seconds of dead silence between the end of the charge and the beam
 import { CMB, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } from './combat_core.js';   // ---- P1:combat ---- health / knock-down
 import { grabFx } from './eatfx.js';
+import { tryGrab, heldTick } from './melee_grab.js';   /* MELEE: held before it is swallowed, and may break free */
 import { tryBite, pushK, latched, heldBite } from './melee.js';   /* MELEE: the clinch and the chomp */
 import { attachKaiju } from './kaijuModel.js';   /* KAIJU: GLB models over the procedural one */   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
 import { shoveEntity, worldHazards } from './combat_world.js';                  // ---- P1:combat ---- knock-over + the world fights back
@@ -169,7 +170,7 @@ export class Monster {
   get digest() { return Math.min(PACE.bankMax, Math.max(1, this.massTarget / this.mass)); } // clamped to [1, bankMax]: the raw ratio can exceed bankMax for a frame (a big gain lands after the bank trim; measured up to 3.4 at growth 1, 4.0 at growth 4)
   // ---- P1:combat ---- every hit goes through here: mass loss (as before) AND health. hpAmt >= 0: explicit hp damage (world hazards), else hp is derived from the mass the hit removes.
   hurt(src, amount, kind = 'hit', dx = 0, dz = 0, hpAmt = -1) {
-    if (!this.alive || this.invuln > 0 || this.intro > 0) return 0;
+    if (!this.alive || this.invuln > 0 || this.intro > 0 || this.caught) return 0;
     const G = this.game, isMon = !!src && src !== this && src instanceof Monster;
     if (isMon) { // monster-vs-monster: closed before the showdown, softened and mass-capped after it
       if (!pvpOpen(G)) return 0;
@@ -224,6 +225,7 @@ export class Monster {
   update(dt) {
     if (!this.alive) return;
     if (this.humanTick) return this.humanTick(dt);   /* SURVIVAL: the person moves by its own rules (survivor.js) */
+    if (this.caught) return heldTick(this, dt);   /* MELEE: in somebody's jaws or hand */
     const G = this.game, R0 = this.R; this.anim.t += dt;
     // timers
     for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] -= dt * (this.lvl.regen >= 3 ? 1 : 1);
@@ -445,9 +447,9 @@ export class Monster {
     const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G)) return; if (this.subm && !(this.swim && this.swim.free)) return;
     for (const o of G.monsters) {
       if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || (o.subm && !(o.swim && o.swim.free)) /* STORY:water chapter 7's own swimmers are safe under the surface */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
-      if (this.R < (o.downed > 0 ? CMB.downSwallow : SWALLOW) * o.R || latched(o, this)) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
+      if (this.R < (o.downed > 0 ? CMB.downSwallow : SWALLOW) * o.R || latched(o, this) || this.clutch) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
       if (this.subm || o.subm) { if (wetReach(this, o, 0.95, 0.55)) G.swallow(this, o); continue; }
-      const d = Math.hypot(o.x - this.x, o.z - this.z); if (d < 0.95 * this.R + 0.55 * o.R) G.swallow(this, o);
+      const d = Math.hypot(o.x - this.x, o.z - this.z); if (d < 0.95 * this.R + 0.55 * o.R && !tryGrab(G, this, o)) G.swallow(this, o);
     }
   }
 
@@ -561,7 +563,7 @@ export class Monster {
     if (this.in.bite) { this.in.bite = false; this.bite(); }
   }
   bite() {
-    const G = this.game; if (this.cd.bite > 0 || this.stun > 0 || this.intro > 0 || this.air || heldBite(this)) return; this.cd.bite = this.cdMax.bite; const mel = tryBite(this); if (!mel) { this.eatT = 0.6; G.sfx('bite', this.x, this.z, 0.7); }
+    const G = this.game; if (heldBite(this) || this.cd.bite > 0 || this.stun > 0 || this.intro > 0 || this.air) return; this.cd.bite = this.cdMax.bite; const mel = tryBite(this); if (!mel) { this.eatT = 0.6; G.sfx('bite', this.x, this.z, 0.7); }
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); if (!this.subm && this.inWater && G.sealife && G.sealife.bitten) G.sealife.bitten(this, this.mouthPos.x + fx * 0.5 * this.R, this.mouthPos.y - 0.4 * this.R, this.mouthPos.z + fz * 0.5 * this.R, 1.5 * this.R);   /* afloat: a hunter at the surface (under water js/swim.js snap has done it) */
     if (mel) return;   /* MELEE: a lunge at a rival: js/melee.js lands it. The snap below only finds a person (or nobody) */
     for (const o of G.monsters) {

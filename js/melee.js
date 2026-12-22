@@ -11,6 +11,8 @@ import { FH } from './building.js';
 import { CMB, dropPieces, popBig } from './combat_core.js';
 import { sitesOf, pickSite, sitePos, siteMat, aimMouth, aimHand, mouthPt, armReach, handPt, shift, REG, QUAD } from './melee_rig.js';
 import { addMark, GORE } from './bitemarks.js';
+import { tap } from './melee_grab.js';
+import { hitStop, grabPrompt } from './melee_feel.js';
 
 export const MEL = {
   bite: 0.045, power: 1.8, quick: 0.55, capMass: 2.2,   // mass a full chomp aims at: bite x power x (attacker mass, at most capMass x the victim's); a quick bite (no tether) takes this share
@@ -21,6 +23,8 @@ export const MEL = {
   tear: 0.66,            // share of the hold at which the piece comes off
   guard: 1.0,            // seconds after a chomp before the same victim can be tethered again (quick bites still land)
   victimK: 0.3,          // how much of its speed a victim of the attacker's size keeps
+  cpu: { Easy: 0.03, Normal: 0.07, Hard: 0.13, Brutal: 0.17 },   // chance that a CPU monster tears itself loose from a chomp
+  freeShare: 0.45,       // damage share of a chomp that was broken
   nip: 6,                // a small attacker latched onto a giant is not swallowed during its bite, once in this many seconds
   chunkQ: 0.55,          // from this size ratio on, pieces drop to the ground
 };
@@ -49,7 +53,7 @@ export function tryBite(m) {
   const G = m.game; if (m.mel && m.mel.on) { if (!(m.isRemote || m.mel.ph === RECOIL)) return true; end(m); }
 if (!pvpOpen(G)) return false; const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); let v = null, bd = 1e9;
   for (const o of G.monsters) {
-    if (o === m || !o.alive || o.intro > 0 || o.human || o.swallowed) continue; const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz); if (d > 1.7 * m.R + 0.7 * o.R) continue; if ((m.subm || o.subm) && !wetReach(m, o, 1.7, 0.7)) continue;
+    if (o === m || !o.alive || o.intro > 0 || o.human || o.swallowed || o.caught) continue; const dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz); if (d > 1.7 * m.R + 0.7 * o.R) continue; if ((m.subm || o.subm) && !wetReach(m, o, 1.7, 0.7)) continue;
     if ((dx * fx + dz * fz) / (d || 1) < 0.35) continue; if (d - 0.7 * o.R < bd) { bd = d - 0.7 * o.R; v = o; }
   }
   if (!v) return false; start(m, v); return true;
@@ -79,7 +83,7 @@ export function pushK(a, b) {
 export function heldBite(m) {
   const e = m.mel, h = m.melV; if (m.game.t - (m.eatN ?? -9) < 0.08 && !m.isRemote) return true;   /* its mouth is full (js/melee_eat.js) */
   if (e && e.on && e.ph !== RECOIL && !m.isRemote) return true;
-  if (h && h.on && h.v === m && !h.quick && h.ph === HOLD && !m.isRemote && m.R < 1.6 * h.by.R) { m._bq = m.game.t; return true; } return false;
+  if (h && h.on && h.v === m && !h.quick && h.ph === HOLD && !m.isRemote && m.R < 1.6 * h.by.R) { m._bq = m.game.t; tap(m.game, h); return true; } return false;
 }
 /** a small monster hanging on a giant with its teeth is out of the giant's mouth for that bite (Monster.swallowCheck) */
 export function latched(o, by) { const e = o.mel; return !!(e && e.on && e.v === by && e.nipOk && e.ph !== RECOIL); }
@@ -87,7 +91,7 @@ export function latched(o, by) { const e = o.mel; return !!(e && e.on && e.v ===
 // ------------------------------------------------------------------------------------------------ the clock: once per Game.step, after every monster has moved and posed
 export function meleeTick(G, dt) {
   const L = G.monsters; let n = 0; if (G._melTier !== G.tier) { G._melTier = G.tier; for (const m of L) meleeClear(m); }
-  for (const m of L) { const e = m.mel; if (e && e.on) { n++; if (!m.alive || !e.v || !e.v.alive || e.v.swallowed || m.intro > 0 || !(dt >= 0) || G.ended && !e.v) { end(m); continue; } step(G, m, e, dt); } }
+  for (const m of L) { const e = m.mel; if (e && e.on) { n++; if (!m.alive || !e.v || !e.v.alive || e.v.swallowed || e.v.caught || m.caught || m.intro > 0 || !(dt >= 0) || G.ended && !e.v) { end(m); continue; } step(G, m, e, dt); } }
   if (!n) return; for (const m of L) { const e = m.mel; if ((e && e.on) || (m.melV && m.melV.on)) { m.applyTransform(); m.model.group.updateMatrixWorld(true); } }   /* the tether moved them after they were posed */
   for (const m of L) { const e = m.mel; if (e && e.on && e.v) contactPose(m, e); }
 }
@@ -103,6 +107,7 @@ function step(G, m, e, dt) {
     }
   } else if (e.ph === HOLD) {
     const u = clamp(e.t / e.T1, 0, 1); e.w = 1; if (!e.quick && (v.dashT > 0 || v.whirlT > 0 || v.stompState === 1)) { melStats.breaks++; tear(G, m, e, 0.6); recoil(m, e); return; }   /* it tears itself loose */
+    if (e.free && !e.torn) { if (v.isPlayer) { e.n = Math.max(0, e.n - 0.5 * dt); G._clinchUI = true; grabPrompt(G, e.n / e.need); } if (v.isPlayer ? e.n >= e.need : e.esc > 0 && e.t >= e.esc) return broke(G, m, v, e); }
     const mv = e.quick ? 1 : clamp(MEL.victimK + (1 - MEL.victimK) * smoothstep(1.0, 0.25, e.q), 0, 1); v.melK = Math.min(v.melK ?? 1, mv); m.melK = 0.12;
     if (S.n > 1 && !e.quick) {   /* nibbles */ const k = Math.min(S.n, 1 + Math.floor(u / (0.9 / S.n))); while (e.nib < k) { e.nib++; tear(G, m, e, 1 / S.n, e.nib); } e.jaw = 0.18 + 0.4 * (0.5 - 0.5 * Math.cos(u / 0.9 * S.n * TAU + Math.PI)); }
     else { e.jaw = u < 0.16 ? lerp(1, 0, u / 0.16) : 0; if (!e.torn && u >= MEL.tear) tear(G, m, e, 1); }
@@ -112,6 +117,11 @@ function step(G, m, e, dt) {
     if (m.palKey === 'ferrox' && (e.fxT = (e.fxT || 0) - dt) <= 0) { e.fxT = 0.05; site(e, _t, _n); G.fx.sparks(_t.x, _t.y, _t.z, Math.min(2.5, 0.25 * m.R), 4, 0xffd070); }
     if (e.t >= e.T1) recoil(m, e);
   } else { const u = clamp(e.t / e.T2, 0, 1); e.w = (1 - smoothstep(0, 0.75, u)) * (e.miss ? 0.6 : 1); e.jaw = e.torn ? 0.22 * Math.abs(Math.sin(u * Math.PI * 2)) : 0.25 * (1 - u); m.melK = lerp(0.3, 1, u); if (e.t >= e.T2) end(m); }
+}
+/** the victim tore itself loose: a small wound, both thrown apart, and no new hold for a while */
+function broke(G, m, v, e) {
+  melStats.free = (melStats.free || 0) + 1; tear(G, m, e, MEL.freeShare); if (v.downed > 0) return recoil(m, e); const k = Math.min(m.R, v.R); recoil(m, e); v.melGuard = G.t + 2.2; v._bq = -9; m.kx -= e.fx * 4 * k; m.kz -= e.fz * 4 * k; v.kx += e.fx * 3 * k; v.kz += e.fz * 3 * k; m.stunFor(0.45); v.invuln = Math.max(v.invuln, 0.5);
+  G.sfx('hit', v.x, v.z, 1, v.R); G.fx.ring(v.x, v.y + 0.4 * v.R, v.z, 1.8 * v.R, v.pal.glowHex, 0.4); if (v.isPlayer) { popBig(G, 'BROKE FREE!', 2); G.fx.addShake(0.45); }
 }
 function recoil(m, e) { const v = e.v; if (v && v.melV === e) { v.melV = null; v.melK = 1; v.melSoft = m.game.t; if (e.ph === HOLD && !e.quick) v.melGuard = m.game.t + MEL.guard; if (m.game.t - (v._bq ?? -9) < 0.7 && !v.isRemote) { v._bq = -9; v.in.bite = true; } } e.ph = RECOIL; e.t = 0; e.pull = 0; m.melSoft = m.game.t; site(e, _t, _n); e.hx = _t.x - m.x; e.hy = _t.y - m.y; e.hz = _t.z - m.z; }
 /** slide the attacker to where its mouth meets the point without stretching: k 0..1 of the way there */
@@ -129,6 +139,8 @@ function tether(G, m, v, e, dt) {
 }
 function contact(G, m, e) {
   const v = e.v, S = SPEC[m.palKey] || SPEC.deepmaw; e.ph = HOLD; e.t = 0; e.w = 1; if (!(v.melV && v.melV.on && !v.melV.quick)) v.melV = e; e.nipOk = e.q < 0.85 && G.t - (m.nipT ?? -1e9) > MEL.nip; if (e.nipOk) m.nipT = G.t;
+  /* the bitten one may tear itself loose before the piece is off: the player by tapping bite, a CPU now and then */ e.n = 0; e.last = -9; e.auto = 0; e.esc = -1; e.need = 2 + 1.6 * clamp(e.q - 0.6, 0, 1.2) + 0.8 * Math.random(); e.free = !e.quick && !G.net && !G.coop && !e.fin && !m.isRemote && !v.isRemote;
+  if (e.free && v.isPlayer && e.q >= 0.5) e.T1 *= 1.35; else if (e.free && !v.isPlayer) { const p = (MEL.cpu[v.brain && v.brain.d && v.brain.d.name] ?? 0.06) * clamp(1.6 - 0.6 * e.q, 0.2, 1.4); if (Math.random() < p) e.esc = e.T1 * MEL.tear * (0.55 + 0.4 * Math.random()); }
   if (e.quick) melStats.quicks++; else melStats.chomps++; site(e, _t, _n); e.dx = v.x - m.x; e.dz = v.z - m.z;
   /* which side of the victim the jaws are on (its left +) */ const rx = _t.x - v.x, rz = _t.z - v.z; e.vs = Math.sign(rx * Math.cos(v.yaw) - rz * Math.sin(v.yaw)) || 1; e.vf = (rx * Math.sin(v.yaw) + rz * Math.cos(v.yaw)) / v.R;
   v.hit = Math.max(v.hit, clamp(0.25 + 0.6 * e.q, 0.2, 0.9)); G.sfx(e.fin ? 'chomp' : 'bite', _t.x, _t.z, clamp(0.6 + 0.4 * e.q, 0.4, 1), m.R); if (v.palKey === 'ferrox' || m.palKey === 'ferrox') G.sfx('clunk', _t.x, _t.z, 0.8, m.R); else G.sfx('bones', _t.x, _t.z, 0.6, m.R); if (m.palKey === 'ferrox') G.sfx('servo', m.x, m.z, 0.8, m.R);
@@ -149,6 +161,7 @@ function tear(G, m, e, share, nib = 0) {
   G.sfx(nib ? 'nibble' : v.palKey === 'ferrox' ? 'plate' : 'tear', _t.x, _t.z, clamp(0.45 + 0.5 * q, 0.35, 1), m.R); if (!nib || nib === S.n) G.sfx(e.fin ? 'chomp' : 'hit', _t.x, _t.z, clamp(0.5 + 0.5 * q, 0.35, 1), m.R);
   if (drop && got > 1e-6) { const n = q > 1.05 ? 3 : q > 0.8 ? 2 : 1; melStats.pieces += dropPieces(G, v, 0.2 * got, _t.x, _t.y, _t.z, e.quick ? 1 : n, rad * v.R * (n > 1 ? 1.15 : 1.4), _n.x, _n.z); }
   if (m.isPlayer || v.isPlayer) { G.fx.addShake((nib ? 0.12 : 0.2) + 0.35 * Math.min(1, v.isPlayer ? q : 1)); const f = G.hud && G.hud.feel; if (f && f.kick && !nib) f.kick(0.02 + 0.03 * Math.min(1, q)); }
+  if (last && !e.quick) { const big = clamp(rad / 0.36, 0, 1); if (e.fin || big > 0.42) hitStop(G, big, e.fin, m, v); }
   if (e.fin && last) { if (m.isPlayer) popBig(G, 'FINISHER', 3); G.fx.ring(v.x, v.y + 0.3 * v.R, v.z, v.R * 2.2, 0xff6040, 0.6); }
   if (last) { v.hit = Math.max(v.hit, clamp(0.3 + 0.7 * q, 0.25, 1)); if (m.palKey === 'gormaul') m.chew = 0.8; }
 }
