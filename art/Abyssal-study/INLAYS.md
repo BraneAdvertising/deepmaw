@@ -1,5 +1,7 @@
 # Abyssal · Individual inlays
 
+**For easier cleanup, use the [revised black body and samples](CLEAR-SLOTS.md).** Plates 14 and 15 use support blockers in the sockets. Plates 12 and 02 stay the same.
+
 [Download the A1 kit](local/print/Delivery/Glue-In/Abyssal-All-Inlays-Kit.zip) · [STL backup](local/print/Delivery/Glue-In/Abyssal-All-Inlays-STL.zip) · [Placement map](print/Inlay-Map.png) · [Compare kits](INSERTS.md)
 
 ![Roaring Abyssal with black scales, a curled fork, recessed red markings and two rows of white teeth](print/Inlay-Roar.jpg)

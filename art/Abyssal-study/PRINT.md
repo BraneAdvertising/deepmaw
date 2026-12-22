@@ -4,7 +4,7 @@
 
 The figure stands on four paws and measures **209.9 × 170.7 × 121.4 mm**. It uses the adult roar at frame 128 of the [45-bone rig](MOTION.md). The extended scales and thicker curl belong to the print. The animation and game assets stay unchanged.
 
-The [individual inlays kit](INLAYS.md) eliminates panel seams on the head, neck, sides and tail. It prints one color per plate with the teeth and tusks in two white rows. See the [kit comparison](INSERTS.md) for alternatives with fewer parts to glue.
+The [clear slots kit](CLEAR-SLOTS.md) eliminates panel seams on the head, neck, sides and tail. It prints one color per plate with the teeth and tusks in two white rows. See the [kit comparison](INSERTS.md) for alternatives with fewer parts to glue.
 
 ## One-piece projects
 
