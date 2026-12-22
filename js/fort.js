@@ -133,6 +133,7 @@ export class Fort extends MilSys {
   /** take the city out of the base square: its buildings, props, parked cars and people */
   clear() {
     const g = this.g, C = g.city; if (!C) return;
+    C.meshV = (C.meshV | 0) + 1;   /* SPEED: js/shadowproxy.js, js/cityfar.js look again */
     for (const b of C.buildings || []) { if (!this.inside(b.cx, b.cz, 2) || !(b.count > 0)) continue; b.cells.fill(0); b.count = 0; for (const e of (b.entities || []).slice()) if (e.alive) g.ents.remove(e); for (const m of b.meshes) if (m) m.visible = false; if (b.dirty) b.dirty.clear(); b.shellDirty = false; }
     const kill = []; g.ents.query(this.bx, this.bz, HALF * 1.45, (e) => { if (e.alive && !e.abs && !e.cg && this.inside(e.x, e.z, 1)) kill.push(e); }); for (const e of kill) if (e.alive) g.ents.remove(e);
   }

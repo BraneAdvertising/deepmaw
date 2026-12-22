@@ -501,7 +501,7 @@ export class City {
   enqueue(b, s) { const k = b.id * 100 + s; if (this.queued.has(k)) return; this.queued.add(k); this.queue.push([b, s]); }
   setGlow(g, lit) { this.mat.emissiveIntensity = g; for (const b of this.buildings) b.litChance = lit; }
   buildNow(b, s) {
-    this.meshV = (this.meshV | 0) + 1;   /* LIGHT AND AIR: the far shadow map is out of date */
+    this.meshV = (this.meshV | 0) + 1; b.rev = (b.rev | 0) + 1;   /* LIGHT AND AIR: the far shadow map is out of date */
     const sh = s === SHELL, si = sh ? b.sections : s;   // ---- CITY ---- meshes[sections] is the merged shell
     const d = sh ? b.buildShell() : b.buildSection(s); const geo = b.toGeometry(d); let m = b.meshes[si];
     if (sh) b.shellDirty = false;

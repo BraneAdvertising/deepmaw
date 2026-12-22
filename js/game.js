@@ -12,6 +12,7 @@ import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
 import { World, MOODS, SEA, PLAT } from './world.js';
 import { CityShadow, drawOrder } from './shadowproxy.js';
+import { CityFar } from './cityfar.js';
 import { seaSight } from './farsea.js';   /* OPEN SEA */
 import { City, PITCH } from './city.js';
 import { Entities } from './entities.js';
@@ -740,7 +741,7 @@ export class Game {
     if (this.ents && this.ents.view && this.world) { const kp = this._keep || (this._keep = { x: 0, z: 0, r: 0 }), tg = this.world.sun.target.position; kp.x = tg.x; kp.z = tg.z; kp.r = this.Q.entKeep ? Math.min(this.world.shadowS || 47, this.Q.entKeep) : 0;   // ---- CITY ---- entities near the shadow focus keep casting when off screen
       this.ents.cull(cam, this.world.fogFar || 40000, this.entPx, (this.H * 0.5) / Math.tan(cam.fov * Math.PI / 360), kp.r > 0 ? kp : null); }
     if (this.world && this.world.isles) cullKept(this, this.world.isles);
-    if (this.city && this.city.shadowBox && this.world.sun) this.city.shadowBox.frame(this.world);   /* SPEED: boxes instead of houses in the shadow maps */
+    if (this.city && this.city.shadowBox && this.world.sun) this.city.shadowBox.frame(this.world); if (this.city && this.city.farMesh && this.player && !this.tier) this.city.farMesh.frame(this.player.x, this.player.z, this.player.R, this.world, this.city.shadowBox.coarse);   /* SPEED: boxes instead of houses in the shadow maps */
     if (this.city && this.city.shadowMode === 'near' && this.world) {
       this._shT = (this._shT || 0) - dt; if (this._shT <= 0) { this._shT = 0.25; const t = this.world.sun.target.position; this.city.updateShadowCasters(t.x, t.z, this.world.shadowS || 47, this.bigHero && !Q.fpsCap ? 0.45 : 0.6); }
     }
@@ -800,7 +801,7 @@ export class Game {
   // push the tier's runtime-switchable settings onto the built world (after build() and on setQuality)
   applyQuality() {
     const Q = this.Q, w = this.world;
-    drawOrder(this); if (this.city && !this.city.isTierCity && !this.city.shadowBox && this.city.group && this.city.buildings && !this.tier) this.city.shadowBox = new CityShadow(this.city);   /* SPEED */
+    drawOrder(this); if (this.city && !this.city.isTierCity && !this.city.shadowBox && this.city.group && this.city.buildings && !this.tier) { this.city.shadowBox = new CityShadow(this.city); this.city.farMesh = new CityFar(this.city); }   /* SPEED */
     if (w) { w.setLateSky(Q.lateSky); w.setFarClip(Q.farClip); w.setTerrainLod(Q.terrainLod, Q.lodNear, Q.lodYK); }
     if (this.ents) this.ents.setView(Q.entCull, Q.entShadow);
     if (this.city) { this.city.shadowMode = '?'; this.applyLevelState(); }   // force setBldShadow to re-apply the mode

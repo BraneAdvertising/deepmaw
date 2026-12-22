@@ -35,8 +35,8 @@ function outline(b, P, N) {   // boxes and roof prisms of one building -> triang
 
 export class CityShadow {
   constructor(city) {
-    this.city = city; this.coarse = false; this.ver = -1; this.mode = ''; this.at = []; this.real = new Uint8Array(city.buildings.length); this.nReal = 0; const P = [], N = [];
-    for (const b of city.buildings) { const s = P.length / 3; outline(b, P, N); this.at.push([s, P.length / 3 - s]); }
+    this.city = city; this.bs = city.buildings.slice(); /* a chapter may take houses out of the city's own list */ this.coarse = false; this.ver = -1; this.mode = ''; this.at = []; this.real = new Uint8Array(this.bs.length); this.nReal = 0; const P = [], N = [];
+    for (const b of this.bs) { const s = P.length / 3; outline(b, P, N); this.at.push([s, P.length / 3 - s]); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); this.geo = g;
     const m = (this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial())); m.name = 'cityShadow'; m.frustumCulled = false; m.visible = false; m.userData.bld = 1; m.castShadow = false; m.receiveShadow = false; city.group.add(m);
   }
@@ -50,7 +50,7 @@ export class CityShadow {
     if (coarse === this.coarse && this.ver === (C.meshV | 0) && this.mode === C.shadowMode) return;
     this.coarse = coarse; this.ver = C.meshV | 0; this.mode = C.shadowMode; this.mesh.castShadow = coarse; let lo = 1e9, hi = -1;
     for (let i = 0; i < this.at.length; i++) {
-      const b = C.buildings[i]; if (!this.real[i] && b.count < b.initialCount) { this.real[i] = 1; this.nReal++; const [s, n] = this.at[i], a = this.geo.attributes.position.array; a.fill(0, s * 3, (s + n) * 3); lo = Math.min(lo, s); hi = Math.max(hi, s + n); }
+      const b = this.bs[i]; if (!this.real[i] && b.count < b.initialCount) { this.real[i] = 1; this.nReal++; const [s, n] = this.at[i], a = this.geo.attributes.position.array; a.fill(0, s * 3, (s + n) * 3); lo = Math.min(lo, s); hi = Math.max(hi, s + n); }
       const real = this.real[i]; for (const m of b.meshes) if (m) { m.userData.bld = real ? 1 : 0; if (this.mode === 'near') { if (coarse && !real) m.castShadow = false; } else m.castShadow = this.mode === 'all' && (!coarse || !!real); }
     }
     if (hi > 0) { const at = this.geo.attributes.position; at.clearUpdateRanges(); at.addUpdateRange(lo * 3, (hi - lo) * 3); at.needsUpdate = true; }
@@ -58,7 +58,7 @@ export class CityShadow {
   /** may the mesh of building i cast into the sharp map? (City.updateShadowCasters asks) */
   boxed(b) { return this.coarse && !this.off && !(b.count < b.initialCount); }
   /** give every mesh its own shadow back (the city is handed over to the next bigger world) */
-  release() { if (this.off) return; this.off = true; this.mesh.visible = false; this.mesh.castShadow = false; for (const b of this.city.buildings) for (const m of b.meshes) if (m) { m.userData.bld = 1; m.castShadow = true; } this.city.group.remove(this.mesh); this.geo.dispose(); this.mesh.material.dispose(); }
+  release() { if (this.off) return; this.off = true; this.mesh.visible = false; this.mesh.castShadow = false; for (const b of this.bs) for (const m of b.meshes) if (m) { m.userData.bld = 1; m.castShadow = true; } this.city.group.remove(this.mesh); this.geo.dispose(); this.mesh.material.dispose(); }
 }
 
 const LATE = { props: 3, ground: 5, terrain: 6 };
