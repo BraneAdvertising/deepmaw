@@ -9,6 +9,7 @@ import { nukeRay } from './nuke.js';
 const NUKE_HUSH = 0.42;   // seconds of dead silence between the end of the charge and the beam
 import { CMB, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } from './combat_core.js';   // ---- P1:combat ---- health / knock-down
 import { grabFx } from './eatfx.js';
+import { tryBite, pushK, latched, heldBite } from './melee.js';   /* MELEE: the clinch and the chomp */
 import { attachKaiju } from './kaijuModel.js';   /* KAIJU: GLB models over the procedural one */   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
 import { shoveEntity, worldHazards } from './combat_world.js';                  // ---- P1:combat ---- knock-over + the world fights back
 export const formOfR = (R) => { const m = growthM(R); return m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3; };
@@ -111,7 +112,7 @@ export class Monster {
   get maxSize() { return EAT_MAX * this.R; }
   get minSize() { return EAT_MIN * this.R; }
   speed() {
-    let s = baseSpeed(this.R);
+    let s = baseSpeed(this.R) * (this.melK ?? 1);   /* MELEE: slowed while it bites or is held by a mouth */
     s *= this.speedMul * (this.swimK || 1);   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
     if (this.dashT > 0) s *= 2.0 + 0.25 * Math.max(0, this.lvl.dash - 1);
     if (this.wading > 0) s *= 1 - (0.2 + 0.18 * skR(this.R)) * this.wading;   // ---- SMALL START ---- a hatchling wades almost as fast as it walks (a fish swims ~0.9 m/s)
@@ -186,15 +187,15 @@ export class Monster {
     if (amount <= 0 && loss <= 0) return 0;
     if (amount > 0) {
       this.massTarget -= amount; this.mass = Math.max(Math.min(floor, this.mass), this.mass - amount * 0.7); this.wound = Math.min(this.wound + amount, this.massTarget * 0.8);
-      if (src && src !== this && src.alive) { const f = kind === 'bite' ? 0.4 : kind === 'breath' ? 0.12 : 0.2; src.massTarget += amount * f; src.score += amount * f; }
+      if (src && src !== this && src.alive) { const f = kind === 'bite' ? src.biteF ?? 0.4 /* MELEE: part of the piece may lie on the ground instead */ : kind === 'breath' ? 0.12 : 0.2; src.massTarget += amount * f; src.score += amount * f; }
     } else amount = 0;
-    this.hit = 1; this.lastHurt = G.t;
+    this.hit = kind === 'bite' ? Math.max(this.hit, clamp(0.25 + 3 * loss, 0.3, 1)) : 1; this.lastHurt = G.t;
     const d = Math.hypot(dx, dz);
     if (d > 0 && kind !== 'breath') {
       if (hpAmt >= 0) { const k = (kind === 'shell' ? 2 : CMB.hazKb * (0.5 + Math.min(1, loss / 0.2))) * Math.max(0.2, skR(this.R)); this.kx += (dx / d) * k; this.kz += (dz / d) * k; }
       else { const k = Math.min(14, 4 + 5 * Math.sqrt(Math.max(want, 0) / (this.mass + 1)) * 4) * (src ? Math.min(2, src.R / this.R) : 1); this.kx += (dx / d) * k; this.kz += (dz / d) * k; }
     }
-    if (kind !== 'breath') { G.fx.sparks(this.chest.x, this.chest.y, this.chest.z, Math.min(3, this.R * 0.4), 8, this.pal.glowHex); if (loss > 0.02) this.model.flash = Math.max(this.model.flash, 0.5); }
+    if (kind !== 'breath') { G.fx.sparks(this.chest.x, this.chest.y, this.chest.z, Math.min(3, this.R * 0.4), 8, this.pal.glowHex); if (loss > 0.02) this.model.flash = Math.max(this.model.flash, kind === 'bite' ? 0.14 : 0.5); }
     if (loss > 0) {
       this.hp = Math.max(0, this.hp - loss); if (!isMon && kind !== 'shell') this.envInv = CMB.envInv;
       if (G.t - this._hurtSfx > (kind === 'breath' ? 0.5 : 0.3)) { this._hurtSfx = G.t; G.sfx(kind === 'breath' ? 'sizzle' : 'hurt', this.x, this.z, clamp(0.35 + loss * 2.5, 0.35, 1), this.R, this); }
@@ -265,7 +266,7 @@ export class Monster {
     const p = { x: nx, z: nz };
     if (R < CELL_EAT_R) G.city.collide(p, 0.5 * R, this.y + 0.35, this.y + Math.min(2.3 * R, FH * 0.92));
     this.collideEntities(p, dt);
-    for (const o of G.monsters) { if (o === this || !o.alive || o.intro > 0) continue; if ((this.subm || o.subm) && (this.y > o.y + 2.3 * o.R || o.y > this.y + 2.3 * R)) continue; /* SWIM: a deep diver passes under a swimmer */ const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 0.01, rr = 0.62 * (R + o.R); if (d < rr) { const push = (rr - d) * (o.mass / (o.mass + this.mass)); p.x += dx / d * push; p.z += dz / d * push; if (this.dashT > 0 && o.stun <= 0 && G.t - (this._ramT || 0) > 0.8 && pvpOpen(G)) {
+    for (const o of G.monsters) { if (o === this || !o.alive || o.intro > 0) continue; if ((this.subm || o.subm) && (this.y > o.y + 2.3 * o.R || o.y > this.y + 2.3 * R)) continue; /* SWIM: a deep diver passes under a swimmer */ const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 0.01, rr = 0.62 * (R + o.R); if (d < rr) { const push = (rr - d) * (o.mass / (o.mass + this.mass)) * pushK(this, o); p.x += dx / d * push; p.z += dz / d * push; if (this.dashT > 0 && o.stun <= 0 && G.t - (this._ramT || 0) > 0.8 && pvpOpen(G)) {
           this._ramT = G.t;
           if (o.dashT > 0 && this.vx * o.vx + this.vz * o.vz < 0) { // ---- P1:combat ---- two dashes meet head-on: a clash, both are thrown back and dazed
             o._ramT = G.t; const kb = CMB.clashKb + 0.5 * baseSpeed(Math.max(R, o.R)), w = o.mass / (o.mass + this.mass);
@@ -444,7 +445,7 @@ export class Monster {
     const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G)) return; if (this.subm && !(this.swim && this.swim.free)) return;
     for (const o of G.monsters) {
       if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || (o.subm && !(o.swim && o.swim.free)) /* STORY:water chapter 7's own swimmers are safe under the surface */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
-      if (this.R < (o.downed > 0 ? CMB.downSwallow : SWALLOW) * o.R) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
+      if (this.R < (o.downed > 0 ? CMB.downSwallow : SWALLOW) * o.R || latched(o, this)) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
       if (this.subm || o.subm) { if (wetReach(this, o, 0.95, 0.55)) G.swallow(this, o); continue; }
       const d = Math.hypot(o.x - this.x, o.z - this.z); if (d < 0.95 * this.R + 0.55 * o.R) G.swallow(this, o);
     }
@@ -560,8 +561,9 @@ export class Monster {
     if (this.in.bite) { this.in.bite = false; this.bite(); }
   }
   bite() {
-    const G = this.game; if (this.cd.bite > 0 || this.stun > 0 || this.intro > 0 || this.air) return; this.cd.bite = this.cdMax.bite; this.eatT = 0.6; G.sfx('bite', this.x, this.z, 0.7);
+    const G = this.game; if (this.cd.bite > 0 || this.stun > 0 || this.intro > 0 || this.air || heldBite(this)) return; this.cd.bite = this.cdMax.bite; const mel = tryBite(this); if (!mel) { this.eatT = 0.6; G.sfx('bite', this.x, this.z, 0.7); }
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); if (!this.subm && this.inWater && G.sealife && G.sealife.bitten) G.sealife.bitten(this, this.mouthPos.x + fx * 0.5 * this.R, this.mouthPos.y - 0.4 * this.R, this.mouthPos.z + fz * 0.5 * this.R, 1.5 * this.R);   /* afloat: a hunter at the surface (under water js/swim.js snap has done it) */
+    if (mel) return;   /* MELEE: a lunge at a rival: js/melee.js lands it. The snap below only finds a person (or nobody) */
     for (const o of G.monsters) {
       if (o === this || !o.alive || o.intro > 0) continue; const dx = o.x - this.x, dz = o.z - this.z, d = Math.hypot(dx, dz); if (d > 1.7 * this.R + 0.7 * o.R) continue; if ((this.subm || o.subm) && !wetReach(this, o, 1.7, 0.7)) continue;
       const dot = (dx * fx + dz * fz) / (d || 1); if (dot < 0.35) continue;

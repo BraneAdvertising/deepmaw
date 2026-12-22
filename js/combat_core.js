@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clamp, TAU } from './util.js';
 import { def, KINDS } from './kinds.js';
+import { GORE } from './bitemarks.js';
 
 export const CMB = {
   // ---- health ----
@@ -66,7 +67,7 @@ const NO_HIT = { breath: 1, shell: 1, test: 1 };
 export function fxHit(m, kind, loss, dx, dz) {
   if (NO_HIT[kind]) return; const G = m.game, fx = G.fx; if (!fx || !fx.hitStar || G.t - (m._hitFx || -9) < 0.1) return; m._hitFx = G.t;
   const c = m.chest, col = m.pal.glowHex; fx.hitStar(c.x, c.y, c.z, m.R, col, dx, dz);
-  if (loss > 0.08 && fx.ichor) fx.ichor(c.x, c.y, c.z, m.R, col, dx, dz, Math.round(clamp(4 + 50 * loss, 4, 14)));
+  if (loss > 0.08 && fx.ichor && GORE.on) fx.ichor(c.x, c.y, c.z, m.R, col, dx, dz, Math.round(clamp(4 + 50 * loss, 4, 14)));
 }
 export function fxHeal(m, gap) { const G = m.game, fx = G.fx; if (!fx || !fx.heal || G.t - (m._healFx || -9) < gap) return; m._healFx = G.t; fx.heal(m.x, m.y + m.R, m.z, m.R, m.pal.glowHex); }
 /** big-moment label (finisher, clash): at most one a second, only when the player is part of it */
@@ -111,6 +112,17 @@ function spawnChunks(G, m, mass) {
     const vy = 4.5 * sq + 0.5 + Math.random() * 2 * sq, v = (CMB.chunkThrow + 1.4 * Math.random()) * R / (vy / 12);   // lands chunkThrow..+1.4 radii away: out of the fallen monster's own reach
     ents.launch(e, c * v, vy, sn * v, 2 + Math.random() * 4); list.push(e);
   }
+}
+/** MELEE: n pieces torn off monster m at the world point (x, y, z), carrying `mass` together, size: their height in world units; (dx, dz): the way they fly. Same edible lumps as a knock-down's. Returns how many (the mass is split over them) */
+export function dropPieces(G, m, mass, x, y, z, n, size, dx, dz) {
+  const ents = G.ents, K = KINDS.mchunk; if (!ents || !K || !K.geo || !(mass > 0)) return 0; const list = worldList(G, '_chunks'); for (let i = list.length - 1; i >= 0; i--) if (!list[i].alive) list.splice(i, 1);
+  n = Math.max(1, Math.min(n, CMB.chunkMax - list.length)); if (list.length >= CMB.chunkMax) return 0; const R = m.R, s = size / K.size, sq = Math.sqrt(R), a0 = Math.atan2(dz, dx); let k = 0;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * 1.8 : 0) + (Math.random() - 0.5) * 0.7, c = Math.cos(a), sn = Math.sin(a), g = ents.groundY(x, z), e = ents.add('mchunk', x + c * 0.1 * R, Math.max(g, y - 0.4 * size), z + sn * 0.1 * R, { s: s * (n > 1 ? 0.75 + 0.5 * Math.random() : 1), yaw: Math.random() * TAU }); if (!e) break;
+    e.mass = mass / n; e.chunk = true; e.born = G.t; e.tint = m.pal.glowHex; K.batch.mesh.setColorAt(e.slot, _col.set(m.pal.glowHex)); K.batch.cdirty = true; const vy = 2.6 * sq * (0.8 + 0.5 * Math.random()) + 0.3, v = (0.9 + 0.8 * Math.random()) * R / (vy / 6);
+    ents.launch(e, c * v, vy, sn * v, 2 + Math.random() * 4); list.push(e); k++;
+  }
+  if (k && k < n) for (let i = list.length - k; i < list.length; i++) list[i].mass = mass / k; return k;
 }
 /** remove stale chunks (called about once a second) */
 export function tickChunks(G) {

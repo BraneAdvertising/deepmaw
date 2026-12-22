@@ -40,6 +40,7 @@ import { beginEntrances } from './entrance.js';   /* ENTRANCE: how each monster 
 import { atomicKill, tickMeltdowns } from './atomic_kill.js';
 import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a charged breath: much more mass, a longer knock-down */   /* STORY:atomic */
 import { swallowAnim, swallowTick } from './eatfx.js';
+import { meleeTick } from './melee.js';   /* MELEE */
 import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
@@ -579,6 +580,7 @@ export class Game {
     if (this.swim) this.swim.tick(dt);   /* SWIM: swimmers, dive input, the view under the surface */
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
+    meleeTick(this, dt);   /* MELEE: clinches: tether, tear and the exact contact, on the final poses */
     // swallow animations
     for (let i = this.swallowAnims.length - 1; i >= 0; i--) {
       if (swallowTick(this, this.swallowAnims[i], dt)) this.swallowAnims.splice(i, 1);   /* ---- EAT FX ---- */
