@@ -4,6 +4,7 @@
 //  2. BITE: a dived hero deep down bites a dived rival its own size in front of it (health falls; no lunge); a knocked-down one is swallowed.
 //  3. AI: a far bigger dived rival swallows the dived hero, too (fair both ways); chapter 7's own swimmers (not free) stay safe.
 //  4. BREATH: a rival that has eaten and grown enough does not own the Atomic Breath when fighting opens, nor before the hero does; it gets it later, with a wait before the first shot.
+//  6. START: after the entrance of a new game a floating hatchling sinks to its level without a plunge, and the lens stays above the water (the mix is not muffled).
 //  5. WIN: before the beam fires the open mouth points at the sky (over 80 degrees), the beam starts at the throat and follows the mouth's axis; afterwards the head comes down again.
 // Usage: node tools/test/wet_fight.js   (V=1 also prints the passes)
 const H = require('./h.js');
@@ -38,7 +39,8 @@ const H = require('./h.js');
       // 3b. a swimmer that is not free (chapter 7)
       await build(1); const P2 = g.player, F2 = g.monsters.find((m) => m !== P2); F2.brain = null; for (const m of g.monsters) if (m !== P2 && m !== F2) { m.brain = null; m.x += 900; } set(P2, 5); set(F2, 2); F2.x = P2.x + 1; F2.z = P2.z; F2.y = P2.y; F2.subm = true; F2.swim = F2.swim || {}; const fr = F2.swim.free; F2.swim.free = false; P2.swallowCheck(); out.ch7 = F2.alive; F2.swim.free = fr;
       // 4. the breath
-      await build(0); const P3 = g.player, A = g.monsters.find((m) => m !== P3); set(P3, 30); set(A, 40); for (const m of g.monsters) { m.x += m === P3 ? 0 : 500; } A.cnt.life = 5000; const open = MM.showdownTime(g); const at = (e) => { g.elapsed = e; A.lastVerbT = A.lastUnlockT = -1e9; A.unlockAbility('roar'); return A.lvl.roar; };
+      await build(0); { const P0 = g.player; out.start = { cam: 99, sub: 0, y0: +(P0.y / P0.R).toFixed(2), lo: 9, on: P0.swim.on }; for (let i = 0; i < 90; i++) { g.keys = {}; P0.invuln = 5; g.step(1 / 30); out.start.cam = Math.min(out.start.cam, g.camera.position.y); out.start.lo = Math.min(out.start.lo, P0.y / P0.R); if (P0.subm) out.start.sub++; } out.start.on = P0.swim.on; out.start.end = +(P0.y / P0.R).toFixed(2); }   /* the first three seconds after the entrance, a hatchling afloat */
+      const P3 = g.player, A = g.monsters.find((m) => m !== P3); set(P3, 30); set(A, 40); for (const m of g.monsters) { m.x += m === P3 ? 0 : 500; } A.cnt.life = 5000; const open = MM.showdownTime(g); const at = (e) => { g.elapsed = e; A.lastVerbT = A.lastUnlockT = -1e9; A.unlockAbility('roar'); return A.lvl.roar; };
       out.breath = { open, atOpen: at(open + 1), at119: at(open + 119), noHero: at(open + 200) }; P3.cnt.life = 5000; P3.lastVerbT = P3.lastUnlockT = -1e9; g.elapsed = open + 210; P3.unlockAbility('roar'); out.breath.hero = P3.lvl.roar; out.breath.soon = at(open + 240); out.breath.later = at(open + 275); out.breath.cd = +A.cd.roar.toFixed(1);
       const A2 = g.monsters.find((m) => m !== P3 && m !== A); set(A2, 40); A2.cnt.life = 5000; P3.lvl.roar = 0; g.elapsed = open + 421; A2.lastVerbT = A2.lastUnlockT = -1e9; A2.unlockAbility('roar'); out.breath.max = A2.lvl.roar;
       return out;
@@ -47,6 +49,7 @@ const H = require('./h.js');
       ck(r.subm[0] && r.subm[1], 'both dived', r.subm); ck(r.below, 'a rival 4 radii below is out of reach'); ck(r.over[0] && !r.over[1] && r.over[2], 'a hero afloat does not eat a rival 8 radii down', r.over);
       ck(r.bite.h1 < r.bite.h0 - 0.01 && r.bite.lunges === 0 && r.bite.sub[0], 'a bite at depth hurts the rival in front, without a lunge', r.bite); ck(!r.eat.alive && r.eat.kills > 0 && r.eat.frames > 2, 'a dived hero swallows a dived rival by swimming into it', r.eat);
       ck(r.heroEaten, 'a giant that dives after the hero can swallow it'); ck(r.ch7, "chapter 7's own swimmers stay safe under the surface");
+      ck(r.start.on && r.start.cam > 0.1 && r.start.sub === 0 && r.start.lo > r.start.end - 0.45, 'a new game: after the entrance the hatchling settles to its float level, no plunge, the lens stays over the water', r.start);
       const b = r.breath; ck(!b.atOpen && !b.at119, 'no Atomic Breath for a rival when fighting opens, nor for two minutes after', b); ck(!b.noHero && b.hero === 1 && !b.soon, 'nor before the hero has had its own for a while', b); ck(b.later === 1 && b.cd > 25, 'then it gets it, and has to build up the first shot', b); ck(b.max === 1, 'a hero who never earns it does not hold it back for ever', b);
     }
     // 5. the winner's beam, every species
