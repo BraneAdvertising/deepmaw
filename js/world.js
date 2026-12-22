@@ -3,9 +3,11 @@ import { Noise, RNG, clamp, lerp, smoothstep, TAU, skR, skU, UNIT } from './util
 import { BEND, BEND_GLSL } from './bend.js';
 import { makeDetailTexture } from './textures.js';
 import { addGrit } from './model_fx.js';
+import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
 export const SEA = 0;
+export const FAR_E = 5200;   /* OPEN SEA: half extent of the coarse map of the far floor (m) */
 export const PLAT = 4;
 
 export const MOODS = {
@@ -152,7 +154,7 @@ void main(){
   float depth = max(-th, 0.);
   // ---- DEEP SEA ---- the depth in real metres (uMpu: metres per unit); out past the shallows a sea world's floor grid (uBathy) knows the real ocean, kilometres down
   float dR = depth*uMpu;
-  if (uBathyA.z > 0.) { vec2 bv = vWorld.xz/(2.*uBathyA.x)+0.5; if (bv.x>0.&&bv.x<1.&&bv.y>0.&&bv.y<1.) dR = mix(dR, max(dR, max(-texture2D(uBathy, bv).r*uBathyA.y, 0.)*uMpu), smoothstep(15.,45.,dR)); }
+  if (uBathyA.z > 0.) { vec2 bv = vWorld.xz/(2.*uBathyA.x)+0.5; if (uBathyA.z>1.5||(bv.x>0.&&bv.x<1.&&bv.y>0.&&bv.y<1.)) dR = mix(dR, max(dR, max(-texture2D(uBathy, bv).r*uBathyA.y, 0.)*uMpu), smoothstep(15.,45.,dR)); }
   float fres = 0.03 + 0.97*pow(1.-max(dot(N,V),0.), 5.);
   vec3 R = reflect(-V, N); R.y = abs(R.y);
   vec3 sky = mix(uSkyHor, uSkyTop, pow(clamp(R.y,0.,1.), 0.45));
@@ -254,7 +256,7 @@ export class World {
   harbourW(th) { let a = Math.abs(th - this.hth) % TAU; if (a > Math.PI) a = TAU - a; return 1 - smoothstep(0.14, 0.3, a); }   // ---- CITY ---- 1 inside the harbour valley, 0 outside
   rawHeight(x, z, crIn) {                        // crIn: optional precomputed coastR(atan2(z, x)) (buildHeightsGen interpolates a table: the 3-octave noise in coastR was ~40 % of the grid cost)  ---- CITY ----
     const d = Math.hypot(x, z), th = Math.atan2(z, x), cr = crIn !== undefined ? crIn : this.coastR(th), u = cr - d;
-    if (u < 0) return -seaDepth(-u);   /* ---- DEEP SEA ---- */
+    if (u < 0) return this.far ? this.far.at(x, z, -u) : -seaDepth(-u);   /* ---- DEEP SEA ---- */
     const t = d / cr, hw = this.harbourW(th), ramp = 90 - 74 * hw;   // ---- CITY ---- shore ramp 90 m, in the harbour valley 16 m (a quay-like drop)
     let h = PLAT * smoothstep(0, ramp, u) - 0.0;
     if (u < 90) h = PLAT * smoothstep(0, ramp, u) * (0.96 + 0.04) + 0.15 * this.noise.fbm(x * 0.05, z * 0.05, 2) * smoothstep(0, 30, u);
@@ -268,6 +270,7 @@ export class World {
   }
   buildHeights() { for (const _ of this.buildHeightsGen()); }
   *buildHeightsGen() {                           // yields once per grid row so the caller can slice the 332k height evaluations
+    if (!this.def) this.far = new FarSea(this, !!this.opts.isle);   /* OPEN SEA: the floor goes on past the grid */
     const N = this.N, E = this.E, cs = this.cs; this.hg = new Float32Array(N * N);
     const NA = 16384, tab = new Float64Array(NA + 2); for (let k = 0; k <= NA + 1; k++) tab[k] = this.coastR((k / NA) * TAU - Math.PI);   // coast radius table (linear interpolation error < 1e-3 m)
     for (let j = 0; j < N; j++) {
@@ -282,15 +285,15 @@ export class World {
   heightAt(x, z) {
     const E = this.E, N = this.N, cs = this.cs;
     let fx = (x + E) / cs, fz = (z + E) / cs;
-    if (fx < 0 || fz < 0 || fx >= N - 1 || fz >= N - 1) return -SEA_DMAX;   /* ---- DEEP SEA ---- off the grid: the open sea */
+    if (fx < 0 || fz < 0 || fx >= N - 1 || fz >= N - 1) { const h = this.far ? this.far.at(x, z) : -SEA_DMAX; return this.guests ? guestTop(this.guests, x, z, h) : h; }   /* ---- DEEP SEA ---- off the grid: the open sea (js/farsea.js) */
     const i = fx | 0, j = fz | 0; fx -= i; fz -= j; const g = this.hg, k = j * N + i;
-    return (g[k] * (1 - fx) + g[k + 1] * fx) * (1 - fz) + (g[k + N] * (1 - fx) + g[k + N + 1] * fx) * fz;
+    const h = (g[k] * (1 - fx) + g[k + 1] * fx) * (1 - fz) + (g[k + N] * (1 - fx) + g[k + N + 1] * fx) * fz; return this.guests && h < -5 ? guestTop(this.guests, x, z, h) : h;
   }
   slopeAt(x, z) { const e = 2; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
   inlandDist(x, z) { return this.coastR(Math.atan2(z, x)) - Math.hypot(x, z); }
   isLand(x, z) { return this.heightAt(x, z) > 0.3; }
   /** ---- DEEP SEA ---- depth of the deepest water in this world (local units; js/swim.js: how big a monster can still hide under the surface) */
-  deepest() { if (this._deep === undefined && this.hg) { let m = 0; const g = this.hg; for (let i = 0; i < g.length; i++) if (g[i] < m) m = g[i]; this._deep = -m; } return this._deep || 0; }
+  deepest() { if (this._deep === undefined && this.hg) { let m = 0; const g = this.hg; for (let i = 0; i < g.length; i++) if (g[i] < m) m = g[i]; this._deep = Math.max(-m, this.far ? this.far.deepest() : 0); } return this._deep || 0; }
 
   // ---------- visuals ----------
   build(scene, renderer) { for (const _ of this.buildGen(scene, renderer)); }
@@ -448,6 +451,11 @@ export class World {
     // thousandths of a unit, which at the widest seas is taller than a whole inherited island — the far sheet drew over the land
     const outer = frameGeo(20000, isz * 0.49);
     this.waterFar = new THREE.Mesh(outer, this.waterMat); this.waterFar.position.y = SEA - 0.4 * (this.uBase ?? 1); this.waterFar.renderOrder = 1; group.add(this.waterFar);
+    if (this.far) {   /* OPEN SEA: the sheets go along with the camera (World.update), in steps of the fine sheet's cell so its vertices keep their places; the floor beyond the depth texture comes from a coarse map */
+      this.waterCell = isz / iseg; const FN = this.waterSeg < 200 ? 160 : 256, FE = FAR_E, fd = new Uint16Array(FN * FN); for (const _ of this.far.grid(fd, FN, FE, THREE.DataUtils.toHalfFloat)) yield;
+      const ft = (this.farTex = new THREE.DataTexture(fd, FN, FN, THREE.RedFormat, THREE.HalfFloatType)); ft.magFilter = ft.minFilter = THREE.LinearFilter; ft.wrapS = ft.wrapT = THREE.ClampToEdgeWrapping; ft.needsUpdate = true;
+      const U = this.waterMat.uniforms; U.uBathy.value = ft; U.uBathyA.value.set(FE, 1, 2); this.setSea(ft, FE, 1, 3);
+    }
   }
 
   setFog(density) { const d = density * (this.fogK ?? 1); this.scene.fog.density = d; this.waterMat.uniforms.uFogDen.value = d; this.fogFar = 2.4 / density; }   // fogFar: view depth where exp(-(d*den)^2) < 0.4 %
@@ -486,6 +494,7 @@ export class World {
     if (this.terrainShader) { const L = Math.log(1 / Math.max(0.1, skR(focusR))) / Math.log(3), a = 0.85, hat = (j) => a * Math.max(0, 1 - Math.abs(L - j)); this.terrainShader.uniforms.uDetW.value.set(hat(1), hat(2), hat(3)); }   // L = size in steps of x3 below the reference size
     this.skyMat.uniforms.uTime.value = time; this.waterMat.uniforms.uTime.value = time; this.updateWaterScale(dt, focusR);   // ---- SMALL START ---- the sea's swell / ripples / foam follow the monster's size, in steps (see updateWaterScale)
     this.sky.position.copy(camera.position);
+    if (this.waterCell && this.water) { const c = this.waterCell, wx = Math.round(camera.position.x / c) * c, wz = Math.round(camera.position.z / c) * c; this.water.position.x = this.waterFar.position.x = wx; this.water.position.z = this.waterFar.position.z = wz; }   /* OPEN SEA */
     // shadow frustum follows the focus (snapped to texel grid)
     const uu = UNIT.u, S0 = 34 * uu * Math.max(0.25, Math.min(1, focusR / (1.1 * uu))) + 13 * focusR, sh = this.sun.shadow, cam = sh.camera;
     // the shadow map's texel grid depends on S, so a frustum that follows R continuously makes every shadow edge crawl with each bite: S only changes in jumps (1.2x apart, hysteresis 1.0-1.45x of the ideal)

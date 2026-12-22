@@ -101,7 +101,7 @@ sp('tuna', 'Bluefin tuna', (m) => fishM(m, 2.2, { h: 0.27, w: 0.2, back: 0x1a2c5
     const i1 = nv(m); for (const s of [-1, 1]) m.sph(0.5, s * 0.52, -0.02, 0.18, 0x6a7a4a, { sx: 0.55, sy: 0.04, sz: 0.2, ry: s * 0.5 }, SEG2);
     anim(m, i1, (x) => [0.22 * sm(0.3, 0.8, Math.abs(x)) * Math.abs(x), 2 * PI * 0.7, FLAP]);
     const i2 = nv(m); for (const s of [-1, 1]) m.sph(0.5, s * 0.3, -0.03, -0.48, 0x6a7a4a, { sx: 0.2, sy: 0.04, sz: 0.16 }, 5); anim(m, i2, (x) => [0.03, 2 * PI * 0.7, FLAP]);
-  }, { L: 1.1, d: [1, 60], hab: 'any', n: [1, 1], spd: 0.5, w: 0.6, mass: 0.5 });
+  }, { L: 1.1, d: [1, 60], hab: 'any', n: [1, 2], spd: 0.5, w: 0.9, mass: 0.5 });
 }
 const ray = (span, back, belly, manta) => (m) => {
   const Ln = span * 0.62, i0 = nv(m); m.sph(0.5, 0, 0, 0, back, { sx: span, sy: 0.07 * span, sz: Ln }, SEG); paint(m, i0, (x, y, z) => (y < 0 ? belly : manta ? (Math.abs(x) < 0.1 * span && z > 0.1 * Ln ? 0xe8e8e8 : null) : Math.sin(x * 30 / span) * Math.sin(z * 30 / span) > 0.6 ? 0xf2f2f2 : null));
@@ -110,13 +110,21 @@ const ray = (span, back, belly, manta) => (m) => {
   if (manta) for (const s of [-1, 1]) m.sph(0.5, s * 0.09 * span, 0, 0.5 * Ln, back, { sx: 0.03 * span, sy: 0.04 * span, sz: 0.14 * span }, 5);
   for (const s of [-1, 1]) m.sph(0.012 * span, s * 0.07 * span, 0.03 * span, 0.4 * Ln, 0x101010, {}, 4);
 };
-sp('eagleray', 'Eagle ray', ray(2, 0x2a2e38, 0xf4f4f4, false), { L: 2, d: [2, 60], hab: 'any', n: [1, 3], spd: 0.4, w: 0.5, mass: 0.12 });
+sp('eagleray', 'Eagle ray', ray(2, 0x2a2e38, 0xf4f4f4, false), { L: 2, d: [2, 60], hab: 'any', n: [1, 4], spd: 0.4, w: 0.8, mass: 0.12 });
 sp('manta', 'Manta ray', ray(5.5, 0x1c2028, 0xeef0f2, true), { L: 5.5, d: [3, 120], hab: 'open', floor: 15, n: [1, 2], spd: 0.25, w: 0.4, mass: 0.1 });
 sp('dolphin', 'Dolphin', (m) => {
   fishM(m, 2.6, { h: 0.2, w: 0.2, back: 0x6a7a8c, belly: 0xe8ecf0, fin: 0x5a6a7c, tail: 'none', dors: 1.1, pect: 0.14, beat: 1.4, flex: 0.0, eye: 0.02, extra: (mm, L) => mm.cone(0.05 * L, 0.18 * L, 0, -0.03 * L, 0.5 * L, 0x6a7a8c, 5, { rx: H }) });
   const i1 = nv(m), L = 2.6; for (const s of [-1, 1]) fin(m, [0, 0, -0.36 * L], [s * 0.2 * L, 0, -0.52 * L], [s * 0.04 * L, 0, -0.5 * L], 0x5a6a7c);
   anim(m, 0, (x, y, z) => (z < 0 ? [0.12 * L * Math.pow(sm(0, -0.5 * L, z), 1.6), 2 * PI * 1.4, FLAP] : null)); void i1;
-}, { L: 2.6, d: [1, 60], hab: 'open', n: [3, 7], spd: 1.6, w: 0.5, mass: 0.35 });
+}, { L: 2.6, d: [1, 60], hab: 'open', n: [3, 7], spd: 1.6, w: 0.8, mass: 0.35 });
+sp('hammerhead', 'Hammerhead shark', (m) => fishM(m, 3, { h: 0.15, w: 0.12, back: 0x7a7468, belly: 0xf0eee6, fin: 0x6a645a, tail: 'shark', dors: 1.5, pect: 0.16, beat: 1.1, eye: 0.001, extra: (mm, L) => { mm.sph(0.5, 0, 0, 0.47 * L, 0x7a7468, { sx: 0.3 * L, sy: 0.035 * L, sz: 0.085 * L }, SEG2); for (const s of [-1, 1]) mm.sph(0.011 * L, s * 0.148 * L, 0, 0.475 * L, 0x101010, {}, 4); } }), { L: 3, d: [8, 200], hab: 'open', floor: 25, n: [4, 9], spd: 0.6, w: 0.7, mass: 0.28 });   /* schools over the slope: they mind their own business */
+sp('seal', 'Harbour seal', (m) => {
+  const L = 1.7, i0 = nv(m); m.sph(0.5, 0, 0, 0, 0x6a665e, { sx: 0.27 * L, sy: 0.25 * L, sz: 0.86 * L }, SEG); paint(m, i0, (x, y, z) => (y < -0.06 * L ? 0xb8b0a0 : Math.sin(x * 31 + z * 9) * Math.sin(z * 23 + y * 17) > 0.55 ? 0x38352f : null));
+  m.sph(0.105 * L, 0, 0.03 * L, 0.43 * L, 0x726e66, { sx: 0.95, sy: 0.9, sz: 1.15 }, SEG2); m.sph(0.05 * L, 0, 0.005 * L, 0.535 * L, 0x8a857a, {}, 5); m.sph(0.014 * L, 0, 0.022 * L, 0.582 * L, 0x101010, {}, 4); for (const s of [-1, 1]) m.sph(0.017 * L, s * 0.062 * L, 0.065 * L, 0.51 * L, 0x08080a, {}, 4);
+  for (const s of [-1, 1]) { fin(m, [s * 0.1 * L, -0.06 * L, 0.2 * L], [s * 0.11 * L, -0.07 * L, 0.08 * L], [s * 0.27 * L, -0.13 * L, 0.04 * L], 0x4a463f); fin(m, [s * 0.01 * L, 0, -0.4 * L], [s * 0.02 * L, 0, -0.44 * L], [s * 0.11 * L, 0, -0.62 * L], 0x4a463f); }
+  anim(m, 0, (x, y, z) => (z < 0.05 * L ? [0.09 * L * Math.pow(sm(0.05 * L, -0.6 * L, z), 1.6), 2 * PI * 1.2, SWAY] : null));
+}, { L: 1.7, d: [1, 45], hab: 'any', n: [1, 4], spd: 1.3, w: 0.8, mass: 0.6 });
+sp('stingray', 'Stingray', ray(1.2, 0x9a8660, 0xf2ece0, false), { L: 1.2, d: [1, 60], hab: 'bottom', n: [1, 3], spd: 0.25, w: 0.8, mass: 0.12, hover: 0.25 });
 const whaleM = (L, back, belly, o = {}) => (m) => {
   const i0 = nv(m); m.sph(0.5, 0, 0, 0, back, { sx: L * (o.w || 0.15), sy: L * (o.h || 0.14), sz: L }, LO ? 8 : 12);
   paint(m, i0, (x, y, z) => (o.pat ? o.pat(x, y, z, L) : null) ?? (y < -0.02 * L ? belly : null));

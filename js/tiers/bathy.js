@@ -51,6 +51,7 @@ export function* bathyGen(world, G) {
   // the trenches cut through the islands' flanks (a cone 40 km off would fill a trench up): only below 1.5 km, fully below 4 km, so every shelf and upper flank stays
   const tw = { w: 0, d: 0 }, a0 = 1500 * u, a1 = 4000 * u;
   for (let j = 0; j < G; j++) { const z = (-E + j * cs) * ui; for (let i = 0; i < G; i++) { trenchAt((-E + i * cs) * ui, z, T, tw); if (tw.w < 0.01) continue; const k = j * G + i, v = g[k], dv = -tw.d * u; if (dv >= v) continue; let f = (-v - a0) / (a1 - a0); f = f < 0 ? 0 : f > 1 ? 1 : f; g[k] = v + (dv - v) * tw.w * f * f * (3 - 2 * f); } if ((j & 7) === 7) yield; }
+  if (world.near) { const q = Math.ceil(7000 * u / cs) + 1, c0 = Math.round(E / cs); for (let j = Math.max(0, c0 - q); j <= Math.min(G - 1, c0 + q); j++) for (let i = Math.max(0, c0 - q); i <= Math.min(G - 1, c0 + q); i++) g[j * G + i] = world.nearMix(-E + i * cs, -E + j * cs, g[j * G + i]); yield; }   /* OPEN SEA: the home island's own waters (js/farsea.js) */
   let lo = 0; for (let k = 0; k < g.length; k++) if (g[k] < lo) lo = g[k];
   return { g, G, E, cs, deepest: -lo, n, T };
 }
@@ -73,7 +74,7 @@ export function* bathyRedo(world, B, dead) {
       let v = seaFloor(x * ui, z * ui, n) * u;
       for (const o of near) { const e = Math.hypot(x - o.cx, z - o.cz) - (o.rad || 0), c = -S - SLOPE * (e > 0 ? e : 0); if (c > v) v = c; }
       trenchAt(x * ui, z * ui, T, tw); if (tw.w >= 0.01) { const dv = -tw.d * u; if (dv < v) { let f = (-v - a0) / (a1 - a0); f = f < 0 ? 0 : f > 1 ? 1 : f; v = v + (dv - v) * tw.w * f * f * (3 - 2 * f); } }
-      g[j * G + i] = v; if (v < lo) lo = v;
+      if (world.near) v = world.nearMix(x, z, v); g[j * G + i] = v; if (v < lo) lo = v;
     }
     if ((j & 3) === 3) yield;
   }

@@ -6,6 +6,7 @@ import { TierWorld } from '../tierworld.js';
 import { ISL_MAX } from '../world.js';
 import { LAYER, killIsland } from './mini.js';
 import { LO } from '../model_fx.js';
+import { guestTop } from '../farsea.js';   /* OPEN SEA */
 import { bathyGen, bathyAt, bathyRedo } from './bathy.js';   /* ---- DEEP SEA ---- */
 
 export class IslesWorld extends TierWorld {
@@ -28,8 +29,15 @@ export class IslesWorld extends TierWorld {
   heightAt(x, z) {
     if (this.gDirty !== false) this.buildGrid();
     const G = this.gN, E = this.gE, K = this.gK; let i = ((x + E) * K) | 0, j = ((z + E) * K) | 0; if (i < 0) i = 0; else if (i >= G) i = G - 1; if (j < 0) j = 0; else if (j >= G) j = G - 1;
-    const L = this.grid[j * G + i]; let h = this.bathy ? bathyAt(this.bathy, x, z) : this.sea0;   /* ---- DEEP SEA ---- the floor between the islands (js/tiers/bathy.js) */ if (L) for (let n = 0; n < L.length; n++) { const o = L[n]; if (o.dead) continue; const t = o.h(x, z); if (t > h) h = t; }
+    const L = this.grid[j * G + i]; let h = this.bathy ? bathyAt(this.bathy, x, z) : this.sea0; if (this.near && this.bathy) h = this.nearMix(x, z, h);   /* ---- DEEP SEA ---- the floor between the islands (js/tiers/bathy.js) */ if (L) for (let n = 0; n < L.length; n++) { const o = L[n]; if (o.dead) continue; const t = o.h(x, z); if (t > h) h = t; }
     return h;
+  }
+  /** OPEN SEA: round the home island the floor is the city world's own (js/farsea.js), so nothing under a swimmer moves when the city becomes an island of this sea; it runs
+   *  into this world's floor b between 4.6 and 7 km out. The other islands stand on steep flanks there, as they do on the city's horizon (guestTop) */
+  nearMix(x, z, b) {
+    const N = this.near; if (N.isl.dead) return b; const K = N.K, mx = x / K, mz = z / K, r2 = mx * mx + mz * mz; if (r2 > 49e6) return b;
+    if (N.n !== this.isles.length) { N.n = this.isles.length; N.G = this.isles.filter((o) => !o.home && Math.hypot(o.cx, o.cz) - o.rad < 9600 * K).map((o) => ({ o, cx: o.cx / K, cz: o.cz / K, rad: o.rad / K, R: o.rad / K + 2600, get up() { return o.dead ? 0 : 1; }, h: () => -1e9 })); }
+    const h = guestTop(N.G, mx, mz, N.far.at(mx, mz)) * K; if (r2 < 21.16e6) return h; const t = (Math.sqrt(r2) - 4600) / 2400; return h + (b - h) * t * t * (3 - 2 * t);
   }
   rawHeight(x, z) { return this.heightAt(x, z); }
   slopeAt(x, z) { const e = 8 * this.unit; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
