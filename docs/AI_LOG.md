@@ -897,3 +897,9 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - 7.5 taps per second near the size limit always escapes, 6 per second at 2:1 never does: the numbers in GRAB (js/melee_grab.js) may need the owner's thumb.
   - A half healed mark is small and dark on SKRITCH and FERROX, hard to see from far.
   - No chest beat for GORMAUL after a meal.
+
+## Round 30: melee + camera + weight combined, the side view
+- Filmed through the player's own camera (not a test camera), a meal was hidden behind the hero's back in every frame. New `js/meleecam.js`: while the player bites, eats, is held or swallowed, the picture swings to the flank (bite up to 0.85 rad, meal and grab up to 1.6 rad), lower and closer, then drifts back. `camYaw` is never written, so steering and aim do not change. Reduced motion: only closer. Hook: `updateCamera` in js/game.js, before the arm test.
+- `js/weight.js`: water beads fade out before they are smaller than a pixel, wet gloss is a little rougher far away (white specks on a wet DEEPMAW at R 20).
+- Tests: tools/test/melee.js has a new check (side view); melee all PASS, weight 160 PASS (weight run before the wet-skin edit).
+- Not verified: how the swing feels in the hand, on a phone or with a gamepad.

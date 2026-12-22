@@ -42,7 +42,7 @@ import { nukeLoss, directHit } from './nuke_rules.js';   /* a direct hit of a ch
 import { swallowAnim, swallowTick } from './eatfx.js';
 import { meleeTick } from './melee.js';   /* MELEE */
 import { grabsTick } from './melee_grab.js';
-import { meleeClock } from './melee_feel.js';
+import { meleeClock } from './melee_feel.js'; import { meleeCam, meleeCamReset } from './meleecam.js';
 import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multiplier */   // ---- EAT FX ---- monster swallows: clamp, lift, shake, gulp
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
@@ -333,7 +333,7 @@ export class Game {
     else this.player = mk(guest ? 1 : 0, cfg.hero || 'deepmaw', true);
     (cfg.rivals || []).forEach((rv, i) => mk(guest && cfg.mode !== 'survival' ? 0 : i + 1, rv.pal, false, rv.diff, rv));
     this.player.spawnAng = this.spawnAngles[this.player.id]; if (this.tier > 0) this.scale.afterStart(this.monsters); // ---- SCALE ----
-    this.camYaw = this.player.yaw; this.camPitch = 0.34; this.zoom = 1; this.camSmooth = 0; this.camCur = null; this.lastTier = 0; this.hud.reset && this.hud.reset(this);
+    this.camYaw = this.player.yaw; this.camPitch = 0.34; this.zoom = 1; meleeCamReset(); this.camSmooth = 0; this.camCur = null; this.lastTier = 0; this.hud.reset && this.hud.reset(this);
     this.camPos.set(this.player.x, 6, this.player.z); this.camTarget.set(this.player.x, 2, this.player.z);
     this.milList.length = 0; this._milResp = 0;
   }
@@ -649,7 +649,8 @@ export class Game {
       desired.set(P.x + Math.sin(a) * d, Math.max(SEA + 0.9 * sk, 0.35 * R + 1.0 * sk + u * R * 1.2), P.z + Math.cos(a) * d); this.camYaw = P.yaw; this.camDist = distBase; this.camSmooth = 1.3; this.camCur = null;
     } else {
       look.set(tgt.x, tgt.y + 0.1 * R, tgt.z);
-      let pe = this.camPitch, cp = Math.cos(pe), sp = Math.sin(pe); const d = this.camDist; const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
+      const MC = meleeCam(this, P, f, tgt, this.camDist, this.camPitch, dt), my = this.camYaw + MC.off;   /* MELEE: a bite and a meal are seen from the flank (js/meleecam.js); steering keeps camYaw */
+      let pe = MC.pitch, cp = Math.cos(pe), sp = Math.sin(pe); const d = MC.d; const fx = Math.sin(my), fz = Math.cos(my); const t0x = tgt.x, t0y = tgt.y, t0z = tgt.z; if (tgt.mx) { tgt.x += tgt.mx; tgt.y += tgt.my; tgt.z += tgt.mz; look.set(tgt.x, tgt.y + 0.1 * R, tgt.z); }
       let dd = d; // arm collision for small monsters
       const armM = !P.human && !this.uwCam, camR = armM ? 0 : 45 * U;   // ---- CITY ---- BASE3 tested the camera arm against buildings only for R < 9; the new landmark towers (up to ~200 m) put the camera of an R 10..40 monster inside a tower, so the test runs up to R 45
       if (R < camR) { const N = 24, pad = 0.55 * sk + 0.2 * R; for (let i = 1; i <= N; i++) { const t = i / N, x = tgt.x - fx * cp * d * t, y = tgt.y + sp * d * t, z = tgt.z - fz * cp * d * t; if (this.city.camSolidAt(x, y, z) || this.city.camSolidAt(x - fz * pad, y, z + fx * pad) || this.city.camSolidAt(x + fz * pad, y, z - fx * pad)) { dd = Math.max(1.2 * Math.max(sk, 0.1) + 1.2 * R, d * t - pad * 2.2); break; } } }
@@ -661,6 +662,7 @@ export class Game {
       if (R < camR && IK < 0.5 && this.city.camSolidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.camSolidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
       const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.uwCam ? -1e9 : this.city.groundY(desired.x, desired.z), this.uwCam ? -1e9 : SEA /* SWIM: a diving hero's camera goes under too (js/swim.js UnderView.freeCam keeps it over the sea floor) */) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
       if (this.camSmooth > 0) { this.camSmooth = Math.max(0, this.camSmooth - dt); if (!this.camCur) this.camCur = cam.position.clone(); const kk = 1 - Math.exp(-3.5 * dt); this.camCur.lerp(desired, kk); desired.copy(this.camCur); }
+      tgt.x = t0x; tgt.y = t0y; tgt.z = t0z;
     }
     cam.position.copy(desired);
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
