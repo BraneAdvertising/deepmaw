@@ -215,7 +215,7 @@ else if ( vDmSurf > 9.9 ) {
 else if ( vDmSurf > 0.5 && vDmSurf < 2.5 ) {   /* car paint and glass: road dirt that climbs from the sills, more on some cars than on others; the glass of a wreck is gone or crazed */
   float n = dmN3( vDmOP * vec3( 1.7, 2.3, 2.9 ) + vDmLf.x * 37.0 ), d = ( 0.1 + 0.9 * vDmLf.x * vDmLf.x ) * smoothstep( 1.15, 0.2, vDmOP.y + 0.5 * n );
   if ( vDmSurf < 1.5 ) { dmDirt = clamp( d * 0.75 + ( vDmLf.y > 0.5 ? 0.25 * n : 0.0 ), 0.0, 0.85 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.16, 0.135, 0.105 ), dmDirt * 0.72 ); }
-  else if ( vDmLf.y > 0.5 && vDmLf.y < 3.5 ) { float c = dmN3( vDmOP * 7.0 + 3.0 ), w = abs( c - 0.5 ); if ( c < 0.24 + 0.14 * vDmLf.y ) { diffuseColor.rgb = vec3( 0.006 ); dmDirt = 1.0; } else { diffuseColor.rgb = mix( vec3( 0.5, 0.56, 0.58 ), diffuseColor.rgb, smoothstep( 0.0, 0.03, w ) ); dmDirt = 0.3; } } }
+  else if ( vDmLf.y > 0.5 && vDmLf.y < 3.5 ) { vec4 c = dmCell( vDmOP * 6.5 + vDmLf.x * 9.0 ), e = dmCell( vDmOP * 17.0 ); if ( c.z < 0.1 + 0.27 * vDmLf.y ) { diffuseColor.rgb = vec3( 0.007 ); dmDirt = 1.0; } else { float k = min( smoothstep( 0.0, 0.05, c.y - c.x ), 0.35 + 0.65 * smoothstep( 0.0, 0.07, e.y - e.x ) ); diffuseColor.rgb = mix( vec3( 0.42, 0.48, 0.5 ), diffuseColor.rgb * 1.3 + 0.02, k ); dmDirt = 0.35 * ( 1.0 - k ); } } }
 else if ( vDmSurf < 0.5 ) { dmG = dmGrain( vDmOP ); diffuseColor.rgb *= 1.0 + 0.62 * dmG; dmHt = dmG * 0.05; }
 else if ( vDmSurf > 7.5 ) { if ( dmTw.x < 0.5 ) discard; dmOpen = 0.45 + 0.55 * dmTw.y; dmPl = 1.0; diffuseColor.rgb *= mix( vec3( 0.62, 0.72, 0.8 ), vec3( 1.42, 1.3, 0.86 ), smoothstep( 0.15, 0.85, dmTw.y ) ); }   /* a leaf card */
 else if ( vDmSurf > 6.5 ) {   /* frond: leaflets cut into the blade's edge, a pale rib, darker between leaflets */

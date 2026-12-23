@@ -12,7 +12,7 @@ import { Traffic } from './traffic.js'; // ---- CARS ----
 import { propFx, plantDepth, windTick, warmPlantDepth } from './model_fx.js'; // ---- P1:models ----
 
 import { landLying } from './combat_world.js';   // ---- P1:combat ----
-import { StreetLife } from './streetlife.js';   // ---- CITY LIFE ----
+import { smash, wreckTick } from './wreckage.js'; import { StreetLife } from './streetlife.js';   // ---- CITY LIFE ----
 import { grabTick } from './eatfx.js';   // ---- EAT FX ---- grab -> mouth -> gulp
 const HS = 16; // hash cell size
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -168,7 +168,7 @@ export class Entities {
       if (e.ai === 'whale' || e.boat || e.swim) e.ai = e.boat ? 'boat' : (k.ai === 'whale' ? 'whale' : k.ai === 'jelly' ? 'jelly' : 'fish');
       e.di = this.dyn.length; this.dyn.push(e);
     }
-    if (e.drive && this.traffic) this.traffic.adopt(e); // ---- CARS ---- driving vehicles are simulated by traffic.js (they leave the dyn list once placed)
+    if (e.drive && this.traffic) { this.traffic.adopt(e); if (KINDS.bike === k && e.veh) this.pose(e, 1); /* CITY LIFE: the rider sits on it while it drives */ } // ---- CARS ---- driving vehicles are simulated by traffic.js (they leave the dyn list once placed)
     this.count++;
     return e;
   }
@@ -214,7 +214,7 @@ export class Entities {
     if (e.bld) { const a = e.bld.entities; const last = a.pop(); if (last !== e) { a[e.bi] = last; last.bi = e.bi; } e.bld = null; }
     e.abs = { mon, t: 0, dur, x: e.x, y: e.y, z: e.z, s: e.s, yaw: e.yaw }; e.alive = false; this.absorbing.push(e); this.count--;
   }
-  launch(e, vx, vy, vz, spin = 3, by = null) { if (!e.alive || e.abs) return; if (e.prox) { if (e.prox.fixed) return; this.unprox(e, true); } if (e.veh) this.traffic.release(e, true); /* ---- CARS ---- */ e.phys = { vx, vy, vz, spin }; e.top = null; e.lt = this.t; e.by = by; /* ---- P1:combat ---- by: the monster that threw it (its own throw cannot hurt it) */ e.stunned = 3; if (e.di < 0) { e.di = this.dyn.length; this.dyn.push(e); e.acc = 0; } }
+  launch(e, vx, vy, vz, spin = 3, by = null) { if (!e.alive || e.abs) return; if (e.prox) { if (e.prox.fixed) return; this.unprox(e, true); } if (e.veh) { this.traffic.release(e, true); if (e.pose) this.pose(e, 0); } /* ---- CARS ---- */ e.phys = { vx, vy, vz, spin }; e.top = null; e.lt = this.t; e.by = by; /* ---- P1:combat ---- by: the monster that threw it (its own throw cannot hurt it) */ e.stunned = 3; if (e.di < 0) { e.di = this.dyn.length; this.dyn.push(e); e.acc = 0; } }
   undyn(e) { if (e.di < 0) return; const last = this.dyn.pop(); if (last !== e) { this.dyn[e.di] = last; last.di = e.di; } e.di = -1; }
 
   // ---------- setup from city spawns ----------
@@ -328,7 +328,7 @@ export class Entities {
       }
       if (e.hk !== null) this.hashMove(e); this.write(e);
     }
-    this.life.update(dt, ctx); this.flush();
+    this.life.update(dt, ctx); if (ctx.game) wreckTick(ctx.game, dt); this.flush();
   }
   // ---- CITY ---- far sim LOD helper (shared with the CARS / social updaters): frame-skip mask for an entity `dmin` metres from the nearest monster. 0 = every frame
   // (within 260 + 30 R), 3 = every 4th frame (up to 3x that range), 7 = every 8th beyond. The skipped time is accumulated in e.acc, so every update* already receives
@@ -340,7 +340,7 @@ export class Entities {
   updatePhys(e, dt, ctx) {
     const p = e.phys; p.vy -= 24 * dt; e.x += p.vx * dt; e.y += p.vy * dt; e.z += p.vz * dt; e.pitch += p.spin * dt; e.roll += p.spin * 0.6 * dt; e.yaw += p.spin * 0.3 * dt;
     const g = e.fixedY !== null && e.fixedY !== undefined ? e.fixedY : this.groundY(e.x, e.z);
-    if (e.y <= g) { e.y = g; if (Math.abs(p.vy) > 6 && e.size > 0.5) { p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; this.fx.dust(e.x, e.y, e.z, Math.min(3, e.size * 0.6), 3); } else { e.phys = null; e.pitch = e.roll = 0; if (e.k.ai === 'static' && !e.area && !e.walk && !e.drive && !e.boat) { this.undyn(e); if (e.size > 0.8 && ctx.game) landLying(ctx.game, e, p.vx, p.vz); /* ---- P1:combat ---- a flung pole / tree may stay lying */ } else if (e.k.ai === 'car' || e.k.ai === 'tank') this.traffic.settle(e); /* ---- CARS ---- */ } }
+    if (e.y <= g) { e.y = g; if (Math.abs(p.vy) > 6 && e.size > 0.5) { if (e.k.cat === 'vehicle' && ctx.game) smash(ctx.game, e, 1.8, 0, 0, e.by); /* CITY LIFE */ p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; this.fx.dust(e.x, e.y, e.z, Math.min(3, e.size * 0.6), 3); } else { e.phys = null; e.pitch = e.roll = 0; if (e.k.ai === 'static' && !e.area && !e.walk && !e.drive && !e.boat) { this.undyn(e); if (e.size > 0.8 && ctx.game) landLying(ctx.game, e, p.vx, p.vz); /* ---- P1:combat ---- a flung pole / tree may stay lying */ } else if (e.k.ai === 'car' || e.k.ai === 'tank') this.traffic.settle(e); /* ---- CARS ---- */ } }
     if (e.hk !== null) this.hashMove(e); this.write(e);
   }
   threatRadius(e, m) { return e.k.ai === 'car' ? 18 + m.R * 6 : e.k.ai === 'fish' ? 6 + m.R * 3 : 10 + m.R * 6; }
