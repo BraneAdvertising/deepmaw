@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { AIR_GLSL, airUniforms, setAir } from './air_glsl.js';
+import { HEAT_GLSL, heatUniforms, heatSpots } from './heat.js';
 
 const CELLN = 128;
 /* ---------------- the baked clouds ---------------- */
@@ -203,14 +204,16 @@ const COMP = `uniform sampler2D tS; varying vec2 vUv;
 #ifdef EDGES
 uniform sampler2D tDepth; uniform vec2 uNF, uHalf, uRs;
 float linZ(float d){ float e = 1.0 - d; return uNF.x*uNF.y/(uNF.y*e + uNF.x*d); }
+${HEAT_GLSL}
 #endif
 void main(){ vec4 c = texture2D(tS, vUv);
 #ifdef EDGES
   /* where the depth jumps (the hero in front of a cloud) take the half-size texels that lie on the same side of the edge */
   ivec2 fp = ivec2(gl_FragCoord.xy); vec2 hc = gl_FragCoord.xy/uRs - 0.5; ivec2 b = ivec2(floor(hc)); vec2 f = hc - vec2(b); ivec2 mx = ivec2(uHalf) - 1; float Z = linZ(texelFetch(tDepth, fp, 0).r), ws = 0., dm = 0., best = 1e9; vec4 s = vec4(0.), sb = c;
-  if (c.a + c.r + c.g < 0.002) discard;
+  vec3 ho = uHn > 0 ? heatOf(vUv, Z) : vec3(0.); bool hot2 = abs(ho.x) + abs(ho.y) > 1e-5; if (c.a + c.r + c.g < 0.002 && !hot2) discard;
   for (int j = 0; j < 4; j++) { ivec2 o = ivec2(j & 1, j >> 1), q = clamp(b + o, ivec2(0), mx); float z = linZ(texelFetch(tDepth, ivec2((vec2(q) + 0.5)*uRs), 0).r), t = abs(z - Z)/Z; float w = (o.x == 1 ? f.x : 1. - f.x)*(o.y == 1 ? f.y : 1. - f.y)*exp(-t*t*300.) + 1e-6; vec4 v = texelFetch(tS, q, 0); s += v*w; ws += w; dm = max(dm, t); if (t < best) { best = t; sb = v; } }
   if (dm > 0.03) c = ws > 0.02 ? s/ws : sb;
+  if (hot2) { vec2 q = vUv + ho.xy; if (linZ(texture2D(tDepth, q).r) > ho.z) { c.rgb += (1. - c.a)*clamp(texture2D(tW, q).rgb - texture2D(tW, vUv).rgb, -1.5, 1.5); if (!any(isnan(c)) && !any(isinf(c))) { gl_FragColor = c; return; } } }   /* HEAT: what lies behind hot air is seen a little beside its place */
 #endif
   if (any(isnan(c)) || any(isinf(c)) || c.a + c.r + c.g < 0.002) discard; gl_FragColor = c; }`;
 const cut = (t, a, b, c, d, k, l) => { t.scissor.set(Math.floor(a * k), Math.floor(b * l), Math.ceil((c - a) * k), Math.ceil((d - b) * l)); t.scissorTest = true; }, whole = (t) => { t.scissorTest = false; t.scissor.set(0, 0, t.width, t.height); };
@@ -218,7 +221,7 @@ export class SmokePass extends Pass {
   constructor(game) {
     super(); this.G = game; this.needsSwap = false; this.failed = false; this.k = 0.5; const g = geos();
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }); this.scene = new THREE.Scene(); this.mat = volMat(true, false); this.mesh = new THREE.Mesh(g.v, this.mat); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.scene.add(this.mesh); this.scene.matrixWorldAutoUpdate = false;
-    const u = { tS: { value: this.rt.texture }, tDepth: { value: null }, uNF: this.mat.uniforms.uNF, uRs: this.mat.uniforms.uRs, uHalf: { value: new THREE.Vector2(4, 4) } }, mk = (E) => new THREE.ShaderMaterial({ vertexShader: FV, fragmentShader: COMP, defines: E ? { EDGES: 1 } : {}, uniforms: E ? u : { tS: u.tS }, ...BL, depthTest: false });
+    const u = { tS: { value: this.rt.texture }, tDepth: { value: null }, uNF: this.mat.uniforms.uNF, uRs: this.mat.uniforms.uRs, uHalf: { value: new THREE.Vector2(4, 4) }, ...heatUniforms() }, mk = (E) => new THREE.ShaderMaterial({ vertexShader: FV, fragmentShader: COMP, defines: E ? { EDGES: 1 } : {}, uniforms: E ? u : { tS: u.tS }, ...BL, depthTest: false });
     this.c1 = mk(true); this.c2 = mk(false); this.u = u; this.quad = new FullScreenQuad(this.c1); this._cc = new THREE.Color();
     /* all three programs are made here, with the targets they are used with: nothing is compiled in play */
     try { const r = game.renderer, prev = r.getRenderTarget(), sc = new THREE.Scene(); for (const m of [this.c1, this.c2]) { const q = new THREE.Mesh(this.quad._mesh.geometry, m); q.frustumCulled = false; sc.add(q); } r.setRenderTarget(this.rt); try { r.compile(this.scene, game.camera); r.compile(sc, game.camera); } finally { r.setRenderTarget(prev); } } catch (e) { /* the first frame does it */ }
@@ -231,7 +234,7 @@ export class SmokePass extends Pass {
     const b = D.bb, x0 = Math.max(0, Math.floor(b[0] * w) - 4), y0 = Math.max(0, Math.floor(b[1] * h) - 4), x1 = Math.min(w, Math.ceil(b[2] * w) + 4), y1 = Math.min(h, Math.ceil(b[3] * h) + 4); if (x1 <= x0 || y1 <= y0) return;   /* only the part of the picture that has smoke in it is touched */
     cut(rt, x0, y0, x1, y1, 1, 1); r.getClearColor(this._cc); const ca = r.getClearAlpha(); r.autoClear = false; r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(true, false, false); r.render(this.scene, cam); r.setClearColor(this._cc, ca);
     const i0 = x0 > 0 ? x0 + 2 : 0, j0 = y0 > 0 ? y0 + 2 : 0, i1 = x1 < w ? x1 - 2 : w, j1 = y1 < h ? y1 - 2 : h; if (i1 <= i0 || j1 <= j0) { r.autoClear = ac; r.setRenderTarget(read); return; }   /* a little smaller than what was cleared: its filter never reads old texels */
-    this.u.tDepth.value = write.depthTexture; this.u.uHalf.value.set(w, h); this.quad.material = this.c1; if (!this.renderToScreen) cut(read, i0, j0, i1, j1, W / w, H / h); r.setRenderTarget(this.renderToScreen ? null : read); this.quad.render(r); whole(read);
+    this.u.tDepth.value = write.depthTexture; this.u.uHalf.value.set(w, h); heatSpots(this.G, cam, this.u, b, write.texture); this.quad.material = this.c1; if (!this.renderToScreen) cut(read, i0, j0, i1, j1, W / w, H / h); r.setRenderTarget(this.renderToScreen ? null : read); this.quad.render(r); whole(read);
     if (D.fire && this.G.bloom) { this.quad.material = this.c2; cut(write, i0, j0, i1, j1, W / w, H / h); r.setRenderTarget(write); this.quad.render(r); whole(write); }   /* the bloom reads the picture before the AO: fire has to glow there too */
     r.autoClear = ac;
   }

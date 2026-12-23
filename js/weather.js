@@ -200,7 +200,7 @@ class Weather {
     const X = (w.airWx = this.look), A = L.amb, wm = Math.max(eve, f * 0.8); X.ambK = lerp(L.ambK, 0.55, wm); X.amb[0] = lerp(A[0], 0.72, wm); X.amb[1] = lerp(A[1], 0.86, wm); X.amb[2] = lerp(A[2], 1.0, wm);
     X.glow = 1 - 0.9 * eve;   /* the sun is behind the clouds: no wide glow in the wet air, only the strip under them */
     X.band.setRGB(0.92, 0.37, 0.13).multiplyScalar(set ? 0.8 * eve * (1 - 0.75 * f) * (1 - 0.45 * sm(0.75, 1, WX.dark)) : 0);
-    { const u = UNIT.u, c = u * (13 + 2.2 * r), t = this.g.elapsed; X.bank.set(0.85 * sm(0.05, 0.6, f), 1 / c, (this.wx * t * 0.35 * u) / c, (this.wz * t * 0.35 * u) / c); }
+    { const u = UNIT.u, c = u * (13 + 2.2 * r), t = this.g.elapsed; X.bank.set(0.85 * sm(0.13, 0.6, f), 1 / c, (this.wx * t * 0.35 * u) / c, (this.wz * t * 0.35 * u) / c); }
   }
   /** the mirror image of the sky (scene.environment) is taken again when the sky has changed enough; never in a flash, at most every 3 s */
   bake(now) {
@@ -278,12 +278,12 @@ const DEF = (m, on) => { if (!m) return; const has = !!(m.defines && m.defines.D
 export const weather = () => cur;
 /** the last match's weather ends: everything it changed goes back (Game.build, before anything else) */
 export function weatherOff(g) {
-  if (cur) { const c = cur; cur = null; try { c.dispose(); } catch (e) { console.error('weather', e); } if (g && g.city) { DEF(g.city.mat, false); DEF(g.city.groundMat, false); if (g.ents) DEF(g.ents.propMat, false); } }
+  if (cur) { const c = cur; cur = null; try { c.dispose(); } catch (e) { console.error('weather', e); } if (g && g.city) { DEF(g.city.mat, false); DEF(g.city.groundMat, false); } if (c.propM) { DEF(c.propM, false); c.propM.dispose(); /* its wet programs go with the match */ } }
   WX.on = false; WX.noSun = 0; WX.rain = WX.wet = WX.dark = WX.fog = WX.flash = 0; WX.wind.set(0, 0); WX.flashDir.set(0, 1, 0); WXU.value.set(0, 0, 0, 0); SURF.rain.value = 0;
 }
 /** a match with weather: made before the warm-up, so every program it needs is compiled behind the loading screen */
 export function weatherSetup(g) {
-  const mode = weatherOf(g.cfg); if (!mode) return null; cur = new Weather(g, mode); if (g.city && !LO) { DEF(g.city.mat, true); DEF(g.city.groundMat, true); if (g.ents) DEF(g.ents.propMat, true); /* wet leaves */ }
+  const mode = weatherOf(g.cfg); if (!mode) return null; cur = new Weather(g, mode); if (g.city && !LO) { DEF(g.city.mat, true); DEF(g.city.groundMat, true); if (g.ents) DEF((cur.propM = g.ents.propMat), true); /* wet leaves */ }
   cur.tick(0, true); cur.bake(true); return cur;
 }
 /** once a step, after the world's own update */
