@@ -99,15 +99,23 @@ const COLOR_VERT = `
 #ifdef USE_COLOR
   vColor *= color;
 #endif
-float dmSurf = floor( aFx.x * 0.25 + 0.01 ), dmTint = aFx.x - 4.0 * dmSurf, dmAng = 0.0, dmDent = 0.0, dmHash = 0.5;
+float dmSurf = floor( aFx.x * 0.25 + 0.01 ), dmTint = aFx.x - 4.0 * dmSurf, dmAng = 0.0, dmDent = 0.0, dmHash = 0.5, dmPose = 0.0, dmJ = 0.0, dmJy = - 9.0, dmHide = 0.0;
 vDmSurf = dmSurf; vDmRoom = 0.0;
 ` + (LO ? '' : `vDmLf = aFx.zw;
 ` + RUBBLE_VERT) + `#ifdef USE_INSTANCING_COLOR
-  { vec3 ic = instanceColor.xyz; dmDent = floor( ic.b * 0.5 + 0.001 ); ic.b -= 2.0 * dmDent; dmHash = fract( dot( ic, vec3( 61.7, 113.3, 197.9 ) ) + ( min( ic.r, ic.g ) > 0.999 ? dot( instanceMatrix[3].xz, vec2( 0.371, 0.619 ) ) : 0.0 ) ); /* red >= 2: a room-lit instance (2 + r warm lamp light, 4 + r cool tube light) */ float dmRm = floor( ic.r * 0.5 + 0.001 ); ic.r -= 2.0 * dmRm; vDmRoom = dmRm; if ( dmTint > 1.5 ) { float t = fract( dot( ic, vec3( 3.71, 5.33, 7.17 ) ) ); ic = t < 0.5 ? mix( vec3( 0.03, 0.05, 0.13 ), vec3( 0.045, 0.045, 0.055 ), t * 2.0 ) : mix( vec3( 0.045, 0.045, 0.055 ), vec3( 0.36, 0.29, 0.18 ), t * 2.0 - 1.0 ); } vColor.xyz *= mix( vec3( 1.0 ), ic, min( dmTint, 1.0 ) ); }
+  { vec3 ic = instanceColor.xyz; dmDent = floor( ic.b * 0.5 + 0.001 ); ic.b -= 2.0 * dmDent; dmPose = floor( ic.g * 0.5 + 0.001 ); ic.g -= 2.0 * dmPose; dmHash = fract( dot( ic, vec3( 61.7, 113.3, 197.9 ) ) + ( min( ic.r, ic.g ) > 0.999 ? dot( instanceMatrix[3].xz, vec2( 0.371, 0.619 ) ) : 0.0 ) ); /* red >= 2: a room-lit instance (2 + r warm lamp light, 4 + r cool tube light) */ float dmRm = floor( ic.r * 0.5 + 0.001 ); ic.r -= 2.0 * dmRm; vDmRoom = dmRm; if ( dmTint > 1.5 ) { float t = fract( dot( ic, vec3( 3.71, 5.33, 7.17 ) ) ); ic = t < 0.5 ? mix( vec3( 0.03, 0.05, 0.13 ), vec3( 0.045, 0.045, 0.055 ), t * 2.0 ) : mix( vec3( 0.045, 0.045, 0.055 ), vec3( 0.36, 0.29, 0.18 ), t * 2.0 - 1.0 ); } if ( dmTint > 2.5 ) { ic = mix( vec3( 0.42, 0.34, 0.29 ), vec3( 1.06, 1.03, 1.0 ), fract( dmHash * 5.37 ) ); }   /* skin */
+    vColor.xyz *= mix( vec3( 1.0 ), ic, min( dmTint, 1.0 ) ); }
 #endif
 #ifdef USE_INSTANCING
   if ( dmDent > 0.5 ) vDmRoom = - dmDent;
-  if ( aFx.y != 0.0 && dmSurf < 4.5 ) { float sc = max( length( instanceMatrix[0].xyz ), 0.02 ); dmAng = aFx.y * sin( ( instanceMatrix[3].x + instanceMatrix[3].z * 0.83 ) * 4.3 / sc ); }
+  if ( aFx.y != 0.0 && dmSurf < 4.5 ) { float sc = max( length( instanceMatrix[0].xyz ), 0.02 ); float ph = ( instanceMatrix[3].x + instanceMatrix[3].z * 0.83 ) * 4.3 / sc; dmAng = aFx.y * sin( ph );
+    /* CITY LIFE: people have knees and elbows, and poses (green + 2 x pose, Entities.pose): 1 films, 2 hands on the head, 3 points, 5 under an umbrella, 6 sits, 7 runs. Legs swing by 0.52, arms by 0.42; a phone is marked 0.405, an umbrella 0.415: folded away unless in use */
+    float A = abs( aFx.y ); if ( aFx.z > 0.55 && A > 0.4 && A < 0.53 && A != 0.5 ) { float sd = sign( aFx.y ), fw = sign( instanceMatrix[2].x + 0.83 * instanceMatrix[2].z + 1e-4 ), run = dmPose > 6.5 ? 1.0 : 0.0;
+      if ( A > 0.51 ) { dmJy = aFx.z * 0.56; float lift = max( 0.0, - sd * fw * cos( ph ) ); dmAng *= 1.0 + 0.75 * run; dmJ = ( 0.75 + 0.75 * run ) * lift + 0.12 * run; if ( dmPose > 5.5 && dmPose < 6.5 ) { dmAng = - 1.42; dmJ = 1.4; } }
+      else if ( A > 0.417 ) { dmJy = aFx.z * 0.787; dmJ = - 0.22 - 1.15 * run; dmAng *= 1.0 + 0.9 * run; float rt = step( 0.0, sd );
+        if ( dmPose > 0.5 && dmPose < 1.5 ) { dmAng = - 1.35; dmJ = - 0.5; dmHide = 2.0; } else if ( dmPose > 1.5 && dmPose < 2.5 ) { dmAng = - 2.35 + 0.06 * sin( ph ); dmJ = - 1.5; dmHide = 2.0; } else if ( dmPose > 2.5 && dmPose < 3.5 ) { if ( rt > 0.5 ) { dmAng = - 1.62; dmJ = 0.0; } }
+        else if ( dmPose > 4.5 && dmPose < 5.5 ) { if ( rt > 0.5 ) { dmAng = - 0.7; dmJ = - 1.3; } } else if ( dmPose > 5.5 && dmPose < 6.5 ) { dmAng = - 0.55; dmJ = - 0.75; } }
+      else { dmAng = 0.0; dmHide = A > 0.41 ? ( dmPose > 4.5 && dmPose < 5.5 ? 0.0 : 1.0 ) : ( dmPose > 0.5 && dmPose < 1.5 ? 0.0 : 1.0 ); } } }
 #endif
 ` + (LO ? '' : `if ( dmSurf < 4.5 ) vDmLf = vec2( dmHash, dmDent );
 else if ( dmSurf > 19.5 && dmSurf < 22.5 ) { float n = floor( aFx.y + 1e-4 ); vDmLf.y -= ( aFx.y - n ) * floor( fract( dmHash * 7.31 ) * n * 0.9999 ); }
@@ -118,13 +126,17 @@ else if ( dmSurf > 22.5 ) { vec3 f = instanceMatrix[0].xyz; float l = max( lengt
 `);
 const NORMAL_VERT = `
 vec3 objectNormal = vec3( normal );
-if ( dmAng != 0.0 ) { float c = cos( dmAng ), s = sin( dmAng ); objectNormal.yz = vec2( objectNormal.y * c - objectNormal.z * s, objectNormal.y * s + objectNormal.z * c ); }
+float dmJw = dmJ == 0.0 ? 0.0 : dmJ * ( 1.0 - smoothstep( dmJy - 0.03, dmJy + 0.05, position.y ) ), dmAn = dmAng + dmJw;
+if ( dmAn != 0.0 ) { float c = cos( dmAn ), s = sin( dmAn ); objectNormal.yz = vec2( objectNormal.y * c - objectNormal.z * s, objectNormal.y * s + objectNormal.z * c ); }
 #ifdef USE_TANGENT
   vec3 objectTangent = vec3( tangent.xyz );
 #endif
 `;
 const BEGIN_VERT = `
 vec3 transformed = vec3( position );
+if ( dmHide > 1.5 && position.y < dmJy ) transformed.x *= 0.3 + 0.7 * smoothstep( dmJy - 0.3, dmJy, position.y );   /* both hands meet in front (a phone) or on the head */
+if ( dmJw != 0.0 ) { float c = cos( dmJw ), s = sin( dmJw ); vec2 q = transformed.yz - vec2( dmJy, 0.0 ); transformed.yz = vec2( dmJy, 0.0 ) + vec2( q.x * c - q.y * s, q.x * s + q.y * c ); }
+if ( dmHide > 0.5 && dmHide < 1.5 ) transformed = vec3( 0.0, 1.0, 0.0 );
 if ( dmAng != 0.0 ) { float c = cos( dmAng ), s = sin( dmAng ); vec2 q = transformed.yz - aFx.zw; transformed.yz = aFx.zw + vec2( q.x * c - q.y * s, q.x * s + q.y * c ); }
 #ifdef USE_ALPHAHASH
   vPosition = vec3( position );

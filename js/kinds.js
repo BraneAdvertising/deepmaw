@@ -98,11 +98,14 @@ const personOld = ([shirt, pants, hair], i) => (m) => {
   m.box(0.42, 0.62, 0.24, 0, 1.1, 0, shirt); m.box(0.1, 0.6, 0.12, -0.27, 1.08, 0, shirt, { rz: 0.08 }); m.box(0.1, 0.6, 0.12, 0.27, 1.08, 0, shirt, { rz: -0.08 });
   m.sph(0.115, 0, 1.56, 0, skin, {}, 6); m.sph(0.12, 0, 1.6, -0.015, hair, { sy: 0.7 }, 6);
 };
-export const PERSON_TINTS = [0xd9453a, 0x3a7bd9, 0xe8c43a, 0x4bb36c, 0xeeeeee, 0xb04bd0, 0xf08a3c, 0x2fa7a0, 0xe86a9a, 0x7a8a9a, 0x8a5a3a, 0x34406a, 0xf4e4c0, 0x9ac84a, 0xc03048, 0x5ac0e8];
+export const PERSON_TINTS = [0x8a3a34, 0x4a6a8c, 0xb8963e, 0x5a7a5c, 0xdedcd4, 0x5c4a68, 0xa8643a, 0x3e6e70, 0xb8808c, 0x6a7078, 0x6e5440, 0x2c3650, 0xd8ccb0, 0x74804c, 0x702a38, 0x34363a];   /* CITY LIFE: what people really wear: washed, dark, a few bright ones */
 const PERSON_LOOKS = [
   { type: 'man', skin: 0, hair: 0 }, { type: 'woman', skin: 3, hair: 2, h: 0.95 }, { type: 'office', skin: 1, hair: 1, top: 0x5a606c, legs: 0x23262d, shoe: 0x121214 },
   { type: 'tourist', skin: 5, hair: 3, legs: 0xcdb891, h: 0.98, bag: 0x7a4a2a }, { type: 'worker', skin: 2, hair: 5, legs: 0x34455e, h: 1.02, shoe: 0x5a4022 }, { type: 'child', skin: 0, hair: 2, h: 0.74, shoe: 0xf2f2f2 }];
 PERSON_STYLES.forEach((st, i) => def('person' + i, 'life', (m) => person(m, PERSON_LOOKS[i], LO), { ai: 'walker', speed: 1.5, name: 'Civilian', group: 'person', build0: personOld(st, i), tint: PERSON_TINTS }));
+/* CITY LIFE: six more people for the busy pavements (js/streetlife.js): coat, hoodie, trouser suit, cap, headscarf, runner */
+const PERSON_MORE = [{ type: 'man', skin: 1, hair: 0, coat: 1, scarf: 0x7a3a30, shoe: 0x1a1614, legs: 0x22242a }, { type: 'man', skin: 2, hair: 1, hood: 1, legs: 0x2f3b50, shoe: 0xe4e2dc, umb: 0x7a2a28 }, { type: 'office', skin: 0, hair: 2, long: 1, h: 0.95, top: 0x7a7d84, legs: 0x2a2c33, purse: 0x5a2f22, tie: 0xe8e4da, umb: 0x2a4a5a }, { type: 'man', skin: 1, hair: 4, cap: 0x3a4048, peak: 1, legs: 0x5c5040, h: 0.98 }, { type: 'man', skin: 0, hair: 3, long: 1, h: 0.93, coat: 1, purse: 0x2a2420, legs: 0x2c2c30, umb: 0xa88a3a }, { type: 'man', skin: 2, hair: 5, cap: 0x8a3f2c, bag: 0x3a4a3a, h: 1.03, legs: 0x3a3f48 }];
+if (!LO) PERSON_MORE.forEach((L, i) => def('personB' + i, 'life', (m) => person(m, L, false), { ai: 'walker', speed: 1.5, name: 'Civilian', group: 'person', build0: personOld(PERSON_STYLES[i], i), tint: PERSON_TINTS, buildFar: (m) => person(m, L, true), farPx: 46 }));
 /* STORY people: the instanced stand-ins of the rigged figures in js/npc.js (the rig is drawn, the instance is hidden; eating, crushing and the hash work as for any person) */
 for (const [nm, label, top, legs, shoe] of [['cop', 'Police Officer', 0x2b3a5c, 0x1b2131, 0x0e0e10], ['doctor', 'Doctor', 0xf3f3ef, 0x2f3b4b, 0x2a2a2a], ['nurse', 'Nurse', 0x4fb0a6, 0x4fb0a6, 0xf2f2f2], ['medic', 'Paramedic', 0x2b4a7a, 0x1e2a3c, 0x111111], ['trooper', 'Soldier', 0x58663c, 0x4c5833, 0x2a2418]])
   def(nm, 'life', (m) => person(m, { type: 'office', skin: 1, hair: 0, top, fixedTop: top, legs, shoe }, LO), { ai: 'static', speed: 1.5, name: label, group: 'person', story: true });

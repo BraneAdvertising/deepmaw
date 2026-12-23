@@ -116,7 +116,7 @@ export function buildSuper(C, g, rng) {
   const L = g.horiz ? g.ix1 - g.ix0 : g.iz1 - g.iz0, D = g.horiz ? g.iz1 - g.iz0 : g.ix1 - g.ix0, hu = L / 2, hv = D / 2;
   if (g.kind === 'lakepark') {
     C.gquad(g.ix0, g.iz0, g.ix1, g.iz1, Y0 - 0.01, 0x53703a);
-    const lx = g.mx + rng.range(-10, 10), lz = g.mz + rng.range(-10, 10), rx = rng.range(34, 44), rz = rng.range(22, 30);
+    const lx = g.mx + rng.range(-10, 10), lz = g.mz + rng.range(-10, 10), rx = rng.range(34, 44), rz = rng.range(22, 30); g.lake = [lx, lz, rx, rz];
     f.quad(C, -3, -hv, 3, hv, Y0, 0xbfb59a); f.quad(C, -hu, -3, hu, 3, Y0, 0xbfb59a);
     C.gell(lx, lz, rx + 3, rz + 3, Y0 + 0.03, 0xd8c88e, 28); C.gell(lx, lz, rx, rz, Y0 + 0.06, 0x2c7fb0, 28); C.gell(lx - rx * 0.2, lz - rz * 0.2, rx * 0.55, rz * 0.5, Y0 + 0.09, 0x3a90c0, 20);
     const inLake = (x, z, m = 0) => ((x - lx) / (rx + 3 + m)) ** 2 + ((z - lz) / (rz + 3 + m)) ** 2 < 1, onPath = (x, z) => Math.abs(x - g.mx) < 4.5 || Math.abs(z - g.mz) < 4.5;

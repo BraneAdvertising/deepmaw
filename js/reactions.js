@@ -9,6 +9,7 @@
 // Per-entity state lives in one lazily created object (e.rx / e.mr); the hot paths allocate nothing.
 import * as THREE from 'three';
 import { CROWD, awareness, fear, milAggro, rNotice, rPanic, ringR, rBack, MIL_ON, FLEE_ON } from './social.js';
+import { WX } from './wx.js';
 import { clamp, damp, dampAngle, angDiff, skR, REF_R } from './util.js';
 import { PLAT } from './world.js';
 import { pvpOpen, EAT_MAX } from './monster.js';
@@ -105,13 +106,18 @@ const sfx = (m, name, x, z, v) => { const G = m && m.game; if (G && G.sfx) G.sfx
 // ------------------------------------------------------------------
 // the old everyday behaviour (walk the sidewalk loop / wander an area), used whenever nobody is reacting
 function calm(E, e, dt) {
-  const w = e.walk, a = e.area, sp = e.spd, t = E.t, rx = e.rx;
+  const w = e.walk, a = e.area, sp = e.spd, t = E.t, rx = e.rx; const rainy = WX.rain > 0.15 && !e.indoor && !e.stand && hz(e.id, 21) < 0.62; if (rainy ? e.pose !== 5 : e.pose && !e.stand) E.pose(e, rainy ? 5 : 0);   /* CITY LIFE: umbrellas up */
+  if (e.stand) {   /* CITY LIFE: sits, waits or talks where it was put; walks back there after a fright */
+    const q = e.stand, dx = q.x - e.x, dz = q.z - e.z, d = Math.hypot(dx, dz);
+    if (d > 0.12) { if (e.pose) E.pose(e, 0); const st = Math.min(d, sp * dt); e.x += dx / d * st; e.z += dz / d * st; e.yaw = dampAngle(e.yaw, Math.atan2(dx, dz), 8, dt); e.oy = 0; e.y = E.groundY(e.x, e.z); return; }
+    if (q.y === undefined) q.y = e.y; e.y = q.y; E.pose(e, q.sit ? 6 : hz(e.id, 22) < 0.14 ? 1 : 0); e.oy = q.oy; e.yaw = dampAngle(e.yaw, q.yaw + 0.22 * Math.sin(t * 0.5 + e.phase) * Math.sin(t * 0.23 + e.phase * 2), 4, dt); e.pitch = q.sit ? 0 : 0.03 * Math.sin(t * 0.8 + e.phase); e.roll = 0; return;
+  }
   if (rx && rx.hd) unhide(e, rx);
   if (rx && rx.xw) { e.yaw = dampAngle(e.yaw, crossing(E, e, rx, 2.2, dt), 10, dt); e.oy = bob(t, e.phase, 7, 0.04); e.pitch = damp(e.pitch, 0, 6, dt); return; }
   if (w && rx && rx.of) { rx.of = Math.abs(rx.of) < 0.03 ? 0 : damp(rx.of, 0, 1.2, dt); w.s += w.dir * sp * dt; const ty = onLoop(E, e, w, rx.of); e.yaw = dampAngle(e.yaw, ty, 14, dt); e.oy = bob(t, e.phase, 7, 0.04); e.pitch = damp(e.pitch, 0, 6, dt); e.roll = damp(e.roll, 0, 6, dt); return; }
   if (w) {
-    if (Math.random() < dt * 0.02) w.dir = -w.dir;
-    w.s += w.dir * sp * dt; const p = E.city.loopPos(w.b, w.s, w.edge); e.x = p.x; e.z = p.z; const ty = p.yaw + (w.dir < 0 ? Math.PI : 0); e.yaw = rx ? dampAngle(e.yaw, ty, 14, dt) : ty; e.y = PLAT + 0.2;
+    if (!w.g && Math.random() < dt * 0.02) w.dir = -w.dir;
+    w.s += w.dir * sp * dt; const p = E.city.loopPos(w.b, w.s, w.edge), L2 = 2 * w.edge, u = ((w.s % L2) + L2) % L2, k = Math.min(1, u, L2 - u), of = (w.lat || 0) * k; e.x = p.x + Math.cos(p.yaw) * of; e.z = p.z - Math.sin(p.yaw) * of;   /* CITY LIFE: not all on one line */ const ty = p.yaw + (w.dir < 0 ? Math.PI : 0); e.yaw = rx ? dampAngle(e.yaw, ty, 14, dt) : ty; e.y = PLAT + 0.2;
   } else if (a) {
     if (e.tx === undefined || Math.hypot(e.tx - e.x, e.tz - e.z) < 0.6 || Math.random() < dt * 0.05) { if (Math.random() < 0.55) { e.tx = e.x; e.tz = e.z; e.idle = 1 + Math.random() * 3; } else { e.tx = a.x + (Math.random() * 2 - 1) * a.hx; e.tz = a.z + (Math.random() * 2 - 1) * a.hz; if (wet(E, e, e.tx, e.tz)) { e.tx = e.x; e.tz = e.z; e.idle = 1 + Math.random() * 2; } } }
     if (e.idle > 0) e.idle -= dt;
@@ -230,6 +236,7 @@ export function walker(E, e, dt, ctx) {
   if (rx.m && !rx.m.alive) rx.m = null; rx.s = s; if (rx.hd && s !== 3) unhide(e, rx);
   if (s === 0) return calm(E, e, dt);
   const m = rx.m, hasM = !!m;
+  { let p = 0; if (s === 3) p = rx.trip > 0 || rx.hd ? 0 : rx.go > 0 ? (rx.h > 0.55 ? 2 : 0) : rx.lk > 0 && rx.h > 0.6 ? 3 : rx.h < 0.12 ? 2 : 7; else if (s === 1) p = rx.ph ? 1 : rx.h > 0.8 ? 3 : rx.h < 0.16 ? 2 : 0; else if (s === 2) p = rx.ph ? 1 : 0; if (s === 3 || e.stand) e.oy = Math.max(0, e.oy); E.pose(e, p); }   /* CITY LIFE: run, film, point, hands on the head */
   if (s === 3) { // ---- flee: speed grows with panic; crowds spread out; a few trip ----
     if (rx.trip > 0) { rx.trip -= dt; e.pitch = damp(e.pitch, 1.35, 14, dt); e.oy = 0.03; if (rx.trip <= 0) { e.pitch = 0.2; rx.hp = null; rx.hby = 0; const D = S.down, i = D.indexOf(e); if (i >= 0) D.splice(i, 1); } return; }
     const sx = hasM ? m.x : e.x, sz = hasM ? m.z : e.z;

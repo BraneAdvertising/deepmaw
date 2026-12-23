@@ -7,6 +7,8 @@ import { makeAtlas, makeDetailTexture } from './textures.js';
 import { LO, addGrit } from './model_fx.js';   // ---- GFX ---- low detail tier: no ground bump
 import { facadeFx, streetFx } from './surfaces.js';   // ---- SURFACES ---- glass, rooms behind it, puddles
 import './kindsCity.js';   // ---- CITY ---- registers the extra edible kinds before initKinds()
+import './kindsStreet.js';   // ---- CITY LIFE ----
+import { dressStreets } from './streetlife.js';
 import { planCity, buildSuper, buildLandmark, buildHarbour, buildFactory, planExtras } from './cityPlan.js';
 
 export const PITCH = 80, ROAD = 14, SIDE = 3, HALF = (PITCH - ROAD) / 2; // block half-extent 33
@@ -87,6 +89,7 @@ export class City {
     this.finishGround(); yield;
     this.scatterOutside(); yield;
     planExtras(this); yield;   // ---- CITY ----
+    dressStreets(this); yield;   // ---- CITY LIFE ----
     this.starterShore(); yield;   // ---- SMALL START ----
     this.clearFootprints();   // ---- HOUSE ----
     this.computeTotals();
@@ -284,7 +287,7 @@ export class City {
     const fa = z ? (sg > 0 ? h.z1 : h.z0) : (sg > 0 ? h.x1 : h.x0), la = z ? (sg > 0 ? lot.z + lot.d : lot.z) : (sg > 0 ? lot.x + lot.w : lot.x);   // front wall / lot edge on the front axis
     const ba = z ? (sg > 0 ? h.z0 : h.z1) : (sg > 0 ? h.x0 : h.x1), bl = z ? (sg > 0 ? lot.z : lot.z + lot.d) : (sg > 0 ? lot.x : lot.x + lot.w);   // back wall / back edge of the lot
     const mid = z ? (h.x0 + h.x1) / 2 : (h.z0 + h.z1) / 2, half = z ? (h.x1 - h.x0) / 2 : (h.z1 - h.z0) / 2, side = r.sign();
-    const strip = (c, w, a0, a1, yy, col) => { const lo = Math.min(a0, a1), hi = Math.max(a0, a1); if (hi - lo < 0.2) return; if (z) this.gquad(c - w / 2, lo, c + w / 2, hi, yy, col); else this.gquad(lo, c - w / 2, hi, c + w / 2, yy, col); };
+    const strip = (c, w, a0, a1, yy, col) => { const lo = Math.min(a0, a1), hi = Math.max(a0, a1); if (hi - lo < 0.2) return; (blk.paved || (blk.paved = [])).push(z ? [c - w / 2, lo, c + w / 2, hi] : [lo, c - w / 2, hi, c + w / 2]); if (z) this.gquad(c - w / 2, lo, c + w / 2, hi, yy, col); else this.gquad(lo, c - w / 2, hi, c + w / 2, yy, col); };
     strip(mid + side * Math.max(0, half - 2.2), 3, fa, la, y + 0.01, 0x8d8b86);   // driveway
     strip(mid - side * 0.4, 1.3, fa, la, y + 0.01, 0xc4bfb0);                       // front walk
     const gap = Math.abs(ba - bl);
@@ -470,7 +473,7 @@ export class City {
     const near = [], hit = (x, z, r) => { for (const b of this.nearBuildings(x, z, r + 0.5, near)) if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) return b; return null; };
     let moved = 0, dropped = 0; const keep = [];
     for (const s of this.spawns) {
-      const K = KINDS[s.k]; if (s.bld || s.swim || s.walk || !K || !K.dims || s.y > PLAT + 1.5) { keep.push(s); continue; }
+      const K = KINDS[s.k]; if (s.bld || s.swim || s.walk || s.stand || !K || !K.dims || s.y > PLAT + 1.5) { keep.push(s); continue; }
       const r = 0.5 * (K.cat === 'nature' ? Math.max(K.dims[0], K.dims[2]) : Math.min(K.dims[0], K.dims[2])) * (s.s || 1) + 0.15; let b = r < 4 ? hit(s.x, s.z, r) : null; if (!b) { keep.push(s); continue; }   /* trees and bushes keep their whole crown clear; a car, a bin or a person its width */
       const bcx = Math.round(s.x / PITCH) * PITCH, bcz = Math.round(s.z / PITCH) * PITCH, lim = HALF - 2 - r; let best = null, bd = 8 + 2 * r;
       for (let pass = 0; pass < 2 && !best; pass++) for (const [nx, nz] of [[b.x0 - r - 0.1, s.z], [b.x1 + r + 0.1, s.z], [s.x, b.z0 - r - 0.1], [s.x, b.z1 + r + 0.1]]) {
