@@ -133,10 +133,25 @@ export function bodyOf(c) {
   return U;
 }
 export function bodyFree(c) { const U = c.BD; if (!U) return; U.mesh.geometry.dispose(); U.mat.dispose(); U.depth.dispose(); if (U.pm) for (const k in U.pm) U.pm[k].dispose(); }
+/* the shadow pass makes one program per number of morph targets (with or without their normals) and per kind of skin (map, side, alpha test): every kind the forms
+ * have, on tiny stand-ins whose materials are never let go, so that a loss makes none in play. They are hidden from the main pass: the first one, always visible,
+ * turns the others on when the shadow pass reaches it (the list of the main pass is made before that) */
+let SW = null; const SIG = ['0n', '1n', '2n', '3n', '4n', '5n', '20n', '1', '4', '5', '11'];
+function shadowWarm(c) {
+  const z = (q) => new THREE.BufferAttribute(new Float32Array(3 * q), q), geo = (n, nor) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', z(3)); g.setAttribute('normal', z(3)); g.setAttribute('uv', z(2)); g.setAttribute('skinWeight', z(4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4)); if (n) { g.morphAttributes.position = Array.from({ length: n }, () => z(3)); if (nor) g.morphAttributes.normal = Array.from({ length: n }, () => z(3)); g.morphTargetsRelative = true; } g.boundingSphere = new THREE.Sphere(new V3(), 1); return g; };
+  if (!SW) { SW = { g: new THREE.Group(), seen: new Set(), kinds: new Map(), sk: new THREE.Skeleton([new THREE.Bone()]), tex: new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1) }; SW.tex.needsUpdate = true;
+    const t = new THREE.Mesh(geo(0, false), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); t.castShadow = true; t.frustumCulled = false; t.onBeforeShadow = () => { for (const k of SW.kinds.values()) k.vis.visible = true; }; SW.g.add(t); }
+  const kinds = new Set(), want = SIG.slice();
+  c.scene.traverse((o) => { if (!o.isSkinnedMesh || o.userData.bdOwn || !o.castShadow) return; const a = o.geometry.morphAttributes, m = o.material; want.push((a.position ? a.position.length : 0) + (a.normal || !a.position ? 'n' : ''));
+    const s = [m.map ? 1 : 0, m.side, m.shadowSide, m.alphaTest > 0 ? m.alphaTest : 0].join(); kinds.add(s); if (SW.kinds.has(s)) return; const v = () => ({ value: 0 }), v4 = (n) => ({ value: Array.from({ length: n }, () => new V4()) });
+    SW.kinds.set(s, { vis: new THREE.MeshBasicMaterial({ map: m.map ? SW.tex : null, side: m.side, shadowSide: m.shadowSide, alphaTest: m.alphaTest }), dep: depthMat({ skin: { uBdOn: v(), uBdN: v(), uBdL: v4(NP), uBdH: v4(NW), uBdD: v4(NW) } }) }); });
+  for (const s of kinds) for (const k of want) { if (SW.seen.has(s + '|' + k)) continue; SW.seen.add(s + '|' + k); const K = SW.kinds.get(s), o = new THREE.SkinnedMesh(geo(parseInt(k, 10), k.endsWith('n')), K.vis); o.customDepthMaterial = K.dep; o.castShadow = true; o.frustumCulled = false; o.userData.bdOwn = true; o.bind(SW.sk, new M4()); SW.g.add(o); }
+  for (const k of SW.kinds.values()) k.vis.visible = false; c.scene.add(SW.g);
+}
 /** behind the loader: show everything once, so that the programs (inside, torn pieces, shadow) exist. Returns the undo */
 export function bodyWarm(c) {
-  const U = bodyOf(c), L = []; U.mesh.visible = true; c.scene.traverse((o) => { if (o.isSkinnedMesh && !o.userData.bdOwn && o.castShadow) { o.customDepthMaterial = U.depth; L.push(o); } }); const g = new THREE.Group(), t = new THREE.BufferGeometry(), z = (n) => new THREE.BufferAttribute(new Float32Array(3 * n), n); t.setAttribute('position', z(3)); t.setAttribute('normal', z(3)); t.setAttribute('uv', z(2)); t.setAttribute('aB', z(3)); t.setAttribute('aM', z(4));
-  for (const m of [propMat(c, 'skin'), propMat(c, 'hard'), U.mat]) { const o = new THREE.Mesh(t, m); o.frustumCulled = false; o.castShadow = true; o.receiveShadow = m === U.mat; g.add(o); } c.scene.add(g); return () => { U.mesh.visible = false; for (const o of L) o.customDepthMaterial = undefined; c.scene.remove(g); t.dispose(); };
+  const U = bodyOf(c); U.mesh.visible = true; shadowWarm(c); const g = new THREE.Group(), t = new THREE.BufferGeometry(), z = (n) => new THREE.BufferAttribute(new Float32Array(3 * n), n); t.setAttribute('position', z(3)); t.setAttribute('normal', z(3)); t.setAttribute('uv', z(2)); t.setAttribute('aB', z(3)); t.setAttribute('aM', z(4));
+  for (const m of [propMat(c, 'skin'), propMat(c, 'hard'), U.mat]) { const o = new THREE.Mesh(t, m); o.frustumCulled = false; o.castShadow = true; o.receiveShadow = m === U.mat; g.add(o); } c.scene.add(g); return () => { U.mesh.visible = false; c.scene.remove(g); t.dispose(); if (SW && SW.g.parent) SW.g.parent.remove(SW.g); };
 }
 
 // ------------------------------------------------------------------------------------------------ bowls
