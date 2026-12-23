@@ -1,6 +1,7 @@
 import { setGore } from './bitemarks.js';
 import { setMeter } from './framemeter.js';
 import { Game, QUALITY } from './game.js';
+import { openBench } from './bench.js';   /* the performance test */
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
 import * as DEV from './device.js'; // namespace import: device.js is owned by the PERF agent, every call is guarded
@@ -173,7 +174,10 @@ for (const id of ['m-hap', 'p-hap']) { const el = $(id); if (!el) continue; cons
 $('e-next').addEventListener('click', () => { const cfg = game.nextCfg; if (!cfg) return; $('end').classList.add('hidden'); startGame(Object.assign({}, cfg)); });   /* STORY: next chapter */
 $('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = Object.assign({}, game.cfg); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-menu').addEventListener('click', () => { audio.stopMusic(); toMenu(); });
+/* the performance test (js/bench.js): Settings, or ?bench=1 */
+const bench = () => openBench(game, { q: settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });
+$('m-bench').addEventListener('click', bench);
 document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('help').classList.contains('hidden')) $('help').classList.add('hidden'); });
 $('c').addEventListener('click', () => { if (game.state === 'play' && !game.paused && !game.mouse.locked && !game.lockFail) game.requestLock(); });
 
-toMenu();
+toMenu().then(() => { if (params.get('bench') && !busy) bench(); });
