@@ -10,6 +10,7 @@ import { Noise } from '../util.js';
 import { IslesWorld } from './isles_world.js';
 import { miniMats, islandDataGen, islandMeshGen, placeIsland, grabIsland, grabTown, wildData, landData, landUV, cloneIsle, matsOf } from './mini.js';
 import { K1, aboveSea, SEA_MOOD } from './t1_isles.js';
+import { lateTick, STORM_KIND, stormDrift, hideStorm } from './late_play.js';
 
 export const KS = 1.4 / 30;
 const unitOf = (n) => K1 * Math.pow(KS, n - 1), RV = 2400, PLATE = 3.2, DUST = 0.45;
@@ -28,6 +29,7 @@ for (const n of [2, 3]) {
     m.ico(0.5, 0, -0.03, 0, 0x6f7a55, { sy: 0.2 });
     for (const [x, z, r, h, c] of [[0, 0, 0.27, 0.42, 0x7a7468], [0.2, 0.13, 0.2, 0.3, 0x6a655c], [-0.21, 0.08, 0.22, 0.34, 0x8a8478], [0.05, -0.22, 0.2, 0.28, 0x6a655c], [-0.15, -0.2, 0.16, 0.22, 0x7a7468], [0.31, -0.1, 0.14, 0.18, 0x8a8478]]) { m.cone(r, h, x, h / 2, z, c, 6); if (h > 0.25) m.cone(r * 0.46, h * 0.44, x, h * 0.8, z, 0xf2f5f8, 6); }
   }, { tier: n, name: 'Mountains', size: 1, massMul: 4, passable: true, pxCap: 3 });
+  def(T(n, 'cyclone'), 'energy', (m) => { m.cyl(4, 5, 0.4, 0, 0.2, 0, 0xffffff, 12); }, { tier: n, name: 'Cyclone', ai: 'drift', speed: 1, passable: true, ...STORM_KIND });   // never drawn itself: the cloud deck winds up round it (late_play.js)
   if (n === 3) def(T(n, 'metro'), 'structure', (m) => {
     m.cyl(0.46, 0.5, 0.03, 0, 0.0, 0, 0x8c8a82, 12); m.cyl(0.24, 0.27, 0.03, 0.05, 0.02, -0.03, 0xa8a69c, 10);
     for (const [x, z, w, h] of [[0.04, -0.02, 0.07, 0.13], [-0.03, 0.06, 0.06, 0.1], [0.12, 0.04, 0.06, 0.09], [0.0, -0.12, 0.05, 0.08], [-0.1, -0.04, 0.06, 0.07], [0.1, -0.1, 0.05, 0.11], [0.22, 0.18, 0.05, 0.05], [-0.24, 0.16, 0.05, 0.05], [-0.2, -0.24, 0.05, 0.05], [0.28, -0.2, 0.04, 0.05]]) m.box(w, h, w, x, h / 2 + 0.03, z, h > 0.085 ? 0xcfd6dc : 0xb9b6aa);
@@ -77,7 +79,7 @@ function seaTier(n, F) {
         }
         const seen = new Set();
         for (const key in KINDS) {
-          const k0 = KINDS[key]; if (k0.tier !== n - 1 || !k0.batch || seen.has(k0)) continue; seen.add(k0); const tk = mirrorKey(k0, n); if (!tk) continue;
+          const k0 = KINDS[key]; if (k0.tier !== n - 1 || !k0.batch || seen.has(k0)) continue; seen.add(k0); const tk = mirrorKey(k0, n); if (!tk || tk.endsWith('cyclone')) continue;
           for (const e of k0.batch.list) {
             if (!e.alive || e.abs || e.prox || e.size * KS < 0.02) continue;
             const d = e.dr, dr = d ? { ...d, home: d.home ? { x: d.home.x * KS, z: d.home.z * KS } : undefined, rad: (d.rad ?? 60) * KS, spd: (d.spd ?? e.spd ?? 0) * KS, bob: (d.bob || 0) * KS, depth: (d.depth ?? 1) * KS } : undefined;
@@ -197,11 +199,12 @@ function seaTier(n, F) {
         }
         w.nFeat = nf;
       }
+      for (const [s, d] of [[9, 80], [13, 170], [20, 280]]) { const a = rng.range(0, TAU), x = Math.cos(a) * d, z = Math.sin(a) * d; ctx.add(T(n, 'cyclone'), x, z, { s: s / STORM_KIND.size, y: 0, yaw: 0, drift: stormDrift(x, z), init: hideStorm }); }
       yield* w.buildBathy(mob); w.finishIsles(); w.nLand = li;   /* ---- DEEP SEA ---- */ w.nTown = w.towns.length; w.nSeaCity = ci; w.nSmall = wi;
     },
     /** islands eaten whole take what stands on them along (credited to the world %, not to the eater a second time) */
     tierTick(game, dt, pack) {
-      const w = pack.world; w.mons = game.monsters; if (w.deck && !w.deck.spray && game.waterfx && game.waterfx.sp && game.waterfx.sp.mat) w.deck.spray = game.waterfx.sp.mat.uniforms;
+      const w = pack.world; w.mons = game.monsters; lateTick(game, dt, pack); if (w.deck && !w.deck.spray && game.waterfx && game.waterfx.sp && game.waterfx.sp.mat) w.deck.spray = game.waterfx.sp.mat.uniforms;
       while (w.pendingKill && w.pendingKill.length) {
         const isl = w.pendingKill.pop();
         for (const t of isl.kids || []) { const e = t.e; t.dead = true; t.e = null; if (e && e.alive && !e.abs) { e.prox = null; game.eatenMass += e.mass; game.ents.remove(e); } }

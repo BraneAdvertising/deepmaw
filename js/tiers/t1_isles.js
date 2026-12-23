@@ -9,6 +9,8 @@ import { def, KINDS, scatterByMass, defaultBudget, TAU, RNG } from './kit.js';
 import { Noise } from '../util.js';
 import { IslesWorld } from './isles_world.js';
 import { FAR_E, MOODS } from '../world.js';
+import { lateTick } from './late_play.js';
+import './spaceplace.js';   /* DRIFT.hostile */
 import { miniMats, islandDataGen, islandMeshGen, placeIsland, homeIsland, retainCity, eatBuilding, eatHomeBuilding, grabBuilding, grabHomeBuilding, grabIsland, wildData, addBoxLod } from './mini.js';
 
 export const K1 = 1.4 / 120;
@@ -29,6 +31,11 @@ def('t1_rock', 'nature', aboveSea((m) => { m.ico(0.42, 0, 0.1, 0, ROCK, { sy: 1.
 // the city's own ships and sea life, at the scale of this world
 const mini = (id, src, label, o = {}) => def(id, KINDS[src] ? KINDS[src].cat : 'vehicle', (m) => { KINDS[src].build(m); for (let i = 0; i < m.p.length; i++) m.p[i] *= K1; }, { tier: 1, name: label, ai: 'drift', speed: 0.2, tint: KINDS[src] && KINDS[src].tint, ...o });
 mini('t1_sail', 'sailboat', 'Sailboat'); mini('t1_fish', 'fishboat', 'Fishing boat'); mini('t1_cargo', 'cargoship', 'Cargo ship'); mini('t1_tanker', 'tanker', 'Tanker'); mini('t1_whale', 'whale', 'Whale', { massMul: 1.2 });
+
+// the navy: hull with a raked bow, a stepped island, masts, guns / a flight deck with parked jets. 155 m and 330 m long (K1 = units per metre), front = +z
+const hull = (m, L, B, H, col, flare = 1) => { const st = [[-0.5, 0.86, 1], [-0.2, 1, 1], [0.2, 0.96, 1.02], [0.38, 0.6, 1.1], [0.5, 0.04, 1.25]]; for (let i = 0; i + 1 < st.length; i++) { const [z0, w0, h0] = st[i], [z1, w1, h1] = st[i + 1], a = w0 * B / 2, b = w1 * B / 2, za = z0 * L, zb = z1 * L, k = 0.72; for (const s of [-1, 1]) { const A = [s * a * k, 0, za], C = [s * b * k, 0, zb], D = [s * b * flare, H * h1, zb], E = [s * a * flare, H * h0, za]; if (s > 0) m.quad(A, E, D, C, col); else m.quad(A, C, D, E, col); } m.quad([-a * flare, H * h0, za], [-b * flare, H * h1, zb], [b * flare, H * h1, zb], [a * flare, H * h0, za], 0x4c5054); } const a = 0.86 * B / 2; m.quad([-a * 0.72, 0, -L / 2], [-a * flare, H, -L / 2], [a * flare, H, -L / 2], [a * 0.72, 0, -L / 2], col); };
+def('t1_destroyer', 'military', (m) => { const u = K1, G = 0x7d868e, D = 0x656d74; hull(m, 155 * u, 20 * u, 9 * u, G); const b = (w, h, d, y, z, c = G, x = 0) => m.box(w * u, h * u, d * u, x * u, (y + h / 2) * u, z * u, c); b(15, 7, 34, 9, 14); b(13, 6, 18, 16, 18, 0x8b949c); b(9, 4, 9, 22, 20, D); b(2, 14, 2, 24, 15, D); b(12, 6, 26, 9, -26); b(6, 9, 8, 15, -8, 0x54595e); b(6, 9, 8, 15, -26, 0x54595e); b(5, 4, 6, 10, 48, 0x8b949c); m.cyl(0.5 * u, 0.5 * u, 11 * u, 0, 12.5 * u, 55 * u, D, 5, { rx: Math.PI / 2 }); b(14, 0.4, 20, 9.2, -62, 0x3c4144); }, { tier: 1, name: 'Destroyer', size: 1.1, ai: 'drift', speed: 0.35, massMul: 1.2 });
+def('t1_carrier', 'military', (m) => { const u = K1, G = 0x747c83; hull(m, 330 * u, 42 * u, 18 * u, G, 1.5); const b = (w, h, d, x, y, z, c = G) => m.box(w * u, h * u, d * u, x * u, (y + h / 2) * u, z * u, c); b(74, 1.6, 300, -3, 18.5, -8, 0x3e4246); b(1, 0.3, 190, -14, 20.2, 10, 0xc8c8b8); b(12, 16, 34, 28, 20, -30, 0x88919a); b(9, 8, 16, 28, 36, -26, 0x7a838b); b(1.6, 18, 1.6, 28, 44, -28, 0x5c6369); for (let i = 0; i < 9; i++) { b(4, 3, 16, i % 2 ? 22 : 15, 20, 70 - i * 13, 0x9aa3ab); b(13, 0.8, 6, i % 2 ? 22 : 15, 21, 68 - i * 13, 0x8d969e); } }, { tier: 1, name: 'Aircraft carrier', size: 2.4, ai: 'drift', speed: 0.3, massMul: 1.2 });
 
 const FORMAT = { id: 1, key: 'country', name: 'ISLES', noun: 'sea', tagline: 'The sea is a puddle', rStart: 1.4, rAsc: 30, dispH0: 276, dispH1: 5914, govMul: 2.0, scoreMul: 3, music: 'country' };
 
@@ -102,6 +109,12 @@ export const T1 = {
       { kind: 't1_isle', weight: 3.0, minSize: 5.5, maxSize: 36, place: chain, claim: true, claimK: 0.66, opts: () => ({ wild: true }) },
     ];
     const i0 = ctx.plan.length; yield* scatterByMass(ctx, G, ctx.budget - ctx.mass, { alpha: 1.9 });
+    // ---- carrier groups on patrol: from here on somebody answers (js/tiers/late_play.js, DRIFT.hostile). One shot a second at most for the whole sea
+    if (!game.cfg || game.cfg.military !== false) for (const d of [48, 95, 150, 215, 290, 380]) {
+      let c = null; for (let t = 0; t < 30 && !c; t++) { const a = rng.range(0, TAU), x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, 9)) c = { x, z }; } if (!c) continue; const nd = mob ? 3 : 5, face = rng.range(0, TAU);
+      const ship = (k, x, z, rg) => ctx.add(k, x, z, { s: 1, yaw: face, drift: { type: 'hostile', home: { x, z }, rad: 26, spd: 0.34, turn: 0.18, keep: 'sea', depth: 0.1, minR: 1.7, gap: 2.4, rg, cd: rng.range(2, 9), every: k === 't1_carrier' ? 5 : 7 } });
+      ship('t1_carrier', c.x, c.z, 34); for (let i = 0; i < nd; i++) { const a = face + (i / nd) * TAU, x = c.x + Math.sin(a) * 5.5, z = c.z + Math.cos(a) * 5.5; if (free(x, z, 1)) ship('t1_destroyer', x, z, 30); }
+    }
     // ---- the wild islands the distribution asked for
     const cap = mob ? 250 : 900; let wi = 0;
     for (let i = i0; i < ctx.plan.length; i++) {
@@ -133,7 +146,7 @@ export const T1 = {
   },
   /** islands eaten whole: their buildings go with them (credited to the world %, not to the eater a second time) */
   tierTick(game, dt, pack) {
-    const w = pack.world; w.mons = game.monsters; if (w.deck && !w.deck.spray && game.waterfx && game.waterfx.sp && game.waterfx.sp.mat) w.deck.spray = game.waterfx.sp.mat.uniforms; if (pack.homeland && pack.homeland.tick) pack.homeland.tick(game, dt);
+    const w = pack.world; w.mons = game.monsters; lateTick(game, dt, pack); if (w.deck && !w.deck.spray && game.waterfx && game.waterfx.sp && game.waterfx.sp.mat) w.deck.spray = game.waterfx.sp.mat.uniforms; if (pack.homeland && pack.homeland.tick) pack.homeland.tick(game, dt);
     while (w.pendingKill && w.pendingKill.length) {
       const isl = w.pendingKill.pop();
       for (const b of isl.blds || []) { const e = b.e; if (e && e.alive && !e.abs) { e.prox = null; game.eatenMass += e.mass; game.ents.remove(e); } b.alive = false; b.e = null; }

@@ -201,6 +201,11 @@ export class SpaceWorld extends TierWorld {
       }
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; group.add(im); this.follow.push({ obj: im, k: 1 });
     }
+    // ---- the front of a solar storm or a supernova (late_play.js moves it): a wall of thin fire, one draw call, hidden until there is one
+    { const g = new THREE.CylinderGeometry(1, 1, 2, low ? 64 : 128, 1, true), m = new THREE.ShaderMaterial({ name: 'spaceFront', uniforms: { uA: { value: 0 }, uTime: SPU.uTime, uN3: { value: noise3() } }, vertexShader: 'varying vec3 vP; varying vec2 vU; void main(){ vP=position; vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: `varying vec3 vP; varying vec2 vU; uniform float uA,uTime; ${N3_GLSL} void main(){ float h=abs(vP.y); vec4 a=n4(vec3(vP.xz*17.,uTime*.55+vP.y*.8)), b=n4(vec3(vP.xz*43.,uTime*1.2-vP.y*1.6)); float edge=.22+.75*a.r, f=smoothstep(edge,edge*.25,h)*(.35+.9*b.g), c=exp(-h*h*90.); gl_FragColor=vec4((mix(vec3(1.,.30,.10),vec3(.55,.62,1.),a.g*.8)*f*.55+vec3(1.,.86,.66)*c*(.35+.9*b.r))*uA,1.); }`,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      this.front = new THREE.Mesh(g, m); this.front.frustumCulled = false; this.front.visible = false; this.front.renderOrder = 4; this.front.name = 'spaceFront'; group.add(this.front); }
     if (S.build) S.build(this, group, rng);   // tier-specific decor hook
   }
   textures() { const a = super.textures(); for (const t of this.extraTex) a.push(t); return a; }

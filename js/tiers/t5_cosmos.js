@@ -5,6 +5,7 @@
 import { KINDS, scatterByMass, TAU, clamp, lerp } from './kit.js';
 import './t5_models.js';
 import { SpaceWorld } from './spacekit.js';
+import { lateTick } from './late_play.js';
 import { spaceKit } from './spaceplace.js';
 import { T5L, U5, sitesT5, macroT5, SPACE_T5, edgePoint } from './t5_world.js';
 import './t4_models.js';
@@ -155,7 +156,7 @@ export const T5 = {
   spawns(game, world, n) { return world.spawnPoints(n, Math.round((game.a0 ?? 0.4) / STEP) * STEP, 24); },
   seam(game, prev, pack) { const w = pack.world; return w.site ? spaceSeam(game, prev, pack, w.site) : null; },
   tierTick(game, dt, pack) {
-    homeTick(game, pack.world);
+    homeTick(game, pack.world); lateTick(game, dt, pack);
     const ents = game.ents; if (!ents) return; let L = pack.spin; if (!L) { L = pack.spin = []; for (const k in SPIN) { const b = KINDS[k] && KINDS[k].batch; if (b) for (const e of b.list) L.push([e, SPIN[k] * (((e.id | 0) & 1) ? 1 : -1)]); } }
     for (let i = 0; i < L.length; i++) { const e = L[i][0]; if (e.alive && !e.abs && e.slot >= 0) { e.yaw += L[i][1] * dt; ents.write(e); } }
   },

@@ -7,6 +7,7 @@ import './t4_models.js';
 import './t5_models.js';
 import { thin } from './space_models.js';
 import { SpaceWorld } from './spacekit.js';
+import { lateTick } from './late_play.js';
 import { spaceKit } from './spaceplace.js';
 import { T4L, sitesT4, macroT4, SPACE_T4 } from './t4_world.js';
 import { homeSeam, homeProxy, homeTick, followsSea } from './space.js';
@@ -167,7 +168,7 @@ export const T4 = {
   },
   seam(game, prev, pack) { const w = pack.world; return w.homeMode ? homeSeam(game, prev, pack, w.sites.byKey.earth, Y_TOP) : null; },
   tierTick(game, dt, pack) {
-    homeTick(game, pack.world);
+    homeTick(game, pack.world); lateTick(game, dt, pack);
   },
 };
 T4.kinds = ['Asteroids', 'Comets', 'Satellites', 'Moons', 'Planets', 'The Sun'];

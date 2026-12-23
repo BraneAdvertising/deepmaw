@@ -10,9 +10,9 @@ DRIFT.hostile = (e, dt, ctx, ents) => {
   DRIFT.wander(e, dt, ctx, ents);
   const d = e.dr; if ((d.cd -= dt) > 0 || !ctx || !ctx.monsters) return;
   const mons = ctx.monsters; let best = null, bd = 1e9;
-  for (let i = 0; i < mons.length; i++) { const m = mons[i]; if (!m.alive || m.intro > 0 || m.R < 2.2) continue; const dx = m.x - e.x, dz = m.z - e.z, q = dx * dx + dz * dz, rg = 60 + 5 * m.R; if (q < rg * rg && q < bd) { bd = q; best = m; } }
+  for (let i = 0; i < mons.length; i++) { const m = mons[i]; if (!m.alive || m.intro > 0 || m.R < (d.minR ?? 2.2)) continue; const dx = m.x - e.x, dz = m.z - e.z, q = dx * dx + dz * dz, rg = (d.rg ?? 60) + 5 * m.R; if (q < rg * rg && q < bd) { bd = q; best = m; } }
   if (!best) { d.cd = 0.6; return; }
-  if (ents.t - (ents._shotT || -9) < 1.0) { d.cd = 0.3; return; }
+  if (ents.t - (ents._shotT || -9) < (d.gap ?? 1.0)) { d.cd = 0.3; return; }
   ents._shotT = ents.t; d.cd = d.every * (0.8 + 0.4 * ((e.id * 0.618) % 1));
   _from.x = e.x; _from.y = e.y + e.size * 0.45; _from.z = e.z; if (ctx.fire) ctx.fire(e.size > 7 ? 'missile' : 'shell', _from, best, e);
 };
@@ -36,7 +36,7 @@ export function spaceKit(LIM) {
   const mixPlace = (pa, pb, pA) => (rng, s, ctx) => (rng.next() < pA ? pa(rng, s, ctx) : pb(rng, s, ctx));
   // drift option builders: (size, rng, pt) -> ctx.add opts
   const wander = (spd, rad, o = {}) => (s, rng, pt) => { const r0 = Math.hypot(pt.x, pt.z), rr = Math.min(typeof rad === 'function' ? rad(s) : rad, LIM + 2 - r0); if (rr < 6) return undefined; return { drift: { type: 'wander', home: { x: pt.x, z: pt.z }, rad: rr, spd: typeof spd === 'function' ? spd(s, rng) : spd * rng.range(0.7, 1.3), turn: o.turn ?? 0.7, keep: 'land', bob: o.bob ? o.bob * s : 0 } }; };
-  const hostile = (spd, rad, every) => (s, rng, pt) => { const r0 = Math.hypot(pt.x, pt.z), rr = Math.min(rad, LIM + 2 - r0); return { drift: { type: 'hostile', home: { x: pt.x, z: pt.z }, rad: Math.max(rr, 1), spd: spd * rng.range(0.7, 1.2), turn: 0.5, keep: 'land', cd: rng.range(1, 6), every } }; };
+  const hostile = (spd, rad, every) => (s, rng, pt) => { const r0 = Math.hypot(pt.x, pt.z), rr = Math.min(rad, LIM + 2 - r0); return { drift: { type: 'hostile', home: { x: pt.x, z: pt.z }, rad: Math.max(rr, 1), spd: spd * rng.range(0.7, 1.2), turn: 0.5, keep: 'land', cd: rng.range(1, 6), every, gap: 2 /* was 1: a monster that had just arrived was shot to the ground within 40 s, whatever it did */ } }; };
   const spinOpt = (rate) => (s, rng) => ({ drift: { type: 'spin', rate: rate * rng.range(0.5, 1.5) * (rng.next() < 0.5 ? 1 : -1), bob: 0 } });
   return { clear, zones, mixPlace, wander, hostile, spinOpt, LIM };
 }
