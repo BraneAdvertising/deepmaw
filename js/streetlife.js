@@ -62,7 +62,7 @@ export function dressStreets(C) {
   }
   /* somebody on every fourth bench */
   for (const s of C.spawns.slice()) if (s.k === 'bench' && rng.chance(0.3 * Math.min(1.4, dens))) { const c = Math.cos(s.yaw), q = Math.sin(s.yaw); for (const u of rng.chance(0.4) ? [-0.45, 0.4] : [rng.range(-0.5, 0.5)]) { stand(s.x + u * c + 0.02 * q, s.z - u * q + 0.02 * c, s.yaw, 1, -0.32); folk[folk.length - 1].y = s.y; } }
-  { const mk = n0 / Math.max(1, n0 + folk.length); for (const s of outside) s.mk = mk; for (const s of folk) s.mk = mk; C.folk = { before: n0, added: folk.length, mk }; }   /* the same weight of people, shared among more of them */
+  { const w = (L) => L.reduce((q, p) => q + (p.s || 1) ** 3, 0), m0 = w(outside), mk = m0 / Math.max(1, m0 + w(folk)); for (const s of outside) s.mk = mk; for (const s of folk) s.mk = mk; C.folk = { before: n0, added: folk.length, mk }; }   /* the same weight of people, shared among more of them */
 }
 /** metres between a wall and the inner edge of the pavement's walking line */
 const HB = (sg, rel) => H - 1.9 - sg * rel;
