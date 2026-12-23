@@ -161,6 +161,10 @@ export class Traffic {
   }
 
   // ---------- main update ----------
+  /** the pictures of the traffic (lamps, headlight pools, doors): made behind the loading screen (Game.warmup), so that their programs are compiled there and not in the first second of play */
+  ensureViz() {
+    if (!this.viz && this.cfg.lamps) { try { this.viz = new TrafficViz(this); } catch (err) { this.viz = null; if (typeof console !== "undefined") console.warn("[traffic] visuals disabled:", err && err.message); } }
+  }
   finalize() {
     if (this.ready) return; this.ready = true;
     if (this.react.finalize) this.react.finalize();
@@ -169,7 +173,7 @@ export class Traffic {
     for (const v of pend) { if (v.mode === MODE_DEAD) continue; if (!this.place(v, v.e.drive)) this.drop(v); }
     // mobile cap
     const cap = this.cfg.maxVeh = this.mobile() ? 70 : 400; if (this.vs.length > cap) { let ex = this.vs.length - cap; for (let i = this.vs.length - 1; i >= 0 && ex > 0; i--) { const v = this.vs[i]; if (v.role === ROLE_EM || v.e.k.ai === 'tank') continue; this.removeSilent(v); ex--; } }
-    if (!this.viz && this.cfg.lamps) { try { this.viz = new TrafficViz(this); } catch (err) { this.viz = null; if (typeof console !== "undefined") console.warn("[traffic] visuals disabled:", err && err.message); } }
+    this.ensureViz();
     for (const n of this.sigNodes) signalAt(n, this.ents.t || 0);
     this.compact();
   }
