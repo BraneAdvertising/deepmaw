@@ -143,7 +143,7 @@ export class Duel {
     if (o.breathOn && d < 1.4 * rch && off < 1 && m.cd.bite <= 0.1 && (this.ph === 'back' || this.ph === 'circle' || this.ph === 'hold') && t > T(D, 'read', 0.45)) this.run(o, 'snap');   /* fire at arm's length: the jaws shut that throat */
     /* it is down: no more dancing. Go to it, tear at it, swallow it if the jaws are wide enough */
     if (o.downed > 0.25 && d < 16 * R) { if (this.ph !== 'finish') { this.set('finish'); this.brT = 0; this.glowT = this.fireT = 0; }
-      if (m.lvl.dash && m.cd.dash <= 0 && d > 3.5 * R && off < 0.4 && Math.random() < 3 * dt) m.cast('dash'); if (d < rch && off < 0.8 && m.cd.bite <= 0 && !m.wind) m.windup('bite', 0.12); this.h = ang; this.pace = 1; m.in.x = Math.sin(ang); m.in.z = Math.cos(ang); m.guardYaw = undefined; m.duelAt = ang; return; }
+      if (m.lvl.dash && m.cd.dash <= 0 && d > 3.5 * R && off < 0.4 && Math.random() < 3 * dt) m.cast('dash'); if (d < rch && off < 0.8 && m.cd.bite <= 0 && !m.wind) m.windup('bite', 0.12); if (m.lvl.breath && m.heat > 0.08 && m.heatLock <= 0 && off < 0.5 && d > 0.8 * rch) { m.in.breath = true; this.b.breathHold = true; m.faceYaw = ang; } this.h = ang; this.pace = 1; m.in.x = Math.sin(ang); m.in.z = Math.cos(ang); m.guardYaw = undefined; m.duelAt = ang; return; }
     if (this.ph === 'finish') { this.rest = 0.3; this.out(o); }   /* it is getting up: make room, it wakes up angry */
     const down = o.downed > 0.4, openUp = down || o.stun > 0.25;
     /* crowded: a whirl or a stomp makes room; whoever walks into its reach is met by a bite timed on the approach (stop short of it and the bite is wasted) */

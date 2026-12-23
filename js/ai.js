@@ -12,7 +12,7 @@ import { Duel } from './duel.js';   /* DUEL: footwork, styles, telegraphs */
 // bait = chance that a rush draws a bite that comes too early, rest = pause between two attacks (1 = Normal), feint = chance that an attack stops short.
 export const DIFF = {
   easy:   { speed: 0.75, growth: 0.45, react: 0.7,  aggr: 0.15, rbUp: 1.0, read: 0.85, wind: 0.5, dodge: 0.12, bait: 0.55, rest: 1.8, feint: 0, name: 'Easy' },
-  normal: { speed: 0.97, growth: 0.985, react: 0.45, aggr: 0.4,  read: 0.45, wind: 0.28, dodge: 0.4, bait: 0.32, rest: 1, feint: 0.08, name: 'Normal' }, // verifier: 1.005 -> 0.985 after the melee-stuck fix (bot wins 43% n=30 at 1.005, 63% n=24 at 0.985)
+  normal: { speed: 1, growth: 1.005, react: 0.45, aggr: 0.4,  read: 0.42, wind: 0.28, dodge: 0.48, bait: 0.28, rest: 1, feint: 0.08, name: 'Normal' }, // verifier: 1.005 -> 0.985 after the melee-stuck fix (bot wins 43% n=30 at 1.005, 63% n=24 at 0.985)
   hard:   { speed: 1.04, growth: 1.02,  react: 0.3,  aggr: 0.7,  read: 0.33, wind: 0.24, dodge: 0.6, bait: 0.18, rest: 0.75, feint: 0.15, low: 0.3, name: 'Hard' },
   brutal: { speed: 1.08, growth: 1.05,  react: 0.2,  aggr: 0.95, read: 0.24, wind: 0.2, dodge: 0.75, bait: 0.1, rest: 0.5, feint: 0.2, low: 0.22, name: 'Brutal' },
 };
