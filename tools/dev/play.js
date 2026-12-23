@@ -21,7 +21,7 @@ const ORDER = ['spawn', 'beach', 'wanted', 'mercy', 'cordon', 'fort', 'deep', 'f
   /** play until the end screen (or MAX game seconds); returns the last status */
   const play = async (name) => {
     await p.evaluate(() => { window.__hook(); const g = window.__dm; if (g.hzProbe) g.hzProbe.done = true; if (g.governor) g.governor.enabled = false; window.__clk.start(); g.lastTs = g.lastRaf = window.__clk.vt; });
-    await p.mouse.move(W / 2, HH / 2); let n = 0, next = 0, s, scene = '', scT = 0, seen = {};
+    await p.mouse.move(W / 2, HH / 2); let n = 0, next = 0, s, scene = '', scT = 0, seen = {}, lockN = -99, lockS = '';
     for (;;) {
       const now = await p.evaluate(() => window.__dm.elapsed), draw = now >= next; const o = await p.evaluate(([n, d, st]) => { window.__adv(n, d); const o = window.__think(st); o.st = window.__dm.state; o.t = window.__dm.elapsed; o.paused = window.__dm.paused; o.lock = window.__dm.mouse.locked; return o; }, [STEP, draw || o0(), STYLE]);
       function o0() { return n === 0; } n++;
@@ -30,6 +30,7 @@ const ORDER = ['spawn', 'beach', 'wanted', 'mercy', 'cordon', 'fort', 'deep', 'f
       if (/^cine/.test(o.mode)) { await hold([]); if (o.mode !== scene) { scene = o.mode; scT = 0; log('  ' + o.mode); }
         scT += STEP / 30; const cut = Math.floor(scT / 1.6); if (cut !== seen[scene] && (!SKIP || cut === 1)) { seen[scene] = cut; await p.evaluate(() => window.__adv(1, true)); await shot(`${name}_z_${scene.slice(5)}_${String(cut).padStart(2, '0')}`); }
         if (SKIP && scT > 2.4) await p.keyboard.press('Enter'); continue; } scene = '';
+      if (!o.lock && n - lockN > 25) { lockN = n; await p.mouse.move(W / 2, HH * 0.45); await p.mouse.click(W / 2, HH * 0.45); const l = await p.evaluate(() => [window.__dm.mouse.locked, window.__dm.lockFail]); if (String(l) !== lockS) { lockS = String(l); log('  mouse captured, refused:', l); } }   /* the hint says it: click to capture */
       await hold(o.keys); for (const k of o.tap) await p.keyboard.press(k);
       if (o.click) { if (o.lock) { await p.mouse.down(); await p.mouse.up(); } else await p.keyboard.press('KeyJ'); }
       if (Math.abs(o.yaw) > 0.04) { if (o.lock) await p.evaluate((d) => window.dispatchEvent(new MouseEvent('mousemove', { movementX: d, movementY: 0 })), Math.max(-420, Math.min(420, -o.yaw / 0.0032))); /* a locked mouse has no edge; the driver's own pointer has */ else { const k = o.yaw > 0 ? 'ArrowLeft' : 'ArrowRight'; await hold([...o.keys, ...(Math.abs(o.yaw) > 0.2 ? [k] : [])]); } }
