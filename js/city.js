@@ -125,6 +125,7 @@ export class City {
     G.U.push(x0 / 6, z1 / 6, x1 / 6, z1 / 6, x1 / 6, z0 / 6, x0 / 6, z0 / 6); G.I.push(this.gv, this.gv + 1, this.gv + 2, this.gv, this.gv + 2, this.gv + 3); this.gv += 4;
   }
   gwall(x0, z0, x1, z1, y0, y1, nx, nz, col) { // vertical quad
+    if ((x1 - x0) * nz - (z1 - z0) * nx < 0) { let t = x0; x0 = x1; x1 = t; t = z0; z0 = z1; z1 = t; }   /* CITY LIFE: wound to face its normal: every kerb was turned away from the road and never drawn */
     const G = this.ground, c = this.gcol(col);
     G.P.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y1, z0); for (let i = 0; i < 4; i++) { G.N.push(nx, 0, nz); G.C.push(c.r, c.g, c.b); }
     G.U.push(0, 0, 1, 0, 1, 1, 0, 1); G.I.push(this.gv, this.gv + 1, this.gv + 2, this.gv, this.gv + 2, this.gv + 3); this.gv += 4;
@@ -175,6 +176,7 @@ export class City {
     const sw = 0xb4b2aa;
     this.gquad(cx - HALF, cz - HALF, cx + HALF, cz + HALF, y0 + 0.16, sw);
     for (const [nx, nz, ax, az, bx, bz] of [[0, -1, cx - HALF, cz - HALF, cx + HALF, cz - HALF], [0, 1, cx + HALF, cz + HALF, cx - HALF, cz + HALF], [-1, 0, cx - HALF, cz + HALF, cx - HALF, cz - HALF], [1, 0, cx + HALF, cz - HALF, cx + HALF, cz + HALF]]) this.gwall(ax, az, bx, bz, y0 + 0.02, y0 + 0.16, nx, nz, 0x8a8a86);
+    for (const [ax, az, bx, bz] of [[-HALF, -HALF, HALF, 0.34 - HALF], [-HALF, HALF - 0.34, HALF, HALF], [-HALF, 0.34 - HALF, 0.34 - HALF, HALF - 0.34], [HALF - 0.34, 0.34 - HALF, HALF, HALF - 0.34]]) this.gquad(cx + ax, cz + az, cx + bx, cz + bz, y0 + 0.166, 0xcac7bd);   /* CITY LIFE: the kerb stones */
     // block kind
     let kind;
     const r = rng.next();

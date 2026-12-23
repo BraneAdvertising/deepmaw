@@ -1,0 +1,8 @@
+/* builds every kind without a browser, in a second: exceptions, NaN, triangle counts. node tools/dev/kinds_node.mjs [key ...] */
+import { register } from 'node:module'; import { pathToFileURL } from 'node:url';
+const root = new URL('../../', import.meta.url).href;
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s,c,n){ if(s==='three') return {url:'${root}lib/three.module.min.js',format:'module',shortCircuit:true}; if(s.startsWith('three/addons/')) return {url:'${root}lib/addons/'+s.slice(13),format:'module',shortCircuit:true}; return n(s,c);} export async function load(u,c,n){ if(u.startsWith('${root}')&&u.endsWith('.js')) return n(u,{...c,format:'module'}); return n(u,c);}`));
+globalThis.window = globalThis; globalThis.location = { search: process.env.LOW ? '?q=low' : '?q=medium' }; globalThis.localStorage = { getItem: () => null, setItem() {} };
+const K = await import(root + 'js/kinds.js'); await import(root + 'js/kindsCity.js'); K.initKinds(); const want = process.argv.slice(2); let bad = 0;
+for (const [key, k] of Object.entries(K.KINDS)) { if (k.tier) continue; const c = (g) => (g ? g.attributes.position.count / 3 : 0); let nan = 0; for (const g of [k.geo, k.geoFar]) if (g) for (const a of ['position', 'normal', 'aFx', 'color']) for (const v of g.attributes[a].array) if (!(v === v)) { nan = 1; break; } if (nan) bad++; if (nan || want.includes(key) || (want[0] === 'all')) console.log(key, c(k.geo), c(k.geoFar), 'size', k.size.toFixed(3), 'mass', k.mass.toFixed(4), nan ? 'NaN' : ''); }
+console.log('kinds', K.KIND_LIST.length, 'bad', bad);

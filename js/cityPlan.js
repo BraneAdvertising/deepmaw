@@ -99,6 +99,7 @@ const perimeter = (C, g, rng) => {          // sidewalk ring, outer curb walls a
   const sw = 0xb4b2aa, { ix0, ix1, iz0, iz1 } = g;
   C.gquad(ix0 - 3, iz0 - 3, ix1 + 3, iz1 + 3, PLAT + 0.16, sw);
   for (const [nx, nz, ax, az, bx, bz] of [[0, -1, ix0 - 3, iz0 - 3, ix1 + 3, iz0 - 3], [0, 1, ix1 + 3, iz1 + 3, ix0 - 3, iz1 + 3], [-1, 0, ix0 - 3, iz1 + 3, ix0 - 3, iz0 - 3], [1, 0, ix1 + 3, iz0 - 3, ix1 + 3, iz1 + 3]]) C.gwall(ax, az, bx, bz, PLAT + 0.02, PLAT + 0.16, nx, nz, 0x8a8a86);
+  { const e = 0.34, y = PLAT + 0.166, k = 0xcac7bd, a = ix0 - 3, b = ix1 + 3, c = iz0 - 3, d = iz1 + 3; C.gquad(a, c, b, c + e, y, k); C.gquad(a, d - e, b, d, y, k); C.gquad(a, c + e, a + e, d - e, y, k); C.gquad(b - e, c + e, b, d - e, y, k); }   /* CITY LIFE: the kerb stones */
   let li = 0;
   for (let x = ix0; x <= ix1; x += 12) for (const z of [iz0 - 1.5, iz1 + 1.5]) if ((li++ & 1) === 0) { C.S('lamp', x, z, { y: Y0 - 0.03, yaw: z < g.mz ? 0 : Math.PI }); C.lampPoints.push([x, Y0 + 6.8, z]); }
   for (let z = iz0; z <= iz1; z += 12) for (const x of [ix0 - 1.5, ix1 + 1.5]) if ((li++ & 1) === 0) { C.S('lamp', x, z, { y: Y0 - 0.03, yaw: x < g.mx ? Math.PI / 2 : -Math.PI / 2 }); C.lampPoints.push([x, Y0 + 6.8, z]); }

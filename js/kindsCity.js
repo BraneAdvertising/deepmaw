@@ -91,5 +91,5 @@ if (!LO) for (const [key, build] of [['oak', oak], ['bigtree', bigtree]]) { cons
 // City.S() only hands one out once traffic.js has a class for it (it sets `drives`): until then every car stays the plain sedan. Phones and the low tier keep the single car kind (no extra batches).
 if (!LO && KINDS.car && !KINDS.car.tier) {
   const c = KINDS.car, o = { yawOff: c.yawOff, ai: c.ai, speed: c.speed, name: c.name, tint: c.tint, massMul: c.massMul, build0: c.build0 || c.build, boom: 2.2, carVar: true };
-  def('carH', 'vehicle', (m) => hatch(m, false), o); def('carS', 'vehicle', (m) => suv(m, false), o); def('pickup', 'vehicle', (m) => pickup(m, false), o);
+  for (const [k, f] of [['carH', hatch], ['carS', suv], ['pickup', pickup]]) def(k, 'vehicle', (m) => f(m, false), { ...o, buildFar: (m) => f(m, true), farPx: 95 });
 }

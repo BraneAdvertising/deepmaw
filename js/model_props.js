@@ -37,7 +37,7 @@ export function lamp(m) {
   m.cyl(0.05, 0.055, 0.5, 0, 6.72, 0.17, 0x4a4e55, 4, { open: true, rx: 0.75, fx: N0 }); m.cyl(0.045, 0.05, 0.75, 0, 6.93, 0.68, 0x4a4e55, 4, { open: true, rx: 1.45, fx: N0 });   // swept arm
   m.box(0.34, 0.1, 0.74, 0, 6.93, 1.2, 0x3a3e45, { fx: N0 }); m.box(0.4, 0.05, 0.86, 0, 6.985, 1.2, 0x3a3e45, { fx: N0 });   // head + hood
   m.box(0.28, 0.06, 0.62, 0, 6.85, 1.2, 0xfff0c0, { fx: LP });                                                             // lens
-  m.box(0.02, 0.5, 0.34, 0.075, 2.5, 0, 0x2f6fb0, { fx: N0 });                                                              // banner plate
+  m.box(0.1, 0.32, 0.012, 0, 0.72, 0.112, 0x3c4046, { fx: N0 });                                                            // access door
 }
 export function trafficlight(m) {
   m.cyl(0.13, 0.17, 0.45, 0, 0.225, 0, 0x2a2d33, 8, { fx: N0 }); m.cyl(0.07, 0.09, 4.7, 0, 2.8, 0, 0x3a3e45, 8, { open: true, fx: N0 });
