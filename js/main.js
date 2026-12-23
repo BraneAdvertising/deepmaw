@@ -142,7 +142,7 @@ $('m-help').addEventListener('click', () => $('help').classList.remove('hidden')
 $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
 
 // settings. The quality buttons are generated from the QUALITY object (ascending cost; "Mobile" appears as soon as the tier exists)
-const QORDER = ['mobile', 'low', 'medium', 'high'];
+const QORDER = ['mobile', 'low', 'medium', 'high', 'ultra'];
 for (const id of ['m-q', 'p-q']) { const keys = Object.keys(QUALITY).sort((a, b) => ((QORDER.indexOf(a) + 1) || 99) - ((QORDER.indexOf(b) + 1) || 99)); $(id).innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${(QUALITY[k] && QUALITY[k].name) || k.charAt(0).toUpperCase() + k.slice(1)}</button>`).join(''); }
 const qSeg = (id) => { const el = $(id); const set = (q) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === q)); set(settings.q); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.q = b.dataset.v; settings.qSet = true; save(); game.setQuality(settings.q); set(settings.q); $('m-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); $('p-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); }); };
 qSeg('m-q'); qSeg('p-q');
