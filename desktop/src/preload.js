@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('dmDesktop', {
   achieve: (id) => ipcRenderer.send('dm:achieve', String(id)),
   importText: (from) => ipcRenderer.invoke('dm:import', from), // 'clipboard' | 'file' -> text or null
   gpu: (name) => ipcRenderer.send('dm:gpu', String(name)),
+  grab: () => ipcRenderer.send('dm:grab'),                     // the mouse for the game, without a click
   quit: () => ipcRenderer.send('dm:quit'),
   onDisplay: on('dm:display-changed'), onPause: on('dm:pause'),
 });

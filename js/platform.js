@@ -128,9 +128,14 @@ function desktop(saveState) {
   const tell = () => { const n = news.shift(); if (n) note(n[0], n[1], [['OK', tell]]); };
   /* loading or not: the app keeps full speed behind other windows while a world is built */
   const l = $('loading'); let was = null, met = false;
-  const look = () => { const on = !l.classList.contains('hidden') && !l.classList.contains('fade'); if (on === was) return; was = on; D.busy(on); if (!on && !met && !$('menu').classList.contains('hidden')) { met = true; window.dispatchEvent(new Event('pointerdown')); /* the title music waits for a first press (js/main.js) */ if ($('dm-note') === null || $('dm-note').classList.contains('hidden')) tell(); } };
+  let grab = () => {}; const look = () => { const on = !l.classList.contains('hidden') && !l.classList.contains('fade'); if (on === was) return; was = on; D.busy(on); if (!on) grab(); if (!on && !met && !$('menu').classList.contains('hidden')) { met = true; window.dispatchEvent(new Event('pointerdown')); /* the title music waits for a first press (js/main.js) */ if ($('dm-note') === null || $('dm-note').classList.contains('hidden')) tell(); } };
   new MutationObserver(look).observe(l, { attributes: true, attributeFilter: ['class'] }); look();
   setInterval(() => { if (g.state === 'play' && !g.paused && !document.hasFocus()) g.setPaused(true); }, 500);   /* the focus went while the world was loading: no blur event comes any more */
+  /* the mouse belongs to the game from its first frame, and again when Escape or P ends the pause, without the click a browser wants (the app asks on the player's behalf);
+     a refusal is never final (js/game.js would fall back to dragging). Escape: on its way up, for Chromium frees the mouse when it goes down. */
+  window.__dmGrab = () => { if (g.state !== 'play' || g.paused || (g.pad && g.pad.on) || document.pointerLockElement || !document.hasFocus()) return; try { const p = $('c').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* the next click asks again */ } };
+  grab = D.grab; document.addEventListener('pointerlockerror', () => setTimeout(() => { g.lockFail = false; }, 0));
+  addEventListener('keyup', (e) => { if ((e.code === 'Escape' || e.code === 'KeyP') && g.state === 'play' && !g.paused) D.grab(); });
   D.onPause(() => { if (g.state === 'play' && !g.paused) g.setPaused(true); });
 }
 

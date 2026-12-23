@@ -103,8 +103,8 @@ export class Pad {
     const a = f.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
     for (const el of items) {
       if (el === f) continue; const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = x - ax, dy = y - ay;
-      const main = d === 'u' ? -dy : d === 'd' ? dy : d === 'l' ? -dx : dx, side = d === 'u' || d === 'd' ? Math.abs(dx) : Math.abs(dy);
-      if (main < 4) continue; const s = main + side * 2.2; if (s < bs) { bs = s; best = el; }
+      const main = d === 'u' ? -dy : d === 'd' ? dy : d === 'l' ? -dx : dx, ud = d === 'u' || d === 'd', side = ud ? Math.max(0, r.left - a.right, a.left - r.right) : Math.max(0, r.top - a.bottom, a.top - r.bottom);   /* the gap beside it: 0 when they stand over (next to) each other, so a wide slider in the next row is not skipped */
+      if (main < 4) continue; const s = main + side * 2.2 + (ud ? Math.abs(dx) : Math.abs(dy)) * 0.25; if (s < bs) { bs = s; best = el; }
     }
     return best;
   }

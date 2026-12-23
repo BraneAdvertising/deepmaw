@@ -78,6 +78,7 @@ ipcMain.on('dm:display', (e, o) => { if (!mine(e)) return; const c = clean(o), m
 ipcMain.on('dm:busy', (e, on) => { if (mine(e) && busy !== !!on) { busy = !!on; win.webContents.setBackgroundThrottling(!busy); } });
 ipcMain.on('dm:achieve', (e, id) => { if (mine(e) && /^[a-z0-9_]{1,64}$/.test(id)) store.achieve(id); });
 ipcMain.on('dm:gpu', (e, s) => { if (mine(e)) log('graphics: ' + String(s).slice(0, 200)); });
+ipcMain.on('dm:grab', (e) => { if (mine(e)) win.webContents.executeJavaScript('window.__dmGrab && window.__dmGrab()', true).catch(() => {}); });   // true: counts as the player's own click, which Chromium asks for
 ipcMain.on('dm:quit', (e) => { if (mine(e)) app.quit(); });
 ipcMain.handle('dm:import', async (e, from) => {
   if (!mine(e)) return null; if (from === 'clipboard') return clipboard.readText().slice(0, 4 << 20);
