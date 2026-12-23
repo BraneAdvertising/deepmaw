@@ -39,7 +39,7 @@ function exitDir(g, how) {
 export const CHAPTERS = [
   { id: 'spawn', n: 1, act: 'ACT I · THE SHALLOWS', title: 'SPAWN', sub: 'Something new is in the water.', ready: true,
     cfg: { startR: 0.1, mood: 'day', military: false, entrance: { hero: 'rise', hold: 'story-prologue' } },   /* ENTRANCE: it really does come out of the sea, at the newsreel's last line */
-    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25, test: isSea }, { id: 'size', get text() { return 'Grow to ' + ulen(0.7, '70 cm'); }, R: 0.3 }],
+    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25, test: isSea }, { id: 'size', get text() { return 'Grow to ' + ulen(0.7, '70 cm'); }, R: 0.305 }],
     tip: 'Touch what is smaller than you to eat it. Crabs pinch, jellyfish sting, big fish bite.',
     done: 'The crabs will remember you.' },
   { id: 'beach', n: 2, act: 'ACT I · THE SHALLOWS', title: 'BEACH BULLY', sub: 'Up the sand, where the dogs are.', ready: true,
@@ -51,7 +51,7 @@ export const CHAPTERS = [
     cfg: { startR: 0.76, mood: 'night', military: false, police: true, startIn: 'city', entrance: 'stride',
       /* WEATHER (js/weather.js wxStory): the night begins with a drizzle and turns wet. Not darker than it has to be: officers, torches and the search area must stay easy to read */
       weather: 'rain', wx: [{ rain: 0.28, dark: 0.3, fog: 0.04, wind: 0.2 }, { at: 70, turn: 60, rain: 0.6, dark: 0.38, wind: 0.35 }] },   /* ENTRANCE: chapter 2 closed walking up into the town: it walks onto its street corner */
-    goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', get text() { return 'Grow to ' + ulen(3.7, '3.7 m'); }, R: 1.6 },
+    goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', get text() { return 'Grow to ' + ulen(3.7, '3.7 m'); }, R: 1.61 },
       { id: 'shake', text: 'Lose the police', last: true, mk: (st) => (st.police && othersMet(st, 'shake') ? [st.police.exitMark()] : []), fn: (st) => { const p = st.police, clear = !!p && p.heat <= 0; return { ok: clear, txt: p ? (clear ? 'clear' : 'wanted') : '' }; } }],   /* a state, not a deed: the chapter ends when the other goals are met while nobody is looking for you */
     alt: { id: 'big', get text() { return 'or outgrow them: ' + ulen(6.8, '6.8 m'); }, R: 2.96 },   /* the other way out: too big to arrest (cars, cruisers included, are food from 6.4 m) */
     tip: 'Out of their sight, slip out of the search area on the map and the heat clears. Or grow until they cannot stop you.',
@@ -60,7 +60,7 @@ export const CHAPTERS = [
     cfg: { startR: 1.6, mood: 'night', military: false, police: true, hospital: true, entrance: 'stand',
       weather: 'rain', wx: [{ rain: 0.5, dark: 0.36, fog: 0.05, wind: 0.35 }, { at: 60, turn: 40, rain: 0.8, dark: 0.45, wind: 0.6, storm: 0.8, every: 3, far: 1 }] },   /* WEATHER: the same night, later: a thunderstorm far off comes nearer while the wards empty. The wing keeps the rain out */   /* ENTRANCE: lurking across the street; the card shows the hospital first */
     goals: [{ id: 'staff', text: 'Eat hospital staff', mk: (st) => (st.hosp ? st.hosp.marks('staff') : []), fn: (st) => (st.hosp ? st.hosp.goal('staff') : { ok: false, txt: '' }) }, { id: 'pats', text: 'Eat patients', mk: (st) => (st.hosp ? st.hosp.marks('pats') : []), fn: (st) => (st.hosp ? st.hosp.goal('pats') : { ok: false, txt: '' }) },
-      { id: 'empty', text: 'Empty the hospital', mk: (st) => (st.hosp ? st.hosp.marks('empty') : []), fn: (st) => (st.hosp ? st.hosp.goal('empty') : { ok: false, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(7, '7 m'); }, R: 3 }, { id: 'medic', text: 'Eat a paramedic (bonus)', n: 1, test: (k) => !!k && k.name === 'Paramedic', optional: true }],
+      { id: 'empty', text: 'Empty the hospital', mk: (st) => (st.hosp ? st.hosp.marks('empty') : []), fn: (st) => (st.hosp ? st.hosp.goal('empty') : { ok: false, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(7, '7 m'); }, R: 3.05 }, { id: 'medic', text: 'Eat a paramedic (bonus)', n: 1, test: (k) => !!k && k.name === 'Paramedic', optional: true }],
     tip: 'Staff run for the exits or hide in the corners. Security calls the police. Leave nobody inside.',
     done: 'St. Mercy is closed. The mayor has called in soldiers for every bridge.', exit: 'sea' },   /* the closing shot heads for the shore, where chapter 5 begins */
   { id: 'cordon', n: 5, act: 'ACT III · THE MILITARY', title: 'CONTAINMENT', sub: 'They have drawn a line around the city.', ready: true,   /* STORY:military (js/military.js) */
@@ -83,7 +83,7 @@ export const CHAPTERS = [
     done: 'The sea had made it. The sea would hide it.' },
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: true,   /* STORY:water */
     cfg: { startR: 20, mood: 'day' /* the morning after, under the same dark storm */, military: false, deep: true, weather: 'storm', wx: [{ rain: 0.8, dark: 0.68, fog: 0.05, wind: 0.85, storm: 1, every: 2, sea: 2.4 }] /* WEATHER: the same storm at sea: a heavy swell, lightning over the hunter */, entrance: 'rise' /* ENTRANCE: chapter 6 ended with the retreat into the sea: it surfaces */, rivals: [{ pal: 'ferrox', diff: 'hard', size: 1.85, growth: 0.1 }] },
-    goals: [{ id: 'ambush', text: 'Ambush prey from below', mk: (st) => (st.deep ? st.deep.prey.filter((e) => e.alive && !e.abs).map((e) => ({ e, x: e.x, y: e.y, z: e.z, h: (e.k.size || 6) * (e.s || 1) })) : []), fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, mk: mkRivals, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(70, '70 m'); }, R: 30 }],
+    goals: [{ id: 'ambush', text: 'Ambush prey from below', mk: (st) => (st.deep ? st.deep.prey.filter((e) => e.alive && !e.abs).map((e) => ({ e, x: e.x, y: e.y, z: e.z, h: (e.k.size || 6) * (e.s || 1) })) : []), fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, mk: mkRivals, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(70, '70 m'); }, R: 30.5 }],
     alt: { id: 'big', text: 'or outgrow the machine', fn: (st) => { const h = st.deep && st.deep.h, P = st.g.player; if (!h || !P) return { ok: false, v: 0 }; return { ok: !h.alive || P.R >= h.R, v: h.alive ? P.R / h.R : 1 }; } },   /* the other way out: once you are its size it cannot hunt you (and it is never swallowed here: the chapter ends first) */
     tip: 'Swim out and dive (C, D-pad down, or DIVE). With your head under the surface nothing sees you. Bite from below to burst out and snatch boats and whales.',
     done: 'You are done hiding. The army is done building.' },
