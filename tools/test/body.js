@@ -55,6 +55,9 @@ const H = require('./h.js');
     // ---- 9. a new game: everybody whole, the shared models too
     const r9 = await pg.evaluate(async () => { use('deepmaw', 'gormaul'); BD.tearPart(A, 'armL'); BD.tearPart(B, 'head'); st(2); await g.build(g.cfg, () => {}); g.begin(); for (let i = 0; i < 6; i++) g.step(1 / 30); g.render(1 / 30); return g.monsters.map((m) => { const c = m.model.kz && m.model.kz.cur; return [m.palKey, BD.headless(m) || BD.lost(m, 'armL') > 0, c && c.BD ? c.BD.skin.uBdOn.value : 0]; }); });
     ok('a new game: everybody is whole', r9.length > 1 && r9.every((x) => !x[1] && !x[2]), r9);
+    // ---- 10. the victim grows into another form while it is held: the skin point of the bite no longer exists
+    const r10 = await pg.evaluate(() => { window.all = g.monsters.slice(); for (const m of all) { m.brain = null; } const a = all[0], b = all[1], r = []; for (const s of [99999, NaN, -1]) { const x = BD.biteBody(g, a, b, s, 0.3, 1, { quick: false, fin: false, last: true, jit: false }); r.push(x && typeof x.off); } const e = { v: b, by: a, site: 99999, fx: 0, fz: 1 }, p = new V3(), n = new V3(); ML.site(e, p, n); BD.resetBody(b); return { r, p: [p.x, p.y, p.z].every(Number.isFinite), s: e.site }; });
+    ok('a skin point that is gone (new form) does no harm', r10.r.every((x) => x === 'boolean') && r10.p && r10.s === -1, r10);
     ok('no page errors', !t.errs.length, t.errs.slice(0, 4));
   } catch (e) { bad++; console.log('FAIL exception', e.stack.slice(0, 900)); } finally { await t.stop(); }
   console.log(bad ? bad + ' FAILED' : 'ALL PASS'); process.exit(bad ? 1 : 0);
