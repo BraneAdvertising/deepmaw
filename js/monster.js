@@ -101,6 +101,7 @@ export class Monster {
     this.model.form = formOfR(this.R); this.maxForm = this.model.form; this.model.onEvolve = (f) => this.game.onEvolve(this, f);
     this.intro = o.intro ?? 3.2; this.introT = 0; this.y = -2.8 * this.R; this.groundY = 0; this.stepPh = 0;
     this.eatBudget = 0; this.bldT = Math.random() * 0.05; this.abilT = 0; this.lastTier = this.tierOf(this.R);
+    this.guardYaw = undefined; this.low = 0; this.braced = false; this.hurtBy = null;   /* DUEL (js/duel.js): facing kept while the feet go elsewhere, crouch 0..1, stance that takes a blow, the last monster that hurt it */
     this.brain = null; this.startPos = { x: this.x, z: this.z };
     attachKaiju(this);   /* KAIJU */
     this.updateMouth(); this.applyTransform();
@@ -174,6 +175,7 @@ export class Monster {
     const G = this.game, isMon = !!src && src !== this && src instanceof Monster;
     if (isMon) { // monster-vs-monster: closed before the showdown, softened and mass-capped after it
       if (!pvpOpen(G)) return 0;
+      if (kind === 'breath' && !this.akGuard) amount *= CMB.rayPvp; else if (this.braced) amount *= CMB.brace;
       amount *= PACE.dmgScale * Math.min(1, PACE.dmgCapRatio * this.mass / Math.max(1, src.mass));
     } else {
       if (this.envInv > 0 && kind !== 'shell') return 0;   // brief mercy window after a hit from the world
@@ -190,6 +192,7 @@ export class Monster {
       this.massTarget -= amount; this.mass = Math.max(Math.min(floor, this.mass), this.mass - amount * 0.7); this.wound = Math.min(this.wound + amount, this.massTarget * 0.8);
       if (src && src !== this && src.alive) { const f = kind === 'bite' ? src.biteF ?? 0.4 /* MELEE: part of the piece may lie on the ground instead */ : kind === 'breath' ? 0.12 : 0.2; src.massTarget += amount * f; src.score += amount * f; }
     } else amount = 0;
+    if (isMon) { this.hurtBy = src; if (this.wind && !this.braced && loss > 0.14 && kind !== 'breath') this.wind = null;   /* DUEL: a solid hit breaks a wind-up */ }
     this.hit = kind === 'bite' ? Math.max(this.hit, clamp(0.25 + 3 * loss, 0.3, 1)) : 1; this.lastHurt = G.t;
     const d = Math.hypot(dx, dz);
     if (d > 0 && kind !== 'breath') {
@@ -217,7 +220,7 @@ export class Monster {
     const G = this.game, R = this.R, a = Math.random() * TAU, x = this.x + Math.sin(a) * 0.45 * R, z = this.z + Math.cos(a) * 0.45 * R, y = this.y + (this.downed > 0 ? 0.5 : 0.9 + Math.random() * 0.7) * R, sz = Math.max(0.12 * R, Math.min(R * 0.45, 6));
     G.fx.smoke(x, y, z, sz, 1, 0x241a18); if (hurt > 0.65) G.fx.sparks(x, y, z, Math.min(2.5, R * 0.3), 3, 0xff4a20);
   }
-  stunFor(t) { if (this.intro > 0 || this.invuln > 0) return; this.hit = Math.max(this.hit, 0.6); const now = this.game.t; if (now < (this.stunGuard || 0)) return; t = Math.min(t, CMB.stunMax); this.stunGuard = now + t + CMB.stunGap; this.stun = Math.max(this.stun, t); this.breathOn = false; }
+  stunFor(t) { if (this.intro > 0 || this.invuln > 0 || this.braced && t < 1.5) return; this.hit = Math.max(this.hit, 0.6); const now = this.game.t; if (now < (this.stunGuard || 0)) return; t = Math.min(t, CMB.stunMax); this.stunGuard = now + t + CMB.stunGap; this.stun = Math.max(this.stun, t); this.breathOn = false; }
 
   // ------------------------------------------------------------------
   // main update
@@ -253,15 +256,17 @@ export class Monster {
     const sp = this.speed(); const want = il > 0.05 && !rooted ? 1 : 0;
     // weight: from about house size up a monster cannot pivot or change direction freely. It turns at a limited rate, walks where it faces, and each footfall checks its advance.
     const hR = heavyR(R), hv = this.air || !can || rooted ? 0 : smoothstep(2.5, 9, hR) * (this.dashT > 0 ? 0.45 : 1); this.heavy = damp(this.heavy || 0, hv, 6, dt);
-    let tvx = ix * sp, tvz = iz * sp, hd = 0;
-    if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { hd = angDiff(this.yaw, Math.atan2(ix, iz)); const al = Math.max(0, Math.cos(hd)), k = Math.min(1, il) * (0.2 + 0.8 * al * Math.sqrt(al)); tvx = lerp(tvx, Math.sin(this.yaw) * sp * k, hv); tvz = lerp(tvz, Math.cos(this.yaw) * sp * k, hv); }
+    let tvx = ix * sp, tvz = iz * sp, hd = 0; const face = this.guardYaw !== undefined && can && !rooted && !this.air && this.whirlT <= 0 && !this.breathOn;   /* DUEL: footwork: the body faces the rival, the feet step aside (0.7) or back (0.55 of the pace) */
+    if (face && want) { const c = (ix * Math.sin(this.yaw) + iz * Math.cos(this.yaw)) / Math.max(0.05, il), k = c > 0 ? 0.7 + 0.3 * c * c : 0.7 + 0.15 * c; tvx *= k; tvz *= k; this.anim.rev = c < -0.35 ? -1 : c > -0.15 ? 1 : this.anim.rev; } else this.anim.rev = 1;
+    if (hv > 0 && want && can && !face && this.whirlT <= 0 && !this.breathOn) { hd = angDiff(this.yaw, Math.atan2(ix, iz)); const al = Math.max(0, Math.cos(hd)), k = Math.min(1, il) * (0.2 + 0.8 * al * Math.sqrt(al)); tvx = lerp(tvx, Math.sin(this.yaw) * sp * k, hv); tvz = lerp(tvz, Math.cos(this.yaw) * sp * k, hv); }
     const lam = (this.air ? 1.2 : (want ? PACE.lamBase : PACE.lamStop) * (this.dashT > 0 ? PACE.dashLam : 1)) / (1 + PACE.lamHeavy * heavyR(R)); // big monsters are heavier (up to 60 m: past that the weight stays, see heavyR) (slower to start/stop), dash stays snappy
     this.vx = damp(this.vx, tvx, lam, dt); this.vz = damp(this.vz, tvz, lam, dt);
     this.kx = damp(this.kx, 0, 3.5, dt); this.kz = damp(this.kz, 0, 3.5, dt);
     const spd = Math.hypot(this.vx, this.vz), gait = this.swim && this.swim.on ? this.swim.pulse ?? 1 /* SWIM: no footfalls in the water: the speed follows the strokes */ : 1 - 0.55 * this.heavy * Math.cos(2 * this.anim.phase) * clamp(spd / Math.max(0.01, 0.45 * sp), 0, 1);   // the body all but halts as a foot lands, then heaves forward
     let nx = this.x + (this.vx * gait + this.kx) * dt, nz = this.z + (this.vz * gait + this.kz) * dt;
     const turnMax = lerp(7, 1.25, hv) / (1 + 0.012 * Math.max(0, hR - 9));
-    if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { this.yaw += clamp(hd * 5 * dt, -turnMax * dt, turnMax * dt); this.anim.turn = damp(this.anim.turn, clamp(hd * 0.8, -1, 1), 6, dt); }
+    if (face) { const gd = angDiff(this.yaw, this.guardYaw), rt = clamp(gd * 5, -Math.min(turnMax, 3.2), Math.min(turnMax, 3.2)); this.guardW = damp(this.guardW || 0, rt, 7, dt); this.yaw += this.guardW * dt; this.anim.turn = damp(this.anim.turn, clamp(gd * 0.8, -1, 1), 6, dt); }
+    else if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { this.yaw += clamp(hd * 5 * dt, -turnMax * dt, turnMax * dt); this.anim.turn = damp(this.anim.turn, clamp(hd * 0.8, -1, 1), 6, dt); }
     else if (spd > 0.5 * Math.max(0.2, skR(R)) && can && this.whirlT <= 0 && !this.breathOn) { const ty = Math.atan2(this.vx, this.vz); const before = this.yaw; this.yaw = dampAngle(this.yaw, ty, (this.swim && this.swim.on ? 3.2 : 9) / (1 + 0.02 * heavyR(R)), dt);   /* SWIM: a long body swims round in an arc, it does not spin on the spot */  this.anim.turn = damp(this.anim.turn, clamp(angDiff(before, ty) * 0.8, -1, 1), 6, dt); } else this.anim.turn = damp(this.anim.turn, 0, 6, dt);
     if (this.breathOn && this.faceYaw !== undefined) { const d = angDiff(this.yaw, this.faceYaw), mx = lerp(8, 1.7, hv) * dt; this.yaw += clamp(d * (1 - Math.exp(-8 * dt)), -mx, mx); }   /* a titan sweeps its beam slowly */
     // collisions: buildings (small), big entities, other monsters
@@ -306,9 +311,9 @@ export class Monster {
     a.speedN = damp(a.speedN, clamp(effSpd / Math.max(0.3, baseSpeed(R)), 0, 1.4), 8, dt); a.stride = clamp(effSpd / (R * lerp(1.5, 0.44, this.heavy) + 0.2 * skU(R)), 1.4, lerp(7.5, 3.3, this.heavy)) * (this.dashT > 0 ? 1.2 : 1); a.heavy = this.heavy;   /* heavy bodies take real steps (about 1.4 R each) instead of sliding */
     if (this.swipeT > 0) { this.swipeT -= dt; const u = clamp(1 - this.swipeT / 0.5, 0, 1); a.swipe = Math.sin(Math.PI * u); a.swipeU = u; a.swipeSide = this.swipeSide; } else a.swipe = 0;
     a.eat = damp(a.eat, this.eatT > 0 ? 1 : 0, 14, dt); a.roar = damp(a.roar, this.roarT > 0 ? 1 : 0, 10, dt); a.breath = damp(a.breath, this.breathOn || this.nukeFire > 0 ? 1 : 0, 10, dt);
-    a.crouch = damp(a.crouch, this.stompState === 1 ? 0 : (this.inWater ? 0.18 * this.wading : 0), 8, dt); a.hit = this.hit; a.air = damp(a.air, this.air ? 1 : 0, 10, dt);
+    a.crouch = damp(a.crouch, this.stompState === 1 ? 0 : Math.max(this.inWater ? 0.18 * this.wading : 0, 0.75 * this.low), this.low > 0 ? 5 : 8, dt); a.hit = this.hit; a.air = damp(a.air, this.air ? 1 : 0, 10, dt);
     a.hurt = damp(a.hurt, 1 - this.hp, 4, dt); a.down = damp(a.down, this.downed > 0.4 ? 1 : 0, this.downed > 0 ? 8 : 4.5, dt); a.wind = damp(a.wind, this.wind ? 1 : 0, 18, dt); this.woundFx(dt);   // ---- P1:combat ---- injury drives the model
-    a.look = damp(a.look, clamp(this.in.look || 0, -1, 1), 5, dt); a.charge = damp(a.charge, this.dashT > 0 || this.whirlT > 0 ? 1 : this.nukeT > 0 ? 0.3 + 1.5 * (1 - this.nukeT / this.nukeDur) : 0, 8, dt);
+    a.look = damp(a.look, this.guardYaw !== undefined && this.duelAt !== undefined ? clamp(angDiff(this.yaw, this.duelAt) / 0.55, -1.8, 1.8) /* DUEL: the eyes stay on the rival */ : clamp(this.in.look || 0, -1, 1), 5, dt); a.charge = damp(a.charge, this.dashT > 0 || this.whirlT > 0 ? 1 : this.nukeT > 0 ? 0.3 + 1.5 * (1 - this.nukeT / this.nukeDur) : 0, 8, dt);
     if (this.whirlT > 0) { this.spinOff += dt * TAU * 2.4; } else { this.spinOff = damp(this.spinOff, Math.round(this.spinOff / TAU) * TAU, 8, dt); if (Math.abs(this.spinOff) < 0.001) this.spinOff = 0; }
     a.R = PACE.formLatch ? Math.max(R, FORM_R[this.maxForm] || 0, G.tier > 0 ? 17 : 0 /* ---- SCALE ---- full form in every tier world */) : R; animateMonster(this.model, a, dt); { const gl = 1 + 0.18 * G.tier; this.tierGlow = this.tierGlow === undefined ? gl : damp(this.tierGlow, gl, 0.4, dt); /* eased over a few seconds: the hide must not flash at the change of world */ if (this.tierGlow !== 1) this.model.U.uGlowAmt.value *= this.tierGlow; } // ---- SCALE ---- the creature glows brighter each ascension // latch: a monster that evolved never reverts to an earlier form
     this.updateMouth(); this.applyTransform();

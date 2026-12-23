@@ -5,13 +5,16 @@ import { CELL_MASS } from './building.js';
 import { SWALLOW, CELL_EAT_R, EAT_MAX, EAT_MIN, pvpOpen } from './monster.js';
 import { CMB } from './combat_core.js';
 import { SEA } from './world.js';   // ---- P1:combat ----
+import { Duel } from './duel.js';   /* DUEL: footwork, styles, telegraphs */
 
 // rbUp = largest rubber-band boost when the human is bigger (default 1.45); Easy gets none so it never catches up on its own.
+// the duel (js/duel.js): read = seconds before it answers what you start, wind = seconds the jaw is back before a bite (bigger attacks stretch with it), dodge = chance that the answer is the right one,
+// bait = chance that a rush draws a bite that comes too early, rest = pause between two attacks (1 = Normal), feint = chance that an attack stops short.
 export const DIFF = {
-  easy:   { speed: 0.75, growth: 0.45, react: 0.7,  aggr: 0.15, rbUp: 1.0, name: 'Easy' },
-  normal: { speed: 0.97, growth: 0.985, react: 0.45, aggr: 0.4,  name: 'Normal' }, // verifier: 1.005 -> 0.985 after the melee-stuck fix (bot wins 43% n=30 at 1.005, 63% n=24 at 0.985)
-  hard:   { speed: 1.04, growth: 1.02,  react: 0.3,  aggr: 0.7,  name: 'Hard' },
-  brutal: { speed: 1.08, growth: 1.05,  react: 0.2,  aggr: 0.95, name: 'Brutal' },
+  easy:   { speed: 0.75, growth: 0.45, react: 0.7,  aggr: 0.15, rbUp: 1.0, read: 0.85, wind: 0.5, dodge: 0.12, bait: 0.55, rest: 1.8, feint: 0, name: 'Easy' },
+  normal: { speed: 1, growth: 1.005, react: 0.45, aggr: 0.4,  read: 0.42, wind: 0.28, dodge: 0.48, bait: 0.28, rest: 1, feint: 0.08, name: 'Normal' }, // verifier: 1.005 -> 0.985 after the melee-stuck fix (bot wins 43% n=30 at 1.005, 63% n=24 at 0.985)
+  hard:   { speed: 1.04, growth: 1.02,  react: 0.3,  aggr: 0.7,  read: 0.33, wind: 0.24, dodge: 0.6, bait: 0.18, rest: 0.75, feint: 0.15, low: 0.3, name: 'Hard' },
+  brutal: { speed: 1.08, growth: 1.05,  react: 0.2,  aggr: 0.95, read: 0.24, wind: 0.2, dodge: 0.75, bait: 0.1, rest: 0.5, feint: 0.2, low: 0.22, name: 'Brutal' },
 };
 
 // does any live instance of a kind fall in the edible size band? (early exit; only used below the reference size)
@@ -22,7 +25,7 @@ export class Brain {
     this.m = m; this.G = game; this.d = DIFF[diff] || DIFF.normal; this.mode = 'forage'; this.goal = null; this.t = Math.random() * 0.4; this.goalT = 0; this.tgt = null; this.rival = null;
     m.speedMul = this.d.speed; m.growth = this.d.growth; this.elig = []; this.eligTier = -99; this.wander = Math.random() * 6; this.stuckT = 0; this.lastPos = { x: m.x, z: m.z }; this.catchT = 0; this.act = 0;
     this.bl = new Map(); this.unT = 0; this.unDir = 0; // goal blacklist (object -> expiry in G.t) and "get unstuck" steering state
-    this.mem = new Map(); this.foe = null; this.hideT = 0; this.searchT = 0; this.sOrb = Math.random() * 6.283;   /* SWIM: where each monster was last seen (a diver is lost), the monster it last fought, hiding / searching clocks */
+    this.mem = new Map(); this.foe = null; this.hideT = 0; this.searchT = 0; this.duel = new Duel(this); this.sOrb = Math.random() * 6.283;   /* SWIM: where each monster was last seen (a diver is lost), the monster it last fought, hiding / searching clocks */
   }
   isBad(o) { const t = this.bl.get(o); return t !== undefined && t > this.G.t; }
   /** ---- SCALE ---- (tier worlds) true when a monster of this size cannot reach e vertically: its mouth window is [y - 0.6, y + 2.3 R] with y = max(ground, SEA - 0.72 R) at e's spot (see Monster.eatEntities).
@@ -70,6 +73,7 @@ export class Brain {
     }
     if (this.t <= 0) { this.t = this.d.react * (0.8 + Math.random() * 0.4); this.decide(); }
     { const h = this.prey; if (h && this.huntT > G.t && h.alive && !h.dead && this.mode === 'forage') { const tx = this.svX ?? h.x, tz = this.svZ ?? h.z, dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz) || 1; this.goal = { x: tx + dx / d * 0.8 * m.R, z: tz + dz / d * 0.8 * m.R, kind: 'hunt' }; this.goalT = 0.6; }   /* it runs to where it last SAW you (survivalAI) */ else if (h && !(this.huntT > G.t && h.alive)) { this.prey = null; this.goalT = 0; } }   /* SURVIVAL: hunting the person (survivor.js) */
+    if (this.duel.tick(dt)) { this.stuckT = 0; this.stuckGo = 0; this.lastPos.x = m.x; this.lastPos.z = m.z; this.unT = 0; if (this.goal) this.goalT = 2; seaLeash(this, dt); return; }   /* DUEL: it has the feet and the jaws */
     // move toward goal
     let gx = 0, gz = 0, run = 0;
     if (this.goal) {
@@ -102,7 +106,7 @@ export class Brain {
       this.lastPos.x = m.x; this.lastPos.z = m.z;
     }
     // dash
-    if (m.lvl.dash && m.cd.dash <= 0 && run && (this.mode === 'hunt' || this.mode === 'flee') && this.rival && Math.hypot(this.rival.x - m.x, this.rival.z - m.z) > 5 * m.R) m.cast('dash');
+    if (m.lvl.dash && m.cd.dash <= 0 && run && (this.mode === 'hunt' || this.mode === 'flee') && this.rival && (Math.hypot(this.rival.x - m.x, this.rival.z - m.z) > 5 * m.R) === (this.mode === 'hunt')) m.cast('dash');   /* hunting: to close a gap; fleeing: to make one */
     else if (m.lvl.dash && m.cd.dash <= 0 && run && this.mode === 'forage' && this.goal && Math.hypot(this.goal.x - m.x, this.goal.z - m.z) > 60 + 10 * m.R && Math.random() < dt * 0.5) m.cast('dash');
     seaLeash(this, dt);   /* OPEN SEA: not for ever out at sea (js/farsea.js) */
   }
@@ -118,9 +122,11 @@ export class Brain {
       if (m.R >= (down ? CMB.downSwallow : SWALLOW) * o.R * 1.0) { if (dist < pd) { pd = dist; prey = o; } } else if (o.R >= SWALLOW * m.R * 0.97 && !down) { if (dist < td) { td = dist; threat = o; } } else if (dist < rd) { rd = dist; rival = o; }
     }
     // ---- P1:combat ---- badly hurt and the rival is in better shape: break off (the flee branch bends toward food, and eating heals); a hurt / downed rival is pressed
-    const weak = rival && !(rival.downed > 0) && m.hp < CMB.aiLow && rival.hp > m.hp + 0.12 && rd < 14 * m.R + 30 * ps;
-    if (weak && !threat) { threat = rival; td = rd; rival = null; }
-    const press = rival && (rival.downed > 0 || rival.hp < 0.45) && m.hp > rival.hp;
+    const boss = !!m.akGuard;   /* a story boss never runs */
+    if (this.heal && (m.hp > 0.72 || G.t - this.heal > 60)) { this.heal = 0; this.peaceT = 0; if (this.foe) this.duel.seen.delete(this.foe); }   /* DUEL: it has eaten itself well again: it comes back, and says so */
+    const weak = rival && !boss && !(rival.downed > 0) && (m.hp < (this.d.low || CMB.aiLow) ? rival.hp > m.hp + 0.12 && rd < 14 * m.R + 30 * ps : this.heal > 0 && rival.hp > m.hp && rd < 9 * m.R + 15 * ps); const corner = weak && this.mode !== 'flee' && rd < (rival.breathOn ? 6 : 4) * m.R && !(rival.stun > 0.2) && !(m.lvl.dash && m.cd.dash <= 0 && !rival.breathOn) || weak && this.mode === 'flee' && rd < 3 * m.R && !(m.dashT > 0) && G.t - this.heal > 1.5;   /* too close to turn its back: it fights on until it has made room */ if (weak && !this.heal) this.heal = G.t;
+    if (weak && !corner && !threat) { threat = rival; td = rd; rival = null; }
+    const bitten = corner || rival && m.hurtBy === rival && G.t - m.lastHurt < 1.5 && rd < 8 * m.R, press = rival && ((rival.downed > 0 || rival.hp < 0.45) && m.hp > rival.hp || bitten /* grazing or not: whoever bites it has a fight */);
     this.rival = null; this.breathHold = false;
     /* a vastly bigger monster (often the player) is only fled when it is actually near: before, its huge flee radius kept every rival running forever, and rivals stopped fighting each other */
     const tq = threat ? threat.R / Math.max(0.01, m.R) : 0, fleeR = tq < 2.5 ? 90 * ps + 9 * (threat ? threat.R : 0) : 40 * ps + 4 * threat.R + 8 * m.R;
@@ -135,9 +141,9 @@ export class Brain {
       this.combat(threat, td);
     } else if (prey && (pd < 140 * ps + 12 * m.R || Math.random() < d.aggr * 0.5)) {
       this.mode = 'hunt'; this.rival = prey; this.goal = { x: prey.x + prey.vx * 0.4, z: prey.z + prey.vz * 0.4, kind: 'hunt' }; this.goalT = 3; this.combat(prey, pd);
-    } else if (rival && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R) && (m.massTarget > m.startMass * 1.3 || (G.cfg.mode === 'free' && G.cfg.truce >= 0) /* the player chose when fighting starts */) && this.fightOk(press)) {
-      if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightLen = 5 + Math.random() * 4; }
-      this.mode = 'fight'; this.rival = rival; this.goal = { x: rival.x, z: rival.z, kind: 'fight' }; this.goalT = 2; this.combat(rival, rd);
+    } else if (rival && !(this.heal && !press && !corner) && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R) && (m.massTarget > m.startMass * 1.3 || (G.cfg.mode === 'free' && G.cfg.truce >= 0) /* the player chose when fighting starts */) && this.fightOk(press)) {
+      if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightEx = 0; this.fightLen = 11 + Math.random() * 6; }
+      this.mode = 'fight'; this.rival = rival; this.goal = { x: rival.x, z: rival.z, kind: 'fight' }; this.goalT = 2; if (!this.duel.can(rival)) this.combat(rival, rd);
     } else if (this.searchOk()) {
       // SWIM: the monster it was fighting dived out of sight: it goes to where it last saw it and circles there (under the water itself where it can)
       const L = this.mem.get(this.foe); this.mode = 'search'; this.sOrb += 0.9; const r = 1.5 * m.R + 0.5 * this.foe.R, dl = Math.hypot(L.x - m.x, L.z - m.z);
@@ -180,13 +186,13 @@ export class Brain {
   /** may this rival (keep) brawl? A hurt opponent is always pressed; otherwise a brawl lasts fightLen seconds, then the rival walks off and eats for 7-12 s. */
   fightOk(press) {
     const t = this.G.t; if (press) return true; if (t < (this.peaceT || 0)) return false;
-    if (this.mode === 'fight' && t - (this.fightT0 || 0) > (this.fightLen || 6)) { this.peaceT = t + 7 + Math.random() * 5; return false; }
+    if (this.mode === 'fight' && t - (this.fightT0 || 0) > (this.fightLen || 6)) { const m = this.m, o = this.foe; if (o && o.alive && (this.fightEx || 0) < 3 && m.hp > 0.55 && m.hp > o.hp - 0.15 && Math.hypot(o.x - m.x, o.z - m.z) < 7 * m.R) { this.fightEx = (this.fightEx || 0) + 1; this.fightT0 += 4; return true; }   /* DUEL: it does not turn its back on somebody it is beating */ this.peaceT = t + 7 + Math.random() * 5; return false; }
     return true;
   }
   combat(o, dist) {
     const m = this.m, G = this.G; const ang = Math.atan2(o.x - m.x, o.z - m.z); const off = Math.abs(angDiff(m.yaw, ang));
     // breath
-    if (m.lvl.breath && m.heat > 0.35 && dist < (10 + 7 * m.R) * 0.95 + 4 && (this.mode !== 'flee' || dist > 3 * m.R)) { m.faceYaw = ang; this.breathHold = true; m.in.breath = true; }
+    if (m.lvl.breath && m.heat > 0.35 && dist < (10 + 7 * m.R) * 0.95 + 4 && (this.mode !== 'flee' || dist > 3 * m.R && (!this.heal || o.breathOn)) /* a beaten one runs, it does not back away spitting fire */) { m.faceYaw = ang; this.breathHold = true; m.in.breath = true; }
     if (m.lvl.whirl && m.cd.whirl <= 0 && dist < 2.7 * m.R + 3) m.windup('whirl', CMB.windWhirl);   // ---- P1:combat ---- telegraphed (was an instant cast)
     if (m.lvl.stomp && m.cd.stomp <= 0 && dist < 3.4 * m.R + 4 && Math.random() < 0.6) m.cast('stomp');
     if (m.lvl.roar && m.cd.roar <= 0 && this.mode !== 'flee' && dist > 4 * m.R + 2 * o.R && dist < 20 * m.R + 40 && off < 0.5 && Math.random() < 0.15) { if (m.cast('roar')) m.nukeAim = o; }   /* the big breath: only at range, facing the rival, and not the instant it is ready */
