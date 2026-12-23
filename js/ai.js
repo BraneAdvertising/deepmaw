@@ -5,6 +5,7 @@ import { CELL_MASS } from './building.js';
 import { SWALLOW, CELL_EAT_R, EAT_MAX, EAT_MIN, pvpOpen } from './monster.js';
 import { CMB } from './combat_core.js';
 import { SEA } from './world.js';   // ---- P1:combat ----
+import { headless, moveK } from './body.js';   /* BODY: missing limbs */
 import { Duel } from './duel.js';   /* DUEL: footwork, styles, telegraphs */
 
 // rbUp = largest rubber-band boost when the human is bigger (default 1.45); Easy gets none so it never catches up on its own.
@@ -26,6 +27,11 @@ export class Brain {
     m.speedMul = this.d.speed; m.growth = this.d.growth; this.elig = []; this.eligTier = -99; this.wander = Math.random() * 6; this.stuckT = 0; this.lastPos = { x: m.x, z: m.z }; this.catchT = 0; this.act = 0;
     this.bl = new Map(); this.unT = 0; this.unDir = 0; // goal blacklist (object -> expiry in G.t) and "get unstuck" steering state
     this.mem = new Map(); this.foe = null; this.hideT = 0; this.searchT = 0; this.duel = new Duel(this); this.tire = 0; this.tireAt = 24 + Math.random() * 8; this.tireT = 0; this.fellN = false; this.sOrb = Math.random() * 6.283;   /* SWIM: where each monster was last seen (a diver is lost), the monster it last fought, hiding / searching clocks */
+  }
+  /** BODY: js/body.js took a part of it. It breaks off to lick its wounds more often than not, unless the other one is worse off, or it can no longer run */
+  lostPart(id, by) {
+    const m = this.m, G = this.G, D = this.d, foe = by || this.foe; this.t = 0; if (id !== 'head') this.duel.maimed(id, by); if (m.akGuard || id === 'head' || !foe) return; const worse = foe.body && foe.body.n > (m.body ? m.body.n : 1) || foe.hp < m.hp - 0.25 || headless(foe);
+    if (!worse && moveK(m) > 0.5 && Math.random() < 0.75 - 0.35 * D.aggr) { this.tire = 0; this.tireT = G.t + 7 + Math.random() * 6; }
   }
   isBad(o) { const t = this.bl.get(o); return t !== undefined && t > this.G.t; }
   /** ---- SCALE ---- (tier worlds) true when a monster of this size cannot reach e vertically: its mouth window is [y - 0.6, y + 2.3 R] with y = max(ground, SEA - 0.72 R) at e's spot (see Monster.eatEntities).
@@ -65,7 +71,7 @@ export class Brain {
     this.goal = best; this.goalT = 9 + Math.random() * 5;
   }
   update(dt) {
-    const m = this.m, G = this.G; if (!m.alive || m.intro > 0) { m.in.x = m.in.z = 0; return; }
+    const m = this.m, G = this.G; if (!m.alive || m.intro > 0 || headless(m)) { m.in.x = m.in.z = 0; return; }
     this.t -= dt; this.goalT -= dt; m.in.breath = this.breathHold ? true : false; m.in.look = 0;
     // rubber-band vs. human
     this.catchT -= dt; if (this.catchT <= 0) {
@@ -120,7 +126,7 @@ export class Brain {
       if (o === m || !o.alive || o.intro > 0 || o.human) continue; const dist = Math.hypot(o.x - m.x, o.z - m.z);   /* SURVIVAL: the person is prey only through survivalAI */
       if (!this.perceive(o, dist)) continue;   /* SWIM: a monster with its head under the surface is unseen (felt only when it brushes past) */
       // ---- P1:combat ---- health changes the picture: a DOWNED rival my own size is prey (it can be swallowed right now); I am no prey for a monster that is itself on the ground
-      const down = o.downed > 0.25;
+      const down = o.downed > 0.25 || headless(o);   /* BODY */
       if (m.R >= (down ? CMB.downSwallow : SWALLOW) * o.R * 1.0) { if (dist < pd) { pd = dist; prey = o; } } else if (o.R >= SWALLOW * m.R * 0.97 && !down) { if (dist < td) { td = dist; threat = o; } } else if (dist < rd) { rd = dist; rival = o; }
     }
     // ---- P1:combat ---- badly hurt and the rival is in better shape: break off (the flee branch bends toward food, and eating heals); a hurt / downed rival is pressed
