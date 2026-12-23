@@ -79,7 +79,8 @@ const CSS = `#cine .cy{position:absolute;left:50%;top:calc(var(--cbn) + max(10px
 #cine .cy.on{opacity:1}#cine .cy .k{font-size:.72em;font-weight:800;letter-spacing:.2em;opacity:.82}#cine .cy .v{margin:0 .7em 0 .5em;font-size:1.55em;font-weight:900;color:#ffe9b0;vertical-align:-.08em;white-space:nowrap}
 #cine .cy .c{display:inline-block;margin:.12em .16em;padding:.02em .6em;border:1px solid rgba(246,234,208,.36);border-radius:99px;background:rgba(5,7,11,.55);white-space:nowrap}#cine .cy .c.n{border-color:#ffd36b;color:#ffd36b}
 #cine .cy .w{font-weight:600;opacity:.9}
-#e-stats .ab.cy1 b{color:#ffe27a}#e-stats .ab.cy2 b{font-weight:700}`;
+#e-stats .ab.cy{display:block;padding:3px 0 6px;border-bottom:2px dotted rgba(201,179,131,.3);margin-bottom:2px}#e-stats .cy>div{border-bottom:none;padding:2px 0;gap:14px}#e-stats .cy span{flex:none}#e-stats .ab.cy b{text-align:right;font-size:15px}#e-stats .ab.cy .cy1 b{font-size:17px}
+@media (max-width:520px){#e-stats .cy>div{gap:8px}#e-stats .cy span{max-width:36%}#e-stats .ab.cy b,#e-stats .ab.cy .cy1 b{font-size:14px}}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** one running chapter (Story.begin makes it) */
@@ -113,7 +114,7 @@ export class Carry {
     return (this.rec = { v: 1, h: dispH(P.R, g.tier), lvl, cnt, form: P.maxForm | 0, gone, got, eaten: this.C.eaten + (g.stats.items | 0), secs: Math.round(this.C.secs + (g.elapsed || 0)) });
   }
   /** the end screen is about to be built: the numbers on it are the ones that were saved */
-  settle() { const P = this.g.player; if (!this.rec || !P) return; P.mass = P.massTarget = this.mass; P.R = P.peakR = massToR(this.mass); for (const k of IDS) P.lvl[k] = this.rec.lvl[k]; }
+  settle() { const P = this.g.player; if (!this.rec || !P) return; P.mass = P.massTarget = this.mass; P.R = P.peakR = massToR(this.mass); for (const k of IDS) P.lvl[k] = this.rec.lvl[k]; for (const c in this.rec.cnt) P.cnt[c] = this.rec.cnt[c]; }
 
   // ------------------------------------------------------------------ the start card
   /** what happened since the last chapter ('' for the first) */
@@ -134,9 +135,9 @@ export class Carry {
   /** after HUD.showEnd: its "Abilities" line becomes "carried on", with what is new and where to go next */
   endBlock(next) {
     const st = typeof document !== 'undefined' && document.getElementById('e-stats'), r = this.rec; if (!st || !r || !next) return; const last = [...st.querySelectorAll('.ab')].filter((x) => !x.classList.contains('f-grow')).pop(); if (last) last.remove();
-    const N = ENTRY[next.id], row = (cls, a, b) => `<div class="ab ${cls}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`, have = abilNames(r.lvl), nw = {}; for (const k of r.got) nw[k] = r.lvl[k];
-    const h = row('cy1', 'Carried on', [heightText(r.h), ...have].join(' · ')) + (r.got.length ? row('cy2', 'New in this chapter', abilNames(nw).join(' · ')) : '') + (N && N.aim ? row('cy2', `Next: ${next.title}`, N.aim) : '');
-    st.insertAdjacentHTML('beforeend', h);
+    const N = ENTRY[next.id], row = (cls, a, b) => `<div class="${cls}"><span>${esc(a)}</span><b>${esc(b)}</b></div>`, have = abilNames(r.lvl), nw = {}; for (const k of r.got) nw[k] = r.lvl[k];
+    const h = `<div class="ab cy">` + row('cy1', 'Carried on', [heightText(r.h), ...have].join(' · ')) + (r.got.length ? row('cy2', 'New in this chapter', abilNames(nw).join(' · ')) : '') + (N && N.aim ? row('cy2', `Next: ${next.title}`, N.aim) : '') + '</div>';
+    const gr = st.querySelector('.f-grow'); if (gr) gr.insertAdjacentHTML('afterend', h); else st.insertAdjacentHTML('afterbegin', h);   /* at the top: on a small screen the rest scrolls */
   }
   dispose() { const P = this.g.player; if (P && Object.prototype.hasOwnProperty.call(P, 'roarHeld')) delete P.roarHeld; }
 }

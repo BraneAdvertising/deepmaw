@@ -54,6 +54,7 @@ run look    node look.js
 run siege   node siege.js
 run storywx node story_weather.js
 run heat node heat.js
+run carry   node carry.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail
