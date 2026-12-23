@@ -64,7 +64,7 @@ void main(){
       amb = 1. - uAoS * s; }
     amb *= 1. - smoothstep(0.9, 3., lum);
     amb *= clamp(c.a, 0., 1.);   /* panes and puddles say how much of them is a mirror: a mirror has no shaded corners */
-    float a = pow(clamp(g.a * 1.17, 0., 1.), uAo);   /* a street between houses is the normal case: what the light of the place already allows for */ vec3 alb = clamp(o / uAmb, vec3(0.03), vec3(0.75));   /* what the surface throws back, guessed from how bright it is under the light of the place */
+    float a = pow(clamp(g.a * 1.32, 0., 1.), uAo);   /* a street between houses is the normal case: what the light of the place already allows for */ vec3 alb = clamp(o / uAmb, vec3(0.03), vec3(0.75));   /* what the surface throws back, guessed from how bright it is under the light of the place */
     vec3 ma = pow(vec3(a), mix(vec3(1.), vec3(0.62), alb));   /* light that bounces about in a bright corner */
     o = o * mix(vec3(1.), ma, amb * dry) + g.rgb * alb * uGi * dry;
   }
@@ -80,7 +80,7 @@ export class UltraAO extends SSAOPass {
   constructor(camera, onFail) {
     super(camera, onFail); const sh = { tDepth: this.mComp.uniforms.tDepth, uNF: this.mComp.uniforms.uNF, uFull: V2(), uProjS: this.mComp.uniforms.uProjS }, cy = { value: new THREE.Vector4() }; this.sh = sh;
     this.mComp.dispose(); this.u1 = { ...sh, tHist: UL.hist, uHalf: V2(), uCamY: cy, uRadius: F(1), uPxScale: F(1), uMaxPx: F(100), uSea: F(0), uThick: F(0.5), uFrame: F(0), uMip: F(0), uFar: F(1e4) }; this.u2 = { ...sh, tIn: { value: null }, uDir: V2(1, 0), uHalf: this.u1.uHalf };
-    this.u3 = { ...sh, ...this.air, tColor: { value: null }, tAO: { value: null }, tGI: { value: null }, uHalf: this.u1.uHalf, uCamY: cy, uSig: F(0.02), uSea: this.u1.uSea, uAo: F(1.45), uGi: F(2), uAoS: F(0.72), uAmb: { value: new THREE.Color(1, 1, 1) }, uDebug: F(0) };
+    this.u3 = { ...sh, ...this.air, tColor: { value: null }, tAO: { value: null }, tGI: { value: null }, uHalf: this.u1.uHalf, uCamY: cy, uSig: F(0.02), uSea: this.u1.uSea, uAo: F(1.6), uGi: F(2), uAoS: F(0.72), uAmb: { value: new THREE.Color(1, 1, 1) }, uDebug: F(0) };
     this.mG = fsm(RAW, this.u1); this.mB2 = fsm(BLUR, this.u2); this.mComp = fsm(COMP, this.u3); this.mats = [this.mRaw, this.mBlur, this.mG, this.mB2, this.mComp]; this.gA = new THREE.WebGLRenderTarget(2, 2, rtOpt); this.gB = new THREE.WebGLRenderTarget(2, 2, rtOpt); this.bounce = 1; this.frame = 0;
   }
   _resize(W, H) { this.W = W; this.H = H; const hw = Math.ceil(W / 2), hh = Math.ceil(H / 2); this.rtA.setSize(hw, hh); this.rtB.setSize(hw, hh); if (this.gA) { this.gA.setSize(hw, hh); this.gB.setSize(hw, hh); this.sh.uFull.value.set(W, H); this.u1.uHalf.value.set(hw, hh); } this.mRaw.uniforms.uFull.value.set(W, H); this.mBlur.uniforms.uFull.value.set(W, H); this.mBlur.uniforms.uHalf.value.set(hw, hh); }
@@ -91,6 +91,7 @@ export class UltraAO extends SSAOPass {
       const cam = this.camera, W = read.width | 0, H = read.height | 0; if (W !== this.W || H !== this.H) this._resize(W, H); const pe = cam.projectionMatrix.elements, me = cam.matrixWorld.elements, q = this.quad, mr = this.mRaw.uniforms, mb = this.mBlur.uniforms, u = UNIT.u, R = this.scale, w = this.world;
       for (const m of [mr, mb, this.sh]) { m.tDepth.value = depth; m.uNF.value.set(cam.near, cam.far); m.uProjS.value.set(pe[0], pe[5]); }
       mr.uAoOn.value = 0; setAir(this.air, w, cam, R); mr.uCamY.value.set(me[1], me[5], me[9], me[13]); this.u1.uCamY.value.copy(mr.uCamY.value); mb.uSig.value = this.sigma;
+      if (R > 12 * u && !(w && w.airWx)) this.air.uAir.value.x *= 1 - 0.4 * Math.min(1, (R / u - 12) / 40);   /* a giant looks over a clear city: depth comes from the shade between the towers, not from mist */
       const airOn = this.air.uAir.value.x > 0 && this.air.uAirS.value.z > 0; if (airOn || !this._checked) { q.material = this.mRaw; r.setRenderTarget(this.rtA); q.render(r); q.material = this.mBlur; mb.tAO.value = this.rtA.texture; mb.uDir.value.set(1, 0); r.setRenderTarget(this.rtB); q.render(r); mb.tAO.value = this.rtB.texture; mb.uDir.value.set(0, 1); r.setRenderTarget(this.rtA); q.render(r); this._w = false; }
       else if (!this._w) { this._w = true; r.setRenderTarget(this.rtA); const c = r.getClearColor(this._cc || (this._cc = new THREE.Color())).getHex(), a = r.getClearAlpha(); r.setClearColor(0xffffff, 1); r.clear(true, false, false); r.setClearColor(c, a); }   /* no air: all of it is lit */
       /* the search: from a tyre's gap to a street canyon, for a giant to the gaps between towers */

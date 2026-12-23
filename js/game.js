@@ -144,6 +144,7 @@ export class Game {
   setAO(on) { this.aoForce = on === undefined ? undefined : !!on; this.setupComposer(); this.applySize(); this.applyLevelState(); }   // ---- AO ---- QA / settings hook: true / false forces it, undefined goes back to the tier + ?ao= rule
   setupComposer() {
     const Q = this.Q || (this.Q = qcfg(this.quality)); const r = this.renderer;
+    r.shadowMap.type = Q.ultra ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;   /* ULTRA: the sign by which every program knows its level (js/ultra_glsl.js); before the passes compile theirs */
     if (this.composer) { for (const p of this.composer.passes) if (p.dispose) p.dispose(); this.composer.renderTarget1.dispose(); this.composer.renderTarget2.dispose(); }   // passes too: every setQuality used to leak the bloom chain (11 textures)
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.msaa });
     this.composer = new EffectComposer(r, rt); this.renderPass = new RenderPass(this.scene, this.camera); this.composer.addPass(this.renderPass);
@@ -278,7 +279,6 @@ export class Game {
     weatherOff(this);   /* WEATHER: the last match's goes, and gives back what it changed */
     const Q = this.Q, yieldUI = () => yieldTask(), bs = (this.buildStats = { slices: 0, maxChunk: 0, maxChunkAt: '', maxStep: 0, maxStepAt: '', compile: 0, t0: performance.now() });
     const reuse = this.world && this.builtKey === this.key(cfg) && this.freshWorld;
-    if (!reuse) this.renderer.shadowMap.type = Q.ultra ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;   /* ULTRA: the sign by which every material of the new world knows its level (js/ultra_glsl.js) */
     this.cfg = cfg; this.attract = false; this.state = 'loading'; this.fadeTarget = 1;
     this.scale.configure(cfg); // ---- SCALE ----
     if (!reuse && (cfg.startTier | 0) > 0) { await this.scale.buildStart(cfg, progress, yieldUI); } // ---- SCALE ---- ?tier=N: build that tier's world directly
@@ -735,7 +735,7 @@ export class Game {
     this.fade = damp(this.fade, this.fadeTarget, 2.2, dt || 0.016); G.uFade.value = this.fade; G.uTime.value = this.t % 100;
     G.uHurt.value = P ? Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 1.0 : 0;
     this.prepareView(dt || 0.016);
-    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); } }
+    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); if (this.ultra) { G1.uCon.value += 0.05; G1.uSh.value.multiplyScalar(1.14); G1.uHi.value.multiplyScalar(1.03); } /* ULTRA: corners are truly dark now, so the open shade may be a little lighter */ } }
     if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016); lightFrame(this, dt || 0.016);   /* LIGHT AND AIR */
     if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on

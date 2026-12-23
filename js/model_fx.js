@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { RUBBLE_VERT, RUBBLE_FRAG } from './rubble.js';   /* RUBBLE: surf 10 .. 14, the broken pieces of a house */
 import { WXU } from './wx.js';   /* WEATHER: wet leaves (DM_WX, only in a match with weather) */
 import { isTouchDevice, defaultQuality } from './device.js';
+import { SSR_GLSL, ssrUniforms } from './ultra_glsl.js';   /* ULTRA: paint and car windows mirror the street */
 
 /** low detail (phone / low quality tier): kinds are built with the cheaper geometry variants. Decided once at start-up, like main.js decides the quality tier. */
 export const LO = (() => {
@@ -236,6 +237,22 @@ if ( dmPl > 0.5 ) { vec3 dmL = directionalLights[ 0 ].direction; float dmNL = do
 #endif
 `;
 
+/* ULTRA: clear coat on paint, true mirrors in paint, panes and chrome; road dirt up to the sills, thrown up unevenly. The dirt is dull, so it takes the mirror away where it lies */
+const PAINT_COL = `
+#ifdef SHADOWMAP_TYPE_PCF
+float dmDirt = 0.0; if ( vDmSurf > 0.5 && vDmSurf < 3.5 ) { float n = 0.6 * dmN3( vDmOP * 2.3 ) + 0.4 * dmN3( vDmOP * 9.0 + 3.0 ); dmDirt = clamp( ( 1.0 - smoothstep( 0.15, 1.15, vDmOP.y + 0.7 * ( n - 0.5 ) ) ) * 0.6 + 0.16 * smoothstep( 0.45, 0.8, n ), 0.0, 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.13, 0.115, 0.095 ), dmDirt * ( vDmSurf < 1.5 ? 0.62 : 0.3 ) ); }
+#endif
+`;
+const PAINT_OUT = `
+#ifdef SHADOWMAP_TYPE_PCF
+if ( vDmSurf > 0.5 && vDmSurf < 3.5 ) { vec3 pN = normalize( vNormal ) * faceDirection, pV = normalize( vViewPosition ), pR = reflect( - pV, pN ); float pc = max( dot( pN, pV ), 0.02 ), pF = ( vDmSurf < 1.5 ? 0.045 : vDmSurf < 2.5 ? 0.09 : 0.4 ); pF = ( pF + ( 1.0 - pF ) * pow( 1.0 - pc, 5.0 ) ) * ( 1.0 - 0.85 * dmDirt );
+  if ( pF > 0.01 ) { vec3 pe = vec3( 0.0 );
+  #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+  pe = textureCubeUV( envMap, envMapRotation * inverseTransformDirection( pR, viewMatrix ), 0.1 ).rgb * envMapIntensity;
+  #endif
+  vec4 sr = dmSSR( - vViewPosition, pR, pN, 0.06 ); pe = mix( pe, sr.rgb, sr.a ); outgoingLight = mix( outgoingLight, pe, pF ); } }
+#endif
+`;
 const plantU = (sh) => { sh.uniforms.uDmWind = WIND.w; sh.uniforms.uDmHero = WIND.hero; sh.uniforms.uDmPush = WIND.push; sh.uniforms.uDmLeafT = { value: leafTex() }; };
 /** the shadow of a plant: same sway, leaves cut out of the cards. One material for every tree of every world (the shadow map is drawn on the flat map, bend.js) */
 let plantD = null; export function plantDepth() {
@@ -260,12 +277,12 @@ export function propFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room; sh.uniforms.uDmWxP = WXU; if (!LO) plantU(sh);
+    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room; sh.uniforms.uDmWxP = WXU; if (!LO) { plantU(sh); ssrUniforms(sh); }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <color_vertex>', COLOR_VERT)
       .replace('#include <beginnormal_vertex>', NORMAL_VERT).replace('#include <begin_vertex>', BEGIN_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <color_fragment>', GRAIN_COL).replace('#include <normal_fragment_maps>', GRAIN_NRM).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
       .replace('#include <metalnessmap_fragment>', METAL_FRAG).replace('#include <emissivemap_fragment>', EMIS_FRAG);
-    if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT);
+    if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT).replace(GRAIN_COL, GRAIN_COL + PAINT_COL).replace('void main() {', SSR_GLSL + 'void main() {').replace('#include <opaque_fragment>', PAINT_OUT + '#include <opaque_fragment>');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
   mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-7';
