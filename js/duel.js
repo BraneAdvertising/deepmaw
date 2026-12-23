@@ -17,7 +17,7 @@ import { CMB } from './combat_core.js';
  *  pace of the step out, turn: true = it turns and runs out instead of backing; grit: how long (in DIFF.read) it lets itself be crowded before it stands and trades; flank: comes in at the side; ray: use of the heat ray; whirl, stomp: use when crowded; meet: chance to meet a rush head-on */
 export const STYLE = {
   deepmaw: { ring: 1.5,  pace: 0.42, circle: [1.2, 2.4], hold: [0.3, 0.8], big: 'lunge',  bigP: 0.75, tell: 0.62, second: 0.2,  back: [0.9, 0.7],  flank: 0,    ray: 0.5,  whirl: 0.7,  stomp: 0.35, meet: 0.55, low: 0.55, grit: 1.2 },
-  ferrox:  { ring: 2.0,  pace: 0.34, circle: [0.8, 1.6], hold: [1.0, 2.2], big: 'brace',  bigP: 0.5,  tell: 0.5,  second: 0.1,  back: [1.2, 0.62], flank: 0,    ray: 0.95, whirl: 0.9,  stomp: 0.3,  meet: 0.9,  low: 0,    grit: 1 },
+  ferrox:  { ring: 2.25, pace: 0.34, circle: [0.8, 1.6], hold: [1.0, 2.2], big: 'brace',  bigP: 0.5,  tell: 0.5,  second: 0.1,  back: [1.2, 0.62], flank: 0,    ray: 0.95, whirl: 0.9,  stomp: 0.3,  meet: 0.9,  low: 0,    grit: 1 },
   gormaul: { ring: 1.75, pace: 0.5,  circle: [0.7, 1.5], hold: [0.3, 0.7], big: 'charge', bigP: 0.9,  tell: 0.8,  second: 0.6,  back: [0.5, 0.5],  flank: 0,    ray: 0.35, whirl: 0.6,  stomp: 0.8,  meet: 0.8,  low: 0,    grit: 0.8 },
   skritch: { ring: 1.6,  pace: 0.72, circle: [0.8, 1.9], hold: [0.1, 0.3], big: 'dart',   bigP: 1,    tell: 0.2,  second: 0,    back: [1.5, 1],    flank: 0.55, ray: 0.35, whirl: 0.8,  stomp: 0.15,  meet: 0.2,  low: 0.3,  grit: 2.2, turn: true },
 };
@@ -172,7 +172,7 @@ export class Duel {
         if ((this.prT -= dt) <= 0) { this.prT = 0.35; if (this.bad(m.x + Math.sin(hd) * 2.4 * R, m.z + Math.cos(hd) * 2.4 * R) >= 2) { if (this.flips++ > 1) { this.flips = 0; this.set('hold', 0.7); } else { this.dir = -this.dir; } } }
         if (d > 1.9 * ring) this.set('approach'); else if (t > this.T) this.next(o, d, rch, Math.max(0, off - 0.75)); break; }
       case 'hold': {
-        const br = S.big === 'brace' || this.big === 'meet'; if (br && t > 0.3) m.braced = true; if (br) m.low = 0.35 * Math.min(1, t * 3); /* it waits for you to come: the bite is timed on your rush */
+        const br = S.big === 'brace' || this.big === 'meet'; if (br && t > 0.3) m.braced = true; m.low = br ? 0.35 * Math.min(1, t * 3) : 0.5 * S.low; /* it waits for you to come: the bite is timed on your rush */
         const w = T(D, 'wind', 0.28) * 0.75; if (br && off < 0.6 && m.cd.bite <= 0 && this.close > 0.25 * m.speed() && d - Math.min(this.close * w, 0.6 * R) < 0.95 * rch) { this.big = 'counter'; this.bite(D, 0.75); break; }
         if (d < 0.8 * ring && !br) { this.lock = this.open(ang + Math.PI, 0); hd = this.lock; pace = 0.4; }
         if (d > 1.9 * ring) this.set('approach'); else if (t > this.T) { this.big = ''; if (S.big === 'brace' && this.rest <= 0 && (this.laps || 0) > 1) { this.laps = 0; this.run(o, 'snap'); } else this.next(o, d, rch, off); } break; }
