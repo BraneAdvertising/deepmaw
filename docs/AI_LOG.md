@@ -1107,3 +1107,4 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Not verified: a real graphics card, phones, online, the survivor, tiers 1 and up by eye, the walk in motion (pictures only), umbrella, pointing and hands-on-head poses of the new figure by eye.
 - Open: faces do not move; no dirt streaks of their own on office blocks; harbour and trees unchanged in this pass; the siege line above.
 - Commits: b8648f2 and the one that adds this entry.
+- Added after 1050e78, run on b8648f2: look PASS, truce PASS, citylife with Q=high PASS (these replace "not run" above).
