@@ -53,7 +53,7 @@ export function castRay(G, m, o, d, t0, len, out, big = 0, pad = 0) {
 
 // ------------------------------------------------------------------------------------------------ the hero's aim
 const _o = { x: 0, y: 0, z: 0 }, _d = { x: 0, y: 0, z: 0 }, _h = { t: 0, x: 0, y: 0, z: 0, kind: 0, who: null }, _v = new THREE.Vector3(), _p = new THREE.Vector3();
-export function aimState(G) { let A = G.aim; if (!A || A.sid !== G.sessionId) A = G.aim = { sid: G.sessionId, k: 0, want: 0, x: 0, y: 0, z: 0, kind: 0, who: null, side: 1, px: 0, py: 0, pz: 0, set: false, at: -1, lift: 0, len: 0, qT: 0 }; return A; }
+export function aimState(G) { let A = G.aim; if (!A || A.sid !== G.sessionId) A = G.aim = { sid: G.sessionId, k: 0, want: 0, x: 0, y: 0, z: 0, kind: 0, who: null, side: 1, px: 0, py: 0, pz: 0, set: false, at: -1, lift: 0, so: 1.5, f: 1, len: 0, qT: 0 }; return A; }
 /** a beam of the hero runs (or loads) */
 export const beaming = (m) => !!m && (m.breathOn || m.nukeT > 0 || m.nukeFire > 0);
 export function playerAim(G, m, dt) {
@@ -72,18 +72,19 @@ export function playerAim(G, m, dt) {
   A.x = hx; A.y = hy; A.z = hz; A.at = G.t; mark(G, 1, A.kind === K.monster || A.kind === K.giant); return A;
 }
 
+const SIDE = [2.15, 1.5, 0.95];   /* how far aside of the body (radii) */
 /** the beam view. k 0..1 blends it with the chase view that Game.updateCamera has just worked out in desired (the lens) and look */
 export function aimCam(G, dt, desired, look) {
   const P = G.player, A = G.aim; if (!P || !A || A.sid !== G.sessionId || P.human) return; const on = A.want && P.alive && !G.uwCam && G.state === 'play';
   A.k = damp(A.k, on ? 1 : 0, on ? 6.5 : 4, Math.min(dt, 0.05)); if (A.k < 0.004 || G.uwCam) { if (!on) A.k = 0; A.set = false; A.lift = 0; return; }
-  const R = P.R, sk = skU(R), yaw = G.camYaw, vp = G.camPitch - AIM.bias, d = 0.94 * G.camDist, t = G.camTarget, fx = Math.sin(yaw), fz = Math.cos(yaw), C = G.city, near = G.tier === 0 && C && C.bgrid && C.bkey;
-  const ux = t.x, uy = t.y + 0.95 * R, uz = t.z, pp0 = Math.max(0.05, 0.17 + 0.62 * vp), so = 1.5 * R;
-  // among buildings: the free side, else higher (over the roofs), else closer
-  const free = (sd, pp) => { if (!near) return 1; const cp = Math.cos(pp), sp = Math.sin(pp); for (let i = 1; i <= 14; i++) { const f = i / 14, s = Math.min(1, 2.5 * f) * so * sd, x = ux - fz * s - fx * cp * d * f, z = uz + fx * s - fz * cp * d * f; if (cellAt(C, x, uy + sp * d * f, z)) return (i - 1) / 14; } return 1; };
-  if (!A.set) { A.side = 1; A.lift = 0; A.f = 1; const r = free(1, pp0), l = free(-1, pp0); if (l > r + 0.1) A.side = -1; }
-  let bf = -1, bl = 0; for (let i = 0; i < 6; i++) { const l = i * 0.13, f = free(A.side, Math.min(1.25, pp0 + l)); if (f > bf + 0.12) { bf = f; bl = l; } if (f >= 1) break; }
-  const lift0 = A.set ? A.lift : bl; A.lift = damp(lift0, bl, bl > lift0 ? 5 : 1.5, dt); const f1 = Math.max(0.42, bf); A.f = f1 < A.f ? damp(A.f, f1, 9, dt) : damp(A.f, f1, 2, dt);
-  const pp = Math.min(1.25, pp0 + A.lift), cp = Math.cos(pp), sp = Math.sin(pp), s = so * A.side, L = d * A.f; let x = ux - fz * s - fx * cp * L, y = uy + sp * L, z = uz + fx * s - fz * cp * L;
+  const R = P.R, sk = skU(R), yaw = G.camYaw, vp = G.camPitch - AIM.bias, lk = smoothstep(0, -0.65, vp), d = (0.98 - 0.26 * lk) * G.camDist, t = G.camTarget, fx = Math.sin(yaw), fz = Math.cos(yaw), C = G.city, near = G.tier === 0 && C && C.bgrid && C.bkey;
+  const ux = t.x, uy = t.y + (0.95 - 1.1 * lk) * R, uz = t.z, pp0 = Math.max(0.05, 0.15 + 0.62 * vp);   /* aiming up it goes down behind the legs, so that the head stays in the picture */
+  // it stands well aside, so that the beam crosses the picture. Among buildings: the free side, nearer to the body, higher (over the roofs), at last closer
+  const free = (so, pp) => { if (!near) return 1; const cp = Math.cos(pp), sp = Math.sin(pp); for (let i = 1; i <= 12; i++) { const f = i / 12, s = Math.min(1, 2.5 * f) * so, x = ux - fz * s - fx * cp * d * f, z = uz + fx * s - fz * cp * d * f; if (cellAt(C, x, uy + sp * d * f, z)) return (i - 1) / 12; } return 1; };
+  if (!A.set) { A.side = 1; A.f = 1; const r = free(1.7 * R, pp0), l = free(-1.7 * R, pp0); if (l > r + 0.1) A.side = -1; }
+  let bf = 1, bl = 0, bs = SIDE[0], best = -9; for (let i = 0; i < 5; i++) { for (const w of SIDE) { const f = free(A.side * w * R, Math.min(1.25, pp0 + i * 0.13)), q = f - 0.11 * i - 0.13 * (SIDE[0] - w); if (q > best + 0.01) { best = q; bf = f; bl = i * 0.13; bs = w; } } if (best >= 0.99 - 0.11 * (i + 1)) break; }
+  if (!A.set) { A.lift = bl; A.so = bs; } A.lift = damp(A.lift, bl, bl > A.lift ? 5 : 1.5, dt); A.so = damp(A.so, bs, bs < A.so ? 6 : 1.5, dt); const f1 = Math.max(0.42, bf); A.f = f1 < A.f ? damp(A.f, f1, 9, dt) : damp(A.f, f1, 2, dt);
+  const pp = Math.min(1.25, pp0 + A.lift), cp = Math.cos(pp), sp = Math.sin(pp), s = A.so * R * A.side, L = d * A.f; let x = ux - fz * s - fx * cp * L, y = uy + sp * L, z = uz + fx * s - fz * cp * L;
   const gy = Math.max(G.world.heightAt(x, z), C ? C.groundY(x, z) : -1e9, hasSea(G) ? SEA : -1e9) + 0.6 * sk + 0.04 * R; if (y < gy) y = gy;
   A.px = x; A.py = y; A.pz = z; A.set = true; const c = Math.cos(vp), k = A.k; _p.set(x + fx * c * d, y - Math.sin(vp) * d, z + fz * c * d); _v.set(x, y, z); desired.lerp(_v, k); look.lerp(_p, k);
 }

@@ -96,7 +96,7 @@ function beamTick(m, dt) {
 }
 /** what the end of the beam looks like where it stands */
 function impact(m, V, H, d, vw, dt, sub) {
-  const G = m.game, F = G.fx, R = m.R, x = H.x - d.x * 0.25 * vw, y = H.y - d.y * 0.25 * vw, z = H.z - d.z * 0.25 * vw, kd = H.kind; F.glow(x, y, z, vw * 2.6, 0.07, 0xffffff, 1.5); F.glow(x, y, z, vw * 5, 0.09, kd === K.sea ? 0xbfe8ff : m.pal.glowHex, 0.8);
+  const G = m.game, F = G.fx, R = m.R, x = H.x - d.x * 0.25 * vw, y = H.y - d.y * 0.25 * vw, z = H.z - d.z * 0.25 * vw, kd = H.kind; F.glow(x, y, z, vw * 1.7, 0.06, 0xffffff, 0.8); F.glow(x, y, z, vw * 3.4, 0.08, kd === K.sea ? 0xbfe8ff : m.pal.glowHex, 0.45);
   V.fxT -= dt; if (V.fxT > 0) return; V.fxT = 0.045; const s = Math.min(3.2 * UNIT.u + 0.12 * R, 0.55 * vw + 0.3 * UNIT.u);
   if (sub) { const W = G.waterfx; if (W && W.bubbles && Math.random() < 0.6) W.bubbles(x, y, z, vw, 5, -d.x * R, R, -d.z * R); return; }
   if (kd === K.sea) { const W = G.waterfx; if (W && W.steam) W.steam(x, z, vw * 1.6); else F.steam(x, SEA + 0.1 * vw, z, vw * 1.6, 3); return; }
