@@ -179,12 +179,21 @@ function crowd(G, dt, m) {
 }
 /* the driver of an abandoned car: gets out beside it and runs for the pavement */
 CROWD.getOut = (c) => { const G = S.G; if (!G || !S.mode) return; const m = G.player, e = m && farWalker(G, m, 90 + 9 * m.R); if (!e || !G.city.blocks) return; const x = c.x - Math.cos(c.yaw) * -1.6, z = c.z + Math.sin(c.yaw) * -1.6, b = G.city.blocks.get(G.city.bkey(Math.round(x / 80), Math.round(z / 80))); if (!b || (b.sp && b.sp.blocks && b.sp.blocks.length > 1)) return; const w = e.walk, g = w.edge, X = clamp(x - b.cx, -g, g), Z = clamp(z - b.cz, -g, g), sideX = Math.abs(x - b.cx) > Math.abs(z - b.cz), s = sideX ? (x > b.cx ? 2 * g + Z + g : 6 * g + g - Z) : z < b.cz ? X + g : 4 * g + g - X; e.walk = { b, s, dir: 1, edge: g, lat: 0 }; moveTo(G, e, x, z); if (e.rx) e.rx.of = clamp(Math.max(Math.abs(x - b.cx), Math.abs(z - b.cz)) - g, 0, 9); };
+/* how near a road leads to a place: the streets run between the blocks (80 m apart) */
+const reachR = (x, z) => { const f = (v) => Math.abs(v - Math.round(v / 80) * 80); return clamp(40 - Math.max(f(x), f(z)) + 11, 16, 52); };
 /** a building came down here (Game.onCollapse) */
-export function siegeFall(G, b, n) { if (S.G !== G || !S.mode || n < 90) return; if (CROWD.inc.length < 10) CROWD.inc.push({ x: b.cx, z: b.cz, y: 0, fire: false, left: 14, t: 0, v: null, there: false }); }
+export function siegeFall(G, b, n) { if (S.G !== G || !S.mode || n < 90) return; if (CROWD.inc.length < 10) CROWD.inc.push({ x: b.cx, z: b.cz, y: 0, r: reachR(b.cx, b.cz), fire: false, left: 14, t: 0, v: null, there: false }); }
+/* the water: drops on a ballistic arc from the roof of the engine to the nearest flame, a splash where they land */
+const W0 = [0.9, 0.95, 1, 0.5], W1 = [0.85, 0.92, 1, 0.14];
+function hose(G, q) {
+  const e = q.v.e, F = G.destroy.fires, P = G.fx && G.fx.norm; if (!P) return; let x = q.x, y = q.y + 0.6, z = q.z, bd = 1e9; for (const f of F) { const d = Math.hypot(f.x - e.x, f.z - e.z); if (d < bd && Math.hypot(f.x - q.x, f.z - q.z) < 16) { bd = d; x = f.x; y = f.y + 0.6; z = f.z; } }
+  const ox = e.x, oy = e.y + 3.7, oz = e.z, d = Math.hypot(x - ox, z - oz), T = clamp(d / 19, 0.7, 2.2); for (let i = 0; i < 4; i++) { const j = 0.94 + 0.12 * Math.random(), a = (Math.random() - 0.5) * 0.7; u = Math.random() * 0.05, vx = (x - ox) / T * j + a, vy = (y - oy) / T + 4.9 * T, vz = (z - oz) / T * j + a; P.spawn(ox + vx * u, oy + vy * u, oz + vz * u, vx, vy, vz, T * j, 0.16, 0.8, W0, W1, 9.8, 0); }
+  if (Math.random() < 0.25) G.fx.spray(x, y, z, 1.3, 4, 0.6);
+}
 function incidents(G, dt) {
   const I = CROWD.inc, D = G.destroy; for (let i = I.length - 1; i >= 0; i--) { const q = I[i]; q.t += dt; if (q.left <= 0 || q.t > 150) { I.splice(i, 1); continue; }
-    if (q.fire && q.there && q.v && q.v.e && q.v.mode === 0 && q.v.inc === q) { q.w = (q.w || 0) - dt; if (q.w <= 0) { q.w = LO ? 0.3 : 0.12; const e = q.v.e, k = Math.random(), x = e.x + (q.x - e.x) * k, z = e.z + (q.z - e.z) * k, y0 = e.y + 3.2; if (G.fx) G.fx.spray(x, y0 + (q.y - y0) * k + 5.5 * 4 * k * (1 - k), z, 0.8 + 0.8 * k, k > 0.8 ? 5 : 2, 0.5); } if (q.left < 4 && !q.done) { q.done = true; D.extinguish(q.x, q.z, 9); S.stats.outed = (S.stats.outed || 0) + 1; } } }
-  S.iT = (S.iT || 0) - dt; if (S.iT > 0) return; S.iT = 1.4; const F = D && D.fires; if (!F || !F.length || I.length >= 8) return; const f = F[(Math.random() * F.length) | 0]; if (f.size !== undefined && f.size < 0.8) return; for (const q of I) if (q.fire && Math.hypot(q.x - f.x, q.z - f.z) < 30) return; I.push({ x: f.x, z: f.z, y: f.y, fire: true, left: 14, t: 0, v: null, there: false });
+    if (q.fire && q.there && q.v && q.v.e && q.v.mode === 0 && q.v.inc === q) { q.w = (q.w || 0) - dt; if (q.w <= 0) { q.w = LO ? 0.2 : 0.03; hose(G, q); } if (q.left < 4 && !q.done) { q.done = true; D.extinguish(q.x, q.z, 9); S.stats.outed = (S.stats.outed || 0) + 1; } } }
+  S.iT = (S.iT || 0) - dt; if (S.iT > 0) return; S.iT = 1.4; const F = D && D.fires; if (!F || !F.length || I.length >= 8) return; const f = F[(Math.random() * F.length) | 0]; if (f.size !== undefined && f.size < 0.8) return; for (const q of I) if (q.fire && Math.hypot(q.x - f.x, q.z - f.z) < 30) return; I.push({ x: f.x, z: f.z, y: f.y, r: reachR(f.x, f.z), fire: true, left: 14, t: 0, v: null, there: false });
 }
 
 /* ---- jets ---- */
