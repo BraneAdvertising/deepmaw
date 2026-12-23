@@ -226,7 +226,8 @@ const HL = { b: '', x: 0, y: 0, z: 0, w: 0 };
 function hand(c, s, o, w, R) { const b = c.bones[o.b]; if (!b) return; _p.set(o.x, o.y, o.z).applyMatrix4(b.matrixWorld); aimHand(c, s, _p, w, 5); if (AL.dbg) AL.dbg(s, handPt(c, s, _v).distanceTo(_p) / R, c); }
 /** after the last pose, with the matrices up to date: the mouth (group space, radii) as it would be without the look, so that eating and firing do not depend on where the eyes are. out: M.mouth */
 export function aliveMouth(S, c, inv, ms, out) {
-  const al = S.al; if (!al || !AL.on) return; if (al.g) unlook(al, c, inv, ms, out);
+  const al = S.al, k = S.mvK || 0, M = S.M; if (k > 0) { const t = M.mouthT || (M.mouthT = { x: 0, y: 0, z: 0 }); t.x = out.x; t.y = out.y; t.z = out.z; } M.mvK = k;   /* MOVES: while it aims, Monster.updateMouth uses the mouth where it really is */
+  if (!al || !AL.on) return; if (al.g) unlook(al, c, inv, ms, out);
   if (al.act && al.aw > 0) { out.x += (al.m0x - out.x) * al.aw; out.y += (al.m0y - out.y) * al.aw; out.z += (al.m0z - out.z) * al.aw; } else { al.m0x = out.x; al.m0y = out.y; al.m0z = out.z; }   /* during an act (sitting up, a yawn) the game keeps the mouth it had before: what walks up to a resting monster is still eaten */
 }
 function unlook(al, c, inv, ms, out) {

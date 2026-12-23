@@ -41,13 +41,13 @@ class MirrorBrain {
   constructor(m, co) { this.m = m; this.co = co; this.d = { name: 'Normal' }; this.seen = null; this.snap = true; this.prey = null; this.huntT = 0; this.mode = 'forage'; }
   update(dt) {
     const m = this.m, co = this.co, s = co.mon[m.id]; if (!s) { m.in.x = m.in.z = 0; m.in.breath = false; return; }
-    const d = s.d, [, x, z, yaw, fy, vx, vz, ix, iz, look, br, prey] = d; if (s.bd !== d) { s.bd = d; unpackBody(m, d[17]); } /* BODY */
+    const d = s.d, [, x, z, yaw, fy, vx, vz, ix, iz, look, br, prey] = d; if (s.bd !== d) { s.bd = d; unpackBody(m, d[19]); } /* BODY */
     if (m.intro <= 0) {
       const age = Math.min(0.25, (now() - s.at) / 1000), tx = x + vx * age, tz = z + vz * age, dx = tx - m.x, dz = tz - m.z;
       if (this.snap || Math.hypot(dx, dz) > 6 * m.R + 4) { m.x = tx; m.z = tz; this.snap = false; } else { const k = 1 - Math.exp(-12 * dt); m.x += dx * k; m.z += dz * k; }
       m.vx = vx; m.vz = vz; m.yaw = dampAngle(m.yaw, yaw, 14, dt);
     }
-    m.faceYaw = fy; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br; m.guardYaw = Math.hypot(ix, iz) > 0.05 && ix * Math.sin(yaw) + iz * Math.cos(yaw) < 0.6 * Math.hypot(ix, iz) ? yaw : undefined;   /* DUEL: the host's monster steps aside or back while it faces its rival */
+    m.faceYaw = fy; m.aimYaw = d[17] ?? undefined; m.aimPit = d[18] ?? undefined; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br; m.guardYaw = Math.hypot(ix, iz) > 0.05 && ix * Math.sin(yaw) + iz * Math.cos(yaw) < 0.6 * Math.hypot(ix, iz) ? yaw : undefined;   /* DUEL: the host's monster steps aside or back while it faces its rival */
     this.prey = prey >= 0 ? co.byId(prey) : null; this.huntT = prey >= 0 ? co.g.t + 0.5 : 0;   /* the HUD's 'HUNTING YOU' */
     const c = d.slice(12, 17); if (!this.seen) this.seen = c.slice();
     for (let i = 0; i < CASTS.length; i++) { const n = c[i] | 0; if (n > (this.seen[i] | 0)) { this.seen[i] = n; this.mirror(CASTS[i], fy); } }
@@ -106,7 +106,7 @@ export class Coop {
     const st = me.swallowed ? ST.eaten : me.aboard ? ST.aboard : !me.alive ? ST.dead : me.dead ? ST.dying : me.ko ? ST.ko : ST.ok;
     const o = { sv: [f3(me.hp), st, f3(me.bleed || 0), f3(this.rv), this.revN, f3(me.diveT || 0), me.air ? 1 : 0, me.inWater ? 1 : 0, me.inside ? 1 : 0, f3(me.crouch || 0)] };
     if (this.host) {
-      o.mo = this.cpu.map((m) => { const B = m.brain, pr = B && B.prey && B.huntT > g.t ? B.prey.id : -1; return [m.id, f3(m.x), f3(m.z), f3(m.yaw), f3(m.faceYaw ?? m.yaw), f3(m.vx), f3(m.vz), f3(m.in.x), f3(m.in.z), f3(m.in.look || 0), m.in.breath ? 1 : 0, pr, ...(this.cnt[m.id] || [0, 0, 0, 0, 0]), packBody(m) /* BODY */]; });
+      o.mo = this.cpu.map((m) => { const B = m.brain, pr = B && B.prey && B.huntT > g.t ? B.prey.id : -1; return [m.id, f3(m.x), f3(m.z), f3(m.yaw), f3(m.faceYaw ?? m.yaw), f3(m.vx), f3(m.vz), f3(m.in.x), f3(m.in.z), f3(m.in.look || 0), m.in.breath ? 1 : 0, pr, ...(this.cnt[m.id] || [0, 0, 0, 0, 0]), m.mv ? f3(m.mv.yaw) : null, m.mv ? f3(m.mv.pit) : null, packBody(m)]; });   /* MOVES 17, 18: where the beam points; BODY 19: missing limbs */
       const E = g.evac; if (E) o.ev = [f3(E.left), EST.indexOf(E.state)];
     }
     s.co = o;
