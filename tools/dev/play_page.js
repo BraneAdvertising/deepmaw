@@ -44,6 +44,7 @@
   window.__think = (style) => {
     const g = window.__dm, P = g.player, st = g.story, out = { keys: [], tap: [], yaw: 0, click: false, mode: '' }; if (!P || !P.alive || g.state !== 'play') return out;
     if (g.cine && g.cine.active) { out.mode = 'cine:' + g.cine.active.scene.id; return out; }
+    if (S.P !== P) { S.P = P; S.bl.clear(); S.un = S.tT = S.biteT = S.castT = S.dodge = S.wT = S.nearT = 0; S.tgt = S.last = S.near = null; S.rest = false; }   /* a new match: its clock starts again */
     const t = g.t, R = P.R, isLand = (x, z) => { try { return g.ents.groundY(x, z) > 0.1; } catch (e) { return false; } };
     for (const [k, v] of S.bl) if (v < t) S.bl.delete(k);
     const foes = g.monsters.filter((m) => m !== P && m.alive && !m.swallowed && !m.leftBehind && !m.human && Math.hypot(m.x - P.x, m.z - P.z) < 60 * R + 200), D = (o) => Math.hypot(o.x - P.x, o.z - P.z);
