@@ -20,7 +20,7 @@ const _c = new THREE.Vector3(), _n = new THREE.Vector3(), _inv = new THREE.Matri
 
 export class Marks {
   constructor(story) {
-    this.story = story; this.g = story.g; this.list = []; this.cols = {}; this.acc = SCAN; this.pins = []; this.kc = null; this.kcT = 0; this.el = null;
+    this.story = story; this.g = story.g; this.list = []; this.cols = {}; this.big = {}; this.acc = SCAN; this.pins = []; this.kc = null; this.kcT = 0; this.el = null;
     if (typeof document === 'undefined') return;
     if (!document.getElementById('story-marks-css')) { const s = document.createElement('style'); s.id = 'story-marks-css'; s.textContent = CSS; document.head.appendChild(s); }
     let el = document.getElementById('story-marks'); if (!el) { el = document.createElement('div'); el.id = 'story-marks'; document.body.appendChild(el); } el.innerHTML = ''; el.style.display = ''; this.el = el;
@@ -37,7 +37,7 @@ export class Marks {
   /** the kinds a `test` goal counts (looked up again every few seconds: the kinds in play change with the world's scale) */
   kinds(gl, i) { if (!this.kc || this.g.t - this.kcT > 4) { this.kc = {}; this.kcT = this.g.t; } return this.kc[i] || (this.kc[i] = KIND_LIST.filter((k) => k.batch && gl.test(k))); }
   scan() {
-    const st = this.story, g = this.g, P = g.player, out = [], per = [], seen = new Map(); this.cols = {}; if (!P || !P.alive || st.done) { this.list = out; return; }
+    const st = this.story, g = this.g, P = g.player, out = [], per = [], seen = new Map(); this.cols = {}; this.big = {};   /* big[i]: every target of goal i is still too big to eat */ if (!P || !P.alive || st.done) { this.list = out; return; }
     const goals = st.ch.goals;
     for (let i = 0; i < goals.length; i++) {
       const gl = goals[i]; if (gl.when && !gl.when(st)) continue; let s = null; try { s = st.goalState(gl); } catch (e) { continue; } if (!s || s.ok) continue;
@@ -48,6 +48,7 @@ export class Marks {
         for (const k of this.kinds(gl, i)) for (const e of k.batch.list) { if (!e.alive || e.abs || !!k.sea !== !!P.subm) continue; /* reef life (js/sealife.js) is only food with the head under the water, everything else only above it (Monster.eatEntities): never a pin on something that cannot be eaten from here */ const d = Math.hypot(e.x - P.x, e.z - P.z), size = e.size != null ? e.size : (k.size || 1) * (e.s || 1), dim = size > lim; got.push({ e, x: e.x, y: e.y, z: e.z, h: size, d, dim, key: d + (dim ? 1e6 : 0) }); }
         got.sort((a, b) => a.key - b.key); if (got.length > left) got.length = Math.max(1, Math.min(got.length, left));
       }
+      if (gl.test && got.length && got[0].dim) this.big[i] = true;
       if (!got.length) continue; if (got.length > cap) got.length = cap;
       /* one marker a monster: a rival that an earlier goal already marks is not marked a second time, and this goal's row in the panel shows that marker's colour */
       { let c2 = ''; got = got.filter((t) => { if (!t.m) return true; const c = seen.get(t.m); if (c) { c2 = c2 || c; return false; } seen.set(t.m, col); return true; }); if (!got.length) { if (c2) this.cols[i] = c2; continue; } }

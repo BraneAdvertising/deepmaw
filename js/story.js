@@ -199,6 +199,23 @@ export class Story {
     let far = 0; for (const n of ns) far = Math.max(far, Math.hypot(n.x - cx, n.z - cz)); const a = Math.atan2(P.x - cx, P.z - cz), want = 0.5 * far;
     let best = null, bd = 1e18; for (const n of ns) { if (n.adj.length < 3) continue; const r = Math.hypot(n.x - cx, n.z - cz), da = Math.abs(Math.atan2(Math.sin(Math.atan2(n.x - cx, n.z - cz) - a), Math.cos(Math.atan2(n.x - cx, n.z - cz) - a))), sc = Math.abs(r - want) + da * want; if (sc < bd) { bd = sc; best = n; } }
     if (!best) return; const o = 14 / 2 + 1.6, x = best.x + o, z = best.z + o; P.x = x; P.z = z; try { P.y = g.ents.groundY(x, z); } catch (e) { /* keep */ } P.vx = P.vz = 0; P.yaw = Math.atan2(cx - x, cz - z); g.camYaw = P.yaw; P.intro = 0; P.invuln = 1.2; if (P.model && P.model.group) P.model.group.visible = true;   /* no rise-from-the-sea intro on a street corner */
+    if (this.ch.id === 'wanted') this.scraps(best);
+  }
+  /** chapter 3 begins at 1.7 m with people as its first goal, and people fit its mouth only from 2.3 m on: within 70 m there was one bin to grow on, and the hero walked hungry through dark streets.
+   *  Bins, hydrants, cones and strays along the pavements of the first blocks: about six times what it takes. The same places every time */
+  scraps(n0) {
+    const g = this.g, c = g.city, W = 7 + 1.5; let k = 7; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647), KIND = ['bin', 'dog', 'cone', 'bin', 'hydrant', 'dog', 'bin'];
+    let q = 0, n = 0; const seen = new Set([n0]), todo = [[n0, 0]];
+    while (todo.length && n < 34) {
+      const [a, dep] = todo.shift(); for (const b of a.adj) {
+        const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz); if (L < 1 || seen.has(b)) continue; if (dep < 1) { seen.add(b); todo.push([b, dep + 1]); }
+        for (let d = 13 + 4 * rnd(); d < L - 11 && n < 34; d += 9 + 7 * rnd()) {
+          const side = rnd() < 0.5 ? 1 : -1, x = a.x + dx / L * d - dz / L * W * side, z = a.z + dz / L * d + dx / L * W * side; let y = -1; try { y = g.ents.groundY(x, z); if (y < SEA + 0.3 || c.solidAt(x, y + 0.5, z)) continue; } catch (e) { continue; }
+          const id = KIND[q++ % KIND.length]; if (g.ents.add(id, x, y, z, id === 'dog' ? { yaw: rnd() * 6.283, s: 0.9, area: { x, z, hx: 5, hz: 5 } } : { yaw: rnd() * 6.283 })) n++;
+        }
+      }
+    }
+    return n;
   }
   ui() {
     if (typeof document === 'undefined') return;
@@ -214,7 +231,7 @@ export class Story {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
     const sts = ch.goals.map((gl) => (gl.when && !gl.when(this) ? null : this.goalState(gl))), hx = sts.map(() => false); let room = 4, more = 0, dn = 0, sm = '';   /* STORY:mobile the phone card lists four goals still to do at most (the required ones first), counts the others and leaves out the finished ones */
     for (const opt of [false, true]) ch.goals.forEach((gl, i) => { const s = sts[i]; if (!s || !!gl.optional !== opt) return; if (s.ok) { dn++; return; } if (room > 0) room--; else { hx[i] = true; more++; } });
-    let nxd = false, gN = 0, gD = 0; const rows = ch.goals.map((gl, gi) => { const s = sts[gi]; if (!s) return ''; /* a goal the story has not revealed yet */ if (!gl.optional) { gN++; if (s.ok) gD++; } const mc = !s.ok && this.marks ? this.marks.colOf(gi) : ''; const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; const nx = !s.ok && !gl.optional && !nxd; if (nx) nxd = true; /* STORY:mobile the next goal stays when the touch card folds */ const ic = `<i${mc ? ` style="color:${mc};-webkit-text-stroke:1px #23243a"` : ''}>${s.ok ? '✔' : mc ? '◆' : '○'}</i><span>${this.goalText(gl)}</span><b>${right}</b>`; if (nx) sm = ic; /* and is the phone card's one line */ return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}${nx ? ' nx' : ''}${hx[gi] ? ' hx' : ''}">${ic}</div>`; }).join('')
+    let nxd = false, gN = 0, gD = 0; const rows = ch.goals.map((gl, gi) => { const s = sts[gi]; if (!s) return ''; /* a goal the story has not revealed yet */ if (!gl.optional) { gN++; if (s.ok) gD++; } const mc = !s.ok && this.marks ? this.marks.colOf(gi) : ''; const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : !s.ok && this.marks && this.marks.big[gi] ? 'too big yet' : `${Math.min(s.c, gl.n)}/${gl.n}`;   /* nothing of the kind fits its mouth so far: say so instead of 0/10 */ const nx = !s.ok && !gl.optional && !nxd; if (nx) nxd = true; /* STORY:mobile the next goal stays when the touch card folds */ const ic = `<i${mc ? ` style="color:${mc};-webkit-text-stroke:1px #23243a"` : ''}>${s.ok ? '✔' : mc ? '◆' : '○'}</i><span>${this.goalText(gl)}</span><b>${right}</b>`; if (nx) sm = ic; /* and is the phone card's one line */ return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}${nx ? ' nx' : ''}${hx[gi] ? ' hx' : ''}">${ic}</div>`; }).join('')
       + (ch.alt ? (() => { const s = this.goalState(ch.alt); return `<div class="g opt${s.ok ? ' ok' : ''}"><i>${s.ok ? '✔' : '◇'}</i><span>${ch.alt.text}</span><b>${P ? Math.round(Math.min(1, s.v || 0) * 100) + '%' : ''}</b></div>`; })() : '');
     const foot = more || dn ? `<div class="g mo"><i></i><span>${more ? `+${more} more` : ''}${more && dn ? ' · ' : ''}${dn ? `${dn} done` : ''}</span></div>` : '';   /* STORY:mobile */
     const html = `<div class="sm">${sm || `<i>✔</i><span>CHAPTER ${ch.n} · ${ch.title}</span>`}</div><div class="h">CHAPTER ${ch.n} · ${ch.title}</div><div class="gs">${rows}${foot}</div>${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}${this.deep ? this.deep.hud() : '' /* STORY:water */}${this.fission ? this.fission.hud() : '' /* STORY:atomic */}${this.cosmic ? this.cosmic.hud() : '' /* STORY:cosmic */}${this.sys && this.sys.hud ? this.sys.hud() : '' /* STORY:military */}`; this.prog = { done: gD, n: gN };   /* the top panel counts objectives (HUD.update) */ if (html !== this.html) { this.html = html; this.el.innerHTML = html; this.edgeT = 0; }
