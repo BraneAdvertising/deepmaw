@@ -47,7 +47,7 @@ export class Duel {
     const e = m.mel, mine = !!(e && e.on), held = !!(m.melV && m.melV.on && !m.melV.quick);
     if (mine) this.hitOK = !e.miss && (e.torn || e.ph === 2); if (this.mel && !mine) this.after(this.hitOK, o, d); if (this.held && !held) this.freed(o, d); this.mel = mine; this.held = held;
     if (mine || held) { m.guardYaw = undefined; m.in.x = Math.sin(ang) * 0.05; m.in.z = Math.cos(ang) * 0.05; this.ev = ''; return true; }
-    this.press = d < 1.3 * rch ? (this.ph !== 'commit' || G.t - m.lastHurt < 1.2 ? Math.min(2, this.press + dt) : this.press) : Math.max(0, this.press - 1.5 * dt);
+    this.press = d < 1.3 * rch ? (G.t - m.lastHurt < 1.2 || -(o.vx * Math.sin(ang) + o.vz * Math.cos(ang)) > 0.4 * o.speed() ? Math.min(2, this.press + dt) : this.press) : Math.max(0, this.press - 1.5 * dt);
     this.sense(o, d, ang, dt); this.step(o, d, ang, off, rch, ring, dt);
     this.fire(o, d, ang, off, rch, dt);
     return true;
