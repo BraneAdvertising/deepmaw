@@ -93,20 +93,22 @@ export function makeAtlas(opts = {}) {
   T(TILE.EXT, (a, e, o) => wall(a, o));
   windowTile(TILE.WIN, false, false); windowTile(TILE.WIN_L, true, false);
   windowTile(TILE.WIDE, false, true); windowTile(TILE.WIDE_L, true, true);
+  /* CITY LIFE: a storey of a curtain wall is a tall pane over a closed band at the floor (it was a grid of 12 small panes to 3 m: towers read as graph paper) */
+  const BAY = [[3, 86], [92, 33]];
   const curt = (i, lit) => T(i, (a, e, o) => {
     a.fillStyle = '#1b2a3f'; a.fillRect(0, 0, TS, TS);
-    const n = 3, pw = TS / n;
-    for (let r = 0; r < 4; r++) for (let c = 0; c < n; c++) {
-      const x = c * pw + 2, y = r * (TS / 4) + 2, w = pw - 4, h = TS / 4 - 4;
+    const n = 2, pw = TS / n;
+    for (let r = 0; r < 2; r++) for (let c = 0; c < n; c++) {
+      const x = c * pw + 2, y = BAY[r][0], w = pw - 4, h = BAY[r][1];
       const g = a.createLinearGradient(x, y, x + w, y + h);
       const t = 0.7 + rng.next() * 0.5;
       g.addColorStop(0, `rgb(${60 * t | 0},${100 * t | 0},${140 * t | 0})`); g.addColorStop(1, `rgb(${22 * t | 0},${40 * t | 0},${66 * t | 0})`);
       a.fillStyle = g; a.fillRect(x, y, w, h);
       a.fillStyle = 'rgba(255,255,255,0.12)'; a.fillRect(x, y, w, 3);
-      ormRect(o, x, y, w, h, 0.08, 0.7);
-      if (lit && rng.next() < 0.55) { e.fillStyle = `rgb(255,${190 + rng.next() * 50 | 0},${120 + rng.next() * 60 | 0})`; e.fillRect(x + 1, y + 1, w - 2, h - 2); }
+      if (r) { a.fillStyle = 'rgba(30,38,48,0.55)'; a.fillRect(x, y, w, h); } ormRect(o, x, y, w, h, r ? 0.3 : 0.08, r ? 0.5 : 0.7);
+      if (lit && rng.next() < 0.75 && !r) { e.fillStyle = `rgb(255,${190 + rng.next() * 50 | 0},${120 + rng.next() * 60 | 0})`; e.fillRect(x + 1, y + 1, w - 2, h - 2); }
     }
-    a.fillStyle = '#7d8793'; for (let c = 0; c <= n; c++) a.fillRect(c * pw - 1, 0, 3, TS); for (let r = 0; r <= 4; r++) a.fillRect(0, r * TS / 4 - 1, TS, 3);
+    a.fillStyle = '#7d8793'; for (let c = 0; c <= n; c++) a.fillRect(c * pw - 1, 0, 3, TS); for (const y of [0, 90, TS - 2]) a.fillRect(0, y, TS, 2.5);
     ormRect(o, 0, TS - 3, TS, 3, 0.5, 0.8);
   });
   curt(TILE.CURT, false); curt(TILE.CURT_L, true);
@@ -176,19 +178,19 @@ export function makeAtlas(opts = {}) {
   // ---- CITY ---- more facades. Tinted curtain walls, ribbon windows, punched concrete, art-deco piers, two more shop fronts, a lit glass crown and a stone podium
   const curtX = (i, lit, c0, c1, frame, n, rows, litP) => T(i, (a, e, o) => {
     a.fillStyle = '#1b2a3f'; a.fillRect(0, 0, TS, TS);
-    const pw = TS / n, ph = TS / rows;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < n; c++) {
-      const x = c * pw + 2, y = r * ph + 2, w = pw - 4, h = ph - 4, t = 0.7 + rng.next() * 0.5;
+    const pw = TS / n;
+    for (let r = 0; r < 2; r++) for (let c = 0; c < n; c++) {
+      const x = c * pw + 2, y = BAY[r][0], w = pw - 4, h = BAY[r][1], t = 0.7 + rng.next() * 0.5;
       const g = a.createLinearGradient(x, y, x + w, y + h);
       g.addColorStop(0, `rgb(${c0[0] * t | 0},${c0[1] * t | 0},${c0[2] * t | 0})`); g.addColorStop(1, `rgb(${c1[0] * t | 0},${c1[1] * t | 0},${c1[2] * t | 0})`);
-      a.fillStyle = g; a.fillRect(x, y, w, h); a.fillStyle = 'rgba(255,255,255,0.12)'; a.fillRect(x, y, w, 3); ormRect(o, x, y, w, h, 0.08, 0.7);
-      if (lit && rng.next() < litP) { e.fillStyle = `rgb(255,${190 + rng.next() * 50 | 0},${120 + rng.next() * 60 | 0})`; e.fillRect(x + 1, y + 1, w - 2, h - 2); }
+      a.fillStyle = g; a.fillRect(x, y, w, h); a.fillStyle = 'rgba(255,255,255,0.12)'; a.fillRect(x, y, w, 3); if (r) { a.fillStyle = 'rgba(24,28,32,0.5)'; a.fillRect(x, y, w, h); } ormRect(o, x, y, w, h, r ? 0.3 : 0.08, r ? 0.5 : 0.7);
+      if (lit && rng.next() < litP + 0.2 && !r) { e.fillStyle = `rgb(255,${190 + rng.next() * 50 | 0},${120 + rng.next() * 60 | 0})`; e.fillRect(x + 1, y + 1, w - 2, h - 2); }
     }
-    a.fillStyle = frame; for (let c = 0; c <= n; c++) a.fillRect(c * pw - 1, 0, 3, TS); for (let r = 0; r <= rows; r++) a.fillRect(0, r * ph - 1, TS, 3);
+    a.fillStyle = frame; for (let c = 0; c <= n; c++) a.fillRect(c * pw - 1, 0, 3, TS); for (const y of [0, 90, TS - 2]) a.fillRect(0, y, TS, 2.5);
     ormRect(o, 0, TS - 3, TS, 3, 0.5, 0.8);
   });
-  curtX(TILE.CURT_G, false, [70, 120, 104], [24, 54, 46], '#8c9890', 3, 4, 0); curtX(TILE.CURT_G_L, true, [70, 120, 104], [24, 54, 46], '#8c9890', 3, 4, 0.5);
-  curtX(TILE.CURT_B, false, [150, 118, 84], [62, 46, 34], '#9a8a76', 4, 4, 0); curtX(TILE.CURT_B_L, true, [150, 118, 84], [62, 46, 34], '#9a8a76', 4, 4, 0.5);
+  curtX(TILE.CURT_G, false, [70, 120, 104], [24, 54, 46], '#8c9890', 2, 4, 0); curtX(TILE.CURT_G_L, true, [70, 120, 104], [24, 54, 46], '#8c9890', 2, 4, 0.5);
+  curtX(TILE.CURT_B, false, [150, 118, 84], [62, 46, 34], '#9a8a76', 3, 4, 0); curtX(TILE.CURT_B_L, true, [150, 118, 84], [62, 46, 34], '#9a8a76', 3, 4, 0.5);
   const ribbon = (i, lit) => T(i, (a, e, o) => {
     wall(a, o, '#dcd8d0', false); a.fillStyle = 'rgba(0,0,0,0.1)'; a.fillRect(0, 0, TS, 3); a.fillRect(0, TS - 3, TS, 3);
     const y = 34, h = 58; a.fillStyle = '#6c7078'; a.fillRect(0, y - 4, TS, h + 8);
@@ -198,12 +200,12 @@ export function makeAtlas(opts = {}) {
   ribbon(TILE.RIBBON, false); ribbon(TILE.RIBBON_L, true);
   const punch = (i, lit) => T(i, (a, e, o) => {
     wall(a, o, '#e4e0d6');
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const x = 10 + c * 38, y = 12 + r * 38, w = 26, h = 28; a.fillStyle = '#a8a49a'; a.fillRect(x - 3, y - 3, w + 6, h + 6); glass(a, x, y, w, h); ormRect(o, x, y, w, h, 0.1, 0.55); if (lit && rng.next() < 0.5) { e.fillStyle = `rgb(255,${196 + rng.next() * 40 | 0},${120 + rng.next() * 50 | 0})`; e.fillRect(x + 1, y + 1, w - 2, h - 2); } }
+    for (let c = 0; c < 2; c++) { const x = 12 + c * 62, y = 30, w = 42, h = 66; a.fillStyle = '#a8a49a'; a.fillRect(x - 4, y - 4, w + 8, h + 8); a.fillStyle = 'rgba(0,0,0,0.25)'; a.fillRect(x - 4, y + h + 7, w + 8, 2); a.fillStyle = '#cfcbc0'; a.fillRect(x - 7, y + h + 3, w + 14, 5); glass(a, x, y, w, h); a.fillStyle = '#83807a'; a.fillRect(x + w / 2 - 1.2, y, 2.4, h); ormRect(o, x, y, w, h, 0.1, 0.55); mull(o, [x + w / 2 - 1.2, y, 2.4, h]); if (lit && rng.next() < 0.7) { e.fillStyle = `rgb(255,${196 + rng.next() * 40 | 0},${120 + rng.next() * 50 | 0})`; e.fillRect(x + 1, y + 1, w - 2, h - 2); } }
   });
   punch(TILE.PUNCH, false); punch(TILE.PUNCH_L, true);
   const pier = (i, lit) => T(i, (a, e, o) => {
     a.fillStyle = '#4a4a50'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 300, 0.03, 0.07);
-    for (let c = 0; c < 4; c++) { a.fillStyle = '#d8d0bc'; a.fillRect(c * 32, 0, 12, TS); a.fillStyle = 'rgba(0,0,0,0.18)'; a.fillRect(c * 32 + 11, 0, 1, TS); const x = c * 32 + 14, w = 16; for (let r = 0; r < 2; r++) { const y = 8 + r * 60, h = 52; glass(a, x, y, w, h); ormRect(o, x, y, w, h, 0.1, 0.6); if (lit && rng.next() < 0.55) { e.fillStyle = `rgb(255,${180 + rng.next() * 50 | 0},${100 + rng.next() * 50 | 0})`; e.fillRect(x, y, w, h); } } }
+    for (let c = 0; c < 4; c++) { a.fillStyle = '#d8d0bc'; a.fillRect(c * 32, 0, 12, TS); a.fillStyle = 'rgba(0,0,0,0.18)'; a.fillRect(c * 32 + 11, 0, 1, TS); const x = c * 32 + 14, w = 16; { const y = 20, h = 78; a.fillStyle = '#6d6a62'; a.fillRect(x - 1, y + h, w + 2, 30); a.fillStyle = 'rgba(255,240,210,0.16)'; a.fillRect(x + 2, y + h + 5, w - 4, 18); glass(a, x, y, w, h); ormRect(o, x, y, w, h, 0.1, 0.6); if (lit && rng.next() < 0.55) { e.fillStyle = `rgb(255,${180 + rng.next() * 50 | 0},${100 + rng.next() * 50 | 0})`; e.fillRect(x, y, w, h); } } }
     a.fillStyle = '#e6dfca'; a.fillRect(0, 0, TS, 4);
   });
   pier(TILE.PIER, false); pier(TILE.PIER_L, true);

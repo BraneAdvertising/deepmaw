@@ -37,9 +37,9 @@ const SHOPS = [[TILE.SHOP, TILE.SHOP_L], [TILE.SHOP2, TILE.SHOP2_L], [TILE.SHOP3
 export const GLAZE = {};
 { const g = (ids, holes) => { for (const t of ids) GLAZE[t] = holes; }, cols = (n, y0, y1) => Array.from({ length: n }, (_, c) => [c * 128 / n + 2, y0, (c + 1) * 128 / n - 2, y1]);
   g([TILE.WIN, TILE.WIN_L, TILE.BRICKWIN, TILE.BRICKWIN_L], [[36, 30, 92, 100]]); g([TILE.WIDE, TILE.WIDE_L], [[10, 38, 56, 94], [72, 38, 118, 94]]); g([TILE.SIDING_WIN, TILE.SIDING_WIN_L], [[14, 20, 114, 46]]); g([TILE.CLAPWIN, TILE.CLAPWIN_L], [[40, 34, 88, 94]]);
-  g([TILE.CURT, TILE.CURT_L, TILE.CURT_G, TILE.CURT_G_L], cols(3, 2, 126)); g([TILE.CURT_B, TILE.CURT_B_L], cols(4, 2, 126)); g([TILE.RIBBON, TILE.RIBBON_L], cols(4, 34, 92));
-  g([TILE.PUNCH, TILE.PUNCH_L], [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => [10 + c * 38, 12 + r * 38, 36 + c * 38, 40 + r * 38])));
-  g([TILE.PIER, TILE.PIER_L], [0, 1].flatMap((r) => [0, 1, 2, 3].map((c) => [c * 32 + 14, 8 + r * 60, c * 32 + 30, 60 + r * 60])));
+  g([TILE.CURT, TILE.CURT_L, TILE.CURT_G, TILE.CURT_G_L], cols(2, 3, 89)); g([TILE.CURT_B, TILE.CURT_B_L], cols(3, 3, 89)); g([TILE.RIBBON, TILE.RIBBON_L], cols(4, 34, 92));
+  g([TILE.PUNCH, TILE.PUNCH_L], [[12, 30, 54, 96], [74, 30, 116, 96]]);
+  g([TILE.PIER, TILE.PIER_L], [0, 1, 2, 3].map((c) => [c * 32 + 14, 20, c * 32 + 30, 98]));
   g([TILE.SHOP, TILE.SHOP_L], [[9, 44, 119, 120]]); g([TILE.SHOP2, TILE.SHOP2_L], [[10, 48, 118, 120]]); g([TILE.SHOP3, TILE.SHOP3_L], [[9, 50, 119, 120]]); g([TILE.STONE, TILE.STONE_L], [[12, 26, 52, 104], [74, 26, 114, 104]]); }
 const GLASS_COL0 = [0.86, 0.94, 1];
 const GLASS_COL = { [TILE.CURT_G]: [0.78, 1, 0.9], [TILE.CURT_G_L]: [0.78, 1, 0.9], [TILE.CURT_B]: [1, 0.86, 0.7], [TILE.CURT_B_L]: [1, 0.86, 0.7] };
@@ -492,6 +492,12 @@ export class Building {
       if (topExt) {   // cornice under the parapet's coping
         const yT = hgt + topExt;
         gq(Pt(a0, yT - 0.46, 0), Pt(a1, yT - 0.46, 0), Pt(a1, yT + 0.04, 0.26), Pt(a0, yT + 0.04, 0.26), ox, -0.5, oz, TILE.EXT, trim[0], trim[1], trim[2]); gq(Pt(a0, yT + 0.04, 0.26), Pt(a1, yT + 0.04, 0.26), Pt(a1, yT + 0.04, 0), Pt(a0, yT + 0.04, 0), 0, 1, 0, TILE.EDGE, 1, 1, 1);
+      }
+      if (Y === 0 && (this.style === 'warehouse' || this.style === 'industrial') && hash3(hid + X * 3, Z * 5, axis + 9) < 0.34) {   /* CITY LIFE: roller doors, a lamp over them, a kick plate */
+        const u0 = a0 + 0.3, u1 = a1 - 0.3, y0 = fl + 0.02, y1 = fl + 2.5, S = [0.62, 0.64, 0.66], q = hash3(hid, X + 5, Z), T3 = q < 0.4 ? [0.3, 0.38, 0.36] : q < 0.7 ? [0.42, 0.2, 0.14] : S;
+        gq(Pt(u0, y0, 0.05), Pt(u1, y0, 0.05), Pt(u1, y1, 0.05), Pt(u0, y1, 0.05), ox, 0, oz, TILE.RAMP, T3[0], T3[1], T3[2]); gq(Pt(u0 - 0.12, y1, 0.16), Pt(u1 + 0.12, y1, 0.16), Pt(u1 + 0.12, y1 + 0.24, 0.16), Pt(u0 - 0.12, y1 + 0.24, 0.16), ox, 0, oz, TILE.EDGE, 0.3, 0.3, 0.32); gq(Pt(u0 - 0.12, y1, 0), Pt(u1 + 0.12, y1, 0), Pt(u1 + 0.12, y1, 0.16), Pt(u0 - 0.12, y1, 0.16), 0, -1, 0, TILE.EDGE, 0.14, 0.14, 0.15);
+        for (const [a, b] of [[u0 - 0.12, u0], [u1, u1 + 0.12]]) gq(Pt(a, y0, 0.12), Pt(b, y0, 0.12), Pt(b, y1, 0.12), Pt(a, y1, 0.12), ox, 0, oz, TILE.EDGE, 0.62, 0.48, 0.1);
+        const m = (a0 + a1) / 2; gq(Pt(m - 0.16, y1 + 0.3, 0.3), Pt(m + 0.16, y1 + 0.3, 0.3), Pt(m + 0.16, y1 + 0.42, 0.2), Pt(m - 0.16, y1 + 0.42, 0.2), ox, -0.3, oz, TILE.CROWN, 1, 0.94, 0.8); return;
       }
       if (ty === T_CURT) return;
       if (Y === 0 && this.ny >= 2 && this.style !== 'warehouse' && this.style !== 'industrial') {   // string course over the ground floor
