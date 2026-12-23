@@ -5,3 +5,7 @@ node_modules/
 
 snd/vo/_tmp/
 tools/test/out/
+
+# desktop app (desktop/): packed builds and staging, never committed
+desktop/dist/
+desktop/.stage/
