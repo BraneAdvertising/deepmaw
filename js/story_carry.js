@@ -80,7 +80,7 @@ const CSS = `#cine .cy{position:absolute;left:50%;top:calc(var(--cbn) + max(10px
 #cine .cy .c{display:inline-block;margin:.12em .16em;padding:.02em .6em;border:1px solid rgba(246,234,208,.36);border-radius:99px;background:rgba(5,7,11,.55);white-space:nowrap}#cine .cy .c.n{border-color:#ffd36b;color:#ffd36b}
 #cine .cy .w{font-weight:600;opacity:.9}
 #e-stats .ab.cy{display:block;padding:3px 0 6px;border-bottom:2px dotted rgba(201,179,131,.3);margin-bottom:2px}#e-stats .cy>div{border-bottom:none;padding:2px 0;gap:14px}#e-stats .cy span{flex:none}#e-stats .ab.cy b{text-align:right;font-size:15px}#e-stats .ab.cy .cy1 b{font-size:17px}
-@media (max-width:520px){#e-stats .cy>div{gap:8px}#e-stats .cy span{max-width:36%}#e-stats .ab.cy b,#e-stats .ab.cy .cy1 b{font-size:14px}}`;
+@media (max-width:520px){#e-stats .ab,#e-stats .f-grow,#e-stats .sc{grid-column:1/-1!important}/* one column: the score row asked for two and squeezed all others into the left half */ #e-stats .cy>div{gap:8px}#e-stats .cy span{max-width:36%}#e-stats .ab.cy b,#e-stats .ab.cy .cy1 b{font-size:14px}}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** one running chapter (Story.begin makes it) */
