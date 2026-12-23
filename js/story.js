@@ -20,6 +20,7 @@ import { ulen, fmtDist, UNITS } from './units.js';   /* the Units setting: lengt
 
 const KEY = 'dm_story';
 const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
+const isBeach = (k) => isSea(k) && !k.sea && (k.ai === 'crab' || k.ai === 'static' || k.ai === 'bird');   /* chapter 2: what lives on the sand. With the fish counted as well its pins led out to sea and nobody ever saw the beach */
 const isPerson = (k) => !!k && (k.group === 'person' || k.ai === 'walker');
 const isCop = (k) => !!k && k.name === 'Police Officer';
 const isDog = (k) => !!k && k.ai === 'animal' && /dog/i.test(k.name || '');
@@ -44,7 +45,7 @@ export const CHAPTERS = [
     done: 'The crabs will remember you.' },
   { id: 'beach', n: 2, act: 'ACT I · THE SHALLOWS', title: 'BEACH BULLY', sub: 'Up the sand, where the dogs are.', ready: true,
     cfg: { startR: 0.3, mood: 'sunset', military: false, entrance: 'wade' },   /* ENTRANCE: chapter 1 ended in the shallows: it wades in to the sand */
-    goals: [{ id: 'sea', text: 'Eat beach critters', n: 15, test: isSea }, { id: 'dog', text: 'Eat a dog (bonus)', n: 1, test: isDog, optional: true }, { id: 'size', text: 'Grow to the size of a person', R: 0.76 }],
+    goals: [{ id: 'sea', text: 'Eat beach critters', n: 15, test: isBeach }, { id: 'dog', text: 'Eat a dog (bonus)', n: 1, test: isDog, optional: true }, { id: 'size', text: 'Grow to the size of a person', R: 0.76 }],
     tip: 'Dogs bite and people kick while they are bigger than you. Grow, then turn the tables.',
     done: 'Somebody called the police about "a thing on the beach".', exit: 'inland' },   /* the closing shot walks up into the town, where chapter 3 begins */
   { id: 'wanted', n: 3, act: 'ACT II · HIDE', title: 'MOST WANTED', sub: 'The police are looking for you.', ready: true,
