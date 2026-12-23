@@ -48,6 +48,7 @@ export class Fission {
       B.startMass = B.mass * 0.6;   /* the AI brawls only once it is "fed" (massTarget > 1.3 x startMass) */
       const BL = B.lvl; for (const [k, v] of [['breath', 2], ['dash', 1], ['stomp', 2], ['whirl', 1]]) BL[k] = Math.max(BL[k] || 0, v); BL.roar = 0;
       B.akGuard = () => (this.phase < 3 ? 'Its armour held. Knock it down again to expose the reactor.' : null);
+      B.swallowCheck = () => {};   /* the card promises that neither can swallow the other. The size lock below runs after the monsters have moved: in the frame a knock-down blew the hero small, FERROX was 1.12 x its size and took it whole */
       if (B.brain && B.brain.d) B.brain.d = Object.assign({}, B.brain.d, { aggr: 0.95, react: 0.25 });
     }
   }
