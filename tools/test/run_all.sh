@@ -58,6 +58,8 @@ run bench node bench.js
 run ultra node ultra.js
 run desktop_menu env PART=menu node desktop.js
 run desktop_play env PART=play node desktop.js
+run citylife node citylife.js
+run citylife_low env Q=low node citylife.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail

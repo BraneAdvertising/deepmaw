@@ -21,7 +21,7 @@ const SX = [-1, 1, 0, 0], SZ = [0, 0, -1, 1];
 const LOOK = {
   concrete: { core: [0.62, 0.59, 0.54], slab: [0.6, 0.58, 0.54], bars: 1 },
   brick: { core: [0.62, 0.36, 0.27], slab: [0.55, 0.5, 0.44], bars: 0.55 },
-  siding: { core: [0.62, 0.48, 0.34], slab: [0.5, 0.38, 0.26], bars: 0 },
+  siding: { core: [0.62, 0.48, 0.34], slab: [0.5, 0.38, 0.26], bars: 0 }, clap: { core: [0.62, 0.48, 0.34], slab: [0.5, 0.38, 0.26], bars: 0 },
   stone: { core: [0.72, 0.66, 0.55], slab: [0.6, 0.57, 0.52], bars: 0.8 },
 };
 /** broken-material colours of a building */
