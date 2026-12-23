@@ -178,7 +178,7 @@ export class TrafficViz {
   }
 
   lamps(dt, t, mood, mobile) {
-    const tr = this.tr, vs = tr.vs, cam = this.cam, cx = cam ? cam.x : 0, cz = cam ? cam.z : 0, range = cam ? (mobile ? 130 : 240) : 1e9, r2 = range * range;
+    const tr = this.tr, vs = tr.vs, cam = this.cam, cx = cam ? cam.x : 0, cz = cam ? cam.z : 0, range = cam ? (mobile ? 130 : CROWD.on ? 380 : 240) : 1e9, r2 = range * range;
     const cr = mobile ? 0 : 130, cr2 = cr * cr, cones = this.on.cones;
     const mA = this.lampM.instanceMatrix.array, cA = this.lampM.instanceColor.array, kA = this.coneM.instanceMatrix.array;
     this.nd = 0; const blinkOn = ((t * 2.7) | 0) & 1, ph = ((t * 4.6) | 0) & 1, night = mood === 'night', sunset = mood === 'sunset'; let n = 0, nk = 0;
@@ -213,8 +213,8 @@ export class TrafficViz {
       }
       // sirens: responders that were dispatched (flash alternately left / right)
       if (v.em && T.sirens) {
-        const S = T.sirens;
-        for (let q = 0; q < S.length; q++) { const a = S[q]; if (((ph + q + (v.id & 1)) & 1) !== 0) continue; n = this.emit(mA, cA, n, e.x + sn * a[0] * sc + rx * a[1] * sc, y0 + a[2] * sc + 0.02, e.z + cs * a[0] * sc + rz * a[1] * sc, cs, sn, 0.54, 0.13, 0.34, SIR[a[3]], 1); }
+        const S = T.sirens, far = CROWD.on ? 1 + Math.sqrt(d2) / 55 : 1;   /* SIEGE: the glare of a blue light carries further than its size */
+        for (let q = 0; q < S.length; q++) { const a = S[q]; if (((ph + q + (v.id & 1)) & 1) !== 0) continue; n = this.emit(mA, cA, n, e.x + sn * a[0] * sc + rx * a[1] * sc, y0 + a[2] * sc + 0.02, e.z + cs * a[0] * sc + rz * a[1] * sc, cs, sn, 0.54 * far, 0.13 * far, 0.34 * far, SIR[a[3]], 1); }
       }
     }
     const D = this.doorM; D.count = this.nd; D.visible = this.nd > 0; if (this.nd) { D.instanceMatrix.needsUpdate = true; D.instanceColor.needsUpdate = true; }

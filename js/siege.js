@@ -122,20 +122,25 @@ const seenBy = (G, x, y, z) => { const c = G.camera, p = c.position, dx = x - p.
 function spare(tr, cam, key) { let b = null, bd = 150 * 150; for (const v of tr.vs) { if (v.mode !== 0 || v.key !== key || v.em || !v.e.alive) continue; const d = (v.e.x - cam.x) ** 2 + (v.e.z - cam.z) ** 2; if (d > bd) { bd = d; b = v; } } return b; }
 function build(G, m, step) {
   const E = G.ents, tr = E.traffic; if (!tr || !tr.net || !tr.react) return; const rc = 34 + 9 * m.R, lanes = tr.net.lanes, cam = G.camera.position; let S1 = null, bs = 1e9;
-  const fx = m.x - cam.x, fz = m.z - cam.z, fd = Math.hypot(fx, fz) || 1; const far = 170 + 8 * m.R;
+  const fx = m.x - cam.x, fz = m.z - cam.z, fd = Math.hypot(fx, fz) || 1; const far = 92 + 6 * m.R;   /* so far off they may be seen coming */
   for (let k = 0, q = 0, N = lanes.length; k < N + 26; k++) {   /* first the street the player looks down, then anywhere around */
     const L = k < N ? lanes[k] : lanes[(Math.random() * N) | 0]; if (k === N && S1) break; if (!L || !L.rev || L.len < 34 || L.n > 3 || L.rev.n > 3) continue;
     if (k < N) { const px = L.ax - m.x, pz = L.az - m.z; if (Math.abs(px * L.dz - pz * L.dx) > 10 + 0.4 * m.R || L.dx * fx + L.dz * fz > -0.75 * fd || ++q > 40) continue; } const x = L.ax + L.dx * L.len * 0.5, z = L.az + L.dz * L.len * 0.5, dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz); if (d < rc * 0.75 || d > (k < N ? 330 + 10 * m.R : rc * 1.9 + 50)) continue;
     if ((dx * L.dx + dz * L.dz) / d < 0.55) continue;   /* the lane leads towards the monster: the cars it holds back come from outside */
     let ok = true; for (const b of S.rb) if (Math.hypot(b.x - x, b.z - z) < 70 + 3 * m.R) { ok = false; break; } if (!ok || (Math.hypot(x - cam.x, z - cam.z) < far && seenBy(G, x, L.y0 || 4, z))) continue;
-    for (const v of tr.vs) if (v.mode !== 2 && Math.hypot(v.e.x - x, v.e.z - z) < 15) { ok = false; break; } if (!ok) continue;
+    for (const v of tr.vs) if (v.mode !== 2 && Math.hypot(v.e.x - x, v.e.z - z) < (k < N ? 9 : 15)) { ok = false; break; } if (!ok) continue;
     const sc = Math.abs(d - rc) - 25 * ((m.x - cam.x) * -dx + (m.z - cam.z) * -dz > 0 ? 1 : 0); if (sc < bs) { bs = sc; S1 = L; }   /* rather in front of the player than behind */
   }
-  if (!S1) return; const L = S1, lo = tr.laneOff, rx = -L.dz, rz = L.dx, cx = L.ax + L.dx * L.len * 0.5 - rx * lo, cz = L.az + L.dz * L.len * 0.5 - rz * lo, y = L.y0 || E.groundY(cx, cz), yaw = Math.atan2(L.dx, L.dz), army = step >= 3, lite = LO || !!(G.Q && G.Q.mobile), rb = { x: cx, y, z: cz, t: 0, L, cars: [], props: [], blk: [], army, away: 0 };
+  if (!S1) return; const L = S1, lo = tr.laneOff, rx = -L.dz, rz = L.dx, cx = L.ax + L.dx * L.len * 0.5 - rx * lo, cz = L.az + L.dz * L.len * 0.5 - rz * lo, y = L.y0 || E.groundY(cx, cz), yaw = Math.atan2(L.dx, L.dz), army = step >= 3, H0 = L.len * 0.5, lite = LO || !!(G.Q && G.Q.mobile), rb = { x: cx, y, z: cz, t: 0, L, cars: [], props: [], blk: [], army, away: 0 };
   const put = (key, a, s, dy, car) => { const e = E.add(key, cx + L.dx * a + rx * s, y, cz + L.dz * a + rz * s, { yaw: yaw + dy }); if (!e) return null; if (car) { e.parked = true; if (e.di >= 0) E.undyn(e); rb.cars.push({ e, key, id: e.id, mode: 0, acc: 0, spd: 0, brake: 0, blink: 0, em: true, W: 1.9, still: true }); } else { rb.props.push(e); } return e; };
-  for (let i = 0; i < 2; i++) { const key = army && i ? 'jeep' : 'police', v = key === 'police' ? spare(tr, cam, 'police') || spare(tr, cam, 'car') : spare(tr, cam, 'car'); if (!v) continue; tr.removeSilent(v); put(key, i ? 0.6 : -0.4, i ? 3.3 : -3.3, (i ? -1 : 1) * (1.15 + 0.2 * Math.random()), true); }   /* cruisers come out of the traffic far away: no more vehicles than before */
-  if (!rb.cars.length) return; const np = lite ? 2 : 4; for (let i = 0; i < np; i++) put(army && (i & 1) ? 'hedgehog' : 'barrier', 6.2 + 0.5 * Math.random(), (i - (np - 1) / 2) * 12 / np, 0.12 * (Math.random() - 0.5), false);
+  for (let i = 0; i < 2; i++) { const key = army && i ? 'jeep' : 'police', v = key === 'police' ? spare(tr, cam, 'police') || spare(tr, cam, 'car') : spare(tr, cam, 'car'); if (!v) continue; tr.removeSilent(v); const a1 = i ? 0.6 : -0.4, s1 = i ? 3.3 : -3.3, y1 = (i ? -1 : 1) * (1.15 + 0.2 * Math.random()), a0 = i ? 14 - H0 : 5 - H0, e = put(key, a0, lo, 0, true); if (e) Object.assign(rb.cars[rb.cars.length - 1], { u: 0, a0, a1, s0: lo, s1, y1 }); }   /* they drive up the street, blue light on, and swing across it */   /* cruisers come out of the traffic far away: no more vehicles than before */
+  if (!rb.cars.length) return; const np = lite ? 2 : 4; rb.left = np; rb.nt = 4.6; rb.next = () => { const i = --rb.left; put(army && (i & 1) ? 'hedgehog' : 'barrier', 6.2 + 0.5 * Math.random(), (i - (np - 1) / 2) * 12 / np, 0.12 * (Math.random() - 0.5), false); };   /* then the barriers go up, one after the other */
   const R = tr.react, mid = L.len * 0.5; rb.blk.push(R.addBlock(L, mid - 6, mid + 8, 0, 3.4, rb, 1e9)); rb.blk.push(R.addBlock(L.rev, L.rev.len * 0.5 - 8, L.rev.len * 0.5 + 6, 0, 3.4, rb, 1e9)); S.rb.push(rb); S.stats.blocks++;
+}
+const ease = (u) => u * u * (3 - 2 * u);
+function arrive(G, b, dt) {
+  const L = b.L, E = G.ents; for (const c of b.cars) { if (!(c.u < 1) || !c.e.alive || c.e.abs || c.e.phys) continue; c.u = Math.min(1, c.u + dt / 4.2); const e = c.e, u = c.u * (2 - c.u), w = ease(clamp((c.u - 0.45) / 0.5, 0, 1)), a = c.a0 + (c.a1 - c.a0) * u, s = c.s0 + (c.s1 - c.s0) * w; e.yaw = Math.atan2(L.dx, L.dz) + c.y1 * w; e.x = b.x + L.dx * a - L.dz * s; e.z = b.z + L.dz * a + L.dx * s; c.spd = 9 * (1 - c.u); c.acc = c.u > 0.5 ? -2 : 0; E.hashMove(e); E.write(e); }
+  if (b.left > 0 && b.t > b.nt) { b.nt = b.t + 0.7; b.next(); }
 }
 function drop(G, rb, take) {
   const E = G.ents, tr = E.traffic; for (const b of rb.blk) if (b.owner === rb) tr.react.dropBlock(b); rb.blk.length = 0;
@@ -144,7 +149,7 @@ function drop(G, rb, take) {
 function cordon(G, dt, m) {
   const cam = G.camera.position; S.rbT -= dt; let np = 0;
   for (let i = S.rb.length - 1; i >= 0; i--) {
-    const b = S.rb[i]; b.t += dt; let up = 0; for (const c of b.cars) if (c.e.alive && !c.e.abs && !c.e.phys && !(c.e.top && c.e.top.s > 0)) up++; for (const e of b.props) if (e.alive) np++;
+    const b = S.rb[i]; b.t += dt; arrive(G, b, dt); let up = 0; for (const c of b.cars) if (c.e.alive && !c.e.abs && !c.e.phys && !(c.e.top && c.e.top.s > 0)) up++; for (const e of b.props) if (e.alive) np++;
     if (up < b.cars.length) { S.stats.broken++; drop(G, b, false); S.rb.splice(i, 1); S.rbT = Math.max(S.rbT, 5); (S.left || (S.left = [])).push(b); if (S.left.length > 3) clean(G, S.left.shift()); continue; }   /* smashed: what is left stays lying there */
     const d = Math.hypot(b.x - m.x, b.z - m.z); b.away = d > 80 + 17 * m.R || !S.step ? b.away + dt : 0; if (b.away > 4 && !seenBy(G, b.x, b.y, b.z)) { drop(G, b, true); S.rb.splice(i, 1); }
   }
