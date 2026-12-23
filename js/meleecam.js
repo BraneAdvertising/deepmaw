@@ -5,7 +5,7 @@ import { cellAt } from './camarm.js';
 import { HOLD } from './melee.js';
 const wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 //            swing: angle off the line of attack; max: the most it turns; near: arm length; pitch: the highest look; hold: s it stays after the end
-const SHOT = { eat: { swing: 1.4, max: 1.6, near: 0.62, pitch: 0.24, hold: 0.25 }, held: { swing: 1.35, max: 1.6, near: 1, pitch: 0.24, hold: 0.2 }, bite: { swing: 1.15, max: 0.85, near: 0.76, pitch: 0.3, hold: 0.9 } };
+const SHOT = { eat: { swing: 1.4, max: 1.6, near: 0.62, pitch: 0.24, hold: 0.25 }, held: { swing: 1.35, max: 1.6, near: 1, pitch: 0.24, hold: 0.2 }, bite: { swing: 1.25, max: 1.2, near: 0.66, pitch: 0.2, hold: 1.1 } };
 const S = { k: 0, off: 0, want: 0, near: 1, nearW: 1, pitch: 1, s: null, key: null, hold: 0, by: null, bx: 0, by0: 0, bz: 0, foe: 0 };
 export const meleeShot = S;
 export function meleeCamReset() { S.k = S.off = S.want = S.hold = S.foe = 0; S.near = S.nearW = 1; S.s = S.key = S.by = null; }

@@ -42,7 +42,7 @@ export function sitePos(c, i, p, n) { const S = sitesOf(c); siteMat(c, i, _s); p
 const W = { x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), nx: new Float32Array(N), ny: new Float32Array(N), nz: new Float32Array(N) }, _p = new V3(), _n = new V3(), _q = new V3(), _r = new V3();
 /** choose where attacker (mouth at mp, body radius Ra, feet height ya, facing fx fz) bites creature c of radius Rv: the nearest skin that faces it, not behind another part of the body,
  *  at a height it can reach. Returns the site or -1 */
-export function pickSite(c, mp, Ra, Rv, ya, fx, fz, down, jit = 0) {
+export function pickSite(c, mp, Ra, Rv, ya, fx, fz, down, jit = 0, bias = null) {
   const S = sitesOf(c), q = Ra / Rv; if (!S.n) return -1;
   for (let i = 0; i < S.n; i++) { sitePos(c, i, _p, _n); W.x[i] = _p.x; W.y[i] = _p.y; W.z[i] = _p.z; W.nx[i] = _n.x; W.ny[i] = _n.y; W.nz[i] = _n.z; }
   const topOk = ya + (q < 0.55 ? 1.15 : 1.9) * Ra, clr = 0.26 * Ra; let best = -1, bs = 1e9;
@@ -51,7 +51,7 @@ export function pickSite(c, mp, Ra, Rv, ya, fx, fz, down, jit = 0) {
     const nh = Math.hypot(W.nx[i], W.nz[i]) + 1e-6, ds = Math.hypot(dx, dz) + 1e-6, face = -(W.nx[i] * (0.5 * fx + 0.5 * dx / ds) + W.nz[i] * (0.5 * fz + 0.5 * dz / ds));   /* 1: looks straight at the attacker */
     let s = d / Ra + 0.9 * (1 - face) + (down ? 0 : 0.5 * Math.max(0, -W.ny[i])) + jit * (((i * 7919) % 101) / 101); if (face < 0.05 && !(down && W.ny[i] > 0.3)) s += 1.2;
     if (g === 0) s += 1.3; else if (g === 4) s += q < 0.7 ? 0.5 : 0.9; else if (g === 6) s += q < 0.55 ? 0.1 : 1; else if (g === 5) s += q < 0.7 ? -0.35 : 0.25; else if (g === 7) s += q < 0.7 ? -0.2 : 0.2; else if (g === 3) s -= 0.1; else if (g === 1) s -= 0.15;
-    if (W.y[i] > topOk) s += 2.2 * (W.y[i] - topOk) / Ra; if (W.y[i] < ya + 0.12 * Ra) s += 0.5; if (s >= bs) continue;
+    if (bias) s += bias(i); if (W.y[i] > topOk) s += 2.2 * (W.y[i] - topOk) / Ra; if (W.y[i] < ya + 0.12 * Ra) s += 0.5; if (s >= bs) continue;
     /* is another part of the body in the way? */
     let bl = 0; if (d > 0.35 * Ra) for (let j = 0; j < S.n; j++) { if (j === i) continue; const ex = W.x[j] - mp.x, ey = W.y[j] - mp.y, ez = W.z[j] - mp.z, t = (ex * dx + ey * dy + ez * dz) / d; if (t < 0.1 * Ra || t > d - 0.3 * Math.max(Ra, 0.5 * Rv)) continue; if (ex * ex + ey * ey + ez * ez - t * t < clr * clr) bl++; }
     s += Math.min(2.5, 0.5 * bl); if (s < bs) { bs = s; best = i; }

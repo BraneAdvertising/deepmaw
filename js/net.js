@@ -6,7 +6,7 @@
 // pose, input and ability counters. The host's PC is the referee for mass, health, unlocked powers, swallows, the timer, the end
 // and tier changes; the guest's PC applies those. Traffic and people are simulated on each PC on their own (cosmetic differences).
 import { Brain } from './ai.js';
-import { massToR, dampAngle } from './util.js';
+import { massToR, dampAngle } from './util.js'; import { packBody, unpackBody } from './body.js';   /* BODY */
 import { Coop } from './coop.js';   // co-op Survival rides on this same link (js/coop.js)
 import { STAR_WIN, starLoss, isStarMsg } from './starform.js';
 
@@ -46,7 +46,7 @@ class RemoteBrain {
   constructor(m, net) { this.m = m; this.net = net; this.d = { name: 'Normal' }; this.seen = null; this.snapNext = true; }
   update(dt) {
     const m = this.m, s = this.net.peerState; if (!s || !s.me) { m.in.x = m.in.z = 0; m.in.breath = false; return; }
-    const [x, , z, yaw, fy, vx, vz, ix, iz, look, br] = s.me;
+    const [x, , z, yaw, fy, vx, vz, ix, iz, look, br, ay, ap] = s.me;
     const g = this.net.g, sameTier = (g.tier | 0) === s.tier;   // mid tier-change the two PCs briefly use different maps: hold the pose until both are on the same one
     if (!sameTier) this.snapNext = true;
     if (m.intro <= 0 && sameTier) {
@@ -54,7 +54,7 @@ class RemoteBrain {
       if (this.snapNext || Math.hypot(dx, dz) > 6 * m.R + 4) { m.x = tx; m.z = tz; this.snapNext = false; } else { const k = 1 - Math.exp(-12 * dt); m.x += dx * k; m.z += dz * k; }
       m.vx = vx; m.vz = vz; m.yaw = dampAngle(m.yaw, yaw, 14, dt);
     }
-    m.faceYaw = fy; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br;
+    m.faceYaw = fy; m.aimYaw = ay ?? undefined; m.aimPit = ap ?? undefined; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br;
     { const sw = m.swim, q = s.sw; if (sw) { if (q && sameTier) { sw.dive = !!q[0]; sw.netY = q[0] ? +q[1] : null; } else sw.netY = null; } }   /* SWIM: the other monster's dive and its depth (absent from an older build: it swims at the surface) */
     // abilities the other PC's monster used: counters, so a dropped update loses nothing
     const c = s.c || []; if (!this.seen) this.seen = c.slice();
@@ -91,11 +91,11 @@ export class Net {
     if (this.cfg && this.host) s.cfg = this.cfg;
     if (g && g.player && (this.ph === 'play' || this.ph === 'end')) {
       const P = g.player;
-      s.me = [f3(P.x), f3(P.y), f3(P.z), f3(P.yaw), f3(P.faceYaw ?? P.yaw), f3(P.vx), f3(P.vz), f3(P.in.x), f3(P.in.z), f3(P.in.look || 0), P.in.breath ? 1 : 0];
+      s.me = [f3(P.x), f3(P.y), f3(P.z), f3(P.yaw), f3(P.faceYaw ?? P.yaw), f3(P.vx), f3(P.vz), f3(P.in.x), f3(P.in.z), f3(P.in.look || 0), P.in.breath ? 1 : 0, P.mv ? f3(P.mv.yaw) : null, P.mv ? f3(P.mv.pit) : null];   /* MOVES: where the beam points */
       s.c = CASTS.map((k) => this.cnt[k]); s.tr = g.tier | 0; if (P.swim) s.sw = [P.swim.dive ? 1 : 0, f3(P.y), P.subm ? 1 : 0];   /* SWIM: dived, feet height, hidden (an older build ignores it) */
       if (this.host) {
         s.a = { tl: g.timeLeft === Infinity ? -1 : f3(g.timeLeft), em: f6(g.eatenMass), tier: g.tier | 0, pg: g.scale && g.scale.pre ? 1 : 0,
-          m: g.monsters.map((m) => [m.id, f6(m.mass), f6(m.massTarget), f3(m.hp), m.alive ? 1 : 0, LV.map((k) => m.lvl[k] | 0), CNT.map((k) => f3(m.cnt[k])), m.kills | 0, Math.round(m.score), f3(m.downed || 0), f3(m.stun || 0), f6(m.wound || 0)]) };
+          m: g.monsters.map((m) => [m.id, f6(m.mass), f6(m.massTarget), f3(m.hp), m.alive ? 1 : 0, LV.map((k) => m.lvl[k] | 0), CNT.map((k) => f3(m.cnt[k])), m.kills | 0, Math.round(m.score), f3(m.downed || 0), f3(m.stun || 0), f6(m.wound || 0), packBody(m) /* BODY */]) };
         s.ev = this.ev;
       }
     }
@@ -151,7 +151,7 @@ export class Net {
     if (a.pg && g.scale && !g.scale.pre && !g.scale.cin && (g.tier | 0) === a.tier) { try { g.scale.startPregen(); } catch (e) { /* the host's tier change will build it */ } }   // build the next tier alongside the host
     for (const r of a.m) {
       const m = this.byId(r[0]); if (!m || (this.co && m.human)) continue; /* co-op: each PC owns its survivor */ const [, mass, mt, hp, alive, lv, cnt, kills, score, downed, stun, wound] = r;
-      m.mass = mass; m.massTarget = mt; m.R = massToR(mass); m.peakR = Math.max(m.peakR, m.R); m.hp = hp; m.kills = kills; m.score = score; m.wound = wound;
+      m.mass = mass; m.massTarget = mt; m.R = massToR(mass); m.peakR = Math.max(m.peakR, m.R); m.hp = hp; m.kills = kills; m.score = score; m.wound = wound; unpackBody(m, r[12]); /* BODY: missing limbs (absent from an older build) */
       if (m === this.rm) { m.downed = downed; m.stun = Math.max(m.stun, stun); }
       CNT.forEach((k, i) => { m.cnt[k] = cnt[i]; }); LV.forEach((k, i) => { if ((m.lvl[k] | 0) < lv[i]) { m.unlockAbility(k); if ((m.lvl[k] | 0) !== lv[i]) m.lvl[k] = lv[i]; } else if ((m.lvl[k] | 0) > lv[i]) m.lvl[k] = lv[i]; });
       if (!alive && m.alive && !m.swallowed) { m.alive = false; if (m.model && m.model.group) m.model.group.visible = false; }
