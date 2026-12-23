@@ -397,7 +397,7 @@ export class SeaLife {
         if (r.vent) { this.vents.push({ x, y: SEA - d * u, z, lv: r.vent, t: 0, key: t.key, r: (r.vent === 3 ? 0.2 * this.hMq : 12) * u }); if (r.vent === 1) this.ventField(list, x, z, a, b, ri, t.key); if (r.vent === 1 || !r.f.length) continue; }
         if (!r.f.length) continue;
         let tw = 0; for (const f of r.f) tw += f[1]; let q = hash3(a, b, ri * 31 + 13) * tw, F = r.f[0]; for (const f of r.f) { q -= f[1]; if (q <= 0) { F = f; break; } }
-        const o = F[4] || {}; if ((o.d0 && d < o.d0) || (o.d1 && d > o.d1)) continue;
+        const o = F[4] || {}; if ((o.d0 && d < o.d0) || (o.d1 && d > o.d1)) continue; if (d < 3.4 && this.world.shore) continue;   /* SHORE: bare sand where the waves break */
         const h = hash3(a, b, ri * 31 + 17); let s = F[2] + (F[3] - F[2]) * h, sy = 1, y = SEA - d * u;
         if (o.kelp) { s = clamp((d * 0.92) / 12, 0.25, 3) * (0.85 + 0.2 * h); }
         if (F[2] < 0) s = -s * this.hMq;   /* far-above patches: a fraction of the hero's height */

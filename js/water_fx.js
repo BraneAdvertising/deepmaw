@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { SEA, WMON, WRIP, WMON_LITE, WRIP_LITE } from './world.js';
 import { BEND, BEND_GLSL } from './bend.js';
 import { UNIT } from './util.js';
-import { Spray, DROP, MIST, FOAM, BUB, SHEET, CROWN, RING } from './water_spray.js';
+import { Spray, DROP, MIST, FOAM, BUB, SHEET, CROWN, RING, noSurf } from './water_spray.js';
 
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-9))); return t * t * (3 - 2 * t); };
 
@@ -183,6 +183,11 @@ export class WaterFX {
       for (let i = 0; i < 4; i++) { const v = Math.sqrt(2 * g * H * _rnd(0.15, 0.9)), a = (Math.random() - 0.5) * 0.9 * H; sp.add(DROP, o.x - o.vz * a, y * _rnd(0.7, 1.1), o.z + o.vx * a, o.vx * _rnd(0.6, 1.3), v * (0.4 + 0.6 * k), o.vz * _rnd(0.6, 1.3), H * _rnd(0.006, 0.022), H * _rnd(0.006, 0.02), (2 * v) / g, g, 0.2, 0.8 * br, 0.03); }
     }
   }
+  /** SHORE: near the beach foam and spray have the colour of the light that falls on them (as the foam of the surf, js/shore.js), and foam rides the waves */
+  lit(w, Mu) {
+    const S = w.shore, k = S ? S.w : 0; if (!(k > 0)) { Mu.uSfA.value.w = 0; if (Mu.uSfT.value !== noSurf()) Mu.uSfT.value = noSurf(); return; } Mu.uSfT.value = S.tex; Mu.uSfA.value.copy(S.U.uSfA.value); Mu.uSfB.value.copy(S.U.uSfB.value); const U = w.waterMat.uniforms; Mu.uTime.value = U.uTime.value;
+    const h = U.uSkyHor.value, t = U.uSkyTop.value, c = U.uSunCol.value, L = U.uSunDir.value, e = (U.uNight.value > 0.5 ? 0.9 : 3) * 0.3 * Math.min(1, (L.y + 0.35) / 1.05), T = this.tint, f = (a, b, s, o) => o + (Math.min(1.1, ((a * 0.55 + b * 0.45) * 0.85 + s * e) * 0.9) - o) * k; T.setRGB(f(h.r, t.r, c.r, T.r), f(h.g, t.g, c.g, T.g), f(h.b, t.b, c.b, T.b));
+  }
   state(m) { let o = this.st.get(m); if (!o) { o = { y: m.y, vy: 0, head: m.y + 1.35 * m.R, sub: !!m.subm, cdB: m.cd ? m.cd.bite : 0, roar: false, br: null, brT: -9, hU: false, sheetT: 0, sheetK: 1, bubT: 0, foamT: 0, bowT: 0, brthT: 0 }; this.st.set(m, o); } return o; }
   clear() { const U = this.U; this.ripUsed = this.rip = 0; if (U) { U.uRipN.value = 0; U.uMonN.value = 0; U.uRip.value.fill(0); } this.sp.clear(); this.live = 0; this.mem.clear(); this.st.clear(); this.recent.length = 0; }
   /** ---- ONE WORLD ---- the sea the hero stands in becomes the sea of world `nw`, every length K times what it was, then moved by O (TierRuntime.swapSeam): rings, foam, spray and what is known
@@ -238,7 +243,7 @@ export class WaterFX {
     this.track(dt);
     // ---- the spray mesh: its clock, the light and fog it is seen in ----
     const Mu = this.sp.mat.uniforms, under = !!(cam && cam.position.y < SEA - 0.01), fog = g.scene && g.scene.fog;
-    Mu.uSea.value = SEA; Mu.uUnder.value = under ? 1 : 0; Mu.uTint.value.copy(this.tint); if (fog && fog.color) { Mu.uFogC.value.copy(fog.color); Mu.uFogD.value = fog.density || 0; } else Mu.uFogD.value = 0; if (cam) Mu.uCam.value.copy(cam.position);
+    Mu.uSea.value = SEA; Mu.uUnder.value = under ? 1 : 0; this.lit(w, Mu); Mu.uTint.value.copy(this.tint); if (fog && fog.color) { Mu.uFogC.value.copy(fog.color); Mu.uFogD.value = fog.density || 0; } else Mu.uFogD.value = 0; if (cam) Mu.uCam.value.copy(cam.position);
     { const vw = g.swim && g.swim.view; Mu.uLight.value = under && vw && vw.ambK > 0 ? 0.35 + 0.65 * Math.min(1, vw.ambK) : 1; }
     this.sp.update(dt); this.live = this.pts.visible ? 1 : 0;
   }

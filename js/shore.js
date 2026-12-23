@@ -77,10 +77,11 @@ Surf surfAt(float s, float l, float w){
   float wf = mix(mix(0.44, 0.17, smoothstep(0.15, 0.85, S.k)), 0.075, S.br), wb = 0.48, a = S.x < 0. ? clamp(-S.x/wf, 0., 1.) : clamp(S.x/wb, 0., 1.);
   float c = 0.5 + 0.5*cos(3.14159265*a), sn = -1.57079633*sin(3.14159265*a), e = S.x < 0. ? 1.15 : mix(1.9, 1.25, S.br);
   float pc = pow(max(c, 1e-5), e - 1.); S.P = c*pc; float dP = e*pc*sn*(S.x < 0. ? -1./wf : 1./wb);
-  S.eta = S.H*(S.P - 0.26); S.dEta = S.H*dP*sfWarpD(q)/(uSfA.y*sqrt(${G}*d)); return S; }
+  float Hb = 0.85*uSfA.x*w*pow(2./d, 0.22)*(1. - smoothstep(80., 185., s)), lb = 0.8*d;   /* the trough is as deep as the sets are high on average: no step where one wave ends and the next begins */
+  S.eta = S.H*S.P - 0.26*Hb*lb/sqrt(Hb*Hb + lb*lb)*smoothstep(-0.7, 0.5, s); S.dEta = S.H*dP*sfWarpD(q)/(uSfA.y*sqrt(${G}*d)); return S; }
 // THE WASH on the sand: how far the last waves have run up. x: where the water ends now (s, inland negative), y: how fresh (1 running up, 0 draining), z: depth of the sheet there, w: the wave
 const float SF_UP = 2.0, SF_DN = 4.4;
-float sfReach(float j, float l, float w){ int k = int(j); return 4.6*(0.35 + 0.65*smoothstep(0.3, 1., w))*pow(uSfA.x*sfAmp(j, l)*w + 1e-4, 0.8)*(0.36 + 0.72*sfN(l, uSfB.y, k*83 + 311) + 0.42*sfN(l, uSfB.z, k*29 + 1207) + 0.17*sfN(l, uSfB.z*4., k*61 + 1601)); }
+float sfReach(float j, float l, float w){ int k = int(j); float X = 5.4*(0.35 + 0.65*smoothstep(0.3, 1., w))*pow(uSfA.x*sfAmp(j, l)*w + 1e-4, 0.8)*(0.36 + 0.72*sfN(l, uSfB.y, k*83 + 311) + 0.42*sfN(l, uSfB.z, k*29 + 1207) + 0.17*sfN(l, uSfB.z*4., k*61 + 1601)); return X/(1. + X/13.); }
 float sfRun(float a){ return a < SF_UP ? 1. - (1. - a/SF_UP)*(1. - a/SF_UP) : 1. - 1.3*pow((a - SF_UP)/SF_DN, 1.6); }
 float sfU0(float l){ return sfWarp(uTime + sfPsi(l))/uSfA.y; }
 vec4 washAt(float l, float w){ float u = sfU0(l), j = floor(u); vec4 o = vec4(1e3, 0., 0., j);
@@ -204,6 +205,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   vec3 c = (1. - F)*(body*(1. - T) + add*T) + F*sky + sun*(1. - 0.8*fa); float a = 1. - (1. - F)*T;
   if (near) a = 1. - (1. - a)*(1. - mix(0.46, 0.2, smoothstep(0.02, 1.2, dep)));   /* sand under water is as dark as wet sand */
   c = mix(c, foamC, fa); a = mix(a, 1., fa*0.96);
+  if (beach && C.s < 0.4*X && S.P < 0.05) { float ge = abs(dot(gX, C.n)) + abs(dot(gY, C.n)), fd = clamp((C.s - o.x)/max(ge, 1e-4), 0., 1.); c *= fd; a = mix(0.46, a, fd); }   /* the edge of the sheet, one pixel soft */
   return vec4(c, a); }
 `;
 
@@ -215,16 +217,16 @@ export function sandShader(sh, S) {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vSandW; uniform sampler2D uFoam, uRipT; uniform float uSandK; float sandM;`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-{ vec2 p = vSandW.xz; vec3 a = texture2D( uFoam, p / 7.3 ).rgb, b = texture2D( uFoam, p.yx / 1.13 + 0.2 ).rgb; float y = vSandW.y + ( a.b - 0.5 ) * 0.7; sandM = uSandK * smoothstep( 2.0, 1.45, y ) * smoothstep( -7.0, -1.0, y );
+{ vec2 p = vSandW.xz; vec2 p2 = mat2( 0.829, 0.559, -0.559, 0.829 ) * p, p3 = mat2( 0.292, 0.956, -0.956, 0.292 ) * p; vec3 a = 0.5 * ( texture2D( uFoam, p2 / 9.7 ).rgb + texture2D( uFoam, p3 / 23.1 ).rgb ), b = 0.5 * ( texture2D( uFoam, p3 / 1.93 + 0.2 ).rgb + texture2D( uFoam, p2 / 3.37 ).rgb ); float y = vSandW.y + ( a.b - 0.5 ) * 0.7; sandM = uSandK * smoothstep( 2.0, 1.45, y ) * smoothstep( -7.0, -1.0, y );
   float g = 0.5, sp = 0.;
 #ifndef DM_LITE
-  vec3 c = texture2D( uFoam, p / 0.19 ).rgb; vec2 d = texture2D( uFoam, p.yx / 0.043 ).rg; g = 0.5 * c.g + 0.5 * d.g; sp = smoothstep( 0.93, 0.99, c.b * 0.55 + b.g * 0.5 );
+  vec3 c = texture2D( uFoam, p2 / 0.29 ).rgb; vec2 d = texture2D( uFoam, p3 / 0.061 ).rg; g = 0.5 * c.g + 0.5 * d.g; sp = smoothstep( 0.93, 0.99, c.b * 0.55 + b.g * 0.5 );
 #endif
   vec3 q = mix( vec3( 0.34, 0.27, 0.175 ), vec3( 0.50, 0.415, 0.29 ), clamp( 0.55 * a.b + 0.45 * b.b, 0., 1. ) ) * ( 0.80 + 0.4 * g ); q = mix( q, vec3( 0.68, 0.62, 0.54 ), sp * 0.7 );
   diffuseColor.rgb = mix( diffuseColor.rgb, q * diffuse, sandM ); }`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifndef DM_LITE
-if ( sandM > 0.01 ) { vec2 p = vSandW.xz; vec2 s = texture2D( uRipT, p / 5.1 ).xy * 0.05 + texture2D( uRipT, p.yx / 1.07 ).yx * 0.07 + texture2D( uRipT, p / 0.21 + 0.4 ).xy * 0.09 + texture2D( uRipT, p.yx / 0.037 ).yx * 0.10;
+if ( sandM > 0.01 ) { vec2 p = vSandW.xz; vec2 s = texture2D( uRipT, p / 6.7 ).xy * 0.03; p = mat2( 0.788, 0.616, -0.616, 0.788 ) * p; s += texture2D( uRipT, p / 1.31 ).yx * 0.022; p = mat2( 0.454, 0.891, -0.891, 0.454 ) * p; s += texture2D( uRipT, p / 0.37 ).xy * 0.022 + texture2D( uRipT, p.yx / 0.047 ).yx * 0.045;
   normal = normalize( mix( normal, normalize( normalize( vNormal ) - ( viewMatrix * vec4( s.x, 0., s.y, 0. ) ).xyz ), sandM ) ); }
 #endif`);
   if (S.lite) sh.fragmentShader = '#define DM_LITE\n' + sh.fragmentShader;
@@ -262,13 +264,15 @@ export class Shore {
   eta(s, l, w, t) {
     if (!(this.H > 0) || s > 190 || w <= 0) return 0; const u = this.warp(t + this.tau(s) + this.psi(l)) / SHORE.T, j = Math.floor(u + 0.5), x = u - j, d = Math.max(FA * s * s + FB * s, 0) + D0;
     const H = this.H * this.amp(j, l) * w * Math.pow(2 / d, 0.22) * (1 - smoothstep(80, 185, s)), lim = 0.8 * d + 0.1 * H, k = H / lim, br = smoothstep(0.82, 1.12, k) * smoothstep(-0.4, 0.5, s), Hs = H * lim / Math.pow(H * H * H + lim * lim * lim + 1e-9, 0.3333) * smoothstep(-0.7, 0.5, s);
-    let wf = 0.44 + (0.17 - 0.44) * smoothstep(0.15, 0.85, k); wf += (0.075 - wf) * br; const a = x < 0 ? clamp(-x / wf, 0, 1) : clamp(x / 0.48, 0, 1), c = 0.5 + 0.5 * Math.cos(Math.PI * a), e = x < 0 ? 1.15 : 1.9 + (1.25 - 1.9) * br; return Hs * (Math.pow(Math.max(c, 1e-5), e) - 0.26);
+    let wf = 0.44 + (0.17 - 0.44) * smoothstep(0.15, 0.85, k); wf += (0.075 - wf) * br; const a = x < 0 ? clamp(-x / wf, 0, 1) : clamp(x / 0.48, 0, 1), c = 0.5 + 0.5 * Math.cos(Math.PI * a), e = x < 0 ? 1.15 : 1.9 + (1.25 - 1.9) * br, Hb = 0.85 * this.H * w * Math.pow(2 / d, 0.22) * (1 - smoothstep(80, 185, s)), lb = 0.8 * d; return Hs * Math.pow(Math.max(c, 1e-5), e) - 0.26 * Hb * lb / Math.sqrt(Hb * Hb + lb * lb) * smoothstep(-0.7, 0.5, s);
   }
-  reach(j, l, w) { const k = j | 0; return 4.6 * (0.35 + 0.65 * smoothstep(0.3, 1, w)) * Math.pow(this.H * this.amp(j, l) * w + 1e-4, 0.8) * (0.36 + 0.72 * this.n1(l, this.cells[2], k * 83 + 311) + 0.42 * this.n1(l, this.cells[3], k * 29 + 1207) + 0.17 * this.n1(l, this.cells[3] * 4, k * 61 + 1601)); }
+  reach(j, l, w) { const k = j | 0, X = 5.4 * (0.35 + 0.65 * smoothstep(0.3, 1, w)) * Math.pow(this.H * this.amp(j, l) * w + 1e-4, 0.8) * (0.36 + 0.72 * this.n1(l, this.cells[2], k * 83 + 311) + 0.42 * this.n1(l, this.cells[3], k * 29 + 1207) + 0.17 * this.n1(l, this.cells[3] * 4, k * 61 + 1601)); return X / (1 + X / 13); }
   /** where the water ends on the sand at place l: metres off the still shore (inland negative) */
   front(l, w, t) { const u = this.warp(t + this.psi(l)) / SHORE.T, j = Math.floor(u); let o = 1e3; for (let i = 0; i < 2; i++) { const a = (u - j + i) * SHORE.T; if (a > 9) continue; const r = a < 2 ? 1 - (1 - a / 2) * (1 - a / 2) : 1 - 1.3 * Math.pow((a - 2) / 4.4, 1.6); o = Math.min(o, -this.reach(j - i, l, w) * Math.max(r, -0.45)); } return o; }
+  /** the long swell there (the same as in the sea's shader) */
+  sw(x, z, t) { const U = this.W.waterMat.uniforms, a = U.uVA.value || 1, x1 = x / a, z1 = z / a; return (Math.sin(x1 * 0.011 + t * 0.6) * 0.32 + Math.sin(z1 * 0.017 - t * 0.5 + x1 * 0.004) * 0.26 + Math.sin((x1 + z1) * 0.031 + t * 0.9) * 0.11) * (this.W.swA ?? U.uAmp.value); }
   /** height of the surf at a point of the sea: what lifts a floating body there (js/swim.js seaH adds it to the swell) */
-  h(x, z, t) { if (!(this.w > 0)) return 0; const o = this.coast(x, z); if (o.s > 190 || o.w <= 0) return 0; const U = this.W.waterMat.uniforms, a = U.uVA.value || 1, x1 = x / a, z1 = z / a, sw = (Math.sin(x1 * 0.011 + t * 0.6) * 0.32 + Math.sin(z1 * 0.017 - t * 0.5 + x1 * 0.004) * 0.26 + Math.sin((x1 + z1) * 0.031 + t * 0.9) * 0.11) * (this.W.swA ?? U.uAmp.value); return this.w * (smoothstep(-0.2, 0.8, o.s) * this.eta(Math.max(o.s, 0), o.l, o.w, t) - sw * (1 - smoothstep(0, 40, o.s))); }
+  h(x, z, t) { if (!(this.w > 0)) return 0; const o = this.coast(x, z); if (o.s > 190 || o.w <= 0) return 0; return this.w * (smoothstep(-0.2, 0.8, o.s) * this.eta(Math.max(o.s, 0), o.l, o.w, t) - this.sw(x, z, t) * (1 - smoothstep(0, 40, o.s))); }
   /** a breaking crest on the line from the island's centre at angle th: fills o { x, z, s, H, vx, vz } and says how hard it breaks (0: none). pick 0..1: which one, when there are several */
   crest(th, t, pick, o) {
     const n = NT - 1, k = (((th / TAU + 0.5) % 1 + 1) % 1 * n) | 0, T = this.tab, cr = T[k * 4], q = 1 / Math.hypot(1, T[k * 4 + 1] / cr), l = T[k * 4 + 2], w = T[k * 4 + 3]; if (w < 0.2) return 0; const ps = this.psi(l); let u0 = 0, s0 = 0.4, best = 0, seen = 0;
@@ -276,7 +280,7 @@ export class Shore {
     return best * this.w;
   }
   /** the highest the water comes near a point: the lens stays over it */
-  top(x, z, t) { if (!(this.w > 0)) return 0; const o = this.coast(x, z); if (o.s > 190 || o.s < -1 || o.w <= 0) return 0; let m = 0; for (let i = -1; i <= 1; i++) m = Math.max(m, this.eta(Math.max(o.s + i * 0.5, 0), o.l, o.w, t)); return this.w * m; }
+  top(x, z, t) { if (!(this.w > 0)) return 0; const o = this.coast(x, z); if (o.s > 190 || o.s < -1 || o.w <= 0) return 0; let m = 0; for (let i = -1; i <= 1; i++) m = Math.max(m, this.eta(Math.max(o.s + i * 0.5, 0), o.l, o.w, t)); return this.w * m + Math.max(0, this.sw(x, z, t)) * smoothstep(0, 40, o.s); }
 
   // ---- the fan ----
   mesh(mat) {
@@ -294,7 +298,7 @@ export class Shore {
   shootSky() { const m = this.skyMat, dt = m.depthTest, U = m.uniforms, b = U.uBelow.value, r = this.rd; m.depthTest = false; if (U.uDisc) U.uDisc.value = 0; const ar = r.info.autoReset; try { this.cam.update(r, this.sc); } finally { m.depthTest = dt; U.uBelow.value = b; if (U.uDisc) U.uDisc.value = 1; r.info.autoReset = ar; } this.shots = (this.shots || 0) + 1; }
   /** once a frame, after the camera (World.update). R: the hero's size in metres */
   update(dt, t, cam, R, gale) {
-    const U = this.U, w = (this.w = SHORE.on ? 1 - smoothstep(SHORE.R0, SHORE.R1, R) : 0), want = Math.min(1.8, 0.74 * Math.pow(R / 1.1, 0.36)) * (1 + 0.9 * gale); this.H = this.H > 0 && Math.abs(want - this.H) < 1.5 * this.H ? this.H + (want - this.H) * (1 - Math.exp(-0.5 * dt)) : want;
+    const U = this.U, w = (this.w = SHORE.on ? 1 - smoothstep(SHORE.R0, SHORE.R1, R) : 0), want = Math.min(1.8, 0.74 * Math.pow(R / 1.1, 0.36)) * (1 + 0.9 * gale); this.H = this.H > 0 && Math.abs(want - this.H) < 0.35 * this.H ? this.H + (want - this.H) * (1 - Math.exp(-0.5 * dt)) : want;
     U.uSfA.value.set(this.H, SHORE.T, this.cells[0], w); U.uSfB.value.w = gale; this.sandK.value = w; const f = this.fan; if (!f) return; f.visible = false; const D = U.uPd.value; D.y = 0; if (w <= 0) return;
     const c = cam.position, C = this.coast(c.x, c.z); { const y = this.top(c.x, c.z, t) + 0.04 + 0.12 * Math.min(1, R); if (c.y > -0.01 && c.y < y) { c.y = y; cam.updateMatrixWorld(); } }   /* a crest does not wash over the lens */
     if (c.y <= -0.01) return;
