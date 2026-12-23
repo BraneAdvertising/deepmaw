@@ -1075,3 +1075,4 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Tests PASS: surfaces, weather, smoke, mobile, combo, light, menu, story_weather. The first runs of menu (7 failures) and story_weather (time limit) failed while about six browsers shared 4 cores; both passed when run again through a queue of three.
 - Frame time, rainy night street, new / old, median: 0.940 (R 0.76), 0.915 (R 8). Software renderer on a busy machine: read it as "not slower".
 - Not verified: a real graphics card, real phones.
+- Published to the beta: version 1798058390-b4ac (code 6502bf1), all served files compared with git: identical.
