@@ -30,9 +30,10 @@
   window.__hitch = [];
   /** n frames of 1/30 s, the last one drawn when draw is true */
   window.__adv = (n, draw) => {
+    document.body.style.opacity = draw ? '' : '0'; { const h = document.getElementById('hud'); if (h && !draw) h.style.contentVisibility = 'hidden'; else if (h) h.style.contentVisibility = ''; }   /* nothing to composite between two pictures: each real key press waits for a frame, and in software that is most of a second */
     const g = window.__dm; for (let i = 0; i < n; i++) { window.__draw = draw && i === n - 1; const p0 = g.renderer.info.programs.length, t0 = real.now(); K.tick(1000 / 30); const ms = real.now() - t0, p1 = g.renderer.info.programs.length;
       if (!window.__draw && ms > 150) window.__hitch.push([+g.elapsed.toFixed(1), Math.round(ms)]); if (p1 !== p0 && g.state === 'play') say('programs', p0 + ' -> ' + p1); }
-    K.css(n * 1000 / 30);
+    K.cssT = (K.cssT || 0) + n * 1000 / 30; if (draw) { K.css(K.cssT); K.cssT = 0; }   /* the CSS animations catch up when a picture is due */
     if (g.story && g.story.vo && !g.story.vo.__h) { g.story.vo.__h = 1; const v = g.story.vo, s0 = v.say; if (s0) v.say = function (l, ...a) { say('voice', (Array.isArray(l) ? l : [l]).map((x) => x && (x.text || x.en || x.id) || '?').join(' | ')); return s0.call(this, l, ...a); }; }
   };
 
@@ -91,7 +92,20 @@
     /* walking on the spot: this way does not work */
     if (!S.last || t - S.last.t > 1.6) { if (S.last && run && mode !== 'fight' && Math.hypot(P.x - S.last.x, P.z - S.last.z) < 0.6 * R && P.nukeT <= 0) { S.stuck++; if (go.key) S.bl.set(go.key, t + 10); S.tgt = null; S.un = t + 1.4; S.unA = Math.random() * 6.28; } S.last = { t, x: P.x, z: P.z }; }
     let want = Math.atan2(go.x - P.x, go.z - P.z); if (S.un > t && mode !== 'fight') { want = S.unA; mode += '(unstick)'; }
+    /* walls: a person looks where it goes. The first heading that is free for a few body lengths, on the side it chose before */
+    if (mode !== 'fight' && g.city && g.city.solidAt && g.tier === 0 && R < 12) {
+      const L = Math.min(D(go), 5 * R + 4), free = (a) => { for (let d = 0.8 * R; d < L; d += Math.max(0.5, 0.5 * R)) { const x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d, w = 0.6 * R; for (const o of [0, w, -w]) if (g.city.solidAt(x + Math.cos(a) * o, P.y + 0.9 * R, z - Math.sin(a) * o)) return false; } return true; };
+      if (t > (S.wT || 0)) S.wS = 0; if (!free(want)) { const s0 = S.wS || 1; let hit = 0; for (const o of [0.4, 0.8, 1.2, 1.6, 2.1]) { if (free(want + s0 * o)) { hit = s0 * o; break; } if (free(want - s0 * o)) { hit = -s0 * o; break; } } if (hit) { want += hit; S.wS = Math.sign(hit); S.wT = t + 2.5; } }
+    }
     out.yaw = ang(want - g.camYaw); if (run && Math.abs(out.yaw) < 1.3) out.keys.push('KeyW'); out.mode = mode; S.mode = mode; return out;
+  };
+  /** the same events a keyboard and a mouse make, sent from inside the page: they run through the game's own listeners, without the second that a real one waits for a software-drawn frame (REAL=1 in play.js sends real ones) */
+  const held = new Set(), key = (t, code) => window.dispatchEvent(new KeyboardEvent(t, { code, bubbles: true, cancelable: true }));
+  window.__input = (o) => {
+    for (const k of [...held]) if (!o.keys.includes(k)) { held.delete(k); key('keyup', k); } for (const k of o.keys) if (!held.has(k)) { held.add(k); key('keydown', k); }
+    for (const k of o.tap) { key('keydown', k); key('keyup', k); } const c = document.getElementById('c');
+    if (o.click) { if (window.__dm.mouse.locked) { c.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })); window.dispatchEvent(new MouseEvent('mouseup', { button: 0 })); } else { key('keydown', 'KeyJ'); key('keyup', 'KeyJ'); } }
+    if (o.lock && Math.abs(o.yaw) > 0.04) window.dispatchEvent(new MouseEvent('mousemove', { movementX: Math.max(-420, Math.min(420, -o.yaw / 0.0032)), movementY: 0 }));
   };
   window.__stat = () => {
     const g = window.__dm, P = g.player, st = g.story, I = g.renderer.info; const q = (s) => { const e = document.querySelector(s); return e && e.offsetParent !== null ? e.innerText.replace(/\s+/g, ' ').slice(0, 220) : ''; };
