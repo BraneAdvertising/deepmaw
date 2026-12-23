@@ -7,6 +7,7 @@ import { ISL_MAX } from '../world.js';
 import { LAYER, killIsland } from './mini.js';
 import { LO } from '../model_fx.js';
 import { SPU } from './spacemat.js';
+import { smoothstep } from '../util.js';
 import { guestTop } from '../farsea.js';   /* OPEN SEA */
 import { SkyDeck } from './skydeck.js';   /* ---- HIGH AIR ---- clouds, the sea from above, city lights */
 import { bathyGen, bathyAt, bathyRedo } from './bathy.js';   /* ---- DEEP SEA ---- */
@@ -128,7 +129,8 @@ export class IslesWorld extends TierWorld {
     if (o.decor) for (const m of o.decor) m.visible = l === 0 && (LO || o.trees !== false);
   }
   update(dt, time, camera, focus, focusR, quality = 1) {
-    super.update(dt, time, camera, focus, focusR, quality); if (this.deck) { SPU.uTime.value = time; this.deck.update(Math.min(0.1, dt || 0), focus.x, focus.z, focusR || 1, this.mons, camera); }
+    super.update(dt, time, camera, focus, focusR, quality); if (this.deck) { SPU.uTime.value = time; if (!this.airWx) this.airK = (1 - 0.7 * this.deck.alt) * (1 - smoothstep(0.02, 0.09, this.deck.dip || 0));   /* the haze pass (js/air_glsl.js) thinks of a flat world with air up to the monster's head: from orbit it drew a bright bar across space at eye level */
+      this.deck.update(Math.min(0.1, dt || 0), focus.x, focus.z, focusR || 1, this.mons, camera); }
     this.bathyStep(); this.layT -= dt; if (this.layT <= 0) { this.layT = 0.4; this.updateLayers(focus.x, focus.z); this.cullIsles(focus.x, focus.z, this.fogFar || 1e9, focusR || 0); }
   }
   /** ---- HIGH AIR ---- every town of this sea and of the smaller one that comes along, for the lights at night. extra: more of them (the metropolis instances of the third sea) */

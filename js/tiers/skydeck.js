@@ -29,8 +29,9 @@ float holes(vec2 p, float w){ float o = 1.; if (length(p-uHole[0].xy)>uHoR) retu
 float thick(float v){ return smoothstep(uCov,uCov+.16,v); }
 `;
 const DECK_V = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir; ${BEND_GLSL} void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vec3 b = dmBendP(w.xyz); vP = b; vL = normalize(dmFlatV(uSunDir,vW)); vec3 u = dmFlatV(cameraPosition-b,vW); vU = u; gl_Position = projectionMatrix*viewMatrix*vec4(b,1.); }`;
-const DECK_F = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir, uSunCol, uAmb, uFogCol; uniform float uA, uFogDen, uH, uNight, uRl; ${FIELD}
+const DECK_F = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir, uSunCol, uAmb, uFogCol; uniform float uA, uFogDen, uH, uNight, uRl, uAbove; ${FIELD}
 void main(){
+  if (vU.y*uAbove<0.) discard;   // from above only the near side of the shell: the sea writes no depth, so the clouds of the far side of the globe shone through it as lace
   vec3 V = cameraPosition-vP; float dist = length(V); V /= dist; vec4 F = cloudAt(vW.xz); float v = F.x, ho = holes(vW.xz,F.w), d = thick(v)*ho; { float r = length(vW.xz-uShock.xy)/max(uShock.z,1e-5), k = uShock.w; if (k>0.) { d *= 1.-k*smoothstep(1.,.80,r)*.9; d += k*exp(-pow((r-1.06)/.07,2.))*.5; } }
   // the wall of cloud pushed up round a body
   float rim = 0.; for (int i=0;i<2;i++){ vec4 h = uHole[i]; if (h.w<=0.) continue; float q = length(vW.xz-h.xy)/h.z; rim += h.w*exp(-pow((q-1.02)/.16,2.)); }
@@ -66,7 +67,7 @@ export class SkyDeck {
     this.w = world; this.unit = world.unit; const m = world.mood, U = world.waterMat.uniforms, night = world.moodKey === 'night'; this.night = night;
 this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uCM: { value: new THREE.Vector2(1, 0) }, uCov: { value: 0.5 }, uHole: { value: Array.from({ length: NH }, () => new THREE.Vector4()) }, uShock: { value: new THREE.Vector4() }, uStorm: { value: Array.from({ length: NS }, () => new THREE.Vector4()) }, uCT: SPU.uTime, uStN: { value: 0 }, uHoR: { value: 0 } };
     const amb = new THREE.Color(m.hemiSky).lerp(new THREE.Color(m.skyHor), 0.5).multiplyScalar(night ? 0.30 : 0.42), sun = new THREE.Color(m.sunColor).lerp(new THREE.Color(0xffffff), world.moodKey === 'day' ? 0.6 : 0).multiplyScalar(night ? 0.17 : world.moodKey === 'sunset' ? 0.72 : 0.72);
-    this.mat = new THREE.ShaderMaterial({ name: 'deck', uniforms: { ...this.F, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uSunDir: { value: world.sunDir }, uSunCol: { value: sun }, uAmb: { value: amb }, uFogCol: U.uFogCol, uFogDen: U.uFogDen, uA: { value: 0 }, uH: { value: 1 }, uRl: { value: 1 }, uNight: U.uNight }, vertexShader: DECK_V, fragmentShader: DECK_F, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.mat = new THREE.ShaderMaterial({ name: 'deck', uniforms: { ...this.F, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uSunDir: { value: world.sunDir }, uSunCol: { value: sun }, uAmb: { value: amb }, uFogCol: U.uFogCol, uFogDen: U.uFogDen, uA: { value: 0 }, uH: { value: 1 }, uRl: { value: 1 }, uAbove: { value: 1 }, uNight: U.uNight }, vertexShader: DECK_V, fragmentShader: DECK_F, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(deckGeo(0.6, 700, LO ? 26 : 40, LO ? 40 : 64), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false; this.mesh.name = 'skydeck'; world.isleGroup.add(this.mesh);
     this.trail = []; this.shT = 0; this.storms = []; this.hi = 0; this.alt = 0; this.dk = 0; this.lights = null; this.patchWater(world.waterMat); this.patchSky(world.skyMat);
   }
@@ -97,8 +98,8 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
   /** per frame, before the picture: x, z, R of the monster the camera follows */
   update(dt, x, z, R, others, cam) {
     const u = this.unit, Rp = Math.max(1, R / u), F = this.F, ls = Math.log(Rp) / L3, l0 = Math.floor(ls), fr = ls - l0; this.hi = smoothstep(Math.log(125), Math.log(800), Math.log(Rp)); this.dk = smoothstep(Math.log(380), Math.log(1100), Math.log(Rp)); this.alt = smoothstep(Math.log(1800), Math.log(60000), Math.log(Rp));
-    F.uCS.value.set(1 / (12 * Math.pow(3, l0) * u), 1 / (36 * Math.pow(3, l0) * u)); F.uCM.value.set(1 - fr, fr);
-    const h = (H0 + 0.05 * Math.max(0, Rp - 3000)) * u, M = this.mesh; this.h = h; M.position.set(x, h, z); { const s = Math.max(0.02, R * 0.45); M.scale.set(s, 1, s); } this.mat.uniforms.uH.value = Math.max(h, 0.10 * R); this.mat.uniforms.uA.value = this.dk; this.mat.uniforms.uRl.value = 4.2; M.visible = this.dk > 0.004 && this.live !== false;
+    F.uCS.value.set(1 / (12 * Math.pow(3, l0) * u), 1 / (36 * Math.pow(3, l0) * u)); { const q = smoothstep(0.08, 0.62, fr); F.uCM.value.set(1 - q, q); }   /* the finer sheet leaves before its cells are flakes */
+    const h = (H0 + 0.05 * Math.max(0, Rp - 3000)) * u, M = this.mesh; this.h = h; M.position.set(x, h, z); { const s = Math.max(0.02, R * 0.45); M.scale.set(s, 1, s); } this.mat.uniforms.uH.value = Math.max(h, 0.10 * R); this.mat.uniforms.uA.value = this.dk; this.mat.uniforms.uRl.value = 4.2; this.mat.uniforms.uAbove.value = !cam || cam.position.y > h ? 1 : 0; M.visible = this.dk > 0.004 && this.live !== false;
     F.uCov.value = 0.60;
     // the holes: the bodies themselves, then a trail of older ones that close
     const L = F.uHole.value, wade = smoothstep(h * 0.35, h * 1.1, 2.3 * R); L[0].set(x, z, 1.75 * R, wade); let o = null; if (others) for (const m of others) if (m.alive && !m.leftBehind && Math.hypot(m.x - x, m.z - z) > 0.01 && (!o || m.R > o.R)) o = m; if (o) L[1].set(o.x, o.z, 1.75 * o.R, smoothstep(h * 0.35, h * 1.1, 2.3 * o.R)); else L[1].w = 0;
@@ -106,7 +107,7 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     if (this.shT > 0) { this.shT = Math.max(0, this.shT - dt / 3.2); const S = F.uShock.value, e = 1 - this.shT; S.z = this.shR * (0.12 + 0.88 * (1 - (1 - e) * (1 - e))); S.w = this.shK * this.shT * this.dk; } else F.uShock.value.w = 0;
     for (let i = 0; i < NS; i++) { const s = this.storms[i], S = F.uStorm.value[i]; if (s && s.r > 0) S.set(s.x, s.z, s.r, s.spin); else S.z = 0; }
     F.uStN.value = this.storms.some((s) => s && s.r > 0) ? 1 : 0; F.uHoR.value = this.trail.length ? 3 * R + this.trail.reduce((m, t) => Math.max(m, Math.hypot(t.x - x, t.z - z) + 1.4 * t.r), o ? Math.hypot(o.x - x, o.z - z) + 2.5 * o.R : 0) : 3 * R;
-    if (this.WU) { this.WU.uHi.value = this.hi; this.WU.uDk.value = this.dk * 0.9; this.WU.uDH.value = h; } if (this.SU) { this.SU.uAlt.value = this.alt; this.SU.uDkS.value = this.dk; const k = BEND.v[0]; let dip = 0; if (k > 0 && cam) { const c = 1 / (1 + Math.max(0, cam.position.y) * k); dip = Math.sqrt(Math.max(0, 1 - c * c)); } this.SU.uDip.value = dip; }
+    if (this.WU) { this.WU.uHi.value = this.hi; this.WU.uDk.value = this.dk * 0.9; this.WU.uDH.value = h; } if (this.SU) { this.SU.uAlt.value = this.alt; this.SU.uDkS.value = this.dk; const k = BEND.v[0]; let dip = 0; if (k > 0 && cam) { const c = 1 / (1 + Math.max(0, cam.position.y) * k); dip = Math.sqrt(Math.max(0, 1 - c * c)); } this.SU.uDip.value = this.dip = dip; }
     if (this.spray) this.spray.uThin.value = 1 - 0.72 * this.hi;
     if (this.lights) { const k = this.w.level > 1 ? 1 : this.hi; this.lights.visible = k > 0.01; this.lights.material.uniforms.uA.value = (this.night ? 3 : 0.8) * k; this.tickLights(); }
   }
