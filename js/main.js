@@ -81,7 +81,6 @@ async function startGame(cfg) {
   if (cfg.net && net) { net.attach(game); const ok = await netWaitStart(); if (!ok) { busy = false; toMenu(); return; } }
   $('p-restart').classList.toggle('hidden', !!cfg.net);
   game.begin(); if (cfg.net && net) net.begin(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
-  const hint = $('h-hint'); hint.style.opacity = 1;
 }
 $('m-start').addEventListener('click', () => { if (menu.mode === 'online') return netStart(); startGame(menu.cfg()); });
 

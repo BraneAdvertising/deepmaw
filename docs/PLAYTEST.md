@@ -22,7 +22,7 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 12 | serious | Shallow water, ch. 1 and 2 | The reef looks like plastic toys: flat pastel blobs and white facets the size of the hero, seen through water that is too clear ([picture](art/r33/play/reef_plastic.jpg)). This is the first thing a buyer sees | chapter 1 | Left: shore lane |
 | 13 | polish | Ch. 3 | Radio: "an animal eating a mailman. Whole." before anybody has been eaten | start chapter 3 | Fixed: said when the first person is eaten |
 | 14 | polish | Ch. 1, 4, 7 | "Grow to 70 cm", then "Final height 69 cm" (also 7 m / 6.9 m and 70 m / 69 m) | end screens | Fixed |
-| 15 | polish | All chapters | The WASD help box comes up in all 13 chapters, over the rival's tag | start chapter 7 | Fixed: chapters 1 and 2 only |
+| 15 | serious | All chapters, every match after the first | The WASD help box stays up for the whole match, over the rival's tag (`main.js` set it behind the HUD's back) | play two matches in one visit | Fixed: it fades, and in the story it comes in chapters 1 and 2 only |
 | 16 | polish | Ch. 1 | "Under the surface the army cannot see you", four chapters before there is an army | chapter 1, swim out | Fixed |
 | 17 | polish | Ch. 8 | Red boss name and green tip on an orange sunset: unreadable | chapter 8 | Fixed: dark plate behind them (not seen again yet) |
 | 18 | polish | Feed | "+4 Benchs", "+8 Bookshelfs" | eat an office | Fixed |
@@ -33,7 +33,7 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 23 | polish | Ch. 3 | In the FREEZE! scene the hero's belly fills a third of the picture when it stands in a house | be seen indoors | Left |
 | 24 | blocker | At sea, any mode | The whole game step threw an error in every frame while a sea predator had lost its prey (`js/leviathan.js` mayAttack): the world freezes in part | swim near a circling predator while its prey dies | Fixed. Seen once, in FISSION at 80 s; not provoked again |
 | 25 | serious | Ch. 4 | The hero is 7 to 9 m tall and is stopped like by steel by hospital walls that reach to its chest; the last nurse sits behind one | arrive from the "outgrow them" way out of chapter 3 | Fixed: from 6 m the walls of the wing give way after a push, from 7.7 m at once; dust and rubble |
-| 26 | serious | Ch. 4 | A player who took the big way out of chapter 3 empties the hospital in 27 s (a small one needs over 100 s) | as above | Left for the story lane: enter chapter 4 at 5 m at most (`ENTRY.mercy.hi`), or more people to eat for a big hero |
+| 26 | serious | Ch. 4 | A player who took the big way out of chapter 3 empties the hospital in 27 s (a small one needs over 100 s) | as above | Left for the story lane. All three finished runs of chapter 3 ended by the big way (at 2:44, 1:54 and 2:02), so this is the usual case, not the exception. Capping the size at the door would break "my size carries over"; better: more people to eat for a big hero, or chapter 3's big way out from 9 m on |
 | 27 | serious | Ch. 8 | The pilot has not beaten FERROX in five tries (up to 240 s). About 70 % of the damage it takes is the Heat Ray from far away, and it is knocked down every 7 to 10 s, also while it swims away at 350 m | chapter 8 | Left: the ray and the brawl are being rebuilt (moves, body). Please play this chapter by hand after the merge |
 | 28 | serious | Hunt, Duel | This is dull. Duel starts at 23 cm on a 60:00 clock, with a truce of five minutes and the rival 1.6 km away ([two minutes in](art/r33/play/duel_two_minutes_in.jpg)). Someone who picks DUEL wants to fight | Hunt, Duel, Start | Left: a design decision. Proposal: Duel starts at 5 m, 300 m apart, truce 30 s, 8:00, island only; Free Play keeps the long way up |
 | 29 | serious | Settings | No mouse sensitivity, no inverted look, no fullscreen on a PC, and a graphics level called "Mobile" | Settings | Fixed, in the menu and the pause menu. Still missing for a shop release: key rebinding, separate music / effects / voice volume, subtitle size, camera shake off |
@@ -41,3 +41,38 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 31 | polish | Wet streets, ch. 3 and 4 | Wide purple and green bands lie on the road edge and stop dead at the kerb ([picture](art/r33/play/hospital_wall_and_neon.jpg)); no neon sign is near | chapter 4, any street | Left: js/surfaces.js (lead) |
 | 32 | polish | Ch. 9 | The first frame after the loading screen compiles 10 programs when the chapter is started from the menu (0 when it is built directly in a test) | start chapter 9 from the menu | Left: the warm-up, ultra lane |
 | 33 | polish | Ch. 9 intro | GORMAUL's head is cut off by the top bar in its own introduction | start chapter 9 | Left: camera of the scene |
+| 34 | serious | Ch. 10, 11 | A dead stretch: a minute of open sea with "Grow to 5.91 km" and nothing that points at food | chapter 10, swim off | Fixed: pins on the nearest three islands (or ships, towns) that fit its mouth |
+| 35 | serious | Ch. 13 | "Devour 80% of the universe: 0%" for the first four minutes, however much you eat. It looks broken | chapter 13 | Fixed: 0.00012%, 0.035%, 2.3% ... The size of the steps was checked on numbers, not seen in play |
+| 36 | serious | Ch. 12 | The Sun has the only bright pin while it cannot be eaten for five minutes; following it leads nowhere | chapter 12, follow the pin | Fixed: pale until it is food |
+| 37 | polish | Ch. 12 | At "33 million km, 24 x the Sun" and even at 4 AU the Sun is still "too small to swallow" (meant: you are). The heights shown and the Sun do not fit together | chapter 12, last two minutes | Left: `SUN_R` against the displayed heights, story lane |
+| 38 | polish | Ch. 12, 13 | The rival's line in the panel was yellow or lime on cream | chapter 12 | Fixed |
+| 39 | polish | Ch. 10 | The rival's plate says SWALLOW IT!, it dives to 21 units and the hero, afloat, cannot reach it: a chase of two minutes for nothing | chapter 10, hunt SKRITCH at twice its size | Left: say "dive after it", or let a hero twice its size reach down (body lane) |
+| 40 | polish | Ch. 13 card | "GORMAUL followed the only light left: yours. You had swallowed GORMAUL. It did not agree with you." Two sentences that contradict each other | swallow the rival in chapter 12 | Left: text, story lane |
+| 41 | serious | Ch. 10 | Too long and dull between meals: 20 to 40 s of straight swimming from islet to islet, an empty blue minimap, the hero's back in the middle of the picture ([picture](art/r33/play/isles_empty_sea.jpg)). In the first two and a half minutes the pilot got from 5 % to 13 % of the first of two size goals | chapter 10, leave the home island | Pins added (34); the distances and the pace are left: story and scale. Proposal: islets half as far apart in tier 1, or a swimming speed that grows with an uninterrupted course, and the minimap zoomed out until it shows land |
+| 42 | polish | HUD | The rival's tag at the left edge lies under the frenzy panel | chapter 10, rival to the left while a frenzy runs | Left: lead (ui.js / combo.js) |
+| 43 | serious | Ch. 10 | No checkpoint. The chapter is two worlds long (first world 7 minutes, second more than 3); SKRITCH, by then 1.4 times the hero, swallowed the pilot at 10:15 and Play again starts from the first island. Losing ten minutes to one mistake is where people stop playing | chapter 10, let a rival outgrow you in the archipelago | Left: story lane. Proposal: write the entry state again at the hand-off into the archipelago and restart there |
+| 44 | polish | Phone, portrait | End screen: the list squeezed into half the width; cyan words on cream in the pause menu | finish chapter 1 on a phone | Fixed (rule corrected; seen again only in the tests, not on a phone) |
+| 45 | polish | Ch. 11 | 9:46 for the pilot. SKRITCH ate GORMAUL at 1:32, the pilot fled from SKRITCH until about 5:30 and killed it at 6:10; for the first five and a half minutes the hero grew from 7 % to 16 % | chapter 11 | Left: long first half. The next world's shaders (about 80 programs) are prepared in slices of 1 to 5 a frame at 3:05; on purpose, but only a real graphics card can show whether it hitches |
+| 46 | polish | Ch. 5 | A player who stays at sea meets every goal in about two minutes and then hangs at 95 to 100 % of the size goal for three more: shells take off what the fish put on | chapter 5, eat only at sea after the breakout | Left: story lane. The pilot kept to this on purpose; ashore the same step takes seconds |
+| 47 | serious | Small and middle sizes, inside a building | The camera ends up in the hero's own back: a screen of fur ([picture](art/r33/play/camera_in_own_back.jpg)). The arm has no free length there and the cut does not help | Free Play as GORMAUL, 7 m, walk into a big building | Left: js/camarm.js; the hero should fade when the camera is nearer than about 1.5 R |
+| 48 | polish | Ch. 4, closing shot | CHAPTER COMPLETE over a white hospital wall, the hero is not in the picture ([picture](art/r33/play/mercy_outro_wall.jpg)) | finish chapter 4 next to the wing | Left: camera of the scene |
+
+## How long each chapter took the pilot (game time, cut-scenes skipped)
+
+| Ch. | Time | Remark |
+|---|---|---|
+| 1 Spawn | 3:30, 4:12 | the slowest start of the game: the first 40 s bring 2 to 7 of 25 creatures |
+| 2 Beach Bully | 1:57 (at sea), 1:24 (on the beach, now) | short |
+| 3 Most Wanted | 2:44, 1:54, 2:02 | ended by the big way all three times |
+| 4 St. Mercy | 0:27, 0:21 (arriving at 6.8 m) | a small hero (3.7 m) had not finished after 1:41 when the run was stopped |
+| 5 Containment | 1:56, 1:27 | all goals but the size are met after about a minute |
+| 6 Fort Calder | 4:11 | the best chapter: clear, varied, a real turn |
+| 7 Into the Deep | 1:47 | before the rule "one strike, one ambush"; longer now, not measured |
+| 8 Fission | not won | longest try 4:02 |
+| 9 Three Titans | 3:30; a second run looking for fights lost at 3:01 | |
+| 10 Isles and Seas | lost at 10:15 | first world 7 minutes |
+| 11 Worldbreaker | 9:46 | |
+| 12 Solar Feast | 5:47 | |
+| 13 Event Horizon | 8:46 | the last three minutes are splendid; the first four are slow |
+
+The middle of the story is short and the end is long: chapters 2 to 5 together last about as long as chapter 13.

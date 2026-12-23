@@ -44,10 +44,11 @@
   window.__think = (style) => {
     const g = window.__dm, P = g.player, st = g.story, out = { keys: [], tap: [], yaw: 0, click: false, mode: '' }; if (!P || !P.alive || g.state !== 'play') return out;
     if (g.cine && g.cine.active) { out.mode = 'cine:' + g.cine.active.scene.id; return out; }
-    if (S.P !== P) { S.P = P; S.bl.clear(); S.un = S.tT = S.biteT = S.castT = S.dodge = S.wT = S.nearT = 0; S.tgt = S.last = S.near = null; S.rest = false; }   /* a new match: its clock starts again */
+    if (S.P !== P) { const h0 = P.hurt; S.hits = {}; P.hurt = function (src, am, kind, ...r) { const b = this.hp, o = h0.call(this, src, am, kind, ...r), k = (src && (src.name || (src.S && src.S.name) || (src.k && src.k.name)) || 'world') + ' ' + (typeof kind === 'string' ? kind : ''); S.hits[k] = +((S.hits[k] || 0) + Math.max(0, b - this.hp)).toFixed(2); return o; };
+      S.P = P; S.chase = null; S.chN = 0; S.bl.clear(); S.un = S.tT = S.biteT = S.castT = S.dodge = S.wT = S.nearT = 0; S.tgt = S.last = S.near = null; S.rest = false; }   /* a new match: its clock starts again */
     const t = g.t, R = P.R, isLand = (x, z) => { try { return g.ents.groundY(x, z) > 0.1; } catch (e) { return false; } };
     for (const [k, v] of S.bl) if (v < t) S.bl.delete(k);
-    const foes = g.monsters.filter((m) => m !== P && m.alive && !m.swallowed && !m.leftBehind && !m.human && Math.hypot(m.x - P.x, m.z - P.z) < 60 * R + 200), D = (o) => Math.hypot(o.x - P.x, o.z - P.z);
+    const foes = g.monsters.filter((m) => m !== P && !(m.subm && !P.subm) && !(m._bore > t) && m.alive && !m.swallowed && !m.leftBehind && !m.human && Math.hypot(m.x - P.x, m.z - P.z) < 60 * R + 200), D = (o) => Math.hypot(o.x - P.x, o.z - P.z);
     foes.sort((a, b) => D(a) - D(b)); const foe = foes[0], fd = foe ? D(foe) : 1e9;
     let go = null, run = true, mode = 'forage';
     const marks = (st && st.marks && st.marks.list) || [], goals = st ? st.ch.goals.filter((x) => !(x.when && !x.when(st)) && !st.goalState(x).ok) : [];
@@ -59,6 +60,7 @@
     /* 2. a rival worth fighting */
     const fission = st && st.ch.id === 'fission', wantKill = goals.some((x) => x.id === 'kill' || x.id === 'armour' || x.id === 'rival' || (x.id === 'gulp' && style === 'fight'));
     if (!go && foe && (fission || foe.downed > 0 || R > 1.28 * foe.R || (style === 'fight' && foe.R < 1.1 * R) || (wantKill && R > 1.02 * foe.R) || fd < 3.2 * foe.R) && (fission || wantKill || style === 'fight' || fd < 14 * R) && !(style === 'coward' && !fission && !wantKill)) {
+      if (S.chase !== foe) { S.chase = foe; S.chT = t; } if (fd < 2 * (R + foe.R)) S.chN = t; if (!fission && t - Math.max(S.chT, S.chN || 0) > 12) { S.chase = null; S.chN = 0; foe._bore = t + 45; }   /* a chase that leads nowhere is given up */
       mode = 'fight'; go = { x: foe.x, z: foe.z }; if (fd < 0.9 * (R + foe.R) && !(R > 1.28 * foe.R)) run = false;
       /* a fair player: steps out of a bite that is being drawn back, breaks off below half health and comes back after a meal */
       if (foe.anim && foe.anim.wind > 0.15 && fd < 2.6 * (R + foe.R) && !(P.downed > 0)) { S.dodge = t + 0.7; if (P.lvl.dash && P.cd.dash <= 0) out.tap.push('ShiftLeft'); }
@@ -110,7 +112,7 @@
   };
   window.__stat = () => {
     const g = window.__dm, P = g.player, st = g.story, I = g.renderer.info; const q = (s) => { const e = document.querySelector(s); return e && e.offsetParent !== null ? e.innerText.replace(/\s+/g, ' ').slice(0, 220) : ''; };
-    return { t: +(g.elapsed || 0).toFixed(0), st: g.state, tier: g.tier, R: P ? +P.R.toFixed(P.R < 1 ? 3 : 1) : 0, hp: P ? +(+P.hp).toFixed(2) : 0, mode: S.mode, stuck: S.stuck, gave: S.gave || 0, goals: st ? st.ch.goals.filter((x) => !(x.when && !x.when(st))).map((x) => { const s = st.goalState(x); return x.id + ':' + (s.ok ? 'OK' : s.txt || (s.v !== undefined ? Math.round(s.v * 100) + '%' : s.c + '/' + x.n)); }).join(' ') : '', foes: g.monsters.filter((m) => m !== P).map((m) => (m.palKey || '?') + ' ' + m.R.toFixed(1) + (m.alive ? '' : ' dead') + ' ' + (+m.hp).toFixed(2) + ' d' + Math.round(Math.hypot(m.x - P.x, m.z - P.z))).join(', '), prog: I.programs.length, geo: I.memory.geometries, tex: I.memory.textures, calls: I.render.calls, end: q('#end') };
+    return { t: +(g.elapsed || 0).toFixed(0), st: g.state, tier: g.tier, R: P ? +P.R.toFixed(P.R < 1 ? 3 : 1) : 0, hp: P ? +(+P.hp).toFixed(2) : 0, mode: S.mode, stuck: S.stuck, gave: S.gave || 0, goals: st ? st.ch.goals.filter((x) => !(x.when && !x.when(st))).map((x) => { const s = st.goalState(x); return x.id + ':' + (s.ok ? 'OK' : s.txt || (s.v !== undefined ? Math.round(s.v * 100) + '%' : s.c + '/' + x.n)); }).join(' ') : '', foes: g.monsters.filter((m) => m !== P).map((m) => (m.palKey || '?') + ' ' + m.R.toFixed(1) + (m.alive ? '' : ' dead') + ' ' + (+m.hp).toFixed(2) + ' d' + Math.round(Math.hypot(m.x - P.x, m.z - P.z))).join(', '), hits: S.hits, prog: I.programs.length, geo: I.memory.geometries, tex: I.memory.textures, calls: I.render.calls, end: q('#end') };
   };
   /** boxes of text that lie over one another, or are cut off by the screen (what a player would call "text over text") */
   window.__overlap = () => {
