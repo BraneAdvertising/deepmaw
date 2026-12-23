@@ -68,7 +68,7 @@ Context isolation and sandbox on, no Node in the page, one preload file with a d
 Not switched on: Electron's check of that archive's integrity on Windows. It cannot be tried here, and a mistake would stop the game from starting.
 
 ### Escape
-ESCAPE_NOTE
+Escape opens the pause menu and frees the mouse in one press, as in the browser. Escape or P again goes back into the game **with** the mouse captured, and a new game captures it from the first frame: the app asks Chromium for it on the player's behalf, where a browser would want a click. With a gamepad in use the mouse stays free.
 
 ## Online play outside claude.ai
 
