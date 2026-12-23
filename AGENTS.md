@@ -39,6 +39,7 @@ Open http://localhost:8000/ . Useful URL flags: `?beta=1` (beta channel: every s
 - `audio.js` / `music.js` procedural sound (no files), `sndbank.js` recorded sounds in `snd/`, `vo.js` voice lines.
 - `blackbox.js` flight recorder: catches errors and stalls; `window.__dmDiag()` in the browser console returns the record. Players paste this JSON as bug reports.
 - `kaiju/assets.json` maps each GLB to its upload on the **beta** artifact; `kaiju/assets.main.json` is the same map for the **main** artifact and is published there as `kaiju/assets.json` (the artifact host cannot serve .glb, so they are uploaded assets). Local servers ignore both.
+- `platform.js` what differs in the desktop app (`desktop/`, Electron, guide in `docs/DESKTOP.md`): save file, display settings, Quit. It does nothing on the web, except the beta's "Copy my save" link. New `localStorage` keys must start with `dm_`, or the app does not save them.
 - `channel.js` (BETA false) is what the main game ships; `channel.beta.js` (BETA true) is published as `channel.js` on the beta. Never swap them in the repo.
 - Docs: `docs/STORY.md` (story outline), `kaiju/NOTES.md` (the GLB model pack).
 

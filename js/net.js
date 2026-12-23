@@ -23,10 +23,10 @@ export function cleanCode(s) { return String(s || '').toUpperCase().replace(/[^A
 // ---------------- transports ----------------
 async function roomTransport(code) {
   const c = typeof window !== 'undefined' ? window.claude : null;
-  if (!c || typeof c.use !== 'function') return { error: 'offsite' };
+  if (!c || typeof c.use !== 'function') return { error: typeof window !== 'undefined' && window.dmDesktop ? 'desktop' : 'offsite' };   // the desktop app has no link service yet (docs/DESKTOP.md): say so at once
   const room = await Promise.race([c.use('room').catch(() => null), new Promise((r) => setTimeout(() => r(null), 25000))]);
   if (!room) return { error: 'noroom' };
-  let r; try { r = await room.join('dm-' + code.toLowerCase()); } catch (e) { return { error: e && e.code === 'not_permitted' ? 'noroom' : 'join' }; }
+  let r, late = false; try { const j = room.join('dm-' + code.toLowerCase()); j.then((x) => { if (late) x.leave().catch(() => {}); }, () => {}); r = await Promise.race([j, new Promise((res, rej) => setTimeout(() => { late = true; rej(new Error('timeout')); }, 25000))]); } catch (e) { return { error: e && e.code === 'not_permitted' ? 'noroom' : 'join' }; }
   let fn = null; const list = () => r.peers().filter((p) => !p.sameTab && p.presence && p.presence.dm).map((p) => ({ peer: p.peer, dm: p.presence.dm }));
   r.onPeers(() => fn && fn(list()), () => fn && fn([]));
   return { kind: 'room', send: (o) => { r.presence({ dm: o }).catch(() => {}); }, onPeers: (f) => { fn = f; f(list()); }, leave: () => { r.leave().catch(() => {}); } };
