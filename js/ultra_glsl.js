@@ -52,10 +52,12 @@ if (!C._dmUltra) {
 	` + src.slice(h, a) + `#if defined( SHADOWMAP_TYPE_PCF )
 			float dmTx = 1.0 / shadowMapSize.x, dmA = 6.2831853 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy + 5.588238 * dmUlS.z, vec2( 0.06711056, 0.00583715 ) ) ) ), dmWm = max( dmUlS.w, 2.5 * dmTx ), dmZb = 0.0, dmNb = 0.0;
 			/* how far away is what stands in the light? Only as much of the slope is allowed for as the search is wide */
-			float dmSl = dmPenK > 0.0 ? 0.012 / dmPenK : 0.0;
-			for ( int i = 0; i < 9; i ++ ) { vec2 q = dmVogel( i, 9.0, dmA ) * dmWm; float z = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + q ) ); if ( z < shadowCoord.z - length( q ) * dmSl ) { dmZb += z; dmNb += 1.0; } }
+			float dmSl = dmPenK > 0.0 ? 0.004 / dmPenK : 0.0; vec2 dmGr;
+			/* the lit surface's own slope in the map: a wall the sun only brushes must not count as its own shade */
+			{ vec3 a = dFdx( shadowCoord.xyz ), b = dFdy( shadowCoord.xyz ); float det = a.x * b.y - a.y * b.x; dmGr = abs( det ) > 1e-14 ? vec2( a.z * b.y - b.z * a.y, b.z * a.x - a.z * b.x ) / det : vec2( 0.0 ); float l = length( dmGr ), mx = 45.0 * dmSl; if ( l > mx ) dmGr *= mx / l; }
+			for ( int i = 0; i < 9; i ++ ) { vec2 q = dmVogel( i, 9.0, dmA ) * dmWm; float z = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + q ) ); if ( z < shadowCoord.z + dot( dmGr, q ) - length( q ) * dmSl ) { dmZb += z; dmNb += 1.0; } }
 			if ( dmNb > 0.0 ) { float w = clamp( ( shadowCoord.z - dmZb / dmNb ) * dmPenK * ( 1.0 + 0.5 * max( shadowRadius - 2.2, 0.0 ) ), 0.9 * dmTx, dmWm ); shadow = 0.0;
-				for ( int i = 0; i < 14; i ++ ) { vec2 q = dmVogel( i, 14.0, dmA + 1.7 ) * w; shadow += texture2DCompare( shadowMap, shadowCoord.xy + q, shadowCoord.z - max( length( q ) - dmTx, 0.0 ) * dmSl ); } shadow /= 14.0; }
+				for ( int i = 0; i < 14; i ++ ) { vec2 q = dmVogel( i, 14.0, dmA + 1.7 ) * w; shadow += texture2DCompare( shadowMap, shadowCoord.xy + q, shadowCoord.z + dot( dmGr, q ) - length( q ) * dmSl ); } shadow /= 14.0; }
 		` + src.slice(b);
   } else console.warn('ultra: shadow chunk not patched');
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.directionalShadowMap) u.dmUlS = { value: UL.S }; }

@@ -116,7 +116,7 @@ vec3 hist(vec2 uv){ vec2 p = uv * uFull, c = floor(p - 0.5) + 0.5, f = p - c, w0
   vec4 s = vec4(textureLod(tHist, vec2(t12.x, t0.y), 0.).rgb, 1.) * (w12.x * w0.y) + vec4(textureLod(tHist, vec2(t0.x, t12.y), 0.).rgb, 1.) * (w0.x * w12.y) + vec4(textureLod(tHist, t12, 0.).rgb, 1.) * (w12.x * w12.y) + vec4(textureLod(tHist, vec2(t3.x, t12.y), 0.).rgb, 1.) * (w3.x * w12.y) + vec4(textureLod(tHist, vec2(t12.x, t3.y), 0.).rgb, 1.) * (w12.x * w3.y); return max(s.rgb / s.a, vec3(0.)); }
 void main(){
   ivec2 fp = ivec2(gl_FragCoord.xy); vec4 c0 = texelFetch(tCur, fp, 0); float dc = fetchD(fp), dn = dc; ivec2 dp = ivec2(0); vec3 m1 = vec3(0.), m2 = vec3(0.), lo = vec3(1e9), hi = vec3(-1e9), cs = vec3(0.); float ws = 0., react = 0.;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { ivec2 o = ivec2(x, y), q = clamp(fp + o, ivec2(0), ivec2(uFull) - 1); vec4 s = texelFetch(tCur, q, 0); vec3 v = ycc(tm(safe(s.rgb))); m1 += v; m2 += v * v; lo = min(lo, v); hi = max(hi, v); react = max(react, x == 0 && y == 0 ? s.a - 1. : 0.);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { ivec2 o = ivec2(x, y), q = clamp(fp + o, ivec2(0), ivec2(uFull) - 1); vec4 s = texelFetch(tCur, q, 0); vec3 v = ycc(tm(safe(s.rgb))); m1 += v; m2 += v * v; lo = min(lo, v); hi = max(hi, v); react = max(react, x == 0 && y == 0 ? max(s.a - 1., -s.a) : 0.);
     vec2 e = vec2(o) - uJit; float w = exp(-1.9 * dot(e, e)); cs += v * w; ws += w; float d = fetchD(q); if (d < dn) { dn = d; dp = o; } }   /* the nearest neighbour decides the motion: edges move with what is in front */
   cs /= ws; float Z = linZ(dc), Zn = linZ(dn); bool sky = dn >= 1.; vec3 vp = viewPos(fp + dp, sky ? 3e4 : Zn), w = (uCamW * vec4(vp, 1.)).xyz, o = uCamW[3].xyz;
   if (o.y > uSea && w.y < uSea) w = o + (w - o) * ((o.y - uSea) / max(o.y - w.y, 1e-5));   /* the sea has no depth: what is seen there is its surface */
@@ -149,8 +149,8 @@ export class Ultra extends Pass {
     if (this.taa && this.enabled) { const q = HAL[this.n % 16]; this.j[0] = q[0]; this.j[1] = q[1]; const m = cam.projectionMatrix.elements; m[8] += 2 * q[0] / W; m[9] += 2 * q[1] / H; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } else this.j[0] = this.j[1] = 0;
     if (g.ao) g.ao.frame = this.n % 8; this.rain(g);
   }
-  /** rain and splashes last one picture: they mark their pixels (alpha over 1) so the filter does not average them away */
-  rain(g) { if (this.rs === g.scene && this.rk === g.sessionId) return; this.rs = g.scene; this.rk = g.sessionId; for (const o of g.scene.children) if (/^wx-(rain|splash)$/.test(o.name) && o.material.blending === THREE.NormalBlending) { const m = o.material; m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; } }
+  /** rain and splashes last one picture: they mark their pixels (alpha under 0; panes and puddles use 0.15 .. 1, glowing things go over 1) so the filter does not average them away */
+  rain(g) { if (this.rs === g.scene && this.rk === g.sessionId) return; this.rs = g.scene; this.rk = g.sessionId; for (const o of g.scene.children) if (/^wx-(rain|splash)$/.test(o.name) && o.material.blending === THREE.NormalBlending) { const m = o.material; m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.ZeroFactor; m.blendEquationAlpha = THREE.ReverseSubtractEquation; } }
   end() { const c = this.G.camera; c.projectionMatrix.copy(this.pr); c.projectionMatrixInverse.copy(this.pri); }
   render(r, write, read) {
     const g = this.G, ao = g.ao, cam = g.camera, W = read.width | 0, H = read.height | 0, depth = (ao && ao.didSwap ? write : read).depthTexture; this.needsSwap = false; if (!depth) return; const U = this.u, e = this.pr.elements;
