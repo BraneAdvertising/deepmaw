@@ -31,6 +31,7 @@ export const CMB = {
   hazKb: 5.5,          // knock-back of a world hit, in monster radii per second
   // ---- monster vs monster ----
   windBite: 0.28, windWhirl: 0.3,   // AI wind-up (telegraph) before a bite / tail whirl
+  rayPvp: 0.6,         // the heat ray against another monster (it used to decide a fight of equals from ten body lengths away in four seconds: bites, dodges and charges never happened). Story bosses take it in full
   clashStun: 0.7, clashKb: 9,
   stunMax: 1.4, stunGap: 2.5,       // longest stun from one hit; seconds after a stun ends before the same monster can be stunned again (no stun-locking)
   // ---- knock-overs ----

@@ -161,7 +161,7 @@ export function poseKaiju(S, c, M, st, dt) {
   S.cad = rate;   /* tests: the cadence in rad/s (two steps per cycle) */
   if (swim > 0.01) rate = rate * (1 - swim) + swim * (2.2 + 2.4 * clamp(S.v, 0, 2));
   if (flail) rate = 2.6 * TAU;
-  rate = Math.min(rate, 2.6 * TAU * 1.2); S.ph = (S.ph === undefined ? st.phase || 0 : S.ph) + rate * dt; if (S.ph > 1e4) S.ph -= 2 * TAU * 1000; st.phase = S.ph;
+  rate = Math.min(rate, 2.6 * TAU * 1.2); S.ph = (S.ph === undefined ? st.phase || 0 : S.ph) + rate * (st.rev || 1) * dt; if (S.ph > 1e4) S.ph -= 2 * TAU * 1000; st.phase = S.ph;
   const ph = S.ph;
   /** leg wave at phase q: x = +1 (forward) .. -1 (back); lift 0..1 in the swing */
   const wave = (q) => { const u = (((q / TAU) % 1) + 1) % 1; if (u < duty) { const k = u / duty; return [(1 - 2 * k) * (1 - heavy) + Math.cos(Math.PI * k) * heavy, 0]; } const w = (u - duty) / (1 - duty); return [-Math.cos(Math.PI * w), Math.sin(Math.PI * w)]; };
