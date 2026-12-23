@@ -8,7 +8,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { createUltra } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
+import { dayGrade } from './daylight.js'; import { createUltra, EYE as UEYE } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
@@ -65,9 +65,13 @@ import { Endings, registerActions, shownPct, worldDone, warmBeam } from './endin
 import { aimCam } from './aim.js'; import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uCon: { value: 1 }, uExp: { value: 1 }, uSh: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uCon: { value: 1 }, uExp: { value: 1 }, uSh: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) }, uGrn: { value: new THREE.Vector3(0, 0, 0) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb,uCon,uExp; uniform vec3 uTint,uSh,uHi; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uHurt,uFade,uVig,uSat,uAb,uCon,uExp; uniform vec3 uTint,uSh,uHi,uGrn;
+  #ifdef DM_DAY
+  uniform sampler2D tEye; uniform vec2 uEye;
+  #endif
+  varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
   vec3 dmSafe(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? vec3(0.) : clamp(c, vec3(0.), vec3(64.)); }   /* a NaN / Inf pixel (Apple GPUs, half floats) never reaches the screen */
   void main(){ vec2 c=vUv-0.5; float r=length(c); vec2 off=c*uAb*r*0.02;
@@ -78,7 +82,14 @@ const GRADE = {
       float ln=dot(nb,vec3(.2126,.7152,.0722)); float k=1.0+0.45*clamp((l-ln)/max(max(l,ln),0.03),-0.3,0.3); col*=k; l*=k; }   /* ---- GFX ---- a light unsharp mask on brightness: texture detail reads at screen size */
   #endif
     col=mix(vec3(l),col,uSat); col*=uTint*uExp;
+  #ifdef DM_DAY
+    if(uEye.y>0.) col*=mix(1.,clamp(pow(uEye.x/exp(texelFetch(tEye,ivec2(0),0).r),0.78),0.55,1.8),uEye.y);
+  #endif
     { float g=max(dot(col,vec3(.2126,.7152,.0722)),1e-5); col*=pow(g/0.2,(uCon-1.)*smoothstep(0.0,0.16,g))*mix(uSh,uHi,smoothstep(0.04,0.75,g)); }   /* LIGHT AND AIR: contrast around mid grey, cool shadows, warm lights */
+  #ifdef DM_SHARP
+    { float mg=max(col.r,col.b), gx=max(col.g-mg,0.); col.g-=gx*uGrn.x; col.r+=gx*uGrn.x*0.16; col*=1.-uGrn.y*clamp(gx/max(col.g,1e-3),0.,1.);   /* DAYLIGHT: leaves and grass are olive, not neon */
+      float lb=dot(col,vec3(.2126,.7152,.0722)), bx=max(col.b-max(col.r,col.g),0.); col.b-=bx*uGrn.z*(1.-smoothstep(0.08,0.4,lb)); }   /* and the shade is cool grey, not blue paint */
+  #endif
     col*=1.0-uVig*smoothstep(0.3,0.95,r*1.3);
     col=mix(col,vec3(1.0,0.1,0.06)*max(l,0.25),uHurt*smoothstep(0.15,0.85,r*1.4)*0.75);
     col+=(h(vUv*vec2(1280.,720.)+uTime)-0.5)*0.012;
@@ -162,7 +173,7 @@ export class Game {
         if (src.includes(A)) { hp.fragmentShader = src.replace(A, A + ' if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.); texel = clamp(texel, vec4(0.), vec4(64.));'); hp.needsUpdate = true; } }
       this.composer.addPass(this.bloom);
     }
-    this.grade = new ShaderPass(Q.fpsCap || this.quality === 'low' ? GRADE : { ...GRADE, defines: { DM_SHARP: 1 } }); this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());
+    this.grade = new ShaderPass(Q.fpsCap || this.quality === 'low' ? GRADE : { ...GRADE, defines: Q.ultra ? { DM_SHARP: 1, DM_DAY: 1 } : { DM_SHARP: 1 } }); if (Q.ultra) { const U = this.grade.uniforms; U.tEye = UEYE.tex; U.uEye = UEYE.k; } this.composer.addPass(this.grade); this.composer.addPass(new OutputPass());
   }
   // resize() is debounced (150 ms: iOS fires several transient resize events per orientation change); applySize() is the immediate version
   resize() { clearTimeout(this._rsT); this._rsT = setTimeout(() => this.applySize(), 150); }
@@ -740,7 +751,7 @@ export class Game {
     this.fade = damp(this.fade, this.fadeTarget, 2.2, dt || 0.016); G.uFade.value = this.fade; G.uTime.value = this.t % 100;
     G.uHurt.value = P ? Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 1.0 : 0;
     this.prepareView(dt || 0.016);
-    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); if (this.ultra) { G1.uCon.value += 0.05; G1.uSh.value.multiplyScalar(1.14); G1.uHi.value.multiplyScalar(1.03); } /* ULTRA: corners are truly dark now, so the open shade may be a little lighter */ } }
+    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); if (this.ultra) { G1.uCon.value += 0.05; G1.uSh.value.multiplyScalar(1.14); G1.uHi.value.multiplyScalar(1.03); } dayGrade(this, G1); /* ULTRA: corners are truly dark now, so the open shade may be a little lighter */ } }
     if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016); lightFrame(this, dt || 0.016);   /* LIGHT AND AIR */
     if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on
