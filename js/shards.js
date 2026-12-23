@@ -61,13 +61,13 @@ vShT = aTile;
  float dmK = vShV.y, dmG = dmShN( vShO * 6.0 ) * 0.6 + dmShN( vShO * 19.0 ) * 0.4; float dmOut = 0.0;
  if ( dmK < 0.5 || dmK > 2.5 ) dmC *= 0.6 + 0.6 * dmG;
  else if ( dmK < 1.5 ) { dmOut = step( 0.5, vShN.z ); float dmB = step( 0.5, - vShN.z ) * step( 0.5, fract( vShV.x * 3.0 ) );
-   vec3 dmR = vec3( 0.31, 0.285, 0.25 ) * ( 0.45 + 0.9 * dmG ); dmR = mix( dmR, dmC * 0.7, 0.18 + 0.4 * dmB );
+   float dmDt = dmShN( vShO * 2.3 + 3.0 ); vec3 dmR = vec3( 0.25, 0.23, 0.2 ) * ( 0.45 + 0.9 * dmG ) * ( 0.7 + 0.5 * dmDt ); float dmHi = max( dmC.r, max( dmC.g, dmC.b ) ); dmR = mix( dmR, dmC * ( 0.55 + 0.6 * dmG ), max( 0.18 + 0.4 * dmB, smoothstep( 0.45, 0.7, ( dmHi - min( dmC.r, min( dmC.g, dmC.b ) ) ) / max( dmHi, 1e-3 ) ) ) );   /* RUBBLE: brick and wood are brick and wood all the way through, only a painted wall is concrete inside */
 #ifdef DM_TILE
    vec3 dmF = dmC * texture2D( map, vShT.xy + clamp( vMapUv, 0.02, 0.98 ) * vShT.zw ).rgb;
 #else
    vec3 dmF = dmC * ( 0.5 + 0.55 * dmG );
 #endif
-   dmC = mix( dmR, dmF, dmOut ); }
+   dmC = mix( dmR, mix( dmF * 0.88, dmR, smoothstep( 0.56, 0.68, dmDt * 0.7 + dmG * 0.3 ) ), dmOut ); }   /* what comes down is dirty, and its paint has come off in places */
  diffuseColor.rgb *= dmC;
 `).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if ( dmK > 1.5 && dmK < 2.5 ) roughnessFactor = 0.08;');
     if (glass) f = f.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -77,6 +77,6 @@ vShT = aTile;
 `);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'dm-shard-1' + (tiled ? 't' : '') + (glass ? 'g' : '');
+  m.customProgramCacheKey = () => 'dm-shard-2' + (tiled ? 't' : '') + (glass ? 'g' : '');
   return m;
 }

@@ -7,6 +7,7 @@ import { BLD_EFF } from './monster.js';
 import { DECAL } from './envfx.js';
 import { SEA } from './world.js';
 import { AbilFX } from './abilfx.js';
+import { HEAPS, rubbleOf, rubbleTint, bitCol, bitShape } from './rubble.js';
 import { SHARD } from './shards.js';   /* ---- BREAK ---- */
 import { lightHold } from './locallight.js';
 
@@ -54,7 +55,7 @@ export class Destruction {
   }
   mark(b, culprit) { if (!this.pending.has(b)) this.pending.set(b, culprit); }
   gy(x, z) { return this.game.ents.groundY(x, z); }
-  pickCol(b) { const r = Math.random(); return r < 0.5 ? (b.wallCol || 0xcccccc) : r < 0.68 ? (b.roofCol || 0x666666) : r < 0.8 ? 0x4a6a88 : r < 0.9 ? ((b.palette && b.palette[0]) || 0xe0d8c8) : 0x9a968c; }
+  pickCol(b) { const k = (this._bk = rubbleOf(b)); if (k !== 'rubble') return (this._bc = bitCol(k, b.wallCol || 0xcccccc)); /* RUBBLE: brick, boards or steel fly from a house of brick, boards or steel */ const r = Math.random(); return r < 0.5 ? (b.wallCol || 0xcccccc) : r < 0.68 ? (b.roofCol || 0x666666) : r < 0.8 ? 0x4a6a88 : r < 0.9 ? ((b.palette && b.palette[0]) || 0xe0d8c8) : 0x9a968c; }
   sfx(name, x, z, vol = 1, R = 1) { // new cue names fall back to the old ones until audio.js implements them (audio.has(name))
     const G = this.game, A = G.audio; let n = name; if (!(A && A.has && A.has(name))) n = SFX_FALLBACK[name] ?? name; if (n) G.sfx(n, x, z, vol, R);
   }
@@ -102,7 +103,7 @@ export class Destruction {
         if (!quiet && this.fxBudget > 0 && (n & 3) === 1) {
           this.fxBudget--; fx.dust(cx, cy, cz, 2.2 * sk ** 0.75, 1, 0xb4aa98);
           const sz2 = (0.5 + Math.random() * 0.7) * sk ** 0.8, ang = Math.random() * TAU, sp = (2 + Math.random() * 6) * (0.6 + 0.4 * sk ** 0.5), f = o && o.dir ? 1 : 0;
-          fx.addDebris(cx, cy, cz, sz2, this.pickCol(b), { vx: Math.cos(ang) * sp * (1 - f) + (f ? o.dir[0] * sp : 0), vy: 2 + Math.random() * 6 * sk ** 0.4, vz: Math.sin(ang) * sp * (1 - f) + (f ? o.dir[1] * sp : 0), life: 3 + Math.random() * 2, kind: SHARD.masonry, gen: sz2 > 1.4 ? 1 : 0, stretch: [1, 0.35 + Math.random() * 0.6, 0.6 + Math.random() * 0.7] });
+          fx.addDebris(cx, cy, cz, sz2, this.pickCol(b), { vx: Math.cos(ang) * sp * (1 - f) + (f ? o.dir[0] * sp : 0), vy: 2 + Math.random() * 6 * sk ** 0.4, vz: Math.sin(ang) * sp * (1 - f) + (f ? o.dir[1] * sp : 0), life: 3 + Math.random() * 2, kind: SHARD.masonry, gen: sz2 > 1.4 ? 1 : 0, stretch: bitShape(this._bk, this._bc, [1, 0.35 + Math.random() * 0.6, 0.6 + Math.random() * 0.7]) });
         }
       }
       if (n) {
@@ -125,12 +126,16 @@ export class Destruction {
   extinguish(x, z, r) { const F = this.fires; for (let i = F.length - 1; i >= 0; i--) { const f = F[i]; if (Math.hypot(f.x - x, f.z - z) < r) { this.game.fx.smoke(f.x, f.y + 1, f.z, 1.5, 2, 0xdddddd); F[i] = F[F.length - 1]; F.pop(); } } }
 
   // ---------------- rubble (eatable remains of destroyed cells) ----------------
+  /* RUBBLE: the four heaps (js/rubble.js) count as one: how many lie about, and room for how many */
+  heaps() { let n = 0, cap = 0; for (const k in HEAPS) { const b = KINDS[k].batch; if (b) { n += b.list.length; cap = b.cap; } } if (!cap) return null; const o = this._hp || (this._hp = { n: 0, cap: 0 }); o.n = n; o.cap = cap; return o; }
+  /** one heap of house b, in its material and its colour */
+  heap(kind, b, x, y, z, s, yaw) { const E = this.game.ents, e = E.add(kind, x, y, z, { s, yaw }); if (e && b) { e.tint = rubbleTint(b, kind, e.id); e.k.batch.mesh.setColorAt(e.slot, _wc.set(e.tint)); e.k.batch.cdirty = true; } return e; }
   // moves up to frac*mass of destroyed mass into rubble entities around (x,y,z); returns the mass actually carried by the entities (to be left out of the immediate credit)
   spill(x, y, z, mass, frac, spread = 3, b = null, by = null, maxN = 6) {
-    const G = this.game, rb = KINDS.rubble && KINDS.rubble.batch; if (!rb || mass < 2) return 0; const room = rb.cap - rb.list.length - 10; if (room <= 0) return 0;
+    const G = this.game, rb = this.heaps(); if (!rb || mass < 2) return 0; const room = rb.cap - rb.n - 10; if (room <= 0) return 0; const kind = rubbleOf(b);
     const want = mass * frac, nC = Math.min(room, clamp(Math.round(Math.sqrt(want) * 0.5), 1, maxN)), per = want / nC, s = clamp(Math.cbrt(per / 0.25), 0.5, 14), gy = this.gy(x, z); let moved = 0;
     for (let i = 0; i < nC; i++) {
-      const a = this.rng.range(0, TAU), d = this.rng.range(0, spread), e = G.ents.add('rubble', x + Math.cos(a) * d, Math.max(gy + 0.2, y), z + Math.sin(a) * d, { s, yaw: this.rng.range(0, TAU) }); if (!e) break;
+      const a = this.rng.range(0, TAU), d = this.rng.range(0, spread), e = this.heap(kind, b, x + Math.cos(a) * d, Math.max(gy + 0.2, y), z + Math.sin(a) * d, s, this.rng.range(0, TAU)); if (!e) break;
       moved += e.mass; G.ents.launch(e, Math.cos(a) * (1 + this.rng.range(0, 4)), 1 + this.rng.range(0, 4), Math.sin(a) * (1 + this.rng.range(0, 4)), 2 + this.rng.range(0, 3)); this.dbg.rubble++;
     }
     return moved;
@@ -214,7 +219,7 @@ export class Destruction {
         removed++; job.mass += CM * 0.85;
         const x = k % b.nx, z = ((k / b.nx) | 0) % b.nz; const wx = b.x0 + (x + 0.5) * CELL, wy = b.baseY + (y + 0.5) * FH, wz = b.z0 + (z + 0.5) * CELL;
         if (job.samples.length < 220 && this.rng.next() < 0.3) job.samples.push(wx, wy, wz);
-        if (this.fxBudget > 0 && Math.random() < 0.18) { this.fxBudget--; G.fx.addDebris(wx, wy, wz, 0.6 + Math.random() * 1.2, this.pickCol(b), { vx: (Math.random() - 0.5) * 5, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 5, life: 4 + Math.random() * 3, kind: SHARD.masonry, gen: 1, stretch: [1, 0.3 + Math.random() * 0.6, 0.6 + Math.random() * 0.8] }); if (Math.random() < 0.3) G.fx.dust(wx, wy, wz, 3.5, 1, 0xb4aa98); }
+        if (this.fxBudget > 0 && Math.random() < 0.18) { this.fxBudget--; G.fx.addDebris(wx, wy, wz, 0.6 + Math.random() * 1.2, this.pickCol(b), { vx: (Math.random() - 0.5) * 5, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 5, life: 4 + Math.random() * 3, kind: SHARD.masonry, gen: 1, stretch: bitShape(this._bk, this._bc, [1, 0.3 + Math.random() * 0.6, 0.6 + Math.random() * 0.8]) }); if (Math.random() < 0.3) G.fx.dust(wx, wy, wz, 3.5, 1, 0xb4aa98); }
       }
       if (removed) { G.ents.removeUnsupported(b); job.removed += removed; }
       if (job.i >= cells.length) { this.finish(job); this.jobs.splice(ji, 1); }
@@ -320,7 +325,7 @@ export class Destruction {
   sinkBlock(c, q, me) {
     const fx = this.game.fx, env = fx.env, id = c.idx[q], o = id * 16, x = me[o + 12], z = me[o + 14], last = --c.nb, smp = c.job.samples;
     if (smp.length < 150 && Math.random() < 0.5) smp.push(x, c.g0 + 0.5, z);
-    if (this.fxBudget > 0 && fx.dn < fx.dcap * fx.k * 0.7 && Math.random() < 0.35) { this.fxBudget--; const a = Math.atan2(z - c.cz, x - c.cx) + Math.random() - 0.5, sp = 4 + Math.random() * 7; fx.addDebris(x, c.g0 + 0.6, z, Math.min(c.bs * 0.4, 1 + Math.random() * 1.8), this.pickCol(c.b), { vx: Math.cos(a) * sp, vy: 1 + Math.random() * 5, vz: Math.sin(a) * sp, life: 5 + Math.random() * 5, kind: SHARD.masonry, gen: 1, stretch: [1, 0.3 + Math.random() * 0.5, 0.6 + Math.random() * 0.7] }); }
+    if (this.fxBudget > 0 && fx.dn < fx.dcap * fx.k * 0.7 && Math.random() < 0.35) { this.fxBudget--; const a = Math.atan2(z - c.cz, x - c.cx) + Math.random() - 0.5, sp = 4 + Math.random() * 7; fx.addDebris(x, c.g0 + 0.6, z, Math.min(c.bs * 0.4, 1 + Math.random() * 1.8), this.pickCol(c.b), { vx: Math.cos(a) * sp, vy: 1 + Math.random() * 5, vz: Math.sin(a) * sp, life: 5 + Math.random() * 5, kind: SHARD.masonry, gen: 1, stretch: bitShape(this._bk, this._bc, [1, 0.3 + Math.random() * 0.5, 0.6 + Math.random() * 0.7]) }); }
     env.freeBlock(id); c.idx[q] = c.idx[last]; c.off[q * 3] = c.off[last * 3]; c.off[q * 3 + 1] = c.off[last * 3 + 1]; c.off[q * 3 + 2] = c.off[last * 3 + 2]; c.dist[q] = c.dist[last];
   }
   // a toppling mass passes through a neighbouring building: it gouges it (an ordinary carve, same accounting as the landing) instead of ghosting through
@@ -372,7 +377,7 @@ export class Destruction {
     for (let i = 0; i < n; i++) {
       const q = (Math.random() * c.nb) | 0, o = c.idx[q] * 16, x = me[o + 12], y = me[o + 13], z = me[o + 14]; const ex = Math.min(x - b.x0, b.x1 - x), ez = Math.min(z - b.z0, b.z1 - z), ax = ex < ez, sg = ax ? (x - b.x0 < b.x1 - x ? -1 : 1) : z - b.z0 < b.z1 - z ? -1 : 1, px = ax ? (sg < 0 ? b.x0 : b.x1) + sg * 0.3 : x, pz = ax ? z : (sg < 0 ? b.z0 : b.z1) + sg * 0.3;
       fx.dust(px + (ax ? sg * 0.4 : 0), y, pz + (ax ? 0 : sg * 0.4), 1.1 + 0.9 * u + Math.min(2, c.H * 0.03), 1, 0xb8ae9c, -0.4);
-      _tl.vx = ax ? sg * (1 + Math.random() * 2) : fx.rnd(); _tl.vz = ax ? fx.rnd() : sg * (1 + Math.random() * 2); _tl.vy = -Math.random(); _tl.life = 3 + Math.random() * 3; for (let k = 0; k < 2; k++) fx.addDebris(px + fx.rnd() * (ax ? 0 : 1.4), y + fx.rnd() * 1.4, pz + fx.rnd() * (ax ? 1.4 : 0), 0.16 + 0.5 * Math.random() * Math.random() * (1 + u), k ? 0x9a9488 : b.wallCol || 0xcccccc, _tl);
+      _tl.vx = ax ? sg * (1 + Math.random() * 2) : fx.rnd(); _tl.vz = ax ? fx.rnd() : sg * (1 + Math.random() * 2); _tl.vy = -Math.random(); _tl.life = 3 + Math.random() * 3; for (let k = 0; k < 2; k++) fx.addDebris(px + fx.rnd() * (ax ? 0 : 1.4), y + fx.rnd() * 1.4, pz + fx.rnd() * (ax ? 1.4 : 0), 0.16 + 0.5 * Math.random() * Math.random() * (1 + u), k ? 0x9a9488 : bitCol(rubbleOf(b), b.wallCol || 0xcccccc), _tl);
       if (i === 0 && Math.random() < 0.4) this.burstPanes(b, x, y, z, 1.6, 5);
     }
     if (P && Math.hypot(P.x - c.cx, P.z - c.cz) < 160) fx.addShake(0.08 + 0.1 * u);
@@ -380,7 +385,7 @@ export class Destruction {
   // one block breaks off the falling chunk and becomes a piece of flying debris
   erodeBlock(c, me) {
     const fx = this.game.fx, env = fx.env, q = (this.rng.next() * c.nb) | 0, id = c.idx[q], o = id * 16, x = me[o + 12], y = me[o + 13], z = me[o + 14], last = --c.nb;
-    if (fx.dn < fx.dcap * fx.k * 0.7) { const a = Math.random() * TAU, sp = 1 + Math.random() * 4, ca = env.blocks.instanceColor.array; fx.addDebris(x, y, z, Math.min(c.bs * 0.5, 1.2 + Math.random() * 1.6), (Math.round(ca[id * 3] * 255) << 16) | (Math.round(ca[id * 3 + 1] * 255) << 8) | Math.round(ca[id * 3 + 2] * 255), { vx: Math.cos(a) * sp + c.dx * 2, vy: Math.random() * 3 - 1, vz: Math.sin(a) * sp + c.dz * 2, life: 5 + Math.random() * 4, kind: SHARD.masonry, gen: 1, stretch: [1, 0.35 + Math.random() * 0.6, 0.6 + Math.random() * 0.7] }); }
+    if (fx.dn < fx.dcap * fx.k * 0.7) { const a = Math.random() * TAU, sp = 1 + Math.random() * 4, ca = env.blocks.instanceColor.array, mt = rubbleOf(c.b), bc = bitCol(mt, (Math.round(ca[id * 3] * 255) << 16) | (Math.round(ca[id * 3 + 1] * 255) << 8) | Math.round(ca[id * 3 + 2] * 255)); fx.addDebris(x, y, z, Math.min(c.bs * 0.5, 1.2 + Math.random() * 1.6), bc, { vx: Math.cos(a) * sp + c.dx * 2, vy: Math.random() * 3 - 1, vz: Math.sin(a) * sp + c.dz * 2, life: 5 + Math.random() * 4, kind: SHARD.masonry, gen: 1, stretch: bitShape(mt, bc, [1, 0.35 + Math.random() * 0.6, 0.6 + Math.random() * 0.7]) }); }
     if (c.job.samples.length < 150) c.job.samples.push(x, y, z);
     env.freeBlock(id); c.idx[q] = c.idx[last]; c.off[q * 3] = c.off[last * 3]; c.off[q * 3 + 1] = c.off[last * 3 + 1]; c.off[q * 3 + 2] = c.off[last * 3 + 2]; c.dist[q] = c.dist[last];
   }
@@ -388,7 +393,7 @@ export class Destruction {
     const G = this.game, env = G.fx.env, fx = G.fx, ext = c.ext, b = c.b; let nd = 0; c.landed = true; const gm = clamp(c.n / 160, 0.5, 6), step = Math.max(1, (c.nb / 30) | 0), smp = c.job.samples;
     for (let q = 0; q < c.nb; q++) {
       const id = c.idx[q], o = id * 16, x = me[o + 12], y = c.parts ? c.g0 + Math.max(0.5, (me[o + 13] - c.g0) * 0.25) /* ---- BREAK ---- the mesh pieces go to pieces at the ground */ : me[o + 13], z = me[o + 14];
-      if (q % step === 0 && nd < 30) { nd++; const a = Math.atan2(z - lz, x - lx), sp = 3 + Math.random() * 6; fx.addDebris(x, y, z, Math.min(c.bs * 0.35, 1.2 + Math.random() * 2.5), this.pickCol(b), { vx: Math.cos(a) * sp, vy: 2 + Math.random() * 7, vz: Math.sin(a) * sp, life: 6 + Math.random() * 5, kind: SHARD.masonry, gen: 1, stretch: [1, 0.35 + Math.random() * 0.6, 0.6 + Math.random() * 0.7] }); if (nd % 3 === 0) fx.dust(x, Math.max(y, ly), z, Math.min(c.bs * 1.4, 9), 2, 0xaaa294); if (smp.length < 150) smp.push(x, Math.max(ly, c.g0) + 0.5, z); }
+      if (q % step === 0 && nd < 30) { nd++; const a = Math.atan2(z - lz, x - lx), sp = 3 + Math.random() * 6; fx.addDebris(x, y, z, Math.min(c.bs * 0.35, 1.2 + Math.random() * 2.5), this.pickCol(b), { vx: Math.cos(a) * sp, vy: 2 + Math.random() * 7, vz: Math.sin(a) * sp, life: 6 + Math.random() * 5, kind: SHARD.masonry, gen: 1, stretch: bitShape(this._bk, this._bc, [1, 0.35 + Math.random() * 0.6, 0.6 + Math.random() * 0.7]) }); if (nd % 3 === 0) fx.dust(x, Math.max(y, ly), z, Math.min(c.bs * 1.4, 9), 2, 0xaaa294); if (smp.length < 150) smp.push(x, Math.max(ly, c.g0) + 0.5, z); }
       env.freeBlock(id);
     }
     const R = Math.min(ext * 1.1, 34); fx.dust(lx, ly + 1, lz, R, 8, 0xaaa294, 0.5); fx.haze(lx, ly + R * 0.3, lz, Math.max(6, R * 1.1), 3 + (gm | 0)); fx.shock(lx, c.g0 + 0.2, lz, R * 1.8, 0.9, 0xcfc6b4, 0.28, 0.16); fx.decal(DECAL.crater, lx, lz, clamp(ext * 1.4, 5, 32), this._gf, Math.random() * TAU, 0.8, 200);
@@ -421,14 +426,14 @@ export class Destruction {
     const sk = clamp(b.rad / 14, 1, 6); G.fx.dust(b.cx, b.baseY + 1, b.cz, Math.min(30, b.rad), 14, 0xaaa294); G.fx.ring(b.cx, b.baseY + 0.5, b.cz, Math.min(40, b.rad * 1.4), 0xcfc6b4, 0.9);
     if (!job.fromChunk) { G.fx.shock(b.cx, b.baseY + 0.3, b.cz, Math.min(60, b.rad * 2.2 * sk ** 0.3), 0.9, 0xcfc6b4, 0.45, 0.15); G.fx.haze(b.cx, b.baseY + 2, b.cz, clamp(b.rad * 0.9, 5, 24), 3);
       if (job.removed >= 24) { G.fx.roll(b.cx, b.baseY, b.cz, Math.min(28, b.rad * 1.1), 10, 0xaaa294, 0.3, 1.2, 0.45); G.fx.decal(DECAL.rubble, b.cx, b.cz, clamp(b.rad * 1.9, 5, 44), this._gf, Math.random() * TAU, 0.85, 240); this.juice(b.count <= 0 ? 2 : 1, b.cx, b.cz, job.culprit); } }
-    const rb = KINDS.rubble && KINDS.rubble.batch; const room = rb ? rb.cap - rb.list.length - 4 : 1000;
+    const rb = this.heaps(), room = rb ? rb.cap - rb.n - 4 : 1000, kind = rubbleOf(b);
     const nChunks = Math.max(1, Math.min(room, 40, Math.ceil(job.removed / 10)));
     const per = total / nChunks; const s = Math.cbrt(per / 0.25) ;
     const sm = job.samples; let made = 0;
     if (sm.length >= 3 && room > 0) {
       for (let i = 0; i < nChunks; i++) {
         const j = ((this.rng.next() * (sm.length / 3)) | 0) * 3; const sc = clamp(s * (0.7 + this.rng.next() * 0.6), 0.8, 14);
-        const e = G.ents.add('rubble', sm[j], job.fromChunk ? Math.min(sm[j + 1], this.gy(sm[j], sm[j + 2]) + 0.5 + sc) : sm[j + 1] /* ---- BREAK ---- a landed mass leaves its rubble on the ground, not in the air it fell through */, sm[j + 2], { s: sc, yaw: this.rng.next() * 6.28 }); if (!e) break; made++;
+        const e = this.heap(kind, b, sm[j], job.fromChunk ? Math.min(sm[j + 1], this.gy(sm[j], sm[j + 2]) + 0.5 + sc) : sm[j + 1] /* ---- BREAK ---- a landed mass leaves its rubble on the ground, not in the air it fell through */, sm[j + 2], sc, this.rng.next() * 6.28); if (!e) break; made++;
         G.ents.launch(e, (this.rng.next() - 0.5) * 6, 0, (this.rng.next() - 0.5) * 6, 1 + this.rng.next() * 3);
       }
     }
