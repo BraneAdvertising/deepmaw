@@ -142,7 +142,7 @@ export class Brain {
     } else if (prey && (pd < 140 * ps + 12 * m.R || Math.random() < d.aggr * 0.5)) {
       this.mode = 'hunt'; this.rival = prey; this.goal = { x: prey.x + prey.vx * 0.4, z: prey.z + prey.vz * 0.4, kind: 'hunt' }; this.goalT = 3; this.combat(prey, pd);
     } else if (rival && !(this.heal && !press && !corner) && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R) && (m.massTarget > m.startMass * 1.3 || (G.cfg.mode === 'free' && G.cfg.truce >= 0) /* the player chose when fighting starts */) && this.fightOk(press)) {
-      if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightLen = 11 + Math.random() * 6; }
+      if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightEx = 0; this.fightLen = 11 + Math.random() * 6; }
       this.mode = 'fight'; this.rival = rival; this.goal = { x: rival.x, z: rival.z, kind: 'fight' }; this.goalT = 2; if (!this.duel.can(rival)) this.combat(rival, rd);
     } else if (this.searchOk()) {
       // SWIM: the monster it was fighting dived out of sight: it goes to where it last saw it and circles there (under the water itself where it can)
@@ -186,7 +186,7 @@ export class Brain {
   /** may this rival (keep) brawl? A hurt opponent is always pressed; otherwise a brawl lasts fightLen seconds, then the rival walks off and eats for 7-12 s. */
   fightOk(press) {
     const t = this.G.t; if (press) return true; if (t < (this.peaceT || 0)) return false;
-    if (this.mode === 'fight' && t - (this.fightT0 || 0) > (this.fightLen || 6)) { this.peaceT = t + 7 + Math.random() * 5; return false; }
+    if (this.mode === 'fight' && t - (this.fightT0 || 0) > (this.fightLen || 6)) { const m = this.m, o = this.foe; if (o && o.alive && (this.fightEx || 0) < 3 && m.hp > 0.55 && m.hp > o.hp - 0.15 && Math.hypot(o.x - m.x, o.z - m.z) < 7 * m.R) { this.fightEx = (this.fightEx || 0) + 1; this.fightT0 += 4; return true; }   /* DUEL: it does not turn its back on somebody it is beating */ this.peaceT = t + 7 + Math.random() * 5; return false; }
     return true;
   }
   combat(o, dist) {

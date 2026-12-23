@@ -4,6 +4,7 @@
 //            hold      stand and watch (FERROX: braced)       stalk    low and slow, a building in between          tell     the readable wind-up of a big attack: rooted, no turning at the end
 //            commit    the attack run, heading fixed          strike   the jaw is back, the bite falls              recover  it missed: a moment open to be punished
 //            brawl     the other one will not leave it alone: it stands its ground and trades, jaw for jaw
+//            finish    the other one is down: straight in, tear and swallow
 //            back      steps back out after an exchange       evade    a sidestep out of the way                    aim/beam the heat ray: a glow in the throat, then the beam
 //   senses   the rival sees what you START (dash, stomp, whirl, ray, atomic charge, a rush, a bite into the air) and answers after DIFF.read seconds: rightly with the chance DIFF.dodge, or it is baited.
 //   body     Monster.guardYaw (the way the body faces while the feet go elsewhere), Monster.low (0..1 crouch). Nothing here makes a rival faster or stronger than its DIFF row says.
@@ -13,12 +14,12 @@ import { CELL_EAT_R } from './monster.js';
 import { CMB } from './combat_core.js';
 
 /** ring: distance kept (in reach); pace: circling speed; circle / hold: seconds; big: the signature attack, bigP: how often it is used when ready; second: chance of a second bite at once; back: seconds and
- *  pace of the step out, turn: true = it turns and runs out instead of backing; flank: comes in at the side; ray: use of the heat ray; whirl, stomp: use when crowded; meet: chance to meet a rush head-on */
+ *  pace of the step out, turn: true = it turns and runs out instead of backing; grit: how long (in DIFF.read) it lets itself be crowded before it stands and trades; flank: comes in at the side; ray: use of the heat ray; whirl, stomp: use when crowded; meet: chance to meet a rush head-on */
 export const STYLE = {
-  deepmaw: { ring: 1.5,  pace: 0.42, circle: [1.2, 2.4], hold: [0.3, 0.8], big: 'lunge',  bigP: 0.75, tell: 0.62, second: 0.2,  back: [0.9, 0.7],  flank: 0,    ray: 0.5,  whirl: 0.7,  stomp: 0.35, meet: 0.55, low: 0.55 },
-  ferrox:  { ring: 2.0,  pace: 0.34, circle: [0.8, 1.6], hold: [1.0, 2.2], big: 'brace',  bigP: 0.5,  tell: 0.5,  second: 0.1,  back: [1.2, 0.62], flank: 0,    ray: 0.95, whirl: 0.9,  stomp: 0.3,  meet: 0.9,  low: 0 },
-  gormaul: { ring: 1.75, pace: 0.5,  circle: [0.7, 1.5], hold: [0.3, 0.7], big: 'charge', bigP: 0.9,  tell: 0.8,  second: 0.6,  back: [0.5, 0.5],  flank: 0,    ray: 0.35, whirl: 0.6,  stomp: 0.8,  meet: 0.8,  low: 0 },
-  skritch: { ring: 1.6,  pace: 0.72, circle: [0.8, 1.9], hold: [0.1, 0.3], big: 'dart',   bigP: 1,    tell: 0.2,  second: 0,    back: [1.5, 1],    flank: 0.55, ray: 0.35, whirl: 0.8,  stomp: 0.15,  meet: 0.2,  low: 0.3, turn: true },
+  deepmaw: { ring: 1.5,  pace: 0.42, circle: [1.2, 2.4], hold: [0.3, 0.8], big: 'lunge',  bigP: 0.75, tell: 0.62, second: 0.2,  back: [0.9, 0.7],  flank: 0,    ray: 0.5,  whirl: 0.7,  stomp: 0.35, meet: 0.55, low: 0.55, grit: 1.2 },
+  ferrox:  { ring: 2.0,  pace: 0.34, circle: [0.8, 1.6], hold: [1.0, 2.2], big: 'brace',  bigP: 0.5,  tell: 0.5,  second: 0.1,  back: [1.2, 0.62], flank: 0,    ray: 0.95, whirl: 0.9,  stomp: 0.3,  meet: 0.9,  low: 0,    grit: 1 },
+  gormaul: { ring: 1.75, pace: 0.5,  circle: [0.7, 1.5], hold: [0.3, 0.7], big: 'charge', bigP: 0.9,  tell: 0.8,  second: 0.6,  back: [0.5, 0.5],  flank: 0,    ray: 0.35, whirl: 0.6,  stomp: 0.8,  meet: 0.8,  low: 0,    grit: 0.8 },
+  skritch: { ring: 1.6,  pace: 0.72, circle: [0.8, 1.9], hold: [0.1, 0.3], big: 'dart',   bigP: 1,    tell: 0.2,  second: 0,    back: [1.5, 1],    flank: 0.55, ray: 0.35, whirl: 0.8,  stomp: 0.15,  meet: 0.2,  low: 0.3,  grit: 2.2, turn: true },
 };
 export const DUEL = { stareGap: 45, stare: [1.5, 2.4], recover: 0.7, commitMax: 2.6, on: true, stats: null };
 const rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
@@ -28,12 +29,12 @@ const T = (d, k, def) => (d[k] === undefined ? def : d[k]);
 
 export class Duel {
   constructor(b) { this.b = b; this.m = b.m; this.G = b.G; this.ph = ''; this.t = 0; this.T = 0; this.o = null; this.dir = Math.random() < 0.5 ? 1 : -1; this.h = 0; this.pace = 0; this.lock = 0; this.seen = new Map(); this.ev = ''; this.evT = 0; this.was = { dash: 0, stomp: 0, whirl: 0, ray: 0, nuke: 0, cd: 0, rush: 0 };
-    this.pd = 0; this.close = 0; this.rest = 0; this.mel = false; this.held = false; this.big = ''; this.sx = this.m.x; this.sz = this.m.z; this.st = 0; this.go = 0; this.prT = 0; this.flips = 0; this.cx = 0; this.cz = 0; this.free0 = 0; this.log = null; this.fireT = 0; this.spun = false; this.dazed = false; this.cook = 0; this.crT = 0; this.active = false; this.feint = false; }
+    this.pd = 0; this.close = 0; this.rest = 0; this.mel = false; this.held = false; this.big = ''; this.sx = this.m.x; this.sz = this.m.z; this.st = 0; this.go = 0; this.prT = 0; this.flips = 0; this.cx = 0; this.cz = 0; this.free0 = 0; this.log = null; this.fireT = 0; this.glowT = 0; this.spun = false; this.dazed = false; this.cook = 0; this.crT = 0; this.press = 0; this.brT = 0; this.active = false; this.feint = false; }
   get S() { return STYLE[this.m.palKey] || STYLE.deepmaw; }
   /** may the duel run this rival now? */
   can(o) { const m = this.m; return DUEL.on && !!o && o.alive && !o.human && !m.leftBehind && !o.leftBehind && !(m.swim && (m.swim.on || m.swim.lunging || m.swim.br)) && !(o.swim && o.swim.on) && !m.subm && !o.subm && !m.isRemote; }
   set(ph, T) { this.ph = ph; this.t = 0; this.T = T || 0; if (this.log) this.log.push([+this.G.t.toFixed(2), ph, +(T || 0).toFixed(2), this.big]); if (ph !== 'stalk' && ph !== 'tell') this.m.low = 0; }
-  release() { if (!this.active) return; this.active = false; this.fireT = 0; this.ph = ''; this.m.guardYaw = undefined; this.m.low = 0; this.m.braced = false; this.ev = ''; }
+  release() { if (!this.active) return; this.active = false; this.fireT = this.glowT = 0; this.ph = ''; this.m.guardYaw = undefined; this.m.low = 0; this.m.braced = false; this.ev = ''; }
   /** Brain.update, instead of walking at the goal. True: m.in is set */
   tick(dt) {
     const b = this.b, m = this.m, G = this.G, o = b.rival; if (b.mode !== 'fight' || !this.can(o)) { this.release(); return false; }
@@ -46,11 +47,17 @@ export class Duel {
     const e = m.mel, mine = !!(e && e.on), held = !!(m.melV && m.melV.on && !m.melV.quick);
     if (mine) this.hitOK = !e.miss && (e.torn || e.ph === 2); if (this.mel && !mine) this.after(this.hitOK, o, d); if (this.held && !held) this.freed(o, d); this.mel = mine; this.held = held;
     if (mine || held) { m.guardYaw = undefined; m.in.x = Math.sin(ang) * 0.05; m.in.z = Math.cos(ang) * 0.05; this.ev = ''; return true; }
-    this.press = d < 1.3 * rch ? Math.min(2, (this.press || 0) + dt) : Math.max(0, (this.press || 0) - 1.5 * dt);
+    this.press = d < 1.3 * rch ? (this.ph !== 'commit' || G.t - m.lastHurt < 1.2 ? Math.min(2, this.press + dt) : this.press) : Math.max(0, this.press - 1.5 * dt);
     this.sense(o, d, ang, dt); this.step(o, d, ang, off, rch, ring, dt);
-    /* the fire goes on while the feet or the tail do something else, as long as the head is on the target */
-    if ((this.fireT -= dt) > 0 && this.ph !== 'beam') { if (off < 0.5 && m.heat > 0.08 && d < (10 + 7 * R) && this.ph !== 'evade' && this.ph !== 'tell' && this.ph !== 'hide') { m.in.breath = true; b.breathHold = true; m.faceYaw = ang; } else if (off > 0.9 || m.heat <= 0.08) this.fireT = 0; }
+    this.fire(o, d, ang, off, rch, dt);
     return true;
+  }
+  /** the heat ray is a layer over the footwork: a glow in the throat first (that is the warning), then it burns while the feet or the tail do something else, as long as the head is on the target */
+  fire(o, d, ang, off, rch, dt) {
+    const m = this.m, S = this.S, R = m.R, ph = this.ph; if (!m.lvl.breath || ph === 'beam' || ph === 'aim' || ph === 'finish') return; const free = ph !== 'evade' && ph !== 'tell' && ph !== 'hide' && ph !== 'stalk' && ph !== 'stare' && !(S.turn && ph === 'back');
+    if (this.glowT > 0) { if (!free || off > 0.8) { this.glowT = 0; return; } this.glowT -= dt; G_glow(this, R * 0.8); if (this.glowT <= 0) this.fireT = (2.2 + 1.6 * Math.random()) * (0.6 + 0.6 * S.ray); return; }
+    if ((this.fireT -= dt) > 0) { if (free && off < 0.55 && m.heat > 0.08) { m.in.breath = true; this.b.breathHold = true; m.faceYaw = ang; } else if (off > 0.9 || m.heat <= 0.08) this.fireT = 0; return; }
+    if (free && off < 0.45 && m.heat > 0.5 && m.heatLock <= 0 && d < (10 + 7 * R) * 0.9 && d > 0.9 * rch && Math.random() < (0.6 + 4 * S.ray) * dt) this.glowT = 0.34 * this.wk;
   }
   // ------------------------------------------------------------------ reading the other one
   sense(o, d, ang, dt) {
@@ -61,7 +68,7 @@ export class Duel {
     if (k && (!this.ev || k !== 'rush')) { this.ev = k; this.evT = T(D, 'read', 0.5) * (0.8 + 0.45 * Math.random()); if (DUEL.stats) DUEL.stats(this, 'see', k, this.evT); }
     /* it stands in the ray: it has to do something, now */
     if (ray && G.t - m.lastHurt < 0.2 && this.ph !== 'beam' && this.ph !== 'aim') { this.cook = (this.cook || 0) + dt; if (this.cook > T(D, 'read', 0.5) && !this.ev) { this.cook = 0; this.ev = 'ray'; this.evT = 0; } } else this.cook = 0;
-    if (this.ev && (this.evT -= dt) <= 0) { const ev = this.ev; this.ev = ''; if (this.ph !== 'strike' && (this.ph !== 'commit' || ev === 'ray' && d > 2 * rch) && this.ph !== 'recover') this.answer(ev, o, d, ang, rch); }
+    if (this.ev && (this.evT -= dt) <= 0) { const ev = this.ev; this.ev = ''; if (this.ph !== 'strike' && (this.ph !== 'commit' || ev === 'ray' && d > 2 * rch) && this.ph !== 'recover' && this.ph !== 'finish') this.answer(ev, o, d, ang, rch); }
   }
   answer(ev, o, d, ang, rch) {
     const S = this.S, D = this.b.d, m = this.m, ok = Math.random() < T(D, 'dodge', 0.4); if (DUEL.stats) DUEL.stats(this, 'answer', ev, ok);
@@ -94,7 +101,7 @@ export class Duel {
   /** the other one let go of me */
   freed(o, d) { const S = this.S; if (this.pressed(d)) return this.brawl(); if (this.m.cd.bite <= 0.1 && Math.random() < 0.5 + 0.6 * T(this.b.d, 'dodge', 0.4)) return this.run(o, 'snap'); this.out(o); }
   /** it is being crowded and stepping back does not shake the other one off */
-  pressed(d) { return this.G.t < (this.brT || 0) || this.press > T(this.b.d, 'read', 0.45) * 1.6 && d < 1.35 * reach(this.m, this.o); }
+  pressed(d) { return this.G.t < (this.brT || 0) || this.press > T(this.b.d, 'read', 0.45) * this.S.grit && d < 1.35 * reach(this.m, this.o); }
   brawl() { if (this.G.t >= (this.brT || 0)) this.brT = this.G.t + 2.5 + 2.5 * Math.random(); this.set('brawl', 3); }
   /** step out: back, or (SKRITCH) turn and slip away past its flank */
   out(o) { const S = this.S, m = this.m, ang = Math.atan2(o.x - m.x, o.z - m.z); this.lock = this.open(ang + Math.PI, S.turn ? 0.9 * this.dir : 0); this.set('back', S.back[0] * (0.8 + 0.4 * Math.random())); }
@@ -121,13 +128,17 @@ export class Duel {
     if (S.big === 'lunge' && !this.hid && m.R > CELL_EAT_R && Math.random() < 0.4 && this.cover(o, Math.atan2(o.x - m.x, o.z - m.z))) { this.hid = true; return this.set('stalk', 2.6); }
     this.hid = false; this.feint = Math.random() < T(D, 'feint', 0.1); this.run(o, Math.random() < S.bigP && (S.big !== 'charge' || dash) ? S.big : 'snap');
   }
-  /** the heat ray, from a distance and with the throat hot */
-  ray(o, d, rch, off, p) { const m = this.m; if (!(m.lvl.breath && m.heat > 0.55 && m.heatLock <= 0 && d < (10 + 7 * m.R) * 0.85 && d > 1.05 * rch && off < 0.5 && Math.random() < p)) return false; this.set('aim', 0.36 * this.wk); return true; }
+  /** FERROX plants itself and burns from a distance (the others spit fire on the move: fire()) */
+  ray(o, d, rch, off, p) { const m = this.m; if (!(this.S.ray > 0.8 && m.lvl.breath && m.heat > 0.55 && m.heatLock <= 0 && d < (10 + 7 * m.R) * 0.85 && d > 1.05 * rch && off < 0.5 && Math.random() < p)) return false; this.set('aim', 0.36 * this.wk); return true; }
   ringUp(o) { const S = this.S, m = this.m; this.laps = (this.laps || 0) + 1; if (Math.random() < 0.55) this.dir = this.freer(o, Math.atan2(o.x - m.x, o.z - m.z), 2 * m.R, -this.dir); if (this.ph !== 'hold' && Math.random() < (S.big === 'brace' ? 0.75 : 0.4)) return this.set('hold', rnd(S.hold) * Math.sqrt(T(this.b.d, 'rest', 1))); this.set('circle', rnd(S.circle) * Math.sqrt(T(this.b.d, 'rest', 1))); }
   // ------------------------------------------------------------------ one frame of footwork
   step(o, d, ang, off, rch, ring, dt) {
     const m = this.m, S = this.S, D = this.b.d, G = this.G, R = m.R, t = this.t; let hd = ang, pace = 0, guard = ang, quick = 4;
     if (o.breathOn && d < 1.4 * rch && off < 1 && m.cd.bite <= 0.1 && (this.ph === 'back' || this.ph === 'circle' || this.ph === 'hold') && t > T(D, 'read', 0.45)) this.run(o, 'snap');   /* fire at arm's length: the jaws shut that throat */
+    /* it is down: no more dancing. Go to it, tear at it, swallow it if the jaws are wide enough */
+    if (o.downed > 0.25 && d < 16 * R) { if (this.ph !== 'finish') { this.set('finish'); this.brT = 0; this.glowT = this.fireT = 0; }
+      if (m.lvl.dash && m.cd.dash <= 0 && d > 3.5 * R && off < 0.4 && Math.random() < 3 * dt) m.cast('dash'); if (d < rch && off < 0.8 && m.cd.bite <= 0 && !m.wind) m.windup('bite', 0.12); this.h = ang; this.pace = 1; m.in.x = Math.sin(ang); m.in.z = Math.cos(ang); m.guardYaw = undefined; m.duelAt = ang; return; }
+    if (this.ph === 'finish') { this.rest = 0.3; this.out(o); }   /* it is getting up: make room, it wakes up angry */
     const down = o.downed > 0.4, openUp = down || o.stun > 0.25;
     /* crowded: a whirl or a stomp makes room; whoever walks into its reach is met by a bite timed on the approach (stop short of it and the bite is wasted) */
     if (this.ph !== 'strike' && this.ph !== 'tell' && this.ph !== 'recover' && this.ph !== 'evade' && (this.ph !== 'commit' || this.big === 'snap') && !m.wind && d < 1.9 * rch) {
@@ -197,3 +208,4 @@ export class Duel {
   }
 }
 const _nb = [];
+const G_glow = (u, s) => { const m = u.m; u.G.fx.glow(m.mouthPos.x, m.mouthPos.y, m.mouthPos.z, s, 0.1, m.pal.glowHex, 1.4); };
