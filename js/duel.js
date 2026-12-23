@@ -12,6 +12,7 @@
 import { clamp, angDiff, dampAngle } from './util.js';
 import { CELL_EAT_R } from './monster.js';
 import { CMB } from './combat_core.js';
+import { headless, lost } from './body.js';   /* BODY: what it has lost, and what the other one has */
 
 /** ring: distance kept (in reach); pace: circling speed; circle / hold: seconds; big: the signature attack, bigP: how often it is used when ready; second: chance of a second bite at once; back: seconds and
  *  pace of the step out, turn: true = it turns and runs out instead of backing; grit: how long (in DIFF.read) it lets itself be crowded before it stands and trades; flank: comes in at the side; ray: use of the heat ray; whirl, stomp: use when crowded; meet: chance to meet a rush head-on */
@@ -41,6 +42,7 @@ export class Duel {
     const S = this.S, D = b.d, R = m.R, dx = o.x - m.x, dz = o.z - m.z, d = Math.hypot(dx, dz) || 1, ang = Math.atan2(dx, dz), rch = reach(m, o), ring = S.ring * rch;
     if (!this.active || this.o !== o) { this.active = true; this.o = o; this.press = 0; this.brT = 0; this.pd = d; this.close = 0; this.h = ang; this.ev = ''; this.mel = this.held = false; this.was.cd = o.cd.bite; this.set('approach'); }
     this.t += dt; this.rest -= dt; this.close += ((this.pd - d) / Math.max(dt, 1e-3) - this.close) * Math.min(1, 6 * dt); this.pd = d; const off = Math.abs(angDiff(m.yaw, ang)); b.breathHold = false; m.in.breath = false; m.in.look = 0; m.braced = (this.guardT -= dt) > 0;
+    if (headless(m)) { m.guardYaw = undefined; m.in.x = m.in.z = 0; m.low = 0; this.dazed = this.fell = true; return true; }   /* BODY: no head */
     if (m.stun > 0 || m.downed > 0 || m.caught || m.nukeT > 0 || m.nukeFire > 0) { m.guardYaw = undefined; m.in.x = m.in.z = 0; if (this.ph !== 'back') { this.set('back', S.back[0]); this.big = ''; } this.t = 0; this.dazed = true; if (m.downed > 0) this.fell = true; m.low = 0; return true; }
     if (this.dazed) { this.dazed = false; this.rest = 0; const fell = this.fell; this.fell = false; if (fell && d < 2.2 * rch) { this.brT = G.t + 1.6; this.run(o, 'snap'); } /* up again, and furious: nothing hurts it for a moment */ else if (o.whirlT > 0.25) this.out(o); else if (this.pressed(d)) this.brawl(); else if (d < 1.4 * rch && Math.random() < 0.35 + 0.8 * T(D, 'dodge', 0.4)) this.run(o, 'snap'); else this.out(o); }   /* on its feet again with the other one on top of it: it bites back, or gets out */
     /* an exchange of bites just ended: mine (did it land?) or its */
@@ -83,6 +85,14 @@ export class Duel {
     if (ev === 'rush') { if (this.ph === 'tell' || this.ph === 'aim' || this.ph === 'beam') return;
       if (Math.random() < T(D, 'bait', 0.3)) return void this.bite(D);   /* it bites too early: step in, stop, and it is open */
       if (!ok) return; if (this.ph === 'back' || Math.random() < S.meet) this.plant(); else this.side(o, ang, 0.7); }
+  }
+  // ------------------------------------------------------------------ BODY: lost limbs, its own and the other one's
+  /** it just lost a part (js/body.js): it recoils, then guards that side for a while, or (Brain.lostPart) runs */
+  maimed(id, by) { this.maimT = this.G.t + 9; this.maim = id; if (!this.active) return; if (id === 'head') { this.set('back', 1); return; } this.rest = 1.6; this.brT = 0; if (id[0] === 'l') { this.guardT = 1.4; this.set('hold', 1.6); } else this.out(by || this.o); }
+  /** a cripple is pressed: less resting, and circling goes to the side where the arm or the leg is missing; its own missing side is turned away */
+  hurtLimb(o, d, ang, dt) {
+    const bo = o.body, bm = this.m.body; if (bo && bo.n) { this.rest -= dt * 1.2; const l = lost(o, 'armL') + lost(o, 'legL'), r = lost(o, 'armR') + lost(o, 'legR'); if (Math.abs(l - r) > 0.4 && this.ph === 'circle') { const sd = Math.sin(ang + Math.PI - o.yaw); /* > 0: I stand at its left */ const want = l > r ? 1 : -1; if (sd * want < 0.7) { const c = Math.cos(o.yaw) * want, s = -Math.sin(o.yaw) * want, q = Math.cos(ang) * c - Math.sin(ang) * s; if (Math.abs(q) > 0.2) this.dir = q > 0 ? 1 : -1; } } }
+    if (bm && bm.n && this.G.t < (this.maimT || 0) && !(bo && bo.n)) this.rest = Math.max(this.rest, 0.25);
   }
   // ------------------------------------------------------------------ choices
   /** the two have not met for a while, and nobody has been hurt: time for a stare-down */
@@ -143,10 +153,11 @@ export class Duel {
     const m = this.m, S = this.S, D = this.b.d, G = this.G, R = m.R, t = this.t; let hd = ang, pace = 0, guard = ang, quick = 4;
     if (o.breathOn && d < 1.4 * rch && off < 1 && m.cd.bite <= 0.1 && (this.ph === 'back' || this.ph === 'circle' || this.ph === 'hold') && t > T(D, 'read', 0.45)) this.run(o, 'snap');   /* fire at arm's length: the jaws shut that throat */
     /* it is down: no more dancing. Go to it, tear at it, swallow it if the jaws are wide enough */
-    if (o.downed > 0.25 && d < 16 * R) { if (this.ph !== 'finish') { this.set('finish'); this.brT = 0; this.glowT = this.fireT = 0; }
+    if ((o.downed > 0.25 || headless(o)) && d < 16 * R) { if (this.ph !== 'finish') { this.set('finish'); this.brT = 0; this.glowT = this.fireT = 0; }
       if (m.lvl.dash && m.cd.dash <= 0 && d > 3.5 * R && off < 0.4 && Math.random() < 3 * dt) m.cast('dash'); if (d < rch && off < 0.8 && m.cd.bite <= 0 && !m.wind) m.windup('bite', 0.12); if (m.lvl.breath && m.heat > 0.08 && m.heatLock <= 0 && off < 0.5 && d > 0.8 * rch) { m.in.breath = true; this.b.breathHold = true; m.faceYaw = ang; } this.h = ang; this.pace = 1; m.in.x = Math.sin(ang); m.in.z = Math.cos(ang); m.guardYaw = undefined; m.duelAt = ang; return; }
     if (this.ph === 'finish') { this.rest = 0.3; this.out(o); }   /* it is getting up: make room, it wakes up angry */
     const down = o.downed > 0.4, openUp = down || o.stun > 0.25;
+    this.hurtLimb(o, d, ang, dt);
     /* crowded: a whirl or a stomp makes room; whoever walks into its reach is met by a bite timed on the approach (stop short of it and the bite is wasted) */
     const coming = o.dashT > 0 || -(o.vx * Math.sin(ang) + o.vz * Math.cos(ang)) > 0.6 * o.speed(), calm = !coming && (d > 1.15 * rch || (this.ph === 'approach' || this.ph === 'stare') && this.fresh(o));   /* standing off is no attack: the reflexes below wait until it really comes */
     if (!calm && this.ph !== 'strike' && this.ph !== 'tell' && this.ph !== 'recover' && this.ph !== 'evade' && (this.ph !== 'commit' || this.big === 'snap') && !m.wind && d < 1.9 * rch) {

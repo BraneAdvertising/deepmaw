@@ -7,7 +7,7 @@
 // revived first. Hooks: game.js (resetSession spawns the teammate, checkEnd, the camera focus, the end screen numbers), net.js (snapshots, events, lobby
 // config), survivor.js (onLethal / onKoHit / tickHook, survivalAI targets), evac.js (evacRule), endings.js (scene), ui.js (frame / hud / tag / map).
 import * as THREE from 'three';
-import { clamp, dampAngle } from './util.js';
+import { clamp, dampAngle } from './util.js'; import { packBody, unpackBody } from './body.js';   /* BODY */
 import { HUMAN_PAL, makeHuman, animate as humanAnimate, die as humanDie } from './survivor.js';
 import { Evac, BOARD_D } from './evac.js';
 import { SEA } from './world.js';
@@ -41,7 +41,7 @@ class MirrorBrain {
   constructor(m, co) { this.m = m; this.co = co; this.d = { name: 'Normal' }; this.seen = null; this.snap = true; this.prey = null; this.huntT = 0; this.mode = 'forage'; }
   update(dt) {
     const m = this.m, co = this.co, s = co.mon[m.id]; if (!s) { m.in.x = m.in.z = 0; m.in.breath = false; return; }
-    const d = s.d, [, x, z, yaw, fy, vx, vz, ix, iz, look, br, prey] = d;
+    const d = s.d, [, x, z, yaw, fy, vx, vz, ix, iz, look, br, prey] = d; if (s.bd !== d) { s.bd = d; unpackBody(m, d[17]); } /* BODY */
     if (m.intro <= 0) {
       const age = Math.min(0.25, (now() - s.at) / 1000), tx = x + vx * age, tz = z + vz * age, dx = tx - m.x, dz = tz - m.z;
       if (this.snap || Math.hypot(dx, dz) > 6 * m.R + 4) { m.x = tx; m.z = tz; this.snap = false; } else { const k = 1 - Math.exp(-12 * dt); m.x += dx * k; m.z += dz * k; }
@@ -106,7 +106,7 @@ export class Coop {
     const st = me.swallowed ? ST.eaten : me.aboard ? ST.aboard : !me.alive ? ST.dead : me.dead ? ST.dying : me.ko ? ST.ko : ST.ok;
     const o = { sv: [f3(me.hp), st, f3(me.bleed || 0), f3(this.rv), this.revN, f3(me.diveT || 0), me.air ? 1 : 0, me.inWater ? 1 : 0, me.inside ? 1 : 0, f3(me.crouch || 0)] };
     if (this.host) {
-      o.mo = this.cpu.map((m) => { const B = m.brain, pr = B && B.prey && B.huntT > g.t ? B.prey.id : -1; return [m.id, f3(m.x), f3(m.z), f3(m.yaw), f3(m.faceYaw ?? m.yaw), f3(m.vx), f3(m.vz), f3(m.in.x), f3(m.in.z), f3(m.in.look || 0), m.in.breath ? 1 : 0, pr, ...(this.cnt[m.id] || [0, 0, 0, 0, 0])]; });
+      o.mo = this.cpu.map((m) => { const B = m.brain, pr = B && B.prey && B.huntT > g.t ? B.prey.id : -1; return [m.id, f3(m.x), f3(m.z), f3(m.yaw), f3(m.faceYaw ?? m.yaw), f3(m.vx), f3(m.vz), f3(m.in.x), f3(m.in.z), f3(m.in.look || 0), m.in.breath ? 1 : 0, pr, ...(this.cnt[m.id] || [0, 0, 0, 0, 0]), packBody(m) /* BODY */]; });
       const E = g.evac; if (E) o.ev = [f3(E.left), EST.indexOf(E.state)];
     }
     s.co = o;

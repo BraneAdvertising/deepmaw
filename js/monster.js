@@ -450,7 +450,7 @@ export class Monster {
   }
 
   swallowCheck() {
-    const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G)) return; if (this.subm && !(this.swim && this.swim.free)) return;
+    const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G) || !canUse(this, 'bite') /* BODY: no head, no meal */) return; if (this.subm && !(this.swim && this.swim.free)) return;
     for (const o of G.monsters) {
       if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || (o.subm && !(o.swim && o.swim.free)) /* STORY:water chapter 7's own swimmers are safe under the surface */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
       if (this.R < (o.downed > 0 ? CMB.downSwallow : SWALLOW) * o.R || latched(o, this) || this.clutch) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger

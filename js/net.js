@@ -6,7 +6,7 @@
 // pose, input and ability counters. The host's PC is the referee for mass, health, unlocked powers, swallows, the timer, the end
 // and tier changes; the guest's PC applies those. Traffic and people are simulated on each PC on their own (cosmetic differences).
 import { Brain } from './ai.js';
-import { massToR, dampAngle } from './util.js';
+import { massToR, dampAngle } from './util.js'; import { packBody, unpackBody } from './body.js';   /* BODY */
 import { Coop } from './coop.js';   // co-op Survival rides on this same link (js/coop.js)
 import { STAR_WIN, starLoss, isStarMsg } from './starform.js';
 
@@ -95,7 +95,7 @@ export class Net {
       s.c = CASTS.map((k) => this.cnt[k]); s.tr = g.tier | 0; if (P.swim) s.sw = [P.swim.dive ? 1 : 0, f3(P.y), P.subm ? 1 : 0];   /* SWIM: dived, feet height, hidden (an older build ignores it) */
       if (this.host) {
         s.a = { tl: g.timeLeft === Infinity ? -1 : f3(g.timeLeft), em: f6(g.eatenMass), tier: g.tier | 0, pg: g.scale && g.scale.pre ? 1 : 0,
-          m: g.monsters.map((m) => [m.id, f6(m.mass), f6(m.massTarget), f3(m.hp), m.alive ? 1 : 0, LV.map((k) => m.lvl[k] | 0), CNT.map((k) => f3(m.cnt[k])), m.kills | 0, Math.round(m.score), f3(m.downed || 0), f3(m.stun || 0), f6(m.wound || 0)]) };
+          m: g.monsters.map((m) => [m.id, f6(m.mass), f6(m.massTarget), f3(m.hp), m.alive ? 1 : 0, LV.map((k) => m.lvl[k] | 0), CNT.map((k) => f3(m.cnt[k])), m.kills | 0, Math.round(m.score), f3(m.downed || 0), f3(m.stun || 0), f6(m.wound || 0), packBody(m) /* BODY */]) };
         s.ev = this.ev;
       }
     }
@@ -151,7 +151,7 @@ export class Net {
     if (a.pg && g.scale && !g.scale.pre && !g.scale.cin && (g.tier | 0) === a.tier) { try { g.scale.startPregen(); } catch (e) { /* the host's tier change will build it */ } }   // build the next tier alongside the host
     for (const r of a.m) {
       const m = this.byId(r[0]); if (!m || (this.co && m.human)) continue; /* co-op: each PC owns its survivor */ const [, mass, mt, hp, alive, lv, cnt, kills, score, downed, stun, wound] = r;
-      m.mass = mass; m.massTarget = mt; m.R = massToR(mass); m.peakR = Math.max(m.peakR, m.R); m.hp = hp; m.kills = kills; m.score = score; m.wound = wound;
+      m.mass = mass; m.massTarget = mt; m.R = massToR(mass); m.peakR = Math.max(m.peakR, m.R); m.hp = hp; m.kills = kills; m.score = score; m.wound = wound; unpackBody(m, r[12]); /* BODY: missing limbs (absent from an older build) */
       if (m === this.rm) { m.downed = downed; m.stun = Math.max(m.stun, stun); }
       CNT.forEach((k, i) => { m.cnt[k] = cnt[i]; }); LV.forEach((k, i) => { if ((m.lvl[k] | 0) < lv[i]) { m.unlockAbility(k); if ((m.lvl[k] | 0) !== lv[i]) m.lvl[k] = lv[i]; } else if ((m.lvl[k] | 0) > lv[i]) m.lvl[k] = lv[i]; });
       if (!alive && m.alive && !m.swallowed) { m.alive = false; if (m.model && m.model.group) m.model.group.visible = false; }
