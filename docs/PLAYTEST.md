@@ -22,7 +22,7 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 12 | serious | Shallow water, ch. 1 and 2 | The reef looks like plastic toys: flat pastel blobs and white facets the size of the hero, seen through water that is too clear ([picture](art/r33/play/reef_plastic.jpg)). This is the first thing a buyer sees | chapter 1 | Left: shore lane |
 | 13 | polish | Ch. 3 | Radio: "an animal eating a mailman. Whole." before anybody has been eaten | start chapter 3 | Fixed: said when the first person is eaten |
 | 14 | polish | Ch. 1, 4, 7 | "Grow to 70 cm", then "Final height 69 cm" (also 7 m / 6.9 m and 70 m / 69 m) | end screens | Fixed |
-| 15 | polish | All chapters | The WASD help box comes up in all 13 chapters, over the rival's tag | start chapter 7 | Fixed: chapters 1 and 2 only |
+| 15 | serious | All chapters, every match after the first | The WASD help box stays up for the whole match, over the rival's tag (`main.js` set it behind the HUD's back) | play two matches in one visit | Fixed: it fades, and in the story it comes in chapters 1 and 2 only |
 | 16 | polish | Ch. 1 | "Under the surface the army cannot see you", four chapters before there is an army | chapter 1, swim out | Fixed |
 | 17 | polish | Ch. 8 | Red boss name and green tip on an orange sunset: unreadable | chapter 8 | Fixed: dark plate behind them (not seen again yet) |
 | 18 | polish | Feed | "+4 Benchs", "+8 Bookshelfs" | eat an office | Fixed |
@@ -41,3 +41,10 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 31 | polish | Wet streets, ch. 3 and 4 | Wide purple and green bands lie on the road edge and stop dead at the kerb ([picture](art/r33/play/hospital_wall_and_neon.jpg)); no neon sign is near | chapter 4, any street | Left: js/surfaces.js (lead) |
 | 32 | polish | Ch. 9 | The first frame after the loading screen compiles 10 programs when the chapter is started from the menu (0 when it is built directly in a test) | start chapter 9 from the menu | Left: the warm-up, ultra lane |
 | 33 | polish | Ch. 9 intro | GORMAUL's head is cut off by the top bar in its own introduction | start chapter 9 | Left: camera of the scene |
+| 34 | serious | Ch. 10, 11 | A dead stretch: a minute of open sea with "Grow to 5.91 km" and nothing that points at food | chapter 10, swim off | Fixed: pins on the nearest three islands (or ships, towns) that fit its mouth |
+| 35 | serious | Ch. 13 | "Devour 80% of the universe: 0%" for the first four minutes, however much you eat. It looks broken | chapter 13 | Fixed: 0.00012%, 0.035%, 2.3% ... The size of the steps was checked on numbers, not seen in play |
+| 36 | serious | Ch. 12 | The Sun has the only bright pin while it cannot be eaten for five minutes; following it leads nowhere | chapter 12, follow the pin | Fixed: pale until it is food |
+| 37 | polish | Ch. 12 | At "33 million km, 24 x the Sun" and even at 4 AU the Sun is still "too small to swallow" (meant: you are). The heights shown and the Sun do not fit together | chapter 12, last two minutes | Left: `SUN_R` against the displayed heights, story lane |
+| 38 | polish | Ch. 12, 13 | The rival's line in the panel was yellow or lime on cream | chapter 12 | Fixed |
+| 39 | polish | Ch. 10 | The rival's plate says SWALLOW IT!, it dives to 21 units and the hero, afloat, cannot reach it: a chase of two minutes for nothing | chapter 10, hunt SKRITCH at twice its size | Left: say "dive after it", or let a hero twice its size reach down (body lane) |
+| 40 | polish | Ch. 13 card | "GORMAUL followed the only light left: yours. You had swallowed GORMAUL. It did not agree with you." Two sentences that contradict each other | swallow the rival in chapter 12 | Left: text, story lane |
