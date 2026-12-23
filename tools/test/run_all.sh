@@ -54,7 +54,14 @@ run look    node look.js
 run siege   node siege.js
 run storywx node story_weather.js
 run heat node heat.js
-run carry   node carry.js
+run carry_rules env PART=rules node carry.js
+run carry_keep env PART=keep node carry.js
+run carry_1 env PART=life FROM=1 TO=4 node carry.js
+run carry_2 env PART=life FROM=4 TO=7 node carry.js
+run carry_3 env PART=life FROM=7 TO=9 node carry.js
+run carry_4 env PART=life FROM=9 TO=10 node carry.js
+run carry_5 env PART=life FROM=10 TO=11 node carry.js
+run carry_6 env PART=life FROM=11 TO=13 node carry.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail

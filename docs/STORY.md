@@ -44,7 +44,7 @@ The hero is the same animal from chapter 1 to chapter 13 (`js/story_carry.js`). 
 | 8 | 30 to 37 | all, Atomic Breath new | harbour quay, a week later, sunset, clear | A week at the old test site. The army finished its machine. |
 | 9 | 22 to 58 | all | rebuilt city, a month later, sunset | You slept. The other two ate. |
 | 10 | 276 m and up | all | islands, day | All three waded out. |
-| 11 | 127 km and up | all | the mainland, day | The sea ran out. |
+| 11 | 127 km and up | all | the far side of the world, day | You ate your way there. The same two faces. |
 | 12 | 2,700 km and up | all | the solar system | You stepped off the Earth, a rival behind you. |
 | 13 | the height the Sun gave | all | the cosmos | The Sun is out. It is inside you. |
 
