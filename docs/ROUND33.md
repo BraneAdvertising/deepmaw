@@ -79,3 +79,6 @@ No paid services, no accounts, no publishing by any lane. Never put the owner's 
 
 ## The fight lane (h33/fight), started after the biting engine and the laser
 Branch h33/fight = h33/base + h33/body + h33/moves. It owns the files of the lanes body and moves (their list is above) once those lanes have reported; until then they may still push small fixes to h33/body and h33/moves: fetch and merge those two branches now and then. Owner's demand: monsters must feel as if they are really fighting. Brief of the points in docs/FIGHT.md (written by the lane itself first). In js/coop.js the host's array holds 17, 18 = where the beam points, 19 = missing limbs.
+
+## The sea lane (h33/sea), after the shore lane
+Branch h33/sea = h33/base with everything merged. Owns js/shore.js, js/world.js, js/water_fx.js, js/water_spray.js, js/farsea.js, js/sealife*.js. The late lane patches the sea worlds' copy of WATER_FRAG and SKY_FRAG by matching text (js/tiers/skydeck.js, on h33/late): after changing those shaders look for its warning "hooks missing" once h33/late is merged.
