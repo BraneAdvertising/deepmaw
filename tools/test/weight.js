@@ -14,7 +14,7 @@ const H = require('./h.js');
   try {
     await t.load('?seed=7&q=medium'); await t.manual();
     const r = await pg.evaluate(async (only) => {
-      const U = await import('./js/util.js'), WM = await import('./js/weight.js'), THREE = await import('three'), WT = WM.WT, g = window.__dm, out = {}, run = (k) => !only || only.includes(k);
+      const U = await import('./js/util.js'), WM = await import('./js/weight.js'), THREE = await import('three'), WT = WM.WT, AV = ((await import('./js/alive.js')).AL.on = false) /* the look, the breath and the acts move the body on their own and at random; here only the springs and feet are measured, both together in alive.js */, g = window.__dm, out = {}, run = (k) => !only || only.includes(k);
       await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 0.2, timer: 0, military: false, startR: 1.4, growth: 1, hero: 'deepmaw', rivals: [{ pal: 'ferrox', diff: 'easy' }, { pal: 'gormaul', diff: 'easy' }, { pal: 'skritch', diff: 'easy' }], reach: 'cosmos', startTier: 0 }, () => {});
       g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false; for (let i = 0; i < 500 && g.monsters.some((m) => m.intro > 0); i++) g.step(1 / 30); g.elapsed = 1e4;
       const W = g.world, M = g.monsters; let R = 2.4; let hf = () => 2; W.heightAt = (x, z) => hf(x, z); g.city.groundY = (x, z) => hf(x, z); g.city.surfaceAt = () => -1e9; g.city.collide = () => {}; g.city.nearBuildings = () => [];

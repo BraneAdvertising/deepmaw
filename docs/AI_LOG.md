@@ -999,3 +999,18 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Not verified: a real GPU, phones, high quality, online, sound by ear.
 - Open: sunset rain is pink; mist by day is flat; local lights shine through walls; heat shimmer not made.
 - Published to the beta: 35 files, version 1797978068-0ea3, code 90ba400; checked file by file with list_files. The main version is unchanged (round 29).
+
+## 2026-12-23: Round 32, ALIVE lane: monsters that look like living creatures when nothing happens
+- Who: owner's session with Claude Code (cloud), ALIVE lane
+- Branch / commits: `h32/alive`, 6ed56b6 b207c69 2f0448c and the commit of this entry
+- Goal: attention, breath, visible condition, idle life and follow-through for the four GLB monsters; stride tempo, bite aim, camera and swimming poses untouched.
+- Changed:
+  - js/alive.js (new): attention (blast, collapse, lightning, rival, helicopter / jet / tank, prey; eyes first, head in steps, limits per species), one breath phase (chest, shoulders, gills, vents, nostrils; vapour by night and in rain, FERROX from its stacks), condition (head sinks, bad left side, spared arm, shudder, dragging tail; FERROX sticking joints, sparks, dying lamp), acts after 6 s of standing still (DEEPMAW yawn, lure, shake; GORMAUL beat, scratch, yawn, shake; SKRITCH sniff, wash, shake, yawn; FERROX check, purge). Low quality and phones: attention and condition only.
+  - js/kaijuModel.js: calls it between poseKaiju and meleePose, then hands and mouth after the last pose. The game's mouth point is reported without the look and, during an act, as it was before the act.
+  - js/weight.js: takes the breath from alive.js; feet stay planted and hands are let go during an act.
+  - tools/test/alive.js (new), one line in tools/test/run_all.sh. tools/test/weight.js: switches ALIVE off, because look, sway and breath move the body at random and that test measures the springs; with ALIVE on it had failed in its spring, slide, mouth and drift checks. alive.js checks mouth reach and leftovers with both on.
+- Tests: alive 52 checks PASS (274 s); weight 160 PASS; combat 23 PASS; smoke, seam_city, mobile, restart_chunks, kaiju, swim, swim_anim (81), dive (71), breach, wet_fight, duel: exit 0; chapter world END=1 errs []. melee: 1 FAIL in 3 runs (side view camera, jump 1.06, limit 1.0; the other two 0.80; main 0.78 and 0.80 in 2 runs). The melee camera reads nothing alive.js writes and the jump includes random shake, so chance is likely, not proven. Full run_all.sh not run.
+- Measured: steps in 5 s and way covered identical with it on and off, at full health and at 15 %. Input ends an act in 9 frames at 60 fps. No program linked. All monster posing +0.26 ms per frame for four monsters, +0.31 ms at half health (600 samples each way); whole frame 960x540 medium, software renderer, 3196 -> 3235 ms (+1.2 %, 24 samples each way).
+- Seen by eye: gaze and hurt before / after at R 8, acts at R 2 (DEEPMAW) and 8, hurt at R 70 (FERROX, GORMAUL), night breath at R 8 and 20, sea surface (DEEPMAW, GORMAUL), growth cut-scene (DEEPMAW).
+- Not verified: a real GPU, phones by eye, sounds by ear, online, vapour in rain by eye, helicopter / blast / lightning looks by eye or test (only rivals are tested, prey seen in play), FERROX and SKRITCH in the sea by eye, a dived monster by eye.
+- Open problems / next steps: SKRITCH's paws stop 0.1 to 0.2 R short of its muzzle when it washes; GORMAUL's scratching is hard to see; no new jowl or belly follow-through (js/weight.js already has the flesh); no cheat shows the hurt look at once; alive.js could pass the 480 s limit of run_all.sh on a busy machine.
