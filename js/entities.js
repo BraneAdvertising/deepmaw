@@ -37,7 +37,7 @@ export class Entities {
     this.projectiles = [];
     // visible-set mode (mobile): the per-kind master InstancedMesh stays a CPU-side store (not in the scene); cull() copies only the instances
     // that are inside the frustum, closer than the fog distance and large enough on screen into a small per-kind "view" InstancedMesh each frame.
-    this.view = false; this.entShadow = true; this.lodK = 1; /* CITY LIFE: how early the plain models take over (below 1: later) */ this.cullStats = { total: 0, shown: 0, kinds: 0 };
+    this.view = false; this.entShadow = true; this.lodK = city && city.cfg && city.cfg.rich ? 0.62 : 1; /* CITY LIFE: how early the plain models take over (high levels: later) */ this.cullStats = { total: 0, shown: 0, kinds: 0 };
     this.game = null; this.traffic = new Traffic(this); // ---- CARS ---- traffic simulation (js/traffic.js); game is set by Game.build so it can reach audio / hud
     this.life = new StreetLife(this, world, city);   /* CITY LIFE: contact shadows, grass, pigeons, steam */
     // ---- CITY ---- lazy interiors: buildings whose upper sections were just opened (see Building.dirtySec) wait here to get their floors furnished within a frame or two
@@ -106,7 +106,7 @@ export class Entities {
     const a0 = P[0], b0 = P[1], c0 = P[2], d0 = P[3], a1 = P[4], b1 = P[5], c1 = P[6], d1 = P[7], a2 = P[8], b2 = P[9], c2 = P[10], d2 = P[11], a3 = P[12], b3 = P[13], c3 = P[14], d3 = P[15], a4 = P[16], b4 = P[17], c4 = P[18], d4 = P[19];
     const m2 = vm[2], m6 = vm[6], m10 = vm[10], m14 = vm[14], f1 = px > 0 ? focal / px : 1e9, f2 = px > 0 ? focal / (px * 0.8) : 1e9, usePx = px > 0;
     const W = this.world, deepY = W && W.water && camera.position.y > SEA + 0.02 ? SEA - 14 * (W.unit || 1) : -1e9;
-    const life = this.life.on && kindList === KIND_LIST ? this.life : null; if (life) life.begin();   /* CITY LIFE */
+    const life = this.life && this.life.on && kindList === KIND_LIST ? this.life : null; if (life) life.begin();   /* CITY LIFE */
     let total = 0, shown = 0, kinds = 0; const bent = BEND.on && !!this.bent, kp = !!keep, kx = kp ? keep.x : 0, kz = kp ? keep.z : 0, kr2 = kp ? keep.r * keep.r : 0;
     for (const k of kindList) {
       const b = k.batch; if (!b) continue; const L = b.list, nL = L.length, pc = k.pxCap && px > k.pxCap ? px / k.pxCap : 1;   /* pxCap: land kinds of the sea worlds stay drawn down to that many pixels whatever the governor asks (they read as land rising in front of the hero) */
