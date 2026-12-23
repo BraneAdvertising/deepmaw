@@ -34,6 +34,15 @@ const H = require('./h.js');
     // 7. what a step costs (CPU)
     const cost = await pg.evaluate(async () => { await play(20, 12); const n = 240, t0 = performance.now(); for (let i = 0; i < n; i++) g.step(1 / 60); const all = (performance.now() - t0) / n; const t1 = performance.now(); for (let i = 0; i < n; i++) SG.siegeTick(g, 1 / 60); const s = (performance.now() - t1) / n; const t2 = performance.now(); for (let i = 0; i < n; i++) PW.powerTick(g, 1 / 60); return { step: +all.toFixed(3), siege: +s.toFixed(3), power: +((performance.now() - t2) / n).toFixed(4) }; });
     ok('siege and grid under 8 % of a step', cost.siege + cost.power < 0.08 * cost.step + 0.05, cost);
+    // 8. the sounds, rendered offline: each is heard, stays under full scale, and is quieter from far away
+
+    const snd = await pg.evaluate(async () => {
+      const { GameAudio } = await import('/js/audio.js'), { rotorSound } = await import('/js/evac.js'), sr = 44100, out = {};
+      const one = async (n, d) => { const au = new GameAudio(); au.ctx0 = new OfflineAudioContext(2, sr * 4, sr); au.init0(); const c = au.ctx; au.heroR = 10; au.setListener(0, 0, 0, 10); let err = null, v = 0;
+        c.suspend(0.1).then(() => { try { if (n === 'rotor') { const q = rotorSound(au, 'siege-rotor', { lease: 2.5, rate: 11.5, gain: 0.55 }); q.set(0.8, 0, d); } else au.play(n, 0, d, 1, 1); v = au.vl ? au.vl.length : 0; } catch (e) { err = String(e.stack || e).slice(0, 300); } c.resume(); });
+        const b = (await c.startRendering()).getChannelData(0); let pk = 0, ss = 0, nan = 0; for (const x of b) { if (!Number.isFinite(x)) { nan++; continue; } pk = Math.max(pk, Math.abs(x)); ss += x * x; } return { pk: +pk.toFixed(3), rms: +(10 * Math.log10(ss / b.length + 1e-12)).toFixed(1), nan, err }; };
+      for (const n of ['jetpass', 'sonic', 'megaphone', 'brown', 'rotor']) out[n] = [await one(n, 25), await one(n, 260)]; return out; });
+    for (const n in snd) { const [a, b] = snd[n]; ok('sound ' + n, !a.err && !b.err && !a.nan && a.pk > 0.004 && a.pk < 0.99 && b.rms < a.rms - 3, snd[n].map((q) => q.err || [q.pk, q.rms])); }
   } catch (e) { bad++; console.log('FAIL exception', e.stack.slice(0, 900)); }
   console.log('siege: ' + (bad ? bad + ' bad' : 'all good'), 'errs', JSON.stringify(t.errs.slice(0, 5))); if (t.errs.length) bad++; await t.stop(); process.exit(bad ? 1 : 0);
 })();
