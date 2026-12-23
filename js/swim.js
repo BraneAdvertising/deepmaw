@@ -678,7 +678,7 @@ export class SwimSys {
   hints() {
     const g = this.g, P = g.player, s = P && P.swim, h = g.hud; if (!s || !P.alive || !h || !h.toast || (g.cine && g.cine.active) || (g.scale && g.scale.cin)) return;
     const can = s.on && !this.tooBig(P) && s.canHide(P.R, P.groundY);
-    if (can && !this.hint.deep && !s.dive) { this.hint.deep = true; const [k] = keyHint(); h.toast('DEEP WATER', `${k} to dive. Under the surface the army cannot see you`, 'tier'); }
+    if (can && !this.hint.deep && !s.dive) { this.hint.deep = true; const [k] = keyHint(); h.toast('DEEP WATER', `${k} to dive. Under the surface nobody ashore can see you`, 'tier'); }
     if (s.sub && !this.hint.sub) { this.hint.sub = true; const kh = keyHint(); h.toast('HIDDEN', `People, the army and the other monsters lose you. ${kh[2][0].toUpperCase() + kh[2].slice(1)}. Bite near the surface to burst out`, 'tier'); }
     if (this.seaOK(g.world) && this.deep > 0) { const big = this.tooBig(P); if (this.hint.big === null) this.hint.big = big; else if (big && !this.hint.big) { this.hint.big = true; if (h.feed) h.feed('You have outgrown the deepest sea of this world: no more hiding under water'); } }
   }

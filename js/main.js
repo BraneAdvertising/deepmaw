@@ -143,7 +143,7 @@ $('help-close').addEventListener('click', () => $('help').classList.add('hidden'
 
 // settings. The quality buttons are generated from the QUALITY object (ascending cost; "Mobile" appears as soon as the tier exists)
 const QORDER = ['mobile', 'low', 'medium', 'high', 'ultra'];
-for (const id of ['m-q', 'p-q']) { const keys = Object.keys(QUALITY).sort((a, b) => ((QORDER.indexOf(a) + 1) || 99) - ((QORDER.indexOf(b) + 1) || 99)); $(id).innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${(QUALITY[k] && QUALITY[k].name) || k.charAt(0).toUpperCase() + k.slice(1)}</button>`).join(''); }
+for (const id of ['m-q', 'p-q']) { const keys = Object.keys(QUALITY).filter((k) => k !== 'mobile' || wantTouch || settings.q === 'mobile' /* a PC does not offer 'Mobile' */).sort((a, b) => ((QORDER.indexOf(a) + 1) || 99) - ((QORDER.indexOf(b) + 1) || 99)); $(id).innerHTML = keys.map((k) => `<button type="button" data-v="${k}">${(QUALITY[k] && QUALITY[k].name) || k.charAt(0).toUpperCase() + k.slice(1)}</button>`).join(''); }
 const qSeg = (id) => { const el = $(id); const set = (q) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === q)); set(settings.q); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.q = b.dataset.v; settings.qSet = true; save(); game.setQuality(settings.q); set(settings.q); $('m-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); $('p-q').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.q)); }); };
 qSeg('m-q'); qSeg('p-q');
 // picture: colour, or black and white ("1954")
@@ -160,6 +160,13 @@ qSeg('m-q'); qSeg('p-q');
     if (game.state === 'play') { try { game.hud.acc = 1; game.hud.update(game, 0); if (game.story) game.story.draw(); } catch (e) { console.warn('units refresh', e); } } };   /* the pause menu: the HUD and the objectives behind it at once */
   setU(settings.units); for (const id of ['m-units', 'p-units']) { const el = $(id); if (el) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setU(b.dataset.v); save(); }); } }
 for (const id of ['m-vol', 'p-vol']) { const el = $(id); el.value = settings.vol; el.addEventListener('input', () => { settings.vol = +el.value; audio.setVolume(settings.vol); $('m-vol').value = settings.vol; $('p-vol').value = settings.vol; save(); }); }
+
+/* look speed, look direction, fullscreen: the title screen's settings and the pause menu show the same values */
+{ const setS = (v) => { settings.sens = Math.min(2.5, Math.max(0.25, +v || 1)); game.lookK = settings.sens; for (const id of ['m-sens', 'p-sens']) $(id).value = settings.sens; }, seg = (id, on) => $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === !!on));
+  setS(settings.sens); for (const id of ['m-sens', 'p-sens']) $(id).addEventListener('input', (e) => { setS(e.target.value); save(); });
+  const setI = (on) => { settings.inv = on ? 1 : 0; game.lookY = on ? -1 : 1; for (const id of ['m-inv', 'p-inv']) seg(id, on); }; setI(settings.inv === 1); for (const id of ['m-inv', 'p-inv']) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setI(b.dataset.v === '1'); save(); });
+  const showW = () => { for (const id of ['m-win', 'p-win']) seg(id, !!document.fullscreenElement); }; document.addEventListener('fullscreenchange', showW); showW();
+  for (const id of ['m-win', 'p-win']) { if (!document.fullscreenEnabled) { const r = $(id).closest('.mn-row') || $(id); r.style.display = 'none'; } $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; try { const p = b.dataset.v === '1' ? document.documentElement.requestFullscreen() : document.fullscreenElement && document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (x) { /* not allowed here */ } }); } }
 
 // pause / end buttons
 $('p-resume').addEventListener('click', () => { game.setPaused(false); game.requestLock(); });

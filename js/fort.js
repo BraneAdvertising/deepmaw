@@ -180,6 +180,11 @@ export class Fort extends MilSys {
     if (type === 'hangar9') this.h9 = s;
     this.st.push(s); return s;
   }
+  /** HANGAR 9 stands between the chase camera and the hero (or the camera is in it): the whole hall is left out of the picture, as the hospital does with its walls. The camera used to stand in its dark inside and showed nothing. Never in a cut-scene */
+  between() {
+    const g = this.g, P = g.player, H = this.h9, c = g.camera.position; if (!P || (g.cine && g.cine.active)) return false; const cs = Math.cos(H.yaw), sn = Math.sin(H.yaw), hw = H.M.W / 2 + 1, hd = H.M.D / 2 + 2, x0 = c.x - H.x, z0 = c.z - H.z, y0 = c.y - H.y, ex = P.x - H.x - x0, ez = P.z - H.z - z0, ey = P.y + 1.25 * P.R - H.y - y0;
+    for (let i = 0; i <= 8; i++) { const t = i * 0.1, x = x0 + ex * t, z = z0 + ez * t; if (y0 + ey * t < H.M.H + 1 && Math.abs(x * cs - z * sn) < hw && Math.abs(x * sn + z * cs) < hd) return true; } return false;
+  }
   /** soldiers: two at the gate, three by the barracks, a patrol along the runway */
   garrison() {
     for (const u of [-11, 11]) { const p = this.W(u, HALF - 2); const t = this.spawnTrooper(p.x, p.z, this.yawF, { st: 'guard' }); if (t) t.holdPost = true; }
@@ -243,6 +248,7 @@ export class Fort extends MilSys {
         if (s.M.lamp) s.M.lamp.visible = (this.t * 1.3) % 1 < 0.5;
       } else if (s.fall > 0 && s.fall < 1) { s.fall = Math.min(1, s.fall + dt * 0.7); const f = ease(s.fall); s.root.scale.y = 1 - 0.72 * f; s.root.rotation.z = s.tilt * f; if (s.M.turn) s.M.turn.rotation.x = 0.9 * f; }
     }
+    if (this.h9) this.h9.root.visible = !this.between();
     if (this.h9 && this.h9.M.lamps) for (const l of this.h9.M.lamps) l.visible = (this.t * 1.1) % 1 < 0.55;
     for (let i = this.burning.length - 1; i >= 0; i--) { const b = this.burning[i]; b.t -= dt; b.k -= dt; if (b.k <= 0) { b.k = 0.25; const s = b.s, a = Math.random() * Math.PI * 2, rr = Math.random() * s.r * 0.8; g.fx.fire(s.x + Math.sin(a) * rr, s.y + s.h * 0.25, s.z + Math.cos(a) * rr, 1.2 + s.r * 0.12, 2); if (Math.random() < 0.4 && g.fx.smokeCol) g.fx.smokeCol(s.x, s.y + s.h * 0.5, s.z, 2 + s.r * 0.2, 1); } if (b.t <= 0) this.burning.splice(i, 1); }
     /* the fence: segments you walk through fall over */

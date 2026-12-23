@@ -347,7 +347,7 @@ export class Cordon extends MilSys {
     const P = g.player, Cc = (g.city && g.city.center) || { x: 0, z: 0 }; const sx = P.x, sz = P.z; let dx = Cc.x - sx, dz = Cc.z - sz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     /* the cordon: a ring around the stretch of shore where the beast came ashore; you start inside it, near the water */
     this.RC = 235; this.cx = sx + dx * 175; this.cz = sz + dz * 175; this.out = false; this.blocks = []; this.brokenN = 0;
-    this.buildRoadblocks(); this.ring(); this.patrols();
+    this.buildRoadblocks(); this.ring(); this.patrols(); { const R0 = g.player ? g.player.R : 3; this.need = Math.max(3, Math.min(this.blocks.length - 1, 6, 3 + Math.ceil((R0 - 3.1) / 0.3))); }   /* a hero that comes in bigger than the 7 m of a normal player has more of the ring to smash: three roadblocks, up to six (it was through in 74 s) */
     this.say('COMMAND: The quarantine line is closed. Nothing gets out.');
     this.warm((tmp) => { const G = roadblockGeo(); tmp.add(mmesh(G.wallA[0].geo)); const sm = signMat(); if (sm) tmp.add(new THREE.Mesh(G.signFace, sm)); if (this.ringMesh) tmp.add(new THREE.Mesh(this.ringMesh.geometry, this.ringMesh.material)); });
   }

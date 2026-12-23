@@ -188,7 +188,7 @@ export class HUD {
       if (ready && !s.was && s.seen) { s.popT = this.clock; if (id === 'roar' && L > 0 && !P.human) { if (P.palKey === 'ferrox' && this.game && this.game.audio) this.game.audio.play('botready', null, null, 1); this.toast('ATOMIC BREATH READY', this.game && this.game.touchMode ? 'Tap ☢ to charge it' : 'Press Q to charge it', 'ability'); this.flashSlot('roar'); } } s.was = ready; s.seen = true;   // back off cooldown: a pop you can feel in the corner of your eye
       cls(s.el, 'slot' + (L === 0 ? ' locked' : '') + (szg ? ' szgate' : '') + (ready ? ' ready' : '') + (act ? ' active' : '') + (this.clock - (s.popT === undefined ? -9 : s.popT) < 0.5 ? ' pop' : '') + (s.el.classList.contains('flash') ? ' flash' : ''));
     }
-    const hint = $('h-hint'), ho = this.hintT < 28 ? (this.hintT > 24 ? ((28 - this.hintT) / 4).toFixed(2) : '1') : '0'; sv(hint, 'opacity', ho);
+    const hint = $('h-hint'), ho = this.hintT < 28 && !(g.story && g.story.ch.n > 2) /* the story teaches the keys in its first two chapters, not in all 13 */ ? (this.hintT > 24 ? ((28 - this.hintT) / 4).toFixed(2) : '1') : '0'; sv(hint, 'opacity', ho);
     if (this.mapAcc > 0.12) { this.mapAcc = 0; this.drawMap(g); }
   }
   survTick(g, P) {   /* SURVIVAL HUD: stamina, the clock, and what each monster is doing about you */
