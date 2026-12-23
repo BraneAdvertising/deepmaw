@@ -67,6 +67,11 @@ The owner wants the game polished toward a commercial PC release (Steam or simil
 - **desktop** (h33/desktop, worktree r33-desktop, ports 9270-9279): the standalone desktop app and everything that ties the game to claude.ai. Owns a new folder desktop/, js/net.js, js/channel*.js, new platform files.
 No paid services, no accounts, no publishing by any lane. Never put the owner's name or the project's name into requests to outside services.
 
+## More cloud lanes
+- **play** (h33/play): plays the whole game, keeps docs/PLAYTEST.md, small isolated bug fixes only.
+- **late** (h33/late): stages 1 to 5 after the city (isles, world, solar system, cosmos). Owns js/tiers/*. NOT js/story*.js or js/endings.js (carry), NOT js/world.js and the shared sea shader (shore): list what you need there.
+- **city** (h33/city): the city at eye level: people, vehicles, street furniture, trees and plants, building variety and detail, rubble and dust. Owns js/city.js, js/entities.js, js/traffic*.js, js/reactions.js and the files that build people, cars, trees and props. NOT js/surfaces.js (lead), NOT light, post effects or presets (ultra). The ultra lane leaves street life and vegetation to this lane.
+
 ## Reporting (cloud sessions)
 - Push after every commit: the machine is thrown away when the session ends, and the lead only sees what is on GitHub.
 - When you finish, or when you are blocked, send ONE short message to the lead session `session_011f7t7QEo9LhESXWacVTVGU` with the send_message tool of claude-code-remote (if you have it), and leave the same report as the last entry of docs/AI_LOG.md on your branch. Put before/after picture sheets (small JPEGs, at most 400 KB each) in docs/art/r33/ on your branch.
