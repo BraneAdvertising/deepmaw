@@ -15,6 +15,7 @@ import { primeMonsterGen, buildMonster, animateMonster } from './monsterModel.js
 import { attachKaijuModel } from './kaijuModel.js';   /* KAIJU: the prototype is the GLB's Proto Mk-I form */
 import { PITCH } from './city.js';
 import { PLAT, SEA } from './world.js';
+import { weatherCue } from './weather.js';
 import { fmtDist } from './units.js';   /* the Units setting */
 
 const Y0 = PLAT + 0.2, HALF = 116, PROTO_SEED = 1957;
@@ -225,7 +226,7 @@ export class Fort extends MilSys {
     this.stepProto();
     /* every structure down and the hero grown: Hangar 9 opens (the reveal), then the last goal: get to the sea with the machine behind you */
     if (!this.revealed && !g.ended && !(g.cine && g.cine.active) && this.story && this.story.ch.goals.every((gl) => gl.id === 'sea' || gl.optional || this.story.goalState(gl).ok)) {
-      this.revealed = true; { const vo = this.story.vo; if (vo && vo.speak) vo.speak('Fort Calder is destroyed. Hangar 9 is open.'); } let p = null; try { p = this.reveal(); } catch (e) { console.error('reveal', e); } const go = () => { try { this.startRetreat(); } catch (e) { console.error('retreat', e); } }; if (p && p.then) p.then(go, go); else go();
+      this.revealed = true; weatherCue('reveal'); { const vo = this.story.vo; if (vo && vo.speak) vo.speak('Fort Calder is destroyed. Hangar 9 is open.'); } let p = null; try { p = this.reveal(); } catch (e) { console.error('reveal', e); } const go = () => { try { this.startRetreat(); } catch (e) { console.error('retreat', e); } }; if (p && p.then) p.then(go, go); else go();
     }
     if (this.retreat) { try { this.tickRetreat(dt); } catch (e) { console.error('retreat', e); } }
     /* structures: hits from carves (capped per frame), shoving, being eaten, being knocked over */

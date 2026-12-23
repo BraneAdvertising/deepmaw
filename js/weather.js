@@ -22,23 +22,34 @@ const h1 = (s, i, k = 0) => { let h = Math.imul((s | 0) ^ 0x5bd1e995, 0x27d4eb2d
 /* ------------------------------------------------------------------ what the weather is, when ------------------------------------------------------------------ */
 export const WEATHERS = [['clear', 'Clear'], ['rain', 'Rain'], ['storm', 'Storm'], ['mist', 'Mist'], ['changing', 'Changing']];
 /*              rain  dark  fog   wind  storm */
-const ST = { clear: [0, 0, 0, 0.12, 0], rain: [0.6, 0.62, 0.12, 0.35, 0], storm: [1, 1, 0.1, 0.85, 1], mist: [0, 0.45, 1, 0.1, 0] }, NAMES = ['clear', 'rain', 'storm', 'mist'];
+const ST = { clear: [0, 0, 0, 0.12, 0], rain: [0.6, 0.62, 0.12, 0.35, 0], storm: [1, 1, 0.1, 0.85, 1], mist: [0, 0.28, 1, 0.1, 0] }, NAMES = ['clear', 'rain', 'storm', 'mist'];
 export const SEG = 90 /* s: how long 'changing' stays with one kind */, TURN = 24 /* s: how long one takes to become the next */, SLOT = 7 /* s: at most one lightning in each */;
-/** the kind of weather a match has, or null (a clear match, an online match, the title screen, a story chapter) */
-export function weatherOf(cfg) { const w = cfg && cfg.weather; return w && w !== 'clear' && (ST[w] || w === 'changing') && !cfg.net && !cfg.attract && !cfg.story ? w : null; }
+/** the kind of weather a match has, or null (a clear match, an online match, the title screen). A story chapter brings its own (js/story.js: cfg.weather, and cfg.wx: how it goes, see wxStory) */
+export function weatherOf(cfg) { const w = cfg && cfg.weather; return w && w !== 'clear' && (ST[w] || w === 'changing') && !cfg.net && !cfg.attract ? w : null; }
+/* ---- a chapter's weather: cfg.wx is a list of states in the order they come. Each says what is different from the plain kind (cfg.weather): rain, dark, fog, wind, storm 0..1, and
+     at: 90      it begins at this second of the chapter        on: 'reveal'  or when the story calls it (weatherCue)        turn: 40  and takes this many seconds to become it
+     every: 3    lightning only in every third slot of 7 s      far: 1        only far off: a glow behind the houses, no bolt over the street      sea: 1.4  how high the swell goes
+   A pure function of the chapter's clock and of the seconds at which its cues were called (cues: { name: second }). */
+const WXF = ['rain', 'dark', 'fog', 'wind', 'storm'];
+export function wxStory(kind, list, t, cues, out = {}) {
+  const base = ST[kind] || ST.clear; for (let i = 0; i < 5; i++) out[WXF[i]] = base[i]; out.sea = 1; out.every = 1; out.far = 0;
+  for (let n = 0; n < list.length; n++) { const s = list[n], t0 = s.on ? (cues && cues[s.on] !== undefined ? cues[s.on] : Infinity) : s.at || 0; if (t < t0) continue; const k = n ? sm(0, s.turn || TURN, t - t0) : 1;
+    for (let i = 0; i < 5; i++) { const f = WXF[i]; if (s[f] !== undefined) out[f] = lerp(out[f], s[f], k); } if (s.sea !== undefined) out.sea = lerp(out.sea, s.sea, k); if (k > 0.5) { if (s.every) out.every = s.every; if (s.far !== undefined) out.far = s.far; } }
+  return out;
+}
 const _ord = [0, 0, 0, 0];
 function block(seed, b) { for (let i = 0; i < 4; i++) _ord[i] = i; for (let i = 3; i > 0; i--) { const j = Math.floor(h1(seed, b * 4 + i, 5) * (i + 1)), t = _ord[i]; _ord[i] = _ord[j]; _ord[j] = t; } }
 /** the i-th kind of a changing match: every four in a row hold all four kinds, never the same twice running */
 export function kindAt(seed, i) { if (i < 0) i = 0; const b = i >> 2; let last = -1; if (b > 0) { block(seed, b - 1); last = _ord[3]; if (b > 1) { /* the block before may itself have been turned round: only its first two places change, its last stays */ } } block(seed, b); if (_ord[0] === last) { const t = _ord[0]; _ord[0] = _ord[1]; _ord[1] = t; } return NAMES[_ord[i & 3]]; }
 /** the weather at second t of a match: out = { rain, dark, fog, wind, storm } */
-export function wxAt(seed, mode, t, out = {}) {
+export function wxAt(seed, mode, t, out = {}, list = null, cues = null) {
   let a, b, k = 1; if (mode === 'changing') { const i = Math.floor(Math.max(0, t) / SEG); b = ST[kindAt(seed, i)]; a = i ? ST[kindAt(seed, i - 1)] : b; k = sm(0, TURN, t - i * SEG); } else a = b = ST[mode] || ST.clear;
-  out.rain = lerp(a[0], b[0], k); out.dark = lerp(a[1], b[1], k); out.fog = lerp(a[2], b[2], k); out.wind = lerp(a[3], b[3], k); out.storm = lerp(a[4], b[4], k);
+  if (list) wxStory(mode, list, t, cues, out); else { out.rain = lerp(a[0], b[0], k); out.dark = lerp(a[1], b[1], k); out.fog = lerp(a[2], b[2], k); out.wind = lerp(a[3], b[3], k); out.storm = lerp(a[4], b[4], k); }
   if (out.rain > 0) { const g = Math.sin(t * 0.13 + h1(seed, 1) * 6) * 0.6 + Math.sin(t * 0.31 + h1(seed, 2) * 6) * 0.4; out.rain = clamp(out.rain * (1 + 0.14 * g), 0, 1); }   /* it comes in showers */
   out.wind *= 1 + 0.25 * Math.sin(t * 0.47 + h1(seed, 3) * 6) + 0.15 * Math.sin(t * 1.13 + 2); return out;
 }
 /** second of the match at which lightning strikes in slot n, or -1 */
-export function strikeAt(seed, mode, n) { if (h1(seed, n, 11) > 0.86) return -1; const t = n * SLOT + 0.4 + 4.6 * h1(seed, n, 12); return wxAt(seed, mode, t, _s).storm > 0.6 ? t : -1; }
+export function strikeAt(seed, mode, n, list = null, cues = null) { if (h1(seed, n, 11) > 0.86) return -1; const t = n * SLOT + 0.4 + 4.6 * h1(seed, n, 12); wxAt(seed, mode, t, _s, list, cues); return _s.storm > 0.6 && !(list && n % _s.every) ? t : -1; }
 const _s = {};
 /** brightness of a flash, s seconds after the strike */
 export function flashAt(s, soft) { if (s < 0 || s > 1.4) return 0; if (soft) return 0.3 * sm(0, 0.35, s) * (1 - sm(0.45, 1.4, s)); return s < 0.17 ? sm(0, 0.03, s) * (1 - 0.85 * sm(0.05, 0.16, s)) : 0.15 + (0.7 * sm(0.17, 0.21, s) - 0.85 * sm(0.24, 0.8, s)); }
@@ -112,7 +123,7 @@ const BOLT_V = `precision highp float; uniform mat4 viewMatrix, projectionMatrix
 void main() { vec3 p = mix( aA, aB, position.y ), s = normalize( cross( aB - aA, p - cameraPosition ) ); p += s * position.x * 2.0 * aW.x; vQ = vec3( position.x * 2.0, aW.y, aW.z ); gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 ); }`;
 const BOLT_F = `precision highp float; in vec3 vQ; uniform float uI; out vec4 o; void main() { float x = 1.0 - abs( vQ.x ); o = vec4( vQ.z > 0.5 ? vec3( 0.36, 0.44, 0.95 ) * x * x * 0.5 : vec3( 7.0, 7.4, 9.0 ) * smoothstep( 0.0, 0.5, x ), 1.0 ) * uI * vQ.y; }`;
 
-const N_RAIN = LO ? 700 : 9000, N_SHEET = LO ? 0 : 20, N_SPL = LO ? 0 : 700, MAP = 64, BOLT_N = 400;
+const N_RAIN = LO ? 700 : 9000, N_SHEET = LO ? 0 : 20, N_SPL = LO ? 0 : 700, MAP = 64, BOLT_N = 640;
 function quad(n) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; return g; }
 const V3 = () => ({ value: new THREE.Vector3() }), V4 = (a = 0, b = 0, c = 0, d = 0) => ({ value: new THREE.Vector4(a, b, c, d) }), F1 = (v = 0) => ({ value: v });
 
@@ -120,8 +131,8 @@ const V3 = () => ({ value: new THREE.Vector3() }), V4 = (a = 0, b = 0, c = 0, d 
 class Weather {
   constructor(g, mode) {
     this.g = g; this.mode = mode; this.seed = (g.cfg.seed | 0) || 1; this.now = {}; this.keeps = null; this.world = null; this.fade = 1; this.cover = 0; this.under = false; this.arm = 0; this.fall = 0; this.drift = new THREE.Vector3(); this.strike = -1; this.boltT = -9; this.boltP = new THREE.Vector3(); this.boltK = 1; this.queue = []; for (let i = 0; i < 6; i++) this.queue.push({ t: -1, near: 0 });
-    this.strikes = 0; this.bakes = 0; this.bakeD = 0; this.bakeT = 0; this.pm = null; this.baked = false; const a = h1(this.seed, 9) * Math.PI * 2; this.wx = Math.cos(a); this.wz = Math.sin(a);
-    const w = wxAt(this.seed, mode, 0, this.now); this.wet = w.rain > 0.05 ? 1 : 0; this.dirK = new THREE.Vector3(0, -1, 0);
+    this.strikes = 0; this.bakes = 0; this.bakeD = 0; this.skyD = 0; this.bakeT = 0; this.pm = null; this.baked = false; const a = h1(this.seed, 9) * Math.PI * 2; this.wx = Math.cos(a); this.wz = Math.sin(a);
+    this.list = g.cfg.story && Array.isArray(g.cfg.wx) ? g.cfg.wx : null; this.cues = {}; this.look = { band: new THREE.Color(0, 0, 0), bank: new THREE.Vector4(), amb: [1, 1, 1], ambK: 1, glow: 1 }; const w = wxAt(this.seed, mode, 0, this.now, this.list, this.cues); this.wet = w.rain > 0.05 ? 1 : 0; this.dirK = new THREE.Vector3(0, -1, 0);
     /* the height map */
     this.map = new Float32Array(MAP * MAP * 2).fill(-1e6); this.nxt = new Float32Array(MAP * MAP * 2); this.tex = new THREE.DataTexture(this.map, MAP, MAP, THREE.RGFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
     this.mc = { x: 0, z: 0, nx: 0, nz: 0, row: -1, bi: 0, v: -1, cnt: 0, city: null, list: [], ready: false };
@@ -145,12 +156,12 @@ class Weather {
     const g = this.g, m = this.mc, C = g.city, c = g.camera.position, u = UNIT.u; if (!C || g.tier || !C.nearBuildings || C.isTierCity || !g.ents) { this.S.uRc.value.z = 0; m.ready = false; return; }
     const cx = Math.floor(c.x / CELL), cz = Math.floor(c.z / CELL);
     if (m.row < 0) {
-      if (m.ready && m.city === C && Math.max(Math.abs(cx - m.x), Math.abs(cz - m.z)) < 5 && m.v === (C.meshV | 0)) return; m.nx = cx; m.nz = cz; m.nv = C.meshV | 0; m.row = 0; m.bi = 0; m.list.length = 0;
+      if (m.ready && m.city === C && Math.max(Math.abs(cx - m.x), Math.abs(cz - m.z)) < 5 && m.v === (C.meshV | 0) && m.hosp === !!(g.story && g.story.hosp)) return; m.nx = cx; m.nz = cz; m.nv = C.meshV | 0; m.row = 0; m.bi = 0; m.list.length = 0;
     }
     for (let n = all ? 1e9 : 6; n > 0; n--) {
       const N = this.nxt; if (m.row < MAP) { const iz = m.nz - MAP / 2 + m.row, q = ((iz & (MAP - 1)) * MAP); for (let i = 0; i < MAP; i++) { const ix = m.nx - MAP / 2 + i, k = (q + (ix & (MAP - 1))) * 2; N[k] = -1e6; N[k + 1] = g.ents.groundY((ix + 0.5) * CELL, (iz + 0.5) * CELL); } m.row++; if (m.row === MAP) C.nearBuildings(m.nx * CELL, m.nz * CELL, MAP * CELL * 0.5, m.list); continue; }
       if (m.bi < m.list.length) { this.stamp(m.list[m.bi++], N, m); continue; }
-      this.map.set(N); this.tex.needsUpdate = true; m.x = m.nx; m.z = m.nz; m.v = m.nv; m.city = C; m.ready = true; m.row = -1; m.list.length = 0; this.S.uRc.value.set((m.x + 0.5) * CELL, (m.z + 0.5) * CELL, (MAP / 2 - 1) * CELL, CELL); break;
+      { const h = g.story && g.story.hosp; m.hosp = !!h; if (h && h.inWing) this.wing(h, N, m); } this.map.set(N); this.tex.needsUpdate = true; m.x = m.nx; m.z = m.nz; m.v = m.nv; m.city = C; m.ready = true; m.row = -1; m.list.length = 0; this.S.uRc.value.set((m.x + 0.5) * CELL, (m.z + 0.5) * CELL, (MAP / 2 - 1) * CELL, CELL); break;
     }
   }
   /** a house in the height map: the highest cell that still stands in every column (a hole in the roof lets the rain in) */
@@ -159,6 +170,8 @@ class Weather {
     for (let j = 0; j < b.nz; j++) { const iz = Math.floor((b.z0 + (j + 0.5) * CELL) / CELL); if (iz < z0 || iz >= z0 + MAP) continue;
       for (let i = 0; i < b.nx; i++) { const ix = Math.floor((b.x0 + (i + 0.5) * CELL) / CELL); if (ix < x0 || ix >= x0 + MAP) continue; let y = b.ny - 1; while (y >= 0 && !b.has(i, y, j)) y--; if (y < 0) continue; const k = ((iz & (MAP - 1)) * MAP + (ix & (MAP - 1))) * 2, h = b.baseY + (y + 1) * FH + ROOFT + (b.pitched && y === b.ny - 1 ? 0.5 * (b.ridgeH || 0) : 0); if (h > N[k]) N[k] = h; } }
   }
+  /** St. Mercy (js/story_hospital.js) is not one of the city's houses: its wing keeps the rain out all the same, also while its roof is lifted off the picture */
+  wing(h, N, m) { const x0 = m.nx - MAP / 2, z0 = m.nz - MAP / 2, y = h.y0 + (h.wingH || 9.9); for (let r = 0; r < MAP; r++) for (let c = 0; c < MAP; c++) { const ix = x0 + c, iz = z0 + r; if (!h.inWing((ix + 0.5) * CELL, (iz + 0.5) * CELL, 0.4)) continue; const k = ((iz & (MAP - 1)) * MAP + (ix & (MAP - 1))) * 2; if (y > N[k]) N[k] = y; } }
   /** is there a roof over this place? */
   roofed(x, y, z) { const m = this.mc; if (!m.ready) return false; const ix = Math.floor(x / CELL), iz = Math.floor(z / CELL); if (Math.abs(ix - m.x) > MAP / 2 - 2 || Math.abs(iz - m.z) > MAP / 2 - 2) return false; return this.map[((iz & (MAP - 1)) * MAP + (ix & (MAP - 1))) * 2] > y; }
 
@@ -170,59 +183,67 @@ class Weather {
     if (g.scene.fog) add('fog', g.scene.fog, 'color'); add('env', g.scene, 'environmentIntensity');
     if (!g.tier) { const L = (this.land = {}), p = g.ents && g.ents.propMat; if (w.terrainMat) { L.tc = new Keep(w.terrainMat, 'color'); L.tr = new Keep(w.terrainMat, 'roughness'); } if (p) { L.pc = new Keep(p, 'color'); L.pr = new Keep(p, 'roughness'); } }   /* the home island: it stays as wet as it is when it becomes an island of the bigger sea */
   }
-  give() { const K = this.keeps, w = this.world; if (K) for (const k in K) K[k].back(); if (w) { w.airK = undefined; w.airH = undefined; } this.keeps = null; this.world = null; }
+  give() { const K = this.keeps, w = this.world; if (K) for (const k in K) K[k].back(); if (w) { w.airK = undefined; w.airH = undefined; w.airWx = undefined; if (this.seaOn) w.ampK = undefined; this.seaOn = false; if (w.waterMat && w.waterMat.uniforms.uGale) w.waterMat.uniforms.uGale.value = 0; } this.keeps = null; this.world = null; }
   paint(fl) {
-    const K = this.keeps, d = WX.dark, f = WX.fog, wet = WX.wet, w = this.world, set = w.moodKey === 'sunset', night = w.moodKey === 'night', ds = Math.max(d, 0.6 * f);
-    const g1 = 1 - (night ? 0.45 : 0.72) * d, gh = 1 - (set ? 0.55 : night ? 0.25 : 0.62) * d, F = fl * (night ? 0.5 : 0.75), cg = night ? 0.075 * f + 0.02 * WX.rain : 0 /* the city's own light in the wet air */, dh = (set ? 0.84 : 0.93) * ds, hr = set ? 1.0 : 0.99, hb = set ? 1.02 : 1.01;
+    const K = this.keeps, f = WX.fog, d = this.skyD = WX.dark, wet = WX.wet, w = this.world, set = w.moodKey === 'sunset', night = w.moodKey === 'night', ds = Math.max(d, 0.75 * f), eve = set ? sm(0.15, 0.7, d) : 0 /* an evening under clouds is cold: slate, not rose */;
+    const g1 = 1 - (set ? 0.62 : night ? 0.45 : 0.72) * d, gh = 1 - (set ? 0.86 : night ? 0.25 : 0.62) * d, F = fl * (night ? 0.5 : 0.75), cg = night ? 0.075 * f + 0.02 * WX.rain : 0 /* the city's own light in the wet air */, dh = set ? lerp(0.88 * ds, 1, eve) : 0.93 * ds, hr = set ? lerp(1, 0.78, eve) : 0.99, hb = set ? lerp(1.02, 1.32, eve) : 1.01;
     if (K.uTop) {
-      K.uTop.tint(0.92 * ds, g1 * (1 + 0.5 * f), 0.97, 1, 1.04, F * 0.5, F * 0.58, F * 0.85); K.uHor.tint(dh, gh, hr, 1, hb, F * 0.32 + cg, F * 0.37 + cg, F * 0.52 + 1.15 * cg); K.uGround.tint(dh, gh, 1, 1, 1);
-      K.uSunCol.tint(0, (1 - 0.985 * sm(0, 0.8, d)) * (1 - 0.75 * f), 1, 1, 1); K.uCloudCol.tint(0.8 * ds, 1 - (night ? 0.35 : 0.7) * d, set ? 0.92 : 0.98, 1, set ? 1.14 : 1.03, F * 0.9, F * 1.0, F * 1.35); K.uFogCol.tint(dh, gh, hr, 1, hb, F * 0.3 + cg, F * 0.34 + cg, F * 0.45 + cg);
+      K.uTop.tint(lerp(0.92 * ds, 0.9, eve), g1 * (1 + 0.5 * f), lerp(0.97, 0.84, eve), 1, lerp(1.04, 1.24, eve), F * 0.5, F * 0.58, F * 0.85); K.uHor.tint(dh, gh, hr, 1, hb, F * 0.32 + cg, F * 0.37 + cg, F * 0.52 + 1.15 * cg); K.uGround.tint(dh, gh, 1, 1, 1);
+      K.uSunCol.tint(0, (1 - 0.985 * sm(0, 0.8, d)) * (1 - 0.75 * f), 1, 1, 1); K.uCloudCol.tint(lerp(0.8 * ds, 1, eve), 1 - (set ? 0.86 : night ? 0.35 : 0.7) * d, set ? lerp(0.92, 0.82, eve) : 0.98, 1, set ? lerp(1.14, 1.26, eve) : 1.03, F * 0.9, F * 1.0, F * 1.35); K.uFogCol.tint(dh, gh, hr, 1, hb, F * 0.3 + cg, F * 0.34 + cg, F * 0.45 + cg);
       const s0 = K.uStars.read(); K.uStars.set(s0 * (1 - sm(0, 0.5, d)) * (1 - 0.8 * f)); const c0 = K.uCloud.read(); K.uCloud.set(lerp(c0, 1 + d, sm(0, 0.5, d)));   /* above 1: overcast (world.js) */ }
-    if (K.wuSkyTop) { K.wuSkyTop.tint(0.92 * ds, g1, 0.97, 1, 1.04, F * 0.4, F * 0.45, F * 0.65); K.wuSkyHor.tint(dh, gh, 1, 1, 1.03, F * 0.4, F * 0.45, F * 0.65); K.wuSunCol.tint(0, (1 - 0.97 * sm(0, 0.8, d)) * (1 - 0.7 * f), 1, 1, 1); K.wuFogCol.tint(dh, gh, hr, 1, hb, F * 0.3, F * 0.34, F * 0.45); K.wuDeep.tint(0.45 * ds, 1 - 0.45 * d, 0.9, 1, 1.05); K.wuShallow.tint(0.5 * ds, 1 - 0.5 * d, 0.9, 1, 1.05); }
+    if (K.wuSkyTop) { K.wuSkyTop.tint(0.92 * ds, g1, 0.97, 1, 1.04, F * 0.4, F * 0.45, F * 0.65); K.wuSkyHor.tint(dh, gh, lerp(1, 0.78, eve), 1, lerp(1.03, 1.32, eve), F * 0.4, F * 0.45, F * 0.65); K.wuSunCol.tint(0, (1 - 0.97 * sm(0, 0.8, d)) * (1 - 0.7 * f), 1, 1, 1); K.wuFogCol.tint(dh, gh, hr, 1, hb, F * 0.3, F * 0.34, F * 0.45); K.wuDeep.tint(0.45 * ds, 1 - 0.45 * d, 0.9, 1, 1.05); K.wuShallow.tint(0.5 * ds, 1 - 0.5 * d, 0.9, 1, 1.05); }
     if (K.fog) K.fog.tint(dh, gh, hr, 1, hb, F * 0.3 + cg, F * 0.34 + cg, F * 0.45 + cg);
-    if (K.env) { const e = K.env.read(); K.env.set(e * (1 - 0.45 * (d - this.bakeD)) * (1 + 0.6 * fl)); }
+    if (K.env) { const e = K.env.read(); K.env.set(e * (1 - 0.45 * (d - this.bakeD)) * (1 - 0.35 * eve) * (1 + 0.6 * fl)); }
     const I = this.land; if (I && I.tc) { I.tc.tint(0, 1 - 0.38 * wet, 1, 1, 1); I.tr.set(lerp(I.tr.read(), 0.62, wet)); } if (I && I.pc) { I.pc.tint(0, 1 - 0.2 * wet, 1, 1, 1); I.pr.set(lerp(I.pr.read(), 0.4, wet)); }
     /* the haze: a length in metres for the mist and one for the rain, on top of the air of a clear day */
-    const L = lookOf(w), r = (this.g.player ? this.g.player.R : 1) / UNIT.u, clear = (420 + 34 * r) * L.haze, inv = 1 / clear + f / (62 + 10 * r) + WX.rain / (900 + 34 * r); w.airK = inv * clear; w.airH = lerp(lerp(1, 2.2, WX.rain * (1 - f)), 0.42, f);   /* mist lies low; rain fills the air up to the clouds */
+    const L = lookOf(w), r = (this.g.player ? this.g.player.R : 1) / UNIT.u, clear = (420 + 34 * r) * L.haze, inv = 1 / clear + f / (34 + 8.5 * r) + WX.rain / (900 + 34 * r); w.airK = inv * clear; w.airH = lerp(lerp(1, 2.2, WX.rain * (1 - f)), 0.17, sm(0, 0.8, f));   /* mist lies low: thick in the street, thin over the roofs; rain fills the air up to the clouds */
+    const X = (w.airWx = this.look), A = L.amb, wm = Math.max(eve, f * 0.8); X.ambK = lerp(L.ambK, 0.55, wm); X.amb[0] = lerp(A[0], 0.72, wm); X.amb[1] = lerp(A[1], 0.86, wm); X.amb[2] = lerp(A[2], 1.0, wm);
+    X.glow = 1 - 0.9 * eve;   /* the sun is behind the clouds: no wide glow in the wet air, only the strip under them */
+    X.band.setRGB(0.92, 0.37, 0.13).multiplyScalar(set ? 0.8 * eve * (1 - 0.75 * f) * (1 - 0.45 * sm(0.75, 1, WX.dark)) : 0);
+    { const u = UNIT.u, c = u * (13 + 2.2 * r), t = this.g.elapsed; X.bank.set(0.85 * sm(0.05, 0.6, f), 1 / c, (this.wx * t * 0.35 * u) / c, (this.wz * t * 0.35 * u) / c); }
   }
   /** the mirror image of the sky (scene.environment) is taken again when the sky has changed enough; never in a flash, at most every 3 s */
   bake(now) {
-    const g = this.g, w = this.world; if (LO || !w || !w.envRT || !this.keeps || !this.keeps.uTop || w.mode === 'space' || this.lvl === 2) return; if (!now && (Math.abs(WX.dark - this.bakeD) < 0.2 && !(WX.dark < 0.02 && this.bakeD > 0) || WX.flash > 0 || this.bakeT > 0)) return; this.bakeT = 3;
-    try { const r = g.renderer; if (!this.pm) { this.pm = new THREE.PMREMGenerator(r); this.es = new THREE.Scene(); this.em = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), w.skyMat); this.es.add(this.em); } this.em.material = w.skyMat; const old = w.envRT, dt = w.skyMat.depthTest, prev = r.getRenderTarget(); w.skyMat.depthTest = false; const rt = this.pm.fromScene(this.es, 0, 1, 200); w.skyMat.depthTest = dt; r.setRenderTarget(prev); if (g.scene.environment === old.texture) g.scene.environment = rt.texture; w.envRT = rt; old.dispose(); this.bakeD = WX.dark; this.bakes++; } catch (e) { console.warn('weather env', e); this.bakeT = 1e9; }
+    const g = this.g, w = this.world; if (LO || !w || !w.envRT || !this.keeps || !this.keeps.uTop || w.mode === 'space' || this.lvl === 2) return; if (!now && (Math.abs(this.skyD - this.bakeD) < 0.2 && !(this.skyD < 0.02 && this.bakeD > 0) || WX.flash > 0 || this.bakeT > 0)) return; this.bakeT = 3;
+    try { const r = g.renderer; if (!this.pm) { this.pm = new THREE.PMREMGenerator(r); this.es = new THREE.Scene(); this.em = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), w.skyMat); this.es.add(this.em); } this.em.material = w.skyMat; const old = w.envRT, dt = w.skyMat.depthTest, prev = r.getRenderTarget(); w.skyMat.depthTest = false; const rt = this.pm.fromScene(this.es, 0, 1, 200); w.skyMat.depthTest = dt; r.setRenderTarget(prev); if (g.scene.environment === old.texture) g.scene.environment = rt.texture; w.envRT = rt; old.dispose(); this.bakeD = this.skyD; this.bakes++; } catch (e) { console.warn('weather env', e); this.bakeT = 1e9; }
   }
 
   /* -------------------------------------------------- lightning -------------------------------------------------- */
-  strikeNow(n, soft) {
+  strikeNow(n, soft, far = 0) {
     const g = this.g, P = g.player, u = UNIT.u, cam = g.camera, s = this.seed, Rm = Math.min(200, P.R / u); this.strikes++; this.strike = n; this.boltT = g.elapsed;
-    const e = cam.matrixWorld.elements, fw = Math.atan2(-e[8], -e[10]), seen = h1(s, n, 21) < 0.65, a = seen ? fw + (h1(s, n, 22) - 0.5) * 1.5 : h1(s, n, 23) * Math.PI * 2, d = Math.min(3300, lerp(260 + 8 * Rm, 3300, Math.pow(h1(s, n, 24), 1.5))), dd = Math.min(d * u, 0.8 * cam.far), k = dd / d;   /* d in metres; drawn no further than the camera sees, and that much smaller */
+    const e = cam.matrixWorld.elements, fw = Math.atan2(-e[8], -e[10]), seen = h1(s, n, 21) < 0.65, a = seen ? fw + (h1(s, n, 22) - 0.5) * 1.5 : h1(s, n, 23) * Math.PI * 2, d = Math.min(3300, lerp(far ? 1700 : 260 + 8 * Rm, 3300, Math.pow(h1(s, n, 24), 1.5))), dd = Math.min(d * u, 0.8 * cam.far), k = dd / d;   /* d in metres; drawn no further than the camera sees, and that much smaller */
     const x = cam.position.x + Math.sin(a) * dd, z = cam.position.z + Math.cos(a) * dd, y = Math.max(0, g.world.heightAt ? g.world.heightAt(x, z) : 0), H = (750 + 350 * h1(s, n, 25)) * k; this.boltP.set(x, y, z); this.boltK = lerp(1, 0.55, sm(300, 3300, d)) * (soft ? 0.6 : 1);
-    this.draw(n, x, y, z, H, 0.9 * k + 0.0011 * dd); WX.flashDir.set(x - P.x, y + 0.45 * H - P.y, z - P.z).normalize();
+    this.draw(n, x, y, z, H, 0.5 * k + 0.0006 * dd); WX.flashDir.set(x - P.x, y + 0.45 * H - P.y, z - P.z).normalize();
     const near = 1 - sm(200, 3300, d); for (const q of this.queue) if (q.t < 0) { q.t = g.elapsed + d / 340; q.near = near; break; }
     lightPulse(x, y + 0.2 * H, z, 0.9 * H, 0xb8c8ff, 1.2 * this.boltK, 0.35);
   }
-  /** the bolt: a crooked line from the clouds to the ground with forks that die out in the air */
+  /** the bolt: a broken line from the clouds to the ground, with forks that die out in the air. Halved again and again, each middle thrown aside by a share of what is left (so it is as jagged at the foot as at the top) */
   draw(n, x, y, z, H, w) {
-    const G = this.bolt.geometry, A = G.attributes.aA, B = G.attributes.aB, W = G.attributes.aW; let c = 0, q = 0; const s = this.seed, forks = [] /* drawn after the trunk: should there be too many, a fork is missing and not the way to the ground */, rnd = () => h1(s, n, 100 + q++), seg = (ax, ay, az, bx, by, bz, wd, br) => { for (let i = 0; i < 2 && c < BOLT_N; i++) { A.setXYZ(c, ax, ay, az); B.setXYZ(c, bx, by, bz); W.setXYZ(c, i ? wd * 6.5 : wd, i ? br * 0.62 : br, i); c++; } };
-    const path = (px, py, pz, dx, dy, dz, m, wd, br, fork) => { const L = Math.hypot(dx, dy, dz) / m; let ox = 0, oz = 0, ax = px, ay = py, az = pz; for (let i = 1; i <= m; i++) { const t = i / m; { const j = i % 5 === 0 ? 4.2 : 1.5; ox += (rnd() - 0.5) * L * j; oz += (rnd() - 0.5) * L * j; }   /* small kinks, and now and then a long step aside */ const pin = fork ? 1 : 1 - t ** 9, bx = px + dx * t + ox * pin, by = py + dy * t + (rnd() - 0.5) * L * 0.3 * pin, bz = pz + dz * t + oz * pin, k = fork ? 1 - t * 0.8 : 1; seg(ax, ay, az, bx, by, bz, wd * k, br * k);
-      if (!fork && i > 3 && i < m - 5 && rnd() < 0.34) { const a = rnd() * 6.283, l = H * (0.12 + 0.22 * rnd()); forks.push([bx, by, bz, Math.cos(a) * l * 0.8, -l, Math.sin(a) * l * 0.8, 9, wd * 0.62, br * 0.75, true]); } ax = bx; ay = by; az = bz; } };
-    const a = rnd() * 6.283; path(x + Math.cos(a) * H * 0.25, y + H, z + Math.sin(a) * H * 0.25, -Math.cos(a) * H * 0.25, -H, -Math.sin(a) * H * 0.25, 34, w, 1, false); for (const f of forks) path(...f); G.instanceCount = c; A.needsUpdate = B.needsUpdate = W.needsUpdate = true;
+    const G = this.bolt.geometry, A = G.attributes.aA, B = G.attributes.aB, W = G.attributes.aW, M = this.mid || (this.mid = new Float32Array(65 * 3)); let c = 0, q = 0; const s = this.seed, rnd = () => h1(s, n, 100 + q++), seg = (i, j, wd, br) => { for (let g = 0; g < 2 && c < BOLT_N; g++) { A.setXYZ(c, M[i], M[i + 1], M[i + 2]); B.setXYZ(c, M[j], M[j + 1], M[j + 2]); W.setXYZ(c, g ? wd * 7 : wd, g ? br * 0.4 : br, g); c++; } };
+    const line = (ax, ay, az, bx, by, bz, m, k) => { const e = m * 3; M[0] = ax; M[1] = ay; M[2] = az; M[e] = bx; M[e + 1] = by; M[e + 2] = bz; for (let st = m; st > 1; st >>= 1) for (let i = 0; i < m; i += st) { const p = i * 3, r = (i + st) * 3, o = (i + st / 2) * 3, L = Math.hypot(M[r] - M[p], M[r + 1] - M[p + 1], M[r + 2] - M[p + 2]) * k; const a = rnd() * 6.283, l = L * (0.45 + 0.75 * rnd()); M[o] = (M[p] + M[r]) / 2 + Math.cos(a) * l; M[o + 1] = (M[p + 1] + M[r + 1]) / 2 + (rnd() - 0.5) * L * 0.7; M[o + 2] = (M[p + 2] + M[r + 2]) / 2 + Math.sin(a) * l; } };
+    const a0 = rnd() * 6.283, forks = this.forks || (this.forks = new Float32Array(9 * 4)); let nf = 0; line(x + Math.cos(a0) * H * 0.22, y + H, z + Math.sin(a0) * H * 0.22, x, y, z, 64, 0.2);
+    for (let i = 0; i < 64; i++) { const v = 0.75 + 0.6 * rnd(); seg(i * 3, i * 3 + 3, w * v, 1); if (i > 5 && i < 60 && nf < 9 && rnd() < (i > 34 ? 0.3 : 0.14)) { const o = nf++ * 4; forks[o] = M[i * 3 + 3]; forks[o + 1] = M[i * 3 + 4]; forks[o + 2] = M[i * 3 + 5]; forks[o + 3] = 1 - i / 64; } }
+    for (let f = 0; f < nf; f++) { const o = f * 4, a = rnd() * 6.283, l = H * (0.07 + 0.3 * rnd() * (0.35 + forks[o + 3])), m = l > 0.16 * H ? 32 : 16, wd = w * (0.35 + 0.3 * rnd()), br = 0.45 + 0.35 * rnd(), out = 0.5 + 0.7 * rnd(); line(forks[o], forks[o + 1], forks[o + 2], forks[o] + Math.cos(a) * l * out, Math.max(y + 0.05 * H, forks[o + 1] - l), forks[o + 2] + Math.sin(a) * l * out, m, 0.2); for (let i = 0; i < m; i++) { const k = 1 - 0.85 * i / m; seg(i * 3, i * 3 + 3, wd * k, br * k); } }
+    G.instanceCount = c; A.needsUpdate = B.needsUpdate = W.needsUpdate = true;
   }
 
   /* -------------------------------------------------- every step -------------------------------------------------- */
   tick(dt, force) {
-    const g = this.g, w = g.world, P = g.player, cam = g.camera, u = UNIT.u; if (!w || !P) return; const t = g.elapsed, N = wxAt(this.seed, this.mode, t, this.now), space = w.mode === 'space', pre = g.scale && g.scale.pv && g.scale.pre && g.scale.pre.pack && g.scale.pre.pack.world && g.scale.pre.pack.world.mode === 'space';
+    const g = this.g, w = g.world, P = g.player, cam = g.camera, u = UNIT.u; if (!w || !P) return; const t = g.elapsed, N = wxAt(this.seed, this.mode, t, this.now, this.list, this.cues), space = w.mode === 'space', pre = g.scale && g.scale.pv && g.scale.pre && g.scale.pre.pack && g.scale.pre.pack.world && g.scale.pre.pack.world.mode === 'space';
     /* a hero kilometres tall stands above the weather; there is none in space, and it is over before the sky opens onto it */
     const want = space || pre ? 0 : 1 - sm(600, 4000, P.R / u); this.fade = force ? want : this.fade + (want - this.fade) * Math.min(1, dt * (pre ? 2.5 : 0.8)); if (space) this.fade = 0; const k = this.fade;
-    WX.on = true; WX.rain = N.rain * k; WX.dark = N.dark * k; WX.fog = N.fog * k; const wind = N.wind * k; WX.wind.set(this.wx * wind, this.wz * wind);
+    WX.on = true; WX.rain = N.rain * k; WX.dark = Math.min(1, N.dark * k * (this.list || w.moodKey !== 'sunset' ? 1 : 1 + 0.3 * N.rain)); WX.fog = N.fog * k; WX.noSun = Math.max(0.86 * WX.fog, w.moodKey === 'sunset' ? 0.93 * sm(0.15, 0.7, WX.dark) : 0); /* for the sun alone: none in thick mist, and a low one is gone sooner (its glint on a wet street would be white) */ const wind = N.wind * k; WX.wind.set(this.wx * wind, this.wz * wind);
     if (!space) this.wet = N.rain > 0.05 ? Math.min(1, this.wet + dt * N.rain / 22) : Math.max(0, this.wet - dt / (N.fog > 0.5 ? 260 : 130)); WX.wet = this.wet * k;
     /* lightning */
-    const soft = !!(g.hud && g.hud.feel && g.hud.feel.reduced); if (k > 0.5 && N.storm > 0.5) { const n = Math.floor(t / SLOT); if (n !== this.strike) { const s = strikeAt(this.seed, this.mode, n); if (s >= 0 && t >= s && t < s + 0.4) this.strikeNow(n, soft); } }
-    const since = t - this.boltT, fl = since >= 0 ? flashAt(since, soft) * this.boltK * k : 0; WX.flash = fl; WXU.value.set(WX.rain, WX.wet, WX.dark, fl);
+    const soft = !!(g.hud && g.hud.feel && g.hud.feel.reduced); if (k > 0.5 && N.storm > 0.5) { const n = Math.floor(t / SLOT); if (n !== this.strike) { const s = strikeAt(this.seed, this.mode, n, this.list, this.cues); if (s >= 0 && t >= s && t < s + 0.4) { if (g.cine && g.cine.active) this.strike = n; /* never over a scene's captions, nor on top of a blast in it */ else this.strikeNow(n, soft, N.far); } } }
+    const since = t - this.boltT, fl = since >= 0 ? flashAt(since, soft) * this.boltK * k : 0; WX.flash = fl; WXU.value.set(WX.rain, WX.wet, Math.max(WX.dark, 0.5 * WX.fog), fl);
     for (const q of this.queue) if (q.t >= 0 && t >= q.t) { q.t = -1; if (k > 0.3 && g.audio && g.audio.thunder) g.audio.thunder(q.near, this.cover, P.R); }
     SURF.rain.value = WX.wet;
     WIND.w.value.y = this.wx; WIND.w.value.z = this.wz; WIND.w.value.w = 1 + 1.5 * wind; WIND.w.value.x += dt * 0.8 * wind;
+    /* a heavy sea: the swell is higher (never so high that it would run over the quay, 4 m) and breaks */
+    if (this.list && w.waterMat && w.waterMat.uniforms.uGale) { const G = clamp((N.sea - 1) * 0.6, 0, 1) * k, on = N.sea !== 1 && !space && !pre; if (on) { w.ampK = 1 + (Math.min(N.sea, Math.max(1, 5.6 * u / Math.max(0.01 * u, Math.min(w.wSq || 1, 3.72 * (w.uBase || 1))))) - 1) * k; this.seaOn = true; } else if (this.seaOn) { w.ampK = undefined; this.seaOn = false; } w.waterMat.uniforms.uGale.value = on ? G : 0; }
     /* sky, haze, ground */
-    const under = (this.under = cam.position.y < -0.01); this.take(); if (this.bakeT > 0) this.bakeT -= dt; if (!space && !pre) { if (!under) { this.paint(fl); this.bake(); } } else { w.airK = undefined; w.airH = undefined; }
+    const under = (this.under = cam.position.y < -0.01); this.take(); if (this.bakeT > 0) this.bakeT -= dt; if (!space && !pre) { if (!under) { this.paint(fl); this.bake(); } } else { w.airK = undefined; w.airH = undefined; w.airWx = undefined; this.skyD = 0; }
     /* the rain */
     this.fillMap(false); const m = this.mc, roof = P.R < 2.2 * u && this.roofed(P.x, P.y + 1.2 * P.R, P.z) && this.map[((Math.floor(P.z / CELL) & (MAP - 1)) * MAP + (Math.floor(P.x / CELL) & (MAP - 1))) * 2] > P.y + 1.9 * P.R; this.cover += ((roof ? 1 : 0) - this.cover) * Math.min(1, dt * 4); this.S.uIn.value = roof ? 1 : 0;
     const lv = this.lvl, wets = WX.rain > 0.02, on = (wets || WX.fog > 0.05 && lv < 2) && !under && !space; this.rain.visible = on; if (this.spl) this.spl.visible = on && wets && lv === 0 && m.ready && P.R < 30 * u; this.bolt.visible = !under && since >= 0 && since < 0.5 && k > 0.5 && !soft; this.uB.uI.value = this.bolt.visible ? Math.max(0.12, Math.min(1, fl * 1.5)) * (1 - sm(0.3, 0.5, since)) : 0;
@@ -257,15 +278,19 @@ const DEF = (m, on) => { if (!m) return; const has = !!(m.defines && m.defines.D
 export const weather = () => cur;
 /** the last match's weather ends: everything it changed goes back (Game.build, before anything else) */
 export function weatherOff(g) {
-  if (cur) { const c = cur; cur = null; try { c.dispose(); } catch (e) { console.error('weather', e); } if (g && g.city) { DEF(g.city.mat, false); DEF(g.city.groundMat, false); } }
-  WX.on = false; WX.rain = WX.wet = WX.dark = WX.fog = WX.flash = 0; WX.wind.set(0, 0); WX.flashDir.set(0, 1, 0); WXU.value.set(0, 0, 0, 0); SURF.rain.value = 0;
+  if (cur) { const c = cur; cur = null; try { c.dispose(); } catch (e) { console.error('weather', e); } if (g && g.city) { DEF(g.city.mat, false); DEF(g.city.groundMat, false); if (g.ents) DEF(g.ents.propMat, false); } }
+  WX.on = false; WX.noSun = 0; WX.rain = WX.wet = WX.dark = WX.fog = WX.flash = 0; WX.wind.set(0, 0); WX.flashDir.set(0, 1, 0); WXU.value.set(0, 0, 0, 0); SURF.rain.value = 0;
 }
 /** a match with weather: made before the warm-up, so every program it needs is compiled behind the loading screen */
 export function weatherSetup(g) {
-  const mode = weatherOf(g.cfg); if (!mode) return null; cur = new Weather(g, mode); if (g.city && !LO) { DEF(g.city.mat, true); DEF(g.city.groundMat, true); }
+  const mode = weatherOf(g.cfg); if (!mode) return null; cur = new Weather(g, mode); if (g.city && !LO) { DEF(g.city.mat, true); DEF(g.city.groundMat, true); if (g.ents) DEF(g.ents.propMat, true); /* wet leaves */ }
   cur.tick(0, true); cur.bake(true); return cur;
 }
 /** once a step, after the world's own update */
 export function weatherTick(g, dt) { if (cur) { try { cur.tick(dt); } catch (e) { if (!cur.err) { cur.err = 1; console.error('weather', e); } } } }
+/** the story calls the weather's next state (a chapter's cfg.wx entry with on: name) */
+export function weatherCue(name) { if (cur && cur.cues[name] === undefined) cur.cues[name] = cur.g.elapsed; }
+/** Game.render: the colour grade under clouds. The warm lights and rose shadows of a clear evening belong to its sun */
+export function weatherGrade(G1) { if (!cur || !cur.keeps || !cur.world) return; const d = cur.skyD || 0, k = Math.max(cur.world.moodKey === 'sunset' ? sm(0.15, 0.7, d) : 0.6 * d, 0.7 * WX.fog), a = G1.uSh.value, b = G1.uHi.value; a.x += (0.94 - a.x) * k; a.y += (1.0 - a.y) * k; a.z += (1.07 - a.z) * k; b.x += (0.99 - b.x) * k; b.y += (1.0 - b.y) * k; b.z += (1.015 - b.z) * k; if (WX.fog > 0) G1.uCon.value += (1.03 - G1.uCon.value) * WX.fog * 0.6; }
 /** 0..1: how hard it rains on something at x, y, z (its head) of size R: 0 under a roof, under water, in space */
 export function rainOn(x, y, z, R) { return !cur || WX.rain < 0.02 || y < 0 ? 0 : R < 4 * UNIT.u && cur.roofed(x, y, z) ? 0 : WX.rain; }
