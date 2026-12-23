@@ -44,16 +44,17 @@ void main(){
   float sd = vT.a*37.; vec3 q = d+sd, col = vec3(.5), em = vec3(0.); float al = 1., spec = 0., rough = 1., shade = 1., wrap = .0; vec3 air = vec3(0.); float airK = 0.;
   float rad = length(vec3(dFdx(vW)))/max(px,1e-6);   // world size of one unit of the direction vector: the body's radius
   if (ty==0 || ty==8 || ty==9 || ty==3){          // ---- solid ground
-    float f = fb(q*2.3), g = fb(q*7.1+3.), c1 = cr(q*.31), c2 = cr(q*.83+.37), c3 = cr(q*2.1+.11), fine = 1.-smoothstep(.02,.09,px);
+    bool nr = px < .06, md = px < .16; float f = md ? fb(q*2.3) : n4(q*2.3).r, g = nr ? fb2(q*7.1+3.) : .5, c1 = md ? cr(q*.31) : 0., c2 = md ? cr(q*.83+.37) : 0., c3 = nr ? cr(q*2.1+.11) : 0., fine = 1.-smoothstep(.02,.06,px);
     float h = f*.10 + g*.035;
-    if (ty==0){ float k = vT.g; h += (c1*.055 + c2*.028)*(.35+.65*(1.-k)) + c3*.011*fine; float m = smoothstep(.42,.6,f);
-      col = mix(vec3(.27,.255,.235), vec3(.085,.08,.074), m)*(.62+.8*g) ; col += vec3(.16,.155,.145)*smoothstep(.12,.5,c2)*.7; col = mix(col, col*vec3(1.2,.95,.75), smoothstep(.45,.7,fb2(q*1.3+7.))*.5); }
+    if (!md && ty!=3){ col = ty==0 ? vec3(.20,.19,.175)*(.6+.8*f) : ty==8 ? vec3(.43,.47,.50)*(.8+.4*f) : vec3(.30,.25,.21)*(.6+.8*f); }
+    else if (ty==0){ float k = vT.g; h += (c1*.055 + c2*.028)*(.35+.65*(1.-k)) + c3*.011*fine; float m = smoothstep(.42,.6,f);
+      col = mix(vec3(.27,.255,.235), vec3(.085,.08,.074), m)*(.62+.8*g) ; col += vec3(.16,.155,.145)*smoothstep(.12,.5,c2)*.7; col = mix(col, col*vec3(1.2,.95,.75), smoothstep(.45,.7,n4(q*1.3+7.).b)*.5); }
     else if (ty==8){ float cr1 = abs(n4(q*2.7+fb2(q*3.)*1.4).r-.5), cr2 = abs(n4(q*5.9+f*2.).g-.5); float ck = smoothstep(.045,.0,cr1)+.6*smoothstep(.05,.0,cr2);
       h = f*.05+c2*.012*fine-ck*.012; col = mix(vec3(.52,.56,.59), vec3(.33,.37,.40), smoothstep(.4,.62,f)); col = mix(col, srgb(.55,.38,.27), clamp(ck,0.,1.)*.62); spec = .25; }
     else if (ty==9){ h += c2*.03+c3*.01*fine; float pl = smoothstep(.56,.44,length(d-normalize(vec3(.62,.12,.77)))+.35*(f-.5)); col = mix(srgb(.68,.59,.51), srgb(.36,.28,.24), smoothstep(.42,.6,f)); col = mix(col, srgb(.93,.89,.83), pl); h = mix(h, .06+.004*n4(q*26.).r*fine, pl); }
     else { h += c1*.035+c2*.018+c3*.007*fine; float dk = smoothstep(.47,.6,fb(q*1.7+11.)); col = mix(srgb(.76,.52,.36), srgb(.60,.37,.25), smoothstep(.35,.65,f)); col = mix(col, srgb(.33,.24,.20), dk*.7); float can = smoothstep(.035,.0,abs(d.y+.12+.06*sin(d.x*5.)+.05*(g-.5)))*smoothstep(.1,.6,d.z); h -= can*.05; col = mix(col, srgb(.36,.17,.10), can*.7);
       float cap = smoothstep(.86,.90,abs(d.y)+.07*(g-.5)); col = mix(col, vec3(.86,.87,.88), cap); air = vec3(.75,.48,.32); airK = .35; }
-    N = bump(N, h*rad*1.5); shade = 1.; }
+    if (md) N = bump(N, h*rad*1.5); }
   else if (ty==2){                                 // ---- a living world
     float f = fb(d*1.75+4.3)+.12*(fb(d*6.+2.)-.5), land = smoothstep(.498,.512,f), g = fb(d*9.+1.), lat = abs(d.y);
     vec3 sea = mix(vec3(.006,.022,.060), vec3(.012,.075,.115), smoothstep(.44,.5,f));
@@ -120,9 +121,10 @@ float h1(float x){ return fract(sin(x*127.1)*43758.5453); }
 vec3 pal(float k){ return k<.5 ? mix(vec3(.95,.16,.30),vec3(1.,.44,.18),k*2.) : mix(vec3(.12,.55,.75),vec3(.30,.34,1.),k*2.-1.); }
 // premultiplied: rgb adds light, a hides what is behind
 vec4 march(int ty, vec3 ro, vec3 rd, float sd){
+  int NS = int(mix(4.,float(STEPS),smoothstep(.015,.30,vQ.z)));   // a small cloud on the screen needs few samples
   float b = dot(ro,rd), c = dot(ro,ro)-1., D = b*b-c; if (D<=0.) return vec4(0.); D = sqrt(D); float t0 = max(-b-D,0.), t1 = -b+D; if (t1<=t0) return vec4(0.);
-  float st = (t1-t0)/float(STEPS), j = .25+.5*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); vec3 acc = vec3(0.); float tr = 1.;
-  for (int i=0;i<STEPS;i++){ vec3 p = ro+rd*(t0+(float(i)+j)*st); float r = length(p), den = 0.; vec3 e = vec3(0.);
+  float st = (t1-t0)/float(NS), j = .25+.5*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); vec3 acc = vec3(0.); float tr = 1.;
+  for (int i=0;i<STEPS;i++){ if (i>=NS) break; vec3 p = ro+rd*(t0+(float(i)+j)*st); float r = length(p), den = 0.; vec3 e = vec3(0.);
     if (ty==7){ float rot = uTime*.01; vec3 q = p*3.1+sd; q += .35*(n4(q*2.3).rgb-.5); vec4 n = n4(q), m = n4(q*4.7+3.); float w1 = abs(n.r-.5), w2 = abs(n.g-.5), dd = w1*w1+w2*w2, rim = smoothstep(1.,.80,r); float f = .0016/(dd+.0016)*(.25+1.5*m.r*m.g*2.), k = smoothstep(.60,.78,n.b)*f*f; den = f*.35*rim; e = (mix(vec3(.20,.16,.50),vec3(.95,.55,.36),smoothstep(.15,.8,f))*f*1.7 + vec3(1.,.84,.62)*k*9.)*rim; }
     else if (ty==10){ float n = fb(p*3.1+sd+2.), w = abs(n4(p*4.7+sd).r-.5), sh = exp(-pow((r-.72-.22*(n-.5))/.10,2.)); float fil = smoothstep(.13,.0,w); den = sh*(.25+1.2*fil)*.9; e = mix(vec3(.10,.60,.75),vec3(1.,.26,.12),smoothstep(.35,.65,n4(p*2.+sd).g))*sh*(.25+3.*fil)+vec3(.4,.5,1.)*exp(-r*r*9.)*.35; }
     else if (ty==13){ float a = abs(p.y)/max(r,1e-3), sh = exp(-pow((r-.42-.38*a*a)/.10,2.)), n = fb2(p*5.+sd); den = sh*.4*n; e = mix(vec3(.10,.75,.62),vec3(1.,.30,.14),smoothstep(.45,.8,r))*sh*(.4+1.6*n); }
@@ -147,8 +149,8 @@ void main(){
   else if (ty==6){ vec2 u = vec2(q.x,q.y*1.35); float e = length(u); if (e>1.) discard; float g = min(exp(-7.67*(pow(max(e,.004)*2.2,.25)-.62))*.055,1.1)*(1.-smoothstep(.55,1.,e)); vec4 k = n4(vec3(q*34.,sd)); o = vec4(vTint*(vec3(1.,.78,.54)*g*2.+vec3(1.,.85,.7)*smoothstep(.86,.95,k.r)*exp(-e*3.4)*(1.-smoothstep(.7,1.,e))*2.), clamp(g*.35,0.,.6)); }
   else if (ty==11){ if (r>1.) discard; float g = .012/(r*r+.002)*(1.-smoothstep(.3,1.,r)); o.rgb = vTint*vec3(.55,.75,1.)*g+vec3(1.)*smoothstep(.05,.02,r)*8.; }
   else if (ty==4){                                // ---- a black hole: light paths bent round it, the disc behind it lifted over the top
-    vec3 ro = vRo*5.2, rd = normalize(vC*5.2-ro); float b = dot(ro,rd), dd = dot(ro,ro)-b*b; if (r>1.) discard; float t0 = -b-sqrt(max(27.04-dd,0.)); vec3 p = ro+rd*max(t0,0.), v = rd; vec3 hv = cross(p,v); float h2 = dot(hv,hv), tr = 1.; vec3 c = vec3(0.); bool in0 = false; float edge = 1.-smoothstep(.80,1.,r);
-    for (int i=0;i<HSTEPS;i++){ float r2 = dot(p,p), R = sqrt(r2); if (R<.52){ in0 = true; break; } if (R>5.6 && dot(p,v)>0.) break; float ds = clamp(R*.17,.05,.45); v += -1.5*h2*.52*p/(r2*r2*R)*ds; vec3 pn = p+v*ds;
+    vec3 ro = vRo*5.2, rd = normalize(vC*5.2-ro); float b = dot(ro,rd), dd = dot(ro,ro)-b*b; if (r>1.) discard; float t0 = -b-sqrt(max(27.04-dd,0.)); vec3 p = ro+rd*max(t0,0.), v = rd; vec3 hv = cross(p,v); float h2 = dot(hv,hv), tr = 1.; vec3 c = vec3(0.); bool in0 = false; float big = smoothstep(.03,.25,vQ.z), sk = mix(2.2,1.,big); float edge = 1.-smoothstep(.80,1.,r);
+    for (int i=0;i<HSTEPS;i++){ float r2 = dot(p,p), R = sqrt(r2); if (R<.52){ in0 = true; break; } if (R>5.6 && dot(p,v)>0.) break; float ds = clamp(R*.17,.05,.45)*sk; v += -1.5*h2*.52*p/(r2*r2*R)*ds; vec3 pn = p+v*ds;
       if (p.y*pn.y<0.){ vec3 x = mix(p,pn,p.y/(p.y-pn.y)); float R1 = length(x.xz); if (R1>1.35 && R1<4.6){ float a = atan(x.z,x.x), om = uTime*1.1/pow(R1,1.5); float n = n4(vec3(R1*5.5,cos(a+om)*2.6,sin(a+om)*2.6)+sd).r*.55+n4(vec3(R1*14.,cos(a+om)*4.,sin(a+om)*4.)+sd).g*.45; float T = pow(1.35/R1,1.2), dop = 1.+.62*dot(normalize(vec3(-x.z,0.,x.x)),normalize(-v)); float dn = smoothstep(1.35,1.6,R1)*(1.-smoothstep(3.1,4.6,R1))*(.25+1.25*n); vec3 hot = mix(vec3(1.,.30,.07),vec3(1.,.80,.56),clamp(T*1.15,0.,1.)); c += tr*hot*T*dn*dop*dop*dop*4.2; tr *= 1.-clamp(dn*.75,0.,.9); } }
       p = pn; }
     if (in0) tr = 0.; o = vec4(c*vTint*edge, (1.-tr)*(in0?1.:edge)); }
@@ -163,7 +165,7 @@ export function surfMat() {
   SURF.userData.keep = true; return SURF;
 }
 export function gasMat() {
-  if (GAS) return GAS; GAS = new THREE.ShaderMaterial({ name: 'spaceGas', uniforms: { ...SPU, uN3: { value: noise3() } }, vertexColors: true, vertexShader: GAS_V, fragmentShader: GAS_F, defines: { STEPS: LO ? 6 : 14, HSTEPS: LO ? 26 : 44 }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  if (GAS) return GAS; GAS = new THREE.ShaderMaterial({ name: 'spaceGas', uniforms: { ...SPU, uN3: { value: noise3() } }, vertexColors: true, vertexShader: GAS_V, fragmentShader: GAS_F, defines: { STEPS: LO ? 6 : 12, HSTEPS: LO ? 26 : 44 }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   GAS.userData.keep = true; return GAS;
 }
 /** give a kind a new body: build draws it, mat is 'surf' | 'gas'; the old model stays as build0 and goes on defining size, mass and radius */

@@ -10,7 +10,7 @@ import { TierWorld } from '../tierworld.js';
 import { KINDS } from '../kinds.js';
 import { RNG, clamp, lerp, smoothstep, TAU } from '../util.js';
 import { mkCanvas } from './kit.js';
-import { noise3, N3_GLSL } from './noise3.js';
+import { noise3, N3_GLSL, n4c, fbc } from './noise3.js';
 import { SPU, gasMat, GS } from './spacemat.js';
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -18,28 +18,43 @@ import { SPU, gasMat, GS } from './spacemat.js';
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }`;
 const SKY_FRAG = `
-varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uFogCol,uBandN,uBandCol,uNebA,uNebB,uSunDir,uSunCol; uniform float uTime,uBelow,uBandAmt,uNebAmt,uStars,uSunAmt,uFade;
-${N3_GLSL}
+varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uFogCol,uBandN,uBandCol,uNebA,uNebB,uSunDir,uSunCol; uniform float uTime,uBelow,uBandAmt,uNebAmt,uStars,uSunAmt,uFade,uGlowK; uniform samplerCube uGlow,uGlowB;
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
-// a few bright stars and very many faint ones: brightness falls off steeply, colours are those of black bodies, hardly any flicker (there is no air here)
+// a few bright stars and very many faint ones: brightness falls off steeply, colours are those of black bodies, no flicker (there is no air here)
 vec3 stars(vec3 d,float sc,float thr,float sz){
-  vec3 p=d*sc, id=floor(p), f=p-id-.5; vec3 h=h33(id+1.7), o=(h-.5)*.7; float r=h13(id);
-  float px=length(fwidth(d))*sc, s=max(sz,px*.85), dd=length(f-o), b=step(thr,r)*(1.-smoothstep(0.,s,dd))*(sz/s);
+  vec3 p=d*sc, id=floor(p); float r=h13(id); if(r<thr) return vec3(0.); vec3 f=p-id-.5, h=h33(id+1.7), o=(h-.5)*.7;
+  float px=length(fwidth(d))*sc, s=max(sz,px*.85), dd=length(f-o), b=(1.-smoothstep(0.,s,dd))*(sz/s);
   float m=fract(r*91.7), mag=.10+.35*m*m+3.2*pow(m,14.); vec3 c=mix(mix(vec3(1.,.62,.36),vec3(1.,.93,.84),smoothstep(0.,.45,h.x)),vec3(.62,.76,1.),smoothstep(.55,1.,h.x));
   return c*b*mag;
 }
 void main(){
   vec3 d=normalize(vDir); float h=d.y; vec3 col=mix(uTop,uHor,exp(-abs(h)*5.));
-  // the Milky Way: a grainy river of light, brighter and wider towards its middle, split by dark lanes of dust
-  float bd=dot(d,uBandN); vec3 cd=normalize(cross(uBandN,vec3(.35,.1,1.))); float mid=smoothstep(-.2,1.,dot(d,cd)); vec3 wp=d*3.1+.55*(n4(d*2.3).rgb-.5);
-  float wd=mix(26.,9.,mid*mid), band=exp(-bd*bd*wd)*(.35+1.15*mid*mid);
-  if(band>.01){ float cl=fb(wp*1.7), dn=fb(wp*3.3+4.), ln=smoothstep(.44,.63,dn+.20*exp(-bd*bd*160.)-.04)*exp(-bd*bd*42.); vec3 bc=mix(uBandCol,vec3(1.,.80,.58),mid*.6); col+=bc*uBandAmt*band*(.07+1.6*cl*cl*cl)*(1.-.93*ln)*.55; col+=(stars(d,330.,.62,.06)*.9+stars(d,520.,.55,.07)*.6)*band*(1.-.9*ln)*(.3+1.6*cl)*uStars; }
-  float nb=fb(d*1.9+vec3(3.,1.,7.)); if(uNebAmt>.001) col+=mix(uNebA,uNebB,n4(d*2.7).r)*uNebAmt*smoothstep(.50,.78,nb)*(.3+1.1*fb2(d*7.))*.55;
-  col+=(stars(d,38.,.90,.055)*1.5+stars(d,85.,.90,.055)+stars(d,190.,.86+.0*band,.055)*(.45+1.1*band))*uStars*1.7;
+  // the glow of the Milky Way and the far nebulae is baked once into a small cube (bakeGlow); a: how thick the stars stand there
+  vec4 g=textureCube(uGlow,d); if(uGlowK>.002) g=mix(g,textureCube(uGlowB,d),uGlowK); col+=g.rgb;
+  vec3 st=stars(d,46.,.86,.055)*1.45+stars(d,150.,.84,.055)*(.55+1.0*g.a); if(g.a>.05) st+=stars(d,350.,.60,.065)*g.a*1.15; col+=st*uStars*1.7;
   float s=max(dot(d,uSunDir),0.); col+=uSunCol*uSunAmt*(pow(s,8.)*.018+pow(s,60.)*.07+pow(s,700.)*.5);
   gl_FragColor=vec4(col,uFade);
 }`;
+/** generator: the soft light of a space sky (a grainy river with dark lanes of dust, faint nebulae) into a small half-float cube. On the CPU, in slices: no shader to compile, no fragment work per frame */
+function* bakeGlow(U, N) {
+  const im = [], n = U.uBandN.value, bc = U.uBandCol.value, na = U.uNebA.value, nb = U.uNebB.value, ba = U.uBandAmt.value, ne = U.uNebAmt.value, sm = smoothstep, H = THREE.DataUtils.toHalfFloat; let cx = n.y * 1 - n.z * 0.1, cy = n.z * 0.35 - n.x * 1, cz = n.x * 0.1 - n.y * 0.35; const cl0 = 1 / Math.hypot(cx, cy, cz); cx *= cl0; cy *= cl0; cz *= cl0;
+  for (let f = 0; f < 6; f++) {
+    const a = new Uint16Array(N * N * 4); for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const u = 2 * (i + 0.5) / N - 1, v = 2 * (j + 0.5) / N - 1; let x, y, z; if (f === 0) { x = 1; y = -v; z = -u; } else if (f === 1) { x = -1; y = -v; z = u; } else if (f === 2) { x = u; y = 1; z = v; } else if (f === 3) { x = u; y = -1; z = -v; } else if (f === 4) { x = u; y = -v; z = 1; } else { x = -u; y = -v; z = -1; }
+        const l = 1 / Math.hypot(x, y, z); x *= l; y *= l; z *= l; const bd = x * n.x + y * n.y + z * n.z, mid = sm(-0.2, 1, x * cx + y * cy + z * cz), band = Math.exp(-bd * bd * lerp(26, 9, mid * mid)) * (0.35 + 1.15 * mid * mid); let r = 0, g = 0, b = 0, al = 0;
+        if (band > 0.01 && ba > 0) { const wx = x * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 0) - 0.5), wy = y * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 1) - 0.5), wz = z * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 2) - 0.5), cl = fbc(wx * 1.7, wy * 1.7, wz * 1.7), dn = fbc(wx * 3.3 + 4, wy * 3.3 + 4, wz * 3.3 + 4);
+          const ln = sm(0.44, 0.63, dn + 0.2 * Math.exp(-bd * bd * 160) - 0.04) * Math.exp(-bd * bd * 42), k = ba * band * (0.07 + 1.6 * cl * cl * cl) * (1 - 0.93 * ln) * 0.55, q = mid * 0.6; r = lerp(bc.r, 1, q) * k; g = lerp(bc.g, 0.8, q) * k; b = lerp(bc.b, 0.58, q) * k; al = band * (1 - 0.9 * ln) * (0.3 + 1.6 * cl); }
+        if (ne > 0.001) { const w = sm(0.5, 0.78, fbc(x * 1.9 + 3, y * 1.9 + 1, z * 1.9 + 7)); if (w > 0) { const k = ne * w * (0.3 + 1.1 * fbc(x * 5 + 2, y * 5, z * 5)) * 0.55, t = n4c(x * 2.7, y * 2.7, z * 2.7, 0); r += lerp(na.r, nb.r, t) * k; g += lerp(na.g, nb.g, t) * k; b += lerp(na.b, nb.b, t) * k; } }
+        const o = (j * N + i) * 4; a[o] = H(r); a[o + 1] = H(g); a[o + 2] = H(b); a[o + 3] = H(al);
+      }
+      if ((j & 7) === 7) yield;
+    }
+    const t = new THREE.DataTexture(a, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; im.push(t);
+  }
+  const c = new THREE.CubeTexture(im); c.format = THREE.RGBAFormat; c.type = THREE.HalfFloatType; c.minFilter = c.magFilter = THREE.LinearFilter; c.generateMipmaps = false; c.needsUpdate = true; return c;
+}
 
 /** soft radial glow texture: stops = [[t, 'rgba(...)'], ...] (t 0 centre .. 1 edge) */
 export function radialTexture(size, stops) {
@@ -62,11 +77,10 @@ export function raysTexture(size, n, col = '255,240,210') {
 function softFloor(mat, uv) {
   
   mat.blending = THREE.CustomBlending; mat.blendSrc = THREE.SrcAlphaFactor; mat.blendDst = THREE.OneMinusSrcAlphaFactor; mat.transparent = false;
-  const prev = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => {
-    if (prev) prev(sh, r);
+  mat.onBeforeCompile = (sh) => {   /* (the tiled detail of the land floors is not worth its two texture reads on a sheet of dust) */
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float dmR = 2.0 * length( vMapUv - 0.5 ); diffuseColor.a *= ( 1.0 - smoothstep( 0.82, 0.995, dmR ) ) * clamp( max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) * 7.0, 0.0, 0.94 ); }');   /* a thin sheet of dust, not a floor: where there is none the stars below show */
   };
-  mat.customProgramCacheKey = () => 'dm-floor-2';
+  mat.customProgramCacheKey = () => 'dm-floor-3';
 }
 
 /** soft round point sprite (shared by the star shells and the dust motes) */
@@ -106,12 +120,13 @@ export class SpaceWorld extends TierWorld {
       uniforms: {
         uTop: { value: new THREE.Color(mood.skyTop) }, uHor: { value: new THREE.Color(mood.skyHor) }, uGround: { value: new THREE.Color(mood.skyGround) }, uFogCol: { value: new THREE.Color(mood.fog) }, uTime: { value: 0 }, uBelow: { value: 0 },
         uBandN: { value: bn }, uBandCol: { value: V(K.bandCol, 0x6a5a90) }, uBandAmt: { value: K.bandAmt ?? 0.3 }, uNebA: { value: V(K.nebA, 0x401a6a) }, uNebB: { value: V(K.nebB, 0x104a6a) }, uNebAmt: { value: K.nebAmt ?? 0.25 },
-        uStars: { value: K.stars ?? 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: V(K.sunCol, 0xffe0a0) }, uSunAmt: { value: K.sunAmt ?? 0 }, uFade: { value: 1 }, uN3: { value: noise3() },
+        uStars: { value: K.stars ?? 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: V(K.sunCol, 0xffe0a0) }, uSunAmt: { value: K.sunAmt ?? 0 }, uFade: { value: 1 }, uGlow: { value: null }, uGlowB: { value: null }, uGlowK: { value: 0 },
       },
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,   // stays in the opaque list; uFade < 1 only while it is laid over the previous world's sky
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10000, 32, 16), this.skyMat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; group.add(this.sky);
+    { const U = this.skyMat.uniforms; U.uGlow.value = U.uGlowB.value = yield* bakeGlow(U, this.lowEnd ? 96 : 176); }
     yield; this.buildEnv(renderer); yield;
     yield* this.buildTerrainGen(group); yield;
     this.buildDecor(group); yield;
@@ -158,7 +173,7 @@ export class SpaceWorld extends TierWorld {
     for (const h of S.halos || []) {
       if (h.corona) {   // the Sun's corona: streamers of the noise field round the disc, brighter close in; one card, no texture
         const mat = new THREE.ShaderMaterial({ name: 'corona', uniforms: { uA: { value: 1 }, uTime: SPU.uTime, uN3: { value: noise3() }, uR: { value: h.corona / (h.size * 0.5) } }, vertexShader: 'varying vec2 vQ; void main(){ vQ=position.xy*2.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-          fragmentShader: `varying vec2 vQ; uniform float uA,uTime,uR; ${N3_GLSL} void main(){ float r=length(vQ)/uR, e=length(vQ); if(e>1.) discard; vec2 a=vQ/max(e,1e-4); float x=max(r-1.,0.); vec3 q=vec3(a*2.6,uTime*.010); float st=fb(q+vec3(0.,0.,x*.10)), fi=fb(vec3(a*9.,uTime*.02+x*.25)); float lo=n4(vec3(a*11.,uTime*.03)).r, pr=smoothstep(.66,.86,n4(vec3(a*7.,uTime*.012+3.)).g)*smoothstep(.16,.0,abs(x-.07-.05*lo));
+          fragmentShader: `varying vec2 vQ; uniform float uA,uTime,uR; ${N3_GLSL} void main(){ float r=length(vQ)/uR, e=length(vQ); if(e>1.) discard; vec2 a=vQ/max(e,1e-4); float x=max(r-1.,0.); vec4 A=n4(vec3(a*2.6,uTime*.010+x*.10)), B=n4(vec3(a*8.5,uTime*.02+x*.25)); float st=.62*A.r+.38*B.r, fi=B.g, lo=B.b, pr=smoothstep(.70,.88,B.a)*smoothstep(.16,.0,abs(x-.07-.05*lo));
  float k=exp(-x*2.1)*(.30+1.5*pow(st*1.55,3.)) *(.55+.9*fi) + exp(-x*13.)*1.3 + .05/(.35+x*x*1.8); k*=1.-smoothstep(.55,1.,e); vec3 c=mix(vec3(1.,.80,.56),vec3(1.,.50,.20),clamp(x*.55,0.,1.)); gl_FragColor=vec4((c*k*1.15+vec3(1.,.26,.10)*pr*2.2)*uA,1.); }`,
           transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.scale.set(h.size, h.size, 1); mesh.position.set(h.x ?? 0, h.y ?? 0, h.z ?? 0); mesh.frustumCulled = false; mesh.renderOrder = 4; group.add(mesh); this.halos.push({ mesh, mat, cfg: h, rays: null }); continue;

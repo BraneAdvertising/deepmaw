@@ -222,7 +222,7 @@ export function spaceSeam(game, prev, pack, site) {
   const SKY_C = ['uTop', 'uHor', 'uGround', 'uFogCol', 'uBandCol', 'uNebA', 'uNebB', 'uSunCol'], SKY_F = ['uBandAmt', 'uNebAmt', 'uStars'];
   const look = (g, a) => {
     const sv = st.sv, sc = g.scene, U = ow.skyMat.uniforms, N = nw.skyMat.uniforms;
-    for (const k of SKY_C) U[k].value.copy(sv.sky[k]).lerp(N[k].value, a); for (const k of SKY_F) U[k].value = lerp(sv.sky[k], N[k].value, a); U.uBandN.value.copy(sv.sky.uBandN).lerp(N.uBandN.value, a).normalize();
+    for (const k of SKY_C) U[k].value.copy(sv.sky[k]).lerp(N[k].value, a); for (const k of SKY_F) U[k].value = lerp(sv.sky[k], N[k].value, a); U.uBandN.value.copy(sv.sky.uBandN).lerp(N.uBandN.value, a).normalize(); U.uGlowB.value = N.uGlow.value; U.uGlowK.value = a;   /* the next sky's baked glow */
     ow.sunAmtK = lerp(1, ((nw.sp.sky && nw.sp.sky.sunAmt) ?? 0) > 0 ? 1 : 0, a);
     ow.sun.color.copy(sv.sunCol).lerp(nw.sun.color, a); ow.sun.intensity = lerp(sv.sunI, nw.sun.intensity, a); ow.keyElev = lerp(sv.keyElev, nw.keyElev, a); ow.keySide = lerp(sv.keySide, nw.keySide, a);
     ow.hemi.color.copy(sv.hemiSky).lerp(nw.hemi.color, a); ow.hemi.groundColor.copy(sv.hemiGr).lerp(nw.hemi.groundColor, a); ow.hemi.intensity = lerp(sv.hemiI, nw.hemi.intensity, a);

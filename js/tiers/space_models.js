@@ -14,9 +14,9 @@ remodel('t4_rock', 'surf', (m) => rock(m, 0.5, 0, 0.42, 0, 3, { detail: 2, jit: 
 remodel('t4_iceball', 'surf', (m) => rock(m, 0.5, 0, 0.45, 0, 9, { detail: 2, jit: 0.3, type: SF.ice }), { tint: [0xd8e0e6, 0xc4d2dc, 0xd2cec8, 0xbccad2] });
 remodel('t4_moonlet', 'surf', (m) => rock(m, 3, 0, 2.6, 0, 14, { detail: 4, jit: 0.26, sy: 0.86, a: 0.1 }));
 remodel('t4_slab', 'surf', (m) => { rock(m, 8, 0, 3.2, 0, 22, { detail: 4, jit: 0.32, sx: 1.25, sy: 0.46, sz: 0.95, a: 0.15 }); rock(m, 2.2, 6.6, 1.6, 4.4, 5, { detail: 2, jit: 0.3 }); rock(m, 1.4, -6.6, 1.4, -4.8, 6, { detail: 2, jit: 0.3 }); });
-remodel('t4_moon', 'surf', (m) => ball(m, 1.7, 0, 1.7, 0, SF.rock, { a: 0.0, w: 28, h: 18 }), { tint: [0xffffff, 0xf0dc98, 0xf4f0e6, 0xb8a894, 0x988c80] });
-remodel('t4_icemoon', 'surf', (m) => ball(m, 5.5, 0, 5.5, 0, SF.ice, { w: 36, h: 24 }));
-remodel('t4_dwarf', 'surf', (m) => { ball(m, 4.5, 0, 4.5, 0, SF.pluto, { w: 36, h: 24 }); air(m, 4.5, 4.5, 0, 0.05); });
+remodel('t4_moon', 'surf', (m) => ball(m, 1.7, 0, 1.7, 0, SF.rock, { a: 0.0, w: 22, h: 14 }), { tint: [0xffffff, 0xf0dc98, 0xf4f0e6, 0xb8a894, 0x988c80] });
+remodel('t4_icemoon', 'surf', (m) => ball(m, 5.5, 0, 5.5, 0, SF.ice, { w: 26, h: 17 }));
+remodel('t4_dwarf', 'surf', (m) => { ball(m, 4.5, 0, 4.5, 0, SF.pluto, { w: 26, h: 17 }); });
 // ---- the planets ----
 remodel('t4_mercury', 'surf', (m) => ball(m, 2.2, 0, 2.2, 0, SF.rock, { spin: 0.02, a: 0.05, w: 36, h: 24 }));
 remodel('t4_venus', 'surf', (m) => { ball(m, 5.25, 0, 5.25, 0, SF.venus, { spin: 0.02, w: 44, h: 28 }); air(m, 5.25, 5.25, 1); });
@@ -25,7 +25,7 @@ remodel('t4_mars', 'surf', (m) => { ball(m, 3.1, 0, 3.1, 0, SF.mars, { ax: AX.ma
 remodel('t4_jupiter', 'surf', (m) => ball(m, 13.5, 0, 13.5, 0, SF.jupiter, { ax: AX.jupiter, spin: 0.08, oy: 0.94, w: 60, h: 40 }));
 remodel('t4_saturn', 'surf', (m) => { ball(m, 8.2, 0, 14.8, 0, SF.saturn, { ax: AX.saturn, spin: 0.07, oy: 0.9, w: 52, h: 34 }); ringDisc(m, 10.2, 14.6, 14.8, SF.ring, { na: 96, ax: AX.saturn }); });
 remodel('t4_uranus', 'surf', (m) => { ball(m, 7.6, 0, 10.8, 0, SF.uranus, { ax: AX.uranus, spin: 0.05, w: 48, h: 30 }); air(m, 7.6, 10.8, 3, 0.05); ringDisc(m, 9.9, 10.5, 10.8, SF.ring2, { na: 80, ax: AX.uranus }); });
-remodel('t4_neptune', 'surf', (m) => { ball(m, 9, 0, 9, 0, SF.neptune, { ax: AX.neptune, spin: 0.05, w: 52, h: 34 }); air(m, 9, 9, 3, 0.05); });
+remodel('t4_neptune', 'surf', (m) => { ball(m, 9, 0, 9, 0, SF.neptune, { ax: AX.neptune, spin: 0.05, w: 40, h: 26 }); air(m, 9, 9, 3, 0.05); });
 // ---- the Sun: its face. The corona is a card of its own (spacekit.js halo) ----
 remodel('t4_sun', 'surf', (m) => ball(m, 16.5, 0, 16.5, 0, SF.sun, { spin: 0.01, w: 72, h: 48 }));
 // ---- light and gas of the solar system ----
@@ -37,7 +37,7 @@ remodel('t4_storm', 'gas', (m) => card(m, 0, 3.4, 0, 4.6, GS.nebula, 0, 5), { ti
 // ---- the cosmos ----
 const STAR_TINT = [0xffffff, 0xfff0d8, 0xffd2a0, 0xffa27c, 0xc4d8ff, 0xa4c0ff];
 remodel('t5_star', 'gas', (m) => card(m, 0, 0.8, 0, 1.5, GS.star, 0), { tint: STAR_TINT });
-remodel('t5_giant', 'surf', (m) => ball(m, 3.0, 0, 3.05, 0, SF.giant, { w: 44, h: 28 }), { tint: [0xffb088, 0xff8a66, 0xa8c8ff, 0xffe4b0, 0xffd0a0] });
+remodel('t5_giant', 'surf', (m) => ball(m, 3.0, 0, 3.05, 0, SF.giant, { w: 28, h: 18 }), { tint: [0xffb088, 0xff8a66, 0xa8c8ff, 0xffe4b0, 0xffd0a0] });
 remodel('t5_binary', 'gas', (m) => { card(m, -1.35, 1.45, 0, 3.4, GS.star, 1); card(m, 1.75, 1.45, 0, 2.2, GS.star, 0.5); beam(m, [1.75, 1.45, 0], [-1.2, 1.6, 0.4], 0.5, GS.tail, 1); });
 remodel('t5_pulsar', 'gas', (m) => { const A = 0.62, s = Math.sin(A), c = Math.cos(A); card(m, 0, 4.5, 0, 3.2, GS.pulsar); beam(m, [s * 0.1, 4.5 + c * 0.1, 0], [s * 5.4, 4.5 + c * 5.4, 0], 0.9, GS.beam); beam(m, [-s * 0.1, 4.5 - c * 0.1, 0], [-s * 5.0, 4.5 - c * 5.0, 0], 0.9, GS.beam); });
 remodel('t5_magnetar', 'gas', (m) => { card(m, 0, 8.4, 0, 5, GS.pulsar); card(m, 0, 8.4, 0, 7.4, GS.planetary); beam(m, [0, 8.5, 0], [0, 15.4, 0], 0.9, GS.beam); beam(m, [0, 8.3, 0], [0, 1.4, 0], 0.9, GS.beam); });
