@@ -123,7 +123,7 @@ export class React {
       // responders
       if (resp) {
         if (CROWD.on && role === 2) { v.icT = (v.icT || 0) - dt; if (v.icT <= 0) { v.icT = 0.5; this.incident(v, e); } } else if (v.inc) v.inc = null;
-        if ((bj >= 0 || v.inc) && (v.em || nNew + this.ems.length < EM_MAX)) { if (!v.em) nNew++; v.em = true; v.emT = 30; v.tm = v.inc ? -1 : bj; } else if (v.em) { v.emT -= dt; if (v.emT <= 0) { v.em = false; v.tm = -1; } else if (v.tm >= nM) v.tm = -1; }
+        if ((bj >= 0 || v.inc) && (v.em || v.inc /* a call always goes out: ten at most */ || nNew + this.ems.length < EM_MAX)) { if (!v.em) nNew++; v.em = true; v.emT = 30; v.tm = v.inc ? -1 : bj; } else if (v.em) { v.emT -= dt; if (v.emT <= 0) { v.em = false; v.tm = -1; } else if (v.tm >= nM) v.tm = -1; }
         if (v.em) { em2.push(v); nS++; if (v.tm >= 0) v.rl |= 4; if (v.inc) v.rl |= 8; if (v.sirenT > 0) v.sirenT -= dt; else { v.sirenT = 1.25 + tr.rng.next() * 0.4; if (nM && t >= this.nextSiren) { this.nextSiren = t + 0.25; this.cue('siren', e.x, e.z, 0.55, 1); } } }
       }
       let d = 1e9;
