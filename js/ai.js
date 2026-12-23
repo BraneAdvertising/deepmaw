@@ -13,7 +13,7 @@ import { Duel } from './duel.js';   /* DUEL: footwork, styles, telegraphs */
 export const DIFF = {
   easy:   { speed: 0.75, growth: 0.45, react: 0.7,  aggr: 0.15, rbUp: 1.0, read: 0.85, wind: 0.5, dodge: 0.12, bait: 0.55, rest: 1.8, feint: 0, name: 'Easy' },
   normal: { speed: 1, growth: 1.005, react: 0.45, aggr: 0.4,  read: 0.42, wind: 0.28, dodge: 0.48, bait: 0.28, rest: 1, feint: 0.08, name: 'Normal' }, // verifier: 1.005 -> 0.985 after the melee-stuck fix (bot wins 43% n=30 at 1.005, 63% n=24 at 0.985)
-  hard:   { speed: 1.04, growth: 1.02,  react: 0.3,  aggr: 0.7,  read: 0.33, wind: 0.24, dodge: 0.6, bait: 0.18, rest: 0.75, feint: 0.15, low: 0.3, name: 'Hard' },
+  hard:   { speed: 1.05, growth: 1.03,  react: 0.3,  aggr: 0.7,  read: 0.3, wind: 0.22, dodge: 0.67, bait: 0.14, rest: 0.62, feint: 0.17, low: 0.27, name: 'Hard' },
   brutal: { speed: 1.08, growth: 1.05,  react: 0.2,  aggr: 0.95, read: 0.24, wind: 0.2, dodge: 0.75, bait: 0.1, rest: 0.5, feint: 0.2, low: 0.22, name: 'Brutal' },
 };
 

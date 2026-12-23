@@ -57,7 +57,8 @@ export class Duel {
     const m = this.m, S = this.S, R = m.R, ph = this.ph; if (!m.lvl.breath || ph === 'beam' || ph === 'aim' || ph === 'finish') return; const free = ph !== 'evade' && ph !== 'tell' && ph !== 'hide' && ph !== 'stalk' && ph !== 'stare' && !(S.turn && ph === 'back');
     if (this.glowT > 0) { if (!free || off > 0.8) { this.glowT = 0; return; } this.glowT -= dt; G_glow(this, R * 0.8); if (this.glowT <= 0) this.fireT = (2.2 + 1.6 * Math.random()) * (0.6 + 0.6 * S.ray) * this.zeal; return; }
     if ((this.fireT -= dt) > 0) { if (free && off < 0.55 && m.heat > 0.08) { m.in.breath = true; this.b.breathHold = true; m.faceYaw = ang; } else if (off > 0.9 || m.heat <= 0.08) this.fireT = 0; return; }
-    if (free && off < 0.45 && m.heat > (this.zeal > 1.2 ? 0.35 : 0.5) && m.heatLock <= 0 && d < (10 + 7 * R) * 0.95 && d > 0.9 * rch && Math.random() < (0.6 + 4 * S.ray) * this.zeal * this.zeal * dt) this.glowT = 0.34 * this.wk;
+    const boss = !!m.akGuard;   /* the machine of FISSION lives by its beam, near and far */
+    if (free && off < (boss ? 0.8 : 0.45) && m.heat > (boss ? 0.25 : this.zeal > 1.2 ? 0.35 : 0.5) && m.heatLock <= 0 && d < (10 + 7 * R) * 0.95 && (boss || d > 0.9 * rch) && Math.random() < (0.6 + 4 * S.ray) * this.zeal * this.zeal * dt) this.glowT = 0.34 * this.wk;
   }
   // ------------------------------------------------------------------ reading the other one
   sense(o, d, ang, dt) {
