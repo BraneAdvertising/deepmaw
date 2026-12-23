@@ -26,6 +26,8 @@ float dmSN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 
 float dmPaintLeft( vec2 p, float n1, float n3, float fw ) { return smoothstep( 0.4, 0.56, 0.5 * dmSN( p * 1.7 + 5.0 ) + 0.3 * n3 + 0.2 * mix( 0.5, dmSN( p * 13.0 ), 1.0 - smoothstep( 0.02, 0.09, fw ) ) - 0.1 + 0.1 * n1 ); }
 float dmWater( vec2 p, float n3, float low, float th ) { return 0.36 * dmSN( p * 0.11 + 19.0 ) + 0.42 * dmSN( p * 0.29 + 5.0 ) + 0.22 * dmSN( p * 0.55 + 7.7 ) + 0.035 * ( n3 - 0.5 ) + 0.17 * low - th; }
 const float DM_RW = 7.0;   /* half the width of a road */
+/* a dry day leaves a few small puddles in the gutters (0.3 % of the road, 5 % after a shower); r: SURF.rain */
+float dmDry( float r ) { return 0.13 * ( 1.0 - smoothstep( 0.0, 0.25, r ) ); }
 /* how low the ground lies: 1 at the kerb, 0 at the crown of the road; crossings drain to their corners */
 float dmLow( vec2 a ) { bool x = a.x < DM_RW, z = a.y < DM_RW; float k = x && z ? length( DM_RW - a ) + 0.8 : x ? DM_RW - a.x : z ? DM_RW - a.y : 4.0; return exp( - max( k, 0.0 ) * 0.85 ); }
 float dmLum( vec3 c ) { return dot( c, vec3( 0.3, 0.59, 0.11 ) ); }
@@ -234,7 +236,7 @@ const STR_VERT = `
  { vec3 c = color; float mx = max( c.r, max( c.g, c.b ) ), mn = min( c.r, min( c.g, c.b ) ); vDmSf = distance( c, ${C3(0x4b4b4d)} ) < 0.004 ? 1.0 : distance( c, ${C3(0x56575b)} ) < 0.004 ? 4.0 : ( distance( c, ${C3(0xe8e4d0)} ) < 0.01 || distance( c, ${C3(0xe0b020)} ) < 0.01 ) ? 2.0 : mx - mn < 0.09 && mn > 0.1 ? 3.0 : 0.0; }
 `;
 const STR_HEAD = `
-varying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf; uniform float uDmWet, uDmDet;
+varying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf; uniform float uDmWet, uDmDet, uDmRn;
 #ifdef DM_WX
 uniform vec4 uDmWx; uniform vec4 uDmWnd;
 #endif
@@ -276,7 +278,7 @@ if ( dmCls > 0 ) {
     diffuseColor.rgb *= ( 0.8 + 0.26 * n1 + 0.14 * n2 ) * mix( 1.0, 0.92 + 0.16 * dmR1( floor( g ) ), fd ) * ( 1.0 - 0.42 * fd * ( 1.0 - smoothstep( 0.012, 0.03 + dmFwp, d ) ) ) * ( 1.0 - 0.2 * smoothstep( 0.62, 0.8, dmSN( p * 0.8 + 60.0 ) ) );
   }
   /* rain water that has not dried yet: thin films in the gutters, in the corners of crossings and in a few hollows; damp asphalt round them */
-  if ( uDmWet > 0.0 ) { float v = dmWater( p, n3, dmCls == 3 ? 0.0 : low, dmCls == 3 ? 0.81 : 0.74 /* about 6 % of the road is wet, no puddle over some 60 m2 */ ) - ( 1.0 - uDmWet )
+  if ( uDmWet > 0.0 ) { float v = dmWater( p, n3, dmCls == 3 ? 0.0 : low, dmCls == 3 ? 0.81 : 0.74 /* about 6 % of the road is wet, no puddle over some 60 m2 */ ) - ( 1.0 - uDmWet ) - dmDry( uDmRn )
 #ifdef DM_WX
       + 0.075 * uDmWx.y   /* rain: the hollows fill and run together */
 #endif
@@ -388,12 +390,12 @@ export function streetFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    ssrUniforms(sh); sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
+    ssrUniforms(sh); sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmRn = SURF.rain; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf;').replace('#include <project_vertex>', '#include <project_vertex>' + STR_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + STR_HEAD).replace('#include <color_fragment>', STR_COL + STR_DAY).replace('#include <roughnessmap_fragment>', STR_ROUGH).replace('#include <clearcoat_normal_fragment_begin>', STR_NRM).replace('#include <opaque_fragment>', STR_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.6 * dmPud;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-3';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-4';
   mat.needsUpdate = true; return mat;
 }
 
@@ -404,8 +406,8 @@ export function paintFx(mat) {
     sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmRn = SURF.rain;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDmPx;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nvDmPx = ( modelMatrix * q ).xz; }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDmPx; uniform float uDmWet, uDmRn;' + LIB).replace('#include <color_fragment>', `#include <color_fragment>
-{ vec2 p = vDmPx; float fw = length( fwidth( p ) ), n1 = dmSN( p * 0.11 + 3.1 ), n2 = mix( 0.5, dmSN( p * 0.55 + 7.7 ), 1.0 - smoothstep( 0.4, 1.4, fw ) ), n3 = mix( 0.5, dmSN( p * 2.6 ), 1.0 - smoothstep( 0.1, 0.35, fw ) ), v = dmWater( p, n3, dmLow( abs( mod( p, 80.0 ) - 40.0 ) ), 0.74 ) - ( 1.0 - uDmWet ) + 0.075 * uDmRn;
+{ vec2 p = vDmPx; float fw = length( fwidth( p ) ), n1 = dmSN( p * 0.11 + 3.1 ), n2 = mix( 0.5, dmSN( p * 0.55 + 7.7 ), 1.0 - smoothstep( 0.4, 1.4, fw ) ), n3 = mix( 0.5, dmSN( p * 2.6 ), 1.0 - smoothstep( 0.1, 0.35, fw ) ), v = dmWater( p, n3, dmLow( abs( mod( p, 80.0 ) - 40.0 ) ), 0.74 ) - ( 1.0 - uDmWet ) - dmDry( uDmRn ) + 0.075 * uDmRn;
   diffuseColor.rgb *= ( 0.62 + 0.2 * n2 ) * mix( 1.0, 0.5, max( smoothstep( -0.085, 0.004, v ), 0.9 * uDmRn ) ); diffuseColor.a = ( 0.22 + 0.7 * dmPaintLeft( p, n1, n3, fw ) ) * ( 1.0 - 0.7 * smoothstep( 0.0, max( 0.012, fw * 0.02 ), v ) ); }`);
   };
-  mat.customProgramCacheKey = () => 'dm-paint-1'; mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => 'dm-paint-2'; mat.needsUpdate = true; return mat;
 }
