@@ -4,7 +4,7 @@
 //   attention  one thing at a time holds the eye: a blast, a collapse or lightning, a rival, a helicopter, prey close ahead, or else a look around. The eyes jump there first, the head follows on a
 //              slow spring and in steps (it rests between two looks, the eyes do the following), the chest gives a little. The yaw is about the upright of the body whatever the neck's pitch, inside the
 //              limits of SP. It fades out at once while the monster bites, eats, fires, roars, is held or lies on the ground.
-//   mouth      M.mouth (where the game eats and fires from) is reported as if the head looked straight ahead: the look never moves the bite (aliveMouth).
+//   mouth      M.mouth (where the game eats and fires from) is reported as if the head looked straight ahead: the look never moves the bite (aliveMouth); nor does an act.
 //   breath     one breath phase per monster (al.br), quicker and deeper after effort (al.eff: running, fighting, damage; it calms down in half a minute), slower the bigger the body. weight.js moves the
 //              flesh and the chest with it, this file the shoulders, gills, nostrils, vents. Vapour from the mouth by night and in rain (FERROX: haze from its stacks).
 //   condition  al.hu 0..1 follows the missing health: the head sinks, the bad side (left) takes the weight badly at the SAME tempo, one fore limb is spared, shudders, a dragging tail. FERROX: joints that
@@ -32,7 +32,7 @@ const _p = V(), _v = V(), _x = V(), _q = Q(), _q1 = Q(), _a = Q(), _i = Q(), _m 
 
 function make(S) {
   return { t: 0, w: 0, gy: 0, gp: 0, hy: 0, hp: 0, vy: 0, vp: 0, ey: 0, ep: 0, ro: 0, roT: 0, fix: 0, tT: 0, wT: 0, wy: 0, wp: 0, k: '', src: null, ix: 0, iy: 0, iz: 0, sc: 0, on: 0, bored: 0, evT: 9, evW: 0, ex: 0, eyy: 0, ez: 0, evN: 0, fl: 0, plume: 9, start: 0, prey: null, prT: 0,
-    eff: 0, br: Math.random() * TAU, bv: 0, ba: 0, vap: 0, hu: 0, shT: rnd(3, 7), sh: 0, sx: 0, sxT: 0, sxG: 0, jT: rnd(2, 5), jy: 0, jp: 0, jr: 0, jt: 0, lamp: 0, still: 0, act: null, u: 0, aw: 0, next: AL.first, nAct: 0, last: -1, hand: 0, stand: 0, gz: 0, b: [0, 0, 0, 0], G: [Q(), Q(), Q(), Q()], g: false, tw: rnd(4, 9), sp0: 0, da: 0, dv: 0, mt: 0, me: 0 };
+    eff: 0, br: Math.random() * TAU, bv: 0, ba: 0, vap: 0, hu: 0, shT: rnd(3, 7), sh: 0, sx: 0, sxT: 0, sxG: 0, jT: rnd(2, 5), jy: 0, jp: 0, jr: 0, jt: 0, lamp: 0, still: 0, act: null, u: 0, aw: 0, next: AL.first, nAct: 0, last: -1, hand: 0, stand: 0, gz: 0, b: [0, 0, 0, 0], G: [Q(), Q(), Q(), Q()], g: false, tw: rnd(4, 9), sp0: 0, da: 0, dv: 0, mt: 0, me: 0, m0x: 0, m0y: 0, m0z: 0 };
 }
 
 // ------------------------------------------------------------------------------------------------ what holds the eye
@@ -122,7 +122,7 @@ function calm(al, S, c, m, G, st, R, busy) {
 // ------------------------------------------------------------------------------------------------ the frame
 /** Slot.tick, after poseKaiju and before meleePose. Same arguments as those */
 export function alivePose(S, c, M, st, dt) {
-  const al = S.al || (S.al = make(S)); al.g = false; if (!AL.on || !c.ri) return; const t0 = performance.now();
+  const al = S.al || (S.al = make(S)); al.g = false; if (!AL.on || !c.ri) { al.hz = al.stand = al.hand = al.wL = al.wR = al.aw = 0; al.act = null; return; } const t0 = performance.now();
   try { step(al, S, c, M, st, Math.max(dt || 0, 1e-4)); } catch (e) { if (!al.err) { al.err = String(e && e.stack || e); console.warn('alive', al.err); } } AL.ms += performance.now() - t0; AL.n++;
 }
 function step(al, S, c, M, st, dt) {
@@ -226,7 +226,11 @@ const HL = { b: '', x: 0, y: 0, z: 0, w: 0 };
 function hand(c, s, o, w, R) { const b = c.bones[o.b]; if (!b) return; _p.set(o.x, o.y, o.z).applyMatrix4(b.matrixWorld); aimHand(c, s, _p, w, 5); if (AL.dbg) AL.dbg(s, handPt(c, s, _v).distanceTo(_p) / R, c); }
 /** after the last pose, with the matrices up to date: the mouth (group space, radii) as it would be without the look, so that eating and firing do not depend on where the eyes are. out: M.mouth */
 export function aliveMouth(S, c, inv, ms, out) {
-  const al = S.al; if (!al || !al.g || !AL.on) return; const B = c.bones, h = B.head; if (!h || !B.chest) return;
+  const al = S.al; if (!al || !AL.on) return; if (al.g) unlook(al, c, inv, ms, out);
+  if (al.act && al.aw > 0) { out.x += (al.m0x - out.x) * al.aw; out.y += (al.m0y - out.y) * al.aw; out.z += (al.m0z - out.z) * al.aw; } else { al.m0x = out.x; al.m0y = out.y; al.m0z = out.z; }   /* during an act (sitting up, a yawn) the game keeps the mouth it had before: what walks up to a resting monster is still eaten */
+}
+function unlook(al, c, inv, ms, out) {
+  const B = c.bones, h = B.head; if (!h || !B.chest) return;
   _v.setFromMatrixPosition(ms.matrixWorld); _p.copy(_v); h.worldToLocal(_v);
   for (let i = 3; i >= 0; i--) { const b = B[CH[i + 3]]; if (!b) continue; _q.copy(al.G[i]).invert().multiply(b.quaternion); _v.applyQuaternion(_q).add(b.position); }
   _v.applyMatrix4(B.chest.parent.matrixWorld).applyMatrix4(inv); al.mx = out.x - _v.x; al.my = out.y - _v.y; al.mz = out.z - _v.z; out.x = _v.x; out.y = _v.y; out.z = _v.z;
