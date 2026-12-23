@@ -62,7 +62,7 @@ export class Duel {
   // ------------------------------------------------------------------ reading the other one
   sense(o, d, ang, dt) {
     const m = this.m, G = this.G, w = this.was, D = this.b.d, R = m.R, rch = reach(m, o), back = Math.abs(angDiff(o.yaw, Math.atan2(-Math.sin(ang), -Math.cos(ang)))); let k = '';
-    const dash = o.dashT > 0, stomp = o.stompState === 1, whirl = o.whirlT > 0, ray = o.breathOn, nuke = o.nukeT > 0, whiff = o.cd.bite > 0.55 && !(w.cd > 0.55) && !(o.mel && o.mel.on), rush = this.close > 0.7 * m.speed() && back < 0.6 && d < 2.4 * rch && d > 0.7 * rch;
+    const dash = o.dashT > 0, stomp = o.stompState === 1, whirl = o.whirlT > 0, ray = o.breathOn, nuke = o.nukeT > 0, whiff = o.cd.bite > 0.55 && !(w.cd > 0.55) && !(o.mel && o.mel.on), rush = -(o.vx * Math.sin(ang) + o.vz * Math.cos(ang)) > 0.6 * o.speed() && back < 0.6 && d < 2.4 * rch && d > 0.7 * rch;
     if (nuke && !w.nuke) k = 'nuke'; else if (dash && !w.dash && back < 0.7 && d < 12 * R) k = 'dash'; else if (stomp && !w.stomp && d < 6 * o.R + 6) k = 'stomp'; else if (whirl && !w.whirl && d < 4.5 * o.R) k = 'whirl'; else if (ray && !w.ray && back < 0.8) k = 'ray'; else if (whiff && d < 1.7 * rch) k = 'whiff'; else if (rush && !w.rush) k = 'rush';
     w.nuke = nuke; w.dash = dash; w.stomp = stomp; w.whirl = whirl; w.ray = ray; w.rush = rush; w.cd = o.cd.bite;
     if (k && (!this.ev || k !== 'rush')) { this.ev = k; this.evT = T(D, 'read', 0.5) * (0.8 + 0.45 * Math.random()); if (DUEL.stats) DUEL.stats(this, 'see', k, this.evT); }
@@ -84,6 +84,8 @@ export class Duel {
       if (!ok) return; if (this.ph === 'back' || Math.random() < S.meet) this.plant(); else this.side(o, ang, 0.7); }
   }
   // ------------------------------------------------------------------ choices
+  /** the two have not met for a while, and nobody has been hurt: time for a stare-down */
+  fresh(o) { const m = this.m, L = this.seen.get(o); return (L === undefined || this.G.t - L > DUEL.stareGap) && m.hp > 0.6 && o.hp > 0.5 && this.G.t - m.lastHurt > 1.5; }
   /** it saw that coming: feet wide, head down (Monster.braced: it takes less, and is not staggered), then it answers */
   plant() { this.guardT = 0.9; this.big = 'meet'; if (this.ph !== 'strike' && this.ph !== 'brawl') this.set('hold', 0.9); }
   /** sidestep: across the line to the rival, to the freer side */
@@ -145,7 +147,8 @@ export class Duel {
     if (this.ph === 'finish') { this.rest = 0.3; this.out(o); }   /* it is getting up: make room, it wakes up angry */
     const down = o.downed > 0.4, openUp = down || o.stun > 0.25;
     /* crowded: a whirl or a stomp makes room; whoever walks into its reach is met by a bite timed on the approach (stop short of it and the bite is wasted) */
-    if (this.ph !== 'strike' && this.ph !== 'tell' && this.ph !== 'recover' && this.ph !== 'evade' && (this.ph !== 'commit' || this.big === 'snap') && !m.wind && d < 1.9 * rch) {
+    const coming = o.dashT > 0 || -(o.vx * Math.sin(ang) + o.vz * Math.cos(ang)) > 0.6 * o.speed(), calm = !coming && (d > 1.15 * rch || (this.ph === 'approach' || this.ph === 'stare') && this.fresh(o));   /* standing off is no attack: the reflexes below wait until it really comes */
+    if (!calm && this.ph !== 'strike' && this.ph !== 'tell' && this.ph !== 'recover' && this.ph !== 'evade' && (this.ph !== 'commit' || this.big === 'snap') && !m.wind && d < 1.9 * rch) {
       const w = T(D, 'wind', 0.28), pred = d - clamp(this.close, 0, 2.2 * m.speed()) * w * 0.85, sharp = T(D, 'dodge', 0.4), ww = CMB.windWhirl * (0.5 + 0.5 * this.wk);
       if ((this.crT = (this.crT || 0) - dt) <= 0) {
         if (m.lvl.whirl && m.cd.whirl <= 0 && d - clamp(this.close, 0, 2.2 * m.speed()) * ww * 0.85 < 2.75 * R + 0.45 * o.R && this.close > -0.3 * m.speed()) { this.crT = 0.2 / this.zeal; if (Math.random() < S.whirl * (this.ph === 'brawl' ? 1 : 0.4) + sharp * 0.6 && m.windup('whirl', ww)) return this.set('strike', 1.1); }
@@ -159,10 +162,10 @@ export class Duel {
       case 'approach': {
         pace = d > 1.8 * ring ? 1 : 0.7; if (S.low && d < 2.2 * ring && d > ring) m.low = 0.6 * S.low;
         if (this.ray(o, d, rch, off, (2 + 6 * S.ray) * dt)) break;
-        if (d < 1.15 * ring || (d < 1.7 * ring && Math.abs(this.close) < 0.1 * m.speed() && t > 6)) { const L = this.seen.get(o) ?? -1e9; if (G.t - L > DUEL.stareGap && m.hp > 0.6 && o.hp > 0.5 && d > 1.1 * rch) { this.seen.set(o, G.t); this.roared = false; this.set('stare', rnd(DUEL.stare)); } else { this.seen.set(o, G.t); this.ringUp(o); } } break; }
+        if (d < 1.15 * ring || (d < 1.35 * ring && this.fresh(o)) || (d < 1.7 * ring && Math.abs(this.close) < 0.1 * m.speed() && t > 6)) { if (this.fresh(o) && d > 1.1 * rch) { this.seen.set(o, G.t); this.roared = false; this.set('stare', rnd(DUEL.stare)); } else { this.seen.set(o, G.t); this.ringUp(o); } } break; }
       case 'stare':
         if (t > 0.2 && G.t - m.lastHurt < 0.2) { this.rest = 0; if (o.breathOn && Math.random() < 0.5) this.side(o, ang, 0.8); else this.run(o, 'snap'); break; }   /* no manners: neither has it */
-        if (!this.roared && t > 0.45 && off < 0.6) { this.roared = true; m.roarT = 1.1; G.sfx('roar', m.x, m.z, 0.85, R, m); if (S.big === 'charge') G.fx.dust(m.x, m.y + 0.1 * R, m.z, Math.min(R, 20), 5); } if (t > this.T || d < 1.1 * rch) { this.rest = 0; this.ringUp(o); } break;
+        if (!this.roared && t > 0.45 && off < 0.6) { this.roared = true; m.roarT = 1.1; G.sfx('roar', m.x, m.z, 0.85, R, m); if (S.big === 'charge') G.fx.dust(m.x, m.y + 0.1 * R, m.z, Math.min(R, 20), 5); } if (t > this.T || d < 0.9 * rch) { this.rest = 0; this.ringUp(o); } break;
       case 'circle': {
         const er = clamp((d - ring) / ring * 2.2, -0.9, 0.75); hd = ang + this.dir * (Math.PI / 2 - er); pace = S.pace * (Math.abs(er) > 0.6 ? 1.25 : 1); guard = ang + this.dir * (0.75 - 0.25 * Math.abs(er)); if (S.low) m.low = 0.5 * S.low;
         if ((this.prT -= dt) <= 0) { this.prT = 0.35; if (this.bad(m.x + Math.sin(hd) * 2.4 * R, m.z + Math.cos(hd) * 2.4 * R) >= 2) { if (this.flips++ > 1) { this.flips = 0; this.set('hold', 0.7); } else { this.dir = -this.dir; } } }
