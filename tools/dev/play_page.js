@@ -32,7 +32,7 @@
   window.__adv = (n, draw) => {
     document.body.style.opacity = draw ? '' : '0'; { const h = document.getElementById('hud'); if (h && !draw) h.style.contentVisibility = 'hidden'; else if (h) h.style.contentVisibility = ''; }   /* nothing to composite between two pictures: each real key press waits for a frame, and in software that is most of a second */
     const g = window.__dm; for (let i = 0; i < n; i++) { window.__draw = draw && i === n - 1; const p0 = g.renderer.info.programs.length, t0 = real.now(); K.tick(1000 / 30); const ms = real.now() - t0, p1 = g.renderer.info.programs.length;
-      if (!window.__draw && ms > 150) window.__hitch.push([+g.elapsed.toFixed(1), Math.round(ms)]); if (p1 !== p0 && g.state === 'play') say('programs', p0 + ' -> ' + p1); }
+      if (!window.__draw && ms > 150) window.__hitch.push([+g.elapsed.toFixed(1), Math.round(ms)]); if (p1 !== p0 && g.state === 'play') say('programs', p0 + ' -> ' + p1 + (p1 > p0 ? ' ' + g.renderer.info.programs.slice(p0).map((x) => x.name + ' ' + String(x.cacheKey).replace(/#define|\s+/g, ' ').slice(0, 90)).join(' + ') : '')); }
     K.cssT = (K.cssT || 0) + n * 1000 / 30; if (draw) { K.css(K.cssT); K.cssT = 0; }   /* the CSS animations catch up when a picture is due */
     if (g.story && g.story.vo && !g.story.vo.__h) { g.story.vo.__h = 1; const v = g.story.vo, s0 = v.say; if (s0) v.say = function (l, ...a) { say('voice', (Array.isArray(l) ? l : [l]).map((x) => x && (x.text || x.en || x.id) || '?').join(' | ')); return s0.call(this, l, ...a); }; }
   };
