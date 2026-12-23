@@ -38,7 +38,7 @@ const SPEC = { deepmaw: { f: 0.5, ride: 1.5, yg: 0.2, hd: 1.9, p0: -0.04, pI: -0
 const swell = (x, z, t) => Math.sin(x * 0.011 + t * 0.6) * 0.32 + Math.sin(z * 0.017 - t * 0.5 + x * 0.004) * 0.26 + Math.sin((x + z) * 0.031 + t * 0.9) * 0.11;
 /** BUOYANCY: the sea's swell height (world units) at x, z, the same as the water mesh's vertex shader (js/world.js WATER_VERT: swell, uVA / uVB, uMix) with the full height W.swA (the drawn surface goes flat for a giant, a floating body still rides);
  *  W.swO: where the origin of the pattern went at a scale swap, so that the swell under a swimmer goes on in phase; 0 without a sea */
-export function seaH(W, x, z) { const U = W && W.waterMat && W.waterMat.uniforms; if (!U || !U.uAmp || !U.uVA) return 0; if (W.swO) { x -= W.swO.x; z -= W.swO.z; } const t = U.uTime.value, a = U.uVA.value || 1; let h = swell(x / a, z / a, t); const mx = U.uMix ? U.uMix.value : 0; if (mx > 0.002) { const b = U.uVB.value || a; h += (swell(x / b, z / b, t) - h) * mx; } return h * (W.swA ?? U.uAmp.value); }
+export function seaH(W, x, z) { const U = W && W.waterMat && W.waterMat.uniforms; if (!U || !U.uAmp || !U.uVA) return 0; if (W.swO) { x -= W.swO.x; z -= W.swO.z; } const t = U.uTime.value, a = U.uVA.value || 1; let h = swell(x / a, z / a, t); const mx = U.uMix ? U.uMix.value : 0; if (mx > 0.002) { const b = U.uVB.value || a; h += (swell(x / b, z / b, t) - h) * mx; } return h * (W.swA ?? U.uAmp.value) + (W.shore ? W.shore.h(x, z, t) : 0); /* SHORE: the breaking waves (js/shore.js) */ }
 const REAR = 1.02;   /* cut-scene: feet this many radii under the surface, body upright (chest and head out) */
 
 export class Swimmer {
@@ -142,7 +142,7 @@ export class Swimmer {
     else {
       if (this.netY !== null) vd = clamp((clamp(this.netY, lo, hi) - m.y) * 3, -vPl, vPl);   /* the other PC's monster: its depth */
       else if (!this.player && this.aimK !== null) vd = clamp((hi + (lo - hi) * clamp(this.aimK, 0, 1) - m.y) * 1.5, -vMax, vMax);   /* AI: a depth aim, 0 just under .. 1 at the floor */
-      else vd = clamp(this.vin, -1, 1) * vMax;
+      else vd = m.breathOn || m.nukeT > 0 || m.nukeFire > 0 ? 0 : clamp(this.vin, -1, 1) * vMax;   /* MOVES: a diver hovers while it fires */
       if (this.player && this.vin > 0.3 && m.y >= hi - 0.03 * R) { this.ceilT += dt; if (this.ceilT > 0.3) { this.dive = false; this.ceilT = 0; } } else this.ceilT = 0;   /* rising on past the top: surface */
     }
     let y = this.surgeStep(m, hi, ys, dt); if (this.br) return;
@@ -678,7 +678,7 @@ export class SwimSys {
   hints() {
     const g = this.g, P = g.player, s = P && P.swim, h = g.hud; if (!s || !P.alive || !h || !h.toast || (g.cine && g.cine.active) || (g.scale && g.scale.cin)) return;
     const can = s.on && !this.tooBig(P) && s.canHide(P.R, P.groundY);
-    if (can && !this.hint.deep && !s.dive) { this.hint.deep = true; const [k] = keyHint(); h.toast('DEEP WATER', `${k} to dive. Under the surface the army cannot see you`, 'tier'); }
+    if (can && !this.hint.deep && !s.dive) { this.hint.deep = true; const [k] = keyHint(); h.toast('DEEP WATER', `${k} to dive. Under the surface nobody ashore can see you`, 'tier'); }
     if (s.sub && !this.hint.sub) { this.hint.sub = true; const kh = keyHint(); h.toast('HIDDEN', `People, the army and the other monsters lose you. ${kh[2][0].toUpperCase() + kh[2].slice(1)}. Bite near the surface to burst out`, 'tier'); }
     if (this.seaOK(g.world) && this.deep > 0) { const big = this.tooBig(P); if (this.hint.big === null) this.hint.big = big; else if (big && !this.hint.big) { this.hint.big = true; if (h.feed) h.feed('You have outgrown the deepest sea of this world: no more hiding under water'); } }
   }

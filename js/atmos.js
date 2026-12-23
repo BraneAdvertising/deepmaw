@@ -7,6 +7,7 @@
 // Everything is measured in the hero's size and the world's city metre (UNIT.u), so nothing jumps when the world is swapped for the next bigger one.
 import * as THREE from 'three';
 import { UNIT, clamp, smoothstep } from './util.js';
+import './ultra_glsl.js';   /* ULTRA: soft shadows by distance, only in programs of that level */
 
 export const AIR = {
   a: new Float32Array(4),   // cloud shade: plane offset x, y, 1 / cell size, strength
@@ -41,7 +42,13 @@ float dmCloud( vec2 uv ) { vec2 p = ( uv * dmAirB.x + dmAirA.xy ) * dmAirA.z + v
 		#if NUM_DIR_LIGHT_SHADOWS > 1 && UNROLLED_LOOP_INDEX == 0
 		if ( directLight.visible && receiveShadow ) {
 			vec3 dmC = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w; vec2 dmE = abs( dmC.xy * 2. - 1. ); float dmF = smoothstep( 0.86, 0.98, max( dmE.x, dmE.y ) ), dmS = 1.;
+			#ifdef SHADOWMAP_TYPE_PCF
+			dmPenK = dmUlS.x;
+			#endif
 			if ( dmF < 1. ) dmS = getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] );
+			#ifdef SHADOWMAP_TYPE_PCF
+			dmPenK = dmUlS.y;
+			#endif
 			if ( dmF > 0. && dmAirB.z > 0. ) { DirectionalLightShadow dmL = directionalLightShadows[ 1 ]; dmS = mix( dmS, getShadow( directionalShadowMap[ 1 ], dmL.shadowMapSize, dmL.shadowIntensity, dmL.shadowBias, dmL.shadowRadius, vDirectionalShadowCoord[ 1 ] ), dmF * dmAirB.z ); }
 			if ( dmAirA.w > 0. ) dmS *= dmCloud( dmC.xy );
 			directLight.color *= dmS;

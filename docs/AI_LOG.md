@@ -1077,6 +1077,54 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Not verified: a real graphics card, real phones.
 - Published to the beta: version 1798058390-b4ac (code 6502bf1), all served files compared with git: identical.
 
+## Round 33, part 2: performance test (ultra lane, merged by the lead)
+- js/bench.js: Settings, "Performance test" (or ?bench=1): six fixed scenes, Medium and High, a Copy button. Nothing is sent. Checked by the lead: the only stored value that changes during a run is dm_mpt_k2, the menu's cached portrait, which is also written while the menu is idle.
+- Tests on the merged branch: bench PASS, menu all PASS, mobile errs []. The wording of the first screen was changed after these runs.
+- Not verified: any real graphics card; the GPU timer (missing in the software renderer).
+## 2026-12-23: round 33, ultra lane (helper session): performance test and Ultra graphics level
+- Who: helper session on its own cloud machine for the lead (round 33)
+- Branch / commits: `h33/ultra`, f87524b (performance test), 7413f2c, 6d00b35 and the commit of this entry (Ultra)
+- Goal: a performance test the owner can run on a real PC, and a high-end graphics level for real graphics cards, off by default.
+- Changed:
+  - js/bench.js (new): six fixed scenes in two worlds from seed 7, about 9 to 11 s each. Governor off, level selectable. Per scene: frames per second, slowest 1 %, worst frame, CPU time, GPU time (timer query where the browser has it), "flat out" time without the display's limit, hitches, shaders compiled in play, draw calls, triangles. Verdict, Copy button. Settings, or ?bench=1. Replaces a few Game methods while it runs and takes them away again.
+  - js/ultra.js, js/ultra_glsl.js (new): the Ultra level. (1) Contact shade and one bounce of light by a visibility bitmask, 3 slices x 14 taps at half size. (2) Mirrors: rays through the last picture and its depths, inside the materials of streets, glass, car paint, panes and chrome; js/surfaces.js' invented houses stay as the fallback. (3) Temporal filter with 16 sub-pixel offsets; camera motion from the depth, monsters by their own motion. (4) Sun shadows that soften with distance, 4096 map. (5) Road dirt on vehicles, clearer air for a hero over 12 m radius, slightly lighter open shade.
+  - The sign of the level is the renderer's shadow type (PCF), part of three's program key and used by no other level.
+  - js/game.js: QUALITY.ultra, LADDER_ULTRA, setupComposer, key(), render(), applyLevelState(). js/ssao.js: two exports. js/atmos.js: import, two #ifdef lines. js/surfaces.js (lead): mirrors in both shaders under #ifdef, alpha marks. js/model_fx.js (shared): PAINT_COL, PAINT_OUT. js/main.js (carry): 1 import, 'ultra' in QORDER, the performance test's three lines, last line. index.html: 1 link button. run_all.sh: 2 lines.
+  - tools/test/bench.js, tools/test/ultra.js, tools/dev/ultra.js (new). Pictures: docs/art/r33/ultra_before_after.jpg.
+- Tests, on the final code: PASS ultra (facade flicker 1.79 against 6.05 at High; 0 programs compiled in play), PASS light, PASS surfaces, PASS weather. On the commit before the last two fixes (both only in shaders of the Ultra level): PASS menu, mobile, seam_city, restart_chunks, tris, speed, combat, smoke, bench. The full run_all.sh was not run. In the picture sheet the three rows rain R 3, day R 20 and day R 70 were taken before those two fixes
+- Lower levels: old against new at 640x360, same frame: only the hero's pose differs (its model finishes loading at a slightly different moment); city, street, glass and rain identical. Time per frame new / old: medium 0.998, high 0.994. Software renderer.
+- Cost of Ultra, software renderer, 640x360, rain at night, R 0.8: High 713 ms, Ultra 1259 ms (1.77 x). Without mirrors 1098, without contact shade 1205, without the temporal pass 1055. These ratios do NOT carry over to a graphics card.
+- Not verified: anything on a real graphics card: frame rate, the GPU timer path of the test, memory (4096 shadow map, two half-float histories with mips), driver differences. Ghosting behind fast limbs in motion was not judged by eye, only from still pictures and the flicker number. Ultra in story chapters, online play and the survivor was not run; islands, solar system, under water, mist and the menu were (no errors, nothing compiled in play).
+- Open problems: shaded asphalt by day is still dark and bluish. The sea does not use the new mirrors (js/world.js is being rewritten by the shore lane; dmSSR in js/ultra_glsl.js is ready for it). Switching to Ultra in the pause menu turns the filter and contact shade on at once, the mirrors and soft shadows with the next match. What is off screen cannot be mirrored and falls back to the invented houses. Not built: volumetric fog beyond today's shafts, parallax detail, motion blur, depth of field, denser street life.
+
+## 2026-12-23: round 33, ultra lane: vehicle dirt handed to the city lane
+- Who: helper session (ultra lane), after the lead's change of scope (street life, vehicles and people belong to h33/city)
+- Branch / commits: `h33/ultra`, the commit of this entry
+- Changed: js/model_fx.js: my road dirt on vehicles is gone (the city lane has its own, at every level; both used the name dmDirt, which would have broken the prop shader at Ultra after a merge). The paint mirror stays, now also on printed paint (surf 21), and weakens with the roughness of the surface, so it follows the city lane's dirt.
+- Tests: PASS ultra. Trial merge with h33/city (452d1d5): only tools/test/run_all.sh conflicts (keep both sides' lines); the merged tree drew one street at Ultra by day without shader errors.
+- Not verified: the other tests on this commit; the merged tree beyond that one view.
+- Open problems: in docs/art/r33/ultra_before_after.jpg the vehicles still carry the removed dirt.
+
+## Round 33, part 3: Ultra, mirrored signs (lead)
+- Merged h33/ultra 57f0734 and 7d21f5d: a fifth graphics level, "Ultra", off unless chosen (js/ultra.js, js/ultra_glsl.js). The changes to shared files run only at that level.
+- js/surfaces.js: the invented shop signs in wet streets were purple and green bands along the kerb; now warm, cool white, red or teal, and fading as they blur. Compared by picture at R 0.76 and R 3, rainy night.
+- Tests: on 3a1c4ad ultra, surfaces, bench, smoke, menu, light PASS, mobile errs []. On 4fb6a43 (vehicle dirt removed, Ultra only) ultra and smoke again PASS.
+- Not verified: Ultra on any real graphics card, in motion, in story, online and survivor.
+- The puddles on dry days are too large: given to the ultra lane.
+## Round 33, lane desktop: the standalone app (branch h33/desktop)
+Goal: a desktop app that runs offline from the same source, as a base for a store release. Guide: docs/DESKTOP.md (audit, build, how to try it, online options, what a store release still needs).
+- New: desktop/ (Electron 45.8.2, pinned; src/main.js window and safety, src/preload.js, src/serve.js the game folder as app://localhost, src/savefile.js, src/services.js the empty place for a store, build/pack.js Windows and Linux x64, build/icon.js draws the icon from Logo A), js/platform.js, tools/test/desktop.js, docs/DESKTOP.md.
+- js/platform.js does nothing on the web, except in the beta: a link "Copy my save for the PC app" in Settings. In the app: save file, Quit, Display, Resolution, Frame limit, the card's name, "Bring my save from the browser", messages for no WebGL 2 / no graphics card / a repaired save, mouse captured without a click.
+- Changes that also reach the web version: js/net.js (joining a room gives up after 25 s; a clear answer in the app), js/pad.js (gamepad and arrow keys no longer skip a slider in the next row: Volume could not be reached; the new dialog), lib/three.module.min.js (one expression in compileAsync: a material freed while it compiles counts as done; before: page error "reading 'isReady'" when a mode was started soon after the title screen on a slow first start).
+- Insertions outside the lane: index.html (one script line), js/main.js (one text in NET_ERR), js/pad.js (three places), lib/three.module.min.js (one expression), run_all.sh (two lines), AGENTS.md (one line).
+- Found on the way: Chromium fetched a spelling dictionary from a Google server past the page's request filter. Off now, no name resolves in the app, and the test reads Chromium's network log.
+- Tests, packed Linux app under Xvfb (software drawing), last build: all 35 checks PASS (title screen, four models, story chapter 1, duel, restart, damaged save, no request to the outside).
+- Tests, file layout in Chromium: PART=menu all PASS; PART=play all PASS but one wrong expectation of the test itself (story runs as mode "solo"), corrected and since passed in the packed app.
+- Web version: smoke, menu, mobile, kaiju_assets, restart_chunks PASS. boot.js is a helper of other tests and checks nothing alone.
+- By hand, real key and mouse events from the X server: mouse captured at the start of a duel, camera turns, Escape pauses and frees, Escape again captures. Run once as an ordinary user with Chromium's sandbox on: works.
+- Sizes: Windows 500 MB (zip 284), Linux 458 MB (zip 261), of which the game 191 MB. Not in git.
+- Not verified: Windows (the .exe has never been started), any real graphics card and so the choice of the fast one, frame rate and load time, full screen (Xvfb has no window manager), several monitors, 100 Hz and more, a real gamepad (only a stand-in), sound by ear, loss of focus by hand, desktop/play-from-source.cmd, the clipboard import in the packed app (passed in the Chromium layout), a real online room.
+- Open: licence list for snd/ and kaiju/, credits page, code signing; the meta text in index.html compares the game with another company's title.
 ## 2026-12-23 Round 33, city lane (branch h33/city): the city at eye level
 - Goal: in the first hours, small and close to things, the city must look like a real place full of life and be a joy to wreck. The ranked list of faults, what was done and what is left: docs/CITY.md.
 - New files: js/print.js (one painted canvas: liveries, posters, signs, wheels, panel lines), js/kindsStreet.js (17 street things, car parts, better harbour and roof props), js/streetlife.js (placement, people, contact shadows, grass, pigeons, steam), js/wreckage.js (damage), tools/test/citylife.js, docs/CITY.md, tools/dev/: city_shots.js, model_view.js, panic.js, wreckshot.js, cost_city.js, masses.js, stuck.js, kinds_node.mjs, ci.sh.
@@ -1092,6 +1140,37 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Not run: run_all.sh as a whole, chapters other than wanted and cordon.
 - Not verified: a real graphics card, phones, online, the survivor, high quality by eye, tiers 1 and up by eye, sound by ear, motion by eye (only pictures), pigeons and steam by eye.
 - Open: draw calls went up; a crumpled car casts the shadow of a whole one; the light pool of a bent lamp stays; people at a cafe do not come back after a long fright until they are calm; meadows outside the city have no grass; large puddles on a dry day (js/surfaces.js).
+## 2026-12-23 Round 33, lane PLAY (branch h33/play): the whole game played like a first-time buyer
+Goal given: play the game from the first click as a demanding first-time player and a professional tester, list what would make a buyer ask for a refund (docs/PLAYTEST.md, 48 findings with pictures), fix blockers and serious ones in small commits.
+
+- New: tools/dev/play.js + play_page.js. The menus are clicked, a pilot that only looks steers the hero through the game's own key and mouse listeners, the clock is turned by hand (30 steps a second, few of them drawn). Log and pictures in tools/dev/out/play/<TAG>/. By default the key and mouse events are made inside the page; REAL=1 sends real ones (slow in software). New test: tools/test/play.js, two lines in run_all.sh.
+- Fixed, blockers: food at the start of chapter 3 (js/story.js scraps), Next chapter below the edge of the end card at 1280x720 (index.html), pins on reef fish that cannot be eaten from the surface (js/story_marks.js), the game step threw while a sea predator had no prey (js/leviathan.js).
+- Fixed, serious: the mouse comes back after a cut-scene (js/cine.js, js/game.js relock); chapter 7 could be won in 53 s ashore (js/story_deep.js); FERROX swallowed the hero in FISSION and healed to full (js/story_fission.js); camera inside a rival (js/camarm.js overRivals) and inside Hangar 9 (js/fort.js between); eat feed over the checklist (index.html); chapter 2 pins led to sea (js/story.js); the ward's walls of St. Mercy (js/story_hospital.js ram); key hints stayed up from the second match on (js/main.js, js/ui.js); look speed, inverted look, fullscreen (index.html, js/main.js, js/game.js); pins on food in chapters 10 and 11 (js/story_late.js); the 0 % of chapter 13 (js/story_cosmic.js); the Sun's pin (js/story.js).
+- Fixed, polish: see the list (goal heights, texts, plurals, contrast, phone end card).
+- Almost all of these files belong to other lanes (carry: story*.js, fort.js, cine.js, main.js; body: leviathan.js; moves: swim.js; lead: ui.js, index.html; shared: game.js, camarm.js, feel.js). The insertions are small; the merge should look at story_deep.js, story_fission.js, story_hospital.js and camarm.js first.
+- Tests on this branch: PASS play (part 1: 7 checks, part 2: 9), smoke (exit 0), combat 23 of 23, mobile, seam_city, restart_chunks, carry PART=rules, camera, combo, swim, menu (all PASS, second run; the first was cut off by my own time limit of 7 minutes and counted 1 FAIL). smoke, combat, mobile, seam_city, restart_chunks, carry, camera, combo and swim ran before the last small commits (chapter 10/11 pins, phone end card); play and menu after them, on the final code. story_weather showed only "ok" lines but was cut off by the same limit before its end. carry PART=keep: 3 FAIL (chapter 4 height reads 2.3 m, restart reads 9.8 m, play again after a defeat), the same three on the untouched commit 56da6cc.
+- Ten restarts of Free Play on low (pause menu, Restart): programs 105, textures 93, geometries 257 to 261, JavaScript heap unchanged at the browser's coarse reading.
+- Played: all 13 chapters. 1 to 7, 9, 11, 12 and 13 to their end; 8 not won in any try, 10 lost at 10:15. Second styles: chapter 3 as a coward, 5 only at sea, 9 looking for fights. Hunt: one duel as SKRITCH on Brutal (not played out: the truce lasts five minutes), Free Play with fighting at once as GORMAUL and FERROX. Phone menus, start, pause and end card in both directions (emulated iPhone 13).
+- Not verified: sound by ear, a real graphics card, real phones, the desktop app; chapter 7 after the ambush change; FERROX's switched-off swallow and the sea predator crash were not provoked again in play; the 7 to 9 minutes chapters by hand; Feast, Survival and online play; Easy and Hard; a gamepad in play (only in the menus, test menu.js); reduced motion; loss of focus and resize in play.
+- Open, for others (numbers in docs/PLAYTEST.md): 27 FISSION balance, 28 Duel is dull, 26 St. Mercy in 27 s, 43 no checkpoint in chapter 10, 41 its empty sea, 47 camera in the hero's own back inside buildings, 12 and 20 reef and sand look cheap, 31 coloured bands on wet roads.
+- Cost, whole drawn frame, new against 56da6cc, software renderer, medium, 960x540, day, alternating: ratio 1.000 (R 8), 0.998 (R 24), 0.996 (R 70). The search behind the pins of chapters 10 and 11 takes 1 to 4 ms every 1.6 s and was not part of this view. No new materials, programs or lights.
+## 2026-12-23: round 33, ultra lane, part C: daylight
+- Who: helper session (ultra lane), on the lead's order after judging Ultra by day
+- Branch / commits: `h33/ultra`, e964c0f and the following ones; h33/base merged first
+- Goal: by day and at sunset the difference between High and Ultra must be obvious at every size.
+- What separated our day from a photograph (written from general knowledge of photographs; no reference photo was available here): asphalt and roofs about half as bright as real ones and blue; a milky veil over everything from a hundred metres on; a sky pale up to the zenith; greens nearly pure green; walls of one tone from pavement to roof; the same exposure in a shaded canyon and on a roof.
+- Changed:
+  - js/daylight.js (new): balance of sun and sky per mood, set for the drawn frame and taken back after it. In full at Ultra, at 70 % on High and Medium, not on low, mobile, in other worlds or in space.
+  - js/surfaces.js (lead's file, on the lead's order): FAC_DAY (stains, dirt at the foot of walls, tone per panel, uneven roughness and relief, felt roofs), STR_DAY (warm grey road, stones in tar). High and Medium get only the colour of road and roof.
+  - js/ultra.js: the eye (one pixel holding the mean brightness of the last picture, measured on the graphics card), deeper blue overhead, less haze near and more toward the sun, shutter smear (off with reduced motion), a lens in cut-scenes only.
+  - js/game.js: grade (olive greens, grey shade), exposure from the eye. js/light.js: dayFrame / dayAfter. js/model_fx.js (shared): LEAF_DAY, darker leaves. js/ultra_glsl.js: uUlD.
+  - tools/dev/lab.js (new): a page that stays open for tuning light. tools/test/ultra.js extended.
+- Rejected: three's AgX tone curve, compared on the same view at R 70: flatter and greyer than today's curve.
+- Tests: TESTLINE2
+- Cost (software renderer, 640x360, day, R 3), new / before round 33: high 0.997, medium 1.000. Ultra against High (day, R 0.8): COSTLINE
+- Motion: strips of 8 pictures of walking (R 3), a turn of 180 degrees a second and a bite (R 8) were looked at: no trails behind bodies.
+- Not verified: a real graphics card; the cut-scene lens was compiled but never looked at in a cut-scene; story chapters, online play and the survivor at Ultra.
+- Open problems: single near trees in full sun still lean toward lime. Volumetric light still is the 16-step march of before (its amounts changed, not its method). No parallax. Fast debris smears a little.
 
 ## 2026-12-23 Round 33, city lane, second pass (branch h33/city): people up close, office blocks, car glass, wheels
 - Goal, from the lead's review: what still said "game" was people at close range, office blocks with one window grid, shattered glass like a camouflage pattern, wheels with few corners.

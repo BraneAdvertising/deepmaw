@@ -17,6 +17,7 @@ import { RUBBLE_VERT, RUBBLE_FRAG } from './rubble.js';   /* RUBBLE: surf 10 .. 
 import { printTex, PR } from './print.js';   /* CITY LIFE: liveries, posters, wheels, panel lines (surf 20 .. 23) */
 import { WXU } from './wx.js';   /* WEATHER: wet leaves (DM_WX, only in a match with weather) */
 import { isTouchDevice, defaultQuality } from './device.js';
+import { SSR_GLSL, ssrUniforms } from './ultra_glsl.js';   /* ULTRA: paint and car windows mirror the street */
 
 /** low detail (phone / low quality tier): kinds are built with the cheaper geometry variants. Decided once at start-up, like main.js decides the quality tier. */
 export const LO = (() => {
@@ -270,6 +271,21 @@ if ( vDmSurf > 3.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 0.22 + 1.9 * 
 if ( vDmSurf > 3.5 && vDmSurf < 4.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 0.22 + 1.9 * dmNight ) * ( vDmRoom < - 0.5 ? 0.0 : 1.0 );
 if ( vDmSurf > 21.5 && vDmSurf < 22.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 0.06 + 1.25 * dmNight );
 `) + ROOM_FRAG;
+/* DAYLIGHT: a leaf throws back a tenth of the light, and more yellow than blue is wrong for it: darker, a little cooler; what shines through it stays warm (LEAF_LIGHT) */
+const LEAF_DAY = `
+if ( dmPl > 0.5 ) diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.6, 0.62, 0.86 ), uUlD.x );
+`;
+/* ULTRA: clear coat on paint, true mirrors in paint, panes and chrome. Dirt and wear make a surface rougher than its class (ROUGH_FRAG): there the mirror goes */
+const PAINT_OUT = `
+#ifdef SHADOWMAP_TYPE_PCF
+if ( ( vDmSurf > 0.5 && vDmSurf < 3.5 ) || ( vDmSurf > 20.5 && vDmSurf < 21.5 ) /* print on paint */ ) { vec3 pN = normalize( vNormal ) * faceDirection, pV = normalize( vViewPosition ), pR = reflect( - pV, pN ); float pc = max( dot( pN, pV ), 0.02 ), pF = ( vDmSurf > 1.5 && vDmSurf < 2.5 ? 0.09 : vDmSurf > 2.5 && vDmSurf < 3.5 ? 0.4 : 0.045 ); pF = ( pF + ( 1.0 - pF ) * pow( 1.0 - pc, 5.0 ) ) * ( 1.0 - 0.9 * smoothstep( 0.36, 0.8, roughnessFactor ) );
+  if ( pF > 0.01 ) { vec3 pe = vec3( 0.0 );
+  #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+  pe = textureCubeUV( envMap, envMapRotation * inverseTransformDirection( pR, viewMatrix ), 0.1 ).rgb * envMapIntensity;
+  #endif
+  vec4 sr = dmSSR( - vViewPosition, pR, pN, 0.06 ); pe = mix( pe, sr.rgb, sr.a ); outgoingLight = mix( outgoingLight, pe, pF ); } }
+#endif
+`;
 /* leaves pass light: the sun wraps a little way round a clump, and a canopy seen against the sun glows yellow-green. The sun is the scene's one directional light;
    half of the term follows its shadow (directLight still holds it after the light loop), so a tree in a tower's shade only glows faintly. */
 const LEAF_LIGHT = `#include <lights_fragment_end>
@@ -304,15 +320,15 @@ export function propFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room; sh.uniforms.uDmWxP = WXU; if (!LO) plantU(sh);
+    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room; sh.uniforms.uDmWxP = WXU; if (!LO) { plantU(sh); ssrUniforms(sh); }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <color_vertex>', COLOR_VERT)
       .replace('#include <beginnormal_vertex>', NORMAL_VERT).replace('#include <begin_vertex>', BEGIN_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <color_fragment>', GRAIN_COL).replace('#include <normal_fragment_maps>', GRAIN_NRM).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
       .replace('#include <metalnessmap_fragment>', METAL_FRAG).replace('#include <emissivemap_fragment>', EMIS_FRAG);
-    if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT);
+    if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT).replace(GRAIN_COL, GRAIN_COL + LEAF_DAY).replace('void main() {', SSR_GLSL + 'void main() {').replace('#include <opaque_fragment>', PAINT_OUT + '#include <opaque_fragment>');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-8';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-10';
   mat.needsUpdate = true; return mat;
 }
 

@@ -8,6 +8,7 @@ import { EnvFX } from './envfx.js';
 import { Marks } from './fx_marks.js';
 import { shardGeometry, shardMaterial, SHARD } from './shards.js';   /* ---- BREAK ---- */
 import { Breakup } from './breakup.js';
+import { Rays } from './beam.js';   /* BEAM: the heat ray and the atomic breath */
 
 const _ringC = new THREE.Color(), _ringL = new THREE.Color();
 /* kinds of particle (gd[i * 3 + 1]): small and simple; a puff of smoke, dust or steam; a tongue of flame; a ball of fire that cools to smoke; light in the air (a flash, a halo) */
@@ -80,7 +81,7 @@ export class FX {
     this.shake = 0; this.shakeT = 0; this.world = null; this.city = null;
     this.heroOf = null;   /* () -> the monster the camera follows (set by Destruction): dust thins out in front of it */
     this.env = new EnvFX(this.group, { mobile: this.mobile, k: this.k }); this.marks = new Marks(this.group, { mobile: this.mobile });
-    this.breakup = new Breakup(this);
+    this.breakup = new Breakup(this); this.rays = new Rays(this.group);   /* BEAM */
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._c = new THREE.Color();
     this.stats = { debris: 0, particles: 0 };
   }
@@ -304,7 +305,7 @@ export class FX {
   }
   /** called by the game right before a frame is drawn: sorts, caps and writes the puffs (js/smoke_draw.js). post: the frame has a pass behind the scene that can read its depth */
   frame(cam, G) {
-    this.game = G; cam.updateMatrixWorld(); const e = cam.matrixWorldInverse.elements, D = this._sd, V = DU.uSunV.value, F = G.scene && G.scene.fog, sp = G.world && G.world.mode === 'space', post = !!(G.smokePass && G.smokePass.ready);
+    this.game = G; this.rays.frame(G); cam.updateMatrixWorld(); const e = cam.matrixWorldInverse.elements, D = this._sd, V = DU.uSunV.value, F = G.scene && G.scene.fog, sp = G.world && G.world.mode === 'space', post = !!(G.smokePass && G.smokePass.ready);
     DU.uUpV.value.set(e[4], e[5], e[6]); if (D) V.set(e[0] * D.x + e[4] * D.y + e[8] * D.z, e[1] * D.x + e[5] * D.y + e[9] * D.z, e[2] * D.x + e[6] * D.y + e[10] * D.z); DU.uTime.value = this.t; DU.uPx.value = cam.projectionMatrix.elements[5] * this.H * 0.5; if (!post) DU.uShOn.value = 0;
     if (F && F.density && !sp) { DU.uFogC.value.copy(F.color); DU.uFogD.value = F.density; } else DU.uFogD.value = 0;
     this.pools || (this.pools = [this.norm, this.sm, this.add]); const o = this._fo || (this._fo = {}); o.cam = cam; o.hero = this.heroOf ? this.heroOf() : null; o.post = post; o.quality = G.quality; o.sun = D && !sp ? D : null; this.draw.frame(this.pools, o);
@@ -319,7 +320,7 @@ export class FX {
     }
   }
   update(dt, world, city, groundFn) {
-    this.gfn = groundFn; this.city = city; this.thudT -= dt; if ((this._dlT = (this._dlT || 0) - dt) <= 0) { this._dlT = 0.25; this.dustLight(world); } if (this.fronts.length) this.tickFronts(dt); this.breakup.update(dt);
+    this.rays.update(dt); this.gfn = groundFn; this.city = city; this.thudT -= dt; if ((this._dlT = (this._dlT || 0) - dt) <= 0) { this._dlT = 0.25; this.dustLight(world); } if (this.fronts.length) this.tickFronts(dt); this.breakup.update(dt);
     this.t += dt; { const w = WEATHER.wind, k = 9 * UNIT.u, wx = w.x * k, wz = w.y * k; this.norm.update(dt, wx, wz, this.t); this.add.update(dt, wx, wz, this.t); this.sm.update(dt, wx, wz, this.t); } this.stir(dt); this.tickBlast(dt); this.env.update(dt); this.marks.update(dt);
     const M = this.debrisMesh, d = this.dd, col = this.dcol, str = this.dstr, me = M.instanceMatrix.array, ce = M.instanceColor ? M.instanceColor.array : null;
     for (let i = this.dn - 1; i >= 0; i--) {
