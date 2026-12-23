@@ -90,7 +90,7 @@ function lamp(G, e, dt) {   /* where this helicopter's light points: it follows 
 }
 const BEST = [];
 function beams(G, dt) {
-  const cone = S.cone, mood = G.world.moodKey, H = list('heli'); if (!cone) return; let n = 0; const low = G.quality === 'low' || !!(G.Q && G.Q.mobile), lv = G.lvlState || null, cap = low ? 2 : lv && lv.pr < 0.8 ? 3 : NB, pools = low ? 0 : lv && lv.pr < 0.8 ? 1 : 3;
+  const cone = S.cone, mood = G.world.moodKey, H = list('heli'); if (!cone) return; let n = 0; const low = G.quality === 'low' || !!(G.Q && G.Q.mobile), lv = G.lvlState || null, cap = low ? 2 : lv && lv.pr < 0.8 ? 3 : NB, pools = low ? 0 : lv && lv.pr < 0.8 ? 1 : G.quality === 'high' ? 3 : 2;
   if (mood !== 'day' && H && H.length && S.on) {
     const cp = G.camera.position, K = mood === 'night' ? 1 : 0.45; BEST.length = 0;
     for (const e of H) { if (!e.alive || e.abs || e.phys || (e.mr && e.mr.born >= 0 && G.ents.t - e.mr.born < 4)) continue; const L = lamp(G, e, dt); if (!L) continue; L.k += (1 - L.k) * Math.min(1, dt * 1.2); L.e = e; L.cd = Math.hypot(e.x - cp.x, e.z - cp.z); BEST.push(L); }
