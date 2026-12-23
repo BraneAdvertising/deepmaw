@@ -131,7 +131,7 @@ function swimWave(c, ri, W, q, k, w, tn) {
 export function poseKaiju(S, c, M, st, dt) {
   dt = Math.max(dt || 0, 1e-4); const B = c.bones, p = M.parts, ri = rig(c), quad = ri.quad, sp = c.sp, mon = S.mon, t = st.t || 0;
   // ---------------- inputs
-  const mv = mon && mon.mv && S.mvK > 0 ? mon.mv : null, swp = mon && mon.sw ? mon.sw : null, amp = swp ? 0 : clamp(st.speedN || 0, 0, 1.2) /* MOVES: a sweep has its own steps (js/weight.js) */, roar = st.roar || 0, breath = st.breath || 0, eat = st.eat || 0, hit = clamp(st.hit || 0, 0, 1), wind = st.wind || 0;
+  const mv = mon && mon.mv && S.mvK > 0 ? mon.mv : null, swp = mon && mon.sw && mon.alive ? mon.sw : null, amp = swp ? 0 : clamp(st.speedN || 0, 0, 1.2) /* MOVES: a sweep has its own steps (js/weight.js) */, roar = st.roar || 0, breath = st.breath || 0, eat = st.eat || 0, hit = clamp(st.hit || 0, 0, 1), wind = st.wind || 0;
   const crouch = st.crouch || 0, heavy = st.heavy || 0, hurt = clamp(st.hurt || 0, 0, 1), down = st.down || 0, e = down * down * (3 - 2 * down), up = 1 - e, sd = st.downSide || 1;
   const hv = clamp((hurt - 0.22) / 0.6, 0, 1), idle = 1 - clamp(amp * 2, 0, 1), swipe = st.swipe || 0, eg = st.eg || null, lean = st.turn || 0;
   const sw = mon && mon.swim, swimOn = sw && (sw.on || sw.lunging || sw.br) && !(mon.downed > 0) ? 1 : 0, lunge = sw && sw.lunging ? 1 : 0; S.sw = damp(S.sw || 0, swimOn, 4, dt); S.lg = damp(S.lg || 0, lunge, 8, dt);
@@ -200,7 +200,7 @@ export function poseKaiju(S, c, M, st, dt) {
       else if (sp === 'gormaul') { const dr = Math.sin(t * 17 + i * 2.2); arm = arm * (1 - roar) + roar * (62 + 12 * dr); raise += roar * 10; elb += roar * (95 + 18 * dr); hip -= roar * 22; }
       else { arm += roar * 25; elb += roar * 30; hip -= roar * 10; }
     }
-    if (S.gs > 0) { const g = S.gs, go = sp === 'gormaul', f = mv ? mv.inh : 0, dr = f * Math.sin(t * 15 + i * 2.6); hip -= g * (go ? 26 : 22); knee += g * 14; if (S.gsw) { arm += g * ((go ? 34 : 30) - arm); raise += g * ((go ? 78 : 24) - raise); elb += g * ((go ? 16 : 55) - elb); } else { arm += g * (34 + 22 * f + 10 * dr - arm); raise += g * (46 - 34 * f - raise); elb += g * (52 + 42 * f + 16 * dr - elb); } }   /* arms wide for the blow; it beats its chest as it draws breath, then holds them out against the push */
+    if (S.gs > 0) { const g = S.gs, go = sp === 'gormaul', f = mv ? mv.inh : 0, dr = f * Math.sin(t * 15 + i * 2.6); hip -= g * (go ? 26 : 22); knee += g * 14; if (S.gsw) { arm += g * ((go ? 34 : 30) - arm); raise += g * ((go ? 78 : 24) - raise); elb += g * ((go ? 16 : 55) - elb); } else { arm += g * (-14 + 66 * f + 10 * dr - arm); raise += g * (64 - 50 * f - raise); elb += g * (38 + 56 * f + 16 * dr - elb); } }   /* arms wide for the blow; it beats its chest as it draws breath, then holds them out against the push */
     // atomic breath: arms out and back while it charges, braced on the shot
     if (S.nk > 0.001 || S.fire > 0.001) { const k = Math.max(S.nk, S.fire) * lk; if (!quad) { arm -= 30 * k; raise += 35 * k; elb += 20 * k; } hip += 12 * k; knee += 22 * k; if (quad) { elb += 18 * k; } }
     // wind-up and swipe (one arm)

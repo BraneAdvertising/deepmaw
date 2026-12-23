@@ -35,7 +35,7 @@ function target(m, V, dt) {
   const G = m.game, q = m.nukeT > 0 || m.nukeFire > 0 ? m.nukeAim : null, o = m.mouthPos; V.t += dt;
   if (q && q.alive && q.chest) { _T.x = q.chest.x; _T.y = q.chest.y; _T.z = q.chest.z; return true; }
   if (!isPuppet(m)) { const A = G.aim; if (!A || A.at < G.t - 0.2) return false; _T.x = A.x; _T.y = A.y; _T.z = A.z; return true; }
-  const face = m.faceYaw ?? m.yaw; if (m.aimPit !== undefined) { const c = Math.cos(m.aimPit) * 50 * m.R; _T.x = o.x + Math.sin(face) * c; _T.y = o.y + Math.sin(m.aimPit) * 50 * m.R; _T.z = o.z + Math.cos(face) * c; return true; }   /* online: the other PC's aim */
+  const face = m.faceYaw ?? m.yaw; if (m.aimPit !== undefined) { const a = m.aimYaw ?? face, c = Math.cos(m.aimPit) * 50 * m.R; _T.x = o.x + Math.sin(a) * c; _T.y = o.y + Math.sin(m.aimPit) * 50 * m.R; _T.z = o.z + Math.cos(a) * c; return true; }   /* online: the other PC's aim */
   V.whoT -= dt; if (V.whoT <= 0 || V.who && !V.who.alive) pick(m, V, face, 1.4 * rayLen(m)); const w = V.who; if (!w) { _T.x = o.x + Math.sin(face) * 40 * m.R; _T.y = o.y - 2 * m.R; _T.z = o.z + Math.cos(face) * 40 * m.R; return true; }
   const d = Math.hypot(w.chest.x - o.x, w.chest.z - o.z), e = (ERR[m.brain && m.brain.d && m.brain.d.name] ?? 0.05) * (0.55 + 0.75 * Math.exp(-0.9 * Math.max(0, m.breathT || 0))) * d, a = G.t * 1.7 + m.id * 2.1, head = Math.sin(G.t * 0.6 + m.id) > 0.5 && w.mouthPos ? 1 : 0; _T.x = lerp(w.chest.x, w.mouthPos.x, head) + Math.sin(a) * e; _T.y = lerp(w.chest.y, w.mouthPos.y, head) + Math.sin(a * 1.37 + 1) * 0.6 * e; _T.z = lerp(w.chest.z, w.mouthPos.z, head) + Math.cos(a * 0.9) * e; return true;
 }
@@ -54,7 +54,7 @@ export function aimTick(m, dt) {
   let yw = m.yaw, pw = 0; if (target(m, V, dt)) { const o = m.mouthPos; let dx = _T.x - o.x, dz = _T.z - o.z, dy = _T.y - o.y; const bx = m.chest.x, bz = m.chest.z; if (Math.hypot(dx, dz) < 1.1 * m.R) { dx = _T.x - bx; dz = _T.z - bz; const h = Math.hypot(dx, dz) || 1e-6, q = Math.max(1, 1.1 * m.R / h); dx *= q; dz *= q; }   /* a point right at its feet: aim as if it were a step away */ yw = Math.atan2(dx, dz); pw = Math.atan2(dy, Math.hypot(dx, dz)); }
   if (m.nukeT > 0 && m.faceYaw !== undefined && isPuppet(m) && !(m.nukeAim && m.nukeAim.alive) && !V.who && m.aimPit === undefined) yw = m.faceYaw;
   const rel = angDiff(m.yaw, yw), lo = nuke ? 0.1 : 0.22, hi = nuke ? 0.16 : 0.85; if (Math.abs(rel) > hi) V.turn = 1; else if (Math.abs(rel) < lo) V.turn = 0;
-  const wt = V.turn ? clamp(rel * 2.5, -1, 1) * 1.35 / Math.pow(sz, 1.7) : 0; V.tr = damp(V.tr, wt, 5 / sz, dt); m.yaw += V.tr * dt; m.anim.turn = damp(m.anim.turn, clamp(V.tr * 0.5, -1, 1), 6, dt);   /* the feet follow */
+  const wt = V.turn && m.aimPit === undefined /* online: the body's turn comes from the other PC */ ? clamp(rel * 2.5, -1, 1) * 1.35 / Math.pow(sz, 1.7) : 0; V.tr = damp(V.tr, wt, 5 / sz, dt); m.yaw += V.tr * dt; m.anim.turn = damp(m.anim.turn, clamp(V.tr * 0.5, -1, 1), 6, dt);   /* the feet follow */
   const hs = 3.3 / sz, k = 1 - Math.exp(-10 / sz * dt); V.yaw += clamp(angDiff(V.yaw, yw) * k, -hs * dt, hs * dt); V.pit += clamp((clamp(pw, AIM.dn, AIM.up) - V.pit) * k, -hs * 0.8 * dt, hs * 0.8 * dt);
   const r2 = angDiff(m.yaw, V.yaw); V.yaw = m.yaw + clamp(r2, -AIM.side, AIM.side); return true;
 }
@@ -82,7 +82,7 @@ function beamTick(m, dt) {
   castRay(G, m, o, d, 0.15 * R, max, H, tick ? Math.max(3 * UNIT.u, m.maxSize * 2.5) : 0, 0.3 * w); if (tick) { V.lim = H.kind === K.thing ? H.t : 1e9; } else if (V.lim < H.t) { H.t = V.lim; H.kind = K.thing; H.x = o.x + d.x * H.t; H.y = o.y + d.y * H.t; H.z = o.z + d.z * H.t; }
   const C = G.clash; if (C && C.t > 0 && (C.a === m || C.b === m)) { const t = (C.x - o.x) * d.x + (C.y - o.y) * d.y + (C.z - o.z) * d.z; if (t > 0 && t < H.t) { H.t = t; H.kind = K.none; H.x = C.x; H.y = C.y; H.z = C.z; H.who = null; V.clash = true; } } else V.clash = false;   /* two beams meet: both end in the knot of light */
   V.len = Math.min(H.t, V.len + 75 * R * dt); const there = V.len >= H.t - 1e-3 && (H.kind !== K.none || V.clash), B = V.beam; B.ox = o.x; B.oy = o.y; B.oz = o.z; B.dx = d.x; B.dy = d.y; B.dz = d.z; B.len = V.len; B.w = w; B.kind = there ? H.kind : 0; B.x = H.x; B.y = H.y; B.z = H.z; m.beam = B;
-  const vw = R * (0.2 + 0.02 * L); if (G.fx.rays) G.fx.rays.draw(m, o, d, V.len, vw, m.pal.glowHex, clamp(0.25 + V.f, 0, 1), there);
+  const vw = R * (0.23 + 0.02 * L); if (G.fx.rays) G.fx.rays.draw(m, o, d, V.len, vw, m.pal.glowHex, clamp(0.25 + V.f, 0, 1), there);
   G.fx.glow(o.x + d.x * 0.12 * R, o.y + d.y * 0.12 * R, o.z + d.z * 0.12 * R, vw * 1.5, 0.06, m.pal.glowHex, 1.2); if (m.isPlayer) G.fx.addShake(0.08 + 0.05 * Math.min(1, R / 40));
   if (there) impact(m, V, H, d, vw, dt, sub);
   if (!tick) return; const T = 0.09;
@@ -127,7 +127,7 @@ function aimPose(S, c, M, mon, V, k, chain) {
 }
 /** before the springs and the feet (js/weight.js weightPose): the stance */
 export function movePre(S, c, M, st, dt) {
-  const mon = S.mon, V = mon && mon.mv, sw = mon && mon.sw; S.mvK = V && V.w > 0 && !(mon.downed > 0) ? smoothstep(0, 1, V.w) : 0; S.mvz = 0; if (S.mvK > 0) stance(S, c, M, st, mon, V, dt); if (sw) coilPose(S, c, M, st, mon, sw, dt);
+  const mon = S.mon, V = mon && mon.mv, sw = mon && mon.sw; S.mvK = V && V.w > 0 && mon.alive && !(mon.downed > 0) ? smoothstep(0, 1, V.w) : 0; S.mvz = 0; if (S.mvK > 0) stance(S, c, M, st, mon, V, dt); if (sw && mon.alive) coilPose(S, c, M, st, mon, sw, dt);
 }
 /** after them: what the springs added is taken out of the line again */
 export function movePost(S, c, M, st, dt) { if (S.mvK > 0.001 && (S.lod || 0) < 2) aimPose(S, c, M, S.mon, S.mon.mv, S.mvK, POST); }

@@ -142,7 +142,7 @@ export class Swimmer {
     else {
       if (this.netY !== null) vd = clamp((clamp(this.netY, lo, hi) - m.y) * 3, -vPl, vPl);   /* the other PC's monster: its depth */
       else if (!this.player && this.aimK !== null) vd = clamp((hi + (lo - hi) * clamp(this.aimK, 0, 1) - m.y) * 1.5, -vMax, vMax);   /* AI: a depth aim, 0 just under .. 1 at the floor */
-      else vd = clamp(this.vin, -1, 1) * vMax;
+      else vd = m.breathOn || m.nukeT > 0 || m.nukeFire > 0 ? 0 : clamp(this.vin, -1, 1) * vMax;   /* MOVES: a diver hovers while it fires */
       if (this.player && this.vin > 0.3 && m.y >= hi - 0.03 * R) { this.ceilT += dt; if (this.ceilT > 0.3) { this.dive = false; this.ceilT = 0; } } else this.ceilT = 0;   /* rising on past the top: surface */
     }
     let y = this.surgeStep(m, hi, ys, dt); if (this.br) return;

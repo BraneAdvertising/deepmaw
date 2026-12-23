@@ -46,7 +46,7 @@ class RemoteBrain {
   constructor(m, net) { this.m = m; this.net = net; this.d = { name: 'Normal' }; this.seen = null; this.snapNext = true; }
   update(dt) {
     const m = this.m, s = this.net.peerState; if (!s || !s.me) { m.in.x = m.in.z = 0; m.in.breath = false; return; }
-    const [x, , z, yaw, fy, vx, vz, ix, iz, look, br] = s.me;
+    const [x, , z, yaw, fy, vx, vz, ix, iz, look, br, ay, ap] = s.me;
     const g = this.net.g, sameTier = (g.tier | 0) === s.tier;   // mid tier-change the two PCs briefly use different maps: hold the pose until both are on the same one
     if (!sameTier) this.snapNext = true;
     if (m.intro <= 0 && sameTier) {
@@ -54,7 +54,7 @@ class RemoteBrain {
       if (this.snapNext || Math.hypot(dx, dz) > 6 * m.R + 4) { m.x = tx; m.z = tz; this.snapNext = false; } else { const k = 1 - Math.exp(-12 * dt); m.x += dx * k; m.z += dz * k; }
       m.vx = vx; m.vz = vz; m.yaw = dampAngle(m.yaw, yaw, 14, dt);
     }
-    m.faceYaw = fy; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br;
+    m.faceYaw = fy; m.aimYaw = ay ?? undefined; m.aimPit = ap ?? undefined; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br;
     { const sw = m.swim, q = s.sw; if (sw) { if (q && sameTier) { sw.dive = !!q[0]; sw.netY = q[0] ? +q[1] : null; } else sw.netY = null; } }   /* SWIM: the other monster's dive and its depth (absent from an older build: it swims at the surface) */
     // abilities the other PC's monster used: counters, so a dropped update loses nothing
     const c = s.c || []; if (!this.seen) this.seen = c.slice();
@@ -91,7 +91,7 @@ export class Net {
     if (this.cfg && this.host) s.cfg = this.cfg;
     if (g && g.player && (this.ph === 'play' || this.ph === 'end')) {
       const P = g.player;
-      s.me = [f3(P.x), f3(P.y), f3(P.z), f3(P.yaw), f3(P.faceYaw ?? P.yaw), f3(P.vx), f3(P.vz), f3(P.in.x), f3(P.in.z), f3(P.in.look || 0), P.in.breath ? 1 : 0];
+      s.me = [f3(P.x), f3(P.y), f3(P.z), f3(P.yaw), f3(P.faceYaw ?? P.yaw), f3(P.vx), f3(P.vz), f3(P.in.x), f3(P.in.z), f3(P.in.look || 0), P.in.breath ? 1 : 0, P.mv ? f3(P.mv.yaw) : null, P.mv ? f3(P.mv.pit) : null];   /* MOVES: where the beam points */
       s.c = CASTS.map((k) => this.cnt[k]); s.tr = g.tier | 0; if (P.swim) s.sw = [P.swim.dive ? 1 : 0, f3(P.y), P.subm ? 1 : 0];   /* SWIM: dived, feet height, hidden (an older build ignores it) */
       if (this.host) {
         s.a = { tl: g.timeLeft === Infinity ? -1 : f3(g.timeLeft), em: f6(g.eatenMass), tier: g.tier | 0, pg: g.scale && g.scale.pre ? 1 : 0,

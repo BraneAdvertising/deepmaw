@@ -35,7 +35,7 @@ function tube() {
 const mat = (i) => mats[i] || (mats[i] = new THREE.ShaderMaterial({ uniforms: { uO: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3(0, 0, 1) }, uB1: { value: new THREE.Vector3(1, 0, 0) }, uB2: { value: new THREE.Vector3(0, 1, 0) }, uL: { value: 1 }, uW: { value: 1 }, uT: { value: 0 }, uHit: { value: 0 }, uOn: { value: 0 }, uFog: { value: 0 }, uC: { value: new THREE.Color() } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation }));
 const _hsl = {};
 export class Rays {
-  constructor(group) { this.r = []; for (let i = 0; i < N; i++) { const m = new THREE.Mesh(tube(), mat(i)); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; group.add(m); this.r.push({ m, U: m.material.uniforms, id: null, k: 0, at: -9 }); } this.t = 0; }
+  constructor(group) { this.r = []; for (let i = 0; i < N; i++) { const m = new THREE.Mesh(tube(), mat(i)); m.material.userData.keep = true; /* a change of world keeps the program (js/scale.js) */ m.frustumCulled = false; m.visible = false; m.renderOrder = 6; group.add(m); this.r.push({ m, U: m.material.uniforms, id: null, k: 0, at: -9 }); } this.t = 0; }
   draw(id, o, d, len, w, col, on, hit) {
     let r = null; for (const q of this.r) if (q.id === id) { r = q; break; } if (!r) for (const q of this.r) if (q.id === null) { r = q; break; } if (!r) return;
     if (r.id !== id) { r.id = id; r.U.uC.value.setHex(col).getHSL(_hsl); r.U.uC.value.setHSL(_hsl.h, Math.min(1, Math.max(0.75, _hsl.s * 1.2)), Math.min(0.56, Math.max(0.42, _hsl.l))).multiplyScalar(1.5); }

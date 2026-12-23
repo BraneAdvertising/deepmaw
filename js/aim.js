@@ -77,7 +77,7 @@ export function aimCam(G, dt, desired, look) {
   const P = G.player, A = G.aim; if (!P || !A || A.sid !== G.sessionId || P.human) return; const on = A.want && P.alive && !G.uwCam && G.state === 'play';
   A.k = damp(A.k, on ? 1 : 0, on ? 6.5 : 4, Math.min(dt, 0.05)); if (A.k < 0.004 || G.uwCam) { if (!on) A.k = 0; A.set = false; A.lift = 0; return; }
   const R = P.R, sk = skU(R), yaw = G.camYaw, vp = G.camPitch - AIM.bias, d = 0.94 * G.camDist, t = G.camTarget, fx = Math.sin(yaw), fz = Math.cos(yaw), C = G.city, near = G.tier === 0 && C && C.bgrid && C.bkey;
-  const ux = t.x, uy = t.y + 0.8 * R, uz = t.z, pp0 = Math.max(0.05, 0.13 + 0.62 * vp), so = 0.98 * R;
+  const ux = t.x, uy = t.y + 0.95 * R, uz = t.z, pp0 = Math.max(0.05, 0.17 + 0.62 * vp), so = 1.5 * R;
   // among buildings: the free side, else higher (over the roofs), else closer
   const free = (sd, pp) => { if (!near) return 1; const cp = Math.cos(pp), sp = Math.sin(pp); for (let i = 1; i <= 14; i++) { const f = i / 14, s = Math.min(1, 2.5 * f) * so * sd, x = ux - fz * s - fx * cp * d * f, z = uz + fx * s - fz * cp * d * f; if (cellAt(C, x, uy + sp * d * f, z)) return (i - 1) / 14; } return 1; };
   if (!A.set) { A.side = 1; A.lift = 0; A.f = 1; const r = free(1, pp0), l = free(-1, pp0); if (l > r + 0.1) A.side = -1; }
