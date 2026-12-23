@@ -36,7 +36,7 @@ export function attachDepthTextures(composer) {
   for (const rt of [composer.renderTarget1, composer.renderTarget2]) rt.depthTexture = new THREE.DepthTexture(Math.max(1, rt.width | 0), Math.max(1, rt.height | 0));
 }
 
-const COMMON = `
+export const COMMON = `
 uniform sampler2D tDepth;
 uniform vec2 uNF;          // camera near, far
 uniform vec2 uFull;        // full-resolution size in pixels (= the depth texture)
@@ -49,7 +49,7 @@ float bayer(ivec2 p){
   return (B[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16.0;
 }
 `;
-const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+export const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
 /* LIGHT AND AIR: the red channel is the AO, the green one how much of the air along the view ray stands in the sun (js/air_glsl.js); both go through the same blur and upsample */
 const RAW_FRAG = '#include <packing>\n' + COMMON + AIR_GLSL + `

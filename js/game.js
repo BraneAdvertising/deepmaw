@@ -8,6 +8,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createUltra } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
@@ -88,16 +89,19 @@ export const QUALITY = {
   low: { pr: 0.7, msaa: 0, bloom: false, shadow: 1024, name: 'Low' },
   medium: { pr: 1.0, msaa: 2, bloom: true, ao: true, shadow: 2048, name: 'Medium' },
   high: { pr: 1.5, msaa: 4, bloom: true, ao: true, shadow: 2048, name: 'High' },
+  /* for real graphics cards, off unless chosen: js/ultra.js. Its material variants are chosen when a world is built */
+  ultra: { pr: 1.5, msaa: 2, bloom: true, ao: true, shadow: 4096, aniso: 16, ultra: true, name: 'Ultra' },
   // phone tier (MOBILE_REPORT 6.2). pr = hard cap, prBudget = pixel budget (pr <= sqrt(prBudget / (cssW * cssH))); bloomHalf = bloom works at half the usual size;
   // atlas/aniso/waterSeg/terrainLod are structural (applied when the world is built), the rest switches at runtime (setQuality / governor).
   mobile: { pr: 1.25, prBudget: 450000, msaa: 0, bloom: true, bloomHalf: true, shadow: 1024, atlas: 0.5, aniso: 2, waterSeg: 113, terrainLod: true, lodNear: 100, lodYK: 0, cityK: 1, bldShadow: 'near', entCull: true, entPx: 3, entKeep: 0, entShadow: false, lateSky: true, farClip: true, fpsCap: 60, name: 'Mobile' },
 };
 // defaults for fields a tier does not list (the desktop tiers keep exactly the look they had)
-const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: true, farClip: false, fpsCap: 0 };
+const QD = { ao: false, prBudget: 0, bloomHalf: false, atlas: 1, aniso: 4, waterSeg: 340, terrainLod: true, lodNear: 240, lodYK: 1.6, cityK: 1.45, bldShadow: 'all', entCull: true, entPx: 1.2, entKeep: 90, entShadow: true, lateSky: true, farClip: false, fpsCap: 0, ultra: false };
 const qcfg = (q) => ({ ...QD, ...(QUALITY[q] || QUALITY.medium) });
 // Governor ladders: level i = base tier + the changes of levels 1..i (cumulative). Level 0 = best. See governor.js.
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];
 const LADDER_DESKTOP = [{}, { pr: 0.85 }, { surf: 0 } /* SURFACES: rooms behind glass, mirrored houses, puddle mirrors */, { pr: 0.7, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }, { shadow: 'off', px: 8 }];   /* the rungs after the resolution ones cut draw calls and triangles: a frame bound by geometry (a giant hero sees the whole city) gains nothing from fewer pixels */
+const LADDER_ULTRA = [{}, { pr: 0.85 }, { ssr: 0 }, { gi: 0 }, { pr: 0.7 }, { surf: 0, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }];   /* ULTRA: resolution first (the temporal filter hides most of it), then the mirrors, the bounce light, and on down the desktop ladder */
 const levelState = (lad, L) => { const s = {}; for (let i = 0; i <= L && i < lad.length; i++) Object.assign(s, lad[i]); return s; };
 // macrotask yield through a MessageChannel (setTimeout(0) is clamped to >= 4 ms once nested); falls back to setTimeout
 const yieldTask = (() => { let ch = null; const q = []; return () => new Promise((res) => { if (typeof MessageChannel === 'undefined') { setTimeout(res, 0); return; } if (!ch) { ch = new MessageChannel(); ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; } q.push(res); ch.port2.postMessage(0); }); })();
@@ -144,13 +148,15 @@ export class Game {
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.msaa });
     this.composer = new EffectComposer(r, rt); this.renderPass = new RenderPass(this.scene, this.camera); this.composer.addPass(this.renderPass);
     // ---- AO ---- depth-only SSAO between the scene and the bloom (needs depth textures on both composer buffers); null = off (low / mobile tier, ?ao=0, or it failed)
-    this.ao = null; if (this.aoForce !== undefined ? this.aoForce : aoWanted(Q)) { this.ao = createAO(this.composer, this.camera, () => { this.ao = null; }); if (this.ao) this.composer.addPass(this.ao); }
+    this.ultra = null; let ul = null; if (Q.ultra && !(this.aoForce === false)) { ul = createUltra(this, this.composer, this.camera, () => { this.ao = null; if (this.ultra) { this.ultra.enabled = false; UL.K.value.x = 0; } }); }   /* ULTRA */
+    this.ao = null; if (ul) { this.ao = ul.ao; this.composer.addPass(this.ao); } else if (this.aoForce !== undefined ? this.aoForce : aoWanted(Q)) { this.ao = createAO(this.composer, this.camera, () => { this.ao = null; }); if (this.ao) this.composer.addPass(this.ao); }
     this.smokePass = null; if (this.ao) { try { this.smokePass = new SmokePass(this); this.composer.addPass(this.smokePass); } catch (e) { console.warn('smoke pass', e); this.smokePass = null; } }   /* SMOKE: puffs and flames, sorted, soft against the depth of the frame */
+    if (ul) { this.ultra = ul.ul; this.composer.addPass(this.ultra); }   /* ULTRA: after everything that belongs to the scene, before the glow */
     this.bloom = null;
     if (Q.bloom) {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0.6, 0.95);
       if (Q.bloomHalf) { const sz = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => sz(Math.max(2, w >> 1), Math.max(2, h >> 1)); }   // bloom chain at half the usual size
-      if (this.ao) { const ao = this.ao; Object.defineProperty(this.bloom, 'sourceFromWrite', { get: () => ao.enabled && ao.didSwap }); }   // ---- AO ---- bloom extracts from the AO-free scene (AO dims the ambient light only, not the glow)
+      if (this.ao && !ul) { const ao = this.ao; Object.defineProperty(this.bloom, 'sourceFromWrite', { get: () => ao.enabled && ao.didSwap }); }   // ---- AO ---- bloom extracts from the AO-free scene (AO dims the ambient light only, not the glow)
       { const hp = this.bloom.materialHighPassFilter, src = hp.fragmentShader, A = 'vec4 texel = texture2D( tDiffuse, vUv );';   /* ---- FLICKER ---- the bloom chain blurs one bad pixel into a black block: clean what it reads */
         if (src.includes(A)) { hp.fragmentShader = src.replace(A, A + ' if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.); texel = clamp(texel, vec4(0.), vec4(64.));'); hp.needsUpdate = true; } }
       this.composer.addPass(this.bloom);
@@ -222,7 +228,7 @@ export class Game {
   // ------------------------------------------------------------------
   // session building
   // ------------------------------------------------------------------
-  key(cfg) { const Q = this.Q; return [cfg.seed, cfg.mood, cfg.size, cfg.density, cfg.mode === 'duel' ? 'duel' : 'multi', (cfg.rivals || []).length, Q.atlas, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, cfg.startTier | 0 /* ---- SCALE ---- */].join('|'); }
+  key(cfg) { const Q = this.Q; return [cfg.seed, cfg.mood, cfg.size, cfg.density, cfg.mode === 'duel' ? 'duel' : 'multi', (cfg.rivals || []).length, Q.atlas, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.ultra ? 1 : 0, cfg.startTier | 0 /* ---- SCALE ---- */].join('|'); }
   // ---- SCALE ---- public scale API: displayed (logical) height in metres of a monster with local radius R in the current tier; ascend() = QA hook
   dispH(R) { return dispHTier(R, this.tier); }
   ascend(force, opts) { return this.scale.ascend(force, opts); }
@@ -272,11 +278,12 @@ export class Game {
     weatherOff(this);   /* WEATHER: the last match's goes, and gives back what it changed */
     const Q = this.Q, yieldUI = () => yieldTask(), bs = (this.buildStats = { slices: 0, maxChunk: 0, maxChunkAt: '', maxStep: 0, maxStepAt: '', compile: 0, t0: performance.now() });
     const reuse = this.world && this.builtKey === this.key(cfg) && this.freshWorld;
+    if (!reuse) this.renderer.shadowMap.type = Q.ultra ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;   /* ULTRA: the sign by which every material of the new world knows its level (js/ultra_glsl.js) */
     this.cfg = cfg; this.attract = false; this.state = 'loading'; this.fadeTarget = 1;
     this.scale.configure(cfg); // ---- SCALE ----
     if (!reuse && (cfg.startTier | 0) > 0) { await this.scale.buildStart(cfg, progress, yieldUI); } // ---- SCALE ---- ?tier=N: build that tier's world directly
     else if (!reuse) {
-      const wkey = [cfg.seed, cfg.mood, cfg.size, cfg.attract ? 1 : 0, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK].join('|'), keepW = !!this.world && this.worldKey === wkey;
+      const wkey = [cfg.seed, cfg.mood, cfg.size, cfg.attract ? 1 : 0, Q.waterSeg, Q.terrainLod ? 1 : 0, Q.cityK, Q.ultra ? 1 : 0].join('|'), keepW = !!this.world && this.worldKey === wkey;
       if (this.world) this.teardown(keepW);
       const rng = new RNG(cfg.seed * 7 + 1);
       this._stage = 'world'; progress(0.04, 'Shaping the island…'); await yieldUI();
@@ -733,7 +740,8 @@ export class Game {
     if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on
     if (this.fx) this.fx.frame(this.camera, this);   /* SMOKE */
-    this.composer.render(dt); this.air.after(); lightAfter(); if (this.city && this.city.shadowBox) this.city.shadowBox.after();
+    if (this.ultra) this.ultra.begin();
+    this.composer.render(dt); if (this.ultra) this.ultra.end(); this.air.after(); lightAfter(); if (this.city && this.city.shadowBox) this.city.shadowBox.after();
   }
   // Per-frame prep of what gets drawn (mobile tier + governor levels): rival attachment LOD, entity visible sets, near-player building shadow casters.
   prepareView(dt) {
@@ -774,7 +782,7 @@ export class Game {
     const k60 = capK(hz, 75), k30 = capK(hz, 38); return { ks: this.ladder.map((_, i) => (i === n - 1 ? k30 : k60)), floor: k30 === k60 ? n - 2 : n - 1 };   // 30 Hz display: the 30 fps level is meaningless
   }
   setupGovernor() {
-    const Q = this.Q, mob = !!Q.fpsCap, lad = (this.ladder = mob ? LADDER_MOBILE : this.quality === 'high' ? LADDER_DESKTOP.slice(0, 5) : this.quality === 'medium' ? LADDER_DESKTOP.slice(0, 6) : LADDER_DESKTOP.filter((r) => r.surf === undefined)), n = lad.length; let start = 0;
+    const Q = this.Q, mob = !!Q.fpsCap, lad = (this.ladder = mob ? LADDER_MOBILE : Q.ultra ? LADDER_ULTRA : this.quality === 'high' ? LADDER_DESKTOP.slice(0, 5) : this.quality === 'medium' ? LADDER_DESKTOP.slice(0, 6) : LADDER_DESKTOP.filter((r) => r.surf === undefined)), n = lad.length; let start = 0;
     if (mob) { try { const s = JSON.parse(localStorage.getItem('dm_gov') || 'null'); if (s && s.q === this.quality && s.n === n) start = Math.max(0, Math.min(n - 1, s.lvl | 0)); } catch (e) { /* storage blocked */ } }
     const { ks, floor } = this.ladderKs(this.displayHz);
     // desktop: a fixed 60 fps budget whatever the monitor (no frame cap there), degrade only below ~34 fps like the old adaptRes
@@ -798,7 +806,7 @@ export class Game {
     const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q;
     const pf = st.pr ?? 1; if (pf !== this.prFactor) { this.prFactor = pf; this.applySize(); }
     if (this.bloom) this.bloom.enabled = st.bloom !== false;
-    if (this.ao) { this.ao.enabled = !this.ao.failed; this.ao.aoOn = st.ao !== false; } /* LIGHT AND AIR: the haze stays when the AO goes */   // ---- AO ---- the desktop ladder drops it with the resolution
+    if (this.ao) { this.ao.enabled = !this.ao.failed; this.ao.aoOn = st.ao !== false; } /* LIGHT AND AIR: the haze stays when the AO goes */ if (this.ultra) { this.ultra.mirror = st.ssr === 0 ? 0 : 1; this.ao.bounce = st.gi === 0 ? 0 : 1; }   // ---- AO ---- the desktop ladder drops it with the resolution
     this.entPxBase = this.entPx = st.px ?? Q.entPx; this.rivalAlways = !!st.rival; this.playerAlways = !!st.plr;
     if (this.city) this.setBldShadow(this.bldShadowMode());
     this.updateCap();
