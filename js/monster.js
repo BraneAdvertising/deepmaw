@@ -11,6 +11,7 @@ import { CMB, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } from './co
 import { grabFx } from './eatfx.js';
 import { tryGrab, heldTick } from './melee_grab.js';   /* MELEE: held before it is swallowed, and may break free */
 import { tryBite, pushK, latched, heldBite } from './melee.js';   /* MELEE: the clinch and the chomp */
+import { canUse, moveK } from './body.js';   /* BODY: lost parts */
 import { attachKaiju } from './kaijuModel.js';   /* KAIJU: GLB models over the procedural one */   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
 import { shoveEntity, worldHazards } from './combat_world.js';                  // ---- P1:combat ---- knock-over + the world fights back
 export const formOfR = (R) => { const m = growthM(R); return m < 0.5 ? 0 : m < 1.5 ? 1 : m < 2.5 ? 2 : 3; };
@@ -115,7 +116,7 @@ export class Monster {
   get minSize() { return EAT_MIN * this.R; }
   speed() {
     let s = baseSpeed(this.R) * (this.melK ?? 1);   /* MELEE: slowed while it bites or is held by a mouth */
-    s *= this.speedMul * (this.swimK || 1);   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
+    s *= this.speedMul * (this.swimK || 1) * moveK(this) /* BODY */;   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
     if (this.dashT > 0) s *= 2.0 + 0.25 * Math.max(0, this.lvl.dash - 1);
     if (this.wading > 0) s *= 1 - (0.2 + 0.18 * skR(this.R)) * this.wading;   // ---- SMALL START ---- a hatchling wades almost as fast as it walks (a fish swims ~0.9 m/s)
     if (this.breathOn) s *= 0.7;
@@ -461,7 +462,7 @@ export class Monster {
   // ------------------------------------------------------------------
   // abilities
   // ------------------------------------------------------------------
-  can(id) { return this.lvl[id] > 0 && this.cd[id] <= 0 && this.stun <= 0 && this.intro <= 0 && this.alive && this.whirlT <= 0 && this.stompState === 0 && !(this.nukeT > 0 || this.nukeFire > 0) && !(this.game.scale && this.game.scale.cin); } // integration: no casts during the ascension cinematic
+  can(id) { return this.lvl[id] > 0 && canUse(this, id) /* BODY */ && this.cd[id] <= 0 && this.stun <= 0 && this.intro <= 0 && this.alive && this.whirlT <= 0 && this.stompState === 0 && !(this.nukeT > 0 || this.nukeFire > 0) && !(this.game.scale && this.game.scale.cin); } // integration: no casts during the ascension cinematic
   startCd(id) { const A = ABIL[id]; this.cdMax[id] = A.cd[Math.max(0, this.lvl[id] - 1)]; this.cd[id] = this.cdMax[id]; }
   cast(id) {
     if (!this.can(id) || this.air) return false;
@@ -556,7 +557,7 @@ export class Monster {
     }
     // breath
     const L = this.lvl.breath; this.heatLock = Math.max(0, this.heatLock - dt);
-    const want = L > 0 && this.in.breath && can && this.heatLock <= 0 && this.intro <= 0 && this.stompState === 0 && this.heat > 0.04 && !this.air && !(this.nukeT > 0 || this.nukeFire > 0);
+    const want = L > 0 && this.in.breath && can && canUse(this, 'breath') && this.heatLock <= 0 && this.intro <= 0 && this.stompState === 0 && this.heat > 0.04 && !this.air && !(this.nukeT > 0 || this.nukeFire > 0);
     if (want && !this.breathOn) { this.breathOn = true; this.breathT = 0; G.sndBeam(this, true); }
     if (!want && this.breathOn) { this.breathOn = false; G.sndBeam(this, false); if (this.heat <= 0.04) { this.heatLock = 2.0; } }
     if (this.breathOn) {
@@ -568,7 +569,7 @@ export class Monster {
     if (this.in.bite) { this.in.bite = false; this.bite(); }
   }
   bite() {
-    const G = this.game; if (heldBite(this) || this.cd.bite > 0 || this.stun > 0 || this.intro > 0 || this.air) return; this.cd.bite = this.cdMax.bite; const mel = tryBite(this); if (!mel) { this.eatT = 0.6; G.sfx('bite', this.x, this.z, 0.7); }
+    const G = this.game; if (heldBite(this) || !canUse(this, 'bite') || this.cd.bite > 0 || this.stun > 0 || this.intro > 0 || this.air) return; this.cd.bite = this.cdMax.bite; const mel = tryBite(this); if (!mel) { this.eatT = 0.6; G.sfx('bite', this.x, this.z, 0.7); }
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); if (!this.subm && this.inWater && G.sealife && G.sealife.bitten) G.sealife.bitten(this, this.mouthPos.x + fx * 0.5 * this.R, this.mouthPos.y - 0.4 * this.R, this.mouthPos.z + fz * 0.5 * this.R, 1.5 * this.R);   /* afloat: a hunter at the surface (under water js/swim.js snap has done it) */
     if (mel) return;   /* MELEE: a lunge at a rival: js/melee.js lands it. The snap below only finds a person (or nobody) */
     for (const o of G.monsters) {
