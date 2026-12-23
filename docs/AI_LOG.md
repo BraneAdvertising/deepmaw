@@ -1066,3 +1066,12 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Open: by day the siege is hard to notice from the player's camera; swimming rivals fight the old way; heat ray 40 % weaker between monsters; Hard and Brutal weaker than before against perfect reflexes; FISSION boss about 28 % less damage; FERROX probably the easiest rival on Normal; SKRITCH's paws stop short of its muzzle; one shadow program is compiled at R 2.5.
 - Old finds, left alone: js/reactions.js compares `k.name === 'whale'` (the name is 'Whale'), so whales flee like fish; js/entities.js looks up 'rubble' (the name is 'Rubble'), so the rubble batch cap is 4000 instead of about 1200; 9 programs of the fort's machine are compiled about 2 s into the chapter.
 - Published to the beta: 36 files, version 1798017859-d262, code 04fb99e; checked file by file with list_files (481 files). The main version is unchanged (round 29).
+
+## Round 33, part 1: wet streets and the frenzy panel (lead)
+Owner's feedback from the beta: "rain reflect does not look good on streets; very pixelated", "frenzy bonus covers story checklist".
+- js/surfaces.js (streetFx): the grain of the asphalt bent the mirrored ray pixel by pixel, which cut reflections into blocks at a flat angle. The water film now has a smooth skin of its own; lamps are smeared over 7 heights into long soft streaks; mirrored house edges are blurred; puddles have soft rims in rain.
+- js/combo.js (place): the frenzy panel is put under the story checklist, or beside it when there is no room. Measured: no overlap at 1024x640, 1280x720, 1920x1080, iPhone 13 landscape. Portrait phones not measured.
+- js/body.js and its hooks (contract for the coming body-part engine): does nothing yet.
+- Tests PASS: surfaces, weather, smoke, mobile, combo, light, menu, story_weather. The first runs of menu (7 failures) and story_weather (time limit) failed while about six browsers shared 4 cores; both passed when run again through a queue of three.
+- Frame time, rainy night street, new / old, median: 0.940 (R 0.76), 0.915 (R 8). Software renderer on a busy machine: read it as "not slower".
+- Not verified: a real graphics card, real phones.
