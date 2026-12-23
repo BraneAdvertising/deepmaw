@@ -90,24 +90,24 @@ export function billboard(m) {
   for (const x of [-5, 5]) m.box(0.2, 5.3, 0.2, x, 9.9, -0.25, 0x55585e, { fx: N0 });
 }
 // ---------- plants (whole model takes the instance tint, like the simple ones) ----------
-export function tree(m) {
+export function tree(m, far) {
   m.cyl(0.22, 0.34, 3.4, 0, 1.7, 0, 0x6b4a2c, 6, { open: true, fx: BARK }); m.cyl(0.34, 0.52, 0.4, 0, 0.2, 0, 0x5d4026, 6, { open: true, fx: BARK });
   m.cyl(0.09, 0.15, 1.7, 0.55, 3.5, 0.2, 0x6b4a2c, 4, { open: true, rz: -0.75, fx: BARK }); m.cyl(0.08, 0.13, 1.6, -0.5, 3.7, -0.25, 0x6b4a2c, 4, { open: true, rz: 0.7, rx: -0.3, fx: BARK });
-  crown(m, [[2.2, 0, 5.0, 0, 0x3f8a3a, 0.86], [1.6, 1.45, 4.15, 0.6, 0x4a9a42, 0.9], [1.5, -1.38, 4.4, -0.7, 0x377a32, 0.9], [1.3, 0.2, 5.75, -1.1, 0x44923e, 0.85], [1.25, -0.5, 4.3, 1.3, 0x4c9c46, 0.85]], 86, 3);
+  crown(m, [[2.2, 0, 5.0, 0, 0x4a6a33, 0.86], [1.6, 1.45, 4.15, 0.6, 0x587739, 0.9], [1.5, -1.38, 4.4, -0.7, 0x3f5b2c, 0.9], [1.3, 0.2, 5.75, -1.1, 0x4f7035, 0.85], [1.25, -0.5, 4.3, 1.3, 0x5c7b3e, 0.85]], far ? 34 : 112, far ? 2 : 3, far ? [5, 3] : [6, 4]);
 }
-export function treeS(m) {
+export function treeS(m, far) {
   m.cyl(0.1, 0.19, 1.9, 0, 0.95, 0, 0x6b4a2c, 6, { open: true, fx: BARK });
-  crown(m, [[1.16, 0, 2.8, 0, 0x5aa040, 0.94], [0.85, 0.72, 2.35, 0.3, 0x70b050, 1], [0.7, -0.5, 3.1, -0.3, 0x64a848, 1]], 44, 2, [5, 3]);
+  crown(m, [[1.16, 0, 2.8, 0, 0x6b8240, 0.94], [0.85, 0.72, 2.35, 0.3, 0x7c914e, 1], [0.7, -0.5, 3.1, -0.3, 0x738a45, 1]], far ? 18 : 56, far ? 1 : 2, [5, 3]);
 }
-export function bush(m) {
-  crown(m, [[0.66, 0, 0.5, 0, 0x3f7a35, 0.8], [0.48, 0.45, 0.4, 0.2, 0x4a8a3c, 0.9], [0.43, -0.4, 0.38, -0.2, 0x377030, 0.9], [0.34, 0.05, 0.8, 0.3, 0x55963f, 1]], 48, 2, [6, 4]);
+export function bush(m, far) {
+  crown(m, [[0.66, 0, 0.5, 0, 0x445e2f, 0.8], [0.48, 0.45, 0.4, 0.2, 0x506b35, 0.9], [0.43, -0.4, 0.38, -0.2, 0x3a522a, 0.9], [0.34, 0.05, 0.8, 0.3, 0x5b763b, 1]], far ? 16 : 56, far ? 1 : 2, far ? [5, 3] : [6, 4]);
 }
-export function pine(m) {
+export function pine(m, far) {
   m.cyl(0.16, 0.34, 3.0, 0, 1.5, 0, 0x5a3e28, 6, { open: true, fx: BARK }); const NEEDLE = leafFx(0.24, 2.2);
-  for (let i = 0; i < 5; i++) { const i0 = m.p.length / 3, r = 2.24 - i * 0.42, y = 3.0 + i * 1.55, h = 2.9 - i * 0.12; m.cone(r, h, 0, y, 0, i % 2 ? 0x2f6a3a : 0x275c32, 8, { open: true, ry: i * 0.5, fx: NEEDLE });
+  for (let i = 0; i < 5; i++) { const i0 = m.p.length / 3, r = 2.24 - i * 0.42, y = 3.0 + i * 1.55, h = 2.9 - i * 0.12; m.cone(r, h, 0, y, 0, i % 2 ? 0x344e39 : 0x2b422f, 8, { open: true, ry: i * 0.5, fx: NEEDLE });
     for (let j = i0 * 3, P = m.p; j < P.length; j += 3) if (P[j + 1] < y - h / 2 + 0.01) { const k = Math.round((Math.atan2(P[j], P[j + 2]) - i * 0.5) / (Math.PI / 4)); if (k & 1) { P[j] *= 0.7; P[j + 2] *= 0.7; P[j + 1] += h * 0.1; } }   /* every other corner of the skirt pulled in: boughs, not a lampshade */
     m.shadeY(i0, y - h / 2, y + h / 2, 0.45, 0.95);
-    if (i < 4) for (let k = 0, n = 7 - i; k < n; k++) { const a = k / n * 6.283 + i * 0.7, d = [Math.sin(a) * 0.94, -0.34, Math.cos(a) * 0.94], R = r * 0.62; card(m, [d[0] * R, y - h * 0.32, d[2] * R], d, 0.95 - i * 0.12, i % 2 ? 0x357541 : 0x2c6738, 0.9 + 0.25 * (k % 3) / 2, true); } }   /* boughs of needles round each tier */
+    if (i < 4) for (let k = 0, n = far ? 3 : 8 - i; k < n; k++) { const a = k / n * 6.283 + i * 0.7, d = [Math.sin(a) * 0.94, -0.34, Math.cos(a) * 0.94], R = r * 0.62; card(m, [d[0] * R, y - h * 0.32, d[2] * R], d, 0.95 - i * 0.12, i % 2 ? 0x3a573f : 0x314c36, 0.9 + 0.25 * (k % 3) / 2, true); } }   /* boughs of needles round each tier */
 }
 export function palm(m) {
   const RING = barkFx(1); for (let i = 0; i < 6; i++) m.cyl(0.165 - i * 0.012, 0.2 - i * 0.012, 1.42, i * i * 0.02, 0.7 + i * 1.37, 0, i % 2 ? 0x9a7a4e : 0x8a6c44, 6, { open: true, rz: -0.03 - i * 0.02, fx: RING });
@@ -115,7 +115,7 @@ export function palm(m) {
   const T = (a, b, c, col, shade) => { const n0 = m.f.length; m.tri(a[0], b[0], c[0], col, { shade }); if (m.f.length > n0) [a, b, c].forEach((q, j) => { const F = frondFx(q[1], q[2]); for (let e = 0; e < 4; e++) m.f[n0 + j * 4 + e] = F[e]; }); };
   const cx = 0.5, cy = 8.2;
   for (let i = 0; i < 9; i++) {   // fronds: two-segment arcs with a leaflet V
-    const an = i / 9 * Math.PI * 2 + 0.2, ca = Math.cos(an), sa = Math.sin(an), L1 = 1.6, L2 = 1.55, w = 0.42, px = -sa, pz = ca, g = i % 2 ? 0x4a9a3a : 0x3f8a34;
+    const an = i / 9 * Math.PI * 2 + 0.2, ca = Math.cos(an), sa = Math.sin(an), L1 = 1.6, L2 = 1.55, w = 0.42, px = -sa, pz = ca, g = i % 2 ? 0x5c7838 : 0x4e6931;
     const A = [cx, cy, 0], B = [cx + sa * L1, cy + 0.45, ca * L1], C = [cx + sa * (L1 + L2), cy - 0.3, ca * (L1 + L2)], q = (P, s, d) => [P[0] + px * s * w, P[1] - d, P[2] + pz * s * w];
     const a = [A, 0, 0], b = [B, 0, 0.5], c = [C, 0, 1];
     for (const s of [-1, 1]) { const b1 = [q(B, s, 0.22), 1, 0.5], c1 = [q(C, s * 0.25, 0.1), 1, 1]; if (s > 0) { T(a, b, b1, g, 1); T(b, c, c1, g, 0.9); T(b, c1, b1, g, 0.9); T(a, b1, b, g, 0.7); T(b, c1, c, g, 0.65); T(b, b1, c1, g, 0.65); } else { T(a, b1, b, g, 1); T(b, c1, c, g, 0.9); T(b, b1, c1, g, 0.9); T(a, b, b1, g, 0.7); T(b, c, c1, g, 0.65); T(b, c1, b1, g, 0.65); } }
@@ -123,13 +123,13 @@ export function palm(m) {
   for (const [x, z] of [[0.3, 0.15], [0.7, -0.1], [0.5, 0.25]]) m.sph(0.17, x, 7.95, z, 0x6a4a2a, {}, 5);
 }
 // the two big trees of the city tier (kindsCity.js keeps their simple shapes for size and mass)
-export function oak(m) {
+export function oak(m, far) {
   m.cyl(0.42, 0.62, 5.2, 0, 2.6, 0, 0x5b3e24, 7, { open: true, fx: BARK }); m.cyl(0.62, 0.95, 0.7, 0, 0.35, 0, 0x4f3620, 7, { open: true, fx: BARK });
   m.cyl(0.16, 0.26, 2.8, 1.0, 5.2, 0.3, 0x5b3e24, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.15, 0.24, 2.6, -0.9, 5.4, -0.4, 0x5b3e24, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
-  crown(m, [[3.55, 0, 7.1, 0, 0x4a8a3a, 0.85], [2.6, 2.4, 5.8, 0.6, 0x56a046, 0.9], [2.4, -2.2, 6.0, -0.8, 0x3a7a30, 0.9], [2.0, 0.3, 8.4, -1.8, 0x4c9240, 0.85], [1.9, -0.7, 6.2, 2.1, 0x52983f, 0.85]], 124, 3, [7, 4]);
+  crown(m, [[3.55, 0, 7.1, 0, 0x4e6a33, 0.85], [2.6, 2.4, 5.8, 0.6, 0x5c783b, 0.9], [2.4, -2.2, 6.0, -0.8, 0x415a2b, 0.9], [2.0, 0.3, 8.4, -1.8, 0x536f36, 0.85], [1.9, -0.7, 6.2, 2.1, 0x587338, 0.85]], far ? 44 : 150, far ? 2 : 3, far ? [5, 3] : [7, 4]);
 }
-export function bigtree(m) {
+export function bigtree(m, far) {
   m.cyl(0.8, 1.25, 9.4, 0, 4.7, 0, 0x5b3e24, 8, { open: true, fx: BARK }); m.cyl(1.25, 1.9, 1.2, 0, 0.6, 0, 0x4f3620, 8, { open: true, fx: BARK });
   m.cyl(0.3, 0.5, 5, 1.9, 9.2, 0.6, 0x5b3e24, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.28, 0.46, 4.8, -1.8, 9.6, -0.8, 0x5b3e24, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
-  crown(m, [[6.0, 0, 12.5, 0, 0x3a7a34, 0.85], [4.6, 4.4, 10, 1.4, 0x46903e, 0.9], [4.4, -4.2, 10.5, -1.8, 0x2f6a2c, 0.9], [3.6, 0.6, 16, 1, 0x56a04a, 0.9], [3.4, 0.8, 11, -4.4, 0x3f8438, 0.85], [3.2, -1.2, 10.2, 4.6, 0x4a9442, 0.85]], 160, 4, [8, 5]);
+  crown(m, [[6.0, 0, 12.5, 0, 0x425b2e, 0.85], [4.6, 4.4, 10, 1.4, 0x4f6c35, 0.9], [4.4, -4.2, 10.5, -1.8, 0x374f28, 0.9], [3.6, 0.6, 16, 1, 0x5c783d, 0.9], [3.4, 0.8, 11, -4.4, 0x486331, 0.85], [3.2, -1.2, 10.2, 4.6, 0x526f37, 0.85]], far ? 54 : 180, far ? 3 : 4, far ? [6, 4] : [8, 5]);
 }

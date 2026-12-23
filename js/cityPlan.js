@@ -17,7 +17,7 @@ import { KINDS } from './kinds.js';
 const Y0 = PLAT + 0.2;                         // lot ground top (matches City.buildBlock)
 const FAM = {
   core: ['glassG', 'glassB', 'ribbon', 'deco', 'glassG', 'stone'], finance: ['glassB', 'ribbon', 'punch', 'glassG', 'stone', 'concrete'],
-  mid: ['punch', 'concrete', 'brick', 'ribbon', 'punch'], res: ['brick', 'punch', 'concrete', 'brick'], sub: ['siding', 'brick', 'siding', 'concrete'],
+  mid: ['punch', 'concrete', 'brick', 'ribbon', 'punch'], res: ['brick', 'punch', 'concrete', 'brick'], sub: ['clap', 'brick', 'clap', 'concrete'],
   old: ['brick', 'stone', 'deco', 'brick'], harbour: ['siding'], ind: ['siding'],
 };
 const LIT = { core: 1.2, finance: 1.05, mid: 0.9, res: 0.75, sub: 0.62, old: 0.8, harbour: 0.4, ind: 0.35 };
@@ -115,7 +115,7 @@ export function buildSuper(C, g, rng) {
   perimeter(C, g, rng);
   const L = g.horiz ? g.ix1 - g.ix0 : g.iz1 - g.iz0, D = g.horiz ? g.iz1 - g.iz0 : g.ix1 - g.ix0, hu = L / 2, hv = D / 2;
   if (g.kind === 'lakepark') {
-    C.gquad(g.ix0, g.iz0, g.ix1, g.iz1, Y0 - 0.01, 0x4f8f3a);
+    C.gquad(g.ix0, g.iz0, g.ix1, g.iz1, Y0 - 0.01, 0x53703a);
     const lx = g.mx + rng.range(-10, 10), lz = g.mz + rng.range(-10, 10), rx = rng.range(34, 44), rz = rng.range(22, 30);
     f.quad(C, -3, -hv, 3, hv, Y0, 0xbfb59a); f.quad(C, -hu, -3, hu, 3, Y0, 0xbfb59a);
     C.gell(lx, lz, rx + 3, rz + 3, Y0 + 0.03, 0xd8c88e, 28); C.gell(lx, lz, rx, rz, Y0 + 0.06, 0x2c7fb0, 28); C.gell(lx - rx * 0.2, lz - rz * 0.2, rx * 0.55, rz * 0.5, Y0 + 0.09, 0x3a90c0, 20);

@@ -15,7 +15,7 @@ const WALL_PAL = {
   office: [0xd8d4cc, 0xc6ccd4, 0xe0dccf, 0xb9c0c8],
   apartment: [0xe6d9c4, 0xd9cdb8, 0xe0c9b0, 0xcdd6c4, 0xe9e0d0, 0xd2b8a4],
   shop: [0xe8dcc8, 0xd8e0d8, 0xe8d0c0, 0xc8d4e0],
-  house: [0xf0e8d8, 0xe4d4b8, 0xd8e4ec, 0xeadfd0, 0xd4e0c8, 0xf2d8c8],
+  house: [0xf0ece2, 0xd8ccb4, 0xb8c8d2, 0xe4dccc, 0xb9c6b0, 0xd8b8a4],
   warehouse: [0xc4c8cc, 0xb0b8c0, 0xcfc8b8],
   industrial: [0xb8bcc0, 0xa8b0b8, 0xc8c4b8],
 };
@@ -197,7 +197,7 @@ export class City {
     else if (kind === 'park') { lots.push({ x: ix0, z: iz0, w: 60, d: 60 }); }
     b.lots = lots;
     // lot ground color
-    const groundCol = { tower: 0x9c9a94, plaza: 0xb0aca0, park: 0x4f8f3a, houses: 0x5a9a40, industrial: 0x777672, 'quad-office': 0x9c9a94, 'quad-mid': 0x9a9890, strip: 0x9a9890, apartments: 0x8aa070, oldtown: 0x9a9488, landmark: 0xb0aca0, harbour: 0x7a7a76, factory: 0x777672 }[kind];
+    const groundCol = { tower: 0x9c9a94, plaza: 0xb0aca0, park: 0x53703a, houses: 0x5c7840, industrial: 0x777672, 'quad-office': 0x9c9a94, 'quad-mid': 0x9a9890, strip: 0x9a9890, apartments: 0x74805c, oldtown: 0x9a9488, landmark: 0xb0aca0, harbour: 0x7a7a76, factory: 0x777672 }[kind];
     this.gquad(cx - 30, cz - 30, cx + 30, cz + 30, y0 + 0.19, groundCol);
     if (kind === 'plaza') { // paving pattern
       for (let a = -4; a < 4; a++) for (let c = -4; c < 4; c++) if ((a + c) % 2 === 0) this.gquad(cx + a * 7.5 + 0.05, cz + c * 7.5 + 0.05, cx + a * 7.5 + 7.45, cz + c * 7.5 + 7.45, y0 + 0.2, 0xa8a49a);
@@ -248,7 +248,7 @@ export class City {
     if (style === 'house') front = Math.abs(relz) >= Math.abs(relx) ? (relz > 0 ? 2 : 0) : (relx > 0 ? 1 : 3);
     if (opt.front !== undefined) front = opt.front;
     const fam = opt.fam || block.fam;   // district facade family (planCity); houses and sheds keep the original palette of facades
-    let facade = style === 'house' ? rng.pick(['siding', 'brick', 'concrete', 'siding']) : style === 'warehouse' || style === 'industrial' ? 'siding'
+    let facade = style === 'house' ? rng.pick(['clap', 'brick', 'clap', 'clap']) : style === 'warehouse' || style === 'industrial' ? 'siding'
       : fam ? fam : style === 'apartment' ? rng.pick(['brick', 'brick', 'concrete']) : style === 'shop' ? rng.pick(['brick', 'concrete']) : 'concrete';
     // ---- MODELS ---- about a quarter of a district's buildings take a sibling of its facade family, so a block is not one facade repeated (hash of the building's index: no random draw)
     if (!opt.fam && FAM_SIB[facade] && style !== 'house') { const h = hash3(this.buildings.length * 17 + 3, 5, 11); if (h < 0.27) { const L = FAM_SIB[facade]; facade = L[Math.floor(h * 1000) % L.length]; } }
