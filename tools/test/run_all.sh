@@ -46,8 +46,14 @@ run combo   node combo.js
 run menu    node menu.js
 run weight  node weight.js
 run truce   node truce.js
+run fight   node fight.js
 run speed   node speed.js
 run weather node weather.js
+run alive   node alive.js
+run look    node look.js
+run siege   node siege.js
+run storywx node story_weather.js
+run heat node heat.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail

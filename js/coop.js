@@ -47,7 +47,7 @@ class MirrorBrain {
       if (this.snap || Math.hypot(dx, dz) > 6 * m.R + 4) { m.x = tx; m.z = tz; this.snap = false; } else { const k = 1 - Math.exp(-12 * dt); m.x += dx * k; m.z += dz * k; }
       m.vx = vx; m.vz = vz; m.yaw = dampAngle(m.yaw, yaw, 14, dt);
     }
-    m.faceYaw = fy; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br;
+    m.faceYaw = fy; m.in.x = ix; m.in.z = iz; m.in.look = look; m.in.breath = !!br; m.guardYaw = Math.hypot(ix, iz) > 0.05 && ix * Math.sin(yaw) + iz * Math.cos(yaw) < 0.6 * Math.hypot(ix, iz) ? yaw : undefined;   /* DUEL: the host's monster steps aside or back while it faces its rival */
     this.prey = prey >= 0 ? co.byId(prey) : null; this.huntT = prey >= 0 ? co.g.t + 0.5 : 0;   /* the HUD's 'HUNTING YOU' */
     const c = d.slice(12, 17); if (!this.seen) this.seen = c.slice();
     for (let i = 0; i < CASTS.length; i++) { const n = c[i] | 0; if (n > (this.seen[i] | 0)) { this.seen[i] = n; this.mirror(CASTS[i], fy); } }

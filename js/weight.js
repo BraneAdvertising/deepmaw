@@ -119,14 +119,14 @@ function step(w, S, c, M, st, dt) {
       ay = w.ty[i]; ap = w.tp[i]; }
   }
   // ---- the ground under the feet
-  B.hips.position.z = w.hz0;   /* the pose never writes z: last frame's squash must not reach the feet's targets */
+  const hz0 = w.hz0 + (S.al && S.al.hz || 0); B.hips.position.z = hz0;   /* the pose never writes z: last frame's squash must not reach the feet's targets */
   fk(w); for (const l of w.L) { l.T.copy(w.N[l.e].P); l.F.copy(w.N[l.e].Q); }   /* where the pose wants feet and paws, before the body sinks and leans over them */
   const sc = c.scene.scale.x || 1, oz = c.scene.position.z, oy = c.scene.position.y, air = S.air || 0, duty = 0.6 - 0.1 * heavy, whirl = mon && mon.whirlT > 0;
   const feet = real && S.lod < 2 && !(mon.intro > 0 && mon.y < SEA - 0.1 * R) ? (1 - swim) * (e > 0.002 ? 0 : 1) * (inW ? 0 : 1) * (1 - sm(0.02, 0.25, air)) * (whirl ? 0 : 1) : 0; w.k += (feet - w.k) * ease(feet > w.k ? 7 : 16, dt); if (w.k < 0.001) w.k = 0;
-  let lo = 9, avB = 0, avF = 0; const moving = amp > 0.04 || (S.vt || 0) > 0.05;
+  const alv = S.al ? S.al.stand : 0, alh = S.al ? S.al.hand : 0; let lo = 9, avB = 0, avF = 0; const moving = amp > 0.04 || (S.vt || 0) > 0.05;
   if (w.k > 0) {
     for (const l of w.L) {
-      const T = l.T, u = l.u = fr(S.ph + l.off), stance = u < duty, handOff = l.fore && (roar > 0.05 || (st.wind || 0) > 0.05 || (st.swipe > 0.02 && (st.swipeSide || 1) === l.sg) || S.nk > 0.05 || S.fire > 0.05 || S.dash > 0.3);
+      const T = l.T, u = l.u = fr(S.ph + l.off), stance = u < duty || !moving && alv > 0.02, handOff = l.fore && (alh > 0.05 && (!S.al.handL || l.sg > 0) || roar > 0.05 || (st.wind || 0) > 0.05 || (st.swipe > 0.02 && (st.swipeSide || 1) === l.sg) || S.nk > 0.05 || S.fire > 0.05 || S.dash > 0.3);
       const Tz = T.z * sc + oz, Tx = T.x * sc, fx = gx + R * (Tx * cs + Tz * sn), fz = gz + R * (-Tx * sn + Tz * cs);   /* the posed foot in the world */
       if (!l.set) { l.set = true; l.fx = fx; l.fz = fz; l.ex = l.ez = l.ax = l.az = 0; l.st = false; l.wy = clamp(gy(w, mon, fx, fz), gY - 0.6 * R, gY + 0.6 * R); l.dx = l.dz = l.dyaw = 0; l.lift = 0; }
       if (stance) {
@@ -148,10 +148,10 @@ function step(w, S, c, M, st, dt) {
   if (lo > 8) lo = 0; w.lo = avB; w.fo = avF; const sl = S.shift > 0.3 ? clamp(-avB / S.shift, -0.6, 0.6) : 0, tHd = clamp(Math.max(lo, avB - 0.2), -0.7, 0.7), tPit = w.quad ? clamp(Math.atan2(avF - avB, w.span), -0.45, 0.45) * 0.92 : 0.55 * Math.atan(sl); const kb = ease(7 * Math.max(0.45, sf), dt); w.hd += (tHd * w.k - w.hd) * kb; w.pit += (tPit * w.k - w.pit) * kb;
   // ---- write the body
   const q0 = calm * land, sq = soft(x[SQ], 0.32) * (0.35 + 0.65 * calm) * land, s1 = Math.sin(S.ph), hips = B.hips; const ws = 0.05 * amp * (0.35 + 0.65 * heavy) * w.k * (w.quad ? 0.6 : 1), sh = s1 * ws, hlim = 0.05 + 0.16 * w.ev;
-  hips.position.y += w.hd - w.rd + Math.max(sq, -0.42 * c.hipY); hips.position.x += sh; hips.position.z = w.hz0 - 0.35 * Math.max(0, -sq);   /* the pose sets x and y every frame, never z */
+  hips.position.y += w.hd - w.rd + Math.max(sq, -0.42 * c.hipY); hips.position.x += sh; hips.position.z = hz0 - 0.35 * Math.max(0, -sq);   /* the pose sets x and y every frame, never z */
   const tp = soft(x[PI], 0.16) * land * (0.4 + 0.6 * calm), tr = soft(x[RO], 0.16) * land, bend = Math.max(0, -sq);
   // breathing: slow at rest, quick and deep when it is hurt or has run
-  w.sl += ((amp > 0.5 ? 1 : 0) - w.sl) * ease(amp > 0.5 ? 0.25 : 0.12, dt); w.br += dt * (1.5 + 2.6 * hurt + 1.5 * w.sl) * (0.45 + 0.55 * sf) * (1 - 0.6 * (st.breath || 0)); if (w.br > TAU) w.br -= TAU; const bs = Math.sin(w.br), ba = (0.35 + 0.9 * hurt + 0.4 * w.sl) * (w.metal ? 0 : 1) * (1 - 0.6 * swim);
+  w.sl += ((amp > 0.5 ? 1 : 0) - w.sl) * ease(amp > 0.5 ? 0.25 : 0.12, dt); w.br += dt * (1.5 + 2.6 * hurt + 1.5 * w.sl) * (0.45 + 0.55 * sf) * (1 - 0.6 * (st.breath || 0)); if (w.br > TAU) w.br -= TAU; const al = S.al && S.al.ba > 0 ? S.al : null, bs = al ? al.bv : Math.sin(w.br), ba = (al ? 1.5 * al.ba : 0.35 + 0.9 * hurt + 0.4 * w.sl) * (w.metal ? 0 : 1) * (1 - 0.6 * swim);   /* ALIVE: js/alive.js keeps the breath */
   hips.rotation.x += 0.35 * tp - w.pit + 0.5 * bend; hips.rotation.z += 0.45 * tr;
   if (B.spine_1) { B.spine_1.rotation.x += 0.35 * tp + 0.35 * bend; B.spine_1.rotation.z += 0.3 * tr - 0.9 * sh; } if (B.spine_2) { B.spine_2.rotation.x += 0.3 * tp - 0.012 * bs * ba; B.spine_2.rotation.z += 0.25 * tr - 0.7 * sh; } if (B.chest) B.chest.rotation.x -= 0.014 * bs * ba;
   { const np = soft(x[NP], hlim) * q0, ny = soft(x[NY], hlim * 1.4) * q0, nr = soft(x[NR], hlim * 1.2) * q0, back = tp + 0.85 * bend, k1 = B.neck_1, k2 = B.neck_2, k3 = B.head;   /* the neck gives, the head stays level: it looks where it looked */

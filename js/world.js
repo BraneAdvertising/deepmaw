@@ -87,7 +87,7 @@ export const ISL_MAX = 16;
 export const WMON = 6, WRIP = 16, WMON_LITE = 3, WRIP_LITE = 6;   // ---- WATER TOUCH ---- bodies and rings the sea shader reacts to (phones: fewer)
 const WATER_FRAG = `
 precision highp sampler2DArray;
-varying vec3 vWorld,vView,vSun; uniform sampler2D uDepthTex,uSeaTex,uSea2Tex,uSea3Tex,uBathy; uniform vec3 uBathyA; uniform float uMpu; uniform vec3 uSeaA,uSea2A,uSea3A; uniform float uDepthK,uExt,uTime,uFogDen,uNight,uScale,uSc,uU,uKA,uKB,uWA,uWB,uMix,uCalm; uniform vec3 uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShallow,uFogCol;
+varying vec3 vWorld,vView,vSun; uniform sampler2D uDepthTex,uSeaTex,uSea2Tex,uSea3Tex,uBathy; uniform vec3 uBathyA; uniform float uMpu; uniform vec3 uSeaA,uSea2A,uSea3A; uniform float uDepthK,uExt,uTime,uFogDen,uNight,uScale,uSc,uU,uKA,uKB,uWA,uWB,uMix,uCalm,uGale; uniform vec3 uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShallow,uFogCol;
 uniform sampler2DArray uIslTex; uniform vec4 uIslA[${ISL_MAX}]; uniform float uIslK[${ISL_MAX}]; uniform int uIslN;
 // ---- WATER TOUCH ---- things standing in the sea: uMon = x, z, waterline radius, how deep in (0..1); uMonV = heading x, z, speed (0..1.3), phase. uRip = x, z, birth time, size (rings spreading from steps and splashes)
 uniform vec4 uMon[WMON]; uniform vec4 uMonV[WMON]; uniform vec4 uRip[WRIP]; uniform int uMonN, uRipN;
@@ -115,7 +115,7 @@ void main(){
   if (uMix > 0.002) { vec2 PB = vWorld.xz*uScale*uKB; float pxB = pxA*uKB/uKA; sw = mix(sw, seaw(PB, t, pxB), uMix); lc = mix(lc, lace(PB, t, pxB), uMix); }
   float w0 = sw.x*0.55+0.5;
   float rough = mix(1.0, 0.22, smoothstep(40.,900.,dM))*(1.-0.9*uCalm);   // uCalm: the sea of a whole planet, seen from space
-  vec2 slope = sw.yz*1.05*rough;
+  vec2 slope = sw.yz*1.05*rough; if (uGale > 0.) slope *= 1.+0.6*uGale;   // WEATHER: a heavy sea is steeper and breaks
   // ---- WATER TOUCH ---- foam collar, bow wave, V wake and spreading rings of everything that stands or moves in the water
   float tFoam = 0.; vec2 tN = vec2(0.); float tDark = 0.; float lf = uMonN + uRipN > 0 ? 0.45*lc + 0.55*lace(PA*2.6+vec2(3.7,9.1), t*1.4, pxA*2.6) : lc;   // finer lace for foam made by bodies
   for (int i = 0; i < WMON; i++) { if (i >= uMonN) break; vec4 m = uMon[i]; vec2 q = vWorld.xz - m.xy; float r = m.z, d = length(q); if (d > r*16.) continue; float k = m.w; vec2 rd = q/max(d,1e-5);
@@ -178,7 +178,7 @@ void main(){
   float swash = 0.5+0.5*sin(t*0.9 + wob*4.);
   float foamBand = smoothstep(3.4,0.,dS + wob*0.8)*(0.4+0.6*sin(dS*2.6 - t*1.8 + wob*5.));
   float foamEdge = smoothstep(0.75+0.5*swash,0.,dS+wob*0.4);
-  float crest = smoothstep(0.86,1.0, w0 + (lc-0.5)*0.16 + wob*0.08)*0.34*lc*(1.-smoothstep(160.,700.,dM))*(1.-uCalm);
+  float crest = smoothstep(0.86,1.0, w0 + (lc-0.5)*0.16 + wob*0.08)*0.34*lc*(1.-smoothstep(160.,700.,dM))*(1.-uCalm); if (uGale > 0.) crest += uGale*smoothstep(0.66,0.95, w0 + (lc-0.5)*0.3 + wob*0.12)*0.5*lc*(1.-smoothstep(260.,1100.,dM));
   float foam = clamp(foamBand*0.7*(0.35+0.65*lc) + foamEdge*0.9*(0.6+0.4*lc) + crest + tFoam*(1.-uCalm), 0., 1.);
   // light netting on the sand under clear shallows
   float cau = vn(PA*1.7 + slope*2.2 + vec2(t*0.23,-t*0.19)); cau = smoothstep(0.34,0.5,cau)*smoothstep(0.66,0.5,cau);
@@ -442,7 +442,7 @@ export class World {
         uDepthTex: { value: tex }, uDepthK: { value: 1 }, uSeaTex: { value: tex }, uSeaA: { value: new THREE.Vector3(1, 1, 0) }, uSea2Tex: { value: tex }, uSea2A: { value: new THREE.Vector3(1, 1, 0) }, uSea3Tex: { value: tex }, uSea3A: { value: new THREE.Vector3(1, 1, 0) }, uBathy: { value: tex }, uBathyA: { value: new THREE.Vector3(1, 1, 0) }, uMpu: { value: 1 / (this.unit || 1) } /* ---- DEEP SEA ---- */, uExt: { value: this.noDepth ? 0 : E }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uFogDen: { value: 0.001 }, uNight: { value: this.moodKey === 'night' ? 1 : 0 }, uScale: { value: 0.5 }, uSc: { value: 1 }, uAmp: { value: 1 }, uU: { value: 1 }, uVA: { value: 1 }, uVB: { value: 1 }, uKA: { value: 1 }, uKB: { value: 1 }, uWA: { value: 1 }, uWB: { value: 1 }, uMix: { value: 0 },
         uIslTex: { value: islDummy() }, uIslA: { value: Array.from({ length: ISL_MAX }, () => new THREE.Vector4()) }, uIslK: { value: new Float32Array(ISL_MAX) }, uIslN: { value: 0 },
         uMon: { value: new Float32Array(WMON * 4) }, uMonV: { value: new Float32Array(WMON * 4) }, uRip: { value: new Float32Array(WRIP * 4) }, uMonN: { value: 0 }, uRipN: { value: 0 },   // ---- WATER TOUCH ---- filled by js/water_fx.js
-        uCalm: { value: 0 }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color(mood.sunColor) }, uSkyTop: { value: new THREE.Color(mood.skyTop) }, uSkyHor: { value: new THREE.Color(mood.skyHor) },
+        uCalm: { value: 0 }, uGale: { value: 0 }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color(mood.sunColor) }, uSkyTop: { value: new THREE.Color(mood.skyTop) }, uSkyHor: { value: new THREE.Color(mood.skyHor) },
         uDeep: { value: new THREE.Color(mood.deep) }, uShallow: { value: new THREE.Color(mood.shallow) }, uFogCol: { value: new THREE.Color(mood.fog) },
       },
       defines: { WMON: this.waterSeg < 200 ? WMON_LITE : WMON, WRIP: this.waterSeg < 200 ? WRIP_LITE : WRIP }, vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: false,

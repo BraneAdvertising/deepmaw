@@ -79,17 +79,17 @@ function pickLZ(g, P) {
 }
 
 // ------------------------------------------------------------------ rotor sound: filtered noise, chopped ~12 times a second, level by distance (silent when there is no audio); low-pass and pan from the listener (audio.js att) every step
-function rotorSound(audio) {
+export function rotorSound(audio, key = 'evac', o = {}) {   /* SIEGE: o.lease: the loop ends by itself when nobody sets it any more; o.rate: blade beats per second; o.gain */
   const c = audio && audio.ctx, out = audio && (audio.sfxBus || audio.master); if (!c || !out) return null;
   try {
     const len = c.sampleRate, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8;
-    const chop = c.createGain(); chop.gain.value = 0.55; const lfo = c.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 12.5; const lfoG = c.createGain(); lfoG.gain.value = 0.45; lfo.connect(lfoG); lfoG.connect(chop.gain);
+    const chop = c.createGain(); chop.gain.value = 0.55; const lfo = c.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = o.rate || 12.5; const lfoG = c.createGain(); lfoG.gain.value = 0.45; lfo.connect(lfoG); lfoG.connect(chop.gain);
     const vol = c.createGain(); vol.gain.value = 0; const dlp = c.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 20000; dlp.Q.value = 0.5; const pn = c.createStereoPanner ? c.createStereoPanner() : null;
     src.connect(lp); lp.connect(chop); chop.connect(vol); vol.connect(dlp); if (pn) { dlp.connect(pn); pn.connect(out); } else dlp.connect(out); src.start(); lfo.start();
-    if (audio.regLoop) audio.regLoop('evac', [src, lfo], vol, { nodes: [vol, chop, lp, lfoG, dlp, pn].filter(Boolean) });   /* LOOPS: a session reset or the title screen stops it even if the rescue was never disposed */
-    return { set(v, x, z) { try { const t = c.currentTime; vol.gain.setTargetAtTime(clamp(v, 0, 1) * 0.9, t, 0.15); const A = audio.att && Number.isFinite(x) ? audio.att(x, z, 2) : null; if (A) { dlp.frequency.setTargetAtTime(A.fc, t, 0.05); if (pn) pn.pan.setTargetAtTime(A.pan, t, 0.05); } } catch (e) { /* closed */ } }, stop() { try { const t = c.currentTime; vol.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.2); lfo.stop(t + 1.2); } catch (e) { /* stopped */ } } };
+    if (audio.regLoop) audio.regLoop(key, [src, lfo], vol, { lease: o.lease || 0, onStop: o.onStop, nodes: [vol, chop, lp, lfoG, dlp, pn].filter(Boolean) });   /* LOOPS: a session reset or the title screen stops it even if the rescue was never disposed */
+    return { set(v, x, z) { try { const t = c.currentTime; if (o.lease && audio.touchLoop) audio.touchLoop(key); vol.gain.setTargetAtTime(clamp(v, 0, 1) * 0.9 * (o.gain || 1) * (o.lease && audio.att && Number.isFinite(x) ? audio.att(x, z, 2).g : 1), t, 0.15); const A = audio.att && Number.isFinite(x) ? audio.att(x, z, 2) : null; if (A) { dlp.frequency.setTargetAtTime(A.fc, t, 0.05); if (pn) pn.pan.setTargetAtTime(A.pan, t, 0.05); } } catch (e) { /* closed */ } }, stop() { try { const t = c.currentTime; vol.gain.setTargetAtTime(0, t, 0.25); src.stop(t + 1.2); lfo.stop(t + 1.2); } catch (e) { /* stopped */ } } };
   } catch (e) { return null; }
 }
 

@@ -29,8 +29,8 @@ const H = require('./h.js'), path = require('path');
       window.deepAt = (x0, z0, d, R) => { for (let r = 0; r < 900 * R; r += R) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (Math.hypot(x, z) > (W.limit || 1085) * 0.9) continue; let okk = W.heightAt(x, z) < -d; for (let j = -2; j <= 2 && okk; j++) if (W.heightAt(x, z + j * 4 * R) < -0.66 * d === false) okk = false; if (okk) return { x, z }; } return null; };
       window.landAt = (x0, z0, R) => { for (let r = 0; r < 900 * R; r += R) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; let okk = true; for (let j = -2; j <= 6 && okk; j++) for (let l = -3; l <= 3 && okk; l++) if (W.heightAt(x + l * 2 * R, z + j * 2 * R) < 0.3 * R) okk = false; if (okk) return { x, z }; } return null; };
       /** the local rotation of every bone (GLB) or every named part (procedural model) */
-      window.pose = (m) => { const q = []; m.model.group.updateMatrixWorld(true); m.model.group.traverse((o) => { if (o.name.startsWith('hx_')) return; /* FERROX's swim hull has bones of its own (its impellers turn): not limbs */ if (o.isBone || (!o.isMesh && o.name && o !== m.model.group)) q.push(o.quaternion.clone()); }); return q; };
-      window.pdiff = (a, b) => { let s = 0, mx = 0; const n = Math.min(a.length, b.length); for (let i = 0; i < n; i++) { const d = 2 * Math.acos(Math.min(1, Math.abs(a[i].dot(b[i])))); s += d; mx = Math.max(mx, d); } return { sum: +s.toFixed(2), max: +(mx * 57.3).toFixed(1), n }; };
+      window.pose = (m) => { const q = []; m.model.group.updateMatrixWorld(true); m.model.group.traverse((o) => { if (o.name.startsWith('hx_')) return; /* FERROX's swim hull has bones of its own (its impellers turn): not limbs */ if (o.isBone || (!o.isMesh && o.name && o !== m.model.group)) { const c = o.quaternion.clone(); c.nm = o.name; q.push(c); } }); return q; };
+      /* limb: the largest turn of an arm, hand, leg or foot; top: what moved most. The head, neck and eyes may glance at something at any moment (js/alive.js) */ window.pdiff = (a, b) => { let s = 0, mx = 0, limb = 0, top = ''; const n = Math.min(a.length, b.length); for (let i = 0; i < n; i++) { const d = 2 * Math.acos(Math.min(1, Math.abs(a[i].dot(b[i])))); s += d; if (d > mx) { mx = d; top = a[i].nm; } if (/arm|hand|finger|claw|thumb|thigh|shin|leg|foot|toe/i.test(a[i].nm || '')) limb = Math.max(limb, d); } return { sum: +s.toFixed(2), max: +(mx * 57.3).toFixed(1), limb: +(limb * 57.3).toFixed(1), top, n }; };
       return { tier: g.tier, n: g.monsters.length };
     }, { rivals, tier });
   };
@@ -56,7 +56,7 @@ const H = require('./h.js'), path = require('path');
       ck(!s.walkSwim && s.walkV > 0.2, s.sp + ' walks on land', s);
       ck(s.on && s.w > 0.9, s.sp + ' swims (anim.sw.w ~ 1)', s);
       ck(s.vsWalk.n > 5 && s.vsWalk.max > 15 && s.vsWalk.sum > 1.5, s.sp + ' swim pose differs from walk pose', s.vsWalk);
-      if (s.sp === 'ferrox') ck(s.stroke.max < 2, 'ferrox swims on thrusters: its limbs hold still (no stroke)', s.stroke); else ck(s.stroke.max > 2, s.sp + ' swim pose moves over a stroke', s.stroke);
+      if (s.sp === 'ferrox') ck(s.stroke.limb < 2, 'ferrox swims on thrusters: its limbs hold still (no stroke)', s.stroke); else ck(s.stroke.max > 2, s.sp + ' swim pose moves over a stroke', s.stroke);
     }
     // ------------------------------------------------------------------ 2. the breach (hold Space while dived), two sizes
     await setup(['gormaul']); const shots = process.env.SHOT; let k = 0; const brRes = [];

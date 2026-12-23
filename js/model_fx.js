@@ -10,6 +10,8 @@
 //           The phase comes from the instance position, so a figure swings its limbs as fast as it actually covers ground and holds a pose when it stands.
 // Materials without the hook simply multiply everything by the instance colour, as before.
 import * as THREE from 'three';
+import { RUBBLE_VERT, RUBBLE_FRAG } from './rubble.js';   /* RUBBLE: surf 10 .. 14, the broken pieces of a house */
+import { WXU } from './wx.js';   /* WEATHER: wet leaves (DM_WX, only in a match with weather) */
 import { isTouchDevice, defaultQuality } from './device.js';
 
 /** low detail (phone / low quality tier): kinds are built with the cheaper geometry variants. Decided once at start-up, like main.js decides the quality tier. */
@@ -96,7 +98,7 @@ const COLOR_VERT = `
 float dmSurf = floor( aFx.x * 0.25 + 0.01 ), dmTint = aFx.x - 4.0 * dmSurf, dmAng = 0.0;
 vDmSurf = dmSurf; vDmRoom = 0.0;
 ` + (LO ? '' : `vDmLf = aFx.zw;
-`) + `#ifdef USE_INSTANCING_COLOR
+` + RUBBLE_VERT) + `#ifdef USE_INSTANCING_COLOR
   { vec3 ic = instanceColor.xyz; /* red >= 2: a room-lit instance (2 + r warm lamp light, 4 + r cool tube light) */ float dmRm = floor( ic.r * 0.5 + 0.001 ); ic.r -= 2.0 * dmRm; vDmRoom = dmRm; if ( dmTint > 1.5 ) { float t = fract( dot( ic, vec3( 3.71, 5.33, 7.17 ) ) ); ic = t < 0.5 ? mix( vec3( 0.03, 0.05, 0.13 ), vec3( 0.045, 0.045, 0.055 ), t * 2.0 ) : mix( vec3( 0.045, 0.045, 0.055 ), vec3( 0.36, 0.29, 0.18 ), t * 2.0 - 1.0 ); } vColor.xyz *= mix( vec3( 1.0 ), ic, min( dmTint, 1.0 ) ); }
 #endif
 #ifdef USE_INSTANCING
@@ -117,7 +119,7 @@ if ( dmAng != 0.0 ) { float c = cos( dmAng ), s = sin( dmAng ); vec2 q = transfo
   vPosition = vec3( position );
 #endif
 vDmOP = position;
-` + (LO ? '' : `if ( dmSurf > 4.5 ) {
+` + (LO ? '' : `if ( dmSurf > 4.5 && dmSurf < 9.5 ) {
   #ifdef USE_INSTANCING
   transformed = dmPlant( position, normal, dmSurf, aFx, modelMatrix * instanceMatrix );
   #else
@@ -165,11 +167,21 @@ float dmBarkH( vec3 p, float fw, float ring ) { vec3 q = p * vec3( 13.0, 1.5, 13
 `;
 const FRAG_HEAD = `
 varying float vDmSurf; varying vec3 vDmOP; uniform float dmNight; varying float vDmRoom; uniform float dmRoom;
-` + GRAIN;
+#ifdef DM_WX
+uniform vec4 uDmWxP;
+#endif
+` + GRAIN + (LO ? '' : RUBBLE_FRAG);
 /* dmHt: relief height (model metres) of the grain or the plant pattern; dmPl: 1 on leaves and fronds (they pass light), dmOpen: 0 in the dark between leaf clumps .. 1 on a clump */
 const GRAIN_COL = LO ? '#include <color_fragment>' : `#include <color_fragment>
 float dmG = 0.0, dmHt = 0.0, dmPl = 0.0, dmOpen = 1.0, dmFw = length( fwidth( vDmOP ) ); vec3 dmTw = dmTwig( vDmLf, step( 8.5, vDmSurf ) );
-if ( vDmSurf < 0.5 ) { dmG = dmGrain( vDmOP ); diffuseColor.rgb *= 1.0 + 0.62 * dmG; dmHt = dmG * 0.05; }
+if ( vDmSurf > 9.9 ) {
+  #ifdef DM_WX
+  float dmWt = uDmWxP.y;
+  #else
+  float dmWt = 0.0;
+  #endif
+  dmHt = dmRubble( diffuseColor.rgb, vDmSurf, vDmOP, vDmLf, dmFw, normalize( vNormal ), dmWt ); }
+else if ( vDmSurf < 0.5 ) { dmG = dmGrain( vDmOP ); diffuseColor.rgb *= 1.0 + 0.62 * dmG; dmHt = dmG * 0.05; }
 else if ( vDmSurf > 7.5 ) { if ( dmTw.x < 0.5 ) discard; dmOpen = 0.45 + 0.55 * dmTw.y; dmPl = 1.0; diffuseColor.rgb *= mix( vec3( 0.62, 0.72, 0.8 ), vec3( 1.42, 1.3, 0.86 ), smoothstep( 0.15, 0.85, dmTw.y ) ); }   /* a leaf card */
 else if ( vDmSurf > 6.5 ) {   /* frond: leaflets cut into the blade's edge, a pale rib, darker between leaflets */
   float u = vDmLf.x, st = vDmLf.y * 17.0 - u * 1.7, lod = 1.0 - smoothstep( 0.35, 0.9, fwidth( st ) ), t = abs( fract( st ) - 0.5 ) * 2.0;
@@ -181,9 +193,12 @@ else if ( vDmSurf > 4.5 ) {   /* foliage: dark gaps, sunlit crowns, leaves of th
   vec4 lf = dmLeafH( vDmOP, dmFw, vec2( abs( vDmLf.x ), vDmLf.y ) ); vec3 vd = normalize( vViewPosition ); float nv = abs( dot( normalize( vNormal ), vd ) ), nf = abs( dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), vd ) );   /* nf: the facet itself seen edge-on is cut away whole, or it would show as a sliver */
   if ( lf.w < ( vDmLf.x < 0.0 ? 0.46 : 0.56 * ( 1.0 - smoothstep( 0.06, 0.34, nv ) ) + ( 1.0 - smoothstep( 0.02, 0.09, nv ) ) ) + ( 1.0 - smoothstep( 0.05, 0.17, nf ) ) ) discard;   /* a spray (negative squeeze) is holed all over, a crown only along its outline */
   dmOpen = smoothstep( 0.1, 0.85, lf.x ); diffuseColor.rgb *= mix( vec3( 0.46, 0.54, 0.6 ), vec3( 1.28, 1.24, 0.94 ), dmOpen ) * mix( vec3( 0.74, 0.86, 1.0 ), vec3( 1.26, 1.16, 0.78 ), lf.y );
-  dmHt = lf.z * 0.2 / max( vDmLf.y, 0.2 ); dmPl = 1.0; }`;
+  dmHt = lf.z * 0.2 / max( vDmLf.y, 0.2 ); dmPl = 1.0; }
+#ifdef DM_WX
+if ( dmPl > 0.5 ) { float dmL = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), dmW = max( uDmWxP.y, uDmWxP.z ); diffuseColor.rgb = mix( diffuseColor.rgb, dmL * vec3( 0.86, 1.02, 0.84 ), 0.62 * dmW ) * ( 1.0 - 0.34 * uDmWxP.y ); }   /* WEATHER: no sun in the leaves, water on them: dark, heavy, nearly grey */
+#endif`;
 const GRAIN_NRM = LO ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
-if ( vDmSurf > 7.5 ) normal = normalize( normal + vec3( dmTw.y - 0.5, dmTw.z - 0.5, 0.0 ) * 0.7 );
+if ( vDmSurf > 7.5 && vDmSurf < 9.9 ) normal = normalize( normal + vec3( dmTw.y - 0.5, dmTw.z - 0.5, 0.0 ) * 0.7 );
 else if ( vDmSurf < 0.5 || vDmSurf > 4.5 ) normal = dmGrainN( - vViewPosition, normal, vDmOP, dmHt, faceDirection );`;
 const ROUGH_FRAG = LO ? `
 float roughnessFactor = roughness;
@@ -245,7 +260,7 @@ export function propFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room; if (!LO) plantU(sh);
+    sh.uniforms.dmNight = PROP_FX.night; sh.uniforms.dmRoom = PROP_FX.room; sh.uniforms.uDmWxP = WXU; if (!LO) plantU(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <color_vertex>', COLOR_VERT)
       .replace('#include <beginnormal_vertex>', NORMAL_VERT).replace('#include <begin_vertex>', BEGIN_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <color_fragment>', GRAIN_COL).replace('#include <normal_fragment_maps>', GRAIN_NRM).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
@@ -253,7 +268,7 @@ export function propFx(mat) {
     if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT);
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-6';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-7';
   mat.needsUpdate = true; return mat;
 }
 

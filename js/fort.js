@@ -15,6 +15,7 @@ import { primeMonsterGen, buildMonster, animateMonster } from './monsterModel.js
 import { attachKaijuModel } from './kaijuModel.js';   /* KAIJU: the prototype is the GLB's Proto Mk-I form */
 import { PITCH } from './city.js';
 import { PLAT, SEA } from './world.js';
+import { weatherCue } from './weather.js';
 import { fmtDist } from './units.js';   /* the Units setting */
 
 const Y0 = PLAT + 0.2, HALF = 116, PROTO_SEED = 1957;
@@ -225,7 +226,7 @@ export class Fort extends MilSys {
     this.stepProto();
     /* every structure down and the hero grown: Hangar 9 opens (the reveal), then the last goal: get to the sea with the machine behind you */
     if (!this.revealed && !g.ended && !(g.cine && g.cine.active) && this.story && this.story.ch.goals.every((gl) => gl.id === 'sea' || gl.optional || this.story.goalState(gl).ok)) {
-      this.revealed = true; { const vo = this.story.vo; if (vo && vo.speak) vo.speak('Fort Calder is destroyed. Hangar 9 is open.'); } let p = null; try { p = this.reveal(); } catch (e) { console.error('reveal', e); } const go = () => { try { this.startRetreat(); } catch (e) { console.error('retreat', e); } }; if (p && p.then) p.then(go, go); else go();
+      this.revealed = true; weatherCue('reveal'); { const vo = this.story.vo; if (vo && vo.speak) vo.speak('Fort Calder is destroyed. Hangar 9 is open.'); } let p = null; try { p = this.reveal(); } catch (e) { console.error('reveal', e); } const go = () => { try { this.startRetreat(); } catch (e) { console.error('retreat', e); } }; if (p && p.then) p.then(go, go); else go();
     }
     if (this.retreat) { try { this.tickRetreat(dt); } catch (e) { console.error('retreat', e); } }
     /* structures: hits from carves (capped per frame), shoving, being eaten, being knocked over */
@@ -285,7 +286,7 @@ export class Fort extends MilSys {
     this.proto = { M, x: a.x, y: H.y, z: a.z, yaw: this.yawF, R: 27, st: { t: 0, phase: 0, stride: 2.2, speedN: 0, eat: 0, roar: 0, breath: 0, crouch: 0, hit: 0, air: 0, turn: 0, look: 0, tailSwing: 0, charge: 0, R: 27, hurt: 0, down: 0, wind: 0, downSide: 1, heavy: 1 } };
     attachKaijuModel(M, 'ferrox', g, [1]); this.placeProto(0); this.group.add(M.group);
     /* compile its programs now, out of sight, then hide it until the reveal */
-    const gp = M.group.position.clone(); M.group.position.set(g.camera.position.x, -900, g.camera.position.z); M.group.visible = true; try { g.renderer.compile(g.scene, g.camera); } catch (e) { /* best effort */ } M.group.position.copy(gp); M.group.visible = false;
+    const gp = M.group.position.clone(); M.group.position.set(g.camera.position.x, -900, g.camera.position.z); M.group.visible = true; { const r = g.renderer, prev = r.getRenderTarget(); try { if (g.composer && g.composer.readBuffer) r.setRenderTarget(g.composer.readBuffer); /* the variant the game draws (output colour space): without it every program here was one that is never used */ r.compile(M.group, g.camera, g.scene); } catch (e) { /* best effort */ } finally { r.setRenderTarget(prev); } } M.group.position.copy(gp); M.group.visible = false;
   }
   placeProto(dt) { const p = this.proto, M = p.M; p.st.t += dt; p.st.R = p.R; animateMonster(M, p.st, dt, true); M.root.scale.setScalar(M.norm); M.group.position.set(p.x, p.y, p.z); M.group.rotation.set(0, p.yaw, 0); M.group.scale.setScalar(p.R); }
   /* klaxon + robot roar, synthesised over the bot samples */

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LO } from './model_fx.js';
+import { HEAPS } from './rubble.js';
 import { person } from './model_life.js';
 import * as LIFE from './model_life.js';
 import * as VEH from './model_veh.js';
@@ -182,7 +183,7 @@ def('tank', 'military', (m) => {
   m.box(2.5, 0.9, 3.0, 0, 2.0, -0.3, dark); m.cyl(0.18, 0.18, 4.2, 0, 2.1, 3.2, 0x3a3f33, 6, { rx: Math.PI / 2 }); m.box(0.5, 0.4, 0.6, 0.7, 2.7, -0.8, olive);
 }, { ai: 'tank', speed: 6, name: 'Tank', massMul: 0.8, solid: true });
 def('jeep', 'military', (m) => { carBody(m, 4.4, 2, 1.7, 0.4); m.box(4.2, 0.1, 1.9, 0, 1.3, 0, 0x4a5a35); m.box(0.2, 0.9, 1.9, -0.5, 1.55, 0, 0x2a3a22); }, { yawOff: -Math.PI / 2, ai: 'car', speed: 14, name: 'Jeep', tint: [0x6a7a50, 0x5a6a3f], massMul: 0.8 });
-def('heli', 'military', (m) => { m.sph(1.4, 0, 2, 0, 0x4a5a35, { sz: 1.9, sy: 0.9 }, 8); m.sph(1.0, 0, 2.2, 1.9, GLASS, { sz: 1.2 }, 6); m.box(0.5, 0.5, 6.5, 0, 2.3, -4.5, 0x4a5a35); m.box(0.1, 1.2, 0.8, 0, 3, -7.5, 0x4a5a35); m.cyl(0.3, 0.3, 0.8, 0, 3.4, 0, 0x333333, 5); m.box(12, 0.06, 0.4, 0, 3.8, 0, 0x555555); m.box(0.4, 0.06, 12, 0, 3.8, 0, 0x555555); m.box(0.12, 0.12, 3.2, -0.9, 0.8, 0.5, 0x333333); m.box(0.12, 0.12, 3.2, 0.9, 0.8, 0.5, 0x333333); }, { ai: 'heli', speed: 22, name: 'Helicopter', size: 11, massMul: 0.7 });
+def('heli', 'military', (m) => { m.sph(1.4, 0, 2, 0, 0x4a5a35, { sz: 1.9, sy: 0.9 }, 8); m.sph(1.0, 0, 2.2, 1.9, GLASS, { sz: 1.2 }, 6); m.box(0.5, 0.5, 6.5, 0, 2.3, -4.5, 0x4a5a35); m.box(0.1, 1.2, 0.8, 0, 3, -7.5, 0x4a5a35); m.cyl(0.3, 0.3, 0.8, 0, 3.4, 0, 0x333333, 5); /* SIEGE: the rotor turns: js/siege.js draws it */ m.box(0.12, 0.12, 3.2, -0.9, 0.8, 0.5, 0x333333); m.box(0.12, 0.12, 3.2, 0.9, 0.8, 0.5, 0x333333); }, { ai: 'heli', speed: 22, name: 'Helicopter', size: 11, massMul: 0.7, build0: (m) => m.box(12, 3.09, 13.9, 0, 2.285, -0.95, 0x555555) /* the box it had with its rotor: bite reach and mass stay */ });
 def('jet', 'military', (m) => { m.sph(1, 0, 0, 0, 0x8a9098, { sz: 6, sy: 0.7 }, 8); m.box(10, 0.15, 3, 0, 0, -1.2, 0x7a8088, { sy: 1 }); m.box(0.2, 2, 1.8, 0, 1.1, -4.5, 0x7a8088); m.box(4, 0.12, 1.4, 0, 0.1, -5.2, 0x7a8088); m.sph(0.6, 0, 0.5, 1.8, 0x203040, { sz: 1.6 }, 6); }, { ai: 'jet', speed: 80, name: 'Jet', size: 14, massMul: 0.6 });
 def('sam', 'military', (m) => { m.box(3, 1.2, 7, 0, 1.0, 0, 0x4a5a35); for (const x of [-0.7, 0.7]) m.cyl(0.35, 0.35, 6, x, 2.6, 0.5, 0xd8d8d0, 6, { rx: 1.0 }); for (const z of [-2.5, 0, 2.5]) for (const s of [-1, 1]) m.cyl(0.5, 0.5, 0.3, s * 1.6, 0.5, z, TIRE, 8, { rz: Math.PI / 2 }); }, { name: 'Missile launcher', massMul: 0.8, solid: true });
 
@@ -219,7 +220,8 @@ function brokenHeap(m) {
   lump(1, 0.86, 0.6, 0.78, 0, 0.29, 0, 0.3, 0.06, 0xffffff); lump(2, 0.52, 0.46, 0.6, 0.26, 0.62, 0.1, 0.9, 0.35, 0xe0dcd4); lump(3, 0.46, 0.4, 0.42, -0.34, 0.19, -0.32, 0.5, 0, 0xcfcac0); lump(4, 0.78, 0.13, 0.5, -0.22, 0.5, 0.24, 2.2, -0.55, 0xd8d4cc); lump(5, 0.3, 0.26, 0.34, 0.42, 0.12, -0.36, 1.4, 0.2, 0xbdb6aa); lump(6, 0.24, 0.2, 0.22, -0.46, 0.1, 0.3, 0.2, 0, 0xc6a893);
   m.box(0.016, 0.5, 0.016, 0.1, 0.7, -0.2, 0x5a3a2a, { rz: 0.5, rx: 0.2 }); m.box(0.016, 0.34, 0.016, -0.12, 0.8, 0.12, 0x5a3a2a, { rz: -0.7 });
 }
-def('rubble', 'structure', (m) => brokenHeap(m), { name: 'Rubble', size: 1, massMul: 0.5, dynScale: true, tint: [0x9a968c, 0x8a8680, 0xb0aa9c, 0x7c7872] });
+/* RUBBLE: one heap per material (js/rubble.js); size, radius and mass are the old heap's (build0), and so are the four random tints, which the wall's own colour then replaces (js/destroy.js) */
+for (const [k, f] of Object.entries(HEAPS)) def(k, 'structure', LO ? (m) => brokenHeap(m) : f, { build0: (m) => brokenHeap(m), name: 'Rubble', size: 1, massMul: 0.5, dynScale: true, tint: [0x9a968c, 0x8a8680, 0xb0aa9c, 0x7c7872] });
 
 // ---------- FURNITURE (interiors) ----------
 def('bed', 'structure', (m) => { m.box(1.5, 0.35, 2.1, 0, 0.3, 0, 0x6a4a30); m.box(1.4, 0.3, 1.95, 0, 0.6, 0, 0xe8e4dc); m.box(1.3, 0.28, 0.9, 0, 0.8, 0.5, 0x7a9acb); m.box(1.5, 0.9, 0.12, 0, 0.75, -1.04, 0x6a4a30); m.box(0.5, 0.15, 0.3, -0.35, 0.82, -0.8, 0xffffff); m.box(0.5, 0.15, 0.3, 0.35, 0.82, -0.8, 0xffffff); }, { name: 'Bed', size: 2.2, massMul: 0.6, tint: [0xffffff, 0xffe0e0, 0xe0e8ff] });

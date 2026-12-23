@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { clamp, TAU, hash3 } from './util.js';
 import { CELL, FH, WALL_T } from './building.js';
+import { rubbleOf, bitCol, bitShape } from './rubble.js';
 import { SHARD } from './shards.js';
 
 const _st = [1, 0.5, 1], _o = { vx: 0, vy: 0, vz: 0, life: 6, stretch: _st, kind: SHARD.masonry, gen: 0 };
@@ -32,7 +33,7 @@ export class Breakup {
       const d = b.buildPiece(mk, a0, a1 + 1), nI = d.I.length, full = this.cracks(d, b, mk, a0, a1, x0, x1, z0, z1, q); for (let i = 0; i < n; i++) mk[comp[i]] = 0;
       if (!nI) continue; const cx = b.x0 + (x0 + x1 + 1) * 0.5 * CELL, cy = b.baseY + (a0 + a1 + 1) * 0.5 * FH, cz = b.z0 + (z0 + z1 + 1) * 0.5 * CELL;   /* the mesh keeps the city's own coordinates (place() turns it about its middle): the rooms behind its windows and the stains on its walls are looked up by them (surfaces.js) and stay what they were */
       const g = b.toGeometry(full); g.setDrawRange(0, nI); const mesh = new THREE.Mesh(g, mat); mesh.castShadow = !!cast; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = true; fx.group.add(mesh);
-      this.list.push({ mesh, c, b, q, np, n: m, nI, nC: full.I.length - nI, cx, cy, cz, x: cx, y: cy, z: cz, hx: (x1 - x0 + 1) * CELL / 2, hy: (a1 - a0 + 1) * FH / 2, hz: (z1 - z0 + 1) * CELL / 2, rot: new THREE.Quaternion(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, st: 0, t: 0, em: 0, g: 26, rel: 0.34 + 0.2 * (np - 1 - q) + Math.random() * 0.12, ph: Math.random() * TAU, col: b.wallCol || 0xcccccc, left: 0, sink: 0, k: 1 }); this.stat.tris += full.I.length / 3; c.parts++; this.stat.made++;
+      this.list.push({ mesh, c, b, q, np, n: m, nI, nC: full.I.length - nI, cx, cy, cz, x: cx, y: cy, z: cz, hx: (x1 - x0 + 1) * CELL / 2, hy: (a1 - a0 + 1) * FH / 2, hz: (z1 - z0 + 1) * CELL / 2, rot: new THREE.Quaternion(), vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, st: 0, t: 0, em: 0, g: 26, rel: 0.34 + 0.2 * (np - 1 - q) + Math.random() * 0.12, ph: Math.random() * TAU, col: b.wallCol || 0xcccccc, mat: rubbleOf(b), left: 0, sink: 0, k: 1 }); this.stat.tris += full.I.length / 3; c.parts++; this.stat.made++;
       this.place(this.list[this.list.length - 1]);
     }
     this.stat.ms = Math.max(this.stat.ms, performance.now() - t0); return c.parts > 0;
@@ -68,7 +69,8 @@ export class Breakup {
     const fx = this.fx, r = Math.min(p.hx, p.hz), big = clamp(r * 0.16, 0.7 * p.k, 2.6 * Math.max(1, p.k)); n = fx.nn(n);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * TAU, rr = Math.sqrt(Math.random()), dx = Math.cos(a) * rr * Math.max(p.hx, 1), dz = Math.sin(a) * rr * Math.max(p.hz, 1), sp = (2 + Math.random() * 6) * up, f = Math.random(); _o.vx = Math.cos(a) * sp + p.vx * 0.3; _o.vz = Math.sin(a) * sp + p.vz * 0.3; _o.vy = (0.5 + Math.random() * 4.5) * up; _o.life = 7 + Math.random() * 7; const s = big * (0.35 + f * f * 1.25); _o.gen = s > 1.3 ? 1 : 0; _st[1] = 0.22 + 0.6 * Math.random(); _st[2] = 0.6 + 0.9 * Math.random();
-      fx.addDebris(p.x + dx, whole ? y + Math.random() * this.ext(p) * 1.4 : y + Math.random() * 2, p.z + dz, s, i % 3 === 0 ? 0x9a9488 : p.col, _o);
+      const col = p.mat === 'rubble' ? (i % 3 === 0 ? 0x9a9488 : p.col) : bitCol(p.mat, p.col); _st[0] = 1; bitShape(p.mat, col, _st);
+      fx.addDebris(p.x + dx, whole ? y + Math.random() * this.ext(p) * 1.4 : y + Math.random() * 2, p.z + dz, s, col, _o);
     }
   }
   release(p, w) {
