@@ -83,6 +83,7 @@ class Npc {
   get x() { return this.e ? this.e.x : 0; } get z() { return this.e ? this.e.z : 0; }
 }
 
+const BREAK_R = 3.35;   /* from this size on (7.7 m) the walls of the wing give way */
 export class Hospital {
   constructor(g, story) {
     this.g = g; this.story = story; this.night = g.cfg.mood === 'night'; this.t = 0; this.npcs = []; this.ambs = []; this.mons = []; this.walls = []; this.furn = []; this.lines = []; this.alert = false; this.alertT = -1; this.seen = false;
@@ -290,6 +291,16 @@ export class Hospital {
     }
     return hit;
   }
+  /** a hero of nearly 8 m and more walks through the ward's walls: it leans on one for a moment and the wall comes down. It used to be stopped like by steel by walls that reached to its chest, and the last nurse sat behind one. The tower behind the wing holds */
+  ram(p, r, dt) {
+    const g = this.g, P = g.player; for (const s of this.walls) {
+      if (!s.col || s.tower || !s.gr) continue; const near = segDist(p.x, p.z, s) < r + s.ht + 0.05; if (!near) { if (s.lean) s.lean = Math.max(0, s.lean - dt); continue; }
+      if (Math.hypot(P.in.x, P.in.z) < 0.3) continue; if ((s.lean = (s.lean || 0) + dt) < 0.22) continue;
+      s.col = false; s.broken = true; s.gr.visible = false; this.brokenN = (this.brokenN || 0) + 1; const L = Math.hypot(s.bx - s.ax, s.bz - s.az), n = Math.min(6, 2 + Math.round(L / 3)), y = this.y0 + 0.4 * (s.top - s.bot);
+      for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = s.ax + (s.bx - s.ax) * u, z = s.az + (s.bz - s.az) * u; g.fx.dust(x, y, z, 1.6, 7); if (i < 4) g.ents.add('rubble', x + (Math.random() - 0.5), this.y0 + 0.05, z + (Math.random() - 0.5), { yaw: Math.random() * 6.283, s: 0.7 + 0.5 * Math.random() }); }
+      g.sfx('crumble', p.x, p.z, 0.8, P.R); g.fx.addShake(0.25);
+    }
+  }
   /** does a wall stand between the two points (2D, both below the wall tops)? */
   blocked(ax, az, bx, bz, ay, by) {
     for (const s of this.walls) { if (!s.col) continue; if (ay !== undefined && Math.min(ay, by) > this.y0 + s.top) continue; if (segX(ax, az, bx, bz, s.ax, s.az, s.bx, s.bz)) return true; }
@@ -297,7 +308,7 @@ export class Hospital {
   }
   hook() {
     const g = this, P = this.g.player, C = this.g.city;
-    if (P) { const base = Object.getPrototypeOf(P).collideEntities; P.collideEntities = function (p, dt) { base.call(this, p, dt); g.collide(p, 0.5 * this.R); }; this._P = P; }   /* the hero slides along the hospital walls */
+    if (P) { const base = Object.getPrototypeOf(P).collideEntities; P.collideEntities = function (p, dt) { base.call(this, p, dt); if (this.R >= BREAK_R) g.ram(p, 0.5 * this.R, dt || 1 / 30); g.collide(p, 0.5 * this.R); }; this._P = P; }   /* the hero slides along the hospital walls */
     if (C) { const rb = C.rayBlocked; C.rayBlocked = function (ax, ay, az, bx, by, bz) { return rb.call(this, ax, ay, az, bx, by, bz) || g.blocked(ax, az, bx, bz, ay, by); }; this._C = C; }   /* police and the hospital share the same sight lines */
   }
   unhook() { if (this._P) { delete this._P.collideEntities; this._P = null; } if (this._C) { delete this._C.rayBlocked; this._C = null; } }
@@ -305,9 +316,9 @@ export class Hospital {
   cut() {
     const g = this.g, P = g.player, cam = g.camera; if (!P || !cam) return; const cine = g.cine && g.cine.active, cx = cam.position.x, cz = cam.position.z, px = P.x, pz = P.z;
     const inP = this.inWing(px, pz, 0.6), lc = this.l(cx, cz), camIn = Math.abs(lc.x) < WX && Math.abs(lc.z) < WZ;
-    let any = false; for (const s of this.walls) { if (!s.gr) continue; let hide = false; { hide = segX(cx, cz, px, pz, s.ax, s.az, s.bx, s.bz) || segDist(cx, cz, s) < 1.2; } s.gr.visible = !hide; if (hide) any = true; }
+    let any = false; for (const s of this.walls) { if (!s.gr || s.broken) continue; let hide = false; { hide = segX(cx, cz, px, pz, s.ax, s.az, s.bx, s.bz) || segDist(cx, cz, s) < 1.2; } s.gr.visible = !hide; if (hide) any = true; }
     const ct = Math.abs(lc.x) < TX && lc.z > WZ && lc.z < TZ; let tw = true; if (!ct) for (const s of this.walls) if (s.tower && segX(cx, cz, px, pz, s.ax, s.az, s.bx, s.bz)) { tw = false; break; } this.tower.visible = tw;
-    this.roof.visible = !(inP ? (!camIn || cam.position.y > this.y0 + WH - 0.4) : any);
+    this.roof.visible = !(inP ? (!camIn || cam.position.y > this.y0 + WH - 0.4) : any) && (this.brokenN || 0) < 3;   /* no roof on walls that are gone */
     this.indoor(inP);   /* the same cut applies in cut-scenes (the chapter outro films the hero wherever it stands) */
   }
   /** fluorescent wards: while the hero is inside, the scene's hemisphere light eases toward a cool white so people and furniture read (no new lights) */
