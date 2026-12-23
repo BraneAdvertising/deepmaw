@@ -172,6 +172,7 @@ export class Game {
   // input
   // ------------------------------------------------------------------
   bindInput() {
+    this.lookK = this.lookK || 1; this.lookY = this.lookY || 1;   /* the look speed and direction settings (js/main.js): mouse and right stick */
     this.pad = new Pad(this);
     const gameKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ', 'KeyC']);
     window.addEventListener('keydown', (e) => {
@@ -588,12 +589,12 @@ export class Game {
       const sy = Math.sin(this.camYaw), cy = Math.cos(this.camYaw); P.in.x = sy * fz - cy * fx; P.in.z = cy * fz + sy * fx; P.in.look = fx;   // camera right = (-cos yaw, 0, sin yaw): D / stick-right move to the screen's right (the old signs were mirrored)
       P.in.breath = !!(k.KeyF || (this.mouse.locked && (this.mouse.down & 2))); P.faceYaw = this.camYaw;   /* the beam, and the charged breath, aim where the camera looks */
       if (this.touchMode && this.touch && this.touch.breath) P.in.breath = true; // BREATH thumb button (hold)
-      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6, this.pitchLo ?? 0.05, 1.35); this.lastMouseT = this.t; } }
+      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8 * this.lookK; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6 * this.lookK * this.lookY, this.pitchLo ?? 0.05, 1.35); this.lastMouseT = this.t; } }
       this.camYaw -= ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.9; this.camPitch = clamp(this.camPitch + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * dt * 1.2, this.pitchLo ?? 0.05, 1.35);
     }
     if (this.scale.cin && P) { P.in.x = P.in.z = 0; P.in.breath = false; P.in.bite = false; } // ---- SCALE ---- input is locked while ascending
     if (this.cine && this.cine.active) this.cine.input(P); // ---- CINE ---- input is locked during a cut-scene (the scene may steer the hero)
-    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028, this.pitchLo ?? 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
+    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032 * this.lookK; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028 * this.lookK * this.lookY, this.pitchLo ?? 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
     if (this.swim) this.swim.tick(dt);   /* SWIM: swimmers, dive input, the view under the surface */
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
