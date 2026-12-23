@@ -104,7 +104,7 @@ export function biteBody(G, a, v, site, rad, share, o) {
 }
 const touch = (b) => { b.ver++; };
 /** a bite into the trunk or the neck also tears at the limb that starts there: the nearest one, if it is near. That is where the next bite goes (siteBias) */
-function nearLimb(v, b, c, site) { sitePos(c, site, _p, _n); let j = -1, bd = (0.85 * v.R) ** 2; for (let i = 1; i < b.L.length; i++) { if (b.L[i].len < 1 || !limbPoint(c, i, 0.25, _q, _d)) continue; const d = _q.distanceToSquared(_p) * (i > 4 ? 1.5 : 1); if (d < bd) { bd = d; j = i; } } return j; }
+function nearLimb(v, b, c, site) { sitePos(c, site, _p, _n); let j = -1, bd = (1.3 * v.R) ** 2; for (let i = 1; i < b.L.length; i++) { if (b.L[i].len < 1 || !limbPoint(c, i, 0.25, _q, _d)) continue; const d = _q.distanceToSquared(_p) * (i > 4 ? 1.5 : 1); if (d < bd) { bd = d; j = i; } } return j; }
 /** without a rigged model: by where the biter stands and how high it reaches */
 function guess(v, a) { const dx = a.x - v.x, dz = a.z - v.z, sd = dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw), f = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw); if (f < -0.7 * Math.abs(sd) && hasPart(v, 'tail') && Math.random() < 0.6) return 5; if (Math.random() < 0.4) return -1; const low = a.R < 0.7 * v.R || Math.random() < 0.4; return (low ? 3 : 1) + (sd > 0 ? 0 : 1); }
 function wound(v, b, c, site, x, y, z, nx, ny, nz, r, dk, kind, cap) {

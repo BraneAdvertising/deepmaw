@@ -31,7 +31,7 @@ const H = require('./h.js');
       set(P, R); set(F, R * 0.5); put(P, 0, D, 0, true); put(F, 0, D - 4 * R, 1.2 * R, true); st(12, () => { P.swim.netY = D; F.swim.netY = D - 4 * R; }); out.subm = [P.subm, F.subm]; out.below = F.alive;
       put(P, 0, P.swim.ySurf(R), 0, false); put(F, 0, D, 0.5 * R, true); st(12); out.over = [F.alive, P.subm, F.subm];
       // 2. bite at depth, own size
-      set(P, R); set(F, R); put(P, 0, D, 0, true); put(F, 0, D, 2.0 * R, true); st(8, () => { P.swim.netY = D; F.swim.netY = D; F.z = b.z + 2.0 * R; }); const h0 = F.hp, l0 = P.swim.lungeN; P.cd.bite = 0; P.in.bite = true; st(30 /* the bite is a chomp now: the piece comes off about half a second after the jaws shut */, () => { F.swim.netY = D; P.swim.netY = D; }); out.bite = { h0, h1: +F.hp.toFixed(3), lunges: P.swim.lungeN - l0, sub: [P.subm, F.subm] };
+      set(P, R); set(F, R); put(P, 0, D, 0, true); put(F, 0, D, 2.0 * R, true); st(8, () => { P.swim.netY = D; F.swim.netY = D; F.z = b.z + 2.0 * R; }); const h0 = F.hp, l0 = P.swim.lungeN; P.cd.bite = 0; P.in.bite = true; st(50 /* a chomp: wind-up, hauls, then the piece comes off (round 33: slower) */, () => { F.swim.netY = D; P.swim.netY = D; }); out.bite = { h0, h1: +F.hp.toFixed(3), lunges: P.swim.lungeN - l0, sub: [P.subm, F.subm] };
       // 1b. swim into it
       set(P, R); set(F, R * 0.5); put(P, 0, D, 0, true); put(F, 0, D, 4 * R, true); let n = 0; st(90, () => { P.swim.netY = D; F.swim.netY = D; g.camYaw = 0; g.keys = F.alive ? { KeyW: true } : {}; if (F.alive) n++; }); out.eat = { alive: F.alive, frames: n, kills: P.kills, anims: g.swallowAnims.length, ended: g.ended };
       // 3. the hero is eaten by a giant that dived after it
