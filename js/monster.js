@@ -263,7 +263,7 @@ export class Monster {
     this.vx = damp(this.vx, tvx, lam, dt); this.vz = damp(this.vz, tvz, lam, dt);
     this.kx = damp(this.kx, 0, 3.5, dt); this.kz = damp(this.kz, 0, 3.5, dt);
     const spd = Math.hypot(this.vx, this.vz), gait = this.swim && this.swim.on ? this.swim.pulse ?? 1 /* SWIM: no footfalls in the water: the speed follows the strokes */ : 1 - 0.55 * this.heavy * Math.cos(2 * this.anim.phase) * clamp(spd / Math.max(0.01, 0.45 * sp), 0, 1);   // the body all but halts as a foot lands, then heaves forward
-    let nx = this.x + (this.vx * gait + this.kx) * dt, nz = this.z + (this.vz * gait + this.kz) * dt; if (this.sw) { const q = sweepStep(this) * R * dt; nx += Math.sin(this.yaw) * q; nz += Math.cos(this.yaw) * q; }
+    let nx = this.x + (this.vx * gait + this.kx) * dt, nz = this.z + (this.vz * gait + this.kz) * dt; if (this.sw) { const q = sweepStep(this) * R; if (this.sw.kind === 'torso') { this.vx = Math.sin(this.yaw) * q; this.vz = Math.cos(this.yaw) * q; /* FERROX really walks these steps */ } nx = this.x + (Math.sin(this.yaw) * q + this.kx) * dt; nz = this.z + (Math.cos(this.yaw) * q + this.kz) * dt; }
     const turnMax = lerp(7, 1.25, hv) / (1 + 0.012 * Math.max(0, hR - 9));
     if (face) { const gd = angDiff(this.yaw, this.guardYaw), rt = clamp(gd * 5, -Math.min(turnMax, 3.2), Math.min(turnMax, 3.2)); this.guardW = damp(this.guardW || 0, rt, 7, dt); this.yaw += this.guardW * dt; this.anim.turn = damp(this.anim.turn, clamp(gd * 0.8, -1, 1), 6, dt); }
     else if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { this.yaw += clamp(hd * 5 * dt, -turnMax * dt, turnMax * dt); this.anim.turn = damp(this.anim.turn, clamp(hd * 0.8, -1, 1), 6, dt); }

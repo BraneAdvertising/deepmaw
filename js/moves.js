@@ -148,7 +148,7 @@ export function sweepStart(m) {
   for (const o of G.monsters) { if (o === m || !o.alive || o.intro > 0 || o.swallowed) continue; const d = Math.hypot(o.x - m.x, o.z - m.z) - 0.5 * o.R; if (d < 4 * m.R && d < bd) { bd = d; best = o; } }
   if (best) { const a = angDiff(m.yaw, Math.atan2(best.x - m.x, best.z - m.z)); if (Math.abs(a) > 0.15) side = a > 0 ? -1 : 1; }   /* the way round that brings the tail to it on the faster half of the turn */
   else if (il > 0.2) { const a = angDiff(m.yaw, Math.atan2(I.x, I.z)); if (Math.abs(a) > 0.4) side = a > 0 ? 1 : -1; }
-  m.sw = { t: 0, ...T, T: T.T0 + T.T1 + T.T2, kind: k, side, th: 0, om: 0, bias: 0, hold: 0, u: 0, ph: 0, n: 0, hit: [], lev: false, p: new Float32Array(18), q: new Float32Array(18), np: 0, fresh: true, whoosh: false, splash: false, eT: 0, adv: best && bd < 1.5 * m.R ? 0 : 1, rem: TAU, vx: 0, vz: 0, stepT: 0 };
+  m.sw = { t: 0, ...T, T: T.T0 + T.T1 + T.T2, kind: k, side, th: 0, om: 0, bias: 0, hold: 0, u: 0, ph: 0, n: 0, hit: [], lev: false, p: new Float32Array(18), q: new Float32Array(18), np: 0, fresh: true, whoosh: false, splash: false, eT: 0, adv: best ? clamp((Math.hypot(best.x - m.x, best.z - m.z) - 0.5 * best.R) / m.R - REACH[m.palKey] , 0, 1.4) : k === 'torso' ? 0.4 : 0.8, rem: TAU, vx: 0, vz: 0, stepT: 0 };
   m.whirlT = m.sw.T; m.breathOn && (m.breathOn = false, G.sndBeam(m, false), quench(m)); if (m.isPlayer || m.R > 6 * UNIT.u) G.sfx('hurt', m.x, m.z, 0.3, m.R * 1.2, m); return true;
 }
 /** the angle of the body (0 .. 1 turn), wound back first, past the end and back at the last */
@@ -162,19 +162,23 @@ export function sweepTick(m, dt) {
   if (t >= s.T) sweepEnd(m);
 }
 function sweepEnd(m) { const s = m.sw; if (!s) return; if (s.kind !== 'torso') { pivotOff(m); m.x += m.mox || 0; m.z += m.moz || 0; m.yaw += angDiff(0, m.spinOff); } m.spinOff = 0; m.mox = m.moz = 0; m.sw = null; m.whirlT = 0; }
-/** forward pace of the step into the blow (radii per second) */
-export const sweepStep = (m) => { const s = m.sw; return s && s.ph === 1 && s.kind !== 'torso' && s.adv ? 0.95 * Math.sin(Math.PI * clamp(s.u / 0.55, 0, 1)) / (0.35 * s.T1) : 0; };
+/** forward pace of the step into the blow (radii per second): it closes just the gap that tail or fist cannot reach (adv), from the end of the wind-up to the moment the blow comes round to the front */
+export const sweepStep = (m) => { const s = m.sw; if (!s || !(s.adv > 0)) return 0; const a = 0.5 * s.T0, T = 0.5 * s.T0 + 0.42 * s.T1, x = (s.t - a) / T; return x <= 0 || x >= 1 ? 0 : s.adv * 0.5 * Math.PI / T * Math.sin(Math.PI * x); };
+/** how far ahead of the monster's point tail or fist passes (radii; measured on the posed models) */
+const REACH = { deepmaw: 0.95, gormaul: 1.1, skritch: 1.5, ferrox: 1.0 };
 /** the body turns about its hips, not about the point of the game ahead of them (Slot.shift): what the model is set aside by */
 export function pivotOff(m) { const s = m.sw; if (!s || !m.spinOff) { m.mox = m.moz = 0; return; } const h = (m.model.hipZ || 0) * m.R, a = m.yaw, b = a + m.spinOff; m.mox = h * (Math.sin(a) - Math.sin(b)); m.moz = h * (Math.cos(a) - Math.cos(b)); }
 function coilPose(S, c, M, st, mon, s, dt) {
   const B = c.bones, sd = s.side, land = 1 - (S.sw || 0), w1 = s.ph === 0 ? smoothstep(0, 0.7, s.u) : 0, w2 = s.ph === 1 ? 1 : 0, w3 = s.ph === 2 ? 1 - smoothstep(0, 0.8, s.u) : 0, on = Math.max(w1, w2, w3), omK = clamp(Math.abs(s.om) * s.T1 / 10, 0, 1), Yw = (n, a) => turn(c, B[n], 0, 1, 0, a), X = (n, a) => turn(c, B[n], 1, 0, 0, a), low = w1 + 0.55 * w2 + 0.4 * w3; S.swK = damp(S.swK || 0, on, 14, dt);
   M.hipZ = c.scene.position.z + B.hips.position.z * (c.scene.scale.x || 1); B.hips.position.y -= 0.13 * low * land; const lead = s.ph === 0 ? w1 : s.ph === 1 ? 1 - smoothstep(0.45, 0.95, s.u) : 0;   /* the head turns first and arrives first: it looks for its target over the shoulder */
   if (s.kind === 'torso') {   /* FERROX: the whole upper body turns on the hips */
-    turn(c, B.spine_1, 0, 1, 0, s.th); X('spine_2', 0.12 * on); Yw('neck_1', 0.2 * lead * sd); Yw('head', 0.25 * lead * sd); }
+    for (const q of ['L', 'R']) { const g = q === 'L' ? 1 : -1, u = B['upperarm_' + q], a = B['forearm_' + q], j = c.ri.elbow; if (u) { u.rotation.x *= 1 - 0.8 * S.swK; u.rotation.z += g * 1.05 * S.swK; } if (a) a.rotation[j.ax] *= 1 - 0.9 * S.swK; } turn(c, B.spine_1, 0, 1, 0, s.th); X('spine_2', 0.12 * on); Yw('neck_1', 0.2 * lead * sd); Yw('head', 0.25 * lead * sd); }
   else {
     turn(c, B.hips, 0, 0, 1, -0.1 * sd * omK * land); X('spine_1', 0.1 * low); Yw('spine_1', 0.1 * lead * sd); Yw('spine_2', 0.14 * lead * sd); Yw('chest', 0.12 * lead * sd); Yw('neck_1', 0.3 * lead * sd); Yw('neck_2', 0.24 * lead * sd); Yw('head', 0.32 * lead * sd); X('neck_1', -0.12 * on);
     if (s.kind === 'tail') { if (land > 0.01 && !c.ri.quad) for (const q of ['L', 'R']) { const u = B['upperarm_' + q]; if (u) u.rotation.z += (q === 'L' ? 1 : -1) * 0.55 * on * land; }
-      const tl = c.tail, n = tl.length; let lag = s.ph === 0 ? 0.075 * w1 : s.ph === 1 ? 0.075 - 0.19 * smoothstep(0.0, 0.35, s.u) + 0.17 * smoothstep(0.5, 1, s.u) : 0.055 * w3; lag *= 10 / n; for (let i = 0; i < n; i++) { const v = i / Math.max(1, n - 1); tl[i].rotation.y += sd * lag * (0.6 + 0.8 * v); tl[i].rotation.x += (i < 2 ? 0.17 : -0.012 * 10 / n) * S.swK * land; } } }   /* the tail: wound up, dragged behind the turn, whipped past it; carried off the ground */
+      const tl = c.tail, n = tl.length; let lag = s.ph === 0 ? 0.075 * w1 : s.ph === 1 ? 0.075 - 0.19 * smoothstep(0.0, 0.35, s.u) + 0.17 * smoothstep(0.5, 1, s.u) : 0.055 * w3; lag *= 10 / n; for (let i = 0; i < n; i++) { const v = i / Math.max(1, n - 1); tl[i].rotation.y += sd * lag * (0.6 + 0.8 * v); tl[i].rotation.x += (i < 2 ? 0.17 : -0.012 * 10 / n) * S.swK * land; }
+      /* and really off the ground, whatever the body does with its hips: the height of the outer half is measured on the posed bones and the root of the tail raised until it is right */
+      const mb = M.mvB; if (S.tls !== s) { S.tls = s; S.tlf = S.tlm !== undefined ? S.tlm : mon.palKey === 'skritch' ? 0.5 : 0.12; } if (s.ph === 1 && s.u > 0.6) S.tlm = S.tlf; if (mb && M.mvC === c && mb.length === 5 && land > 0.5) { const y = (mb[2].matrixWorld.elements[13] + mb[4].matrixWorld.elements[13]) / 2, e = 0.75 - (y - mon.y) / Math.max(1e-6, mon.R); S.tlf = clamp((S.tlf || 0) + clamp(e, -0.6, 0.6) * Math.min(0.4, 2.5 * dt / Math.max(0.3, s.T0)), -0.1, 1.1); } const tf = (S.tlf || 0) * S.swK * land; if (tf) for (let i = 0; i < 3 && i < n; i++) turn(c, tl[i], 1, 0, 0, tf / 3); } }   /* the tail: wound up, dragged behind the turn, whipped past it; carried off the ground */
   // the bones that strike
   if (M.mvB === undefined || M.mvC !== c) { M.mvC = c; const t = c.tail, n = t.length, g = (n0) => B[n0]; M.mvB = s.kind === 'tail' && n ? [0.3, 0.5, 0.7, 0.87, 1].map((f) => t[Math.round(f * (n - 1))]) : [g('forearm_L'), g('hand_L'), g('forearm_R'), g('hand_R')].filter(Boolean); }
 }
@@ -205,7 +209,7 @@ function sweepAfter(m, dt, pvp) {
 function strike(m, s, o, i, u, L) {
   const G = m.game, R = m.R, p = s.p, q = s.q, x = lerp(p[i], q[i], u), y = lerp(p[i + 1], q[i + 1], u), z = lerp(p[i + 2], q[i + 2], u); s.hit.push(o); let tx = q[i] - p[i], tz = q[i + 2] - p[i + 2]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl; const ox = o.x - m.x, oz = o.z - m.z, ol = Math.hypot(ox, oz) || 1; let dx = tx * 0.86 + ox / ol * 0.42, dz = tz * 0.86 + oz / ol * 0.42; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
   const k = clamp(Math.abs(s.om) * s.T1 / 9, 0.45, 1), got = o.hurt(m, (0.085 + 0.03 * L) * m.mass * k, 'whirl', 0, 0); if (!(got > 0)) return; const rr = clamp(Math.pow(R / Math.max(1e-6, o.R), 1.4), 0.12, 2.2), v = 8.5 * R * k * rr; o.kx += dx * v; o.kz += dz * v; o.hit = 1;   /* thrown along the sweep, a bigger body hardly */
-  o.stunFor(clamp(0.5 + 0.5 * rr, 0.35, 1.3)); s.hold = 0.055 * sizeT(m) * clamp(1.3 / rr, 0.6, 1.8); hitStop(G, 0.6 * k, false, m, o); const F = G.fx; F.flash(x, y, z, 0.5 * R, 0xfff0d8); F.sparks(x, y, z, Math.min(3 * UNIT.u + 0.05 * R, 0.4 * R), 12, 0xffe0b0); if (F.hitStar) F.hitStar(x, y, z, 0.6 * R, 0xfff0c8, dx, dz); F.dust(x, o.y + 0.2 * R, z, 0.7 * R, 6, 0xb8ae9c); G.sfx('hit', x, z, 1, R); G.sfx('thud', x, z, 1, Math.max(R, o.R)); if (m.isPlayer || o.isPlayer) F.addShake(0.75 * k);
+  o.stunFor(clamp(0.5 + 0.5 * rr, 0.35, 1.3)); s.hold = 0.055 * sizeT(m) * clamp(1.3 / rr, 0.6, 1.8); hitStop(G, 0.6 * k, false, m, o); const F = G.fx; F.flash(x, y, z, 0.3 * R, 0xffe2b8); F.sparks(x, y, z, Math.min(3 * UNIT.u + 0.05 * R, 0.4 * R), 12, 0xffe0b0); if (F.hitStar) F.hitStar(x, y, z, 0.6 * R, 0xfff0c8, dx, dz); F.dust(x, o.y + 0.2 * R, z, 0.7 * R, 6, 0xb8ae9c); G.sfx('hit', x, z, 1, R); G.sfx('thud', x, z, 1, Math.max(R, o.R)); if (m.isPlayer || o.isPlayer) F.addShake(0.75 * k);
 }
 
 /** the feet of a sweep (js/weight.js): 0..1, below 0.55 the foot stands. They step with the angle of the turn, one after the other, not with a clock */

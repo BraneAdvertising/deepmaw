@@ -131,7 +131,7 @@ function swimWave(c, ri, W, q, k, w, tn) {
 export function poseKaiju(S, c, M, st, dt) {
   dt = Math.max(dt || 0, 1e-4); const B = c.bones, p = M.parts, ri = rig(c), quad = ri.quad, sp = c.sp, mon = S.mon, t = st.t || 0;
   // ---------------- inputs
-  const mv = mon && mon.mv && S.mvK > 0 ? mon.mv : null, swp = mon && mon.sw && mon.alive ? mon.sw : null, amp = swp ? 0 : clamp(st.speedN || 0, 0, 1.2) /* MOVES: a sweep has its own steps (js/weight.js) */, roar = st.roar || 0, breath = st.breath || 0, eat = st.eat || 0, hit = clamp(st.hit || 0, 0, 1), wind = st.wind || 0;
+  const mv = mon && mon.mv && S.mvK > 0 ? mon.mv : null, swp = mon && mon.sw && mon.alive ? mon.sw : null, amp = swp && swp.kind !== 'torso' ? 0 : clamp(st.speedN || 0, 0, 1.2) /* MOVES: a sweep has its own steps (js/weight.js) */, roar = st.roar || 0, breath = st.breath || 0, eat = st.eat || 0, hit = clamp(st.hit || 0, 0, 1), wind = st.wind || 0;
   const crouch = st.crouch || 0, heavy = st.heavy || 0, hurt = clamp(st.hurt || 0, 0, 1), down = st.down || 0, e = down * down * (3 - 2 * down), up = 1 - e, sd = st.downSide || 1;
   const hv = clamp((hurt - 0.22) / 0.6, 0, 1), idle = 1 - clamp(amp * 2, 0, 1), swipe = st.swipe || 0, eg = st.eg || null, lean = st.turn || 0;
   const sw = mon && mon.swim, swimOn = sw && (sw.on || sw.lunging || sw.br) && !(mon.downed > 0) ? 1 : 0, lunge = sw && sw.lunging ? 1 : 0; S.sw = damp(S.sw || 0, swimOn, 4, dt); S.lg = damp(S.lg || 0, lunge, 8, dt);
@@ -149,7 +149,7 @@ export function poseKaiju(S, c, M, st, dt) {
   if (S.px !== undefined && S.pR > 0) { const d = Math.hypot(g.position.x - S.px, g.position.z - S.pz) / R; if (d < 2.5 && Math.abs(R / S.pR - 1) < 0.2) v = d / dt; }
   S.px = g.position.x; S.pz = g.position.z; S.pR = R;
   if (mon && !mon.stub && mon.vx !== undefined) { const vc = Math.hypot(mon.vx, mon.vz) / R; if (vc > 0.01) v = vc; }   /* a Monster: its walking speed (Monster.update itself surges and slows the body with the stride: the measured speed would feed back) */
-  let vt = 0; const yw = g.rotation.y; if (S.yw !== undefined && dt > 0) { let dy = yw - S.yw; dy -= Math.round(dy / TAU) * TAU; vt = swp ? 0 : Math.min(4, Math.abs(dy) / dt * ((S.shift || 0) + 0.6 * ri.legL)); } S.yw = yw;   /* turning on the spot: the hips swing round the body's centre (ahead of them, see Slot.shift), so the legs step */
+  let vt = 0; const yw = g.rotation.y; if (S.yw !== undefined && dt > 0) { let dy = yw - S.yw; dy -= Math.round(dy / TAU) * TAU; vt = swp && swp.kind !== 'torso' ? 0 : Math.min(4, Math.abs(dy) / dt * ((S.shift || 0) + 0.6 * ri.legL)); } S.yw = yw;   /* turning on the spot: the hips swing round the body's centre (ahead of them, see Slot.shift), so the legs step */
   S.vt = damp(S.vt || 0, vt * up * (1 - swim), 6, dt); v = Math.hypot(v, S.vt);
   S.v = damp(S.v || 0, v, 8, dt);
   // cadence: the procedural stride rate (Monster.update a.stride: about 1.4 R per step for a heavy body, slowing as it grows) is the slow, heavy walk
