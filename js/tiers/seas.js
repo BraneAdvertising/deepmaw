@@ -9,7 +9,7 @@ import { def, KINDS, scatterByMass, defaultBudget, TAU } from './kit.js';
 import { Noise } from '../util.js';
 import { IslesWorld } from './isles_world.js';
 import { miniMats, islandDataGen, islandMeshGen, placeIsland, grabIsland, grabTown, wildData, landData, landUV, cloneIsle, matsOf } from './mini.js';
-import { K1, aboveSea } from './t1_isles.js';
+import { K1, aboveSea, SEA_MOOD } from './t1_isles.js';
 
 export const KS = 1.4 / 30;
 const unitOf = (n) => K1 * Math.pow(KS, n - 1), RV = 2400, PLATE = 3.2, DUST = 0.45;
@@ -55,7 +55,7 @@ const lie = (world, also) => (e, ents) => { if (also) also(e, ents); e.sx = e.sy
 function seaTier(n, F) {
   const u = unitOf(n);
   const D = {
-    ...F, id: n, rStart: 1.4, world: { mode: 'terrain', sea: true, E: 560 },
+    ...F, id: n, rStart: 1.4, mood: SEA_MOOD, world: { mode: 'terrain', sea: true, E: 560 },
     massBudget: () => defaultBudget(D, 2.4),
     createWorld(game, cfg) {
       const Q = (game && game.Q) || {}, prev = game && game.world;
@@ -201,7 +201,7 @@ function seaTier(n, F) {
     },
     /** islands eaten whole take what stands on them along (credited to the world %, not to the eater a second time) */
     tierTick(game, dt, pack) {
-      const w = pack.world;
+      const w = pack.world; w.mons = game.monsters; if (w.deck && !w.deck.spray && game.waterfx && game.waterfx.sp && game.waterfx.sp.mat) w.deck.spray = game.waterfx.sp.mat.uniforms;
       while (w.pendingKill && w.pendingKill.length) {
         const isl = w.pendingKill.pop();
         for (const t of isl.kids || []) { const e = t.e; t.dead = true; t.e = null; if (e && e.alive && !e.abs) { e.prox = null; game.eatenMass += e.mass; game.ents.remove(e); } }
@@ -221,7 +221,8 @@ function seaTier(n, F) {
       }
     },
     /** only for a direct start in this world (?tier=N): open water near the middle */
-    spawns(game, world, m) { const out = [], a0 = game.a0 ?? 0.4; for (let i = 0; i < m; i++) { const a = a0 + (i * TAU) / m; out.push({ x: Math.cos(a) * 9, z: Math.sin(a) * 9, yaw: a + Math.PI, ang: a }); } return out; },
+    spawns(game, world, m) { { const b = KINDS[T(n, 'metro')] && KINDS[T(n, 'metro')].batch, X = []; if (b) for (const e of b.list) X.push({ x: e.x, z: e.z, y: e.y, r: e.size * 0.62, on: () => e.alive && !e.abs && e.sx > 0.5 }); world.townLights(X); }   /* the entities exist by now, and the pack's warm-up is still to come */
+      const out = [], a0 = game.a0 ?? 0.4; for (let i = 0; i < m; i++) { const a = a0 + (i * TAU) / m; out.push({ x: Math.cos(a) * 9, z: Math.sin(a) * 9, yaw: a + Math.PI, ang: a }); } return out; },
     /** ---- ONE WORLD ---- the smaller sea becomes the middle of this one without a cut (TierRuntime.swapSeam) */
     seam(game, prev, pack) {
       const w = pack.world; if (!w.fromPrev || !prev.world || !prev.world.waterMat) return null;

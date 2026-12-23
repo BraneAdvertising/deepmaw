@@ -8,10 +8,12 @@ import * as THREE from 'three';
 import { def, KINDS, scatterByMass, defaultBudget, TAU, RNG } from './kit.js';
 import { Noise } from '../util.js';
 import { IslesWorld } from './isles_world.js';
-import { FAR_E } from '../world.js';
+import { FAR_E, MOODS } from '../world.js';
 import { miniMats, islandDataGen, islandMeshGen, placeIsland, homeIsland, retainCity, eatBuilding, eatHomeBuilding, grabBuilding, grabHomeBuilding, grabIsland, wildData, addBoxLod } from './mini.js';
 
 export const K1 = 1.4 / 120;
+/** the light of the city's evening and night goes on in every sea: with the plain moods the picture dropped to half its brightness at the first re-base and a monster at night was a black shape */
+export const SEA_MOOD = { day: {}, sunset: { ...MOODS.sunset.street }, night: { ...MOODS.night.street } };
 const SAND = 0xd8c48e, GRASS = 0x5f8f3e, FOREST = 0x2f5a2c, ROCK = 0x77736a, _c = new THREE.Color();
 
 def('t1_bld', 'structure', (m) => { m.box(1, 1, 1, 0, 0.5, 0, 0xffffff); }, { tier: 1, name: 'Building', size: 1, massMul: 0.5, passable: true });
@@ -54,7 +56,7 @@ function addIsleEntity(ctx, isl, world) {
 export const T1 = {
   ...FORMAT,
   nowEdible: ['Buildings', 'Ships', 'Islets'],
-  world: { mode: 'terrain', sea: true, E: 560 },
+  mood: SEA_MOOD, world: { mode: 'terrain', sea: true, E: 560 },
   massBudget: () => defaultBudget(T1, 2.4),
   createWorld(game, cfg) {
     const Q = (game && game.Q) || {}, prev = game && game.world && !game.world.tierId ? game.world : null;
@@ -131,7 +133,7 @@ export const T1 = {
   },
   /** islands eaten whole: their buildings go with them (credited to the world %, not to the eater a second time) */
   tierTick(game, dt, pack) {
-    const w = pack.world; if (pack.homeland && pack.homeland.tick) pack.homeland.tick(game, dt);
+    const w = pack.world; w.mons = game.monsters; if (w.deck && !w.deck.spray && game.waterfx && game.waterfx.sp && game.waterfx.sp.mat) w.deck.spray = game.waterfx.sp.mat.uniforms; if (pack.homeland && pack.homeland.tick) pack.homeland.tick(game, dt);
     while (w.pendingKill && w.pendingKill.length) {
       const isl = w.pendingKill.pop();
       for (const b of isl.blds || []) { const e = b.e; if (e && e.alive && !e.abs) { e.prox = null; game.eatenMass += e.mass; game.ents.remove(e); } b.alive = false; b.e = null; }
@@ -142,6 +144,7 @@ export const T1 = {
   },
   /** start positions on the home island (only used by a direct ?tier=1 start: after growing out of the city every monster stays where it stands) */
   spawns(game, world, n) {
+    world.townLights();
     const out = [], h = world.home, a0 = game.a0 ?? 0.4, r = h.world.R0 * 0.3;
     for (let i = 0; i < n; i++) { const a = a0 + (i * TAU) / n, p = h.to(Math.cos(a) * r, Math.sin(a) * r); out.push({ x: p.x, z: p.z, yaw: Math.atan2(-p.x, -p.z), ang: a }); }
     return out;

@@ -132,7 +132,7 @@ export function homeSeam(game, prev, pack, site, yTop) {
         fogCol: sc.fog ? sc.fog.color.clone() : new THREE.Color(0), env: sc.environmentIntensity ?? 1, exp: g.renderer.toneMappingExposure, bS: g.bloom ? g.bloom.strength : 0, bT: g.bloom ? g.bloom.threshold : 1,
         wFog: U.uFogCol.value.clone(), wSun: U.uSunCol.value.clone(), wTop: U.uSkyTop.value.clone(), wHor: U.uSkyHor.value.clone() };
       mkGlobe(); ow.group.add(st.atmo); ow.group.add(st.bed);
-      st.skyPar = nw.sky.parent; sc.add(nw.sky); nw.sky.renderOrder = -9; nw.floor.renderOrder = -8; st.s = 0; st.a = 0; setOff(g); look(g, 0);
+      ow.setLateSky(false);   /* the day sky first, the next one over it: drawn late (SPEED) it painted the day over space again and the globe stood in front of a grey wall */ st.skyPar = nw.sky.parent; sc.add(nw.sky); nw.sky.renderOrder = -9; nw.floor.renderOrder = -8; st.s = 0; st.a = 0; setOff(g); look(g, 0);
     },
     tick(g, pk, dt) {
       const P = g.player, tgt = sm5((P.R - 4) / 20);
@@ -150,7 +150,7 @@ export function homeSeam(game, prev, pack, site, yTop) {
       st.envNow = g.scene.environmentIntensity;
       if (cancelled && st.bed) { const m = st.bed; st.bed = null; if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); }
       if (cancelled && st.atmo) { const m = st.atmo; st.atmo = null; if (m.parent) m.parent.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); }
-      if (cancelled && st.sv) { look(g, 0); ow.fogK = 1; ow.ampK = 1; ow.waterFar.visible = true; BEND.reset(); BEND.live = false; }
+      if (cancelled && st.sv) { look(g, 0); ow.fogK = 1; ow.ampK = 1; ow.waterFar.visible = true; ow.setLateSky(!!g.Q.lateSky); BEND.reset(); BEND.live = false; }
     },
     fix(g) { setOff(g); },
     /** in the sea's numbers: where a monster stands on the drawn globe is where it is from now on (off the far side: beside the globe, in the air; it falls) */

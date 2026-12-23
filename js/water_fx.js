@@ -173,7 +173,7 @@ export class WaterFX {
   /** a body that breached falls back: a crash, the crater's jet, and a ring wave that runs out over a few seconds */
   crash(m, speed) { const R = m.R, x = m.x, z = m.z; this.stat.crash++; this.splashAt(x, SEA, z, R * 1.25, Math.min(2.5, Math.max(0.7, speed / (2 * R)))); const sp = this.sp; this.ripple(x, z, R * 2); sp.later(0.45, () => this.ripple(x, z, R * 3.1)); sp.later(1.0, () => this.ripple(x, z, R * 4.4)); this.foam(x, z, R * 1.6, 12, 0.85); }
   state(m) { let o = this.st.get(m); if (!o) { o = { y: m.y, vy: 0, head: m.y + 1.35 * m.R, sub: !!m.subm, cdB: m.cd ? m.cd.bite : 0, roar: false, br: null, brT: -9, hU: false, sheetT: 0, sheetK: 1, bubT: 0, foamT: 0, bowT: 0, brthT: 0 }; this.st.set(m, o); } return o; }
-  clear() { const U = this.U; this.ripUsed = this.rip = 0; if (U) { U.uRipN.value = 0; U.uMonN.value = 0; U.uRip.value.fill(0); } this.sp.clear(); this.live = 0; this.mem.clear(); this.st.clear(); this.recent.length = 0; }
+  clear() { const U = this.U; this.ripUsed = this.rip = 0; if (U) { U.uRipN.value = 0; U.uMonN.value = 0; U.uRip.value.fill(0); } this.sp.clear(); if (this.sp.mat) this.sp.mat.uniforms.uThin.value = 1; /* LATE */ this.live = 0; this.mem.clear(); this.st.clear(); this.recent.length = 0; }
   /** ---- ONE WORLD ---- the sea the hero stands in becomes the sea of world `nw`, every length K times what it was, then moved by O (TierRuntime.swapSeam): rings, foam, spray and what is known
    *  about each body go along instead of being cleared */
   rescale(K, O, nw) {
