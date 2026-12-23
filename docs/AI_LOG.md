@@ -1076,3 +1076,18 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Frame time, rainy night street, new / old, median: 0.940 (R 0.76), 0.915 (R 8). Software renderer on a busy machine: read it as "not slower".
 - Not verified: a real graphics card, real phones.
 - Published to the beta: version 1798058390-b4ac (code 6502bf1), all served files compared with git: identical.
+
+## Round 33, lane desktop: the standalone app (branch h33/desktop)
+Goal: a desktop app that runs offline from the same source, as a base for a store release. Guide: docs/DESKTOP.md (audit, build, how to try it, online options, what a store release still needs).
+- New: desktop/ (Electron 45.8.2, pinned; src/main.js window and safety, src/preload.js, src/serve.js the game folder as app://localhost, src/savefile.js, src/services.js the empty place for a store, build/pack.js Windows and Linux x64, build/icon.js draws the icon from Logo A), js/platform.js, tools/test/desktop.js, docs/DESKTOP.md.
+- js/platform.js does nothing on the web, except in the beta: a link "Copy my save for the PC app" in Settings. In the app: save file, Quit, Display, Resolution, Frame limit, the card's name, "Bring my save from the browser", messages for no WebGL 2 / no graphics card / a repaired save, mouse captured without a click.
+- Changes that also reach the web version: js/net.js (joining a room gives up after 25 s; a clear answer in the app), js/pad.js (gamepad and arrow keys no longer skip a slider in the next row: Volume could not be reached; the new dialog), lib/three.module.min.js (one expression in compileAsync: a material freed while it compiles counts as done; before: page error "reading 'isReady'" when a mode was started soon after the title screen on a slow first start).
+- Insertions outside the lane: index.html (one script line), js/main.js (one text in NET_ERR), js/pad.js (three places), lib/three.module.min.js (one expression), run_all.sh (two lines), AGENTS.md (one line).
+- Found on the way: Chromium fetched a spelling dictionary from a Google server past the page's request filter. Off now, no name resolves in the app, and the test reads Chromium's network log.
+- Tests, packed Linux app under Xvfb (software drawing), last build: all 35 checks PASS (title screen, four models, story chapter 1, duel, restart, damaged save, no request to the outside).
+- Tests, file layout in Chromium: PART=menu all PASS; PART=play all PASS but one wrong expectation of the test itself (story runs as mode "solo"), corrected and since passed in the packed app.
+- Web version: smoke, menu, mobile, kaiju_assets, restart_chunks PASS. boot.js is a helper of other tests and checks nothing alone.
+- By hand, real key and mouse events from the X server: mouse captured at the start of a duel, camera turns, Escape pauses and frees, Escape again captures. Run once as an ordinary user with Chromium's sandbox on: works.
+- Sizes: Windows 500 MB (zip 284), Linux 458 MB (zip 261), of which the game 191 MB. Not in git.
+- Not verified: Windows (the .exe has never been started), any real graphics card and so the choice of the fast one, frame rate and load time, full screen (Xvfb has no window manager), several monitors, 100 Hz and more, a real gamepad (only a stand-in), sound by ear, loss of focus by hand, desktop/play-from-source.cmd, the clipboard import in the packed app (passed in the Chromium layout), a real online room.
+- Open: licence list for snd/ and kaiju/, credits page, code signing; the meta text in index.html compares the game with another company's title.
