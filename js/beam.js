@@ -10,9 +10,9 @@ uniform vec3 uO, uD, uB1, uB2; uniform float uL, uW, uT, uHit, uOn; attribute fl
 void main() {
   float s = position.z, z = pow( s, 1.6 ) * uL, zw = z / uW, a = atan( position.y, position.x );
   float r = mix( 0.34, 1.0, smoothstep( 0.0, 4.5, zw ) ) * ( 1.0 + 0.10 * sin( zw * 1.3 - uT * 31.0 + a * 2.0 ) + 0.07 * sin( zw * 2.9 - uT * 47.0 - a * 3.0 ) );
-  float e = uHit > 0.5 ? 1.0 + 0.35 * smoothstep( 0.0, 1.0, 1.0 - ( uL - z ) / ( 1.6 * uW ) ) : 1.0 - 0.9 * smoothstep( 0.5, 1.0, s ); r *= e * mix( 0.42, 1.0, aL ) * ( 0.35 + 0.65 * uOn );
+  float e = uHit > 0.5 ? 1.0 + 0.35 * smoothstep( 0.0, 1.0, 1.0 - ( uL - z ) / ( 1.6 * uW ) ) : 1.0 - 0.6 * smoothstep( 0.76, 1.0, s ); r *= e * mix( 0.42, 1.0, aL ) * ( 0.35 + 0.65 * uOn );
   float k = smoothstep( 1.0, 9.0, zw ) * ( uHit > 0.5 ? smoothstep( 0.0, 5.0, ( uL - z ) / uW ) : 1.0 ); vec3 sn = uB1 * sin( zw * 0.55 - uT * 19.0 ) + uB2 * sin( zw * 0.43 - uT * 23.0 + 1.0 );
-  vec3 nr = uB1 * position.x + uB2 * position.y, p = uO + uD * z + ( nr * r + sn * 0.09 * k ) * uW; vN = nr; vV = cameraPosition - p; vQ = position.xy; vZ = zw; vL = aL; vE = uHit > 0.5 ? 1.0 : 1.0 - smoothstep( 0.62, 1.0, s );
+  vec3 nr = uB1 * position.x + uB2 * position.y, p = uO + uD * z; r *= max( 1.0, 0.009 * distance( cameraPosition, p ) / uW );   /* far away it stays a few pixels wide */ p += ( nr * r + sn * 0.09 * k ) * uW; vN = nr; vV = cameraPosition - p; vQ = position.xy; vZ = zw; vL = aL; vE = uHit > 0.5 ? 1.0 : 1.0 - smoothstep( 0.8, 1.0, s );
   float ds = length( vV ) * uFog; vF = exp( - ds * ds * 0.5 ); gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 );
 }`;
 const FRAG = `
