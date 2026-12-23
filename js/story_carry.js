@@ -76,7 +76,7 @@ export function applyCarry(g) {
 }
 
 const CSS = `#cine .cy{position:absolute;left:50%;top:calc(var(--cbn) + max(10px,2.6vh) + var(--sat,0px));transform:translateX(-50%);width:max-content;max-width:min(60em,94vw);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;color:#f6ead0;text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.9);font-weight:700;font-size:clamp(12px,min(1.25vw,3.2vh),17px);line-height:1.5}
-#cine .cy.on{opacity:1}#cine .cy .k{font-size:.72em;font-weight:800;letter-spacing:.2em;opacity:.82}#cine .cy .v{margin:0 .7em 0 .5em;font-size:1.55em;font-weight:900;color:#ffe9b0;vertical-align:-.08em;white-space:nowrap}
+#cine .cy.on{opacity:1}#cine .cy>div:first-child{background:rgba(5,7,11,.5);border-radius:16px;padding:.12em .5em}#cine .cy .k{font-size:.72em;font-weight:800;letter-spacing:.2em;opacity:.82}#cine .cy .v{margin:0 .7em 0 .5em;font-size:1.55em;font-weight:900;color:#ffe9b0;vertical-align:-.08em;white-space:nowrap}
 #cine .cy .c{display:inline-block;margin:.12em .16em;padding:.02em .6em;border:1px solid rgba(246,234,208,.36);border-radius:99px;background:rgba(5,7,11,.55);white-space:nowrap}#cine .cy .c.n{border-color:#ffd36b;color:#ffd36b}
 #cine .cy .w{font-weight:600;opacity:.9}
 #e-stats .ab.cy{display:block;padding:3px 0 6px;border-bottom:2px dotted rgba(201,179,131,.3);margin-bottom:2px}#e-stats .cy>div{border-bottom:none;padding:2px 0;gap:14px}#e-stats .cy span{flex:none}#e-stats .ab.cy b{text-align:right;font-size:15px}#e-stats .ab.cy .cy1 b{font-size:17px}

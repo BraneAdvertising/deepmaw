@@ -1,8 +1,9 @@
 // ONE CONTINUOUS LIFE (js/story_carry.js): the hero takes its exact size and its abilities from chapter to chapter.
-//   node carry.js                 all parts            PART=rules | life | list | keep     one part            SHOTS=dir   pictures of every end screen, start card and first second        DEV=iphone
+//   node carry.js                 all parts            PART=rules | life | list | full | keep     one part            SHOTS=dir   pictures of every end screen, start card and first second        DEV=iphone
 //   rules  the saved record: broken files, sizes outside the limits, defaults, private mode, new story (no world is built)
 //   life   chapters 1 to 13 in one go through "Next chapter": same height on the HUD, same abilities and counts, no size goal met at the start, no page error, no toast for an ability it already had
 //   list   the beta's open list: every chapter from FROM to TO started with no record has the abilities of a normal player
+//   full   chapters FROM to TO entered at the upper size limit with every ability at III, 12 s of play with all of them used
 //   keep   appetite, the held-back Atomic Breath, a raised size goal, restart, play again and replay
 const H = require('./h.js'), path = require('path'), fs = require('fs'); const PART = process.env.PART || 'all', SH = process.env.SHOTS || '', DEV = process.env.DEV || 'desktop', Q = process.env.Q || 'low'; let bad = 0;
 const ok = (c, t) => { console.log((c ? 'PASS ' : 'FAIL ') + t); if (!c) bad++; }, IDS = ['spawn', 'beach', 'wanted', 'mercy', 'cordon', 'fort', 'deep', 'fission', 'titans', 'isles', 'world', 'solar', 'horizon'];
@@ -56,6 +57,13 @@ const FROM = +(process.env.FROM || 1), TO = +(process.env.TO || 13);
     if (PART === 'all' || PART === 'list') {
       for (let i = Math.max(FROM, 2) - 1; i < TO; i++) { await ev(() => localStorage.setItem('dm_story', JSON.stringify({ done: ['spawn'], seen: true }))); await go(IDS[i]); const a = await info(); await skip(); await ev(() => window.__fr(2)); await ev(() => window.__st(40)); const ts = await ev(() => window.__toasts.filter((x) => /ability/i.test(x))); ok(!a.sizeMet && !ts.length && (i < 4 || a.lvl.dash > 0) && (i < 7) === (a.lvl.roar === 0), `${IDS[i]} from the list: ${a.hud} ${JSON.stringify(a.lvl)} ${ts}`); }
       ok(!t.errs.length, 'list: no page errors ' + JSON.stringify(t.errs.slice(0, 4)));
+    }
+    if (PART === 'all' || PART === 'full') {   /* the most a player can bring: the upper size limit and every ability at III (I to III Atomic Breath only where the story has it); 12 s of play with every ability used */
+      for (let i = Math.max(FROM, 2) - 1; i < TO; i++) {
+        const id = IDS[i], e0 = t.errs.length; await ev(async (id) => { const C = await import('./js/story_carry.js'), SC = await import('./js/scale.js'), E = C.ENTRY[id]; localStorage.setItem('dm_story', JSON.stringify({ done: ['spawn'], seen: true, at: { [id]: { v: 1, h: SC.dispH(E.hi * 0.999, E.t), lvl: { dash: 3, breath: 3, regen: 3, whirl: 3, stomp: 3, roar: 3 }, cnt: { vehicle: 80, energy: 60, nature: 150, military: 12, structure: 2500, life: 1200 }, form: 3, gone: [], eaten: 5000, secs: 5000 } } })); }, id);
+        await go(id); const a = await info(); await skip(); const r = await ev(() => { const g = window.__dm, P = g.player, o = { used: {}, goals: 0 }; for (let k = 0; k < 360 && g.state === 'play'; k++) { P.invuln = 9; if (k % 60 === 5) for (const q of ['dash', 'whirl', 'stomp', 'roar']) if ((k / 60 | 0) % 4 === ['dash', 'whirl', 'stomp', 'roar'].indexOf(q)) { P.cd[q] = 0; const b = P.cd[q]; P.cast(q); if (P.cd[q] > b || P.nukeT > 0) o.used[q] = 1; } P.in.breath = k > 250; P.in.z = 1; g.step(1 / 30); if (g.cine.active && g.cine.active.real > 1.2) g.cine.skip(); if (k % 90 === 0) window.__fr(1); } o.st = g.state; o.R = P.R; o.lvl = P.lvl.roar; o.sz = g.story ? g.story.ch.goals.filter((x) => x.R).map((x) => +(P.R / g.story.goalR(x)).toFixed(2)) : []; return o; });
+        ok(!a.sizeMet && r.st === 'play' && r.used.dash && r.used.whirl && r.used.stomp && (i < 7 ? r.lvl === 0 : r.lvl >= 1) && a.rivals.every((x) => x[2] === 0) && t.errs.length === e0, `${id} with everything carried: ${a.hud}, ${JSON.stringify(a.lvl)}, ${JSON.stringify(r)} ${JSON.stringify(t.errs.slice(e0, e0 + 2))}`);
+      }
     }
     if (PART === 'all' || PART === 'keep') {
       const L = { dash: 2, breath: 1, regen: 1, whirl: 0, stomp: 0, roar: 0 }, C = { vehicle: 30, energy: 7, nature: 12, life: 400, structure: 3, military: 0 };
