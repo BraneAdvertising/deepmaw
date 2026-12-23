@@ -227,6 +227,10 @@ if ( vDmSurf > 3.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 0.22 + 1.9 * 
 #include <emissivemap_fragment>
 if ( vDmSurf > 3.5 && vDmSurf < 4.5 ) totalEmissiveRadiance += diffuseColor.rgb * ( 0.22 + 1.9 * dmNight );
 `) + ROOM_FRAG;
+/* DAYLIGHT: a leaf throws back a tenth of the light, and more yellow than blue is wrong for it: darker, a little cooler; what shines through it stays warm (LEAF_LIGHT) */
+const LEAF_DAY = `
+if ( dmPl > 0.5 ) diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.6, 0.62, 0.86 ), uUlD.x );
+`;
 /* ULTRA: clear coat on paint, true mirrors in paint, panes and chrome. Dirt and wear make a surface rougher than its class (ROUGH_FRAG): there the mirror goes */
 const PAINT_OUT = `
 #ifdef SHADOWMAP_TYPE_PCF
@@ -277,10 +281,10 @@ export function propFx(mat) {
       .replace('#include <beginnormal_vertex>', NORMAL_VERT).replace('#include <begin_vertex>', BEGIN_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <color_fragment>', GRAIN_COL).replace('#include <normal_fragment_maps>', GRAIN_NRM).replace('#include <roughnessmap_fragment>', ROUGH_FRAG)
       .replace('#include <metalnessmap_fragment>', METAL_FRAG).replace('#include <emissivemap_fragment>', EMIS_FRAG);
-    if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT).replace('void main() {', SSR_GLSL + 'void main() {').replace('#include <opaque_fragment>', PAINT_OUT + '#include <opaque_fragment>');
+    if (!LO) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', LEAF_LIGHT).replace(GRAIN_COL, GRAIN_COL + LEAF_DAY).replace('void main() {', SSR_GLSL + 'void main() {').replace('#include <opaque_fragment>', PAINT_OUT + '#include <opaque_fragment>');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-7';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-prop-fx-9';
   mat.needsUpdate = true; return mat;
 }
 

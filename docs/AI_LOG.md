@@ -1104,3 +1104,21 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Tests: PASS ultra. Trial merge with h33/city (452d1d5): only tools/test/run_all.sh conflicts (keep both sides' lines); the merged tree drew one street at Ultra by day without shader errors.
 - Not verified: the other tests on this commit; the merged tree beyond that one view.
 - Open problems: in docs/art/r33/ultra_before_after.jpg the vehicles still carry the removed dirt.
+
+## 2026-12-23: round 33, ultra lane, part C: daylight
+- Who: helper session (ultra lane), on the lead's order after judging Ultra by day
+- Branch / commits: `h33/ultra`, e964c0f and the following ones; h33/base merged first
+- Goal: by day and at sunset the difference between High and Ultra must be obvious at every size.
+- What separated our day from a photograph (written from general knowledge of photographs; no reference photo was available here): asphalt and roofs about half as bright as real ones and blue; a milky veil over everything from a hundred metres on; a sky pale up to the zenith; greens nearly pure green; walls of one tone from pavement to roof; the same exposure in a shaded canyon and on a roof.
+- Changed:
+  - js/daylight.js (new): balance of sun and sky per mood, set for the drawn frame and taken back after it. In full at Ultra, at 70 % on High and Medium, not on low, mobile, in other worlds or in space.
+  - js/surfaces.js (lead's file, on the lead's order): FAC_DAY (stains, dirt at the foot of walls, tone per panel, uneven roughness and relief, felt roofs), STR_DAY (warm grey road, stones in tar). High and Medium get only the colour of road and roof.
+  - js/ultra.js: the eye (one pixel holding the mean brightness of the last picture, measured on the graphics card), deeper blue overhead, less haze near and more toward the sun, shutter smear (off with reduced motion), a lens in cut-scenes only.
+  - js/game.js: grade (olive greens, grey shade), exposure from the eye. js/light.js: dayFrame / dayAfter. js/model_fx.js (shared): LEAF_DAY, darker leaves. js/ultra_glsl.js: uUlD.
+  - tools/dev/lab.js (new): a page that stays open for tuning light. tools/test/ultra.js extended.
+- Rejected: three's AgX tone curve, compared on the same view at R 70: flatter and greyer than today's curve.
+- Tests: TESTLINE2
+- Cost (software renderer, 640x360, day, R 3), new / before round 33: high 0.997, medium 1.000. Ultra against High (day, R 0.8): COSTLINE
+- Motion: strips of 8 pictures of walking (R 3), a turn of 180 degrees a second and a bite (R 8) were looked at: no trails behind bodies.
+- Not verified: a real graphics card; the cut-scene lens was compiled but never looked at in a cut-scene; story chapters, online play and the survivor at Ultra.
+- Open problems: single near trees in full sun still lean toward lime. Volumetric light still is the 16-step march of before (its amounts changed, not its method). No parallax. Fast debris smears a little.
