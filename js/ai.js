@@ -141,8 +141,8 @@ export class Brain {
       this.combat(threat, td);
     } else if (prey && (pd < 140 * ps + 12 * m.R || Math.random() < d.aggr * 0.5)) {
       this.mode = 'hunt'; this.rival = prey; this.goal = { x: prey.x + prey.vx * 0.4, z: prey.z + prey.vz * 0.4, kind: 'hunt' }; this.goalT = 3; this.combat(prey, pd);
-    } else if (rival && !(this.heal && !press && !corner) && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R) && (m.massTarget > m.startMass * 1.3 || (G.cfg.mode === 'free' && G.cfg.truce >= 0) /* the player chose when fighting starts */) && this.fightOk(press)) {
-      if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightEx = 0; this.fightLen = 11 + Math.random() * 6; }
+    } else if (rival && !(this.heal && !press && !corner) && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R || (this.mode === 'fight' && rd < 14 * m.R + 30 * ps) /* DUEL: on its way it does not change its mind twice a second */ || (G.cfg.mode === 'free' && G.cfg.truce === 0 && !this.duel.seen.has(rival)) /* 'Monsters can fight: right away' means the first meeting too */) && (m.massTarget > m.startMass * 1.3 || (G.cfg.mode === 'free' && G.cfg.truce >= 0) /* the player chose when fighting starts */) && this.fightOk(press)) {
+      if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightEx = 0; this.fightLen = 11 + Math.random() * 6; this.chaseT = G.t; } else if (rd > 10 * m.R && G.t - this.chaseT < 25) this.fightT0 = G.t;   /* the walk there does not count */
       this.mode = 'fight'; this.rival = rival; this.goal = { x: rival.x, z: rival.z, kind: 'fight' }; this.goalT = 2; if (!this.duel.can(rival)) this.combat(rival, rd);
     } else if (this.searchOk()) {
       // SWIM: the monster it was fighting dived out of sight: it goes to where it last saw it and circles there (under the water itself where it can)
