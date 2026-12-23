@@ -17,3 +17,22 @@ Judged from the player's own camera at R 0.3, 0.76, 2, 5 and 12 (`tools/dev/city
 13. A blue board on every lamp post (removed).
 
 What other lanes own: the wet and dry road surface, puddles on a dry day (js/surfaces.js), light, contact shadows in screen space, colour grade (ultra).
+
+## Status after this lane's work (round 33)
+
+| # | Done | Where | What is left |
+|---|---|---|---|
+| 1 | curved bodies, arches, printed door lines, plates, turning wheels, dirt, washed colours | js/model_veh.js, js/print.js | nobody sits in a car; the inside is not modelled; fire engine and jeep keep more of the old shapes |
+| 2 | eight invented companies, roller doors, van lettering, bus adverts | js/print.js | the back of every lorry carries the same graffiti |
+| 3 | kerb faces turned the right way, kerb stones | js/city.js, js/cityPlan.js | |
+| 4 | about twice as many people outdoors: pairs, talkers, guests, bench sitters | js/streetlife.js | side streets at the edge stay quiet |
+| 5 | 24 invented shops, hanging signs | js/textures.js, js/building.js | no goods in the windows |
+| 6 | clapboard, sash windows, shutters, window boxes | same | no porch, no fence |
+| 7 | quieter greens, hue per tree, grass near the hero (R below 5) on the city's lawns | js/model_props.js, js/streetlife.js | the meadows outside the city have no grass and are greener (js/world.js, shore lane) |
+| 8 | 17 kinds of things | js/kindsStreet.js | no overhead cables |
+| 9 | soft dark under cars, furniture, trees, people within 70 m | js/streetlife.js | not under houses |
+| 10 | fire stairs, air conditioners, window boxes, roller doors; storeys of glass and punched windows at a human scale | js/building.js, js/textures.js | |
+| 11 | three steps of crumpling, broken glass, door, bonnet, bumper, hub caps, alarm, steam, fire; bent poles; leaves | js/wreckage.js, js/model_fx.js | the shadow of a crumpled car is still that of a whole one; the light pool of a bent lamp stays |
+| 12 | knees, elbows, poses: film, point, hands on the head, sit, run, umbrella | js/model_fx.js, js/model_life.js, js/reactions.js | nobody carries a child or a bag in the hand |
+
+Wanted from other lanes: a drier road by day (js/surfaces.js: large puddles under a clear sky), a less green meadow (js/world.js).
