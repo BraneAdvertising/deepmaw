@@ -58,6 +58,9 @@ run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js
 run carry_rules env PART=rules node carry.js
 run carry_keep env PART=keep node carry.js
+run carry_full1 env PART=full FROM=2 TO=7 node carry.js
+run carry_full2 env PART=full FROM=8 TO=13 node carry.js
+run carry_list env PART=list node carry.js
 run carry_1 env PART=life FROM=1 TO=4 node carry.js
 run carry_2 env PART=life FROM=4 TO=7 node carry.js
 run carry_3 env PART=life FROM=7 TO=9 node carry.js
