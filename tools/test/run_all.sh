@@ -54,6 +54,8 @@ run look    node look.js
 run siege   node siege.js
 run storywx node story_weather.js
 run heat node heat.js
+run desktop_menu env PART=menu node desktop.js
+run desktop_play env PART=play node desktop.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail

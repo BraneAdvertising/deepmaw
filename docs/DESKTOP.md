@@ -36,7 +36,7 @@ Sizes (round 33): game files 191 MB (models 144, sounds 44), Windows folder 500 
 |---|---|---|
 | `js/net.js` | online play uses `window.claude.use('room')` | not there: refused at once, the Together page says so. On the web, joining a room now also gives up after 25 s (it could wait for ever) |
 | `kaiju/assets.json`, `js/kaijuModel.js` | the `.glb` models are uploaded assets on claude.ai | read from `resources/game/kaiju`. The app serves the game as `app://localhost`, and the loader already treats "localhost" as "has its own models" |
-| Outside requests, CDN, web fonts | none: three.js is in `lib/`, sounds in `snd/`, fonts are the system's | every request that is not `app://localhost` is blocked and logged |
+| Outside requests, CDN, web fonts | none: three.js is in `lib/`, sounds in `snd/`, fonts are the system's | every request that is not `app://localhost` is blocked and logged. Chromium itself fetched a spelling dictionary from a Google server at the first start; that is off now, and no name resolves in the app at all |
 | `localStorage` (`dm_*` keys) | settings, story, records, hero | a save file; localStorage is only the copy the game reads |
 | Pointer lock, Escape | the browser swallows the first Escape to free the mouse | see "Escape" below |
 | Fullscreen | the page only offers it on phones | Settings: Full screen / Window, F11, Alt+Enter |
@@ -78,7 +78,7 @@ Escape opens the pause menu and frees the mouse in one press, as in the browser.
 |---|---|---|
 | Cost | free, no account, no server of ours | free with a Steam app (fee per game, developer account) |
 | How players meet | host sends a long text (about 400 to 1500 characters) by chat, the friend sends one back, both paste | Steam's friend list and invites, or a lobby with today's four-letter code |
-| Works through home routers | often. It needs a public STUN server to learn its own address (an outside request, today blocked) and still fails for a share of players, as there is no relay. On one home network it works without any of that | nearly always: Valve relays the traffic and hides the addresses |
+| Works through home routers | often. It needs a public STUN server to learn its own address (an outside request, today blocked: `host-resolver-rules` in `desktop/src/main.js` would need an exception) and still fails for a share of players, as there is no relay. On one home network it works without any of that | nearly always: Valve relays the traffic and hides the addresses |
 | Browser and desktop together | yes, if the web page's policy allows it (claude.ai: not checked) | desktop only |
 | In `js/net.js` | `rtcTransport()`: one `RTCPeerConnection`, one data channel `{ordered:false, maxRetransmits:0}`; `send` only while `bufferedAmount` is small; repeat the last state every 400 ms for a newcomer (as `bcTransport` does). Offer and answer take two pastes, so `netOpen` in `js/main.js` needs a second step in the menu | `steamTransport()`: the same four things over the preload bridge; the packets themselves in `desktop/src/services_steam.js`. States above about 1200 bytes should be sent as reliable messages or split |
 | Also needed | a version check: `V` is there, but the two sides must run the same game version, or their worlds differ | the same |

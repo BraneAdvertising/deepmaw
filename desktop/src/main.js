@@ -24,6 +24,8 @@ cl.appendSwitch('force_high_performance_gpu');            // laptops with two gr
 cl.appendSwitch('ignore-gpu-blocklist');                  // old drivers: try the graphics card anyway; js/platform.js says so when it ends up in software
 cl.appendSwitch('autoplay-policy', 'no-user-gesture-required');   // a player with a gamepad never clicks
 cl.appendSwitch('disable-features', 'HardwareMediaKeyHandling,MediaSessionService');   // keyboard media keys belong to the player's music app
+/* offline for good: Chromium itself likes to fetch things (a spelling dictionary, found with a network log), past the page's own request filter. No name resolves, no proxy is used. Online play will need an exception here. */
+cl.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND'); for (const s of ['no-proxy-server', 'disable-background-networking', 'disable-component-update', 'disable-domain-reliability', 'no-pings']) cl.appendSwitch(s);
 const store = services.open(log); for (const [k, v] of store.switches()) cl.appendSwitch(k, v);
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
@@ -95,10 +97,11 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);   // no menu: also no Ctrl+R, Ctrl+W, zoom or developer tools keys
     if (!fs.existsSync(path.join(GAME, 'index.html'))) { dialog.showErrorBox('DEEPMAW', 'The game files are missing (resources/game). Please unpack or install the game again.'); app.quit(); return; }
-    const s = session.defaultSession; s.protocol.handle('app', handler(GAME, log));
+    const s = session.defaultSession; s.setSpellCheckerDictionaryDownloadURL(ORIGIN + '/no-dictionary/'); s.setSpellCheckerLanguages([]); s.setSpellCheckerEnabled(false);
+    s.protocol.handle('app', handler(GAME, log));
     s.webRequest.onBeforeRequest((d, cb) => { const ok = /^(app:\/\/localhost\/|blob:app:\/\/localhost\/|data:|devtools:)/.test(d.url); if (!ok) log('request refused: ' + d.url.slice(0, 120)); cb({ cancel: !ok }); });   // offline: nothing leaves this computer
     const allow = new Set(['pointerLock', 'fullscreen', 'clipboard-sanitized-write', 'screen-wake-lock']); s.setPermissionRequestHandler((wc, p, cb) => cb(allow.has(p))); s.setPermissionCheckHandler((wc, p) => allow.has(p));
-    s.on('will-download', (e) => e.preventDefault()); s.setSpellCheckerEnabled(false);
+    s.on('will-download', (e) => e.preventDefault());
     store.start(); store.onOverlay((on) => { if (on) tell('dm:pause', true); }); createWindow();
   }).catch((e) => { log('start failed ' + e.stack); dialog.showErrorBox('DEEPMAW', 'The game could not start: ' + e.message); app.quit(); });
 }
