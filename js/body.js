@@ -39,15 +39,16 @@ export const KINDS = {
 KINDS.quad = Object.fromEntries(Object.entries(KINDS.biped).map(([k, p]) => [k, k.startsWith('arm') ? { ...p, move: 0.74, turn: 0.85, tough: 1.15 } : k.startsWith('leg') ? { ...p, move: 0.68 } : p]));
 const KIND_OF = { deepmaw: 'biped', ferrox: 'biped', gormaul: 'quad', skritch: 'quad' };
 export const BODY = {
-  hit: 0.45,            // what a full chomp of an attacker of equal size takes from a part (1 = gone for tough 1): three chomps on the same arm
+  hit: 0.52,            // what a full chomp of an attacker of equal size takes from a part (1 = gone for tough 1): two or three chomps on the same arm
   limb: 0.55,           // how much sooner jaws go for a limb than for the trunk (js/melee_rig.js pickSite score)
+  near: 0.8,            // share of a bite into the trunk that the limb next to it takes
   quick: 0.5, fin: 1.6, // share of a quick bite; a bite into somebody on the ground
   heal: 0.03,           // strength a part that is still on gets back per second out of danger
   calm: 5,              // seconds without being hurt that count as out of danger; in danger things grow at ...
   busy: 0.3,            // ... this pace
   headQ: 0.85, headHp: 0.15, headGap: 50, headGapP: 90,   // the head: smallest attacker / victim size, health below which it can go, seconds until it can happen again (rival, player)
   woundLife: 34, burnLife: 40,
-  burn: 0.17,           // what a heat ray of level 1 takes per second from a limb of a body of its own size
+  burn: 0.21,           // what a heat ray of level 1 takes per second from a limb of a body of its own size
 };
 const kindOf = (m) => KINDS[m.kindBody || KIND_OF[m.palKey]] || null;
 export const kzOf = (m) => { const k = m && m.model && m.model.kz; return k && k.cur && !k.dead ? k.cur : null; };
@@ -94,13 +95,16 @@ export function biteBody(G, a, v, site, rad, share, o) {
     const T = siteLimbs(c), S = sitesOf(c), L = limbs(c); k = T.k[site]; s = T.s[site]; const lim = k >= 0 && L[k] ? 0.82 * limbR(L[k], s, -1) : k === 0 ? 0.3 : v.palKey === 'ferrox' ? 0.28 : 0.44, i3 = site * 3; let x = S.P[i3], y = S.P[i3 + 1], z = S.P[i3 + 2]; if (o.jit) { x += (Math.random() - 0.5) * 1.6 * rad; y += (Math.random() - 0.5) * 1.6 * rad; z += (Math.random() - 0.5) * 1.6 * rad; }
     w = wound(v, b, c, site, x, y, z, S.N[i3], S.N[i3 + 1], S.N[i3 + 2], Math.min(lim, rad), k >= 0 ? 0.9 : 0.72, 'bite', k >= 0 ? lim * 1.1 : v.palKey === 'ferrox' ? 0.3 : 0.5);
   } else k = guess(v, a);
-  if (k >= b.L.length) k = -1; if (k < 0) { if (w && o.last && q > 0.28) _res.piece = piece(G, a, v, c, -1, 0, w, q); touch(b); return _res; }
+  if (k >= b.L.length) k = -1; if (k < 0 || k === 0 && !mayBehead(a, v)) { const j = c && site >= 0 && !o.quick ? nearLimb(v, b, c, site) : -1; if (j > 0) { const p = b.L[j]; p.hp -= BODY.near * BODY.hit * pow / p.d.tough; p.by = a; p.t = G.t; if (p.hp <= 0 && (b.hits > 1.5 || q > 1.6) && o.last) { _res.part = p.id; lose(G, v, j, 0.3, a, 'bite'); _res.off = true; touch(b); return _res; } p.hp = Math.max(0.02, p.hp); }
+    if (w && o.last && q > 0.28) _res.piece = piece(G, a, v, c, -1, 0, w, q); touch(b); return _res; }
   const p = b.L[k]; _res.part = p.id; if (p.len < 1) { touch(b); return _res; }
   if (p.id === 'head') { if (o.last && !o.quick && mayBehead(a, v)) { lose(G, v, k, s, a, 'bite'); _res.off = true; } else if (w && o.last && q > 0.28) _res.piece = piece(G, a, v, c, -1, 0, w, q); touch(b); return _res; }
-  p.hp -= BODY.hit * pow / p.d.tough; p.by = a; p.t = G.t; if (p.hp <= 0 && (b.hits > 1 || q > 1.6) && o.last && !(o.quick && q < 1)) { lose(G, v, k, s, a, 'bite'); _res.off = true; } else { p.hp = Math.max(0.02, p.hp); if (w && o.last && q > 0.28) _res.piece = piece(G, a, v, c, -1, 0, w, q); }
+  p.hp -= BODY.hit * pow / p.d.tough; p.by = a; p.t = G.t; if (p.hp <= 0 && (b.hits > 1.5 || q > 1.6) && o.last && !(o.quick && q < 1)) { lose(G, v, k, s, a, 'bite'); _res.off = true; } else { p.hp = Math.max(0.02, p.hp); if (w && o.last && q > 0.28) _res.piece = piece(G, a, v, c, -1, 0, w, q); }
   touch(b); return _res;
 }
 const touch = (b) => { b.ver++; };
+/** a bite into the trunk or the neck also tears at the limb that starts there: the nearest one, if it is near. That is where the next bite goes (siteBias) */
+function nearLimb(v, b, c, site) { sitePos(c, site, _p, _n); let j = -1, bd = (0.85 * v.R) ** 2; for (let i = 1; i < b.L.length; i++) { if (b.L[i].len < 1 || !limbPoint(c, i, 0.25, _q, _d)) continue; const d = _q.distanceToSquared(_p) * (i > 4 ? 1.5 : 1); if (d < bd) { bd = d; j = i; } } return j; }
 /** without a rigged model: by where the biter stands and how high it reaches */
 function guess(v, a) { const dx = a.x - v.x, dz = a.z - v.z, sd = dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw), f = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw); if (f < -0.7 * Math.abs(sd) && hasPart(v, 'tail') && Math.random() < 0.6) return 5; if (Math.random() < 0.4) return -1; const low = a.R < 0.7 * v.R || Math.random() < 0.4; return (low ? 3 : 1) + (sd > 0 ? 0 : 1); }
 function wound(v, b, c, site, x, y, z, nx, ny, nz, r, dk, kind, cap) {
