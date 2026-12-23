@@ -72,7 +72,7 @@ function start(m, v) {
 }
 /** the point (and normal) on the victim's skin now */
 export function site(e, p, n) {
-  const v = e.v, c = kzOf(v); if (c && e.site >= 0) { sitePos(c, e.site, p, n); return; }
+  const v = e.v, c = kzOf(v); if (c && e.site >= sitesOf(c).n) e.site = -1; /* the victim grew into another form */ if (c && e.site >= 0) { sitePos(c, e.site, p, n); return; }
   const R = v.R; p.set(v.x - e.fx * 0.55 * R, v.y + Math.min(1.1 * R, Math.max(0.3 * R, 1.4 * e.by.R)), v.z - e.fz * 0.55 * R); if (n) n.set(-e.fx, 0, -e.fz);
 }
 function end(m) { const e = m.mel; if (!e) return; if (e.v && e.v.melV === e) { e.v.melV = null; e.v.melK = 1; } e.on = false; e.ph = 0; e.w = 0; e.v = null; m.melK = 1; m.melSoft = m.game.t; }
