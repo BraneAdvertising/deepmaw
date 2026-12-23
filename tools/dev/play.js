@@ -26,7 +26,7 @@ const ORDER = ['spawn', 'beach', 'wanted', 'mercy', 'cordon', 'fort', 'deep', 'f
       const now = await p.evaluate(() => window.__dm.elapsed), draw = now >= next; const o = await p.evaluate(([n, d, st]) => { window.__adv(n, d); const o = window.__think(st); o.st = window.__dm.state; o.t = window.__dm.elapsed; o.paused = window.__dm.paused; o.lock = window.__dm.mouse.locked; return o; }, [STEP, draw || o0(), STYLE]);
       function o0() { return n === 0; } n++;
       if (draw) { s = await p.evaluate(() => window.__stat()); const f = await shot(`${name}_${String(Math.round(now)).padStart(4, '0')}`); const ov = await p.evaluate(() => window.__overlap()); log(`${name} ${JSON.stringify(s)}${ov.length ? ' OVERLAP ' + ov.join('; ') : ''}`); await flush(); next = now + EV; }
-      if (o.st !== 'play') break; if (o.paused) { log('  paused?! resuming'); await p.evaluate(() => 0); await p.locator('#p-resume').click(); continue; }
+      if (o.st !== 'play') break; if (o.paused) { log('  paused?! resuming'); await p.evaluate(() => window.__adv(2, true)); const b = await p.locator('#p-resume').boundingBox(); if (b) await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); else await p.keyboard.press('Escape'); continue; }
       if (/^cine/.test(o.mode)) { await hold([]); if (o.mode !== scene) { scene = o.mode; scT = 0; log('  ' + o.mode); }
         scT += STEP / 30; const cut = Math.floor(scT / 1.6); if (cut !== seen[scene] && (!SKIP || cut === 1)) { seen[scene] = cut; await p.evaluate(() => window.__adv(1, true)); await shot(`${name}_z_${scene.slice(5)}_${String(cut).padStart(2, '0')}`); }
         if (SKIP && scT > 2.4) await p.keyboard.press('Enter'); continue; } scene = '';

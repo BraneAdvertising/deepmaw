@@ -23,7 +23,7 @@
     const g = window.__dm; if (!g || g.__hooked) return; g.__hooked = true;
     const wrap = (o, n, f) => { if (!o || typeof o[n] !== 'function') return; const f0 = o[n]; o[n] = function (...a) { try { f(a); } catch (e) { /* log only */ } return f0.apply(this, a); }; };
     wrap(g.hud, 'toast', (a) => say('toast', a[0] + ' / ' + (a[1] || ''))); wrap(g.hud, 'feed', (a) => { if (!/^\+/.test(a[0])) say('feed', a[0]); });
-    wrap(g, 'end', (a) => say('END', a.join(' / '))); wrap(g, 'setPaused', (a) => say('pause', a[0]));
+    wrap(g, 'end', (a) => say('END', a.join(' / '))); wrap(g, 'setPaused', (a) => say('pause', a[0] + ' ' + (new Error().stack.split('\n')[3] || '').trim().slice(0, 100)));
     window.__snd = {}; wrap(g.audio, 'play', (a) => { __snd[a[0]] = (__snd[a[0]] || 0) + 1; });
     const r0 = g.render; g.render = function (dt) { if (window.__draw === false) { this.fade += (this.fadeTarget - this.fade) * (1 - Math.exp(-2.2 * dt)); return; } return r0.call(this, dt); };
   };
@@ -58,10 +58,14 @@
     const fission = st && st.ch.id === 'fission', wantKill = goals.some((x) => x.id === 'kill' || x.id === 'armour' || x.id === 'rival' || (x.id === 'gulp' && style === 'fight'));
     if (!go && foe && (fission || foe.downed > 0 || R > 1.28 * foe.R || (style === 'fight' && foe.R < 1.1 * R) || (wantKill && R > 1.02 * foe.R) || fd < 3.2 * foe.R) && (fission || wantKill || style === 'fight' || fd < 14 * R) && !(style === 'coward' && !fission && !wantKill)) {
       mode = 'fight'; go = { x: foe.x, z: foe.z }; if (fd < 0.9 * (R + foe.R) && !(R > 1.28 * foe.R)) run = false;
+      /* a fair player: steps out of a bite that is being drawn back, breaks off below half health and comes back after a meal */
+      if (foe.anim && foe.anim.wind > 0.15 && fd < 2.6 * (R + foe.R) && !(P.downed > 0)) { S.dodge = t + 0.7; if (P.lvl.dash && P.cd.dash <= 0) out.tap.push('ShiftLeft'); }
+      if (P.hp < 0.45 && !(foe.downed > 0)) S.rest = true; else if (P.hp > 0.85 || foe.downed > 1) S.rest = false;
+      if ((S.dodge > t || S.rest) && !(P.nukeT > 0)) { const a = Math.atan2(P.x - foe.x, P.z - foe.z) + (S.dodge > t ? 0.9 * S.orb : 0.5 * S.orb); if (S.rest && fd > 12 * R) { go = null; } else { go = { x: P.x + Math.sin(a) * 9 * R, z: P.z + Math.cos(a) * 9 * R }; run = true; } mode = S.rest ? 'rest' : 'dodge'; }
       const face = Math.abs(ang(Math.atan2(foe.x - P.x, foe.z - P.z) - P.yaw));
-      if (P.lvl.roar && P.cd.roar <= 0 && foe.downed > 1 && fd > 1.2 * foe.R) { out.tap.push('KeyQ'); }
+      if (!go || mode !== 'fight') { /* no blows */ } else if (P.lvl.roar && P.cd.roar <= 0 && foe.downed > 1 && fd > 1.2 * foe.R) { out.tap.push('KeyQ'); }
       if (P.nukeT > 0) run = false;
-      else { if (fd < 2.6 * (R + foe.R) && t - S.biteT > 0.55) { out.click = true; S.biteT = t; }
+      else if (mode === 'fight') { if (fd < 2.6 * (R + foe.R) && t - S.biteT > 0.55) { out.click = true; S.biteT = t; }
         if (t - S.castT > 2.2 && fd < 3 * (R + foe.R)) { S.castT = t; if (P.lvl.whirl && P.cd.whirl <= 0) out.tap.push('KeyE'); else if (P.lvl.stomp && P.cd.stomp <= 0) out.tap.push('Space'); }
         if (P.lvl.breath && fd > 1.6 * (R + foe.R) && fd < 9 * R && face < 0.35 && (P.energy === undefined || P.energy > 0.3 || S.fire)) { out.keys.push('KeyF'); S.fire = true; } else S.fire = false; }
     }
