@@ -1076,3 +1076,20 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Frame time, rainy night street, new / old, median: 0.940 (R 0.76), 0.915 (R 8). Software renderer on a busy machine: read it as "not slower".
 - Not verified: a real graphics card, real phones.
 - Published to the beta: version 1798058390-b4ac (code 6502bf1), all served files compared with git: identical.
+## 2026-12-24 Round 33, carry lane (branch h33/carry): the story is one continuous life
+- Goal: size and abilities carry over from chapter to chapter; the chapters follow from one another.
+- What a player keeps: the exact height, all ability levels, the counts toward the next level, the body form, and the totals of things eaten and time (the totals are saved, no screen shows them yet). Not kept: score, health, position. One record per chapter in `dm_story` (field `at`); Continue, Next chapter and the list use it, Restart and Play again give the entry state, New story clears it. No record: the chapter's own size and the abilities of a normal player. Atomic Breath stays FISSION's (held back before it, and the game says so).
+- Files:
+  - js/story_carry.js (new): record, entry state, appetite, growth pace, start-card strip, "Carried on" block of the end screen.
+  - js/story.js: uses it; bridges on the cards; closing lines of chapters 4, 5, 7; chapter 7 by day; chapter 5 ends at the shore; roadblock goal takes its number from the cordon.
+  - js/story_late.js, js/story_fission.js, js/story_cosmic.js: closing line of chapter 11, card of chapter 8, the Sun swells the hero to the size chapter 13 begins with.
+  - js/story_hospital.js: 2:10 AM; up to five upper floors come down the stairs for a big hero, with higher staff and patient goals and more police cars.
+  - Outside the lane: js/game.js (two insertions: applyCarry in resetSession, settle in endScreen), js/military.js (one line: up to six roadblocks), tools/test/run_all.sh (11 lines).
+  - tools/test/carry.js (new), docs/STORY.md (table).
+- origin/h33/play merged in 03d3ffa, no conflicts, its fixes kept.
+- Length with the play lane's pilot, one run each, entry R: St. Mercy 3.2 27 s (play lane's figure) -> 129 s, 2.7 110 s (both with the first version of the floors), 2.2 48 -> 132 s, 1.9 81 s (STILL SHORT); Containment 4.3 74 -> 106 s, 3.0 (normal) 105 s; Fort Calder 9.6 204 s; Into the Deep 24.4 149 s; Three Titans 58 247 s. No page errors in these runs. Beach not measured; Most Wanted 0.91 not evaluated.
+- Tests BEFORE the merge of the play lane: carry rules PASS; keep PASS; life 1 to 13 PASS (every chapter starts at the height and with the abilities the one before ended with); story_weather ALL OK; menu all PASS; smoke no errors.
+- carry PART=keep failed 3 checks in earlier versions: the test read the HUD while the start card still covered it, where it holds the old number. Test fault, fixed in d900392; passed once after that, before the merge.
+- NOT RUN: any test on the merged state (the lead runs the suite); carry PART=list and PART=full (never run at all, the last change to PART=full only checked for syntax); combat, seam_city, mobile (stopped half way), cheats, restart_chunks, units, duel; chapter.js except mercy, cordon and fort with END=1 (no errors, before the merge).
+- Not verified: frame cost (not measured), phones after the last end-screen change, the stairs doors and the groups by eye, a real GPU, online.
+- Open: St. Mercy between about 4 and 4.7 m is under two minutes. Everything ready to try: floorsFor in js/story_hospital.js (all five floors from R 1.8). carry_list and carry_full in run_all.sh may be longer than its 480 s limit on a busy machine.
