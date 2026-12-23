@@ -76,7 +76,7 @@ function settings(g) {
   const st = { ...D.boot.display }, segs = {};
   const defs = {
     mode: ['Display', [['full', 'Full screen'], ['window', 'Window']]],
-    scale: ['Resolution', [[1, '100%'], [0.85, '85%'], [0.7, '70%'], [0.55, '55%']]],
+    scale: ['Resolution %', [[1, '100'], [0.85, '85'], [0.7, '70'], [0.55, '55']]],
     cap: ['Frame limit', [[0, 'Monitor'], [60, '60'], [120, '120']]],
   };
   const row = (k, id) => `<div class="seg" id="${id}">${defs[k][1].map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div>`;
@@ -106,6 +106,7 @@ function importSave() {
 
 function desktop(saveState) {
   document.body.classList.add('desktop');
+  { const s = document.createElement('style'); s.textContent = 'body.desktop .seg [data-v="mobile"]:not(.on){display:none}body.desktop #m-dm-scale{flex-wrap:nowrap}body.desktop #m-dm-scale button{flex-basis:0;padding-left:4px;padding-right:4px}body.desktop #menu *{scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.35) transparent}'; document.head.appendChild(s); }   /* the phone graphics level is not a choice on a PC */
   const g = window.__dm;
   if (!g || !g.renderer) {   /* main.js stopped: no WebGL 2 */
     const t = $('l-txt'), tip = $('l-tip'), bar = $('l-bar'); if (bar) bar.style.display = 'none'; if (tip) tip.textContent = '';
