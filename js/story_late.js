@@ -26,7 +26,13 @@ function sizeGoal(id, R, t, text) {
     if (g.tier < t) return { ok: false, txt: '' };
     if (P.R >= R) return { ok: false, txt: L && L.id === 'world' && !killGoal.fn(st).ok ? 'kill first' : 'rising…' };   /* the re-base into the next tier ends this goal */
     return { ok: false, txt: Math.round(Math.min(1, P.R / R) * 100) + '%' };
-  } };
+  }, mk: (st) => food(st, t) };
+}
+/** the nearest three meals worth a detour (0.3 to 1.2 x the hero): "grow to 5.91 km" in the middle of an empty sea said nothing about where. Only in the bigger worlds; a city is food wherever you look */
+function food(st, t) {
+  const g = st.g, P = g.player, out = []; if (!P || t < 1 || g.tier !== t || !g.ents) return out; const lo = 0.3 * P.R, hi = Math.min(1.2 * P.R, P.maxSize), y1 = P.y + 2.3 * P.R;
+  for (const r of [25, 70]) { g.ents.query(P.x, P.z, r * P.R, (e) => { if (!e.alive || e.abs || e.k.sea || e.size < lo || e.size > hi || e.y > y1 || e.k.ai === 'jet' || e.k.cat === 'military') return; const d = Math.hypot(e.x - P.x, e.z - P.z); if (out.length === 3 && d >= out[2].d) return; out.push({ e, x: e.x, y: e.y, z: e.z, h: e.size, d }); out.sort((a, b) => a.d - b.d); if (out.length > 3) out.length = 3; }); if (out.length) break; }
+  return out;
 }
 const killGoal = { id: 'kill', text: 'Kill a rival kaiju', mk: (st) => alive(st.g).map((m) => ({ m, x: m.x, y: m.y, z: m.z, h: 2.3 * m.R, near: 0 })), fn: (st) => { const g = st.g, n = heroKills(g), none = !alive(g).length; return { ok: n >= 1 || none, txt: n >= 1 ? '' : none ? 'none left' : '0/1' }; } };
 const swallowBonus = { id: 'gulp', text: 'Swallow a rival (bonus)', optional: true, fn: (st) => { const n = heroKills(st.g); return { ok: n >= 1, txt: n >= 1 ? '' : '0/1' }; } };
