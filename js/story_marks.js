@@ -45,7 +45,7 @@ export class Marks {
       if (gl.mk) { try { got = (gl.mk(st) || []).filter(Boolean); } catch (e) { got = []; } for (const t of got) { t.d = Math.hypot(t.x - P.x, t.z - P.z); } got.sort((a, b) => a.d - b.d); }
       else if (gl.test) {
         const lim = EAT_MAX * P.R, left = gl.n ? Math.max(1, gl.n - (st.cnt[gl.id] || 0)) : cap;
-        for (const k of this.kinds(gl, i)) for (const e of k.batch.list) { if (!e.alive || e.abs || !!k.sea !== !!P.subm) continue; /* reef life (js/sealife.js) is only food with the head under the water, everything else only above it (Monster.eatEntities): never a pin on something that cannot be eaten from here */ const d = Math.hypot(e.x - P.x, e.z - P.z), size = e.size != null ? e.size : (k.size || 1) * (e.s || 1), dim = size > lim; got.push({ e, x: e.x, y: e.y, z: e.z, h: size, d, dim, key: d + (dim ? 1e6 : 0) }); }
+        for (const k of this.kinds(gl, i)) for (const e of k.batch.list) { if (!e.alive || e.abs || (e.indoor && !st.hosp) || !!k.sea !== !!P.subm) continue; /* reef life (js/sealife.js) is only food with the head under the water, everything else only above it (Monster.eatEntities): never a pin on something that cannot be eaten from here */ const d = Math.hypot(e.x - P.x, e.z - P.z), size = e.size != null ? e.size : (k.size || 1) * (e.s || 1), dim = size > lim; got.push({ e, x: e.x, y: e.y, z: e.z, h: size, d, dim, key: d + (dim ? 1e6 : 0) }); }
         got.sort((a, b) => a.key - b.key); if (got.length > left) got.length = Math.max(1, Math.min(got.length, left));
       }
       if (gl.test && got.length && got[0].dim) this.big[i] = true;
