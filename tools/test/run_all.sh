@@ -50,6 +50,7 @@ run speed   node speed.js
 run weather node weather.js
 run alive   node alive.js
 run look    node look.js
+run siege   node siege.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail

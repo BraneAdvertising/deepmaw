@@ -56,8 +56,8 @@ import { weatherSetup, weatherTick, weatherOff } from './weather.js'; import { W
 import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGen, bounceOff } from './bounce.js';   /* BOUNCE, local light, weather, the eye */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
-import { milAggro, MIL_ON, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
-import { dangerLevel, warmFlash } from './reactions.js';
+import { milAggro, MIL_ON, SIEGE, stage as socialStage } from './social.js'; // SOCIAL: size-aware reactions + music stage
+import { dangerLevel, warmFlash } from './reactions.js'; import { siegeSetup, siegeTick, siegeOff, siegeFall, airRaid } from './siege.js'; import { siegeMode } from './power.js';   /* SIEGE: the city's answer, step by step */
 import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
 import { Endings, registerActions, shownPct, worldDone, warmBeam } from './endings.js';
 import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
@@ -230,7 +230,7 @@ export class Game {
     const sc = this.scene, wg = keepWorld && this.world ? this.world.group : null;
     if (this.sealife) { this.sealife.dispose(); this.sealife = null; }   /* SEALIFE */
     const free = freeNode;   // ---- CITY ---- (body moved to the module-level freeNode: resetSession uses it too)
-    nightOff(); bounceOff(); lightOff(); if (this.ents) this.ents.disposeAll();
+    nightOff(); siegeOff(); bounceOff(); lightOff(); if (this.ents) this.ents.disposeAll();
     if (wg) { for (const ch of sc.children.slice()) { if (ch === wg) continue; ch.traverse(free); sc.remove(ch); } }
     else {
       sc.traverse(free);
@@ -301,7 +301,7 @@ export class Game {
       this._stage = 'ents'; progress(0.8, 'Populating the streets…'); await yieldUI();
       this.ents = new Entities(this.grp, this.world, this.city, this.fx); this.ents.game = this; this.ents.bindHooks(); /* ---- CARS ---- traffic reaches audio / hud / monsters through this */ this.ents.setView(Q.entCull, Q.entShadow);
       await this.runSliced(this.ents.setupGen(this.city.spawns), () => progress(0.8 + 0.08 * (this.ents.prog || 0), 'Populating the streets…'));
-      this.destroy = new Destruction(this); try { nightSetup(this); await this.runSliced(bounceGen(this)); } catch (e) { console.error('night', e); }   /* ---- NIGHT ---- */
+      this.destroy = new Destruction(this); try { nightSetup(this); siegeSetup(this); await this.runSliced(bounceGen(this)); } catch (e) { console.error('night', e); }   /* ---- NIGHT ---- */
       this.builtKey = this.key(cfg); this.freshWorld = true;
       // progress denominator ignores far-offshore ships (never edible)
       let ship = 0; for (const k of KIND_LIST) if (k.batch && k.size > 60) for (const e of k.batch.list) ship += e.mass; this.progMass = Math.max(1, this.city.totalMass - ship);
@@ -386,7 +386,7 @@ export class Game {
     m._prevR = R;
   }
   onBuildingGone(b, m) { this.stats.bldgs++; this.hud.feel?.bld(this, b, m); if (b.ny >= 14 && m && m.isPlayer) this.hud.toast('TOWER DEVOURED', `${b.ny} floors reduced to rubble`, 'tier'); }
-  onCollapse(b, n) { this.stats.collapses++; if (n > 600 && this.player && Math.hypot(this.player.x - b.cx, this.player.z - b.cz) < 400) this.hud.banner && this.hud.banner('STRUCTURAL COLLAPSE'); }
+  onCollapse(b, n) { siegeFall(this, b, n); this.stats.collapses++; if (n > 600 && this.player && Math.hypot(this.player.x - b.cx, this.player.z - b.cz) < 400) this.hud.banner && this.hud.banner('STRUCTURAL COLLAPSE'); }
   crush(e, m) { this.ents.remove(e); if (!e.chunk && !e.k.sea) this.eatenMass += e.mass;   /* sea life is not world progress */ { const sk = skR(m ? m.R : 1.1); if (e.size > 0.15 * sk) this.fx.dust(e.x, e.y, e.z, Math.max(0.6 * sk, e.size), 1); } }   // ---- SMALL START ---- dust minimum scales with a small monster
   // two atomic beams that cross: a knot of light grows where they meet, then an atomic explosion injures everything inside its radius (both monsters included)
   breathClash(dt) {
@@ -496,14 +496,14 @@ export class Game {
     const burst = this._milResp && T - this._milResp < 14 ? 3 : 1;              // the first seconds of a response spawn several units per tick
     const count = (name) => this.milList.filter((e) => e.k.name === KINDS[name].name).length;
     const want = { jeep: Math.min(8, 2 + Math.floor(R * 0.4)), tank: hos.length ? Math.min(9, Math.floor(Rh / 2.2)) : 0, sam: Rh >= 6 ? Math.min(4, Math.floor(Rh / 6)) : 0, heli: Rh >= 5 ? Math.min(5, Math.floor(Rh / 5)) : 0, jet: Rh >= 10 ? Math.min(3, Math.floor(Rh / 12) + 1) : 0 };
-    if (T < 18) want.jeep = Math.min(want.jeep, 1);
+    if (T < 18) want.jeep = Math.min(want.jeep, 1); const sg = siegeMode(this); let col = null; if (sg && Rh < SIEGE.gunship && want.heli) { want.heli = 0; want.tank++; }   /* SIEGE: the gunships are a step of their own; until then one more tank */
     const near = lv.length ? lv[(Math.random() * lv.length) | 0] : this.player, tgt = hos.length ? hos[(Math.random() * hos.length) | 0] : near, nodes = this.city.nodeList || [...this.city.roadNodes.values()];
     const pick = (c, lo, hi) => { for (let i = 0; i < 20; i++) { const n = nodes[(Math.random() * nodes.length) | 0]; if (!n) return null; const d = Math.hypot(n.x - c.x, n.z - c.z); if (d > lo && d < hi && n.adj && n.adj.length) return n; } return null; };
     for (const name of ['jeep', 'tank']) {
       const c = name === 'tank' ? tgt : near;
       for (let k = 0; k < (name === 'tank' ? burst : 1) && count(name) < want[name]; k++) {
-        const n = name === 'tank' ? pick(c, 120 + c.R * 6, 320 + c.R * 14) : pick(c, 40 + c.R * 4, 280 + c.R * 12); if (!n) break; const nx = n.adj[(Math.random() * n.adj.length) | 0];
-        const e = this.ents.add(name, n.x, PLAT + 0.04, n.z, { drive: { a: n, b: nx, t: 0, v: 0, lane: 1 }, yaw: Math.atan2(nx.x - n.x, nx.z - n.z) }); if (e) this.milList.push(e);
+        const n = name === 'tank' ? (sg && col) || (col = pick(c, 120 + c.R * 6, 320 + c.R * 14)) /* SIEGE: a column: they come up the same street, one behind the other */ : pick(c, 40 + c.R * 4, 280 + c.R * 12); if (!n) break; const nx = n.adj[name === 'tank' && sg ? 0 : (Math.random() * n.adj.length) | 0];
+        const e = this.ents.add(name, n.x, PLAT + 0.04, n.z, { drive: { a: n, b: nx, t: name === 'tank' && sg ? 58 - 14 * k : 0, v: 0, lane: 1 }, yaw: Math.atan2(nx.x - n.x, nx.z - n.z) }); if (e) this.milList.push(e);
       }
     }
     if (count('sam') < want.sam) { const n = pick(tgt, 130 + tgt.R * 6, 340 + tgt.R * 12); if (n) { const e = this.ents.add('sam', n.x + 6, PLAT + 0.1, n.z + 6, { drive: { a: n, b: n.adj[0], t: 0, v: 0, lane: 1 } }); if (e) { e.parked = true; e.ai = 'tank'; this.milList.push(e); } } }
@@ -511,7 +511,7 @@ export class Game {
       const n = pick(tgt, 150 + tgt.R * 8, 420 + tgt.R * 14); let x, z; if (n) { x = n.x + 8; z = n.z + 8; } else { const a = Math.random() * TAU, d = 150 + tgt.R * 8; x = tgt.x + Math.cos(a) * d; z = tgt.z + Math.sin(a) * d; }
       const e = this.ents.add('heli', x, this.ents.groundY(x, z) + 0.3, z, {}); if (e) this.milList.push(e);
     }
-    if (count('jet') < want.jet && Math.random() < 0.5) { const a = Math.random() * TAU, d = 900; const x = tgt.x + Math.cos(a) * d, z = tgt.z + Math.sin(a) * d; const e = this.ents.add('jet', x, 70 + tgt.R * 4, z, { yaw: Math.atan2(tgt.x - x, tgt.z - z) }); if (e) { e.spd = 110; this.milList.push(e); } }
+    if (count('jet') < want.jet && Math.random() < 0.5) { const a = Math.random() * TAU, d = 900; const x = tgt.x + Math.cos(a) * d, z = tgt.z + Math.sin(a) * d; const e = this.ents.add('jet', x, (sg ? 46 + tgt.R * 3 : 70 + tgt.R * 4), z, { yaw: Math.atan2(tgt.x - x, tgt.z - z) }); if (e) { e.spd = 110; this.milList.push(e); } }
   }
 
   // ------------------------------------------------------------------
@@ -603,7 +603,7 @@ export class Game {
     const live = this.liveMons(); let maxR = 1; for (const m of live) maxR = Math.max(maxR, m.R);
     tickTopples(this, dt); tickHazards(this, dt); this._chT = (this._chT || 0) - dt; if (this._chT <= 0) { this._chT = 1; tickChunks(this); }   // ---- P1:combat ---- knock-overs, creature attacks, stale shed chunks
     this.ents.update(dt, this.t, { game: this, monsters: live, maxR, fire: (type, from, target, shooter) => this.fire(type, from, target, shooter) });
-    this.destroy.tick(dt); nightTick(this, dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
+    this.destroy.tick(dt); nightTick(this, dt); siegeTick(this, dt); this.ensureProjMesh(); this.updateProjectiles(dt); this.updateMilitary(dt); this.updateInteriors(dt);
     const f = (this.coop && this.coop.focus()) || (P && P.alive ? P : (live[0] || P));   /* co-op: a spectator follows the teammate */
     this.city.processBuildQueue(this.quality === 'low' ? 3 : 5, this.fx, f.x, f.z);
     this.destroy.afterBuild(); // DESTROY-B4: scorch tint on freshly rebuilt sections
@@ -621,7 +621,7 @@ export class Game {
     // air-raid siren: one per city, mounted on its clock tower (else the lighthouse / observation tower); sounds once a monster is big enough to alarm the city (military on or off) and until the tower is eaten
     this._airT = (this._airT || 0) - dt; if (this._airT <= 0 && this.audio.airraid) { this._airT = 0.5; const C = this.city || this; if (C._airK === undefined) C._airK = [KINDS.clocktower, KINDS.lighthouse, KINDS.obstower].find((k) => k && k.batch && k.batch.list.some((e) => e.alive && !e.abs)) || null; const K = C._airK, L = K && K.batch ? K.batch.list : null; let b = null, bd = 1e18;
       if (L && P && (this.tier > 0 || live.some((m) => m.R >= 2))) for (const e of L) { if (!e.alive || e.abs) continue; const d = (e.x - P.x) ** 2 + (e.z - P.z) ** 2; if (d < bd) { bd = d; b = e; } }
-      this.audio.airraid(!!b && this.state === 'play', b ? b.x : 0, b ? b.z : 0); }
+      this.audio.airraid(airRaid(this, !!b) && !!b && this.state === 'play', b ? b.x : 0, b ? b.z : 0); }
     this.pushScene(); // SOCIAL: music stage from the hero's size, danger = engaged military / incoming fire / rival
     // mode logic
     if (this.endings) this.endings.tick(this, dt); // ---- CINE ---- finale pre-triggers (the last swallow plays in slow motion), survival evacuation, scene fx
