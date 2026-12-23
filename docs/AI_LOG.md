@@ -1081,3 +1081,33 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - js/bench.js: Settings, "Performance test" (or ?bench=1): six fixed scenes, Medium and High, a Copy button. Nothing is sent. Checked by the lead: the only stored value that changes during a run is dm_mpt_k2, the menu's cached portrait, which is also written while the menu is idle.
 - Tests on the merged branch: bench PASS, menu all PASS, mobile errs []. The wording of the first screen was changed after these runs.
 - Not verified: any real graphics card; the GPU timer (missing in the software renderer).
+## 2026-12-23: round 33, ultra lane (helper session): performance test and Ultra graphics level
+- Who: helper session on its own cloud machine for the lead (round 33)
+- Branch / commits: `h33/ultra`, f87524b (performance test), 7413f2c, 6d00b35 and the commit of this entry (Ultra)
+- Goal: a performance test the owner can run on a real PC, and a high-end graphics level for real graphics cards, off by default.
+- Changed:
+  - js/bench.js (new): six fixed scenes in two worlds from seed 7, about 9 to 11 s each. Governor off, level selectable. Per scene: frames per second, slowest 1 %, worst frame, CPU time, GPU time (timer query where the browser has it), "flat out" time without the display's limit, hitches, shaders compiled in play, draw calls, triangles. Verdict, Copy button. Settings, or ?bench=1. Replaces a few Game methods while it runs and takes them away again.
+  - js/ultra.js, js/ultra_glsl.js (new): the Ultra level. (1) Contact shade and one bounce of light by a visibility bitmask, 3 slices x 14 taps at half size. (2) Mirrors: rays through the last picture and its depths, inside the materials of streets, glass, car paint, panes and chrome; js/surfaces.js' invented houses stay as the fallback. (3) Temporal filter with 16 sub-pixel offsets; camera motion from the depth, monsters by their own motion. (4) Sun shadows that soften with distance, 4096 map. (5) Road dirt on vehicles, clearer air for a hero over 12 m radius, slightly lighter open shade.
+  - The sign of the level is the renderer's shadow type (PCF), part of three's program key and used by no other level.
+  - js/game.js: QUALITY.ultra, LADDER_ULTRA, setupComposer, key(), render(), applyLevelState(). js/ssao.js: two exports. js/atmos.js: import, two #ifdef lines. js/surfaces.js (lead): mirrors in both shaders under #ifdef, alpha marks. js/model_fx.js (shared): PAINT_COL, PAINT_OUT. js/main.js (carry): 1 import, 'ultra' in QORDER, the performance test's three lines, last line. index.html: 1 link button. run_all.sh: 2 lines.
+  - tools/test/bench.js, tools/test/ultra.js, tools/dev/ultra.js (new). Pictures: docs/art/r33/ultra_before_after.jpg.
+- Tests, on the final code: PASS ultra (facade flicker 1.79 against 6.05 at High; 0 programs compiled in play), PASS light, PASS surfaces, PASS weather. On the commit before the last two fixes (both only in shaders of the Ultra level): PASS menu, mobile, seam_city, restart_chunks, tris, speed, combat, smoke, bench. The full run_all.sh was not run. In the picture sheet the three rows rain R 3, day R 20 and day R 70 were taken before those two fixes
+- Lower levels: old against new at 640x360, same frame: only the hero's pose differs (its model finishes loading at a slightly different moment); city, street, glass and rain identical. Time per frame new / old: medium 0.998, high 0.994. Software renderer.
+- Cost of Ultra, software renderer, 640x360, rain at night, R 0.8: High 713 ms, Ultra 1259 ms (1.77 x). Without mirrors 1098, without contact shade 1205, without the temporal pass 1055. These ratios do NOT carry over to a graphics card.
+- Not verified: anything on a real graphics card: frame rate, the GPU timer path of the test, memory (4096 shadow map, two half-float histories with mips), driver differences. Ghosting behind fast limbs in motion was not judged by eye, only from still pictures and the flicker number. Ultra in story chapters, online play and the survivor was not run; islands, solar system, under water, mist and the menu were (no errors, nothing compiled in play).
+- Open problems: shaded asphalt by day is still dark and bluish. The sea does not use the new mirrors (js/world.js is being rewritten by the shore lane; dmSSR in js/ultra_glsl.js is ready for it). Switching to Ultra in the pause menu turns the filter and contact shade on at once, the mirrors and soft shadows with the next match. What is off screen cannot be mirrored and falls back to the invented houses. Not built: volumetric fog beyond today's shafts, parallax detail, motion blur, depth of field, denser street life.
+
+## 2026-12-23: round 33, ultra lane: vehicle dirt handed to the city lane
+- Who: helper session (ultra lane), after the lead's change of scope (street life, vehicles and people belong to h33/city)
+- Branch / commits: `h33/ultra`, the commit of this entry
+- Changed: js/model_fx.js: my road dirt on vehicles is gone (the city lane has its own, at every level; both used the name dmDirt, which would have broken the prop shader at Ultra after a merge). The paint mirror stays, now also on printed paint (surf 21), and weakens with the roughness of the surface, so it follows the city lane's dirt.
+- Tests: PASS ultra. Trial merge with h33/city (452d1d5): only tools/test/run_all.sh conflicts (keep both sides' lines); the merged tree drew one street at Ultra by day without shader errors.
+- Not verified: the other tests on this commit; the merged tree beyond that one view.
+- Open problems: in docs/art/r33/ultra_before_after.jpg the vehicles still carry the removed dirt.
+
+## Round 33, part 3: Ultra, mirrored signs (lead)
+- Merged h33/ultra 57f0734 and 7d21f5d: a fifth graphics level, "Ultra", off unless chosen (js/ultra.js, js/ultra_glsl.js). The changes to shared files run only at that level.
+- js/surfaces.js: the invented shop signs in wet streets were purple and green bands along the kerb; now warm, cool white, red or teal, and fading as they blur. Compared by picture at R 0.76 and R 3, rainy night.
+- Tests: on 3a1c4ad ultra, surfaces, bench, smoke, menu, light PASS, mobile errs []. On 4fb6a43 (vehicle dirt removed, Ultra only) ultra and smoke again PASS.
+- Not verified: Ultra on any real graphics card, in motion, in story, online and survivor.
+- The puddles on dry days are too large: given to the ultra lane.

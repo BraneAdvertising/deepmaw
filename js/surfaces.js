@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { LO, DETAIL, WIND } from './model_fx.js';
 import { TILE } from './textures.js';
+import { SSR_GLSL, ssrUniforms } from './ultra_glsl.js';   /* ULTRA: true mirrors, only in programs of that level */
 import { WXU } from './wx.js';   /* rain, wet: read by the DM_WX parts, compiled only in a match with weather (js/weather.js) */
 
 export const SURF = { wet: { value: 1 } /* 0 dries the streets (tests) */, rain: { value: 0 } /* js/weather.js: 0 dry .. 1 soaked, on top of wet */, glass: { value: 1 } /* 0: the plain tile colour in the panes (tests) */, det: DETAIL.u /* 1 full; 0: no rooms, no mirrored houses, no puddle mirror, no window reveals or wall streaks (skipped by a branch on this uniform: no recompile). The governor's ladder drops it on a slow GPU (LADDER_DESKTOP `surf`, eased in windTick) */ };
@@ -40,7 +41,8 @@ vec4 dmRow( float s, float y, float w, float row, float tall, vec3 amb, vec3 sun
   float win = mix( 0.34, dmBox( f.x, 0.18, 0.82, max( w * 0.37, 0.01 ) ) * dmBox( f.y, 0.26, 0.8, max( w * 0.31, 0.01 ) ), lod ), on = mix( 0.42, step( 0.58, dmR1( ic + row * 7.0 ) ), lod );
   vec3 col = alb * ( amb + sun * smoothstep( 3.0, 20.0, y ) ); col = mix( col, amb * vec3( 0.3, 0.34, 0.4 ), win * 0.85 );
   col += glow * win * on * mix( vec3( 1.0, 0.7, 0.38 ), vec3( 0.75, 0.86, 1.0 ), step( 0.72, h.y ) );
-  if ( y < 4.2 ) { vec3 n = 0.5 + 0.5 * cos( 6.283 * ( h.x * 3.0 + vec3( 0.0, 0.33, 0.67 ) ) ); col += glow * ( 0.1 + 0.75 * n * dmBox( y, 2.9, 3.8, max( w, 0.02 ) ) ) * step( 0.35, h.x ) * mix( 1.0, step( 0.12, fract( s / 4.7 ) ), lod ); }   /* shop fronts and their signs */
+  if ( y < 4.2 ) { vec3 n = h.y < 0.4 ? vec3( 1.0, 0.8, 0.52 ) : h.y < 0.62 ? vec3( 0.86, 0.92, 1.0 ) : h.y < 0.82 ? vec3( 0.95, 0.3, 0.2 ) : vec3( 0.3, 0.72, 0.68 );   /* signs: mostly warm or cool white, some red, some teal */
+    col += glow * ( 0.1 + mix( 0.62, 0.16, smoothstep( 0.08, 0.7, w ) ) * n * dmBox( y, 2.9, 3.8, max( w, 0.02 ) ) ) * step( 0.35, h.x ) * mix( 1.0, step( 0.12, fract( s / 4.7 ) ), lod ); }   /* shop fronts and their signs */
   return vec4( col, a ); }
 `;
 
@@ -50,7 +52,7 @@ varying vec3 vDmLP, vDmLN, vDmUp; uniform float uDmGlass, uDmDet;
 #ifdef DM_WX
 uniform vec4 uDmWx; uniform vec4 uDmWnd;
 #endif
-` + LIB + `
+` + LIB + SSR_GLSL + `
 float dmCH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float dmCN( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( mix( dmCH( i ), dmCH( i + vec3( 1, 0, 0 ) ), f.x ), mix( dmCH( i + vec3( 0, 1, 0 ) ), dmCH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
@@ -160,6 +162,9 @@ if ( dmGl > 0.01 ) {
   if ( uDmDet > 0.0 ) { vec3 hz = mix( refl, amb * 1.6, 0.5 ), g1 = vec3( 0.12 ) * glow; float y2 = hy + rl.y * t2, y1 = hy + rl.y * t1, tg = rl.y < -0.001 ? hy / - rl.y : 1e6;
     if ( y2 < 150.0 && y2 > 0.0 ) { vec4 r2 = dmRow( al + rl.x * t2, y2, px * ( dist + t2 ), dmId.z + 5.0, 125.0, amb, sun * backlit, g1 ); refl = mix( refl, mix( r2.rgb, hz, 0.35 ), r2.a ); }
     if ( y1 < 50.0 ) { if ( tg < t1 ) refl = vec3( 0.1, 0.1, 0.105 ) * ( amb + sun * 0.3 * max( sl.y, 0.0 ) ) * ( 1.0 + 1.4 * step( 0.55, abs( tg * rl.z / 23.0 - 0.5 ) * 2.0 ) ); else { vec4 r1 = dmRow( al + rl.x * t1, y1, px * ( dist + t1 ), dmId.z, 48.0, amb, sun * backlit, g1 ); refl = mix( refl, r1.rgb, r1.a ); } } } refl = mix( rs, refl, uDmDet );
+#ifdef SHADOWMAP_TYPE_PCF
+  if ( dmGl > 0.05 && uDmDet > 0.0 ) { vec4 sr = dmSSR( - vViewPosition, normalize( mix( rv, reflect( - gV, gN ), 0.5 * dmFar ) ), gN, 0.03 ); refl = mix( refl, sr.rgb, sr.a ); }   /* ULTRA: what really stands across the street */
+#endif
   /* the room: one or two bays wide */
   vec3 raw = totalEmissiveRadiance, inn = amb * 0.15 + raw;
   float sh = sl.z > 0.02 ? clamp( dmLum( reflectedLight.directDiffuse ) / max( dmLum( sun ) * sl.z * dmLum( diffuseColor.rgb ) * ( 1.0 - metalnessFactor ), 1e-4 ), 0.0, 1.0 ) * smoothstep( 0.02, 0.1, sl.z ) : 0.0;   /* how much sun reaches the pane (its shadows, clouds) */
@@ -192,9 +197,9 @@ export function facadeFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.uDmGlass = SURF.glass; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
+    ssrUniforms(sh); sh.uniforms.uDmGlass = SURF.glass; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmLN, vDmUp;').replace('#include <project_vertex>', '#include <project_vertex>\n vDmLP = position; vDmLN = normal; vDmUp = ( modelViewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.85 * dmGl;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
   mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-7';
@@ -215,7 +220,7 @@ uniform vec4 uDmWx; uniform vec4 uDmWnd;
 #ifdef DM_NL
 uniform vec4 uDmNLr;
 #endif
-` + LIB + `
+` + LIB + SSR_GLSL + `
 #ifdef DM_WX
 /* rings of raindrops on standing water: slope of the surface at p (metres); three sizes of cell, each drop at its own place and moment */
 vec2 dmDrops( vec2 p, float t, float n ) { vec2 s = vec2( 0.0 ); for ( int j = 0; j < 3; j ++ ) { float cs = 0.34 + 0.13 * float( j ); vec2 g = p / cs + float( j ) * 17.3, c = floor( g ); float r0 = dmR1( c + 3.0 ), tt = t * ( 1.5 + 0.7 * r0 ) + r0 * 9.0, k = fract( tt ), e = floor( tt ); vec3 h = dmR3( vec3( c, mod( e, 613.0 ) ) ); if ( h.z > n ) continue;
@@ -335,6 +340,11 @@ if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
   if ( fk > 0.0 ) { vec3 sL = vec3( 0.0 ); float hk = 2.7; for ( int j = 0; j < 7; j ++ ) { vec3 L = texture2D( uDmNLm, ( vDmLP.xz + rl.xz * ( hk / rl.y ) - uDmNLr.xy ) * uDmNLr.zw ).rgb; L *= L; L *= L; float d = float( j ) - 3.0; sL += L * L * exp( - 0.16 * d * d ); hk *= 1.34; } lampR = mix( lampR, min( sL * 2.7, vec3( 3.0 ) ) * vec3( 1.0, 0.82, 0.55 ), fk * ( 1.0 - 0.7 * dmPud ) ); }   /* a lamp mirrored in rough wet stone: smeared over a range of heights = one long soft streak toward the viewer */
   #endif
   #endif
+#ifdef SHADOWMAP_TYPE_PCF
+  /* ULTRA: what really stands there. Wet stone without a puddle smears it along the line of sight: each pixel looks through its own tilt of the film, and the temporal filter makes a streak of them */
+  { float sm = 1.0 - dmPud; vec3 sn = nn; if ( sm > 0.0 ) { float a = dmIgn( gl_FragCoord.xy + 17.0 ) - 0.5, b = dmIgn( gl_FragCoord.yx + 71.0 ) - 0.5; vec3 vh = normalize( gV - gU * dot( gV, gU ) ); sn = normalize( mix( nn, normal, 0.12 * sm ) + ( vh * a * 0.16 + cross( gU, vh ) * b * 0.035 ) * sm * clamp( 3.0 * cv, 0.15, 1.0 ) ); }
+    vec3 sv = reflect( - gV, sn ); sv += gU * max( 0.01 - dot( sv, gU ), 0.0 ); vec4 sr = dmSSR( - vViewPosition + gU * 0.01 * mpu, normalize( sv ), gU, 0.25 * sm ); refl = mix( refl, sr.rgb, sr.a ); lampR *= 1.0 - sr.a * ( 1.0 - smoothstep( 10.0, 28.0, dmSrD / mpu ) ); /* lamp heads are too small for the ray and keep their own streaks, unless something stands close by */ F = mix( F, min( F * 1.25, 1.0 ), sr.a ); }
+#endif
   outgoingLight = mix( outgoingLight, outgoingLight * 0.45 + ( refl + lampR ) * F + reflectedLight.directSpecular, dmPud * uDmDet );
   outgoingLight += ( refl * ( 0.22 + 0.5 * fk ) + lampR * ( 0.05 + 0.4 * fk ) ) * F * uDmDet * dmDamp * ( 1.0 - dmPud );
 }
@@ -347,9 +357,9 @@ export function streetFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
+    ssrUniforms(sh); sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf;').replace('#include <project_vertex>', '#include <project_vertex>' + STR_VERT);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + STR_HEAD).replace('#include <color_fragment>', STR_COL).replace('#include <roughnessmap_fragment>', STR_ROUGH).replace('#include <clearcoat_normal_fragment_begin>', STR_NRM).replace('#include <opaque_fragment>', STR_OUT + '#include <opaque_fragment>');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + STR_HEAD).replace('#include <color_fragment>', STR_COL).replace('#include <roughnessmap_fragment>', STR_ROUGH).replace('#include <clearcoat_normal_fragment_begin>', STR_NRM).replace('#include <opaque_fragment>', STR_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.6 * dmPud;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
   mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-2';
