@@ -13,8 +13,8 @@ import { Duel } from './duel.js';   /* DUEL: footwork, styles, telegraphs */
 export const DIFF = {
   easy:   { speed: 0.75, growth: 0.45, react: 0.7,  aggr: 0.15, rbUp: 1.0, read: 0.85, wind: 0.5, dodge: 0.12, bait: 0.55, rest: 1.8, feint: 0, name: 'Easy' },
   normal: { speed: 0.97, growth: 0.985, react: 0.45, aggr: 0.4,  read: 0.45, wind: 0.28, dodge: 0.4, bait: 0.32, rest: 1, feint: 0.08, name: 'Normal' }, // verifier: 1.005 -> 0.985 after the melee-stuck fix (bot wins 43% n=30 at 1.005, 63% n=24 at 0.985)
-  hard:   { speed: 1.04, growth: 1.02,  react: 0.3,  aggr: 0.7,  read: 0.33, wind: 0.24, dodge: 0.6, bait: 0.18, rest: 0.75, feint: 0.15, name: 'Hard' },
-  brutal: { speed: 1.08, growth: 1.05,  react: 0.2,  aggr: 0.95, read: 0.24, wind: 0.2, dodge: 0.75, bait: 0.1, rest: 0.5, feint: 0.2, name: 'Brutal' },
+  hard:   { speed: 1.04, growth: 1.02,  react: 0.3,  aggr: 0.7,  read: 0.33, wind: 0.24, dodge: 0.6, bait: 0.18, rest: 0.75, feint: 0.15, low: 0.3, name: 'Hard' },
+  brutal: { speed: 1.08, growth: 1.05,  react: 0.2,  aggr: 0.95, read: 0.24, wind: 0.2, dodge: 0.75, bait: 0.1, rest: 0.5, feint: 0.2, low: 0.22, name: 'Brutal' },
 };
 
 // does any live instance of a kind fall in the edible size band? (early exit; only used below the reference size)
@@ -124,7 +124,7 @@ export class Brain {
     // ---- P1:combat ---- badly hurt and the rival is in better shape: break off (the flee branch bends toward food, and eating heals); a hurt / downed rival is pressed
     const boss = !!m.akGuard;   /* a story boss never runs */
     if (this.heal && (m.hp > 0.72 || G.t - this.heal > 60)) { this.heal = 0; this.peaceT = 0; if (this.foe) this.duel.seen.delete(this.foe); }   /* DUEL: it has eaten itself well again: it comes back, and says so */
-    const weak = rival && !boss && !(rival.downed > 0) && (m.hp < CMB.aiLow ? rival.hp > m.hp + 0.12 && rd < 14 * m.R + 30 * ps : this.heal > 0 && rival.hp > m.hp && rd < 9 * m.R + 15 * ps); const corner = weak && this.mode !== 'flee' && rd < (rival.breathOn ? 6 : 4) * m.R && !(rival.stun > 0.2) && !(m.lvl.dash && m.cd.dash <= 0 && !rival.breathOn) || weak && this.mode === 'flee' && rd < 3 * m.R && !(m.dashT > 0) && G.t - this.heal > 1.5;   /* too close to turn its back: it fights on until it has made room */ if (weak && !this.heal) this.heal = G.t;
+    const weak = rival && !boss && !(rival.downed > 0) && (m.hp < (this.d.low || CMB.aiLow) ? rival.hp > m.hp + 0.12 && rd < 14 * m.R + 30 * ps : this.heal > 0 && rival.hp > m.hp && rd < 9 * m.R + 15 * ps); const corner = weak && this.mode !== 'flee' && rd < (rival.breathOn ? 6 : 4) * m.R && !(rival.stun > 0.2) && !(m.lvl.dash && m.cd.dash <= 0 && !rival.breathOn) || weak && this.mode === 'flee' && rd < 3 * m.R && !(m.dashT > 0) && G.t - this.heal > 1.5;   /* too close to turn its back: it fights on until it has made room */ if (weak && !this.heal) this.heal = G.t;
     if (weak && !corner && !threat) { threat = rival; td = rd; rival = null; }
     const bitten = corner || rival && m.hurtBy === rival && G.t - m.lastHurt < 1.5 && rd < 8 * m.R, press = rival && ((rival.downed > 0 || rival.hp < 0.45) && m.hp > rival.hp || bitten /* grazing or not: whoever bites it has a fight */);
     this.rival = null; this.breathHold = false;

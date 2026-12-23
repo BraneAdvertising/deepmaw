@@ -175,7 +175,7 @@ export class Monster {
     const G = this.game, isMon = !!src && src !== this && src instanceof Monster;
     if (isMon) { // monster-vs-monster: closed before the showdown, softened and mass-capped after it
       if (!pvpOpen(G)) return 0;
-      if (kind === 'breath' && !this.akGuard) amount *= CMB.rayPvp;
+      if (kind === 'breath' && !this.akGuard) amount *= CMB.rayPvp; else if (this.braced) amount *= CMB.brace;
       amount *= PACE.dmgScale * Math.min(1, PACE.dmgCapRatio * this.mass / Math.max(1, src.mass));
     } else {
       if (this.envInv > 0 && kind !== 'shell') return 0;   // brief mercy window after a hit from the world
@@ -220,7 +220,7 @@ export class Monster {
     const G = this.game, R = this.R, a = Math.random() * TAU, x = this.x + Math.sin(a) * 0.45 * R, z = this.z + Math.cos(a) * 0.45 * R, y = this.y + (this.downed > 0 ? 0.5 : 0.9 + Math.random() * 0.7) * R, sz = Math.max(0.12 * R, Math.min(R * 0.45, 6));
     G.fx.smoke(x, y, z, sz, 1, 0x241a18); if (hurt > 0.65) G.fx.sparks(x, y, z, Math.min(2.5, R * 0.3), 3, 0xff4a20);
   }
-  stunFor(t) { if (this.intro > 0 || this.invuln > 0) return; this.hit = Math.max(this.hit, 0.6); const now = this.game.t; if (now < (this.stunGuard || 0)) return; t = Math.min(t, CMB.stunMax); this.stunGuard = now + t + CMB.stunGap; this.stun = Math.max(this.stun, t); this.breathOn = false; }
+  stunFor(t) { if (this.intro > 0 || this.invuln > 0 || this.braced && t < 1.5) return; this.hit = Math.max(this.hit, 0.6); const now = this.game.t; if (now < (this.stunGuard || 0)) return; t = Math.min(t, CMB.stunMax); this.stunGuard = now + t + CMB.stunGap; this.stun = Math.max(this.stun, t); this.breathOn = false; }
 
   // ------------------------------------------------------------------
   // main update
