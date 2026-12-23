@@ -213,6 +213,7 @@ export class SeaLife {
     }
     // a transparent stand-in so the jellyfish program is compiled with the rest (its batch only exists once a jelly spawns)
     { const k = KINDS.sl_moonjelly, m = new THREE.InstancedMesh(k.geo, this.matT, 1); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, _c.set(0xffffff)); this.grp.add(m); this.warmT = m; }
+    { const k = KINDS[SPECIES.anthias.kind], m = new THREE.InstancedMesh(k.geo, this.matO, 1); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.setColorAt(0, _c.set(0xffffff)); this.grp.add(m); this.warmO = m; }   /* and the fishes' (the scenery has a material of its own) */
     // the sea floor patch
     const N = (this.fN = LO ? 41 : 73), fg = new THREE.BufferGeometry(), nV = N * N, idx = [];
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const a = j * N + i; idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1); }
@@ -270,7 +271,7 @@ export class SeaLife {
   tick(dt) {
     const g = this.g; if (g.state !== 'play' && g.state !== 'attract') return;
     if (this.world !== g.world || this.ents !== g.ents) this.setWorld(g.world);
-    if (this.warmT.visible) this.warmT.visible = false;
+    if (this.warmT.visible) this.warmT.visible = this.warmO.visible = false;
     U.uT.value = g.t || 0;
     if (!this.on) { this.pts.visible = false; return; }
     const P = g.player, cam = g.camera; if (!P || !cam) return;

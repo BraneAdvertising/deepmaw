@@ -1,6 +1,6 @@
 // The sea seen from the beach (js/shore.js). Checks:
 //  - the surf: finite, no higher than its limits, no jumps along s or in time; on the GPU: the fan's height (read back from a float target) is the height js/swim.js seaH gives a floating body
-//    (up to the wind's small waves), and at the fan's rim it is the height of the coarse sheet that goes on there (no step at the seam);
+//    and at the fan's rim it is the height of the coarse sheet that goes on there (no step at the seam);
 //  - the wash: the water line on the sand moves all the time, stays inside sensible limits, never faster than a wave runs;
 //  - only a lapping at the quays, no fan far out at sea, under water or for a giant, none of it in the bigger sea worlds;
 //  - the lens stays above the crests; no shader program is linked in play (sizes R 0.1 to 60, splashes, spray); a restart leaves no geometry, texture or program behind.
@@ -44,7 +44,7 @@ const H = require('./h.js');
       c.position.set(dx * 2200, 3, dz * 2200); W.update(1 / 30, 50, c, { x: 0, y: 0, z: 0 }, R); o.far = sh.fan.visible; c.position.set(dx * (W.coastR(th) + 20), -1, dz * (W.coastR(th) + 20)); W.update(1 / 30, 50, c, { x: 0, y: 0, z: 0 }, R); o.under = sh.fan.visible; return o; });
     ck('the surf is finite and within its limits', b.nan === 0 && b.hi < 1.6 * b.H && b.hi > 0.3 * b.H, [b.nan, b.hi, b.H]); ck('no jumps along the shore normal (2 cm) or in time (10 ms)', b.js < 0.08 * b.H + 0.02 && b.jt < 0.12 * b.H, [b.js, b.jt]);
     ck('the water line on the sand moves within limits', b.lo > -8 && b.lo < -1 && b.up < 4 && b.mv > 0.6 && b.sp < 9, [b.lo, b.up, b.mv, b.sp]); ck('only a lapping at the quay', b.quay === undefined || b.quay <= 0.15, b.quay);
-    ck('drawn surface = height of a floating body', b.n > 3000 && b.med < 0.05 && b.p95 < 0.14, [b.n, b.med, b.p95, b.max]); ck('no step at the rim of the fan', b.rimN > 1000 && b.rim < 0.03, [b.rimN, b.rim]);
+    ck('drawn surface = height of a floating body', b.n > 3000 && b.med < 0.03 && b.p95 < 0.08, [b.n, b.med, b.p95, b.max]); ck('no step at the rim of the fan', b.rimN > 1000 && b.rim < 0.03, [b.rimN, b.rim]);
     ck('the lens stays above the crests', b.lens > 0.03, b.lens); ck('no fan far out or under water', !b.far && !b.under, [b.far, b.under]);
     const c = await pg.evaluate(async () => { const g = window.__dm, S = window.S, m = [], I = g.renderer.info; let made = 0, gone = 0; const old = g.world.shore; for (const o of [old.fan.geometry, old.tex, old.fan.material]) { made++; o.addEventListener('dispose', () => gone++); } for (let i = 0; i < 3; i++) { await S.build(0.3, 0, { seed: 1954 + (i & 1) }); g.player.massTarget = g.player.mass; await S.run(12, 4); m.push([I.memory.geometries, I.memory.textures, I.programs.length]); } return { m, made, gone }; });
     ck('a restart leaves nothing behind', c.gone >= c.made && Math.abs(c.m[2][0] - c.m[0][0]) <= 60 && Math.abs(c.m[2][1] - c.m[0][1]) <= 2 && c.m[2][2] <= c.m[0][2], c);

@@ -19,6 +19,8 @@ export const SHORE = { on: true, R0: 62, R1: 104, T: 5.6 };
 
 // ------------------------------------------------------------------------------------------------ the two tiles (made once per session, small)
 let TILES = null;
+/** height in the ripple tile at (u, v), as the graphics card filters it (texel centres) */
+function tileH(u, v) { const h = TILES && TILES.hh; if (!h) return 0; const N = 256, x = (u - Math.floor(u)) * N - 0.5, y = (v - Math.floor(v)) * N - 0.5, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = (i + N) % N, b = (i + 1) % N, c = ((j + N) % N) * N, d = ((j + 1) % N) * N; return (h[c + a] * (1 - f) + h[c + b] * f) * (1 - g) + (h[d + a] * (1 - f) + h[d + b] * f) * g; }
 export function* tilesGen(lite) {
   if (TILES) return TILES;
   const rng = new RNG(90210), half = THREE.DataUtils.toHalfFloat;
@@ -31,7 +33,7 @@ export function* tilesGen(lite) {
     yield;
   }
   for (let o = 0; o < N * N; o++) sum += sx[o] * sx[o] + sy[o] * sy[o];
-  const inv = 1 / Math.sqrt(sum / (N * N)), rd = new Uint16Array(N * N * 4); for (let o = 0; o < N * N; o++) { const x = sx[o] * inv, y = sy[o] * inv; rd[o * 4] = half(x); rd[o * 4 + 1] = half(y); rd[o * 4 + 2] = half(hh[o] * inv); rd[o * 4 + 3] = half(x * x + y * y); }
+  const inv = 1 / Math.sqrt(sum / (N * N)), rd = new Uint16Array(N * N * 4); for (let o = 0; o < N * N; o++) { const x = sx[o] * inv, y = sy[o] * inv; rd[o * 4] = half(x); rd[o * 4 + 1] = half(y); rd[o * 4 + 2] = half(hh[o] * inv); rd[o * 4 + 3] = half(x * x + y * y); hh[o] *= inv; }
   yield;
   /* FOAM: r: web of bubble rafts (0..1, every value equally often: cut at 1 - c it covers the share c); g: single bubbles; b: patches; a: threads drawn out along y */
   const M = lite ? 256 : 512, raw = [new Float32Array(M * M), new Float32Array(M * M), new Float32Array(M * M), new Float32Array(M * M)];
@@ -51,7 +53,7 @@ export function* tilesGen(lite) {
   const fd = new Uint8Array(M * M * 4), rank = (r, ch) => { let lo = 1e9, hi = -1e9; for (const v of r) { if (v < lo) lo = v; if (v > hi) hi = v; } const B = 4096, h = new Float64Array(B + 1), k = (B - 1) / (hi - lo || 1); for (const v of r) h[((v - lo) * k | 0) + 1]++; for (let i = 1; i <= B; i++) h[i] += h[i - 1]; for (let o = 0; o < r.length; o++) fd[o * 4 + ch] = Math.min(255, Math.round(255 * h[(r[o] - lo) * k | 0] / r.length)); };
   rank(raw[0], 0); yield; for (let o = 0; o < M * M; o++) fd[o * 4 + 1] = Math.round(255 * clamp(raw[1][o], 0, 1)); rank(raw[2], 2); yield; rank(raw[3], 3);
   const tex = (d, n, type) => { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = lite ? 2 : 6; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
-  TILES = { rip: tex(rd, N, THREE.HalfFloatType), foam: tex(fd, M, THREE.UnsignedByteType) }; return TILES;
+  TILES = { hh, rip: tex(rd, N, THREE.HalfFloatType), foam: tex(fd, M, THREE.UnsignedByteType) }; return TILES;
 }
 
 // ------------------------------------------------------------------------------------------------ the waves, GLSL
@@ -108,7 +110,7 @@ void main(){
     q = mat2(0.7, -0.71, 0.71, 0.7)*p/8.7 + vec2(-0.13, -0.045)*uTime; w += 8.7*0.06*textureLod(uRipT, q, log2(cell*29.4)).b*smoothstep(0.1, 1.2, -g);
     q = mat2(0.5, 0.866, -0.866, 0.5)*p/2.3 + vec2(-0.24, 0.07)*uTime; w += 2.3*0.055*textureLod(uRipT, q, log2(cell*111.)).b*smoothstep(0.03, 0.3, -g);
     if (S.br > 0.01) { vec2 bq = vec2(C.l*uSfB.z*1.9, C.s) + S.j*7.3; w += S.br*S.H*S.P*(0.55*(textureLod(uFoam, bq/5.3 + vec2(0., uTime*0.03), log2(cell*97.)).b - 0.5) + 0.35*(textureLod(uFoam, bq.yx/1.7 + vec2(uTime*0.05, 0.), log2(cell*301.)).b - 0.5)); }   /* white water is lumpy */
-    y += e*(S.eta + w*(1. + uSfB.w));
+    w *= 1. - smoothstep(200., 260., C.s); y += e*(S.eta + w*(1. + uSfB.w));
     float lean = 0.95*smoothstep(0.5, 1., S.k)*(1. - 0.55*S.br)*S.P*S.P*S.H; sh = -C.n*lean*e;
     float X = 1.3*uSfA.x + 1., film = 0.;
     if (C.s < 5. + 3.*X && C.w > 0.) { vec4 o = washAt(C.l, C.w); float t = C.s - o.x; film = t > 0. ? o.z*(1. - exp(-t/(0.35*o.z + 0.12*uSfA.x + 0.02))) : 0.; }
@@ -168,7 +170,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   vec3 Rf = reflect(-V, N); Rf.y = abs(Rf.y) + 0.6*vr/max(nv, 0.12); vec3 sky = skyAt(normalize(Rf), 2.*sg + 0.004);
   // ---- sun ----
   vec3 sunE = uSunCol*(uNight > 0.5 ? 0.9 : 3.); vec3 Hv = normalize(V + L); vec2 zs = -Hv.xz/max(Hv.y, 0.05) - sl; float s2 = vr*0.5 + 0.0011, pd = exp(-dot(zs, zs)/(2.*s2))/(6.2832*s2), vh = max(dot(V, Hv), 0.);
-  float spec = pd*(0.02 + 0.98*pow(1. - vh, 5.))/(4.*Hv.y*Hv.y*Hv.y*Hv.y*max(nv, 0.12)); vec3 sun = min(sunE*spec, uSunCol*5.);
+  float spec = pd*(0.02 + 0.98*pow(1. - vh, 5.))/(4.*Hv.y*Hv.y*Hv.y*Hv.y*max(nv, 0.12)); vec3 sun = min(sunE*spec, uSunCol*3.2);
   vec3 amb = mix(uSkyHor, uSkyTop, 0.45), lit = amb*0.62 + sunE*0.30*max(L.y, 0.12)*(0.65 + 0.35*clamp(dot(N, L)/max(L.y, 0.15), 0., 1.6));
   if (dry > 0.) {   // ---- wet sand: darker, a mirror while the film lasts, foam left at the high-water mark ----
     if (wetS < 0.01 && lineF < 0.01) discard;
@@ -276,8 +278,10 @@ export class Shore {
   front(l, w, t) { const u = this.warp(t + this.psi(l)) / SHORE.T, j = Math.floor(u); let o = 1e3; for (let i = 0; i < 2; i++) { const a = (u - j + i) * SHORE.T; if (a > 9) continue; const r = a < 2 ? 1 - (1 - a / 2) * (1 - a / 2) : 1 - 1.3 * Math.pow((a - 2) / 4.4, 1.6); o = Math.min(o, -this.reach(j - i, l, w) * Math.max(r, -0.45)); } return o; }
   /** the long swell there (the same as in the sea's shader) */
   sw(x, z, t) { const U = this.W.waterMat.uniforms, a = U.uVA.value || 1, x1 = x / a, z1 = z / a; return (Math.sin(x1 * 0.011 + t * 0.6) * 0.32 + Math.sin(z1 * 0.017 - t * 0.5 + x1 * 0.004) * 0.26 + Math.sin((x1 + z1) * 0.031 + t * 0.9) * 0.11) * (this.W.swA ?? U.uAmp.value); }
+  /** the wind's waves there, s metres off the shore: the three layers the fan's vertices carry (SHORE_VERT), from the same tile */
+  wind(x, z, s, t) { const d = s > 0 ? FA * s * s + FB * s : 0; if (d <= 0.03) return 0; return (29 * 0.055 * tileH((0.94 * x - 0.34 * z) / 29 - 0.075 * t, (0.34 * x + 0.94 * z) / 29 + 0.02 * t) * smoothstep(0.2, 4, d) + 8.7 * 0.06 * tileH((0.7 * x + 0.71 * z) / 8.7 - 0.13 * t, (0.7 * z - 0.71 * x) / 8.7 - 0.045 * t) * smoothstep(0.1, 1.2, d) + 2.3 * 0.055 * tileH((0.5 * x - 0.866 * z) / 2.3 - 0.24 * t, (0.866 * x + 0.5 * z) / 2.3 + 0.07 * t) * smoothstep(0.03, 0.3, d)) * (1 + this.U.uSfB.value.w) * (1 - smoothstep(200, 260, s)); }
   /** height of the surf at a point of the sea: what lifts a floating body there (js/swim.js seaH adds it to the swell) */
-  h(x, z, t) { if (!(this.w > 0)) return 0; const o = this.coast(x, z); if (o.s > 190 || o.w <= 0) return 0; return this.w * (smoothstep(-0.2, 0.8, o.s) * this.eta(Math.max(o.s, 0), o.l, o.w, t) - this.sw(x, z, t) * (1 - smoothstep(0, 40, o.s))); }
+  h(x, z, t) { if (!(this.w > 0)) return 0; const o = this.coast(x, z); if (o.s > 260) return 0; return this.w * (this.wind(x, z, o.s, t) + smoothstep(-0.2, 0.8, o.s) * this.eta(Math.max(o.s, 0), o.l, o.w, t) - this.sw(x, z, t) * (1 - smoothstep(0, 40, o.s))); }
   /** a breaking crest on the line from the island's centre at angle th: fills o { x, z, s, H, vx, vz } and says how hard it breaks (0: none). pick 0..1: which one, when there are several */
   crest(th, t, pick, o) {
     const n = NT - 1, k = (((th / TAU + 0.5) % 1 + 1) % 1 * n) | 0, T = this.tab, cr = T[k * 4], q = 1 / Math.hypot(1, T[k * 4 + 1] / cr), l = T[k * 4 + 2], w = T[k * 4 + 3]; if (w < 0.2) return 0; const ps = this.psi(l); let u0 = 0, s0 = 0.4, best = 0, seen = 0;
