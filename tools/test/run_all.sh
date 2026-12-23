@@ -38,6 +38,7 @@ run wet_fight node wet_fight.js
 run swim_anim node swim_anim.js
 run sealife node sealife.js
 run ocean   node ocean.js
+run shore   node shore.js
 run tris    node tris.js
 run waterfx node waterfx.js
 run units   node units.js

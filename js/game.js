@@ -298,7 +298,7 @@ export class Game {
       const nR = Math.max(1, (cfg.rivals || []).length); this.spawnAngles = []; for (let i = 0; i <= nR; i++) this.spawnAngles.push(a0 + (i * TAU) / (nR + 1));
       if (cfg.mode === 'duel') this.spawnAngles = [a0, a0 + Math.PI];
       this.city = new City(this.world, cfg.seed, { density: cfg.density, rich: this.quality !== 'medium' /* CITY LIFE: more people on the high levels (none on low: LO) */, spawnAngles: this.spawnAngles }); const C = this.city;
-      await this.runSliced(C.generateGen(), () => progress(0.2 + 0.2 * (C.prog || 0), 'Raising the city…'));
+      await this.runSliced(C.generateGen(), () => progress(0.2 + 0.2 * (C.prog || 0), 'Raising the city…')); if (this.world.shore) this.world.shore.quays(C.supers); /* SHORE: no surf at the quays */
       this._stage = 'furnish'; progress(0.4, 'Furnishing every room…'); await yieldUI();
       this.fx = new FX(this.scene, Q); this.nukes = new Nukes(this); /* DESTROY-B4 */ this.fx.setScale(this.H * this.pr, 62 + (this.fovBonus || 0));
       this.grp = new THREE.Group(); this.scene.add(this.grp);
