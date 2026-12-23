@@ -20,6 +20,7 @@ import { ulen, fmtDist, UNITS } from './units.js';   /* the Units setting: lengt
 
 const KEY = 'dm_story';
 const isSea = (k) => !!k && k.cat === 'life' && k.ai !== 'walker' && k.ai !== 'animal';
+const isBeach = (k) => isSea(k) && !k.sea && (k.ai === 'crab' || k.ai === 'static' || k.ai === 'bird');   /* chapter 2: what lives on the sand. With the fish counted as well its pins led out to sea and nobody ever saw the beach */
 const isPerson = (k) => !!k && (k.group === 'person' || k.ai === 'walker');
 const isCop = (k) => !!k && k.name === 'Police Officer';
 const isDog = (k) => !!k && k.ai === 'animal' && /dog/i.test(k.name || '');
@@ -39,19 +40,19 @@ function exitDir(g, how) {
 export const CHAPTERS = [
   { id: 'spawn', n: 1, act: 'ACT I · THE SHALLOWS', title: 'SPAWN', sub: 'Something new is in the water.', ready: true,
     cfg: { startR: 0.1, mood: 'day', military: false, entrance: { hero: 'rise', hold: 'story-prologue' } },   /* ENTRANCE: it really does come out of the sea, at the newsreel's last line */
-    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25, test: isSea }, { id: 'size', get text() { return 'Grow to ' + ulen(0.7, '70 cm'); }, R: 0.3 }],
+    goals: [{ id: 'sea', text: 'Eat sea creatures', n: 25, test: isSea }, { id: 'size', get text() { return 'Grow to ' + ulen(0.7, '70 cm'); }, R: 0.305 }],
     tip: 'Touch what is smaller than you to eat it. Crabs pinch, jellyfish sting, big fish bite.',
     done: 'The crabs will remember you.' },
   { id: 'beach', n: 2, act: 'ACT I · THE SHALLOWS', title: 'BEACH BULLY', sub: 'Up the sand, where the dogs are.', ready: true,
     cfg: { startR: 0.3, mood: 'sunset', military: false, entrance: 'wade' },   /* ENTRANCE: chapter 1 ended in the shallows: it wades in to the sand */
-    goals: [{ id: 'sea', text: 'Eat beach critters', n: 15, test: isSea }, { id: 'dog', text: 'Eat a dog (bonus)', n: 1, test: isDog, optional: true }, { id: 'size', text: 'Grow to the size of a person', R: 0.76 }],
+    goals: [{ id: 'sea', text: 'Eat beach critters', n: 15, test: isBeach }, { id: 'dog', text: 'Eat a dog (bonus)', n: 1, test: isDog, optional: true }, { id: 'size', text: 'Grow to the size of a person', R: 0.76 }],
     tip: 'Dogs bite and people kick while they are bigger than you. Grow, then turn the tables.',
     done: 'Somebody called the police about "a thing on the beach".', exit: 'inland' },   /* the closing shot walks up into the town, where chapter 3 begins */
   { id: 'wanted', n: 3, act: 'ACT II · HIDE', title: 'MOST WANTED', sub: 'The police are looking for you.', ready: true,
     cfg: { startR: 0.76, mood: 'night', military: false, police: true, startIn: 'city', entrance: 'stride',
       /* WEATHER (js/weather.js wxStory): the night begins with a drizzle and turns wet. Not darker than it has to be: officers, torches and the search area must stay easy to read */
       weather: 'rain', wx: [{ rain: 0.28, dark: 0.3, fog: 0.04, wind: 0.2 }, { at: 70, turn: 60, rain: 0.6, dark: 0.38, wind: 0.35 }] },   /* ENTRANCE: chapter 2 closed walking up into the town: it walks onto its street corner */
-    goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', get text() { return 'Grow to ' + ulen(3.7, '3.7 m'); }, R: 1.6 },
+    goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', get text() { return 'Grow to ' + ulen(3.7, '3.7 m'); }, R: 1.61 },
       { id: 'shake', text: 'Lose the police', last: true, mk: (st) => (st.police && othersMet(st, 'shake') ? [st.police.exitMark()] : []), fn: (st) => { const p = st.police, clear = !!p && p.heat <= 0; return { ok: clear, txt: p ? (clear ? 'clear' : 'wanted') : '' }; } }],   /* a state, not a deed: the chapter ends when the other goals are met while nobody is looking for you */
     alt: { id: 'big', get text() { return 'or outgrow them: ' + ulen(6.8, '6.8 m'); }, R: 2.96 },   /* the other way out: too big to arrest (cars, cruisers included, are food from 6.4 m) */
     tip: 'Out of their sight, slip out of the search area on the map and the heat clears. Or grow until they cannot stop you.',
@@ -60,7 +61,7 @@ export const CHAPTERS = [
     cfg: { startR: 1.6, mood: 'night', military: false, police: true, hospital: true, entrance: 'stand',
       weather: 'rain', wx: [{ rain: 0.5, dark: 0.36, fog: 0.05, wind: 0.35 }, { at: 60, turn: 40, rain: 0.8, dark: 0.45, wind: 0.6, storm: 0.8, every: 3, far: 1 }] },   /* WEATHER: the same night, later: a thunderstorm far off comes nearer while the wards empty. The wing keeps the rain out */   /* ENTRANCE: lurking across the street; the card shows the hospital first */
     goals: [{ id: 'staff', text: 'Eat hospital staff', mk: (st) => (st.hosp ? st.hosp.marks('staff') : []), fn: (st) => (st.hosp ? st.hosp.goal('staff') : { ok: false, txt: '' }) }, { id: 'pats', text: 'Eat patients', mk: (st) => (st.hosp ? st.hosp.marks('pats') : []), fn: (st) => (st.hosp ? st.hosp.goal('pats') : { ok: false, txt: '' }) },
-      { id: 'empty', text: 'Empty the hospital', mk: (st) => (st.hosp ? st.hosp.marks('empty') : []), fn: (st) => (st.hosp ? st.hosp.goal('empty') : { ok: false, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(7, '7 m'); }, R: 3 }, { id: 'medic', text: 'Eat a paramedic (bonus)', n: 1, test: (k) => !!k && k.name === 'Paramedic', optional: true }],
+      { id: 'empty', text: 'Empty the hospital', mk: (st) => (st.hosp ? st.hosp.marks('empty') : []), fn: (st) => (st.hosp ? st.hosp.goal('empty') : { ok: false, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(7, '7 m'); }, R: 3.05 }, { id: 'medic', text: 'Eat a paramedic (bonus)', n: 1, test: (k) => !!k && k.name === 'Paramedic', optional: true }],
     tip: 'Staff run for the exits or hide in the corners. Security calls the police. Leave nobody inside.',
     done: 'St. Mercy is closed. The mayor has called in soldiers for every bridge.', exit: 'sea' },   /* the closing shot heads for the shore, where chapter 5 begins */
   { id: 'cordon', n: 5, act: 'ACT III · THE MILITARY', title: 'CONTAINMENT', sub: 'They have drawn a line around the city.', ready: true,   /* STORY:military (js/military.js) */
@@ -83,7 +84,7 @@ export const CHAPTERS = [
     done: 'The sea had made it. The sea would hide it.' },
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: true,   /* STORY:water */
     cfg: { startR: 20, mood: 'day' /* the morning after, under the same dark storm */, military: false, deep: true, weather: 'storm', wx: [{ rain: 0.8, dark: 0.68, fog: 0.05, wind: 0.85, storm: 1, every: 2, sea: 2.4 }] /* WEATHER: the same storm at sea: a heavy swell, lightning over the hunter */, entrance: 'rise' /* ENTRANCE: chapter 6 ended with the retreat into the sea: it surfaces */, rivals: [{ pal: 'ferrox', diff: 'hard', size: 1.85, growth: 0.1 }] },
-    goals: [{ id: 'ambush', text: 'Ambush prey from below', mk: (st) => (st.deep ? st.deep.prey.filter((e) => e.alive && !e.abs).map((e) => ({ e, x: e.x, y: e.y, z: e.z, h: (e.k.size || 6) * (e.s || 1) })) : []), fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, mk: mkRivals, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(70, '70 m'); }, R: 30 }],
+    goals: [{ id: 'ambush', text: 'Ambush prey from below', mk: (st) => (st.deep ? st.deep.prey.filter((e) => e.alive && !e.abs).map((e) => ({ e, x: e.x, y: e.y, z: e.z, h: (e.k.size || 6) * (e.s || 1) })) : []), fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, mk: mkRivals, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(70, '70 m'); }, R: 30.5 }],
     alt: { id: 'big', text: 'or outgrow the machine', fn: (st) => { const h = st.deep && st.deep.h, P = st.g.player; if (!h || !P) return { ok: false, v: 0 }; return { ok: !h.alive || P.R >= h.R, v: h.alive ? P.R / h.R : 1 }; } },   /* the other way out: once you are its size it cannot hunt you (and it is never swallowed here: the chapter ends first) */
     tip: 'Swim out and dive (C, D-pad down, or DIVE). With your head under the surface nothing sees you. Bite from below to burst out and snatch boats and whales.',
     done: 'You are done hiding. The army is done building.' },
@@ -99,7 +100,7 @@ export const CHAPTERS = [
   { id: 'solar', n: 12, act: 'ACT VI · COSMIC', title: 'SOLAR FEAST', sub: 'The Sun is just big enough.', ready: true,   /* STORY:cosmic chapter logic in js/story_cosmic.js */
     cfg: { startTier: 4, cosmic: true, mood: 'night', military: false, get rivals() { return [{ pal: lastRival(), diff: 'normal' }]; } },
     goals: [{ id: 'planets', text: 'Eat planets', n: 3, test: (k) => !!k && PLANETS.includes(k.name) }, { id: 'size', text: 'Grow big enough for the Sun', R: SUN_R },
-      { id: 'sun', text: 'Swallow the Sun', mk: (st) => { const e = st.cosmic && st.cosmic.sun(); return e ? [{ e, x: e.x, y: e.y, z: e.z, h: e.size || 1, near: 0 }] : []; }, fn: (st) => (st.cosmic ? st.cosmic.goal('sun') : { ok: false, txt: '' }) }],
+      { id: 'sun', text: 'Swallow the Sun', mk: (st) => { const e = st.cosmic && st.cosmic.sun(); return e ? [{ e, x: e.x, y: e.y, z: e.z, h: e.size || 1, near: 0, dim: !!st.g.player && st.g.player.R < SUN_R /* pale until it can be eaten: it was the one bright pin on the screen, minutes before it was food */ }] : []; }, fn: (st) => (st.cosmic ? st.cosmic.goal('sun') : { ok: false, txt: '' }) }],
     tip: 'Planets are marbles now. Keep away from your rival while it is bigger, then grow big enough to swallow the Sun at the centre.',
     done: 'With a star burning inside you, you are big enough to take on the last kaiju.' },
   { id: 'horizon', n: 13, act: 'ACT VI · COSMIC', title: 'EVENT HORIZON', sub: 'Eat everything.', ready: true,   /* STORY:cosmic */
@@ -198,6 +199,23 @@ export class Story {
     let far = 0; for (const n of ns) far = Math.max(far, Math.hypot(n.x - cx, n.z - cz)); const a = Math.atan2(P.x - cx, P.z - cz), want = 0.5 * far;
     let best = null, bd = 1e18; for (const n of ns) { if (n.adj.length < 3) continue; const r = Math.hypot(n.x - cx, n.z - cz), da = Math.abs(Math.atan2(Math.sin(Math.atan2(n.x - cx, n.z - cz) - a), Math.cos(Math.atan2(n.x - cx, n.z - cz) - a))), sc = Math.abs(r - want) + da * want; if (sc < bd) { bd = sc; best = n; } }
     if (!best) return; const o = 14 / 2 + 1.6, x = best.x + o, z = best.z + o; P.x = x; P.z = z; try { P.y = g.ents.groundY(x, z); } catch (e) { /* keep */ } P.vx = P.vz = 0; P.yaw = Math.atan2(cx - x, cz - z); g.camYaw = P.yaw; P.intro = 0; P.invuln = 1.2; if (P.model && P.model.group) P.model.group.visible = true;   /* no rise-from-the-sea intro on a street corner */
+    if (this.ch.id === 'wanted') this.scraps(best);
+  }
+  /** chapter 3 begins at 1.7 m with people as its first goal, and people fit its mouth only from 2.3 m on: within 70 m there was one bin to grow on, and the hero walked hungry through dark streets.
+   *  Bins, hydrants, cones and strays along the pavements of the first blocks: about six times what it takes. The same places every time */
+  scraps(n0) {
+    const g = this.g, c = g.city, W = 7 + 1.5; let k = 7; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647), KIND = ['bin', 'dog', 'cone', 'bin', 'hydrant', 'dog', 'bin'];
+    let q = 0, n = 0; const seen = new Set([n0]), todo = [[n0, 0]];
+    while (todo.length && n < 34) {
+      const [a, dep] = todo.shift(); for (const b of a.adj) {
+        const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz); if (L < 1 || seen.has(b)) continue; if (dep < 1) { seen.add(b); todo.push([b, dep + 1]); }
+        for (let d = 13 + 4 * rnd(); d < L - 11 && n < 34; d += 9 + 7 * rnd()) {
+          const side = rnd() < 0.5 ? 1 : -1, x = a.x + dx / L * d - dz / L * W * side, z = a.z + dz / L * d + dx / L * W * side; let y = -1; try { y = g.ents.groundY(x, z); if (y < SEA + 0.3 || c.solidAt(x, y + 0.5, z)) continue; } catch (e) { continue; }
+          const id = KIND[q++ % KIND.length]; if (g.ents.add(id, x, y, z, id === 'dog' ? { yaw: rnd() * 6.283, s: 0.9, area: { x, z, hx: 5, hz: 5 } } : { yaw: rnd() * 6.283 })) n++;
+        }
+      }
+    }
+    return n;
   }
   ui() {
     if (typeof document === 'undefined') return;
@@ -213,7 +231,7 @@ export class Story {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
     const sts = ch.goals.map((gl) => (gl.when && !gl.when(this) ? null : this.goalState(gl))), hx = sts.map(() => false); let room = 4, more = 0, dn = 0, sm = '';   /* STORY:mobile the phone card lists four goals still to do at most (the required ones first), counts the others and leaves out the finished ones */
     for (const opt of [false, true]) ch.goals.forEach((gl, i) => { const s = sts[i]; if (!s || !!gl.optional !== opt) return; if (s.ok) { dn++; return; } if (room > 0) room--; else { hx[i] = true; more++; } });
-    let nxd = false, gN = 0, gD = 0; const rows = ch.goals.map((gl, gi) => { const s = sts[gi]; if (!s) return ''; /* a goal the story has not revealed yet */ if (!gl.optional) { gN++; if (s.ok) gD++; } const mc = !s.ok && this.marks ? this.marks.colOf(gi) : ''; const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : `${Math.min(s.c, gl.n)}/${gl.n}`; const nx = !s.ok && !gl.optional && !nxd; if (nx) nxd = true; /* STORY:mobile the next goal stays when the touch card folds */ const ic = `<i${mc ? ` style="color:${mc};-webkit-text-stroke:1px #23243a"` : ''}>${s.ok ? '✔' : mc ? '◆' : '○'}</i><span>${this.goalText(gl)}</span><b>${right}</b>`; if (nx) sm = ic; /* and is the phone card's one line */ return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}${nx ? ' nx' : ''}${hx[gi] ? ' hx' : ''}">${ic}</div>`; }).join('')
+    let nxd = false, gN = 0, gD = 0; const rows = ch.goals.map((gl, gi) => { const s = sts[gi]; if (!s) return ''; /* a goal the story has not revealed yet */ if (!gl.optional) { gN++; if (s.ok) gD++; } const mc = !s.ok && this.marks ? this.marks.colOf(gi) : ''; const right = gl.fn ? s.txt || '' : gl.R ? (P ? `${Math.round(Math.min(1, s.v) * 100)}%` : '') : !s.ok && this.marks && this.marks.big[gi] ? 'too big yet' : `${Math.min(s.c, gl.n)}/${gl.n}`;   /* nothing of the kind fits its mouth so far: say so instead of 0/10 */ const nx = !s.ok && !gl.optional && !nxd; if (nx) nxd = true; /* STORY:mobile the next goal stays when the touch card folds */ const ic = `<i${mc ? ` style="color:${mc};-webkit-text-stroke:1px #23243a"` : ''}>${s.ok ? '✔' : mc ? '◆' : '○'}</i><span>${this.goalText(gl)}</span><b>${right}</b>`; if (nx) sm = ic; /* and is the phone card's one line */ return `<div class="g${s.ok ? ' ok' : ''}${gl.optional ? ' opt' : ''}${nx ? ' nx' : ''}${hx[gi] ? ' hx' : ''}">${ic}</div>`; }).join('')
       + (ch.alt ? (() => { const s = this.goalState(ch.alt); return `<div class="g opt${s.ok ? ' ok' : ''}"><i>${s.ok ? '✔' : '◇'}</i><span>${ch.alt.text}</span><b>${P ? Math.round(Math.min(1, s.v || 0) * 100) + '%' : ''}</b></div>`; })() : '');
     const foot = more || dn ? `<div class="g mo"><i></i><span>${more ? `+${more} more` : ''}${more && dn ? ' · ' : ''}${dn ? `${dn} done` : ''}</span></div>` : '';   /* STORY:mobile */
     const html = `<div class="sm">${sm || `<i>✔</i><span>CHAPTER ${ch.n} · ${ch.title}</span>`}</div><div class="h">CHAPTER ${ch.n} · ${ch.title}</div><div class="gs">${rows}${foot}</div>${this.hosp ? this.hosp.hud() : '' /* STORY:hospital */}${this.police ? this.police.hud() : ''}${this.deep ? this.deep.hud() : '' /* STORY:water */}${this.fission ? this.fission.hud() : '' /* STORY:atomic */}${this.cosmic ? this.cosmic.hud() : '' /* STORY:cosmic */}${this.sys && this.sys.hud ? this.sys.hud() : '' /* STORY:military */}`; this.prog = { done: gD, n: gN };   /* the top panel counts objectives (HUD.update) */ if (html !== this.html) { this.html = html; this.el.innerHTML = html; this.edgeT = 0; }

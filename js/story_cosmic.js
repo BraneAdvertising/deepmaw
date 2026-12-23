@@ -296,7 +296,7 @@ export class Cosmic {
   hud() {
     const P = this.g.player, rv = this.rival; if (!P || !rv || !rv.alive || this.rivalEaten) return '';
     const big = rv.R >= 1.3 * P.R, small = P.R >= 1.3 * rv.R, d = Math.hypot(rv.x - P.x, rv.z - P.z) / Math.max(1, P.R);
-    return `<div class="g"><i>${big ? '!' : small ? '•' : '·'}</i><span style="color:${rv.pal ? rv.pal.ui : '#b5542a'}">${rv.name}${big ? ' is bigger: keep away' : small ? ' is smaller: eat it' : ' is your size'}</span><b>${d < 12 ? 'near' : ''}</b></div>`;
+    return `<div class="g"><i>${big ? '!' : small ? '•' : '·'}</i><span style="font-weight:800;color:${big ? '#b3261e' : small ? '#2f7a2f' : '#23243a'}">${rv.name}${big ? ' is bigger: keep away' : small ? ' is smaller: eat it' : ' is your size'}</span><b>${d < 12 ? 'near' : ''}</b></div>`;
   }
   onEat(e) {
     const k = e && e.k; if (!k) return;

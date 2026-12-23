@@ -122,8 +122,18 @@ export class Combo {
     const d = document.createElement('div'); d.id = 'frz'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<div class="fr-r"><b>\u00d71</b></div><div class="fr-s"><i>FRENZY</i><s><em></em></s><u></u></div>'; hud.appendChild(d);
     this.dom = d; this.bEl = d.querySelector('b'); this.iEl = d.querySelector('i'); this.eEl = d.querySelector('em'); this.uEl = d.querySelector('u'); return d;
   }
+  /** the story's checklist (js/story.js) stands on the same side of the screen: the frenzy goes under it, or beside it when there is no room below. Read when it appears and twice a second, never per frame */
+  place(d) {
+    const now = performance.now(); if (this.placeT && now - this.placeT < 500) return; this.placeT = now; let top = '', left = '';
+    const el = document.body.classList.contains('story-on') ? document.getElementById('story-obj') : null, r = el && el.style.display !== 'none' ? el.getBoundingClientRect() : null;
+    if (r && r.width > 10 && r.height > 10) { d.style.top = d.style.left = ''; const f = d.getBoundingClientRect(), h = Math.max(74, f.height), w = Math.max(210, f.width), H = window.innerHeight, W = window.innerWidth, low = document.getElementById('h-abil'), a = low && low.getBoundingClientRect(), touch = document.body.classList.contains('touch');
+      const floor = touch ? H * 0.56 /* the thumb stick is below */ : a && a.height > 10 && a.left < r.left + w ? a.top : H - 20;
+      if (f.top < r.bottom + 14 && f.top + h > r.top - 8 && f.left < r.right + 10) { if (r.bottom + 16 + h < floor) top = Math.round(r.bottom + 16) + 'px'; else if (r.right + 16 + w < W * 0.62) { left = Math.round(r.right + 18) + 'px'; top = Math.round(Math.min(Math.max(r.top, 8), floor - h)) + 'px'; } else top = Math.round(r.bottom + 10) + 'px'; } }
+    d.style.top = top; d.style.left = left;
+  }
   draw() {
     const d = this.ensure(); if (!d) return;
+    if (this.chain > 0 || this.brkT > 0) this.place(d);
     if (this.chain > 0) {
       const m = this.mult, lo = m > 1 ? FRENZY.steps[m - 2] : 0, hi = FRENZY.steps[m - 1], nx = hi ? clamp((this.chain - lo) / (hi - lo), 0, 1) : 1;
       const hold = this.frozen(), key = 'c' + m + '|' + this.steps + '|' + this.flip + '|' + hold; if (key !== this.shown) { this.shown = key; d.className = 'on s' + m + (this.steps ? (this.flip ? ' u1' : ' u2') : '') + (this.popBig ? ' big' : '') + (hold ? ' fade' : '') /* the ascension's titles own the screen: the held chain stays hidden until play resumes */; this.bEl.textContent = '\u00d7' + m; this.iEl.textContent = m === MAXM ? 'MAX FRENZY' : 'FRENZY'; }

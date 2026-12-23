@@ -52,7 +52,7 @@ import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multip
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
-import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
 import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGen, bounceOff } from './bounce.js';   /* BOUNCE, local light, weather, the eye */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
@@ -172,6 +172,7 @@ export class Game {
   // input
   // ------------------------------------------------------------------
   bindInput() {
+    this.lookK = this.lookK || 1; this.lookY = this.lookY || 1;   /* the look speed and direction settings (js/main.js): mouse and right stick */
     this.pad = new Pad(this);
     const gameKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyF', 'Space', 'ShiftLeft', 'ShiftRight', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyJ', 'KeyC']);
     window.addEventListener('keydown', (e) => {
@@ -192,8 +193,8 @@ export class Game {
     const away = () => { this.keys = {}; if (this.touch) this.touch.clear(); this.audio.loop('breath', false); if (this.state === 'play' && !this.paused) this.setPaused(true); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); window.addEventListener('pagehide', away);
     const cv = this.canvas;
-    document.addEventListener('pointerlockchange', () => { this.mouse.locked = document.pointerLockElement === cv; if (!this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
-    document.addEventListener('pointerlockerror', () => { this.lockFail = true; this.mouse.locked = false; });
+    document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was /* a capture that never came about is not a release: the click that asked for it opened the pause menu */ && !this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
+    document.addEventListener('pointerlockerror', () => { if (this._relock) { this._relock = false; return; } this.lockFail = true; this.mouse.locked = false; });
     cv.addEventListener('mousedown', (e) => {
       if (this.touchMode) return; // touch devices drive the game through js/touch.js pointer events
       if (this.state !== 'play' || (this.cine && this.cine.active) /* ---- CINE ---- */) return; this.mouse.down |= 1 << e.button; this.mouse.moved = 0; this.mouse.drag = false;
@@ -214,7 +215,9 @@ export class Game {
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('wheel', (e) => { if (this.state === 'play') { this.zoom = clamp(this.zoom * Math.exp(e.deltaY * 0.001), 0.55, 2.2); e.preventDefault(); } }, { passive: false });
   }
-  requestLock() { if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
+  /** after a cut-scene: the mouse back without a click. A refusal changes nothing (the next click asks again) */
+  relock() { if (this.touchMode || this.paused || document.pointerLockElement) return; this._relock = true; try { const p = this.canvas.requestPointerLock(); if (p && p.then) p.then(() => { this._relock = false; }, () => { this._relock = false; }); } catch (e) { this._relock = false; } }
+  requestLock() { this._relock = false; if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
   setPaused(p) {
     if (this.state !== 'play') return; if (p && this.cine && this.cine.active) return; /* ---- CINE ---- no pause menu over a cut-scene (Escape skips it) */ this.paused = p; this.hud.showPause(p); if (this.audio && this.audio.sfxLevel) this.audio.sfxLevel(p); if (p) { if (this.touch) this.touch.clear(); try { document.exitPointerLock(); } catch (e) {} this.audio.loop('breath', false); } else { this.lockFail = false; this.audio.resume(); }
   }
@@ -586,12 +589,12 @@ export class Game {
       const sy = Math.sin(this.camYaw), cy = Math.cos(this.camYaw); P.in.x = sy * fz - cy * fx; P.in.z = cy * fz + sy * fx; P.in.look = fx;   // camera right = (-cos yaw, 0, sin yaw): D / stick-right move to the screen's right (the old signs were mirrored)
       P.in.breath = !!(k.KeyF || (this.mouse.locked && (this.mouse.down & 2))); P.faceYaw = this.camYaw;   /* the beam, and the charged breath, aim where the camera looks */
       if (this.touchMode && this.touch && this.touch.breath) P.in.breath = true; // BREATH thumb button (hold)
-      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6, this.pitchLo ?? 0.05, 1.35); this.lastMouseT = this.t; } }
+      if (ps) { if (ps.breath) P.in.breath = true; if (ps.bite) P.in.bite = true; if (ps.rx || ps.ry) { this.camYaw -= ps.rx * Math.abs(ps.rx) * dt * 2.8 * this.lookK; this.camPitch = clamp(this.camPitch + ps.ry * Math.abs(ps.ry) * dt * 1.6 * this.lookK * this.lookY, this.pitchLo ?? 0.05, 1.35); this.lastMouseT = this.t; } }
       this.camYaw -= ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * dt * 1.9; this.camPitch = clamp(this.camPitch + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * dt * 1.2, this.pitchLo ?? 0.05, 1.35);
     }
     if (this.scale.cin && P) { P.in.x = P.in.z = 0; P.in.breath = false; P.in.bite = false; } // ---- SCALE ---- input is locked while ascending
     if (this.cine && this.cine.active) this.cine.input(P); // ---- CINE ---- input is locked during a cut-scene (the scene may steer the hero)
-    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028, this.pitchLo ?? 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
+    if (this.mouse.dx || this.mouse.dy) { this.camYaw -= this.mouse.dx * 0.0032 * this.lookK; this.camPitch = clamp(this.camPitch + this.mouse.dy * 0.0028 * this.lookK * this.lookY, this.pitchLo ?? 0.05, 1.35); this.mouse.dx = this.mouse.dy = 0; this.lastMouseT = this.t; }
     if (this.swim) this.swim.tick(dt);   /* SWIM: swimmers, dive input, the view under the surface */
     // monsters
     for (const m of mons) { if (m.leftBehind) { if (m.brain && !m.isRemote) islandTick(m, this, dt); else { m.in.x = m.in.z = 0; m.in.look = 0; } } else if (m.brain) m.brain.update(dt); m.update(dt); } this.breathClash(dt); if (this.cfg.mode === 'survival') survivalAI(this, dt);   // a rival left behind idles on its toy island (it would otherwise walk off into the new tier's sea)
@@ -612,7 +615,7 @@ export class Game {
     this.fx.update(dt, this.world, this.city, (x, z) => this.ents.groundY(x, z)); if (this.nukes) this.nukes.update(dt);
     (this.waterfx || (this.waterfx = new WaterFX(this))).update(dt); // ---- P1:water ----
     // feed flush
-    this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : k + 's') : k}`); } this.feedAgg.clear(); }
+    this.feedT -= dt; if (this.feedT <= 0) { this.feedT = 0.8; let n = 0; for (const [k, v] of this.feedAgg) { if (n++ < 4) this.hud.feed(`+${v} ${v > 1 && !/(s|fish)$/i.test(k) ? (/[^aeiou]y$/i.test(k) ? k.slice(0, -1) + 'ies' : /shelf$/i.test(k) ? k.slice(0, -1) + 'ves' : /(ch|sh|x)$/i.test(k) ? k + 'es' : /^rubble$/i.test(k) ? k : k + 's') : k}`); } this.feedAgg.clear(); }
     this.updateCamera(dt);
     // world visuals
     const R = f.R, fog = 1.98 / (700 * UNIT.u + 90 * R + seaSight(this.world, f.x, f.z)); this.world.setFog(fog); this.world.update(dt, this.t, this.camera, { x: f.x, y: f.y + f.R, z: f.z }, f.R); weatherTick(this, dt); /* WEATHER */ if (this.sealife) this.sealife.tick(dt);   /* SEALIFE */
@@ -672,6 +675,7 @@ export class Game {
       if (IK > 0) dd = indoorArm(this, d, dd, pe, tgt.y, IK);   /* ---- HOUSE ---- */
       desired.set(tgt.x - fx * cp * dd, tgt.y + sp * dd, tgt.z - fz * cp * dd); if (IK > 0) indoorShoulder(desired, look, fx, fz, IK);
       if (R < camR && IK < 0.5 && this.city.camSolidAt(desired.x, desired.y, desired.z)) { const st = 0.8 * sk + 0.3 * R; for (let k = 0; k < 24 && this.city.camSolidAt(desired.x, desired.y, desired.z); k++) desired.y += st; }
+      if (armM && this.monsters.length > 1) overRivals(this.monsters, f, desired);   /* not inside another monster (js/camarm.js) */
       const gy = Math.max(this.world.heightAt(desired.x, desired.z), this.uwCam ? -1e9 : this.city.groundY(desired.x, desired.z), this.uwCam ? -1e9 : SEA /* SWIM: a diving hero's camera goes under too (js/swim.js UnderView.freeCam keeps it over the sea floor) */) + 0.6 * sk + 0.04 * R; if (desired.y < gy) desired.y = gy;
       if (this.camSmooth > 0) { this.camSmooth = Math.max(0, this.camSmooth - dt); if (!this.camCur) this.camCur = cam.position.clone(); const kk = 1 - Math.exp(-3.5 * dt); this.camCur.lerp(desired, kk); desired.copy(this.camCur); }
       tgt.x = t0x; tgt.y = t0y; tgt.z = t0z;

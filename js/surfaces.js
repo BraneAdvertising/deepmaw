@@ -254,8 +254,11 @@ if ( dmCls > 0 ) {
 #ifdef DM_WX
       + 0.075 * uDmWx.y   /* rain: the hollows fill and run together */
 #endif
-      , w = max( 0.012, dmFwp * 0.02 );
-    dmPud = smoothstep( 0.0, w, v ); dmDamp = smoothstep( -0.085, 0.004, v + 0.05 * ( n3 - 0.5 ) ); 
+      , w = max( 0.012, dmFwp * 0.3 );   /* the edge of a puddle is never sharper than a pixel (v rises by up to 0.4 in a metre) */
+#ifdef DM_WX
+    w = max( w, 0.13 * uDmWx.y ); v += 0.03 * uDmWx.y;   /* on a soaked road a puddle has no rim: the film runs into it */
+#endif
+       dmPud = smoothstep( 0.0, w, v ); dmDamp = smoothstep( -0.085, 0.004, v + 0.05 * ( n3 - 0.5 ) ); 
 #ifdef DM_WX
     dmDamp = max( dmDamp, uDmWx.y * ( 0.86 + 0.14 * n2 ) );
 #endif
@@ -275,7 +278,8 @@ normal = normalize( mix( normal, normalize( vDmUp ), 0.72 * uDmWx.y * dmDamp ) )
 #endif
 if ( dmPud > 0.0 ) { float k = 1.0 - smoothstep( 0.03, 0.2, dmFwp ); vec2 q = vDmLP.xz * 3.1; vec2 e = k > 0.0 ? ( vec2( dmSN( q ), dmSN( q + 27.0 ) ) - 0.5 ) * 0.022 * k : vec2( 0.0 ); vec3 up = normalize( vDmUp ), ex = normalize( vDmEx );
 #ifdef DM_WX
-  { float kr = uDmWx.x * uDmDet * ( 1.0 - smoothstep( 0.018, 0.06, dmFwp ) ); if ( kr > 0.0 ) e += 0.16 * kr * dmDrops( vDmLP.xz, uDmWnd.x, 0.25 + 0.7 * uDmWx.x ); e += ( vec2( dmSN( vDmLP.xz * 7.0 + uDmWnd.x * 2.0 ), dmSN( vDmLP.xz * 7.0 - uDmWnd.x * 2.0 + 40.0 ) ) - 0.5 ) * 0.05 * uDmWx.x; }
+  { float kr = uDmWx.x * uDmDet * ( 1.0 - smoothstep( 0.018, 0.06, dmFwp ) ); if ( kr > 0.0 ) e += 0.16 * kr * dmDrops( vDmLP.xz, uDmWnd.x, 0.25 + 0.7 * uDmWx.x ); e += ( vec2( dmSN( vDmLP.xz * 7.0 + uDmWnd.x * 2.0 ), dmSN( vDmLP.xz * 7.0 - uDmWnd.x * 2.0 + 40.0 ) ) - 0.5 ) * 0.05 * uDmWx.x * ( 1.0 - smoothstep( 0.02, 0.1, dmFwp ) ); }
+  e *= mix( 1.0, clamp( 3.5 * dot( normalize( vViewPosition ), normalize( vDmUp ) ), 0.12, 1.0 ), uDmWx.y );   /* seen flat, the ripples hide each other: the mirror stays whole */
 #endif
   normal = normalize( mix( normal, up + ex * e.x + cross( ex, up ) * e.y, dmPud ) ); }
 #include <clearcoat_normal_fragment_begin>`;
@@ -294,9 +298,14 @@ if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
   #endif
   float nk = dmPud, fk = 0.0;
 #ifdef DM_WX
-  fk = uDmWx.y * dmDamp; nk = max( nk, 0.3 * fk );   /* a film of water over the grain of the road: a broken mirror */
+  fk = uDmWx.y * dmDamp;
+  /* a film of water has a skin of its own, smooth and slightly wavy. The grain of the road under it must not bend the mirrored ray pixel by pixel (at a flat angle that cut every reflection into blocks); what the grain does is blur, along the line of sight most of all: the streaks below */
+  vec2 fe = ( vec2( dmSN( vDmLP.xz * 0.8 + 3.0 ), dmSN( vDmLP.xz * 0.8 + 61.0 ) ) - 0.5 ) * 0.03; { float k = 1.0 - smoothstep( 0.04, 0.2, dmFwp ); if ( k > 0.0 ) fe += ( vec2( dmSN( vDmLP.xz * 3.7 ), dmSN( vDmLP.xz * 3.7 + 27.0 ) ) - 0.5 ) * 0.022 * k; } fe *= clamp( 3.0 * cv, 0.08, 1.0 );
+  vec3 nn = normalize( mix( gU, normal, nk ) ); nn = normalize( mix( nn, normalize( gU + gX * fe.x + gZ * fe.y ), fk * ( 1.0 - dmPud ) ) );
+#else
+  vec3 nn = normalize( mix( gU, normal, nk ) );
 #endif
-  vec3 rv = reflect( - gV, normalize( mix( gU, normal, nk ) ) ), rl = vec3( dot( rv, gX ), max( dot( rv, gU ), 0.01 ), dot( rv, gZ ) ), refl;
+  vec3 rv = reflect( - gV, nn ), rl = vec3( dot( rv, gX ), max( dot( rv, gU ), 0.01 ), dot( rv, gZ ) ), refl;
   #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
   refl = textureCubeUV( envMap, envMapRotation * inverseTransformDirection( rv, viewMatrix ), 0.4 * fk * ( 1.0 - dmPud ) ).rgb;
   #else
@@ -310,16 +319,20 @@ if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
   { /* the houses along this street: walls 13 m from its middle, gaps at the side streets */
     vec2 r = rl.xz, sg = sign( r + 1e-5 ), q = dmQ, ar = max( abs( r ), vec2( 1e-3 ) ), tt = ( 13.0 - q * sg ) / ar; float dist = length( vViewPosition ) / mpu, px = length( fwidth( vViewPosition ) ) / length( vViewPosition ) * 0.7;
     vec2 cr = abs( mod( vDmLP.zx + r.yx * tt + 40.0, 80.0 ) - 40.0 ); bool ox = abs( q.x ) < 13.0 && cr.x < 27.5, oz = abs( q.y ) < 13.0 && cr.y < 27.5; if ( ox && oz ) { ox = tt.x < tt.y; oz = ! ox; }
-    if ( ox || oz ) { float t = ox ? tt.x : tt.y, s = ox ? vDmLP.z + r.y * t : vDmLP.x + r.x * t, y = rl.y * t, face = max( ox ? - sg.x * sl.x : - sg.y * sl.z, 0.0 ); vec4 h = dmRow( s, y, px * ( dist + t ) + ( 0.25 + 0.045 * t ) * fk * ( 1.0 - dmPud ), floor( ( ox ? vDmLP.x : vDmLP.z ) / 80.0 ) * 2.0 + ( ox ? sg.x * 0.5 : sg.y * 0.5 + 40.0 ), 62.0, amb * 1.3, sun * face, glow ); refl = mix( refl, h.rgb, h.a ); } }
+    if ( ox || oz ) { float t = ox ? tt.x : tt.y, s = ox ? vDmLP.z + r.y * t : vDmLP.x + r.x * t, y = rl.y * t, face = max( ox ? - sg.x * sl.x : - sg.y * sl.z, 0.0 ); float bl = fk * ( 1.0 - 0.8 * dmPud ), so = ( 0.35 + 0.035 * t ) * bl; vec4 h = dmRow( s - so, y, px * ( dist + t ) + ( 0.25 + 0.045 * t ) * bl, floor( ( ox ? vDmLP.x : vDmLP.z ) / 80.0 ) * 2.0 + ( ox ? sg.x * 0.5 : sg.y * 0.5 + 40.0 ), 62.0, amb * 1.3, sun * face, glow );
+#ifdef DM_WX
+      if ( bl > 0.02 ) { vec4 h2 = dmRow( s + so, y * 1.06, px * ( dist + t ) + ( 0.25 + 0.045 * t ) * bl, floor( ( ox ? vDmLP.x : vDmLP.z ) / 80.0 ) * 2.0 + ( ox ? sg.x * 0.5 : sg.y * 0.5 + 40.0 ), 62.0, amb * 1.3, sun * face, glow ), h3 = dmRow( s + 0.2 * so, y * 0.94, px * ( dist + t ) + ( 0.25 + 0.045 * t ) * bl, floor( ( ox ? vDmLP.x : vDmLP.z ) / 80.0 ) * 2.0 + ( ox ? sg.x * 0.5 : sg.y * 0.5 + 40.0 ), 62.0, amb * 1.3, sun * face, glow ); h = vec4( h.rgb * h.a + h2.rgb * h2.a + h3.rgb * h3.a, h.a + h2.a + h3.a ); h.rgb /= max( h.a, 1e-3 ); h.a /= 3.0; }   /* the edges of the mirrored houses are blurred too */
+#endif
+      refl = mix( refl, h.rgb, h.a ); } }
   float F = 0.05 + 0.95 * pow( 1.0 - cv, 3.6 );
   vec3 lampR = vec3( 0.0 );
   #ifdef DM_NL
   { vec2 lp = ( vDmLP.xz + rl.xz * ( 6.6 / rl.y ) - uDmNLr.xy ) * uDmNLr.zw; vec3 L = texture2D( uDmNLm, lp ).rgb; L *= L; L *= L; lampR = min( L * L * 9.0, vec3( 3.0 ) ) * vec3( 1.0, 0.84, 0.6 ); }   /* the head of a street lamp stands where its pool is brightest: look the light map up where the mirrored ray passes that height */
   #endif
 #ifdef DM_WX
-  F += 0.07 * fk; outgoingLight -= totalEmissiveRadiance * 0.55 * fk;   /* wet asphalt gives a lamp's light back as a mirror, not as a grey glow: long broken streaks toward the viewer */
+  F += 0.07 * fk; outgoingLight -= totalEmissiveRadiance * 0.74 * fk;   /* wet asphalt gives a lamp's light back as a mirror, not as a grey glow: long broken streaks toward the viewer */
   #ifdef DM_NL
-  if ( fk > 0.0 ) { vec3 sL = vec3( 0.0 ); for ( int j = 0; j < 4; j ++ ) { float hk = j == 0 ? 3.6 : j == 1 ? 5.4 : j == 2 ? 8.6 : 13.0; vec3 L = texture2D( uDmNLm, ( vDmLP.xz + rl.xz * ( hk / rl.y ) - uDmNLr.xy ) * uDmNLr.zw ).rgb; L *= L; L *= L; sL += L * L * ( j == 1 || j == 2 ? 0.34 : 0.16 ); } lampR = mix( lampR, min( sL * 11.0, vec3( 3.5 ) ) * vec3( 1.0, 0.82, 0.55 ), fk * ( 1.0 - 0.7 * dmPud ) ); }
+  if ( fk > 0.0 ) { vec3 sL = vec3( 0.0 ); float hk = 2.7; for ( int j = 0; j < 7; j ++ ) { vec3 L = texture2D( uDmNLm, ( vDmLP.xz + rl.xz * ( hk / rl.y ) - uDmNLr.xy ) * uDmNLr.zw ).rgb; L *= L; L *= L; float d = float( j ) - 3.0; sL += L * L * exp( - 0.16 * d * d ); hk *= 1.34; } lampR = mix( lampR, min( sL * 2.7, vec3( 3.0 ) ) * vec3( 1.0, 0.82, 0.55 ), fk * ( 1.0 - 0.7 * dmPud ) ); }   /* a lamp mirrored in rough wet stone: smeared over a range of heights = one long soft streak toward the viewer */
   #endif
   #endif
   outgoingLight = mix( outgoingLight, outgoingLight * 0.45 + ( refl + lampR ) * F + reflectedLight.directSpecular, dmPud * uDmDet );

@@ -145,7 +145,7 @@ export class Leviathans {
     return this.floor(m.x, m.z) > 0.75 * this.needs(S, b.L / this.u);
   }
   mayAttack(b, m) {
-    const g = this.g; if (this.busy() || !(g.t > START_T || this.force) || m.downed > 0 || (m._lvRest || 0) > g.t || m.invuln > 0) return false; if (m === g.player && this.swimT < FIRST_T && !this.force) return false;
+    const g = this.g; if (!m /* its prey has just died or gone: the whole game step threw here, frame after frame */ || this.busy() || !(g.t > START_T || this.force) || m.downed > 0 || (m._lvRest || 0) > g.t || m.invuln > 0) return false; if (m === g.player && this.swimT < FIRST_T && !this.force) return false;
     let n = 0; for (const o of this.list) if (o !== b && (o.st === 'stalk' || o.st === 'tell' || o.st === 'rush' || o.st === 'grab')) n++; return n < (m.R / this.u < 1.3 || LO ? 1 : 2);
   }
   // ---------------------------------------------------------------- per frame
