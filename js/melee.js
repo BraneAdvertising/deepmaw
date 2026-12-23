@@ -19,9 +19,9 @@ export const MEL = {
   bite: 0.045, power: 1.8, quick: 0.55, capMass: 2.2,   // mass a full chomp aims at: bite x power x (attacker mass, at most capMass x the victim's); a quick bite (no tether) takes this share
   clash: 0.3,            // both sides' damage when the jaws meet
   tie: 0.055,            // seconds between two arrivals that still count as together
-  hold: [0.5, 2.3],      // seconds of the hold, smallest to largest body: a hatchling snaps, a titan tears
+  hold: [0.4, 2.3],      // seconds of the hold, smallest to largest body: a hatchling snaps, a titan tears
   wind: [0, 0.42],       // seconds the head draws back, jaws opening, before it lunges (the warning; time to get away)
-  rec: [0.26, 0.95],     // recoil and chewing (no tether)
+  rec: [0.24, 0.95],     // recoil and chewing (no tether)
   heavy: 0.55,           // a titan's chomp is this much stronger: it bites less often
   tear: 0.7,             // share of the hold at which the piece comes off
   guard: 1.0,            // seconds after a chomp before the same victim can be tethered again (quick bites still land)

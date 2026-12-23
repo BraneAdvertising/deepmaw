@@ -39,7 +39,8 @@ export const KINDS = {
 KINDS.quad = Object.fromEntries(Object.entries(KINDS.biped).map(([k, p]) => [k, k.startsWith('arm') ? { ...p, move: 0.74, turn: 0.85, tough: 1.15 } : k.startsWith('leg') ? { ...p, move: 0.68 } : p]));
 const KIND_OF = { deepmaw: 'biped', ferrox: 'biped', gormaul: 'quad', skritch: 'quad' };
 export const BODY = {
-  hit: 0.4,             // what a full chomp of an attacker of equal size takes from a part (1 = gone for tough 1): three chomps on the same arm
+  hit: 0.45,            // what a full chomp of an attacker of equal size takes from a part (1 = gone for tough 1): three chomps on the same arm
+  limb: 0.55,           // how much sooner jaws go for a limb than for the trunk (js/melee_rig.js pickSite score)
   quick: 0.5, fin: 1.6, // share of a quick bite; a bite into somebody on the ground
   heal: 0.03,           // strength a part that is still on gets back per second out of danger
   calm: 5,              // seconds without being hurt that count as out of danger; in danger things grow at ...
@@ -81,7 +82,7 @@ export function mayBehead(a, v) { const q = a.R / v.R, G = v.game; if (v.human |
 /** js/melee_rig.js pickSite: added to the score of skin point i (lower = bitten sooner): nothing to bite where the limb is gone; a wounded limb draws the next bite; the neck of a beaten one draws the last */
 export function siteBias(v, c, i, a, head) {
   const T = siteLimbs(c), k = T.k[i], b = v.body; if (k < 0) { if (b) { const S = sitesOf(c), x = S.P[i * 3], y = S.P[i * 3 + 1], z = S.P[i * 3 + 2]; for (const w of b.W) if (w.r > 0.2 && (x - w.x) ** 2 + (y - w.y) ** 2 + (z - w.z) ** 2 < 0.4 * w.r * w.r) return 0.35; } return 0; }
-  if (k === 0) return head ? -2.4 : b && b.L[0].len < 1 ? 50 : 0; const p = b && b.L[k]; if (!p) return 0; if (p.len < 1) return T.s[i] > p.len - 0.06 ? 50 : 0.8; return -0.9 * (1 - p.hp);
+  if (k === 0) return head ? -2.4 : b && b.L[0].len < 1 ? 50 : 0; const p = b && b.L[k], lb = T.s[i] < 0.75 ? -BODY.limb : 0; if (!p) return lb; if (p.len < 1) return T.s[i] > p.len - 0.06 ? 50 : 0.8; return lb - 0.9 * (1 - p.hp);
 }
 
 // ------------------------------------------------------------------------------------------------ losing
