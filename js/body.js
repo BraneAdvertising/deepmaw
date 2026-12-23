@@ -90,8 +90,8 @@ const _res = { part: null, off: false, piece: false };
 export function biteBody(G, a, v, site, rad, share, o) {
   _res.part = null; _res.off = _res.piece = false; const b = rec(v); if (!b) return _res; const c = kzOf(v), q = a.R / v.R, pow = Math.pow(clamp(q, 0.12, 2.6), 1.3) * share * (o.quick ? BODY.quick : 1) * (o.fin ? BODY.fin : 1) * gripK(a); b.hits += pow; let k = -1, s = 0.4, w = null;
   if (c && site >= 0) {
-    const T = siteLimbs(c), S = sitesOf(c), L = limbs(c); k = T.k[site]; s = T.s[site]; const lim = k >= 0 && L[k] ? 0.82 * limbR(L[k], s, -1) : k === 0 ? 0.3 : 0.44, i3 = site * 3; let x = S.P[i3], y = S.P[i3 + 1], z = S.P[i3 + 2]; if (o.jit) { x += (Math.random() - 0.5) * 1.6 * rad; y += (Math.random() - 0.5) * 1.6 * rad; z += (Math.random() - 0.5) * 1.6 * rad; }
-    w = wound(v, b, c, site, x, y, z, S.N[i3], S.N[i3 + 1], S.N[i3 + 2], Math.min(lim, rad), k >= 0 ? 0.9 : 0.72, 'bite', k >= 0 ? lim * 1.1 : 0.5);
+    const T = siteLimbs(c), S = sitesOf(c), L = limbs(c); k = T.k[site]; s = T.s[site]; const lim = k >= 0 && L[k] ? 0.82 * limbR(L[k], s, -1) : k === 0 ? 0.3 : v.palKey === 'ferrox' ? 0.28 : 0.44, i3 = site * 3; let x = S.P[i3], y = S.P[i3 + 1], z = S.P[i3 + 2]; if (o.jit) { x += (Math.random() - 0.5) * 1.6 * rad; y += (Math.random() - 0.5) * 1.6 * rad; z += (Math.random() - 0.5) * 1.6 * rad; }
+    w = wound(v, b, c, site, x, y, z, S.N[i3], S.N[i3 + 1], S.N[i3 + 2], Math.min(lim, rad), k >= 0 ? 0.9 : 0.72, 'bite', k >= 0 ? lim * 1.1 : v.palKey === 'ferrox' ? 0.3 : 0.5);
   } else k = guess(v, a);
   if (k >= b.L.length) k = -1; if (k < 0) { if (w && o.last && q > 0.28) _res.piece = piece(G, a, v, c, -1, 0, w, q); touch(b); return _res; }
   const p = b.L[k]; _res.part = p.id; if (p.len < 1) { touch(b); return _res; }
@@ -165,7 +165,7 @@ export function burnBody(m, src, hit, dir, rad, dt, power) {
   /* the skin point next to the hit, on the side the ray comes from */
   const S = sitesOf(c), T = siteLimbs(c); let bi = -1, bd = 1e18; _q.set(hit.x, hit.y, hit.z); for (let i = 0; i < S.n; i++) { if (T.k[i] >= 0 && b.L[T.k[i]] && b.L[T.k[i]].len < 1 && T.s[i] > b.L[T.k[i]].len - 0.03) continue; sitePos(c, i, _p, _n); const d = _p.distanceToSquared(_q), f = _n.x * dir.x + _n.y * dir.y + _n.z * dir.z; const x = d + (f > 0 ? (0.5 + f) * m.R * m.R : 0); if (x < bd) { bd = x; bi = i; } } if (bi < 0) return;
   const i3 = bi * 3; toBind(c, bi, _q); let x = S.P[i3], y = S.P[i3 + 1], z = S.P[i3 + 2]; const nx = S.N[i3], ny = S.N[i3 + 1], nz = S.N[i3 + 2]; { let dx = _q.x - x, dy = _q.y - y, dz = _q.z - z; const h = dx * nx + dy * ny + dz * nz; dx -= nx * h; dy -= ny * h; dz -= nz * h; const l = Math.hypot(dx, dy, dz), k = l > 0.14 ? 0.14 / l : 1; x += dx * k; y += dy * k; z += dz * k; }
-  const k = T.k[bi], s = T.s[bi], L = limbs(c), lim = k > 0 && L[k] ? 0.8 * limbR(L[k], s, -1) : k === 0 ? 0.24 : 0.46; b.hits += 0.25 * pw * dt; let w = null, wd = 1e9; for (const e of b.W) { const d = Math.hypot(e.x - x, e.y - y, e.z - z); if (d < Math.max(0.9 * e.r, rr + 0.05) && d < wd) { wd = d; w = e; } }
+  const k = T.k[bi], s = T.s[bi], L = limbs(c), lim = k > 0 && L[k] ? 0.8 * limbR(L[k], s, -1) : k === 0 ? 0.24 : m.palKey === 'ferrox' ? 0.3 : 0.46; b.hits += 0.25 * pw * dt; let w = null, wd = 1e9; for (const e of b.W) { const d = Math.hypot(e.x - x, e.y - y, e.z - z); if (d < Math.max(0.9 * e.r, rr + 0.05) && d < wd) { wd = d; w = e; } }
   if (!w) { w = wound(m, b, c, bi, x, y, z, nx, ny, nz, 0.03 + 0.25 * rr, 0.45, 'burn', lim); w.e = 0; }
   else { const t = Math.min(0.5, 1.4 * dt); w.x += (x - w.x) * t; w.y += (y - w.y) * t; w.z += (z - w.z) * t; }
   w.e += pw * dt; w.t = G.t; w.heat = Math.min(1, w.heat + 3.2 * dt * Math.min(1.5, power)); w.char = Math.min(1, w.char + 1.6 * dt); const to = Math.min(lim, 0.25 * rr + 0.17 * Math.pow(w.e, 0.55)); if (to > w.r) { w.r = w.r1 = to; if (w.r > 1.25 * w.r0) woundAt(c, w, nearSite(c, w.x, w.y, w.z)); } w.dk = Math.min(1.1, Math.max(w.dk, 0.4 + 0.2 * w.e)); b.acc = 9;
@@ -189,7 +189,7 @@ function grow(G, m, b, dt) {
 export function bodyTick(G, dt) {
   const cin = !!((G.cine && G.cine.active) || (G.scale && G.scale.cin));
   for (const m of G.monsters) {
-    const b = m.body; if (!b) continue; if (!m.alive && !m.swallowed) continue; if ((cin && !b.cine) || m.intro > 0) { if (b.n || b.W.length) resetBody(m); } b.cine = cin; if (m.body !== b) continue;
+    const b = m.body; if (!b) { const c = kzOf(m); if (c && c.BD && c.BD.on) drawBody(c, null, G); /* a creature used again after a restart */ continue; } if (!m.alive && !m.swallowed) continue; if ((cin && !b.cine) || m.intro > 0) { if (b.n || b.W.length) resetBody(m); } b.cine = cin; if (m.body !== b) continue;
     const c = kzOf(m); if (c && b.form !== c.form) { if (b.form) reseat(b, c); b.form = c.form; touch(b); }
     if (m.alive) grow(G, m, b, dt); if (c) drawBody(c, b, G);
     if (headless(m)) { m.in.x = m.in.z = 0; m.in.bite = m.in.breath = false; m.breathOn = false; m.wind = null; if (b.yaw === null) b.yaw = m.yaw; if (!m.isRemote && !m.melV) { m.yaw = b.yaw; m.applyTransform(); } else b.yaw = m.yaw; if (GORE.on && b.L[0].len <= b.L[0].cut + 0.001 && (b.hf = (b.hf || 0) - dt) <= 0 && c && limbPoint(c, 0, b.L[0].len, _p, _d)) { b.hf = 0.5 + 0.12 * (G.t - b.L[0].t0); if (m.palKey === 'ferrox') G.fx.sparks(_p.x, _p.y, _p.z, Math.min(3, 0.3 * m.R), 8, 0xffc060); else if (G.fx.ichor) G.fx.ichor(_p.x, _p.y, _p.z, 0.8 * m.R, m.pal.glowHex, _d.x, _d.z, 5); } }

@@ -44,15 +44,15 @@ function wound(b, p, r, heat) { const R = rec(b), l = Math.hypot(p.x, p.y) || 1,
 function partAt(b, p) { const R = rec(b), C = cutOf(b); if (KIND[b.k] === 'squid') return p.z > -0.02 || Math.random() < 0.35 ? R.L[Math.floor((((Math.atan2(p.y, p.x) + TAU) % TAU) / TAU) * 5) % 5] : null; if (p.z < C.z + 0.13) return R.L[0]; if (C.x < 1 && p.z > -0.06 && p.z < 0.28 && Math.abs(p.x) > 0.55 * C.x && p.y < 0.05) return R.L[p.x > 0 ? 1 : 2]; return null; }
 /** a blow of strength a (1 = its whole health) landed at the world point: a piece comes out. lev: the Leviathans, m: who did it */
 export function seaHit(lev, b, m, kind, a, x, y, z) {
-  if (x === undefined || !m) return; const beam = kind === 'beam', p = local(b, x, y, z, _p); if (!beam && kind !== 'bite' && kind !== 'lunge') return; const rad = beam ? 0.02 : clamp(0.5 * m.R / b.L, 0.016, 0.075); if (!beam) wound(b, p, rad, 0);
-  const k = partAt(b, p); if (!k || k.u < 1) return; k.hp -= (beam ? 1.4 : 2.1) * a / k.d.tough; k.t = 0; if (k.hp > 0) return; loss(lev, b, k, m, beam, x, y, z);
+  if (x === undefined || !m) return; if (kind === 'beam') { seaBurn(lev, b, m, { x, y, z }, 1, clamp(lev.g.t - (b._bt ?? -9), 0.016, 0.05), 1); return; } if (kind !== 'bite' && kind !== 'lunge') return; const p = local(b, x, y, z, _p), rad = clamp(0.5 * m.R / b.L, 0.016, 0.075); wound(b, p, rad, 0);
+  const k = partAt(b, p); if (!k || k.u < 1) return; k.hp -= 2.1 * a / k.d.tough; k.t = 0; if (k.hp > 0) return; loss(lev, b, k, m, false, x, y, z);
 }
 function loss(lev, b, k, m, burnt, x, y, z) {
   const g = lev.g, R = rec(b); k.u = 0; k.hp = 0; k.wait = k.d.wait; k.burnt = burnt; R.n = R.L.filter((q) => q.u < 1).length; for (let i = 0; i < 3; i++) lev.blood(b, 0.08, x, y, z); g.sfx('tear', b.x, b.z, 1, Math.max(1, b.L / 8)); g.sfx('groan', b.x, b.z, 1, Math.max(4, b.L / lev.u)); lev.pieceOff(b, k, burnt ? null : m);
   if (m === g.player) lev.say(k.id === 'tail' ? 'TAIL TORN OFF' : k.id.startsWith('arm') ? 'TENTACLE TORN OFF' : 'FLIPPER TORN OFF', k.id === 'tail' ? `${b.S.name} can hardly swim` : '', 'tier');
 }
 /** a beam stands on it for dt seconds */
-export function seaBurn(lev, b, src, hit, rad, dt, power) { const p = local(b, hit.x, hit.y, hit.z, _p), q = clamp(9 * src.R / b.L, 0.2, 3), w = wound(b, p, 0.012, 1); w.e = (w.e || 0) + power * q * dt; w.r1 = w.r = clamp(0.012 + 0.024 * Math.pow(w.e, 0.6), w.r, 0.08); w.h = 1; const k = partAt(b, p); if (k && k.u >= 1) { k.hp -= 0.22 * power * q * dt / k.d.tough; if (k.hp <= 0) loss(lev, b, k, src, true, hit.x, hit.y, hit.z); } }
+export function seaBurn(lev, b, src, hit, rad, dt, power) { if (b._bt === lev.g.t) return; /* told twice in one step (Leviathans.beam and burnBody) */ b._bt = lev.g.t; const p = local(b, hit.x, hit.y, hit.z, _p), q = clamp(9 * src.R / b.L, 0.2, 3), w = wound(b, p, 0.012, 1); w.e = (w.e || 0) + power * q * dt; w.r1 = w.r = clamp(0.012 + 0.024 * Math.pow(w.e, 0.6), w.r, 0.08); w.h = 1; const k = partAt(b, p); if (k && k.u >= 1) { k.hp -= 0.22 * power * q * dt / k.d.tough; if (k.hp <= 0) loss(lev, b, k, src, true, hit.x, hit.y, hit.z); } }
 /** healing, and the state into the uniforms U of its slot */
 export function seaTick(b, U, dt, dead) {
   const r = b.bd; if (!r) { if (U.uLc.value.w > 0) seaReset(U); return; } let n = 0; for (const p of r.L) { if (p.u >= 1) { p.hp = Math.min(1, p.hp + 0.02 * dt); continue; } n++; if (dead) continue; if ((p.wait -= dt) > 0) continue; p.u = Math.min(1, p.u + dt / p.d.grow); if (p.u >= 1) p.hp = 0.7; } r.n = n;

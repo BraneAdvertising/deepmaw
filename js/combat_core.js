@@ -125,7 +125,7 @@ export function dropPieces(G, m, mass, x, y, z, n, size, dx, dz) {
   n = Math.max(1, Math.min(n, CMB.chunkMax - list.length)); if (list.length >= CMB.chunkMax) return 0; const R = m.R, s = size / K.size, sq = Math.sqrt(R), a0 = Math.atan2(dz, dx); let k = 0;
   for (let i = 0; i < n; i++) {
     const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * 1.8 : 0) + (Math.random() - 0.5) * 0.7, c = Math.cos(a), sn = Math.sin(a), g = ents.groundY(x, z), e = ents.add('mchunk', x + c * 0.1 * R, Math.max(g, y - 0.4 * size), z + sn * 0.1 * R, { s: s * (n > 1 ? 0.75 + 0.5 * Math.random() : 1), yaw: Math.random() * TAU }); if (!e) break;
-    e.mass = mass / n; e.chunk = true; e.torn = true; e.born = G.t; e.tint = m.pal.glowHex; K.batch.mesh.setColorAt(e.slot, _col.set(m.pal.glowHex).lerp(_meat.set(m.palKey === 'ferrox' ? 0x2c2d30 : 0x3a0c12), 0.82)); /* BODY: a lump of flesh with a glow in it, not a lamp */ K.batch.cdirty = true; const vy = 2.6 * sq * (0.8 + 0.5 * Math.random()) + 0.3, v = (0.9 + 0.8 * Math.random()) * R / (vy / 6);
+    e.mass = mass / n; e.chunk = true; e.torn = true; e.born = G.t; e.tint = m.pal.glowHex; K.batch.mesh.setColorAt(e.slot, _col.set(m.pal.glowHex).lerp(_meat.set(m.palKey === 'ferrox' ? 0x17181a : 0x24060a), 0.9)); /* BODY: a lump of flesh with a glow in it, not a lamp */ K.batch.cdirty = true; const vy = 2.6 * sq * (0.8 + 0.5 * Math.random()) + 0.3, v = (0.9 + 0.8 * Math.random()) * R / (vy / 6);
     ents.launch(e, c * v, vy, sn * v, 2 + Math.random() * 4); list.push(e); k++;
   }
   if (k && k < n) for (let i = list.length - k; i < list.length; i++) list[i].mass = mass / k; return k;
