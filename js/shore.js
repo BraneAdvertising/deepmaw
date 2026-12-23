@@ -80,7 +80,7 @@ Surf surfAt(float s, float l, float w){
   S.eta = S.H*(S.P - 0.26); S.dEta = S.H*dP*sfWarpD(q)/(uSfA.y*sqrt(${G}*d)); return S; }
 // THE WASH on the sand: how far the last waves have run up. x: where the water ends now (s, inland negative), y: how fresh (1 running up, 0 draining), z: depth of the sheet there, w: the wave
 const float SF_UP = 2.0, SF_DN = 4.4;
-float sfReach(float j, float l, float w){ int k = int(j); return 4.6*(0.35 + 0.65*smoothstep(0.3, 1., w))*pow(uSfA.x*sfAmp(j, l)*w + 1e-4, 0.8)*(0.62 + 0.55*sfN(l, uSfB.y, k*83 + 311) + 0.2*sfN(l, uSfB.z, k*29 + 1207)); }
+float sfReach(float j, float l, float w){ int k = int(j); return 4.6*(0.35 + 0.65*smoothstep(0.3, 1., w))*pow(uSfA.x*sfAmp(j, l)*w + 1e-4, 0.8)*(0.36 + 0.72*sfN(l, uSfB.y, k*83 + 311) + 0.42*sfN(l, uSfB.z, k*29 + 1207) + 0.17*sfN(l, uSfB.z*4., k*61 + 1601)); }
 float sfRun(float a){ return a < SF_UP ? 1. - (1. - a/SF_UP)*(1. - a/SF_UP) : 1. - 1.3*pow((a - SF_UP)/SF_DN, 1.6); }
 float sfU0(float l){ return sfWarp(uTime + sfPsi(l))/uSfA.y; }
 vec4 washAt(float l, float w){ float u = sfU0(l), j = floor(u); vec4 o = vec4(1e3, 0., 0., j);
@@ -90,7 +90,7 @@ vec4 washAt(float l, float w){ float u = sfU0(l), j = floor(u); vec4 o = vec4(1e
 
 // ------------------------------------------------------------------------------------------------ the fan in front of the camera, vertex side
 export const SHORE_VERT = `
-uniform vec4 uPc, uPd; uniform highp sampler2D uHg; uniform vec4 uHgA; uniform sampler2D uRipT; uniform float uTime, uAmp, uVA, uVB, uMix, uU; uniform vec3 uSunDir;
+uniform vec4 uPc, uPd; uniform highp sampler2D uHg; uniform vec4 uHgA; uniform sampler2D uRipT, uFoam; uniform float uTime, uAmp, uVA, uVB, uMix, uU; uniform vec3 uSunDir;
 varying vec3 vWorld, vView, vSun; varying vec2 vP; varying float vGr;
 ${SURF_GLSL}
 float swell(vec2 p){ return sin(p.x*0.011+uTime*0.6)*0.32 + sin(p.y*0.017-uTime*0.5+p.x*0.004)*0.26 + sin((p.x+p.y)*0.031+uTime*0.9)*0.11; }
@@ -106,6 +106,7 @@ void main(){
     q = mat2(0.94, 0.34, -0.34, 0.94)*p/29. + vec2(-0.075, 0.02)*uTime; w += 29.*0.055*textureLod(uRipT, q, log2(cell*8.8)).b*smoothstep(0.2, 4., -g);
     q = mat2(0.7, -0.71, 0.71, 0.7)*p/8.7 + vec2(-0.13, -0.045)*uTime; w += 8.7*0.06*textureLod(uRipT, q, log2(cell*29.4)).b*smoothstep(0.1, 1.2, -g);
     q = mat2(0.5, 0.866, -0.866, 0.5)*p/2.3 + vec2(-0.24, 0.07)*uTime; w += 2.3*0.055*textureLod(uRipT, q, log2(cell*111.)).b*smoothstep(0.03, 0.3, -g);
+    if (S.br > 0.01) { vec2 bq = vec2(C.l*uSfB.z*1.9, C.s) + S.j*7.3; w += S.br*S.H*S.P*(0.55*(textureLod(uFoam, bq/5.3 + vec2(0., uTime*0.03), log2(cell*97.)).b - 0.5) + 0.35*(textureLod(uFoam, bq.yx/1.7 + vec2(uTime*0.05, 0.), log2(cell*301.)).b - 0.5)); }   /* white water is lumpy */
     y += e*(S.eta + w*(1. + uSfB.w));
     float lean = 0.95*smoothstep(0.5, 1., S.k)*(1. - 0.55*S.br)*S.P*S.P*S.H; sh = -C.n*lean*e;
     float X = 1.3*uSfA.x + 1., film = 0.;
@@ -128,7 +129,7 @@ vec4 ripl(vec2 p, float tile, vec2 cs, vec2 v, float a){ vec2 q = vec2(cs.x*p.x 
   vec4 t = textureGrad(uRipT, q, dx, dy); vec2 s = t.xy; return vec4(vec2(cs.x*s.x - cs.y*s.y, cs.y*s.x + cs.x*s.y)*a, t.z*a*tile, max(t.w - dot(s, s), 0.)*a*a); }
 /* foam cut at a level: c = share of the surface covered; q in metres, tile size k; returns cover, z: relief */
 vec2 foamCut(vec2 q, float k, float c, float thr, vec4 mixv){ if (c <= 0.004) return vec2(0.); vec4 f = textureGrad(uFoam, q/k, gX/k, gY/k), f2 = textureGrad(uFoam, q.yx/(k*0.237) + 0.31, gX.yx/(k*0.237), gY.yx/(k*0.237)); float px = max(length(gX), length(gY))/k;
-  float v = mix(f.r, f.a, thr)*0.72 + 0.28*f2.r + (f.b - 0.5)*0.22, w = 0.07 + 0.3*c*c + 0.9*smoothstep(0.004, 0.05, px); float cv = smoothstep(1. - c - w, 1. - c + w, v*(1. - w*0.5) + 0.02); return vec2(cv, mix(0.5, 0.55*f2.g + 0.45*f.r, 1. - smoothstep(0.003, 0.03, px))); }
+  float v = mix(f.r, f.a, thr)*0.72 + 0.28*f2.r + (f.b - 0.5)*0.22, w = 0.08 + 0.3*c*c + 0.9*smoothstep(0.004, 0.05, px); float cv = smoothstep(1. - c - w, 1. - c + w, v*(1. - w*0.5) + 0.02); return vec2(cv, mix(0.5, 0.55*f2.g + 0.45*f.r, 1. - smoothstep(0.003, 0.03, px))); }
 vec3 skyAt(vec3 R, float sg){ R.y = max(R.y, 0.015); return min(textureLod(uSkyC, R, clamp(log2(sg*150.), 0., 6.)).rgb, vec3(3.)); }
 /* th: height of the ground at this point (or -depth); tN, tF, tD: what bodies in the water do (slopes, foam, shade). Premultiplied result: rgb over what lies behind, a = how much of that is hidden */
 vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN, float bF){
@@ -165,17 +166,17 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   float sg = sqrt(vr), F = 0.02 + 0.98*pow(1. - nv, 5.*exp(-2.69*sg))/(1. + 22.7*pow(sg, 1.5));
   vec3 Rf = reflect(-V, N); Rf.y = abs(Rf.y) + 0.6*vr/max(nv, 0.12); vec3 sky = skyAt(normalize(Rf), 2.*sg + 0.004);
   // ---- sun ----
-  vec3 sunE = uSunCol*(uNight > 0.5 ? 0.9 : 3.6); vec3 Hv = normalize(V + L); vec2 zs = -Hv.xz/max(Hv.y, 0.05) - sl; float s2 = vr*0.5 + 0.0011, pd = exp(-dot(zs, zs)/(2.*s2))/(6.2832*s2), vh = max(dot(V, Hv), 0.);
-  float spec = pd*(0.02 + 0.98*pow(1. - vh, 5.))/(4.*Hv.y*Hv.y*Hv.y*Hv.y*max(nv, 0.12)); vec3 sun = min(sunE*spec, uSunCol*9.);
+  vec3 sunE = uSunCol*(uNight > 0.5 ? 0.9 : 3.); vec3 Hv = normalize(V + L); vec2 zs = -Hv.xz/max(Hv.y, 0.05) - sl; float s2 = vr*0.5 + 0.0011, pd = exp(-dot(zs, zs)/(2.*s2))/(6.2832*s2), vh = max(dot(V, Hv), 0.);
+  float spec = pd*(0.02 + 0.98*pow(1. - vh, 5.))/(4.*Hv.y*Hv.y*Hv.y*Hv.y*max(nv, 0.12)); vec3 sun = min(sunE*spec, uSunCol*5.);
   vec3 amb = mix(uSkyHor, uSkyTop, 0.45), lit = amb*0.62 + sunE*0.30*max(L.y, 0.12)*(0.65 + 0.35*clamp(dot(N, L)/max(L.y, 0.15), 0., 1.6));
   if (dry > 0.) {   // ---- wet sand: darker, a mirror while the film lasts, foam left at the high-water mark ----
     if (wetS < 0.01 && lineF < 0.01) discard;
     float gl = wetS*mix(0.12, 1., fresh), sf = F*gl; vec2 fl = foamCut(p, 0.9, clamp(lineF*0.85, 0., 0.9), 0., vec4(0.)); float fa = fl.x*(0.55 + 0.45*fl.y);
-    float dk = 0.52*wetS; vec3 c = sky*sf + sun*gl*0.8; float a = 1. - (1. - dk)*(1. - sf); c = mix(c, lit*0.82*(0.7 + 0.45*fl.y), fa); a = mix(a, 1., fa); return vec4(c, a); }
+    float dk = 0.46*wetS; vec3 c = sky*sf + sun*gl*0.8; float a = 1. - (1. - dk)*(1. - sf); c = mix(c, lit*0.82*(0.7 + 0.45*fl.y), fa); a = mix(a, 1., fa); return vec4(c, a); }
   // ---- the water's own light ----
-  float turb = near ? S.br*0.9 + 0.5*smoothstep(6., 0., C.s)*h0 : 0., ph = dep*(1.05 + 1.5*(1. - nv)*(1. - nv)), T = exp(-ph*(0.5 + 1.1*turb));
-  vec3 shal = mix(uShallow, vec3(dot(uShallow, vec3(0.3, 0.55, 0.15))), 0.35)*0.62, deepC = uDeep*vec3(1.15, 1.25, 1.05); float dd = dep;
-  vec3 body = mix(shal, mix(uShallow, uDeep, 0.72)*vec3(0.75, 0.86, 0.8), smoothstep(0.4, 5., dd)); body = mix(body, deepC, smoothstep(3., 20., dd)); body += vec3(0.05, 0.035, 0.012)*turb*lit; body *= 1. - 0.25*tD;
+  float turb = near ? S.br*0.9 + 0.5*smoothstep(6., 0., C.s)*h0 : 0., gz = 1. - nv, ph = dep*(1.05 + 9.*gz*gz*gz*gz), T = exp(-ph*(0.5 + 1.1*turb));
+  vec3 shal = mix(uShallow, vec3(dot(uShallow, vec3(0.3, 0.55, 0.15))), 0.42)*0.55, deepC = mix(uDeep, vec3(dot(uDeep, vec3(0.3, 0.55, 0.15))), 0.28)*vec3(0.95, 1.05, 0.85), midC = mix(uShallow, uDeep, 0.78); midC = mix(midC, vec3(dot(midC, vec3(0.3, 0.55, 0.15))), 0.3)*vec3(0.75, 0.82, 0.68); float dd = dep;
+  vec3 body = mix(shal, midC, smoothstep(0.4, 5., dd)); body = mix(body, deepC, smoothstep(3., 20., dd)); body += vec3(0.05, 0.035, 0.012)*turb*lit; body *= 1. - 0.25*tD;
   float thin = smoothstep(0.25, 0.95, S.P)*smoothstep(0.02, 0.35, abs(S.dEta))*(1. - 0.75*S.br), back = pow(max(dot(-V.xz, L.xz)/max(length(V.xz)*length(L.xz), 1e-3), 0.), 2.);
   body += mix(uShallow, vec3(0.25, 0.75, 0.55), 0.4)*(thin*(0.14 + 0.6*back) + 0.05*clamp((R2.z + R3.z)*6., 0., 1.))*day*dot(lit, vec3(0.4));
   // ---- light on the sand under the shallows ----
@@ -184,27 +185,50 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   if (day > 0.5 && dep < 3. && T > 0.05) { vec2 cq = p + sl*dep*1.2; float c1 = textureGrad(uFoam, cq/3.1 + vec2(t*0.013, -t*0.009), gX/3.1, gY/3.1).r, c2 = textureGrad(uFoam, cq.yx/2.7 + vec2(-t*0.012, t*0.015), gX.yx/2.7, gY.yx/2.7).r; float cs = min(c1, c2); cs = smoothstep(0.62, 0.95, cs); add = uSunCol*vec3(0.95, 0.9, 0.7)*cs*0.30*smoothstep(0.02, 0.25, dep)*exp(-dep*0.9); }
 #endif
   // ---- foam ----
-  float cF = 0., thr = 0., rel = 0.5; vec2 fv = vec2(0.);
+  float cF = 0., thr = 0., rel = 0.5, ed = beach && C.s < 0.3 ? smoothstep(0., 0.012 + 1.2*px.x, max(C.s - o.x, S.x < 0. ? S.P*step(0., C.s) - 0.05 : -1.)) : 1.;
   if (near && C.s > -X) {
     float lm = C.l*uSfB.z*1.9;   /* metres along the shore */
     float w0 = max(o.x, -X), drift = beach ? 0.75*w0 : 0.;
     for (int i = 0; i < 2; i++) {   /* the wave that is breaking here now, and what the one before it left */
       float jj = floor(S.u + 0.5 - float(i)), x = S.u - jj; if (x < -0.12) continue; float Aj = h0*sfAmp(jj, C.l)*C.w, d = max(-th, 0.) + ${D0}, H = Aj*pow(2./d, 0.22), k = H/(0.8*d + 0.1*H), br = smoothstep(0.84, 1.1, k)*smoothstep(-0.5, 0.6, C.s)*(1. - smoothstep(80., 185., C.s)); if (br <= 0.) continue;
       float age = max(x, 0.)*uSfA.y, c = x < 0. ? smoothstep(-0.085, -0.02, x) : mix(exp(-age/1.1), exp(-age/5.5)*0.62, smoothstep(0., 1.6, age)); vec4 r = sfTb(int(jj)*19 + 5); vec2 q = vec2(lm, C.s + 0.5*age*exp(-age*0.3) - drift) + r.xy*37.; float st = smoothstep(1., 5., age);
-      vec2 f = foamCut(vec2(q.x, q.y*mix(1., 0.55, st)), 3.4, clamp(br*c*1.08, 0., 1.), st*0.55, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
+      vec2 f = foamCut(vec2(q.x, q.y*mix(1., 0.7, st)), 3.4, clamp(br*c*1.08, 0., 1.), st*0.3, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
     if (beach) {   /* the sheet on the sand: a white lip, lace behind it, threads as it drains */
-      float e = C.s - o.x, lip = exp(-max(e, 0.)/(0.05 + 0.32*h0))*(0.3 + 0.7*o.y), lace = (0.16 + 0.5*o.y)*exp(-max(e, 0.)/(0.5 + 2.4*X))*smoothstep(4. + X, 1., C.s); vec2 r = sfTb(int(o.w)*19 + 5).xy*37.; float st = 1. - o.y;
-      vec2 f = foamCut(vec2(lm, (C.s - o.x)*mix(1., 0.6, st)) + r, 1.7, clamp(max(lip*1.05, lace), 0., 1.), st*0.7, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
+      float e = C.s - o.x, lip = exp(-max(e, 0.)/(0.05 + 0.32*h0))*(0.3 + 0.7*o.y), lace = (0.16 + 0.5*o.y)*exp(-max(e, 0.)/(0.5 + 2.4*X))*smoothstep(4. + X, 0.5, C.s)*(0.55 + 0.9*sfN(C.l, uSfB.z*2., int(o.w)*17 + 40)); vec2 r = sfTb(int(o.w)*19 + 5).xy*37.; float st = 1. - o.y;
+      vec2 f = foamCut(vec2(lm, (C.s - o.x)*mix(1., 0.6, st)) + r, 1.7, clamp(max(lip*1.05, lace), 0., 1.), st*0.4, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   }
   float wc = (R1.z + R2.z)*2.1 + R3.z*3.5; wc = smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, wc)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale); if (wc > 0.01) { vec2 f = foamCut(p, 9.3, wc*0.9, 0.2, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (tF > 0.01) { vec2 f = foamCut(p + vec2(t*0.05, 0.), clamp(9.*uU*uSfB.w*0. + 1.6*uSc*4., 0.5, 14.), clamp(tF*0.85, 0., 0.97), 0., vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (bF > 0.01) { vec2 f = foamCut(p, 21., clamp(bF, 0., 1.), 0., vec4(0.)); cF = max(cF, f.x); }
-  vec3 foamC = lit*(0.62 + 0.5*rel)*vec3(0.97, 1., 1.0); float fa = cF*(0.8 + 0.2*rel);
+  float fs = clamp(dot(normalize(N + vec3(0., 0.35, 0.)), L), 0., 1.); vec3 foamC = (amb*(0.5 + 0.35*N.y) + sunE*0.30*fs)*(0.42 + 0.62*rel)*vec3(0.97, 1., 1.0); float fa = cF*(0.8 + 0.2*rel)*ed;
   vec3 c = (1. - F)*(body*(1. - T) + add*T) + F*sky + sun*(1. - 0.8*fa); float a = 1. - (1. - F)*T;
-  if (beach) { float ed = smoothstep(0., 0.012 + 0.5*px.x, C.s - o.x); if (C.s < 0. && film > 0.5 && S.x*step(0., C.s) >= 0.) { float dk = 0.5; a = 1. - (1. - a)*(1. - dk); } }
+  if (near) a = 1. - (1. - a)*(1. - mix(0.46, 0.2, smoothstep(0.02, 1.2, dep)));   /* sand under water is as dark as wet sand */
   c = mix(c, foamC, fa); a = mix(a, 1., fa*0.96);
   return vec4(c, a); }
 `;
+
+// ------------------------------------------------------------------------------------------------ the sand (the terrain's material, js/world.js buildTerrainGen)
+/** the beach and the bed of the shallows get sand of their own: pale and dry, soft hollows, grains and bits of shell down to millimetres. Wet sand is drawn by the fan over it */
+export function sandShader(sh, S) {
+  sh.uniforms.uFoam = S.U.uFoam; sh.uniforms.uRipT = S.U.uRipT; sh.uniforms.uSandK = S.sandK;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSandW;').replace('#include <project_vertex>', '#include <project_vertex>\n vSandW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vSandW; uniform sampler2D uFoam, uRipT; uniform float uSandK; float sandM;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec2 p = vSandW.xz; vec3 a = texture2D( uFoam, p / 7.3 ).rgb, b = texture2D( uFoam, p.yx / 1.13 + 0.2 ).rgb; float y = vSandW.y + ( a.b - 0.5 ) * 0.7; sandM = uSandK * smoothstep( 2.0, 1.45, y ) * smoothstep( -7.0, -1.0, y );
+  float g = 0.5, sp = 0.;
+#ifndef DM_LITE
+  vec3 c = texture2D( uFoam, p / 0.19 ).rgb; vec2 d = texture2D( uFoam, p.yx / 0.043 ).rg; g = 0.5 * c.g + 0.5 * d.g; sp = smoothstep( 0.93, 0.99, c.b * 0.55 + b.g * 0.5 );
+#endif
+  vec3 q = mix( vec3( 0.34, 0.27, 0.175 ), vec3( 0.50, 0.415, 0.29 ), clamp( 0.55 * a.b + 0.45 * b.b, 0., 1. ) ) * ( 0.80 + 0.4 * g ); q = mix( q, vec3( 0.68, 0.62, 0.54 ), sp * 0.7 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, q * diffuse, sandM ); }`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifndef DM_LITE
+if ( sandM > 0.01 ) { vec2 p = vSandW.xz; vec2 s = texture2D( uRipT, p / 5.1 ).xy * 0.05 + texture2D( uRipT, p.yx / 1.07 ).yx * 0.07 + texture2D( uRipT, p / 0.21 + 0.4 ).xy * 0.09 + texture2D( uRipT, p.yx / 0.037 ).yx * 0.10;
+  normal = normalize( mix( normal, normalize( normalize( vNormal ) - ( viewMatrix * vec4( s.x, 0., s.y, 0. ) ).xyz ), sandM ) ); }
+#endif`);
+  if (S.lite) sh.fragmentShader = '#define DM_LITE\n' + sh.fragmentShader;
+}
 
 // ------------------------------------------------------------------------------------------------ JS side
 const fr = (x) => x - Math.floor(x);
@@ -220,7 +244,7 @@ export class Shore {
     this.hg = new THREE.DataTexture(W.hg, W.N, W.N, THREE.RedFormat, THREE.FloatType); this.hg.needsUpdate = true;
     this.cells = [60, 17, 7, 1.9].map((m) => Math.max(3, Math.round(L / m)));
     this.U = { uSfT: { value: this.tex }, uSfA: { value: new THREE.Vector4(0, SHORE.T, this.cells[0], 0) }, uSfB: { value: new THREE.Vector4(this.cells[1], this.cells[2], this.cells[3], 0) }, uPc: { value: new THREE.Vector4() }, uPd: { value: new THREE.Vector4(1, 0, 1, 1) }, uHg: { value: this.hg }, uHgA: { value: new THREE.Vector4(W.E, 1 / W.cs, W.N, 0) } };
-    this.at = { s: 0, l: 0, w: 0, nx: 0, nz: 0 }; this.skyT = 0; this.skyK = -1; this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
+    this.at = { s: 0, l: 0, w: 0, nx: 0, nz: 0 }; this.sandK = { value: 1 }; this.skyT = 0; this.skyK = -1; this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
   }
   /** list: { ix0, ix1, iz0, iz1 } of the quays (City.supers): only a lapping there */
   quays(list) { const T = this.tab, n = NT - 1; let any = 0; for (const q of list || []) { if (q.kind !== 'quay') continue; const cx = 0.5 * (q.ix0 + q.ix1), cz = 0.5 * (q.iz0 + q.iz1), rad = 0.5 * Math.hypot(q.ix1 - q.ix0, q.iz1 - q.iz0), th = Math.atan2(cz, cx); any = 1;
@@ -240,11 +264,17 @@ export class Shore {
     const H = this.H * this.amp(j, l) * w * Math.pow(2 / d, 0.22) * (1 - smoothstep(80, 185, s)), lim = 0.8 * d + 0.1 * H, k = H / lim, br = smoothstep(0.82, 1.12, k) * smoothstep(-0.4, 0.5, s), Hs = H * lim / Math.pow(H * H * H + lim * lim * lim + 1e-9, 0.3333) * smoothstep(-0.7, 0.5, s);
     let wf = 0.44 + (0.17 - 0.44) * smoothstep(0.15, 0.85, k); wf += (0.075 - wf) * br; const a = x < 0 ? clamp(-x / wf, 0, 1) : clamp(x / 0.48, 0, 1), c = 0.5 + 0.5 * Math.cos(Math.PI * a), e = x < 0 ? 1.15 : 1.9 + (1.25 - 1.9) * br; return Hs * (Math.pow(Math.max(c, 1e-5), e) - 0.26);
   }
-  reach(j, l, w) { const k = j | 0; return 4.6 * (0.35 + 0.65 * smoothstep(0.3, 1, w)) * Math.pow(this.H * this.amp(j, l) * w + 1e-4, 0.8) * (0.62 + 0.55 * this.n1(l, this.cells[2], k * 83 + 311) + 0.2 * this.n1(l, this.cells[3], k * 29 + 1207)); }
+  reach(j, l, w) { const k = j | 0; return 4.6 * (0.35 + 0.65 * smoothstep(0.3, 1, w)) * Math.pow(this.H * this.amp(j, l) * w + 1e-4, 0.8) * (0.36 + 0.72 * this.n1(l, this.cells[2], k * 83 + 311) + 0.42 * this.n1(l, this.cells[3], k * 29 + 1207) + 0.17 * this.n1(l, this.cells[3] * 4, k * 61 + 1601)); }
   /** where the water ends on the sand at place l: metres off the still shore (inland negative) */
   front(l, w, t) { const u = this.warp(t + this.psi(l)) / SHORE.T, j = Math.floor(u); let o = 1e3; for (let i = 0; i < 2; i++) { const a = (u - j + i) * SHORE.T; if (a > 9) continue; const r = a < 2 ? 1 - (1 - a / 2) * (1 - a / 2) : 1 - 1.3 * Math.pow((a - 2) / 4.4, 1.6); o = Math.min(o, -this.reach(j - i, l, w) * Math.max(r, -0.45)); } return o; }
   /** height of the surf at a point of the sea: what lifts a floating body there (js/swim.js seaH adds it to the swell) */
   h(x, z, t) { if (!(this.w > 0)) return 0; const o = this.coast(x, z); if (o.s > 190 || o.w <= 0) return 0; const U = this.W.waterMat.uniforms, a = U.uVA.value || 1, x1 = x / a, z1 = z / a, sw = (Math.sin(x1 * 0.011 + t * 0.6) * 0.32 + Math.sin(z1 * 0.017 - t * 0.5 + x1 * 0.004) * 0.26 + Math.sin((x1 + z1) * 0.031 + t * 0.9) * 0.11) * (this.W.swA ?? U.uAmp.value); return this.w * (smoothstep(-0.2, 0.8, o.s) * this.eta(Math.max(o.s, 0), o.l, o.w, t) - sw * (1 - smoothstep(0, 40, o.s))); }
+  /** a breaking crest on the line from the island's centre at angle th: fills o { x, z, s, H, vx, vz } and says how hard it breaks (0: none). pick 0..1: which one, when there are several */
+  crest(th, t, pick, o) {
+    const n = NT - 1, k = (((th / TAU + 0.5) % 1 + 1) % 1 * n) | 0, T = this.tab, cr = T[k * 4], q = 1 / Math.hypot(1, T[k * 4 + 1] / cr), l = T[k * 4 + 2], w = T[k * 4 + 3]; if (w < 0.2) return 0; const ps = this.psi(l); let u0 = 0, s0 = 0.4, best = 0, seen = 0;
+    for (let i = 0; i <= 26; i++) { const s = 0.4 * Math.pow(1.21, i), u = this.warp(t + this.tau(s) + ps) / SHORE.T; if (i && Math.floor(u) > Math.floor(u0)) { const j = Math.floor(u), f = (j - u0) / (u - u0), sc = s0 + (s - s0) * f, d = FA * sc * sc + FB * sc + D0, H = this.H * this.amp(j, l) * w * Math.pow(2 / d, 0.22), br = smoothstep(0.84, 1.1, H / (0.8 * d + 0.1 * H)); if (br > 0.15 && (seen++ === 0 || pick < 0.5)) { best = br; const r = cr + sc / q, c = Math.sqrt(G * d), cx = Math.cos(th), cz = Math.sin(th); o.x = cx * r; o.z = cz * r; o.s = sc; o.H = Math.min(H, 0.8 * d + 0.1 * H); o.vx = -cx * c; o.vz = -cz * c; } } u0 = u; s0 = s; }
+    return best * this.w;
+  }
   /** the highest the water comes near a point: the lens stays over it */
   top(x, z, t) { if (!(this.w > 0)) return 0; const o = this.coast(x, z); if (o.s > 190 || o.s < -1 || o.w <= 0) return 0; let m = 0; for (let i = -1; i <= 1; i++) m = Math.max(m, this.eta(Math.max(o.s + i * 0.5, 0), o.l, o.w, t)); return this.w * m; }
 
@@ -264,8 +294,8 @@ export class Shore {
   shootSky() { const m = this.skyMat, dt = m.depthTest, U = m.uniforms, b = U.uBelow.value, r = this.rd; m.depthTest = false; if (U.uDisc) U.uDisc.value = 0; const ar = r.info.autoReset; try { this.cam.update(r, this.sc); } finally { m.depthTest = dt; U.uBelow.value = b; if (U.uDisc) U.uDisc.value = 1; r.info.autoReset = ar; } this.shots = (this.shots || 0) + 1; }
   /** once a frame, after the camera (World.update). R: the hero's size in metres */
   update(dt, t, cam, R, gale) {
-    const U = this.U, w = (this.w = SHORE.on ? 1 - smoothstep(SHORE.R0, SHORE.R1, R) : 0), want = Math.min(1.7, 0.6 * Math.pow(R / 1.1, 0.42)) * (1 + 0.9 * gale); this.H = this.H > 0 && Math.abs(want - this.H) < 1.5 * this.H ? this.H + (want - this.H) * (1 - Math.exp(-0.5 * dt)) : want;
-    U.uSfA.value.set(this.H, SHORE.T, this.cells[0], w); U.uSfB.value.w = gale; const f = this.fan; if (!f) return; f.visible = false; const D = U.uPd.value; D.y = 0; if (w <= 0) return;
+    const U = this.U, w = (this.w = SHORE.on ? 1 - smoothstep(SHORE.R0, SHORE.R1, R) : 0), want = Math.min(1.8, 0.74 * Math.pow(R / 1.1, 0.36)) * (1 + 0.9 * gale); this.H = this.H > 0 && Math.abs(want - this.H) < 1.5 * this.H ? this.H + (want - this.H) * (1 - Math.exp(-0.5 * dt)) : want;
+    U.uSfA.value.set(this.H, SHORE.T, this.cells[0], w); U.uSfB.value.w = gale; this.sandK.value = w; const f = this.fan; if (!f) return; f.visible = false; const D = U.uPd.value; D.y = 0; if (w <= 0) return;
     const c = cam.position, C = this.coast(c.x, c.z); { const y = this.top(c.x, c.z, t) + 0.04 + 0.12 * Math.min(1, R); if (c.y > -0.01 && c.y < y) { c.y = y; cam.updateMatrixWorld(); } }   /* a crest does not wash over the lens */
     if (c.y <= -0.01) return;
     if (this.rt) { this.skyT -= dt; const S = this.skyMat.uniforms, k = S.uCloud.value * 3 + S.uHor.value.r + S.uTop.value.b * 2; if (this.skyT <= 0 || (Math.abs(k - this.skyK) > 0.08 && this.skyT < 3.5)) { this.skyT = 4; this.skyK = k; this.shootSky(); } }

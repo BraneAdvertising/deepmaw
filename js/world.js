@@ -5,7 +5,7 @@ import { makeDetailTexture } from './textures.js';
 import { addGrit, LO } from './model_fx.js';
 import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
 import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
-import { Shore, SEA_GLSL, SHORE_VERT } from './shore.js';   /* SHORE: the sea seen from the beach */
+import { Shore, SEA_GLSL, SHORE_VERT, sandShader } from './shore.js';   /* SHORE: the sea seen from the beach */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
 export const SEA = 0;
@@ -404,7 +404,9 @@ export class World {
       sh.uniforms.uDetW = { value: new THREE.Vector3() }; this.terrainShader = sh;
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uDetW;\nvoid main() {')
         .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\nif (uDetW.x + uDetW.y + uDetW.z > 0.001) { vec3 iv = 1.0 / max(textureLod(map, vec2(0.5), 8.0).rgb, vec3(0.02)); vec3 c1 = clamp(texture2D(map, vMapUv * 3.0).rgb * iv, 0.45, 1.9), c2 = clamp(texture2D(map, vMapUv * 9.0 + 0.37).rgb * iv, 0.45, 1.9), c3 = clamp(texture2D(map, vMapUv * 27.0 + 0.71).rgb * iv, 0.45, 1.9); diffuseColor.rgb *= mix(vec3(1.0), c1, uDetW.x) * mix(vec3(1.0), c2, uDetW.y) * mix(vec3(1.0), c3, uDetW.z); }\n#endif');
+      if (this.shore) sandShader(sh, this.shore);   /* SHORE */
     };
+    this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' : '');
     if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' });   /* ---- GFX ---- sand and soil with grains at every size */
     this.terrainMeshes = []; this.terrainTiles = [];
     // skirts (terrainLod only): every tile border vertex gets a copy 4 m lower; strips between them hide the cracks that appear where a
