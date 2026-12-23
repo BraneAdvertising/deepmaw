@@ -1246,3 +1246,4 @@ Goal given: play the game from the first click as a demanding first-time player 
 - NOT RUN: any test on the merged state (the lead runs the suite); carry PART=list and PART=full (never run at all, the last change to PART=full only checked for syntax); combat, seam_city, mobile (stopped half way), cheats, restart_chunks, units, duel; chapter.js except mercy, cordon and fort with END=1 (no errors, before the merge).
 - Not verified: frame cost (not measured), phones after the last end-screen change, the stairs doors and the groups by eye, a real GPU, online.
 - Open: St. Mercy between about 4 and 4.7 m is under two minutes. Everything ready to try: floorsFor in js/story_hospital.js (all five floors from R 1.8). carry_list and carry_full in run_all.sh may be longer than its 480 s limit on a busy machine.
+- Added after 1050e78, run on b8648f2: look PASS, truce PASS, citylife with Q=high PASS (these replace "not run" above).
