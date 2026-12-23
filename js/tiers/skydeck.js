@@ -22,7 +22,7 @@ uniform sampler2D uSheet; uniform vec2 uCS, uCM; uniform float uCov, uCT, uHoR; 
 vec4 sheetAt(vec2 u){ u = u*SHN+.5; vec2 i = floor(u), f = u-i; f = f*f*f*(f*(f*6.-15.)+10.); return texture2D(uSheet,(i+f-.5)/SHN,-.4); }   // close by, a texel is wider than a pixel: round corners instead of facets
 vec4 cloudAt(vec2 p){
   float st = 0., eye = 1.; vec2 q = p;
-  if (uStN>0) for (int i=0;i<${NS};i++){ vec4 s = uStorm[i]; if (s.z<=0.) continue; vec2 d = p-s.xy; float r = length(d)/s.z; if (r>=1.) continue; float k = (1.-r)*(1.-r)*abs(s.w), a = sign(s.w)*k*4.2, c = cos(a), z = sin(a); q = s.xy+mat2(c,-z,z,c)*d; float th = atan(d.y,d.x)*sign(s.w), arm = .5+.5*cos(th*2.+log(r+.03)*3.6-uCT*.25); st += abs(s.w)*(smoothstep(1.,.45,r)*(-.16+.80*arm*arm*smoothstep(.04,.22,r))+.50*smoothstep(.42,.10,r)); eye *= mix(1.,smoothstep(.035,.075,r),abs(s.w)); }
+  if (uStN>0) for (int i=0;i<${NS};i++){ vec4 s = uStorm[i]; if (s.z<=0.) continue; vec2 d = p-s.xy; float r = length(d)/s.z; if (r>=1.) continue; float k = (1.-r)*(1.-r)*abs(s.w), a = sign(s.w)*k*4.2, c = cos(a), z = sin(a); q = s.xy+mat2(c,-z,z,c)*d; float th = atan(d.y,d.x)*sign(s.w), arm = .5+.5*cos(th*2.+log(r+.05)*7.5-uCT*.25); st += abs(s.w)*(smoothstep(1.,.55,r)*(-.13+.36*arm)+.34*smoothstep(.58,.22,r)); eye *= mix(1.,smoothstep(.025,.06,r),abs(s.w)); }   // a closed shield of cloud with a small eye, and bands that wind out of it and fray
   vec2 dr = vec2(uCT*.0004,0.); vec4 a = vec4(.5), b = vec4(.5); if (uCM.x>0.) a = sheetAt((mat2(.921,.390,-.390,.921)*q)*uCS.x+dr); if (uCM.y>0.) b = texture2D(uSheet,(mat2(.391,.920,-.920,.391)*q)*uCS.y+dr+.37);
   vec4 v = ((a-.5)*uCM.x+(b-.5)*uCM.y)/sqrt(uCM.x*uCM.x+uCM.y*uCM.y); float base = .5+v.a*.55+st; return vec4((v.r+base)*eye,(v.g+base)*eye,.5+v.b,a.g-.5); }
 float holes(vec2 p, float w){ float o = 1.; if (length(p-uHole[0].xy)>uHoR) return o; for (int i=0;i<${NH};i++){ vec4 h = uHole[i]; if (h.w<=0.) continue; float d = length(p-h.xy)/h.z*(1.+1.5*w); o *= 1.-h.w*smoothstep(1.,.45,d); } return o; }
@@ -59,7 +59,7 @@ void main(){ float r = length(vQ); if (r>1.) discard; float a = vS*6.283; mat2 R
   // streets: a grid in the middle, arteries that run out into the land; lamps along them; a few white blocks of light
   float g = mix(14.,26.,vK), px = clamp(.55/(vD*180.),.02,.9); vec2 f = abs(fract(q*g)-.5), id = floor(q*g); float ln = smoothstep(.10+px,.02,min(f.x,f.y)), av = smoothstep(.030+px*.05,.004,min(abs(q.x+.10*sin(q.y*4.)),abs(q.y-.12*sin(q.x*3.+1.))))+smoothstep(.026+px*.05,.004,abs(r-.52+.05*sin(atan(q.y,q.x)*3.)));
   float lamp = .55+.9*n4(vec3(q*g*3.1,2.5)).g, blk = step(.80,n4(vec3(id+.5,vS*17.)).b)*smoothstep(.5,.2,max(f.x,f.y)); vec3 na = vec3(1.,.56,.22), wh = vec3(.86,.92,1.);
-  float far = smoothstep(.05,.012,vD); vec3 c = na*(ln*den*den*1.1*lamp + av*(1.-smoothstep(.55,1.,r))*1.7*lamp) + wh*blk*den*.9; c = mix(c, na*den*1.15+wh*den*den*.45, far); c += na*.16*exp(-r*r*3.)*(1.-smoothstep(.7,1.,r)); gl_FragColor = vec4(c*uA,1.); }`;
+  float far = smoothstep(.05,.012,vD); vec3 c = na*(ln*den*den*1.1*lamp + av*(1.-smoothstep(.55,1.,r))*1.7*lamp) + wh*blk*den*.9; c = mix(c, na*den*1.15+wh*den*den*.45, far); c += na*.16*exp(-r*r*3.)*(1.-smoothstep(.7,1.,r)); gl_FragColor = vec4(c*uA*smoothstep(.30,.10,vD),1.); }`   /* right under the monster the town has its own windows: no drawn streets over it */;
 
 export class SkyDeck {
   /** sheet: the baked cloud sheet (yield* SkyDeck.sheet() in the world's generator) */

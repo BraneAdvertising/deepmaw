@@ -54,6 +54,10 @@ run look    node look.js
 run siege   node siege.js
 run storywx node story_weather.js
 run heat node heat.js
+run late12 env T=1,2 node late.js
+run late35 env T=3,4,5 node late.js
+run latech env T=chain node late.js
+run latemem env T=mem4,mem2 node late.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail
