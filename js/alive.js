@@ -238,11 +238,11 @@ const seen = (m, G, R) => { const c = G.camera.position; return Math.hypot(c.x -
 /** warm breath in cold or wet air, once per breath out */
 function vapour(al, S, c, m, G, R, sf, swim, dived, metal) {
   const u = al.br / TAU, out = u > 0.42 && u < 0.72, F = G.fx; if (!out) { al.vap = 0; return; } if (!AL.vapour || !F || !F.norm || dived || F.lite || !(G.world && G.world.mode !== 'space')) return; const cold = G.world.moodKey === 'night' ? 1 : clamp(WX.rain * 1.4, 0, 1); if (cold < 0.15 || !seen(m, G, R)) return;
-  const n = metal ? 2 : 3 + (al.eff > 0.4 ? 1 : 0), k = Math.floor((u - 0.42) / 0.3 * n); if (k < al.vap) return; al.vap = k + 1; const q = Math.max(al.eff, 0.7 * al.hu);
-  const a = metal ? c.side.vL === undefined ? (c.side.vL = c.scene.getObjectByName('anchor_vent_1') || null, c.side.vR = c.scene.getObjectByName('anchor_vent_2') || null, c.side.vL) : (al.nb & 1 ? c.side.vR : c.side.vL) : c.side.anchor_mouth; if (!a) return;
+  const n = metal ? 3 : 5 + (al.eff > 0.4 ? 1 : 0), k = Math.floor((u - 0.42) / 0.3 * n); if (k < al.vap) return; al.vap = k + 1; const q = Math.max(al.eff, 0.7 * al.hu);
+  const a = metal ? c.bones[STACK[al.nb & 1]] : c.side.anchor_mouth; if (!a) return;
   _v.setFromMatrixPosition(a.matrixWorld); const e = c.bones.head.matrixWorld.elements, L = 1 / Math.max(1e-9, Math.hypot(e[8], e[9], e[10])), sp = R * (0.55 + 0.9 * q) * (0.6 + 0.4 * sf), P2 = F.norm, life = (1.5 + 0.7 * Math.random()) / Math.max(0.5, sf); al.puffs = (al.puffs | 0) + 1;
-  if (metal) { H0[3] = 0.16 * cold; P2.lit(P2.spawn(_v.x, _v.y, _v.z, 0, 0.8 * sp, 0, life, 0.14 * R, 0.6 * R, H0, H1, -0.02 * R, 0.6)); return; }
-  V0[3] = (0.13 + 0.1 * q) * cold; const x = e[8] * L, y = e[9] * L, z = e[10] * L; P2.lit(P2.spawn(_v.x + x * 0.05 * R, _v.y + 0.02 * R, _v.z + z * 0.05 * R, (x + rnd(-0.12, 0.12)) * sp, (y * 0.6 + rnd(0.05, 0.2)) * sp, (z + rnd(-0.12, 0.12)) * sp, life, 0.1 * R, (0.42 + 0.25 * q) * R, V0, V1, -0.05 * R, 1.3));
+  if (metal) { H0[3] = 0.2 * cold; P2.lit(P2.spawn(_v.x, _v.y, _v.z, 0, 0.8 * sp, 0, life * 1.3, 0.16 * R, 0.75 * R, H0, H1, -0.02 * R, 0.6)); return; }
+  V0[3] = (0.24 + 0.16 * q) * cold; const x = e[8] * L, y = e[9] * L, z = e[10] * L; P2.lit(P2.spawn(_v.x + x * 0.05 * R, _v.y + 0.02 * R, _v.z + z * 0.05 * R, (x + rnd(-0.12, 0.12)) * sp, (y * 0.6 + rnd(0.05, 0.2)) * sp, (z + rnd(-0.12, 0.12)) * sp, life * 1.25, 0.16 * R, (0.62 + 0.35 * q) * R, V0, V1, -0.04 * R, 1.6));
 }
 const SPN = ['x_ram_upper_L', 'forearm_L', 'neck_1', 'x_feed_L', 'shin_L', 'x_chg_cowl_R'];
 function spark(c, G, R, hu) { const b = c.bones[SPN[(Math.random() * SPN.length) | 0]] || c.bones.neck_1; if (!b) return; _v.setFromMatrixPosition(b.matrixWorld); G.fx.sparks(_v.x, _v.y, _v.z, Math.min(2.2, 0.2 * R), 2 + Math.round(5 * hu), 0xffb050); }
@@ -250,5 +250,5 @@ function spark(c, G, R, hu) { const b = c.bones[SPN[(Math.random() * SPN.length)
 function cues(a, u0, u1, S, c, m, G, R, al) {
   const at = (t) => u0 < t && u1 >= t; if (a.servo) for (const t of a.servo) if (at(t)) G.sfx('servo', m.x, m.z, 0.22, R);
   if (a.beat && u1 > 1.2 && u1 < 3.75) { const k0 = Math.floor((u0 - 1.1) * 3.1), k1 = Math.floor((u1 - 1.1) * 3.1); if (k1 > k0) { G.sfx('thud', m.x, m.z, 0.4, R); const w = S.wt; if (w) for (const f of w.f) if (f.i === 0 || f.i === 1) f.v.z -= 1.1; } }
-  if (a.ev && at(a.ev[0])) { const k = a.ev[1]; if (k === 'sigh') { if (R / UNIT.u > 1) G.sfx('hurt', m.x, m.z, 0.22, R * 1.3, m); } else if (k === 'steam') { G.sfx('steam', m.x, m.z, 0.35, R); for (const n of ['anchor_vent_1', 'anchor_vent_2']) { const o = c.scene.getObjectByName(n); if (o && G.fx.steam && seen(m, G, R)) { _v.setFromMatrixPosition(o.matrixWorld); G.fx.steam(_v.x, _v.y, _v.z, 0.3 * R, 3); } } } else if (k === 'drops' && G.fx.spray && seen(m, G, R)) { G.fx.spray(m.x, m.y + 1.3 * R, m.z, 0.4 * R, 14, 0.6); if (S.wt) S.wt.wet *= 0.75; } }
+  if (a.ev && at(a.ev[0])) { const k = a.ev[1]; if (k === 'sigh') { if (R / UNIT.u > 1) G.sfx('hurt', m.x, m.z, 0.22, R * 1.3, m); } else if (k === 'steam') { G.sfx('steam', m.x, m.z, 0.35, R); for (const n of STACK) { const o = c.bones[n]; if (o && G.fx.steam && seen(m, G, R)) { _v.setFromMatrixPosition(o.matrixWorld); G.fx.steam(_v.x, _v.y, _v.z, 0.3 * R, 3); } } } else if (k === 'drops' && G.fx.spray && seen(m, G, R)) { G.fx.spray(m.x, m.y + 1.3 * R, m.z, 0.4 * R, 14, 0.6); if (S.wt) S.wt.wet *= 0.75; } }
 }
