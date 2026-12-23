@@ -83,11 +83,14 @@ class Npc {
   get x() { return this.e ? this.e.x : 0; } get z() { return this.e ? this.e.z : 0; }
 }
 
+/* THE UPPER FLOORS: a hero that comes in bigger than the 3.7 m of a normal player (up to 7.6 m after the big way out of chapter 3) emptied the wing in 27 s. So the bigger it comes in, the more of the
+   tower's five floors is still occupied: after Code Black they come down the stairs, a group at a time, at the two ends of the wing in turn */
+const GROUP = ['nurse', 'patient', 'doctor', 'patient', 'nurse', 'patient'], STAIRS = [[-17, 14.7], [21, 14.7]], floorsFor = (R) => clamp(Math.ceil((R - 1.65) / 0.1), 0, 5);   /* 3.7 m: none, 4.4 m: three, from 4.8 m: all five (with two floors a hero of 5 m was through in 48 s) */
 const BREAK_R = 2.6;   /* from this size on (6 m) the walls of the wing give way: after a second's push, at once from 7.7 m */
 export class Hospital {
   constructor(g, story) {
     this.g = g; this.story = story; this.night = g.cfg.mood === 'night'; this.t = 0; this.npcs = []; this.ambs = []; this.mons = []; this.walls = []; this.furn = []; this.lines = []; this.alert = false; this.alertT = -1; this.seen = false;
-    this.eaten = { staff: 0, pats: 0 }; this.fledN = 0; this.ambN = 0; this.ambT = 1.5; this.paT = 22; this.beep = 0; this.flats = []; this.zaps = []; this.toasted = {};
+    this.eaten = { staff: 0, pats: 0 }; this.fledN = 0; this.ambN = 0; this.ambT = 1.5; this.paT = 22; this.beep = 0; this.flats = []; this.zaps = []; this.toasted = {}; this.floors = this.up = floorsFor(g.player ? g.player.R : 0); this.upT = 12; this.pend = []; this.stair = 0;
     this.drv = Object.create(Police.prototype); this.drv.g = g;   /* the police road helpers (bfs, kerb waypoints, pure-pursuit driving) work on any car object */
     this.root = new THREE.Group(); this.root.name = 'hospital'; g.scene.add(this.root);
     { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); const pm = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); pm.frustumCulled = false; pm.renderOrder = -1e3;
@@ -105,7 +108,7 @@ export class Hospital {
     const mx = markTex('!', '#ff4a3a'); this.markMat = mx ? new THREE.SpriteMaterial({ map: mx, depthTest: false, transparent: true }) : null;
     this.site(); this.clear(); this.build(); this.furnish(); this.people(); this.hook(); this.startSpot();
     this.say('PA: Visiting hours are now over. Thank you.', true);
-    const pol = story.police; if (pol) { pol.heat = 0; pol.lk = null; pol.wasHot = false; pol.radio.length = 0; pol.o.maxCars = 2; pol.dispT = 6; pol.say('DISPATCH: All units, the animal was last seen heading inland. Stay alert.'); }
+    const pol = story.police; if (pol) { pol.heat = 0; pol.lk = null; pol.wasHot = false; pol.radio.length = 0; pol.o.maxCars = 2 + (this.floors >> 1); pol.dispT = 6; pol.say('DISPATCH: All units, the animal was last seen heading inland. Stay alert.'); }
     this.warm();
   }
 
@@ -206,6 +209,7 @@ export class Hospital {
     cm.bx(26, 7.7, -15, 33.5, 8.2, -3, 0xe8ebea); for (const z of [-14.5, -3.5]) cm.bx(32.8, 0, z - 0.2, 33.2, 7.7, z + 0.2, 0xb9bfc2);
     this.mesh(cm.geo());
     const cg = new Mg(); cg.bx(-6, 8.2, -23.06, 6, 8.7, -23.0, 0x1f5fb0).bx(33.5, 8.2, -15, 33.56, 8.8, -3, 0xd82a26).bx(-0.5, 8.75, -23.1, 0.5, 10.35, -23.04, 0xff2a22).bx(-1.3, 9.15, -23.1, 1.3, 9.95, -23.04, 0xff2a22);
+    for (const [x] of STAIRS) cg.bx(x - 1.7, 5.3, WZ - 0.34, x + 1.7, 5.9, WZ - 0.28, 0x2fae5a);   /* the lit sign over a stairs door */
     this.mesh(cg.geo(), this.glow).castShadow = false;
     // signs (not under the mirrored group, so the letters read the right way)
     const sMerc = textTex([['ST. MERCY', 74], ['GENERAL HOSPITAL', 34]], '#ffffff', '#1f4f96', 512, 160), sEmer = textTex([['EMERGENCY', 92]], '#ffffff', '#c8201c', 512, 112);
@@ -243,6 +247,7 @@ export class Hospital {
     dm.cyl(0.08, 0.08, 6.4, 0xb9bfc2, 18, WH - 3.2, 8.5, {}, 8).box(0.12, 0.12, 2.2, 0xb9bfc2, 18, 6.3, 7.5).cyl(1.0, 0.7, 0.35, 0xdfe3e6, 18, 5.4, 6.6, {}, 16).cyl(0.75, 0.75, 0.05, 0xfffbe8, 18, 5.2, 6.6, {}, 16);
     dm.bx(21, 0, 5.6, 22.2, 0.9, 6.4, 0xb9bfc2).bx(20.9, 0.9, 5.5, 22.3, 0.95, 6.5, 0xdfe3e6).bx(13.6, 0, 10, 14.6, 1.6, 11.2, 0x8a9ea8);
     this.monitor(14.6, 7.8); this.put('cabinet', 25, 15); this.put('cabinet', 25, 13.5); this.put('shelf', 11.2, 15.2);
+    for (const [x] of STAIRS) dm.bx(x - 2, 0, 15.62, x + 2, 5.1, 15.9, 0x8a969e).bx(x - 1.7, 0, 15.56, x - 0.06, 4.8, 15.66, 0x55707c).bx(x + 0.06, 0, 15.56, x + 1.7, 4.8, 15.66, 0x55707c);   /* the doors to the tower's stairs */
     this.mesh(dm.geo(), this.matIn, this.fix);
     // the lot: trees and benches by the front walk, lamps
     for (const [x, z] of [[-27, -25], [-20, -25], [-14.5, -27.5], [16, -25], [22, -27.5]]) this.put('treeS', x, z, 0, { yaw: x });
@@ -505,22 +510,34 @@ export class Hospital {
   }
   checkToasts() { for (const gl of this.story.ch.goals) if (gl.fn && !gl.R && !this.toasted[gl.id] && gl.id !== 'shake') { const s = this.story.goalState(gl); if (s.ok) { this.toasted[gl.id] = true; this.story.toast(gl); } } }
   inside() { let n = 0; for (const q of this.npcs) if (!q.dead && !q.fled && q.e && q.e.alive && !q.e.abs && q.st !== 'car' && this.inWing(q.e.x, q.e.z, 0.5)) n++; return n; }
+  /** still upstairs in the tower */
+  above() { return this.up * GROUP.length + this.pend.length; }
+  /** the floors above come down the stairs into the wing: one person every 0.6 s, a group every 24 s (later when the wing is still full) */
+  upstairs(dt) {
+    if (!this.alert) return;
+    if (this.pend.length) {
+      if ((this.pendT -= dt) > 0) return; this.pendT = 0.6; const look = this.pend.shift(), [x, z] = STAIRS[this.stair]; const n = this.person(look === 'patient' ? 'patient' : 'staff', look, x + rnd(-1, 1), z, Math.PI, { st: 'react' });
+      if (n.e) { n.home = { x: n.e.x, z: n.e.z, yaw: n.e.yaw }; n.room = this.roomOf(n.e.x, n.e.z); this.decide(n); } return;
+    }
+    if (this.up <= 0 || (this.upT -= dt) > 0 || this.inside() > 14) return; this.stair ^= 1; this.pend = GROUP.slice(); this.pendT = 0; this.upT = 24; this.say(`PA: Floor ${this.up + 1}, use the stairs. ${['Do not run.', 'Do not look down.', 'Bring your own shoes.', 'The lift is closed.', 'Yes, those stairs.'][this.up - 1]}`, true); this.up--;
+  }
   /** objective markers: who a goal is about (staff, patients, anyone still inside); before the alarm, the building itself */
   marks(id) {
     const out = []; for (const q of this.npcs) { const e = q.e; if (q.dead || q.fled || !e || !e.alive || e.abs || q.st === 'car') continue; const pat = q.role === 'patient'; if (id === 'staff' ? pat : id === 'pats' ? !pat : !this.inWing(e.x, e.z, 0.5)) continue; out.push({ e, x: e.x, y: e.y, z: e.z, h: 1.9 }); }
     if (!out.length && id === 'empty' && !this.seen) { const p = this.w(0, 0); out.push({ x: p.x, y: this.y0, z: p.z, h: 14, label: 'ST. MERCY', near: 30 }); }
+    if (!out.length && this.seen && this.above()) { const [x, z] = STAIRS[this.pend.length ? this.stair : this.stair ^ 1], p = this.w(x, z); out.push({ x: p.x, y: this.y0, z: p.z, h: 5, label: 'STAIRS', near: 6 }); }   /* the next group comes out here */
     return out;
   }
   goal(id) {
-    if (id === 'staff') return { ok: this.eaten.staff >= 5, txt: `${Math.min(5, this.eaten.staff)}/5` };
-    if (id === 'pats') return { ok: this.eaten.pats >= 4, txt: `${Math.min(4, this.eaten.pats)}/4` };
-    if (id === 'empty') { const n = this.inside(); return { ok: this.seen && n === 0, txt: n ? `${n} inside` : 'empty' }; }
+    const F = this.floors, ns = 5 + F, np = 4 + F; if (id === 'staff') return { ok: this.eaten.staff >= ns, txt: `${Math.min(ns, this.eaten.staff)}/${ns}` };
+    if (id === 'pats') return { ok: this.eaten.pats >= np, txt: `${Math.min(np, this.eaten.pats)}/${np}` };
+    if (id === 'empty') { const n = this.inside() + this.above(); return { ok: this.seen && n === 0, txt: n ? `${n} inside` : 'empty' }; }
     return { ok: false, txt: '' };
   }
   tick(dt) {
     const g = this.g, P = g.player; if (!P) return; this.t += dt;
     if (!this.alert && this.seen && this.t >= this.alertT) this.codeBlack();
-    for (const n of this.npcs) this.tickNpc(n, dt);
+    if (this.floors) this.upstairs(dt); for (const n of this.npcs) this.tickNpc(n, dt);
     if (this.npcs.length > 40 || (this.t | 0) % 5 === 0) this.npcs = this.npcs.filter((n) => !n.dead || (n.e && n.e.abs));
     // ambulances: one at a time until Code Black
     if (!this.alert) { this.ambT -= dt; if (this.ambT <= 0 && !this.ambs.some((c) => c.st !== 'gone' && c.st !== 'leave') && this.ambN < 4) { this.ambT = this.dispatchAmb(this.ambN === 0) ? rnd(45, 60) : 5; } }
@@ -537,8 +554,8 @@ export class Hospital {
   }
   /** the story panel: people still inside, the PA line */
   hud() {
-    const n = this.inside(), r = this.lines[0];
-    return `<div class="g" style="margin-top:7px"><i style="color:#d8262a">✚</i><span style="font-weight:800;letter-spacing:.06em;color:${this.alert ? '#b0203a' : '#2f6fc0'}">${this.alert ? 'CODE BLACK' : 'ST. MERCY'}</span><b>${n} inside</b></div>` + (r && this.t - r.t < 9 ? `<div style="margin-top:6px;font:600 11px/1.3 system-ui,sans-serif;opacity:.8">📢 ${r.s}</div>` : '');
+    const up = this.above(), n = this.inside() + up, r = this.lines[0];
+    return `<div class="g" style="margin-top:7px"><i style="color:#d8262a">✚</i><span style="font-weight:800;letter-spacing:.06em;color:${this.alert ? '#b0203a' : '#2f6fc0'}">${this.alert ? 'CODE BLACK' : 'ST. MERCY'}</span><b>${n} inside</b></div>` + (up && this.alert ? `<div style="font:700 11px/1.4 system-ui,sans-serif;opacity:.85">${up} of them still upstairs</div>` : '') + (r && this.t - r.t < 9 ? `<div style="margin-top:6px;font:600 11px/1.3 system-ui,sans-serif;opacity:.8">📢 ${r.s}</div>` : '');
   }
   /** Story.outro: the closing shot walks the hero off along `dir` (unit, world) for about `len` metres. Returns { dir, spot, side }: `dir` turned just far enough that the walk
       meets no wall (the hospital's for certain, the town's where a clear way exists); `spot`, only when the hero stands indoors or in a doorway, is the middle of the street outside
