@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { LO } from './model_fx.js';
 import { PLAT } from './world.js';
+import { skinK, skinPatch } from './skinlight.js';   /* the monsters' skin */
 
 const NL = 5, A0 = 0.26, A1 = 0.76, HS = [];                       /* the heights: 1.5, 9, 25, 58, 131 m above the pavement; layer = (ln(1 + h / 5) - A0) / A1 */
 for (let i = 0; i < NL; i++) HS.push(5 * (Math.exp(A0 + A1 * i) - 1));
@@ -68,8 +69,9 @@ export function shadePatch(sh, K) {
   sh.fragmentShader = KHEAD + sh.fragmentShader.replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
 if ( uKzE.w > 0.0 ) { vec3 kw = cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz; float ks = uKzS.z * ( 1.0 - smoothstep( uKzS.x - uKzS.y, uKzS.x + uKzS.y, kw.y ) );
   reflectedLight.directDiffuse *= 1.0 - ks; reflectedLight.directSpecular *= 1.0 - ks; irradiance = irradiance * uKzS.w + uKzE.rgb * max( 0.25 + 0.5 * dot( uKzD.xyz, inverseTransformDirection( geometryNormal, viewMatrix ) ), 0.0 ); }`);
+  skinPatch(sh);
 }
-export const shadeK = () => ({ uKzS: { value: new THREE.Vector4(-1e6, 1, 0, 1) }, uKzE: { value: new THREE.Vector4(0, 0, 0, 0) }, uKzD: { value: new THREE.Vector4(0, 0, 0, 0) } });
+export const shadeK = () => ({ uKzS: { value: new THREE.Vector4(-1e6, 1, 0, 1) }, uKzE: { value: new THREE.Vector4(0, 0, 0, 0) }, uKzD: { value: new THREE.Vector4(0, 0, 0, 0) }, ...skinK() });
 const _o = { r: 0, g: 0, b: 0, dx: 0, dy: 0, dz: 0, sky: 1, sh: 0 };
 /** the volume at a point (trilinear): r g b bounced light as a share of the source, its direction, sky seen, height of the shade above sea level */
 export function bounceAt(x, y, z, o = _o) {
