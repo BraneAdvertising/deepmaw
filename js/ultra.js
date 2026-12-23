@@ -10,6 +10,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { SSAOPass, COMMON, VERT, attachDepthTextures } from './ssao.js';
 import { AIR_GLSL, setAir } from './air_glsl.js';
 import { UL } from './ultra_glsl.js';
+import { dayState } from './daylight.js';
 import { UNIT } from './util.js';
 import { SEA } from './world.js';
 
@@ -49,7 +50,7 @@ void main(){ ivec2 hp = ivec2(gl_FragCoord.xy); float Z0 = linZ(fetchD(hp * 2)),
   for (int k = -3; k <= 3; k++) { ivec2 q = clamp(hp + ivec2(uDir) * k, ivec2(0), ivec2(uHalf) - 1); float t = (linZ(fetchD(q * 2)) - Z0 - gz * float(k)) / (Z0 * 0.012), w = exp(-0.5 * t * t - 0.09 * float(k * k)); s += texelFetch(tIn, q, 0) * w; ws += w; }
   gl_FragColor = s / max(ws, 1e-4); }`;
 const COMP = '#include <packing>\n' + COMMON + AIR_GLSL + `
-uniform sampler2D tColor, tAO, tGI; uniform vec2 uHalf; uniform vec4 uCamY; uniform float uSig, uSea, uAo, uGi, uAoS; uniform vec3 uAmb; uniform int uDebug;
+uniform sampler2D tColor, tAO, tGI; uniform vec2 uHalf; uniform vec4 uCamY; uniform float uSig, uSea, uAo, uGi, uAoS; uniform vec3 uAmb; uniform vec4 uSkyD; uniform int uDebug;
 void main(){
   ivec2 fp = ivec2(gl_FragCoord.xy); vec4 c = texelFetch(tColor, fp, 0); float d = texelFetch(tDepth, fp, 0).r, Z0 = linZ(d), lit = 1.; vec4 g = vec4(0., 0., 0., 1.);
   { vec2 hc = (vec2(fp) + 0.5) * 0.5 - 0.5; ivec2 b = ivec2(floor(hc)); vec2 f = hc - vec2(b); float ws = 0., best = 1e9; vec4 s = vec4(0.), sb = g; float ls = 0., lb = 1.;
@@ -69,6 +70,7 @@ void main(){
     o = o * mix(vec3(1.), ma, amb * dry) + g.rgb * alb * uGi * dry;
   }
   if (uDebug == 1) { gl_FragColor = vec4(vec3(g.a), 1.); return; } if (uDebug == 2) { gl_FragColor = vec4(g.rgb, 1.); return; }
+  if (d >= 1. && uSkyD.x > 0.) { vec3 dr = normalize((uAirW * vec4(vp, 0.)).xyz); float b = clamp((o.b - o.r) / max(o.b, 1e-3) * 1.7, 0., 1.), k = uSkyD.x * smoothstep(0.0, 0.4, dr.y); o *= mix(vec3(1.), uSkyD.yzw, k * b); }   /* DAYLIGHT: the blue deepens overhead, the clouds stay white */
   if (uAir.x > 0.) o = airMix(o, vp, d >= 1., clamp(lit, 0., 1.));
   gl_FragColor = vec4((any(isnan(o)) || any(isinf(o))) ? vec3(0.) : clamp(o, vec3(0.), vec3(64.)), c.a);
 }`;
@@ -80,7 +82,7 @@ export class UltraAO extends SSAOPass {
   constructor(camera, onFail) {
     super(camera, onFail); const sh = { tDepth: this.mComp.uniforms.tDepth, uNF: this.mComp.uniforms.uNF, uFull: V2(), uProjS: this.mComp.uniforms.uProjS }, cy = { value: new THREE.Vector4() }; this.sh = sh;
     this.mComp.dispose(); this.u1 = { ...sh, tHist: UL.hist, uHalf: V2(), uCamY: cy, uRadius: F(1), uPxScale: F(1), uMaxPx: F(100), uSea: F(0), uThick: F(0.5), uFrame: F(0), uMip: F(0), uFar: F(1e4) }; this.u2 = { ...sh, tIn: { value: null }, uDir: V2(1, 0), uHalf: this.u1.uHalf };
-    this.u3 = { ...sh, ...this.air, tColor: { value: null }, tAO: { value: null }, tGI: { value: null }, uHalf: this.u1.uHalf, uCamY: cy, uSig: F(0.02), uSea: this.u1.uSea, uAo: F(1.6), uGi: F(2), uAoS: F(0.72), uAmb: { value: new THREE.Color(1, 1, 1) }, uDebug: F(0) };
+    this.u3 = { ...sh, ...this.air, tColor: { value: null }, tAO: { value: null }, tGI: { value: null }, uHalf: this.u1.uHalf, uCamY: cy, uSig: F(0.02), uSea: this.u1.uSea, uAo: F(1.6), uGi: F(2), uAoS: F(0.72), uAmb: { value: new THREE.Color(1, 1, 1) }, uDebug: F(0), uSkyD: { value: new THREE.Vector4(0, 0, 0, 0) } };
     this.mG = fsm(RAW, this.u1); this.mB2 = fsm(BLUR, this.u2); this.mComp = fsm(COMP, this.u3); this.mats = [this.mRaw, this.mBlur, this.mG, this.mB2, this.mComp]; this.gA = new THREE.WebGLRenderTarget(2, 2, rtOpt); this.gB = new THREE.WebGLRenderTarget(2, 2, rtOpt); this.bounce = 1; this.frame = 0;
   }
   _resize(W, H) { this.W = W; this.H = H; const hw = Math.ceil(W / 2), hh = Math.ceil(H / 2); this.rtA.setSize(hw, hh); this.rtB.setSize(hw, hh); if (this.gA) { this.gA.setSize(hw, hh); this.gB.setSize(hw, hh); this.sh.uFull.value.set(W, H); this.u1.uHalf.value.set(hw, hh); } this.mRaw.uniforms.uFull.value.set(W, H); this.mBlur.uniforms.uFull.value.set(W, H); this.mBlur.uniforms.uHalf.value.set(hw, hh); }
@@ -92,6 +94,7 @@ export class UltraAO extends SSAOPass {
       for (const m of [mr, mb, this.sh]) { m.tDepth.value = depth; m.uNF.value.set(cam.near, cam.far); m.uProjS.value.set(pe[0], pe[5]); }
       mr.uAoOn.value = 0; setAir(this.air, w, cam, R); mr.uCamY.value.set(me[1], me[5], me[9], me[13]); this.u1.uCamY.value.copy(mr.uCamY.value); mb.uSig.value = this.sigma;
       if (R > 12 * u && !(w && w.airWx)) this.air.uAir.value.x *= 1 - 0.4 * Math.min(1, (R / u - 12) / 40);   /* a giant looks over a clear city: depth comes from the shade between the towers, not from mist */
+      { const D = dayState, L = D.L, k = D.k; this.air.uAir.value.x *= 1 + (L.haze - 1) * k; this.air.uAir.value.z *= 1 + (L.scat - 1) * k; this.u3.uSkyD.value.set(L.sky[0] * k, L.sky[1], L.sky[2], L.sky[3]); }   /* DAYLIGHT */
       const airOn = this.air.uAir.value.x > 0 && this.air.uAirS.value.z > 0; if (airOn || !this._checked) { q.material = this.mRaw; r.setRenderTarget(this.rtA); q.render(r); q.material = this.mBlur; mb.tAO.value = this.rtA.texture; mb.uDir.value.set(1, 0); r.setRenderTarget(this.rtB); q.render(r); mb.tAO.value = this.rtB.texture; mb.uDir.value.set(0, 1); r.setRenderTarget(this.rtA); q.render(r); this._w = false; }
       else if (!this._w) { this._w = true; r.setRenderTarget(this.rtA); const c = r.getClearColor(this._cc || (this._cc = new THREE.Color())).getHex(), a = r.getClearAlpha(); r.setClearColor(0xffffff, 1); r.clear(true, false, false); r.setClearColor(c, a); }   /* no air: all of it is lit */
       /* the search: from a tyre's gap to a street canyon, for a giant to the gaps between towers */
@@ -129,7 +132,23 @@ void main(){
     col = mix(h, cur, k); }
   gl_FragColor = vec4(safe(itm(clamp(rgb(col), vec3(0.), vec3(0.984)))), dc >= 1. ? ${ZSKY.toFixed(1)} : min(Z, ${ZSKY.toFixed(1)}));
 }`;
-const COPY = 'uniform sampler2D tIn; varying vec2 vUv; void main(){ gl_FragColor = vec4(texelFetch(tIn, ivec2(gl_FragCoord.xy), 0).rgb, 1.); }';
+/* what is shown of the filtered picture: with the smear of a camera's shutter (half a frame, camera and monsters; what stands still on the screen stays sharp and does not bleed into what rushes past) and, in
+   cut-scenes only, with a lens that is sharp at one distance. Neither goes into the history */
+const COPY = COMMON + `uniform sampler2D tIn; uniform mat4 uCamW, uPrevVP; uniform float uSea, uShut; uniform vec4 uDof /* on, distance, width of the blur far away (share of the height), - */; uniform vec4 uMon[4]; uniform vec3 uMonV[4]; uniform int uMonN; varying vec2 vUv;
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+float coc(float z){ return clamp((z - uDof.y) / max(z, 1e-4), -1., 1.) * uDof.z * uFull.y; }
+vec3 T(vec2 p, out float z){ vec4 s = textureLod(tIn, p, 0.); z = s.a; return s.rgb; }
+void main(){ vec4 c = texelFetch(tIn, ivec2(gl_FragCoord.xy), 0); vec3 o = c.rgb; float Z = c.a;
+  if (uShut > 0.) { vec2 nd = vUv * 2. - 1.; vec3 vp = vec3(nd / uProjS * min(Z, 3e4), -min(Z, 3e4)), w = (uCamW * vec4(vp, 1.)).xyz, e = uCamW[3].xyz; if (e.y > uSea && w.y < uSea) w = e + (w - e) * ((e.y - uSea) / max(e.y - w.y, 1e-5));
+    for (int i = 0; i < 4; i++) { if (i >= uMonN) break; if (distance(w, uMon[i].xyz) < uMon[i].w) { w -= uMonV[i]; break; } }
+    vec4 pc = uPrevVP * vec4(w, 1.); vec2 v = pc.w > 0. ? (vUv - (pc.xy / pc.w * 0.5 + 0.5)) * uShut : vec2(0.); float l = length(v * uFull) , mx = 0.03 * uFull.y; if (l > mx) v *= mx / l;
+    if (l > 1.) { float n = ign(gl_FragCoord.xy) - 0.5, ws = 1.; for (int i = 0; i < 8; i++) { float z; vec3 s = T(vUv + v * ((float(i) + 0.5 + n) / 8. - 0.5), z); float k = smoothstep(0.82, 0.95, z / Z); o += s * k; ws += k; } o /= ws; } }
+  if (uDof.x > 0.) { float r0 = abs(coc(Z)), R = uDof.z * uFull.y; vec3 s = o; float ws = 1., n = ign(gl_FragCoord.xy) * 6.283; for (int i = 1; i <= 28; i++) { float q = sqrt(float(i) / 28.), a = float(i) * 2.39996 + n, z; vec2 d = vec2(cos(a), sin(a)) * q * R; vec3 t = T(vUv + d / uFull, z); float rs = abs(coc(z)); if (z > Z) rs = min(rs, r0 * 1.5); float k = smoothstep(q * R - 1., q * R + 1., rs); s += t * k; ws += k; } o = mix(o, s / ws, uDof.x); }
+  gl_FragColor = vec4(o, 1.); }`;
+/* the eye: mean brightness (logarithmic, the middle counts more) of the last picture, followed slowly; one pixel */
+const EYEF = `uniform sampler2D tHist, tOld; uniform float uLod, uK; void main(){ float s = 0., w = 0.; for (int y = 0; y < 5; y++) for (int x = 0; x < 8; x++) { vec2 p = (vec2(float(x), float(y)) + 0.5) / vec2(8., 5.); float k = exp(-2.2 * dot(p - vec2(0.5, 0.45), p - vec2(0.5, 0.45))); s += k * log(clamp(dot(textureLod(tHist, p, uLod).rgb, vec3(0.2126, 0.7152, 0.0722)), 0.01, 3.)); w += k; }
+  float v = s / w, o = texelFetch(tOld, ivec2(0), 0).r; if (isnan(v) || isinf(v)) v = o; if (isnan(o) || isinf(o)) o = v; gl_FragColor = vec4(uK >= 1. ? v : mix(o, v, v > o ? min(uK * 2., 1.) : uK), 0., 0., 1.); }`;
+export const EYE = { tex: { value: null }, k: { value: new THREE.Vector2(0.3, 0) } };   /* x: the brightness that is shown as it is, y: how much of it (0: js/light.js decides) */
 const HAL = []; for (let i = 1; i <= 16; i++) { const h = (b) => { let f = 1, r = 0, n = i; while (n > 0) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; }; HAL.push([h(2) - 0.5, h(3) - 0.5]); }
 
 export class Ultra extends Pass {
@@ -137,7 +156,8 @@ export class Ultra extends Pass {
     super(); this.G = game; this.needsSwap = true; this.taa = true; this.mirror = 1; this.n = 0; this.reset = 2; this.j = [0, 0]; this.key = null; this.pv = new THREE.Matrix4(); this.pvp = new THREE.Matrix4(); this.pr = new THREE.Matrix4(); this.pri = new THREE.Matrix4(); this.view = new THREE.Matrix4(); this.last = new Map();
     const hOpt = { ...rtOpt, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true }; this.h = [new THREE.WebGLRenderTarget(2, 2, hOpt), new THREE.WebGLRenderTarget(2, 2, hOpt)];
     this.u = { tDepth: { value: null }, uNF: V2(), uFull: V2(), uProjS: V2(), tCur: { value: null }, tHist: { value: null }, uCamW: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() }, uPrevV: { value: new THREE.Matrix4() }, uJit: V2(0, 0), uSea: F(SEA), uReset: F(1), uBlend: F(0.08), uMon: { value: [0, 0, 0, 0].map(() => new THREE.Vector4()) }, uMonV: { value: [0, 0, 0, 0].map(() => new THREE.Vector3()) }, uMonN: { value: 0 } };
-    this.m = fsm(TAA, this.u); this.uc = { tIn: { value: null } }; this.mc = fsm(COPY, this.uc); this.quad = new FullScreenQuad(this.m);
+    this.m = fsm(TAA, this.u); const U0 = this.u; this.uc = { tIn: { value: null }, uFull: U0.uFull, uProjS: U0.uProjS, uCamW: U0.uCamW, uPrevVP: U0.uPrevVP, uSea: U0.uSea, uMon: U0.uMon, uMonV: U0.uMonV, uMonN: U0.uMonN, uShut: F(0), uDof: { value: new THREE.Vector4(0, 1, 0.012, 0) } }; this.blur = 1; this.focus = 0; this.mc = fsm(COPY, this.uc); this.quad = new FullScreenQuad(this.m);
+    this.ey = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, rtOpt)); this.ue = { tHist: UL.hist, tOld: { value: null }, uLod: F(4), uK: F(1) }; this.me = fsm(EYEF, this.ue); EYE.tex.value = this.ey[0].texture; this.dt = 1 / 60;
   }
   setSize() { this.reset = 2; }
   /** before the scene is drawn: move the picture a part of a pixel, tell the materials where the last one is */
@@ -151,16 +171,21 @@ export class Ultra extends Pass {
   }
   /** rain and splashes last one picture: they mark their pixels (alpha under 0; panes and puddles use 0.15 .. 1, glowing things go over 1) so the filter does not average them away */
   rain(g) { if (this.rs === g.scene && this.rk === g.sessionId) return; this.rs = g.scene; this.rk = g.sessionId; for (const o of g.scene.children) if (/^wx-(rain|splash)$/.test(o.name) && o.material.blending === THREE.NormalBlending) { const m = o.material; m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.ZeroFactor; m.blendEquationAlpha = THREE.ReverseSubtractEquation; } }
+  /** shutter and lens for this frame. Reduced motion: no smear. The lens only in cut-scenes; it follows the hero, or what the scene names (cine.active.focus) */
+  lens(g, cam) {
+    const red = g.hud && g.hud.feel && g.hud.feel.reduced; this.uc.uShut.value = red || this.reset > 0 || !(this.dt > 0) ? 0 : 0.5 * this.blur * Math.min(1.5, (1 / 60) / this.dt * 1);   /* the shutter stays open for a 120th of a second, whatever the frame rate */
+    const D = this.uc.uDof.value, c = g.cine && g.cine.active, P = c && c.focus && c.focus.x !== undefined ? c.focus : g.player, on = c && P && !(g.player && g.player.human && P === g.player) ? 1 : 0; D.x += (on - D.x) * Math.min(1, this.dt * 4); if (D.x < 0.01) D.x = 0; if (on) { const e = cam.matrixWorld.elements, z = Math.max(cam.near * 2, -((P.x - e[12]) * e[8] + ((P.y || 0) + (P.R || 0) - e[13]) * e[9] + (P.z - e[14]) * e[10])); D.y += (z - D.y) * (D.x < 0.05 ? 1 : Math.min(1, this.dt * 5)); }
+  }
   end() { const c = this.G.camera; c.projectionMatrix.copy(this.pr); c.projectionMatrixInverse.copy(this.pri); }
-  render(r, write, read) {
-    const g = this.G, ao = g.ao, cam = g.camera, W = read.width | 0, H = read.height | 0, depth = (ao && ao.didSwap ? write : read).depthTexture; this.needsSwap = false; if (!depth) return; const U = this.u, e = this.pr.elements;
+  render(r, write, read, dt) {
+    this.dt = dt > 0 ? Math.min(dt, 0.1) : 0; const g = this.G, ao = g.ao, cam = g.camera, W = read.width | 0, H = read.height | 0, depth = (ao && ao.didSwap ? write : read).depthTexture; this.needsSwap = false; if (!depth) return; const U = this.u, e = this.pr.elements;
     if (this.h[0].width !== W || this.h[0].height !== H) { for (const t of this.h) t.setSize(W, H); this.reset = 2; }
     const a = this.h[this.n & 1], b = this.h[(this.n + 1) & 1]; U.tDepth.value = depth; U.uNF.value.set(cam.near, cam.far); U.uFull.value.set(W, H); U.uProjS.value.set(e[0], e[5]); U.tCur.value = read.texture; U.tHist.value = b.texture; U.uCamW.value.copy(cam.matrixWorld); U.uPrevVP.value.copy(this.pvp); U.uJit.value.set(-this.j[0], -this.j[1]); U.uReset.value = this.reset > 0 || !this.taa ? 1 : 0; U.uSea.value = g.world && g.world.mode === 'space' ? -1e9 : SEA;
     let n = 0; for (const m of g.monsters) { const c = m.chest, l = this.last.get(m); if (!c) continue; if (l && n < 4 && m.alive) { U.uMon.value[n].set(m.x, m.y + 1.1 * m.R, m.z, 2.4 * m.R); const v = U.uMonV.value[n].set(m.x - l.x, m.y - l.y, m.z - l.z); if (v.length() > 3 * m.R) v.set(0, 0, 0); n++; } if (l) l.set(m.x, m.y, m.z); else if (this.last.size < 12) this.last.set(m, new THREE.Vector3(m.x, m.y, m.z)); } U.uMonN.value = n;
-    this.quad.material = this.m; r.setRenderTarget(a); this.quad.render(r); this.quad.material = this.mc; this.uc.tIn.value = a.texture; r.setRenderTarget(write); this.quad.render(r); this.needsSwap = true;
-    UL.hist.value = a.texture; this.pv.copy(this.view); this.pvp.multiplyMatrices(this.pr, this.view); this.pvP0 = e[0]; this.pvP5 = e[5]; if (this.reset > 0) this.reset--;
+    this.quad.material = this.m; r.setRenderTarget(a); this.quad.render(r); this.quad.material = this.mc; this.uc.tIn.value = a.texture; this.lens(g, cam); r.setRenderTarget(write); this.quad.render(r); this.needsSwap = true;
+    UL.hist.value = a.texture; { const i = this.n & 1; this.ue.tOld.value = this.ey[1 - i].texture; this.ue.uLod.value = Math.max(0, Math.log2(H / 10)); this.ue.uK.value = this.reset > 0 || (g.t < 0.4 && !g.attract) ? 1 : 1 - Math.exp(-0.9 * this.dt); this.quad.material = this.me; r.setRenderTarget(this.ey[i]); this.quad.render(r); EYE.tex.value = this.ey[i].texture; } this.pv.copy(this.view); this.pvp.multiplyMatrices(this.pr, this.view); this.pvP0 = e[0]; this.pvP5 = e[5]; if (this.reset > 0) this.reset--;
   }
-  dispose() { UL.K.value.x = 0; UL.hist.value = BLANK; for (const t of this.h) t.dispose(); this.m.dispose(); this.mc.dispose(); this.quad.dispose(); }
+  dispose() { UL.K.value.x = 0; UL.hist.value = BLANK; for (const t of this.h) t.dispose(); for (const t of this.ey) t.dispose(); this.me.dispose(); this.m.dispose(); this.mc.dispose(); this.quad.dispose(); }
 }
 const BLANK = UL.hist.value;
 
@@ -168,7 +193,7 @@ const BLANK = UL.hist.value;
 export function createUltra(game, composer, camera, onFail) {
   try {
     attachDepthTextures(composer); const ao = new UltraAO(camera, onFail), ul = new Ultra(game);
-    try { const r = composer.renderer, prev = r.getRenderTarget(), geo = ao.quad._mesh.geometry, go = (ms, rt) => { const sc = new THREE.Scene(); for (const m of ms) { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; sc.add(q); } r.setRenderTarget(rt); r.compile(sc, camera); }; try { go(ao.mats, ao.gA); go([ul.m, ul.mc], ul.h[0]); } finally { r.setRenderTarget(prev); } } catch (e) { /* the first frame compiles them */ }
+    try { const r = composer.renderer, prev = r.getRenderTarget(), geo = ao.quad._mesh.geometry, go = (ms, rt) => { const sc = new THREE.Scene(); for (const m of ms) { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; sc.add(q); } r.setRenderTarget(rt); r.compile(sc, camera); }; try { go(ao.mats, ao.gA); go([ul.m, ul.mc, ul.me], ul.h[0]); } finally { r.setRenderTarget(prev); } } catch (e) { /* the first frame compiles them */ }
     return { ao, ul };
   } catch (e) { console.warn('ultra unavailable:', e); return null; }
 }
