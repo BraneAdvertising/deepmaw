@@ -192,8 +192,8 @@ export class Game {
     const away = () => { this.keys = {}; if (this.touch) this.touch.clear(); this.audio.loop('breath', false); if (this.state === 'play' && !this.paused) this.setPaused(true); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); window.addEventListener('pagehide', away);
     const cv = this.canvas;
-    document.addEventListener('pointerlockchange', () => { this.mouse.locked = document.pointerLockElement === cv; if (!this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
-    document.addEventListener('pointerlockerror', () => { this.lockFail = true; this.mouse.locked = false; });
+    document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was /* a capture that never came about is not a release: the click that asked for it opened the pause menu */ && !this.mouse.locked && this.state === 'play' && !this.paused && !this.lockFail) this.setPaused(true); });
+    document.addEventListener('pointerlockerror', () => { if (this._relock) { this._relock = false; return; } this.lockFail = true; this.mouse.locked = false; });
     cv.addEventListener('mousedown', (e) => {
       if (this.touchMode) return; // touch devices drive the game through js/touch.js pointer events
       if (this.state !== 'play' || (this.cine && this.cine.active) /* ---- CINE ---- */) return; this.mouse.down |= 1 << e.button; this.mouse.moved = 0; this.mouse.drag = false;
@@ -214,7 +214,9 @@ export class Game {
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('wheel', (e) => { if (this.state === 'play') { this.zoom = clamp(this.zoom * Math.exp(e.deltaY * 0.001), 0.55, 2.2); e.preventDefault(); } }, { passive: false });
   }
-  requestLock() { if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
+  /** after a cut-scene: the mouse back without a click. A refusal changes nothing (the next click asks again) */
+  relock() { if (this.touchMode || this.paused || document.pointerLockElement) return; this._relock = true; try { const p = this.canvas.requestPointerLock(); if (p && p.then) p.then(() => { this._relock = false; }, () => { this._relock = false; }); } catch (e) { this._relock = false; } }
+  requestLock() { this._relock = false; if (this.touchMode) return; /* iOS Safari has no Pointer Lock API */ try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { this.lockFail = true; }); } catch (e) { this.lockFail = true; } }
   setPaused(p) {
     if (this.state !== 'play') return; if (p && this.cine && this.cine.active) return; /* ---- CINE ---- no pause menu over a cut-scene (Escape skips it) */ this.paused = p; this.hud.showPause(p); if (this.audio && this.audio.sfxLevel) this.audio.sfxLevel(p); if (p) { if (this.touch) this.touch.clear(); try { document.exitPointerLock(); } catch (e) {} this.audio.loop('breath', false); } else { this.lockFail = false; this.audio.resume(); }
   }
