@@ -106,7 +106,7 @@ export function shell(m, B, lo) {
 }
 /** four wheels: tread, a printed face that turns as the car rolls (surf 23), a dark well behind it. Far away: an eight-sided disc */
 export function wheels(m, W, zb, lo, o = {}) {
-  const n = lo ? 8 : 14, w = o.w || 0.21, inn = o.inn ?? 0.012, big = o.big ? -1 : 1;
+  const n = lo ? 10 : 22, w = o.w || 0.21, inn = o.inn ?? 0.012, big = o.big ? -1 : 1;
   for (const [x, r] of W) for (const s of [-1, 1]) {
     const z1 = s * (zb - inn), z0 = z1 - s * w; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), A = [x + ca * r, r + sa * r, z1], C = [x + cb * r, r + sb * r, z1];
       if (!lo || i >= n / 2) { const D = [x + ca * r, r + sa * r, z0], E = [x + cb * r, r + sb * r, z0]; if (s > 0) m.quad(D, E, C, A, 0x1a1a1c, { fx: N0 }); else m.quad(A, C, E, D, 0x1a1a1c, { fx: N0 }); }
@@ -259,8 +259,8 @@ export function firetruck(m, lo) {
 }
 /** motorbike with rider (forward +z, like the old one) */
 export function motorbike(m, lo) {
-  const seg = lo ? 6 : 10, T = fxc(1, 1);
-  for (const z of [0.55, -0.55]) { m.cyl(0.32, 0.32, 0.11, 0, 0.32, z, V.TIRE, seg, { rz: PI2, fx: N0 }); if (!lo) m.cyl(0.17, 0.17, 0.125, 0, 0.32, z, V.HUB, 6, { rz: PI2, fx: CH }); }
+  const seg = lo ? 6 : 20, T = fxc(1, 1);
+  for (const z of [0.55, -0.55]) { m.cyl(0.32, 0.32, 0.11, 0, 0.32, z, V.TIRE, seg, { rz: PI2, fx: N0 }); if (!lo) m.cyl(0.19, 0.19, 0.122, 0, 0.32, z, 0x2a2c30, 18, { rz: PI2, fx: CH }), m.cyl(0.07, 0.07, 0.14, 0, 0.32, z, V.HUB, 12, { rz: PI2, fx: CH }); }
   m.box(0.16, 0.24, 0.62, 0, 0.62, 0.02, 0x2a2b30, { fx: N0 });                                  // engine
   m.sph(0.2, 0, 0.84, 0.16, 0xffffff, { sx: 0.7, sy: 0.6, sz: 1.25, fx: T }, lo ? 5 : 7);        // tank
   m.box(0.2, 0.08, 0.5, 0, 0.84, -0.3, 0x18181b, { fx: N0 });                                    // seat

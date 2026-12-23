@@ -34,5 +34,8 @@ What other lanes own: the wet and dry road surface, puddles on a dry day (js/sur
 | 10 | fire stairs, air conditioners, window boxes, roller doors; storeys of glass and punched windows at a human scale | js/building.js, js/textures.js | |
 | 11 | three steps of crumpling, broken glass, door, bonnet, bumper, hub caps, alarm, steam, fire; bent poles; leaves | js/wreckage.js, js/model_fx.js | the shadow of a crumpled car is still that of a whole one; the light pool of a bent lamp stays |
 | 12 | knees, elbows, poses: film, point, hands on the head, sit, run, umbrella | js/model_fx.js, js/model_life.js, js/reactions.js | nobody carries a child or a bag in the hand |
+| 13 | (second pass) up close people have a modelled head with painted face, ears and hair, hands with fingers, folds, and a step that sinks and sways | js/model_people.js, js/model_life.js, js/print.js, js/reactions.js | faces do not move; four painted faces; skin is matte |
+| 14 | (second pass) office blocks: stone and glass lobbies, louvred plant floors, heavy corners, ledges, fins on some fronts | js/building.js, js/textures.js | the lobbies are painted, not modelled; no dirt streaks of their own |
+| 15 | (second pass) one blow per car pane with spokes, broken rings and a hole, whole panes gone on wrecks; rounder wheels on cars, lorries, motorbikes and bicycles | js/model_fx.js, js/model_veh.js, js/kindsStreet.js | |
 
 Wanted from other lanes: a drier road by day (js/surfaces.js: large puddles under a clear sky), a less green meadow (js/world.js).

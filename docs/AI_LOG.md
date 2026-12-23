@@ -1171,3 +1171,18 @@ Goal given: play the game from the first click as a demanding first-time player 
 - Motion: strips of 8 pictures of walking (R 3), a turn of 180 degrees a second and a bite (R 8) were looked at: no trails behind bodies.
 - Not verified: a real graphics card; the cut-scene lens was compiled but never looked at in a cut-scene; story chapters, online play and the survivor at Ultra.
 - Open problems: single near trees in full sun still lean toward lime. Volumetric light still is the 16-step march of before (its amounts changed, not its method). No parallax. Fast debris smears a little.
+
+## 2026-12-23 Round 33, city lane, second pass (branch h33/city): people up close, office blocks, car glass, wheels
+- Goal, from the lead's review: what still said "game" was people at close range, office blocks with one window grid, shattered glass like a camouflage pattern, wheels with few corners.
+- js/model_people.js (new): one-piece near figure with a modelled head (nose, lips, chin, ears, six kinds of hair), hands with fingers, folds. js/model_life.js: people use it; shirt front, tie, lapels, straps rebuilt. js/print.js: four painted faces. js/reactions.js: the body sinks and sways with the step, idle sway. js/kinds.js: near figure up to 58 px (was 46), two hair styles.
+- js/building.js, js/textures.js: painted lobbies on the ground floor, louvred plant floors in towers, heavy corners, ledges, fins on some fronts; 3 new tiles (60 to 62). wallHoles() knows them.
+- js/model_fx.js: one blow per car pane with spokes, broken rings and a hole; on wrecks whole panes are gone. js/model_veh.js, js/kindsStreet.js: wheels 20 to 24 corners near; bicycle handlebar and saddle; the parasol is ochre and cream.
+- Triangles of a near person 779 -> about 2470; the far figure is unchanged.
+- Tests on b8648f2 (only docs changed since). PASS: smoke, citylife (food mass included, medium), combat, seam_city, destruction, speed, restart_chunks, surfaces, mobile, light, tris, breach, chapters wanted and cordon (END=0).
+- siege FAILED on b8648f2, one line: "no program is compiled at any step" (109 -> 117). A cut-down copy, one pair of runs each: new 117 / old 109, then new 109 / old 117, so the base f916f6f does it as well. This time the programs were listed (in the old build): six materials that carry the bend of js/bend.js (DM_BEND) and two depth materials, all during the last stretch at R 12. The trigger was not found; js/bend.js was not touched by this lane.
+- Cost, software renderer, medium, 960x540, alternating, new / base, median: day street R 2 1.165 and 0.938 (two runs), shops 1.021, park 1.076 and 1.018, R 8 0.943; night street 0.877, shops 1.141. Second pass / first pass: street 1.099, park 0.928. The spread between runs (about 10 to 15 %) is larger than the 3 % budget, so the budget is NOT proven; no steady slowdown shows. A crowd filling the screen was not measured.
+- Pictures: docs/art/r33/city_4.jpg (top two rows base | now; bottom row now only: offices at night, wrecks).
+- Not run: run_all.sh as a whole, look and truce since 0a9005e, high quality since the second pass.
+- Not verified: a real graphics card, phones, online, the survivor, tiers 1 and up by eye, the walk in motion (pictures only), umbrella, pointing and hands-on-head poses of the new figure by eye.
+- Open: faces do not move; no dirt streaks of their own on office blocks; harbour and trees unchanged in this pass; the siege line above.
+- Commits: b8648f2 and the one that adds this entry.

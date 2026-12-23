@@ -37,6 +37,7 @@ const SHOPS = [[TILE.SHOP, TILE.SHOP_L], [TILE.SHOP2, TILE.SHOP2_L], [TILE.SHOP3
 export const GLAZE = {};
 { const g = (ids, holes) => { for (const t of ids) GLAZE[t] = holes; }, cols = (n, y0, y1) => Array.from({ length: n }, (_, c) => [c * 128 / n + 2, y0, (c + 1) * 128 / n - 2, y1]);
   g([TILE.WIN, TILE.WIN_L, TILE.BRICKWIN, TILE.BRICKWIN_L], [[36, 30, 92, 100]]); g([TILE.WIDE, TILE.WIDE_L], [[10, 38, 56, 94], [72, 38, 118, 94]]); g([TILE.SIDING_WIN, TILE.SIDING_WIN_L], [[14, 20, 114, 46]]); g([TILE.CLAPWIN, TILE.CLAPWIN_L], [[40, 34, 88, 94]]);
+  g([TILE.LOBBY, TILE.LOBBY_L], [[20, 14, 108, 34], [20, 38, 62, 116], [66, 38, 108, 116]]);
   g([TILE.CURT, TILE.CURT_L, TILE.CURT_G, TILE.CURT_G_L], cols(2, 3, 89)); g([TILE.CURT_B, TILE.CURT_B_L], cols(3, 3, 89)); g([TILE.RIBBON, TILE.RIBBON_L], cols(4, 34, 92));
   g([TILE.PUNCH, TILE.PUNCH_L], [[12, 30, 54, 96], [74, 30, 116, 96]]);
   g([TILE.PIER, TILE.PIER_L], [0, 1, 2, 3].map((c) => [c * 32 + 14, 20, c * 32 + 30, 98]));
@@ -416,9 +417,11 @@ export class Building {
   buildSection(s) { const w = _w; w.reset(); _gw.reset(); const y0 = s * SEC; this.meshRange(w, y0, Math.min(this.ny, y0 + SEC), false); const d = w.finish(); if (_gw.ic) d.glass = _gw.finish(); return d; }
   // ---- HOUSE ---- the facade tile of an exterior wall (unlit variant) and its glazed openings, or null (the same choice meshRange.emit makes)
   wallHoles(ty, X, Y, Z, axis) {
-    if (ty !== T_WIN && ty !== T_CURT && ty !== T_SHOP) return null; const fac = FACADE[this.facade] || FACADE.concrete; if (ty !== T_SHOP && this.crown && Y >= this.ny - this.crown) return null;
+    if (ty !== T_WIN && ty !== T_CURT && ty !== T_SHOP) return null; if (ty === T_CURT && this.plantFloor(Y)) return null; if (ty === T_CURT && Y === 0) return holesOf(TILE.LOBBY); const fac = FACADE[this.facade] || FACADE.concrete; if (ty !== T_SHOP && this.crown && Y >= this.ny - this.crown) return null;
     const tile = ty === T_WIN ? (hash3(X, Y, Z + this.id) < 0.35 ? fac.wide : fac.win)[0] : ty === T_CURT ? (fac.curt ? fac.curt[0] : TILE.CURT) : SHOPS[(this.shopVar | 0) % 3][0]; return holesOf(tile);
   }
+  /** CITY LIFE: towers have a floor of machinery behind louvres every so often */
+  plantFloor(Y) { const n = this.ny; if (n < 12 || Y === 0 || (this.style !== 'skyscraper' && this.style !== 'office')) return false; const p = 9 + ((this.id * 7) % 5); return Y === (n < 22 ? n - 2 : -1) || (n >= 22 && Y % p === p - 1 && Y < n - 1); }
   // ---- HOUSE ---- does a sight line cross wall t (axis 0: x-wall, 1: z-wall; owner cell X, Y, Z) through a pane? ul: metres along the wall from its cell corner, yl: metres above the floor line
   paneAt(t, axis, X, Y, Z, ul, yl) { const H = this.wallHoles(t & 127, X, Y, Z, axis); if (!H) return false; const out = t & OWN_LOW ? 1 : -1, s = (axis === 0 ? out > 0 : out < 0) ? 1 - ul / CELL : ul / CELL; for (const h of H) if (s > h[0] && s < h[1] && yl > h[2] && yl < h[3]) return true; return false; }
   // ---- CITY ---- merged exterior shell of every section that has not been opened yet: outward wall faces, wall top edges, roof tops. Looks identical from outside, ~5x fewer quads for a tower
@@ -499,7 +502,14 @@ export class Building {
         for (const [a, b] of [[u0 - 0.12, u0], [u1, u1 + 0.12]]) gq(Pt(a, y0, 0.12), Pt(b, y0, 0.12), Pt(b, y1, 0.12), Pt(a, y1, 0.12), ox, 0, oz, TILE.EDGE, 0.62, 0.48, 0.1);
         const m = (a0 + a1) / 2; gq(Pt(m - 0.16, y1 + 0.3, 0.3), Pt(m + 0.16, y1 + 0.3, 0.3), Pt(m + 0.16, y1 + 0.42, 0.2), Pt(m - 0.16, y1 + 0.42, 0.2), ox, -0.3, oz, TILE.CROWN, 1, 0.94, 0.8); return;
       }
-      if (ty === T_CURT) return;
+      if (ty === T_CURT) {   /* CITY LIFE: an office block is more than its grid: heavy corners, a ledge over the foot and round the plant floors, fins up some fronts */
+        const L = axis === 0 ? Z : X, has = (q) => (axis === 0 ? this.has(X, Y, q) : this.has(q, Y, Z)), top = hgt + topExt, r = trim[0] * 0.92, g = trim[1] * 0.92, bl = trim[2] * 0.92, glassy = this.facade === 'glassG' || this.facade === 'glassB', D = glassy ? 0.09 : 0.16, wd = glassy ? 0.2 : 0.46, cr = glassy ? 0.24 : r, cg = glassy ? 0.26 : g, cb = glassy ? 0.28 : bl;
+        const post = (u0, u1, d, R, G2, B) => { gq(Pt(u0, fl, d), Pt(u1, fl, d), Pt(u1, top, d), Pt(u0, top, d), ox, 0, oz, TILE.EXT, R, G2, B); gq(Pt(u0, fl, 0), Pt(u0, fl, d), Pt(u0, top, d), Pt(u0, top, 0), -ux, 0, -uz, TILE.EXT, R * 0.8, G2 * 0.8, B * 0.8); gq(Pt(u1, fl, 0), Pt(u1, fl, d), Pt(u1, top, d), Pt(u1, top, 0), ux, 0, uz, TILE.EXT, R * 0.8, G2 * 0.8, B * 0.8); };
+        if (!has(L - 1)) post(a0 - D, a0 + wd, D, cr, cg, cb); if (!has(L + 1)) post(a1 - wd, a1 + D, D, cr, cg, cb);
+        const fin = hash3(hid, 31, 2), sideF = axis * 2 + (outward > 0 ? 1 : 0); if (Y > 0 && fin < 0.42 && (fin < 0.2 || (sideF & 1) === (this.id & 1)) && L % (fin < 0.1 ? 1 : 2) === 0 && has(L - 1)) post(a0 - 0.07, a0 + 0.07, glassy ? 0.28 : 0.2, cr, cg, cb);
+        if (Y === 0 || this.plantFloor(Y) || this.plantFloor(Y + 1)) { const e = Y === 0 ? 0.42 : 0.22, y0 = hgt - (Y === 0 ? 0.34 : 0.16), q = has(L - 1) ? 0 : e, q1 = has(L + 1) ? 0 : e; gq(Pt(a0 - q, y0, e), Pt(a1 + q1, y0, e), Pt(a1 + q1, hgt, e), Pt(a0 - q, hgt, e), ox, 0, oz, TILE.EXT, cr, cg, cb); gq(Pt(a0 - q, hgt, 0), Pt(a1 + q1, hgt, 0), Pt(a1 + q1, hgt, e), Pt(a0 - q, hgt, e), 0, 1, 0, TILE.EDGE, 0.8, 0.8, 0.8); gq(Pt(a0 - q, y0, 0), Pt(a1 + q1, y0, 0), Pt(a1 + q1, y0, e), Pt(a0 - q, y0, e), 0, -1, 0, TILE.EXT, cr * 0.45, cg * 0.45, cb * 0.45); }
+        return;
+      }
       if (Y === 0 && this.ny >= 2 && this.style !== 'warehouse' && this.style !== 'industrial') {   // string course over the ground floor
         gq(Pt(a0, hgt - 0.16, 0), Pt(a1, hgt - 0.16, 0), Pt(a1, hgt, 0.15), Pt(a0, hgt, 0.15), ox, -0.6, oz, TILE.EXT, trim[0], trim[1], trim[2]); gq(Pt(a0, hgt, 0.15), Pt(a1, hgt, 0.15), Pt(a1, hgt + 0.1, 0), Pt(a0, hgt + 0.1, 0), ox, 0.8, oz, TILE.EXT, trim[0], trim[1], trim[2]);
       }
@@ -570,7 +580,7 @@ export class Building {
       if (ty === T_DOOR) return;
       const lit = hash3(this.id * 31 + X, Y * 17 + Z, axis) < lit0 ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
       let tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
-      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
+      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) { tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; if (Y === 0) tile = hash3(this.id, 3, 1) < lit0 + 0.3 ? TILE.LOBBY_L : TILE.LOBBY; else if (this.plantFloor(Y)) tile = TILE.LOUV; } else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
       else if (ty === T_SOLID && (this.style === 'warehouse' || this.style === 'industrial')) tile = TILE.SIDING;
       if (ty === T_CURT) { r = wallC[0] * 0.35 + 0.65; g = wallC[1] * 0.35 + 0.65; b = wallC[2] * 0.35 + 0.65; }
       if (Y >= crownY && (ty === T_CURT || ty === T_WIN)) { tile = TILE.CROWN; r = g = b = 1; }   // lit glass crown of a landmark tower
