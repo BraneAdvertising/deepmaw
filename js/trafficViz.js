@@ -178,12 +178,12 @@ export class TrafficViz {
   }
 
   lamps(dt, t, mood, mobile) {
-    const tr = this.tr, vs = tr.vs, cam = this.cam, cx = cam ? cam.x : 0, cz = cam ? cam.z : 0, range = cam ? (mobile ? 130 : CROWD.on ? 380 : 240) : 1e9, r2 = range * range;
+    const tr = this.tr, vs = tr.vs, cam = this.cam, cx = cam ? cam.x : 0, cz = cam ? cam.z : 0, range = cam ? (mobile ? 130 : CROWD.on && !(tr.game && tr.game.tier) ? 380 : 240) : 1e9, r2 = range * range;
     const cr = mobile ? 0 : 130, cr2 = cr * cr, cones = this.on.cones;
     const mA = this.lampM.instanceMatrix.array, cA = this.lampM.instanceColor.array, kA = this.coneM.instanceMatrix.array;
     this.nd = 0; const blinkOn = ((t * 2.7) | 0) & 1, ph = ((t * 4.6) | 0) & 1, night = mood === 'night', sunset = mood === 'sunset'; let n = 0, nk = 0;
     const k0 = Math.min(1, dt * 10);
-    for (let i = 0, nv = vs.length, N = nv + standing.length; i < N; i++) {
+    for (let i = 0, nv = vs.length, N = nv + (standing.ents === tr.ents ? standing.length : 0); i < N; i++) {
       const v = i < nv ? vs[i] : standing[i - nv]; if (v.mode === MODE_DEAD) continue; const T = LAMP[v.key]; if (!T) continue; const e = v.e;
       const ddx = e.x - cx, ddz = e.z - cz, d2 = ddx * ddx + ddz * ddz; if (d2 > r2) continue;
       if (n > LAMP_CAP - 12) break;

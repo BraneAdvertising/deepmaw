@@ -64,8 +64,10 @@ export class React {
   // ---------- blockers: stretches of a lane that vehicles must stop in front of (U-turn arcs, wrecks) ----------
   /* ---- SIEGE ---- fires and collapses call the fire brigade and the ambulances: the nearest one that the monster is not standing on */
   incident(v, e) {
-    const L = CROWD.inc; let b = null, bd = 520 * 520; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.left <= 0 || (q.fire ? v.key !== 'firetruck' : v.key !== 'ambulance') || (q.v && q.v !== v && q.v.inc === q && q.v.mode === MODE_DRIVE)) continue; let hot = false; for (let j = 0; j < this.nM; j++) if (Math.hypot(this.mx[j] - q.x, this.mz[j] - q.z) < 18 + 3 * this.mR[j]) hot = true; if (hot) continue; const d = ((q.x - e.x) ** 2 + (q.z - e.z) ** 2) * (q === v.inc ? 0.5 : 1); if (d < bd) { bd = d; b = q; } }
-    if (b && b !== v.inc) { b.v = v; CROWD.stats.called++; } v.inc = b;
+    const L = CROWD.inc; let b = null, bd = 520 * 520; for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.left <= 0 || (q.fire ? v.key !== 'firetruck' : v.key !== 'ambulance')) continue; const o = q.v; if (o && o !== v && o.inc === q && o.mode === MODE_DRIVE && (q.there || (o.e.x - q.x) ** 2 + (o.e.z - q.z) ** 2 < 2.2 * ((e.x - q.x) ** 2 + (e.z - q.z) ** 2))) continue;   /* a much nearer one takes over */ let hot = false; for (let j = 0; j < this.nM; j++) if (Math.hypot(this.mx[j] - q.x, this.mz[j] - q.z) < 18 + 3 * this.mR[j]) hot = true; if (hot) continue; const d = ((q.x - e.x) ** 2 + (q.z - e.z) ** 2) * (q === v.inc ? 0.5 : 1); if (d < bd) { bd = d; b = q; } }
+    const w = v.inc; if (w && w.there && w.v === v && w.left > 0 && L.indexOf(w) >= 0) b = w;   /* it finishes what it began */
+    if (b && b !== w) b.there = false;
+    if (b && b.v !== v) { if (b.v && b.v.inc === b) b.v.inc = null; b.v = v; b.there = false; CROWD.stats.called++; } v.inc = b;
     if (b && v.mode === MODE_DRIVE && v.spd < 0.6 && Math.hypot(b.x - e.x, b.z - e.z) < b.r + 17) { b.left -= 0.5; if (!b.there) { b.there = true; CROWD.stats.out++; } }
   }
   addBlock(lane, a, b, lat, hw, owner, until) {
@@ -236,7 +238,7 @@ export class React {
       const j = v.tm, e = v.e, dx = this.mx[j] - e.x, dz = this.mz[j] - e.z, d = Math.sqrt(dx * dx + dz * dz) || 1, safe = this.safeR(v, j);
       if (d < safe + v.spd * v.spd / 7 + 6) { const dot = (dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw)) / d; if (dot > -0.1 || d < safe) { let gg = d - safe; if (gg < 0) gg = 0; if (g < 0 || gg < g) g = gg; } }
     }
-    if ((v.rl & 8) && v.inc) { if (v.inc.there && v.inc.v === v && S.kind === SEG_LANE) return 0; /* at work */ const q = v.inc, e = v.e, dx = q.x - e.x, dz = q.z - e.z, s = Math.sin(e.yaw), c = Math.cos(e.yaw), al = dx * s + dz * c, la = Math.abs(dx * c - dz * s); if (la < q.r + 5 && al > -5 && al < 60) { let gg = al - 7; if (gg < 0) gg = 0; if (g < 0 || gg < g) g = gg; } }   /* it drives up until the fire is beside it */
+    if ((v.rl & 8) && v.inc) { if (v.inc.there && v.inc.v === v && S.kind === SEG_LANE) return 0; /* at work */ const q = v.inc, e = v.e, dx = q.x - e.x, dz = q.z - e.z, s = Math.sin(e.yaw), c = Math.cos(e.yaw), al = dx * s + dz * c, la = Math.abs(dx * c - dz * s); if (la < q.r + 14 && al > -5 && al < 60) { let gg = al - 7; if (gg < 0) gg = 0; if (g < 0 || gg < g) g = gg; } }   /* it drives up until the fire is beside it */
     // bus stops
     if ((v.rl & 2) && S.kind === SEG_LANE) {
       if (v.bsDw > 0) return 0;
@@ -265,7 +267,7 @@ export class React {
   routeWeight(v, c, w) {
     const nM = this.nM; let mode = 0, tx = 0, tz = 0;
     if (v.lured && v.lured.alive) { mode = 2; tx = v.lured.x; tz = v.lured.z; }
-    else if (v.em && v.inc) { mode = 2; tx = v.inc.x; tz = v.inc.z; }
+    else if (v.em && v.inc) { mode = 2; tx = v.inc.x; tz = v.inc.z; for (let i = 0; i < this.blk.length; i++) if (this.blk[i].lane === c.out && this.blk[i].owner && this.blk[i].owner.blk) { w *= 0.02; break; } /* round the roadblocks */ }
     else if (v.em && v.tm >= 0 && v.tm < nM) { mode = 2; tx = this.mx[v.tm]; tz = this.mz[v.tm]; }
     else if (v.panic > 0.12 && v.pm >= 0 && v.pm < nM) { mode = 1; tx = this.mx[v.pm]; tz = this.mz[v.pm]; }
     else if (v.e.mr && v.e.mr.goal && v.e.mr.goal.alive) { mode = 2; tx = v.e.mr.goal.x; tz = v.e.mr.goal.z; }   // MERGE: responding tanks / jeeps drive toward the monster they answer to

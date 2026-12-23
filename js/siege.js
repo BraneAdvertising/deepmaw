@@ -158,7 +158,7 @@ function cordon(G, dt, m) {
 function clean(G, b) { if (!seenBy(G, b.x, b.y, b.z)) drop(G, b, true); }
 /** the vehicles of the roadblocks, for the lamps of js/trafficViz.js */
 export const standing = [];
-function lampsOf(G) { standing.length = 0; if (S.G === G) for (const b of S.rb) for (const c of b.cars) if (c.e.alive && !c.e.abs && !c.e.phys) standing.push(c); }
+function lampsOf(G) { standing.length = 0; standing.ents = G.ents; if (S.G === G) for (const b of S.rb) for (const c of b.cars) if (c.e.alive && !c.e.abs && !c.e.phys) standing.push(c); }
 
 /* ---- sound ---- */
 function sound(G, dt, m) {
@@ -194,11 +194,17 @@ export function siegeFall(G, b, n) { if (S.G !== G || !S.mode || n < 90) return;
 const W0 = [0.9, 0.95, 1, 0.5], W1 = [0.85, 0.92, 1, 0.14];
 function hose(G, q) {
   const e = q.v.e, F = G.destroy.fires, P = G.fx && G.fx.norm; if (!P) return; let x = q.x, y = q.y + 0.6, z = q.z, bd = 1e9; for (const f of F) { const d = Math.hypot(f.x - e.x, f.z - e.z); if (d < bd && Math.hypot(f.x - q.x, f.z - q.z) < 16) { bd = d; x = f.x; y = f.y + 0.6; z = f.z; } }
-  const ox = e.x, oy = e.y + 3.7, oz = e.z, d = Math.hypot(x - ox, z - oz), T = clamp(d / 19, 0.7, 2.2); for (let i = 0; i < 4; i++) { const j = 0.94 + 0.12 * Math.random(), a = (Math.random() - 0.5) * 0.7; u = Math.random() * 0.05, vx = (x - ox) / T * j + a, vy = (y - oy) / T + 4.9 * T, vz = (z - oz) / T * j + a; P.spawn(ox + vx * u, oy + vy * u, oz + vz * u, vx, vy, vz, T * j, 0.16, 0.8, W0, W1, 9.8, 0); }
+  const ox = e.x, oy = e.y + 3.7, oz = e.z, d = Math.hypot(x - ox, z - oz), T = clamp(d / 19, 0.7, 2.2); for (let i = 0; i < 4; i++) { const j = 0.94 + 0.12 * Math.random(), a = (Math.random() - 0.5) * 0.7, u = Math.random() * 0.05, vx = (x - ox) / T * j + a, vy = (y - oy) / T + 4.9 * T, vz = (z - oz) / T * j + a; P.spawn(ox + vx * u, oy + vy * u, oz + vz * u, vx, vy, vz, T * j, 0.16, 0.8, W0, W1, 9.8, 0); }
   if (Math.random() < 0.25) G.fx.spray(x, y, z, 1.3, 4, 0.6);
 }
+/* an engine wedged in a jam that nobody looks at: it comes from another street instead (the same number of vehicles) */
+function bypass(G, q, dt) {
+  const v = q.v, E = G.ents, tr = E.traffic; if (!v || v.inc !== q || q.there || v.mode !== 0 || !v.e.alive) { q.st = 0; return; } q.st = v.spd < 0.5 ? (q.st || 0) + dt : Math.max(0, (q.st || 0) - 0.5 * dt); if (q.st < 6) return; const c = G.camera.position; if (seenBy(G, v.e.x, v.e.y, v.e.z) && (q.st < 13 || Math.hypot(v.e.x - c.x, v.e.z - c.z) < 110)) return;
+  const m = G.player, A = tr.net.lanes; let B = null, bd = 0.75 * Math.hypot(v.e.x - q.x, v.e.z - q.z); for (let k = 0, k0 = (Math.random() * A.length) | 0; k < A.length; k++) { const L = A[(k0 + k) % A.length]; if (!L || L.len < 40 || L.n > 1) continue; const p = L.len * 0.45, x = L.ax + L.dx * p, z = L.az + L.dz * p, d = Math.hypot(x - q.x, z - q.z); if (d > bd || d < q.r + 20 || (q.x - x) * L.dx + (q.z - z) * L.dz < 0.05 * d || (m && Math.hypot(m.x - x, m.z - z) < 30 + 4 * m.R) || !tr.slotFree(L, p, 12, 6) || (Math.hypot(x - G.camera.position.x, z - G.camera.position.z) < 150 && seenBy(G, x, L.y0 || 4, z))) continue; let shut = false; for (const b of S.rb) if (b.L === L || b.L === L.rev) shut = true; if (shut) continue; B = L; bd = d; }
+  if (!B) return; const L = B, p = L.len * 0.45, key = v.key; tr.removeSilent(v); E.add(key, L.ax + L.dx * p, L.y0 || 4, L.az + L.dz * p, { drive: { a: L.from.ref, b: L.node.ref, t: p + L.from.rb, v: 0, lane: 1 }, yaw: L.yaw }); q.v = null; q.st = 0; S.stats.bypass = (S.stats.bypass || 0) + 1;
+}
 function incidents(G, dt) {
-  const I = CROWD.inc, D = G.destroy; for (let i = I.length - 1; i >= 0; i--) { const q = I[i]; q.t += dt; if (q.left <= 0 || q.t > 150) { I.splice(i, 1); continue; }
+  const I = CROWD.inc, D = G.destroy; for (let i = I.length - 1; i >= 0; i--) { const q = I[i]; q.t += dt; if (q.left <= 0 || q.t > 150) { I.splice(i, 1); continue; } bypass(G, q, dt);
     if (q.fire && q.there && q.v && q.v.e && q.v.mode === 0 && q.v.inc === q) { q.w = (q.w || 0) - dt; if (q.w <= 0) { q.w = LO ? 0.2 : 0.03; hose(G, q); } if (q.left < 4 && !q.done) { q.done = true; D.extinguish(q.x, q.z, 9); S.stats.outed = (S.stats.outed || 0) + 1; } } }
   S.iT = (S.iT || 0) - dt; if (S.iT > 0) return; S.iT = 1.4; const F = D && D.fires; if (!F || !F.length || I.length >= 8) return; const f = F[(Math.random() * F.length) | 0]; if (f.size !== undefined && f.size < 0.8) return; for (const q of I) if (q.fire && Math.hypot(q.x - f.x, q.z - f.z) < 30) return; I.push({ x: f.x, z: f.z, y: f.y, r: reachR(f.x, f.z), fire: true, left: 14, t: 0, v: null, there: false });
 }
