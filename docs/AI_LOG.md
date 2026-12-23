@@ -916,3 +916,13 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
   - Confirmed job `18_Reinforced_Samples_A1` on Device at 0/97, homing toolhead, estimated finish 15:42 local. Printer reported Printing. No game suite because no code changed.
 - Not verified: First layer, completion, physical quality, fit and actual usage. No red parts or full figure sent.
 - Open problems / next steps: After cooling and clearing the bed, try the matching red samples from 19 or the spares from 17. Pre-existing deletion of `art/Abyssal-360.mp4` left unstaged.
+
+## 2026-12-22: Check the black socket trial after its estimated finish
+- Who: Caleb with Codex
+- Branch / commits: `friend`, follows `de9ea1d` (job start), this log-only commit.
+- Goal: Check how the first Abyssal test print went.
+- Changed:
+  - `docs/AI_LOG.md` records the live device status. Restored Device > Update without clearing the fault, resuming, cancelling or submitting another job.
+- Tests: At 16:56 PST Bambu Studio showed `18_Reinforced_Samples_A1` at 0%, layer 0/97, Changing filament, Resume available. Warning 1200-8006 reported failure to feed the extruder. Assistant (HMS) specifically reported an AMS Lite slot 2 motor overload. Bed 64 °C with a 65 °C target. Camera connection failed twice with 1:403. No game tests for a status check.
+- Not verified: Physical cause of the feed resistance, bed appearance or part fit. No sample layers completed.
+- Open problems / next steps: Check the black spool on A2 for a snag or stuck spool and inspect the feed tube before resuming this job. Left the existing deletion of `art/Abyssal-360.mp4` unstaged.
