@@ -61,7 +61,7 @@ import { milAggro, MIL_ON, SIEGE, stage as socialStage } from './social.js'; // 
 import { dangerLevel, warmFlash } from './reactions.js'; import { siegeSetup, siegeTick, siegeOff, siegeFall, airRaid } from './siege.js'; import { siegeMode } from './power.js';   /* SIEGE: the city's answer, step by step */
 import { Cine } from './cine.js';                                   // ---- CINE ---- cut-scene engine
 import { Endings, registerActions, shownPct, worldDone, warmBeam } from './endings.js';
-import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
+import { aimCam } from './aim.js'; import { warmHull } from './ferrox_hull.js';   // FERROX's swim hull and thrusters: compiled at world start   // ---- CINE ---- match endings + survival evacuation
 
 const GRADE = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uHurt: { value: 0 }, uFade: { value: 1 }, uVig: { value: 0.28 }, uSat: { value: 1.08 }, uAb: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uCon: { value: 1 }, uExp: { value: 1 }, uSh: { value: new THREE.Vector3(1, 1, 1) }, uHi: { value: new THREE.Vector3(1, 1, 1) } },
@@ -675,7 +675,7 @@ export class Game {
       if (this.camSmooth > 0) { this.camSmooth = Math.max(0, this.camSmooth - dt); if (!this.camCur) this.camCur = cam.position.clone(); const kk = 1 - Math.exp(-3.5 * dt); this.camCur.lerp(desired, kk); desired.copy(this.camCur); }
       tgt.x = t0x; tgt.y = t0y; tgt.z = t0z;
     }
-    cam.position.copy(desired);
+    aimCam(this, dt, desired, look); cam.position.copy(desired);   /* MOVES: beside the shoulder while a beam runs (js/aim.js) */
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
     indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
     cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }

@@ -13,6 +13,7 @@
 //             water as the procedural one did), the evolve pulse, struggling while being swallowed.
 
 import * as THREE from 'three';
+import { UNIT } from './util.js';
 const D2R = Math.PI / 180, sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const QUAD = { gormaul: 1, skritch: 1 };
 const HEADUP = { ferrox: 24 };   /* SWIM: degrees of neck lift at the surface (the lying machine looks ahead) */
@@ -130,7 +131,7 @@ function swimWave(c, ri, W, q, k, w, tn) {
 export function poseKaiju(S, c, M, st, dt) {
   dt = Math.max(dt || 0, 1e-4); const B = c.bones, p = M.parts, ri = rig(c), quad = ri.quad, sp = c.sp, mon = S.mon, t = st.t || 0;
   // ---------------- inputs
-  const amp = clamp(st.speedN || 0, 0, 1.2), roar = st.roar || 0, breath = st.breath || 0, eat = st.eat || 0, hit = clamp(st.hit || 0, 0, 1), wind = st.wind || 0;
+  const mv = mon && mon.mv && S.mvK > 0 ? mon.mv : null, swp = mon && mon.sw ? mon.sw : null, amp = swp ? 0 : clamp(st.speedN || 0, 0, 1.2) /* MOVES: a sweep has its own steps (js/weight.js) */, roar = st.roar || 0, breath = st.breath || 0, eat = st.eat || 0, hit = clamp(st.hit || 0, 0, 1), wind = st.wind || 0;
   const crouch = st.crouch || 0, heavy = st.heavy || 0, hurt = clamp(st.hurt || 0, 0, 1), down = st.down || 0, e = down * down * (3 - 2 * down), up = 1 - e, sd = st.downSide || 1;
   const hv = clamp((hurt - 0.22) / 0.6, 0, 1), idle = 1 - clamp(amp * 2, 0, 1), swipe = st.swipe || 0, eg = st.eg || null, lean = st.turn || 0;
   const sw = mon && mon.swim, swimOn = sw && (sw.on || sw.lunging || sw.br) && !(mon.downed > 0) ? 1 : 0, lunge = sw && sw.lunging ? 1 : 0; S.sw = damp(S.sw || 0, swimOn, 4, dt); S.lg = damp(S.lg || 0, lunge, 8, dt);
@@ -142,12 +143,13 @@ export function poseKaiju(S, c, M, st, dt) {
   S.sky = damp(S.sky || 0, mon && mon.sky ? 1 : 0, 4.5, dt); const sky = S.sky > 0.002 ? S.sky * up : 0;   /* the winner's beam: head thrown all the way back (skyPose) */
   const flail = air > 0.5 && amp > 1.1 && (st.stride || 0) > 9;   /* eatfx.swallowTick: a victim kicking in the jaws */
 
+  { const w = quad && !(e > 0.1) && !swimOn ? (swp ? 1 : sp === 'gormaul' && mv ? 0.9 * S.mvK : 0) : 0; S.gs = damp(S.gs || 0, w, 9 / (1 + 0.012 * Math.max(0, (mon && mon.R || 1) / UNIT.u)), dt); if (S.gs < 0.004) S.gs = 0; if (w > 0) S.gsw = !!swp; }   /* MOVES: the two that walk on four legs rise on their hind legs for a sweep, GORMAUL for a beam too */
   // ---------------- gait phase from the real ground speed (model units = R per second)
   const g = M.group, R = Math.max(1e-5, g.scale.x); let v = 0;
   if (S.px !== undefined && S.pR > 0) { const d = Math.hypot(g.position.x - S.px, g.position.z - S.pz) / R; if (d < 2.5 && Math.abs(R / S.pR - 1) < 0.2) v = d / dt; }
   S.px = g.position.x; S.pz = g.position.z; S.pR = R;
   if (mon && !mon.stub && mon.vx !== undefined) { const vc = Math.hypot(mon.vx, mon.vz) / R; if (vc > 0.01) v = vc; }   /* a Monster: its walking speed (Monster.update itself surges and slows the body with the stride: the measured speed would feed back) */
-  let vt = 0; const yw = g.rotation.y; if (S.yw !== undefined && dt > 0) { let dy = yw - S.yw; dy -= Math.round(dy / TAU) * TAU; vt = Math.min(4, Math.abs(dy) / dt * ((S.shift || 0) + 0.6 * ri.legL)); } S.yw = yw;   /* turning on the spot: the hips swing round the body's centre (ahead of them, see Slot.shift), so the legs step */
+  let vt = 0; const yw = g.rotation.y; if (S.yw !== undefined && dt > 0) { let dy = yw - S.yw; dy -= Math.round(dy / TAU) * TAU; vt = swp ? 0 : Math.min(4, Math.abs(dy) / dt * ((S.shift || 0) + 0.6 * ri.legL)); } S.yw = yw;   /* turning on the spot: the hips swing round the body's centre (ahead of them, see Slot.shift), so the legs step */
   S.vt = damp(S.vt || 0, vt * up * (1 - swim), 6, dt); v = Math.hypot(v, S.vt);
   S.v = damp(S.v || 0, v, 8, dt);
   // cadence: the procedural stride rate (Monster.update a.stride: about 1.4 R per step for a heavy body, slowing as it grows) is the slow, heavy walk
@@ -198,6 +200,7 @@ export function poseKaiju(S, c, M, st, dt) {
       else if (sp === 'gormaul') { const dr = Math.sin(t * 17 + i * 2.2); arm = arm * (1 - roar) + roar * (62 + 12 * dr); raise += roar * 10; elb += roar * (95 + 18 * dr); hip -= roar * 22; }
       else { arm += roar * 25; elb += roar * 30; hip -= roar * 10; }
     }
+    if (S.gs > 0) { const g = S.gs, go = sp === 'gormaul', f = mv ? mv.inh : 0, dr = f * Math.sin(t * 15 + i * 2.6); hip -= g * (go ? 26 : 22); knee += g * 14; if (S.gsw) { arm += g * ((go ? 34 : 30) - arm); raise += g * ((go ? 78 : 24) - raise); elb += g * ((go ? 16 : 55) - elb); } else { arm += g * (34 + 22 * f + 10 * dr - arm); raise += g * (46 - 34 * f - raise); elb += g * (52 + 42 * f + 16 * dr - elb); } }   /* arms wide for the blow; it beats its chest as it draws breath, then holds them out against the push */
     // atomic breath: arms out and back while it charges, braced on the shot
     if (S.nk > 0.001 || S.fire > 0.001) { const k = Math.max(S.nk, S.fire) * lk; if (!quad) { arm -= 30 * k; raise += 35 * k; elb += 20 * k; } hip += 12 * k; knee += 22 * k; if (quad) { elb += 18 * k; } }
     // wind-up and swipe (one arm)
@@ -223,7 +226,7 @@ export function poseKaiju(S, c, M, st, dt) {
 
   // ---------------- hips: stride drop and roll, crouch, breathing, rearing
   const hy = c.hipY, imp = Math.pow(Math.max(0, Math.cos(2 * ph)), 3) * ag * heavy;
-  const rear = quad ? roar * (sp === 'gormaul' ? 24 : 12) * up : 0;
+  const rear = quad ? Math.max(roar * (sp === 'gormaul' ? 24 : 12), S.gs * (sp === 'gormaul' ? 28 : 24)) * up : 0;
   B.hips.position.x = 0; B.hips.position.y = hy * (1 - 0.2 * crouch - 0.06 * Math.max(S.nk, S.fire)) - 0.04 * hv * up + (quad ? 0 : 0.02 * air);
   B.hips.rotation.set(D2R * (2.5 * ag - rear + 4 * S.dash), 0, sA * 0.05 * ag * (1 + 1.6 * heavy) + (hv * 0.04 + hv * ag * 0.08 * Math.max(0, sA)) * up);
   // ground contact: the lower foot rests on the ground (the stride, crouch and roar poses move the body, not the planted foot)
@@ -235,7 +238,7 @@ export function poseKaiju(S, c, M, st, dt) {
   B.hips.position.y += -imp * 0.075 + Math.sin(t * 1.4) * 0.012 * idle;   /* the weight landing on a heavy step, breathing */
 
   // ---------------- spine: lean, roar arch, flinch, twist into the turn, breathing; a swimmer undulates
-  let bend = (4 * ag + 6 * breath + 8 * hv - 14 * roar * (quad ? 0.3 : 1) - 12 * wind + 10 * S.dash + 8 * S.fire - 6 * S.nk - 10 * hit) * up + e * 10 + (quad && roar ? rear * 0.2 : 0);
+  let bend = (4 * ag + 6 * breath + 8 * hv - 14 * roar * (quad ? 0.3 : 1) - 12 * wind + 10 * S.dash + 8 * S.fire - 6 * S.nk - 10 * hit) * up + e * 10 + (quad && (roar || S.gs) ? rear * 0.2 : 0);
   if (sp === 'ferrox') bend *= 1 - 0.9 * swim;   /* the spine is braced by the plates */
   if (eg) bend += 5 * (eg.lunge || 0) * Math.max(0, eg.dip || 0) - 3 * (eg.toss || 0);
   const twist = (lean * 14 + Math.cos(ph) * 5 * ag) * up + swim * Math.cos(sq) * (sp === 'gormaul' ? -9 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle;
@@ -247,6 +250,7 @@ export function poseKaiju(S, c, M, st, dt) {
 
   // ---------------- jaw (the procedural bite / roar / eat / breath / hang) and head aim
   let jaw = clamp(p.jaw.rotation.x * 57.29578 * 1.15, 0, 75) + 40 * S.fire + 45 * lg + 60 * sky;
+  if (mv) jaw = Math.max(jaw * (1 - 0.5 * S.mvK), S.mvK * (14 * mv.inh + 60 * mv.f + 6 * mv.kick)); if (swp) jaw = Math.max(jaw, swp.ph === 1 ? 34 : 14);   /* MOVES: a crack while it draws breath, wide open while it burns */
   c.setJaw(clamp(jaw, 0, 75)); c.setTurn(clamp(p.head.rotation.y * 57.29578 * 1.1 * up, -60, 60));
   // spine for the species whose setTurn drives the whole chain (DEEPMAW): add the lean on top
   if (ri.swimPose) for (let i = 0; i < 3; i++) { const b = B[SPINE[i]]; if (b) { b.rotateX(D2R * bend * BEND[i] * (1 - 0.7 * swim)); b.rotateZ(D2R * roll * BEND[i]); if (!swim) b.rotateY(D2R * twist * TWIST[i]); } }
@@ -256,7 +260,7 @@ export function poseKaiju(S, c, M, st, dt) {
   const NU = NECKUP[sp], fl = NU && SA ? swim * (1 - swD) * (1 - swAir) : 0;   /* fl: afloat */
   if (sw && swim > 0.01) pitch -= (swim - fl) * ((sw.pitch || 0) * (ri.swimPose ? 0.4 : 0.9) + (sw.lie || 0) * 0.7) * 57.29578;
   if (SA && swim > 0.01) pitch -= swim * ((HEADUP[sp] || 0) + 10 * clamp(SA.climb, -1, 1) * (1 - fl));   /* FERROX, lying level, looks ahead; the head leads a climb / a dive */
-  pitch -= lg * 25; if (quad && roar) pitch += rear * 0.6;
+  pitch -= lg * 25; if (quad && (roar || S.gs)) pitch += rear * 0.6;
   for (let i = 0; i < 3; i++) { const b = B[NECK[i]]; if (b) b.rotateX(D2R * pitch * PITCH[i] * 1.2); }
   if (fl > 0.001) {   /* SWIM, afloat: the neck up, the head level over the water whatever the body's pitch under it (gp: the whole model's pitch, js/swim.js) */
     const gp = ((sw.pitch || 0) + (sw.wp || 0) * 0.6) * 57.29578, up1 = NU.n + 14 * (SA.fire || 0), back = up1 - gp + NU.h - 10 * (SA.fire || 0);
