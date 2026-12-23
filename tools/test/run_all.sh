@@ -54,6 +54,8 @@ run look    node look.js
 run siege   node siege.js
 run storywx node story_weather.js
 run heat node heat.js
+run play_1 env PART=1 node play.js
+run play_2 env PART=2 node play.js
 run carry_rules env PART=rules node carry.js
 run carry_keep env PART=keep node carry.js
 run carry_1 env PART=life FROM=1 TO=4 node carry.js
