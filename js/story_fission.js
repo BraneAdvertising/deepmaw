@@ -144,9 +144,10 @@ export class Fission {
   card() {
     const g = this.g, ch = this.story.ch, P = g.player, B = this.boss; if (!g.cine) return null;
     const bossA = () => ({ x: B ? B.x : P.x, y: B ? Math.max(B.y, SEA - 0.6 * B.R) : P.y, z: B ? B.z : P.z, R: B ? B.R : P.R, yaw: B ? B.yaw : 0 });
+    const since = this.story.carry ? this.story.carry.since() : '', sd = since ? 6.6 : 3.4;
     const shots = [
-      { dur: 3.4, blend: 0.6, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [0.35, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },
-        on: [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act.split('·')[1].trim()}`, dur: 2.6, style: 'time' }] },
+      { dur: sd, blend: 0.6, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [0.35, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },
+        on: [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act.split('·')[1].trim()}`, dur: 2.6, style: 'time' }, ...(since ? [{ t: 0.8, do: 'caption', text: since, dur: 5.6 }] : [])] },
       { dur: 5.2, ease: 'sine', timeScale: 1, occlude: false, cam: { from: { at: bossA, orbit: [0.35, 6, 0.5], look: { at: bossA, off: [0, 1.0, 0] }, fov: 40 }, to: { at: bossA, orbit: [0.2, 4.6, 0.8], look: { at: bossA, off: [0, 1.7, 0] }, fov: 44 } },
         on: [{ t: 0.2, do: 'caption', text: 'Something is coming up the harbour.', dur: 2 }, { t: 2.6, do: 'card', title: 'FERROX', sub: 'ENGINE OF RUIN', dur: 2.4, style: 'defeat' }] },
       { dur: 4, blend: 0.8, ease: 'sine', occlude: false, cam: { at: 'hero', orbit: [Math.PI * 0.82, 3.4, 1.6], look: { at: bossA, off: [0, 1.4, 0] }, fov: 50 }, on: [{ t: 0.2, do: 'caption', text: ch.tip, dur: 3.6 }] },

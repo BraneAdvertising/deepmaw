@@ -344,6 +344,7 @@ export class Game {
     else this.player = mk(guest ? 1 : 0, cfg.hero || 'deepmaw', true);
     (cfg.rivals || []).forEach((rv, i) => mk(guest && cfg.mode !== 'survival' ? 0 : i + 1, rv.pal, false, rv.diff, rv));
     this.player.spawnAng = this.spawnAngles[this.player.id]; if (this.tier > 0) this.scale.afterStart(this.monsters); // ---- SCALE ----
+    if (cfg.carry) Story.applyCarry(this);   /* STORY: the size and abilities the hero brings from the last chapter */
     this.camYaw = this.player.yaw; this.camPitch = 0.34; this.zoom = 1; meleeCamReset(); this.camSmooth = 0; this.camCur = null; this.lastTier = 0; this.hud.reset && this.hud.reset(this);
     this.camPos.set(this.player.x, 6, this.player.z); this.camTarget.set(this.player.x, 2, this.player.z);
     this.milList.length = 0; this._milResp = 0;
@@ -712,7 +713,7 @@ export class Game {
     this.endScreen(kind, msg, false);
   }
   endScreen(kind, msg, filmed) {
-    this.state = 'end'; const P = this.player; if (!filmed) this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
+    this.state = 'end'; if (this.story) this.story.settle(kind); /* STORY: the end screen shows what is carried on */ const P = this.player; if (!filmed) this.audio.play(kind === 'victory' ? 'win' : kind === 'defeat' ? 'lose' : 'win', null, null, 1);
     try { document.exitPointerLock(); } catch (e) {}
     const res = { kind, msg, mode: this.cfg.mode, time: this.endT ?? this.elapsed, size: P.R, peak: P.peakR, mass: P.mass, pct: this.worldPctShown(), items: this.stats.items, bldgs: this.stats.bldgs, kills: P.kills, score: Math.round(P.score), abilities: Object.entries(P.lvl).filter(([k, v]) => v > 0).map(([k, v]) => ABIL[k].name + ' ' + roman[v]) };
     if (P.human) { const ms = this.monsters.filter((m) => m !== P && !m.human); res.surv = { left: ms.filter((m) => m.alive).length, n: ms.length, big: Math.max(0, ...ms.map((m) => m.peakR || m.R)), bigName: (ms.slice().sort((a, b) => (b.peakR || b.R) - (a.peakR || a.R))[0] || {}).name || '', dist: P.dist || 0, close: P.close || 0, swallowed: !!P.swallowed, timer: this.cfg.timer, evac: this.evac ? this.evac.result || 'eaten' : '' }; if (this.coop) res.surv.coop = this.coop.result(); }   /* SURVIVAL: end-screen numbers */

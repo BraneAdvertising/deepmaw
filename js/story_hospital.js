@@ -550,7 +550,7 @@ export class Hospital {
   cardShots() {
     const f = this.w(0, -70), f2 = this.w(-14, -58), c = this.w(0, 6), y = this.y0;
     return [{ dur: 4.2, ease: 'sine', occlude: false, cam: { from: { at: [f.x, y + 9, f.z], off: [0, 0, 0], world: true, R: 1, look: [c.x, y + 15, c.z], fov: 44 }, to: { at: [f2.x, y + 7, f2.z], off: [0, 0, 0], world: true, R: 1, look: [c.x, y + 12, c.z], fov: 40 } },
-      on: [{ t: 0.3, do: 'caption', text: 'ST. MERCY GENERAL · 11:48 PM', dur: 3.4 }] }];
+      on: [{ t: 0.3, do: 'caption', text: 'ST. MERCY GENERAL · 2:10 AM', dur: 3.4 }] }];
   }
   /** compile the new programs now (sign texture, glow, screens, the zap) so nothing stalls mid-game */
   warm() {
