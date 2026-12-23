@@ -271,13 +271,21 @@ export class Story {
   card() {
     const g = this.g, ch = this.ch; if (!g.cine) return; if (this.fission) { const pr = this.fission.card(); if (this.carry) this.carry.strip(pr); return pr; }   /* STORY:atomic */
     const S = this.cardLines();   /* the title, what happened since the last chapter, then how this one is played */
-    const shots = [{ dur: S.end, blend: 0.6, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [ch.cfg && ch.cfg.startIn ? Math.PI - 0.4 : 0.35, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },   /* a chapter that opens on land ends its card behind the hero, looking where it is going (play picks the camera up from there) */
+    const sd = this.clearSide([[0.9, 7, 2.6], [ch.cfg && ch.cfg.startIn ? Math.PI - 0.4 : 0.35, 5, 1.6]]);
+    const shots = [{ dur: S.end, blend: 0 /* a cut: it blended in from wherever the camera was, a close-up of the ground or the inside of the sea */, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9 * sd, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [(ch.cfg && ch.cfg.startIn ? Math.PI - 0.4 : 0.35) * sd, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },   /* a chapter that opens on land ends its card behind the hero, looking where it is going (play picks the camera up from there) */
       on: [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act.split('·')[1].trim()}`, dur: 2.6, style: 'time' }, ...S.on] }];
     if (this.hosp && this.hosp.cardShots) shots.unshift(...this.hosp.cardShots());   /* STORY:hospital an establishing shot of the hospital first */
     const pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: g.player } });
     if (this.carry) this.carry.strip(pr);
     if (ch.cfg && ch.cfg.startIn && pr && pr.then) pr.then(() => { if (g.story === this && g.player && !g.ended) g.camYaw = g.player.yaw; }, () => {});   /* skipped or not, play starts looking where the hero looks */
     return pr;
+  }
+  /** which side of the hero the card is filmed from: 1 or -1, the one with fewer trees between the lens and the hero (a palm leaf covered half of CONTAINMENT's title) */
+  clearSide(keys) {
+    const g = this.g, P = g.player, n = [0, 0]; if (!P || !g.ents || g.tier) return 1;
+    for (const [i, sd] of [[0, 1], [1, -1]]) for (let q = 0; q <= 4; q++) { const u = q / 4, a = P.yaw + sd * (keys[0][0] + (keys[1][0] - keys[0][0]) * u), d = (keys[0][1] + (keys[1][1] - keys[0][1]) * u) * P.R, h = (keys[0][2] + (keys[1][2] - keys[0][2]) * u) * P.R, cx = Math.sin(a) * d, cz = Math.cos(a) * d;
+      g.ents.query(P.x, P.z, 9 * P.R + 12, (e) => { if (!e.alive || e.abs || e.cat !== 'nature' || e.size < 0.8 * P.R) return; const ex = e.x - P.x, ez = e.z - P.z, t = Math.max(0.25, Math.min(1.1, (ex * cx + ez * cz) / (d * d || 1))), y = P.y + 0.6 * P.R + (h - 0.6 * P.R) * t; if (Math.hypot(ex - cx * t, ez - cz * t) < 0.35 * e.size + 0.2 * P.R && y < e.y + 1.1 * e.size) n[i]++; }); }
+    return n[1] < n[0] ? -1 : 1;
   }
   /** the captions of the start card: each stays as long as it takes to read */
   cardLines(tip = this.ch.tip || this.ch.sub) {
