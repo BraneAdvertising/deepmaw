@@ -1076,3 +1076,8 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Frame time, rainy night street, new / old, median: 0.940 (R 0.76), 0.915 (R 8). Software renderer on a busy machine: read it as "not slower".
 - Not verified: a real graphics card, real phones.
 - Published to the beta: version 1798058390-b4ac (code 6502bf1), all served files compared with git: identical.
+
+## Round 33, part 2: performance test (ultra lane, merged by the lead)
+- js/bench.js: Settings, "Performance test" (or ?bench=1): six fixed scenes, Medium and High, a Copy button. Nothing is sent. Checked by the lead: the only stored value that changes during a run is dm_mpt_k2, the menu's cached portrait, which is also written while the menu is idle.
+- Tests on the merged branch: bench PASS, menu all PASS, mobile errs []. The wording of the first screen was changed after these runs.
+- Not verified: any real graphics card; the GPU timer (missing in the software renderer).
