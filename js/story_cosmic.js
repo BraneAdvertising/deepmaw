@@ -234,6 +234,8 @@ function creditsToMenu(g) {
 }
 
 // ================================================================================================ the chapters
+/** the share of the universe eaten, in percent, with as many digits as it takes to see it move: it read 0% for the first four minutes of the last chapter, however much was eaten */
+const share = (v) => (v <= 0 ? '0%' : v >= 10 ? Math.floor(v + 1e-6) + '%' : v >= 1 ? v.toFixed(1) + '%' : v.toFixed(Math.min(7, 1 - Math.floor(Math.log10(v)))) + '%');
 export class Cosmic {
   constructor(g, story) {
     this.g = g; this.st = story; this.ch = story.ch.id; this.t = 0; this.fx = []; this.sunDone = false; this.sunCine = false; this.rivalEaten = false; this.uniEaten = false; this.planets = 0;
@@ -289,7 +291,7 @@ export class Cosmic {
   goal(id) {
     const P = this.g.player, rv = this.rival;
     if (id === 'sun') return { ok: this.sunDone, txt: this.sunDone ? '' : P && P.R >= SUN_R ? 'go to it' : 'too small' };
-    if (id === 'pct') { const p = this.g.worldPct(), ok = p >= STAR_AT; return { ok, txt: `${Math.floor(Math.min(p, STAR_AT) * 100 + 1e-6)}%` }; }   /* reads 80% (and ticks) the moment the finale fires */
+    if (id === 'pct') { const p = this.g.worldPct(), ok = p >= STAR_AT; return { ok, txt: share(Math.min(p, STAR_AT) * 100) }; }   /* reads 80% (and ticks) the moment the finale fires */
     if (id === 'rival') return { ok: this.rivalEaten, txt: this.rivalEaten ? '' : !rv ? '' : P.R >= 1.3 * rv.R ? 'catch it' : rv.R >= 1.3 * P.R ? 'too big' : 'grow' };
     return { ok: false, txt: '' };
   }
