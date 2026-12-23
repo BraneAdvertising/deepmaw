@@ -23,7 +23,7 @@ vec4 sheetAt(vec2 u){ u = u*SHN+.5; vec2 i = floor(u), f = u-i; f = f*f*f*(f*(f*
 vec4 cloudAt(vec2 p){
   float st = 0., eye = 1.; vec2 q = p;
   if (uStN>0) for (int i=0;i<${NS};i++){ vec4 s = uStorm[i]; if (s.z<=0.) continue; vec2 d = p-s.xy; float r = length(d)/s.z; if (r>=1.) continue; float k = (1.-r)*(1.-r)*abs(s.w), a = sign(s.w)*k*4.2, c = cos(a), z = sin(a); q = s.xy+mat2(c,-z,z,c)*d; float th = atan(d.y,d.x)*sign(s.w), arm = .5+.5*cos(th*2.+log(r+.03)*3.6-uCT*.25); st += abs(s.w)*(smoothstep(1.,.45,r)*(-.16+.80*arm*arm*smoothstep(.04,.22,r))+.50*smoothstep(.42,.10,r)); eye *= mix(1.,smoothstep(.035,.075,r),abs(s.w)); }
-  vec2 dr = vec2(uCT*.0004,0.); vec4 a = sheetAt((mat2(.921,.390,-.390,.921)*q)*uCS.x+dr), b = texture2D(uSheet,(mat2(.391,.920,-.920,.391)*q)*uCS.y+dr+.37);
+  vec2 dr = vec2(uCT*.0004,0.); vec4 a = vec4(.5), b = vec4(.5); if (uCM.x>0.) a = sheetAt((mat2(.921,.390,-.390,.921)*q)*uCS.x+dr); if (uCM.y>0.) b = texture2D(uSheet,(mat2(.391,.920,-.920,.391)*q)*uCS.y+dr+.37);
   vec4 v = ((a-.5)*uCM.x+(b-.5)*uCM.y)/sqrt(uCM.x*uCM.x+uCM.y*uCM.y); float base = .5+v.a*.55+st; return vec4((v.r+base)*eye,(v.g+base)*eye,.5+v.b,a.g-.5); }
 float holes(vec2 p, float w){ float o = 1.; if (length(p-uHole[0].xy)>uHoR) return o; for (int i=0;i<${NH};i++){ vec4 h = uHole[i]; if (h.w<=0.) continue; float d = length(p-h.xy)/h.z*(1.+1.5*w); o *= 1.-h.w*smoothstep(1.,.45,d); } return o; }
 float thick(float v){ return smoothstep(uCov,uCov+.16,v); }
@@ -32,13 +32,14 @@ const DECK_V = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir; ${BEND_GLSL} 
 const DECK_F = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir, uSunCol, uAmb, uFogCol; uniform float uA, uFogDen, uH, uNight, uRl, uAbove; ${FIELD}
 void main(){
   if (vU.y*uAbove<0.) discard;   // from above only the near side of the shell: the sea writes no depth, so the clouds of the far side of the globe shone through it as lace
-  vec3 V = cameraPosition-vP; float dist = length(V); V /= dist; vec4 F = cloudAt(vW.xz); float v = F.x, ho = holes(vW.xz,F.w), d = thick(v)*ho; { float r = length(vW.xz-uShock.xy)/max(uShock.z,1e-5), k = uShock.w; if (k>0.) { d *= 1.-k*smoothstep(1.,.80,r)*.9; d += k*exp(-pow((r-1.06)/.07,2.))*.5; } }
+  vec3 V = cameraPosition-vP; float dist = length(V); V /= dist; vec4 F = cloudAt(vW.xz); float v = F.x; vec2 lg = max(abs(dFdx(vW.xz)),abs(dFdy(vW.xz))); float l0 = log2(max(lg.x,lg.y)*SHN+1e-9); if (v<uCov-.07 && uShock.w<=0.) { gl_FragColor = vec4(0.); return; }   // clear air: most of the sheet. (Below here no texture may rely on derivatives.)
+  float ho = holes(vW.xz,F.w), d = thick(v)*ho; { float r = length(vW.xz-uShock.xy)/max(uShock.z,1e-5), k = uShock.w; if (k>0.) { d *= 1.-k*smoothstep(1.,.80,r)*.9; d += k*exp(-pow((r-1.06)/.07,2.))*.5; } }
   // the wall of cloud pushed up round a body
   float rim = 0.; for (int i=0;i<2;i++){ vec4 h = uHole[i]; if (h.w<=0.) continue; float q = length(vW.xz-h.xy)/h.z; rim += h.w*exp(-pow((q-1.02)/.16,2.)); }
   d = clamp(d+rim*.55*smoothstep(uCov-.07,uCov+.04,v),0.,1.); if (d<.012) discard;
   vec3 L = normalize(vL), up = vU; float s1 = clamp(d+(F.y-F.x)*3.,0.,1.);   // deep in the cloud and lower than what surrounds it: in shade
   vec2 so = L.xz/max(length(L.xz),.01); float rl; { vec2 q = vW.xz; float k = .012; vec2 o1 = mat2(.921,.390,-.390,.921)*so*k, o2 = mat2(.391,.920,-.920,.391)*so*k, u1 = (mat2(.921,.390,-.390,.921)*q)*uCS.x+vec2(uCT*.0004,0.), u2 = (mat2(.391,.920,-.920,.391)*q)*uCS.y+vec2(uCT*.0004,0.)+.37;
-    rl = clamp(.78+((texture2D(uSheet,u1-o1).g-texture2D(uSheet,u1+o1).g)*uCM.x+(texture2D(uSheet,u2-o2).g-texture2D(uSheet,u2+o2).g)*uCM.y)*uRl,.12,1.5); }   // the slope towards the sun, over a few texels (a derivative of the filtered texture shows the filter's own steps)
+    rl = 0.; if (uCM.x>0.) { float l = max(l0+log2(uCS.x),1.); rl += (textureLod(uSheet,u1-o1,l).g-textureLod(uSheet,u1+o1,l).g)*uCM.x; } if (uCM.y>0.) { float l = max(l0+log2(uCS.y),1.); rl += (textureLod(uSheet,u2-o2,l).g-textureLod(uSheet,u2+o2,l).g)*uCM.y; } rl = clamp(.78+rl*uRl,.12,1.5); }   // the slope towards the sun, over a few texels (a derivative of the filtered texture shows the filter's own steps)
   float lit = exp(-max(s1-d*.35,0.)*1.5)*mix(.8,rl,.8), core = d*d;
   vec3 c = uSunCol*lit*mix(.95,.72,core*(1.-lit)) + uAmb*(.55+.35*d); float sc = pow(max(dot(-V,normalize(uSunDir)),0.),6.); c += uSunCol*sc*(1.-d)*.7;
   // seen edge on, a layer is a wall: let it dissolve instead of drawing a line; the same where the eye passes through it
@@ -69,12 +70,18 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     const amb = new THREE.Color(m.hemiSky).lerp(new THREE.Color(m.skyHor), 0.5).multiplyScalar(night ? 0.30 : 0.42), sun = new THREE.Color(m.sunColor).lerp(new THREE.Color(0xffffff), world.moodKey === 'day' ? 0.6 : 0).multiplyScalar(night ? 0.17 : world.moodKey === 'sunset' ? 0.72 : 0.72);
     this.mat = new THREE.ShaderMaterial({ name: 'deck', uniforms: { ...this.F, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uSunDir: { value: world.sunDir }, uSunCol: { value: sun }, uAmb: { value: amb }, uFogCol: U.uFogCol, uFogDen: U.uFogDen, uA: { value: 0 }, uH: { value: 1 }, uRl: { value: 1 }, uAbove: { value: 1 }, uNight: U.uNight }, vertexShader: DECK_V, fragmentShader: DECK_F, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(deckGeo(0.6, 700, LO ? 26 : 40, LO ? 40 : 64), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false; this.mesh.name = 'skydeck'; world.isleGroup.add(this.mesh);
-    this.trail = []; this.shT = 0; this.storms = []; this.hi = 0; this.alt = 0; this.dk = 0; this.lights = null; this.patchWater(world.waterMat); this.patchSky(world.skyMat);
+    this.trail = []; this.shT = 0; this.storms = []; this.hi = 0; this.alt = 0; this.dk = 0; this.lights = null; this.patchWater(world.waterMat); this.patchSky(world.skyMat); this.coarseSea(world.water);
+  }
+  /** SPEED: from high up a wave is far below a pixel: the sea is drawn with every fourth line of its grid (a sixteenth of the triangles). Both sets lie in one index buffer; the draw range chooses */
+  coarseSea(m) {
+    const p = m && m.geometry && m.geometry.parameters, n = p && p.widthSegments, I = m && m.geometry.index; if (!n || n !== p.heightSegments || !I || n < 32) return; const S = 4, v = n + 1, L = []; for (let i = 0; i < n; i += S) L.push(i); L.push(n);
+    const k = L.length - 1, f = I.count, A = v * v > 65535 ? new Uint32Array(f + 6 * k * k) : new Uint16Array(f + 6 * k * k); A.set(I.array); let o = f; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const a = L[j] * v + L[i], b = L[j + 1] * v + L[i], c = L[j + 1] * v + L[i + 1], d = L[j] * v + L[i + 1]; A[o++] = a; A[o++] = b; A[o++] = d; A[o++] = b; A[o++] = c; A[o++] = d; }
+    m.geometry.setIndex(new THREE.BufferAttribute(A, 1)); m.geometry.setDrawRange(0, f); this.sea = { m, f, n: A.length - f, on: false, g: this.w.waterMat.uniforms.uBlastG, g0: this.w.waterMat.uniforms.uBlastG.value };
   }
   /** this world's copy of the sea shader. Every hook is looked up; one that is gone (the shader belongs to another file) is left out with a warning, and the sea stays the plain one */
   patchWater(mat) {
     let f = mat.fragmentShader; const miss = [], rep = (a, b) => { if (f.includes(a)) f = f.replace(a, b); else miss.push(a.slice(0, 40)); };
-    rep('void main(){', `uniform float uHi, uDk, uDH; ${FIELD}\nvoid main(){`);
+    rep('void main(){', `#define OFFSH 24.\nuniform float uHi, uDk, uDH; ${FIELD}\nvoid main(){`);
     // from here up the ripples are far below a pixel: the six wave trains, the lace and their second copy are not computed at all
     rep('vec3 sw = seaw(PA, t, pxA); float lc = lace(PA, t, pxA);', 'vec3 sw = vec3(0.); float lc = 0.; bool nearSea = uHi < .985; if (nearSea) { sw = seaw(PA, t, pxA); lc = lace(PA, t, pxA)*(1.-uHi); }');
     rep('if (uMix > 0.002) { vec2 PB', 'if (uMix > 0.002 && nearSea) { vec2 PB');
@@ -85,6 +92,9 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     rep('float alpha = clamp(', `if (uHi>.01) { vec3 Ng = normalize(vec3(hiF.w*1.1,1.,(wind-.5)*.42)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*uHi*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+uHi*.42*(wind-.5); }
   if (uDk>.01) { float cs = thick(hiF.y)*holes(vWorld.xz+hiO,hiF.w); col *= 1.-cs*uDk*mix(.50,.25,uNight); }
   float alpha = clamp(`);
+    // the fine depth layers of the sixteen nearest islands: from high up only looked at where the coarse depth of the whole sea says that a shore is near
+    rep('if (i >= uIslN) break; if (uIslK[i]', 'if (i >= uIslN || offSh) break; if (uIslK[i]');
+    rep('float tf = -1e6;', 'float tf = -1e6; bool offSh = false; if (!nearSea && uSeaA.z > 0.) { float cz = -1e6; vec2 sv = vWorld.xz/(2.*uSeaA.x)+0.5; cz = texture2D(uSeaTex, sv).r*uSeaA.y; if (uSea2A.z > 0.) { vec2 s2 = vWorld.xz/(2.*uSea2A.x)+0.5; if (s2.x>0.&&s2.x<1.&&s2.y>0.&&s2.y<1.) cz = max(cz, texture2D(uSea2Tex, s2).r*uSea2A.y); } offSh = sv.x>0.&&sv.x<1.&&sv.y>0.&&sv.y<1. && cz < -OFFSH*uSc; }');
     if (miss.length) { console.warn('skydeck: sea shader hooks missing', miss.join(' | ')); return; }
     mat.fragmentShader = f; this.WU = { uHi: { value: 0 }, uDk: { value: 0 }, uDH: { value: 1 } }; Object.assign(mat.uniforms, this.F, this.WU); mat.needsUpdate = true;
   }
@@ -98,7 +108,7 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
   /** per frame, before the picture: x, z, R of the monster the camera follows */
   update(dt, x, z, R, others, cam) {
     const u = this.unit, Rp = Math.max(1, R / u), F = this.F, ls = Math.log(Rp) / L3, l0 = Math.floor(ls), fr = ls - l0; this.hi = smoothstep(Math.log(125), Math.log(800), Math.log(Rp)); this.dk = smoothstep(Math.log(380), Math.log(1100), Math.log(Rp)); this.alt = smoothstep(Math.log(1800), Math.log(60000), Math.log(Rp));
-    F.uCS.value.set(1 / (12 * Math.pow(3, l0) * u), 1 / (36 * Math.pow(3, l0) * u)); { const q = smoothstep(0.08, 0.62, fr); F.uCM.value.set(1 - q, q); }   /* the finer sheet leaves before its cells are flakes */
+    F.uCS.value.set(1 / (12 * Math.pow(3, l0) * u), 1 / (36 * Math.pow(3, l0) * u)); { const q = smoothstep(0.2, 0.62, fr); F.uCM.value.set(1 - q, q); }   /* the finer sheet leaves before its cells are flakes */
     const h = (H0 + 0.05 * Math.max(0, Rp - 3000)) * u, M = this.mesh; this.h = h; M.position.set(x, h, z); { const s = Math.max(0.02, R * 0.45); M.scale.set(s, 1, s); } this.mat.uniforms.uH.value = Math.max(h, 0.10 * R); this.mat.uniforms.uA.value = this.dk; this.mat.uniforms.uRl.value = 4.2; this.mat.uniforms.uAbove.value = !cam || cam.position.y > h ? 1 : 0; M.visible = this.dk > 0.004 && this.live !== false;
     F.uCov.value = 0.60;
     // the holes: the bodies themselves, then a trail of older ones that close
@@ -108,6 +118,7 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     for (let i = 0; i < NS; i++) { const s = this.storms[i], S = F.uStorm.value[i]; if (s && s.r > 0) S.set(s.x, s.z, s.r, s.spin); else S.z = 0; }
     F.uStN.value = this.storms.some((s) => s && s.r > 0) ? 1 : 0; F.uHoR.value = this.trail.length ? 3 * R + this.trail.reduce((m, t) => Math.max(m, Math.hypot(t.x - x, t.z - z) + 1.4 * t.r), o ? Math.hypot(o.x - x, o.z - z) + 2.5 * o.R : 0) : 3 * R;
     if (this.WU) { this.WU.uHi.value = this.hi; this.WU.uDk.value = this.dk * 0.9; this.WU.uDH.value = h; } if (this.SU) { this.SU.uAlt.value = this.alt; this.SU.uDkS.value = this.dk; const k = BEND.v[0]; let dip = 0; if (k > 0 && cam) { const c = 1 / (1 + Math.max(0, cam.position.y) * k); dip = Math.sqrt(Math.max(0, 1 - c * c)); } this.SU.uDip.value = this.dip = dip; }
+    const Z = this.sea; if (Z) { const on = this.hi >= 0.985 && !(BEND.v[0] > 0); if (on !== Z.on) { Z.on = on; if (on) Z.m.geometry.setDrawRange(Z.f, Z.n); else Z.m.geometry.setDrawRange(0, Z.f); Z.g.value = Z.g0 * (on ? 4 : 1); } }   /* on the globe the full grid: it has to bend */
     if (this.spray) this.spray.uThin.value = 1 - 0.72 * this.hi;
     if (this.lights) { const k = this.w.level > 1 ? 1 : this.hi; this.lights.visible = k > 0.01; this.lights.material.uniforms.uA.value = (this.night ? 3 : 0.8) * k; this.tickLights(); }
   }

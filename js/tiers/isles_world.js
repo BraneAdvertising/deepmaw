@@ -112,9 +112,9 @@ export class IslesWorld extends TierWorld {
   dropFine() { const f = this.fine; if (!f) return; this.fine = null; f.isl.fine = false; const U = this.waterMat.uniforms; U.uExt.value = 0; if (!f.isl.dead && this.depthData) { this.stampDepth(f.isl, false); this.depthTex.needsUpdate = true; } }
   /** islands whose shore is beyond the fog are not drawn */
   cullIsles(px, pz, fogFar, R = 0) {
-    const arm = 4 * R;
+    const arm = 4 * R, sl = this.deck ? 0.013 * this.deck.alt : 0;   /* SPEED: the thin air of the heights shows four times as many islands: the ones that are a sliver of a few pixels are left out */
     for (const o of this.isles) {
-      if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = !o.hold && d - o.rad * 0.3 < fogFar; if (!o.group.visible) continue;   /* hold: see seas.js HOLD */
+      if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = !o.hold && d - o.rad * 0.3 < fogFar && o.rad > d * sl * (o.group.visible ? 0.9 : 1); if (!o.group.visible) continue;   /* hold: see seas.js HOLD */
       if (o.bldLo || o.detail || o.decor) this.lodIsle(o, Math.max(0, d) + arm);   /* phones: an island without a city drops its trees with the same distance as a city does (they are under a pixel by then) */
       if (o.kids) for (const t of o.kids) if (!t.dead) this.lodIsle(t, Math.max(0, Math.hypot(t.wx - px, t.wz - pz) - t.rad) + arm);
     }
