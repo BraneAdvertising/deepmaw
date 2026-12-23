@@ -212,10 +212,10 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
 // ------------------------------------------------------------------------------------------------ the sand (the terrain's material, js/world.js buildTerrainGen)
 /** the beach and the bed of the shallows get sand of their own: pale and dry, soft hollows, grains and bits of shell down to millimetres. Wet sand is drawn by the fan over it */
 export function sandShader(sh, S) {
-  sh.uniforms.uFoam = S.U.uFoam; sh.uniforms.uRipT = S.U.uRipT; sh.uniforms.uSandK = S.sandK;
+  sh.uniforms.uFoam = S.U.uFoam; sh.uniforms.uRipT = S.U.uRipT; sh.uniforms.uSandK = S.sandK; sh.uniforms.uSandT = S.sandT;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSandW;').replace('#include <project_vertex>', '#include <project_vertex>\n vSandW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vSandW; uniform sampler2D uFoam, uRipT; uniform float uSandK; float sandM;`)
+varying vec3 vSandW; uniform sampler2D uFoam, uRipT; uniform float uSandK, uSandT; float sandM;`)
     .replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 p = vSandW.xz; vec2 p2 = mat2( 0.829, 0.559, -0.559, 0.829 ) * p, p3 = mat2( 0.292, 0.956, -0.956, 0.292 ) * p; vec3 a = 0.5 * ( texture2D( uFoam, p2 / 9.7 ).rgb + texture2D( uFoam, p3 / 23.1 ).rgb ), b = 0.5 * ( texture2D( uFoam, p3 / 1.93 + 0.2 ).rgb + texture2D( uFoam, p2 / 3.37 ).rgb ); float y = vSandW.y + ( a.b - 0.5 ) * 0.7; sandM = uSandK * smoothstep( 2.0, 1.45, y ) * smoothstep( -7.0, -1.0, y );
   float g = 0.5, sp = 0.;
@@ -223,7 +223,12 @@ varying vec3 vSandW; uniform sampler2D uFoam, uRipT; uniform float uSandK; float
   vec3 c = texture2D( uFoam, p2 / 0.29 ).rgb; vec2 d = texture2D( uFoam, p3 / 0.061 ).rg; g = 0.5 * c.g + 0.5 * d.g; sp = smoothstep( 0.93, 0.99, c.b * 0.55 + b.g * 0.5 );
 #endif
   vec3 q = mix( vec3( 0.34, 0.27, 0.175 ), vec3( 0.50, 0.415, 0.29 ), clamp( 0.55 * a.b + 0.45 * b.b, 0., 1. ) ) * ( 0.80 + 0.4 * g ); q = mix( q, vec3( 0.68, 0.62, 0.54 ), sp * 0.7 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, q * diffuse, sandM ); }`)
+  diffuseColor.rgb = mix( diffuseColor.rgb, q * diffuse, sandM );
+#ifndef DM_LITE
+  if ( vSandW.y < -0.1 && uSandK > 0. ) { float c1 = texture2D( uFoam, p2 / 4.3 + vec2( uSandT * 0.011, uSandT * -0.008 ) ).r, c2 = texture2D( uFoam, p3 / 3.7 + vec2( uSandT * -0.010, uSandT * 0.012 ) ).r; float cm = min( c1, c2 ); diffuseColor.rgb *= 0.85 + 2.0 * uSandK * cm * cm * cm * smoothstep( -0.1, -0.7, vSandW.y ) * exp( vSandW.y * 0.09 ); }   /* light gathered by the waves, on the bed */
+#endif
+  if ( vSandW.y < 0. ) diffuseColor.rgb *= mix( vec3( 1. ), exp( vSandW.y * vec3( 0.13, 0.026, 0.02 ) ), uSandK );   /* red is lost first */
+}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifndef DM_LITE
 if ( sandM > 0.01 ) { vec2 p = vSandW.xz; vec2 s = texture2D( uRipT, p / 6.7 ).xy * 0.03; p = mat2( 0.788, 0.616, -0.616, 0.788 ) * p; s += texture2D( uRipT, p / 1.31 ).yx * 0.022; p = mat2( 0.454, 0.891, -0.891, 0.454 ) * p; s += texture2D( uRipT, p / 0.37 ).xy * 0.022 + texture2D( uRipT, p.yx / 0.047 ).yx * 0.045;
@@ -246,7 +251,7 @@ export class Shore {
     this.hg = new THREE.DataTexture(W.hg, W.N, W.N, THREE.RedFormat, THREE.FloatType); this.hg.needsUpdate = true;
     this.cells = [60, 17, 7, 1.9].map((m) => Math.max(3, Math.round(L / m)));
     this.U = { uSfT: { value: this.tex }, uSfA: { value: new THREE.Vector4(0, SHORE.T, this.cells[0], 0) }, uSfB: { value: new THREE.Vector4(this.cells[1], this.cells[2], this.cells[3], 0) }, uPc: { value: new THREE.Vector4() }, uPd: { value: new THREE.Vector4(1, 0, 1, 1) }, uHg: { value: this.hg }, uHgA: { value: new THREE.Vector4(W.E, 1 / W.cs, W.N, 0) } };
-    this.at = { s: 0, l: 0, w: 0, nx: 0, nz: 0 }; this.sandK = { value: 1 }; this.skyT = 0; this.skyK = -1; this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
+    this.at = { s: 0, l: 0, w: 0, nx: 0, nz: 0 }; this.sandK = { value: 1 }; this.sandT = { value: 0 }; this.skyT = 0; this.skyK = -1; this._v = new THREE.Vector3(); this._f = new THREE.Vector3();
   }
   /** list: { ix0, ix1, iz0, iz1 } of the quays (City.supers): only a lapping there */
   quays(list) { const T = this.tab, n = NT - 1; let any = 0; for (const q of list || []) { if (q.kind !== 'quay') continue; const cx = 0.5 * (q.ix0 + q.ix1), cz = 0.5 * (q.iz0 + q.iz1), rad = 0.5 * Math.hypot(q.ix1 - q.ix0, q.iz1 - q.iz0), th = Math.atan2(cz, cx); any = 1;
@@ -299,7 +304,7 @@ export class Shore {
   /** once a frame, after the camera (World.update). R: the hero's size in metres */
   update(dt, t, cam, R, gale) {
     const U = this.U, w = (this.w = SHORE.on ? 1 - smoothstep(SHORE.R0, SHORE.R1, R) : 0), want = Math.min(1.8, 0.74 * Math.pow(R / 1.1, 0.36)) * (1 + 1.5 * gale); this.H = this.H > 0 && Math.abs(want - this.H) < 0.35 * this.H ? this.H + (want - this.H) * (1 - Math.exp(-0.5 * dt)) : want;
-    U.uSfA.value.set(this.H, SHORE.T, this.cells[0], w); U.uSfB.value.w = gale; this.sandK.value = w; const f = this.fan; if (!f) return; f.visible = false; const D = U.uPd.value; D.y = 0; if (w <= 0) return;
+    U.uSfA.value.set(this.H, SHORE.T, this.cells[0], w); U.uSfB.value.w = gale; this.sandK.value = w; this.sandT.value = t; const f = this.fan; if (!f) return; f.visible = false; const D = U.uPd.value; D.y = 0; if (w <= 0) return;
     const c = cam.position, C = this.coast(c.x, c.z); { const y = this.top(c.x, c.z, t) + 0.04 + 0.12 * Math.min(1, R); if (c.y > -0.01 && c.y < y) { c.y = y; cam.updateMatrixWorld(); } }   /* a crest does not wash over the lens */
     if (c.y <= -0.01) return;
     if (this.rt) { this.skyT -= dt; const S = this.skyMat.uniforms, k = S.uCloud.value * 3 + S.uHor.value.r + S.uTop.value.b * 2; if (this.skyT <= 0 || (Math.abs(k - this.skyK) > 0.08 && this.skyT < 3.5)) { this.skyT = 4; this.skyK = k; this.shootSky(); } }
