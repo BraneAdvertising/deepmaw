@@ -1104,3 +1104,10 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Tests: PASS ultra. Trial merge with h33/city (452d1d5): only tools/test/run_all.sh conflicts (keep both sides' lines); the merged tree drew one street at Ultra by day without shader errors.
 - Not verified: the other tests on this commit; the merged tree beyond that one view.
 - Open problems: in docs/art/r33/ultra_before_after.jpg the vehicles still carry the removed dirt.
+
+## Round 33, part 3: Ultra, mirrored signs (lead)
+- Merged h33/ultra 57f0734 and 7d21f5d: a fifth graphics level, "Ultra", off unless chosen (js/ultra.js, js/ultra_glsl.js). The changes to shared files run only at that level.
+- js/surfaces.js: the invented shop signs in wet streets were purple and green bands along the kerb; now warm, cool white, red or teal, and fading as they blur. Compared by picture at R 0.76 and R 3, rainy night.
+- Tests: on 3a1c4ad ultra, surfaces, bench, smoke, menu, light PASS, mobile errs []. On 4fb6a43 (vehicle dirt removed, Ultra only) ultra and smoke again PASS.
+- Not verified: Ultra on any real graphics card, in motion, in story, online and survivor.
+- The puddles on dry days are too large: given to the ultra lane.
