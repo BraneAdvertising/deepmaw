@@ -15,7 +15,7 @@ import { RNG, TAU, clamp, smoothstep } from './util.js';
 const G = 9.81, FA = 0.0009, FB = 0.05;                  // the floor of js/world.js seaDepth: FB * s + FA * s * s
 const D0 = 0.09, NT = 2048;                                // depth a wave still feels at the edge of the sand (m); width of the table
 const K0 = 1 / Math.sqrt(G * FA), Q0 = 2 * Math.sqrt(FA * D0) + FB;
-export const SHORE = { on: true, R0: 26, R1: 52, T: 5.6 };
+export const SHORE = { on: true, R0: 62, R1: 104, T: 5.6 };
 
 // ------------------------------------------------------------------------------------------------ the two tiles (made once per session, small)
 let TILES = null;
@@ -205,7 +205,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   vec3 c = (1. - F)*(body*(1. - T) + add*T) + F*sky + sun*(1. - 0.8*fa); float a = 1. - (1. - F)*T;
   if (near) a = 1. - (1. - a)*(1. - mix(0.46, 0.2, smoothstep(0.02, 1.2, dep)));   /* sand under water is as dark as wet sand */
   c = mix(c, foamC, fa); a = mix(a, 1., fa*0.96);
-  if (beach && C.s < 0.4*X && S.P < 0.05) { float ge = abs(dot(gX, C.n)) + abs(dot(gY, C.n)), fd = clamp((C.s - o.x)/max(ge, 1e-4), 0., 1.); c *= fd; a = mix(0.46, a, fd); }   /* the edge of the sheet, one pixel soft */
+  if (beach && C.s < 0.4*X && S.P < 0.05) { float ge = abs(dot(gX, C.n)) + abs(dot(gY, C.n)), fd = clamp((C.s - o.x)/max(ge, 1e-4), 0., 1.); c = mix(sky*F, c, fd); a = mix(1. - 0.54*(1. - F), a, fd); }   /* the edge of the sheet, one pixel soft */
   return vec4(c, a); }
 `;
 
@@ -298,7 +298,7 @@ export class Shore {
   shootSky() { const m = this.skyMat, dt = m.depthTest, U = m.uniforms, b = U.uBelow.value, r = this.rd; m.depthTest = false; if (U.uDisc) U.uDisc.value = 0; const ar = r.info.autoReset; try { this.cam.update(r, this.sc); } finally { m.depthTest = dt; U.uBelow.value = b; if (U.uDisc) U.uDisc.value = 1; r.info.autoReset = ar; } this.shots = (this.shots || 0) + 1; }
   /** once a frame, after the camera (World.update). R: the hero's size in metres */
   update(dt, t, cam, R, gale) {
-    const U = this.U, w = (this.w = SHORE.on ? 1 - smoothstep(SHORE.R0, SHORE.R1, R) : 0), want = Math.min(1.8, 0.74 * Math.pow(R / 1.1, 0.36)) * (1 + 0.9 * gale); this.H = this.H > 0 && Math.abs(want - this.H) < 0.35 * this.H ? this.H + (want - this.H) * (1 - Math.exp(-0.5 * dt)) : want;
+    const U = this.U, w = (this.w = SHORE.on ? 1 - smoothstep(SHORE.R0, SHORE.R1, R) : 0), want = Math.min(1.8, 0.74 * Math.pow(R / 1.1, 0.36)) * (1 + 1.5 * gale); this.H = this.H > 0 && Math.abs(want - this.H) < 0.35 * this.H ? this.H + (want - this.H) * (1 - Math.exp(-0.5 * dt)) : want;
     U.uSfA.value.set(this.H, SHORE.T, this.cells[0], w); U.uSfB.value.w = gale; this.sandK.value = w; const f = this.fan; if (!f) return; f.visible = false; const D = U.uPd.value; D.y = 0; if (w <= 0) return;
     const c = cam.position, C = this.coast(c.x, c.z); { const y = this.top(c.x, c.z, t) + 0.04 + 0.12 * Math.min(1, R); if (c.y > -0.01 && c.y < y) { c.y = y; cam.updateMatrixWorld(); } }   /* a crest does not wash over the lens */
     if (c.y <= -0.01) return;
