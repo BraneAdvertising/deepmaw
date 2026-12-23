@@ -3,7 +3,7 @@ import { KIND_LIST } from './kinds.js';
 import { seaLeash } from './farsea.js';   /* OPEN SEA */
 import { CELL_MASS } from './building.js';
 import { SWALLOW, CELL_EAT_R, EAT_MAX, EAT_MIN, pvpOpen } from './monster.js';
-import { CMB } from './combat_core.js';
+import { CMB, downNeed } from './combat_core.js';
 import { SEA } from './world.js';   // ---- P1:combat ----
 import { Duel } from './duel.js';   /* DUEL: footwork, styles, telegraphs */
 
@@ -41,8 +41,9 @@ export class Brain {
     if (this.eligTier !== m.lastTier) this.refreshElig();
     // building candidates
     if (R >= CELL_EAT_R) {
-      const bl = G.city.buildings; for (let i = 0; i < 14; i++) {
-        const b = bl[(Math.random() * bl.length) | 0]; if (!b || b.count <= 0 || this.isBad(b)) continue; const d = Math.hypot(b.cx - m.x, b.cz - m.z);
+      const bl = G.city.buildings, nb = G.cfg.mode === 'duel' && G.cfg.apart > 0 && G.city.nearBuildings ? G.city.nearBuildings(m.x, m.z, 60 + 10 * R, []) : null, nn = nb ? Math.min(12, nb.length) : 0;   /* the short DUEL: the houses round it first. Fourteen random ones of the whole city sent it across town, hungry, for the first minute */
+      for (let i = 0; i < 14 + nn; i++) {
+        const b = i < nn ? nb[(Math.random() * nb.length) | 0] : bl[(Math.random() * bl.length) | 0]; if (!b || b.count <= 0 || this.isBad(b)) continue; if (nb && G.player && Math.hypot(b.cx - G.player.x, b.cz - G.player.z) > 380) continue; const d = Math.hypot(b.cx - m.x, b.cz - m.z);
         const val = Math.min(b.count, 3000 + R * 80) * CELL_MASS * Math.min(1, R / 3); const s = val / (d + 60 + R * 3); if (s > bs) { bs = s; best = { x: b.cx, z: b.cz, kind: 'bld', b }; }
       }
     }
@@ -121,7 +122,7 @@ export class Brain {
       if (!this.perceive(o, dist)) continue;   /* SWIM: a monster with its head under the surface is unseen (felt only when it brushes past) */
       // ---- P1:combat ---- health changes the picture: a DOWNED rival my own size is prey (it can be swallowed right now); I am no prey for a monster that is itself on the ground
       const down = o.downed > 0.25;
-      if (m.R >= (down ? CMB.downSwallow : SWALLOW) * o.R * 1.0) { if (dist < pd) { pd = dist; prey = o; } } else if (o.R >= SWALLOW * m.R * 0.97 && !down) { if (dist < td) { td = dist; threat = o; } } else if (dist < rd) { rd = dist; rival = o; }
+      if (m.R >= (down ? downNeed(G) : SWALLOW) * o.R * 1.0) { if (dist < pd) { pd = dist; prey = o; } } else if (o.R >= SWALLOW * m.R * 0.97 && !down) { if (dist < td) { td = dist; threat = o; } } else if (dist < rd) { rd = dist; rival = o; }
     }
     // ---- P1:combat ---- badly hurt and the rival is in better shape: break off (the flee branch bends toward food, and eating heals); a hurt / downed rival is pressed
     const boss = !!m.akGuard;   /* a story boss never runs */
@@ -150,7 +151,9 @@ export class Brain {
       // SWIM: the monster it was fighting dived out of sight: it goes to where it last saw it and circles there (under the water itself where it can)
       const L = this.mem.get(this.foe); this.mode = 'search'; this.sOrb += 0.9; const r = 1.5 * m.R + 0.5 * this.foe.R, dl = Math.hypot(L.x - m.x, L.z - m.z);
       this.goal = dl > 2.5 * m.R ? { x: L.x, z: L.z, kind: 'search' } : { x: L.x + Math.cos(this.sOrb) * r, z: L.z + Math.sin(this.sOrb) * r, kind: 'search' }; this.goalT = 2;
-    } else { if (this.mode !== 'forage') { this.goal = null; this.goalT = 0; } this.mode = 'forage'; this.forageAbilities(); }
+    } else { if (this.mode !== 'forage') { this.goal = null; this.goalT = 0; } this.mode = 'forage'; this.forageAbilities();
+      /* a DUEL with the short truce: somebody has to come. Soon after the fighting is open (Easy takes its time) it walks over, and again after every round; within its usual range the duel starts by itself */
+      const meal = rival || prey; if (meal && pvp && G.cfg.mode === 'duel' && G.cfg.apart > 0 && !spent && !this.heal && G.elapsed > (G.cfg.truce || 0) + 50 * (1 - d.aggr) ** 2) { this.goal = { x: meal.x, z: meal.z, kind: 'come' }; this.goalT = 3; } }
     if (this.rival) this.foe = this.rival;
     this.water();
   }
