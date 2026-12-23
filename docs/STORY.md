@@ -21,6 +21,19 @@ The story walks the player up the size ladder. Each chapter is one playable map.
 | 12 | **Solar Feast** | stage 4 | | Solar system | The rival's **cosmic form** | Finale cut-scene: you eat the Sun and become big enough |
 | 13 | **Event Horizon** | stage 5 | | Cosmos | The last cosmic rival | 80% of the universe devoured (the hero brightens as the share grows). Then star, supernova, black hole, black screen, credits. |
 
+### Weather
+
+A chapter may bring its own weather as data (`js/story.js`: `cfg.weather` = its name, `cfg.wx` = a list of states with `at` seconds or `on` a cue, `turn` = how long the change takes, and `rain dark fog wind storm every far sea`). It runs on match time, so a restart begins it again; no lightning strikes while a cut-scene runs. The police and the soldiers see exactly as they do in clear weather.
+
+| Chapter | Weather | Why |
+|---|---|---|
+| 3 Most Wanted | steady rain, pouring after a minute | a hunted night in wet streets |
+| 4 St. Mercy | the same rain; a thunderstorm far off comes nearer | the wards empty; the wing keeps the rain out |
+| 5 Containment | morning mist that lifts in three minutes | soldiers on every bridge |
+| 6 Fort Calder | a dark front, rain, then a storm on the cue `reveal` | the storm breaks when Hangar 9 opens |
+| 7 Into the Deep | the same storm at sea, a heavy swell | the hunter in the lightning |
+| all others | clear | |
+
 ## New technology, by build phase
 
 1. **Story framework.** Story menu with chapter select and saved progress, chapter cards, objectives panel, chapter-complete flow, prologue cut-scene, chapters 1–2.

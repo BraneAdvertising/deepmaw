@@ -52,7 +52,7 @@ import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
 import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
-import { weatherSetup, weatherTick, weatherOff } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
+import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
 import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGen, bounceOff } from './bounce.js';   /* BOUNCE, local light, weather, the eye */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
 import { TierRuntime, TIERS, dispH as dispHTier } from './scale.js'; // ---- SCALE ----
@@ -727,7 +727,7 @@ export class Game {
     this.fade = damp(this.fade, this.fadeTarget, 2.2, dt || 0.016); G.uFade.value = this.fade; G.uTime.value = this.t % 100;
     G.uHurt.value = P ? Math.max(0, P.hit) * (P.alive ? 1 : 0) : 0; G.uAb.value = P && P.dashT > 0 ? 1.2 : P ? P.hit * 1.0 : 0;
     this.prepareView(dt || 0.016);
-    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); } }
+    { const L = lookOf(this.world), sp = this.world && this.world.mode === 'space', G1 = this.grade.uniforms; G1.uCon.value = sp ? 1 : L.con; G1.uSat.value = sp ? 1.08 : L.sat * (1 - 0.3 * WX.dark - 0.12 * WX.fog) /* WEATHER: colour drains out of a dark day */; if (sp) { G1.uSh.value.set(1, 1, 1); G1.uHi.value.set(1, 1, 1); } else { G1.uSh.value.fromArray(L.sh); G1.uHi.value.fromArray(L.hi); weatherGrade(G1); } }
     if (!this.air) this.air = new Air(this); this.air.frame(dt || 0.016); lightFrame(this, dt || 0.016);   /* LIGHT AND AIR */
     if (this.ao) { this.ao.scale = P ? P.R : 1; this.ao.sea = SEA; this.ao.world = this.world; }   // ---- AO ---- the effect's world radius / distance fade follow the monster's size
     if (BEND.live) for (const m of this.monsters) if (m !== P && m.alive && m.model) BEND.rigid(m.model.group, m.x, m.y, m.z, m.yaw + (m.spinOff || 0));   // the rivals stand on the globe the map is drawn on

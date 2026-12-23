@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LO } from './model_fx.js';
+import { HEAPS } from './rubble.js';
 import { person } from './model_life.js';
 import * as LIFE from './model_life.js';
 import * as VEH from './model_veh.js';
@@ -219,7 +220,8 @@ function brokenHeap(m) {
   lump(1, 0.86, 0.6, 0.78, 0, 0.29, 0, 0.3, 0.06, 0xffffff); lump(2, 0.52, 0.46, 0.6, 0.26, 0.62, 0.1, 0.9, 0.35, 0xe0dcd4); lump(3, 0.46, 0.4, 0.42, -0.34, 0.19, -0.32, 0.5, 0, 0xcfcac0); lump(4, 0.78, 0.13, 0.5, -0.22, 0.5, 0.24, 2.2, -0.55, 0xd8d4cc); lump(5, 0.3, 0.26, 0.34, 0.42, 0.12, -0.36, 1.4, 0.2, 0xbdb6aa); lump(6, 0.24, 0.2, 0.22, -0.46, 0.1, 0.3, 0.2, 0, 0xc6a893);
   m.box(0.016, 0.5, 0.016, 0.1, 0.7, -0.2, 0x5a3a2a, { rz: 0.5, rx: 0.2 }); m.box(0.016, 0.34, 0.016, -0.12, 0.8, 0.12, 0x5a3a2a, { rz: -0.7 });
 }
-def('rubble', 'structure', (m) => brokenHeap(m), { name: 'Rubble', size: 1, massMul: 0.5, dynScale: true, tint: [0x9a968c, 0x8a8680, 0xb0aa9c, 0x7c7872] });
+/* RUBBLE: one heap per material (js/rubble.js); size, radius and mass are the old heap's (build0), and so are the four random tints, which the wall's own colour then replaces (js/destroy.js) */
+for (const [k, f] of Object.entries(HEAPS)) def(k, 'structure', LO ? (m) => brokenHeap(m) : f, { build0: (m) => brokenHeap(m), name: 'Rubble', size: 1, massMul: 0.5, dynScale: true, tint: [0x9a968c, 0x8a8680, 0xb0aa9c, 0x7c7872] });
 
 // ---------- FURNITURE (interiors) ----------
 def('bed', 'structure', (m) => { m.box(1.5, 0.35, 2.1, 0, 0.3, 0, 0x6a4a30); m.box(1.4, 0.3, 1.95, 0, 0.6, 0, 0xe8e4dc); m.box(1.3, 0.28, 0.9, 0, 0.8, 0.5, 0x7a9acb); m.box(1.5, 0.9, 0.12, 0, 0.75, -1.04, 0x6a4a30); m.box(0.5, 0.15, 0.3, -0.35, 0.82, -0.8, 0xffffff); m.box(0.5, 0.15, 0.3, 0.35, 0.82, -0.8, 0xffffff); }, { name: 'Bed', size: 2.2, massMul: 0.6, tint: [0xffffff, 0xffe0e0, 0xe0e8ff] });

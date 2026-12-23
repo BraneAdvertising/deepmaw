@@ -71,7 +71,7 @@ const LV0 = {};
 /** once per frame, right before the scene is drawn (Game.render); lightAfter() right after it */
 export function lightFrame(G, dt) {
   if (G.paused) dt = 0; const w = G.world; if (!w || !w.sun) return;
-  skyDark(G, w.mode === 'space' || !w.skyMat ? 0 : clamp(WX.dark, 0, 1));
+  skyDark(G, w.mode === 'space' || !w.skyMat ? 0 : clamp(Math.max(WX.dark, WX.noSun || 0), 0, 1));
   if (LO) return;
   bounceTick(G, dt); if (BS.ready) for (const m of G.monsters) if (m.alive && !m.human) shadeMonster(m, dt);
   const low = G.quality === 'low' || !!(G.Q && G.Q.mobile), night = w.moodKey === 'night', lv = G.lvlState || LV0; if (!low) monsterLights(G); lightTick(dt, G.camera.position, 1, low ? 0 : lv.pr < 0.8 ? 3 : G.quality === 'medium' ? 6 : 8 /* fewer slots on the governor's lower rungs */, (night ? 0.6 : 0.55) * (G.hud && G.hud.feel && G.hud.feel.reduced ? 0.4 : 1));
