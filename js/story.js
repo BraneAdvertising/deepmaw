@@ -100,7 +100,7 @@ export const CHAPTERS = [
   { id: 'solar', n: 12, act: 'ACT VI · COSMIC', title: 'SOLAR FEAST', sub: 'The Sun is just big enough.', ready: true,   /* STORY:cosmic chapter logic in js/story_cosmic.js */
     cfg: { startTier: 4, cosmic: true, mood: 'night', military: false, get rivals() { return [{ pal: lastRival(), diff: 'normal' }]; } },
     goals: [{ id: 'planets', text: 'Eat planets', n: 3, test: (k) => !!k && PLANETS.includes(k.name) }, { id: 'size', text: 'Grow big enough for the Sun', R: SUN_R },
-      { id: 'sun', text: 'Swallow the Sun', mk: (st) => { const e = st.cosmic && st.cosmic.sun(); return e ? [{ e, x: e.x, y: e.y, z: e.z, h: e.size || 1, near: 0 }] : []; }, fn: (st) => (st.cosmic ? st.cosmic.goal('sun') : { ok: false, txt: '' }) }],
+      { id: 'sun', text: 'Swallow the Sun', mk: (st) => { const e = st.cosmic && st.cosmic.sun(); return e ? [{ e, x: e.x, y: e.y, z: e.z, h: e.size || 1, near: 0, dim: !!st.g.player && st.g.player.R < SUN_R /* pale until it can be eaten: it was the one bright pin on the screen, minutes before it was food */ }] : []; }, fn: (st) => (st.cosmic ? st.cosmic.goal('sun') : { ok: false, txt: '' }) }],
     tip: 'Planets are marbles now. Keep away from your rival while it is bigger, then grow big enough to swallow the Sun at the centre.',
     done: 'With a star burning inside you, you are big enough to take on the last kaiju.' },
   { id: 'horizon', n: 13, act: 'ACT VI · COSMIC', title: 'EVENT HORIZON', sub: 'Eat everything.', ready: true,   /* STORY:cosmic */
