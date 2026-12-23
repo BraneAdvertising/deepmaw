@@ -1076,3 +1076,31 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Frame time, rainy night street, new / old, median: 0.940 (R 0.76), 0.915 (R 8). Software renderer on a busy machine: read it as "not slower".
 - Not verified: a real graphics card, real phones.
 - Published to the beta: version 1798058390-b4ac (code 6502bf1), all served files compared with git: identical.
+
+## 2026-12-23: round 33, late lane: the stages after the city
+- Who: automated Claude Code session (cloud), started by the round's lead session
+- Branch / commits: `h33/late`, 876d6c0 b8324f5 682912f e2ff873 609afc3 6199d89 463ba02 219d40d, and the commit of this entry
+- Goal: make the stages after the city (isles, archipelago, continents, solar system, cosmos) photo-like, enormous and fun; seamless; within the frame budget. What was wrong before: docs/LATEGAME.md.
+- Changed:
+  - `js/tiers/skydeck.js` (new): cloud deck the monster grows through and tears open, thin air, sun glint, city lights at night, cyclones, shock rings in the clouds; coarse sea grid from high up. It patches THIS world's copy of the sea and sky shaders of js/world.js by matching text. If world.js changes those lines the console says "skydeck: ... hooks missing" and the plain sea or sky is drawn.
+  - `js/tiers/late_play.js` (new): one small goal at a time per stage (not online, not in story chapters), missile volleys from towns, cyclones to swallow, solar storm and supernova fronts.
+  - `js/tiers/noise3.js`, `spacemat.js`, `space_models.js` (new): per-pixel planets, rings, corona, galaxies, gas, black holes. Sizes and masses still come from the old models, so the balance of what can be eaten is unchanged.
+  - `js/tiers/spacekit.js`, `space.js`, `spaceplace.js`, `drift.js`, `t4_*.js`, `t5_*.js`: new sky with a baked glow, dust instead of the blue floor, the globe hangs in black space instead of in front of a grey wall, space guns every 2 s.
+  - `js/tiers/isles_world.js`, `seas.js`, `t1_isles.js`: the deck, evening and night light carried over from the city, trees not drawn past 5.6 km, slivers of islands left out from orbit, carrier groups.
+  - Insertions outside this lane's files: `js/game.js` (onEat: one call to `late.eat`), `js/water_spray.js` (uniform `uThin`), `js/water_fx.js` (`clear()` resets it).
+  - `tools/test/late.js` (new) and four lines in `tools/test/run_all.sh` (T is passed with `env`, because the runner uses T for its time limit). `tools/dev/late*.js`: pictures, costs, profiles, bot. `tools/dev/sheet.py`: skips missing files.
+- Tests (single runs; run_all.sh as a whole was NOT run):
+  - After the last js change (219d40d): seam, seam_city, smoke, mobile errs []; combat 23 PASS; restart_chunks, tris, speed PASS; units and look no FAIL, errs []; chapter.js END=0 titans, isles, world, solar, horizon errs []; late.js T=2,3 PASS.
+  - On 463ba02 (before the cyclone and town light change): late.js T=1, 4, 5, chain, mem4, mem2 PASS. Geometries over five builds: stage 4 240 every time; stage 2 492, 537, 537, 537, 537.
+  - Bot, 60 s per stage, longest time without a bite, hit or event: 7.8 s (1), 8.2 s (3), 8.4 s (5); at most 8.6 s in stages 2 and 4 on an earlier build.
+- Frame time new / old, median, software renderer, medium, 960x540, by day:
+  - isles 0.60 (R 3), 0.36 (R 16); archipelago 1.18 (R 2), 0.95 (R 20); continents 1.27 (R 2), 1.20 (R 20); solar 1.10 (R 2), 0.83 (R 20); cosmos 1.12 (R 2), 0.94 (R 20).
+  - The 3 % budget is therefore MISSED in archipelago R 2, continents at both sizes, and solar and cosmos at R 2. In the seas it is the cloud deck, one full-screen layer (about 70 ms of 420 when profiled in continents). Other runs on the same machine varied by 10 % and more. Measured before the cyclone and town light change.
+- Pictures: docs/art/r33/late_seas.jpg (pairs old | new, same size and time of day), late_space.jpg, late_events.jpg (carrier group, volley, cyclone, solar storm, supernova, then the way from the last sea into space).
+- Not verified: a real graphics card, real phones, the high quality level, online play, sound by ear, motion by eye (only stills and numbers). Whether the new threats are fun was not judged by a person.
+- Open problems / next steps:
+  - Continents cost (above). Cheapest next cut: draw the deck at half resolution.
+  - Not done: footprints that stay in the land, land relief and snow lines from above, burning towns seen from height. Fights between two monsters got only the shock rings in the clouds.
+  - The isles at the smallest sizes still show the old regular wave pattern: the new sea fades in from about 125 m of body radius and is complete at 800 m. The carrier group is hard to make out in its picture.
+  - Solar stage: the test bot only held its size in 30 s (R 3.00 to 3.04), so growth there may be too slow.
+  - The bright flash behind the monster in stage 1 at night is an explosion of things being eaten, gone within half a second.
