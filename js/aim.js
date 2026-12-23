@@ -72,7 +72,7 @@ export function playerAim(G, m, dt) {
   A.x = hx; A.y = hy; A.z = hz; A.at = G.t; mark(G, 1, A.kind === K.monster || A.kind === K.giant); return A;
 }
 
-const SIDE = [2.15, 1.5, 0.95];   /* how far aside of the body (radii) */
+const SIDE = [1.9, 1.4, 0.9];   /* how far aside of the body (radii) */
 /** the beam view. k 0..1 blends it with the chase view that Game.updateCamera has just worked out in desired (the lens) and look */
 export function aimCam(G, dt, desired, look) {
   const P = G.player, A = G.aim; if (!P || !A || A.sid !== G.sessionId || P.human) return; const on = A.want && P.alive && !G.uwCam && G.state === 'play';

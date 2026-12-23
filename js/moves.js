@@ -92,7 +92,7 @@ function beamTick(m, dt) {
   _m = m; _V = V; _n = 26; _w = w; G.ents.query(o.x + d.x * V.len * 0.5, o.z + d.z * V.len * 0.5, V.len * 0.5 + w + 8 * UNIT.u, _ent); _m = _V = null;
   if (G.destroy && G.destroy.abil) { const ab = G.destroy.abil, wall = there && H.kind === K.building, mv = Math.hypot(H.x - V.cx, H.y - V.cy, H.z - V.cz), due = G.t - V.cT > (L >= 3 ? 0.08 : L === 2 ? 0.17 : 0.26);
     if (wall && (due || mv > 0.7 * w)) { V.cT = G.t; V.cx = H.x; V.cy = H.y; V.cz = H.z; ab.breath(m, o, d, H.t + 0.35 * w, w, L, Math.max(0.1 * R, H.t - 0.6 * w)); }   /* it eats into the wall a bite at a time: a held beam digs, a swept one draws a cut */
-    if (!ab.space && ab.nearPlayer(m.x, m.z)) { const rb = Math.max(1.4 * UNIT.u, 0.85 * w); ab.groundBurn(m, o, d, V.len + 0.4 * rb, max, rb, Math.max(1.6 * UNIT.u, rb)); } }
+    if (!ab.space && (H.kind === K.ground || H.kind !== K.sea && !m.inWater) && ab.nearPlayer(m.x, m.z)) {   /* over water the end of the beam makes the steam, not its whole length */ const rb = Math.max(1.4 * UNIT.u, 0.85 * w); ab.groundBurn(m, o, d, V.len + 0.4 * rb, max, rb, Math.max(1.6 * UNIT.u, rb)); } }
 }
 /** what the end of the beam looks like where it stands */
 function impact(m, V, H, d, vw, dt, sub) {
