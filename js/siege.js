@@ -37,8 +37,8 @@ function rotorGeo() {   /* two crossed blades and the shimmer of the disc; the t
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); return g;
 }
 const inst = (geo, mat, n, col) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (col) { m.setColorAt(0, _c.set(0xffffff)); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } return m; };
-const CONE_V = `attribute float aK; varying vec3 vN, vV; varying float vZ, vK; void main() { vZ = position.z; vK = aK; vec4 w = modelMatrix * instanceMatrix * vec4( position, 1.0 ); vec4 v = viewMatrix * w; vV = - v.xyz; mat3 m = mat3( modelViewMatrix * instanceMatrix ); vec3 c0 = m[ 0 ] / max( dot( m[ 0 ], m[ 0 ] ), 1e-6 ), c1 = m[ 1 ] / max( dot( m[ 1 ], m[ 1 ] ), 1e-6 ); vN = c0 * normal.x + c1 * normal.y; gl_Position = projectionMatrix * v; }`;
-const CONE_F = `uniform vec3 uC; varying vec3 vN, vV; varying float vZ, vK; void main() { float f = abs( dot( normalize( vN ), normalize( vV ) ) ); float a = f * f * ( 0.26 + 0.74 * pow( 1.0 - vZ, 1.5 ) ) * smoothstep( 1.0, 0.8, vZ ) * smoothstep( 2.0, 9.0, length( vV ) ); gl_FragColor = vec4( uC * a * vK, 1.0 ); }`;
+const CONE_V = `attribute float aK; varying vec3 vN, vV; varying float vZ, vK, vW; void main() { vZ = position.z; vK = aK; vW = length( instanceMatrix[ 0 ].xyz ); vec4 w = modelMatrix * instanceMatrix * vec4( position, 1.0 ); vec4 v = viewMatrix * w; vV = - v.xyz; mat3 m = mat3( modelViewMatrix * instanceMatrix ); vec3 c0 = m[ 0 ] / max( dot( m[ 0 ], m[ 0 ] ), 1e-6 ), c1 = m[ 1 ] / max( dot( m[ 1 ], m[ 1 ] ), 1e-6 ); vN = c0 * normal.x + c1 * normal.y; gl_Position = projectionMatrix * v; }`;
+const CONE_F = `uniform vec3 uC; varying vec3 vN, vV; varying float vZ, vK, vW; void main() { float f = abs( dot( normalize( vN ), normalize( vV ) ) ); float a = f * f * ( 0.26 + 0.74 * pow( 1.0 - vZ, 1.5 ) ) * smoothstep( 1.0, 0.8, vZ ) * smoothstep( 0.4 * vW + 2.0, 2.6 * vW + 9.0, length( vV ) ); gl_FragColor = vec4( uC * a * vK, 1.0 ); }`;
 /** with the world (Game.build, before the warm-up compiles what is in the scene) */
 export function siegeSetup(G) {
   siegeOff(); if (!G.grp || !G.city || G.city.isTierCity) return; S.grp = G.grp; S.G = G; reset();
@@ -96,7 +96,9 @@ function beams(G, dt) {
     for (const e of H) { if (!e.alive || e.abs || e.phys || (e.mr && e.mr.born >= 0 && G.ents.t - e.mr.born < 4)) continue; const L = lamp(G, e, dt); if (!L) continue; L.k += (1 - L.k) * Math.min(1, dt * 1.2); L.e = e; L.cd = Math.hypot(e.x - cp.x, e.z - cp.z); BEST.push(L); }
     BEST.sort((a, b) => a.cd - b.cd); S.near = BEST.length ? BEST[0] : null; S.lit = 0; for (const L of BEST) if (L.seen) S.lit++;
     for (const L of BEST) {
-      if (n >= cap) break; const m = L.e.target || G.player, R = m ? m.R : 1, w = clamp(L.len * 0.085 + 0.28 * R, 2.5, 0.3 * L.len + 3); _d.set(L.dx, L.dy, L.dz); _q.setFromUnitVectors(_Z, _d); _m.compose(_p.set(L.ox, L.oy, L.oz), _q, _s.set(w, w, L.len + 0.6 * w)); cone.setMatrixAt(n, _m); S.aK.array[n] = 0.85 * L.k * K;
+      if (n >= cap) break; const m = L.e.target || G.player, R = m ? m.R : 1, w = clamp(L.len * 0.075 + 0.22 * R, 2.5, 0.22 * L.len + 2); _d.set(L.dx, L.dy, L.dz); _q.setFromUnitVectors(_Z, _d); _m.compose(_p.set(L.ox, L.oy, L.oz), _q, _s.set(w, w, L.len + 0.6 * w)); cone.setMatrixAt(n, _m); /* a camera near a beam or inside it sees less and less of it: haze, never a white picture */
+      const vx = cp.x - L.ox, vy = cp.y - L.oy, vz = cp.z - L.oz, al = vx * L.dx + vy * L.dy + vz * L.dz, ra = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - al * al)), ed = Math.hypot(Math.max(0, ra - w * clamp(al / L.len, 0, 1)), Math.max(0, -al, al - L.len)), fq = clamp(ed / (1.8 * w + 8), 0, 1);
+      S.aK.array[n] = 0.6 * L.k * K * Math.max(0.035, fq * fq * (3 - 2 * fq));
       if (n < pools) { const b = Math.min(L.len, L.len - 0.35 * w); lightHold(L, L.ox + L.dx * b, L.oy + L.dy * b + 0.25 * w, L.oz + L.dz * b, 3.2 * w + 8, 0xd4e4ff, (L.seen ? 1.7 : 1.9) * L.k * K); }
       dot2(L); n++;
     }
