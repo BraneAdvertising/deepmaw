@@ -83,7 +83,7 @@ class Npc {
   get x() { return this.e ? this.e.x : 0; } get z() { return this.e ? this.e.z : 0; }
 }
 
-const BREAK_R = 3.35;   /* from this size on (7.7 m) the walls of the wing give way */
+const BREAK_R = 2.6;   /* from this size on (6 m) the walls of the wing give way: after a second's push, at once from 7.7 m */
 export class Hospital {
   constructor(g, story) {
     this.g = g; this.story = story; this.night = g.cfg.mood === 'night'; this.t = 0; this.npcs = []; this.ambs = []; this.mons = []; this.walls = []; this.furn = []; this.lines = []; this.alert = false; this.alertT = -1; this.seen = false;
@@ -291,11 +291,11 @@ export class Hospital {
     }
     return hit;
   }
-  /** a hero of nearly 8 m and more walks through the ward's walls: it leans on one for a moment and the wall comes down. It used to be stopped like by steel by walls that reached to its chest, and the last nurse sat behind one. The tower behind the wing holds */
+  /** a hero of 6 m and more walks through the ward's walls: it leans on one for a moment and the wall comes down. It used to be stopped like by steel by walls that reached to its chest, and the last nurse sat behind one. The tower behind the wing holds */
   ram(p, r, dt) {
     const g = this.g, P = g.player; for (const s of this.walls) {
       if (!s.col || s.tower || !s.gr) continue; const near = segDist(p.x, p.z, s) < r + s.ht + 0.05; if (!near) { if (s.lean) s.lean = Math.max(0, s.lean - dt); continue; }
-      if (Math.hypot(P.in.x, P.in.z) < 0.3) continue; if ((s.lean = (s.lean || 0) + dt) < 0.22) continue;
+      if (Math.hypot(P.in.x, P.in.z) < 0.3) continue; if ((s.lean = (s.lean || 0) + dt) < (P.R < 3.35 ? 0.9 : 0.25)) continue;
       s.col = false; s.broken = true; s.gr.visible = false; this.brokenN = (this.brokenN || 0) + 1; const L = Math.hypot(s.bx - s.ax, s.bz - s.az), n = Math.min(6, 2 + Math.round(L / 3)), y = this.y0 + 0.4 * (s.top - s.bot);
       for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = s.ax + (s.bx - s.ax) * u, z = s.az + (s.bz - s.az) * u; g.fx.dust(x, y, z, 1.6, 7); if (i < 4) g.ents.add('rubble', x + (Math.random() - 0.5), this.y0 + 0.05, z + (Math.random() - 0.5), { yaw: Math.random() * 6.283, s: 0.7 + 0.5 * Math.random() }); }
       g.sfx('crumble', p.x, p.z, 0.8, P.R); g.fx.addShake(0.25);
