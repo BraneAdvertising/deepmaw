@@ -33,7 +33,7 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 23 | polish | Ch. 3 | In the FREEZE! scene the hero's belly fills a third of the picture when it stands in a house | be seen indoors | Left |
 | 24 | blocker | At sea, any mode | The whole game step threw an error in every frame while a sea predator had lost its prey (`js/leviathan.js` mayAttack): the world freezes in part | swim near a circling predator while its prey dies | Fixed. Seen once, in FISSION at 80 s; not provoked again |
 | 25 | serious | Ch. 4 | The hero is 7 to 9 m tall and is stopped like by steel by hospital walls that reach to its chest; the last nurse sits behind one | arrive from the "outgrow them" way out of chapter 3 | Fixed: from 6 m the walls of the wing give way after a push, from 7.7 m at once; dust and rubble |
-| 26 | serious | Ch. 4 | A player who took the big way out of chapter 3 empties the hospital in 27 s (a small one needs over 100 s) | as above | Left for the story lane. Both finished runs of chapter 3 ended by the big way (at 2:44 and 1:54), so this is the usual case, not the exception. Capping the size at the door would break "my size carries over"; better: more people to eat for a big hero, or chapter 3's big way out from 9 m on |
+| 26 | serious | Ch. 4 | A player who took the big way out of chapter 3 empties the hospital in 27 s (a small one needs over 100 s) | as above | Left for the story lane. All three finished runs of chapter 3 ended by the big way (at 2:44, 1:54 and 2:02), so this is the usual case, not the exception. Capping the size at the door would break "my size carries over"; better: more people to eat for a big hero, or chapter 3's big way out from 9 m on |
 | 27 | serious | Ch. 8 | The pilot has not beaten FERROX in five tries (up to 240 s). About 70 % of the damage it takes is the Heat Ray from far away, and it is knocked down every 7 to 10 s, also while it swims away at 350 m | chapter 8 | Left: the ray and the brawl are being rebuilt (moves, body). Please play this chapter by hand after the merge |
 | 28 | serious | Hunt, Duel | This is dull. Duel starts at 23 cm on a 60:00 clock, with a truce of five minutes and the rival 1.6 km away ([two minutes in](art/r33/play/duel_two_minutes_in.jpg)). Someone who picks DUEL wants to fight | Hunt, Duel, Start | Left: a design decision. Proposal: Duel starts at 5 m, 300 m apart, truce 30 s, 8:00, island only; Free Play keeps the long way up |
 | 29 | serious | Settings | No mouse sensitivity, no inverted look, no fullscreen on a PC, and a graphics level called "Mobile" | Settings | Fixed, in the menu and the pause menu. Still missing for a shop release: key rebinding, separate music / effects / voice volume, subtitle size, camera shake off |
@@ -54,20 +54,22 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 44 | polish | Phone, portrait | End screen: the list squeezed into half the width; cyan words on cream in the pause menu | finish chapter 1 on a phone | Fixed (rule corrected; seen again only in the tests, not on a phone) |
 | 45 | polish | Ch. 11 | 9:46 for the pilot. SKRITCH ate GORMAUL at 1:32, the pilot fled from SKRITCH until about 5:30 and killed it at 6:10; for the first five and a half minutes the hero grew from 7 % to 16 % | chapter 11 | Left: long first half. The next world's shaders (about 80 programs) are prepared in slices of 1 to 5 a frame at 3:05; on purpose, but only a real graphics card can show whether it hitches |
 | 46 | polish | Ch. 5 | A player who stays at sea meets every goal in about two minutes and then hangs at 95 to 100 % of the size goal for three more: shells take off what the fish put on | chapter 5, eat only at sea after the breakout | Left: story lane. The pilot kept to this on purpose; ashore the same step takes seconds |
+| 47 | serious | Small and middle sizes, inside a building | The camera ends up in the hero's own back: a screen of fur ([picture](art/r33/play/camera_in_own_back.jpg)). The arm has no free length there and the cut does not help | Free Play as GORMAUL, 7 m, walk into a big building | Left: js/camarm.js; the hero should fade when the camera is nearer than about 1.5 R |
+| 48 | polish | Ch. 4, closing shot | CHAPTER COMPLETE over a white hospital wall, the hero is not in the picture ([picture](art/r33/play/mercy_outro_wall.jpg)) | finish chapter 4 next to the wing | Left: camera of the scene |
 
 ## How long each chapter took the pilot (game time, cut-scenes skipped)
 
 | Ch. | Time | Remark |
 |---|---|---|
-| 1 Spawn | 3:31, 4:12 | the slowest start of the game: the first 40 s bring 2 to 7 of 25 creatures |
+| 1 Spawn | 3:30, 4:12 | the slowest start of the game: the first 40 s bring 2 to 7 of 25 creatures |
 | 2 Beach Bully | 1:57 (at sea), 1:24 (on the beach, now) | short |
-| 3 Most Wanted | 2:44, 1:54 | ended by the big way both times |
-| 4 St. Mercy | 0:27 (arriving at 6.8 m) | a small hero (3.7 m) had not finished after 1:41 when the run was stopped |
-| 5 Containment | 1:56 | all goals but the size are met after about a minute |
+| 3 Most Wanted | 2:44, 1:54, 2:02 | ended by the big way all three times |
+| 4 St. Mercy | 0:27, 0:21 (arriving at 6.8 m) | a small hero (3.7 m) had not finished after 1:41 when the run was stopped |
+| 5 Containment | 1:56, 1:27 | all goals but the size are met after about a minute |
 | 6 Fort Calder | 4:11 | the best chapter: clear, varied, a real turn |
 | 7 Into the Deep | 1:47 | before the rule "one strike, one ambush"; longer now, not measured |
 | 8 Fission | not won | longest try 4:02 |
-| 9 Three Titans | 3:30 | |
+| 9 Three Titans | 3:30; a second run looking for fights lost at 3:01 | |
 | 10 Isles and Seas | lost at 10:15 | first world 7 minutes |
 | 11 Worldbreaker | 9:46 | |
 | 12 Solar Feast | 5:47 | |
