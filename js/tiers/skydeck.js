@@ -10,32 +10,35 @@ import * as THREE from 'three';
 import { BEND, BEND_GLSL } from '../bend.js';
 import { LO } from '../model_fx.js';
 import { clamp, lerp, smoothstep } from '../util.js';
-import { noise3, N3_GLSL } from './noise3.js';
+import { noise3, N3_GLSL, cloudSheet } from './noise3.js';
 import { SPU } from './spacemat.js';
 
-const NO = LO ? 3 : 6, NH = 8, NS = 3, H0 = 1500, L3 = Math.log(3);
-/** the cloud field at flat map point p (world units): 0 clear .. 1 thick. uCF: 1 / wavelength per octave, uCA: weights */
+const NH = 8, NS = 3, H0 = 1500, L3 = Math.log(3);
+/** the cloud field at flat map point p (world units): x 0 clear .. 1 thick, y the same blurred, z wind lanes. Two reads of the baked sheet (noise3.js), three times apart in scale and turned against each
+ *  other; uCS = 1 / tile length of both, uCM = their weights: they slide with the size on screen, so the pattern always has the detail the eye expects and never jumps */
 const FIELD = `
-uniform float uCF[${NO}], uCA[${NO}], uCov; uniform vec4 uHole[${NH}], uShock; uniform vec4 uStorm[${NS}]; uniform float uCT;
-float cloudAt(vec2 p, int n){
+#define SHN ${LO ? '256.' : '512.'}
+uniform sampler2D uSheet; uniform vec2 uCS, uCM; uniform float uCov, uCT, uHoR; uniform int uStN; uniform vec4 uHole[${NH}], uShock; uniform vec4 uStorm[${NS}];
+vec4 sheetAt(vec2 u){ u = u*SHN+.5; vec2 i = floor(u), f = u-i; f = f*f*f*(f*(f*6.-15.)+10.); return texture2D(uSheet,(i+f-.5)/SHN,-.4); }   // close by, a texel is wider than a pixel: round corners instead of facets
+vec4 cloudAt(vec2 p){
   float st = 0., eye = 1.; vec2 q = p;
-  for (int i=0;i<${NS};i++){ vec4 s = uStorm[i]; if (s.z<=0.) continue; vec2 d = p-s.xy; float r = length(d)/s.z; if (r>=1.) continue; float k = (1.-r)*(1.-r)*abs(s.w), a = sign(s.w)*k*5.5, c = cos(a), z = sin(a); q = s.xy+mat2(c,-z,z,c)*d; float th = atan(d.y,d.x)*sign(s.w), arm = .5+.5*cos(th*2.+log(r+.03)*5.2-uCT*.25); st += abs(s.w)*smoothstep(1.,.35,r)*(.10+.30*arm*smoothstep(.05,.3,r)+.22*smoothstep(.42,.12,r)); eye *= mix(1.,smoothstep(.035,.075,r),abs(s.w)); }
-  float v = 0.; for (int i=0;i<${NO};i++){ if (i<${NO}-n) continue; float f = uCF[i]; vec2 g = q*f+vec2(uCT*.004,0.); float fi = float(i); vec4 m = n4(g.x*vec3(.72,.41,.56)+g.y*vec3(-.60,.77,.21)+vec3(fi*3.7,fi*1.3,fi*5.3+uCT*.012));   /* a slanted cut through the lattice: no rows and columns */ v += uCA[i]*(i<${NO - 3} ? .22+abs(m.r-.5)*.72+abs(m.g-.5)*.40 : m.r); }   // the fine octaves are billows: round tops, sharp creases
-  return (v+st)*eye; }
-float holes(vec2 p){ float o = 1., w = n4(vec3(p*uCF[${Math.min(1, NO - 2)}]*1.7,uCT*.05+9.)).g-.5; for (int i=0;i<${NH};i++){ vec4 h = uHole[i]; if (h.w<=0.) continue; float d = length(p-h.xy)/h.z*(1.+.55*w); o *= 1.-h.w*smoothstep(1.,.45,d); } return o; }
-float thick(float v){ return smoothstep(uCov,uCov+.13,v); }
+  if (uStN>0) for (int i=0;i<${NS};i++){ vec4 s = uStorm[i]; if (s.z<=0.) continue; vec2 d = p-s.xy; float r = length(d)/s.z; if (r>=1.) continue; float k = (1.-r)*(1.-r)*abs(s.w), a = sign(s.w)*k*5.5, c = cos(a), z = sin(a); q = s.xy+mat2(c,-z,z,c)*d; float th = atan(d.y,d.x)*sign(s.w), arm = .5+.5*cos(th*2.+log(r+.03)*5.2-uCT*.25); st += abs(s.w)*smoothstep(1.,.35,r)*(.08+.26*arm*smoothstep(.05,.3,r)+.20*smoothstep(.42,.12,r)); eye *= mix(1.,smoothstep(.035,.075,r),abs(s.w)); }
+  vec2 dr = vec2(uCT*.0004,0.); vec4 a = sheetAt((mat2(.921,.390,-.390,.921)*q)*uCS.x+dr), b = texture2D(uSheet,(mat2(.391,.920,-.920,.391)*q)*uCS.y+dr+.37);
+  vec4 v = ((a-.5)*uCM.x+(b-.5)*uCM.y)/sqrt(uCM.x*uCM.x+uCM.y*uCM.y); float base = .5+v.a*.55+st; return vec4((v.r+base)*eye,(v.g+base)*eye,.5+v.b,a.g-.5); }
+float holes(vec2 p, float w){ float o = 1.; if (length(p-uHole[0].xy)>uHoR) return o; for (int i=0;i<${NH};i++){ vec4 h = uHole[i]; if (h.w<=0.) continue; float d = length(p-h.xy)/h.z*(1.+1.5*w); o *= 1.-h.w*smoothstep(1.,.45,d); } return o; }
+float thick(float v){ return smoothstep(uCov,uCov+.16,v); }
 `;
-const DECK_V = `varying vec3 vW, vP; ${BEND_GLSL} void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vec3 b = dmBendP(w.xyz); vP = b; gl_Position = projectionMatrix*viewMatrix*vec4(b,1.); }`;
-const DECK_F = `varying vec3 vW, vP; uniform vec3 uSunDir, uSunCol, uAmb, uFogCol; uniform float uA, uFogDen, uH, uNight, uRl; ${N3_GLSL}${FIELD}${BEND_GLSL}
+const DECK_V = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir; ${BEND_GLSL} void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vec3 b = dmBendP(w.xyz); vP = b; vL = normalize(dmFlatV(uSunDir,vW)); vec3 u = dmFlatV(cameraPosition-b,vW); vU = u; gl_Position = projectionMatrix*viewMatrix*vec4(b,1.); }`;
+const DECK_F = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir, uSunCol, uAmb, uFogCol; uniform float uA, uFogDen, uH, uNight, uRl; ${FIELD}
 void main(){
-  vec3 V = cameraPosition-vP; float dist = length(V); V /= dist; float ho = holes(vW.xz); if (ho<.01) discard;
-  float v = cloudAt(vW.xz,${NO}), d = thick(v)*ho; { float r = length(vW.xz-uShock.xy)/max(uShock.z,1e-5), k = uShock.w; if (k>0.) { d *= 1.-k*smoothstep(1.,.80,r)*.9; d += k*exp(-pow((r-1.06)/.07,2.))*.5; } }
+  vec3 V = cameraPosition-vP; float dist = length(V); V /= dist; vec4 F = cloudAt(vW.xz); float v = F.x, ho = holes(vW.xz,F.w), d = thick(v)*ho; { float r = length(vW.xz-uShock.xy)/max(uShock.z,1e-5), k = uShock.w; if (k>0.) { d *= 1.-k*smoothstep(1.,.80,r)*.9; d += k*exp(-pow((r-1.06)/.07,2.))*.5; } }
   // the wall of cloud pushed up round a body
   float rim = 0.; for (int i=0;i<2;i++){ vec4 h = uHole[i]; if (h.w<=0.) continue; float q = length(vW.xz-h.xy)/h.z; rim += h.w*exp(-pow((q-1.02)/.16,2.)); }
   d = clamp(d+rim*.55*smoothstep(uCov-.07,uCov+.04,v),0.,1.); if (d<.012) discard;
-  vec3 L = dmFlatV(uSunDir,vW), up = dmFlatV(V,vW); L = normalize(L); float st = uH*.9; vec2 o = L.xz/max(L.y,.22)*st;
-  float rl; { vec3 a = dFdx(vW), b = dFdy(vW); vec3 n = vec3(0.,1.,0.); vec3 r1 = cross(b,n), r2 = cross(n,a); float dt = dot(a,r1); vec3 g = sign(dt)*(dFdx(v)*r1+dFdy(v)*r2)*uRl; n = normalize(abs(dt)*n-g); rl = clamp(dot(n,L)*1.35,0.,1.4); }
-  float s1 = thick(cloudAt(vW.xz+o*1.3,${Math.max(2, NO - 2)}))*holes(vW.xz+o); float lit = exp(-max(s1-d*.35,0.)*1.5)*mix(.8,rl,.8), core = d*d;
+  vec3 L = normalize(vL), up = vU; float s1 = clamp(d+(F.y-F.x)*3.,0.,1.);   // deep in the cloud and lower than what surrounds it: in shade
+  vec2 so = L.xz/max(length(L.xz),.01); float rl; { vec2 q = vW.xz; float k = .012; vec2 o1 = mat2(.921,.390,-.390,.921)*so*k, o2 = mat2(.391,.920,-.920,.391)*so*k, u1 = (mat2(.921,.390,-.390,.921)*q)*uCS.x+vec2(uCT*.0004,0.), u2 = (mat2(.391,.920,-.920,.391)*q)*uCS.y+vec2(uCT*.0004,0.)+.37;
+    rl = clamp(.78+((texture2D(uSheet,u1-o1).g-texture2D(uSheet,u1+o1).g)*uCM.x+(texture2D(uSheet,u2-o2).g-texture2D(uSheet,u2+o2).g)*uCM.y)*uRl,.12,1.5); }   // the slope towards the sun, over a few texels (a derivative of the filtered texture shows the filter's own steps)
+  float lit = exp(-max(s1-d*.35,0.)*1.5)*mix(.8,rl,.8), core = d*d;
   vec3 c = uSunCol*lit*mix(.95,.72,core*(1.-lit)) + uAmb*(.55+.35*d); float sc = pow(max(dot(-V,normalize(uSunDir)),0.),6.); c += uSunCol*sc*(1.-d)*.7;
   // seen edge on, a layer is a wall: let it dissolve instead of drawing a line; the same where the eye passes through it
   float gz = smoothstep(.015,.10,abs(up.y)/length(up)), nr = smoothstep(.12,.55,dist/(uH*1.0+1e-6)); float f = 1.-exp(-pow(dist*uFogDen,2.));
@@ -48,7 +51,7 @@ function deckGeo(r0, r1, nr, na) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); return g;
 }
 
-const LIGHT_V = `attribute vec3 aP; attribute vec4 aQ; varying vec2 vQ; varying float vS, vK, vD; uniform float uUp; ${BEND_GLSL} void main(){ float r = aP.z*aQ.y; vec3 w = vec3(aP.x+position.x*r, aQ.x+uUp*r, aP.y+position.z*r); vQ = position.xz; vS = aQ.z; vK = aQ.w; vec3 b = dmBendP((modelMatrix*vec4(w,1.)).xyz); vD = r/max(length(cameraPosition-b),1e-5); gl_Position = aQ.y<=0. ? vec4(2.,2.,2.,1.) : projectionMatrix*viewMatrix*vec4(b,1.); }`;
+const LIGHT_V = `attribute vec3 aP; attribute vec4 aQ; varying vec2 vQ; varying float vS, vK, vD; uniform float uUp; ${BEND_GLSL} void main(){ float r = aP.z*aQ.y; r = clamp(.0085*length(cameraPosition-vec3(aP.x,aQ.x,aP.y)), r, r*7.);   /* a town's glow stays a few pixels wide from any height */ vec3 w = vec3(aP.x+position.x*r, aQ.x+uUp*r, aP.y+position.z*r); vQ = position.xz; vS = aQ.z; vK = aQ.w; vec3 b = dmBendP((modelMatrix*vec4(w,1.)).xyz); { vec3 e = cameraPosition-b; float l = length(e); b += e/l*min(r*1.2,l*.02); } vD = r/max(length(cameraPosition-b),1e-5); gl_Position = aQ.y<=0. ? vec4(2.,2.,2.,1.) : projectionMatrix*viewMatrix*vec4(b,1.); }`;
 const LIGHT_F = `varying vec2 vQ; varying float vS, vK, vD; uniform float uA; ${N3_GLSL}
 void main(){ float r = length(vQ); if (r>1.) discard; float a = vS*6.283; mat2 R = mat2(cos(a),-sin(a),sin(a),cos(a)); vec2 q = R*vQ; float n = n4(vec3(q*2.2,vS*31.)).r, den = smoothstep(.05,.9,(1.-r)*1.25+(n-.5)*.9);
   // streets: a grid in the middle, arteries that run out into the land; lamps along them; a few white blocks of light
@@ -57,9 +60,11 @@ void main(){ float r = length(vQ); if (r>1.) discard; float a = vS*6.283; mat2 R
   float far = smoothstep(.05,.012,vD); vec3 c = na*(ln*den*den*1.1*lamp + av*(1.-smoothstep(.55,1.,r))*1.7*lamp) + wh*blk*den*.9; c = mix(c, na*den*1.15+wh*den*den*.45, far); c += na*.16*exp(-r*r*3.)*(1.-smoothstep(.7,1.,r)); gl_FragColor = vec4(c*uA,1.); }`;
 
 export class SkyDeck {
-  constructor(world) {
+  /** sheet: the baked cloud sheet (yield* SkyDeck.sheet() in the world's generator) */
+  static *sheet() { return yield* cloudSheet(LO ? 256 : 512); }
+  constructor(world, sheet) {
     this.w = world; this.unit = world.unit; const m = world.mood, U = world.waterMat.uniforms, night = world.moodKey === 'night'; this.night = night;
-    this.F = { uCF: { value: new Float32Array(NO) }, uCA: { value: new Float32Array(NO) }, uCov: { value: 0.5 }, uHole: { value: Array.from({ length: NH }, () => new THREE.Vector4()) }, uShock: { value: new THREE.Vector4() }, uStorm: { value: Array.from({ length: NS }, () => new THREE.Vector4()) }, uCT: SPU.uTime, uN3: { value: noise3() } };
+this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uCM: { value: new THREE.Vector2(1, 0) }, uCov: { value: 0.5 }, uHole: { value: Array.from({ length: NH }, () => new THREE.Vector4()) }, uShock: { value: new THREE.Vector4() }, uStorm: { value: Array.from({ length: NS }, () => new THREE.Vector4()) }, uCT: SPU.uTime, uStN: { value: 0 }, uHoR: { value: 0 } };
     const amb = new THREE.Color(m.hemiSky).lerp(new THREE.Color(m.skyHor), 0.5).multiplyScalar(night ? 0.30 : 0.42), sun = new THREE.Color(m.sunColor).lerp(new THREE.Color(0xffffff), world.moodKey === 'day' ? 0.6 : 0).multiplyScalar(night ? 0.17 : world.moodKey === 'sunset' ? 0.72 : 0.72);
     this.mat = new THREE.ShaderMaterial({ name: 'deck', uniforms: { ...this.F, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uSunDir: { value: world.sunDir }, uSunCol: { value: sun }, uAmb: { value: amb }, uFogCol: U.uFogCol, uFogDen: U.uFogDen, uA: { value: 0 }, uH: { value: 1 }, uRl: { value: 1 }, uNight: U.uNight }, vertexShader: DECK_V, fragmentShader: DECK_F, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(deckGeo(0.6, 700, LO ? 26 : 40, LO ? 40 : 64), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3; this.mesh.visible = false; this.mesh.name = 'skydeck'; world.isleGroup.add(this.mesh);
@@ -68,13 +73,16 @@ export class SkyDeck {
   /** this world's copy of the sea shader. Every hook is looked up; one that is gone (the shader belongs to another file) is left out with a warning, and the sea stays the plain one */
   patchWater(mat) {
     let f = mat.fragmentShader; const miss = [], rep = (a, b) => { if (f.includes(a)) f = f.replace(a, b); else miss.push(a.slice(0, 40)); };
-    rep('void main(){', `uniform float uHi, uDk, uDH; ${N3_GLSL}${FIELD}\nvoid main(){`);
-    rep('vec3 N = normalize(vec3(-slope.x, 1., -slope.y));', `vec4 hiA = vec4(.5), hiB = vec4(.5); if (uHi>.01) { hiA = n4(vec3(vWorld.xz*uCF[${NO - 2}]*2.1,uCT*.01)); hiB = n4(vec3(vWorld.xz*uCF[${NO - 3}]*3.3+hiA.gb*1.5,4.5+uCT*.02)); }
-  float wind = hiA.r*.6+hiB.r*.4; slope *= mix(1.,.025,uHi); lc = mix(lc,0.,uHi);\n  vec3 N = normalize(vec3(-slope.x, 1., -slope.y));`);
+    rep('void main(){', `uniform float uHi, uDk, uDH; ${FIELD}\nvoid main(){`);
+    // from here up the ripples are far below a pixel: the six wave trains, the lace and their second copy are not computed at all
+    rep('vec3 sw = seaw(PA, t, pxA); float lc = lace(PA, t, pxA);', 'vec3 sw = vec3(0.); float lc = 0.; bool nearSea = uHi < .985; if (nearSea) { sw = seaw(PA, t, pxA); lc = lace(PA, t, pxA)*(1.-uHi); }');
+    rep('if (uMix > 0.002) { vec2 PB', 'if (uMix > 0.002 && nearSea) { vec2 PB');
+    rep('vec3 N = normalize(vec3(-slope.x, 1., -slope.y));', `vec4 hiF = vec4(.5); vec2 hiO = normalize(vSun).xz/max(normalize(vSun).y,.22)*uDH; if (uHi>.01) hiF = cloudAt(vWorld.xz+hiO); float wind = hiF.z; slope *= mix(1.,.02,uHi);\n  vec3 N = normalize(vec3(-slope.x, 1., -slope.y));`);
+    rep('float wob = vn(', 'float wob = !nearSea ? .5 : vn('); rep('if (uMix > 0.002) wob', 'if (uMix > 0.002 && nearSea) wob'); rep('float cau = vn(', 'float cau = !nearSea ? 0. : vn('); rep('uMonN + uRipN > 0 ?', 'nearSea && uMonN + uRipN > 0 ?');
     rep('slope += tN*', 'slope += (1.-.88*uHi)*tN*');
-    rep('float foam = clamp(', 'crest *= 1.-uHi; tFoam *= mix(1.,.30+.75*hiB.b*hiB.b*2.,uHi);\n  float foam = clamp(');
-    rep('float alpha = clamp(', `if (uHi>.01) { vec3 Ng = normalize(vec3((hiB.r-.5)*.34+(hiA.g-.5)*.16,1.,(hiB.a-.5)*.34+(hiA.b-.5)*.16)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*uHi*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+uHi*(.34*(wind-.5)+.22*(hiB.g-.5)); }
-  if (uDk>.01) { vec2 so = L.xz/max(L.y,.22)*uDH; float cs = thick(cloudAt(vWorld.xz+so,${Math.max(2, NO - 2)}))*holes(vWorld.xz+so); col *= 1.-cs*uDk*mix(.50,.25,uNight); }
+    rep('float foam = clamp(', 'crest *= 1.-uHi; tFoam *= mix(1.,.25+.5*smoothstep(.4,.7,wind),uHi);\n  float foam = clamp(');
+    rep('float alpha = clamp(', `if (uHi>.01) { vec3 Ng = normalize(vec3(hiF.w*1.1,1.,(wind-.5)*.42)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*uHi*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+uHi*.42*(wind-.5); }
+  if (uDk>.01) { float cs = thick(hiF.y)*holes(vWorld.xz+hiO,hiF.w); col *= 1.-cs*uDk*mix(.50,.25,uNight); }
   float alpha = clamp(`);
     if (miss.length) { console.warn('skydeck: sea shader hooks missing', miss.join(' | ')); return; }
     mat.fragmentShader = f; this.WU = { uHi: { value: 0 }, uDk: { value: 0 }, uDH: { value: 1 } }; Object.assign(mat.uniforms, this.F, this.WU); mat.needsUpdate = true;
@@ -89,14 +97,15 @@ export class SkyDeck {
   /** per frame, before the picture: x, z, R of the monster the camera follows */
   update(dt, x, z, R, others, cam) {
     const u = this.unit, Rp = Math.max(1, R / u), F = this.F, ls = Math.log(Rp) / L3, l0 = Math.floor(ls), fr = ls - l0; this.hi = smoothstep(Math.log(125), Math.log(800), Math.log(Rp)); this.dk = smoothstep(Math.log(380), Math.log(1100), Math.log(Rp)); this.alt = smoothstep(Math.log(1800), Math.log(60000), Math.log(Rp));
-    let tot = 0; for (let j = 0; j < NO; j++) { const jj = j + (6 - NO), r = jj - fr, a = smoothstep(-1, 0, r) * smoothstep(5.2, 4, r) * (0.46 + 0.12 * r) + 1e-4; F.uCF.value[j] = 1 / (0.30 * Math.pow(3, l0 + jj) * u); F.uCA.value[j] = a; tot += a; } for (let j = 0; j < NO; j++) F.uCA.value[j] /= tot;
-    const h = (H0 + 0.05 * Math.max(0, Rp - 3000)) * u, M = this.mesh; this.h = h; M.position.set(x, h, z); { const s = Math.max(0.02, R * 0.45); M.scale.set(s, 1, s); } this.mat.uniforms.uH.value = Math.max(h, 0.10 * R); this.mat.uniforms.uA.value = this.dk; this.mat.uniforms.uRl.value = 2.6 * R; M.visible = this.dk > 0.004 && this.live !== false;
-    F.uCov.value = 0.455;
+    F.uCS.value.set(1 / (12 * Math.pow(3, l0) * u), 1 / (36 * Math.pow(3, l0) * u)); F.uCM.value.set(1 - fr, fr);
+    const h = (H0 + 0.05 * Math.max(0, Rp - 3000)) * u, M = this.mesh; this.h = h; M.position.set(x, h, z); { const s = Math.max(0.02, R * 0.45); M.scale.set(s, 1, s); } this.mat.uniforms.uH.value = Math.max(h, 0.10 * R); this.mat.uniforms.uA.value = this.dk; this.mat.uniforms.uRl.value = 4.2; M.visible = this.dk > 0.004 && this.live !== false;
+    F.uCov.value = 0.60;
     // the holes: the bodies themselves, then a trail of older ones that close
     const L = F.uHole.value, wade = smoothstep(h * 0.35, h * 1.1, 2.3 * R); L[0].set(x, z, 1.75 * R, wade); let o = null; if (others) for (const m of others) if (m.alive && !m.leftBehind && Math.hypot(m.x - x, m.z - z) > 0.01 && (!o || m.R > o.R)) o = m; if (o) L[1].set(o.x, o.z, 1.75 * o.R, smoothstep(h * 0.35, h * 1.1, 2.3 * o.R)); else L[1].w = 0;
     const T = this.trail, q = T[0]; if (!q || Math.hypot(q.x - x, q.z - z) > 1.1 * R) { const n = T.length >= NH - 2 ? T.pop() : {}; n.x = x; n.z = z; n.r = 1.6 * R; n.a = 1; T.unshift(n); } for (let i = 0; i < NH - 2; i++) { const t = T[i]; if (!t) { L[i + 2].w = 0; continue; } t.a = Math.max(0, t.a - dt / 9); L[i + 2].set(t.x, t.z, t.r * (0.75 + 0.35 * t.a), wade * t.a * 0.92); }
     if (this.shT > 0) { this.shT = Math.max(0, this.shT - dt / 3.2); const S = F.uShock.value, e = 1 - this.shT; S.z = this.shR * (0.12 + 0.88 * (1 - (1 - e) * (1 - e))); S.w = this.shK * this.shT * this.dk; } else F.uShock.value.w = 0;
     for (let i = 0; i < NS; i++) { const s = this.storms[i], S = F.uStorm.value[i]; if (s && s.r > 0) S.set(s.x, s.z, s.r, s.spin); else S.z = 0; }
+    F.uStN.value = this.storms.some((s) => s && s.r > 0) ? 1 : 0; F.uHoR.value = this.trail.length ? 3 * R + this.trail.reduce((m, t) => Math.max(m, Math.hypot(t.x - x, t.z - z) + 1.4 * t.r), o ? Math.hypot(o.x - x, o.z - z) + 2.5 * o.R : 0) : 3 * R;
     if (this.WU) { this.WU.uHi.value = this.hi; this.WU.uDk.value = this.dk * 0.9; this.WU.uDH.value = h; } if (this.SU) { this.SU.uAlt.value = this.alt; this.SU.uDkS.value = this.dk; const k = BEND.v[0]; let dip = 0; if (k > 0 && cam) { const c = 1 / (1 + Math.max(0, cam.position.y) * k); dip = Math.sqrt(Math.max(0, 1 - c * c)); } this.SU.uDip.value = dip; }
     if (this.spray) this.spray.uThin.value = 1 - 0.72 * this.hi;
     if (this.lights) { const k = this.w.level > 1 ? 1 : this.hi; this.lights.visible = k > 0.01; this.lights.material.uniforms.uA.value = (this.night ? 3 : 0.8) * k; this.tickLights(); }
@@ -104,9 +113,9 @@ export class SkyDeck {
   /** street lights of every town: list of { x, z, y, r, on() }. Night and dusk only */
   buildLights(list) {
     if (this.lights || !list.length || this.w.moodKey === 'day') return; const n = Math.min(list.length, LO ? 90 : 420), g = new THREE.InstancedBufferGeometry(), S = LO ? 1 : 4, P = [], I = []; for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) P.push(2 * i / S - 1, 0, 2 * j / S - 1); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i; I.push(a, a + S + 1, a + 1, a + 1, a + S + 1, a + S + 2); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const a = new Float32Array(n * 3), b = new Float32Array(n * 4); list.sort((p, q) => q.r - p.r); for (let i = 0; i < n; i++) { const t = list[i]; a.set([t.x, t.z, t.r * 1.45], i * 3); b.set([t.y, 1, (Math.abs(t.x * 12.9898 + t.z * 78.233) * 43.7) % 1, clamp(t.r / 1.5, 0, 1)], i * 4); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const a = new Float32Array(n * 3), b = new Float32Array(n * 4); list.sort((p, q) => q.r - p.r); for (let i = 0; i < n; i++) { const t = list[i]; a.set([t.x, t.z, t.r * 1.7], i * 3); b.set([t.y, 1, (Math.abs(t.x * 12.9898 + t.z * 78.233) * 43.7) % 1, clamp(t.r / 1.5, 0, 1)], i * 4); }
     g.setAttribute('aP', new THREE.InstancedBufferAttribute(a, 3)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = n; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    const m = new THREE.ShaderMaterial({ name: 'lights', uniforms: { uA: { value: this.night ? 3 : 0.8 }, uUp: { value: 0.03 }, uN3: { value: noise3() }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m } }, vertexShader: LIGHT_V, fragmentShader: LIGHT_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -20 });
+    const m = new THREE.ShaderMaterial({ name: 'lights', uniforms: { uA: { value: this.night ? 3 : 0.8 }, uUp: { value: 0.06 }, uN3: { value: noise3() }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m } }, vertexShader: LIGHT_V, fragmentShader: LIGHT_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -20 });
     this.lights = new THREE.Mesh(g, m); this.lights.frustumCulled = false; this.lights.renderOrder = 2.5; this.lights.name = 'citylights'; this.w.isleGroup.add(this.lights); this.LL = list.slice(0, n); this.li = 0;
   }
   tickLights() { const A = this.lights.geometry.attributes.aQ, L = this.LL, n = Math.min(40, L.length); let ch = false; for (let i = 0; i < n; i++) { this.li = (this.li + 1) % L.length; const o = L[this.li], k = o.on() ? 1 : 0, j = this.li * 4 + 1; if (A.array[j] !== k) { A.array[j] = k; ch = true; } } if (ch) A.needsUpdate = true; }

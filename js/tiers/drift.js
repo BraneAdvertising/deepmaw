@@ -18,9 +18,9 @@ export const DRIFT = {
     e.heading += Math.sin(t * 0.37 + e.phase) * (d.turn ?? 0.9) * dt;
     const dx = e.x - hx, dz = e.z - hz; if (dx * dx + dz * dz > rad * rad) e.heading = dampAngle(e.heading, Math.atan2(-dx, -dz), 2.2, dt);
     const nx = e.x + Math.sin(e.heading) * sp * dt, nz = e.z + Math.cos(e.heading) * sp * dt, w = ents.world;
-    const ok = d.keep === 'land' ? w.isLand(nx, nz) : d.keep === 'sea' ? w.heightAt(nx, nz) < -(d.depth ?? 1) : true;
+    const sea = d.keep === 'sea', hh = sea ? w.heightAt(nx, nz) : 0, ok = d.keep === 'land' ? w.isLand(nx, nz) : sea ? hh < -(d.depth ?? 1) : true;
     if (ok) { e.x = nx; e.z = nz; } else e.heading += 2.6 * dt + 0.4;
-    e.yaw = e.heading; e.y = base(ents, e.x, e.z) + (d.h ?? 0); e.oy = d.bob ? Math.sin(t * 1.3 + e.phase) * d.bob : 0;
+    e.yaw = e.heading; e.y = (sea ? 0 /* afloat: no second look at the sea floor */ : base(ents, e.x, e.z)) + (d.h ?? 0); e.oy = d.bob ? Math.sin(t * 1.3 + e.phase) * d.bob : 0;
   },
   path(e, dt, ctx, ents) {
     const d = e.dr, pts = d.pts, n = pts.length; if (!n) return; const sp = d.spd ?? e.spd; let i = e.pi | 0; if (i >= n) i = 0;

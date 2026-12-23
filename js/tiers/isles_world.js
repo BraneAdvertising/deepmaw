@@ -49,7 +49,7 @@ export class IslesWorld extends TierWorld {
   isLand(x, z) { return this.heightAt(x, z) > 0.3 * this.unit; }
   *buildTerrainGen() { this.terrainMeshes = []; this.terrainTiles = []; }
   *paintMacro() { /* no macro texture */ }
-  *buildWaterGen(group) { this.noDepth = true; yield* super.buildWaterGen(group); group.add(this.isleGroup); this.deck = new SkyDeck(this); }
+  *buildWaterGen(group) { this.noDepth = true; yield* super.buildWaterGen(group); group.add(this.isleGroup); this.deck = new SkyDeck(this, yield* SkyDeck.sheet()); }
 
   /** ---- DEEP SEA ---- generator: the sea floor (open sea, trenches, every island's cone), once every island is placed. sea0 stays the depth the footprint wading rule
    *  (water_fx.js wadeFloor) treats as 'fully in the sea'. */

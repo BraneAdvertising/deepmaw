@@ -37,3 +37,18 @@ export function n4c(x, y, z, c) {
   const p = a + (b - a) * u, q = d + (e - d) * u, r = f + (h - f) * u, t = k + (l - k) * u, m = p + (q - p) * v, n = r + (t - r) * v; return (m + (n - m) * w) / 255;
 }
 export const fbc = (x, y, z) => 0.5 * n4c(x, y, z, 0) + 0.26 * n4c(x * 2.03 + 1.7, y * 2.03 + 9.2, z * 2.03 + 3.1, 1) + 0.14 * n4c(x * 4.09 + 8.3, y * 4.09 + 2.8, z * 4.09 + 5.4, 2) + 0.08 * n4c(x * 8.2 + 3.3, y * 8.2 + 1.1, z * 8.2 + 7.7, 3);
+
+// ---- the cloud sheet: one tileable 2D texture that holds every fine octave at once, so a cloud field is two reads (mip-mapped, no shimmer at the horizon) instead of a dozen
+//   R cloud density: smooth weather + cauliflower cells   G the density a little blurred (what stands between a point and the sun)   B wind lanes / currents   A large clearings
+let CT = null, CD = null;
+/** generator, yields every few ms; the result is shared by all worlds of the page */
+export function* cloudSheet(N = 512) {
+  if (CT) return CT; const h = (x, y, s) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177); n = Math.imul(n ^ (n >>> 13), 1103515245); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const per = (u, v, P, s) => { const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, X1 = (X + 1) % P, Y1 = (Y + 1) % P, g = (i, j, dx, dy) => { const t = h(i % P, j % P, s) * 6.2832; return Math.cos(t) * dx + Math.sin(t) * dy; }, p = a * a * a * (a * (a * 6 - 15) + 10), q = b * b * b * (b * (b * 6 - 15) + 10), e = g(X, Y, a, b), f = g(X1, Y, a - 1, b), k = g(X, Y1, a, b - 1), l = g(X1, Y1, a - 1, b - 1), m = e + (f - e) * p; return m + (k + (l - k) * p - m) * q; };   // gradient noise, -0.7 .. 0.7
+  const cell = (u, v, P, s) => { const x = u * P, y = v * P, X = Math.floor(x), Y = Math.floor(y); let d = 9; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const a = (X + i + P) % P, b = (Y + j + P) % P, dx = X + i + h(a, b, s) - x, dy = Y + j + h(a, b, s + 7) - y, q = dx * dx + dy * dy; if (q < d) d = q; } return 1 - Math.min(1, Math.sqrt(d)); };
+  const F = new Float32Array(N * N), W = new Float32Array(N * N), C = new Float32Array(N * N); let t0 = performance.now();
+  for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { let u = i / N, v = j / N; const o = j * N + i, wx = per(u, v, 5, 1) * 0.045, wy = per(u, v, 5, 2) * 0.045; u = (u + wx + 1) % 1; v = (v + wy + 1) % 1; const lo = per(u, v, 4, 3) * 0.55 + per(u, v, 9, 4) * 0.32 + per(u, v, 19, 5) * 0.2, pf = cell(u, v, 17, 6) * 0.42 + cell(u, v, 39, 7) * 0.33 + cell(u, v, 83, 8) * 0.25; F[o] = 0.5 + lo * 0.62 + (pf - 0.52) * 0.62; C[o] = 0.5 + per(u, v, 3, 11) * 0.85; W[o] = 0.5 + per(u, v, 6, 12) * 0.5 + per(u, v, 13, 13) * 0.32 + per(u, v, 37, 14) * 0.16; } if (performance.now() - t0 > 2.5) { yield; t0 = performance.now(); } }
+  CD = new Uint16Array(N * N * 4); const q = THREE.DataUtils.toHalfFloat;   /* half floats: the relief is a slope, and the slope of 256 steps is stripes */
+  for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { const o = j * N + i; let b = 0; for (let y = -6; y <= 6; y += 3) for (let x = -6; x <= 6; x += 3) b += F[((j + y + N) % N) * N + ((i + x + N) % N)]; CD[o * 4] = q(F[o]); CD[o * 4 + 1] = q(b / 25); CD[o * 4 + 2] = q(W[o]); CD[o * 4 + 3] = q(C[o]); } if (performance.now() - t0 > 2.5) { yield; t0 = performance.now(); } }
+  const t = new THREE.DataTexture(CD, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 1; t.needsUpdate = true; t.userData.shared = true; return (CT = t);
+}
