@@ -17,7 +17,7 @@ import { SEA } from './world.js';
 
 export const BOSS = { ratio: 1.1, downLong: 8, roarCd: 28, introT: 6, names: ['', 'ARMOURED', 'OVERHEATING', 'REACTOR EXPOSED'] };
 const CSS = `#fis-boss{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:6;width:min(460px,40vw);text-align:center;pointer-events:none;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#fff3e0;text-shadow:0 2px 0 #23243a,0 0 8px rgba(0,0,0,.6)}
-#fis-boss .hd{display:flex;justify-content:space-between;gap:10px}#fis-boss .hd b{color:#ff6a5a}#fis-boss .hd i{font-style:normal;color:#ffd76a}
+#fis-boss .hd,#fis-boss .tip{background:rgba(12,8,14,.62);border-radius:7px;padding:3px 9px}#fis-boss .tip{display:inline-block}#fis-boss .hd{display:flex;justify-content:space-between;gap:10px}#fis-boss .hd b{color:#ff8a7a}#fis-boss .hd i{font-style:normal;color:#ffd76a}
 #fis-boss .bar{position:relative;height:15px;margin-top:4px;border:3px solid #23243a;border-radius:10px;background:#3b2a3a;overflow:hidden;box-shadow:0 3px 0 #23243a}
 #fis-boss .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff7a5a,#c8283a);transition:width .25s}
 #fis-boss .seg{position:absolute;top:0;bottom:0;width:3px;background:#23243a}
@@ -93,6 +93,8 @@ export class Fission {
     if (B && B.alive && !B.meltdown && B.intro <= 0) {
       // size lock: always a little bigger than the hero (no swallowing either way: only the atomic kill ends it)
       const tm = rToMass(BOSS.ratio * P.R); B.massTarget = tm; B.mass += (tm - B.mass) * Math.min(1, 1.5 * dt); if (P.R > B.R * 1.08) B.mass = rToMass(P.R * 1.08); if (B.R > P.R * BOSS.ratio * 1.01) { B.mass = rToMass(P.R * BOSS.ratio); B.R = P.R * BOSS.ratio; }   /* and a ceiling: when the hero is blown small (a direct atomic hit takes most of its bulk) FERROX shrinks with it at once, so it never gets big enough to swallow the downed hero */   /* eases back after a knock-down sheds mass; hard floor: never swallowable (combat_core downSwallow 1.12) */
+      /* it does not eat itself well again while the hero is away eating: within a phase it wins back a fifth of its health at most. It was at 100 % again eight seconds after a lost round, so only one perfect round could ever break its armour */
+      if (this.capP !== this.phase || B.downed > 0) { this.capP = this.phase; this.cap = 1; } else { this.cap = Math.min(this.cap, B.hp + 0.2); if (B.hp > this.cap) B.hp = this.cap; }
       const br = B.brain; if (br) { br.peaceT = 0; if (br.mode === 'fight') br.fightT0 = g.t; }   /* a boss never walks off to graze */
       const down = B.downed > 0; const vo = this.story && this.story.vo;   /* STORY:voice FERROX's own lines */
       if (vo && vo.ready && !this.lastT) { const l = vo.cut && vo.cut.x3 ? vo.cut.x3.filter((r) => r.voice === 'ferrox') : []; this.lastT = l.length ? l.reduce((a, r) => a + r.dur + 0.32, 0.25) : -1; if (this.lastT > 0) B.akMelt = Math.max(3.6, this.lastT); }   /* its core takes as long to go as its last words take to say */
