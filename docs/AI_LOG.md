@@ -1096,3 +1096,11 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Cost of Ultra, software renderer, 640x360, rain at night, R 0.8: High 713 ms, Ultra 1259 ms (1.77 x). Without mirrors 1098, without contact shade 1205, without the temporal pass 1055. These ratios do NOT carry over to a graphics card.
 - Not verified: anything on a real graphics card: frame rate, the GPU timer path of the test, memory (4096 shadow map, two half-float histories with mips), driver differences. Ghosting behind fast limbs in motion was not judged by eye, only from still pictures and the flicker number. Ultra in story chapters, online play and the survivor was not run; islands, solar system, under water, mist and the menu were (no errors, nothing compiled in play).
 - Open problems: shaded asphalt by day is still dark and bluish. The sea does not use the new mirrors (js/world.js is being rewritten by the shore lane; dmSSR in js/ultra_glsl.js is ready for it). Switching to Ultra in the pause menu turns the filter and contact shade on at once, the mirrors and soft shadows with the next match. What is off screen cannot be mirrored and falls back to the invented houses. Not built: volumetric fog beyond today's shafts, parallax detail, motion blur, depth of field, denser street life.
+
+## 2026-12-23: round 33, ultra lane: vehicle dirt handed to the city lane
+- Who: helper session (ultra lane), after the lead's change of scope (street life, vehicles and people belong to h33/city)
+- Branch / commits: `h33/ultra`, the commit of this entry
+- Changed: js/model_fx.js: my road dirt on vehicles is gone (the city lane has its own, at every level; both used the name dmDirt, which would have broken the prop shader at Ultra after a merge). The paint mirror stays, now also on printed paint (surf 21), and weakens with the roughness of the surface, so it follows the city lane's dirt.
+- Tests: PASS ultra. Trial merge with h33/city (452d1d5): only tools/test/run_all.sh conflicts (keep both sides' lines); the merged tree drew one street at Ultra by day without shader errors.
+- Not verified: the other tests on this commit; the merged tree beyond that one view.
+- Open problems: in docs/art/r33/ultra_before_after.jpg the vehicles still carry the removed dirt.
