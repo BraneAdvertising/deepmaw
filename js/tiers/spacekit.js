@@ -10,6 +10,8 @@ import { TierWorld } from '../tierworld.js';
 import { KINDS } from '../kinds.js';
 import { RNG, clamp, lerp, smoothstep, TAU } from '../util.js';
 import { mkCanvas } from './kit.js';
+import { noise3, N3_GLSL } from './noise3.js';
+import { SPU, gasMat, GS } from './spacemat.js';
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // sky
@@ -17,27 +19,25 @@ import { mkCanvas } from './kit.js';
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }`;
 const SKY_FRAG = `
 varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uFogCol,uBandN,uBandCol,uNebA,uNebB,uSunDir,uSunCol; uniform float uTime,uBelow,uBandAmt,uNebAmt,uStars,uSunAmt,uFade;
+${N3_GLSL}
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 vec3 h33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
-float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+vec3(7.1,3.3,5.2); a*=.5; } return s; }
+// a few bright stars and very many faint ones: brightness falls off steeply, colours are those of black bodies, hardly any flicker (there is no air here)
 vec3 stars(vec3 d,float sc,float thr,float sz){
-  vec3 p=d*sc, id=floor(p), f=fract(p)-.5, o=(h33(id+1.7)-.5)*.7; float r=h13(id);
-  float px=length(fwidth(p)), s=max(sz,px*.85), dd=length(f-o), b=step(thr,r)*(1.-smoothstep(0.,s,dd))*(sz/s);
-  vec3 c=mix(mix(vec3(.55,.7,1.),vec3(1.,.86,.62),h13(id+3.3)),vec3(1.),.4);
-  return c*b*(1.+.2*sin(uTime*.9+r*60.))*(.5+.9*h13(id+5.5));
+  vec3 p=d*sc, id=floor(p), f=p-id-.5; vec3 h=h33(id+1.7), o=(h-.5)*.7; float r=h13(id);
+  float px=length(fwidth(d))*sc, s=max(sz,px*.85), dd=length(f-o), b=step(thr,r)*(1.-smoothstep(0.,s,dd))*(sz/s);
+  float m=fract(r*91.7), mag=.10+.35*m*m+3.2*pow(m,14.); vec3 c=mix(mix(vec3(1.,.62,.36),vec3(1.,.93,.84),smoothstep(0.,.45,h.x)),vec3(.62,.76,1.),smoothstep(.55,1.,h.x));
+  return c*b*mag;
 }
 void main(){
-  vec3 d=normalize(vDir); float h=d.y;
-  vec3 col=mix(uHor,uTop,pow(max(h,0.),.5)); col=mix(col,uGround,smoothstep(0.,-.3,h));
-  float bd=dot(d,uBandN), band=exp(-bd*bd*9.);
-  if(band>.02){ float cl=fbm(d*3.2+1.7), du=fbm(d*7.+9.); col+=uBandCol*uBandAmt*band*(.2+1.2*cl)*(.3+.7*smoothstep(.25,.7,du)); }
-  float nb=fbm(d*1.9+vec3(3.,1.,7.)); col+=mix(uNebA,uNebB,fbm(d*2.7))*uNebAmt*smoothstep(.45,.85,nb);
-  col+=(stars(d,38.,.86,.08)+stars(d,85.,.9,.065)+stars(d,190.,.93,.055)*.8)*uStars;
-  float s=max(dot(d,uSunDir),0.); col+=uSunCol*uSunAmt*(pow(s,5.)*.16+pow(s,40.)*.4+pow(s,500.)*1.6);
-  col=mix(col,uFogCol,smoothstep(.1,0.,abs(h))*.5);
-  col=mix(col,uFogCol,uBelow*smoothstep(0.,-.004,h));
+  vec3 d=normalize(vDir); float h=d.y; vec3 col=mix(uTop,uHor,exp(-abs(h)*5.));
+  // the Milky Way: a grainy river of light, brighter and wider towards its middle, split by dark lanes of dust
+  float bd=dot(d,uBandN); vec3 cd=normalize(cross(uBandN,vec3(.35,.1,1.))); float mid=smoothstep(-.2,1.,dot(d,cd)); vec3 wp=d*3.1+.55*(n4(d*2.3).rgb-.5);
+  float wd=mix(26.,9.,mid*mid), band=exp(-bd*bd*wd)*(.35+1.15*mid*mid);
+  if(band>.01){ float cl=fb(wp*1.7), dn=fb(wp*3.3+4.), ln=smoothstep(.44,.63,dn+.20*exp(-bd*bd*160.)-.04)*exp(-bd*bd*42.); vec3 bc=mix(uBandCol,vec3(1.,.80,.58),mid*.6); col+=bc*uBandAmt*band*(.07+1.6*cl*cl*cl)*(1.-.93*ln)*.55; col+=(stars(d,330.,.62,.06)*.9+stars(d,520.,.55,.07)*.6)*band*(1.-.9*ln)*(.3+1.6*cl)*uStars; }
+  float nb=fb(d*1.9+vec3(3.,1.,7.)); if(uNebAmt>.001) col+=mix(uNebA,uNebB,n4(d*2.7).r)*uNebAmt*smoothstep(.50,.78,nb)*(.3+1.1*fb2(d*7.))*.55;
+  col+=(stars(d,38.,.90,.055)*1.5+stars(d,85.,.90,.055)+stars(d,190.,.86+.0*band,.055)*(.45+1.1*band))*uStars*1.7;
+  float s=max(dot(d,uSunDir),0.); col+=uSunCol*uSunAmt*(pow(s,8.)*.018+pow(s,60.)*.07+pow(s,700.)*.5);
   gl_FragColor=vec4(col,uFade);
 }`;
 
@@ -58,33 +58,15 @@ export function raysTexture(size, n, col = '255,240,210') {
   }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
 }
-/** spiral-galaxy sprite atlas, two tiles side by side (T x T each): tile 0 a three-arm spiral, tile 1 a barred two-arm spiral with a bright core */
-export function galaxyTexture(T = 256) {
-  const c = mkCanvas(T * 2, T), g = c.getContext('2d'), rng = new RNG(9917); g.globalCompositeOperation = 'lighter';
-  const blob = (x, y, r, rgb, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
-  for (let t = 0; t < 2; t++) {
-    const ox = t * T, cx = ox + T / 2, cy = T / 2, R = T * 0.46; g.save(); g.beginPath(); g.rect(ox, 0, T, T); g.clip();
-    const arms = t === 0 ? 3 : 2, tw = t === 0 ? 4.2 : 3.4, bar = t === 1;
-    for (let a = 0; a < arms; a++) for (let i = 0; i < 150; i++) {
-      const u = Math.pow(i / 150, 0.8), r = R * (0.1 + 0.9 * u), th = (a / arms) * TAU + tw * Math.log(1 + 3 * u) / Math.log(4) + rng.gauss() * 0.15 * (0.4 + u), x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r;
-      blob(x, y, R * (0.05 + 0.07 * (1 - u)), u < 0.55 ? '255,225,190' : '150,180,255', 0.1 + 0.08 * (1 - u));
-      if (rng.next() < 0.1) blob(x + rng.gauss() * 3, y + rng.gauss() * 3, R * 0.025, '255,255,255', 0.5);
-    }
-    if (bar) for (let i = 0; i < 24; i++) blob(cx + (i / 23 - 0.5) * R * 0.9, cy + (i / 23 - 0.5) * R * 0.25, R * 0.16, '255,214,160', 0.14);
-    blob(cx, cy, R * 0.5, '255,226,170', 0.5); blob(cx, cy, R * 0.2, '255,250,235', 0.9); g.restore();
-  }
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 2; return tex;
-}
-
 /** the floor of a space world ends in a soft rim (alpha, written in the opaque pass) and can be faded as a whole (material.opacity): the floor of the next, bigger world shows through / around it */
 function softFloor(mat, uv) {
   
   mat.blending = THREE.CustomBlending; mat.blendSrc = THREE.SrcAlphaFactor; mat.blendDst = THREE.OneMinusSrcAlphaFactor; mat.transparent = false;
   const prev = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float dmR = 2.0 * length( vMapUv - 0.5 ); diffuseColor.a *= 1.0 - smoothstep( 0.82, 0.995, dmR ); }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float dmR = 2.0 * length( vMapUv - 0.5 ); diffuseColor.a *= ( 1.0 - smoothstep( 0.82, 0.995, dmR ) ) * clamp( max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) * 7.0, 0.0, 0.94 ); }');   /* a thin sheet of dust, not a floor: where there is none the stars below show */
   };
-  mat.customProgramCacheKey = () => 'dm-floor-1';
+  mat.customProgramCacheKey = () => 'dm-floor-2';
 }
 
 /** soft round point sprite (shared by the star shells and the dust motes) */
@@ -124,7 +106,7 @@ export class SpaceWorld extends TierWorld {
       uniforms: {
         uTop: { value: new THREE.Color(mood.skyTop) }, uHor: { value: new THREE.Color(mood.skyHor) }, uGround: { value: new THREE.Color(mood.skyGround) }, uFogCol: { value: new THREE.Color(mood.fog) }, uTime: { value: 0 }, uBelow: { value: 0 },
         uBandN: { value: bn }, uBandCol: { value: V(K.bandCol, 0x6a5a90) }, uBandAmt: { value: K.bandAmt ?? 0.3 }, uNebA: { value: V(K.nebA, 0x401a6a) }, uNebB: { value: V(K.nebB, 0x104a6a) }, uNebAmt: { value: K.nebAmt ?? 0.25 },
-        uStars: { value: K.stars ?? 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: V(K.sunCol, 0xffe0a0) }, uSunAmt: { value: K.sunAmt ?? 0 }, uFade: { value: 1 },
+        uStars: { value: K.stars ?? 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: V(K.sunCol, 0xffe0a0) }, uSunAmt: { value: K.sunAmt ?? 0 }, uFade: { value: 1 }, uN3: { value: noise3() },
       },
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,   // stays in the opaque list; uFade < 1 only while it is laid over the previous world's sky
@@ -140,7 +122,7 @@ export class SpaceWorld extends TierWorld {
     const pa = g.attributes.position, uv = g.attributes.uv, n = pa.count, col = new Float32Array(n * 3).fill(1); for (let i = 0; i < n; i++) uv.setXY(i, (pa.getX(i) + E) / (2 * E), (pa.getZ(i) + E) / (2 * E));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), E * 1.01);
     this.terrainMat = this.makeTerrainMat(); const mesh = new THREE.Mesh(g, this.terrainMat); mesh.frustumCulled = false; mesh.name = 'ground'; group.add(mesh);
-    softFloor(this.terrainMat, uv); mesh.renderOrder = -7; this.floor = mesh;
+    softFloor(this.terrainMat, uv); this.terrainMat.depthWrite = false; mesh.renderOrder = -7; this.floor = mesh;
     this.terrainMeshes = [mesh]; this.terrainTiles = []; this.lodOn = false; this.lodNear = 100; this.prog = 0.8; yield;
   }
   *buildWaterGen() { this.waterMat = null; }
@@ -174,6 +156,13 @@ export class SpaceWorld extends TierWorld {
     }
     // ---- glow halos (camera facing quads, additive): the Sun's corona etc. ----
     for (const h of S.halos || []) {
+      if (h.corona) {   // the Sun's corona: streamers of the noise field round the disc, brighter close in; one card, no texture
+        const mat = new THREE.ShaderMaterial({ name: 'corona', uniforms: { uA: { value: 1 }, uTime: SPU.uTime, uN3: { value: noise3() }, uR: { value: h.corona / (h.size * 0.5) } }, vertexShader: 'varying vec2 vQ; void main(){ vQ=position.xy*2.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+          fragmentShader: `varying vec2 vQ; uniform float uA,uTime,uR; ${N3_GLSL} void main(){ float r=length(vQ)/uR, e=length(vQ); if(e>1.) discard; vec2 a=vQ/max(e,1e-4); float x=max(r-1.,0.); vec3 q=vec3(a*2.6,uTime*.010); float st=fb(q+vec3(0.,0.,x*.10)), fi=fb(vec3(a*9.,uTime*.02+x*.25)); float lo=n4(vec3(a*11.,uTime*.03)).r, pr=smoothstep(.66,.86,n4(vec3(a*7.,uTime*.012+3.)).g)*smoothstep(.16,.0,abs(x-.07-.05*lo));
+ float k=exp(-x*2.1)*(.30+1.5*pow(st*1.55,3.)) *(.55+.9*fi) + exp(-x*13.)*1.3 + .05/(.35+x*x*1.8); k*=1.-smoothstep(.55,1.,e); vec3 c=mix(vec3(1.,.80,.56),vec3(1.,.50,.20),clamp(x*.55,0.,1.)); gl_FragColor=vec4((c*k*1.15+vec3(1.,.26,.10)*pr*2.2)*uA,1.); }`,
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.scale.set(h.size, h.size, 1); mesh.position.set(h.x ?? 0, h.y ?? 0, h.z ?? 0); mesh.frustumCulled = false; mesh.renderOrder = 4; group.add(mesh); this.halos.push({ mesh, mat, cfg: h, rays: null }); continue;
+      }
       const tex = radialTexture(256, h.stops || [[0, 'rgba(255,236,190,1)'], [0.12, 'rgba(255,200,120,0.55)'], [0.4, 'rgba(255,140,60,0.16)'], [1, 'rgba(255,100,40,0)']]); this.extraTex.push(tex);
       const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(h.color ?? 0xffffff).multiplyScalar(h.i ?? 1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 1 });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.scale.set(h.size, h.size, 1); mesh.position.set(h.x ?? 0, h.y ?? 0, h.z ?? 0); mesh.frustumCulled = false; mesh.renderOrder = 4; group.add(mesh);
@@ -186,26 +175,26 @@ export class SpaceWorld extends TierWorld {
     }
     // ---- background galaxies (T5): two InstancedMeshes (2 draw calls) of quads with a procedural spiral atlas (tile 0: three-arm spiral, tile 1: barred two-arm) ----
     const G = S.galaxies; if (G) {
-      const tex = galaxyTexture(low ? 192 : 256); this.extraTex.push(tex); const n = low ? Math.ceil(G.n * 0.6) : G.n, nA = Math.ceil(n * 0.6);
-      const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Pv = new THREE.Vector3(), Sc = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), Dv = new THREE.Vector3(), Qr = new THREE.Quaternion(), c = new THREE.Color();
-      for (let tile = 0; tile < 2; tile++) {
-        const cnt = tile === 0 ? nA : n - nA, geo = new THREE.PlaneGeometry(1, 1), uvA = geo.attributes.uv; for (let i = 0; i < uvA.count; i++) uvA.setX(i, (uvA.getX(i) + tile) * 0.5);
-        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide });
-        const im = new THREE.InstancedMesh(geo, mat, cnt); im.frustumCulled = false; im.renderOrder = -6; im.name = 'bgGalaxies' + tile;
-        for (let i = 0; i < cnt; i++) {
-          const v = rng.range(0.03, 0.92), th = rng.range(0, TAU), rr = Math.sqrt(1 - v * v); Dv.set(Math.cos(th) * rr, v, Math.sin(th) * rr);
-          Pv.copy(Dv).multiplyScalar(G.r); Q.setFromUnitVectors(Z, Dv.clone().negate()); Qr.setFromAxisAngle(Z, rng.range(0, TAU)); Q.multiply(Qr);
-          const s2 = G.size * rng.range(0.45, 1.5); Sc.set(s2, s2 * rng.range(0.3, 1), 1); M.compose(Pv, Q, Sc); im.setMatrixAt(i, M);
-          c.setHSL(rng.next() < 0.5 ? rng.range(0.55, 0.68) : rng.range(0.04, 0.14), rng.range(0.25, 0.7), rng.range(0.25, 0.5)); im.setColorAt(i, c);
-        }
-        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; group.add(im); this.follow.push({ obj: im, k: 1 });
+      const n = low ? Math.ceil(G.n * 0.6) : G.n, geo = new THREE.PlaneGeometry(1, 1), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Pv = new THREE.Vector3(), Sc = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), Dv = new THREE.Vector3(), Qr = new THREE.Quaternion(), c = new THREE.Color();
+      { const p = geo.attributes.position, nn = geo.attributes.normal, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { nn.setXYZ(i, p.getX(i) * 2, p.getY(i) * 2, -1); col[i * 3] = GS.galaxy; col[i * 3 + 1] = 2; } geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+      const im = new THREE.InstancedMesh(geo, gasMat(), n); im.frustumCulled = false; im.renderOrder = -6; im.name = 'bgGalaxies';
+      for (let i = 0; i < n; i++) {
+        const v = rng.range(-0.5, 0.92), th = rng.range(0, TAU), rr = Math.sqrt(1 - v * v); Dv.set(Math.cos(th) * rr, v, Math.sin(th) * rr);
+        Pv.copy(Dv).multiplyScalar(G.r); Q.setFromUnitVectors(Z, Dv.clone().negate()); Qr.setFromAxisAngle(Z, rng.range(0, TAU)); Q.multiply(Qr);
+        const s2 = G.size * (0.12 + 0.9 * Math.pow(rng.next(), 3.5)); Sc.set(s2, s2 * rng.range(0.22, 1), s2); M.compose(Pv, Q, Sc); im.setMatrixAt(i, M);
+        c.setHSL(rng.next() < 0.5 ? rng.range(0.55, 0.64) : rng.range(0.06, 0.12), rng.range(0.1, 0.35), rng.range(0.2, 0.6)); im.setColorAt(i, c);
       }
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; group.add(im); this.follow.push({ obj: im, k: 1 });
     }
     if (S.build) S.build(this, group, rng);   // tier-specific decor hook
   }
   textures() { const a = super.textures(); for (const t of this.extraTex) a.push(t); return a; }
 
+  setLateSky() { super.setLateSky(false); }   /* rings, air and the dust sheet blend over the sky: it has to be there first */
   // ---------- per frame ----------
+  /** the star that lights the bodies (spacemat.js), in this world's numbers; in the cosmos the old Sun, where the solar system became a speck */
+  pushSun(time, L) { const A = this.sp.sunAt, s = this.site; if (A) SPU.uSun.value.set(A.x, A.y, A.z); else if (s) SPU.uSun.value.set(s.x, 17.5 * 1.4 / 30, s.z); else SPU.uSun.value.set(0, 60, 0); SPU.uTime.value = time; if (L) SPU.uCam.value.copy(L); }
+  attach(scene) { super.attach(scene); this.pushSun(SPU.uTime.value); }
   /** the headlamp direction for a camera (out: unit vector towards the light) */
   headlamp(camera, out) {
     camera.getWorldDirection(_fw); const fx = _fw.x, fz = _fw.z, il = 1 / (Math.hypot(fx, fz) || 1), cE = Math.cos(this.keyElev), sE = Math.sin(this.keyElev), sd = this.keySide;
@@ -227,7 +216,9 @@ export class SpaceWorld extends TierWorld {
     const bx = -fx * il, bz = -fz * il, lx = fz * il, lz = -fx * il;
     this.sunDir.set((bx + lx * sd) * cE, sE, (bz + lz * sd) * cE).normalize();
     const L = this.sunDir; this.sun.target.position.set(focus.x, focus.y, focus.z); this.sun.position.set(focus.x + L.x * 100, focus.y + L.y * 100, focus.z + L.z * 100); this.sun.target.updateMatrixWorld();
-    if (this.rim) { const re = this.rimElev, cR = Math.cos(re), sR = Math.sin(re), rs = this.rimSide; this.rim.target.position.set(focus.x, focus.y, focus.z); this.rim.position.set(focus.x + (-bx * 0.8 + lx * rs) * cR * 100, focus.y + sR * 100, focus.z + (-bz * 0.8 + lz * rs) * cR * 100); this.rim.target.updateMatrixWorld(); }
+    this.pushSun(time, L);
+    if (this.rim && S.rim.at) { const A = S.rim.at, dx = A.x - focus.x, dy = Math.max(A.y - focus.y, 0.22 * Math.hypot(A.x - focus.x, A.z - focus.z)), dz = A.z - focus.z, q = 100 / (Math.hypot(dx, dy, dz) || 1); this.rim.target.position.set(focus.x, focus.y, focus.z); this.rim.position.set(focus.x + dx * q, focus.y + dy * q, focus.z + dz * q); this.rim.target.updateMatrixWorld(); }   /* the Sun itself lights the ships and the monster */
+    else if (this.rim) { const re = this.rimElev, cR = Math.cos(re), sR = Math.sin(re), rs = this.rimSide; this.rim.target.position.set(focus.x, focus.y, focus.z); this.rim.position.set(focus.x + (-bx * 0.8 + lx * rs) * cR * 100, focus.y + sR * 100, focus.z + (-bz * 0.8 + lz * rs) * cR * 100); this.rim.target.updateMatrixWorld(); }
     // follow groups (star shells: k < 1 lags behind the camera = parallax)
     const cp = camera.position; for (const f of this.follow) f.obj.position.set(cp.x * f.k, cp.y * f.k, cp.z * f.k);
     // dust motes
@@ -256,7 +247,7 @@ export class SpaceWorld extends TierWorld {
     let a = (c.alpha ?? 1) * (this.haloK ?? 1); if (c.kind) { const k = KINDS[c.kind], b = k && k.batch; if (b) a *= b.list.length ? 1 : 0; }   // gated by an entity kind (the Sun is gone once eaten)
     const d = Math.hypot(cp.x - m.position.x, cp.y - m.position.y, cp.z - m.position.z); a *= c.near ? lerp(c.nearMin ?? 0.2, 1, smoothstep(c.near[0], c.near[1], d)) : 1;
     h.a = h.a === undefined ? a : h.a + (a - h.a) * 0.08;   // eased: no pops when the gate flips
-    h.mat.opacity = h.a; m.visible = h.a > 0.01;
+    if (h.mat.uniforms) h.mat.uniforms.uA.value = h.a; else h.mat.opacity = h.a; m.visible = h.a > 0.01;
     if (h.rays) { const r = h.rays; r.mesh.visible = m.visible; if (m.visible) { r.mat.opacity = h.a * (0.85 + 0.15 * Math.sin(time * 0.35)); r.mesh.quaternion.copy(camera.quaternion); r.mesh.rotateZ(time * (c.raysSpin ?? 0.015)); } }
   }
   /** point the sky's sun glow at a world position (T4: the Sun at the centre) */

@@ -42,7 +42,7 @@ const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 /** ground colour of the whole disc: dust field, dust lanes, orbit rings, belt / Kuiper speckle, faint grid, planet pools, sun glow, rim fade. (canvas px <-> x = (px/S*2-1)E, z = (1-py/S*2)E) */
 export function* macroT4(w, rng, S) {
   const E = w.E, n = w.noise, c = mkCanvas(S, S), g = c.getContext('2d'), s = S >> 2, small = mkCanvas(s, s), sg = small.getContext('2d'), id = sg.createImageData(s, s), d = id.data;
-  const cDeep = C(0x03041a), cMid = C(0x151a48), cBlue = C(0x232f78), cWarm = C(0xa86a3c), cBelt = C(0x7a6046), cIce = C(0x4a78b0), cLane = C(0x05061a), SX = (x) => (x / E + 1) * 0.5 * S, SZ = (z) => (1 - z / E) * 0.5 * S;
+  const cDeep = C(0x000001), cMid = C(0x0a0b12), cBlue = C(0x141a28), cWarm = C(0x8a5a34), cBelt = C(0x50443a), cIce = C(0x2c3a48), cLane = C(0x000001), SX = (x) => (x / E + 1) * 0.5 * S, SZ = (z) => (1 - z / E) * 0.5 * S;
   for (let j = 0; j < s; j++) {
     for (let i = 0; i < s; i++) {
       const x = ((i + 0.5) / s * 2 - 1) * E, z = (1 - (j + 0.5) / s * 2) * E, r = Math.hypot(x, z), rr = r / E, k = (j * s + i) * 4;
@@ -60,12 +60,12 @@ export function* macroT4(w, rng, S) {
     if ((j & 15) === 15) yield;
   }
   sg.putImageData(id, 0, 0); yield;
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.fillStyle = '#04051a'; g.fillRect(0, 0, S, S); g.drawImage(small, 0, 0, S, S); yield;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.fillStyle = '#000001'; g.fillRect(0, 0, S, S); g.drawImage(small, 0, 0, S, S); yield;
 
   // ---- faint grid (speed read): 12 m cells, a stronger line every 60 m; fades toward the rim ----
   g.save(); g.beginPath(); g.arc(S / 2, S / 2, S * 0.5 * 0.97, 0, TAU); g.clip(); const px = S / (2 * E), lw = Math.max(1, S / 1024);
   for (let m = -480; m <= 480; m += 12) {
-    const major = m % 60 === 0, a = major ? 0.05 : 0.02; g.strokeStyle = `rgba(150,170,255,${a})`; g.lineWidth = major ? lw * 1.4 : lw; const p = (m / E + 1) * 0.5 * S;
+    const major = m % 60 === 0, a = 0; if (!a) continue; g.strokeStyle = `rgba(150,170,255,${a})`; g.lineWidth = major ? lw * 1.4 : lw; const p = (m / E + 1) * 0.5 * S;
     g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(S, p); g.stroke();
   }
   g.restore(); yield;
@@ -75,18 +75,18 @@ export function* macroT4(w, rng, S) {
   const P = w.sites.planets, cx = S / 2, cy = S / 2;
   for (const p of P) {
     const col = p.col, rr = p.orbit * px;
-    g.strokeStyle = rgba(col, 0.1); g.lineWidth = Math.max(2, 5 * px); g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.stroke();
-    g.strokeStyle = rgba(col, 0.42); g.lineWidth = Math.max(1, 1.0 * px); g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.stroke();
+    g.strokeStyle = rgba(col, 0.022); g.lineWidth = Math.max(2, 7 * px); g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.stroke();
+    g.strokeStyle = rgba([150, 160, 180], 0.085); g.lineWidth = Math.max(1, 0.35 * px); g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.stroke();
   }
-  g.setLineDash([6 * px, 5 * px]); g.strokeStyle = 'rgba(190,150,110,0.22)'; g.lineWidth = Math.max(1, 0.8 * px);
+  g.setLineDash([6 * px, 5 * px]); g.strokeStyle = 'rgba(190,150,110,0)'; g.lineWidth = Math.max(1, 0.8 * px);
   for (const r0 of w.sites.belt) { g.beginPath(); g.arc(cx, cy, r0 * px, 0, TAU); g.stroke(); }
-  g.strokeStyle = 'rgba(120,170,235,0.2)'; for (const r0 of [w.sites.kuiper[0]]) { g.beginPath(); g.arc(cx, cy, r0 * px, 0, TAU); g.stroke(); }
+  g.strokeStyle = 'rgba(120,170,235,0)'; for (const r0 of [w.sites.kuiper[0]]) { g.beginPath(); g.arc(cx, cy, r0 * px, 0, TAU); g.stroke(); }
   g.setLineDash([]); yield;
 
   // ---- planet pools: a soft coloured glow on the dust under every planet ----
   for (const p of P) {
     const X = SX(p.x), Z = SZ(p.z), R2 = p.rad * 2.6 * px, gr = g.createRadialGradient(X, Z, p.rad * 0.4 * px, X, Z, R2);
-    gr.addColorStop(0, rgba(p.col, 0.34)); gr.addColorStop(0.45, rgba(p.col, 0.1)); gr.addColorStop(1, rgba(p.col, 0)); g.fillStyle = gr; g.fillRect(X - R2, Z - R2, 2 * R2, 2 * R2);
+    gr.addColorStop(0, rgba(p.col, 0.07)); gr.addColorStop(0.45, rgba(p.col, 0.025)); gr.addColorStop(1, rgba(p.col, 0)); g.fillStyle = gr; g.fillRect(X - R2, Z - R2, 2 * R2, 2 * R2);
   }
   { const R2 = 60 * px, gr = g.createRadialGradient(cx, cy, 10 * px, cx, cy, R2); gr.addColorStop(0, 'rgba(255,170,90,0.5)'); gr.addColorStop(0.5, 'rgba(255,130,60,0.16)'); gr.addColorStop(1, 'rgba(255,100,40,0)'); g.fillStyle = gr; g.fillRect(cx - R2, cy - R2, 2 * R2, 2 * R2); }
   yield;
@@ -106,10 +106,10 @@ export function* macroT4(w, rng, S) {
 
 /** SpaceWorld configuration of the solar system: lighting, sky, star shells, dust, the Sun's corona */
 export const SPACE_T4 = {
-  fogMul: 0.28, key: { elev: 42, side: 0.5 },
-  sky: { band: [0.25, 0.8, 0.5], bandCol: 0x6a5aa0, bandAmt: 0.3, nebA: 0x3a1a62, nebB: 0x0c3c60, nebAmt: 0.22, stars: 1, sunAmt: 0.55, sunCol: 0xffc480 },
+  fogMul: 0.28, key: { elev: 42, side: 0.5 }, rim: { color: 0xfff1dc, i: 2.3, at: { x: 0, y: 17.5, z: 0 } },
+  sky: { band: [0.25, 0.8, 0.5], bandCol: 0xb4bcd8, bandAmt: 0.30, nebA: 0x301420, nebB: 0x0c1c30, nebAmt: 0.10, stars: 1, sunAmt: 0.55, sunCol: 0xffc480 },
   sunAt: { x: 0, y: 17.5, z: 0, kind: 't4_sun' },
   shells: [{ n: 700, r: 640, size: 1.7, k: 1, bright: 0.85 }, { n: 260, r: 600, size: 2.3, k: 0.9, bright: 1 }, { n: 90, r: 560, size: 3.0, k: 0.78, bright: 1 }],
   dust: { n: 360, col: 0xaac4ff, col2: 0xffe2b8, gain: 1 },
-  halos: [{ kind: 't4_sun', x: 0, y: 17.5, z: 0, size: 150, color: 0xffa050, i: 0.85, near: [10, 60], nearMin: 0.35, rays: 11, raysCol: '255,225,170', raysI: 0.5, raysScale: 1.1 }],
+  halos: [{ kind: 't4_sun', x: 0, y: 17.5, z: 0, size: 150, corona: 16.5, near: [10, 60], nearMin: 0.35 }],
 };

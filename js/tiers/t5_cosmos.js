@@ -8,6 +8,7 @@ import { SpaceWorld } from './spacekit.js';
 import { spaceKit } from './spaceplace.js';
 import { T5L, U5, sitesT5, macroT5, SPACE_T5, edgePoint } from './t5_world.js';
 import './t4_models.js';
+import { thin } from './space_models.js';
 import { KS, mirrorKinds, mirrorGen, spaceSeam, followsSpace, homeTick } from './space.js';
 mirrorKinds(4, 5);   // what is left of the solar system goes on existing in the cosmos, as crumbs
 const DISC = 480 * KS + 1.2;   // the solar system's disc, in this world's numbers
@@ -104,7 +105,7 @@ const groups = (mil) => {
     { kind: 't5_dread', weight: 0.3, minSize: 8, maxSize: 26, place: anywhere(0.4), claim: true, claimK: 0.4, opts: hostile(1.3, 110, 3.4) },
     { kind: 't5_breaker', weight: 0.1, minSize: 16, maxSize: 34, place: anywhere(0.45), claim: true, claimK: 0.45, opts: hostile(0, 1, 3.6) },
   );
-  return G;
+  return thin(G);
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -136,7 +137,7 @@ const SPIN = { t5_pulsar: 0.78, t5_magnetar: 0.35, t5_binary: 0.5, t5_gate: 0.28
 export const T5 = {
   id: 5, key: 'cosmos', name: 'COSMOS', short: 'COSMOS', noun: 'universe', tagline: 'Stars are dust', rStart: 1.4, rAsc: null, rEnd: 34, dispH0: 3e12, dispH1: 1e26, govMul: 3.3, scoreMul: 243, music: 'cosmos',
   nowEdible: ['Stars', 'Nebulae', 'Black holes', 'Galaxies'],
-  mood: { name: 'Cosmos', elev: 30, sunColor: 0xe6e2ff, sunI: 3.0, hemiSky: 0x4848a8, hemiGround: 0x1a1038, hemiI: 0.9, fog: 0x03030a, skyTop: 0x000003, skyHor: 0x0a0820, skyGround: 0x010108, glow: 2.0, exposure: 1.05, bloom: 0.6, cloud: 0, stars: 1, deep: 0x000000, shallow: 0x000000, env: 0.6, cloudCol: 0x000000 },
+  mood: { name: 'Cosmos', elev: 30, sunColor: 0xd8dcf0, sunI: 1.9, hemiSky: 0x3c4466, hemiGround: 0x18161f, hemiI: 0.6, fog: 0x03030a, skyTop: 0x000002, skyHor: 0x030308, skyGround: 0x010108, glow: 2.0, exposure: 1.05, bloom: 0.45, cloud: 0, stars: 1, deep: 0x000000, shallow: 0x000000, env: 0.6, cloudCol: 0x000000 },
   world: { mode: 'space', sea: false, E: 430 * U5, landR: 335 * U5, detScale: 0.03, detK: 0.5, spawnInland: 24, sites: sitesT5, macroGen: macroT5, space: SPACE_T5 },
   createWorld(g, cfg) { return new SpaceWorld(cfg.seed, T5, { mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: false, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 }); },
   *populateGen(game, ctx) {
