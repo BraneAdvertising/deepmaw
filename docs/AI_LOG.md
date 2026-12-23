@@ -926,3 +926,16 @@ Every AI session appends one entry at the bottom. Never edit or delete earlier e
 - Tests: At 16:56 PST Bambu Studio showed `18_Reinforced_Samples_A1` at 0%, layer 0/97, Changing filament, Resume available. Warning 1200-8006 reported failure to feed the extruder. Assistant (HMS) specifically reported an AMS Lite slot 2 motor overload. Bed 64 °C with a 65 °C target. Camera connection failed twice with 1:403. No game tests for a status check.
 - Not verified: Physical cause of the feed resistance, bed appearance or part fit. No sample layers completed.
 - Open problems / next steps: Check the black spool on A2 for a snag or stuck spool and inspect the feed tube before resuming this job. Left the existing deletion of `art/Abyssal-360.mp4` unstaged.
+
+## 2026-12-22: Try the alternate AMS slot for the Abyssal socket test
+- Who: Caleb with Codex
+- Branch / commits: `friend`, follows `6b5d2c0` (A2 feed fault), this log-only commit.
+- Goal: Try the other black PLA on sample plate 18, stop for a physical check if it cannot feed and review the A1 firmware offer.
+- Changed:
+  - `docs/AI_LOG.md` records the second attempt. Canceled the stalled A2 job at layer zero, confirmed idle with zero heater targets and a cleared warning, then synced the A1 Charcoal Bambu PLA Matte preset on a temporary copy of `18-Reinforced-Samples-A1.3mf`. Sent 18 once on slot A1. Canceled this failed attempt before leaving the machine idle. Discarded temporary changes, restored the previous project, AMS mapping preferences and Device > Update. No saved plate, rig, game or firmware changes. No other plates sent.
+- Tests:
+  - Desktop Bambu Studio reported “Slice ok.” for A1 0.4 mm, textured PEI, 0.16 mm layers and painted tree supports. 97 layers, 3.78 g and 24 m 54 s estimated. Automatic bed leveling and flow dynamics calibration enabled, timelapse off.
+  - Device showed Changing filament at 0/97. At 17:05:22 PST warning `12FF-8003` indicated filament in the external spool path and suggested checking the extruder or PTFE tube if it persisted. Camera returned 1:403. After cancellation Device reported `0300-400C 170622`, idle, both targets 0 °C and nozzle cooling from 249 to 237 °C. No sample layers completed in either attempt.
+  - `shasum -a 256 art/Abyssal-study/local/print/Delivery/Glue-In/18-Reinforced-Samples-A1.3mf` returned `925e596ef8d278d8ef0f9397b3b24b2426a98a289f7b39bfc311dc1391a7451b`, unchanged. Bambu Studio logs showed A1 firmware 01.07.00.00 with 01.08.01.00 offered. Compared release notes for that offer and 01.09.00.00. Neither explicitly identified both observed faults. No game tests because no game code changed.
+- Not verified: The physical cause, whether filament remains in the path, fit or print quality, or whether an update would affect these errors.
+- Open problems / next steps: Inspect the path shared by the two AMS Lite feeds and the external spool before retrying 18. Leave firmware changes separate from the feed check. Pre-existing deletion of `art/Abyssal-360.mp4` remains unstaged.
