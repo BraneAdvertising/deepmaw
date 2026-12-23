@@ -49,9 +49,10 @@ export class Deep {
     return n;
   }
   // ------------------------------------------------------------------ story hooks
-  onEat(e) { const s = this.sw; if (e && e.k && e.k.sea) return; /* SEALIFE: the fish a diving monster swims through are not ambushes */ if (s && (s.lunging || this.g.t - (s.lungeEnd || -9) < 0.6)) { this.ambush++; if (this.ambush === AMBUSH_N) this.story.toast({ text: 'Ambush prey from below' }); } }
+  onEat() { /* counted by the strike (onStrike), not by the mouthful: one burst through a school was "10/6" and the goal was over at once */ }
   onStrike(k, x) {
     const g = this.g;
+    if (k === 'grab' && x > 0 && this.ambush < AMBUSH_N && ++this.ambush === AMBUSH_N) this.story.toast({ text: 'Ambush prey from below' });
     if (k === 'grab' && x > 0) { const h = g.hud; if (h && h.toast) h.toast('AMBUSH', x > 1 ? `${x} snatched from below` : 'Snatched from below', 'tier'); }
     if (k === 'ram' && x === this.h) { this.rams++; if (this.rams === 1) this.story.toast({ text: 'Ram FERROX from below (bonus)', optional: true }); }
   }
