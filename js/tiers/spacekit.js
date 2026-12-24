@@ -11,7 +11,7 @@ import { KINDS } from '../kinds.js';
 import { RNG, clamp, lerp, smoothstep, TAU } from '../util.js';
 import { mkCanvas } from './kit.js';
 import { noise3, N3_GLSL, n4c, fbc } from './noise3.js';
-import { SPU, gasMat, GS } from './spacemat.js';
+import { SPU, gasMat, GS, spaceLevel } from './spacemat.js';
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // sky
@@ -32,7 +32,11 @@ void main(){
   vec3 d=normalize(vDir); float h=d.y; vec3 col=mix(uTop,uHor,exp(-abs(h)*5.));
   // the glow of the Milky Way and the far nebulae is baked once into a small cube (bakeGlow); a: how thick the stars stand there
   vec4 g=textureCube(uGlow,d); if(uGlowK>.002) g=mix(g,textureCube(uGlowB,d),uGlowK); col+=g.rgb;
-  vec3 st=stars(d,120.,.82,.055)*(.75+1.0*g.a);   /* the few bright ones are the star points (buildDecor shells) */ if(g.a>.25) st+=stars(d,350.,.60,.065)*(g.a-.25)*1.6; col+=st*uStars*1.7;
+  vec3 st=stars(d,120.,.82,.055)*(.75+1.0*g.a);   /* the few bright ones are the star points (buildDecor shells) */ 
+#ifdef FINE
+  if(g.a>.25) st+=stars(d,350.,.60,.065)*(g.a-.25)*1.6;
+#endif
+  col+=st*uStars*1.7;
   float s=max(dot(d,uSunDir),0.); col+=uSunCol*uSunAmt*(pow(s,8.)*.018+pow(s,60.)*.07+pow(s,700.)*.5);
   gl_FragColor=vec4(col,uFade);
 }`;
@@ -103,7 +107,7 @@ const _fw = new THREE.Vector3(), _col = new THREE.Color();
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 export class SpaceWorld extends TierWorld {
   constructor(seed, def, opts = {}) {
-    super(seed, def, opts); this.sp = this.cfg.space || {};
+    super(seed, def, opts); this.fine = (opts.level ?? 2) > 1; if (typeof document !== 'undefined') spaceLevel(this.fine ? 2 : 1); this.sp = this.cfg.space || {};
     this._e2 = this.E * this.E; this.follow = []; this.layers = []; this.halos = []; this.extraTex = []; this.lowEnd = !!opts.lowRes; this.fogMul = this.sp.fogMul ?? 0.3;
   }
   // flat plane: everything stands at y = 1 inside the playable disc, void outside (nothing is ever eaten out there)
@@ -128,10 +132,10 @@ export class SpaceWorld extends TierWorld {
     this.skyMat = new THREE.ShaderMaterial({
       uniforms: {
         uTop: { value: new THREE.Color(mood.skyTop) }, uHor: { value: new THREE.Color(mood.skyHor) }, uGround: { value: new THREE.Color(mood.skyGround) }, uFogCol: { value: new THREE.Color(mood.fog) }, uTime: { value: 0 }, uBelow: { value: 0 },
-        uBandN: { value: bn }, uBandCol: { value: V(K.bandCol, 0x6a5a90) }, uBandAmt: { value: K.bandAmt ?? 0.3 }, uNebA: { value: V(K.nebA, 0x401a6a) }, uNebB: { value: V(K.nebB, 0x104a6a) }, uNebAmt: { value: K.nebAmt ?? 0.25 },
+        uBandN: { value: bn }, uBandCol: { value: V(K.bandCol, 0x6a5a90) }, uBandAmt: { value: (K.bandAmt ?? 0.3) * (this.fine ? 1 : 0.45) /* without its fine stars the band would be smoke */ }, uNebA: { value: V(K.nebA, 0x401a6a) }, uNebB: { value: V(K.nebB, 0x104a6a) }, uNebAmt: { value: K.nebAmt ?? 0.25 },
         uStars: { value: K.stars ?? 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: V(K.sunCol, 0xffe0a0) }, uSunAmt: { value: K.sunAmt ?? 0 }, uFade: { value: 1 }, uGlow: { value: null }, uGlowB: { value: null }, uGlowK: { value: 0 },
       },
-      vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      defines: this.fine ? { FINE: 1 } : {}, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,   // stays in the opaque list; uFade < 1 only while it is laid over the previous world's sky
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10000, 32, 16), this.skyMat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; group.add(this.sky);
@@ -280,5 +284,7 @@ export class SpaceWorld extends TierWorld {
   aimSkySun(camera, x, y, z, amt) { const u = this.skyMat.uniforms; u.uSunDir.value.set(x - camera.position.x, y - camera.position.y, z - camera.position.z).normalize(); if (amt !== undefined) u.uSunAmt.value = amt; }
 }
 
+/** 2 on high and ultra, 1 below (the same steps as the sea's, SEAQ in js/game.js) */
+export const spaceLv = (g) => (g.quality === 'high' || g.quality === 'ultra' ? 2 : 1);
 /** the createWorld hook shared by both tiers */
-export const makeSpaceWorld = (def) => (g, cfg) => new SpaceWorld(cfg.seed, def, { mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: g.Q.terrainLod, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 });
+export const makeSpaceWorld = (def) => (g, cfg) => new SpaceWorld(cfg.seed, def, { level: spaceLv(g), mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: g.Q.terrainLod, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 });

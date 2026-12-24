@@ -6,7 +6,7 @@ import { DRIFT } from './drift.js';
 import './t4_models.js';
 import './t5_models.js';
 import { thin } from './space_models.js';
-import { SpaceWorld } from './spacekit.js';
+import { SpaceWorld, spaceLv } from './spacekit.js';
 import { lateTick } from './late_play.js';
 import { spaceKit } from './spaceplace.js';
 import { T4L, sitesT4, macroT4, SPACE_T4 } from './t4_world.js';
@@ -150,7 +150,7 @@ export const T4 = {
   nowEdible: ['Dust', 'Asteroids', 'Satellites', 'Comets'],
   mood: { name: 'Space', elev: 25, sunColor: 0xfff0dc, sunI: 3.6, hemiSky: 0x36405a, hemiGround: 0x181a22, hemiI: 0.8, fog: 0x04050e, skyTop: 0x000002, skyHor: 0x020308, skyGround: 0x000002, glow: 1.4, exposure: 1.1, bloom: 0.45, cloud: 0, stars: 1, deep: 0x000000, shallow: 0x000000, env: 0.55, cloudCol: 0x000000 },
   world: { mode: 'space', sea: false, E: 480, landR: 380, detScale: 0.04, detK: 0.6, spawnInland: 24, sites: sitesT4, macroGen: macroT4, space: SPACE_T4 },
-  createWorld(g, cfg) { return new SpaceWorld(cfg.seed, T4, { mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: false, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 }); },
+  createWorld(g, cfg) { return new SpaceWorld(cfg.seed, T4, { level: spaceLv(g), mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: false, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 }); },
   *populateGen(game, ctx) {
     const mob = !!(game && game.Q && game.Q.fpsCap);   // phone: no specks below ~0.55 m (they are ~1/3 of the entities and cost the most to draw / cull); the starter packs still hand out small food
     ctx.sLo = mob ? 0.55 : 0.14; ctx.sHi = 20; const w = ctx.world, E = w.sites.byKey.earth; w.homeMode = followsSea(game, w);

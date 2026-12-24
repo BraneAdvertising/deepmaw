@@ -4,7 +4,7 @@
 // Files: t5_models.js (kinds), t5_world.js (web layout / painter / visual config), spacekit.js (SpaceWorld: ground disc, sky, lights, decor), spaceplace.js (placers, hostile drift), spacegeo.js (geometry helpers).
 import { KINDS, scatterByMass, TAU, clamp, lerp } from './kit.js';
 import './t5_models.js';
-import { SpaceWorld } from './spacekit.js';
+import { SpaceWorld, spaceLv } from './spacekit.js';
 import { lateTick } from './late_play.js';
 import { spaceKit } from './spaceplace.js';
 import { T5L, U5, sitesT5, macroT5, SPACE_T5, edgePoint } from './t5_world.js';
@@ -140,7 +140,7 @@ export const T5 = {
   nowEdible: ['Stars', 'Nebulae', 'Black holes', 'Galaxies'],
   mood: { name: 'Cosmos', elev: 30, sunColor: 0xf0ece6, sunI: 3.6, hemiSky: 0x3c4466, hemiGround: 0x18161f, hemiI: 0.6, fog: 0x03030a, skyTop: 0x000002, skyHor: 0x030308, skyGround: 0x010108, glow: 2.0, exposure: 1.05, bloom: 0.45, cloud: 0, stars: 1, deep: 0x000000, shallow: 0x000000, env: 0.6, cloudCol: 0x000000 },
   world: { mode: 'space', sea: false, E: 430 * U5, landR: 335 * U5, detScale: 0.03, detK: 0.5, spawnInland: 24, sites: sitesT5, macroGen: macroT5, space: SPACE_T5 },
-  createWorld(g, cfg) { return new SpaceWorld(cfg.seed, T5, { mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: false, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 }); },
+  createWorld(g, cfg) { return new SpaceWorld(cfg.seed, T5, { level: spaceLv(g), mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: false, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 }); },
   *populateGen(game, ctx) {
     const w = ctx.world; let site = null;
     if (followsSpace(game, w) && game.tier === 4) { site = w.spawnPoints(1, Math.round((game.a0 ?? 0.4) / STEP) * STEP, 24)[0]; site = { x: site.x, z: site.z }; w.sites.bodies.push({ x: site.x, z: site.z, r: DISC, kind: 'home' }); }   // nothing of this world lies inside the solar system

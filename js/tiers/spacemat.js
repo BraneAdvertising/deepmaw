@@ -44,7 +44,7 @@ void main(){
   float sd = vT.a*37.; vec3 q = d+sd, col = vec3(.5), em = vec3(0.); float al = 1., spec = 0., rough = 1., shade = 1., wrap = .0; vec3 air = vec3(0.); float airK = 0.;
   float rad = length(vec3(dFdx(vW)))/max(px,1e-6);   // world size of one unit of the direction vector: the body's radius
   if (ty==0 || ty==8 || ty==9 || ty==3){          // ---- solid ground
-    bool dk0 = dot(N,L) < -.12, nr = px < .06 && !dk0, md = px < .16; /* SPEED: on the night side there is only the faint fill: no fine layers */ float f = nr ? fb(q*2.3) : md ? fb2(q*2.3) : n4(q*2.3).r, g = nr ? fb2(q*7.1+3.) : .5, c1 = md ? cr(q*.31) : 0., c2 = md && !dk0 ? cr(q*.83+.37) : 0., c3 = nr ? cr(q*2.1+.11) : 0., fine = 1.-smoothstep(.02,.06,px);
+    bool dk0 = dot(N,L) < -.12, nr = FINE && px < .06 && !dk0, md = px < .16; /* SPEED: on the night side there is only the faint fill: no fine layers */ float f = nr ? fb(q*2.3) : md ? fb2(q*2.3) : n4(q*2.3).r, g = nr ? fb2(q*7.1+3.) : .5, c1 = md ? cr(q*.31) : 0., c2 = FINE && md && !dk0 ? cr(q*.83+.37) : 0., c3 = nr ? cr(q*2.1+.11) : 0., fine = 1.-smoothstep(.02,.06,px);
     float h = f*.10 + g*.035;
     if (!md && ty!=3){ col = ty==0 ? vec3(.20,.19,.175)*(.6+.8*f) : ty==8 ? vec3(.43,.47,.50)*(.8+.4*f) : vec3(.30,.25,.21)*(.6+.8*f); }
     else if (ty==0){ float k = vT.g; h += (c1*.055 + c2*.028)*(.35+.65*(1.-k)) + c3*.011*fine; float m = smoothstep(.42,.6,f);
@@ -64,7 +64,7 @@ void main(){
     N = normalize(mix(N, normalize(vN), cl)); col = mix(col, vec3(.86), cl*.93); spec *= 1.-cl; air = vec3(.24,.50,1.); airK = 1.; }
   else if (ty==1){ vec3 p = d*vec3(1.3,3.6,1.3); p += 1.5*(n4(p*.9+uTime*.006).rgb-.5); float f = fb(p+3.), y = abs(d.y); col = mix(srgb(.92,.82,.62), srgb(.74,.56,.34), smoothstep(.36,.66,f)); col = mix(col, srgb(.97,.93,.82), smoothstep(.55,.95,y)*.6); wrap = .18; air = vec3(1.,.82,.5); airK = .8; }
   else if (ty>=4 && ty<=7){                       // ---- the giants: belts sheared by the wind, eddies where they meet
-    float y = d.y, lon = atan(d.z,d.x); vec3 p = vec3(d.x*2.6, y*13., d.z*2.6); bool dk1 = dot(N,L) < -.25; float e1 = fb2(p+vec3(uTime*.012,0.,0.)); vec3 p2 = vec3(d.x*7., y*22., d.z*7.)+2.2*(e1-.5); float e2 = dk1 ? .5 : fb2(p2); float w = (e1-.5)*.055+(e2-.5)*.022;
+    float y = d.y, lon = atan(d.z,d.x); vec3 p = vec3(d.x*2.6, y*13., d.z*2.6); bool dk1 = dot(N,L) < -.25; float e1 = fb2(p+vec3(uTime*.012,0.,0.)); vec3 p2 = vec3(d.x*7., y*22., d.z*7.)+2.2*(e1-.5); float e2 = dk1 || !FINE ? .5 : fb2(p2); float w = (e1-.5)*.055+(e2-.5)*.022;
     float b1 = n4(vec3(sd,(y+w)*9.5,3.5)).r, b2 = n4(vec3(sd+9.,(y+w)*23.,1.5)).g, b3 = n4(vec3(sd+4.,(y+w*1.5)*61.,8.5)).b; float b = b1*.62+b2*.28+b3*.10;
     if (ty==4){ col = mix(srgb(.93,.87,.78), srgb(.62,.42,.29), smoothstep(.40,.64,b)); col = mix(col, srgb(.47,.27,.18), smoothstep(.62,.8,b)*.8); col = mix(col, srgb(.80,.71,.62), smoothstep(.45,.7,e2)*.45); col = mix(col, srgb(.50,.52,.56), smoothstep(.72,.97,abs(y))*.6);
       float dl = atan(sin(lon-2.2),cos(lon-2.2)), dy = y+.37; vec2 s = vec2(dl/.34,dy/.13); float r = length(s), a = atan(s.y,s.x); float sw = n4(vec3(cos(a+r*5.)*r*2.4,sin(a+r*5.)*r*2.4,2.5)).r; col = mix(col, mix(srgb(.72,.30,.18), srgb(.88,.56,.42), sw), smoothstep(1.05,.85,r)); col = mix(col, srgb(.95,.91,.85), smoothstep(.22,.0,abs(r-1.15))*.65); airK=.25; air=vec3(.9,.8,.7); }
@@ -160,14 +160,17 @@ void main(){
   gl_FragColor = o*uFade*vFar;
 }`;
 
-let SURF = null, GAS = null;
+let SURF = null, GAS = null, LEVEL = 2;
+const gasDef = () => ({ STEPS: LO ? 6 : LEVEL > 1 ? 12 : 8, HSTEPS: LO ? 26 : LEVEL > 1 ? 44 : 34 });
+/** the picture level of the space stages: 2 (high, ultra) everything; 1 (medium and below) without the finest layers of ground, fewer steps through gas. Called when a space world is made, before its programs are linked */
+export function spaceLevel(n) { if (n === LEVEL) return; LEVEL = n; if (SURF) { SURF.defines.FINE = n > 1 ? 'true' : 'false'; SURF.needsUpdate = true; } if (GAS) { Object.assign(GAS.defines, gasDef()); GAS.needsUpdate = true; } }
 /** opaque bodies. The blend is a no-op at alpha 1 and lets rings, air and the seam's fade-in work inside the opaque pass (the same trick as the floor and the sea bed) */
 export function surfMat() {
   if (SURF) return SURF; SURF = new THREE.ShaderMaterial({ name: 'spaceSurf', uniforms: { ...SPU, uN3: { value: noise3() }, uC3: { value: crater3() } }, vertexColors: true, vertexShader: SURF_V, fragmentShader: SURF_F, side: THREE.FrontSide /* SPEED: the far side of a body is never seen; rings carry both faces (ringDisc) */, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-  SURF.userData.keep = true; return SURF;
+  SURF.defines = { FINE: LEVEL > 1 ? 'true' : 'false' }; SURF.userData.keep = true; return SURF;
 }
 export function gasMat() {
-  if (GAS) return GAS; GAS = new THREE.ShaderMaterial({ name: 'spaceGas', uniforms: { ...SPU, uN3: { value: noise3() } }, vertexColors: true, vertexShader: GAS_V, fragmentShader: GAS_F, defines: { STEPS: LO ? 6 : 12, HSTEPS: LO ? 26 : 44 }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  if (GAS) return GAS; GAS = new THREE.ShaderMaterial({ name: 'spaceGas', uniforms: { ...SPU, uN3: { value: noise3() } }, vertexColors: true, vertexShader: GAS_V, fragmentShader: GAS_F, defines: gasDef(), side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   GAS.userData.keep = true; return GAS;
 }
 /** give a kind a new body: build draws it, mat is 'surf' | 'gas'; the old model stays as build0 and goes on defining size, mass and radius */

@@ -1363,6 +1363,18 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Picture docs/art/r33/sea_monster.jpg: wake at R 2 and R 20, surf round a body, footprints and tail drag; bottom: tier 1 before and after.
 - Low under water looked at by eye by day (R 0.76): good.
 - Not verified: tiers 2 and up by eye, the hooks of js/tiers/skydeck.js, the shedding of water and the splash in motion, rivals' wakes.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 7: triangles of the sea seen from land
+- Goal (lead, from the city lane's profile): sea life and the sea mesh cost a quarter of the frame while the hero is on land.
+- js/sealife.js: with the new sea, from above the water, a piece of the bed is drawn only if it can be made out through the surface (depth, angle, what the surface mirrors, size on screen; `through`), asked again when the lens has moved by an eighth of its height, a little early. Low and Mobile (the clear old sea) leave nothing out by this rule: there it would show, tried and measured. Tiers 1 and up are unchanged.
+- js/world.js: the fine sheet lies in 64 blocks that are culled one by one; those wholly inland are hidden; while an atomic wave runs nothing is culled.
+- js/shore.js: a trace of wake foam no longer draws a disc of regular specks round a swimmer seen from above (a fault of part 6).
+- Triangles in one picture, Medium, before (66b0655) and after: town R 8 2.76 M and 2.25 M, town R 20 2.84 M and 2.07 M, town R 70 2.76 M and 1.96 M, beach R 2 857 k and 351 k, beach R 20 1.33 M and 583 k. Of these sea life 355 k, 619 k, 647 k, 365 k, 573 k before and 0, 0, 17 k, 0, 0 after; sheet 231 k before, 80 to 87 k after. 20 to 25 more draw calls. The time saved was NOT measured.
+- Nothing visible is lost: the same instant drawn with and without, Medium, by day, at R 1, 2, 4, 8, 20, 40, 70, on land, over the shallows, straight down: at most 355 of 518400 pixels differ by more than 10 of 255. Not done at sunset, at night, in a storm, on High.
+- tools/test/shore.js: two checks (nothing visible missing and few triangles; the blocks). Its rim check draws the whole sheet by hand now, because the sheet itself no longer draws.
+- Rebuilding the list takes about 0.2 ms here (few pieces), at most ten times a second.
+- Tests on this code, exit 0: shore, smoke, restart_chunks, nuke, seam, dive, mobile, tris, sealife.
+- Light shafts: straight in the game's own camera on Low, Medium and High, docs/art/r33/sea_shafts.jpg.
+- Not verified: popping while walking to the beach or diving, by eye in motion.
 
 ## 2026-12-23: round 33, late lane: the stages after the city
 - Who: automated Claude Code session (cloud), started by the round's lead session
