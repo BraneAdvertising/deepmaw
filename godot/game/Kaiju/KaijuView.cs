@@ -20,6 +20,15 @@ public partial class KaijuView : Node3D
     public Mover Mover => shown < 0 ? null : movers[shown];
     /// <summary>All monsters on show; and each bite that goes through something small: who, where, how large it was, what it was. For crumbs, sparks and sounds.</summary>
     public static IReadOnlyList<KaijuView> Live => live; public static event System.Action<Monster, Vector3, float, FoodKind> Chewed; int chews;
+    Entrance enter; float sulk;
+    /// <summary>The start of a match: it comes ashore in the picture (core/Body/Entrance.cs).</summary>
+    public void Enter(World w) => enter = new Entrance(w, m);
+    /// <summary>1: the camera waits before it.</summary>
+    public float Ahead => enter?.Ahead ?? 0;
+    /// <summary>It roars of its own accord; a foot of it has come down while it only walks in the picture.</summary>
+    public System.Action<Monster> Cried; public System.Action<Monster, Vector3> Trod;
+    /// <summary>The match is over: the winner roars, who has lost without being swallowed hangs its head.</summary>
+    public void Finale(bool won) { if (won) { Mover?.Roar(2.4f); Cried?.Invoke(m); } else sulk = 1; }
     public KaijuView() { }
     public KaijuView(Monster monster) { m = monster; }
     /// <param name="g">what the feet stand on; without it the island of the match</param>
@@ -48,14 +57,14 @@ public partial class KaijuView : Node3D
     {
         ground ??= World() is World w ? new WorldGround(w.Island, w, m) : new Level();
         if (shown != m.Form) { if (shown >= 0) bodies[shown].Node.Visible = false; bodies[shown = m.Form].Node.Visible = true; }
-        float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; float nx = Num.Lerp(m.PrevX, m.X, blend), ny = Num.Lerp(m.PrevY, m.Y, blend), nz = Num.Lerp(m.PrevZ, m.Z, blend);
+        float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; float nx = Num.Lerp(m.PrevX, m.X, blend), ny = Num.Lerp(m.PrevY, m.Y, blend), nz = Num.Lerp(m.PrevZ, m.Z, blend); Monster who = m; if (enter != null) { enter.Step(Mathf.Min(dt, 0.1f)); if (enter.Cries) { mv.Roar(Entrance.Roars - 0.2f); Cried?.Invoke(m); } if (enter.Over) enter = null; else { who = enter.Ghost; (nx, ny, nz) = (who.X, who.Y, who.Z); } }
         /* a rival that is small in the picture gets a new pose only every second or fourth time; between them it is carried along as it is. Not while it fights, is held, falls or has just changed its form */
-        owed += dt; if (!m.IsPlayer && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { placed += new Vector3(nx - lastX, ny - lastY, nz - lastZ); Position = placed; (lastX, lastY, lastZ) = (nx, ny, nz); return; }
+        owed += dt; if (!m.IsPlayer && enter == null && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { placed += new Vector3(nx - lastX, ny - lastY, nz - lastZ); Position = placed; (lastX, lastY, lastZ) = (nx, ny, nz); return; }
         dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Fights is { } b ? b[m.Id] : null;
         if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(f.Phase == Phase.Hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? o.Mover.PlaceOf(f.Site) : o.Mover.Nearest(new(m.X, m.Y, m.Z)), o.Fighter?.Down > 0);   // the jaws go to the place they bite
         { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
         if (mv.Sea == null && World() is World wet) mv.Sea = (x, z) => wet.Sea.Height(x, z, wet.Time);
-        mv.Update(m, ground, nx, ny, nz, m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt, Fighter);
+        mv.Droop = sulk; mv.Update(who, ground, nx, ny, nz, who.PrevYaw + Num.AngDiff(who.PrevYaw, who.Yaw) * blend, r, dt, Fighter); if (enter != null && mv.Landed != 0) Trod?.Invoke(m, new Vector3(nx, ny, nz));
         float left = Left(out var mouth); var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
         Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root); placed = root;
         var it = bodies[shown]; var body = it.Bones; Dress(it, mv); Flesh(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }

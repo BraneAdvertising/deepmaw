@@ -4135,3 +4135,17 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Quick tests on 3a33ff0a: core 274, city 25, sound 10 PASS; same 22 PASS, 2 FAIL as stored, after changes of the fight lane in core/Combat and core/Ai. Sums stored anew on the state with anim, 24 PASS.
 - Not run on the state of this commit: the slow tests.
 - The play lane's more human player won 6 of 24 Normal duels and 17 of 24 Easy ones (measured by the modes lane, seen in its running work): the simple newcomer of test/modes flatters.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): how a match begins and ends; GORMAUL's arms
+- Goal (lead session): each species' entrance and the ends looked at in the running game and mended; the new GORMAUL's whole set of moves.
+- Before: monsters simply stood on the beach at the start; at the end the interface froze the game in the same picture, so nobody ever saw the winning swallow or their own end.
+- core/Body/Entrance.cs (new): in the picture each monster comes the last 5 to 9 lengths ashore, no faster than it can run, stops and roars; the camera waits before it and swings round behind (ChaseCamera.Ahead). Any movement or attack cuts it short (under a second). Only a second body for the picture walks: the match and its dice are untouched (godot/test/EntranceChecks.cs, 12 checks). Matches only: not online, not Survival, not the story. --bot and pictures skip it.
+- Main.Closing, ui: game/Ui/GameLink.cs (one line): after the end the game goes on for 3.6 s: the winner roars before the camera, whoever swallowed the player is shown doing so, who lost by the clock hangs its head. Space or Enter ends it sooner.
+- GORMAUL: while it ate, the rock of its forearm stood in its face, and beating its breast it hit its chin. Pose.Reach can be told now where the elbow points; the hand comes up from below (4 checks in EatChecks.cs), the fists land on the breast.
+- Looked at with the new model from side or front: walk at 3 and 90 m, eating at 1, 3 and 20 m, blow, sweep, swimming, falling, roar at 20 m; shoulders, wrists and forearm rock showed no cut besides those two. Not yet: throw, getting up, the moves at 90 m besides walking.
+- Chapter 1: stills of the newsreel, the opening and the first second of play: the hatchling stands in the surf, neither floating nor sunk. Nothing changed.
+- A supposed freeze at the end of a match was my own film tool being paused by the interface, no fault of the game.
+- Tools: reel.sh runs one game at a time (a lock), acts enter, won, lost, time; ci.msg.sh stops if import settings were changed (an import I cut short had truncated eight of them; restored before the commit).
+- Pictures: docs/art/port/kaiju_entrance.jpg, docs/art/port/kaiju_endings.jpg (won by SKRITCH, lost to GORMAUL, lost by the clock as FERROX).
+- Not verified: with sound, a person playing, Free Play and Feast on screen, the ends with the real result page after them, the camera following the winner's turn (added after the film).
+- Tests: godot/test: 290 passed, 0 failed; 
