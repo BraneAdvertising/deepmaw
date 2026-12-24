@@ -3,7 +3,7 @@ using System;
 namespace Deepmaw.Core;
 
 /// <summary>What a beach guest is about.</summary>
-public enum Leisure : byte { None, Lies, Kneels, Talks, Strolls, Swims }
+public enum Leisure : byte { None, Lies, Kneels, Talks, Strolls, Swims, Works }
 
 /// <summary>Life where every match begins: guests on the beach before the town, swimmers, boats at anchor. The guests are people of the crowd (food like all others, told online like all others); they lie, talk, stroll along the water and
 /// swim, look up when something large comes, and run; swimmers make for the shore. Boats weigh anchor and put to sea. No clocks and no dice of the world: number, second and monsters decide (Crowd, Mind.cs).</summary>
@@ -18,16 +18,16 @@ public sealed partial class Crowd
     /// <summary>Sun and no storm: otherwise nobody lies on the beach.</summary>
     static bool Fine(World w) => w.Setup is null || w.Setup.Hour is > 8 and < 19.5f && w.Setup.Weather is not (Weather.Storm or Weather.Rain);
 
-    void OpenBeach(World w, int from, int guests)
+    void OpenBeach(World w, int from, int guests, int dockers)
     {
-        FirstGuest = from; At = new Leisure[guests]; HomeX = new float[guests]; HomeZ = new float[guests]; var I = town.Island; var g = new Rng(0xbeac4u); int street = 0; while (street < town.Block.Length - 1 && town.Block[street] == 0) street++;
+        FirstGuest = from; At = new Leisure[guests + dockers]; HomeX = new float[guests + dockers]; HomeZ = new float[guests + dockers]; var I = town.Island; var g = new Rng(0xbeac4u); int street = 0; while (street < town.Block.Length - 1 && town.Block[street] == 0) street++;
         for (int k = 0; k < guests; k++)
         {
             int i = from + k; float u = g.Next(); var a = u < 0.38f ? Leisure.Lies : u < 0.48f ? Leisure.Kneels : u < 0.68f ? Leisure.Talks : u < 0.82f ? Leisure.Strolls : Leisure.Swims; float th, c, inland; int tries = 0;
             do { th = MathF.PI / 2 + g.Range(-0.27f, 0.27f); c = I.CoastAt(th); inland = a switch { Leisure.Strolls => g.Range(1.6f, 3.5f), Leisure.Swims => g.Range(-16, -5), _ => g.Range(5, 17) }; } while (tries++ < 40 && (I.Harbour(th) > 0.1f || MathF.Abs(MathF.Cos(th) * c) < 7 || Crowded(k, MathF.Cos(th) * (c - inland), MathF.Sin(th) * (c - inland), a == Leisure.Talks ? 0.9f : 2.4f)));
             At[k] = a; X[i] = HomeX[k] = MathF.Cos(th) * (c - inland); Z[i] = HomeZ[k] = MathF.Sin(th) * (c - inland); block[i] = street; dir[i] = (sbyte)(g.Chance(0.5f) ? 1 : -1); off[i] = 0; pace[i] = g.Range(0.9f, 1.3f); Yaw[i] = a == Leisure.Lies ? th + g.Range(-0.5f, 0.5f) : g.Range(0, Num.Tau); Phase[i] = g.Next(); Y[i] = Stand(X[i], Z[i]); Doing[i] = a == Leisure.Lies ? Deed.Fall : Deed.Idle; For[i] = 1; PersonFood[i] = food.Add(FoodKind.Person, X[i], Y[i], Z[i], Yaw[i], 0.5f, 0.9f);
         }
-        int boats = guests == 0 ? 0 : Fleet; Bx = new float[boats]; Bz = new float[boats]; Byaw = new float[boats]; Bv = new float[boats]; Sails = new byte[boats]; BoatFood = new int[boats]; away = new bool[boats]; anchor = new float[boats];
+        OpenDocks(from + guests, guests, dockers, street); int boats = guests == 0 ? 0 : Fleet; Bx = new float[boats]; Bz = new float[boats]; Byaw = new float[boats]; Bv = new float[boats]; Sails = new byte[boats]; BoatFood = new int[boats]; away = new bool[boats]; anchor = new float[boats];
         for (int b = 0; b < boats; b++) { bool port = b >= OffBeach; /* the others lie off the harbour */ float th = port ? I.HarbourAngle + ((b - OffBeach + 0.5f) / (Fleet - OffBeach) - 0.5f) * 0.42f : MathF.PI / 2 + ((b + 0.5f) / OffBeach - 0.5f) * 0.8f + g.Range(-0.03f, 0.03f), d = I.CoastAt(th) + (port ? g.Range(95, 190) : g.Range(45, 130)); Bx[b] = MathF.Cos(th) * d; Bz[b] = MathF.Sin(th) * d; anchor[b] = Byaw[b] = g.Range(0, Num.Tau); Sails[b] = (byte)(b % 3 == 2 ? 0 : 1); BoatFood[b] = food.Add(FoodKind.Boat, Bx[b], 0, Bz[b], Byaw[b], Sails[b] == 1 ? 3.2f : 2.6f, 0.35f); }
         bool Crowded(int n, float x, float z, float room) { for (int j = 0; j < n; j++) { float dx = x - HomeX[j], dz = z - HomeZ[j]; if (dx * dx + dz * dz < room * room) return true; } return false; }
     }
@@ -44,13 +44,14 @@ public sealed partial class Crowd
         if (down[i] > 0) { down[i] -= dt; Vx[i] = Vz[i] = 0; Do(i, Deed.Fall, dt); return; }
         if (fear > 0.3f)
         {
-            Alarm = 20; if (At[k] is not Leisure.Swims) At[k] = Leisure.Strolls; float dx = gx, dz = gz; if (gd > 1e8f) { dx = ix; dz = iz; } if (wet) { dx = 0.35f * dx + ix; dz = 0.35f * dz + iz; v = 1.5f * pace[i]; does = Deed.Panic; }   // through the water to the shore
+            Alarm = 20; if (At[k] is not (Leisure.Swims or Leisure.Works)) At[k] = Leisure.Strolls; float dx = gx, dz = gz; if (gd > 1e8f) { dx = ix; dz = iz; } if (wet) { dx = 0.35f * dx + ix; dz = 0.35f * dz + iz; v = 1.5f * pace[i]; does = Deed.Panic; }   // through the water to the shore
             else { float side = (i & 1) == 0 ? 0.5f : -0.5f; (dx, dz) = (dx - dz * side, dz + dx * side); if (inland < 4) { dx += ix * 1.2f; dz += iz * 1.2f; } else if (inland > 60) { dx -= ix * 0.6f; dz -= iz * 0.6f; } v = 3.2f * pace[i]; /* sand is slow */ if (fear > 0.7f && For[i] > 1 && w.Tick / Think % 20 == i % 20 && Dice(i, ((int)(w.Tick / 60) + i) * 3 + 5) < 0.08f) { down[i] = FallTime + Lies; Vx[i] = Vz[i] = 0; Do(i, Deed.Fall, 0); return; } does = Dice(i, 9) < 0.35f ? Deed.Panic : Deed.Run; if (At[k] == Leisure.Swims) At[k] = Leisure.Talks; }
             Go(i, dx, dz, v, 8 * dt); Do(i, does, dt); return;
         }
         if (seen < sight && Dice(i, 11) < 0.75f) { Vx[i] = Vz[i] = 0; Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(-seenX, -seenZ)) * MathF.Min(1, dt * 4); float q = Dice(i, 13); Do(i, wet ? Deed.Stare : q < 0.35f ? Deed.Film : q < 0.5f ? Deed.Point : Deed.Stare, dt); return; }
         switch (At[k])
         {
+            case Leisure.Works: Labour(w, i, k, dt); return;
             case Leisure.Lies: Vx[i] = Vz[i] = 0; if (Doing[i] != Deed.Fall) { Yaw[i] = MathF.Atan2(z, x) + 0.4f; Doing[i] = Deed.Fall; } For[i] = 1; return;   // the last picture of a fall is somebody who lies there
             case Leisure.Kneels: Vx[i] = Vz[i] = 0; Do(i, Deed.Crouch, dt); return;
             case Leisure.Talks: Vx[i] = Vz[i] = 0; Do(i, Dice(i, 50 + (int)(w.Time / 5)) < 0.45f ? Deed.Talk : Deed.Idle, dt); return;
