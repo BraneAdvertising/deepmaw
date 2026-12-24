@@ -113,18 +113,18 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
   /** this world's copy of the sea shader: own lines at the markers of js/world.js (slash, star, @name). A marker that is gone is named in a warning, and the sea stays the plain one */
   patchWater(mat) {
     const f = insert(mat.fragmentShader, 'sea', {
-      decl: `#define OFFSH 24.\nuniform float uHi, uDk, uDH; ${FIELD}`,
-      // from here up the ripples are far below a pixel: the six wave trains, the lace and their second copy are not computed at all
-      waves: 'bool nearSea = uHi < .985; if (nearSea) ', near: 'if (nearSea)', touch: 'lc *= 1.-uHi; tN *= 1.-.88*uHi;',
-      normal: 'vec4 hiF = vec4(.5); vec2 hiO = normalize(vSun).xz/max(normalize(vSun).y,.22)*uDH; if (uHi>.01) hiF = cloudAt(vWorld.xz+hiO); float wind = hiF.z; slope *= mix(1.,.02,uHi);',
-      foam: 'crest *= 1.-uHi; tFoam *= mix(1.,.25+.5*smoothstep(.4,.7,wind),uHi);',
-      light: `if (uHi>.01) { vec3 Ng = normalize(vec3(hiF.w*1.1,1.,(wind-.5)*.42)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*uHi*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+uHi*.42*(wind-.5); }
+      decl: `#define OFFSH 24.\nuniform float uHi, uDk, uDH, uFar; ${FIELD}`,
+      // from here up, and far out at any height (hiL), the ripples are below a pixel: the six wave trains, the lace and their second copy are not computed at all
+      waves: 'float hiL = max(uHi, uFar*smoothstep(500., 2600., dM)); bool nearSea = hiL < .985; if (nearSea) ', near: 'if (nearSea)', touch: 'lc *= 1.-hiL; tN *= 1.-.88*uHi;',
+      normal: 'vec4 hiF = vec4(.5); vec2 hiO = normalize(vSun).xz/max(normalize(vSun).y,.22)*uDH; if (uHi+uFar>.01) hiF = cloudAt(vWorld.xz+hiO); float wind = hiF.z; slope *= mix(1.,.02,hiL);',
+      foam: 'crest *= 1.-hiL; tFoam *= mix(1.,.25+.5*smoothstep(.4,.7,wind),uHi);',
+      light: `if (uHi+uFar>.01) { vec3 Ng = normalize(vec3(hiF.w*1.1,1.,(wind-.5)*.42)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*hiL*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+hiL*.42*(wind-.5); }
   if (uDk>.01) { float cs = thick(hiF.y)*holes(vWorld.xz+hiO,hiF.w); col *= 1.-cs*uDk*mix(.62,.25,uNight); }`,
       // the fine depth layers of the sixteen nearest islands: from high up only looked at where the coarse depth of the whole sea says that a shore is near
       isles: 'bool offSh = false; if (!nearSea && uSeaA.z > 0.) { float cz = -1e6; vec2 sv = vWorld.xz/(2.*uSeaA.x)+0.5; cz = texture2D(uSeaTex, sv).r*uSeaA.y; if (uSea2A.z > 0.) { vec2 s2 = vWorld.xz/(2.*uSea2A.x)+0.5; if (s2.x>0.&&s2.x<1.&&s2.y>0.&&s2.y<1.) cz = max(cz, texture2D(uSea2Tex, s2).r*uSea2A.y); } offSh = sv.x>0.&&sv.x<1.&&sv.y>0.&&sv.y<1. && cz < -OFFSH*uSc; }',
       isle: 'if (offSh) break;',
     }); if (!f) return;
-    mat.fragmentShader = f; this.WU = { uHi: { value: 0 }, uDk: { value: 0 }, uDH: { value: 1 } }; Object.assign(mat.uniforms, this.F, this.WU); mat.needsUpdate = true;
+    mat.fragmentShader = f; this.WU = { uHi: { value: 0 }, uFar: { value: 0 }, uDk: { value: 0 }, uDH: { value: 1 } }; Object.assign(mat.uniforms, this.F, this.WU); mat.needsUpdate = true;
   }
   patchSky(mat) {
     const f = insert(mat.fragmentShader, 'sky', {
@@ -148,7 +148,7 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     if (this.shT > 0) { this.shT = Math.max(0, this.shT - dt / 3.2); const S = F.uShock.value, e = 1 - this.shT; S.z = this.shR * (0.12 + 0.88 * (1 - (1 - e) * (1 - e))); S.w = this.shK * this.shT * this.dk; } else F.uShock.value.w = 0;
     for (let i = 0; i < NS; i++) { const s = this.storms[i], S = F.uStorm.value[i]; if (s && s.r > 0) S.set(s.x, s.z, s.r, s.spin); else S.z = 0; }
     F.uStN.value = this.storms.some((s) => s && s.r > 0 && Math.hypot(s.x - x, s.z - z) < s.r + 60 * R) ? 1 : 0; F.uHoR.value = this.trail.length ? 3 * R + this.trail.reduce((m, t) => Math.max(m, Math.hypot(t.x - x, t.z - z) + 1.4 * t.r), o ? Math.hypot(o.x - x, o.z - z) + 2.5 * o.R : 0) : 3 * R;
-    if (this.WU) { this.WU.uHi.value = this.hi; this.WU.uDk.value = this.dk * 0.9; this.WU.uDH.value = Math.max(h, 0.10 * R);   /* the shadow stands clear of its cloud at every size */ } if (this.SU) { this.SU.uAlt.value = this.alt; this.SU.uDkS.value = this.dk; const k = BEND.v[0]; let dip = 0; if (k > 0 && cam) { const c = 1 / (1 + Math.max(0, cam.position.y) * k); dip = Math.sqrt(Math.max(0, 1 - c * c)); } this.SU.uDip.value = this.dip = dip; }
+    if (this.WU) { this.WU.uHi.value = this.hi; this.WU.uFar.value = smoothstep(Math.log(122), Math.log(210), Math.log(Rp));   /* the ripples stay round the monster and do not run to the horizon; at the hand-off from the city this is still 0 */ this.WU.uDk.value = this.dk * 0.9; this.WU.uDH.value = Math.max(h, 0.10 * R);   /* the shadow stands clear of its cloud at every size */ } if (this.SU) { this.SU.uAlt.value = this.alt; this.SU.uDkS.value = this.dk; const k = BEND.v[0]; let dip = 0; if (k > 0 && cam) { const c = 1 / (1 + Math.max(0, cam.position.y) * k); dip = Math.sqrt(Math.max(0, 1 - c * c)); } this.SU.uDip.value = this.dip = dip; }
     const Z = this.sea; if (Z) { const on = this.hi >= 0.985 && !(BEND.v[0] > 0); if (on !== Z.on) { Z.on = on; if (on) Z.m.geometry.setDrawRange(Z.f, Z.n); else Z.m.geometry.setDrawRange(0, Z.f); Z.g.value = Z.g0 * (on ? 4 : 1); } }   /* on the globe the full grid: it has to bend */
     if (this.spray) this.spray.uThin.value = 1 - 0.72 * this.hi;
     if (this.lights) { const k = this.w.level > 1 ? 1 : this.hi; this.lights.visible = k > 0.01; this.lights.material.uniforms.uA.value = (this.night ? 3 : 0.8) * k; this.tickLights(); }
