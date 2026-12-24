@@ -162,6 +162,23 @@ public partial class Fx : Node3D
         var d = way.Normalized(); float s = MathF.Sqrt(r); Smoke(at + d * 0.5f * r, d * 1.6f * s, 0.12f * r, R(0.3f, 0.5f) * r, 0.5f + 0.12f * s, new Color(0.16f, 0.006f, 0.006f), 0.55f, -2, 0, Pic.Wisp, 0, 2);
         for (int i = Many(3); i > 0; i--) Chunks.Add(at + d * 0.5f * r, (d + new Vector3(N(), 0.4f + U(), N()) * 0.6f) * R(2, 5) * s, R(0.02f, 0.05f) * r, new Color(0.22f, 0.012f, 0.012f), R(2, 4), Ground(at.X, at.Z), 0, 0.6f);
     }
+    /// <summary>For pictures: how many bites, and the last.</summary>
+    public int Chews { get; private set; } public Vector3 Chewed { get; private set; }
+    /// <summary>One bite through something small (KaijuView.Chewed): what flies out of the mouth depends on what is in it and on whose mouth it is. s: radius of the morsel in metres.</summary>
+    public void Crumbs(Monster who, Vector3 at, float s, FoodKind kind)
+    {
+        Chews++; Chewed = at; s = Math.Clamp(s, 0.05f * who.R, 0.45f * who.R); float q = MathF.Sqrt(s), g = Ground(at.X, at.Z); var out1 = new Vector3(MathF.Sin(who.Yaw), 0.1f, MathF.Cos(who.Yaw)); var with = new Vector3(who.Vx, 0, who.Vz) * 0.6f;
+        bool metal = kind is FoodKind.Car or FoodKind.Truck or FoodKind.Tank or FoodKind.Lamp or FoodKind.Boat or FoodKind.Police, plant = kind is FoodKind.Tree or FoodKind.Bench, stone = kind is FoodKind.Debris or FoodKind.Rock, robot = who.Species == Species.Ferrox, flesh = !metal && !plant && !stone;
+        Vector3 Way(float wild, float up) => (out1 * R(0.2f, 1) + new Vector3(N(), up * U(), N()) * wild) * R(1.6f, 4.2f) * q + with;
+        if (metal || robot && !flesh) for (int i = Many(robot ? 9 : 4); i > 0; i--) Sparks.Add(at, Way(1.1f, 0.9f) * 1.5f, R(0.3f, 0.8f), R(0.010f, 0.022f) * q, Ember, 9, 9.8f, 0.3f, g + 0.02f, 0.035f);
+        if (robot && flesh) for (int i = Many(3); i > 0; i--) Sparks.Add(at, Way(0.8f, 0.8f) * 1.4f, R(0.2f, 0.5f), R(0.008f, 0.016f) * q, Ember, 7, 9.8f, 0.3f, g + 0.02f, 0.03f);
+        var tint = metal ? new Color(0.33f, 0.34f, 0.36f) : plant ? new Color(0.27f, 0.19f, 0.10f) : stone ? Tan : new Color(0.30f, 0.25f, 0.21f); bool blood = flesh && Ui.UiSettings.Gore; if (blood) tint = new Color(0.22f, 0.014f, 0.012f);
+        for (int i = Many(robot ? 5 : 4); i > 0; i--) Chunks.Add(at + new Vector3(N(), N(), N()) * 0.3f * s, Way(0.9f, 0.9f), R(0.05f, 0.16f) * s, tint * R(0.7f, 1.3f), R(2, 4), g, 0, metal ? 1 : 0, R(0.25f, 0.9f));
+        if (plant) for (int i = Many(5); i > 0; i--) Chunks.Add(at, Way(1.3f, 1) * 0.7f, R(0.05f, 0.1f) * s, new Color(0.17f, 0.27f, 0.09f) * R(0.7f, 1.4f), R(2, 4), g, 0, 0, 0.12f);
+        if (blood) Smoke(at, out1 * 1.2f * q + with, 0.3f * s, R(0.7f, 1.1f) * s, 0.45f, new Color(0.16f, 0.006f, 0.006f), 0.45f, -2, 0, Pic.Wisp, 0, 2);
+        else if (stone || who.Species is Species.Gormaul or Species.Skritch) Smoke(at, out1 * 0.8f * q + with, 0.4f * s, R(0.9f, 1.4f) * s, 0.8f, Tan, 0.4f, -0.8f, 0, Pic.Wisp, 0, 1.6f);
+        if (who.Species == Species.Deepmaw) for (int i = Many(7); i > 0; i--) Sparks.Add(at, Way(1, 1.1f) * 1.2f, R(0.4f, 0.8f), R(0.010f, 0.022f) * q, new Color(0.75f, 0.88f, 0.92f), 1.2f, 9.8f, 0.3f, g + 0.02f, 0.03f, R(6, 14));   // its mouth is always wet
+    }
     /// <summary>One puff of the tail of a rocket; call it every few metres.</summary>
     public void Trail(Vector3 at, float s) { Smoke(at, new Vector3(N(), N(), N()) * 0.3f * s, 0.35f * s, R(1.1f, 1.7f) * s, R(2.2f, 3.6f), Grey * 3.4f, 0.8f, 0.1f, 0.6f, Pic.Wisp); Flash(at, 0.5f * s, 0.07f, 3); }
     /// <summary>A foot comes down: a low veil that slides out from under it, in the size of the foot.</summary>

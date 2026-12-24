@@ -4283,3 +4283,14 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Test scene: demo/fx_game.tscn --scene=wet --weather=rain|storm --hour=12|22, the hero walks out of the sea.
 - Picture: docs/art/port/fx_spume.jpg, left before, right after: rain day, rain night, storm day, storm night, same place and moment.
 - Build 0 errors. Not verified: in motion, on a real card, at other sizes than R 3, the leaves over land in a storm (their part was not changed). godot/test not repeated for this step (only a shader and a demo changed after the merge).
+
+## 2026-12-24 Port, effects lane (branch h33/fx), steps 11 and 12: dust near the lens, what flies when they chew
+- Step 11, goal (lead): bring the 7 layers down when a tower's dust reaches the eye. game/Fx/Puffs.cs: a puff close to the lens stops growing in the picture and fades before the lens is inside it. Tower 7.6 / 9 / 10.5 / 12 s after it gives way: 2.4 / 3.3 / 3.8 / 3.5 layers (before, at 10.5 s: 7.0). Still above 3, for some seconds. Near dust is also finer, not one coarse ball. Picture: fx_dust_near.jpg.
+- Tried and taken out again: leaving out puffs that stand wholly behind houses, about 20 of 300, 7 % fewer layers.
+- Town fight, same place as before, 8 / 16 / 26 s: 4.3 / 3.7 / 1.4 layers. Not comparable with step 9 one to one: with the new port/next more of the houses comes down in it (751 puffs at 16 s).
+- Step 12, hook of the monster lane (KaijuView.Chewed): Fx.Crumbs. FERROX sparks and chips of metal, GORMAUL and SKRITCH scraps and dust, DEEPMAW spit; besides by what is eaten: sparks from cars, splinters and leaves from trees, dust from stone, a little blood from living things (none with Gore off). World/Stage.cs listens, so every mode has it. Mover.Grinding (a steady stream) is not used: there is no such member in this state.
+- Picture: fx_chew.jpg (R 3). FERROX and SKRITCH read well, DEEPMAW's and GORMAUL's are modest.
+- demo/fx_game.tscn --scene=chew --hero=ferrox.
+- Cost: 0.4 to 0.8 ms on one core in these scenes, software card.
+- godot/test: 278 passed, 0 failed. Build 0 errors.
+- Not verified: a real card, in motion, Story, Survival and Online by eye for both steps, Gore off, trees and stone being chewed, soldiers and vehicles held in the mouth (not started).
