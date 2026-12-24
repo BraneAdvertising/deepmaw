@@ -18,6 +18,10 @@ static class HabitChecks
             float first = -1, over = -1; { var (m, mv, f, go) = New(); for (int i = 0; i < 60 * 25; i++) { go(); if (first < 0 && mv.Bored > 0.5f) first = i * dt; if (first >= 0 && over < 0 && mv.Bored == 0) over = i * dt; } }
             float key, blow; { var (m, mv, f, go) = New(); while (mv.Bored < 0.9f) go(); m.In.MoveZ = 1; int n = 0; while (mv.Bored > 0 && n < 600) { go(); n++; } key = n * dt; } { var (m, mv, f, go) = New(); while (mv.Bored < 0.9f) go(); f.HurtAt = 99; m.KnockX = 10; int n = 0; while (mv.Bored > 0 && n < 600) { go(); n++; } blow = n * dt; }
             Check($"habit: {sp.ToString().ToUpper()} grows bored after six seconds, for a while, and drops it for a key or a blow", first is > 6 and < 8.5f && over > first + 2 && over < first + 14 && key < 0.4f && blow < 0.4f, $"from {first:F1} to {over:F1} s, gone {key:F2} s after a key, {blow:F2} s after a blow");
+            {   // struck down it falls away from the blow: its back ends up on the side it was pushed to
+                float Falls(float push) { var (m, mv, f, go) = New(); for (int i = 0; i < 60; i++) go(); m.KnockX = push * 8; f.FallTime = f.Fall = Tuning.FallTime(sp, 8); f.Down = 5; for (int i = 0; i < 120; i++) go(); return System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitY, mv.Pose.Q[rig.Hips]).X; }
+                float l = Falls(3), r2 = Falls(-3); Check($"habit: {sp.ToString().ToUpper()} falls away from the blow", l > 0.5f && r2 < -0.5f, $"{l:F2} and {r2:F2}");
+            }
             { var (m, mv, f, go) = New(); for (int i = 0; i < 60; i++) go(); float Look() { var q = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitZ, mv.Pose.Q[rig.Head]); return MathF.Atan2(q.X, q.Z) * 57.3f; } for (int i = 0; i < 180; i++) { mv.Watch(new(m.X + 40, m.Y + 14, m.Z + 30)); go(); } float left = Look(); for (int i = 0; i < 180; i++) { mv.Watch(new(m.X - 40, m.Y + 14, m.Z + 30)); go(); } Check($"habit: {sp.ToString().ToUpper()} follows a rival with its head", left > 20 && Look() < -20, $"{left:F0} and {Look():F0} degrees"); }
         }
     }

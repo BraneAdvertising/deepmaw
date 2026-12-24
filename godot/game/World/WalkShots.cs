@@ -3,7 +3,7 @@ using Deepmaw.Core; using Godot;
 
 namespace Deepmaw;
 
-/// <summary>Many pictures from one start, to walk a way by eye: -- --shot=x --walkshots=folder --stops="x,z,size R,yaw;..." The hero is set down at each place, looks along yaw (0 = +Z) and the picture is taken behind it once it has settled.</summary>
+/// <summary>Many pictures from one start, to walk a way by eye: -- --shot=x --walkshots=folder --stops="x,z,size R,yaw;..." The hero is set down at each place, looks along yaw (0 = +Z) and the picture is taken behind it once it has settled. A fifth number: the nearest islet is swallowed and has been flying for so many seconds.</summary>
 public partial class WalkShots : Node
 {
     readonly Main main; readonly string dir; readonly List<float[]> stops; int i, wait = -1; bool busy;
@@ -16,7 +16,12 @@ public partial class WalkShots : Node
     public override void _Process(double delta)
     {
         if (busy) return; if (i >= stops.Count) { QuitGuard.Now(GetTree()); busy = true; return; }
-        if (wait < 0) { Set(stops[i]); wait = 9; return; } if (--wait == 0) Take(); else if (GetViewport().GetCamera3D() is ChaseCamera c) c.Yaw = stops[i][3];
+        if (wait < 0) { Set(stops[i]); wait = 9; return; } if (wait == 2 && stops[i].Length > 4) Swallow(stops[i][4]); if (--wait == 0) Take(); else if (GetViewport().GetCamera3D() is ChaseCamera c) c.Yaw = stops[i][3];
+    }
+    void Swallow(float s)
+    {
+        var p = main.Player; int best = -1; float bd = 1e18f; foreach (var q in main.World.Isles.Islets) if (q.Food >= 0 && main.World.Food.Alive[q.Food]) { float d = (q.X - p.X) * (q.X - p.X) + (q.Z - p.Z) * (q.Z - p.Z); if (d < bd) { bd = d; best = q.Food; } }
+        if (best < 0) return; var f = main.World.Food; f.Alive[best] = false; main.Isles.Apply(new() { new SimEvent(EventKind.Eat, f.X[best], 0, f.Z[best], 60, p.Id, best) }); main.Isles.Follow(s);
     }
     async void Take()
     {

@@ -27,6 +27,11 @@ public static class Shore
         /* the town (models in assets/story/town.glb). An officer is food from 2.5 m on, a cruiser from 6.4 m: numbers of js/police.js */
         new("cop", 1.35f, 1, Habit.Still, 1.5f, P | Tribe.Officer), new("personB0", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB1", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB2", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB3", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB4", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB5", 1.2714f, 1, Habit.Walk, 1.5f, P),
         new("car", 3.5459f, 0.9f, Along: true), new("carS", 3.5459f, 0.9f, Along: true), new("taxi", 3.5898f, 0.9f, Along: true), new("van", 4.4516f, 0.9f, Along: true), new("police", 3.47f, 0.9f, Along: true), new("hydrant", 0.8f, 1), new("mailbox", 1.2f, 1), new("bench", 1.7f, 1), new("dumpster", 2.2120f, 1), new("lamp", 4, 0.5f), new("trafficlight", 3, 0.5f), new("busstop", 3.4f, 0.5f),
+        /* the hospital (models in assets/story/ward.glb) */
+        new("doctor", 1.2714f, 1, Habit.Still, 1.5f, P), new("nurse", 1.2714f, 1, Habit.Still, 1.5f, P), new("surgeon", 1.2714f, 1, Habit.Still, 1.5f, P), new("patient", 1.2714f, 1, Habit.Still, 1.5f, P), new("guard", 1.2714f, 1, Habit.Still, 1.5f, P), new("medic", 1.2714f, 1, Habit.Still, 1.5f, P),
+        new("ward_bed", 1.6f, 0.6f), new("cot", 1.4f, 0.4f), new("table", 1.7f, 0.6f), new("chair", 0.62f, 0.5f), new("desk", 1.2f, 0.5f), new("counter", 1.6f, 0.6f), new("reception", 2, 0.6f), new("cabinet", 1.05f, 0.6f), new("plantpot", 0.9f, 0.4f), new("ambulance", 4.1f, 0.9f),
+        /* the army on foot (models in assets/story/army.glb; the jeep is the patrol car of assets/army) */
+        new("soldier", 1.35f, 1, Habit.Still, 1.5f, P | Tribe.Officer), new("jeep", 3.7f, 0.8f),
     };
     public static bool Is(int foodKind) => foodKind >= First && foodKind < First + Kinds.Length;
     public static ShoreKind Of(int foodKind) => Kinds[foodKind - First];
@@ -116,6 +121,7 @@ public sealed class ShoreLife : ISystem
     public int StruckBy = -1, Falls, Blows; public readonly List<int> Winding = new(8);
 
     public ShoreLife(World world, uint seed) { w = world; r = new Rng(seed ^ 0x77ab); }
+    bool fell;
     public int Count => all.Count; public int Index(int i) => all[i]; public float ScaleOf(int food) => food < slot.Length && slot[food] >= 0 ? scale[slot[food]] : 1;
     public Habit HabitOf(int food) => habit[slot[food]]; public bool Owns(int food) => food < slot.Length && slot[food] >= 0;
 
@@ -134,7 +140,8 @@ public sealed class ShoreLife : ISystem
     public void Step(World _, float dt)
     {
         Winding.Clear(); var m = Hero; if (m == null) return; mercy -= dt; sinceHurt += dt; Scare = MathF.Max(0, Scare - dt); gang = 0;
-        if (m.Downed > 0) { m.Downed -= dt; m.RootedFor = MathF.Max(m.RootedFor, 0.1f); if (m.Downed <= 0) { m.Downed = 0; m.Health = MathF.Max(m.Health, 0.45f); mercy = 2; } } else if (sinceHurt > 6) m.Health = MathF.Min(1, m.Health + Regen * dt);
+        if (w.Fights?[m.Id] is { } own) { /* the fight keeps its health, its falls and its healing */ if (Safe) own.Safe = MathF.Max(own.Safe, 0.1f); if (own.Down > 0 && !fell) Falls++; fell = own.Down > 0; }
+        else if (m.Downed > 0) { m.Downed -= dt; m.RootedFor = MathF.Max(m.RootedFor, 0.1f); if (m.Downed <= 0) { m.Downed = 0; m.Health = MathF.Max(m.Health, 0.45f); mercy = 2; } } else if (sinceHurt > 6) m.Health = MathF.Min(1, m.Health + Regen * dt);
         for (int i = 0; i < all.Count; i++) if (wind[i] >= 0) gang++;
         for (int i = 0; i < all.Count; i++)
         {
@@ -192,10 +199,11 @@ public sealed class ShoreLife : ISystem
     /// <summary>Takes health and a little of the mass, never below 85 % of the most it had; at nothing left it goes down. rest: seconds in which nothing else hurts it; root: it stands still that long.</summary>
     public void Wound(float blow, float dx, float dz, float rest, int by, float root = 0)
     {
-        var m = Hero; if (m.Downed > 0 || Safe) return; mercy = MathF.Max(mercy, rest); sinceHurt = 0; StruckBy = by; Blows++; m.Health -= blow; if (root > 0) { m.KnockX += dx * 3 * m.R; m.KnockZ += dz * 3 * m.R; m.RootedFor = MathF.Max(m.RootedFor, root); }
+        var m = Hero; var own = w.Fights?[m.Id]; if (m.Downed > 0 || Safe || own is { Safe: > 0 }) return; mercy = MathF.Max(mercy, rest); sinceHurt = 0; StruckBy = by; Blows++; m.Health -= blow; if (root > 0) { m.KnockX += dx * 3 * m.R; m.KnockZ += dz * 3 * m.R; m.RootedFor = MathF.Max(m.RootedFor, root); }
         float least = PeakFloor * Growth.MassOf(m.PeakR); if (m.Mass > least) { m.Mass = MathF.Max(least, m.Mass * (1 - 0.2f * blow)); m.R = Growth.RadiusOf(m.Mass); }
-        w.Emit(EventKind.Hurt, m.X, m.Y + m.R, m.Z, blow, m.Id); if (m.Health <= 0) { m.Health = 0; m.Downed = 3; Falls++; }
+        w.Emit(EventKind.Hurt, m.X, m.Y + m.R, m.Z, blow, m.Id); if (own != null) { own.Health = MathF.Max(0, m.Health); own.HurtAt = w.Time; if (own.Health <= 0) { own.Down = 3.5f; m.Downed = 3.5f; w.Emit(EventKind.Down, m.X, m.Y, m.Z, m.R, m.Id); } return; }
+        if (m.Health <= 0) { m.Health = 0; m.Downed = 3; Falls++; }
     }
     /// <summary>A meal heals: up to 5 % of the health (web: eatHeal).</summary>
-    public void Ate(int f) { var m = Hero; if (m.Downed <= 0) m.Health = MathF.Min(1, m.Health + MathF.Min(0.05f, 1.6f * w.Food.Mass[f] / m.Mass)); }
+    public void Ate(int f) { var m = Hero; if (m.Downed <= 0 && w.Fights == null) m.Health = MathF.Min(1, m.Health + MathF.Min(0.05f, 1.6f * w.Food.Mass[f] / m.Mass)); }
 }

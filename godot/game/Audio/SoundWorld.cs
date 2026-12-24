@@ -16,7 +16,7 @@ public partial class SoundView
 
     void Listen(float dt)
     {
-        var A = Around; brawl ??= world.Match?.Brawl as Brawl;
+        var A = Around; brawl ??= world.Fights;
         if (brawl != null) foreach (var m in world.Monsters)
             {
                 if (!m.Alive || brawl[m.Id] is not { } f) continue; Challenge(m, f); if (f.Beam.Lit) { Ray(m.Id, new Vector3(f.Beam.X, f.Beam.Y, f.Beam.Z), m.R, f.Beam.Level); if (f.Beam.Hit < 0) Burn(m, f.Beam); }
@@ -103,7 +103,8 @@ public partial class SoundView
     public void Shots() { if (Police != null && hit != null) foreach (var b in Police.Bangs) Play(pistol, new Vector3(b.X, b.Y, b.Z), 1); }
 
     /// <summary>What happened in the rules since the last picture. Call it before the events are cleared.</summary>
-    public void Apply(List<SimEvent> events)
+    public void Apply(List<SimEvent> events) { long a = System.Diagnostics.Stopwatch.GetTimestamp(); Happened(events); applied += System.Diagnostics.Stopwatch.GetTimestamp() - a; }
+    void Happened(List<SimEvent> events)
     {
         if (hit == null) return;
         foreach (var e in events)

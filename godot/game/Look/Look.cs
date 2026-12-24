@@ -58,6 +58,7 @@ public partial class Look : Node3D
     public void Use(LookLevel l)
     {
         Level = l; if (env == null) return;
+        env.Sky.RadianceSize = l.Dome < 1000 ? Sky.RadianceSizeEnum.Size128 : Sky.RadianceSizeEnum.Size256;   // 26 MB less on Low and Medium (demo/look.tscn -- --mem)
         next?.QueueFree(); next = null; SkyDome Make(bool quiet) { Aim(); var d = new SkyDome(l.Dome, 16) { Quiet = quiet, Sun = SunDir, Cover = Cover(), Heavy = Now.Dark * Now.Dark }; if (quiet) d.Km = dome.Km; AddChild(d); return d; }
         if (dome == null) { dome = Make(false); dome.Changed = Pictures; Pictures(); } else if (dome.Size != l.Dome) next = Make(true);   // the old clouds stay until the new picture is whole
         env.SsaoRadius = MathF.Min(16, 1.6f * far); env.SsaoIntensity = 1.8f; env.SsaoPower = 1.4f; env.SsrMaxSteps = Math.Max(8, l.MirrorSteps); env.SsrFadeIn = 0.1f; env.SsrFadeOut = 1.5f; env.SsrDepthTolerance = 0.6f; rain.Count(l.Drops);
