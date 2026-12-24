@@ -70,6 +70,10 @@ run net_fight node net_fight.js
 run net_line node net_line.js
 run net_world env PART=world node net_world.js
 run net_tier env PART=tier node net_world.js
+run net_houses node net_houses.js
+run net_coop node net_coop.js
+run net_mix env TIER=1 node net_mix.js
+run net_phone env Q=low,mobile TIER=1 node net_mix.js
 run citylife_low env Q=low node citylife.js
 run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js

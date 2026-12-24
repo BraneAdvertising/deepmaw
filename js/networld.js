@@ -42,3 +42,21 @@ export class NetWorld {
   /** guest: the host's numbers for me, plus what it has not heard of yet */
   lay(m, k) { if (!Array.isArray(k)) return; const T = this.T; if (!(m.downed > 0)) m.hp = Math.max(0.001, Math.min(1, m.hp - (T[1] - k[0]))); m.massTarget = Math.max(m.startMass, m.massTarget + (T[3] - k[2]) - (T[2] - k[1])); }
 }
+/** ONLINE: the houses. Each PC lets its own fall (shells, falling parts and chance differ), and one stood here that was long gone there. Both tell what is left of the damaged ones, a few in
+ *  each report, in turn; whoever still has clearly more of a house for WAIT seconds lets it come down too. What is left never grows, so both end at the lesser of the two. First world only. */
+const AT_ONCE = 8, SLACK = 0.12, WAIT = 1.6;
+export class NetHouses {
+  constructor(g) { this.g = g; this.at = 0; this.late = new Map(); this.fixed = 0; this.C = g.city; }
+  on() { const g = this.g; return (g.tier | 0) === 0 && g.city === this.C && !!this.C && !!g.destroy && Array.isArray(this.C.buildings); }
+  /** [index, percent left, ...] */
+  report() { if (!this.on()) return null; const B = this.C.buildings, n = B.length, out = []; for (let k = 0; k < n && out.length < 2 * AT_ONCE; k++) { const i = this.at; this.at = (this.at + 1) % n; const b = B[i]; if (b.count < b.initialCount) out.push(i, Math.ceil(100 * b.count / b.initialCount)); } return out.length ? out : null; }
+  hear(a) {
+    if (!Array.isArray(a) || !this.on()) return; const B = this.C.buildings, t = this.g.t;
+    for (let q = 0; q + 1 < a.length && q < 2 * AT_ONCE; q += 2) { const b = B[a[q]], left = a[q + 1] / 100; if (!b || !(left >= 0 && left <= 1)) continue; const more = b.count / b.initialCount - left;
+      if (more <= SLACK || this.g.destroy.jobs.some((j) => j.b === b)) { this.late.delete(b); continue; } const l = this.late.get(b); if (l === undefined) this.late.set(b, t); else if (t - l > WAIT) { this.late.delete(b); this.fell(b, left); } }
+  }
+  fell(b, left) {
+    const D = this.g.destroy; this.fixed++; if (left < 0.15) { if (D.cutBase(b, null, 1) > 0 && b.count / b.initialCount > left) return; }   /* the rest comes down by itself */
+    let need = b.count - Math.round(left * b.initialCount); const up = []; for (let k = b.cells.length - 1; k >= 0 && need > 0; k--) if (b.cells[k]) { up.push(k); need--; } if (up.length) D.pushJob(b, up.reverse(), null);   /* from the roof down */
+  }
+}

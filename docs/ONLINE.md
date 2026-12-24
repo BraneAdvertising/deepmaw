@@ -23,8 +23,26 @@ Rank 1 = spoils the match. "Before" is h33/next 7818647.
 | 11 | Place of a running friend (R 3) | 2.1 m behind | the same | 0.25 to 0.5 m: the way of a report is measured (round trip) and guessed ahead |
 | 11 | Heat ray | as long as its own copy's heat lasts | the same | as long as it burns on the owner's PC |
 | 12 | Pause | friend stands still without a word | the same | told once: YOUR FRIEND PAUSED |
-| 13 | Bytes a second in a duel | sends about 10 000 | sends about 3 000 | see the log |
+| 5 | Quality levels | own | is switched to the host's level: a phone had to draw a PC's Medium | each keeps its own; if one of them is a phone both build the phone's smaller map (Low to High build the same city; Ultra not checked) |
+| 6 | Houses | 3 of 16 damaged ones differed by more than a quarter after 27 s | one stood that was gone on the host's PC | both tell what is left, the lesser counts, about 2 s later (js/networld.js NetHouses) |
+| 9 | Match clock | runs | a slow PC falls behind: fighting opens later, other weather | set by the host |
+| 13 | Bytes a second | about 10 000 in a duel, 5 000 in co-op | about 3 000 (duel), 900 (co-op) | 10 400 and 6 100 with everything above; the settings are no longer repeated during the match. Largest report 775 bytes in a duel, 1622 in co-op with four monsters, limit 4096 |
 
 Alike from the start: health, mass, beam, limbs the host took off, bites, dive depth, buildings of the city (same number and places).
 
-Still to be compared: see the end of this file.
+## Rules
+- A player's own PC says where that player is, what it does, and what the world does to it and feeds it (guest: `s.w`, js/networld.js).
+- The host says everything between monsters: blows, rays, atomic blasts, falls, limbs, levels, swallows, the clock, tiers, the end.
+- Counters, never single messages: a lost report must lose nothing. Totals start anew with each tier (the units change).
+- Every report must stay under 4096 bytes; a bigger one is refused by the platform and nobody is told. The tests fail at any refusal.
+
+## Different from a match against the computer, the same on both sides
+- No shoving match, throw or held bite (js/clinch.js, js/holds.js, js/melee_grab.js are off online), no slow motion.
+- The giants of the sea take health but no limbs.
+
+## Not alike, left so
+- People, cars, soldiers, fish and sharks: each PC has its own. A friend can be seen hurt by something that is not there.
+- A PC below 20 pictures a second runs its own monster slower (a step is at most 50 ms); the clock is set right, the pace is not.
+- On coming up from a dive the copy is up to a body radius behind.
+
+Tests: tools/test/net_fight.js, net_line.js, net_world.js (PART=world, tier), net_houses.js, net_coop.js, net_mix.js (Q=low,medium / low,mobile).
