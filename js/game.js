@@ -809,7 +809,7 @@ export class Game {
     const { ks, floor } = this.ladderKs(this.displayHz);
     // desktop: a fixed 60 fps budget whatever the monitor (no frame cap there), degrade only below ~34 fps like the old adaptRes
     this.governor = new Governor({ levels: n, ks, vsyncMs: mob ? 1000 / this.displayHz : 1000 / 60, floor, start: Math.min(start, floor), onChange: (lvl, dir, why) => this.onGovChange(lvl, dir, why), ...(mob ? {} : { downFactor: 1.75, upFactor: 1.15, cpuFactor: 99, upCpuFactor: 99 }) });   // desktop ladder only changes the pixel ratio (GPU): a JS-heavy frame that still makes 60 fps must not cost resolution
-    this.governor.cap = this.capMs || 0;
+    this.governor.cap = this.userCap || 0;   /* the player's own frame limit (js/prefs.js) outlives a new governor */
     this.prFactor = 1; this.applyLevelState();
   }
   onDisplayHz(ms) { this.setDisplayHz(snapHz(ms)); }
