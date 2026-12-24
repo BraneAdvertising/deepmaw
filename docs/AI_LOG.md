@@ -4737,3 +4737,10 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
   - Drawing programs: R 10, landing and 339 breaks in 16 s at the far town (end at -1011, 2733): 0 of 47 pictures waited for a new program.
 **Not verified:** what the card itself does at a landing (first drawing of meshes and pictures) on real hardware; the web version, where the players saw the stalls, was not looked at.
 **Tests of part 20** after merging port/next (afd1175e): city 32, core 300, scale 24, same 24, net_houses 44, net_giants 84, net_fights 80, fight 91, modes 31 passed, 0 failed. story 47 passed, 1 FAIL ("deep: ... nobody is ever stuck", longest 1500 s); net 508 passed, 4 FAIL (story for two, deep: "what the friend eats counts" and "its meals vanish at once", twice). An untouched copy of port/next (04da2aac) gives the same failures with the same numbers: chapter 7, not from this branch. perf, sound, quality and play were not run.
+
+## 2026-12-24 Lead session: second and third Windows file sent to the owner
+
+- **Second file, 471119eb** (sent 19:08 UTC): all checks of the entry above, then stress test alone on the machine 18 of 18 (6 each Free Play, Survival, Story, 80 s), perf 18, packed self-test PASS; net_test 437 passed, 2 FAILED (chapter 7 for two: the test friend ate too little; the online lane's longer part `shoal` gives 66 and 70 meals right, 0 given back). The core lane's own package of the same state: Free Play 21 of 21.
+- **Third file, 7e408f6f** (347,751,110 bytes, sent 19:29 UTC at the owner's wish before its checks were over, because the 5 hour limit was near): title 0 of 6 frozen, stress test 18 of 18. Slow tests, Together, packed self-test and perf were still running when it was sent: results in the next entry.
+- **Open:** a merge (a2016075) left ten to twelve scripts of tools/port twice in their files; take the test lane's whole files from h33/qa, do not merge them. Chapter 10 (h33/story 09acb084) waits to be joined. The effects lane makes one wet skin out of two. A Mac file is being tried by the core lane (owner's wish).
+- **Not verified:** Windows, a real graphics card, a Mac.
