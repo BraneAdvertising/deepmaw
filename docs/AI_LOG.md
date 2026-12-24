@@ -4675,3 +4675,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Tests, on the merged state: godot/test 301 passed, 0 failed; test/fight all passed. net_test not run.
 - tools/port/sound/loud.sh stood in the file twice after a merge with the test lane's change; now once, with the exit code of theirs and all modes.
 - Tests after the last merge: godot/test 301 passed, godot/test/sound 10 passed (before two small last edits: no swimming and wading sounds in space). Cost at 60 pictures a second, Free Play R 12, against 686fc7fb: 0.47 -> 0.44 ms, mixing thread 14.5 -> 14.4 % of a core. Not run: fight, city, modes, scale, story, net, packed builds.
+### fight lane, after merging port/next (2529ce0e)
+- Conflicts in game/Main.cs and game/Camera/ChaseCamera.cs: the newer version taken, my four insertions put in again. When a match is over (`closed`) the anim lane's ending has the time to itself: KnockOut is off.
+- Tests on the merged state: fight, modes, same all passed (sums as stored); godot/test 300 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors. story and net_test not run on this state.
+- The hero's own fall looked at in the merged game (`fgame.sh fall`, docs/art/port/fight_fall.jpg): 1.93 s from the hit to the ground, "You are down" when it lies, the bar for breaking free is not covered any more.
