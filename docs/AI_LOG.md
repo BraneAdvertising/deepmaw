@@ -2095,6 +2095,36 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 **Commit:** 64aef81 and the one with this entry.
 **Checked afterwards:** the engine was started again with that save cut off after 300 bytes and a whole .bak beside it: it read the .bak, wrote a whole file equal to the one before, and kept the broken one as .broken. (So "read again by a second start" above is verified; this start was a picture run with --uishot --end.)
 
+## 2026-12-24 Port, interface lane (branch h33/ui): Survival on foot, story list, Together page, one score scale
+- Goal (lead): Survival in the menu, then the story's chapter list, then a page to host and join; the score smaller and on the same scale in all modes (a good five-minute match near 10,000).
+- Merged: port/next, h33/modes (64aef81 and later), h33/online (ae41372).
+- New: godot/game/Modes/SurvivalGame.cs (core/Modes/Survival on the screen; houses, person, cars, lids and helicopter are STAND-INS of plain shapes; monsters walk through the houses). Set-up, HUD, coach lines, words and end screen for it.
+- Story page from core/Progress/StoryMap (list, difficulty, continue, start over with a second press). It is NOT in the game's menu yet, because no chapter is Ready; the demo shows it.
+- Together page in the menu; matches online have the real HUD, a menu that does not stop the match, and the way back with the reason in words.
+- Score: core/Sim/Frenzy.cs. A plain factor did not do: the old score counted a meal's share of the own mass, so nearly all of it came in the first two minutes. Now a meal counts by its own size (mass to the power 0.4, times 8, times the frenzy), a rival 500 times the frenzy. Medians of 24 matches a mode with the modes' test player (skill 0.3) after 5 minutes: Duel 7,300 (only 5 matches lasted so long), Feast 13,400, Free Play 9,000. Best scores kept from before are on the old scale.
+- End screen: what is new (first win over a species, fastest win, tallest, first time for a goal), from Progress.Keep. Settings are written with SafeFile now.
+- Files of other lanes changed: godot/game/Net/OnlineGame.cs (fields for the menu, Leave, _ExitTree; agreed with the online lane), core/Monster/Monster.cs (Gain gives the frenzy the mass), test/Program.cs.
+- Tests on the final code: interface demo 45 checks PASS. godot/test 13 PASS and godot/test/modes all passed ran before the last change, which was only the layout of the Together page. Host and guests as programs of their own through the menu, without a screen: joined, 19 s together, host left, reason shown; dead address and full match said so.
+- FAILS, not from this lane: tools/port/net_proof.js REAL=1 EXTRA="--r=3" 60 30 3, "inputs missing at their turn" about 100 %, on the online lane's own ae41372 as well (3 of 3 runs). And a guest that really draws (software card, very slow) lost the host after 4 and 12 s, twice of two; without drawing it stays. Both reported to the online lane.
+- Pictures: docs/art/port/ui_survival.jpg, ui_story_together.jpg.
+- Not verified: anything played by hand, Survival's feel and camera with a mouse, flare / alarm / manhole / dive by eye, a real gamepad, two real computers, a real graphics card, sound, the news line after a real match (only in the demo), a crash while settings are written.
+- Not done: the settings page's graphics levels. game/Look/Levels.cs is not pushed by the core lane yet (h33/pc d042b64 has only the speed test's); the call goes into UiSettings.Apply.
+
+## 2026-12-24 Port, online lane, step 4: a guest whose PC stands still
+- Found by the interface lane: in net_proof about 100 % of the inputs of some guests were missing on its machine, in every run. Cause, reproduced here: the host reports at most 127 ticks of lateness and the guest ignored exactly that value, so whoever fell more than about 2 s behind (building the island, any hitch in the match) was never heard again. My machine built fast enough to hide it.
+- godot/core/Net/GuestSession.cs: a guest behind the host's newest report sets its clock forward at once. HostSession.cs, PeerTransport.cs: somebody who has just come in gets 60 s (it was 10) until it has been heard for five seconds; ENet waits longer than the sessions do.
+- Tests: net_test, new: a guest that stands still for 0.5, 1.5, 3, 8 and 25 s while building, and up to 8 s in the match (before the fix 300 of 300 inputs missing from 3 s on, now at most 1); all passed. net_proof: one guest now needs 3 s to build its world; the last programs' keys rest longer before the worlds are compared, and 100 changes are enough. All passed on the stand-in and twice on the real island, inputs missing at most 1.2 %; with six busy loops beside it at most 1.8 % (that run was before the 60 s rule).
+- Not verified: the interface lane's machine.
+- Afterwards: h33/online 3206fc5 merged (its repair of a guest that falls behind). net_proof REAL=1 EXTRA="--r=3" 60 30 3: all passed, 2 of 2 runs, at most 1.8 % of inputs missing. Interface demo 45 checks PASS on the merge; godot/test and godot/test/modes not run again after it.
+- Still open, with one program drawing on the software card (seconds a picture): a drawing guest lost the host after 23 s; a drawing host counted its guest as gone while the guest still thought it was in. Without drawing both hold. Whether a real slow PC does this is not known.
+## 2026-12-24 Port, online lane, step 3: the guess when bodies touch; the same island on both PCs is checked
+- Correction to step 2: "own body set right by 0.4 m at most" with four programs came from a run in which the players hardly touched. Repeated runs gave up to 3.1 m when they pushed each other for the same food.
+- godot/core/Net/WorldSim.cs: a guest's guess now meets the others at their newest reported place, not where they are drawn. Guessing them ahead was tried and made it worse (together 34 to 51 m of corrections in 30 s against 19 m), so it is not in. Since then three runs of four programs: 1.4, 0.9 and 1.5 m at most, R 3. Bodies that touch stay the weak spot.
+- The host sends a check of its list of things (number, kinds, order); a guest whose PC built another island says so and leaves. Tried with a forced difference (--other-island). Two really different computers: not tried.
+- The proof compared worlds at different moments (a digesting monster still grows and eats): it now compares after equally many changes.
+- tools/port/net_demo.sh removed (the real project exists).
+- Tests: net_test all passed; net_proof REAL=1 all passed three times. With the stand-in world: all passed once.
+
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 1: breakers and wet sand
 - Shared with h33/nature: open sea, swell, storm, wakes there; the strip from the breakers to the dry sand and everything under water here. Its sea (79426c2) is merged in as the base.
 - godot/shaders/sea/shore.gdshaderinc and godot/core/Sea/Surf.cs (same sums in both): every wave has a number; its height, where along the coast it is highest and how hard it plunges follow from that number (whole-number hashes, equal on card and processor). It breaks where it is too high for the water under it, stands up steeply, throws a lip forward, leaves foam that ages; it grows with the wind. The edge of the wash runs up in tongues.
@@ -2368,6 +2398,22 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: the two new powers drawn or played by hand, whether the controls send Dash, Stomp, Atomic, more than two monsters, fights in water, a real graphics card.
 - Next: police and army, houses as cover, sea animals, grabbing a much smaller one; difficulty of whole matches (too easy, see the entry above).
 
+## 2026-12-24 Port, interface lane (branch h33/ui): the HUD reads the real fight
+- Goal (message of the fight lane): show what core/Combat has to say; bind Dash; explain Guard.
+- Merged h33/fight (896029b) and port/next (5eeed74, whose Main.cs uses core/Combat/Brawl).
+- HUD, both looks: in a rival's jaws and in a shoving match a panel in the middle says which button to press again and again, with a bar; what is left of the heat ray in its claw, and the wait when it is empty; "Growing back: left arm, tail"; a rival's plate says "Attacks you now" while its bite or tail is coming. Coach line and How to play for Guard.
+- game/Input/Controls.cs (core lane's file, asked for by the fight lane): Command.Dash from the Run key; the press lasts 0.05 s, because at 144 pictures a second not every picture has a step.
+- Tests on this merge: interface demo 45 checks PASS, godot/test 16 passed, godot/test/fight all passed, godot/test/modes all passed, net_proof REAL=1 all passed, host and guests through the menu as before. Pictures docs/art/port/ui_fight.jpg: a duel of the bot with the real fight, the panels in the demo.
+- Not verified: the two panels, the ray's heat and lost parts in a real match (demo only), Dash and Guard by hand, whether a press can dash twice, a gamepad. Online does not carry Dash yet (WorldSim.Pack has no bit for it).
+- NOT DONE, waits for the core lane: h33/pc 9361154 has game/Look/Levels.cs, but it conflicts with port/next in game/Main.cs, game/World/FoodView.cs and project.godot; tried and taken back, those files are the core lane's. When it is in port/next: Levels.Set(Quality) in UiSettings.Apply when it differs from Levels.Now.Name, and SurvivalGame gets Stage and World.Town instead of its plain houses.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 6: refill of the reef over several frames; kelp and sea grass
+- ReefView.cs: a refill looks through one square after the other and stops after 0.35 ms a frame (1.2 ms while the lens turns fast), then hands one shape after the other to the card. All at once only at the start and after a jump. Longest frame in 600 steps of swimming and turning, twice: 0.52 and 0.53 ms in a debug build on this machine (an earlier run, before the plants were refined: 1.77 ms; a whole refill had taken 3 ms).
+- New kinds Kelp and Grass in core/Sea/Reef.cs: 21174 plants, kelp 5 to 22 m deep and nearly up to the surface, sea grass 2.6 to 10 m, none on the reefs or in the harbour. Shapes in CoralMesh.cs, colours and sway in coral.gdshader (the top of the kelp follows the swell late). At most 20 draw calls for everything that grows.
+- Cost, main.tscn, wading at R 2 at the spot of step 5: 58676 triangles for reef and plants. Placing everything: 250 to 400 ms once at the start (was 146 ms).
+- Changed check in godot/test: plants must end below the surface too; they are exempt from "on its rock", since they grow in sand. PASS, nothing FAILs.
+- demo/under.tscn: --weed=kelp or grass, --swim=3 (lens in motion, for the cost). Picture docs/art/port/kelp_1.jpg.
+- Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
+- Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
 ## 2026-12-24 Port, plants (branch h33/nature): bodies push trees over, boulders, a clear view through crowns
 - Goal (lead): a body knocks over trees it cannot eat, away from its direction, the same on all PCs; rocks as food by size; then look at plants at sunset and night.
 - core/Food/Food.cs: `FoodKind.Rock` (last), `Felled`, `FallYaw`, `Fell`, `Solid` (trunk 0.13 x size, rock 0.85 x size, bushes and saplings below size 1 nothing), `Blocking` (only what stands in the way). core/Monster/Monster.cs: `Bump` in Walk pushes the body out (changes only the body, so a guest may guess it), `Fell` in Step pushes over every tree the body is more than 1.3 times as heavy as; new event `EventKind.Fell`. With today's sizes: a tree of size s blocks below R 0.62 s, falls from there, is eaten from R 0.8 s. A felled tree lies there, blocks nobody, can still be eaten.
@@ -2484,3 +2530,19 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Insertions: core/Sim/World.cs (events Fin, Lunge, Maul, Beaten), core/Modes/Setup.cs (Hunters = true), core/Modes/Match.cs (makes them, Match.Hunters).
 - Tests: godot/test/fight/SeaChecks.cs, 8 checks (91 % of the rushes hit who stays, 1 % who swims aside at the warning); test/fight and test/modes all pass, newcomer 86 / 58 / 34 %.
 - Not verified: on screen (nobody draws them yet), the giants in really deep water, a hero that dives, rivals that should swim aside (they do not).
+
+## 2026-12-24 Port, interface lane (branch h33/ui): gamepad, living title, first five minutes, accessibility; story and Survival in the real game
+- Goal (lead): gamepad through everything with pictures and remapping; a title with the real engine scene; the coach for the engine version; accessibility. Also: messages of the fight, story and modes lanes.
+- Merged h33/fight, h33/online, port/next (town, sky, quality levels, story).
+- Gamepad: game/Ui/Glyph.cs draws keys, mouse and buttons, whichever device was used last; every button can be changed (triggers too), a button in use changes places; trembling when hurt or caught.
+- Title: game/Ui/TitleStage.cs (island, one DEEPMAW, slow camera, hour of the wall clock), the still picture stays until it is ready; Quality's first warm-up happens there. game/Ui/Ahead.cs loads models in the background; START to match 1.9 s instead of 3.4 s (software machine, before the merge of the town; not measured again after it). A sign says Loading.
+- Coach: new lessons (caught, core, worn-out rival, dive, first power, heat of the ray, guard), a key to skip one, hints can be off. Bug found by the check: in Survival "Move" stood in the way of "It has seen you"; urgent lines come first now.
+- Accessibility: press once or hold (run, guard, crouch, ray), hold instead of quick presses, flashing off (story flash, Survival's lights), camera shake is really applied now (the setting did nothing before), a bounty is a star and a prize a diamond, not only another colour.
+- Story from the title (list, checkpoint, start over), chapters end on the interface's end screen (game/Story/StoryGame.cs, offered by the story lane). "Chapter 3 is open" is said only if it can be played.
+- Survival in the real town with its people and traffic: street start, parked cars and lids along the real streets, helicopter lands in a street.
+- Fixed: the new KaijuView found its ground only under Main, so monsters were invisible in Survival and on the title; online and the story had the same call. It has a constructor with the World now (game/Kaiju/KaijuView.cs, kaiju lane). Stomp and Atomic Breath had no input at all (reported by the fight lane): game/Input/Controls.cs, and a check that every action reaches the rules.
+- Tests on the final code: interface demo 61 checks PASS; godot/test 52 passed; test/fight, test/modes, test/story all passed; net_proof REAL=1 all passed; host and guests through the menu.
+- Pictures: docs/art/port/ui_title_pad_survival.jpg.
+- Not verified: anything by hand, a real gamepad (events were made by the program), trembling, a real graphics card, cost of the title scene, that Survival is as hard in the real town as the modes lane measured on its stand-in (houses now stop the monsters), the chapter-failed screen by eye, sound.
+- Seen, not mine: in the duel at 1:08 the camera is inside the hero's head when a wall is behind it.
+- Open: the small map shows only the first island (wish of the modes lane); World scale as a choice; online does not carry Dash, Stomp and Atomic; the person, parked cars, lids and helicopter are still plain shapes.
