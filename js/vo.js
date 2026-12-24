@@ -90,9 +90,9 @@ const VOICE_TAG = { dispatch: 'DISPATCH', officer_a: 'UNIT 12', officer_b: 'UNIT
 const STOP = new Set(['the', 'and', 'eat', 'eaten', 'grow', 'out', 'now', 'you', 'for', 'are', 'not', 'big', 'enough', 'from', 'below', 'bonus', 'all', 'its']);
 const norm = (t) => String(t || '').toLowerCase().replace(/^[a-z0-9 .'-]{2,24}:\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-let LINES = null;                        // promise of lines.json (shared by every chapter)
+let LINES = null, LV = null;             // promise of lines.json (shared by every chapter)
 const BUFS = {};                         // file key -> promise of an AudioBuffer (or null)
-function lines() { return LINES || (LINES = fetch(new URL('../snd/vo/lines.json', import.meta.url)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))); }
+function lines() { return LINES || (LINES = fetch(new URL('../snd/vo/lines.json', import.meta.url)).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((L) => (LV = L))); }
 function buffer(ctx, key) {
   if (!ctx || typeof fetch !== 'function') return Promise.resolve(null);
   return BUFS[key] || (BUFS[key] = fetch(new URL('../snd/vo/' + key + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
@@ -114,7 +114,8 @@ export class Vo {
     }
     const keys = [key, ...(WITH[key] || [])];
     /* loaded: resolves once the lines are sorted and the chapter's files are decoded (the prologue waits for it, briefly) */
-    this.loaded = lines().then((L) => { if (this.dead) return null; this.index(L, keys); this.ready = true; const ctx = g.audio && g.audio.ctx, ps = []; for (const k of keys) if (this.rows.some((r) => r.f === k)) ps.push(buffer(ctx, k));   /* a chapter with no recorded lines has no file */
+    if (LV) { this.index(LV, keys); this.ready = true; }   /* loaded while the world was built: the chapter's first scene can be cut to its lines */
+    this.loaded = lines().then((L) => { if (this.dead) return null; if (!this.ready) this.index(L, keys); this.ready = true; const ctx = g.audio && g.audio.ctx, ps = []; for (const k of keys) if (this.rows.some((r) => r.f === k)) ps.push(buffer(ctx, k));   /* a chapter with no recorded lines has no file */
       const now = Date.now(); for (const w of this.wait) if (now - w.t < 1500) { if (w.cue) this.cue(w.text); else this.match(w.text); } this.wait.length = 0; if (this.sceneId) { const id = this.sceneId; this.sceneId = null; this.onScene(id); } return Promise.all(ps); }).catch(() => null);
   }
   /** sorts the chapter's recorded lines into what triggers them */

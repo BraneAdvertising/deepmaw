@@ -57,7 +57,7 @@ const CLASSES = ['roar', 'hit', 'beam', 'step'];
         listen(); await sleep(3500);   /* the intro's sounds and the leased loops die away */
         const K = au.cam, Ly = K.L;   /* the listener and its yardstick, as the game set them */
         let seed = 1; const rnd0 = Math.random, seeded = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-        const win = async (ms, fn) => { await window.__get(); window.__tap.port.postMessage('z'); const p0 = au.stats.played, v0 = au.vl.length; let vmax = 0; seed = 7; Math.random = seeded; const T = []; try { await fn(T); } finally { Math.random = rnd0; }
+        const win = async (ms, fn) => { await window.__get(); window.__tap.port.postMessage('z'); const p0 = au.stats.played, v0 = au.vl.length; let vmax = 0; au._tk = {}; au.rub = au.rubW = 0; /* the same takes of the voices at every distance */ seed = 7; Math.random = seeded; const T = []; try { await fn(T); } finally { Math.random = rnd0; }
           const t0 = performance.now(); while (performance.now() - t0 < ms) { vmax = Math.max(vmax, au.vl.length - v0); await sleep(30); } for (const id of T) clearTimeout(id); const e = await window.__get();
           return { db: +(10 * Math.log10(e.ss / Math.max(1, e.n) + 1e-14)).toFixed(1), hi: +(10 * Math.log10(e.hs / Math.max(1, e.n) + 1e-14)).toFixed(1), pk: +e.pk.toFixed(3), played: au.stats.played - p0, vmax }; };
         const at = (T, ms, f) => T.push(setTimeout(() => { Math.random = seeded; try { f(); } catch (e) { window.__berr = String(e); } finally { Math.random = rnd0; } }, ms));

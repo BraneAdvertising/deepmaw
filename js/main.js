@@ -1,7 +1,7 @@
 import { initPrefs } from './prefs.js';   /* the settings, for the title screen and the pause menu */
 import { inText } from './keys.js';
 import { Game, QUALITY } from './game.js';
-import { openBench } from './bench.js';   /* the performance test */
+import { openBench } from './bench.js'; import { may as ultraMay } from './ultrarule.js';   /* the performance test */
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
 import { dropCheck, easier, storyCfg } from './story.js';
@@ -10,7 +10,7 @@ import * as DEV from './device.js'; // namespace import: device.js is owned by t
 import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
 import { dmHaptic } from './touch.js';
-import { Net, connect, newCode, cleanCode } from './net.js';
+import { Net, connect, newCode, cleanCode, unhook as netUnhook } from './net.js';
 import { MenuDeep } from './menu_deep.js';   /* the title screen's backdrop: DEEPMAW under its own sea */
 import { installCheats } from './cheats.js';   /* beta: cheat panel in the pause menu */   /* the Units setting */
 
@@ -33,6 +33,7 @@ let isTouch = false; try { isTouch = !!(DEV.isTouchDevice && DEV.isTouchDevice()
 const wantTouch = params.get('touch') === '1' ? true : params.get('touch') === '0' ? false : isTouch;
 if (wantTouch && !settings.qSet) { try { if (DEV.defaultQuality) settings.q = DEV.defaultQuality(); } catch (e) {} }
 if (!QUALITY[settings.q]) settings.q = 'medium';
+if (settings.q === 'ultra' && !ultraMay()) settings.q = 'high';   /* chosen before the rule, or failed since */
 if (params.get('q') && QUALITY[params.get('q')]) settings.q = params.get('q');
 dmHaptic.enabled = settings.haptic !== false;
 
@@ -50,9 +51,10 @@ const deep = new MenuDeep(game); window.__dmDeep = deep;
 game.stepAttract = (dt) => { if (deep.grp && deep.step(dt)) return; Game.prototype.stepAttract.call(game, dt); };
 let attractCfg = null, busy = false, firstStart = true;
 const save = () => store.set('dm_settings', settings);
+if (params.get('hud') !== 'a') document.body.classList.add('hudb');   /* the quiet dark HUD, like the menus (docs/UI.md); ?hud=a shows the old one */
 
 function progress(p, t) { $('l-bar').firstElementChild.style.width = (p * 100).toFixed(0) + '%'; if (t) $('l-txt').textContent = t; }
-function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold the breath button to') : inText(t); } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }
+function showLoading(on, tip = true) { const l = $('loading'); if (on) { l.classList.remove('hidden', 'fade'); if (tip) { const t = TIPS[Math.floor(Math.random() * TIPS.length)]; $('l-tip').textContent = document.body.classList.contains('touch') ? t.replace('hold F to', 'hold RAY to') : inText(t); } } else { l.classList.add('fade'); setTimeout(() => l.classList.add('hidden'), 520); } }
 
 async function toMenu() { { const so = document.getElementById('story-obj'); if (so) so.style.display = 'none'; }
   if (audio.stopLoops) audio.stopLoops();   /* LOOPS (audioloops.js): the game's loops end with the game, not when the title world has been built */
@@ -81,7 +83,7 @@ async function startGame(cfg) {
   try { await game.build(cfg, progress); } catch (e) { console.error(e); $('l-txt').textContent = 'Failed to build the world: ' + e.message; busy = false; return; }
   if (cfg.net && net) { net.attach(game); const ok = await netWaitStart(); if (!ok) { busy = false; toMenu(); return; } }
   $('p-restart').classList.toggle('hidden', !!cfg.net);
-  game.begin(); if (cfg.net && net) net.begin(); game.firstFrames(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
+  if (game.qNote) game.qNote(); game.begin(); if (cfg.net && net) net.begin(); game.firstFrames(); showLoading(false); busy = false; game.audio.setMuted(audio.muted);
 }
 $('m-start').addEventListener('click', () => { if (menu.mode === 'online') return netStart(); startGame(menu.cfg()); });
 
@@ -137,10 +139,10 @@ function netWaitStart() {
   });
 }
 function netAfterMatch() {
-  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
+  if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; netUnhook(game); if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
 }
 $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
-const prefs = window.__dmPrefs = initPrefs(game, audio, settings, save, { touch: wantTouch });   /* every setting, the pause menu's pages, keys, the size of the interface */
+const prefs = window.__dmPrefs = initPrefs(game, audio, settings, save, { touch: wantTouch, bench: (q) => bench(q) });   /* every setting, the pause menu's pages, keys, the size of the interface */
 
 // pause / end buttons
 $('p-resume').addEventListener('click', () => { game.setPaused(false); game.requestLock(); });
@@ -159,7 +161,7 @@ $('e-next').addEventListener('click', () => { const cfg = game.nextCfg; if (!cfg
 $('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = fromStart(); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-menu').addEventListener('click', () => { audio.stopMusic(); toMenu(); });
 /* the performance test (js/bench.js): Settings, or ?bench=1 */
-const bench = () => openBench(game, { q: settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });
+const bench = (q) => openBench(game, { q: typeof q === 'string' ? q : settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });
 $('m-bench').addEventListener('click', bench);
 $('c').addEventListener('click', () => { if (game.state === 'play' && !game.paused && !game.mouse.locked && !game.lockFail) game.requestLock(); });
 

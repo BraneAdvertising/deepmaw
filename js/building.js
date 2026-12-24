@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RNG, clamp, hash3 } from './util.js';
 import { TILE, tileUV, SHOPN } from './textures.js';
 import { LO } from './model_fx.js';
-import { Rim, RIM } from './rim.js';   /* ---- BREAK ---- broken edges round every hole */
+import { doorway } from './doors.js'; import { Rim, RIM } from './rim.js';   /* ---- BREAK ---- broken edges round every hole */
 
 // ------------------------------------------------------------------
 // A destructible voxel building with full interiors.
@@ -91,7 +91,7 @@ const _w = new MeshW(), _gw = new MeshW(256);   // ---- HOUSE ---- _gw: the glas
 /* ---- ROOMS ---- one paint per room, by what the room is for (before, it changed every 3 m whatever room it was). Per floor: RM[cell of the floor] = index into ROOMC */
 const ROOMC = [], ROOMT = {}; { const T = { living: [0xcbb594, 0xb4bda9, 0xc2906c, 0xe0d3b8, 0x9fb0ae], bedroom: [0x9fb2c4, 0xd0aa98, 0xc6c08e, 0xb49fb8, 0xdccfb6], kitchen: [0xe6dfca, 0xd2dcc6, 0xdcc48e], bath: [0xd6e4e4, 0xb4cfcd, 0xe2dcd0], dining: [0xb8886c, 0xc8b88e, 0x94a596], office: [0xd8d5cb, 0xc6cccd, 0xd2c6b0, 0xb9c4c2], meeting: [0xa9b8bd, 0xc7ae92, 0xcfcabc], lobby: [0xd0c5ae, 0xbfb9ac], shop: [0xe2dac6, 0xc9d3cc, 0xd6b99c], storage: [0xa6a399, 0x98998f], warehouse: [0x9d9b93, 0x8f948f] }; for (const t in T) { ROOMT[t] = [ROOMC.length, T[t].length]; for (const h of T[t]) { const c = new THREE.Color(h); ROOMC.push([c.r, c.g, c.b]); } } }
 let RM = new Uint8Array(256);
-export const ATE = { b: null, n: 0, k: new Int32Array(512) };   /* the rooms taken by the last eatBlock, ascending */
+export const ATE = { b: null, n: 0, k: new Int32Array(4096) };   /* the rooms taken by the last eatBlock, ascending */
 export class Building {
   constructor(o) {
     Object.assign(this, o); // id,x0,z0,baseY,nx,nz,ny,style,seed,facade,front,wallCol,roofCol,pitched,palette
@@ -503,7 +503,8 @@ export class Building {
       if (this.has(X + ox, Y, Z + oz)) return;   // not an outside face
       if (ty === T_DOOR) {   // street door: canopy and a step (an inside door laid bare by a cut is not one: its far side lies within the footprint)
         const f0 = this.foot && this.foot[0]; if (Y !== 0 || (f0 && X + ox >= f0[0] && X + ox < f0[2] && Z + oz >= f0[1] && Z + oz < f0[3])) return;
-        const u0 = a0 + 0.3, u1 = a1 - 0.3, y0 = hgt - 0.46, y1 = hgt - 0.34, D = 1.0;
+        doorway(this, { Pt, gq, cut, a0, a1, fl, hgt, ox, oz, ux, uz, tile: fac.plain, wall: wallC, trim, shell }); const home = this.style === 'house';
+        const u0 = a0 + (home ? 0.1 : 0.3), u1 = a1 - (home ? 0.1 : 0.3), y0 = hgt - 0.46, y1 = hgt - 0.34, D = 1.0; if (home) { gq(Pt(u0, fl + 0.2, 0), Pt(u1, fl + 0.2, 0), Pt(u1, fl + 0.2, 1.5), Pt(u0, fl + 0.2, 1.5), 0, 1, 0, TILE.EDGE, 0.5, 0.5, 0.5); gq(Pt(u0, fl - 0.1, 1.5), Pt(u1, fl - 0.1, 1.5), Pt(u1, fl + 0.2, 1.5), Pt(u0, fl + 0.2, 1.5), ox, 0, oz, TILE.EDGE, 0.82, 0.81, 0.78); for (const [u, q] of [[u0, -1], [u1, 1]]) gq(Pt(u, fl - 0.1, 0), Pt(u, fl - 0.1, 1.5), Pt(u, fl + 0.2, 1.5), Pt(u, fl + 0.2, 0), ux * q, 0, uz * q, TILE.EDGE, 0.66, 0.65, 0.62); return; }
         gq(Pt(u0, y1, 0), Pt(u1, y1, 0), Pt(u1, y1, D), Pt(u0, y1, D), 0, 1, 0, TILE.CONC, trim[0], trim[1], trim[2]); gq(Pt(u0, y0, 0), Pt(u1, y0, 0), Pt(u1, y0, D), Pt(u0, y0, D), 0, -1, 0, TILE.CONC, trim[0] * 0.6, trim[1] * 0.6, trim[2] * 0.6);
         gq(Pt(u0, y0, D), Pt(u1, y0, D), Pt(u1, y1, D), Pt(u0, y1, D), ox, 0, oz, TILE.CONC, trim[0], trim[1], trim[2]);
         gq(Pt(a0 + 0.1, fl + 0.16, 0), Pt(a1 - 0.1, fl + 0.16, 0), Pt(a1 - 0.1, fl + 0.16, 0.55), Pt(a0 + 0.1, fl + 0.16, 0.55), 0, 1, 0, TILE.CONC, 0.8, 0.8, 0.78); gq(Pt(a0 + 0.1, fl, 0.55), Pt(a1 - 0.1, fl, 0.55), Pt(a1 - 0.1, fl + 0.16, 0.55), Pt(a0 + 0.1, fl + 0.16, 0.55), ox, 0, oz, TILE.CONC, 0.66, 0.66, 0.64);

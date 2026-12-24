@@ -442,7 +442,7 @@ export class Destruction {
   // ------------------------------------------------------------------
   tear(m, px, py, pz, bs, col, b = null) {
     const env = this.game.fx.env; if (this.flying.length >= 14 || this.tearN >= 3) return false;
-    if (b && bs >= 6 && !this.mobile && ATE.b === b) { if (this.tearN) return false;   /* BITE: a piece of the real house, its own windows and floors */
+    if (b && bs >= 6 && !this.mobile && ATE.b === b) { if (this.tearN) { if (this.tearN < 3 && ATE.n >= 40 && this.game.fx.breakup) { const q = Math.hypot(b.cx - m.x, b.cz - m.z) || 1; if (this.game.fx.breakup.loose(b, this.game.city && this.game.city.mat, ATE.k, ATE.n, (b.cx - m.x) / q, (b.cz - m.z) / q)) this.tearN++; } return false; }   /* BITE: a piece of the real house, its own windows and floors */
       const p = this.game.fx.breakup && this.game.fx.breakup.bit(b, this.game.city && this.game.city.mat, ATE.k, ATE.n); if (p) { this.tearN++; const dx = p.cx - m.x, dz = p.cz - m.z, q = Math.hypot(dx, dz) || 1, a = Math.random() < 0.5 ? 1 : -1; this.flying.push({ id: -1, p, m, sx: p.cx, sy: p.cy, sz: p.cz, size: p.size, k1: clamp(0.8 * m.R / p.size, 0.2, 0.75), t: 0, dur: clamp(0.5 + 0.02 * m.R, 0.5, 1.3), ax: dz / q * a, az: -dx / q * a, w: 0.7 + Math.random() * 0.9 }); return true; }
       return false; }
     const id = env.allocBlock(); if (id < 0) return false; this.tearN++;

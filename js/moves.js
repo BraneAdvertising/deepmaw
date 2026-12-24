@@ -39,6 +39,12 @@ function target(m, V, dt) {
   V.whoT -= dt; if (V.whoT <= 0 || V.who && !V.who.alive) pick(m, V, face, 1.4 * rayLen(m)); const w = V.who; if (!w) { _T.x = o.x + Math.sin(face) * 40 * m.R; _T.y = o.y - 2 * m.R; _T.z = o.z + Math.cos(face) * 40 * m.R; return true; }
   const d = Math.hypot(w.chest.x - o.x, w.chest.z - o.z), e = (ERR[m.brain && m.brain.d && m.brain.d.name] ?? 0.05) * (0.55 + 0.75 * Math.exp(-0.9 * Math.max(0, m.breathT || 0))) * d, a = G.t * 1.7 + m.id * 2.1, head = Math.sin(G.t * 0.6 + m.id) > 0.5 && w.mouthPos ? 1 : 0; _T.x = lerp(w.chest.x, w.mouthPos.x, head) + Math.sin(a) * e; _T.y = lerp(w.chest.y, w.mouthPos.y, head) + Math.sin(a * 1.37 + 1) * 0.6 * e; _T.z = lerp(w.chest.z, w.mouthPos.z, head) + Math.cos(a * 0.9) * e; return true;
 }
+/** THICKNESS of the heat ray by the level of the ability: 1 thin, 2 clearly thicker, 3 thick. Core, sheath, flare at the mouth, light, hit width and burn marks all follow it; what it does a second does not */
+const THICK = [1, 1.6, 2.4];
+export const beamK = (m) => THICK[clamp((m.lvl.breath | 0) - 1, 0, 2)];
+/** drawn radius / width of what it hits (the old width at level 1) */
+export const beamR = (m) => 0.25 * m.R * beamK(m);
+export const beamW = (m) => 0.3 * m.R * beamK(m) + 0.8 * UNIT.u;
 /** reach of the heat ray (world) */
 export const rayLen = (m) => ((10 + 7 * m.R) * (1 + 0.18 * (Math.max(1, m.lvl.breath) - 1)) + 10) * 1.3;
 
@@ -63,7 +69,7 @@ export function ignite(m) {
   const V = state(m); if (V.lit) return true; const G = m.game, R = m.R, o = m.mouthPos, k = clamp(m.breathT / drawT(m), 0, 1);
   G.fx.glow(o.x, o.y, o.z, R * (0.25 + 0.75 * k * k), 0.07, m.pal.glowHex, 0.8 + 1.6 * k); if (Math.random() < 0.5) { const a = Math.random() * TAU, b = Math.random() * 2 - 1, q = 1.1 * R; G.fx.streak(o.x + Math.cos(a) * q, o.y + b * 0.7 * q, o.z + Math.sin(a) * q, -Math.cos(a) * q * 5, -b * 3.5 * q, -Math.sin(a) * q * 5, 0.07 * R, 0.2, m.pal.glowHex); }
   if (m.breathT < drawT(m) || V.w < 0.98) return false;
-  V.lit = true; V.kick = 1; V.len = 0.4 * R; V.tickT = 0; V.lim = 1e9; V.cT = -9; G.sndBeam(m, true); const d = dirOf(V); G.fx.flash(o.x + d.x * 0.2 * R, o.y + d.y * 0.2 * R, o.z + d.z * 0.2 * R, 0.9 * R, 0xffffff); if (!(m.swim && m.swim.on)) G.fx.dust(m.x - d.x * R, m.y + 0.1 * R, m.z - d.z * R, 0.7 * R, 4, 0xb8ae9c, 0.5); if (m.isPlayer) G.fx.addShake(0.35); return true;
+  V.lit = true; V.kick = 1; V.len = 0.4 * R; V.tickT = 0; V.lim = 1e9; V.cT = -9; G.sndBeam(m, true); const d = dirOf(V); G.fx.flash(o.x + d.x * 0.2 * R, o.y + d.y * 0.2 * R, o.z + d.z * 0.2 * R, (0.6 + 0.3 * beamK(m)) * R, 0xffffff); if (!(m.swim && m.swim.on)) G.fx.dust(m.x - d.x * R, m.y + 0.1 * R, m.z - d.z * R, 0.7 * R, 4, 0xb8ae9c, 0.5); if (m.isPlayer) G.fx.addShake(0.35); return true;
 }
 /** the beam is over (let go, out of heat, hit): the smoke that stays */
 export function quench(m) { const V = m.mv; if (!V) return; if (V.lit) V.smoke = 1.3 * sizeT(m); V.lit = false; m.beam = null; }
@@ -77,12 +83,12 @@ let _m = null, _V = null, _n = 0, _w = 0; const _ent = (e) => {
   const hx = e.x - o.x, hy = e.y + 0.5 * e.size - o.y, hz = e.z - o.z, t = clamp(hx * d.x + hy * d.y + hz * d.z, 0, len), px = o.x + d.x * t, py = o.y + d.y * t, pz = o.z + d.z * t; if (Math.hypot(e.x - px, e.z - pz) > _w + e.r * 0.5 || e.y > py + _w || e.y + e.size < py - _w) return; _n--; m.game.blast(e, m);
 };
 function beamTick(m, dt) {
-  const V = m.mv, G = m.game, R = m.R, L = Math.max(1, m.lvl.breath), o = m.mouthPos, d = dirOf(V), w = 0.3 * R + 0.8 * UNIT.u + 0.12 * R * (L - 1) / 3, max = rayLen(m), H = V.hit, sub = o.y < SEA - 0.05 * R;
+  const V = m.mv, G = m.game, R = m.R, L = Math.max(1, m.lvl.breath), o = m.mouthPos, d = dirOf(V), w = beamW(m), w0 = 0.3 * R + 0.8 * UNIT.u + 0.12 * R * (L - 1) / 3 /* the width it had before: the houses it eats a second are reckoned by it */, q3 = Math.max(1, Math.pow(w / w0, 3.5)) /* a bite grows in all three directions */, max = rayLen(m), H = V.hit, sub = o.y < SEA - 0.05 * R;
   V.tickT -= dt; const tick = V.tickT <= 0; if (tick) V.tickT = Math.max(V.tickT + 0.09, 0);
   castRay(G, m, o, d, 0.15 * R, max, H, tick ? Math.max(3 * UNIT.u, m.maxSize * 2.5) : 0, 0.3 * w); if (tick) { V.lim = H.kind === K.thing ? H.t : 1e9; } else if (V.lim < H.t) { H.t = V.lim; H.kind = K.thing; H.x = o.x + d.x * H.t; H.y = o.y + d.y * H.t; H.z = o.z + d.z * H.t; }
   const C = G.clash; if (C && C.t > 0 && (C.a === m || C.b === m)) { const t = (C.x - o.x) * d.x + (C.y - o.y) * d.y + (C.z - o.z) * d.z; if (t > 0 && t < H.t) { H.t = t; H.kind = K.none; H.x = C.x; H.y = C.y; H.z = C.z; H.who = null; V.clash = true; } } else V.clash = false;   /* two beams meet: both end in the knot of light */
-  V.len = Math.min(H.t, V.len + 75 * R * dt); const there = V.len >= H.t - 1e-3 && (H.kind !== K.none || V.clash), B = V.beam; B.ox = o.x; B.oy = o.y; B.oz = o.z; B.dx = d.x; B.dy = d.y; B.dz = d.z; B.len = V.len; B.w = w; B.kind = there ? H.kind : 0; B.x = H.x; B.y = H.y; B.z = H.z; m.beam = B;
-  const vw = R * (0.23 + 0.02 * L); if (G.fx.rays) G.fx.rays.draw(m, o, d, V.len, vw, m.pal.glowHex, clamp(0.25 + V.f, 0, 1), there);
+  V.len = Math.min(H.t, V.len + 75 * R * dt); const there = V.len >= H.t - 1e-3 && (H.kind !== K.none || V.clash), B = V.beam; B.ox = o.x; B.oy = o.y; B.oz = o.z; B.dx = d.x; B.dy = d.y; B.dz = d.z; B.len = V.len; B.w = w; B.k = beamK(m); B.kind = there ? H.kind : 0; B.x = H.x; B.y = H.y; B.z = H.z; m.beam = B;
+  const vw = beamR(m); if (G.fx.rays) G.fx.rays.draw(m, o, d, V.len, vw, m.pal.glowHex, clamp(0.25 + V.f, 0, 1), there, beamK(m));
   G.fx.glow(o.x + d.x * 0.12 * R, o.y + d.y * 0.12 * R, o.z + d.z * 0.12 * R, vw * 1.5, 0.06, m.pal.glowHex, 1.2); if (m.isPlayer) G.fx.addShake(0.08 + 0.05 * Math.min(1, R / 40));
   if (there) impact(m, V, H, d, vw, dt, sub);
   if (!tick) return; const T = 0.09;
@@ -90,8 +96,8 @@ function beamTick(m, dt) {
     const lost = q.hurt(m, (0.05 + 0.016 * L) * m.mass * T, 'breath', 0, 0); if (lost > 0) { q.hit = Math.max(q.hit, 0.5); burnBody(q, m, H, d, w, T, 0.75 + 0.25 * L); const rr = clamp(R / Math.max(0.01, q.R), 0.15, 3), pk = 1.75 * q.R * Math.pow(rr, 1.2) * T * (1 + 0.15 * (L - 1)); q.kx += d.x * pk; q.kz += d.z * pk; } } }   /* SIZE BALANCE: the beam shoves a smaller rival back along it and barely moves a bigger one */
   const lev = G.sealife && G.sealife.lev; if (lev && lev.list.length) { lev.beam(m, o, d, V.len + 0.5 * w, w, 0.11 + 0.03 * L); if (there && H.kind === K.giant) burnBody(H.who, m, H, d, w, T, 0.75 + 0.25 * L); }
   _m = m; _V = V; _n = 26; _w = w; G.ents.query(o.x + d.x * V.len * 0.5, o.z + d.z * V.len * 0.5, V.len * 0.5 + w + 8 * UNIT.u, _ent); _m = _V = null;
-  if (G.destroy && G.destroy.abil) { const ab = G.destroy.abil, wall = there && H.kind === K.building, mv = Math.hypot(H.x - V.cx, H.y - V.cy, H.z - V.cz), due = G.t - V.cT > (L >= 3 ? 0.08 : L === 2 ? 0.17 : 0.26);
-    if (wall && (due || mv > 0.7 * w)) { V.cT = G.t; V.cx = H.x; V.cy = H.y; V.cz = H.z; ab.breath(m, o, d, H.t + 0.35 * w, w, L, Math.max(0.1 * R, H.t - 0.6 * w)); }   /* it eats into the wall a bite at a time: a held beam digs, a swept one draws a cut */
+  if (G.destroy && G.destroy.abil) { const ab = G.destroy.abil, wall = there && H.kind === K.building, mv = Math.hypot(H.x - V.cx, H.y - V.cy, H.z - V.cz), due = G.t - V.cT > (L >= 3 ? 0.08 : L === 2 ? 0.17 : 0.26) * q3;
+    if (wall && (due || mv > Math.min(0.7 * w0 * q3, 1.6 * w) && G.t - V.cT > 0.085 * q3)) { V.cT = G.t; V.cx = H.x; V.cy = H.y; V.cz = H.z; ab.breath(m, o, d, H.t + 0.35 * w, w, L, Math.max(0.1 * R, H.t - 0.6 * w)); }   /* it eats into the wall a bite at a time: a held beam digs, a swept one draws a cut */
     if (!ab.space && (H.kind === K.ground || H.kind !== K.sea && !m.inWater) && ab.nearPlayer(m.x, m.z)) {   /* over water the end of the beam makes the steam, not its whole length */ const rb = Math.max(1.4 * UNIT.u, 0.85 * w); ab.groundBurn(m, o, d, V.len + 0.4 * rb, max, rb, Math.max(1.6 * UNIT.u, rb)); } }
 }
 /** what the end of the beam looks like where it stands */
