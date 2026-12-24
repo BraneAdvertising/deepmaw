@@ -5714,3 +5714,11 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Coming back within a minute:** its own monster at its place, its size, its powers, after a lost line and after the game was started anew (then by name, also in a running duel, which refused it before); a stranger is refused (net_test parties).
 - **Whole net_test on this state:** WHOLE2
 - **Not verified:** a real Mac with a real Windows PC; hostile packets against the real program (only the sessions in net_test); Tests of the lead with new packages.
+## 2026-12-24 Port, PLAY lane, part 8: the last hour (branch h33/play, on port/next 9e7f7521, then bddffe03)
+
+- **Goal (lead session):** chapters 1 to 4 after their change, chapters 5 to 13, the friend's evening, several matches in one program, the gamepad tour, can one lose Free Play now; ten worst points at 23:40.
+- **Result:** `docs/PLAYTEST_PORT.md`, "Round 3b"; pictures `docs/art/port/play/r3b_*.jpg`.
+- **Changed:** `godot/game/Play/PlayDriver.cs`: in a chapter for two it no longer waits for the lobby's page, which stays marked as visible behind the story's screen.
+- **Tests:** build of the game 0 errors, of test/play 0 errors. SIGN=1 LONGEST=1500 `PlayTest free 8`: seized 0, 0 won, 0 lost; `free-hard 8`: seized 7, lost 1. Other lanes' tests: not run.
+- **Not done:** chapters 5 to 8 and 10 to 13, chapter 4 beyond its first seconds, chapter 9 beyond 3:02, the friend's evening in one program, second to fourth match in one program, the gamepad tour. One drawn program at a time is all this machine holds; two together were killed for memory twice.
+- **Commits:** bb16edae and the one of this entry.
