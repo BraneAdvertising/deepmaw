@@ -1,12 +1,13 @@
-// Bakes the sounds of the Godot version: node tools/port/sound/bake.js [part,part]   parts: cues, voices, steps, beds, music   -> godot/assets/sound/<part>.pak + <part>.json
+// Bakes the sounds of the Godot version: node tools/port/sound/bake.js [part,part]   parts: cues, voices, steps, extra, beds, music   -> godot/assets/sound/<part>.pak + <part>.json
 //   cues     the web version's cues (js/audio.js, synthesised and recorded), each played alone, dry, next to the listener, at five sizes, several takes
 //   voices   roar, hurt and mutter of the four monsters, at five sizes, every take twice
 //   steps    the footfall at five sizes (FERROX its own), and what the ground adds: sand, grass, street, shallow water
+//   extra    what the web version has no cue for: a tree that is pushed over (and getup, a monster that rises)
 //   beds     loops: rubble, ray, town, sea, wind, rain, deep, space, crickets, gulls, crowd, sirens, engines; the end is blended into what lies before the start, so they go round without a gap
 //   music    the owner's tracks as loops without a seam, and for each three loops of drums and low tones on its beat and in its key: hunted, fight, boss
 // A .pak is the OGG files one after the other; the .json says where each lies: { name, at, len, m, loop, sec }: m = its loudest 400 ms (LUFS) when played at 0 dB, so the game can set every sound to the level it wants.
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process'); const ROOT = path.join(__dirname, '..', '..', '..'); delete process.env.H_ROOT;
-const lab = require(path.join(ROOT, 'tools/dev/sndlab.js')), OUT = path.join(ROOT, 'godot/assets/sound'), TMP = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'bake-')), parts = (process.argv[2] || 'cues,voices,steps,beds,music').split(',');
+const lab = require(path.join(ROOT, 'tools/dev/sndlab.js')), OUT = path.join(ROOT, 'godot/assets/sound'), TMP = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'bake-')), parts = (process.argv[2] || 'cues,voices,steps,extra,beds,music').split(',');
 const S = [[0.3, 0], [2, 0], [8, 0], [40, 0], [5, 3]];
 class Pack {
   constructor(name) { this.name = name; this.L = []; this.B = []; this.at = 0; }
@@ -53,6 +54,15 @@ const FREE = ['heli_loop', 'heli_flyby', 'jet_takeoff_pass', 'tank_shots_far', '
       if (g === 'street') { q({ d: 0.05 + 0.08 * B, type: 'bandpass', f0: lo(3200, 900) * r, f1: lo(1500, 420), q: 0.8, g: 1.6, att: 0.001 }); q({ d: d * 1.3, t: t + 0.012, buf: 'd', type: 'bandpass', f0: lo(3400, 1300), f1: lo(1500, 420), q: 0.8, g: 0.5 + 1.6 * B, att: 0.006 }); if (B > 0.4) q({ d: d * 1.8, t: t + d * 0.35, buf: 'd', type: 'bandpass', f0: 1500, f1: 420, q: 0.9, g: 1.2, att: 0.05 }); }   /* the slab cracks, crumbs jump and fall */
       if (g === 'shallow') { q({ d: 0.05 + 0.04 * B, type: 'highpass', f0: lo(2400, 900), q: 0.5, g: 0.6, att: 0.001 }); q({ d: d * 2, f0: lo(4200, 1500) * r, f1: lo(700, 170), q: 0.6, g: 1, att: 0.02 + 0.1 * B }); q({ d: d * 2.6, t: t + d * 0.6, buf: 'd', type: 'highpass', f0: lo(3800, 1800), q: 0.5, g: 1.3, att: d * 0.4 }); }   /* slap, sheet, drops falling back */
     }]] }); return fin(buf); }); }, { list, S }); r.forEach((x, j) => { const [, g, s, k] = list[j]; if (x) P.add(`${list[j][0]}.${g}.${s}:${k}`, x); else console.log('silent', list[j].join(' ')); }); P.save();
+  }
+  if (parts.includes('extra')) {
+    const P = new Pack('extra'), r = await run(() => jobs([0, 1, 2, 3], async (k) => { const { buf } = await LAB.render({ dur: 4.5, R: 6, smp: [], pre: dry, ev: [[0.02, (A, c) => { const m = A.sfxBus, t = c.currentTime + 0.01, r = () => Math.random(), q = (at, d, o) => A.nz(m, t + at, d, o), land = 0.95 + 0.07 * k;
+      let u = 0; for (let i = 0; u < land - 0.25; i++) { q(u, 0.03 + 0.03 * r(), { buf: 'w', type: 'bandpass', f0: (620 + 90 * k) * (1 - 0.35 * u) * (0.8 + 0.4 * r()), q: 7, g: 1.1 * (0.5 + 0.6 * u), att: 0.001 }); u += (0.12 - 0.07 * u) * (0.5 + r()); }   /* fibres give one by one, faster and faster */
+      for (const at of [0.02, 0.34 + 0.1 * r(), 0.7 + 0.1 * r()]) { q(at, 0.05, { type: 'highpass', f0: 1500, q: 0.7, g: 1.6, att: 0.0008 }); q(at, 0.13, { type: 'bandpass', f0: 480, f1: 210, q: 1.6, g: 2.2, att: 0.001 }); }   /* the trunk cracks */
+      q(0.35, land - 0.2, { buf: 'd', type: 'bandpass', f0: 1700, f1: 4200, q: 0.5, g: 0.9, att: land - 0.45 });   /* the crown through the air */
+      q(land, 0.4, { f0: 420, f1: 60, q: 0.7, g: 2.4, att: 0.004 }); q(land, 0.9, { buf: 'd', type: 'bandpass', f0: 3600, f1: 900, q: 0.5, g: 2.2, att: 0.012 }); for (let i = 0; i < 9; i++) q(land + 0.02 + 0.5 * r() * r(), 0.03 + 0.04 * r(), { type: 'bandpass', f0: 700 + 1400 * r(), q: 3, g: 1.3 * r(), att: 0.001 });   /* it lands: ground, leaves, branches */
+    }]] }); return fin(buf); })); r.forEach((x, k) => x ? P.add('treefall:' + k, x) : console.log('silent treefall', k));
+    const up = await run((S) => jobs([0, 1, 2, 3, 4].flatMap((s) => [[s, 0], [s, 1]]), async ([s]) => { const [R, tier] = S[s], { buf } = await LAB.render({ dur: 4, R, tier, smp: [], pre: dry, ev: [[0.02, (A) => A.play('getup', 0, 0, 1, R, { palKey: 'deepmaw', R, isPlayer: true, x: 0, z: 0, id: 0 })]] }); return fin(buf); }), S); up.forEach((x, j) => x ? P.add(`getup.${j >> 1}:${j & 1}`, x) : console.log('silent getup', j)); P.save();
   }
   if (parts.includes('beds')) {
     const P = new Pack('beds'); await free(FREE); const r = await run(async () => {

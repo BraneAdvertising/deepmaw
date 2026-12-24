@@ -16,7 +16,9 @@ public static class Hearing
         if (stage <= 0) return 0.75f * Num.Clamp01(MathF.Log(r / 0.1f) / MathF.Log(1200));
         return 0.75f + 0.25f * Num.Clamp01((stage - 1 + Num.Clamp01(MathF.Log(r / 1.4f) / MathF.Log(30 / 1.4f))) / 5);
     }
-    const float Sharp = 12, Fall = 1.64f, Air = 0.065f, End = 18;
+    /// <summary>The same for a radius in metres: beyond the city the ladder says in which measure it counts (core/Scale/Ladder.cs).</summary>
+    public static float Of(float r) { int i = Ladder.StageOf(r); return i == 0 ? Big(r) : Big(r / Ladder.Stages[i].Unit, i); }
+    const float Sharp = 12, Fall = 1.57f, Air = 0.065f, End = 18;
     /// <summary>arm: the yardstick in metres; carry: 1 for a footstep, 2 to 3 for what carries further, 4 and more for blasts and air raid sirens, which keep a longer law.</summary>
     public static Heard At(float distance, float arm, float carry = 1, float sourceR = 0, float heroR = 0)
     {

@@ -15,7 +15,7 @@ public partial class Main : Node3D
     public World World { get; private set; }
     public Monster Player { get; private set; }
     readonly Clock clock = new();
-    Controls controls; ChaseCamera camera; Stage stage; bool warm; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; FarLook look; UnderWater under; LipSpray spray; ReefView corals; Drift drift; Splashes splash;
+    Controls controls; ChaseCamera camera; Stage stage; bool warm; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; FarLook look; UnderWater under; LipSpray spray; ReefView corals; Drift drift; Splashes splash; Sounds.SoundView sound;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
 
     public static string Arg(string name, string fallback = null)
@@ -51,7 +51,7 @@ public partial class Main : Node3D
         if (World.Match != null) { AddChild(new CoreView(World)); pilot = new Core.Modes.Pilot(World.Match, ArgF("skill", 0.3f), Setup.Seed); }
         AddChild(camera = new ChaseCamera(Player));
         camera.Yaw = ArgF("yaw", camera.Yaw); camera.Pitch = ArgF("pitch", camera.Pitch); if (Arg("yaw") != null) Player.Yaw = Player.PrevYaw = camera.Yaw;
-        AddChild(controls = new Controls(camera));
+        AddChild(controls = new Controls(camera)); if (shot == null) AddChild(sound = new Sounds.SoundView(World, Player));
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
         if (shot == null) Warm(layer);
@@ -79,7 +79,7 @@ public partial class Main : Node3D
         int n = shot != null || strip != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); long t0 = Stopwatch.GetTimestamp();
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
-        stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); isles.Follow((float)delta); look.Follow(Player.R); camera.Apply(World.Events); World.Events.Clear();
+        stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); sound?.Apply(World.Events); isles.Follow((float)delta); look.Follow(Player.R); camera.Apply(World.Events); World.Events.Clear();
         foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, (float)delta); }
         hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); stage.Draw(clock.Blend, camera, Player, (float)delta); splash.Draw((float)delta); Waters((float)delta);
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";
