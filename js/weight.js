@@ -95,12 +95,14 @@ function step(w, S, c, M, st, dt) {
   w.ng = 0; w.t += dt; const met = clamp(R / UNIT.u, 0.7, 30); w.sf = Math.sqrt(1.4 / Math.max(1.4, met)); const sf = w.sf;
   // ---- how the body moved: a jump (teleport, new tier, long stall) starts the springs again
   const jump = w.first || dt > 0.3 || Math.abs(R / w.R - 1) > 0.15 || Math.hypot(gx - w.px, gz - w.pz) > (2 + 14 * dt) * R || Math.abs(gY - w.py) > (2 + 14 * dt) * R;
+  /* MOVEMENT: a kerb or a terrace is stepped onto: the game lifts the body in one or two frames, here it follows in the time of its weight (w.yo, radii) while the feet are already on it */
+  if (jump) w.yo = w.vyS = 0; else { if (real && !mon.air && !(st.air > 0.04) && !(S.sw > 0.1)) { const q = (gY - w.py) / R, v0 = w.vyS || 0; w.yo = clamp((w.yo || 0) - (q - v0 * dt), -0.4, 0.4); w.vyS = v0 + (q / dt - v0) * ease(5, dt); } else w.vyS = 0;   /* the steady climb of a hill is followed at once: only what comes suddenly is softened */ w.yo = (w.yo || 0) * Math.exp(-7 * Math.max(0.5, sf) * dt); } const yS = gY + w.yo * R;
   const cs = Math.cos(yaw), sn = Math.sin(yaw); let dvf = 0, dvl = 0, dvy = 0, dy = 0, dom = 0;
   if (jump) { w.first = false; w.vx = w.vy = w.vz = w.om0 = 0; w.fresh = 3; w.x.fill(0); w.v.fill(0); w.tyv.fill(0); w.tpv.fill(0); w.snap = true; for (const f of w.f) { f.x.set(0, 0, 0); f.v.set(0, 0, 0); f.l.set(0, 0, 0); } for (const l of w.L) { l.set = false; l.dx = l.dz = l.dyaw = 0; l.wy = gY; } w.hd = w.pit = w.lo = w.fo = 0; }
-  else { const k = 1 / (dt * R), vx = (gx - w.px) * k, vy = (gY - w.py) * k, vz = (gz - w.pz) * k; dy = wrap(yaw - w.yaw); const om = clamp(dy / dt, -9, 9);
+  else { const k = 1 / (dt * R), vx = (gx - w.px) * k, vy = (yS - (w.pys === undefined ? yS : w.pys)) * k, vz = (gz - w.pz) * k; dy = wrap(yaw - w.yaw); const om = clamp(dy / dt, -9, 9);
     if (w.fresh > 0) w.fresh--; else { const ax = vx - w.vx, az = vz - w.vz; dvl = clamp(ax * cs - az * sn, -4, 4); dvf = clamp(ax * sn + az * cs, -4, 4); dvy = clamp(vy - w.vy, -6, 6); dom = om - w.om0; }   /* the first frames after a jump only learn the speed */ w.vx = vx; w.vy = vy; w.vz = vz; w.om0 = om; }
   if (SW) { dvf = dvl = 0; dom *= 0.3; w.fresh = 2; }   /* SWEEP: the point of the game circles the hips: no blow to the body */
-  w.px = gx; w.py = gY; w.pz = gz; w.R = R; w.yaw = yaw; const vf = w.vx * sn + w.vz * cs, land = (1 - swim) * (1 - e), D = c.wtU;
+  w.px = gx; w.py = gY; w.pys = yS; w.pz = gz; w.R = R; w.yaw = yaw; const vf = w.vx * sn + w.vz * cs, land = (1 - swim) * (1 - e), D = c.wtU;
   // ---- moments: a landing, a knock, a bite, a roar
   const pr = w.pr, hit = clamp(st.hit || 0, 0, 1), eat = st.eat || 0, thr = eg ? eg.thr || 0 : 0, up = (a, b, th) => a - b > th, r1 = Math.sin(w.t * 91.7) >= 0 ? 1 : -1, x = w.x, v = w.v; let kick = 0;
   if (up(hit, pr.hit, 0.12)) { const k = hit - pr.hit; kick = k; v[SQ] -= 1.1 * k * sf; v[PI] -= 2.1 * k * sf; v[RO] += 1.3 * k * r1 * sf; v[NP] -= 3.0 * k * sf; v[NY] += 3.2 * k * r1 * sf; v[NR] += 2.6 * k * r1 * sf; for (let i = 0; i < w.tn; i++) { const u = (i + 1) / w.tn; w.tyv[i] += r1 * k * 4 * u * sf; w.tpv[i] += k * 1.5 * u * sf; } w.ev = 1; }
@@ -129,7 +131,7 @@ function step(w, S, c, M, st, dt) {
   fk(w); for (const l of w.L) { l.T.copy(w.N[l.e].P); l.F.copy(w.N[l.e].Q); }   /* where the pose wants feet and paws, before the body sinks and leans over them */
   const sc = c.scene.scale.x || 1, oz = c.scene.position.z, oy = c.scene.position.y, air = S.air || 0, duty = S.duty || 0.6 - 0.1 * heavy, run = S.run || 0, SP = STEP[c.sp], whirl = mon && mon.whirlT > 0;
   const feet = real && S.lod < 2 && !(mon.intro > 0 && mon.y < SEA - 0.1 * R) ? (1 - swim) * (1 - sm(0, 0.3, e)) * (1 - sm(0.02, 0.25, air)) * (whirl && !SW && !(real && mon.sw) ? 0 : 1) : 0; w.k += (feet - w.k) * ease(feet > w.k ? 7 : 16, dt); if (w.k < 0.001) w.k = 0;
-  const alv = S.al ? S.al.stand : 0, alh = S.al ? S.al.hand : 0; let lo = 9, avB = 0, avF = 0; const moving = amp > 0.04 || (S.vt || 0) > 0.05;
+  const alv = S.al ? S.al.stand : 0, alh = S.al ? S.al.hand : 0; let lo = 9, avB = 0, avF = 0, rwB = 0, rwF = 0; const rb0 = w.rwB, rf0 = w.rwF; const moving = amp > 0.04 || (S.vt || 0) > 0.05;
   /* MOVEMENT: a turn. The foot in the air is set down ahead of it by half of what the body will turn while that foot stands */
   w.omS = (w.omS || 0) + (w.om0 - (w.omS || 0)) * ease(8, dt); if (jump) w.omS = 0; const tA = SW ? 0 : clamp(w.omS * 0.5 * duty * TAU / Math.max(1.4, S.cad || 1.4), -0.42, 0.42), cA = Math.cos(tA), sA = Math.sin(tA), trn = Math.min(1, Math.abs(w.omS));
   if (w.k > 0) {
@@ -149,17 +151,18 @@ function step(w, S, c, M, st, dt) {
         const wx = fx + R * l.dx, wz = fz + R * l.dz, gh = gy(w, mon, wx, wz); l.wy += (gh - l.wy) * ease(13, dt); if ((w.rr = (w.rr | 0) + 1) % 2 === 0) slope(w, mon, l, wx, wz, R);
       }
       if (SP) { const k = Math.max(Math.min(1, 1.8 * amp), Math.min(1, 1.2 * trn)) * (l.fore ? 0.9 : 1); if (stance) { l.clr = 0; const v = u / duty; l.roll = k * (SP.off * sm(0.62, 1, v) - SP.toe * (1 - sm(0, 0.16, v))); } else { const q = (u - duty) / (1 - duty); l.clr = k * SP.h * Math.sin(Math.PI * Math.pow(q, 0.8)); l.roll = k * (SP.off * (1 - sm(0, 0.45, q)) - SP.toe * sm(0.55, 0.9, q)); } if (!l.toe || SW) l.roll = 0; }
-      const hh = (l.wy - gY) / R, ok = Math.abs(hh) < 1 && Math.abs(hh - (l.fore ? w.fo : w.lo)) < 0.6 && !handOff && !(stance && T.y > l.y0 + (l.fore ? 0.35 : 0.3)) ? 1 : 0; l.k += (ok - l.k) * ease(ok > l.k ? 8 : 14, dt); l.plant += ((stance ? 1 : 0) - l.plant) * ease(stance ? 22 : 16, dt); l.h = clamp(hh, -0.9, 0.9);
+      const hh = (l.wy - gY) / R, rw = l.fore ? rf0 : rb0, ok = Math.abs(hh) < 1.3 && (rw === undefined || Math.abs(hh - rw) < 0.6) && !handOff && !(stance && T.y > l.y0 + (l.fore ? 0.35 : 0.3)) ? 1 : 0; l.k += (ok - l.k) * ease(ok > l.k ? 8 : 14, dt); l.plant += ((stance ? 1 : 0) - l.plant) * ease(stance ? 22 : 16, dt); l.h = clamp(hh, -1.2, 1.2); if (l.fore) rwF += 0.5 * hh; else rwB += 0.5 * hh;   /* the ground under each pair of feet, as it is: a long body on a hill has its hind feet far below the point of the game */
       l.tx += (l.nx - l.tx) * ease(12, dt); l.tz += (l.nz - l.tz) * ease(12, dt);
       const q = l.h * l.k; if (l.fore) avF += 0.5 * q; else { lo = Math.min(lo, q); avB += 0.5 * q; }
     }
-  } else for (const l of w.L) { l.set = false; l.k = 0; l.h = 0; }
+    w.rwB = rwB; w.rwF = rwF;
+  } else for (const l of w.L) { w.rwB = w.rwF = undefined; l.set = false; l.k = 0; l.h = 0; }
   // the hips go down to the lower foot; a quadruped lies along the slope
   /* the model stands back from the monster's point (Slot.shift: its jaws are over that point), so on a slope its feet are on higher or lower ground than the point: the whole body goes there, and pitches along the slope */
-  if (lo > 8) lo = 0; w.lo = avB; w.fo = avF; const sl = S.shift > 0.3 ? clamp(-avB / S.shift, -0.6, 0.6) : 0, tHd = clamp(Math.max(lo, avB - 0.2), -0.7, 0.7), tPit = w.quad ? clamp(Math.atan2(avF - avB, w.span), -0.45, 0.45) * 0.92 : 0.55 * Math.atan(sl); const kb = ease(7 * Math.max(0.45, sf), dt); w.hd += (tHd * w.k - w.hd) * kb; w.pit += (tPit * w.k - w.pit) * kb;
+  if (lo > 8) lo = 0; w.lo = avB; w.fo = avF; const sl = S.shift > 0.3 ? clamp(-avB / S.shift, -0.6, 0.6) : 0, tHd = clamp(Math.max(lo, avB - 0.2), -1.1, 0.8), tPit = w.quad ? clamp(Math.atan2(avF - avB, w.span), -0.45, 0.45) * 0.92 : 0.55 * Math.atan(sl); const kb = ease(7 * Math.max(0.45, sf), dt); w.hd += (tHd * w.k - w.hd) * kb; w.pit += (tPit * w.k - w.pit) * kb;
   // ---- write the body
   const q0 = calm * land, sq = soft(x[SQ], 0.32) * (0.35 + 0.65 * calm) * land, s1 = Math.sin(S.ph), hips = B.hips; const ws = 0.05 * amp * (0.35 + 0.65 * heavy) * w.k * (w.quad ? 0.6 : 1), sh = s1 * ws, hlim = 0.05 + 0.16 * w.ev;
-  hips.position.y += w.hd - w.rd + Math.max(sq, -0.42 * c.hipY); hips.position.x += sh; hips.position.z = hz0 + (S.mvz || 0) - 0.35 * Math.max(0, -sq);   /* the pose sets x and y every frame, never z */
+  hips.position.y += w.hd + w.yo * w.k - w.rd + Math.max(sq, -0.42 * c.hipY); hips.position.x += sh; hips.position.z = hz0 + (S.mvz || 0) - 0.35 * Math.max(0, -sq);   /* the pose sets x and y every frame, never z */
   const tp = soft(x[PI], 0.16) * land * (0.4 + 0.6 * calm), tr = soft(x[RO], 0.16) * land, bend = Math.max(0, -sq);
   // breathing: slow at rest, quick and deep when it is hurt or has run
   w.sl += ((amp > 0.5 ? 1 : 0) - w.sl) * ease(amp > 0.5 ? 0.25 : 0.12, dt); w.br += dt * (1.5 + 2.6 * hurt + 1.5 * w.sl) * (0.45 + 0.55 * sf) * (1 - 0.6 * (st.breath || 0)); if (w.br > TAU) w.br -= TAU; const al = S.al && S.al.ba > 0 ? S.al : null, bs = al ? al.bv : Math.sin(w.br), ba = (al ? 1.5 * al.ba : 0.35 + 0.9 * hurt + 0.4 * w.sl) * (w.metal ? 0 : 1) * (1 - 0.6 * swim);   /* ALIVE: js/alive.js keeps the breath */
@@ -187,7 +190,7 @@ function step(w, S, c, M, st, dt) {
       const dy1 = w.ty[i] - ay - w.ry[i], dp1 = w.tp[i] - ap - w.rp[i]; ay = w.ty[i]; ap = w.tp[i]; let p = w.rp[i] + soft(dp1, 0.2) * tw;
       if (fl) { run += w.seg[i]; const a = run / w.tl0, gh = a < 0.55 ? w.th0 * a / 0.55 : w.th0 + (w.th1 - w.th0) * (a - 0.55) / 0.45, rest = c.form.bones[tl[Math.min(Tn - 1, i + 1)].name].position[1], need = (gh + Math.min(rest, 0.13) * 0.85) * w.k - 9 * (1 - w.k), t1 = cp + p, y1 = yT + w.sdy[i] * Math.cos(t1) + w.seg[i] * Math.sin(t1);
         if (y1 < need) p += clamp((need - y1) / w.seg[i], 0, 0.35); const t2 = cp + p; yT += w.sdy[i] * Math.cos(t2) + w.seg[i] * Math.sin(t2); cp = t2; }
-      tl[i].rotation.set(p, w.ry[i] + soft(dy1, 0.3) * tw, tl[i].rotation.z); }
+      tl[i].rotation.set(p, w.ry[i] + soft(dy1, 0.3) * tw + (i ? 0 : S.tailY || 0), tl[i].rotation.z); }
   }
   // ---- danglers: the lure, the ears, fans and quills; FERROX's plates, rams and cables
   { const lx = soft(x[LX], 0.42), lz = soft(x[LZ], 0.42), L = w.lure; if (L.length) { L[0].rotation.x += 0.35 * lx * (1 - w.busy * 0.5); L[0].rotation.z += 0.35 * lz; if (L[1]) { L[1].rotation.x += 0.55 * lx; L[1].rotation.z = 0.5 * lz; } if (L[2]) L[2].rotation.set(0.7 * lx, 0, 0.6 * lz); }
