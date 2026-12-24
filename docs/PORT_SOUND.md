@@ -28,6 +28,7 @@ Written by `tools/snd_src/proof.py`.
 <!-- clips -->
 | Our file(s) in tools/snd_src/free | Title | Author | Source page | Licence in the authors' own list |
 |---|---|---|---|---|
+| harbour_dock | boat_on_the_dock.wav | suonidigenova | https://freesound.org/s/55041/ | CC0 1.0 |
 | gun_howitzer | howitzer_gun_shots_2.flac | qubodup | https://freesound.org/s/67517/ | CC0 1.0 |
 | gun_tank_dry | m1a1_abrams_canon_shot_3.flac | qubodup | https://freesound.org/s/67522/ | CC0 1.0 |
 | beast_lion_fight_1, beast_lion_fight_3, beast_lion_fight_4, beast_lion_low | Lions two.mp3 | Bidone | https://freesound.org/s/69571/ | CC0 1.0 |
@@ -42,10 +43,12 @@ Written by `tools/snd_src/proof.py`.
 | blast_line_charge | Explosion of mine-clearing line charge (MCLC) | qubodup | https://freesound.org/s/162261/ | CC0 1.0 |
 | step_concrete | concrete footstep 1 | Yoyodaman234 | https://freesound.org/s/166509/ | CC0 1.0 |
 | step_wet_stone | Running | WarcakeStudios | https://freesound.org/s/173596/ | CC0 1.0 |
+| harbour_rigging | shipyard1 | timsc | https://freesound.org/s/179900/ | CC0 1.0 |
 | tank_shots_far | Distant Tank Shots.flac | qubodup | https://freesound.org/s/184275/ | CC0 1.0 |
 | heli_loop | OH-58 Helicopter Loop.flac | qubodup | https://freesound.org/s/184412/ | CC0 1.0 |
 | dragon_tube_1, dragon_tube_2, dragon_tube_3, dragon_tube_soft | dragonroar.wav | juryduty | https://freesound.org/s/185069/ | CC0 1.0 |
 | step_puddle | Wet Footsteps 1 Rear.wav | Starvolt | https://freesound.org/s/189229/ | CC0 1.0 |
+| dog_street | barking across street.wav | Yuval | https://freesound.org/s/196127/ | CC0 1.0 |
 | horn_ship_long_1, horn_ship_long_2 | P&O Arcadia Ships Horn - Evening Departure from Cozumel. Mexico.wav | T David Pattison | https://freesound.org/s/208891/ | CC0 1.0 |
 | scream_w_5, scream_w_6 | Scream, female x2 | peridactyloptrix | https://freesound.org/s/208893/ | CC0 1.0 |
 | amb_city_night_wide | 120307_ManhattanWide01.wav | blaukreuz | https://freesound.org/s/212146/ | CC0 1.0 |
@@ -53,6 +56,7 @@ Written by `tools/snd_src/proof.py`.
 | beast_lion_lament_1, beast_lion_lament_2, beast_lion_lament_3, beast_lion_lament_4 | Lion lament | roman_cgr | https://freesound.org/s/223978/ | CC0 1.0 |
 | scream_w_4 | pandoramachineannalisaloefflerscreams_03.flac | pushkin | https://freesound.org/s/241591/ | CC0 1.0 |
 | scream_w_7 | pandoramachineannalisaloefflerscreams_02.flac | pushkin | https://freesound.org/s/241592/ | CC0 1.0 |
+| farm_yard | General Farm Ambience 02 (Ceredigion).aif | TicAshfield | https://freesound.org/s/245666/ | CC0 1.0 |
 | bone_crunch_wet | Crunching Bones.wav | spookymodem | https://freesound.org/s/249811/ | CC0 1.0 |
 | beast_slow_growl | Slowmo Voice Growl.wav | Stereo Surgeon | https://freesound.org/s/261336/ | CC0 1.0 |
 | siren_warning | Warning Siren / War Siren  - Trondheim Norway.mp3 | Ubehag | https://freesound.org/s/262278/ | CC0 1.0 |
@@ -70,11 +74,15 @@ Written by `tools/snd_src/proof.py`.
 | crowd_talk_street | Generic Crowd Noise | SoundsAreGr8 | https://freesound.org/s/340928/ | CC0 1.0 |
 | dog_snarl_1, dog_snarl_2 | Dog snarl.mp3 | strongbot | https://freesound.org/s/341090/ | CC0 1.0 |
 | dog_burmese_1, dog_burmese_2, dog_burmese_3, dog_burmese_4 | Growling Beast | pnthr | https://freesound.org/s/341178/ | CC0 1.0 |
+| birds_garden | BirdCallBackyard2016Long.wav | akooiman | https://freesound.org/s/344678/ | CC0 1.0 |
 | step_gravel_2 | Footsteps_6_Dirt_shoe.wav | monte32 | https://freesound.org/s/353799/ | CC0 1.0 |
 | crowd_far_hall | Large_crowd_far_away_stereo.wav | eguobyte | https://freesound.org/s/360702/ | CC0 1.0 |
+| birds_sparrows | Birds chirping | cafity | https://freesound.org/s/369546/ | CC0 1.0 |
 | bite_carrot | Carrot Crunching.wav | Leafs67 | https://freesound.org/s/379343/ | CC0 1.0 |
 | amb_rain_heavy | Heavy rain.wav | BonnyOrbit | https://freesound.org/s/380153/ | CC0 1.0 |
 | scream_w_2, scream_w_3 | Woman scream.wav | Vidrik | https://freesound.org/s/384213/ | CC0 1.0 |
+| chain_drop | Steel - Chain drop | ldezem | https://freesound.org/s/386213/ | CC0 1.0 |
+| steel_drop | Steel - Combination drop short | ldezem | https://freesound.org/s/386218/ | CC0 1.0 |
 | fire_roar | Fire -massive no cracking.wav | Aegersum | https://freesound.org/s/387924/ | CC0 1.0 |
 | machine_stomp | bmb0.wav | suzenako | https://freesound.org/s/388553/ | CC0 1.0 |
 | glass_window_break | Breaking Glass Window.wav | krnash | https://freesound.org/s/389793/ | CC0 1.0 |
@@ -84,8 +92,10 @@ Written by `tools/snd_src/proof.py`.
 | water_sloshes | splashes on pool | ssierra1202 | https://freesound.org/s/391969/ | CC0 1.0 |
 | car_alarm | sirena.mp3 | sebbas414 | https://freesound.org/s/392881/ | CC0 1.0 |
 | dog_small_growl | 20170520 Kijjaz - Chihuahua Dog Growling.wav | kijjaz | https://freesound.org/s/393573/ | CC0 1.0 |
+| church_bell | mourezebellsHPF1.wav | AGC66 | https://freesound.org/s/394657/ | CC0 1.0 |
 | amb_crickets | cricketsDSC741.wav | AGC66 | https://freesound.org/s/395207/ | CC0 1.0 |
 | dog_rage_1, dog_rage_2 | Very angry dog | locontrario23 | https://freesound.org/s/395921/ | CC0 1.0 |
+| arc_sparks | Welding_Electric Sparks.wav | weaveofkev | https://freesound.org/s/396240/ | CC0 1.0 |
 | rat_scream_2 | Chuột02.wav | SieuAmThanh | https://freesound.org/s/397488/ | CC0 1.0 |
 | rat_scream_1 | Chuột07.wav | SieuAmThanh | https://freesound.org/s/397651/ | CC0 1.0 |
 | step_gravel_1 | footsteps - gravel 01.wav | Anthousai | https://freesound.org/s/398778/ | CC0 1.0 |
@@ -96,6 +106,8 @@ Written by `tools/snd_src/proof.py`.
 | amb_wind_howl | Winter Winds | UrsaDaBear | https://freesound.org/s/400992/ | CC0 1.0 |
 | step_wet_road | walking on wet road.wav | Ethanred1 | https://freesound.org/s/404472/ | CC0 1.0 |
 | beast_bear_roar | Roar.wav | waxsocks | https://freesound.org/s/410343/ | CC0 1.0 |
+| farm_sheep | Sheep Baa | emilyws | https://freesound.org/s/414541/ | CC0 1.0 |
+| pigeons_wings | antwerpen duiven vleugels.wav | NickPeeters | https://freesound.org/s/415019/ | CC0 1.0 |
 | gulps_wet | clean wet gulps.wav | Wizage | https://freesound.org/s/418853/ | CC0 1.0 |
 | heli_flyby | HeloFlyby.aif | CussinSailor | https://freesound.org/s/420442/ | CC0 1.0 |
 | horn_ship_close | ship horn very close | tierrafilm@gmail.com | https://freesound.org/s/420716/ | CC0 1.0 |
