@@ -125,6 +125,19 @@ def tube(name, path, rad, color, sides=10, flat=1.):
     P = path[:, None] + (r[:, None] * np.cos(a)[None, :, None] + u[:, None] * (np.sin(a)[None] * flat[:, None])[..., None]) * rad[:, None, None]; C = np.asarray(color, np.float32); C = np.repeat(C[:, None], sides, 1) if C.ndim == 2 else C; return grid(name, P, C, close=True)
 
 
+def close_up(o):
+    """Fills the open ends of a tube or grid and turns all its faces outwards."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(o.data); e = [q for q in bm.edges if q.is_boundary]; bmesh.ops.holes_fill(bm, edges=e, sides=0) if e else None; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); return o
+
+
+def fewer(o, keep, small=60, seed=3):
+    """Leaves only a part `keep` of the small loose sheets (tentacles, frills); big pieces stay."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    me = o.data; n = len(me.vertices); e = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); k, lab = connected_components(coo_matrix((np.ones(len(e), np.int8), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False); c = np.bincount(lab, minlength=k); bad = (c < small) & (np.random.default_rng(seed).random(k) > keep); delete(o, bad[lab]); return o
+
+
 def dup(o, name):
     p = o.copy(); p.data = o.data.copy(); p.name = name; p.data.name = name; bpy.context.scene.collection.objects.link(p); return p
 

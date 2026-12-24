@@ -14,8 +14,9 @@ def build(name):
     r = dict(R[name]); t0 = time.time(); S.reset(TH); L = r['L']
     if r.get('make'):
         objs, arm, size = r['make'](S, name, L); return finish(name, objs, arm, size, t0)
-    src = r.get('src', name); hi = S.load(os.path.join(CACHE, src + '.glb'), r.get('skip', ()), r.get('frame'))
-    S.clean(hi, r.get('parts', .01), r.get('weld', 2e-5)); S.cut(hi, r.get('fine', 260000)); S.place(hi, r.get('nose', '-X'), r.get('up', '+Z'), L, r.get('rot', (0, 0, 0)), r.get('straight', 0), r.get('span'), r.get('straight_z', 0))
+    if r.get('mold'): hi = r['mold'](S, L)
+    else: src = r.get('src', name); hi = S.load(os.path.join(CACHE, src + '.glb'), r.get('skip', ()), r.get('frame'))
+    if not r.get('mold'): S.clean(hi, r.get('parts', .01), r.get('weld', 2e-5)); S.cut(hi, r.get('fine', 260000)); S.place(hi, r.get('nose', '-X'), r.get('up', '+Z'), L, r.get('rot', (0, 0, 0)), r.get('straight', 0), r.get('span'), r.get('straight_z', 0))
     if r.get('sub'): S.subdivide(hi, r['sub'])
     if r.get('drop'): S.delete(hi, r['drop'](S.co(hi.data) / L))
     if r.get('shape'): S.put(hi.data, r['shape'](S.co(hi.data), L))
@@ -26,7 +27,7 @@ def build(name):
     S.smooth(hi); S.say('loaded', S.tris(hi), 'triangles', round(time.time() - t0), 's'); lod = r.get('lod', (9000, 2600, 500)); size = r.get('tex', 1024); ext = L * r.get('ext', .006)
     if r.get('keep'):
         S.keep_skins(hi, name, r.get('look', []), L, size, *r['keep'], rough=r.get('rough', .12), glow=r.get('glow')); objs = [S.cut(S.dup(hi, name + '_LOD0'), lod[0])]
-        for i, k in enumerate(lod[1:]): objs.append(S.cut(S.dup(objs[-1], '%s_LOD%d' % (name, i + 1)), k))
+        for i, k in enumerate(lod[1:]): objs.append(S.cut(S.fewer(S.dup(objs[0], '%s_LOD%d' % (name, i + 1)), r.get('few', (1, 1))[i]), k))
         import bpy; bpy.data.objects.remove(hi); return finish(name, objs, r['rig'](S, objs, L), size, t0)
     lo = S.dup(hi, name + '_LOD0')
     if r.get('remesh'): S.remesh(lo, L * r['remesh'])

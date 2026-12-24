@@ -12,12 +12,14 @@ public partial class SeaLifeView : Node3D
     readonly World w; readonly Splashes splash; readonly MultiMeshInstance3D[] node = new MultiMeshInstance3D[SeaLife.Kinds]; readonly float[][] data = new float[SeaLife.Kinds][]; readonly int[] n = new int[SeaLife.Kinds], tris = new int[SeaLife.Kinds]; readonly Vector3[] spot = new Vector3[PerShoal]; readonly bool[] blown;
     /// <summary>Stops here for a picture; NaN: the clock of the match.</summary>
     public float Time = float.NaN; public int Triangles { get; private set; }
+    /// <summary>The real models (game/SeaLife); --oldlife=1: the bodies made here from code.</summary>
+    SeaModels.SeaCast cast;
     public SeaLifeView() { }
     public SeaLifeView(World world, Splashes blows = null) { w = world; splash = blows; blown = new bool[w.Life?.All.Count ?? 0]; }
     public override void _Ready()
     {
         if (w?.Life == null) return; var r = new Rng(91); for (int i = 0; i < PerShoal; i++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(r.Range(0.04f, 1)); spot[i] = new Vector3(a, d, r.Range(-0.55f, 0.55f) * MathF.Sqrt(1 - 0.8f * d * d)); }
-        var shader = GD.Load<Shader>("res://shaders/sea/life.gdshader"); for (int k = 0; k < SeaLife.Kinds; k++)
+        if (Main.Arg("oldlife") == null) { AddChild(cast = new SeaModels.SeaCast()); return; } var shader = GD.Load<Shader>("res://shaders/sea/life.gdshader"); for (int k = 0; k < SeaLife.Kinds; k++)
         {
             var m = new ShaderMaterial { Shader = shader }; m.SetShaderParameter("kind", k); var mesh = SeaLifeMesh.Of((SeaLife.Kind)k); tris[k] = mesh.SurfaceGetArrayIndexLen(0) / 3; data[k] = new float[Cap[k] * 16];
             AddChild(node[k] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = Cap[k], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-4000, -400, -4000, 8000, 600, 8000) });
@@ -28,7 +30,7 @@ public partial class SeaLifeView : Node3D
     /// <summary>Once a frame, after the camera. level: height of the water at the lens.</summary>
     int warm; public void Follow(Camera3D cam, float level, float blend = 1)
     {
-        if (w?.Life == null || warm++ < 2) return; float time = float.IsNaN(Time) ? w.Time : Time; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; bool under = eye.Y < level; float height = MathF.Max(0, eye.Y), open = MathF.Atan(MathF.Tan(cam.Fov * MathF.PI / 360) * 2.05f) + 0.12f; Array.Clear(n);
+        if (w?.Life == null || warm++ < 2) return; float time = float.IsNaN(Time) ? w.Time : Time; var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; bool under = eye.Y < level; float height = MathF.Max(0, eye.Y), open = MathF.Atan(MathF.Tan(cam.Fov * MathF.PI / 360) * 2.05f) + 0.12f; Array.Clear(n); cast?.Begin(eye);
         var all = w.Life.All; for (int i = 0; i < all.Count; i++)
         {
             var a = all[i]; int k = (int)a.Kind; if (!w.Food.Alive[a.Food] || n[k] >= Cap[k]) continue; float len = a.Size * SeaLife.Of[k].Long, reach = under ? 95 : 60 * len + 30; if (k == 0) reach = under ? 80 : 90;
@@ -37,23 +39,26 @@ public partial class SeaLifeView : Node3D
             if (k == 4) Blow(i, c, p.Yaw, len, time); float d = c.DistanceTo(eye), wide = k == 0 ? 2.4f * a.Size : 0.8f * len; if (d - wide > reach || !under && MathF.Max(0, -c.Y - 0.15f * len) * d / MathF.Max(0.5f, height) > 26) continue;
             if (d > 1.2f * wide && MathF.Acos(Math.Clamp((c - eye).Dot(to) / d, -1, 1)) > open + MathF.Asin(MathF.Min(1, wide / d))) continue;
             float beat = time * Beat(k) + a.Phase * 5; if (k == 0) { Shoal(i, a, c, p.Yaw, p.Haste, time); continue; }
+            if (cast != null) n[k]++;
+            if (cast != null) cast.Put(i, SeaModels.SeaCast.Of(a.Kind, i), c, p.Yaw, k == 5 ? p.Pitch + (p.Haste > 0.3f ? MathF.PI * Num.Smooth(0.3f, 0.8f, p.Haste) : 0) : p.Pitch, len, p.Haste, k == 3 ? 1.4f * p.Haste - 0.5f : 0); else
             Put(k, c, p.Yaw, k == 5 ? p.Pitch + (p.Haste > 0.3f ? MathF.PI * Num.Smooth(0.3f, 0.8f, p.Haste) : 0) /* it turns its arms to the prey */ : p.Pitch, len, i * 0.618f % 1, p.Haste, beat);
         }
         if (w.Match?.Hunters is { } pack) foreach (var h in pack.All)
             {   // those that go for a swimmer in a match
                 if (!h.Live) continue; int k = h.Kind switch { Core.Combat.Beast.OldBull => 4, Core.Combat.Beast.ColossalSquid => 5, _ => 3 }; var c = new Vector3(Num.Lerp(h.PrevX, h.X, blend), Num.Lerp(h.PrevY, h.Y, blend), Num.Lerp(h.PrevZ, h.Z, blend)); c.Y += w.Sea.Height(c.X, c.Z, time) * MathF.Exp(0.18f * MathF.Min(0, c.Y));
-                if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
+                if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; if (cast != null) { cast.Put(100000 + Array.IndexOf(pack.All, h), SeaModels.SeaCast.Of(h.Kind), c, h.Yaw, 0, h.Length, MathF.Min(1, 0.3f + 0.7f * h.Jaws), h.Jaws); continue; } if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
             }
+        if (cast != null) { cast.End(); Triangles = cast.Triangles; return; }
         Triangles = 0; for (int k = 0; k < SeaLife.Kinds; k++) { node[k].Visible = n[k] > 0; node[k].Multimesh.VisibleInstanceCount = n[k]; Triangles += n[k] * tris[k]; if (n[k] > 0) RenderingServer.MultimeshSetBuffer(node[k].Multimesh.GetRid(), data[k]); }
     }
     /// <summary>They mill round their middle and go the way of the shoal; frightened they press into a ball.</summary>
     void Shoal(int i, in SeaLife.Animal a, Vector3 c, float yaw, float haste, float time)
     {
-        float big = 2 * a.Size * (1 - 0.4f * haste), way = a.Pace > 0 ? 1 : -1, look = i * 0.618f % 1, gx = MathF.Sin(yaw), gz = MathF.Cos(yaw);
+        float big = 2 * a.Size * (1 - 0.4f * haste), way = a.Pace > 0 ? 1 : -1; int sort = cast == null ? 0 : SeaModels.SeaCast.Sort(i, -w.Island.HeightAt(a.X, a.Z)); float look = i * 0.618f % 1, gx = MathF.Sin(yaw), gz = MathF.Cos(yaw);
         for (int j = 0; j < PerShoal && n[0] < Cap[0]; j++)
         {
             var s = spot[j]; float an = s.X + way * time * 0.32f * (1.35f - 0.6f * s.Y), r = s.Y * big * (1 + 0.12f * MathF.Sin(0.9f * time + j)), si = MathF.Sin(an), co = MathF.Cos(an), y = s.Z * 0.75f * big + 0.12f * MathF.Sin(0.7f * time + 2.1f * j);
-            float fx = 1.3f * gx - si * way * 1.1f * s.Y, fz = 1.3f * gz + co * way * 1.1f * s.Y; var p = c + new Vector3(co * r, y, si * r); if (p.Y > -0.12f) p.Y = -0.12f; Put(0, p, MathF.Atan2(fx, fz), 0.15f * MathF.Cos(0.7f * time + 2.1f * j), 0.34f + 0.12f * (j * 0.37f % 1), look, haste, time * 11 + j * 1.7f);
+            float fx = 1.3f * gx - si * way * 1.1f * s.Y, fz = 1.3f * gz + co * way * 1.1f * s.Y; var p = c + new Vector3(co * r, y, si * r); if (p.Y > -0.12f) p.Y = -0.12f; if (cast != null) { n[0]++; cast.Fish(sort, p, MathF.Atan2(fx, fz), 0.15f * MathF.Cos(0.7f * time + 2.1f * j), 0.34f + 0.12f * (j * 0.37f % 1), (look + j * 0.618f) % 1, haste, time * 11 + j * 1.7f); continue; } Put(0, p, MathF.Atan2(fx, fz), 0.15f * MathF.Cos(0.7f * time + 2.1f * j), 0.34f + 0.12f * (j * 0.37f % 1), look, haste, time * 11 + j * 1.7f);
         }
     }
     void Put(int k, Vector3 p, float yaw, float pitch, float len, float look, float haste, float beat)
@@ -64,5 +69,5 @@ public partial class SeaLifeView : Node3D
     void Blow(int i, Vector3 c, float yaw, float len, float time) { bool up = w.Life.Breath(i, time) > 0.97f; if (up && !blown[i]) splash?.Burst(c.X + MathF.Sin(yaw) * 0.3f * len, c.Z + MathF.Cos(yaw) * 0.3f * len, 0.05f * len, 3.2f); blown[i] = up; }
     /// <summary>Air and a cloud where one was eaten.</summary>
     public void Apply(List<SimEvent> events, Drift drift) { foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] is >= SeaLife.First and < SeaLife.First + SeaLife.Kinds) drift.Bubbles(new Vector3(e.X, e.Y, e.Z), MathF.Min(4, 1.2f * e.Size), 22); }
-    public override string ToString() => $"sea life: {string.Join(" ", n)}, {Triangles} triangles";
+    public override string ToString() => $"sea life: {string.Join(" ", n)}, {Triangles} triangles" + (cast != null ? ", " + cast : "");
 }

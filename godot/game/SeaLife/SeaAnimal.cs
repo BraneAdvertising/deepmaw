@@ -25,15 +25,23 @@ public partial class SeaAnimal : Node3D
         return l;
     }
 
+    MeshInstance3D[] level; readonly int[] tris = new int[3]; string swim = "";
     public override void _Ready()
     {
         if (Kind == "") return;
-        var g = Scene(Kind).Instantiate<Node3D>(); AddChild(g); var l = Levels(g); var b = l[0].GetAabb().Size; Length = Mathf.Max(b.X, Mathf.Max(b.Y, b.Z));
-        for (int i = 0; i < 3; i++) if (l[i] != null) { l[i].VisibilityRangeBegin = i == 0 ? 0 : Ends[i - 1] * Length; l[i].VisibilityRangeEnd = Ends[i] * Length; l[i].ExtraCullMargin = Length * .2f; Dress(Kind, l[i]); }
-        foreach (var n in g.FindChildren("*", "AnimationPlayer", true, false)) Player = (AnimationPlayer)n;
+        var g = Scene(Kind).Instantiate<Node3D>(); AddChild(g); level = Levels(g); var b = level[0].GetAabb().Size; Length = Mathf.Max(b.X, Mathf.Max(b.Y, b.Z));
+        for (int i = 0; i < 3; i++) if (level[i] != null) { Dress(Kind, level[i]); if (level[i].Mesh is ArrayMesh a) for (int k = 0; k < a.GetSurfaceCount(); k++) tris[i] += a.SurfaceGetArrayIndexLen(k) / 3; }
+        Ranges(); foreach (var n in g.FindChildren("*", "AnimationPlayer", true, false)) Player = (AnimationPlayer)n;
         if (Player == null) return;
-        foreach (var a in Player.GetAnimationList()) if (a.EndsWith("swim")) { Player.GetAnimation(a).LoopMode = Animation.LoopModeEnum.Linear; Player.Play(a); Player.Seek(GD.Randf() * Player.CurrentAnimationLength, true); }
+        foreach (var a in Player.GetAnimationList()) if (a.EndsWith("swim")) { swim = a; Player.GetAnimation(a).LoopMode = Animation.LoopModeEnum.Linear; Player.Play(a); Player.Seek(GD.Randf() * Player.CurrentAnimationLength, true); }
     }
+    /// <summary>Which level is drawn from where to where.</summary>
+    public void Ranges() { for (int i = 0; i < 3; i++) if (level[i] != null) { level[i].VisibilityRangeBegin = i == 0 ? 0 : Ends[i - 1] * Length; level[i].VisibilityRangeEnd = Ends[i] * Length; level[i].ExtraCullMargin = Length * .2f; } }
+    /// <summary>What it costs from this far away (in lengths).</summary>
+    public int TrianglesAt(float lengths) => lengths < Ends[0] ? tris[0] : lengths < Ends[1] ? tris[1] : lengths < Ends[2] ? tris[2] : 0;
+    public bool Can(string clip) => Player != null && Player.HasAnimation(swim[..^4] + clip);
+    /// <summary>Plays a clip once (bite), then it swims on.</summary>
+    public void Do(string clip) { if (!Can(clip)) return; Player.Play(swim[..^4] + clip, .12); Player.Queue(swim); }
 
     /// <summary>Plants and jellies get a shader of their own; the pictures stay those of the model.</summary>
     static void Dress(string kind, MeshInstance3D m)

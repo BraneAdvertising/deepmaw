@@ -109,9 +109,9 @@ JZ = dict(JL, nose='+Z', up='+Y')
 al = lambda k, b: (lambda a, pos, d, L, S: np.clip(a * k + b * (a > .004), 0, 1))
 R['moon_jelly'] = dict(JZ, L=.45, skip=('Object_4',), look=[('gain', .8, 1.05, 1.25)], fade=al(.9, .10), rig=bell(rim=.32, squeeze=.2, wave=.1, seconds=2.6))
 R['crown_jelly'] = dict(JZ, L=.5, look=[('tint', .80, .13, .10, .8), ('gain', 1.2)], fade=al(.85, .25), glow=.12, rig=bell(rim=.72, bell0=.28, squeeze=.2, n=4, wave=.12, seconds=2.4))
-R['spotted_jelly'] = dict(JZ, L=.7, look=[('tint', .55, .60, .72, .5), ('gain', 1.7)], fade=al(.8, .15), rig=bell(rim=.3, squeeze=.2, wave=.09, seconds=2.2))
+R['spotted_jelly'] = dict(JZ, L=.7, lod=(8000, 4000, 2000), look=[('tint', .55, .60, .72, .5), ('gain', 1.7)], fade=al(.8, .15), rig=bell(rim=.3, squeeze=.2, wave=.09, seconds=2.2))
 R['box_jelly'] = dict(JZ, L=1.4, look=[('gain', .55, .75, .9)], fade=al(.42, .03), rig=bell(rim=.4, squeeze=.16, wave=.12, seconds=1.6))
-R['cauliflower_jelly'] = dict(JZ, src='lion_jelly', L=1.0, lod=(12000, 3200, 640), look=[('sat', .85)], keep=(.95, .03), rig=bell(rim=.28, squeeze=.17, wave=.09, seconds=2.4))
+R['cauliflower_jelly'] = dict(JZ, src='lion_jelly', L=1.0, lod=(12000, 4600, 1300), few=(.35, .08), look=[('sat', .85)], keep=(.95, .03), rig=bell(rim=.28, squeeze=.17, wave=.09, seconds=2.4))
 R['comb_jelly'] = dict(JZ, L=.4, look=[('gain', 2.2, 2.8, 3.2)], keep=(1., 0.), glow=.35, rig=bell(rim=.4, squeeze=.04, wave=.1, seconds=3.4))
 R['siphonophore'] = dict(JZ, L=2.4, lod=(12000, 3200, 640), look=[('tint', .95, .42, .16, .8), ('gain', 2.2)], fade=al(.8, .15), glow=.12, rig=side(amp=.05, wave=1.3, seconds=5., n=9, root=.1, head=.6))
 
@@ -163,3 +163,7 @@ coral('mushroom_coral', .4, src='coral_feather', flat=1, base=.3, look=[('gain',
 # ---- the deep bed: a whale that sank (Davidson Seamount) and a boulder with corals and sponges (Sur Ridge), both filmed by divers without a crew
 coral('whale_fall', 11., nose='+X', tex=2048, lod=(9000, 2600, 540), base=.0, ao=.4, look=[('gain', 1.4), ('sat', .9)])
 coral('deep_coral_rock', 3., tex=2048, lod=(9000, 2600, 540), look=[('gain', 1.35), ('sat', 1.15)])
+
+# ---- the old bull: modelled in sculpt.py
+import sculpt as Q
+R['sperm_whale'] = dict(WH, src=None, mold=Q.sperm_whale, L=16., lod=(13000, 3600, 760), ext=.004, holes=0, rough=.5, paint=Q.bull_skin, ao=.35, rig=updown(amp=.075, wave=.62, seconds=5., root=.42, head=.3, wings=dict(x=.066, s=.33, z=-.066, tip=(.115, .39, -.10), s0=.29, s1=.45, flap=10, soft=.02), jaw=dict(s=.25, z=-.058, s1=.06, z1=-.063, open=36)))
