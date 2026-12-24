@@ -114,7 +114,7 @@ export const T1 = {
     // islets it could not reach) and rise in the first seconds after it (tierTick).
     {
       const E1 = w.limit * 0.97, r0 = 30, taken = [];
-      for (const [s0, s1, cnt] of mob ? [[1, 1.75, 300], [1.75, 3, 60], [3, 5, 44]] : [[1, 1.75, 420], [1.75, 3, 80], [3, 5, 60]]) {
+      for (const [s0, s1, cnt] of mob ? [[1, 1.75, 480], [1.75, 3, 150], [3, 5, 100]] : [[1, 1.75, 800], [1.75, 3, 260], [3, 5, 150]] /* about 0.6 of the distances from islet to islet it had: between two meals lay twenty to forty seconds of water */) {
         const c = Math.sqrt((Math.PI * (E1 * E1 - r0 * r0)) / cnt), ox = rng.next() * c, oz = rng.next() * c;
         for (let gx = -E1 - c + ox; gx < E1; gx += c) for (let gz = -E1 - c + oz; gz < E1; gz += c) {
           const s = s0 * Math.pow(s1 / s0, rng.next());

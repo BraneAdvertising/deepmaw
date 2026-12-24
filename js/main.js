@@ -4,7 +4,8 @@ import { Game, QUALITY } from './game.js';
 import { openBench } from './bench.js';   /* the performance test */
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
-import { dropCheck } from './story.js';
+import { dropCheck, easier, storyCfg } from './story.js';
+import { withDiff } from './story_diff.js';
 import * as DEV from './device.js'; // namespace import: device.js is owned by the PERF agent, every call is guarded
 import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
@@ -178,6 +179,8 @@ const confirmed = (id, fn) => { const el = $(id), label = el.textContent; let t 
 const fromStart = () => { const c = game.cfg; if (c && c.story) dropCheck(); return Object.assign({}, c && c.cpBase || c); };
 confirmed('p-restart', () => { const cfg = fromStart(); $('pause').classList.add('hidden'); game.state = 'idle'; startGame(cfg); });
 confirmed('p-check', () => { const cfg = game.story && game.story.checkCfg(); if (!cfg) return; $('pause').classList.add('hidden'); game.state = 'idle'; startGame(cfg); });
+/* two defeats in one chapter: one step easier, from the last checkpoint or from the start */
+$('e-easy').addEventListener('click', () => { const d = easier(), id = game.cfg && game.cfg.story; if (!id) return; const c = game.checkCfg, cfg = c ? withDiff(Object.assign({}, c, { cpBase: storyCfg(id), rivals: storyCfg(id).rivals.filter((r) => c.rivals.some((x) => x.pal === r.pal)) }), d, true) : storyCfg(id); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-check').addEventListener('click', () => { const cfg = game.checkCfg; if (!cfg) return; $('end').classList.add('hidden'); startGame(cfg); });   /* STORY: from the last checkpoint */
 confirmed('p-quit', () => { if (game.net) netClose(); game.state = 'idle'; audio.stopMusic(); toMenu(); });
 // vibration on/off (only present where navigator.vibrate exists; mobile.js removes the rows elsewhere)
