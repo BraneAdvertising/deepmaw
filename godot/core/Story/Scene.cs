@@ -59,6 +59,21 @@ public sealed class Places
     public readonly Vector3 Home, Along, Out; public readonly float HomeYaw;
     /// <summary>Where the device stands (540 m out) and the black water where something drank the light.</summary>
     public readonly Vector3 Device, Deep; public Vector3 Witness;
+    /// <summary>-1: the hero is filmed from its other side, because something stands in the way on this one (web: clearSide).</summary>
+    public float Side = 1;
+    /// <summary>Things that would hide the hero from a camera at that angle, distance and height (in R) round it.</summary>
+    int InTheWay(float a, float dist)
+    {
+        a += hero.Yaw; float dx = MathF.Sin(a), dz = MathF.Cos(a), l = dist * hero.R; int n = 0; var F = w.Food; Span<int> near = stackalloc int[128]; int k = F.Near(hero.X + dx * l / 2, hero.Z + dz * l / 2, l / 2 + 2, near);
+        for (int i = 0; i < k; i++) { int f = near[i]; if (F.Size[f] < 0.6f * hero.R) continue; float x = F.X[f] - hero.X, z = F.Z[f] - hero.Z, u = Math.Clamp(x * dx + z * dz, 0.6f * hero.R, l + 0.3f), ex = x - dx * u, ez = z - dz * u; if (MathF.Sqrt(ex * ex + ez * ez) < 0.35f * F.Size[f] + 0.5f * hero.R) n++; } return n;
+    }
+    public void Choose() { int a = InTheWay(0.9f, 8) + 2 * InTheWay(0.4f, 7), b = InTheWay(-0.9f, 8) + 2 * InTheWay(-0.4f, 7); Side = b < a ? -1 : 1; }
+    /// <summary>Is the line from behind this bystander to the hero free?</summary>
+    public bool Sees(Vector3 who)
+    {
+        var d = new Vector3(hero.X - who.X, 0, hero.Z - who.Z); float l = d.Length() + 1e-3f; d /= l; var side = new Vector3(d.Z, 0, -d.X); var e = who - 4.2f * d + 2 * side; var F = w.Food; Span<int> near = stackalloc int[128]; int k = F.Near(e.X + d.X * l / 2, e.Z + d.Z * l / 2, l / 2 + 3, near);
+        for (int i = 0; i < k; i++) { int f = near[i]; if (F.Size[f] < 1.5f) continue; float x = F.X[f] - e.X, z = F.Z[f] - e.Z, u = Math.Clamp(x * d.X + z * d.Z, 0, l + 3), ex = x - d.X * u, ez = z - d.Z * u; if (MathF.Sqrt(ex * ex + ez * ez) < (F.Size[f] > 2.3f ? 1.9f : 1.2f)) return false; } return w.Island.Inland(e.X, e.Z) is > 2 and < 60;
+    }
     /// <summary>The hero lies in the deep: its shots are taken there.</summary>
     public bool Sunk;
     public Places(World w, Monster hero, float angle)
@@ -82,7 +97,7 @@ public sealed class Places
             }
             default:
             {
-                float R = hero.R, a = HeroYaw + c.Eye.X; var at = HeroAt; var e = at + new Vector3(MathF.Sin(a) * c.Eye.Z, c.Eye.Y, MathF.Cos(a) * c.Eye.Z) * R; if (!Sunk) e.Y = MathF.Max(e.Y, Floor(e.X, e.Z) + 0.35f * R); return (e, at + c.Look * R, c.Fov);
+                float R = hero.R, a = HeroYaw + c.Eye.X * (Sunk ? 1 : Side); var at = HeroAt; var e = at + new Vector3(MathF.Sin(a) * c.Eye.Z, c.Eye.Y, MathF.Cos(a) * c.Eye.Z) * R; if (!Sunk) e.Y = MathF.Max(e.Y, Floor(e.X, e.Z) + 0.35f * R); return (e, at + c.Look * R, c.Fov);
             }
         }
     }

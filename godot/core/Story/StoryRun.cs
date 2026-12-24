@@ -45,7 +45,7 @@ public sealed class StoryRun : ISystem
     public float Under => riseT < 0 ? 1 : Num.Clamp01(1 - riseT / 2.4f); float riseT = 99; bool ending;
     void Next() { if (soon.Count == 0) { Begin(); return; } var s = soon.Dequeue(); Show(s); if (s.Id == "newsreel" || Chapter.N == 1 && s.Id == "opening" && !risen) riseT = -1; }
     bool risen;
-    void Show(Scene s) { Scene = new SceneRun(s); Act = Act.Scene; Hold(true); }
+    void Show(Scene s) { Places.Choose(); Scene = new SceneRun(s); Act = Act.Scene; Hold(true); }
     void Begin() { Scene = null; Act = Act.Play; Places.Sunk = false; riseT = MathF.Max(riseT, 0); Hold(false); }
     /// <summary>While a scene runs the hero stands, eats nothing and cannot be hurt.</summary>
     void Hold(bool on) { Shore.Safe = on; if (on) { Hero.In = default; Hero.GrowthMul = 0; } else Hero.GrowthMul = 1; }
@@ -107,12 +107,12 @@ public sealed class StoryRun : ISystem
     {
         if (beaten || Seconds < beatAt || !Calm || From != null) return; Scene s = null;
         if (Chapter.Id == "spawn" && counts[0] >= 12) s = Scenes.Gull(Voice);
-        else if (Chapter.Id == "beach" && Hero.R >= 0.5f && Hero.R < 0.72f && Bystander()) s = Scenes.Lifeguard(Voice);
+        else if (Chapter.Id == "beach" && Hero.R >= 0.5f && Hero.R < 0.72f && Bystander(Hero.R < 0.66f)) s = Scenes.Lifeguard(Voice);
         if (s != null) { beaten = true; Show(s); }
     }
-    bool Bystander()
+    bool Bystander(bool clear = false)
     {
-        float best = 55 * 55; int b = -1; var F = World.Food; for (int i = 0; i < Shore.Count; i++) { int f = Shore.Index(i); if (!F.Alive[f] || (Core.Story.Shore.TribeOf(F.Kind[f]) & Tribe.Person) == 0) continue; float dx = F.X[f] - Hero.X, dz = F.Z[f] - Hero.Z, q = dx * dx + dz * dz; if (q > 16 && q < best) { best = q; b = f; } }
+        float best = clear ? 15 * 15 : 55 * 55; int b = -1; var F = World.Food; for (int i = 0; i < Shore.Count; i++) { int f = Shore.Index(i); if (!F.Alive[f] || (Core.Story.Shore.TribeOf(F.Kind[f]) & Tribe.Person) == 0) continue; float dx = F.X[f] - Hero.X, dz = F.Z[f] - Hero.Z, q = dx * dx + dz * dz; if (q > (clear ? 25 : 16) && q < best && (!clear || Places.Sees(new(F.X[f], F.Y[f], F.Z[f])))) { best = q; b = f; } }
         if (b < 0) return false; Places.Witness = new(F.X[b], F.Y[b], F.Z[b]); stander = b; return true;
     }
     public int Stander => stander;
