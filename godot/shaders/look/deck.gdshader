@@ -22,7 +22,7 @@ void fragment() {
 			float light = exp(-7.0 * max(w1 + 0.08, 0.0) - 7.0 * max(w2 + 0.10, 0.0)) * mix(0.45, 1.0, smoothstep(-0.30, 0.10, gap)), up = clamp(h / max(hi, 0.05), 0.0, 1.0);
 			c += T * a * (dim * mix(0.30, 0.90, up) + lit * 0.42 * light); hit += T * a * s; T *= 1.0 - a; }
 		s += st; }
-	float al = 1.0 - T; if (al < 0.004) discard; c /= al; hit /= al; float grand = max(space, 0.6 * min(look_wide, 1.0)); if (grand > 0.0) { /* from space a cloud is thin at its edge and full of folds, not one white */
+	float al = 1.0 - T; if (al < 0.004) discard; c /= al; hit /= al; float grand = max(space, mix(0.45, 0.6, min(look_wide, 1.0))) /* some of it from the first cloud on: with few steps (Low) they ended in flat flakes with a hard edge */; { /* from space a cloud is thin at its edge and full of folds, not one white */
 		vec2 g = (wp.xz - drift) / 6000.0; float l1 = textureLod(look_clouds, g * 0.13 + 0.4, max(lod - 2.9, 0.0)).g, l2 = textureLod(look_clouds, g * 0.047, max(lod - 4.4, 0.0)).r; al *= mix(1.0, smoothstep(0.0, 0.95, full + 0.45 * (l1 - 0.5)), grand); c *= mix(vec3(1.0), mix(vec3(0.42, 0.47, 0.56), vec3(1.10), clamp(0.15 + 0.75 * l1 + 0.45 * (l2 - 0.5) + 0.35 * (full - 0.5), 0.0, 1.0)), grand); } if (space > 0.0) { float day = smoothstep(-0.12, 0.22, dot(ball_turn(vec3(0.0, 1.0, 0.0), wp, 1.0), sun)); c *= mix(vec3(1.0), mix(vec3(0.030, 0.038, 0.060), vec3(1.0), day), space); }   // the night side of the ball
 	float way = far + hit, veil = 1.0 - exp(-pow(way / (reach * 0.75), 1.6)); ALBEDO = mix(c, air, veil);
 	ALPHA = al * amount * (1.0 - 0.55 * veil) * smoothstep(0.0, 0.03, -v.y) * max(smoothstep(near, near * 1.6, way), smoothstep(0.94, 0.68, -dot(dir, INV_VIEW_MATRIX[2].xyz))); }

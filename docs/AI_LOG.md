@@ -5722,3 +5722,12 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Tests:** build of the game 0 errors, of test/play 0 errors. SIGN=1 LONGEST=1500 `PlayTest free 8`: seized 0, 0 won, 0 lost; `free-hard 8`: seized 7, lost 1. Other lanes' tests: not run.
 - **Not done:** chapters 5 to 8 and 10 to 13, chapter 4 beyond its first seconds, chapter 9 beyond 3:02, the friend's evening in one program, second to fourth match in one program, the gamepad tour. One drawn program at a time is all this machine holds; two together were killed for memory twice.
 - **Commits:** bb16edae and the one of this entry.
+
+## 2026-12-24 Port, look lane (branch h33/sky), last hour: hours of the day, clouds on Low, water on walls
+- **Six hours of one place** (R 3, clear, High): look_17_day.jpg. Measured on the finished pictures: at noon road in the sun to road in the shade 13 to 1, shade blue, not grey. At 17:00 and 6:18 the pavement in the shade was red (blue/red 0.72 and 0.38). Shade is lit by the sky above and should be bluer than the sun, so part of its light comes from the blue zenith now when the sun is low (Look.Apply): 17:00 1.05, 17:36 0.83 (no value from before). The picture of 6:18 marked NOW was taken with a third more of it than was kept.
+- The published values were NOT found properly: one search gave only a patent text (sun 80,000 to 100,000 lx, shade about 5,000 lx; noon sun 5400 K, blue sky 12,000 to 18,000 K). Good for the direction, not as a measure.
+- **Clouds from above on Low** ended in flat flakes with a hard edge: they thin out at their edge from the first cloud on now, and Low and Medium take two steps more (14, 18). Looked at with R 2000 on Low only; cost not measured.
+- **Water on walls** can be seen by day from close by on panes (short dark rivulets); at night the shop windows outshine it.
+- **Strip R 300 to the star on Low** looked at too: holds together, no shader errors in its output.
+- Tests on a8fc9d13: godot/test 396 passed, 0 failed. After that only Look.cs (light) and deck.gdshader changed; built with 0 errors, tests and programs.sh NOT run again.
+- **Not done:** drops on the lens when looking up; light of shop windows and signs in the rain; the storm (lightning, side light and thunder by distance exist since the first day; the picture taken for it missed the flash, so nothing is proven or changed).
