@@ -34,7 +34,7 @@ public partial class Main : Node3D
 
         AddChild(new LookStandIn(ArgF("hour", 16)));
         AddChild(new IslandView(World.Island));
-        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); { float hr = ArgF("hour", 16), h = MathF.Sin((hr - 6) / 12.6f * MathF.PI); under.Light(new Vector3(0.5f, MathF.Max(0.1f, h), 0.4f).Normalized(), MathF.Max(0.04f, h)); }   // the look lane calls Light when its sun moves
+        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(new ReefView(new Reef(World.Island, 7), World.Island)); { float hr = ArgF("hour", 16), h = MathF.Sin((hr - 6) / 12.6f * MathF.PI); under.Light(new Vector3(0.5f, MathF.Max(0.1f, h), 0.4f).Normalized(), MathF.Max(0.04f, h)); }   // the look lane calls Light when its sun moves
         AddChild(food = new FoodView(World.Food));
         AddChild(hero = new KaijuView(Player));
         AddChild(camera = new ChaseCamera(Player));

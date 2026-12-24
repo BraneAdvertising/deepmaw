@@ -1851,3 +1851,18 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture docs/art/port/under_1.jpg: R 0.8 at 110 m off, half in half out, looking up, R 3 at 300 m, storm, night, wading in the game, the beach.
 - Not verified: a real card and its frame time; the two layers cover the whole picture, so their price has to be measured there; motion; the lens at the waterline in the game itself.
 - Open: reefs and plants, bubbles and silt, footprints, spray of the lip; at night the surface from below is almost flat; the shadow of the sea floor beyond 120 m.
+## 2026-12-24 Isles: the dark belt between beach and sea; tests of the candidate (branch h33/sea)
+- a0d416e, js/world.js: sand goes on under the water in terrainColor (first island and the isles); landColor keeps the old colours (archipelago, continents: no dark line there). Picture docs/art/r33/shore_isles.jpg, before and after.
+- Looked at: isles on Medium and High by day, on Medium at sunset; archipelago on Medium and High; continents on Medium and High. Not looked at: night, Low, Ultra.
+- Tests of the same change over 7dc8f39 (ae5f9c7), exit 0: seam, smoke, mobile. Not run with it: shore, sealife, ocean.
+- Tests of 7dc8f39 (h33/cand), exit 0: shore, waterfx, seam_city, mobile, smoke, sealife.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 3: reefs
+- New godot/core/Sea/Reef.cs: where rock heads, corals, sponges, anemones and rubble stand; plain list from the seed, 3.6 to 24 m deep, in patches, none in the harbour. 5891 heads, 224174 pieces, 146 ms for one reef.
+- New godot/game/Sea/CoralMesh.cs (eight shapes built in code, 108 to 888 triangles), ReefView.cs (one MultiMesh per kind and square of 24 m, each with its own range), shaders/sea/coral.gdshader (photographed rock laid on from three sides with crusts of algae; polyps, grooves and ribs; soft ones sway with the swell; the net of light of the bed lies on them too).
+- From others: Coral Ground 02, Rob Tuytel, Poly Haven, CC0, licence read at its page, listed in godot/LICENSES.md. Poly Haven has no living corals, so those are our own.
+- Main.cs: one line creates the reef. demo/under.tscn: --reef=6 stands that far before a large head.
+- Cost seen: main.tscn wading at R 2 over a reef 6.1 million triangles before, 7.5 million with it (shadows included), 563 and 658 draw calls. The first version had 13.6 million.
+- Checks added to godot/test: waves break at the beach and not far out; the same seed gives the same reef, all of it under water, every coral on its rock. Both PASS.
+- Picture docs/art/port/reef_1.jpg (bottom right: before the last changes of colours and shapes).
+- Not verified: a real card; how sets appear at the end of their range while swimming; giants over a reef; night with the final colours.
+- Open: kelp and sea grass, fish, bubbles, reefs that can be eaten or crushed, spray of the lip, footprints.
