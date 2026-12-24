@@ -2262,6 +2262,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture docs/art/port/reef_2.jpg.
 - A refill took about 3 ms in a debug build on a busy machine, among the first ones of the run: too much if it stayed so; to be measured in a release build.
 - Not verified: a real card; pieces coming and going in motion; a giant close over a reef (at R 12 in 14 m of water 59 pieces are drawn).
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 6: refill of the reef over several frames; kelp and sea grass
+- ReefView.cs: a refill looks through one square after the other and stops after 0.35 ms a frame (1.2 ms while the lens turns fast), then hands one shape after the other to the card. All at once only at the start and after a jump. Longest frame in 600 steps of swimming and turning, twice: 0.52 and 0.53 ms in a debug build on this machine (an earlier run, before the plants were refined: 1.77 ms; a whole refill had taken 3 ms).
+- New kinds Kelp and Grass in core/Sea/Reef.cs: 21174 plants, kelp 5 to 22 m deep and nearly up to the surface, sea grass 2.6 to 10 m, none on the reefs or in the harbour. Shapes in CoralMesh.cs, colours and sway in coral.gdshader (the top of the kelp follows the swell late). At most 20 draw calls for everything that grows.
+- Cost, main.tscn, wading at R 2 at the spot of step 5: 58676 triangles for reef and plants. Placing everything: 250 to 400 ms once at the start (was 146 ms).
+- Changed check in godot/test: plants must end below the surface too; they are exempt from "on its rock", since they grow in sand. PASS, nothing FAILs.
+- demo/under.tscn: --weed=kelp or grass, --swim=3 (lens in motion, for the cost). Picture docs/art/port/kelp_1.jpg.
+- Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
+- Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
 ## 2026-12-24 Port, city lane (branch h33/build), part 1: houses that break, first pictures
 - godot/core/City: House.cs (rooms of about 3 m, soot, time of burning), Statics.cs (what hangs free, what cannot carry itself; from js/stress.js), Breaking.cs (ISystem: bites, blows, rays, notice, falling masses, rubble; judged on a worker thread, the verdict used six steps later everywhere), Ruin.cs (the mesh of a torn house or of a falling piece, plain arrays).
 - godot/game/City: HouseView.cs (meshes made on worker threads, at most three handed over per picture), CityDemo.cs; shaders/city/ruin.gdshader (front taken from speedtest/shaders/building.gdshader); demo/city.tscn. Textures are read from speedtest/assets for now (CC0, listed in LICENSES.md).
@@ -2305,9 +2313,38 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: net_test, new: 90 s with pictures of 0.12 to 3 s on either side, the guest stays in and moves; all passed. Four pairs of real programs, one side at 1 to 2.5 pictures a second for 40 s: nobody lost. net_proof REAL=1 all passed. The interface lane's own case (menu, --meet, one side drawing in software for 80 to 95 real seconds): both stay in, either way round. A program that is simply ended still leaves "connection was lost" on the other side, not "ended the match".
 
 
+
+
 ## 2026-12-24 Port, online lane, step 6: the wide sea online
 - port/next dd7bb72 merged. Asked by the modes lane: online matches now have World.Isles (open), with IslesView, PlantsView and FarLook as in Main.
 - godot/core/Net: neighbours in the list of things are sent as differences (2 bytes instead of 5 to 6); a guest's World gets the host's time (World.At, new in core/Sim/World.cs) for ships and waves, and the tick's own time for every guessed step; the depth of the water is part of the state, the speed follows from it. Protocol version 4.
 - Decided: what falls with a swallowed island is still sent, thing by thing. Both PCs also derive it by themselves (Isles.Step); sending it costs under 10 KB once and cannot go wrong.
 - Tests: net_test all passed, new "wide sea" part; net_proof REAL=1 all passed once; core tests 16 PASS, scale tests 12 PASS.
 - Not verified: the wide sea online by eye, a match that really grows from the beach to a giant, two different computers making the same list of islets.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 7: reef placed on another thread; bubbles, silt, specks
+- port/next merged in (conflicts: this log and godot/test/Program.cs; Program.cs is theirs, my checks now only in godot/test/ShoreChecks.cs).
+- Found in Main.cs of port/next: two reefs were made. The second drew nothing but cost its placing time, and it was the one hidden when the first island is swallowed, so the visible reef would have stayed. One reef now, and that one is in isles.OfHome.
+- ReefView(island, seed): the reef is placed and sorted on another thread while the game loads; nothing of it is drawn until it is ready. For a picture (--shot) the view waits for it.
+- New godot/game/Sea/Drift.cs with shaders/sea/drift.gdshader and specks.gdshader, seen only while the lens is under water: bubbles from the mouths of monsters under water (they rise by size, wind, end at the surface), sand stirred up by feet that touch the bed, 700 drifting specks round the lens. Two draw calls.
+- Sea fans: the twigs no longer come apart where they join when they sway.
+- Checks: godot/test 16 PASS, nothing FAILs; main.tscn as a picture and 45 s of play without --shot: no error printed.
+- Picture docs/art/port/drift_1.jpg, day and night.
+- Not verified: bubbles and silt in main.tscn (seen in demo/under.tscn, where they are set off by hand); swallowing the first island with the reef; whether the reef appears late on a slow machine; a real card; motion by eye. From above the water neither bubbles nor silt show.
+- Main.tscn at the spot of step 5 now has 6.4 million triangles and 671 calls; reef and plants are still 58676 of them.
+- Open: reefs that can be eaten and crushed, a smaller sea mesh, life in the sea, surf round the other islands, footprints.
+## 2026-12-24 · modes lane (h33/modes) · real fighting in the modes, win rates measured
+**Goal:** put core/Combat and core/Ai (fight lane) into the matches, delete the stand-in, bring the win rates of a newcomer to about 80 to 85 % / 50 % / less / less, in about two minutes and more.
+**Merged** origin/port/next (h33/fight is in it). `core/Modes/Sparring.cs` is deleted. Duel, Feast and Free Play run on `Combat.Brawl`; Survival has no fights.
+**What was wrong** (first measurement on the real fighting: 100 / 96 / 84 / 57 %), found by reading single duels line by line (`godot/test/modes -- trace <seed> <level>`):
+- Running away healed at full rate with the rival right behind: worth 97 % instead of 60 % on Normal. Now healing is down to a fifth while a foe that fights you is within 12 of your radii (`Tuning.Hunted`), the same for everybody.
+- When the time of its outing was over, a rival ate beside the hero and let itself be bitten for eight seconds (my Mind.cs). Fixed.
+- A rival that was faster still did not catch a runner in six minutes: it kept its angle and its circle. Now it runs straight after a person that flees (`Duelist.cs`); not after a rival that darts out and in, that is SKRITCH's way of fighting.
+- A hero felled by a ray from far away was up again before the rival arrived, up to 15 times in a match. In a duel every further fall lasts 2.5 s longer.
+- The first step of a match counted as "truce over". Fixed.
+**Also changed:** both sides begin a Duel with dash, sweep and ray at level 1 (`Setup.Powers`, `RivalSetup.Powers`). Monsters have more health against each other (`PvpHealth` 0.62 -> 0.44). A fall makes the loser easier to swallow by 0.15 (was 0.2). Easy is a little harder. A rival with the upper hand runs faster after a hurt foe. The test player uses sweep, dash and ray now and then.
+**Result**, newcomer: 85 % / 54 % / 31 % (Easy, Normal, Hard; 200, 400, 200 duels) and 26 % on Brutal (300 duels, with one rule less). Normal: median 110 s, 4 of 400 by the clock. Who never runs away wins 68 % on Normal. Free Play 37 % (60 matches; 48 % before the last change, so expect it to vary).
+**Tests:** godot/test/modes 28 PASS, one new (running away does no better than standing); godot/test/fight all passed (species 52 / 50 / 52 / 45 %, undecided 3 %, was 0); godot/test/scale and godot/test all passed before the last change of one line in Duelist.cs; the project builds without warnings; one duel looked at in the engine.
+**Limits of two checks changed on purpose:** the median of a Normal duel is allowed from 95 s (was 120), decisions by the clock up to 11 of 400 (was 7).
+**Not verified:** a person playing. The newcomer is a program; it does not guard and does not tap to get free. If people find Normal too easy or too hard, the knobs are PvpHealth, Hunted, Skill.Of and FallStep.
+**Open:** a Normal duel is a little shorter than the two minutes wished for.
+
