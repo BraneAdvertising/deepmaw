@@ -1,0 +1,15 @@
+/home/user/deepmaw/tools/port/prune/bin/Debug/net10.0/prune
+/home/user/deepmaw/tools/port/prune/bin/Debug/net10.0/prune.deps.json
+/home/user/deepmaw/tools/port/prune/bin/Debug/net10.0/prune.runtimeconfig.json
+/home/user/deepmaw/tools/port/prune/bin/Debug/net10.0/prune.dll
+/home/user/deepmaw/tools/port/prune/bin/Debug/net10.0/prune.pdb
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/prune.GeneratedMSBuildEditorConfig.editorconfig
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/prune.AssemblyInfoInputs.cache
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/prune.AssemblyInfo.cs
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/prune.csproj.CoreCompileInputs.cache
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/prune.sourcelink.json
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/prune.dll
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/refint/prune.dll
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/prune.pdb
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/prune.genruntimeconfig.cache
+/home/user/deepmaw/tools/port/prune/obj/Debug/net10.0/ref/prune.dll

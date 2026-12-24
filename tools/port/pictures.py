@@ -13,5 +13,5 @@ for g in sorted(glob.glob('assets/sea_life/*.glb')):
         if not os.path.exists(f + '.import'): print('no .import for', f); continue
         if not os.path.exists(f): open(f, 'wb').write(b[at:at + v['byteLength']]); new += 1; wrote = True
     if wrote:   # a model that was imported without its pictures is imported again: Godot looks at this file's checksum
-        for m in glob.glob('.godot/imported/' + os.path.basename(g) + '-*.md5'): os.remove(m)
+        for m in glob.glob('.godot/imported/' + os.path.basename(g) + '-*'): os.remove(m)
 if new: print(new, 'pictures taken out of the sea animals')

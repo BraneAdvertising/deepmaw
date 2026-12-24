@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://p105kttnk1cx"
-path.bptc="res://.godot/imported/reef_squid_reef_squid_color.jpg-f582c346af1d3b2382234ea2832b8167.bptc.ctex"
+path.s3tc="res://.godot/imported/reef_squid_reef_squid_color.jpg-f582c346af1d3b2382234ea2832b8167.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/reef_squid_reef_squid_color.jpg"
-dest_files=["res://.godot/imported/reef_squid_reef_squid_color.jpg-f582c346af1d3b2382234ea2832b8167.bptc.ctex"]
+dest_files=["res://.godot/imported/reef_squid_reef_squid_color.jpg-f582c346af1d3b2382234ea2832b8167.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

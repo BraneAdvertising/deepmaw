@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://s6riwcn7i6nv"
-path.bptc="res://.godot/imported/siphonophore_siphonophore_LOD2_color.png-ef9bee485fcbe9d227de7470449c9384.bptc.ctex"
+path.s3tc="res://.godot/imported/siphonophore_siphonophore_LOD2_color.png-ef9bee485fcbe9d227de7470449c9384.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/siphonophore_siphonophore_LOD2_color.png"
-dest_files=["res://.godot/imported/siphonophore_siphonophore_LOD2_color.png-ef9bee485fcbe9d227de7470449c9384.bptc.ctex"]
+dest_files=["res://.godot/imported/siphonophore_siphonophore_LOD2_color.png-ef9bee485fcbe9d227de7470449c9384.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

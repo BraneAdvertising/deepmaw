@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0gbixbfciie4"
-path.bptc="res://.godot/imported/scorpionfish_scorpionfish_LOD2_color.jpg-0e15a0ef3b0d532278bad26b238aa95b.bptc.ctex"
+path.s3tc="res://.godot/imported/scorpionfish_scorpionfish_LOD2_color.jpg-0e15a0ef3b0d532278bad26b238aa95b.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/scorpionfish_scorpionfish_LOD2_color.jpg"
-dest_files=["res://.godot/imported/scorpionfish_scorpionfish_LOD2_color.jpg-0e15a0ef3b0d532278bad26b238aa95b.bptc.ctex"]
+dest_files=["res://.godot/imported/scorpionfish_scorpionfish_LOD2_color.jpg-0e15a0ef3b0d532278bad26b238aa95b.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8v0ibbitc5c0"
-path.bptc="res://.godot/imported/lionfish_lionfish_color.jpg-b78d53b0d297d7781401894953e04c6f.bptc.ctex"
+path.s3tc="res://.godot/imported/lionfish_lionfish_color.jpg-b78d53b0d297d7781401894953e04c6f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/lionfish_lionfish_color.jpg"
-dest_files=["res://.godot/imported/lionfish_lionfish_color.jpg-b78d53b0d297d7781401894953e04c6f.bptc.ctex"]
+dest_files=["res://.godot/imported/lionfish_lionfish_color.jpg-b78d53b0d297d7781401894953e04c6f.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7pgetsk8fx26"
-path.bptc="res://.godot/imported/sponge_barrel_sponge_barrel_color.jpg-bf58032c52bbede384d155863b9961bb.bptc.ctex"
+path.s3tc="res://.godot/imported/sponge_barrel_sponge_barrel_color.jpg-bf58032c52bbede384d155863b9961bb.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/sponge_barrel_sponge_barrel_color.jpg"
-dest_files=["res://.godot/imported/sponge_barrel_sponge_barrel_color.jpg-bf58032c52bbede384d155863b9961bb.bptc.ctex"]
+dest_files=["res://.godot/imported/sponge_barrel_sponge_barrel_color.jpg-bf58032c52bbede384d155863b9961bb.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

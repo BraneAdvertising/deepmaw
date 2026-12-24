@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://o7p6acfsjyvl"
-path.bptc="res://.godot/imported/reef_shark_reef_shark_color.jpg-20eefb91b46f57eb04a99c991a174eeb.bptc.ctex"
+path.s3tc="res://.godot/imported/reef_shark_reef_shark_color.jpg-20eefb91b46f57eb04a99c991a174eeb.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/reef_shark_reef_shark_color.jpg"
-dest_files=["res://.godot/imported/reef_shark_reef_shark_color.jpg-20eefb91b46f57eb04a99c991a174eeb.bptc.ctex"]
+dest_files=["res://.godot/imported/reef_shark_reef_shark_color.jpg-20eefb91b46f57eb04a99c991a174eeb.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

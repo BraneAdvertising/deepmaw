@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqe6y6i7iqb5h"
-path.bptc="res://.godot/imported/comb_jelly_comb_jelly_2_color.webp-3ded812c4f4409949d7ccb4bbdbfe854.bptc.ctex"
+path.s3tc="res://.godot/imported/comb_jelly_comb_jelly_2_color.webp-3ded812c4f4409949d7ccb4bbdbfe854.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/comb_jelly_comb_jelly_2_color.webp"
-dest_files=["res://.godot/imported/comb_jelly_comb_jelly_2_color.webp-3ded812c4f4409949d7ccb4bbdbfe854.bptc.ctex"]
+dest_files=["res://.godot/imported/comb_jelly_comb_jelly_2_color.webp-3ded812c4f4409949d7ccb4bbdbfe854.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

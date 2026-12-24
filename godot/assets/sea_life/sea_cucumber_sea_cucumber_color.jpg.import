@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjmqap8qw5g7t"
-path.bptc="res://.godot/imported/sea_cucumber_sea_cucumber_color.jpg-397debe6e339474334b0249b1526e431.bptc.ctex"
+path.s3tc="res://.godot/imported/sea_cucumber_sea_cucumber_color.jpg-397debe6e339474334b0249b1526e431.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/sea_cucumber_sea_cucumber_color.jpg"
-dest_files=["res://.godot/imported/sea_cucumber_sea_cucumber_color.jpg-397debe6e339474334b0249b1526e431.bptc.ctex"]
+dest_files=["res://.godot/imported/sea_cucumber_sea_cucumber_color.jpg-397debe6e339474334b0249b1526e431.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

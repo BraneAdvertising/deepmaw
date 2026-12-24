@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brch47acj3o7j"
-path.bptc="res://.godot/imported/sponge_tube_sponge_tube_color.jpg-25b4f6ae71d4dd8aff3043885733f88a.bptc.ctex"
+path.s3tc="res://.godot/imported/sponge_tube_sponge_tube_color.jpg-25b4f6ae71d4dd8aff3043885733f88a.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/sponge_tube_sponge_tube_color.jpg"
-dest_files=["res://.godot/imported/sponge_tube_sponge_tube_color.jpg-25b4f6ae71d4dd8aff3043885733f88a.bptc.ctex"]
+dest_files=["res://.godot/imported/sponge_tube_sponge_tube_color.jpg-25b4f6ae71d4dd8aff3043885733f88a.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

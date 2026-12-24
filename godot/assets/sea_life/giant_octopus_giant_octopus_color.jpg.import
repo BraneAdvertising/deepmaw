@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cayih4i0hqehk"
-path.bptc="res://.godot/imported/giant_octopus_giant_octopus_color.jpg-57e83d5722ce5d9656077a5b49f0298a.bptc.ctex"
+path.s3tc="res://.godot/imported/giant_octopus_giant_octopus_color.jpg-57e83d5722ce5d9656077a5b49f0298a.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -15,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/sea_life/giant_octopus_giant_octopus_color.jpg"
-dest_files=["res://.godot/imported/giant_octopus_giant_octopus_color.jpg-57e83d5722ce5d9656077a5b49f0298a.bptc.ctex"]
+dest_files=["res://.godot/imported/giant_octopus_giant_octopus_color.jpg-57e83d5722ce5d9656077a5b49f0298a.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

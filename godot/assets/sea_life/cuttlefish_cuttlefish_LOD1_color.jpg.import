@@ -20,7 +20,7 @@ dest_files=["res://.godot/imported/cuttlefish_cuttlefish_LOD1_color.jpg-97da1446
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
