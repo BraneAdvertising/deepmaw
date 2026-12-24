@@ -28,20 +28,20 @@ public sealed class StoryRun : ISystem
         World = w; Chapter = c; Profile = p; Voice = voice ?? new Voice(); From = from?.Chapter == c.Id ? from : null; Entry = From?.Hero ?? StoryMap.Entry(p, c); texts = StoryTexts.Of(c.Id); Rigour = Rigour.Of(p.StoryLevel); rnd = new Rng(w.Setup.Seed * 31 + (uint)c.N);
         int n = c.Goals.Length; counts = new int[n]; got = new bool[n]; told = new bool[n]; height = new double[n]; float r = (float)(Entry.HeightM / Growth.ModelHeight), a = Core.Story.Shore.Place(w.Island), d = w.Island.CoastAt(a) + (c.N == 1 ? 1.2f : 3); double came = p.Enter.TryGetValue(c.Id, out var e) && c.N > 1 ? StoryMap.Entry(p, c).HeightM : c.EnterM;
         for (int i = 0; i < n; i++) { var g = c.Goals[i]; height[i] = g.HeightM > 0 ? Math.Max(g.HeightM, Step_ * came) : 0; if (From != null) { counts[i] = From.Counts.GetValueOrDefault(g.Id); told[i] = got[i] = From.Got.Contains(g.Id); } }
-        float hx = MathF.Cos(a) * d, hz = MathF.Sin(a) * d, yaw = MathF.Atan2(-hx, -hz); (float X, float Z, float Dx, float Dz) at = default; Lot lot = default; if (c.Id == "mercy") { Net = Crossings.Of(w.Town); lot = Hospital.Clear(w.Town, a); Town = w.Town; float f = MathF.Cos(lot.Turn); at = (net0(lot.X, lot.Z + f * lot.Front).X, lot.Z + f * lot.Front, 0, -f); hx = lot.X; hz = lot.Z + f * (lot.Front + 9.6f); yaw = lot.Turn + MathF.PI; } if (c.Id == "wanted") { Net = w.Town != null ? Crossings.Of(w.Town) : Crossings.Grid(w); at = Downtown.Start(w.Island, a, Net); Town = w.Town ?? (ICover)new BlockTown(w.Island); w.Obstacles ??= new TownWalls(Town); float kerb = w.Town != null ? 9.6f : 8.6f; hx = at.X + kerb * (at.Dx != 0 ? at.Dx : 1); hz = at.Z + kerb * (at.Dz != 0 ? at.Dz : 1); yaw = MathF.Atan2(at.Dx, at.Dz); }   // out of the alley onto a back street
+        float hx = MathF.Cos(a) * d, hz = MathF.Sin(a) * d, yaw = MathF.Atan2(-hx, -hz); (float X, float Z, float Dx, float Dz) at = default; Lot lot = default; bool ownLot = true; if (c.Id == "mercy") { Net = Crossings.Of(w.Town); lot = Hospital.At(w.Town, Net, a, out ownLot); Town = w.Town; float f = MathF.Cos(lot.Turn); at = (net0(lot.X, lot.Z + f * lot.Front).X, lot.Z + f * lot.Front, 0, -f); hx = lot.X; hz = lot.Z + f * (lot.Front + 9.6f); yaw = lot.Turn + MathF.PI; } if (c.Id == "wanted") { Net = w.Town != null ? Crossings.Of(w.Town) : Crossings.Grid(w); at = Downtown.Start(w.Island, a, Net); Town = w.Town ?? (ICover)new BlockTown(w.Island); w.Obstacles ??= new TownWalls(Town); float kerb = w.Town != null ? 9.6f : 8.6f; hx = at.X + kerb * (at.Dx != 0 ? at.Dx : 1); hz = at.Z + kerb * (at.Dz != 0 ? at.Dz : 1); yaw = MathF.Atan2(at.Dx, at.Dz); }   // out of the alley onto a back street
         bool war = c.Id is "cordon" or "fort"; if (war) { Net = Crossings.Of(w.Town); Town = w.Town; }
         Hero = w.Add(new Monster(w.Setup.Hero, hx, hz, r, yaw) { IsPlayer = true }); for (int i = 0; i < 5; i++) { Hero.Powers.SetLevel((Power)i, Entry.Levels[i]); Hero.Powers.SetHave((Power)i, (int)Math.Min(1e9, Entry.Counts[i])); }
         Hero.Powers.Allowed = q => q != Power.Atomic || c.N >= 8;   /* the Atomic Breath is FISSION's */
         Shore = war ? new ShoreLife(w, w.Setup.Seed) { Cover = Town } : w.Town != null && Town != null ? Downtown.Fill(w, Net, at.X, at.Z, w.Setup.Seed, w.Town) : Town != null ? Downtown.Fill(w, at.X, at.Z, w.Setup.Seed, Town) : Core.Story.Shore.Fill(w, a, w.Setup.Seed, 2, c.N == 2); Shore.Hero = Hero; Shore.Harm = Rigour.Harm; w.Systems.Add(Shore);
-        if (c.Id == "mercy") { Hospital = new Hospital(w, w.Town, Net, Shore, Hero, lot, Core.Story.Hospital.FloorsFor((float)(StoryMap.Entry(p, c).HeightM / Growth.ModelHeight)), w.Setup.Seed) { Harm = Rigour.Harm }; Town = Hospital; w.Obstacles = Hospital; Shore.Cover = Hospital; Hospital.Said += Hear; }
+        if (c.Id == "mercy") { Hospital = new Hospital(w, w.Town, Net, Shore, Hero, lot, Core.Story.Hospital.FloorsFor((float)(StoryMap.Entry(p, c).HeightM / Growth.ModelHeight)), w.Setup.Seed) { Harm = Rigour.Harm, Own = ownLot }; Town = Hospital; w.Obstacles = Hospital; Shore.Cover = Hospital; Hospital.Said += Hear; }
         if (war)
         {
-            var b = new Combat.Brawl { Walls = Town }; b.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false); w.Systems.Add(b); w.Fights = b; var army = new Combat.Army(w, b, w.Town) { Might = 0.28f * Rigour.Harm }; w.Systems.Add(army); w.Troops = army; w.Systems.Add(new Combat.Collateral(b, army));
+            var b = new Combat.Brawl { Walls = Town }; b.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false); w.Systems.Add(b); w.Fights = b; var army = new Combat.Army(w, b, w.Town) { Might = 0.24f * Rigour.Harm }; w.Systems.Add(army); w.Troops = army; w.Systems.Add(new Combat.Collateral(b, army));
             if (c.Id == "fort") { float full = Growth.MassOf((float)(height[Array.FindIndex(c.Goals, g => g.HeightM > 0)] / Growth.ModelHeight)); var f = new Fort(w, Hero, Shore, Net, w.Setup.Seed) { Harm = Rigour.Harm, Feast = 0.95f * MathF.Max(full - Hero.Mass, 0.2f * full) }; Army = f; Town = f; w.Obstacles = f; Shore.Cover = f; b.Walls = f; army.Within(f); army.Friend = f.Proto; army.Might = 0.18f * Rigour.Harm; if (From != null) for (int i = 0; i < n; i++) if (Work(c.Goals[i].Id) is { } k) f.Restore(k, counts[i]); }
             else Army = new Cordon(w, Hero, Shore, Town, Net, w.Setup.Seed, (float)(StoryMap.Entry(p, c).HeightM / Growth.ModelHeight)) { Harm = Rigour.Harm };
             Army.Said += Hear; w.Systems.Add(Army);
         }
-        else if (Town != null) { Police = new Police(w, Hero, Shore, Town, w.Setup.Seed, Net) { Harm = Rigour.Harm }; Police.Said += Hear; w.Systems.Add(Police); } if (Hospital != null) { Police.Cold(); Police.Most = 2 + Hospital.Floors / 2; Hospital.Police = Police; Police.Harm = 3 * Rigour.Harm; /* after chapter 3 they have brought bigger guns: with pistols nobody was ever in danger here */ w.Systems.Add(Hospital); }
+        else if (Town != null) { Police = new Police(w, Hero, Shore, Town, w.Setup.Seed, Net) { Harm = Rigour.Harm }; Police.Said += Hear; w.Systems.Add(Police); } if (Hospital != null) { Police.Cold(); Police.Most = 2 + Hospital.Floors / 2; Hospital.Police = Police; Police.Harm = 2.4f * Rigour.Harm; /* after chapter 3 they have brought bigger guns: with pistols nobody was ever in danger here */ w.Systems.Add(Hospital); }
         w.Systems.Add(this); Places = new Places(w, Hero, a) { Town = Town }; if (Fort is { } fo) { var (u, v) = fo.Hangar(0); var q = fo.At(u, v); Places.Lay(q.X, fo.Nine.Y, q.Z, fo.Yaw, 1); Places.Rival = fo.Proto; } if (Cordon is { Blocks.Count: > 0 } ring) { var q = ring.Nearest(Hero.X, Hero.Z); Places.Lay(q.X, q.Y, q.Z, q.Yaw, 1); } if (Town != null) Places.Streets(at.X, at.Z, at.Dx, at.Dz, w.Town != null); if (Hospital != null) Places.Lay(lot.X, lot.Y, lot.Z, lot.Turn, lot.Bay); beatAt = 12;
         (float X, float Z) net0(float x, float z) => (Net.X(Net.Column(x)), z);
         if (!scenes) { Begin(); return; }
@@ -50,8 +50,6 @@ public sealed class StoryRun : ISystem
     }
     /// <summary>Keys and heights stand in the texts as {dive}, {height}: the caller may fill in its own words.</summary>
     readonly Func<string, string> Words = s => s; string Fill(string s) => Words(s ?? "");
-    /// <summary>A height in the player's own units: the caller is asked for {length 3.7}; without an answer, metres.</summary>
-    string Size(double m) { string q = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{length {m}}}"), a = Words(q); return a == q ? $"{m:0.##} m" : a; }
 
     // ------------------------------------------------------------------ scenes
     /// <summary>How fast the world runs now.</summary>
@@ -65,7 +63,7 @@ public sealed class StoryRun : ISystem
     /// <summary>While a scene runs the hero stands, eats nothing and cannot be hurt.</summary>
     void Hold(bool on) { Shore.Safe = on; if (on) { Hero.In = default; Hero.GrowthMul = 0; } else Hero.GrowthMul = Pace; }
     /// <summary>How fast a meal becomes size. Chapter 4 would be over in 50 s.</summary>
-    float Pace => Chapter.Id == "mercy" ? 0.6f : 1;
+    float Pace => Chapter.Id == "mercy" ? 0.6f : Chapter.Id == "cordon" ? 1.25f : 1;
 
     /// <summary>Once per picture, in real seconds, before the world's steps.</summary>
     public void Frame(float dt)
@@ -122,6 +120,8 @@ public sealed class StoryRun : ISystem
         GoalMet?.Invoke(i); var g = Chapter.Goals[i]; if (g.Id is "staff" or "pats" && !(Met(0) && Met(1))) { } else if (i < texts.Goal.Length && (height[i] <= 0 || height[i] <= g.HeightM * 1.001)) Say(texts.Goal[i], true);   /* a raised size has no recorded line with its number */
         if (!g.Bonus && !AllMet()) want = Fill(g.Text).Replace("{height}", Size(height[i]));
     }
+    /// <summary>A height in the player's own units: the caller is asked for {length 3.7}; without an answer, metres.</summary>
+    string Size(double m) { string q = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{{length {m}}}"), a = Words(q); return a == q ? $"{m:0.##} m" : a; }
     bool AllMet() { for (int i = 0; i < counts.Length; i++) if (!Chapter.Goals[i].Bonus && !Met(i)) return false; return true; }
     /// <summary>A moment in which nobody minds a scene.</summary>
     bool Calm => Hero.Alive && Hero.Downed <= 0 && !Hero.Air && Hero.Health >= 0.35f;

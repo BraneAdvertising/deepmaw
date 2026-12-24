@@ -102,4 +102,4 @@ look_wet={
 
 [threading]
 
-worker_pool/low_priority_thread_ratio=0.75
+worker_pool/max_threads=8

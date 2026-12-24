@@ -18,6 +18,7 @@ public partial class StreetDemo : Node3D
         w = new World((uint)Main.ArgF("seed", 7)); Populate.Town(w); var m = Numbers(Main.Arg("monster") ?? "0,2000,0.3"); hero = w.Add(new Monster(Species.Deepmaw, m[0], m[1], m[2], Main.ArgF("face", 0)));
         AddChild(stage = new Stage(w, Main.ArgF("hour", 15), Main.Arg("weather", "clear"))); AddChild(new Quality()); if (m[1] < 1500) AddChild(body = new KaijuView(hero)); AddChild(cam = new ChaseCamera(hero) { Fov = Main.ArgF("fov", 50), ProcessMode = ProcessModeEnum.Disabled }); cam.MakeCurrent();
         var e = Numbers(Main.Arg("eye") ?? "24.5,40"); eye = new(e[0], w.Island.HeightAt(e[0], e[1]) + Main.ArgF("up", 1.6f), e[1]); float yaw = Main.ArgF("yaw", 0), p = Main.ArgF("pitch", 0); cam.LookAtFromPosition(eye, eye + new Vector3(MathF.Sin(yaw) * MathF.Cos(p), MathF.Sin(p), MathF.Cos(yaw) * MathF.Cos(p)));
+        if (Main.Arg("blow") is string b) { var q = Numbers(b); w.Systems.Insert(0, new Once(q[0], q[1], q[2], q[3])); }   // --blow=x,z,size,when: a landing
         row = Main.Arg("row") != null; deeds = (Main.Arg("do") ?? "walk").Split(',').Select(q => Enum.Parse<Deed>(q, true)).ToArray();
         GD.Print($"READY {w.Crowd.People} people, {w.Crowd.Cars} cars, card {RenderingServer.GetVideoAdapterName()}");
     }
@@ -26,17 +27,24 @@ public partial class StreetDemo : Node3D
     {
         var c = w.Crowd; var f = -cam.GlobalBasis.Z; var r = cam.GlobalBasis.X; float far = Main.ArgF("near", 5), gap = Main.ArgF("gap", 0.8f); int from = (int)Main.ArgF("from", 0), n = (int)Main.ArgF("count", 12), k = 0; for (int g = from; g < from + n; g++) { for (int i = 0; i < c.People; i++) { if (PeopleSet.Of(i) != g % PeopleSet.Civilians || i < g / PeopleSet.Civilians * 400) continue; var p = eye + f * far + r * ((k - (n - 1) / 2f) * gap); c.X[i] = p.X; c.Z[i] = p.Z; c.Y[i] = w.Island.HeightAt(p.X, p.Z); c.Vx[i] = c.Vz[i] = 0; c.Yaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0); c.Doing[i] = deeds[k % deeds.Length]; c.For[i] = 0.5f + k * 0.13f; c.Phase[i] = k * 0.19f; k++; break; } }
     }
+    /// <summary>--find=wreck | flat | sit: the camera goes to the place with the most of them near each other.</summary>
+    void Find(string who)
+    {
+        var c = w.Crowd; var l = new System.Collections.Generic.List<Vector3>(); if (who == "sit") { for (int i = 0; i < c.People; i++) if (c.Sits[i] && c.Doing[i] == Deed.Sit) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else for (int i = 0; i < c.Cars; i++) if (c.Wreck[i] == (who == "flat" ? 3 : 2)) l.Add(new(c.Cx[i], c.Cy[i], c.Cz[i])); if (l.Count == 0) { GD.Print("SHOT nothing to find"); return; }
+        var best = l.OrderByDescending(a => l.Count(b => (a - b).Length() < 9)).ElementAt((int)Main.ArgF("nth", 0) % l.Count); float t = Main.ArgF("turn", 0.8f), d = Main.ArgF("near", 6); eye = best + new Vector3(MathF.Sin(t) * d, Main.ArgF("up", 1.6f), MathF.Cos(t) * d); cam.LookAtFromPosition(eye, best + new Vector3(0, 0.7f, 0)); GD.Print($"SHOT {l.Count} {who}, at {best}");
+    }
     /// <summary>--cars: one of each vehicle in two rows across the view, --turn turned; --near how far.</summary>
     void Fleet()
     {
         var c = w.Crowd; var f = -cam.GlobalBasis.Z; f = new Vector3(f.X, 0, f.Z).Normalized(); var r = cam.GlobalBasis.X; float far = Main.ArgF("near", 14), gap = Main.ArgF("gap", 4.4f); for (int i = 0; i < c.Cars; i++) if ((new Vector3(c.Cx[i], eye.Y, c.Cz[i]) - eye).Length() < 70) { c.Cx[i] = 9000; }
         for (int k = 0; k < CarShapes.Kinds; k++) for (int i = 0; i < c.Cars; i++) if (c.CarKind[i] == new[] { 0, 3, 6, 7, 4, 5, 1, 8, 9, 2 }[k] && w.Food.Alive[c.CarFood[i]]) { bool back = k > 4; var p = eye + f * (far + (back ? 11 : 0)) + r * (((k % 5) - 2) * gap * (back ? 1.35f : 1)); c.Cx[i] = p.X; c.Cz[i] = p.Z; c.Cy[i] = w.Island.HeightAt(p.X, p.Z); c.Cyaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0.6f); break; }
     }
+    sealed class Once(float x, float z, float size, float when) : ISystem { bool done; public void Step(World w, float dt) { if (done || w.Time < when) return; done = true; w.Emit(EventKind.Quake, x, w.Island.HeightAt(x, z), z, size, 0); } }
     void Step() { var t = System.Diagnostics.Stopwatch.GetTimestamp(); w.Step(); double q = System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds; if (++steps > 60) { ms += q; worst = Math.Max(worst, q); } }
     public override void _Process(double delta)
     {
         if (shot != null) { while (w.Time < after) { Step(); w.Events.Clear(); } } else Step();
-        if (Main.Arg("cars") != null) Fleet(); if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
+        if (Main.Arg("find") is string who && frames < 3) Find(who); if (Main.Arg("cars") != null) Fleet(); if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
     }
     async void Take()
     {

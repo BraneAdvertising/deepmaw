@@ -53,9 +53,16 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     public Hospital(World world, Town houses, Crossings streets, ShoreLife shore, Monster m, in Lot lot, int floors, uint seed)
     {
         w = world; town = houses; net = streets; life = shore; hero = m; Lot = lot; Floors = up = floors; r = new Rng(seed ^ 0x4057u); float th = lot.Turn + MathF.PI; co = MathF.Cos(th); si = MathF.Sin(th); Build();
-        foreach (var (k, x, z, yaw) in Furniture) Put(k, x, z, yaw, k == "bench" ? 0 : FloorUp); Staff();
+        foreach (var (k, x, z, yaw) in Furniture) Put(k, x, k == "bench" ? MathF.Max(z, Kerb + 1.4f) : z, yaw, k == "bench" ? 0 : FloorUp); Staff();
     }
-    /// <summary>Until the town has a lot of its own (Town.Hospital): the block half way from the middle to the beach is cleared, one house becomes the tower.</summary>
+    /// <summary>The town's own lot (Populate.Town with hospital: true): the tower stands, the wing's place is empty. Without one, a block is cleared.</summary>
+    public static Lot At(Town t, Crossings net, float angle, out bool own)
+    {
+        own = t.Hospital == null; if (t.Hospital is not { } h) return Clear(t, angle); float f = MathF.Cos(h.Turn), front = 1e9f, side = 1e9f;
+        for (int k = -1; k <= 1; k++) { float d = (net.Z(net.Row(h.Z) + k) - h.Z) * f, e = (net.X(net.Column(h.X) + k) - h.X) * h.Bay; if (d > 0) front = MathF.Min(front, d); if (e > 0) side = MathF.Min(side, e); }
+        return new(h.X, h.Y, h.Z, h.Turn, -h.Bay * (int)MathF.Round(f), front, side, h.Tower);
+    }
+    /// <summary>For a town without a lot of its own (Town.Hospital): the block half way from the middle to the beach is cleared, one house becomes the tower.</summary>
     public static Lot Clear(Town t, float angle)
     {
         float d = t.Island.CoastAt(angle) * 0.5f, ax = MathF.Cos(angle) * d, az = MathF.Sin(angle) * d, best = 1e9f; int bc = 0, br = 0;
@@ -73,6 +80,8 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     public float Yaw(float y) => Lot.Turn + MathF.PI + Lot.Bay * y;
     public bool Inside(float x, float z, float more = 0) { var (a, b) = In(x, z); return MathF.Abs(a) < Wx + more && MathF.Abs(b) < Wz + more; }
     public int Room(float x, float z) { var (a, b) = In(x, z); for (int i = 0; i < Rooms.Length; i++) { var q = Rooms[i]; if (a >= q.X0 && a <= q.X1 && b >= q.Z0 && b <= q.Z1) return i; } return Out; }
+    /// <summary>Where the pavement before the doors ends.</summary>
+    float Kerb => -Lot.Front + Town.Street / 2;
     float Ground(float x, float z) => Inside(x, z, 0.4f) ? Lot.Y + FloorUp : w.Island.HeightAt(x, z);
     int Put(string kind, float x, float z, float yaw, float y) { var (a, b) = Of(x, z); return life.Put(Shore.IndexOf(kind), a, (y > 0 ? Lot.Y : w.Island.HeightAt(a, b)) + y, b, Yaw(yaw), 1, Habit.Still, 0); }
 
@@ -151,7 +160,7 @@ public sealed class Hospital : ISystem, ICover, IObstacles
         const float P = MathF.PI; foreach (float z in new[] { -12.5f, -7.5f, 2.5f, 12.5f }) Person(Role.Patient, "patient", -24.45f, z, P / 2, Mind.Bed, 0.75f); foreach (float x in new[] { -6f, 0f }) Person(Role.Patient, "patient", x, 14.45f, P, Mind.Bed, 0.75f); Person(Role.Patient, "patient", 18, 8.5f, 0, Mind.Bed, 0.98f); Person(Role.Patient, "patient", 17.5f, -12.85f, 0, Mind.Bed, 0.93f); Person(Role.Patient, "patient", -7.7f, -10.2f, P, Mind.Sit);
         Person(Role.Staff, "nurse", 0, -5.6f, P, Mind.Post); Person(Role.Staff, "nurse", -20, -6, 0, Mind.Rounds, 0, (-21, -12), (-21, -2), (-21, 8), (-15, 3.5f)); Person(Role.Staff, "doctor", -22.4f, 3, -P / 2, Mind.Post); Person(Role.Staff, "nurse", -2, 11.5f, 0, Mind.Rounds, 0, (-6, 12), (6, 12), (0, 6)); Person(Role.Staff, "doctor", 16, -10.5f, P, Mind.Post);
         Person(Role.Staff, "nurse", 21, -7, 0, Mind.Rounds, 0, (13, -9), (22, -9), (20, -4)); Person(Role.Staff, "surgeon", 16.1f, 8.5f, P / 2, Mind.Post); Person(Role.Staff, "surgeon", 19.9f, 8.7f, -P / 2, Mind.Post); Person(Role.Staff, "nurse", 20.6f, 6.4f, -P / 2, Mind.Post);
-        Person(Role.Guard, "guard", -7, -4, 0, Mind.Rounds, 0, (-7, -4), (7, -4), (7, -12), (-4, -12)); Person(Role.Guard, "guard", 14, -20, 0, Mind.Rounds, 0, (14, -20), (-24, -20), (-14, -20), (24, -20)); Person(Role.Guard, "guard", 13, 4, 0, Mind.Rounds, 0, (13, 4), (23, 4), (18, -4), (0, -7), (5, 8));
+        Person(Role.Guard, "guard", -7, -4, 0, Mind.Rounds, 0, (-7, -4), (7, -4), (7, -12), (-4, -12)); float g = MathF.Max(-20, Kerb + 1.2f); Person(Role.Guard, "guard", 14, g, 0, Mind.Rounds, 0, (14, g), (-24, g), (-14, g), (24, g)); Person(Role.Guard, "guard", 13, 4, 0, Mind.Rounds, 0, (13, 4), (23, 4), (18, -4), (0, -7), (5, 8));
     }
     /// <summary>How many are still in the wing; upstairs; both have to be none for an empty hospital.</summary>
     public int Within { get { int n = 0; foreach (var q in People) if (!q.Gone && Inside(q.X, q.Z, 0.5f)) n++; return n; } }

@@ -37,8 +37,10 @@ public sealed class SoundBank
     readonly Dictionary<string, List<Take>> takes = new(); readonly Dictionary<string, Cue> cues = new(); readonly Dictionary<string, float[]> levels = new();
     public int Count { get; private set; } public double Milliseconds { get; private set; }
 
-    static SoundBank kept; /// <summary>The recordings stay in memory from the first match on; what a match made of them does not.</summary>
-    public static SoundBank Again() { if (kept == null) return kept = new SoundBank(); kept.cues.Clear(); return kept; }
+    static SoundBank kept; static System.Threading.Tasks.Task<SoundBank> coming; /// <summary>Reads them on another thread, behind the title.</summary>
+    public static void Begin() { if (kept == null) coming ??= System.Threading.Tasks.Task.Run(() => new SoundBank()); }
+    /// <summary>The recordings stay in memory from the first match on; what a match made of them does not.</summary>
+    public static SoundBank Again() { if (kept == null) return kept = coming?.GetAwaiter().GetResult() ?? new SoundBank(); kept.cues.Clear(); return kept; }
     SoundBank()
     {
         var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "beds", Main.Arg("music") == "old" ? "music_old" : "music" }) Read(p);
