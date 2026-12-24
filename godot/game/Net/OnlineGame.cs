@@ -17,11 +17,19 @@ public partial class OnlineGame : Node3D
     private World _w = null!; private WorldSim _sim = null!; private PeerTransport? _t; private HostSession? _h; private GuestSession? _g; private LanFinder? _lan; private readonly Clock _clock = new();
     private FoodView? _food; private ChaseCamera? _cam; private Controls? _ctl; private SeaView? _sea; private readonly Dictionary<int, KaijuView> _bodies = new();
     private readonly Label _text = new(), _msg = new(); private readonly VBoxContainer _page = new(), _list = new(); private readonly LineEdit _addr = new(); private string _shot = ""; private int _port = PeerTransport.DefaultPort, _players = 4; private double _secs = -1, _t0, _quiet = 1e9, _hint, _worst; private float _r = 0.4f; private bool _bot, _find, _left; private uint _seed = 7; private PlayerInput _in; private readonly Random _rnd = new(); private int _species;
+    // ---- for the menu (game/Ui/GameLink.cs). Go null = the command line and the page of this file decide, as before
+    public string? Go; public int Hero, Seats = 2; public uint Seed = 7; /* Idle: the menu is open, the own monster stands */ public bool Idle;
+    public World? World => _w; public ChaseCamera? Eye => _cam; public Controls? Hands => _ctl; public Monster? Player => _w != null && Me >= 0 && Me < _w.Monsters.Count ? _w.Monsters[Me] : null; public bool Hosting => _h != null; public string Line => _msg.Text; public bool Over => _left || Go != null && _t == null;
+    public int Seated { get { int n = 0; if (_w != null) foreach (Monster m in _w.Monsters) if (m.IsPlayer && m.Alive) n++; return n; } }
+    /// <summary>says goodbye and frees this node a moment later, so that the word still gets out</summary>
+    public async void Leave() { if (_t != null) { _g?.Bye(); _h?.Close(); _h?.Step(); } Visible = false; ProcessMode = ProcessModeEnum.Disabled; await ToSignal(GetTree().CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout); QueueFree(); }
+    public override void _ExitTree() { _t?.Dispose(); _t = null; _lan?.Dispose(); _lan = null; }
     private readonly ulong _token = (ulong)Random.Shared.NextInt64();
 
     public override void _Ready()
     {
         var ui = new CanvasLayer(); AddChild(ui); foreach (Label l in new[] { _text, _msg }) { l.AddThemeFontSizeOverride("font_size", 20); l.AddThemeConstantOverride("outline_size", 6); l.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f)); ui.AddChild(l); } _text.Position = new Vector2(24, 18); _msg.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide); _msg.OffsetTop = 90; _msg.HorizontalAlignment = HorizontalAlignment.Center;
+        if (Go != null) { ui.Visible = false; _species = Hero; _players = Math.Clamp(Seats, 2, 4); _seed = Seed; if (Go == "host") Host(); else { _addr.Text = Go; Typed(); } return; }
         string mode = "", to = ""; foreach (string a in OS.GetCmdlineUserArgs()) { string[] p = a.Split('=', 2); string v = p.Length > 1 ? p[1] : ""; var c = CultureInfo.InvariantCulture; switch (p[0]) { case "--host": mode = "host"; break; case "--join": mode = "join"; to = v; break; case "--find": mode = "find"; break; case "--port": _port = int.Parse(v); break; case "--players": _players = int.Parse(v); break; case "--secs": _secs = double.Parse(v, c); break; case "--quiet": _quiet = double.Parse(v, c); break; case "--r": _r = float.Parse(v, c); break; case "--bot": _bot = true; break; case "--shot": _shot = v; break; case "--species": _species = int.Parse(v); break; } }
         if (mode == "") Page(ui); else if (mode == "host") Host(); else if (mode == "join") Join(to, _port); else { _find = true; _lan = new LanFinder(false); }
     }
@@ -72,7 +80,7 @@ public partial class OnlineGame : Node3D
     }
     private void Play(float dt)
     {
-        if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (_bot) Bot(); if (_t0 > _quiet) _in = default;
+        if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (Idle) _in = default; if (_bot) Bot(); if (_t0 > _quiet) _in = default;
         if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt); for (int i = 0; i < n; i++) _h.Step(); }
         else if (_g != null)
         {

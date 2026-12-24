@@ -61,17 +61,51 @@ public abstract partial class ColumnScreen : Control
 public partial class TitleScreen : ColumnScreen
 {
     public Action<MatchSetup> Start; public Action Quit; readonly Dictionary<ModeKind, Picks> picks = new();
-    /// <summary>The story comes later in the port: its item is shown only when the game can start it.</summary>
-    public Action Story; public string StoryLine = "";
+    /// <summary>Starts a chapter by its id at a difficulty. The story comes later in the port: its item is shown only when this is set.</summary>
+    public Action<string, string> Story;
+    /// <summary>Online: "host" or an address, the monster, the number of seats; null = the item is not shown. LeftTogether: the player went away from that page.</summary>
+    public Action<string, string, int> Together; public Action LeftTogether;
     public override void _Ready() { base._Ready(); Home(); }
     public void Home() => Root(() =>
     {
-        Title("", true); Body.AddThemeConstantOverride("separation", 8); if (Story != null) Item("Story", Story, 66, StoryLine); Item("Hunt", () => Go(Modes), Story != null ? 46 : 66, "Duel, Feast, Free Play, Survival"); Item("Settings", () => Go(ShowSettings), 24); Item("How to play", () => Go(ShowHowTo), 24); Item("Quit", () => Quit?.Invoke(), 24);
+        Title("", true); Body.AddThemeConstantOverride("separation", 8); if (Story != null) Item("Story", () => Go(StoryPage), 66, Chapters.Started ? $"Chapter {Chapters.Current.N}, {Chapters.Current.Title}" : "Thirteen chapters, from the shallows to the end of everything"); Item("Hunt", () => Go(Modes), Story != null ? 46 : 66, "Duel, Feast, Free Play, Survival"); if (Together != null) Item("Together", OpenTogether, 46, "Two to four players, each on their own computer"); Item("Settings", () => Go(ShowSettings), 24); Item("How to play", () => Go(ShowHowTo), 24); Item("Quit", () => Quit?.Invoke(), 24);
     });
     void Modes() { Title("Hunt"); Item("Duel", () => Setup(ModeKind.Duel, "Duel"), 34, "Outgrow one rival and swallow it before it swallows you"); Item("Feast", () => Setup(ModeKind.Feast, "Feast"), 34, "No rivals. Eat as much as you can before the clock runs out"); Item("Free Play", () => Setup(ModeKind.Free, "Free Play"), 34, "Choose the rivals, their number and your size"); Item("Survival", () => Setup(ModeKind.Survival, "Survival"), 34, "You are a person in the street. Stay out of sight until the helicopter comes"); }
     public void OpenSettings(int page = 0) { Go(ShowSettings); Settings.Open(page); Settings.FocusFirst(); }
     public void OpenSetup(ModeKind mode, string name) => Setup(mode, name);
     public void OpenHowTo() => Go(ShowHowTo);
+    public void OpenStory() => Go(StoryPage);
+    static Button Main(string t, string name) { var b = new Button { Text = t, Name = name, CustomMinimumSize = new Vector2(0, 54) }; b.AddThemeStyleboxOverride("normal", UiStyle.Box(UiStyle.Bone, 3)); b.AddThemeStyleboxOverride("hover", UiStyle.Box(Colors.White, 3)); b.AddThemeFontOverride("font", UiStyle.Font(900)); b.AddThemeFontSizeOverride("font_size", 20); foreach (var c in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" }) b.AddThemeColorOverride(c, UiStyle.Ink); return b; }
+    static VBoxContainer Scroll(Node to) { var sc = to.Add(new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }); var pad = sc.Add(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); foreach (var s in new[] { "left", "right", "top", "bottom" }) pad.AddThemeConstantOverride("margin_" + s, 4); var v = pad.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 6); return v; }
+
+    // ---- the story: continue on top, every chapter below it
+    void StoryPage()
+    {
+        Title("Story"); var now = Chapters.Current; var go = Body.Add(Main(Chapters.Started ? $"CONTINUE: {now.N}. {now.Title.ToUpper()}" : "START CHAPTER 1", "continue")); go.Pressed += () => Story?.Invoke(now.Id, Chapters.Level);
+        var f = Body.Add(new VBoxContainer()); f.AddThemeConstantOverride("separation", 6); f.Add(UiStyle.Text("Difficulty", 14, 750, UiStyle.Dim)); f.Add(new Choice(new[] { ("Easy", "Easy"), ("Normal", "Normal"), ("Hard", "Hard") }, Chapters.Level, x => Chapters.Level = x));
+        var v = Scroll(Body); string act = ""; foreach (var c in Chapters.All) { if (c.Act != act) { act = c.Act; var h = UiStyle.Text(act, 14, 750, UiStyle.Amber); h.CustomMinimumSize = new Vector2(0, 24); h.VerticalAlignment = VerticalAlignment.Bottom; v.Add(h); } v.Add(new ChapterRow(c, () => Story?.Invoke(c.Id, Chapters.Level))); }
+        if (!Chapters.Started) return; var over = Body.Add(new Button { Text = "Start over", Name = "over", SizeFlagsHorizontal = SizeFlags.ShrinkBegin }); bool sure = false; over.Pressed += () => { if (!sure) { sure = true; over.Text = "Press again to lose your place in the story"; return; } Chapters.Forget(); Back(); Go(StoryPage); };
+    }
+
+    // ---- together: host, matches found in this house, an address
+    Deepmaw.Game.Net.LanFinder finder; VBoxContainer found; Label status; int shown = -1; string friendHero = "deepmaw"; int seats = 2; string typed = "";
+    public void OpenTogether() => Go(TogetherPage);
+    /// <summary>One line under the page: connecting, or why it did not work.</summary>
+    public void TogetherSays(string s) { if (status != null && IsInstanceValid(status)) { status.Text = s; status.Visible = s.Length > 0; } }
+    void TogetherPage()
+    {
+        Title("Together"); void H(string t) => Body.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); Body.AddThemeConstantOverride("separation", 9); H("Your monster"); Body.Add(new Faces(false, friendHero, x => friendHero = x));
+        H("Players"); Body.Add(new Choice(new[] { ("2", "2"), ("3", "3"), ("4", "4") }, seats.ToString(), x => seats = int.Parse(x))); var host = Body.Add(Main("HOST A MATCH", "host")); host.Pressed += () => { TogetherSays("Opening the match\u2026"); Together?.Invoke("host", friendHero, seats); };
+        H("Matches in this house"); found = Body.Add(new VBoxContainer()); shown = -1; finder?.Dispose(); finder = new(false); H("Or a friend's address"); var row = Body.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 8); var a = row.Add(new LineEdit { Name = "address", PlaceholderText = "192.168.1.20", Text = typed, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 46), MaxLength = 80 }); var join = row.Add(new Button { Text = "Join", Name = "join", CustomMinimumSize = new Vector2(110, 0) });
+        void Typed() { typed = a.Text.Trim(); if (typed.Length == 0) { TogetherSays("Type the address your friend sees in the pause menu."); return; } Join(typed); } a.TextSubmitted += _ => Typed(); join.Pressed += Typed; status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false;
+    }
+    void Join(string to) { TogetherSays("Connecting\u2026"); Together?.Invoke(to, friendHero, 0); }
+    public override void _Process(double dt)
+    {
+        if (finder == null) return; bool here = IsInstanceValid(found) && found.IsInsideTree() && !found.IsQueuedForDeletion(); if (!here || !Visible) { finder.Dispose(); finder = null; if (!here) LeftTogether?.Invoke(); return; }
+        finder.Update(dt); if (finder.Matches.Count == shown) return; shown = finder.Matches.Count; foreach (var n in found.GetChildren()) { found.RemoveChild(n); n.QueueFree(); } if (shown == 0) { found.Add(UiStyle.Text("Looking for matches\u2026", 15, 600, new Color(UiStyle.Bone, 0.7f))); return; }
+        foreach (var m in finder.Matches.Values) { var b = found.Add(new Button { Text = $"{m.Name}, {m.Players} of {m.Seats} players", CustomMinimumSize = new Vector2(0, 44), Disabled = m.Players >= m.Seats }); b.Pressed += () => Join($"{m.Address}:{m.Port}"); }
+    }
     void Setup(ModeKind mode, string name) => Go(() =>
     {
         if (!picks.TryGetValue(mode, out var m)) picks[mode] = m = new Picks(mode); bool low = GetViewportRect().Size.Y < 820; Title(name);
@@ -97,6 +131,19 @@ public partial class TitleScreen : ColumnScreen
     });
 }
 
+/// <summary>One chapter in the list: number, name, its line, and whether it is done or still closed.</summary>
+public partial class ChapterRow : Button
+{
+    readonly Chapters.Chapter c; readonly bool open, done;
+    public ChapterRow() { }
+    public ChapterRow(Chapters.Chapter c, Action start) { this.c = c; open = Chapters.IsOpen(c); done = Chapters.IsDone(c.Id); Name = "ch_" + c.Id; CustomMinimumSize = new Vector2(0, 52); Disabled = !open; FocusMode = open ? FocusModeEnum.All : FocusModeEnum.None; Pressed += start; }
+    public override void _Draw()
+    {
+        float a = open ? 1 : 0.42f, y = Size.Y / 2; void T(string t, float x, float at, int size, int w, Color k, HorizontalAlignment how = HorizontalAlignment.Left, float wide = -1) => DrawString(UiStyle.Font(w), new Vector2(x, at), t, how, wide, size, new Color(k, k.A * a)); T($"{c.N}", 0, y + 8, 22, 900, UiStyle.Bone, HorizontalAlignment.Center, 48); T(c.Title, 54, y - 2, 17, 850, Colors.White); T(c.Line, 54, y + 17, 13, 600, UiStyle.Dim);
+        if (done) { var m = new Vector2(Size.X - 26, y); DrawPolyline(new[] { m + new Vector2(-7, 0), m + new Vector2(-2, 6), m + new Vector2(8, -6) }, UiStyle.Lure, 3, true); } else if (!open) { var m = new Vector2(Size.X - 26, y + 3); DrawRect(new Rect2(m - new Vector2(7, 4), new Vector2(14, 11)), new Color(UiStyle.Bone, 0.42f)); DrawArc(m - new Vector2(0, 4), 4.5f, Mathf.Pi, Mathf.Tau, 12, new Color(UiStyle.Bone, 0.42f), 2, true); }
+    }
+}
+
 /// <summary>Pictures to choose a monster from.</summary>
 public partial class Faces : HBoxContainer
 {
@@ -115,10 +162,11 @@ public partial class Faces : HBoxContainer
 /// <summary>Pause: the same list over the stopped game.</summary>
 public partial class PauseScreen : ColumnScreen
 {
-    public Action Resume, Restart, Quit; public string Line = "";
+    /// <summary>Live: a match with other people goes on behind this page and cannot begin again.</summary>
+    public Action Resume, Restart, Quit; public string Line = ""; public bool Live;
     public void Home() => Root(() =>
     {
-        Title("Paused"); Logo.Visible = false; Body.AddThemeConstantOverride("separation", 6); Body.Add(UiStyle.Text(Line, 15, 650, UiStyle.Dim)); Body.Add(new Control { CustomMinimumSize = new Vector2(0, 8) }); Item("Resume", () => Resume?.Invoke()); Item("Restart", () => Restart?.Invoke()); Item("Settings", () => Go(ShowSettings)); Item("How to play", () => Go(ShowHowTo)); Item("Quit to menu", () => Quit?.Invoke());
+        Title(Live ? "Menu" : "Paused"); Logo.Visible = false; Body.AddThemeConstantOverride("separation", 6); Body.Add(UiStyle.Text(Line, 15, 650, UiStyle.Dim)); Body.Add(new Control { CustomMinimumSize = new Vector2(0, 8) }); Item("Resume", () => Resume?.Invoke()); if (!Live) Item("Restart", () => Restart?.Invoke()); Item("Settings", () => Go(ShowSettings)); Item("How to play", () => Go(ShowHowTo)); Item(Live ? "Leave the match" : "Quit to menu", () => Quit?.Invoke());
     });
     public override void _Ready() { base._Ready(); Col.OffsetTop = 150; Home(); }
     public void OpenSettings(int page = 0) { Go(ShowSettings); Settings.Open(page); Settings.FocusFirst(); }
