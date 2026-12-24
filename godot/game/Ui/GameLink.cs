@@ -104,7 +104,7 @@ public partial class GameLink : Node
         {
             lookIn = 0.5; var l = ui.Hud.Coach; (l.FoodNear, l.BigNear) = Core.Play.Lead.Around(w, p); if (!l.Islands && p.R >= Core.Play.Lead.OutR && w.Isles is { Open: true } sea) foreach (var q in sea.Islets) if (q.Food >= 0 && w.Food.Alive[q.Food] && w.Food.Size[q.Food] < p.MaxFood) { l.Islands = true; break; }
         }
-        ui.Hud.Coach.Swimming = p.Depth > 1.3f * p.R; ui.Hud.Coach.Under = p.Sunk > 0.4f * p.R; if (p.Air && p.Depth > 1.3f * p.R) ui.Hud.Coach.Leapt = true; for (int i = 0; i < Powers.Count; i++) if (p.Powers.Cooldown((Power)i) > 0 || p.Powers.Active((Power)i)) ui.Hud.Coach.Used = true; Shake(s.Health, s.Held); var c = ui.Hud.Coach.Did; c.Eaten = p.Eaten; c.Walked += Mathf.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0)) / Math.Max(0.1f, p.R); x0 = p.X; z0 = p.Z; c.Turned += Math.Abs(Mathf.AngleDifference(yaw0, cam.Yaw)); yaw0 = cam.Yaw; if (Input.IsActionJustPressed("bite")) c.Bites++;
+        ui.Hud.Coach.Swimming = w.Isles?.Skies is not { Out: true } && p.Depth > 1.3f * p.R; ui.Hud.Coach.Under = p.Sunk > 0.4f * p.R; if (p.Air && p.Depth > 1.3f * p.R) ui.Hud.Coach.Leapt = true; for (int i = 0; i < Powers.Count; i++) if (p.Powers.Cooldown((Power)i) > 0 || p.Powers.Active((Power)i)) ui.Hud.Coach.Used = true; Shake(s.Health, s.Held); var c = ui.Hud.Coach.Did; c.Eaten = p.Eaten; c.Walked += Mathf.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0)) / Math.Max(0.1f, p.R); x0 = p.X; z0 = p.Z; c.Turned += Math.Abs(Mathf.AngleDifference(yaw0, cam.Yaw)); yaw0 = cam.Yaw; if (Input.IsActionJustPressed("bite")) c.Bites++;
     }
     bool chapter;
     /// <summary>A chapter of the story lane (game/Story/StoryGame.cs). It has an interface of its own; its way back to the title opens this scene anew.</summary>
@@ -164,7 +164,7 @@ public partial class GameLink : Node
     void Hand(bool lobby, bool end, Deepmaw.Net.WorldSim q)
     {
         string now = $"{q.Stage} seated {q.Seated} round {net.Round} page {ui.Party.Visible} hud {ui.Hud.Visible}"; if (now != told) { told = now; GD.Print($"PARTY {(net.Hosting ? "host" : "guest")} {now}{(end ? " end " + q.End : "")}"); } if (!(lobby || end) || !ui.Party.Visible || ++shotAt % 20 != 0) return;
-        if (end && net.Round >= (int)Main.ArgF("rounds", 1)) return; if (GetViewport().GuiGetFocusOwner() is Button { Disabled: false } b && ui.Party.IsAncestorOf(b) && b.GetIndex() == 0 && (net.Hosting && lobby ? q.Seated >= (int)Main.ArgF("wait", 2) : !net.Yes)) { GD.Print($"PARTY presses '{b.Text}'"); b.EmitSignal(BaseButton.SignalName.Pressed); }
+        if (end && net.Round >= (int)Main.ArgF("matches", 1)) return; if (GetViewport().GuiGetFocusOwner() is Button { Disabled: false } b && ui.Party.IsAncestorOf(b) && b.GetIndex() == 0 && (net.Hosting && lobby ? q.Seated >= (int)Main.ArgF("wait", 2) : !net.Yes)) { GD.Print($"PARTY presses '{b.Text}'"); b.EmitSignal(BaseButton.SignalName.Pressed); }
     }
     string Reach() => $"Friends can join at {Address()}" + (net.Door is { State: Deepmaw.Game.Net.Door.Is.Open } d ? $", from elsewhere at {d.Outside}" : "");
     readonly int[] there = new int[4]; readonly double[] joining = new double[4]; Deepmaw.Net.WorldSim thereOf; string news = "", newsSub = ""; double newsFor;
