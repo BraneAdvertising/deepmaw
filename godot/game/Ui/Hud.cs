@@ -35,7 +35,7 @@ public abstract partial class Hud : Control
         if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add((int)(S.HeightM * 100)); h.Add((int)(S.EatsUpToM * 100)); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); }
         else if (b == Top) { h.Add(S.Mode); h.Add(S.Clock); h.Add(S.Progress); h.Add((int)(S.World * 500)); }
         else if (b == Foes) foreach (var r in S.Rivals) { h.Add(r.Name); h.Add((int)(r.Health * 100)); h.Add((int)(r.HeightM * 10)); h.Add((int)(r.Ratio * 50)); h.Add(r.Dead); h.Add(r.Truce); }
-        else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add(UiSettings.KeyOf(p.Id)); h.Add(Coach?.Pointed == p.Id); }
+        else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); }
         else if (b == Goals) { h.Add(S.GoalsTitle); foreach (var g in S.Goals) { h.Add(g.Text); h.Add(g.Count); h.Add(g.Done); } }
         else if (b == Notice) { h.Add(S.Notice); h.Add(S.NoticeSub); }
         else if (b == Map) { h.Add(S.Map); h.Add((int)(S.Yaw * 60)); foreach (var d in S.Dots) { h.Add((int)(d.X * 400)); h.Add((int)(d.Y * 400)); } }

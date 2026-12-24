@@ -18,3 +18,10 @@ ui.Say("Officer", "It is in the harbour.", 4); ui.ShowEnd(new EndResult { ... })
 - The interface grows with the window through `Window.ContentScaleFactor`; the 3D picture is not touched by it (stretch mode has to stay "disabled").
 - `TitleScreen.Story`: set it and the title screen shows Story.
 - By hand: `$GODOT --path godot demo/ui.tscn` (F1 a big monster, F2 the other HUD). Checks: `--headless ... demo/ui.tscn -- --test`. Pictures: `... -- --shots=DIR --size=1920x1080 [--only=title,setup]`.
+
+## Joined to the game
+
+`demo/ui_game.tscn` (GameLink.cs) is the whole way: title, set-up, the real `game/main.tscn`, pause, end. It only reads Main. To make it the game: set `run/main_scene` to it, or put the same lines into Main.
+- Action names are those of `game/Input/Controls.cs`; the keys are those of the web version (E sweep, F or right mouse button heat ray, G guard, P or Escape pause), set over the ones Controls gives. `UiSettings.Bind()` has to run once after Controls has added its actions.
+- Buttons on the screen are read from the input map, so a changed gamepad layout shows by itself.
+- Still without a source in core: health, rivals, what fills the claws, the choices of the set-up, the end of a match.

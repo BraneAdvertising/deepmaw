@@ -15,7 +15,7 @@ public partial class Coach : RichLine
     {
         new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
         new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
-        new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("move_forward")) + K(UiSettings.KeyName("move_left")) + K(UiSettings.KeyName("move_back")) + K(UiSettings.KeyName("move_right"))) + " Move", c => c.Did.Walked > 3),
+        new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3),
         new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f),
         new("eat", _ => "Touch things *smaller than you* to eat them. *You grow.*", c => c.Did.Eaten >= 8),
         new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1),

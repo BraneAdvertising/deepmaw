@@ -22,14 +22,16 @@ public static class UiSettings
     // game
     public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; public static string HudLook = "quiet";
 
-    public record Act(string Id, string Name, Key Key, JoyButton Pad = JoyButton.Invalid, MouseButton Mouse = MouseButton.None, JoyAxis Axis = JoyAxis.Invalid);
+    /// <summary>The names are those of game/Input/Controls.cs, the keys those of the web version. Alt: a second key that stays as long as nothing else uses it.</summary>
+    public record Act(string Id, string Name, Key Key, JoyButton Pad = JoyButton.Invalid, MouseButton Mouse = MouseButton.None, Key Alt = Key.None);
     public static readonly Act[] Actions =
     {
-        new("move_forward", "Forward", Key.W), new("move_back", "Back", Key.S), new("move_left", "Left", Key.A), new("move_right", "Right", Key.D),
-        new("bite", "Bite", Key.J, Mouse: MouseButton.Left, Axis: JoyAxis.TriggerRight), new("ray", "Heat Ray", Key.F, Mouse: MouseButton.Right, Axis: JoyAxis.TriggerLeft),
-        new("atomic", "Atomic Breath", Key.Q, JoyButton.Y), new("dash", "Dash", Key.Shift, JoyButton.B), new("stomp", "Stomp / rise", Key.Space, JoyButton.A), new("sweep", "Tail Sweep", Key.E, JoyButton.X),
-        new("dive", "Dive / sink", Key.C, JoyButton.DpadDown), new("pause", "Pause", Key.P, JoyButton.Start), new("mute", "Sound off", Key.M),
+        new("forward", "Forward", Key.W, Alt: Key.Up), new("back", "Back", Key.S, Alt: Key.Down), new("left", "Left", Key.A, Alt: Key.Left), new("right", "Right", Key.D, Alt: Key.Right),
+        new("bite", "Bite", Key.J, JoyButton.X, MouseButton.Left), new("breath", "Heat Ray", Key.F, JoyButton.RightShoulder, MouseButton.Right), new("atomic", "Atomic Breath", Key.Q, JoyButton.Y), new("sweep", "Tail Sweep", Key.E, JoyButton.B),
+        new("run", "Dash", Key.Shift, JoyButton.LeftStick), new("jump", "Stomp / rise", Key.Space, JoyButton.A), new("guard", "Guard", Key.G, JoyButton.LeftShoulder), new("dive", "Dive / sink", Key.C, JoyButton.RightStick), new("pause", "Pause", Key.P, JoyButton.Start), new("mute", "Sound off", Key.M),
     };
+    /// <summary>The action behind a power of the HUD.</summary>
+    public static string ActionOf(string power) => power switch { "ray" => "breath", "dash" => "run", "stomp" => "jump", _ => power };
     static readonly Dictionary<string, Key> keys = new();
     public static Key KeyOf(string id) => keys.TryGetValue(id, out var k) ? k : Array.Find(Actions, a => a.Id == id)?.Key ?? Key.None;
 
@@ -48,12 +50,14 @@ public static class UiSettings
         if (pad is not { } p || p == PadInUse) return; PadInUse = p; if (p) { var n = Input.GetJoyName(e.Device).ToLower(); sony = n.Contains("ps4") || n.Contains("ps5") || n.Contains("dual") || n.Contains("sony"); }
         Changed?.Invoke("device");
     }
-    /// <summary>The key or button of an action, as the player has to press it now.</summary>
+    /// <summary>The key or button of an action, as the player has to press it now. A gamepad's button is read from the input map, whoever put it there.</summary>
     public static string Label(string id)
     {
-        if (!PadInUse) return id == "bite" ? "Left click" : KeyName(id); var a = Array.Find(Actions, x => x.Id == id); if (a == null) return "";
-        if (a.Axis == JoyAxis.TriggerRight) return sony ? "R2" : "RT"; if (a.Axis == JoyAxis.TriggerLeft) return sony ? "L2" : "LT";
-        return a.Pad switch { JoyButton.A => sony ? "\u2715" : "A", JoyButton.B => sony ? "\u25cb" : "B", JoyButton.X => sony ? "\u25a1" : "X", JoyButton.Y => sony ? "\u25b3" : "Y", JoyButton.DpadDown => "\u2193", JoyButton.Start => "Start", _ => id.StartsWith("move") ? "Left stick" : "" };
+        id = ActionOf(id); if (!PadInUse) return id == "bite" ? "Left click" : KeyName(id); if (id is "forward" or "back" or "left" or "right") return "Left stick"; if (!InputMap.HasAction(id)) return "";
+        foreach (var e in InputMap.ActionGetEvents(id))
+            if (e is InputEventJoypadButton b) return b.ButtonIndex switch { JoyButton.A => sony ? "\u2715" : "A", JoyButton.B => sony ? "\u25cb" : "B", JoyButton.X => sony ? "\u25a1" : "X", JoyButton.Y => sony ? "\u25b3" : "Y", JoyButton.LeftShoulder => sony ? "L1" : "LB", JoyButton.RightShoulder => sony ? "R1" : "RB", JoyButton.LeftStick => sony ? "L3" : "LS", JoyButton.RightStick => sony ? "R3" : "RS", JoyButton.DpadUp => "\u2191", JoyButton.DpadDown => "\u2193", JoyButton.DpadLeft => "\u2190", JoyButton.DpadRight => "\u2192", JoyButton.Start => "Start", _ => "" };
+            else if (e is InputEventJoypadMotion { Axis: JoyAxis.TriggerRight }) return sony ? "R2" : "RT"; else if (e is InputEventJoypadMotion { Axis: JoyAxis.TriggerLeft }) return sony ? "L2" : "LT";
+        return "";
     }
 
     /// <summary>Puts an action on a key. If the key was in use, the two actions change places.</summary>
@@ -63,7 +67,8 @@ public static class UiSettings
     }
     public static void ResetKeys() { keys.Clear(); Bind(); Save(); Changed?.Invoke("keys"); }
 
-    static void Bind()
+    /// <summary>Puts the player's keys into the input map; once more after the game has added its own actions.</summary>
+    public static void Bind()
     {
         foreach (var (act, btn) in new[] { ("ui_accept", JoyButton.A), ("ui_cancel", JoyButton.B) }) { bool has = false; foreach (var e in InputMap.ActionGetEvents(act)) has |= e is InputEventJoypadButton b && b.ButtonIndex == btn; if (!has) InputMap.ActionAddEvent(act, new InputEventJoypadButton { ButtonIndex = btn, Device = -1 }); }
         foreach (var a in Actions)
@@ -71,10 +76,9 @@ public static class UiSettings
             if (!InputMap.HasAction(a.Id))
             {
                 InputMap.AddAction(a.Id, 0.3f); if (a.Pad != JoyButton.Invalid) InputMap.ActionAddEvent(a.Id, new InputEventJoypadButton { ButtonIndex = a.Pad, Device = -1 }); if (a.Mouse != MouseButton.None) InputMap.ActionAddEvent(a.Id, new InputEventMouseButton { ButtonIndex = a.Mouse, Device = -1 });
-                if (a.Axis != JoyAxis.Invalid) InputMap.ActionAddEvent(a.Id, new InputEventJoypadMotion { Axis = a.Axis, AxisValue = 1, Device = -1 });
             }
             foreach (var e in InputMap.ActionGetEvents(a.Id)) if (e is InputEventKey) InputMap.ActionEraseEvent(a.Id, e);
-            InputMap.ActionAddEvent(a.Id, new InputEventKey { PhysicalKeycode = KeyOf(a.Id), Device = -1 });
+            InputMap.ActionAddEvent(a.Id, new InputEventKey { PhysicalKeycode = KeyOf(a.Id), Device = -1 }); if (a.Alt != Key.None && !Array.Exists(Actions, x => KeyOf(x.Id) == a.Alt)) InputMap.ActionAddEvent(a.Id, new InputEventKey { PhysicalKeycode = a.Alt, Device = -1 });
         }
     }
 
