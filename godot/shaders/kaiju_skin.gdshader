@@ -6,6 +6,8 @@ uniform sampler2D hurt_skin : source_color, filter_linear_mipmap_anisotropic; un
 uniform float bump = 0.89; uniform float glow = 1.0; uniform vec3 colour : source_color = vec3(0.2, 0.9, 1.0); uniform float machine = 0.0;
 uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0, 1) = 0.0;
 #include "res://shaders/kaiju_lens.gdshaderinc"
+#include "res://shaders/kaiju_flesh.gdshaderinc"
+void vertex() { flesh(VERTEX, NORMAL); }
 void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = texture(skin, UV).rgb, o = texture(orm, UV).rgb, n = texture(relief, UV).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;

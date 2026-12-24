@@ -32,7 +32,9 @@ public partial class HouseView : Node3D
         return new HouseView(w.Breaking, m, i => { var b = w.Town.Buildings[i]; bool odd = (Kind.Turn(b.Shape) & 1) != 0; return new Vector4(odd ? b.D : b.W, odd ? b.W : b.D, b.H, Kind.Paint(b)); });
     }
     MoundView mounds;
-    public override void _Ready() { AddChild(dust); AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
+    /// <summary>What stands or lies on the first island: goes into the mouth with it. Ruins on other islands stay. Here: the first house that is not on the first island.</summary>
+    public readonly Node3D Home = new() { Name = "Home" }; public int Here = int.MaxValue;
+    public override void _Ready() { AddChild(dust); AddChild(Home); Home.AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
     public override void _ExitTree() { if (Main.Arg("play") != null) GD.Print($"READY houses: {handed} meshes handed over, {over} pictures over 2 ms, worst {WorstUpload:F1} ms"); }
     MeshInstance3D sample;
     /// <summary>In loading: a torn house and some dust at that place, so that their drawing programs exist before the first bite. EndSample takes them away.</summary>
@@ -43,7 +45,7 @@ public partial class HouseView : Node3D
     }
     public void EndSample() { sample?.QueueFree(); sample = null; dust.Clear(); }
     /// <summary>A ruin's mesh at once, for pictures.</summary>
-    public static ArrayMesh MeshOf(RuinMesh m, ShaderMaterial skin) { var v = new HouseView(null, skin, null); var mesh = v.Hand(m); v.Free(); return mesh; }
+    public static ArrayMesh MeshOf(RuinMesh m, ShaderMaterial skin) { var v = new HouseView(null, skin, null); var mesh = v.Hand(m); v.Home.Free(); v.Free(); return mesh; }
     static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
     Job Blank(House h)
     {
@@ -74,10 +76,10 @@ public partial class HouseView : Node3D
         for (int i = n; i < all; i++) { P[i] = P[0]; N[i] = N[0]; } Array.Copy(m.Data, D, n * 4); Array.Clear(D, n * 4, (all - n) * 4); Array.Copy(m.Index, I, m.Corners); Array.Clear(I, m.Corners, corners - m.Corners);
         using var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); using Variant p = P, q = N, d = D, x = I;   /* each is a copy in the engine's memory, let go when .NET collects or here. With the lent arrays .NET hardly ever collects: 1 GB a minute among falling houses */
         a[(int)Mesh.ArrayType.Vertex] = p; a[(int)Mesh.ArrayType.Normal] = q; a[(int)Mesh.ArrayType.Custom0] = d; a[(int)Mesh.ArrayType.Index] = x;
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin);
+        mesh.Surface(Mesh.PrimitiveType.Triangles, a, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin);
         Lent<Vector3>.Back(P); Lent<Vector3>.Back(N); Lent<float>.Back(D); Lent<int>.Back(I); return mesh;
     }
-    MeshInstance3D Put(House h) { var n = new MeshInstance3D { Position = Foot(h) }; AddChild(n); n.SetInstanceShaderParameter(Names.Of("house"), look(h.Id)); n.SetInstanceShaderParameter(Names.Of("house_turn"), (float)Kind.Turn(h.Shape)); return n; }
+    MeshInstance3D Put(House h) { var n = new MeshInstance3D { Position = Foot(h) }; (h.Id < Here ? Home : this).AddChild(n); n.SetInstanceShaderParameter(Names.Of("house"), look(h.Id)); n.SetInstanceShaderParameter(Names.Of("house_turn"), (float)Kind.Turn(h.Shape)); return n; }
 
     float reach = 160; void Reach(Drawn d) { d.Node.VisibilityRangeEnd = d.Shade.VisibilityRangeEnd = reach; d.Plain.VisibilityRangeBegin = reach; }
     /// <summary>How far one sees what is in the rooms.</summary>
@@ -87,9 +89,9 @@ public partial class HouseView : Node3D
     {
         breakingTime = time; skin.SetShaderParameter(Names.Of("match_time"), time); mounds.Draw(wait);
         dust.Time(time); foreach (var b in breaking.Blows) { float s = MathF.Cbrt(b.Rooms) * 1.5f; if (b.Kind != BlowKind.Ray) dust.Puff(b.X, b.Y, b.Z, Math.Min(4 + b.Rooms / 6, 16), s, s * 0.8f, 1, 1.5f + s * 0.8f, 2.6f, time); else dust.Puff(b.X, b.Y, b.Z, 2, s, 1, 2, 1.4f + s * 0.4f, 1.8f, time); }
-        foreach (var f in breaking.Landed) { float s = MathF.Min(f.Wide * 0.7f, 24), reach = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall * 0.55f, x = f.HingeX + f.DirX * reach, z = f.HingeZ + f.DirZ * reach; int n = Math.Clamp(f.Rooms.Length / 5, 5, 110); dust.Puff(x, f.Ground, z, n, s, 4 + s * 0.9f, 1.5f, 3 + s * 0.45f, 8, time, 0.5f); dust.Puff(x, f.Ground + s * 0.3f, z, n / 2, s * 0.8f, 2, 3 + f.Tall * 0.12f, 3 + s * 0.5f, 9, time, 0.8f); }
+        foreach (var f in breaking.Landed) { if (f.Rooms.Length >= Fx.Big && Fx.TellsFalls) continue; /* Fx/FxTower.cs */ float s = MathF.Min(f.Wide * 0.7f, 24), reach = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall * 0.55f, x = f.HingeX + f.DirX * reach, z = f.HingeZ + f.DirZ * reach; int n = Math.Clamp(f.Rooms.Length / 5, 5, 110); dust.Puff(x, f.Ground, z, n, s, 4 + s * 0.9f, 1.5f, 3 + s * 0.45f, 8, time, 0.5f); dust.Puff(x, f.Ground + s * 0.3f, z, n / 2, s * 0.8f, 2, 3 + f.Tall * 0.12f, 3 + s * 0.5f, 9, time, 0.8f); }
         breaking.Blows.Clear(); breaking.Landed.Clear();
-        foreach (var f in breaking.Falls) if (seen.Add(f.Id)) { var h = breaking.Houses[f.House]; if (f.Rooms.Length > 13) dust.Puff(f.MidX, f.HingeY, f.MidZ, Math.Clamp(f.Rooms.Length / 8, 6, 60), f.Wide * 0.65f, f.Wide * 0.35f, 0.5f, 2 + f.Wide * 0.14f, 5, time, 0.7f); if (!drawn.TryGetValue(h.Id, out var d)) drawn[h.Id] = d = new Drawn(); var p = new Piece { Fall = f, House = h }; pieces.Add(p); d.Pieces += Ask(h, p); }
+        foreach (var f in breaking.Falls) if (seen.Add(f.Id)) { var h = breaking.Houses[f.House]; if (f.Rooms.Length > 13 && !(f.Rooms.Length >= Fx.Big && Fx.TellsFalls)) dust.Puff(f.MidX, f.HingeY, f.MidZ, Math.Clamp(f.Rooms.Length / 8, 6, 60), f.Wide * 0.65f, f.Wide * 0.35f, 0.5f, 2 + f.Wide * 0.14f, 5, time, 0.7f); if (!drawn.TryGetValue(h.Id, out var d)) drawn[h.Id] = d = new Drawn(); var p = new Piece { Fall = f, House = h }; pieces.Add(p); d.Pieces += Ask(h, p); }
         foreach (var (id, h) in breaking.Houses) { if (!drawn.TryGetValue(id, out var d)) drawn[id] = d = new Drawn(); if (d.Busy || d.Version == h.Version || time < d.Next && !wait) continue; d.Busy = true; d.Next = time + 0.1f; Ask(h); }
         if (wait) while (Waiting()) System.Threading.Thread.Sleep(1);
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); for (int most = wait ? 1000 : 3; most > 0 && done.TryDequeue(out var j); most--)

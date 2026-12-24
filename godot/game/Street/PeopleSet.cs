@@ -29,7 +29,7 @@ public sealed class PeopleSet
     {
         var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = Take<Vector3>(f, v); a[(int)Mesh.ArrayType.Normal] = Take<Vector3>(f, v); var c = f.ReadBytes(v * 4); var col = new Color[v]; for (int i = 0; i < v; i++) col[i] = Color.Color8(c[4 * i], c[4 * i + 1], c[4 * i + 2], c[4 * i + 3]);
         a[(int)Mesh.ArrayType.Color] = col; a[(int)Mesh.ArrayType.Custom0] = f.ReadBytes(v * 4); a[(int)Mesh.ArrayType.Custom1] = f.ReadBytes(v * 4); a[(int)Mesh.ArrayType.Index] = Take<int>(f, t * 3);
-        var m = new ArrayMesh(); long k = (long)Mesh.ArrayCustomFormat.Rgba8Unorm; m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, null, null, (Mesh.ArrayFormat)((k << (int)Mesh.ArrayFormat.FormatCustom0Shift) | (k << (int)Mesh.ArrayFormat.FormatCustom1Shift))); m.CustomAabb = new Aabb(new(-1.2f, -0.2f, -1.2f), new(2.4f, 2.6f, 2.4f)); return m;
+        var m = new ArrayMesh(); long k = (long)Mesh.ArrayCustomFormat.Rgba8Unorm; m.Surface(Mesh.PrimitiveType.Triangles, a, null, null, (Mesh.ArrayFormat)((k << (int)Mesh.ArrayFormat.FormatCustom0Shift) | (k << (int)Mesh.ArrayFormat.FormatCustom1Shift))); m.CustomAabb = new Aabb(new(-1.2f, -0.2f, -1.2f), new(2.4f, 2.6f, 2.4f)); return m;
     }
     /// <summary>Points that share a cell of so many metres (and a bone) become one.</summary>
     static ArrayMesh Rough(ArrayMesh m, float cell)
@@ -37,7 +37,7 @@ public sealed class PeopleSet
         var a = m.SurfaceGetArrays(0); var p = (Vector3[])a[(int)Mesh.ArrayType.Vertex]; var bone = (byte[])a[(int)Mesh.ArrayType.Custom0]; var ix = (int[])a[(int)Mesh.ArrayType.Index]; var first = new System.Collections.Generic.Dictionary<(int, int, int, int), int>(); var to = new int[p.Length];
         for (int i = 0; i < p.Length; i++) { var k = (Mathf.RoundToInt(p[i].X / cell), Mathf.RoundToInt(p[i].Y / (cell * 1.5f)), Mathf.RoundToInt(p[i].Z / cell), (int)bone[i * 4]); if (!first.TryGetValue(k, out to[i])) first[k] = to[i] = i; }
         var o = new System.Collections.Generic.List<int>(); var had = new System.Collections.Generic.HashSet<(int, int, int)>(); for (int t = 0; t < ix.Length; t += 3) { int x = to[ix[t]], y = to[ix[t + 1]], z = to[ix[t + 2]]; if (x == y || y == z || x == z) continue; int lo = Math.Min(x, Math.Min(y, z)), hi = Math.Max(x, Math.Max(y, z)); if (!had.Add((lo, x + y + z - lo - hi, hi))) continue; o.Add(x); o.Add(y); o.Add(z); }
-        a[(int)Mesh.ArrayType.Index] = o.ToArray(); var r = new ArrayMesh(); long f = (long)Mesh.ArrayCustomFormat.Rgba8Unorm; r.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, null, null, (Mesh.ArrayFormat)((f << (int)Mesh.ArrayFormat.FormatCustom0Shift) | (f << (int)Mesh.ArrayFormat.FormatCustom1Shift))); r.CustomAabb = m.CustomAabb; GD.Print($"READY people: far body {o.Count / 3} triangles"); return r;
+        a[(int)Mesh.ArrayType.Index] = o.ToArray(); var r = new ArrayMesh(); long f = (long)Mesh.ArrayCustomFormat.Rgba8Unorm; r.Surface(Mesh.PrimitiveType.Triangles, a, null, null, (Mesh.ArrayFormat)((f << (int)Mesh.ArrayFormat.FormatCustom0Shift) | (f << (int)Mesh.ArrayFormat.FormatCustom1Shift))); r.CustomAabb = m.CustomAabb; GD.Print($"READY people: far body {o.Count / 3} triangles"); return r;
     }
     static Texture2DArray Pictures(int figures)
     {

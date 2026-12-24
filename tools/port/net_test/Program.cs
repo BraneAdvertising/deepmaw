@@ -14,6 +14,14 @@ if (args.Length > 0 && args[0] == "dives") { Scuffle(); Dives(); return bad == 0
 if (args.Length > 0 && args[0] == "forces") { Forces.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "leaps") { Leaps(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "cards") { Cards.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "mercy") { Mercy(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "friends") { Tales.Friends((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "cordon") { Ring(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "fort") { Base(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "deep") { Under(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "fission") { Core(); return bad == 0 ? 0 : 1; }
+/* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), false); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "wanted") { Wanted(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "foot") { Foot(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "parties") { Parties.Run((c, t, v) => Ok(c, t, v)); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
@@ -22,9 +30,14 @@ Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Trees(); Scuffle(); Dives(); Leaps(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Tale(); Wanted(); Parties.Run((c, t, v) => Ok(c, t, v));
+Trees(); Scuffle(); Dives(); Leaps(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Tale(); Wanted(); Mercy(); Ring(); Base(); Under(); Core(); Cards.Run((c, t, v) => Ok(c, t, v)); Parties.Run((c, t, v) => Ok(c, t, v));
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
+void Ring() { Tales.Friends((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 12, false, 0.03, 30); }
+void Base() { Tales.Run((c, t, v) => Ok(c, t, v), "fort", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fort", 8, false, 0.03, 40); }
+void Under() { Tales.Run((c, t, v) => Ok(c, t, v), "deep", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 9, false, 0.03, 40); }
+void Core() { Tales.Run((c, t, v) => Ok(c, t, v), "fission", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fission", 9, false, 0.03, 40); }
+void Mercy() { Tales.Walls((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "mercy", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "mercy", 12, false, 0.03, 30); }
 void Wanted() { Tales.Taken((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "wanted", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "wanted", 12, false, 0.03, 30); }
 void Tale() { Tales.Run((c, t, v) => Ok(c, t, v), "spawn", 7, true); Tales.Run((c, t, v) => Ok(c, t, v), "beach", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "spawn", 11, false, 0.03, 20); }
 void Foot() { OnFoot.Run((c, t, v) => Ok(c, t, v), 3, 60, true); OnFoot.Run((c, t, v) => Ok(c, t, v), 5, 100, false); OnFoot.Run((c, t, v) => Ok(c, t, v), 11, 100, false, 0.03); }
@@ -167,7 +180,7 @@ void Giants()
 void Seats()
 {
     Console.WriteLine("-- coming and going"); var L = new BadLine { Delay = 0.03, Jitter = 0.01, Loss = 0.02 }; var hs = new ToySim(7, 1); var H = new HostSession(L.Host, hs, 3, 0, new byte[] { 1 }); GuestSession New(ulong t, out ToySim s, out BadLine.End e) { s = new ToySim(7, 0); e = L.Guest(); return new GuestSession(e, s, 1, t); } double acc = 0; void Run(double s, params GuestSession[] g) { for (double end = L.Now + s; L.Now < end;) { L.Now += 1 / 60.0; acc += 1; while (acc >= 1) { acc--; H.Step(); } foreach (var x in g) x.Update(1 / 60.0); } }
-    var a = New(1, out var sa, out var ea); Run(20, a); var b = New(2, out var sb, out var eb); Run(2, a, b); var c = New(3, out _, out _); Run(1, a, b, c); Ok(a.State == GuestState.Playing && b.State == GuestState.Playing && a.Seat != b.Seat, "two guests, two seats"); Ok(c.State == GuestState.Refused && c.Why == Refusal.Full, "a third is told that it is full"); Ok(sb.WorldHash() == sa.WorldHash() && b.EventsTaken > 100, "who comes later gets the world as it is by now", b.EventsTaken + " changes");
+    var a = New(1, out var sa, out var ea); Run(20, a); var b = New(2, out var sb, out var eb); Run(2, a, b); var c = New(3, out _, out _); Run(1, a, b, c); Ok(a.State == GuestState.Playing && b.State == GuestState.Playing && a.Seat != b.Seat, "two guests, two seats"); Ok(c.State == GuestState.Refused && c.Why == Refusal.Full, "a third is told that it is full"); var old = New(4, out _, out _); old.Build = NetConst.Build + 1; Run(1, a, b, old); Ok(old.State == GuestState.Refused && old.Why == Refusal.Version, "another build of the game is told so"); Ok(sb.WorldHash() == sa.WorldHash() && b.EventsTaken > 100, "who comes later gets the world as it is by now", b.EventsTaken + " changes");
     int act = a.Actor; hs.Actor(act).Health = 555; ea.Vanish(); a.Update(0.01); Run(11, b); Ok(!H.IsIn(a.Seat), "a silent guest is given up after ten seconds; its body stays for the computer", hs.Actor(act).Seat.ToString()); var a2 = New(1, out var sa2, out _); Run(2, a2, b); Ok(a2.State == GuestState.Playing && a2.Actor == act && hs.Actor(act).Health == 555, "who returns gets the same body back"); Ok(sa2.WorldHash() == sb.WorldHash(), "  and the same world");
     L.Cut = true; Run(3, a2, b); Ok(a2.Silence > 2 && a2.State == GuestState.Playing, "line cut for three seconds: the guest knows", $"{a2.Silence:0.0} s"); L.Cut = false; Run(2, a2, b); a2.Own(out float x, out _, out float z); Ok(a2.Silence < 0.3 && Math.Abs(x - hs.Actor(act).X / 1024f) < 1.5 && Math.Abs(z - hs.Actor(act).Z / 1024f) < 1.5, "  and plays on when it is back"); b.Bye(); Run(1, a2); Ok(!H.IsIn(b.Seat), "a goodbye frees the seat at once"); H.Close(); Run(1, a2); Ok(a2.State == GuestState.Ended, "the host closes: the guest is told", a2.State.ToString());
 }

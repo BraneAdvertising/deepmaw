@@ -39,19 +39,21 @@ public sealed partial class WorldSim
         if (Story?.Police is not { } P) return; P.Bangs.Clear(); if (_copWord == null) return; float dt = _copsAt < 0 ? 0 : (float)Math.Clamp((view - _copsAt) / NetConst.Rate, 0, 0.25); _copsAt = view; Food f = World.Food;
         for (int i = 0; i < 4; i++)
         {
-            Cruiser c = P.Fleet[i]; if (CopThere(3 * i, view, out Word a, out float x, out float z, out float yaw)) { c.State = (Drive)a.Mood; c.Food = a.Food; c.Lights = a.Falling; if (dt > 0) c.Speed = MathF.Sqrt((x - c.X) * (x - c.X) + (z - c.Z) * (z - c.Z)) / dt; c.X = x; c.Z = z; c.Yaw = yaw; f.Move(c.Food, x, World.Island.HeightAt(x, z), z, yaw); } else { c.State = Drive.Off; c.Food = -1; c.Lights = false; }
+            Cruiser c = P.Fleet[i]; if (Told(_copWord!, 3 * i, view, out Word a, out float x, out float z, out float yaw)) { c.State = (Drive)a.Mood; c.Food = a.Food; c.Lights = a.Falling; if (dt > 0) c.Speed = MathF.Sqrt((x - c.X) * (x - c.X) + (z - c.Z) * (z - c.Z)) / dt; c.X = x; c.Z = z; c.Yaw = yaw; f.Move(c.Food, x, World.Island.HeightAt(x, z), z, yaw); } else { c.State = Drive.Off; c.Food = -1; c.Lights = false; }
             for (int k = 0; k < 2; k++)
             {
-                Officer o = c.Crew[k]; if (!CopThere(3 * i + 1 + k, view, out a, out x, out z, out yaw)) { o.Food = -1; o.Sees = false; o.Aware = 0; continue; } bool was = o.Food == a.Food; o.Food = a.Food; o.Duty = (Duty)a.Mood; o.Aware = a.A; o.Sees = a.Falling; o.Torch = true; if (was) o.Gait += MathF.Min(1, MathF.Sqrt((x - o.X) * (x - o.X) + (z - o.Z) * (z - o.Z))); o.X = x; o.Z = z; o.Yaw = yaw; f.Move(o.Food, x, World.Island.HeightAt(x, z), z, yaw); if (Story.Playing) P.Fires(o, dt);
+                Officer o = c.Crew[k]; if (!Told(_copWord!, 3 * i + 1 + k, view, out a, out x, out z, out yaw)) { o.Food = -1; o.Sees = false; o.Aware = 0; continue; } bool was = o.Food == a.Food; o.Food = a.Food; o.Duty = (Duty)a.Mood; o.Aware = a.A; o.Sees = a.Falling; o.Torch = true; if (was) o.Gait += MathF.Min(1, MathF.Sqrt((x - o.X) * (x - o.X) + (z - o.Z) * (z - o.Z))); o.X = x; o.Z = z; o.Yaw = yaw; f.Move(o.Food, x, World.Island.HeightAt(x, z), z, yaw); if (Story.Playing) P.Fires(o, dt);
             }
         }
     }
     /// <summary>guest: a thing of the shore that came later is told to the shore too, or it has no body</summary>
-    private bool ToShore(in WorldEvent e, float x, float z) { int kind = e.B - 1; if (Story == null || !Deepmaw.Core.Story.Shore.Is(kind)) return false; Story.Shore.Put(kind - Deepmaw.Core.Story.Shore.First, x, World.Island.HeightAt(x, z), z, 0, e.E / 4096f / Deepmaw.Core.Story.Shore.Of(kind).Size, Habit.Still, 0); return true; }
+    private bool ToShore(in WorldEvent e, float x, float z) { int kind = e.B - 1; if (Story == null || !Deepmaw.Core.Story.Shore.Is(kind)) return false; bool sails = e.H != 0; float room = e.G / NetConst.Unit, yaw = e.F * (Num.Tau / 65536); if (sails) { x = BitConverter.Int32BitsToSingle(e.I); z = BitConverter.Int32BitsToSingle(e.J); } Story.Shore.Put(kind - Deepmaw.Core.Story.Shore.First, x, sails ? 0 : World.Island.HeightAt(x, z), z, yaw, e.E / 4096f / Deepmaw.Core.Story.Shore.Of(kind).Size, sails ? Habit.Sail : Habit.Still, room); return true; }
+    /// <summary>host: a boat goes round a point (Habit.Sail); with the place, the way and how wide, every PC sails it alike</summary>
+    private void Sails(int food) { ShoreLife life = Story!.Shore; if (!life.Owns(food) || life.HabitOf(food) != Habit.Sail) return; WorldEvent e = _new[^1]; e.F = Turn16(World.Food.Yaw[food]); e.G = Q(life.RoomOf(food)); e.H = 1; e.I = BitConverter.SingleToInt32Bits(World.Food.X[food]); e.J = BitConverter.SingleToInt32Bits(World.Food.Z[food]); _new[^1] = e; }
     /// <summary>guest, nobody near: a police car that drove home, an officer who got in</summary>
     private bool DroveOff(int food) => Story?.Police != null && Deepmaw.Core.Story.Shore.Is(World.Food.Kind[food]);
-    private bool CopThere(int i, double view, out Word a, out float x, out float z, out float yaw)
+    private bool Told(Word[,] all, int i, double view, out Word a, out float x, out float z, out float yaw)
     {
-        x = z = yaw = 0; if (!Round(_copWord!, i, view, out a, out float u, out Word b) || a.Food >= World.Food.Count || !World.Food.Alive[a.Food]) return false; bool two = b.Tick > a.Tick && b.Live && b.Food == a.Food; x = two ? Num.Lerp(a.X, b.X, u) : a.X; z = two ? Num.Lerp(a.Z, b.Z, u) : a.Z; yaw = two ? a.Yaw + Num.AngDiff(a.Yaw, b.Yaw) * u : a.Yaw; return true;
+        x = z = yaw = 0; if (!Round(all, i, view, out a, out float u, out Word b) || a.Food >= World.Food.Count || !World.Food.Alive[a.Food]) return false; bool two = b.Tick > a.Tick && b.Live && b.Food == a.Food; x = two ? Num.Lerp(a.X, b.X, u) : a.X; z = two ? Num.Lerp(a.Z, b.Z, u) : a.Z; yaw = two ? a.Yaw + Num.AngDiff(a.Yaw, b.Yaw) * u : a.Yaw; return true;
     }
 }

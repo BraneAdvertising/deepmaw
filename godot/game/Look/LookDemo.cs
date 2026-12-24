@@ -31,7 +31,7 @@ public partial class LookDemo : Node3D
             case "sun": { var s = look.SunDir; cam.LookAtFromPosition(new Vector3(0, 60, 0), new Vector3(s.X, 60.18f, s.Z)); break; }
             case "high": cam.LookAtFromPosition(new Vector3(-60, 95, -190), new Vector3(20, 45, 60)); break;
             case "mist": cam.Far = 90000; cam.LookAtFromPosition(new Vector3(0, 1500, -2400), new Vector3(0, 300, 0)); look.Feet(new Monster(Species.Deepmaw, 0, 0, 1000, 0) { Depth = 500 }, 1); break;
-            case "deck": cam.Far = 90000; cam.LookAtFromPosition(new Vector3(0, 2600, 0), new Vector3(0, 2360, 1000)); if (Main.Arg("high") != null) { float h = Main.ArgF("high", 2600); cam.Near = h / 3000; cam.Far = 9000 + 60 * h; cam.LookAtFromPosition(new Vector3(0, h, 0), new Vector3(0, h - 260, 1000)); } look.Fit(cam.Position.Y, cam.Position.Y / 60); Ball.Follow(new Vector3(0, 0, 3 * cam.Position.Y), cam.Position.Y); break;   // above the clouds
+            case "deck": cam.Far = 90000; cam.LookAtFromPosition(new Vector3(0, 2600, 0), new Vector3(0, 2360, 1000)); if (Main.Arg("high") != null) { float h = Main.ArgF("high", 2600); cam.Near = h / 3000; cam.Far = 9000 + 60 * h; cam.LookAtFromPosition(new Vector3(0, h, 0), new Vector3(0, h - 260, 1000)); } look.Fit(cam.Position.Y, cam.Position.Y / 60); Ball.Follow(new Vector3(0, 0, 3 * cam.Position.Y), cam.Position); break;   // above the clouds
             case "dome": { var l = new CanvasLayer(); AddChild(l); l.AddChild(new TextureRect { Texture = look.Picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = new Vector2(540, 540) }); break; }
             default: cam.LookAtFromPosition(at + new Vector3(-0.1f * arm, 0.22f * arm, -arm), at + new Vector3(0, 0.15f * arm, 0)); break;
         }

@@ -48,6 +48,8 @@ public sealed class HostSession
     public bool Waiting(int seat) => !_g[seat].In && _g[seat].GoneAt >= 0;
     /// <summary>every lasting change so far, in order</summary>
     public IReadOnlyList<WorldEvent> Log => _log;
+    /// <summary>the host's own name and monster; the next match with the same people begins with it</summary>
+    public void Card(int species, string name) { _g[0].Species = species; _sim.Card(0, species, name); }
     public int ActorOf(int seat) => _g[seat].Actor;
     public bool IsIn(int seat) => seat >= 0 && seat < _seats && _g[seat].In;
     /// <summary>inputs that came too late / were not there at their tick, since the start</summary>
@@ -94,6 +96,7 @@ public sealed class HostSession
             if (m == Msg.Hello) { if (g == null) Hello(peer, ref r); }
             else if (g == null) continue;
             else if (m == Msg.Input) TakeInput(g, ref r);
+            else if (m == Msg.Card) { int kind = (int)r.U(8); string name = CardText.Read(ref r); if (!r.Bad) { g.Species = kind; _sim.Card(g.Seat, kind, name); } }
             else if (m == Msg.Doubt) { int id = (int)r.U(16); if (!r.Bad) _sim.Doubted(id); }
             else if (m == Msg.Bye) { Leave(g, false); _net.Drop(peer); }
         }
@@ -101,7 +104,7 @@ public sealed class HostSession
 
     private void Hello(int peer, ref BitReader r)
     {
-        int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (r.Bad) return;
+        int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (ver == NetConst.Version) { if (r.U(32) != NetConst.Build) ver = -1; if (r.Bad) return; } /* any other version gets its answer, whatever else it said */
         if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (_g[s].In && _g[s].Token == token) { if (_g[s].Peer == peer) return; int was = _g[s].Peer; Leave(_g[s], true); _net.Drop(was); }   // it noticed the cut line sooner than this side
         Guest? seat = null; if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (!_g[s].In && _g[s].GoneAt >= 0 && _g[s].Token == token) seat = _g[s];   // back after a lost line: the old place
         if (seat == null && ver == NetConst.Version && !Closed) { for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In) seat = _g[s]; }
