@@ -279,49 +279,43 @@ export class AbilFX {
   }
 
   // ------------------------------------------------------------------
-  // Tail Whirl: the tail sweeps a disc (called every frame while spinning); L>=2 hurls debris that wrecks what it lands on
+  // Tail Sweep: called every frame of the turn with the bones that strike (js/moves.js): p their places a frame ago, q now (x, y, z each), n of them, the last one the tip.
+  // Facades are cut where the tail passes, posts sheared, the ground raked; L>=2 hurls debris that wrecks what it lands on
   // ------------------------------------------------------------------
-  whirl(m, L, dt) {
-    const G = this.G, D = this.D, fx = this.fx, R = m.R, rad = (2.7 + 0.25 * (L - 1)) * R + 2, rw = rad * 0.8, a1 = m.spinOff + Math.PI, a0 = a1 - TAU * 2.4 * dt;
-    const x0 = m.x + Math.sin(a0) * rw, z0 = m.z + Math.cos(a0) * rw, x1 = m.x + Math.sin(a1) * rw, z1 = m.z + Math.cos(a1) * rw, y = m.y + 0.55 * R, tx = Math.cos(a1), tz = -Math.sin(a1);
-    const n = D.carve(x0, y, z0, x1, y, z1, 0.55 * R + 1.4, m, 0.5, 220, m.y + (0.9 + 0.18 * L) * R, this.opt(this._oW, clamp(R / 5, 1, 8), 0, tx * 0.8, tz * 0.8)); this.stat.whirl += n;
-    if (!this.nearPlayer(m.x, m.z)) return;
-    // the blade made visible: a bright arc that trails the tail tip; where it bites, chips fly along the cut; the tip rakes gouges into the ground
-    fx.marks.slash(m, m.x, y, m.z, rad, a1, m.pal ? m.pal.glowHex : 0xffffff, 1);
-    if (n) { fx.chips(x1, y, z1, Math.min(R * 0.3 + 0.4, 3.5), 2, 0x9a968c, tx, tz, 8 + R * 0.6); fx.sparks(x1, y, z1, Math.min(2.5, R * 0.2 + 0.6), 3, 0xffd8a0); }
-    m._whS = (m._whS || 0) - dt; if (m._whS <= 0) { const g1 = D.gy(x1, z1); if (!this.space && Math.abs(g1 - m.y) < R * 0.6 + 1) { m._whS = 0.085; fx.decal(DECAL.slash, x1, z1, clamp(R * 1.6 + 2.4, 3, 46), this._gf, Math.atan2(-tz, tx), 0.95, 150, 1, 0, 0.25, 0.6); this.stat.marks++; } }
-    m._whB = (m._whB || 0) - dt; if (m._whB <= 0) { m._whB = 0.12; this._wm = m; this._wr = rad; G.ents.query(m.x, m.z, rad * 1.6, this._qWh); }   // batted vehicles are followed (they smash into facades); loose poles in reach are sheared
-    const ns = fx.nn(3 + 2 * L);   // wind streaks follow the tail
-    for (let i = 0; i < ns; i++) { const a = a1 + rr(-0.9, 0.1), r = rad * rr(0.35, 1), px = m.x + Math.sin(a) * r, pz = m.z + Math.cos(a) * r, sp = TAU * 2.4 * r * 0.6; fx.streak(px, m.y + rr(0.15, 1.4) * R, pz, Math.cos(a) * sp, 0, -Math.sin(a) * sp, 0.9 + R * 0.12, 0.34); }
-    fx.dust(x1, D.gy(x1, z1) + 0.4, z1, Math.min(R * 0.7 + 1, 14), 1, 0xb8ae9c, 0.5);   // dust kicked up at the tail tip
-    if (G.t - (m._whR ?? -9) > 0.22) { m._whR = G.t; fx.shock(m.x, D.gy(m.x, m.z) + 0.3 + R * 0.4, m.z, rad, 0.45, 0xffffff, 0.18, 0.1); }
-    m._whD = (m._whD || 0) - dt; if (L >= 2 && m._whD <= 0 && fx.dn < fx.dcap * fx.k * 0.8) {   // debris hurled from the swept cells
-      m._whD = 0.15; const nd = L - 1, imp = 1.5 + 0.1 * R;
-      for (let i = 0; i < nd; i++) { const a = a1 - 0.3 + this.sr() * 0.5, sp = 17 + R * 0.9 + this.sr() * 6; fx.addDebris(m.x + Math.sin(a) * rw, m.y + 0.6 * R, m.z + Math.cos(a) * rw, 0.55 + R * 0.06, 0x8a867c, { vx: (Math.sin(a) * 0.55 + tx * 0.8) * sp, vy: 7 + R * 0.35 + this.sr() * 4, vz: (Math.cos(a) * 0.55 + tz * 0.8) * sp, life: 6, imp, by: this.gm(m) }); this.stat.thrown++; }
+  whirl(m, L, dt, p, q, n, s) {
+    const G = this.G, D = this.D, fx = this.fx, R = m.R, U = UNIT.u, i = (n - 1) * 3, x0 = p[i], z0 = p[i + 2], x1 = q[i], y = q[i + 1], z1 = q[i + 2], ml = Math.hypot(x1 - x0, z1 - z0) || 1, tx = (x1 - x0) / ml, tz = (z1 - z0) / ml; let cut = 0;
+    if (!this.space) for (let k = n - 1; k >= 0 && k > n - 4; k--) { const j = k * 3; cut += D.carve(p[j], p[j + 1], p[j + 2], q[j], q[j + 1], q[j + 2], (0.24 + 0.03 * L) * R + 0.9 * U, m, 0.5, 90, 1e9, this.opt(this._oW, clamp(R / 5, 1, 8), 0, tx * 0.8, tz * 0.8)); } this.stat.whirl += cut;
+    if (!this.nearPlayer(m.x, m.z)) return cut;
+    if (cut) { fx.chips(x1, y, z1, Math.min(R * 0.3 + 0.4, 3.5), 3, 0x9a968c, tx, tz, 8 + R * 0.6); fx.sparks(x1, y, z1, Math.min(2.5, R * 0.2 + 0.6), 3, 0xffd8a0); fx.dust(x1, y, z1, Math.min(R * 0.6 + 1, 12), 2, 0xb8ae9c, 0.6); }
+    const gy = D.gy(x1, z1), low = y - gy < 0.7 * R, dry = !this.space && gy > SEA - 0.05 * R && !(m.swim && m.swim.on);
+    m._whB = (m._whB || 0) - dt; if (m._whB <= 0) { m._whB = 0.06; this._wm = m; this._wr = 9 * R; this._ws = s.side; G.ents.query(x1, z1, 0.8 * R, this._qWh); }   // batted vehicles are followed (they smash into facades); loose poles in reach are sheared
+    if (dry && low) { const d = fx.nn(2); fx.dust(x1, gy + 0.12 * R, z1, Math.min(0.55 * R + 0.4 * U, 14 * U), d, 0xb8ae9c, 0.55); if (Math.random() < 0.6) fx.dust((x1 + m.x) / 2, gy + 0.1 * R, (z1 + m.z) / 2, Math.min(0.45 * R + 0.4 * U, 12 * U), 1, 0xb8ae9c, 0.4); }   // the wind of the tail lifts the dust under its path
+    if (!s.ring && s.u > 0.45) { s.ring = true; if (dry) fx.shock(m.x, G.ents.groundY(m.x, m.z) + 0.15 * R, m.z, 3.6 * R, 0.7, 0xd8cdb8, 0.16, 0.16); }
+    m._whD = (m._whD || 0) - dt; if (L >= 2 && cut && m._whD <= 0 && fx.dn < fx.dcap * fx.k * 0.8) {   // debris hurled from the swept cells
+      m._whD = 0.12; const sp = 17 + R * 0.9 + this.sr() * 6; fx.addDebris(x1, y, z1, 0.55 + R * 0.06, 0x8a867c, { vx: tx * sp, vy: 7 + R * 0.35 + this.sr() * 4, vz: tz * sp, life: 6, imp: 1.5 + 0.1 * R, by: this.gm(m) }); this.stat.thrown++;
     }
-    if (m.dashT > 0) this.devil(m);
+    return cut;
   }
 
   whirlQuery(e) {
     if (!e.alive || e.abs || e.indoor || e.furn) return; const m = this._wm;
     if (e.phys) { if (e.k.cat === 'vehicle' && (e.ai === 'car' || e.parked)) this.bat(e, m); return; }
     if (e.fallen || !this.D.TOPPLE[e.k._dk] || e.y > m.y + 1.2 * m.R) return; const dx = e.x - m.x, dz = e.z - m.z, d = Math.hypot(dx, dz) || 1; if (d > this._wr || d < 0.5 * m.R) return;
-    this.D.topple(e, dz / d, -dx / d, 0);   // sheared off in the direction the tail travels
+    this.D.topple(e, dz / d * (this._ws || 1), -dx / d * (this._ws || 1), 0);   // sheared off in the direction the tail travels
   }
 
   // ------------------------------------------------------------------
   // Atomic Breath: a beam of limited penetration burns through walls (called once per beam tick). Returns the number of cells burnt
   // ------------------------------------------------------------------
-  breath(m, o, dir, len, w, L) {
+  breath(m, o, dir, len, w, L, from = w) {   /* from: where on the line it starts to dig (js/moves.js: just before the wall it has met) */
     const D = this.D, fx = this.fx, R = m.R, rb = Math.max(1.6, w * 0.9) * (1 + 0.1 * (L - 1)), step = Math.max(2.4, rb * 1.25), burn = L >= 3 ? 0.55 : 1;   // L3 pierces: the beam loses less strength per cell
-    let pen = (36 + 9 * R) * (L >= 3 ? 2.2 : L === 2 ? 1.5 : 1), total = 0, lx = 0, lz = 0, any = false, t = w;
+    let pen = (36 + 9 * R) * (L >= 3 ? 2.2 : L === 2 ? 1.5 : 1), total = 0, lx = 0, lz = 0, any = false, t = from;
     for (; t < len && pen > 0; t += step) {
-      const px = o.x + dir.x * t, py = o.y + dir.y * t, pz = o.z + dir.z * t; if (py < m.y - 2) break;
+      const px = o.x + dir.x * t, py = o.y + dir.y * t, pz = o.z + dir.z * t;
       const n = D.carve(px, py, pz, px + dir.x * step, py + dir.y * step, pz + dir.z * step, rb, m, 0.3, Math.ceil(pen), 1e9, this.opt(this._oB, clamp(rb / 2, 1, 6), 0.9, dir.x * 0.9, dir.z * 0.9));
       if (n) { pen -= n * burn; total += n; lx = px; lz = pz; any = true; }
     }
     if (any && this.G.t - (m._bdT ?? -9) > 0.35 && this.nearPlayer(lx, lz)) { m._bdT = this.G.t; fx.decal(DECAL.scorch, lx, lz, rb * 3.2, this._gf, Math.random() * TAU, 0.75, 110); }
-    if (!this.space && this.nearPlayer(m.x, m.z)) this.groundBurn(m, o, dir, Math.min(t, len), len, rb, step);
     return total;
   }
   // where the beam grazes the ground it leaves a molten cut that cools to char: one long decal per beam tick, laid along the beam and widened to bridge the sweep

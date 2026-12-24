@@ -16,7 +16,7 @@ const NA = 12, STEP = [1, 2, 3.2, 5, 8, 12.5, 19];           /* directions, and 
 const GAIN = { day: 4, sunset: 6, night: 1.6 }, WARM = [1.0, 0.72, 0.42];   /* the colour of window light */
 const SKYMIN = { day: 0.8, sunset: 0.75, night: 0.85 };             /* what is left of the sky's light where no sky is seen */
 /* mean colour of a facade tile, times the building's own colour (linear) */
-const FACC = { brick: [0.5, 0.25, 0.17], siding: [0.62, 0.6, 0.55], concrete: [0.55, 0.52, 0.47], punch: [0.5, 0.48, 0.45], ribbon: [0.42, 0.44, 0.46], deco: [0.55, 0.48, 0.38], stone: [0.55, 0.49, 0.4], glassG: [0.22, 0.36, 0.34], glassB: [0.2, 0.3, 0.42] };
+const FACC = { brick: [0.5, 0.25, 0.17], siding: [0.62, 0.6, 0.55], clap: [0.7, 0.68, 0.62], concrete: [0.55, 0.52, 0.47], punch: [0.5, 0.48, 0.45], ribbon: [0.42, 0.44, 0.46], deco: [0.55, 0.48, 0.38], stone: [0.55, 0.49, 0.4], glassG: [0.22, 0.36, 0.34], glassB: [0.2, 0.3, 0.42] };
 const GROUND = [0.24, 0.23, 0.21], PARK = [0.1, 0.18, 0.06], ROOF = [0.2, 0.2, 0.2];
 
 export const BU = {   /* shared uniforms */

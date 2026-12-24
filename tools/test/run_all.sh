@@ -11,6 +11,7 @@ run() { local name=$1; n=$((n+1)); if [ "$JOBS" -gt 1 ]; then if [ "$name" = aud
 run smoke   node smoke.js
 run combat  node combat.js
 run melee   node melee.js
+run body    node body.js
 run destruction node destruction.js
 run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js
@@ -37,6 +38,7 @@ run wet_fight node wet_fight.js
 run swim_anim node swim_anim.js
 run sealife node sealife.js
 run ocean   node ocean.js
+run shore   node shore.js
 run tris    node tris.js
 run waterfx node waterfx.js
 run units   node units.js
@@ -45,6 +47,7 @@ run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
 run weight  node weight.js
+run moves  node moves.js
 run truce   node truce.js
 run fight   node fight.js
 run speed   node speed.js
@@ -57,6 +60,23 @@ run heat node heat.js
 run bench node bench.js
 run ultra node ultra.js
 run skin node skin.js
+run desktop_menu env PART=menu node desktop.js
+run desktop_play env PART=play node desktop.js
+run citylife node citylife.js
+run citylife_low env Q=low node citylife.js
+run play_1 env PART=1 node play.js
+run play_2 env PART=2 node play.js
+run carry_rules env PART=rules node carry.js
+run carry_keep env PART=keep node carry.js
+run carry_full1 env PART=full FROM=2 TO=7 node carry.js
+run carry_full2 env PART=full FROM=8 TO=13 node carry.js
+run carry_list env PART=list node carry.js
+run carry_1 env PART=life FROM=1 TO=4 node carry.js
+run carry_2 env PART=life FROM=4 TO=7 node carry.js
+run carry_3 env PART=life FROM=7 TO=9 node carry.js
+run carry_4 env PART=life FROM=9 TO=10 node carry.js
+run carry_5 env PART=life FROM=10 TO=11 node carry.js
+run carry_6 env PART=life FROM=11 TO=13 node carry.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail
