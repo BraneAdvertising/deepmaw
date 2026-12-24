@@ -100,6 +100,17 @@ p = Part('podium'); p.box(-0.5, -0.5, 0, 0.5, 0.5, 1, 'stone')
 p = Part('steps'); [p.box(-3.4, -0.4 * (4 - k), 0, 3.4, 0, 0.18 * (k + 1), 'stone') for k in range(4)]
 for name, words, px, col in (('mercy', 'ST. MERCY', 0.24, 'blue'), ('school', 'SCHOOL', 0.2, 'steel'), ('central', 'CENTRAL', 0.32, 'gold'), ('opera', 'OPERA', 0.3, 'gold')): p = Part(name); w = text(p, words, px, 'warm' if name == 'mercy' else col, -0.12, 0.12); name != 'opera' and p.box(-w / 2 - 0.35, -0.12, -0.2, w / 2 + 0.35, 0, 7 * px + 0.45, dict(mercy='blue', school='white', central='steel')[name])
 
+# (red, blue and warm shine at night: for signs and lamps only)
+# ---- furniture: plain, few triangles, seen in rooms that lie open; back to the wall at y = 0, looking towards -y
+def legs(p, x, y0, y1, z, col, r=0.05): [p.box(a - r, b - r, 0, a + r, b + r, z, col) for a in (-x, x) for b in (y0, y1)]
+p = Part('desk'); p.box(-0.8, -0.75, 0.7, 0.8, 0, 0.76, 'wood').box(-0.8, -0.7, 0, -0.74, 0, 0.7, 'white').box(0.3, -0.7, 0, 0.8, 0, 0.7, 'white').box(-0.32, -0.3, 0.85, 0.32, -0.25, 1.25, 'steel').box(-0.05, -0.28, 0.76, 0.05, -0.2, 0.9, 'steel').box(-0.27, -1.35, 0.42, 0.27, -0.85, 0.5, 'copper').box(-0.27, -1.4, 0.5, 0.27, -1.33, 1.05, 'copper').box(-0.04, -1.13, 0, 0.04, -1.07, 0.42, 'steel')
+p = Part('bed'); p.box(-0.8, -2.05, 0.12, 0.8, 0, 0.4, 'wood').box(-0.78, -2.0, 0.4, 0.78, -0.05, 0.58, 'white').box(-0.8, -2.03, 0.5, 0.8, -0.7, 0.64, 'brick').box(-0.65, -0.55, 0.58, 0.65, -0.12, 0.7, 'white').box(-0.85, -0.06, 0, 0.85, 0, 1.0, 'wood')
+p = Part('sofa'); p.box(-1.0, -0.85, 0.12, 1.0, 0, 0.42, 'copper').box(-1.0, -0.25, 0.42, 1.0, 0, 0.88, 'copper').box(-1.15, -0.85, 0.1, -0.95, 0, 0.62, 'copper').box(0.95, -0.85, 0.1, 1.15, 0, 0.62, 'copper').box(-0.5, -1.9, 0.32, 0.5, -1.35, 0.38, 'wood'); [p.box(x - 0.03, -1.65, 0, x + 0.03, -1.6, 0.32, 'steel') for x in (-0.4, 0.4)]
+p = Part('shelf'); p.box(-0.9, -0.35, 0, -0.85, 0, 2.1, 'wood').box(0.85, -0.35, 0, 0.9, 0, 2.1, 'wood'); [p.box(-0.85, -0.35, z, 0.85, 0, z + 0.05, 'wood') for z in (0.05, 0.6, 1.1, 1.6, 2.05)]; [p.box(x, -0.3, z, x + w, -0.05, z + h, c) for x, z, w, h, c in ((-0.8, 0.65, 0.5, 0.34, 'brick'), (-0.1, 0.65, 0.7, 0.3, 'copper'), (-0.7, 1.15, 0.8, 0.36, 'yellow'), (0.3, 1.15, 0.3, 0.3, 'awning'), (-0.5, 1.65, 0.9, 0.32, 'white'), (-0.8, 0.12, 0.6, 0.36, 'concrete'))]
+p = Part('table'); p.box(-0.75, -1.3, 0.7, 0.75, -0.4, 0.76, 'wood'); legs(p, 0.68, -1.22, -0.48, 0.7, 'wood'); [p.box(x - 0.2, y - 0.2, 0.42, x + 0.2, y + 0.2, 0.47, 'brick').box(x - 0.2, y + (0.17 if y > -0.8 else -0.2), 0.47, x + 0.2, y + (0.2 if y > -0.8 else -0.17), 0.95, 'brick').box(x - 0.03, y - 0.03, 0, x + 0.03, y + 0.03, 0.42, 'steel') for x in (-0.4, 0.4) for y in (-0.1, -1.6)]
+p = Part('kitchen'); p.box(-1.2, -0.6, 0, 1.2, 0, 0.86, 'white').box(-1.22, -0.62, 0.86, 1.22, 0, 0.9, 'stone').box(-1.2, -0.35, 1.45, 0.4, 0, 2.1, 'white').box(0.62, -0.62, 0.9, 1.2, 0, 2.05, 'steel').box(-0.7, -0.5, 0.9, -0.2, -0.12, 0.92, 'steel')
+p = Part('lamp'); p.box(-0.55, -0.12, -0.42, 0.55, 0.12, -0.34, 'warm').bar((0, 0, -0.34), (0, 0, 0), 0.02, 'steel', 3)
+
 out = []; total = 0; picture = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else None
 for name, p in parts.items():
     bmesh.ops.triangulate(p.bm, faces=p.bm.faces[:]); bmesh.ops.remove_doubles(p.bm, verts=p.bm.verts[:], dist=1e-5); bmesh.ops.dissolve_degenerate(p.bm, dist=1e-6, edges=p.bm.edges[:]); bmesh.ops.triangulate(p.bm, faces=p.bm.faces[:]); p.bm.verts.index_update()

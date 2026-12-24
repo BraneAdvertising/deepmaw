@@ -18,6 +18,8 @@ Dearest: rules 0.32 to 0.41 ms, plants 0.19 to 0.38, sea 0.18 to 0.22, people an
 **What the merges cost in the rules** (godot/test/perf, quiet machine, PERF PASS): SeaLife 0.01 to 0.03 ms a step, Army up to 0.015, Breaking up to 0.018, Hunters and Isles next to nothing; the crowd went from 0.21 to 0.24 to 0.37. R 40: longest step 5.1 and 1.9 ms, 212 to 215 KB/s. The 20.7 ms and 340 KB/s of the lead's loaded machine did not come back here.
 **What they cost in the views:** garbage was back at 740 to 830 KB/s. `Main.Arg` asked the engine for the command line several times in every picture (now read once), and new code used plain texts for names (now `Names.Of`). 85 in the exported game.
 
+**After the merge of the afternoon** (port/next with 18 more kinds of houses): R 40 made 408 KB/s and failed. Every blow beside a house that took no room built the whole house as rooms and threw it away; Town.cs keeps the last 12 of those now. 51 KB/s, every match ends the same as before. godot/test/perf now counts only what is thrown away, not what is kept.
+
 **Loading**, START to READY (`--load` prints LOAD lines, every part with time and memory): working copy with raw pictures 9.0 s, of that monsters 5.7; exported game 3.8 s, monsters 0.8. Then the drawing tour, which only a real card can time.
 - Joining the 150 to 180 meshes of each form cost 2.2 s at every start. Nearly all of it is reading meshes back from the engine, so threads did not help (tried, taken out). `tools/port/game.sh` now joins them once (KaijuBake.cs, 2.4 s, 54 MB in the package) and the game loads them joined. Same picture (mean difference 0.09 of 255).
 - Next: isles 0.4 to 0.7 s, sea 0.4, plants 0.2. All on the main thread except the shapes of the isles.
