@@ -2,7 +2,19 @@ using System;
 
 namespace Deepmaw.Core;
 
-public enum Species { Deepmaw, Ferrox, Gormaul, Skritch }
+// These numbers travel in snapshots. Append new species so earlier IDs stay stable.
+public enum Species { Deepmaw, Ferrox, Gormaul, Skritch, Abyssal }
+
+public static class SpeciesInfo
+{
+    static readonly string[] ids = Array.ConvertAll(Enum.GetNames<Species>(), s => s.ToLowerInvariant());
+    public static int Count => ids.Length;
+    public static string Id(this Species s) => ids[(int)s];
+    public static bool WalksOnFour(this Species s) => s is Species.Gormaul or Species.Skritch or Species.Abyssal;
+    public static bool SweepsWithTail(this Species s) => s is Species.Deepmaw or Species.Skritch or Species.Abyssal;
+    // Abyssal grows continuously in a single suit of armour (js/kaijuModel.js).
+    public static string Model(this Species s, int form) => s == Species.Abyssal ? s.Id() : $"{s.Id()}_f{form}";
+}
 
 /// <summary>What a player, a computer rival or a guest wants in this step. Rules never read keys.</summary>
 public struct Command
@@ -128,10 +140,10 @@ public sealed partial class Monster
         }
     }
     /// <summary>How far behind X, Z (where the jaws bite) the trunk stands, in R, measured on the drawn models.</summary>
-    public float Behind => (Species switch { Species.Deepmaw => 1.26f, Species.Ferrox => 0.26f, Species.Gormaul => 1.19f, _ => 2.04f }) * R;
+    public float Behind => (Species switch { Species.Deepmaw => 1.26f, Species.Ferrox => 0.26f, Species.Gormaul => 1.19f, Species.Abyssal => 1.75f, _ => 2.04f }) * R;
     const float TrunkR = 0.6f;
     /// <summary>What is left of the circle round the jaws for somebody much smaller: it runs in under the head. FERROX stands on that place with its legs, the ape has its fists there.</summary>
-    float Low(float other) => Num.Lerp(1, Species switch { Species.Deepmaw => 0.25f, Species.Ferrox => 0.9f, Species.Gormaul => 0.55f, _ => 0.7f }, Num.Smooth(1.3f, 2, R / other));
+    float Low(float other) => Num.Lerp(1, Species switch { Species.Deepmaw or Species.Abyssal => 0.25f, Species.Ferrox => 0.9f, Species.Gormaul => 0.55f, _ => 0.7f }, Num.Smooth(1.3f, 2, R / other));
     /// <summary>The trunks push as well, so that nobody stands inside another one's back; softly, because a turn can swing one into the other.</summary>
     void Trunks(World w, ref float nx, ref float nz, float dt)
     {
@@ -154,7 +166,8 @@ public sealed partial class Monster
     }
     /// <summary>Metres covered by one full stride (two steps).
     /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).</summary>
-    public float StrideLength => Num.Lerp(5.9f, 3.1f, Heavy) * R * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
+    // The low hind legs of a grown Abyssal reach a little less far.
+    public float StrideLength => Num.Lerp(5.9f, Species == Species.Abyssal ? 2.75f : 3.1f, Heavy) * R * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
     void Fall(World w, float dt)
     {

@@ -6,7 +6,7 @@ using Godot;
 namespace Deepmaw.Sounds;
 
 /// <summary>One recording: M is how loud its loudest 0.4 s is at 0 dB (LUFS), so that every sound can be set to the level it should have.</summary>
-public sealed class Take { public AudioStreamOggVorbis Stream; public float M, Seconds; }
+public sealed class Take { public AudioStream Stream; public float M, Seconds; }
 
 /// <summary>A kind of sound, with takes for one or for five sizes of the monster that makes it. Levels: LUFS next to the ear at R 0.3, 2, 8, 40 in the city and R 5 in stage 3 (assets/sound/levels.json).</summary>
 public sealed class Cue

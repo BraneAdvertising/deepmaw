@@ -140,7 +140,7 @@ public sealed partial class Brawl : IBrawl
     }
     /// <summary>Distance of the two middles when the jaws are on the skin.</summary>
     /// <summary>How far in under a much bigger one the bite goes: 0 for an equal, half the way from its jaws to its hips for one of half its size. Only DEEPMAW carries its head so far out; the others have legs or fists there.</summary>
-    static float Under(Monster m, Monster o) => o.Species == Species.Deepmaw ? 0.5f * Num.Smooth(1.4f, 1.9f, o.R / m.R) : 0;
+    static float Under(Monster m, Monster o) => o.Species is Species.Deepmaw or Species.Abyssal ? 0.5f * Num.Smooth(1.4f, 1.9f, o.R / m.R) : 0;
     static float Touch(Monster m, Monster o) => 0.95f * m.R + 0.45f * o.R;
 
     void Strike(Fighter a, float dt)
@@ -289,7 +289,7 @@ public sealed partial class Brawl : IBrawl
 
     // ---------------------------------------------------------------- the sweep
     /// <summary>Farthest middle the tail (or the fists) of m reaches on o.</summary>
-    public static float SweepReach(Monster m, Monster o) => (m.Species is Species.Deepmaw or Species.Skritch ? 2.5f : 1.9f) * m.R + 0.6f * o.R;
+    public static float SweepReach(Monster m, Monster o) => (m.Species.SweepsWithTail() ? 2.5f : 1.9f) * m.R + 0.6f * o.R;
     public bool CanSweep(Fighter a) => a.M.Powers.Ready(Power.Sweep) && a.Able && !a.Busy && a.Parts.CanSweep && a.RayTime <= 0;
     void StartSweep(Fighter a)
     {

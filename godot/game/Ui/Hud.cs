@@ -125,7 +125,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     }
 
     // ------------------------------------------------------------------ shared words and colours
-    public static Color SpeciesColour(string s) => s switch { "gormaul" => new("ff9d2e"), "skritch" => new("a8f03c"), "ferrox" => new("ff5a5a"), _ => new("38f0ff") };
+    public static Color SpeciesColour(string s) => s switch { "gormaul" => new("ff9d2e"), "skritch" => new("a8f03c"), "ferrox" => new("ff5a5a"), "abyssal" => new("54eaff"), _ => new("38f0ff") };
     protected static Color HealthColour(float h) => UiSettings.ColourBlind ? (h > 0.6f ? new("3f9fe6") : h > 0.3f ? new("f0e442") : new("e8780a")) : h > 0.6f ? new("4fd91c") : h > 0.3f ? new("ffc022") : new("ff3a22");
     protected static Color Safe => UiSettings.ColourBlind ? new("56b4e9") : new("8dff5a"); protected static Color Danger => UiSettings.ColourBlind ? new("ff8c1a") : new("ff5a48");
     /// <summary>What a rival is to you: words, colour, sign.</summary>

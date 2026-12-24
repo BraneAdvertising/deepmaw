@@ -16,5 +16,7 @@ public sealed record Carriage
         new() { Lift = 0.14f, HeelOff = 9, ToesUp = 4, Pelvis = 4, Shoulders = 3, Bend = 0, Sink = 0, Nod = 0.6f, Steady = 1, Stiff = 14, Damping = 0.5f, Look = 58, LookRate = 5, Machine = true },
         new() { Lift = 0.14f, HeelOff = 28, ToesUp = 11, Pelvis = 5, Shoulders = 8, Bend = 4, Sink = 9, Nod = 5, Steady = 0.85f },
         new() { Lift = 0.13f, HeelOff = 31, ToesUp = 11, Pelvis = 8, Shoulders = 7, Bend = 10, Sink = 3, Nod = 1.5f, Steady = 0.9f, Look = 56, LookRate = 11 },
+        // Low, heavy shoulders, short stride, and a long trailing tail.
+        new() { Lift = 0.19f, HeelOff = 19, ToesUp = 10, Pelvis = 6, Shoulders = 5, Bend = 4, Sink = -2, Nod = 2, Steady = 0.9f, TailLag = 0.27f },
     };
 }

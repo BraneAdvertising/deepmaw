@@ -11,7 +11,7 @@ namespace Deepmaw.Ui;
 sealed class Picks
 {
     public readonly ModeKind Mode; public string Hero = "deepmaw", Rival = "", Level = "Normal", Mood = "sunset", Weather = "Clear"; public int Rivals = 2; public float StartR, Length, Truce, Size = 1, Growth, Appetite; public bool Events = true, Far;
-    static readonly string[] All = { "deepmaw", "gormaul", "skritch", "ferrox" };
+    internal static readonly string[] All = { "deepmaw", "gormaul", "skritch", "ferrox", "abyssal" };
     static T Of<T>(string s) where T : struct, Enum => Enum.Parse<T>(s, true);
     Setup Defaults(uint seed) => Mode switch { ModeKind.Duel => Core.Modes.Setup.Duel(seed), ModeKind.Feast => Core.Modes.Setup.Feast(seed), ModeKind.Survival => Core.Modes.Setup.Survival(seed), _ => Core.Modes.Setup.Free(seed) };
     public Picks(ModeKind mode) { Mode = mode; var d = Defaults(1); StartR = d.StartR; Length = d.Length; Truce = d.Truce; Growth = d.MonsterGrowth; Far = d.Far; Appetite = d.Appetite; }
@@ -173,7 +173,7 @@ public partial class Faces : HBoxContainer
     public Faces() { }
     public Faces(bool chance, string now, Action<string> pick)
     {
-        AddThemeConstantOverride("separation", 6); var g = new ButtonGroup(); var l = new List<string> { "deepmaw", "gormaul", "skritch", "ferrox" }; if (chance) l.Insert(0, "");
+        AddThemeConstantOverride("separation", 6); var g = new ButtonGroup(); var l = new List<string>(Picks.All); if (chance) l.Insert(0, "");
         foreach (var s in l)
         {
             var b = this.Add(new Button { ToggleMode = true, ButtonGroup = g, ButtonPressed = s == now, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 98), Name = "m_" + (s == "" ? "random" : s), TooltipText = "" }); b.Pressed += () => pick(s);

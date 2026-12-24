@@ -19,6 +19,23 @@ public sealed partial class KaijuPack
     /// <summary>Names of all parts, without _LOD0 (brk_..._broken: what shows after the plate is broken).</summary>
     public IReadOnlyList<string> Parts => parts ??= all.SelectMany(a => a.j.Parts.Select(p => p.part)).Distinct().ToList();
 
+    // One skinned mesh per detail level already. Joining these would discard
+    // the vertex colours and UV2 that hold the charge and dorsal markings.
+    public static KaijuPack Layered(Node3D form)
+    {
+        var pack = new KaijuPack();
+        foreach (var mesh in form.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+        {
+            var match = Name.Match(mesh.Name);
+            if (!match.Success) continue;
+            pack.Pictures.Add(mesh);
+            pack.all.Add((new Joined { Stage = match.Groups[2].Value[0] - '0' }, mesh));
+        }
+        if (pack.Pictures.Count == 0) throw new InvalidOperationException($"No detail levels in {form.SceneFilePath}");
+        pack.Lod(0);
+        return pack;
+    }
+
     /// <summary>key: one name for each file; monsters of one kind share the work of joining.</summary>
     public static KaijuPack Of(Node3D form, string key = null)
     {

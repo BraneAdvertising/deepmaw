@@ -11,7 +11,7 @@ public partial class TitleStage : Node3D
 {
     /// <summary>How each is best seen. Turn: from which side the camera looks, against its own front (radians); Far: distance, High: what the camera looks at, both in R; Low: how low the eye is.</summary>
     readonly record struct Show(Species Who, float Turn, float Far, float High, float Low);
-    static readonly Show[] Shows = { new(Species.Deepmaw, 0.62f, 5.9f, 1.15f, 0.05f), new(Species.Gormaul, 0.55f, 5.9f, 1.15f, 0.05f), new(Species.Skritch, 0.62f, 5.0f, 0.95f, 0.08f), new(Species.Ferrox, 0.5f, 5.9f, 1.25f, 0.04f) };
+    static readonly Show[] Shows = { new(Species.Deepmaw, 0.62f, 5.9f, 1.15f, 0.05f), new(Species.Gormaul, 0.55f, 5.9f, 1.15f, 0.05f), new(Species.Skritch, 0.62f, 5.0f, 0.95f, 0.08f), new(Species.Ferrox, 0.5f, 5.9f, 1.25f, 0.04f), new(Species.Abyssal, 0.65f, 5.8f, 1.05f, 0.08f) };
     const float R = 18, Stay = 20, Dip = 0.7f;
     public float Hour = Clock24(); public Action Shown; World w; Monster m; KaijuView body; SeaView sea; PlantsView plants; Camera3D cam; ColorRect dark; readonly Queue<Action> todo = new(); double t, since; int wait = 3, at; bool going;
     static float Clock24() { var n = DateTime.Now; return n.Hour + n.Minute / 60f; }

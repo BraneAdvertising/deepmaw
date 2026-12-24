@@ -75,6 +75,7 @@ public sealed partial class Mover
         else if (f.Attack == Attack.Seize) { if (!Ends(f)) Gulp(f); }
         else if (f.Attack == Attack.Blow) Strike(f);
         else if (f.Holder >= 0) { act.Bow -= 0.16f; act.NeckX -= 0.3f; act.NeckY += 0.3f * MathF.Sin(time * 6.5f * slow); act.Side += 0.08f * MathF.Sin(time * 5.2f * slow); act.Jaw += 0.5f; act.ArmsUp += 0.5f + 0.3f * MathF.Sin(time * 7 * slow); act.Tail += 0.06f * MathF.Sin(time * 6 * slow); }   // held: it strains away
+        if (Species == Species.Abyssal) BraceAbyssal(f, r, dt);
         // ---- the ray: it braces, rears its head back while it draws, then leans into the thrust
         if (f.RayTime > 0)
         {
@@ -83,8 +84,40 @@ public sealed partial class Mover
         if (f.Lock < 0) lockUp = 0; Leap(m, f, r);
         if (f.DashT > 0) { act.Bow += 0.22f; act.NeckX -= 0.2f; act.ArmsUp -= 0.5f; act.Crouch += 0.08f; }
         if (f.Flying) { act.ArmsUp += 0.8f + 0.5f * MathF.Sin(time * 9); act.ArmsOut += 0.6f; act.Jaw += 0.6f; act.FreeLeft = act.FreeRight = 1; }
-        if (Species is Species.Deepmaw or Species.Skritch) Spin(m, f, r, dt); else if (f.SweepT >= 0) Swing(f);
+        if (Species.SweepsWithTail()) Spin(m, f, r, dt); else if (f.SweepT >= 0) Swing(f);
         act.Side += 0.14f * (lost[4] - lost[3]);   // it leans over the leg it has left
+    }
+
+    // The browser rig's tail curves. Drive these with the simulation's charge
+    // clock and let the common foot solver keep all four paws on the ground.
+    static readonly float[] Curl = { -0.12f, -0.22f, -0.08f, 0.71f, 1.52f, 2.01f, 2.19f, 1.9f, 0.77f, -0.39f };
+    static readonly float[] PeakCurl = { 0.1f, 0.09f, 0.1f, 0.49f, 1.74f, 2.61f, 2.48f, 1.4f, 0.16f, -0.09f };
+    static readonly float[] PeakYaw = { 0.1f, 0.09f, 0.06f, 0.02f, 0.07f, 0.08f, 0.1f, 0.08f, 0.06f, 0.02f };
+    float brace, coil, arch;
+    bool firing;
+    void BraceAbyssal(Fighter f, float r, float dt)
+    {
+        float duration = Tuning.AtomicCharge(r), u = Num.Clamp01(f.Charge / duration);
+        // Only a successful release spends the power. Hold the mouth open while the ray is visible.
+        var powers = f.M.Powers;
+        float left = powers.Cooldown(Power.Atomic);
+        firing = left > 0 && powers.CooldownMax(Power.Atomic) - left <
+            Tuning.AtomicStroke(Tuning.AtomicRadius(r, powers.Level(Power.Atomic)));
+        if (firing) u = 1;
+        brace = Num.Damp(brace, Num.Smooth(0, 0.42f, u), u > 0 ? 16 : 7, dt);
+        coil = Num.Damp(coil, brace * (1 - Swim), u > 0 ? 9 : 3.8f, dt);
+        if (coil < 0.001f) coil = 0;
+        arch = Num.Damp(arch, Num.Smooth(0.31f, 0.71f, u) * Num.Smooth(0, 0.55f, duration * (1 - u)), 12, dt);
+        act.Crouch += 0.2f * brace;
+        act.Bow -= 0.25f * arch;
+        act.NeckX -= 0.36f * arch;
+        act.Jaw += 0.78f * brace;
+        if (u > 0)
+        {
+            aimYaw = Num.AngDiff(Yaw, f.AimYaw);
+            aimPitch = f.AimPitch;
+            act.AimHead = Num.Smooth(duration - 0.35f, duration, u * duration);
+        }
     }
 
     /// <summary>Reach: head drawn back and to the side, jaws opening, then the whole front thrown forward. Hold: the jaws lie on the place, haul in jerks and wring, until the piece comes off. Recoil: back up, the mouth working.</summary>
@@ -150,6 +183,7 @@ public sealed partial class Mover
     {
         (0.46f, 0, new[] { 46, -78, 30, 40, 66, -68f }, new[] { 60, -36, 40, 70, 92, -36f }), (0.54f, 0, new[] { -38, 50, 12, 0, 12, 14f }, new[] { -52, 34, 20, 10, 26, 8f }),
         (0.55f, 10, new[] { 48, -66, 30, 40, 64, -62f }, new[] { 78, -48, 40, 64, 88, -34f }), (0.44f, 4, new[] { 26, -66, 30, 30, 60, -66f }, new[] { 50, -40, 50, 60, 86, -36f }),
+        (0.52f, 3, new[] { 46, -68, 30, 40, 62, -60f }, new[] { 58, -35, 40, 66, 86, -34f }),
     };
     /// <summary>Limp limbs of a body that lies, blended with the pose that is there.</summary>
     void Limp(Rig.Limb l)

@@ -24,7 +24,7 @@ public sealed class Profile
     public const int Version = 1;
     public readonly Dictionary<ModeKind, ModeRecord> Modes = new();
     /// <summary>Matches decided against each kind of monster: who swallowed whom.</summary>
-    public readonly int[] Beat = new int[4], LostTo = new int[4];
+    public readonly int[] Beat = new int[SpeciesInfo.Count], LostTo = new int[SpeciesInfo.Count];
     public readonly HashSet<Species> Species = new() { Core.Species.Deepmaw };
     public readonly HashSet<string> Done = new(); public readonly Dictionary<string, Life> Enter = new(); public bool SeenIntro; public Level StoryLevel = Level.Normal; public Checkpoint Check;
     public Species Hero = Core.Species.Deepmaw;

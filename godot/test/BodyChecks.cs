@@ -21,8 +21,8 @@ static class BodyChecks
     public static void Run()
     {
         string root = Root(); if (root == null) { Check("body: models found", false, "no assets/kaiju"); return; } var rigs = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/deepmaw_f{f}.glb", Species.Deepmaw)).ToArray();
-        foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; var own = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/{who}_f{f}.glb", sp)).ToArray(); foreach (float r in new[] { 0.4f, 1.4f, 8, 40 }) foreach (string act in new[] { "walk", "turn", "stop", "hill", "down", "kerbs" }) One(sp, own[Growth.Form(r)], r, act); }
-        foreach (var sp in Enum.GetValues<Species>()) { string who = sp.ToString().ToLowerInvariant(); if (!File.Exists($"{root}/assets/kaiju/{who}_f0.glb")) continue; foreach (float r in new[] { 1.4f, 8, 40 }) { var rig = Load($"{root}/assets/kaiju/{who}_f{Growth.Form(r)}.glb", sp); foreach (string act in new[] { "swim", "float", "ashore", "in" }) Wet(sp, rig, r, act); } }
+        foreach (var sp in Enum.GetValues<Species>()) { var own = Enumerable.Range(0, 4).Select(f => Load($"{root}/assets/kaiju/{sp.Model(f)}.glb", sp)).ToArray(); foreach (float r in new[] { 0.4f, 1.4f, 8, 40 }) foreach (string act in new[] { "walk", "turn", "stop", "hill", "down", "kerbs" }) One(sp, own[Growth.Form(r)], r, act); }
+        foreach (var sp in Enum.GetValues<Species>()) { foreach (float r in new[] { 1.4f, 8, 40 }) { var rig = Load($"{root}/assets/kaiju/{sp.Model(Growth.Form(r))}.glb", sp); foreach (string act in new[] { "swim", "float", "ashore", "in" }) Wet(sp, rig, r, act); } }
         {   // cost and garbage
             var w = new World(5); var m = w.Add(new Monster(Species.Deepmaw, 0, 0, 8)); var mv = new Mover(rigs[2], Species.Deepmaw); var g = new Plane(); m.In.MoveZ = 1; for (int i = 0; i < 300; i++) { m.Step(w, World.Dt); w.Events.Clear(); mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); }
             long a = GC.GetAllocatedBytesForCurrentThread(); var t = Stopwatch.StartNew(); for (int i = 0; i < 4000; i++) { m.In.MoveX = MathF.Sin(i * 0.01f); m.In.MoveZ = MathF.Cos(i * 0.01f); mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, m.R, World.Dt); } double ms = t.Elapsed.TotalMilliseconds / 4000; a = GC.GetAllocatedBytesForCurrentThread() - a - 40 /* the watch */;
@@ -48,7 +48,7 @@ static class BodyChecks
     static void One(Species sp, Rig rig, float r, string act)
     {
         if (r == 8 && act == "walk") Console.WriteLine($"  {sp} stands {rig.Behind:F2} behind its point");
-        var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); int legs = sp is Species.Gormaul or Species.Skritch ? 4 : 2; var g = new Plane(); float base0 = Island.Plate;
+        var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); int legs = sp.WalksOnFour() ? 4 : 2; var g = new Plane(); float base0 = Island.Plate;
         g.H = act switch { "hill" => (_, z) => base0 + 0.35f * z, "down" => (_, z) => base0 - 0.35f * z, "kerbs" => (_, z) => base0 + 0.15f * r * (((int)MathF.Floor(z / (1.7f * r)) % 3 + 3) % 3), _ => (_, _) => base0 };
         var last = new Vector3[4]; var stood = new bool[4]; float slip = 0, way = 0, low = 9, clear = 9, jerk = 0, short1 = 0, bend = 9, old = 9, trunk = 9, hLo = 9, hHi = 0, cLo = 9, cHi = 0; int n = 0, steps = 0, both = 0; Vector3 head = default, hv = default; var hist = new List<float>(); int warm = 60 * 3, dur = 60 * 4;
         for (int i = 0; i < warm + dur; i++)

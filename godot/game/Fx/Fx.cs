@@ -264,8 +264,8 @@ public partial class Fx : Node3D
     public void Rays(World w, Core.Combat.Brawl fights, float blend, float dt)
     {
         if (fights == null) return; int id = 0;
-        if (stroke.Left > 0 && stroke.Id >= 0 && stroke.Id < w.Monsters.Count) { stroke.Left -= dt; var m = w.Monsters[stroke.Id]; var o = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.95f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.95f * m.R); var d = stroke.To - o; float l = d.Length(); if (l > 1) rays[^1].Set(o, d / l, l, 0.62f * m.R, 3, Hue(m.Species), m.Species); }   // the stroke itself
-        foreach (var m in w.Monsters) if (m.Alive && fights[m.Id] is { Charge: >= 0 } b)   // the charge: light gathers in the throat, streaks run into it
+        if (stroke.Left > 0 && stroke.Id >= 0 && stroke.Id < w.Monsters.Count) { stroke.Left -= dt; var m = w.Monsters[stroke.Id]; var o = KaijuView.BreathOrigin(m, new Vector3(m.X + MathF.Sin(m.Yaw) * 0.95f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.95f * m.R)); var d = stroke.To - o; float l = d.Length(); if (l > 1) rays[^1].Set(o, d / l, l, 0.62f * m.R, 3, Hue(m.Species), m.Species); }   // the stroke itself
+        foreach (var m in w.Monsters) if (m.Alive && m.Species != Species.Abyssal && fights[m.Id] is { Charge: >= 0 } b)   // Abyssal charges through its plates. Other species: light gathers in the throat, streaks run into it
         {
             float k = Num.Clamp01(b.Charge / Core.Combat.Tuning.AtomicCharge(m.R)); var o = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.9f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.9f * m.R); var hue = Hue(m.Species); if ((charge -= dt) > 0) continue; charge = 0.03f; Light(o, (4 + 10 * k) * m.R, hue, 1 + 7 * k * k, 0.12f);
             for (int i = Many(2 + 5 * k); i > 0; i--) { var d = new Vector3(N(), N(), N()).Normalized(); Sparks.Add(o + d * (1 + 1.3f * U()) * m.R, -d * 5.5f * m.R, 0.24f, (0.006f + 0.01f * k) * m.R, hue, 7 + 8 * k, 0, 0, -1e9f, 0.05f); } Sparks.Add(o, Vector3.Up * 0.01f, 0.09f, (0.10f + 0.22f * k * k) * m.R, hue, 3 + 9 * k, 0, 0, -1e9f, 0);
@@ -275,11 +275,20 @@ public partial class Fx : Node3D
             if (!m.Alive || id >= rays.Length || fights[m.Id] is not { } a || !a.Beam.Lit || a.Beam.Length < 0.1f) continue; ref var q = ref a.Beam; float back = 1 - blend; var o = new Vector3(q.X - (m.X - m.PrevX) * back, q.Y - (m.Y - m.PrevY) * back, q.Z - (m.Z - m.PrevZ) * back); var d = new Vector3(q.ToX - q.X, q.ToY - q.Y, q.ToZ - q.Z) / q.Length;
             float g = w.Island.HeightAt(q.ToX, q.ToZ); var hit = q.Hit >= 0 ? RayHit.Body : q.Wall ? RayHit.Wall : q.ToY < MathF.Max(0, g) + 0.8f ? (g < -0.1f ? RayHit.Sea : RayHit.Ground) : RayHit.None;
             var n = hit is RayHit.Ground or RayHit.Sea ? Vector3.Up : hit == RayHit.Wall ? (MathF.Abs(d.X) > MathF.Abs(d.Z) ? new Vector3(-MathF.Sign(d.X), 0, 0) : new Vector3(0, 0, -MathF.Sign(d.Z))) : -d;   // the town stands square to the compass
-            RayAt(id++, o, d, q.Length, m.R, q.Level, m.Species, hit, n, dt);
+            float length = q.Length;
+            if (m.Species == Species.Abyssal)
+            {
+                var end = o + d * length;
+                o = KaijuView.BreathOrigin(m, o);
+                length = o.DistanceTo(end);
+                if (length < 0.001f) continue;
+                d = (end - o) / length;
+            }
+            RayAt(id++, o, d, length, m.R, q.Level, m.Species, hit, n, dt);
         }
     }
     /// <summary>The colour each monster breathes (web: glowHex in js/species).</summary>
-    public static Color Hue(Species s) => s switch { Species.Ferrox => new Color(1, 0.227f, 0.29f), Species.Gormaul => new Color(1, 0.694f, 0.227f), Species.Skritch => new Color(0.714f, 1, 0.227f), _ => new Color(0.22f, 0.941f, 1) };
+    public static Color Hue(Species s) => s switch { Species.Abyssal => new Color("25e4ff"), Species.Ferrox => new Color(1, 0.227f, 0.29f), Species.Gormaul => new Color(1, 0.694f, 0.227f), Species.Skritch => new Color(0.714f, 1, 0.227f), _ => new Color(0.22f, 0.941f, 1) };
     readonly Mushroom[] clouds = { new(), new(), new() }; OmniLight3D glare; float glareT = 9, glareSlow = 1, glarePower; (int Id, float Left, Vector3 To) stroke; float charge;
     /// <summary>Seconds since the last Atomic blast.</summary>
     public float SinceBlast => glareT;
@@ -287,7 +296,7 @@ public partial class Fx : Node3D
     public void Atomic(Vector3 at, float r, int actor, World w)
     {
         float g = w.Island.HeightAt(at.X, at.Z), slow = Math.Clamp(MathF.Sqrt(r / 110), 0.55f, 1.8f); bool sea = g < -0.1f; var foot = new Vector3(at.X, MathF.Max(0, g), at.Z); Mushroom c = clouds[0]; foreach (var q in clouds) if (!q.Alive) { c = q; break; } else if (q.Age > c.Age) c = q; c.Start(foot, r, sea, U());
-        Flash(at, 1.5f * r, 0.30f * slow, 14); Flash(at, 0.75f * r, 0.8f * slow, 9); glareT = 0; glareSlow = slow; glarePower = 14 * Calm; glare.Position = foot + Vector3.Up * 0.35f * r; glare.OmniRange = 5.5f * r; stroke = (actor, 0.8f * slow, at); Shake?.Invoke(at, 1);
+        Flash(at, 1.5f * r, 0.30f * slow, 14); Flash(at, 0.75f * r, 0.8f * slow, 9); glareT = 0; glareSlow = slow; glarePower = 14 * Calm; glare.Position = foot + Vector3.Up * 0.35f * r; glare.OmniRange = 5.5f * r; stroke = (actor, Core.Combat.Tuning.AtomicStroke(r), at); Shake?.Invoke(at, 1);
         Ring(foot, 0.3f * r, 1.1f * r / slow, 0.10f * r, sea ? White : Tan, 30, 0.8f, 1.5f * slow);   // the front runs ahead of the cloud
         for (int i = Many(170); i > 0; i--) { var d = new Vector3(N(), 0.15f + U(), N()).Normalized(); Sparks.Add(foot + d * 0.1f * r, d * R(0.25f, 1.1f) * r / slow, R(1.2f, 3.4f) * slow, R(0.0016f, 0.0045f) * r, Ember, 12, 0.22f * r, 0.5f, foot.Y + 0.1f, 0.04f); }
         for (int i = Many(60); i > 0; i--) { var d = new Vector3(N(), 0.3f + U(), N()).Normalized(); Chunks.Add(foot + d * 0.06f * r, d * R(0.22f, 0.5f) * r, R(0.005f, 0.02f) * r, Grey * R(0.6f, 1.6f), R(8, 15), foot.Y, U() < 0.6f ? 1.4f : 0); }

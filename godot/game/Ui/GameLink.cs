@@ -12,8 +12,9 @@ namespace Deepmaw.Ui;
 /// </summary>
 public partial class GameLink : Node
 {
-    static readonly System.Collections.Generic.Dictionary<Species, string[]> Forms = new() { [Species.Deepmaw] = new[] { "Mawlet", "Trenchling", "Deepmaw", "Abyssal Titan" } };
-    static readonly string[] Modes = { "Duel", "Feast", "Free Play", "Survival" }; static readonly string[] Names = { "deepmaw", "ferrox", "gormaul", "skritch" };
+    static readonly System.Collections.Generic.Dictionary<Species, string[]> Forms = new() { [Species.Deepmaw] = new[] { "Mawlet", "Trenchling", "Deepmaw", "Abyssal Titan" },
+        [Species.Abyssal] = new[] { "Hatchling", "Reef Stalker", "Abyssal", "Trench Titan" } };
+    static readonly string[] Modes = { "Duel", "Feast", "Free Play", "Survival" };
     UiRoot ui; Main game; SurvivalGame foot; TitleStage living; Deepmaw.Game.Net.OnlineGame net; bool joined; double since, leaveAt = Main.ArgF("leave", 0); ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; readonly HudState.Goal goal = new(), part = new();
 
     void Speed() => GetTree().ChangeSceneToFile("res://game/speed.tscn");
@@ -65,7 +66,7 @@ public partial class GameLink : Node
     /// <summary>Online a monster can be there before its fighter.</summary>
     static float Hp(Match M, Core.Monster m) => M?.Brawl is Core.Combat.Brawl b ? b[m.Id]?.Health ?? m.Health : M?.Brawl.Health(m.Id) ?? m.Health;
     static string Time(float s) => $"{(int)s / 60}:{(int)s % 60:00}";
-    static string Id(Species s) => Names[(int)s];
+    static string Id(Species s) => s.Id();
     static string FormOf(Core.Monster m) => Forms.TryGetValue(m.Species, out var f) ? f[Math.Clamp(m.Form, 0, 3)] : "";
 
     public override void _Process(double dt)
@@ -116,7 +117,7 @@ public partial class GameLink : Node
     // ------------------------------------------------------------------ Together: a match of the online lane (game/Net/OnlineGame.cs)
     void Meet(string go, string hero, Deepmaw.Net.PartySetup party)
     {
-        Stop(); net = new() { Go = go, Hero = Array.IndexOf(Names, hero), Party = party?.Fit(), OwnPages = false, Seats = party?.Players ?? 2, Seed = GD.Randi(), MyName = Main.Arg("name") ?? UiSettings.Called, ProcessMode = ProcessModeEnum.Always }; AddChild(net); MoveChild(net, 0);
+        Stop(); net = new() { Go = go, Hero = Enum.TryParse<Species>(hero, true, out var species) ? (int)species : 0, Party = party?.Fit(), OwnPages = false, Seats = party?.Players ?? 2, Seed = GD.Randi(), MyName = Main.Arg("name") ?? UiSettings.Called, ProcessMode = ProcessModeEnum.Always }; AddChild(net); MoveChild(net, 0);
     }
     /// <summary>True while there is a match to show. Until the own monster is there the title screen stays.</summary>
     bool Online()
@@ -139,7 +140,7 @@ public partial class GameLink : Node
     {
         var P = ui.Party; bool open = ui.Pause.Visible; if (net.Rules is not { } q || q.Party is not { } set) { P.Visible = false; ui.Hud.Visible = !open; return; }
         overFor = q.Stage == Deepmaw.Net.PartyPhase.Over ? overFor + GetProcessDeltaTime() : 0; bool lobby = q.Stage == Deepmaw.Net.PartyPhase.Lobby, end = q.Stage == Deepmaw.Net.PartyPhase.Over && overFor > 1.6; bool page = (lobby || end) && !open && !ui.Busy; /* nothing can be pressed behind the Loading sheet */ if (P.Visible != page && !open) Input.MouseMode = page ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured; P.Visible = page; ui.Hud.Visible = !page && !open;
-        Action leave = () => { ui.ShowTitle(); Stop(); Alive(); }; string Who(int actor) => actor == net.Me ? "You" : net.Who(actor); var other = ($"Be {Words.Name((Species)((net.Kind + 1) % 4))}", true, (Action)(() => net.Choose((net.Kind + 1) % 4))); bool kinds = q.Foot == null && q.Story == null; (string, bool, Action)[] With((string, bool, Action) a, (string, bool, Action) z, (string, bool, Action)? more = null) { var l = new System.Collections.Generic.List<(string, bool, Action)> { a }; if (kinds) l.Add(other); if (more is { } m) l.Add(m); l.Add(z); return l.ToArray(); }
+        Action leave = () => { ui.ShowTitle(); Stop(); Alive(); }; string Who(int actor) => actor == net.Me ? "You" : net.Who(actor); var other = ($"Be {Words.Name((Species)((net.Kind + 1) % SpeciesInfo.Count))}", true, (Action)(() => net.Choose((net.Kind + 1) % SpeciesInfo.Count))); bool kinds = q.Foot == null && q.Story == null; (string, bool, Action)[] With((string, bool, Action) a, (string, bool, Action) z, (string, bool, Action)? more = null) { var l = new System.Collections.Generic.List<(string, bool, Action)> { a }; if (kinds) l.Add(other); if (more is { } m) l.Add(m); l.Add(z); return l.ToArray(); }
         if (lobby)
         {
             var rows = new System.Collections.Generic.List<PartyScreen.Row>(); for (int i = 0; i < set.Players; i++) { var t = q.Roster[i]; rows.Add(t.In ? new(q.Foot != null ? PartyScreen.OnFoot : Id(t.Species), t.Actor == net.Me ? "You" : net.Who(t.Actor), q.Foot != null ? "on foot" : Words.Name(t.Species), net.Trouble(i) is { Length: > 0 } bad ? bad : t.Waiting ? "line cut" : i == 0 ? "host" : t.Yes ? "ready" : "not ready", t.Actor == net.Me, i == 0 || t.Yes) : new("", "Free place", "", "", false, false)); }

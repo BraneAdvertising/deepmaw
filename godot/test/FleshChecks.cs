@@ -12,7 +12,7 @@ static class FleshChecks
         {
             (float most, float calm, bool sane) One(float r)
             {
-                var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Flat(); float most = 0, calm = 0; bool sane = true;
+                var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.Model(Growth.Form(r))}.glb", sp); var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var mv = new Mover(rig, sp); var g = new Flat(); float most = 0, calm = 0; bool sane = true;
                 float Off() { float q = 0; for (int i = 0; i < Mover.Softs; i++) { var v = mv.SoftBy[i]; q = MathF.Max(q, MathF.Sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z)); } return q; }
                 m.In.MoveZ = 1; m.In.Run = true; for (int i = 0; i < 940 /* then it grows bored and moves again */; i++) { if (i == 600) m.In = default; m.Step(w, dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, r, dt); float o = Off(); sane &= o < 0.0751f; if (i is > 300) most = MathF.Max(most, o); if (i > 600 && o > 0.004f) calm = (i - 600) * dt; }
                 return (most, calm, sane);

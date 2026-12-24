@@ -145,7 +145,8 @@ public sealed partial class Mover
         }
         float buoyed = MathF.Max(0.85f * wading, Swim);   /* the water carries: the chest does not go down for a far step */ dip.Step(MathF.Min(low, 0.3f * Rig.At[Rig.Limbs[2].Upper].Y) * (1 - buoyed), 20 * MathF.Max(0.6f, soft), 1, dt);
         float down = MathF.Max(squash.X, -0.3f * rest) - 0.05f * heavy * walk * MathF.Pow(MathF.Max(0, MathF.Cos(2 * w)), 3), crouch = MathF.Max(0, -down) + 0.6f * act.Crouch; down -= act.Crouch; float lieY = C.Machine && fallWay < 0 ? 0.27f : lie[(int)Species].H, over = lying * 1.42f * fallSide;
-        P.Hips = new Vector3(0.05f * sin * (0.35f + 0.65f * heavy), Num.Lerp(hipY.X + down + fly + 0.01f * lung / Rad, lieY, lying), -0.3f * crouch + act.Forward + (C.Machine ? 0.55f * rest * lying * fallWay : 0));
+        // Keep the hip offset used by Rig.At when the feet chose their landing sites.
+        P.Hips = new Vector3(0.05f * sin * (0.35f + 0.65f * heavy), Num.Lerp(hipY.X + down + fly + 0.01f * lung / Rad, lieY, lying), Rig.Rest[Rig.Hips].Z - 0.3f * crouch + act.Forward + (C.Machine ? 0.55f * rest * lying * fallWay : 0));
         float stiffLean = Math.Clamp(lean.X, -0.22f, 0.22f), roll = Math.Clamp(tilt.X, -0.16f, 0.16f);
         P.Turn[Rig.Hips] = (C.Machine ? Quaternion.CreateFromAxisAngle(Vector3.UnitX, lying * (fallWay < 0 ? 1.36f : 1.4f) * fallWay) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.3f * lying * fallSide) : Quaternion.CreateFromAxisAngle(Vector3.UnitZ, over)) * Pose.Euler(-act.Rear + dip.X / 1.4f + 0.35f * stiffLean - pitch.X + 0.4f * crouch + Rad * (2.5f * walk + 3 * run), -Rad * C.Pelvis * cos, 0.45f * roll + 0.05f * sin * (1 + heavy));
         float shoulders = four ? -sin : cos, over4 = four ? cos : sin; /* the shoulders go with the arms, a quarter of a stride after the legs */ float yaw = Rad * (C.Pelvis * cos + C.Shoulders * shoulders) + 0.22f * m.TurnNow + act.Twist, bend = Rad * C.Bend * sin + act.Side + Rad * lie[(int)Species].Bend * lying * fallSide, bow = Rad * (4 * walk + 6 * run) + 0.6f * stiffLean + 0.3f * crouch + act.Bow + 0.17f * lying + 0.02f * act.Shake * MathF.Sin(time * 43);
@@ -163,7 +164,8 @@ public sealed partial class Mover
         float ly = Rad * lookY.X * free + act.NeckY, lx = Rad * lookX.X * free + act.NeckX, back = -Rad * C.Steady * C.Shoulders * cos, nod = Rad * C.Nod * MathF.Cos(2 * w - 0.7f) * walk, give = Math.Clamp(neckX.X, -0.2f, 0.2f), side = Math.Clamp(neckY.X, -0.25f, 0.25f), level = bow + 0.5f * crouch - 0.6f * pitch.X + dip.X / 1.4f; var P = Pose;
         P.Turn[Rig.Neck1] = Pose.Euler(0.6f * nod + 0.7f * give - 0.45f * level + 0.3f * lx + 1.3f * lung, 0.35f * ly + 0.5f * back + 0.45f * side, -0.8f * (bend + Rad * C.Sink * sin));
         P.Turn[Rig.Neck2] = Pose.Euler(0.5f * give - 0.3f * level + 0.3f * lx, 0.33f * ly + 0.35f * side, 0); P.Turn[Rig.Head] = Pose.Euler(-0.25f * nod - 0.45f * give - 0.25f * level + 0.4f * lx, 0.32f * ly + 0.5f * back + 0.2f * side, -0.5f * roll);
-        P.Turn[Rig.Jaw] = Pose.Euler(C.Machine ? 0 : Rad * (2 + 9 * MathF.Max(0, effort - 0.4f)) + 0.6f * MathF.Max(0, -lung) + MathF.Max(act.Jaw, 0.25f * lying), 0, 0); if (P.Turn[Rig.Jaw].X > 0.58f) P.Turn[Rig.Jaw] = Pose.Euler(1.24f, 0, 0); Eyes(heeds, toY, toX, dt);
+        P.Turn[Rig.Jaw] = Pose.Euler(C.Machine ? 0 : Rad * (2 + 9 * MathF.Max(0, effort - 0.4f)) + 0.6f * MathF.Max(0, -lung) + MathF.Max(act.Jaw, 0.25f * lying), 0, 0); if (P.Turn[Rig.Jaw].X > 0.58f) P.Turn[Rig.Jaw] = Pose.Euler(1.24f, 0, 0); if (Species == Species.Abyssal) P.Add(Rig.Jaw, -0.21f, 0, 0);
+        Eyes(heeds, toY, toX, dt);
     }
 
     Vector3 ToModel(Vector3 p) { float dx = (p.X - Root.X) / Scale, dz = (p.Z - Root.Z) / Scale, s = MathF.Sin(Yaw), c = MathF.Cos(Yaw); return new Vector3(dx * c - dz * s, (p.Y - Root.Y) / Scale, dx * s + dz * c); }
@@ -231,6 +233,13 @@ public sealed partial class Mover
             {
                 float dy = tailY[i] - yaw0, dx = tailX[i] - x0; yaw0 = tailY[i]; x0 = tailX[i]; if (i == 0) dy += 0.85f * Rad * C.Pelvis * MathF.Cos(w) * walk;   // the counterweight does not turn with the pelvis
                 float p = dx; var next = i + 1 < n ? Rig.Rest[Rig.Tail[i + 1]] : new Vector3(0, 0, Rig.Rest[Rig.Tail[i]].Z); float seg = -next.Z; ran += seg;
+                if (coil > 0 && i < Curl.Length)
+                {
+                    // Absolute pitch prevents the chain accumulating an extra turn.
+                    float weight = Num.Smooth(0.04f * i, 0.64f + 0.04f * i, coil);
+                    p = Num.Lerp(p, Num.Lerp(Curl[i], PeakCurl[i], arch) - cp, weight);
+                    dy = Num.Lerp(dy, Num.Lerp(i < 3 ? 0.13f : 0.018f, PeakYaw[i], arch), weight);
+                }
                 if (lies) { float a = ran / length, floor = a < 0.55f ? g1 * a / 0.55f : g1 + (g2 - g1) * (a - 0.55f) / 0.45f, thick = Num.Lerp(0.34f, 0.1f, a), t = cp + p, y1 = Y + next.Y * MathF.Cos(t) + seg * MathF.Sin(t), need = floor + thick; if (y1 < need) p += Math.Clamp((need - y1) / seg, 0, 0.35f); }
                 cp += p; Y += next.Y * MathF.Cos(cp) + seg * MathF.Sin(cp); P.Turn[Rig.Tail[i]] = Pose.Euler(p, dy, 0);
             }

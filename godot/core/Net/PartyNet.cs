@@ -133,9 +133,9 @@ public sealed partial class WorldSim
     private void PartyApply(in WorldEvent e)
     {
         if (e.Kind == PStart) { _startTick = e.A; if (Stage == PartyPhase.Lobby) Stage = PartyPhase.Countdown; }
-        else if (e.Kind == PRoster) { Known(); if ((uint)e.A < (uint)Roster.Length) { Roster[e.A] = new SeatState { In = (e.B & 1) != 0, Waiting = (e.B & 2) != 0, Yes = (e.B & 4) != 0, Species = (Species)Math.Clamp(e.B >> 3, 0, 3), Actor = e.C - 1 }; Vacant(e.A); } }
+        else if (e.Kind == PRoster) { Known(); if ((uint)e.A < (uint)Roster.Length) { Roster[e.A] = new SeatState { In = (e.B & 1) != 0, Waiting = (e.B & 2) != 0, Yes = (e.B & 4) != 0, Species = (Species)Math.Clamp(e.B >> 3, 0, SpeciesInfo.Count - 1), Actor = e.C - 1 }; Vacant(e.A); } }
         else if (e.Kind == PProgress) { if (Match != null) Match.Devoured = Math.Clamp(e.A, 0, 1000) / 1000f; }
-        else if (e.Kind == PStanding) { if (_result.Count < NetConst.MaxActors) _result.Add(new Standing { Actor = e.A, Place = e.B & 15, Alive = (e.B & 16) != 0, Player = (e.B & 32) != 0, Species = (Species)Math.Clamp(e.B >> 6, 0, 3), Devoured = BitConverter.Int32BitsToSingle(e.C), PeakR = BitConverter.Int32BitsToSingle(e.D), R = BitConverter.Int32BitsToSingle(e.E), Eaten = e.F, Kills = e.G, Falls = e.H }); }
+        else if (e.Kind == PStanding) { if (_result.Count < NetConst.MaxActors) _result.Add(new Standing { Actor = e.A, Place = e.B & 15, Alive = (e.B & 16) != 0, Player = (e.B & 32) != 0, Species = (Species)Math.Clamp(e.B >> 6, 0, SpeciesInfo.Count - 1), Devoured = BitConverter.Int32BitsToSingle(e.C), PeakR = BitConverter.Int32BitsToSingle(e.D), R = BitConverter.Int32BitsToSingle(e.E), Eaten = e.F, Kills = e.G, Falls = e.H }); }
         else if (e.Kind == POver) { _overTick = e.A; _overWhy = (PartyEnd)Math.Clamp(e.B, 0, (int)PartyEnd.ChapterLost); }
     }
     private void Told(in WorldEvent e, double view) { Match? m = Match ?? Story?.Match; if (m == null || view - e.B > 5 * NetConst.Rate || e.A > (int)News.Arrives) return; m.Tell((News)e.A, e.C - 1, e.D - 1, e.E / 256f); }

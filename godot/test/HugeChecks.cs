@@ -10,7 +10,7 @@ static class HugeChecks
         foreach (float r in new[] { 2e6f, 2e8f, 6e8f, 5e9f })
         {
             var u = Setup.Free(3, 3); u.StartR = r; u.Truce = 0; var w = new World(new MatchSetup { Seed = 3, Rules = u }); Scatter.Fill(w); w.Isles = new Isles(w, true); var b = new Brawl(); var g = w.Match = new Match(w, u, b); var p = new Pilot(g, 0.6f, 3); var mv = new Mover[w.Monsters.Count]; string wrong = "";
-            for (int i = 0; i < mv.Length; i++) { var sp = w.Monsters[i].Species; mv[i] = new Mover(BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f3.glb", sp), sp) { Sea = (x, z) => w.Sea.Height(x, z, w.Time) }; }
+            for (int i = 0; i < mv.Length; i++) { var sp = w.Monsters[i].Species; mv[i] = new Mover(BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.Model(3)}.glb", sp), sp) { Sea = (x, z) => w.Sea.Height(x, z, w.Time) }; }
             for (int t = 0; t < 900 && wrong == ""; t++)
             {
                 p.Step(w); w.Step(); w.Events.Clear(); for (int i = 0; i < mv.Length; i++)

@@ -18,7 +18,7 @@ public sealed partial class WorldSim : INetSim
     public WorldSim(World world, bool host, Func<int, int, Monster>? born = null, PartySetup? party = null) { World = world; Party = party; _host = host; Array.Fill(_seat, -1); _make = born ?? ((seat, species) => Shore(world, seat, species)); Watch(); _first = _seen; for (int i = 0; i < world.Monsters.Count; i++) Take(i); if (party is { Kind: PartyKind.Survive }) FootBegins(party); else if (party is { Kind: PartyKind.Story }) StoryBegins(party); else if (party != null) { world.Match = Match = new Core.Modes.Match(world, party.Rules(), Brawl, world.Town, host); } if (host) { if (party == null) { world.Systems.Add(Brawl); world.Systems.Add(new Rules { S = this }); } Brawl.Eyes = Eyes; } else Brawl.Open = false; ForcesBegin(); TownBegins(); }
     private readonly Func<int, int, Monster> _make;
     /// <summary>side by side on the beach</summary>
-    public static Monster Shore(World w, int seat, int species, float r = 0.4f) { float th = 1 + seat * MathF.Max(6, 3.2f * r) / w.Island.CoastAt(1), d = w.Island.CoastAt(th) - (6 + 3 * r); return new Monster((Species)Math.Clamp(species, 0, 3), MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))); }
+    public static Monster Shore(World w, int seat, int species, float r = 0.4f) { float th = 1 + seat * MathF.Max(6, 3.2f * r) / w.Island.CoastAt(1), d = w.Island.CoastAt(th) - (6 + 3 * r); return new Monster((Species)Math.Clamp(species, 0, SpeciesInfo.Count - 1), MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))); }
 
     public static PlayerInput Pack(in Command c)
     {

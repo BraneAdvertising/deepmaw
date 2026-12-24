@@ -12,12 +12,12 @@ static class BuoyChecks
         {
             (float heave, float tip, float jump) One(float r, float high)
             {
-                var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f{Growth.Form(r)}.glb", sp); var m = new Monster(sp, 0, 0, r) { Depth = 390, Y = -1.25f * r }; var mv = new Mover(rig, sp); var g = new Bed(); float time = 0, lo = 9e9f, hi = -9e9f, tlo = 9, thi = -9, was = 0, jump = 0;
+                var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.Model(Growth.Form(r))}.glb", sp); var m = new Monster(sp, 0, 0, r) { Depth = 390, Y = -1.25f * r }; var mv = new Mover(rig, sp); var g = new Bed(); float time = 0, lo = 9e9f, hi = -9e9f, tlo = 9, thi = -9, was = 0, jump = 0;
                 if (high > 0) mv.Sea = (x, z) => high * MathF.Sin(z / (2.4f * r) + time * 1.1f * MathF.Sqrt(8 / r)); for (int i = 0; i < 1800; i++) { time += dt; mv.Update(m, g, 0, m.Y, 0, 0, r, dt); var f = Vector3.Transform(Vector3.UnitZ, mv.Pose.Q[rig.Hips]); float t = MathF.Asin(f.Y); if (i > 600) { lo = MathF.Min(lo, mv.Root.Y / r); hi = MathF.Max(hi, mv.Root.Y / r); tlo = MathF.Min(tlo, t); thi = MathF.Max(thi, t); jump = MathF.Max(jump, MathF.Abs(mv.Root.Y - was) / r); } was = mv.Root.Y; }
                 return (hi - lo, (thi - tlo) * 57.3f, jump);
             }
             {   // it runs off an edge of the sea bed: the rules let it fall, the picture lets it swim on at the surface
-                var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f3.glb", sp); const float r = 300; var m = new Monster(sp, 0, 0, r) { Depth = 390, Y = -1.25f * r }; var mv = new Mover(rig, sp) { Sea = (_, _) => 0 }; var g = new Bed(); for (int i = 0; i < 600; i++) mv.Update(m, g, 0, m.Y, 0, 0, r, dt);
+                var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.Model(3)}.glb", sp); const float r = 300; var m = new Monster(sp, 0, 0, r) { Depth = 390, Y = -1.25f * r }; var mv = new Mover(rig, sp) { Sea = (_, _) => 0 }; var g = new Bed(); for (int i = 0; i < 600; i++) mv.Update(m, g, 0, m.Y, 0, 0, r, dt);
                 float level = mv.Root.Y / r, high = 0; m.Air = true; m.Y += 0.85f * r; m.Vy = 0; for (int i = 0; i < 90; i++) { m.Vy = -4 * i * 0.5f; mv.Update(m, g, 0, m.Y, 0, 0, r, dt); high = MathF.Max(high, mv.Root.Y / r - level); }
                 Check($"afloat: {sp.ToString().ToUpper()} of 300 m does not hang in the air when it runs off an edge of the sea bed", high < 0.15f, $"at most {high:F2} R above where it floats");
             }

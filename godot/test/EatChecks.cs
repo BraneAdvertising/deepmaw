@@ -10,7 +10,7 @@ static class EatChecks
         var d = new DirectoryInfo(AppContext.BaseDirectory); while (!Directory.Exists(Path.Combine(d.FullName, "assets/kaiju"))) d = d.Parent; const float dt = World.Dt;
         foreach (var sp in Enum.GetValues<Species>())
         {
-            var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.ToString().ToLowerInvariant()}_f2.glb", sp); string who = sp.ToString().ToUpper(); (Monster m, Mover mv, Fighter f, Action go, Action<float, float> meal) New(float r)
+            var rig = BodyChecks.Load($"{d.FullName}/assets/kaiju/{sp.Model(2)}.glb", sp); string who = sp.ToString().ToUpper(); (Monster m, Mover mv, Fighter f, Action go, Action<float, float> meal) New(float r)
             {
                 var w = new World(5); var m = w.Add(new Monster(sp, 0, 0, r)); var b = new Brawl(); w.Systems.Add(b); b.Enter(m, Core.Modes.Skill.Of(Core.Modes.Level.Normal), false); var mv = new Mover(rig, sp); var g = new Flat(); var f = b[0];
                 void Go() { b.Step(w, dt); m.Step(w, dt); w.Events.Clear(); m.Y = Island.Plate; m.Air = false; m.Depth = 0; mv.Update(m, g, m.X, m.Y, m.Z, m.Yaw, r, dt, f); }

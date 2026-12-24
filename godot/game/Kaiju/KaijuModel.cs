@@ -12,28 +12,38 @@ public sealed class KaijuModel
     public readonly Rig Rig; readonly string path; readonly Species who; static readonly Color[] light = { new(0.22f, 0.94f, 1), new(1, 0.23f, 0.29f), new(1, 0.69f, 0.23f), new(0.71f, 1, 0.23f) }; static readonly Dictionary<(Species, int), KaijuModel> made = new();
     public static KaijuModel Of(Species s, int form) => made.TryGetValue((s, form), out var m) ? m : made[(s, form)] = new KaijuModel(s, form);
     /// <summary>The model of a form: in an exported game the one that is joined already (KaijuBake), in a working copy the .glb.</summary>
-    public static string File(Species s, int form) { string n = $"{s.ToString().ToLowerInvariant()}_f{form}", j = $"{Joined}{n}.scn"; return Prepared.Forms is { } own && FileAccess.FileExists(own + n + ".scn") ? own + n + ".scn" : ResourceLoader.Exists(j) ? j : $"res://assets/kaiju/{n}.glb"; }
+    public static string File(Species s, int form) { string n = s.Model(form), j = $"{Joined}{n}.scn"; return Prepared.Forms is { } own && FileAccess.FileExists(own + n + ".scn") ? own + n + ".scn" : ResourceLoader.Exists(j) ? j : $"res://assets/kaiju/{n}.glb"; }
     public const string Joined = "res://assets/kaiju/joined/";
     KaijuModel(Species s, int form)
     {
         who = s; path = File(s, form); var scene = Ui.Ahead.Copy<Node>(path); var bones = Find<Skeleton3D>(scene); int n = bones.GetBoneCount(); var names = new string[n]; var up = new int[n]; var off = new System.Numerics.Vector3[n];
         for (int i = 0; i < n; i++) { names[i] = bones.GetBoneName(i); up[i] = bones.GetBoneParent(i); var o = bones.GetBoneRest(i).Origin; off[i] = new(o.X, o.Y, o.Z); }
         var mouth = new System.Numerics.Vector3(0, -0.14f, 0.87f); foreach (var a in scene.FindChildren("*anchor_mouth*", "Node3D", true, false).OfType<Node3D>()) { mouth = new(a.Position.X, a.Position.Y, a.Position.Z); break; }
+        // Some GLBs carry the mouth marker as a joint instead of a child node.
+        int anchor = bones.FindBone("anchor_mouth");
+        if (anchor >= 0) mouth = off[anchor];
         Rig = new Rig(names, up, off, mouth, s); scene.Free();
     }
     /// <summary>A body to pose. The meshes are shared between monsters as far as KaijuPack can; what glows is its own, so that one can charge alone.</summary>
     public Node3D Body(out Skeleton3D bones, out KaijuPack pack, List<ShaderMaterial> hides, Dictionary<string, ShaderMaterial> plain)
     {
-        var scene = Ui.Ahead.Copy<Node3D>(path); bones = Find<Skeleton3D>(scene); pack = KaijuPack.Of(scene, path); var own = new Dictionary<Material, Material>(); var room = new Aabb(new(-2.6f, -1, -4.2f), new(5.2f, 5, 8.4f)); foreach (var s in pack.Shadows) s.CustomAabb = room;
+        var scene = Ui.Ahead.Copy<Node3D>(path); bones = Find<Skeleton3D>(scene); pack = who == Species.Abyssal ? KaijuPack.Layered(scene) : KaijuPack.Of(scene, path); var own = new Dictionary<Material, Material>(); var room = new Aabb(new(-2.6f, -1, -4.2f), new(5.2f, 5, 8.4f)); foreach (var s in pack.Shadows) s.CustomAabb = room;
         foreach (var p in pack.Pictures)
         {
             p.CustomAabb = room; for (int i = 0; i < p.Mesh.GetSurfaceCount(); i++) if (p.Mesh.SurfaceGetMaterial(i) is { } b)
             {
                 string part = b.ResourceName; if (part is "eye" or "mouth" or "visor" or "fur") { if (!plain.TryGetValue(part, out var q)) plain[part] = q = Plain(part); p.SetSurfaceOverrideMaterial(i, q); continue; }
-                if (!own.TryGetValue(b, out var g)) { var h = Hide(part); own[b] = g = h; hides.Add(h); } p.SetSurfaceOverrideMaterial(i, g);
+                if (!own.TryGetValue(b, out var g)) { var h = who == Species.Abyssal ? Armour(part) : Hide(part); own[b] = g = h; hides.Add(h); } p.SetSurfaceOverrideMaterial(i, g);
             }
         }
         return scene;
+    }
+    static ShaderMaterial Armour(string part)
+    {
+        var h = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/abyssal.gdshader"), ResourceName = part };
+        h.SetShaderParameter("scales", GD.Load<Texture2D>("res://assets/kaiju/abyssal_scales.png"));
+        h.SetShaderParameter("luminous", part == "Luminous");
+        return h;
     }
     float Bump => who == Species.Gormaul ? 1 : 0.89f;
     /// <summary>One of the form's pictures (assets/kaiju/hide, cut out of the model by tools/port/kaiju_maps.py).</summary>

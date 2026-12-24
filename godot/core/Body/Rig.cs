@@ -28,7 +28,7 @@ public sealed class Rig
         for (int i = 0; i < names.Length; i++) { index[names[i]] = i; if (parents[i] >= i) throw new ArgumentException($"bone {names[i]} comes before its parent"); At[i] = rest[i] + (parents[i] < 0 ? default : At[parents[i]]); }
         Hips = Of("hips"); Spine1 = Of("spine_1"); Spine2 = Of("spine_2"); Chest = Of("chest"); Neck1 = Of("neck_1"); Neck2 = Of("neck_2"); Head = Of("head"); Jaw = Of("jaw");
         Tail = Chain("tail_", "x_tail_"); Lure = Chain("x_lure_"); Ears = Find("x_ear_L") < 0 ? Array.Empty<int>() : new[] { Of("x_ear_L"), Of("x_ear_R") };
-        bool four = s is Species.Gormaul or Species.Skritch;
+        bool four = s.WalksOnFour();
         Limbs = new[] { Make(false, true, true), Make(false, false, true), Make(true, true, four), Make(true, false, four) };
         Behind = Math.Clamp((At[Head] + mouth).Z - 0.93f, 0, 2.5f);
     }
@@ -38,7 +38,7 @@ public sealed class Rig
     Limb Make(bool fore, bool left, bool walks)
     {
         string s = left ? "_L" : "_R"; var l = new Limb { Fore = fore, Left = left, Walks = walks, Upper = Of((fore ? "upperarm" : "thigh") + s), Lower = Of((fore ? "forearm" : "shin") + s), End = Of((fore ? "hand" : "foot") + s), Toe = Find((fore ? "claws" : "toe") + s) };
-        l.Root = Parent[l.Upper]; l.A = Rest[l.Lower].Length(); l.B = Rest[l.End].Length(); l.Length = l.A + l.B; l.Home = At[l.End]; l.Ball = fore || l.Toe < 0 ? default : new Vector3(0, -l.Home.Y, Rest[l.Toe].Z); return l;
+        l.Root = Parent[l.Upper]; l.A = Rest[l.Lower].Length(); l.B = Rest[l.End].Length(); l.Length = l.A + l.B; l.Home = At[l.End]; l.Ball = fore ? default : new Vector3(0, -l.Home.Y, l.Toe < 0 ? 0 : Rest[l.Toe].Z); return l;
     }
 }
 

@@ -7,13 +7,13 @@ using Godot;
 
 namespace Deepmaw.Sounds;
 
-/// <summary>Eating as each of the four does it, the ways a beaten one ends, jaws that hold each other; and the life round the town: church, harbour, farms, gardens, dogs and pigeons. The recordings: free.py life.</summary>
+/// <summary>Eating as each species does it, the ways a beaten one ends, jaws that hold each other; and the life round the town: church, harbour, farms, gardens, dogs and pigeons. The recordings: free.py life.</summary>
 public partial class SoundView
 {
-    Cue scoop, burst, heave, lamp, bell, crane, sheep, rooster, dog, pigeons, taser, rifle, fence; readonly Cue[] eat = new Cue[4];
+    Cue scoop, burst, heave, lamp, bell, crane, sheep, rooster, dog, pigeons, taser, rifle, fence; readonly Cue[] eat = new Cue[SpeciesInfo.Count];
     void Alive(SoundBank b)
     {
-        string[] who = { "deepmaw", "ferrox", "gormaul", "skritch" }; for (int i = 0; i < 4; i++) eat[i] = b.Cue("eat." + who[i], pri: 3.5f, carry: 1.2f, gap: 0.8f, mood: 0.03f, levelsOf: "eat");
+        for (int i = 0; i < eat.Length; i++) eat[i] = b.Cue("eat." + SoundSet((Species)i), pri: 3.5f, carry: 1.2f, gap: 0.8f, mood: 0.03f, levelsOf: "eat");
         scoop = b.Cue("scoop", pri: 3, carry: 1.3f, gap: 0.3f); burst = b.Cue("burst", pri: 6, carry: 2, gap: 0.5f, mood: 0.2f); heave = b.Cue("heave", pri: 5, carry: 1.6f, gap: 0.5f); lamp = b.Cue("lamp", pri: 3, carry: 1.2f, gap: 0.12f); burst.Heavy = heave.Heavy = 0.5f; foreach (var c in eat) c.Heavy = 0.4f;
         bell = b.Cue("bell", pri: 3.5f, carry: 5, gap: 0.4f); crane = b.Cue("crane", Kin.Town, 1.5f, 2.2f, 4); sheep = b.Cue("sheep", Kin.Town, 1, 1.4f, 1); rooster = b.Cue("rooster", Kin.Town, 1.2f, 2.4f, 3); dog = b.Cue("dog", Kin.Town, 1.2f, 2, 1); pigeons = b.Cue("pigeons", pri: 2, carry: 1.2f, gap: 0.6f);
         taser = b.Cue("taser", pri: 4, carry: 1.2f, gap: 0.12f, mood: 0.04f); rifle = b.Cue("rifle", pri: 3.5f, carry: 1.8f, gap: 0.045f, mood: 0.02f); fence = b.Cue("fence", pri: 3, carry: 1.4f, gap: 0.12f);

@@ -47,6 +47,7 @@ public static class Tuning
     public const float AtomicBlast = 0.2f;
     public static float AtomicCharge(float r) => 2.4f * SizeTime(r);
     public static float AtomicRadius(float r, int level) => (4 + level) * r;
+    public static float AtomicStroke(float blastRadius) => 0.8f * Math.Clamp(MathF.Sqrt(blastRadius / 110), 0.55f, 1.8f);
     // being swallowed is a fight as well (web: GRAB in js/melee_grab.js): seconds the prey can struggle, from which size ratio on it is only a morsel, the pulls it needs, seconds it is then safe from this eater
     public const float SeizeTime = 1.8f, Morsel = 8, SeizePulls = 7.6f, SeizePullsQ = 14f, SeizeDaze = 1.4f, SeizeDown = 1.76f, SeizeFall = 0.12f, SeizeHope = 8, SeizeNever = 3.5f, SeizeSafe = 3.5f, SeizeAgain = 1.2f, SeizeTorn = 0.6f;
     // the throw
@@ -70,7 +71,7 @@ public static class Tuning
 public sealed record Style(float Ring, float Pace, float CircleMin, float CircleMax, float HoldMin, float HoldMax, float Lunge, float Tell, float Second, float BackTime, float BackPace, float Flank, float Ray, float Sweep, float Meet, float Grit, bool Turns, float Blows)
 {
     /// <summary>How hard a species hits, so that four ways of fighting are worth the same. Fitted with `test/fight -- fit`.</summary>
-    public static readonly float[] Might = { 1.425f, 0.921f, 0.992f, 0.765f };
+    public static readonly float[] Might = { 1.425f, 0.921f, 0.992f, 0.765f, 1.425f };
     static readonly Style[] all =
     {
         new(1.22f, 0.42f, 1.2f, 2.4f, 0.3f, 0.8f, 0.75f, 0.62f, 0.2f, 0.9f, 0.7f, 0, 0.5f, 0.7f, 0.55f, 1.2f, false, 0.25f),      // DEEPMAW bites and holds
@@ -78,5 +79,6 @@ public sealed record Style(float Ring, float Pace, float CircleMin, float Circle
         new(1.75f, 0.36f, 0.5f, 1.1f, 0.6f, 1.5f, 0.9f, 0.85f, 0.35f, 0.6f, 0.5f, 0, 0.35f, 0.6f, 0.8f, 0.8f, false, 0.55f),          // GORMAUL charges, pounds, throws
         new(1.35f, 0.8f, 0.6f, 1.5f, 0.1f, 0.3f, 1, 0.2f, 0, 1.5f, 1, 0.55f, 0.35f, 0.8f, 0.2f, 2.2f, true, 0.25f),              // SKRITCH darts in at the side and out again
     };
-    public static Style Of(Species s) => all[(int)s];
+    // Follow the browser’s default bite-and-hold style (js/duel.js).
+    public static Style Of(Species s) => all[(int)(s == Species.Abyssal ? Species.Deepmaw : s)];
 }

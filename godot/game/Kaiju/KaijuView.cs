@@ -25,6 +25,18 @@ public partial class KaijuView : Node3D
     public void Enter(World w) => enter = new Entrance(w, m);
     /// <summary>The body that is really shown for a monster: at the start of a match that is the one that comes ashore.</summary>
     public static Monster Seen(Monster m) { foreach (var v in live) if (v.m == m) return v.enter?.Ghost ?? m; return m; }
+    // Abyssal carries its jaw lower than the simulated ray. Keep the hit point in
+    // the rules and join it to the animated mouth when a model is visible.
+    public static Vector3 BreathOrigin(Monster m, Vector3 fallback)
+    {
+        if (m.Species == Species.Abyssal)
+            foreach (var v in live) if (v.m == m && v.Mover is { } mover)
+            {
+                var p = mover.MouthAt;
+                return new Vector3(p.X, p.Y, p.Z);
+            }
+        return fallback;
+    }
     /// <summary>1: the camera waits before it.</summary>
     public float Ahead => enter?.Ahead ?? 0;
     /// <summary>It roars of its own accord; a foot of it has come down while it only walks in the picture.</summary>
@@ -50,8 +62,10 @@ public partial class KaijuView : Node3D
     public override void _Ready()
     {
         if (m.Species == Species.Ferrox) AddChild(jets = new FerroxJets());
-        for (int i = m.Form; i < 4; i++) { var model = KaijuModel.Of(m.Species, i); movers[i] = new Mover(model.Rig, m.Species, (uint)m.Id + 1); bodies[i] = Make(model); }   // the grown forms too: nothing is loaded in play
-        for (int i = 0; i < m.Form; i++) { movers[i] = movers[m.Form]; bodies[i] = bodies[m.Form]; }
+        // Share one body and the live pose across growth when the model stays the same.
+        int last = m.Species == Species.Abyssal ? m.Form : 3;
+        for (int i = m.Form; i <= last; i++) { var model = KaijuModel.Of(m.Species, i); movers[i] = new Mover(model.Rig, m.Species, (uint)m.Id + 1); bodies[i] = Make(model); }   // the grown forms too: nothing is loaded in play
+        for (int i = 0; i < 4; i++) if (bodies[i] == null) { movers[i] = movers[m.Form]; bodies[i] = bodies[m.Form]; }
     }
     Body Make(KaijuModel model)
     {

@@ -14,7 +14,7 @@ public sealed class Parts
         new(1, 0.04f, 6, 8, 0, 1, 1), new(1, 0.03f, 7, 18, 1, 1, 0.82f), new(1, 0.03f, 7, 18, 1, 1, 0.82f),
         new(1.25f, 0.045f, 7, 20, 0.6f, 0.75f, 1), new(1.25f, 0.045f, 7, 20, 0.6f, 0.75f, 1), new(1.15f, 0.05f, 8, 20, 0.94f, 0.6f, 1),
     };
-    static readonly Kind[] quad =   // GORMAUL and SKRITCH walk on their arms too
+    static readonly Kind[] quad =   // GORMAUL, SKRITCH and ABYSSAL walk on their arms too
     {
         biped[0], new(1.15f, 0.03f, 7, 18, 0.74f, 0.85f, 0.82f), new(1.15f, 0.03f, 7, 18, 0.74f, 0.85f, 0.82f),
         biped[3] with { Move = 0.68f }, biped[4] with { Move = 0.68f }, biped[5],
@@ -30,7 +30,7 @@ public sealed class Parts
     public int Version { get; private set; }
     public int Missing { get; private set; }
 
-    public Parts(Species s, bool player) { kind = s is Species.Gormaul or Species.Skritch ? quad : biped; tail = s is Species.Deepmaw or Species.Skritch; this.player = player; }
+    public Parts(Species s, bool player) { kind = s.WalksOnFour() ? quad : biped; tail = s.SweepsWithTail(); this.player = player; }
 
     public bool Has(Part p) => p != Part.Tail || tail;
     /// <summary>0 whole, 1 gone; a part that grows back runs from 1 to 0.</summary>
@@ -47,7 +47,7 @@ public sealed class Parts
     }
     public bool CanBite => !Headless;
     public bool CanFire => !Headless;
-    /// <summary>DEEPMAW and SKRITCH strike with the tail, GORMAUL and FERROX with the arms; nobody does it without legs.</summary>
+    /// <summary>DEEPMAW, ABYSSAL and SKRITCH strike with the tail, GORMAUL and FERROX with the arms; nobody does it without legs.</summary>
     public bool CanSweep => !Headless && (tail ? Lost(Part.Tail) < 0.35f : Lost(Part.ArmL) < 0.35f || Lost(Part.ArmR) < 0.35f) && !(Lost(Part.LegL) > 0.35f && Lost(Part.LegR) > 0.35f);
     public bool ArmLeft(bool left) => Lost(left ? Part.ArmL : Part.ArmR) < 0.25f;
 

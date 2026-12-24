@@ -13,10 +13,11 @@ public sealed partial class Mover
     {
         /* level under the surface as a crocodile (the web's body hung down behind) */ new(0.5f, 1.33f, 0.1f, 0.4f, 0.3f, 0.16f, 0.42f, 0, 56, 0), new(0.42f, 0.5f, -0.1f, 0, -0.02f, -0.02f, 0.2f, 1.4f, 0, 0),
         new(0.8f, 1.36f, 0, 0.3f, -0.07f, -0.17f, 0.3f, 0, 24, 0, 0.8f), new(1.05f, 0.94f, -0.05f, 0.1f, -0.05f, -0.15f, 0.36f, 0, 27, 4, 0.45f),
+        new(0.56f, 1.25f, 0.04f, 0.34f, -0.04f, -0.08f, 0.37f, 0, 30, 0, 0.8f),
     };
     /// <summary>The wave: sideways way of hips and tail tip (radii), how it grows, waves along the body, tail raised at its root and per bone (radians).</summary>
     readonly record struct Wave(float Hips, float Tip, float Power, float Waves, float Root, float Each);
-    static readonly Wave[] wave = { new(0.09f, 0.8f, 1.7f, 0.92f, 0.36f, -0.02f), default, default, new(0.07f, 0.74f, 1.5f, 1.35f, 0.16f, 0.012f) };
+    static readonly Wave[] wave = { new(0.09f, 0.8f, 1.7f, 0.92f, 0.36f, -0.02f), default, default, new(0.07f, 0.74f, 1.5f, 1.35f, 0.16f, 0.012f), new(0.08f, 0.75f, 1.6f, 0.92f, 0.12f, -0.01f) };
 
     /// <summary>0 on foot .. 1 swimming; the beat of the strokes in turns.</summary>
     public float Swim { get; private set; }
