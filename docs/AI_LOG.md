@@ -3794,6 +3794,19 @@ Goal: a Windows file for the owner; all lanes on one state.
 - **Seen in pictures:** a lamp on the boulevard at 21:00 and the dark place after it was eaten.
 - **Not verified:** a real online match; the sound of an eaten lamp (it uses the general crunch); traffic lights and signs are still not food.
 - **Commits:** merge 1d7e8930, fd52439e, and the one of this entry.
+
+## 2026-12-24 Port, STREET lane, step 6: Survival with real people, cars and covers (branch h33/city, port/next joined)
+
+- **Goal (play lane's list, #8, by way of the lead session):** in Survival the person was a capsule, the cars one can use were two boxes, the manholes thick yellow discs.
+- **Files:** `godot/game/Street/Guests.cs` (new: persons and cars that are not of the crowd are drawn with it, by the same meshes and in the same draw calls; the movements of a player: stand, walk, run, creep, dive, lie, be helped up), `game/Street/CrowdView.cs`, `game/World/Stage.cs` (`Crowd`), `game/Modes/SurvivalGame.cs` (modes lane's file: only the drawing of person, cars and lids; four players are four different figures), `game/Street/StreetShapes.cs` (`Lid`: iron cover with studs, frame, worn yellow ring to find it by), `shaders/street/car.gdshader` (parked: empty and dark; an alarm lights all its lamps), `game/Street/StreetDemo.cs` (`--guests=1`). The car with flares is an ambulance now. The helicopter is still a stand-in.
+- **Rules are unchanged:** nothing in core was touched by this step.
+- **Also:** step 5 had committed `assets/sea_life/sea_fan_sea_fan_color.webp` and its import file by mistake (left over from an older import, nothing refers to them); taken out again.
+- **Tests after the merge:** `dotnet run --project godot/test`: 224 passed, 0 failed.
+- **Seen in pictures:** Survival played by the test player at 3, 14, 30, 55 s by day and 90 s at 21:00; the line-up of all poses, parked car, ringing ambulance and lids by day and at 22:00 (`docs/art/port/street_5.jpg`).
+- **Not verified:** Survival online with two or more on the screen; the dive and being helped up in motion; an alarm set off in a real match (only in the line-up); real graphics card.
+- **Commits:** 1dc1da70, merge 5da6c94d, and the one of this entry.
+- **Open:** a crouching person holds its hands over its head (the movement of the frightened crowd); a pose of its own would suit creeping better.
+
 ## 2026-12-24 · Port: story lane, chapters 4, 5 and 6 on the merged world (branch h33/story)
 - Who: the story session (cloud), for the lead session of round 33
 - Branch / commits: h33/story, 85c254ed (rules and pictures of the three chapters), 88604744 (merge of port/next 5081c8b1), and the commit of this entry
@@ -3854,7 +3867,7 @@ Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in h
 **Tests:** `godot/test/city` ALL GOOD, core 206 passed, `net_test houses` all passed, `programs.sh --r=20 --seconds=16` RESULT PASS (307 breaks, 47 pictures, 0 waited).
 **Not verified:** a real card; other heavy moments than this one (R 25 to 60 with many falling towers); how the change at 160 m looks in motion.
 
-## 2026-12-24 Port, STREET lane, step 6: Survival with real people, cars and covers (branch h33/city, port/next joined)
+## 2026-12-24 Port, STREET lane, step 7: a third of the triangles for people and cars (branch h33/city, on port/next b6606f4d)
 
 - **Goal (play lane's list, #8, by way of the lead session):** in Survival the person was a capsule, the cars one can use were two boxes, the manholes thick yellow discs.
 - **Files:** `godot/game/Street/Guests.cs` (new: persons and cars that are not of the crowd are drawn with it, by the same meshes and in the same draw calls; the movements of a player: stand, walk, run, creep, dive, lie, be helped up), `game/Street/CrowdView.cs`, `game/World/Stage.cs` (`Crowd`), `game/Modes/SurvivalGame.cs` (modes lane's file: only the drawing of person, cars and lids; four players are four different figures), `game/Street/StreetShapes.cs` (`Lid`: iron cover with studs, frame, worn yellow ring to find it by), `shaders/street/car.gdshader` (parked: empty and dark; an alarm lights all its lamps), `game/Street/StreetDemo.cs` (`--guests=1`). The car with flares is an ambulance now. The helicopter is still a stand-in.
@@ -3948,3 +3961,11 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: net_test wanted 27 PASS 0 FAIL, tale and all others in the full run named in the commit; StoryTest `play 6 wanted` gives the same 12 lines as before the change.
 - Not verified: Windows, two computers, a real graphics card, a gamepad on the pages, how hard chapters are for two, chapter 3 for two as a picture.
 - Open: chapters 4 to 6 know one hero; crowd trodden flat (`Lumps`) is not sent.
+- **Goal (lead session):** people and cars below 0.8 million triangles at the heaviest moment, without a visible change at the player's camera.
+- **Where they went:** 1316 people far away at 415 triangles each (0.55 million) and 361 shadows of people with the same body, which the card draws in all four shadow maps.
+- **Changed:** `godot/game/Street/PeopleSet.cs` (three bodies of 85 to 105 triangles, made from the far figures in trousers, skirt and of a child), `CrowdView.cs` (below 26 points of a picture 1080 high that body, for shadows always; shadows of people from 19 points on instead of 17; `--parts=1` prints what is drawn of whom, `--farbody=` moves the limit for comparison).
+- **Measured** (software card, High, asked for 1920x1080, seed of the game, `--r=12 --at=0,60 --hour=22 --after=6`): whole scene 3,476,025 -> 2,578,263 triangles, draw calls 823 -> 829. With the crowd hidden 2,172,473: so people and cars 1.30 -> 0.41 million. The build lane's 1.62 million came from another place in the town; it was not measured again there.
+- **Seen in pictures:** the same view of the boulevard with the old and the new far body, twice enlarged: no difference seen; shadows of people close by in the sun: natural.
+- **Tests:** `dotnet run --project godot/test`: 225 passed, 0 failed.
+- **Not verified:** the change of body while moving; a real card.
+- **Commits:** merge 4971e5d4, 1a25f092, and the one of this entry.
