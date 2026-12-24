@@ -54,7 +54,7 @@ public partial class SeaAnimal : Node3D
     /// <summary>Plants and jellies get a shader of their own; the pictures stay those of the model.</summary>
     static void Dress(string kind, MeshInstance3D m)
     {
-        string s = kind.StartsWith("kelp") || kind is "sea_grass" or "anemone" ? "sway" : kind == "sea_fan" ? "fan" : kind.EndsWith("jelly") ? "jelly" : null; if (s == null) return;
+        string s = kind.StartsWith("kelp") || kind is "sea_grass" or "anemone" ? "sway" : kind == "sea_fan" ? "fan" : kind.EndsWith("jelly") ? "jelly" : kind is "sperm_whale" or "humpback" or "fin_whale" or "blue_whale" or "orca" or "megalodon" or "giant_squid" or "nightgape" ? "hide" : null; if (s == null) return;
         for (int i = 0; i < m.Mesh.GetSurfaceCount(); i++) { var t = Shaded(m, s, i); if (s is "sway" or "fan") { t.SetShaderParameter("height", m.GetAabb().Size.Y); if (kind is "sea_fan" or "anemone") { t.SetShaderParameter("current", new Vector2(.05f, .02f)); t.SetShaderParameter("through", kind == "sea_fan" ? new Color(.7f, .3f, .4f) : new Color(.6f, .5f, .3f)); } } m.SetSurfaceOverrideMaterial(i, t); }
     }
 
