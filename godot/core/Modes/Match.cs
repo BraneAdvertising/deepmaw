@@ -29,11 +29,11 @@ public sealed class Match : ISystem
     /// <summary>Two together: how often one of them was swallowed, and how often that may happen; it comes back behind the other one, smaller, after Back seconds.</summary>
     public int Lost { get; private set; } public int Lives = 3; public const float Back = 6; float away0, away1;
     /// <summary>here: the friend's PC is on the line</summary>
-    public void Mates(float dt, bool here) { if (Second == null || Ending != Ending.None) return; if (here) { Return(Hero, Second, ref away0, dt); Return(Second, Hero, ref away1, dt); } if (Lost >= Lives) End(Ending.Lost); }
+    public void Mates(float dt, bool here) { if (Second == null || Ending != Ending.None || Finale != null) return; if (here) { Return(Hero, Second, ref away0, dt); Return(Second, Hero, ref away1, dt); } if (Lost >= Lives) End(Ending.Lost); }
     void Return(Monster m, Monster o, ref float gone, float dt)
     {
         if (m.Alive || !o.Alive) { gone = 0; return; } if (gone == 0) Lost++; gone += dt; if (Lost >= Lives || gone < Back || o.Downed > 0) return; gone = 0;
-        float r = MathF.Min(m.R, 0.7f * o.R), a = o.Yaw + MathF.PI, x = o.X + MathF.Sin(a) * (o.R + r) * 1.3f, z = o.Z + MathF.Cos(a) * (o.R + r) * 1.3f; m.R = m.PrevR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = MathF.Max(World.Island.HeightAt(x, z), -0.72f * r); m.Yaw = m.PrevYaw = o.Yaw; m.Vx = m.Vy = m.Vz = m.KnockX = m.KnockZ = m.RootedFor = 0; m.GuardYaw = float.NaN; m.MoveK = m.TurnK = m.Health = 1; m.Downed = 0; m.Air = false; m.In = default; m.Alive = true;
+        float r = MathF.Min(m.R, 0.7f * o.R), a = o.Yaw + MathF.PI, x = o.X + MathF.Sin(a) * (o.R + r) * 1.3f, z = o.Z + MathF.Cos(a) * (o.R + r) * 1.3f; m.R = m.PrevR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = World.Isles?.Skies is { Out: true } ? 0 : MathF.Max(World.Island.HeightAt(x, z), -0.72f * r); m.Yaw = m.PrevYaw = o.Yaw; m.Vx = m.Vy = m.Vz = m.KnockX = m.KnockZ = m.RootedFor = 0; m.GuardYaw = float.NaN; m.MoveK = m.TurnK = m.Health = 1; m.Downed = 0; m.Air = false; m.In = default; m.Alive = true;
         if (Brawl is Combat.Brawl b) { b.Enter(m, b[m.Id].Skill, false); b[m.Id].Safe = 4; } Falls[m.Id] = 0; wasDown[m.Id] = false; Tell(News.Up, m.Id, -1, r);
     }
     public readonly List<Mind> Minds = new(); public readonly List<Notice> Notices = new(64);
@@ -55,12 +55,13 @@ public sealed class Match : ISystem
     /* hero: one who stands there already (story, chapter 9) */ public Match(World w, Setup s, IBrawl brawl, ICover cover = null, Monster hero = null)
     {
         World = w; Setup = s; Brawl = brawl; brawl.Open = Open; Cover = cover; var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau); if (w.Town != null && ByTown) a0 = MathF.PI / 2 + w.Rng.Range(-0.12f, 0.12f) - (s.Rivals.Count > 0 ? 0.5f * MathF.Max(s.Apart, 16 * s.StartR) / I.CoastAt(MathF.PI / 2) : 0);
+        giants = hero == null && s.Rivals.Count > 0 && 16 * s.StartR * (s.Rivals.Count + 1) > Num.Tau * I.CoastAt(a0) ? MathF.Max(I.CoastAt(a0), 2.3f * s.StartR / MathF.Sin(MathF.PI / (s.Rivals.Count + 1))) : 0;   /* a match that begins with giants (tests, pictures): the island has no room for them, they stood in each other and were flung apart; now they stand round it in the shallows */
         if (hero != null) a0 = MathF.Atan2(hero.Z, hero.X); Hero = hero ?? Place(s.Hero, a0, s.StartR); Hero.IsPlayer = true; Arm(Hero, s.Powers); brawl.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false); if (hero == null) Hero.Powers.Fit(s.StartR);
         float step = MathF.Max(s.Apart, 16 * s.StartR) / I.CoastAt(a0); bool ring = step > 0.9f; /* so far apart the coast is not long enough: at R 300 all four stood in one place */
         for (int i = 0; i < s.Rivals.Count; i++)
         {
             var v = s.Rivals[i]; float r = s.StartR * v.Size, away = step * (i / 2 + 1) * (i % 2 == 0 ? 1 : -1); var k = Skill.Of(v.Level);
-            var m = ring ? Round(v.Species, a0, i, s.Rivals.Count, r) : Place(v.Species, a0 + away, r); m.SpeedMul = k.Speed * v.Speed; Arm(m, v.Powers); brawl.Enter(m, k, true); m.Powers.Fit(r); Minds.Add(new Mind(this, m, k, v));
+            var m = ring ? Round(v.Species, a0, i, s.Rivals.Count, r) : Place(v.Species, giants > 0 ? a0 + Num.Tau * (i + 1) / (s.Rivals.Count + 1) : a0 + away, r); m.SpeedMul = k.Speed * v.Speed; Arm(m, v.Powers); brawl.Enter(m, k, true); m.Powers.Fit(r); Minds.Add(new Mind(this, m, k, v));
         }
         things = w.Food.Count; /* what is laid down later, rubble and tanks, is no part of the island: with it "devoured" went back to nothing */ for (int i = 0; i < things; i++) if (w.Food.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) FoodAtStart += w.Food.Mass[i];
         Built(w); if (s.Events) Happenings = new Happenings(this); w.Systems.Add(brawl); if (brawl is Combat.Brawl fights) { fights.Walls = w.Obstacles as ICover; /* what stops a body stops a ray */ if (s.Army) w.Systems.Add(Army = new Combat.Army(w, fights, cover) { March = true }); w.Systems.Add(new Combat.Collateral(fights, Army)); if (s.Hunters) w.Systems.Add(Hunters = new Combat.Hunters(w, fights)); } w.Systems.Add(this);
@@ -77,7 +78,8 @@ public sealed class Match : ISystem
         var k = Skill.Of(v.Level); var m = World.Add(new Monster(v.Species, x, z, Setup.StartR * v.Size, yaw)); m.SpeedMul = k.Speed * v.Speed; Arm(m, v.Powers); Brawl.Enter(m, k, true); Minds.Add(new Mind(this, m, k, v)); return m;
     }
     internal static void Arm(Monster m, int level) { if (level > 0) { m.Powers.SetLevel(Power.Dash, level); m.Powers.SetLevel(Power.Sweep, level); m.Powers.SetLevel(Power.Ray, level); } }
-    Monster Place(Species k, float angle, float r) { float d = World.Island.CoastAt(angle) - 10 - r; return World.Add(new Monster(k, MathF.Cos(angle) * d, MathF.Sin(angle) * d, r, angle + MathF.PI)); }
+    readonly float giants;
+    Monster Place(Species k, float angle, float r) { float d = giants > 0 ? giants : World.Island.CoastAt(angle) - 10 - r; return World.Add(new Monster(k, MathF.Cos(angle) * d, MathF.Sin(angle) * d, r, angle + MathF.PI)); }
 
     /// <summary>Giants start in the open, in a half circle before the hero, 16 of its sizes away and farther than that from each other.</summary>
     Monster Round(Species k, float a0, int i, int n, float r) { float a = Hero.Yaw + (n == 1 ? 0 : (i / (n - 1f) - 0.5f) * MathF.Min(MathF.PI, 1.1f * (n - 1))), d = MathF.Max(Setup.Apart, 16 * Setup.StartR); return World.Add(new Monster(k, Hero.X + MathF.Sin(a) * d, Hero.Z + MathF.Cos(a) * d, r, a + MathF.PI)); }
@@ -114,6 +116,8 @@ public sealed class Match : ISystem
     public int Newcomers { get; private set; }
     /// <summary>The end of the way has begun: star, supernova, hole.</summary>
     public Finale Finale { get; private set; }
+    /// <summary>a guest: that one turns into a star, so many seconds ago; what falls in is the host's word</summary>
+    public void TellFinale(Monster who, float t) { Finale ??= new Finale(World, who); Finale.Tell(t); }
     void Follow(World w, float dt)
     {
         if (Setup.Again <= 0 || !Hero.Alive) return; foreach (var q in Minds)
@@ -126,7 +130,7 @@ public sealed class Match : ISystem
         }
     }
     /// <summary>Everything there is has been climbed.</summary>
-    public bool AtTheTop => Hero.R >= Ladder.Stages[^1].To || World.Isles?.Skies?.Eaten >= 0.8f;
+    public bool AtTheTop => Big.R >= Ladder.Stages[^1].To || World.Isles?.Skies?.Eaten >= 0.8f;
 
     /// <summary>A Feast is about the island, not about size: from 25 m of height on the body makes less and less of what it eats, or the last minutes are played by a giant of 240 m who finds nothing his size.</summary>
     static float Sated(float r) => Num.Lerp(1, 0.04f, Num.Smooth(11, 34, r));
@@ -135,7 +139,7 @@ public sealed class Match : ISystem
     void Judge(World w, float dt)
     {
         if (!Party && !Hero.Alive && Second is not { Alive: true }) { End(Ending.Lost); return; }
-        if (Wide) { if (AtTheTop) { if (Hero.R >= Skies.Leaves && w.Isles?.Skies != null) { Finale = new Finale(w, Hero); Brawl.Open = false; } else End(Ending.Won); return; } } else if (!Party && Minds.Count > 0) { bool any = false; foreach (var q in Minds) any |= q.M.Alive; if (!any) { End(Ending.Won); return; } }
+        if (Wide) { if (AtTheTop) { if (Big.R >= Skies.Leaves && w.Isles?.Skies != null) { Finale = new Finale(w, Big); Brawl.Open = false; } else End(Ending.Won); return; } } else if (!Party && Minds.Count > 0) { bool any = false; foreach (var q in Minds) any |= q.M.Alive; if (!any) { End(Ending.Won); return; } }
         if ((sweep -= dt) <= 0) { sweep = 2; float left = 0; var f = w.Food; for (int i = 0; i < things; i++) if (f.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) left += f.Mass[i]; if (houses > 0) left += MathF.Max(0, houses - (float)w.Breaking.Wrecked * Breaking.Feeds); Devoured = Num.Clamp01(1 - left / MathF.Max(1, FoodAtStart)); if (!Party && Setup.Kind == ModeKind.Feast && Devoured >= 0.9f) { End(Ending.Won); return; } }
         if (Party || Left > 0) return; if (Minds.Count == 0) { End(Ending.Time); return; }
         float most = 0; foreach (var q in Minds) if (q.M.Alive) most = MathF.Max(most, q.M.Mass); End(Hero.Mass >= most ? Ending.Won : Ending.Lost);
