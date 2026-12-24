@@ -1467,3 +1467,19 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - For others, measured, not touched: js/sealife.js draws about 350k triangles at R 8 and 620k from R 20 with the hero on land; js/world.js draws the whole sea mesh (231k) always; js/monsterGeo.js (tube, skinByT) allocates about 50 MB in 4 s at R 20; js/scale.js has single slices of up to 415 ms on the software renderer.
 - Not run: run_all.sh as a whole, the other chapters. Not verified: a real graphics card, phones, online, the survivor, the motion watched as motion (only stills and counts), growth pacing in a long match (only the food mass is checked).
 - Commits: f756cf9, 5c322c3, 6fd071c, 6b19d34, 759b143 and the one that adds this entry.
+
+## 2026-12-24 Round 33, lane PLAY, parts 2 and 3 (branch h33/play)
+Goal given by the lead: build what was left of the playtest's list (checkpoints, chapter 10, camera, polish), tune FISSION, a difficulty for the story, play the other modes and species, measure every chapter, look at the start with a new player's eyes.
+- Merged: h33/base b1b1cb0 (conflicts in js/ai.js and this file, both sides kept), h33/next e7a2d62 (none).
+- js/story_check.js (new): checkpoints in chapters 6 to 13, saved with the story; js/story.js, story_late.js, story_cosmic.js, story_fission.js, story_deep.js, fort.js restore their part; js/ui.js, main.js, game.js, index.html: the buttons on the end screen and in the pause menu, Continue.
+- js/story_diff.js (new): Easy, Normal, Hard; a step down is offered after two defeats. FISSION: falls are counted, at the last one FERROX finishes the hero.
+- js/story_pods.js (new): in chapters 10 and 11 a long straight swim gets faster, whales or a convoy come up in chapter 10. js/tiers/t1_isles.js: more islets. js/ui.js: the map widens until land shows.
+- js/story_late.js: chapter 11 (60 s of peace, a limit on how far rivals outgrow the hero, pale pin on one that is too strong), the newborns' introductions. js/story.js: the prologue's last shot.
+- js/camarm.js ownBack and one line each in js/body_draw.js: the hero is see-through when the lens is in its back.
+- js/story_carry.js alone writes P.growth; totals of a life are shown; js/story_hospital.js: five floors from about R 1.8 (entered at 4.4 m: 2:12 and 2:23 instead of 81 s).
+- Hunt: Feast and Free Play begin at 2.5 m, Feast on one island with 27 minutes; js/ai.js: a duel rival breaks off a chase that leads nowhere, and a much smaller one gets out of breath; js/evac.js: the helicopter is made with the world.
+- Tools: tools/dev/bouts.js (new: one chapter or duel many times, nothing drawn), tools/test/check.js (new, 6 parts in run_all.sh). tools/dev/play_page.js: undrawn canvas orders piled up and took the browser down (6 GB); a fault of the driver, the game itself stayed at 0.9 GB.
+- Numbers: docs/PLAYTEST.md, "Difficulty". FISSION on the final values: Normal 4 of 6, Hard 1 of 5, Easy 2 of 3 (the third undecided after 6:00). Duels with the fighting pilot, one each: Normal 2 won, 7 lost, 3 undecided after 5:00; Easy 3 of 4 won in 6 to 7 minutes; Hard 1 won, 1 lost, 1 undecided. Normal duels are too hard for the pilot; the modes lane has them now.
+- Tests PASS on this code: smoke, check easier, carry life 10 to 11, play 1 and 2, duel, fight. On 9e826b1 also check fort and isles, menu, mobile, truce, combat, carry keep, seam. fight failed once there ("never stuck" 1.47 s, limit 1.2) and passed twice after. body.js fails its GORMAUL limb check on low (known).
+- Not run: run_all.sh as a whole, seam_city since the merge of h33/next, frame cost. story_weather was started and not finished when this was written.
+- Not verified: sound by ear, real graphics card, real phones, a gamepad since the first stage, the changed closing shot of chapter 4, plate and tag texts in play, chapter 7's checkpoint in play, a whole match of Free Play.
