@@ -13,8 +13,10 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
 {
     /// <summary>Houses that something has begun to break, as rooms (core/City/Breaking.cs). The others are whole boxes.</summary>
     public readonly Dictionary<int, House> Opened = new(); internal World World;
-    House IHouses.Open(int id) { var h = new House(id, Buildings[id]); Opened[id] = h; return h; }
-    void IHouses.Shut(int id) => Opened.Remove(id);
+    /* Houses that were opened for a blow that then took no room: whole as before (House.Carve writes nothing without taking one), kept for the next blow beside them instead of being made anew, up to 400 KB a second. */
+    readonly House[] spare = new House[12]; int spares;
+    House IHouses.Open(int id) { House h = null; for (int i = 0; i < spare.Length; i++) if (spare[i]?.Id == id) { h = spare[i]; spare[i] = null; break; } Opened[id] = h ??= new House(id, Buildings[id]); return h; }
+    void IHouses.Shut(int id) { if (Opened.Remove(id, out var h) && h.Count == h.Whole) spare[spares++ % spare.Length] = h; }
     void IHouses.Gone(int id) { var b = Buildings[id]; b.Down = MathF.Max(0.001f, World?.Time ?? 1); Buildings[id] = b; }
     public const float BlockW = 88, BlockD = 56, Street = 16, PitchX = BlockW + Street, PitchZ = BlockD + Street, HalfBoulevard = 22, Walk = 3.2f;
     public const int Cols = 16, Rows = 22, HalfCols = Cols / 2, HalfRows = Rows / 2;
@@ -30,16 +32,59 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     public static int RowAt(float z) => (int)MathF.Floor(z / PitchZ) + HalfRows;
     public byte At(int c, int r) => c < 0 || r < 0 || c >= Cols || r >= Rows ? (byte)0 : Block[r * Cols + c];
 
-    public Town(Island island, uint seed)
+    /// <summary>Chapter 4: the middle of the hospital's wing on the ground, which way its front looks (0: +z, pi: -z), the number of its tower in Buildings, of its closed wing (-1: left empty for the story), and the side the ambulances come to (+1: +x, -1: -x).</summary>
+    public readonly record struct HospitalSite(float X, float Y, float Z, float Turn, int Tower, int Wing, int Bay);
+    public HospitalSite? Hospital { get; private set; }
+    /// <summary>What stands alone on a block, and how far from the middle of town (share of the way to the rim).</summary>
+    static readonly (string Name, float Far)[] Landmarks = { ("mercy", 0.52f), ("opera", 0.2f), ("station", 0.36f), ("needle", 0.3f), ("church", 0.6f), ("school", 0.7f), ("church", 0.42f), ("school", 0.5f) };
+    readonly bool openWing;
+
+    /// <summary>openWing: the hospital's wing is left out, the story builds it.</summary>
+    public Town(Island island, uint seed, bool openWing = false)
     {
-        Island = island; var g = new Rng(seed ^ 0x51ab);
+        this.openWing = openWing; Island = island; var g = new Rng(seed ^ 0x51ab);
         for (int r = 0; r < Rows; r++) for (int c = 0; c < Cols; c++) if (Fits(ColX(c), RowZ(r))) Block[r * Cols + c] = (byte)(g.Chance(0.07f) && c != HalfCols && c != HalfCols - 1 ? 2 : 1);
-        for (int i = 0; i < Block.Length; i++) { first[i] = Buildings.Count; if (Block[i] == 1) Houses(g, i); else if (Block[i] == 2) for (int k = 0; k < 30; k++) Plant(ColX(i % Cols) + g.Range(5, BlockW - 5), RowZ(i / Cols) + g.Range(5, BlockD - 5), g.Range(0.8f, 1.5f), g, (byte)(k % 3 == 0 ? 3 : 2)); }
+        var own = Places(new Rng(seed ^ 0x7e11));
+        for (int i = 0; i < Block.Length; i++) { first[i] = Buildings.Count; if (Block[i] == 1) { Houses(g, i); if (own[i] is { } name) Alone(i, name, seed); else Variety(i, seed); } else if (Block[i] == 2) for (int k = 0; k < 30; k++) Plant(ColX(i % Cols) + g.Range(5, BlockW - 5), RowZ(i / Cols) + g.Range(5, BlockD - 5), g.Range(0.8f, 1.5f), g, (byte)(k % 3 == 0 ? 3 : 2)); }
         first[Block.Length] = Buildings.Count;
         for (int r = 0; r < Rows; r++) for (int s = -1; s <= 1; s += 2) if (At(s < 0 ? HalfCols - 1 : HalfCols, r) != 0) for (float z = RowZ(r) + 3; z < RowZ(r) + BlockD; z += 12.5f) Plant(s * (HalfBoulevard - 5.5f), z, g.Range(0.85f, 1.2f), g, 2);
         Farm = new Farm(island, seed, Paved); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); Grove(seed); int most = Trees.Count + 1700;
         // woods on the hills and loose trees behind the beach
         var n = new Noise(seed + 5); for (int k = 0; k < 9000 && Trees.Count < most; k++) { float x = g.Range(-1.3f, 1.3f) * island.R0, z = g.Range(-1.3f, 1.3f) * island.R0, u = island.Inland(x, z); if (u < 34 || Paved(x, z) || Farm.At(x, z) != Farm.Kind.None) continue; float wood = n.Fbm(x * 0.012f, z * 0.012f, 2); if (wood < (u > 90 ? -0.05f : 0.25f)) continue; Plant(x, z, g.Range(0.7f, 1.45f), g); }
+    }
+    /// <summary>A block for each landmark: a block of houses near the wished distance from the middle, each looking another way out of town.</summary>
+    string[] Places(Rng g)
+    {
+        var own = new string[Block.Length]; float rim = 1; for (int i = 0; i < Block.Length; i++) if (Block[i] == 1) rim = MathF.Max(rim, Far(i)); float a0 = g.Range(0, Num.Tau);
+        for (int q = 0; q < Landmarks.Length; q++)
+        {
+            float a = a0 + q * 2.4f, best = 1e9f; int at = -1; for (int i = 0; i < Block.Length; i++) { if (Block[i] != 1 || own[i] != null) continue; float x = ColX(i % Cols) + BlockW / 2, z = RowZ(i / Cols) + BlockD / 2, d = MathF.Abs(Far(i) - Landmarks[q].Far * rim) / rim * 3 + MathF.Abs(Num.AngDiff(MathF.Atan2(x, z), a)) * 0.5f; if (MathF.Abs(z) < 90 && MathF.Abs(x) < 130) d += 5; /* the first streets keep their houses */ if (d < best) { best = d; at = i; } } if (at >= 0) own[at] = Landmarks[q].Name;
+        }
+        return own; float Far(int i) { float x = ColX(i % Cols) + BlockW / 2, z = RowZ(i / Cols) + BlockD / 2; return MathF.Sqrt(x * x + z * z); }
+    }
+    /// <summary>One thing on a whole block; its front looks to the street that is nearer to the middle of town.</summary>
+    void Alone(int i, string name, uint seed)
+    {
+        Buildings.RemoveRange(first[i], Buildings.Count - first[i]); float cx = ColX(i % Cols) + BlockW / 2, cz = RowZ(i / Cols) + BlockD / 2, s = cz > 0 ? -1 : 1, edge = BlockD / 2 - Walk; bool back = s < 0; var g = new Rng(seed ^ (uint)(i * 977 + 5)); float y = Low(cx, cz, BlockW - 2 * Walk, BlockD - 2 * Walk);
+        if (name == "mercy")
+        {
+            float zw = cz + s * (edge - 16.5f), zt = zw - s * 21.5f; int bay = back ? -1 : 1, wing = -1; if (!openWing) { wing = Buildings.Count; Put("mercywing", cx, zw); } Hospital = new(cx, y, zw, back ? MathF.PI : 0, Buildings.Count, wing, bay); Put("mercytower", cx, zt); return;
+        }
+        var k = Kind.Of(Kind.Shape(name)); Put(name, cx, cz + s * (edge - k.D / 2 - k.Porch)); foreach (int q in new[] { -1, 1 }) if (BlockW / 2 - k.W / 2 > 14) for (int t = 0; t < 4; t++) Plant(cx + q * g.Range(k.W / 2 + 6, BlockW / 2 - 6), cz + g.Range(-edge + 5, edge - 5), g.Range(0.8f, 1.3f), g, 2);
+        void Put(string what, float x, float z) { int shape = Kind.Shape(what, back); var o = Kind.Of(shape); Buildings.Add(new Building { X = x, Z = z, Y = y, W = o.W, D = o.D, H = o.H, Shape = shape, Skin = o.Skins[0], Seed = Math.Clamp(g.Next(), 0.001f, 0.999f) }); }
+    }
+    /// <summary>The open ground round a landmark: trees stand on its pavement.</summary>
+    public bool Square(float x, float z) { int c = ColAt(x), r = RowAt(z); return At(c, r) == 1 && first[r * Cols + c] < Buildings.Count && Kind.Of(Buildings[first[r * Cols + c]].Shape) is { Alone: true }; }
+    float Low(float x, float z, float w, float d) { float y = 1e9f; for (int c = 0; c < 4; c++) y = MathF.Min(y, Island.HeightAt(x + ((c & 1) == 0 ? -w : w) / 2, z + ((c & 2) == 0 ? -d : d) / 2)); return y; }
+    /// <summary>Some of the plain houses of a block become one of the kinds that fit their lot and are about as high, so that the town keeps its shape. No kind twice side by side.</summary>
+    void Variety(int i, uint seed)
+    {
+        var g = new Rng(seed ^ (uint)(i * 7919 + 11)); float mid = RowZ(i / Cols) + BlockD / 2; int last = -1; for (int n = first[i]; n < Buildings.Count; n++)
+        {
+            var b = Buildings[n]; int pick = -1; float sum = 0; bool back = b.Z < mid; if (!g.Chance(0.62f)) { last = -1; continue; }
+            for (int k = 0; k < Kind.All.Length; k++) { var o = Kind.All[k]; if (o.Alone || k == last || b.W / o.W is < 0.86f or > 1.16f || b.D < 0.86f * o.D || b.H / o.H is < 0.62f or > 1.7f) continue; sum += 1; if (g.Next() * sum < 1) pick = k; }
+            last = pick; if (pick < 0) continue; var own = Kind.All[pick]; float d = MathF.Min(b.D, 1.12f * own.D); b.Z += (back ? -1 : 1) * (b.D - d) / 2; b.D = d; b.H = own.H; b.Shape = Kind.First + 2 * pick + (back ? 1 : 0); b.Skin = own.Skins[g.Int(own.Skins.Length)]; Buildings[n] = b;
+        }
     }
     void Plant(float x, float z, float size, Rng g, byte form = 0) => Trees.Add(new TreeSpot { X = x, Z = z, Y = Island.HeightAt(x, z), Size = size, Turn = g.Range(0, Num.Tau), Food = -1, Form = form });
     bool Fits(float x, float z)

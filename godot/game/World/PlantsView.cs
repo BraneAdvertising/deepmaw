@@ -11,10 +11,8 @@ namespace Deepmaw;
 public partial class PlantsView : Node3D
 {
     readonly World w; readonly List<int> tree = new(); readonly List<byte> sort = new(); readonly Herd[] herd = new Herd[4]; readonly MultiMesh[] down = new MultiMesh[4]; readonly float[] tall = { 10.4f, 7.3f, 4.3f, 1.3f }; float[] buf = new float[1 << 14];
-    readonly List<(int i, int k, float t, float dx, float dz, bool stays)> falling = new(); readonly HashSet<int> busy = new(); RocksView rocks; LeafFall leaves; Blown blown; static readonly Color[] Lost = { new(0.10f, 0.17f, 0.09f), new(0.24f, 0.33f, 0.11f), new(0.42f, 0.46f, 0.17f), new(0.20f, 0.30f, 0.11f) }; ShaderMaterial leaf; readonly ShaderMaterial[] grass = new ShaderMaterial[2]; readonly MultiMesh[] blades = new MultiMesh[2]; float dense = -1; const int MostSide = 150;
-    /// <summary>Grass by the level of quality: fewer tufts reach less far, they do not stand thinner.</summary>
-    void Mow() { float k = Quality.Now.Trees; if (k == dense) return; dense = k; for (int g = 0; g < 2; g++) { int side = Math.Min(MostSide, (int)((g == 0 ? 110 : 90) * MathF.Sqrt(k) + 0.5f)); grass[g].SetShaderParameter("side", side); if (g == 0) near = side * 0.27f * 0.5f * 0.8f; blades[g].VisibleInstanceCount = side * side; } grass[1].SetShaderParameter("inner", near); }
-    float near = 12; int seen;
+    readonly List<(int i, int k, float t, float dx, float dz, bool stays)> falling = new(); readonly HashSet<int> busy = new(); RocksView rocks; LeafFall leaves; Blown blown; static readonly Color[] Lost = { new(0.10f, 0.17f, 0.09f), new(0.24f, 0.33f, 0.11f), new(0.42f, 0.46f, 0.17f), new(0.20f, 0.30f, 0.11f) }; ShaderMaterial leaf; readonly ShaderMaterial[] grass = new ShaderMaterial[2];
+    int seen;
     void Shed(int i, int k, float dx, float dz) { float h = ScaleOf(i, k) * tall[k]; leaves.Shed(new Vector3(w.Food.X[i], w.Food.Y[i], w.Food.Z[i]), h, dx, dz, k == 3 ? 0 : 0.9f * MathF.Sqrt(h / 7), Lost[k]); }
     public PlantsView() { }
     public PlantsView(World world) { w = world; }
@@ -84,7 +82,7 @@ public partial class PlantsView : Node3D
     /// <summary>hero: crowns lean out of its way. watched: middle and radius of what the camera follows, if that is somebody else (Survival). shadow: metres to which the sun's shadows are drawn.</summary>
     public void Draw(Camera3D cam, Monster hero, float dt, Vector4? watched = null, float shadow = 300)
     {
-        var eye = cam.GlobalPosition; Fall(dt); Stand(cam, shadow); rocks.Draw(eye); Mow();
+        var eye = cam.GlobalPosition; Fall(dt); Stand(cam, shadow); rocks.Draw(eye);
         var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaves.Draw(dt, wind); blown.Follow(cam, w.Sea.Gale, eye.DistanceTo(new Vector3(hero.X, hero.Y + hero.R, hero.Z)), w.Island.Inland(eye.X, eye.Z), wind, dt); leaf.SetShaderParameter(Names.Of("wind"), new Vector4(wind.X, wind.Y, 1 + 10 * w.Sea.Gale, wind.W)); leaf.SetShaderParameter(Names.Of("hero"), h); leaf.SetShaderParameter(Names.Of("watched"), watched ?? new Vector4(hero.X, hero.Y + 1.3f * hero.R, hero.Z, hero.R)); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter(Names.Of("wind"), wind); grass[i].SetShaderParameter(Names.Of("hero"), h); }
     }
     void Meadow()
@@ -93,10 +91,15 @@ public partial class PlantsView : Node3D
         var by = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, by, 0, by.Length); var tex = ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rgf, by));
         for (int g = 0; g < 2; g++)
         {
-            var mat = grass[g] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/grass.gdshader") }; int side = g == 0 ? 110 : 90; mat.SetShaderParameter(Names.Of("ground"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half); mat.SetShaderParameter(Names.Of("side"), side); mat.SetShaderParameter(Names.Of("cell"), g == 0 ? 0.27f : 0.9f); mat.SetShaderParameter(Names.Of("grow"), g == 0 ? 0.8f : 1.35f); mat.SetShaderParameter(Names.Of("inner"), g == 0 ? 0f : 12f); mat.SetShaderParameter(Names.Of("block"), Scatter.Block); mat.SetShaderParameter(Names.Of("street"), w.Town != null ? -20 : Scatter.Street);
-            var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Tuft(mat, g), InstanceCount = MostSide * MostSide }; blades[g] = m; for (int i = 0; i < MostSide * MostSide; i++) m.SetInstanceTransform(i, Transform3D.Identity); AddChild(new MultiMeshInstance3D { Multimesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-I.Half, -10, -I.Half), new Vector3(2 * I.Half, 120, 2 * I.Half)) });
+            var mat = grass[g] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/grass.gdshader") }; int side = SideOf(g, Most); mat.SetShaderParameter(Names.Of("ground"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half); mat.SetShaderParameter(Names.Of("side"), side); mat.SetShaderParameter(Names.Of("cell"), g == 0 ? 0.27f : 0.9f); mat.SetShaderParameter(Names.Of("grow"), g == 0 ? 0.8f : 1.35f); mat.SetShaderParameter(Names.Of("inner"), g == 0 ? 0f : 12f); mat.SetShaderParameter(Names.Of("block"), Scatter.Block); mat.SetShaderParameter(Names.Of("street"), w.Town != null ? -20 : Scatter.Street);
+            var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Tuft(mat, g), InstanceCount = side * side }; for (int i = 0; i < side * side; i++) m.SetInstanceTransform(i, Transform3D.Identity); meadow[g] = m; AddChild(new MultiMeshInstance3D { Multimesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-I.Half, -10, -I.Half), new Vector3(2 * I.Half, 120, 2 * I.Half)) });
         }
+        Quality.Changed += Mow; Mow();
     }
+    const float Most = 1.5f; readonly MultiMesh[] meadow = new MultiMesh[2]; static int SideOf(int g, float k) => (int)((g == 0 ? 110 : 90) * k);
+    /// <summary>The meadow is as wide as the graphics level says; the room for the widest is there from the start.</summary>
+    void Mow() { for (int g = 0; g < 2; g++) { int side = SideOf(g, MathF.Min(Most, Quality.Now.Grass)); grass[g].SetShaderParameter(Names.Of("side"), side); meadow[g].VisibleInstanceCount = side * side; } }
+    public override void _ExitTree() => Quality.Changed -= Mow;
     /// <summary>Seven blades of one triangle. CUSTOM0: where the blade stands in the tuft, where its tip leans.</summary>
     static ArrayMesh Tuft(Material mat, int coarse)
     {

@@ -16,7 +16,7 @@ public partial class LeafFall : Node3D
     /// <summary>high: height of the tree in metres; dx, dz: where its top falls; hits: seconds until it lies.</summary>
     public void Shed(Vector3 foot, float high, float dx, float dz, float hits, Color leaf)
     {
-        int i = next; next = (i + 1) % Bursts; age[i] = 0; dice = (dice + 0.618f) % 1; var n = b[i]; n.Position = foot; n.CustomAabb = new Aabb(new Vector3(-2 * high, -1, -2 * high), new Vector3(4 * high, 2.5f * high, 4 * high)); n.SetInstanceShaderParameter("lie", new Vector4(dx, dz, high, dice)); n.SetInstanceShaderParameter("tint", leaf); n.SetInstanceShaderParameter("hits", hits); n.SetInstanceShaderParameter("age", 0f); n.Visible = true;
+        int i = next; next = (i + 1) % Bursts; age[i] = 0; dice = (dice + 0.618f) % 1; var n = b[i]; n.Position = foot; n.CustomAabb = new Aabb(new Vector3(-2 * high, -1, -2 * high), new Vector3(4 * high, 2.5f * high, 4 * high)); n.SetInstanceShaderParameter(Names.Of("lie"), new Vector4(dx, dz, high, dice)); n.SetInstanceShaderParameter(Names.Of("tint"), leaf); n.SetInstanceShaderParameter(Names.Of("hits"), hits); n.SetInstanceShaderParameter(Names.Of("age"), 0f); n.Visible = true;
     }
-    public void Draw(float dt, Vector4 wind) { mat.SetShaderParameter("wind", wind); for (int i = 0; i < Bursts; i++) { if (!b[i].Visible) continue; age[i] += dt; if (age[i] > 7) b[i].Visible = false; else b[i].SetInstanceShaderParameter("age", age[i]); } }
+    public void Draw(float dt, Vector4 wind) { mat.SetShaderParameter(Names.Of("wind"), wind); for (int i = 0; i < Bursts; i++) { if (!b[i].Visible) continue; age[i] += dt; if (age[i] > 7) b[i].Visible = false; else b[i].SetInstanceShaderParameter(Names.Of("age"), age[i]); } }
 }
