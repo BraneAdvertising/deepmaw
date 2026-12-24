@@ -46,7 +46,7 @@ public partial class SeaDemo : Node3D
     async void Take()
     {
         int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { t += Main.ArgF("every", 0.3f); splash?.Draw(Main.ArgF("every", 0.3f)); view.Follow(cam.GlobalPosition, t); spray.Run(cam.GlobalPosition, t); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
-        GD.Print($"SHOT {shot} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} card {RenderingServer.GetVideoAdapterName()}"); GetTree().Quit();
+        GD.Print($"SHOT {shot} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} card {RenderingServer.GetVideoAdapterName()}"); QuitGuard.Now(GetTree());
     }
     async void Probe()
     {
@@ -54,6 +54,6 @@ public partial class SeaDemo : Node3D
         foreach (float at in new[] { 3f, 47.3f, 611f }) { view.Follow(Vector3.Zero, at); var vp = new SubViewport { Size = new Vector2I(N, N), UseHdr2D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Always, TransparentBg = true }; AddChild(vp); vp.AddChild(new ColorRect { Size = new Vector2(N, N), Material = view.Probe(area) }); for (int k = 0; k < 4; k++) await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             var im = vp.GetTexture().GetImage(); float worst = 0, sum = 0, shift = 0, wx = 0, wz = 0; for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { var p = im.GetPixel(i, j); float x = area.X + (i + 0.5f) / N * area.Z, z = area.Y + (j + 0.5f) / N * area.W, e = MathF.Abs(p.R - 8 - sea.Height(x, z, at)); sum += e; shift = MathF.Max(shift, p.G); if (e > worst) { worst = e; wx = x; wz = z; } }
             good &= sum / N / N < 0.02f; GD.Print($"SHOT probe t {at}: mean {sum / N / N:F4} m, worst {worst:F3} m at {-isle.Inland(wx, wz):F1} m off, waves shift points by up to {shift:F2} m"); vp.QueueFree(); }
-        GD.Print(good ? "SHOT PASS card and rules agree" : "SHOT FAIL card and rules differ"); GetTree().Quit(good ? 0 : 1);
+        GD.Print(good ? "SHOT PASS card and rules agree" : "SHOT FAIL card and rules differ"); QuitGuard.Now(GetTree(), good ? 0 : 1);
     }
 }

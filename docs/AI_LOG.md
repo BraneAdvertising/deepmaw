@@ -3040,3 +3040,18 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Seen: docs/art/port/storm_land.jpg (storm in the wheat, on the beach; clear day). The full scene needs so much memory now that three at a time were killed on this machine: one at a time.
 - Tests: city, fight 62, scale, sound PASS. New check "the weather of the match moves the sea" PASS. FAIL, all of them also on plain port/next f4d8bba with the same numbers: core 1 ("houses stop the small", R 3 at x 43, limit 40), modes 2 (newcomer 70 / 45 / 33 %; Feast never won), story 1 (police 100 / 100 / 83 %). net_test 1: the giants test that depends on the loss pattern (459 m, limit 360).
 - Not verified: real card, motion, Survival in a storm, thunder and wind sounds (SoundView has its own Gale, not linked by me).
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 5: the Atomic blast, wrecks and jets close up, torn flesh
+- Goal (lead): wrecks, launcher, jet and water hits by eye in the real game; torn flesh instead of pale balls; the Atomic blast at R 20 by day and night. port/next d2b330d merged first.
+- godot/game/Fx/Mushroom.cs: the cloud after the blast (phases of js/nuke.js). Every puff has its place at every moment, nothing is simulated: a ring that turns over as it rises, a stem, a skirt of dust, a white ring. Fx.Atomic adds flash, stroke, lamp, sparks, pieces, burnt ground and nine fires; Fx.Rays shows the charge in the throat.
+- FOUND: Godot weakens a lamp by its distance in METRES, so all lamps of the effects had been far too dim. Fx.Energy corrects it by the lamp's range; they no longer light the volumetric fog, which had drowned the picture.
+- godot/game/Fx/DebrisView.cs, shaders/fx/flesh.gdshader: draws FoodKind.Debris: flesh that flies from the wound to where the rules put it (skin outside, meat where torn), plates of the robot, broken concrete. Which sort it is follows from the events of the same step. Gore off: no spray, no meat. FoodView leaves Debris out while DebrisView.On is set; only Main sets it, the other scenes keep the plain shapes.
+- UiSettings.Flashing off: flashes and lamps of the effects at an eighth.
+- Rocket tails thicker (changed after the pictures, not looked at again). "Chunks: faces look inwards" was gone already. Every GetTree().Quit() in godot/game goes through QuitGuard now, in files of other lanes too, one word each.
+- godot/demo/fx_game.tscn (FxGame.cs): pictures in the REAL game, several from one run: -- --scene=atomic|wreck|launcher|jet|water|flesh --times=0.1,1,3 --pic=x.png. The moment is chosen, the rest plays by the rules; wreck and flesh call the rules' own private Kill and Drop.
+- Pictures: docs/art/port/fx_atomic.jpg (day 0.5 and 4.5 s from the player's camera; night 0.1, 1, 3, 8 s from far), fx_close.jpg (tank blown up, burnt out; launcher; jet; ray into the sea; torn flesh).
+- Counts for the blast: 65 to 370 puffs, 0.7 to 2.3 layers from the player's camera, 0.5 to 1.6 ms on one core (debug, busy machine).
+- Tests: build 0 errors; godot/test: 178 PASS, 1 FAIL (houses stop the small and fall before the big  R 3 sta). No core file was changed.
+- Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
+- Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
+- Next: soldiers with the bodies of the city's people.

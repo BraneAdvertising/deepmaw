@@ -71,7 +71,7 @@ public partial class UiDemo : Node
             Back("sea_sunset"); ui.ShowEnd(new EndResult { Title = "Victory", Line = "You swallowed GORMAUL whole.", HeightM = 46, Eaten = 1284, Time = "6:12", More = { ("Island devoured", "31 %"), ("Buildings razed", "87"), ("Rivals swallowed", "1"), ("Best frenzy", "\u00d76") }, Score = "12,840", Best = true, News = "New: your fastest win: 6:12, the first GORMAUL you swallowed" }); await Shot("end");
         }
         catch (Exception e) { GD.PrintErr(e); }
-        GetTree().Quit();
+        QuitGuard.Now(GetTree());
     }
     async Task Until(string step) { for (int i = 0; i < 900 && ui.Hud.Coach.Now != step; i++) { ui.Hud.Coach.Tick(0.05); if (i % 10 == 0) await Frames(1); } }
 
@@ -118,6 +118,6 @@ public partial class UiDemo : Node
             await Frames(5); var sw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 2000; i++) ui.Hud.Redraw(); Ok(sw.Elapsed.TotalMilliseconds / 2000 < 0.1, "looking at the HUD's numbers costs under 0.1 ms", $"{sw.Elapsed.TotalMilliseconds / 2000:0.0000} ms");
         }
         catch (Exception e) { GD.PrintErr(e); bad++; }
-        GD.Print(bad == 0 ? "ui: all PASS" : $"ui: {bad} FAIL"); GetTree().Quit(bad);
+        GD.Print(bad == 0 ? "ui: all PASS" : $"ui: {bad} FAIL"); QuitGuard.Now(GetTree(), bad);
     }
 }
