@@ -336,7 +336,7 @@ export class Entities {
       // nearest-monster distance: min of squared distances, one sqrt (Math.hypot was ~15x slower; equal to hypot up to 1 ulp, 1e9 when there is no monster)
       let d2m = 1e18; for (const m of mons) { const dx = m.x - e.x, dz = m.z - e.z, d2 = dx * dx + dz * dz; if (d2 < d2m) d2m = d2; }
       const dmin = Math.sqrt(d2m);
-      e.dmin = dmin; e.nm = null; { let fm = this.farMask(dmin, ctx.maxR); if (fm < 3 && dmin > (ctx.maxR < 12 ? 24 + 5 * ctx.maxR : 60 + 2 * ctx.maxR) && e.slot >= 0) { const v = e.k.batch.vis; if (v && this.view && !v[e.slot] && !e.phys && SLOW[e.ai]) fm = 3; else if (fm === 0 && dmin > 90 * (this.simK || 1) * e.size && SLOW[e.ai]) fm = 1; } e.fm = fm; }   /* SPEED: who is not on the screen and not near a monster moves every fourth step, who is a few pixels tall every second (the time adds up in e.acc) */
+      e.dmin = dmin; e.nm = null; { let fm = this.farMask(dmin, ctx.maxR); if (fm < 3 && dmin > (ctx.maxR < 12 ? 24 + 5 * ctx.maxR : 60 + 2 * ctx.maxR) && e.slot >= 0) { const v = e.k.batch.vis; if (v && this.view && !v[e.slot] && !e.phys && SLOW[e.ai]) fm = 3; else if (fm === 0 && dmin > 90 * (this.simK || 1) * e.size && SLOW[e.ai]) fm = 1; else if (fm === 0 && this.half && SLOW[e.ai] && !e.phys && dmin > 8 + 3 * ctx.maxR) fm = 1; } e.fm = fm; }   /* SPEED: who is not on the screen and not near a monster moves every fourth step, who is a few pixels tall every second (the time adds up in e.acc) */
       const dtt = e.acc; e.acc = 0;
       if (e.phys) { this.updatePhys(e, dtt, ctx); continue; }
       switch (e.ai) {

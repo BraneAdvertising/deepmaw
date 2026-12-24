@@ -118,8 +118,9 @@ const qcfg = (q) => ({ ...QD, sea: seaOver ?? SEAQ[q] ?? 1, ...(QUALITY[q] || QU
 const LADDER_MOBILE = [{}, { rival: 1 }, { px: 6 }, { bloom: false }, { pr: 0.75 }, { pr: 0.6 }, { shadow: 'off' }, { plr: 1, px: 10 }, { cap: 30 }];
 const LADDER_DESKTOP = [{}, { pr: 0.85 }, { surf: 0 } /* SURFACES: rooms behind glass, mirrored houses, puddle mirrors */, { pr: 0.7, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }, { shadow: 'off', px: 8 }];   /* the rungs after the resolution ones cut draw calls and triangles: a frame bound by geometry (a giant hero sees the whole city) gains nothing from fewer pixels */
 const LADDER_ULTRA = [{}, { pr: 0.85 }, { ssr: 0 }, { gi: 0 }, { pr: 0.7 }, { surf: 0, ao: false }, { shadow: 'near', px: 3 }, { pr: 0.55, px: 5 }];   /* ULTRA: resolution first (the temporal filter hides most of it), then the mirrors, the bounce light, and on down the desktop ladder */
-/* SPEED: what costs script time, step by step (governor `cut`): small props, houses that cast their own shadow, how often far things are simulated */
-const CUTS = [{}, { px: 2.5, sim: 0.6 }, { px: 4, sim: 0.4, shadow: 'near' }, { px: 6, sim: 0.25, shadow: 'off' }], SHN = { all: 0, near: 1, off: 2 };
+/* SPEED: what costs script time, step by step (governor `cut`), measured at R 52: people and animals 4 ms a frame, building the next world ahead 3.6 ms. Those first, they do not show: half: people and animals away from
+   the monsters move every other frame; pre: share of the time for the next world while there is time; sim: how near far things begin to move in larger steps; then small props and the shadows of single houses */
+const CUTS = [{}, { half: 1, pre: 0.6 }, { half: 1, pre: 0.4, sim: 0.4, px: 2.5 }, { half: 1, pre: 0.3, sim: 0.25, px: 4, shadow: 'near' }], SHN = { all: 0, near: 1, off: 2 };
 const levelState = (lad, L) => { const s = {}; for (let i = 0; i <= L && i < lad.length; i++) Object.assign(s, lad[i]); return s; };
 // macrotask yield through a MessageChannel (setTimeout(0) is clamped to >= 4 ms once nested); falls back to setTimeout
 const yieldTask = (() => { let ch = null; const q = []; return () => new Promise((res) => { if (typeof MessageChannel === 'undefined') { setTimeout(res, 0); return; } if (!ch) { ch = new MessageChannel(); ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; } q.push(res); ch.port2.postMessage(0); }); })();
@@ -832,7 +833,7 @@ export class Game {
   saveGov() { this._govSaveAt = 0; try { localStorage.setItem('dm_gov', JSON.stringify({ q: this.quality, n: this.ladder.length, lvl: this.governor.level, hz: this.displayHz })); } catch (e) { /* storage blocked */ } }
   // push the level's settings onto the renderer / scene
   applyLevelState() {
-    const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q; const ct = CUTS[g ? g.cut | 0 : 0]; if (ct.px) st.px = Math.max(st.px || 0, ct.px); if (ct.shadow && !(SHN[st.shadow] >= SHN[ct.shadow])) st.shadow = ct.shadow; if (this.ents) this.ents.simK = ct.sim || 1;
+    const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q; const ct = CUTS[g ? g.cut | 0 : 0]; if (ct.px) st.px = Math.max(st.px || 0, ct.px); if (ct.shadow && !(SHN[st.shadow] >= SHN[ct.shadow])) st.shadow = ct.shadow; this.preK = ct.pre || 1; if (this.ents) { this.ents.simK = ct.sim || 1; this.ents.half = !!ct.half; }
     const pf = st.pr ?? 1; if (pf !== this.prFactor) { this.prFactor = pf; this.applySize(); }
     if (this.bloom) this.bloom.enabled = st.bloom !== false;
     if (this.ao) { this.ao.enabled = !this.ao.failed; this.ao.aoOn = st.ao !== false; } /* LIGHT AND AIR: the haze stays when the AO goes */ if (this.ultra) { this.ultra.mirror = st.ssr === 0 ? 0 : 1; this.ao.bounce = st.gi === 0 ? 0 : 1; }   // ---- AO ---- the desktop ladder drops it with the resolution
