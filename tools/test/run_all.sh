@@ -19,6 +19,7 @@ run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js
 run world   env CH=world END=1 node chapter.js
 run duel    node duel.js
+run modes   node modes.js
 run audio_leak node audio_leak.js
 run audio_stress node audio_stress.js
 run audio_distance node audio_distance.js
@@ -49,6 +50,7 @@ run cheats  node cheats.js
 run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
+run ui      node ui.js
 run weight  node weight.js
 run moves  node moves.js
 run truce   node truce.js
@@ -58,7 +60,12 @@ run weather node weather.js
 run alive   node alive.js
 run look    node look.js
 run siege   node siege.js
+run fxlook node fxlook.js
 run heat node heat.js
+run late12 env T=1,2 node late.js
+run late35 env T=3,4,5 node late.js
+run latech env T=chain,end node late.js
+run latemem env T=mem4,mem2 node late.js
 run bench node bench.js
 run ultra node ultra.js
 run skin node skin.js

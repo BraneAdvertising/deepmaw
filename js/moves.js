@@ -12,7 +12,7 @@ import { SEA } from './world.js';
 import { AIM, K, beaming, playerAim, castRay } from './aim.js';
 import { burnBody } from './body.js';
 import { hitStop } from './melee_feel.js';
-import { shoveEntity } from './combat_world.js';
+import { shoveEntity } from './combat_world.js'; import { rayBurn } from './rayfx.js';
 
 const met = (m) => clamp(m.R / UNIT.u, 0.5, 90);
 /** how much slower a body of this size does things: 1 at 8 m radius, 0.7 for the smallest, 2 for a giant */
@@ -100,7 +100,7 @@ function impact(m, V, H, d, vw, dt, sub) {
   V.fxT -= dt; if (V.fxT > 0) return; V.fxT = 0.045; const s = Math.min(3.2 * UNIT.u + 0.12 * R, 0.55 * vw + 0.3 * UNIT.u);
   if (sub) { const W = G.waterfx; if (W && W.bubbles && Math.random() < 0.6) W.bubbles(x, y, z, vw, 5, -d.x * R, R, -d.z * R); return; }
   if (kd === K.sea) { const W = G.waterfx; if (W && W.steam) W.steam(x, z, vw * 1.6); else F.steam(x, SEA + 0.1 * vw, z, vw * 1.6, 3); return; }
-  F.sparks(x, y, z, s, 5, kd === K.monster || kd === K.giant ? 0xffd0a0 : 0xffb866); if (kd === K.building || kd === K.thing || kd === K.ground) { F.embers(x, y, z, vw * 0.8, 3); if (Math.random() < 0.6) F.chips(x, y, z, Math.min(3 * UNIT.u, 0.35 * vw), 2, 0x8d867c, -d.x, -d.z, 7 * UNIT.u + 0.8 * R); if (Math.random() < 0.45) F.smoke(x, y + 0.4 * vw, z, vw * 0.9, 1, 0x3a3632); }
+  F.sparks(x, y, z, s, 5, kd === K.monster || kd === K.giant ? 0xffd0a0 : 0xffb866); if (kd === K.building || kd === K.thing || kd === K.ground) { rayBurn(G, m, x, y, z, d, vw, kd === K.building); F.embers(x, y, z, vw * 0.8, 3); if (Math.random() < 0.6) F.chips(x, y, z, Math.min(3 * UNIT.u, 0.35 * vw), 2, 0x8d867c, -d.x, -d.z, 7 * UNIT.u + 0.8 * R); if (Math.random() < 0.45) F.smoke(x, y + 0.4 * vw, z, vw * 0.9, 1, 0x3a3632); }
   else if (kd === K.monster || kd === K.giant) { if (Math.random() < 0.5) F.fire(x, y, z, vw * 0.55, 1); if (Math.random() < 0.4) F.smoke(x, y + 0.3 * vw, z, vw * 0.7, 1, 0x2a2422); }
 }
 /** Monster.update, last: on the finished pose */

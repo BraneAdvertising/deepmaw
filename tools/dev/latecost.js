@@ -1,0 +1,13 @@
+// Frame time of the later stages, old checkout against new, alternating on the same view. ROOTS=old,new P0=9310 TIER=4 RS=2,20 node tools/dev/latecost.js
+const E = process.env, roots = E.ROOTS.split(','), Hs = roots.map((r, i) => { E.H_ROOT = r; E.H_PORT = String(+(E.P0 || 9310) + i); const p = r + '/tools/test/h.js'; delete require.cache[p]; return require(p); });
+(async () => {
+  const T = []; for (let i = 0; i < 2; i++) { const t = await Hs[i].start({ viewport: { width: 960, height: 540 } }); await t.load('?seed=7&q=' + (E.Q || 'medium')); await t.manual(); T.push(t); }
+  try {
+    await Promise.all(T.map((t) => t.page.evaluate(async ([tier, mood]) => { window.U = await import('./js/util.js'); const g = window.__dm; await g.build({ mode: 'free', seed: 7, mood, size: 1, density: 1, timer: 0, military: true, startR: 1.4, growth: 1, hero: 'deepmaw', rivals: [], reach: 'cosmos', startTier: tier }, () => {}); g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false; for (let i = 0; i < 200 && g.monsters.some((m) => m.intro > 0); i++) g.step(1 / 30); }, [+E.TIER, E.MOOD || 'day'])));
+    for (const R of (E.RS || '2,20').split(',')) {
+      for (const t of T) await t.page.evaluate(async (R) => { const g = window.__dm, P = g.player; P.mass = P.massTarget = U.rToMass(R); P.R = R; for (let i = 0; i < 60; i++) { P.invuln = 9; if (P.R > R * 1.05) { P.mass = P.massTarget = U.rToMass(R); P.R = R; } g.keys = {}; g.step(1 / 30); if (i % 12 === 0) { g.render(1 / 30); await new Promise((q) => setTimeout(q, 20)); } } g.fade = 1; g.fadeTarget = 1; for (let i = 0; i < 3; i++) g.render(1 / 30); }, +R);
+      const S = [[], []], C = [[], []]; for (let k = 0; k < 8; k++) for (const i of k % 2 ? [1, 0] : [0, 1]) { const r = await T[i].page.evaluate(() => { const g = window.__dm, gl = g.renderer.getContext(), b = new Uint8Array(4), o = []; let c = 0; for (let i = 0; i < 2; i++) { const t = performance.now(); g.step(1 / 60); c += performance.now() - t; g.render(1 / 60); gl.readPixels(0, 0, 1, 1, 6408, 5121, b); o.push(performance.now() - t); } return [o, c / 2]; }); S[i].push(...r[0]); C[i].push(r[1]); }
+      const q = (a, p) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * p)]; console.log('tier', E.TIER, E.MOOD || 'day', 'R', R, 'old', q(S[0], .5).toFixed(0), 'new', q(S[1], .5).toFixed(0), 'ratio med', (q(S[1], .5) / q(S[0], .5)).toFixed(3), 'q25', (q(S[1], .25) / q(S[0], .25)).toFixed(3), 'step ms', q(C[0], .5).toFixed(1), q(C[1], .5).toFixed(1));
+    }
+  } catch (e) { console.log('ERR', e.message.slice(0, 400)); } finally { for (const t of T) await t.stop(); }
+})();
