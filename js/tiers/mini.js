@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { World, terrainColor, landColor, abyss } from '../world.js';
 import { City } from '../city.js';
-import { DECOR_LV } from '../building.js';
+import { DECOR_LV, packN, packC, unpack } from '../building.js';
 import { KINDS, KIND_LIST } from '../kinds.js';
 import { makeAtlas, makeDetailTexture } from '../textures.js';
 import { RNG, TAU } from '../util.js';
@@ -198,7 +198,7 @@ export function* islandMeshGen(isl, mats, o = {}) {
   if (nv) {
     const P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C = new Float32Array(nv * 3), I = new Uint32Array(ni); let v = 0, q = 0;
     for (const d of parts) { P.set(d.P, v * 3); Nn.set(d.N, v * 3); U.set(d.U, v * 2); C.set(d.C, v * 3); for (let t = 0; t < d.I.length; t++) I[q + t] = d.I[t] + v; v += d.vc; q += d.I.length; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', packN(Nn, nv)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', packC(C, nv));
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 60, 0), E * 1.45);
     isl.bld = new THREE.Mesh(g, mats.bld); isl.bld.castShadow = !mats.shade; isl.bld.receiveShadow = true; grp.add(isl.bld); isl.tris = ni / 3;
     addBoxLod(isl, mats);
@@ -305,7 +305,7 @@ function carrier(root, e, src) {
 export function grabBuilding(root, isl, i, e) {
   const b = isl.blds[i]; if (!b || !b.alive || isl.dead || !isl.bld) { eatBuilding(isl, i); return null; }
   const src = isl.bld.geometry, g = new THREE.BufferGeometry(), n = b.v1 - b.v0;
-  for (const [nm, sz] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) g.setAttribute(nm, new THREE.BufferAttribute(src.attributes[nm].array.slice(b.v0 * sz, b.v1 * sz), sz));
+  for (const [nm, sz] of [['position', 3], ['uv', 2]]) g.setAttribute(nm, new THREE.BufferAttribute(src.attributes[nm].array.slice(b.v0 * sz, b.v1 * sz), sz)); g.setAttribute('normal', packN(unpack(src.attributes.normal, b.v0, b.v1), n)); { const cl = unpack(src.attributes.color, b.v0, b.v1); g.setAttribute('color', packC(src.attributes.color.isInterleavedBufferAttribute ? cl : cl.slice(), n)); }
   const I = src.index.array, idx = new (n > 65535 ? Uint32Array : Uint16Array)(b.i1 - b.i0); for (let t = b.i0; t < b.i1; t++) idx[t - b.i0] = I[t] - b.v0; g.setIndex(new THREE.BufferAttribute(idx, 1));
   eatBuilding(isl, i);
   const c = carrier(root, e, isl.group), mesh = new THREE.Mesh(g, isl.bld.material); mesh.frustumCulled = false; c.userData.inner.add(mesh); c.userData.end = () => g.dispose(); return c;
