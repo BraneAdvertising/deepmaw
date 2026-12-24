@@ -80,7 +80,7 @@ export function site(e, p, n) {
   const v = e.v, c = kzOf(v); if (c && e.site >= sitesOf(c).n) e.site = -1; /* the victim grew into another form */ if (c && e.site >= 0) { sitePos(c, e.site, p, n); return; }
   const R = v.R; p.set(v.x - e.fx * 0.55 * R, v.y + Math.min(1.1 * R, Math.max(0.3 * R, 1.4 * e.by.R)), v.z - e.fz * 0.55 * R); if (n) n.set(-e.fx, 0, -e.fz);
 }
-function end(m) { const G = m.game, o = m._lkO; if (o && G.t - m._lkC < 1.6) { m._lkO = null; if (o.mel) o.mel.on = false; m.mel.on = false; if (!lockStart(G, m, o)) m.mel.on = true; }   /* two sets of jaws met: now shoulder against shoulder */ const e = m.mel; if (!e) return; if (e.v && e.v.melV === e) { e.v.melV = null; e.v.melK = 1; } e.on = false; e.ph = 0; e.w = 0; e.v = null; m.melK = 1; m.melSoft = m.game.t; }
+function end(m) { const G = m.game, o = m._lkO; if (o && G.t - m._lkC < 1.6) { m._lkO = null; if (o.mel && o.mel.on) { o._lkO = null; end(o); /* properly: its victim stayed bitten and slow when no lock came of it */ } m.mel.on = false; if (!lockStart(G, m, o)) m.mel.on = true; }   /* two sets of jaws met: now shoulder against shoulder */ const e = m.mel; if (!e) return; if (e.v && e.v.melV === e) { e.v.melV = null; e.v.melK = 1; } e.on = false; e.ph = 0; e.w = 0; e.v = null; m.melK = 1; m.melSoft = m.game.t; }
 /** leave every clinch m is part of (world change, removal) */
 export function meleeClear(m) { if (m.mel && m.mel.on) end(m); if (m.melV) { const b = m.melV.by; if (b && b.mel && b.mel.on) end(b); m.melV = null; } m.melK = 1; }
 /** 0..1: how hard two bodies push each other apart (Monster.update): not at all while one bites the other, easing back in afterwards so nothing jumps */
