@@ -22,7 +22,7 @@ let nf = 0; const ok = (c, what, extra) => { console.log((c ? 'PASS ' : 'FAIL ')
   const toMenu = async () => { await p.evaluate(() => document.getElementById('e-menu').click()); await atMenu(); };
   const started = async (what) => { let st = null; const t0 = Date.now(); try { await p.waitForFunction(() => window.__dm.state === 'play' && document.getElementById('loading').classList.contains('hidden'), null, { timeout: 300000 }); st = await p.evaluate(() => ({ mode: window.__dm.cfg.mode, story: !!window.__dm.cfg.story, deep: { on: window.__dmDeep.on, grp: !!window.__dmDeep.grp } })); } catch (e) { /* timed out */ } if (st) st.sec = Math.round((Date.now() - t0) / 1000); ok(st && !st.deep.on && !st.deep.grp, 'starts: ' + what, st); return st; };
   try {
-    await p.goto(`http://localhost:${H.PORT}/index.html${Q}`); await atMenu();
+    await p.goto(`http://localhost:${H.PORT}/index.html${Q}`); await atMenu(); H.ran();
     await p.evaluate(() => { const P = window.__dm.pad, p0 = P.poll.bind(P); P.poll = (dt) => { window.__padPolls = (window.__padPolls || 0) + 1; p0(dt); }; });
     const d0 = await p.evaluate(() => ({ ...window.__dmDeep.stats })); await p.waitForTimeout(1500); const d1 = await p.evaluate(() => ({ ...window.__dmDeep.stats, lure: window.__dmDeep.halo && window.__dmDeep.halo.visible, uw: document.getElementById('uw-tint') && document.getElementById('uw-tint').classList.contains('on') }));
     ok(d1.frames > d0.frames && d1.lure && d1.uw, 'backdrop runs (underwater look on, lure lit, frames advance)', d1);
