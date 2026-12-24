@@ -57,6 +57,12 @@ def join(L):
     for (n, l, m), rs in G.items():
         o = np.cumsum([0] + [len(r['v']) for r in rs]); ks = sorted({k for r in rs for k in r['morph']}); q = {k: np.concatenate([r[k] for r in rs]) for k in ('v', 'n', 't', 'uv', 'ji', 'jw')}; q['f'] = np.concatenate([r['f'] + o[i] for i, r in enumerate(rs)]); q['morph'] = {k: np.concatenate([r['morph'].get(k, np.zeros((len(r['v']), 3))) for r in rs]) for k in ks}; out.append((n, l, m, q))
     return out
+def sane(n, t, v, f):
+    """no normal or tangent without length: one such corner makes an invalid pixel, and the bloom makes a white square of it"""
+    n, t = np.array(n, float), np.array(t, float); g = np.zeros_like(n); c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    for i in range(3): np.add.at(g, f[:, i], c)
+    unit = lambda x: x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-30); bad = ~(np.linalg.norm(n, axis=1) > .5); g[np.linalg.norm(g, axis=1) < 1e-16] = (0, 1, 0); n[bad] = unit(g)[bad]; n = unit(n)
+    tt = t[:, :3] - (t[:, :3] * n).sum(1, keepdims=True) * n; bad = ~(np.linalg.norm(tt, axis=1) > .05); side = np.where(np.abs(n[:, :1]) < .8, [[1., 0, 0]], [[0, 1., 0]]); tt[bad] = np.cross(n, side)[bad]; t[:, :3] = unit(tt); t[:, 3] = np.where(t[:, 3] < 0, -1, 1); return n, t
 def write(M, L, maps, path, K, clip, minlod=0, cutoff=.42):
     P, Q = M['bones']; order = list(P); a = M['a']; B = Bin(); nodes = [dict(name='gormaul_f%d' % M['form'], children=[])]; idx = {}
     for b in P: idx[b] = len(nodes); nodes.append(dict(name=b, translation=[float(x) for x in np.round((Q[b] - (Q[P[b]] if P[b] else 0)) * K, 7)]))
@@ -67,6 +73,7 @@ def write(M, L, maps, path, K, clip, minlod=0, cutoff=.42):
     skin = dict(joints=[idx[b] for b in P], skeleton=idx['root'], inverseBindMatrices=B.add(ib.reshape(-1, 16), 5126, 'MAT4')); MN = ['skin', 'hard', 'mouth', 'eye', 'fur']; meshes = []; tri = [0, 0, 0]; T = {}
     for n, l, m, r in L:
         if l < minlod: continue
+        r['n'], r['t'] = sane(r['n'], r['t'], r['v'], r['f'])
         if '_broken' not in n: tri[l] += len(r['f'])
         w = np.round(r['jw'] * 65535).astype(int); w[np.arange(len(w)), np.argmax(w, 1)] += 65535 - w.sum(1); at = dict(POSITION=B.add((r['v'] * K).astype(np.float32), 5126, 'VEC3', 34962, True), NORMAL=B.add(r['n'].astype(np.float32), 5126, 'VEC3', 34962), TANGENT=B.add(r['t'].astype(np.float32), 5126, 'VEC4', 34962), TEXCOORD_0=B.add(np.stack([r['uv'][:, 0], 1 - r['uv'][:, 1]], 1).astype(np.float32), 5126, 'VEC2', 34962), JOINTS_0=B.add(np.where(w > 0, r['ji'], 0).astype(np.uint8), 5121, 'VEC4', 34962), WEIGHTS_0=B.add(w.astype(np.uint16), 5123, 'VEC4', 34962, norm=True)); pr = dict(attributes=at, indices=B.add(r['f'].astype(np.uint16).reshape(-1), 5123, 'SCALAR', 34963), material=MN.index(m)); nm = f'{n}_LOD{l}'; me = dict(name=nm, primitives=[pr])
         assert len(r['v']) < 65536

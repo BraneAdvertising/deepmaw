@@ -23,8 +23,12 @@ public static class Log
     }
     static long built = -1; static int lateIn; static readonly RenderingServer.RenderingInfo[] kinds = { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw };
     /// <summary>--late: one line for every picture that had to wait for new drawing programs, in every mode; those of the loading come before "WARM".</summary>
+    static readonly System.Reflection.MethodInfo waiting = typeof(GodotObject).Assembly.GetType("Godot.DeepmawGivesBack")?.GetMethod("get_Waiting"); static double told; static int most;
+    /// <summary>--waiting: once a minute, how many dead objects wait to be given back to the engine (tools/port/keepalive, second repair; only in a packed game), now and at most.</summary>
+    static void Waiting() { if (Main.Arg("waiting") == null) return; int n = (int?)waiting?.Invoke(null, null) ?? -1; most = Math.Max(most, n); double t = Time.GetTicksMsec() / 1000.0; if (t < told) return; told = t + 60; GD.Print($"WAITING {n} now, {most} at most in this minute, {GC.CollectionCount(0)} collections, {Memory()}"); most = 0; }
     public static void Late()
     {
+        Waiting();
         if (Main.Arg("late") == null) return; long n = 0; string t = ""; foreach (var k in kinds) { long v = (long)RenderingServer.GetRenderingInfo(k); n += v; t += $" {k.ToString().Replace("PipelineCompilations", "")} {v}"; } if (built >= 0 && n > built) GD.Print($"LATE picture {Engine.GetProcessFrames()}: {n - built} programs, the {++lateIn}. time; all now:{t}"); built = n;
     }
     /// <summary>What the game holds, in MB: the engine's own, our rules and views (C#), what lies on the card (pictures, buffers), and the whole program as the system sees it.</summary>
