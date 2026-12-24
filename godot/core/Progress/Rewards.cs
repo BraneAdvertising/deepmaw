@@ -22,11 +22,11 @@ public static class Rewards
     /// <summary>A chapter is won: the next one opens, and the hero enters it as it is now.</summary>
     public static List<Reward> Finish(Profile p, string chapter, Life life)
     {
-        var won = new List<Reward>(); var c = StoryMap.Find(chapter); if (c == null) return won; bool first = p.Done.Add(c.Id); p.SeenIntro = true; if (StoryMap.After(c) is { } next) { if (life != null) p.Enter[next.Id] = life; if (first) won.Add(new(Gain.Chapter, Chapter: next.Id)); }
+        var won = new List<Reward>(); var c = StoryMap.Find(chapter); if (c == null) return won; bool first = p.Done.Add(c.Id); p.SeenIntro = true; if (p.Check?.Chapter == c.Id) p.Check = null; if (StoryMap.After(c) is { } next) { if (life != null) p.Enter[next.Id] = life; if (first) won.Add(new(Gain.Chapter, Chapter: next.Id)); }
         foreach (var s in c.Opens) Open(p, s, won); return won;
     }
     /// <summary>Chapters and what was carried through them are forgotten; medals, records and monsters stay.</summary>
-    public static void NewStory(Profile p) { p.Done.Clear(); p.Enter.Clear(); p.SeenIntro = false; }
+    public static void NewStory(Profile p) { p.Done.Clear(); p.Enter.Clear(); p.Check = null; p.SeenIntro = false; }
 
     static void Count(Profile p, ModeKind k, bool win, Star[] stars, double score, double time, double tall, List<Reward> won)
     {
