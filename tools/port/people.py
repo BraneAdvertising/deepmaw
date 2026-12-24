@@ -199,8 +199,8 @@ WARDROBE = [   # name, body, what is worn
     ('coat', 'f', dict(top='coat', legs='trousers', hair='bob', boots=1)),
     ('casual', 'f', dict(top='tee', sleeve='short', legs='jeans', hair='tail', sneakers=1, wide=1.05)),
     ('runner', 'f', dict(top='tee', sleeve='none', legs='shorts', hair='tail', sneakers=1, wide=0.95)),
-    ('boy', 'm', dict(top='tee', sleeve='short', legs='shorts', hair='short', hat='cap', sneakers=1, small=0.66, wide=0.86)),
-    ('girl', 'f', dict(top='dress', legs='dress', length=0.36, sleeve='short', hair='bob', sneakers=1, small=0.63, wide=0.88)),
+    ('coat2', 'f', dict(top='coat', legs='trousers', hair='bob', boots=1)),
+    ('office2', 'f', dict(top='tucked', legs='skirt', length=0.42, hair='bun', bag=(0.2, 0.04, 0.04), lips=(0.82, 0.4, 0.4))),
     ('police', 'm', dict(top='shirt', legs='trousers', hair='crop', hat='cap', hatcol=(0.012, 0.016, 0.035), boots=1, wide=1.06)),
     ('fire', 'm', dict(top='jacket', legs='trousers', hair='crop', hat='helmet', hatcol=(0.5, 0.02, 0.01), vest=(0.22, 0.17, 0.07), boots=1, wide=1.12)),
 ]

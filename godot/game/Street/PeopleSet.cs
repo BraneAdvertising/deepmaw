@@ -21,7 +21,7 @@ public sealed class PeopleSet
         for (int i = 0; i < n; i++)
         {
             var g = All[i] = new Figure { Name = Encoding.ASCII.GetString(f.ReadBytes(f.ReadInt32())), Height = f.ReadSingle(), Walk = f.ReadSingle(), Run = f.ReadSingle(), Levels = new Mesh[levels] };
-            for (int l = 0; l < levels; l++) { int v = f.ReadInt32(), t = f.ReadInt32(); var m = Read(f, v, t); m.SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", Moves), ("figure", i), ("rough", l == 2))); g.Levels[l] = m; if (l == levels - 1 && Array.IndexOf(Stand, i) is >= 0 and var k) { Dots[k] = Rough(m, i == 11 ? 0.12f : 0.17f); Dots[k].SurfaceSetMaterial(0, m.SurfaceGetMaterial(0)); } }
+            for (int l = 0; l < levels; l++) { int v = f.ReadInt32(), t = f.ReadInt32(); var m = Read(f, v, t); m.SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", Moves), ("figure", i), ("rough", l == 2))); g.Levels[l] = m; if (l == levels - 1 && Array.IndexOf(Stand, i) is >= 0 and var k) { Dots[k] = Rough(m, 0.17f); Dots[k].SurfaceSetMaterial(0, m.SurfaceGetMaterial(0)); } }
         }
     }
     static T[] Take<T>(BinaryReader f, int n) where T : struct { var b = f.ReadBytes(n * System.Runtime.InteropServices.Marshal.SizeOf<T>()); return System.Runtime.InteropServices.MemoryMarshal.Cast<byte, T>(b).ToArray(); }
@@ -45,6 +45,6 @@ public sealed class PeopleSet
     }
     /// <summary>The figures that stand for all far away, and for whom each stands.</summary>
     public static readonly int[] Stand = { 8, 5, 11 }; public static int Group(int figure) => figure is 5 or 6 ? 1 : figure is 10 or 11 ? 2 : 0;
-    /// <summary>Which figure a person is: two in twenty-five are children.</summary>
-    public static int Of(int i) { uint h = (uint)i * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; int k = (int)(h % 100); return k < 8 ? 10 + (k & 1) : (int)(h / 100 % 10); }
+    /// <summary>Which figure a person is, 0 to 9. Everybody in the game is grown up: whoever can be eaten, trampled or hurt is never a child (figures 10 and 11 are a second coat and a second office dress).</summary>
+    public static int Of(int i) { uint h = (uint)i * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; return (int)(h / 100 % 10); }
 }
