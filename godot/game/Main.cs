@@ -88,7 +88,7 @@ public partial class Main : Node3D
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
         stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); drift.Apply(World.Events, corals); isles.Follow((float)delta); fx.Apply(World.Events, World); army.Apply(World.Events, World.Match?.Army); camera.Apply(World.Events); World.Events.Clear();
         foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, (float)delta); }
-        if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); stage.Draw(clock.Blend, camera, Player, (float)delta); splash.Draw((float)delta); Waters((float)delta); fx.Rays(World, clock.Blend, (float)delta); army.Draw(World.Match?.Army, camera, clock.Blend, (float)delta); fx.Draw(camera, (float)delta);
+        if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); if (Arg("close") != null && Nearest() is { } near) { float c = ArgF("close", 12), q = near.Yaw + 0.7f; var o = new Vector3(near.X, near.Y + 1.5f, near.Z); camera.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.35f * c, MathF.Cos(q) * c), o); } sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); stage.Draw(clock.Blend, camera, Player, (float)delta); splash.Draw((float)delta); Waters((float)delta); fx.Rays(World, clock.Blend, (float)delta); army.Draw(World.Match?.Army, camera, clock.Blend, (float)delta); fx.Draw(camera, (float)delta);
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
         if (playFor > 0 && World.Time >= playFor) { playFor = 0; GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}"); QuitGuard.Now(GetTree()); }
@@ -103,14 +103,21 @@ public partial class Main : Node3D
     {
         string file = Arg("shot"); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(file);
-        if (corals != null) GD.Print($"READY {corals}"); GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
+        if (corals != null) GD.Print($"READY {corals}"); GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} army {Troops()} puffs {fx.Puffs.Count} in {fx.Puffs.Layers:F2} layers, sparks {fx.Sparks.Count}, pieces {fx.Chunks.Count}, effects {fx.CpuMs:F2} ms on one core, video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
         if (Arg("parts") != null) { paused = true; await Parts.Print(this); }
         await Look.Settled(this); QuitGuard.Now(GetTree());
     }
     int prey = -1; Core.Modes.Pilot pilot;
+    Core.Combat.Vehicle Nearest()
+    {
+        if (Arg("look") != "army" || World.Match?.Army is not { } a) return null; Core.Combat.Vehicle v = null; float best = 1e9f;
+        foreach (var u in a.Units) if (u.Live && (Arg("kind") == null ? !u.Flies : u.Kind.ToString() == Arg("kind"))) { float d = MathF.Abs(u.X - Player.X) + MathF.Abs(u.Z - Player.Z); if (d < best) { best = d; v = u; } } return v;
+    }
+    string Troops() { if (World.Match?.Army is not { } a) return "none"; var t = ""; foreach (var u in a.Units) if (u.Live) t += $"{u.Kind} {MathF.Sqrt((u.X - Player.X) * (u.X - Player.X) + (u.Z - Player.Z) * (u.Z - Player.Z)):F0} m, "; return $"[{t}fired {a.Fired} struck {a.Struck} lost {a.Lost}]"; }
     /// <summary>--breath=1..3: the hero breathes at that level without tiring, ahead swinging by --aim radians, raised by --rise (pictures of the ray; needs --mode).</summary>
     void Breathe()
     {
+        if (Nearest() is { } v) camera.Yaw = MathF.Atan2(v.X - Player.X, v.Z - Player.Z) + ArgF("side", 0.35f);   // --look=army [--kind=Tank]: the camera turns to the nearest vehicle; --close=12: it stands beside it
         int l = (int)ArgF("breath", 0); if (l == 0 || World.Match?.Brawl is not Core.Combat.Brawl b || b[Player.Id] is not { } f) return; Player.Powers.SetLevel(Power.Ray, l); f.Heat = 1; f.HeatLock = 0; Player.In = default; Player.In.Breath = true; Player.In.AimYaw = ArgF("yaw", Player.Yaw) + ArgF("aim", 0) * MathF.Sin(World.Time * 1.3f); Player.In.AimPitch = ArgF("rise", 0);
     }
     void Hunt()

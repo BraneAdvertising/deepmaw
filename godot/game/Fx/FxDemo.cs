@@ -77,7 +77,7 @@ public partial class FxDemo : Node3D
     async void Take()
     {
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); string f = times.Length == 1 ? shot : shot.Replace(".png", $"_{taken}.png"); GetViewport().GetTexture().GetImage().SavePng(f);
-        GD.Print($"SHOT {f} t {t:F2} puffs {fx.Puffs.Count} dropped {fx.Puffs.Dropped} sparks {fx.Sparks.Count} chunks {fx.Chunks.Count} effects {fx.CpuMs:F3} ms on one core, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
+        GD.Print($"SHOT {f} t {t:F2} puffs {fx.Puffs.Count} in {fx.Puffs.Layers:F2} layers, dropped {fx.Puffs.Dropped} sparks {fx.Sparks.Count} chunks {fx.Chunks.Count} effects {fx.CpuMs:F3} ms on one core, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
         busy = false; if (++taken >= times.Length) QuitGuard.Now(GetTree());
     }
 }

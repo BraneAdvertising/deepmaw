@@ -2903,3 +2903,13 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: army, wrecks, hits on water, Blast and Quake IN the real game (the pictures there show none of them; the code ran only in the demo or not at all), online, a real card, movement.
 - Known: the hero does not show in demo/fx.tscn since the merge (new KaijuView, cause not looked for). From straight behind, the monster's head hides most of its ray: a matter for the camera.
 - Next: the army in the real game by eye, soldiers.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 4: the army in the real town; the cost of smoke
+- Seen in the real game (docs/art/port/fx_army_city.jpg): tank, patrol car, gunship, hits on the hero, the ray at R 9. In one run at R 14 after 20 s: 17 vehicles, 18 shots, 13 hits, 2 lost.
+- Patrol car: colour and wheels baked in by tools/port/army_glb.js (they came out white). Glass a little rougher after the picture was taken, not looked at again.
+- Smoke was over budget: one fire held about 38 puffs. Now about nine to a column, and Fx.Most (3) thins out new puffs when they already cover the picture more often than that. Same scene (R 9, ray level 1 for 18 s): 1285 puffs, 6.95 layers, 1.69 ms -> 228 puffs, 3.69 layers, 1.01 ms. A layer is the whole picture covered once, counted without what houses hide; ms are one core, debug build, busy cloud machine. The smoke over burning houses is thinner for it.
+- Event Fell (a tree goes over): dust when its crown reaches the ground. Not seen.
+- Main.cs, for pictures: --look=army [--kind=Tank] [--close=12]; the SHOT line prints vehicles, puffs, layers and ms.
+- Tests: build 0 errors; the runs of the real game without an error line. godot/test not repeated (nothing in core changed since step 3).
+- Not verified: the budget of 2 ms on a GTX 1660; wrecks, launcher and jet close up in the real game; hits on water; Atomic; online.
+- Next: wrecks and water hits by eye, soldiers.
