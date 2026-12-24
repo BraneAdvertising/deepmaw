@@ -3,13 +3,16 @@
 // LB / RB zoom, Start pause. In menus: D-pad / left stick move focus, A press, B back, Start begins the hunt.
 // Every Gamepad API call is wrapped: a frame or browser that blocks it simply leaves the pad off.
 import { clamp } from './util.js';
+import { Rumble } from './rumble.js';
 
 const DZ = 0.18; // stick dead zone (radial)
 const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
-const SONY = { A: '\u2715', B: '\u25cb', X: '\u25a1', Y: '\u25b3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' };
 export const PAD_GLYPH = { roar: 'Y', dash: 'B', stomp: 'A', whirl: 'X', breath: 'LT' };
+/* what is printed on the pad in the player's hands. Browsers number the buttons by place (0 = the lower one), so only the names differ */
+const PRINT = { xbox: { A: 'A', B: 'B', X: 'X', Y: 'Y', LT: 'LT', RT: 'RT' }, sony: { A: '\u2715', B: '\u25cb', X: '\u25a1', Y: '\u25b3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' }, nintendo: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R', LT: 'ZL', RT: 'ZR' } };
+export const padMake = (id) => (/054c|dualsense|dualshock|playstation|sony/i.test(id || '') ? 'sony' : /057e|nintendo|joy-?con|switch pro/i.test(id || '') ? 'nintendo' : 'xbox');
 const CAST = [[B.Y, 'roar'], [B.B, 'dash'], [B.A, 'stomp'], [B.X, 'whirl']];
-const OVERLAYS = ['dm-note' /* js/platform.js */, 'ctx-lost', 'help', 'end', 'pause', 'menu'];
+const OVERLAYS = ['dm-credits' /* js/credits.js */, 'dm-note' /* js/platform.js */, 'ctx-lost', 'help', 'end', 'pause', 'menu'];
 const FOCUSABLE = 'button, input[type=range], .linkbtn, [tabindex]:not([tabindex="-1"])';
 
 function stick(x, y) { const m = Math.hypot(x, y); if (m < DZ) return [0, 0]; const k = Math.min(1, (m - DZ) / (1 - DZ)) / m; return [x * k, y * k]; }
@@ -19,11 +22,12 @@ export class Pad {
   constructor(game) {
     this.g = game; this.ok = typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function';
     this.idx = -1; this.prev = new Array(17).fill(0); this.cur = new Array(17).fill(0);
-    this.lx = this.ly = this.rx = this.ry = 0; this.lt = this.rt = 0; this.on = false; this.navCd = 0; this.navDir = '';
+    this.lx = this.ly = this.rx = this.ry = 0; this.lt = this.rt = 0; this.on = false; this.navCd = 0; this.navDir = ''; this.make = 'xbox'; this.rumble = new Rumble(game, this);
     if (!this.ok) return;
     try {
       window.addEventListener('gamepadconnected', (e) => { if (this.idx < 0) this.idx = e.gamepad.index; });
-      window.addEventListener('gamepaddisconnected', (e) => { if (e.gamepad.index === this.idx) { this.idx = -1; this.clear(); } });
+      window.addEventListener('gamepaddisconnected', (e) => { if (e.gamepad.index !== this.idx) return; this.idx = -1; this.clear(); const g = this.g; if (this.on && g.state === 'play' && !g.paused) g.setPaused(true); /* cable pulled, battery empty: nobody steers any more */ });
+      let mx = 0; window.addEventListener('mousemove', (e) => { if (!this.on) return; mx += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0); if (mx > 60) { mx = 0; this.setActive(false); } }, { passive: true });   /* a hand on the mouse, not a table that shakes: the arrow comes back */
       // any keyboard / mouse / touch use hands the HUD back to keyboard glyphs
       const off = () => this.setActive(false);
       window.addEventListener('keydown', off, true); window.addEventListener('mousedown', off, true); window.addEventListener('touchstart', off, { capture: true, passive: true });
@@ -36,12 +40,12 @@ export class Pad {
     if (!p || !p.connected) { p = null; for (const q of ps) if (q && q.connected) { p = q; this.idx = q.index; break; } }
     return p;
   }
-  /** what is printed on the button of an ability on the pad in use (PlayStation pads have shapes) */
-  sony() { const p = this.get(); return !!p && /054c|dualsense|dualshock|playstation|sony/i.test(p.id || ''); }
-  glyph(id) { const n = PAD_GLYPH[id] || id; return this.sony() ? SONY[n] || n : n; }
+  /** what is printed on a button (or on the button of an ability) of the pad in use */
+  sony() { return this.make === 'sony'; }
+  glyph(id) { const n = PAD_GLYPH[id] || id; return PRINT[this.make][n] || n; }
   clear() { this.lx = this.ly = this.rx = this.ry = this.lt = this.rt = 0; this.cur.fill(0); this.prev.fill(0); }
   setActive(on) {
-    if (on === this.on) return; this.on = on; document.body.classList.toggle('pad', on);
+    if (on === this.on) return; this.on = on; if (!on) this.rumble.stop(); document.body.classList.toggle('pad', on);
     if (on) for (const e of document.querySelectorAll('[data-pad]')) e.textContent = this.glyph(e.dataset.pad);
     for (const el of document.querySelectorAll('#h-abil .slot')) { const k = el.querySelector('.key'); if (!k) continue; if (k.dataset.kb === undefined) k.dataset.kb = k.textContent; k.textContent = on ? (PAD_GLYPH[el.dataset.id] ? this.glyph(el.dataset.id) : k.dataset.kb) : k.dataset.kb; k.classList.toggle('w', (on ? k.textContent : k.dataset.kb).length > 1); }
   }
@@ -49,7 +53,7 @@ export class Pad {
   hit(i) { return this.cur[i] > 0.5 && this.prev[i] <= 0.5; }
   /** called once per animation frame (also while paused / in menus) */
   poll(dt) {
-    const p = this.get(); if (!p) { if (this.on) this.clear(); return; }
+    const p = this.get(); if (!p) { if (this.on) this.clear(); return; } if (p.id !== this.padId) { this.padId = p.id; this.make = padMake(p.id); if (this.on) { this.on = false; this.setActive(true); } }
     const b = p.buttons || [], a = p.axes || [];
     for (let i = 0; i < 17; i++) { this.prev[i] = this.cur[i]; this.cur[i] = val(b[i]); }
     [this.lx, this.ly] = stick(a[0] || 0, a[1] || 0); [this.rx, this.ry] = stick(a[2] || 0, a[3] || 0);
@@ -57,7 +61,7 @@ export class Pad {
     let any = Math.abs(this.lx) + Math.abs(this.ly) + Math.abs(this.rx) + Math.abs(this.ry) > 0; for (let i = 0; i < 17; i++) if (this.cur[i] > 0.5) any = true;
     if (any) this.setActive(true);
     const g = this.g, playing = g.state === 'play' && !g.paused && !this.overlay();
-    if (playing) this.play(dt); else this.menu(dt);
+    this.rumble.tick(dt, playing && this.on); if (playing) this.play(dt); else this.menu(dt);
     if (g.state === 'play' && this.hit(B.START)) { const pz = document.getElementById('pause'); if (!g.paused || (pz && !pz.classList.contains('hidden'))) g.setPaused(!g.paused); }
   }
   /** in-game: actions that fire on press; movement / camera / held buttons are read by Game.step via this.state() */
@@ -98,6 +102,7 @@ export class Pad {
     if (this.hit(B.A)) { if (!f) this.focus(items.find((e) => e.matches('.mode.on')) || items.find((e) => e.matches('.btn.pri')) || items[0]); /* STORY:pad */ else if (f.type !== 'range') f.click(); }
     if (this.hit(B.B)) {
       if (root.id === 'dm-note') { const b = root.querySelector('[data-back]'); if (b) b.click(); }
+      else if (root.id === 'dm-credits') root.querySelector('.btn').click();
       else if (root.id === 'help') root.classList.add('hidden');
       else if (root.id === 'pause' && window.__dmPrefs && window.__dmPrefs.back()) { /* from the settings to the list */ }
       else if (root.id === 'pause') { const r = document.getElementById('p-resume'); if (r) r.click(); }

@@ -7,6 +7,7 @@
 //            a visible response phase (tanks roll in along the roads, helis lift off, jets arrive from afar) and only then fire.
 // Cost model: far people run the old cheap path (no per-monster work); entities update through delegations in entities.js.
 // Per-entity state lives in one lazily created object (e.rx / e.mr); the hot paths allocate nothing.
+import { armyAim, armyMuzzle, armyFall } from './army.js';
 import * as THREE from 'three';
 import { CROWD, awareness, fear, milAggro, rNotice, rPanic, ringR, rBack, MIL_ON, FLEE_ON } from './social.js';
 import { WX } from './wx.js';
@@ -29,7 +30,7 @@ export function prepare(E, mons, dt) {
     const m = mons[i], on = m.alive && !(m.intro > 0), tier = (m.game && m.game.tier) | 0;
     const a = on ? awareness(m.R, tier) : 0, f = on ? fear(m.R, tier) : 0, g = on ? milAggro(m.R, tier) : 0;
     m.sAw = a; m.sFear = f; m.sMil = g;
-    { const pf = on ? Math.min(1, Math.max(0, (m.R - 0.9) / 0.6)) * 0.6 : 0; if (pf > m.sFear) m.sFear = pf; if (pf > m.sAw) m.sAw = pf; }
+    { const pf = on ? Math.min(1, Math.max(0, (m.R - 0.9) / 0.6)) * 0.6 : 0; if (pf > m.sFear) m.sFear = pf; if (pf > m.sAw) m.sAw = pf; } if (m.scareK > 0) { m.sFear = Math.max(m.sFear, m.scareK); m.sAw = Math.max(m.sAw, m.scareK); mx = Math.max(mx, 50); }   /* STORY: chapter 2, the beach runs (js/story_beats.js) */
     if (m.subm) { m.sAw = -1; m.sFear = 0; m.sMil = 0; }   /* STORY:water a swimmer with its head under the surface is seen by nobody (js/swim.js) */
     if (a > 0.004) mx = Math.max(mx, rNotice(m.R) * 1.25); if (f > 0.004) mx = Math.max(mx, rPanic(m.R, 1));
     if (g > MIL_ON && nh < 8 && !m.subm) S.hostile[nh++] = m;   /* SWIM: tanks, helicopters and jets do not shoot at what they cannot see */
@@ -73,7 +74,7 @@ function sense(e, rx, mons) {
   for (let i = 0, n = mons.length; i < n; i++) {
     const m = mons[i], a = m.sAw; if (!(a > 0.004)) continue;          // fear > 0 implies awareness > 0
     const dx = m.x - e.x, dz = m.z - e.z, d = Math.sqrt(dx * dx + dz * dz), f = m.sFear;
-    if (f > 0.004) { const p = f * (0.75 + 0.5 * rx.h); if (p > sP && d < rPanic(m.R, p)) { sP = p; sMF = m; sDF = d; } }
+    if (f > 0.004) { const p = f * (0.75 + 0.5 * rx.h); if (p > sP && d < (m.scareK > 0 ? 42 : rPanic(m.R, p))) { sP = p; sMF = m; sDF = d; } }
     if (a > rx.cu && d < rNotice(m.R) * (rx.s ? 1.25 : 1) && d < sDN) { sA = a; sMN = m; sDN = d; }
   }
 }
@@ -332,7 +333,7 @@ export function fish(E, e, dt, ctx) {
 // ------------------------------------------------------------------
 // military: gated by milAggro. e.mr = { t0 (alert start, -1 idle), dl (response delay s), act (engaged: may fire), goal (monster to drive toward), boost }
 // ------------------------------------------------------------------
-let MD = 0;
+let MD = 0; const _mz = { x: 0, y: 0, z: 0 };
 function newMr(e) { return { t0: -1, dl: 2.2 + 3.2 * hz(e.id, 7), act: false, goal: null, boost: false, born: -1, ft: 0.6 + hz(e.id, 9) }; }
 // the monster this unit answers to: the nearest (weighted by size) among those with milAggro > MIL_ON, else null. Distance left in MD.
 export function milTarget(E, e) {
@@ -351,8 +352,8 @@ function alert(E, e) {
 export function tank(E, e, dt, ctx) {
   const m = alert(E, e); if (!m) return false; const mr = e.mr;
   if (MD < 110 + 8 * m.R && ctx.fire) {
-    e.yaw = dampAngle(e.yaw, Math.atan2(m.x - e.x, m.z - e.z), 3, dt);
-    mr.ft -= dt; if (mr.act && mr.ft <= 0) { mr.ft = 3 + Math.random() * 1.5; ctx.fire('shell', { x: e.x + Math.sin(e.yaw) * 3, y: e.y + 2.2, z: e.z + Math.cos(e.yaw) * 3 }, m, e); }
+    const on = armyAim(e, m, dt), sam = e.k._dk === 'sam';   /* FX: the turret turns, the hull stands; a launcher fires rockets, and less often */
+    mr.ft -= dt; if (mr.act && mr.ft <= 0 && on) { mr.ft = (3 + Math.random() * 1.5) * (sam ? 1.65 : 1); ctx.fire(sam ? 'missile' : 'shell', armyMuzzle(e, _mz), m, e); }
     return true;
   }
   if (!mr.boost) { mr.boost = true; e.spd *= 1.6; }              // rolling in: faster than the idle patrol
@@ -365,6 +366,7 @@ export function milPick(e, opts) {
   return best;
 }
 export function heli(E, e, dt, ctx) {
+  if (e.down) return armyFall(E, e, dt);   /* FX: shot down */
   const m = alert(E, e), mr = e.mr; let tgt = m;
   if (!tgt) { tgt = e.target && e.target.alive ? e.target : null; if (!tgt || ((E.frame + e.id) & 63) === 0) tgt = E.nearestMon(e, ctx.monsters)[0]; }
   if (e.police && e.target && e.target.alive) tgt = e.target;
@@ -378,12 +380,13 @@ export function heli(E, e, dt, ctx) {
   e.orb = (e.orb || Math.random() * 6) + dt * 0.35 * e.od; const rad = e.leave ? 700 : (e.police ? 30 : m ? 35 : 80) + tgt.R * (e.police ? 3.2 : 4), L = e.sl, alt = 12 + tgt.R * 2.0 + (e.police ? 7 + 0.6 * tgt.R : 0) + (L && !L.seen && L.lost > 0 ? 9 : 0);   /* SIEGE: the police keep closer and higher; a crew that has lost it climbs for a better view */
   const tx = tgt.x + Math.cos(e.orb) * rad, tz = tgt.z + Math.sin(e.orb) * rad; const dx = tx - e.x, dz = tz - e.z, d = Math.hypot(dx, dz) || 1; const sp = Math.min(e.spd, d * 0.8 + 2);
   e.x += dx / d * sp * dt; e.z += dz / d * sp * dt; if (!(e.cl > 0)) e.y = damp(e.y, E.groundY(e.x, e.z) + alt, 0.8, dt); e.yaw = dampAngle(e.yaw, Math.atan2(tgt.x - e.x, tgt.z - e.z), 2, dt); e.roll = Math.sin(E.t) * 0.06;
-  mr.ft -= dt; if (m && mr.act && !e.police && mr.ft <= 0 && ctx.fire && MD < rad * 3 + 60) { mr.ft = 4 + Math.random() * 2; ctx.fire('missile', { x: e.x, y: e.y, z: e.z }, tgt, e); }
+  mr.ft -= dt; if (m && mr.act && !e.police && mr.ft <= 0 && ctx.fire && MD < rad * 3 + 60) { mr.ft = 4 + Math.random() * 2; ctx.fire('missile', armyMuzzle(e, _mz), tgt, e); }
 }
 export function jet(E, e, dt, ctx) {
+  if (e.down) return armyFall(E, e, dt);
   e.x += Math.sin(e.yaw) * e.spd * dt; e.z += Math.cos(e.yaw) * e.spd * dt;
   const m = alert(E, e), mr = e.mr; mr.ft -= dt;
-  if (m && mr.act && ctx.fire && mr.ft <= 0 && MD < 500) { mr.ft = 5; ctx.fire('missile', { x: e.x, y: e.y, z: e.z }, m, e); }
+  if (m && mr.act && ctx.fire && mr.ft <= 0 && MD < 500) { mr.ft = 5; ctx.fire('missile', armyMuzzle(e, _mz), m, e); }
   if (Math.hypot(e.x, e.z) > 2400) E.remove(e);
 }
 

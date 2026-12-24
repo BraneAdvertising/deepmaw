@@ -1,7 +1,7 @@
 import { KINDS } from './kinds.js';
 import { LO, fxc } from './model_fx.js';
 import { semi, hatch, suv, pickup, panel } from './model_veh.js';
-import { oak, bigtree } from './model_props.js';
+import { oak, bigtree } from './flora_models.js';
 import { PR, SURF } from './print.js';
 
 // ------------------------------------------------------------------

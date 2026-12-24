@@ -7,6 +7,7 @@
 //     letterbox: true,                // cinema bars (a shot can override with bars: true / false)
 //     skippable: true, skipAfter: 1,  // any key / click / tap / pad button skips after this many real seconds
 //     timeScale: 1,                   // world speed while the scene plays (a shot can override; eased, never 0)
+//     skipTo: 2, onJump(ctx, cine),   // a skip during the shots before number 2 goes there; the next one ends the scene
 //     hideHud: true, lockInput: true, // defaults; drive(ctx) runs every step after the input lock and may steer actors (e.g. walk the hero to a door)
 //     hold: { until: (ctx) => bool, max: 6 },   // optional: after the last shot keep the last framing until until() is true (or max seconds)
 //     onStart(ctx, cine), onEnd(ctx, why, cine),    // optional hooks; onEnd ALWAYS runs (done, skip, abort, error)
@@ -120,7 +121,13 @@ export class Cine {
       } catch (e) { console.error('cine start', e); this.finish('error'); if (this.active !== S) resolve({ why: 'error' }); }
     });
   }
-  skip() { const S = this.active; if (!S || S.scene.skippable === false) return false; this.log.push(['skip', S.scene.id || '?', +S.T.toFixed(2)]); this.finish('skip'); return true; }
+  skip() { const S = this.active; if (!S || S.scene.skippable === false) return false; const to = S.scene.skipTo; if (to > S.i && to < S.shots.length) { this.jump(S, to); return true; } this.log.push(['skip', S.scene.id || '?', +S.T.toFixed(2)]); this.finish('skip'); return true; }
+  /** scene.skipTo: the first press only leaves the introduction (the shots before it), a second one ends the scene: what comes after says how to play */
+  jump(S, i) {
+    this.log.push(['jump', S.scene.id || '?', S.i, i, +S.T.toFixed(2)]); try { if (S.scene.onJump) S.scene.onJump(S.ctx, this); } catch (e) { console.error('cine onJump', e); }
+    const g = this.g, vo = g && g.story && g.story.vo, d = this.dom; if (vo && vo.hush) vo.hush(); if (g.audio && g.audio.cutStop) { g.audio.cutStop(); if (g.audio.cutMark) g.audio.cutMark(); }
+    S.card = S.cap = null; S.fade = { col: '#000', a: 0, from: 0, to: 0, t0: 0, dur: 0 }; S.real = 0; d.skip.classList.remove('on'); this.enterShot(S, i);
+  }
   abort() { if (this.active) this.finish('abort'); }
   onInput(e) {
     const S = this.active; if (!S) return;
