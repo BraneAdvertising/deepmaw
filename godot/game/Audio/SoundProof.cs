@@ -15,7 +15,7 @@ public partial class SoundProof : Node3D
     public override void _Ready()
     {
         scene = Main.Arg("scene", "dive"); if (scene is "pistols" or "tasers" or "hangar") { AddChild(story = new StoryGame { Chapter = Core.Progress.StoryMap.Find(scene == "tasers" ? "mercy" : scene == "hangar" ? "fort" : "wanted"), Name = "Story" }); return; }
-        if (scene is "finish" or "lock" or "ko") { Pair(); return; } if (scene is "chew" or "guests") { Visit(); return; } if (scene == "brawl") { Brawl4(); return; } if (scene == "match") { FirstAndLast(); return; } if (scene == "star") { Way(); return; } if (scene is "farm" or "harbour" or "church" or "garden" or "lamps" or "heaps") { Visit(); return; }
+        if (scene is "finish" or "lock" or "ko") { Pair(); return; } if (scene is "chew" or "guests" or "flight") { Visit(); return; } if (scene == "leave") { Up(); return; } if (scene == "brawl") { Brawl4(); return; } if (scene == "match") { FirstAndLast(); return; } if (scene == "star") { Way(); return; } if (scene is "farm" or "harbour" or "church" or "garden" or "lamps" or "heaps") { Visit(); return; }
         float r = Main.ArgF("r", scene == "beast" ? 0.8f : 3); var rules = Core.Modes.Setup.Free(7, 0); rules.StartR = r; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = rules } }); main.Drive = Drive;
         var p = main.Player; var I = main.World.Island; float a = 1.2f, d = I.CoastAt(a); while (I.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > -MathF.Max(Main.ArgF("deep", 14), 5 * r) && d < 3000) d += 5; p.X = p.PrevX = MathF.Cos(a) * d; p.Z = p.PrevZ = MathF.Sin(a) * d; p.Y = p.PrevY = -r; p.Yaw = p.PrevYaw = a;
         GD.Print($"PLACE {d:F0} m from the middle, water {-I.HeightAt(p.X, p.Z):F0} m deep");
@@ -51,6 +51,12 @@ public partial class SoundProof : Node3D
             big.R = 1.5f * prey.R; big.Mass = Growth.MassOf(big.R); Put(prey, big.X + 1.4f * big.R * MathF.Sin(big.Yaw), big.Z + 1.4f * big.R * MathF.Cos(big.Yaw)); g.Falls[prey.Id] = 2; b[prey.Id].Down = 6; b[prey.Id].FallTime = 0.5f; GD.Print($"LAST at {w.Time:F1} s");
         };
     }
+    /// <summary>leave: just below the size at which the Earth lets go, then above it.</summary>
+    void Up()
+    {
+        float r = 0.97f * Skies.Leaves; var su = Core.Modes.Setup.Free(7, 0); su.StartR = r; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } });
+        main.Drive = () => { var w = main.World; var p = main.Player; p.In = default; p.In.MoveX = 1; if (w.Time < 12 || asked) return; asked = true; p.Mass = Growth.MassOf(1.05f * Skies.Leaves); p.R = p.PrevR = 1.05f * Skies.Leaves; GD.Print($"UP at {w.Time:F1} s"); };
+    }
     /// <summary>star: the end of the cosmos (core/Scale/Finale.cs), called for by hand after three seconds.</summary>
     void Way()
     {
@@ -72,11 +78,12 @@ public partial class SoundProof : Node3D
     {
         float r = Main.ArgF("r", scene is "lamps" or "heaps" or "chew" ? 6 : 1); var su = Core.Modes.Setup.Free(7, 0); su.StartR = r; su.Army = su.Events = su.Hunters = false; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = Main.ArgF("hour", scene == "church" ? 10.93f : scene is "farm" or "garden" ? 7 : 14), StartR = r, Rules = su } });
         var w = main.World; var town = w.Town; var p = main.Player; string of = scene == "farm" ? "barn" : scene == "church" ? "church" : "crane"; float x = 0, z = 0;
-        if (scene is "farm" or "church" or "harbour") foreach (var h in town.Buildings) if (h.Shape >= Kind.First && Kind.Of(h.Shape).Name == of) { x = h.X; z = h.Z; break; } if (scene == "guests") { x = w.Crowd.HomeX[40] * 1.02f; z = w.Crowd.HomeZ[40]; } if (scene == "garden") { x = town.Edge.Lots[5].X; z = town.Edge.Lots[5].Z; }
+        if (scene is "farm" or "church" or "harbour") foreach (var h in town.Buildings) if (h.Shape >= Kind.First && Kind.Of(h.Shape).Name == of) { x = h.X; z = h.Z; break; } if (scene == "flight") for (int i = 0; i < w.Crowd.Bx.Length; i++) if (w.Crowd.Sails[i] == 0) { x = w.Crowd.Bx[i]; z = w.Crowd.Bz[i]; break; } if (scene == "guests") { x = w.Crowd.HomeX[40] * 1.02f; z = w.Crowd.HomeZ[40]; } if (scene == "garden") { x = town.Edge.Lots[5].X; z = town.Edge.Lots[5].Z; }
         float d = MathF.Sqrt(x * x + z * z) + 1e-3f; Put(p, x - 22 * x / d, z - 22 * z / d); GD.Print($"PLACE {scene} {x:F0}, {z:F0}: {town.Edge.Farms} farms, harbour {town.Edge.Harbour}, {town.Edge.Lots.Count} gardens"); int n = 0;
         main.Drive = () =>
         {
             p.In = default; if (scene == "chew") { if (w.Time > t + 5) { t = w.Time; if (n++ % 2 == 0) { p.Ate = new Monster.Meal { Food = Core.Combat.Army.EatenFlyer(3), Kind = (byte)FoodKind.Tank, X = p.X, Y = p.ChestY, Z = p.Z, Size = 2, Time = w.Time }; p.Meals++; w.Emit(EventKind.Wreck, p.X, p.ChestY, p.Z, 2, 3, p.Id); } else { int f = w.Food.Add(FoodKind.Tank, p.X, p.Y, p.Z, 0, 2.4f, 0.6f); w.Food.Remove(f); w.Emit(EventKind.Eat, p.X, p.ChestY, p.Z, 2.4f, p.Id, f); } } return; }
+            if (scene == "flight") { float best = 1e9f; int k = -1; for (int i = 0; i < w.Crowd.Bx.Length; i++) if (w.Crowd.Sails[i] == 0 && w.Food.Alive[w.Crowd.BoatFood[i]]) { float q = (w.Crowd.Bx[i] - p.X) * (w.Crowd.Bx[i] - p.X) + (w.Crowd.Bz[i] - p.Z) * (w.Crowd.Bz[i] - p.Z); if (q < best) { best = q; k = i; } } if (k < 0) return; float a = MathF.Atan2(w.Crowd.Bx[k] - p.X, w.Crowd.Bz[k] - p.Z); if (best > 81) { p.In.MoveX = MathF.Sin(a); p.In.MoveZ = MathF.Cos(a); p.In.Run = true; } if (w.Tick % 60 == 0) GD.Print($"BOAT {k} {MathF.Sqrt(best):F0} m away, {w.Crowd.Bv[k]:F1} m/s"); return; }
             if (scene is not ("lamps" or "heaps") || w.Time < 2 || w.Time < t) return; t = w.Time + 1.3f; if (scene == "lamps") { while (n < w.Poles.All.Count && !w.Food.Alive[w.Poles.All[n].Food]) n++; if (n < w.Poles.All.Count) { var q = w.Poles.All[n]; Put(p, q.X, q.Z); } p.In.Bite = true; return; }
             for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i] && w.Food.Kind[i] == (byte)FoodKind.Debris) { Put(p, w.Food.X[i], w.Food.Z[i]); return; } w.Food.Add(FoodKind.Debris, p.X, p.Y, p.Z + 1, 0, 0.45f * p.R);
         };

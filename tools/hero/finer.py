@@ -45,7 +45,7 @@ class Glb:
                 if 'bufferView' in a: a['bufferView'] = old(a['bufferView'])
                 if 'sparse' in a: a['sparse']['indices']['bufferView'] = old(a['sparse']['indices']['bufferView']); a['sparse']['values']['bufferView'] = old(a['sparse']['values']['bufferView'])
             a.pop('_shape', None)
-        for i in j['images']: i['bufferView'] = put(images[i['name']]) if i['name'] in images else old(i['bufferView'])
+        for i in j.get('images', []): i['bufferView'] = put(images[i['name']]) if i['name'] in images else old(i['bufferView'])
         while len(out) % 4: out.append(0)
         j['bufferViews'] = views; j['buffers'] = [dict(byteLength=len(out))]; t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4)
         open(f, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(out)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(out), b'BIN\0') + out)
