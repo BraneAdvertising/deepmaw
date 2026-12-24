@@ -68,7 +68,7 @@ public partial class Fx : Node3D
     void Flash(Vector3 at, float s, float life, float heat, Pic pic = Pic.Glow) => Puffs.Add(new Puff { X = at.X, Y = at.Y, Z = at.Z, Life = life, S0 = s * 0.6f, S1 = s, Turn = U() * 6.28f, Heat = heat * Calm, Pic = pic, FadeOut = 0.05f, Soft = s, R = 1, G = 1, B = 1 });
     /// <summary>A burnt patch on what lies under the place; hot ones glow for a while. n is the way out of the surface.</summary>
     public void Scorch(Vector3 at, Vector3 n, float size, float life = 40, float hot = 0, int glow = 0)
-    { ref var m = ref marks[nextMark++ % marks.Length]; var d = m.D; m.Age = 0; m.Life = life; d.Size = new Vector3(2 * size, MathF.Max(1.5f, 0.7f * size), 2 * size); var y = n.Normalized(); var x = (MathF.Abs(y.Y) > 0.9f ? new Vector3(MathF.Cos(U() * 6), 0, MathF.Sin(U() * 6)) : Vector3.Up).Cross(y).Normalized(); d.Transform = new Transform3D(new Basis(x, y, x.Cross(y)), at); d.EmissionEnergy = hot; m.TextureEmission = glows[glow]; m.Glow = glow; d.Hot = hot; d.Visible = true; }
+    { ref var m = ref marks[nextMark++ % marks.Length]; var d = m.D; m.Age = 0; m.Life = life; d.Size = new Vector3(2 * size, MathF.Max(1.5f, 0.7f * size), 2 * size); var y = n.Normalized(); var x = (MathF.Abs(y.Y) > 0.9f ? new Vector3(MathF.Cos(U() * 6), 0, MathF.Sin(U() * 6)) : Vector3.Up).Cross(y).Normalized(); d.Transform = new Transform3D(new Basis(x, y, x.Cross(y)), at); d.EmissionEnergy = hot; d.TextureEmission = glows[glow]; m.Glow = glow; m.Hot = hot; d.Visible = true; }
 
     // ---- what the game asks for ------------------------------------------------------------------------------------
     /// <summary>A blast; s is the radius of its ball of fire. A tank shell 1.6, a car 3, a rocket 4, a fuel tank 9.</summary>
