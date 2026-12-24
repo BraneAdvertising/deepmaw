@@ -12,8 +12,21 @@ static class SeizeChecks
     }
     public static void Run(Action<string, bool, string> Check)
     {
+        {
+            /* one stands, the other walks into its back from the side, from behind and slantwise: how near does it get to the middle of the trunk? */
+            float least = 9; string who = ""; foreach (Species x in Enum.GetValues<Species>()) foreach (float from in new[] { MathF.PI / 2, 2.3f, MathF.PI })
+            {
+                var w = new World(11); var o = w.Add(new Monster(x, 0, 0, 6)); float tx = 0, tz = -o.Behind; var m = w.Add(new Monster(Species.Ferrox, tx + MathF.Sin(from) * 30, tz + MathF.Cos(from) * 30, 6, from + MathF.PI));
+                for (int i = 0; i < 300; i++) { o.Yaw = 0; tx = o.X; tz = o.Z - o.Behind; float dx = tx - m.X, dz = tz - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); m.In.MoveX = dx / d; m.In.MoveZ = dz / d; w.Step(); w.Events.Clear(); dx = o.X - m.X; dz = o.Z - o.Behind - m.Z; d = MathF.Sqrt(dx * dx + dz * dz) / 12; if (d < least) { least = d; who = $"{x} from {from:F1}"; } }
+            }
+            Check("bodies: nobody walks into another one's back", least > 0.5f, $"nearest {least:F2} of both radii ({who})");
+        }
         { var r = Meet(1.5f, 0); Check("grab: a smaller one is held for about a second, then swallowed", r.seized && r.eaten is > 0.9f and < 1.4f, $"{r.eaten:F2} s"); }
         { var r = Meet(1.5f, 0.09f); Check("grab: who pulls hard enough gets away, hurt but alive", r.free && r.eaten < 0 && r.b.Health(0) is > 0.1f and < 1, $"health {r.b.Health(0):F2}"); for (int i = 0; i < 150; i++) { r.w.Step(); r.w.Events.Clear(); } Check("grab: and is not seized again at once", r.g.Hero.Alive, ""); }
+        {
+            var r = Meet(1.5f, 0.09f); float fast = 0; int frees = 0; for (int i = 0; i < 120; i++) { r.w.Step(); foreach (var e in r.w.Events) if (e.Kind == EventKind.Free) frees++; r.w.Events.Clear(); foreach (var m in r.w.Monsters) fast = MathF.Max(fast, MathF.Sqrt((m.X - m.PrevX) * (m.X - m.PrevX) + (m.Z - m.PrevZ) * (m.Z - m.PrevZ)) / World.Dt / m.R); }
+            Check("grab: tearing free happens once, and throws nobody across the town", r.free && frees == 0 && fast < 15, $"{frees} more times, at most {fast:F1} radii a second");
+        }
         { var r = Meet(4.5f, 0.08f); Check("grab: far too big: no chance", r.eaten > 0 && !r.free, ""); }
         { var r = Meet(9, 0.08f); Check("grab: a morsel goes down at once", r.eaten is >= 0 and < 0.2f && !r.seized, $"{r.eaten:F2} s"); }
         { int Away(Level l, float down) => Enumerable.Range(1, 300).Count(i => Meet(1.4f, 0, (uint)i, false, l, down).free); int e = Away(Level.Easy, 0), h = Away(Level.Brutal, 0), d = Away(Level.Brutal, 3); Check("grab: rivals get away now and then, the better ones more often, a beaten one never", e is > 2 and < 45 && h > e && h < 100 && d == 0, $"Easy {e / 3f:F0} %, Brutal {h / 3f:F0} %, beaten {d}"); }

@@ -58,6 +58,7 @@ void fragment() {
 	ALBEDO = mix(tone * (1.0 - fres), vec3(0.80, 0.83, 0.84) * (0.72 + 0.28 * t2.y), foam);
 	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
 	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(mix(0.045, 0.34, sqrt(melt)), 0.85, foam); METALLIC = 0.0;
-	NORMAL = normalize((VIEW_MATRIX * vec4(mix(N, normalize(N + vec3(t1.y - 0.5, 0.0, t1.z - 0.5) * 0.9), foam), 0.0)).xyz);
+	BACKLIGHT = vec3(0.42, 0.45, 0.45) * foam;   // white water is full of air: the sun comes through a front that turns its back to it
+	NORMAL = normalize((VIEW_MATRIX * vec4(mix(N, normalize(N + vec3(t1.y - 0.5, 0.75, t1.z - 0.5) * 0.9), foam), 0.0)).xyz);
 	}
 }

@@ -55,6 +55,10 @@ public sealed class Army : ISystem
     /// <summary>Health a hit takes, less for a big one (Armour times R). Never below Spare: the army alone does not fell anybody.</summary>
     public const float ShellHealth = 0.035f, RocketHealth = 0.06f, Armour = 0.02f, Spare = 0.08f;
     public const float ShellSpeed = 90, RocketSpeed = 62, ShellBlast = 3.2f, RocketBlast = 4.5f;
+    /// <summary>A shell stays the same size while its target grows: from Giant on it does less and less, and takes no more flesh than from a body of that size.</summary>
+    public const float Giant = 14; public static float Hide(float r) => (1 + Armour * r) * (r > Giant ? MathF.Pow(r / Giant, 1.5f) : 1);
+    /// <summary>Metres off the coast from which on a swimmer is left alone.</summary>
+    public const float Offshore = 250;
     const float Think = 3.5f, Rush = 14, Refill = 9;
 
     public readonly Vehicle[] Units = new Vehicle[32]; public readonly Shell[] Shots = new Shell[64];
@@ -110,10 +114,12 @@ public sealed class Army : ISystem
         v.I = v.ToI = v.FromI = i; v.J = v.ToJ = v.FromJ = j; v.Food = v.Flies ? -1 : w.Food.Add(k == Unit.Patrol ? FoodKind.Police : FoodKind.Tank, x, v.Y, z, v.Yaw, SizeOf(k), 0.6f); return true;
     }
     static float Dist(Monster m, float x, float z) => MathF.Sqrt((m.X - x) * (m.X - x) + (m.Z - z) * (m.Z - z));
+    /// <summary>How many armed vehicles see this monster and answer to it: enough of them, and somebody hurt had better leave.</summary>
+    public int After(int id) { int n = 0; foreach (var v in Units) if (v.Live && v.Falling < 0 && v.Target == id && v.Sees && v.Kind is not (Unit.Patrol or Unit.Eye)) n++; return n; }
     /// <summary>The monster that matters most to a vehicle: near, and big counts as near.</summary>
     Monster Threat(Vehicle v)
     {
-        float least = v.Kind == Unit.Patrol ? Cordon : v.Kind == Unit.Eye ? EyeAt : Hostile, best = 1e9f; Monster b = null; foreach (var m in w.Monsters) { if (!m.Alive || m.R < least) continue; float d = Dist(m, v.X, v.Z) - 6 * m.R; if (d < best) { best = d; b = m; } } return b;
+        float least = v.Kind == Unit.Patrol ? Cordon : v.Kind == Unit.Eye ? EyeAt : Hostile, best = 1e9f; Monster b = null; foreach (var m in w.Monsters) { if (!m.Alive || m.R < least || m.Wade > 0.85f && w.Island.Inland(m.X, m.Z) < -Offshore || m.Unseen(v.X, v.Z, 20)) continue; float d = Dist(m, v.X, v.Z) - 6 * m.R; if (d < best) { best = d; b = m; } } return b;
     }
 
     // ---------------------------------------------------------------- one vehicle, one step
@@ -177,7 +183,7 @@ public sealed class Army : ISystem
         foreach (var m in w.Monsters)
         {
             if (!m.Alive) continue; float dx = m.X - q.X, dz = m.Z - q.Z, reach = 0.62f * m.R + 1; if (dx * dx + dz * dz > reach * reach || q.Y < m.Y - 1 || q.Y > m.Y + Growth.ModelHeight * m.R + 1) continue;
-            float armour = 1 + Armour * m.R, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; Struck++; brawl.Shelled(m.Id, (q.Rocket ? RocketHealth : ShellHealth) / armour, ((q.Rocket ? 0.008f : 0.005f) * m.Mass + 0.3f) / armour, dx / d, dz / d); End(ref q, m.Id); return;
+            float armour = Hide(m.R), d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; Struck++; brawl.Shelled(m.Id, (q.Rocket ? RocketHealth : ShellHealth) / armour, ((q.Rocket ? 0.008f : 0.005f) * MathF.Min(m.Mass, Growth.MassOf(Giant)) + 0.3f) / armour, dx / d, dz / d); End(ref q, m.Id); return;
         }
         if (q.Left <= 0 || q.Y < MathF.Max(0, w.Island.HeightAt(q.X, q.Z)) + 0.2f || cover != null && cover.Solid(q.X, q.Y, q.Z)) End(ref q, -1);
     }
