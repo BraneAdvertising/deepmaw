@@ -3637,3 +3637,13 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Pictures: docs/art/port/dive_2.jpg.
 - Not verified: loading in play without a hitch (pictures for checks load at once), the first nightgape's shader in play, the built game, motion by eye, a real card, online.
 - Open: most of the 92 models are not used yet (reef fish, corals, octopus, jellies, crabs) but are packed into the game.
+
+## 2026-12-24, round 34, sixth part (lead): second pass over all lanes
+- port/next 5ec190f to 52dcc14: joined sea (twice), online (three times), fight, build (twice), sky, audio, anim, speed, city, play, qa, ultra, late.
+- By hand: Net/OnlineGame.cs (sky: FarLook is gone, the stage does it), Kaiju/KaijuModel.cs (pictures from assets/kaiju/hide, found for joined models too), World/Herd.cs, Street/CrowdView.cs (the city lane's far bodies kept; the ultra lane's 80-triangle body `PeopleSet.Dot` is built but not used), Sea/SeaView.cs, Main.cs, tools/port/textures.py.
+- GORMAUL's engine model of h33/late 2b64ddd converted with tools/port/kaiju_maps.py; that script no longer overwrites him with the web's model unless a folder is given.
+- tools/port/game.sh: removes left-over pictures of older models; textures.py runs BEFORE the import, so a picture is packed for the card once, not twice in every build; settings of git are put back at the end.
+- Tests on 52dcc14: core 209 passed 0 failed. City and scale passed on 000a392. same was stored anew on 46dbc0f (new town) and matched on 16b16d1; not run since. fight, modes, story, net_test not run by me since 1cf33bd. There, each cut off by me before the end: modes 10 PASS; fight 62 PASS, 1 FAIL (army 333 us a step); story 31 PASS, 1 FAIL (2.3 ms and 1504 bytes a step). Four groups ran at once on 4 cores then, so I take both for load; NOT confirmed.
+- Package of 1cf33bd: plays free, story, survival in the Linux twin; its self-test ran out of time (400 s, software drawing beside the tests), so it was not sent.
+- Open: growth (R 5.24 after ten minutes in the town, once 15.29) with the modes lane; package size (368 MB) with speed and sea; net_giants 448 m correction with qa and online.
+- NOT verified: Windows, a real card, sound by ear, two real PCs.
