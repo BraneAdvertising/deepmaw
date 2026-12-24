@@ -22,8 +22,6 @@ public sealed partial class WorldSim
     public float ComeBack = 5; public readonly int[] Swallowed = new int[NetConst.MaxActors];
 
     private void Enter(Monster m, bool computer) { if (m.Id >= NetConst.MaxActors) return; Brawl.Enter(m, Human, computer); _f[m.Id] = Brawl[m.Id]; _c[m.Id] = new Count(); }
-    /// <summary>host: a computer rival that fights whoever is nearest</summary>
-    public Monster Rival(Monster m, Skill skill) { World.Add(m); Brawl.Enter(m, skill, true); m.SpeedMul = skill.Speed; _f[m.Id] = Brawl[m.Id]; _c[m.Id] = new Count(); Take(m.Id); return m; }
 
     // ---------------------------------------------------------------- host
     /// <summary>What the last step left of every clock of a fighter: a clock that has grown was set anew, and only then its end is worked out.</summary>
@@ -114,9 +112,10 @@ public sealed partial class WorldSim
     private static bool Mine(EventKind k) => k is EventKind.Bite or EventKind.Sweep or EventKind.Dash or EventKind.Ray or EventKind.Charge;   // my own key: the picture did not wait for the host
     private void Play(double view)
     {
+        PartyFollows(view);
         for (int i = 0; i < _soon.Count; i++)
         {
-            WorldEvent e = _soon[i]; if (e.B > view) continue; _soon.RemoveAt(i--); int who = (e.A & 255) - 1, whom = (e.A >> 8) - 1; EventKind k = (EventKind)(e.Kind - WorldEvent.Moment); bool other = Theirs(k); if (view - e.B > 60 || !other && (uint)who >= (uint)World.Monsters.Count) { LateMoments++; continue; } if (who == Own && Mine(k)) continue;
+            WorldEvent e = _soon[i]; if (e.B > view) continue; _soon.RemoveAt(i--); if (e.Kind == PNews) { Told(e, view); continue; } int who = (e.A & 255) - 1, whom = (e.A >> 8) - 1; EventKind k = (EventKind)(e.Kind - WorldEvent.Moment); bool other = Theirs(k); if (view - e.B > 60 || !other && (uint)who >= (uint)World.Monsters.Count) { LateMoments++; continue; } if (who == Own && Mine(k)) continue;
             if (view - e.B > 2) LateMoments++; Shown++; float x = e.C / NetConst.Unit, z = e.D / NetConst.Unit; if (other) { Act(k, who, whom, x, e.F / 32f, z, e); World.Emit(k, x, e.F / 32f, z, e.E / 256f, who, whom); continue; } Monster at = World.Monsters[(uint)whom < (uint)World.Monsters.Count && k is EventKind.Blow ? whom : who]; World.Emit(k, x, k is EventKind.Blast or EventKind.Quake ? e.F / 32f : k is EventKind.Quake or EventKind.Down or EventKind.Up or EventKind.Dash or EventKind.Sweep ? at.Y : at.ChestY, z, e.E / 256f, who, whom);
         }
     }

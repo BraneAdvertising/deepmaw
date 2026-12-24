@@ -12,10 +12,10 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim : INetSim
 {
-    public const byte Gone = 1, Fallen = 2, New = 3; public const ushort Run = 1, Jump = 2, Bite = 4, Sweep = 8, Breath = 16, Guard = 32, Up = 64, Down = 128, Dash = 256, Stomp = 512, Atomic = 1024;
+    public const byte Gone = 1, Fallen = 2, New = 3; public const ushort Run = 1, Jump = 2, Bite = 4, Sweep = 8, Breath = 16, Guard = 32, Up = 64, Down = 128, Dash = 256, Stomp = 512, Atomic = 1024, /* ready in the lobby, another match at the end */ Yes = 2048;
     public readonly World World; private readonly bool _host; private readonly ActorState[] _a = new ActorState[NetConst.MaxActors]; private readonly int[] _seat = new int[NetConst.MaxActors]; private readonly List<WorldEvent> _new = new(256); private int _taken; private bool[] _was = Array.Empty<bool>(), _lay = Array.Empty<bool>(); private Monster? _guess;
     /// <summary>born: makes the body of a player who comes to that seat (species as asked)</summary>
-    public WorldSim(World world, bool host, Func<int, int, Monster>? born = null) { World = world; _host = host; Array.Fill(_seat, -1); _make = born ?? ((seat, species) => Shore(world, seat, species)); Watch(); _first = _seen; for (int i = 0; i < world.Monsters.Count; i++) Take(i); if (host) { world.Systems.Add(Brawl); world.Systems.Add(new Rules { S = this }); Brawl.Eyes = Eyes; } else Brawl.Open = false; ForcesBegin(); TownBegins(); }
+    public WorldSim(World world, bool host, Func<int, int, Monster>? born = null, PartySetup? party = null) { World = world; Party = party; _host = host; Array.Fill(_seat, -1); _make = born ?? ((seat, species) => Shore(world, seat, species)); Watch(); _first = _seen; for (int i = 0; i < world.Monsters.Count; i++) Take(i); if (party != null) { world.Match = Match = new Core.Modes.Match(world, party.Rules(), Brawl, world.Town, host); } if (host) { if (party == null) { world.Systems.Add(Brawl); world.Systems.Add(new Rules { S = this }); } Brawl.Eyes = Eyes; } else Brawl.Open = false; ForcesBegin(); TownBegins(); }
     private readonly Func<int, int, Monster> _make;
     /// <summary>side by side on the beach</summary>
     public static Monster Shore(World w, int seat, int species, float r = 0.4f) { float th = 1 + seat * MathF.Max(6, 3.2f * r) / w.Island.CoastAt(1), d = w.Island.CoastAt(th) - (6 + 3 * r); return new Monster((Species)Math.Clamp(species, 0, 3), MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))); }
@@ -30,15 +30,15 @@ public sealed partial class WorldSim : INetSim
     // ---- host
     public void Step(int tick, ReadOnlySpan<PlayerInput> inputs)
     {
-        _tick = tick; int before = World.Events.Count; for (int i = 0; i < Math.Min(World.Monsters.Count, NetConst.MaxActors); i++) { int s = _seat[i]; if (s >= 0 && s < inputs.Length) World.Monsters[i].In = Unpack(inputs[s]); }
-        World.Step(); int n = Math.Min(World.Monsters.Count, NetConst.MaxActors); for (int i = 0; i < n; i++) { Take(i); if (_seat[i] >= 0) { Put(World.Monsters[i], _a[i]); PutFight(World.Monsters[i], _a[i]); } } Missing(); TownStep(); Moments(before);
+        _tick = tick; int before = World.Events.Count; for (int i = 0; i < Math.Min(World.Monsters.Count, NetConst.MaxActors); i++) { int s = _seat[i]; if (s >= 0 && s < inputs.Length) { PlayerInput p = inputs[s]; if (Party != null) { Voted(s, (p.Buttons & Yes) != 0); if (Frozen) { p.MoveX = p.MoveZ = 0; p.Buttons = 0; } } World.Monsters[i].In = Unpack(p); } }
+        PartyBefore(); World.Step(); PartyAfter();  int n = Math.Min(World.Monsters.Count, NetConst.MaxActors); for (int i = 0; i < n; i++) { Take(i); if (_seat[i] >= 0) { Put(World.Monsters[i], _a[i]); PutFight(World.Monsters[i], _a[i]); } } Missing(); TownStep(); Moments(before);
     }
     public int ActorCount => Math.Min(World.Monsters.Count, NetConst.MaxActors);
     public ref ActorState Actor(int i) => ref _a[i];
     public int Join(int seat, int species)
     {
-        for (int i = 0; i < _seat.Length; i++) if (_seat[i] == -2 - seat) { _seat[i] = seat; World.Monsters[i].IsPlayer = true; return i; }
-        Monster m = World.Add(_make(seat, species)); m.IsPlayer = true; _seat[m.Id] = seat; Enter(m, false); Take(m.Id); Put(m, _a[m.Id]); return m.Id;
+        for (int i = 0; i < _seat.Length; i++) if (_seat[i] == -2 - seat) { _seat[i] = seat; World.Monsters[i].IsPlayer = true; Sat(seat, i); return i; }
+        Monster m = World.Add(_make(seat, species)); m.IsPlayer = true; _seat[m.Id] = seat; Enter(m, false); Take(m.Id); Put(m, _a[m.Id]); Sat(seat, m.Id); return m.Id;
     }
     /// <summary>the body stays where it is, for its player to come back to or for the computer to take (core/Ai: IsPlayer is false now)</summary>
     public void Leave(int seat) { for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat) { _seat[i] = -2 - seat; World.Monsters[i].IsPlayer = false; World.Monsters[i].In = default; } }
@@ -65,7 +65,7 @@ public sealed partial class WorldSim : INetSim
     // ---- guest
     public void Apply(in WorldEvent e)
     {
-        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms) { _hits.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
+        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
         if (e.Kind == Fallen) { Food t = World.Food; if ((uint)e.A < (uint)t.Count && !t.Felled[e.A]) { t.Fell(e.A, e.B * (Num.Tau / 65536)); World.Emit(EventKind.Fell, t.X[e.A], t.Y[e.A], t.Z[e.A], t.Size[e.A], -1, e.A); } return; }
         if (e.Kind == Gone && _meal.Remove(e.A)) { MealsRight++; return; }   // eaten in this picture already
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
