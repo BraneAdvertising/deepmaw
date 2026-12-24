@@ -74,7 +74,7 @@ public partial class Fx
         for (int i = Many(20 + 0.28f * lies); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 0, N() * r) * 0.8f; p.Y = Ground(p.X, p.Z) + R(0.2f, 1) * s; Smoke(p, new Vector3(N() * 3, R(2, 6 + 0.5f * t.Power), N() * 3), R(0.9f, 1.5f) * s, R(1.8f, 2.7f) * s, R(5, 10), Tan * R(0.75f, 1.1f), 0.9f, -0.15f, 0, i % 3 == 0 ? Pic.Rough : Pic.Billow, 0.2f * U(), 0.7f); }
         for (int i = Many(26); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 1, N() * r); Chunks.Add(p, new Vector3(N() * 11, R(4, 16), N() * 11), R(0.2f, 1.1f), Tan * R(0.5f, 1.05f), R(8, 14), Ground(p.X, p.Z), 0, 0, R(0.35f, 1)); }
         // seen from far off or from above the roofs the street is hidden: there a slow plume has to tell of the fall. From close by it would only be more layers
-        if (GetViewport().GetCamera3D() is { } lens && lens.GlobalPosition.DistanceTo(foot) is var off && off > 90 && high > 35)
+        if (GetViewport().GetCamera3D() is { } lens && lens.GlobalPosition.DistanceTo(foot) is var off && off > 140 && high > 35)
         {
             float w = Math.Clamp(0.11f * high + 0.02f * off, 7, 17), up1 = MathF.Sqrt(high) * 2.5f; int others = 0; foreach (var q in topples) if (q != t && q.Since is >= 0 and < 5) others++;   /* several at once share: together they would hide the monster */
             for (int i = Many(22f / (1 + others)); i > 0; i--) { float k = U(); var p = a.Lerp(b, 0.15f + 0.7f * U()) + new Vector3(N(), 0, N()) * 0.6f * r; p.Y = foot.Y + (0.2f + 0.5f * k) * w; Smoke(p, new Vector3(N() * 2.5f, up1 * (0.55f + 0.8f * k), N() * 2.5f), 0.75f * w, R(1.05f, 1.6f) * w, R(5, 9), Tan * R(0.8f, 1.12f), 0.8f, 0.12f, 0, i % 4 == 0 ? Pic.Rough : Pic.Billow, 0.6f * U(), 0.32f); }
