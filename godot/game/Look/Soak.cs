@@ -7,7 +7,7 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>Hours of play by the test player, one line of numbers for every minute: does memory grow, do pictures get slower? tools/port/soak.sh runs it in the packed game: --fixed-fps 60 lets the engine's own loop run as fast as it can.
-/// Free Play from 1.1 radii until it ends or 12 minutes are over, then the next, each beginning in a later stage; after the last from the beginning. --soak=60 (minutes of play) --sizes=1.1,20,120 --each=720 (seconds a match) --slow=40 (ms, a picture that gets a line of its own) --again: every round over the sizes plays the same matches again, and after each match, with everything collected, a SOAK level line says what is still held</summary>
+/// Free Play from 1.1 radii until it ends or 12 minutes are over, then the next, each beginning in a later stage; after the last from the beginning. --soak=60 (minutes of play) --sizes=1.1,20,120 --each=720 (seconds a match) --slow=40 (ms, a picture that gets a line of its own) --census=40: at that second of each match, which engine objects wait to be let go --again: every round over the sizes plays the same matches again, and after each match, with everything collected, a SOAK level line says what is still held</summary>
 public partial class Soak : Node
 {
     Main main; double left, age, minute; int match, pictures, eights; long last; int gc; readonly float slow = Main.ArgF("slow", 40); readonly List<float> ms = new(4000); float[] sizes; float reached; (float Ms, string At) worst; int g0, g2; long shown;
@@ -34,6 +34,7 @@ public partial class Soak : Node
     {
         long now = Stopwatch.GetTimestamp(); if (main.Loading) { last = 0; return; } float q = last == 0 ? 0 : (float)Stopwatch.GetElapsedTime(last, now).TotalMilliseconds; last = now;
         if (q > 0) { ms.Add(q); { int k = GC.CollectionCount(0); if (k != seen) { seen = k; var i = GC.GetGCMemoryInfo(GCKind.Any); longest = Math.Max(longest, i.PauseDurations[0].TotalMilliseconds); waited = Math.Max(waited, i.FinalizationPendingCount); } } if (q > 8) eights++; int gn = GC.CollectionCount(0); if (q > worst.Ms) worst = (q, $"{age:F0} s{(gn != gc ? ", collection" : "")}"); if (q > slow) GD.Print(FormattableString.Invariant($"SOAK slow: {q:F0} ms at {age:F1} s, collections {gn - gc}, programs {Look.Compiled()}, {Tell()}")); gc = gn; } reached = MathF.Max(reached, main.Player.R); age += dt; left -= dt; minute += dt;
+        if (Main.ArgF("census", -1) is > 0 and var at && age - dt < at && age >= at) { GD.Print($"SOAK census at {age:F0} s: {Lap.Census()}"); last = 0; }
         if (minute >= 60) { minute = 0; Line(); last = 0; }
         if (left <= 0) { GD.Print($"SOAK done, {match} matches, largest R {reached:F0}"); SetProcess(false); GetTree().Quit(); return; }
         if (main.World.Match.Ending != Core.Modes.Ending.None || age > Main.ArgF("each", 720)) { GD.Print($"SOAK match {match} ends after {age:F0} s: {main.World.Match.Ending}, R {main.Player.R:F1}"); Next(); }

@@ -57,7 +57,7 @@ public sealed partial class WorldSim : INetSim
     private int _seen, _tick; private readonly int _first;
     private void Missing()
     {
-        Food f = World.Food; if (_was.Length < f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); for (int i = _seen; i < f.Count; i++) { _was[i] = true; _new.Add(new WorldEvent { Kind = New, A = i, B = f.Kind[i] + 1, C = Q(f.X[i]), D = Q(f.Z[i]), E = (int)MathF.Round(f.Size[i] * 4096) }); } _seen = f.Count;   // torn flesh, prizes: in the order in which they came
+        Food f = World.Food; if (_was.Length < f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); for (int i = _seen; i < f.Count; i++) { _was[i] = true; _new.Add(new WorldEvent { Kind = New, A = i, B = f.Kind[i] + 1, C = Q(f.X[i]), D = Q(f.Z[i]), E = (int)MathF.Round(f.Size[i] * 4096) }); if (Story != null) Sails(i); } _seen = f.Count;   // torn flesh, prizes: in the order in which they came
         if (_lay.Length < f.Felled.Length) Array.Resize(ref _lay, f.Felled.Length);   // trees that went over, before what is gone: a tree can do both in one step
         for (int b = 0; b < f.Count; b += 512) { int n = Math.Min(512, f.Count - b); if (f.Felled.AsSpan(b, n).SequenceEqual(_lay.AsSpan(b, n))) continue; for (int i = b; i < b + n; i++) if (f.Felled[i] && !_lay[i]) { _lay[i] = true; _new.Add(new WorldEvent { Kind = Fallen, A = i, B = Turn16(f.FallYaw[i]) }); } }
         for (int b = 0; b < f.Count; b += 512) { int n = Math.Min(512, f.Count - b); if (f.Alive.AsSpan(b, n).SequenceEqual(_was.AsSpan(b, n))) continue; for (int i = b; i < b + n; i++) if (_was[i] && !f.Alive[i]) { _was[i] = false; _new.Add(new WorldEvent { Kind = Gone, A = i }); } else _was[i] = f.Alive[i]; }
@@ -115,7 +115,7 @@ public sealed partial class WorldSim : INetSim
         }
         CrabsFollow(g.Tick);
         foreach (Monster m in World.Monsters) m.Carried = Brawl[m.Id] is { Holder: >= 0 } held && Brawl[held.Holder] is { Attack: Core.Combat.Attack.Seize };   // it lies in somebody's jaws: no body pushes it away
-        if (Story != null) { StoryShow(g); CopsFollow(now); InmatesFollow(now); TroopsFollow(now); } CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
+        if (Story != null) { StoryShow(g); CopsFollow(now); InmatesFollow(now); TroopsFollow(now); AbyssFollow(); } CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
     }
     // ---- a guest's own meals: gone at once in its picture, a round trip before the host's word; back again if that word does not come
     private readonly Dictionary<int, int> _meal = new(); private readonly int[] _near = new int[256]; private readonly List<int> _given = new(); private readonly HashSet<int> _refused = new();

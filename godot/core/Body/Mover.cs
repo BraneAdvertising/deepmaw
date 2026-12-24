@@ -187,7 +187,7 @@ public sealed partial class Mover
                 fist = Fist(l, fist, l.Left ? act.FistLeft : act.FistRight); var hand = root * Pose.Euler(-0.6f * act.ArmsUp, 0, side * 0.6f * wide); fist = Grab(l, fist, ref hand); ankle = Vector3.Lerp(ankle, fist, free); q = Quaternion.Slerp(q, hand, free);
                 if (free > 0.9f) { var home = Home(l, s, c, r); f.At = home; f.At.Y = Height(world, home.X, home.Z, r); f.Yaw = Yaw; f.Air = 0; f.Lift = 0; f.Since = 0; Slope(ref f, world, r); }   // it is set down again where the body then stands
             }
-            Pose.Reach(l, ankle, q); if (l.Toe >= 0) Pose.Bone(l.Toe); if (l.Fore && act.Drum > 0) Beat(l); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
+            float busy = Species == Species.Gormaul && l.Fore ? l.Left ? act.HandLeft : act.HandRight : 0; if (busy > 0) Pose.Reach(l, ankle, q, new Vector3(l.Left ? 0.75f : -0.75f, -0.65f, 0.1f), busy * handLift); else Pose.Reach(l, ankle, q); if (l.Toe >= 0) Pose.Bone(l.Toe); if (l.Fore && act.Drum > 0) Beat(l); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
         }
     }
     /// <summary>The small arms of those who walk on two legs swing against the legs and hang loose.</summary>
