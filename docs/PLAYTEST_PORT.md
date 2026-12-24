@@ -2,6 +2,28 @@
 
 `bash tools/port/play.sh <dir> Hunt,Duel,start --quality=high` starts the game at its title with an empty save and drives it with real mouse and key events (game/Play/PlayDriver.cs; `--pad`: with a gamepad); a picture every 16 to 60 s, all looked at. Numbers come from many matches without a picture (`dotnet run -c Release --project godot/test/play -- duel 24`). The player: core/Play/HumanPilot.cs sees only what is before its camera, answers a claw late or not at all, taps 4 to 7 times a second. Story and Survival use the test players of those lanes. Not judged: sound, frame rate, loading, stalls (software card), how it feels in the hand, movement (single pictures).
 
+# Round 3b, 2026-12-24, last hour
+
+Chapters 1 to 3 on port/next 9e7f7521 (Medium, scenes skipped), chapter 9 to 3:02 on the same; chapter 1 for two, 1:18 of play, and the numbers on bddffe03. One run each. Ranked:
+
+| # | How bad | Where | What a player meets | Evidence | Lane |
+|---|---|---|---|---|---|
+| 1 | serious | Free Play, Normal | **Still nobody can lose.** 8 matches of 25 minutes, 3 rivals, with rivals that come into the shallows (dc3eacff): seized 0, swallowed 0, down once in all; 12 to 19 rivals eaten a match. **Why:** in the traced match (seed 3) looked at every 40 s from 3:20 to 14:42, the rivals had 0.3 to 1.04 times the hero's radius, about equal only at 10:00 to 10:40, and they need 1.3 times his to swallow him. On Hard: seized 7 times in 8 matches, swallowed in one | numbers | modes |
+| 2 | serious | Chapter 1 for two, 1:18 | The guest's camera stands inside a wooden box: brown boards and dots, no hero | [picture](art/port/play/r3b_story_two.jpg) | core (camera) |
+| 3 | middle | Chapter 1 | "Get away from the big fish" is ticked off for two players who stood on the beach ("it cannot reach you here"): who is not in the water has done it without having seen the fish | for two, 0:53 to 1:18, same picture. Alone the fish did bite: 40 % health at 1:42 | story |
+| 4 | middle | Chapter 1 | The wounds of the big fish are gone at once: 40 % health at 1:42, 100 % at 2:02; 75 % at 1:02, 100 % at 1:22 | log | story |
+| 5 | middle | Chapter 1, surf | Behind the hero stands a white wall with dark holes, like soap | 1:42, [picture](art/port/play/r3b_chapter1.jpg) | sea |
+| 6 | middle | Chapter 1, last shot | The hero is pale and see-through under water, as if a ghost | [picture](art/port/play/r3b_chapter1.jpg) | sea, story |
+| 7 | middle | Chapter 9 | The goal is growth alone and it comes by itself: 69 to 245 m in three minutes, health never under 76 % in a picture; "Swallow a rival" is a bonus | [picture](art/port/play/r3b_chapter9.jpg) | story |
+| 8 | small | Chapter 9 | Brown dust hides the hero wholly | 2:02, same picture | effects |
+| 9 | small | Chapter 1 for two | Both are the same green DEEPMAW, side by side one asks which is oneself; the name over the friend is pale on sand | 0:28, [picture](art/port/play/r3b_story_two.jpg) | online |
+| 10 | small | Chapter 1 for two | "A gull circles overhead" is said while the guest's picture shows only his own back and the beach | 0:42, same picture | story, online |
+
+**Better:** chapter 1 lasts 3:22 (1:43 before), chapter 2 2:17 (1:13), chapter 3 2:27 (1:54) and all its goals were reached.
+**Chapter 1 for two works** and counts for both. That my player stood still in round 3 was its own fault: it waited for the lobby's page, which stays marked as visible behind the story's screen. A person would have played on.
+**Points of round 3 looked at again on bddffe03:** the newsreel's close-up (no. 8) is gone, the face is clear. The gull (no. 4): not seen again, my run ended before it.
+**Not done, time was up:** the friend's evening in one go (only Story and, earlier, Survival and Duel, each in a program of its own); chapters 5 to 8 and 10 to 13; several matches in one program; the gamepad tour.
+
 # Round 3, 2026-12-24 (evening)
 
 State: port/next 65a6c4f9 (the climb in one world, chapters 1 to 10). Free Play as the menu offers it (2 rivals, Normal) from the hatchling to 2.9 km in 14 minutes, Medium; the same mode started at R 2,000, 60,000 and 2,000,000, one minute each; chapters 1 to 4, High, scenes skipped, chapter 1 once more with its scenes. One run each, a picture every 20 to 60 s, all looked at. Wins and growth from matches without a picture.
