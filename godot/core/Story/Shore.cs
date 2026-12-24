@@ -141,7 +141,7 @@ public sealed class ShoreLife : ISystem
     }
     /// <summary>Does it move at all; is it raised for a blow; the host's word about one of them.</summary>
     internal bool Moves(int i) => habit[i] != Habit.Still; internal bool Raised(int i) => wind[i] >= 0;
-    internal void Placed(int i, float x, float z, float yaw, float dir, bool raised) { int f = all[i]; var F = w.Food; aim[i] = dir; if (raised && wind[i] < 0) wind[i] = 0.4f; else if (!raised) wind[i] = -1; F.Move(f, x, habit[i] is Habit.Swim or Habit.Bob or Habit.Drift ? F.Y[f] : w.Island.HeightAt(x, z), z, yaw); }
+    internal void Placed(int i, float x, float z, float yaw, float dir, bool raised) { int f = all[i]; var F = w.Food; aim[i] = dir; if (raised && wind[i] < 0) wind[i] = 0.4f; else if (!raised) wind[i] = -1; F.Move(f, x, habit[i] is Habit.Swim or Habit.Bob or Habit.Drift or Habit.Sail ? F.Y[f] : w.Island.HeightAt(x, z), z, yaw); }
     internal float Aim(int i) => aim[i];
     static Pest? Weapon(ShoreKind k) => k.Habit switch { Habit.Scuttle => Pinch, Habit.Walk => Kick, Habit.Roam => BiteIt, Habit.Bob => Zap, Habit.Swim => k.Speed >= 3.5f ? BiteIt : null, _ => null };
     static float Lot(int i, int salt) => ((uint)(i * 73856093 ^ salt * 19349663) * 2654435761u >> 8) / 16777216f;
