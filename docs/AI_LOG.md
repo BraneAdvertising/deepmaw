@@ -3223,3 +3223,15 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
+
+## 2026-12-24 · sound lane (h33/audio) · army, sea, storm, giants, loudness of every mode
+- Goal (lead session): sound for what is new in port/next (merged at 564077bc): houses of rooms, storms, diving, atomic breath, army, sea animals, thunder; sirens on real police cars; giants longer and deeper; music that follows the match; every mode measured, no sudden jumps.
+- **Events and world:** `Seize` and the army and sea events (Siren, Shot, Impact, Wreck, Fin, Lunge, Maul, Beaten); patrol cars carry the sirens (the two sirens without a car are gone), nearest two helicopters and two vehicles, jets, air raid siren for 24 s when the army is called; whale's breath; rain and thunder from Look, wind and surf from Sea.Gale; cruisers and pistols of story chapter 3. `Houses` is the match's Breaking by itself.
+- **Water:** dull under water, the hero's own voice loud, a new sound when it breaks the surface on a leap, swimming.
+- **Giants:** see docs/SOUND.md. Measured alone (docs/art/port/sound_9_giants.ogg), R 8 / 40 / 120 / 500: centre of the roar 424 / 311 / 219 / 199 Hz, time until it is 20 dB down 2.3 / 4.1 / 4.3 / 4.3 s (the window ended at 4.3); steps 132 / 78 / 81 / 47 Hz.
+- **Music:** hunted now also by army, police and beasts of the sea; a fight above R 40 or against a much longer beast brings the third layer in. Own tracks only.
+- **Loudness** (`tools/port/sound/loud.sh`, one run each, computer player, no screen; whole / loudest 3 s in LUFS / largest step up in LU): Duel -19.9 / -17.4 / 1.7, Feast -24.4 / -22.8 / 1.8, Free Play R 2 -24.3 / -23.0 / 0.9, R 12 -16.7 / -14.5 / 3.3, R 25 -17.2 / -15.2 / 3.4, R 60 -18.1 / -14.8 / 2.7, storm -21.6 / -18.7 / 3.7, Story 2 -23.1 / -18.8 / 2.5, Story 3 -22.0 / -18.7 / 4.8, Online host -23.9 / -22.7 / 1.2. Before: R 25 -14.7 / -11.4, Story 3 a step of 10.3 (a line from the radio: the recordings differed by up to 14 dB, now evened out by lines.py). A compressor on the bus World.
+- Survival was the quietest at -29.6; its music is 4 dB louder since.
+- Files of others: Main.cs, SurvivalGame.cs, OnlineGame.cs, StoryGame.cs (one line each), VoiceBox.cs (loudness of a line).
+- Tests: godot/test/sound 10 PASS, build 0 errors. No file under godot/core changed, so the other test programs were not run.
+- Not verified: by ear, a real sound card; a dive, a leap and a pistol shot in a real match (dive and leap only in the demo with the real rules, pistols never fired in the recording); an attack of a beast of the sea; an online guest; an exported game.
