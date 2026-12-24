@@ -24,5 +24,5 @@ public partial class LookStandIn : Node3D
         AddChild(new WorldEnvironment { Environment = env });
     }
     /// <summary>The shadows' reach follows the size of the hero: sharp blades of grass for a hatchling, whole streets for a giant.</summary>
-    public void Fit(float arm) => sun.DirectionalShadowMaxDistance = Mathf.Clamp(arm * 22, 60, Quality.Now.ShadowFar);
+    public void Fit(float arm, float far = 1) => sun.DirectionalShadowMaxDistance = Mathf.Clamp(arm * 22, 60, Quality.Now.ShadowFar * far);
 }

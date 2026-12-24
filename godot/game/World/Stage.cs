@@ -9,18 +9,21 @@ namespace Deepmaw;
 public partial class Stage : Node3D
 {
     readonly World w; readonly float hour; LookStandIn look; TownView town; PlantsView plants; FoodView food; CrowdView crowd; Vector3 stand;
+    /// <summary>What goes with the first island when a kaiju swallows it whole.</summary>
+    public readonly List<Node3D> OfHome = new(); bool gone; public void NoTown() => gone = true;
     public Stage() { }
     public Stage(World world, float hourOfDay) { w = world; hour = hourOfDay; }
     public override void _Ready()
     {
-        AddChild(look = new LookStandIn(hour)); AddChild(new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
+        AddChild(look = new LookStandIn(hour)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
+        foreach (var n in new Node3D[] { ground, town, crowd, food, plants }) if (n != null) OfHome.Add(n);
         Quality.Changed += Reach; Reach();
     }
     public override void _ExitTree() => Quality.Changed -= Reach;
-/// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
+    /// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
     void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); if (crowd != null) crowd.Reach = 420 * l.Things; }
     public void Apply(List<SimEvent> events) { town?.Apply(events); food.Apply(events); plants.Apply(events); }
-    public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { crowd?.Draw(blend, cam.GlobalPosition); town?.Draw(w.Time + (blend - 1) * World.Dt); look.Fit(cam.Arm); plants.Draw(cam, hero, dt); }
+    public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { look.Fit(cam.Arm, FarLook.K(hero.R)); if (gone) return; crowd?.Draw(blend, cam.GlobalPosition); town?.Draw(w.Time + (blend - 1) * World.Dt); plants.Draw(cam, hero, dt); }
     /// <summary>Waits for the trial of the first start, then draws the world once at every level from a few places, so that no drawing program is made in play. The caller covers the screen.</summary>
     public async Task Warm(ChaseCamera cam, Monster hero)
     {
