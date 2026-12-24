@@ -5417,3 +5417,12 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): the shallows and the fight lane's new Duelist.cs together
 - Merged with port/next of 23:01, which has the fight lane's waiting for the guard; core/Ai and core/Combat differ from h33/fight cdcd7e20 only by the line in Shore. Nothing else changed.
 - Tests on it: test/fight all passed; godot/test 396 passed, 0 failed; net_test all passed, 691 PASS.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): knuckles, gallop, slopes, second habits
+- Goal (lead session): GORMAUL on his knuckles and galloping; weight; feet on slopes, stairs and ruins; faces; two idle poses for each.
+- Knuckles (Mover.cs, Mover.Eat.cs): his fists stay closed on the ground; measured in the four models, a closed fist is 0.034 to 0.056 of a radius shorter than the open hand, so the wrist comes down by 0.046. This replaces "half curled on the ground" in the entry about his hands.
+- Gallop (Mover.cs, Offset): in a run both hind feet land one shortly after the other, then both fists, and the trunk rocks with them. Same clock of steps as before, so not one step more, and sound and dust still fit. A guest online sees it if the speed tells (more than 1.2 times the walk). That was not tried.
+- Feet on rough ground: StepChecks.cs has uphill and downhill (19 degrees), across a slope, stairs of 0.12 of a body and the heaps of a ruin, all four at R 1, 12 and 300. A standing foot slides at most 8.8 % of a step, most cases under 5 %; above that GORMAUL uphill, on stairs and across, SKRITCH downhill, DEEPMAW at R 12 uphill. The check allows 10 %. At R 1 a standing foot can hang up to 0.21 of a radius over a slope; on stairs a foot over an edge is up to one step deep in it for 5 to 17 % of the time. Neither is mended.
+- Idle: FERROX sweeps the land with its sights, cannons up; GORMAUL lifts a fist to his nose and sniffs; SKRITCH stands up and smells the wind. With the habits that were there each species has two. Mover.Habit chooses one for pictures (demo/kaiju.tscn --act=idle --habit=1; --act=run is new too).
+- Weight and faces: breathing, swinging belly and chest, the head that leads a turn, trailing tails, blinking, eyes on the prey, snarl and pain were already in the code (Mover.cs, Mover.Flesh.cs, Mover.Face.cs). Read, not filmed again, nothing added.
+- Picture: docs/art/port/kaiju_gallop.jpg.

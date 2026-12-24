@@ -83,7 +83,7 @@ public sealed partial class Mover
         k *= Num.Smooth(0, 0.12f, t) * (1 - Swim) /* a swimmer needs its arms and eats with its jaws */; if (k < 0.01f) return; if (e.Both || e.Side > 0) { act.HandLeft = k; act.FreeLeft = MathF.Max(act.FreeLeft, k); } if (e.Both || e.Side < 0) { act.HandRight = k; act.FreeRight = MathF.Max(act.FreeRight, k); } handLift = lift; handTurn = curl; handTo = ToModel(e.From);
         if (Species == Species.Gormaul) { float open = Num.Smooth(0, 0.14f, t) * (1 - Num.Smooth(0.18f, 0.28f, t)) * k; Fingers(true, act.HandLeft > 0 ? open : 0); Fingers(false, act.HandRight > 0 ? open : 0); float hold = 0.62f * Num.Smooth(0.18f, 0.3f, t) * k; /* round what it eats, not through it */ if (act.HandLeft > 0) holdL = hold; if (act.HandRight > 0) holdR = hold; }
     }
-    readonly int[] fingers = new int[6]; float fingerL, fingerR, holdL, holdR, fists, shutL, shutR;
+    readonly int[] fingers = new int[6]; float fingerL, fingerR, holdL, holdR, fists, shutL, shutR, knuckL, knuckR;
     void Fingers(bool left, float open) { if (left) fingerL = open; else fingerR = open; }
 
     Vector3 MouthModel => Pose.P[Rig.Head] + Vector3.Transform(Rig.Mouth, Pose.Q[Rig.Head]);
@@ -103,7 +103,7 @@ public sealed partial class Mover
     {
         if (tongue == -2) { tongue = Rig.Find("tongue_1"); int end = Rig.Find("tongue_4"); tongueRest = tongue < 0 || end < 0 ? 0 : 1.33f * (Rig.At[end] - Rig.At[tongue]).Length(); int j = 0; foreach (var s in new[] { "L", "R" }) foreach (var p in new[] { "x_finger_1_", "x_finger_2_", "x_thumb_" }) fingers[j++] = Rig.Find(p + s); }
         if (fingers[0] >= 0) { 
-            /* a fist for the blow, the breast and the throw: fingers rolled in, the thumb beside them (the model's own angles, tools/ape/rig.py) */ float beat = 0.8f * Num.Clamp01(act.Drum), ease = 1 - MathF.Exp(-16 * MathF.Max(0.35f, soft) * dt); shutL += (MathF.Max(MathF.Max(fists, beat), MathF.Max(Num.Clamp01(act.FistLeft), holdL)) - shutL) * ease; shutR += (MathF.Max(MathF.Max(fists, beat), MathF.Max(Num.Clamp01(act.FistRight), holdR)) - shutR) * ease;
+            /* a fist for the blow, the breast and the throw: fingers rolled in, the thumb beside them (the model's own angles, tools/ape/rig.py) */ float beat = 0.8f * Num.Clamp01(act.Drum), ease = 1 - MathF.Exp(-16 * MathF.Max(0.35f, soft) * dt); shutL += (MathF.Max(MathF.Max(fists, beat), MathF.Max(MathF.Max(Num.Clamp01(act.FistLeft), knuckL), holdL)) - shutL) * ease; shutR += (MathF.Max(MathF.Max(fists, beat), MathF.Max(MathF.Max(Num.Clamp01(act.FistRight), knuckR), holdR)) - shutR) * ease;
             for (int i = 0; i < 6; i++) { float o = i < 3 ? fingerL : fingerR, z = (i < 3 ? shutL : shutR) * (1 - o), side = i < 3 ? 1 : -1; if (fingers[i] >= 0) Pose.Turn[fingers[i]] = i % 3 == 2 ? Pose.Euler(Rad * 20 * z, 0, side * Rad * (30 * z - 24 * o)) : Pose.Euler(Rad * (62 * z - (i % 3 == 0 ? 58 : 66) * o), 0, 0); } fingerL = fingerR = holdL = holdR = fists = 0;
         }
         Vector3 tip = MouthModel; Lick = 1;
