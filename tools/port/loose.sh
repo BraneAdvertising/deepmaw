@@ -9,4 +9,6 @@ no "\.AppendFrom\(" "^$" "use tool.Append(...) of World/MeshTools.cs"
 no "RayQueryParameters[23]D\.Create\(|\.AddUserSignal\(|\.PropagateCall\(|OS\.Execute\(|AddCustomMonitor\(|PhysicalBonesStartSimulation\(|(Render|Compute)PipelineCreate\(|\.TextureCreate\(|DrawListBeginSplit\(|CameraSetXRProjections\(|ShapedTextAddString\(|ShapedSetSpanUpdateFont\(|AudioStreamWav\.LoadFrom|DpiTexture\.CreateFromString|ProfilerEnable\(|WebRtc|[Ee]xpression\w*\.Execute\(" "^$" "pass every container yourself and hold it (GC.KeepAlive), then name the file here"
 # import settings glued together by a merge: two heads in one file (24 December, eight jellies)
 two=$(grep -rc "^\[remap\]" .. --include=*.import | grep -v ":[01]$"); [ -n "$two" ] && { echo "$two" | head -5; echo "FAIL two sets of import settings in one file"; bad=1; }
+# a merge can put both versions of a script into one file: it then does everything twice, first without what was repaired (24 December, twelve scripts)
+for f in $(find ../../tools -name "*.sh"); do [ "$(grep -c '^#!/' $f)" -le 1 ] || { echo "FAIL two scripts in one file: ${f#../../}"; bad=1; }; done
 [ $bad = 0 ] && echo "LOOSE PASS"; exit $bad
