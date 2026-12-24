@@ -3743,3 +3743,12 @@ Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 15: smaller normal maps, the sperm whale
 - port/next 97ed7084 or newer joined. Normal maps of the sea animals 512, giants 1024 (tools/port/sea_life/pack.py): imported 96 -> 75 MB. godot/test 221 PASS.
 - The sperm whale is our own work: sculpted by tools/port/sea_life/sculpt.py, which h33/deep had written but not built (bpy 5.3.1 from PyPI, 80 s). 12998 / 3571 / 712 triangles. It is the Old Bull of the hunters and one of five whales. No free model was looked for, as this one was ready. Picture docs/art/port/sperm_whale.jpg (posed).
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 16: the first minute at the beach, seen as a player sees it
+Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them were made before the crabs changed). Four faults found and repaired:
+- A straight wall of clear water stood at the edge of the wash. Near the waterline the height of a wave was faded out before the rule asked whether it had broken, so a broken one was taken for a clear swell again. Now the fading comes after (dying / Dying), and the crest line is ragged in the last 16 m (frill / Frill). shore.gdshaderinc and Surf.cs together; --probe PASS. The same moment looked at before and after.
+- Drops of spray close to the lens were white balls: finer ones there (spray.gdshader).
+- The crabs of the beach were made of rods: now the real model (game/Street/BeachCrab.cs, crab.gdshader; CrowdView.cs is the street lane's).
+- They also never moved: new core/World/Scurry.cs. They run from feet, tire after two seconds, are caught, and go home later. My first version followed from clock and place alone; with it nobody could ever catch one, and the test player starved at R 0.4. So they have a memory; a guest's PC runs its own copy for the picture.
+- Tests: godot/test no FAIL (new: a crab runs 1.65 m and is caught after 1.3 s, goes home, no garbage; ten minutes in the town R 12.8). scale no FAIL. story, fight, modes and net_test were running at this commit.
+- Not verified: the crabs' legs in motion by eye, crabs online with a second player, a real card.

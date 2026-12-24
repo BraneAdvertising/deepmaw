@@ -19,7 +19,7 @@ public partial class CrowdView : Node3D
         for (int k = 0; k < 3; k++) farPeople[k] = new Herd(this, "PeopleFar" + k, all, Math.Max(1, c.People), 1.8f, new[] { PeopleSet.It.All[PeopleSet.Stand[k]].Levels[2] }, new[] { 3.5f }, new[] { k == 0 ? 2400 : 900 }, k == 0 ? 400 : 150);
         var paint = Surfaces.Mat("street/car"); for (int k = 0; k < cars.Length; k++) cars[k] = new Herd(this, "Cars" + CarShapes.Names[k], all, Math.Max(1, c.Cars), k is 2 or 9 ? 3 : 1.7f, new Mesh[] { CarShapes.Make(k, paint, 0), CarShapes.Make(k, paint, 1) }, new[] { 190f, 42 }, new[] { 16, 60 }, 1) { ShadowFrom = 1e9f };
         for (int k = 0; k < 3; k++) farCars[k] = new Herd(this, "CarsFar" + k, all, Math.Max(1, c.Cars), k == 2 ? 3 : 1.7f, new Mesh[] { CarShapes.Make(k, paint, 2) }, new[] { 2.5f }, new[] { 600 }, 260);
-        var l = new System.Collections.Generic.List<int>(); for (int i = 0; i < food.Count; i++) if (food.Kind[i] == (byte)FoodKind.Animal) l.Add(i); small = l.ToArray(); var shell = Surfaces.Mat("street/crab"); crabs = new Herd(this, "Crabs", all, Math.Max(1, small.Length), 1, Three(d => StreetShapes.Crab(shell, d)), new[] { 60f, 20, 3 }, new[] { 200, 500, 1400 }, 400);
+        var l = new System.Collections.Generic.List<int>(); for (int i = 0; i < food.Count; i++) if (food.Kind[i] == (byte)FoodKind.Animal) l.Add(i); small = l.ToArray(); crabs = new Herd(this, "Crabs", all, Math.Max(1, small.Length), 1, Three(BeachCrab.Of), new[] { 60f, 20, 3 }, new[] { 200, 500, 1400 }, 400);
     }
     public void Draw(float blend, Camera3D cam, float shadow)
     {
@@ -36,7 +36,7 @@ public partial class CrowdView : Node3D
             if (!food.Alive[c.CarFood[i]]) continue; var h = cars[c.CarKind[i]]; a = h.One; float v = c.Cv[i] * back; Surfaces.Put(a, 0, c.Cyaw[i], 1, c.Cx[i] - MathF.Sin(c.Cyaw[i]) * v, c.Cy[i] + 0.02f, c.Cz[i] - MathF.Cos(c.Cyaw[i]) * v); a[12] = i * 0.7548776f % 1; a[13] = 0; a[14] = c.Cv[i] < 0.3f ? 1 : 0; int kind = c.CarKind[i]; a[15] = CarShapes.Coat[kind] + (kind >= 7 && c.Alarm > 0 ? 0.5f : 0); bool near = h.Put(i, 1); var (shape, len) = CarShapes.Far[kind]; var f = farCars[shape]; Array.Copy(a, f.One, 16); f.One[2] *= len; f.One[10] *= len; f.Put(i, 1, near);
         }
         foreach (var h in cars) h.End(); foreach (var h in farCars) h.End();
-        crabs.Begin(cam, Fine, shadow); a = crabs.One; for (int i = 0; i < small.Length; i++) { int e = small[i]; if (!food.Alive[e]) continue; Surfaces.Put(a, 0, food.Yaw[e], food.Size[e], food.X[e], food.Y[e], food.Z[e]); a[12] = e * 0.6180339f % 1; a[13] = MathF.Max(0, MathF.Sin(w.Time * 0.7f + e)); crabs.Put(i, food.Size[e]); }
+        w.Crabs?.Alone((float)GetProcessDeltaTime()); crabs.Begin(cam, Fine, shadow); a = crabs.One; for (int i = 0; i < small.Length; i++) { int e = small[i]; if (!food.Alive[e]) continue; float x = food.X[e], z = food.Z[e], turn = food.Yaw[e], go = 0; if (w.Crabs is { } run && i < run.Count) (x, z, turn, go) = run.At(i); Surfaces.Put(a, 0, turn, food.Size[e], x, w.Island.HeightAt(x, z), z); a[12] = e * 0.6180339f % 1; a[13] = MathF.Max(go, 0.5f * MathF.Max(0, MathF.Sin(w.Time * 0.7f + e))); crabs.Put(i, food.Size[e]); }
         crabs.End();
     }
     public override string ToString() => $"people {string.Join(", ", (object[])people)}; far {string.Join(", ", (object[])farPeople)}; cars {string.Join(", ", (object[])cars)}; far {string.Join(", ", (object[])farCars)}; crabs {crabs}";

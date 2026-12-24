@@ -45,6 +45,8 @@ public sealed class World
     public Reef Reef;
     /// <summary>The animals of the sea round the first island; null: none (core/Sea).</summary>
     public SeaLife Life;
+    /// <summary>The small animals of the beach that run from feet (core/World/Scurry.cs).</summary>
+    public Scurry Crabs;
     /// <summary>Wrecks and bones on its bed.</summary>
     public Wrecks Wrecks;
 
