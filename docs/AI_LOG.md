@@ -3980,3 +3980,12 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 **Picture:** docs/art/port/look_9.jpg: storm R 3 before / after; dusk R 3 before / after; night R 20 before / after; noon R 3 and storm R 20 now; dusk R 90 and night R 300 now. (NOT all 24 combinations: 17 taken in all, the rest not.)
 **Tests on 46b8ef1a:** programs.sh Free Play, R 700 to 882 in the town, 12 s: RESULT PASS (0 of 36 pictures waited). Story chapter 3 warmed up and ran without errors, Survival at 21:00 too (its picture not looked at). After that only shaders and Look.cs changed; no shader errors in the last two pictures, one of them with torn houses.
 **Not verified:** a real card; motion; programs.sh, Story, Survival on the last state; a torn house close by at night; Online; the zigzag.
+## 2026-12-24 Port, kaiju lane (branch h33/anim): every move looked at in the running game, part 1
+- Goal (lead session): every move once from the player's camera at R 0.4, 3, 20 and 90, eight pictures each, with the new GORMAUL; mend what is stiff, slides or goes into the ground; stairs of houses and slopes too.
+- Tool: tools/dev/reel.sh (game/Scale/Reel.cs), one film after the other: one game takes 5 to 8 GB on the software card, three at once were killed for lack of memory.
+- Looked at, each as walk, run, turn, about turn, jump, eat: GORMAUL 0.4, 3, 20, 90 m; SKRITCH 0.4, 3; DEEPMAW 3, 90; FERROX 3, 20 (at 90 without eating); GORMAUL on a low roof, DEEPMAW on the beach slope.
+- Found and mended: on a low roof or on rubble the model stood in the house at street level, because the picture knew only the island (core/Body/WorldGround.cs, godot/test/RoofChecks.cs, 4 checks); the legs in a jump kept one pose.
+- Found, not this lane's: at R 0.4 a passing car fills the lens for up to a second; dropping off a pitched roof the eye was inside the tiles in one picture; at R 90 the shadows of the whole city were missing in 2 of 8 pictures of one film (being looked into).
+- Stairs in front of houses are only in the picture, the rules and this lane's ground do not know them: small monsters walk through them.
+- Net test (tools/port/net_test) on this branch at b221e060's parent: 11 FAIL; on an untouched port/next 302b40a5's second parent: 12 FAIL, the same kinds (knock-downs begin and end, hunters' moods). So none from the leap out of the sea.
+- Pictures: docs/art/port/kaiju_reel20.jpg (GORMAUL 20 m), docs/art/port/kaiju_roof.jpg.
