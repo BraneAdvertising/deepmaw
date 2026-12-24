@@ -3637,3 +3637,11 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Web version: whoever takes the ape into the web beta should merge ba8b7a8, not the head of this branch, because port/next brings web changes marked NOT TESTED YET.
 - Open: the port's roar has no chest beating (angles in js/kaijuAnim.js, DRUM) and does not use the finger bones; the slide above.
 - Not verified: a real graphics card, frame time in the engine, the Windows build, motion by eye.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 13: real corals and dwellers on the reef; the sea models shrunk
+- New game/SeaLife/ReefCast.cs, still.gdshader: thirteen real models (corals, sponges, sea fan, anemone, clam, starfish, crab, lobster) on the reef heads within 42 m of the lens, three stages of detail; octopus, moray, lionfish, puffer and stingray alone at some heads; five pods of dolphins off the coast. All follows from the number of the head and the clock. Only a picture: they cannot be eaten and give way to monsters. A coral goes with its head.
+- Cost in one picture on the reef: 72544 triangles for these corals, 26756 for the eleven big animals, 520036 in all, 69 draw calls.
+- New tools/port/sea_life/pack.py: 46 of 92 models stay, the others are out of godot/assets (they can be made again with build.py, and are in the history); licence lines of those removed are cut. Pictures lie beside the models as .webp, at most 2048 for giants, 1024 for big animals and corals, 512 for small ones, with import settings in git that pack them quickly. No second pass, textures.py is as on port/next. The folder went from 187 MB (with what Godot had taken out) to 36 MB with 49 models, before three more were removed.
+- Tests: godot/test and godot/test/scale run on this state, no FAIL. story, fight, modes not run again. Game started twice, no errors.
+- Pictures: docs/art/port/reef_3.jpg.
+- Not verified: import time of a fresh copy (here mixed with other pictures), dolphins leaping, motion by eye, the exported game (next), a real card.
