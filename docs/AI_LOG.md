@@ -2747,3 +2747,19 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
   - `ffmpeg -v error -xerror -i Pier-Nine.mp3 -c:a pcm_s16le review/decoded.wav` exited 0. Sample counts via scipy.io.wavfile matched for master and decode, each exactly 1,440,000 stereo frames at 48 kHz (30.0 s), zero full-scale samples. `cmp` on the exported MP3 and the 708,463-byte repo copy and `git diff --cached --check -- art/Pier-Nine.mp3` both exited 0.
 - **Not verified** In-game playback, balance against the live sound mix and physical speaker playback. No runtime or JS changes, so the browser suite was not run.
 - **Open problems / next steps** None for the listening demo. No existing sound was replaced.
+
+## 2026-12-24 — Individual kaiju calls and gameplay effects
+- **Who** Caleb Telander with Codex
+- **Branch / commits** `friend`, `7bc8939a` (effect files and index, pushed to origin/friend). This log follows the asset commit.
+- **Goal** “instead of a scene lets do individual effects that could be used in game”
+- **Changed**
+  - `art/sfx/WAV/<name>.wav` and `art/sfx/MP3/<name>.mp3` for each of eight names. `dm_roar_01`, `bot_roar_01`, `ape_roar_01`, `rat_roar_01` and `abyssal_roar_01` are distinct calls for Deepmaw, Ferrox, Gormaul, Skritch and the beta's Abyssal. `gulp_01` is one swallow, `step_heavy_01` is one foot plant and `ray_start_01` is the onset of a heat ray.
+  - Sound supplied eight new effects. Deepmaw also uses gill sounds from the Pier Nine session, Ferrox its steel latch, horn and vent, and Abyssal an isolated bellow. Trimmed, layered, filtered, adjusted pitch and gain and faded individual effects for positional playback. No music, vocals or environmental bed in the files.
+  - `art/sfx/README.md` indexes all 16 files with durations and playback notes. `docs/AI_LOG.md` adds this entry. Kept the source files, offline review scripts and user ZIP outside the repo. No changes to js/ or snd/. Left the previous deletion of `art/Abyssal-360.mp4` unstaged.
+- **Tests**
+  - Verified all eight new source pairs against their byte counts. Listened to each source and both final formats. Extended the fade of Skritch's lower layer after finding a cut at the end. `python3 -I check_wav.py` on the eight WAVs gave 8/8 near_silent false, durations 0.5192–2.9103 s and sample peaks −5.18 to −3.21 dBFS. First samples above −45 dBFS fell within 1–22 ms (rounded).
+  - `ffmpeg -v error -xerror` decoded each MP3 to float PCM. First comparison found 44 samples of extra MP3 padding on Deepmaw. Trimmed the quiet end of the master to 2.550 s and re-encoded. Final `python3.12 review/verify.py` gave 8 PASS, 647524 frames per format at 48 kHz mono, 164416 total MP3 bytes, WAV / decode correlations 0.9953–1.0000 and maximum 4× oversampled peak −3.19 dB across both formats.
+  - `node --check review/lab.cjs` exited 0. First sandboxed lab launch failed with listen EPERM. Using loopback and approved permissions, `node review/lab.cjs` with tools/dev/sndlab.js in headless Chromium gave 8 decodes PASS, 24 offline renders PASS, browser warnings and errors []. Routed just the eight candidate MP3 names to local files during the test. SNDMIX.sndLoad decoded each with zero frame difference from its WAV. Played each via takeTo or sample at R 0.3, 8 and 40. Used Deepmaw's fallback rate for Abyssal. Peaks 0.215–0.747. Listened to the calls at the two size extremes.
+  - ZIP and index check gave 16/16 audio copies and links, 8/8 durations, 17/17 archive entries matched, 1274678 bytes. `git diff --cached --check -- art/sfx` exited 0.
+- **Not verified** Event wiring and balance in a live match, physical speaker playback and phones. These are standalone candidates. No JS changed, so the full browser suite was not run.
+- **Open problems / next steps** Sound blocked an additional shell-crunch bite, which is omitted. No existing game sounds were replaced.
