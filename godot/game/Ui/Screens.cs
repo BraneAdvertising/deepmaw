@@ -177,6 +177,7 @@ public partial class Faces : HBoxContainer
             var b = this.Add(new Button { ToggleMode = true, ButtonGroup = g, ButtonPressed = s == now, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 98), Name = "m_" + (s == "" ? "random" : s), TooltipText = "" }); b.Pressed += () => pick(s);
             var paint = b.Add(new Block { MouseFilter = MouseFilterEnum.Ignore }); paint.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); paint.Paint = p => { var c = new Vector2(p.Size.X / 2, 39); p.Disc(c, 33, new Color("0b2630")); if (s == "") p.Say("?", c.X, c.Y + 13, 36, 900, UiStyle.Lure, 0); else p.Face(UiStyle.Portrait(s), c, 33, Colors.White); p.Say(s == "" ? "Random" : char.ToUpper(s[0]) + s[1..], c.X, 90, 13, 800, b.ButtonPressed ? UiStyle.Ink : UiStyle.Bone, 0); }; b.Toggled += _ => paint.QueueRedraw();
         }
+        Choice.Land(this);
     }
 }
 
@@ -228,10 +229,10 @@ public partial class Subtitles : RichLine
     public override void _Ready() { AnchorLeft = AnchorRight = 0.5f; AnchorTop = AnchorBottom = 1; OffsetTop = OffsetBottom = -205; Visible = false; }
     public void Say(string who, string words, double secs) { int s = (int)(20 * UiSettings.Subtitles); Set((who.Length > 0 ? $"^{Clean(who).ToUpper()}^  " : "") + Clean(words), s, 34 * s); left = secs; Visible = words.Length > 0; }
     /// <summary>Told by UiRoot: down to here, in pixels from the top, the left edge belongs to the list of goals. A line at that height stands beside it, not on it.</summary>
-    public float Below;
+    public float Below, Beside = 290;
     public override void _Process(double dt)
     {
-        if (Visible && (left -= dt) <= 0) Visible = false; if (!Visible) return; var wide = GetParentAreaSize().X; bool beside = Below > 0 && Position.Y < Below + 6; float push = beside ? Mathf.Clamp(330 - (wide - Size.X) / 2, 0, Mathf.Max(0, (wide - Size.X) / 2 - 12)) : 0;
+        if (Visible && (left -= dt) <= 0) Visible = false; if (!Visible) return; var wide = GetParentAreaSize().X; bool beside = Below > 0 && Position.Y < Below + 6; float push = beside ? Mathf.Clamp(Beside + 40 - (wide - Size.X) / 2, 0, Mathf.Max(0, (wide - Size.X) / 2 - 12)) : 0;
         float half = Size.X / 2; if (Mathf.Abs(OffsetLeft - (push - half)) > 0.5f) { OffsetLeft = push - half; OffsetRight = push + half; }
     }
 }

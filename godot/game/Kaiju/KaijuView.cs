@@ -20,7 +20,7 @@ public partial class KaijuView : Node3D
     public Mover Mover => shown < 0 ? null : movers[shown];
     /// <summary>All monsters on show; and each bite that goes through something small: who, where, how large it was, what it was. For crumbs, sparks and sounds.</summary>
     public static IReadOnlyList<KaijuView> Live => live; public static event System.Action<Monster, Vector3, float, FoodKind> Chewed; int chews;
-    Entrance enter; float sulk;
+    Entrance enter; float sulk; /* the body that comes ashore, while it does */ public Monster Coming => enter?.Ghost;
     /// <summary>The start of a match: it comes ashore in the picture (core/Body/Entrance.cs).</summary>
     public void Enter(World w) => enter = new Entrance(w, m);
     /// <summary>The body that is really shown for a monster: at the start of a match that is the one that comes ashore.</summary>
@@ -31,6 +31,12 @@ public partial class KaijuView : Node3D
     public System.Action<Monster> Cried; public System.Action<Monster, Vector3> Trod;
     /// <summary>The match is over: the winner roars, who has lost without being swallowed hangs its head.</summary>
     public void Finale(bool won) { if (won) { Mover?.Cheer(2.8f); Cried?.Invoke(m); } else sulk = 1; }
+    public Monster Of => m; Vector2 runs;
+    /// <summary>Water still running down the hide (game/Fx/FxWet.cs): how much, 1 to 0. How wet it is and how high comes from the Mover.</summary>
+    public void Run(float much, float dt)
+    {
+        var v = much > 0 ? new Vector2(much, runs.Y + dt) : Vector2.Zero; if (v == runs || shown < 0) return; runs = v; var it = bodies[shown]; foreach (var h in it.Hides) h.SetShaderParameter(Names.Of("runs"), v); if (it.Plain.TryGetValue("fur", out var coat)) coat.SetShaderParameter(Names.Of("runs"), v);
+    }
     public KaijuView() { }
     public KaijuView(Monster monster) { m = monster; }
     /// <param name="g">what the feet stand on; without it the island of the match</param>

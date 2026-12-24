@@ -67,7 +67,7 @@ public sealed partial class WorldSim : INetSim
     // ---- guest
     public void Apply(in WorldEvent e)
     {
-        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms or Dug) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == PName) { if ((uint)e.A < (uint)Names.Length) Names[e.A] = CardText.Of(e); return; } if (e.Kind == PFoot) { _foot.Add(e); return; } if (e.Kind == PStory && e.A == (int)Tale.Wall) { WallFalls(e.C); return; } if (e.Kind == PStory && e.A == (int)Tale.Hall) { Story?.Fort?.Fell(e.C); return; } if (e.Kind == PStory) { _tale.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; if (!ToShore(e, nx, nz)) World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
+        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms or Dug) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == PName) { if ((uint)e.A < (uint)Names.Length) { Known(); Names[e.A] = CardText.Of(e); } return; } if (e.Kind == PFoot) { _foot.Add(e); return; } if (e.Kind == PStory && e.A == (int)Tale.Wall) { WallFalls(e.C); return; } if (e.Kind == PStory && e.A == (int)Tale.Hall) { Story?.Fort?.Fell(e.C); return; } if (e.Kind == PStory) { _tale.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; if (!ToShore(e, nx, nz)) World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
         if (e.Kind == Fallen) { Food t = World.Food; if ((uint)e.A < (uint)t.Count && !t.Felled[e.A]) { t.Fell(e.A, e.B * (Num.Tau / 65536)); World.Emit(EventKind.Fell, t.X[e.A], t.Y[e.A], t.Z[e.A], t.Size[e.A], -1, e.A); } return; }
         if (e.Kind == Gone && _meal.Remove(e.A)) { MealsRight++; return; }   // eaten in this picture already
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
@@ -101,6 +101,13 @@ public sealed partial class WorldSim : INetSim
     private void CrabsFollow(int to) { if (World.Crabs == null) return; if (_crabTick < 0 || to - _crabTick > 60 || to < _crabTick) _crabTick = to - 1; long shown = World.Tick; for (; _crabTick < to; _crabTick++) { World.At(_crabTick + 1); World.Crabs.Step(World, World.Dt); } World.At(shown); }
     private int _crabTick = -1;
     /// <summary>Guest, once per picture before drawing: the world's monsters as the session shows them. Previous and present place are the same, so the views need no change.</summary>
+    private int _things = -1;
+    /// <summary>What lies under the bodies as they are shown: benches and bins fall by the host's own rule, at its steps; lumps of rubble are flat where somebody heavy stands. No word is needed for either.</summary>
+    private void Trodden(int view)
+    {
+        int slot = view / 15; if (slot != _things && World.Furniture != null) { _things = slot; World.At(15L * slot); World.Furniture.Step(World, World.Dt); World.At(view); }
+        if (World.Breaking is { Lying.Count: > 0 } b) foreach (Monster m in World.Monsters) if (m.Alive) { float x = m.X, z = m.Z; b.Push(ref x, ref z, 0.5f * m.R, m.Y + 0.35f * Growth.Small(m.R), m.Y + Growth.ModelHeight * m.R); }
+    }
     public void Show(GuestSession g)
     {
         if (g.Latest.Tick < 0) return;   // no word about anybody yet: a body made now would be of the wrong species, in the middle of the island
@@ -113,7 +120,7 @@ public sealed partial class WorldSim : INetSim
             if (i == g.Actor) OwnFight(g, m, _f[i]!, passed); else { m.In.AimYaw = a.AimYaw * (Num.Tau / 65536); m.In.AimPitch = a.AimPitch * 0.001f; Fill(_f[i]!, a, view); }
             if (MathF.Floor(m.Stride * 2) != foot && !m.Air) World.Emit(EventKind.Step, x, y, z, r, i); int form = Growth.Form(m.PeakR); if (form != m.Form) { m.Form = form; World.Emit(EventKind.Grow, x, y, z, r, i); }
         }
-        CrabsFollow(g.Tick);
+        CrabsFollow(g.Tick); Trodden(view);
         foreach (Monster m in World.Monsters) m.Carried = Brawl[m.Id] is { Holder: >= 0 } held && Brawl[held.Holder] is { Attack: Core.Combat.Attack.Seize };   // it lies in somebody's jaws: no body pushes it away
         if (Story != null) { StoryShow(g); CopsFollow(now); InmatesFollow(now); TroopsFollow(now); AbyssFollow(); } CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
     }

@@ -95,6 +95,7 @@ public sealed class Kind
             Works("crane", 9, 11, new[] { 12 }).Add(-4.5f, -5.5f, 4.5f, 5.5f, 0, 1).At("crane", 0, 0, 0, 0, 1, 1, 1, true),
             Works("boxes", 24, 4.8f, new[] { 12 }).Add(-12, -2.4f, 12, 2.4f, 0, 1, false).Out("box_a", -6.2f, 1.25f, 0).Out("box_b", 6.2f, 1.25f, 0).Out("box_c", -6.2f, -1.25f, 0).Out("box_a", 6.2f, -1.25f, 0).Out("box_d", -6, 1.25f, 0, 2.59f).Out("box_c", 6.3f, -1.25f, 0, 2.59f).Out("box_b", -6.3f, -1.25f, 0, 2.59f).Out("box_a", 6.1f, 1.25f, 0, 2.59f),
             K("church", 20, 42, new[] { 14 }, false, true).Add(-10, -21, 10, 11, 0, 4, false).Add(-5, 11, 5, 21, 0, 9, false).On("gable", 0, -5, 4, 1, 32, 9, 20, true).On("spire", 0, 16, 9, 0, 10.6f, 26, 10.6f, true).At("clock", 0, 26, 21, 0, 0.9f, 0.9f, 1, true).At("steps", 0, 0, 21).At("door", 0, 0.45f, 21, 0, 2, 1.1f, 1),
+            Works("monument", 5, 5, new[] { 14 }).Add(-2.5f, -2.5f, 2.5f, 2.5f, 0, 3, false).On("pyramid", 0, 0, 3, 0, 5, 5, 5, true).At("podium", 0, 0, 0, 0, 11, 0.8f, 11, true), /* in the middle of a square of a far town */
         };
     }
 }

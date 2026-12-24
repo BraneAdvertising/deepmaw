@@ -36,6 +36,43 @@ If only three are done: 1, 2, 4. They are met in the first minutes, and by every
 - **11, not looked at again** (chapters 5 and 6 were not repeated). **12, better**: the line now stands beside the goals in chapters 3 and 4.
 - **13, unchanged.** **4, little better**: the person now crouches properly and is lighter, but still sits at the lower edge above the buttons. **17, unchanged.**
 
+## Third look, on 04da2aac (all 18 points; chapters 7 and 8 for the first time)
+Struck: ~~2 in rain~~, ~~12~~ (the line stands beside the goals in chapters 2 to 7, 960 x 540).
+
+| # | State | What the picture shows |
+|---|---|---|
+| 1 | half done | cars and buses thin out. Open: the hospital corner in chapter 4 at 0:03; in chapter 3 at 0:14 the hero's own near half as red-lit dots over a third of the screen ([3, 4](art/port_look/ch3_4_third.jpg)) |
+| 2 | nearly done | gone in rain. One white blob in chapter 1 at 0:03 left |
+| 3 | open | FERROX still in the air over the sea at R 300 |
+| 4 | little better | the person crouches properly, still at the lower edge above the buttons |
+| 5 | open | dots under the hatchling, on bathers, on the tail in chapter 5, and now on cars |
+| 6 | open | chapter 5 starts in the same empty meadow, 370 m away |
+| 7, 8, 9 | open | chapters 4 and 6 unchanged |
+| 10, 11, 13 | open | names of uncharged buttons, distance under the name plate, town as a grey blot |
+| 14 | not judged | the match now starts at another place; the shadow there is soft |
+| 15, 16, 17 | open | unchanged |
+| 18 | not looked at again | menus are from b51681fc |
+
+New, chapters 7 and 8 ([sheet](art/port_look/ch7_8.jpg)):
+
+| # | How bad | Where | What one sees | Lane |
+|---|---|---|---|---|
+| 19 | serious | Chapter 7, 0:14 | **Under water the hero can hardly be seen**: a dark blue shape on dark blue, the lure without light. No bed, no boat above, nothing that says where up is. The whole chapter is a hunt from below | look, sea |
+| 20 | middle | Chapter 8 | The count "0/1" is printed over the end of "Atomic breath on a downed FERROX" | interface |
+| 21 | middle | Chapter 8, 0:03 | FERROX stands exactly behind the hero: only its shoulders show beside it, in the first seconds of the big duel | camera, story |
+| 22 | small | Chapter 7 | The hero's arrow and a sign lie outside the round map, over the picture | interface |
+
+Good: the title pictures of 7 and 8; FERROX on the shore in the rain; the light of chapter 8.
+The first three now: 19, 1, 4. Not looked at: movement and Together.
+
+## The far lands after the joining by hand, on 7e408f6f ([sheet](art/port_look/far.jpg): R 40, 300, 5000 from above to below; one still each, 11 h, clear)
+No holes in the sea, no island that floats, is sunk or cut off, no hard edge between near and far sea; coasts have their shallow water at all three sizes. In order as far as stills show.
+| # | How bad | Where | What one sees | Lane |
+|---|---|---|---|---|
+| 3 | open | R 300, 2 s after the start | FERROX still in the air, its shadow far below on the sea, another monster through it | kaiju, fight |
+| 23 | small | R 40 | a dark, straight-edged square of dots on the root of the hero's tail | kaiju, look |
+| 24 | small | R 5000 | the cloud field on the right has a fine regular comb pattern | sky |
+
 ## Good, please keep
 Title cards of chapters 2, 3 and 5. The beach of chapters 1 and 2, now real things instead of toys. The town at night from R 20 (old). Water, wet sand and foam at every size. R 60 over the coast (old): scale is felt at once. Hero's skin in every light. Fields run up to hedges now, no more razor-edged rectangles.
 

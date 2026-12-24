@@ -13,7 +13,7 @@ namespace Deepmaw;
 public partial class FightDemo : Node3D
 {
     World w; Brawl b; Monster a, v; KaijuView va, vv; ChaseCamera cam; Camera3D side; Fx fx; string[] list; string act = ""; bool byVictim, fromSide; int row = -1, taken, wait, n; float dur, start, r; Image strip; readonly List<SimEvent> none = new();
-    const int W = 420, H = 270;
+    const int W = 420, H = 270; readonly float longest = Main.ArgF("longest", 6); /* giants fly longer */
     public override void _Ready()
     {
         list = Main.Arg("list", "deepmaw:gormaul:1:chomp").Split(','); n = (int)Main.ArgF("n", 8); r = Main.ArgF("r", 8); GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(W, H); float y = new World(5).Island.HeightAt(0, 0);
@@ -50,7 +50,7 @@ public partial class FightDemo : Node3D
         for (uint seed = 5; seed < 60; seed++)
         {
             Stage(line, seed, false); start = 1; while (w.Time < start) Step(false); Order(); Step(true); var f = b[0]; if (act == "blow" && f.Attack != Core.Combat.Attack.Blow || act == "throw" && f.Attack != Core.Combat.Attack.Throw) continue;
-            float end = 0; for (int i = 0; i < 400; i++) { Step(true); bool busy = f.Busy || f.DashT > 0 || f.RayTime > 0 || a.Air || v.Air || MathF.Abs(v.KnockX) + MathF.Abs(v.KnockZ) > 0.25f * v.R || b[1].Prone > 0 || b[1].Fall > 0; if (busy) end = w.Time; } return (act == "finish" ? Brawl.FinishTime : MathF.Min(end + 0.25f - start, 6), seed);
+            float end = 0; for (int i = 0; i < 60 * longest + 40; i++) { Step(true); bool busy = f.Busy || f.DashT > 0 || f.RayTime > 0 || a.Air || v.Air || MathF.Abs(v.KnockX) + MathF.Abs(v.KnockZ) > 0.25f * v.R || b[1].Prone > 0 || b[1].Fall > 0; if (busy) end = w.Time; } return (act == "finish" ? Brawl.FinishTime : MathF.Min(end + 0.25f - start, longest), seed);
         }
         return (1.5f, 5);
     }

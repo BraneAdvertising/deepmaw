@@ -31,6 +31,10 @@ public static class StoryTexts
             No, Array.Empty<Remark>(), No, "Then it turned around.", "Caught in the shallows. Machines 1, nature 0.") { Close = "It hid for a week and ate for all seven days." },
         ["fission"] = new(new[] { "THE HARBOR · HIGH TIDE", "In this corner: nine thousand tons of national pride.", "In the other: a fish that got ideas.", "The harbor master has left for the day." }, new[] { "FERROX staggered. Its warranty is void.", "FERROX destroyed. The reactor has other plans." },
             No, Array.Empty<Remark>(), No, null, "Scrapped by a robot. The army orders six more."),
+        ["titans"] = new(new[] { "THE CITY · ONE MONTH AFTER THE BLAST", "The zoo is short one ape. The sewers, one rat.", "Both have been found. From a great distance.", "The city is now a buffet with three guests." }, new[] { "276 m. The skyline is now below your chin.", null },
+            No, Array.Empty<Remark>(), No, null, "Eaten by a rival. Third place in a field of three.") { Close = "The city has been eaten. All three want seconds." },
+        ["isles"] = new(new[] { "THE ARCHIPELAGO · HOLIDAY SEASON", "Sun-kissed islands, each a short swim apart.", "For some visitors, a short step.", "The tourist board advises against all travel." }, new[] { "Islands eaten. The sea is now a puddle. Ascend.", "Seas crossed. The continent is next. Ascend.", null },
+            No, Array.Empty<Remark>(), No, null, "Eaten at sea. The rival does not send flowers.") { Close = "The islands are gone. The atlas is now a pamphlet." },
     };
     static readonly Dictionary<Order, string[]> Line = new()
     {

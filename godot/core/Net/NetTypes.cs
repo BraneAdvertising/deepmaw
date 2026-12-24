@@ -156,9 +156,10 @@ public static class NetConst
     public const int Repeat = 8;
     public const int MaxPacket = 1200;      // below every usual MTU: a datagram in pieces is lost when one piece is
     public const int LookBack = 24;         // 0.4 s: covers 100 ms each way
-    public const int LostTicks = 10 * Rate; // silence after which a peer counts as gone
-    public const int BuildTicks = 60 * Rate; // ... but one who has just come in (not yet heard for five seconds) builds the island and its first pictures, and cannot speak meanwhile
+    public const int LostTicks = 15 * Rate; // silence after which a peer counts as gone in play: a PC may stand still for some seconds
+    public const int LobbyTicks = 60 * Rate; // ... and in the lobby, where nobody waits for its steps
+    public const int BuildTicks = 120 * Rate; // ... but one who has not said yet that it is awake builds the island and its first pictures, and cannot speak meanwhile
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
-internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again, Card }
+internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again, Card, Awake }
 public enum Refusal : byte { Full = 1, Version, Closed }
