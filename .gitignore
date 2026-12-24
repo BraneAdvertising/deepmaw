@@ -10,3 +10,5 @@ tools/dev/out/
 # desktop app (desktop/): packed builds and staging, never committed
 desktop/dist/
 desktop/.stage/
+
+__pycache__/

@@ -1961,3 +1961,57 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
   - On 9f10ab3: smoke, speed (new near and far check), bounce, restart_chunks, seam_city PASS. On 3d594a6: smoke, ultra, seam, raysound PASS. bench PASS with 2ba122b's change (qa session).
 - NOT verified: any real graphics card, phones, sound by ear, real online play. The cause of the wrecked Ultra picture on the owner's PC was NOT found, the crash at a change of level was not reproduced; only what was measured as heavy was removed. The published page was not played, only its files compared.
 - Next: h33/next (snow, craters, movement, new GORMAUL, the city's life) as the following beta; port/next (docs/PORT.md).
+
+## 2026-12-24: round 33, GORMAUL as a completely new model
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, a148e7f and b078adb (clay), 6d24ecc (model in the game), and the commit of this entry
+- Goal: replace the ape by a new, real ape after two reference pictures (docs/art/ref on h33/next): four forms, same bones and anchors, plain GLB that another engine can read, in three steps with a sheet after each.
+- Changed:
+  - `tools/ape/` (new): the ape sculpted in code, its game mesh, maps, bones, weights, face shapes and export (README there). No outside models, scans or pictures were used.
+  - `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`, `kaiju/NOTES.md`: the new model and its figures. Joint and anchor positions, triangles, charge moves and breakable nodes changed; bone names and parents did not. Forms 0 to 2 have five extra tail bones, `x_tail_1` .. `x_tail_5`.
+  - `js/skinlight.js`: GORMAUL's branch was a net of basalt cracks over the whole body; it is leather now, the rock is in the model. `js/weight.js`: the new `fur` material counts as hard material, not as skin.
+  - `js/swim.js`, `js/kaijuAnim.js`: float height, dive pitch and a stretch of the dived spine, because the new trunk stands steeper (swim_anim failed three GORMAUL checks before).
+  - `tools/dev/apeshots.js` (new): pictures of the ape in the game.
+- Size, new against old: form 3 37,806 / 13,341 / 1,345 triangles (41,914 / 12,990 / 1,568), 10.4 MB (9.9); form 0 23,668 / 9,495 / 1,336 triangles, more than before (about 18,700 / 7,200 / 1,600), 4.8 MB. Draw calls per ape at LOD0: 17 (60).
+- Tests on 6d24ecc, all PASS: melee, smoke, combat (23 PASS), mobile, wet_fight, body, weight, units, restart_chunks, alive. On the same js and models before the commit, all PASS: swim_anim (85), kaiju, skin, kaiju_assets. alive failed once in an earlier run on a DEEPMAW check (1.976 against 1.908) and passed in the two runs after it. run_all.sh was not run as a whole; no story chapter was run.
+- Frame time new / old (a90fac9), software renderer, 960x540, medium, day, medians of three: R 1.5 1.00, R 26 1.02. Both at LOD1, the level the game chose at that distance.
+- An independent glTF importer reads forms 0 to 3 and one phone file: 39 bones (44 with the tail), one clip. Not opened in Godot.
+- Looked at: docs/art/r33/ape_1_clay.jpg (an earlier state of the shape), ape_2_textured.jpg, ape_3_game.jpg (standing, walking, roaring, biting, wounded, charged, swimming; day; standing and roaring at night).
+- IMPORTANT before any publishing: `kaiju/assets.json` and `assets.main.json` still point to the uploads of the OLD ape. Its eight GLBs (4 forms, 4 phone files) must be uploaded and both maps changed together with game.json and the side maps, or the online game puts the old mesh on the new bones and maps.
+- Open: weaker than the reference are the hair (reads as clumps, not strands, close up), the closed mouth, which looks calm instead of angry, and the hands, which are always fists (one bone for all fingers). The shapes chg_2, chg_5 and wound_open are gone (the bones and maps still show charge and wounds). Clearance of limbs against the body has not been swept for the new shape.
+- Not verified: a real graphics card, phones by eye, online, Godot, motion by eye, High and Ultra, the merge with h33/next (js/flesh.js there also works on these models).
+
+## 2026-12-24: round 33, GORMAUL, second pass: head, proportions, hair, chest beating
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, bf67994 (merge of h33/next 1e63e72), 4f3b24b (head, tools only), and the commit of this entry (models, js, pictures)
+- Goal: the lead's two lists after the first pass: face like the reference with the mouth shut and open, smaller low head, no forehead spike, real hair, no white fringe at night, fingers apart, crouching young form, weight in the walk, chest beating.
+- Changed:
+  - `tools/ape/ape.py`, `sdf.py`, `parts.py`, `mesh.py`, `rig.py`, `paint.py`: skull, brow, eyes, nose, lip, folds and teeth anew; creases that follow the surface; heavier forearms and fists, separate fingers and thumb, smaller titan head carried low; the young form is the same beast in small, crouching; brow thorns; rock slabs with one raised edge; hair as narrow locks that lie on the skin, six strips of fine hairs. `headclay.py` (new): the bare head in clay.
+  - `tools/ape/glb.py`, `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`, `kaiju/NOTES.md`: new models; side maps in one `_maps.webp` per form.
+  - `js/flesh.js`: GORMAUL's part removed, it shaped the old body. In the merge of `js/skinlight.js` GORMAUL keeps the leather, FERROX has the panels of h33/next.
+  - `js/bc7.js`: the compressor threw alpha away, so the hair cards were solid planks. Blocks with an uneven alpha now keep it; blocks that are fully opaque take the same path as before.
+  - `js/kaijuModel.js`, `js/skinlight.js`, `js/weight.js`: hair is lit on both sides like the skin below it and takes a third of the rim light; GORMAUL's rim is 0.45 of the others'.
+  - `js/kaijuAnim.js`: the roar beats the chest, one fist after the other, slower the larger it is (measured: distance of the fists from the chest bone 0.76 against 1.35 R, changing sides); the shoulders roll over the planted fist in the walk. `js/swim.js`: float height.
+- Size: form 3 43,060 / 13,909 / 1,260 triangles, 10.7 MB; form 0 26,538 / 9,630 / 1,318, 5.2 MB. Geometry in memory at medium against the old model as h33/next draws it: 8.5 MB against 16.8 (R 26), 5.8 against 10.9 (R 1.5). The textures have the same number and size as before.
+- Frame time new / old (h33/next 1e63e72), software renderer, 960x540, medium, day: R 26 about 1.05 (two runs each), R 1.5 about 1.11 (four runs each; single runs scatter by 15 percent). More than the first pass; the hair is the likely reason, not proven.
+- Tests, PASS: kaiju, kaiju_assets, melee, smoke, combat, speed, body, skin, weight, alive, units, restart_chunks, mobile, wet_fight, moves. After them only the float height in js/swim.js changed. swim_anim failed two GORMAUL checks before that change; after it, it failed once on a FERROX check (foot_L jumps 0.449 when it runs aground) and passed (85) on the repeat. run_all.sh and the story chapters were not run.
+- Looked at: docs/art/r33/ape_4_head.jpg (head beside the references, hair not yet done), ape_5_game.jpg (in the game, day and night).
+- STILL TRUE before any publishing: `kaiju/assets.json` and `assets.main.json` point to the uploads of the OLD ape; the eight GLBs must be uploaded and both maps changed together with game.json and the _maps files.
+- Open: one bone moves all fingers, so a hand opens only as a whole; the FERROX check above is not steady; the web copy is the only one made (no 60k / 4K version for the other engine yet).
+- Not verified: a real graphics card (the alpha blocks of js/bc7.js ran only on the software renderer), phones by eye, online, Godot, motion by eye, High and Ultra.
+
+## 2026-12-24: round 33, GORMAUL, third pass: coat, colour, eyes, plates, fingers
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, the commit of this entry (models, js, pictures)
+- Goal: the lead's finishing list: lids that cut the iris and a glow only as a rim, hair round the face, charcoal instead of brown, ears, pale thin brow thorns, larger overlapping plates with lava in the gaps, finger bones; one sheet by day, night and rain.
+- Changed:
+  - `tools/ape/*`, `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`, `kaiju/NOTES.md`: all of the above. New bones `x_thumb`, `x_finger_1`, `x_finger_2` per hand (the last two move two fingers each); every old bone keeps its name and parent.
+  - `js/kaijuAnim.js`: GORMAUL's fingers open for sweeps, jumps, strokes, lying down and a little as a hand leaves the ground; fists otherwise. `js/skinlight.js`: its colour tones are neutral instead of warm.
+  - `tools/dev/apeshots.js`: MOOD=rain; it lets the spray settle before a titan's picture.
+- Size: form 3 41,918 / 13,281 / 1,164 triangles, 10.5 MB; form 0 25,092 / 8,835 / 1,168, 5.0 MB. Geometry in memory, medium, new against old model: R 26 8.4 / 16.8 MB, R 1.5 5.6 / 10.9 MB.
+- Frame time new / old (h33/next 1e63e72), software renderer, 960x540, medium, day, two runs each: R 26 1.02 and 1.02; R 1.5 1.00 and 1.10.
+- Tests on this state, all PASS: kaiju, kaiju_assets, swim_anim (85), melee, smoke, combat, speed, body, skin, weight, alive, units, restart_chunks, mobile, wet_fight, moves. run_all.sh and the story chapters were not run.
+- Looked at: docs/art/r33/ape_6_final.jpg (R 26 and R 1.5, day, night, rain, beside the references). The cheeks that stretched at the widest roar are covered by hair and hold at 74 degrees in the renders. The pale patch on the titan's crown is the side of the crest that the sun lights.
+- STILL TRUE before any publishing: the eight GLBs must be uploaded and `kaiju/assets.json` and `assets.main.json` changed together with game.json and the _maps files.
+- Open: the titan's ears are mostly hidden by its hair; the young form's lava shows on the hands, little on the shoulders; a thin light line on hands, feet and rock while it roars; no 60k / 4K copy for the other engine yet.
+- Not verified: a real graphics card, phones by eye, online, Godot, motion by eye, High and Ultra.
