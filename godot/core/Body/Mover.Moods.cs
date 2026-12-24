@@ -81,9 +81,10 @@ public sealed partial class Mover
         if (f.Attack != Attack.Throw || f.Phase != Phase.Hold) return; float u = f.PhaseU, up = Num.Smooth(0.25f, 0.8f, u) * (1 - Num.Smooth(0.9f, 1, u)), on = Num.Smooth(0, 0.25f, u); act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, on); act.ArmsUp += 0.6f * on + 1.1f * up; act.Rear += 0.12f * on + 0.5f * up; act.Bow -= 0.2f * up; act.Twist += 0.35f * up * MathF.Sin(u * 5);
     }
     /// <summary>The leap that ends in a stomp: drawn together on the way up, spread and stiff on the way down.</summary>
+    bool stomped;
     void Leap(Monster m, Fighter f, float r)
     {
-        if (!f.Stomping || !m.Air) return; float down = Num.Smooth(4 * r, -10 * r, m.Vy); act.Bow += 0.22f * (1 - down) - 0.16f * down; act.NeckX += -0.15f * (1 - down) + 0.25f * down; act.ArmsUp += 0.9f * (1 - down) + 1.5f * down; act.ArmsOut += 0.2f + 0.8f * down; act.Elbow += 0.6f * (1 - down); act.Jaw += 0.7f * down; act.FreeLeft = act.FreeRight = 1; act.Tail += 0.04f * MathF.Sin(time * 5);
+        if (stomped && !m.Air) { stomped = false; squash.V -= 3.4f * MathF.Max(0.4f, soft); lean.V += 1.6f * soft; neckX.V += 2.6f * soft; } /* the whole weight goes into the knees */ if (!f.Stomping || !m.Air) return; stomped = true; float down = Num.Smooth(4 * r, -10 * r, m.Vy); if (four) act.Rear += 0.5f * (1 - down) - 0.16f * down; /* up like a horse, down on its fists */ act.Bow += (four ? -0.06f : 0.34f) * (1 - down) - (four ? -0.22f : 0.36f) * down; act.NeckX += four ? 0 : 0.2f * down - 0.2f * (1 - down); act.NeckX += -0.15f * (1 - down) + 0.25f * down; act.ArmsUp += 0.9f * (1 - down) + 1.5f * down; act.ArmsOut += 0.2f + 0.8f * down; act.Elbow += 0.6f * (1 - down); act.Jaw += 0.7f * down; act.FreeLeft = act.FreeRight = 1; act.Tail += 0.04f * MathF.Sin(time * 5);
     }
 
     float burstT, rolls, thrown = 1;

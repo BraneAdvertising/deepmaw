@@ -58,12 +58,12 @@ public sealed partial class Mover
             case Species.Gormaul:
             {
                 float open = Bell(there - 0.22f, 0.74f, t) + Bell(0.94f, 1.16f, t), tug = Bell(0.68f, 0.88f, t) + 0.7f * Bell(1.1f, 1.28f, t), chew = Num.Smooth(1.16f, 1.24f, t) * off + Bell(0.76f, 0.95f, t);
-                act.Bow += 0.3f * down * low * k; act.Crouch += 0.12f * down * low * k; act.NeckX += (0.22f * down * low + 0.16f * open - 0.34f * tug) * k; act.NeckY += (0.4f * aside * down + 0.14f * e.Side * lift * (1 - Num.Smooth(1.2f, 1.4f, t)) + 0.05f * chew * MathF.Sin(t * 19)) * k; act.Rear += 0.16f * lift * off * k * (1 - walk); act.Side -= 0.05f * e.Side * lift * off * k;
+                act.Bow += 0.3f * down * low * k; act.Crouch += 0.12f * down * low * k; act.NeckX += (0.22f * down * low + 0.16f * open - 0.34f * tug) * k; act.NeckY += (0.4f * aside * down + 0.14f * e.Side * lift * (1 - Num.Smooth(1.2f, 1.4f, t)) + 0.05f * chew * MathF.Sin(t * 19)) * k; act.Rear += 0.16f * lift * off * k * (1 - walk) * (1 - Swim); act.Side -= 0.05f * e.Side * lift * off * k;
                 act.Jaw += (0.95f * open + 0.2f * chew * MathF.Abs(MathF.Sin(t * 9.5f))) * k; Hands(ref e, t, lift, k * (1 - Num.Smooth(1.18f, 1.45f, t)), 1.8f); break;
             }
             case Species.Skritch:
             {
-                float still = 1 - Num.Smooth(0.08f, 0.4f, walk), sit = still * lift * off * k, gnaw = lift * off * k, tooth = MathF.Sin(t * 46);
+                float still = (1 - Num.Smooth(0.08f, 0.4f, walk)) * (1 - Swim) /* nobody sits up in the water */, sit = still * lift * off * k, gnaw = lift * off * k, tooth = MathF.Sin(t * 46);
                 act.Bow += 0.2f * down * low * k; act.NeckX += 0.3f * down * low * k; act.NeckY += 0.8f * aside * down * k; act.Jaw += 0.8f * Num.Smooth(0, 0.6f * has, t) * (1 - Num.Smooth(has, has + 0.06f, t)) * k + gnaw * (0.3f + 0.17f * tooth); act.NeckX += gnaw * (0.045f * tooth - (1 - still) * 0.14f); act.NeckY += gnaw * (1 - still) * 0.12f * MathF.Sin(t * 21);
                 sat = sit; act.Rear += 0.72f * sit; act.Bow += 0.5f * sit; act.NeckX += 0.55f * sit; act.Tail += 0.02f * sit * MathF.Sin(t * 5); if (sit > 0.01f) { act.FreeLeft = MathF.Max(act.FreeLeft, sit); act.FreeRight = MathF.Max(act.FreeRight, sit); act.HandLeft = act.HandRight = sit; handLift = 1; handTurn = 0.9f; } break;
             }
@@ -80,7 +80,7 @@ public sealed partial class Mover
     int Lead() { int n = -1; for (int i = 0; i < Morsels; i++) if (n < 0 || morsels[i].T < morsels[n].T) n = i; return n; }
     void Hands(ref Morsel e, float t, float lift, float k, float curl)
     {
-        k *= Num.Smooth(0, 0.12f, t); if (e.Both || e.Side > 0) { act.HandLeft = k; act.FreeLeft = MathF.Max(act.FreeLeft, k); } if (e.Both || e.Side < 0) { act.HandRight = k; act.FreeRight = MathF.Max(act.FreeRight, k); } handLift = lift; handTurn = curl; handTo = ToModel(e.From);
+        k *= Num.Smooth(0, 0.12f, t) * (1 - Swim) /* a swimmer needs its arms and eats with its jaws */; if (k < 0.01f) return; if (e.Both || e.Side > 0) { act.HandLeft = k; act.FreeLeft = MathF.Max(act.FreeLeft, k); } if (e.Both || e.Side < 0) { act.HandRight = k; act.FreeRight = MathF.Max(act.FreeRight, k); } handLift = lift; handTurn = curl; handTo = ToModel(e.From);
         if (Species == Species.Gormaul) { float open = Num.Smooth(0, 0.14f, t) * (1 - Num.Smooth(0.18f, 0.28f, t)) * k; Fingers(true, act.HandLeft > 0 ? open : 0); Fingers(false, act.HandRight > 0 ? open : 0); }
     }
     readonly int[] fingers = new int[6]; float fingerL, fingerR;

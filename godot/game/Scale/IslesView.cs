@@ -22,29 +22,44 @@ public partial class IslesView : Node3D
 
     /// <summary>From this radius on the next sea is made: long before the eye reaches it (it begins at 55 km; a hero this big sees about 45 km, and at 55 the haze has swallowed everything).</summary>
     public const float Ahead = 230; const float PerPicture = 1.5f;   // milliseconds a picture for handing it to the card
-    readonly System.Collections.Concurrent.ConcurrentQueue<Action> waiting = new(); System.Threading.Tasks.Task making; readonly System.Collections.Concurrent.ConcurrentQueue<(int i, Godot.Collections.Array a, float top)> made = new(); int due; Shader shader; ArrayMesh islet, islet2; BoxMesh block;
+    readonly System.Collections.Concurrent.ConcurrentQueue<Action> waiting = new(); System.Threading.Tasks.Task making; readonly System.Collections.Concurrent.ConcurrentQueue<(int i, Godot.Collections.Array a, float top)> made = new(); int due; Shader shader; ArrayMesh islet, islet2; BoxMesh block; ArrayMesh[] outlines;
     /// <summary>What is left to do for the next sea; -1 not begun.</summary>
     public double MostMs { get; private set; }
     public int Left => making == null ? -1 : due + waiting.Count + (making.IsCompleted ? 0 : 1);
 
     public override void _Ready()
     {
-        shader = GD.Load<Shader>("res://shaders/scale/isle.gdshader"); block = new BoxMesh { Size = Vector3.One }; block.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/block.gdshader") }; islet = Islet(); islet.SurfaceSetMaterial(0, Small(shader, 1)); islet2 = Islet(); islet2.SurfaceSetMaterial(0, Small(shader, Core.Isles.U2 / Core.Isles.U));
+        shader = GD.Load<Shader>("res://shaders/scale/isle.gdshader"); block = new BoxMesh { Size = Vector3.One }; block.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/scale/block.gdshader") }; outlines = FarTown.Make(block.Material); islet = Islet(); islet.SurfaceSetMaterial(0, Small(shader, 1)); islet2 = Islet(); islet2.SurfaceSetMaterial(0, Small(shader, Core.Isles.U2 / Core.Isles.U));
         var all = isles.All; int n = all.FindIndex(o => o.Unit > 1); if (n < 0) n = all.Count; var arrays = new Godot.Collections.Array[n]; var top = new float[n]; Parallel.For(0, n, i => arrays[i] = Land(all[i], out top[i])); for (int i = 0; i < n; i++) Isle(i, arrays[i], top[i]);
         foreach (var q in Squares(1, 12000)) Sector(q);
         if (Main.Arg("noplants") == null) foreach (var q in Squares(1, 2400)) if (IsleTrees.Clumps(isles, q.of, q.mid, 4200, Rise, groves) is { } g) AddChild(g);
         ships = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Hull(), InstanceCount = isles.Ships.Length }; var fleet = new MultiMeshInstance3D { Multimesh = ships, CustomAabb = new Aabb(new Vector3(-5e4f, -100, -5e4f), new Vector3(1e5f, 400, 1e5f)) }; AddChild(fleet); for (int i = 0; i < isles.Ships.Length; i++) if (isles.Ships[i].Food >= 0) small[isles.Ships[i].Food] = (fleet, i); Sail();
     }
     /// <summary>A thing is left out where it would be smaller than about three points of the picture.</summary>
-    static T Seen<T>(T n, float size) where T : GeometryInstance3D { n.VisibilityRangeEnd = 320 * size; n.ExtraCullMargin = MathF.Min(16000, 20 * size) /* it is drawn lower than its box says (Look/Ball.cs) */; return n; }
+    T Seen<T>(T n, float size) where T : GeometryInstance3D { n.VisibilityRangeEnd = 320 * size; seen.Add(new Low { N = n }); return n; }
+    /* On the ball (Look/Ball.cs) a far thing is drawn lower than its box says. The engine is told by how much, a few things a picture: one wide margin for all doubled the draw calls. */
+    sealed class Low { public GeometryInstance3D N; public Vector2 At; public bool Known; public float Margin; } readonly List<Low> seen = new(); int turn;
+    void Sink()
+    {
+        for (int i = Math.Min(24, seen.Count); i > 0; i--)
+        {
+            if (turn >= seen.Count) turn = 0; var o = seen[turn]; if (!IsInstanceValid(o.N)) { seen[turn] = seen[^1]; seen.RemoveAt(seen.Count - 1); if (seen.Count == 0) return; continue; } turn++;
+            if (!o.Known) { if (!o.N.IsInsideTree()) continue; var p = o.N.GlobalPosition; o.At = new Vector2(p.X, p.Z); o.Known = true; } float a = MathF.Min(3, o.At.DistanceTo(Ball.At) * Ball.K), low = Ball.K <= 0 ? 0 : 1.15f * (1 - MathF.Cos(a)) / Ball.K + 20; if (MathF.Abs(low - o.Margin) > 0.08f * o.Margin + 5) o.N.ExtraCullMargin = o.Margin = low;
+        }
+    }
     void Isle(int i, Godot.Collections.Array a, float top)
     {
-        var o = isles.All[i]; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top)); mat.SetShaderParameter(Names.Of("unit"), o.Unit); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); m.SurfaceSetMaterial(0, mat);
+        var o = isles.All[i]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top)); mat.SetShaderParameter(Names.Of("unit"), o.Unit); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); m.SurfaceSetMaterial(0, mat);
         var n = Seen(new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }, o.R0); if (o.Food >= 0) { if (!isles.There(o.Food)) return; land[o.Food] = n; } if (Main.Arg("noplants") == null) IsleTrees.Grow(o, n); AddChild(n);
         if (o.Blocks.Count > 0)
         {
-            var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = block, InstanceCount = o.Blocks.Count }; var town = Seen(new MultiMeshInstance3D { Multimesh = mm }, 200); n.AddChild(town);
-            for (int k = 0; k < o.Blocks.Count; k++) { var b = o.Blocks[k]; mm.SetInstanceTransform(k, new Transform3D(Basis.FromScale(new Vector3(b.W, b.Tall, b.D)), new Vector3(b.X - o.X, b.Y + b.Tall / 2, b.Z - o.Z))); mm.SetInstanceColor(k, Paint(k * 7 + i * 131)); if (b.Food >= 0) small[b.Food] = (town, k); }
+            // each block of houses in one of a few outlines (game/City/FarTown.cs)
+            var of = new List<int>[FarTown.Count]; for (int k = 0; k < o.Blocks.Count; k++) (of[FarTown.Pick(o.Blocks[k].Tall, k * 5 + i)] ??= new()).Add(k);
+            for (int q = 0; q < of.Length; q++)
+            {
+                if (of[q] is not { } row) continue; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = outlines[q], InstanceCount = row.Count }; var town = Seen(new MultiMeshInstance3D { Multimesh = mm }, 200); n.AddChild(town);
+                for (int at = 0; at < row.Count; at++) { int k = row[at]; var b = o.Blocks[k]; mm.SetInstanceTransform(at, new Transform3D(new Basis(Vector3.Up, k % 2 * Mathf.Pi) * Basis.FromScale(new Vector3(b.W, b.Tall, b.D)), new Vector3(b.X - o.X, b.Y + b.Tall / 2, b.Z - o.Z))); mm.SetInstanceColor(at, Paint(k * 7 + i * 131) * 1.25f); if (b.Food >= 0) small[b.Food] = (town, at); }
+            }
         }
         if (o.Patches.Count == 0) return; waiting.Enqueue(() => Forests(o, n)); foreach (int k in o.Patches) if (isles.Patches[k].City) waiting.Enqueue(() => City(o, n, k));   // one thing at a time: a whole land at once took 7 ms
     }
@@ -56,7 +71,7 @@ public partial class IslesView : Node3D
     }
     void City(Isle o, Node3D n, int k)
     {
-            var q = isles.Patches[k]; if (!isles.There(q.Food)) return; const int N = 120; var cm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = block, InstanceCount = N }; var cn = Seen(new MultiMeshInstance3D { Multimesh = cm, Position = new Vector3(q.X - o.X, q.Y, q.Z - o.Z) }, 0.6f * q.Size); n.AddChild(cn); var r = new Rng((uint)k * 91 + 7);
+            var q = isles.Patches[k]; if (!isles.There(q.Food)) return; const int N = 120; var cm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = outlines[7], InstanceCount = N }; var cn = Seen(new MultiMeshInstance3D { Multimesh = cm, Position = new Vector3(q.X - o.X, q.Y, q.Z - o.Z) }, 0.6f * q.Size); n.AddChild(cn); var r = new Rng((uint)k * 91 + 7);
             for (int j = 0; j < N; j++) { float th = j * 2.39996f, d = MathF.Sqrt((j + 0.5f) / N) * 0.92f, mid = 1 - d, w = q.Size * r.Range(0.05f, 0.085f), h = q.Size * (0.02f + 0.2f * mid * mid * r.Range(0.3f, 1)); var at = new Vector3(MathF.Cos(th) * d * q.Size, 0, MathF.Sin(th) * d * q.Size); at.Y = world.Island.HeightAt(q.X + at.X, q.Z + at.Z) - q.Y; cm.SetInstanceTransform(j, new Transform3D(Basis.FromScale(new Vector3(w, h + 0.03f * q.Size, w)), at + Vector3.Up * h * 0.5f)); cm.SetInstanceColor(j, Paint(j * 7 + k * 131)); }
             if (q.Food >= 0) land[q.Food] = cn;
     }
@@ -113,10 +128,11 @@ public partial class IslesView : Node3D
     }
     bool shade = true;
     /// <summary>The islands stand a kilometre away: their shadows are worked out only for a hero whose shadows reach that far.</summary>
-    void Shade(bool on) { if (on == shade) return; shade = on; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) ((GeometryInstance3D)n).CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off; }
+    void Shade(bool on) { if (on == shade) return; shade = on; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) { n.AddToGroup(ShadowGuard.Own); ((GeometryInstance3D)n).CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off; } }
     /// <param name="ahead">false: nothing of the next sea is made in this call (tests that play on without drawing)</param>
     public void Follow(float dt, bool ahead = true)
     {
+        Sink();
         float hero = 0; foreach (var m in world.Monsters) if (m.IsPlayer) hero = m.R; Shade(hero > 30);
         if (ahead) { float r = 0; foreach (var m in world.Monsters) if (m.Alive) r = MathF.Max(r, m.R); Prepare(r); }
         if (isles.Ships.Length > 0) Sail();
@@ -148,7 +164,7 @@ public partial class IslesView : Node3D
         for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = (r + 1) * 1.35f / R, cs = MathF.Cos(th), sn = MathF.Sin(th), wob = Isles.IsletRim(cs, sn), h = Rise(cs, sn, q); v[r * A + a] = new Vector3(cs * q * wob, h, sn * q * wob); c[r * A + a] = new Color(Num.Clamp01((1 - q) * 1.6f), 0, 0); }
         v[A * R] = new Vector3(0, 0.27f, 0); c[A * R] = Colors.Red; for (int a = 0; a < A; a++) { ix.Add(A * R); ix.Add(a); ix.Add((a + 1) % A); } for (int r = 0; r + 1 < R; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, p = o + A; ix.Add(o + a); ix.Add(p + a); ix.Add(p + b); ix.Add(o + a); ix.Add(p + b); ix.Add(o + b); }
         for (int t = 0; t < ix.Count; t += 3) { var f = (v[ix[t + 2]] - v[ix[t]]).Cross(v[ix[t + 1]] - v[ix[t]]); for (int k = 0; k < 3; k++) nn[ix[t + k]] += f; } for (int i = 0; i < nn.Length; i++) nn[i] = nn[i].Normalized();
-        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Pack(v, nn, c, ix.ToArray())); return m;
+        var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, Pack(v, nn, c, ix.ToArray())); return m;
     }
     ArrayMesh woods;
     /// <summary>A forest of size 1 seen from kilometres up: a rough dark carpet.</summary>
@@ -158,7 +174,7 @@ public partial class IslesView : Node3D
         for (int r = 0; r < R; r++) for (int a = 0; a < A; a++) { float th = a * Num.Tau / A, q = (r + 1f) / R, cs = MathF.Cos(th), sn = MathF.Sin(th), wob = 1 + 0.3f * n.Fbm(cs * 1.6f, sn * 1.6f, 3); v[r * A + a] = new Vector3(cs * q * wob, r == R - 1 ? -0.12f : 0.045f + 0.03f * n.Fbm(cs * q * 5, sn * q * 5, 2), sn * q * wob); }
         for (int a = 0; a < A; a++) { ix.Add(A * R); ix.Add(a); ix.Add((a + 1) % A); } for (int r = 0; r + 1 < R; r++) for (int a = 0; a < A; a++) { int b = (a + 1) % A, o = r * A, p = o + A; ix.Add(o + a); ix.Add(p + a); ix.Add(p + b); ix.Add(o + a); ix.Add(p + b); ix.Add(o + b); }
         for (int t = 0; t < ix.Count; t += 3) { var f = (v[ix[t + 2]] - v[ix[t]]).Cross(v[ix[t + 1]] - v[ix[t]]); for (int k = 0; k < 3; k++) nn[ix[t + k]] += f; } for (int i = 0; i < nn.Length; i++) nn[i] = nn[i].Normalized();
-        woods = new ArrayMesh(); woods.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Pack(v, nn, new Color[v.Length], ix.ToArray())); woods.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = new Color(0.045f, 0.085f, 0.03f), Roughness = 1 }); return woods;
+        woods = new ArrayMesh(); woods.Surface(Mesh.PrimitiveType.Triangles, Pack(v, nn, new Color[v.Length], ix.ToArray())); woods.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = new Color(0.045f, 0.085f, 0.03f), Roughness = 1 }); return woods;
     }
     /// <summary>A freighter of length 1, bow towards +Z.</summary>
     static ArrayMesh Hull()

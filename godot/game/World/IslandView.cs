@@ -20,7 +20,7 @@ public partial class IslandView : Node3D
         int n = (I.N - 1 + Q - 1) / Q;   // the last squares may be narrower: rounded down, 40 m of sea bed were missing on two sides
         var arrays = new Godot.Collections.Array[n * n]; var rougher = new Godot.Collections.Dictionary[n * n];
         Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q, out rougher[k]));
-        for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[k], null, rougher[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m }); }
+        for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arrays[k], null, rougher[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m }); }
     }
     /// <summary>Metres to the waterline, so that the ground knows where beach, streets and hills are.</summary>
     Image CoastMap()

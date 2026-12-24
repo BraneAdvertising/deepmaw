@@ -27,6 +27,10 @@ static class EatChecks
                 Check($"eating: {who} on the run, eight meals a second: never more than three on their way, and all gone", most is > 0 and <= 3 && mv.Morsels == 0 && slip == 0, $"{most}");
                 long a = 0; for (int go2 = 0; go2 < 3; go2++) { a = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 600; i++) { if (i % 7 == 0) meal(0.15f, 0.2f); mv.Update(m, new2, m.X, m.Y, m.Z, m.Yaw, 3, dt, f); } a = GC.GetAllocatedBytesForCurrentThread() - a; } Check($"eating: {who} makes no garbage", a == 0, $"{a} bytes");
             }
+            {   // afloat it eats lying in the water: the head stays about where it was
+                var m = new Monster(sp, 0, 0, 8) { Depth = 390, Y = Island.Plate }; var mv = new Mover(rig, sp); void Go() => mv.Update(m, new2, 0, m.Y, 0, 0, 8, dt); for (int i = 0; i < 240; i++) Go(); float up = mv.MouthAt.Y, most = 0; m.Ate = new Monster.Meal { X = 0, Y = m.Y + 9, Z = 5, Size = 1.6f }; m.Meals++; bool came = false; for (int i = 0; i < 240; i++) { Go(); came |= mv.Morsels > 0; most = MathF.Max(most, (mv.MouthAt.Y - up) / 8); }
+                Check($"eating: {who} does not sit up in the water to eat", came && mv.Morsels == 0 && most < 0.6f, $"mouth at most {most:F2} R higher");
+            }
             {
                 var (m, mv, f, go, meal) = New(8); for (int i = 0; i < 60; i++) go(); meal(0.2f, 0); for (int i = 0; i < 6; i++) go(); f.Stun = 0.6f; int n = 0; while (mv.Morsels > 0 && n < 600) { go(); n++; } float q = n * dt; meal(0.01f, 0); go(); Check($"eating: {who} hurries when something hits it, and crumbs do not count", q < 1.6f && mv.Morsels == 0, $"{q:F2} s");
             }

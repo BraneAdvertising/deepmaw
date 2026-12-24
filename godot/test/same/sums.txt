@@ -4,5 +4,5 @@ ce6859cd0edcaa13 houses
 daf247058e31c0d8 things
 000000009a6bf764 list for a match
 92f3db8054ed39a1 match after 40 s, 6 houses hit
-83fd0adf2c92dd8f match after 80 s, 21 houses hit
-e036c1c43e24a7d9 match after 120 s, 38 houses hit
+3f003f542bbb491f match after 80 s, 22 houses hit
+944925795cf1ad76 match after 120 s, 37 houses hit

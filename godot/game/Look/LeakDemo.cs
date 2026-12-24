@@ -14,6 +14,6 @@ public partial class LeakDemo : Node3D
     static ArrayMesh One()
     {
         int n = 4000 + Random.Shared.Next(8000); var p = new Vector3[n]; var c = new float[n * 4]; var ix = new int[n * 3]; for (int i = 0; i < n; i++) p[i] = new(i % 100, i / 100, 0); for (int i = 0; i < ix.Length; i++) ix[i] = i % n;
-        using var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[0] = p; a[1] = p; a[(int)Mesh.ArrayType.Custom0] = c; a[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); return m;
+        using var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[0] = p; a[1] = p; a[(int)Mesh.ArrayType.Custom0] = c; a[(int)Mesh.ArrayType.Index] = ix; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); return m;
     }
 }

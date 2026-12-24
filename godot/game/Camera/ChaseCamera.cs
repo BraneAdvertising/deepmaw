@@ -31,6 +31,8 @@ public partial class ChaseCamera : Camera3D
             else if (e.Actor == who.Id && e.Kind == EventKind.Splash && e.Size > 1.25f * who.R) shake = Math.Max(shake, 0.022f * Math.Min(2, e.Size / who.R));
             else if (e.Actor == who.Id && e.Kind == EventKind.Land) shake = Math.Max(shake, 0.03f * Math.Min(1.5f, e.Size / who.R));
     }
+    /// <summary>The ground jumps (a tower comes down): 0 to 1.</summary>
+    public void Jolt(float k) => shake = Math.Max(shake, 0.022f * k);
     /// <summary>For the test player, who has no mouse: looks slowly towards the nearest rival, or where the hero walks.</summary>
     public void Watch(World w, float dt)
     {

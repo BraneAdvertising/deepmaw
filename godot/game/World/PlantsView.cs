@@ -105,6 +105,6 @@ public partial class PlantsView : Node3D
     static ArrayMesh Tuft(Material mat, int coarse)
     {
         const int B = 7; var v = new Vector3[B * 3]; var c = new float[B * 12]; float wide = coarse == 0 ? 0.009f : 0.012f; for (int i = 0; i < B; i++) { float a = i * 2.39996f, r = 0.03f * MathF.Sqrt(i), h = 0.4f * (0.55f + 0.45f * (i * 5 % B) / (B - 1f)), le = h * (0.18f + 0.34f * (i * 3 % B) / B); v[i * 3] = new Vector3(-wide, 0, 0); v[i * 3 + 1] = new Vector3(wide, 0, 0); v[i * 3 + 2] = new Vector3(0, h, 0); for (int e = 0; e < 3; e++) { int o = (i * 3 + e) * 4; c[o] = MathF.Cos(a) * r; c[o + 1] = MathF.Sin(a) * r; c[o + 2] = MathF.Cos(a) * le; c[o + 3] = MathF.Sin(a) * le; } }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Custom0] = c; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr, null, null, (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); m.SurfaceSetMaterial(0, mat); return m;
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Custom0] = c; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr, null, null, (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); m.SurfaceSetMaterial(0, mat); return m;
     }
 }
