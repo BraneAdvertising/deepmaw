@@ -45,6 +45,10 @@ public static class StreetChecks
             }
             T.Check("dockers work behind the quays and run like the rest", without <= 2 && bad == 0 && far == 0 && lorries > 4 && ran > near * 0.7f, $"8 towns: {without} without a quay{which}; {bad} in a wall or the water, {far} strayed; {lorries} lorries; {ran} of {near} ran from a monster among them");
         }
+        {
+            int cars = 0, bad = 0, least = 999; for (uint q = 1; q <= 6; q++) { var w = new World(q); Populate.Town(w); int here = 0; foreach (var i in w.Furniture.All) if (i.What == Thing.Covered) { here++; float a = MathF.Sin(i.Yaw), b = MathF.Cos(i.Yaw); for (float d = -2.1f; d <= 2.1f; d += 0.7f) if (w.Town.Solid(i.X + a * d, i.Y + 0.5f, i.Z + b * d) || w.Town.OutRoad(i.X + a * d, i.Z + b * d)) { bad++; break; } } cars += here; least = Math.Min(least, here); }
+            T.Check("covered cars stand in the gardens, not in walls or on roads", least >= 5 && bad == 0, $"6 towns: {cars}, at least {least} in each, {bad} badly placed");
+        }
         {   // Free Play starts away from the boulevard: something small to eat within 20 steps (30 radii) of where the player comes ashore, and on the way inland
             int spots = 0, empty = 0, least = 999, hares = 0, walls = 0; var near = new int[8192]; for (uint q = 1; q <= 8; q++)
             {
