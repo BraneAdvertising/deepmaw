@@ -62,7 +62,7 @@ public partial class Main : Node3D
         if (shot == null) Warm(layer);
         playFor = ArgF("playfor", -1);   // a plain start, as a player has it, for so many seconds of the match
         if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
-        GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}");
+        GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}, {Log.Memory()}");
     }
 
     void Waters(float dt)
@@ -73,7 +73,7 @@ public partial class Main : Node3D
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
     async void Warm(CanvasLayer over)
     {
-        warm = true; var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect); over.AddChild(sheet); var t = Stopwatch.StartNew(); while (corals is { Placed: false } || rehearsal is { IsAlive: true }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await stage.Warm(camera, Player, () => { sea.Follow(camera.GlobalPosition, World.Time); Waters(0); }); sheet.QueueFree(); warm = false; GD.Print($"WARM {t.ElapsedMilliseconds} ms");
+        warm = true; var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect); over.AddChild(sheet); var t = Stopwatch.StartNew(); while (corals is { Placed: false } || rehearsal is { IsAlive: true }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await stage.Warm(camera, Player, () => { sea.Follow(camera.GlobalPosition, World.Time); Waters(0); }); sheet.QueueFree(); warm = false; GD.Print($"WARM {t.ElapsedMilliseconds} ms, {Log.Memory()}");
     }
 
     public override void _Process(double delta)
