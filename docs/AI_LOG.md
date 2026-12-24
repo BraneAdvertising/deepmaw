@@ -4537,3 +4537,33 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Not verified: the port in motion, Together and chapters 7 and 8 by eye, High and Ultra pictures; GORMAUL's new face by eye; the full web suite on d455efc3 (running when this was written)
 - Open problems / next steps: no soak runs yet; whether the suite is shorter is not known until the full run ends; melee's camera jump never came back, no cause; net_fight comes and goes on the live version too
 - Own mistake: the first version of the picture script (scratch, not in the repo) ended Godot by name, against the lane's rule. It only met this session's own programs; it now ends them by process id
+## 2026-12-24: late lane (h33/late), finer engine copies of DEEPMAW, SKRITCH and FERROX
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`, the commit that holds this entry
+- Goal (lead, 12:06 UTC): after GORMAUL the same care for the other three in the engine version (60k triangles, 4K), DEEPMAW first, his face and shape exactly as the owner knows them.
+- Changed:
+  - `tools/hero/finer.py` (new): reads the web's model, keeps every vertex, bone, name and shape, adds vertices only in the middle of edges whose surface curves away from the straight line (not across hard edges, not in the mouth), and paints pictures of twice the size: pores, fine wrinkles, scratches, worn rims, darker seams, wetness in patches. FERROX gets scratches and grain only. The detail lies in the space of the body, so it has no seams.
+  - `tools/hero/check.py` (new): compares the copies with the originals.
+  - `godot/assets/kaiju/{deepmaw,skritch,ferrox}_f0..3.glb` and their `_skin`, `_relief`, `_orm` in `hide/`. `_light`, `_hurt`, `_torn`, `_when` are unchanged.
+  - `tools/port/kaiju_maps.py`: without a folder it no longer writes models at all, or it would put the web's coarser ones back.
+  - Sheets: `docs/art/port/finer_deepmaw.jpg`, `finer_three.jpg` (left before, right after).
+- Triangles of the finest level (without broken pieces): forms 2 and 3: DEEPMAW 40,080 -> 58,380 / 58,394, SKRITCH 44,350 -> 58,368 / 58,372, FERROX 37,256 -> 58,392 / 58,402; forms 0 and 1: 18,300 to 19,004 -> about 29,900. Lower levels unchanged. Colour and relief 4096 (forms 0 and 1: 2048), the third picture (occlusion, roughness, metal) keeps its size.
+- Cost: files of the three 68.8 -> 115.1 MB. By arithmetic, not measured: colour and relief of one large form take about 45 MB on the card instead of 11.
+- Tests: tools/hero/check.py: 12 PASS (old vertices, shapes and weights identical). godot/test 217 passed, 0 failed. Import without errors. fight, modes, city, story, net_test not run (no rule touched).
+- Not verified: a real graphics card, frame time, memory measured on a card, the Windows package and its size, wounds and charge light on the new pictures by eye, jaws and turns by eye in motion.
+- Open: the gain is clear on DEEPMAW close up, smaller on SKRITCH and FERROX. If memory or package size is short, SKRITCH and FERROX can go back to 2048 pictures and keep their triangles.
+
+## 2026-12-24: late lane (h33/late), GORMAUL's engine copy, fifth pass
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`: c4225de4 (tools), the merge of port/next 686fc7fb, and the commit that holds this entry (models)
+- Goal (lead, 17:29 and 17:36 UTC): small form's hair less like feathers, ivory teeth that do not read as one bar, brow drawn back by a third and run into the skull, the small form dark grey by day with lava on the shoulder, belly less like pads.
+- Changed:
+  - `tools/ape/ape.py`: brow, forehead, front teeth (shorter, uneven, further behind the lip), upper lip lower in rest, belly plates blended.
+  - `tools/ape/parts.py`, `mesh.py`: narrower locks of more varied length, twice as many on the small forms.
+  - `tools/ape/paint.py`, `engine.py`: the lift for the engine no longer touches teeth, mouth and eyes (it made the teeth orange) and depends on the form (0.80, 0.92, 1.30, 1.38); greyer hair, lava in the small form's shoulder rock.
+  - `godot/assets/kaiju/gormaul_f0..3.glb`, `hide/gormaul_*`; `tools/port/kaiju_maps.py`: conflict with port/next resolved, both ways of calling it kept, models never from the web's folder.
+  - Sheets: `docs/art/port/ape_town.jpg` (game, 14 h and 21 h), `docs/art/port/ape_compare.jpg` (beside the two pictures).
+- Triangles: f0 38,506 / 12,586 / 1,397; f1 38,758 / 12,768 / 1,370; f2 58,878 / 17,257 / 1,547; f3 59,714 / 17,885 / 1,621. The small forms are 8,800 above before, all of it hair.
+- Tests: godot/test on the merged state 278 passed, 0 failed; build 0 errors; import without errors. Not run: fight, modes, city, story, net_test.
+- Not verified: a real graphics card, frame time, Windows, mouth and roar in motion by eye.
+- Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
