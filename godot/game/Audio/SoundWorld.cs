@@ -103,7 +103,8 @@ public partial class SoundView
     public void Shots() { if (Police != null && hit != null) foreach (var b in Police.Bangs) Play(pistol, new Vector3(b.X, b.Y, b.Z), 1); }
 
     /// <summary>What happened in the rules since the last picture. Call it before the events are cleared.</summary>
-    public void Apply(List<SimEvent> events)
+    public void Apply(List<SimEvent> events) { long a = System.Diagnostics.Stopwatch.GetTimestamp(); Happened(events); applied += System.Diagnostics.Stopwatch.GetTimestamp() - a; }
+    void Happened(List<SimEvent> events)
     {
         if (hit == null) return;
         foreach (var e in events)

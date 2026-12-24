@@ -3320,3 +3320,17 @@ Added after part 9: the hospital was looked at in the town of seed 7 (wing at -6
 **Pictures:** docs/art/port/kaiju_wounds.jpg, kaiju_weight.jpg (before and after).
 **Not verified:** a real graphics card; the thrusters and wounds in a match; GORMAUL at R 40 still goes down to 0.46 of its hip height at a start.
 **Open:** the new GORMAUL model has not come on h33/late (no new files in kaiju/gormaul).
+
+## 2026-12-24 · sound lane (h33/audio) · rare sounds proved in play, steps by ground, crowd, new voices from CC0, cost in the packed game
+- Goal: five points of the lead session. Merged port/next 1cf33bd first.
+- **1. Proved in the real game** (`game/Audio/SoundProof.cs`, demo/sound_play.tscn; docs/art/port/sound_13_dive_match, 14_sea_beast, 15_pistols): dive and leap in a match by the hero's own keys; a great white of 6.3 m, called for by hand, came and bit by the rules at 33 s; chapter 3, hero standing still: 61 shots within ten seconds, 24 of them heard singly. Soldiers' rifles (`Rifle`) had no sound yet: they have the pistol's.
+- **2. Steps:** four monsters with a foot of their own, six grounds, five sizes, four takes. Wet street from Look.Wet, rubble from Breaking.Mounds or more than 2.5 m above the ground. docs/art/port/sound_17_feet. On rubble and roofs and in rain not recorded in a match, only in the demo.
+- **3. Crowd:** single screams within two and a half camera arms, behind that one shouting crowd; calm people murmur; both follow how many are still there. A gasp when it begins.
+- **4. Voices:** calm, hunting, hurt, dying, triumphant for each; made by tools/port/sound/free.py from 49 new and older CC0 clips, listed in godot/LICENSES.md. None of the old monster recordings, whose origin nobody can prove, is left in voices.pak or steps.pak; other packs (crash, horn, sirens, ray, music, and parts of mixed cues such as gulp and grab) still hold such recordings. docs/art/port/sound_16_voices.
+- **5. Packed game** (Linux twin, without a screen, this 4-core cloud machine; one run of 44 s each): Free Play from R 25: 30 sounds at once at most, 0.23 ms a picture on average, worst 5.3 ms; Duel from R 6: 26, 0.22 ms, worst 8.7 ms. Processor with / without sound: 86 / 65 % and 49 / 35 % of one core, most of it the engine's own mixing thread. Memory: no clear difference (1118 / 1128 and 679 / 640 MB); the recordings are 31 MB packed. Slow pictures were longer before (19 ms): now at most three sounds and one long recording begin in one picture.
+  - `packed.sh`: PACKED PASS (with T=1500: without a graphics card it needs longer than its 400 s). The package was built before the last change, which touched the demo only.
+- **Walls:** brick, plaster, glass and steel told apart by skin and height; at most 12 single sounds of breaking.
+- Loudness (whole / largest step, LUFS / LU): Duel -19.7 / 3.3, Feast -24.6 / 1.4, Free Play R 2 -24.5 / 1.9, R 12 -22.1 / 3.6, R 25 -15.8 / 1.6, R 60 -18.2 / 1.0, storm -21.7 / 3.0, Survival -26.1 / 2.4, Story 2 -22.8 / 2.2, Story 3 -21.8 / 5.0, Online host -24.1 / 1.0.
+- Files of others: Main.cs (silent while loading, --nosound). core/Sound/Places.cs.
+- Tests: godot/test/sound 10 PASS, build 0 errors, PACKED PASS. Other test programs not run (nothing of theirs changed).
+- Not verified: by ear; Windows; a real sound card; whether the voices are liked: they are new and sound different from the web version's.
