@@ -24,7 +24,7 @@ Out Run(uint seed, bool trace)
     while (g.Ending == Ending.None && w.Time < 1850)
     {
         p.Step(w); time[(int)p.Now] += World.Dt; if (p.Now == HumanPilot.Doing.Unstick) o.Wedge += World.Dt; w.Step();
-        foreach (var e in w.Events) { if (e.Kind == EventKind.Seize && e.Target == P.Id) { seized++; seizedAt = w.Time; } else if (e.Kind == EventKind.Free && e.Actor == P.Id && w.Time - seizedAt < 1.6f) freed++; else if (e.Kind == EventKind.Hurt && e.Actor == P.Id) hurt++; else if (e.Kind == EventKind.Down && e.Actor == P.Id) falls++; else if (e.Kind == EventKind.Unlock && e.Actor == P.Id) unlock++; }
+        foreach (var e in w.Events) { if (e.Kind == EventKind.Seize && e.Target == P.Id) { seized++; seizedAt = w.Time; } else if (e.Kind == EventKind.Free && e.Actor == P.Id && w.Time - seizedAt < 3.6f) freed++; else if (e.Kind == EventKind.Hurt && e.Actor == P.Id) hurt++; else if (e.Kind == EventKind.Down && e.Actor == P.Id) falls++; else if (e.Kind == EventKind.Unlock && e.Actor == P.Id) unlock++; }
         w.Events.Clear(); if (P.Eaten > ate) { if (o.First < 0) o.First = w.Time; if (w.Time - last > o.Gap) { o.Gap = w.Time - last; o.GapAt = w.Time; } last = w.Time; ate = P.Eaten; }
         if (w.Time - at > 60) { at = w.Time; sizes.Add($"{P.R:F1}"); }
         while (trace && heard < g.Notices.Count) { var q = g.Notices[heard++]; Console.WriteLine($"   {q.At,5:F0} NEWS {q.What} {q.Who} {q.Whom} {q.Value:F1}"); }
