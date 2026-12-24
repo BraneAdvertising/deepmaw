@@ -41,7 +41,7 @@ public sealed class SoundBank
     public static SoundBank Again() { if (kept == null) return kept = new SoundBank(); kept.cues.Clear(); return kept; }
     SoundBank()
     {
-        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "beds", "music" }) Read(p);
+        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "beds", Main.Arg("music") == "old" ? "music_old" : "music" }) Read(p);
         if (FileAccess.FileExists(Home + "levels.json") && Json.ParseString(FileAccess.GetFileAsString(Home + "levels.json")).AsGodotDictionary() is { } d) foreach (var (k, v) in d) levels[k.AsString()] = v.AsFloat32Array();
         Milliseconds = t.Elapsed.TotalMilliseconds;
     }

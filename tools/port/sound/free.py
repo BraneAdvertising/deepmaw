@@ -1,7 +1,9 @@
 """Voices, steps, screams and breaking brick of the Godot version, made only of the CC0 recordings in tools/snd_src/free and of sounds worked out here. Nothing from snd/ goes in.
-   python3 tools/port/sound/free.py [voices,steps,town]    needs numpy, ffmpeg.   -> godot/assets/sound/<pack>.pak + .json, the same form as bake.js
+   python3 tools/port/sound/free.py [voices,steps,town,flesh,loops]    needs numpy, ffmpeg.   -> godot/assets/sound/<pack>.pak + .json, the same form as bake.js
    voices  <monster>.<state>.<size>:<take>, states: mutter (calm), hunt, hurt, die, roar (triumphant); five sizes: R 0.3, 2, 8, 40 in the city, then a giant
    steps   step.<monster>.<size> the weight of the body and what the foot is made of; ground.<sand|grass|street|wet|shallow|rubble>.<size> what it lands on
+   flesh   gulp, swallow, bones, grab, and houses that come down: crumble, topple, collapse; crash, carAlarm
+   loops   ray, charge, swim, siren, ambulance, airraid; nuke
    town    scream (near by), shriek of a crowd, bricks and plaster falling, beds: murmur, panic"""
 import json, os, re, subprocess, sys, tempfile, numpy as np
 from concurrent.futures import ThreadPoolExecutor
@@ -152,4 +154,52 @@ def town():
     m = src('crowd_mob'); n = len(m); hall = rate(m, 0.86)[:n]; hall = np.resize(np.roll(hall, 3 * SR), n); far = band(unit(m) + 0.8 * unit(hall), 200, 3200)
     for i in range(14): x = rate(src(names[rng.integers(len(names))]), rng.uniform(0.85, 1.2))[:int(1.6 * SR)]; x = band(x, 300, 2400); at = rng.integers(0, n - len(x)); far[at:at + len(x)] += rng.uniform(0.15, 0.4) * unit(x)
     P.add('panic', circle(far, 0.8), 0); P.save()
-for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town').split(','): dict(voices=voices, steps=steps, town=town)[q]()
+
+# ------------------------------------------------------------------------------------------------ flesh and falling houses
+def cut(name, a, l): return src(name)[int(a * SR):int((a + l) * SR)]
+def rumble(rng, d, f, att): return unit(band(noise(rng, d), 22, f, 1)) * decay(d, d / 3.2, att)
+def flesh():
+    P = Pack('flesh'); rng = np.random.default_rng(23); G = [(0.05, 0.4), (0.9, 0.4), (1.88, 0.4), (3.7, 0.35), (4.72, 0.4), (6.58, 0.4)]
+    for s, B in enumerate(BIG):
+        g = lambda k, m=1.0: unit(rate(cut('gulps_wet', *G[k % 6]), geo(1.15, 0.34, B) * m * rng.uniform(0.95, 1.05)))
+        for t in range(3): P.add(f'gulp.{s}:{t}', mix([(0, 1, g(2 * t)), (lerp(0.01, 0.08, B), 0.5, unit(thump(rng, B * 0.8, 0.2)))]))
+        for t in range(2):
+            d = lerp(0.5, 2.2, B); P.add(f'swallow.{s}:{t}', mix([(0, 1, g(t)), (0.28 * d, 1, g(t + 3, 0.8)), (0.55 * d, 0.8, g(t + 1, 0.62)), (0.1 * d, 0.6, unit(rate(cut('beast_slow_growl', 0, 1.2), geo(1.4, 0.5, B)))), (0.5 * d, 0.7, unit(thump(rng, B, 0.2)))]))
+        for t in range(3):
+            n = 1 + int(4 * B); L = [(0 if i == 0 else rng.uniform(0.05, 0.25 + 0.6 * B), rng.uniform(0.5, 1), unit(rate(cut('bone_crunch_wet', rng.uniform(0, 3.4), 0.5), geo(1.35, 0.5, B) * rng.uniform(0.9, 1.1)))) for i in range(n)]
+            for i in range(2 + n): c = rng.uniform(0, 11.2); x = cut('bite_carrot', c, 0.5); a = int(np.argmax(env(x, 8))); L.append((rng.uniform(0, 0.2 + 0.5 * B), rng.uniform(0.4, 0.9), unit(rate(fade(x[max(0, a - 300):a + int(0.12 * SR)], 0.001, 0.05), geo(1.2, 0.36, B) * rng.uniform(0.85, 1.15)))))
+            P.add(f'bones.{s}:{t}', mix(L))
+            P.add(f'grab.{s}:{t}', mix([(0, 0.8, unit(thump(rng, B, 0.9))), (0.02, 0.9, unit(rate(cut('dog_rage_%d' % (1 + t % 2), 0.25 * t, 0.8), geo(1.3, 0.45, B)))), (0.01, 0.5, unit(band(noise(rng, 0.2), 200, 2400) * decay(0.2, 0.05, 0.01)))]))
+        for t in range(3):
+            d = lerp(0.6, 3, B); dig = unit(rate(cut('rubble_digger', rng.uniform(0, 17), min(5, d * 1.2)), geo(1.25, 0.55, B)))[:int(d * SR)]; dig = dig * decay(len(dig) / SR + 0.01, d / 2.6, 0.01)[:len(dig)]; n = 5 + int(20 * B)
+            P.add(f'crumble.{s}:{t}', mix([(0, 1, unit(dig)), (0, 0.7, rumble(rng, d, geo(500, 170, B), 0.006)), (0.02, 0.6, unit(knocks(rng, B, n, 0.7 * d)))]))
+            P.add(f'collapse.{s}:{t}', house(rng, B, lerp(2.6, 6.5, B), t))
+        for t in range(2): P.add(f'topple.{s}:{t}', mix([(0, 0.7, unit(rate(cut('metal_groan_gate', 0.3 * t, 1.4), geo(1.2, 0.5, B)))), (lerp(0.15, 0.7, B), 1, house(rng, B * 0.85, lerp(1.2, 3.4, B), t))]))
+    for t in range(3): P.add(f'crash:{t}', mix([(0, 1, unit(thump(rng, 0.35, 1))), (0, 0.9, unit(rate(src('can_crush_1' if t % 2 else 'can_crush_2'), 0.42 - 0.05 * t))), (0.02, 0.5, unit(rate(cut('anvil', (0.05, 2.2, 5.55)[t], 0.35), 0.45))), (0.05, 0.55, unit(cut('glass_shatter', 0, 0.9))), (0.3, 0.25, unit(rate(cut('metal_door_creak', 1.5 + t, 0.7), 1.2)))]))
+    P.add('carAlarm:0', src('car_alarm')[:int(6.7 * SR)]); P.save()
+def house(rng, B, d, t):
+    """gives way, comes down in blows, lies in its dust"""
+    L = [(0, 0.8, rumble(rng, d, geo(320, 120, B), 0.08 * d))]
+    for i in range(3 + int(4 * B)): at = d * (0.03 + 0.5 * rng.random()); L += [(at, rng.uniform(0.5, 1), unit(thump(rng, min(1, B * rng.uniform(0.9, 1.2)), 0.5))), (at, rng.uniform(0.4, 0.8), unit(knocks(rng, B, 6, 0.4)))]
+    for i in range(2): x = unit(rate(cut('rubble_digger', rng.uniform(0, 15), 6), geo(1.1, 0.5, B)))[:int(0.8 * d * SR)]; n = len(x); L.append((0.05 + 0.1 * i * d, 0.9, x * np.interp(np.arange(n), [0, 0.12 * n, n], [0.2, 1, 0.02])))
+    L.append((0.25 * d, 0.35, unit(band(noise(rng, 0.75 * d), 900, 6000, 1)) * decay(0.75 * d, 0.25 * d, 0.15 * d))); return unit(mix(L))
+
+# ------------------------------------------------------------------------------------------------ loops
+def period(x, lo, hi):
+    """the length after which a siren repeats itself, by its spectrum"""
+    h = 480; n = (len(x) - 2048) // h; S = np.array([np.abs(np.fft.rfft(x[i * h:i * h + 2048] * np.hanning(2048)))[8:160] for i in range(n)]); S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-9
+    c = [(np.mean(np.sum(S[:n - k] * S[k:], axis=1)), k) for k in range(int(lo * SR / h), int(hi * SR / h))]; return max(c)[1] * h / SR
+def even(x, ms=900): e = env(x, ms); return x / np.maximum(e, 0.15 * e.max())
+def loops():
+    P = Pack('loops'); rng = np.random.default_rng(31)
+    for name, clip, lo, hi, times in (('siren', 'siren_us_wail', 3.6, 5.4, 2), ('ambulance', 'siren_ambulance', 4.2, 6.2, 2)):
+        x = even(src(clip)); p = period(x, lo, hi); n = int(times * p * SR); c = int(0.12 * SR); assert len(x) > n + c, (name, p, len(x) / SR); print(name, 'period', round(p, 2)); P.add(name, circle(x[:n + c], 0.12), 0)
+    x = even(src('siren_warning')[:int(15 * SR)], 400); d = 24; u = np.arange(d * SR) / SR; speed = 0.52 + 0.4 * (0.5 - 0.5 * np.cos(2 * np.pi * u / 8)) ** 0.6; loop = circle(x, 1.2); pos = np.cumsum(speed); pos *= round(pos[-1] / len(loop)) * len(loop) / pos[-1]; y = np.interp(np.mod(pos, len(loop)), np.arange(len(loop)), loop); y = y * (0.35 + 0.65 * (speed - 0.52) / 0.4); far = np.roll(y, int(0.31 * SR)) * 0.35 + np.roll(y, int(0.74 * SR)) * 0.2; P.add('airraid', y + band(far, None, 1800), 0)
+    d = 6.4; t = np.arange(int((d + 0.4) * SR)) / SR; f = lambda a, w=0: np.mod(np.cumsum(a * (1 + 0.004 * np.sin(2 * np.pi * 5.3 * t + w))) / SR, 1) - 0.5; fire = unit(rate(src('fire_roar'), 0.9))[:len(t)]; hot = unit(rate(src('fire_roar')[5 * SR:], 2.6)); hot = np.resize(hot, len(t))
+    core = unit(np.tanh(2.2 * (f(np.full(len(t), 55.0)) + f(np.full(len(t), 55.4), 1) + 0.8 * f(np.full(len(t), 82.5), 2) + 0.5 * f(np.full(len(t), 220.6), 3)))); core = band(core, 40, 1500, 1) + 0.6 * band(core, 700, 1500); arc = unit(band(noise(rng, d + 0.4), 2200, 9000)) * (0.4 + 0.6 * (np.sin(2 * np.pi * 27.5 * t) > 0.2))
+    P.add('ray', circle(np.tanh(0.8 * unit(mix([(0, 1, core[:len(t)]), (0, 0.8, fire), (0, 0.7, hot), (0, 0.22, arc[:len(t)])]))), 0.4), 0)
+    d = 4; t = np.arange(int((d + 0.3) * SR)) / SR; pul = 0.55 + 0.45 * np.sin(2 * np.pi * 6 * t) ** 2; hum = unit(np.sin(2 * np.pi * 110 * t) + 0.6 * np.sin(2 * np.pi * 165 * t + 1) + 0.35 * np.sin(2 * np.pi * 332 * t) + 0.2 * np.sin(2 * np.pi * 663 * t)); P.add('charge', circle(mix([(0, 1, hum * pul), (0, 0.6, unit(band(noise(rng, d + 0.3), 500, 2600)) * pul), (0, 0.5, unit(src('fire_roar')[:len(t)]))])[:len(t)], 0.3), 0)
+    d = 11; n = int(d * SR); sl = unit(np.resize(rate(circle(src('water_sloshes'), 0.4), 0.45), n)); bub = unit(np.resize(rate(circle(src('water_bubbles'), 0.4), 0.5), n)); P.add('swim', circle(band(sl, 90, 4200) + 0.45 * bub + 0.5 * unit(band(noise(rng, d)[:n], 60, 420)) * (0.6 + 0.4 * np.sin(2 * np.pi * np.arange(n) / SR / (d / 9))), 0.6), 0)
+    d = 9; b = src('blast_line_charge'); t = np.arange(int(d * SR)) / SR; drop = np.sin(2 * np.pi * np.cumsum(24 + 70 * np.exp(-t / 0.35)) / SR) * np.exp(-t / 1.9); tail = unit(rate(src('fire_roar')[2 * SR:], 0.42))[:len(t)]; tail = tail * np.interp(t[:len(tail)], [0, 0.25, 1.2, d], [0, 1, 0.7, 0]); P.add('nuke:0', np.tanh(1.3 * unit(mix([(0, 1, unit(rate(b, 0.55))), (0.05, 0.8, unit(rate(b, 0.3))), (0, 0.9, drop), (0, 0.55, tail), (1.1, 0.35, rumble(rng, 7, 160, 1.2))])))); P.save()
+
+for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops)[q]()
