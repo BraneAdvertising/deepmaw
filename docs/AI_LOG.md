@@ -1440,3 +1440,11 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Not verified: any real graphics card (speed on Medium and High above all), phones, sound by ear, motion by eye, online with real players, the desktop app on Windows.
 - Repeated tests on 235dccc: shore, dive, waterfx, restart_chunks, swim, swim_anim, seam, seam_city, weather, breach, ocean, bench, mobile, smoke, combat, wet_fight, kaiju, H_BETA=0 smoke, H_BETA=0 dive: PASS. sealife ran out of its 900 s while pictures were rendered beside it; alone on the same code: PASS.
 - Speed against the present beta (7521866), software renderer, Medium, 960x540, one pair, middle values: beach 1.22 (R 0.3), 1.28 (R 3), 1.26 (R 1.1 along the shore), inland street 1.18 (R 3), at sea R 60 1.15. Slower everywhere; a real card is not measured. h33/next already draws a quarter fewer triangles.
+
+## 2026-12-24 Round 33, fight lane (branch h33/fight): correction for FISSION
+- Why: h33/play retuned the boss (5d9ff34, js/story_diff.js) on the constants of my commit 94e19af while I changed them. Merged as they were, each of the boss's hits would have cost the hero about 1.4 to 1.6 times what play calibrated.
+- Changed: js/combat_core.js: rayBoss back to 0.6, the health scale in the boss fight back to 0.72 (new constant bossHp; between other monsters pvpHp stays 0.6). The pause of the boss's ray (js/blows.js RAY: 2.4 s on, 5 s of steam) stays. docs/FIGHT.md: numbers. The values rayBoss 0.7 and "pvpHp 0.6 except in the boss fight" in the entry above no longer hold.
+- Pilot of h33/play, Normal, trial merge with 5d9ff34: with the pause 2 of 4 won, 1 lost, 1 out of time; without it 0 of 3 won, a fourth run gave no result (the machine ran short of memory once during these runs). Small samples; Easy and Hard not tried.
+- Tests on 0978453: combat 23 PASS, clinch 11 PASS, melee 22 PASS. The others were not repeated after this change of two boss constants.
+- Merge: with the current h33/play only docs/AI_LOG.md conflicts.
+- Commits: 0978453 and the one with this entry.
