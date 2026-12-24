@@ -2,7 +2,8 @@
    colours of the rebuilt section meshes: soot is worked out at every corner from the eight rooms round it, so it thins out over the wall in soft tongues (before, whole 3 m panels turned dark), and
    the broken edges of rooms that have just been burnt away glow and cool down over a few seconds (colours above 3 are drawn as light by hotFx).
    No light, no program of its own: hotFx is part of the city's wall material from the start. Nothing runs while nothing glows. */
-import { CELL, FH, SEC } from './building.js';
+import * as THREE from 'three';
+import { CELL, FH, SEC, unpack } from './building.js';
 import { hash3 } from './util.js';
 import { LO } from './model_fx.js';
 
@@ -19,7 +20,7 @@ function field(b, A, x, y, z) {
 const H = [];   /* glowing sections: { geo, t, n, I: vertices, K: how hot, B: their colours when cold } */
 /** colours of section s of house b (freshly built mesh geo). r: { a: soot per room, h: moment (s) at which a room was burnt away, or 0 }, now: game time */
 export function scorch(b, r, s, geo, now) {
-  const pa = geo.attributes.position, ca = geo.attributes.color; if (!pa || !ca || ca.itemSize < 3) return; const p = pa.array, c = ca.array, A = r.a, nx = b.nx, nz = b.nz, n = pa.count; let ch = false, hot = null, T = 0;
+  const pa = geo.attributes.position; let ca = geo.attributes.color; if (!pa || !ca || ca.itemSize < 3) return; if (ca.isInterleavedBufferAttribute) { ca = new THREE.BufferAttribute(unpack(ca), 3); geo.dispose(); geo.setAttribute('color', ca); }   /* packed colours (building.js packC) are 4 numbers a corner and end at 1: soot needs plain ones, heat goes to 8 */ const p = pa.array, c = ca.array, A = r.a, nx = b.nx, nz = b.nz, n = pa.count; let ch = false, hot = null, T = 0;
   if (r.h && !LO) { const L = nx * nz, y0 = Math.max(0, s * SEC - 1) * L, y1 = Math.min(b.ny, (s + 1) * SEC + 1) * L; let any = false; const W = _w.length < A.length ? (_w = new Float32Array(A.length)) : _w; for (let k = y0; k < y1; k++) { const t = r.h[k]; const v = t > 0 && !b.cells[k] && now - t < LIFE - 1 ? 1 : 0; W[k] = v; if (v) { any = true; if (t > T) T = t; } } if (any) hot = W; }
   const hi = []; for (let i = 0; i < n; i++) {
     const o = i * 3, x = (p[o] - b.x0) / CELL, y = (p[o + 1] - b.baseY) / FH, z = (p[o + 2] - b.z0) / CELL, v = field(b, A, x, y, z); if (v < 3 && !hot) continue;
