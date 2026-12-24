@@ -1,0 +1,37 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>Thousands of street lamps: all of them glow and throw a pool of light; the nearest ones to the lens have real lights. Give it places (foot of the pole, way the head points).</summary>
+public partial class Lamps : Node3D
+{
+    public const float Height = 6.8f, Reach = 1.6f; readonly List<(Vector3 at, float yaw)> all; readonly List<SpotLight3D> real = new(); MultiMesh poles, heads, pools; ShaderMaterial head, pool; public int Lights = 32; float on = -1, wait; readonly List<(float d, int i)> near = new();
+    public Lamps() { all = new(); }
+    public Lamps(List<(Vector3, float)> places) { all = places; }
+    /// <summary>One lamp every 24 m on both sides of the streets of an island (a grid of blocks), turned to the road.</summary>
+    public static List<(Vector3, float)> Along(Deepmaw.Core.Island land, float block, float street)
+    {
+        var l = new List<(Vector3, float)>(); float side = street / 2 + .6f; int n = (int)(land.Half / block);
+        void Put(float x, float z, float yaw) { float y = land.HeightAt(x, z); if (land.Inland(x, z) > 32 && y < 5) l.Add((new Vector3(x, y, z), yaw)); }
+        for (int i = -n; i <= n; i++) for (int k = -n; k < n; k++) for (int j = 0; j < 2; j++) { float a = i * block, b = (k + .31f + .38f * j) * block; Put(a - side, b, MathF.PI / 2); Put(a + side, b, -MathF.PI / 2); Put(b, a - side, 0); Put(b, a + side, MathF.PI); }
+        return l;
+    }
+    static MultiMesh Many(Node3D n, Mesh mesh, int count, bool shadow) { var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = count }; n.AddChild(new MultiMeshInstance3D { Multimesh = m, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off }); return m; }
+    public override void _Ready()
+    {
+        var steel = new StandardMaterial3D { AlbedoColor = new Color(.10f, .11f, .12f), Roughness = .55f, Metallic = .4f }; head = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/lamphead.gdshader") }; pool = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/pool.gdshader"), RenderPriority = 1 };
+        var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles); st.AppendFrom(new CylinderMesh { TopRadius = .06f, BottomRadius = .11f, Height = Height, RadialSegments = 8, Rings = 1 }, 0, new Transform3D(Basis.Identity, new Vector3(0, Height / 2, 0))); st.AppendFrom(new BoxMesh { Size = new Vector3(.08f, .08f, Reach) }, 0, new Transform3D(Basis.Identity, new Vector3(0, Height - .04f, Reach / 2))); st.AppendFrom(new BoxMesh { Size = new Vector3(.34f, .10f, .8f) }, 0, new Transform3D(Basis.Identity, new Vector3(0, Height + .03f, Reach))); var pole = st.Commit(); pole.SurfaceSetMaterial(0, steel);
+        poles = Many(this, pole, all.Count, true); heads = Many(this, new BoxMesh { Size = new Vector3(.28f, .04f, .7f), Material = head }, all.Count, false); pools = Many(this, new PlaneMesh { Size = new Vector2(26, 26), Material = pool }, all.Count, false);
+        for (int i = 0; i < all.Count; i++) { var b = new Basis(Vector3.Up, all[i].yaw); var t = new Transform3D(b, all[i].at); poles.SetInstanceTransform(i, t); heads.SetInstanceTransform(i, t * new Transform3D(Basis.Identity, new Vector3(0, Height - .05f, Reach))); pools.SetInstanceTransform(i, t * new Transform3D(Basis.Identity, new Vector3(0, .06f, Reach))); }
+        for (int i = 0; i < Lights; i++) { var l = new SpotLight3D { LightColor = new Color(1, .74f, .43f), SpotRange = 15, SpotAngle = 68, SpotAngleAttenuation = .7f, SpotAttenuation = 1.1f, ShadowEnabled = false, RotationDegrees = new Vector3(-90, 0, 0), Visible = false, LightSpecular = 1.5f, LightVolumetricFogEnergy = 2 }; real.Add(l); AddChild(l); }
+    }
+    /// <summary>k: 0 day .. 1 night.</summary>
+    public void Follow(Vector3 eye, float k, float dt)
+    {
+        if (MathF.Abs(k - on) > .004f) { on = k; head.SetShaderParameter("power", 9 * k); pool.SetShaderParameter("power", .15f * k); pools.VisibleInstanceCount = k > .01f ? -1 : 0; }
+        if ((wait -= dt) > 0 && k > 0) return; wait = .15f; near.Clear(); if (k > .01f) for (int i = 0; i < all.Count; i++) near.Add((all[i].at.DistanceSquaredTo(eye), i)); near.Sort(); float far = near.Count > Lights ? MathF.Sqrt(near[Lights].d) : 60; far = MathF.Min(far, 110); pool.SetShaderParameter("real", far);
+        for (int i = 0; i < Lights; i++) { bool v = i < near.Count && near[i].d < far * far; real[i].Visible = v; if (!v) continue; var (at, yaw) = all[near[i].i]; real[i].Position = at + new Vector3(MathF.Sin(yaw) * Reach, Height - .1f, MathF.Cos(yaw) * Reach); real[i].LightEnergy = 5.5f * k * (1 - Mathf.SmoothStep(far * .65f, far * .95f, MathF.Sqrt(near[i].d))); }
+    }
+}

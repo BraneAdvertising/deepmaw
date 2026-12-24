@@ -15,7 +15,7 @@ public partial class Main : Node3D
     public World World { get; private set; }
     public Monster Player { get; private set; }
     readonly Clock clock = new();
-    Controls controls; ChaseCamera camera; FoodView food; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; UnderWater under; PlantsView plants;
+    Controls controls; ChaseCamera camera; FoodView food; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; UnderWater under; PlantsView plants; Look look;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
 
     public static string Arg(string name, string fallback = null)
@@ -43,7 +43,8 @@ public partial class Main : Node3D
         else Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
         Player.Frenzy = new Frenzy();
-        AddChild(new LookStandIn(Setup.Hour));
+        AddChild(look = new Look(Setup.Hour, Arg("weather", "clear"), Arg("level")));
+        look.Light(Lamps.Along(World.Island, Scatter.Block, Scatter.Street));
         AddChild(new IslandView(World.Island));
         AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(new ReefView(new Reef(World.Island, 7), World.Island)); { float hr = ArgF("hour", 16), h = MathF.Sin((hr - 6) / 12.6f * MathF.PI); under.Light(new Vector3(0.5f, MathF.Max(0.1f, h), 0.4f).Normalized(), MathF.Max(0.04f, h)); }   // the look lane calls Light when its sun moves
         AddChild(food = new FoodView(World.Food)); AddChild(plants = new PlantsView(World));
@@ -75,7 +76,7 @@ public partial class Main : Node3D
         string file = Arg("shot"); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(file);
         GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
-        GetTree().Quit();
+        await Look.Settled(this); GetTree().Quit();
     }
     int prey = -1; Core.Modes.Pilot pilot;
     void Hunt()
