@@ -34,6 +34,8 @@ public partial class ReefView : Node3D
     readonly MultiMesh[] mm = new MultiMesh[Reef.Kinds * 2]; readonly MultiMeshInstance3D[] node = new MultiMeshInstance3D[Reef.Kinds * 2]; readonly float[][] data = new float[Reef.Kinds * 2][]; readonly int[] n = new int[Reef.Kinds * 2], tris = new int[Reef.Kinds * 2];
     Reef.Piece[] piece; int[] start; int side; Vector3 at = new(1e9f, 0, 0), look = Vector3.Up; bool was; float tight = 1;
     public int Triangles { get; private set; }
+    /// <summary>False while the corals are still being placed on the other thread.</summary>
+    public bool Placed => job.IsCompleted;
     public int Drawn { get; private set; }
     public override void _Ready()
     {
