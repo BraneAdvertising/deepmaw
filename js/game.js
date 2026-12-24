@@ -365,7 +365,7 @@ export class Game {
   }
   /** SPEED: the first frames of a match (sea life, the depth of the sea, 20 to 70 MB of textures) while the loading screen is still up. After begin(); online only the pictures, the clock belongs to both */
   firstFrames(n = 3) { const s = performance.now(); try { for (let i = 0; i < n; i++) { if (!this.net) this.step(1 / 60); this.render(1 / 60); } } catch (e) { BB.error('first', e); } this.lastTs = performance.now(); if (this.buildStats) this.buildStats.first = performance.now() - s; }
-  resetSession(cfg) { if (this.escape) { this.escape.dispose(); this.escape = null; } if (this.events) { this.events.dispose(); this.events = null; } if (cfg && cfg.story) preloadVoice(this, cfg.story); /* STORY:voice */
+  resetSession(cfg) { this._popT = undefined; /* labels of a fight: the clock starts at 0 again */ if (this.escape) { this.escape.dispose(); this.escape = null; } if (this.events) { this.events.dispose(); this.events = null; } if (cfg && cfg.story) preloadVoice(this, cfg.story); /* STORY:voice */
     if (this.swim) { this.swim.dispose(); this.swim = null; }   /* SWIM */
     // clear previous monsters
     for (const m of this.monsters) { this.scene.remove(m.model.group); m.model.group.traverse(freeNode); }   // ---- CITY ---- a same-world start (menu -> Start with the title settings) rebuilds the monsters and used to leave the old models on the GPU (renderer.info grew by ~74 geometries + 12 textures per start)

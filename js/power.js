@@ -17,7 +17,7 @@ const key = (i, j) => (i + 500) * 1000 + j + 500;
 /** which matches have a grid at all */
 export const siegeMode = (G) => !!G && !G.attract && !!G.cfg && !G.cfg.story && G.cfg.mode !== 'survival' && (G.tier | 0) === 0;
 
-export function powerOff() { W.on = false; W.city = W.tried = null; W.list = []; W.map.clear(); W.dist.clear(); W.cut = W.live = 0; W.ver++; W.stats = { blocks: 0, dark: 0, trips: 0 }; }
+export function powerOff() { W.on = false; W.snd = undefined; /* a new match starts its clock at 0 */ W.city = W.tried = null; W.list = []; W.map.clear(); W.dist.clear(); W.cut = W.live = 0; W.ver++; W.stats = { blocks: 0, dark: 0, trips: 0 }; }
 export function powerSetup(G) {
   powerOff(); const C = G.city; if (!C || C.isTierCity || !C.blocks || !C.buildings || !siegeMode(G)) return false;
   for (const q of C.blocks.values()) { const b = { i: q.i, j: q.j, x: q.cx, z: q.cz, v: 1, st: 0, t: 0, wait: 0, dip: 0, n: 0, n0: 0, c0: 0, d: null, h: [] }; W.list.push(b); W.map.set(key(q.i, q.j), b); }
