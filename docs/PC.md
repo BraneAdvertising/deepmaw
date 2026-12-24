@@ -4,10 +4,10 @@ Found by building the Linux app (`npm run pack:linux`), starting it under Xvfb a
 
 | # | What is missing | State |
 |---|---|---|
-| 1 | **A crash leaves the player alone.** One line in log.txt, a system dialog a gamepad cannot press, no report to send, no notice at the next start, no gentle start when the game crashes while starting, nothing at all when the game hangs | open |
-| 2 | **One copy of the save, seconds old.** A save that is whole but wrong (a new story begun by mistake, a bad import) overwrites the only copy a moment later. No way back in the game, no way to find the folder | open |
-| 3 | **Several monitors.** Full screen opens wherever the window last stood; no choice; what happens when a monitor is unplugged was never written | open |
-| 4 | **High refresh rates.** The only limits are 60 and 120: 60 on a 144 Hz monitor shows frames for 2, 3, 2, 3 refreshes (it stutters). Title screen and pause menu draw as fast as the monitor for nothing | open |
+| 1 | **A crash leaves the player alone.** One line in log.txt, a system dialog a gamepad cannot press, no report to send, no notice at the next start, no gentle start when the game crashes while starting, nothing at all when the game hangs | done: starts again by itself, says so, report in `crashes/`, safe start after two failed starts or with `--safe`, question after 20 s without an answer |
+| 2 | **One copy of the save, seconds old.** A save that is whole but wrong (a new story begun by mistake, a bad import) overwrites the only copy a moment later. No way back in the game, no way to find the folder | done: Settings, *Older saves*: one a day (10) and one before chapters are lost (10) |
+| 3 | **Several monitors.** Full screen opens wherever the window last stood; no choice; what happens when a monitor is unplugged was never written | done, but only the choosing is tested; no second monitor here |
+| 4 | **High refresh rates.** The only limits are 60 and 120: 60 on a 144 Hz monitor shows frames for 2, 3, 2, 3 refreshes (it stutters). Title screen and pause menu draw as fast as the monitor for nothing | done: limits divide the refresh rate evenly, menus about 60; not seen on a fast monitor |
 | 5 | **Gamepad.** Pulling the cable or an empty battery does not pause. No rumble. The mouse arrow stays on the picture. PlayStation pads read "A B X Y" | open |
 | 6 | **Graphics level** starts at Medium on every computer, from an old laptop to the newest card | open |
 | 7 | **Quit** only on the title screen, two steps from a running game | open |
@@ -15,4 +15,4 @@ Found by building the Linux app (`npm run pack:linux`), starting it under Xvfb a
 | 9 | **Size:** 261 MB (Linux) and 284 MB (Windows) to download | open |
 | 10 | **Screenshots:** no key in the app itself | open |
 | 11 | The page's meta text names another company's title | open |
-| 12 | Full screen was never seen working (Xvfb has no window manager) | open |
+| 12 | Full screen was never seen working (Xvfb has no window manager) | done: `tools/dev/miniwm.py`, full screen and back work |
