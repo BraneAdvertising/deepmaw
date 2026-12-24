@@ -16,7 +16,14 @@ public partial class PlayDriver : Node
         ProcessMode = ProcessModeEnum.Always; ProcessPriority = -1000; dir = Main.Arg("out", "user://play"); every = Main.ArgF("every", 20); most = Main.ArgF("most", 300); skill = Main.ArgF("skill", 0.3f); seed = (uint)Main.ArgF("pilot", 5); limit = 6.0 * most + 900;
         foreach (var s in Main.Arg("go", "Hunt,Duel,start").Split(',')) go.Enqueue(s); GetWindow().Mode = Window.ModeEnum.Windowed; { var wh = Main.Arg("win", "1280x720").Split('x'); GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); } pad = Main.Arg("pad") != null; if (Main.Arg("unlock") is string known) { var me = Deepmaw.Progress.Keep.Now; me.SeenIntro = true; foreach (var id in known.Split(',')) me.Done.Add(id); } AddChild(GD.Load<PackedScene>("res://game/start.tscn").Instantiate());
     }
-    static T Find<T>(Node n) where T : class { if (n is T t) return t; foreach (var c in n.GetChildren()) if (!c.IsQueuedForDeletion() && Find<T>(c) is { } r) return r; return null; }
+    /// <summary>Looked for once and kept while it stands: walking through every node of the game in every frame took longer than the game itself. What was not there is looked for again every tenth frame.</summary>
+    static readonly Dictionary<(ulong, Type), (Node It, ulong At)> found = new();
+    static T Find<T>(Node n) where T : class
+    {
+        if (n == null) return null; var key = (n.GetInstanceId(), typeof(T)); ulong now = Engine.GetProcessFrames(); if (found.TryGetValue(key, out var f)) { if (f.It != null && IsInstanceValid(f.It) && f.It.IsInsideTree() && !f.It.IsQueuedForDeletion()) return f.It as T; if (f.It == null && now < f.At + 10) return null; }
+        var r = Search<T>(n); found[key] = (r as Node, now); return r;
+    }
+    static T Search<T>(Node n) where T : class { if (n is T t) return t; foreach (var c in n.GetChildren()) if (!c.IsQueuedForDeletion() && Search<T>(c) is { } r) return r; return null; }
     static Button Button_(Node n, string name) { if (n is Button { } b && b.IsVisibleInTree() && (b.Name == name || b.Text == name)) return b; foreach (var c in n.GetChildren()) if (Button_(c, name) is { } r) return r; return null; }
     static void Buttons(Node n, List<string> l) { if (n is Button b && b.IsVisibleInTree()) l.Add($"{b.Name}{(b.Disabled ? " (off)" : "")}"); foreach (var c in n.GetChildren()) Buttons(c, l); }
 
@@ -61,7 +68,7 @@ public partial class PlayDriver : Node
     {
         if (g.Loading || g.World?.Match == null) { See(false); return; } var cam = Find<ChaseCamera>(g); var P = g.Player; var w = g.World; menuT = 0; if (human == null) { human = new HumanPilot(w.Match, seed); Say($"loaded, mouse {Input.MouseMode}"); }
         if (w.Match.Ending != Ending.None || g.Knock.Close > 0.05f) { if (w.Match.Ending != Ending.None) LetGo(); if (clockT >= endAt) { endAt = clockT + 0.4; Say($"the end: {w.Match.Ending} at {w.Time:F1} s, close {g.Knock.Close:F2}"); Take($"end_{clockT:0000.0}"); LetGo(); return; /* what follows would switch the picture off again */ } else See(false); if (w.Match.Ending != Ending.None) return; }   /* the last blow and what follows it: a picture every 0.4 s */
-        human.Step(w); var c = P.In; P.In = default; bool moves = c.MoveX * c.MoveX + c.MoveZ * c.MoveZ > 0.01f; Turn(cam, human.Now is HumanPilot.Doing.Fight ? c.AimYaw : moves ? MathF.Atan2(c.MoveX, c.MoveZ) : cam.Yaw, dt); Walk(cam, c.MoveX, c.MoveZ);
+        human.Step(w); var c = P.In; P.In = default; if (Main.Arg("stand") != null) c = default; /* a player who does nothing, to see the hero lose */ bool moves = c.MoveX * c.MoveX + c.MoveZ * c.MoveZ > 0.01f; Turn(cam, human.Now is HumanPilot.Doing.Fight ? c.AimYaw : moves ? MathF.Atan2(c.MoveX, c.MoveZ) : cam.Yaw, dt); Walk(cam, c.MoveX, c.MoveZ);
         Hold(Key.Shift, c.Run || c.Dash); Hold(MouseButton.Left, c.Bite); Hold(MouseButton.Right, c.Breath); Hold(Key.G, c.Guard); Hold(Key.E, c.Sweep); Hold(Key.Space, c.Stomp);
         Shots(w.Time, $"R {P.R:F2} at {P.X:F0},{P.Z:F0} eaten {P.Eaten} health {w.Match.Brawl.Health(P.Id):F2} does {human.Now} wedged {human.Wedged}");
     }
@@ -86,6 +93,14 @@ public partial class PlayDriver : Node
         if (ui is { Party.Visible: true }) { LetGo(); if (g.Rules?.Stage == Deepmaw.Net.PartyPhase.Over) { if (pageT > 6) Finish("the result page"); return; } if (pageT > 2.5) foreach (var word in new[] { "Begin", "I am ready" }) if (Button_(ui.Party, word) is { Disabled: false } b) { pageT = 0; Click(b); return; } return; }
         if (g.Rules?.Stage != Deepmaw.Net.PartyPhase.Play) { LetGo(); return; } started += dt; var w = g.World;
         if (g.Walk is { } foot) { var p = foot.Me; if (runner == null) runner = new Runner(foot.Game, skill, seed + (g.Go == "host" ? 0u : 9u), p); runner.Step(dt); float x = p.MoveX, z = p.MoveZ; bool use = p.WantUse, flare = p.WantFlare, dive = p.WantDive, low = p.WantCrouch, run = p.WantSprint; var eye = Find<ChaseCamera>(foot); if (x * x + z * z > 0.01f) Turn(eye, MathF.Atan2(x, z), dt); Walk(eye, x, z); Hold(Key.Shift, run); Hold(Key.C, low); Hold(Key.E, use); Hold(Key.Q, flare); Hold(Key.Space, dive); var o = foot.Game.People; Shots(started, $"on foot at {p.X:F0},{p.Z:F0} down {p.Down} of {o.Count}, other {(o.Count > 1 ? $"{o[p == o[0] ? 1 : 0].X:F0},{o[p == o[0] ? 1 : 0].Z:F0}" : "-")} chases {foot.Game.Chases}"); return; }
+        if (g.Tale is { Run: { } r } tg)
+        {
+            if (tg.Warming) return; if (r.Act is Act.Won or Act.Lost) { LetGo(); See(false); if ((waited += dt) > 2.5) { if (over == "") { over = "end"; Take("end"); } else Finish($"chapter {r.Chapter.N} {r.Act} after {r.Seconds:F0} s of play"); } return; }
+            if (r.Scene != null) { LetGo(); sceneT += dt; if (sceneT >= sceneNext) { sceneNext = sceneT + 6; Take($"{r.Scene.Scene.Id}_{r.Scene.Total:F0}"); } return; }
+            bool mate = g.Go != "host"; var me2 = mate ? r.Friend : r.Hero; var see = Find<ChaseCamera>(tg); if (!r.Playing || me2 == null || see == null) { LetGo(); return; } tale ??= new StoryPilot(r, skill, seed + (mate ? 9u : 0u), mate); var was = me2.In; tale.Step(w); var c = me2.In; me2.In = was;
+            if (c.Breath) Turn(see, c.AimYaw, dt); else if (c.MoveX * c.MoveX + c.MoveZ * c.MoveZ > 0.01f) Turn(see, MathF.Atan2(c.MoveX, c.MoveZ), dt); Walk(see, c.MoveX, c.MoveZ); Hold(Key.Shift, c.Run || c.Dash); Hold(MouseButton.Left, c.Bite); Hold(MouseButton.Right, c.Breath); Hold(Key.E, c.Sweep); Hold(Key.G, c.Guard); Hold(Key.Space, c.Stomp || c.Jump);
+            var l = ""; for (int i = 0; i < r.GoalCount; i++) l += $" {r.Chapter.Goals[i].Id} {r.Count(i)} {100 * r.Share(i):F0}%"; Shots(r.Seconds, $"chapter {r.Chapter.N} height {Growth.ModelHeight * me2.R:F2} m at {me2.X:F0},{me2.Z:F0} eaten {me2.Eaten} health {me2.Health:F2}{l}"); return;
+        }
         var P = g.Player; var cam = g.Eye; if (P == null || cam == null || w == null) return; Monster foe = null; float fd = 1e9f; foreach (var m in w.Monsters) if (m != P && m.Alive) { float d = MathF.Sqrt((m.X - P.X) * (m.X - P.X) + (m.Z - P.Z) * (m.Z - P.Z)); if (d < fd) { fd = d; foe = m; } }
         float yaw = P.Yaw; bool walk = P.Alive, bite = false; var F = w.Food; if (prey >= 0 && (!F.Alive[prey] || (preyT += dt) > 7)) prey = -1; bool held_ = g.Fight?[P.Id] is { } me && (me.Holder >= 0 || me.Lock >= 0); if (held_) { walk = false; bite = (bitT += dt) > 0.17; }
         else if (foe != null && fd < 14 * P.R + 20 && foe.R > 1.25f * P.R) yaw = MathF.Atan2(P.X - foe.X, P.Z - foe.Z); else if (foe != null && (fd < 14 * P.R + 20 || started > 45 && foe.IsPlayer)) { yaw = MathF.Atan2(foe.X - P.X, foe.Z - P.Z); float reach = Deepmaw.Core.Combat.Tuning.Reach(P.R, foe.R); walk = fd > 0.6f * reach; bite = fd < 1.1f * reach && (bitT += dt) > 0.45; }

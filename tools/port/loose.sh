@@ -5,6 +5,7 @@ cd "$(dirname "$0")/../../godot/game" || { echo "FAIL no godot/game here"; exit 
 no() { grep -rnE "$1" . --include=*.cs | grep -vE "World/MeshTools.cs|$2" | cut -c1-200 | grep . && { echo "FAIL $3"; bad=1; }; }
 no "\.(Mesh)?AddSurfaceFromArrays\(|ImporterMesh|\.AddTriangleFan\(" "^$" "use mesh.Surface(...) of World/MeshTools.cs"
 no "LoadThreadedGetStatus\(" "^$" "use Held.LoadStatus(...) of World/MeshTools.cs"
+no "LoadThreadedRequest\(" "Ui/Ahead.cs" "use Ahead.Fetch(...): more than two loads at once can stop the engine for good"
 no "\.AppendFrom\(" "^$" "use tool.Append(...) of World/MeshTools.cs"
 no "RayQueryParameters[23]D\.Create\(|\.AddUserSignal\(|\.PropagateCall\(|OS\.Execute\(|AddCustomMonitor\(|PhysicalBonesStartSimulation\(|(Render|Compute)PipelineCreate\(|\.TextureCreate\(|DrawListBeginSplit\(|CameraSetXRProjections\(|ShapedTextAddString\(|ShapedSetSpanUpdateFont\(|AudioStreamWav\.LoadFrom|DpiTexture\.CreateFromString|ProfilerEnable\(|WebRtc|[Ee]xpression\w*\.Execute\(" "^$" "pass every container yourself and hold it (GC.KeepAlive), then name the file here"
 # import settings glued together by a merge: two heads in one file (24 December, eight jellies)

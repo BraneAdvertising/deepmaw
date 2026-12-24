@@ -28,6 +28,8 @@ internal static class MathF
     public static float Cos(float x) => (float)Wave(x, 1);
     public static (float Sin, float Cos) SinCos(float x) => (Sin(x), Cos(x));
     public static float Tan(float x) => (float)(Wave(x, 0) / Wave(x, 1));
+    /// <summary>In double, for packets that go to the end of the cosmos.</summary>
+    public static double Log2Wide(double x) => Log(x) * 1.4426950408889634; public static double Exp2Wide(double x) => Exp(x * 0.6931471805599453);
     public static float Exp(float x) => (float)Exp((double)x);
     public static float Log(float x) => (float)Log((double)x);
     public static float Log2(float x) => (float)(Log((double)x) * 1.4426950408889634);

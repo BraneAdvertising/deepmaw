@@ -22,7 +22,7 @@ public partial class GlowView : Node3D
     /// <summary>A lure in the dark (which 0: DEEPMAW's own, 1: the nightgape's): the water glows round it and it lights what is near. It is off by day near the surface.</summary>
     public void Lure(int which, Vector3? tip, float r, float level, float day)
     {
-        float dark = tip is { } p ? Num.Smooth(Num.Lerp(1, 16, day), Num.Lerp(6, 60, day), (level - p.Y) / UnderWater.Big(r)) : 0; bool on = dark > 0.01f; var h = halo[which]; var l = lamp[which]; if (h.Visible != on && warm >= 3) h.Visible = l.Visible = on; if (!on) return; h.Position = l.Position = tip.Value; h.Scale = Vector3.One * 5 * r; haloMat[which].SetShaderParameter(Names.Of("power"), dark); l.OmniRange = 11 * r; l.LightEnergy = 9 * dark;
+        float dark = tip is { } p ? Num.Smooth(Num.Lerp(1, 16, day), Num.Lerp(6, 60, day), (level - p.Y) / UnderWater.Big(r)) : 0; if (which == 0) { if (tip is { } q) dark = MathF.Max(dark, 0.6f * Num.Smooth(0.6f * r, 2.2f * r, level - q.Y)); /* the hero's own is seen as soon as it is well under */ Look.Lure = tip is { } u ? new Vector4(u.X, u.Y, u.Z, 6 * r) : default; Look.LurePower = dark; } bool on = dark > 0.01f; var h = halo[which]; var l = lamp[which]; if (h.Visible != on && warm >= 3) h.Visible = l.Visible = on; if (!on) return; h.Position = l.Position = tip.Value; h.Scale = Vector3.One * 5 * r; haloMat[which].SetShaderParameter(Names.Of("power"), dark); l.OmniRange = 11 * r; l.LightEnergy = 9 * dark;
     }
     static float Lot(int x, int y, int z, int k) { uint n = (uint)(x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ k * 961748927) * 1597334677u; n ^= n >> 15; n *= 3812015801u; n ^= n >> 14; return (n & 65535) / 65536f; }
     /// <summary>day: 1 at noon, 0 at night.</summary>

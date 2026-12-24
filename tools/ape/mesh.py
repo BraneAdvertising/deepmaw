@@ -44,9 +44,9 @@ def lid(c, r, fwd, a0, a1, n=9, m=5):
         for k in range(n - 1): a = i * n + k; f += [(a, a + 1, a + n + 1), (a, a + n + 1, a + n)]
     v, f = np.array(v), np.array(f); s = np.sign((np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f[:, 0]] - c)).sum()); return v, f if s > 0 else f[:, ::-1]
 
-BUDGET = {'skin': ([9000, 9400, 15500, 16500], [3300, 3400, 5600, 6000], [850, 850, 900, 950]), 'cards': ([1900, 1900, 3900, 4100], [700, 700, 1350, 1500], [0, 0, 0, 0])}
+BUDGET = {'skin': ([9000, 9400, 15500, 16500], [3300, 3400, 5600, 6000], [850, 850, 900, 950]), 'cards': ([3800, 3800, 7800, 8200], [700, 700, 1350, 1500], [0, 0, 0, 0])}
 # the engine version: up to 60k triangles near for the titans, half of that for the young
-BIG = {'skin': ([11500, 11800, 25000, 25500], [6000, 6200, 8600, 9000], [1100, 1100, 1300, 1400]), 'cards': ([4600, 4600, 6300, 6400], [900, 900, 1900, 2000], [0, 0, 0, 0])}
+BIG = {'skin': ([11500, 11800, 25000, 25500], [6000, 6200, 8600, 9000], [1100, 1100, 1300, 1400]), 'cards': ([9200, 9200, 12400, 12600], [1500, 1500, 3000, 3200], [0, 0, 0, 0])}
 if os.environ.get('APE_BIG'): BUDGET = BIG
 def make(i, log=print):
     a = ape.AGE[i]; t0 = time.time(); J, F = ape.whole(a, 12.0, .0070); hv, hf = F.mesh(); hd = J['head']; g = ape.HEAD(a); log('sculpt', len(hf), round(time.time() - t0, 1))
@@ -83,7 +83,7 @@ def make(i, log=print):
         for up in (1, -1): x, y = lid(e, r * 1.10, unit(V(s * .22, 0, 1)), np.radians(100 * up), np.radians((16 if up > 0 else -34)), 7, 3); add('lid_%s%s' % ('u' if up > 0 else 'd', S_), 'skin', x, y, 'head', 1.2, lid=(e, r * 1.10, s, up))
     # ---- one atlas
     lay(P); log('uv', round(time.time() - t0, 1))
-    FC = parts.cards(S, RK, BUDGET['cards'][0][i]); FC['mat'] = 'fur'; FC['name'] = 'fur'; log('tris', {p['name']: len(p['f']) for p in P}, len(FC['f']), 'total', sum(len(p['f']) for p in P if '_broken' not in p['name']) + len(FC['f']), round(time.time() - t0, 1))
+    FC = parts.cards(S, RK, BUDGET['cards'][0][i], seg=1); FC['mat'] = 'fur'; FC['name'] = 'fur'; log('tris', {p['name']: len(p['f']) for p in P}, len(FC['f']), 'total', sum(len(p['f']) for p in P if '_broken' not in p['name']) + len(FC['f']), round(time.time() - t0, 1))
     return dict(form=i, a=a, J=J, whole=(v, f), parts=P, fur=FC, stones=RK, field=dict(lo=F.lo, h=F.h, d=F.d), hv=hv, furry=parts.furry(S))
 def lay(P):
     o = np.cumsum([0] + [len(p['v']) for p in P]); v = np.concatenate([p['v'] for p in P]); f = np.concatenate([p['f'] + o[k] for k, p in enumerate(P)]); s = np.repeat([p['uvs'] for p in P], [len(p['f']) for p in P]); ob = to_bl('all', v, f); bpy.context.view_layer.objects.active = ob; ob.select_set(True); ob.data.uv_layers.new(name='uv')

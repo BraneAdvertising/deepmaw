@@ -69,7 +69,7 @@ public sealed partial class WorldSim
         for (int i = 0; i < n; i++)
         {
             Monster m = World.Monsters[i]; if (i == id || !m.Alive) continue; if (!on) { (m.X, m.Z, m.R, m.Mass, m.Y, m.Yaw) = _keep[i]; continue; }
-            _keep[i] = (m.X, m.Z, m.R, m.Mass, m.Y, m.Yaw); ActorState s = SeenBy(seat, i); float x = s.X / NetConst.Unit, z = s.Z / NetConst.Unit, dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz), k = d > m.R ? m.R / d : 1; if (d > 12 * m.R + 4) k = 0; m.X += dx * k; m.Z += dz * k;
+            _keep[i] = (m.X, m.Z, m.R, m.Mass, m.Y, m.Yaw); ActorState s = SeenBy(seat, i); float x = NetConst.At(s.X), z = NetConst.At(s.Z), dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz), k = d > m.R ? m.R / d : 1; if (d > 12 * m.R + 4) k = 0; m.X += dx * k; m.Z += dz * k;
         }
     }
 
@@ -105,7 +105,7 @@ public sealed partial class WorldSim
     private static bool Theirs(EventKind k) => k is EventKind.Siren or EventKind.Shot or EventKind.Impact or EventKind.Wreck or EventKind.Fin or EventKind.Lunge or EventKind.Maul or EventKind.Beaten;
     private void Moments(int from)
     {
-        var L = World.Events; for (int i = from; i < L.Count; i++) { SimEvent e = L[i]; if (!IsMoment(e.Kind) || e.Actor < 0 && !Theirs(e.Kind)) continue; int vx = 0, vy = 0, vz = 0; if (e.Kind is EventKind.Shot or EventKind.Impact) ShotBook.Add((e.Kind == EventKind.Shot, _tick)); if (e.Kind == EventKind.Shot) Aim(e.Actor, ref vx, ref vy, ref vz); _new.Add(new WorldEvent { Kind = (byte)(WorldEvent.Moment + (int)e.Kind), A = e.Actor + 1 | e.Target + 1 << 8, B = _tick, C = Q(e.X), D = Q(e.Z), E = (int)(e.Size * 256), F = Theirs(e.Kind) || e.Kind is EventKind.Blast or EventKind.Quake ? (int)(e.Y * 32) : 0, G = vx, H = vy, I = vz }); }
+        var L = World.Events; for (int i = from; i < L.Count; i++) { SimEvent e = L[i]; if (!IsMoment(e.Kind) || e.Actor < 0 && !Theirs(e.Kind)) continue; int vx = 0, vy = 0, vz = 0; if (e.Kind is EventKind.Shot or EventKind.Impact) ShotBook.Add((e.Kind == EventKind.Shot, _tick)); if (e.Kind == EventKind.Shot) Aim(e.Actor, ref vx, ref vy, ref vz); _new.Add(new WorldEvent { Kind = (byte)(WorldEvent.Moment + (int)e.Kind), A = e.Actor + 1 | e.Target + 1 << 8, B = _tick, C = Q(e.X), D = Q(e.Z), E = NetConst.Pack(e.Size, 256), F = Theirs(e.Kind) || e.Kind is EventKind.Blast or EventKind.Quake ? NetConst.Pack(e.Y, 32) : 0, G = vx, H = vy, I = vz }); }
     }
     private readonly List<WorldEvent> _soon = new(64);
     /// <summary>guest: moments shown so far, and how many came after their time</summary>
@@ -117,7 +117,7 @@ public sealed partial class WorldSim
         for (int i = 0; i < _soon.Count; i++)
         {
             WorldEvent e = _soon[i]; if (e.B > view) continue; _soon.RemoveAt(i--); if (e.Kind == PNews) { Told(e, view); continue; } int who = (e.A & 255) - 1, whom = (e.A >> 8) - 1; EventKind k = (EventKind)(e.Kind - WorldEvent.Moment); bool other = Theirs(k); if (view - e.B > 60 || !other && (uint)who >= (uint)World.Monsters.Count) { LateMoments++; continue; } if (who == Own && Mine(k)) continue;
-            if (view - e.B > 2) LateMoments++; Shown++; float x = e.C / NetConst.Unit, z = e.D / NetConst.Unit; if (other) { Act(k, who, whom, x, e.F / 32f, z, e); World.Emit(k, x, e.F / 32f, z, e.E / 256f, who, whom); continue; } Monster at = World.Monsters[(uint)whom < (uint)World.Monsters.Count && k is EventKind.Blow ? whom : who]; World.Emit(k, x, k is EventKind.Blast or EventKind.Quake ? e.F / 32f : k is EventKind.Quake or EventKind.Down or EventKind.Up or EventKind.Dash or EventKind.Sweep ? at.Y : at.ChestY, z, e.E / 256f, who, whom);
+            if (view - e.B > 2) LateMoments++; Shown++; float x = NetConst.At(e.C), z = NetConst.At(e.D); if (other) { Act(k, who, whom, x, NetConst.Unpack(e.F, 32), z, e); World.Emit(k, x, NetConst.Unpack(e.F, 32), z, NetConst.Unpack(e.E, 256), who, whom); continue; } Monster at = World.Monsters[(uint)whom < (uint)World.Monsters.Count && k is EventKind.Blow ? whom : who]; World.Emit(k, x, k is EventKind.Blast or EventKind.Quake ? NetConst.Unpack(e.F, 32) : k is EventKind.Quake or EventKind.Down or EventKind.Up or EventKind.Dash or EventKind.Sweep ? at.Y : at.ChestY, z, NetConst.Unpack(e.E, 256), who, whom);
         }
     }
 
@@ -150,7 +150,7 @@ public sealed partial class WorldSim
     private int Known(int id) => id < World.Monsters.Count ? id : -1;
     private static void Light(Fighter f, in ActorState a)
     {
-        Monster m = f.M; ref Beam b = ref f.Beam; b.Lit = f.RayTime > 0 && a.RayLen > 0; if (!b.Lit) return; int level = Math.Clamp(f.RayLevel, 1, 3); float s = MathF.Sin(f.AimYaw), c = MathF.Cos(f.AimYaw), cp = MathF.Cos(f.AimPitch); b.X = m.X + s * 0.95f * m.R; b.Y = m.Y + 1.75f * m.R; b.Z = m.Z + c * 0.95f * m.R; b.Level = level; b.Width = Tuning.RayWidth[level - 1] * m.R; b.Length = a.RayLen / NetConst.Unit; b.ToX = b.X + s * cp * b.Length; b.ToY = b.Y + MathF.Sin(f.AimPitch) * b.Length; b.ToZ = b.Z + c * cp * b.Length; b.Hit = -1; b.Wall = (a.Act & 32768) != 0;
+        Monster m = f.M; ref Beam b = ref f.Beam; b.Lit = f.RayTime > 0 && a.RayLen > 0; if (!b.Lit) return; int level = Math.Clamp(f.RayLevel, 1, 3); float s = MathF.Sin(f.AimYaw), c = MathF.Cos(f.AimYaw), cp = MathF.Cos(f.AimPitch); b.X = m.X + s * 0.95f * m.R; b.Y = m.Y + 1.75f * m.R; b.Z = m.Z + c * 0.95f * m.R; b.Level = level; b.Width = Tuning.RayWidth[level - 1] * m.R; b.Length = NetConst.At(a.RayLen); b.ToX = b.X + s * cp * b.Length; b.ToY = b.Y + MathF.Sin(f.AimPitch) * b.Length; b.ToZ = b.Z + c * cp * b.Length; b.Hit = -1; b.Wall = (a.Act & 32768) != 0;
     }
 
     // the own monster: what its player pressed is shown at once, until the host has spoken about that tick
