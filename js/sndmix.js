@@ -97,7 +97,7 @@ const CRY = new Set(['roar', 'hurt', 'mutter']);
 /** long files that lose nothing at half the rate (they are dark, or came at 24 kHz): half the memory */
 const HALF = new Set(['growl2', 'airraid', 'ambulance', 'bot_idle', 'ape_growl_s', 'crowd_panic']);
 /** files that are played in a circle: [from, to, crossfade] s: the end is blended into what comes before the start, so the circle has no gap */
-export const CIRCLE = { swim: [0.25, 21.7, 0.2], airraid: [10, 50, 2], bot_idle: [0.6, 36.6, 0.4], crowd_panic: [0.3, 20.6, 0.25], panic1: [0.1, 7.3, 0.1], panic2: [0.35, 7.7, 0.15] };
+export const CIRCLE = { atomic: [0.75, 6.2, 0.4], swim: [0.25, 21.7, 0.2], airraid: [10, 50, 2], bot_idle: [0.6, 36.6, 0.4], crowd_panic: [0.3, 20.6, 0.25], panic1: [0.1, 7.3, 0.1], panic2: [0.35, 7.7, 0.15] };
 /** the part from..to of a buffer, its last x seconds blended into the x seconds before `from` */
 export function circle(c, b, from, to, x) {
   const sr = b.sampleRate, a = Math.round(from * sr), z = Math.min(b.length, Math.round(to * sr)), n = z - a, k = Math.min(Math.round(x * sr), a, n >> 1), o = c.createBuffer(b.numberOfChannels, n, sr);
@@ -123,7 +123,7 @@ export const SNDMIX = {
   /** a roar near the listener: the effects, the sub-bass and the score step back while it lasts (a: 0..1, how much of the air it takes) */
   roarDuck(a, hold) {
     const c = this.ctx; if (!c || !this.roarDk || !(a > 0.08)) return; a = Math.min(1, a); const t = c.currentTime;
-    for (const [n, k] of [[this.roarDk, 0.55], [this.roarDkM, 0.5]]) { const p = n.gain, lv = 1 - k * a; try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.setTargetAtTime(lv, t, 0.05); p.setTargetAtTime(1, t + hold, 0.45); } catch (e) { /* keep playing */ } }
+    for (const [n, k] of [[this.roarDk, 0.28] /* 3 dB: the blows of the same fight must keep their weight */, [this.roarDkM, 0.5]]) { const p = n.gain, lv = 1 - k * a; try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.setTargetAtTime(lv, t, 0.05); p.setTargetAtTime(1, t + hold, 0.45); } catch (e) { /* keep playing */ } }
   },
   /** one of `list` that this family did not play last (and that fits the size) */
   takeOf(key, list, B) {

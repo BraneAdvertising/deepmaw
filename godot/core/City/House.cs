@@ -25,6 +25,10 @@ public sealed class House
         Cx = width / Nx; Cy = height / Ny; Cz = depth / Nz; X0 = x - width / 2; Y0 = y; Z0 = z - depth / 2; Span = span;
         Whole = Count = Nx * Ny * Nz; Cells = new byte[Whole]; Array.Fill(Cells, (byte)1); Soot = new byte[Whole]; Burnt = new float[Whole];
     }
+    House shadow;
+    /// <summary>A still picture of the rooms as they are now, for a worker thread; the same object is used again each time.</summary>
+    public House Still() { shadow ??= new House(this); Array.Copy(Cells, shadow.Cells, Whole); shadow.Count = Count; shadow.Version = Version; return shadow; }
+    House(House h) { Id = h.Id; Nx = h.Nx; Ny = h.Ny; Nz = h.Nz; Whole = h.Whole; X0 = h.X0; Y0 = h.Y0; Z0 = h.Z0; Cx = h.Cx; Cy = h.Cy; Cz = h.Cz; Span = h.Span; Cells = new byte[Whole]; }
     public int Layer => Nx * Nz;
     public int At(int x, int y, int z) => (y * Nz + z) * Nx + x;
     public bool Has(int x, int y, int z) => (uint)x < (uint)Nx && (uint)y < (uint)Ny && (uint)z < (uint)Nz && Cells[At(x, y, z)] != 0;

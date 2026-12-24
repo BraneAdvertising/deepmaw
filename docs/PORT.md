@@ -61,6 +61,8 @@ Not reachable from here: kenney.nl, poly.pizza, sonniss.com. Claude's "3D Builds
 
 How it hangs together: `core/Sim/World.cs` holds everything of a match and steps at 60 Hz; add yours with `World.Systems.Add(ISystem)`. Bodies of the city: `World.Obstacles` (IObstacles). Things to eat: `Food` (arrays plus a grid). What happened: `World.Events`, read by the views, cleared each frame. `Monster.In` (Command) is all a player, a computer or a guest can do. `game/Main.cs` wires views; each view gets `Blend` to stand between two steps. The stand-ins to replace: LookStandIn (look), SeaView and shaders/sea_standin (sea), IslandView, FoodView, Scatter (city, street), KaijuView (kaiju). Keep their constructor shape or change Main.cs in one line and say so.
 
+**Checks**: one file per lane beside `godot/test/Program.cs`: a static class with a name ending in `Checks` and `public static void Run()`; it is found by itself. Do not edit `Program.cs`. Slow or separate sets get a folder with a project of their own.
+
 ## The town in the game (core lane, 2026-12-24)
 - `Populate.Town(world)` (core/World/Populate.cs) fills a match with the real town; `Scatter.Fill` is the old stand-in and stays only for Survival and the online scene.
 - `core/City/Town.cs`: the plan. `World.Town.Buildings[i]` (place, size, Shape, Skin, Seed, Down), `Near(x, z, r, span)` = houses near a point without garbage, `Paved`, `Meadow` (may grass stand here), `Solid / Blocks / House` (= Modes.ICover), walls and roofs for every body (World.Obstacles). Storeys are 3.5 m high, windows every 2.5 to 3.4 m.
