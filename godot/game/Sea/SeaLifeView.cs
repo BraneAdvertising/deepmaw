@@ -8,8 +8,8 @@ namespace Deepmaw;
 /// <summary>Draws the animals of core/Sea/SeaLife: one MultiMesh for each kind, filled anew each frame with what stands in the picture; a shoal is forty small fish. Nothing is allocated while it runs.</summary>
 public partial class SeaLifeView : Node3D
 {
-    const int PerShoal = 40; static readonly int[] Cap = { 1000, 24, 16, 24, 14, 10 };
-    readonly World w; readonly Splashes splash; readonly MultiMeshInstance3D[] node = new MultiMeshInstance3D[SeaLife.Kinds]; readonly float[][] data = new float[SeaLife.Kinds][]; readonly int[] n = new int[SeaLife.Kinds], tris = new int[SeaLife.Kinds]; readonly Vector3[] spot = new Vector3[PerShoal]; readonly bool[] blown;
+    const int PerShoal = 40, Gape = 6, Looks = 7; static readonly int[] Cap = { 1000, 24, 16, 24, 14, 10, 3 };
+    readonly World w; readonly Splashes splash; readonly MultiMeshInstance3D[] node = new MultiMeshInstance3D[Looks]; readonly float[][] data = new float[Looks][]; readonly int[] n = new int[Looks], tris = new int[Looks]; readonly Vector3[] spot = new Vector3[PerShoal]; readonly bool[] blown;
     /// <summary>Stops here for a picture; NaN: the clock of the match.</summary>
     public float Time = float.NaN; public int Triangles { get; private set; }
     public SeaLifeView() { }
@@ -17,14 +17,14 @@ public partial class SeaLifeView : Node3D
     public override void _Ready()
     {
         if (w?.Life == null) return; var r = new Rng(91); for (int i = 0; i < PerShoal; i++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(r.Range(0.04f, 1)); spot[i] = new Vector3(a, d, r.Range(-0.55f, 0.55f) * MathF.Sqrt(1 - 0.8f * d * d)); }
-        var shader = GD.Load<Shader>("res://shaders/sea/life.gdshader"); for (int k = 0; k < SeaLife.Kinds; k++)
+        var shader = GD.Load<Shader>("res://shaders/sea/life.gdshader"); for (int k = 0; k < Looks; k++)
         {
-            var m = new ShaderMaterial { Shader = shader }; m.SetShaderParameter("kind", k); var mesh = SeaLifeMesh.Of((SeaLife.Kind)k); tris[k] = mesh.SurfaceGetArrayIndexLen(0) / 3; data[k] = new float[Cap[k] * 16];
+            var m = new ShaderMaterial { Shader = shader }; m.SetShaderParameter("kind", k); var mesh = k == Gape ? SeaLifeMesh.Gape() : SeaLifeMesh.Of((SeaLife.Kind)k); tris[k] = mesh.SurfaceGetArrayIndexLen(0) / 3; data[k] = new float[Cap[k] * 16];
             AddChild(node[k] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = Cap[k], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-4000, -400, -4000, 8000, 600, 8000) });
             node[k].Multimesh.SetInstanceTransform(0, new Transform3D(Basis.Identity, new Vector3(0, -390, 0)));   // one of each is drawn while the game loads, out of sight, so that no shader is made later
         }
     }
-    static float Beat(int k) => k switch { 0 => 11, 1 => 1.9f, 2 => 1.7f, 3 => 3.4f, 4 => 0.95f, _ => 2.2f };
+    static float Beat(int k) => k switch { 0 => 11, 1 => 1.9f, 2 => 1.7f, 3 => 3.4f, 4 => 0.95f, 6 => 2.6f, _ => 2.2f };
     /// <summary>Once a frame, after the camera. level: height of the water at the lens.</summary>
     int warm; public void Follow(Camera3D cam, float level, float blend = 1)
     {
@@ -41,10 +41,10 @@ public partial class SeaLifeView : Node3D
         }
         if (w.Match?.Hunters is { } pack) foreach (var h in pack.All)
             {   // those that go for a swimmer in a match
-                if (!h.Live) continue; int k = h.Kind switch { Core.Combat.Beast.OldBull => 4, Core.Combat.Beast.ColossalSquid => 5, _ => 3 }; var c = new Vector3(Num.Lerp(h.PrevX, h.X, blend), Num.Lerp(h.PrevY, h.Y, blend), Num.Lerp(h.PrevZ, h.Z, blend)); c.Y += w.Sea.Height(c.X, c.Z, time) * MathF.Exp(0.18f * MathF.Min(0, c.Y));
+                if (!h.Live) continue; int k = h.Kind switch { Core.Combat.Beast.OldBull => 4, Core.Combat.Beast.ColossalSquid => 5, Core.Combat.Beast.Nightgape => Gape, _ => 3 }; var c = new Vector3(Num.Lerp(h.PrevX, h.X, blend), Num.Lerp(h.PrevY, h.Y, blend), Num.Lerp(h.PrevZ, h.Z, blend)); c.Y += w.Sea.Height(c.X, c.Z, time) * MathF.Exp(0.18f * MathF.Min(0, c.Y));
                 if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
             }
-        Triangles = 0; for (int k = 0; k < SeaLife.Kinds; k++) { node[k].Visible = n[k] > 0; node[k].Multimesh.VisibleInstanceCount = n[k]; Triangles += n[k] * tris[k]; if (n[k] > 0) RenderingServer.MultimeshSetBuffer(node[k].Multimesh.GetRid(), data[k]); }
+        Triangles = 0; for (int k = 0; k < Looks; k++) { node[k].Visible = n[k] > 0; node[k].Multimesh.VisibleInstanceCount = n[k]; Triangles += n[k] * tris[k]; if (n[k] > 0) RenderingServer.MultimeshSetBuffer(node[k].Multimesh.GetRid(), data[k]); }
     }
     /// <summary>They mill round their middle and go the way of the shoal; frightened they press into a ball.</summary>
     void Shoal(int i, in SeaLife.Animal a, Vector3 c, float yaw, float haste, float time)

@@ -3219,3 +3219,17 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - h33/sea did not have the fix for waves seen from a low eye and changed the same line; its side alone would have made them glass again. sea.gdshader now has both: thickness counts where sky or land lies behind the wave, for the straight and for the bent look. Also joined by hand: SeaView (its wedges, sea bed and coasts; `eye_wet`; prepared names), IslesView (its coasts, my woods), IslandView, SeaDemo, Main (side of port/next; the `--parts` tool stays removed as there).
 - godot/test/same: the stored sums on port/next were old ones, put back by the merge of 720e97d, so 5 checks failed there. Stored again; the sea merge does not change them. godot/test/scale: fingerprint as h33/sea recorded it.
 - Tests: core 179 PASS, 1 FAIL ("houses stop the small", known, also on port/next); scale and same all passed; `--probe --gale=1` PASS. Seen: low eye at the first beach, surf at another island (`--isle=12`), start of a match. Not run after this merge: city, modes, fight, story, sound, net_test; online, Survival.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 11: what a diver sees; the nightgape; breaching; footprints (port/next 564077b and h33/nature joined)
+- Depth: whatever lies deep gets less daylight, red first (under_dim.gdshader), so 80 m down is dark. There DEEPMAW's lure lights up: a glow in the water and one real lamp without shadows, off near the surface by day (GlowView.cs, KaijuView.Lure). Jellyfish that glow drift in the dark below some 42 m (12 m at night), one draw call, a picture only. Specks near a body that moves flash up in the deep. Nothing of this is drawn while the lens is over the water.
+- Wrecks (core/Sea/Wrecks.cs, WreckView.cs, wreck.gdshader): two freighters broken in two, four fishing boats, three aeroplanes, three whale skeletons on the bed, 11 to 51 m down for seed 7. They are food (kind 31) for whoever is big enough and dives; worth 0.3 of their size, bones 0.15. All made in code.
+- The nightgape has a body of its own: jaws, needle teeth, sail, two rows of lights that go out before it strikes.
+- Hunters.cs (fight lane's file, one line): a hunter that stalks a hidden diver comes down to it.
+- A leap or a fall leaves a hole, a column and rings in the water (sea.gdshader, SeaView.Plunge; a picture only, the rules' water stays flat), and water runs off the body for a few seconds (LipSpray.Shed).
+- Footprints on the sand of all islands (PrintsView.cs, one draw call); the wash that runs over them takes them away, else they fade in two minutes.
+- Found on the way: LipSpray had a box of 4 km, so spray at islands farther out would not have been drawn.
+- For pictures: --keys=breach --lead=3.4 (Main), --wreck=Stern (demo/under.tscn).
+- The fingerprint of the world in the scale test changed again, since the wrecks are part of it.
+- Tests so far: godot/test all PASS (two new: wrecks; hunters come down to a diver, 25 of 27 rushes hit somebody who stays 30 m down); scale 17 PASS. story, fight and modes were still running at this commit.
+- Pictures: docs/art/port/dive_1.jpg.
+- Not verified: motion by eye, prints being washed away in the picture, the jellyfish close by, a nightgape met in a match, the cost on a real card, online.
