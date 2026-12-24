@@ -72,6 +72,8 @@ run places node places.js
 run citylife_low env Q=low node citylife.js
 run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js
+run quality node quality.js
+run spawn node spawn.js
 for p in rules fort easier isles fission menu; do run check_$p env PART=$p node check.js; done
 run carry_rules env PART=rules node carry.js
 run carry_keep env PART=keep node carry.js

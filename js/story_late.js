@@ -6,6 +6,7 @@
    Size goals latch: after a re-base R drops back to the new tier's start size, so "grow to X" is read from the tier as well as from R.
    Story (js/story.js) creates a LateEarth for these chapters and calls begin / tick / outro / dispose. */
 import { dispH, fmtDispLen, TIERS } from './scale.js';
+import { minGap } from './apart.js';
 import { ulen } from './units.js';   /* the Units setting */
 import { rToMass, massToR } from './util.js';
 import { SDIFF, diffOf } from './story_diff.js';
@@ -92,8 +93,8 @@ export class LateEarth {
     const g = this.g, P = g.player, w = g.world; if (!P || !w) return; const rs = list || alive(g), a0 = P.yaw + Math.PI;
     rs.forEach((m, i) => {
       let best = null; const base = a0 + (i - (rs.length - 1) / 2) * 1.9;
-      for (let k = 0; k < 48 && !best; k++) { const a = base + (k % 8 - 3.5) * 0.18, d = (d0 + 3 * Math.floor(k / 8)) * P.R, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; let land = false; try { land = w.isLand ? w.isLand(x, z) : w.heightAt(x, z) > 0.2; } catch (e) { /* none */ } if (land) best = { x, z }; }
-      if (!best) best = { x: P.x + Math.sin(base) * (d0 + 5) * P.R, z: P.z + Math.cos(base) * (d0 + 5) * P.R };
+      for (let k = 0; k < 48 && !best; k++) { const a = base + (k % 8 - 3.5) * 0.18, d = Math.max(d0 * P.R, 1.03 * minGap(g, P, m)) + 3 * Math.floor(k / 8) * P.R, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; let land = false; try { land = w.isLand ? w.isLand(x, z) : w.heightAt(x, z) > 0.2; } catch (e) { /* none */ } if (land) best = { x, z }; }
+      if (!best) { const d = Math.max((d0 + 5) * P.R, 1.03 * minGap(g, P, m)); best = { x: P.x + Math.sin(base) * d, z: P.z + Math.cos(base) * d }; }
       m.x = best.x; m.z = best.z; let y = 0; try { y = w.heightAt(m.x, m.z); } catch (e) { /* flat */ } m.y = m.groundY = Math.max(y, -0.72 * m.R); m.yaw = Math.atan2(P.x - m.x, P.z - m.z); m.startPos = { x: m.x, z: m.z };
       if (m.brain) m.brain.lastPos = { x: m.x, z: m.z }; if (m.applyTransform) m.applyTransform();
     });
