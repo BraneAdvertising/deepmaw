@@ -32,15 +32,16 @@ public partial class KaijuView : Node3D
     /// <summary>For demos without a match: it stands on this island.</summary>
     public KaijuView(Monster monster, Island isle) { m = monster; ground = new MatchGround(isle); }
     /// <summary>One grown form of this monster in the scene, with the shapes of its face looked up once.</summary>
-    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<BaseMaterial3D> Glows = new(); public readonly List<float> Energy = new(); public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2; public float Lit; }
+    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2; public float Lit; }
     public override void _Ready()
     {
+        if (m.Species == Species.Ferrox) AddChild(jets = new FerroxJets());
         for (int i = m.Form; i < 4; i++) { var model = KaijuModel.Of(m.Species, i); movers[i] = new Mover(model.Rig, m.Species, (uint)m.Id + 1); bodies[i] = Make(model); }   // the grown forms too: nothing is loaded in play
         for (int i = 0; i < m.Form; i++) { movers[i] = movers[m.Form]; bodies[i] = bodies[m.Form]; }
     }
     Body Make(KaijuModel model)
     {
-        var b = new Body(); b.Node = model.Body(out b.Bones, out b.Pack, b.Glows); b.Node.Visible = false; AddChild(b.Node); foreach (var g in b.Glows) b.Energy.Add(g.EmissionEnergyMultiplier);
+        var b = new Body(); b.Node = model.Body(out b.Bones, out b.Pack, b.Hides); b.Node.Visible = false; AddChild(b.Node); Fx.Body(b.Node); /* burnt ground is not painted on it */
         for (int k = 0; k < Mover.ShapeNames.Length; k++) foreach (var n in b.Pack.Pictures) { int i = n.FindBlendShapeByName(Mover.ShapeNames[k]); if (i >= 0) b.Faces.Add((k, n, i)); }
         foreach (var p in b.Pack.Parts) if (p.EndsWith("_broken")) b.Plates.Add(p[..^7]); return b;
     }
@@ -57,6 +58,7 @@ public partial class KaijuView : Node3D
         var it = bodies[shown]; var body = it.Bones; Dress(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
         var h = mv.Pose.Hips; body.SetBonePosePosition(mv.Rig.Hips, new Vector3(h.X, h.Y, h.Z));
         if (mv.Species == Species.Ferrox) { var k = mv.Rig.Rest[mv.Rig.Neck1] + mv.Pose.NeckShift; body.SetBonePosePosition(mv.Rig.Neck1, new Vector3(k.X, k.Y, k.Z)); }
+        if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, dt);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
     /// <summary>Where the light on DEEPMAW's stalk hangs (after Draw); null for the others.</summary>
@@ -67,9 +69,10 @@ public partial class KaijuView : Node3D
         if (GetViewport().GetCamera3D() is Camera3D eye) { float far = eye.GlobalPosition.DistanceTo(GlobalPosition) / Scale.X * Mathf.Tan(Mathf.DegToRad(eye.Fov) / 2) * 1.75f; int want = far < (m.IsPlayer ? 17 : 8) * (1 - (level > 0 ? 0.15f : 0)) ? 0 : far < 70 * (1 - (level > 1 ? 0.15f : 0)) ? 1 : 2; if (want != level) level = want; } b.Pack.Lod(level);   // the height in the picture decides: the second stage below a quarter of it for a rival, an eighth for a player's own monster
         if (level < 2) for (int i = 0; i < b.Faces.Count; i++) { var (shape, mesh, index) = b.Faces[i]; float w = mv.Face[shape]; if (mesh.Visible && Mathf.Abs(mesh.GetBlendShapeValue(index) - w) > 0.012f) mesh.SetBlendShapeValue(index, w); }
         int broken = Mathf.FloorToInt(mv.Broken * (b.Plates.Count + 0.99f)); while (b.Broken < broken && b.Broken < b.Plates.Count) b.Pack.Break(b.Plates[b.Broken++], true); while (b.Broken > broken) b.Pack.Break(b.Plates[--b.Broken], false);
-        if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; for (int i = 0; i < b.Glows.Count; i++) b.Glows[i].EmissionEnergyMultiplier = b.Energy[i] * (1 + 3 * b.Lit); }
+        if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("charge"), b.Lit); }
+        if (Mathf.Abs(b.Hurt - mv.Wounds) > 0.006f || mv.Wounds == 0 && b.Hurt != 0) { b.Hurt = mv.Wounds; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("hurt"), b.Hurt); }
     }
-    int level;
+    int level; FerroxJets jets;
     /// <summary>What is torn off is drawn in to a stump; it grows out again from there.</summary>
     void Stumps(Skeleton3D body, Rig rig)
     {

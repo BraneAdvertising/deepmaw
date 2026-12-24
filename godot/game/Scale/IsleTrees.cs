@@ -16,7 +16,7 @@ public static class IsleTrees
     public static int Look(float x, float z) => (int)MathF.Floor((MathF.Atan2(z, x) / Num.Tau + 1) % 1 * 4) & 3;
     public static void Grow(Isle o, Node3D on)
     {
-        if (shapes == null) { var leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/plants/leaves.png")); shapes = new[] { PlantMeshes.Palm().Mesh(), PlantMeshes.Fir(true).Mesh(), PlantMeshes.Oak(true).Mesh(), PlantMeshes.Oak(true).Mesh() }; foreach (var m in shapes) m.SurfaceSetMaterial(0, leaf); }
+        if (shapes == null) { var leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter(Names.Of("leaves"), GD.Load<Texture2D>("res://assets/plants/leaves.png")); shapes = new[] { PlantMeshes.Palm().Mesh(), PlantMeshes.Fir(true).Mesh(), PlantMeshes.Oak(true).Mesh(), PlantMeshes.Oak(true).Mesh() }; foreach (var m in shapes) m.SurfaceSetMaterial(0, leaf); }
         int look = Look(o.X, o.Z), most = Math.Clamp((int)(o.R0 * o.R0 / 110), 300, 4200), n = 0; var r = new Rng((uint)(o.X * 13 + o.Z * 7) ^ 0x7ee5); var buf = new float[most * 20]; float top = 40; foreach (float h in o.H) top = MathF.Max(top, h);
         for (int t = 0; t < most * 6 && n < most; t++)
         {
