@@ -20,11 +20,11 @@ export const sizeT = (m) => clamp(Math.pow(met(m) / 8, 0.3), 0.7, 2);
 /** seconds of drawing breath before the beam */
 export const drawT = (m) => 0.27 * sizeT(m);
 const V3 = () => new THREE.Vector3(), Q4 = () => new THREE.Quaternion();
-const mk = (m) => ({ w: 0, inh: 0, f: 0, kick: 0, yaw: m.yaw, pit: 0, turn: 0, tr: 0, after: 0, lit: false, len: 0, tickT: 0, fxT: 0, who: null, whoT: 0, t: 0, smoke: 0, ax: 0, ay: 0, az: 0, cx: 0, cy: 0, cz: 0, cT: -9, px: 0, py: 0, pz: 0, qx: 0, qy: 0, qz: 0, pc: false, lim: 1e9, limT: 0, d: { x: 0, y: 0, z: 1 }, hit: { t: 0, x: 0, y: 0, z: 0, kind: 0, who: null }, beam: { ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 1, len: 0, w: 0, kind: 0, x: 0, y: 0, z: 0 } });
+const mk = (m) => ({ w: 0, inh: 0, f: 0, kick: 0, yaw: m.yaw, pit: 0, turn: 0, tr: 0, after: 0, lit: false, len: 0, tickT: 0, fxT: 0, who: null, whoT: 0, t: 0, smoke: 0, ax: 0, ay: 0, az: 0, cx: 0, cy: 0, cz: 0, cT: -9, lim: 1e9, limT: 0, d: { x: 0, y: 0, z: 1 }, hit: { t: 0, x: 0, y: 0, z: 0, kind: 0, who: null }, beam: { ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 1, len: 0, w: 0, kind: 0, x: 0, y: 0, z: 0 } });
 const state = (m) => m.mv || (m.mv = mk(m));
 export const isPuppet = (m) => m.isRemote || !m.isPlayer || !!m.brain;
 const ERR = { Easy: 0.11, Normal: 0.07, Hard: 0.045, Brutal: 0.028 };
-const _T = { x: 0, y: 0, z: 0 }, _S = { x: 0, y: 0, z: 1 };
+const _T = { x: 0, y: 0, z: 0 };
 
 /** what a CPU monster fires at: a rival near the line it faces */
 function pick(m, V, face, range) {
@@ -69,7 +69,7 @@ export function ignite(m) {
   const V = state(m); if (V.lit) return true; const G = m.game, R = m.R, o = m.mouthPos, k = clamp(m.breathT / drawT(m), 0, 1);
   G.fx.glow(o.x, o.y, o.z, R * (0.25 + 0.75 * k * k), 0.07, m.pal.glowHex, 0.8 + 1.6 * k); if (Math.random() < 0.5) { const a = Math.random() * TAU, b = Math.random() * 2 - 1, q = 1.1 * R; G.fx.streak(o.x + Math.cos(a) * q, o.y + b * 0.7 * q, o.z + Math.sin(a) * q, -Math.cos(a) * q * 5, -b * 3.5 * q, -Math.sin(a) * q * 5, 0.07 * R, 0.2, m.pal.glowHex); }
   if (m.breathT < drawT(m) || V.w < 0.98) return false;
-  V.lit = true; V.kick = 1; V.len = 0.4 * R; V.tickT = 0; V.lim = 1e9; V.cT = -9; V.pc = false; G.sndBeam(m, true); const d = dirOf(V); G.fx.flash(o.x + d.x * 0.2 * R, o.y + d.y * 0.2 * R, o.z + d.z * 0.2 * R, (0.6 + 0.3 * beamK(m)) * R, 0xffffff); if (!(m.swim && m.swim.on)) G.fx.dust(m.x - d.x * R, m.y + 0.1 * R, m.z - d.z * R, 0.7 * R, 4, 0xb8ae9c, 0.5); if (m.isPlayer) G.fx.addShake(0.35); return true;
+  V.lit = true; V.kick = 1; V.len = 0.4 * R; V.tickT = 0; V.lim = 1e9; V.cT = -9; G.sndBeam(m, true); const d = dirOf(V); G.fx.flash(o.x + d.x * 0.2 * R, o.y + d.y * 0.2 * R, o.z + d.z * 0.2 * R, (0.6 + 0.3 * beamK(m)) * R, 0xffffff); if (!(m.swim && m.swim.on)) G.fx.dust(m.x - d.x * R, m.y + 0.1 * R, m.z - d.z * R, 0.7 * R, 4, 0xb8ae9c, 0.5); if (m.isPlayer) G.fx.addShake(0.35); return true;
 }
 /** the beam is over (let go, out of heat, hit): the smoke that stays */
 export function quench(m) { const V = m.mv; if (!V) return; if (V.lit) V.smoke = 1.3 * sizeT(m); V.lit = false; m.beam = null; }
@@ -97,13 +97,7 @@ function beamTick(m, dt) {
   const lev = G.sealife && G.sealife.lev; if (lev && lev.list.length) { lev.beam(m, o, d, V.len + 0.5 * w, w, 0.11 + 0.03 * L); if (there && H.kind === K.giant) burnBody(H.who, m, H, d, w, T, 0.75 + 0.25 * L); }
   _m = m; _V = V; _n = 26; _w = w; G.ents.query(o.x + d.x * V.len * 0.5, o.z + d.z * V.len * 0.5, V.len * 0.5 + w + 8 * UNIT.u, _ent); _m = _V = null;
   if (G.destroy && G.destroy.abil) { const ab = G.destroy.abil, wall = there && H.kind === K.building, mv = Math.hypot(H.x - V.cx, H.y - V.cy, H.z - V.cz), due = G.t - V.cT > (L >= 3 ? 0.08 : L === 2 ? 0.17 : 0.26) * q3;
-    if (wall) {   /* a held beam digs, a bite at a time; a swept one draws a cut without gaps: along one wall, bites of the old, slimmer width all the way since the last one, together no more than one of them took; when it leaps to another house it finishes the old cut and starts the new one at once */
-      const dt0 = G.t - V.cT, turned = Math.hypot(d.x - V.qx, d.y - V.qy, d.z - V.qz) * H.t > 0.35 * w0 /* the hole of a held beam only gets deeper: that is no sweep */, leap = turned && Math.hypot(H.x - V.px, H.y - V.py, H.z - V.pz) > 2.5 * w0, nib = (x, y, z, r) => { const sx = x - o.x, sy = y - o.y, sz = z - o.z, l = Math.hypot(sx, sy, sz) || 1; _S.x = sx / l; _S.y = sy / l; _S.z = sz / l; ab.breath(m, o, _S, l + 0.35 * w, r, L, Math.max(0.1 * R, l - 0.6 * r)); };
-      const cut = (x, y, z) => { const ex = x - V.cx, ey = y - V.cy, ez = z - V.cz, e = Math.hypot(ex, ey, ez); const B = clamp(dt0 / 0.085, 1, q3); /* what the time since the last bite allows */ let n = 1, r = w0 * Math.cbrt(B); while (n < 6 && e / n > 1.3 * r) { n++; r = w0 * Math.cbrt(B / n); } for (let i = 1; i <= n; i++) nib(V.cx + ex * i / n, V.cy + ey * i / n, V.cz + ez * i / n, r); };
-      if (leap && V.cT > 0 && dt0 < 2 && V.pc) { if (Math.hypot(V.px - V.cx, V.py - V.cy, V.pz - V.cz) > 0.5 * w0) cut(V.px, V.py, V.pz); nib(H.x, H.y, H.z, w0); V.cT = G.t; V.cx = H.x; V.cy = H.y; V.cz = H.z; }
-      else if (turned && mv > 0.7 * w0 && dt0 > 0.085 && V.pc) { cut(H.x, H.y, H.z); V.cT = G.t; V.cx = H.x; V.cy = H.y; V.cz = H.z; }
-      else if (due) { V.cT = G.t; V.cx = H.x; V.cy = H.y; V.cz = H.z; ab.breath(m, o, d, H.t + 0.35 * w, w, L, Math.max(0.1 * R, H.t - 0.6 * w)); V.pc = true; }
-      V.px = H.x; V.py = H.y; V.pz = H.z; if (V.cT === G.t) { V.qx = d.x; V.qy = d.y; V.qz = d.z; } }
+    if (wall && (due || mv > Math.min(0.7 * w0 * q3, 1.6 * w) && G.t - V.cT > 0.085 * q3)) { V.cT = G.t; V.cx = H.x; V.cy = H.y; V.cz = H.z; ab.breath(m, o, d, H.t + 0.35 * w, w, L, Math.max(0.1 * R, H.t - 0.6 * w)); }   /* it eats into the wall a bite at a time: a held beam digs, a swept one draws a cut */
     if (!ab.space && (H.kind === K.ground || H.kind !== K.sea && !m.inWater) && ab.nearPlayer(m.x, m.z)) {   /* over water the end of the beam makes the steam, not its whole length */ const rb = Math.max(1.4 * UNIT.u, 0.85 * w); ab.groundBurn(m, o, d, V.len + 0.4 * rb, max, rb, Math.max(1.6 * UNIT.u, rb)); } }
 }
 /** what the end of the beam looks like where it stands */
