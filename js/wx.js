@@ -6,8 +6,6 @@ export const WX = {
   wet: 0,          // 0..1 how wet the ground is (follows the rain slowly, dries slowly)
   dark: 0,         // 0..1 how much of the sun the clouds take
   noSun: 0,        // 0..1 the same for the sun alone where it goes further (thick mist, a wet sunset); js/light.js takes the larger of the two
-  snow: 0,         // 0..1 how hard it snows now
-  white: 0,        // 0..1 how much of the ground is white
   fog: 0,          // 0..1 mist
   wind: new THREE.Vector2(0, 0),   // direction x strength (0..1), world x / z: smoke, rain and trees lean with it
   flash: 0,        // 0..1 a lightning flash, this frame
