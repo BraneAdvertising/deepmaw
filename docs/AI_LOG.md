@@ -2600,6 +2600,8 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
 - New check in godot/test/fight/SeizeChecks.cs: before the fix 120 repeats in two seconds and 49.9 radii a second, after it none and 6.2. test/fight and test/modes all pass (newcomer 86 / 58 / 34 %); the game builds.
 - Not verified: on screen, online after this change.
+
+
 ### h33/nature, after merging port/next (Survival in the town)
 - KaijuView and SurvivalGame from port/next: another lane had fixed the undrawn monsters at the same time. Stage.Draw takes `watched`, or trees between you and the hunter in Survival would vanish.
 - Tests: core 54, city 13, modes 30, fight 27, scale 12, sound 9, story 24 PASS, exit code 0. net_test 88 PASS, 3 FAIL (known: "the same things are eaten" twice, "the guess holds in a scuffle"). Survival started, town and land drawn. Not started after this merge: online, story scene.
@@ -2608,6 +2610,8 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Reported by the story lane: with the lens at 25 cm only the foam of a breaker was drawn above the horizon, its face was see-through. Seen again with demo/sea.tscn --eye=0.25 --back=3. Cause: sea.gdshader measured the water downwards from what lies behind it; behind a wave above the horizon is sky, higher than the wave, so the water had no depth. Now the length of the way through counts there.
 - The surface is drawn "from below" only when the lens is under water (`eye_wet`, set by SeaView.Follow); before, backs of crests showed as thin green lines.
 - Seen: docs/art/port/sea_low_eye.jpg (3, 5, 7 s; under water), also at 1.7 m, at sunset, and from the sea towards the land. `--probe --gale=1` PASS. No rules touched, rules tests not run again. Not verified: the story scene itself, the moment the lens crosses the surface, a real card.
+
+
 
 ## 2026-12-24 Port, fight lane (branch h33/fight): a freed prey was freed again in every step
 - Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
@@ -2815,6 +2819,7 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Picture docs/art/port/coasts_1.jpg.
 - Not verified: motion by eye, the cost on a real card (the sea looks up three small textures more away from the first island), swallowing an island and watching its surf go (only the rule is checked), online.
 - Open: on the bed a faint line can still be seen where the two grounds meet. LipSpray (drops off the lip) knows only the first island. Below the water the islets end after a few metres.
+
 
 ## 2026-12-24 · modes lane (h33/modes) · the archipelago (to 127 km), islands that count in matches, the same world on every PC
 **Goal (from the lead session):** the next stage prepared on other threads; islands real in matches; think about float precision; report the longest frame with drawing. From the online session: a world that cannot differ between two computers.
@@ -3064,6 +3069,7 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Tests: city, fight 62, scale, sound PASS. New check "the weather of the match moves the sea" PASS. FAIL, all of them also on plain port/next f4d8bba with the same numbers: core 1 ("houses stop the small", R 3 at x 43, limit 40), modes 2 (newcomer 70 / 45 / 33 %; Feast never won), story 1 (police 100 / 100 / 83 %). net_test 1: the giants test that depends on the loss pattern (459 m, limit 360).
 - Not verified: real card, motion, Survival in a storm, thunder and wind sounds (SoundView has its own Gale, not linked by me).
 
+
 ## 2026-12-24, port, city lane (branch h33/build), part 6: merged with h33/pc; one front for whole and torn houses; the same rubble online
 
 **Goal:** bring the city lane up to the merged game (look, night, fight, online) before going on.
@@ -3217,3 +3223,10 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - h33/sea did not have the fix for waves seen from a low eye and changed the same line; its side alone would have made them glass again. sea.gdshader now has both: thickness counts where sky or land lies behind the wave, for the straight and for the bent look. Also joined by hand: SeaView (its wedges, sea bed and coasts; `eye_wet`; prepared names), IslesView (its coasts, my woods), IslandView, SeaDemo, Main (side of port/next; the `--parts` tool stays removed as there).
 - godot/test/same: the stored sums on port/next were old ones, put back by the merge of 720e97d, so 5 checks failed there. Stored again; the sea merge does not change them. godot/test/scale: fingerprint as h33/sea recorded it.
 - Tests: core 179 PASS, 1 FAIL ("houses stop the small", known, also on port/next); scale and same all passed; `--probe --gale=1` PASS. Seen: low eye at the first beach, surf at another island (`--isle=12`), start of a match. Not run after this merge: city, modes, fight, story, sound, net_test; online, Survival.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): soldiers, wider ray, army and giants
+- From the lead. Ray: Tuning.RayWidth 0.25 / 0.4 / 0.6 R, as wide as it is drawn (the check for "thin at level 1" now asks for these widths). Measured on 400 duels a level with the old and the new width: 66 / 34 / 26 / 12 % against 66 / 32 / 26 / 13 %: no difference. The backs of c0809f64 make none either (65 / 33 / 27 / 12 % without them).
+- Soldiers: core/Combat/Soldiers.cs (part of Army, 96 fixed places Army.Soldiers): squads of six from R 3, at most 48, run up the streets, spread, kneel within sight and fire bursts (event Rifle, no shell); run from who comes near, and from giants (R 14) for good. Tail, dash, ray, waves knock them over; they are persons in World.Food, not in the Crowd. Only a match sends them (Army.March): online play does not carry them yet.
+- Giants: the army takes at most a quarter of a giant's health in a minute (R 20 and up: measured 24 %), and after 30 s of a fight between two giants it looks on.
+- Tests: test/fight all pass (6 new), test/modes all pass (newcomer 79 / 42 / 31 % on the meadow), test 191 passed, 0 failed; the game builds.
+- Not verified: on screen; soldiers do not break, climb or enter anything and do not carry rockets.
