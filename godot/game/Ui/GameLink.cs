@@ -195,7 +195,7 @@ public partial class GameLink : Node
     float walked;
     void Walk(double dt)
     {
-        var g = foot.Game; var p = foot.Seen; var w = foot.World; var s = ui.Hud.S; var f = s.Foot; float wide = w.Island.R0 * 1.42f * 2; if (net == null && g.Ending != Ending.None) { Ended(); return; }
+        var g = foot.Game; var p = foot.Seen; var w = foot.World; var s = ui.Hud.S; var f = s.Foot; float wide = w.Island.R0 * 1.42f * 2; if (net == null && g.Ending != Ending.None) { if (Main.Shooting || !foot.Closing(dt)) Ended(); return; }
         s.Mode = "Survival"; s.Clock = Time(g.Rescue >= 0 ? g.Rescue : MathF.Max(0, g.Setup.Length - g.Elapsed)); s.Progress = g.Rescue >= 0 ? (g.Rescue > Survival.RescueTime - 14 ? "the helicopter is landing" : "until the helicopter leaves") : g.Open ? "until the helicopter comes" : $"they hunt you in {Time(g.Setup.Truce - g.Elapsed)}"; s.Map = map; s.Yaw = Mathf.Pi / 2 - foot.Yaw;
         s.Dots.Clear(); s.Dots.Add(new() { X = p.X / wide + 0.5f, Y = p.Z / wide + 0.5f, Me = true, Species = "deepmaw" }); s.Marks.Clear(); f.Danger = 0; int n = 0;
         foreach (var h in g.Hunters)
@@ -221,7 +221,7 @@ public partial class GameLink : Node
         if (b == null || b[m.Id] is not { } a || a.Foe < 0) return; int on = b.Against(p.Id);
         if (a.Foe == p.Id) { if (on > 1) { r.Word = b.Waits(m.Id) ? "Waits for its turn" : $"{on} against you"; r.Alarm = 1; } return; }
         if (r.Ratio >= HudState.Swallow || b[a.Foe] is not { } v || !v.M.Alive || (v.M.X - m.X) * (v.M.X - m.X) + (v.M.Z - m.Z) * (v.M.Z - m.Z) > 64 * m.R * m.R) return;
-        r.Word = $"Fights {Id(v.M.Species).ToUpper()}, {Mathf.CeilToInt(20 * a.Health) * 5} % left";
+        r.Word = $"Fights {Id(v.M.Species).ToUpper()}, {Mathf.CeilToInt(20 * a.Health) * 5} %";
     }
     static readonly string[] PartNames = { "head", "left arm", "right arm", "left leg", "right leg", "tail" };
     /// <summary>The own body in a fight: held, shoving, and what has been torn off.</summary>

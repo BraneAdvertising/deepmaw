@@ -51,6 +51,15 @@ public sealed partial class Mover
     {
         if (k <= 0 || !hasAim) return fist; var a = Pose.P[l.Upper]; var d = ToModel(aim) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
     }
+    float cheerT = -1, cheerLong; int stamped;
+    /// <summary>A machine does not roar: it throws its cannons up one after the other, stamps, its core flares with every stamp and steam hammers in its plates. The others roar.</summary>
+    public void Cheer(float seconds) { if (Species != Species.Ferrox) { Roar(seconds); return; } cheerT = 0; cheerLong = seconds; stamped = 0; }
+    void Cheers(float slow, float dt)
+    {
+        if (cheerT < 0) return; cheerT += dt; float k = Num.Smooth(0, 0.25f / slow, cheerT) * (1 - Num.Smooth(cheerLong - 0.4f, cheerLong, cheerT)), beat = cheerT * 1.5f * slow, u = beat - MathF.Floor(beat); int n = (int)beat; if (cheerT >= cheerLong) { cheerT = -1; return; }
+        if (n > stamped) { stamped = n; squash.V -= 1.9f * MathF.Max(0.4f, soft); rattle.V += 4 * soft; neckX.V += 1.2f * soft; }   /* down comes the foot */
+        float up = Num.Smooth(0.1f, 0.6f, u) * (1 - Num.Smooth(0.85f, 1, u)), side = n % 2 == 0 ? 1 : -1; act.ArmsUp += k * (1.1f + 0.5f * up); act.ArmsOut += 0.55f * k; act.Elbow += 0.35f * k * (1 - up); act.Bow -= 0.16f * k; act.NeckX -= 0.22f * k; act.NeckY += 0.3f * side * up * k; act.Twist += 0.24f * side * up * k; act.Side += 0.06f * side * up * k; act.Crouch += 0.1f * k * (1 - up); act.Jaw += 0.7f * k * up; act.Shake += 0.4f * k; if (side > 0) act.UpLeft += 0.5f * up * k; else act.UpRight += 0.5f * up * k; feast = MathF.Max(feast, k * (0.45f + 0.55f * (1 - u)));
+    }
     float warn, warnT;
     /// <summary>The big attack is announced (rules: Fighter.Warns), to be read from the front: GORMAUL up on two legs beats its breast; FERROX opens its arms and glows; DEEPMAW rears its head with its jaws wide open, then sinks; SKRITCH arches its back with every quill up and hisses.</summary>
     void Warn(Fighter f, float slow, float dt)
@@ -92,6 +101,12 @@ public sealed partial class Mover
         if (stomped && !m.Air) { stomped = false; squash.V -= 3.4f * MathF.Max(0.4f, soft); lean.V += 1.6f * soft; neckX.V += 2.6f * soft; } /* the whole weight goes into the knees */ if (!f.Stomping || !m.Air) return; stomped = true; float down = Num.Smooth(4 * r, -10 * r, m.Vy); if (four) act.Rear += 0.5f * (1 - down) - 0.16f * down; /* up like a horse, down on its fists */ act.Bow += (four ? -0.06f : 0.34f) * (1 - down) - (four ? -0.22f : 0.36f) * down; act.NeckX += four ? 0 : 0.2f * down - 0.2f * (1 - down); act.NeckX += -0.15f * (1 - down) + 0.25f * down; act.ArmsUp += 0.9f * (1 - down) + 1.5f * down; act.ArmsOut += 0.2f + 0.8f * down; act.Elbow += 0.6f * (1 - down); act.Jaw += 0.7f * down; act.FreeLeft = act.FreeRight = 1; act.Tail += 0.04f * MathF.Sin(time * 5);
     }
 
+    /// <summary>Thrown: it turns once about its length on the way, slowly, for a giant is in the air for seconds, and lands as it was.</summary>
+    void Tumble(Monster m, Fighter f, float r)
+    {
+        if (f is not { Flying: true } || !m.Air) { flew = 0; tumble = 0; return; } flew = MathF.Max(flew, MathF.Max(0.3f * r, m.Vy)); float u = Num.Clamp01((flew - m.Vy) / (2 * flew)); tumble = Num.Tau * Num.Smooth(0, 0.96f, u); if (tumble < 0.01f || tumble > Num.Tau - 0.01f) return;
+        var hub = Pose.P[Rig.Spine2]; var q = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (m.Id & 1) == 0 ? tumble : -tumble); Pose.Turn[Rig.Hips] = q * Pose.Turn[Rig.Hips]; var hip = Pose.P[Rig.Hips]; Pose.Hips += Vector3.Transform(hip - hub, q) + hub - hip; Pose.Solve();
+    }
     float burstT, rolls, thrown = 1;
     /// <summary>It bursts out of the deep (rules: Monster.Burst): stretched out with its arms laid back and its jaws open on the way up, flung wide and rolling over at the top, then drawn together and nose first back into the sea.</summary>
     void OutOfTheDeep(Monster m, float r, float slow, float dt)
