@@ -9,7 +9,7 @@ public sealed class StoryPilot
     public void Step(World w)
     {
         var m = g.Hero; if (!g.Playing || m.Downed > 0) { m.In = default; return; } var F = w.Food; m.In.Run = false; if ((idle -= World.Dt) > 0) { m.In.MoveX = m.In.MoveZ = 0; return; }
-        if (g.Police != null) { if (free > 0) { free -= World.Dt; var (nx, nz) = g.Police.At(Around(w, m, m.X, m.Z, true)); if (free > 0.02f) { nx = MathF.Round(m.X / Scatter.Block) * Scatter.Block; nz = MathF.Round(m.Z / Scatter.Block) * Scatter.Block; } Head(m, nx, nz); return; } wedged = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.1f && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.15f * m.Speed * World.Dt ? wedged + World.Dt : 0; if (wedged > 0.8f) { wedged = 0; free = 1.5f; again = 0; if (prey >= 0) skip[skips++ % skip.Length] = prey; prey = -1; return; } if (Town(w, m)) return; }
+        if (g.Police != null) { if (free > 0) { free -= World.Dt; var (nx, nz) = g.Police.At(Around(w, m, m.X, m.Z, true)); if (free > 0.02f) { nx = g.Police.Net.X(g.Police.Net.Column(m.X)); nz = g.Police.Net.Z(g.Police.Net.Row(m.Z)); } Head(m, nx, nz); return; } wedged = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.1f && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.15f * m.Speed * World.Dt ? wedged + World.Dt : 0; if (wedged > 0.8f) { wedged = 0; free = 1.5f; again = 0; if (prey >= 0) skip[skips++ % skip.Length] = prey; prey = -1; return; } if (Town(w, m)) return; }
         /* something raises its claws: out of the way, if it notices */
         if (dodge <= 0) foreach (int f in g.Shore.Winding) { float ax = m.X - F.X[f], az = m.Z - F.Z[f], a = MathF.Sqrt(ax * ax + az * az) + 1e-3f; if (a < 1.2f * F.Size[f] + m.R && rnd.Chance(skill * 0.12f)) { dodge = 0.7f; dx0 = ax / a; dz0 = az / a; } }
         if (dodge > 0) { dodge -= World.Dt; m.In.MoveX = dx0; m.In.MoveZ = dz0; m.In.Run = true; return; }
@@ -30,10 +30,10 @@ public sealed class StoryPilot
     /// <summary>A crossing next to this place that nobody who hunts it can see; or simply the next one.</summary>
     int Around(World w, Monster m, float x, float z, bool any)
     {
-        int i0 = (int)MathF.Round(m.X / Scatter.Block), j0 = (int)MathF.Round(m.Z / Scatter.Block), best = g.Police.NodeAt(i0, j0); float bs = -1e9f;
+        var net = g.Police.Net; int i0 = net.Column(m.X), j0 = net.Row(m.Z), best = g.Police.NodeAt(i0, j0); float bs = -1e9f;
         for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++)
             {
-                if (!g.Police.Street(i0 + i, j0 + j) || i == 0 && j == 0) continue; float px = (i0 + i) * Scatter.Block, pz = (j0 + j) * Scatter.Block, s = any ? rnd.Range(0, 60) : 0; s -= 0.35f * (MathF.Abs(px - m.X) + MathF.Abs(pz - m.Z));
+                if (!net.Open(i0 + i, j0 + j) || i == 0 && j == 0) continue; float px = net.X(i0 + i), pz = net.Z(j0 + j), s = any ? rnd.Range(0, 60) : 0; s -= 0.35f * (MathF.Abs(px - m.X) + MathF.Abs(pz - m.Z));
                 if (!any) { s += 0.4f * MathF.Min(260, MathF.Sqrt((px - x) * (px - x) + (pz - z) * (pz - z))); foreach (var c in g.Police.Fleet) foreach (var o in c.Crew) if (o.Food >= 0) { float d = MathF.Sqrt((px - o.X) * (px - o.X) + (pz - o.Z) * (pz - o.Z)); s += MathF.Min(0.5f * d, 40); if (!g.Town.Blocks(o.X, m.Y + 1.4f, o.Z, px, m.Y + 1, pz)) s -= 40; if ((px - m.X) * (o.X - m.X) + (pz - m.Z) * (o.Z - m.Z) > 0 && MathF.Abs(o.X - m.X) + MathF.Abs(o.Z - m.Z) < 60) s -= 60; } }
                 if (s > bs) { bs = s; best = g.Police.NodeAt(i0 + i, j0 + j); }
             }
