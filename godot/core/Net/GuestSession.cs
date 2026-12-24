@@ -100,6 +100,7 @@ public sealed class GuestSession
         _head = (_head + 1) % _snap.Length; if (_snap[_head] == basis) _head = (_head + 1) % _snap.Length; _snap[_head].CopyFrom(_scratch); bool first = _newest < 0; int old = _newest; _newest = tick; _sinceHeard = 0;
         double off = tick - _hostTick; if (first || Math.Abs(off) > 30) _hostTick = tick; else { _jit += (Math.Min(12, Math.Abs(off)) - _jit) * 0.05; _hostTick += off * 0.1; }
         if (!first) _gap = Math.Max(Math.Min(12, tick - old), _gap - 0.01);
+        if (Tick <= tick && !first) { Tick = tick + 10; _lead = Lead(); _from = Tick; _sure = false; Rebase(); }   // this PC stood still (built the island, was asleep): behind the host's present no input can be in time, and the host's count of how late (at most 127) no longer tells by how much
         if (tick + early >= _from && early > -127) { if (!_sure) { _sure = true; _lead = early; _missed = missed; } else _lead += (early - _lead) * 0.1; if (((missed - _missed) & 255) > 0) { _aim = Math.Min(20, _aim + 1); _from = Tick + 12; } else _aim = Math.Max(2.5, _aim - 0.003); }   // one miss, one step up; then look again when the step has reached the host
         _missed = missed; SetRight(tick, first);
     }

@@ -18,6 +18,7 @@ public sealed class Sparring : IBrawl
     public string Say(int id) => $"rest {b[id].Rest:F2} wind {b[id].Wind:F2} cd {b[id].Cd:F2}";
     public float Health(int id) => b[id].Hp;
     public bool Down(int id) => b[id].Down > 0;
+    public bool Falling(int id) => false;
     public float HurtAt(int id) => b[id].HurtAt;
     public int HurtBy(int id) => b[id].By;
     public bool Fighting(int id) => b[id].Foe >= 0;

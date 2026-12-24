@@ -43,12 +43,7 @@ const orb = (at, o, up, fov) => ({ at, orbit: o, look: { at, off: [0, up, 0] }, 
 
 /* ---------------------------------------------------------------- the chapters. Each returns [{ from, to, n: how many of the narrator's lines, title: the chapter's name on this shot, min: seconds, ...cine }] */
 const OPEN = {
-  /** the empty beach the morning after nothing happened, then the water's edge */
-  spawn(K) {
-    const { S } = K; return [
-      { from: key(S(110, 70, 16), S(-40, -30, 4), 46), to: key(S(90, 46, 9), S(-40, -30, 4), 42), n: 2, title: true },
-      { from: key(S(9, 5, 1.5), S(0, 0, 0.1), 40), to: key(S(3, 2, 0.6), S(0, 0, 0.1), 34), n: 1 }];
-  },
+  /* chapter 1 has none: the newsreel is its opening */
   /** a holiday beach at sunset, seen from the dunes, along the sand, and then from the water */
   beach(K) {
     const { S } = K; return [

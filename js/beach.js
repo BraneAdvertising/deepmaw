@@ -36,13 +36,13 @@ export function sandShader(sh, S) {
 varying vec3 vSandW; uniform sampler2D uFoam, uSandN, uTrk; uniform highp sampler2D uSfT; uniform vec4 uTrkA, uTrkB; uniform float uSandK, uSandT, uSandD; float sandM = 0., sandWet = 0.; vec2 sandS = vec2( 0. );
 float sandC( vec2 p ) { float r = length( p ), f = ( atan( p.y, p.x ) * ${(1 / TAU).toFixed(12)} + 0.5 ) * ${(NT - 1).toFixed(1)}, k = floor( f ); int i = int( k ); vec4 a = texelFetch( uSfT, ivec2( i, 0 ), 0 ), b = texelFetch( uSfT, ivec2( min( i + 1, ${NT - 1} ), 0 ), 0 ); vec2 c = mix( a.xy, b.xy, f - k ); float g = c.y / max( r, 1. ); return ( r - c.x ) / sqrt( 1. + g * g ); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-if ( uUw.x > 0. && vSandW.y < -5. && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < smoothstep( -5., -12., vSandW.y ) ) discard;   /* seen from under water the sea life's own floor (just below) takes over: this mesh ends in steps at 18 m */
 { vec2 p = vSandW.xz; vec2 p2 = mat2( 0.829, 0.559, -0.559, 0.829 ) * p, p3 = mat2( 0.292, 0.956, -0.956, 0.292 ) * p; 
 #ifdef DM_LITE
  vec3 a = texture2D( uFoam, p2 / 13.7 ).rgb;
 #else
  vec3 a = 0.5 * ( texture2D( uFoam, p2 / 9.7 ).rgb + texture2D( uFoam, p3 / 23.1 ).rgb );
 #endif
+ if ( uUw.x > 0. && vSandW.y + ( a.b - 0.5 ) * 1.6 < -2.8 ) discard;   /* seen from under water the sea life's own floor takes over along a lobed line (this mesh ends in steps at 18 m) */
  float y = vSandW.y + ( a.b - 0.5 ) * 0.7; sandM = uSandK * smoothstep( 2.0, 1.45, y ) * ( uUw.x > 0. ? smoothstep( -7.0, -1.0, y ) : smoothstep( -2.6, -0.9, y ) /* from above, deeper sand is not to be told from the rest */ );
   if ( sandM > 0.002 ) {
   vec4 s1 = texture2D( uSandN, p2 / 2.6 ), s2 = texture2D( uSandN, p3 / 0.43 + 0.3 ); vec2 n1 = ( s1.rg - 0.5 ) * 1.8, n2 = ( s2.rg - 0.5 ) * 1.8; float ht = s1.b, g = s2.b, sp = s1.a, spv = s1.a;
