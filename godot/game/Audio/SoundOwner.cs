@@ -25,6 +25,7 @@ public partial class SoundView
         int level = h.Powers.Level(Power.Atomic); if (atomic == 0 && level > 0) Breath(); atomic = level; float c = h.Powers.Cooldown(Power.Atomic); if (cool > 0 && c <= 0 && h.Species == Species.Ferrox) Say(readied); cool = c;
         if (world.Match is { } m) { if (m.Open && !wasOpen) { int n = 0; foreach (var q in world.Monsters) if (q.Alive) n++; if (n > 1) Say(open); } wasOpen = m.Open; }
         if (Police is { } p && p.Level > 0) Chased(p.Eyes, new Vector3(p.Lx, 0, p.Lz).DistanceTo(ear), 20, 6); else if (chased && Police is { Clear: true }) Lost();
+        if (Camp is { } k) Chased(k.Eyes, new Vector3(k.Lx, 0, k.Lz).DistanceTo(ear), 20, 6);
     }
 
     // ------------------------------------------------------------------ seen, and lost again
