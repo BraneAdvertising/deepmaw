@@ -1862,3 +1862,16 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Seen by eye: the shore on High at three spots, before and after; heat ray at three levels.
 - Not verified: any real graphics card, phones, sound by ear. The cause of the wrecked Ultra picture on the owner's computer was NOT found; the crash at a change of level could not be reproduced, only its measured cause is gone.
 - Port, port/next d22170d: speed test for Windows built and sent to the owner (never started on Windows), interface as main scene, modes, online, open sea joined; builds with 0 errors, godot/test all PASS. tools/port/shot.sh imports new fonts and pictures by itself.
+
+## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 2: lightning, snow, even drift, h33/next merged
+- Lightning (js/sky.js uFl, js/weather.js): it stands in the clouds, bright round the bolt, instead of turning the whole sky grey; a thinner bolt that tapers.
+- Snow, a new weather in Free Play, Feast and Duel (js/snow.js new, js/weather.js, js/wx.js WX.snow and WX.white): flakes come from the same draw call as the rain; whatever faces up under the open sky turns white, in patches that close; two wheel tracks in each lane; nothing under roofs. Compiled only in a match with snow. A story chapter can ask for it (snow: 0..1 in its cfg.wx). It is not among the kinds of "changing".
+- js/sky.js: each of the two dome pictures is shifted by its age, so clouds drift evenly and no edge doubles while one fades into the other; a tile every tenth of a second.
+- tools/test/sky.js: 4 more checks (snow). tools/test/weather.js: the menu row has six weathers, named; the rain's draw calls are counted while no time passes (a dome tile was counted by chance).
+- Cost, software, 960x540, Medium, ratio of medians to 8b32cd8, before the last merge: clear day street 1.02 and beach 0.97 (32 frames a build), night beach 1.00, rain street 1.01 and beach 1.00. Snow, street: 1.07 against a clear match of the old build. Single short runs scatter up to 1.10.
+- Tests, exit 0: weather, menu on c202f54; light, shore, mobile on 6b68945; ui on 3bf2837; on the merge 54dc233 smoke, sky, mobile, seam_city, light, restart_chunks, combat, look, seam, late. menu.js failed once on 3bf2837 (3 more geometries after two duels, limit 2) and passed on c202f54 (1 more); the unchanged 8b32cd8 has 2 more: near its limit without this lane.
+- Pictures: docs/art/r33/sky_snow_lightning_mist.jpg.
+- Looked at by eye: Low, Medium, High, Ultra; stage 1 at R 2, 20 and 60; clouds over 24 s as a row of six pictures. On the merge also the late lane's cloud deck over the new sky.
+- Not verified: a real graphics card; phones by eye; stages 2 and 3 by eye; the change from one weather to the next by eye; snow in co-op or online (there is no weather online); cost in stage 1; story chapters by eye; run_all.sh as a whole.
+- Not started: day passing into night within a match. Window light, lamp pools, bounced light and the far shadows are made once when a world is built, so this touches the building, ultra and speed lanes: the lead should decide.
+- For the city lane: the broken streaks of lamps in wet streets are still blotchy when seen steeply (js/surfaces.js dmLamps, the lead's file).
