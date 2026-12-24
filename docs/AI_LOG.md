@@ -3923,3 +3923,18 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 9: flames in the monster's colour, a tower's fall, shells on water
+- Goal (lead): two ray faults, flames in each species' colour, the bite in a real duel, shells on water in Story and Survival by eye, fewer than 3 layers of smoke after a town fight, a tower's fall as the big moment with eight pictures, one set of Splashes in Story.
+- Rays: the mouth is a point now, not a cut edge. Correction to step 8: "the bright body stops a little short of the wall" was wrong; in that demo picture the ray swept past the front house and hit one behind it. The forks of SKRITCH no longer run on across the spot on the wall.
+- Flames (shaders/fx/puff.gdshader `own`): a fire lit by a ray burns in the monster's colour and turns into ordinary fire within about 11 s; a room that catches fire from it burns ordinary.
+- Smoke (Puffs.Goal 2.8): above that many layers old smoke goes sooner; fewer puffs to a fire. Town 8, 16, 26 s after the fight begins: 4.9, 2.9, 2.2 layers. So below 3 after the fight, NOT while the ray still burns (29 to 21 fires at once).
+- A tower's fall: Fx/FxTower.cs, for falls of 60 rooms and more in every mode. Cables spark along the break, dust and glass stream from the mass, the push of air bursts windows (glass in the air only: the windows of those houses stay whole), dust rolls along the streets and round the houses. City/HouseView.cs (city lane) leaves its own dust out for these falls; ChaseCamera.Jolt (new) shakes the camera by distance.
+- Shells into the sea throw a white column (Fx.Plume). Story: its own Splashes are gone, the stage's serve. World/Stage.cs: --shells, a test camera on the shore with shells falling, in any mode.
+- demo/fx_game.tscn: --scene=tower, --scene=duel --wait=tear (waits until flesh flies).
+- Cost of the tower's fall, software card, 960x540, eye in the street 115 m away: up to 354 puffs, 880 sparks; 0.02 to 1.6 layers during the fall, 3.3 when the front comes near, 7.0 for the moment it reaches the eye (above the aim); 0.5 to 1.0 ms on one core. Tried and thrown out: leaving out puffs behind thicker ones (4 of 339).
+- Pictures: docs/art/port/fx_tower.jpg (eight of one fall), fx_flames_bite_shells.jpg (flames of the four, the town, a bite that tears flesh off in a real duel, shells in Survival). All from before the last merges.
+- godot/test on the final merged state: 250 passed, 1 failed: "the street lives" needs 1.533 ms a step where 1.5 is allowed (1.62 and 1.66 with other programs beside it); its other conditions hold. No file in godot/core or godot/test differs from port/next, so it is not from this lane. Build 0 errors.
+- Story chapter 2 (with shells) before the merges and chapter 6 on the merge before the last ran without errors of ours; Survival with shells before the merges.
+- Not verified: a real graphics card, anything in motion, the camera's jolt, Online after this step, a tower felled by a monster in ordinary play (the test cuts its foot away), a guest online, Gore off and Flashing off by eye. The new column of shells was seen in Survival only, not in Story.
+- Offered by the monster lane, not started: KaijuView.Chewed (sparks, scraps and spray while something is chewed); soldiers and vehicles held in the mouth.
