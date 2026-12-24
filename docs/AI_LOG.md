@@ -1204,3 +1204,12 @@ Goal given: play the game from the first click as a demanding first-time player 
 - Open: furniture on the brink does not fall; faces do not blink.
 - Commits: 615a5cd, e349fab, 52c377e, bc1d91a and the one that adds this entry.
 - Added after 73729f8: in the first picture of part 2 two blocks still read as one grid. 05a967c composes fronts from 8 floors up (was 16) and gives the second kind of window a tone of its own; city_5.jpg taken again. PASS on 05a967c: citylife on medium, high and low, smoke, tris, restart_chunks, light, destruction, seam_city, mobile, breach. The other tests of the list above and the cost were not repeated after it (colours and tile choice only, no new quads).
+
+## 2026-12-24 Round 33, city lane, follow-up (branch h33/city): siege confirmed, poses, crowd cost
+- Goal, from the lead: confirm the explanation of the siege failure by running it, look at the poses on the new figure, measure a crowd that fills the screen.
+- siege, confirmed: the scene of the test held at R 12 until the next world was finished. 9 programs appeared, all inside stepPregen; the count outside it stayed 137 -> 137. So the changed check still catches a real compile by the siege.
+- Slices of that background build, 1020 of them, budget 2 ms, median 2.1 ms. Single steps that cannot be divided took longer: warm 415 ms (an instanced mesh of 262 with one program), 236 and 112 ms, populate 90 ms. Software renderer without KHR_parallel_shader_compile; with it js/scale.js compiles in the background instead. Not measured on a real device; js/scale.js not touched.
+- Poses looked at in one picture (docs/art/r33/city_7.jpg, 978c3bd above, now below): umbrella, pointing, hands on the head, filming, running, staring. Found and fixed: legs cut through skirts and coats (js/model_people.js, js/model_life.js). A small gap in a coat at full stride remains.
+- Crowd that fills the screen (tools/dev/crowdcost.js, new: 48 people within 7 m, near figures against plain ones in one page, medium, software renderer): frame time near / plain 1.146, 1.079, 1.178 now (about 2470 triangles each), 1.057 and 1.070 with the old near figure (779). So roughly 7 % more than before in this worst case: OVER the 3 % budget. In an ordinary street at R 0.4 no difference was measured (0.999).
+- Tests on this commit's code: see the results in the next line.
+- PASS citylife 97s PASS smoke 100s PASS look 43s  FAIL combat rc=0 45s  
