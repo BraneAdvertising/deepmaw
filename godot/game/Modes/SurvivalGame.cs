@@ -28,7 +28,7 @@ public partial class SurvivalGame : Node3D
         World = new World(Setup); Populate.Town(World); town = World.Town; Game = new Survival(World, Setup.Rules, town); var p = Game.Person; Street(ref p.X, ref p.Z, 5); p.Y = World.Island.HeightAt(p.X, p.Z); Fill(); if (shot != null || Main.Arg("bot") != null) runner = new Runner(Game, Main.ArgF("skill", 0.6f), Setup.Seed);
         AddChild(stage = new Stage(World, Setup.Hour)); AddChild(new Quality()); AddChild(sea = new SeaView(World.Island, World.Sea)); Things(); Somebody(); Helicopter();
         foreach (var h in Game.Hunters) { var v = new KaijuView(h.M, World); AddChild(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
-        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f }); sound.Around.Survival = true; }
+        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f, Sky = stage.Look }); sound.Around.Survival = true; }
     }
     /// <summary>The nearest place in a street of the town, off metres beside its middle (they run along x at every PitchZ).</summary>
     void Street(ref float x, ref float z, float off)
