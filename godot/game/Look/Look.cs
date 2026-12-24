@@ -14,7 +14,7 @@ public struct LookWeather
 /// <summary>Sun, moon, sky, clouds, haze, rain and the finishing of the picture. Everything follows Hour and Now, which may change at any time.</summary>
 public partial class Look : Node3D
 {
-    public float Hour = 16; public LookWeather Now = LookWeather.Of("clear"); public SkyLevel Level { get; private set; } = SkyLevels.High;
+    public float Hour = 16; public LookWeather Now = LookWeather.Of("clear"); public LookLevel Level { get; private set; } = Quality.Now;
     /// <summary>Direction to the light that throws the shadows (sun or moon), its strength 0..1 by day; for the sea and the depth.</summary>
     public Vector3 SunDir { get; private set; } = Vector3.Up; public Tone Tone { get; private set; }
     public float Wet { get; private set; }
@@ -23,7 +23,7 @@ public partial class Look : Node3D
     public Texture2D Picture => dome.A;
     DirectionalLight3D sun; Godot.Environment env; ShaderMaterial sky; SkyDome dome, next; Rain rain; Lamps lamps; DirectionalLight3D fill, edge; float boltAt = -9, boltNext = 4, boltX = 1, boltZ; readonly RandomNumberGenerator luck = new() { Seed = 3 }; float seconds, stale; bool first = true;
     public Look() { }
-    public Look(float hour, string weather = "clear", string level = null) { Hour = hour; Now = LookWeather.Of(weather); Wet = Now.Rain > 0 ? 1 : 0; if (level != null) Level = SkyLevels.Named(level); }
+    public Look(float hour, string weather = "clear", string level = null) { Hour = hour; Now = LookWeather.Of(weather); Wet = Now.Rain > 0 ? 1 : 0; if (level != null) Level = Quality.Find(level); }
     public override void _Ready()
     {
         AddChild(sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits, LightAngularDistance = 0 /* a wide sun shows as dots in the shade at the cheap shadow filter */, DirectionalShadowBlendSplits = true, DirectionalShadowFadeStart = 0.85f, ShadowBias = 0.04f, ShadowNormalBias = 1.2f });
@@ -33,11 +33,11 @@ public partial class Look : Node3D
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
         AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain());
-        Quality.Changed += Follow; Level = SkyLevels.Named(Quality.Now.Id); Use(Level); Apply();
+        Quality.Changed += Follow; Level = Quality.Now; Use(Level); Apply();
     }
     public override void _ExitTree() => Quality.Changed -= Follow;
     /// <summary>Quality.cs is in charge of the window, the shadows and which effects are on; this follows its level with the sky, the rain and the lamps.</summary>
-    void Follow() { var l = SkyLevels.Named(Quality.Now.Id); if (l != Level) Use(l); }
+    void Follow() { var l = Quality.Now; if (l != Level) Use(l); }
     float far = 1, haze;
     /// <summary>The ground as this weather would have left it, at once.</summary>
     public void Dry(LookWeather w) => Wet = w.Rain > 0 ? 1 : 0;
@@ -47,16 +47,16 @@ public partial class Look : Node3D
     /// <summary>Shadows and air fit the size of the hero. arm: how far the camera stands off; k: FarLook.K. The reach changes in steps, or the shadows would swim.</summary>
     public void Fit(float arm, float k)
     {
-        float most = Quality.Now.ShadowFar * k, want = Mathf.Clamp(arm * 22, 60, most); sun.DirectionalShadowMaxDistance = MathF.Min(most, 60 * MathF.Pow(1.4f, MathF.Ceiling(MathF.Log(want / 60) / MathF.Log(1.4f) - 0.01f)));
+        float most = Quality.Now.ShadowFar * k, want = Mathf.Clamp(arm * Quality.Now.ShadowArm, Quality.Now.ShadowArm * 2.7f, most); sun.DirectionalShadowMaxDistance = MathF.Min(most, 60 * MathF.Pow(1.4f, MathF.Ceiling(MathF.Log(want / 60) / MathF.Log(1.4f) - 0.01f)));
         if (MathF.Abs(k - far) > 0.002f * far) { far = k; env.FogDensity = haze / MathF.Pow(far, 0.85f); env.SsaoRadius = MathF.Min(16, 1.6f * far); }
     }
     /// <summary>Switches the quality. Only values change, no shader is compiled.</summary>
-    public void Use(SkyLevel l)
+    public void Use(LookLevel l)
     {
         Level = l; if (env == null) return;
         next?.QueueFree(); next = null; SkyDome Make(bool quiet) { Aim(); var d = new SkyDome(l.Dome, 16) { Quiet = quiet, Sun = SunDir, Cover = Cover(), Heavy = Now.Dark * Now.Dark }; if (quiet) d.Km = dome.Km; AddChild(d); return d; }
         if (dome == null) { dome = Make(false); dome.Changed = Pictures; Pictures(); } else if (dome.Size != l.Dome) next = Make(true);   // the old clouds stay until the new picture is whole
-        env.SsaoRadius = MathF.Min(16, 1.6f * far); env.SsaoIntensity = 1.8f; env.SsaoPower = 1.4f; env.SsrMaxSteps = l.MirrorSteps; env.SsrFadeIn = 0.1f; env.SsrFadeOut = 1.5f; env.SsrDepthTolerance = 0.6f; rain.Count(l.Drops);
+        env.SsaoRadius = MathF.Min(16, 1.6f * far); env.SsaoIntensity = 1.8f; env.SsaoPower = 1.4f; env.SsrMaxSteps = Math.Max(8, l.MirrorSteps); env.SsrFadeIn = 0.1f; env.SsrFadeOut = 1.5f; env.SsrDepthTolerance = 0.6f; rain.Count(l.Drops);
         if (lamps != null) lamps.Lights = l.Lights;
     }
     /// <summary>Street lamps: (foot of the pole, where the head points).</summary>
