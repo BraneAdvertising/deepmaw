@@ -9,7 +9,7 @@ public sealed class Inmate : Actor { public Role Role; public Mind Mind; public 
 public enum Trip : byte { Off, Coming, Unload, Carry, Back, Leaving, Left }
 public sealed class Ambulance { public Trip State; public float X, Z, Yaw, Speed, K; public bool Lights; public int Food = -1, Cot = -1; public readonly List<(float X, float Z)> Way = new(32); public int Next; public readonly Inmate[] Crew = new Inmate[2]; public Inmate Patient; internal float Sx, Sz, Syaw; internal int At; }
 /// <summary>One wall of the wing, in the wing's own metres. Lintel: over a door, nothing walks into it. Outer: +1 or -1 where the street is.</summary>
-public sealed class Wall { public float Ax, Az, Bx, Bz, Half, Bottom, Top; public bool Lintel, Down; public int Outer; internal float Lean, Wx0, Wz0, Wx1, Wz1; }
+public sealed class Wall { public float Ax, Az, Bx, Bz, Half, Bottom, Top; public bool Lintel, Down; public int Outer; internal float Lean, Lean2, Wx0, Wz0, Wx1, Wz1; }
 /// <summary>Where the wing stands: its middle on the ground, Turn 0 = the front doors look to +z, Bay: +1 when the ambulance bay is on the side of +x for someone who looks out of the front doors, else -1; Front and Side: metres from the middle to the middle of the streets before the doors and before the bay.</summary>
 public readonly record struct Lot(float X, float Y, float Z, float Turn, int Bay, float Front, float Side, int Tower = -1);
 public enum Ward { Admit, CodeBlack, Floor, Lost, Taser }
@@ -40,11 +40,23 @@ public sealed class Hospital : ISystem, ICover, IObstacles
 
     /// <summary>The lot was made here, not by the town: then the bay's roof is ours as well.</summary>
     public bool Own = true;
-    readonly World w; readonly Town town; readonly ShoreLife life; readonly Monster hero; readonly Rng r; readonly float co, si; readonly Crossings net;
+    readonly World w; readonly Town town; readonly ShoreLife life; readonly Monster first; readonly Rng r; readonly float co, si; readonly Crossings net;
     public readonly Lot Lot; public readonly List<Wall> Walls = new(); public readonly List<Inmate> People = new(64); public readonly Ambulance[] Fleet = { new(), new() }; public Police Police;
     /// <summary>Floors of the tower that are still full: the bigger the hero comes in, the more (web: floorsFor).</summary>
     public readonly int Floors; public int NeedStaff => 5 + Floors; public int NeedPatients => 4 + Floors;
     public bool Seen { get; private set; } public bool Alert { get; private set; } public int Broken { get; private set; } public float Harm = 1; public readonly List<Bang> Zaps = new(4); public event Action<Ward, int> Said;
+    /// <summary>Two together: whoever is nearer to this place and on its feet is the one meant here.</summary>
+    Monster Of(Inmate n) => life.Friend == null ? first : life.Nearer(n.X, n.Z);
+    /// <summary>Online, on a guest (core/Net/WardNet.cs): people and cars stand where the host says, walls fall when it says so.</summary>
+    public bool Follows; internal void Tell(bool seen, bool alert, int above, int waiting, int stairs, bool wants) { Seen = seen; Alert = alert; up = above; pend = waiting; stair = stairs; Short = wants; }
+    internal Inmate Newcomer(int i) { while (People.Count <= i) People.Add(new Inmate()); return People[i]; }
+    /// <summary>A wall comes down, and what it carried over a door beside it.</summary>
+    public void Fall(Wall q) { if (q.Down) return; q.Down = true; Broken++; Fell.Add(q); foreach (var o in Walls) if (o.Lintel && !o.Down && (Same(o.Ax, o.Az, q) || Same(o.Bx, o.Bz, q))) { o.Down = true; Fell.Add(o); } }
+    static bool Same(float x, float z, Wall q) => MathF.Abs(x - q.Ax) + MathF.Abs(z - q.Az) < 0.1f || MathF.Abs(x - q.Bx) + MathF.Abs(z - q.Bz) < 0.1f;
+    /// <summary>On a guest a taser is only light: the health is the host's word.</summary>
+    internal void Fires(Inmate n, float dt) { if (n.Mind != Mind.Engage || !n.Sees || n.Deed != Deed.Film) { n.Zap = 0.8f; return; } if ((n.Zap -= dt) > 0) return; var m = Of(n); n.Zap = r.Range(1.2f, 1.8f); float dx = m.X - n.X, dz = m.Z - n.Z; Taser(n, m, dx, dz, Far(dx, dz) + 1e-3f); }
+    /// <summary>Only the wing's own walls (a guest's guess of a body that breaks houses).</summary>
+    internal void Wing(ref float x, ref float z, float radius, float y0) { if (Near(x, z, radius) && y0 < Lot.Y + High) Push(ref x, ref z, radius); }
     /// <summary>Walls that fell in this step, for the picture.</summary>
     public readonly List<Wall> Fell = new(2);
     float t, blackAt, trip = 1.5f, upAt = 12, pendAt, called = -99; int up, pend = -1, stair, trips;
@@ -52,7 +64,7 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     /* two at least (the web: none): the test player, who grows faster here than there, was through in 50 s */ public static int FloorsFor(float r0) => Math.Clamp((int)MathF.Ceiling((r0 - 1.65f) / 0.03f), 2, 5);
     public Hospital(World world, Town houses, Crossings streets, ShoreLife shore, Monster m, in Lot lot, int floors, uint seed)
     {
-        w = world; town = houses; net = streets; life = shore; hero = m; Lot = lot; Floors = up = floors; r = new Rng(seed ^ 0x4057u); float th = lot.Turn + MathF.PI; co = MathF.Cos(th); si = MathF.Sin(th); Build();
+        w = world; town = houses; net = streets; life = shore; first = m; Lot = lot; Floors = up = floors; r = new Rng(seed ^ 0x4057u); float th = lot.Turn + MathF.PI; co = MathF.Cos(th); si = MathF.Sin(th); Build();
         foreach (var (k, x, z, yaw) in Furniture) Put(k, x, k == "bench" ? MathF.Max(z, Kerb + 1.4f) : z, yaw, k == "bench" ? 0 : FloorUp); Staff();
     }
     /// <summary>The town's own lot (Populate.Town with hospital: true): the tower stands, the wing's place is empty. Without one, a block is cleared.</summary>
@@ -121,15 +133,14 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     }
     public bool House(float x, float z, float reach, out float hx, out float hz, out float half) => town.House(x, z, reach, out hx, out hz, out half);
     /// <summary>A monster of 6 m and more leans on a wall for a moment, and it comes down.</summary>
-    void Ram(float dt)
+    void Ram(Monster hero, bool second, float dt)
     {
         if (hero.R < BreakR || !Near(hero.X, hero.Z, 4)) return; bool pushes = hero.In.MoveX * hero.In.MoveX + hero.In.MoveZ * hero.In.MoveZ > 0.09f;
         foreach (var q in Walls)
         {
-            if (q.Down || q.Lintel) continue; float dx = q.Wx1 - q.Wx0, dz = q.Wz1 - q.Wz0, u = Num.Clamp01(((hero.X - q.Wx0) * dx + (hero.Z - q.Wz0) * dz) / (dx * dx + dz * dz)), ex = q.Wx0 + dx * u - hero.X, ez = q.Wz0 + dz * u - hero.Z, d = MathF.Sqrt(ex * ex + ez * ez); if (d > 0.5f * hero.R + q.Half + 0.1f || !pushes || hero.In.MoveX * ex + hero.In.MoveZ * ez <= 0) { q.Lean = MathF.Max(0, q.Lean - dt); continue; }
-            if ((q.Lean += dt) < (hero.R < 3.35f ? 0.9f : 0.25f)) continue; q.Down = true; Broken++; Fell.Add(q); foreach (var o in Walls) if (o.Lintel && !o.Down && (Same(o.Ax, o.Az, q) || Same(o.Bx, o.Bz, q))) { o.Down = true; Fell.Add(o); } w.Emit(EventKind.Land, hero.X, hero.Y, hero.Z, hero.R, hero.Id);
+            if (q.Down || q.Lintel) continue; ref float lean = ref second ? ref q.Lean2 : ref q.Lean; float dx = q.Wx1 - q.Wx0, dz = q.Wz1 - q.Wz0, u = Num.Clamp01(((hero.X - q.Wx0) * dx + (hero.Z - q.Wz0) * dz) / (dx * dx + dz * dz)), ex = q.Wx0 + dx * u - hero.X, ez = q.Wz0 + dz * u - hero.Z, d = MathF.Sqrt(ex * ex + ez * ez); if (d > 0.5f * hero.R + q.Half + 0.1f || !pushes || hero.In.MoveX * ex + hero.In.MoveZ * ez <= 0) { lean = MathF.Max(0, lean - dt); continue; }
+            if ((lean += dt) < (hero.R < 3.35f ? 0.9f : 0.25f)) continue; Fall(q); w.Emit(EventKind.Land, hero.X, hero.Y, hero.Z, hero.R, hero.Id);
         }
-        static bool Same(float x, float z, Wall q) => MathF.Abs(x - q.Ax) + MathF.Abs(z - q.Az) < 0.1f || MathF.Abs(x - q.Bx) + MathF.Abs(z - q.Bz) < 0.1f;
     }
 
     // ------------------------------------------------------------------ ways through the doors: 9 doors and the 4 corners of the lot
@@ -141,7 +152,7 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     /// <summary>Points in the world from a place to another one, through doors and round the corners. avoid: a place the way keeps away from.</summary>
     public void Path(float ax, float az, float bx, float bz, List<(float X, float Z)> way, bool keepOff = false)
     {
-        way.Clear(); int ra = Room(ax, az), rb = Room(bx, bz); var (lx, lz) = In(ax, az); var (gx, gz) = In(bx, bz); if (ra == rb && (ra != Out || Free(lx, lz, gx, gz))) { way.Add((bx, bz)); return; } var (hx, hz) = In(hero.X, hero.Z);
+        way.Clear(); int ra = Room(ax, az), rb = Room(bx, bz); var (lx, lz) = In(ax, az); var (gx, gz) = In(bx, bz); if (ra == rb && (ra != Out || Free(lx, lz, gx, gz))) { way.Add((bx, bz)); return; } var near = life.Friend == null ? first : life.Nearer(ax, az); var (hx, hz) = In(near.X, near.Z);
         for (int i = 0; i < 13; i++) { var (x, z) = Node(i); done[i] = false; via[i] = -1; cost[i] = Touches(i, ra) && (ra != Out || Free(lx, lz, x, z - (i < 2 ? 1 : 0))) ? Far(x - lx, z - lz) + Fear(x, z) : 1e9f; }
         int best = -1; float bs = 1e9f; for (int n = 0; n < 13; n++) { int c = -1; for (int i = 0; i < 13; i++) if (!done[i] && cost[i] < 1e8f && (c < 0 || cost[i] < cost[c])) c = i; if (c < 0) break; done[c] = true; var (x, z) = Node(c); if (Touches(c, rb) && (rb != Out || Free(x, z - (c < 2 ? 1 : 0), gx, gz))) { float s = cost[c] + Far(gx - x, gz - z); if (s < bs) { bs = s; best = c; } } for (int i = 0; i < 13; i++) if (!done[i] && Linked(c, i)) { var (x1, z1) = Node(i); float s = cost[c] + Far(x1 - x, z1 - z) + Fear(x1, z1); if (s < cost[i]) { cost[i] = s; via[i] = c; } } }
         float Fear(float x, float z) => keepOff ? 260 / (2 + Far(x - hx, z - hz)) : 0; if (best < 0) { way.Add((bx, bz)); return; } Span<int> on = stackalloc int[13]; int m = 0; for (int i = best; i >= 0; i = via[i]) on[m++] = i; float px = lx, pz = lz;
@@ -164,21 +175,23 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     }
     /// <summary>How many are still in the wing; upstairs; both have to be none for an empty hospital.</summary>
     public int Within { get { int n = 0; foreach (var q in People) if (!q.Gone && Inside(q.X, q.Z, 0.5f)) n++; return n; } }
+    internal (int Up, int Waiting, int Stair) Upstairs => (up, pend, stair);
     public int Above => up * Group.Length + (pend >= 0 ? Group.Length - pend : 0); public bool Empty => Seen && !Short && Within + Above == 0;
     /// <summary>A goal still asks for more people than are left: then some who hid upstairs come down.</summary>
     public bool Short;
     /// <summary>What an eaten one counts for: the goal's name, or null.</summary>
     public string Ate(int food)
     {
-        Inmate n = null; foreach (var q in People) if (q.Food == food || q.Was == food) { n = q; break; } if (n == null) return null; var (x, z) = In(n.X, n.Z); n.Food = n.Was = -1; foreach (var o in People) if (!o.Gone && Far(o.X - n.X, o.Z - n.Z) < 14 && !Shut(o.X, o.Z, n.X, n.Z)) Alarm(o); if (n.Role == Role.Guard) { Call(); Said?.Invoke(Ward.Lost, 0); } if (!Seen) Alarm(null);
+        Inmate n = null; foreach (var q in People) if (q.Food == food || q.Was == food) { n = q; break; } if (n == null) return null; var (x, z) = In(n.X, n.Z); n.Food = n.Was = -1; foreach (var o in People) if (!o.Gone && Far(o.X - n.X, o.Z - n.Z) < 14 && !Shut(o.X, o.Z, n.X, n.Z)) Alarm(o); if (n.Role == Role.Guard) { Call(n); Said?.Invoke(Ward.Lost, 0); } if (!Seen) Alarm(null);
         return n.Role == Role.Medic ? "medic" : MathF.Abs(x) < 36 && MathF.Abs(z) < 36 ? n.Role == Role.Patient ? "pats" : "staff" : null;   // in the house or on its grounds
     }
     void Alarm(Inmate n) { if (n != null && n.Mind is Mind.Post or Mind.Rounds or Mind.Bed or Mind.Sit) React(n, 0); if (!Seen) { Seen = true; blackAt = t + 1.6f; } }
     void React(Inmate n, float later) { if (n.Gone) return; n.Mind = Mind.React; n.K = -later; }
-    void Call() { if (t - called < 6) return; called = t; Police?.Call(hero.X, hero.Z); }
-    void CodeBlack() { Alert = true; Said?.Invoke(Ward.CodeBlack, 0); foreach (var n in People) if (n.Mind is Mind.Post or Mind.Rounds or Mind.Bed or Mind.Sit) React(n, r.Range(0.4f, 2.8f)); called = -99; Call(); }
+    void Call(Inmate n) { if (t - called < 6) return; called = t; var m = n == null ? life.Friend == null ? first : life.Nearer(Lot.X, Lot.Z) : Of(n); Police?.Call(m.X, m.Z); }
+    void CodeBlack() { Alert = true; Said?.Invoke(Ward.CodeBlack, 0); foreach (var n in People) if (n.Mind is Mind.Post or Mind.Rounds or Mind.Bed or Mind.Sit) React(n, r.Range(0.4f, 2.8f)); called = -99; Call(null); }
     void Decide(Inmate n)
     {
+        var hero = Of(n);
         if (n.Role == Role.Guard) { if (hero.R < 2.4f) { n.Mind = Mind.Engage; n.Zap = 0.8f; n.K = 0; } else Flee(n); return; } if (n.Lie && r.Chance(0.55f)) { n.Mind = Mind.Cower; n.K = 0; return; }
         int room = Room(n.X, n.Z); if (room == Out || !r.Chance(n.Role == Role.Patient ? 0.25f : 0.35f)) { Flee(n); return; } float best = -1; (float X, float Z) to = default; foreach (var (x, z) in Corners[room]) { var p = Of(x, z); float d = Far(p.X - hero.X, p.Z - hero.Z) + r.Range(0, 3); if (d > best) { best = d; to = p; } } Up(n); n.Mind = Mind.Hide; n.Way.Clear(); n.Way.Add(to); n.At = 0;
     }
@@ -186,6 +199,7 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     /// <summary>To the exit that is farthest from the monster for the way it costs, then along the streets out of its sight.</summary>
     void Flee(Inmate n)
     {
+        var hero = Of(n);
         Up(n); n.K = 0; n.Mind = Mind.Flee; n.At = 0; float bs = -1e9f; (float X, float Z) to = default; int door = -1; var (lx, lz) = In(n.X, n.Z); if (Room(n.X, n.Z) != Out) { for (int i = 0; i < 3; i++) { var p = Of(Doors[i].X, Doors[i].Z); float s = Far(p.X - hero.X, p.Z - hero.Z) - 0.55f * Far(Doors[i].X - lx, Doors[i].Z - lz); if (s > bs) { bs = s; door = i; } } var o = i3(door); to = Of(o.X, o.Z); Path(n.X, n.Z, to.X, to.Z, n.Way, true); (lx, lz) = o; } else { n.Way.Clear(); }
         static (float X, float Z) i3(int i) => i == 0 ? (0, -21) : i == 1 ? (-19.5f, -21) : (31, -9);
         /* the street before that door, its crossing away from the monster, and one more */
@@ -194,6 +208,7 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     }
     bool Sees(Inmate n)
     {
+        var hero = Of(n);
         float dx = hero.X - n.X, dz = hero.Z - n.Z, d = Far(dx, dz), reach = (Inside(n.X, n.Z) ? 24 : 18) * (0.8f + 0.25f * hero.R) * (n.Role == Role.Guard ? 1.25f : 1); if (d > reach || !hero.Alive) return false; if (!Alert && n.Mind != Mind.Engage && d > 4 + hero.R && MathF.Abs(Num.AngDiff(n.Yaw, MathF.Atan2(dx, dz))) > 1.2f) return false; return !Blocks(n.X, w.Food.Y[n.Food] + 1.4f, n.Z, hero.X, hero.Y + 1.2f, hero.Z);
     }
     /// <summary>A step along a line, sliding on walls. Metres that were left.</summary>
@@ -208,8 +223,8 @@ public sealed class Hospital : ISystem, ICover, IObstacles
 
     void One(Inmate n, float dt)
     {
-        if (n.Gone) return; if (!w.Food.Alive[n.Food]) { n.Was = n.Food; n.Food = -1; return; } n.K += dt; n.For += dt; n.Recoil = MathF.Max(0, n.Recoil - 3 * dt); float dx = hero.X - n.X, dz = hero.Z - n.Z, d = Far(dx, dz), to = MathF.Atan2(dx, dz), R = hero.R;
-        if ((n.Look -= dt) <= 0) { n.Look = r.Range(0.25f, 0.35f); n.Sees = !life.Safe && Sees(n); if (n.Sees && n.Mind is Mind.Post or Mind.Rounds or Mind.Bed or Mind.Sit && n.Sees) { Alarm(n); if (n.Role == Role.Guard) Call(); } if (n.Sees && n.Mind is Mind.Crew or Mind.Carried && n.Sees && d < 22) Alarm(null); }
+        if (n.Gone) return; if (!w.Food.Alive[n.Food]) { n.Was = n.Food; n.Food = -1; return; } n.K += dt; n.For += dt; n.Recoil = MathF.Max(0, n.Recoil - 3 * dt); var hero = Of(n); float dx = hero.X - n.X, dz = hero.Z - n.Z, d = Far(dx, dz), to = MathF.Atan2(dx, dz), R = hero.R;
+        if ((n.Look -= dt) <= 0) { n.Look = r.Range(0.25f, 0.35f); n.Sees = !life.Safe && Sees(n); if (n.Sees && n.Mind is Mind.Post or Mind.Rounds or Mind.Bed or Mind.Sit && n.Sees) { Alarm(n); if (n.Role == Role.Guard) Call(n); } if (n.Sees && n.Mind is Mind.Crew or Mind.Carried && n.Sees && d < 22) Alarm(null); }
         switch (n.Mind)
         {
             case Mind.Post: n.Do(n.For > 9 && (n.Deed == Deed.Idle) ? Deed.Talk : n.For > 6 && n.Deed == Deed.Talk ? Deed.Idle : n.Deed); break;
@@ -222,16 +237,16 @@ public sealed class Hospital : ISystem, ICover, IObstacles
                 if (n.At >= n.Way.Count) { n.Do(Deed.Idle); if (d > 60 && !Inside(n.X, n.Z, 8)) Leave(n); else if (d < 14 || n.K > 40) Flee(n); break; } { float v = n.Role == Role.Patient ? n.K < 3 ? 1.3f : 1.9f : n.Speed * (d < 8 + R ? 1.1f : 1); n.Do(v > 2.2f ? d < 12 + R ? Deed.Panic : Deed.Run : Deed.Walk); if (Walk(n, n.Way[n.At].X, n.Way[n.At].Z, v, dt) < 1) n.At++; if (n.Stuck > 2.5f) { n.Stuck = 0; if (Inside(n.X, n.Z)) Flee(n); else n.At++; } if (d > 70 && !Inside(n.X, n.Z, 10)) Leave(n); } break;
             case Mind.Engage:
                 if (R >= 2.4f || !n.Sees && n.K > 6) { Flee(n); break; } if (n.Sees) n.K = 0; if (d > 6.5f + 0.6f * R) { n.Do(Deed.Run); if (n.Way.Count == 0 || n.For > 1.5f) { n.For = 0; Path(n.X, n.Z, hero.X, hero.Z, n.Way); n.At = 0; } if (n.At < n.Way.Count && Walk(n, n.Way[n.At].X, n.Way[n.At].Z, 3.2f, dt) < 0.8f) n.At++; }
-                else { n.Do(Deed.Film); n.Way.Clear(); Face(n, to, 6 * dt); if ((n.Zap -= dt) <= 0 && n.Sees && MathF.Abs(Num.AngDiff(n.Yaw, to)) < 0.3f) { n.Zap = r.Range(1.2f, 1.8f); Taser(n, dx, dz, d); } }
-                if ((n.Say -= dt) <= 0) { n.Say = r.Range(10, 15); Said?.Invoke(Ward.Taser, 0); Call(); } break;
+                else { n.Do(Deed.Film); n.Way.Clear(); Face(n, to, 6 * dt); if ((n.Zap -= dt) <= 0 && n.Sees && MathF.Abs(Num.AngDiff(n.Yaw, to)) < 0.3f) { n.Zap = r.Range(1.2f, 1.8f); Taser(n, hero, dx, dz, d); } }
+                if ((n.Say -= dt) <= 0) { n.Say = r.Range(10, 15); Said?.Invoke(Ward.Taser, 0); Call(n); } break;
         }
     }
-    void Taser(Inmate n, float dx, float dz, float d) { n.Recoil = 1; bool hit = r.Chance(0.7f); Zaps.Add(new(n.X + dx / d * 0.6f, w.Food.Y[n.Food] + 1.4f, n.Z + dz / d * 0.6f, hero.X + (hit ? 0 : r.Range(-1.5f, 1.5f)), hero.Y + MathF.Min(1.4f * hero.R, 1.2f + 0.5f * hero.R), hero.Z + (hit ? 0 : r.Range(-1.5f, 1.5f)), hit)); if (hit) life.Wound(0.05f * Harm, dx / d, dz / d, 0, Shore.First + Shore.IndexOf("guard")); }
+    void Taser(Inmate n, Monster hero, float dx, float dz, float d) { n.Recoil = 1; bool hit = r.Chance(0.7f); Zaps.Add(new(n.X + dx / d * 0.6f, w.Food.Y[n.Food] + 1.4f, n.Z + dz / d * 0.6f, hero.X + (hit ? 0 : r.Range(-1.5f, 1.5f)), hero.Y + MathF.Min(1.4f * hero.R, 1.2f + 0.5f * hero.R), hero.Z + (hit ? 0 : r.Range(-1.5f, 1.5f)), hit)); if (hit) life.Wound(0.05f * Harm, dx / d, dz / d, 0, Shore.First + Shore.IndexOf("guard"), 0, hero == life.Friend ? 1 : 0); }
 
     // ------------------------------------------------------------------ 60 times a second
     public void Step(World _, float dt)
     {
-        Zaps.Clear(); Fell.Clear(); if (!began) First(); if (life.Safe) { t += dt; for (int i = 0; i < People.Count; i++) if (People[i].Mind is Mind.Post or Mind.Rounds or Mind.Bed or Mind.Sit) One(People[i], dt); foreach (var a in Fleet) if (a.State != Trip.Off) Drive(a, dt); return; } t += dt; if (Seen && !Alert && t >= blackAt) CodeBlack(); Ram(dt); Descend(dt); for (int i = 0; i < People.Count; i++) One(People[i], dt);
+        if (Follows) return; Zaps.Clear(); Fell.Clear(); if (!began) First(); if (life.Safe) { t += dt; for (int i = 0; i < People.Count; i++) if (People[i].Mind is Mind.Post or Mind.Rounds or Mind.Bed or Mind.Sit) One(People[i], dt); foreach (var a in Fleet) if (a.State != Trip.Off) Drive(a, dt); return; } t += dt; if (Seen && !Alert && t >= blackAt) CodeBlack(); Ram(first, false, dt); if (life.Friend is { Alive: true } f) Ram(f, true, dt); Descend(dt); for (int i = 0; i < People.Count; i++) One(People[i], dt);
         if (!Alert && (trip -= dt) <= 0 && trips < 4) { Ambulance a = null; foreach (var q in Fleet) { if (q.State is Trip.Coming or Trip.Unload or Trip.Carry or Trip.Back) { a = null; break; } if (q.State == Trip.Off) a = q; } trip = a != null && Send(a, trips == 0) ? r.Range(45, 60) : 5; } foreach (var a in Fleet) if (a.State != Trip.Off) Drive(a, dt);
     }
     /// <summary>It begins with an ambulance in the bay: the opening shows it.</summary>
@@ -250,7 +265,7 @@ public sealed class Hospital : ISystem, ICover, IObstacles
     {
         var bay = Of(Lot.Side, -9); var way = new List<int>(); for (int k = 0; k < 30; k++)
         {
-            float g = r.Range(0, Num.Tau), d = near ? r.Range(80, 150) : r.Range(160, 260), x = bay.X + MathF.Cos(g) * d, z = bay.Z + MathF.Sin(g) * d; if (Police == null || !Police.Route(x, z, bay.X, bay.Z, way) || way.Count < 3) continue; var s = Police.At(way[0]); if (Far(s.X - hero.X, s.Z - hero.Z) < 70) continue;
+            float g = r.Range(0, Num.Tau), d = near ? r.Range(80, 150) : r.Range(160, 260), x = bay.X + MathF.Cos(g) * d, z = bay.Z + MathF.Sin(g) * d; if (Police == null || !Police.Route(x, z, bay.X, bay.Z, way) || way.Count < 3) continue; var s = Police.At(way[0]); if (life.Friend == null ? Far(s.X - first.X, s.Z - first.Z) < 70 : life.Nearer(s.X, s.Z) is var m && Far(s.X - m.X, s.Z - m.Z) < 70) continue;
             Lanes(way, a.Way); a.Way.Add(Of(Lot.Side - 5, 0)); a.Way.Add(Of(31.5f, -4)); a.Way.Add(Of(30, -14.5f));   /* its tail to the door */ var e = a.Way[1]; a.X = a.Way[0].X; a.Z = a.Way[0].Z; a.Yaw = MathF.Atan2(e.X - a.X, e.Z - a.Z); a.Speed = 10; a.Next = 1; a.Lights = true; a.State = Trip.Coming; a.K = 0; a.Food = life.Put(Shore.IndexOf("ambulance"), a.X, Ground(a.X, a.Z), a.Z, a.Yaw, 1, Habit.Still, 0); trips++; return true;
         }
         return false;
@@ -283,7 +298,7 @@ public sealed class Hospital : ISystem, ICover, IObstacles
                 float s = MathF.Sin(a.Syaw), c = MathF.Cos(a.Syaw); w.Food.Move(a.Cot, a.Sx, Ground(a.Sx, a.Sz), a.Sz, a.Syaw); if (!a.Patient.Gone) { a.Patient.X = a.Sx; a.Patient.Z = a.Sz; a.Patient.Yaw = a.Syaw; Place(a.Patient); } for (int i = 0; i < 2; i++) { var n = a.Crew[i]; if (n.Gone) continue; float k = i == 0 ? 1.45f : -1.45f; n.X = a.Sx + s * k; n.Z = a.Sz + c * k; n.Yaw = a.Syaw; n.Phase += 1.35f * dt / 1.45f; n.Do(Deed.Walk); Place(n); } break;
             }
             case Trip.Back: { bool all = true; foreach (var n in a.Crew) if (!n.Gone) { if (n.At < n.Way.Count) { all = false; n.Do(Deed.Walk); if (Walk(n, n.Way[n.At].X, n.Way[n.At].Z, 2.1f, dt) < 0.6f) n.At++; } else Leave(n); } if (all || a.K > 40) { foreach (var n in a.Crew) if (!n.Gone) Leave(n); Away(a); } break; }
-            case Trip.Leaving: Follow(a, 12, dt); Move(a); if (a.Next >= a.Way.Count || Far(a.X - hero.X, a.Z - hero.Z) > 280) { w.Food.Remove(a.Food); a.Food = -1; a.State = Trip.Off; a.Crew[0] = a.Crew[1] = null; } break;
+            case Trip.Leaving: Follow(a, 12, dt); Move(a); if (a.Next >= a.Way.Count || (life.Friend == null ? first : life.Nearer(a.X, a.Z)) is var m && Far(a.X - m.X, a.Z - m.Z) > 280) { w.Food.Remove(a.Food); a.Food = -1; a.State = Trip.Off; a.Crew[0] = a.Crew[1] = null; } break;
         }
     }
     void Move(Ambulance a) => w.Food.Move(a.Food, a.X, Ground(a.X, a.Z), a.Z, a.Yaw);

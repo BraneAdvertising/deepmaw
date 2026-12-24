@@ -46,6 +46,12 @@ public partial class Quality : Node
     public float GpuMs { get; private set; } public float CpuMs { get; private set; } public float Scale => gov.Scale; public bool Picking => pick != null;
     /// <summary>The level is too heavy even with the smallest picture: ten seconds long. The interface may offer the next lower one.</summary>
     public event Action TooSlow;
+    /// <summary>What is really at work at this moment, read back from the engine, for everything that measures: null when it is the level asked for, else what is wrong.</summary>
+    public static string Wrong(Node n, string asked)
+    {
+        var v = n.GetViewport(); var l = Now; if (l.Id != asked) return $"level {l.Id} instead of {asked}"; if (It == null || It.Warming || It.Picking) return "still loading or choosing"; if (v.Scaling3DMode != l.Up || MathF.Abs(v.MeshLodThreshold - l.Lod) > 0.001f) return $"the window is not set for {asked}"; if (!It.Dynamic && MathF.Abs(v.Scaling3DScale - l.Max) > 0.001f) return $"drawn at {v.Scaling3DScale:F2} instead of {l.Max:F2}";
+        It.Find(n.GetTree().Root); return It.env == null ? null : It.env.VolumetricFogEnabled != (l.Air && WantAir) || It.env.SsaoEnabled != l.Ssao ? $"the air is not that of {asked}" : null;
+    }
     /// <summary>The next lower level, null at the lowest.</summary>
     public static LookLevel Below { get { int i = Array.IndexOf(Levels, Now); return i > 0 ? Levels[i - 1] : null; } }
     /// <summary>TooSlow has been said for this level and nobody has answered yet: the interface offers Below for a while.</summary>
@@ -65,7 +71,7 @@ public partial class Quality : Node
     public static LookLevel Find(string id) => Array.Find(Levels, l => l.Id == id) ?? Levels[2];
     public override void _Ready()
     {
-        guard = new ShadowGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
+        if (IsInstanceValid(It) && It != this && It.IsInsideTree() && !It.IsQueuedForDeletion()) GD.PushError("TWO Quality nodes: they fight over the level. Main, the story and Survival bring their own."); guard = new ShadowGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
         string fix = Main.Arg("quality"); if (fix != null || Main.Arg("shot") != null) { Dynamic = Main.Arg("dynamic") != null; Set(Find(fix ?? "high")); Warm(); return; }
         var f = new ConfigFile(); if (f.Load(File) == Error.Ok && f.GetValue("quality", "picked", false).AsBool()) { Set(Find(UiSettings.Quality)); Warm(); return; }
         pick = new QualityPicker(); if (RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu && Main.Arg("trial") == null) { pick.Weak(); Picked(); } else Try(); Warm();

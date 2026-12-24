@@ -28,7 +28,7 @@ public sealed partial class Crowd
         doorsOf[^1] = Doors.Count; if (Doors.Count == 0) return;
         for (int i = 0; i < People; i++) if (!Stands[i] && !Sits[i] && Dice(i, 81) < 0.12f && town.Block[block[i]] == 1) { int n = doorsOf[block[i] + 1] - doorsOf[block[i]]; if (n > 0) Enter(i, doorsOf[block[i]] + (int)(Dice(i, 82) * n)); }
     }
-    void Enter(int i, int door) { var d = Doors[door]; float s = MathF.Sin(d.Yaw), c = MathF.Cos(d.Yaw); GoesTo[i] = (short)door; Inside[i] = 2; X[i] = d.X - s * In; Z[i] = d.Z - c * In; Vx[i] = Vz[i] = 0; Yaw[i] = d.Yaw; int e = PersonFood[i]; food.Move(e, X[i], Y[i], Z[i], Yaw[i]); food.Hide(e); }
+    void Enter(int i, int door) { var d = Doors[door]; float s = MathF.Sin(d.Yaw), c = MathF.Cos(d.Yaw); GoesTo[i] = (short)door; Inside[i] = 2; X[i] = d.X - s * In; Z[i] = d.Z - c * In; Y[i] = Ground(X[i], Z[i]); /* else it keeps the height of the street it came from */ Vx[i] = Vz[i] = 0; Yaw[i] = d.Yaw; int e = PersonFood[i]; food.Move(e, X[i], Y[i], Z[i], Yaw[i]); food.Hide(e); }
     /// <summary>Nobody has torn at the house.</summary>
     bool Quiet(in Gate d) => town.Buildings[d.House].Down <= 0 && !town.Opened.ContainsKey(d.House); bool Usable(in Gate d) => Quiet(d) && town.Open(d.Id);
 

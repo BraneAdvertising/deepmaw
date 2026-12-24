@@ -80,7 +80,7 @@ public static class StoryMap
             Aim = "Dive. Grow where the machine cannot see you.", Tip = "Swim out and dive ({dive}). With your head under water nothing sees you. Bite from below to burst out and snatch boats and whales.",
             After = "You are done hiding. The army is done building.",
             Goals = new ChapterGoal[] { new("ambush", "Ambush prey from below", Count: 6), new("ram", "Ram FERROX from below", Bonus: true), new("size", "Grow to {height}", HeightM: 70.15) }, Or = new("big", "or outgrow the machine"),
-            EnterM = 46, LeastM = 46, MostM = 59.8, Levels = new[] { 0, 3, 2, 3, 3 }, Light = "day", Rivals = new[] { Species.Ferrox },
+            Ready = true, EnterM = 46, LeastM = 46, MostM = 59.8, Levels = new[] { 0, 3, 2, 3, 3 }, Light = "day", Rivals = new[] { Species.Ferrox },
         },
         new("fission", 8, 4, "FISSION", "Kill the machine.", 0.61f, 0.70f)
         {
@@ -88,7 +88,7 @@ public static class StoryMap
             Aim = "Come ashore and kill the machine with your new Atomic Breath.", Tip = "Neither of you can swallow the other. Knock it down until its reactor shows, then hit it with your atomic breath ({atomic}) while it is down.",
             After = "The blast made two more of you.",
             Goals = new ChapterGoal[] { new("armour", "Break FERROX's armor"), new("kill", "Atomic breath on a downed FERROX") },
-            EnterM = 69, LeastM = 69, MostM = 96.6, Levels = new[] { 1, 3, 3, 3, 3 }, Given = new[] { 1, 2, 2, 1, 2 }, Light = "sunset", Rivals = new[] { Species.Ferrox }, Opens = new[] { Species.Ferrox },
+            Ready = true, EnterM = 69, LeastM = 69, MostM = 96.6, Levels = new[] { 1, 3, 3, 3, 3 }, Given = new[] { 1, 2, 2, 1, 2 }, Light = "sunset", Rivals = new[] { Species.Ferrox }, Opens = new[] { Species.Ferrox },
         },
         new("titans", 9, 5, "THREE TITANS", "The blast made two more of you.", 0.68f, 0.58f)
         {
