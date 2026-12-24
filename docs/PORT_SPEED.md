@@ -6,6 +6,29 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## State of 2026-12-24, night
+**Leftover engine handles** (what waits for .NET's finalizers, and makes a collection long). Two makers, both gone; a new one is found with `MORE=--handles=names bash tools/port/match.sh free:60000` (part by part) or `--census=40` in the soak (everything, sound included):
+| | before | after |
+|---|---|---|
+| left per second, match.sh, R 60 000 / R 12 | about 1,600 / 890 | 100 / 40 |
+| waiting after 40 s of the whole game, R 12 | 28,700 | 170 |
+| most waiting at a collection in play | 157,959 | below 800 |
+| longest collection in play, this machine's large budget | 101 and 152 ms | none over 40 ms in an hour |
+| with a budget like a PC's (32 MB, `DOTNET_GCgen0size=0x2000000`) | 25 to 33 ms | 11 to 17 ms |
+
+They were: the moving flesh (`KaijuView.Flesh`: three arrays wrapped anew for every material of every monster in every picture) and the held sounds (`SoundView.Hold`: the bus by plain text in every picture). My first figure for the effects, 420 a second, was the counting itself.
+**The repaired GodotSharp.dll** (pc lane, tools/port/keepalive, version 6b3b155b) costs nothing measurable: middle picture 2.53 -> 2.56 ms at R 12, 1.90 -> 1.88 at R 60 000, three runs each in turn, equal runs differ by up to 0.3 ms. Leftover handles the same.
+**Memory: nothing leaks.** Two hours in the packed game, the same six matches four times (`MORE='--again --each=300' bash tools/port/soak.sh 120 12,60,1.1,130,2600,60000`), everything collected after each match, MB in rounds 1 / 2 / 3 / 4:
+| after the match from R | whole program | engine, in use | let go, kept by the C library | C# held | engine objects |
+|---|---|---|---|---|---|
+| 12 | 1529 / 2116 / 2222 / 2214 | 841 / 873 / 873 / 873 | 190 / 539 / 583 / 597 | 319 / 395 / 392 / 367 | 13043 / 13187 / 13184 / 13182 |
+| 130 | 2019 / 2114 / 2143 / 2154 | 609 / 612 / 612 / 612 | 736 / 821 / 853 / 871 | 342 / 356 / 344 / 335 | 12756 / 12760 / 12758 / 12766 |
+| 60 000 | 1969 / 2089 / 2169 / 2182 | 625 / 626 / 626 / 627 | 748 / 814 / 839 / 857 | 493 / 502 / 526 / 515 | 14919 / 14913 / 14909 / 14913 |
+
+What grew by 150 MB was memory that the game had let go of and the C library (Linux) had not given back. `Log.GiveBack` now does that behind the loading picture: 280 to 840 MB a match in 0.1 to 0.2 s; after the same matches the program holds 1.2 to 1.7 GB instead of 1.5 to 2.25. On Windows only the .NET half of it works; how its heap behaves is not known.
+CARDLINE
+**Loading:** the grass map asked a million places about every garden, 0.50 s; now the gardens are drawn in one by one beside the rest of the loading, every place the same (GrassChecks). The sea's two tiles are made on other threads and kept, 0.18 s. Packed game, High, 1920x1080, software card: READY 7.5 -> 4.9 and 5.7 s (two runs). START from the menu pressed at once, without a card: 2.9 s, then 1.9 s of waiting for the reef and the rehearsal, which is over sooner for whoever stays in the menu longer. What is left is spread or is the pictures on their way to the card.
+
 ## State of 2026-12-24, evening
 **One hour of play** (`tools/port/soak.sh`, packed game, no window, 12 matches one after the other, starts from R 1.1 to 60 000, twice round): the whole program stays between 2.1 and 2.3 GB from the third match on; the second round lies about 150 MB above the first. Middle picture 0.8 to 2.9 ms, 99 % 2.9 to 7.1, over 8 ms 89 of 212 389, over 40 ms three (two at the first picture of a Continents match, one collection).
 - **Memory grew by 1 GB a minute among falling houses** (10 GB after 42 minutes). Cause: my own change of this morning. An array given to the engine (`a[i] = array`) is a copy in the engine's memory until .NET collects; with arrays used again .NET hardly ever collects, and it cannot see how much hangs on them. Now `using Variant v = array;` and `mesh.Dispose()` once the node has it.
