@@ -25,7 +25,7 @@ for P in windows linux; do { sed 's/DEEPMAW Speed Test/DEEPMAW/' speedtest/LICEN
 # the packed game itself must show a picture of three modes without an error in its log (once it was silent: the sounds were not in the package)
 if [ -z "$NOTEST" ]; then T=$(mktemp -d); for M in free story survival; do ( P=$PWD/out/check-$M; rm -f $P.png; XDG_DATA_HOME=$T timeout ${WAIT:-420} xvfb-run -a -s "-screen 0 640x360x24" "$B/linux/deepmaw.x86_64" --audio-driver Dummy -- --play --mode=$M --bot --quality=low --size=640x360 --after=2 --shot=$P.png > $P.log 2>&1 || true ); done; rm -rf "$T"   # the first of them prepares the pictures as at a first start, the others find them
   for M in free story survival; do if [ ! -s out/check-$M.png ] || grep "^ERROR\|sound pack\|not packed" out/check-$M.log | grep -v "ERROR: BUG"; then echo "FAILED: the packed game, mode $M, see godot/out/check-$M.log"; exit 1; fi; echo "packed game plays: $M"; done; fi
-rm -f build.txt; sed 's/$/\r/' ../tools/port/pack/README.txt > "$B/windows/README.txt"; cp "../tools/port/pack/Speed test.cmd" "../tools/port/pack/Old music.cmd" "$B/windows/"
+rm -f build.txt; sed 's/$/\r/' ../tools/port/pack/README.txt > "$B/windows/README.txt"; cp "../tools/port/pack/Speed test.cmd" "$B/windows/"
 cd "$B/windows"; python3 -I - "$B" <<'P'
 import sys,os,zipfile
 z=zipfile.ZipFile(os.path.join(sys.argv[1],'DEEPMAW-windows.zip'),'w',zipfile.ZIP_DEFLATED,compresslevel=9)

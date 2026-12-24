@@ -7,7 +7,8 @@ public sealed class Forage
 {
     readonly int[] near = new int[512]; int target = -1; float until, slow;
     readonly int[] skip = new int[8]; int skipN;
-    public int Target => target;
+    public int Target => target; /// <summary>Where it goes when it knows nothing to eat.</summary>
+    public float HomeX, HomeZ;
     /// <summary>From this size on houses are its food: it goes for them and through them (a smaller one takes minutes for one).</summary>
     public const float Houses = 7; /* only who fights in a match: the story's test player has to stay where its chapter plays */ public bool Eats; int house = -1; float gnaw; readonly int[] doors = new int[96];
     /// <summary>It heads for a house to eat it: nobody should lead it round that.</summary>
@@ -28,7 +29,7 @@ public sealed class Forage
         }
         if (target >= 0 && (!f.Alive[target] || f.Size[target] > m.MaxFood)) target = -1;
         if (target < 0 || w.Time > until) { int was = target, now = Pick(w, m); target = was >= 0 && now >= 0 && Worth(f, m, now) < 1.3f * Worth(f, m, was) ? was : now; /* on its way it is not turned round by something hardly better */ until = w.Time + 6; slow = 0; house = Door(w, m, target >= 0 ? Worth(f, m, target) : 0); if (house >= 0) { gnaw = 9; target = -1; return true; } }
-        if (target < 0) { Head(m, 0, 0); return false; }
+        if (target < 0) { Head(m, HomeX, HomeZ); return false; }
         float dx = f.X[target] - m.X, dz = f.Z[target] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
         /* standing beside it for a second and it is still there: something else */
         if (d < 1.5f * m.R + 1) { slow += World.Dt; if (slow > 1.2f) { skip[skipN++ & 7] = target; target = -1; slow = 0; return true; } }

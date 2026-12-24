@@ -10,4 +10,23 @@
     <!-- the engine exports as "ExportRelease"; .NET optimizes only what is called "Release", so the exported game ran its rules at half speed -->
     <Optimize Condition="'$(Configuration)' != 'Debug'">true</Optimize>
   </PropertyGroup>
+  <!-- Two games play together when their core comes from the same sources (core/Net/NetTypes.cs, NetConst.Build). The number of the finished file is no use for that: it is another one for Windows, for the Mac and for every folder it is built in. -->
+  <UsingTask TaskName="SourcePrint" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup><Root ParameterType="System.String" Required="true" /><Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" /><Target ParameterType="System.String" Required="true" /></ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" /><Using Namespace="System.Linq" /><Using Namespace="System.Collections.Generic" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var all = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var f in Files) { string p = f.ItemSpec.Replace('\\', '/'); if (p.StartsWith("obj/") || p.StartsWith("bin/") || Path.IsPathRooted(p)) continue; all[p] = Path.Combine(Root, f.ItemSpec); }
+        uint h = 2166136261; Action<string> add = t => { foreach (char c in t) if (c != '\r' && c != '\uFEFF') h = unchecked((h ^ c) * 16777619); };
+        foreach (var q in all) { add(q.Key); add(File.ReadAllText(q.Value)); }
+        string text = "namespace Deepmaw.Net { internal static class SourcePrint { public const uint Number = " + h + "; public const int Files = " + all.Count + "; } }";
+        Directory.CreateDirectory(Path.GetDirectoryName(Target)); if (!File.Exists(Target) || File.ReadAllText(Target) != text) File.WriteAllText(Target, text);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PrintSources" BeforeTargets="CoreCompile">
+    <SourcePrint Root="$(MSBuildProjectDirectory)" Files="@(Compile)" Target="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)SourcePrint.cs" />
+    <ItemGroup><Compile Include="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)SourcePrint.cs" /></ItemGroup>
+  </Target>
 </Project>

@@ -150,7 +150,7 @@ public static class NetConst
 {
     public const int Version = 14, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     /// <summary>Different for every build of the game: two files that are not the same do not play together, even if nobody thought of the number above. The same source gives the same one.</summary>
-    public static readonly uint Build = BitConverter.ToUInt32(typeof(NetConst).Assembly.ManifestModule.ModuleVersionId.ToByteArray(), 0);
+    public static readonly uint Build = SourcePrint.Number; /* made while building, from the text of all sources of the core (Core.csproj): the same for Windows, Linux and the Mac */
     public const int SnapEvery = 3;         // 20 snapshots a second
     public const int InputEvery = 2;        // 30 input packets a second, each with the last Repeat steps: two lost in a row cost nothing
     public const int Repeat = 8;

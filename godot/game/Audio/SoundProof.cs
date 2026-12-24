@@ -15,7 +15,7 @@ public partial class SoundProof : Node3D
     public override void _Ready()
     {
         scene = Main.Arg("scene", "dive"); if (scene is "pistols" or "tasers" or "hangar") { AddChild(story = new StoryGame { Chapter = Core.Progress.StoryMap.Find(scene == "tasers" ? "mercy" : scene == "hangar" ? "fort" : "wanted"), Name = "Story" }); return; }
-        if (scene is "finish" or "lock" or "ko") { Pair(); return; } if (scene is "chew" or "guests" or "flight") { Visit(); return; } if (scene == "leave") { Up(); return; } if (scene == "brawl") { Brawl4(); return; } if (scene == "match") { FirstAndLast(); return; } if (scene == "star") { Way(); return; } if (scene is "farm" or "harbour" or "church" or "garden" or "lamps" or "heaps") { Visit(); return; }
+        if (scene is "finish" or "lock" or "ko") { Pair(); return; } if (scene == "breath") { Breath(); return; } if (scene == "chase") { AddChild(walk = new SurvivalGame { Setup = Setup_() }); return; } if (scene is "chew" or "guests" or "flight") { Visit(); return; } if (scene == "leave") { Up(); return; } if (scene == "brawl") { Brawl4(); return; } if (scene == "match") { FirstAndLast(); return; } if (scene == "star") { Way(); return; } if (scene is "farm" or "harbour" or "church" or "garden" or "lamps" or "heaps") { Visit(); return; }
         float r = Main.ArgF("r", scene == "beast" ? 0.8f : 3); var rules = Core.Modes.Setup.Free(7, 0); rules.StartR = r; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = rules } }); main.Drive = Drive;
         var p = main.Player; var I = main.World.Island; float a = 1.2f, d = I.CoastAt(a); while (I.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > -MathF.Max(Main.ArgF("deep", 14), 5 * r) && d < 3000) d += 5; p.X = p.PrevX = MathF.Cos(a) * d; p.Z = p.PrevZ = MathF.Sin(a) * d; p.Y = p.PrevY = -r; p.Yaw = p.PrevYaw = a;
         GD.Print($"PLACE {d:F0} m from the middle, water {-I.HeightAt(p.X, p.Z):F0} m deep");
@@ -30,6 +30,24 @@ public partial class SoundProof : Node3D
             int id = Array.FindIndex(w.Match.Hunters.All, q => q.Live); if (id >= 0) { var h = w.Match.Hunters.All[id]; h.Mood = s % 12 is > 5 and < 7 ? Chase.Rush : Chase.Stalk; h.T = 0; float far = h.Mood == Chase.Rush ? MathF.Max(0.5f, 7 - s % 12) : 2.2f; h.X = h.PrevX = p.X + far * h.Length * 0.6f; h.Z = h.PrevZ = p.Z; h.Y = h.PrevY = -0.05f * h.Length; void At(float when, EventKind k) { if (s % 12 >= when && (s - World.Dt) % 12 < when) w.Emit(k, h.X, 0, h.Z, h.Length, id, p.Id); } At(3, EventKind.Lunge); At(7, EventKind.Maul); if (s > 26) At(8, EventKind.Beaten); }
         }
         if (w.Match.Hunters.Bites > bangs) { bangs = w.Match.Hunters.Bites; GD.Print($"BITTEN at {s:F1} s"); }
+    }
+    /// <summary>chase: a survival round in which the first hunter is set on the person at 8 s and loses it at 20 s.</summary>
+    SurvivalGame walk; static MatchSetup Setup_() { var su = Core.Modes.Setup.Survival(7); return new MatchSetup { Seed = 7, Hour = 21, Rules = su }; }
+    void Hunted()
+    {
+        var g = walk.Game; if (g == null || g.Hunters.Count == 0) return; var h = g.Hunters[0]; var p = g.Person; float s = g.World.Time;
+        if (s > 8 && !asked) { asked = true; h.M.X = h.M.PrevX = p.X + Main.ArgF("far", 25); h.M.Z = h.M.PrevZ = p.Z; h.Prey = p.No; h.X = p.X; h.Z = p.Z; h.SeenAt = g.Elapsed; h.T = 30; h.State = Core.Modes.Hunt.Chase; GD.Print($"SEEN at {s:F1} s"); }
+        if (asked && s < 20) { p.Safe = 2; p.WantSprint = true; h.SeenAt = g.Elapsed; } if (s > 20 && seen == 0) { seen = 1; h.State = Core.Modes.Hunt.Feed; h.BlindTill = g.Elapsed + 60; GD.Print($"LOST at {s:F1} s"); }
+    }
+    /// <summary>breath: the truce ends, the first atomic breath is learnt, the ray, then the charge and its blast (--who).</summary>
+    void Breath()
+    {
+        var who = Enum.Parse<Species>(Main.Arg("who", "deepmaw"), true); float r = Main.ArgF("r", 12); var su = Core.Modes.Setup.Duel(7, who == Species.Gormaul ? Species.Skritch : Species.Gormaul); su.Hero = who; su.Truce = 3; su.StartR = r; su.Army = su.Events = su.Hunters = false; su.Length = 0;
+        AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } }); main.Drive = () =>
+        {
+            var w = main.World; var p = main.Player; var o = w.Match.Minds[0].M; p.In = default; o.In = default; float s = w.Time; if (s < 1) { p.Powers.SetLevel(Power.Atomic, 0); p.Powers.SetLevel(Power.Ray, 2); return; }
+            if (s > 6 && p.Powers.Level(Power.Atomic) == 0) { p.Powers.SetLevel(Power.Atomic, 1); GD.Print($"LEARNT at {s:F1} s"); } if (s is > 14 and < 18) p.In.Breath = true; if (s > 22 && !asked) { asked = true; w.Fights.Fire(p.Id); GD.Print($"CHARGE at {s:F1} s"); } if (s is > 32 and < 33) p.Powers.SetWait(Power.Atomic, 0.05f);
+        };
     }
     /// <summary>finish: --who=ferrox ends a beaten rival in its own way, over and over (--r is its size). lock: two that have their jaws in each other.</summary>
     void Pair()
@@ -91,6 +109,7 @@ public partial class SoundProof : Node3D
     void Put(Monster p, float x, float z) { p.X = p.PrevX = x; p.Z = p.PrevZ = z; p.Y = p.PrevY = main.World.Island.HeightAt(x, z); }
     public override void _Process(double delta)
     {
+        if (walk != null) { Hunted(); return; }
         if (scene is "match" or "star" && main?.World?.Match is { Ending: not Core.Modes.Ending.None } M) { if (at == 0) GD.Print($"END {M.Ending} at {main.World.Time:F1} s"); at += (float)delta; if (main.ProcessMode != ProcessModeEnum.Disabled && !main.Closing(delta) && at > 3.5f) { main.ProcessMode = ProcessModeEnum.Disabled; GD.Print("PAGE"); } if (at > 9) QuitGuard.Now(GetTree()); }
         if (story == null) return; t += (float)delta; if (story.Run is not { } run) return; if (run.Scene != null) run.Skip(); if (scene == "hangar") { if (run.Playing && !asked) { asked = true; run.Fort.Stage(); at = t + 4; } if (at > 0 && t > at) { at = -1; run.Fort.Open(); GD.Print($"HANGAR 9 opens at {t:F1} s"); } return; } if (scene == "tasers" && run.Playing && run.Hospital is { } h) { if (!asked) { asked = true; var (x, z) = h.Of(0, -8); var m = run.Hero; m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = h.Lot.Y + 0.1f; } if (h.Zaps.Count > 0) { bangs++; if (bangs % 5 == 1) GD.Print($"TASER {bangs} at {t:F1} s"); } return; } if (run.Police is not { } P) return; if (P.Bangs.Count > 0) { bangs += P.Bangs.Count; if (bangs - seen >= 5 || seen == 0) { seen = bangs; GD.Print($"PISTOLS {bangs} shots by {t:F0} s"); } }
     }
