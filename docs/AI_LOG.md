@@ -4707,6 +4707,20 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Conflicts in game/Main.cs and game/Camera/ChaseCamera.cs: the newer version taken, my four insertions put in again. When a match is over (`closed`) the anim lane's ending has the time to itself: KnockOut is off.
 - Tests on the merged state: fight, modes, same all passed (sums as stored); godot/test 300 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors. story and net_test not run on this state.
 - The hero's own fall looked at in the merged game (`fgame.sh fall`, docs/art/port/fight_fall.jpg): 1.93 s from the hit to the ground, "You are down" when it lies, the bar for breaking free is not covered any more.
+## 2026-12-24 Port, STREET lane, step 11: life on the beach where every match begins (branch h33/city, on port/next 9d795f9a)
+
+- **Goal (lead session):** harbour life, boats that put to sea when a monster comes, swimmers, beach guests; gain in speed first.
+- **Rules:** `godot/core/Street/Beach.cs` (new): 220 guests on 300 m of beach before the town, by day (8 to 19:30) and without rain or storm. They are people of the crowd (3220 now, the net allows 4096): food by the same rule as all others, told online like all others. They lie, kneel, talk, stroll along the water, swim; look up at a monster, run from it, fear spreads within 5 m, on sand they are slower than in the street and stumble; swimmers make for the shore. 14 boats (9 sailing, 5 motor; food of kind Boat, radius 3.2 and 2.6) lie at anchor and sail out for good when a monster of R 0.7 or more is within 80 + 30 R metres. Not in the story (its chapters have a shore of their own), not in the harbour.
+- **Online:** boats follow the rule on every PC and are not corrected by the host: a guest sees the others a moment late, so a boat may lie a few metres off there. Not measured.
+- **Drawing:** `game/Street/BoatsView.cs` (new, own shapes, on the waves), `CrowdView.cs` (nobody in a suit on the beach), `core/Street/Furniture.cs` and `FurnitureView.cs` (towels, parasols), `FoodView.cs`, `Stage.cs`, `core/World/Populate.cs`.
+- **Speed:** `Crowd.cs`: cars look about 20 times a second instead of 60 and drive on in between. "The street lives" with the guests: 0.991, 1.309, 1.118 ms in three runs of one evening on this machine; so the guests are paid for, and the noise is as before.
+- **Effect on the matches** (`godot/test/play`, before / now): feast 4, R after one minute 1.9 2.0 2.2 1.6 / 2.9 2.5 2.8 2.8, after ten 36.4 30.1 36.1 32.9 / 36.1 35.5 36.7 36.9; duel 6: 3 won of 6 / 5 won of 6 (six matches say little). `godot/test/modes` all passed. These runs were made before guests were made slower on sand; not run again after it.
+- **Tests:** core 303 passed, 0 failed (new: guests stay on their beach and are the same in two worlds; a monster empties the beach and boats sail; nobody there at night); city 31 passed; same: 5 FAIL "as stored" (things, match), as the world has more things now: to be stored anew. net_test: people and cars all right; FAIL in story "deep" (what the friend eats counts, its meals vanish at once), the same two without this step; Survival's friend was "129 m off" in the one step in which it went through a manhole, the check allows that now as its neighbour did.
+- **Two mistakes of mine on the way:** guests at first ran faster than a small monster for ever, and a computer player starved behind them (core test "ten minutes in the town"); fixed by sand and stumbling.
+- **Seen in pictures:** `docs/art/port/street_9.jpg` (the start of a match at R 0.4, R 4, and from the sea at R 8).
+- **Not verified:** a real card; movement live; a match online with boats.
+- **Commits:** 8883c51d and the one of this entry.
+
 
 ## 2026-12-24 · fight lane (h33/fight) · the end of a fight
 **Goal (lead session):** what one sees and hears in the last two seconds before a knock-out: slower time, camera, weight, fitting the anim lane's falls.
@@ -4867,6 +4881,20 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
   - Drawing programs: R 10, landing and 339 breaks in 16 s at the far town (end at -1011, 2733): 0 of 47 pictures waited for a new program.
 **Not verified:** what the card itself does at a landing (first drawing of meshes and pictures) on real hardware; the web version, where the players saw the stalls, was not looked at.
 **Tests of part 20** after merging port/next (afd1175e): city 32, core 300, scale 24, same 24, net_houses 44, net_giants 84, net_fights 80, fight 91, modes 31 passed, 0 failed. story 47 passed, 1 FAIL ("deep: ... nobody is ever stuck", longest 1500 s); net 508 passed, 4 FAIL (story for two, deep: "what the friend eats counts" and "its meals vanish at once", twice). An untouched copy of port/next (04da2aac) gives the same failures with the same numbers: chapter 7, not from this branch. perf, sound, quality and play were not run.
+## 2026-12-24 · Port: story lane, chapter 11 WORLDBREAKER (branch h33/story)
+- Who: the story session (cloud); goal: the story up to the edge of the Earth.
+- core/Story/Voyage.cs: the same wide world, from 127 km. The two rivals keep up with the hero (0.82 of its size, so none can be swallowed standing); one has to die, swallowed or by the Atomic Breath while it lies there. Until then the Earth holds the hero at 2,770 km. After it the one that is left is out of danger (`Match.Kept`), there is a truce, and both grow until the hero steps off the Earth (Skies.Out). If two have eaten the Earth bare too early, the hero grows on slowly by itself after 40 s without a meal; without that every seventh test game never ended.
+- StoryGame: the ball of the Earth, the sky above the air, the hero turns to the sun in the last scene (it stood there black). Other lanes' files: Modes/Match.cs (`Kept`).
+- Repaired: ten tools in tools/port (budget, climb, look, loose, match, night, play, soak, speedtest, story_play .sh) held their old and their new version one after the other since a merge and ran twice; only the new one is kept (the first nine compared with 3e78f579: identical).
+- Pictures: docs/art/port/story_10.jpg.
+## 2026-12-24 · Port: story lane, chapters 12 SOLAR FEAST and 13 EVENT HORIZON: the story is whole (branch h33/story)
+- Who: the story session (cloud); goal: the story to its end.
+- core/Story/Heavens.cs (new): off the Earth by the rules of Free Play. 12: three planets, then the Sun once the mouth is wide enough; the kaiju that left with the hero stays too small for it; the Sun ends the chapter even if planets are missing (else it could not be finished any more). 13: the cosmos without the solar system, until four fifths are eaten or the hero has outgrown it; then star, burst and hole of core/Scale/Finale.cs, black, and the last line. There is no recorded voice for these two: their lines are read, as in the web version.
+- Which kaiju survives chapter 11 is kept in the save (Life.Gone); if the hero swallows it in 12 it cuts its way out for 13, as the web tells it. Heights in the save beyond the Earth are the told ones (Ladder.Height), with the way back in Ladder.RadiusOf. Chapter 11 ends with the recorded scene of the push off the Earth.
+- **A fault of every mode, repaired:** core/Sea/Sea.cs Height gave no number (NaN) from about 1e9 m on, and the hero vanished from the picture in the cosmos. Seen in the story; Free Play uses the same function, not looked at there.
+- Other lanes' files, small: Scale/SkiesView.cs `Forget`, IslesView.cs `NoEarth` (what was swallowed before the picture began), Look/Ball.cs (no rim of air once the ball is swallowed), Scale/Ladder.cs `RadiusOf`.
+- Pictures: docs/art/port/story_11.jpg, story_12.jpg.
+
 
 ## 2026-12-24 Lead session: second and third Windows file sent to the owner
 
@@ -5089,6 +5117,40 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - `game/City/HouseView.cs` (`Together`): torn houses that have been quiet for 0.6 s throw their shadows from one mesh for the region, joined on a worker; a house that is being bitten keeps its own until then, so nothing flickers.
 - Measured at High, 960x540: battle 486 draw calls (611 before), shadow calls of the houses 16 (127 before), 2.14 million triangles. Home street, R 8: 387 calls, 1.77 million (718 and 2.16 in the afternoon; most of it the graphics lane's herds). Water before the largest far harbour: 372 (577). Goal 400: met but for the battle.
 - port/next merged. Tests: city 32, core 305, same 24, scale 24 passed, 0 failed; the others not run. Seen: two still pictures. Not verified: the change-over in motion, a real card.
+## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
+- Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
+- Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
+- Chapter 1: after 16 sea creatures a big fish comes for the hatchling; it cannot follow into water under 70 cm and gives up after 26 s (Shore.cs Send, Hunt; goal "Get away from the big fish"; warning and red dot on the map). Growth slower: 175 s of play instead of 86.
+- Chapter 2: new goal "Scare people off the beach" (12). 150 s instead of 72; Normal 100 %, Hard about 70 % of 16.
+- Chapter 3: a wound heals at a quarter while the police look for the hero. About 170 s instead of 100; 66 to 75 % of 12 on Normal BEFORE that quarter (it was an eighth then); not measured again alone.
+- Hard and Brutal in chapters 1 and 2: hunters notice from farther off and stay longer; Easy and Normal are gentler on the beach.
+- Lessons: diving is taught to the hatchling only after twelve meals. Gull: small, over the beach. Newsreel: more light on the hero's face.
+- Chapter 5 begins 110 m before the nearest roadblock, looking at it, no longer in the meadow. Test player, 8 each: Normal 87 / 100 %, Hard newcomer 87 %, median 131 to 181 s, first roadblock down after 13 to 20 s.
+- Chapter 8: the camera starts half to the side, so that the hero does not cover FERROX.
+- Chapter 10: once in each sea (Hard: also a third time) one of the two comes up beside the hero and grows past it, for 18 s; hunters of the sea up to 2 km. Newcomer / good player: Normal 80 / 100 %, Hard 60 / 70 % of 10 each. An army of the lands at 20 km is not built.
+- Pictures: docs/art/port/story_1b.jpg.
+
+## 2026-12-24 Port, camera, last round (branch h33/nature): the bus, chapter 3 at 0:14, pumping, Survival with its interface
+- Goal: the lead's list of 19:10 and 21:14 UTC. Play test no. 16 is the entry before this one.
+- `shaders/street/lens.gdshaderinc` (street lane's file, two numbers): cars, people and posts open before the hero as wide as his body, 0.27 to 0.36 of the arm instead of 0.16 to 0.30, with a shorter edge. Chapter 4 at 0:14: the bus no longer hides him.
+- `game/Camera/ChaseCamera.cs`: a small hero (below R 1.6, less and less up to R 4) looks for a freer direction sooner; chapter 3 at 0:14 shows him whole, still near. The arm goes out again only when the way has been free for 1.5 s, and slower. `Room`: how much of the arm the walls leave.
+- Pumping: the "5 turns in 22 s" of chapter 4 reported before were the distance from the eye to the body. Measured apart now (15 s of chapter 4 at 30 pictures a second): the arm stayed at its full length all the time, no turn; the turns come from the body running ahead of the eye and stopping. The biggest step from picture to picture in chapter 4 went from 10 % to 3 %. Chapter 3: 2 turns in 22 s; its arm alone not measured.
+- `game/Modes/SurvivalGame.cs`: looks a little lower. Seen with the interface on at 4, 45 and 66 s: the feet stand above the buttons, crouching too.
+- Seen there, not mine: the coach's line lies across the body and over the hint of the manhole; "Nobody has seen you" and "It sees you" at the same time (interface, modes).
+- Sheet: docs/art/port/camera_last.jpg.
+- net_test on 88a5e629, whose core and net_test were the same as port/next defe7b75: 5 FAIL (a guest that is silent for long, the own body with three rivals, story deep for two). Four of them (silence, deep) came the same on plain defe7b75; the fifth was not run there. fight on 88a5e629: 91 PASS, 0 FAIL.
+- Tests with port/next 65a6c4f9 or newer merged: core 305 PASS 0 FAIL (exit 0); city 32 PASS 0 FAIL (exit 0); same 24 PASS 0 FAIL (exit 0); modes 31 PASS 0 FAIL (exit 0). story and net_test still running when this was pushed.
+
+## 2026-12-24, port, city lane (branch h33/build), part 24: computer players on the far islands
+
+**Goal (from the lead session):** do they land, eat, get stuck between houses, leave again?
+- Eight free matches of 480 s, start R 6 / 12 / 20 / 32, three players each: they stay on the first island until they are large (31 to 480 s of the time) and then swallow whole islands with their towns. Only three of the 24 set foot in a far town at all (4 to 8 s, 3 to 10 blocks each).
+- Set down in a far town, eight matches of 240 s: from R 9 on all of them eat houses, then blocks, grow (R 9 to between 55 and 135) and go on to the next island after one to three minutes. At R 5 they leave after 16 to 67 s without having grown and swim towards the first island: they bite at houses only from R 7 on (core/Modes/Forage.cs, `Houses`), and there are no people or cars there yet. Not changed.
+- Stuck: in all 16 matches nobody hung between far houses; twice somebody covered less than 0.6 R in 6 s there, each at some speed (biting to and fro).
+- `godot/test/city/Program.cs`: a check that repeats this for 100 s at R 9.
+**Tests** on this state (port/next 3e93f7cc merged in): city 33, story 59, fight 91, modes 31, net 539 passed, 0 failed; core 305, same 24, scale 24 in part 23. perf, sound, quality, play, net_houses, net_giants, net_fights not run after part 23.
+**Not verified:** computer players there in the running game, seen by eye; online.
+
 
 
 ## 2026-12-24 Port, ONLINE lane, step 13: chapters 9 and 10 for two, street furniture, rubble and the bitten helicopter on guests (branch h33/online)
@@ -5098,6 +5160,24 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Helicopter:** the word of the wreck puts it into the biter's jaws on every PC (`core/Net/ArmyNet.cs` Act), and it no longer flies on beside itself for a moment. net_test `forces`: held at the same step on both guests.
 - **Benches, bins, signs** never fell on a guest, and rubble trodden flat by others stood on: both now follow from the bodies a guest sees (`WorldSim.Trodden`). net_test `houses`: 0 to 6 of 52 to 128 things differ, no lump of rubble does. What fell before a late guest came still stands on its PC.
 - **Clock of a chapter** on a slow guest: showed 0:04 after two minutes, now the host's.
+- **Pictures:** PICS
+- **net_test, whole**, on be423d88: 540 passed, 0 failed. After the merge of 21:36 UTC: `isles` again, 0 failed.
+- **Not verified:** chapters 9 and 10 with people; the held helicopter in a drawn picture on a guest; a real card, two computers.
+
+## 2026-12-24 Port, STREET lane, step 12: panic that spreads, far towns with cars and people one can catch, steps, boats off the harbour (branch h33/city, port/next joined)
+
+- **Goal (lead session):** people of the far islands as food as far as the net allows; panic that spreads at home and there; harbour life; cars on the build lane's streets in the far towns; people over steps instead of through them.
+- **Far people as food, what was chosen and why:** every PC has its own people and cars there (only round its own camera, nothing is told online). So catching one is seen and heard, but gives no growth: if it did, two PCs would no longer agree on a monster's size. `godot/game/Street/FarPeople.cs` (`Told`), `game/World/Stage.cs` (hands these on with the events of the world, to picture and sound only). To make them real food, the host would have to own them; that is not done.
+- **Far cars:** `game/Street/FarCars.cs` (new): up to 70 on `Isle.Plan.Streets`, on the right, round the corners; they turn round and drive away from a monster. Most people walk on the pavements now, more of both near the camera. Checked with `--folk=1` (15 s at once) and `--folk=run` (the monster runs through the street): 0 cars off the street, 0 people in the sea, up to 4 in houses while it runs, 3 and 5 caught; 0.34 to 0.55 ms a picture in a debug build, the first picture up to 10.5 ms.
+- **Panic at home** (`core/Street/Mind.cs`, `Crowd.cs`, `Doors.cs`): a monster of R 1.6 or more is heard at 2.1 times the distance at which it is seen: people stop and look that way for a moment, some go indoors. Two in five who run past somebody on the ground kneel down, and the other is up sooner, unless the monster is close. Test: 38 fell, 20 were helped up, 186 listened 100 to 210 m away, indoors 264 -> 508 in 40 s. Cars stop for a monster ahead as before; nothing new there.
+- **Steps:** `core/Street/Steps.cs` (new): the flights and podiums of school, church, opera and hospital raise whoever walks there.
+- **Harbour:** 8 more boats (22 now) lie off it and sail out too. No people work on the quays yet.
+- **Speed:** fear is handed on over 4 m only near a monster, and calm people far away think half as often also while there is panic elsewhere: a step with R 5 in the town 1.56 to 1.68 -> 1.09 to 1.20 ms (debug), 0.58 (release). "The street lives" 0.943, 0.798, 0.793 ms in three runs.
+- **Tests:** core 306 passed, 0 failed; city 32, modes 31 passed; fight 91 passed (before the last merge); same: 5 FAIL "as stored" (more things): to be stored anew. net_test, last run: 0 FAIL:  Untouched port/next fails the own body and the silent guest as well, and in story "deep" the friend's meals on seeds 7 and 9 of 7 to 10.
+- **Seen in pictures:** `docs/art/port/street_10.jpg` (far towns, helping, listening), the harbour before and after, the school's steps.
+- **Not verified:** the sound of a far person that is caught (only that the event is handed on); movement live; a real card; a real match online.
+- **Commits:** ee60ffa3, 94a74c87, and the one of this entry.
+
 - **Chapters 11 to 13 for two** (second order of the lead, on port/next 81ada4dc): `Voyage.cs`, `Heavens.cs`, `StoryRun.cs`, `Finale.cs`, `StoryNet.cs` (Tale.Star; a dead rival and heights over 1000 km in the setup). net_test `beyond` and single runs: world seeds 1, 3, 7, 9, solar 3, 7, 9, horizon 3, 7, 9: won on both PCs with the same scenes, goals, lines, news and clock.
 - **Places and sizes in the packets** (`NetConst.Pack`): whole numbers wrapped round past 2100 km and for bodies over 131 km of radius; now they reach to the end of the cosmos. Small values are the same as before, bit for bit.
 - **Two faults found by that:** who was swallowed and back, or a rival's successor, is a new fighter, and the host went on telling the old one's health and moves; when the friend became the star the chapter never ended.
@@ -5105,3 +5185,4 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **net_test, whole**, on be423d88: 540 passed, 0 failed. On the core of 81ada4dc: 540 passed, 0 failed. On the last state: LASTNT
 - **Alone:** StoryTest `play 2` of chapters 9 to 13, every line the same as on port/next (12 of 12 each).
 - **Not verified:** chapters 9 to 13 with people; how it feels when one of two becomes the star; the held helicopter in a drawn picture on a guest; a real card, two computers.
+- **The big fish of chapter 1** (new from the story lane) for two: it goes for the nearer one (the hero was bitten when the friend was near), and on a guest it swims by the same rule instead of lying on the ground between two words (`Shore.cs`, `PoliceNet.cs`). net_test `tale`: 0.08 and 0.43 m off on average, never on the ground.
