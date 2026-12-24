@@ -3,7 +3,7 @@
 //   poles      bend before they fall, lamps go out with a shower of sparks
 //   trees      shed leaves and leave a carpet of them
 // The loose parts are ordinary entities that weigh nothing; the oldest go when there are too many. Nothing here allocates per frame, and nothing runs while nothing is broken.
-import { tornTick } from './torn.js';
+import { tornTick } from './torn.js'; import { placesTick } from './places.js';
 import { KINDS } from './kinds.js';
 import { LO } from './model_fx.js';
 import { DECAL } from './envfx.js';
@@ -43,7 +43,7 @@ export function fell(G, e, ux, uz) {
 }
 /** once per step: alarms, steam and drips of the cars that were hit */
 export function wreckTick(G, dt) {
-  tornTick(G, dt);
+  tornTick(G, dt); placesTick(G, dt);
   const S = G._wreckS; if (!S || S.E !== G.ents || !S.hot.length) return; for (let i = S.hot.length - 1; i >= 0; i--) { const q = S.hot[i], e = q.e; q.t -= dt; if (q.t <= 0 || !e.alive || e.abs || S.hot.length > 14) { S.hot[i] = S.hot[S.hot.length - 1]; S.hot.pop(); continue; }
     if (e.phys) continue; const s = Math.sin(e.yaw), c = Math.cos(e.yaw), L = (e.k.yawOff !== undefined ? e.k.dims[0] : e.k.dims[2]) * 0.5; q.b -= dt; q.s -= dt;
     if (q.a) { if (q.a === 1) { q.a = 2; G.sfx('carAlarm', e.x, e.z, 1, 1); } if (q.b <= 0) { q.b = 0.62; for (const f of [1, -1]) for (const w of [1, -1]) G.fx.glow(e.x + s * L * f + c * 0.7 * w, e.y + 0.72, e.z + c * L * f - s * 0.7 * w, 0.75, 0.3, 0xffa030, 1.3); } }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, RNG, TAU, smoothstep } from './util.js';
 import { debrisHit } from './combat_world.js'; // ---- P1:lead ----
-import { CELL, FH, SEC, CELL_MASS } from './building.js';
+import { CELL, FH, SEC, CELL_MASS, ATE } from './building.js';
 import { KINDS } from './kinds.js';
 import { BLD_EFF } from './monster.js';
 import { DECAL } from './envfx.js';
@@ -10,7 +10,8 @@ import { AbilFX } from './abilfx.js';
 import { HEAPS, rubbleOf, rubbleTint, bitCol, bitShape } from './rubble.js';
 import { SHARD } from './shards.js';   /* ---- BREAK ---- */
 import { lightHold } from './locallight.js';
-import { smash } from './wreckage.js'; import { shed } from './torn.js';   // ---- CITY LIFE ----
+import { smash } from './wreckage.js'; import { armyWreck, armyDown } from './army.js'; import { shed, blow } from './torn.js';   // ---- CITY LIFE ----
+import { scorch, scorchTick } from './scorch.js'; import { strain, strainTick } from './stress.js';   /* STRESS */
 
 const _tl = { vx: 0, vy: 0, vz: 0, life: 3, stretch: [1, 0.5, 0.8], kind: SHARD.masonry, gen: 0 };   /* ---- BREAK ---- reused */
 const _list = [], _only = [null], _list2 = [], _wc = new THREE.Color(), _wc2 = new THREE.Color();
@@ -124,7 +125,7 @@ export class Destruction {
   // structural weakness ~0..1 (damage taken + fragile style - height): drives quake collapses and roar rattling
   weakness(b) { return (1 - b.count / Math.max(1, b.initialCount)) * 1.1 + (WEAK[b.style] ?? 0.1) - b.ny * 0.012; }
   // remove the lowest floors of a building: everything above is then unsupported and comes down through the normal collapse path (toppling chunks)
-  cutBase(b, culprit, floors = 1) { const y = b.baseY + FH * 0.5; return this.carve(b.cx, y, b.cz, b.cx, y, b.cz, b.rad + CELL * 1.2, culprit, 0.4, 4000, b.baseY + floors * FH - 0.1, { sk: clamp(b.rad / 10, 1, 6), only: b }); }
+  cutBase(b, culprit, floors = 1) { const y = b.baseY + FH * 0.5, bk = this.game.fx.breakup, P = this.game.player; if (bk && b.count > b.nx * b.nz * floors * 1.5 && P && Math.hypot(P.x - b.cx, P.z - b.cz) < 300) bk.crush(b, this.game.city && this.game.city.mat, Math.min(floors, b.ny - 1), clamp(0.22 + 0.0016 * b.count, 0.24, 0.5)); /* CRUSH */ return this.carve(b.cx, y, b.cz, b.cx, y, b.cz, b.rad + CELL * 1.2, culprit, 0.4, 4000, b.baseY + floors * FH - 0.1, { sk: clamp(b.rad / 10, 1, 6), only: b }); }
   extinguish(x, z, r) { const F = this.fires; for (let i = F.length - 1; i >= 0; i--) { const f = F[i]; if (Math.hypot(f.x - x, f.z - z) < r) { this.game.fx.smoke(f.x, f.y + 1, f.z, 1.5, 2, 0xdddddd); F[i] = F[F.length - 1]; F.pop(); } } }
 
   // ---------------- rubble (eatable remains of destroyed cells) ----------------
@@ -160,7 +161,7 @@ export class Destruction {
   heatCut(b, rb, nr, heat, culprit) {
     const rec = this.charRec(b), v = Math.round(255 * clamp(heat, 0, 1)), flam = FLAM[b.style] ?? 0.4; let fires = 0;
     for (let q = 0; q < nr; q += 3) {
-      const i = rb[q], j = rb[q + 1], k = rb[q + 2];
+      const i = rb[q], j = rb[q + 1], k = rb[q + 2], gone = b.ci(i, j, k); rec.a[gone] = Math.max(rec.a[gone], v); if (heat > 0.6) (rec.h || (rec.h = new Float32Array(b.cells.length)))[gone] = this.game.t;   /* SCORCH: the hole is the hottest place */
       this.charCell(b, i - 1, j, k, v); this.charCell(b, i + 1, j, k, v); this.charCell(b, i, j, k - 1, v); this.charCell(b, i, j, k + 1, v); this.charCell(b, i, j - 1, k, v); this.charCell(b, i, j + 1, k, v);
       if (fires < 2 && this.rng.next() < 0.035 * heat * (0.3 + flam)) { fires++; const idx = this.neighbourCell(b, i, j, k); if (idx >= 0) this.igniteCell(b, idx, culprit); }
     }
@@ -179,7 +180,7 @@ export class Destruction {
   }
   // after Game.step rebuilt the dirty sections: darken the vertex colours of scorched cells of every freshly rebuilt section (budgeted)
   afterBuild() {
-    if (!this.char.size) return; let budget = 3; const t0 = performance.now();
+    scorchTick(this.game.t); if (!this.char.size) return; let budget = 3; const t0 = performance.now();
     for (const [b, r] of this.char) {
       if (b.count <= 0) { this.char.delete(b); continue; }
       for (const s of r.secs) {
@@ -188,17 +189,7 @@ export class Destruction {
       }
     }
   }
-  tintSection(b, r, s, geo) {
-    const pa = geo.attributes.position, ca = geo.attributes.color, na = geo.attributes.normal; if (!pa || !ca || !na || ca.itemSize < 3 || pa.count % 4) return;
-    const p = pa.array, c = ca.array, nn = na.array, a = r.a, nq = pa.count >> 2, x0 = b.x0, z0 = b.z0, by = b.baseY; let ch = false;
-    for (let q = 0; q < nq; q++) {
-      const v = q * 12, n3 = q * 12; const cx = (p[v] + p[v + 3] + p[v + 6] + p[v + 9]) * 0.25, cy = (p[v + 1] + p[v + 4] + p[v + 7] + p[v + 10]) * 0.25, cz = (p[v + 2] + p[v + 5] + p[v + 8] + p[v + 11]) * 0.25;
-      const ux = cx - nn[n3] * 0.14, uy = cy - nn[n3 + 1] * 0.14, uz = cz - nn[n3 + 2] * 0.14; const i = Math.floor((ux - x0) / CELL), k = Math.floor((uz - z0) / CELL); let j = Math.floor((uy - by) / FH);
-      if (i < 0 || k < 0 || i >= b.nx || k >= b.nz) continue; let val = 0; for (let t = 0; t < 2; t++, j--) { if (j < 0 || j >= b.ny) break; const idx = b.ci(i, j, k); if (b.cells[idx]) { val = a[idx]; break; } }
-      if (!val) continue; const f = 1 - 0.8 * (val / 255); for (let t = 0; t < 4; t++) { const o = (q * 4 + t) * 3; c[o] *= f; c[o + 1] *= f * 0.96; c[o + 2] *= f * 0.92; } ch = true;
-    }
-    if (ch) ca.needsUpdate = true;
-  }
+  tintSection(b, r, s, geo) { scorch(b, r, s, geo, this.game.t); }   /* SCORCH: js/scorch.js */
   // power outage: the lights go out in damaged buildings (night / sunset only: windows are lit by the emissive atlas); sections are rebuilt one per frame
   checkOutage(b) { if (b.dark || b.count > b.initialCount * 0.62) return; this.blackout(b.cx, b.cz, 28); }
   blackout(x, z, r) {
@@ -226,7 +217,7 @@ export class Destruction {
       if (removed) { G.ents.removeUnsupported(b); job.removed += removed; }
       if (job.i >= cells.length) { this.finish(job); this.jobs.splice(ji, 1); }
     }
-    this.tickChunks(dt); this.tickFlying(dt); this.tickBlasts(dt); this.tickFires(dt); this.tickTopples(dt);
+    strainTick(this, dt); this.tickChunks(dt); this.tickFlying(dt); this.tickBlasts(dt); this.tickFires(dt); this.tickTopples(dt);
     if (this.outQ.length) { const b = this.outQ.shift(), s = this.outQ.shift(); if (b.count > 0) { if (b.full && !b.full[s]) b.shellDirty = true; else b.dirty.add(s); } }   // (b.full / shellDirty: CITY's merged-shell upper floors, absent in older Building)
     this.abil.update(dt);
     if (this.char.size && (this.sleepT -= dt) <= 0) { this.sleepT = 2; for (const [b] of this.char) if (b.count <= 0) this.char.delete(b); }
@@ -235,15 +226,16 @@ export class Destruction {
   // ------------------------------------------------------------------
   // structural collapse. Unsupported groups of cells: big ones topple as a rigid chunk of instanced blocks, small ones crumble cell by cell (the old job)
   // ------------------------------------------------------------------
-  startCollapse(b, culprit) {
+  startCollapse(b, culprit, weak = null /* STRESS: rooms that still touch the rest but cannot hold (js/stress.js) */) {
     const G = this.game; if (b.count <= 0) { b.supportDirty = false; return; }
-    const un = b.findUnsupported(); b.supportDirty = false; if (!un.length) return;
+    const un = weak || b.findUnsupported(); b.supportDirty = false; if (!un.length) { strain(this, b, culprit); return; }
     G.sfx('collapse', b.cx, b.cz, clamp(un.length / 400, 0.3, 1)); this.dbg.collapses++;
     if (un.length > 120) G.fx.addShake(clamp(un.length / 1500, 0.2, 0.9) * (G.player && Math.hypot(G.player.x - b.cx, G.player.z - b.cz) < 220 ? 1 : 0.2));
     if (un.length > 700 && G.player && Math.hypot(G.player.x - b.cx, G.player.z - b.cz) < 300 && G.t - this.lastHitStop > 6 && !(G.slowT > 0) && !(G.hud && G.hud.feel && G.hud.feel.reduced)) { this.lastHitStop = G.t; G.slowT = 0.3; }   // short hit-stop on a big collapse (not with prefers-reduced-motion)
     G.onCollapse && G.onCollapse(b, un.length);
     const comps = un.length >= DESTROY.chunkMin ? this.components(b, un) : [un];
-    for (const comp of comps) { if (comp.length >= DESTROY.chunkMin && this.launchChunk(b, comp, culprit)) continue; this.pushJob(b, comp, culprit); }
+    for (const comp of comps) { if (comp.length >= DESTROY.chunkMin && this.launchChunk(b, comp, culprit, !!(weak && weak.crush && comp.length > weak.length * 0.5))) continue; this.pushJob(b, comp, culprit); }
+    if (!weak && b.count > 0) strain(this, b, culprit);
   }
   pushJob(b, cells, culprit) { const layer = b.nx * b.nz, y0 = (cells[0] / layer) | 0, y1 = (cells[cells.length - 1] / layer) | 0; this.jobs.push({ b, cells, i: 0, t: 0, y0, rate: 9 + Math.min(14, (y1 - y0) * 0.5), culprit, mass: 0, samples: [], removed: 0 }); }
   // 6-connected components of the (ascending) index list `un`; each component is an ascending Int32Array. Scratch buffers are reused (all-zero between calls).
@@ -266,7 +258,7 @@ export class Destruction {
     for (let q = 0; q < nu; q++) { const k = un[q], c = lab[k]; out[c - 1][fill[c]++] = k; lab[k] = 0; }   // un is ascending, so every component is too
     return out;
   }
-  launchChunk(b, comp, culprit) {
+  launchChunk(b, comp, culprit, crush = false /* STRESS: the storey under it gives way: it drops while it leans over */) {
     const G = this.game, env = G.fx.env, nx = b.nx, nz = b.nz, layer = nx * nz, n = comp.length, room = Math.min(DESTROY.chunkBlocks, env.bcap - env.bused - 16); if (room < 24) return false;
     const cnt = (lv) => { if (!lv) return n; const set = new Set(); for (let q = 0; q < n; q++) { const k = comp[q], x = k % nx, z = ((k / nx) | 0) % nz, y = (k / layer) | 0; set.add(((y >> lv) * 64 + (z >> lv)) * 64 + (x >> lv)); } return set.size; };
     let L = Math.max(0, Math.ceil(Math.log(n / room) / Math.LN2 / 3 - 1e-9)), nb = n; for (; L <= 3; L++) { nb = cnt(L); if (nb <= room) break; } if (nb > room) return false;   // (a level below log8(n / room) can never fit: nb >= n / 8^L)
@@ -304,10 +296,10 @@ export class Destruction {
     for (let q = 0; q < n; q++) { const k = comp[q], y = (k / layer) | 0; b.cells[k] = 0; b.count--; b.dirtySec(y); if (y > 0 && y % SEC === 0) b.dirtySec(y - 1); if (y % SEC === SEC - 1) b.dirtySec(y + 1); }
     G.ents.removeUnsupported(b); this.charRec(b);
     const g0 = this.gy(hx, hz), ext = Math.sqrt(n / Math.max(1, ymax - ymin + 1)) * CELL;
-    const T = 1.7 + 0.9 * Math.sqrt(H / 10), c = { b, idx, off, dist, bs, nb: bi, nb0: bi, hx, hy, hz, ux: dz, uz: -dx, dx, dz, th: 0.04, om: nk ? 0.05 : 0.12, alpha: 3.2 / (T * T), thFree: clamp(0.35 + H / ext * 0.9, 0.35, 1.3), vy: 0, dyy: 0, free: !nk, t: 0, g0, H, ext, job, culprit, n, em: 0, er: 0, rate: bi / (T * 0.9), col: [wc, rc], landed: false, cx, cz, pan: false, pt: 0, sd: 0, hits: 0 };
+    const T = 1.7 + 0.9 * Math.sqrt(H / 10), c = { b, idx, off, dist, bs, nb: bi, nb0: bi, hx, hy, hz, ux: dz, uz: -dx, dx, dz, th: 0.04, om: crush ? 0.2 : nk ? 0.05 : 0.12, alpha: 3.2 / (T * T), thFree: clamp(0.35 + H / ext * 0.9, 0.35, 1.3), vy: 0, dyy: 0, free: !nk || crush, t: 0, g0, H, ext, job, culprit, n, em: 0, er: 0, rate: bi / (T * 0.9), col: [wc, rc], landed: false, cx, cz, pan: false, pt: 0, sd: 0, hits: 0 };
     if (!nk && n >= 60 && H > ext * 0.9 && this.rng.next() < 0.6) { c.pan = true; c.th = 0.015 + this.rng.next() * 0.05; c.om = 0; c.rate *= 0.4; }   // cut clean off its base: it comes straight down and telescopes into the ground (pancake) instead of toppling
     /* ---- BREAK ---- the tell: the mass stands and cracks for a moment before it goes (nothing in the accounting waits for it but the landing); then it falls as pieces of the real facade */
-    c.hold = clamp(0.22 + 0.0016 * n, 0.24, 0.5); c.th1 = c.th; c.th = 0; c.tel = 0; c.landed = false; const P0 = G.player, far = P0 && Math.hypot(P0.x - cx, P0.z - cz) > 600; if (!far && G.fx.breakup) { const cm = G.city && G.city.mat; G.fx.breakup.launch(c, b, comp, cm, G.city.shadowMode && G.city.shadowMode !== 'off'); }
+    c.hold = clamp(0.22 + 0.0016 * n, 0.24, 0.5); c.th1 = c.th * 1.6 /* CITY LIFE: it leans, then goes */; c.th = 0; c.tel = 0; c.landed = false; const P0 = G.player, far = P0 && Math.hypot(P0.x - cx, P0.z - cz) > 600; if (!far && G.fx.breakup) { const cm = G.city && G.city.mat; G.fx.breakup.launch(c, b, comp, cm, G.city.shadowMode && G.city.shadowMode !== 'off'); }
     if (!nk) for (let q = 0, m = G.fx.nn(10); q < m; q++) { const a = (q / m) * TAU, e = ext * 0.62; G.fx.dust(cx + Math.cos(a) * e, Math.max(hy, g0) + 0.6, cz + Math.sin(a) * e, clamp(ext * 0.3, 2, 9), 1, 0xb0a692, 0.35); }   /* cut off its base: dust hides the gap */
     this.chunks.push(c); this.dbg.chunks++; G.fx.dust(hx, Math.max(hy, g0) + 1, hz, Math.min(30, ext * 1.2), 8, 0xaaa294); this.sfx('crumble', hx, hz, 0.8); this.chunkStart(c, reb, pos);
     if (b.count <= 0) { G.onBuildingGone(b, culprit); this.char.delete(b); } else this.checkOutage(b);
@@ -402,7 +394,7 @@ export class Destruction {
     fx.decal(DECAL.rubble, lx, lz, clamp(ext * 2.4, 6, 48), this._gf, Math.random() * TAU, 0.9, 260); fx.roll(lx, c.g0, lz, R * 1.15, 10, 0xb0a692, 0.35, 1.4, 0.5); fx.front(lx, c.g0, lz, clamp(R * 2.6 + c.H * 0.35, 14, 120), clamp(c.n / 500, 0.15, 1)); fx.column(lx, c.g0, lz, clamp(R, 4, 26), clamp(c.H * 0.8, 6, 60), 4 + Math.min(9, (gm * 1.5) | 0));   /* ---- BREAK ---- the front runs down the streets, the column climbs */ if (c.g0 < SEA - 0.02 && G.waterfx && G.waterfx.splash) G.waterfx.splash(lx, lz, R, 1);   // the dust front rolls out through the streets, the pile leaves its mark
     this.sfx('debris', lx, lz, clamp(0.4 + gm * 0.15, 0.4, 1), 4); if (gm > 2) this.sfx('rumble', lx, lz, clamp(gm * 0.2, 0.4, 1), 6); this.juice(clamp(gm, 1, 4), lx, lz, c.culprit);
     const near = G.player ? Math.hypot(G.player.x - lx, G.player.z - lz) : 0; fx.addShake(clamp(0.2 * gm, 0.15, 0.9) * (near < 160 ? 1 : near < 400 ? 0.4 : 0.1)); this.sfx('impact', lx, lz, clamp(0.5 + gm * 0.15, 0.5, 1), 4);
-    this.chunkImpact(lx, ly, lz, clamp(ext * 0.7, 3, 22), c.culprit, Math.min(c.H * 0.6, 16)); debrisHit(G, lx, lz, clamp(ext * 0.7, 3, 22), clamp(ext * 0.6, 2, 40), c.culprit && c.culprit.hurt ? c.culprit : null); /* ---- P1:lead ---- */ this.finish(c.job);
+    blow(this, c, lx, lz); /* CITY LIFE */ this.chunkImpact(lx, ly, lz, clamp(ext * 0.7, 3, 22), c.culprit, Math.min(c.H * 0.6, 16)); debrisHit(G, lx, lz, clamp(ext * 0.7, 3, 22), clamp(ext * 0.6, 2, 40), c.culprit && c.culprit.hurt ? c.culprit : null); /* ---- P1:lead ---- */ this.finish(c.job);
   }
   // a landing mass wrecks what is under it: cells in the impact radius go, small entities are crushed, the rest is flung (also called for thrown debris: radius only)
   chunkImpact(x, y, z, r, by, hMax = 4) {
@@ -449,7 +441,11 @@ export class Destruction {
   // torn-off building chunks flying into the mouth of a big monster (visual only: the cells are accounted by eatBuildings)
   // ------------------------------------------------------------------
   tear(m, px, py, pz, bs, col, b = null) {
-    const env = this.game.fx.env; if (this.flying.length >= 14 || this.tearN >= 3) return false; const id = env.allocBlock(); if (id < 0) return false; this.tearN++;
+    const env = this.game.fx.env; if (this.flying.length >= 14 || this.tearN >= 3) return false;
+    if (b && bs >= 6 && !this.mobile && ATE.b === b) { if (this.tearN) { if (this.tearN < 3 && ATE.n >= 40 && this.game.fx.breakup) { const q = Math.hypot(b.cx - m.x, b.cz - m.z) || 1; if (this.game.fx.breakup.loose(b, this.game.city && this.game.city.mat, ATE.k, ATE.n, (b.cx - m.x) / q, (b.cz - m.z) / q)) this.tearN++; } return false; }   /* BITE: a piece of the real house, its own windows and floors */
+      const p = this.game.fx.breakup && this.game.fx.breakup.bit(b, this.game.city && this.game.city.mat, ATE.k, ATE.n); if (p) { this.tearN++; const dx = p.cx - m.x, dz = p.cz - m.z, q = Math.hypot(dx, dz) || 1, a = Math.random() < 0.5 ? 1 : -1; this.flying.push({ id: -1, p, m, sx: p.cx, sy: p.cy, sz: p.cz, size: p.size, k1: clamp(0.8 * m.R / p.size, 0.2, 0.75), t: 0, dur: clamp(0.5 + 0.02 * m.R, 0.5, 1.3), ax: dz / q * a, az: -dx / q * a, w: 0.7 + Math.random() * 0.9 }); return true; }
+      return false; }
+    const id = env.allocBlock(); if (id < 0) return false; this.tearN++;
     const c = _wc.set(col); if (b) env.setBlockTile(id, b.faceTile()); env.setBlockColor(id, c.r, c.g, c.b); const d = Math.hypot(m.mouthPos.x - px, m.mouthPos.z - pz);
     this.flying.push({ id, m, sx: px, sy: py, sz: pz, size: Math.min(bs * 0.8, m.R * 0.85), t: 0, dur: clamp(0.3 + d / (14 + 4 * m.R), 0.3, 0.75), rx: Math.random() * 6, ry: Math.random() * 6, wx: (Math.random() - 0.5) * 5, wy: (Math.random() - 0.5) * 5, arc: 0.4 + Math.random() * 0.5 }); return true;
   }
@@ -457,19 +453,28 @@ export class Destruction {
     const G = this.game, env = G.fx.env, me = env.blocks.instanceMatrix.array;
     for (let i = this.flying.length - 1; i >= 0; i--) {
       const f = this.flying[i]; f.t += dt / f.dur; const u = Math.min(1, f.t), eu = u * u * (3 - 2 * u), mp = f.m.mouthPos;
+      if (f.p) { const B = G.fx.breakup, p = f.p; if (!B.bits.includes(p)) { this.flying.splice(i, 1); continue; }   /* BITE: it gives a little, comes away, is dragged into the jaws and goes to pieces between them */
+        const g = u < 0.18 ? u * 0.25 : 0.045 + 0.955 * ((u - 0.18) / 0.82) ** 1.7; B.fly(p, f.sx + (mp.x - f.sx) * g, f.sy + (mp.y - f.sy) * g + Math.sin(Math.PI * g) * 0.12 * f.size, f.sz + (mp.z - f.sz) * g, 1 - (1 - f.k1) * g * g, f.ax, 0.25, f.az, f.w * g); if (Math.random() < 0.5) this.crumb(f, p);
+        if (u >= 1) { this.flying.splice(i, 1); B.drop(p); this.swallowed(f, mp); } continue; }
       const x = f.sx + (mp.x - f.sx) * eu, y = f.sy + (mp.y - f.sy) * eu + Math.sin(u * Math.PI) * f.size * (1 + f.arc) * 1.2, z = f.sz + (mp.z - f.sz) * eu, s = f.size * (1 - eu * 0.93);
       f.rx += f.wx * dt; f.ry += f.wy * dt; const a = Math.cos(f.rx), sx = Math.sin(f.rx), c = Math.cos(f.ry), sy = Math.sin(f.ry), o = f.id * 16;
       me[o] = c * s; me[o + 1] = 0; me[o + 2] = -sy * s; me[o + 3] = 0; me[o + 4] = sy * sx * s; me[o + 5] = a * s; me[o + 6] = c * sx * s; me[o + 7] = 0; me[o + 8] = sy * a * s; me[o + 9] = -sx * s; me[o + 10] = c * a * s; me[o + 11] = 0; me[o + 12] = x; me[o + 13] = y; me[o + 14] = z; me[o + 15] = 1; env.bdirty = true;
-      if (u >= 1) { env.freeBlock(f.id); this.flying.splice(i, 1); const R = f.m.R, big = f.size > R * 0.35; G.fx.sparks(mp.x, mp.y, mp.z, Math.min(5, R * 0.3), big ? 8 : 3, 0xffe0b0); if (big && G.t - (f.m._swT || 0) > 0.6) { f.m._swT = G.t; G.fx.shock(f.m.x, f.m.y + 0.3, f.m.z, R * 2.4, 0.6, 0xffe8c8, 0.35, 0.12); this.sfx('chomp', mp.x, mp.z, 0.8, R); const F = G.hud && G.hud.feel; if (F && F.bite && f.m.isPlayer) F.bite(G, f.m, f.size); } }
+      if (u >= 1) { env.freeBlock(f.id); this.flying.splice(i, 1); this.swallowed(f, mp); }
     }
+  }
+  /* bits run out of the piece while it is dragged */
+  crumb(f, p) { const s = p.size * p.k * 0.45, r = () => Math.random() * 2 - 1, L = bitCol(rubbleOf(ATE.b || {}), 0x9a968c); _tl.vx = r() * 2; _tl.vz = r() * 2; _tl.vy = -1; _tl.life = 5 + Math.random() * 4; this.game.fx.addDebris(p.x + r() * s, p.y - s * 0.6, p.z + r() * s, 0.25 + Math.random() * Math.random() * Math.min(2.2, p.size * 0.14), L, _tl); if (Math.random() < 0.4) this.game.fx.dust(p.x + r() * s, p.y - s * 0.7, p.z + r() * s, Math.min(5, p.size * 0.25), 1, 0xb8ae9c, -0.5); }
+  swallowed(f, mp) {
+    { const G = this.game, R = f.m.R, big = f.size > R * 0.35; G.fx.sparks(mp.x, mp.y, mp.z, Math.min(5, R * 0.3), big ? 8 : 3, 0xffe0b0); if (big && G.t - (f.m._swT || 0) > 0.6) { f.m._swT = G.t; G.fx.shock(f.m.x, f.m.y + 0.3, f.m.z, R * 2.4, 0.6, 0xffe8c8, 0.35, 0.12); this.sfx('chomp', mp.x, mp.z, 0.8, R); const F = G.hud && G.hud.feel; if (F && F.bite && f.m.isPlayer) F.bite(G, f.m, f.size); } }
   }
   // spectacle for a block eaten by the mouth (accounting stays in Monster.eatBuildings)
   eatFx(m, b, px, py, pz, bs, n) {
     const G = this.game, fx = G.fx, R = m.R, sk = fx.sc(R); const wall = b.wallCol || 0xcccccc;
     fx.dust(px, py, pz, Math.min(bs * 0.9, 4 + R * 0.7), 3, 0xb4aa98);
-    fx.burstDebris(px, py, pz, Math.min(bs * 0.6, 2 + R * 0.4), Math.min(6, 2 + Math.ceil(n / 8)), [wall, 0x9a968c, 0x4a6a88, b.roofCol || 0x666666], 4 + R * 0.3, m, SHARD.masonry);
+    fx.burstDebris(px, py, pz, Math.min(bs * 0.6, 2 + R * 0.4), Math.min(6, 2 + Math.ceil(n / 8)), [this.pickCol(b), 0x8a857a, this.pickCol(b), 0x6e6a62], 4 + R * 0.3, m, SHARD.masonry);
     fx.chips(px, py - bs * 0.3, pz, Math.min(bs * 0.5, 3), bs >= 3 ? 3 : 1, wall, 0, 0, 1.6);   // crumbs fall from the bite
     this.burstPanes(b, px, py, pz, Math.max(0.6, bs * 0.5), 2 + Math.min(6, n));   /* ---- BREAK ---- */
+    if (ATE.b === b && ATE.n) { const rb = this._rb, L = b.nx * b.nz, st = Math.max(1, Math.ceil(ATE.n / 60)); let nr = 0; for (let q = 0; q < ATE.n; q += st) { const k = ATE.k[q], y = (k / L) | 0, r = k - y * L; rb[nr++] = r % b.nx; rb[nr++] = y; rb[nr++] = (r / b.nx) | 0; } shed(G, b, rb, nr); }   /* BITE: dust, panes and late pieces come down round the bite as well */
     if (bs >= 3 && n >= 6) this.tear(m, px, py, pz, bs, b.wallCol || 0xcccccc, b);
     if (bs >= 6 && n >= 12 && sk > 1.4) { fx.shock(px, this.gy(px, pz) + 0.2, pz, Math.min(bs * 1.2, R * 2), 0.5, 0xcfc6b4, 0.3, 0.14); }
   }
@@ -492,7 +497,7 @@ export class Destruction {
     const ents = this.game.ents, fx = this.game.fx;
     for (let i = this.topples.length - 1; i >= 0; i--) {
       const q = this.topples[i], e = q.e; if (!e.alive || e.abs) { this.topples.splice(i, 1); continue; } q.t += dt; if (q.t < 0) continue;
-      const u = Math.min(1, q.t / q.dur), a = 1.45 * u * u * (3 - 2 * u * 0.2), cy = Math.cos(e.yaw + (e.k.yawOff || 0)), sy = Math.sin(e.yaw + (e.k.yawOff || 0)), fz = q.dx * sy + q.dz * cy, rx = q.dx * cy - q.dz * sy;
+      const u = Math.min(1, q.t / q.dur), a = Math.min(1.5, 1.45 * u * u * (3 - 2 * u * 0.2)) /* it lies down; without the limit it went on through the ground */, cy = Math.cos(e.yaw + (e.k.yawOff || 0)), sy = Math.sin(e.yaw + (e.k.yawOff || 0)), fz = q.dx * sy + q.dz * cy, rx = q.dx * cy - q.dz * sy;
       e.pitch = a * fz; e.roll = -a * rx; ents.write(e);
       if (u >= 1) { this.topples.splice(i, 1); const sp = SPARKY[e.k._dk]; if (sp) { fx.sparks(e.x + q.dx * e.size * 0.5, e.y + 0.4, e.z + q.dz * e.size * 0.5, 1.6, 8, 0xbfe6ff); this.game.sfx('hit', e.x, e.z, 0.4); this.sfx('zap', e.x, e.z, 0.4, 1); } if (e.size > 2) this.sfx('topple', e.x, e.z, clamp(e.size * 0.08, 0.3, 0.9), e.size * 0.3); fx.dust(e.x + q.dx * e.size * 0.5, e.y + 0.3, e.z + q.dz * e.size * 0.5, Math.max(1, e.size * 0.3), 2); if (sp && sp > 0.6 && this.rng.next() < 0.3) this.ignite(e.x, e.y + 0.3, e.z, 0.9, 5, null); }
     }
@@ -523,7 +528,7 @@ export class Destruction {
   explode(x, y, z, R, power = 1, by = null, src = null) {
     const G = this.game, fx = G.fx; this.dbg.explosions++; const gy = this.gy(x, z), sk = clamp(R / 3, 1, 10);
     fx.fireball(x, Math.max(gy, y - R * 0.3), z, R); fx.shock(x, gy + 0.2, z, R * 3.2, 0.7, 0xffc080, 0.55, 0.15); G.fx.decal(DECAL.scorch, x, z, R * 3.4, (a, b) => this.gy(a, b), Math.random() * TAU, 0.9, 220); if (R >= 3) fx.decal(DECAL.crater, x, z, R * 1.8, (a, b) => this.gy(a, b), Math.random() * TAU, 0.8, 240);
-    fx.glow(x, gy + R * 0.6, z, R * 4.5, 0.6, 0xff8a30, 0.7); if (R >= 3) fx.haze(x, gy + R * 0.5, z, R * 1.6, 2, 0x7a736a);
+    fx.glow(x, gy + R * 0.6, z, R * 4.5, 0.6, 0xff8a30, 0.7); if (R >= 3) fx.haze(x, gy + R * 0.5, z, R * 1.6, 3, 0x7a736a); if (R >= 3.4) fx.front(x, gy, z, Math.min(46, R * 3.4), -0.28 + 0.03 * Math.min(8, R), 0x8f8779);   /* the street stays full of dust for a while: a small front that runs along the open ground and climbs the walls */
     if (!this.quiet) this.sfx('explode', x, z, clamp(R / 8 + 0.35, 0.4, 1), Math.max(1, R * 0.4)); const P = G.player; if (P) { const d = Math.hypot(P.x - x, P.z - z), reach = 60 + R * 14; if (d < reach) fx.addShake(clamp(0.1 + R * 0.05, 0.1, 0.7) * (1 - d / reach)); }
     this.carve(x, y, z, x, y, z, R * 1.15, by, 0.25, 300, 1e9, { heat: 0.9, sk });
     this.charSphere(x, y, z, R * 1.8, 230);
@@ -548,11 +553,11 @@ export class Destruction {
     }
   }
   // what an exploding vehicle leaves behind (recorded when the blast is queued: the entity itself is gone by the time it goes off)
-  huskRec(e) { return e.k.cat === 'vehicle' && e.size < 30 ? { s: e.size, yaw: e.yaw || 0, mil: !!MIL[e.k._dk] } : null; }
+  huskRec(e) { return (e.k.cat === 'vehicle' || e.k.cat === 'military') && e.size < 30 ? { s: e.size, yaw: e.yaw || 0, mil: !!MIL[e.k._dk], k: e.k._dk, ty: e.ty || 0 } : null; }
   // burnt-out shell on a bed of cinders; ammunition of military vehicles cooks off for a moment
   wreckHusk(x, z, h) {
     const fx = this.game.fx, gy = this.gy(x, z), s = h.s, P = this.game.player; if (P && Math.hypot(P.x - x, P.z - z) > 420) return;
-    fx.husk(x, gy + s * 0.15, z, s * 0.85, 0x1a1816, [1, 0.32, 0.46], 55, h.yaw + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.5);
+    if (!armyWreck(this.game, x, z, h)) fx.husk(x, gy + s * 0.15, z, s * 0.85, 0x1a1816, [1, 0.32, 0.46], 55, h.yaw + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.5);
     fx.decal(DECAL.ember, x, z, Math.max(2.5, s * 2.2), this._gf, Math.random() * TAU, 0.9, 150, 1, 1.0, 0.07); fx.embers(x, gy + 0.4, z, Math.max(0.6, s * 0.5), 6);
     if (h.mil) for (let i = 0; i < 3; i++) this.abil.after(0.45 + Math.random() * 1.7, 3, x + (Math.random() - 0.5) * s * 0.5, gy + s * 0.25, z + (Math.random() - 0.5) * s * 0.5, Math.max(0.8, s * 0.4));
   }
@@ -568,7 +573,7 @@ export class Destruction {
   }
   // an entity destroyed (not eaten) by a blast: counted as destroyed in the world %, a share of its mass for the culprit
   killEntity(e, by, frac, fx) {
-    const G = this.game; if (!e.alive || e.abs) return; if (!e.k.sea) G.eatenMass += e.mass; G.stats.items++; if (by && by.alive && frac > 0) { by.gain(e.mass * frac, e.cat, 1, e); }
+    const G = this.game; if (!e.alive || e.abs || armyDown(G, e, by)) return; if (!e.k.sea) G.eatenMass += e.mass; G.stats.items++; if (by && by.alive && frac > 0) { by.gain(e.mass * frac, e.cat, 1, e); }
     if (fx) { G.fx.flash(e.x, e.y + e.size * 0.3, e.z, Math.max(1.5, e.size), 0xffd890); G.fx.fire(e.x, e.y, e.z, Math.max(0.8, e.size * 0.35), 2); }
     const br = this.boomR(e); if (br && !e.boomQ && e.size < 40) { e.boomQ = true; this.explQ.push({ t: 0.05, x: e.x, y: e.y + e.size * 0.4, z: e.z, R: br * this.rs(by), power: 1, by, e: null, h: this.huskRec(e) }); }
     G.ents.remove(e);
@@ -605,7 +610,7 @@ export class Destruction {
       const f = F[i]; f.life -= dt; if (f.life <= 0) { if (f.size > 1.5) fx.decal(DECAL.soot, f.x, f.z, f.size * 2.4, this._gf, Math.random() * TAU, 0.5, 120); if (f.size > 0.9 && f.y - this.gy(f.x, f.z) < 2.5) { fx.decal(DECAL.ember, f.x, f.z, f.size * 2.1, this._gf, Math.random() * TAU, 0.85, 130, 1, 0.9, 0.08); fx.embers(f.x, f.y + 0.2, f.z, f.size * 0.6, 4); } F[i] = F[F.length - 1]; F.pop(); continue; }
       lightHold(f, f.x, f.y + f.size * 0.6, f.z, 7 + f.size * 7, 0xff8a38, (0.55 + 0.1 * Math.sin(G.t * 11 + f.x) + 0.07 * Math.sin(G.t * 23 + f.z)) * Math.min(1, f.life / 3) * Math.min(1.6, 0.5 + f.size * 0.25));   /* the street in front of a fire is lit by it */
       if (f.b && (f.b.count <= 0 || !f.b.cells[f.cell])) { f.b = null; f.cell = -1; }
-      const q = Math.min(1, f.life / 3); f.t -= dt; if (f.t <= 0) { f.t = 0.09 + Math.random() * 0.08; fx.flame(f.x, f.y, f.z, f.size * (0.7 + 0.3 * q), 1 + (f.size > 2.5 ? 1 : 0)); if (Math.random() < 0.12) fx.sparks(f.x, f.y + f.size * 0.5, f.z, 0.9, 2, 0xffa040); }
+      const q = Math.min(1, f.life / 3); f.t -= dt; if (f.t <= 0) { f.t = 0.09 + Math.random() * 0.08; fx.flame(f.x, f.y, f.z, f.size * (0.7 + 0.3 * q), 2 + (f.size > 2.5 ? 1 : 0)); if (Math.random() < 0.12) fx.sparks(f.x, f.y + f.size * 0.5, f.z, 0.9, 2, 0xffa040); }
       f.sm -= dt; if (f.sm <= 0) { f.sm = 0.32 + Math.random() * 0.2; fx.smokeCol(f.x, f.y + f.size * 0.7, f.z, Math.max(1.4, f.size * 0.9), 1, 0x2a2826, 4 + f.size * 0.6, 1.4 * q); if (night > 0.3 && Math.random() < 0.7) fx.glow(f.x, f.y + f.size * 0.5, f.z, f.size * (3 + night), 0.55, 0xff7a20, 0.9 + night * 0.3); }
       if (f.b && f.cell >= 0) {
         f.st -= dt; if (f.st <= 0 && spreadsLeft > 0 && F.length < this.maxFires) { f.st = 2.5 + this.rng.next() * 3.5; spreadsLeft--; const [ci, cj, ck] = this.cellXYZ(f.b, f.cell); const idx = this.neighbourCell(f.b, ci, cj, ck); if (idx >= 0 && this.rng.next() < (FLAM[f.b.style] ?? 0.3) * 0.7) { this.charCell(f.b, ci, cj, ck, 200); this.igniteCell(f.b, idx, f.by); } }

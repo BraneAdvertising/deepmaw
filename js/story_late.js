@@ -6,8 +6,11 @@
    Size goals latch: after a re-base R drops back to the new tier's start size, so "grow to X" is read from the tier as well as from R.
    Story (js/story.js) creates a LateEarth for these chapters and calls begin / tick / outro / dispose. */
 import { dispH, fmtDispLen, TIERS } from './scale.js';
+import { minGap } from './apart.js';
 import { ulen } from './units.js';   /* the Units setting */
 import { rToMass, massToR } from './util.js';
+import { SDIFF, diffOf } from './story_diff.js';
+import { shoot } from './story_paper.js';
 import { Pods } from './story_pods.js';   /* chapters 10 and 11: whales and ships on the empty stretches, and a cruising speed */
 
 const LATE_IDS = ['titans', 'isles', 'world'];
@@ -37,7 +40,7 @@ function food(st, t) {
   const out = []; for (const b of bins.values()) { const e = b.e, d = Math.hypot(e.x - P.x, e.z - P.z), v = Math.pow(b.m, 0.6) / (d + q); if (out.length === 3 && v <= out[2].v) continue; out.push({ e, x: e.x, y: e.y, z: e.z, h: e.size, d, v }); out.sort((x, y) => y.v - x.v); if (out.length > 3) out.length = 3; }
   st.foodC = { t, at: g.t, out }; return out;
 }
-const killGoal = { id: 'kill', text: 'Kill a rival kaiju', mk: (st) => alive(st.g).map((m) => ({ m, x: m.x, y: m.y, z: m.z, h: 2.3 * m.R, near: 0 })), fn: (st) => { const g = st.g, n = heroKills(g), none = !alive(g).length; return { ok: n >= 1 || none, txt: n >= 1 ? '' : none ? 'none left' : '0/1' }; } };
+const killGoal = { id: 'kill', text: 'Kill a rival kaiju', mk: (st) => alive(st.g).map((m) => ({ m, x: m.x, y: m.y, z: m.z, h: 2.3 * m.R, near: 0, dim: st.g.player.R < 1.2 * m.R && !(m.downed > 0) /* pale until it can be beaten: the brightest pin led a hero that had to eat first into the jaws of a bigger rival */ })), fn: (st) => { const g = st.g, n = heroKills(g), none = !alive(g).length; return { ok: n >= 1 || none, txt: n >= 1 ? '' : none ? 'none left' : '0/1' }; } };
 const swallowBonus = { id: 'gulp', text: 'Swallow a rival (bonus)', optional: true, fn: (st) => { const n = heroKills(st.g); return { ok: n >= 1, txt: n >= 1 ? '' : '0/1' }; } };
 const leaveGoal = { id: 'leave', text: 'Step off the Earth', fn: (st) => { const L = st.late; return { ok: !!(L && L.left), txt: '' }; } };
 
@@ -56,9 +59,9 @@ export const LATE = {
     done: 'The lands are crumbs. The Earth is starting to feel small.',
   },
   world: {
-    cfg: { startTier: 3, reach: 'cosmos', mood: 'day', military: false, atomicKill: true, entrance: 'wade', rivals: [{ pal: 'gormaul', diff: 'hard', growth: 1.1 }, { pal: 'skritch', diff: 'normal', growth: 1.15 }] },
+    cfg: { startTier: 3, truce: 60 /* the two of them were on it before it had eaten anything */, reach: 'cosmos', mood: 'day', military: false, atomicKill: true, entrance: 'wade', rivals: [{ pal: 'gormaul', diff: 'hard', growth: 1.1 }, { pal: 'skritch', diff: 'normal', growth: 1.15 }] },
     goals: [killGoal, sizeGoal('size', 30, 3, () => `Grow to ${fmtDispLen(TIERS[3].dispH1)}: the Earth curls under your feet`), leaveGoal],
-    tip: 'Only two of you can leave the Earth. Knock a rival down, then swallow it or hit it with a fully charged atomic breath, and grow until the world is a ball under your feet.',
+    tip: 'Knock a rival down, then swallow it or hit it with a fully charged atomic breath. Then grow until the world is a ball under your feet.',
     done: 'Two monsters left the Earth. Nobody was left to miss them.',
   },
 };
@@ -91,15 +94,15 @@ export class LateEarth {
     const g = this.g, P = g.player, w = g.world; if (!P || !w) return; const rs = list || alive(g), a0 = P.yaw + Math.PI;
     rs.forEach((m, i) => {
       let best = null; const base = a0 + (i - (rs.length - 1) / 2) * 1.9;
-      for (let k = 0; k < 48 && !best; k++) { const a = base + (k % 8 - 3.5) * 0.18, d = (d0 + 3 * Math.floor(k / 8)) * P.R, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; let land = false; try { land = w.isLand ? w.isLand(x, z) : w.heightAt(x, z) > 0.2; } catch (e) { /* none */ } if (land) best = { x, z }; }
-      if (!best) best = { x: P.x + Math.sin(base) * (d0 + 5) * P.R, z: P.z + Math.cos(base) * (d0 + 5) * P.R };
+      for (let k = 0; k < 48 && !best; k++) { const a = base + (k % 8 - 3.5) * 0.18, d = Math.max(d0 * P.R, 1.03 * minGap(g, P, m)) + 3 * Math.floor(k / 8) * P.R, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; let land = false; try { land = w.isLand ? w.isLand(x, z) : w.heightAt(x, z) > 0.2; } catch (e) { /* none */ } if (land) best = { x, z }; }
+      if (!best) { const d = Math.max((d0 + 5) * P.R, 1.03 * minGap(g, P, m)); best = { x: P.x + Math.sin(base) * d, z: P.z + Math.cos(base) * d }; }
       m.x = best.x; m.z = best.z; let y = 0; try { y = w.heightAt(m.x, m.z); } catch (e) { /* flat */ } m.y = m.groundY = Math.max(y, -0.72 * m.R); m.yaw = Math.atan2(P.x - m.x, P.z - m.z); m.startPos = { x: m.x, z: m.z };
       if (m.brain) m.brain.lastPos = { x: m.x, z: m.z }; if (m.applyTransform) m.applyTransform();
     });
   }
   /** after the chapter card: the rivals introduce themselves (chapters 9 and 11) */
   begin(cardPromise) {
-    if (this.id === 'isles') return; const g = this.g;
+    if (this.id === 'isles' || this.introduced) return; const g = this.g;
     Promise.resolve(cardPromise).then(() => { if (this.st.done || g.ended || !this.st.el || g.story !== this.st) return; return this.intro(); }).catch((e) => console.error('late intro', e));
   }
   intro() {
@@ -108,7 +111,7 @@ export class LateEarth {
     const shots = []; const actors = { hero: g.player };
     rs.forEach((m, i) => {
       const k = 'r' + i; actors[k] = m; const key = (m.palKey || '').toLowerCase();
-      shots.push({ dur: 3, blend: i ? 0 : 0.5, ease: 'sine', timeScale: 0.5, cam: { from: { at: k, orbit: [0.3, 7, 1.7], look: { at: k, off: [0, 1.25, 0] }, fov: 44 }, to: { at: k, orbit: [0.05, 5.8, 1.3], look: { at: k, off: [0, 1.35, 0] }, fov: 43 } },
+      shots.push({ dur: 3, blend: i ? 0 : 0.5, ease: 'sine', timeScale: 0.5, cam: key === 'skritch' /* on four legs, half as tall */ ? { from: { at: k, orbit: [0.45, 5.2, 1.5], look: { at: k, off: [0, 0.75, 0] }, fov: 44 }, to: { at: k, orbit: [0.2, 4.2, 1.1], look: { at: k, off: [0, 0.8, 0] }, fov: 42 } } : { from: { at: k, orbit: [0.3, 7, 1.7], look: { at: k, off: [0, 1.25, 0] }, fov: 44 }, to: { at: k, orbit: [0.05, 5.8, 1.3], look: { at: k, off: [0, 1.35, 0] }, fov: 43 } },
         on: [{ t: 0.3, do: 'roar', who: k }, { t: 0.4, do: 'card', title: m.name || key.toUpperCase(), sub: sub[key] || 'a rival', dur: 1.8, style: 'defeat', pos: 'low' }] });
     });
     shots.push({ dur: 2.4, blend: 0.4, ease: 'sine', timeScale: 0.7, cam: { from: { at: 'hero', orbit: [Math.PI * 0.85, 6, 2.2], look: { at: 'hero', off: [0, 1, 0] }, fov: 48 }, to: { at: 'hero', orbit: [Math.PI, 5, 1.8], look: { at: 'hero', off: [0, 1, 0] }, fov: 46 } },
@@ -119,10 +122,16 @@ export class LateEarth {
     const st = this.st, g = this.g; if (st.done || g.ended) return;
     for (const gl of st.ch.goals) if (gl.fn && !this.toasted[gl.id] && gl.fn(st).ok) { this.toasted[gl.id] = true; if (gl.id !== 'leave') st.toast(gl); }
     if (this.pods) this.pods.tick(dt);
+    this.pace();
     if (g.tier !== this.tier) { this.tier = g.tier; this.since = 0; if (this.id === 'isles') this.follow(); } this.since += dt;
     if (this.id === 'world' && !this.left && g.tier >= 4 && this.since > 0.8) this.left = true;
     if (this.id === 'world' && g.tier === 3 && !this.lifted && g.player && g.player.R >= 22 && heroKills(g) >= 1) { this.lifted = true; this.follow(0.7, 'to the edge of the world'); }   /* the last rival comes along to the hand-off (else the re-base leaves it behind) */   /* the hand-off happened: the outro is the step-off scene */
     if (this.id === 'world' && g.tier === 3 && g.player && g.player.R >= 30 && !killGoal.fn(st).ok) { this.holdT = (this.holdT || 0) - dt; if (this.holdT <= 0 && g.hud && g.hud.toast) { this.holdT = 12; g.hud.toast('THE EARTH HOLDS YOU', 'Kill a rival before you can leave', 'tier'); if (st.vo) st.vo.event('held'); /* STORY:voice */ } }
+  }
+  /** the rivals follow the hero up, they do not leave it behind: past `cap` x its size they hardly gain (js/story_diff.js) */
+  pace() {
+    const P = this.g.player, cap = SDIFF[diffOf(this.g.cfg.sdiff)].cap; if (!P || !P.alive) return;
+    for (const m of rivals(this.g)) { if (!m.alive) continue; if (m._g0 === undefined) m._g0 = m.growth; const over = m.R > cap * P.R; m.growth = m._g0 * (over ? 0.05 : 1); if (over && m.massTarget > m.mass * 1.02) m.massTarget = m.mass * 1.02; }
   }
   /** the chapter's closing scene (Story.outro asks here first); null = the default "chapter complete" scene */
   outro(kind) {
@@ -133,10 +142,10 @@ export class LateEarth {
   /** chapters 9 and 10: the camera climbs away from the hero until the world it outgrew is a toy */
   pullBack() {
     const g = this.g, ch = this.st.ch, T = TIERS[g.tier] || TIERS[0];
-    const vo = this.st.vo, caps = vo && vo.closeCaps(), C = caps ? vo.seq(Math.max(3, vo.busy() + 0.4), caps) : null;   /* STORY:voice the recorded closing lines are the captions */
-    const shots = [{ dur: C ? Math.max(5.2, C.end + 0.2) : 5.2, blend: 0.6, ease: 'sine', timeScale: 0.4, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 6, 2], look: { at: 'hero', off: [0, 0.8, 0] }, fov: 46 }, to: { at: 'hero', orbit: [1.3, 26, 14], look: { at: 'hero', off: [0, 0, 0] }, fov: 52 } },
-      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.4, do: 'card', title: 'CHAPTER COMPLETE', sub: `${ch.title} · ${T.name} SCALE`, dur: 2.4, style: 'victory' }, ...(C ? C.on : [{ t: 3, do: 'caption', text: ch.done || '', dur: 2 }])] }];
-    return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
+    const vo = this.st.vo, caps = vo && vo.closeCaps(), end = { at: 'hero', orbit: [1.3, 26, 14], look: { at: 'hero', off: [0, 0, 0] }, fov: 52 }, N = this.st.paperShot(end, caps);   /* the front page closes these two as well (js/story_paper.js) */
+    const shots = [{ dur: 5.4, ease: 'sine', timeScale: 0.4, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 6.4, 1.8], look: { at: 'hero', off: [0, 1.2, 0] }, fov: 45 }, to: end },
+      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.4, do: 'card', title: 'CHAPTER COMPLETE', sub: `${ch.title} · ${T.name} SCALE`, dur: 2.4, style: 'victory', pos: 'low' }, { t: 2.6, do: 'fn', fn: () => shoot(g) }] }, N.shot];
+    return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots, onEnd: N.off }, { actors: { hero: g.player } });
   }
   /** chapter 11: the hero and the last rival stand on the globe the map curled into and walk off it, toward the Sun */
   stepOff() {
@@ -156,7 +165,7 @@ export class LateEarth {
     const S1 = L ? vo.seq(Math.max(0.3, vo.busy() + 0.3), [L[0], L[1]]) : null, S2 = L ? vo.seq(0.5, [L[2]]) : null, S3 = L ? vo.seq(1, [L[3], L[4], done, L[5]]) : null, D3 = S3 ? Math.max(6.5, S3.end + 0.2) : 6.5, pace = 6.5 / D3;
     const shots = [
       { dur: S1 ? Math.max(4, S1.end) : 4, ease: 'sine', timeScale: 0.6, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.5, 9, 1.2], look: { at: 'mid', off: [0, 0.6, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.62, 7.5, 2.6], look: { at: 'mid', off: [0, 0.6, 0] }, fov: 46 } },
-        on: [{ t: 0, do: 'fn', fn: () => { place(P, 1); if (rv) place(rv, -1); freeze(); } }, ...(S1 ? S1.on : [{ t: 0.3, do: 'caption', text: 'The Earth is a ball under your feet.', dur: 2.6 }])] },
+        on: [{ t: 0, do: 'fn', fn: () => { place(P, 1); if (rv) place(rv, -1); freeze(); } }, { t: 2.4, do: 'fn', fn: () => shoot(g) }, ...(S1 ? S1.on : [{ t: 0.3, do: 'caption', text: 'The Earth is a ball under your feet.', dur: 2.6 }])] },
       { dur: S2 ? Math.max(3.2, S2.end) : 3.2, ease: 'inOut', timeScale: 0.6, occlude: false, cam: { from: { at: 'mid', orbit: [Math.PI, 4.2, 1.2], look: { at: 'mid', off: [0, 1, 3] }, fov: 48 }, to: { at: 'mid', orbit: [Math.PI * 0.92, 3.6, 1.4], look: { at: 'mid', off: [0, 1, 3] }, fov: 46 } },
         on: [{ t: 0.2, do: 'roar', who: 'hero' }, { t: 0.9, do: 'roar', who: rv ? 'rival' : 'hero' }, ...(S2 ? S2.on : [{ t: 0.5, do: 'caption', text: rv ? `Only you and ${rv.name} are left to leave it.` : 'There is nobody left to leave it with.', dur: 2.4 }])] },
       { dur: D3, ease: 'sine', timeScale: 0.8, occlude: false, cam: { from: { at: 'globe', orbit: [Math.PI * 0.8, 7, 2.6], look: { at: 'mid', off: [0, 0.5, 0] }, fov: 50 }, to: { at: 'globe', orbit: [Math.PI * 0.68, 15, 5], look: { at: 'mid', off: [0, 0, 0] }, fov: 54 } },

@@ -90,9 +90,9 @@ const VOICE_TAG = { dispatch: 'DISPATCH', officer_a: 'UNIT 12', officer_b: 'UNIT
 const STOP = new Set(['the', 'and', 'eat', 'eaten', 'grow', 'out', 'now', 'you', 'for', 'are', 'not', 'big', 'enough', 'from', 'below', 'bonus', 'all', 'its']);
 const norm = (t) => String(t || '').toLowerCase().replace(/^[a-z0-9 .'-]{2,24}:\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-let LINES = null;                        // promise of lines.json (shared by every chapter)
+let LINES = null, LV = null;             // promise of lines.json (shared by every chapter)
 const BUFS = {};                         // file key -> promise of an AudioBuffer (or null)
-function lines() { return LINES || (LINES = fetch(new URL('../snd/vo/lines.json', import.meta.url)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))); }
+function lines() { return LINES || (LINES = fetch(new URL('../snd/vo/lines.json', import.meta.url)).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((L) => (LV = L))); }
 function buffer(ctx, key) {
   if (!ctx || typeof fetch !== 'function') return Promise.resolve(null);
   return BUFS[key] || (BUFS[key] = fetch(new URL('../snd/vo/' + key + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? ctx.decodeAudioData(b) : null)).catch(() => null));
@@ -100,7 +100,7 @@ function buffer(ctx, key) {
 /** fetch and decode a chapter's voice files ahead of time (Game.resetSession: the world takes seconds to build, the newsreel then starts in step with its lines) */
 export function preload(ctx, key) { const keys = [key, ...(WITH[key] || [])]; return lines().then((L) => { const has = new Set(); for (const v of Object.keys(L)) for (const r of L[v]) if (r.f) has.add(r.f); return Promise.all(keys.filter((k) => has.has(k)).map((k) => buffer(ctx, k))); }).catch(() => null); }
 /* the same subtitle look as the cut-scene captions (cine.js): one size that scales with the screen, a soft dark box, the speaker in amber small caps; in a cut-scene it takes the subtitle slot above the lower bar (cine.js sets --cine-b / --cine-cap) */
-const CSS = `#vo-sub{position:fixed;left:50%;bottom:23%;transform:translate(-50%,4px);z-index:41;width:max-content;max-width:min(32em,90vw);padding:.18em .6em .22em;border-radius:.3em;background:rgba(5,7,11,.66);color:#fff;font:600 clamp(14px,min(calc(7px + 1vw),4.2vh),23px)/1.38 var(--ui,system-ui,sans-serif);text-align:center;letter-spacing:.005em;text-shadow:0 1px 2px rgba(0,0,0,.9);text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s}
+const CSS = `#vo-sub{position:fixed;left:50%;bottom:23%;transform:translate(-50%,4px);z-index:41;width:max-content;max-width:min(32em,90vw);padding:.18em .6em .22em;border-radius:.3em;background:rgba(5,7,11,.66);color:#fff;font:600 calc(clamp(14px,min(calc(7px + 1vw),4.2vh),23px)*var(--subk,1)*var(--uz,1))/1.38 var(--ui,system-ui,sans-serif);text-align:center;letter-spacing:.005em;text-shadow:0 1px 2px rgba(0,0,0,.9);text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s}
 #vo-sub.on{opacity:1;transform:translate(-50%,0)}#vo-sub b{display:inline-block;margin-right:.5em;color:#ffd36b;font-weight:800;font-size:.72em;letter-spacing:.14em;vertical-align:.1em}
 @media (max-width:760px),(max-height:500px){#vo-sub{bottom:20%}}`;
 
@@ -114,7 +114,8 @@ export class Vo {
     }
     const keys = [key, ...(WITH[key] || [])];
     /* loaded: resolves once the lines are sorted and the chapter's files are decoded (the prologue waits for it, briefly) */
-    this.loaded = lines().then((L) => { if (this.dead) return null; this.index(L, keys); this.ready = true; const ctx = g.audio && g.audio.ctx, ps = []; for (const k of keys) if (this.rows.some((r) => r.f === k)) ps.push(buffer(ctx, k));   /* a chapter with no recorded lines has no file */
+    if (LV) { this.index(LV, keys); this.ready = true; }   /* loaded while the world was built: the chapter's first scene can be cut to its lines */
+    this.loaded = lines().then((L) => { if (this.dead) return null; if (!this.ready) this.index(L, keys); this.ready = true; const ctx = g.audio && g.audio.ctx, ps = []; for (const k of keys) if (this.rows.some((r) => r.f === k)) ps.push(buffer(ctx, k));   /* a chapter with no recorded lines has no file */
       const now = Date.now(); for (const w of this.wait) if (now - w.t < 1500) { if (w.cue) this.cue(w.text); else this.match(w.text); } this.wait.length = 0; if (this.sceneId) { const id = this.sceneId; this.sceneId = null; this.onScene(id); } return Promise.all(ps); }).catch(() => null);
   }
   /** sorts the chapter's recorded lines into what triggers them */
@@ -205,7 +206,7 @@ export class Vo {
   /** the lines one voice has in a cut-scene, said now with their subtitles in place of whatever was being said (FERROX's last words, as its core goes) */
   sayCut(k, voice) { const l = this.ready && !this.dead && this.cut[k]; if (!l) return 0; const rows = l.filter((r) => r.voice === voice && !this.said.has(r.id)); if (!rows.length) return 0; this.q.length = 0; this.stop(0.08); this.say(rows); return rows.reduce((a, r) => a + r.dur + 0.3, 0); }
   /** the effect chain of a kind of voice, built once */
-  chain(kind) { const A = this.g.audio, ctx = A.ctx, out = A.voxBus || A.master; /* MIX BUS: voice lines go under the master limiter */ if (!kind) return out; return this.fx[kind] || (this.fx[kind] = voiceFx(ctx, kind, out, A.verb || null)); }
+  chain(kind) { const A = this.g.audio, ctx = A.ctx, out = A.voBus || A.voxBus || A.master; /* MIX BUS: voice lines go under the master limiter */ if (!kind) return out; return this.fx[kind] || (this.fx[kind] = voiceFx(ctx, kind, out, A.verb || null)); }
   pump() {
     if (this.cur || this.dead || !this.q.length || (this.hold && !this.q[0].cue)) return; const it = this.q.shift(), r = it.r, g = this.g, A = g.audio, ctx = A && A.ctx; this.cur = it;
     const done = () => { if (this.cur !== it) return; clearTimeout(this.timer); this.node = null; this.cur = null; if (this.el) this.el.classList.remove('on'); this.duck(false); this.timer = setTimeout(() => this.pump(), 260); };

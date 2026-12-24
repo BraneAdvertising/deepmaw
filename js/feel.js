@@ -173,7 +173,7 @@ class Feel {
   constructor() {
     this.logOn = false; this.log = []; this.dom = false;
     this.g = null; this.P = null; this.t = 0; this.slow = 0; this.layoutT = 0;
-    this.reduced = false; try { const mq = window.matchMedia('(prefers-reduced-motion: reduce)'); this.reduced = mq.matches; (mq.addEventListener ? mq.addEventListener('change', (e) => { this.reduced = e.matches; this.shakeMul = e.matches ? 0.35 : 1; }) : 0); } catch (e) {}
+    this.sysCalm = false; this.wantCalm = false; this.shakeSet = 1; try { const mq = window.matchMedia('(prefers-reduced-motion: reduce)'); this.sysCalm = mq.matches; (mq.addEventListener ? mq.addEventListener('change', (e) => { this.sysCalm = e.matches; this.setMotion(this.wantCalm, this.shakeSet); }) : 0); } catch (e) {} this.reduced = this.sysCalm;
     this.kx = 0; this.kv = 0; this.kickMul = 1; this.shakeMul = this.reduced ? 0.35 : 1;
     this.win = new Float64Array(24); this.winI = 0;
     this.pend = new Map(); this.abilQ = []; this.live = []; this.pop = 0;
@@ -224,8 +224,10 @@ class Feel {
     let b = 0; for (const id of ['h-top', 'h-versus']) { const el = $(id); if (!el) continue; const r = el.getBoundingClientRect(); if (r.height > 0 && r.bottom > b) b = r.bottom; }
     if (innerWidth < 700) for (const id of ['h-size', 'h-map']) { const el = $(id); if (!el) continue; const r = el.getBoundingClientRect(); if (r.height > 0) b = Math.max(b, r.bottom + (id === 'h-size' && FLAGS.digest ? 34 : 0)); } // narrow screens: no room beside the panels, park below them (+ room for the digest meter)
     for (const id of ['tut-skip', 'chip-land', 'chip-snd']) { const el = $(id); if (!el) continue; const r = el.getBoundingClientRect(); if (r.height > 0) b = Math.max(b, r.bottom); } // touch overlays (first-run Skip button, landscape hint, tap-for-sound chip) sit over the band's spot: park below them while shown
-    this.band.style.top = Math.round((b || 110) + 8) + 'px';
+    this.band.style.top = Math.round((b ? b / (window.__dmUz || 1) : 110) + 8) + 'px';   /* measured on the screen, set inside the scaled layer */
   }
+  /** the settings Motion and Camera shake (js/prefs.js); the system's own wish for less motion counts as Less */
+  setMotion(calm, shake) { this.wantCalm = !!calm; this.shakeSet = shake; this.reduced = this.sysCalm || this.wantCalm; this.shakeMul = (this.reduced ? 0.35 : 1) * shake; }
   rec(T, kind, title) { this.win[this.winI] = T; this.winI = (this.winI + 1) % this.win.length; if (this.logOn) this.log.push({ t: +T.toFixed(2), kind, title }); }
   winCount(T) { let n = 0; for (let i = 0; i < this.win.length; i++) if (T - this.win[i] < 60) n++; return n; }
 
@@ -453,7 +455,7 @@ class Feel {
     const sv = g.cfg && g.cfg.mode === 'survival';   /* SURVIVAL: the truce ends for the monsters, and for you */
     if (st > 0 && rem > 0) txt = (sv ? 'MONSTERS HUNT IN ' : 'SHOWDOWN IN ') + fmtTime(rem);
     else if (st > 0 && !this.sdOpened) { this.sdOpened = true; if (rem > -3) { this.showBanner(sv ? 'THE HUNT IS ON' : 'SHOWDOWN', sv ? 'stay out of their sight' : 'monsters can fight now', 'show', 3.4); this.snd('showdown'); this.kick(TUNE.kickShow); this.haptic(40); } }
-    if (txt !== this.sdChip) { this.sdChip = txt; this.chip.textContent = txt; this.chip.classList.toggle('on', !!txt); }
+    if (!txt && g.events) txt = g.events.line;   /* what is going on (js/events.js) */ if (txt !== this.sdChip) { this.sdChip = txt; this.chip.textContent = txt; this.chip.classList.toggle('on', !!txt); }
   }
 
   // ---------------------------------------------------------------- end screen summary

@@ -7,6 +7,7 @@
      same sky and skyline, and the street lamps at night (nightlight.js light map looked up where the mirrored ray passes lamp height).
    All patterns hang on the geometry's own coordinates (city metres), so they stay put when the island shrinks into the next, bigger world and on a falling piece of facade.
    No textures of its own, no lights, no extra draw calls. Phones and the low tier: untouched materials. */
+import { NL_U } from './nightlight.js';   /* CITY LIFE: the lamps the wet street mirrors */
 import * as THREE from 'three';
 import { LO, DETAIL, WIND } from './model_fx.js';
 import { TILE } from './textures.js';
@@ -221,11 +222,11 @@ export function facadeFx(mat) {
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
     ssrUniforms(sh); sh.uniforms.uDmGlass = SURF.glass; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmLN, vDmUp;').replace('#include <project_vertex>', '#include <project_vertex>\n vDmLP = position; vDmLN = normal; vDmUp = ( modelViewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmLN, vDmUp; uniform vec4 uDmWnd;').replace('#include <project_vertex>', '\n#ifdef USE_MAP\nif ( uv.x > 0.875 && uv.y < 0.125 ) { float w = 1.0 - uv.y * 8.0, p = position.x * 1.3 + position.z * 1.7, t = uDmWnd.x; transformed.xz += vec2( cos( p * 0.7 ), sin( p * 0.7 ) ) * ( 0.6 * sin( t * 1.9 + p ) + 0.4 * sin( t * 3.3 + p * 1.7 ) ) * 0.24 * w * w; }   /* TILE.CLOTH: torn curtains and cables swing */\n#endif\n#include <project_vertex>\n vDmLP = position; vDmLN = normal; vDmUp = ( modelViewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF + FAC_DAY).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.85 * dmGl;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-8';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-9';
   mat.needsUpdate = true; return mat;
 }
 
@@ -244,6 +245,16 @@ uniform vec4 uDmWx; uniform vec4 uDmWnd;
 uniform vec4 uDmNLr;
 #endif
 ` + LIB + SSR_GLSL + `
+#ifdef DM_NL
+uniform vec4 uDmLp[ 14 ];
+/* lamps mirrored in the street. P: the point on the ground, r: the mirrored ray (x, up, z), film: 1 rough wet stone (a long broken streak toward the viewer) .. 0 a puddle (the lamp itself, trembling) */
+vec3 dmLamps( vec3 P, vec3 r, float film, float fw ) { float rh = max( length( r.xz ), 1e-4 ), s = r.y / rh; vec2 u = r.xz / rh; vec3 o = vec3( 0.0 );
+  float br = mix( 0.6, 0.12 + 1.15 * smoothstep( 0.34, 0.7, 0.62 * dmSN( P.xz * 2.3 ) + 0.38 * dmSN( P.xz * 7.0 + 13.0 ) ), 1.0 - smoothstep( 0.08, 0.5, fw ) );
+  for ( int i = 0; i < 14; i ++ ) { vec4 L = uDmLp[ i ]; if ( L.w < 0.5 ) continue; vec2 d = L.xz - P.xz; float a = dot( d, u ); if ( a < 0.4 ) continue; float w = mix( 0.14 + 0.006 * a, 0.2 + 0.024 * a, film ), c = ( d.x * u.y - d.y * u.x ) / w; if ( abs( c ) > 2.6 ) continue;
+    float v = log2( max( a * s, 0.01 ) / max( L.y - P.y, 0.5 ) ) / mix( 0.2, 1.15, film ), k = floor( L.w ); vec3 col = k < 1.5 ? vec3( 1.0, 0.74, 0.42 ) : k < 2.5 ? vec3( 1.0, 0.07, 0.03 ) : k < 3.5 ? vec3( 1.0, 0.5, 0.05 ) : vec3( 0.06, 0.95, 0.5 );
+    o += col * ( exp( - c * c - v * v ) * fract( L.w ) * ( k < 1.5 ? 1.0 : 0.8 ) ); }
+  return min( o * mix( 3.2, 3.4 * br, film ), vec3( 4.0 ) ); }
+#endif
 #ifdef DM_WX
 /* rings of raindrops on standing water: slope of the surface at p (metres); three sizes of cell, each drop at its own place and moment */
 vec2 dmDrops( vec2 p, float t, float n ) { vec2 s = vec2( 0.0 ); for ( int j = 0; j < 3; j ++ ) { float cs = 0.34 + 0.13 * float( j ); vec2 g = p / cs + float( j ) * 17.3, c = floor( g ); float r0 = dmR1( c + 3.0 ), tt = t * ( 1.5 + 0.7 * r0 ) + r0 * 9.0, k = fract( tt ), e = floor( tt ); vec3 h = dmR3( vec3( c, mod( e, 613.0 ) ) ); if ( h.z > n ) continue;
@@ -290,17 +301,24 @@ if ( dmCls > 0 ) {
 #ifdef DM_WX
     dmDamp = max( dmDamp, uDmWx.y * ( 0.86 + 0.14 * n2 ) );
 #endif
-    diffuseColor.rgb *= mix( 1.0, 0.5, dmDamp ) * mix( 1.0, 0.72, dmPud ); }
+    diffuseColor.rgb *= mix( 1.0, dmCls == 2 ? 0.8 : 0.5, dmDamp ) * mix( 1.0, 0.72, dmPud ); }
 }
 `;
 const STR_DAY = `
+#ifdef DM_NL
+#define DM_DAYK 0.16   /* under street lamps there is no sun on the stones: without this the road was four times as bright as its colour, and sandy */
+#define DM_DAYT vec3( 0.93, 1.0, 1.1 )
+#else
+#define DM_DAYK 1.0
+#define DM_DAYT vec3( 1.0 )
+#endif
 #ifdef SHADOWMAP_TYPE_PCF
 /* ULTRA, DAYLIGHT: a dry road is mid grey and warm; near by it is made of stones in tar */
 if ( dmCls > 0 && uUlD.y > 0.0 ) { float dry = 1.0 - max( 0.8 * dmDamp, dmPud ), w = 1.0 - smoothstep( 0.006, 0.03, dmFwp ), w2 = 1.0 - smoothstep( 0.04, 0.16, dmFwp ); vec2 p = vDmLP.xz; float s1 = mix( 0.5, dmSN( p * 62.0 ), w ), s2 = mix( 0.5, dmSN( p * 17.0 + 5.0 ), w2 ), big = dmSN( p * 0.045 + 21.0 );
-  if ( dmCls != 3 ) { float paint = dmCls == 2 ? 0.0 : 1.0; vec3 c = diffuseColor.rgb * mix( 1.15, 2.15, paint ) * vec3( 1.05, 1.0, 0.93 ) + 0.012 * paint; c *= 0.86 + 0.3 * big; c *= 1.0 + paint * ( 0.95 * ( s1 - 0.5 ) + 0.4 * ( s2 - 0.5 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, c, uUlD.y * ( 0.45 + 0.55 * dry ) ); }
+  if ( dmCls != 3 ) { float paint = dmCls == 2 ? 0.0 : 1.0; vec3 c = diffuseColor.rgb * mix( 1.15, 2.15, paint ) * vec3( 1.05, 1.0, 0.93 ) + 0.012 * paint; c *= 0.86 + 0.3 * big; c *= 1.0 + paint * ( 0.95 * ( s1 - 0.5 ) + 0.4 * ( s2 - 0.5 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, c * DM_DAYT, mix( DM_DAYK, 1.0, 0.35 ) * uUlD.y * ( 0.45 + 0.55 * dry ) ); }
   else diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.27, 1.21, 1.11 ) * ( 0.88 + 0.26 * big ) * ( 1.0 + 0.35 * ( s1 - 0.5 ) + 0.3 * ( s2 - 0.5 ) ), uUlD.y * ( 0.45 + 0.55 * dry ) ); }
 #else
-if ( dmCls > 0 && uUlD.y > 0.0 ) diffuseColor.rgb *= mix( vec3( 1.0 ), dmCls == 3 ? vec3( 1.2, 1.15, 1.06 ) : dmCls == 2 ? vec3( 1.15 ) : vec3( 1.95, 1.86, 1.73 ), uUlD.y * ( 1.0 - 0.55 * max( 0.8 * dmDamp, dmPud ) ) );
+if ( dmCls > 0 && uUlD.y > 0.0 ) diffuseColor.rgb *= mix( vec3( 1.0 ), dmCls == 3 ? vec3( 1.2, 1.15, 1.06 ) : dmCls == 2 ? vec3( 1.15 ) : vec3( 1.95, 1.86, 1.73 ), DM_DAYK * uUlD.y * ( 1.0 - 0.55 * max( 0.8 * dmDamp, dmPud ) ) );
 #endif
 `;
 const STR_ROUGH = `#include <roughnessmap_fragment>
@@ -338,7 +356,7 @@ if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
 #ifdef DM_WX
   fk = uDmWx.y * dmDamp;
   /* a film of water has a skin of its own, smooth and slightly wavy. The grain of the road under it must not bend the mirrored ray pixel by pixel (at a flat angle that cut every reflection into blocks); what the grain does is blur, along the line of sight most of all: the streaks below */
-  vec2 fe = ( vec2( dmSN( vDmLP.xz * 0.8 + 3.0 ), dmSN( vDmLP.xz * 0.8 + 61.0 ) ) - 0.5 ) * 0.03; { float k = 1.0 - smoothstep( 0.04, 0.2, dmFwp ); if ( k > 0.0 ) fe += ( vec2( dmSN( vDmLP.xz * 3.7 ), dmSN( vDmLP.xz * 3.7 + 27.0 ) ) - 0.5 ) * 0.022 * k; } fe *= clamp( 3.0 * cv, 0.08, 1.0 );
+  vec2 fe = ( vec2( dmSN( vDmLP.xz * 0.8 + 3.0 ), dmSN( vDmLP.xz * 0.8 + 61.0 ) ) - 0.5 ) * 0.014; { float k = 1.0 - smoothstep( 0.04, 0.2, dmFwp ); if ( k > 0.0 ) fe += ( vec2( dmSN( vDmLP.xz * 3.7 ), dmSN( vDmLP.xz * 3.7 + 27.0 ) ) - 0.5 ) * 0.022 * k; } fe *= clamp( 3.0 * cv, 0.08, 1.0 );
   vec3 nn = normalize( mix( gU, normal, nk ) ); nn = normalize( mix( nn, normalize( gU + gX * fe.x + gZ * fe.y ), fk * ( 1.0 - dmPud ) ) );
 #else
   vec3 nn = normalize( mix( gU, normal, nk ) );
@@ -355,7 +373,7 @@ if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
   vec3 glow = vec3( 0.0 );
   #endif
   { /* the houses along this street: walls 13 m from its middle, gaps at the side streets */
-    vec2 r = rl.xz, sg = sign( r + 1e-5 ), q = dmQ, ar = max( abs( r ), vec2( 1e-3 ) ), tt = ( 13.0 - q * sg ) / ar; float dist = length( vViewPosition ) / mpu, px = length( fwidth( vViewPosition ) ) / length( vViewPosition ) * 0.7;
+    vec2 r = rl.xz, sg = sign( r + 1e-5 ), q = dmQ, ar = max( abs( r ), vec2( 1e-3 ) ), tt = ( 13.0 - q * sg ) / ar; float dist = length( vViewPosition ) / mpu, px = length( fwidth( vViewPosition ) ) / length( vViewPosition ) * 0.7; glow *= 1.0 - 0.6 * smoothstep( 16.0, 60.0, dist ) * ( 1.0 - dmPud );   /* far off the lit windows run together: a dark sheen, not a pale fog over the road */
     vec2 cr = abs( mod( vDmLP.zx + r.yx * tt + 40.0, 80.0 ) - 40.0 ); bool ox = abs( q.x ) < 13.0 && cr.x < 27.5, oz = abs( q.y ) < 13.0 && cr.y < 27.5; if ( ox && oz ) { ox = tt.x < tt.y; oz = ! ox; }
     if ( ox || oz ) { float t = ox ? tt.x : tt.y, s = ox ? vDmLP.z + r.y * t : vDmLP.x + r.x * t, y = rl.y * t, face = max( ox ? - sg.x * sl.x : - sg.y * sl.z, 0.0 ); float bl = fk * ( 1.0 - 0.8 * dmPud ), so = ( 0.35 + 0.035 * t ) * bl; vec4 h = dmRow( s - so, y, px * ( dist + t ) + ( 0.25 + 0.045 * t ) * bl, floor( ( ox ? vDmLP.x : vDmLP.z ) / 80.0 ) * 2.0 + ( ox ? sg.x * 0.5 : sg.y * 0.5 + 40.0 ), 62.0, amb * 1.3, sun * face, glow );
 #ifdef DM_WX
@@ -365,13 +383,10 @@ if ( uDmDet > 0.0 && ( dmPud > 0.0 || dmDamp > 0.01 ) ) {
   float F = 0.05 + 0.95 * pow( 1.0 - cv, 3.6 );
   vec3 lampR = vec3( 0.0 );
   #ifdef DM_NL
-  { vec2 lp = ( vDmLP.xz + rl.xz * ( 6.6 / rl.y ) - uDmNLr.xy ) * uDmNLr.zw; vec3 L = texture2D( uDmNLm, lp ).rgb; L *= L; L *= L; lampR = min( L * L * 9.0, vec3( 3.0 ) ) * vec3( 1.0, 0.84, 0.6 ); }   /* the head of a street lamp stands where its pool is brightest: look the light map up where the mirrored ray passes that height */
+  { vec3 lv = reflect( - gV, normalize( mix( gU, nn, 0.4 ) ) ); lampR = dmLamps( vDmLP, vec3( dot( lv, gX ), max( dot( lv, gU ), 0.004 ), dot( lv, gZ ) ), 1.0 - dmPud, dmFwp ); }   /* the heads of the lamps and the lit signals themselves (js/nightlight.js), each its own streak */
   #endif
 #ifdef DM_WX
   F += 0.07 * fk; outgoingLight -= totalEmissiveRadiance * 0.74 * fk;   /* wet asphalt gives a lamp's light back as a mirror, not as a grey glow: long broken streaks toward the viewer */
-  #ifdef DM_NL
-  if ( fk > 0.0 ) { vec3 sL = vec3( 0.0 ); float hk = 2.7; for ( int j = 0; j < 7; j ++ ) { vec3 L = texture2D( uDmNLm, ( vDmLP.xz + rl.xz * ( hk / rl.y ) - uDmNLr.xy ) * uDmNLr.zw ).rgb; L *= L; L *= L; float d = float( j ) - 3.0; sL += L * L * exp( - 0.16 * d * d ); hk *= 1.34; } lampR = mix( lampR, min( sL * 2.7, vec3( 3.0 ) ) * vec3( 1.0, 0.82, 0.55 ), fk * ( 1.0 - 0.7 * dmPud ) ); }   /* a lamp mirrored in rough wet stone: smeared over a range of heights = one long soft streak toward the viewer */
-  #endif
   #endif
 #ifdef SHADOWMAP_TYPE_PCF
   /* ULTRA: what really stands there. Wet stone without a puddle smears it along the line of sight: each pixel looks through its own tilt of the film, and the temporal filter makes a streak of them */
@@ -390,12 +405,12 @@ export function streetFx(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
-    ssrUniforms(sh); sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmRn = SURF.rain; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
+    ssrUniforms(sh); sh.uniforms.uDmLp = NL_U.uDmLp; sh.uniforms.uDmWet = SURF.wet; sh.uniforms.uDmRn = SURF.rain; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmUp, vDmEx; varying float vDmSf;').replace('#include <project_vertex>', '#include <project_vertex>' + STR_VERT);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + STR_HEAD).replace('#include <color_fragment>', STR_COL + STR_DAY).replace('#include <roughnessmap_fragment>', STR_ROUGH).replace('#include <clearcoat_normal_fragment_begin>', STR_NRM).replace('#include <opaque_fragment>', STR_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.6 * dmPud;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-4';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-street-7';
   mat.needsUpdate = true; return mat;
 }
 
@@ -407,7 +422,7 @@ export function paintFx(mat) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDmPx;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nvDmPx = ( modelMatrix * q ).xz; }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDmPx; uniform float uDmWet, uDmRn;' + LIB).replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 p = vDmPx; float fw = length( fwidth( p ) ), n1 = dmSN( p * 0.11 + 3.1 ), n2 = mix( 0.5, dmSN( p * 0.55 + 7.7 ), 1.0 - smoothstep( 0.4, 1.4, fw ) ), n3 = mix( 0.5, dmSN( p * 2.6 ), 1.0 - smoothstep( 0.1, 0.35, fw ) ), v = dmWater( p, n3, dmLow( abs( mod( p, 80.0 ) - 40.0 ) ), 0.74 ) - ( 1.0 - uDmWet ) - dmDry( uDmRn ) + 0.075 * uDmRn;
-  diffuseColor.rgb *= ( 0.62 + 0.2 * n2 ) * mix( 1.0, 0.5, max( smoothstep( -0.085, 0.004, v ), 0.9 * uDmRn ) ); diffuseColor.a = ( 0.22 + 0.7 * dmPaintLeft( p, n1, n3, fw ) ) * ( 1.0 - 0.7 * smoothstep( 0.0, max( 0.012, fw * 0.02 ), v ) ); }`);
+  diffuseColor.rgb *= ( 0.62 + 0.2 * n2 ) * mix( 1.0, 0.8, max( smoothstep( -0.085, 0.004, v ), 0.9 * uDmRn ) ); diffuseColor.a = ( 0.22 + 0.7 * dmPaintLeft( p, n1, n3, fw ) ) * ( 1.0 - 0.7 * smoothstep( 0.0, max( 0.012, fw * 0.02 ), v ) ); }`);
   };
-  mat.customProgramCacheKey = () => 'dm-paint-2'; mat.needsUpdate = true; return mat;
+  mat.customProgramCacheKey = () => 'dm-paint-3'; mat.needsUpdate = true; return mat;
 }

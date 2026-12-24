@@ -100,9 +100,11 @@ def shrink(d, stem, R, q, qn):
 def main(d, i, kd):
     M = pickle.load(open(f'{d}/m{i}.pkl', 'rb')); stem = 'gormaul_f%d' % i; L = join(lods(M)); vs = np.concatenate([p['v'] for p in M['parts'] if p['mat'] == 'skin']); K = 2.3 / vs[:, 1].max(); low = vs[:, 1].min() * K; game, man = (json.load(open(f'{kd}/{f}')) for f in ('game.json', 'manifest.json')); G, F = game['characters']['gormaul']['forms'][i], man['characters']['gormaul']['forms'][i]; P, Q = M['bones']
     clip = dict(F['rom_test']); R = 1024 if i < 2 else 2048; mp = shrink(d, stem, R, 74, 78); tri, T = write(M, L, mp, f'{kd}/gormaul/{stem}.glb', K, clip); size = {stem + '.glb': os.path.getsize(f'{kd}/gormaul/{stem}.glb')}
-    for k in NAMES: open(f'{kd}/gormaul/{stem}_{k}.webp', 'wb').write(mp[k]); size[f'{stem}_{k}.webp'] = len(mp[k])
+    row = lambda m: b''.join(m[k] for k in NAMES)      # one file per form, js/kaijuAssets.js cuts it
+    for k in NAMES: assert len(mp[k]) % 2 == 0 and 8 + struct.unpack('<I', mp[k][4:8])[0] == len(mp[k]); size[f'{stem}_{k}.webp'] = len(mp[k])
+    open(f'{kd}/gormaul/{stem}_maps.webp', 'wb').write(row(mp))
     r2 = R // 2; ml = shrink(d, stem, r2, 72, 76); write(M, L, ml, f'{kd}/gormaul/{stem}_lo.glb', K, clip, 1); lo = os.path.getsize(f'{kd}/gormaul/{stem}_lo.glb')
-    for k in NAMES: open(f'{kd}/gormaul/{stem}_lo_{k}.webp', 'wb').write(ml[k]); lo += len(ml[k])
+    open(f'{kd}/gormaul/{stem}_lo_maps.webp', 'wb').write(row(ml)); lo += sum(len(ml[k]) for k in NAMES)
     rd = lambda p: [round(float(x), 7) for x in p]; B = {b: dict(parent=P[b], translation=rd((Q[b] - (Q[P[b]] if P[b] else 0)) * K), rotation=[0, 0, 0, 1], position=rd(Q[b] * K)) for b in P}; A = {n: dict(parent=b, position=rd(p * K), translation=rd((p - Q[b]) * K)) for n, (b, p) in anchors(M['J'], M['a'], K).items()}; mo = sorted({k for v in T.values() for k in v})
     allv = np.concatenate([r['v'] for n, l, m, r in L if l == 0]) * K; me = dict(lowest=round(float(low), 7), height=2.3, bodyLength=round(float((vs[:, 2].max() - vs[:, 2].min()) * K), 7)); have = {n + '_LOD%d' % l for n, l, *_ in L}
     for f in (G, F):
@@ -110,7 +112,7 @@ def main(d, i, kd):
         for n, b in f['breakables'].items(): b['nodes'] = [x for x in (n + '_LOD0', n + '_LOD1') if x in have]; b['brokenNodes'] = [x for x in (n + '_broken_LOD0', n + '_broken_LOD1') if x in have]; assert b['nodes'] and b['brokenNodes'], n
     for f in (G, F):      # the crust opens along the new surfaces
         for st, (part, ax, d) in zip((0, 1, 2, 4), (('fist', 'tz', .026), ('ulna', 'tx', .050), ('cap', 'ty', .070), ('vent', 'ty', .090))): f['charge'][st]['bones'] = {'x_chg_%s_%s' % (part, s): [ax, d * (.55 + .45 * M['a']) * (m if ax == 'tx' else 1)] for s, m in (('L', 1), ('R', -1))}
-    G['lo'].update(atlasResolution=r2, totalBytes=lo); F['targetsByMesh'] = T; F['bytes'] = size; F['sha256'] = {n: hashlib.sha256(open(f'{kd}/gormaul/{n}', 'rb').read()).hexdigest() for n in size}; F['bake'] = dict(source='Sculpted in code (tools/ape), maps computed per texel from the volume'); F['extraBones'].update({b: 'Tail of the young forms' for b in P if 'tail' in b}); F['omittedMorphs'] = ['chg_2', 'chg_5', 'wound_open']
+    G['lo'].update(atlasResolution=r2, totalBytes=lo); F['targetsByMesh'] = T; F['bytes'] = size; F['sha256'] = {n: hashlib.sha256(mp[n[len(stem) + 1:-5]] if n.endswith('.webp') else open(f'{kd}/gormaul/{n}', 'rb').read()).hexdigest() for n in size}; F['bake'] = dict(source='Sculpted in code (tools/ape), maps computed per texel from the volume'); F['extraBones'].update({b: 'Tail of the young forms' for b in P if 'tail' in b}); F['omittedMorphs'] = ['chg_2', 'chg_5', 'wound_open']
     for k in ('browserPreview', 'checks', 'validation'): F.pop(k, None)
     F['limitations'] = ['Surface clearance of the new model has not been swept; the figures of the old model do not apply.', 'Overlapping sections at attachment sites. Bind tangents retained on morphs.', 'Shared UV layout across LODs.']; F['rom_test'].pop('sampledClearance', None)
     for f, x in (('game.json', game), ('manifest.json', man)): json.dump(x, open(f'{kd}/{f}', 'w'), separators=(',', ':') if f == 'game.json' else None, indent=None if f == 'game.json' else 1)

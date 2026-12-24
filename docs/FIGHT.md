@@ -35,3 +35,33 @@ Looked at on 263d1e3 with `tools/dev/fight.js` (staged moments through the playe
 | js/duel.js, js/ai.js | Closer rings, shorter rests, the ray on a clock (it opens a fight or breaks it up), longer rounds when only two are left, rivals find each other under water, a roar after a limb. |
 
 Pictures from the player's camera: `node tools/dev/fight.js '[{"a":"deepmaw","b":"gormaul","R":8,"act":"bot","at":"street"}]'`. Automatic duels with numbers: `node tools/dev/duels.js '{"n":8,"R":6}'`.
+
+## Numbers (automatic duels, R 6, tools/dev/duels.js; the bot plays the player's side and never walks off to heal)
+| Rival | Duels | Median | Quartiles | Bot won / lost / 180 s over | Time within reach |
+| --- | --- | --- | --- | --- | --- |
+| Normal | 26 | 57 s | 42, 86 | 4 / 19 / 3 | 62 % |
+| Normal, health scale 0.65 instead of 0.6 | 26 | 64 s | 39, 107 | 6 / 18 / 2 | 61 % |
+| Normal, both sides may walk off | 23 | over 180 s | 134, - | 6 / 3 / 14 | 46 % |
+| Hard, bot with perfect reflexes | 12 | 83 s | 66, - | 3 / 5 / 4 | 45 % |
+| Brutal, bot with perfect reflexes | 12 | 48 s | 39, 134 | 6 / 5 / 1 | 48 % |
+| Hard, old build 263d1e3 | 8 | over 180 s | - | 2 / 0 / 6 | 1 % |
+| Brutal, old build | 8 | over 180 s | - | 0 / 0 / 8 | 0 % |
+
+The spread from run to run is large: two runs of the same setting differed by 10 to 60 s in the median. On the old build the two stood apart and burned each other.
+
+FISSION, Normal, the clumsy pilot of h33/play, on a trial merge of both branches: before 0 of 4 won (after 65 to 166 s; 85 to 100 % of the damage was the heat ray). Ray with a pause (2.4 s on, 5 s of steam): 0 of 4, 128 to 386 s. Also 0.7 of its damage (not kept): 3 of 4 won after 173 to 219 s, the fourth ran out of time at 420 s with the boss at 2 %.
+
+FISSION after h33/play retuned it (5d9ff34), trial merge with 0978453, which keeps the constants that tuning was made on (rayBoss 0.6, bossHp 0.72) and the pause of the ray: 2 of 4 won (195 and 310 s), 1 lost (124 s), 1 out of time at 420 s with the boss at 69 %. The same without the pause: 0 of 3 won (lost after 67 and 218 s, one out of time with the boss at 3 %); a fourth run gave no result. Small samples.
+
+## Win rates by species (both sides the same brain and level, both may walk off; 24 duels a level, 240 s at most; won-lost-undecided)
+| Level | DEEPMAW | GORMAUL | SKRITCH | FERROX | Median length |
+| --- | --- | --- | --- | --- | --- |
+| Easy | 5-3-4 | 1-5-6 | 5-1-6 | 2-4-6 | 212 s |
+| Normal | 5-5-2 | 3-6-3 | 4-4-4 | 5-2-5 | 179 s |
+| Hard | 6-6-0 | 6-5-1 | 7-4-1 | 4-8-0 | 131 s |
+| Brutal | 3-5-4 | 5-5-2 | 3-5-4 | 7-3-2 | 129 s |
+| all, of the decided ones | 50 % | 42 % | 58 % | 51 % | |
+
+One level alone has 6 to 12 decided duels per species: too few to call any of them unbalanced. Nothing was tuned on it. For a verdict per level about a hundred are needed.
+
+FISSION on Normal with tools/dev/bouts.js on the code of 099d323: 4 of 6 won (157 to 247 s), 2 lost (119 and 143 s).

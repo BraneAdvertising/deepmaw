@@ -14,13 +14,15 @@ import { KINDS } from './kinds.js';
 import { PITCH } from './city.js';
 import { GRID, siegeMode, powerSetup, powerTick, powerOff, powerDead } from './power.js';   /* POWER: blocks whose light has failed */
 
-const POOL_R = 17;      /* m: where a lamp's pool has faded to nothing */
-const POOL_H = 5.2;     /* m: the falloff height of a pool (smaller = tighter pool; a little under the real 6.8 m, so the far side of a street stays darker than the lamp side) */
+const POOL_R = 14.5;      /* m: where a lamp's pool has faded to nothing */
+const POOL_H = 3.9;     /* m: the falloff height of a pool (smaller = tighter pool; a little under the real 6.8 m, so the far side of a street stays darker than the lamp side) */
 const HEAD_Z = 1.2;     /* m: the lamp head hangs this far in front of its pole (kinds.js / model_props.js lamp) */
-const GAIN = 1.9;       /* pool brightness (times the surface colour) */
+const GAIN = 2.5;       /* pool brightness (times the surface colour) */
 const MARGIN = 24;      /* m of black around the city (clamped lookups outside the map read black) */
 
 const U = { uDmNLm: { value: null }, uDmNLr: { value: new THREE.Vector4(0, 0, 1, 1) } /* x0, z0, 1 / width, 1 / depth */, uDmNLk: { value: new THREE.Vector3(0, 0, 1.6) } /* gain, ground y, wall step (m) */, uDmPw: { value: null }, uDmNLs: { value: new THREE.Vector2(1, 1) } /* 1 / width, 1 / depth again, for the fragment stage */ };
+/* the heads of the street lamps and the lit signals nearest to where the camera looks: the wet street mirrors them (js/surfaces.js). x, y, z, kind + strength: 1 lamp, 2 red, 3 amber, 4 green; 0 nothing */
+export const LAMPS = 10, SIGS = 4; U.uDmLp = { value: Array.from({ length: LAMPS + SIGS }, () => new THREE.Vector4()) };
 const PN = 96, PW = { d: new Uint8Array(PN * PN), idx: null, tex: null, ver: -1 }; PW.d.fill(255);
 export { U as NL_U };   /* WEATHER: rain and splashes under a street lamp catch its light (js/weather.js reads the same map) */
 const S = { cv: null, ctx: null, tex: null, spr: null, city: null, ents: null, world: null, lamps: [], seen: null, bst: null, x0: 0, z0: 0, k: 1, W: 0, H: 0, t: 0, up: false };
@@ -68,7 +70,7 @@ function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.h
 /* one lamp's pool, seen from above: the light on the ground under a lamp POOL_H up, faded out at POOL_R. Stored as its square root (the shaders square it): smoother dark end in 8 bits */
 function sprite() {
   const n = 64, c = mk(n, n), g = c.getContext('2d'), gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-  for (let i = 0; i <= 20; i++) { const u = i / 20, r = u * POOL_R, e = Math.min(1, Math.max(0, (u - 0.5) / 0.5)), I = Math.pow(1 / (1 + (r / POOL_H) * (r / POOL_H)), 1.5) * (1 - e * e * (3 - 2 * e)), v = Math.sqrt(I) * 0.9; gr.addColorStop(u, `rgb(${Math.round(255 * v)},${Math.round(222 * v)},${Math.round(172 * v)})`); }
+  for (let i = 0; i <= 20; i++) { const u = i / 20, r = u * POOL_R, e = Math.min(1, Math.max(0, (u - 0.5) / 0.5)), I = Math.pow(1 / (1 + (r / POOL_H) * (r / POOL_H)), 1.5) * (1 - e * e * (3 - 2 * e)), v = Math.sqrt(I) * 0.9; gr.addColorStop(u, `rgb(${Math.round(255 * v)},${Math.round(214 * v)},${Math.round(156 * v)})`); }
   g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.fillStyle = gr; g.fillRect(0, 0, n, n); return c;
 }
 const lampOk = (e) => !!e.alive && !e.phys && !e.abs && !(e.top && e.top.s > 0) && !powerDead(e.x, e.z);
@@ -85,7 +87,7 @@ function paint(x0, z0, x1, z1) {
   /* window light on the pavement and up the wall: three stacked bands along the footprint, strongest at the wall */
   for (const b of B) {
     if (b.x1 + 6 < x0 || b.x0 - 6 > x1 || b.z1 + 6 < z0 || b.z0 - 6 > z1 || bldState(b) < 2) continue;
-    const f = Math.min(1.15, Math.max(0, (b.litChance ?? 0.5) * (b.litMul ?? 1) / 0.55)); if (f < 0.08) continue; const v = 0.17 * Math.sqrt(f);
+    const f = Math.min(1.15, Math.max(0, (b.litChance ?? 0.5) * (b.litMul ?? 1) / 0.55)); if (f < 0.08) continue; const v = 0.2 * Math.sqrt(f);
     c.strokeStyle = `rgb(${Math.round(255 * v)},${Math.round(206 * v)},${Math.round(150 * v)})`;
     for (const w of [2.4, 5.5, 10]) { c.lineWidth = w * k; c.strokeRect(X(b.x0), Z(b.z0), (b.x1 - b.x0) * k, (b.z1 - b.z0) * k); }
   }
@@ -127,16 +129,29 @@ export function nightSetup(G) {
   nightFx(C.groundMat, 'ground'); nightFx(W.terrainMat, 'ground'); nightFx(C.mat, 'wall', !LO); nightFx(E.propMat, 'prop', !LO);
   S.t = 0.5; return true;
 }
+const ND = new Float64Array(LAMPS + 1), NI = new Int32Array(LAMPS + 1);
+/* the n nearest of m things: d2(i) their squared distance (below 0: not there). Fills NI / ND, returns how many. The last of them fades out, so none ever pops */
+function nearest(m, n, d2) { let c = 0; for (let i = 0; i < m; i++) { const d = d2(i); if (d < 0 || (c === n + 1 && d >= ND[c - 1])) continue; let j = c < n + 1 ? c++ : c - 1; while (j > 0 && ND[j - 1] > d) { ND[j] = ND[j - 1]; NI[j] = NI[j - 1]; j--; } ND[j] = d; NI[j] = i; } return c; }
+let _px = 0, _pz = 0; const lampD = (i) => { const L = S.lamps[i]; return L.ok ? (L.x - _px) * (L.x - _px) + (L.z - _pz) * (L.z - _pz) : -1; };
+let _V = null; const sigD = (i) => { const h = _V.heads[i], o = i * 48 + 12, a = _V.lensM; return h.vis && h.st >= 0 && h.st < 3 ? (a[o] - _px) * (a[o] - _px) + (a[o + 2] - _pz) * (a[o + 2] - _pz) : -1; };
+function lampsNear(G) {
+  const c = G.camera, e = c.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, A = U.uDmLp.value; _px = e[12] - e[8] / l * 20; _pz = e[14] - e[10] / l * 20;
+  const far = (n, k) => { const q = k > n ? Math.sqrt(ND[n]) : 1e9; return (i) => Math.min(1, Math.max(0, (1 - Math.sqrt(ND[i]) / q) * 5)) * 0.98 + 0.01; };
+  let k = nearest(S.lamps.length, LAMPS, lampD), f = far(LAMPS, k); for (let i = 0; i < LAMPS; i++) { if (i >= k) { A[i].w = 0; continue; } const L = S.lamps[NI[i]]; A[i].set(L.x, L.e.y + 6.84 * (L.e.s || 1), L.z, 1 + f(i)); }
+  _V = G.ents.traffic && G.ents.traffic.viz; if (!_V || !_V.lensM || !_V.heads) k = 0; else k = nearest(_V.heads.length, SIGS, sigD); f = far(SIGS, k);
+  for (let i = 0; i < SIGS; i++) { const a = A[LAMPS + i]; if (i >= k) { a.w = 0; continue; } const h = _V.heads[NI[i]], o = (NI[i] * 3 + h.st) * 16 + 12; a.set(_V.lensM[o], _V.lensM[o + 1], _V.lensM[o + 2], 2 + h.st + f(i)); }
+}
 /** per frame (Game.step): keeps the map in step with what was knocked down */
 export function nightTick(G, dt) {
   if (!GRID.on && GRID.tried !== G.city && siegeMode(G)) { powerSetup(G); GRID.tried = G.city; if (PW.tex) powerMap(); }   /* a world built for another kind of match */
   if (powerTick(G, dt) || PW.ver !== GRID.ver) powerPaint(false);
   if (!S.tex) return; if (G.city !== S.city || G.ents !== S.ents) { U.uDmNLk.value.x = Math.max(0, U.uDmNLk.value.x - dt * 2); return; }   /* the hero outgrew the island (scale.js swap): its kept meshes fade back to plain moonlight */
+  if (!LO) lampsNear(G);
   S.t -= dt; if (S.t > 0) return; S.t = 0.5;
   scan(true); if (S.up) { S.up = false; S.tex.needsUpdate = true; }
 }
 /** the world is torn down (Game.teardown) or rebuilt */
 export function nightOff() {
   powerOff(); if (PW.tex) { PW.tex.dispose(); PW.tex = null; } PW.idx = null; PW.ver = -1; PW.d.fill(255);   /* the uniform keeps the (empty) texture: a material of the old world never samples nothing */
-  if (S.tex) S.tex.dispose(); S.tex = null; S.cv = null; S.ctx = null; S.city = null; S.ents = null; S.world = null; S.lamps = []; S.seen = null; S.bst = null; U.uDmNLm.value = null;
+  if (S.tex) S.tex.dispose(); S.tex = null; S.cv = null; S.ctx = null; S.city = null; S.ents = null; S.world = null; S.lamps = []; S.seen = null; S.bst = null; U.uDmNLm.value = null; for (const a of U.uDmLp.value) a.w = 0;
 }

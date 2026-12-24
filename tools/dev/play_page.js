@@ -25,6 +25,7 @@
     wrap(g.hud, 'toast', (a) => say('toast', a[0] + ' / ' + (a[1] || ''))); wrap(g.hud, 'feed', (a) => { if (!/^\+/.test(a[0])) say('feed', a[0]); });
     wrap(g, 'end', (a) => say('END', a.join(' / '))); wrap(g, 'setPaused', (a) => say('pause', a[0] + ' ' + (new Error().stack.split('\n')[3] || '').trim().slice(0, 100)));
     window.__snd = {}; wrap(g.audio, 'play', (a) => { __snd[a[0]] = (__snd[a[0]] || 0) + 1; });
+    for (const n of ['drawMap', 'tickPortraits']) { const f0 = g.hud[n]; if (f0) g.hud[n] = function (...a) { if (window.__draw === false) return; return f0.apply(this, a); }; }   /* a 2D canvas that no frame shows only piles up its drawing orders: twenty seconds of minimap took the browser down at the next picture */
     const r0 = g.render; g.render = function (dt) { if (window.__draw === false) { this.fade += (this.fadeTarget - this.fade) * (1 - Math.exp(-2.2 * dt)); return; } return r0.call(this, dt); };
   };
   window.__hitch = [];

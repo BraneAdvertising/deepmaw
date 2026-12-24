@@ -34,13 +34,13 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 24 | blocker | At sea, any mode | The whole game step threw an error in every frame while a sea predator had lost its prey (`js/leviathan.js` mayAttack): the world freezes in part | swim near a circling predator while its prey dies | Fixed. Seen once, in FISSION at 80 s; not provoked again |
 | 25 | serious | Ch. 4 | The hero is 7 to 9 m tall and is stopped like by steel by hospital walls that reach to its chest; the last nurse sits behind one | arrive from the "outgrow them" way out of chapter 3 | Fixed: from 6 m the walls of the wing give way after a push, from 7.7 m at once; dust and rubble |
 | 26 | serious | Ch. 4 | A player who took the big way out of chapter 3 empties the hospital in 27 s (a small one needs over 100 s) | as above | Fixed by the carry lane (merged): more people for a bigger hero. Not replayed here |
-| 27 | serious | Ch. 8 | The pilot has not beaten FERROX in five tries (up to 240 s). About 70 % of the damage it takes is the Heat Ray from far away, and it is knocked down every 7 to 10 s, also while it swims away at 350 m | chapter 8 | Left: the ray and the brawl are being rebuilt (moves, body). Please play this chapter by hand after the merge |
+| 27 | serious | Ch. 8 | The pilot has not beaten FERROX in five tries (up to 240 s). About 70 % of the damage it takes is the Heat Ray from far away, and it is knocked down every 7 to 10 s, also while it swims away at 350 m | chapter 8 | Fixed: difficulty for the story (js/story_diff.js), FERROX tuned to it, a limit on falls instead of a fight without an end. Pilot: see "Difficulty" below |
 | 28 | serious | Hunt, Duel | This is dull. Duel starts at 23 cm on a 60:00 clock, with a truce of five minutes and the rival 1.6 km away ([two minutes in](art/r33/play/duel_two_minutes_in.jpg)). Someone who picks DUEL wants to fight | Hunt, Duel, Start | Fixed as decided: 5 m, 300 m apart, fighting after 30 s, 8 minutes, one island; all of it can be chosen. The rival eats near by, comes looking for you, and a fall is no longer the end unless one is 1.3 x the other. Bot against bot: first fall after 67 to 102 s, matches of 80 to 155 s; a Normal bot won 4 of 4 on Easy and 2 of 3 on Normal, an Easy bot 2 of 3 on Easy; no rival got the Atomic Breath |
 | 29 | serious | Settings | No mouse sensitivity, no inverted look, no fullscreen on a PC, and a graphics level called "Mobile" | Settings | Fixed, in the menu and the pause menu. Still missing for a shop release: key rebinding, separate music / effects / voice volume, subtitle size, camera shake off |
 | 30 | polish | Pause menu as a hatchling | Grey letters on black buttons | pause in chapter 1 | Fixed |
 | 31 | polish | Wet streets, ch. 3 and 4 | Wide purple and green bands lie on the road edge and stop dead at the kerb ([picture](art/r33/play/hospital_wall_and_neon.jpg)); no neon sign is near | chapter 4, any street | Left: js/surfaces.js (lead) |
 | 32 | polish | Ch. 9 | The first frame after the loading screen compiles 10 programs when the chapter is started from the menu (0 when it is built directly in a test) | start chapter 9 from the menu | Left: the warm-up, ultra lane |
-| 33 | polish | Ch. 9 intro | GORMAUL's head is cut off by the top bar in its own introduction | start chapter 9 | Changed: the camera stands further back and looks higher. Not looked at again |
+| 33 | polish | Ch. 9 intro | GORMAUL's head is cut off by the top bar in its own introduction | start chapter 9 | Fixed: camera further back and higher for GORMAUL, nearer for SKRITCH, which vanished behind its own dust. Seen in pictures |
 | 34 | serious | Ch. 10, 11 | A dead stretch: a minute of open sea with "Grow to 5.91 km" and nothing that points at food | chapter 10, swim off | Fixed: pins on the nearest three islands (or ships, towns) that fit its mouth |
 | 35 | serious | Ch. 13 | "Devour 80% of the universe: 0%" for the first four minutes, however much you eat. It looks broken | chapter 13 | Fixed: 0.00012%, 0.035%, 2.3% ... The size of the steps was checked on numbers, not seen in play |
 | 36 | serious | Ch. 12 | The Sun has the only bright pin while it cannot be eaten for five minutes; following it leads nowhere | chapter 12, follow the pin | Fixed: pale until it is food |
@@ -56,8 +56,36 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 46 | polish | Ch. 5 | A player who stays at sea meets every goal in about two minutes and then hangs at 95 to 100 % of the size goal for three more: shells take off what the fish put on | chapter 5, eat only at sea after the breakout | Fixed: a size goal that was reached once stays reached |
 | 47 | serious | Small and middle sizes, inside a building | The camera ends up in the hero's own back: a screen of fur ([picture](art/r33/play/camera_in_own_back.jpg)). The arm has no free length there and the cut does not help | Free Play as GORMAUL, 7 m, walk into a big building | Changed: the hero lets the scene through when the lens is nearer than about 2.9 R (js/camarm.js ownBack). See the log for what was checked |
 | 48 | polish | Ch. 4, closing shot | CHAPTER COMPLETE over a white hospital wall, the hero is not in the picture ([picture](art/r33/play/mercy_outro_wall.jpg)) | finish chapter 4 next to the wing | Changed: in chapter 4 the closing shot now avoids walls. Not looked at again |
-| 49 | serious | Hunt, Feast | The same slow start as the old Duel: 90:00 on the clock, 23 cm, and 28 cm after two minutes, bitten by crabs and fish | Hunt, Feast, Start | Changed: Feast begins at 2.5 m; 23 cm, 5 m and 11 m can be chosen. Time limit and world scale are as before |
-| 50 | polish | Hunt, Survival | The monsters hunt from 0:40 on but are still 700 m away after a minute; the first minute is walking. The mood is good | Survival, defaults | Left. The pilot does not know how to hide, so the mode was seen for a minute only |
+| 49 | serious | Hunt, Feast | The same slow start as the old Duel: 90:00 on the clock, 23 cm, and 28 cm after two minutes, bitten by crabs and fish | Hunt, Feast, Start | Fixed as decided: Feast begins at 2.5 m, 27 minutes, one island; 23 cm, 5 m, 11 m, the other clocks and the long ladder can be chosen. 2.5 m to 17 m in three minutes |
+| 50 | polish | Hunt, Survival | The monsters hunt from 0:40 on but are still 700 m away after a minute; the first minute is walking. The mood is good | Survival, defaults | Played to the end by the pilot, which walks about and does not hide: it outlasted the five minutes and missed the helicopter by not going there. The first minute is still walking |
+| 51 | serious | Hunt, Free Play | The same slow start again: from 23 cm the pilot was 41 cm after five minutes, its rivals about 1.5 m | Free Play with the defaults of before | Fixed: begins at 2.5 m; Mite and Hatchling can be chosen |
+| 52 | serious | Hunt, Duel | On the merged fighting code four of four duels were undecided after five minutes: the pilot grazed far out at sea, and the rival swam after it for three minutes without eating or growing | Duel, stay at sea | Changed: after 30 s of coming no nearer the rival eats for half a minute (js/ai.js) |
+| 53 | polish | Hunt, Duel | A rival three times smaller than you runs until the clock is out | Duel on Easy, outgrow the rival, chase it | Changed: after 20 s of flight it is out of breath for 10 s. Not measured |
+| 54 | serious | Hunt, Survival | The rescue helicopter compiles 6 shaders in the frame the clock runs out | Survival, play to the end | Fixed: made with the world (155 programs before and after) |
+| 55 | polish | HUD | Without a checklist the DIGESTING bar lay over the frenzy panel | Free Play, eat fast | Fixed: the frenzy hangs below it. Not looked at again |
+| 56 | serious | Ch. 11 | Lost three times out of three on Normal and Hard: swallowed after 31 s by rivals 1.4 times its size, or starved at 2.0 for five minutes while the brightest pin led it to a rival it could not beat | chapter 11, two runs on Normal, one on Hard, before 91f8b5a | Fixed: a minute of peace, rivals hardly grow past 1.22 x the hero (Easy 1.05, Hard 1.7), a pale pin on one that is still too strong. Won 4 of 4 on Normal, in 5:07 to 9:16 |
+| 57 | serious | Ch. 1, prologue | "It was small. It was hungry.": the first look at the hero, and its head is above the picture's edge | new story, do not skip | Fixed, seen in a picture |
+| 58 | polish | Ch. 1 | The prologue runs for more than a minute before the first key does anything but skip; then the first minute of play brings 1 to 3 of 25 creatures. The pins and the key hints make it clear what to do | new story | Left: pace of chapter 1 (goal of 25 is spoken by the narrator) |
+| 59 | polish | Hunt, Feast | With the new defaults the pilot had eaten the whole island after 9:35: the clock of 27 minutes never matters | Feast, defaults | Left for the modes lane: 12 to 15 minutes, or a bigger island |
+
+## Difficulty: the pilot's results by chapter
+
+`node tools/dev/bouts.js <chapter> <easy|normal|hard> <runs>`. Won / runs, game time of the wins. Small samples; a bot is not a beginner. The base changed while this was measured (closer fighting came in): chapters 8 and 11 were measured again on the final values, the others are from h33/next plus this branch at 9e826b1, before the changes to chapters 7 and 11.
+
+| Ch. | Easy | Normal | Hard |
+|---|---|---|---|
+| 3 Most Wanted | 1/1, 2:16 | 1/2, 3:16; also 1/1, 3:12 when entered at 2.9 m | 1/1, 2:44 |
+| 5 Containment | 1/1, 1:58 | 2/2, 2:00 to 2:06 | 1/1, 1:56 |
+| 6 Fort Calder | 1/1, 3:56 | 2/2, 3:58 to 4:08 | 1/1, 3:51 |
+| 7 Into the Deep | 1/1, 5:34 | 2/2, 7:26 to 7:55 | 1/1, 3:41 |
+| 8 Fission | 2/3, the third not decided after 6:00 | 4/6, 1:52 to 3:47 | 1/5, 5:22 |
+| 9 Three Titans | 1/1, 3:03 | 2/2, 4:32 to 4:42 | 1/1, 3:07 |
+| 10 Isles and Seas | 1/1, 9:21 | 2/2, 8:17 to 11:12 | 1/1, 8:15 |
+| 11 Worldbreaker | 1/1, 8:06 | 4/4, 5:07 to 9:16 | 1/2, 4:20; the other not decided after 12:00 |
+| 12 Solar Feast | 1/1, 7:33 | 2/2, 7:09 to 9:30 | 1/1, 6:49 |
+| 13 Event Horizon | 1/1, 8:32 | 2/2, 7:44 to 8:36 | 1/1, 7:48 |
+
+Only chapters 8 and 11 tell the three levels apart. In the others Hard costs more health but no runs.
 
 ## How long each chapter took the pilot (game time, cut-scenes skipped)
 
@@ -70,10 +98,10 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 5 Containment | 1:56, 1:27 | all goals but the size are met after about a minute |
 | 6 Fort Calder | 4:11 | the best chapter: clear, varied, a real turn |
 | 7 Into the Deep | 3:31 | with the rule "one strike, one ambush"; 1:47 before it. One run |
-| 8 Fission | not won | longest try 4:02. To repeat: `BETA=1 NEW=1 TAG=x MAX=420 node tools/dev/play.js story fission fission` (story worlds always use seed 1954; the pilot is tools/dev/play_page.js; the fight itself is random) |
+| 8 Fission | 1:52 to 3:47 | not won in the first stage. To repeat: `BETA=1 NEW=1 TAG=x MAX=420 node tools/dev/play.js story fission fission` (story worlds always use seed 1954; the pilot is tools/dev/play_page.js; the fight itself is random) |
 | 9 Three Titans | 3:30; a second run looking for fights lost at 3:01 | |
-| 10 Isles and Seas | lost at 10:15 | first world 7 minutes |
-| 11 Worldbreaker | 9:46 | |
+| 10 Isles and Seas | 8:17, 11:12 | first world 5 to 7:30; lost at 10:15 in the first stage |
+| 11 Worldbreaker | 5:07 to 9:16 | |
 | 12 Solar Feast | 5:47 | |
 | 13 Event Horizon | 8:46 | the last three minutes are splendid; the first four are slow |
 

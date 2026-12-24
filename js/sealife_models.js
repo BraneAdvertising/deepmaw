@@ -43,20 +43,40 @@ export function appendXf(d, s, x, y, z, ry, k, rx = 0, tint = null) {
 }
 
 // ------------------------------------------------------------------------------------------------ fish
+let FEW = false;   /* building a whole school as one model: every fish of it with fewer faces */
+const _hx = new Map(), rgb = (h) => { let c = _hx.get(h); if (!c) { const k = new THREE.Color(h); if (_hx.size > 6000) _hx.clear(); _hx.set(h, (c = [k.r, k.g, k.b])); } return c; };
+/** a smooth surface P(u, v) -> [x, y, z], u and v 0..1 in nu x nv cells, smooth normals from its own slope; col(x, y, z, u, v) -> hex. o.flip: the other side is the outside; o.both: seen from both sides (fins); o.ring: u closes on itself */
+function surf(m, nu, nv, P, col, o = {}) {
+  const W = nu + 1, V = [], N = [], C = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = P(u, v); V.push(p); C.push(rgb(col(p[0], p[1], p[2], u, v))); const e = 0.004, a = P(o.ring ? (u + e) % 1 : Math.min(1, u + e), v), b = P(o.ring ? (u - e + 1) % 1 : Math.max(0, u - e), v), c = P(u, Math.min(1, v + e)), d = P(u, Math.max(0, v - e));
+    let ux = a[0] - b[0], uy = a[1] - b[1], uz = a[2] - b[2]; const vx = c[0] - d[0], vy = c[1] - d[1], vz = c[2] - d[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z); if (l < 1e-14) { x = 0; y = 0; z = o.pole ? (v < 0.5 ? 1 : -1) : 1; l = 1; } N.push([x / l, y / l, z / l]); }
+  const put = (k, s) => { const p = V[k], n = N[k], c = C[k], F = m.fx; m.p.push(p[0], p[1], p[2]); m.n.push(n[0] * s, n[1] * s, n[2] * s); m.c.push(c[0], c[1], c[2]); m.f.push(F[0], F[1], F[2], F[3]); }, face = (a, b, c, s) => { if (s > 0) { put(a, s); put(b, s); put(c, s); } else { put(a, s); put(c, s); put(b, s); } };
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; for (const s of o.both ? [1, -1] : [o.flip ? -1 : 1]) { face(a, b, c, s); face(b, d, c, s); } }
+}
+/** a streamlined body from z0 (nose) back to z1: R(t) -> [half width, half height up, half height down, height of the middle], t 0..1 */
+const body = (m, z0, z1, R, col, na, nz) => surf(m, na, nz, (u, v) => { const t = Math.min(1, v * v * (1.35 - 0.35 * v) * 0.45 + v * 0.55) /* closer together at the head */, r = R(t), a = 2 * PI * u, s = Math.sin(a), c = Math.cos(a); return [r[0] * s, r[3] + (c > 0 ? r[1] : r[2]) * c, z0 + (z1 - z0) * t]; }, col, { ring: true, pole: true, flip: true });
+/** a fin between a root line A(t) and a tip line B(t), with rays: darker and lighter by turns, paler to the edge */
+const finS = (m, n, A, B, col, o = {}) => { const base = new THREE.Color(col), e = o.edge !== undefined ? new THREE.Color(o.edge) : base.clone().lerp(new THREE.Color(0xffffff), 0.12), c = new THREE.Color(); surf(m, n, o.n2 || 1, (u, v) => { const a = A(u), b = B(u); return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v]; }, (x, y, z, u, v) => c.copy(base).lerp(e, v).multiplyScalar(Math.round(u * n) % 2 ? 0.78 : 1).getHex(), { both: true }); };
+/** the profile of a fish: 0 at the nose, 1 at the deepest place sm, pd at the root of the tail; k: how blunt the head is */
+const prof = (t, sm, pd, k) => (t < sm ? Math.pow(Math.sin((H * t) / sm), k) : pd + (1 - pd) * Math.pow(Math.max(0, Math.cos((H * (t - sm)) / (1 - sm))), 1.35));
 /** a fish of length L (forward +z): o = { h, w (height / width as fractions of L), back, belly, fin, pat(x, y, z, L, H) -> colour, tail 'fork'|'round'|'lyre'|'shark'|'none',
  *  dors (dorsal height, fraction of H), eye (size), beat (tail beats / s), flex, dots: [[x, y, z, r, colour, glow] in L units], extra(m, L, H, W) } */
 function fishM(m, L, o) {
-  const Hh = L * (o.h || 0.28), W = L * (o.w || 0.16), i0 = nv(m), back = o.back, belly = o.belly ?? 0xf2f6f8, fc = o.fin ?? back, seg = o.seg || SEG;
-  m.sph(0.5, 0, 0, 0.04 * L, back, { sx: W, sy: Hh, sz: L * 0.84 }, seg);
-  paint(m, i0, (x, y, z) => { const t = y / Hh + 0.5, base = mix(belly, back, sm(0.32, 0.68, t)); const p = o.pat ? o.pat(x, y, z, L, Hh) : null; return p ?? base; });
-  const tl = o.tail || 'fork', tz = -0.36 * L;
-  if (tl === 'fork' || tl === 'lyre') for (const s of [-1, 1]) fin(m, [0, 0, tz + 0.03 * L], [0, s * 0.62 * Hh * (tl === 'lyre' ? 1.3 : 1), tz - 0.2 * L * (tl === 'lyre' ? 1.3 : 1)], [0, s * 0.1 * Hh, tz - 0.1 * L], fc);
-  else if (tl === 'round') fin(m, [0, 0.3 * Hh, tz - 0.02 * L], [0, -0.3 * Hh, tz - 0.02 * L], [0, 0, tz - 0.2 * L], fc), fin(m, [0, 0.3 * Hh, tz - 0.02 * L], [0, 0, tz - 0.2 * L], [0, 0.34 * Hh, tz - 0.16 * L], fc), fin(m, [0, -0.3 * Hh, tz - 0.02 * L], [0, -0.34 * Hh, tz - 0.16 * L], [0, 0, tz - 0.2 * L], fc);
-  else if (tl === 'shark') { fin(m, [0, 0, tz + 0.04 * L], [0, 0.95 * Hh, tz - 0.22 * L], [0, 0.1 * Hh, tz - 0.12 * L], fc); fin(m, [0, 0, tz + 0.04 * L], [0, -0.45 * Hh, tz - 0.14 * L], [0, -0.05 * Hh, tz - 0.06 * L], fc); }
-  if (o.dors !== 0) { const dh = (o.dors ?? 0.45) * Hh; fin(m, [0, 0.42 * Hh, 0.14 * L], [0, 0.4 * Hh, -0.2 * L], [0, 0.42 * Hh + dh, -0.08 * L], fc); }
-  if (o.pect !== 0) for (const s of [-1, 1]) fin(m, [s * 0.4 * W, -0.15 * Hh, 0.2 * L], [s * 0.4 * W, -0.2 * Hh, 0.08 * L], [s * (0.4 * W + (o.pect ?? 0.12) * L), -0.42 * Hh, 0.04 * L], fc);
-  const er = (o.eye ?? 0.05) * L, ez = 0.33 * L, ey = 0.1 * Hh;
-  if (er > 0) for (const s of [-1, 1]) { m.sph(er, s * 0.36 * W, ey, ez, o.eyeC ?? 0xe8e4d4, {}, SEG2); m.sph(er * 0.62, s * (0.36 * W + er * 0.55), ey, ez + er * 0.15, o.pupil ?? 0x0c0c10, { fx: o.eyeGlow ? G(o.eyeGlow) : undefined }, SEG2); }
+  const Hh = L * (o.h || 0.28), W = L * (o.w || 0.16), i0 = nv(m), back = o.back, belly = o.belly ?? 0xf2f6f8, fc = o.fin ?? back, lo = LO || FEW, sml = L < 0.36, na = lo ? 6 : sml ? 8 : 12, nz = lo ? 6 : sml ? 8 : 13, tl = o.tail || 'fork', deep = (o.h || 0.28) > 0.42, sharky = tl === 'shark';
+  const sm0 = o.sm ?? (deep ? 0.42 : sharky ? 0.38 : 0.36), pd = Math.min(0.42, Math.max(0.1, 0.06 / (o.h || 0.28))), z0 = 0.46 * L, z1 = -0.385 * L, kk = o.blunt ?? (deep ? 0.9 : sharky ? 0.72 : 0.68), Pf = (t) => prof(Math.min(1, Math.max(0, t)), sm0, pd, kk), at = (z) => Pf((z0 - z) / (z0 - z1)), mid = (t) => (deep ? 0 : (sharky ? 0.05 : -0.03) * Hh * Math.sin(PI * t));
+  const skin = (x, y, z) => { const t = y / Hh + 0.5, p = o.pat ? o.pat(x, y, z, L, Hh) : null; let c = p ?? mix(belly, back, sm(sharky ? 0.4 : 0.3, sharky ? 0.52 : 0.72, t)); if (Math.abs(z - (0.215 + 0.045 * Math.cos((4 * y) / Hh)) * L) < 0.016 * L && Math.abs(y) < 0.3 * Hh) c = mix(c, 0x000000, 0.3); /* the gill cover */ return c; };
+  body(m, z0, z1, (t) => { const k = Pf(t); return [0.5 * W * Math.pow(k, 1.15) * (t > sm0 ? 1 - 0.55 * sm(sm0, 1, t) : 1), 0.5 * Hh * k, 0.5 * Hh * k, mid(t)]; }, skin, na, nz);
+  const tz = z1 + 0.012 * L, nf = lo ? 4 : sml ? 6 : 10;
+  if (tl !== 'none') { const F = { fork: [0.6, 0.6, 0.19, 0.075], lyre: [0.64, 0.64, 0.25, 0.09], round: [0.4, 0.4, 0.17, 0.17], shark: [1.0, 0.52, 0.24, 0.06] }[tl], pr = 0.42 * pd * Hh, up = F[0] * Hh, dn = F[1] * Hh, sw = F[2] * L, no = F[3] * L, round = tl === 'round';
+    const y = (q) => (q > 0 ? pr + (up - pr) * q : -pr + (dn - pr) * q), lz = (q) => (q > 0 || !sharky ? 1 : 0.62);
+    finS(m, nf, (u) => { const q = 2 * u - 1, a = Math.abs(q); return [0, q > 0 ? pr * Math.min(1, a * 3) + (y(q) - pr) * a : -pr * Math.min(1, a * 3) + (y(q) + pr) * a, tz - (round ? 0.45 : 0.93) * sw * Math.pow(a, sharky ? 1.25 : 1.55) * lz(q)]; }, (u) => { const q = 2 * u - 1, a = Math.abs(q); return [0, y(q), tz - (round ? sw * (1 - 0.22 * a * a) : no + (sw - no) * Math.pow(a, sharky ? 1.7 : 1.35) * lz(q))]; }, fc, { n2: lo ? 1 : 2, edge: o.tailC }); }
+  const top = (z) => { const t = (z0 - z) / (z0 - z1); return mid(t) + 0.47 * Hh * Pf(t); }, bot = (z) => { const t = (z0 - z) / (z0 - z1); return mid(t) - 0.47 * Hh * Pf(t); };
+  if (o.dors !== 0) { const one = sharky || o.fin1, dh = (o.dors ?? 0.45) * Hh * (sharky ? 0.85 : 0.72), a = one ? 0.12 : 0.17, b = one ? -0.03 : -0.27, sh = (t) => (one ? Math.pow(Math.sin(PI * Math.min(1, t * 0.5 + 0.02)), 1.1) * (t > 0.94 ? 0.72 : 1) : Math.pow(Math.sin(PI * Math.min(0.97, 0.1 + 0.88 * t)), 0.55) * (1 - 0.35 * t));
+    finS(m, lo ? 3 : sml ? 5 : 9, (t) => { const z = (a + (b - a) * t) * L; return [0, top(z) - 0.02 * Hh, z]; }, (t) => { const z = (a + (b - a) * t) * L, h = dh * sh(t); return [0, top(z) + h, z - (one ? 0.75 : 0.3) * h]; }, fc);
+    if ((!lo || sharky) && !o.fin1) for (const [f, a1, b1, k] of sharky ? [[top, -0.24, -0.29, 0.28], [bot, -0.22, -0.28, -0.26]] : [[bot, -0.1, -0.28, -0.62]]) finS(m, lo || sml ? 3 : 6, (t) => { const z = (a1 + (b1 - a1) * t) * L; return [0, f(z) * 0.97, z]; }, (t) => { const z = (a1 + (b1 - a1) * t) * L, h = dh * k * sh(t); return [0, f(z) + h, z - 0.45 * Math.abs(h)]; }, fc); }
+  if (o.pect !== 0) for (const s of [-1, 1]) { const pl = (o.pect ?? 0.12) * L, x = s * 0.44 * W * at(0.17 * L), y = -0.17 * Hh; finS(m, lo ? 2 : sml ? 3 : 5, (t) => [x * (1 - 0.06 * t), y - 0.03 * Hh * t, (0.18 - 0.07 * t) * L], (t) => { const q = Math.pow(Math.sin(PI * (0.5 - 0.42 * t)), sharky ? 1.6 : 0.8); return [x + s * pl * q * (sharky ? 1 : 0.55), y - (sharky ? 0.32 : 0.5) * pl * q, (0.12 - 0.05 * t) * L - pl * (sharky ? 0.62 : 0.9) * (1 - 0.35 * t) * q]; }, fc);
+    if (!lo && !sml && !o.fin1) finS(m, 3, (t) => [s * 0.12 * W, bot((0.06 - 0.05 * t) * L) * 0.95, (0.06 - 0.05 * t) * L], (t) => [s * 0.3 * W, bot(0.03 * L) - 0.5 * pl * (1 - 0.6 * t), (0.0 - 0.05 * t) * L - 0.3 * pl], fc); }
+  const er = (o.eye ?? 0.05) * L * (o.glow ? 1 : 0.6), es = lo || sml ? 5 : 8, ez = 0.33 * L, ey = 0.1 * Hh;
+  if (er > 0) for (const s of [-1, 1]) { const ex = s * (0.49 * W * Math.pow(at(ez), 1.15) * 0.93); m.sph(er, ex, ey, ez, o.eyeC ?? 0xc9bd8e, { sx: 0.42 }, es); m.sph(er * 0.68, ex + s * er * 0.2, ey, ez + er * 0.04, o.pupil ?? 0x060608, { sx: 0.42, fx: o.eyeGlow ? G(o.eyeGlow) : undefined }, es); }
   if (o.dots) for (const [x, y, z, r, c, g] of o.dots) m.sph(r * L, x * W, y * Hh, z * L, c, { fx: G(g ?? 2) }, 4);
   if (o.extra) o.extra(m, L, Hh, W);
   const fr = 2 * PI * (o.beat || 3), wv = (2 * PI * 0.8) / L, fl = (o.flex ?? 0.09) * L;
@@ -94,7 +114,7 @@ sp('chromis', 'Chromis', (m) => fishM(m, 0.08, { h: 0.38, w: 0.16, back: 0x4fd6c
 sp('anthias', 'Anthias', (m) => fishM(m, 0.1, { h: 0.34, w: 0.15, back: 0xff6a3c, belly: 0xffb0a0, fin: 0xff4fa0, pat: pat.anthias, tail: 'lyre', beat: 6, eye: 0.07 }), { L: 0.1, d: [3, 45], hab: 'reef', n: [12, 24], spd: 2.4, w: 4, ball: 'reefball' });
 sp('butterfly', 'Butterflyfish', (m) => fishM(m, 0.15, { h: 0.72, w: 0.12, back: 0xffe02a, belly: 0xfff4c0, fin: 0xffd010, pat: pat.butter, tail: 'round', dors: 0.25, beat: 4, eye: 0.06 }), { L: 0.15, d: [1, 25], hab: 'reef', n: [2, 4], spd: 1.6, w: 2 });
 sp('clown', 'Clownfish', (m) => fishM(m, 0.1, { h: 0.4, w: 0.18, back: 0xff7a10, belly: 0xffa040, fin: 0xff6a00, pat: pat.clown, tail: 'round', beat: 6, eye: 0.08 }), { L: 0.1, d: [1, 15], hab: 'reef', n: [2, 4], spd: 1.5, w: 2 });
-sp('tang', 'Blue tang', (m) => fishM(m, 0.25, { h: 0.62, w: 0.12, back: 0x2a5cff, belly: 0x5a8cff, fin: 0x1a3ad0, pat: pat.tang, tail: 'fork', dors: 0.18, beat: 3.5, eye: 0.06, extra: (mm, L, Hh) => fin(mm, [0, 0, -0.36 * L], [0, 0.32 * Hh, -0.52 * L], [0, -0.32 * Hh, -0.52 * L], 0xffd21a) }), { L: 0.25, d: [2, 35], hab: 'reef', n: [4, 9], spd: 1.8, w: 2.5 });
+sp('tang', 'Blue tang', (m) => fishM(m, 0.25, { h: 0.62, w: 0.12, back: 0x2a5cff, belly: 0x5a8cff, fin: 0x1a3ad0, pat: pat.tang, tail: 'fork', dors: 0.18, beat: 3.5, eye: 0.06, tailC: 0xf0c418 }), { L: 0.25, d: [2, 35], hab: 'reef', n: [4, 9], spd: 1.8, w: 2.5 });
 sp('parrot', 'Parrotfish', (m) => fishM(m, 0.5, { h: 0.34, w: 0.17, back: 0x22b89a, belly: 0x8ae8d0, fin: 0xff6aa8, pat: pat.parrot, tail: 'lyre', beat: 2.5, eye: 0.04 }), { L: 0.5, d: [2, 30], hab: 'reef', n: [1, 4], spd: 1.2, w: 1.4, mass: 0.4 });
 sp('grouper', 'Grouper', (m) => fishM(m, 1.1, { h: 0.3, w: 0.2, back: 0x7a5a38, belly: 0xc8a880, fin: 0x6a4a30, pat: pat.grouper, tail: 'round', beat: 1.5, eye: 0.035 }), { L: 1.1, d: [5, 80], hab: 'reef', n: [1, 1], spd: 0.6, w: 0.6, mass: 0.45 });
 sp('barracuda', 'Barracuda', (m) => fishM(m, 1.3, { h: 0.13, w: 0.1, back: 0x8a9aa8, belly: 0xeef2f4, fin: 0x5a6a78, pat: pat.barra, tail: 'fork', dors: 0.6, beat: 2.5, eye: 0.03 }), { L: 1.3, d: [2, 70], hab: 'open', n: [5, 12], spd: 1.1, w: 0.8, mass: 0.25 });
@@ -112,18 +132,23 @@ sp('tuna', 'Bluefin tuna', (m) => fishM(m, 2.2, { h: 0.27, w: 0.2, back: 0x1a2c5
     const i2 = nv(m); for (const s of [-1, 1]) m.sph(0.5, s * 0.3, -0.03, -0.48, 0x6a7a4a, { sx: 0.2, sy: 0.04, sz: 0.16 }, 5); anim(m, i2, (x) => [0.03, 2 * PI * 0.7, FLAP]);
   }, { L: 1.1, d: [1, 60], hab: 'any', n: [1, 2], spd: 0.5, w: 0.9, mass: 0.5 });
 }
-const ray = (span, back, belly, manta) => (m) => {
-  const Ln = span * 0.62, i0 = nv(m); m.sph(0.5, 0, 0, 0, back, { sx: span, sy: 0.07 * span, sz: Ln }, SEG); paint(m, i0, (x, y, z) => (y < 0 ? belly : manta ? (Math.abs(x) < 0.1 * span && z > 0.1 * Ln ? 0xe8e8e8 : null) : Math.sin(x * 30 / span) * Math.sin(z * 30 / span) > 0.6 ? 0xf2f2f2 : null));
-  anim(m, i0, (x) => [0.22 * span * Math.pow(Math.min(1, Math.abs(x) / (0.5 * span)), 1.6), 2 * PI * (manta ? 0.35 : 0.6), FLAP]);
-  const i1 = nv(m); m.cyl(0.006 * span, 0.002 * span, (manta ? 0.35 : 1.1) * span, 0, 0, -Ln * 0.5 - (manta ? 0.17 : 0.55) * span, back, 4, { rx: H }); anim(m, i1, (x, y, z) => [0.05 * span * sm(-0.4 * Ln, -1.2 * span, z), 2 * PI * 0.5, 2 / span]);
-  if (manta) for (const s of [-1, 1]) m.sph(0.5, s * 0.09 * span, 0, 0.5 * Ln, back, { sx: 0.03 * span, sy: 0.04 * span, sz: 0.14 * span }, 5);
-  for (const s of [-1, 1]) m.sph(0.012 * span, s * 0.07 * span, 0.03 * span, 0.4 * Ln, 0x101010, {}, 4);
+const ray = (span, back, belly, manta) => (m) => {   /* a wing with a body in it: thick in the middle, thin and swept to the tips, white below; spots, eyes, gills, horns, a whip of a tail */
+  const Ln = span * 0.62, i0 = nv(m), lo = LO || FEW, nu = lo ? 10 : 26, nw = lo ? 4 : 10, h2 = 0.5 * span, bot = span < 1.5, rng = (x, z) => { const q = Math.sin(Math.round(x * 13 / span) * 12.9898 + Math.round(z * 13 / span) * 78.233) * 43758.5; return q - Math.floor(q); };
+  const lead = (a) => (bot ? 0.46 * Ln * Math.pow(1 - Math.pow(a, 2.2), 0.55) - 0.02 * Ln : (0.40 - 0.10 * a - (manta ? 0.42 : 0.30) * Math.pow(a, 2.3)) * Ln), trail = (a) => (bot ? -0.46 * Ln * Math.pow(1 - Math.pow(a, 2.4), 0.6) - 0.02 * Ln : (-0.42 + 0.46 * Math.pow(a, 0.75) * (1 - 0.35 * a) - (manta ? 0.36 : 0.28) * Math.pow(a, 3)) * Ln);
+  const wing = (sd) => (u, v) => { const q = 2 * u - 1, a = Math.min(0.995, Math.abs(q)), zl = lead(a), zt = Math.min(trail(a), zl - 0.004 * span), z = zl + (zt - zl) * v, pr = Math.pow(4 * v * (1 - v), 0.55) * (1 - 0.35 * v), th = span * (0.022 * Math.pow(1 - a, 0.8) + 0.043 * Math.exp(-Math.pow(a / 0.17, 2))) * pr; return [q * h2, sd > 0 ? th * 1.15 : -0.6 * th, z]; };
+  const top = (x, y, z) => { const a = Math.abs(x) / h2; if (manta) { const sh = Math.abs(z - (0.25 - 0.5 * a) * Ln) < 0.055 * Ln && a > 0.12 && a < 0.62; return sh ? mix(back, 0xc8ccd0, 0.75) : mix(back, 0x000000, 0.25 * a); } const s = !bot && rng(x, z) > 0.74 && a < 0.92; return s ? mix(back, 0xf0f0ea, 0.42) : mix(back, bot && rng(x * 1.7, z) > 0.6 ? 0x5a4a30 : 0x000000, bot ? 0.3 : 0.2 * a); };
+  surf(m, nu, nw, wing(1), top); surf(m, nu, nw, wing(-1), (x, y, z) => { const a = Math.abs(x) / h2; return Math.abs(a - 0.13) < 0.05 && z > 0 && z < 0.24 * Ln ? mix(belly, 0x6a6a70, 0.5) : mix(belly, back, sm(0.6, 1, a) * 0.75); }, { flip: true });
+  if (!bot) for (const s of [-1, 1]) m.sph(0.045 * span, s * 0.055 * span, 0.022 * span, 0.38 * Ln, back, { sx: 0.8, sy: 0.7, sz: manta ? 0.9 : 1.9 }, SEG2);
+  anim(m, i0, (x) => [0.22 * span * Math.pow(Math.min(1, Math.abs(x) / h2), 1.6), 2 * PI * (manta ? 0.35 : 0.6), FLAP]);
+  const i1 = nv(m), t0 = -0.4 * Ln, tL = (manta ? 0.42 : 1.15) * span; body(m, t0, t0 - tL, (t) => { const r = span * (0.013 * (1 - t) + 0.0015); return [r, r, r, 0]; }, () => mix(back, 0x000000, 0.25), 5, lo ? 4 : 9); anim(m, i1, (x, y, z) => [0.05 * span * sm(t0, t0 - tL, z), 2 * PI * 0.5, 2 / span]);
+  if (manta) for (const s of [-1, 1]) finS(m, 4, (t) => [s * (0.075 + 0.02 * t) * span, 0.012 * span - 0.03 * span * t, 0.36 * Ln], (t) => [s * (0.06 + 0.03 * t) * span, 0.004 * span - 0.04 * span * t, 0.62 * Ln - 0.05 * Ln * t], back);
+  for (const s of [-1, 1]) m.sph(0.011 * span, s * (bot ? 0.07 : 0.088) * span, (bot ? 0.05 : 0.026) * span, (bot ? 0.26 : 0.4) * Ln, 0x08080a, {}, 5);
 };
 sp('eagleray', 'Eagle ray', ray(2, 0x2a2e38, 0xf4f4f4, false), { L: 2, d: [2, 60], hab: 'any', n: [1, 4], spd: 0.4, w: 0.8, mass: 0.12 });
 sp('manta', 'Manta ray', ray(5.5, 0x1c2028, 0xeef0f2, true), { L: 5.5, d: [3, 120], hab: 'open', floor: 15, n: [1, 2], spd: 0.25, w: 0.4, mass: 0.1 });
 sp('dolphin', 'Dolphin', (m) => {
-  fishM(m, 2.6, { h: 0.2, w: 0.2, back: 0x6a7a8c, belly: 0xe8ecf0, fin: 0x5a6a7c, tail: 'none', dors: 1.1, pect: 0.14, beat: 1.4, flex: 0.0, eye: 0.02, extra: (mm, L) => mm.cone(0.05 * L, 0.18 * L, 0, -0.03 * L, 0.5 * L, 0x6a7a8c, 5, { rx: H }) });
-  const i1 = nv(m), L = 2.6; for (const s of [-1, 1]) fin(m, [0, 0, -0.36 * L], [s * 0.2 * L, 0, -0.52 * L], [s * 0.04 * L, 0, -0.5 * L], 0x5a6a7c);
+  fishM(m, 2.6, { h: 0.2, w: 0.2, back: 0x6a7a8c, belly: 0xe8ecf0, fin: 0x5a6a7c, tail: 'none', fin1: 1, dors: 0.95, pect: 0.14, beat: 1.4, flex: 0.0, eye: 0.02, extra: (mm, L) => mm.cone(0.05 * L, 0.18 * L, 0, -0.03 * L, 0.5 * L, 0x6a7a8c, 5, { rx: H }) });
+  const i1 = nv(m), L = 2.6; for (const s of [-1, 1]) finS(m, LO ? 3 : 7, (t) => [s * 0.17 * L * t, 0, -0.37 * L - 0.12 * L * Math.pow(t, 1.4)], (t) => [s * 0.17 * L * t, 0, -0.455 * L - 0.04 * L * t * t], 0x5a6a7c, { n2: 2 });
   anim(m, 0, (x, y, z) => (z < 0 ? [0.12 * L * Math.pow(sm(0, -0.5 * L, z), 1.6), 2 * PI * 1.4, FLAP] : null)); void i1;
 }, { L: 2.6, d: [1, 60], hab: 'open', n: [3, 7], spd: 1.6, w: 0.8, mass: 0.35 });
 sp('hammerhead', 'Hammerhead shark', (m) => fishM(m, 3, { h: 0.15, w: 0.12, back: 0x7a7468, belly: 0xf0eee6, fin: 0x6a645a, tail: 'shark', dors: 1.5, pect: 0.16, beat: 1.1, eye: 0.001, extra: (mm, L) => { mm.sph(0.5, 0, 0, 0.47 * L, 0x7a7468, { sx: 0.3 * L, sy: 0.035 * L, sz: 0.085 * L }, SEG2); for (const s of [-1, 1]) mm.sph(0.011 * L, s * 0.148 * L, 0, 0.475 * L, 0x101010, {}, 4); } }), { L: 3, d: [8, 200], hab: 'open', floor: 25, n: [4, 9], spd: 0.6, w: 0.7, mass: 0.28 });   /* schools over the slope: they mind their own business */
@@ -135,12 +160,11 @@ sp('seal', 'Harbour seal', (m) => {
 }, { L: 1.7, d: [1, 45], hab: 'any', n: [1, 4], spd: 1.3, w: 0.8, mass: 0.6 });
 sp('stingray', 'Stingray', ray(1.2, 0x9a8660, 0xf2ece0, false), { L: 1.2, d: [1, 60], hab: 'bottom', n: [1, 3], spd: 0.25, w: 0.8, mass: 0.12, hover: 0.25 });
 const whaleM = (L, back, belly, o = {}) => (m) => {
-  const i0 = nv(m); m.sph(0.5, 0, 0, 0, back, { sx: L * (o.w || 0.15), sy: L * (o.h || 0.14), sz: L }, LO ? 8 : 12);
-  paint(m, i0, (x, y, z) => (o.pat ? o.pat(x, y, z, L) : null) ?? (y < -0.02 * L ? belly : null));
-  if (o.head) m.box(L * 0.13, L * 0.16, L * 0.32, 0, 0.01 * L, 0.32 * L, back);
-  fin(m, [0, 0.06 * L, -0.22 * L], [0, 0.06 * L, -0.3 * L], [0, 0.1 * L, -0.31 * L], back);
-  for (const s of [-1, 1]) { fin(m, [s * 0.06 * L, -0.03 * L, 0.18 * L], [s * 0.06 * L, -0.03 * L, 0.1 * L], [s * 0.2 * L, -0.06 * L, 0.06 * L], back); fin(m, [0, 0, -0.48 * L], [s * 0.13 * L, 0, -0.56 * L], [s * 0.03 * L, 0, -0.53 * L], back); }
-  for (const s of [-1, 1]) m.sph(0.008 * L, s * 0.075 * L, 0.0, 0.3 * L, 0x101010, {}, 4);
+  const i0 = nv(m), W = L * (o.w || 0.15), Hh = L * (o.h || 0.14), lo = LO, z0 = 0.5 * L, z1 = -0.47 * L, R = (t) => { const k = o.head ? (t < 0.05 ? Math.sqrt(t / 0.05) : t < 0.42 ? 1 : 0.13 + 0.87 * Math.pow(Math.max(0, Math.cos(H * (t - 0.42) / 0.58)), 1.3)) : prof(t, 0.36, 0.13, 0.62), n = o.head && t < 0.33 ? 0.72 : 1; return [0.5 * W * k * n * (t > 0.6 ? 1 - 0.45 * sm(0.6, 1, t) : 1), 0.5 * Hh * k * (o.head && t < 0.4 ? 1.08 : 1), 0.5 * Hh * k * (o.head && t < 0.3 ? 0.72 : 1), 0]; };
+  body(m, z0, z1, R, (x, y, z) => { let c = (o.pat ? o.pat(x, y, z, L) : null) ?? mix(belly, back, sm(-0.3, 0.02, y / Hh)); if (!o.head && z > 0.1 * L && y < -0.12 * Hh) c = mix(c, 0x20262c, Math.sin(Math.atan2(x, -y) * 26) > 0.2 ? 0.35 : 0); /* the pleats of the throat */ if (Math.abs(y + (o.head ? 0.24 : 0.06) * Hh + (z - 0.3 * L) * 0.03) < 0.02 * Hh && z > 0.24 * L) c = mix(c, 0x000000, 0.45); return c; }, lo ? 9 : 20, lo ? 9 : 22);
+  const n = lo ? 3 : 8; finS(m, lo ? 2 : 6, (t) => [0, 0.4 * Hh * (1 - 0.35 * t), (-0.22 - 0.07 * t) * L], (t) => [0, 0.4 * Hh + 0.028 * L * Math.sin(PI * (0.15 + 0.8 * t)), (-0.25 - 0.07 * t) * L], back);
+  for (const s of [-1, 1]) { finS(m, n, (t) => [s * 0.42 * W, -0.22 * Hh, (0.2 - 0.07 * t) * L], (t) => { const q = Math.pow(Math.sin(PI * (0.5 - 0.44 * t)), 1.2); return [s * (0.42 * W + 0.13 * L * q), -0.22 * Hh - 0.045 * L * q, (0.15 - 0.03 * t) * L - 0.1 * L * q]; }, back, { edge: belly });
+    finS(m, n, (t) => [s * 0.135 * L * Math.pow(t, 1), 0, -0.46 * L - 0.085 * L * Math.pow(t, 1.35)], (t) => [s * 0.135 * L * Math.pow(t, 0.95), 0, -0.525 * L - 0.02 * L * Math.pow(t, 2)], back, { n2: 2 }); m.sph(0.006 * L, s * R(0.2)[0] * 0.98, -0.1 * Hh, 0.3 * L, 0x08080a, {}, 5); }
   anim(m, i0, (x, y, z) => (z < 0.05 * L ? [0.07 * L * Math.pow(sm(0.05 * L, -0.56 * L, z), 1.8), 2 * PI * (o.beat || 0.25), FLAP] : null));
 };
 sp('bluewhale', 'Blue whale', whaleM(25, 0x4a6078, 0x8a9cae, { pat: (x, y, z, L) => (Math.sin(x * 9 / L * 20) * Math.sin(z * 7 / L * 20) > 0.7 ? 0x6a80a0 : null) }), { L: 25, d: [5, 150], hab: 'open', floor: 120, n: [1, 1], spd: 0.15, w: 0.15, mass: 0.2 });
@@ -250,7 +274,7 @@ sp('hadalcuke', 'Hadal sea cucumber', (m) => { const L = 0.22, i0 = nv(m); m.sph
 const ball = (key, name, of, n, R, o) => {
   const S = SPECIES[of];
   sp(key, name, (m) => {
-    const ones = [of, ...(o.mix || [])].map((k) => { const one = new Model(); KINDS[SPECIES[k].kind].build(one); return one; }), rng = new RNG(n * 7 + 3), fs = o.fs || 1;
+    const ones = [of, ...(o.mix || [])].map((k) => { const one = new Model(); FEW = true; try { KINDS[SPECIES[k].kind].build(one); } finally { FEW = false; } return one; }), rng = new RNG(n * 7 + 3), fs = o.fs || 1;
     for (let i = 0; i < n; i++) { const u = rng.next(), v = rng.next(), r = R * Math.cbrt(rng.next()), th = Math.acos(2 * u - 1), ph = 2 * PI * v; appendXf(m, ones[i % ones.length], r * Math.sin(th) * Math.cos(ph), S.hab === 'bottom' ? Math.abs(r * Math.cos(th)) * 0.06 : r * Math.cos(th) * 0.55, r * Math.sin(th) * Math.sin(ph), rng.range(-0.25, 0.25), rng.range(0.8, 1.2) * fs); }
   }, { ...S, ...o, mix: undefined, fs: undefined, L: 2 * R, hover: S.hab === 'bottom' ? 0.03 : S.hover, n: [1, 1], spd: Math.max(0.02, (S.spd * S.L) / (2 * R) * 0.8), ball: null, school: S.kind, mass: (S.mass ?? 0.32) * 0.12 });
 };
@@ -268,7 +292,7 @@ ball('snailball', 'Snailfish shoal', 'snailfish', LO ? 10 : 20, 2.5, {});
 
 // ------------------------------------------------------------------------------------------------ scenery (not entities): geometries for js/sealife.js InstancedMeshes
 const cor = {
-  branch(m, col) { const rng = new RNG(11); const tip = mix(col, 0xffffff, 0.45); const grow = (x, y, z, a, b, len, r, d) => { const ex = x + Math.sin(a) * Math.cos(b) * len, ey = y + Math.cos(a) * len, ez = z + Math.sin(a) * Math.sin(b) * len; m.cyl(r * 0.7, r, len, (x + ex) / 2, (y + ey) / 2, (z + ez) / 2, d > 1 ? col : tip, 4, { rz: -a, ry: -b }); if (d > 0) for (let i = 0; i < (LO ? 2 : 3); i++) grow(ex, ey, ez, a * 0.6 + rng.range(0.3, 0.8), b + rng.range(-1.2, 1.2) + i * 2.1, len * 0.72, r * 0.7, d - 1); else m.sph(r * 0.9, ex, ey, ez, tip, {}, 4); }; for (let i = 0; i < 5; i++) grow(0, 0, 0, rng.range(0.1, 0.6), i * 1.26, 0.22, 0.035, LO ? 1 : 2); },
+  branch(m, col) { const rng = new RNG(11); const tip = mix(col, 0xffffff, 0.45); const grow = (x, y, z, a, b, len, r, d) => { const ex = x + Math.sin(a) * Math.cos(b) * len, ey = y + Math.cos(a) * len, ez = z + Math.sin(a) * Math.sin(b) * len; m.cyl(r * 0.7, r, len, (x + ex) / 2, (y + ey) / 2, (z + ez) / 2, d > 0 ? col : tip, 4, { rz: -a, ry: -b, open: true }); if (d > 0) for (let i = 0; i < (LO ? 2 : 3); i++) grow(ex, ey, ez, a * 0.6 + rng.range(0.3, 0.8), b + rng.range(-1.2, 1.2) + i * 2.1, len * 0.72, r * 0.7, d - 1); }; for (let i = 0; i < 5; i++) grow(0, 0, 0, rng.range(0.1, 0.6), i * 1.26, 0.22, 0.035, LO ? 1 : 2); },
   table(m, col) { m.cyl(0.05, 0.08, 0.35, 0, 0.17, 0, mix(col, 0x806050, 0.3), 5); const i0 = nv(m); for (const [R, y0, cx, s] of LO ? [[0.55, 0.38, 0.05, 1]] : [[0.55, 0.38, 0.05, 1], [0.36, 0.25, -0.12, 4]]) { const j = nv(m); m.cyl(R, R * 0.86, 0.05, cx, y0, 0, col, LO ? 11 : 22); rough(m, j, (x, y, z) => { const a = Math.atan2(z, x - cx), r = Math.hypot(x - cx, z), k = 1 + (0.13 * Math.sin(3 * a + s) + 0.09 * Math.sin(5 * a + 2 * s) + 0.06 * Math.sin(11 * a)); return [cx + (x - cx) * k, y + (r / R) * (0.035 * Math.sin(4 * a + s) + 0.03), z * k]; }); } paint(m, i0, (x, y, z) => (y > 0.4 && Math.sin(x * 40) * Math.sin(z * 40) > 0.3 ? mix(col, 0xffffff, 0.35) : null)); },
   brain(m, col) { const i0 = nv(m); m.sph(0.42, 0, 0.0, 0, col, { sy: 0.62 }, LO ? 8 : 14); rough(m, i0, (x, y, z) => { const k = 1 + 0.13 * lump(x, y, z, 6, 2); return [x * k, y * k, z * k]; }); paint(m, i0, (x, y, z) => (Math.sin(x * 22 + Math.sin(z * 17) * 2) > 0.25 ? mix(col, 0x302010, 0.35) : null)); },
   fan(m, col) { const i0 = nv(m), rng = new RNG(5), n = LO ? 7 : 12, tips = []; m.cyl(0.02, 0.03, 0.15, 0, 0.07, 0, col, 4); for (let i = 0; i < n; i++) { const a = -1.15 + (i / (n - 1)) * 2.3, l = rng.range(0.62, 0.9) * (1 - 0.25 * Math.abs(a)); tips.push([Math.sin(a) * l, 0.12 + Math.cos(a) * l, rng.range(-0.03, 0.03)]); m.box(0.014, l, 0.014, Math.sin(a) * l * 0.5, 0.12 + Math.cos(a) * l * 0.5, 0, col, { rz: -a }); } for (let i = 0; i < n - 1; i++) { const a = tips[i], b = tips[i + 1], mid = [(a[0] + b[0]) * 0.3, 0.12 + (a[1] + b[1] - 0.24) * 0.3, 0]; fin(m, [0, 0.12, 0], a, b, mix(col, i % 2 ? 0x000000 : 0xffffff, 0.18)); fin(m, mid, a, b, mix(col, 0xffffff, 0.08)); } anim(m, i0, (x, y) => [0.06 * y, 2 * PI * 0.25, SWAY]); },
@@ -298,6 +322,13 @@ function nodules(m) { const rng = new RNG(51); for (let i = 0; i < (LO ? 8 : 16)
 function tract(m, pal, seed, flat, o = {}) { const rng = new RNG(seed), i0 = nv(m); if (o.base !== false) m.cyl(1, 1, 0.01, 0, 0.0, 0, pal[0], LO ? 12 : 18);   /* o.base false: no round base disc (a hard-edged circle reads as a sunken island from above) */ const n = o.n || (LO ? 12 : 26), sr = o.s || [0.08, 0.2], cl = o.cl || 0, cs = []; for (let c = 0; c < cl; c++) { const a = rng.range(0, 2 * PI), r = Math.sqrt(rng.next()) * 0.75; cs.push(Math.cos(a) * r, Math.sin(a) * r); }
   for (let i = 0; i < n; i++) { let x, z; if (cl) { const c = (i % cl) * 2, a = rng.range(0, 2 * PI), r = Math.sqrt(rng.next()) * 0.22; x = cs[c] + Math.cos(a) * r; z = cs[c + 1] + Math.sin(a) * r; } else { const a = rng.range(0, 2 * PI), r = Math.sqrt(rng.next()) * 0.92; x = Math.cos(a) * r; z = Math.sin(a) * r; } const s = rng.range(sr[0], sr[1]); m.sph(s, x, 0.005, z, pal[1 + (i % (pal.length - 1))], { sy: flat }, 5); } paint(m, i0, (x, y, z) => (Math.hypot(x, z) > 0.98 ? null : null)); }
 
+/** the head of a patch reef: dead coral rock, steep at the rim and uneven on top, with a radius of 1. headY: its height at (x, z), so that js/sealife.js can set corals on it */
+export function headY(x, z) { const r = x * x + z * z; return r >= 1 ? -0.42 : Math.pow(1 - r, 0.42) * (0.34 + 0.15 * lump(x, 0, z, 3.1, 4) + 0.05 * lump(x, 0, z, 8.3, 1)) - 0.42 * Math.pow(r, 7); }   /* the rim goes deep into the sand: the bed slopes */
+function head(m) {
+  const i0 = nv(m), g = new THREE.RingGeometry(0.02, 1, LO ? 14 : 30, LO ? 4 : 9); g.rotateX(-Math.PI / 2); m._add(g, 0, 0, 0, 0x9a9080, {});
+  rough(m, i0, (x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x), e = 1 + 0.12 * Math.sin(3 * a + 1) + 0.08 * Math.sin(5 * a) + 0.05 * Math.sin(9 * a + 2), q = Math.pow(r, 0.6) /* more rings at the steep rim */, k = r > 1e-4 ? q / r : 1; return [x * k * (1 + (e - 1) * r * r), headY(x * k, z * k), z * k * (1 + (e - 1) * r * r)]; });
+  paint(m, i0, (x, y, z) => { if (Math.hypot(x, z) > 0.93) return 0xcfc4a2 /* sand lies against the foot */; const p = lump(x, y, z, 6.1, 2), q = lump(x, y, z, 9.7, 5); return p > 0.3 ? 0xa8707c /* pink crust */ : q > 0.35 ? 0x9a8a4c : p < -0.4 ? 0x5c6440 : q < -0.4 ? 0xb8b0a0 : null; });
+}
 const geo = (fn) => { const m = new Model(); m.fx = Z0; fn(m); return m; };
 /** the scenery pieces: key -> { m (Model), cap, zone data } (sizes in m; js/sealife.js turns each family into an InstancedMesh) */
 export function sceneryModels() {
@@ -314,6 +345,8 @@ export function sceneryModels() {
   add('kelp', geo(kelp), { tint: [0xffffff, 0xe8f0c8, 0xd0c8a0] });
   add('grass', geo(grass), { tint: [0xffffff, 0xd8f0b0, 0xc0e0a0] });
   add('rock', geo((m) => rock(m, 1, 0x8a8478, 7)), { tint: [0xffffff, 0xd8d0c0, 0xb0b8b8, 0xc8b8a0] });
+  add('stone', geo((m) => { const i0 = nv(m); m._add(new THREE.IcosahedronGeometry(0.5, 1), 0, 0.12, 0, 0x968c7c, { sx: 1.2, sy: 0.6 }); rough(m, i0, (x, y, z) => { const k = 1 + 0.28 * lump(x, y, z, 5, 3); return [x * k, y * k, z * k]; }); }), { tint: [0xffffff, 0xd8c8c0, 0xc8d0b8] });   /* rubble */
+  add('head', geo(head), { tint: [0xffffff, 0xe8dccc, 0xd8e0d0] });
   // twilight: cold-water coral mounds; midnight / abyss: glass sponges, sea pens, crinoids, nodules and brittle stars; vents and whale falls
   add('cwc', geo((m) => cor.cwc(m, 0xffffff)), { tint: [0xfff4e8, 0xffd8b8, 0xffb898] });
   add('glass', geo(glassSponge), { tint: [0xffffff, 0xf0f0e0] });

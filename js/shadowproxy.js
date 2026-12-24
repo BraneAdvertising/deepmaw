@@ -8,7 +8,10 @@ import * as THREE from 'three';
 import { CELL, FH } from './building.js';
 import { UNIT } from './util.js';
 
+/** group: things only the shadow passes see (Entities.castOnly) */
+export const CAST = { group: null };
 const TEXEL = 0.2;   /* m per texel of the sharp map from which boxes are as good as houses */
+const MIX = 0.07;    /* the same for blocks a little way off */
 const IN = 0.06;     /* m: the boxes sit a little inside the walls, so that no wall shades itself */
 
 function outline(b, P, N) {   // boxes and roof prisms of one building -> triangles (position, normal)
@@ -35,22 +38,25 @@ function outline(b, P, N) {   // boxes and roof prisms of one building -> triang
 
 export class CityShadow {
   constructor(city) {
-    this.city = city; this.bs = city.buildings.slice(); /* a chapter may take houses out of the city's own list */ this.coarse = false; this.ver = -1; this.mode = ''; this.at = []; this.real = new Uint8Array(this.bs.length); this.nReal = 0; const P = [], N = [];
+    this.city = city; this.bs = city.buildings.slice(); /* a chapter may take houses out of the city's own list */ this.coarse = false; this.ver = -1; this.mode = ''; this.at = []; this.real = new Uint8Array(this.bs.length); this.nReal = 0; this.mixed = false; this.on = new Uint8Array(this.bs.length).fill(1); this.flip = -1; const P = [], N = [];
     for (const b of this.bs) { const s = P.length / 3; outline(b, P, N); this.at.push([s, P.length / 3 - s]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); this.geo = g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); this.geo = g; this.src = g.attributes.position.array.slice();
     const m = (this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial())); m.name = 'cityShadow'; m.frustumCulled = false; m.visible = false; m.userData.bld = 1; m.castShadow = false; m.receiveShadow = false; city.group.add(m);
   }
   /** the boxes are shown to the shadow passes alone: they become visible when a shadow map is set up (after the camera's own list was made) and are hidden again once the frame is drawn */
-  hook(light) { const sh = light && light.shadow; if (!sh || sh._dmProxy === this) return; sh._dmProxy = this; const up = sh._dmUp || (sh._dmUp = sh.updateMatrices); sh.updateMatrices = (l) => { if (sh._dmProxy && !sh._dmProxy.off) sh._dmProxy.mesh.visible = true; up.call(sh, l); }; }
-  after() { this.mesh.visible = false; }
+  hook(light) { const sh = light && light.shadow; if (!sh || sh._dmProxy === this) return; sh._dmProxy = this; const up = sh._dmUp || (sh._dmUp = sh.updateMatrices); sh.updateMatrices = (l) => { if (sh._dmProxy && !sh._dmProxy.off) { sh._dmProxy.mesh.visible = true; const t = CAST.group; if (t) t.visible = true; } up.call(sh, l); }; }
+  after() { this.mesh.visible = false; if (CAST.group) CAST.group.visible = false; }
   /** once per frame, before the view is drawn */
   frame(world) {
     if (this.off) return; const C = this.city; this.hook(world.sun); this.hook(world.farSun);
     const texel = 2 * (world.shadowS || 47) / Math.max(1, world.sun.shadow.mapSize.x) / UNIT.u, coarse = C.shadowMode !== 'off' && texel > (this.coarse ? TEXEL * 0.9 : TEXEL);
-    if (coarse === this.coarse && this.ver === (C.meshV | 0) && this.mode === C.shadowMode) return;
-    this.coarse = coarse; this.ver = C.meshV | 0; this.mode = C.shadowMode; this.mesh.castShadow = coarse; let lo = 1e9, hi = -1;
+    /* between the two: near the hero every house casts with its own mesh, the blocks a little way off (drawn as one mesh, js/cityfar.js) cast as boxes */
+    const F = C.farMesh, mixed = !coarse && !!F && F.on && !F.off && C.shadowMode === 'all' && texel > (this.mixed ? MIX * 0.9 : MIX);
+    if (coarse === this.coarse && mixed === this.mixed && (!mixed || F.flip === this.flip) && this.ver === (C.meshV | 0) && this.mode === C.shadowMode) return; this.mixed = mixed; this.flip = F ? F.flip : 0;
+    this.coarse = coarse; this.ver = C.meshV | 0; this.mode = C.shadowMode; this.mesh.castShadow = coarse || mixed; let lo = 1e9, hi = -1;
     for (let i = 0; i < this.at.length; i++) {
-      const b = this.bs[i]; if (!this.real[i] && b.count < b.initialCount) { this.real[i] = 1; this.nReal++; const [s, n] = this.at[i], a = this.geo.attributes.position.array; a.fill(0, s * 3, (s + n) * 3); lo = Math.min(lo, s); hi = Math.max(hi, s + n); }
+      const b = this.bs[i]; if (!this.real[i] && b.count < b.initialCount) { this.real[i] = 1; this.nReal++; }
+      { const c = mixed ? F.of.get(b) : null, on = !this.real[i] && (!mixed || !!(c && c.far)) ? 1 : 0; if (on !== this.on[i]) { this.on[i] = on; const [s, n] = this.at[i], a = this.geo.attributes.position.array; if (on) a.set(this.src.subarray(s * 3, (s + n) * 3), s * 3); else a.fill(0, s * 3, (s + n) * 3); lo = Math.min(lo, s); hi = Math.max(hi, s + n); } }
       const real = this.real[i]; for (const m of b.meshes) if (m) { m.userData.bld = real ? 1 : 0; if (this.mode === 'near') { if (coarse && !real) m.castShadow = false; } else m.castShadow = this.mode === 'all' && (!coarse || !!real); }
     }
     if (hi > 0) { const at = this.geo.attributes.position; at.clearUpdateRanges(); at.addUpdateRange(lo * 3, (hi - lo) * 3); at.needsUpdate = true; }
