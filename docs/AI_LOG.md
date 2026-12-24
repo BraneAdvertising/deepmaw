@@ -3933,3 +3933,7 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
+### fight lane, after merging port/next (d10050b3)
+- Tests on the merged state: fight all passed; godot/test 251 passed, 0 failed; DEEPMAW.csproj 0 errors; modes 1 FAILED (89 / 57 / 40 %), waiting for Skill.Of.
+- PLAYTEST_PORT no. 13 (Feast at 8 to 13 % health): hardly to be seen now. test/play `weak 8`: 7 of 8 matches never under 12 %, one for 37 of 600 s. Nothing changed for it.
