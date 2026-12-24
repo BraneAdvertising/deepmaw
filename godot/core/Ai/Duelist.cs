@@ -24,7 +24,7 @@ public sealed class Duelist
     public void Step(World w, Brawl g, Fighter a, Fighter v, float dt)
     {
         var m = a.M; var o = v.M; ref var c = ref m.In; float run = 0; c.Bite = c.Sweep = c.Breath = c.Jump = c.Guard = c.Dash = c.Stomp = c.Atomic = false; c.Run = false; c.MoveX = c.MoveZ = 0; a.Braced = false; if (!o.Alive) { m.GuardYaw = float.NaN; return; }
-        float dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, at = MathF.Atan2(dx, dz), reach = Reach(m.R, o.R), ring = a.Style.Ring * reach * ringK, off = MathF.Abs(Num.AngDiff(m.Yaw, at)); t += dt; rest -= dt; rayFor -= dt; hurry = v.Computer ? 1 : HumanRest; if (lastGap < 0) lastGap = d; closing = Num.Damp(closing, (lastGap - d) / dt, 6, dt); lastGap = d;
+        o.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, at = MathF.Atan2(dx, dz), reach = Reach(m.R, o.R), ring = a.Style.Ring * reach * ringK, off = MathF.Abs(Num.AngDiff(m.Yaw, at)); t += dt; rest -= dt; rayFor -= dt; hurry = v.Computer ? 1 : HumanRest; if (lastGap < 0) lastGap = d; closing = Num.Damp(closing, (lastGap - d) / dt, 6, dt); lastGap = d;
         if (a.Holder >= 0 || a.Lock >= 0) { m.GuardYaw = float.NaN; wasHeld |= a.Holder >= 0; return; }
         if (!a.Able || a.Parts.Headless) { tired = true; m.GuardYaw = float.NaN; return; }
         if (tired) { tired = false; if (w.Rng.Chance(0.35f + 0.5f * a.Skill.Dodge) && d < 1.4f * reach) Attack(w, a, true); else Out(w, a); }
@@ -109,6 +109,6 @@ public sealed class Duelist
     /// <summary>Not backwards into the sea.</summary>
     static bool Shore(World w, Monster m, ref float want)
     {
-        float s = 3 * m.R; if (w.Island.HeightAt(m.X + MathF.Sin(want) * s, m.Z + MathF.Cos(want) * s) > -0.4f * m.R) return false; float home = MathF.Atan2(-m.X, -m.Z); if (MathF.Cos(Num.AngDiff(want, home)) > 0.2f) return false; want += Num.AngDiff(want, home) * 0.7f; return true;
+        if (m.R > 45) return false;   /* from 100 m up the sea is no obstacle, and home may be far away or eaten */ float s = 3 * m.R; if (w.Island.HeightAt(m.X + MathF.Sin(want) * s, m.Z + MathF.Cos(want) * s) > -0.4f * m.R) return false; float home = MathF.Atan2(-m.X, -m.Z); if (MathF.Cos(Num.AngDiff(want, home)) > 0.2f) return false; want += Num.AngDiff(want, home) * 0.7f; return true;
     }
 }

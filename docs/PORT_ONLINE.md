@@ -56,6 +56,10 @@ The host sends every hit that took rooms (`Breaking.Told`), on a grid of 1.6 cm,
 Who is eaten is a lasting change by its number in `Food`. Where they walk, every PC works out with the same core/Street/Crowd in the step of its own body; with every snapshot the host gives the true place of 16, near this guest first, the rest in turn.
 What one eats oneself vanishes in the same picture and comes back if the host does not confirm it (in the checks: 811 shown at once, 1 given back). Things of 20 m and more and rocks wait for the host. What others eat vanishes when the word is here, up to half a second before their jaws get there in the picture.
 
+## Police, army, hunters of the sea (core/Net/ArmyNet.cs)
+Only the host moves them. Ten times a second it tells where the living vehicles and hunters are; a guest shows them between two such words, at the step its picture shows. A shot is told once, with place and speed, and flies on every PC by the rule of core/Combat/Army.cs until the word of its impact. For pictures and sounds: `WorldSim.Army` and `WorldSim.Hunters`, filled on host and guest alike; the events (Siren, Shot, Impact, Wreck, Fin, Lunge, Maul, Beaten) come through `World.Events` at their step.
+Four Godot programs, R 8, 150 to 180 ms, 3 % lost: vehicles 0.2 m off on average, 1.6 m at most, 2 or 3 of about 2 100 looks there on one side only; 44 to 48 shots and impacts per guest, all at the same step. net_test up to R 16 with 20 vehicles: at most 20 m off once. The hunters are sent the same way, but no check has seen one yet; nor a wreck or a siren.
+
 Compared (bots that walk through the town; net_test `houses`, net_proof.js `TOWN=1`):
 
 | check | line, each way | rooms | people and cars |
@@ -63,7 +67,7 @@ Compared (bots that walk through the town; net_test `houses`, net_proof.js `TOWN
 | net_test, R 9, 60 s, a third guest comes after 30 s | 150 to 180 ms, 3 % lost | 89 houses, 6 786 rooms; list compared after every step, 9 177 times: always the same | 129 eaten, the same; within 8 R of a player 0.4 m off on average, 0.6 % by more than 3 m |
 | four Godot programs, R 8 | 150 to 180 ms, 3 % lost | 59 houses; list compared twice a second, 59 or 60 times per guest: always the same | 79 people and 19 cars eaten, the same |
 
-About 50 kbit/s to a guest in the town, half of it for people and cars. Largest packet 1 146 bytes.
+About 60 to 80 kbit/s to a guest in the town with the army, about a third of it for people and cars. Largest packet 1 146 bytes.
 
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:
@@ -87,7 +91,7 @@ Real programs, real island (REAL=1): one host and three guests, R 3, 60 to 90 ms
 
 Real programs, stand-in world (tools/port/net_proof.js): one host and three guests, four Godot processes on one machine over ENet, the guests through a UDP line of 60 to 90 ms each way with 3 % lost: same world on all four at the end, corrections at most 0.45 m, 1 to 2 % of inputs late, largest packet 202 bytes, a fifth player is refused. Local search: found and joined in one test on one machine.
 
-NOT verified: two machines, a home router, the firewall question Windows asks at the first hosting, a real line, police, two PCs that really compute differently (Windows and Linux), other species than DEEPMAW online (no models yet), the name tags over friends by eye, a gamepad on the page.
+NOT verified: two machines, a home router, the firewall question Windows asks at the first hosting, a real line, two PCs that really compute differently (Windows and Linux), other species than DEEPMAW online (no models yet), the name tags over friends by eye, a gamepad on the page.
 
 ## How friends find each other for free
 | way | cost | what friends do | state, source |

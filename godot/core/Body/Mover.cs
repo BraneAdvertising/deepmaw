@@ -16,7 +16,7 @@ public sealed partial class Mover
 
     float time, soft = 1, px, py, pz, vx, vz, omega, phase, walk, duty = 0.6f, run, effort, breath, idle, offX, offZ, heading, middle, centre; bool fresh = true, wasAir;
     Spring dip, hipY, baseY, pitch, squash, lean, tilt, neckX, neckY, danglerX, danglerZ, lookX, lookY; float lookToX, lookToY, lookNext; readonly float[] tailY, tailYv, tailX, tailXv; readonly Rng rng;
-    readonly bool four; readonly float legReach; float lockUp; IGround world;
+    readonly bool four; readonly float legReach; float lockUp; bool hung; IGround world;
 
     public Mover(Rig rig, Species s, uint seed = 1)
     {
@@ -39,7 +39,7 @@ public sealed partial class Mover
         }
         px = x; py = y; pz = z; Yaw = yaw; Scale = r;
         float pace = MathF.Max(0.3f, m.Speed / r), vm = MathF.Sqrt(m.Vx * m.Vx + m.Vz * m.Vz) / r, amp = Num.Clamp01(vm / pace); bool walking = !m.Air && amp > 0.08f;
-        walk = Num.Damp(walk, m.Air ? 0 : amp, 8, dt); idle = walking || m.Air ? 0 : idle + dt;
+        Float(m, vm, r, dt); walking &= Swim < 0.7f; walk = Num.Damp(walk, m.Air ? 0 : amp * (1 - Swim), 8, dt); idle = walking || m.Air ? 0 : idle + dt;
         effort = Num.Damp(effort, m.In.Run && walking ? 1 : 0.35f * walk, walk > 0.5f ? 0.5f : 0.12f, dt);
 
         // ---- the clock of the steps is that of the rules (Monster.Stride), so that sound and dust fall together with the feet
@@ -52,16 +52,16 @@ public sealed partial class Mover
 
         // ---- the ground under the body: height and slope along it
         float hx = x - hs * Rig.Behind * r + offX * r, hz = z - hc * Rig.Behind * r + offZ * r, g0 = ground.HeightAt(hx, hz, y), reach = 0.7f * r, ga = ground.HeightAt(hx + s * reach, hz + c * reach, y), gb = ground.HeightAt(hx - s * reach, hz - c * reach, y);
-        float slope = Math.Clamp((ga - gb) / (2 * reach), -0.8f, 0.8f), under = (g0 + ga + gb) / 3; bool swims = m.Depth > 1.24f * r; if (m.Air || swims) { under = y; slope = 0; } else under = MathF.Max(under, m.Depth > 0 ? y - 0.6f * r : under);
+        float slope = Math.Clamp((ga - gb) / (2 * reach), -0.8f, 0.8f), under = (g0 + ga + gb) / 3; bool swims = m.Depth > 1.24f * r; if (m.Air || swims || hung) { under = y; slope = 0; } else under = MathF.Max(under, m.Depth > 0 ? y - 0.6f * r : under); if (Swim > 0) under = Num.Lerp(under, Afloat(m, y, r), Swim);
         /* followed by a spring, and ahead of time: a hill is climbed without falling behind, a kerb without a snap */
-        float climb = slope * (vx * s + vz * c) * r, br = 17 * MathF.Max(0.55f, soft); if (jump || m.Air) baseY = new Spring { X = under }; else baseY.Step(under + 2 * climb / br, br, 1, dt); if (jump) pitch = default; pitch.Step(m.Air ? 0 : MathF.Atan(slope) * (four ? 0.95f : 0.55f), 11 * MathF.Max(0.45f, soft), 1, dt);
+        float climb = slope * (vx * s + vz * c) * r, br = 17 * MathF.Max(0.55f, soft); if (jump || m.Air) baseY = new Spring { X = under }; else baseY.Step(under + 2 * climb / br, br, 1, dt); if (jump) pitch = default; pitch.Step(m.Air ? 0 : MathF.Atan(slope) * (four ? 0.95f : 0.55f) * (1 - Swim) /* a swimmer does not lie along the bed */, 11 * MathF.Max(0.45f, soft), 1, dt);
         Root = new Vector3(hx, baseY.X, hz); if (wasAir && !m.Air) ay = 2.5f; wasAir = m.Air;
 
         // ---- blows to the masses: speeding up, stopping, landing, footfalls
         float af = ax * s + az * c, al = ax * c - az * s; lean.V -= (af > 0 ? 0.2f : 0.34f) * af; tilt.V += 0.2f * al; neckX.V -= (af > 0 ? 0.16f : 0.34f) * af - 0.6f * ay; neckY.V -= 0.02f * omega * dt * 60; danglerX.V -= 0.8f * af; danglerZ.V += 0.8f * al - 0.3f * turned * 6; squash.V -= 1.4f * ay;
-        Step(m, ground, jump, walking, w, stride, rate, s, c, r, dt);
+        hung = fight is { Holder: >= 0 } && y > g0 + 0.25f * r && m.Depth <= 0; /* lifted off the ground by the jaws of another */ Step(m, ground, jump, walking, w, stride, rate, s, c, r, dt);
         float k = C.Stiff * soft; squash.Step(0, 1.4f * k, C.Damping, dt); lean.Step(0, k, C.Damping, dt); tilt.Step(-Math.Clamp(0.05f * vm * omega, -0.1f, 0.1f), k, 0.5f, dt); neckX.Step(0, 1.3f * k, C.Damping, dt); neckY.Step(0, 1.1f * k, 0.5f, dt); danglerX.Step(0, 8 * soft, 0.16f, dt); danglerZ.Step(0, 8 * soft, 0.16f, dt);
-        Trunk(m, w, dt); if (act.Grip > 0) MouthTo(ToModel(aim), act.Grip * (1 - lying)); if (act.AimHead > 0) HeadAlong(aimYaw, aimPitch, act.AimHead * (1 - lying)); hasAim = false; world = ground; Legs(m, s, c, r, dt); world = null; Follow(m, w, turned, af, al, ground, s, c, r, dt); fresh = false;
+        Mimic(m, fight, r, dt); Trunk(m, w, dt); OpenUp(); Breathe(m, ground, y, r, dt); if (act.Grip > 0) MouthTo(ToModel(aim), act.Grip * (1 - lying)); if (act.AimHead > 0) HeadAlong(aimYaw, aimPitch, act.AimHead * (1 - lying)); hasAim = false; world = ground; Legs(m, s, c, r, dt); world = null; Follow(m, w, turned, af, al, ground, s, c, r, dt); fresh = false;
     }
 
     /// <summary>Where in the stride a limb is: the left hind foot lands at 0, the right at 0.5. On four legs each fore foot lands a quarter of a stride after the hind foot of its side, as elephants go: at every moment a foot is on the ground, though each stands for less than half of the stride. (Crosswise, as it was, the short legs had to stand far longer than they reach, and the chest sank to the ground.)</summary>
@@ -74,7 +74,7 @@ public sealed partial class Mover
         for (int i = 0; i < 4; i++)
         {
             var l = Rig.Limbs[i]; if (!l.Walks) continue; ref var f = ref Feet[i]; var home = Home(l, s, c, r);
-            if (jump || m.Air) { f = new Foot { At = home, From = home, To = home, Yaw = Yaw, ToYaw = Yaw, FromYaw = Yaw }; Slope(ref f, ground, r); continue; }
+            if (jump || m.Air || hung || Swim > 0.7f) { f = new Foot { At = home, From = home, To = home, Yaw = Yaw, ToYaw = Yaw, FromYaw = Yaw }; Slope(ref f, ground, r); continue; }
             float u = phase + Offset(i); u -= MathF.Floor(u); bool free = run > 0 || Feet[i ^ 1].Down || four && walking && (Feet[i ^ 2].Down || Feet[i ^ 3].Down);   // of a pair only one is in the air, unless it runs or the other pair carries it
             if (f.Down)
             {
@@ -103,7 +103,7 @@ public sealed partial class Mover
                 else
                 {
                     float q = f.Air, e = Num.Smooth(0.02f, 0.97f, q), way = new Vector2(f.To.X - f.From.X, f.To.Z - f.From.Z).Length() / r, size = MathF.Min(1, 0.35f + way); f.At = Vector3.Lerp(f.From, f.To, e); f.Yaw = f.FromYaw + Num.AngDiff(f.FromYaw, f.ToYaw) * e;
-                    float gh = Height(ground, f.At.X, f.At.Z, r), line = f.From.Y + (f.To.Y - f.From.Y) * e, over = MathF.Max(0, MathF.Max(f.To.Y, gh) - line); f.At.Y = line; f.Lift = size * (C.Lift + 0.08f * run) * MathF.Sin(MathF.PI * MathF.Pow(q, 0.8f)) + over / r * MathF.Sin(MathF.PI * MathF.Pow(q, 0.6f));
+                    float gh = Height(ground, f.At.X, f.At.Z, r), line = f.From.Y + (f.To.Y - f.From.Y) * e, over = MathF.Max(0, MathF.Max(f.To.Y, gh) - line); f.At.Y = line; f.Lift = size * (C.Lift + 0.08f * run + 0.14f * wading) * MathF.Sin(MathF.PI * MathF.Pow(q, 0.8f)) + over / r * MathF.Sin(MathF.PI * MathF.Pow(q, 0.6f));
                     if (f.At.Y + f.Lift * r < gh) f.Lift = (gh - f.At.Y) / r; f.Roll = l.Fore ? 0 : Rad * size * (C.HeelOff * (1 - Num.Smooth(0, 0.45f, q)) - C.ToesUp * Num.Smooth(0.55f, 0.95f, q));
                 }
             }
@@ -129,13 +129,13 @@ public sealed partial class Mover
         breath += dt * (1.15f + 3.1f * effort) * (0.42f + 0.58f * soft); if (breath > Num.Tau) breath -= Num.Tau; float u = breath / Num.Tau, inhale = u < 0.4f ? Num.Smooth(0, 0.4f, u) : 1 - Num.Smooth(0.4f, 0.8f, u), lung = C.Machine ? 0 : (2 * inhale - 1) * (0.6f + effort) * Rad;
         // hips: as high as the standing legs allow
         float rest = Rig.Rest[Rig.Hips].Y, want = rest, go = vx * MathF.Sin(Yaw) + vz * MathF.Cos(Yaw); /* a foot in the air is reached for from where the body will be when it lands */ for (int i = 0; i < 2; i++) { ref var f = ref Feet[i]; var l = Rig.Limbs[i]; var a = ToModel(f.Down ? f.At : f.To); float hx = a.X - Rig.At[l.Upper].X, hz = a.Z - Rig.At[l.Upper].Z - (f.Down ? 0 : go * (1 - f.Air) * f.SwingTime) + (f.Roll > 0 ? 0.2f * MathF.Sin(f.Roll) : 0), d2 = l.Length * l.Length * 0.92f - hx * hx - hz * hz, top = a.Y + l.Home.Y + 0.16f * MathF.Max(0, f.Roll) + MathF.Sqrt(MathF.Max(0.05f, d2)) - (Rig.At[l.Upper].Y - rest); if (!f.Down) top = Num.Lerp(rest, top, Num.Smooth(0.25f, 0.95f, f.Air)); if (!air && lost[3 + i] < 0.3f) want = MathF.Min(want, top); }
-        want = MathF.Max(want, 0.55f * rest); want = Num.Lerp(want, 0.46f * rest, folded); hipY.Step(want, 24 * MathF.Max(0.6f, soft), 1, dt); float fly = 0;
+        want = MathF.Max(want, Num.Lerp(0.55f, 0.95f, MathF.Max(0.85f * wading, Swim)) * rest); want = Num.Lerp(want, 0.46f * rest, folded); hipY.Step(want, 24 * MathF.Max(0.6f, soft), 1, dt); float fly = 0;
         if (run > 0) { float p = phase * 2; p -= MathF.Floor(p); fly = 0.045f * run * (1 + MathF.Cos(Num.Tau * (p - (duty + 0.5f)))); }   // highest in the middle of the flight, lowest over the standing leg
         float low = 0; if (four && !air) for (int i = 2; i < 4; i++)   // the shoulders come down to an arm that would not reach
         {
             ref var f = ref Feet[i]; if (lost[i - 1] > 0.3f) continue; var l = Rig.Limbs[i]; var a = ToModel(f.Down ? f.At : f.To); var q = P.P[l.Upper]; float hx = a.X - q.X, hz = a.Z - q.Z - (f.Down ? 0 : go * (1 - f.Air) * f.SwingTime), top = a.Y + l.Home.Y + MathF.Sqrt(MathF.Max(0.05f, l.Length * l.Length * 0.94f - hx * hx - hz * hz)), need = q.Y + dip.X - top; low = MathF.Max(low, need * (1 - (l.Left ? act.FreeLeft : act.FreeRight)) * (f.Down ? 1 : Num.Smooth(0.25f, 0.95f, f.Air)));
         }
-        dip.Step(MathF.Min(low, 0.5f), 20 * MathF.Max(0.6f, soft), 1, dt);
+        float buoyed = MathF.Max(0.85f * wading, Swim);   /* the water carries: the chest does not go down for a far step */ dip.Step(MathF.Min(low, 0.3f * Rig.At[Rig.Limbs[2].Upper].Y) * (1 - buoyed), 20 * MathF.Max(0.6f, soft), 1, dt);
         float down = MathF.Max(squash.X, -0.3f * rest) - 0.05f * heavy * walk * MathF.Pow(MathF.Max(0, MathF.Cos(2 * w)), 3), crouch = MathF.Max(0, -down) + 0.6f * act.Crouch; down -= act.Crouch; float lieY = lie[(int)Species].H, over = lying * 1.42f * fallSide;
         P.Hips = new Vector3(0.05f * sin * (0.35f + 0.65f * heavy), Num.Lerp(hipY.X + down + fly + 0.01f * lung / Rad, lieY, lying), -0.3f * crouch + act.Forward);
         float stiffLean = Math.Clamp(lean.X, -0.22f, 0.22f), roll = Math.Clamp(tilt.X, -0.16f, 0.16f);
@@ -143,7 +143,7 @@ public sealed partial class Mover
         float shoulders = four ? -sin : cos, over4 = four ? cos : sin; /* the shoulders go with the arms, a quarter of a stride after the legs */ float yaw = Rad * (C.Pelvis * cos + C.Shoulders * shoulders) + 0.22f * m.TurnNow + act.Twist, bend = Rad * C.Bend * sin + act.Side + Rad * lie[(int)Species].Bend * lying * fallSide, bow = Rad * (4 * walk + 6 * run) + 0.6f * stiffLean + 0.3f * crouch + act.Bow + 0.17f * lying + 0.02f * act.Shake * MathF.Sin(time * 43);
         P.Turn[Rig.Spine1] = Pose.Euler(0.4f * bow, 0.41f * yaw, 0.35f * bend + 0.3f * roll); P.Turn[Rig.Spine2] = Pose.Euler(0.35f * bow - 0.8f * lung, 0.37f * yaw, 0.35f * bend + 0.25f * roll); P.Turn[Rig.Chest] = Pose.Euler(0.25f * bow - 1.1f * lung, 0.22f * yaw, 0.3f * bend + Rad * C.Sink * over4);
         Look(m, w, dt, lung, shoulders, over4, bend, roll, bow, crouch);
-        P.Solve();
+        SwimTrunk(); P.Solve();
     }
 
     /// <summary>Neck, head and jaw: they look into a turn, wander about at rest, keep level while the body works under them and answer late to a stop or a blow.</summary>
@@ -165,7 +165,7 @@ public sealed partial class Mover
         for (int i = 0; i < 4; i++)
         {
             var l = Rig.Limbs[i]; if (!l.Walks) { Arm(l, m, dt); continue; } ref var f = ref Feet[i];
-            if (m.Air) { var tuck = Rig.At[l.End] + new Vector3(0, 0.22f, l.Fore ? 0.1f : 0.12f) + Pose.Hips - Rig.Rest[Rig.Hips]; Pose.Reach(l, tuck, Quaternion.CreateFromAxisAngle(Vector3.UnitX, l.Fore ? 0 : 0.5f)); continue; }
+            if ((m.Air || hung) && Swim < 0.5f) { var tuck = Rig.At[l.End] + new Vector3(0, 0.22f, l.Fore ? 0.1f : 0.12f) + Pose.Hips - Rig.Rest[Rig.Hips]; Pose.Reach(l, tuck, Quaternion.CreateFromAxisAngle(Vector3.UnitX, l.Fore ? 0 : 0.5f)); continue; }
             var a = ToModel(f.At); a.Y += f.Lift; float gx = f.SlopeX * c - f.SlopeZ * s, gz = f.SlopeX * s + f.SlopeZ * c; var up = Vector3.Normalize(new Vector3(-gx, 1, -gz)); if (!f.Down) up = Vector3.Normalize(Vector3.Lerp(up, Vector3.UnitY, MathF.Sin(MathF.PI * f.Air)));
             var axis = new Vector3(up.Z, 0, -up.X); float tip = axis.Length(); var lie = tip < 1e-5f ? Quaternion.Identity : Quaternion.CreateFromAxisAngle(axis / tip, MathF.Asin(MathF.Min(1, tip)));
             var q = lie * Quaternion.CreateFromAxisAngle(Vector3.UnitY, Num.AngDiff(Yaw, f.Yaw)); var ball = l.Ball; Vector3 ankle;
@@ -179,7 +179,7 @@ public sealed partial class Mover
                 ankle = Vector3.Lerp(ankle, fist, free); q = Quaternion.Slerp(q, root * Pose.Euler(-0.6f * act.ArmsUp, 0, side * 0.6f * wide), free);
                 if (free > 0.9f) { var home = Home(l, s, c, r); f.At = home; f.At.Y = Height(world, home.X, home.Z, r); f.Yaw = Yaw; f.Air = 0; f.Lift = 0; f.Since = 0; Slope(ref f, world, r); }   // it is set down again where the body then stands
             }
-            Pose.Reach(l, ankle, q); if (l.Toe >= 0) Pose.Bone(l.Toe); if (lying > 0) Limp(l);
+            Pose.Reach(l, ankle, q); if (l.Toe >= 0) Pose.Bone(l.Toe); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
         }
     }
     /// <summary>The small arms of those who walk on two legs swing against the legs and hang loose.</summary>
@@ -188,7 +188,7 @@ public sealed partial class Mover
         float side = l.Left ? 1 : -1, w = phase * Num.Tau, swing = MathF.Cos(w + (l.Left ? MathF.PI : 0)) * walk, d = Math.Clamp(danglerX.X, -0.3f, 0.3f);
         float mine = act.ArmLeftOnly == 0 || act.ArmLeftOnly == side ? 1 : 0.15f, up = act.ArmsUp * mine, wide = act.ArmsOut * mine;
         Pose.Turn[l.Upper] = Pose.Euler(-0.3f * swing + 0.5f * d - (m.Air ? 0.5f : 0) - up, 0, side * (0.08f + 0.02f * MathF.Sin(breath) + (m.Air ? 0.35f : 0) + wide)); Pose.Turn[l.Lower] = Pose.Euler(-0.16f - 0.2f * MathF.Max(0, swing) + 0.3f * d - act.Elbow * mine, 0, 0); Pose.Turn[l.End] = Pose.Euler(0.1f + 0.25f * d, 0, 0);
-        Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End); if (l.Toe >= 0) Pose.Bone(l.Toe); if (lying > 0) Limp(l);
+        Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End); if (l.Toe >= 0) Pose.Bone(l.Toe); if (Swim > 0) SwimLimb(l); if (lying > 0) Limp(l);
     }
 
     /// <summary>The tail is a chain of slow followers that keep their heading in the world: a turn leaves it behind, a stop runs down to its tip, and it lies on the ground it drags over. Lure and ears nod after the head.</summary>
@@ -225,6 +225,6 @@ public sealed partial class Mover
         float lx = Math.Clamp(danglerX.X, -0.4f, 0.4f), lz = Math.Clamp(danglerZ.X, -0.4f, 0.4f);
         for (int i = 0; i < Rig.Lure.Length; i++) P.Turn[Rig.Lure[i]] = Pose.Euler((0.3f + 0.2f * i) * lx + 0.06f * MathF.Sin(time * 1.7f + i), 0, (0.3f + 0.12f * i) * lz + 0.05f * MathF.Sin(time * 1.1f + i));
         for (int i = 0; i < Rig.Ears.Length; i++) P.Turn[Rig.Ears[i]] = Pose.Euler(0.4f * lx - 0.2f * walk, 0, 0.4f * lz);
-        P.Solve();
+        if (Swim > 0 && wave[(int)Species].Tip > 0) SwimWave(false); P.Solve();
     }
 }

@@ -22,13 +22,15 @@ public partial class Puffs : MultiMeshInstance3D
     const int Stride = 20;
     Puff[] p; int n; float[] buf, key; int[] order; MultiMesh mm; public Vector3 Wind = new(0.8f, 0, 0.35f); float time;
     public int Count => n; public int Dropped; int most;
+    /// <summary>How often the puffs cover the whole picture together, in the last one drawn: the measure of what they cost the card. View: tangent of half the height of the view, and width by height.</summary>
+    public float Layers { get; private set; } public Vector2 View = new(0.52f, 1.78f);
     public Puffs() { }
     public Puffs(int capacity) { most = capacity; p = new Puff[capacity]; buf = new float[capacity * Stride]; key = new float[capacity]; order = new int[capacity]; }
 
     public override void _Ready()
     {
         /* imported as BC7 with mipmaps (the .import files): the four channels do not belong together, simpler compression makes blocks */ var layers = new Godot.Collections.Array<Image>(); for (int i = 0; i < 3; i++) { var im = GD.Load<Texture2D>($"res://assets/fx/puff{i}.webp").GetImage(); layers.Add(im); }
-        var sheet = new Texture2DArray(); sheet.CreateFromImages(layers); var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/puff.gdshader"), RenderPriority = 1 }; mat.SetShaderParameter("sheet", sheet);
+        var sheet = new Texture2DArray(); sheet.CreateFromImages(layers); var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/puff.gdshader"), RenderPriority = 1 }; mat.SetShaderParameter(Names.Of("sheet"), sheet);
         Multimesh = mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = Quad(mat), InstanceCount = most, VisibleInstanceCount = 0 };
         CustomAabb = new Aabb(new Vector3(-5000, -500, -5000), new Vector3(10000, 5000, 10000)); CastShadow = ShadowCastingSetting.Off; GIMode = GIModeEnum.Disabled;
     }
@@ -39,28 +41,33 @@ public partial class Puffs : MultiMeshInstance3D
         a[(int)Mesh.ArrayType.Normal] = new Vector3[] { Vector3.Back, Vector3.Back, Vector3.Back, Vector3.Back }; a[(int)Mesh.ArrayType.TexUV] = new Vector2[] { new(0, 0), new(1, 0), new(0, 1), new(1, 1) }; a[(int)Mesh.ArrayType.Index] = new[] { 0, 1, 2, 2, 1, 3 };
         var q = new ArrayMesh(); q.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a); q.SurfaceSetMaterial(0, m); return q;
     }
-    public void Add(in Puff q) { if (n < most) p[n++] = q; else Dropped++; }
+    public void Add(in Puff q) { if (n + now < most) p[n++] = q; else Dropped++; }
+    /// <summary>For this picture only: its place and look are reckoned anew by who draws it.</summary>
+    public void Now(in Puff q) { if (n + now < most) p[most - 1 - now++] = q; else Dropped++; }
+    int now;
     public void Clear() => n = 0;
 
     /// <summary>Moves everything on and hands it to the card, seen from eye.</summary>
     public void Draw(Vector3 eye, Vector3 look, float dt)
     {
-        time += dt; int m = 0;
+        time += dt; int m = 0; float cover = 0, full = 4 * View.X * View.X * View.Y;
         for (int i = 0; i < n; i++)
         {
             ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } if (q.Age < 0) continue;
             float k = MathF.Exp(-q.Drag * dt), free = Num.Clamp01(q.Drag); q.Vx = Wind.X * free + (q.Vx - Wind.X * free) * k; q.Vz = Wind.Z * free + (q.Vz - Wind.Z * free) * k; q.Vy = q.Vy * k + q.Lift * dt; q.X += q.Vx * dt; q.Y += q.Vy * dt; q.Z += q.Vz * dt; q.Turn += q.Spin * dt;
             float d = (q.X - eye.X) * look.X + (q.Y - eye.Y) * look.Y + (q.Z - eye.Z) * look.Z; if (d < -q.S1) continue; order[m] = i; key[m++] = -d;
         }
+        for (int i = most - now; i < most; i++) { ref var q = ref p[i]; float d = (q.X - eye.X) * look.X + (q.Y - eye.Y) * look.Y + (q.Z - eye.Z) * look.Z; if (d < -q.S1) continue; order[m] = i; key[m++] = -d; } now = 0;
         Array.Sort(key, order, 0, m);
         for (int i = 0, o = 0; i < m; i++, o += Stride)
         {
             ref var q = ref p[order[i]]; float u = q.Age / q.Life, s = q.S1 + (q.S0 - q.S1) * MathF.Pow(1 - u, 2.6f), a = q.A * (q.FadeIn > 0 ? MathF.Min(1, q.Age / q.FadeIn) : 1) * (u > q.FadeOut ? 1 - Num.Smooth(q.FadeOut, 1, u) : 1);
-            var row = Rows[(int)q.Pic]; float f = row.Loop ? (q.Start + q.Age * q.Rate) % row.Count : MathF.Min(MathF.Pow(u, q.Rate > 0 ? q.Rate : 0.8f) * (row.Count - 1), row.Count - 1.01f); if (row.Count == 1) f = 0; int g = (int)f, h = row.Count == 1 ? -1 : row.Loop ? (g + 1) % row.Count + row.First : Math.Min(g + 1, row.Count - 1) + row.First;
+            { float far = MathF.Max(-key[i], 0.5f * s), w = 2 * s / far, h1 = w * (q.Tall > 0 ? q.Tall : 1); cover += MathF.Min(w, 2 * View.X * View.Y) * MathF.Min(h1, 2 * View.X); }
+            var row = Rows[(int)q.Pic]; float f = row.Loop ? (q.Start + q.Age * q.Rate) % row.Count : q.FadeOut >= 1 ? MathF.Min(q.Start, row.Count - 1.01f) : MathF.Min(MathF.Pow(u, q.Rate > 0 ? q.Rate : 0.8f) * (row.Count - 1), row.Count - 1.01f); if (row.Count == 1) f = 0; int g = (int)f, h = row.Count == 1 ? -1 : row.Loop ? (g + 1) % row.Count + row.First : Math.Min(g + 1, row.Count - 1) + row.First;
             float heat = q.Heat * (row.Count == 1 || row.Loop ? (u > q.FadeOut ? 1 - Num.Smooth(q.FadeOut, 1, u) : 1) * (q.FadeIn > 0 ? MathF.Min(1, q.Age / q.FadeIn) : 1) : (1 - u) * (1 - 0.4f * u));
             buf[o] = s; buf[o + 4] = s * (q.Tall > 0 ? q.Tall : 1); buf[o + 8] = q.Turn; buf[o + 1] = q.Vx * q.Stretch; buf[o + 5] = q.Vy * q.Stretch; buf[o + 9] = q.Vz * q.Stretch; buf[o + 2] = q.Soft > 0 ? q.Soft : 0.6f * s; buf[o + 6] = 0; buf[o + 10] = q.Lit * MathF.Exp(-7 * u); buf[o + 3] = q.X; buf[o + 7] = q.Y; buf[o + 11] = q.Z;
             buf[o + 12] = q.R; buf[o + 13] = q.G; buf[o + 14] = q.B; buf[o + 15] = a; buf[o + 16] = g + row.First + (f - g) * 0.98f; buf[o + 17] = h; buf[o + 18] = heat; buf[o + 19] = row.Sheet;
         }
-        if (m > 0) RenderingServer.MultimeshSetBuffer(mm.GetRid(), buf); mm.VisibleInstanceCount = m;
+        Layers = cover / full; if (m > 0) RenderingServer.MultimeshSetBuffer(mm.GetRid(), buf); mm.VisibleInstanceCount = m;
     }
 }

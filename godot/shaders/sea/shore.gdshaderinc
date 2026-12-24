@@ -3,9 +3,20 @@
 // Whole-number hashes, so that the card and the rules get the same waves to the last bit.
 float rnd(int i) { uint n = uint(i) * 1597334677u; n ^= n >> 15u; n *= 3812015801u; n ^= n >> 14u; return float(n & 65535u) / 65535.0; }
 float ring(float u, int cells, int key) { float x = u * float(cells), i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); int a = int(i) % cells, b = (a + 1) % cells; return mix(rnd(a + key * 1009), rnd(b + key * 1009), f); }   // even noise round the island
-float along(vec2 p) { return clamp(atan(p.y, p.x) / 6.28318531 + 0.5, 0.0, 0.999999); }
+// The coast of whatever island is nearest beyond the first one (core/Sea/Coasts.cs holds the same tables). x: metres off, y: place along it, z: 1 when there is one
+uniform sampler2D isle_near : filter_nearest, repeat_disable;   // for each square the number of its coast, 0 none
+uniform sampler2D isle_info : filter_nearest, repeat_disable;   // two rows: x, z, radius, row of its waterline (-1: swallowed) and turn
+uniform sampler2D isle_line : filter_nearest, repeat_disable;
+uniform float isle_reach = 0.0;
+const float ISLE_SQUARE = 80.0;
+bool beyond(vec2 p) { return isle_reach > 0.0 && max(abs(p.x), abs(p.y)) > half_size; }
+vec3 other_shore(vec2 p) {
+	if (max(abs(p.x), abs(p.y)) >= isle_reach) return vec3(1e5, 0.0, 0.0); vec2 c = texelFetch(isle_near, ivec2((p + isle_reach) / ISLE_SQUARE), 0).rg; int k = int(c.r * 255.0 + 0.5) + int(c.g * 255.0 + 0.5) * 256 - 1; if (k < 0) return vec3(1e5, 0.0, 0.0);
+	vec4 o = texelFetch(isle_info, ivec2(0, k), 0); if (o.w < 0.0) return vec3(1e5, 0.0, 0.0); float yaw = texelFetch(isle_info, ivec2(1, k), 0).r; vec2 q = p - o.xy; float a = atan(q.y, q.x), f = fract((a + yaw) / 6.28318531) * 512.0; int i = int(f), row = int(o.w + 0.5);
+	return vec3(length(q) - o.z * mix(texelFetch(isle_line, ivec2(i & 511, row), 0).r, texelFetch(isle_line, ivec2((i + 1) & 511, row), 0).r, f - float(i)), 0.5 * o.z / 560.0 * abs(a) / 3.14159265, 1.0); }
+float along(vec2 p) { if (beyond(p)) { vec3 o = other_shore(p); if (o.z > 0.0) return o.y; } return clamp(atan(p.y, p.x) / 6.28318531 + 0.5, 0.0, 0.999999); }
 float bend(vec2 p) { return 0.5 * sin(p.x * 0.031 + 1.3 * sin(p.y * 0.017)) + 0.35 * sin(p.y * 0.043 + 1.1 * sin(p.x * 0.023 + 2.0)) + 0.12 * sin((p.x + p.y) * 0.13); }
-float off_shore(vec2 p) { vec2 uv = (p + half_size) / (2.0 * half_size); return -texture(coast, clamp(uv, 0.001, 0.999)).r + max(0.0, max(abs(p.x), abs(p.y)) - half_size); }
+float off_shore(vec2 p) { if (beyond(p)) { vec3 o = other_shore(p); if (o.z > 0.0) return o.x; } vec2 uv = (p + half_size) / (2.0 * half_size); return -texture(coast, clamp(uv, 0.001, 0.999)).r + max(0.0, max(abs(p.x), abs(p.y)) - half_size); }
 float phase(float s, vec2 p) { return (time + 2.0 * sqrt((max(s, 0.0) + 1.5) / (9.81 * 0.045))) / PERIOD + bend(p); }
 float wave_size(int j, float u) { return (0.72 + 0.4 * rnd(j * 7 + 3)) * (0.5 + 0.62 * ring(u, 96, j) + 0.3 * ring(u, 320, j + 5000)); }
 float bed_depth(float s) { return 0.3 + 0.045 * max(s, 0.0) + 0.0009 * s * s; }
@@ -30,7 +41,7 @@ void shore_wave(vec2 p, float s, inout float y, inout vec2 d, out vec4 sh) {
 float shore_foam(float s, float q, float u, float lip, float deep) {
 	float fo = 0.0; if (s < 110.0 && s > -1.0) for (int i = 0; i < 2; i++) {   // the wave that breaks here, and what the one before it left
 		int j = int(floor(q + 0.5)) - i; float x = q - float(j); if (x < -0.12) continue; Wave w = wave_at(s, x, j, u); float age = max(x, 0.0) * PERIOD;
-		float c = x < 0.0 ? smoothstep(-0.075, -0.018, x) : mix(exp(-age / 1.1), 0.62 * exp(-age / 5.0), smoothstep(0.0, 1.6, age)); fo = max(fo, w.broken * c * (1.02 + 0.3 * gale)); fo = max(fo, w.plunge * smoothstep(0.9, 1.1, w.k) * smoothstep(0.9, 1.0, w.p) * 0.8); }
+		float c = x < 0.0 ? smoothstep(-0.088, -0.050, x) /* down to the foot of the front */ : mix(exp(-age / 1.1), 0.62 * exp(-age / 5.0), smoothstep(0.0, 1.6, age)); fo = max(fo, w.broken * c * (1.02 + 0.3 * gale)); fo = max(fo, w.plunge * smoothstep(0.9, 1.1, w.k) * smoothstep(0.9, 1.0, w.p) * 0.8); }
 	fo = max(fo, lip * 0.75 * smoothstep(0.5, 1.0, lip)); fo *= smoothstep(-0.02, 0.05, deep);
 	float f = fract(q), fresh = 1.0 - smoothstep(0.1, 0.55, f); return max(fo, (1.0 - smoothstep(0.004, 0.02 + 0.05 * fresh, deep)) * step(s, 14.0) * mix(0.42, 0.72, fresh)); }   // the edge of the wash: white while it runs up, threads while it drains
 // light that comes through the thin top of a wave that stands up, 0..1

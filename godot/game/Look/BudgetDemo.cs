@@ -38,7 +38,7 @@ public partial class BudgetDemo : Node3D
         var I = main.World.Island; float x = s.X, z = s.Z, yaw = s.Yaw; if (s.Id == "beach") { z = I.CoastAt(MathF.PI / 2) - 8; x = 6; yaw = MathF.PI; }
         if (s.Id == "under") { x = 0; for (z = I.CoastAt(MathF.PI / 2); z < I.CoastAt(MathF.PI / 2) + 300 && I.HeightAt(0, z) > -11; z += 2) { } yaw = 2.4f; }
         Put(main.Player, x, z, yaw, I); foreach (var m in main.World.Monsters) if (m != main.Player) Put(m, x + MathF.Sin(yaw) * 5 * s.R, z + MathF.Cos(yaw) * 5 * s.R, yaw + MathF.PI, I);
-        if (s.Fight) main.Player.Powers.SetLevel(Power.Ray, 3); var c = Cam(main); c.Yaw = yaw; c.Pitch = s.Pitch; c.Lowest = s.Id == "under" ? -500 : 0; if (s.Id == "under") { main.Player.Y = main.Player.PrevY = I.HeightAt(x, z); }
+        if (s.Fight) main.Player.Powers.SetLevel(Power.Ray, 3); var c = Cam(main); c.Yaw = yaw; c.Pitch = s.Pitch; if (!InputMap.HasAction("dive")) InputMap.AddAction("dive"); if (s.Id == "under") Input.ActionPress("dive"); else Input.ActionRelease("dive"); if (s.Id == "under") { main.Player.Y = main.Player.PrevY = I.HeightAt(x, z); }
     }
     static void Put(Monster m, float x, float z, float yaw, Island I) { m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = MathF.Max(I.HeightAt(x, z), -0.72f * m.R); m.Yaw = m.PrevYaw = yaw; m.Vx = m.Vz = 0; }
     static ChaseCamera Cam(Main main) => main.GetChildren().OfType<ChaseCamera>().First();
@@ -61,7 +61,7 @@ public partial class BudgetDemo : Node3D
     {
         if (turn == -1)
         {
-            if (startTime < 0) { if (Quality.It.Warming || main.World.Time < 0.05f) return; startTime = main.World.Time; GetWindow().Size = full; Quality.It.Dynamic = false; Stand(main, spot); } if (main.World.Time < startTime + 1.2f) { if (spot.Id == "fight") Input.ActionPress("breath"); return; }
+            if (startTime < 0) { if (Quality.It.Warming || main.World.Time < 0.05f) return; startTime = main.World.Time; GetWindow().Size = full; Quality.It.Dynamic = false; Stand(main, spot); } if (main.World.Time < startTime + (spot.Id == "under" ? 4 : 1.2f)) { if (spot.Id == "fight") Input.ActionPress("breath"); return; }
             main.SetProcess(false); if (still = frame++ > 3) { all = Now(); Collect(main); sun = GetTree().Root.FindChildren("*", "DirectionalLight3D", true, false).OfType<DirectionalLight3D>().FirstOrDefault(l => l.ShadowEnabled); if (Main.Arg("pic") is string f) GetViewport().GetTexture().GetImage().SaveJpg(f, 0.85f); turn = 0; frame = 0; Hide(); } return;
         }
         if (turn < views.Count) { if (frame++ < 3) return; shares.Add((views[turn].name, all - Now())); views[turn].node.Visible = was; turn++; frame = 0; if (turn < views.Count) Hide(); else if (sun != null) sun.ShadowEnabled = false; return; }

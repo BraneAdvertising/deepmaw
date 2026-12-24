@@ -51,8 +51,8 @@ public sealed class GuestSession
         double want = Lead(), err = _lead - want, speed = 1 - Math.Clamp(err * 0.01, -0.08, 0.08); if (_sure && (err < -4 || err > 20)) { Tick = Math.Max(_newest + 1, Tick - (int)Math.Round(err)); _lead = want; _sure = false; _from = _seq; Rebase(); }   // far off (or just come in): set the clock at once, and wait until the host has seen inputs of the new one
         _hostTick += seconds * NetConst.Rate; _frac += seconds * NetConst.Rate * speed; if (_frac > 30) _frac = 30;
         while (_frac >= 1) { _frac -= 1; Step(); }
-        double delay = Math.Min(24, _gap + 1 + 2 * _jit), target = _hostTick - delay, d = target - _view; _view = Math.Abs(d) > 60 ? target : _view + seconds * NetConst.Rate * (1 + Math.Clamp(d * 0.05, -0.12, 0.12));   // time runs at most an eighth faster or slower: nobody leaps
-        if (_newest >= 0) { Pictures++; if (_view >= _newest) Starved++; }
+        double delay = Math.Min(24, _gap + 1 + 2 * _jit), target = _hostTick - delay, d = target - (_view + seconds * NetConst.Rate); _view = Math.Abs(d) > 60 ? target : _view + seconds * NetConst.Rate * (1 + Math.Clamp(d * 0.05, -0.12, 0.12));   // time runs at most an eighth faster or slower: nobody leaps
+        if (_newest >= 0) { Pictures++; if (_view > _newest) Starved++; }
         ViewLag = Math.Clamp((int)Math.Round(Tick - _view), 0, 63);   // the host plays my input at MY tick: that far back lies what I saw
         float k = MathF.Exp(-10f * (float)seconds); _ex *= k; _ey *= k; _ez *= k;
     }

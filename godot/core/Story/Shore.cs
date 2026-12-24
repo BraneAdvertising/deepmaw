@@ -55,7 +55,7 @@ public static class Shore
         for (int i = 0; i < 96; i++)
         {
             float th = i * Num.Tau / 96, c = isle.CoastAt(th), s = MathF.Min(1.2f, MathF.Abs(Num.AngDiff(isle.HarbourAngle, th))) * 20, bend = 0;
-            for (int k = 1; k <= 4; k++) bend += MathF.Abs(isle.CoastAt(th + 0.03f * k) - c) + MathF.Abs(isle.CoastAt(th - 0.03f * k) - c); s -= 0.4f * bend; if (s > bs) { bs = s; best = th; }
+            for (int k = 1; k <= 4; k++) bend += MathF.Abs(isle.CoastAt(th + 0.03f * k) - c) + MathF.Abs(isle.CoastAt(th - 0.03f * k) - c); s -= 0.4f * bend; s += 26 * MathF.Cos(th - 2.72f); /* where the sun goes down over the sea (game/Look) */ if (s > bs) { bs = s; best = th; }
         }
         return best;
     }

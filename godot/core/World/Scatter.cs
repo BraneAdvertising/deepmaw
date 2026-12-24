@@ -14,7 +14,7 @@ public static class Scatter
         for (int i = 0; i < trees; i++) Put(FoodKind.Tree, r.Range(1.6f, 3.2f), 0.18f, false);
         // the beach where a hatchling starts: small things to eat
         for (int i = 0; i < 1400; i++) { float th = r.Range(0, Num.Tau), d = I.CoastAt(th) - r.Range(1, 26), s = r.Range(0.03f, 0.22f), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d; w.Food.Add(FoodKind.Animal, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), s); }
-        Rocks(w); w.Reef = new Reef(I, w.Setup.Seed); w.Reef.Enter(w.Food);
+        Rocks(w); Waters.Fill(w);
         void Put(FoodKind k, float size, float mul, bool street)
         {
             for (int t = 0; t < 20; t++)
@@ -39,7 +39,7 @@ public static class Scatter
             }
             float big = MathF.Exp(r.Range(MathF.Log(0.5f), MathF.Log(3.4f))); int n = 2 + r.Int(4); if (ok) for (int i = 0; i < n; i++)
             {
-                float s = i == 0 ? big : big * r.Range(0.14f, 0.5f), a = r.Range(0, Num.Tau), d = i == 0 ? 0 : big * r.Range(0.9f, 2.2f), px = x + MathF.Cos(a) * d, pz = z + MathF.Sin(a) * d, yaw = r.Range(0, Num.Tau), y = I.HeightAt(px, pz); if (y < 0.6f || (w.Town != null ? w.Town.Paved(px, pz) || w.Town.Paved(px + s, pz) || w.Town.Paved(px - s, pz) || w.Town.Paved(px, pz + s) || w.Town.Paved(px, pz - s) : OnStreet(px, s) || OnStreet(pz, s))) continue; w.Food.Add(FoodKind.Rock, px, y, pz, yaw, s, 0.25f);
+                float s = i == 0 ? big : big * r.Range(0.14f, 0.5f), a = r.Range(0, Num.Tau), d = i == 0 ? 0 : big * r.Range(0.9f, 2.2f), px = x + MathF.Cos(a) * d, pz = z + MathF.Sin(a) * d, yaw = r.Range(0, Num.Tau), y = I.HeightAt(px, pz); if (y < 0.6f || w.Town?.Farm.Crop(px, pz) is not (null or Farm.Kind.None or Farm.Kind.Pasture) || (w.Town != null ? w.Town.Paved(px, pz) || w.Town.Paved(px + s, pz) || w.Town.Paved(px - s, pz) || w.Town.Paved(px, pz + s) || w.Town.Paved(px, pz - s) : OnStreet(px, s) || OnStreet(pz, s))) continue; w.Food.Add(FoodKind.Rock, px, y, pz, yaw, s, 0.25f);
             }
         }
     }

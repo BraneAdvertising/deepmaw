@@ -115,6 +115,8 @@ public interface INetSim
     int TakeEvents(Span<WorldEvent> into);
     void Apply(in WorldEvent e);
     /// <summary>guest: the part of a step that only concerns the own body (walking, turning, water). The SAME code the host's Step uses, or the guest's guess drifts</summary>
+    /// <summary>host: something began or ended in this step that every PC must show on time; it is told at once and again with the next snapshots</summary>
+    bool Urgent { get; }
     void PredictOwn(ref ActorState own, in PlayerInput input, int tick);
     /// <summary>guest: a is the older of two states around the moment that is drawn; take from the newer one what had begun by then</summary>
     void Between(ref ActorState a, in ActorState newer, double view);

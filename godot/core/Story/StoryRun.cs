@@ -16,24 +16,24 @@ public sealed class StoryRun : ISystem
     /// <summary>The size goal is at least this much above the size the hero came with; growth fades to nothing at this much above the goal (web: STEP, FULL).</summary>
     public const float Step_ = 1.2f, Full = 1.2f;
 
-    public readonly World World; public readonly Chapter Chapter; public readonly Profile Profile; public readonly Monster Hero; public readonly Voice Voice; public readonly ShoreLife Shore; public readonly Places Places; public readonly Life Entry; public readonly Rigour Rigour; public readonly Police Police; public readonly ICover Town; public readonly Checkpoint From;
+    public readonly World World; public readonly Chapter Chapter; public readonly Profile Profile; public readonly Monster Hero; public readonly Voice Voice; public readonly ShoreLife Shore; public readonly Places Places; public readonly Life Entry; public readonly Rigour Rigour; public readonly Police Police; public readonly ICover Town; public readonly Crossings Net; public readonly Checkpoint From;
     readonly ChapterTexts texts; readonly int[] counts; readonly bool[] got, told; readonly double[] height; readonly Rng rnd; readonly Queue<Scene> soon = new();
     public Act Act { get; private set; } = Act.Scene; public SceneRun Scene { get; private set; } public float Seconds { get; private set; } public Life Leaves { get; private set; } public List<Reward> Rewards { get; private set; }
     /// <summary>Cues that came due and lines that are spoken now; the caller empties both.</summary>
     public readonly List<Cue> Cues = new(); public readonly List<Spoken> Spoken = new(); public Checkpoint Checked { get; private set; }
 
-    public StoryRun(World w, Chapter c, Profile p, Voice voice, Checkpoint from = null, bool scenes = true, Func<string, string> words = null, ICover town = null)
+    public StoryRun(World w, Chapter c, Profile p, Voice voice, Checkpoint from = null, bool scenes = true, Func<string, string> words = null)
     {
         if (words != null) Words = words;
         World = w; Chapter = c; Profile = p; Voice = voice ?? new Voice(); From = from?.Chapter == c.Id ? from : null; Entry = From?.Hero ?? StoryMap.Entry(p, c); texts = StoryTexts.Of(c.Id); Rigour = Rigour.Of(p.StoryLevel); rnd = new Rng(w.Setup.Seed * 31 + (uint)c.N);
         int n = c.Goals.Length; counts = new int[n]; got = new bool[n]; told = new bool[n]; height = new double[n]; float r = (float)(Entry.HeightM / Growth.ModelHeight), a = Core.Story.Shore.Place(w.Island), d = w.Island.CoastAt(a) + (c.N == 1 ? 1.2f : 3); double came = p.Enter.TryGetValue(c.Id, out var e) && c.N > 1 ? StoryMap.Entry(p, c).HeightM : c.EnterM;
         for (int i = 0; i < n; i++) { var g = c.Goals[i]; height[i] = g.HeightM > 0 ? Math.Max(g.HeightM, Step_ * came) : 0; if (From != null) { counts[i] = From.Counts.GetValueOrDefault(g.Id); told[i] = got[i] = From.Got.Contains(g.Id); } }
-        float hx = MathF.Cos(a) * d, hz = MathF.Sin(a) * d, yaw = MathF.Atan2(-hx, -hz); (float X, float Z, float Dx, float Dz) at = default; if (c.Id == "wanted") { at = Downtown.Start(w.Island, a); Town = town ?? new BlockTown(w.Island); w.Obstacles ??= new TownWalls(Town); hx = at.X + 8.6f * (at.Dx != 0 ? at.Dx : 1); hz = at.Z + 8.6f * (at.Dz != 0 ? at.Dz : 1); yaw = MathF.Atan2(at.Dx, at.Dz); }   // out of the alley onto a back street
+        float hx = MathF.Cos(a) * d, hz = MathF.Sin(a) * d, yaw = MathF.Atan2(-hx, -hz); (float X, float Z, float Dx, float Dz) at = default; if (c.Id == "wanted") { Net = w.Town != null ? Crossings.Of(w.Town) : Crossings.Grid(w); at = Downtown.Start(w.Island, a, Net); Town = w.Town ?? (ICover)new BlockTown(w.Island); w.Obstacles ??= new TownWalls(Town); float kerb = w.Town != null ? 9.6f : 8.6f; hx = at.X + kerb * (at.Dx != 0 ? at.Dx : 1); hz = at.Z + kerb * (at.Dz != 0 ? at.Dz : 1); yaw = MathF.Atan2(at.Dx, at.Dz); }   // out of the alley onto a back street
         Hero = w.Add(new Monster(w.Setup.Hero, hx, hz, r, yaw) { IsPlayer = true }); for (int i = 0; i < 5; i++) { Hero.Powers.SetLevel((Power)i, Entry.Levels[i]); Hero.Powers.SetHave((Power)i, (int)Math.Min(1e9, Entry.Counts[i])); }
         Hero.Powers.Allowed = q => q != Power.Atomic || c.N >= 8;   /* the Atomic Breath is FISSION's */
-        Shore = Town != null ? Downtown.Fill(w, at.X, at.Z, w.Setup.Seed, Town) : Core.Story.Shore.Fill(w, a, w.Setup.Seed, 2, c.N == 2); Shore.Hero = Hero; Shore.Harm = Rigour.Harm; w.Systems.Add(Shore);
-        if (Town != null) { Police = new Police(w, Hero, Shore, Town, w.Setup.Seed) { Harm = Rigour.Harm }; Police.Said += Hear; w.Systems.Add(Police); }
-        w.Systems.Add(this); Places = new Places(w, Hero, a); if (Town != null) Places.Streets(at.X, at.Z, at.Dx, at.Dz); beatAt = 12;
+        Shore = w.Town != null && Town != null ? Downtown.Fill(w, Net, at.X, at.Z, w.Setup.Seed, w.Town) : Town != null ? Downtown.Fill(w, at.X, at.Z, w.Setup.Seed, Town) : Core.Story.Shore.Fill(w, a, w.Setup.Seed, 2, c.N == 2); Shore.Hero = Hero; Shore.Harm = Rigour.Harm; w.Systems.Add(Shore);
+        if (Town != null) { Police = new Police(w, Hero, Shore, Town, w.Setup.Seed, Net) { Harm = Rigour.Harm }; Police.Said += Hear; w.Systems.Add(Police); }
+        w.Systems.Add(this); Places = new Places(w, Hero, a) { Town = Town }; if (Town != null) Places.Streets(at.X, at.Z, at.Dx, at.Dz, w.Town != null); beatAt = 12;
         if (!scenes) { Begin(); return; }
         if (From != null) { Say(From.Name); Begin(); return; }
         if (c.N == 1 && !p.SeenIntro) soon.Enqueue(Scenes.Newsreel(Voice)); soon.Enqueue(Scenes.Opening(c, Voice, Fill(c.Since), Fill(c.Tip))); Next();

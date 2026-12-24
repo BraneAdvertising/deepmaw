@@ -11,8 +11,8 @@ namespace Deepmaw.NetTest;
 /// <summary>Four players fight each other over a bad line. Every beginning and end of a fall, a hold, a throw, a shoving match, a sweep, a ray and a bite is written down with its step on the host and on every guest, and compared.</summary>
 public static class Fights
 {
-    /// <summary>begun and broken off within four steps: between two snapshots</summary>
-    static bool Short(List<(int who, int what, bool on, int tick, int before)> l, (int who, int what, bool on, int tick, int before) h) => l.Any(e => e.who == h.who && e.what == h.what && e.on != h.on && (h.on ? e.tick - h.tick : h.tick - e.tick) is >= 0 and < 5);
+    /// <summary>begun and broken off, or stopped and begun again, within four steps: between two snapshots</summary>
+    static bool Short(List<(int who, int what, bool on, int tick, int before)> l, (int who, int what, bool on, int tick, int before) h) => l.Any(e => e.who == h.who && e.what == h.what && e.on != h.on && Math.Abs(e.tick - h.tick) < 5);
     public static void Run(Action<bool, string, string> ok, float R, double delay, double jit, double loss, bool grow = false, int secs = 120)
     {
         Console.WriteLine($"-- fights: four players of R {R}, {delay * 1000:0} to {(delay + jit) * 1000:0} ms each way, {loss * 100:0} % lost, {secs} s"); World Make() { var w = new World(7); Scatter.Fill(w); return w; }

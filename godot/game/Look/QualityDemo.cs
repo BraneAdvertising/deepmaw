@@ -53,11 +53,11 @@ public partial class QualityDemo : Node3D
         if (Main.Arg("pic") is string pic && !Quality.It.Warming)
         {
             long w = Stopwatch.GetTimestamp(); if (++n > 6) sum += Stopwatch.GetElapsedTime(last, w).TotalMilliseconds; last = w; if (n == 1) Extras(); if (n < (int)Main.ArgF("frames", 30)) return;
-            GetViewport().GetTexture().GetImage().SaveJpg(pic, 0.92f); GD.Print($"PIC {System.IO.Path.GetFileName(pic)} usual {sum / (n - 6):F0} ms"); GetTree().Quit(); SetProcess(false); return;
+            GetViewport().GetTexture().GetImage().SaveJpg(pic, 0.92f); GD.Print($"PIC {System.IO.Path.GetFileName(pic)} usual {sum / (n - 6):F0} ms"); QuitGuard.Now(GetTree()); SetProcess(false); return;
         }
-        if (test == "live") { var q = Quality.It; if (++n % 8 == 0) GD.Print($"LIVE {Time.GetTicksMsec() / 1000.0:F0} s level {Quality.Now.Id} scale {q.Scale:F2} = {GetViewport().Scaling3DScale:F2} card {q.GpuMs:F0} ms processor {q.CpuMs:F0} ms picking {q.Picking} warming {q.Warming}"); if (!q.Picking && !q.Warming && Main.Arg("trial") != null && left++ == 6) { GD.Print("LIVE the player chooses medium"); Ui.UiSettings.Set("quality", () => Ui.UiSettings.Quality = "medium", GetWindow()); } if (n > 240 || left > 20) GetTree().Quit(); return; }
+        if (test == "live") { var q = Quality.It; if (++n % 8 == 0) GD.Print($"LIVE {Time.GetTicksMsec() / 1000.0:F0} s level {Quality.Now.Id} scale {q.Scale:F2} = {GetViewport().Scaling3DScale:F2} card {q.GpuMs:F0} ms processor {q.CpuMs:F0} ms picking {q.Picking} warming {q.Warming}"); if (!q.Picking && !q.Warming && Main.Arg("trial") != null && left++ == 6) { GD.Print("LIVE the player chooses medium"); Ui.UiSettings.Set("quality", () => Ui.UiSettings.Quality = "medium", GetWindow()); } if (n > 240 || left > 20) QuitGuard.Now(GetTree()); return; }
         if (test != "switch" || Quality.It.Warming) return; long now = Stopwatch.GetTimestamp(); double ms = last == 0 ? 0 : Stopwatch.GetElapsedTime(last, now).TotalMilliseconds; last = now; if (n > 0) { sum += ms; } worst = Math.Max(worst, ms); n++;
-        if (--left > 0) return; if (at >= 0) GD.Print($"SWITCH {plan[at].name,-11} longest {worst,6:F0} ms  usual {sum / Math.Max(1, n - 1),6:F0} ms  programs built {Programs() - programs}"); else GD.Print($"SWITCH start, {Programs()} programs"); if (++at >= plan.Count) { GetTree().Quit(); return; }
+        if (--left > 0) return; if (at >= 0) GD.Print($"SWITCH {plan[at].name,-11} longest {worst,6:F0} ms  usual {sum / Math.Max(1, n - 1),6:F0} ms  programs built {Programs() - programs}"); else GD.Print($"SWITCH start, {Programs()} programs"); if (++at >= plan.Count) { QuitGuard.Now(GetTree()); return; }
         programs = Programs(); worst = sum = 0; n = 0; left = 7; plan[at].act();
     }
 }

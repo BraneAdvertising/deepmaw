@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Deepmaw.Core;
 using Godot;
@@ -13,9 +14,10 @@ public partial class IslandView : Node3D
     Texture2D Blocks() { var img = Image.CreateEmpty(Town.Cols, Town.Rows, false, Image.Format.R8); if (town != null) for (int r = 0; r < Town.Rows; r++) for (int c = 0; c < Town.Cols; c++) img.SetPixel(c, r, new Color(town.At(c, r) * 0.5f, 0, 0)); return ImageTexture.CreateFromImage(img); }
     public override void _Ready()
     {
-        ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()));
-        var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter("coast", tex); mat.SetShaderParameter("half_size", I.Half);
-        int n = (I.N - 1) / Q; var made = new ArrayMesh[n * n]; var arrays = new Godot.Collections.Array[n * n];
+        ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()), ("fields", ImageTexture.CreateFromImage(Image.CreateFromData(Farm.N, Farm.N, false, Image.Format.R8, town.Farm.Parcels))));
+        var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter(Names.Of("coast"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half);
+        int n = (I.N - 1 + Q - 1) / Q;   // the last squares may be narrower: rounded down, 40 m of sea bed were missing on two sides
+        var made = new ArrayMesh[n * n]; var arrays = new Godot.Collections.Array[n * n];
         Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q));
         for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m }); }
     }
@@ -30,7 +32,7 @@ public partial class IslandView : Node3D
         int w = Q + 1; var v = new Vector3[w * w]; var nn = new Vector3[w * w]; var ix = new int[Q * Q * 6]; float c = I.Cell;
         for (int j = 0; j < w; j++) for (int i = 0; i < w; i++)
             {
-                float x = -I.Half + (i0 + i) * c, z = -I.Half + (j0 + j) * c; v[j * w + i] = new Vector3(x, I.HeightAt(x, z), z);
+                float x = -I.Half + Math.Min(i0 + i, I.N - 1) * c, z = -I.Half + Math.Min(j0 + j, I.N - 1) * c; v[j * w + i] = new Vector3(x, I.HeightAt(x, z), z);
                 nn[j * w + i] = new Vector3(I.HeightAt(x - c, z) - I.HeightAt(x + c, z), 2 * c, I.HeightAt(x, z - c) - I.HeightAt(x, z + c)).Normalized();
             }
         for (int j = 0, k = 0; j < Q; j++) for (int i = 0; i < Q; i++) { int a = j * w + i; ix[k++] = a; ix[k++] = a + 1; ix[k++] = a + w; ix[k++] = a + 1; ix[k++] = a + w + 1; ix[k++] = a + w; }
