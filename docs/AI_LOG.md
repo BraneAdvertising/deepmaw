@@ -1751,3 +1751,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: the triumph by eye (only by test), the ending online, phones, a real GPU, wounds of the big sea animals (js/body_sea.js still draws its own round ones), run_all.sh as a whole.
 - Open: win rates per level need many more duels; array garbage in js/monsterGeo.js is left to the speed lane; "eating chunks returns mass" in combat.js to the test lane.
 - Pictures: docs/art/r33/fight_wounds.jpg, fight_stumps.jpg, fight_finish.jpg. Commits: 4f76885 099d323 and the one with this entry.
+
+## 2026-12-24 Round 33, effects lane: the heat ray gets thicker with its level (on h33/cand 7dc8f39)
+- Goal (owner, through the lead): DEEPMAW's laser is too thin; thickness follows the level of the ability, for rivals and online too.
+- js/moves.js: beamK 1 / 1.6 / 2.4. Drawn radius 0.25 / 0.4 / 0.6 R (was 0.25 / 0.27 / 0.29), hit width 0.3 R x beamK + 0.8 m; flare at the mouth, glow where it hits, burn marks follow. js/beam.js: a thick beam opens right at the mouth (uniform uK, same program). js/light.js: light of beam and hit. js/monster.js: the atomic breath is drawn at least 0.78 R thick, so it stays thicker than a ray of level 3. js/rayfx.js: the version of h33/fx 0c7c312 (fires scale up to giants).
+- Every monster runs the same code with its own level, the guest's copies too; NOT looked at online.
+- Damage a second to monsters and sea animals: the formulas are untouched; a wider beam is easier to hit with and leaves wider wounds. Small things in its path: a wider beam catches more of them. Houses: a wider bite takes more at once, so bites come less often. Cells taken by a held beam in 2.2 s, one run each, 7dc8f39 / now: R 20 level 1 80 / 79, level 2 109 / 70, level 3 155 / 201; R 2 5 / 6, 7 / 7, 7 / 10. A quickly swept thick beam therefore leaves gaps in its cut.
+- Tests on this code: combat and smoke exit 0, no FAIL.  new checks in fxlook: drawn width and hit width grow with the level. Shader programs 141 at every level and size. mobile: not run yet.
+- Picture: docs/art/r33/fx_ray_levels.jpg (night, player's camera, the same house each time). tools/dev/raylevels.js makes it.
+- Not verified: the other three species by eye, online, phones, a real GPU, levels while swimming.
