@@ -1,6 +1,6 @@
 // REVIEW: small faults found by reading (docs/REVIEW.md), each kept shut by one line PASS / FAIL.
-//  a mouse button let go in a menu; the frame limit; a beam clash of the last match; the end of a clash of jaws; a thrown body lands; a rival out of breath fights at full speed; a tail sweep over the step into the sea world; a falling tower counts once; two forms of one species made at once; soot and glow lie on the right corners of a house; the goals of a late stage end with the match; the monster of a friend who left is a whole one.
-//  Usage: node review.js   env PART=fight|net|seam|flesh|soot|late (all by default; fight includes net)   QL=medium: with the glow of burnt edges (soot)
+//  a mouse button let go in a menu; the frame limit; a beam clash of the last match; the end of a clash of jaws; a thrown body lands; a rival out of breath fights at full speed; a tail sweep over the step into the sea world; a falling tower counts once; two forms of one species made at once; soot and glow lie on the right corners of a house; the goals of a late stage end with the match; the monster of a friend who left is a whole one; the bodies of space are there after a match that ended below the thinning sky; no slow motion taken along; headlights on a wet street; people who fell and were eaten.
+//  Usage: node review.js   env PART=fight|net|seam|flesh|soot|late|space|slow|wet|crowd (all by default; fight includes net)   QL=medium: with the glow of burnt edges (soot)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), PART = process.env.PART || '';
 (async () => {
@@ -66,6 +66,25 @@ const H = require('./h.js'), PART = process.env.PART || '';
     if (!PART || PART === 'late') {
       const r = await pg.evaluate(async () => { const line = () => (document.getElementById('lt-goal') || {}).textContent || ''; await go({ startTier: 4, startR: 3, rivals: [] }); for (let i = 0; i < 400 && !line(); i++) st(1); const was = line(), D = g.late; await go({ rivals: [] }); st(2); return { was, had: !!D, now: line(), kept: g.late === D && !!D }; });
       ok('the goals of a late stage end with the match', r.had && r.was && !r.now && !r.kept, r);
+    }
+    if (!PART || PART === 'space') {
+      await pg.evaluate(async () => { await go({ startTier: 3, startR: 6, rivals: [] }); g.updateCap = () => { g.capMs = 0; }; g.capMs = 0; window.TS = performance.now(); g.lastTs = TS; A.intro = 0; window.fr = () => { TS += 33; g.frame(TS); }; g.scale.pregenSync(); });
+      let n = 0; for (; n < 60; n++) if (await pg.evaluate(() => { A.hp = 1; fr(); return !!g.scale.pv; })) break;
+      const r = await pg.evaluate(async () => { const { surfMat, gasMat, SPU } = await import('./js/tiers/spacemat.js'), pv = !!g.scale.pv, see = () => [surfMat().visible, gasMat().visible, SPU.uFade.value]; for (let i = 0; i < 5; i++) fr(); const before = see(); await go({ startTier: 4, startR: 3, rivals: [] }); st(3); return { pv, before, tier: g.tier, after: see() }; });
+      ok('planets and nebulae are there after a match that ended below the thinning sky', r.pv && r.tier === 4 && r.after[0] && r.after[1] && r.after[2] === 1, { frames: n, ...r });
+    }
+    if (!PART || PART === 'slow') {
+      const q = await pg.evaluate(async () => { await go({ rivals: [] }); g.slowT = 1; await go({ rivals: [] }); return g.slowT; }); ok('no slow motion taken along from the last match', !(q > 0), q);
+    }
+    if (!PART || PART === 'wet') {
+      const r = await pg.evaluate(async () => { const { WX } = await import('./js/wx.js'); await go({ mood: 'night', rivals: [] }); st(5); const v = g.ents.traffic.viz, keep = WX.rain, c = v.on.cones, o = []; v.cam = null; v.on.cones = true; for (const q of [0, 1]) { WX.rain = q; v.lamps(0.016, g.t, 'night', false); o.push(+v.coneMat.opacity.toFixed(3)); } WX.rain = keep; v.on.cones = c; return { cones: v.coneM.count, o }; });
+      ok('headlights throw less back from a wet street', r.cones > 0 && r.o[1] < 0.6 * r.o[0], r);
+    }
+    if (!PART || PART === 'crowd') {
+      const r = await pg.evaluate(async () => { const { CROWD } = await import('./js/social.js'), RX = await import('./js/reactions.js'); await go({ startR: 9, rivals: [] }); st(3); const E = g.ents, L = []; for (const k of E.all ? E.all() : []) L.push(k); const near = L.length ? L : []; if (!near.length) E.query(0, 0, 4000, (e) => { near.push(e); }); const W = near.filter((e) => e.ai === 'walker' && e.alive && !e.abs && e.walk).slice(0, 20), on = CROWD.on, rnd = Math.random; CROWD.on = true; A.intro = 0;
+        const fall = (e) => { A.x = e.x + 6; A.z = e.z; E.nearestMon && (e.dmin = 6); RX.prepare(E, g.monsters, 1 / 30); for (let i = 0; i < 60 && !(e.rx && e.rx.trip > 0); i++) { Math.random = () => (e.rx && e.rx.v > 1 ? 0 : 0.9); e.dmin = 6; RX.walker(E, e, 1 / 30, { monsters: g.monsters }); } Math.random = rnd; return E.rxs.down.includes(e); };
+        const got = W.map((e) => { const q = fall(e); E.remove(e); return q; }); RX.prepare(E, g.monsters, 1 / 30); CROWD.on = on; return { people: W.length, got, left: E.rxs.down.length }; });
+      ok('people eaten while they lie on the street make room for the next who fall', r.people === 20 && r.got.filter(Boolean).length > 8 && r.left === 0, r);
     }
     ok('no page errors', !t.errs.length, t.errs.slice(0, 6));
   } catch (e) { bad++; console.log('FAIL exception', e.stack.slice(0, 1500)); } finally { await t.stop(); }

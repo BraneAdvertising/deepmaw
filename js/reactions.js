@@ -35,6 +35,7 @@ export function prepare(E, mons, dt) {
     if (a > 0.004) mx = Math.max(mx, rNotice(m.R) * 1.25); if (f > 0.004) mx = Math.max(mx, rPanic(m.R, 1));
     if (g > MIL_ON && nh < 8 && !m.subm) S.hostile[nh++] = m;   /* SWIM: tanks, helicopters and jets do not shoot at what they cannot see */
   }
+  for (let i = S.down.length - 1; i >= 0; i--) { const e = S.down[i]; if (!e.alive || !(e.rx && e.rx.trip > 0)) S.down.splice(i, 1); }   /* eaten where it lay, or calm again: its place is free (eight of them and nobody fell or was helped up any more) */
   S.nh = nh; S.max = mx > 0 ? mx + 8 : 0; S.nNote = Math.max(0, S.nNote - dt * 0.7);
   if (S.flash) S.flash.update(dt);
 }
