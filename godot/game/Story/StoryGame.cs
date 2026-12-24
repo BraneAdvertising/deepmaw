@@ -1,0 +1,90 @@
+using System; using System.Collections.Generic; using System.Linq; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Progress; using Deepmaw.Core.Story; using Deepmaw.Progress; using Deepmaw.Ui; using Godot;
+namespace Deepmaw.Story;
+
+/// <summary>
+/// A chapter on the screen: moves core/Story/StoryRun.cs, draws the world round it, films its scenes and speaks its lines. Alone as demo/story.tscn: SPACE goes on, R tries again after a defeat, ENTER opens the next chapter.
+/// --chapter=beach   --bot a test player plays   --level=Hard   --seen without the newsreel
+/// Pictures: --shots=DIR --marks=newsreel:3,opening:2,play:20,lifeguard:1.5,closing:4   (scene:second of it; play:second of play), each saved as DIR/scene_second.png
+/// </summary>
+public partial class StoryGame : Node3D
+{
+    public Chapter Chapter; public Checkpoint From;
+    public StoryRun Run { get; private set; } World world; Monster hero; readonly Clock clock = new(); VoiceBox voice; FilmView film; UiRoot ui; ChaseCamera chase; Camera3D lens; Controls controls; KaijuView body; ShoreView shore; SeaView sea; UnderWater under; FoodView food; PlantsView plants; IslandView land; ReelStage reel; Node3D deep; Godot.Environment dark; readonly List<Light3D> suns = new(); StoryPilot bot; StoryLook look; float hour; bool deepNow; static Voice lines;
+    string dir; readonly Queue<(string scene, float at)> marks = new(); int settle; readonly RandomNumberGenerator rnd = new();
+
+    public override void _Ready()
+    {
+        var began = System.Diagnostics.Stopwatch.StartNew(); dir = Main.Arg("shots"); if (dir != null) { UiSettings.Path = "user://no_settings.cfg"; foreach (var m in Main.Arg("marks", "play:1").Split(',')) { var p = m.Split(':'); marks.Enqueue((p[0], float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture))); } }
+        if (Main.Arg("size") is string z && z.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
+        lines ??= VoiceBox.Lines(); var save = dir != null || Main.Arg("bot") != null ? new Profile() : Keep.Now; if (Main.Arg("seen") != null) save.SeenIntro = true; if (Enum.TryParse<Level>(Main.Arg("level"), out var lv)) save.StoryLevel = lv;
+        Chapter ??= StoryMap.Find(Main.Arg("chapter")) ?? StoryMap.Current(save); if (!Chapter.Ready) Chapter = StoryMap.Chapters.Last(c => c.Ready); if (dir == null) From ??= save.Check?.Chapter == Chapter.Id ? save.Check : null;
+        hour = Chapter.Light switch { "sunset" => 17.6f, "night" => 21, _ => 14 }; world = new World(new MatchSetup { Seed = (uint)Main.ArgF("seed", 7), Hour = hour }); Run = new StoryRun(world, Chapter, save, lines, From, true, Keys); hero = Run.Hero; Inland();
+        AddChild(look = new StoryLook(Chapter.Light, Run.Places)); suns.Add(look.Sun); AddChild(land = new IslandView(world.Island)); AddChild(sea = new SeaView(world.Island, world.Sea)); AddChild(under = new UnderWater()); under.Light(look.ToSun, look.Power);
+        AddChild(food = new FoodView(world.Food)); AddChild(plants = new PlantsView(world)); AddChild(shore = new ShoreView(world, Run.Shore)); AddChild(body = new KaijuView(hero)); AddChild(chase = new ChaseCamera(hero) { Ground = world.Island }); AddChild(controls = new Controls(chase)); AddChild(lens = new Camera3D { Near = 0.05f, Far = 12000 });
+        if (Chapter.N == 1 && Run.Scene?.Scene.Id == "newsreel") { AddChild(reel = new ReelStage(Run.Places)); reel.Sun(look.ToSun); } Deep(); AddChild(voice = new VoiceBox()); AddChild(film = new FilmView()); ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = dir == null && Main.Arg("size") == null; AddChild(ui); ui.ShowPlay(); ui.Restarted += () => Open(Chapter, null); ui.ToTitle += () => GetTree().ChangeSceneToFile("res://game/start.tscn");
+        if (Main.Arg("bot") != null || dir != null) bot = new StoryPilot(Run, Main.ArgF("skill", 0.6f), world.Setup.Seed); GD.Print($"READY {began.ElapsedMilliseconds} ms, chapter {Chapter.N}, {world.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}");
+    }
+    /// <summary>Trees, people and cars behind the beach until the city lane's town stands there.</summary>
+    void Inland()
+    {
+        var r = new Rng(world.Setup.Seed + 5); var I = world.Island; float R = I.R0; for (int i = 0; i < 2600; i++) { float x = r.Range(-R, R), z = r.Range(-R, R), d = I.Inland(x, z); if (d < 34) continue; float dx = x - hero.X, dz = z - hero.Z; world.Food.Add(FoodKind.Tree, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), r.Range(1.6f, 3.2f), 0.18f); }
+        float a = MathF.Atan2(hero.Z, hero.X); for (int i = 0; i < 90; i++) { float th = a + r.Range(-170, 170) / R, d = I.CoastAt(th) - r.Range(30, 52), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d; world.Food.Add(FoodKind.Tree, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), r.Range(1.5f, 2.8f), 0.18f); }   // green behind the sand
+    }
+    static string Keys(string s) => s.Replace("{dive}", "C").Replace("{atomic}", "R");
+    /// <summary>Four miles down: black water, dust that sinks, and the lure.</summary>
+    void Deep()
+    {
+        dark = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.002f, 0.008f, 0.014f), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.10f, 0.3f, 0.42f), AmbientLightEnergy = 0.12f, TonemapMode = Godot.Environment.ToneMapper.Agx, GlowEnabled = true, GlowIntensity = 1.1f, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = 0.25f, FogLightColor = new Color(0.004f, 0.02f, 0.03f) };
+        var p = Run.Places.Deep; float R = hero.R; AddChild(deep = new Node3D { Position = new Vector3(p.X, p.Y, p.Z), Visible = false }); var r = new Rng(3); var dust = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new SphereMesh { Radius = 0.012f * R, Height = 0.024f * R, RadialSegments = 6, Rings = 3 }, InstanceCount = 700 };
+        for (int i = 0; i < 700; i++) dust.SetInstanceTransform(i, new Transform3D(Basis.FromScale(Vector3.One * r.Range(0.4f, 1.6f)), new Vector3(r.Range(-13, 13), r.Range(-3, 9), r.Range(-13, 13)) * R)); deep.AddChild(new MultiMeshInstance3D { Multimesh = dust, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.5f, 0.7f, 0.75f), Roughness = 1 } });
+        float yaw = MathF.Atan2(-Run.Places.Out.X, -Run.Places.Out.Z); var f = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); deep.AddChild(new OmniLight3D { Position = (f * 1.5f + Vector3.Up * 2.35f) * R, LightColor = new Color(0.45f, 0.95f, 1), LightEnergy = 2.2f, OmniRange = 11 * R, OmniAttenuation = 1.3f, ShadowEnabled = true }); deep.AddChild(new OmniLight3D { Position = (f * -2.5f + Vector3.Up * 3.5f) * R, LightColor = new Color(0.1f, 0.35f, 0.6f), LightEnergy = 0.7f, OmniRange = 9 * R });
+    }
+    void Open(Chapter c, Checkpoint from) { Input.MouseMode = Input.MouseModeEnum.Captured; var n = new StoryGame { Chapter = c, From = from, Name = "Story" }; GetParent().AddChild(n); QueueFree(); }
+
+    public override void _Input(InputEvent e)
+    {
+        if (e is not (InputEventKey { Pressed: true, Echo: false } or InputEventJoypadButton { Pressed: true })) return; bool go = e.IsActionPressed("jump") || e.IsActionPressed("ui_accept"); var k = (e as InputEventKey)?.Keycode;
+        if (Run.Scene != null && go) { Run.Skip(); voice.Hush(); GetViewport().SetInputAsHandled(); }
+        else if (Run.Act == Act.Lost && (go || k == Key.R)) Open(Chapter, k == Key.R ? null : Run.Profile.Check); else if (Run.Act == Act.Won && go && StoryMap.After(Chapter) is { Ready: true } n) Open(n, null);
+    }
+
+    public override void _Process(double delta)
+    {
+        float dt = dir != null ? 1 / 30f : (float)delta; if (dir != null) { if (settle > 0) { if (--settle == 0) Shoot(); return; } if (marks.Count == 0) return; while (!Due()) Tick(dt, true); settle = 4; }
+        Tick(dt, false);
+    }
+    bool Due() { var (s, at) = marks.Peek(); if (Run.Act is Act.Won or Act.Lost) return true; return s == "play" ? Run.Playing && Run.Seconds >= at : Run.Scene != null && Run.Scene.Scene.Id == s && Run.Scene.Total >= at; }
+    void Tick(float dt, bool blind)
+    {
+        Run.Frame(dt); if (Run.Playing) { if (bot == null) hero.In = controls.Read(); } else if (bot == null) controls.Read(); clock.Scale = Run.Slow; int n = clock.Advance(dt); for (int i = 0; i < n; i++) { bot?.Step(world); world.Step(); }
+        food.Apply(world.Events); plants.Apply(world.Events); chase.Apply(world.Events); world.Events.Clear(); Obey();
+        var S = Run.Scene; film.Step(dt, S != null, bot != null ? "" : "SPACE  skip"); reel?.Step(dt * Run.Slow); if (reel != null) film.Flash = reel.Flash; if (dir != null) ui.Subs._Process(dt); { float h = ui.Subs.OffsetBottom - ui.Subs.OffsetTop, low = S != null ? -film.Bar - 10 : -205; if (h > 1) { ui.Subs.OffsetBottom = low; ui.Subs.OffsetTop = low - h; } /* just above the lower bar */ } if (blind) return;
+        var P = Run.Places; if (P.Sunk != deepNow) { deepNow = P.Sunk; deep.Visible = deepNow; land.Visible = sea.Visible = food.Visible = plants.Visible = shore.Visible = !deepNow; foreach (var l in suns) l.Visible = !deepNow; lens.Environment = deepNow ? dark : null; }
+        body.Draw(clock.Blend, dt * Run.Slow); if (P.Sunk) { body.Position = Of(P.Deep); body.Rotation = new Vector3(0, P.HeroYaw, 0); } else body.Position -= Vector3.Up * 2.7f * hero.R * Run.Under;
+        if (S != null) { var (e, l, fov) = Run.View(); var eye = Of(e); float far = eye.DistanceTo(Of(l)); if (Run.Scene.Shake > 0) eye += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * Run.Scene.Shake * far * 0.12f * MathF.Exp(-0.3f * Run.Scene.T); lens.Fov = fov; lens.Near = Math.Clamp(0.02f * eye.DistanceTo(body.Position), 0.01f, 0.5f); lens.LookAtFromPosition(eye, Of(l)); if (!lens.Current) lens.MakeCurrent(); chase.Yaw = hero.Yaw; }
+        else if (!chase.Current) chase.MakeCurrent(); chase.Follow(clock.Blend, dt); var at = GetViewport().GetCamera3D().GlobalPosition; shore.Clear(at, S != null && !deepNow ? hero : null); shore.Draw(at, dt * Run.Slow); sea.Body(hero, world.Monsters, dt * Run.Slow); sea.Follow(at, world.Time); if (deepNow) under.Visible = false; else under.Follow(at, world.Sea.Height(at.X, at.Z, world.Time), world.Island.HeightAt(at.X, at.Z), world.Sea.Gale); plants.Draw(GetViewport().GetCamera3D(), hero, dt); look.Fit(hero.R, at.DistanceTo(body.Position)); Panel();
+    }
+    static Vector3 Of(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+    void Obey()
+    {
+        foreach (var c in Run.Cues) switch (c.Kind)
+            {
+                case CueKind.Card: film.Card(c.Text, c.Sub, c.Dur); break; case CueKind.Fade: film.Fade(c.Value, c.Dur); break; case CueKind.Film: film.Film = c.Value > 0; break; case CueKind.Beep: voice.Beep(); break; case CueKind.Blast: reel?.Blast(); break;
+                case CueKind.Stage: if (c.Value == 0 && reel != null) { reel.QueueFree(); reel = null; } break;
+            }
+        Run.Cues.Clear(); foreach (var s in Run.Spoken) { voice.Say(s.Line); ui.Say(s.Line.Who, s.Line.Caption, s.Secs); } Run.Spoken.Clear();
+    }
+    /// <summary>The goals in the interface's own panel, and the words at the end.</summary>
+    void Panel()
+    {
+        ui.Hud.Visible = Run.Playing; var s = ui.Hud.S; s.Species = "deepmaw"; s.Name = "DEEPMAW"; s.HeightM = Growth.ModelHeight * hero.R; s.EatsUpToM = hero.MaxFood; s.Health = hero.Health; s.Mode = $"Chapter {Chapter.N}"; s.Clock = $"{(int)Run.Seconds / 60}:{(int)Run.Seconds % 60:00}"; s.Progress = $"{hero.Eaten:N0} things eaten"; s.GoalsTitle = $"CHAPTER {Chapter.N} · {Chapter.Title}"; s.Yaw = Mathf.Pi / 2 - chase.Yaw; s.Map = map ??= GameLink.Chart(world.Island); float wide = world.Island.R0 * 2.84f; s.Dots.Clear(); s.Dots.Add(new() { X = hero.X / wide + 0.5f, Y = hero.Z / wide + 0.5f, Me = true, Species = "deepmaw" });
+        while (s.Goals.Count < Run.GoalCount) s.Goals.Add(new()); for (int i = 0; i < Run.GoalCount; i++) { var g = Chapter.Goals[i]; var o = s.Goals[i]; o.Done = Run.Met(i); o.Optional = g.Bonus; o.Text = g.Text.Replace("{height}", UiSettings.Length((float)Run.HeightOf(i))) + (g.Bonus ? " (bonus)" : ""); o.Count = Run.HeightOf(i) > 0 ? $"{Run.Share(i) * 100:0} %" : $"{Math.Min(Run.Count(i), g.Count)}/{g.Count}"; }
+        if (Run.Act == Core.Story.Act.Lost && !over) { over = true; film.Card("CHAPTER FAILED", Run.Profile.Check != null ? "SPACE  from the last checkpoint     R  from the start" : "SPACE  try again", 1e6f); } else if (Run.Act == Core.Story.Act.Won && !over) { over = true; if (dir == null && bot == null) Keep.Save(); var next = StoryMap.After(Chapter); film.Fade(1, 0.2f); film.Card("CHAPTER COMPLETE", next is { Ready: true } ? $"SPACE  chapter {next.N}: {next.Title}" : "more chapters are on their way", 1e6f); }
+    }
+    bool over; ImageTexture map;
+    async void Shoot()
+    {
+        var (s, at) = marks.Dequeue(); string f = $"{dir}/{Chapter.Id}_{s}_{at.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}.png"; settle = 1000000; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(f);
+        GD.Print($"SHOT {f} {2.3f * hero.R:F2} m, {Run.Act}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); settle = 0; if (marks.Count == 0) GetTree().Quit();
+    }
+}
