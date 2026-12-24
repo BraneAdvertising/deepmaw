@@ -45,7 +45,7 @@ public sealed class SoundBank
     }
     void Read(string pack)
     {
-        if (!FileAccess.FileExists(Home + pack + ".json")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
+        if (!FileAccess.FileExists(Home + pack + ".json") || !FileAccess.FileExists(Home + pack + ".pak")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
         var all = FileAccess.GetFileAsBytes(Home + pack + ".pak");
         foreach (var e in Json.ParseString(FileAccess.GetFileAsString(Home + pack + ".json")).AsGodotArray())
         {
