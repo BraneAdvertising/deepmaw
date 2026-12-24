@@ -1,0 +1,25 @@
+#!/bin/bash
+# Gets the free tools of the Godot version into ~/.dmport (outside the repo). Usage: bash tools/port/setup.sh [templates]
+#   . ~/.dmport/env.sh   then: $GODOT --path godot   (draws in software on a virtual screen: xvfb-run -a $GODOT --path godot --audio-driver Dummy)
+# "templates" also fetches the export templates (1.2 GB download), needed only to build the Windows / Linux game.
+set -e
+V=4.8; D=$HOME/.dmport; mkdir -p $D/dl; cd $D
+get() { [ -s dl/$2 ] || curl -fsSL -o dl/$2 "https://downloads.godotengine.org/?version=$V&flavor=stable&slug=$1&platform=$3"; }
+( get mono_linux_x86_64.zip ed.zip linux.64; [ -d ed ] || python3 -I -c "import zipfile;zipfile.ZipFile('dl/ed.zip').extractall('ed')" ) &
+( [ -x dotnet/dotnet ] || { curl -fsSL -o dl/dotnet-install.sh https://dot.net/v1/dotnet-install.sh; bash dl/dotnet-install.sh --channel 10.0 --install-dir $D/dotnet >/dev/null; } ) &
+if [ "$1" = templates ]; then get mono_export_templates.tpz tpl.zip templates & fi
+wait
+B=$(find $D/ed -name 'Godot*x86_64' -type f | head -1); chmod +x "$B"
+if [ "$1" = templates ]; then T=$D/data/godot/export_templates/$V.stable.mono; mkdir -p $T; python3 -I - dl/tpl.zip $T <<'P'
+import zipfile,sys,os
+z=zipfile.ZipFile(sys.argv[1])
+for n in z.namelist():
+    b=os.path.basename(n)
+    if (b.startswith(('windows_','linux_')) and 'x86_64' in b) or b=='version.txt': open(os.path.join(sys.argv[2],b),'wb').write(z.read(n))
+P
+fi
+I=$(find /opt/pw-browsers -name vk_swiftshader_icd.json 2>/dev/null | head -1)
+cat > env.sh <<P
+export GODOT="$B" DOTNET_ROOT=$D/dotnet PATH=$D/dotnet:\$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1 XDG_DATA_HOME=$D/data XDG_CONFIG_HOME=$D/cfg ${I:+VK_ICD_FILENAMES=$I}
+P
+. ./env.sh; "$GODOT" --version | tail -1; dotnet --version
