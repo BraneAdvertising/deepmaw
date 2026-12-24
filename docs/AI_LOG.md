@@ -2355,3 +2355,4 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 **Tests:** godot/test/scale 20, godot/test/modes 28, godot/test/fight all, godot/test 16, tools/port/net_test all passed; the project builds.
 **Not verified:** a real graphics card; the fingerprint on Windows or another processor; online above 1.5 km; the look at night; the matches with islands in the engine (rules only); play by hand.
 **Open:** above about 100 km of height the end of the sea shows as a dark rim at the horizon (needs the bending Earth of the next stage). Growth from 5 to 127 km in under four minutes may be too fast. Lands have no surf. A city that is eaten with its land goes at once.
+**Correction:** godot/test/scale has 18 checks, not 20; all pass.
