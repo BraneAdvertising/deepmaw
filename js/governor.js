@@ -14,6 +14,7 @@
 //  2. Degrade fast (0.75 s of "bad"), upgrade slowly (10 s of clean headroom), at least 2.5 s between any two changes.
 //  3. An upgrade is an experiment (GPU cost is invisible while vsync-locked). A degrade within `memory` seconds of an upgrade INTO the current level
 //     bans that level for banBase s, doubling up to banMax and decaying after 5 quiet minutes: stops 10-second flapping on a marginal device.
+//     holdAgain: the clean seconds asked before going back to a level that has failed once (default: holdUp). A passing heavy moment is still made up for quickly.
 //  4. Ignore frames that are not caused by render load: the first `skip` frames after reset, 12 frames after every change, any interval > 250 ms.
 export class Governor {
   constructor(o) {
@@ -24,7 +25,7 @@ export class Governor {
     this.downQ = o.downQuantile || 0.9; this.downK = o.downFactor || 1.25;   // degrade if p90(interval) > 1.25 x budget (>= ~10 % missed vsyncs) ...
     this.cpuK = o.cpuFactor || 0.92;                                        // ... or p90(cpu) > 0.92 x budget
     this.upK = o.upFactor || 1.10; this.upCpuK = o.upCpuFactor || 0.55;     // upgrade candidate: p90(interval) <= 1.10 x budget AND p90(cpu) <= 0.55 x the budget of the level above
-    this.holdDown = o.holdDown ?? 0.75; this.holdUp = o.holdUp ?? 10; this.minGap = o.minGap ?? 2.5;   // seconds
+    this.holdDown = o.holdDown ?? 0.75; this.holdUp = o.holdUp ?? 10; this.holdAgain = o.holdAgain ?? this.holdUp; this.minGap = o.minGap ?? 2.5;   // seconds
     this.banBase = o.banBase ?? 30; this.banMax = o.banMax ?? 240; this.memory = o.memory ?? 60;
     this.ban = new Array(this.n).fill(0); this.banDur = new Array(this.n).fill(this.banBase); this.banAt = []; this.arrivedUp = [];
     this.t0 = null; this.lastChange = -1e9; this.badSince = null; this.goodSince = null; this.skip = o.skip ?? 60; this.changes = []; this.upAttempts = 0; this.last = null;
@@ -57,7 +58,7 @@ export class Governor {
       return this.set(Math.min(this.floor, this.level + steps), +1, 'p90 ' + iv.toFixed(1) + ' ms / cpu ' + cp.toFixed(1) + ' ms vs ' + T.toFixed(1) + (failed ? ' (failed upgrade, banned ' + L + ')' : ''), t);
     }
     // upgrade (slow): needs `holdUp` s of clean headroom and the target level must not be banned
-    if (good && this.goodSince !== null && t - this.goodSince >= this.holdUp && this.level > 0 && t >= this.ban[this.level - 1]) { this.upAttempts++; this.arrivedUp[this.level - 1] = t; return this.set(this.level - 1, -1, 'headroom', t); }
+    if (good && this.goodSince !== null && t - this.goodSince >= (this.banAt[this.level - 1] === undefined ? this.holdUp : this.holdAgain) && this.level > 0 && t >= this.ban[this.level - 1]) { this.upAttempts++; this.arrivedUp[this.level - 1] = t; return this.set(this.level - 1, -1, 'headroom', t); }
   }
   // user / test override (does not touch ban state); `silent` skips the callback
   force(level, silent) { level = Math.max(0, Math.min(this.n - 1, level)); if (level === this.level) return; this.level = level; this.win.length = 0; this.badSince = this.goodSince = null; this.skip = 12; if (!silent) this.onChange(level, 0, 'forced'); }

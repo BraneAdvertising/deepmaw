@@ -808,10 +808,10 @@ export class Game {
   }
   setupGovernor() {
     const Q = this.Q, mob = !!Q.fpsCap, lad = (this.ladder = mob ? LADDER_MOBILE : Q.ultra ? LADDER_ULTRA : this.quality === 'high' ? LADDER_DESKTOP.slice(0, 5) : this.quality === 'medium' ? LADDER_DESKTOP.slice(0, 6) : LADDER_DESKTOP.filter((r) => r.surf === undefined)), n = lad.length; let start = 0;
-    if (mob) { try { const s = JSON.parse(localStorage.getItem('dm_gov') || 'null'); if (s && s.q === this.quality && s.n === n) start = Math.max(0, Math.min(n - 1, s.lvl | 0)); } catch (e) { /* storage blocked */ } }
+    /* SPEED: a PC too starts where it ended, not at the top with 12 slow seconds */ { try { const s = JSON.parse(localStorage.getItem('dm_gov') || 'null'); if (s && s.q === this.quality && s.n === n) start = Math.max(0, Math.min(n - 1, s.lvl | 0)); } catch (e) { /* storage blocked */ } }
     const { ks, floor } = this.ladderKs(this.displayHz);
     // desktop: a fixed 60 fps budget whatever the monitor (no frame cap there), degrade only below ~34 fps like the old adaptRes
-    this.governor = new Governor({ levels: n, ks, vsyncMs: mob ? 1000 / this.displayHz : 1000 / 60, floor, start: Math.min(start, floor), onChange: (lvl, dir, why) => this.onGovChange(lvl, dir, why), ...(mob ? {} : { downFactor: 1.75, upFactor: 1.15, cpuFactor: 99, upCpuFactor: 99 }) });   // desktop ladder only changes the pixel ratio (GPU): a JS-heavy frame that still makes 60 fps must not cost resolution
+    this.governor = new Governor({ levels: n, ks, vsyncMs: mob ? 1000 / this.displayHz : 1000 / 60, floor, start: Math.min(start, floor), onChange: (lvl, dir, why) => this.onGovChange(lvl, dir, why), ...(mob ? {} : { downFactor: 1.75, upFactor: 1.15, cpuFactor: 99, upCpuFactor: 99, holdAgain: 30, memory: 1200, banBase: 90, banMax: 1200 /* SPEED: a level that failed is left alone for longer: half the changes on a borderline machine (tools/dev/gov_sim.mjs) */ }) });   // desktop ladder only changes the pixel ratio (GPU): a JS-heavy frame that still makes 60 fps must not cost resolution
     this.prFactor = 1; this.applyLevelState();
   }
   onDisplayHz(ms) { this.setDisplayHz(snapHz(ms)); }
@@ -825,7 +825,7 @@ export class Game {
     try { window.dispatchEvent(new CustomEvent('dm-governor', { detail: { level: lvl, dir, why } })); } catch (e) { /* no CustomEvent */ }
     if (this.onGovernor) this.onGovernor(lvl, dir, why);
   }
-  saveGov() { this._govSaveAt = 0; if (!this.Q.fpsCap) return; try { localStorage.setItem('dm_gov', JSON.stringify({ q: this.quality, n: this.ladder.length, lvl: this.governor.level, hz: this.displayHz })); } catch (e) { /* storage blocked */ } }
+  saveGov() { this._govSaveAt = 0; try { localStorage.setItem('dm_gov', JSON.stringify({ q: this.quality, n: this.ladder.length, lvl: this.governor.level, hz: this.displayHz })); } catch (e) { /* storage blocked */ } }
   // push the level's settings onto the renderer / scene
   applyLevelState() {
     const g = this.governor, st = (this.lvlState = levelState(this.ladder, g ? g.level : 0)), Q = this.Q;
