@@ -1,0 +1,52 @@
+using Godot;
+
+namespace Deepmaw.Ui;
+
+/// <summary>The dark, plain look: thin plates like the menus, big numbers, colour only where it means something.</summary>
+public partial class HudQuiet : Hud
+{
+    static readonly StyleBoxFlat Plate = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), KeyCap = UiStyle.Box(UiStyle.Bone, 3), Slot = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.16f)), SlotOn = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2), SlotCoach = UiStyle.Box(UiStyle.Night, 4, UiStyle.Lure, 3);
+
+    protected override void DrawMe(Block b)
+    {
+        var c = new Vector2(52, 54); b.Box(new Rect2(52, 8, 292, 94), Plate); b.Disc(c, 54, new Color("050c10")); b.Disc(c, 46, new Color("123640")); b.Face(UiStyle.Portrait(S.Species), c, 46, Colors.White);
+        b.Arc(c, 50.5f, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.16f), 5); b.Arc(c, 50.5f, Mathf.Pi / 2, Mathf.Pi / 2 + S.Growth * Mathf.Tau, SpeciesColour(S.Species), 5);
+        b.Say(S.Name + (S.Form.Length > 0 ? "  " + S.Form : ""), 118, 28, 13, 700, UiStyle.Dim); b.Say(UiSettings.Length(S.HeightM), 116, 66, 36, 900, Colors.White); float w = b.Wide(UiSettings.Length(S.HeightM), 36, 900);
+        b.Say("eats up to " + UiSettings.Length(S.EatsUpToM), 128 + w, 65, 14, 600, UiStyle.Dim); b.Rect(118, 80, 210, 10, new Color(UiStyle.Bone, 0.16f)); b.Rect(118, 80, 210 * S.Health, 10, HealthColour(S.Health));
+    }
+    protected override void DrawTop(Block b)
+    {
+        bool clock = S.Clock.Length > 0; float m = b.Size.X / 2; if (!clock) { if (S.Mode.Length > 0) { float w = b.Wide(S.Mode, 13, 700) + 32; b.Box(new Rect2(m - w / 2, -4, w, 32), Plate); b.Say(S.Mode, m, 19, 13, 700, UiStyle.Dim, 0); } return; }
+        b.Box(new Rect2(m - 100, -4, 200, 82), Plate); b.Say(S.Mode, m, 18, 13, 700, UiStyle.Dim, 0); b.Say(S.Clock, m, 48, 30, 900, Colors.White, 0); b.Rect(m - 84, 56, 168, 4, new Color(UiStyle.Bone, 0.16f)); b.Rect(m - 84, 56, 168 * S.World, 4, UiStyle.Bone); b.Say(S.Progress, m, 73, 11, 600, UiStyle.Dim, 0);
+    }
+    protected override void DrawFoes(Block b)
+    {
+        float y = 0; foreach (var r in S.Rivals)
+        {
+            var (word, col, icon) = Relation(r); float a = r.Dead ? 0.45f : 1, R = b.Size.X; var c = new Vector2(R - 28, y + 28); b.Box(new Rect2(18, y + 4, R - 46, 48), Plate); b.Disc(c, 28, new Color("050c10")); b.Disc(c, 25, new Color(SpeciesColour(r.Species), 0.28f)); b.Face(UiStyle.Portrait(r.Species), c, 25, new Color(1, 1, 1, a)); b.Arc(c, 26.5f, 0, Mathf.Tau, new Color(col, a), 3);
+            b.Say(r.Name, 30, y + 24, 14, 800, new Color(SpeciesColour(r.Species), a)); b.Say(UiSettings.Length(r.HeightM), R - 64, y + 24, 16, 900, new Color(1, 1, 1, a), 1); b.Say(word, 30, y + 41, 12, 700, new Color(col, col.A * a)); b.Rect(R - 116, y + 33, 52, 6, new Color(UiStyle.Bone, 0.16f)); b.Rect(R - 116 + 52 * (1 - r.Health), y + 33, 52 * r.Health, 6, HealthColour(r.Health)); y += 66;
+        }
+    }
+    protected override void DrawMap(Block b)
+    {
+        var c = b.Size / 2; float r = c.X - 3; b.Disc(c, r, new Color("0c2c3c")); if (S.Map != null) b.Face(S.Map, c, r, new Color(0.88f, 0.92f, 0.95f)); b.Arc(c, r, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.5f), 2);
+        foreach (var d in S.Dots) { var p = new Vector2(d.X, d.Y) * b.Size; var col = SpeciesColour(d.Species); if (d.Me) { var f = Vector2.FromAngle(S.Yaw); var s = f.Orthogonal(); b.DrawColoredPolygon(new[] { p + f * 11, p - f * 7 + s * 7, p - f * 3, p - f * 7 - s * 7 }, Colors.White); } else { b.Disc(p, 6, UiStyle.Ink); b.Disc(p, 4.5f, col); } }
+    }
+    protected override void DrawClaws(Block b)
+    {
+        const float s = 62, gap = 30; float x = b.Size.X / 2 - (5 * s + 4 * gap) / 2; foreach (var p in S.Powers)
+        {
+            bool lk = p.Level == 0; var box = new Rect2(x, 12, s, s); b.Box(box, Coach?.Pointed == p.Id ? SlotCoach : p.Ready ? SlotOn : Slot); b.Icon(p.Id, box.GetCenter(), 34, lk ? new Color(UiStyle.Bone, 0.38f) : p.Id == "atomic" ? new Color("d8ff3a") : Colors.White);
+            if (lk && p.Need > 0) { b.Rect(x + 6, 12 + s - 8, s - 12, 3, new Color(UiStyle.Bone, 0.16f)); b.Rect(x + 6, 12 + s - 8, (s - 12) * Mathf.Min(1, p.Have / (float)p.Need), 3, UiStyle.Lure); }
+            if (!lk && p.Cooldown > 0) { b.Pie(box, p.Cooldown / Mathf.Max(0.1f, p.CooldownMax), new Color(0, 0, 0, 0.66f)); b.Say(p.Cooldown >= 60 ? $"{(int)p.Cooldown / 60}:{(int)p.Cooldown % 60:00}" : $"{Mathf.CeilToInt(p.Cooldown)}", x + s / 2, 52, 22, 900, Colors.White, 0, 0.6f); }
+            var k = UiSettings.Label(p.Id); float kw = Mathf.Max(22, b.Wide(k, 12, 850) + 12); b.Box(new Rect2(x - 6, 3, kw, 20), KeyCap); b.Say(k, x - 6 + kw / 2, 17.5f, 12, 850, UiStyle.Ink, 0);
+            b.Say(p.Name, x + s / 2, 91, 13, 800, lk ? UiStyle.Dim : Colors.White, 0, 0.55f); if (lk) b.Say($"{p.Food} {p.Have}/{p.Need}", x + s / 2, 107, 11, 650, UiStyle.Bone, 0, 0.55f); else for (int i = 0; i < 3; i++) b.Rect(x + s / 2 - 17 + i * 12, 99, 10, 3, i < p.Level ? UiStyle.Lure : new Color(UiStyle.Bone, 0.25f)); x += s + gap;
+        }
+    }
+    protected override void DrawGoals(Block b)
+    {
+        if (S.Goals.Count == 0) return; float h = 40 + S.Goals.Count * 24; b.Box(new Rect2(0, 0, b.Size.X, h), Plate); b.Say(S.GoalsTitle, 16, 25, 13, 800, UiStyle.Amber); float y = 49;
+        foreach (var g in S.Goals) { var c = g.Done ? new Color(Safe, 0.85f) : g.Optional ? UiStyle.Dim : UiStyle.Bone; if (g.Done) b.Disc(new Vector2(20, y - 5), 4.5f, Safe); else b.Arc(new Vector2(20, y - 5), 4, 0, Mathf.Tau, c, 1.6f); b.Say(g.Text, 34, y, 14, 600, c); b.Say(g.Count, b.Size.X - 16, y, 14, 800, c, 1); y += 24; }
+    }
+    protected override void DrawNotice(Block b) { if (S.Notice.Length == 0) return; float m = b.Size.X / 2; b.Say(S.Notice, m, 36, 32, 900, Colors.White, 0, 0.5f); if (S.NoticeSub.Length > 0) b.Say(S.NoticeSub, m, 60, 16, 650, UiStyle.Bone, 0, 0.6f); }
+}

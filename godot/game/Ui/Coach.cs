@@ -1,0 +1,54 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+
+namespace Deepmaw.Ui;
+
+/// <summary>Teaches the game while it is played: one short line over the claws, gone when the player has done it, never shown again once learned (web: js/coach.js).</summary>
+public partial class Coach : RichLine
+{
+    /// <summary>What the player has done since the match began; the game adds to it.</summary>
+    public sealed class Deeds { public float Walked, Turned; public int Eaten, Bites; }
+    public Deeds Did = new(); public string Pointed { get; private set; }
+    record Step(string Id, Func<Coach, string> Say, Func<Coach, bool> Done = null, Func<Coach, bool> When = null, float Secs = 9, bool Now = false);
+    static readonly Step[] Steps =
+    {
+        new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
+        new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
+        new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("move_forward")) + K(UiSettings.KeyName("move_left")) + K(UiSettings.KeyName("move_back")) + K(UiSettings.KeyName("move_right"))) + " Move", c => c.Did.Walked > 3),
+        new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f),
+        new("eat", _ => "Touch things *smaller than you* to eat them. *You grow.*", c => c.Did.Eaten >= 8),
+        new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1),
+        new("power", c => $"{Food(c.Power())} fill this claw: *{c.Power()?.Name}*", When: c => c.Power() != null),
+    };
+    static string K(string k) => "{" + k + "}";
+    static string Food(HudState.Power p) => p?.Id switch { "dash" => "Cars", "stomp" => "Buildings", "sweep" => "Soldiers and tanks", "ray" => "Street lamps and power poles", _ => "People and animals" };
+
+    readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 1.5; HudState.Power fed; Hud hud;
+    public bool Busy;   // a scene is running: be quiet
+    bool Near(Func<HudState.Rival, bool> f) { foreach (var r in hud.S.Rivals) if (r.Near && !r.Dead && !r.Truce && f(r)) return true; return false; }
+    HudState.Power Power() { if (fed != null) return fed; foreach (var p in hud.S.Powers) if (p.Level == 0 && p.Have >= 1) return fed = p; return null; }
+
+    public override void _Ready()
+    {
+        hud = GetParent<Hud>(); AnchorLeft = AnchorRight = 0.5f; AnchorTop = AnchorBottom = 1; OffsetTop = OffsetBottom = -142; Modulate = new Color(1, 1, 1, 0);
+        foreach (var s in ((string)Load().GetValue("coach", "known", "")).Split(',')) if (s.Length > 0) known.Add(s);
+    }
+    static ConfigFile Load() { var c = new ConfigFile(); c.Load("user://coach.cfg"); return c; }
+    void Learn(string id) { if (!known.Add(id)) return; var c = Load(); c.SetValue("coach", "known", string.Join(',', known)); c.Save("user://coach.cfg"); }
+    public void Forget() { known.Clear(); Restart(); var c = Load(); c.SetValue("coach", "known", ""); c.Save("user://coach.cfg"); }
+    public void Restart() { Did = new(); late.Clear(); fed = null; Close(1.5); }
+    public string Now => cur?.Id ?? "";
+    void Close(double wait) { cur = null; gap = wait; Pointed = null; }
+
+    public override void _Process(double dt) => Tick(dt);
+    public void Tick(double dt)
+    {
+        Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, cur != null ? 1 : 0, (float)dt * 4)); if (known.Count >= Steps.Length && cur == null) return; if (Busy) { if (cur != null) Close(1); return; }
+        foreach (var s in Steps) if (s != cur && s.Done != null && !known.Contains(s.Id) && s.Done(this)) Learn(s.Id);
+        if (cur != null) { t += dt; bool ok = cur.Done != null ? cur.Done(this) : t >= cur.Secs; if (ok && t > 1.2) { Learn(cur.Id); Close(1.2); return; } if (t > 24) { late.Add(cur.Id); Close(6); return; } }
+        else if ((gap -= dt) > 0) return;
+        Step next = null; foreach (var s in Steps) if (!known.Contains(s.Id) && !late.Contains(s.Id) && (cur == null || s == cur || s.Now) && (s == cur || s.When == null || s.When(this))) { next = s; break; }
+        if (next == null) return; if (next != cur) { cur = next; t = 0; } var say = next.Say(this); Set(say, 18, 900); Pointed = next.Id == "power" ? fed?.Id : null;
+    }
+}
