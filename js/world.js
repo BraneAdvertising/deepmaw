@@ -4,7 +4,8 @@ import { BEND, BEND_GLSL } from './bend.js';
 import { makeDetailTexture } from './textures.js';
 import { addGrit, LO } from './model_fx.js';
 import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
-import { SKY_VERT, SKY_FRAG, skySheet, skyDefines, skyDome, skyFill } from './sky.js'; import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
+import { SKY_VERT, SKY_FRAG, skySheet, skyDefines, skyDome, skyFill } from './sky.js'; import { meadowFx } from './meadow.js';   /* NATURE */
+import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
 import { Shore, tilesGen, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { WX } from './wx.js'; import { Beach, sandShader, sandGrit } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
@@ -206,7 +207,7 @@ void main(){
 #endif
 }`;
 
-const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x5f8f3e), T_GRASS2 = new THREE.Color(0x4a7a34), T_FOREST = new THREE.Color(0x2f5a2c), T_ROCK = new THREE.Color(0x77736a), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
+const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x66793c), T_GRASS2 = new THREE.Color(0x526a34), T_FOREST = new THREE.Color(0x384d2b) /* NATURE: the green of grass, not of paint */, T_ROCK = new THREE.Color(0x77736a), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
 /** vertex colour of the island terrain at (x, z): height h, slope. One function for the city island and for every miniature island of the bigger worlds (js/tiers/mini.js). */
 export function terrainColor(n, x, z, h, slope, c) {
   const noise = h >= 2.2 ? n.fbm(x * 0.03, z * 0.03, 3) * 0.5 + 0.5 : 0, fine = n.n2(x * 0.3, z * 0.3) * 0.08;   // the grass-mix noise is only used above 2.2 m (~80 % of the grid is sea)
@@ -388,7 +389,7 @@ export class World {
       if (this.shore) sandShader(sh, this.shore);   /* SHORE */
     };
     this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' + (this.shore.lite ? 'L' : this.shore.mid ? 'M' : '') : '');
-    if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' }); { const M = this.terrainMat, pb = M.onBeforeCompile; M.onBeforeCompile = (sh, r) => { pb.call(M, sh, r); if (this.shore) sandGrit(sh); }; }   /* ---- GFX ---- sand and soil with grains at every size */
+    if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' }); { const M = this.terrainMat, pb = M.onBeforeCompile; M.onBeforeCompile = (sh, r) => { pb.call(M, sh, r); if (this.shore) sandGrit(sh); }; meadowFx(M); /* NATURE */ }   /* ---- GFX ---- sand and soil with grains at every size */
     this.terrainMeshes = []; this.terrainTiles = [];
     // skirts (terrainLod only): every tile border vertex gets a copy 4 m lower; strips between them hide the cracks that appear where a
     // stride-1 tile meets a stride-4 tile (the lower-res edge line can sit up to ~1-2 m above the full-res edge)

@@ -43,6 +43,7 @@ run swim_anim node swim_anim.js
 run sealife node sealife.js
 run ocean   node ocean.js
 run shore   node shore.js
+run nature  node nature.js
 run tris    node tris.js
 run waterfx node waterfx.js
 run units   node units.js
