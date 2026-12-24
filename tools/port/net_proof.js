@@ -25,14 +25,14 @@ async function party() {
   const dll = path.join(__dirname, 'net_test/bin/Release/net10.0/net_test.dll'), all = {
     duel: { n: 1, secs: 50, host: ['--mode=duel', '--length=10', '--truce=2', '--again=1', '--bot'], guest: ['--again=1', '--bot'], end: 'Time', round: 1, what: 'duel by the clock, rematch, by the clock again' },
     swallow: { n: 1, secs: 40, host: ['--mode=duel', '--length=200', '--truce=1', '--fight', '--handicap=1'], guest: ['--fight'], end: 'Swallowed', what: 'duel, one is swallowed' },
-    free: { n: 3, secs: 62, host: ['--mode=free', '--players=4', '--rivals=2', '--length=32', '--truce=4', '--r=8', '--town', '--weather=Rain', '--hour=18'], guest: ['--town'], end: 'Time', draw: 1, what: 'free play, four players, two rivals, evening and rain, in the town' },
+    free: { n: 3, secs: 78, host: ['--mode=free', '--players=4', '--rivals=2', '--length=32', '--truce=4', '--r=8', '--town', '--weather=Rain', '--hour=18'], guest: ['--town'], end: 'Time', draw: 1, what: 'free play, four players, two rivals, evening and rain, in the town' },
     feast: { n: 3, secs: 45, host: ['--mode=feast', '--players=4', '--bot', '--eaten=10'], guest: ['--bot'], end: 'Eaten', what: 'feast until 80 % are eaten' },
     last: { n: 3, secs: 50, host: ['--mode=last', '--players=4', '--r=6', '--length=300', '--feed', '--truce=1', '--fight', '--handicap=1'], guest: ['--fight'], end: 'LastStanding', what: 'last one standing, four players' },
     leaves: { n: 3, secs: 24, host: ['--mode=feast', '--players=4', '--bot'], guest: ['--bot'], end: 'HostLeft', early: 1, what: 'the host goes home' },
     dies: { n: 2, secs: 24, host: ['--mode=feast', '--players=3', '--bot', '--crash'], guest: ['--bot', '--patience=4'], end: 'LineLost', early: 1, dead: 1, what: "the host's program is gone at once" },
     cut: { n: 1, secs: 84, cut: [24, 42], host: ['--mode=duel', '--length=58', '--truce=2', '--bot'], guest: ['--bot'], end: 'Time', back: 1, what: 'the line is cut for 18 seconds: the guest knocks again by itself and plays on' },
     foot: { n: 1, secs: 78, host: ['--mode=survive', '--players=2', '--rivals=2', '--length=20', '--truce=5', '--bot'], guest: ['--bot'], end: null, what: 'survival for two, both played by the test runner' },
-    story: { n: 1, secs: 90, host: ['--chapter=beach', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 2 of the story for two' },
+    story: { n: 1, secs: 90, host: ['--chapter=beach', '--height=1.15', '--bot'], guest: ['--bot'], end: null, tale: 1, what: 'chapter 2 of the story for two' },
     slow: { n: 3, secs: 88, late: 30, host: ['--mode=free', '--players=4', '--rivals=1', '--enough=3', '--length=42', '--truce=2', '--r=3', '--town'], guest: ['--town'], each: [['--stall=14'], ['--pic=180'], []], end: 'Time', what: 'one guest needs 14 s to build the island, one draws 5 pictures a second, one comes 30 s late, into the running match' } };
   for (const k of process.env.PARTY === '1' ? Object.keys(all) : process.env.PARTY.split(',')) {
     const t = all[k], P = 49000 + Math.floor(Math.random() * 900), px = run('proxy', [dll, 'proxy', P + 1, P, d, j, l, t.secs + (t.dead ? 22 : 12), ...(t.cut || [])], 'dotnet'), one = (name, secs, ...a) => run(name, ['--headless', '--path', dir, 'demo/online_game.tscn', '--', '--auto', '--secs=' + secs, ...a]); console.log('-- ' + t.what);

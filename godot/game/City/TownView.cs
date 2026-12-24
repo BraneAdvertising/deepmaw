@@ -32,9 +32,9 @@ public partial class TownView : Node3D
     }
     /// <summary>A house that is open to the sky hides nothing any more; called when the city lane takes over its picture.</summary>
     public void Open(int house) { Show(house, false); if (hide[house] != null) hide[house].Visible = false; }
-    /// <summary>Leaves a whole house out of the picture while it stands between the lens and what it looks at.</summary>
-    public void Away(int house, bool away) { Show(house, !away); if (hide[house] != null) hide[house].Visible = !away; }
     /// <summary>A box a little smaller than the house, one for each of its high blocks. Each house has its own: taking one away costs nothing, building a shared one anew took up to 16 ms.</summary>
+    /// <summary>Leaves a whole house out of the picture while it stands between the lens and what it looks at.</summary>
+    public void Away(int house, bool away) { if (!(away ? left.Add(house) : left.Remove(house))) return; Show(house, !away); if (hide[house] != null) hide[house].Visible = !away; } readonly HashSet<int> left = new();
     void Hide(int q)
     {
         var b = town.Buildings[q]; if (b.Down > 0 || town.Opened.ContainsKey(q)) return; var v = new List<Vector3>(); var ix = new List<int>(); if (Kind.Of(b.Shape) is { } own) { foreach (var p in own.Blocks) if (p.Y1 > 9) { float kx = 0.98f * b.W / own.W, kz = 0.98f * b.D / own.D; Hide8(p.X0 * kx, p.Y0, p.Z0 * kz, p.X1 * kx, p.Y1 - 0.4f, p.Z1 * kz); } }

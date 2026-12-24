@@ -68,6 +68,17 @@ The owner's recordings in snd/ are not in this list: git names no source for the
 | tools/snd_src/free/dog_snarl_1.ogg | Dog snarl.mp3 | strongbot | https://freesound.org/s/341090/ | 11.05 to 12.6 s, high-pass 80 Hz, -1 dB, 48 kHz | SKRITCH hunting |
 | tools/snd_src/free/dog_snarl_2.ogg | Dog snarl.mp3 | strongbot | https://freesound.org/s/341090/ | 8 to 9.3 s, high-pass 80 Hz, -1 dB, 48 kHz | the same |
 | tools/snd_src/free/dog_shepherd.ogg | dog growls.wav | klangfabrik | https://freesound.org/s/434049/ | 5.55 to 6.8 s, high-pass 60 Hz, +0 dB, 48 kHz | DEEPMAW, teeth of the hunting growl |
+| tools/snd_src/free/siren_us_wail.ogg | MISC_Police_Siren_Wailer_Static_001.wav | conleec | https://freesound.org/s/159753/ | 2.4 to 16.9 s, high-pass 200 Hz, +13 dB, 48 kHz | police car (a car recorded standing still) |
+| tools/snd_src/free/siren_ambulance.ogg | Ambulance in Oradea | GirlWithSoundRecorder | https://freesound.org/s/421017/ | 0.4 to 13.2 s, high-pass 200 Hz, +6 dB, 48 kHz | ambulance |
+| tools/snd_src/free/siren_warning.ogg | Warning Siren / War Siren  - Trondheim Norway.mp3 | Ubehag | https://freesound.org/s/262278/ | 0 to 15.4 s, high-pass 150 Hz, +17 dB, 48 kHz | town siren: attack from the air |
+| tools/snd_src/free/car_alarm.ogg | sirena.mp3 | sebbas414 | https://freesound.org/s/392881/ | 0 to 20.1 s, high-pass 200 Hz, -0 dB, 48 kHz | car alarm |
+| tools/snd_src/free/gulps_wet.ogg | clean wet gulps.wav | Wizage | https://freesound.org/s/418853/ | 0 to 7.8 s, high-pass 60 Hz, +9 dB, 48 kHz | swallowing |
+| tools/snd_src/free/water_sloshes.ogg | splashes on pool | ssierra1202 | https://freesound.org/s/391969/ | 0.1 to 7.0 s, high-pass 100 Hz, +1 dB, 48 kHz | swimming |
+| tools/snd_src/free/water_bubbles.ogg | pool-2.mp3 | derpmuffin | https://freesound.org/s/399137/ | 0.1 to 10.5 s, high-pass 200 Hz, -1 dB, 48 kHz | swimming under water |
+| tools/snd_src/free/fire_roar.ogg | Fire -massive no cracking.wav | Aegersum | https://freesound.org/s/387924/ | 1 to 19.5 s, high-pass 30 Hz, +1 dB, 48 kHz | heat ray, blast |
+| tools/snd_src/free/can_crush_1.ogg | soda - can - crunch 04.wav | Anthousai | https://freesound.org/s/398981/ | 0 to 0.4 s, high-pass 200 Hz, +6 dB, 48 kHz | metal crushed |
+| tools/snd_src/free/can_crush_2.ogg | soda - can - crunch 01.wav | Anthousai | https://freesound.org/s/398984/ | 0 to 0.8 s, high-pass 200 Hz, +8 dB, 48 kHz | the same |
+| tools/snd_src/free/anvil.ogg | Hammer hitting an anvil | draftcraft | https://freesound.org/s/434339/ | 0.15 to 6.7 s, high-pass 200 Hz, -1 dB, 48 kHz | steel struck |
 | tools/snd_src/free/scream_w_no.ogg | Scream NO - Female.wav | guamorims | https://freesound.org/s/391358/ | 0 to 1.1 s, high-pass 120 Hz, +8 dB, 48 kHz | people near by |
 | tools/snd_src/free/scream_w_2.ogg | Woman scream.wav | Vidrik | https://freesound.org/s/384213/ | 0.65 to 1.2 s, high-pass 120 Hz, +2 dB, 48 kHz | the same |
 | tools/snd_src/free/scream_w_3.ogg | Woman scream.wav | Vidrik | https://freesound.org/s/384213/ | 10.85 to 12.4 s, high-pass 120 Hz, +3 dB, 48 kHz | the same |

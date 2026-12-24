@@ -72,7 +72,7 @@ public sealed partial class WorldSim : INetSim
         if (e.Kind == Gone && _meal.Remove(e.A)) { MealsRight++; return; }   // eaten in this picture already
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
         foreach (Monster m in World.Monsters) { float dx = m.X - f.X[e.A], dz = m.Z - f.Z[e.A], d = (dx * dx + dz * dz) / (m.R * m.R); if (m.Alive && d < best) { best = d; by = m.Id; } }   // the picture and the sound want to know who; not worth sending
-        f.Remove(e.A); World.Emit(by >= 0 && f.Size[e.A] < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
+        f.Remove(e.A); if (by >= 0 && f.Size[e.A] >= Growth.EatMin * World.Monsters[by].R) World.Monsters[by].Noted(World, e.A); World.Emit(by >= 0 && f.Size[e.A] < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
     }
     public void PredictOwn(ref ActorState s, in PlayerInput input, int tick)
     {
@@ -110,6 +110,7 @@ public sealed partial class WorldSim : INetSim
             if (i == g.Actor) OwnFight(g, m, _f[i]!, passed); else { m.In.AimYaw = a.AimYaw * (Num.Tau / 65536); m.In.AimPitch = a.AimPitch * 0.001f; Fill(_f[i]!, a, view); }
             if (MathF.Floor(m.Stride * 2) != foot && !m.Air) World.Emit(EventKind.Step, x, y, z, r, i); int form = Growth.Form(m.PeakR); if (form != m.Form) { m.Form = form; World.Emit(EventKind.Grow, x, y, z, r, i); }
         }
+        foreach (Monster m in World.Monsters) m.Carried = Brawl[m.Id] is { Holder: >= 0 } held && Brawl[held.Holder] is { Attack: Core.Combat.Attack.Seize };   // it lies in somebody's jaws: no body pushes it away
         if (Story != null) StoryShow(g); CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
     }
     // ---- a guest's own meals: gone at once in its picture, a round trip before the host's word; back again if that word does not come
@@ -120,7 +121,7 @@ public sealed partial class WorldSim : INetSim
     {
         int own = g.Actor; if (own < 0 || own >= World.Monsters.Count) return; Monster m = World.Monsters[own]; Food f = World.Food; if (_meal.Count > 0) { int sure = g.CompleteTo; _given.Clear(); foreach (var (e, at) in _meal) if (sure > at + 20) _given.Add(e); foreach (int e in _given) { _meal.Remove(e); _refused.Add(e); f.Revive(e); MealsWrong++; World.Emit(EventKind.Back, f.X[e], f.Y[e], f.Z[e], f.Size[e], own, e); } }
         if (!m.Alive || m.Air || _bound > 0) return; float R = m.R, reach = 0.9f * (0.95f * R + 0.12f * Growth.Small(R)), s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw); int n = f.Near(m.X + s * 0.45f * R, m.Z + c * 0.45f * R, reach * 0.6f, _near, 0.01f * R);
-        for (int k = 0; k < n; k++) { int e = _near[k]; float size = f.Size[e]; if (size > 0.97f * m.MaxFood || size >= Food.Large || (FoodKind)f.Kind[e] is FoodKind.Rock or FoodKind.Police or FoodKind.Tank || _refused.Contains(e) || MathF.Abs(f.Y[e] - m.Y) > 1.8f * R + size) continue; World.Emit(size < Growth.EatMin * R ? EventKind.Crush : EventKind.Eat, f.X[e], f.Y[e], f.Z[e], size, own, e); f.Remove(e); _meal[e] = g.Tick; }   // a little less than Monster.Eat takes: better a moment late than given back
+        for (int k = 0; k < n; k++) { int e = _near[k]; float size = f.Size[e]; if (size > 0.97f * m.MaxFood || size >= Food.Large || (FoodKind)f.Kind[e] is FoodKind.Rock or FoodKind.Police or FoodKind.Tank || _refused.Contains(e) || MathF.Abs(f.Y[e] - m.Y) > 1.8f * R + size) continue; World.Emit(size < Growth.EatMin * R ? EventKind.Crush : EventKind.Eat, f.X[e], f.Y[e], f.Z[e], size, own, e); if (size >= Growth.EatMin * R) m.Noted(World, e); f.Remove(e); _meal[e] = g.Tick; }   // a little less than Monster.Eat takes: better a moment late than given back
     }
     private double _shownAt; private readonly bool[] _air = new bool[NetConst.MaxActors];
     private static int Q(float v) => (int)MathF.Round(v * NetConst.Unit);
