@@ -140,7 +140,7 @@ public partial class StoryGame : Node3D
             if (world.Time > askAt || world.Time < askAt - 1) { askAt = world.Time + 0.5f; asked = Core.Play.Lead.Nearest(world, hero, Run.Wanted, out askX, out askZ); }
             if (asked) { x = askX; z = askZ; } else { lead.Step(world, hero); if (!lead.On) return; x = lead.X; z = lead.Z; kind = HudState.MarkKind.Food; word = "Food  "; }
         }
-        float dx = x - hero.X, dz = z - hero.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 14 + 3 * hero.R) return;
+        float dx = x - hero.X, dz = z - hero.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < MathF.Min(14 + 3 * hero.R, 2 + 10 * hero.R)) return;
         var at = new Vector3(x, MathF.Max(0, world.Island.HeightAt(x, z)) + 5, z); var size = GetViewport().GetVisibleRect().Size; bool behind = chase.IsPositionBehind(at); var q = behind ? Vector2.Zero : chase.UnprojectPosition(at) / size; var l = chase.GlobalTransform.AffineInverse() * at; marks.Add(new() { Kind = kind, X = q.X, Y = q.Y, Off = behind || q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = "deepmaw", Text = word + UiSettings.Length(MathF.Round(d / 5) * 5) });
     }
     readonly Core.Play.Lead lead = new(); float askAt, askX, askZ; bool asked;

@@ -18,6 +18,7 @@ static class LeadChecks
         {
             var v = Make(3, 1); var m = v.Monsters[0]; for (int i = 0; i < 60 * 30 && !lead.On; i++) { v.Step(); lead.Step(v, m); v.Events.Clear(); } bool stood = lead.On; float t = v.Time;
             float lx = lead.X, lz = lead.Z; if (stood) { m.X = m.PrevX = lx; m.Z = m.PrevZ = lz; for (int i = 0; i < 90; i++) { v.Step(); lead.Step(v, m); v.Events.Clear(); } } Check("lead: who stands still is shown a place, and the sign goes when it is reached", stood && t > 15 && !lead.On, $"after {t:F0} s");
+            { var q = Make(3, 1); var h = q.Monsters[0]; var slow = new Lead(); for (int i = 0; i < 60 * 27; i++) { q.Step(); q.Events.Clear(); if (i % 150 == 0) slow.Step(q, h); } Check("lead: with a picture every two and a half seconds it comes as well", slow.On, ""); }
             lead.Reset(); var u = Make(4, 1); bool shown = false; var e = u.Monsters[0]; for (int i = 0; i < 60 * 40; i++) { u.Step(); e.Gain(e.Mass * 0.02f / 60); lead.Step(u, e); shown |= lead.On; u.Events.Clear(); } Check("lead: who grows is left alone", !shown, "");
         }
         {
