@@ -45,7 +45,7 @@ Spectrograms: docs/art/r33/sound_places.jpg (places), sound_score.jpg (seams, an
 
 ## The recorded files
 
-Origin as far as git tells (full history, 2026-12-24). No file carries a tag that names an author, and **no commit names a source or a licence for any of them**: the owner has to fill that in before a sale. "Used" = a line of code plays it; all are used.
+Origin as far as git tells (full history, 2026-12-24). No file carries a tag that names an author, and **no commit names a source or a licence for any of them**: the owner has to fill that in before a sale. "Used" = a line of code plays it; all but ape_roar_l2 are used.
 
 | File | s | M | Used for | Origin |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ Origin as far as git tells (full history, 2026-12-24). No file carries a tag tha
 | ape_growl_m | 1.5 | -11 | GORMAUL idle, medium | uploaded by the owner (a5f24df) as "monkey monster growl when medium" |
 | ape_growl_s | 17.0 | -14 | GORMAUL idle, small, short bits | uploaded by the owner (a5f24df) as "monkey growl small but use quietly and broken up" |
 | ape_roar_l1 | 5.3 | -12 | GORMAUL roar, large | uploaded by the owner (a5f24df) as "monkey monster roar large 1" |
-| ape_roar_l2 | 5.3 | -12 | GORMAUL roar, large | uploaded by the owner (a5f24df) as "monkey monster roar large 2" |
+| ape_roar_l2 | 5.3 | -12 | nothing any more: the same file as ape_roar_l1 | uploaded by the owner (a5f24df) as "monkey monster roar large 2" |
 | ape_roar_m1 | 5.6 | -4 | GORMAUL roar, small | uploaded by the owner (a5f24df) as "monkey monster roar medium" |
 | ape_roar_m2 | 8.0 | -11 | GORMAUL roar, small | uploaded by the owner (a5f24df) as "monkey monster roar medium 2" |
 | atomic | 6.5 | 0 | heat ray | in the first import (f2b1606), nothing said about it |
