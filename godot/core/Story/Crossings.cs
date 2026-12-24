@@ -1,4 +1,4 @@
-using System;
+using System; using System.Collections.Generic;
 namespace Deepmaw.Core.Story;
 
 /// <summary>The crossings of a town as columns (streets along z) and rows (streets along x), and which of them have a street between them.</summary>
@@ -18,6 +18,15 @@ public sealed class Crossings
     {
         const int side = 6; var a = new float[2 * side + 1]; for (int k = 1; k <= side; k++) { a[side + k] = Town.HalfBoulevard + Town.BlockW + Town.Street / 2 + (k - 1) * Town.PitchX; a[side - k] = -a[side + k]; } var b = new float[Town.Rows + 1]; for (int j = 0; j < b.Length; j++) b[j] = (j - Town.HalfRows) * Town.PitchZ;
         return new(a, b, (x, z) => t.Paved(x, z) && !t.Solid(x, t.Island.HeightAt(x, z) + 1, z));
+    }
+    int[] from, queue; public int NodeAt(int i, int j) => j * xs.Length + i; public (float X, float Z) At(int node) => (xs[node % xs.Length], zs[node / xs.Length]);
+    int Nearest(float x, float z) { int a = Column(x), b = Row(z), best = -1; float bd = 1e9f; for (int j = b - 3; j <= b + 3; j++) for (int i = a - 3; i <= a + 3; i++) { if (!Open(i, j)) continue; float d = MathF.Abs(X(i) - x) + MathF.Abs(Z(j) - z); if (d < bd) { bd = d; best = NodeAt(i, j); } } return best; }
+    /// <summary>The way from crossing to crossing, fewest first; into way.</summary>
+    public bool Route(float ax, float az, float bx, float bz, List<int> way)
+    {
+        way.Clear(); int a = Nearest(ax, az), b = Nearest(bx, bz); if (a < 0 || b < 0) return false; from ??= new int[open.Length]; queue ??= new int[open.Length]; Array.Fill(from, -1); int h = 0, e = 0; queue[e++] = b; from[b] = b;
+        while (h < e && from[a] < 0) { int n = queue[h++], i = n % xs.Length, j = n / xs.Length; for (int k = 0; k < 4; k++) { int x = i + (k == 0 ? 1 : k == 1 ? -1 : 0), z = j + (k == 2 ? 1 : k == 3 ? -1 : 0); if (!Open(x, z) || !Joined(i, j, x, z)) continue; int q = NodeAt(x, z); if (from[q] >= 0) continue; from[q] = n; queue[e++] = q; } }
+        if (from[a] < 0) return false; for (int n = a, g = 0; g < 300; g++) { way.Add(n); if (n == b) break; n = from[n]; } return true;
     }
     public int Columns => xs.Length; public int Rows => zs.Length; public float X(int i) => xs[i]; public float Z(int j) => zs[j];
     static int Near(float[] a, float v) { int b = 0; for (int i = 1; i < a.Length; i++) if (MathF.Abs(a[i] - v) < MathF.Abs(a[b] - v)) b = i; return b; }

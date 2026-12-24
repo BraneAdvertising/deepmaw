@@ -99,6 +99,8 @@ public partial class Fx : Node3D
         for (int i = Many(1.2f * r + 12); i > 0; i--) { var d = new Vector3(N(), U() * 0.9f, N()); var p = at + new Vector3(d.X * r, 1, d.Z * r); Chunks.Add(p, d * R(2, 1.1f * sp), R(0.12f, 0.6f) * MathF.Sqrt(s) * 0.7f, c * R(0.55f, 1.1f), R(8, 14), Ground(p.X, p.Z), 0, 0, R(0.35f, 1)); } Shake?.Invoke(at, Num.Clamp01(r / 40));
     }
     /// <summary>A place that burns for some seconds: flames, a column of smoke, embers. size: radius of the seat of the fire.</summary>
+    /// <summary>What burns within r of a place goes out (what it burnt on has moved away).</summary>
+    public void Quench(Vector3 at, float r) => blazes.RemoveAll(b => b.At.DistanceTo(at) < r);
     public void Fire(Vector3 at, float size, float seconds) { for (int i = 0; i < blazes.Count; i++) if (blazes[i].At.DistanceTo(at) < 0.8f * MathF.Max(size, blazes[i].Size)) { var b = blazes[i]; b.Left = MathF.Max(b.Left, seconds); b.Size = MathF.Max(b.Size, MathF.Min(size, b.Size * 1.15f)); blazes[i] = b; return; } if (blazes.Count < 64) blazes.Add(new Blaze { At = at, Size = size, Left = seconds, Phase = U() * 9 }); }
     void Burn(ref Blaze b, float dt)
     {
@@ -168,7 +170,7 @@ public partial class Fx : Node3D
                 // Break: the city raises the dust of its houses itself (game/City/HouseView.cs)
                 case EventKind.Shot:
                 {
-                    if (w.Match?.Army is not { } army || e.Actor < 0 || e.Actor >= army.Units.Length) break; var v = army.Units[e.Actor]; float a = v.Yaw + v.Turret, f = MathF.Cos(v.Gun); var d = new Vector3(MathF.Sin(a) * f, MathF.Sin(v.Gun), MathF.Cos(a) * f); bool rocket = v.Kind != Core.Combat.Unit.Tank;
+                    if (w.Troops is not { } army || e.Actor < 0 || e.Actor >= army.Units.Length) break; var v = army.Units[e.Actor]; float a = v.Yaw + v.Turret, f = MathF.Cos(v.Gun); var d = new Vector3(MathF.Sin(a) * f, MathF.Sin(v.Gun), MathF.Cos(a) * f); bool rocket = v.Kind != Core.Combat.Unit.Tank;
                     Muzzle(at, d, rocket ? 1.6f : 2.8f, !v.Flies); if (v.Kind == Core.Combat.Unit.Launcher) Backblast(at - d * 5, -d, 2.2f); break;
                 }
                 case EventKind.Impact: if (e.Target < 0 && e.Y < 1 && w.Island.HeightAt(e.X, e.Z) < -0.1f) Water?.Invoke(e.X, e.Z, 0.5f * e.Size, 1.3f); else Boom(at, (e.Target >= 0 ? 0.42f : 0.55f) * e.Size); break;
@@ -189,7 +191,7 @@ public partial class Fx : Node3D
     /// <summary>The rays of all monsters, from what the fight says (Fighter.Beam).</summary>
     public void Rays(World w, float blend, float dt)
     {
-        if (w.Match?.Brawl is not Core.Combat.Brawl fights) return; int id = 0;
+        if (w.Fights is not { } fights) return; int id = 0;
         if (stroke.Left > 0 && stroke.Id >= 0 && stroke.Id < w.Monsters.Count) { stroke.Left -= dt; var m = w.Monsters[stroke.Id]; var o = new Vector3(m.X + MathF.Sin(m.Yaw) * 0.95f * m.R, m.Y + 1.75f * m.R, m.Z + MathF.Cos(m.Yaw) * 0.95f * m.R); var d = stroke.To - o; float l = d.Length(); if (l > 1) rays[^1].Set(o, d / l, l, 0.62f * m.R, 3, Hue(m.Species)); }   // the stroke itself
         foreach (var m in w.Monsters) if (m.Alive && fights[m.Id] is { Charge: >= 0 } b)   // the charge: light gathers in the throat, streaks run into it
         {

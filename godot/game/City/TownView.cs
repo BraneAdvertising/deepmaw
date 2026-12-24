@@ -29,11 +29,13 @@ public partial class TownView : Node3D
     }
     /// <summary>A house that is open to the sky hides nothing any more; called when the city lane takes over its picture.</summary>
     public void Open(int house) { Show(house, false); Hide(where[house].at); }
+    /// <summary>Leaves a whole house out of the picture while it stands between the lens and what it looks at.</summary>
+    public void Away(int house, bool away) { if (!(away ? left.Add(house) : left.Remove(house))) return; Show(house, !away); Hide(where[house].at); } readonly HashSet<int> left = new();
     void Hide((int, int) at)
     {
         var v = new List<Vector3>(); var ix = new List<int>(); for (int q = 0; q < town.Buildings.Count; q++)
         {
-            var b = town.Buildings[q]; if (At(b) != at || b.Down > 0 || town.Opened.ContainsKey(q) || b.H < 9 || b.Shape == 2) continue; float s = b.Shape == 4 ? 0.7f : 0.98f, h = b.Y + (b.Shape == 1 ? b.H * 0.42f : b.Shape == 3 ? b.H - 3 : b.H * 0.93f), w = b.W * s / 2, d = b.D * s / 2; int k = v.Count; for (int i = 0; i < 8; i++) v.Add(new(b.X + ((i & 1) != 0 ? w : -w), (i & 2) != 0 ? h : b.Y, b.Z + ((i & 4) != 0 ? d : -d)));
+            var b = town.Buildings[q]; if (At(b) != at || b.Down > 0 || left.Contains(q) || town.Opened.ContainsKey(q) || b.H < 9 || b.Shape == 2) continue; float s = b.Shape == 4 ? 0.7f : 0.98f, h = b.Y + (b.Shape == 1 ? b.H * 0.42f : b.Shape == 3 ? b.H - 3 : b.H * 0.93f), w = b.W * s / 2, d = b.D * s / 2; int k = v.Count; for (int i = 0; i < 8; i++) v.Add(new(b.X + ((i & 1) != 0 ? w : -w), (i & 2) != 0 ? h : b.Y, b.Z + ((i & 4) != 0 ? d : -d)));
             foreach (int i in new[] { 0, 2, 3, 0, 3, 1, 5, 7, 6, 5, 6, 4, 4, 6, 2, 4, 2, 0, 1, 3, 7, 1, 7, 5, 2, 6, 7, 2, 7, 3 }) ix.Add(k + i);
         }
         if (v.Count == 0) { hide[at].Occluder = null; return; } var o = new ArrayOccluder3D(); o.SetArrays(v.ToArray(), ix.ToArray()); hide[at].Occluder = o;

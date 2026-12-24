@@ -30,6 +30,9 @@ void vertex() {
 	if (role == 1 || role == 2 || role == 8) legs = LEGS[int(dice(s, 6.0) * 2.99) == 2 ? 5 : int(dice(s, 6.0) * 2.99)] * mix(0.8, 1.4, dice(s, 7.0));   // jeans
 	if (role == 3) { top = TOPS[dice(s, 4.0) < 0.5 ? 2 : 13]; legs = LEGS[dice(s, 6.0) < 0.5 ? 0 : 7]; } if (role == 7) top = TOPS[int(dice(s, 4.0) * 5.99) + 1] * 0.9; if (role == 9) legs = LEGS[2];
 	if (role == 12) { top = vec3(0.028, 0.038, 0.075); legs = vec3(0.014, 0.018, 0.032); } if (role == 13) { top = legs = vec3(0.19, 0.145, 0.055); }
+	/* people of the story (game/Story/CastView.cs): doctor, nurse, surgeon, patient, guard, paramedic, soldier */
+	if (role == 20) { top = vec3(0.70, 0.71, 0.70); legs = vec3(0.035, 0.045, 0.07); } if (role == 21) top = legs = vec3(0.075, 0.33, 0.30); if (role == 22) top = legs = vec3(0.10, 0.28, 0.20); if (role == 23) top = legs = vec3(0.42, 0.56, 0.62); if (role == 24) { top = vec3(0.17, 0.18, 0.20); legs = vec3(0.016, 0.017, 0.02); } if (role == 25) { top = vec3(0.03, 0.065, 0.16); legs = vec3(0.02, 0.03, 0.055); }
+	if (role == 26) { top = vec3(0.105, 0.125, 0.052) * mix(0.85, 1.15, dice(s, 4.0)); legs = vec3(0.085, 0.10, 0.045); if (part > 4.5 && part < 5.5 && (at.y < 1.5 || max(shade.r, shade.g) - shade.b > 0.12)) shade = vec3(0.075, 0.09, 0.04); }
 	vec3 hair = HAIRS[int((role == 4 ? 0.9 : dice(s, 8.0) * 0.95) * 6.99)]; float sk = dice(s, 9.0); vec3 skin = SKINS[int(sk * 5.99)] * mix(0.9, 1.1, dice(s, 10.0)); if (sk > 0.33 && sk < 0.84 && role != 4) hair = HAIRS[int(dice(s, 8.0) * 1.99)];
 	tone = part < 0.5 ? skin : part < 1.5 ? top : part < 2.5 ? legs : part < 3.5 ? (dice(s, 11.0) < 0.4 && (role == 1 || role == 2 || role == 8 || role == 9 || role == 10) ? vec3(0.42) : vec3(0.026, 0.02, 0.017)) : part < 4.5 ? hair : part < 5.5 ? vec3(1.0) : (dice(s, 12.0) < 0.7 ? vec3(0.7, 0.71, 0.72) : vec3(0.36, 0.46, 0.6));
 }
