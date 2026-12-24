@@ -2084,3 +2084,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture docs/art/port/spray_1.jpg (bottom left, storm: before the droplets were made smaller).
 - Not verified: motion by eye (stills only); a real card; the time Follow takes on the processor; spray at a monster's legs.
 - Open: kelp and sea grass, footprints, bubbles, reefs that can be eaten or crushed.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 5: the reef made cheap
+- Asked by the lead: reef at most 0.5 million triangles. godot/game/Sea/ReefView.cs rewritten: one MultiMesh per shape, near and far (16 draw calls at most), filled anew when the lens has moved or turned; out stays what is outside the view, lost in the haze or under too much water, or smaller than a few points on the screen; above 450000 triangles the limits tighten by themselves. CoralMesh.Far: eight simple shapes of 16 to 104 triangles. Only rock near by throws a shadow. --noreef leaves the reef out, in main.tscn and demo/under.tscn.
+- Same spot, main.tscn, wading at R 2 over a reef, whole picture with and without: 5580256 and 5532086 triangles, 630 and 617 calls. So the reef costs about 48000 triangles and 13 calls there (before: about 1.4 million and 95). Close under water at R 1: 535999 and 385860 triangles, 48 and 28 calls.
+- The rest of that picture is not the reef. Each part hidden in turn (shadow passes count in both, so the numbers overlap): sun and its shadows 3.85 million, FoodView 3.49 million, PlantsView 1.21 million, IslandView 0.47 million and 230 calls, SeaView 0.34 million, KaijuView 0.07 million and 309 calls.
+- Picture docs/art/port/reef_2.jpg.
+- A refill took about 3 ms in a debug build on a busy machine, among the first ones of the run: too much if it stayed so; to be measured in a release build.
+- Not verified: a real card; pieces coming and going in motion; a giant close over a reef (at R 12 in 14 m of water 59 pieces are drawn).
