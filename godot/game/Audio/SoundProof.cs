@@ -42,7 +42,7 @@ public partial class SoundProof : Node3D
     /// <summary>walk: --who of size --r walks straight on over land (--run: runs), so that time and bass of its steps can be measured (tools/port/sound/feet.py).</summary>
     void Walk()
     {
-        float r = Main.ArgF("r", 3); var su = Core.Modes.Setup.Free(7, 0); su.StartR = r; su.Hero = Enum.Parse<Species>(Main.Arg("who", "deepmaw"), true); su.Hunters = su.Army = su.Events = false; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } });
+        float r = Main.ArgF("r", 3); var su = Core.Modes.Setup.Free(7, 0); su.StartR = r; su.Hero = Enum.Parse<Species>(Main.Arg("who", "deepmaw"), true); su.Hunters = su.Army = su.Events = false; GD.Print(FormattableString.Invariant($"BIG {Core.Sound.Hearing.Of(r):F3}")); AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } });
         main.Drive = () => { var w = main.World; var p = main.Player; p.In = default; p.R = p.PrevR = r; p.Mass = Growth.MassOf(r); float a = 0.35f * w.Time * MathF.Min(1, 3 / r); p.In.MoveX = MathF.Cos(a); p.In.MoveZ = MathF.Sin(a); p.In.Run = Main.Arg("run") != null; foreach (var o in w.Monsters) if (o != p) o.In = default; };
     }
     /// <summary>breath: the truce ends, the first atomic breath is learnt, the ray, then the charge and its blast (--who).</summary>
