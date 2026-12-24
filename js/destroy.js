@@ -125,7 +125,7 @@ export class Destruction {
   // structural weakness ~0..1 (damage taken + fragile style - height): drives quake collapses and roar rattling
   weakness(b) { return (1 - b.count / Math.max(1, b.initialCount)) * 1.1 + (WEAK[b.style] ?? 0.1) - b.ny * 0.012; }
   // remove the lowest floors of a building: everything above is then unsupported and comes down through the normal collapse path (toppling chunks)
-  cutBase(b, culprit, floors = 1) { const y = b.baseY + FH * 0.5; return this.carve(b.cx, y, b.cz, b.cx, y, b.cz, b.rad + CELL * 1.2, culprit, 0.4, 4000, b.baseY + floors * FH - 0.1, { sk: clamp(b.rad / 10, 1, 6), only: b }); }
+  cutBase(b, culprit, floors = 1) { const y = b.baseY + FH * 0.5, bk = this.game.fx.breakup, P = this.game.player; if (bk && b.count > b.nx * b.nz * floors * 1.5 && P && Math.hypot(P.x - b.cx, P.z - b.cz) < 300) bk.crush(b, this.game.city && this.game.city.mat, Math.min(floors, b.ny - 1), clamp(0.22 + 0.0016 * b.count, 0.24, 0.5)); /* CRUSH */ return this.carve(b.cx, y, b.cz, b.cx, y, b.cz, b.rad + CELL * 1.2, culprit, 0.4, 4000, b.baseY + floors * FH - 0.1, { sk: clamp(b.rad / 10, 1, 6), only: b }); }
   extinguish(x, z, r) { const F = this.fires; for (let i = F.length - 1; i >= 0; i--) { const f = F[i]; if (Math.hypot(f.x - x, f.z - z) < r) { this.game.fx.smoke(f.x, f.y + 1, f.z, 1.5, 2, 0xdddddd); F[i] = F[F.length - 1]; F.pop(); } } }
 
   // ---------------- rubble (eatable remains of destroyed cells) ----------------
