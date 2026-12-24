@@ -87,6 +87,7 @@ public sealed class Monster
             if (o == this || !o.Alive) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R + o.R);
             if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
         }
+        Trunks(w, ref nx, ref nz, dt);
         Bump(w, ref nx, ref nz, dt); X = nx; Z = nz;
 
         if (Air || SpeedNow < 0.02f * sp) return;
@@ -122,6 +123,29 @@ public sealed class Monster
             float vx = Vx + KnockX, vz = Vz + KnockZ, v = MathF.Sqrt(vx * vx + vz * vz) + 1e-4f, dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
             f.Fell(e, MathF.Atan2(vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d)); w.Emit(EventKind.Fell, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e);
         }
+    }
+    /// <summary>How far behind X, Z (where the jaws bite) the trunk stands, in R, measured on the drawn models.</summary>
+    public float Behind => (Species switch { Species.Deepmaw => 1.26f, Species.Ferrox => 0.26f, Species.Gormaul => 1.19f, _ => 2.04f }) * R;
+    const float TrunkR = 0.6f;
+    /// <summary>The trunks push as well, so that nobody stands inside another one's back; softly, because a turn can swing one into the other.</summary>
+    void Trunks(World w, ref float nx, ref float nz, float dt)
+    {
+        if (Downed > 0) return; float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), k = 1 - MathF.Exp(-30 * dt);
+        foreach (var o in w.Monsters)
+        {
+            if (o == this || !o.Alive) continue; float far = Behind + o.Behind + 2 * (R + o.R); if ((nx - o.X) * (nx - o.X) + (nz - o.Z) * (nz - o.Z) > far * far || MathF.Abs(o.Y - Y) > 1.5f * MathF.Max(R, o.R)) continue;
+            float os = MathF.Sin(o.Yaw), oc = MathF.Cos(o.Yaw), share = k * o.Mass / (o.Mass + Mass);
+            for (int q = 1; q < 4; q++)   /* its trunk against my jaws, my trunk against its jaws, trunk against trunk */
+            {
+                float mine = (q & 2) != 0 ? Behind : 0, its = (q & 1) != 0 ? o.Behind : 0, dx = nx - s * mine - (o.X - os * its), dz = nz - c * mine - (o.Z - oc * its), rr = (mine > 0 ? TrunkR : 0.62f) * R + (its > 0 ? TrunkR : 0.62f) * o.R, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
+                if (d < rr) { float push = (rr - d) * share; nx += dx / d * push; nz += dz / d * push; }
+            }
+        }
+    }
+    /// <summary>From a point to the nearest place of the body, anywhere between jaws and trunk: what a bite or a tail reaches first.</summary>
+    public void Toward(float x, float z, out float dx, out float dz)
+    {
+        float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), t = Math.Clamp((X - x) * s + (Z - z) * c, 0, Behind); dx = X - s * t - x; dz = Z - c * t - z;
     }
     /// <summary>Metres covered by one full stride (two steps).
     /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).</summary>

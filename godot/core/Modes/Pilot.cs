@@ -15,7 +15,8 @@ public sealed class Pilot
         float hp = g.Brawl.Health(P.Id); if (hp < 0.35f && Runs) rest = true; else if (hp > 0.75f) rest = false; if (foe != null && g.Brawl.Down(foe.Id)) rest = false;
         if (foe != null)
         {
-            bool big = foe.R > 1.22f * P.R, small = P.R > g.NeedToSwallow(foe.Id) * foe.R, close = fd < 14 * P.R + 20, hunt = g.Happenings != null && g.Happenings.Bounty == foe.Id; float dx = foe.X - P.X, dz = foe.Z - P.Z; dx /= fd + 1e-3f; dz /= fd + 1e-3f;
+            foe.Toward(P.X, P.Z, out float dx, out float dz); fd = MathF.Sqrt(dx * dx + dz * dz);
+            bool big = foe.R > 1.22f * P.R, small = P.R > g.NeedToSwallow(foe.Id) * foe.R, close = fd < 14 * P.R + 20, hunt = g.Happenings != null && g.Happenings.Bounty == foe.Id; dx /= fd + 1e-3f; dz /= fd + 1e-3f;
             if ((big || rest) && fd < 10 * foe.R + 10) { P.In.MoveX = -dx + 0.4f * dz * side; P.In.MoveZ = -dz - 0.4f * dx * side; Shore(w, P); P.In.Run = true; return; }
             if (!big && !rest && (close || small && fd < 60 * P.R || hunt || g.Setup.Kind == ModeKind.Duel && g.Elapsed > g.Setup.Truce + 20 && fd < 40 * P.R + 60))
             {

@@ -2704,6 +2704,12 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: anything by hand, a real gamepad (events were made by the program), trembling, a real graphics card, cost of the title scene, that Survival is as hard in the real town as the modes lane measured on its stand-in (houses now stop the monsters), the chapter-failed screen by eye, sound.
 - Seen, not mine: in the duel at 1:08 the camera is inside the hero's head when a wall is behind it.
 - Open: the small map shows only the first island (wish of the modes lane); World scale as a choice; online does not carry Dash, Stomp and Atomic; the person, parked cars, lids and helicopter are still plain shapes.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): a freed prey was freed again in every step
+- Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
+- New check in godot/test/fight/SeizeChecks.cs: before the fix 120 repeats in two seconds and 49.9 radii a second, after it none and 6.2. test/fight and test/modes all pass (newcomer 86 / 58 / 34 %); the game builds.
+- Not verified: on screen, online after this change.
+
 ## 2026-12-24 Port, look lane (branch h33/sky), part 3: the look in the real town, one set of levels
 - Merged port/next 0d25b41. Look reads game/Look/Quality.cs (Quality.Now, Changed, WantSsr when wet); LookLevels.cs is gone. Only the size of the cloud picture, the number of drops and of lamps with real lights stay in Look.cs (Parts).
 - Stage.cs uses Look instead of LookStandIn, Main has --weather=; FarLook.cs hands its factor to Look.Far, or it would write back the haze of another hour.
@@ -2880,6 +2886,16 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
 - Added to part 4: demo/look.tscn has its --switch test back (core's version had none, so my first run of it on the merge tested nothing). On the merged state, software: slowest picture after a switch 0.23 to 0.55 s, 3 programs compiled at the very first switch, none after.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): bodies with a back
+- The kaiju lane measured how far behind the point of the rules (where the jaws bite) the drawn trunk stands: DEEPMAW 1.26 R, GORMAUL 1.19, SKRITCH 2.04, FERROX 0.26. From the side or behind one body stood inside the other.
+- core/Monster/Monster.cs (core lane's file): Behind; Trunks pushes jaws against trunk and trunk against trunk (radius 0.6 R, softly, about 30 a second); Toward gives the nearest place of a body between jaws and trunk. core/Combat/Brawl.cs: bites and tail reach for that nearest place, the ray also hits the trunk; a seized prey hangs higher (1.9 R - 0.6 r, their estimate). Duelist, Pilot and Match.Swallows measure to the nearest place too. Shells, dash, stomp and sea hunters still use the point alone.
+- Tuning.Might fitted again (`-- fit 60`): 1.127, 1.176, 1.073, 0.702. h33/modes has 1.147, 1.185, 1.090, 0.655, fitted without the trunks: after a merge take these and measure.
+- Tests: new check "nobody walks into another one's back" (fails without Trunks: nearest 0.00). test/fight: all others passed; species 47 / 57 / 54 / 42 %.
+- test/modes: 2 FAIL, both there before this change on port/next f4d8bba: newcomer 72 / 43 / 31 % (before 70 / 45 / 33), and Feast eats only 15 % of the island. The modes lane's newer state is not in port/next yet; I tried to merge it here and gave up at eight conflicts in files of other lanes.
+- Picture: docs/art/port/fight_gormaul.jpg (50 s and 62 s of a duel in the town, GORMAUL's own model; drawn before the push was made firmer). The pale balls are torn flesh as FoodView draws Debris: they need a look of their own.
+- Not verified: how it feels to be pushed by a back, online, a giant beside a small one.
+- Added after the push of c0809f64: godot/test has 126 passed, 1 failed: "houses stop the small and fall before the big" (R 3 stands at x 43, limit 40). The same failure with the same numbers on 0557af0a, before this change: it came with the breaking houses, which a body from R 1.92 on eats its way into. For the city lane.
+
 
 ## 2026-12-24 · kaiju lane (h33/anim) · port step 4: swimming, wading, leaving the water; monsters were invisible outside Main
 **A fault of mine, repaired:** since 9c6192e `KaijuView` drew nothing when it was not under `Main`: in the story, Survival, online, the city demo and the sea demos the monsters were missing. It now takes the world (`new KaijuView(monster, world)`), and without one it stands on level ground instead of showing nothing. Seen again in the story (chapter 1), the city demo and the sea demo; Survival, online and the underwater demo not looked at.
@@ -2906,3 +2922,8 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 
 ### kaiju lane: rivals coarser sooner
 - `KaijuView.Dress`: a rival takes the second stage of detail below about a quarter of the picture height (was an eighth), on the ultra lane's request (budget: two monsters 200 k triangles, 50 calls). Builds, demo scene runs; the saving was not measured, the change of stage not watched in motion.
+
+### kaiju lane, h33/fight c0809f64 merged
+- The jaws go to the nearest place of the trunk (`Mover.Nearest`, the picture's side of Monster.Toward), so a bite from behind closes on the hips. The seized prey hangs at jaw height with the fight lane's new formula. Demo act `behind`; docs/art/port/kaiju_seize.jpg renewed (DEEPMAW, GORMAUL, a bite from behind).
+- Tests: godot/test 174 passed, 1 failed (houses, as before); fight all passed (47 / 57 / 54 / 42 %); modes 2 FAILED (newcomer 72 / 43 / 31 %, Feast 0 % with no bites landed, as in port/next f4d8bba). City, scale, sound, story, net_test not run.
+- Open: a tail still passes through the legs of whoever stands right behind it; port/next's newest commits are not merged yet.
