@@ -11,10 +11,25 @@ namespace Deepmaw;
 public partial class HouseView : Node3D
 {
     sealed class Job { public House House; public Piece Piece; public Chunk Lump; public int Version; public byte[] Cells; public readonly RuinMesh Mesh = new(), Plain = new(), Dark = new(); public ArrayMesh MadePlain, MadeDark; public readonly Ruin Ruin = new(); public Action Run; public ArrayMesh Made; }
-    sealed class Drawn { /* near, with all that is in the rooms; from afar; its shadow */ public MeshInstance3D Node, Plain, Shade; public int Version = -1; public bool Busy; public int Pieces; public float Next; }
+    sealed class Drawn { /* near, with all that is in the rooms; from afar; its shadow */ public MeshInstance3D Node, Plain, Shade; /* the shadow mesh as numbers, for Together */ public float[] Pos = Array.Empty<float>(); public int[] Index = Array.Empty<int>(); public float Since; public int Joined = -1; public Shadows In; public int Version = -1; public bool Busy; public int Pieces; public float Next; }
     /// <summary>A falling mass. It starts as one mesh; the lumps it breaks into are worked out while it leans, take over when it has turned a little, and slump into a pile where it lands.</summary>
     sealed class Piece { public MeshInstance3D Node; public Fall Fall; public House House; public float Rest = -1; public Chunk[] Lumps = Array.Empty<Chunk>(); public int Ready; public bool Apart, Still; }
     sealed class Chunk { public MeshInstance3D Node; public Lump Is; public Vector3 Mid, Half, Axis, Rest; }
+    /// <summary>The shadows of all torn houses of one region in one mesh. A house that has just been bitten throws its own until it has been quiet for a while.</summary>
+    sealed class Shadows { public MeshInstance3D Node; public Vector3 At; public readonly List<int> Of = new(); public bool Busy; public ArrayMesh Made; public (int Id, int Version)[] Has; }
+    readonly Dictionary<(bool, int, int), Shadows> regions = new(); const float Quiet = 0.6f;
+    void Together(float time, bool wait)
+    {
+        foreach (var s in regions.Values)
+        {
+            if (s.Made != null) { s.Node.Mesh = s.Made; s.Made.Dispose(); s.Made = null; s.Busy = false; foreach (var (id, v) in s.Has) { var d = drawn[id]; d.Joined = v; if (d.Version == v) d.Shade.Visible = false; } }
+            if (s.Busy) continue; bool news = false; foreach (int id in s.Of) { var d = drawn[id]; news |= d.Joined != d.Version && time - d.Since > (wait ? 0 : Quiet); } if (!news) continue;
+            s.Busy = true; var l = new List<(Vector3 at, float[] pos, int[] index)>(); var has = new List<(int, int)>(); foreach (int id in s.Of) { var d = drawn[id]; if (d.Joined != d.Version && time - d.Since <= (wait ? 0 : Quiet)) continue; l.Add((d.Shade.Position - s.At, d.Pos, d.Index)); has.Add((id, d.Version)); } s.Has = has.ToArray();
+            void Join() { var m = new RuinMesh(); foreach (var (at, pos, index) in l) { int p0 = m.Points; for (int i = 0; i < pos.Length; i += 3) m.Add(pos[i] + at.X, pos[i + 1] + at.Y, pos[i + 2] + at.Z, 0, 1, 0, Face.Plaster, 0, 0, 0); for (int i = 0; i < index.Length; i += 3) m.Tri(p0 + index[i], p0 + index[i + 1], p0 + index[i + 2]); } s.Made = Hand(m); }
+            if (wait) Join(); else Task.Run(() => { try { Join(); } catch (Exception e) { GD.PrintErr($"ERROR shadows of torn houses: {e}"); s.Made = new ArrayMesh(); } });
+        }
+    }
+    Shadows Region(House h) { var f = Foot(h); var key = (h.Id < Here, (int)MathF.Round(f.X / 1500), (int)MathF.Round(f.Z / 1500)); if (!regions.TryGetValue(key, out var s)) { regions[key] = s = new Shadows { Node = Put(h), At = f }; s.Node.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; } s.Of.Add(h.Id); return s; }
     static Vector3 V(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
     const int Resting = 10;
     readonly Breaking breaking; readonly ShaderMaterial skin; readonly Func<int, Vector4> look; readonly Dictionary<int, Drawn> drawn = new(); readonly List<Piece> pieces = new(); readonly HashSet<int> seen = new(); readonly ConcurrentQueue<Job> done = new(); readonly Stack<Job> idle = new();
@@ -101,9 +116,10 @@ public partial class HouseView : Node3D
             var d = drawn[j.House.Id];
             if (j.Piece != null) { d.Pieces--; if (!j.Piece.Fall.Landed || j.Piece.Rest < 0 || pieces.Contains(j.Piece)) { var n = Put(j.House); n.Mesh = j.Made; if (j.Lump == null) j.Piece.Node = n; else { n.Visible = false; j.Lump.Node = n; j.Piece.Ready++; } } }
             else if (d.Pieces > 0 && !wait) { done.Enqueue(j); if (done.Count == 1) break; continue; }   // the piece first, or there would be a hole for a moment
-            else { if (d.Node == null) { d.Node = Put(j.House); d.Plain = Put(j.House); d.Shade = Put(j.House); d.Node.CastShadow = d.Plain.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; d.Shade.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; Reach(d); Took?.Invoke(j.House.Id); } d.Node.Mesh = j.Made; d.Plain.Mesh = j.MadePlain; d.Shade.Mesh = j.MadeDark; d.Version = j.Version; d.Busy = false; }
+            else { if (d.Node == null) { d.Node = Put(j.House); d.Plain = Put(j.House); d.Shade = Put(j.House); d.Node.CastShadow = d.Plain.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; d.Shade.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; d.In = Region(j.House); Reach(d); Took?.Invoke(j.House.Id); } d.Node.Mesh = j.Made; d.Plain.Mesh = j.MadePlain; d.Shade.Mesh = j.MadeDark; d.Shade.Visible = true; d.Since = time; d.Pos = j.Dark.Pos[..(j.Dark.Points * 3)]; d.Index = j.Dark.Index[..j.Dark.Corners]; d.Version = j.Version; d.Busy = false; }
             j.Made.Dispose(); j.MadePlain?.Dispose(); j.MadeDark?.Dispose(); j.Made = j.MadePlain = j.MadeDark = null; idle.Push(j);   /* the node holds the mesh; our own hold on it would last until .NET collects, and it does not see how large the engine's things are */ double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; handed++; if (ms > WorstUpload) WorstUpload = ms; if (ms > 2) { over++; if (!wait) break; }
         }
+        Together(time, wait);
         int rest = 0; for (int i = pieces.Count - 1; i >= 0; i--) { var p = pieces[i]; Pose(p, blend); if (!p.Fall.Landed) continue; if (p.Rest < 0) p.Rest = time; float old = time - p.Rest; if (p.Lumps.Length == 0 && ++rest > Resting || time > p.Fall.GoneAt + 6 || p.Fall.Rooms.Length < 14 && old > 0.1f) { p.Node?.QueueFree(); foreach (var l in p.Lumps) l.Node?.QueueFree(); pieces.RemoveAt(i); } }
     }
     bool Waiting() { int busy = 0; foreach (var d in drawn.Values) busy += (d.Busy ? 1 : 0) + d.Pieces; return done.Count < busy; }

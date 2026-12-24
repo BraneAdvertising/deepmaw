@@ -37,6 +37,19 @@ public partial class SurvivalGame : Node3D
         AddChild(stage = new Stage(World, World.Setup.Hour)); AddChild(new Quality()); AddChild(sea = new SeaView(World.Island, World.Sea)); stage.Splash.Sea = sea; AddChild(under = new UnderWater()); Things(); Helicopter();
         foreach (var h in Game.Hunters) { var v = new KaijuView(h.M, World); AddChild(v); Look.Edge(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
         aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f, Sky = stage.Look, Birds = stage.Pets }); sound.Around.Survival = true; }
+        if (shot == null) Warm();
+    }
+    /// <summary>True until every drawing program is there. Without this tour the first pictures stood still for them, and more came in the middle of the chase. The page over it is GameLink's.</summary>
+    public bool Loading { get; private set; }
+    async void Warm()
+    {
+        Loading = true; Safety.Loading(); var t = System.Diagnostics.Stopwatch.StartNew(); float light = lamp.LightEnergy; void Mine()
+        {
+            var e = aim.GlobalTransform; var at = e.Origin - e.Basis.Z * 16; heli.Position = at; flare.Position = at + e.Basis.X * 3; flare.Visible = true; lamp.Position = at + Vector3.Up * 3; flash.Position = at - e.Basis.X * 6 + Vector3.Up * 3; lamp.LightEnergy = flash.LightEnergy = 5; int k = 0; foreach (var (_, v) in views) { v.Visible = true; v.Position = at + e.Basis.X * (8 + 8 * k++); }
+            sea.Follow(e.Origin, World.Time); under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e.Origin, World.Sea.Height(e.Origin.X, e.Origin.Z, World.Time), World.Island.HeightAt(e.Origin.X, e.Origin.Z), World.Sea.Gale);
+        }
+        try { await Unveil.Show(this); await stage.Warm(aim, Game.Hunters[0].M, Mine); } catch (System.Exception e) { GD.PushWarning($"The tour before the match was cut short: {e.Message}"); } if (!IsInstanceValid(this) || !IsInsideTree()) return;   /* online the player may leave in the middle of it */
+        heli.Position = flare.Position = new Vector3(0, -400, 0); lamp.LightEnergy = light; flash.LightEnergy = 0; Loading = false; Safety.Clear(); GD.Print($"WARM {t.ElapsedMilliseconds} ms, {Log.Memory()}");
     }
     void Many(Mesh mesh, Material mat, List<Transform3D> at, Func<int, Color> tint) { if (at.Count == 0) return; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = at.Count }; for (int i = 0; i < at.Count; i++) { mm.SetInstanceTransform(i, at[i]); mm.SetInstanceColor(i, tint(i)); } AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat }); }
     void Things()
@@ -67,11 +80,12 @@ public partial class SurvivalGame : Node3D
     void Step() { var p = Game.Person; if (p.Under > 0) p.WantUse = p.WantFlare = p.WantDive = false; Keep(); runner?.Step(World.Dt); if (Main.Arg("creep") != null) { p.WantCrouch = true; p.WantSprint = p.WantDive = false; p.MoveX = MathF.Sin(Main.ArgF("creep", 0)); p.MoveZ = MathF.Cos(Main.ArgF("creep", 0)); }   /* --creep=way, for pictures: the test player never creeps */ World.Step(); }
     static float Dist(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
 
-    bool told, left; readonly float playFor = Main.ArgF("playfor", -1);
+    bool left; readonly float playFor = Main.ArgF("playfor", -1);
     /// <summary>The same words as in the other modes (Main.cs), so that the package's checks can tell a match that runs from one that hangs.</summary>
-    void Tell() { if (!told && World.Time >= 0.5f) { told = true; GD.Print($"WARM {Time.GetTicksMsec()} ms since the start (Survival has no loading tour)"); } if (playFor > 0 && World.Time >= playFor && !left) { left = true; GD.Print($"PLAYED {World.Time:F1} s of the match, survival"); QuitGuard.Now(GetTree()); } }
+    void Tell() { if (playFor > 0 && World.Time >= playFor && !left) { left = true; GD.Print($"PLAYED {World.Time:F1} s of the match, survival"); QuitGuard.Now(GetTree()); } }
     public override void _Process(double delta)
     {
+        if (Loading) { if (Linked != null) { Keep(); World.Events.Clear(); } return; }
         Tell(); float dt = (float)delta; var p = Me; var c = Controls.Read(); flareLeft = Survival.FlareTime - (Game.Elapsed - Game.FlareAt); alarmLeft = Survival.AlarmTime - (Game.Elapsed - Game.AlarmAt); if (flareLeft > 0) flare.Position = lamp.Position = new Vector3(Game.FlareX, World.Island.HeightAt(Game.FlareX, Game.FlareZ) + 0.5f, Game.FlareZ); if (alarmLeft > 0) flash.Position = new Vector3(Game.AlarmX, World.Island.HeightAt(Game.AlarmX, Game.AlarmZ) + 1.8f, Game.AlarmZ);
         if (Linked != null) { bool still = Between == null; if (still) Keep(); stage.Apply(World.Events); Hear(); World.Events.Clear(); Show(Between?.Invoke() ?? 1, dt); return; }
         if (runner == null) { p.MoveX = c.MoveX; p.MoveZ = c.MoveZ; p.WantSprint = c.Run; p.WantCrouch = Ui.UiSettings.Held("dive"); p.WantDive |= Hit("jump") || Hit("bite"); p.WantUse |= Hit("sweep"); p.WantFlare |= Hit("atomic"); p.FlareYaw = aim.Yaw; }
@@ -119,7 +133,8 @@ public partial class SurvivalGame : Node3D
     {
         if (sound == null) return; sound.Apply(World.Events); var p = Seen; var at = new Vector3(p.X, p.Y, p.Z); float danger = 0; bool boss = false;
         foreach (var h in Game.Hunters) { if (!h.M.Alive) continue; float d = Dist(h.M.X, h.M.Z, p.X, p.Z), k = h.State is Hunt.Chase ? 1 : h.State is Hunt.Search or Hunt.Stare ? 0.7f : 0.35f; danger = MathF.Max(danger, k * (1 - Num.Smooth(20, 160, d))); boss |= h.State == Hunt.Chase && d < 70; }
-        sound.Around.Danger = danger; sound.Around.Boss = boss; if (p.Moved - stepAt > (p.Speed > 5 ? 1.5f : 0.85f)) { stepAt = p.Moved; if (p.Under <= 0 && !p.Aboard) sound.PersonStep(at, p.Speed > 5, p.Crouch > 0.5f); }
+        sound.Around.Danger = danger; sound.Around.Boss = boss;
+        bool after = false; float nearest = 1e9f; foreach (var h in Game.Hunters) { if (!h.M.Alive) continue; bool me = h.State == Hunt.Chase && h.Prey == p.No; float d = Dist(h.M.X, h.M.Z, p.X, p.Z) - 0.5f * h.M.R; if (me || !after) nearest = me && !after ? d : MathF.Min(nearest, d); after |= me; } bool lives = p.Alive && !p.Down && !p.Aboard; sound.Chased(lives && after, nearest); sound.Lives(lives, after, nearest, p.Winded > 0 || p.Stamina < 0.25f, p.Speed > 4); if (p.Moved - stepAt > (p.Speed > 5 ? 1.5f : 0.85f)) { stepAt = p.Moved; if (p.Under <= 0 && !p.Aboard) sound.PersonStep(at, p.Speed > 5, p.Crouch > 0.5f); }
         if (flareLeft > 0) sound.Hiss(flare.Position); if (Game.Alarms > rang) { rang = Game.Alarms; sound.CarAlarm(flash.Position); } if (Game.Rescue >= 0) sound.Helicopter(0, heli.Position + Vector3.Up * 2);
     }
     /// <summary>Online: the keys as the net carries them. The host counts a press once, however long the key is down.</summary>
@@ -141,7 +156,7 @@ public partial class SurvivalGame : Node3D
         float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.75f; float free = 0.6f; while (free < 3.7f && !Shut(look + (side + back * free))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);
         var eye = look + side * MathF.Min(1, arm / 2) + back * arm; { float up = Roofs(look, eye); over = up > over ? Num.Damp(over, up, 12, dt) : Num.Damp(over, up, 3, dt); eye.Y += over; } eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); Eye.Position = eye;
         /* the person stands in the lower third with the feet above the buttons, also where the eye had to rise over a car: the view goes down by as much as the feet do. Looking up on purpose stays free. */
-        float flat = MathF.Max(0.6f, MathF.Sqrt((eye.X - at.X) * (eye.X - at.X) + (eye.Z - at.Z) * (eye.Z - at.Z))), sunk = MathF.Atan2(eye.Y - at.Y, flat) - MathF.Atan2(eye.Y - over - at.Y, flat), down = aim.Pitch + 0.075f + 0.7f * sunk; Eye.LookAt(eye + new Vector3(sn * MathF.Cos(down), -MathF.Sin(down), cs * MathF.Cos(down)) * 10);
+        float flat = MathF.Max(0.6f, MathF.Sqrt((eye.X - at.X) * (eye.X - at.X) + (eye.Z - at.Z) * (eye.Z - at.Z))), sunk = MathF.Atan2(eye.Y - at.Y, flat) - MathF.Atan2(eye.Y - over - at.Y, flat), down = aim.Pitch + 0.105f + 0.7f * sunk; Eye.LookAt(eye + new Vector3(sn * MathF.Cos(down), -MathF.Sin(down), cs * MathF.Cos(down)) * 10);
         /* a monster close by is taller than the picture: the lens opens until its head is in, as far as 76 degrees */
         float open = 55; foreach (var h in Game.Hunters) { var m = h.M; float dx = m.X - eye.X, dz = m.Z - eye.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (!m.Alive || d > 30 * m.R || d > 160 || MathF.Abs(Num.AngDiff(aim.Yaw, MathF.Atan2(dx, dz))) > 0.75f) continue; float top = MathF.Atan2(m.Y + 1.05f * Growth.ModelHeight * m.R - eye.Y, MathF.Max(1, d - m.R)); open = MathF.Max(open, 2 * Mathf.RadToDeg(top + down) + 5); } Eye.Fov = Num.Damp(Eye.Fov, MathF.Min(76, open), 3, dt);
         dusk ??= Lit(); dusk.Visible = stage.Look.Day < 0.5f; dusk.LightEnergy = 1.3f * (1 - Num.Smooth(0.15f, 0.5f, stage.Look.Day)); dusk.Position = at + new Vector3(-sn * 1.4f - cs * 1.3f, 2.9f - low, -cs * 1.4f + sn * 1.3f);

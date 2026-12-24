@@ -34,6 +34,11 @@ public sealed class Powers
     /// <summary>Online guest: seconds left, as the host has them.</summary>
     public void SetWait(Power p, float left) { int i = (int)p; wait[i] = left; waitMax[i] = left <= 0 ? 0 : MathF.Max(left, Waits[i][Math.Max(1, level[i]) - 1]); }
     public void SetLevel(Power p, int l) => level[(int)p] = Math.Clamp(l, 0, 3);
+    /// <summary>Who begins a match at this size has eaten its way there: the claws it would have earned by now, never fewer than it holds.</summary>
+    public void Fit(float r)
+    {
+        for (int i = 0; i < Count; i++) { if (Allowed != null && !Allowed((Power)i)) continue; int l = 0; while (l < 3 && r >= Sizes[i][l]) l++; if (l <= level[i]) continue; level[i] = l; have[i] = Math.Max(have[i], Meals[i][l - 1]); }
+    }
 
     public bool Use(Power p) { int i = (int)p; if (!Ready(p)) return false; wait[i] = waitMax[i] = Waits[i][level[i] - 1]; return true; }
 

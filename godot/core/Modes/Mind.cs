@@ -7,7 +7,7 @@ public readonly record struct Nature(float SeekMin, float SeekMax, float Sneak, 
 {
     public static Nature Of(Species s) => s switch { Species.Gormaul => new(34, 52, 0.08f, 0.5f, 0.9f, 1.22f), Species.Skritch => new(30, 50, 0.85f, 0.9f, 1.4f, 1.08f), Species.Ferrox => new(38, 58, 0.12f, 0.45f, 1.3f, 1.15f), _ => new(36, 56, 0.5f, 0.7f, 1.1f, 1.15f) };
 }
-public enum Wish { Eat, Prize, Seek, Lurk, Fight, Flee, LastStand }
+public enum Wish { Eat, Prize, Seek, Lurk, Fight, Flee, LastStand, Travel }
 
 /// <summary>What a rival wants: eat, go for somebody, lie in wait, run, and at the end stand (web: Brain.decide in js/ai.js and js/instinct.js). How it fights is the brawl's business.</summary>
 public sealed partial class Mind
@@ -34,7 +34,7 @@ public sealed partial class Mind
     /// <summary>Somebody else is already at it. Two against one is no fight: in 30 of 48 Free Play matches a newcomer had both rivals on it at once while they left each other alone.</summary>
     bool Taken(Monster o) { foreach (var q in g.Minds) if (q != this && q.M.Alive && q.foe == o.Id && q.Wish is (Wish.Fight or Wish.LastStand or Wish.Seek or Wish.Lurk)) return true; return false; }
     /// <summary>Another one of its kind takes its place: no grudges, no plans.</summary>
-    internal void Anew() { Array.Clear(grudge); Wish = Wish.Eat; foe = prize = -1; falls = 0; well = true; diving = Hidden = false; surface = peace = winded = ran = rest = until = 0; felt = -99; next = g.Elapsed + 25; think = 0.1f; M.SpeedMul = speed; foreach (var q in g.Minds) { if (q != this) q.grudge[M.Id] = 0; } }
+    internal void Anew() { Stay(); looked = 0; Array.Clear(grudge); Wish = Wish.Eat; foe = prize = -1; falls = 0; well = true; diving = Hidden = false; surface = peace = winded = ran = rest = until = 0; felt = -99; next = g.Elapsed + 25; think = 0.1f; M.SpeedMul = speed; foreach (var q in g.Minds) { if (q != this) q.grudge[M.Id] = 0; } }
     float Hp(int id) => g.Brawl.Health(id);
     float Dist(Monster o) { float dx = o.X - M.X, dz = o.Z - M.Z; return MathF.Sqrt(dx * dx + dz * dz); }
     public float Grudge(int id) => grudge[id];
@@ -49,6 +49,7 @@ public sealed partial class Mind
             case Wish.Eat: food.Go(w, M); break;
             case Wish.Seek: if (!food.OnTheWay(w, M, x, z)) Forage.Head(M, x, z); break;
             case Wish.Prize: Forage.Head(M, x, z); break;
+            case Wish.Travel: if (!food.OnTheWay(w, M, x, z)) Forage.Head(M, x, z); M.In.Run = true; break;   // Mind.Voyage.cs
             case Wish.Lurk: if ((x - M.X) * (x - M.X) + (z - M.Z) * (z - M.Z) > M.R * M.R) Forage.Head(M, x, z); else M.In.MoveX = M.In.MoveZ = 0; break;
             case Wish.Flee when diving: Under(w, dt); break;
             case Wish.Flee: var o = w.Monsters[foe]; float dx = M.X - o.X, dz = M.Z - o.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, r = MathF.Sqrt(M.X * M.X + M.Z * M.Z) + 1e-3f, edge = Num.Smooth(120, 20, w.Island.Inland(M.X, M.Z)) * Num.Smooth(60, 30, M.R); /* a big one may as well swim */ M.In.MoveX = dx / l - 1.3f * edge * M.X / r; M.In.MoveZ = dz / l - 1.3f * edge * M.Z / r; M.In.Run = true; M.In.Dash = l < 3.5f * (M.R + o.R) && MathF.Cos(Num.AngDiff(M.Yaw, MathF.Atan2(M.In.MoveX, M.In.MoveZ))) > 0.5f && M.Powers.Ready(Power.Dash); /* a leap out of its jaws */ ran += dt; break;
@@ -75,7 +76,7 @@ public sealed partial class Mind
 
     void Decide(World w)
     {
-        float hp = Hp(M.Id), t = g.Elapsed; bool blood = Wish is Wish.Fight or Wish.Seek && foe >= 0 && Hp(foe) < Scent && hp > Hp(foe) + 0.1f && !g.Brawl.Down(foe); M.SpeedMul = speed * (hp < Hurt + 0.05f ? Limp : g.Wide && winded > Breath ? Tired : blood ? 1 + Chase * Skill.Aggression : 1);
+        if (g.Wide) Weigh(); float hp = Hp(M.Id), t = g.Elapsed; bool blood = Wish is Wish.Fight or Wish.Seek && foe >= 0 && Hp(foe) < Scent && hp > Hp(foe) + 0.1f && !g.Brawl.Down(foe); M.SpeedMul = speed * (hp < Hurt + 0.05f ? Limp : g.Wide && winded > Breath || Wish == Wish.Flee && g.Happenings?.Bounty == M.Id /* "worn out", so the news said: at the same pace a hero ran after it for forty seconds */ ? Tired : blood ? 1 + Chase * Skill.Aggression : 1);
         { float q = g.Hero.Mass / M.Mass; M.GrowthMul = growth * (q > 1 ? MathF.Min(MathF.Pow(q, 0.3f), 1.45f) : g.Wide ? MathF.Sqrt(q) * Num.Clamp01((Ahead - M.R / g.Hero.R) * 10) /* on a way of half an hour one lucky minute of a rival must not decide it: it outgrows the player only so far (Normal 1.11 times, less than swallowing takes), the better ones farther */ : MathF.Max(MathF.Sqrt(q), 0.45f)); }   // rubber band (web: catchup)
         int by = g.Brawl.HurtBy(M.Id); if (by >= 0 && g.Brawl.HurtAt(M.Id) > felt + 0.4f) { felt = g.Brawl.HurtAt(M.Id); Bear(by, 0.06f); } if (g.Falls[M.Id] > falls) { falls = g.Falls[M.Id]; if (by >= 0) Bear(by, 0.6f); }
         if (hp > Well) { well = true; ran = 0; }
@@ -103,7 +104,8 @@ public sealed partial class Mind
         if (Wish == Wish.Seek) { var o = w.Monsters[foe]; if (!o.Alive || t > until || o.R > 1.1f * Nature.Bold * M.R) { Become(Wish.Eat); Pause(w); } else { if (!o.Unseen(M)) { x = o.X; z = o.Z; } /* dived: it goes where it saw it last */ return; } }
         if (g.Happenings is { } H && H.Prize is { } p && p.Id != prize && p.Fits(M)) { float d = MathF.Sqrt((p.X - M.X) * (p.X - M.X) + (p.Z - M.Z) * (p.Z - M.Z)); if (d < 14 * M.Speed + 60 * small) { prize = p.Id; if (w.Rng.Chance(Nature.Greed * (0.6f + 0.6f * Skill.Aggression))) { Prizes++; Become(Wish.Prize); } } }
         if (Wish == Wish.Prize) { if (g.Happenings?.Prize is { } q && q.Id == prize) { x = q.X; z = q.Z; return; } Become(Wish.Eat); }
-        if (g.Open && well && hp > 0.65f && t > next && t > g.Setup.Truce + 50 * (1 - Skill.Aggression) * (1 - Skill.Aggression)) Choose(w, small);
+        if (Voyage(w)) return;
+        if (g.Open && Away < 0 && well && hp > 0.65f && t > next && t > g.Setup.Truce + 50 * (1 - Skill.Aggression) * (1 - Skill.Aggression)) Choose(w, small);
         if (Wish != Wish.Seek && Wish != Wish.Lurk) Become(Wish.Eat);
     }
     void Pause(World w) => next = g.Elapsed + (g.Setup.Kind == ModeKind.Duel ? 0.35f : g.Wide && M.R > 60 ? 2 /* on the long way across the sea a fight every other minute was too many: it took a newcomer 42 minutes */ : 1) * w.Rng.Range(Nature.SeekMin, Nature.SeekMax) * (1.45f - 0.75f * Skill.Aggression);

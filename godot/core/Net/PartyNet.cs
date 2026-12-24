@@ -138,7 +138,7 @@ public sealed partial class WorldSim
         else if (e.Kind == PStanding) { if (_result.Count < NetConst.MaxActors) _result.Add(new Standing { Actor = e.A, Place = e.B & 15, Alive = (e.B & 16) != 0, Player = (e.B & 32) != 0, Species = (Species)Math.Clamp(e.B >> 6, 0, 3), Devoured = BitConverter.Int32BitsToSingle(e.C), PeakR = BitConverter.Int32BitsToSingle(e.D), R = BitConverter.Int32BitsToSingle(e.E), Eaten = e.F, Kills = e.G, Falls = e.H }); }
         else if (e.Kind == POver) { _overTick = e.A; _overWhy = (PartyEnd)Math.Clamp(e.B, 0, (int)PartyEnd.ChapterLost); }
     }
-    private void Told(in WorldEvent e, double view) { if (Match == null || view - e.B > 5 * NetConst.Rate || e.A > (int)News.End) return; Match.Tell((News)e.A, e.C - 1, e.D - 1, e.E / 256f); }
+    private void Told(in WorldEvent e, double view) { Match? m = Match ?? Story?.Match; if (m == null || view - e.B > 5 * NetConst.Rate || e.A > (int)News.Arrives) return; m.Tell((News)e.A, e.C - 1, e.D - 1, e.E / 256f); }
     private void PartyFollows(double view)
     {
         if (Party != null && (Foot != null || Story != null)) { _nowTick = view; if (Stage == PartyPhase.Countdown && view >= _startTick) Stage = PartyPhase.Play; if (view >= _overTick) Close(_overWhy); return; } if (Party == null || Match == null) return; _nowTick = view; if ((uint)Own < (uint)World.Monsters.Count) Match.Hero = World.Monsters[Own]; if (Stage == PartyPhase.Countdown && view >= _startTick) Stage = PartyPhase.Play; if (Stage == PartyPhase.Play) Match.Elapsed = (float)Math.Max(0, (view - _startTick) / NetConst.Rate); if (view >= _overTick) Close(_overWhy);
