@@ -1889,3 +1889,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: on the code before the 0.03 (ce29836), exit 0: smoke, ocean, swim_anim, sealife, dive, tris; shore FAILED the culling check. On this commit: see the commit that follows.
 - Picture docs/art/r33/sea_reef.jpg: Medium before and after; Low and Medium at night after.
 - Not verified: frame time; High and Ultra by eye; tiers 1 and up by eye; motion.
+
+## 2026-12-24 Round 33, story lane (branch h33/story), part 3: last web piece, the first minute
+- Asked by the lead (play lane's finding): the newsreel took over a minute, the first minute of play brought 1 to 3 creatures.
+- js/story.js: the newsreel runs 36 s (71 s before; asked for were about 30); its other recorded lines are no longer used. Chapter 1 goes straight to the hero's card (js/story_open.js has no entry for it any more). firstBites: 16 small shells round the hero.
+- Measured with a pilot that walks to the nearest edible thing, chapter 1, low quality off, one run: first bite after 1.0 s, the tenth after 31.6 s.
+- Credits: no line says any more that all sound is synthesised (since part 1).
+- Tests: story.js reel PASS. Not run again: the rest.
