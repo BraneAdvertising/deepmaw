@@ -3424,3 +3424,12 @@ Cost: the picture of the test's torn house has 9732 triangles, before 6138; work
 - Small ones on four legs spin round with quick little steps (the new ape's short baby legs dragged).
 - **Limit widened on purpose:** foot slip of a body under R 1 whirling round: 0.85 R a second for each pair of feet (was 0.8). The new ape at R 0.4 has 0.835; its legs are too short for half a turn in half a second.
 - **Checked from a fresh clone** of 5cfeb71f: 112 pictures there, imports, the new ape is drawn. godot/test 203 passed, 0 failed after the limit.
+
+## 2026-12-24 · kaiju lane (h33/anim) · blows of each species, eyes, habits, FERROX as a torpedo
+**Goal (lead session):** poses for each blow, wind-up and finisher; the other three swimmers looked at through a full stroke; faces and eyes that follow the rival; a habit for each species after 6 s without a key.
+**Changed:** `core/Body/Mover.Moods.cs` (new). Blows: DEEPMAW throws its shoulder and rakes, FERROX punches straight, GORMAUL brings both fists down, SKRITCH rakes left and right. New poses for the throw, the leap of the stomp and the bite on one that lies. Head and eyes follow the nearest rival, the foe before all (`Mover.Watch`, set by KaijuView; not one that has dived out of sight). Habits: DEEPMAW stretches and yawns or snaps at its own lure, FERROX tests its joints, GORMAUL beats the ground, SKRITCH washes its face; not with a rival near, and dropped in 0.3 s for a key or a blow.
+**Swimming:** DEEPMAW and SKRITCH need nothing. FERROX's legs hung under it: now locked out straight behind with the thrusters at their ends, and the hull rides the water.
+**Breath in the cold: not done.** The port has no cold weather (Clear, Rain, Storm, Mist), so nothing would call for it.
+**Tests, port/next merged in (31c44854):** godot/test 214 passed, 0 failed (8 new, `HabitChecks.cs`); fight all passed (52 / 49 / 47 / 52 %). modes, city, scale, sound, story, net_test not run (no rule touched here).
+**Pictures:** docs/art/port/kaiju_moods.jpg, kaiju_torpedo.jpg.
+**Not verified:** GORMAUL's throw in a picture; the eyes close up (the head turning is checked and seen); all of it in a played match; a real graphics card.
