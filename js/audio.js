@@ -541,7 +541,7 @@ export class GameAudio {
       const lv = LV[name], gv = Math.min(1.2, vol) * (lv ? lv[0] + (lv[1] - lv[0]) * B : 1), lvl = this.dGain(x, z, gv, q[2]); if (!(lvl >= 0.01)) { if (gv >= 0.01) this.stats.culled++; return; }   /* DISTANCE: past the cutoff no voice is built */
       const r = this.vBegin(name, PRI[name] || 2, lvl * (prio ? 1.5 : 1), this._att.dl + q[1] * (0.7 + 1.8 * B)); if (!r) return;   /* VOICE BUDGET: full -> the weakest voice makes room, or this one is dropped */
       try {
-        const cry = this.crBus && this.isCry(name), v = this.vchain(x, z, gv, q[2], q[3], B, cry ? this.crBus : null); if (!v) return; if (name === 'roar') this.roarDuck(Math.min(1, vol) * this._att.g * (0.35 + 0.65 * smooth(B / 0.6)), 0.6 + 2.2 * B); v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; this.last[name] = now; this.stats.played++;
+        const cry = this.crBus && this.isCry(name), v = this.vchain(x, z, gv, q[2], q[3], B, cry ? this.crBus : null); if (!v) return; if (name === 'roar') this.roarDuck(Math.min(1, vol) * Math.pow(this._att.g, 0.6) * (0.35 + 0.65 * smooth(B / 0.6)), 0.6 + 2.2 * B); v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; this.last[name] = now; this.stats.played++;
         if (q[4] && v.dn < 1.5) this.duck(q[4] * Math.min(1, vol) * (0.35 + 0.65 * B) / (1 + v.dn), 0.15 + q[1] * 0.3);
         this['_' + name](v, now + 0.003 + (v.dl || 0), Math.min(1.2, vol), B);   /* DISTANCE: a far event arrives a little late */
       } finally { this.vClose(r); }
