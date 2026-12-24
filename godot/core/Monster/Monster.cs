@@ -50,7 +50,7 @@ public sealed class Monster
     public void Step(World w, float dt)
     {
         PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
-        Move(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
+        Move(w, dt); Fell(w); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
     /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>
     public void Move(World w, float dt) { Walk(w, dt); Fall(w, dt); }
@@ -84,7 +84,7 @@ public sealed class Monster
             if (o == this || !o.Alive) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R + o.R);
             if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
         }
-        X = nx; Z = nz;
+        Bump(w, ref nx, ref nz, dt); X = nx; Z = nz;
 
         if (Air || SpeedNow < 0.02f * sp) return;
         Stride += SpeedNow * gait * dt / StrideLength; int foot = (int)MathF.Floor(Stride * 2);
@@ -92,6 +92,32 @@ public sealed class Monster
         {
             lastFoot = foot; float side = (foot & 1) == 0 ? 0.35f : -0.35f, c = MathF.Cos(Yaw), s = MathF.Sin(Yaw);
             w.Emit(EventKind.Step, X + c * side * R + s * 0.4f * R, Y, Z - s * side * R + c * 0.4f * R, R, Id);
+        }
+    }
+    /// <summary>What a trunk stands against, as a share of the tree's mass. Above it the tree goes over, below it the body stops.</summary>
+    public const float Topple = 1.3f;
+    bool Fells(Food f, int e) => (FoodKind)f.Kind[e] == FoodKind.Tree && Mass > Topple * f.Mass[e];
+    /// <summary>Trunks and rocks that are too much for this body push it out. Changes nothing but the body, so a guest's PC may guess it ahead.</summary>
+    void Bump(World w, ref float nx, ref float nz, float dt)
+    {
+        var f = w.Food; float r = 0.5f * R; int n = f.Blocking(nx, nz, r, MaxFood, near); if (n == 0) return; float mx = nx - X, mz = nz - Z, way = MathF.Sqrt(mx * mx + mz * mz), most = 1.5f * way + 4 * R * dt;   // no jerk for a body that comes down on a rock
+        for (int k = 0; k < n; k++)
+        {
+            int e = near[k]; if (Fells(f, e) || Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue;
+            float dx = nx - f.X[e], dz = nz - f.Z[e], d = MathF.Sqrt(dx * dx + dz * dz), deep = r + f.Solid(e) - d; if (deep <= 0) continue; if (d < 1e-3f) { dx = MathF.Sin(Yaw + 0.5f); dz = MathF.Cos(Yaw + 0.5f); d = 1; }
+            dx /= d; dz /= d; float side = mz * dx - mx * dz, on = -(mx * dx + mz * dz); deep = MathF.Min(deep, most); nx += dx * deep; nz += dz * deep;
+            if (on > 0.97f * way) { float s = (side < 0 ? 0.3f : -0.3f) * on; nx += dz * s; nz -= dx * s; }   // met head on it slips past to one side instead of standing there
+        }
+    }
+    /// <summary>A tree too big to eat but light enough goes over, away from the body and the way the body goes. Only where the match is worked out: guests hear of it (core/Net/WorldSim.cs).</summary>
+    void Fell(World w)
+    {
+        var f = w.Food; int n = f.Blocking(X, Z, 0.55f * R, MaxFood, near);
+        for (int k = 0; k < n; k++)
+        {
+            int e = near[k]; if (!Fells(f, e) || Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue;
+            float vx = Vx + KnockX, vz = Vz + KnockZ, v = MathF.Sqrt(vx * vx + vz * vz) + 1e-4f, dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
+            f.Fell(e, MathF.Atan2(vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d)); w.Emit(EventKind.Fell, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e);
         }
     }
     /// <summary>Metres covered by one full stride (two steps).</summary>
