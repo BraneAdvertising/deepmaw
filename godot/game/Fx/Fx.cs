@@ -225,9 +225,26 @@ public partial class Fx : Node3D
 
     // ---- every frame ----------------------------------------------------------------------------------------------
     /// <summary>Turns what happened in the rules into effects.</summary>
+    readonly int[] felt = new int[64]; Core.Combat.Brawl fight; World fightOf;
+    /// <summary>Hard hits between monsters, at the place where they land (fight lane): a burst of dust as wide as the blow was hard, blood or sparks, and dust from under the feet.</summary>
+    void Hits(World w)
+    {
+        if (fightOf != w) { fightOf = w; fight = null; Array.Clear(felt); foreach (var s in w.Systems) if (s is Core.Combat.Brawl q) fight = q; } var b = w.Match?.Brawl as Core.Combat.Brawl ?? w.Fights ?? fight; if (b == null) return;
+        foreach (var m in w.Monsters)
+        {
+            if (b[m.Id] is not { } f || felt[m.Id & 63] == f.Hurts) continue; felt[m.Id & 63] = f.Hurts; if (!m.Alive || f.HurtForce < 0.05f) continue;
+            float r = m.R, k = f.HurtForce, s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), size = (0.1f + 0.2f * k) * r; var (side, up, ahead) = f.HurtPart switch { Core.Combat.Part.Head => (0f, 1.95f, 0.75f), Core.Combat.Part.ArmL => (0.6f, 1.35f, 0.25f), Core.Combat.Part.ArmR => (-0.6f, 1.35f, 0.25f), Core.Combat.Part.LegL => (0.4f, 0.55f, 0f), Core.Combat.Part.LegR => (-0.4f, 0.55f, 0f), Core.Combat.Part.Tail => (0, 0.7f, -1.3f), _ => (0, 1.25f, 0.2f) };
+            var way = new Vector3(f.HurtDx, 0, f.HurtDz); var at = new Vector3(m.X + c * side * r + s * ahead * r, m.Y + up * r, m.Z - s * side * r + c * ahead * r) - way * 0.45f * r; bool metal = m.Species == Species.Ferrox; Struck++; StruckAt = at;
+            bool bitten = b[f.HurtBy]?.Attack is Core.Combat.Attack.Chomp or Core.Combat.Attack.Quick or Core.Combat.Attack.Throw or Core.Combat.Attack.Seize; Dust(at, (bitten ? 0.4f : 0.75f) * size, way * 1.6f, (metal ? Grey * 1.4f : Tan * 0.62f)); if (!bitten) Dust(at + new Vector3(0, -0.3f * r, 0), 0.4f * size, new Vector3(-way.Z, 0.4f, way.X), Tan * 0.5f); Flash(at, (0.5f + 0.7f * k) * r, 0.09f, metal ? 1.5f : 0.7f, Pic.Star);
+            if (metal) for (int i = Many(8 + (int)(14 * k)); i > 0; i--) Sparks.Add(at, (new Vector3(N(), 0.4f + U(), N()) - way * 0.8f).Normalized() * R(3, 9) * MathF.Sqrt(r), R(0.3f, 0.8f), 0.02f * MathF.Sqrt(r), Ember, 8); else if (Ui.UiSettings.Gore) { Spray(at, -way + Vector3.Up * 0.5f, (0.35f + 0.65f * k) * r); if (k > 0.5f) Spray(at, way + Vector3.Up * 0.8f, 0.6f * r); }
+            if (k > 0.3f && !m.Air && m.Depth <= 0.1f * r) Ring(new Vector3(m.X, m.Y, m.Z), 0.6f * r, (1 + 1.6f * k) * MathF.Sqrt(r), 0.2f * r, Tan, 10, 0.45f * k + 0.15f, 1 + 0.2f * MathF.Sqrt(r));
+        }
+    }
+    /// <summary>For pictures and tests: how many hits were drawn, and where the last one.</summary>
+    public int Struck { get; private set; } public Vector3 StruckAt { get; private set; }
     public void Apply(List<SimEvent> events, World w, Core.Combat.Army army = null)
     {
-        town = w.Breaking; if (w0 != w) { w0 = w; Puffs.Water = (x, z) => w.Island.HeightAt(x, z) < -0.3f; }
+        Hits(w); town = w.Breaking; if (w0 != w) { w0 = w; Puffs.Water = (x, z) => w.Island.HeightAt(x, z) < -0.3f; }
         foreach (var e in events)
         {
             var at = new Vector3(e.X, e.Y, e.Z);

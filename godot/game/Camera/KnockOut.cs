@@ -18,10 +18,21 @@ public sealed class KnockOut
     public int Times { get; private set; } public float Took { get; private set; }
     readonly int[] falls = new int[64]; World world; Fighter who; float since = -1, fall; bool heavy;
 
+    /// <summary>A heavy hit of the hero or against it: the world stands for three to six pictures, the eye is pushed along and the ground jolts. How many so far.</summary>
+    public int Stops { get; private set; } public Vector3 Punch { get; private set; } readonly int[] hits = new int[64]; float stop;
+    void Hits(World w, Brawl b, Monster hero, float dt, Action<float> jolt)
+    {
+        stop -= dt; Punch *= MathF.Exp(-9 * dt); foreach (var m in w.Monsters)
+        {
+            if (b[m.Id] is not { } f || hits[m.Id & 63] == f.Hurts) continue; hits[m.Id & 63] = f.Hurts; float k = f.HurtForce; if (k < 0.3f || m != hero && f.HurtBy != hero.Id || !Near(m, hero)) continue;
+            Stops++; stop = 0.04f + 0.06f * k; jolt?.Invoke((m == hero ? 1.6f : 1.1f) * k); if (!Ui.UiSettings.LessMotion) Punch = new Vector3(f.HurtDx, -0.2f, f.HurtDz) * (m == hero ? 0.7f : 0.45f) * k * hero.R;
+        }
+    }
     /// <summary>Once in every picture, before the world goes on. Returns Scale.</summary>
     public float Step(World w, Monster hero, float dt, Action<float> jolt)
     {
-        dt = MathF.Min(dt, 0.1f); if (w?.Match?.Brawl is not Brawl b || !hero.Alive) { Reset(); return 1; } if (world != w) { world = w; Array.Clear(falls); foreach (var m in w.Monsters) if (b[m.Id] is { } f) falls[m.Id & 63] = f.Falls; Reset(); }
+        dt = MathF.Min(dt, 0.1f); if (w?.Match?.Brawl is not Brawl b || !hero.Alive) { Reset(); return 1; } if (world != w) { world = w; Array.Clear(falls); foreach (var m in w.Monsters) if (b[m.Id] is { } f) { falls[m.Id & 63] = f.Falls; hits[m.Id & 63] = f.Hurts; } Reset(); }
+        Hits(w, b, hero, dt, jolt);
         foreach (var m in w.Monsters)
         {
             if (b[m.Id] is not { } f || falls[m.Id & 63] == f.Falls) continue; falls[m.Id & 63] = f.Falls;
@@ -35,7 +46,7 @@ public sealed class KnockOut
             else { want = since < StopFor ? Stop : Math.Clamp(fall / Seen, Slowest, 1); close = 1; quick = since < StopFor ? 60 : 9; if (since > 4) who = null; }
         }
         else if (Decides(b, w, hero)) { want = Tense; close = 0.45f; quick = 8; }
-        Scale = Num.Damp(Scale, want, quick, dt); if (want == 1 && Scale > 0.985f) Scale = 1; if (Ui.UiSettings.LessMotion) close = 0; Close = Num.Damp(Close, close, close > Close ? 5 : 2.2f, dt); if (Close < 0.004f) Close = 0; Pitch(); return Scale;
+        Scale = Num.Damp(Scale, want, quick, dt); if (want == 1 && Scale > 0.985f) Scale = 1; if (Ui.UiSettings.LessMotion) close = 0; Close = Num.Damp(Close, close, close > Close ? 5 : 2.2f, dt); if (Close < 0.004f) Close = 0; Pitch(); return stop > 0 && who == null ? MathF.Min(Scale, 0.05f) : Scale;
     }
     /// <summary>A blow of the hero, or against it, is about to land on somebody who has next to nothing left.</summary>
     static bool Decides(Brawl b, World w, Monster hero)
@@ -52,5 +63,5 @@ public sealed class KnockOut
     void Pitch() { float p = 1 - 0.38f * (1 - Scale); if (MathF.Abs(p - heard) < 0.004f && !(p == 1 && heard != 1)) return; heard = p; AudioServer.PlaybackSpeedScale = p; }
     /// <summary>The game stands still or is left: the menus sound as always.</summary>
     public void Hush() { heard = 1; AudioServer.PlaybackSpeedScale = 1; }
-    public void Reset() { who = null; since = -1; Scale = 1; Close = 0; Pitch(); }
+    public void Reset() { stop = 0; Punch = Vector3.Zero; who = null; since = -1; Scale = 1; Close = 0; Pitch(); }
 }

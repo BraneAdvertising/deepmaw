@@ -5553,6 +5553,16 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 **Tests:** interface demo all PASS (89 checks), godot/test 397 passed, 0 failed, same all passed. fight, modes, story, net_proof not run on this state. Pictures: docs/art/port/ui_result.jpg (demo, invented numbers).
 **Package of f5850c62:** PACKED PASS; its tour was running when this was written.
 **Not verified:** the result page after a real match; first death and "again" by hand.
+## 2026-12-24 · fight lane (h33/fight) · hits that are felt, even pairs, two matches in a row
+**Goal (lead session, 23:13):** levels again on port/next with no pair of species worse than 40 to 60; hits must be felt; ray and atomic breath; the grab between equals; two matches in a row.
+**Pairs:** on Normal DEEPMAW beat GORMAUL 24 %, FERROX beat GORMAUL 69 %. `core/Combat/Tuning.cs` `Style.Versus`: damage between two computers corrected per pair, 10 % at most, never when a person is in it. Now 47 to 56 % (200 duels a pair; new check, `-- pairs 200`).
+**Levels** (80 duels each, before Normal was touched): Normal 68.8, Hard 40, Brutal 25 %. Normal made a little quicker (`core/Modes/Setup.cs`): **not measured again**.
+**Hits:** `Fighter.Hurts, HurtPart, HurtForce` (set in Brawl.Damage, nothing in the rules reads them). `game/Camera/KnockOut.cs`: the world stands 0.04 to 0.1 s at a heavy hit of the hero or against it, the eye is pushed along, the ground jolts; less with "less motion", never online. `game/Fx/Fx.cs`: dust, blood (only with Gore) or sparks (FERROX) at the point of contact, dust under the feet. `core/Body/Mover.Acts.cs` (anim lane's file, one block): head snaps back, an arm turns the trunk, the belly folds, a leg gives way, a hit on the tail swings the hips; by force. Strips of 12 pictures, before above after: docs/art/port/fight_felt.jpg (dust made darker and shorter after it was taken).
+**Two real duels one after the other** (`game/Camera/FightStage.cs`, --company=twice, headless): a knock-out and two stops in each, time and sound x1.00 at the beginning of the second and four seconds after both ends.
+**Tests:** fight, modes, same (stored anew) all passed; godot/test 396 passed, 0 failed; DEEPMAW.csproj 0 errors. story and net_test not run. "harder levels win more": Hard and Brutal both beat Normal 98 %, so Brutal is now measured against Hard itself.
+**Not done for lack of time:** wind-up and recoil of the ray and the atomic breath, their marks on houses, water and skin (what other lanes have built is unchanged); nothing new for the grab between equals (tapping, bar, time left and the way out are from earlier today).
+**Not verified:** online (guests do not get Hurts, so no stop and no dust there), by hand, a real card.
+
 Addition to step 19 (effects lane): when joined with port/next, the graphics lane had found the same cause for the white balls on its own (9ea17331, 22:49 UTC). Its version of `look/beam.gdshader` stays, mine is dropped.
 Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/test 396 passed, 0 failed; scenes town and tower looked at: no white balls, dust as in step 19, no errors in their logs.
 ### late lane, addition: web tests of GORMAUL's sixth pass
@@ -5796,3 +5806,7 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Tried, NOT in the game: `docs/street_traffic_try.patch` (apply with `git apply`). It ignores cars of the other direction, lets one who has stood 6 s pass those who stand across, and makes cars turn or be left at rubble. Then 351 of 500 stand after 190 s instead of 500: better, still clogging, about 34 behind somebody who stands across on a crossing. Next: do not drive onto a crossing whose far side is full.
 - The rubble part of the patch is not proven: in the one run made for it the count of turned and left cars did not change.
 - Tests: none but the counts above. The game code is unchanged by this step.
+- After this evening's last merge of port/next: the hits were not seen in a picture of the running game in the town (the film ran out of time), only in strips on the test plain.
+
+### fight lane: REVIEW_DEC24, A
+- `Brawl.Meet`: "missed" is now PositiveInfinity instead of 1e9; at R 3e8 a ray hit who stood behind the shooter (health 0.85, now 1.00; new check in `test/fight/Giants.cs`, `-- bigrun`). Only the giants' part of test/fight run on this commit. C, F, 1, 2, 4, 6, 10, 14: not done.

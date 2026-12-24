@@ -61,6 +61,6 @@ public readonly record struct Skill(float Growth, float Speed, float Aggression,
         Level.Easy => EasyOne,
         Level.Hard => new(1.032f, 1.053f, 0.8f, 0.248f, 0.259f, 0.572f, 0.575f, 1) { Wit = 0.85f },
         Level.Brutal => new(1.07f, 1.105f, 0.96f, 0.15f, 0.212f, 0.68f, 0.42f, 1) { Wit = 1 },
-        _ => new(0.983f, 0.999f, 0.44f, 0.66f, 0.34f, 0.36f, 1.06f, 1) { Wit = 0.26f },
+        _ => new(0.983f, 0.999f, 0.452f, 0.625f, 0.34f, 0.378f, 1.01f, 1) { Wit = 0.3f },
     };
 }

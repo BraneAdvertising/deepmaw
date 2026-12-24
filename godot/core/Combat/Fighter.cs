@@ -21,6 +21,8 @@ public sealed class Fighter
     public bool Braced;
     /// <summary>0..1: a rival announces its big attack (it stands and shows it before it comes); for the pose.</summary>
     public float Warns;
+    /// <summary>The last hard hit, for the picture: how many so far, where it struck, how hard (1 = a full bite), and the way it pushed. Not for rays, which burn all the time.</summary>
+    public int Hurts; public Part HurtPart; public float HurtForce, HurtDx, HurtDz;
     /// <summary>Held, and quick hands can still get out: more than SeizeHope taps a second nobody does, and then the screen does not ask for them. hold: how long the jaws stay shut.</summary>
     public bool Hope(float hold) => Holder >= 0 && PullsNeeded < Tuning.SeizeHope * MathF.Max(0.1f, hold - 0.35f);
 

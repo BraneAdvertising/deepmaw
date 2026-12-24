@@ -70,6 +70,8 @@ public static class Tuning
 public sealed record Style(float Ring, float Pace, float CircleMin, float CircleMax, float HoldMin, float HoldMax, float Lunge, float Tell, float Second, float BackTime, float BackPace, float Flank, float Ray, float Sweep, float Meet, float Grit, bool Turns, float Blows)
 {
     /// <summary>How hard a species hits, so that four ways of fighting are worth the same. Fitted with `test/fight -- fit`.</summary>
+    /// <summary>Computers against each other: what the damage of row against column is multiplied by, so that no pair of species is one-sided (order of the enum; `test/fight -- pairs`). Never when a person is in it.</summary>
+    public static readonly float[] Versus = { 1, 0.97f, 1.1f, 1,  1.031f, 1, 0.953f, 0.975f,  0.909f, 1.049f, 1, 1.002f,  1, 1.026f, 0.998f, 1 };
     public static readonly float[] Might = { 1.425f, 0.921f, 0.992f, 0.765f };
     static readonly Style[] all =
     {

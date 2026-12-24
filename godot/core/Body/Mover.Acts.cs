@@ -45,6 +45,7 @@ public sealed partial class Mover
         Part.Tail => Rig.Tail.Length > 3 ? Pose.P[Rig.Tail[2]] : Pose.P[Rig.Hips], _ => 0.4f * Pose.P[Rig.Chest] + 0.6f * Pose.P[Rig.Neck1] + new Vector3(0, 0.05f, 0.1f),
     });
     Vector3 Mid(Rig.Limb l) => 0.6f * Pose.P[l.Lower] + 0.4f * Pose.P[l.Upper];
+int hurtsSeen; Part struck; float struckT = 9, struckK;
     public Vector3 MouthAt => ToWorld(Pose.P[Rig.Head] + Vector3.Transform(Rig.Mouth, Pose.Q[Rig.Head]));
 
     static float Bell(float a, float b, float u) => u <= a || u >= b ? 0 : MathF.Sin(MathF.PI * (u - a) / (b - a));
@@ -63,7 +64,19 @@ public sealed partial class Mover
         OutOfTheDeep(m, r, slow, dt); droops = Num.Damp(droops, Droop, 1.8f * slow, dt); if (droops > 0.01f) { act.Crouch += 0.2f * droops; act.Bow += 0.3f * droops; act.NeckX += 0.62f * droops; act.ArmsUp -= 0.2f * droops; act.NeckY += 0.07f * droops * MathF.Sin(time * 1.1f); act.Tail += 0.02f * droops; if (C.Machine) { float jerk = MathF.Pow(MathF.Max(0, MathF.Sin(time * 2.3f)), 24); act.NeckY += 0.35f * droops * jerk; act.NeckX += 0.18f * droops * MathF.Sin(time * 0.9f); act.Twist += 0.1f * droops * jerk; act.Side += 0.08f * droops; act.ArmsOut += 0.12f * droops; } /* it runs down: a last twitch now and then */ else act.Side += 0.05f * droops * MathF.Sin(time * 1.3f); }
         feast = 0; Cheers(slow, dt); Feed(m, f, r, slow, dt); Idle(m, f, dt); if (f == null) { hasAim = false; return; } if (f.Attack != Attack.Blow) striking = false;
         // ---- a blow: the body gives way where it comes from
-        if (fresh) hurtSeen = f.HurtAt; if (f.HurtAt > hurtSeen) { { float k = MathF.Sqrt(m.KnockX * m.KnockX + m.KnockZ * m.KnockZ) / r, s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), ahead = (m.KnockX * s + m.KnockZ * c) / r, left = (m.KnockX * c - m.KnockZ * s) / r, hit = Math.Clamp(0.5f + 0.2f * k, 0.5f, 1.6f); squash.V -= 0.8f * hit * soft; lean.V += Math.Clamp(0.35f * ahead, -2.4f, 2.4f) * soft; tilt.V -= Math.Clamp(0.4f * left, -2, 2) * soft; neckX.V -= 2.2f * hit * soft; neckY.V += (rng.Chance(0.5f) ? 2.4f : -2.4f) * hit * soft; } hurtSeen = f.HurtAt; }
+        if (fresh) hurtSeen = f.HurtAt; if (f.HurtAt > hurtSeen) { { float k = MathF.Sqrt(m.KnockX * m.KnockX + m.KnockZ * m.KnockZ) / r, s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), ahead = (m.KnockX * s + m.KnockZ * c) / r, left = (m.KnockX * c - m.KnockZ * s) / r, hit = Math.Clamp(0.5f + 0.2f * k, 0.5f, 1.6f); squash.V -= 0.8f * hit * soft; lean.V += Math.Clamp(0.35f * ahead, -2.4f, 2.4f) * soft; tilt.V -= Math.Clamp(0.4f * left, -2, 2) * soft; neckX.V -= 2.2f * hit * soft; neckY.V += (rng.Chance(0.5f) ? 2.4f : -2.4f) * hit * soft; }
+            /* by place and by force (fight lane, Fighter.HurtPart): the head snaps back, an arm turns the trunk, the belly folds it, a leg gives way, the tail swings the hips round */
+            if (f.Hurts != hurtsSeen)
+            {
+                hurtsSeen = f.Hurts; float k = 0.35f + 0.9f * f.HurtForce, g = k * soft; struck = f.HurtPart; struckT = 0; struckK = k; float l = f.HurtPart is Part.ArmL or Part.LegL ? 1 : -1;
+                if (struck == Part.Head) { neckX.V -= 5.5f * g; lean.V -= 1.1f * g; } else if (struck is Part.ArmL or Part.ArmR) { tilt.V -= 1.6f * l * g; neckY.V += 2.6f * l * g; } else if (struck == Part.Trunk) { lean.V += 2.2f * g; neckX.V += 3 * g; squash.V -= 1.2f * g; } else if (struck is Part.LegL or Part.LegR) { squash.V -= 1.9f * g; tilt.V += 1.9f * l * g; } else { lean.V += 1.4f * g; neckY.V += 3 * l * g; }
+            }
+            hurtSeen = f.HurtAt; }
+        if (struckT < 1.2f)
+        {
+            struckT += dt * slow; float u = struckT / 0.75f, k = u < 1 ? struckK * Num.Smooth(0, 0.12f, u) * (1 - Num.Smooth(0.2f, 1, u)) : 0, l = struck is Part.ArmL or Part.LegL ? 1 : -1;
+            switch (struck) { case Part.Head: act.NeckX -= 0.5f * k; act.Jaw += 0.45f * k; act.ArmsOut += 0.3f * k; break; case Part.ArmL: case Part.ArmR: act.Twist -= 0.45f * l * k; act.ArmsUp += 0.35f * k; break; case Part.Trunk: act.Bow += 0.42f * k; act.NeckX += 0.3f * k; act.Crouch += 0.12f * k; act.Jaw += 0.3f * k; break; case Part.LegL: case Part.LegR: act.Crouch += 0.24f * k; act.Side += 0.16f * l * k; break; case Part.Tail: act.Twist += 0.3f * l * k; act.NeckY += 0.7f * l * k; act.Tail += 0.16f * k; break; }
+        }
         if (f.Stun > 0) { float k = MathF.Min(1, 3 * f.Stun), t = time * 5 * slow; act.Side += 0.12f * k * MathF.Sin(t); act.NeckX += 0.3f * k; act.NeckY += 0.35f * k * MathF.Sin(t * 0.8f + 1); act.Crouch += 0.08f * k; act.Jaw += 0.2f * k; }
         // ---- wounded: the head hangs, the back is round
         float hurt = Num.Clamp01((1 - f.Health - 0.12f) / 0.76f) * (1 - lying); act.NeckX += 0.24f * hurt; act.Bow += 0.1f * hurt; act.Side -= 0.05f * hurt; effort = MathF.Max(effort, 0.7f * hurt);

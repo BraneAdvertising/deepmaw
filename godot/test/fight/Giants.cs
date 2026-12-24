@@ -42,6 +42,10 @@ static class Giants
     public static void Run(Action<string, bool, string> Check)
     {
         var s = One("sweep", 8, 1, false); var g = One("sweep", 80, 1, false); Check("giants: knocked as far in their own lengths, but at half the speed", MathF.Abs(g.push - s.push) < 0.3f * s.push && g.fast < 0.65f * s.fast, $"R 8 {s.push:F1} R at {s.fast:F1} R/s, R 80 {g.push:F1} R at {g.fast:F1} R/s");
+        {
+            /* docs/REVIEW_DEC24.md, A: "missed" was the number 1e9, and from R 8e7 on a ray is longer than that */
+            var (w, b) = Place(3, Species.Deepmaw, Species.Gormaul, 3e8f, 3e8f, -4, true, false); var P = w.Monsters[0]; var o = w.Monsters[1]; bool hit = false; for (int i = 0; i < 180; i++) { P.In = default; P.In.Breath = i > 5; P.In.AimYaw = 0; P.Yaw = 0; w.Step(); w.Events.Clear(); hit |= b[0].Beam.Lit && b[0].Beam.Hit == 1; } Check("giants: a ray of R 3e8 does not hit who stands behind it", !hit && b[0].RayTime > 0, $"health behind {b[1].Health:F2}, fired {b[0].RayTime:F1} s");
+        }
         var sea = Duels(8, true, 24); var big = Duels(150, true, 24); Check("sea: two that swim fight each other, neither turns home in the middle of it", sea.near > 0.7f && sea.undecided < 0.25f && big.near > 0.65f && big.sane && sea.sane, $"R 8 near each other {sea.near:P0}, undecided {sea.undecided:P0}; R 150 {big.near:P0}, {big.undecided:P0}");
         var t = Troops(60); Check("army: hardly scratches R 60, and nothing drives on an island that has been swallowed", t.health > 0.8f && t.ground > 0 && t.groundAfter == 0, $"health {t.health:F2} after {t.hits} hits; {t.ground} on the ground, {t.groundAfter} after it was swallowed, {t.air} in the air");
     }
