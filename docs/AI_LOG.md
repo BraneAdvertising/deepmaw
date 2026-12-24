@@ -3794,6 +3794,19 @@ Goal: a Windows file for the owner; all lanes on one state.
 - **Seen in pictures:** a lamp on the boulevard at 21:00 and the dark place after it was eaten.
 - **Not verified:** a real online match; the sound of an eaten lamp (it uses the general crunch); traffic lights and signs are still not food.
 - **Commits:** merge 1d7e8930, fd52439e, and the one of this entry.
+
+## 2026-12-24 Port, STREET lane, step 6: Survival with real people, cars and covers (branch h33/city, port/next joined)
+
+- **Goal (play lane's list, #8, by way of the lead session):** in Survival the person was a capsule, the cars one can use were two boxes, the manholes thick yellow discs.
+- **Files:** `godot/game/Street/Guests.cs` (new: persons and cars that are not of the crowd are drawn with it, by the same meshes and in the same draw calls; the movements of a player: stand, walk, run, creep, dive, lie, be helped up), `game/Street/CrowdView.cs`, `game/World/Stage.cs` (`Crowd`), `game/Modes/SurvivalGame.cs` (modes lane's file: only the drawing of person, cars and lids; four players are four different figures), `game/Street/StreetShapes.cs` (`Lid`: iron cover with studs, frame, worn yellow ring to find it by), `shaders/street/car.gdshader` (parked: empty and dark; an alarm lights all its lamps), `game/Street/StreetDemo.cs` (`--guests=1`). The car with flares is an ambulance now. The helicopter is still a stand-in.
+- **Rules are unchanged:** nothing in core was touched by this step.
+- **Also:** step 5 had committed `assets/sea_life/sea_fan_sea_fan_color.webp` and its import file by mistake (left over from an older import, nothing refers to them); taken out again.
+- **Tests after the merge:** `dotnet run --project godot/test`: 224 passed, 0 failed.
+- **Seen in pictures:** Survival played by the test player at 3, 14, 30, 55 s by day and 90 s at 21:00; the line-up of all poses, parked car, ringing ambulance and lids by day and at 22:00 (`docs/art/port/street_5.jpg`).
+- **Not verified:** Survival online with two or more on the screen; the dive and being helped up in motion; an alarm set off in a real match (only in the line-up); real graphics card.
+- **Commits:** 1dc1da70, merge 5da6c94d, and the one of this entry.
+- **Open:** a crouching person holds its hands over its head (the movement of the frightened crowd); a pose of its own would suit creeping better.
+
 ## 2026-12-24 · Port: story lane, chapters 4, 5 and 6 on the merged world (branch h33/story)
 - Who: the story session (cloud), for the lead session of round 33
 - Branch / commits: h33/story, 85c254ed (rules and pictures of the three chapters), 88604744 (merge of port/next 5081c8b1), and the commit of this entry
@@ -3854,7 +3867,7 @@ Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in h
 **Tests:** `godot/test/city` ALL GOOD, core 206 passed, `net_test houses` all passed, `programs.sh --r=20 --seconds=16` RESULT PASS (307 breaks, 47 pictures, 0 waited).
 **Not verified:** a real card; other heavy moments than this one (R 25 to 60 with many falling towers); how the change at 160 m looks in motion.
 
-## 2026-12-24 Port, STREET lane, step 6: Survival with real people, cars and covers (branch h33/city, port/next joined)
+## 2026-12-24 Port, STREET lane, step 7: a third of the triangles for people and cars (branch h33/city, on port/next b6606f4d)
 
 - **Goal (play lane's list, #8, by way of the lead session):** in Survival the person was a capsule, the cars one can use were two boxes, the manholes thick yellow discs.
 - **Files:** `godot/game/Street/Guests.cs` (new: persons and cars that are not of the crowd are drawn with it, by the same meshes and in the same draw calls; the movements of a player: stand, walk, run, creep, dive, lie, be helped up), `game/Street/CrowdView.cs`, `game/World/Stage.cs` (`Crowd`), `game/Modes/SurvivalGame.cs` (modes lane's file: only the drawing of person, cars and lids; four players are four different figures), `game/Street/StreetShapes.cs` (`Lid`: iron cover with studs, frame, worn yellow ring to find it by), `shaders/street/car.gdshader` (parked: empty and dark; an alarm lights all its lamps), `game/Street/StreetDemo.cs` (`--guests=1`). The car with flares is an ambulance now. The helicopter is still a stand-in.
@@ -3905,6 +3918,16 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 **Left for poses:** DEEPMAW's wind-up for the blow is weak; a beaten FERROX sits upright instead of lying.
 **Tests:** fight all passed; godot/test 221 passed, 0 failed; modes 1 FAILED (90 / 57 / 42 %), waiting for Skill.Of from the modes lane, as before.
 
+## 2026-12-24 · fight lane (h33/fight) · out of the jaws (PLAYTEST_PORT no. 1, blocker)
+**Goal (lead session):** six taps a second get out about one time in two from an eater 1.3 times as big, one in four at 1.5, close to never above 2; show the way out; a head start of one or two seconds.
+**Found:** two causes. The struggle was too short (1.1 s). And about three seizures in four catch a hero who already lies beaten; there tapping could hardly work, though the screen asked for it, and the play lane's test player (core/Play/HumanPilot.cs, like core/Modes/Pilot.cs) presses nothing while it lies, so its "2 of 62" counts those as failures by design.
+**Changed:** `core/Combat/Tuning.cs` (SeizeTime 1.8 s, SeizePulls 7.6, SeizePullsQ 14, new SeizeDaze 1.4, SeizeDown 1.6, SeizeFall 0.4), `core/Combat/Brawl.cs` (more chance in the number of pulls; the eater stands dazed for 1.4 s; one who lies beaten can tear itself loose and gets up, harder with each fall), `test/fight/SeizeChecks.cs`, `test/fight/Jaws.cs` (new: whole matches of the test player, standing and lying apart; `-- jaws 96 [free]`).
+**In the interface lane's files, small:** `game/Ui/HudState.cs` (Time), `game/Ui/GameLink.cs` (fills it), `game/Ui/Hud.cs` (bar drawn every frame while held, flashes with each tap, a red line under it is the time left), `game/Ui/UiDemo.cs` (one value).
+**Measured:** test/play `grab 400`, 6 taps a second: 54 / 25 / 1 / 0 % at 1.3 / 1.5 / 1.8 / 2.2 times; 5 taps 41 / 11 %; 4 taps 22 / 0 %; 7 taps 72 / 38 %. Whole matches in the town, 96 duels at 4 to 7 taps: standing 7 of 15 got away, lying 6 of 53. Two seconds later 8 radii of the eater lie between them (middle).
+**Test changed on purpose:** "held for about a second" is now "nearly two seconds" (1.6 to 2.1 s).
+**Tests:** fight all passed; godot/test 221 passed, 0 failed; ui checks all PASS; DEEPMAW.csproj 0 errors; modes 1 FAILED (90 / 57 / 42 %), as before this change, waiting for Skill.Of.
+**Not verified:** online by play (pulls and times travel as before), a gamepad, a person's hand, port/next after 200621a5.
+
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): in the lens, the warning, jumps, distant rivals
 - Goal (lead session; docs/PLAYTEST_PORT.md on h33/play, 11 and 12): whoever stands between the lens and the hero thins out, the camera slides aside; a pose for Fighter.Warns of the fight lane; cheaper skeletons far away.
 - shaders/kaiju_lens.gdshaderinc (new), kaiju_skin.gdshader, kaiju_plain.gdshader and kaiju_fur.gdshader (new, instead of the engine's stock materials for eyes, mouth, visor and fur): a monster dissolves in fine grain from 0.82 to 0.34 of the camera's arm before the lens, the hero itself only from 0.30 to 0.13. One number for all, `kaiju_arm` in project.godot, set by ChaseCamera; 0 without such a camera (menus, demos). No variant is switched in play.
@@ -3923,3 +3946,46 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
+### fight lane, after merging port/next (d10050b3)
+- Tests on the merged state: fight all passed; godot/test 251 passed, 0 failed; DEEPMAW.csproj 0 errors; modes 1 FAILED (89 / 57 / 40 %), waiting for Skill.Of.
+- PLAYTEST_PORT no. 13 (Feast at 8 to 13 % health): hardly to be seen now. test/play `weak 8`: 7 of 8 matches never under 12 %, one for 37 of 600 s. Nothing changed for it.
+
+## 2026-12-24 Port, online lane (branch h33/online), step 8: the story for two (chapters 1 to 3), the crash, finishers for guests
+- Goal (lead): the crash inside the engine first; the story for two, chapters 1 and 2, then 3; what the fight lane added.
+- core/Net/StoryNet.cs, core/Story (StoryRun, Shore, StoryPilot), game/Story/StoryGame.cs, menu: a chapter with a friend, from the menu (Together, Story), the next chapter with the same friend. Rules and what is sent: docs/PORT_ONLINE.md, "The story for two".
+- core/Net/PoliceNet.cs (new), core/Story/Police.cs: chapter 3. Officers go for the nearer one on its feet; who is down beside an officer is only taken when the other one is not on its feet either. StoryRun: the friend starts on the side where no house stands.
+- The crash: sound thread of the engine. Read from the trace and the engine's source: AudioServer frees the bus details of a playing sound two pictures after a change without waiting for the mixer. Seen 2 times in about 60 matches of four programs at 145 pictures a second. Guard in game/Audio/SoundView.cs: above 80 pictures a second the sound server is locked and released once per picture. **Not proven by a forced run**: three small projects could not make it crash. A hunt (up to 40 matches with core files on) had 15 matches behind it without a crash when it was stopped for a newer build.
+- Guests know the finishers (bit 65536 of Act) and the leap: 0 corrections in 8 leaps. After a merge two messages had number 12 (rubble taken away, Survival): Survival has 14 now; the list stands at WorldEvent in NetTypes.cs.
+- tools/port/net_proof.js: PARTY=police (chapter 3 with real programs, not run yet); PARTY=free had too little time on a busy machine: 2 of 7 runs were cut off by the test's own clock before the match was over (62 s, now 78 s). That this is the only reason is an inference, the longer limit has not been run often yet.
+- Tests: net_test wanted 27 PASS 0 FAIL, tale and all others in the full run named in the commit; StoryTest `play 6 wanted` gives the same 12 lines as before the change.
+- Not verified: Windows, two computers, a real graphics card, a gamepad on the pages, how hard chapters are for two, chapter 3 for two as a picture.
+- Open: chapters 4 to 6 know one hero; crowd trodden flat (`Lumps`) is not sent.
+- **Goal (lead session):** people and cars below 0.8 million triangles at the heaviest moment, without a visible change at the player's camera.
+- **Where they went:** 1316 people far away at 415 triangles each (0.55 million) and 361 shadows of people with the same body, which the card draws in all four shadow maps.
+- **Changed:** `godot/game/Street/PeopleSet.cs` (three bodies of 85 to 105 triangles, made from the far figures in trousers, skirt and of a child), `CrowdView.cs` (below 26 points of a picture 1080 high that body, for shadows always; shadows of people from 19 points on instead of 17; `--parts=1` prints what is drawn of whom, `--farbody=` moves the limit for comparison).
+- **Measured** (software card, High, asked for 1920x1080, seed of the game, `--r=12 --at=0,60 --hour=22 --after=6`): whole scene 3,476,025 -> 2,578,263 triangles, draw calls 823 -> 829. With the crowd hidden 2,172,473: so people and cars 1.30 -> 0.41 million. The build lane's 1.62 million came from another place in the town; it was not measured again there.
+- **Seen in pictures:** the same view of the boulevard with the old and the new far body, twice enlarged: no difference seen; shadows of people close by in the sun: natural.
+- **Tests:** `dotnet run --project godot/test`: 225 passed, 0 failed.
+- **Not verified:** the change of body while moving; a real card.
+- **Commits:** merge 4971e5d4, 1a25f092, and the one of this entry.
+
+## 2026-12-24 · look lane (h33/sky), port part 8 · stages judged and repaired, panes that mirror the street
+**Goal (lead session):** all stages in one sheet, judged hard, the three weakest repaired; reflections in windows and wet roads.
+- **Weakest 1, the storm by day:** grey without one light. From dark clouds on (`Now.Dark` above .72) lamps, windows, shops and headlights are lit; `Look.Lamp(most)` makes them stronger when the eye is less open than at night (up to 1.8 for `look_wet.z`, 3.2 for the lamps).
+- **Weakest 2, dusk in the street:** the hero sank into one brown-pink. A low sun gives the monsters an outline in its own colour (the edge light, warm).
+- **Weakest 3, windows at night from R 20 on:** flat white tiles. `lit_room` in `front_head.gdshaderinc`: lamp under the ceiling, darker below, curtains, furniture; far fewer cold white rooms; fewer lit ones in office fronts. Whole and torn houses.
+- **Panes** (`shaders/look/glass.gdshaderinc`, all levels, no screen reflections): the mirrored ray meets an imagined row of houses 24 m off, so glass shows houses below and sky above. Wet roads are as before (SSR on High and Ultra when wet).
+- **My own fault on the way, repaired before this push:** a name in glass.gdshaderinc clashed with ruin.gdshader, torn houses were flat grey.
+**Picture:** docs/art/port/look_9.jpg: storm R 3 before / after; dusk R 3 before / after; night R 20 before / after; noon R 3 and storm R 20 now; dusk R 90 and night R 300 now. (NOT all 24 combinations: 17 taken in all, the rest not.)
+**Tests on 46b8ef1a:** programs.sh Free Play, R 700 to 882 in the town, 12 s: RESULT PASS (0 of 36 pictures waited). Story chapter 3 warmed up and ran without errors, Survival at 21:00 too (its picture not looked at). After that only shaders and Look.cs changed; no shader errors in the last two pictures, one of them with torn houses.
+**Not verified:** a real card; motion; programs.sh, Story, Survival on the last state; a torn house close by at night; Online; the zigzag.
+## 2026-12-24 Port, kaiju lane (branch h33/anim): every move looked at in the running game, part 1
+- Goal (lead session): every move once from the player's camera at R 0.4, 3, 20 and 90, eight pictures each, with the new GORMAUL; mend what is stiff, slides or goes into the ground; stairs of houses and slopes too.
+- Tool: tools/dev/reel.sh (game/Scale/Reel.cs), one film after the other: one game takes 5 to 8 GB on the software card, three at once were killed for lack of memory.
+- Looked at, each as walk, run, turn, about turn, jump, eat: GORMAUL 0.4, 3, 20, 90 m; SKRITCH 0.4, 3; DEEPMAW 3, 90; FERROX 3, 20 (at 90 without eating); GORMAUL on a low roof, DEEPMAW on the beach slope.
+- Found and mended: on a low roof or on rubble the model stood in the house at street level, because the picture knew only the island (core/Body/WorldGround.cs, godot/test/RoofChecks.cs, 4 checks); the legs in a jump kept one pose.
+- Found, not this lane's: at R 0.4 a passing car fills the lens for up to a second; dropping off a pitched roof the eye was inside the tiles in one picture; at R 90 the shadows of the whole city were missing in 2 of 8 pictures of one film (being looked into).
+- Stairs in front of houses are only in the picture, the rules and this lane's ground do not know them: small monsters walk through them.
+- Net test (tools/port/net_test) on this branch at b221e060's parent: 11 FAIL; on an untouched port/next 302b40a5's second parent: 12 FAIL, the same kinds (knock-downs begin and end, hunters' moods). So none from the leap out of the sea.
+- Pictures: docs/art/port/kaiju_reel20.jpg (GORMAUL 20 m), docs/art/port/kaiju_roof.jpg.
