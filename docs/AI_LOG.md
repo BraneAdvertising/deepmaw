@@ -3540,6 +3540,10 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Linux export of this state (tools/port/game.sh's steps without textures.py, so the monsters' pictures were in their quick form): 734 MB unpacked, 676 MB of it the game file. Not zipped, so nothing said about the 200 MB.
 - Run without drawing (--headless, R 1.5, 180 s, down to 88 m): 26073 pictures, middle 7 ms, 99 of 100 under 8 ms, longest 33 ms at 0.1 s; in the sea the longest was 25 ms at 174.3 s, with nothing made in it (cause not looked for). 51 pieces were made in play, the longest took 0.9 ms, none in a picture over 9 ms. So fetching the models does not stop the processor. This says nothing about sending pictures to the card.
 - The same with drawing (software) was still running at this commit.
+
+### Step 14, the same swim with drawing (software, 640 x 360, level "low" picked by the game)
+- 2160 pictures, middle 157 ms, 99 of 100 under 396 ms, video memory 489 MB at the end. 51 pieces made in play, the longest took 1.1 ms; the longest picture with a piece made in it took 438 ms at 0.7 s, in the sea 414 ms at 12.8 s. Pictures beside them without anything made are as long (447 ms at 13.3 s), so no halt from loading can be seen.
+- Open, not from the sea animals: the longest two pictures are 3991 and 1679 ms, both 0.2 s after the start, with nothing of the sea made in them. Cause not looked for. On a real card not verified.
 ## 2026-12-24 Port, fight lane (branch h33/fight): how a blow feels, part 1
 - Tool: godot/demo/fight.tscn (game/Camera/FightDemo.cs) and tools/dev/fstrip.sh: every blow as 8 pictures through the player's camera or from the side, with time, phase, health, distance and push written on them. One run films a whole list. Picture: docs/art/port/fight_strips.jpg.
 - Looked at: chomp and blow of all four species against half, equal and double size from the side; sweep, dash, throw, stomp, ray, guard, knock-down and grab as samples, not in every pairing.
@@ -3665,3 +3669,21 @@ Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above
 - **Not verified:** any real graphics card (what the road switch saves is not measured); online (3000 people and 500 cars change its stored fingerprints); the exported game; cars trodden flat were not seen in a picture; night and rain on dents; movement seen only in single pictures and numbers.
 - **Open:** doors with people going in and out (with the build session), shop fronts and words on signs.
 - **Commits:** 586309f4, merge 021c9267, and the one of this entry.
+
+## 2026-12-24, port to Godot, seventh part: twelve lanes joined, why the package had grown
+
+Goal: a Windows file for the owner; all lanes on one state.
+
+- Before: 5081c8b1 (movement 8028d174 and sky ba1b1ac1 joined; core 217 passed).
+- The package of cb600cd1 passed its own checks (Free Play, Story, Survival pictures; self-test with 0 programs built late in five places), but the zip had 1,081,551,070 bytes instead of 368 MB. Cause, measured from the export's file list: about 600 MB were the 92 sea animals, whose pictures a fresh copy put uncompressed into the models; most of the models were never loaded by the game.
+- Joined now, in this order: sea (46 models kept, pictures beside them), story (chapters 4 to 6), fight (finishers), anim, audio, build (suburbs, farms, harbour, rubble eaten), fx, nature (wood between beach and town), online (Survival for two), sky (round Earth from 250 m), speed (methods translated while loading, tools/port/unused.py), ultra. Result 97ed7084.
+- Joined by hand: Story draws army, debris and effects through World/Stage.cs now (World.Fights, World.Troops); its own Fx, ArmyView, DebrisView are gone. Combat/Army.cs: the story's Might and the capped harm together. City/Town.cs: the wood keeps clear of the suburbs. tools/port/pictures.py not taken over: git has the sea pictures now.
+- Tests on 97ed7084: godot/test 221 passed, 0 failed; city ALL GOOD; scale all passed. fight and story: running when this was written. modes, net_test, perf, sound, same: NOT run on this state (asked the test lane).
+- Open: a crash inside the engine once while loading Free Play in the packed game (not seen again in more than ten loads), the online lane saw one of its kind; both were in a background thread of the engine as far as traced. Growth is slower than it was. Loading 9.6 s and 1169 MB video memory reported by the nature lane. Never run on Windows or a real graphics card.
+## 2026-12-24 Play lane (branch h33/play), part 5: the engine version played like a newcomer, round 1
+- Goal (lead): play port/next as a newcomer with real input events, a picture every 20 s, a ranked list in docs/PLAYTEST_PORT.md, each point to the session that owns it.
+- New: godot/game/Play/PlayDriver.cs, godot/demo/play.tscn, tools/port/play.sh (title to end screen by mouse clicks and keys), godot/core/Play/HumanPilot.cs (a player who sees only what is before its camera), godot/test/play (matches without pictures: duel, free, feast, survival, grab, claws, camera, hunters, ...). No file of another lane changed.
+- Played on 564077b, High: Duel 130 s, Free Play to its end at 2:12, Feast 10 min, Survival to its end, story chapters 1 to 3. No page of the game failed to open, no exception in the logs that were read. 22 points in the list, the first two are blockers: nobody gets out of the jaws (62 seizures, 2 escapes), and the first Free Play ends 12 s after the truce.
+- Trap for others: RenderingServer.RenderLoopEnabled = false for minutes piles up memory (9 GB); switching off the viewport's update does not.
+- Tests: builds of the game and of test/play 0 errors. The other lanes' tests were not run on this commit. godot/test on f4d8bba: 126 passed, 1 failed (houses stop the small and fall before the big), known there.
+- Not verified: sound, frame rate, stalls, loading time, a real card, a gamepad; causes marked "probably" in the list; Together was not played.
