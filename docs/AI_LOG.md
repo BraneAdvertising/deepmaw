@@ -1174,3 +1174,11 @@ Goal: a desktop app that runs offline from the same source, as a base for a stor
 - Open: a duel on Normal lasts about a minute (median 57 s), at the short end of 60 to 120 s, and most end with the first knock-down. h33/play lets nobody be swallowed in Duel below 1.3 times its size, so after that merge duels will be longer: measure again before touching pvpHp. In streets roofs still cover part of the hero at R 8. Monsters are almost black at night (ultra lane). GORMAUL's sweep at R 70 takes about 5 s. No new taunts beyond the roar after a torn limb.
 - Merge with h33/play: a trial merge conflicted only in js/ai.js (two lines: keep both the 'duel' truce of play and fightLen of fight) and this log. story_diff.js sets the boss's ray on top of rayBoss.
 - Commits: 768b73e d7f639b 46cb529 392d182 94e19af 4936cbd c08374c d103842 2797814, merges of h33/body and h33/moves, and the one with this entry.
+
+## 2026-12-24 Round 33, fight lane (branch h33/fight): correction for FISSION
+- Why: h33/play retuned the boss (5d9ff34, js/story_diff.js) on the constants of my commit 94e19af while I changed them. Merged as they were, each of the boss's hits would have cost the hero about 1.4 to 1.6 times what play calibrated.
+- Changed: js/combat_core.js: rayBoss back to 0.6, the health scale in the boss fight back to 0.72 (new constant bossHp; between other monsters pvpHp stays 0.6). The pause of the boss's ray (js/blows.js RAY: 2.4 s on, 5 s of steam) stays. docs/FIGHT.md: numbers. The values rayBoss 0.7 and "pvpHp 0.6 except in the boss fight" in the entry above no longer hold.
+- Pilot of h33/play, Normal, trial merge with 5d9ff34: with the pause 2 of 4 won, 1 lost, 1 out of time; without it 0 of 3 won, a fourth run gave no result (the machine ran short of memory once during these runs). Small samples; Easy and Hard not tried.
+- Tests on 0978453: combat 23 PASS, clinch 11 PASS, melee 22 PASS. The others were not repeated after this change of two boss constants.
+- Merge: with the current h33/play only docs/AI_LOG.md conflicts.
+- Commits: 0978453 and the one with this entry.
