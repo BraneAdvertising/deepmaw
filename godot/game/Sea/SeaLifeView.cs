@@ -46,7 +46,7 @@ public partial class SeaLifeView : Node3D
         if (w.Match?.Hunters is { } pack) foreach (var h in pack.All)
             {   // those that go for a swimmer in a match
                 if (!h.Live) continue; int k = h.Kind switch { Core.Combat.Beast.OldBull => 4, Core.Combat.Beast.ColossalSquid => 5, Core.Combat.Beast.Nightgape => Gape, _ => 3 }; var c = new Vector3(Num.Lerp(h.PrevX, h.X, blend), Num.Lerp(h.PrevY, h.Y, blend), Num.Lerp(h.PrevZ, h.Z, blend)); c.Y += w.Sea.Height(c.X, c.Z, time) * MathF.Exp(0.18f * MathF.Min(0, c.Y));
-                if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; Stir(Array.IndexOf(pack.All, h), h, c, time); if (cast != null) { cast.Put(100000 + Array.IndexOf(pack.All, h), SeaModels.SeaCast.Of(h.Kind), c, h.Yaw, 0, h.Length, MathF.Min(1, 0.3f + 0.7f * h.Jaws), h.Jaws); continue; } if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
+                if (c.DistanceTo(eye) > (under ? 95 : 400) + 2 * h.Length) continue; Stir(Array.IndexOf(pack.All, h), h, c, time); if (cast != null) { int own = Array.IndexOf(pack.All, h); bool arms = h.Kind == Core.Combat.Beast.ColossalSquid; float tilt = arms ? Rear(own, h, time) : 0; cast.Put(100000 + own, SeaModels.SeaCast.Of(h.Kind), c + Vector3.Up * 0.17f * tilt * h.Length, arms ? h.Yaw + MathF.PI : h.Yaw, -tilt, h.Length, MathF.Min(1, 0.3f + 0.7f * h.Jaws), h.Jaws); continue; } if (n[k] >= Cap[k]) n[k]--; Put(k, c, h.Yaw, 0, h.Length, (int)h.Kind * 0.137f, h.Jaws, time * Beat(k) * MathF.Min(1, 2.2f / MathF.Sqrt(h.Length)) * 1.6f);
             }
         if (cast != null) { SeaModels.ReefCast.Loners(cast, w, eye, to, time, under); cast.End(); reef.Follow(cam, level); Triangles = cast.Triangles + reef.Triangles; return; }
         Triangles = 0; for (int k = 0; k < Looks; k++) { node[k].Visible = n[k] > 0; node[k].Multimesh.VisibleInstanceCount = n[k]; Triangles += n[k] * tris[k]; if (n[k] > 0) RenderingServer.MultimeshSetBuffer(node[k].Multimesh.GetRid(), data[k]); }
@@ -67,14 +67,21 @@ public partial class SeaLifeView : Node3D
         f[o] = c * len; f[o + 1] = -s * sp * len; f[o + 2] = s * cp * len; f[o + 3] = p.X; f[o + 4] = 0; f[o + 5] = cp * len; f[o + 6] = sp * len; f[o + 7] = p.Y; f[o + 8] = -s * len; f[o + 9] = -c * sp * len; f[o + 10] = c * cp * len; f[o + 11] = p.Z; f[o + 12] = look; f[o + 13] = haste; f[o + 14] = beat % (200 * MathF.PI); f[o + 15] = len;
     }
     void Blow(int i, Vector3 c, float yaw, float len, float time) { bool up = w.Life.Breath(i, time) > 0.97f; if (up && !blown[i]) splash?.Burst(c.X + MathF.Sin(yaw) * 0.3f * len, c.Z + MathF.Cos(yaw) * 0.3f * len, 0.05f * len, 3.2f); blown[i] = up; }
+    static readonly float[] Line = { 0.5f, 0.42f, 0.2f, -0.1f, -0.34f, -0.52f }, Girth = { 0.25f, 0.85f, 1.1f, 1.1f, 0.6f, 0.15f };   // how far along the body, how wide it is there
+    void Edge(Vector3 c, float s, float co, float L, int e, float a0, float a1, float w0, float w1, float k) => splash.Sea.Band(c.X + (s * a0 + co * w0 * e) * L, c.Z + (co * a0 - s * w0 * e) * L, c.X + (s * a1 + co * w1 * e) * L, c.Z + (co * a1 - s * w1 * e) * L, 0.02f * L, 0.026f * L, k);
+    readonly float[] rear = new float[8], rearAt = new float[8];
+    /// <summary>The great squid comes with its arms first, and lifts them out of the sea over whoever it goes for: how steep, in radians.</summary>
+    float Rear(int i, Core.Combat.Hunter h, float time)
+    {
+        float dt = Math.Clamp(time - rearAt[i], 0, 0.1f), want = h.Y < -0.12f * h.Length ? 0 : h.Mood is Core.Combat.Chase.Tell or Core.Combat.Chase.Rush ? 0.8f : h.Mood == Core.Combat.Chase.Stalk ? 0.12f : 0; rearAt[i] = time; return rear[i] = Num.Lerp(rear[i], want, 1 - MathF.Exp(-1.9f * dt));
+    }
     readonly float[] nextSpray = new float[8], nextBlow = new float[8]; readonly bool[] awash = new bool[8];
     /// <summary>What a big one does to the surface: foam along its back and behind its tail, spray before its head when it rushes, a burst where it breaks through, the breath of the old bull.</summary>
     void Stir(int i, Core.Combat.Hunter h, Vector3 c, float time)
     {
         if (splash?.Sea == null) return; float L = h.Length, s = MathF.Sin(h.Yaw), co = MathF.Cos(h.Yaw), back = c.Y + 0.085f * L; bool up = back > -0.02f * L; float fast = Num.Clamp01(h.Speed / (0.9f * MathF.Sqrt(9.81f * 0.1f * L))), rush = h.Mood == Core.Combat.Chase.Rush ? 1 : 0;
         if (up && !awash[i]) { splash.Sea.Plunge(c.X + s * 0.2f * L, c.Z + co * 0.2f * L, 0.09f * L); for (int e = -1; e <= 1; e += 2) splash.Burst(c.X + (s * 0.3f + co * 0.09f * e) * L, c.Z + (co * 0.3f - s * 0.09f * e) * L, 0.05f * L, 0.7f); } awash[i] = up; if (!up) return;
-        bool squid = h.Kind == Core.Combat.Beast.ColossalSquid; void Foam(float along, float side, float r, float k) { for (int e = -1; e <= 1; e += 2) splash.Sea.Foam(c.X + (s * along + co * side * e) * L, c.Z + (co * along - s * side * e) * L, r * L, k); }   // along both flanks, where the skin leaves the water
-        float wide = squid ? 0.045f : 0.075f; Foam(0.46f, 0.5f * wide, 0.05f, 0.45f + 0.5f * fast); Foam(0.32f, wide, 0.035f, 0.35f + 0.5f * fast); Foam(0.16f, 1.1f * wide, 0.035f, 0.3f + 0.45f * fast); Foam(0, 1.15f * wide, 0.035f, 0.3f + 0.45f * fast); Foam(-0.16f, wide, 0.035f, 0.35f + 0.45f * fast); Foam(-0.32f, 0.5f * wide, 0.045f, 0.4f + 0.5f * fast); Foam(-0.5f, 0.02f, 0.08f, 0.45f + 0.5f * fast);
+        bool squid = h.Kind == Core.Combat.Beast.ColossalSquid; float wide = squid ? 0.04f : 0.072f, k = 0.42f + 0.5f * fast; for (int e = -1; e <= 1; e += 2) for (int q = 0; q < 5; q++) Edge(c, s, co, L, e, Line[q], Line[q + 1], Girth[q] * wide, Girth[q + 1] * wide, k); splash.Sea.Foam(c.X - s * 0.52f * L, c.Z - co * 0.52f * L, 0.06f * L, k);   // along both flanks, where the skin leaves the water, and churned behind the tail
         if (rush > 0 && time > nextSpray[i]) { nextSpray[i] = time + 0.02f * MathF.Sqrt(L) + 0.1f; for (int e = -1; e <= 1; e++) splash.Burst(c.X + (s * (0.52f - 0.05f * e * e) + co * 0.07f * e) * L, c.Z + (co * (0.52f - 0.05f * e * e) - s * 0.07f * e) * L, 0.035f * L, 0.8f); }
         if (h.Kind == Core.Combat.Beast.OldBull && rush == 0 && time > nextBlow[i]) { nextBlow[i] = time + 7 + 3 * (i & 1); splash.Burst(c.X + s * 0.44f * L, c.Z + co * 0.44f * L, 0.018f * L, 4.5f); }
         if (nextSpray[i] > time + 60) nextSpray[i] = nextBlow[i] = 0;   // a new match

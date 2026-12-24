@@ -34,11 +34,11 @@ public partial class StreetDemo : Node3D
         v.OtherCars.Add(new Guest { Kind = 0, Own = 0.3f, At = new(new Basis(Vector3.Up, 2.2f), new(5, y, 51)) }); v.OtherCars.Add(new Guest { Kind = 8, Own = 0.6f, Rings = 1, At = new(new Basis(Vector3.Up, 2.6f), new(-1, y, 52)) });
         foreach (float x in new[] { 2.8f, 1.2f }) stage.AddChild(new MeshInstance3D { Mesh = StreetShapes.Lid(), Position = new(x, y, 43.4f), MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Metallic = 0.35f, Roughness = 0.6f } });
     }
-    /// <summary>--find=wreck | flat | sit: the camera goes to the place with the most of them near each other.</summary>
+    /// <summary>--find=wreck | flat | sit | door: the camera goes to the place with the most of them near each other.</summary>
     void Find(string who)
     {
-        var c = w.Crowd; var l = new System.Collections.Generic.List<Vector3>(); if (who == "sit") { for (int i = 0; i < c.People; i++) if (c.Sits[i] && c.Doing[i] == Deed.Sit) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else for (int i = 0; i < c.Cars; i++) if (c.Wreck[i] == (who == "flat" ? 3 : 2)) l.Add(new(c.Cx[i], c.Cy[i], c.Cz[i])); if (l.Count == 0) { GD.Print("SHOT nothing to find"); return; }
-        var best = l.OrderByDescending(a => l.Count(b => (a - b).Length() < 9)).ElementAt((int)Main.ArgF("nth", 0) % l.Count); float t = Main.ArgF("turn", 0.8f), d = Main.ArgF("near", 6); eye = best + new Vector3(MathF.Sin(t) * d, Main.ArgF("up", 1.6f), MathF.Cos(t) * d); cam.LookAtFromPosition(eye, best + new Vector3(0, 0.7f, 0)); GD.Print($"SHOT {l.Count} {who}, at {best}");
+        var c = w.Crowd; var l = new System.Collections.Generic.List<Vector3>(); if (who == "door") { for (int i = 0; i < c.People; i++) if (c.Inside[i] is 1 or 3 && c.Doors[c.GoesTo[i]] is var dr && (new Vector2(c.X[i] - dr.X, c.Z[i] - dr.Z)).Length() < 0.8f) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else if (who == "sit") { for (int i = 0; i < c.People; i++) if (c.Sits[i] && c.Doing[i] == Deed.Sit) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else for (int i = 0; i < c.Cars; i++) if (c.Wreck[i] == (who == "flat" ? 3 : 2)) l.Add(new(c.Cx[i], c.Cy[i], c.Cz[i])); if (l.Count == 0) { GD.Print("SHOT nothing to find"); return; }
+        var best = l.OrderByDescending(a => l.Count(b => (a - b).Length() < 9)).ElementAt((int)Main.ArgF("nth", 0) % l.Count); float t = Main.ArgF("turn", 0.8f) + (who == "door" ? c.Doors.MinBy(q => (new Vector3(q.X, q.Y, q.Z) - best).Length()).Yaw : 0), d = Main.ArgF("near", 6); eye = best + new Vector3(MathF.Sin(t) * d, Main.ArgF("up", 1.6f), MathF.Cos(t) * d); cam.LookAtFromPosition(eye, best + new Vector3(0, 0.7f, 0)); GD.Print($"SHOT {l.Count} {who}, at {best}");
     }
     /// <summary>--cars: one of each vehicle in two rows across the view, --turn turned; --near how far.</summary>
     void Fleet()

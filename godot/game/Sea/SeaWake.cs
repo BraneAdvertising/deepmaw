@@ -47,6 +47,11 @@ public sealed class SeaWake
         for (int j = -n; j <= n; j++) for (int i = -n; i <= n; i++) { float dx = (ix + i) * Cell - x, dz = (iz + j) * Cell - z, d = MathF.Sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue; int q = W(iz + j) * S + W(ix + i); f[q] = MathF.Max(f[q], k * MathF.Min(1, 3 * (1 - d)) * (0.55f + 0.45f * d)); }
         blank = false;
     }
+    /// <summary>A band of foam from one place to the other, broken here and there: the waterline of something long.</summary>
+    public void Band(float x0, float z0, float x1, float z1, float r0, float r1, float k, float time)
+    {
+        if (side == 0) return; float d = MathF.Sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)); int n = Math.Clamp((int)(d / MathF.Max(0.6f * Cell, 0.35f * MathF.Min(r0, r1))), 1, 64); for (int i = 0; i <= n; i++) { float t = i / (float)n, x = Num.Lerp(x0, x1, t), z = Num.Lerp(z0, z1, t), u = 9 * t + 0.7f * time, v = 0.5f + 0.3f * MathF.Sin(u * 1.7f + x0) + 0.2f * MathF.Sin(u * 4.1f); Patch(x, z, MathF.Max(1.7f * Cell, Num.Lerp(r0, r1, t) * (0.6f + 0.7f * v)), k * (0.55f + 0.45f * v)); }
+    }
     public void Body(Monster m)
     {
         if (m.Air || m.Depth < 0.15f * m.R) return; float pace = Num.Smooth(0.03f, 0.45f, m.SpeedNow / MathF.Sqrt(9.81f * m.R)) * Num.Clamp01(m.Depth / m.R); if (pace < 0.02f) return; Drop(m, pace);

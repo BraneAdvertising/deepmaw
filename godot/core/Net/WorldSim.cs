@@ -30,7 +30,7 @@ public sealed partial class WorldSim : INetSim
     // ---- host
     public void Step(int tick, ReadOnlySpan<PlayerInput> inputs)
     {
-        _tick = tick; int before = World.Events.Count; for (int i = 0; i < Math.Min(World.Monsters.Count, NetConst.MaxActors); i++) { int s = _seat[i]; if (s >= 0 && s < inputs.Length) { PlayerInput p = inputs[s]; if (Party != null) { Voted(s, (p.Buttons & Yes) != 0); if (Frozen) { p.MoveX = p.MoveZ = 0; p.Buttons = 0; } if (Story != null) p.Buttons &= Plain; } World.Monsters[i].In = Unpack(p); } }
+        _tick = tick; int before = World.Events.Count; for (int i = 0; i < Math.Min(World.Monsters.Count, NetConst.MaxActors); i++) { int s = _seat[i]; if (s >= 0 && s < inputs.Length) { PlayerInput p = inputs[s]; if (Party != null) { Voted(s, (p.Buttons & Yes) != 0); if (Frozen) { p.MoveX = p.MoveZ = 0; p.Buttons = 0; } if (Story is { World.Fights: null }) p.Buttons &= Plain; } World.Monsters[i].In = Unpack(p); } }
         if (Foot != null) { FootInputs(inputs); FootBefore(); } else if (Story != null) StoryBefore(); else PartyBefore(); World.Step(); if (Foot != null) FootAfter(); else if (Story != null) StoryAfter(); else PartyAfter(); int n = Math.Min(World.Monsters.Count, NetConst.MaxActors); for (int i = 0; i < n; i++) { Take(i); if (_seat[i] >= 0) { Put(World.Monsters[i], _a[i]); PutFight(World.Monsters[i], _a[i]); } } Missing(); TownStep(); Moments(before);
     }
     public int ActorCount => Foot != null ? OnFoot + Foot.People.Count : Math.Min(World.Monsters.Count, NetConst.MaxActors);
@@ -57,7 +57,7 @@ public sealed partial class WorldSim : INetSim
     private int _seen, _tick; private readonly int _first;
     private void Missing()
     {
-        Food f = World.Food; if (_was.Length < f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); for (int i = _seen; i < f.Count; i++) { _was[i] = true; _new.Add(new WorldEvent { Kind = New, A = i, B = f.Kind[i] + 1, C = Q(f.X[i]), D = Q(f.Z[i]), E = (int)MathF.Round(f.Size[i] * 4096) }); } _seen = f.Count;   // torn flesh, prizes: in the order in which they came
+        Food f = World.Food; if (_was.Length < f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); for (int i = _seen; i < f.Count; i++) { _was[i] = true; _new.Add(new WorldEvent { Kind = New, A = i, B = f.Kind[i] + 1, C = Q(f.X[i]), D = Q(f.Z[i]), E = (int)MathF.Round(f.Size[i] * 4096) }); if (Story != null) Sails(i); } _seen = f.Count;   // torn flesh, prizes: in the order in which they came
         if (_lay.Length < f.Felled.Length) Array.Resize(ref _lay, f.Felled.Length);   // trees that went over, before what is gone: a tree can do both in one step
         for (int b = 0; b < f.Count; b += 512) { int n = Math.Min(512, f.Count - b); if (f.Felled.AsSpan(b, n).SequenceEqual(_lay.AsSpan(b, n))) continue; for (int i = b; i < b + n; i++) if (f.Felled[i] && !_lay[i]) { _lay[i] = true; _new.Add(new WorldEvent { Kind = Fallen, A = i, B = Turn16(f.FallYaw[i]) }); } }
         for (int b = 0; b < f.Count; b += 512) { int n = Math.Min(512, f.Count - b); if (f.Alive.AsSpan(b, n).SequenceEqual(_was.AsSpan(b, n))) continue; for (int i = b; i < b + n; i++) if (_was[i] && !f.Alive[i]) { _was[i] = false; _new.Add(new WorldEvent { Kind = Gone, A = i }); } else _was[i] = f.Alive[i]; }
@@ -67,7 +67,7 @@ public sealed partial class WorldSim : INetSim
     // ---- guest
     public void Apply(in WorldEvent e)
     {
-        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms or Dug) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == PName) { if ((uint)e.A < (uint)Names.Length) Names[e.A] = CardText.Of(e); return; } if (e.Kind == PFoot) { _foot.Add(e); return; } if (e.Kind == PStory) { _tale.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; if (!ToShore(e, nx, nz)) World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
+        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms or Dug) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == PName) { if ((uint)e.A < (uint)Names.Length) Names[e.A] = CardText.Of(e); return; } if (e.Kind == PFoot) { _foot.Add(e); return; } if (e.Kind == PStory && e.A == (int)Tale.Wall) { WallFalls(e.C); return; } if (e.Kind == PStory && e.A == (int)Tale.Hall) { Story?.Fort?.Fell(e.C); return; } if (e.Kind == PStory) { _tale.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; if (!ToShore(e, nx, nz)) World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
         if (e.Kind == Fallen) { Food t = World.Food; if ((uint)e.A < (uint)t.Count && !t.Felled[e.A]) { t.Fell(e.A, e.B * (Num.Tau / 65536)); World.Emit(EventKind.Fell, t.X[e.A], t.Y[e.A], t.Z[e.A], t.Size[e.A], -1, e.A); } return; }
         if (e.Kind == Gone && _meal.Remove(e.A)) { MealsRight++; return; }   // eaten in this picture already
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
@@ -76,13 +76,13 @@ public sealed partial class WorldSim : INetSim
     }
     public void PredictOwn(ref ActorState s, in PlayerInput input, int tick)
     {
-        if (s.Species == Walker) { PredictPerson(ref s, input, tick); return; } if (Foot != null) return; if (Story != null) { PlayerInput few = input; few.Buttons &= Plain; if (!Story.Playing) few = new PlayerInput { AimYaw = input.AimYaw }; PredictBody(ref s, few, tick); return; } PredictBody(ref s, input, tick);
+        if (s.Species == Walker) { PredictPerson(ref s, input, tick); return; } if (Foot != null) return; if (Story != null) { PlayerInput few = input; if (World.Fights == null) few.Buttons &= Plain; if (!Story.Playing) few = new PlayerInput { AimYaw = input.AimYaw }; PredictBody(ref s, few, tick); return; } PredictBody(ref s, input, tick);
     }
     /// <summary>the keys that mean something in the first chapters: nobody fights there</summary>
     private const ushort Plain = Run | Jump | Bite | Up | Down;
     private void PredictBody(ref ActorState s, in PlayerInput input, int tick)
     {
-        int own = Own; Monster g = _guess ??= new Monster((Species)s.Species, 0, 0, 1); g.Species = (Species)s.Species; float r = s.Size / NetConst.SizeUnit; g.Id = own; g.R = r; g.Mass = Growth.MassOf(r); Put(g, s); PutFight(g, s); g.In = Unpack(input);
+        int own = Own; Monster g = _guess ??= new Monster((Species)s.Species, 0, 0, 1); g.Species = (Species)s.Species; g.IsPlayer = World.Mates; float r = s.Size / NetConst.SizeUnit; g.Id = own; g.R = r; g.Mass = Growth.MassOf(r); Put(g, s); PutFight(g, s); g.In = Unpack(input);
         Monster? me = own >= 0 && own < World.Monsters.Count ? World.Monsters[own] : null; int n = World.Events.Count; bool alive = me != null && me.Alive; if (me != null) me.Alive = false;   // not in its own way
         long shown = World.Tick; World.At(tick); Newest(); IObstacles was = World.Obstacles; if (was != null && World.Breaking != null && g.R >= Breaking.BiteR && !(tick < s.DownEnd)) { _noWalls.Real = was; World.Obstacles = _noWalls; } g.Move(World, World.Dt); World.Obstacles = was; GuessFight(ref s, g, input, tick); Back(); World.At(shown);   /* the waves of that tick, not of the picture */ if (me != null) me.Alive = alive; World.Events.RemoveRange(n, World.Events.Count - n);   // a guess makes no noise: Show does
         s.X = Q(g.X); s.Y = Q(g.Y); s.Z = Q(g.Z); s.VX = Q(g.Vx); s.VY = Q(g.Vy); s.VZ = Q(g.Vz); s.Yaw = Turn16(g.Yaw); s.AimYaw = input.AimYaw; s.KnockX = Q(g.KnockX); s.KnockZ = Q(g.KnockZ); s.Heavy = (int)MathF.Round(g.Heavy * 4096); s.Stride = (int)MathF.Round(g.Stride * 4096); s.Rooted = (int)MathF.Round(g.RootedFor * NetConst.Rate); s.Depth = Q(g.Depth); s.Sunk = Q(g.Sunk); s.Turning = (int)MathF.Round(g.Turning * 1000); s.Flags = g.Air ? s.Flags | (int)ActorFlags.Air : s.Flags & ~(int)ActorFlags.Air;
@@ -115,7 +115,7 @@ public sealed partial class WorldSim : INetSim
         }
         CrabsFollow(g.Tick);
         foreach (Monster m in World.Monsters) m.Carried = Brawl[m.Id] is { Holder: >= 0 } held && Brawl[held.Holder] is { Attack: Core.Combat.Attack.Seize };   // it lies in somebody's jaws: no body pushes it away
-        if (Story != null) { StoryShow(g); CopsFollow(now); } CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
+        if (Story != null) { StoryShow(g); CopsFollow(now); InmatesFollow(now); TroopsFollow(now); AbyssFollow(); } CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
     }
     // ---- a guest's own meals: gone at once in its picture, a round trip before the host's word; back again if that word does not come
     private readonly Dictionary<int, int> _meal = new(); private readonly int[] _near = new int[256]; private readonly List<int> _given = new(); private readonly HashSet<int> _refused = new();
