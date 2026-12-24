@@ -46,6 +46,7 @@ public partial class Fx
             var crack = On(f, 0, N(), U()); Smoke(crack, new Vector3(N() * 2, -R(1, 4), N() * 2) + way, 1.6f * s, R(3.5f, 6) * s, R(2.5f, 4.5f), Tan * R(0.75f, 1.05f), 0.8f, 0, 0, U() < 0.4f ? Pic.Wisp : Pic.Billow, 0, 0.9f);
             if (going > 0.15f) { float h = R(0.2f, 1); var p = On(f, h, N(), U()); var with = (new Vector3(f.DirX, 0, f.DirZ) * MathF.Cos(f.Angle) + Vector3.Down * MathF.Sin(f.Angle)) * f.Turning * h * f.Tall + Vector3.Down * f.Falling; /* as fast as the mass at that place */ Smoke(p, with * R(0.55f, 0.95f), 2.2f * s, R(5, 9) * s, R(1.6f, 3), Tan * R(0.8f, 1.1f), 0.7f, -4.5f, 0, U() < 0.5f ? Pic.Wisp : Pic.Billow, 0, 0.5f); }
             for (int i = Many(3 + 6 * going); i > 0; i--) { var p = On(f, U(), N(), U() < 0.5f ? 0 : 1); Pane(p, way * 1.5f + new Vector3(N() * 3, N() * 2, N() * 3), g); }
+            if (U() < 0.10f + 0.12f * going) Heavy(On(f, R(0.15f, 1), N(), U()), way + new Vector3(N() * 2.5f, R(-3, 0), N() * 2.5f), R(0.7f, 1.7f) * MathF.Min(1.7f, s));
             for (int i = Many(1 + 3 * going); i > 0; i--) Chunks.Add(On(f, U(), N(), U()), way * 2 + new Vector3(N() * 4, N() * 3, N() * 4), R(0.15f, 0.7f) * s, Tan * R(0.5f, 1), R(5, 9), g, 0, 0, R(0.3f, 1));
         }
     }
@@ -57,13 +58,13 @@ public partial class Fx
         {
             if ((t.Down & 1 << i) != 0) continue; float h = f.Sinks ? 0 : (i + 1f) / Parts; var p = On(f, h, 0, 0); float g = Ground(p.X, p.Z); if (!rest && p.Y > g + 0.12f * f.Wide + 0.5f) continue; t.Down |= 1 << i; if (Ground(p.X, p.Z) < 0.05f) continue; /* the sea has its own splash */
             float hard = Math.Clamp(MathF.Abs(f.Turning) * h * f.Tall + f.Falling, 8, 40), big = Math.Clamp(0.22f * f.Wide + 0.03f * f.Tall, 2, 8); if (i % 2 == 1) Tremor?.Invoke(p, 0.12f + 0.006f * hard);
-            for (int k = Many(9); k > 0; k--) { float side = k % 2 == 0 ? 1 : -1; var q = p + across * side * R(0.2f, 0.6f) * f.Wide + dir * N() * f.Tall / Parts * 0.5f; q.Y = Ground(q.X, q.Z) + 0.4f * big; Smoke(q, across * side * R(0.35f, 0.8f) * hard + dir * R(0, 0.3f) * hard + Vector3.Up * R(0.05f, 0.35f) * hard, 1.2f * big, R(2, 3.2f) * big, R(1.6f, 3.2f), Tan * R(0.75f, 1.1f), 0.92f, -0.2f, 0, k % 3 == 0 ? Pic.Rough : Pic.Billow, 0, 1.5f); }
+            for (int k = Many(7); k > 0; k--) { float side = k % 2 == 0 ? 1 : -1; var q = p + across * side * R(0.2f, 0.6f) * f.Wide + dir * N() * f.Tall / Parts * 0.5f; q.Y = Ground(q.X, q.Z) + 0.4f * big; Smoke(q, across * side * R(0.35f, 0.8f) * hard + dir * R(0, 0.3f) * hard + Vector3.Up * R(0.05f, 0.35f) * hard, 1.2f * big, R(2, 3.2f) * big, R(1.6f, 3.2f), Tan * R(0.75f, 1.1f), 0.92f, -0.2f, 0, k % 3 == 0 ? Pic.Rough : Pic.Billow, 0, 1.5f); }
             for (int k = Many(12); k > 0; k--) { float side = N() < 0 ? -1 : 1; var q = p + across * side * 0.45f * f.Wide + dir * N() * f.Tall / Parts * 0.5f; q.Y = Ground(q.X, q.Z) + 1; Chunks.Add(q, across * side * R(0.2f, 0.7f) * hard + dir * N() * 5 + Vector3.Up * R(0.15f, 0.55f) * hard, R(0.2f, 1) * MathF.Min(2, s), Tan * R(0.5f, 1.05f), R(7, 12), Ground(q.X, q.Z), 0, 0, R(0.35f, 1)); }
             for (int k = Many(8); k > 0; k--) Pane(p + across * N() * 0.5f * f.Wide + Vector3.Up, across * N() * 0.6f * hard + Vector3.Up * R(2, 0.4f * hard), g);
         }
     }
     /// <summary>A splinter of glass: it flashes as it falls.</summary>
-    void Pane(Vector3 at, Vector3 v, float floor) { Panes++; Sparks.Add(at, v, R(1.2f, 2.6f), R(0.08f, 0.2f), Glint, R(2.5f, 7), 9.8f, 0.35f, floor + 0.04f, 0.012f, R(9, 26)); }
+    void Pane(Vector3 at, Vector3 v, float floor) { Panes++; Sparks.Add(at, v, R(1.2f, 2.6f), R(0.08f, 0.2f), Glint, R(2.5f, 7) * (1 - 0.93f * Night) /* glass only gives back what light there is */, 9.8f, 0.35f, floor + 0.04f, 0.012f, R(9, 26)); }
 
     void Land(Topple t)
     {
@@ -71,8 +72,10 @@ public partial class Fx
         var foot = (a + b) / 2; foot.Y = Ground(foot.X, foot.Z); t.Foot = foot; float r = Math.Clamp(0.5f * f.Wide, 4, 20), s = Math.Clamp(0.32f * r + 0.06f * f.Tall, 3, 9), high = MathF.Max(12, f.HingeY - f.Ground + 0.5f * f.Tall); t.Power = Math.Clamp(MathF.Sqrt(high) * 3.4f, 12, 34); Tremor?.Invoke(foot, Num.Clamp01(f.Rooms.Length / 400f + 0.35f));
         Slam(t, MathF.Sqrt(MathF.Max(1, f.Wide / 10)), true);
         // what is thrown up where it lies: a heavy cloud along its whole length
-        for (int i = Many(20 + 0.28f * lies); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 0, N() * r) * 0.8f; p.Y = Ground(p.X, p.Z) + R(0.2f, 1) * s; Smoke(p, new Vector3(N() * 3, R(2, 6 + 0.5f * t.Power), N() * 3), R(0.9f, 1.5f) * s, R(1.8f, 2.7f) * s, R(5, 10), Tan * R(0.75f, 1.1f), 0.9f, -0.15f, 0, i % 3 == 0 ? Pic.Rough : Pic.Billow, 0.2f * U(), 0.7f); }
+        for (int i = Many(13 + 0.18f * lies); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 0, N() * r) * 0.8f; p.Y = Ground(p.X, p.Z) + R(0.2f, 1) * s; Smoke(p, new Vector3(N() * 3, R(2, 6 + 0.5f * t.Power), N() * 3), R(0.9f, 1.5f) * s, R(1.8f, 2.7f) * s, R(5, 10), Tan * R(0.75f, 1.1f), 0.9f, -0.15f, 0, i % 3 == 0 ? Pic.Rough : Pic.Billow, 0.2f * U(), 0.7f); }
         for (int i = Many(26); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 1, N() * r); Chunks.Add(p, new Vector3(N() * 11, R(4, 16), N() * 11), R(0.2f, 1.1f), Tan * R(0.5f, 1.05f), R(8, 14), Ground(p.X, p.Z), 0, 0, R(0.35f, 1)); }
+        for (int i = Math.Clamp(6 + f.Rooms.Length / 45, 6, 18); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 0, N() * r); p.Y = Ground(p.X, p.Z) + R(3, 7); Heavy(p, new Vector3(N() * 8, R(1, 8), N() * 8), R(0.7f, 1.9f) * Math.Clamp(f.Wide / 12, 0.8f, 1.7f)); }   // what jumps off the heap
+        { float wide = 1.5f * r + 0.5f * lies + 8; Dusty(foot, wide, 2.5f); if (lies > 30) { Dusty(a.Lerp(b, 0.1f), 0.75f * wide, 2); Dusty(b, 0.75f * wide, 3); } } Kindle(f, a, b);
         // seen from far off or from above the roofs the street is hidden: there a slow plume has to tell of the fall. From close by it would only be more layers
         if (GetViewport().GetCamera3D() is { } lens && lens.GlobalPosition.DistanceTo(foot) is var off && off > 140 && high > 35)
         {
@@ -112,8 +115,9 @@ public partial class Fx
             else { float s = U() < 0.5f ? 1 : -1; (q.Dx, q.Dz) = MathF.Abs(q.Dx) > MathF.Abs(q.Dz) ? (0f, s) : (s, 0f); if (Wall(q.X + q.Dx * 4, y, q.Z + q.Dz * 4)) { q.Dx = -q.Dx; q.Dz = -q.Dz; } }
             q.Speed *= 0.86f; x = q.X; z = q.Z;
         }
-        q.X = x; q.Z = z; q.Gone += step; if (q.Gone < 1.5f * q.Size) return true; q.Gone = 0; if (Ground(x, z) < 0.05f) return false; var way = new Vector3(q.Dx, 0, q.Dz); float s0 = q.Size * (0.8f + 0.5f * Num.Clamp01(1 - q.Speed / 20));
-        Smoke(new Vector3(x + N(), Ground(x, z) + 0.55f * s0, z + N()), way * q.Speed * 0.75f + Vector3.Up * R(0.6f, 2), 0.85f * s0, R(1.35f, 1.9f) * s0, R(5, 8.5f), Tan * R(0.8f, 1.12f), 0.88f, 0.02f, 0, U() < 0.75f ? Pic.Billow : Pic.Rough, 0, 0.8f);
+        q.X = x; q.Z = z; q.Gone += step; if (q.Gone < 1.75f * q.Size) return true; q.Gone = 0; if (Ground(x, z) < 0.05f) return false; var way = new Vector3(q.Dx, 0, q.Dz); float s0 = q.Size * (0.8f + 0.5f * Num.Clamp01(1 - q.Speed / 20));
+        float late = Num.Clamp01(1.35f - q.Speed / 12); bool veil = U() < 0.25f + 0.75f * late;   /* where the front runs out it is only thin veils: thick puffs there would stand in the street as single balls */
+        Smoke(new Vector3(x + N(), Ground(x, z) + 0.55f * s0, z + N()), way * q.Speed * 0.75f + Vector3.Up * R(0.6f, 2), 0.85f * s0, R(1.4f, 1.95f) * s0, R(3.8f, 6) * (1 - 0.3f * late), Tan * R(0.8f, 1.12f), 0.95f - 0.5f * late, 0.02f, 0, veil ? Pic.Wisp : U() < 0.75f ? Pic.Billow : Pic.Rough, 0, 0.8f);
         if (U() < 0.5f) Chunks.Add(new Vector3(x, Ground(x, z) + 1, z), way * q.Speed + new Vector3(N() * 3, R(1, 5), N() * 3), R(0.06f, 0.25f), Tan * R(0.6f, 1), R(3, 6), Ground(x, z), 0, 0, 0.6f); return true;
     }
     bool Wall(float x, float y, float z) => w0.Town != null && w0.Town.Solid(x, y, z);
