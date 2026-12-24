@@ -38,7 +38,7 @@ public sealed class Mind
             case Wish.Eat: food.Go(w, M); break;
             case Wish.Prize: case Wish.Seek: Forage.Head(M, x, z); break;
             case Wish.Lurk: if ((x - M.X) * (x - M.X) + (z - M.Z) * (z - M.Z) > M.R * M.R) Forage.Head(M, x, z); else M.In.MoveX = M.In.MoveZ = 0; break;
-            case Wish.Flee: var o = w.Monsters[foe]; float dx = M.X - o.X, dz = M.Z - o.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, r = MathF.Sqrt(M.X * M.X + M.Z * M.Z) + 1e-3f, edge = Num.Smooth(120, 20, w.Island.Inland(M.X, M.Z)); M.In.MoveX = dx / l - 1.3f * edge * M.X / r; M.In.MoveZ = dz / l - 1.3f * edge * M.Z / r; M.In.Run = true; M.In.Dash = l < 3.5f * (M.R + o.R) && MathF.Cos(Num.AngDiff(M.Yaw, MathF.Atan2(M.In.MoveX, M.In.MoveZ))) > 0.5f && M.Powers.Ready(Power.Dash); /* a leap out of its jaws */ ran += dt; break;
+            case Wish.Flee: var o = w.Monsters[foe]; float dx = M.X - o.X, dz = M.Z - o.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, r = MathF.Sqrt(M.X * M.X + M.Z * M.Z) + 1e-3f, edge = Num.Smooth(120, 20, w.Island.Inland(M.X, M.Z)) * Num.Smooth(60, 30, M.R); /* a big one may as well swim */ M.In.MoveX = dx / l - 1.3f * edge * M.X / r; M.In.MoveZ = dz / l - 1.3f * edge * M.Z / r; M.In.Run = true; M.In.Dash = l < 3.5f * (M.R + o.R) && MathF.Cos(Num.AngDiff(M.Yaw, MathF.Atan2(M.In.MoveX, M.In.MoveZ))) > 0.5f && M.Powers.Ready(Power.Dash); /* a leap out of its jaws */ ran += dt; break;
         }
     }
     void Become(Wish v) { if (v == Wish) return; if (Wish == Wish.Fight || Wish == Wish.LastStand) g.Brawl.Rest(M.Id); if (v != Wish.Lurk) Hidden = false; M.In = default; Wish = v; }

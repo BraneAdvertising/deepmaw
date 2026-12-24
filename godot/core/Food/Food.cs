@@ -58,7 +58,7 @@ public sealed class Food
             int a0 = Math.Clamp((int)((x - q + HugeHalf) / HugeCell), 0, LargeSide - 1), a1 = Math.Clamp((int)((x + q + HugeHalf) / HugeCell), 0, LargeSide - 1), b0 = Math.Clamp((int)((z - q + HugeHalf) / HugeCell), 0, LargeSide - 1), b1 = Math.Clamp((int)((z + q + HugeHalf) / HugeCell), 0, LargeSide - 1);
             for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) for (int e = headH[j * LargeSide + i]; e >= 0; e = next[e]) { float dx = X[e] - x, dz = Z[e] - z, rr = r + Size[e]; if (dx * dx + dz * dz < rr * rr) { found[n++] = e; if (n == found.Length) return n; } }
         }
-        if (maxL < least) return n; q = r + maxL; if (headL != null)
+        q = r + maxL; if (headL != null && maxL >= least)
         {
             int a0 = Math.Clamp((int)((x - q + LargeHalf) / LargeCell), 0, LargeSide - 1), a1 = Math.Clamp((int)((x + q + LargeHalf) / LargeCell), 0, LargeSide - 1), b0 = Math.Clamp((int)((z - q + LargeHalf) / LargeCell), 0, LargeSide - 1), b1 = Math.Clamp((int)((z + q + LargeHalf) / LargeCell), 0, LargeSide - 1);
             for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) for (int e = headL[j * LargeSide + i]; e >= 0; e = next[e]) { float dx = X[e] - x, dz = Z[e] - z, rr = r + Size[e]; if (dx * dx + dz * dz < rr * rr) { found[n++] = e; if (n == found.Length) return n; } }

@@ -22,10 +22,10 @@ public partial class IslesView : Node3D
 
     /// <summary>From this radius on the next sea is made: long before the eye reaches it (it begins at 55 km; a hero this big sees about 45 km, and at 55 the haze has swallowed everything).</summary>
     public const float Ahead = 230; const float PerPicture = 1.5f;   // milliseconds a picture for handing it to the card
-    readonly Queue<Action> waiting = new(); System.Threading.Tasks.Task making; readonly System.Collections.Concurrent.ConcurrentQueue<(int i, Godot.Collections.Array a, float top)> made = new(); int due; Shader shader; ArrayMesh islet, islet2; BoxMesh block;
+    readonly System.Collections.Concurrent.ConcurrentQueue<Action> waiting = new(); System.Threading.Tasks.Task making; readonly System.Collections.Concurrent.ConcurrentQueue<(int i, Godot.Collections.Array a, float top)> made = new(); int due; Shader shader; ArrayMesh islet, islet2; BoxMesh block;
     /// <summary>What is left to do for the next sea; -1 not begun.</summary>
     public double MostMs { get; private set; }
-    public int Left => making == null ? -1 : due + waiting.Count;
+    public int Left => making == null ? -1 : due + waiting.Count + (making.IsCompleted ? 0 : 1);
 
     public override void _Ready()
     {
@@ -45,16 +45,19 @@ public partial class IslesView : Node3D
             var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = block, InstanceCount = o.Blocks.Count }; var town = Seen(new MultiMeshInstance3D { Multimesh = mm }, 200); n.AddChild(town);
             for (int k = 0; k < o.Blocks.Count; k++) { var b = o.Blocks[k]; mm.SetInstanceTransform(k, new Transform3D(Basis.FromScale(new Vector3(b.W, b.Tall, b.D)), new Vector3(b.X - o.X, b.Y + b.Tall / 2, b.Z - o.Z))); mm.SetInstanceColor(k, Paint(k * 7 + i * 131)); if (b.Food >= 0) small[b.Food] = (town, k); }
         }
-        if (o.Patches.Count == 0) return;
+        if (o.Patches.Count == 0) return; waiting.Enqueue(() => Forests(o, n)); foreach (int k in o.Patches) if (isles.Patches[k].City) waiting.Enqueue(() => City(o, n, k));   // one thing at a time: a whole land at once took 7 ms
+    }
+    void Forests(Isle o, Node3D n)
+    {
         /* forests: low domes of trees; cities: a crowd of blocks, all of one patch are one thing */
         var woods = new List<int>(); foreach (int k in o.Patches) if (!isles.Patches[k].City) woods.Add(k); var wm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Woods(), InstanceCount = woods.Count }; var wn = Seen(new MultiMeshInstance3D { Multimesh = wm }, 2500); n.AddChild(wn);
         for (int k = 0; k < woods.Count; k++) { var q = isles.Patches[woods[k]]; if (!isles.There(q.Food)) { wm.SetInstanceTransform(k, new Transform3D(Basis.FromScale(Vector3.One * 1e-4f), Vector3.Down * 500)); continue; } wm.SetInstanceTransform(k, new Transform3D(new Basis(Vector3.Up, woods[k] * 1.7f).Scaled(Vector3.One * q.Size), new Vector3(q.X - o.X, q.Y, q.Z - o.Z))); if (q.Food >= 0) small[q.Food] = (wn, k); }
-        foreach (int k in o.Patches)
-        {
-            var q = isles.Patches[k]; if (!q.City || !isles.There(q.Food)) continue; const int N = 120; var cm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = block, InstanceCount = N }; var cn = Seen(new MultiMeshInstance3D { Multimesh = cm, Position = new Vector3(q.X - o.X, q.Y, q.Z - o.Z) }, 0.6f * q.Size); n.AddChild(cn); var r = new Rng((uint)k * 91 + 7);
+    }
+    void City(Isle o, Node3D n, int k)
+    {
+            var q = isles.Patches[k]; if (!isles.There(q.Food)) return; const int N = 120; var cm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = block, InstanceCount = N }; var cn = Seen(new MultiMeshInstance3D { Multimesh = cm, Position = new Vector3(q.X - o.X, q.Y, q.Z - o.Z) }, 0.6f * q.Size); n.AddChild(cn); var r = new Rng((uint)k * 91 + 7);
             for (int j = 0; j < N; j++) { float th = j * 2.39996f, d = MathF.Sqrt((j + 0.5f) / N) * 0.92f, mid = 1 - d, w = q.Size * r.Range(0.05f, 0.085f), h = q.Size * (0.02f + 0.2f * mid * mid * r.Range(0.3f, 1)); var at = new Vector3(MathF.Cos(th) * d * q.Size, 0, MathF.Sin(th) * d * q.Size); at.Y = world.Island.HeightAt(q.X + at.X, q.Z + at.Z) - q.Y; cm.SetInstanceTransform(j, new Transform3D(Basis.FromScale(new Vector3(w, h + 0.03f * q.Size, w)), at + Vector3.Up * h * 0.5f)); cm.SetInstanceColor(j, Paint(j * 7 + k * 131)); }
             if (q.Food >= 0) land[q.Food] = cn;
-        }
     }
     static Color Paint(int i) { uint h = (uint)i * 2654435761; return Color.FromHsv(0.05f + (h >> 8 & 255) / 2600f, 0.05f + (h >> 16 & 255) / 1700f, 0.42f + (h >> 24 & 255) / 700f); }
     /* islets in squares, so that what is out of sight costs nothing */
@@ -74,10 +77,10 @@ public partial class IslesView : Node3D
     {
         if (making == null)
         {
-            if (r < Ahead) return; var all = isles.All; int n = all.FindIndex(o => o.Unit > 1); if (n < 0) { making = System.Threading.Tasks.Task.CompletedTask; return; } due = all.Count - n; foreach (var q in Squares(2, 12000 * Isles.U2 / Isles.U)) waiting.Enqueue(() => Sector(q));
-            making = System.Threading.Tasks.Task.Run(() => { for (int i = n; i < all.Count; i++) { var a = Land(all[i], out float top); made.Enqueue((i, a, top)); } });
+            if (r < Ahead) return; var all = isles.All; int n = all.FindIndex(o => o.Unit > 1); if (n < 0) { making = System.Threading.Tasks.Task.CompletedTask; return; } due = all.Count - n;
+            making = System.Threading.Tasks.Task.Run(() => { foreach (var q in Squares(2, 12000 * Core.Isles.U2 / Core.Isles.U)) waiting.Enqueue(() => Sector(q)); for (int i = n; i < all.Count; i++) { var a = Land(all[i], out float top); made.Enqueue((i, a, top)); } });
         }
-        if (due + waiting.Count == 0) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (Left <= 0) return; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
         while (System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds < PerPicture) { if (made.TryDequeue(out var m)) { Isle(m.i, m.a, m.top); due--; } else if (waiting.TryDequeue(out var f)) f(); else break; }
         MostMs = Math.Max(MostMs, System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
     }

@@ -40,7 +40,7 @@ public sealed class Match : ISystem
             var v = s.Rivals[i]; float r = s.StartR * v.Size, away = MathF.Max(s.Apart, 16 * s.StartR) * (i / 2 + 1) * (i % 2 == 0 ? 1 : -1); var k = Skill.Of(v.Level);
             var m = Place(v.Species, a0 + away / I.CoastAt(a0), r); m.SpeedMul = k.Speed * v.Speed; Arm(m, v.Powers); brawl.Enter(m, k, true); Minds.Add(new Mind(this, m, k, v));
         }
-        for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i]) FoodAtStart += w.Food.Mass[i];
+        for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) FoodAtStart += w.Food.Mass[i];
         if (s.Events) Happenings = new Happenings(this); w.Systems.Add(brawl); w.Systems.Add(this);
     }
     static void Arm(Monster m, int level) { if (level > 0) { m.Powers.SetLevel(Power.Dash, level); m.Powers.SetLevel(Power.Sweep, level); m.Powers.SetLevel(Power.Ray, level); } }
@@ -73,7 +73,7 @@ public sealed class Match : ISystem
     {
         if (!Hero.Alive) { End(Ending.Lost); return; }
         if (Minds.Count > 0) { bool any = false; foreach (var q in Minds) any |= q.M.Alive; if (!any) { End(Ending.Won); return; } }
-        if ((sweep -= dt) <= 0) { sweep = 2; float left = 0; var f = w.Food; for (int i = 0; i < f.Count; i++) if (f.Alive[i]) left += f.Mass[i]; Devoured = Num.Clamp01(1 - left / MathF.Max(1, FoodAtStart)); if (Setup.Kind == ModeKind.Feast && Devoured >= 0.9f) { End(Ending.Won); return; } }
+        if ((sweep -= dt) <= 0) { sweep = 2; float left = 0; var f = w.Food; for (int i = 0; i < f.Count; i++) if (f.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) left += f.Mass[i]; Devoured = Num.Clamp01(1 - left / MathF.Max(1, FoodAtStart)); if (Setup.Kind == ModeKind.Feast && Devoured >= 0.9f) { End(Ending.Won); return; } }
         if (Left > 0) return; if (Minds.Count == 0) { End(Ending.Time); return; }
         float most = 0; foreach (var q in Minds) if (q.M.Alive) most = MathF.Max(most, q.M.Mass); End(Hero.Mass >= most ? Ending.Won : Ending.Lost);
     }

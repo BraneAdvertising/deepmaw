@@ -23,13 +23,13 @@ public sealed class Forage
     int Pick(World w, Monster m)
     {
         var f = w.Food; float lo = 0.1f * m.R, best = 0; int b = -1;
-        for (float r = 12 * m.R + 15; r < 700; r *= 2.6f)
+        for (float r = 12 * m.R + 15, most = MathF.Max(700, 60 * m.R); r < most; r *= 2.6f)   /* a big one looks as far as the next islands */
         {
             int n = f.Near(m.X, m.Z, r, near); for (int k = 0; k < n; k++) Judge(near[k]);
             if (b >= 0) return b; if (n == near.Length) break;
         }
         /* nothing close, or too many crumbs: look at a sample of everything */
-        if (f.Count > 0) for (int k = 0; k < 400; k++) Judge(w.Rng.Int(f.Count));
+        if (f.Count > 0) for (int k = 0; k < 700; k++) Judge(w.Rng.Int(f.Count));
         return b;
         void Judge(int e)
         {

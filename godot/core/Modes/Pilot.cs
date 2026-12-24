@@ -36,5 +36,5 @@ public sealed class Pilot
         if (d < 0.9f * reach && P.Powers.Ready(Power.Sweep) && rnd.Chance(often)) P.In.Sweep = true; if (d > 1.2f * reach && d < reach + 2.4f * P.R && faces && P.Powers.Ready(Power.Dash) && rnd.Chance(often)) P.In.Dash = true;
         if (rayFor <= 0 && d > 1.3f * reach && d < 4 * reach && faces && P.Powers.Level(Power.Ray) > 0 && rnd.Chance(0.6f * often)) rayFor = 1.5f; rayFor -= World.Dt; P.In.Breath = rayFor > 0; if (rayFor > 0) { P.In.AimYaw = at + 0.2f * (1 - skill) * MathF.Sin(9 * rayFor); P.In.AimPitch = 0; }
     }
-    static void Shore(World w, Monster P) { if (w.Island.Inland(P.X, P.Z) > 60) return; float r = MathF.Sqrt(P.X * P.X + P.Z * P.Z) + 1e-3f; P.In.MoveX -= 1.2f * P.X / r; P.In.MoveZ -= 1.2f * P.Z / r; }
+    static void Shore(World w, Monster P) { if (P.R > 45 || w.Island.Inland(P.X, P.Z) > 60) return; float r = MathF.Sqrt(P.X * P.X + P.Z * P.Z) + 1e-3f; P.In.MoveX -= 1.2f * P.X / r; P.In.MoveZ -= 1.2f * P.Z / r; }
 }
