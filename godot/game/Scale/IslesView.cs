@@ -57,9 +57,15 @@ public partial class IslesView : Node3D
             if (!o.Known) { if (!o.N.IsInsideTree()) continue; var p = o.N.GlobalPosition; o.At = new Vector2(p.X, p.Z); o.Known = true; } float a = MathF.Min(3, o.At.DistanceTo(Ball.At) * Ball.K), low = Ball.K <= 0 ? 0 : 1.15f * (1 - MathF.Cos(a)) / Ball.K + 20; if (MathF.Abs(low - o.Margin) > 0.08f * o.Margin + 5) o.N.ExtraCullMargin = o.Margin = low;
         }
     }
+    /// <summary>The ground plan of a town for the shader: one point for each square.</summary>
+    static void Streets(FarPlan p, ShaderMaterial m)
+    {
+        var px = new byte[p.N * p.N]; for (int i = 0; i < px.Length; i++) px[i] = (byte)(p.Cells[i] * 60); m.SetShaderParameter(Names.Of("plan"), ImageTexture.CreateFromImage(Image.CreateFromData(p.N, p.N, false, Image.Format.R8, px))); m.SetShaderParameter(Names.Of("plan_n"), p.N); m.SetShaderParameter(Names.Of("plan_r0"), p.R0);
+        m.SetShaderParameter(Names.Of("ground_col"), Surfaces.Layers("ground_col")); if (!p.Port) return; m.SetShaderParameter(Names.Of("beach_road"), new Vector4(p.RoadX0, p.RoadZ0, p.RoadX1, p.RoadZ1)); m.SetShaderParameter(Names.Of("yard"), new Vector4(p.YardX, p.YardZ, p.YardW, p.YardD));
+    }
     void Isle(int i, Godot.Collections.Array a, float top)
     {
-        var o = isles.All[i]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top)); mat.SetShaderParameter(Names.Of("unit"), o.Unit); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); m.SurfaceSetMaterial(0, mat);
+        var o = isles.All[i]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top)); mat.SetShaderParameter(Names.Of("unit"), o.Unit); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); if (o.Plan != null) Streets(o.Plan, mat); m.SurfaceSetMaterial(0, mat);
         var n = Seen(new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }, o.R0); if (o.Food >= 0) { if (!isles.There(o.Food)) return; land[o.Food] = n; } if (Main.Arg("noplants") == null) { if (IsleTrees.Grow(o, n) is { } trees) far.Add(new(trees, IsleTrees.FineOf(o.X, o.Z), IsleTrees.SpeckOf(o.X, o.Z), 8, 1.2f * o.R0, new Vector3(o.X, 0, o.Z))); } AddChild(n);
         if (o.Blocks.Count > 0 && world.Town is { FarBlocks.Length: > 0 }) { var t = new FarTownView(world.Town, i, n.Position); n.AddChild(t); towns.Add(t); }
         else if (o.Blocks.Count > 0)
