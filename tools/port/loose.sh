@@ -7,4 +7,6 @@ no "\.(Mesh)?AddSurfaceFromArrays\(|ImporterMesh|\.AddTriangleFan\(" "^$" "use m
 no "LoadThreadedGetStatus\(" "^$" "use Held.LoadStatus(...) of World/MeshTools.cs"
 no "\.AppendFrom\(" "^$" "use tool.Append(...) of World/MeshTools.cs"
 no "RayQueryParameters[23]D\.Create\(|\.AddUserSignal\(|\.PropagateCall\(|OS\.Execute\(|AddCustomMonitor\(|PhysicalBonesStartSimulation\(|(Render|Compute)PipelineCreate\(|\.TextureCreate\(|DrawListBeginSplit\(|CameraSetXRProjections\(|ShapedTextAddString\(|ShapedSetSpanUpdateFont\(|AudioStreamWav\.LoadFrom|DpiTexture\.CreateFromString|ProfilerEnable\(|WebRtc|[Ee]xpression\w*\.Execute\(" "^$" "pass every container yourself and hold it (GC.KeepAlive), then name the file here"
+# import settings glued together by a merge: two heads in one file (24 December, eight jellies)
+two=$(grep -rc "^\[remap\]" .. --include=*.import | grep -v ":[01]$"); [ -n "$two" ] && { echo "$two" | head -5; echo "FAIL two sets of import settings in one file"; bad=1; }
 [ $bad = 0 ] && echo "LOOSE PASS"; exit $bad

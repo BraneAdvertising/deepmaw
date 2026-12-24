@@ -9,7 +9,10 @@ varying float life;
 varying float mist;
 varying vec2 dice;
 varying vec3 way;   // out of the middle of the burst: its lit side and its dark side
+varying float big;   // 1: thrown by a giant. Water does not grow with it: the same drops, only many more of them, so its sheets are torn into white clouds of a fine grain
 varying float high;   // 0 at the water, 1 at the top
+float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float hash(float n) { return fract(sin(n * 127.1 + 11.7) * 43758.547); }
 void vertex() {
 	float id = float(INSTANCE_ID), d = burst.z * 91.0, h1 = hash(id + d), h2 = hash(id * 1.7 + 3.0 + d), h3 = hash(id * 2.3 + 7.0 + d), h4 = hash(id * 3.1 + 13.0 + d); mist = step(0.55, id / float(pieces)); dice = vec2(h3, h4);
@@ -18,11 +21,12 @@ void vertex() {
 	vec3 c = vec3(dir.x * (burst.x * (0.55 + 0.3 * h4) + out_v * run), up * run - 0.5 * g * t * t * mix(1.0, 0.55, mist), dir.y * (burst.x * (0.55 + 0.3 * h4) + out_v * run)), v = vec3(dir.x * out_v, up - g * t, dir.y * out_v);
 	life = clamp(t / end, 0.0, 1.0); bool gone = t <= 0.0 || life >= 1.0 || c.y < -0.6 * burst.x;
 	vec3 at = MODEL_MATRIX[3].xyz + c, V = normalize(CAMERA_POSITION_WORLD - at), T = normalize(mix(v, vec3(0.0, 1.0, 0.0), mist * 0.6) + vec3(1e-3)), S = cross(T, V); S /= max(length(S), 0.2);
-	float w = mix(0.05 + 0.13 * h3 * h3, 0.26 + 0.34 * h3, mist) * mix(burst.x, burst.y, 0.35) * mix(0.6 + 0.9 * life, 0.5 + 1.3 * life, mist), l = w * mix(2.4 + 2.6 * h4, 1.0, mist);
+	big = smoothstep(1.2, 9.0, burst.x);
+	float w = mix(mix(0.05 + 0.13 * h3 * h3, 0.24 + 0.40 * h3, big), 0.26 + 0.34 * h3, mist) * mix(burst.x, burst.y, 0.35) * mix(0.6 + 0.9 * life, 0.5 + 1.3 * life, mist), l = w * mix(mix(2.4 + 2.6 * h4, 1.15 + 0.7 * h4, big), 1.0, mist);
 	way = normalize(vec3(dir.x, 0.35, dir.y)); high = clamp(c.y / burst.y, 0.0, 1.0);
 	at += gone ? vec3(0.0, -1e4, 0.0) : S * VERTEX.x * w * 2.0 + T * VERTEX.y * l * 2.0; VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz; NORMAL = vec3(0.0, 1.0, 0.0); }
 void fragment() {
-	vec2 q = UV * 2.0 - 1.0; float r = 1.0 - smoothstep(0.35, 1.0, length(q)), n = texture(foam_tile, UV * mix(0.33, 0.12, mist) + dice).r;
-	float a = mix(smoothstep(0.30 + 0.45 * life, 0.62 + 0.38 * life, n * 0.75 + 0.45 * r) * r, r * r * (0.35 + 0.9 * n) * 0.20, mist) * smoothstep(1.0, mix(0.75, 0.3, mist), life) * smoothstep(0.0, 0.05, life);
-	ALPHA = clamp(a, 0.0, 1.0); float thin = clamp(0.25 + 0.75 * high + 0.7 * (n - 0.5) + 0.5 * (dice.x - 0.5), 0.0, 1.0); thin = mix(thin, 1.0, mist * 0.6);   // whole water below, dark and green; torn to white above
+	vec2 q = UV * 2.0 - 1.0; float r = 1.0 - smoothstep(0.35, 1.0, length(q)), n = texture(foam_tile, UV * mix(0.33, 0.12, mist) + dice).r; if (big > 0.0) { vec2 e = UV * 3.1 + dice * 47.0; n = mix(n, 0.45 * vn(e) + 0.3 * vn(e * 2.3 + 5.0) + 0.25 * vn(e * 6.1 + 9.0), big); }
+	float veil = 1.0 - smoothstep(0.05, 1.0, length(q) + (0.5 - n) * 1.9), a = mix(mix(smoothstep(0.30 + 0.45 * life, 0.62 + 0.38 * life, n * 0.75 + 0.45 * r) * r, veil * (0.25 + 0.75 * n) * 0.62 * (1.0 - 0.5 * life) * (1.0 - smoothstep(0.8, 1.0, length(q))), big), r * r * (0.35 + 0.9 * n) * mix(0.20, 0.34, big), mist) * smoothstep(1.0, mix(0.75, 0.3, mist), life) * smoothstep(0.0, 0.05, life);
+	ALPHA = clamp(a, 0.0, 1.0); float thin = clamp(0.25 + 0.75 * high + 0.7 * (n - 0.5) + 0.5 * (dice.x - 0.5), 0.0, 1.0); thin = mix(thin, 1.0, max(mist * 0.6, 0.8 * big));   // whole water below, dark and green; torn to white above
 	ALBEDO = mix(vec3(0.10, 0.24, 0.26), vec3(0.80, 0.85, 0.88), thin) * mix(0.72 + 0.28 * dice.y, 1.0, mist); ROUGHNESS = 1.0; vec3 side = INV_VIEW_MATRIX[0].xyz, lift = INV_VIEW_MATRIX[1].xyz; NORMAL = normalize((VIEW_MATRIX * vec4(way * 0.9 + side * q.x * 0.7 - lift * q.y * 0.5, 0.0)).xyz); BACKLIGHT = vec3(0.10, 0.13, 0.13) * thin; }

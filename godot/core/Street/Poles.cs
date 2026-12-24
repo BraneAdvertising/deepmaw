@@ -8,8 +8,8 @@ public sealed class Poles
 {
     public readonly record struct Pole(float X, float Y, float Z, float Yaw, int Food);
     public readonly List<Pole> All = new();
-    /// <summary>As big a bite as a monster of R 2.8 can take (the first level of the ray waits for that size), as heavy as in the web version (size 4, half its mass).</summary>
-    public const float Size = 3.4f; const float Heavy = 0.5f * (4 * 4 * 4) / (Size * Size * Size);
+    /// <summary>As big a bite as a monster of R 2.8 can take (the first level of the ray waits for that size), and light.</summary>
+    public const float Size = 3.4f; /* the web's weight, 0.8, ended every Feast at R 70 to 76: there are over a thousand of them. Like this they earn the ray, and the body grows on the rest */ public static float Heavy = 0.05f;
 
     public Poles(World w, Town t)
     {

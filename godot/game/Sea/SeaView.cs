@@ -59,6 +59,7 @@ public partial class SeaView : MeshInstance3D
     public void Plunge(float x, float z, float size) { holes[nextHole] = new Vector4(x, z, size, now); nextHole = (nextHole + 1) % holes.Length; lastHole = now; mat.SetShaderParameter(Names.Of("plunge"), holes); mat.SetShaderParameter(Names.Of("plunged"), true); }
     /// <summary>Lays foam on the water: a round patch of radius r, ragged, that dies away like a wake.</summary>
     public void Foam(float x, float z, float r, float strength) => wake.Patch(x, z, r, strength);
+    public void Band(float x0, float z0, float x1, float z1, float r0, float r1, float k) => wake.Band(x0, z0, x1, z1, r0, r1, k, now);
     /// <summary>For pictures that play ahead without drawing: the wakes go on, every sixth step, so that they are as old as the swim.</summary>
     public void Ahead(World world, Monster m) { now = world.Time; if (world.Tick % 6 != 0) return; wake.Begin(m.X, m.Z, m.R, 6 * World.Dt); foreach (var o in world.Monsters) if (o.Alive) wake.Body(o); wake.Arms(6 * World.Dt); }
     /// <summary>A small picture of heights drawn by the card with the same uniforms, for the check against core.</summary>
