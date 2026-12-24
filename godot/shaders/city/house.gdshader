@@ -10,6 +10,7 @@ uniform sampler2DArray ground_col : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2DArray ground_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 mp; varying flat vec3 ln; varying flat vec4 inst; varying flat float kind;
 const float TILE[10] = float[](21.0, 21.0, 21.0, 28.0, 45.0, 45.0, 42.0, 32.0, 42.0, 30.0);
+const float WALL_M[6] = float[](2.9, 0.95, 3.4, 3.4, 1.7, 1.45); // metres of wall on each photo: 39 courses of brick, 12, concrete, plaster, 12 of stone, 19
 const vec3 TINT[8] = vec3[](vec3(1.0), vec3(1.0, 0.95, 0.88), vec3(0.88, 0.92, 1.0), vec3(1.0, 0.9, 0.82), vec3(0.85, 0.85, 0.83), vec3(1.06, 1.03, 0.96), vec3(0.94, 1.0, 0.95), vec3(0.8, 0.78, 0.76));
 const vec3 SHOP[6] = vec3[](vec3(0.45, 0.07, 0.05), vec3(0.05, 0.16, 0.28), vec3(0.06, 0.22, 0.13), vec3(0.62, 0.45, 0.14), vec3(0.1, 0.1, 0.11), vec3(0.5, 0.48, 0.44));
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
@@ -30,7 +31,8 @@ void fragment() {
 			vec3 uv = vec3((u + half_w) / TILE[int(skin)] + floor(seed * 16.0) / 6.0, 1.0 - mp.y / TILE[int(skin)], skin); col = texture(facade_col, uv).rgb * 1.35; nr = texture(facade_nrm, uv).rgb; col *= tint;
 			float glass = 1.0 - smoothstep(0.15, 0.4, nr.b); spec = mix(0.35, 0.9, glass); if (look_wet.z > 0.01) { vec2 room = floor(vec2(u / 3.1, mp.y / 3.5)); float r = h2(room + seed * 57.0); lit = mix(WARM, vec3(0.75, 0.88, 1.0), step(0.86, r)) * step(0.66, r) * glass * (0.4 + 0.6 * fract(r * 37.0)); }
 		} else {
-			vec3 uv = vec3(u / 3.4, -mp.y / 3.4, skin - 10.0); col = texture(wall_col, uv).rgb * mix(vec3(1.0), tint, 0.8); nr = texture(wall_nrm, uv).rgb; if (skin > 10.5 && skin < 11.5) col *= 1.5;
+			float ws = WALL_M[int(skin) - 10]; vec2 wp = vec2(u, -mp.y) / ws, dx = dFdx(wp), dy = dFdy(wp); wp.x += floor(h1(floor(wp.y) + seed * 17.0) * 8.0) / 8.0; vec3 uv = vec3(wp, skin - 10.0);   // the true size of its bricks; every height of the photo starts elsewhere, so that no pattern repeats
+			float stain = dot(texture(wall_col, vec3(u / 19.0 + seed, -mp.y / 13.0, 3.0)).rgb, vec3(0.33)) * 1.6; col = textureGrad(wall_col, uv, dx, dy).rgb * mix(vec3(1.0), tint, 0.8) * clamp(stain * stain * 1.1, 0.7, 1.3); nr = textureGrad(wall_nrm, uv, dx, dy).rgb; if (skin > 10.5 && skin < 11.5) col *= 1.5;
 			// windows: a grid that fits the width of the wall
 			float bays = max(1.0, floor((half_w * 2.0 - 1.0) / mix(2.5, 3.4, h1(seed * 13.3)))); vec2 g = vec2((u / (half_w * 2.0) + 0.5) * bays, mp.y / 3.5), id = floor(g), f = (fract(g) - 0.5) * vec2(half_w * 2.0 / bays, 3.5) - vec2(0.0, 0.12);
 			vec2 hs = vec2(mix(0.5, 0.78, h1(seed * 7.7)), mix(0.72, 0.95, h1(seed * 5.1))), e = abs(f) - hs, w = fwidth(f) + 0.004; float in_w = (1.0 - smoothstep(-w.x, w.x, e.x)) * (1.0 - smoothstep(-w.y, w.y, e.y)) * step(mp.y, inst.z - 0.8);

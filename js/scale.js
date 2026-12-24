@@ -251,7 +251,7 @@ export class TierRuntime {
     const g = this.g, mob = !!g.Q.fpsCap; if (this.pregenMs) return this.pregenMs;
     const base = mob ? 1.2 : 2, cap = mob ? 6 : 9; let ms = base;
     if (waiting) ms = cap * 1.6;
-    else { const rr = rEff, want = clamp((rr - (this.preFrom ?? 0.4)) / (this.preSpan ?? 0.5), 0, 1), behind = clamp((want - this.pregenFrac()) * 3, 0, 1); ms = base + (cap - base) * behind; if (rr >= 0.97) ms = Math.max(ms, cap); }
+    else { const rr = rEff, want = clamp((rr - (this.preFrom ?? 0.4)) / (this.preSpan ?? 0.5), 0, 1), behind = clamp((want - this.pregenFrac()) * 3, 0, 1); ms = base + (cap - base) * behind; ms *= g.preK || 1; /* SPEED: script time is short (game.js CUTS) */ if (rr >= 0.97) ms = Math.max(ms, cap); }
     return rdt > 0.045 ? ms * 0.6 : ms;   // a frame already past 45 ms: slow, but never zero (a device under 22 fps must still finish the build before the player gets there)
   }
   pregenSync() { this.startPregen(); const p = this.pre; if (!p) return null; this.sync = true; try { while (!p.done && this.pre === p) this.stepPregen(1e9); } finally { this.sync = false; } return p.pack; }

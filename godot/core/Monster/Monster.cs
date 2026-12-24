@@ -15,7 +15,7 @@ public struct Command
 }
 
 /// <summary>One kaiju: walking with weight, jumping, wading, eating, growing. Fights (core/Combat), lost parts (core/Body) and minds (core/Ai) build on it.</summary>
-public sealed class Monster
+public sealed partial class Monster
 {
     public int Id; public Species Species; public bool Alive = true, IsPlayer;
     public Command In;
@@ -32,8 +32,6 @@ public sealed class Monster
     public float MoveK = 1, TurnK = 1;
     /// <summary>Written by the fight (core/Combat), also behind Modes.IBrawl: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
     public float Health = 1, Downed;
-    /// <summary>Its heat ray in this step, written by the fight, drawn by the effects.</summary>
-    public RayState Ray;
     /// <summary>What it ate unlocks its five powers (core/Sim/Powers.cs).</summary>
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
@@ -44,7 +42,7 @@ public sealed class Monster
     { Species = s; X = PrevX = x; Z = PrevZ = z; Yaw = PrevYaw = yaw; R = PrevR = PeakR = r; Mass = StartMass = Growth.MassOf(r); Form = Growth.Form(r); }
 
     public float MaxFood => Growth.EatMax * R;
-    public float Speed => Growth.Speed(R) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade);
+    public float Speed => Growth.Speed(R) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade) * (1 - 0.12f * Num.Clamp01(Sunk / R));
     /// <summary>0 dry, 1 chest deep.</summary>
     public float Wade => Num.Clamp01((Depth - 0.12f * R) / R);
     public float ChestY => Y + 1.35f * R;
@@ -52,7 +50,7 @@ public sealed class Monster
     public void Step(World w, float dt)
     {
         PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
-        Move(w, dt); Fell(w); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
+        Move(w, dt); Shove(w); Fell(w); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
     /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>
     public void Move(World w, float dt) { Walk(w, dt); Fall(w, dt); }
@@ -94,7 +92,7 @@ public sealed class Monster
         Stride += SpeedNow * gait * dt / StrideLength; int foot = (int)MathF.Floor(Stride * 2);
         if (foot != lastFoot)
         {
-            lastFoot = foot; float side = (foot & 1) == 0 ? 0.35f : -0.35f, c = MathF.Cos(Yaw), s = MathF.Sin(Yaw);
+            lastFoot = foot; if (Depth > 1.25f * R) return; /* a swimmer treads on nothing */ float side = (foot & 1) == 0 ? 0.35f : -0.35f, c = MathF.Cos(Yaw), s = MathF.Sin(Yaw);
             w.Emit(EventKind.Step, X + c * side * R + s * 0.4f * R, Y, Z - s * side * R + c * 0.4f * R, R, Id);
         }
     }
@@ -154,12 +152,13 @@ public sealed class Monster
     void Fall(World w, float dt)
     {
         float g = w.Island.HeightAt(X, Z), roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
-        float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float floor = MathF.Max(g, sea - 1.25f * R);   // a swimmer floats with its back out of the water
-        if (In.Jump && !Air && RootedFor <= 0) { Vy = MathF.Sqrt(2 * Growth.Gravity(R) * (0.9f * R + 0.5f * Growth.Small(R))); Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
+        float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
+        if (!Air && deep && (In.Down && RootedFor <= 0 && Downed <= 0 || Y < top - 0.25f * R || MathF.Abs(Vy) > 0.3f * R)) { Dive(w, top, g, dt); if (!Air) Sunk = MathF.Max(0, top - Y); return; }
+        if (In.Jump && !Air && RootedFor <= 0) { Vy = Leap; Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)
         {
             Air = true; Vy -= Growth.Gravity(R) * dt; Y += Vy * dt;
-            if (Y <= floor) { Y = floor; Air = false; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * MathF.Min(2, -Vy / 10), Id); Vy = 0; }
+            if (Y <= floor) { Y = floor; Air = false; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * MathF.Min(2, -Vy / 10), Id); if (deep) { if (Vy < -1.2f * Leap) crash = -Vy / Leap; Vy *= 0.3f; } else Vy = 0; }   // into deep water it plunges a little
         }
         else { Y = Num.Damp(Y, floor, Y < floor ? 22 : 30, dt); Vy = 0; }
     }

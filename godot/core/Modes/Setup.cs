@@ -25,6 +25,8 @@ public sealed class Setup
     public bool Army = true;
     /// <summary>Sharks and worse hunt whoever swims (core/Combat/Hunters.cs).</summary>
     public bool Hunters = true;
+    /// <summary>World scale: false ends with the first island (the others are a view), true: whoever outgrows it swims on and eats the islands, up to 127 km. Isles has to be made with the same value.</summary>
+    public bool Far;
     /// <summary>Dash, tail sweep and heat ray the hero begins with, 0 to 3.</summary>
     public int Powers;
     public readonly List<RivalSetup> Rivals = new();
@@ -35,7 +37,7 @@ public sealed class Setup
     public static Setup Feast(uint seed) => new() { Kind = ModeKind.Feast, Seed = seed, StartR = 1.1f, Length = 600, Truce = 0 };   // the web gave 27 minutes for an island that is eaten in under ten: the clock never mattered
     public static Setup Free(uint seed, int rivals = 2, Level level = Level.Normal)
     {
-        var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = 1.1f, Length = 1800, Truce = 120, Apart = 420 }; Species[] kinds = { Species.Gormaul, Species.Skritch, Species.Ferrox };
+        var s = new Setup { Kind = ModeKind.Free, Seed = seed, StartR = 1.1f, Length = 1800, Truce = 120, Apart = 420, Far = true }; Species[] kinds = { Species.Gormaul, Species.Skritch, Species.Ferrox };
         for (int i = 0; i < rivals; i++) s.Rivals.Add(new RivalSetup { Species = kinds[i % 3], Level = level }); return s;
     }
     public static Setup Survival(uint seed, int monsters = 2)
@@ -52,8 +54,8 @@ public readonly record struct Skill(float Growth, float Speed, float Aggression,
     public static Skill Of(Level l) => l switch
     {
         Level.Easy => EasyOne,
-        Level.Hard => new(1.03f, 1.05f, 0.7f, 0.3f, 0.26f, 0.54f, 0.76f, 1),
-        Level.Brutal => new(1.05f, 1.08f, 0.95f, 0.22f, 0.22f, 0.62f, 0.66f, 1),
-        _ => new(1, 1, 0.45f, 0.5f, 0.3f, 0.47f, 0.87f, 1),
+        Level.Hard => new(1.03f, 1.05f, 0.75f, 0.28f, 0.26f, 0.55f, 0.68f, 1),
+        Level.Brutal => new(1.05f, 1.08f, 0.95f, 0.22f, 0.22f, 0.62f, 0.6f, 1),
+        _ => new(1.02f, 1.03f, 0.62f, 0.34f, 0.3f, 0.52f, 0.68f, 1),
     };
 }

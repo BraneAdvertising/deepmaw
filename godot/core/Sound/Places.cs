@@ -9,7 +9,7 @@ public enum Kin : byte { Body, Breaking, Siren, Town, Always }
 /// What breaks may hold five at most under a storm, sirens have two and the town three that nobody can take.</summary>
 public sealed class Places
 {
-    public const int All = 32, ForSirens = 2, ForTown = 3, ForBreaking = 5;
+    public const int All = 48, ForSirens = 2, ForTown = 3, ForBreaking = 5;
     public struct Place { public bool Taken; public Kin Kin; public float Score, From, Until; public int Name; }
     public readonly Place[] At = new Place[All];
     public int Stolen, Refused, StolenFromTown;

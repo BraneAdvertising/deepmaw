@@ -45,7 +45,7 @@ public partial class ReefView : Node3D
         var shader = GD.Load<Shader>("res://shaders/sea/coral.gdshader"); var col = GD.Load<Texture2D>("res://assets/sea/coral_ground_02_diff.jpg"); var nor = GD.Load<Texture2D>("res://assets/sea/coral_ground_02_nor.jpg");
         for (int k = 0; k < Reef.Kinds; k++)
         {
-            var m = new ShaderMaterial { Shader = shader }; m.SetShaderParameter("style", Style[k]); m.SetShaderParameter("rock_col", col); m.SetShaderParameter("rock_nor", nor); var t = new Vector3[6]; for (int i = 0; i < 6; i++) { var c = new Color((Tints[k][i] << 8) | 0xff).SrgbToLinear(); t[i] = new Vector3(c.R, c.G, c.B); } m.SetShaderParameter("tint", t);
+            var m = new ShaderMaterial { Shader = shader }; m.SetShaderParameter(Names.Of("style"), Style[k]); m.SetShaderParameter(Names.Of("rock_col"), col); m.SetShaderParameter(Names.Of("rock_nor"), nor); var t = new Vector3[6]; for (int i = 0; i < 6; i++) { var c = new Color((Tints[k][i] << 8) | 0xff).SrgbToLinear(); t[i] = new Vector3(c.R, c.G, c.B); } m.SetShaderParameter(Names.Of("tint"), t);
             for (int far = 0; far < 2; far++)
             {
                 int q = k * 2 + far, cap = far == 0 ? CapNear[k] : CapFar[k]; var mesh = far == 0 ? CoralMesh.Of((Reef.Kind)k) : CoralMesh.Far((Reef.Kind)k); mesh.SurfaceSetMaterial(0, m); tris[q] = mesh.SurfaceGetArrayIndexLen(0) / 3; data[q] = new float[cap * 16];

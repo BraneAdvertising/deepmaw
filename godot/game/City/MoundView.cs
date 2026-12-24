@@ -1,0 +1,38 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Deepmaw.Core;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>Draws the rubble on the ground (core/City/Mounds.cs) in pieces of 48 m, made on worker threads when something has fallen there.</summary>
+public partial class MoundView : Node3D
+{
+    readonly Mounds mounds; readonly Func<float, float, float> ground; readonly Material skin; readonly Dictionary<int, MeshInstance3D> drawn = new(); readonly int[] have = new int[Mounds.Chunks * Mounds.Chunks]; readonly ConcurrentQueue<(int at, ArrayMesh mesh)> done = new(); int seen, busy;
+    public MoundView() { }
+    public MoundView(Mounds m, Func<float, float, float> ground, Material skin) { mounds = m; this.ground = ground; this.skin = skin; }
+    public void Draw(bool wait)
+    {
+        if (seen != mounds.Changes) { seen = mounds.Changes; for (int c = 0; c < have.Length; c++) if (have[c] != mounds.Version[c]) { have[c] = mounds.Version[c]; Ask(c); } }
+        do { if (done.TryDequeue(out var d)) { busy--; if (!drawn.TryGetValue(d.at, out var n)) { drawn[d.at] = n = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; AddChild(n); } n.Mesh = d.mesh; } else if (wait && busy > 0) System.Threading.Thread.Sleep(1); } while (wait && busy > 0);
+    }
+    void Ask(int c)
+    {
+        const int S = Mounds.Chunk + 3; int ci = c % Mounds.Chunks * Mounds.Chunk, ck = c / Mounds.Chunks * Mounds.Chunk; var h = new float[S * S]; for (int k = 0; k < S; k++) for (int i = 0; i < S; i++) h[k * S + i] = mounds.Node(ci + i - 1, ck + k - 1);   // a copy: the rules go on while the worker draws
+        busy++; Task.Run(() => { ArrayMesh m; try { m = Make(ci, ck, h, S); } catch (Exception e) { GD.PrintErr($"ERROR rubble: {e}"); m = new ArrayMesh(); } done.Enqueue((c, m)); });
+    }
+    static float Hash(int i, int k) { uint q = (uint)(i * 73856093 ^ k * 19349663) * 2654435761u; q ^= q >> 15; q *= 0x85ebca6b; q ^= q >> 13; return (q & 4095) / 4095f; }
+    ArrayMesh Make(int ci, int ck, float[] h, int S)
+    {
+        const int F = 3, M = Mounds.Chunk * F; const float step = Mounds.Cell / F; int w = M + 3; var y = new float[w * w];   // three times finer than the rules, with stones up to half a metre that only the picture knows
+        float Fine(int i, int k) { float u = (float)i / F + 1, v = (float)k / F + 1; int a = (int)u, b = (int)v; u -= a; v -= b; a = Math.Min(a, S - 2); b = Math.Min(b, S - 2); float q = (h[b * S + a] * (1 - u) + h[b * S + a + 1] * u) * (1 - v) + (h[(b + 1) * S + a] * (1 - u) + h[(b + 1) * S + a + 1] * u) * v; return q <= 0.02f ? -0.4f : q + (Hash(ci * F + i, ck * F + k) - 0.5f) * MathF.Min(0.9f, q * 0.9f) - 0.12f * MathF.Max(0, 1 - q); }
+        for (int k = 0; k < w; k++) for (int i = 0; i < w; i++) y[k * w + i] = Fine(i - 1, k - 1);
+        var p = new List<Vector3>(); var nn = new List<Vector3>(); var d = new List<float>(); var ix = new List<int>(); var at = new int[w * w]; Array.Fill(at, -1);
+        int Vert(int i, int k) { ref int v = ref at[k * w + i]; if (v >= 0) return v; v = p.Count; float x = Mounds.At(ci) + (i - 1) * step, z = Mounds.At(ck) + (k - 1) * step; p.Add(new(x, ground(x, z) + y[k * w + i], z)); nn.Add(new Vector3(y[k * w + i - 1] - y[k * w + i + 1], 2 * step, y[(k - 1) * w + i] - y[(k + 1) * w + i]).Normalized()); d.Add(11); d.Add(0); d.Add(0); d.Add(Hash(ci * F + i + 7, ck * F + k)); return v; }
+        for (int k = 1; k <= M; k++) for (int i = 1; i <= M; i++) { if (MathF.Max(MathF.Max(y[k * w + i], y[k * w + i + 1]), MathF.Max(y[(k + 1) * w + i], y[(k + 1) * w + i + 1])) <= 0) continue; int a = Vert(i, k), b = Vert(i + 1, k), c = Vert(i, k + 1), e = Vert(i + 1, k + 1); if (((i + k) & 1) == 0) { ix.Add(a); ix.Add(b); ix.Add(e); ix.Add(a); ix.Add(e); ix.Add(c); } else { ix.Add(a); ix.Add(b); ix.Add(c); ix.Add(b); ix.Add(e); ix.Add(c); } }
+        var mesh = new ArrayMesh(); if (ix.Count == 0) return mesh; var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = p.ToArray(); arr[(int)Mesh.ArrayType.Normal] = nn.ToArray(); arr[(int)Mesh.ArrayType.Custom0] = d.ToArray(); arr[(int)Mesh.ArrayType.Index] = ix.ToArray();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin); return mesh;
+    }
+}

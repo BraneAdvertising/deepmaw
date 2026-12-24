@@ -58,7 +58,7 @@ public static class UiSettings
     /// <summary>Is this action on: held down, or switched on by one press (PressOnce). To be asked once or more in every picture.</summary>
     public static bool Held(string id)
     {
-        if (!InputMap.HasAction(id)) return false; if (!PressOnce) return Input.IsActionPressed(id); ulong f = Engine.GetProcessFrames(); if (seen.GetValueOrDefault(id, ulong.MaxValue) != f) { seen[id] = f; if (Input.IsActionJustPressed(id) && !on.Remove(id)) on.Add(id); } return on.Contains(id);
+        if (!InputMap.HasAction(Names.Of(id))) return false; if (!PressOnce) return Input.IsActionPressed(Names.Of(id)); ulong f = Engine.GetProcessFrames(); if (seen.GetValueOrDefault(id, ulong.MaxValue) != f) { seen[id] = f; if (Input.IsActionJustPressed(Names.Of(id)) && !on.Remove(id)) on.Add(id); } return on.Contains(id);
     }
     /// <summary>At the start of a match and when a menu opens: nothing is switched on.</summary>
     public static void LetGo() => on.Clear();
