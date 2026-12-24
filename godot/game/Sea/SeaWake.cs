@@ -58,7 +58,7 @@ public sealed class SeaWake
     {
         if (m.Air || m.Depth < 0.15f * m.R) return; float pace = Num.Smooth(0.03f, 0.45f, m.SpeedNow / MathF.Sqrt(9.81f * m.R)) * Num.Clamp01(m.Depth / m.R); if (pace < 0.02f) return; Drop(m, pace);
         /* the arms pull through the surface in turn and the end of the tail beats it: white water that stays where it was made. Counted by the way swum, so it stands still with the body */
-        float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), way = Swum(m); for (int e = -1; e <= 1; e += 2) { float pull = MathF.Max(0, e * MathF.Sin(way)); if (pull > 0.25f) Patch(m.X + (0.15f * s + e * 0.95f * c) * m.R, m.Z + (0.15f * c - e * 0.95f * s) * m.R, (0.25f + 0.22f * pull) * m.R, 0.95f * pace * pull); }
+        float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), way = Swum(m); for (int e = -1; e <= 1; e += 2) { float pull = MathF.Max(0, e * MathF.Sin(way)); if (pull > 0.25f) Patch(m.X + (0.15f * s + e * 0.95f * c) * m.R, m.Z + (0.15f * c - e * 0.95f * s) * m.R, (0.25f + 0.22f * pull) * m.R, 0.60f * pace * pull); }
         float beat = MathF.Sin(way * 0.8f); Patch(m.X + (-3.2f * s + 0.45f * beat * c) * m.R, m.Z + (-3.2f * c - 0.45f * beat * s) * m.R, 0.5f * m.R, 0.85f * pace);
         float x = m.X - MathF.Sin(m.Yaw) * 0.9f * m.R, z = m.Z - MathF.Cos(m.Yaw) * 0.9f * m.R, r = 0.62f * m.R; int n = (int)MathF.Ceiling(r / Cell), ix = Mathf.RoundToInt(x / Cell), iz = Mathf.RoundToInt(z / Cell);
         if (Math.Abs(ix - cx) > S / 2 - n - 2 || Math.Abs(iz - cz) > S / 2 - n - 2) return;

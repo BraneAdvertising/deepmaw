@@ -5486,3 +5486,20 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Not verified: frame rate of chapters 1 and 2 with the small things drawn again (a real graphics card is needed); the officers' pistols from near; the online game and `all.sh` after these changes; chapters 11 to 13 on Easy and Hard with their scenes.
 - Open: an army of the lands in chapter 10 at 1 and 20 km. The danger there is the ambush of a rival; an army of that size needs new units and was not begun.
 - In space (play test): the coach no longer teaches diving and leaping there (Coach.Space); the small map shows the bodies of space round the hero, suns yellow, planets brown, galaxies violet, and the place the sign to food points to (MapView.cs, also on Earth); a rival's panel grows to the left when name and size need the room (HudQuiet.FoeLeft; the comic HUD has them on two lines already). A check for each in the interface demo (86, all PASS), one picture of the demo looked at; not seen in a running match in space.
+
+## 2026-12-24, sea lane (h33/sea), step 22: spray without edges, the dome before the head, moving light under water
+
+- **Goal (from the lead):** (1) the surf's spray stood in clumps with an edge; soft against the depth, finer drops, mist; waves that curl and a wet line; (2) rising out of the deep at R 3, 40, 300: a bulge before the head, water that runs off, the fall back; (3) under water by day: beams, moving light, particles, visibility; (4) whale, squid, shark from close by, 12 pictures.
+- **Changed:**
+  - `godot/shaders/sea/spray.gdshader`, `godot/game/Sea/LipSpray.cs`: toward the rim of each cloud ever fewer and smaller drops; fades against sand, rock and body; twice as many, smaller drops, spread along the wave; a second kind that hangs as mist; what falls from a giant hangs in thin strings (at R 300 it stood in grey blots).
+  - `godot/shaders/sea/sea.gdshader`, `godot/game/Sea/SeaView.cs` (Rise): the water over whoever comes up fast stands up as a dome with white threads and runs off. Picture only, Sea.Height is unchanged. `--rise=0.9` sets one before the hero for pictures.
+  - `godot/game/Sea/Splashes.cs` (Heads): a first, narrower crown when the head breaks through.
+  - `godot/shaders/sea/under_dim.gdshader`: a net of moving light on all that looks upward, weaker with depth and distance. Own code.
+  - `godot/game/Sea/SeaWake.cs`: the arms' foam is lace, not a white patch.
+  - `docs/art/port/sea_rise.jpg`: surf and light under water; out of the deep at R 40 and R 300; the bull whale at R 25.
+- **Not changed, was there:** waves that rise, plunge and run up with wet sand behind them; sheets off the body (Fx/FxWet.cs); beams, particles and haze under water.
+- **What the films showed:** the player's own lens is still under water when the dome stands, so at R 3 and R 40 the player does not see his own; at R 300 the film's log says it reached 0.39 of its height. It is for the one who watches: a rival, a guest, a beast.
+- **Animals:** 12 pictures, 4 each, while swimming. The whale and the squid came up in the last pictures and at a distance; the shark is in none. So "from close by" is **not done**.
+- **Tests:** build 0 errors; godot/test 396 passed, 0 failed (before the last changes to SeaWake.cs and the shaders; core/ was not touched).
+- `tools/port/programs.sh --r=1.2 --at=0,590 --seconds=10 --hour=11 --skip=0.1` (High, at the beach): RESULT PASS, 0 of 54 pictures waited.
+- **Not verified:** a real graphics card; frame time (twice as many spray cards at the beach; the net of light is a sum over the whole picture under water); the spray, the dome and the net of light in motion; Low; the first crown at the head by itself; same, fight, modes, story, net.
