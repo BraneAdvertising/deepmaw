@@ -69,5 +69,6 @@ public partial class SeaLifeView : Node3D
     void Blow(int i, Vector3 c, float yaw, float len, float time) { bool up = w.Life.Breath(i, time) > 0.97f; if (up && !blown[i]) splash?.Burst(c.X + MathF.Sin(yaw) * 0.3f * len, c.Z + MathF.Cos(yaw) * 0.3f * len, 0.05f * len, 3.2f); blown[i] = up; }
     /// <summary>Air and a cloud where one was eaten.</summary>
     public void Apply(List<SimEvent> events, Drift drift) { foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && e.Target < w.Food.Count && w.Food.Kind[e.Target] is >= SeaLife.First and < SeaLife.First + SeaLife.Kinds) drift.Bubbles(new Vector3(e.X, e.Y, e.Z), MathF.Min(4, 1.2f * e.Size), 22); }
+    public Vector3? Lure => cast?.Lure; public float LureSize => cast?.LureSize ?? 1;
     public override string ToString() => $"sea life: {string.Join(" ", n)}, {Triangles} triangles" + (cast != null ? ", " + cast : "");
 }

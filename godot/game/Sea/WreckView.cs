@@ -8,7 +8,7 @@ namespace Deepmaw;
 /// <summary>Draws core/Sea/Wrecks: a mesh each, only when the lens is near. One that is eaten goes up in sand, rust and the air that was still in it.</summary>
 public partial class WreckView : Node3D
 {
-    readonly World w; readonly List<MeshInstance3D> node = new(); const float Seen = 95;
+    readonly World w; readonly List<Node3D> node = new(); const float Seen = 95;
     public WreckView() { }
     public WreckView(World world) { w = world; }
     public override void _Ready()
