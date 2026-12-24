@@ -1167,12 +1167,37 @@ Goal given: play the game from the first click as a demanding first-time player 
   - js/game.js: grade (olive greens, grey shade), exposure from the eye. js/light.js: dayFrame / dayAfter. js/model_fx.js (shared): LEAF_DAY, darker leaves. js/ultra_glsl.js: uUlD.
   - tools/dev/lab.js (new): a page that stays open for tuning light. tools/test/ultra.js extended.
 - Rejected: three's AgX tone curve, compared on the same view at R 70: flatter and greyer than today's curve.
-- Tests: TESTLINE2
-- Cost (software renderer, 640x360, day, R 3), new / before round 33: high 0.997, medium 1.000. Ultra against High (day, R 0.8): COSTLINE
+- Tests, on a frozen copy of 45ea213: PASS ultra, weather, smoke, bench, look, alive, light, surfaces, menu, mobile, seam_city, restart_chunks, tris, combat, bounce (15 of 15). The rest of run_all.sh was not run.
+- Dry streets (45ea213, on the lead's order): dmDry in js/surfaces.js. Without rain 0.3 % of the road under water instead of 5.2 % (worked out from the shader's formula), back to today's puddles from SURF.rain 0.25 on; every desktop level
+- Cost (software renderer, 640x360, day, R 3), new / before round 33: high 0.997, medium 1.000. Ultra against High (day, R 0.8): 1112 against 629 ms, 1.77 x
 - Motion: strips of 8 pictures of walking (R 3), a turn of 180 degrees a second and a bite (R 8) were looked at: no trails behind bodies.
 - Not verified: a real graphics card; the cut-scene lens was compiled but never looked at in a cut-scene; story chapters, online play and the survivor at Ultra.
 - Open problems: single near trees in full sun still lean toward lime. Volumetric light still is the 16-step march of before (its amounts changed, not its method). No parallax. Fast debris smears a little.
 
+## 2026-12-24: round 33, ultra lane, part D: the monsters
+- Who: helper session (ultra lane), on the lead's order
+- Branch / commits: `h33/ultra`, d9ea3ab, 51bb775 and the commit of this entry
+- Goal: the monsters must not be flat dark masses that sink into the shade: skin, light on the body, eyes and mouth, cues of size, for all four species.
+- What was wrong: the rigged models never received the sun's shadows (one height of shade for the whole body), their colour was even from back to belly, and nothing drew their edge at night.
+- Changed:
+  - js/skinlight.js (new): one procedural patch in the materials of the rigged models: scales, basalt, fur, steel (relief, gloss, tone), dark back and pale belly, wet eye and mouth, light through thin edges, a rim from the sky or the lit city, haze about a giant's feet, dust from wrecked houses that water washes off, DEEPMAW's lure as a real local light. At Ultra the sun's shadow maps lie on the body. SKIN.on = 0 shows the picture without the patch.
+  - js/bounce.js: skinK in shadeK, skinPatch in shadePatch. js/light.js: skinTick, birdsTick. None of the biting lane's files is touched.
+  - js/birds.js (new): gulls round a hero from R 18 on, by day, one draw call. js/game.js: one line before the warm-up, one import.
+  - js/ultra.js: the cut-scene lens is sharp at once after a cut.
+  - tools/test/skin.js (new), tools/dev/lab.js: portraits (PO). Pictures: docs/art/r33/monsters_before_after.jpg ("before" is the patch and the body's shadows switched off in the same scene).
+- Cost, software renderer, 640x360, the monster filling the picture, against 45ea213: medium 1.014, high 1.015, ultra 1.028 (ultra before the last change).
+- Shimmer while the camera creeps, old / new (mean change per picture on the body): medium 2.92 / 2.97, high 3.42 / 3.79, ultra 1.53 / 1.50.
+- Texture units of the skin's program after a merge with h33/body: 15 of 16. Trial merge with h33/body: clean apart from this; one fight ran at Ultra without shader errors or late programs.
+- Tests, on a frozen copy of 51bb775: 19 tests started; PASS so far: smoke, combat. The other 17 (skin ultra light kaiju kaiju_assets bounce weather menu restart melee wet_fight weight camera mobile bench seam_city tris) were still running when this was committed; their results follow in a later entry.
+- Not verified: a real graphics card. The lens was looked at with my own camera in a scene played by the cut-scene engine, and its numbers in the opening card of chapter 'beach'; no chapter was watched through. The wet look in rain on the new skin and the dust were tested as numbers, not looked at.
+- Open problems: FERROX and SKRITCH gain less than DEEPMAW and GORMAUL. The pupil does not adapt (it is geometry). No saliva strands. "Thin" is a guess from the angle, not from the thickness.
+
+## 2026-12-24: round 33, ultra lane, part D: test results
+- Who: helper session (ultra lane)
+- Branch / commits: `h33/ultra`, tests of 51bb775; this entry only adds the log
+- Goal: finish the open test line of the entry above.
+- Tests, on a frozen copy of 51bb775, software renderer: PASS smoke, combat, melee, skin, wet_fight, weight, camera, ultra, mobile, light, bench, seam_city, kaiju, tris, kaiju_assets, bounce, weather, menu, restart_chunks (19 of 19). The rest of run_all.sh was not run (surfaces, look and alive last passed on 45ea213, before part D).
+- Not verified, open problems: unchanged from the entry above.
 ## 2026-12-23 Round 33, city lane, second pass (branch h33/city): people up close, office blocks, car glass, wheels
 - Goal, from the lead's review: what still said "game" was people at close range, office blocks with one window grid, shattered glass like a camouflage pattern, wheels with few corners.
 - js/model_people.js (new): one-piece near figure with a modelled head (nose, lips, chin, ears, six kinds of hair), hands with fingers, folds. js/model_life.js: people use it; shirt front, tie, lapels, straps rebuilt. js/print.js: four painted faces. js/reactions.js: the body sinks and sways with the step, idle sway. js/kinds.js: near figure up to 58 px (was 46), two hair styles.
@@ -1276,6 +1301,22 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Open, for their owners (numbers in docs/PLAYTEST.md): 27 FISSION never won by the pilot, 41 and 43 chapter 10 (empty sea, no checkpoint), 47 camera in the hero's own back inside buildings, 49 Feast's slow start.
 - Added after 1050e78, run on b8648f2: look PASS, truce PASS, citylife with Q=high PASS (these replace "not run" above).
 
+## 2026-12-24: round 33, ultra lane, part E, first step: DEEPMAW's shape
+- Who: helper session (ultra lane), on the lead's order. DEEPMAW alone; the other three species wait for the lead's verdict.
+- Branch / commits: `h33/ultra`, 3c3e241 (merge of h33/base), 27f35b4, 99c9ad0, 6092939, 0cdcc94 and the commit of this entry
+- Measured in the files (one radius R = 1; body about 2.6 high; finest level, adult form f2): textures 2048 (f0, f1: 1024). Median texels per R: head 401, trunk 280, limbs 249, tail 250, but fingers and toes 57, soles 145, throat folds 65, claws 111. Young form f0: trunk 143, limbs 131. The rigged file has 55,000 triangles (40,500 of them in what is drawn whole), phone set 14,400. SKRITCH's pelt 96, GORMAUL's rock crust 145 and fingers 98, FERROX's hub, castings, axles and collars 64 to 94.
+- Changed:
+  - js/flesh.js (new): once per form, after its file is parsed: large triangles are split and rounded, then moved: muscles, folds, belly plates, whorls on the tail, brows, lids, lips; about 230 keeled scutes along neck, back and tail, horns on brow and cheek, spurs, barbels; longer teeth and claws, eyes 1.75 x. Skeleton, bone names, binds and materials are the same; weights come from the skin below. Desktop only; phones and low keep the old body. ?flesh=0 switches it off.
+  - js/skinlight.js: creases, tone per plate, horn; the sun's sheen on dry hide is lower and pale skin has a limit; most of the turquoise wash came from this lane's own light through thin skin (part D) and from the lure by day: both cut down.
+  - js/kaijuModel.js: one import, one call in loadGltf. js/body_draw.js (body / fight lane): tearOff() takes the second level of detail, because a piece holds 9000 triangles at most.
+  - tools/test/flesh.js (new, line in run_all.sh). Picture: docs/art/r33/deepmaw_shape.jpg (left 51bb775, right new; Ultra, day).
+- Triangles of the nearest level, before 40,484: ultra 222,000, high 90,000, medium 50,000 (counted at 99c9ad0).
+- Load: about 1 to 1.5 s of work per form at Ultra here, 0.35 s on medium; in play in slices of about 4 ms, the longest single step 40 ms on this busy machine.
+- Cost, software renderer, 640x360, hero alone, against 3c3e241 (99c9ad0; ultra 27f35b4): medium 1.018 from the player's camera, 1.014 near; high 1.059 and 1.137 near (lower quartile 1.077); ultra 1.110, near not measured. A software renderer works vertices on the processor, so it says little about what triangles cost a real card.
+- Known in the body lane's code, without this change too: a torn head gets no piece (tearOff, index -1); the first torn piece compiles one shadow program in play.
+- Tests, software renderer. On 99c9ad0: PASS body, skin, smoke, kaiju, combat, melee, mobile, restart_chunks, light, ultra; kaiju_assets ran out of its 600 s (the next form was built in 4 ms slices, one per frame, and a frame here takes a second or more; 0cdcc94 makes the slices grow with the frame time). flesh.js: PASS just before 99c9ad0. A second round on 0cdcc94 (kaiju_assets, smoke, skin, mobile, body, flesh, kaiju, combat, melee, restart_chunks) was still running when this was committed; its results follow in a later entry.
+- Not verified: a real graphics card; the length of the stall when a form is fetched in play (attributes and upload after js/flesh.js are not cut in slices); swimming, eating, wounds up close and online play with the new body; shimmer of the new relief in motion.
+- Open: detail texture for fingers and toes, blinking with the larger eye not looked at, sunlit thighs still have small bright spots.
 ## 2026-12-24 Round 33, city lane, part 2 (branch h33/city): people, the city from above, torn buildings
 - Goal, from the lead's list A to E: faces and builds up close, a city that looks like one from R 5 to 30, pictures for buildings under attack, small faults, the siege test. h33/base was merged first (4efd08f).
 - A. js/print.js: 12 painted faces (4 people, each calm, staring, screaming); js/model_fx.js picks the row by the pose; js/reactions.js: pose 4 = stands and stares. js/model_people.js, js/model_life.js, js/kinds.js: builds from thin to heavy, neck, sloping shoulders, rounder hair, hands that reach the head, an older woman and an older man.
