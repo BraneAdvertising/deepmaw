@@ -28,7 +28,22 @@ public partial class TownView : Node3D
             }
             for (int i = 0; i < l.Count; i++) where[l[i]] = (mm[0], mm[1], i, mid, at);
         }
-        hide = new OccluderInstance3D[town.Buildings.Count]; for (int i = 0; i < hide.Length; i++) Hide(i);
+        Above(near, far); hide = new OccluderInstance3D[town.Buildings.Count]; for (int i = 0; i < hide.Length; i++) Hide(i);
+    }
+    // ---------------------------------------------------------------- from high up
+    /* In a street the pieces are right: whatever stands behind houses is left out with its whole piece. From above nothing hides anything, and 23 pieces of a dozen kinds are 275 draw calls: there every kind is one herd (World/Herd.cs), with the same two meshes. */
+    Herd[] herd; int[] kindOf; float[] flat; bool[] off; readonly List<Node3D> pieces = new(); Node3D roof; bool above;
+    void Above(ArrayMesh[] near, ArrayMesh[] far)
+    {
+        int n = town.Buildings.Count; foreach (var c in GetChildren()) if (c is MultiMeshInstance3D m) pieces.Add(m); AddChild(roof = new Node3D { Name = "Above", Visible = false }); herd = new Herd[near.Length]; kindOf = new int[n]; flat = new float[n * 16]; off = new bool[n]; var many = new int[near.Length]; for (int i = 0; i < n; i++) many[kindOf[i] = Kind.Straight(town.Buildings[i].Shape)]++;
+        float h = town.Island.Half; var all = new Aabb(new(-h, -5, -h), new(2 * h, 400, 2 * h)); for (int k = 0; k < herd.Length; k++) if (many[k] > 0) herd[k] = new Herd(roof, "Kind" + k, all, n, 1, new Mesh[] { near[k], far[k] }, new[] { 75f, 1.5f }, new[] { many[k], many[k] }, many[k]) { ShadowFrom = 5 };
+        for (int i = 0; i < n; i++) { var b = town.Buildings[i]; int turn = Kind.Turn(b.Shape), o = i * 16; Surfaces.Put(flat, o, turn * Mathf.Pi / 2, 1, b.X, b.Y, b.Z); flat[o + 12] = (turn & 1) == 0 ? b.W : b.D; flat[o + 13] = (turn & 1) == 0 ? b.D : b.W; flat[o + 14] = b.H; flat[o + 15] = Kind.Paint(b); }
+    }
+    /// <summary>Once a picture. shadow: metres to which the sun's shadows are drawn.</summary>
+    public void Draw(Camera3D cam, float shadow)
+    {
+        float y = cam.GlobalPosition.Y; bool want = y > (above ? 58 : 70); if (want != above) { above = want; roof.Visible = want; foreach (var p in pieces) p.Visible = !want; } if (!above) return;
+        foreach (var q in herd) q?.Begin(cam, Quality.Now.Near, shadow); for (int i = 0; i < off.Length; i++) if (!off[i]) { ref readonly var b = ref System.Runtime.InteropServices.CollectionsMarshal.AsSpan(town.Buildings)[i]; herd[kindOf[i]].Put(i, MathF.Max(b.H, 0.7f * MathF.Max(b.W, b.D)), flat, i * 16, false); } foreach (var q in herd) q?.End();
     }
     /// <summary>A house that is open to the sky hides nothing any more; called when the city lane takes over its picture.</summary>
     public void Open(int house) { Show(house, false); if (hide[house] != null) hide[house].Visible = false; }
@@ -45,7 +60,7 @@ public partial class TownView : Node3D
     /// <summary>Takes one house out of the picture, or puts it back: a damaged house is drawn by the city lane. Its box stops hiding what is behind it only once Building.Down is set.</summary>
     public void Show(int house, bool on)
     {
-        var (n, f, slot, mid, _) = where[house]; var b = town.Buildings[house]; var tr = on ? new Transform3D(new Basis(Vector3.Up, Kind.Turn(b.Shape) * Mathf.Pi / 2), new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
+        off[house] = !on; var (n, f, slot, mid, _) = where[house]; var b = town.Buildings[house]; var tr = on ? new Transform3D(new Basis(Vector3.Up, Kind.Turn(b.Shape) * Mathf.Pi / 2), new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
     }
     public void Range(float r) { foreach (var n in fine) n.VisibilityRangeEnd = 0.7f * r + 141; foreach (var n in plain) n.VisibilityRangeBegin = 0.7f * r + 141; float o = r * Small + 141; foreach (var n in fineOwn) n.VisibilityRangeEnd = o; foreach (var n in plainOwn) n.VisibilityRangeBegin = o; }
     /// <summary>Railings, awnings, furniture: how far they are drawn, as a share of the reach of the fine houses (350 m at High).</summary>
