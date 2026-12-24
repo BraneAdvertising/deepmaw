@@ -15,7 +15,7 @@ def build(name):
     if r.get('make'):
         objs, arm, size = r['make'](S, name, L); return finish(name, objs, arm, size, t0)
     src = r.get('src', name); hi = S.load(os.path.join(CACHE, src + '.glb'), r.get('skip', ()), r.get('frame'))
-    S.clean(hi, r.get('parts', .01), r.get('weld', 2e-5)); S.cut(hi, r.get('fine', 360000)); S.place(hi, r.get('nose', '-X'), r.get('up', '+Z'), L, r.get('rot', (0, 0, 0)), r.get('straight', 0), r.get('span'), r.get('straight_z', 0))
+    S.clean(hi, r.get('parts', .01), r.get('weld', 2e-5)); S.cut(hi, r.get('fine', 260000)); S.place(hi, r.get('nose', '-X'), r.get('up', '+Z'), L, r.get('rot', (0, 0, 0)), r.get('straight', 0), r.get('span'), r.get('straight_z', 0))
     if r.get('sub'): S.subdivide(hi, r['sub'])
     if r.get('drop'): S.delete(hi, r['drop'](S.co(hi.data) / L))
     if r.get('shape'): S.put(hi.data, r['shape'](S.co(hi.data), L))

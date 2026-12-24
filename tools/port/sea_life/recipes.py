@@ -59,9 +59,9 @@ R['giant_squid'] = dict(SQ, src='flying_squid', L=12., tex=2048, lod=(14000, 420
 R['giant_octopus'] = dict(SQ, src='octopus', L=9., tex=2048, lod=(12000, 3600, 800), look=[('sat', 1.15), ('gain', .62, .45, .42), ('contrast', 1.25)], rough=.4, rig=arms(body=.27, head=.36, spread=.34, wave=.32, seconds=5.))
 
 # ---- turtles
-def _tkeep(v, s): return 1.
-R['hawksbill'] = dict(L=.95, nose='-Y', parts=0, tex=2048, lod=(9000, 2800, 600), rough=.45, look=[])
-R['sea_turtle'] = dict(L=1.2, nose='-Y', parts=0, tex=2048, lod=(9000, 2800, 600), rough=.5, look=[])
+def paddle(**k): return lambda S, o, L: S.rig_paddle(o, L, **k)
+R['hawksbill'] = dict(L=.95, nose='-Y', parts=0, tex=2048, lod=(9000, 2800, 600), rough=.45, look=[], rig=paddle(front=dict(a=(.16, .22, -.05), b=(.31, .25, -.07), c=(.48, .44, -.07), r=(.06, .09)), hind=dict(a=(.12, .86, -.04), c=(.2, 1., -.05), r=(.04, .07)), headx=.1))
+R['sea_turtle'] = dict(L=1.2, nose='-Y', parts=0, tex=2048, lod=(9000, 2800, 600), rough=.5, look=[], rig=paddle(front=dict(a=(.2, .25, -.05), b=(.33, .28, -.06), c=(.37, .45, -.07), r=(.045, .065)), hind=dict(a=(.12, .88, -.05), c=(.2, 1., -.06), r=(.035, .06)), headx=.1))
 
 # ---- fish. Scans of fresh fish; `look` brings back what fades after death
 FT = dict(tex=1024, lod=(4200, 1200, 260), rough=.33, straight=3)
