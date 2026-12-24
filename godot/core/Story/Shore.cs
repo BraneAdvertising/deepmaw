@@ -128,18 +128,20 @@ public sealed class ShoreLife : ISystem
     /// <summary>Chapter 1: the big fish that comes for the hatchling, or -1; how long it stays; how long it has been there. It cannot follow where the water is shallow.</summary>
     public int Big { get; private set; } = -1; public float BigFor { get; private set; } public const float BigStays = 26; bool bigGone;
     public bool Escaped => bigGone;
+    /// <summary>a guest: the host has sent it</summary>
+    internal void Sent(float x, float z, float yaw, float size) { if (Big >= 0) return; Big = Put(Shore.IndexOf("tuna"), x, 0, z, yaw, size, Habit.Swim, 0, true); BigFor = 0; }
     /// <summary>It comes in from the open water, on the far side of the hero.</summary>
     public void Send()
     {
         if (Big >= 0) return; var m = Hero; float a = MathF.Atan2(m.Z, m.X), d = w.Island.CoastAt(a) + 34; float x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; Big = Put(Shore.IndexOf("tuna"), x, 0, z, MathF.Atan2(-x, -z), 1.35f, Habit.Swim, 0, true); BigFor = 0;
     }
     /// <summary>It does nothing but come for the hero, a little faster than it swims, in turns: a rush, a circle. Where it is shallower than its belly it turns off.</summary>
-    void Hunt(int i, int f, float dx, float dz, float d, float dt)
+    void Hunt(int i, int f, float dx, float dz, float d, float dt, int who)
     {
-        var F = w.Food; var m = Hero; BigFor += dt; float x = F.X[f], z = F.Z[f], sp = 1.18f * m.Speed, dir = MathF.Atan2(dx, dz), depth = -w.Island.HeightAt(m.X, m.Z); bool safe = depth < Shallow, over = BigFor > BigStays; if (over) { bigGone = true; F.Remove(f); return; }
+        var F = w.Food; var m = who == 1 ? Friend : Hero; /* two together: the nearer one */ BigFor += dt; float x = F.X[f], z = F.Z[f], sp = 1.18f * m.Speed, dir = MathF.Atan2(dx, dz), depth = -w.Island.HeightAt(m.X, m.Z); bool safe = depth < Shallow, over = BigFor > BigStays; if (over) { bigGone = true; if (!Follows) F.Remove(f); return; }
         if (BigFor > BigStays - 4 || m.Downed > 0) dir += MathF.PI; else if (safe && d < 9 || tired[i] > 0) { dir += 1.5f; sp *= 0.6f; } tired[i] = MathF.Max(0, tired[i] - dt);
         float yaw = Turn(F.Yaw[f], dir, 2.6f * dt), nx = x + MathF.Sin(yaw) * sp * dt, nz = z + MathF.Cos(yaw) * sp * dt; if (w.Island.HeightAt(nx, nz) > -0.75f * Shallow) { yaw = Turn(yaw, MathF.Atan2(x, z), 5 * dt); nx = x + MathF.Sin(yaw) * sp * dt; nz = z + MathF.Cos(yaw) * sp * dt; if (w.Island.HeightAt(nx, nz) > -0.5f * Shallow) { nx = x; nz = z; } } F.Move(f, nx, F.Y[f], nz, yaw);
-        if (!safe && !Safe && d < 0.5f * m.R + 0.75f * F.Size[f] && tired[i] <= 0 && mercy[0] <= 0) { tired[i] = 3.2f; Wound(0.34f * Harm, dx / d, dz / d, Mercy, F.Kind[f], 0.3f, 0); }
+        if (!safe && !Safe && d < 0.5f * m.R + 0.75f * F.Size[f] && tired[i] <= 0 && mercy[who] <= 0) { tired[i] = 3.2f; Wound(0.34f * Harm, dx / d, dz / d, Mercy, F.Kind[f], 0.3f, who); }
     }
     /// <summary>Metres of water in which the hatchling is out of its reach.</summary>
     public const float Shallow = 0.7f;
@@ -175,7 +177,7 @@ public sealed class ShoreLife : ISystem
         for (int i = 0; i < all.Count; i++) if (wind[i] >= 0) gang++;
         for (int i = 0; i < all.Count; i++)
         {
-            int f = all[i]; var F = w.Food; if (!F.Alive[f] || habit[i] == Habit.Still) continue; float dx = Hero.X - F.X[f], dz = Hero.Z - F.Z[f], d2 = dx * dx + dz * dz; if (f == Big && !Follows) { if (!Safe) Hunt(i, f, dx, dz, MathF.Sqrt(d2) + 1e-3f, dt); continue; } int who = 0; if (Friend is { Alive: true } o) { float ex = o.X - F.X[f], ez = o.Z - F.Z[f], e2 = ex * ex + ez * ez; if (e2 < d2) { dx = ex; dz = ez; d2 = e2; who = 1; } } int each = d2 < 1600 || habit[i] == Habit.Sail ? 1 : d2 < 10000 ? 4 : 16; if (each > 1 && (w.Tick + i) % each != 0) continue;
+            int f = all[i]; var F = w.Food; if (!F.Alive[f] || habit[i] == Habit.Still) continue; float dx = Hero.X - F.X[f], dz = Hero.Z - F.Z[f], d2 = dx * dx + dz * dz; if (f == Big) { if (!Safe) { var prey = Nearer(F.X[f], F.Z[f]); dx = prey.X - F.X[f]; dz = prey.Z - F.Z[f]; Hunt(i, f, dx, dz, MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, dt, prey == Friend ? 1 : 0); } continue; } int who = 0; if (Friend is { Alive: true } o) { float ex = o.X - F.X[f], ez = o.Z - F.Z[f], e2 = ex * ex + ez * ez; if (e2 < d2) { dx = ex; dz = ez; d2 = e2; who = 1; } } int each = d2 < 1600 || habit[i] == Habit.Sail ? 1 : d2 < 10000 ? 4 : 16; if (each > 1 && (w.Tick + i) % each != 0) continue;
             One(i, f, dx, dz, MathF.Sqrt(d2) + 1e-3f, dt * each, who);
         }
     }

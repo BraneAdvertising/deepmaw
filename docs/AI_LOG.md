@@ -5182,6 +5182,7 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 **Not verified:** computer players there in the running game, seen by eye; online.
 
 
+
 ## 2026-12-24 Port, ONLINE lane, step 13: chapters 9 and 10 for two, street furniture, rubble and the bitten helicopter on guests (branch h33/online)
 
 - **Goal (lead session):** pictures of chapters 4 to 8 on a guest; chapters 9 and 10 for two; a bitten helicopter that is held on the guest's side too.
@@ -5233,3 +5234,12 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Rule tests: city 32, core 306, modes 32, fight 92, same 25, sound 10, scale 25, perf 19 lines passed, 0 failed. perf and scale had failed on times while games were drawn beside them; alone they pass. rounds.sh 2 of 2 on 2 and 4 cores.
 - Merged port/next 81ada4dc after that; story suite with 13 chapters "all passed", 484.6 s on this state.
 - Afterwards, for the nature lane's two points and the longer story: on foot the coach's line stands in the upper third, off the person and off the hint for using things; the panel says "Nobody sees you", the news "It sees you" and the coach's warning go as soon as it has lost the person. Chapter list: 13 chapters, it opens where the story stands; told to the end the button says "AGAIN: 13. EVENT HORIZON". Host a match, Story: chapters 1 to 10 in two rows of numbers with the chosen title below (ten titles in one row did not fit). Interface demo all PASS (83 checks), pictures of the demo looked at; not seen in a running Survival, and chapters 11 to 13 not played by me.
+
+- **Chapters 11 to 13 for two** (second order of the lead, on port/next 81ada4dc): `Voyage.cs`, `Heavens.cs`, `StoryRun.cs`, `Finale.cs`, `StoryNet.cs` (Tale.Star; a dead rival and heights over 1000 km in the setup). net_test `beyond` and single runs: world seeds 1, 3, 7, 9, solar 3, 7, 9, horizon 3, 7, 9: won on both PCs with the same scenes, goals, lines, news and clock.
+- **Places and sizes in the packets** (`NetConst.Pack`): whole numbers wrapped round past 2100 km and for bodies over 131 km of radius; now they reach to the end of the cosmos. Small values are the same as before, bit for bit.
+- **Two faults found by that:** who was swallowed and back, or a rival's successor, is a new fighter, and the host went on telling the old one's health and moves; when the friend became the star the chapter never ended.
+- **Pictures** from a guest, drawn by the software card at the low level (chapter 4 at high), all looked at: `docs/art/port/online_ch4_guest.jpg` to `online_chLASTPIC_guest.jpg`. Found by them: the title of a chapter stood for half a minute on a slow guest (`StoryGame.cs`, the film text runs by real time now).
+- **net_test, whole**, on be423d88: 540 passed, 0 failed. On the core of 81ada4dc: 540 passed, 0 failed. On the last state: LASTNT
+- **Alone:** StoryTest `play 2` of chapters 9 to 13, every line the same as on port/next (12 of 12 each).
+- **Not verified:** chapters 9 to 13 with people; how it feels when one of two becomes the star; the held helicopter in a drawn picture on a guest; a real card, two computers.
+- **The big fish of chapter 1** (new from the story lane) for two: it goes for the nearer one (the hero was bitten when the friend was near), and on a guest it swims by the same rule instead of lying on the ground between two words (`Shore.cs`, `PoliceNet.cs`). net_test `tale`: 0.08 and 0.43 m off on average, never on the ground.
