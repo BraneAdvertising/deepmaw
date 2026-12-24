@@ -4,7 +4,11 @@ import sys, os, json, pickle, io, numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0]); import mesh, glb, paint
 from PIL import Image
 d, i, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]; assert mesh.BUDGET is mesh.BIG, 'APE_BIG=1 is missing'
-M = pickle.load(open(f'{d}/m{i}.pkl', 'rb')); R = 1024 if i < 2 else 2048; stem = f'gormaul_f{i}'; C, N, A = paint.bands(M, 2 * R, 4 if i > 1 else 1); up = lambda x: np.clip(x * 255 + .5, 0, 255).astype(np.uint8)[::-1]
+R = 1024 if i < 2 else 2048; stem = f'gormaul_f{i}'
+# the second skin, as tools/port/kaiju_maps.py makes it for the other monsters: wounded colour and relief; when (r wound order, g charge order, b charge light)
+s2 = max(512, R // 2); small = {k: Image.open(f'{d}/{stem}_{k}.png').convert('RGB').resize((s2, s2), Image.BOX) for k in ('wounded_basecolor', 'wounded_normal', 'order', 'charge_emissive')}; small['wounded_basecolor'].point(lambda v: min(255, int(v * 1.38 ** (1 / 2.2)))).save(f'{out}/{stem}_hurt.webp', quality=88); small['wounded_normal'].save(f'{out}/{stem}_torn.webp', quality=92); o = small['order'].split(); Image.merge('RGB', (o[0], o[1], small['charge_emissive'].convert('L'))).save(f'{out}/{stem}_when.webp', quality=94)
+if '--skins' in sys.argv: sys.exit()
+M = pickle.load(open(f'{d}/m{i}.pkl', 'rb')); C, N, A = paint.bands(M, 2 * R, 4 if i > 1 else 1); up = lambda x: np.clip(x * 255 + .5, 0, 255).astype(np.uint8)[::-1]
 def webp(im, q): f = io.BytesIO(); im.save(f, 'WEBP', quality=q, method=5, exact=True); return f.getvalue()
 C = np.clip(C * 1.38, 0, .9)      # the web version lifts the coat in its shader (js/skinlight.js); here it is in the picture
 maps = dict(basecolor=webp(Image.fromarray(np.concatenate([up(paint.SR(C)), up(A)[..., None]], -1)), 84), normal=webp(Image.fromarray(up(N * .5 + .5)), 86), **{k: webp(Image.open(f'{d}/{stem}_{k}.png'), 84) for k in ('orm', 'emissive')})
