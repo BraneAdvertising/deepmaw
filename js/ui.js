@@ -21,6 +21,7 @@ const ORDER = ['roar', 'dash', 'stomp', 'whirl', 'breath'];   // the five verbs 
 const CAT_OF = { roar: 'life', dash: 'vehicle', stomp: 'structure', whirl: 'military', breath: 'energy', regen: 'nature' };
 const KEYCAP = { Q: 'Q', SHIFT: 'SHIFT', SPACE: 'SPACE', E: 'E', F: 'F' };
 import { FEEL } from './feel.js';
+import { menuStars } from './medals.js';
 import { pctHud } from './endings.js';
 import { TierHud, mapBaseTier } from './tierui.js'; // ---- SCALE ----
 import { fmtDispLen, dispH, fmtMult } from './scale.js'; // ---- SCALE ----
@@ -166,7 +167,7 @@ export class HUD {
     const open = pvpOpen(g);
     for (let i = 1; i < this.ws.length; i++) {
       const w = this.ws[i], m = w.m, ratio = P.R / m.R; let tag, rc, badge;
-      if (!m.alive) { tag = 'DEVOURED'; rc = ''; badge = ICON.skull; } else if (!open) { tag = 'TRUCE'; rc = 'truce'; badge = ratio >= 1 ? ICON.down : ICON.up; }
+      if (!m.alive) { tag = 'DEVOURED'; rc = ''; badge = ICON.skull; } else if (!open) { tag = 'TRUCE'; rc = 'truce'; badge = ratio >= 1 ? ICON.down : ICON.up; } else if (m.hidden) { tag = 'OUT OF SIGHT'; rc = 'big'; badge = ICON.up; }
       else if (ratio >= SWALLOW) { tag = m.subm && !P.subm ? 'DIVE AFTER IT!' : 'SWALLOW IT!'; rc = 'prey'; badge = ICON.bite; } else if (ratio <= 1 / SWALLOW) { tag = 'RUN!'; rc = 'danger'; badge = ICON.skull; }
       else if (ratio >= 1) { tag = `${ratio.toFixed(2)}× · need ${SWALLOW}×`; rc = 'small'; badge = ICON.down; } else { tag = `${(1 / ratio).toFixed(2)}× your size`; rc = 'big'; badge = ICON.up; }
       w.rc = rc; put(w.tag, tag); put(w.sz, m.alive ? (g.tier > 0 ? fmtDispLen(dispH(m.R, g.tier)) : fmtSize(m.R)) : '—'); if (w.rel._b !== badge) { w.rel._b = badge; w.rel.innerHTML = badge; }
@@ -211,7 +212,7 @@ export class HUD {
     if (g.evac && g.evac.hud) g.evac.hud(this, $); if (g.coop) g.coop.hud(this); /* ---- CINE ---- the evacuation's countdown, distance and landing-zone marker (js/evac.js) */
   }
   updateArrow(g) {
-    const a = $('h-arrow'); const P = g.player; let best = null, bd = 1e9; for (const m of g.monsters) { if (m === P || !m.alive || m.intro > 0 || m.human) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) * (m.leftBehind ? 4 : 1); if (d < bd) { bd = d; best = m; } }
+    const a = $('h-arrow'); const P = g.player; let best = null, bd = 1e9; for (const m of g.monsters) { if (m === P || !m.alive || m.intro > 0 || m.human || m.hidden /* js/instinct.js: it lies in wait, or has slipped away */) continue; const d = Math.hypot(m.x - P.x, m.z - P.z) * (m.leftBehind ? 4 : 1); if (d < bd) { bd = d; best = m; } }
     if (!best || (g.scale && g.scale.lastSwap && g.elapsed - g.scale.lastSwap.t < 5)) { this.arrowM = null; if (a._o !== 0) { a._o = 0; a.style.opacity = 0; } return; } // ---- SCALE ---- the rival arrow steps aside while the ascension banner is up (they overlapped on phones)
     const cam = g.camera, v = this._v || (this._v = new (cam.position.constructor)()); v.set(best.x, best.y + best.R * 1.4, best.z).project(cam);
     const behind = v.z > 1; let x = v.x, y = v.y; if (behind) { x = -x; y = -y; } const off = behind || Math.abs(x) > 0.92 || Math.abs(y) > 0.88;
@@ -282,7 +283,7 @@ export class HUD {
       const K = I.K, bw = (PITCH - 14) * K * s; this.mapT += 0.12; if (this.mapT > 0.5) { this.mapT = 0; for (const o of I.blocks.values()) { let n = 0, n0 = 0; for (const b of o.bs) { n += Math.max(0, b.count); n0 += b.initialCount; } o.f = n0 ? n / n0 : 0; } }
       for (const o of I.blocks.values()) { const [px, pz] = toM(o.x * K, o.z * K); c.fillStyle = `rgba(${Math.round(200 - 140 * (1 - o.f))},${Math.round(190 - 130 * (1 - o.f))},${Math.round(170 - 110 * (1 - o.f))},${0.35 + 0.5 * o.f})`; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); if (o.f < 0.4) { c.fillStyle = 'rgba(30,20,20,0.5)'; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); } }
     }
-    for (const m of g.monsters) { if (!m.alive) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
+    for (const m of g.monsters) { if (!m.alive || m.hidden) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
     c.restore();
   }
   drawMap(g) {
@@ -299,8 +300,8 @@ export class HUD {
     } else c.drawImage(this.mapBaseCanvas, 0, 0);
     this.mapT += 0.12; if (this.mapT > 0.5 || !this.mapF) { this.mapT = 0; this.mapF = true; for (const o of this.mapBlocks.values()) { let n = 0, n0 = 0; for (const b of o.bs) { n += b.count; n0 += b.initialCount; } o.f = n0 ? n / n0 : 0; } }
     for (const o of this.mapBlocks.values()) { const [px, pz] = toM(o.x, o.z); c.fillStyle = `rgba(${Math.round(200 - 140 * (1 - o.f))},${Math.round(190 - 130 * (1 - o.f))},${Math.round(170 - 110 * (1 - o.f))},${0.35 + 0.5 * o.f})`; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); if (o.f < 0.4) { c.fillStyle = 'rgba(30,20,20,0.5)'; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); } }
-    for (const m of g.monsters) { if (!m.alive) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
-    if (g.evac && g.evac.map) g.evac.map(c, toM); if (g.coop) g.coop.map(c, toM); if (g.story && g.story.police && g.story.police.map) g.story.police.map(c, toM, ms); if (g.story && g.story.marks) g.story.marks.map(c, toM);   /* objective markers */   /* STORY police: the search area */ /* ---- CINE ---- the landing zone on the minimap */
+    for (const m of g.monsters) { if (!m.alive || m.hidden) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
+    if (g.evac && g.evac.map) g.evac.map(c, toM); if (g.events) g.events.map(c, toM); if (g.coop) g.coop.map(c, toM); if (g.story && g.story.police && g.story.police.map) g.story.police.map(c, toM, ms); if (g.story && g.story.marks) g.story.marks.map(c, toM);   /* objective markers */   /* STORY police: the search area */ /* ---- CINE ---- the landing zone on the minimap */
     c.restore();
   }
   // ---------------- end screen ----------------
@@ -396,7 +397,7 @@ export class Menu {
   show(v, from, quiet) {
     const prev = this.view; if (v !== 'main' && from) this.from[v] = { el: from, view: prev };
     this.view = v; this.root.dataset.view = v; this.root.querySelectorAll('.mn-view').forEach((el) => el.classList.toggle('hidden', el.dataset.v !== v));
-    if (v === 'main') this.storySub();
+    if (v === 'main') this.storySub(); if (v === 'hunt') menuStars(this.root); /* js/medals.js */
     if (v === 'setup') { const sc = this.root.querySelector('.mn-scroll'); if (sc) sc.scrollTop = 0; }
     if (!quiet) this.focusIn(v, from && from._back ? from : null);
   }
@@ -443,7 +444,7 @@ export class Menu {
     const sv = (name, def) => (keep.seg[name] !== undefined ? keep.seg[name] : def), rv = (id, def) => (keep.rng[id] !== undefined ? keep.rng[id] : def);
     let h = '';
     if (this.free.n > 0) {
-      h += field('Monsters can fight', seg('truce', [[0, 'Right away'], [30, 'After 0:30'], [60, 'After 1:00'], [120, 'After 2:00'], ['auto', 'After 3 to 5 min']], sv('truce', 'auto')) + '<div class="hint">Right away: your rivals also start close to you.</div>') + field('Rival start size', seg('rsz', [[0.5, 'Half'], [1, 'Same'], [2, 'Double'], [4, '4×']], sv('rsz', 1))) + field('Rival catch-up help', seg('rb', [[1, 'On'], [0, 'Off']], sv('rb', 1)) + '<div class="hint">On: a rival eases off when far ahead of you and hurries when far behind. Off: pure growth speed.</div>');
+      h += field('Monsters can fight', seg('truce', [[0, 'Right away'], [30, 'After 0:30'], [60, 'After 1:00'], [120, 'After 2:00'], ['auto', 'After 3 to 5 min']], sv('truce', 120)) + '<div class="hint">Right away: your rivals also start close to you. After 3 to 5 min: on the far shores.</div>') + field('Rival start size', seg('rsz', [[0.5, 'Half'], [1, 'Same'], [2, 'Double'], [4, '4×']], sv('rsz', 1))) + field('Rival catch-up help', seg('rb', [[1, 'On'], [0, 'Off']], sv('rb', 1)) + '<div class="hint">On: a rival eases off when far ahead of you and hurries when far behind. Off: pure growth speed.</div>');
     }
     for (let i = 0; i < this.free.n; i++) h += `<div class="fld rv"><label>Rival ${i + 1}</label>${pseg('rp' + i, HEROES, sv('rp' + i, pals[i]))}${seg('rd' + i, DIFFS, sv('rd' + i, 'normal'), 'sm')}${rng('rg' + i, 0.25, 4, 0.25, rv('rg' + i, 1), 'Growth')}${rng('rs' + i, 0.5, 1.5, 0.05, rv('rs' + i, 1), 'Speed')}</div>`;
     box.innerHTML = h; fillPortraits(box);
@@ -460,7 +461,7 @@ export class Menu {
     const coop = m === 'online' && (this.netRole || 'host') === 'host' && this.ngame === 'coop'; if (coop) cfg.coop = true;   /* online co-op Survival: net.js hostCfg turns this into a survival match */
     if (m === 'survival' || coop) { const aggr = +this.val('aggr', 0.55), diff = aggr < 0.4 ? 'easy' : aggr > 0.8 ? 'hard' : 'normal'; for (let i = 0; i < this.surv.n; i++) cfg.rivals.push({ pal: this.val('sp' + i, HEROES[i % HEROES.length][0]), diff, growth: 1, speed: 1, size: 1 }); cfg.startR = +this.val('msz', 1.2); cfg.aiGrowth = +this.val('mgr', 2); cfg.aggr = aggr; cfg.look = this.val('look', 'hoodie'); this.look = cfg.look; cfg.noCatchup = true; cfg.reach = 'city'; cfg.timer = +this.val('timer', 300); }
     if (m === 'solo') cfg.startR = +this.val('start', 1.1);
-    if (m === 'free') { const rsz = +this.val('rsz', 1), num = (id, d) => { const e = $(id); return e ? +e.value : d; }; for (let i = 0; i < this.free.n; i++) cfg.rivals.push({ pal: this.val('rp' + i, 'gormaul'), diff: this.val('rd' + i, 'normal'), growth: num('rg' + i, 1), speed: num('rs' + i, 1), size: rsz }); cfg.startR = +this.val('start', 1.1); cfg.growth = num('growth', 1); cfg.noCatchup = +this.val('rb', 1) === 0; const tr = this.val('truce', 'auto'); if (tr !== 'auto' && cfg.rivals.length) cfg.truce = +tr; }
+    if (m === 'free') { const rsz = +this.val('rsz', 1), num = (id, d) => { const e = $(id); return e ? +e.value : d; }; for (let i = 0; i < this.free.n; i++) cfg.rivals.push({ pal: this.val('rp' + i, 'gormaul'), diff: this.val('rd' + i, 'normal'), growth: num('rg' + i, 1), speed: num('rs' + i, 1), size: rsz }); cfg.startR = +this.val('start', 1.1); cfg.growth = num('growth', 1); cfg.noCatchup = +this.val('rb', 1) === 0; const tr = this.val('truce', '120'); if (tr !== 'auto' && cfg.rivals.length) { cfg.truce = +tr; if (+tr > 0) cfg.apart = 420; } }
     return cfg;
   }
 }
