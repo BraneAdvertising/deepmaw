@@ -13,6 +13,8 @@ for n in names:
     out.append(f'assets/sea_life/{n}.glb')
     # a picture belongs to the model with the longest name that fits: coral_star_... is not coral's
     out += [p for p in sorted(glob.glob(f'assets/sea_life/{n}_*')) if p.endswith(('.jpg', '.png', '.webp')) and max((m for m in names if os.path.basename(p).startswith(m + '_')), key=len) == n]
+# pictures whose model is gone altogether (two jellies: 9 MB of the package)
+lone = [p for p in sorted(glob.glob('assets/sea_life/*')) if p.endswith(('.jpg', '.png', '.webp')) and not any(os.path.basename(p).startswith(m + '_') for m in names) and os.path.basename(p) not in text]; out += lone
 out += [p for p in sorted(glob.glob('ui/demo/*.jpg')) if os.path.basename(p)[:-4] not in re.findall(r'ui/demo/(\w+)', text) and f'"{os.path.basename(p)[:-4]}"' not in text]
 # what git does not know: pictures that an older version took out of a model stay behind in a working copy and would all be packed (they made 550 MB of 226, twice)
 stray = [f for f in subprocess.run(['git', 'ls-files', '--others', 'assets', 'ui'], capture_output=True, text=True).stdout.split('\n') if f and not f.endswith('.import') and not f.endswith('.uid')]; out += stray
