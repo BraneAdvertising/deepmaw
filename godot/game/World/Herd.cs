@@ -33,17 +33,18 @@ public sealed class Herd
     }
     /// <summary>What a thing's size on the screen must be for a shadow.</summary>
     public float ShadowFrom = 9;
-    public void Put(int thing, float scale) => Put(thing, scale, One, 0, true);
+    /// <summary>True: it is in the picture. shade: another herd draws it, this one only its shadow.</summary>
+    public bool Put(int thing, float scale, bool shadeOnly = false) => Put(thing, scale, One, 0, true, shadeOnly);
     /// <summary>The numbers of the thing stand in from, beginning at o. moves false: they are the same as in the last picture (trees), then nothing is sent to the card for it.</summary>
-    public void Put(int thing, float scale, float[] from, int o, bool moves)
+    public bool Put(int thing, float scale, float[] from, int o, bool moves, bool shadeOnly = false)
     {
-        if (thing >= seen.Length) return; float x = from[o + 3] - eye.X, y = from[o + 7] - eye.Y, z = from[o + 11] - eye.Z, s = size * scale, dd = x * x + y * y + z * z, d = MathF.Sqrt(dd) + 1e-3f, px = s * focal / d; if (px < until[^1]) return; int k = 0; while (px < until[k]) k++;
-        float ahead = x * dir.X + y * dir.Y + z * dir.Z; if (d < 3 * s || MathF.Sqrt(MathF.Max(0, dd - ahead * ahead)) * openC - ahead * openS < s)
+        if (thing >= seen.Length) return false; bool drawn = false; float x = from[o + 3] - eye.X, y = from[o + 7] - eye.Y, z = from[o + 11] - eye.Z, s = size * scale, dd = x * x + y * y + z * z, d = MathF.Sqrt(dd) + 1e-3f, px = s * focal / d; if (px < until[^1]) return false; int k = 0; while (px < until[k]) k++;
+        float ahead = x * dir.X + y * dir.Y + z * dir.Z; if (!shadeOnly) if (d < 3 * s || MathF.Sqrt(MathF.Max(0, dd - ahead * ahead)) * openC - ahead * openS < s)
         {
             if (seen[thing] == tick - 1 && bin[thing] is byte b && b < k && px > until[b] * 0.87f) k = b;   // no flicker between two meshes at the limit
-            while (k < pic.Length && !Take(pic[k], thing, from, o, moves)) k++; if (k < pic.Length) { seen[thing] = tick; bin[thing] = (byte)k; }
+            while (k < pic.Length && !Take(pic[k], thing, from, o, moves)) k++; if (k < pic.Length) { seen[thing] = tick; bin[thing] = (byte)k; drawn = true; }
         }
-        if (px > ShadowFrom && d < dark * 1.1f + s && Take(shade, thing, from, o, moves)) shaded[thing] = tick;
+        if (px > ShadowFrom && d < dark * 1.1f + s && Take(shade, thing, from, o, moves)) shaded[thing] = tick; return drawn;
     }
     bool Take(Bin b, int thing, float[] from, int o, bool moves)
     {
