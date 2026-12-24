@@ -92,9 +92,11 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     /// <summary>The list of goals is as wide as its longest line needs, between 290 and 420.</summary>
     public float GoalsWide { get; private set; } = 290;
     protected float MeasureGoals(Block b, int head, int weight) { float w = b.Wide(S.GoalsTitle, head, 850) + 34; foreach (var g in S.Goals) w = Mathf.Max(w, 34 + b.Wide(g.Text, 14, weight) + (g.Count.Length > 0 ? 18 + b.Wide(g.Count, 14, 850) : 0) + 18); return GoalsWide = Mathf.Clamp(w, 290, 420); }
+    static Color OrbColour(Core.OrbKind k) => k switch { Core.OrbKind.Sun or Core.OrbKind.Star or Core.OrbKind.Giant => new("ffd36b"), Core.OrbKind.Cluster or Core.OrbKind.Galaxy => new("b9a8ff"), Core.OrbKind.Nebula or Core.OrbKind.Remnant => new("d06aa0"), Core.OrbKind.Hole => new("ff7a2e"), Core.OrbKind.Earth => new("4c8fd0"), Core.OrbKind.Planet => new("c08a5a"), Core.OrbKind.Ice or Core.OrbKind.Comet => new("a8d4e8"), _ => new("8d8f96") };
     protected void DrawLands(Block b, Vector2 c, float r, Color tint)
     {
-        b.Disc(c, r, new Color("0f4a63") * tint); if (S.Map != null && !S.HomeGone) b.Part(S.Map, c, r, tint, new Vector2(S.MapX, S.MapY), S.MapZoom); if (S.MapZoom > 0.999f) return;
+        b.Disc(c, r, new Color(S.Space ? "060a16" : "0f4a63") * tint); if (S.Map != null && !S.HomeGone) b.Part(S.Map, c, r, tint, new Vector2(S.MapX, S.MapY), S.MapZoom); if (S.MapZoom > 0.999f) return;
+        if (S.Space) { foreach (var l in S.Lands) { var p = new Vector2(l.X, l.Y) * 2 * r; float room = r - p.Length(); if (room < 1.5f) continue; b.Disc(c + p, Mathf.Clamp(l.R * 2 * r, 1.4f, room), OrbColour((Core.OrbKind)(l.Orb - 1)) * tint); } return; }
         foreach (var l in S.Lands) { var p = new Vector2(l.X, l.Y) * 2 * r; float R = Mathf.Max(1.2f, l.R * 2 * r), room = r - p.Length(); if (room < 1) continue; R = Mathf.Min(R, Mathf.Max(room, 1.2f)); if (R > 2.5f) b.Disc(c + p, R, new Color("c8b98a") * tint); b.Disc(c + p, R > 2.5f ? R - 1 : R, new Color("4c7d50") * tint); if (l.Town && R > 4) b.Disc(c + p, R * 0.5f, new Color("9a968a") * tint); }
     }
     void DrawPrompt(Block b)
@@ -125,7 +127,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     }
 
     // ------------------------------------------------------------------ shared words and colours
-    public static Color SpeciesColour(string s) => s switch { "gormaul" => new("ff9d2e"), "skritch" => new("a8f03c"), "ferrox" => new("ff5a5a"), _ => new("38f0ff") };
+    public static Color SpeciesColour(string s) => s switch { "gormaul" => new("ff9d2e"), "skritch" => new("a8f03c"), "ferrox" => new("ff5a5a"), "food" => UiStyle.Bone, _ => new("38f0ff") };
     protected static Color HealthColour(float h) => UiSettings.ColourBlind ? (h > 0.6f ? new("3f9fe6") : h > 0.3f ? new("f0e442") : new("e8780a")) : h > 0.6f ? new("4fd91c") : h > 0.3f ? new("ffc022") : new("ff3a22");
     protected static Color Safe => UiSettings.ColourBlind ? new("56b4e9") : new("8dff5a"); protected static Color Danger => UiSettings.ColourBlind ? new("ff8c1a") : new("ff5a48");
     /// <summary>What a rival is to you: words, colour, sign.</summary>
