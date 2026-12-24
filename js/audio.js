@@ -18,7 +18,7 @@
 // DISTANCE (att): one law for every sound placed in the world. The listener is the camera; distance is measured in 3D (the camera's height over the hero counts)
 // in units of the listener's yardstick L = the chase camera's arm (>= 5 hero radii), so it reads the same at every tier, from 2 m to thousands of km.
 // u = distance / (L * carry), carry = a little of the cue's own reach (reach^0.12: a roar carries only a bit further than a footstep) and the sqrt of the source's size against the hero's.
-// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.64 with an air loss that grows with distance (the law: -9 dB at 2 L,
+// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.57 with an air loss that grows with distance (the law: -9 dB at 2 L,
 // -21 at 5 L, -33 at 10 L; at the speakers, after the mix bus's compressors, a whole fight measures about -7 / -14..-16 / -23..-27, one sound alone about
 // -8 / -17..-21 / -28..-32, tools/test/audio_distance.js; the 2 L figure is the far path's, see FAR PATH below); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
 // Huge events (reach >= 4: the atomic blasts, the charge, the great beam, the air raid) keep a longer law: 10 dB per doubling, u = distance / (L * reach^0.35), cut at u = 30.
@@ -54,7 +54,7 @@ const kr = (f) => { try { f.frequency.automationRate = 'k-rate'; f.Q.automationR
 
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const AT_U0 = 1.0, AT_N = 12, AT_P = 1.64, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
+const AT_U0 = 1.0, AT_N = 12, AT_P = 1.57, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
 const AT_HUGE = 4, AH_U0 = 1.2, AH_P = 1.7, AH_UC = 30, AH_CE = 0.35;   /* DISTANCE (huge events, reach >= AT_HUGE: the blasts, the charge, the great beam, the air raid): the older, longer law, 10 dB per doubling, cut at 30 x reach^0.35 */
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const sm01 = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -524,7 +524,7 @@ export class GameAudio {
     try {
       if (!Number.isFinite(x) || !Number.isFinite(z)) x = z = null;   /* a NaN position never reaches a panner or a filter */
       this._src = src || null; this._trim = TRIM[name] ? trimAt(TRIM[name], this.big(R)) : 1;   /* MIX: js/sndmix.js */ this._pname = name;   /* the priority of the recordings sample() plays for this cue */ this._rs = x === null ? 0 : src && src.R > 0 ? src.R : R > 1 && Number.isFinite(R) ? R : 0;   /* DISTANCE: a source bigger than the hero (a monster over a survivor, a toppling tower) carries further */
-      this._bg = !!this.bgBus && BACK.has(name); if (this.crush && this.crush(name, x, z, fin(vol, 1))) return;
+      this._bg = !!this.bgBus && BACK.has(name); if (this.crush && this.crush(name, x, z, fin(vol, 1))) { this.stats.merged = (this.stats.merged | 0) + 1; return; }
       if (this.scoreHit && (x === null || src === null || src === undefined || src.isPlayer || src.isAI !== undefined)) this.scoreHit(name, x === null ? 0 : this.att(x, z, 1).g, fin(vol, 1));
       if (name === 'step' && stepSnd(this, x, z, vol, R, src)) return;   /* js/footfall.js */
       if (this.bankPlay && this.bankPlay(name, x, z, vol, R, src)) return;   /* src: the monster making the sound (its species picks the recording) */

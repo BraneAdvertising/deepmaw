@@ -27,7 +27,36 @@ public sealed class CoralMesh
         if (cap) { int top = Add(p + dir * r1 * 0.7f, dir, tip1, sway1); for (int k = 0; k < sides; k++) { ix.Add(last + k); ix.Add(top); ix.Add(last + (k + 1) % sides); } }
         return (p, dir);
     }
-    public static ArrayMesh Of(Reef.Kind kind) { var m = new CoralMesh(); var r = new Rng(77u + (uint)kind); switch (kind) { case Reef.Kind.Head: m.Dome(34, 11); break; case Reef.Kind.Rubble: m.Ball(9, 6, new Vector3(0.6f, 0.34f, 0.5f), 0.35f, 3, 0.1f); break; case Reef.Kind.Branch: m.Staghorn(r); break; case Reef.Kind.Table: m.Table(r); break; case Reef.Kind.Brain: m.Ball(24, 13, new Vector3(0.5f, 0.4f, 0.5f), 0.12f, 5, 0.12f); break; case Reef.Kind.Fan: m.Fan(r); break; case Reef.Kind.Sponge: m.Sponge(r); break; default: m.Anemone(r); break; } return m.Done(); }
+    public static ArrayMesh Of(Reef.Kind kind) { var m = new CoralMesh(); var r = new Rng(77u + (uint)kind); switch (kind) { case Reef.Kind.Head: m.Dome(34, 11); break; case Reef.Kind.Rubble: m.Ball(9, 6, new Vector3(0.6f, 0.34f, 0.5f), 0.35f, 3, 0.1f); break; case Reef.Kind.Branch: m.Staghorn(r); break; case Reef.Kind.Table: m.Table(r); break; case Reef.Kind.Brain: m.Ball(24, 13, new Vector3(0.5f, 0.4f, 0.5f), 0.12f, 5, 0.12f); break; case Reef.Kind.Fan: m.Fan(r); break; case Reef.Kind.Sponge: m.Sponge(r); break; case Reef.Kind.Kelp: m.Kelp(r, 46, 3); break; case Reef.Kind.Grass: m.Grass(r, 46, 2); break; default: m.Anemone(r); break; } return m.Done(); }
+
+    /// <summary>The same thing seen from afar: a few flat pieces with the outline and the colours of the near shape.</summary>
+    public static ArrayMesh Far(Reef.Kind kind)
+    {
+        var m = new CoralMesh(); var r = new Rng(77u + (uint)kind); switch (kind)
+        {
+            case Reef.Kind.Head: m.Dome(13, 4); break; case Reef.Kind.Brain: m.Ball(7, 3, new Vector3(0.5f, 0.4f, 0.5f), 0.12f, 5, 0.12f); break; case Reef.Kind.Rubble: m.Ball(5, 2, new Vector3(0.6f, 0.34f, 0.5f), 0.2f, 3, 0.1f); break;
+            case Reef.Kind.Table: m.Disc(9, 0.56f, 0.36f, 0.03f); m.Disc(7, 0.36f, 0.24f, -0.14f); break;
+            case Reef.Kind.Kelp: m.Kelp(r, 14, 1); break; case Reef.Kind.Grass: m.Grass(r, 11, 1); break;
+            case Reef.Kind.Soft: m.Ball(6, 2, new Vector3(0.24f, 0.36f, 0.24f), 0.1f, 2, 0); break;
+            case Reef.Kind.Fan: for (int i = 0; i < 7; i++) { float a = (i - 3) * 0.27f; m.Limb(new Vector3(MathF.Sin(a) * 0.12f, 0.02f, 0), new Vector3(MathF.Sin(a), MathF.Cos(a), 0), Vector3.Zero, 0.72f, 0.03f, 0.022f, 3, 1, 0, 0.4f, 0, 0.3f, 1, false); } break;
+            case Reef.Kind.Sponge: for (int i = 0; i < 4; i++) { float a = i * 1.7f, d = i == 0 ? 0 : 0.14f; m.Limb(new Vector3(MathF.Cos(a) * d, -0.03f, MathF.Sin(a) * d), new Vector3(MathF.Cos(a) * 0.25f, 1, MathF.Sin(a) * 0.25f), Vector3.Zero, r.Range(0.35f, 0.75f), 0.05f, 0.065f, 4, 1, 0, 0.6f, 0, 0, 0.5f, false); } break;
+            default: for (int i = 0; i < 9; i++) { float a = i * 2.4f, t = 0.25f + 0.09f * i; m.Limb(new Vector3(0, 0, 0), new Vector3(MathF.Cos(a) * t, 1, MathF.Sin(a) * t), new Vector3(0, 0.4f, 0), r.Range(0.38f, 0.56f), 0.065f, 0.045f, 3, 1, 0, 0.6f, 0, 0, 0.35f, false); } break;
+        }
+        return m.Done();
+    }
+    /// <summary>A ribbon that starts at p, runs along dir and droops; w: its width across.</summary>
+    void Leaf(Vector3 p, Vector3 dir, Vector3 wide, float len, float droop, int steps, float sway0, float sway1, float open0)
+    {
+        var no = dir.Cross(wide).Normalized(); int last = -1; for (int s = 0; s <= steps; s++) { float t = s / (float)steps, k = steps == 1 ? 1 - 0.75f * t : MathF.Sin(MathF.PI * (0.18f + 0.78f * t)); var c = p + dir * (len * t) + new Vector3(0, -droop * t * t, 0); int a = Add(c - wide * k, no, t, Num.Lerp(sway0, sway1, t), Num.Lerp(open0, 1, t)); Add(c + wide * k, no, t, Num.Lerp(sway0, sway1, t), Num.Lerp(open0, 1, t)); if (last >= 0) Quad(last, a, last + 1, a + 1); last = a; }
+    }
+    /// <summary>One plant of height 1 (the view stretches it): a thin stem with blades all the way up, thickest at the top.</summary>
+    void Kelp(Rng r, int blades, int steps)
+    {
+        Limb(Vector3.Zero, Vector3.Up, Vector3.Zero, 1, 0.013f, 0.008f, 3, steps == 1 ? 3 : 9, 0, 0, 0, 1, 0.5f, false);
+        for (int i = 0; i < blades; i++) { float h = 0.06f + 0.92f * MathF.Pow((i + 0.5f) / blades, 0.8f), a = i * 2.4f + r.Range(-0.4f, 0.4f), len = r.Range(0.5f, 0.95f) * (steps == 1 ? 1.25f : 1); float rise = r.Range(0.02f, 0.09f), tilt = r.Range(-1, 1); var d = new Vector3(MathF.Cos(a), rise, MathF.Sin(a)); Leaf(new Vector3(0, h, 0), d, new Vector3(-d.Z * 0.028f * tilt, 0.0042f, d.X * 0.028f * tilt) * (steps == 1 ? 1.8f : 1), len * 0.8f, rise * r.Range(0.6f, 1.9f), steps, h, h, 0.65f); }
+    }
+    void Grass(Rng r, int blades, int steps) { for (int i = 0; i < blades; i++) { float a = r.Range(0, Num.Tau), d = 0.7f * MathF.Sqrt(r.Next()), b = r.Range(0, Num.Tau), h = r.Range(0.25f, 0.7f), w = steps == 1 ? 0.017f : 0.0075f; Leaf(new Vector3(MathF.Cos(a) * d, 0, MathF.Sin(a) * d), new Vector3(MathF.Cos(b) * 0.35f, 1, MathF.Sin(b) * 0.35f), new Vector3(-MathF.Sin(b) * w, 0, MathF.Cos(b) * w), h, 0.05f, steps, 0, 0.7f, 0.35f); } }
+    void Disc(int around, float rad, float y, float cx) { int c0 = Add(new Vector3(cx, y - 0.02f, 0), Vector3.Up); for (int i = 0; i < around; i++) { float a = i * Num.Tau / around, w = rad * (1 + 0.13f * MathF.Sin(3 * a + rad * 9)); Add(new Vector3(cx + MathF.Cos(a) * w, y + 0.04f, MathF.Sin(a) * w), new Vector3(-MathF.Cos(a) * 0.15f, 1, -MathF.Sin(a) * 0.15f), 0.5f); } for (int i = 0; i < around; i++) { ix.Add(c0); ix.Add(c0 + 1 + i); ix.Add(c0 + 1 + (i + 1) % around); } }
 
     void Dome(int around, int rings)
     {
@@ -65,7 +94,7 @@ public sealed class CoralMesh
     }
     void Fan(Rng r)
     {
-        void Grow(Vector3 p, float a, float len, float rad, int left) { var (end, _) = Limb(p, new Vector3(MathF.Sin(a), MathF.Cos(a), r.Range(-0.06f, 0.06f)), Vector3.Zero, len, rad, rad * 0.7f, 3, 1, 0, left == 0 ? 0.5f : 0, p.Y * 0.8f, (p.Y + len) * 0.8f, 1, false); if (left == 0) return; for (int i = 0; i < 2; i++) Grow(end, a + (i == 0 ? -1 : 1) * r.Range(0.14f, 0.42f), len * r.Range(0.72f, 0.92f), rad * 0.7f, left - 1); }
+        void Grow(Vector3 p, float a, float len, float rad, int left) { var (end, _) = Limb(p, new Vector3(MathF.Sin(a), MathF.Cos(a), r.Range(-0.06f, 0.06f)), Vector3.Zero, len, rad, rad * 0.7f, 3, 1, 0, left == 0 ? 0.5f : 0, p.Y * 0.8f, (p.Y + len * MathF.Cos(a)) * 0.8f, 1, false); if (left == 0) return; for (int i = 0; i < 2; i++) Grow(end, a + (i == 0 ? -1 : 1) * r.Range(0.14f, 0.42f), len * r.Range(0.72f, 0.92f), rad * 0.7f, left - 1); }
         for (int i = 0; i < 3; i++) Grow(new Vector3(0, -0.03f, 0), (i - 1) * 0.42f, 0.24f, 0.022f, 4);
     }
     void Sponge(Rng r) { for (int i = 0; i < 5; i++) { float a = i * 1.7f, d = i == 0 ? 0 : 0.14f, h = r.Range(0.35f, 0.75f), w = r.Range(0.05f, 0.075f); var p = new Vector3(MathF.Cos(a) * d, -0.03f, MathF.Sin(a) * d); var lean = new Vector3(MathF.Cos(a) * 0.25f, 1, MathF.Sin(a) * 0.25f); var (end, dir) = Limb(p, lean, new Vector3(0, 0.3f, 0), h, w * 0.8f, w, 9, 4, 0, 0.45f, 0, 0.03f, 0.5f, false); Limb(end, -dir, Vector3.Zero, h * 0.35f, w * 0.78f, w * 0.5f, 9, 1, 0.2f, 0, 0.03f, 0.03f, 0.1f, false); } }

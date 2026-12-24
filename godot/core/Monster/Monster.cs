@@ -11,7 +11,7 @@ public struct Command
     public float MoveX, MoveZ;
     /// <summary>Where the eyes look (yaw 0 = +Z).</summary>
     public float AimYaw, AimPitch;
-    public bool Run, Jump, Bite, Sweep, Breath, Guard, Up, Down, Dash;
+    public bool Run, Jump, Bite, Sweep, Breath, Guard, Up, Down, Dash, Stomp, Atomic;
 }
 
 /// <summary>One kaiju: walking with weight, jumping, wading, eating, growing. Fights (core/Combat), lost parts (core/Body) and minds (core/Ai) build on it.</summary>
@@ -124,9 +124,9 @@ public sealed class Monster
             w.Food.Remove(e);
         }
     }
-    /// <param name="filling">how much more of it goes into growth; the score does not count that</param>
     /// <summary>Flesh torn off: it gets smaller, but never smaller than it began.</summary>
     public void Lose(float mass) { Mass = MathF.Max(MathF.Min(Mass, StartMass), Mass - mass); R = Growth.RadiusOf(Mass); }
+    /// <param name="filling">how much more of it goes into growth; the score does not count that</param>
     public void Gain(float mass, float filling = 1) { Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * filling, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)

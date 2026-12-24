@@ -32,7 +32,7 @@ public static class StoryMap
             Aim = "Eat what is smaller than you.", Tip = "Touch what is smaller than you to eat it. Crabs pinch, jellyfish sting, big fish bite.",
             After = "The crabs will remember you.",
             Goals = new ChapterGoal[] { new("sea", "Eat sea creatures", Count: 25), new("size", "Grow to {height}", HeightM: 0.7015) },
-            EnterM = 0.23, LeastM = 0.23, MostM = 0.23, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "day",
+            EnterM = 0.23, LeastM = 0.23, MostM = 0.23, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "day", Ready = true,
         },
         new("beach", 2, 1, "BEACH BULLY", "Up the sand, where the dogs are.", 0.13f, 0.74f)
         {
@@ -40,7 +40,7 @@ public static class StoryMap
             Aim = "Go up the sand and outgrow the dogs.", Tip = "Dogs bite and people kick while they are bigger than you. Grow, then turn the tables.",
             After = "Somebody called the police about \"a thing on the beach\".",
             Goals = new ChapterGoal[] { new("sea", "Eat beach critters", Count: 15), new("dog", "Eat a dog", Count: 1, Bonus: true), new("size", "Grow to the size of a person", HeightM: 1.748) },
-            EnterM = 0.69, LeastM = 0.69, MostM = 1.15, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "sunset",
+            EnterM = 0.69, LeastM = 0.69, MostM = 1.15, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "sunset", Ready = true,
         },
         new("wanted", 3, 2, "MOST WANTED", "The police are looking for you.", 0.22f, 0.66f)
         {

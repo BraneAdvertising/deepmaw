@@ -7,10 +7,12 @@ public static class Tuning
 {
     // health
     public const float HealthMass = 0.12f;          // a hit that takes this share of the victim's mass empties a full bar ...
-    public const float PvpScale = 0.4f; public static float PvpHealth = 0.62f;   // ... after these two factors between monsters
+    public const float PvpScale = 0.4f; public static float PvpHealth = 0.44f;   // ... after these two factors between monsters
     /// <summary>Two rivals take longer over each other, so that the player can find them at it.</summary>
     public const float RivalsHealth = 0.7f;
     public const float MaxHit = 0.6f, RegenDelay = 3, Regen = 0.03f, EatHeal = 1.6f, EatHealMost = 0.05f, EatHot = 0.2f;
+    /// <summary>What is left of healing (time and food) while a foe that fights it is within HuntedNear body lengths: running away helps once it has been shaken off, not before.</summary>
+    public static float Hunted = 0.2f, HuntedNear = 12;
     public const float LimpBelow = 0.35f, LimpSlow = 0.18f;
     // knock-down
     public const float DownTime = 2.6f, UpHealth = 0.45f, UpSafe = 1.5f, Shed = 0.12f, ShedKeep = 0.7f, Finisher = 3;
@@ -30,6 +32,13 @@ public static class Tuning
     public const float DashFar = 2.6f, DashTime = 0.45f, RamShare = 0.35f, RamPush = 6;
     /// <summary>What a beam on its body leaves of a runner's speed.</summary>
     public const float RaySlow = 0.6f;
+    // the stomp: a leap, and a wave through the ground where it lands
+    public const float StompJump = 1.5f, StompDamage = 0.1f, StompPerLevel = 0.03f, StompPush = 7;
+    public static float StompRadius(float r, int level) => (3.2f + 0.7f * level) * r + 3;
+    // the Atomic Breath: a long charge that anyone can see and break, then one stroke that decides
+    public const float AtomicBlast = 0.2f;
+    public static float AtomicCharge(float r) => 2.4f * SizeTime(r);
+    public static float AtomicRadius(float r, int level) => (4 + level) * r;
     // the throw
     public const int ThrowEvery = 3;
 

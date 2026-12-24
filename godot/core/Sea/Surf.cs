@@ -8,6 +8,8 @@ public sealed partial class Sea
 {
     /// <summary>Seconds a wave needs from s metres off to the waterline, over a bed that falls 4.5 in 100.</summary>
     public static float Travel(float s) => 2 * MathF.Sqrt((MathF.Max(0, s) + 1.5f) / (G * 0.045f));
+    /// <summary>The other way round: how far off a wave is that needs this many seconds.</summary>
+    public static float Offshore(float seconds) => seconds <= 0 ? 0 : seconds * seconds * 0.25f * G * 0.045f - 1.5f;
     static float Bend(float x, float z) => 0.5f * MathF.Sin(x * 0.031f + 1.3f * MathF.Sin(z * 0.017f)) + 0.35f * MathF.Sin(z * 0.043f + 1.1f * MathF.Sin(x * 0.023f + 2)) + 0.12f * MathF.Sin((x + z) * 0.13f);
 
     /// <summary>0..1 from a whole number, to the last bit the same on the card.</summary>
@@ -40,6 +42,9 @@ public sealed partial class Sea
     float RunSize(int j, float u) => 0.46f * (1 + 0.8f * Gale) * WaveSize(j, u) * (0.62f + 0.45f * Ring(u, 1200, j + 12000) + 0.31f * Ring(u, 4100, j + 15000));
     /// <summary>The wash: up the sand fast, back slowly. Height of its edge over the still sea.</summary>
     float RunUp(float q, float u) { float n = MathF.Floor(q), f = q - n; return RunSize((int)n, u) * MathF.Pow(f + 0.02f, 0.45f) * MathF.Exp(-3.2f * f) - 0.02f; }
+
+    /// <summary>Which wave is where: a crest passes this place whenever it is a whole number, and that number is the wave (see WaveAt).</summary>
+    public float Phase(float s, float x, float z, float time) => (time + Travel(s)) / Period + Bend(x, z);
 
     float Breaker(float s, float bend, float time, float u)
     {
