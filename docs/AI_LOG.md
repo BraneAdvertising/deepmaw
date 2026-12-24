@@ -4102,3 +4102,20 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 **Now:** sweep against an equal one: R 8 2.4 R far at 8.3 R/s, R 80 2.5 R at 4.3 R/s. A leap of a giant now carries as far in its own lengths as a small one's (before it fell short). At sea R 8: near 90 %, undecided 0 % of 24. Army against R 60: 359 hits in two minutes, health 1.00.
 **Tests:** fight all passed; godot/test 251 passed, 0 failed; DEEPMAW.csproj 0 errors; modes 1 FAILED (88 / 57 / 38 %, Skill.Of); scale all passed.
 **Not verified:** fights at sea in a picture (the strips stand on the test plain, R 120), online with the slower knock (host and guest run the same Move), a real match up to R 300.
+
+## 2026-12-24 · look lane (h33/sky), port part 9 · mist, clouds without rows, the Earth from space
+**Goal (lead session):** three remarks on look_8, then the open checks; for the modes lane the sea on the ball to the other side of the Earth and no haze up there.
+- **Mist** at a giant's legs: flat veils on the water instead of balls; density goes by rain and mist. **Clouds:** the map is shifted by its own heavily blurred self on 30 and 85 km, so no rows. (The flat brown in the lowest row of look_8 was the test scene without a sea.)
+- **Sea from high up** (`game/Look/FarSea.cs`, `shaders/look/far_sea.gdshader`): one draw call, 17 000 triangles, round the ball. Beyond the wave mesh (130 km) always, in its place from 30 to 70 km of camera height on.
+- **Sky:** `Ball.Follow(hero, eye)` takes the whole place of the camera now: it stands to one side of the point the ball touches, so its upright and its horizon are its own (global `look_up`; before, the rim of air was hidden behind the Earth). A glowing rim at the edge. Haze goes to nothing between 12 and 90 km (`Ball.Air`).
+- **My own fault, repaired:** the wide margin I had put on every island for the ball doubled the draw calls. `IslesView.Sink` gives each only what it sinks. R 600: 1057 calls and 4.9 M triangles before, 790 and 2.2 M now (budget 400; the rest is not from this lane as far as I know, not broken down).
+**Picture:** docs/art/port/look_11.jpg: R 12000 now, R 20000 (older, for comparison); R 60000 at 14:00 (sea still too green) and 17:24 now; a duel at R 400; Survival at night.
+**Tests on 56caa94f (before the far sea):** programs.sh Free Play at dusk 25 s RESULT PASS (0 of 73 waited); Story 1 and 3 warm up and run without errors; net_proof REAL=1, one guest: all passed; Survival at 21:00 and a duel at R 400 looked at, nothing wrong seen.
+**Not verified:** programs.sh with the far sea (it is drawn in the warm-up); a real card; the climb in motion, above all between 30 and 70 km of camera height where the seas change places; the far sea by night.
+**Open:** a fresh import reports two missing pictures of the sperm whale (sea lane told through the lead).
+
+### look lane, port part 9, addition: the same distance at every level
+- The speed lane saw a paler distance on High and Ultra (levels_four.jpg). Cause as they said: the volumetric haze lay on top of the ordinary one. It carries only rain, mist and a little lamplight now; on a clear day it is off (`Quality.WantAir`, set by Look). R 20, 14:00, clear, High against Medium: at most 2 of 255 apart in each ninth of the picture's height.
+- Mist: clear near by, thick far off, the sky goes with it (it was thickest right in front of the hero).
+- programs.sh, Free Play at dusk with changing weather, 30 s: RESULT PASS, 0 of 87 pictures waited; run before the last two numbers for mist were changed. Far sea and FarSea's warm-up were part of it.
+- Not verified: a real card; High against Medium in rain, mist and at night; the moment the haze comes in, in motion.
