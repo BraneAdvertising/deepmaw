@@ -5535,3 +5535,6 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Gull a white paper plane**: `godot/game/Story/GullView.cs`, new `godot/shaders/story/gull.gdshader`: half the size and more; feathers, grey back, an eye.
 - Pictures: `docs/art/port/story_13.jpg` (chapter 13 at 20 s before and after, newsreel, gull, sign in chapter 4).
 - `all.sh` was started on 0654dab4 and stopped by me after build and city (33 passed), because these files had to change: no result for the rest.
+- Faces filmed after all: DEEPMAW, GORMAUL and SKRITCH roar with bared teeth, lips and tongue: nothing to add. A blow hardly showed: now the mouth is torn open and the head jerks aside for about half a second (Mover.Face.cs, ache; a quarter of it while they attack). Picture: docs/art/port/kaiju_faces2.jpg.
+- Tests, on the merge 37f02284 (port/next of 23:20): test/fight all passed, net_test all passed (691 PASS). godot/test 457 passed, 0 failed, run again after the faces.
+- Not verified: gallop and knuckles in the running game and online; FERROX's face; a graphics card; a person playing.
