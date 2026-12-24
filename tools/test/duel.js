@@ -6,6 +6,7 @@ const L = require('./cine_lib.js');
   console.log('swallow', JSON.stringify(a));
   const log = await L.film(p, 'duel', 12, [0.5, 1.5, 2.4, 3.2, 4.5, 6.0, 7.5, 9.0, 11.0]);
   for (const l of log) console.log(JSON.stringify(l));
+  { const z = log[log.length - 1][1], good = !a.alive && a.ended && z.state === 'end' && z.title === 'VICTORY' && !z.endHidden; console.log((good ? 'PASS' : 'FAIL') + ' the rival is swallowed, the match ends and the victory screen is up', JSON.stringify(z)); }
   console.log('cinelog', JSON.stringify(await p.evaluate(() => g.cine.log.slice(-12))));
-  } catch (e) { console.log('EXC', e.message); }
+  } catch (e) { console.log('FAIL exception', e.message); }
   console.log('errs', JSON.stringify(t.errs.slice(0, 8))); await t.stop(); })();
