@@ -1,6 +1,6 @@
 #!/bin/bash
 # a job for open gait.js pages: tools/dev/gj.sh "1 8 40" '{"ACT":"walk","TAG":"x"}'  (page <n> is started with: SERVE=<n> H_PORT=94<nn> node tools/dev/gait.js &; R is set to the page's number unless the job names one)
-D="$(dirname "$0")/out"; for r in $1; do rm -f $D/gj_$r/j.done; python3 -c "
+D="$(dirname "$0")/out"; for r in $1; do mkdir -p $D/gj_$r; rm -f $D/gj_$r/j.done; python3 -c "
 import json,sys
 o=json.loads(sys.argv[1])
 if 'JSF' in o: o['JS']=open(o.pop('JSF')).read()
