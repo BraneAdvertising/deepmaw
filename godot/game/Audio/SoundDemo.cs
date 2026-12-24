@@ -7,7 +7,7 @@ using Godot;
 
 namespace Deepmaw.Sounds;
 
-/// <summary>The scene of the sound lane: a quiet beach, and eight moments one after the other (or one: -- --moment=3). Keys 1 to 8 start a moment, 0 the beach.
+/// <summary>The scene of the sound lane: a quiet beach, and eight moments one after the other (or one: -- --moment=3). Keys 1 to 8 start a moment, 0 the beach. --again: the sound is taken down and set up a second time first, as in a second match.
 /// tools/port/sound/samples.sh plays them through Godot's film writer into docs/art/port/sound_*.ogg and prints what was counted.</summary>
 public partial class SoundDemo : Node3D
 {
@@ -25,7 +25,7 @@ public partial class SoundDemo : Node3D
     {
         world = new World(new MatchSetup { Seed = 7, Hour = 16, StartR = 0.4f }); float th = 1, d = world.Island.CoastAt(th) - 14; hero = world.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, 0.4f) { IsPlayer = true }); rival = new Monster(Species.Gormaul, hero.X + 9, hero.Z, 3) { Id = 1 }; world.Monsters.Add(rival); rival.Alive = false;
         AddChild(new Camera3D { Current = true, Position = new Vector3(0, 2, 6) }); AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.05f, 0.07f, 0.09f) } });
-        AddChild(sound = new SoundView(world, hero)); var layer = new CanvasLayer(); AddChild(layer); layer.AddChild(text = new Label { Position = new Vector2(40, 40) }); text.AddThemeFontSizeOverride("font_size", 26);
+        AddChild(sound = new SoundView(world, hero) { Hears = false }); if (Main.Arg("again") != null) { RemoveChild(sound); sound.QueueFree(); AddChild(sound = new SoundView(world, hero) { Hears = false }); } var layer = new CanvasLayer(); AddChild(layer); layer.AddChild(text = new Label { Position = new Vector2(40, 40) }); text.AddThemeFontSizeOverride("font_size", 26);
         alone = Main.Arg("moment") != null; Begin(alone ? (int)Main.ArgF("moment", 1) - 1 : 0);
     }
     public override void _UnhandledKeyInput(InputEvent e) { if (e is InputEventKey { Pressed: true, Echo: false } k && k.Keycode >= Key.Key1 && k.Keycode <= Key.Key8) { alone = true; Begin((int)(k.Keycode - Key.Key1)); } }
@@ -43,7 +43,7 @@ public partial class SoundDemo : Node3D
             case 0: if (t > next) { next = t + 0.42f; if (t % 6 < 3.5f) Foot(Ground.Sand); } if (Now(8)) Eat(); if (Now(8.8f)) Eat(); break;
             case 1: { float[] rs = { 0.4f, 2, 8, 20, 60 }; int i = Math.Min(4, (int)(t / 3.4f)); Size(rs[i]); if (t > next) { next = t + new[] { 0.42f, 0.55f, 0.85f, 1.1f, 1.6f }[i]; if (t % 3.4f < 3) Foot(Ground.Grass); } break; }
             case 2: { int i = Math.Min(3, (int)(t / 4.2f)); if (t > next) { next = t + 0.62f; if (t % 4.2f < 3.6f) Foot((Ground)new[] { 1, 0, 2, 3 }[i]); } break; }
-            case 3: { int i = (int)(t / 2.5f); if (i < 8 && Now(i * 2.5f + 0.1f)) { var s = new[] { Species.Deepmaw, Species.Gormaul, Species.Skritch, Species.Ferrox }[i % 4]; Size(i < 4 ? 3 : 40); hero.Species = s; sound.Roar(hero); hero.Species = Species.Deepmaw; } break; }
+            case 3: { int i = (int)(t / 2.5f); Size(i < 4 ? 3 : 40); if (i < 8 && Now(i * 2.5f + 0.1f)) { var s = new[] { Species.Deepmaw, Species.Gormaul, Species.Skritch, Species.Ferrox }[i % 4]; hero.Species = s; sound.Roar(hero); hero.Species = Species.Deepmaw; } break; }
             case 4:
                 Size(20); sound.Siren(1, At(5, -1)); if (t > 6) sound.Siren(2, At(-7, 3), true); if (t > 3 && t < 13)
                 {

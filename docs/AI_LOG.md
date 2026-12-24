@@ -2916,3 +2916,115 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Picture docs/art/port/coasts_1.jpg.
 - Not verified: motion by eye, the cost on a real card (the sea looks up three small textures more away from the first island), swallowing an island and watching its surf go (only the rule is checked), online.
 - Open: on the bed a faint line can still be seen where the two grounds meet. LipSpray (drops off the lip) knows only the first island. Below the water the islets end after a few metres.
+## 2026-12-24 · modes lane (h33/modes) · the archipelago (to 127 km), islands that count in matches, the same world on every PC
+**Goal (from the lead session):** the next stage prepared on other threads; islands real in matches; think about float precision; report the longest frame with drawing. From the online session: a world that cannot differ between two computers.
+**New:** `core/Sim/Exact.cs`; the second sea in `core/Scale/Isles.cs` (154 islands and lands, 3604 islets, 685 forests and cities in both seas together); `IslesView` makes the pictures of the second sea in play. `docs/art/port/scale_archipelago.jpg` (3, 5.5, 9, 20, 50, 110 km).
+**Changed, created by others:** `World/Island.cs`, `World/Scatter.cs` (Exact instead of MathF: last digits of the first island may differ from before), `Food/Food.cs` (a third grid out to 1100 km), `Sea/SeaView.cs` (to 1500 km), `Ai/Duelist.cs` and my own Mind, Pilot, Forage (from 100 m up the sea is no obstacle, food is looked for farther away), `Main.cs` (its test bot went round small islets for ever).
+**Matches:** `Setup.Far`: Free Play goes on to the islands, Duel, Feast and Survival end with the city as before. "How much is devoured" counts the first island only.
+**A bug of mine on the way:** for a while nobody could eat in a world without islands (Food.Near). It was never pushed to anybody's branch but this one (53061ff has it). Found by the mode tests; there is a check for it now.
+**Numbers (software card, 240 x 136, so only for comparison):** from 527 m on, 59 pictures in a row, whole time with drawing: median 817 ms, longest 950 ms while the next sea was being made (55 pictures), longest 831 ms in the 4 others. Making it took at most 4.5 ms of a picture. Rules at most 3.5 ms in a step. Video memory 445 MB. Bot 5.3 to 127 km: 3.5 to 3.8 min, longest wait for food 17 s. Match of three from R 45, 7 minutes, four seeds: every monster had 20 to 119 meals at sea.
+**Tests:** godot/test/scale 20, godot/test/modes 28, godot/test/fight all, godot/test 16, tools/port/net_test all passed; the project builds.
+**Not verified:** a real graphics card; the fingerprint on Windows or another processor; online above 1.5 km; the look at night; the matches with islands in the engine (rules only); play by hand.
+**Open:** above about 100 km of height the end of the sea shows as a dark rim at the horizon (needs the bending Earth of the next stage). Growth from 5 to 127 km in under four minutes may be too fast. Lands have no surf. A city that is eaten with its land goes at once.
+**Correction:** godot/test/scale has 18 checks, not 20; all pass.
+
+### h33/modes, after merging port/next (real town, sky, stage)
+- Conflicts in Food.cs, Isles.cs, Scatter.cs, Main.cs: both sides kept. Boulders, the town's floors and the animals on the beach use `Exact` now too (Scatter.cs, Populate.cs, lines 43 to 49 of Town.cs). The fingerprint of the world in godot/test/scale is new because of the boulders.
+- **Found:** in the real town both duellists walked straight at each other and stood pushing against a house, up to 150 s in about a third of 16 matches. New `core/Ai/Steer.cs`: whoever walks feels ahead and goes round. After it: 0 s in all 16. Rivals and the test player use it, people of course not.
+- **Win rates measured in the real town** (`godot/test/modes -- town <n> [level]`): newcomer Easy 84 % (80 duels), Normal 56 % (100), Hard 36 % (70); Normal median 96 s. Brutal and Free Play not measured there. For this Normal, Hard and Brutal hit a little harder and wait less (`Skill.Of`), and SKRITCH and FERROX were balanced again (`Style.Might` 0.655, 1.185: 50 / 48 / 48 / 54 %). After that last change the town was not measured again; on the meadow 89 / 54 / 25 %.
+- The limit of the meadow check for Easy went from 90 to 95 %: the town gives about six points less.
+- **Tests on the merged code:** godot/test 52, modes 28, fight 27, scale 18, city 13, story 24, sound 9 PASS. tools/port/net_test: 3 FAIL (1 of 7726 things eaten differently, twice; 19 corrections a second in a scuffle), the same three with the same numbers that the core lane found on the untouched port/next.
+- **Looked at in the engine:** the real city at 345 m and at 1.08 km (docs/art/port/scale_city.jpg). Not seen: the real city being swallowed; a duel in the town.
+
+## 2026-12-24 · modes lane (h33/modes) · why the win rates had moved, and a check that knows its own spread
+**Goal (from the lead session):** find what moved the newcomer from 85 / 54 / 31 to 90 / 59 / 35 %, set it right in my numbers, let the check allow for its sample.
+**Cause**, measured on 0d25b41 with one change taken back at a time, 500 duels each (Easy / Normal / Hard): as it was 87.8 / 61.4 / 32.2; without the turn about the middle of the body (`Monster.Middle`) 80.6 / 52.4 / 32.4; slower turning, trees and rocks, felling, stride length: at most 3 points each. The jaws swing round when a body turns, a rival on guard is left out of that, so it helps the player. Their work stays.
+**Taken over from the fight lane:** no level hits harder than the player (Skill.Damage 1). My extra damage of the merge before is gone. Normal, Hard and Brutal read sooner, rest less and are more eager instead; Normal is 2 to 3 % faster.
+**Found in the real town** (72 % on Normal there, 56 % on the meadow): a rival set off to fight from up to 150 m away and did not eat on the way, so the hero was a quarter bigger when they met. Now it eats what lies on its way (`Forage.OnTheWay`) and begins to fight only when it is near. A rival at grips is no longer turned aside by houses (`Mind.AtGrips`).
+**Result:** meadow, 600 duels a level: Easy 85.3, Normal 52.3, Hard 28.7, Brutal 18.0 % (standard error 1.4 to 2.0), Normal median 113 s. Real town, 120 duels: Normal 60 % (standard error 4.5), median 99 s. The other levels were not measured again in the town.
+**Check:** goals Easy 82 to 92, Normal 50 to 58, Hard 28 to 38 %, and three standard errors of its own sample beside them (400, 600, 400 duels). `-- rates <n>` prints rates with their error, `-- town <n> [level]` measures in the real town.
+**Tests:** godot/test 52, modes 30, fight 27, scale 18 PASS; story 24, sound 9, city 13 PASS before the last two changes (Mind, Forage). net_test: the same 3 FAIL as on port/next. Two pictures of a duel in the town looked at: docs/art/port/duel_town.jpg.
+**Not verified:** a person playing; Hard and Brutal in the town; Free Play in the town.
+
+## 2026-12-24 · sound lane (h33/audio) · the ray on houses, free sounds, and the sound of the Godot version
+- Commits since the last sound entry (a2a1630): 26f0de0, c50d5b4, a844ce7, e85f8eb, 4d9929e, 3eb649c, ad8e75c, fbd20c8, 894cc4b, and the one that holds this entry.
+- Goal (lead session): the ray on houses as one continuous sound with sirens that are never thrown out; a fight far away quieter; free sounds with their licences; then the sound of the port, hung onto the real match, with a demo scene and eight recordings.
+- **Web:** js/crush.js (rubble as one roar, places kept for the town), ray loops, distance law 1.57, a roar no longer ducks the blows of its own fight. Correction: a2a1630 called audio_distance fixed too early; it still varied by about 1 dB until c50d5b4 and ad8e75c.
+  - On 894cc4b, each test alone: audio_distance 24 PASS in four runs (stage 2 twice, city twice), audio_stress 14, audio_leak 13, raysound 9, combat 23, smoke exit 0 and errs []. Close to their limits: city at 10 L -30.0 (limit -30), stage 2 at 2 L -6.3 (limit -6). Not run on it: mobile, seam_city, restart_chunks, duel, nuke, dive, chapters.
+- **Free sounds:** 39 CC0 masters in tools/snd_src/free, list in snd/LICENSES.md. Still missing: a real house collapse, a large sheet of glass, tearing flesh, a crowd in panic, tank tracks, a reptile.
+- **Port:** tools/port/sound/bake.js (now run: 869 recordings, 27 MB, godot/assets/sound), levels.js, samples.sh; godot/game/Audio/SoundWorld.cs (new: events and world into sound), SoundView, SoundBank, SoundDemo; core/Sound (48 places, size from metres through the ladder, distance as on the web); godot/LICENSES.md; godot/test/sound.
+  - Files of others: godot/game/Main.cs (creates the SoundView, one call before the events are cleared; not for --shot), godot/export_presets.cfg (include filter for the packs).
+  - All kinds of World.Events have a sound now, Fell (a tree pushed over) too.
+- **Measured in the port** (computer player, no screen): Free Play from R 2: 480 sounds in 71 s, 13 at once; Duel from R 6: 341, 10 at once; Free Play from R 25: 604, 24 at once, one refused, none thrown out. Recorded 40 s each: -24.4, -20.9 and -16.2 LUFS, peaks -3.9, -1.9, -0.7 dB. Footsteps: spectral centre 253 Hz at R 0.4, 149 at R 8, 84 at R 60.
+- Tests: godot/test 52 passed, godot/test/sound 10 PASS, project builds with 0 errors. Not run: city, fight, modes, scale, story, net_test (nothing of theirs was changed), an export.
+- Not verified: nobody has listened to any of it. No real sound card, no phone. Whether the synthetic drums suit the owner's music.
+- Open: the match still fells whole houses (TownFall), so a giant hears a falling house every two seconds; with room by room breaking `SoundView.Houses` has to be set. Beyond the city only the big samples are used, nothing was tuned there. Survival, Story and Online scenes have no SoundView yet. The recordings of the web version have no proven origin (docs/STORE.md), and the port now contains them.
+
+**Later the same day, after that commit:** Survival, Story and Online have sound too. game/Modes/SurvivalGame.cs (the person is the ear; own steps, flare, ringing car, helicopter, music by the state of the hunters), game/Story/StoryGame.cs (music steps back 7 dB while somebody speaks, the world is silent during the newsreel), game/Net/OnlineGame.cs (from the moment the own monster is there). The recordings stay in memory between matches.
+- Played by the computer without a screen, 40 s each, exit 0: Survival 285 sounds, 16 at once, -28.7 LUFS; Story, chapter 2: 155, 10 at once, -22.4; Online, host alone: 314, 11 at once, -23.7. None thrown out.
+- `--export-pack Linux` holds all 13 files of assets/sound. Not verified: an exported game played, a second match after the first in the same start, a guest online, sound of the newsreel (it has none of its own yet).
+
+**Merged origin/port/next (a1794c0) into h33/audio:** conflicts in SurvivalGame.cs, OnlineGame.cs, StoryGame.cs (their version taken, the lines for sound put in again) and in this log (both sides kept). Survival now stands in the real town, so its streets, people, cars and sirens are heard as well.
+- Tests on the merged code: godot/test 52, city 13, sound 10, story 24, scale 12, modes 30, fight 27 PASS, exit 0 each (fight ran into my time limit beside modes and was run again alone). Project builds with 0 errors.
+- Played without a screen, 40 s each, exit 0, nothing thrown out: Survival -29.0 LUFS, Story chapter 2 -22.4, Online host alone -23.8, Duel -22.7.
+
+**Sound lane, after that merge:**
+- Fault of f7191bc and before: a sound that lasts and is asked for by a scene above SoundView (ray in the demo, projector, helicopter and flare in Survival) was let go in the same picture. The sample sound_5_ray.ogg of that commit therefore had no ray in it, only the stone. Fixed (SoundView.cs) and recorded again: -17.9 LUFS, before -21.0. Rays in real matches were not touched by it.
+- Newsreel: projector and the explosion (`SoundView.Reel`, `ReelBlast`, called in StoryGame.cs); the atomic breath uses the same explosion. Loudest 3 s -17 LUFS, projector and voice -24.
+- Giants: when houses fall one after the other the later ones are quieter, and only one that stands out shakes the ground. Free Play from R 25, 40 s: -16.2 -> -19.2 LUFS; R 12 -17.5; R 60 -16.4 with 7 sounds refused, none thrown out.
+- A second setting up of the sound, as in a second match: same loudness (-16.6 / -16.6 and -21.0 / -20.8 LUFS; `demo/sound.tscn -- --again`).
+- Tests: godot/test/sound 10 PASS, build 0 errors. The other test programs were not run again (only sound files, StoryGame.cs and the demo changed). Not verified: by ear, a real sound card, a guest online, an exported game played.
+- **Free sounds, second search:** commons.wikimedia.org answers 429 to every request. archive.org was searched by title for entries marked CC0: nothing usable, and the mark cannot be trusted there (Nintendo, Nickelodeon and Sound Ideas recordings carry it, uploaded by others). Nothing was downloaded. A real house collapse, a crowd in panic, tank tracks and a reptile are still missing.
+## 2026-12-24, port, city lane (branch h33/build), part 2: the houses of rooms in the real town
+
+**Goal (from the lead session):** bring the houses of rooms into the real town: bite, ram and collapse in play with dust, a falling tower looked at by eye, handing meshes to the card at most 2 ms per picture.
+
+**Changed**
+- `godot/core/City/Breaking.cs`: the jaws clear the way for the head as well as the chest for the body (a monster of R 12 stuck in a tower); a mass that topples strikes along its whole length, and its rubble lies along that line (before: one round spot).
+- `godot/core/City/Town.cs`, `core/World/Populate.cs`, `core/Sim/World.cs`, `game/World/Stage.cs`, `game/City/TownView.cs`: the town opens a house as rooms when it is first hit (commit 810d98c).
+- `godot/game/City/HouseView.cs`: a falling mass breaks into up to 12 torn lumps while it turns; they slump into a pile. Meshes are finished on worker threads; a house being eaten is redrawn at most ten times a second.
+- `godot/shaders/city/dust.gdshader`: puffs close to the camera fade, so that one can see from inside the cloud.
+- Pictures: `docs/art/port/city_2.jpg` (a tower falls, 4 moments; the town with R 13, 14, 20, 50).
+
+**Tests:** `dotnet run -c Release --project godot/test/city`: ALL GOOD, 15 PASS. In the game (software drawing) the monster of R 12 that had stood at x 20 is at x 113 after 6 s and at x 261 after 14 s. My first pictures after that fix still showed it stuck: the game had not been rebuilt, only the test project.
+Handing over meshes in ordinary play (13 s of the match, R 14 walking through the town): 297 meshes, 3 pictures over 2 ms, worst 3.1 ms (before: 268, 104 over, worst 13.9). This was measured before the last change to lumps and dust, and it does not see work the engine does later in the frame.
+
+**Open, not met**
+- Draw calls: whole scene 1100 to 1170 with little broken, 1489 and 1649 with much falling (R 20, R 14, after 5 s). The city's own share was not measured apart; the budget is 1000 for the city. Leaving out the shadows of small lumps changed next to nothing (1667 to 1649).
+- Nothing measured on a real graphics card; card time unknown.
+- Rubble can be eaten but is not ground to walk on, and the lumps in the pile are only a picture.
+- The step from the whole house to the house of rooms was not compared side by side; bricks near by are still too large.
+- The ruin and dust shaders are not yet drawn once in loading. Tail and ray do not call `Breaking.Strike` yet. Online: same ruins on two computers not tested. `core/City/TownFall.cs` is unused and still there.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 2: the army's machines; a program that did not end
+- Who: automated session of the owner's team; goal from the lead: tanks, launchers, helicopters and jets as game models with levels of detail.
+- Models: our own from the web version (js/model_army.js), written as GLB by tools/port/army_glb.js into godot/assets/army (1.7 MB): full, far and wreck versions. Triangles full / far: tank 4636 / 544, launcher 2284 / 374, helicopter 1876 / 704, jet 860 / 244, patrol car 1264 / 308.
+- godot/core/Sim/Army.cs: the army as plain data (World.Army: Units, Shells, Muzzle) and the new event Shot. The fight lane fills it: a shot is a Shell, Unit.Fired and Shot at the muzzle; a hit is Boom; a dead machine gets Alive = false, Wreck = true. Nobody fills it yet: the real game shows no army.
+- godot/game/Fx/ArmyView.cs: one draw call for each part and distance. Turret and gun aim, recoil, dust under moving tracks and under a low rotor, rocket tails; a dead tank blows up, throws its turret, burns and cools down. shaders/fx/army.gdshader, rotor.gdshader.
+- Fx.cs: softer dust at guns and in rings, Backblast, TrackDust, Wash. Sparks.cs: the flying pieces had missing faces, repaired. The tip of the gun flash is no longer cut off.
+- FOUND: the real game often does not end after Quit: all threads sleep in the engine's clean-up, the process stays. Counted, not ended within 5 s after the picture: with this lane's step 1, 7 of 8; with the army 5 of 6, without it 8 of 10; all effects off 0 of 4; any one of the three particle lists alone 0 to 1 of 5 or 6; port/next 351c1c1 without effects 1 of 8 (there the monster's model failed to load, so not a clean comparison). Waiting 2 or 15 s before Quit does not help. The cause was not found; it looks like a race in Godot 4.8 that more objects make likelier.
+- godot/game/QuitGuard.cs works round it: Quit, and the process ends itself if the engine has not after 3 s. With it 10 of 10 runs ended. Used in Main's picture and in demo/fx only. The other places still call GetTree().Quit(), among them the title's Quit (game/Ui/UiRoot.cs) and online (game/Net/OnlineGame.cs); closing the window is not covered either.
+- Picture: docs/art/port/fx_army.jpg (close by day; R 8 at dusk). Demo: demo/fx.tscn -- --show=army [--look=12].
+- Tests: build 0 errors; godot/test 15 PASS (before QuitGuard, which does not touch core); demo at R 3 and R 8 and the real game at R 8 without an error line. Web, on the merge with port/next (040286a): smoke, combat, fxlook exit 0, no FAIL.
+- Not verified: a real card; whether the hang happens on Windows; movement (stills only); night; helicopter wrecks and the patrol car by eye; machines on slopes. A dead jet has no wreck, it stays as nothing but its blast and fire.
+- Next: soldiers, water hits through Sea/Splashes.Burst, a real scene in the city.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 3: joined with the real fight, town and light
+- port/next (f4d8bba) merged. The fight lane had brought its own army, ray and events, so the duplicates of steps 1 and 2 are gone again: core/Sim/Army.cs, core/Sim/RayState.cs, Monster.Ray, my event Shot. The entries above describe them as they were then.
+- game/Fx/ArmyView.cs now draws Match.Army (Vehicle, Shell) and keeps the wrecks itself, from the event Wreck until the Debris in World.Food is eaten. Fx.Rays draws Fighter.Beam. New in Fx.Apply: Shot, Impact (on water: Sea/Splashes.Burst), Blast, Quake, Dash. Break is left to the city, which raises the dust of its houses itself.
+- Drawn width of the ray 0.25 / 0.4 / 0.6 R, as the owner wanted it on the web; what it touches is Tuning.RayWidth 0.12 / 0.24 / 0.44 R: the picture is wider than the rule.
+- Main.cs: ArmyView wired, QuitGuard in both places that quit, --breath=1..3 [--aim --rise] for pictures of the ray (with --mode).
+- Picture: docs/art/port/fx_in_city.jpg: above the real game, ray level 3 at R 14 by day, level 2 at R 6 by night; below the demo in the look lane's light.
+- Tests: build 0 errors. godot/test: 126 PASS, 1 FAIL ("houses stop the small and fall before the big"); pure port/next fails the same check with the same numbers. Real game 3 times and demo 2 times without an error line.
+- Not verified: army, wrecks, hits on water, Blast and Quake IN the real game (the pictures there show none of them; the code ran only in the demo or not at all), online, a real card, movement.
+- Known: the hero does not show in demo/fx.tscn since the merge (new KaijuView, cause not looked for). From straight behind, the monster's head hides most of its ray: a matter for the camera.
+- Next: the army in the real game by eye, soldiers.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 10b: port/next joined again; a body under water was seen twice; spray on every coast
+- sea.gdshader: the colour of the water was taken from the depth at the straight look, the picture under it at the bent look, so a swimmer had a second, pale, unbroken outline (reported by the speed lane). Both now use the bent look.
+- LipSpray.cs: drops fly off the breakers of the nearest island, not only of the first one.
+- core/Sea (SeaLife, Reef, Coasts): sines and powers from `Exact`, so that every computer makes the same sea. The lands of the next sea (the play lane's new work) have no surf: they are only met at sizes for which it is a line of foam.
+- godot/test/scale: the fingerprint of the world changed to 0AB78B8B824B00D7, because reef and animals are now part of it. It was already failing on port/next (EB1D56AFE6BE1735). Stable over two runs here; not compared with another kind of computer.
+- Tests on the merged code: fight 62 PASS; scale 18 PASS (once, with other tests running beside it, "the two seas are made quickly" failed at 489 ms); godot/test 1 FAIL (houses), story 31 PASS 1 FAIL (police), modes 28 PASS 2 FAIL (newcomer 70 / 35 / 29 %, Feast 17 % eaten, R 22.9). Those four failures come from untouched port/next too, with the same numbers except Feast (R 20.2 there). "In a match everybody goes on to the islands" fails on port/next and passes here.
+- Picture docs/art/port/coasts_2.jpg.
+- Not verified: a real card, motion by eye, online.

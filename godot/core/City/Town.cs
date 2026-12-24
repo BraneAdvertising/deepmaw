@@ -51,7 +51,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
             float x = x0; while (x < x0 + w - 4)
             {
                 float lot = town > 0.45f ? g.Range(16, 27) : g.Range(11, 19); if (x0 + w - x - lot < 9) lot = x0 + w - x; float dep = d / 2 * (town > 0.45f ? g.Range(0.86f, 1) : g.Range(0.62f, 0.95f)), u = g.Next();
-                float h = 6.5f + 9 * g.Next() * (0.5f + mid) + mid * 20 * u * u + town * (18 + 105 * MathF.Pow(g.Next(), 2)); int floors = Math.Max(2, (int)(h / 3.5f)); h = floors * 3.5f + 0.7f;
+                float h = 6.5f + 9 * g.Next() * (0.5f + mid) + mid * 20 * u * u + town * (18 + 105 * Exact.Pow(g.Next(), 2)); int floors = Math.Max(2, (int)(h / 3.5f)); h = floors * 3.5f + 0.7f;
                 int shape = h > 60 ? (g.Chance(0.45f) ? 1 : g.Chance(0.5f) ? 4 : 0) : h > 26 ? (g.Chance(0.6f) ? 0 : g.Chance(0.6f) ? 2 : 1) : h < 12 && mid < 0.62f ? 3 : g.Chance(0.8f) ? 0 : 2, skin = shape == 3 ? 10 + g.Int(6) : h > 34 ? g.Int(10) : g.Chance(0.3f) ? g.Int(3) : 10 + g.Int(6);
                 float gap = shape == 3 ? 1.2f : g.Chance(0.8f) ? 0.02f : 0.9f, bz = side == 0 ? z0 + d - dep / 2 : z0 + dep / 2, bx = x + lot / 2, bw = lot - gap, y = 1e9f; for (int c = 0; c < 4; c++) y = MathF.Min(y, Island.HeightAt(bx + ((c & 1) == 0 ? -bw : bw) / 2, bz + ((c & 2) == 0 ? -dep : dep) / 2));
                 Buildings.Add(new Building { X = bx, Z = bz, Y = y, W = bw, D = dep, H = h, Shape = shape, Skin = skin, Seed = Math.Clamp(g.Next(), 0.001f, 0.999f) }); x += lot;
