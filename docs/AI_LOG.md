@@ -4693,3 +4693,13 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - The straight line at the foot of a ray's steam and of a blast over the sea: the sea writes depth and cut the flat clouds. Over water they now fade towards the surface (Puffs.Sea, puff.gdshader). fx_ashore_cut.jpg, lower row. The explosion of chapter 8 is the same Atomic blast; its own scene was NOT looked at.
 - godot/test: 301 passed, 0 failed. Build 0 errors.
 - Not verified: a real card, in motion, the other three walking ashore, rain on a wet hide, Online.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 17: helicopters and the story's people in the mouth
+- Goal (lead): held and chewed like the tanks.
+- Helicopters and jets: core/Combat/Army.cs (fight lane) notes a bitten flyer as the last meal (Monster.Ate, Meals), by the number Army.EatenFlyer; only the pictures read that note. ArmyView draws it in the jaws with a stopped rotor. If the flyer is too small or too large for the mouth it bursts as before. Seen: GORMAUL, R 9: fx_heli.jpg.
+- The story's people (Story/CastView.cs, story lane): soldiers, officers, hospital staff, patients, bathers. Checked in chapter 4: the log said a surgeon was drawn as prey for twelve pictures, and he is seen in the falling pose. NOT seen: one of them in the mouth itself; in a series of story pictures the bodies move much slower than the match. Soldiers of chapters 5 and 6 go the same way in the code, not seen.
+- What they have in their hands disappears when they are taken.
+- Online: a guest whose host bites a helicopter still sees it burst (no meal is sent for it).
+- godot/test: see the line below. Build 0 errors.
+- Not verified: jets, a real card, in motion.
+- godot/test for step 17: 301 passed, 0 failed.
