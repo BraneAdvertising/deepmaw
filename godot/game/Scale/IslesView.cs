@@ -112,7 +112,7 @@ public partial class IslesView : Node3D
     }
     bool shade = true;
     /// <summary>The islands stand a kilometre away: their shadows are worked out only for a hero whose shadows reach that far.</summary>
-    void Shade(bool on) { if (on == shade) return; shade = on; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) ((GeometryInstance3D)n).CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off; }
+    void Shade(bool on) { if (on == shade) return; shade = on; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) { n.AddToGroup(ShadowGuard.Own); ((GeometryInstance3D)n).CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off; } }
     /// <param name="ahead">false: nothing of the next sea is made in this call (tests that play on without drawing)</param>
     public void Follow(float dt, bool ahead = true)
     {
