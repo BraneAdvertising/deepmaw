@@ -16,9 +16,11 @@ public partial class GameLink : Node
     static readonly string[] Modes = { "Duel", "Feast", "Free Play", "Survival" }; static readonly string[] Names = { "deepmaw", "ferrox", "gormaul", "skritch" };
     UiRoot ui; Main game; SurvivalGame foot; TitleStage living; Deepmaw.Game.Net.OnlineGame net; bool joined; double since, leaveAt = Main.ArgF("leave", 0); ChaseCamera cam; Controls controls; ImageTexture map; TextureRect back; MatchSetup setup; float yaw0, x0, z0; double notice; readonly int[] levels = new int[Powers.Count]; string say = "", saySub = "", daring = ""; int heard; readonly HudState.Goal goal = new(), part = new();
 
+    void Speed() => GetTree().ChangeSceneToFile("res://game/speed.tscn");
     public override void _Ready()
     {
-        if (Main.Arg("same") != null) { foreach (var (what, sum) in Deepmaw.Net.SameWorld.Sums()) GD.Print($"{sum:x16} {what}"); GetTree().Quit(); return; }   // two PCs that print the same can play together (core/Net/SameWorld.cs)
+        if (Main.Arg("speedtest") != null) { SetProcess(false); CallDeferred(nameof(Speed)); return; }   // the speed test of the real game (Look/SpeedTest.cs)
+        if (Main.Arg("same") != null) { foreach (var (what, sum) in Deepmaw.Net.SameWorld.Sums()) GD.Print($"{sum:x16} {what}"); QuitGuard.Now(GetTree()); return; }   // two PCs that print the same can play together (core/Net/SameWorld.cs)
         ProcessMode = ProcessModeEnum.Always; ProcessPriority = 20; bool shot = (Main.Arg("shot") ?? Main.Arg("strip")) != null, direct = shot || Main.Arg("uishot") == null && (Main.Arg("bot") ?? Main.Arg("r") ?? Main.Arg("mode") ?? Main.Arg("walk") ?? Main.Arg("playfor")) != null || Main.Arg("play") != null;
         Log.Begin(); if (Main.Arg("selftest") != null) { AddChild(new SelfTest()); return; }
         if (Main.Arg("uishot") != null || shot) UiSettings.Path = "user://no_settings.cfg";   // pictures always look the same
@@ -178,6 +180,6 @@ public partial class GameLink : Node
     {
         float after = Main.ArgF("after", 4); async System.Threading.Tasks.Task Wait(int k) { for (int i = 0; i < k; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } if (Main.Arg("meet") != null || Main.Arg("story") != null || living != null) await ToSignal(GetTree().CreateTimer(after), SceneTreeTimer.SignalName.Timeout); else for (int i = 0; i < 2000 && (game == null && foot == null ? i < 20 : (foot?.World ?? game.World).Time < after); i++) await Wait(1);
         if (Main.Arg("choose") is string mode) await Choose(mode); if (Main.Arg("paused") != null) { ui.SetPaused(true); await Wait(4); } if (Main.Arg("end") != null) { if (foot != null) Ended(); else if (game.World.Match != null) Finish(); await Wait(6); }
-        var t = ui.Hud.S; if (Main.Arg("meet") != null) GD.Print($"MEET joined {joined}, title {ui.Title.Visible}, clock {t.Clock}, {t.Progress}, rivals {t.Rivals.Count} {(t.Rivals.Count > 0 ? t.Rivals[0].Name : "")}, paused {ui.Pause.Visible}, says '{ui.Title.TogetherLine}'"); if (DisplayServer.GetName() == "headless") { GetTree().Quit(); return; } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(file); GD.Print($"SHOT {file} R {game?.Player.R:F2} buses {AudioServer.BusCount}"); GetTree().Quit();
+        var t = ui.Hud.S; if (Main.Arg("meet") != null) GD.Print($"MEET joined {joined}, title {ui.Title.Visible}, clock {t.Clock}, {t.Progress}, rivals {t.Rivals.Count} {(t.Rivals.Count > 0 ? t.Rivals[0].Name : "")}, paused {ui.Pause.Visible}, says '{ui.Title.TogetherLine}'"); if (DisplayServer.GetName() == "headless") { QuitGuard.Now(GetTree()); return; } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(file); GD.Print($"SHOT {file} R {game?.Player.R:F2} buses {AudioServer.BusCount}"); QuitGuard.Now(GetTree());
     }
 }

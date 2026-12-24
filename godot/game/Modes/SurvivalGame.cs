@@ -107,6 +107,6 @@ public partial class SurvivalGame : Node3D
     async void TakeShot()
     {
         for (int i = 0; i < 6; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); string file = Main.Arg("shot"); GetViewport().GetTexture().GetImage().SavePng(file); var p = Game.Person; float near = 1e9f; foreach (var h in Game.Hunters) near = MathF.Min(near, Dist(h.M.X, h.M.Z, p.X, p.Z));
-        GD.Print($"SHOT {file} survival {World.Time:F1} s, {Game.Ending}, at {p.X:F0},{p.Y:F1},{p.Z:F0}, nearest {near:F0} m, chases {Game.Chases}, searches {Game.Searches}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); GetTree().Quit();
+        GD.Print($"SHOT {file} survival {World.Time:F1} s, {Game.Ending}, at {p.X:F0},{p.Y:F1},{p.Z:F0}, nearest {near:F0} m, chases {Game.Chases}, searches {Game.Searches}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); QuitGuard.Now(GetTree());
     }
 }

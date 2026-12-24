@@ -38,7 +38,7 @@ public sealed class SeaLife : ISystem
         {
             var o = Of[k]; for (int n = 0; n < o.Count; n++) for (int t = 0; t < 30; t++)
                 {   // a round that lies in deep enough water all the way
-                    float th = r.Range(0, Num.Tau), off = r.Range(o.Off0, o.Off1), d = isle.CoastAt(th) + off, a = o.Loop * r.Range(0.6f, 1.4f), b = a * r.Range(0.35f, 0.9f), turn = r.Range(0, Num.Tau), x = Exact.Cos(th) * d, z = Exact.Sin(th) * d, size = o.Size * r.Range(0.8f, 1.2f), high = (Kind)k switch { Kind.Whale => 0.9f, Kind.Squid => r.Range(0.1f, 0.35f), Kind.Turtle => r.Range(0.3f, 0.9f), _ => r.Range(0.25f, 0.8f) };
+                    float th = r.Range(0, Num.Tau), off = r.Range(o.Off0, o.Off1), d = isle.CoastAt(th) + off, a = o.Loop * r.Range(0.6f, 1.4f), b = a * r.Range(0.35f, 0.9f), turn = r.Range(0, Num.Tau), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d, size = o.Size * r.Range(0.8f, 1.2f), high = (Kind)k switch { Kind.Whale => 0.9f, Kind.Squid => r.Range(0.1f, 0.35f), Kind.Turtle => r.Range(0.3f, 0.9f), _ => r.Range(0.25f, 0.8f) };
                     bool wet = MathF.Abs(x) < isle.Half - a && MathF.Abs(z) < isle.Half - a; for (int i = 0; i < 12 && wet; i++) { var (px, pz) = Round(x, z, a, b, turn, i * Num.Tau / 12); wet = isle.HeightAt(px, pz) < -MathF.Max(o.Need, 2.4f * size); } if (!wet) continue;
                     float phase = r.Range(0, Num.Tau), pace = (r.Chance(0.5f) ? 1 : -1) * o.Way * r.Range(0.8f, 1.2f) / a; int food = w.Food.Add((FoodKind)(First + k), x, -5, z, 0, size, o.Worth); All.Add(new Animal((Kind)k, x, z, a, b, turn, phase, pace, high, size, food)); break;
                 }
@@ -47,7 +47,7 @@ public sealed class SeaLife : ISystem
     }
     static (float, float) Round(float x, float z, float a, float b, float turn, float t)
     {   // an egg-shaped round with a wobble, so that it never looks like a circle
-        float u = a * Exact.Cos(t) + 0.18f * a * Exact.Sin(2 * t + turn), v = b * Exact.Sin(t) + 0.15f * b * Exact.Cos(3 * t), c = Exact.Cos(turn), s = Exact.Sin(turn); return (x + u * c + v * s, z + v * c - u * s);
+        float u = a * MathF.Cos(t) + 0.18f * a * MathF.Sin(2 * t + turn), v = b * MathF.Sin(t) + 0.15f * b * MathF.Cos(3 * t), c = MathF.Cos(turn), s = MathF.Sin(turn); return (x + u * c + v * s, z + v * c - u * s);
     }
     static float Lot(int i, int salt) => ((uint)(i * 73856093 ^ salt * 19349663) * 2654435761u >> 8) / 16777216f;
 
@@ -56,14 +56,14 @@ public sealed class SeaLife : ISystem
     /// <summary>Seconds between two attacks of one hunter, and the part of that time it rushes in and out again.</summary>
     public const float Hunt = 11, Rush = 4.2f;
     /// <summary>How far a hunter's rush has come at this time: 0 on its round, 1 at the throat of its prey; only the first of three hunts is meant.</summary>
-    static float RushAt(int i, float time) { float t = (time + Lot(i, 5) * Hunt) % Hunt; return t >= Rush ? 0 : Exact.Pow(Exact.Sin(MathF.PI * t / Rush), 1.6f); }
+    static float RushAt(int i, float time) { float t = (time + Lot(i, 5) * Hunt) % Hunt; return t >= Rush ? 0 : MathF.Pow(MathF.Sin(MathF.PI * t / Rush), 1.6f); }
     /// <summary>Who hunts whom: a hunter only goes for a monster in the water that is clearly too small to eat it.</summary>
     bool Hunts(in Animal a, Monster m) => Hunting && a.Kind is Kind.Shark or Kind.Squid && a.Size > 1.12f * m.MaxFood && m.R > 0.1f * a.Size && m.Alive && m.Depth > (a.Kind == Kind.Squid ? 9 : 0.9f) * m.R && m.Depth > 2;
 
     /// <summary>Where animal i is at this time: place, the way it looks, and how much it hurries (0 calm .. 1).</summary>
     public (float X, float Y, float Z, float Yaw, float Pitch, float Haste) Place(int i, float time)
     {
-        var (x, y, z, h) = At(i, time); var (x1, y1, z1, _) = At(i, time + 0.12f); float dx = x1 - x, dy = y1 - y, dz = z1 - z, d = MathF.Sqrt(dx * dx + dz * dz); return (x, y, z, d < 1e-5f ? 0 : Exact.Atan2(dx, dz), Math.Clamp(Exact.Atan2(dy, d + 0.02f), -0.7f, 0.7f), h);
+        var (x, y, z, h) = At(i, time); var (x1, y1, z1, _) = At(i, time + 0.12f); float dx = x1 - x, dy = y1 - y, dz = z1 - z, d = MathF.Sqrt(dx * dx + dz * dz); return (x, y, z, d < 1e-5f ? 0 : MathF.Atan2(dx, dz), Math.Clamp(MathF.Atan2(dy, d + 0.02f), -0.7f, 0.7f), h);
     }
     (float x, float y, float z, float haste) At(int i, float time)
     {
@@ -73,23 +73,23 @@ public sealed class SeaLife : ISystem
             var m = w.Monsters[k]; if (!m.Alive || m.Depth <= 0.2f * m.R) continue; float dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
             if (a.Size < m.MaxFood)
             {   // it flees, but it tires: now and then it hardly gets away
-                float fear = 2.4f * m.R + 3 + 1.5f * a.Size; if (d >= fear) continue; float wind = 0.18f + 0.45f * MathF.Abs(Exact.Sin(0.31f * time + i)), push = MathF.Min(wind * (fear - d), 2 + 1.5f * a.Size) /* no way out of a mouth many times its size */, s = 1 / MathF.Sqrt(d * d + 0.25f); x += dx * s * push; z += dz * s * push; haste = MathF.Max(haste, 1 - d / fear); y = Num.Lerp(y, MathF.Max(y, -2.4f * m.R), MathF.Min(1, 2.5f * (1 - d / fear)));   // driven up against the surface, as hunters do: a swimmer reaches no deeper
+                float fear = 2.4f * m.R + 3 + 1.5f * a.Size; if (d >= fear) continue; float wind = 0.18f + 0.45f * MathF.Abs(MathF.Sin(0.31f * time + i)), push = MathF.Min(wind * (fear - d), 2 + 1.5f * a.Size) /* no way out of a mouth many times its size */, s = 1 / MathF.Sqrt(d * d + 0.25f); x += dx * s * push; z += dz * s * push; haste = MathF.Max(haste, 1 - d / fear); y = Num.Lerp(y, MathF.Max(y, -2.4f * m.R), MathF.Min(1, 2.5f * (1 - d / fear)));   // driven up against the surface, as hunters do: a swimmer reaches no deeper
             }
             else if (Hunts(a, m))
             {
                 // it leaves its round for the prey, circles it, and rushes in from there; not where the water is too shallow for it
-                float cx = a.X - m.X, cz = a.Z - m.Z, near = 1 - Num.Smooth(70, 130, MathF.Sqrt(cx * cx + cz * cz)); if (near <= 0) continue; float ring = 9 + 4 * a.Size, w0 = a.Phase + MathF.Sign(a.Pace) * 2.2f * a.Size / ring * time, rx = m.X + Exact.Cos(w0) * ring, rz = m.Z + Exact.Sin(w0) * ring;
+                float cx = a.X - m.X, cz = a.Z - m.Z, near = 1 - Num.Smooth(70, 130, MathF.Sqrt(cx * cx + cz * cz)); if (near <= 0) continue; float ring = 9 + 4 * a.Size, w0 = a.Phase + MathF.Sign(a.Pace) * 2.2f * a.Size / ring * time, rx = m.X + MathF.Cos(w0) * ring, rz = m.Z + MathF.Sin(w0) * ring;
                 near *= Num.Smooth(1.6f * a.Size, 3 * a.Size, -isle.HeightAt(rx, rz)); if (near <= 0) continue; x = Num.Lerp(x, rx, near); z = Num.Lerp(z, rz, near); y = Num.Lerp(y, a.Kind == Kind.Shark ? 0 /* so high that its fin cuts the surface */ : MathF.Max(y, m.Y - 1.5f * a.Size), near); float rush = RushAt(i, time) * near;
-                float side = Lot(i, 9) * Num.Tau, tx = m.X + Exact.Sin(side) * 0.5f * m.R, tz = m.Z + Exact.Cos(side) * 0.5f * m.R, ty = m.Y + 0.6f * m.R; x = Num.Lerp(x, tx, rush); z = Num.Lerp(z, tz, rush); y = Num.Lerp(y, ty, rush); haste = MathF.Max(haste, near * MathF.Min(1, 2 * RushAt(i, time)));
+                float side = Lot(i, 9) * Num.Tau, tx = m.X + MathF.Sin(side) * 0.5f * m.R, tz = m.Z + MathF.Cos(side) * 0.5f * m.R, ty = m.Y + 0.6f * m.R; x = Num.Lerp(x, tx, rush); z = Num.Lerp(z, tz, rush); y = Num.Lerp(y, ty, rush); haste = MathF.Max(haste, near * MathF.Min(1, 2 * RushAt(i, time)));
             }
         }
         float bed = isle.HeightAt(x, z), low = bed + 0.7f * a.Size, top = -(a.Kind is Kind.Whale ? 0.15f : a.Kind is Kind.Turtle ? 0.35f : a.Kind is Kind.Shark ? 0.42f : 0.75f) * a.Size; return (x, low > top ? 0.5f * (bed + 0.2f) : Math.Clamp(y, low, top), z, haste);
     }
     /// <summary>The depth it swims in. A whale comes up to breathe every minute and a half, a turtle too.</summary>
-    static float Rise(in Animal a, float time) => a.Kind switch { Kind.Whale => 0.5f + 0.5f * Exact.Cos(time * Num.Tau / 90 + a.Phase * 7), Kind.Turtle => Exact.Pow(0.5f + 0.5f * Exact.Cos(time * Num.Tau / 70 + a.Phase * 5), 3), _ => 0 };
+    static float Rise(in Animal a, float time) => a.Kind switch { Kind.Whale => 0.5f + 0.5f * MathF.Cos(time * Num.Tau / 90 + a.Phase * 7), Kind.Turtle => MathF.Pow(0.5f + 0.5f * MathF.Cos(time * Num.Tau / 70 + a.Phase * 5), 3), _ => 0 };
     float Deep(in Animal a, float x, float z, float time)
     {
-        float bed = MathF.Max(isle.HeightAt(x, z), -90), high = a.High + 0.08f * Exact.Sin(0.13f * time + a.Phase * 3); if (a.Kind == Kind.Whale) return Num.Lerp(-22, -0.1f * a.Size, Rise(a, time)); return Num.Lerp(Num.Lerp(bed, 0, Num.Clamp01(high)), 0, Rise(a, time));
+        float bed = MathF.Max(isle.HeightAt(x, z), -90), high = a.High + 0.08f * MathF.Sin(0.13f * time + a.Phase * 3); if (a.Kind == Kind.Whale) return Num.Lerp(-22, -0.1f * a.Size, Rise(a, time)); return Num.Lerp(Num.Lerp(bed, 0, Num.Clamp01(high)), 0, Rise(a, time));
     }
     /// <summary>How close a whale's back is to the air, 0..1: it blows near 1.</summary>
     public float Breath(int i, float time) => All[i].Kind == Kind.Whale ? Rise(All[i], time) : 0;
@@ -105,7 +105,7 @@ public sealed class SeaLife : ISystem
             if (close == null) { if ((w.Tick + i) % 24 == 0) Put(i, time); continue; }
             Put(i, time); if (!Hunts(a, close)) continue;
             // the bite falls in the middle of the rush
-            float t = (time + Lot(i, 5) * Hunt) % Hunt; if (!(t >= 0.5f * Rush && t - dt < 0.5f * Rush)) continue; float ex = w.Food.X[a.Food] - close.X, ez = w.Food.Z[a.Food] - close.Z, ey = w.Food.Y[a.Food] - close.Y; if (ex * ex + ez * ez > Exact.Pow(1.2f * close.R + 0.8f * a.Size, 2) || MathF.Abs(ey) > 2.5f * close.R + a.Size) continue;
+            float t = (time + Lot(i, 5) * Hunt) % Hunt; if (!(t >= 0.5f * Rush && t - dt < 0.5f * Rush)) continue; float ex = w.Food.X[a.Food] - close.X, ez = w.Food.Z[a.Food] - close.Z, ey = w.Food.Y[a.Food] - close.Y; if (ex * ex + ez * ez > MathF.Pow(1.2f * close.R + 0.8f * a.Size, 2) || MathF.Abs(ey) > 2.5f * close.R + a.Size) continue;
             Bites++; float l = MathF.Sqrt(ex * ex + ez * ez) + 1e-3f, push = 1.5f * MathF.Sqrt(close.R); close.Lose((a.Kind == Kind.Squid ? 0.10f : 0.07f) * close.Mass); close.KnockX -= ex / l * push; close.KnockZ -= ez / l * push; if (a.Kind == Kind.Squid) close.RootedFor = MathF.Max(close.RootedFor, 1.1f);   // it holds on for a moment
             w.Emit(EventKind.Hurt, close.X, close.Y + 0.6f * close.R, close.Z, close.R, close.Id);
         }

@@ -5,6 +5,6 @@ const C=require('./common.js'); const OUT=require('path').join(__dirname,'out')+
  const info=()=>pg.evaluate(()=>{ const g=window.__dm,P=g.player,m=g.story.marks; const pins=[...document.querySelectorAll('#story-marks .smk')].filter(d=>d.style.display!=='none').map(d=>[d.className.replace('smk','').trim(), d.style.transform.replace('translate','') , d.lastChild.textContent]); return { panel:document.getElementById('story-obj').innerText.replace(/\n/g,' | ').slice(0,330), list:m.list.map(x=>[x.col,Math.round(x.d),x.label||'',x.dim?'dim':'' ]), pins, yaw:+P.yaw.toFixed(2), cam:+g.camYaw.toFixed(2), R:+P.R.toFixed(2) }; });
  console.log(CH, 'INFO', JSON.stringify(await info())); await pg.screenshot({path:OUT+'m_'+CH+'.png'});
  if(END){ await pg.evaluate(()=>{ const g=window.__dm; g.story.goalState=()=>({ok:true,txt:''}); }); let last=0;
-  for(let i=0;i<60;i++){ r=await fr(8); if(r.cine==='story-done' && (i-last)>=6){ last=i; await pg.screenshot({path:OUT+'x_'+CH+'_'+i+'.png'}); console.log('X', JSON.stringify(r), await pg.evaluate(()=>{ const P=window.__dm.player; return [+P.y.toFixed(1), +Math.hypot(P.vx,P.vz).toFixed(1)]; })); } if(!r.cine && r.st==='end') break; }
-  console.log('END', JSON.stringify(r)); }
- }finally{ console.log(CH,'errs',JSON.stringify(t.errs.slice(0,8))); await t.stop(); } })();
+  for(let i=0;i<240;i++){ r=await fr(8); if(r.cine==='story-done' && (i-last)>=6){ last=i; await pg.screenshot({path:OUT+'x_'+CH+'_'+i+'.png'}); console.log('X', JSON.stringify(r), await pg.evaluate(()=>{ const P=window.__dm.player; return [+P.y.toFixed(1), +Math.hypot(P.vx,P.vz).toFixed(1)]; })); } if(!r.cine && r.st==='end') break; }
+  console.log('END', JSON.stringify(r)); console.log((r.st==='end'?'PASS ':'FAIL ')+CH+' runs to its end screen'); }
+ }catch(e){ console.log('FAIL exception', e.message.slice(0,900)); }finally{ console.log(CH,'errs',JSON.stringify(t.errs.slice(0,8))); await t.stop(); } })();

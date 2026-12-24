@@ -48,7 +48,7 @@ public sealed class Brawl : IBrawl
     public void Shelled(int id, float health, float mass, float dx, float dz)
     {
         var a = f[id]; if (a.Safe > 0 || a.Down > 0) return; var m = a.M; if (m.Mass > 0.85f * Growth.MassOf(m.PeakR)) m.Lose(mass); if (health > 0.02f) a.ShelledAt = w.Time; /* a scratch does not keep wounds open */ if (a.Health > Army.Spare) a.Health = MathF.Max(Army.Spare, a.Health - health * (a.Braced ? Brace : 1)); float k = 2 * MathF.Max(0.2f, Growth.Small(m.R)); m.KnockX += dx * k; m.KnockZ += dz * k;
-        w.Emit(EventKind.Hurt, m.X, m.ChestY, m.Z, m.R, id, -1);
+        if (health > 0.004f) /* not for every bullet */ w.Emit(EventKind.Hurt, m.X, m.ChestY, m.Z, m.R, id, -1);
     }
 
     // ---------------------------------------------------------------- online (core/Net/FightNet.cs)
@@ -147,7 +147,7 @@ public sealed class Brawl : IBrawl
             float to = Num.AngDiff(m.Yaw, ang); m.Yaw += to * (1 - MathF.Exp(-(a.T < a.Wind ? 5 : 2.5f) * dt)); m.GuardYaw = m.Yaw;
             if (a.T >= a.Wind) { float left = MathF.Max(dt, a.Contact - a.T), go = Math.Clamp((d - Touch(m, v.M)) * dt / left, -2 * m.R * dt, MathF.Min(MathF.Max(0, a.Lunge), 9 * m.R * dt)); a.Lunge -= MathF.Max(0, go); Shift(m, dx / d * go, dz / d * go); }   /* it throws itself at the place where the other one was: whoever runs is not followed */
             if (a.T < a.Contact) return; Eyes?.Invoke(m.Id, true); v.M.Toward(m.X, m.Z, out dx, out dz); d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
-            if (d > Touch(m, v.M) + 0.25f * m.R + 0.1f * v.M.R || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.25f || v.Safe > 0 && v.Down <= 0) { a.Missed = true; w.Emit(EventKind.Miss, m.X, m.ChestY, m.Z, m.R, m.Id, v.M.Id); Eyes?.Invoke(m.Id, false); Back(a); return; }
+            if (d > Touch(m, v.M) + 0.25f * m.R + 0.1f * v.M.R || MathF.Abs(v.M.Y - m.Y) > 2 * MathF.Max(m.R, v.M.R) /* it dived away */ || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.25f || v.Safe > 0 && v.Down <= 0) { a.Missed = true; w.Emit(EventKind.Miss, m.X, m.ChestY, m.Z, m.R, m.Id, v.M.Id); Eyes?.Invoke(m.Id, false); Back(a); return; }
             Eyes?.Invoke(m.Id, false); dx = v.M.X - m.X; dz = v.M.Z - m.Z; d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
             if (v.Attack != Attack.None && v.Phase == Phase.Reach && v.Victim == m.Id)   // both were biting: the first one there counts, together they clash
             {

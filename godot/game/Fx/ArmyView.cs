@@ -88,7 +88,7 @@ public partial class ArmyView : Node3D
         {
             ref var q = ref a.Shots[i]; if (!q.Live) { tails[i] = new Vector3(1e9f, 0, 0); continue; } var p = new Vector3(Num.Lerp(q.PrevX, q.X, blend), Num.Lerp(q.PrevY, q.Y, blend), Num.Lerp(q.PrevZ, q.Z, blend)); var v = new Vector3(q.Vx, q.Vy, q.Vz);
             if (!q.Rocket) { fx.Shot(p, v, MathF.Max(0.012f, dt * 1.01f), 0.09f); continue; }
-            b["rocket"].Add(Turn(MathF.Atan2(v.X, v.Z), MathF.Atan2(v.Y, MathF.Sqrt(v.X * v.X + v.Z * v.Z)), p)); if (tails[i].DistanceTo(p) > 1.4f) { var l = tails[i].DistanceTo(p) < 12 ? tails[i] : p; int m = Math.Max(1, (int)(l.DistanceTo(p) / 1.4f)); for (int k = 1; k <= m; k++) fx.Trail(l.Lerp(p, k / (float)m) - v.Normalized() * 1.2f, 0.55f); tails[i] = p; }
+            b["rocket"].Add(Turn(MathF.Atan2(v.X, v.Z), MathF.Atan2(v.Y, MathF.Sqrt(v.X * v.X + v.Z * v.Z)), p)); if (tails[i].DistanceTo(p) > 1.4f) { var l = tails[i].DistanceTo(p) < 12 ? tails[i] : p; int m = Math.Max(1, (int)(l.DistanceTo(p) / 1.4f)); for (int k = 1; k <= m; k++) fx.Trail(l.Lerp(p, k / (float)m) - v.Normalized() * 1.2f, 0.95f); tails[i] = p; }
         }
         foreach (var q in b.Values) q.Send();
     }

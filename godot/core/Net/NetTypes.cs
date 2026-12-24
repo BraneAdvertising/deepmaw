@@ -142,7 +142,7 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 5, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 6, Rate = 60, MaxPlayers = 4, MaxActors = 32;
     public const int SnapEvery = 3;         // 20 snapshots a second
     public const int InputEvery = 2;        // 30 input packets a second, each with the last Repeat steps: two lost in a row cost nothing
     public const int Repeat = 8;
@@ -152,5 +152,5 @@ public static class NetConst
     public const int BuildTicks = 60 * Rate; // ... but one who has just come in (not yet heard for five seconds) builds the island and its first pictures, and cannot speak meanwhile
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
-internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt }
+internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again }
 public enum Refusal : byte { Full = 1, Version, Closed }

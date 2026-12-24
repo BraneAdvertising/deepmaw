@@ -49,7 +49,7 @@ public sealed class Streets
 /// The bigger the monster, the more comes: patrols from R 2.4, an unarmed helicopter from 3.3, tanks from 5.7, launchers from 6, gunships from 7, jets from 10. They answer to every monster alike, hero or rival.
 /// Whoever they do not see they do not shoot, and a house stops a shell. They weaken; only a monster can fell a monster.
 /// </summary>
-public sealed class Army : ISystem
+public sealed partial class Army : ISystem
 {
     public const float Cordon = 2.4f, EyeAt = 3.3f, Hostile = 5.7f, Rockets = 6, Gunships = 7, Jets = 10;
     /// <summary>Health a hit takes, less for a big one (Armour times R). Never below Spare: the army alone does not fell anybody.</summary>
@@ -72,7 +72,7 @@ public sealed class Army : ISystem
 
     public Army(World world, Brawl fights, ICover houses = null, Streets roads = null)
     {
-        w = world; brawl = fights; cover = houses; streets = roads ?? (houses is Town t ? Streets.Of(t) : Streets.Grid(world)); r = new Rng((world.Setup?.Seed ?? 1) ^ 0xa51u); for (int i = 0; i < Units.Length; i++) Units[i] = new Vehicle();
+        w = world; brawl = fights; cover = houses; streets = roads ?? (houses is Town t ? Streets.Of(t) : Streets.Grid(world)); r = new Rng((world.Setup?.Seed ?? 1) ^ 0xa51u); for (int i = 0; i < Units.Length; i++) Units[i] = new Vehicle(); rs = new Rng((world.Setup?.Seed ?? 1) ^ 0x501d); for (int i = 0; i < Soldiers.Length; i++) Soldiers[i] = new Soldier();
     }
 
     public static float SizeOf(Unit k) => k switch { Unit.Patrol => 1.7f, Unit.Tank or Unit.Launcher => 2.8f, Unit.Jet => 3.6f, _ => 3.2f };
@@ -82,10 +82,30 @@ public sealed class Army : ISystem
 
     public void Step(World _, float dt)
     {
-        Burst = 0; if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
+        Burst = 0; Patience(dt); if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
         for (int i = 0; i < Units.Length; i++) if (Units[i].Live) Drive(i, Units[i], dt);
         for (int i = 0; i < Shots.Length; i++) if (Shots[i].Live) Fly(ref Shots[i], dt);
+        StepSoldiers(dt);
     }
+
+    // ---------------------------------------------------------------- a nuisance for giants, no more
+    /// <summary>What the whole army may take from one monster in a minute, as a share of its health: a quarter from R 20 on, more for smaller ones, no limit up to Giant.</summary>
+    public static float PerMinute(float r) => r <= Giant ? float.PositiveInfinity : 0.25f + 2 * (1 - Num.Smooth(Giant, 20, r));
+    /// <summary>Seconds two giants fight before the army leaves them to it.</summary>
+    public const float LeaveAfter = 30;
+    readonly float[] left = new float[64], duel = new float[64];
+    void Patience(float dt)
+    {
+        foreach (var m in w.Monsters)
+        {
+            int i = m.Id & 63; float may = PerMinute(m.R); left[i] = float.IsInfinity(may) ? 1 : MathF.Min(0.06f, left[i] + may / 60 * dt);
+            bool fights = false; if (m.R > Giant && brawl[m.Id] is { } a) foreach (var o in w.Monsters) if (o != m && o.Alive && o.R > Giant && Dist(o, m.X, m.Z) < 14 * MathF.Max(m.R, o.R) && brawl[o.Id] is { } b) fights |= a.Foe == o.Id || b.Foe == m.Id || a.HurtBy == o.Id && w.Time - a.HurtAt < 6 || b.HurtBy == m.Id && w.Time - b.HurtAt < 6;
+            duel[i] = fights ? MathF.Min(LeaveAfter + 15, duel[i] + dt) : MathF.Max(0, duel[i] - dt);
+        }
+    }
+    /// <summary>Two giants at each other: the army has seen enough and looks on.</summary>
+    public bool LooksOn(int id) => duel[id & 63] > LeaveAfter;
+    void Harm(Monster m, float health, float mass, float dx, float dz) { int i = m.Id & 63; float h = MathF.Min(health / Hide(m.R), left[i]); left[i] -= h; if (h > 0 || mass > 0) brawl.Shelled(m.Id, h, mass / Hide(m.R), dx, dz); }
 
     // ---------------------------------------------------------------- how many
     void Muster()
@@ -119,7 +139,7 @@ public sealed class Army : ISystem
     /// <summary>The monster that matters most to a vehicle: near, and big counts as near.</summary>
     Monster Threat(Vehicle v)
     {
-        float least = v.Kind == Unit.Patrol ? Cordon : v.Kind == Unit.Eye ? EyeAt : Hostile, best = 1e9f; Monster b = null; foreach (var m in w.Monsters) { if (!m.Alive || m.R < least || m.Wade > 0.85f && w.Island.Inland(m.X, m.Z) < -Offshore) continue; float d = Dist(m, v.X, v.Z) - 6 * m.R; if (d < best) { best = d; b = m; } } return b;
+        float least = v.Kind == Unit.Patrol ? Cordon : v.Kind == Unit.Eye ? EyeAt : Hostile, best = 1e9f; Monster b = null; foreach (var m in w.Monsters) { if (!m.Alive || m.R < least || m.Wade > 0.85f && w.Island.Inland(m.X, m.Z) < -Offshore || m.Unseen(v.X, v.Z, 20) || LooksOn(m.Id)) continue; float d = Dist(m, v.X, v.Z) - 6 * m.R; if (d < best) { best = d; b = m; } } return b;
     }
 
     // ---------------------------------------------------------------- one vehicle, one step
@@ -183,7 +203,7 @@ public sealed class Army : ISystem
         foreach (var m in w.Monsters)
         {
             if (!m.Alive) continue; float dx = m.X - q.X, dz = m.Z - q.Z, reach = 0.62f * m.R + 1; if (dx * dx + dz * dz > reach * reach || q.Y < m.Y - 1 || q.Y > m.Y + Growth.ModelHeight * m.R + 1) continue;
-            float armour = Hide(m.R), d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; Struck++; brawl.Shelled(m.Id, (q.Rocket ? RocketHealth : ShellHealth) / armour, ((q.Rocket ? 0.008f : 0.005f) * MathF.Min(m.Mass, Growth.MassOf(Giant)) + 0.3f) / armour, dx / d, dz / d); End(ref q, m.Id); return;
+            float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; Struck++; Harm(m, q.Rocket ? RocketHealth : ShellHealth, (q.Rocket ? 0.008f : 0.005f) * MathF.Min(m.Mass, Growth.MassOf(Giant)) + 0.3f, dx / d, dz / d); End(ref q, m.Id); return;
         }
         if (q.Left <= 0 || q.Y < MathF.Max(0, w.Island.HeightAt(q.X, q.Z)) + 0.2f || cover != null && cover.Solid(q.X, q.Y, q.Z)) End(ref q, -1);
     }

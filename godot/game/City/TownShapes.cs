@@ -59,11 +59,4 @@ public static class TownShapes
         Box(m, V(x0, 0, z1), V(-0.35f, y - 0.2f, 0), V(x1, 0, z1), V(0.35f, y + 0.12f, 0.35f), Trim, Trim, true); Box(m, V(x0, 0, z0), V(-0.35f, y - 0.2f, -0.35f), V(x1, 0, z0), V(0.35f, y + 0.12f, 0), Trim, Trim, true);
         Box(m, V(x0, 0, z0), V(-0.35f, y - 0.2f, 0), V(x0, 0, z1), V(0, y + 0.12f, 0), Trim, Trim, true); Box(m, V(x1, 0, z0), V(0, y - 0.2f, 0), V(x1, 0, z1), V(0.35f, y + 0.12f, 0), Trim, Trim, true);
     }
-
-    /// <summary>What is left of a house: a heap over the unit square, one unit high.</summary>
-    public static ArrayMesh Heap(Material mat)
-    {
-        var m = new Mesher(); var g = new Rng(3); for (int i = 0; i < 70; i++) { float a = g.Range(0, Mathf.Tau), r = Mathf.Sqrt(g.Next()) * 0.52f, x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r, top = Mathf.Max(0.05f, (1 - r * 1.7f)) * g.Range(0.5f, 1), w = g.Range(0.5f, 2.2f), d = g.Range(0.4f, 1.6f), h = g.Range(0.15f, 0.9f); Box(m, V(x, top * 0.6f, z), V(-w, -h, -d), V(x, top, z), V(w, h, d), i % 3 == 0 ? Metal : Trim, i % 4 == 0 ? Flat : Trim); }
-        return m.Done(mat);
-    }
 }
