@@ -53,7 +53,7 @@ import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multip
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
-import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset, ownBack } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
 import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGen, bounceOff } from './bounce.js';   /* BOUNCE, local light, weather, the eye */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
@@ -353,7 +353,7 @@ export class Game {
     this.monsters = []; this.outgrown = 0; this.eatenMass = 0; this.t = 0; this.stats = { bldgs: 0, items: 0, collapses: 0, kills: 0 }; this.timeLeft = cfg.timer > 0 ? cfg.timer : Infinity; this.elapsed = 0; this.ended = false; this.projectiles = []; this.swallowAnims = []; this.sessionId = (this.sessionId || 0) + 1; this.endT = undefined; if (this.endings) this.endings.reset(this); /* ---- CINE ---- */ this.combo.reset(); /* FRENZY: per match */
     this.milT = 8; this.feedAgg.clear(); this.fade = 1; this.paused = false; if (this.audio.sfxReset) this.audio.sfxReset(); /* not through setPaused: the sound effects come back here */ this.lockFail = false;
     const W = this.world, mk = (i, pal, isP, diff, rv) => {
-      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
+      const sR0 = cfg.startR ?? START_R, near = rv && cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (6 + 14 * sR0 * Math.max(1, +rv.size || 1)) / W.coastR(this.spawnAngles[0]) : rv && cfg.mode === 'duel' && cfg.apart > 0 && this.tier === 0 ? cfg.apart / W.coastR(this.spawnAngles[0]) /* DUEL: along the same shore, not 1.6 km away */ : 0;   /* FREE PLAY, monsters can fight 'Right away': the rivals rise next to the hero, not on the far shores (1.7 km) */
       const ang = near ? this.spawnAngles[0] + near : this.spawnAngles[i], r = W.coastR(ang) - 2.5 + (cfg.mode === 'free' && cfg.truce === 0 && this.tier === 0 ? Math.min(62.5 * Math.pow(skR(sR0), 1.5), 0.6 * sR0) /* 'Right away': everybody rises in the shallows, where rivals fight with footwork (js/duel.js); from 60 m out they swam for part of the first fight (R 8: 8-9 s of the first 40, now 0-2.5) */ : 62.5 * Math.pow(skR(sR0), 1.5)) /* ---- SMALL START ---- a hatchling wades ashore from ~2.6 m out (knee-deep), a person-sized monster from 60 m as before */; let x = Math.cos(ang) * r, z = Math.sin(ang) * r, yaw = Math.atan2(-x + this.city.center.x, -z + this.city.center.z), sR = sR0;
       if (this.tier > 0) { const t = this.scale.startSpot(i, !isP, diff); x = t.x; z = t.z; yaw = t.yaw; sR = t.R; } // ---- SCALE ---- a ?tier=N session starts at that tier's spawn / start size
       if (rv && this.tier === 0) sR = Math.max(0.04, sR * clamp(+rv.size || 1, 0.25, 4));   // Free Play: the rival's own starting size (x the hero's)
@@ -702,6 +702,7 @@ export class Game {
     aimCam(this, dt, desired, look); cam.position.copy(desired);   /* MOVES: beside the shoulder while a beam runs (js/aim.js) */
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
     indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
+    if (!P.human) ownBack(P, P.intro > 0 || f !== P ? 99 * R : Math.hypot(cam.position.x - P.x, cam.position.y - P.y - 1.1 * R, cam.position.z - P.z), dt);
     cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }
   }
   checkEnd(dt) {
@@ -743,7 +744,7 @@ export class Game {
     res.combo = this.combo.result(); /* FRENZY: run score, best frenzy, personal best */ res.tierInfo = this.scale.summary(); // ---- SCALE ---- per-tier times / scale reached for the end screen
     res.grow = this.hud.feel?.summary(this); this.hud.feel?.ended(this); // growth line + largest thing eaten for the end screen
     this.hud.showEnd(res, this);
-    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
+    { const nb = typeof document !== 'undefined' && document.getElementById('e-next'), nc = this.story && kind === 'victory' ? this.story.nextCfg() : null; this.nextCfg = nc; this.checkCfg = this.story && kind === 'defeat' ? this.story.checkCfg(true) : null; this.hud.endCheck(this.checkCfg, !!(this.story && kind !== 'victory')); /* CHECKPOINT */ if (nb) nb.classList.toggle('hidden', !nc); if (this.story) this.story.remove(); }   /* STORY: the next chapter */
   }
 
   render(dt) {

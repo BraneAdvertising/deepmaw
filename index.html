@@ -381,8 +381,10 @@ body[data-stage="0"] #h-map{border-color:#fff}
 #h-feed div{animation:feedin .28s cubic-bezier(.2,1.6,.4,1);color:#fff6dc;transition:opacity .6s,transform .6s;--edge:#070403}
 #h-feed div::before{content:'';display:inline-block;width:0;height:0;border-left:6px solid rgba(0,0,0,0);border-right:6px solid rgba(0,0,0,0);border-top:12px solid var(--acc);margin-right:7px;transform:translateY(1px)}
 #h-feed div.out{opacity:0;transform:translateX(-10px)}
+/* a story chapter on a PC: the checklist is open on the left, so the top panel only names the chapter (phones fold the list to one line and keep the counter) */
+body.story-on:not(.touch) #h-timer,body.story-on:not(.touch) #h-top .bar,body.story-on:not(.touch) #h-pct{display:none}body.story-on:not(.touch) #h-top{min-width:0;padding:12px 18px 7px;gap:2px}
 body.story-on:not(.touch) #h-feed{left:calc(var(--story-r,336px) + 16px);top:200px}   /* beside the story's checklist, not over it and the frenzy panel under it */
-body.story-on:not(.touch) #f-chain{left:calc(var(--story-r,336px) + 16px);top:384px}body.story-on:not(.touch) #f-band{padding-top:36px}   /* the wrecking spree goes under the feed, the big words under the DIGESTING chip */
+body.story-on:not(.touch) #f-chain{left:calc(var(--story-r,336px) + 16px);top:384px}body.story-on:not(.touch) #f-band{padding-top:122px}   /* the wrecking spree goes under the feed, the big words under the DIGESTING chip */
 @keyframes feedin{from{transform:translateX(-22px) scale(1.3);opacity:0}}
 #h-toast{position:absolute;left:50%;top:26%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:90vw}
 .toast{text-align:center;animation:tin .4s cubic-bezier(.2,1.4,.4,1);transition:opacity .5s,transform .5s}
@@ -804,7 +806,7 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 </div>
 
 <div id="pause" class="overlay hidden"><div class="card"><h2>PAUSED</h2>
-  <div class="row"><button class="btn pri" id="p-resume">Resume</button><button class="btn" id="p-restart">Restart</button><button class="btn" id="p-quit">Quit to menu</button></div>
+  <div class="row"><button class="btn pri" id="p-resume">Resume</button><button class="btn hidden" id="p-check">Last checkpoint</button><button class="btn" id="p-restart">Restart</button><button class="btn" id="p-quit">Quit to menu</button></div>
   <div class="row"><button class="btn" id="p-mute">Sound: ON</button><span class="hapw unitw"><span>Units</span><div class="seg" id="p-units"><button type="button" data-v="metric" class="on">Metric</button><button type="button" data-v="imperial">Imperial</button></div></span></div>
   <div class="foot"><span>Volume</span><input type="range" id="p-vol" min="0" max="1" step="0.05" value="0.8"><span>Graphics</span><div class="seg" id="p-q"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div><span>Picture</span><div class="seg" id="p-bw"><button type="button" data-v="0" class="on">Colour</button><button type="button" data-v="1">1954</button></div><span>Gore</span><div class="seg" id="p-gore"><button type="button" data-v="1" class="on">Soft</button><button type="button" data-v="0">Off</button></div><span>Frame rate</span><div class="seg" id="p-fps"><button type="button" data-v="0" class="on">Off</button><button type="button" data-v="1">Show</button></div></div>
   <div class="foot nt"><span>Look speed</span><input type="range" id="p-sens" min="0.25" max="2.5" step="0.05" value="1" aria-label="Look speed of the mouse and the right stick"><span>Up / down</span><div class="seg" id="p-inv"><button type="button" data-v="0" class="on">Normal</button><button type="button" data-v="1">Inverted</button></div><div class="seg" id="p-win"><button type="button" data-v="0" class="on">Window</button><button type="button" data-v="1">Fullscreen</button></div></div>
@@ -815,7 +817,7 @@ body.nk-back #c{transition:filter 1.3s ease-in}
 </div></div>
 
 <div id="end" class="overlay hidden"><div class="card"><h2 id="e-title">VICTORY</h2><div id="e-msg"></div><div id="e-stats"></div>
-  <div class="row"><button class="btn pri hidden" id="e-next">Next chapter</button><button class="btn pri" id="e-again">Play again</button><button class="btn" id="e-menu">Main menu</button></div></div></div>
+  <div class="row"><button class="btn pri hidden" id="e-next">Next chapter</button><button class="btn pri hidden" id="e-check">From the last checkpoint</button><button class="btn pri" id="e-again">Play again</button><button class="btn" id="e-menu">Main menu</button></div></div></div>
 
 <div id="help" class="overlay hidden"><div class="card help"><h2>HOW TO PLAY</h2>
   <p>You are a monster from the deep sea. <b>Touch anything smaller than you and you eat it</b>, just by walking into it, and you grow. Things more than about <b>1.25 times your size</b> block your way; things far smaller than you are simply crushed and give nothing. Biting chunks out of buildings opens them up, and while you are small enough you can walk inside. Floors with nothing under them fall in.</p>

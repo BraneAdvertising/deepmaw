@@ -62,7 +62,7 @@ export class Deep {
     if (this.sw.lunging) this.sw.lungeEnd = g.t;
     if (!this.revealed && this.t > 0.6 && !(g.cine && g.cine.active) && P && P.intro <= 0) { this.revealed = true; this.reveal(); }
     /* this is the sea's chapter: what stands ashore hardly feeds it. Without this a walk into town outgrew the machine in 53 seconds, without one dive */
-    if (P && P.alive) { if (this.base === undefined) this.base = P.growth; const ashore = !this.sw.on && !this.sw.lunging && !P.air; P.growth = this.base * (ashore ? LAND : 1); if (ashore && this.revealed && this.t > 14 && !this.landT) { this.landT = 1; const h = g.hud; if (h && h.toast) h.toast('SLIM PICKINGS ASHORE', 'Little here fills you any more. The big meals are out at sea', 'tier'); } }
+    if (P && P.alive) { const ashore = !this.sw.on && !this.sw.lunging && !P.air; { const C = this.story && this.story.carry; if (C) C.land = ashore ? LAND : 1; } if (ashore && this.revealed && this.t > 14 && !this.landT) { this.landT = 1; const h = g.hud; if (h && h.toast) h.toast('SLIM PICKINGS ASHORE', 'Little here fills you any more. The big meals are out at sea', 'tier'); } }
     this.preyT -= dt; if (this.preyT <= 0) { this.preyT = 9; this.spawnPrey(false); }
     if (this.h && this.h.brain && this.h.brain.tickHud) this.h.brain.tickHud(dt);
   }

@@ -7,7 +7,7 @@ import { wadeFloor } from './water_fx.js'; // ---- P1:water ----
 import { buildMonster, animateMonster, PALETTES, growthM } from './monsterModel.js';
 import { nukeRay } from './nuke.js';
 const NUKE_HUSH = 0.42;   // seconds of dead silence between the end of the charge and the beam
-import { CMB, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } from './combat_core.js';   // ---- P1:combat ---- health / knock-down
+import { CMB, downNeed, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } from './combat_core.js';   // ---- P1:combat ---- health / knock-down
 import { grabFx } from './eatfx.js';
 import { tryGrab, heldTick } from './melee_grab.js';   /* MELEE: held before it is swallowed, and may break free */
 import { tryBite, pushK, latched, heldBite } from './melee.js';   /* MELEE: the clinch and the chomp */
@@ -54,7 +54,7 @@ const heavyR = (R) => Math.min(R / UNIT.u, HEAVY_R);
 // Showdown gate: seconds before monster-vs-monster damage/stun and swallowing are enabled (0 = no rivals, no gate). HUD countdown uses this.
 export function showdownTime(G) {
   const c = G.cfg; if (c && c.mode === 'survival') return c.truce ?? 40;   /* SURVIVAL: the monsters start fighting each other after a short truce */
-  if (!c || c.mode === 'solo' || !(c.rivals && c.rivals.length)) return 0; if (c.mode === 'free' && c.truce >= 0) return c.truce;   /* FREE PLAY: 'Monsters can fight' in the menu; 0 = from the first second */
+  if (!c || c.mode === 'solo' || !(c.rivals && c.rivals.length)) return 0; if ((c.mode === 'free' || c.mode === 'duel') && c.truce >= 0) return c.truce;   /* FREE PLAY: 'Monsters can fight' in the menu; 0 = from the first second */
   return Math.min(Math.max(PACE.showdownMin, 300), Math.max(PACE.showdownMin, PACE.showdownFrac * (c.timer > 0 ? c.timer : PACE.showdownDefault)));   // capped: the default duel timer follows World scale (up to 60:00), the truce must not last 30 minutes
 }
 export const pvpOpen = (G) => G.elapsed >= showdownTime(G);
@@ -117,7 +117,7 @@ export class Monster {
   get minSize() { return EAT_MIN * this.R; }
   speed() {
     let s = baseSpeed(this.R) * (this.melK ?? 1);   /* MELEE: slowed while it bites or is held by a mouth */
-    s *= this.speedMul * (this.swimK || 1) * moveK(this) /* BODY */;   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
+    s *= this.speedMul * (this.swimK || 1) * (this.cruise || 1) /* chapters 10 and 11: a long straight swim gets faster (js/story_pods.js) */ * moveK(this) /* BODY */;   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
     if (this.dashT > 0) s *= 2.0 + 0.25 * Math.max(0, this.lvl.dash - 1);
     if (this.wading > 0) s *= 1 - (0.2 + 0.18 * skR(this.R)) * this.wading;   // ---- SMALL START ---- a hatchling wades almost as fast as it walks (a fish swims ~0.9 m/s)
     if (this.breathOn || this.sw || this.nukeT > 0 || this.nukeFire > 0) s = 0;   /* MOVES: whoever fires or swings stands on its feet */
@@ -182,6 +182,7 @@ export class Monster {
       if (PACE.armor && kind !== 'nuke') { const a = 1 + PACE.armor * this.R; amount /= a; if (hpAmt > 0) hpAmt /= a; } // military fire: a titan shrugs it off more than a hatchling does
     }
     const L = this.lvl.regen, arm = L >= 3 ? 0.6 : L >= 2 ? 0.8 : 1; amount *= arm; if (hpAmt > 0) hpAmt *= arm;
+    if (this.inK) { const k = this.inK(src, kind); amount *= k; if (hpAmt > 0) hpAmt *= k; }   /* STORY: difficulty (js/story_diff.js) */
     if (this.downed > 0) amount *= CMB.downDmg;
     const loss = hpLoss(this, amount, hpAmt, isMon), want = amount;
     // floor: never below the start mass, never below the mass of the evolution form the monster is in (damage cannot un-evolve), and
@@ -451,7 +452,7 @@ export class Monster {
     const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G) || !canUse(this, 'bite') /* BODY: no head, no meal */) return; if (this.subm && !(this.swim && this.swim.free)) return;
     for (const o of G.monsters) {
       if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || (o.subm && !(o.swim && o.swim.free)) /* STORY:water chapter 7's own swimmers are safe under the surface */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
-      if (this.R < (o.downed > 0 ? CMB.downSwallow : SWALLOW) * o.R || latched(o, this) || this.clutch) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
+      if (this.R < (o.downed > 0 ? downNeed(G) : SWALLOW) * o.R || latched(o, this) || this.clutch) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
       if (this.subm || o.subm) { if (wetReach(this, o, 0.95, 0.55)) G.swallow(this, o); continue; }
       const d = Math.hypot(o.x - this.x, o.z - this.z); if (d < 0.95 * this.R + 0.55 * o.R && !tryGrab(G, this, o)) G.swallow(this, o);
     }

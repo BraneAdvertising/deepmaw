@@ -38,9 +38,9 @@ export class SvBeats {
     const g = this.g, P = g.player, cam = g.camera, spot = kind === 'spot';
     const d = Math.max(2, Math.hypot(m.x - P.x, m.z - P.z)), toM = Math.atan2(m.x - P.x, m.z - P.z);
     const fov = clamp(2 * Math.atan((2.6 * m.R) / d) * 180 / Math.PI, 18, 52);   /* a far monster gets a long lens: it fills the frame either way */
-    const hero = () => ({ x: P.x, y: P.y, z: P.z, R: 1, yaw: toM }), mon = () => ({ x: m.x, y: m.y, z: m.z, R: m.R, yaw: m.yaw });
+    const big = !P.human, hero = () => ({ x: P.x, y: P.y, z: P.z, R: big ? P.R : 1, yaw: toM }), mon = () => ({ x: m.x, y: m.y, z: m.z, R: m.R, yaw: m.yaw });
     const side = (P.id || 0) & 1 ? -1 : 1, look = { at: mon, off: [0, 1.55, 0], world: true };
-    const over = (f, back) => ({ at: hero, off: [0.85 * side, 1.85, -back], look, fov: f });
+    const over = (f, back) => ({ at: hero, off: big ? [2 * side, 2.7, -back] /* the police see a monster: over its shoulder, not from inside its belly */ : [0.85 * side, 1.85, -back], look, fov: f });
     const p0 = cam.position.clone(), dir = cam.getWorldDirection(cam.position.clone()), l0 = p0.clone().addScaledVector(dir, 10);
     const home = { at: [p0.x, p0.y, p0.z], off: [0, 0, 0], world: true, R: 1, look: [l0.x, l0.y, l0.z], fov: cam.fov };
     // spotted: the monster turns its head to you while the world is all but frozen; lost: it turns away and walks off

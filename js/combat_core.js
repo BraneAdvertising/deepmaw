@@ -44,6 +44,8 @@ export const CMB = {
   shellHp: 0.035, missileHp: 0.06,   // hp per military shell / missile (before size armour and Verdant Skin)
   aiLow: 0.38,         // AI: below this hp a rival breaks off and eats to heal
 };
+/** how much bigger a monster must be to swallow a downed one. In the short DUEL (cfg.apart) the 1.3 x of its plate counts on the ground as well: one fall used to be the end of the match after 70 seconds */
+export const downNeed = (G) => (G && G.cfg && G.cfg.mode === 'duel' && G.cfg.apart > 0 ? 1.3 : CMB.downSwallow);
 
 // edible glowing lump a knocked-down monster sheds (tier-0 kind: present in every world)
 def('mchunk', 'life', (m) => {
@@ -85,7 +87,7 @@ export function knockDown(m, src, floor) {
   if (G.fx.knockdown) G.fx.knockdown(m.x, m.y, m.z, R, G._gfn || (G._gfn = (x, z) => G.ents.groundY(x, z)));
   if ((m.inWater || (G.world && G.world.waterMat && -m.y > 0.15 * R)) && G.waterfx && G.waterfx.splash) G.waterfx.splash(m.x, m.z, 2 * R, 1);
   if (m.isPlayer) { G.fx.addShake(1.1); const f = G.hud && G.hud.feel; if (f) { if (f.kick) f.kick(0.05); if (f.haptic) f.haptic(60); } if (G.hud && G.hud.toast) G.hud.toast('KNOCKED DOWN', shed > 0 ? 'You dropped mass - eat it back' : 'Shake it off', 'hurt'); }
-  else if (src && src.isPlayer && !m.akGuard /* a story boss says what to do itself (StoryFission.onDown) */ && G.hud && G.hud.toast) G.hud.toast(`${m.name} IS DOWN`, src.R >= CMB.downSwallow * m.R ? 'Swallow it now!' : 'Bite to tear it apart', 'swallow');
+  else if (src && src.isPlayer && !m.akGuard /* a story boss says what to do itself (StoryFission.onDown) */ && G.hud && G.hud.toast) G.hud.toast(`${m.name} IS DOWN`, src.R >= downNeed(G) * m.R ? 'Swallow it now!' : 'Bite to tear it apart', 'swallow');
 }
 export function getUp(m) {
   const G = m.game; m.downed = 0; m.hp = Math.max(m.hp, CMB.upHp); m.invuln = Math.max(m.invuln, CMB.upInvuln); m.stun = Math.min(m.stun, 0.25); m.envInv = 0;
