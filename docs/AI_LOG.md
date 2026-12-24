@@ -3651,3 +3651,7 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Linux export of this state (tools/port/game.sh's steps without textures.py, so the monsters' pictures were in their quick form): 734 MB unpacked, 676 MB of it the game file. Not zipped, so nothing said about the 200 MB.
 - Run without drawing (--headless, R 1.5, 180 s, down to 88 m): 26073 pictures, middle 7 ms, 99 of 100 under 8 ms, longest 33 ms at 0.1 s; in the sea the longest was 25 ms at 174.3 s, with nothing made in it (cause not looked for). 51 pieces were made in play, the longest took 0.9 ms, none in a picture over 9 ms. So fetching the models does not stop the processor. This says nothing about sending pictures to the card.
 - The same with drawing (software) was still running at this commit.
+
+### Step 14, the same swim with drawing (software, 640 x 360, level "low" picked by the game)
+- 2160 pictures, middle 157 ms, 99 of 100 under 396 ms, video memory 489 MB at the end. 51 pieces made in play, the longest took 1.1 ms; the longest picture with a piece made in it took 438 ms at 0.7 s, in the sea 414 ms at 12.8 s. Pictures beside them without anything made are as long (447 ms at 13.3 s), so no halt from loading can be seen.
+- Open, not from the sea animals: the longest two pictures are 3991 and 1679 ms, both 0.2 s after the start, with nothing of the sea made in them. Cause not looked for. On a real card not verified.
