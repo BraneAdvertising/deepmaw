@@ -2598,6 +2598,10 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Seen, not mine: in the duel at 1:08 the camera is inside the hero's head when a wall is behind it.
 - Open: the small map shows only the first island (wish of the modes lane); World scale as a choice; online does not carry Dash, Stomp and Atomic; the person, parked cars, lids and helicopter are still plain shapes.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): a freed prey was freed again in every step
+- Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
+- New check in godot/test/fight/SeizeChecks.cs: before the fix 120 repeats in two seconds and 49.9 radii a second, after it none and 6.2. test/fight and test/modes all pass (newcomer 86 / 58 / 34 %); the game builds.
+- Not verified: on screen, online after this change.
 ### h33/nature, after merging port/next (Survival in the town)
 - KaijuView and SurvivalGame from port/next: another lane had fixed the undrawn monsters at the same time. Stage.Draw takes `watched`, or trees between you and the hunter in Survival would vanish.
 - Tests: core 54, city 13, modes 30, fight 27, scale 12, sound 9, story 24 PASS, exit code 0. net_test 88 PASS, 3 FAIL (known: "the same things are eaten" twice, "the guess holds in a scuffle"). Survival started, town and land drawn. Not started after this merge: online, story scene.
@@ -2820,6 +2824,22 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Pictures: docs/art/port/look_5.jpg (day, dusk on the beach, night, rain, night at R 8 and R 40; the last two with the edge light at 0.85 instead of 0.48).
 - Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
 - Added to part 4: demo/look.tscn has its --switch test back (core's version had none, so my first run of it on the merge tested nothing). On the merged state, software: slowest picture after a switch 0.23 to 0.55 s, 3 programs compiled at the very first switch, none after.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): bodies with a back
+- The kaiju lane measured how far behind the point of the rules (where the jaws bite) the drawn trunk stands: DEEPMAW 1.26 R, GORMAUL 1.19, SKRITCH 2.04, FERROX 0.26. From the side or behind one body stood inside the other.
+- core/Monster/Monster.cs (core lane's file): Behind; Trunks pushes jaws against trunk and trunk against trunk (radius 0.6 R, softly, about 30 a second); Toward gives the nearest place of a body between jaws and trunk. core/Combat/Brawl.cs: bites and tail reach for that nearest place, the ray also hits the trunk; a seized prey hangs higher (1.9 R - 0.6 r, their estimate). Duelist, Pilot and Match.Swallows measure to the nearest place too. Shells, dash, stomp and sea hunters still use the point alone.
+- Tuning.Might fitted again (`-- fit 60`): 1.127, 1.176, 1.073, 0.702. h33/modes has 1.147, 1.185, 1.090, 0.655, fitted without the trunks: after a merge take these and measure.
+- Tests: new check "nobody walks into another one's back" (fails without Trunks: nearest 0.00). test/fight: all others passed; species 47 / 57 / 54 / 42 %.
+- test/modes: 2 FAIL, both there before this change on port/next f4d8bba: newcomer 72 / 43 / 31 % (before 70 / 45 / 33), and Feast eats only 15 % of the island. The modes lane's newer state is not in port/next yet; I tried to merge it here and gave up at eight conflicts in files of other lanes.
+- Picture: docs/art/port/fight_gormaul.jpg (50 s and 62 s of a duel in the town, GORMAUL's own model; drawn before the push was made firmer). The pale balls are torn flesh as FoodView draws Debris: they need a look of their own.
+- Not verified: how it feels to be pushed by a back, online, a giant beside a small one.
+- Added after the push of c0809f64: godot/test has 126 passed, 1 failed: "houses stop the small and fall before the big" (R 3 stands at x 43, limit 40). The same failure with the same numbers on 0557af0a, before this change: it came with the breaking houses, which a body from R 1.92 on eats its way into. For the city lane.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the army and the giants
+- Found by the modes lane: from R 45 on the army held rivals at a tenth of their health for minutes. Reproduced: standing at R 45, 0.08 after 572 hits in 150 s.
+- core/Combat/Army.cs: a shell does not grow with its target (Hide: from R 14 on it does less and less, and takes no more flesh than at R 14); whoever swims more than 250 m off the coast is left alone; After(id) says how many armed vehicles see a monster and answer to it, for the mind of a rival. core/Combat/Brawl.cs: a hit of 2 % or less does not stop wounds from closing. Below R 14 nothing changes.
+- Two new checks (both failed before): R 45 keeps its health and mass under fire, and the army lets go of who swims out. test/fight all pass; test/modes has the same 2 FAIL as before (newcomer 72 / 43 / 31 %, Feast), the newer state is on h33/modes.
+- Not verified: the Free Play match of the modes lane (three monsters from R 45, seed 2); between R 14 and R 45 nothing was measured; at R 45 the army now does no lasting harm at all.
 ## 2026-12-24 · modes lane (h33/modes) · the archipelago (to 127 km), islands that count in matches, the same world on every PC
 **Goal (from the lead session):** the next stage prepared on other threads; islands real in matches; think about float precision; report the longest frame with drawing. From the online session: a world that cannot differ between two computers.
 **New:** `core/Sim/Exact.cs`; the second sea in `core/Scale/Isles.cs` (154 islands and lands, 3604 islets, 685 forests and cities in both seas together); `IslesView` makes the pictures of the second sea in play. `docs/art/port/scale_archipelago.jpg` (3, 5.5, 9, 20, 50, 110 km).
@@ -3138,3 +3158,7 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Picture docs/art/port/coasts_1.jpg.
 - Not verified: motion by eye, the cost on a real card (the sea looks up three small textures more away from the first island), swallowing an island and watching its surf go (only the rule is checked), online.
 - Open: on the bed a faint line can still be seen where the two grounds meet. LipSpray (drops off the lip) knows only the first island. Below the water the islets end after a few metres.
+## 2026-12-24 · modes lane (h33/modes) · merged with port/next (71 commits) and the fight lane's repairs (5 commits)
+- Conflicts in Food, Forage, Match, Setup, Populate, Scatter, Main, IslesView, Tuning. `core/Sim/Exact.cs` is gone: the online lane's `core/MathF.cs` does the same for all of core. Might is the fight lane's new fit. My accuracy check of the sines went with Exact; `core/MathF.cs` is checked here only through the fingerprint of the world (new again: animals and fields).
+- The duel runner leaves the swimming animals out (`SeaLife`, more than half the cost of a step on the meadow); without that the suites ran into their time limit and looked green with 4 of 30 checks done.
+- **Tests, each seen to its end:** modes 30, scale 17, fight 66 PASS, no FAIL. godot/test 178 PASS, 1 FAIL ("houses stop the small and fall before the big", was there before). city 17, sound 10 PASS; story 25 PASS but not seen to its end.
