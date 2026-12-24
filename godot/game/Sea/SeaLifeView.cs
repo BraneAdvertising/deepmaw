@@ -81,11 +81,13 @@ public partial class SeaLifeView : Node3D
         float dt = Math.Clamp(time - rearAt[i], 0, 0.1f), want = 0; bool deep = h.Y < -0.16f * h.Length; if (!deep) want = h.Kind switch
         {
             Core.Combat.Beast.ColossalSquid => h.Mood is Core.Combat.Chase.Tell or Core.Combat.Chase.Rush ? 0.20f : 0,
-            Core.Combat.Beast.OldBull => h.Mood switch { Core.Combat.Chase.Tell => 0.40f, Core.Combat.Chase.Rush => 0.24f, Core.Combat.Chase.Turn => h.T < 0.6f ? 0.1f : h.T < 4.2f ? -0.55f : 0, _ => (time + 2.7f * i) % 9 is var u && u < 2.6f ? 0.27f : u is > 5 and < 7.6f ? -0.42f : 0 },
+            Core.Combat.Beast.OldBull => h.Mood switch { Core.Combat.Chase.Tell => 0.40f, Core.Combat.Chase.Rush => Past(h) switch { < 0.12f => 0.24f, < 0.95f => -0.55f /* gone by: it bows, and the fluke comes up behind it */, _ => 0.12f }, Core.Combat.Chase.Turn => h.T < 0.6f ? 0.1f : h.T < 4.2f ? -0.55f : 0, _ => (time + 2.7f * i) % 9 is var u && u < 2.6f ? 0.27f : u is > 5 and < 7.6f ? -0.42f : 0 },
             Core.Combat.Beast.Megatooth or Core.Combat.Beast.Nightgape => h.Mood switch { Core.Combat.Chase.Tell => 0.30f, Core.Combat.Chase.Rush => 0.17f, _ => 0 }, _ => 0
         };
         if (time - rearAt[i] > 0.4f || time < rearAt[i]) eased[i] = rear[i] = want; rearAt[i] = time; float pull = 1 - MathF.Exp(-3.2f * dt); eased[i] += (want - eased[i]) * pull; return rear[i] += (eased[i] - rear[i]) * pull;   // twice eased: such a mass neither starts nor stops at once
     }
+    /// <summary>How far it has gone past whom it was after, in its own lengths; below 0: still before.</summary>
+    float Past(Core.Combat.Hunter h) { if (h.Target < 0 || h.Target >= w.Monsters.Count) return 0; var m = w.Monsters[h.Target]; return ((h.X - m.X) * MathF.Sin(h.Yaw) + (h.Z - m.Z) * MathF.Cos(h.Yaw)) / h.Length; }
     readonly float[] eased = new float[8];
     static float Lift(Core.Combat.Hunter h, float tilt) => (tilt > 0 ? 0.20f : -0.07f) * tilt * h.Length;
     readonly float[] nextBlow = new float[8], blowTill = new float[8], step = new float[8], stepAt = new float[8], risen = new float[8];
@@ -96,7 +98,7 @@ public partial class SeaLifeView : Node3D
         for (int k = 0; k < 7; k++)
         {
             float a = 0.46f - 0.145f * k, thick = (k == 0 ? 0.055f : k < 4 ? 0.082f : k == 4 ? 0.066f : k == 5 ? 0.036f : 0.05f) * L, y = y0 + a * sin * L, off = y / thick; if (MathF.Abs(off) > 0.97f) continue; float wide = thick * MathF.Sqrt(1 - off * off) * 0.9f, push = (k < 2 ? 1 : 0.42f) * fast * (0.5f + 0.5f * rush) + 0.7f * MathF.Min(1, turn) * MathF.Abs(a) * 2 + 0.9f * rise;
-            for (int e = -1; e <= 1; e += 2) { Vector3 away = new(co * e, 0, -s * e), p = new Vector3(c.X, 0, c.Z) + new Vector3(s, 0, co) * (a * cos * L) + away * wide; p.Y = w.Sea.Height(p.X, p.Z, time); thrown.Tear(p, k == 0 ? (away + new Vector3(s, 0, co) * 0.7f).Normalized() : away, carry, 0.042f * L, (0.025f + 0.085f * push) * L, 36 * push, step[i]); }
+            for (int e = -1; e <= 1; e += 2) { Vector3 away = new(co * e, 0, -s * e), p = new Vector3(c.X, 0, c.Z) + new Vector3(s, 0, co) * (a * cos * L) + away * wide; p.Y = w.Sea.Height(p.X, p.Z, time); thrown.Tear(p, k == 0 ? (away + new Vector3(s, 0, co) * 0.7f).Normalized() : away, carry, 0.030f * L, (0.022f + 0.075f * push) * L, 30 * push, step[i]); }
         }
     }
     /// <summary>The same for every arm of the squid, with foam round it.</summary>

@@ -42,6 +42,26 @@ public sealed class Ruin
         if (h.Shape >= 0) Gear();
         joiner.Run(m);
     }
+    /// <summary>What throws the shadow of a torn house: its outer walls and its floors as plain faces, seen from both sides, open where rooms are gone. A tenth of the triangles of the drawn ruin.</summary>
+    public void Dark(House house, byte[] cells, RuinMesh into)
+    {
+        rough = true; h = house; own = Kind.Of(house.Shape); c = cells; m = into; piece = false; m.Clear(); ox = -h.Xs[h.Nx] / 2; oy = 0; oz = -h.Zs[h.Nz] / 2; tall = house.Shape == 3 ? h.Ys[h.Ny] + 2.6f : h.Ys[h.Ny];
+        for (int y = 0, k = 0; y < h.Ny; y++) for (int z = 0; z < h.Nz; z++) for (int x = 0; x < h.Nx; x++, k++)
+                {
+                    if (c[k] == 0) continue; float x0 = X(x), x1 = X(x + 1), y0 = Yy(y), y1 = Yy(y + 1), z0 = Z(z), z1 = Z(z + 1);
+                    if (!In(x + 1, y, z)) Both(0, x1, z0, y0, z1, y1); if (!In(x - 1, y, z)) Both(0, x0, z0, y0, z1, y1); if (!In(x, y, z + 1)) Both(2, z1, x0, y0, x1, y1); if (!In(x, y, z - 1)) Both(2, z0, x0, y0, x1, y1);
+                    if (h.Shape == 3 && !In(x, y + 1, z)) Top(x, y, z); else Both(1, y1, x0, z0, x1, z1);
+                }
+        if (h.Shape >= 0) Gear(); joiner.Run(m);
+        void Both(int axis, float at, float u0, float v0, float u1, float v1)
+        {
+            for (int s = -1; s <= 1; s += 2)
+            {
+                int P(float u, float v) => axis switch { 0 => m.Add(at, v, u, s, 0, 0, Face.Plaster, 0, 0, 0), 1 => m.Add(u, at, v, 0, s, 0, Face.Plaster, 0, 0, 0), _ => m.Add(u, v, at, 0, 0, s, Face.Plaster, 0, 0, 0) };
+                int a = P(u0, v0), b = P(u1, v0), e = P(u1, v1), d = P(u0, v1); if (axis == 2 == s > 0) { m.Tri(a, e, b); m.Tri(a, d, e); } else { m.Tri(a, b, e); m.Tri(a, e, d); }
+            }
+        }
+    }
     bool On(int x, int y, int z) => (uint)x < (uint)h.Nx && (uint)y < (uint)h.Ny && (uint)z < (uint)h.Nz && c[h.At(x, y, z)] != 0;
     bool In(int x, int y, int z) => (uint)x < (uint)h.Nx && (uint)y < (uint)h.Ny && (uint)z < (uint)h.Nz && h.Was[h.At(x, y, z)] != 0;
     float X(int i) => ox + h.Xs[i]; float Z(int i) => oz + h.Zs[i]; float Yy(int i) => h.Ys[i];

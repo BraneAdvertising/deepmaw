@@ -17,7 +17,7 @@ public sealed partial class Mind
     public readonly Monster M; public readonly Skill Skill; public readonly Nature Nature; public Wish Wish { get; private set; }
     /// <summary>Behind a house and not seen: the map and the tag do not show it.</summary>
     public bool Hidden { get; private set; }
-    readonly Match g; readonly float growth, speed; readonly Forage food = new(); readonly float[] grudge = new float[16];
+    readonly Match g; readonly float growth, speed; readonly Forage food = new() { Eats = true }; readonly float[] grudge = new float[16];
     float think, until, next, ran, rest, felt = -99, x, z, wait; int foe = -1, prize = -1, falls; bool well = true;
     /// <summary>It smells blood: somebody hurt this much, who is worse off than itself, it runs after faster (by Chase times its aggression). Without it running away and healing beat every fight: a newcomer won 97 % of the Normal duels that way and 60 % by standing.</summary>
     public static float Scent = 0.5f, Chase = 0.4f;

@@ -24,7 +24,18 @@ public sealed class Match : ISystem
     public readonly World World; public readonly Setup Setup; public readonly IBrawl Brawl; public readonly ICover Cover;
     public Monster Hero { get; internal set; }
     /// <summary>A friend who plays along (story for two, chapter 9): only when both are swallowed it is lost.</summary>
-    public Monster Second;
+    public Monster Second; /// <summary>the bigger one of the two who is there; alone the hero</summary>
+    public Monster Big => Second is { Alive: true } f && (!Hero.Alive || f.R > Hero.R) ? f : Hero; public int Taken => Kills[Hero.Id] + (Second != null ? Kills[Second.Id] : 0);
+    /// <summary>Two together: how often one of them was swallowed, and how often that may happen; it comes back behind the other one, smaller, after Back seconds.</summary>
+    public int Lost { get; private set; } public int Lives = 3; public const float Back = 6; float away0, away1;
+    /// <summary>here: the friend's PC is on the line</summary>
+    public void Mates(float dt, bool here) { if (Second == null || Ending != Ending.None) return; if (here) { Return(Hero, Second, ref away0, dt); Return(Second, Hero, ref away1, dt); } if (Lost >= Lives) End(Ending.Lost); }
+    void Return(Monster m, Monster o, ref float gone, float dt)
+    {
+        if (m.Alive || !o.Alive) { gone = 0; return; } if (gone == 0) Lost++; gone += dt; if (Lost >= Lives || gone < Back || o.Downed > 0) return; gone = 0;
+        float r = MathF.Min(m.R, 0.7f * o.R), a = o.Yaw + MathF.PI, x = o.X + MathF.Sin(a) * (o.R + r) * 1.3f, z = o.Z + MathF.Cos(a) * (o.R + r) * 1.3f; m.R = m.PrevR = r; m.Mass = Growth.MassOf(r); m.Stomach = 0; m.X = m.PrevX = x; m.Z = m.PrevZ = z; m.Y = m.PrevY = MathF.Max(World.Island.HeightAt(x, z), -0.72f * r); m.Yaw = m.PrevYaw = o.Yaw; m.Vx = m.Vy = m.Vz = m.KnockX = m.KnockZ = m.RootedFor = 0; m.GuardYaw = float.NaN; m.MoveK = m.TurnK = m.Health = 1; m.Downed = 0; m.Air = false; m.In = default; m.Alive = true;
+        if (Brawl is Combat.Brawl b) { b.Enter(m, b[m.Id].Skill, false); b[m.Id].Safe = 4; } Falls[m.Id] = 0; wasDown[m.Id] = false; Tell(News.Up, m.Id, -1, r);
+    }
     public readonly List<Mind> Minds = new(); public readonly List<Notice> Notices = new(64);
     public Happenings Happenings { get; private set; }
     /// <summary>Police and army, or null.</summary>
@@ -71,7 +82,7 @@ public sealed class Match : ISystem
 
     /// <summary>So many falls of the hero do not make it easier to swallow (story, chapter 9).</summary>
     public int Spared;
-    public float NeedToSwallow(int id) => !Brawl.Down(id) || Spared > 0 && (id == Hero.Id || id == Second?.Id) && Falls[id] <= Spared ? Swallow : Setup.Kind == ModeKind.Duel ? MathF.Max(FallLeast, Swallow - FallStep * Falls[id]) : Wide && id == Hero.Id ? WideSwallow : DownSwallow;
+    public float NeedToSwallow(int id) => !Brawl.Down(id) || Spared > 0 && (id == Hero.Id || id == Second?.Id) && Falls[id] <= Spared ? Swallow : Setup.Kind == ModeKind.Duel ? MathF.Max(FallLeast, Swallow - FallStep * Falls[id]) : Wide && (id == Hero.Id || id == Second?.Id) ? WideSwallow : DownSwallow;
 
     public void Step(World w, float dt)
     {
@@ -79,7 +90,7 @@ public sealed class Match : ISystem
         foreach (var m in w.Monsters) { bool d = m.Alive && Brawl.Down(m.Id); if (d && !wasDown[m.Id]) { Falls[m.Id]++; if (Wide && m == Hero) foreach (var q in Minds) if (q.M.Alive) q.Content(); if (Setup.Kind == ModeKind.Duel) Brawl.Stay(m.Id, MathF.Min(StayMost, StayDown * (Falls[m.Id] - 1))); Tell(News.Down, m.Id, Brawl.HurtBy(m.Id)); } wasDown[m.Id] = d; }
         if (Open) Swallows(w);
         for (int i = 0; i < Minds.Count; i++) { Minds[i].Step(w, dt); if (Minds[i].M.Alive && !Minds[i].AtGrips && !Minds[i].AtHouse) Minds[i].Way.Bend(w, Minds[i].M); }   // whoever set the command, the mind or the fight: round the houses
-        if (Wide) Follow(w, dt); Happenings?.Step(w, dt); if (Setup.Kind == ModeKind.Feast) foreach (var m in w.Monsters) if (m.Alive) m.GrowthMul = (Happenings != null ? m.GrowthMul : 1) * Sated(m.R); Judge(w, dt);
+        if (Wide) Follow(w, dt); Happenings?.Step(w, dt); if (Wide && Happenings != null /* it sets the number anew in every step */) Hero.GrowthMul *= 1 + 0.45f * Num.Smooth(6, 20, Hero.R) * (1 - Num.Smooth(100, 200, Hero.R)); /* half an hour is meant for the whole way: the last third of the city took too much of it */ if (Setup.Kind == ModeKind.Feast) foreach (var m in w.Monsters) if (m.Alive) m.GrowthMul = (Happenings != null ? m.GrowthMul : 1) * Sated(m.R); Judge(w, dt);
     }
 
     void Swallows(World w)

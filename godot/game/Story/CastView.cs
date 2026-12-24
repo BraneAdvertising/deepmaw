@@ -43,6 +43,8 @@ public partial class CastView : Node3D
             var t = s.G.Herd.One; float yaw = F.Yaw[f], y = F.Y[f] + 0.02f; if (lie) Flat(t, yaw, x, y + 0.1f, z); else Surfaces.Put(t, 0, yaw, 1, x, y, z); t[12] = s.Now; t[13] = s.Was; t[14] = MathF.Max(0.02f, s.Gone * s.Gone * (3 - 2 * s.Gone)); t[15] = own; s.G.Herd.Put(s.Slot, 1);
             if (hold > 0 && !lie && dx * dx + dz * dz < 110 * 110) { int k = hold - 1; if (n[k] < held[k].InstanceCount) held[k].SetInstanceTransform(n[k]++, Hold(k, d == Deed.Film, foot, yaw, new(x, y, z), recoil)); }
         }
+        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++)   // in the jaws, like the people of the street (Street/CrowdView.cs)
+        { ref readonly var e = ref eater.Prey(j); if (!seen.TryGetValue(e.Food, out var s)) continue; var t = s.G.Herd.One; CrowdView.Held(t, e, 1, 0.9f); float own = e.Food * 0.6180339f % 1; t[12] = t[13] = (int)Deed.Fly + (w.Time * 1.9f + own) % 1 * 0.9995f; t[14] = 1; t[15] = own; s.G.Herd.Put(s.Slot, 1); }
         foreach (var g in groups.Values) g.Herd.End(); for (int i = 0; i < 4; i++) held[i].VisibleInstanceCount = n[i];
     }
     Officer Officer(int food) { foreach (var c in police.Fleet) foreach (var o in c.Crew) if (o.Food == food) return o; return null; }

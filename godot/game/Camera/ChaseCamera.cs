@@ -74,7 +74,7 @@ public partial class ChaseCamera : Camera3D
         var w = (GetParent() as Main)?.World ?? Scene ?? Around; if (w == null) return 0; float most = 0;
         foreach (var o in w.Monsters)
         {
-            if (o == who || !o.Alive || o.R < 0.25f * who.R || o.Hidden) continue; var q = new Vector3(o.X, o.Y + 1.15f * o.R, o.Z) - target; float at = q.Dot(dir); if (at < 0.25f * arm || at > arm + 1.5f * o.R) continue;
+            if (o == who || !o.Alive || o.R < 0.25f * who.R || o.Hidden) continue; var q = new Vector3(o.X, o.Y + 1.15f * o.R, o.Z) - target; float at = q.Dot(dir), beside = (q - dir * arm).Length() / o.R; most = Math.Max(most, 0.4f * (1 - Num.Smooth(1.4f, 2.6f, beside))); /* right beside the lens it fills the picture, also when it hides nobody */ if (at < 0.25f * arm || at > arm + 1.5f * o.R) continue;
             float off = (q - dir * Math.Min(at, arm)).Length() / o.R; most = Math.Max(most, 1 - Num.Smooth(0.9f, 1.9f, off));
         }
         return most;
