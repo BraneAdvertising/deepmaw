@@ -25,7 +25,7 @@ const H = require('./h.js');
 (async () => {
   const t = await H.start({ device: 'desktop', viewport: { width: 640, height: 360 } }); const pg = t.page; let ok = true, npass = 0;
   const fail = (m) => { ok = false; console.log('FAIL', m); }, pass = (m) => { npass++; if (process.env.V) console.log('PASS', m); };
-  const ck = (c, m, d) => (c ? pass(m + (/jump of a bone/.test(m) ? ' ' + JSON.stringify(d) : '')) : fail(m + (d !== undefined ? ' ' + JSON.stringify(d) : '')));
+  const ck = (c, m, d) => (c ? pass(m) : fail(m + (d !== undefined ? ' ' + JSON.stringify(d) : '')));
   try {
     await t.load('?seed=7&q=low'); await t.manual();
     const r = await pg.evaluate(async () => {
