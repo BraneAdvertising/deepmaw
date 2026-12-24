@@ -39,6 +39,11 @@ int bad = 0; if (mode == "")
     { var g = Flee(3, 0.55f, 0.6f); Check("Survival: they stay a size that cares for people", g.Hunters.All(h => h.M.R < 12), $"biggest R {g.Hunters.Max(h => h.M.R):F1}"); }
     { var w = new World(2); Scatter.Fill(w); var g = new Survival(w, Setup.Survival(2), new BlockTown(w.Island)); g.Spots.Add(new Spot { Kind = SpotKind.Lid, X = g.Person.X, Z = g.Person.Z }); g.Spots.Add(new Spot { Kind = SpotKind.Lid, X = g.Person.X + 80, Z = g.Person.Z }); g.Person.WantUse = true; float x0 = g.Person.X; w.Step(); bool under = g.Person.Under > 0 && !g.Sees(g.Hunters[0].M); for (int i = 0; i < 150; i++) w.Step(); Check("a manhole leads to another one, and nobody sees you below", under && g.Person.Under <= 0 && MathF.Abs(g.Person.X - x0 - 80) < 1, $"{g.Person.X - x0:F0} m"); }
     { var w = new World(9); Scatter.Fill(w); var g = new Match(w, Setup.Free(9), new Brawl(), new BlockTown(w.Island)); var p = new Pilot(g, 0.5f, 9); for (int i = 0; i < 3600; i++) { p.Step(w); w.Step(); w.Events.Clear(); } long a = GC.GetAllocatedBytesForCurrentThread(); int k = 0; for (; k < 6000 && g.Ending == Ending.None; k++) { p.Step(w); w.Step(); w.Events.Clear(); } a = GC.GetAllocatedBytesForCurrentThread() - a; Check("a match makes next to no garbage", a < 40000, $"{a} bytes in {k} steps"); }
+    { bool same = true; foreach (Level l in Enum.GetValues<Level>()) same &= Skill.Of(l).Damage == 1; Check("no level hits harder than the player", same, ""); }
+    {
+        int cars = 0, ate = 0; for (uint k = 1; k <= 20; k++) { var w = new World(k); Scatter.Fill(w); var u = Setup.Duel(k); u.Powers = 0; u.Rivals[0].Powers = 0; var g = new Match(w, u, new Brawl()); while (g.Elapsed < 30) { w.Step(); w.Events.Clear(); } var q = g.Minds[0].M.Powers; if (q.Level(Power.Dash) > 0) cars++; if (q.Level(Power.Dash) > 0 && q.Have(Power.Dash) < 3) ate++; }
+        Check("a rival that starts with nothing hunts what earns it the dash, and earns it only by eating", cars >= 16 && ate == 0, $"{cars} of 20 within 30 s, {ate} without the meals");
+    }
     ProgressChecks.Run(Check);
     Console.WriteLine(bad == 0 ? "all passed" : $"{bad} FAILED");
 }

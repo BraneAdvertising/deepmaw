@@ -39,7 +39,8 @@ public partial class HudQuiet : Hud
             bool lk = p.Level == 0; var box = new Rect2(x, 12, s, s); b.Box(box, Coach?.Pointed == p.Id ? SlotCoach : p.Ready ? SlotOn : Slot); b.Icon(p.Id, box.GetCenter(), 34, lk ? new Color(UiStyle.Bone, 0.38f) : p.Id == "atomic" ? new Color("d8ff3a") : Colors.White);
             if (lk && p.Need > 0) { b.Rect(x + 6, 12 + s - 8, s - 12, 3, new Color(UiStyle.Bone, 0.16f)); b.Rect(x + 6, 12 + s - 8, (s - 12) * Mathf.Min(1, p.Have / (float)p.Need), 3, UiStyle.Lure); }
             if (!lk && p.Cooldown > 0) { b.Pie(box, p.Cooldown / Mathf.Max(0.1f, p.CooldownMax), new Color(0, 0, 0, 0.66f)); b.Say(p.Cooldown >= 60 ? $"{(int)p.Cooldown / 60}:{(int)p.Cooldown % 60:00}" : $"{Mathf.CeilToInt(p.Cooldown)}", x + s / 2, 52, 22, 900, Colors.White, 0, 0.6f); }
-            var k = UiSettings.Label(p.Id); float kw = Mathf.Max(22, b.Wide(k, 12, 850) + 12); b.Box(new Rect2(x - 6, 3, kw, 20), KeyCap); b.Say(k, x - 6 + kw / 2, 17.5f, 12, 850, UiStyle.Ink, 0);
+            if (!lk && p.Heat < 0.99f && p.Cooldown <= 0) { b.Rect(box.Position.X + 6, box.End.Y - 9, s - 12, 4, new Color(0, 0, 0, 0.55f)); b.Rect(box.Position.X + 6, box.End.Y - 9, (s - 12) * p.Heat, 4, p.Heat < 0.25f ? Danger : UiStyle.Lure); }
+            var k = UiSettings.Label(p.Id); Glyph.Draw(b, k, x - 6, 13, 12);
             b.Say(p.Name, x + s / 2, 91, 14, 800, lk ? UiStyle.Dim : Colors.White, 0, 0.55f); if (lk) b.Say(p.NeedHeight > 0 ? "at " + UiSettings.Length(p.NeedHeight) : p.Food, x + s / 2, 109, 13, 700, UiStyle.Bone, 0, 0.6f); else for (int i = 0; i < 3; i++) b.Rect(x + s / 2 - 17 + i * 12, 99, 10, 3, i < p.Level ? UiStyle.Lure : new Color(UiStyle.Bone, 0.25f)); x += s + gap;
         }
     }

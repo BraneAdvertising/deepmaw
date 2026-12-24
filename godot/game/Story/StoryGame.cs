@@ -30,7 +30,7 @@ public partial class StoryGame : Node3D
         var r = new Rng(world.Setup.Seed + 5); var I = world.Island; float R = I.R0; for (int i = 0; i < 2600; i++) { float x = r.Range(-R, R), z = r.Range(-R, R), d = I.Inland(x, z); if (d < 34) continue; float dx = x - hero.X, dz = z - hero.Z; world.Food.Add(FoodKind.Tree, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), r.Range(1.6f, 3.2f), 0.18f); }
         float a = MathF.Atan2(hero.Z, hero.X); for (int i = 0; i < 90; i++) { float th = a + r.Range(-170, 170) / R, d = I.CoastAt(th) - r.Range(30, 52), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d; world.Food.Add(FoodKind.Tree, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), r.Range(1.5f, 2.8f), 0.18f); }   // green behind the sand
     }
-    static string Keys(string s) => s.Replace("{dive}", "C").Replace("{atomic}", "R");
+    static string Keys(string s) => s.Replace("{dive}", UiSettings.Label("dive")).Replace("{atomic}", UiSettings.Label("atomic"));
     /// <summary>Four miles down: black water, dust that sinks, and the lure.</summary>
     void Deep()
     {
@@ -43,9 +43,8 @@ public partial class StoryGame : Node3D
 
     public override void _Input(InputEvent e)
     {
-        if (e is not (InputEventKey { Pressed: true, Echo: false } or InputEventJoypadButton { Pressed: true })) return; bool go = e.IsActionPressed("jump") || e.IsActionPressed("ui_accept"); var k = (e as InputEventKey)?.Keycode;
+        if (e is not (InputEventKey { Pressed: true, Echo: false } or InputEventJoypadButton { Pressed: true })) return; bool go = e.IsActionPressed("jump") || e.IsActionPressed("ui_accept");
         if (Run.Scene != null && go) { Run.Skip(); voice.Hush(); GetViewport().SetInputAsHandled(); }
-        else if (Run.Act == Act.Lost && (go || k == Key.R)) Open(Chapter, k == Key.R ? null : Run.Profile.Check); else if (Run.Act == Act.Won && go && StoryMap.After(Chapter) is { Ready: true } n) Open(n, null);
     }
 
     public override void _Process(double delta)
@@ -58,10 +57,10 @@ public partial class StoryGame : Node3D
     {
         Run.Frame(dt); if (Run.Playing) { if (bot == null) hero.In = controls.Read(); } else if (bot == null) controls.Read(); clock.Scale = Run.Slow; int n = clock.Advance(dt); for (int i = 0; i < n; i++) { bot?.Step(world); world.Step(); }
         food.Apply(world.Events); plants.Apply(world.Events); chase.Apply(world.Events); world.Events.Clear(); Obey();
-        var S = Run.Scene; film.Step(dt, S != null, bot != null ? "" : "SPACE  skip"); reel?.Step(dt * Run.Slow); if (reel != null) film.Flash = reel.Flash; if (dir != null) ui.Subs._Process(dt); { float h = ui.Subs.OffsetBottom - ui.Subs.OffsetTop, low = S != null ? -film.Bar - 10 : -205; if (h > 1) { ui.Subs.OffsetBottom = low; ui.Subs.OffsetTop = low - h; } /* just above the lower bar */ } if (blind) return;
+        var S = Run.Scene; film.Step(dt, S != null, bot != null ? "" : UiSettings.Label("jump") + "  skip"); reel?.Step(dt * Run.Slow); if (reel != null) film.Flash = UiSettings.Flashing ? reel.Flash : MathF.Min(0.25f, reel.Flash); if (dir != null) ui.Subs._Process(dt); { float h = ui.Subs.OffsetBottom - ui.Subs.OffsetTop, low = S != null ? -film.Bar - 10 : -205; if (h > 1) { ui.Subs.OffsetBottom = low; ui.Subs.OffsetTop = low - h; } /* just above the lower bar */ } if (blind) return;
         var P = Run.Places; if (P.Sunk != deepNow) { deepNow = P.Sunk; deep.Visible = deepNow; land.Visible = sea.Visible = food.Visible = plants.Visible = shore.Visible = !deepNow; foreach (var l in suns) l.Visible = !deepNow; lens.Environment = deepNow ? dark : null; }
         body.Draw(clock.Blend, dt * Run.Slow); if (P.Sunk) { body.Position = Of(P.Deep); body.Rotation = new Vector3(0, P.HeroYaw, 0); } else body.Position -= Vector3.Up * 2.7f * hero.R * Run.Under;
-        if (S != null) { var (e, l, fov) = Run.View(); var eye = Of(e); float far = eye.DistanceTo(Of(l)); if (Run.Scene.Shake > 0) eye += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * Run.Scene.Shake * far * 0.12f * MathF.Exp(-0.3f * Run.Scene.T); lens.Fov = fov; lens.Near = Math.Clamp(0.02f * eye.DistanceTo(body.Position), 0.01f, 0.5f); lens.LookAtFromPosition(eye, Of(l)); if (!lens.Current) lens.MakeCurrent(); chase.Yaw = hero.Yaw; }
+        if (S != null) { var (e, l, fov) = Run.View(); var eye = Of(e); float far = eye.DistanceTo(Of(l)); if (Run.Scene.Shake > 0) eye += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * Run.Scene.Shake * UiSettings.Shake * far * 0.12f * MathF.Exp(-0.3f * Run.Scene.T); lens.Fov = fov; lens.Near = Math.Clamp(0.02f * eye.DistanceTo(body.Position), 0.01f, 0.5f); lens.LookAtFromPosition(eye, Of(l)); if (!lens.Current) lens.MakeCurrent(); chase.Yaw = hero.Yaw; }
         else if (!chase.Current) chase.MakeCurrent(); chase.Follow(clock.Blend, dt); var at = GetViewport().GetCamera3D().GlobalPosition; shore.Clear(at, S != null && !deepNow ? hero : null); shore.Draw(at, dt * Run.Slow); sea.Body(hero, world.Monsters, dt * Run.Slow); sea.Follow(at, world.Time); if (deepNow) under.Visible = false; else under.Follow(at, world.Sea.Height(at.X, at.Z, world.Time), world.Island.HeightAt(at.X, at.Z), world.Sea.Gale); plants.Draw(GetViewport().GetCamera3D(), hero, dt); look.Fit(hero.R, at.DistanceTo(body.Position)); Panel();
     }
     static Vector3 Of(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
@@ -79,7 +78,14 @@ public partial class StoryGame : Node3D
     {
         ui.Hud.Visible = Run.Playing; var s = ui.Hud.S; s.Species = "deepmaw"; s.Name = "DEEPMAW"; s.HeightM = Growth.ModelHeight * hero.R; s.EatsUpToM = hero.MaxFood; s.Health = hero.Health; s.Mode = $"Chapter {Chapter.N}"; s.Clock = $"{(int)Run.Seconds / 60}:{(int)Run.Seconds % 60:00}"; s.Progress = $"{hero.Eaten:N0} things eaten"; s.GoalsTitle = $"CHAPTER {Chapter.N} · {Chapter.Title}"; s.Yaw = Mathf.Pi / 2 - chase.Yaw; s.Map = map ??= GameLink.Chart(world.Island); float wide = world.Island.R0 * 2.84f; s.Dots.Clear(); s.Dots.Add(new() { X = hero.X / wide + 0.5f, Y = hero.Z / wide + 0.5f, Me = true, Species = "deepmaw" });
         while (s.Goals.Count < Run.GoalCount) s.Goals.Add(new()); for (int i = 0; i < Run.GoalCount; i++) { var g = Chapter.Goals[i]; var o = s.Goals[i]; o.Done = Run.Met(i); o.Optional = g.Bonus; o.Text = g.Text.Replace("{height}", UiSettings.Length((float)Run.HeightOf(i))) + (g.Bonus ? " (bonus)" : ""); o.Count = Run.HeightOf(i) > 0 ? $"{Run.Share(i) * 100:0} %" : $"{Math.Min(Run.Count(i), g.Count)}/{g.Count}"; }
-        if (Run.Act == Core.Story.Act.Lost && !over) { over = true; film.Card("CHAPTER FAILED", Run.Profile.Check != null ? "SPACE  from the last checkpoint     R  from the start" : "SPACE  try again", 1e6f); } else if (Run.Act == Core.Story.Act.Won && !over) { over = true; if (dir == null && bot == null) Keep.Save(); var next = StoryMap.After(Chapter); film.Fade(1, 0.2f); film.Card("CHAPTER COMPLETE", next is { Ready: true } ? $"SPACE  chapter {next.N}: {next.Title}" : "more chapters are on their way", 1e6f); }
+        if (Run.Act == Core.Story.Act.Lost && !over) { over = true; End(); } else if (Run.Act == Core.Story.Act.Won && !over) { over = true; if (dir == null && bot == null) Keep.Save(); var next = StoryMap.After(Chapter); film.Fade(1, 0.2f); End(); }
+    }
+    /// <summary>The interface's end screen: what was reached and what can be done now.</summary>
+    void End()
+    {
+        bool won = Run.Act == Core.Story.Act.Won; var next = StoryMap.After(Chapter); var check = Run.Profile.Check?.Chapter == Chapter.Id ? Run.Profile.Check : null; var r = new EndResult { Won = won, Title = won ? "Chapter complete" : "Chapter failed", Line = won ? Chapter.After : "You have fallen too often.", HeightM = Growth.ModelHeight * hero.PeakR, Eaten = hero.Eaten, Time = $"{(int)Run.Seconds / 60}:{(int)Run.Seconds % 60:00}", News = Run.Rewards == null ? "" : Words.Of(Run.Rewards) };
+        for (int i = 0; i < Run.GoalCount; i++) r.Goals.Add((ui.Hud.S.Goals[i].Text, Run.Met(i))); (string, Action) Go(string t, Chapter c, Checkpoint from) => (t, () => Open(c, from)); var menu = ("Main menu", (Action)(() => GetTree().ChangeSceneToFile("res://game/start.tscn")));
+        r.Buttons = won ? next is { Ready: true } ? new[] { Go($"Chapter {next.N}: {next.Title}", next, null), menu } : new[] { menu, Go("Play it again", Chapter, null) } : check != null ? new[] { Go("From the checkpoint", Chapter, check), ("From the start", () => { Run.Profile.Check = null; if (dir == null && bot == null) Keep.Save(); Open(Chapter, null); }), menu } : new[] { Go("Try again", Chapter, null), menu }; ui.ShowEnd(r);
     }
     bool over; ImageTexture map;
     async void Shoot()

@@ -21,7 +21,7 @@ public partial class KaijuView : Node3D
     public KaijuView(Monster monster) { m = monster; }
     /// <param name="g">what the feet stand on; without it the island of the match</param>
     public KaijuView(Monster monster, IGround g) { m = monster; ground = g; }
-    /// <summary>For scenes that are not Main: the world it lives in.</summary>
+    /// <summary>For scenes without Main (Survival, online, story, title): the feet stand on this world's island.</summary>
     public KaijuView(Monster monster, World w) { m = monster; ground = new MatchGround(w); }
     public override void _Ready()
     {
