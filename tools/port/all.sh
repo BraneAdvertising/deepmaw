@@ -6,7 +6,8 @@
 #   play is a measuring tool without checks (its numbers need eyes): it runs only when it is named, and then ends as "printed no check".
 # The programs are found, not listed: every project below godot/test and every tools/port/*_test. A new one is in at once.
 cd "$(dirname "$0")/../.."; ROOT=$PWD; [ -f ~/.dmport/env.sh ] && . ~/.dmport/env.sh; command -v dotnet >/dev/null || { echo "FAIL  no dotnet: bash tools/port/setup.sh"; exit 2; }
-O=$ROOT/tools/port/out; mkdir -p "$O"; rm -f "$O"/*.txt "$O"/*.res; C=$(nproc); J=${J:-$((C > 4 ? 4 : C > 1 ? C - 1 : 1))}; T=${T:-1500}
+O=$ROOT/tools/port/out; mkdir -p "$O"; [ "$1" = list ] || rm -f "$O"/*.txt "$O"/*.res
+C=$(nproc); J=${J:-$((C > 4 ? 4 : C > 1 ? C - 1 : 1))}; T=${T:-1500}
 declare -A PROJ ARGS; NAMES=()
 add() { NAMES+=("$1"); PROJ[$1]=$2; ARGS[$1]=$3; }
 for p in $(find godot/test tools/port/*_test -name '*.csproj' -not -path '*/obj/*' -not -path '*/bin/*' | sort); do d=$(dirname $p); n=$(basename $d); [ "$d" = godot/test ] && n=core; n=${n%_test}; add $n $p ""

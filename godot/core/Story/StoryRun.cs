@@ -224,12 +224,12 @@ public sealed class StoryRun : ISystem
     void Hear(Press e) => Say(e switch { Press.Start => "THREE MONSTERS NOW. MAYOR \"DISAPPOINTED\".", Press.Tower => "GIANT APE CLIMBS TOWER, FINDS IT SHORT, EATS IT.", Press.Subway => "GIANT RAT SEEN IN SUBWAY. SUBWAY NOT SEEN SINCE.", Press.Insurers => "INSURERS RECLASSIFY CITY AS \"ACT OF MONSTERS\".", Press.Army => "ARMY ASKS PUBLIC FOR IDEAS. \"ANY IDEAS,\" IT ADDS.", Press.Property => "PROPERTY PRICES DOWN. PROPERTY ALSO DOWN.",
         Press.Zoo => "ZOO OFFERS REWARD FOR APE. ZOO WITHDRAWS OFFER.", Press.Order => "EVACUATION IS ORDERLY, SAYS MAN RUNNING.", Press.Overcast => "OVERCAST. CAUSE OF OVERCAST: THE TALL ONE.", Press.Large => "SCIENTISTS CONFIRM THE MONSTERS ARE \"LARGE\".", _ => "Bigger than both rivals. They have noticed." });
     /// <summary>Where the next open goal is to be found, for the map and the test player; false: anywhere.</summary>
-    public bool Next(out float x, out float z)
+    public bool Next(out float x, out float z, Monster me = null)
     {
-        x = z = 0; if (Hospital is { Seen: false } h) { x = h.Lot.X; z = h.Lot.Z; return true; }
-        if (Cordon is { } k) { if (!Met(0)) { var b = k.Nearest(Hero.X, Hero.Z, true); if (b != null) { x = b.X; z = b.Z; return true; } } for (int i = 0; i < counts.Length; i++) if (Chapter.Goals[i].Id == "out" && !Met(i)) { (x, z) = k.Exit; return true; } }
-        if (Abyss is { } sea && !Met(0)) { int f0 = sea.Prey(Hero.X, Hero.Z, true); if (f0 >= 0) { x = World.Food.X[f0]; z = World.Food.Z[f0]; return true; } }
-        if (Fort is { } f) { if (f.Chase) { (x, z) = f.Sea; return true; } Structure b = null; float bd = 1e9f; for (int i = 0; i < counts.Length; i++) if (Work(Chapter.Goals[i].Id) is { } w && !Met(i) && f.Nearest(w, Hero.X, Hero.Z) is { } q) { float d = MathF.Abs(q.X - Hero.X) + MathF.Abs(q.Z - Hero.Z); if (d < bd) { bd = d; b = q; } } if (b != null) { x = b.X; z = b.Z; return true; } }
+        me ??= Hero; x = z = 0; if (Hospital is { Seen: false } h) { x = h.Lot.X; z = h.Lot.Z; return true; }
+        if (Cordon is { } k) { if (!Met(0)) { var b = k.Nearest(me.X, me.Z, true); if (b != null) { x = b.X; z = b.Z; return true; } } for (int i = 0; i < counts.Length; i++) if (Chapter.Goals[i].Id == "out" && !Met(i)) { (x, z) = k.Exit; return true; } }
+        if (Abyss is { } sea && !Met(0)) { int f0 = sea.Prey(me.X, me.Z, true); if (f0 >= 0) { x = World.Food.X[f0]; z = World.Food.Z[f0]; return true; } }
+        if (Fort is { } f) { if (f.Chase) { (x, z) = f.SeaFor(me); return true; } Structure b = null; float bd = 1e9f; for (int i = 0; i < counts.Length; i++) if (Work(Chapter.Goals[i].Id) is { } w && !Met(i) && f.Nearest(w, me.X, me.Z) is { } q) { float d = MathF.Abs(q.X - me.X) + MathF.Abs(q.Z - me.Z); if (d < bd) { bd = d; b = q; } } if (b != null) { x = b.X; z = b.Z; return true; } }
         return false;
     }
     /// <summary>The hospital's loudspeakers and its people.</summary>

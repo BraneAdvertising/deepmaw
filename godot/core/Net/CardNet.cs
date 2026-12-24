@@ -26,10 +26,17 @@ public sealed partial class WorldSim
     private const byte PName = 15;
     /// <summary>by seat; empty: none given</summary>
     public readonly string[] Names = { "", "", "", "" };
-    public string NameOf(int actor) { for (int s = 0; s < Roster.Length; s++) if (Roster[s].Actor == actor && (Roster[s].In || Roster[s].Waiting)) return Names[s]; return ""; }
+    public string NameOf(int actor) { Known(); return (uint)actor < (uint)_called.Length ? _called[actor] ?? "" : ""; }
+    /// <summary>was that ever a player's? Who has left keeps the name in the result</summary>
+    public bool WasPlayer(int actor) { Known(); return (uint)actor < (uint)_called.Length && _called[actor] != null; }
+    public bool HasLeft(int actor) { if (!WasPlayer(actor)) return false; foreach (SeatState p in Roster) if (p.Actor == actor && (p.In || p.Waiting)) return false; return true; }
+    private readonly string?[] _called = new string?[NetConst.MaxActors];
+    private void Vacant(int seat) { if (Roster[seat] is { In: false, Waiting: false }) Names[seat] = ""; }
+    /// <summary>a seat can be taken by somebody else later: the name goes with the body</summary>
+    private void Known() { for (int s = 0; s < Roster.Length; s++) if (Roster[s] is { In: true, Actor: var a } && (uint)a < (uint)_called.Length) _called[a] = Names[s]; }
     public void Card(int seat, int species, string name)
     {
-        if (!_host || Party == null || (uint)seat >= (uint)Roster.Length || !Roster[seat].In) return; name = CardText.Clean(name); if (name != Names[seat]) { Names[seat] = name; _new.Add(CardText.In(PName, seat, name)); }
+        if (!_host || Party == null || (uint)seat >= (uint)Roster.Length || !Roster[seat].In) return; name = CardText.Clean(name); if (name != Names[seat]) { Known(); Names[seat] = name; _new.Add(CardText.In(PName, seat, name)); }
         SeatState p = Roster[seat]; if (Stage != PartyPhase.Lobby || Foot != null || Story != null || species is < 0 or > 3 || (uint)p.Actor >= (uint)World.Monsters.Count) return; Monster m = World.Monsters[p.Actor]; if (m.Species == (Species)species) return; m.Species = (Species)species; Enter(m, false); Take(m.Id); Put(m, _a[m.Id]); p.Species = m.Species; Seat(seat, p);
     }
 }
