@@ -5,7 +5,8 @@ set -e
 cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
 echo "$(git rev-parse --short HEAD) $(date -u +%Y-%m-%d)" > build.txt
 # (the settings are put back when it ends, however it ends)
-trap 'cp "$B/../export_presets.keep" "$B/../../export_presets.cfg"' EXIT; cp export_presets.cfg out/export_presets.keep
+trap 'cp "$B/../export_presets.keep" "$B/../../export_presets.cfg"; git -C "$B/../.." update-index --no-skip-worktree export_presets.cfg' EXIT; cp export_presets.cfg out/export_presets.keep
+git update-index --skip-worktree export_presets.cfg   # nobody commits the list of one build: it once kept the reef out of the next
 rm -f assets/kaiju/*.webp assets/kaiju/*.webp.import   # left over in older copies from when these pictures were inside the .glb files; now they are in hide/, and both would be packed
 "$GODOT" --headless --path . --import >out/import.log 2>&1
 python3 -I ../tools/port/unused.py
