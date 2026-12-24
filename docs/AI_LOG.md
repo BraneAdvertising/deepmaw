@@ -4643,6 +4643,24 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Not verified:** real frames one after the other (the series are pictures from one running world with steps between them); modes and fight again after this merge; a real card; the cost of one more texture in the fronts.
 - **Commits:** 98e899e4, merge 04fe63fc, and the one of this entry.
 
+## 2026-12-24: late lane (h33/late), smaller pictures for two monsters, half size on Low and Medium, wounds and charge light looked at
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`: 72e77a4d (pictures), and the commit that holds this entry
+- Goal (lead, 17:58 UTC): SKRITCH and FERROX back to 2048 with the finer triangles; DEEPMAW 4096, but 2048 at most on Low and Medium; look at wounds and charge light on the new pictures.
+- Changed:
+  - `tools/hero/finer.py`, `godot/assets/kaiju/hide/{skritch,ferrox}_f2, f3`: colour and relief stored at 2048. Files of the three species 98 MB (115 before, 69 before the refinement).
+  - `godot/game/Kaiju/KaijuModel.cs`: `Smaller`: on Low and Medium a picture wider than 2048 is read from its second size on; the large one is never read. Counts for GORMAUL too. A change of the level in play counts from the next time a monster's pictures are loaded.
+  - `godot/game/Look/PackDemo.cs`: checks that. `godot/game/Kaiju/PairDemo.cs`: `--wounds=`, `--charge=`.
+  - `godot/shaders/kaiju_skin.gdshader`: near death the "edge" of the wounds covered all whole hide (wound order 0): FERROX turned orange all over, the others got 60% darker. Fixed by one factor; no new uniform.
+  - `tools/ape/paint.py`, `engine.py`, `hide/gormaul_*_{hurt,torn,when}`: his wound order covered the whole body, so his lava went out and his teeth turned red when he was hurt; now only the wounds open, and they are larger.
+  - Sheet: `docs/art/port/wounds_charge.jpg` (wounds 0.5, wounds 1, charge 1).
+- Tests: godot/demo/pack.tscn: half sizes of DEEPMAW and GORMAUL 2048 instead of 4096, 34.4 to 38.1 dB against the original made half as large; FERROX left alone. godot/test and one picture at level Low: see the numbers in the message to the lead of this evening; build 0 errors.
+- Not verified: the half size in a finished package (it relies on the .import files, which the engine needs there too), memory on a real card, programs.sh after the shader change, wounds in a played fight.
+- Note: the web's models were not rebuilt. At the next build of the web's GORMAUL the third channel of the order picture is no longer empty and his wounds are larger; look at them there.
+
+### late lane, addition to the entry above
+- godot/test 278 passed, 0 failed. `tools/port/programs.sh --seconds=25 --r=8` (Free Play, High): RESULT PASS, 0 of 73 pictures waited for new programs, 11 specializations in the background; Hurt 13 times. So the shader change was exercised in a short match. A run of the full 480 s was cut off by me and gave no result.
+- One picture of DEEPMAW at level Low looked at: scales still clear.
 
 ## 2026-12-24 Port, interface lane (h33/ui), third entry of the day: the coach's order, rows of choices
 **Goal (lead, from the play lane's list, no. 5, 7, 22):** the first lesson was "Hold to dive"; rows of choices were entered at the first value.
@@ -4895,3 +4913,18 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Seen in pictures:** `docs/art/port/street_9.jpg` (the start of a match at R 0.4, R 4, and from the sea at R 8).
 - **Not verified:** a real card; movement live; a match online with boats.
 - **Commits:** 8883c51d and the one of this entry.
+
+## 2026-12-24: late lane (h33/late), the looks of space in the engine version
+- Who: a cloud session with Claude Code, working for the lead session, on top of the modes lane's climb
+- Branch / commits: `h33/late`, the commit that holds this entry
+- Goal (lead, 17:58 UTC): the Space looks together with the modes lane.
+- Changed:
+  - `godot/shaders/scale/orb.gdshader`: all bodies anew. Rock, ice, moons and Mercury have relief (bowls with rims, rubble, cracks); Mars dark plains, a valley and frost; Venus drawn-out cloud; Jupiter, Saturn, Uranus, Neptune torn bands, a storm, a ring's shadow; worlds of other suns: desert, fire with glowing cracks, ice, violet, sea and land under clouds; stars with grains, nets, spots and a redder edge; a thin ring of light round a hole.
+  - `godot/shaders/scale/cloud.gdshader`: a crown of rays and arcs round stars, comets with two tails, clusters and stars without a grid, nebulae with threads, dust and a lamp within, a burst star as a torn shell, galaxies with dust lanes and rose knots, the disc of a hole hotter inside and brighter on the side that comes towards the eye.
+  - `godot/game/Scale/FinaleView.cs`: the crown of the hero's star keeps its share of the ball (its arcs came off when the card grew). No timing changed. SkiesView.cs and core/Scale unchanged; same custom data, sizes, places, number of draw calls.
+  - `godot/game/Scale/SpaceDemo.cs`, `godot/demo/space.tscn` (new): every body on one board; `--finale=folder` takes nine pictures of the ending in the game.
+  - Sheets: `docs/art/port/space_board.jpg` (before, after), `space_climb.jpg`, `space_finale.jpg`.
+- Tests: godot/test 301 passed, 0 failed; build 0 errors.
+- Not verified: how long the new shaders take on a real card (they compute more per pixel than before; all of it in the software renderer here), programs.sh with them, Windows, the way up played through without a start in the middle.
+- Found, not mine to mend: a match that STARTS at R 6e8 (this demo) prints "!v.is_finite()" from instance_set_transform in Main.Play every step; none in the climb up to 4,000 km. Told to the modes lane.
+- `tools/port/programs.sh --seconds=12 --r=30000000`: RESULT FAIL, 1 of 36 pictures waited (23 mesh programs in the first second or so of the match). The same with the old two shaders in place, same counts: it was there before this change. Told to the lead and the modes lane.
