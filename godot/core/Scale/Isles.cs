@@ -135,8 +135,7 @@ public sealed class Isles : ISystem
     public static float IsletAt(float q) => q < 1 ? 0.24f * (1 - q * q) * (0.55f + 0.45f * (1 - q)) : -0.35f * (q - 1);
 
     // ------------------------------------------------------------------ rules
-    /// <summary>Online guest, while it guesses its own step: land up to this size counts as eaten already.</summary>
-    public float Edible; public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex] && (Edible <= 0 || food.Size[foodIndex] > Edible);
+    public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex];
     public bool HomeThere => There(Home);
     /// <summary>The ground away from the first island: whichever island stands there, else the sea bed. It falls to 600 m far out; from there a monster of a kilometre can stand in the open sea, and for one of ten the sea is a puddle.</summary>
     public float HeightAt(float x, float z)
