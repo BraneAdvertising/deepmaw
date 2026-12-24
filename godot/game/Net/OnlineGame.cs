@@ -165,7 +165,7 @@ public partial class OnlineGame : Node3D
     private void Play(float dt)
     {
         if (Walk != null) _in = WorldSim.Pack(Walk.Wish()); else if (Tale != null) _in = Tale.Warming ? default : WorldSim.Pack(Tale.Wish()); else if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (Idle || _warming || _sim?.Story?.Match?.Finale != null) _in = default; if (_bot) Bot(); if (_t0 > _quiet) _in = default; if (Rules is { } q) { if (_auto) Automatic(q, dt); if (q.Frozen) _in = default; if (Yes && q.Stage is PartyPhase.Lobby or PartyPhase.Over && Yes) _in.Buttons |= WorldSim.Yes; if (_h != null && q.Stage == PartyPhase.Over && q.AllYes) { Rematch(); return; } }
-        int patience = Rules is { Stage: PartyPhase.Lobby or PartyPhase.Over } ? NetConst.LobbyTicks : NetConst.LostTicks; if (_h != null) _h.Patience = patience; else if (_g != null) _g.Patience = patience;
+        int patience = Rules is { Stage: PartyPhase.Lobby or PartyPhase.Over } ? NetConst.LobbyTicks : NetConst.LostTicks * (int)Main.ArgF("calm", 1) /* tests: a software card takes ten seconds for a picture */; if (_h != null) _h.Patience = patience; else if (_g != null) _g.Patience = patience;
         if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt, 15); for (int i = 0; i < n; i++) { _h.Closed = _sim.Shut; Walk?.Keep(); _h.Step(); if (_stroll && _h.Tick % 10 == 0) Vehicles(_h.Tick); if (_fight) _book.Look(_sim, _h.Tick); if (_stroll && _h.Tick % 30 == 0) _towns[_h.Tick] = _sim.TownHash(); } }
         else if (_g != null)
         {
