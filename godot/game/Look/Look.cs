@@ -79,8 +79,8 @@ public partial class Look : Node3D
     /// <summary>The end of every loading (Stage.Warm): what the warm-up has ordered is built by other threads, and the last of it (23 "mesh" programs) came up to four seconds into the match when the machine was busy. Waits until none has come for a while; a software card takes seconds for one. Those made from finished ones ("specialization") count too: they stand before the others in the same line.</summary>
     public static async System.Threading.Tasks.Task Built(Node n)
     {
-        if (DisplayServer.GetName() == "headless") return; ulong calm = RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu ? 2500u : 250u, from = Time.GetTicksMsec(), since = from; long first = Compiled(), last = first;
-        while (Time.GetTicksMsec() is var now && now - since < calm && now - from < 60000) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); if (c != last) { last = c; since = Time.GetTicksMsec(); } }
+        if (DisplayServer.GetName() == "headless") { Readying.End(); return; } ulong calm = RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu ? 2500u : 250u, from = Time.GetTicksMsec(), since = from; long first = Compiled(), last = first;
+        while (Time.GetTicksMsec() is var now && now - since < calm && now - from < 60000) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); Readying.Built(); if (c != last) { last = c; since = Time.GetTicksMsec(); } } Readying.End();
         if (last > first) GD.Print($"BUILT {last - first} more programs at the end of loading, {Time.GetTicksMsec() - from} ms");
     }
     float Cover() => Mathf.Lerp(0.44f, 1, Mathf.SmoothStep(0, 0.55f, Now.Dark));
