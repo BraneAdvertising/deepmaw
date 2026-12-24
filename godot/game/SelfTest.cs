@@ -26,6 +26,7 @@ public partial class SelfTest : Node
         var t = Stopwatch.StartNew(); var (a, b) = await Task.Run(() => Fingerprint.Run()); Say($"world {a:x16} {b:x16}, 30 s of rules in {t.ElapsedMilliseconds} ms");
         foreach (var (name, args) in Places)
         {
+            if (Main.Arg("place") is string only && !name.StartsWith(only)) continue;   /* --place=battle: that one alone */
             Main.Force = new(); foreach (var p in args.Split(' ')) { var kv = p.Split('='); Main.Force[kv[0]] = kv[1]; } t.Restart(); var game = GD.Load<PackedScene>("res://game/main.tscn").Instantiate<Main>(); AddChild(game); await Frame(); while (game.Loading) await Frame(); long loaded = t.ElapsedMilliseconds;
             for (int i = 0; i < 10; i++) await Frame(); long made = Look.Compiled(); ms.Clear(); gpu = scale = 0; clock.Restart(); take = true; t.Restart(); while (t.Elapsed.TotalSeconds < secs || ms.Count < 5) await Frame(); take = false;
             double total = 0; foreach (var x in ms) total += x; var by = new List<double>(ms); by.Sort(); int n = ms.Count; double low = 0; int k = Math.Max(1, n / 100); for (int i = 0; i < k; i++) low += by[n - 1 - i]; long late = Look.Compiled() - made;
