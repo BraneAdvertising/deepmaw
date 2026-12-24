@@ -10,7 +10,7 @@ import { AbilFX } from './abilfx.js';
 import { HEAPS, rubbleOf, rubbleTint, bitCol, bitShape } from './rubble.js';
 import { SHARD } from './shards.js';   /* ---- BREAK ---- */
 import { lightHold } from './locallight.js';
-import { smash } from './wreckage.js'; import { shed } from './torn.js';   // ---- CITY LIFE ----
+import { smash } from './wreckage.js'; import { shed, blow } from './torn.js';   // ---- CITY LIFE ----
 
 const _tl = { vx: 0, vy: 0, vz: 0, life: 3, stretch: [1, 0.5, 0.8], kind: SHARD.masonry, gen: 0 };   /* ---- BREAK ---- reused */
 const _list = [], _only = [null], _list2 = [], _wc = new THREE.Color(), _wc2 = new THREE.Color();
@@ -307,7 +307,7 @@ export class Destruction {
     const T = 1.7 + 0.9 * Math.sqrt(H / 10), c = { b, idx, off, dist, bs, nb: bi, nb0: bi, hx, hy, hz, ux: dz, uz: -dx, dx, dz, th: 0.04, om: nk ? 0.05 : 0.12, alpha: 3.2 / (T * T), thFree: clamp(0.35 + H / ext * 0.9, 0.35, 1.3), vy: 0, dyy: 0, free: !nk, t: 0, g0, H, ext, job, culprit, n, em: 0, er: 0, rate: bi / (T * 0.9), col: [wc, rc], landed: false, cx, cz, pan: false, pt: 0, sd: 0, hits: 0 };
     if (!nk && n >= 60 && H > ext * 0.9 && this.rng.next() < 0.6) { c.pan = true; c.th = 0.015 + this.rng.next() * 0.05; c.om = 0; c.rate *= 0.4; }   // cut clean off its base: it comes straight down and telescopes into the ground (pancake) instead of toppling
     /* ---- BREAK ---- the tell: the mass stands and cracks for a moment before it goes (nothing in the accounting waits for it but the landing); then it falls as pieces of the real facade */
-    c.hold = clamp(0.22 + 0.0016 * n, 0.24, 0.5); c.th1 = c.th; c.th = 0; c.tel = 0; c.landed = false; const P0 = G.player, far = P0 && Math.hypot(P0.x - cx, P0.z - cz) > 600; if (!far && G.fx.breakup) { const cm = G.city && G.city.mat; G.fx.breakup.launch(c, b, comp, cm, G.city.shadowMode && G.city.shadowMode !== 'off'); }
+    c.hold = clamp(0.22 + 0.0016 * n, 0.24, 0.5); c.th1 = c.th * 1.6 /* CITY LIFE: it leans, then goes */; c.th = 0; c.tel = 0; c.landed = false; const P0 = G.player, far = P0 && Math.hypot(P0.x - cx, P0.z - cz) > 600; if (!far && G.fx.breakup) { const cm = G.city && G.city.mat; G.fx.breakup.launch(c, b, comp, cm, G.city.shadowMode && G.city.shadowMode !== 'off'); }
     if (!nk) for (let q = 0, m = G.fx.nn(10); q < m; q++) { const a = (q / m) * TAU, e = ext * 0.62; G.fx.dust(cx + Math.cos(a) * e, Math.max(hy, g0) + 0.6, cz + Math.sin(a) * e, clamp(ext * 0.3, 2, 9), 1, 0xb0a692, 0.35); }   /* cut off its base: dust hides the gap */
     this.chunks.push(c); this.dbg.chunks++; G.fx.dust(hx, Math.max(hy, g0) + 1, hz, Math.min(30, ext * 1.2), 8, 0xaaa294); this.sfx('crumble', hx, hz, 0.8); this.chunkStart(c, reb, pos);
     if (b.count <= 0) { G.onBuildingGone(b, culprit); this.char.delete(b); } else this.checkOutage(b);
@@ -402,7 +402,7 @@ export class Destruction {
     fx.decal(DECAL.rubble, lx, lz, clamp(ext * 2.4, 6, 48), this._gf, Math.random() * TAU, 0.9, 260); fx.roll(lx, c.g0, lz, R * 1.15, 10, 0xb0a692, 0.35, 1.4, 0.5); fx.front(lx, c.g0, lz, clamp(R * 2.6 + c.H * 0.35, 14, 120), clamp(c.n / 500, 0.15, 1)); fx.column(lx, c.g0, lz, clamp(R, 4, 26), clamp(c.H * 0.8, 6, 60), 4 + Math.min(9, (gm * 1.5) | 0));   /* ---- BREAK ---- the front runs down the streets, the column climbs */ if (c.g0 < SEA - 0.02 && G.waterfx && G.waterfx.splash) G.waterfx.splash(lx, lz, R, 1);   // the dust front rolls out through the streets, the pile leaves its mark
     this.sfx('debris', lx, lz, clamp(0.4 + gm * 0.15, 0.4, 1), 4); if (gm > 2) this.sfx('rumble', lx, lz, clamp(gm * 0.2, 0.4, 1), 6); this.juice(clamp(gm, 1, 4), lx, lz, c.culprit);
     const near = G.player ? Math.hypot(G.player.x - lx, G.player.z - lz) : 0; fx.addShake(clamp(0.2 * gm, 0.15, 0.9) * (near < 160 ? 1 : near < 400 ? 0.4 : 0.1)); this.sfx('impact', lx, lz, clamp(0.5 + gm * 0.15, 0.5, 1), 4);
-    this.chunkImpact(lx, ly, lz, clamp(ext * 0.7, 3, 22), c.culprit, Math.min(c.H * 0.6, 16)); debrisHit(G, lx, lz, clamp(ext * 0.7, 3, 22), clamp(ext * 0.6, 2, 40), c.culprit && c.culprit.hurt ? c.culprit : null); /* ---- P1:lead ---- */ this.finish(c.job);
+    blow(this, c, lx, lz); /* CITY LIFE */ this.chunkImpact(lx, ly, lz, clamp(ext * 0.7, 3, 22), c.culprit, Math.min(c.H * 0.6, 16)); debrisHit(G, lx, lz, clamp(ext * 0.7, 3, 22), clamp(ext * 0.6, 2, 40), c.culprit && c.culprit.hurt ? c.culprit : null); /* ---- P1:lead ---- */ this.finish(c.job);
   }
   // a landing mass wrecks what is under it: cells in the impact radius go, small entities are crushed, the rest is flung (also called for thrown debris: radius only)
   chunkImpact(x, y, z, r, by, hMax = 4) {
@@ -492,7 +492,7 @@ export class Destruction {
     const ents = this.game.ents, fx = this.game.fx;
     for (let i = this.topples.length - 1; i >= 0; i--) {
       const q = this.topples[i], e = q.e; if (!e.alive || e.abs) { this.topples.splice(i, 1); continue; } q.t += dt; if (q.t < 0) continue;
-      const u = Math.min(1, q.t / q.dur), a = 1.45 * u * u * (3 - 2 * u * 0.2), cy = Math.cos(e.yaw + (e.k.yawOff || 0)), sy = Math.sin(e.yaw + (e.k.yawOff || 0)), fz = q.dx * sy + q.dz * cy, rx = q.dx * cy - q.dz * sy;
+      const u = Math.min(1, q.t / q.dur), a = Math.min(1.5, 1.45 * u * u * (3 - 2 * u * 0.2)) /* it lies down; without the limit it went on through the ground */, cy = Math.cos(e.yaw + (e.k.yawOff || 0)), sy = Math.sin(e.yaw + (e.k.yawOff || 0)), fz = q.dx * sy + q.dz * cy, rx = q.dx * cy - q.dz * sy;
       e.pitch = a * fz; e.roll = -a * rx; ents.write(e);
       if (u >= 1) { this.topples.splice(i, 1); const sp = SPARKY[e.k._dk]; if (sp) { fx.sparks(e.x + q.dx * e.size * 0.5, e.y + 0.4, e.z + q.dz * e.size * 0.5, 1.6, 8, 0xbfe6ff); this.game.sfx('hit', e.x, e.z, 0.4); this.sfx('zap', e.x, e.z, 0.4, 1); } if (e.size > 2) this.sfx('topple', e.x, e.z, clamp(e.size * 0.08, 0.3, 0.9), e.size * 0.3); fx.dust(e.x + q.dx * e.size * 0.5, e.y + 0.3, e.z + q.dz * e.size * 0.5, Math.max(1, e.size * 0.3), 2); if (sp && sp > 0.6 && this.rng.next() < 0.3) this.ignite(e.x, e.y + 0.3, e.z, 0.9, 5, null); }
     }

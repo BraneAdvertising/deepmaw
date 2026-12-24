@@ -222,11 +222,11 @@ export function facadeFx(mat) {
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(mat, sh, r);
     ssrUniforms(sh); sh.uniforms.uDmGlass = SURF.glass; sh.uniforms.uDmDet = SURF.det; sh.uniforms.uDmWx = WXU; sh.uniforms.uDmWnd = WIND.w;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmLN, vDmUp;').replace('#include <project_vertex>', '#include <project_vertex>\n vDmLP = position; vDmLN = normal; vDmUp = ( modelViewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmLP, vDmLN, vDmUp; uniform vec4 uDmWnd;').replace('#include <project_vertex>', '\n#ifdef USE_MAP\nif ( uv.x > 0.875 && uv.y < 0.125 ) { float w = 1.0 - uv.y * 8.0, p = position.x * 1.3 + position.z * 1.7, t = uDmWnd.x; transformed.xz += vec2( cos( p * 0.7 ), sin( p * 0.7 ) ) * ( 0.6 * sin( t * 1.9 + p ) + 0.4 * sin( t * 3.3 + p * 1.7 ) ) * 0.24 * w * w; }   /* TILE.CLOTH: torn curtains and cables swing */\n#endif\n#include <project_vertex>\n vDmLP = position; vDmLN = normal; vDmUp = ( modelViewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FAC_HEAD).replace('#include <metalnessmap_fragment>', FAC_SURF + FAC_DAY).replace('#include <normal_fragment_maps>', FAC_NRM).replace('#include <opaque_fragment>', FAC_OUT + '#include <opaque_fragment>\n#ifdef SHADOWMAP_TYPE_PCF\ngl_FragColor.a = 1.0 - 0.85 * dmGl;\n#endif');
   };
   const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
-  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-8';
+  mat.customProgramCacheKey = () => (pk ? pk() : '') + '|dm-facade-9';
   mat.needsUpdate = true; return mat;
 }
 
