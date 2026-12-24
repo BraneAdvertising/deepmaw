@@ -12,6 +12,7 @@ const { chromium } = require('playwright');
 const ROOT = process.env.H_ROOT || path.join(__dirname, '..', '..'), PORT = +(process.env.H_PORT || 8890), DESK = path.join(ROOT, 'desktop'), EXE = path.join(DESK, 'dist', 'DEEPMAW-linux-x64', 'deepmaw'), OUT = path.join(__dirname, 'out');
 const { SaveFile } = require(path.join(DESK, 'src', 'savefile.js')), { handler, resolve, csp } = require(path.join(DESK, 'src', 'serve.js'));
 const REAL = process.env.APP === '1' && fs.existsSync(EXE), PART = process.env.PART || 'all', TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dm-desktop-')), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const METAL = !REAL && process.env.H_METAL === '1';
 if (process.env.APP === '1' && !REAL) console.log('note: no packed app at ' + EXE + ', using the file layout');
 fs.mkdirSync(OUT, { recursive: true }); let bad = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) bad++; return c; };
 
@@ -49,7 +50,7 @@ async function start(data, { fake = null } = {}) {
   }
   if (!layout) { layout = path.join(TMP, 'app', 'resources', 'game'); require(path.join(DESK, 'build', 'pack.js')).copyGame(layout); }
   const serve = handler(layout), srv = http.createServer(async (q, res) => { const r = await serve({ method: q.method, url: 'http://localhost' + q.url }); res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); }); await new Promise((r) => srv.listen(PORT, r));
-  const gl = process.env.H_METAL === '1' && !fake?.nogl ? ['--enable-gpu', '--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  const gl = METAL && !fake?.nogl ? ['--enable-gpu', '--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   const save = new SaveFile(path.join(data, 'saves')), boot = save.load(), b = await chromium.launch({ args: [...gl, '--autoplay-policy=no-user-gesture-required', ...(fake && fake.nogl ? ['--disable-gpu', '--disable-3d-apis'] : [])] }), ctx = await b.newContext({ viewport: { width: 960, height: 540 } });
   await ctx.route((u) => u.hostname !== 'localhost', (r) => r.abort()); const page = await ctx.newPage(); watch(page); let quit; const wants = new Promise((r) => { quit = r; });
   await page.exposeFunction('__dmCall', (fn, ...a) => { if (fn === 'save') save.set(a[0], a[1]); else if (fn === 'quit') quit('button'); else if (fn === 'keepCopy') return save.keepCopy('save.before-import.json'); else if (fn === 'importText') return (fake && fake.clip) || ''; else if (fn === 'boot') return { state: 'ok', data: { ...save.data } }; });
@@ -72,7 +73,12 @@ async function playing(pg, n = 6) { await pg.waitForFunction(() => window.__dm.s
   const t = await start(data, { fake: { clip: 'x {"deepmaw_save":1,"data":{"dm_story":"{\\"done\\":[\\"spawn\\",\\"beach\\"],\\"seen\\":true}","dm_hero":"gormaul","dm_mpt_k2":"{}","evil":"1"}} y' } }); let pg = t.page;
   try {
     await menuUp(pg); await wait(600); const notes = await closeNotes(pg);
-    ok(notes.some((x) => /graphics card/i.test(x)), 'software drawing is said plainly: ' + (notes[0] || '').slice(0, 60)); ok(!notes.some((x) => /save/i.test(x)), 'a first start says nothing about saves');
+    const warned = notes.some((x) => /graphics card/i.test(x));
+    if (METAL) {
+      const card = await pg.locator('#m-dm-gpu').textContent();
+      ok(/Metal/i.test(card) && !warned, 'Metal is named without a software warning: ' + card);
+    } else ok(warned, 'software drawing is said plainly: ' + (notes[0] || '').slice(0, 60));
+    ok(!notes.some((x) => /save/i.test(x)), 'a first start says nothing about saves');
     const m = await pg.evaluate(() => { const vis = (id) => { const e = document.getElementById(id); return !!e && !e.closest('.hidden'); }; document.querySelector('[data-go="settings"]').click(); const set = vis('m-dm-mode') && vis('m-dm-scale'); document.querySelector('#mv-settings .mn-back').click(); document.querySelector('[data-go="together"]').click(); const tog = document.getElementById('mv-together').innerText; document.querySelector('#mv-together .mn-back').click(); return { set, tog, quit: vis('dm-quit'), pr: window.__dm.pr, music: window.__dm.audio.ctx && window.__dm.audio.ctx.state, req: typeof window.require, node: typeof window.process, beta: document.getElementById('mn-story-sub').textContent }; });
     ok(m.quit && m.set, 'Quit, Display and Resolution are in the menu'); ok(/not in the PC version/i.test(m.tog) && !/host a match/i.test(m.tog), 'Together says that online play is not here'); ok(Math.abs(m.pr - 0.55) < 0.01, 'resolution scale is applied (' + m.pr + ')'); ok(m.music === 'running', 'the title music needs no click (' + m.music + ')'); ok(m.req === 'undefined' && m.node === 'undefined', 'the page has no access to Node');
     const net = await pg.evaluate(async () => { const N = await import('./js/net.js'), t0 = performance.now(), r = await N.connect('ABCD', 'room'); return { e: r.error, ms: performance.now() - t0 }; }); ok(net.e === 'desktop' && net.ms < 1000, 'online play is refused at once: ' + JSON.stringify(net));
