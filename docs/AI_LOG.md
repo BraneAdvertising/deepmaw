@@ -5348,3 +5348,12 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Pictures looked at: chapters 1, 2, 3, 4, 5, 8 after the changes, 12 (the size of the rival).
 - Not verified: frame rate of chapters 1 and 2 with the small things drawn again (a real graphics card is needed); the officers' pistols from near; the online game and `all.sh` after these changes; chapters 11 to 13 on Easy and Hard with their scenes.
 - Open: an army of the lands in chapter 10 at 1 and 20 km. The danger there is the ambush of a rival; an army of that size needs new units and was not begun.
+
+## 2026-12-24, story lane (h33/story): four points of the play test (docs/PLAYTEST_PORT.md on h33/play)
+
+- **Hero pale grey in space** (chapters 12 and 13, after about 15 s): `godot/game/Sea/UnderWater.cs` (sea lane's file, one line) took a lens below the height of the sea for a lens under water, also among the stars, and the light for bodies under water shone on every monster. No water now where `Ball.Space` is over 0.5. The same function serves Free Play, not looked at there.
+- **Last people in the hospital**: `godot/game/Story/StoryGame.cs`: with 14 or fewer inside the sign leads to the nearest, or to the stairs others will still come down. Only the screen; the rules are as they were.
+- **Newsreel, first close-up nearly black**: `StoryGame.Deep()`: more light from everywhere (2.2 instead of 0.7), the lamp farther before the face and stronger.
+- **Gull a white paper plane**: `godot/game/Story/GullView.cs`, new `godot/shaders/story/gull.gdshader`: half the size and more; feathers, grey back, an eye.
+- Pictures: `docs/art/port/story_13.jpg` (chapter 13 at 20 s before and after, newsreel, gull, sign in chapter 4).
+- `all.sh` was started on 0654dab4 and stopped by me after build and city (33 passed), because these files had to change: no result for the rest.
