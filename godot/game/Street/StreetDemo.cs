@@ -1,0 +1,40 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using Deepmaw.Core;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>The street lane's own scene: the real town and light, seen from the pavement. SCENE=res://demo/street.tscn bash tools/port/shot.sh out.png --eye=x,z --yaw=a --up=1.6 --pitch=0 --fov=50 --after=8 --hour=15 [--weather=rain] [--monster=x,z,r]
+/// --row: the figures side by side on the boulevard, --do=walk,run,... what they do; --near: how far from the camera. Prints how many of each level are drawn and what a step of the crowd costs.</summary>
+public partial class StreetDemo : Node3D
+{
+    World w; Stage stage; ChaseCamera cam; Monster hero; KaijuView body; float after; string shot; int frames; double ms, worst; int steps; Vector3 eye; bool row; Deed[] deeds;
+    static float[] Numbers(string s) => s.Split(',').Select(q => float.Parse(q, CultureInfo.InvariantCulture)).ToArray();
+    public override void _Ready()
+    {
+        shot = Main.Arg("shot"); after = Main.ArgF("after", 6); if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
+        w = new World((uint)Main.ArgF("seed", 7)); Populate.Town(w); var m = Numbers(Main.Arg("monster") ?? "0,2000,0.3"); hero = w.Add(new Monster(Species.Deepmaw, m[0], m[1], m[2], Main.ArgF("face", 0)));
+        AddChild(stage = new Stage(w, Main.ArgF("hour", 15), Main.Arg("weather", "clear"))); AddChild(new Quality()); if (m[1] < 1500) AddChild(body = new KaijuView(hero)); AddChild(cam = new ChaseCamera(hero) { Fov = Main.ArgF("fov", 50), ProcessMode = ProcessModeEnum.Disabled }); cam.MakeCurrent();
+        var e = Numbers(Main.Arg("eye") ?? "24.5,40"); eye = new(e[0], w.Island.HeightAt(e[0], e[1]) + Main.ArgF("up", 1.6f), e[1]); float yaw = Main.ArgF("yaw", 0), p = Main.ArgF("pitch", 0); cam.LookAtFromPosition(eye, eye + new Vector3(MathF.Sin(yaw) * MathF.Cos(p), MathF.Sin(p), MathF.Cos(yaw) * MathF.Cos(p)));
+        row = Main.Arg("row") != null; deeds = (Main.Arg("do") ?? "walk").Split(',').Select(q => Enum.Parse<Deed>(q, true)).ToArray();
+        GD.Print($"READY {w.Crowd.People} people, {w.Crowd.Cars} cars, card {RenderingServer.GetVideoAdapterName()}");
+    }
+    /// <summary>One of each figure next to the other before the camera.</summary>
+    void Line()
+    {
+        var c = w.Crowd; var f = -cam.GlobalBasis.Z; var r = cam.GlobalBasis.X; float far = Main.ArgF("near", 5), gap = Main.ArgF("gap", 0.8f); int from = (int)Main.ArgF("from", 0), n = (int)Main.ArgF("count", 12), k = 0; for (int g = from; g < from + n; g++) { for (int i = 0; i < c.People; i++) { if (PeopleSet.Of(i) != g % PeopleSet.Civilians || i < g / PeopleSet.Civilians * 400) continue; var p = eye + f * far + r * ((k - (n - 1) / 2f) * gap); c.X[i] = p.X; c.Z[i] = p.Z; c.Y[i] = w.Island.HeightAt(p.X, p.Z); c.Vx[i] = c.Vz[i] = 0; c.Yaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0); c.Doing[i] = deeds[k % deeds.Length]; c.For[i] = 0.5f + k * 0.13f; c.Phase[i] = k * 0.19f; k++; break; } }
+    }
+    void Step() { var t = System.Diagnostics.Stopwatch.GetTimestamp(); w.Step(); double q = System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds; if (++steps > 60) { ms += q; worst = Math.Max(worst, q); } }
+    public override void _Process(double delta)
+    {
+        if (shot != null) { while (w.Time < after) { Step(); w.Events.Clear(); } } else Step();
+        if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
+    }
+    async void Take()
+    {
+        string file = shot; shot = null; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(file); var c = w.Crowd; var by = Enumerable.Range(0, c.People).Where(i => w.Food.Alive[c.PersonFood[i]]).GroupBy(i => c.Doing[i]).Select(g => $"{g.Key} {g.Count()}");
+        GD.Print($"SHOT {file} {string.Join(", ", by)}; a step {ms / Math.Max(1, steps - 60):F2} ms, worst {worst:F1}; draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB"); foreach (var n in stage.OfHome) if (n is CrowdView v) GD.Print("SHOT " + v); GetTree().Quit();
+    }
+}
