@@ -26,6 +26,7 @@ run modes   node modes.js
 run audio_leak node audio_leak.js
 run audio_stress node audio_stress.js
 run audio_distance node audio_distance.js
+run sound node sound.js
 run nuke    node nuke.js
 run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
@@ -91,6 +92,8 @@ run net_phone env Q=low,mobile TIER=1 node net_mix.js
 run citylife_low env Q=low node citylife.js
 run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js
+run quality node quality.js
+run spawn node spawn.js
 for p in rules fort easier isles fission menu; do run check_$p env PART=$p node check.js; done
 run story_open env PART=open node story.js
 run story_reel env PART=reel node story.js

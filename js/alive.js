@@ -127,7 +127,7 @@ export function alivePose(S, c, M, st, dt) {
 }
 function step(al, S, c, M, st, dt) {
   const B = c.bones, m = S.mon, G = m && !m.stub && m.game || null, real = !!(G && m.x !== undefined && m.alive && !m.swallowed && G.monsters), g = M.group, R = Math.max(1e-6, g.scale.x), yaw = g.rotation.y, sp = c.sp, C = SP[sp], metal = sp === 'ferrox', quad = c.ri.quad, light = LO || !!(G && G.quality === 'low'), far = S.lod > 1;
-  const met = clamp((real ? m.R : R) / UNIT.u, 0.7, 30), sf = Math.sqrt(1.4 / Math.max(1.4, met)), amp = clamp(st.speedN || 0, 0, 1.2), swim = S.sw || 0, down = st.down || 0, e = down * down * (3 - 2 * down), up = 1 - e, eg = st.eg, hit = clamp(st.hit || 0, 0, 1), roar = st.roar || 0;
+  const met = clamp((real ? m.R : R) / UNIT.u, 0.7, 30), sf = Math.sqrt(1.4 / Math.max(1.4, met)), amp = clamp(st.speedN || 0, 0, 1.2), swim = S.sw || 0, down = S.dn || S.gf || 0, e = S.dn || 0, up = 1 - e, eg = st.eg, hit = clamp(st.hit || 0, 0, 1), roar = st.roar || 0;
   const mel = real && ((m.mel && m.mel.on) || (m.melV && m.melV.on)) ? 1 : 0, cine = !!(G && G.cine && G.cine.active), held = !real && !(m && m.stub);
   const busy = Math.max((st.eat || 0) > 0.03 ? 1 : 0, eg && (eg.n || eg.sw) ? 1 : 0, (st.breath || 0) > 0.03 ? 1 : 0, S.nk > 0.02 || S.fire > 0.02 || S.sky > 0.01 ? 1 : 0, mel, roar > 0.1 ? 1 : 0, (st.wind || 0) > 0.05 ? 1 : 0, (st.swipe || 0) > 0.05 ? 1 : 0, down > 0.02 ? 1 : 0, (st.air || 0) > 0.5 ? 1 : 0, S.lg > 0.05 ? 1 : 0, held ? 1 : 0);
   al.t += dt; al.hu += (clamp(((st.hurt || 0) - 0.12) / 0.76, 0, 1) - al.hu) * ease(2.5, dt); const hu = al.hu * up;

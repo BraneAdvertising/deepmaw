@@ -19,11 +19,17 @@ export class Breakup {
   constructor(fx) { this.fx = fx; this.list = []; this.bits = []; this.rest = []; this.maxRest = fx.mobile ? 0 : 7; this.max = fx.mobile ? 5 : 14; this.stat = { tris: 0, made: 0, ms: 0 }; }
   /** ---- BITE ---- a piece of the house as it was, torn off by the jaws: the rooms k[0 .. n) (ascending) of house b that have just been eaten. fly() moves it, free() ends it. null: no room, or not worth it */
   bit(b, mat, k, n) {
+    if (n > 1100) { k = k.subarray(n - 1100, n); n = 1100; }   /* of a whole tower the upper part is enough: meshing it all took 19 ms */
     if (this.fx.mobile || !mat || n < 6 || this.bits.length >= 5) return null; const nx = b.nx, nz = b.nz, L = nx * nz; let mk = this._mk; if (!mk || mk.length < b.cells.length) mk = this._mk = new Uint8Array(b.cells.length); let x0 = 1e9, x1 = -1, z0 = 1e9, z1 = -1;
     for (let i = 0; i < n; i++) { mk[k[i]] = 1; const x = k[i] % nx, z = ((k[i] / nx) | 0) % nz; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-    const y0 = (k[0] / L) | 0, y1 = (k[n - 1] / L) | 0, d = b.buildPiece(mk, y0, y1 + 1); for (let i = 0; i < n; i++) mk[k[i]] = 0; if (!d.I.length) return null;
+    const t0 = performance.now(), y0 = (k[0] / L) | 0, y1 = (k[n - 1] / L) | 0, d = b.buildPiece(mk, y0, y1 + 1); for (let i = 0; i < n; i++) mk[k[i]] = 0; if (!d.I.length) return null;
     const mesh = new THREE.Mesh(b.toGeometry(d), mat); mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; this.fx.group.add(mesh);
-    const p = { mesh, cx: b.x0 + (x0 + x1 + 1) * 0.5 * CELL, cy: b.baseY + (y0 + y1 + 1) * 0.5 * FH, cz: b.z0 + (z0 + z1 + 1) * 0.5 * CELL, x: 0, y: 0, z: 0, k: 1, rot: new THREE.Quaternion(), size: Math.max(x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1) * CELL }; this.bits.push(p); this.fly(p, p.cx, p.cy, p.cz, 1, 0, 0, 0, 0); return p;
+    const p = { mesh, cx: b.x0 + (x0 + x1 + 1) * 0.5 * CELL, cy: b.baseY + (y0 + y1 + 1) * 0.5 * FH, cz: b.z0 + (z0 + z1 + 1) * 0.5 * CELL, x: 0, y: 0, z: 0, k: 1, rot: new THREE.Quaternion(), box: [(x1 - x0 + 1) * CELL / 2, (y1 - y0 + 1) * FH / 2, (z1 - z0 + 1) * CELL / 2], size: Math.max(x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1) * CELL }; this.bits.push(p); this.fly(p, p.cx, p.cy, p.cz, 1, 0, 0, 0, 0); this.stat.bit = Math.max(this.stat.bit || 0, performance.now() - t0); return p;
+  }
+  /** ---- BITE ---- the rest of what a huge mouth has broken loose (rooms k[0 .. n) of b, already eaten in the books): it drops as a mass of its own, a picture only. (dx, dz): the way it is shoved */
+  loose(b, mat, k, n, dx, dz) {
+    if (n < 40 || this.list.length >= this.max - 4) return false; const p = this.bit(b, mat, k, n); if (!p) return false; this.bits.splice(this.bits.indexOf(p), 1); p.mesh.frustumCulled = true; const e = p.box, m = Math.random, nI = p.mesh.geometry.index.count;
+    Object.assign(p, { c: null, b, q: 0, np: 1, n, nI, nC: 0, hx: e[0], hy: e[1], hz: e[2], vx: dx * (3 + 4 * m()), vy: 0, vz: dz * (3 + 4 * m()), wx: dz * (0.1 + 0.25 * m()), wy: (m() - 0.5) * 0.2, wz: -dx * (0.1 + 0.25 * m()), st: 1, t: 0, em: 0, g: 24, rel: 0, ph: 0, col: b.wallCol || 0xcccccc, mat: rubbleOf(b), left: 0, sink: 0, stay: 0.1 + 0.4 * m(), done: m() < 0.3 }); this.list.push(p); this.stat.tris += nI / 3; return true;
   }
   fly(p, x, y, z, k, ax, ay, az, a) { p.x = x; p.y = y; p.z = z; p.k = k; p.rot.setFromAxisAngle(_ax.set(ax, ay, az), a); this.place(p); }
   /** ---- CRUSH ---- the lowest storeys of house b (rooms below floor y1), just before they are cut away: they stay in the picture for as long as the house takes to come down on them, and are squashed flat */
