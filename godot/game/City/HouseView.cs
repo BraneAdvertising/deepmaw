@@ -10,12 +10,13 @@ namespace Deepmaw;
 /// <summary>Draws the houses that core/City/Breaking has opened, and the masses that fall out of them. Meshes are worked out on worker threads and handed to the card a few at a time.</summary>
 public partial class HouseView : Node3D
 {
-    sealed class Job { public House House; public Piece Piece; public Lump Lump; public int Version; public byte[] Cells; public readonly RuinMesh Mesh = new(); public readonly Ruin Ruin = new(); public Action Run; public Vector3[] P, N; public float[] D; public int[] I; public ArrayMesh Made; }
+    sealed class Job { public House House; public Piece Piece; public Chunk Lump; public int Version; public byte[] Cells; public readonly RuinMesh Mesh = new(); public readonly Ruin Ruin = new(); public Action Run; public Vector3[] P, N; public float[] D; public int[] I; public ArrayMesh Made; }
     sealed class Drawn { public MeshInstance3D Node; public int Version = -1; public bool Busy; public int Pieces; public float Next; }
     /// <summary>A falling mass. It starts as one mesh; the lumps it breaks into are worked out while it leans, take over when it has turned a little, and slump into a pile where it lands.</summary>
-    sealed class Piece { public MeshInstance3D Node; public Fall Fall; public House House; public float Rest = -1; public Lump[] Lumps = Array.Empty<Lump>(); public int Ready; public bool Apart, Still; }
-    sealed class Lump { public MeshInstance3D Node; public Vector3 Mid, Half, Axis; public float Turn; }
-    const int Resting = 8, Lumps = 12; const float RestFor = 70;
+    sealed class Piece { public MeshInstance3D Node; public Fall Fall; public House House; public float Rest = -1; public Chunk[] Lumps = Array.Empty<Chunk>(); public int Ready; public bool Apart, Still; }
+    sealed class Chunk { public MeshInstance3D Node; public Lump Is; public Vector3 Mid, Half, Axis, Rest; }
+    static Vector3 V(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+    const int Resting = 10;
     readonly Breaking breaking; readonly ShaderMaterial skin; readonly Func<int, Vector4> look; readonly Dictionary<int, Drawn> drawn = new(); readonly List<Piece> pieces = new(); readonly HashSet<int> seen = new(); readonly ConcurrentQueue<Job> done = new(); readonly Stack<Job> idle = new();
     /// <summary>Called when a house is first drawn here: whoever drew it whole takes it out of its picture.</summary>
     public Action<int> Took;
@@ -48,21 +49,12 @@ public partial class HouseView : Node3D
         j.House = h; j.Piece = null; j.Lump = null; j.Version = h.Version; if (j.Cells == null || j.Cells.Length < h.Cells.Length) j.Cells = new byte[h.Cells.Length]; return j;
     }
     void Ask(House h) { var j = Blank(h); Array.Copy(h.Cells, j.Cells, h.Cells.Length); Task.Run(j.Run); }
-    /// <summary>Asks for the mesh of a falling mass and of the lumps it will break into: every room goes to the nearest of a few seeds, and some of those on the seams are crushed. Returns how many meshes are coming.</summary>
+    /// <summary>Asks for the mesh of a falling mass and of the lumps it breaks into (core/City/Lumps.cs). Returns how many meshes are coming.</summary>
     int Ask(House h, Piece p)
     {
-        var f = p.Fall; var j = Blank(h); j.Piece = p; Array.Clear(j.Cells); foreach (int k in f.Rooms) j.Cells[k] = 1; Task.Run(j.Run); int rooms = f.Rooms.Length; if (rooms < 24) return 1;
-        int n = Math.Clamp(2 + rooms / 28, 2, Lumps); var seeds = new Vector3[n]; var foot = Foot(h); for (int i = 0; i < n; i++) seeds[i] = Mid(h, f.Rooms[(int)((i + h.Hash(f.Id, i, 21)) / n * rooms)], foot);
-        var parts = new Job[n]; var lo = new Vector3[n]; var hi = new Vector3[n]; var count = new int[n]; for (int i = 0; i < n; i++) { parts[i] = Blank(h); Array.Clear(parts[i].Cells); lo[i] = Vector3.One * 1e6f; hi[i] = -lo[i]; }
-        var half = new Vector3(h.Cx, h.Cy, h.Cz) * 0.5f; foreach (int k in f.Rooms)
-        {
-            var q = Mid(h, k, foot); int at = 0; float d1 = 1e9f, d2 = 1e9f; for (int i = 0; i < n; i++) { float d = q.DistanceTo(seeds[i]); if (d < d1) { d2 = d1; d1 = d; at = i; } else if (d < d2) d2 = d; }
-            if (d2 - d1 < 3.2f && h.Hash(f.Id, k, 22) < 0.45f) continue; parts[at].Cells[k] = 1; count[at]++; lo[at] = lo[at].Min(q - half); hi[at] = hi[at].Max(q + half);
-        }
-        var made = new List<Lump>(n); for (int i = 0; i < n; i++) { if (count[i] == 0) { idle.Push(parts[i]); continue; } float w = h.Hash(f.Id, i, 23) * Num.Tau; var l = new Lump { Mid = (lo[i] + hi[i]) / 2, Half = (hi[i] - lo[i]) / 2, Axis = new Vector3(MathF.Cos(w), 0.4f * (h.Hash(f.Id, i, 24) - 0.5f), MathF.Sin(w)).Normalized(), Turn = 0.12f + 0.38f * h.Hash(f.Id, i, 25) }; made.Add(l); parts[i].Piece = p; parts[i].Lump = l; Task.Run(parts[i].Run); }
-        p.Lumps = made.ToArray(); return 1 + p.Lumps.Length;
+        var f = p.Fall; Send(null, f.Rooms); p.Lumps = new Chunk[f.Lumps.Length]; for (int i = 0; i < p.Lumps.Length; i++) { var l = f.Lumps[i]; Send(p.Lumps[i] = new Chunk { Is = l, Mid = V(l.Mid), Half = V(l.Half), Axis = V(l.Axis) }, l.Rooms); } return 1 + p.Lumps.Length;
+        void Send(Chunk of, int[] rooms) { var j = Blank(h); j.Piece = p; j.Lump = of; Array.Clear(j.Cells); foreach (int k in rooms) j.Cells[k] = 1; Task.Run(j.Run); }
     }
-    static Vector3 Mid(House h, int k, Vector3 foot) { var (x, y, z) = h.Middle(k); return new Vector3(x, y, z) - foot; }
     static void Pack(Job j)
     {
         var m = j.Mesh; int n = m.Points; j.P = new Vector3[n]; j.N = new Vector3[n]; j.D = new float[n * 4]; j.I = new int[m.Corners]; for (int i = 0; i < n; i++) { j.P[i] = new(m.Pos[i * 3], m.Pos[i * 3 + 1], m.Pos[i * 3 + 2]); j.N[i] = new(m.Nor[i * 3], m.Nor[i * 3 + 1], m.Nor[i * 3 + 2]); }
@@ -94,26 +86,26 @@ public partial class HouseView : Node3D
             else { if (d.Node == null) { d.Node = Put(j.House); Took?.Invoke(j.House.Id); } d.Node.Mesh = j.Made; d.Version = j.Version; d.Busy = false; }
             j.Made = null; idle.Push(j); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; handed++; if (ms > WorstUpload) WorstUpload = ms; if (ms > 2) { over++; if (!wait) break; }
         }
-        int rest = 0; for (int i = pieces.Count - 1; i >= 0; i--) { var p = pieces[i]; Pose(p, blend); if (!p.Fall.Landed) continue; if (p.Rest < 0) p.Rest = time; float old = time - p.Rest; if (++rest > Resting || old > RestFor + 6 || p.Fall.Rooms.Length < 14 && old > 0.1f) { p.Node?.QueueFree(); foreach (var l in p.Lumps) l.Node?.QueueFree(); pieces.RemoveAt(i); } }
+        int rest = 0; for (int i = pieces.Count - 1; i >= 0; i--) { var p = pieces[i]; Pose(p, blend); if (!p.Fall.Landed) continue; if (p.Rest < 0) p.Rest = time; float old = time - p.Rest; if (p.Lumps.Length == 0 && ++rest > Resting || time > p.Fall.GoneAt + 6 || p.Fall.Rooms.Length < 14 && old > 0.1f) { p.Node?.QueueFree(); foreach (var l in p.Lumps) l.Node?.QueueFree(); pieces.RemoveAt(i); } }
     }
     bool Waiting() { int busy = 0; foreach (var d in drawn.Values) busy += (d.Busy ? 1 : 0) + d.Pieces; return done.Count < busy; }
     void Pose(Piece p, float blend)
     {
-        if (p.Node == null) return; var f = p.Fall; float a = Num.Lerp(f.PrevAngle, f.Angle, blend), drop = Num.Lerp(f.PrevDrop, f.Drop, blend), since = p.Rest < 0 ? 0 : breakingTime - p.Rest, gone = MathF.Max(0, since - RestFor) * 2; if (f.Landed) { a = f.Angle; drop = f.Drop; }
+        if (p.Node == null) return; var f = p.Fall; float a = Num.Lerp(f.PrevAngle, f.Angle, blend), drop = Num.Lerp(f.PrevDrop, f.Drop, blend), since = p.Rest < 0 ? 0 : breakingTime - p.Rest, gone = MathF.Max(0, breakingTime - f.GoneAt) * 2; if (f.Landed) { a = f.Angle; drop = f.Drop; }
         var axis = new Vector3(f.DirZ, 0, -f.DirX).Normalized(); var hinge = new Vector3(f.HingeX, f.HingeY, f.HingeZ); var b = new Basis(axis, a); var foot = Foot(p.House); var t = new Transform3D(b, hinge + b * (foot - hinge) - new Vector3(0, drop, 0));
         if (f.Time < f.Hold) t.Origin += new Vector3(MathF.Sin(f.Time * 61), 0, MathF.Cos(f.Time * 53)) * 0.05f * (f.Time / f.Hold);
         if (!p.Apart && p.Lumps.Length > 0 && p.Ready == p.Lumps.Length && (a > 0.3f || f.Drop > 3 || f.Landed)) { p.Apart = true; p.Node.Visible = false; foreach (var l in p.Lumps) l.Node.Visible = true; }
         if (!p.Apart) { if (f.Landed) t.Origin -= new Vector3(0, MathF.Min(1.6f, f.Wide * 0.08f) + gone, 0); p.Node.Transform = t; return; }
         // in the air the lumps work loose; on the ground each finds its own rest, half sunk into the pile, in about a second
-        float k = Math.Clamp(since / 0.9f, 0, 1); k *= k * (3 - 2 * k); var heart = t * new Vector3(0, f.MidY - foot.Y, 0); float loose = MathF.Min(MathF.Max(0, a - 0.3f), 1) * 0.16f;
+        float k = Math.Clamp(since / 0.9f, 0, 1); k *= k * (3 - 2 * k); float loose = MathF.Min(MathF.Max(0, a - 0.3f), 1) * 0.16f;
         if (k >= 1 && !p.Still) { p.Still = true; float most = 0; foreach (var l in p.Lumps) most = MathF.Max(most, l.Half.X * l.Half.Y * l.Half.Z); foreach (var l in p.Lumps) if (l.Half.X * l.Half.Y * l.Half.Z < most * 0.5f) l.Node.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; }   // in the pile only the big ones throw a shadow: every shadow is up to four more draw calls
         foreach (var l in p.Lumps)
         {
-            var turn = new Basis(l.Axis, l.Turn * loose) * t.Basis; var at = t * l.Mid; if (k > 0)
+            var turn = new Basis(l.Axis, l.Is.Turn * loose) * t.Basis; var at = t * l.Mid; if (k > 0)
             {
-                var rest = new Basis(l.Axis, l.Turn) * t.Basis; float e = MathF.Abs(rest.X.Y) * l.Half.X + MathF.Abs(rest.Y.Y) * l.Half.Y + MathF.Abs(rest.Z.Y) * l.Half.Z, y = f.Ground + MathF.Max(e * 0.35f, (at.Y - f.Ground) * 0.3f); var off = at - heart; off.Y = 0;
-                at = at.Lerp(new Vector3(at.X, MathF.Min(at.Y, y), at.Z) + off * 0.14f, k); turn = new Basis(turn.GetRotationQuaternion().Slerp(rest.GetRotationQuaternion(), k));
+                var rest = new Basis(l.Axis, l.Is.Turn) * t.Basis; at = at.Lerp(V(l.Is.Rest), k); turn = new Basis(turn.GetRotationQuaternion().Slerp(rest.GetRotationQuaternion(), k));
             }
+            if (l.Is.CrushedAt > 0) { float c = (breakingTime - l.Is.CrushedAt) * 3; at.Y -= MathF.Min(c, 1) * (l.Is.Top - f.Ground + l.Half.Length()) * 0.8f; l.Node.Visible = c < 1; }   // trodden flat
             at.Y -= gone; l.Node.Transform = new Transform3D(turn, at - turn * l.Mid);
         }
     }

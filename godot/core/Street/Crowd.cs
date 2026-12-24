@@ -44,9 +44,11 @@ public sealed class Crowd : ISystem
         float x = ax ? at : l, z = ax ? l : at; if (ax) { int c = Town.ColAt(x), r = Town.RowAt(MathF.Round(l / Town.PitchZ) * Town.PitchZ + 1); return town.At(c, r) != 0 && town.At(c, r - 1) != 0; }
         int q = Town.RowAt(z); if (MathF.Abs(l) < 20) return town.At(Town.HalfCols, q) != 0 && town.At(Town.HalfCols - 1, q) != 0; return town.At(Town.ColAt(l - 14), q) != 0 && town.At(Town.ColAt(l + 14), q) != 0;
     }
-    void Put(int i) { if (alongX[i]) { Cx[i] = s[i]; Cz[i] = laneNow[i]; } else { Cx[i] = laneNow[i]; Cz[i] = s[i]; } Cy[i] = town.Island.HeightAt(Cx[i], Cz[i]); }
+    void Put(int i) { if (alongX[i]) { Cx[i] = s[i]; Cz[i] = laneNow[i]; } else { Cx[i] = laneNow[i]; Cz[i] = s[i]; } Cy[i] = Ground(Cx[i], Cz[i]); }
+    /// <summary>The street, or the rubble of a fallen house on it.</summary>
+    float Ground(float x, float z) => town.Island.HeightAt(x, z) + Rubble(x, z); float Rubble(float x, float z) => town.World?.Breaking is { Mounds.Changes: > 0 } b ? b.Mounds.HeightAt(x, z) : 0;
     /// <summary>Online guest: these were set from outside.</summary>
-    internal void Placed(int i, bool car) { if (car) { Put(i); food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); } else { Y[i] = town.Island.HeightAt(X[i], Z[i]); food.Move(PersonFood[i], X[i], Y[i], Z[i], Yaw[i]); } }
+    internal void Placed(int i, bool car) { if (car) { Put(i); food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); } else { Y[i] = Ground(X[i], Z[i]); food.Move(PersonFood[i], X[i], Y[i], Z[i], Yaw[i]); } }
     static void Around(float x0, float z0, float o, float t, out float x, out float z)
     {
         float w = Town.BlockW, d = Town.BlockD; if (t < w) { x = x0 + t; z = z0 + o; } else if (t < w + d) { x = x0 + w - o; z = z0 + t - w; } else if (t < 2 * w + d) { x = x0 + w - (t - w - d); z = z0 + d - o; } else { x = x0 + o; z = z0 + d - (t - 2 * w - d); }
@@ -60,7 +62,7 @@ public sealed class Crowd : ISystem
         Array.Fill(chead, -1); for (int i = 0; i < Cars; i++) if (food.Alive[CarFood[i]]) { int k = CarKey(Cx[i], Cz[i]); cnext[i] = chead[k]; chead[k] = i; }
         for (int i = 0; i < People; i++)
         {
-            int e = PersonFood[i]; if (!food.Alive[e]) continue; if (i % Think == turn) Decide(w, i, dt * Think); X[i] += Vx[i] * dt; Z[i] += Vz[i] * dt; Phase[i] += MathF.Sqrt(Vx[i] * Vx[i] + Vz[i] * Vz[i]) * dt * (Fear[i] > 0.4f ? 2.7f : 4.2f); if (i % Think == turn) { Solid(i); Y[i] = town.Island.HeightAt(X[i], Z[i]); food.Move(e, X[i], Y[i], Z[i], Yaw[i]); }
+            int e = PersonFood[i]; if (!food.Alive[e]) continue; if (i % Think == turn) Decide(w, i, dt * Think); X[i] += Vx[i] * dt; Z[i] += Vz[i] * dt; Phase[i] += MathF.Sqrt(Vx[i] * Vx[i] + Vz[i] * Vz[i]) * dt * (Fear[i] > 0.4f ? 2.7f : 4.2f); if (i % Think == turn) { Solid(i); Y[i] = Ground(X[i], Z[i]); food.Move(e, X[i], Y[i], Z[i], Yaw[i]); }
         }
         for (int i = 0; i < Cars; i++) if (food.Alive[CarFood[i]]) { Drive(w, i, dt); food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); }
     }
@@ -94,6 +96,7 @@ public sealed class Crowd : ISystem
         float mid, wide = 8; if (ax) { float k = at * d, c0 = Town.HalfBoulevard + Town.BlockW + 8; if (k < 0 && k > -c0) { mid = 0; wide = Town.HalfBoulevard; } else mid = k < 0 ? -c0 - MathF.Floor((-k - c0) / Town.PitchX) * Town.PitchX : c0 + MathF.Ceiling(MathF.Max(0, k - c0) / Town.PitchX) * Town.PitchX; mid *= d; } else mid = MathF.Ceiling(at * d / Town.PitchZ) * Town.PitchZ * d;
         float line = (mid - at) * d - wide - half - 1.5f; if (line > -1.2f && line < 26 && GreenX(w.Time, ax ? mid : MathF.Round(lane[i] / 8), ax ? MathF.Round(lane[i] / 8) : mid) != ax) free = MathF.Min(free, MathF.Max(0, line));
         foreach (var m in w.Monsters) { if (!m.Alive || m.R < 0.3f) continue; float along = ((ax ? m.X : m.Z) - at) * d, side = MathF.Abs((ax ? m.Z : m.X) - laneNow[i]); if (along > -1 && along < 60 && side < 1.2f + m.R) free = MathF.Min(free, MathF.Max(0, along - half - 1.5f * m.R - 3)); }
+        if (town.World?.Breaking is { Mounds.Changes: > 0 }) for (float a = 1; a <= 19; a += 3) { float q = at + d * (half + a); if (Rubble(ax ? q : laneNow[i], ax ? laneNow[i] : q) > 0.5f) { free = MathF.Min(free, MathF.Max(0, a - 3)); break; } }   // a fallen house bars the road
         float go = Math.Clamp(MathF.Sqrt(MathF.Max(0, 9 * free)), 0, top); v = go < v ? MathF.Max(go, v - 9 * dt) : MathF.Min(go, v + 2.6f * dt);
         if (!Road(ax, lane[i], at + d * (half + 7))) { v = MathF.Min(v, 3); if (!Road(ax, lane[i], at + d * half)) { cd[i] = (sbyte)-cd[i]; float c = ax ? MathF.Round(lane[i] / Town.PitchZ) * Town.PitchZ : MathF.Abs(lane[i]) < 20 ? 0 : MathF.CopySign(Town.HalfBoulevard + Town.BlockW + 8 + MathF.Round((MathF.Abs(lane[i]) - 118) / Town.PitchX) * Town.PitchX, lane[i]); lane[i] = 2 * c - lane[i]; d = -d; } }
         Cv[i] = v; s[i] = at + d * v * dt; float ln = laneNow[i], dl = Math.Clamp(lane[i] - ln, -v * dt, v * dt); laneNow[i] = ln + dl; Put(i); float side2 = dl / MathF.Max(1e-5f, dt), yaw = ax ? MathF.Atan2(d * v + (v < 0.1f ? d : 0), side2) : MathF.Atan2(side2, d * v + (v < 0.1f ? d : 0)); Cyaw[i] += Num.AngDiff(Cyaw[i], yaw) * MathF.Min(1, dt * 4);
