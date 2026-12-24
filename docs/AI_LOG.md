@@ -5006,3 +5006,17 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+
+## 2026-12-24 Port, STREET lane, step 12: panic that spreads, far towns with cars and people one can catch, steps, boats off the harbour (branch h33/city, port/next joined)
+
+- **Goal (lead session):** people of the far islands as food as far as the net allows; panic that spreads at home and there; harbour life; cars on the build lane's streets in the far towns; people over steps instead of through them.
+- **Far people as food, what was chosen and why:** every PC has its own people and cars there (only round its own camera, nothing is told online). So catching one is seen and heard, but gives no growth: if it did, two PCs would no longer agree on a monster's size. `godot/game/Street/FarPeople.cs` (`Told`), `game/World/Stage.cs` (hands these on with the events of the world, to picture and sound only). To make them real food, the host would have to own them; that is not done.
+- **Far cars:** `game/Street/FarCars.cs` (new): up to 70 on `Isle.Plan.Streets`, on the right, round the corners; they turn round and drive away from a monster. Most people walk on the pavements now, more of both near the camera. Checked with `--folk=1` (15 s at once) and `--folk=run` (the monster runs through the street): 0 cars off the street, 0 people in the sea, up to 4 in houses while it runs, 3 and 5 caught; 0.34 to 0.55 ms a picture in a debug build, the first picture up to 10.5 ms.
+- **Panic at home** (`core/Street/Mind.cs`, `Crowd.cs`, `Doors.cs`): a monster of R 1.6 or more is heard at 2.1 times the distance at which it is seen: people stop and look that way for a moment, some go indoors. Two in five who run past somebody on the ground kneel down, and the other is up sooner, unless the monster is close. Test: 38 fell, 20 were helped up, 186 listened 100 to 210 m away, indoors 264 -> 508 in 40 s. Cars stop for a monster ahead as before; nothing new there.
+- **Steps:** `core/Street/Steps.cs` (new): the flights and podiums of school, church, opera and hospital raise whoever walks there.
+- **Harbour:** 8 more boats (22 now) lie off it and sail out too. No people work on the quays yet.
+- **Speed:** fear is handed on over 4 m only near a monster, and calm people far away think half as often also while there is panic elsewhere: a step with R 5 in the town 1.56 to 1.68 -> 1.09 to 1.20 ms (debug), 0.58 (release). "The street lives" 0.943, 0.798, 0.793 ms in three runs.
+- **Tests:** core 306 passed, 0 failed; city 32, modes 31 passed; fight 91 passed (before the last merge); same: 5 FAIL "as stored" (more things): to be stored anew. net_test, last run: 0 FAIL:  Untouched port/next fails the own body and the silent guest as well, and in story "deep" the friend's meals on seeds 7 and 9 of 7 to 10.
+- **Seen in pictures:** `docs/art/port/street_10.jpg` (far towns, helping, listening), the harbour before and after, the school's steps.
+- **Not verified:** the sound of a far person that is caught (only that the event is handed on); movement live; a real card; a real match online.
+- **Commits:** ee60ffa3, 94a74c87, and the one of this entry.
