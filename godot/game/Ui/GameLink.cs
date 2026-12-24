@@ -20,13 +20,17 @@ public partial class GameLink : Node
     {
         if (Main.Arg("same") != null) { foreach (var (what, sum) in Deepmaw.Net.SameWorld.Sums()) GD.Print($"{sum:x16} {what}"); QuitGuard.Now(GetTree()); return; }   // two PCs that print the same can play together (core/Net/SameWorld.cs)
         ProcessMode = ProcessModeEnum.Always; ProcessPriority = 20; bool shot = (Main.Arg("shot") ?? Main.Arg("strip")) != null, direct = shot || Main.Arg("uishot") == null && (Main.Arg("bot") ?? Main.Arg("r") ?? Main.Arg("mode") ?? Main.Arg("walk") ?? Main.Arg("playfor")) != null || Main.Arg("play") != null;
-        Log.Begin(); if (Main.Arg("selftest") != null) { AddChild(new SelfTest()); return; }
+        Log.Begin(); if (!Safety.CanDraw) { Safety.Explain(this); return; } if (Main.Arg("selftest") != null) { AddChild(new SelfTest()); return; }
         if (Main.Arg("uishot") != null || shot) UiSettings.Path = "user://no_settings.cfg";   // pictures always look the same
         var l = this.Add(new CanvasLayer { Layer = 0 }); back = l.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, Texture = GD.Load<Texture2D>("res://ui/demo/title.jpg") }); back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = !shot && Main.Arg("uishot") == null && Main.Arg("size") == null; AddChild(ui); ui.Start += Load; ui.Restarted += Begin; ui.ToTitle += () => { Stop(); Alive(); }; ui.Title.Together = Meet; ui.Title.Story = Tell; ui.Title.LeftTogether = () => { if (net != null && !joined) Stop(); }; ui.Title.Home(); UiSettings.Changed += Apply;
+        Safety.Begin(); if (Safety.Lowered) Safety.Tell(this); First();
         if (Main.Arg("story") is string tale) Tell(tale, false); else if (Main.Arg("meet") is string where) { ui.Title.OpenTogether(); Meet(where, "deepmaw", 3); } else if (direct) Begin(); else Alive(); if (shot && Main.Arg("hud") == null) ui.Visible = false; if (Main.Arg("uishot") is string f) Shot(f);
     }
     public override void _ExitTree() => UiSettings.Changed -= Apply;
+    /// <summary>The first pictures of the program are the most dangerous ones: until they are drawn the start counts as unfinished.</summary>
+    async void First() { Safety.Loading(); for (int i = 0; i < 40; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (game is not { Loading: true }) Safety.Clear(); }
+    public override void _Notification(int what) { if (what == NotificationWMCloseRequest) QuitGuard.Now(GetTree()); }
     void Stop() { if (net != null) { net.Leave(); net = null; joined = false; ui.Live = false; } if (foot != null) { RemoveChild(foot); foot.QueueFree(); foot = null; ui.Hud.S.Foot = null; } if (game != null) { RemoveChild(game); game.QueueFree(); game = null; } back.Visible = true; back.Modulate = Colors.White; Input.MouseMode = Input.MouseModeEnum.Visible; }
     void Begin()
     {
