@@ -4,7 +4,7 @@
 export const ACTIONS = [
   ['fwd', 'Forward', 'KeyW'], ['back', 'Back', 'KeyS'], ['left', 'Left', 'KeyA'], ['right', 'Right', 'KeyD'],
   ['bite', 'Bite', 'KeyJ'], ['roar', 'Atomic Breath', 'KeyQ'], ['dash', 'Dash', 'ShiftLeft'], ['stomp', 'Stomp / rise', 'Space'],
-  ['whirl', 'Tail Whirl', 'KeyE'], ['breath', 'Heat Ray', 'KeyF'], ['dive', 'Dive / sink', 'KeyC'], ['mute', 'Sound off', 'KeyM'], ['pause', 'Pause', 'KeyP'],
+  ['whirl', 'Tail Sweep', 'KeyE'], ['breath', 'Heat Ray', 'KeyF'], ['dive', 'Dive / sink', 'KeyC'], ['mute', 'Sound off', 'KeyM'], ['pause', 'Pause', 'KeyP'],
 ];
 const STD = {}, ACT = {}; for (const [a, , c] of ACTIONS) { STD[a] = c; ACT[c] = a; }
 const NONE = 'Unbound', FIXED = /^(Escape|Enter|NumpadEnter|Tab|F\d+|MetaLeft|MetaRight|ContextMenu)$/, MENU = /^(Arrow|Enter|Space|Tab|NumpadEnter|Backspace)/;
