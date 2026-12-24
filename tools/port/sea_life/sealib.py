@@ -399,7 +399,7 @@ def rig_swim(objs, L, kind='side', n=7, root=.32, amp=.09, wave=1.1, seconds=1.2
         if jaw:
             u = (s - jaw['s']) / (jaw['s1'] - jaw['s']); line = (jaw['z'] + (jaw['z1'] - jaw['z']) * u) * L; a = ss(-.12, .22, u) * ss(-.0015 * L, .0015 * L, line - v[:, 2]) * (s < jaw['s'] + .03); W['jaw'] = W['head'] * a; W['head'] = W['head'] * (1 - a)
         for f, x in zip(fin, (-1, 1)):
-            u = v[:, 0] * x / L; k = wings.get('soft', .025); a = ss(wings['x'] - k * .5, wings['x'] + k, u) * (s > wings['s0']) * (s < wings['s1'])
+            u = v[:, 0] * x / L; k = wings.get('soft', .025); a = ss(wings['x'] - k * .5, wings['x'] + k, u) * (s > wings['s0']) * (s < wings['s1']); zm = wings.get('zmax'); a = a if zm is None else a * ss(zm + .006, zm - .006, v[:, 2] / L)
             for k in W: W[k] = W[k] * (1 - a) if k not in fin else W[k]
             W[f] = a
         weights(o, arm, W)

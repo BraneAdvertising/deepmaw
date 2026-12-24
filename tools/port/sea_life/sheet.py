@@ -21,7 +21,7 @@ def shot(name, W, H, view, lod, phase, clipname='swim', head=0):
         if k != lod: o.hide_render = True
     for o in sc.objects:
         if o.type == 'ARMATURE' and o.animation_data:
-            T = o.animation_data.nla_tracks
+            o.animation_data.action = None; T = o.animation_data.nla_tracks
             for i, t in enumerate(T): t.mute = t.name != clipname
             a = next((t.strips[0] for t in T if t.name == clipname), None); sc.frame_set(int(1 + phase * ((a.frame_end - a.frame_start) if a else 24)))
     dg = bpy.context.evaluated_depsgraph_get(); P = []

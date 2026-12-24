@@ -36,7 +36,7 @@ def sperm_whale(S, L):
     parts = [o, o2]
     for i in range(22):          # teeth, only in the lower jaw
         f = .10 + .82 * i / 21; y = .5 - (.262 - .217 * f); z = -.066 - .0185 * f + .004 * math.sin(math.pi * f) + .0075
-        for x in (-1, 1): h = .0085 * (.75 + .25 * math.sin(math.pi * f)); parts.append(S.tube('tooth', np.stack([np.full(5, x * .0062) + x * np.linspace(0, .0010, 5), np.full(5, y) - np.linspace(0, .0012, 5), z + np.linspace(-.002, h, 5)], 1) * L, np.array([.0024, .0025, .0021, .0013, .0002]) * L, (.62, .56, .42), 8))
+        for x in (-1, 1): h = .0085 * (.75 + .25 * math.sin(math.pi * f)); parts.append(S.tube('tooth', np.stack([np.full(5, x * .0062) + x * np.linspace(0, .0010, 5), np.full(5, y) - np.linspace(0, .0012, 5), z + np.linspace(-.002, h, 5)], 1) * L, np.array([.0024, .0025, .0021, .0013, .0002]) * L, (.74, .69, .55), 8))
         # the eyes
     for x in (-1, 1): t = np.linspace(-1, 1, 9); parts.append(S.tube('eye', np.stack([np.full(9, x * .0560), .5 - .232 + t * .0034, np.full(9, -.0372)], 1) * L, np.sqrt(np.maximum(0, 1 - t ** 2)) * .0034 * L + .0001, (.012, .010, .010), 12))
     for q in parts[:2]:

@@ -166,4 +166,4 @@ coral('deep_coral_rock', 3., tex=2048, lod=(9000, 2600, 540), look=[('gain', 1.3
 
 # ---- the old bull: modelled in sculpt.py
 import sculpt as Q
-R['sperm_whale'] = dict(WH, src=None, mold=Q.sperm_whale, L=16., lod=(13000, 3600, 760), ext=.004, holes=0, rough=.5, paint=Q.bull_skin, ao=.35, rig=updown(amp=.075, wave=.62, seconds=5., root=.42, head=.3, wings=dict(x=.066, s=.33, z=-.066, tip=(.115, .39, -.10), s0=.29, s1=.45, flap=10, soft=.02), jaw=dict(s=.25, z=-.058, s1=.06, z1=-.063, open=36)))
+R['sperm_whale'] = dict(WH, src=None, mold=Q.sperm_whale, L=16., lod=(13000, 3600, 760), ext=.004, holes=0, rough=.5, paint=Q.bull_skin, ao=.35, rig=updown(amp=.075, wave=.62, seconds=5., root=.42, head=.3, wings=dict(x=.052, s=.33, z=-.066, tip=(.115, .39, -.10), s0=.29, s1=.46, flap=10, soft=.01, zmax=-.074), jaw=dict(s=.25, z=-.058, s1=.06, z1=-.063, open=36)))
