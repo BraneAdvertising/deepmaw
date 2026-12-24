@@ -413,7 +413,7 @@ export class Game {
     if (this.hud.feel) this.hud.feel.tier(this, m, R, arr); else if (arr.length) { this.hud.toast('YOU GROW', 'Now edible: ' + arr.slice(0, 4).map((x) => x[0]).join(', '), 'tier'); this.audio.play('tier', null, null, 1); }
     m._prevR = R;
   }
-  onBuildingGone(b, m) { this.stats.bldgs++; this.hud.feel?.bld(this, b, m); if (b.ny >= 14 && m && m.isPlayer) this.hud.toast('TOWER DEVOURED', `${b.ny} floors reduced to rubble`, 'tier'); }
+  onBuildingGone(b, m) { if (b.goneT) return; b.goneT = true; /* a tower that falls is reported when it breaks off and again when it lands: one building, one call */ this.stats.bldgs++; this.hud.feel?.bld(this, b, m); if (b.ny >= 14 && m && m.isPlayer) this.hud.toast('TOWER DEVOURED', `${b.ny} floors reduced to rubble`, 'tier'); }
   onCollapse(b, n) { siegeFall(this, b, n); this.stats.collapses++; if (n > 600 && this.player && Math.hypot(this.player.x - b.cx, this.player.z - b.cz) < 400) this.hud.banner && this.hud.banner('STRUCTURAL COLLAPSE'); }
   crush(e, m) { this.ents.remove(e); if (!e.chunk && !e.k.sea) this.eatenMass += e.mass;   /* sea life is not world progress */ { const sk = skR(m ? m.R : 1.1); if (e.size > 0.15 * sk) this.fx.dust(e.x, e.y, e.z, Math.max(0.6 * sk, e.size), 1); } }   // ---- SMALL START ---- dust minimum scales with a small monster
   // two atomic beams that cross: a knot of light grows where they meet, then an atomic explosion injures everything inside its radius (both monsters included)
