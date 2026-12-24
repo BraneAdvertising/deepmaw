@@ -12,7 +12,7 @@ public partial class SoundView
 {
     /// <summary>The houses that break room by room; whoever owns them says so.</summary>
     public Breaking Houses;
-    readonly List<Fall> falls = new(); Brawl brawl; float think, scare, honk; Vector3 crowdAt, trafficAt; float crowdNow, trafficNow; int turnP, turnC;
+    readonly List<Fall> falls = new(); Brawl brawl; float think, scare, honk; Vector3 crowdAt, trafficAt, talkAt; float crowdNow, trafficNow, talkNow; float before; int turnP, turnC;
 
     void Listen(float dt)
     {
@@ -28,16 +28,16 @@ public partial class SoundView
             for (int i = falls.Count - 1; i >= 0; i--) { var f = falls[i]; if (!f.Landed && Houses.Falls.Contains(f)) continue; falls.RemoveAt(i); Collapse(new Vector3(f.MidX + 0.5f * f.DirX * f.Tall, f.Ground, f.MidZ + 0.5f * f.DirZ * f.Tall), f.Rooms.Length, true); }
         }
         if ((think -= dt) <= 0) { think = 0.2f; Neighbours(); }
-        if (crowdNow > 0.03f && !A.Under) Hold("crowd", 0, -26 + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 1.6f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");
+        if (crowdNow > 0.03f && !A.Under) Hold("panic", 0, -30 + 5 * crowdNow + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 2.2f, 1, "Town"); if (talkNow > 0.03f && !A.Under) Hold("murmur", 0, -37 + Mathf.LinearToDb(talkNow), talkAt, 1.4f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");
         Forces();
     }
     readonly int[] foes = new int[64]; readonly float[] roared = new float[64];
     /// <summary>Whoever goes for somebody says so, once and not again for a while; the winner of a fall as well.</summary>
     void Challenge(Monster m, Fighter f)
     {
-        int i = m.Id & 63, foe = f.Foe + 1; if (foes[i] == foe) return; foes[i] = foe; if (foe > 0 && Who(f.Foe) is { Alive: true } o && MathF.Abs(o.X - m.X) + MathF.Abs(o.Z - m.Z) < 14 * MathF.Max(m.R, o.R)) Boast(m, 14);
+        int i = m.Id & 63, foe = f.Foe + 1; if (foes[i] == foe) return; foes[i] = foe; if (foe > 0 && Who(f.Foe) is { Alive: true } o && MathF.Abs(o.X - m.X) + MathF.Abs(o.Z - m.Z) < 14 * MathF.Max(m.R, o.R)) Boast(m, 14, true);
     }
-    void Boast(Monster m, float rest) { if (m == null || !m.Alive || roared[m.Id & 63] > now) return; roared[m.Id & 63] = now + rest * (0.8f + 0.5f * GD.Randf()); Roar(m); }
+    void Boast(Monster m, float rest, bool hunting = false) { if (m == null || !m.Alive || roared[m.Id & 63] > now) return; roared[m.Id & 63] = now + rest * (0.8f + 0.5f * GD.Randf()); if (hunting) Play(hunt[(int)m.Species], V(m), m.R); else Roar(m); }
     /// <summary>The far end of a ray that meets a house or the ground: crumbs and the roar of what melts.</summary>
     void Burn(Monster m, in Beam b) { if (world.Town != null && world.Town.Paved(b.ToX, b.ToZ)) Play(impact, new Vector3(b.ToX, b.ToY, b.ToZ), MathF.Max(1, 0.4f * m.R), 0.35f); }
 
@@ -57,16 +57,16 @@ public partial class SoundView
             if (Police is { Level: > 0 } p) danger = MathF.Max(danger, MathF.Min(1, 0.25f + 0.13f * p.Level + (p.Eyes ? 0.2f : 0))); boss |= hero.R > 40 && Mood.Heat > 0.5f;   // a giant's fight is one of giants
         }
         if (hero != null) { A.Danger = danger; A.Boss = boss; } A.Stage = Ladder.StageOf(hero?.R ?? 1); A.Gale = world.Sea.Gale;
-        if (world.Town is not { } town) { A.Town = A.Street = 0; crowdNow = trafficNow = 0; return; }
+        if (world.Town is not { } town) { A.Town = A.Street = 0; crowdNow = trafficNow = talkNow = 0; return; }
         int stand = 0, c0 = Town.ColAt(ear.X), r0 = Town.RowAt(ear.Z); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (town.At(c0 + i, r0 + j) != 0) stand++; float up = ear.Y - MathF.Max(0, world.Island.HeightAt(ear.X, ear.Z)); A.Town = Num.Lerp(A.Town, stand / 9f, 0.15f); A.Street = Num.Lerp(A.Street, stand >= 5 ? 1 - Num.Smooth(18, 70, up) : 0, 0.3f);
         if (world.Crowd is not { } crowd) return;
         // people: a third of them each time
-        Vector3 sum = default; float all = 0; int pick = -1; float best = 0; turnP = (turnP + 1) % 3; for (int i = turnP; i < crowd.People; i += 3)
+        Vector3 sum = default, calm = default; float all = 0, talk = 0; int pick = -1; float best = 0; turnP = (turnP + 1) % 3; for (int i = turnP; i < crowd.People; i += 3)
         {
-            if (crowd.Fear[i] < 0.35f || !world.Food.Alive[crowd.PersonFood[i]]) continue; float dx = crowd.X[i] - ear.X, dz = crowd.Z[i] - ear.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > far) continue; float w = crowd.Fear[i] / (1 + d / arm); sum += w * new Vector3(crowd.X[i], crowd.Y[i] + 1.6f, crowd.Z[i]); all += w; float s = w * GD.Randf(); if (s > best) { best = s; pick = i; }
+            if (!world.Food.Alive[crowd.PersonFood[i]]) continue; float dx = crowd.X[i] - ear.X, dz = crowd.Z[i] - ear.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > far) continue; if (crowd.Fear[i] < 0.35f) { float u = 1 / (1 + d / arm); talk += u; calm += u * new Vector3(crowd.X[i], crowd.Y[i] + 1.6f, crowd.Z[i]); continue; } float w = crowd.Fear[i] / (1 + d / arm); sum += w * new Vector3(crowd.X[i], crowd.Y[i] + 1.6f, crowd.Z[i]); all += w; float s = d < 2.5f * arm ? w * GD.Randf() : 0; if (s > best) { best = s; pick = i; }
         }
-        crowdNow = Num.Lerp(crowdNow, Num.Smooth(3, 22, all), 0.3f); if (all > 0) crowdAt = crowdAt.Lerp(sum / all, 0.4f);
-        if (pick >= 0 && now > scare) { scare = now + 0.5f + 1.6f * GD.Randf() / (0.3f + crowdNow); Scream(new Vector3(crowd.X[pick], crowd.Y[pick] + 1.6f, crowd.Z[pick]), 0.8f); }
+        crowdNow = Num.Lerp(crowdNow, Num.Smooth(3, 22, all), 0.3f); if (all > 0) crowdAt = crowdAt.Lerp(sum / all, 0.4f); talkNow = Num.Lerp(talkNow, Num.Smooth(1, 14, talk) * (1 - 0.8f * crowdNow), 0.15f); if (talk > 0) talkAt = talkAt.Lerp(calm / talk, 0.3f); if (crowdNow > 0.25f && before < 0.05f) Play(gasp, crowdAt, 1, 0.8f); before = Num.Lerp(before, crowdNow, 0.05f);
+        if (pick >= 0 && now > scare) { scare = now + 0.35f + 1.2f * GD.Randf() / (0.25f + crowdNow);   /* singly heard within two arms; behind that they are part of the roar of the crowd */ Scream(new Vector3(crowd.X[pick], crowd.Y[pick] + 1.6f, crowd.Z[pick]), 0.8f); }
         sum = default; all = 0; pick = -1; best = 0; turnC = (turnC + 1) % 2; for (int i = turnC; i < crowd.Cars; i += 2)
         {
             if (!world.Food.Alive[crowd.CarFood[i]]) continue; float dx = crowd.Cx[i] - ear.X, dz = crowd.Cz[i] - ear.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d > far) continue; float w = 1 / (1 + d / arm); sum += w * new Vector3(crowd.Cx[i], crowd.Cy[i] + 1, crowd.Cz[i]); all += w; if (crowd.Cv[i] < 1 && hero != null && hero.R > 0.55f && Near(crowd.Cx[i], crowd.Cz[i], 9 * hero.R + 12)) { float s = w * GD.Randf(); if (s > best) { best = s; pick = i; } }
@@ -100,16 +100,16 @@ public partial class SoundView
         int n = 0; float a = 1e9f, b = 1e9f; for (int i = 0; i < U.Length; i++) { var v = U[i]; if (!v.Live || v.Kind == Unit.Jet || v.Flies != flying) continue; float d = (v.X - ear.X) * (v.X - ear.X) + (v.Y - ear.Y) * (v.Y - ear.Y) + (v.Z - ear.Z) * (v.Z - ear.Z); if (d < a) { b = a; pick[1] = pick[0]; a = d; pick[0] = i; n = Math.Min(2, n + 1); } else if (d < b) { b = d; pick[1] = i; n = Math.Min(2, n + 1); } } return n;
     }
     /// <summary>Shots of the police of the story; once for every step that made some.</summary>
-    public void Shots() { if (Police != null && step != null) foreach (var b in Police.Bangs) Play(pistol, new Vector3(b.X, b.Y, b.Z), 1); }
+    public void Shots() { if (Police != null && hit != null) foreach (var b in Police.Bangs) Play(pistol, new Vector3(b.X, b.Y, b.Z), 1); }
 
     /// <summary>What happened in the rules since the last picture. Call it before the events are cleared.</summary>
     public void Apply(List<SimEvent> events)
     {
-        if (step == null) return;
+        if (hit == null) return;
         foreach (var e in events)
         {
             var at = new Vector3(e.X, e.Y, e.Z); var m = Who(e.Actor); var o = Who(e.Target); float r = m?.R ?? 1;
-            if (e.Kind is EventKind.Siren or EventKind.Shot or EventKind.Impact or EventKind.Wreck or EventKind.Fin or EventKind.Lunge or EventKind.Maul or EventKind.Beaten) { Enemy(e, at); continue; }   // Actor counts vehicles or beasts here, not monsters
+            if (e.Kind is EventKind.Siren or EventKind.Shot or EventKind.Impact or EventKind.Wreck or EventKind.Fin or EventKind.Lunge or EventKind.Maul or EventKind.Beaten or EventKind.Rifle) { Enemy(e, at); continue; }   // Actor counts vehicles or beasts here, not monsters
             switch (e.Kind)
             {
                 case EventKind.Seize: Play(grab, at, r); Play(chomp, at, r, 0.7f); Hurt(o, 0.7f); break;
@@ -128,7 +128,7 @@ public partial class SoundView
                 case EventKind.Hurt: if (o != null) { Play(tear, at, r, 0.6f); Hurt(m); } else if (now - cried[(m?.Id ?? 0) & 63] > 2.2f) Hurt(m, 0.8f); break;   /* no attacker: a shell, whose blast is heard anyway */
                 case EventKind.Tear: Play(tear, at, r); if (m?.Species == Species.Ferrox) Play(plate, at, r); else Play(bones, at, r); cried[(m?.Id ?? 0) & 63] = -9; Hurt(m, 1.1f); break;
                 case EventKind.Clash: Play(chomp, at, e.Size); Play(hit, at, e.Size); if (m?.Species == Species.Ferrox || o?.Species == Species.Ferrox) Play(plate, at, e.Size); break;
-                case EventKind.Down: if (m != null) { Play(down, at, r); if (m.Depth > 0.3f * r) Play(r > 6 ? bigsplash : splash, at, r); Boast(o, 5); } break;
+                case EventKind.Down: if (m != null) { Play(down, at, r); cried[m.Id & 63] = now + 2; Play(dying[(int)m.Species], V(m), r, 0.8f); if (m.Depth > 0.3f * r) Play(r > 6 ? bigsplash : splash, at, r); Boast(o, 5); } break;
                 case EventKind.Up: if (m != null) { Play(getup, at, r); Play(muttering[(int)m.Species], at, r); } break;
                 case EventKind.Sweep: Play(whirl, at, r); break;
                 case EventKind.Throw: Play(whoosh, at, r); Play(grab, at, r, 0.7f); break;
@@ -140,13 +140,15 @@ public partial class SoundView
                 case EventKind.Fizzle: Play(steam, at, r); break;
                 case EventKind.Break: Broken(e, at); break;
                 case EventKind.Boom: Play(e.Size > 6 ? blast : e.Size > 2.5f ? explode : boom, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.08f * e.Size, 0.4f, 1.1f)); break;
-                case EventKind.Death: if (o != null) { Play(swallow, at, o.R); Roar(o); } break;
+                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { Play(swallow, at, o.R); Roar(o); } break;
             }
         }
     }
     /// <summary>A person on foot (Survival): one step.</summary>
-    public void PersonStep(Vector3 at, bool running, bool sneaking) { float v = sneaking ? 0.25f : running ? 0.9f : 0.6f; Play(step, at, 0.25f, 0.6f * v); Play(ground[(int)GroundOf(at)], at, 0.25f, v); }
+    public void PersonStep(Vector3 at, bool running, bool sneaking) { float v = sneaking ? 0.25f : running ? 0.9f : 0.6f; Play(step[2], at, 0.25f, 0.5f * v); Play(ground[(int)GroundOf(at)], at, 0.25f, v); }
     public void Explosion(Vector3 at, float r) => Play(blast, at, r); public void Hiss(Vector3 at) => Hold("molten", 7, -34, at, 1, 1.6f, "Near"); public void CarAlarm(Vector3 at) => Play(Bank.Cue("carAlarm", Kin.Town, 2, 1.5f, 1), at, 1); public void Splash(Vector3 at, float r) => Play(splash, at, r);
+    /// <summary>Skins 0 to 9 are office fronts of glass, 12 and 13 plaster, the others brick (core/City/Kinds.cs); offices from 40 m up hang on a steel frame.</summary>
+    static Wall WallOf(in Building b) => (b.Skin & 31) < 10 ? b.H > 40 ? Wall.Steel : Wall.Glass : (b.Skin & 31) is 12 or 13 ? Wall.Plaster : Wall.Brick;
     void Enemy(in SimEvent e, Vector3 at)
     {
         switch (e.Kind)
@@ -155,6 +157,7 @@ public partial class SoundView
             case EventKind.Shot: if (e.Size > 1.2f) Missile(at); else Gun(at); break;
             case EventKind.Impact: Play(e.Size > 4 ? explode : boom, at, e.Size, 0.8f); break;
             case EventKind.Wreck: Play(explode, at, MathF.Max(2, e.Size)); Play(steel, at, MathF.Max(2, e.Size), 0.8f); break;
+            case EventKind.Rifle: Play(pistol, at, 1, 0.9f); break;
             case EventKind.Fin: Play(groan, at with { Y = -0.4f * e.Size }, 0.17f * e.Size, 0.7f); break;   // something heavy turns in the water
             case EventKind.Lunge: Play(muttering[0], at, 0.2f * e.Size, 1.1f); Play(bigsplash, at with { Y = 0 }, 0.2f * e.Size, 0.8f); break;
             case EventKind.Maul: Play(chomp, at, 0.2f * e.Size); Play(tear, at, 0.2f * e.Size); Hurt(Who(e.Target)); break;
@@ -172,7 +175,7 @@ public partial class SoundView
     /// <summary>With a target a whole house went over (core/City/TownFall.cs); without one the size tells how many rooms a blow took out (core/City/Breaking.cs).</summary>
     void Broken(in SimEvent e, Vector3 at)
     {
-        float n = MathF.Pow(2 * e.Size / House.Room, 3); bool glassy = GD.Randf() < 0.25f; if (world.Town is { } t) { if (e.Target >= 0 && e.Target < t.Buildings.Count) glassy = t.Buildings[e.Target].H > 34; else { Span<int> near = stackalloc int[4]; if (t.Near(e.X, e.Z, 1, near) > 0) glassy = t.Buildings[near[0]].H > 34 && GD.Randf() < 0.6f; } }
-        if (e.Target >= 0) { Collapse(at, (int)n, true); if (glassy) Play(shatter, at, e.Size); } else Rooms(at, Math.Max(1, (int)n), glassy);
+        float n = MathF.Pow(2 * e.Size / House.Room, 3); var wall = Wall.Plaster; if (world.Town is { } t) { Span<int> near = stackalloc int[4]; int k = e.Target >= 0 ? e.Target : t.Near(e.X, e.Z, 1.5f, near) > 0 ? near[0] : -1; if (k >= 0 && k < t.Buildings.Count) wall = WallOf(t.Buildings[k]); }
+        if (e.Target >= 0) { Collapse(at, (int)n, true); if (wall >= Wall.Glass) Play(shatter, at, e.Size); } else Rooms(at, Math.Max(1, (int)n), wall);
     }
 }

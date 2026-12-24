@@ -1,5 +1,6 @@
 // Bakes the sounds of the Godot version: node tools/port/sound/bake.js [part,part]   parts: cues, voices, steps, extra, beds, music   -> godot/assets/sound/<part>.pak + <part>.json
 //   cues     the web version's cues (js/audio.js, synthesised and recorded), each played alone, dry, next to the listener, at five sizes, several takes
+//   (voices and steps are made by free.py from CC0 recordings now; the two parts here are the web version's and are not shipped)
 //   voices   roar, hurt and mutter of the four monsters, at five sizes, every take twice
 //   steps    the footfall at five sizes (FERROX its own), and what the ground adds: sand, grass, street, shallow water
 //   extra    what the web version has no cue for: a tree that is pushed over (and getup, a monster that rises)
@@ -7,7 +8,7 @@
 //   music    the owner's tracks as loops without a seam, and for each three loops of drums and low tones on its beat and in its key: hunted, fight, boss
 // A .pak is the OGG files one after the other; the .json says where each lies: { name, at, len, m, loop, sec }: m = its loudest 400 ms (LUFS) when played at 0 dB, so the game can set every sound to the level it wants.
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process'); const ROOT = path.join(__dirname, '..', '..', '..'); delete process.env.H_ROOT;
-const lab = require(path.join(ROOT, 'tools/dev/sndlab.js')), OUT = path.join(ROOT, 'godot/assets/sound'), TMP = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'bake-')), parts = (process.argv[2] || 'cues,voices,steps,extra,beds,music').split(',');
+const lab = require(path.join(ROOT, 'tools/dev/sndlab.js')), OUT = path.join(ROOT, 'godot/assets/sound'), TMP = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'bake-')), parts = (process.argv[2] || 'cues,extra,beds,music').split(',');
 const S = [[0.3, 0], [2, 0], [8, 0], [40, 0], [5, 3]];
 class Pack {
   constructor(name) { this.name = name; this.L = []; this.B = []; this.at = 0; }
