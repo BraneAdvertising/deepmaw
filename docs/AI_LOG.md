@@ -1141,3 +1141,10 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
 - Tests, on a frozen copy of 51bb775: 19 tests started; PASS so far: smoke, combat. The other 17 (skin ultra light kaiju kaiju_assets bounce weather menu restart melee wet_fight weight camera mobile bench seam_city tris) were still running when this was committed; their results follow in a later entry.
 - Not verified: a real graphics card. The lens was looked at with my own camera in a scene played by the cut-scene engine, and its numbers in the opening card of chapter 'beach'; no chapter was watched through. The wet look in rain on the new skin and the dust were tested as numbers, not looked at.
 - Open problems: FERROX and SKRITCH gain less than DEEPMAW and GORMAUL. The pupil does not adapt (it is geometry). No saliva strands. "Thin" is a guess from the angle, not from the thickness.
+
+## 2026-12-24: round 33, ultra lane, part D: test results
+- Who: helper session (ultra lane)
+- Branch / commits: `h33/ultra`, tests of 51bb775; this entry only adds the log
+- Goal: finish the open test line of the entry above.
+- Tests, on a frozen copy of 51bb775, software renderer: PASS smoke, combat, melee, skin, wet_fight, weight, camera, ultra, mobile, light, bench, seam_city, kaiju, tris, kaiju_assets, bounce, weather, menu, restart_chunks (19 of 19). The rest of run_all.sh was not run (surfaces, look and alive last passed on 45ea213, before part D).
+- Not verified, open problems: unchanged from the entry above.
