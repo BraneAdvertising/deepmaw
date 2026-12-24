@@ -2610,6 +2610,7 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Reported by the story lane: with the lens at 25 cm only the foam of a breaker was drawn above the horizon, its face was see-through. Seen again with demo/sea.tscn --eye=0.25 --back=3. Cause: sea.gdshader measured the water downwards from what lies behind it; behind a wave above the horizon is sky, higher than the wave, so the water had no depth. Now the length of the way through counts there.
 - The surface is drawn "from below" only when the lens is under water (`eye_wet`, set by SeaView.Follow); before, backs of crests showed as thin green lines.
 - Seen: docs/art/port/sea_low_eye.jpg (3, 5, 7 s; under water), also at 1.7 m, at sunset, and from the sea towards the land. `--probe --gale=1` PASS. No rules touched, rules tests not run again. Not verified: the story scene itself, the moment the lens crosses the surface, a real card.
+
 ## 2026-12-24 Port, fight lane (branch h33/fight): a freed prey was freed again in every step
 - Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
 - New check in godot/test/fight/SeizeChecks.cs: before the fix 120 repeats in two seconds and 49.9 radii a second, after it none and 6.2. test/fight and test/modes all pass (newcomer 86 / 58 / 34 %); the game builds.
@@ -2969,6 +2970,16 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 **Not verified:** changing the graphics level by the settings page in the package (only opened); Story and Together from the title; Windows; a real graphics card.
 **Picture:** docs/art/port/game_start.jpg.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): bodies with a back
+- The kaiju lane measured how far behind the point of the rules (where the jaws bite) the drawn trunk stands: DEEPMAW 1.26 R, GORMAUL 1.19, SKRITCH 2.04, FERROX 0.26. From the side or behind one body stood inside the other.
+- core/Monster/Monster.cs (core lane's file): Behind; Trunks pushes jaws against trunk and trunk against trunk (radius 0.6 R, softly, about 30 a second); Toward gives the nearest place of a body between jaws and trunk. core/Combat/Brawl.cs: bites and tail reach for that nearest place, the ray also hits the trunk; a seized prey hangs higher (1.9 R - 0.6 r, their estimate). Duelist, Pilot and Match.Swallows measure to the nearest place too. Shells, dash, stomp and sea hunters still use the point alone.
+- Tuning.Might fitted again (`-- fit 60`): 1.127, 1.176, 1.073, 0.702. h33/modes has 1.147, 1.185, 1.090, 0.655, fitted without the trunks: after a merge take these and measure.
+- Tests: new check "nobody walks into another one's back" (fails without Trunks: nearest 0.00). test/fight: all others passed; species 47 / 57 / 54 / 42 %.
+- test/modes: 2 FAIL, both there before this change on port/next f4d8bba: newcomer 72 / 43 / 31 % (before 70 / 45 / 33), and Feast eats only 15 % of the island. The modes lane's newer state is not in port/next yet; I tried to merge it here and gave up at eight conflicts in files of other lanes.
+- Picture: docs/art/port/fight_gormaul.jpg (50 s and 62 s of a duel in the town, GORMAUL's own model; drawn before the push was made firmer). The pale balls are torn flesh as FoodView draws Debris: they need a look of their own.
+- Not verified: how it feels to be pushed by a back, online, a giant beside a small one.
+- Added after the push of c0809f64: godot/test has 126 passed, 1 failed: "houses stop the small and fall before the big" (R 3 stands at x 43, limit 40). The same failure with the same numbers on 0557af0a, before this change: it came with the breaking houses, which a body from R 1.92 on eats its way into. For the city lane.
+
 
 ## 2026-12-24 · kaiju lane (h33/anim) · port step 4: swimming, wading, leaving the water; monsters were invisible outside Main
 **A fault of mine, repaired:** since 9c6192e `KaijuView` drew nothing when it was not under `Main`: in the story, Survival, online, the city demo and the sea demos the monsters were missing. It now takes the world (`new KaijuView(monster, world)`), and without one it stands on level ground instead of showing nothing. Seen again in the story (chapter 1), the city demo and the sea demo; Survival, online and the underwater demo not looked at.
@@ -3179,3 +3190,21 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - `godot/test/TownChecks.cs`: "houses stop the small" now uses R 1.5 instead of 3. The check had failed since houses became rooms (a mouth takes rooms from R 1.92 on, as in the web game), so that failure came from the city lane, not from h33/pc as I had written: h33/pc already contained my work.
 **Tests:** `godot/test/city` ALL GOOD with two new checks (lumps stop the small and are trodden flat by the big; 16 cars wait before a heap, 0 drive through, nobody stands inside). `net_test houses` all passed. `godot/test/fight` no FAIL (run before the change to the crowd). Core tests: 127 passed, 0 failed.
 **Not verified / known:** the lumps were tested in the rules, not by playing; a car waits for good, nobody clears the road; online a big guest does not tread lumps flat on its own screen by its own guess (it walks without walls), whether lumps go flat at the same moment on two computers was not tested; not looked at: cars before a heap.
+
+
+### kaiju lane: rivals coarser sooner
+- `KaijuView.Dress`: a rival takes the second stage of detail below about a quarter of the picture height (was an eighth), on the ultra lane's request (budget: two monsters 200 k triangles, 50 calls). Builds, demo scene runs; the saving was not measured, the change of stage not watched in motion.
+
+### kaiju lane, h33/fight c0809f64 merged
+- The jaws go to the nearest place of the trunk (`Mover.Nearest`, the picture's side of Monster.Toward), so a bite from behind closes on the hips. The seized prey hangs at jaw height with the fight lane's new formula. Demo act `behind`; docs/art/port/kaiju_seize.jpg renewed (DEEPMAW, GORMAUL, a bite from behind).
+- Tests: godot/test 174 passed, 1 failed (houses, as before); fight all passed (47 / 57 / 54 / 42 %); modes 2 FAILED (newcomer 72 / 43 / 31 %, Feast 0 % with no bites landed, as in port/next f4d8bba). City, scale, sound, story, net_test not run.
+- Open: a tail still passes through the legs of whoever stands right behind it; port/next's newest commits are not merged yet.
+
+## 2026-12-24 · kaiju lane (h33/anim) · diving and leaping out of the water, rules and pose
+**Goal (lead session):** hold a key to go down, let go to rise, never through the bed; hidden below about one body height unless near; a little slower; leaps out with the jump key, falls back with a splash and a wave that shoves.
+**Rules** (`core/Monster/Monster.Dive.cs`, hooks in Monster.cs): `In.Down` sinks at half the walking pace, let go rises at 0.4 of it, `In.Jump` held rises fast and leaps if it has gathered way (1.5 to 1.8 R high, off the surface 0.9 to 1.2). `Sunk` = metres under the floating place, `Hidden` below 1.2 R, `Unseen(who)` = hidden and not close. Army and rivals (Mind) lose whoever is unseen; a rival that was on its way goes where it saw it last. Bites and swallowing do not reach across more than about two bodies of depth. Falling back from a high leap shoves the swimmers near by. Swimmers no longer make footsteps (they left dust in open water).
+**Pose:** the body lies along its way, the neck stretches out under water, GORMAUL changes to a breaststroke, limbs are flung out in a leap. **Camera** follows a hidden diver down and stays over the water else. `--keys=dive` for pictures; demo acts `dive`, `breach`.
+**Tests, port/next d2b330d merged in:** godot/test: only the houses check fails, as in port/next (11 new for diving). fight all passed. modes: newcomer 66 / 34 / 29 % FAILED, cut off by my time limit after that; an untouched port/next d2b330d gives 70 / 35 / 29 % and Feast, 2 FAILED. net_test 3 FAIL: "the island goes with everything on it" and "the same things are left" also in untouched port/next; "the guess holds in a scuffle" (largest correction 1.53 m, limit 1.5) not: that comes mostly from the trunks that push (h33/fight 2280ae7f alone: 4.8 corrections a second, 1.37 m; port/next: 3.0 and 1.18 m), not from diving, which that test does not do.
+**Pictures:** docs/art/port/kaiju_dive.jpg, kaiju_dive_game.jpg.
+**Not verified:** diving online (`Sunk` is not in the state that is sent), a person's hands on it, the splash of the leap in the game, rivals and army losing a diver in a real match (only the rule itself is checked), sound under water, the story's own water.
+**Open:** a diver heals in hiding as fast as anywhere: may be too good a refuge. Rivals do not dive.

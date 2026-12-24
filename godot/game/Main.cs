@@ -81,7 +81,7 @@ public partial class Main : Node3D
     {
         if (warm) return;
         Lap.Start(); t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
-        Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (bot) Hunt(); Breathe();
+        Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (Arg("keys") == "dive") Player.In.Down = true; /* for pictures under water */ if (bot) Hunt(); Breathe();
         if (shot != null) while (World.Time < shotAfter - 0.2f) { Breathe(); if (bot) { Hunt(); if (World.Time > shotAfter - 6) { camera.Watch(World, World.Dt); camera.Follow(1, World.Dt); } } World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); splash.Draw(World.Dt); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); fx.Apply(World.Events, World); army.Apply(World.Events, World.Match?.Army); fx.Rays(World, 1, World.Dt); army.Draw(World.Match?.Army, camera, 1, World.Dt); fx.Draw(camera, World.Dt); World.Events.Clear(); }   // a picture: play ahead without drawing
         int n = shot != null || strip != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); Lap.Mark("input and pilot"); long t0 = Stopwatch.GetTimestamp();
         for (int i = 0; i < n; i++) World.Step();
