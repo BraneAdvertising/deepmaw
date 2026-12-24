@@ -27,9 +27,9 @@ public sealed class Fighter
     public bool Flying; public float Prone; public int ThrownBy = -1;
 
     // powers
-    public int RayLevel = 1, SweepLevel = 1, DashLevel = 1; public float DashT, DashRest, Scorched; public float Heat = 1, HeatLock, RayTime, AimYaw, AimPitch, RayRest; public Beam Beam;
+    public int RayLevel => M.Powers.Level(Power.Ray); public int SweepLevel => M.Powers.Level(Power.Sweep); public int DashLevel => M.Powers.Level(Power.Dash); public float DashT, Scorched; public float Heat = 1, HeatLock, RayTime, AimYaw, AimPitch, RayRest; public Beam Beam;
     /// <summary>0: no sweep; otherwise how far the tail has gone round (0..1 over wind-up, turn and follow-through), and the seconds of the three.</summary>
-    public float SweepT = -1, SweepWind, SweepTurn, SweepEnd, SweepRest; internal int sweepHit; public bool SweepLeft;
+    public float SweepT = -1, SweepWind, SweepTurn, SweepEnd; internal int sweepHit; public bool SweepLeft;
 
     // the shoving match
     public int Lock = -1; public float LockT, LockEnd, LockPush; internal float fed;

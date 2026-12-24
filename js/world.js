@@ -207,21 +207,29 @@ void main(){
 #endif
 }`;
 
-const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x66793c), T_GRASS2 = new THREE.Color(0x526a34), T_FOREST = new THREE.Color(0x384d2b) /* NATURE: the green of grass, not of paint */, T_ROCK = new THREE.Color(0x77736a), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
+const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x66793c), T_GRASS2 = new THREE.Color(0x526a34), T_FOREST = new THREE.Color(0x384d2b) /* NATURE: the green of grass, not of paint */, T_ROCK = new THREE.Color(0x77736a), T_SHOAL = new THREE.Color(0xc4b88e), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
 /** vertex colour of the island terrain at (x, z): height h, slope. One function for the city island and for every miniature island of the bigger worlds (js/tiers/mini.js). */
-export function terrainColor(n, x, z, h, slope, c) {
+export function terrainColor(n, x, z, h, slope, c, far = false) {
   const noise = h >= 2.2 ? n.fbm(x * 0.03, z * 0.03, 3) * 0.5 + 0.5 : 0, fine = n.n2(x * 0.3, z * 0.3) * 0.08;   // the grass-mix noise is only used above 2.2 m (~80 % of the grid is sea)
-  if (h < -0.3) c.copy(T_UNDER).lerp(T_DEEP, smoothstep(2, 30, -h));
-  else if (h < 0.5) c.copy(T_WET).lerp(T_SAND, smoothstep(-0.3, 0.5, h));
+  if (h < -0.3) { c.copy(T_UNDER).lerp(T_DEEP, far ? smoothstep(2, 30, -h) : smoothstep(8, 34, -h)); if (h > -12 && !far) c.lerp(T_SHOAL, smoothstep(-12, -4, h)); }   /* sand goes on under the water: the teal of the sea bed began right at the waterline and stood as a dark belt between beach and sea. far: the big lands seen from kilometres up keep their turquoise rim */
+  else if (h < 0.5) c.copy(far ? T_WET : T_SHOAL).lerp(T_SAND, smoothstep(-0.3, 0.5, h));
   else if (h < 2.2) c.copy(T_SAND).lerp(T_GRASS, smoothstep(1.6, 2.2, h) * 0.8);
   else { c.copy(T_GRASS).lerp(T_GRASS2, noise); if (h > PLAT + 5) c.lerp(T_FOREST, smoothstep(PLAT + 5, PLAT + 15, h) * (0.4 + 0.6 * noise)); }
   if (h > PLAT + 1 && slope > 0.5) c.lerp(T_ROCK, smoothstep(0.5, 0.9, slope)); if (h > PLAT + 28) c.lerp(T_ROCK, smoothstep(PLAT + 28, PLAT + 40, h) * 0.7);
   c.multiplyScalar(1 + fine); return c;
 }
+/** the beach of the first island (js/beach.js paints finer sand over it on Medium and up). The detail map takes two thirds of the light, so these are brighter than 1: with the colours above the beach was
+ *  dark mud, and where the fine sand ends, toward the grass and under the edge of the sea, it showed as a black border. dim: at night */
+const B_DRY = [1.55, 1.24, 0.80], B_WET = [1.05, 0.84, 0.55], B_SUB = [0.62, 0.74, 0.62];
+export function beachColor(h, c, dim, n = 0) {
+  { const d = clamp(smoothstep(4.4, 2.3, h) * smoothstep(1.5, 2.2, h) * (0.62 + 0.55 * n), 0, 0.85); if (d > 0) { c.r += (0.62 * dim - c.r) * d; c.g += (0.61 * dim - c.g) * d; c.b += (0.27 * dim - c.b) * d; } }   /* dry dune grass between the sand and the dark green */
+  const k = smoothstep(2.2, 1.7, h) * smoothstep(-7, -2, h); if (k <= 0) return c; const w = smoothstep(0.55, -0.1, h), s = smoothstep(-0.3, -2.4, h), m = (i) => { const a = B_DRY[i] + (B_WET[i] - B_DRY[i]) * w; return (a + (B_SUB[i] - a) * s) * dim; };
+  c.r += (m(0) - c.r) * k; c.g += (m(1) - c.g) * k; c.b += (m(2) - c.b) * k; return c;
+}
 const T_DRY = new THREE.Color(0x9a8f5e), T_SNOW = new THREE.Color(0xf1f3f5);
 /** the same palette on a land far bigger than an island (h in the land's own model metres, top: its highest ground): beach, grass, forest patches, dry highland, rock, snow */
 export function landColor(n, x, z, h, slope, c, top = 150) {
-  if (h < 2.2) return terrainColor(n, x, z, h, slope, c);
+  if (h < 2.2) return terrainColor(n, x, z, h, slope, c, true);
   const a = n.fbm(x * 0.006, z * 0.006, 3) * 0.5 + 0.5, f = n.fbm(x * 0.017 + 31, z * 0.017 + 17, 3) * 0.5 + 0.5, t = h / top;
   c.copy(T_GRASS).lerp(T_GRASS2, a); c.lerp(T_FOREST, smoothstep(0.44, 0.6, f) * 0.9 * (1 - smoothstep(0.42, 0.66, t)));
   c.lerp(T_DRY, smoothstep(0.26, 0.55, t) * 0.55);
@@ -367,14 +375,14 @@ export class World {
     const N = this.N, E = this.E, cs = this.cs, hg = this.hg;
     const NV = N * N + (this.terrainLod ? 2 * 11 * N : 0);   // + skirt copies of tile-border vertices (only when the LOD index sets are built)
     const pos = new Float32Array(NV * 3), nor = new Float32Array(NV * 3), col = new Float32Array(NV * 3), uv = new Float32Array(NV * 2);
-    const c = new THREE.Color();
+    const c = new THREE.Color(), bdim = this.moodKey === 'night' ? 0.6 : 1;
     for (let j = 0; j < N; j++) { this.prog = 0.1 + 0.6 * (j / N); yield; for (let i = 0; i < N; i++) {
       const k = j * N + i, x = -E + i * cs, z = -E + j * cs, h = hg[k];
       pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z; uv[k * 2] = x / 14; uv[k * 2 + 1] = z / 14;
       const hl = hg[j * N + Math.max(0, i - 1)], hr = hg[j * N + Math.min(N - 1, i + 1)], hu = hg[Math.max(0, j - 1) * N + i], hd = hg[Math.min(N - 1, j + 1) * N + i];
       const dx = (hr - hl) / (2 * cs), dz = (hd - hu) / (2 * cs); const il = 1 / Math.hypot(dx, 1, dz);
       nor[k * 3] = -dx * il; nor[k * 3 + 1] = il; nor[k * 3 + 2] = -dz * il;
-      terrainColor(this.noise, x, z, h, Math.hypot(dx, dz), c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      terrainColor(this.noise, x, z, h, Math.hypot(dx, dz), c); if (!this.def && h < 4.4 && h > -7) { const q = this.noise.n2(x * 0.13, z * 0.13); beachColor(h, c, bdim * (1 + 0.16 * q), q); } col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     } }
     const posA = new THREE.BufferAttribute(pos, 3), norA = new THREE.BufferAttribute(nor, 3), colA = new THREE.BufferAttribute(col, 3), uvA = new THREE.BufferAttribute(uv, 2);
     { const dt = makeDetailTexture(11, 256, 150, 28); this.terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: dt, bumpMap: this.waterSeg < 200 ? null : dt, bumpScale: 1.4 /* ---- GFX ---- the ground's grain catches the light */, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 }); }
@@ -387,8 +395,10 @@ export class World {
         .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\nif (uDetW.x + uDetW.y + uDetW.z > 0.001 DM_NOSAND) { vec3 iv = 1.0 / max(textureLod(map, vec2(0.5), 8.0).rgb, vec3(0.02)); vec3 c1 = clamp(texture2D(map, vMapUv * 3.0).rgb * iv, 0.45, 1.9), c2 = clamp(texture2D(map, vMapUv * 9.0 + 0.37).rgb * iv, 0.45, 1.9), c3 = clamp(texture2D(map, vMapUv * 27.0 + 0.71).rgb * iv, 0.45, 1.9); diffuseColor.rgb *= mix(vec3(1.0), c1, uDetW.x) * mix(vec3(1.0), c2, uDetW.y) * mix(vec3(1.0), c3, uDetW.z); }\n#endif');
       sh.fragmentShader = sh.fragmentShader.replace('DM_NOSAND', this.shore ? '&& ( uSandK < 0.5 || vSandW.y > 1.1 || vSandW.y < -0.8 )' : '');   /* sand has grains of its own */
       if (this.shore) sandShader(sh, this.shore);   /* SHORE */
+      else if (!this.def) { sh.uniforms.uUw = UW.uUw; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUwW;').replace('#include <project_vertex>', '#include <project_vertex>\n vUwW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec4 uUw; varying vec3 vUwW;\nvoid main() {\n if ( uUw.x > 0. && vUwW.y + 0.4 * sin( vUwW.x * 0.41 + sin( vUwW.z * 0.23 ) ) < -2.8 ) discard;'); }   /* seen from under water the sea life's own floor takes over, as in js/beach.js */
     };
-    this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' + (this.shore.lite ? 'L' : this.shore.mid ? 'M' : '') : '');
+    this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' + (this.shore.lite ? 'L' : this.shore.mid ? 'M' : '') : this.def ? '' : 'U');
     if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' }); { const M = this.terrainMat, pb = M.onBeforeCompile; M.onBeforeCompile = (sh, r) => { pb.call(M, sh, r); if (this.shore) sandGrit(sh); }; meadowFx(M); /* NATURE */ }   /* ---- GFX ---- sand and soil with grains at every size */
     this.terrainMeshes = []; this.terrainTiles = [];
     // skirts (terrainLod only): every tile border vertex gets a copy 4 m lower; strips between them hide the cracks that appear where a
@@ -473,7 +483,7 @@ export class World {
       this.fanMat = new THREE.ShaderMaterial({ uniforms: this.waterMat.uniforms, defines: { ...this.waterMat.defines, DM_FAN: 1 }, vertexShader: SHORE_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: true /* a lip hangs in front of its own wave */, side: THREE.DoubleSide, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
       group.add(S.mesh(this.fanMat)); this.waterMat.addEventListener('dispose', () => S.dispose()); yield;
     }
-    const isz = Math.max(3400, 2 * (this.E + 200)), iseg = Math.round(this.waterSeg * isz / 3400); const inner = new THREE.PlaneGeometry(isz, isz, iseg, iseg); inner.rotateX(-Math.PI / 2);
+    yield; /* SLICES */ const isz = Math.max(3400, 2 * (this.E + 200)), iseg = Math.round(this.waterSeg * isz / 3400); const inner = new THREE.PlaneGeometry(isz, isz, iseg, iseg); yield; inner.rotateX(-Math.PI / 2);
     this.water = new THREE.Mesh(inner, this.waterMat); this.water.position.y = SEA; this.water.renderOrder = 2; group.add(this.water); if (this.far && !this.def && !this.noDepth) this.splitWater(inner, isz, iseg);
     // the far sea is a FRAME around the fine sheet, never under it: two 40,000-unit triangles cannot hold a height to better than a few
     // thousandths of a unit, which at the widest seas is taller than a whole inherited island — the far sheet drew over the land

@@ -26,10 +26,8 @@ public static class Tuning
     public const float RayPvp = 0.45f, RayFill = 0.2f, RayLock = 2.2f, RayBurnLimb = 0.21f;
     // the sweep
     public const float SweepDamage = 0.085f, SweepPerLevel = 0.03f, SweepPush = 8.5f;
-    public static readonly float[] SweepRest = { 7, 6, 5 };
     // the dash: a leap along the ground that rams what it meets
     public const float DashFar = 2.6f, DashTime = 0.45f, RamShare = 0.35f, RamPush = 6;
-    public static readonly float[] DashRest = { 6, 5, 4 };
     /// <summary>What a beam on its body leaves of a runner's speed.</summary>
     public const float RaySlow = 0.6f;
     // the throw

@@ -15,6 +15,8 @@ public sealed class Happenings
     public int Bounty => bounty;
     public float Left => left;
     public int Won, Offered;
+    /// <summary>The running dare, or null: what, how far, and how far it has to go (things, or a share of growth).</summary>
+    public (Dare Kind, float Now, float Goal)? Running => daring ? (dare, MathF.Max(0, dare == Dare.Eat ? g.Hero.Eaten - from : g.Hero.R / from - 1), goal) : null;
     public Happenings(Match m) { g = m; next = m.Setup.Kind switch { ModeKind.Feast => 22, ModeKind.Duel => 55, _ => 42 }; Array.Fill(by, 1); }
     float Boost => g.Setup.Kind switch { ModeKind.Feast => 1.7f, ModeKind.Duel => 1.25f, _ => 1.5f };
     /// <summary>What the digestion of this monster is multiplied by right now; the match applies it after the mind has set the rest.</summary>

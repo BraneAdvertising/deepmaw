@@ -48,12 +48,13 @@ public sealed class Brawl : IBrawl
             {
                 if (a.Attack != Attack.None) Strike(a, dt); if (a.SweepT >= 0) Sweep(a, dt); if (a.DashT > 0) Dash(a, dt); Ray(a, dt); if (a.Lock > i) Shove(a, f[a.Lock], dt);
             }
+        for (int i = 0; i < n; i++) if (f[i] is { } a) { var m = a.M; m.Health = a.Health; m.Downed = MathF.Max(0, a.Down); m.Powers.SetActive(Power.Ray, a.Beam.Lit); m.Powers.SetActive(Power.Sweep, a.SweepT >= 0); m.Powers.SetActive(Power.Dash, a.DashT > 0); }   // what the picture reads
     }
 
     /// <summary>What time does to a body: falls, daze, healing, parts that grow back; and what is left of its walk.</summary>
     void Body(Fighter a, float dt)
     {
-        var m = a.M; float now = w.Time; a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.SweepRest -= dt; a.DashRest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
+        var m = a.M; float now = w.Time; a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
         float have = m.Mass + m.Stomach, ate = have - a.fed; a.fed = have; bool hot = now - a.HurtAt < 6;
         if (ate > 0 && a.Health < 1) a.Health = MathF.Min(1, a.Health + MathF.Min(EatHealMost, EatHeal * ate / m.Mass) * (hot ? EatHot : 1));
         if (a.Down <= 0 && a.Health < 1 && now - a.HurtAt > RegenDelay) a.Health = MathF.Min(1, a.Health + Regen * dt);
@@ -221,11 +222,11 @@ public sealed class Brawl : IBrawl
     // ---------------------------------------------------------------- the sweep
     /// <summary>Farthest middle the tail (or the fists) of m reaches on o.</summary>
     public static float SweepReach(Monster m, Monster o) => (m.Species is Species.Deepmaw or Species.Skritch ? 2.5f : 1.9f) * m.R + 0.6f * o.R;
-    public bool CanSweep(Fighter a) => a.SweepLevel > 0 && a.SweepRest <= 0 && a.Able && !a.Busy && a.Parts.CanSweep && a.RayTime <= 0;
+    public bool CanSweep(Fighter a) => a.M.Powers.Ready(Power.Sweep) && a.Able && !a.Busy && a.Parts.CanSweep && a.RayTime <= 0;
     void StartSweep(Fighter a)
     {
         if (!CanSweep(a)) return; float r = a.M.R, t = Math.Clamp(0.62f * MathF.Pow(MathF.Max(1, r) / 4, 0.42f) * (a.M.Species == Species.Gormaul ? 1.05f : a.M.Species == Species.Skritch ? 0.88f : 1), 0.42f, 2.2f);
-        a.SweepT = 0; a.SweepWind = 0.6f * t; a.SweepTurn = t; a.SweepEnd = 0.8f * t; a.sweepHit = 0; a.SweepLeft = w.Rng.Chance(0.5f); a.SweepRest = Tuning.SweepRest[Math.Clamp(a.SweepLevel, 1, 3) - 1] + 2.4f * t; w.Emit(EventKind.Sweep, a.M.X, a.M.Y, a.M.Z, r, a.M.Id);
+        a.SweepT = 0; a.SweepWind = 0.6f * t; a.SweepTurn = t; a.SweepEnd = 0.8f * t; a.sweepHit = 0; a.SweepLeft = w.Rng.Chance(0.5f); a.M.Powers.Use(Power.Sweep); w.Emit(EventKind.Sweep, a.M.X, a.M.Y, a.M.Z, r, a.M.Id);
     }
     /// <summary>The tail starts behind the body and goes once round; whoever it passes is struck at that moment, once.</summary>
     void Sweep(Fighter a, float dt)
@@ -243,11 +244,11 @@ public sealed class Brawl : IBrawl
     }
 
     // ---------------------------------------------------------------- the dash
-    public bool CanDash(Fighter a) => a.DashLevel > 0 && a.DashRest <= 0 && a.Able && !a.Busy && a.RayTime <= 0 && a.Parts.Move > 0.55f && !a.M.Air;
+    public bool CanDash(Fighter a) => a.M.Powers.Ready(Power.Dash) && a.Able && !a.Busy && a.RayTime <= 0 && a.Parts.Move > 0.55f && !a.M.Air;
     void StartDash(Fighter a)
     {
         if (!CanDash(a)) return; var m = a.M; float x = m.In.MoveX, z = m.In.MoveZ, l = MathF.Sqrt(x * x + z * z); if (l < 0.1f) { x = MathF.Sin(m.Yaw); z = MathF.Cos(m.Yaw); l = 1; }
-        float k = 3.5f * DashFar * m.R; m.KnockX = x / l * k; m.KnockZ = z / l * k; a.DashT = DashTime * SizeTime(m.R); a.DashRest = Tuning.DashRest[Math.Clamp(a.DashLevel, 1, 3) - 1]; w.Emit(EventKind.Dash, m.X, m.Y, m.Z, m.R, m.Id);
+        float k = 3.5f * DashFar * m.R; m.KnockX = x / l * k; m.KnockZ = z / l * k; a.DashT = DashTime * SizeTime(m.R); a.M.Powers.Use(Power.Dash); w.Emit(EventKind.Dash, m.X, m.Y, m.Z, m.R, m.Id);
     }
     void Dash(Fighter a, float dt)
     {
