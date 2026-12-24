@@ -334,7 +334,7 @@ export class Story {
       { dur: Math.max(5.2, C1.end), ease: 'out', shake: 1, cam: { from: wide(15, 33), to: wide(24, 50) }, on: [{ t: 0, do: 'fn', fn: blast }, ...C1.on] },
       { dur: C2.end + 0.2, ease: 'sine', shake: 0.3, cam: { from: wide(24, 50), to: wide(31, 46) }, on: C2.on },
       { dur: 1.3, ease: 'linear', cam: wide(31, 46), on: [{ t: 0, do: 'fade', to: 'black', dur: 1.1 }] },
-      { dur: E.end + 0.3, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 9, 3], look: { at: 'hero', off: [0, 0.4, 0] }, fov: 40 }, to: { at: 'hero', orbit: [0.2, 5, 1.4], look: { at: 'hero', off: [0, 0.5, 0] }, fov: 42 } },
+      { dur: E.end + 0.3, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 9, 3], look: { at: 'hero', off: [0, 0.4, 0] }, fov: 40 }, to: { at: 'hero', orbit: [0.2, 7, 1.7], look: { at: 'hero', off: [0, 1.4, 0] }, fov: 42 } },   /* the first look at the hero: its head was above the picture's edge */
         on: [{ t: 0, do: 'fn', fn: () => bw(false) }, { t: 0, do: 'fade', to: 'none', dur: 1.4 }, ...E.on] },
     ];
     return g.cine.play({ id: 'story-prologue', letterbox: true, skippable: true, skipAfter: 1, shots, onEnd: () => bw(false) }, { actors: { hero: P }, unit: 1 });
