@@ -10,7 +10,10 @@ assets/kaiju/*.webp
 assets/kaiju/*.webp.import
 build.txt
 assets/kaiju/joined/
-# pictures that Godot takes out of the .glb files (their .import files are kept: they say how to compress them)
+# the same for the animals of the sea. Their .import files must NOT be in the repo: with them, Godot does not take the pictures out in a fresh copy, and says nothing
 assets/sea_life/*.jpg
 assets/sea_life/*.png
 assets/sea_life/*.webp
+assets/sea_life/*.jpg.import
+assets/sea_life/*.png.import
+assets/sea_life/*.webp.import
