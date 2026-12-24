@@ -7,7 +7,7 @@ H=$(git ls-files -s godot | grep -E '\.import$|\.(png|jpg|svg|ttf|webp|glb|hdr|o
 [ "$(cat "$P/.godot/imported.md5" 2>/dev/null)" = "$H" ] || { "$GODOT" --headless --path "$P" --import >/dev/null 2>&1; echo "$H" > "$P/.godot/imported.md5"; }
 S="$*"; [ -n "$S" ] || S="beach walk street houses town isles under fight"
 for s in $S; do
-  timeout ${T:-900} xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path $P --audio-driver Dummy --fixed-fps 15 res://demo/budget.tscn -- --spot=$s --quality=${LEVEL:-high} --size=${SIZE:-1920x1080} --pic="$O/$s.jpg" --play=${PLAY:-20} >"$O/$s.log" 2>&1 || echo "FAIL $s ended with $?"
+  timeout ${T:-900} xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path $P --audio-driver Dummy --fixed-fps 15 res://demo/budget.tscn -- --spot=$s --quality=${LEVEL:-high} --size=${SIZE:-1920x1080} --pic="$O/$s.jpg" --play=${PLAY:-20} >"$O/$s.log" 2>&1   # it ends itself with a kill: closing the engine takes long
   grep -q "^TIME" "$O/$s.log" || { echo "FAIL $s: no result, see $O/$s.log"; grep -m3 -E "ERROR|Exception" "$O/$s.log"; }
 done
 python3 -I tools/port/budget_table.py "$O" ${WRITE:+docs/PORT_BUDGET.md}

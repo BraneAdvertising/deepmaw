@@ -10,8 +10,8 @@ namespace Deepmaw;
 /// Also the standing grass, which the picture card places by itself.</summary>
 public partial class PlantsView : Node3D
 {
-    readonly World w; readonly List<int> tree = new(); readonly List<byte> sort = new(); readonly MultiMesh[] near = new MultiMesh[4], far = new MultiMesh[4], down = new MultiMesh[4]; readonly float[] tall = { 10.4f, 7.3f, 4.3f, 1.3f }; float[] buf = new float[1 << 14];
-    readonly List<(int i, int k, float t, float dx, float dz)> falling = new(); ShaderMaterial leaf; readonly ShaderMaterial[] grass = new ShaderMaterial[2]; Vector3 last = new(1e9f, 0, 0); bool dirty = true; int seen;
+    readonly World w; readonly List<int> tree = new(); readonly List<byte> sort = new(); readonly Herd[] herd = new Herd[4]; readonly MultiMesh[] down = new MultiMesh[4]; readonly float[] tall = { 10.4f, 7.3f, 4.3f, 1.3f }; float[] buf = new float[1 << 14];
+    readonly List<(int i, int k, float t, float dx, float dz)> falling = new(); ShaderMaterial leaf; readonly ShaderMaterial[] grass = new ShaderMaterial[2]; int seen;
     public PlantsView() { }
     public PlantsView(World world) { w = world; }
     /// <summary>Bytes for one tree: a 3 x 4 matrix, a colour, four free numbers.</summary>
@@ -20,15 +20,15 @@ public partial class PlantsView : Node3D
     public override void _Ready()
     {
         leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/plants/leaves.png"));
-        Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
-        for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); near[k] = Many(a, true); far[k] = Many(b, true); down[k] = Many(a, true); }
-        Take(); Meadow();
+        var fine = new Mesh[4]; var plain = new Mesh[4]; Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
+        for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; down[k] = Many(a, true); }
+        Take(); Meadow(); int many = tree.Count + 400; var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { fine[k], plain[k] }, new[] { 130f, k == 3 ? 5 : 1.6f }, new[] { 220, many }, many, true) { ShadowFrom = 16 };
     }
     MultiMesh Many(Mesh m, bool shadow) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = 64, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-w.Island.Half, -10, -w.Island.Half), new Vector3(2 * w.Island.Half, 140, 2 * w.Island.Half)) }); return mm; }
     static float Dice(int i, uint m) => (((uint)i * m ^ 0x9e3779b9u) * 2654435761u >> 8 & 65535) / 65536f;
     void Take()
     {
-        var f = w.Food; for (; seen < f.Count; seen++) { if ((FoodKind)f.Kind[seen] != FoodKind.Tree) continue; float r = Dice(seen, 7919), hill = Num.Smooth(4.6f, 9, f.Y[seen]); tree.Add(seen); sort.Add((byte)(r < 0.12f + 0.6f * hill ? 0 : f.Size[seen] < 1.0f ? 3 : r < 0.75f ? 1 : 2)); dirty = true; }
+        var f = w.Food; for (; seen < f.Count; seen++) { if ((FoodKind)f.Kind[seen] != FoodKind.Tree) continue; float r = Dice(seen, 7919), hill = Num.Smooth(4.6f, 9, f.Y[seen]); tree.Add(seen); sort.Add((byte)(r < 0.12f + 0.6f * hill ? 0 : f.Size[seen] < 1.0f ? 3 : r < 0.75f ? 1 : 2)); }
     }
     static readonly Color[] Tints = { new(1, 1, 1), new(0.93f, 0.86f, 0.66f), new(0.76f, 0.82f, 0.68f), new(0.86f, 0.8f, 0.6f), new(0.7f, 0.78f, 0.66f) }, Cold = { new(1, 1, 1), new(0.8f, 0.87f, 0.82f), new(0.7f, 0.76f, 0.74f), new(0.82f, 0.86f, 0.76f), new(0.62f, 0.7f, 0.64f) };
     void Put(int o, int i, int k, Basis b, Vector3 p)
@@ -40,22 +40,19 @@ public partial class PlantsView : Node3D
     void Fill(MultiMesh m, int n) { if (n > m.InstanceCount) { m.VisibleInstanceCount = 0; m.InstanceCount = Math.Max(n + n / 4, 64); } if (n > 0) RenderingServer.MultimeshSetBuffer(m.GetRid(), new ReadOnlySpan<float>(buf, 0, m.InstanceCount * Stride)); m.VisibleInstanceCount = n; }
     void Need(int n) { if (buf.Length < n) Array.Resize(ref buf, n * 3 / 2); }
 
-    /// <summary>Which tree gets which shape; done again when the camera has moved a few metres.</summary>
-    void Bins(Vector3 eye, float reach)
+    /// <summary>Which tree is drawn with which mesh, and which throws a shadow (World/Herd.cs).</summary>
+    void Stand(Camera3D cam, float shadow)
     {
-        var f = w.Food; for (int k = 0; k < 4; k++) for (int lod = 0; lod < 2; lod++)
-            {
-                int n = 0; Need((tree.Count * 5 / 4 + 80) * Stride); float r = reach * tall[k] / 7, cut = k == 3 ? 260 : 4000;
-                for (int j = 0; j < tree.Count; j++) { int i = tree[j]; if (sort[j] != k || !f.Alive[i]) continue; float dx = f.X[i] - eye.X, dz = f.Z[i] - eye.Z, dy = f.Y[i] - eye.Y, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz); if (d < r != (lod == 0) || d > cut) continue; Put(n++ * Stride, i, k, new Basis(Vector3.Up, f.Yaw[i]).Scaled(Vector3.One * ScaleOf(i, k)), new Vector3(f.X[i], f.Y[i] - 0.05f, f.Z[i])); }
-                Fill(lod == 0 ? near[k] : far[k], n);
-            }
+        var f = w.Food; float fine = Quality.Now.Trees; foreach (var h in herd) h.Begin(cam, fine, shadow);
+        for (int j = 0; j < tree.Count; j++) { int i = tree[j]; if (!f.Alive[i]) continue; int k = sort[j]; float s = ScaleOf(i, k), c = MathF.Cos(f.Yaw[i]) * s, q = MathF.Sin(f.Yaw[i]) * s; buf = herd[k].One; Put(0, i, k, new Basis(new Vector3(c, 0, -q), new Vector3(0, s, 0), new Vector3(q, 0, c)), new Vector3(f.X[i], f.Y[i] - 0.05f, f.Z[i])); herd[k].Put(j, s); }
+        foreach (var h in herd) h.End();
     }
     public void Apply(List<SimEvent> events)
     {
         if (seen < w.Food.Count) Take();
         foreach (var e in events)
         {
-            if (e.Target < 0 || e.Kind is not (EventKind.Eat or EventKind.Crush) || e.Target >= w.Food.Count || (FoodKind)w.Food.Kind[e.Target] != FoodKind.Tree) continue; dirty = true; int j = tree.BinarySearch(e.Target); if (e.Kind != EventKind.Crush || j < 0 || falling.Count >= 48) continue;
+            if (e.Target < 0 || e.Kind is not (EventKind.Eat or EventKind.Crush) || e.Target >= w.Food.Count || (FoodKind)w.Food.Kind[e.Target] != FoodKind.Tree) continue; int j = tree.BinarySearch(e.Target); if (e.Kind != EventKind.Crush || j < 0 || falling.Count >= 48) continue;
             float dx = 0, dz = 1; foreach (var m in w.Monsters) if (m.Id == e.Actor) { dx = e.X - m.X + 0.6f * m.R * MathF.Sin(m.Yaw); dz = e.Z - m.Z + 0.6f * m.R * MathF.Cos(m.Yaw); } float l = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; falling.Add((e.Target, sort[j], 0, dx / l, dz / l));
         }
     }
@@ -69,9 +66,10 @@ public partial class PlantsView : Node3D
             Fill(down[k], n);
         }
     }
-    public void Draw(Camera3D cam, Monster hero, float dt)
+    /// <summary>shadow: how far the sun's shadows reach.</summary>
+    public void Draw(Camera3D cam, Monster hero, float dt, float shadow = 300)
     {
-        var eye = cam.GlobalPosition; float reach = 55; if (dirty || eye.DistanceSquaredTo(last) > 16) { Bins(eye, reach); last = eye; dirty = false; } Fall(dt);
+        var eye = cam.GlobalPosition; var keep = buf; Stand(cam, shadow); buf = keep; Fall(dt);
         var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaf.SetShaderParameter("wind", wind); leaf.SetShaderParameter("hero", h); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter("wind", wind); grass[i].SetShaderParameter("hero", h); }
     }
     void Meadow()
