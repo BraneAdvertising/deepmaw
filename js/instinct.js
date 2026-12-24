@@ -35,7 +35,8 @@ export class Instinct {
     const m = this.m, G = this.G; if (!this.met) { this.met = true; if (G.cfg.mode === 'duel') { const r = memory(m.palKey); if (r.run > 0) this.gr.set(G.player, Math.min(this.W.proud * 0.9, 0.35 * r.run)); } this.next = G.t + 8 + 10 * Math.random(); }
     if (m.lastHurt > this.hitT + 0.4 && m.hurtBy && m.hurtBy !== m && m.hurtBy.alive) { this.hitT = m.lastHurt; this.bear(m.hurtBy, 0.06); }
     if (m.downed > 0 !== this.wasDown) { this.wasDown = m.downed > 0; if (this.wasDown && m.hurtBy) this.bear(m.hurtBy, 0.6); } const n = m.body ? m.body.n : 0; if (n > this.lostN && m.hurtBy) this.bear(m.hurtBy, 0.7); this.lostN = n;
-    if (this.plan && this.plan.k !== 'ambush') m.hidden = false;
+    if (this.plan && this.plan.k !== 'ambush' || m.hidden && !this.plan && !this.covered(G.player)) m.hidden = false;   /* seen again */
+    if (this.plan && this.plan.k === 'ambush' && G.tier > 0) this.drop();   /* the house it lay behind stood in the last world */
   }
   /** it runs and nobody can see it any more: off the map */
   slip(from, d) { const m = this.m, G = this.G; const h = !!from && d > 9 * m.R && this.covered(from); if (h && !m.hidden) this.count.slip++; m.hidden = h; }

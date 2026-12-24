@@ -13,3 +13,4 @@ desktop/.stage/
 
 # outputs of tools/port/all.sh
 tools/port/out/
+__pycache__/

@@ -15,6 +15,14 @@ run combat  node combat.js
 run melee   node melee.js
 run review_fight env PART=fight node review.js
 run review_seam env PART=seam node review.js
+run review_soot env PART=soot node review.js
+run review_late env PART=late node review.js
+run review_space env PART=space node review.js
+run review_slow env PART=slow node review.js
+run review_wet env PART=wet node review.js
+run review_crowd env PART=crowd node review.js
+run review_hide env PART=hide node review.js
+run net_slow node net_slow.js
 run body    node body.js
 run clinch  node clinch.js
 run destruction node destruction.js

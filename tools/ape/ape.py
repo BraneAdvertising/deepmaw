@@ -1,0 +1,165 @@
+"""GORMAUL: joints and anatomy of the four forms. a = age 0 (hatchling, f0) .. 1 (titan, f3)."""
+import numpy as np
+from sdf import *
+V = lambda *p: np.array(p, float)
+AGE = [0.0, 0.36, 0.72, 1.0]
+def mix(p, q, a): return np.asarray(p, float) * (1 - a) + np.asarray(q, float) * a
+
+def joints(a):
+    """bind positions (left side). Titan: a gorilla half risen on its knuckles, chest open, head carried high in front of the hump. Hatchling: a crouching monkey."""
+    J = {}
+    P = lambda n, y, o: J.__setitem__(n, mix(y, o, a))
+    P('root', (0, 0, 0), (0, 0, 0));            P('hips', (0, .66, -.42), (0, .86, -.46))
+    P('spine_1', (0, .82, -.34), (0, 1.03, -.36)); P('spine_2', (0, .98, -.21), (0, 1.22, -.21)); P('chest', (0, 1.13, -.03), (0, 1.42, -.03))
+    P('neck_1', (0, 1.31, .22), (0, 1.62, .28)); P('neck_2', (0, 1.38, .33), (0, 1.69, .42)); P('head', (0, 1.45, .43), (0, 1.75, .54))
+    J['jaw'] = J['head'] + V(0, -.0545, .079) * HEAD(a); J['eye_L'] = J['head'] + EYE(a)[0] * HEAD(a)
+    for i in range(4): J['tongue_%d' % (i + 1)] = J['head'] + V(0, -.105 - .004 * i, .115 + .048 * i) * HEAD(a)
+    P('thigh_L', (.21, .63, -.38), (.26, .82, -.42)); P('shin_L', (.45, .50, .05), (.47, .49, -.06)); P('foot_L', (.41, .13, -.27), (.47, .135, -.34)); P('toe_L', (.45, .055, -.04), (.51, .06, -.10))
+    P('upperarm_L', (.50, 1.21, .12), (.71, 1.55, .13)); P('forearm_L', (.80, .81, .13), (1.10, 1.01, .15)); P('hand_L', (.89, .42, .40), (1.16, .47, .46)); P('claws_L', (.90, .22, .50), (1.17, .24, .57))
+    for n in [k for k in J if k.endswith('_L')]: J[n[:-1] + 'R'] = J[n] * (-1, 1, 1)
+    J['_a'] = a
+    for s, m in (('L', 1), ('R', -1)):
+        J['x_chg_fist_' + s] = J['hand_' + s]; J['x_chg_ulna_' + s] = J['forearm_' + s]; J['x_chg_cap_' + s] = J['upperarm_' + s]; J['x_chg_vent_' + s] = mix((.18, 1.27, -.12), (.26, 1.66, -.14), a) * (m, 1, 1)
+    if a < .9: k = 1 - a / .9; h = J['hips']; J['_tail'] = [h + V(*q) * (.40 + .60 * k) for q in ((0, .02, -.10), (0, -.10, -.32), (.05, -.30, -.52), (.14, -.50, -.60), (.26, -.62, -.50), (.36, -.60, -.34), (.40, -.50, -.26))]
+    return J
+
+def rot_x(p, c, deg):
+    """turn points about the x axis through c: positive opens the jaw (front goes down)"""
+    t = np.radians(deg); p = np.asarray(p, float) - c; return np.array([p[0], p[1] * np.cos(t) - p[2] * np.sin(t), p[1] * np.sin(t) + p[2] * np.cos(t)]) + c
+
+THICK = lambda a: .52 + .48 * a          # the young one is stockier than a straight line between the two would make it
+def body(a, h=0.0125, F=None):
+    J = joints(a); ak = THICK(a); L = lambda x, y: float(x + (y - x) * ak); F = F or Field((0, -.02, -1.0), (1.72, 2.45, 1.45), h); m = L(.60, 1.0); fa = 1.30   # m: how thick the muscles are
+    hip, s1, s2, ch, n1, n2, hd = (J[k] for k in ('hips', 'spine_1', 'spine_2', 'chest', 'neck_1', 'neck_2', 'head')); sh, el, wr, kn = J['upperarm_L'], J['forearm_L'], J['hand_L'], J['claws_L']; th, ne, an, to = J['thigh_L'], J['shin_L'], J['foot_L'], J['toe_L']
+    up = unit(ch - hip)
+    # ---- trunk: a barrel that hangs from the spine; pot belly, narrow hips
+    F.ell(ch + V(0, -.06, .06) * 1, (L(.27, .50), L(.30, .38), L(.25, .40)), .1, dir=(0, -.35, 1), pw=2.3)
+    F.ell(s2 + V(0, -.05, .11), (L(.235, .435), L(.27, .36), L(.250, .420)), .12, dir=(0, -.25, 1)); F.ell(s1 + V(0, -.03, .11), (L(.200, .375), L(.22, .30), L(.225, .365)), .12)
+    F.ell(hip + V(0, .00, .06), (L(.17, .29), L(.17, .23), L(.17, .25)), .1)
+    # back: hump of the trapezius, two long muscles beside the spine, lats that flare to the arm pits
+    F.ell(ch + V(0, L(.12, .20), L(-.06, -.05)), (L(.24, .46), L(.14, .24), L(.20, .30)), .12); F.cone(ch + V(0, -.16, L(.31, .50)), ch + V(0, -.66, L(.27, .40)), .010, .014, .035, 's')
+    F.chain([hip + V(L(.07, .10), .10, -.13), s1 + V(L(.07, .11), .08, -.15), s2 + V(L(.075, .12), .10, -.16), ch + V(L(.08, .13), .16, -.17)], [L(.05, .07), L(.055, .085), L(.065, .10), L(.08, .11)], .10)
+    F.cone(s1 + V(L(.10, .20), .05, -.02), sh + V(L(-.06, -.09), -.16, -.10), .09 * m, L(.10, .20), .1, flat=.8)
+    # trapezius: from the back of the skull to the shoulder
+    F.chain([hd + V(L(.05, .07), L(.06, .10), -.10), n1 + V(L(.10, .19), L(.03, .08), -.13), sh + V(L(-.10, -.13), L(.07, .15), -.10)], [L(.10, .16), L(.13, .24), L(.11, .20)], .1)
+    F.chain([ch + V(0, .10, .05), n1, n2, hd], [L(.19, .33), L(.175, .31), L(.155, .26), L(.13, .19)], .1)
+    # chest plates, collar bones, breast bone groove; belly blocks
+    pc = ch + V(L(.128, .228), L(-.06, -.04), L(.255, .395)); F.ell(pc, (L(.130, .240), L(.110, .175), L(.060, .110)), .030, dir=(.32, -.22, 1), pw=2.6); F.cone(pc + V(.10, .06, -.03), sh + V(-.02, -.05, .06), L(.06, .11), L(.05, .10), .05)
+    F.cone(n1 + V(L(.03, .05), L(-.10, -.12), L(.10, .20)), sh + V(-.05, .05, .08), .022, .03, .05)
+    F.cone(ch + V(0, .10, L(.30, .47)), ch + V(0, -.22, L(.30, .47)), .020, .026, .04, 's')
+    # the belly wall: broad flat plates, barely parted, over a heavy gut
+    bl = lambda y: float(np.interp(y, [-.75, -.55, -.35, -.15], [L(.20, .30), L(.265, .425), L(.285, .450), L(.285, .435)]))
+    for i, y in enumerate((-.19, -.325, -.455, -.575)): F.ell(ch + V(L(.062, .108), y * L(.92, 1), bl(y) - L(.030, .045)), (L(.078, .145) * (1, 1, .95, .85)[i], L(.068, .084), L(.036, .056)), .046, dir=(.22, -.12 - .10 * i, 1), pw=2.4)
+    for i in range(4): q = ch + V(L(.18, .335) - .010 * i, L(-.17, -.16) - .080 * i, L(.14, .20) - .010 * i); F.ell(q, (L(.03, .045), L(.026, .036), L(.06, .10)), .04, dir=(-.5, -.45, 1))      # teeth of the serratus
+    # ---- arm: longer than the leg, heavier below the elbow than above it
+    ax = unit(el - sh); out = V(1, 0, 0); fw = V(0, 0, 1)
+    F.ell(sh + V(L(.03, .065), L(.01, .03), -.01), (L(.115, .228), L(.15, .268), L(.125, .240)), .05, dir=(.15, 0, 1), up=(-.45, 1, 0)); F.ell(sh + V(L(.00, .02), -.03, L(.07, .13)), (L(.08, .13), L(.12, .19), L(.06, .10)), .05, up=(-.35, 1, 0)); F.ell(sh + V(L(.01, .02), -.02, L(-.07, -.13)), (L(.08, .14), L(.11, .18), L(.06, .10)), .05, up=(-.4, 1, 0))
+    F.cone(sh, el, L(.085, .145), L(.062, .115), .06); F.ell(mix(sh, el, .58) + V(.0, 0, L(.045, .085)), (L(.055, .10), L(.06, .10), L(.13, .20)), .035, dir=ax); F.ell(mix(sh, el, .52) + V(L(.02, .035), 0, L(-.05, -.09)), (L(.06, .115), L(.055, .10), L(.15, .22)), .035, dir=ax); F.ell(mix(sh, el, .80) + V(L(.03, .06), 0, .02), (L(.035, .06), L(.05, .08), L(.09, .13)), .03, dir=ax)
+    F.ell(el + V(.0, .0, L(-.045, -.075)), (L(.045, .07),) * 3, .04)
+    fx = unit(wr - el); F.cone(el, wr, L(.075, .15) * fa, L(.066, .135) * fa, .06); F.ell(mix(el, wr, .30) + V(L(.03, .06), 0, .03), (L(.075, .155) * fa, L(.08, .170) * fa, L(.17, .26)), .04, dir=fx); F.ell(mix(el, wr, .33) + V(L(-.035, -.065), 0, L(.0, .0)), (L(.065, .135) * fa, L(.075, .155) * fa, L(.17, .25)), .04, dir=fx); F.cone(mix(el, wr, .5) + V(0, 0, L(-.04, -.07)), wr + V(0, 0, L(-.02, -.035)), L(.035, .06), L(.03, .045), .03)
+    hand(F, J, a, L)
+    # ---- leg: short and thick, always bent, a long gripping foot
+    tx = unit(ne - th); F.cone(th, ne, L(.125, .225), L(.08, .145), .09); F.ell(mix(th, ne, .45) + V(L(.02, .03), .04, .04), (L(.10, .175), L(.10, .16), L(.22, .28)), .06, dir=tx); F.ell(mix(th, ne, .5) + V(L(.0, .0), L(-.05, -.08), L(-.03, -.03)), (L(.075, .14), L(.08, .13), L(.18, .23)), .06, dir=tx); F.ell(hip + V(L(.11, .19), -.03, L(-.12, -.12)), (L(.12, .20), L(.13, .21), L(.10, .14)), .12)
+    F.ell(ne + V(0, .01, L(.035, .05)), (L(.062, .10), L(.07, .115), L(.05, .075)), .04)
+    cx = unit(an - ne); F.cone(ne, an, L(.07, .125), L(.042, .078), .06); F.ell(mix(ne, an, .34) + V(.0, L(-.0, -.0), L(-.045, -.07)), (L(.06, .115), L(.055, .095), L(.14, .175)), .04, dir=cx); F.cone(mix(ne, an, .6) + V(0, 0, L(-.04, -.055)), an + V(0, -.03, L(-.06, -.09)), L(.03, .05), L(.028, .045), .03)
+    foot(F, J, a, L)
+    return J, F
+
+def hand(F, J, a, L):
+    """a real hand resting on its middle knuckles: broad back, four fingers folded under, a short thumb"""
+    wr, kn = J['hand_L'], J['claws_L']; g = L(.74, 1.24)
+    F.cone(wr + V(0, 0, 0), kn + V(0, .03, 0), .105 * g, .115 * g, .05, flat=.62, up=(0, .45, 1))
+    for i in range(4):   # index (inside) .. little finger (outside)
+        x = (-.125 + .086 * i) * g; r = (.041, .044, .042, .037)[i] * g; l = (.95, 1.05, 1.0, .85)[i] * g; b = kn + V(x, .055 * g + (.0, .012, .006, -.012)[i] * g, .035 * g)
+        k1 = V(b[0] + (i - 1.5) * .016 * g, .115 * g + .005, b[2] + .105 * l); k2 = V(k1[0], .052 * g, k1[2] - .045 * l); k3 = V(k2[0], .040 * g, k2[2] - .10 * l)
+        F.ell(b, (r * 1.16,) * 3, .014); F.cone(b, k1, r, r * .98, .006); F.ell(k1, (r * 1.10,) * 3, .012); F.cone(k1, k2, r * .98, r * .9, .010); F.cone(k2, k3, r * .92, r * .78, .010)
+        for q in (.35, .7): c = mix(b, k1, q); F.ell(c + V(0, r * .95, r * .35), (r * .95, r * .13, r * .16), .012, 's')
+    t0 = wr + V(-.085 * g, -.06 * g, .05 * g); t1 = kn + V(-.235 * g, .03 * g, .05 * g); t2 = V(t1[0] - .01 * g, max(.05 * g, t1[1] - .11 * g), t1[2] + .075 * g); F.cone(t0, t1, .055 * g, .05 * g, .03); F.ell(t1, (.052 * g,) * 3, .015); F.cone(t1, t2, .046 * g, .036 * g, .012)
+
+def foot(F, J, a, L):
+    an, to = J['foot_L'], J['toe_L']; g = L(.70, 1.0)
+    F.ell(V(an[0] - .005, .075 * g, an[2] - .075 * g), (.082 * g, .078 * g, .095 * g), .05); F.cone(V(an[0], .10 * g, an[2]), V(to[0], .062 * g, to[2]), .088 * g, .070 * g, .06, flat=.72); F.ell(V(to[0], .055 * g, to[2] + .0), (.135 * g, .052 * g, .085 * g), .04)
+    for i in range(4):
+        x = to[0] + (-.055 + .062 * i) * g; l = (.17, .175, .16, .135)[i] * g; r = (.036, .037, .035, .032)[i] * g; b = V(x, .058 * g, to[2] + .045 * g); k = V(x + (i - 1.2) * .012 * g, .078 * g, b[2] + l * .52); e = V(k[0] + (i - 1.2) * .004 * g, .030 * g, b[2] + l)
+        F.cone(b, k, r, r, .015); F.ell(k, (r * 1.08,) * 3, .01); F.cone(k, e, r * .98, r * .82, .01)
+    b = V(to[0] - .085 * g, .06 * g, an[2] + .10 * g); k = V(to[0] - .185 * g, .066 * g, to[2] + .005 * g); e = V(to[0] - .195 * g, .036 * g, to[2] + .115 * g); F.cone(b, k, .056 * g, .048 * g, .03); F.ell(k, (.05 * g,) * 3, .012); F.cone(k, e, .045 * g, .036 * g, .012)      # the great toe stands off like a thumb
+
+HEAD = lambda a: 1.16 - .10 * a          # the head's own scale
+EYE = lambda a: (mix((.088, .130, .266), (.086, .126, .262), a), float(.031 + (.027 - .031) * a))
+def head(a, gape=12.0, h=0.0065, F=None):
+    """skull, face, lips, mouth cavity. gape: how far the jaw is open (12 in the bind pose)"""
+    J = joints(a); L = lambda x, y: float(x + (y - x) * a); hd = J['head']; jp = J['jaw']; F = F or Field((0, hd[1] - .50, hd[2] - .42), (.50, hd[1] + .60, hd[2] + .78), h, far=.3); g = HEAD(a); H = lambda x, y, z: hd + V(x, y, z) * g; jr = lambda p: rot_x(p, jp, gape - 12.0); G = lambda *r: tuple(x * g for x in r)
+    # ---- skull: tall and narrow, the crest of the chewing muscles set back over it
+    F.ell(H(0, .13, .01), G(.142, .150, .180), .06); F.ell(H(0, L(.215, .245), L(-.035, -.055)), G(L(.104, .100), L(.130, .155), L(.150, .180)), .11, dir=(0, -.35, 1)); F.ell(H(.080, .150, .02), G(.070, .105, .130), .07)
+    F.ell(H(0, .075, .150), G(.150, .130, .125), .07)                                                                  # the mask of the face
+    # brow: two heavy arcs of bone that meet low over the nose; everything below them lies in their shade
+    F.chain([H(0, .160, .312), H(.045, .175, .334), H(.095, .196, .318), H(.142, .188, .262), H(.168, .150, .190)], [.036 * g, .043 * g, .044 * g, .040 * g, .032 * g], .028)
+    F.chain([H(.176, .150, .175), H(.156, .078, .200), H(.112, .052, .262)], [.030 * g, .038 * g, .034 * g], .055); F.chain([H(.156, .072, .195), H(.172, .050, .110), H(.170, .03, .02)], [.040 * g, .046 * g, .055 * g], .06)       # cheek bone, running back to the ear
+    # ---- muzzle: a long blunt dome that begins between the eyes, narrower than the brow
+    F.ell(H(0, -.012, .225), G(.122, .096, .152), .045, pw=2.2); F.ell(H(.050, -.020, .310), G(.068, .062, .062), .035); F.cone(H(0, .110, .270), H(0, .020, .318), .040 * g, .056 * g, .05); F.ell(H(.128, -.040, .130), G(.040, .070, .075), .06)
+    F.ell(H(.164, -.004, .205), G(.024, .042, .050), .050, 's', dir=(.55, 0, 1))                                          # hollow under the cheek bone
+    # nose: a flat broad heart that lies on the muzzle; thick rims round slanting nostrils
+    F.cone(H(0, .130, .300), H(0, .080, .340), .020 * g, .028 * g, .03); F.ell(H(0, .058, .352), G(.036, .030, .026), .022); F.ell(H(.042, .042, .346), G(.040, .030, .032), .018)
+    op = min(1, max(0, (gape - 12) / 45)); F.chain([H(0, -.057 + .024 * op, .366), H(.062, -.055 + .038 * op, .344), H(.108, -.062 + .012 * op, .284), H(.132, -.072 - .030 * op, .205)], [.024 * g, .025 * g, .027 * g, .028 * g], .035)      # the thin edge of the upper lip follows the row of teeth
+    # eyes: small, deep in their sockets, the upper edge slanting down to the nose
+    ep, er = EYE(a); e = H(*ep); er *= g; F.ell(e + V(.004, .0, .034) * g, G(L(.040, .035), L(.030, .024), .036), .016, 's', dir=(.28, -.05, 1), up=(-.25, 1, 0)); F.ell(e, (er * 1.32,) * 3, .010); F.ell(e + V(.08 * er, -.04 * er, er * .95), (er * 1.05, er * L(.52, .50), er * .72), .004, 's', dir=(.22, 0, 1), up=(-.36, 1, 0))
+    U = lambda *p: [(hd[0] + x * g, hd[1] + y * g) for x, y in p]
+    # nostrils: wide commas that open forward and down, rims round them, the groove between
+    for w, q, sg in ((.0115, .012, 'u'),): F.groove(U((.010, .060), (.026, .072), (.054, .070), (.076, .048), (.072, .022)), w * g, q, .15, 5, sg)
+    F.groove(U((.013, .050), (.030, .044), (.048, .038), (.056, .048)), .0195 * g, .006, -.15); F.groove(U((.016, .046), (.034, .040), (.050, .040)), .0165 * g, .005, -1.0); F.groove(U((0, .078), (0, .040), (0, -.010)), .0065 * g, .010, .2)
+    F.groove(U((.086, .040), (.084, .010), (.058, -.004), (.030, -.004)), .0062 * g, .010)                                  # where the wing sits on the lip
+    for k in range(4): F.groove(U((.094 + .008 * k, .062 - .008 * k), (.104 + .009 * k, .022 - .012 * k), (.096 + .012 * k, -.026 - .006 * k)), .0062 * g, .009, .25)      # snarl folds beside the nose
+    for k in range(3): F.groove(U((0, .092 + .017 * k), (.022, .088 + .021 * k), (.040 + .004 * k, .098 + .020 * k)), .0050 * g, .008, .25)      # folds across the root of the nose
+    for x0, y1 in ((.008, .214), (.026, .222), (.048, .226)): F.groove(U((x0, .146), (x0 + .003, .178), (x0 + .012, y1)), .0056 * g, .009, .25)      # the frown
+    for k in range(3): F.groove(U((.012, .232 + .018 * k), (.060, .250 + .017 * k), (.112, .242 + .014 * k)), .0055 * g, .010, .25)
+    for k in range(3): F.groove(U((.050, .092 - .012 * k), (.090, .074 - .013 * k), (.132, .092 - .012 * k)), .0044 * g, .007, .25)      # bags under the eye
+    for k in range(5): F.groove(U((.014 + .020 * k, -.012 - .004 * k), (.017 + .023 * k, -.032 - .004 * k), (.018 + .024 * k, -.052 - .003 * k)), .0034 * g, .007, .25)      # the upper lip drawn up
+    F.groove(U((.112, .040), (.134, -.010), (.140, -.060)), .0080 * g, .014, .25)              # the fold from the nose to the corner of the mouth
+    # ---- lower jaw, turned about the hinge
+    Q = lambda x, y, z: jr(H(x, y, z))
+    F.chain([Q(.150, -.01, .06), Q(.150, -.120, .085), Q(.116, -.152, .190), Q(.056, -.154, .272), Q(0, -.152, .292)], [.060 * g, .062 * g, .050 * g, .044 * g, .044 * g], .05); F.ell(Q(0, -.150, .190), G(.110, .050, .130), .05); F.ell(Q(.140, -.050, .09), G(.055, .110, .095), .06)
+    F.chain([Q(0, -.112 - .016 * op, .354), Q(.056, -.110 - .018 * op, .334), Q(.104, -.104 - .010 * op, .268), Q(.128, -.092, .185)], [.021 * g, .021 * g, .022 * g, .026 * g], .03)
+    F.chain([H(.110, .000, .270), H(.146, -.050 - .035 * op, .205), Q(.134, -.105, .190)], [.034 * g, .044 * g, .042 * g], .045); F.cone(H(.150, .02, .10), Q(.150, -.10, .10), .060 * g, .060 * g, .06)       # the cheek stretches between them
+    F.cone(Q(0, -.17, .16), H(0, -.13, -.13), .100 * g, .150 * g, .10); F.cone(H(.09, .02, -.08), H(.11, -.18, -.18), .130 * g, .160 * g, .10); F.cone(H(0, .10, -.10), H(0, -.10, -.26), .150 * g, .190 * g, .10)      # throat and nape run into the neck
+    # ---- mouth: a wedge between the lips that closes toward the hinge
+    n = 8
+    for i in range(n):
+        t = i / (n - 1); z = .345 - .275 * t; w = (.090, .108, .116, .118, .114, .104, .088, .064)[i]; u = H(0, -.071 + .003 * t + op * (.034 - .092 * t), z); d = Q(0, -.101 + .027 * t - op * .012 * t, z); c = (u + d) / 2; hh = max(.009, np.linalg.norm(u - d) / 2 + .004); F.ell(c, (w * g, hh, .040 * g), .012, 's', pw=2.6)
+    # ears: a cupped shell; large on the young one
+    q = L(1.12, .70); ec = H(L(.158, .150), L(.085, .095), -.035); dr = unit((-L(1.0, .60), .0, 1)); out = V(-dr[2], 0, dr[0]) * -1; F.ell(ec + (V(.050, .020, -.012)) * q * g, G(.016 * q + .005, .098 * q, .078 * q), .014, dir=dr); F.ell(ec + (V(.050, .018, -.012) + V(.42, 0, .62) * .034) * q * g, G(.015 * q + .004, .076 * q, .056 * q), .010, 's', dir=dr); F.ell(ec + V(.012, -.01, .0) * q * g, G(.034, .045 * q + .015, .034), .02)      # turned to the front, standing off the head
+    return J, F
+
+def tooth(b, d, l, w, t, bend=0.0, out=(0, 0, 1), sharp=1.0, n=7, m=5):
+    """one tooth: root point b, direction d, length l, width w across, t thick; bend: how far the tip leans along `out`; sharp 1: a fang, 0: a worn block"""
+    d = unit(d); o = np.asarray(out, float); o = unit(o - d * (o @ d)); x = np.cross(d, o); v, f = [], []
+    for i in range(m):
+        u = i / (m - 1); r = (1 - u ** 1.6) ** .75 * (1 - .12 * u) if sharp > .5 else (1 - .16 * u) * (1 if i < m - 1 else .72); c = b + d * l * (u * 1.18 - .18) + o * bend * l * u * u
+        for k in range(n): q = 2 * np.pi * k / n; v.append(c + (x * np.cos(q) * w + o * np.sin(q) * t) * max(r, .03) * .5)
+    for i in range(m - 1):
+        for k in range(n): a, b1 = i * n + k, i * n + (k + 1) % n; f += [(a, b1, b1 + n), (a, b1 + n, a + n)]
+    v.append(np.mean(v[-n:], 0) + d * l * (.01 if sharp > .5 else .03)); f += [((m - 1) * n + k, (m - 1) * n + (k + 1) % n, len(v) - 1) for k in range(n)]; return np.array(v), np.array(f)[:, ::-1]
+
+def mouth(a, gape=12.0):
+    """teeth, gums, tongue: list of (name, bone, v, f)"""
+    J = joints(a); hd, jp, g = J['head'], J['jaw'], HEAD(a); L = lambda x, y: float(x + (y - x) * a); op = min(1, max(0, (gape - 12) / 45)); H = lambda x, y, z: hd + V(x, y, z) * g; Q = lambda x, y, z: rot_x(H(x, y, z), jp, gape - 12.0); out = []
+    #         x     z     width  length sharp   along the arch from the middle to the back
+    U = [(.015, .342, .032, .052, 0), (.045, .336, .028, .045, 0), (.084, .327, .050, L(.106, .120), 1), (.099, .272, .036, .040, 0), (.106, .232, .040, .036, 0), (.110, .188, .042, .028, 0)]
+    D = [(.014, .322, .026, .036, 0), (.039, .315, .025, .034, 0), (.066, .296, .048, L(.084, .100), 1), (.093, .262, .036, .038, 0), (.101, .222, .038, .028, 0), (.106, .178, .042, .026, 0)]
+    for s, S in ((1, 'L'), (-1, 'R')):
+        for i, (x, z, w, l, k) in enumerate(U): v, f = tooth(H(s * x, -.058 + .020 * (i < 3) * op, z), V(s * (.12 if k else .02), -1, .24 if k else .04), l * g, w * g, (.034 if k else .024 + .008 * (i > 2)) * g, -.16 if k else 0, (s * x * 3, 0, .3), k); out.append(('canine_' + S if k else 'tooth_upper_%s%d' % (S, i), 'head', v, f))
+        for i, (x, z, w, l, k) in enumerate(D):
+            b = H(s * x, -.112, z); v, f = tooth(b, V(s * (.12 if k else .02), 1, .08 if k else .02), l * g, w * g, (.032 if k else .023 + .008 * (i > 2)) * g, -.14 if k else 0, (s * x * 3, 0, .3), k); v = np.stack([rot_x(p, jp, gape - 12.0) for p in v]); out.append(('tooth_lower_%s%d' % (S, i), 'jaw', v, f))
+    # gums and tongue as their own small sculpts
+    F = Field((0, hd[1] - .45, hd[2]), (.22, hd[1] + .05, hd[2] + .5), .006, far=.2); A = [H(x, -.046 + (.020 * op if x < .09 else 0), z - .004) for x, z, *_ in U]; F.chain([H(0, -.046 + .020 * op, .350)] + A + [H(.112, -.056, .14)], [.019 * g] * 8, .012); v, f = F.mesh(); out.append(('gum_upper', 'head', v, f))
+    F = Field((0, hd[1] - .55, hd[2] - .05), (.22, hd[1] + .05, hd[2] + .5), .006, far=.2); A = [Q(x, -.118, z - .006) for x, z, *_ in D]; F.chain([Q(0, -.118, .332)] + A + [Q(.108, -.112, .13)], [.019 * g] * 8, .012); v, f = F.mesh(); out.append(('gum_lower', 'jaw', v, f))
+    F = Field((0, hd[1] - .55, hd[2] - .05), (.22, hd[1] + .05, hd[2] + .5), .006, far=.2)
+    for i in range(6): t = i / 5; F.ell(Q(0, -.108 + .030 * np.sin(t * 2.6) , .085 + .200 * t), (.066 * g * (1 - .30 * t * t), .020 * g, .046 * g), .025)
+    F.cone(Q(0, -.055, .12), Q(0, -.080, .285), .004, .005, .02, 's'); v, f = F.mesh(); out.append(('tongue', 'jaw', v, f)); return out
+
+def whole(a, gape=12.0, h=.0075):
+    """body, neck, head and tail as one skin: (joints, field)"""
+    J, F = body(a, h); head(a, gape, F=F)
+    if '_tail' in J:
+        from scipy.interpolate import CubicSpline
+        K = np.array(J['_tail']); n = 24; C = CubicSpline(np.arange(len(K)), K)(np.linspace(0, len(K) - 1, n)); full = Field((-.55, F.lo[1], F.lo[2]), (.75, 1.25, F.lo[2] + F.h * 130), h, mirror=False); o = np.round((full.lo - F.lo) / h).astype(int); F.tail = (C, np.linspace(.056, .030, n))
+    return J, F

@@ -1,12 +1,12 @@
 // REVIEW: small faults found by reading (docs/REVIEW.md), each kept shut by one line PASS / FAIL.
-//  a mouse button let go in a menu; the frame limit; a beam clash of the last match; the end of a clash of jaws; a thrown body lands; a rival out of breath fights at full speed; a tail sweep over the step into the sea world; a falling tower counts once; two forms of one species made at once.
-//  Usage: node review.js   env PART=fight|net|seam|flesh (all by default; fight includes net)
+//  a mouse button let go in a menu; the frame limit; a beam clash of the last match; the end of a clash of jaws; a thrown body lands; a rival out of breath fights at full speed; a tail sweep over the step into the sea world; a falling tower counts once; two forms of one species made at once; soot and glow lie on the right corners of a house; the goals of a late stage end with the match; the monster of a friend who left is a whole one; the bodies of space are there after a match that ended below the thinning sky; no slow motion taken along; headlights on a wet street; people who fell and were eaten.
+//  Usage: node review.js   env PART=fight|net|seam|flesh|soot|late|space|slow|wet|crowd|hide (all by default; fight includes net)   QL=medium: with the glow of burnt edges (soot)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), PART = process.env.PART || '';
 (async () => {
   const t = await H.start({ title: false, viewport: { width: 480, height: 270 } }), pg = t.page; let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + ' ' + JSON.stringify(x)); };
   try {
-    await t.load('?seed=7&q=low'); await t.manual();
+    await t.load('?seed=7&q=' + (process.env.QL || 'low')); await t.manual();
     await pg.evaluate(async () => {
       const g = (window.g = window.__dm); window.U = await import('./js/util.js'); window.HO = await import('./js/holds.js');
       window.CFG = (o = {}) => ({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: false, startR: 4, growth: 1, hero: 'gormaul', rivals: [{ pal: 'deepmaw', diff: 'normal' }], reach: 'cosmos', startTier: 0, ...o });
@@ -52,6 +52,45 @@ const H = require('./h.js'), PART = process.env.PART || '';
         const make = async (sp, f) => { const form = P.characters[sp].forms[f], g = await new GLTFLoader().loadAsync('./kaiju/' + form.glb); return () => fleshOut(g, sp, form, G); }, sum = (g) => { let h = 0; g.scene.traverse((o) => { if (!o.isSkinnedMesh) return; const a = o.geometry.attributes.position.array; for (let i = 0; i < a.length; i++) h = (h * 31 + Math.round(a[i] * 1e4)) | 0; }); return h; };
         for (const sp of ['deepmaw', 'gormaul']) { const a = [], b = []; for (const f of [0, 2]) a.push(sum(await (await make(sp, f))())); const M = [await make(sp, 0), await make(sp, 2)]; for (const g of await Promise.all(M.map((m) => m()))) b.push(sum(g)); out[sp] = [a, b]; } return out; });
       ok('two forms of one species made at the same time come out as one after the other', Object.values(r).every(([a, b]) => a[0] === b[0] && a[1] === b[1]), r);
+    }
+    if (!PART || PART === 'soot') {
+      const r = await pg.evaluate(async () => { await go({ rivals: [] }); st(3); const { scorch } = await import('./js/scorch.js'), { unpack } = await import('./js/building.js'), { LO } = await import('./js/model_fx.js'), b = g.city.buildings.find((q) => q.count > 60 && q.count === q.initialCount && q.ny > 3), L = b.nx * b.nz, k0 = b.cells.findIndex((v, i) => v && i >= L); b.cells[k0] = 0;
+        const geo = b.toGeometry(b.buildSection(0)), was = unpack(geo.attributes.color).slice(), rec = { a: new Uint8Array(b.cells.length).fill(255), h: new Float32Array(b.cells.length), secs: new Set([0]), geo: new Map([[0, geo]]), n: 1 }; rec.h[k0] = g.t; scorch(b, rec, 0, geo, g.t); const c = unpack(geo.attributes.color), n = was.length / 3; let dark = 0, hot = 0, odd = 0;
+        for (let i = 0; i < n; i++) { const o = i * 3, q = c[o + 1] / was[o + 1]; if (c[o] > 3) hot++; else if (!(was[o + 1] > 0.02)) dark++; else if (q > 0.1 && q < 0.2) dark++; else odd++; } b.cells[k0] = 1; return { LO, corners: n, dark, hot, odd }; });
+      ok('soot darkens every corner of a burnt house by the same measure, and the edge of the burnt room glows', r.odd === 0 && r.dark > 0 && (r.LO || r.hot > 0), r);
+    }
+    if (!PART || PART === 'fight' || PART === 'net') {
+      const r = await pg.evaluate(async () => { await go(); arena(); const { Net, unhook } = await import('./js/net.js'), n = new Net('host', 'ABCD', { onPeers() {}, send() {}, leave() {} }); clearInterval(n.iv); n.attach(g); B.aimYaw = 1; B.aimPit = 0.4; if (B.swim) B.swim.netY = -40; n.ph = 'play'; n.peerLost(); const mt = B.massTarget; B.gain(0.1 * mt); const grew = B.massTarget > mt; B.hp = 1; B.invuln = 0; B.hurt(null, 0.05 * B.mass, 'shell', 1, 0, 0.1); const out = { grew, hurt: B.hp < 1, aim: [typeof B.aimYaw, typeof B.aimPit], depth: B.swim ? B.swim.netY : null }; n.close(); unhook(g); return out; });
+      ok('the wild monster that takes the place of a friend who left eats, is hurt by the army, aims and dives by itself', r.grew && r.hurt && r.aim.every((x) => x === 'undefined') && r.depth === null, r);
+    }
+    if (!PART || PART === 'late') {
+      const r = await pg.evaluate(async () => { const line = () => (document.getElementById('lt-goal') || {}).textContent || ''; await go({ startTier: 4, startR: 3, rivals: [] }); for (let i = 0; i < 400 && !line(); i++) st(1); const was = line(), D = g.late; await go({ rivals: [] }); st(2); return { was, had: !!D, now: line(), kept: g.late === D && !!D }; });
+      ok('the goals of a late stage end with the match', r.had && r.was && !r.now && !r.kept, r);
+    }
+    if (!PART || PART === 'space') {
+      await pg.evaluate(async () => { await go({ startTier: 3, startR: 6, rivals: [] }); g.updateCap = () => { g.capMs = 0; }; g.capMs = 0; window.TS = performance.now(); g.lastTs = TS; A.intro = 0; window.fr = () => { TS += 33; g.frame(TS); }; g.scale.pregenSync(); });
+      let n = 0; for (; n < 60; n++) if (await pg.evaluate(() => { A.hp = 1; fr(); return !!g.scale.pv; })) break;
+      const r = await pg.evaluate(async () => { const { surfMat, gasMat, SPU } = await import('./js/tiers/spacemat.js'), pv = !!g.scale.pv, see = () => [surfMat().visible, gasMat().visible, SPU.uFade.value]; for (let i = 0; i < 5; i++) fr(); const before = see(); await go({ startTier: 4, startR: 3, rivals: [] }); st(3); return { pv, before, tier: g.tier, after: see() }; });
+      ok('planets and nebulae are there after a match that ended below the thinning sky', r.pv && r.tier === 4 && r.after[0] && r.after[1] && r.after[2] === 1, { frames: n, ...r });
+    }
+    if (!PART || PART === 'slow') {
+      const q = await pg.evaluate(async () => { await go({ rivals: [] }); g.slowT = 1; await go({ rivals: [] }); return g.slowT; }); ok('no slow motion taken along from the last match', !(q > 0), q);
+    }
+    if (!PART || PART === 'wet') {
+      const r = await pg.evaluate(async () => { const { WX } = await import('./js/wx.js'); await go({ mood: 'night', rivals: [] }); st(5); const v = g.ents.traffic.viz, keep = WX.rain, c = v.on.cones, o = []; v.cam = null; v.on.cones = true; for (const q of [0, 1]) { WX.rain = q; v.lamps(0.016, g.t, 'night', false); o.push(+v.coneMat.opacity.toFixed(3)); } WX.rain = keep; v.on.cones = c; return { cones: v.coneM.count, o }; });
+      ok('headlights throw less back from a wet street', r.cones > 0 && r.o[1] < 0.6 * r.o[0], r);
+    }
+    if (!PART || PART === 'crowd') {
+      const r = await pg.evaluate(async () => { const { CROWD } = await import('./js/social.js'), RX = await import('./js/reactions.js'); await go({ startR: 9, rivals: [] }); st(3); const E = g.ents, L = []; for (const k of E.all ? E.all() : []) L.push(k); const near = L.length ? L : []; if (!near.length) E.query(0, 0, 4000, (e) => { near.push(e); }); const W = near.filter((e) => e.ai === 'walker' && e.alive && !e.abs && e.walk).slice(0, 20), on = CROWD.on, rnd = Math.random; CROWD.on = true; A.intro = 0;
+        const fall = (e) => { A.x = e.x + 6; A.z = e.z; E.nearestMon && (e.dmin = 6); RX.prepare(E, g.monsters, 1 / 30); for (let i = 0; i < 60 && !(e.rx && e.rx.trip > 0); i++) { Math.random = () => (e.rx && e.rx.v > 1 ? 0 : 0.9); e.dmin = 6; RX.walker(E, e, 1 / 30, { monsters: g.monsters }); } Math.random = rnd; return E.rxs.down.includes(e); };
+        const got = W.map((e) => { const q = fall(e); E.remove(e); return q; }); RX.prepare(E, g.monsters, 1 / 30); CROWD.on = on; return { people: W.length, got, left: E.rxs.down.length }; });
+      ok('people eaten while they lie on the street make room for the next who fall', r.people === 20 && r.got.filter(Boolean).length > 8 && r.left === 0, r);
+    }
+    if (!PART || PART === 'hide') {
+      const r = await pg.evaluate(async () => { await go({ rivals: [{ pal: 'skritch', diff: 'normal' }] }); arena(); const b = B.brain, I = b.inst, out = {}; setR(A, 4); setR(B, 4); place(A, 0, 0, 0); place(B, 0, 60, 0); A.brain = null; B.hp = 1; b.tireT = 1e9; b.mode = 'forage'; I.met = true; I.next = 1e9; I.plan = null; B.hidden = true; /* it slipped away from somebody and has stopped running */
+        out.seen = !I.covered(A); for (let i = 0; i < 90; i++) { B.hp = 1; place(B, 0, 60, 0); b.tireT = 1e9; st(1); } out.mode = b.mode; out.hidden = B.hidden;
+        I.plan = { k: 'ambush', o: A, T: g.t + 26, wait: 0 }; I.spot.x = B.x + 400; I.spot.z = B.z; const t0 = g.tier; g.tier = 1; try { I.feel(); } finally { g.tier = t0; } out.plan = I.plan ? I.plan.k : null; return out; });
+      ok('a rival that slipped away is on the map again when it stands in the open; an ambush ends with the world of its house', r.seen && !r.hidden && r.plan === null, r);
     }
     ok('no page errors', !t.errs.length, t.errs.slice(0, 6));
   } catch (e) { bad++; console.log('FAIL exception', e.stack.slice(0, 1500)); } finally { await t.stop(); }
