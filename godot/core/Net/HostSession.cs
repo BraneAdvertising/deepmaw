@@ -68,7 +68,7 @@ public sealed class HostSession
     public void Step()
     {
         Hear(); Tick++; foreach (Guest q in _g) { if (q.Doubts > 0) q.Doubts -= 4f / NetConst.Rate; if (q.NewCard && Tick - q.CardAt >= 30) { q.NewCard = false; q.CardAt = Tick; if (q.In) { q.Species = q.NewKind; q.Name = q.NewName; _sim.Card(q.Seat, q.NewKind, q.NewName); } } }
-        if (_strange.Count > 0 && Tick % 30 == 0) { _out4.Clear(); foreach (var (p, until) in _strange) if (Tick > until) _out4.Add(p); foreach (int p in _out4) { _strange.Remove(p); _net.Drop(p); } }   // a line without a seat is kept for a while only: there are few places
+        if (_strange.Count > 0 && Tick % 30 == 0) { _out4.Clear(); foreach (var (p, until) in _strange) if (Tick > until) _out4.Add(p); foreach (int p in _out4) { _strange.Remove(p); if (!Seated(p)) _net.Drop(p); } }   // a line without a seat is kept for a while only: there are few places
         for (int s = 0; s < _seats; s++) _in[s] = s == 0 ? Input : _g[s].In ? InputAt(_g[s]) : default;
         _sim.Step(Tick, _in);
         for (int n; (n = _sim.TakeEvents(_ev)) > 0;) { for (int i = 0; i < n; i++) _log.Add(_ev[i]); if (n < _ev.Length) break; }
@@ -97,13 +97,14 @@ public sealed class HostSession
     }
 
     private readonly Dictionary<int, int> _strange = new(); private readonly List<int> _out4 = new();
+    private bool Seated(int peer) { foreach (Guest q in _g) if (q.In && q.Peer == peer) return true; return false; }
     /// <summary>packets that could not be worked off: the one who sent it is out (tests)</summary>
     public int Faults { get; private set; } public string LastFault = "";
     private void Hear()
     {
         for (int most = 2000; most > 0 && _net.Poll(_buf, out int peer, out int len, out NetSignal sig); most--)
         {
-            if (sig == NetSignal.Connected) { if (_strange.Count < 64) _strange[peer] = Tick + 20 * NetConst.Rate; continue; } if (sig == NetSignal.Gone) _strange.Remove(peer); Guest? g = null; foreach (Guest q in _g) if (q.In && q.Peer == peer) g = q;
+            if (sig == NetSignal.Connected) { if (_strange.Count < 64 && !Seated(peer)) _strange[peer] = Tick + 20 * NetConst.Rate; continue; } /* the first packet can be here before the word that the line stands */ if (sig == NetSignal.Gone) _strange.Remove(peer); Guest? g = null; foreach (Guest q in _g) if (q.In && q.Peer == peer) g = q;
             if (sig == NetSignal.Gone) { if (g != null) Leave(g, true); continue; }
             try
             {

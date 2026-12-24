@@ -16,8 +16,8 @@ public static class Parties
         public readonly BadLine L = new() { Delay = 0.15, Jitter = 0.03, Loss = 0.03 }; public PartySetup P; public World W; public WorldSim S; public HostSession H; public readonly BadLine.End?[] E = new BadLine.End?[3]; public readonly GuestSession?[] G = new GuestSession?[3]; public readonly WorldSim?[] Q = new WorldSim?[3]; public readonly int[] Began = { -1, -1, -1 }, Ended = { -1, -1, -1 }, News = new int[3]; public int HostBegan = -1, HostEnded = -1; public Func<int, WorldSim, Monster, Command>? Think; public bool[] Yes = new bool[4]; public bool Out;
         public Table(PartySetup p) { P = p.Fit(); W = P.Build(); S = new WorldSim(W, true, null, P); H = new HostSession(L.Host, S, P.Players, 0, Bytes()); Wire(); }
         byte[] Bytes() => P.Write(); void Wire() { S.SeenBy = H.SeenBy; S.Waiting = H.Waiting; }
-        public void Come(int k) { E[k] ??= L.Guest(); Open(k); }
-        public ulong[] Token = { 9, 10, 11 }; public string[] Called = { "Bo", "Cy", "Di" };
+        public void Come(int k) { E[k] ??= L.Guest(LateWord); Open(k); }
+        public bool LateWord = true; public ulong[] Token = { 9, 10, 11 }; public string[] Called = { "Bo", "Cy", "Di" };
         void Open(int k) { var late = new Late(); var g = new GuestSession(E[k]!, late, k + 1, Token[k]); g.Card(k + 1, Called[k]); G[k] = g; Q[k] = null; g.Welcomed = () => { PartySetup p = PartySetup.Read(g.Match)!; late.Real = Q[k] = new WorldSim(p.Build(), false, null, p) { Own = g.Actor }; }; }
         public void Again() { P.Seed++; W = P.Build(); S = new WorldSim(W, true, null, P); H = new HostSession(H, S, Bytes()); Wire(); HostBegan = HostEnded = -1; Array.Fill(Began, -1); Array.Fill(Ended, -1); }
         PlayerInput In(int seat, WorldSim s, int actor) { if (actor < 0 || actor >= s.World.Monsters.Count) return default; PlayerInput p = s.Frozen || Think == null ? default : WorldSim.Pack(Think(seat, s, s.World.Monsters[actor])); if (Yes[seat]) p.Buttons |= WorldSim.Yes; return p; }

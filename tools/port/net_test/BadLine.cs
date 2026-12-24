@@ -31,5 +31,5 @@ public sealed class BadLine
         public void Vanish() { foreach (End o in To.Values) o.To.Remove(Id); To.Clear(); }
     }
     public readonly End Host; private int _id; public BadLine() { Host = new End(this, 0); }
-    public End Guest() { var e = new End(this, ++_id); e.To[0] = Host; Host.To[e.Id] = e; Host.In.Add(new Box(Now, e.Id, null, NetSignal.Connected)); return e; }
+    /* the word that a line stands comes after the first packets, as from the real transport (PeerTransport.Poll) */ public End Guest(bool late = false) { var e = new End(this, ++_id); e.To[0] = Host; Host.To[e.Id] = e; Host.In.Add(new Box(late ? Now + 2 : Now, e.Id, null, NetSignal.Connected)); return e; }
 }
