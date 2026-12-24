@@ -49,7 +49,7 @@ public partial class GameLink : Node
     }
     void Apply(string what)
     {
-        if (ui == null) return; var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null && !joined) return; eyes.Fov = UiSettings.Fov - 7; hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
+        if (ui == null) return; var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null && !joined || !IsInstanceValid(eyes) || !IsInstanceValid(hands)) return; /* an online story has hands of its own */ eyes.Fov = UiSettings.Fov - 7; hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
     }
     /// <summary>The island as a map: 256 x 256, drawn once.</summary>
     public static ImageTexture Chart(Island isle)
@@ -107,9 +107,11 @@ public partial class GameLink : Node
     }
     bool chapter;
     /// <summary>A chapter of the story lane (game/Story/StoryGame.cs). It has an interface of its own; its way back to the title opens this scene anew.</summary>
+    /// <summary>For checks: opens a chapter by its id as the title does.</summary>
+    public void OpenChapter(string id) => Tell(id, false);
     async void Tell(string id, bool goOn)
     {
-        if (loading) return; loading = true; try { await Sign(); } finally { loading = false; } chapter = true; Still(); Stop(); var save = Progress.Keep.Now; if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); } back.Visible = false; ui.Visible = false; GetViewport().GuiReleaseFocus(); AddChild(new Deepmaw.Story.StoryGame { Chapter = Core.Progress.StoryMap.Find(id), From = save.Check?.Chapter == id ? save.Check : null, Name = "Story" });
+        if (loading) return; loading = true; try { await Sign(); } finally { loading = false; } chapter = true; Still(); Stop(); var save = Progress.Keep.Now; if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); } back.Visible = false; ui.Visible = false; GetViewport().GuiReleaseFocus(); AddChild(new Deepmaw.Story.StoryGame { ProcessMode = ProcessModeEnum.Pausable /* this node runs on while the menu is open, the chapter must not */, Chapter = Core.Progress.StoryMap.Find(id), From = save.Check?.Chapter == id ? save.Check : null, Name = "Story" });
         if (GetNodeOrNull<Deepmaw.Story.StoryGame>("Story") is { Stands: false } half) { RemoveChild(half); half.QueueFree(); Back("The chapter could not begin", new InvalidOperationException("the chapter was not built to its end")); }
     }
 
@@ -267,7 +269,7 @@ public partial class GameLink : Node
 
     void Finish()
     {
-        var w = game.World; var M = w.Match; var p = game.Player; if (Main.Arg("shot") == null) game.ProcessMode = ProcessModeEnum.Disabled; var (title, line) = Words.End(M); var r = new EndResult { Won = M.Ending != Ending.Lost, Title = title, Line = line, HeightM = Growth.ModelHeight * p.PeakR, Eaten = p.Eaten, Time = Time(M.Elapsed) };
+        var w = game.World; var M = w.Match; var p = game.Player; if (Main.Arg("shot") == null) game.ProcessMode = ProcessModeEnum.Disabled; var (title, line) = Words.End(M); var r = new EndResult { Won = M.Ending != Ending.Lost, Title = title, Line = line, HeightM = Growth.ModelHeight * p.PeakR, Eaten = p.Eaten, Time = Time(M.Elapsed) }; r.Hero(p, FormOf(p));
         var news = Progress.Keep.Finish(M); foreach (var t in Core.Modes.Stars.Of(M)) { if (t.Done) r.Stars++; r.Goals.Add((Words.Of(t.Goal) + (news.Exists(n => n.Gain == Core.Progress.Gain.Medal && n.Goal == t.Goal) ? ", for the first time" : ""), t.Done)); } r.News = Words.Of(news); if (M.Minds.Count > 0) { r.More.Add(("Rivals swallowed", $"{M.Kills[p.Id]} of {M.Minds.Count}")); r.More.Add(("Times you fell", $"{M.Falls[p.Id]}")); } if (M.Happenings is { Offered: > 0 } h) r.More.Add(("Events won", $"{h.Won}")); if (p.Frenzy is { Score: > 0 } z) { r.Score = $"{z.Score:N0}"; r.Best = news.Exists(q => q.Gain == Core.Progress.Gain.BestScore); if (z.BestMult > 1) r.More.Add(("Best frenzy", $"\u00d7{z.BestMult}")); } ui.ShowEnd(r);
     }
     /// <summary>One picture with the word on it, before the world is built and nothing moves for a moment.</summary>
