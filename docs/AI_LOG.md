@@ -5032,6 +5032,13 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
+- After the merge with port/next: that lane had meanwhile limited the tour to the level at work and those below (Quality.Wanted); taken over. Before it, measured here for Low: 247 programs instead of 415, 156 s instead of 222 s with empty caches (software card). NEW Main.Level: whoever picks a higher level in the middle of a match sees the "Loading" page once instead of a picture that stands still (Free Play, Duel, Feast; not Story, Survival, online).
+- Correction to the entry above: Safety and the maths are untouched by all this; the Survival check for programs built in play (--late) was made before the merge, 3 for the signs on the screen after the tour and none in about six minutes.
+- Stress test of port/next 471119eb (hammer.sh 21 80, package built here): free, survival, story 21 of 21 each, 0 deaths, 0 errors.
+- **The Mac file:** NEW tools/port/mac.sh, mac_check.py, mac.entitlements, pack/README-mac.txt, preset macOS, setup.sh "templates mac"; docs/PORT.md has the notes. 372 MB, 128 s to build, MAC PASS (22 programs and libraries signed, seal fits 130 files). rcodesign's own "verify" reports a CMS error, which it calls unreliable itself; ad hoc signatures have no CMS part.
+- Tests: rounds.sh after the merge 4 of 4 starts on 2 and 4 cores (with a change of level in the match); loose.sh PASS; arm64 sums equal under qemu.
+- **Not verified:** the Mac file on any Mac (start, Metal, picture, sound, gamepad, network question, first-start time); a real graphics card and Windows for the new loading; Story and online by eye with things coming some at a time; the whole speed test end to end (my run was stopped by lack of memory); core, fight, modes and scale tests were not run after the merge.
+- **Open:** in the package without a renderer (--headless export) the shaders are missing, so game.sh needs xvfb-run.
 
 ## 2026-12-24 Lead session: joins from 7e408f6f to 65a6c4f9; checks of the third file; fourth file begun
 
