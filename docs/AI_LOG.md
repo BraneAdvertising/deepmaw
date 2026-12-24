@@ -5619,3 +5619,13 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Chapter 11 after a retry** (review of core, find 1): who died before the checkpoint stays dead, the other keeps the peace, the Earth lets go (`Voyage.Restore`); one wave kills one rival, not both (find 5). Test added.
 - `Open()` is the core lane's version (h33/pc), with `ProcessMode` handed on; h33/pc and h33/ui are merged here. Before that merge my own version was tried in one program: chapter 4 opened from chapter 4, the roof over the rain and the owner of the debris were right both times. The merged version: see the entry below, if there is one; otherwise not run.
 - Not done: finds 3 and 4 of the same review (roadblocks and counts after a retry), the army of the lands in chapter 10, the filming of the first and last seconds.
+
+## 2026-12-24, story lane (h33/story): a new try goes on with what was counted
+
+- `StoryRun.Had`: roadblocks (chapter 5), frightened people (2) and planets (12) go on from the checkpoint's number instead of from nought (core review, finds 3 and 4). `Garrison.cs`: never more roadblocks asked for than stand there. `Shore.cs`: people the friend frightens count too (find 6).
+- `StoryGame.cs`: four texts of the review (rows 2, 7, 39, 44). The other text points (what to press in chapters 7, 8 and 11, sizes in the captions) are not done.
+- The merged `Open()` was run: chapter 4 opened from chapter 4 in one program: roof over the rain and owner of the debris right both times, one story in the tree, no error line. Chapter 1 to 2 was not run: two tries were cut off by their time limit while loading.
+- Test added: a new try in chapters 2 and 5 from a checkpoint keeps the count and can be won (4 of 4 and 3 of 4 seeds). Not covered: the same for the other chapters, chapter 12's planets, the friend's scares.
+- Not verified: the checkpoint written from inside the running game (the test covers the file and the rules); a scene paused in its middle; the defeat films of chapters 1, 4 to 7 and 10 to 13, and those of 2 and 3 since their camera was changed; `all.sh`, `net` and `same` on this state.
+- Story suite on this state: NOT finished when pushed (time limit of the week): 45 PASS, 0 FAIL, up to chapter 6. The state before these small changes (834050ae): 69 PASS, 0 FAIL, then stopped by me before its end.
+- Beach defeat seen again: the whole hero is in the picture, but one second in it stands and does not lie.
