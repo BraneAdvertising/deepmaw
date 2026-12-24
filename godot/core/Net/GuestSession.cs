@@ -12,7 +12,7 @@ public enum GuestState { Connecting, Playing, Refused, Ended, Lost, /* the host 
 public sealed class GuestSession
 {
     private const int Ring = 128;
-    private readonly ITransport _net; private readonly INetSim _sim; private readonly int _species; private readonly ulong _token; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
+    private readonly ITransport _net; private readonly INetSim _sim; private int _species; private string _name = ""; private bool _card; private readonly ulong _token; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
     private readonly PlayerInput[] _in = new PlayerInput[Ring]; private readonly ActorState[] _pred = new ActorState[Ring]; private readonly Frame[] _snap = new Frame[32]; private readonly Frame _scratch = new(); private int _head;
     private double _frac, _view, _hostTick, _jit; private int _sinceHeard, _events, _newest = -1; private float _ex, _ey, _ez; private bool _hello;
     public GuestState State { get; private set; } = GuestState.Connecting;
@@ -75,8 +75,11 @@ public sealed class GuestSession
         Send(_out.AsSpan(0, w.Bytes), false);
     }
 
+    /// <summary>how I want to be called, and as which monster; the host hears it as soon as I am in</summary>
+    public void Card(int species, string name) { _species = species; _name = name; _card = true; }
     private void Hear()
     {
+        if (_card && State == GuestState.Playing) { _card = false; var c = new BitWriter(_out); c.U((uint)Msg.Card, 8); c.U((uint)_species, 8); CardText.Write(ref c, _name); Send(_out.AsSpan(0, c.Bytes), true); }
         if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); Send(_out.AsSpan(0, w.Bytes), true); }
         while (_net.Poll(_buf, out _, out int len, out NetSignal sig))
         {
