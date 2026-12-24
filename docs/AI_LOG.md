@@ -1785,3 +1785,11 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
   - Results (also inside the core lane's project, origin/h33/pc d042b64, built there without errors): net_test all passed; net_proof with 60 to 90 ms each way and 3 % loss all passed. Nothing of others was used, so nothing was added to godot/LICENSES.md.
 - NOT verified: the real room service, real phones, a real GPU, frame rate and pictures online (web worlds were stepped without drawing), Ultra against other levels, web tiers 2 to 5, sea giants with two players, touch and gamepad; for the port two machines, a router, Windows and its firewall, the real game's rules, sizes far beyond R 2, Steam.
 - Known and left: people, cars, soldiers and fish differ per PC in the web version; a PC below 20 pictures a second runs its own monster slower; a loser on time still reads DEVOURED (js/ui.js).
+
+## 2026-12-24 Port, online lane (branch h33/online), step 2: the real island for two to four players
+- port/next (633f44f) merged; the only conflict was this log, both sides kept. js/net.js and js/coop.js now also hold the review lane's changes; net_fight exit 0 on the merge, the other web tests were not repeated on it.
+- New: godot/core/Net/WorldSim.cs (the real rules joined to the sessions), godot/game/Net/OnlineGame.cs with demo/online_game.tscn (page and match).
+- Insertions in the core lane's files: Monster.Move (Walk and Fall, without eating) in core/Monster/Monster.cs; ChaseCamera.Ground in game/Camera/ChaseCamera.cs (it cast its parent to Main).
+- Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
+- Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
+- Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.

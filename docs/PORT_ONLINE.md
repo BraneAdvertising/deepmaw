@@ -10,15 +10,17 @@ Two to four players. One of them is the host: that PC alone runs the world. No s
 | guest | GuestSession.cs | the own body moves at once with the host's own rule (`PredictOwn`) and is set right when the host's word differs; everybody else is drawn a moment in the past between two states that really were |
 | fairness | HostSession.SeenBy | a bite or blow is judged by what the biter saw, at most 0.4 s back |
 | seats | HostSession | full, wrong version, closed: said so; who loses the line has 60 s to come back into the same body, meanwhile the computer plays it |
+| the real world | WorldSim.cs | joins core/Sim, Monster and Food to the sessions; a guest guesses with Monster.Move, the very code the host walks with; what is eaten is found by comparing the list of things with the last step |
 | wire | godot/game/Net/PeerTransport.cs | any of Godot's MultiplayerPeers; ENet by address now |
+| to play | godot/game/Net/OnlineGame.cs, demo/online_game.tscn | the page (host, matches in this house, an address) and the game with the core lane's own views |
 | same house | godot/game/Net/LanFinder.cs | the guest calls into the local network, hosts answer: no address to type |
 
-### What the core lane has to do (INetSim in NetTypes.cs; ToySim.cs is the example, delete it afterwards)
-1. `Step(tick, inputs)`: everything random comes from the seed and the tick; inputs only as `PlayerInput`.
-2. The body's walking, turning and swimming in ONE function, `PredictOwn`, used by the host's step and the guest's guess, and keeping position and speed between steps in the integers of `ActorState` (1/1024 unit). Otherwise guess and truth drift apart and the body twitches.
-3. Lasting changes as `WorldEvent` (kind and four numbers), never as "the whole house". People, cars, smoke: not sent; each PC has its own crowd from the same seed, only "eaten" counts.
-4. The world of a guest is built from the match settings (at most 1000 bytes: seed, island, time of day).
-5. Not solved here: the list of changes only grows (about 5 bytes each; 20 000 eaten things are 100 KB for a late comer, sent at up to 280 KB a second). When a tier ends it can start anew.
+### What other lanes have to keep in mind
+1. What moves a body belongs into `Monster.Move` (walking, falling, swimming), read only from the body, its command, the island and the obstacles. A guest runs it several times for one step when it sets itself right: no counting, no dice in there. New state that steers the walk needs a field in `ActorState` (now: knock-back, weight, stride, planted feet).
+2. Things are known by their number in `Food`: both PCs have to add the same things in the same order. NOT solved yet: things added during a match (police, debris) and people who walk about; each PC would have its own. They need events of their own.
+3. Lasting changes of houses: as `WorldEvent` (kind and four numbers), the city lane says which.
+4. Bites and blows of a player (core/Combat): judge them with `HostSession.SeenBy`. Health, limbs, actions, heat: the fields are in `ActorState`, nobody fills them yet.
+5. The list of changes only grows (about 3 bytes for an eaten thing); it can start anew when a tier ends.
 
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:
@@ -32,9 +34,13 @@ In one process, simulated time, four players and three rivals (tools/port/net_te
 Bites at the very edge of the reach, 60 to 80 ms each way: 6 of 157 hit when judged by the present, all when judged by what the biter saw.
 A host's step costs about 1 microsecond and 7 bytes of memory for the net itself.
 
-Real programs (tools/port/net_proof.js): one host and three guests, four Godot processes on one machine over ENet, the guests through a UDP line of 60 to 90 ms each way with 3 % lost: same world on all four at the end, corrections at most 0.45 m, 1 to 2 % of inputs late, largest packet 202 bytes, a fifth player is refused. Local search: found and joined in one test on one machine.
+With the real rules (three players, 40 s, eating, running, jumping): own body set right by at most 1 cm at R 0.4, 2 cm at R 12 (60 to 90 ms, 3 % lost), 3 cm at R 40 (100 to 150 ms, 5 % lost); at rest everybody stands at exactly the same place; the same things are eaten everywhere; 1 500 to 2 600 bytes a second to a guest.
 
-NOT verified: two machines, a home router, the firewall question Windows asks at the first hosting, a real line, the real game's rules (only the stand-in world), sizes far beyond R 2.
+Real programs, real island (REAL=1): one host and three guests, R 3, 60 to 90 ms, 3 % lost: same world on all four, same places, own body set right by 0.4 m at most, largest packet 124 bytes.
+
+Real programs, stand-in world (tools/port/net_proof.js): one host and three guests, four Godot processes on one machine over ENet, the guests through a UDP line of 60 to 90 ms each way with 3 % lost: same world on all four at the end, corrections at most 0.45 m, 1 to 2 % of inputs late, largest packet 202 bytes, a fifth player is refused. Local search: found and joined in one test on one machine.
+
+NOT verified: two machines, a home router, the firewall question Windows asks at the first hosting, a real line, fights, people and cars that move, police, buildings (not in core yet), other species than DEEPMAW online (no models yet), the name tags over friends by eye, a gamepad on the page.
 
 ## How friends find each other for free
 | way | cost | what friends do | state, source |
@@ -53,8 +59,10 @@ Recommendation: address and same house now, UPnP as a small extra, Steam when th
 ```
 bash tools/port/setup.sh && . ~/.dmport/env.sh     # setup.sh is on port/next
 bash tools/port/net_demo.sh /tmp/netdemo
-$GODOT --path /tmp/netdemo demo/online.tscn        # H host, J join a match in this house; WASD, shift, left mouse button
+$GODOT --path godot demo/online_game.tscn           # the real island; build godot/DEEPMAW.csproj first
+$GODOT --path /tmp/netdemo demo/online.tscn        # stand-in world: H host, J join a match in this house; WASD, shift, left mouse button
 $GODOT --path /tmp/netdemo demo/online.tscn -- --join=192.168.1.20
 (cd tools/port/net_test && dotnet run -c Release)   # rules, bad lines, rubbish, memory: about 15 s
 node tools/port/net_proof.js /tmp/netdemo 60 30 3   # real programs: about 30 s
+REAL=1 EXTRA="--r=3" node tools/port/net_proof.js $PWD/godot 60 30 3
 ```
