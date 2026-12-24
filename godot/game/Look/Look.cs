@@ -48,7 +48,7 @@ public partial class Look : Node3D
     /// <summary>Daylight 0..1, for the sea.</summary>
     public float Day => MathF.Max(0.04f, MathF.Sin((Hour - 6) / 12 * MathF.PI) * (1 - .85f * Now.Dark * Now.Dark) /* closed clouds: no net of light on the bed */);
     /// <summary>The hero in this picture, for what surrounds its feet.</summary>
-    public void Feet(Core.Monster hero, float blend) => mist.Follow(hero, Tone, blend, Warming);
+    public void Feet(Core.Monster hero, float blend) => mist.Follow(hero, Tone, MathF.Min(1, .7f * Now.Rain + Now.Fog), blend, Warming);
     /// <summary>While everything is drawn once behind the dark sheet: also what is seen only later.</summary>
     public bool Warming;
     public float ShadowReach => sun.DirectionalShadowMaxDistance;
