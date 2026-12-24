@@ -3116,3 +3116,12 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Tests on the merged code: godot/test 1 FAIL ("houses stop the small", R 3 at x 43); modes 2 FAIL (newcomer 70 / 45 / 33 %; Feast R 22.3, 17 % eaten); story 31 PASS, 1 FAIL (police, 100 / 100 / 83 %); scale 12 PASS. The same four fail on untouched port/next f4d8bba (houses, police and newcomer with the same numbers, Feast there R 20.2), so they are not from this branch. godot/test/fight not run.
 - Pictures: life_1.jpg, life_2.jpg (a hunter posed before the lens, not one met in play).
 - Not verified: a hunter met on screen in a running match (two tries at sea, none in the frame); online: guests do not get the hunters' places as far as I can see (nothing about them in core/Net), so they would not see them.
+## 2026-12-24 Port, effects lane (branch h33/fx), step 4: the army in the real town; the cost of smoke
+- Seen in the real game (docs/art/port/fx_army_city.jpg): tank, patrol car, gunship, hits on the hero, the ray at R 9. In one run at R 14 after 20 s: 17 vehicles, 18 shots, 13 hits, 2 lost.
+- Patrol car: colour and wheels baked in by tools/port/army_glb.js (they came out white). Glass a little rougher after the picture was taken, not looked at again.
+- Smoke was over budget: one fire held about 38 puffs. Now about nine to a column, and Fx.Most (3) thins out new puffs when they already cover the picture more often than that. Same scene (R 9, ray level 1 for 18 s): 1285 puffs, 6.95 layers, 1.69 ms -> 228 puffs, 3.69 layers, 1.01 ms. A layer is the whole picture covered once, counted without what houses hide; ms are one core, debug build, busy cloud machine. The smoke over burning houses is thinner for it.
+- Event Fell (a tree goes over): dust when its crown reaches the ground. Not seen.
+- Main.cs, for pictures: --look=army [--kind=Tank] [--close=12]; the SHOT line prints vehicles, puffs, layers and ms.
+- Tests: build 0 errors; the runs of the real game without an error line. godot/test not repeated (nothing in core changed since step 3).
+- Not verified: the budget of 2 ms on a GTX 1660; wrecks, launcher and jet close up in the real game; hits on water; Atomic; online.
+- Next: wrecks and water hits by eye, soldiers.
