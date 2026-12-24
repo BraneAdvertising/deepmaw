@@ -135,7 +135,8 @@ public sealed class Isles : ISystem
     public static float IsletAt(float q) => q < 1 ? 0.24f * (1 - q * q) * (0.55f + 0.45f * (1 - q)) : -0.35f * (q - 1);
 
     // ------------------------------------------------------------------ rules
-    public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex];
+    /// <summary>Online guest, while it guesses its own step: land up to this size counts as eaten already.</summary>
+    public float Edible; public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex] && (Edible <= 0 || food.Size[foodIndex] > Edible);
     public bool HomeThere => There(Home);
     /// <summary>The ground away from the first island: whichever island stands there, else the sea bed. It falls to 600 m far out; from there a monster of a kilometre can stand in the open sea, and for one of ten the sea is a puddle.</summary>
     public float HeightAt(float x, float z)
@@ -150,11 +151,13 @@ public sealed class Isles : ISystem
     }
     public (float x, float z, float yaw) ShipAt(int i, float time) { var s = Ships[i]; float a = s.Phase + s.Turn * time; return (s.X + Exact.Cos(a) * s.Way, s.Z + Exact.Sin(a) * s.Way, s.Turn > 0 ? -a : -a + MathF.PI); }
     void Sail(float time) { if (Open) for (int i = 0; i < Ships.Length; i++) if (food.Alive[Ships[i].Food]) { var (x, z, yaw) = ShipAt(i, time); food.Move(Ships[i].Food, x, 0, z, yaw); } }
+    /// <summary>Online guest: what goes with the first island comes from the host by number; places differ by a hair between two PCs, and one shoal at the rim would be enough for two different worlds.</summary>
+    public bool Follows;
     /// <summary>An island that is swallowed takes along what stood on it.</summary>
     public void Step(World w, float dt)
     {
         if (!Open) return; Sail(w.Time);
         for (int i = 0; i < All.Count; i++) if (!taken[i] && !food.Alive[All[i].Food]) { taken[i] = true; foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); }
-        if (!homeTaken && !HomeThere) { homeTaken = true; w.Obstacles = null; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
+        if (!homeTaken && !HomeThere) { homeTaken = true; w.Obstacles = null; if (Follows) return; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
     }
 }
