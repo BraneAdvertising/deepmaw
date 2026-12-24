@@ -11,8 +11,6 @@ namespace Deepmaw.NetTest;
 /// <summary>Survival for two over a bad line, both played by the test runner of core/Modes/Survival.cs, which on the guest sees only what its own PC shows.</summary>
 public static class OnFoot
 {
-    static PlayerInput Pack(Person p) => WorldSim.Pack(new Command { MoveX = Norm(p).x, MoveZ = Norm(p).z, Run = p.WantSprint, Down = p.WantCrouch, Jump = p.WantDive, Sweep = p.WantUse || p.Holds, Atomic = p.WantFlare, AimYaw = p.FlareYaw });
-    static (float x, float z) Norm(Person p) { float l = MathF.Sqrt(p.MoveX * p.MoveX + p.MoveZ * p.MoveZ); return l > 1 ? (p.MoveX / l, p.MoveZ / l) : (p.MoveX, p.MoveZ); }
     public static void Run(Action<bool, string, string> ok, uint seed, float length, bool knock, double delay = 0.15)
     {
         Console.WriteLine($"-- survival for two, seed {seed}, {length} s{(knock ? ", one is knocked down and helped up" : "")}; {delay * 1000:0} to {delay * 1000 + 30:0} ms each way, 3 % lost"); var L = new BadLine { Delay = delay, Jitter = 0.03, Loss = 0.03 }; var set = new PartySetup { Kind = PartyKind.Survive, Players = 2, Rivals = 2, Length = length, Truce = 20, Seed = seed }.Fit(); var again = PartySetup.Read(set.Write())!;
@@ -21,8 +19,8 @@ public static class OnFoot
         for (int i = 0; i < (length + 90) * 60; i++)
         {
             L.Now += 1 / 60.0; PlayerInput me = default, you = default; if (hs.Stage == PartyPhase.Lobby && hs.Seated == 2 && i > 120) hs.Start(); if (hs.Stage == PartyPhase.Play && start < 0) start = H.Tick; if (gs.Stage == PartyPhase.Play && gstart < 0) gstart = (int)Math.Floor(g.ViewTick);
-            if (hs.Stage == PartyPhase.Play) { ra ??= new Runner(A, 0.8f, seed); ra.Step(World.Dt); me = Pack(A.Person); if (knock && !done && A.Elapsed > 12 && A.People[1].Under <= 0) { done = true; Person p = A.People[1]; Monster m = A.Hunters[0].M; m.X = p.X; m.Z = p.Z; m.R = 1.6f; m.Mass = Growth.MassOf(m.R); p.Safe = 0; m.Vx = 2; m.SpeedNow = 2; A.Hunters[0].BlindTill = A.Elapsed + 20; } }
-            if (gs.Stage == PartyPhase.Play && B.People.Count > 1) { rb ??= new Runner(B, 0.8f, seed + 9, B.People[1]); rb.Step(World.Dt); you = Pack(B.People[1]); if (knock && done && A.People[1].Down) you = default; }
+            if (hs.Stage == PartyPhase.Play) { ra ??= new Runner(A, 0.8f, seed); ra.Step(World.Dt); me = WorldSim.Pack(A.Person); if (knock && !done && A.Elapsed > 12 && A.People[1].Under <= 0) { done = true; Person p = A.People[1]; Monster m = A.Hunters[0].M; m.X = p.X; m.Z = p.Z; m.R = 1.6f; m.Mass = Growth.MassOf(m.R); p.Safe = 0; m.Vx = 2; m.SpeedNow = 2; A.Hunters[0].BlindTill = A.Elapsed + 20; } }
+            if (gs.Stage == PartyPhase.Play && B.People.Count > 1) { rb ??= new Runner(B, 0.8f, seed + 9, B.People[1]); rb.Step(World.Dt); you = WorldSim.Pack(B.People[1]); if (knock && done && A.People[1].Down) you = default; }
             H.Input = me; H.Step(); hw.Events.Clear(); if (A.People.Count > 1) truth[H.Tick] = (A.People[0].X, A.People[0].Z, A.People[1].Down, A.Hunters.Select(h => h.State).ToArray(), A.Hunters.Select(h => h.M.X).ToArray()); if (A.People.Count > 1 && A.People[1].Down) { downs++; if (A.People[1].Help > 0) helpT++; }
             g.Input = you; g.Update(1 / 60.0); if (g.State == GuestState.Playing) { gs.Show(g); gw.Events.Clear(); if (B.People.Count > 1 && B.People[1].Down) seenDown++; if (gs.Stage == PartyPhase.Play && truth.TryGetValue((int)Math.Floor(g.ViewTick), out var t)) { looks++; double d = Math.Sqrt(Math.Pow(t.x - B.People[0].X, 2) + Math.Pow(t.z - B.People[0].Z, 2)); off += d; worst = Math.Max(worst, d); for (int h = 0; h < t.mood.Length; h++) { hl++; hoff += Math.Abs(t.mx[h] - B.Hunters[h].M.X); if (B.Hunters[h].State != t.mood[h]) moods++; } } }
             if (hs.Stage == PartyPhase.Over && gs.Stage == PartyPhase.Over) break;

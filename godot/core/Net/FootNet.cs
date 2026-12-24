@@ -28,6 +28,9 @@ public sealed partial class WorldSim
     }
     private bool[] _used = Array.Empty<bool>();
 
+    /// <summary>what this person wants, as the keys that travel (test players)</summary>
+    public static PlayerInput Pack(Person p) { float l = MathF.Max(1, MathF.Sqrt(p.MoveX * p.MoveX + p.MoveZ * p.MoveZ)); return Pack(new Command { MoveX = p.MoveX / l, MoveZ = p.MoveZ / l, Run = p.WantSprint, Down = p.WantCrouch, Jump = p.WantDive, Sweep = p.WantUse || p.Holds, Atomic = p.WantFlare, AimYaw = p.FlareYaw }); }
+
     // ---- host
     private int FootJoin(int seat)
     {
