@@ -66,7 +66,7 @@ if ( uUw.x > 0. && vSandW.y < -5. && fract( 52.9829189 * fract( dot( gl_FragCoor
 #endif
   q = mix( q, mix( vec3( 0.30, 0.25, 0.22 ), vec3( 0.80, 0.74, 0.65 ), max( s1.a, s2.a ) ), sp );
   q = mix( q, wcol, weed * 0.92 );
-  q *= mix( 1., 0.56, sandWet );
+  q *= mix( 1., 0.72, sandWet );   /* with the film of water over it (js/shore.js) wet sand is half as bright as dry; darker, it stood as a black border between beach and sea */
   /* tracks */
   vec2 td = abs( p - uTrkB.xy ); float te = max( td.x, td.y ) * uTrkA.x * 2.; if ( uTrkB.z > 0. && te < 0.97 ) { vec2 tu = p * uTrkA.x; float e = uTrkA.y, v = texture2D( uTrk, tu ).r - 0.5, vx = texture2D( uTrk, tu + vec2( e, 0. ) ).r - 0.5, vz = texture2D( uTrk, tu + vec2( 0., e ) ).r - 0.5; float k = uTrkB.z * smoothstep( 0.97, 0.85, te ); sandS = sandS * ( 1. - 0.6 * k * smoothstep( 0., 0.2, abs( v ) ) ) + clamp( vec2( vx - v, vz - v ) * uTrkA.z, -1.1, 1.1 ) * k; q *= 1. + k * min( v * 1.15, 0.25 ); }
   diffuseColor.rgb = mix( diffuseColor.rgb, q * diffuse * uSandD, sandM );

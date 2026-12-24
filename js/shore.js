@@ -270,7 +270,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   if (dry > 0.) {   // ---- wet sand: darker, a mirror while the film lasts, foam left at the high-water mark ----
     if (wetS < 0.01 && lineF < 0.01) discard;
     float gl = wetS*mix(0.12, 1., fresh), sf = F*gl; vec2 fl = foamCut(p, 0.9, clamp(lineF*0.85, 0., 0.9), 0., vec4(0.)); float fa = fl.x*(0.55 + 0.45*fl.y);
-    float dk = 0.46*wetS; vec3 c = sky*sf + sun*gl*0.8; float a = 1. - (1. - dk)*(1. - sf); c = mix(c, lit*0.82*(0.7 + 0.45*fl.y), fa); a = mix(a, 1., fa); return vec4(c, a); }
+    float dk = 0.30*wetS; vec3 c = sky*sf + sun*gl*0.8; float a = 1. - (1. - dk)*(1. - sf); c = mix(c, lit*0.82*(0.7 + 0.45*fl.y), fa); a = mix(a, 1., fa); return vec4(c, a); }
   // ---- the water's own light ----
   float turb = near ? S.br*0.9 + 0.5*smoothstep(6., 0., C.s)*h0 : 0., gz = 1. - nv, ph = dep*(1.05 + 9.*gz*gz*gz*gz), T = exp(-ph*(0.5 + 1.1*turb));
   vec3 shal = mix(uShallow, vec3(dot(uShallow, vec3(0.3, 0.55, 0.15))), 0.42)*0.55, deepC = mix(uDeep, vec3(dot(uDeep, vec3(0.3, 0.55, 0.15))), 0.28)*vec3(0.95, 1.05, 0.85), midC = mix(uShallow, uDeep, 0.78); midC = mix(midC, vec3(dot(midC, vec3(0.3, 0.55, 0.15))), 0.3)*vec3(0.75, 0.82, 0.68); float dd = dep;
@@ -303,9 +303,9 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   if (bF > 0.01) { vec2 f = foamCut(p, 21., clamp(bF, 0., 1.), 0., vec4(0.)); cF = max(cF, f.x); }
   float fs = clamp(dot(normalize(N + vec3(0., 0.35, 0.)), L), 0., 1.); vec3 foamC = (amb*(0.5 + 0.35*abs(N.y)) + sunE*0.30*fs)*(0.42 + 0.62*rel)*vec3(0.97, 1., 1.0); if (cF > 0.02) foamC = max(foamC, skyAt(normalize(N + vec3(0., 0.6, 0.)), 0.8)*(0.62 + 0.42*rel)); /* never darker than the light of the whole sky on something white */ float fa = cF*(0.8 + 0.2*rel)*ed;
   vec3 c = (1. - F)*(body*(1. - T) + add*T) + F*sky + sun*(1. - 0.8*fa); float a = 1. - (1. - F)*T;
-  if (near) a = 1. - (1. - a)*(1. - mix(0.46, 0.2, smoothstep(0.02, 1.2, dep)));   /* sand under water is as dark as wet sand */
+  if (near) a = 1. - (1. - a)*(1. - mix(0.30, 0.2, smoothstep(0.02, 1.2, dep)));   /* sand under water is as dark as wet sand */
   c = mix(c, foamC, fa); a = mix(a, 1., fa*0.96);
-  if (beach && C.s < 0.4*X && S.P < 0.05) { float ge = abs(dot(gX, C.n)) + abs(dot(gY, C.n)), fd = clamp((C.s - o.x)/max(ge, 1e-4), 0., 1.); c = mix(sky*F, c, fd); a = mix(1. - 0.54*(1. - F), a, fd); }   /* the edge of the sheet, one pixel soft */
+  if (beach && C.s < 0.4*X && S.P < 0.05) { float ge = abs(dot(gX, C.n)) + abs(dot(gY, C.n)), fd = clamp((C.s - o.x)/max(ge, 1e-4), 0., 1.); c = mix(sky*F, c, fd); a = mix(1. - 0.70*(1. - F), a, fd); }   /* the edge of the sheet, one pixel soft */
   return vec4(c, a); }
 #if defined(DM_FAN) && defined(DM_MID)
 varying vec4 vG; varying vec3 vB, vL;
@@ -329,8 +329,8 @@ vec4 plainSea(vec3 V, vec2 tN, float tF, float tD, vec2 bN, float bF){
     if (s < 60.) { float d = max(-vGr, 0.) + ${D0}, H1 = h0*sfWv(floor(vU + 0.5) - 1., vC.y).x*w*pow(2./d, 0.22), g2 = x*uSfA.y + uSfA.y; cv = max(cv, film*smoothstep(-0.5, 0.6, s)*smoothstep(0.84, 1.1, H1/(0.8*d + 0.1*H1))*0.62*exp(-g2/5.5)); } }
   if (gale > 0.05) cv = max(cv, 0.9*smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, R3.z*4.5 + vE.z*gale*0.9)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale));
   cv = max(cv, film*max(tF*0.85, bF));   /* nothing of it on sand the water has left */ vec2 fm = vec2(0.); if (cv > 0.01) fm = foamCut(vec2(vC.y*uSfB.z*1.9 + uTime*0.06, s - (beach ? 0.75*max(fr, -X) : 0.)), 3.0, min(cv, 0.97), 0.12, vec4(0.)); float fa = fm.x*(0.8 + 0.2*fm.y);
-  float T = vG.x; vec3 cw = (1. - F)*vB*(1. - 0.25*tD)*(1. - T) + F*sky + sun; float aw = 1. - (1. - F)*T*mix(0.46, 0.2, min(dep*0.83, 1.));
-  if (film < 0.999) { float g = wet*mix(0.12, 1., fresh); if (wet < 0.01) discard; cw = mix((sky*F + sun*0.6)*g, cw, film); aw = mix(1. - (1. - 0.46*wet)*(1. - F*g), aw, film); }
+  float T = vG.x; vec3 cw = (1. - F)*vB*(1. - 0.25*tD)*(1. - T) + F*sky + sun; float aw = 1. - (1. - F)*T*mix(0.70, 0.8, min(dep*0.83, 1.));
+  if (film < 0.999) { float g = wet*mix(0.12, 1., fresh); if (wet < 0.01) discard; cw = mix((sky*F + sun*0.6)*g, cw, film); aw = mix(1. - (1. - 0.30*wet)*(1. - F*g), aw, film); }
   cw = mix(cw, vL*(0.42 + 0.62*fm.y), fa); aw = mix(aw, 1., fa*0.96); cw = mix(cw, uFogCol*aw, vG.y); return vec4(mix(cw, uSkyHor*aw, vG.z), aw); }
 #endif
 `;
