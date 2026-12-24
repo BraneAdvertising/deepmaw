@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using Deepmaw.Core;
+using Deepmaw.Core.Modes;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>
+/// SURVIVAL on the screen: runs core/Modes/Survival.cs, draws it, and turns the player's input into the person's wishes. Main.cs is for matches in which the player is a monster; this node stands in its place.
+/// STAND-INS until the lanes hand over their own: the houses (BlockTown as plain blocks; the monsters still walk through them), the person, the cars, the lids and the helicopter.
+/// For pictures: --mode=survival --shot=file.png --after=60 [--skill=0.6] [--hud]
+/// </summary>
+public partial class SurvivalGame : Node3D
+{
+    public MatchSetup Setup; public World World { get; private set; } public Survival Game { get; private set; } public Camera3D Eye { get; private set; } public Controls Controls { get; private set; } public float Yaw => aim.Yaw;
+    /// <summary>Metres on foot, for the end screen.</summary>
+    public float Walked => Game.Person.Moved;
+    readonly Clock clock = new(); readonly List<(Monster m, KaijuView v)> views = new(); BlockTown town; ChaseCamera aim; FoodView food; SeaView sea; Node3D body, heli, rotor; Node3D[] limbs; MeshInstance3D flare; OmniLight3D lamp, flash; Runner runner; string shot; float shotAfter;
+    float px, py, pz, phase, was, flareLeft, alarmLeft, arm = 4.4f; int alarms;
+
+    static StandardMaterial3D Paint(string c, float rough = 0.8f, float glow = 0) => new() { AlbedoColor = new Color(c), Roughness = rough, EmissionEnabled = glow > 0, Emission = new Color(c), EmissionEnergyMultiplier = glow };
+    static MeshInstance3D Part(Node3D to, Mesh m, Material mat, Vector3 at) { var p = new MeshInstance3D { Mesh = m, MaterialOverride = mat, Position = at }; to.AddChild(p); return p; }
+
+    public override void _Ready()
+    {
+        shot = Main.Arg("shot"); shotAfter = Main.ArgF("after", 2); if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
+        World = new World(Setup); Scatter.Fill(World); town = new BlockTown(World.Island); Game = new Survival(World, Setup.Rules, town); Game.FillSpots(); var p = Game.Person; if (shot != null || Main.Arg("bot") != null) runner = new Runner(Game, Main.ArgF("skill", 0.6f), Setup.Seed);
+        AddChild(new LookStandIn(Setup.Hour)); AddChild(new IslandView(World.Island)); AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(food = new FoodView(World.Food)); Houses(); Things(); Somebody(); Helicopter();
+        foreach (var h in Game.Hunters) { var v = new KaijuView(h.M); AddChild(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
+        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f }; AddChild(Controls = new Controls(aim)); AddChild(Eye = new Camera3D { Fov = 55, Near = 0.05f, Far = 6000, Current = true }); Keep();
+    }
+    public override void _ExitTree() { if (IsInstanceValid(aim)) aim.Free(); }
+
+    void Houses()
+    {
+        var at = new List<Transform3D>(); var I = World.Island; const float B = BlockTown.Block; for (float x = (MathF.Floor(-I.R0 * 1.3f / B) + 0.5f) * B; x < I.R0 * 1.3f; x += B) for (float z = (MathF.Floor(-I.R0 * 1.3f / B) + 0.5f) * B; z < I.R0 * 1.3f; z += B) { float top = town.Roof(x, z); if (top < 0) continue; float low = I.HeightAt(x, z) - 8, h = top - low; at.Add(new Transform3D(Basis.FromScale(new Vector3(2 * BlockTown.Half, h, 2 * BlockTown.Half)), new Vector3(x, low + h / 2, z))); }
+        var im = Image.CreateEmpty(32, 32, true, Image.Format.Rgb8); im.Fill(Colors.White); im.FillRect(new Rect2I(9, 8, 14, 16), new Color(0.22f, 0.27f, 0.33f)); im.FillRect(new Rect2I(8, 24, 16, 2), new Color(0.8f, 0.8f, 0.8f)); im.GenerateMipmaps();
+        var mat = new StandardMaterial3D { AlbedoTexture = ImageTexture.CreateFromImage(im), Uv1Triplanar = true, Uv1WorldTriplanar = true, Uv1Scale = Vector3.One / 3.5f, Uv1TriplanarSharpness = 20, VertexColorUseAsAlbedo = true, Roughness = 0.9f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
+        Many(new BoxMesh(), mat, at, i => { uint h = (uint)i * 2654435761; return Color.FromHsv(0.04f + (h >> 8 & 255) / 2600f, 0.12f + (h >> 16 & 63) / 400f, 0.62f + (h >> 24 & 63) / 220f); });
+    }
+    void Many(Mesh mesh, Material mat, List<Transform3D> at, Func<int, Color> tint) { if (at.Count == 0) return; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = at.Count }; for (int i = 0; i < at.Count; i++) { mm.SetInstanceTransform(i, at[i]); mm.SetInstanceColor(i, tint(i)); } AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat }); }
+    void Things()
+    {
+        List<Transform3D> cars = new(), tops = new(), lids = new(); var red = new List<bool>(); foreach (var s in Game.Spots) { var at = new Vector3(s.X, World.Island.HeightAt(s.X, s.Z), s.Z); if (s.Kind == SpotKind.Lid) { lids.Add(new Transform3D(Basis.Identity, at + Vector3.Up * 0.05f)); continue; } cars.Add(new Transform3D(Basis.Identity, at + Vector3.Up * 0.62f)); tops.Add(new Transform3D(Basis.Identity, at + Vector3.Up * 1.2f)); red.Add(s.Kind == SpotKind.RescueCar); }
+        var paint = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.35f, Metallic = 0.3f }; Color Of(int i) => red[i] ? new Color(0.8f, 0.05f, 0.04f) : Color.FromHsv((i * 0.61f) % 1, 0.35f, 0.5f); Many(new BoxMesh { Size = new Vector3(4.3f, 0.75f, 1.8f) }, paint, cars, Of); Many(new BoxMesh { Size = new Vector3(2.2f, 0.6f, 1.55f) }, paint, tops, i => red[i] ? Colors.White : new Color(0.1f, 0.13f, 0.16f));
+        Many(new CylinderMesh { TopRadius = 0.55f, BottomRadius = 0.6f, Height = 0.12f, RadialSegments = 20 }, new StandardMaterial3D { VertexColorUseAsAlbedo = true, Metallic = 0.6f, Roughness = 0.5f }, lids, _ => new Color(0.75f, 0.52f, 0.12f));
+        AddChild(flash = new OmniLight3D { LightColor = new Color(1, 0.55f, 0.1f), OmniRange = 22, LightEnergy = 0 }); AddChild(lamp = new OmniLight3D { LightColor = new Color(1, 0.25f, 0.12f), OmniRange = 38, LightEnergy = 0 }); flare = Part(this, new SphereMesh { Radius = 0.22f, Height = 0.44f }, Paint("ff5030", 1, 8), new Vector3(0, -400, 0));
+    }
+    void Somebody()
+    {
+        AddChild(body = new Node3D()); var cloth = Paint("d9822b"); var jeans = Paint("2b3a55"); var skin = Paint("c98f6b"); limbs = new Node3D[4]; Part(body, new CapsuleMesh { Radius = 0.2f, Height = 0.72f }, cloth, new Vector3(0, 1.15f, 0)); Part(body, new SphereMesh { Radius = 0.13f, Height = 0.28f }, skin, new Vector3(0, 1.62f, 0)); Part(body, new SphereMesh { Radius = 0.145f, Height = 0.26f }, Paint("3a2618"), new Vector3(0, 1.66f, -0.03f)); Part(body, new BoxMesh { Size = new Vector3(0.3f, 0.4f, 0.16f) }, Paint("24303a"), new Vector3(0, 1.2f, -0.23f));
+        for (int i = 0; i < 4; i++) { bool leg = i < 2; float side = i % 2 == 0 ? -1 : 1; body.AddChild(limbs[i] = new Node3D { Position = leg ? new Vector3(0.1f * side, 0.88f, 0) : new Vector3(0.26f * side, 1.4f, 0) }); Part(limbs[i], new CapsuleMesh { Radius = leg ? 0.085f : 0.06f, Height = leg ? 0.9f : 0.62f }, leg ? jeans : cloth, new Vector3(0, leg ? -0.43f : -0.28f, 0)); if (leg) Part(limbs[i], new BoxMesh { Size = new Vector3(0.11f, 0.08f, 0.26f) }, Paint("e8e4da"), new Vector3(0, -0.84f, 0.05f)); }
+    }
+    void Helicopter()
+    {
+        AddChild(heli = new Node3D { Position = new Vector3(0, -400, 0) }); var red = Paint("c8261c", 0.4f); Part(heli, new CapsuleMesh { Radius = 1.25f, Height = 5 }, red, new Vector3(0, 1.7f, 0)).RotationDegrees = new Vector3(90, 0, 0); Part(heli, new BoxMesh { Size = new Vector3(0.4f, 0.5f, 5) }, red, new Vector3(0, 2.1f, -4.4f)); Part(heli, new BoxMesh { Size = new Vector3(0.15f, 1.6f, 0.9f) }, Paint("f2efe6"), new Vector3(0, 2.8f, -6.6f)); Part(heli, new SphereMesh { Radius = 1.15f, Height = 2 }, Paint("10202a", 0.15f), new Vector3(0, 1.85f, 1.6f));
+        foreach (float x in new[] { -1.1f, 1.1f }) Part(heli, new BoxMesh { Size = new Vector3(0.12f, 0.12f, 4) }, Paint("20242a"), new Vector3(x, 0.1f, 0)); heli.AddChild(rotor = new Node3D { Position = new Vector3(0, 3.2f, 0) }); foreach (float a in new[] { 0f, 90f }) Part(rotor, new BoxMesh { Size = new Vector3(11, 0.05f, 0.3f) }, Paint("20242a"), Vector3.Zero).RotationDegrees = new Vector3(0, a, 0);
+        Part(heli, new CylinderMesh { TopRadius = 0.5f, BottomRadius = 1.4f, Height = 60, RadialSegments = 16, CapTop = false, CapBottom = false }, new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoColor = new Color(0.6f, 1, 0.7f, 0.16f), CullMode = BaseMaterial3D.CullModeEnum.Disabled }, new Vector3(0, 33, 0)).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+    }
+
+    void Keep() { var p = Game.Person; px = p.X; py = p.Y; pz = p.Z; }
+    void Step()
+    {
+        var p = Game.Person; if (p.Under > 0) p.WantUse = p.WantFlare = p.WantDive = false; Keep(); runner?.Step(World.Dt); int thrown = Game.FlaresThrown; float yaw = p.FlareYaw, x = p.X, y = p.Y, z = p.Z; World.Step(); if (Dist(px, pz, p.X, p.Z) > 3) Keep();   /* through a manhole: no gliding */
+        flareLeft -= World.Dt; alarmLeft -= World.Dt; if (Game.FlaresThrown > thrown) { float s = MathF.Sin(yaw), c = MathF.Cos(yaw), d = 6; while (d < Survival.FlareThrow && !town.Solid(x + s * d, y + 1.4f + 5 * MathF.Sin(MathF.PI * d / Survival.FlareThrow), z + c * d)) d += 2; x += s * d; z += c * d; flare.Position = lamp.Position = new Vector3(x, World.Island.HeightAt(x, z) + 0.5f, z); flareLeft = Survival.FlareTime; }
+        if (Game.Alarms > alarms) { alarms = Game.Alarms; alarmLeft = Survival.AlarmTime; flash.Position = new Vector3(p.X, p.Y + 1.8f, p.Z); }
+    }
+    static float Dist(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+
+    public override void _Process(double delta)
+    {
+        float dt = (float)delta; var p = Game.Person; var c = Controls.Read();
+        if (runner == null) { p.MoveX = c.MoveX; p.MoveZ = c.MoveZ; p.WantSprint = c.Run; p.WantCrouch = On("dive"); p.WantDive |= Hit("jump") || Hit("bite"); p.WantUse |= Hit("sweep"); p.WantFlare |= Hit("atomic"); p.FlareYaw = aim.Yaw; }
+        if (shot != null) while (World.Time < shotAfter - 0.2f && Game.Ending == Ending.None) { Step(); food.Apply(World.Events); World.Events.Clear(); }
+        int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); food.Apply(World.Events); World.Events.Clear();
+        foreach (var (m, v) in views) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, dt); }
+        if (runner != null && Game.Hunters.Count > 0) { Hunterward(); }
+        Draw(clock.Blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
+    }
+    static bool On(string a) => InputMap.HasAction(a) && Input.IsActionPressed(a);
+    static bool Hit(string a) => InputMap.HasAction(a) && Input.IsActionJustPressed(a);
+    /// <summary>The test player looks at the nearest monster, so that a picture shows it.</summary>
+    void Hunterward() { var p = Game.Person; Monster b = null; float bd = 1e9f; foreach (var h in Game.Hunters) { float d = Dist(h.M.X, h.M.Z, p.X, p.Z); if (d < bd) { bd = d; b = h.M; } } aim.Yaw = MathF.Atan2(b.X - p.X, b.Z - p.Z); }
+    void Draw(float blend, float dt)
+    {
+        var p = Game.Person; var at = new Vector3(Num.Lerp(px, p.X, blend), Num.Lerp(py, p.Y, blend), Num.Lerp(pz, p.Z, blend)); body.Visible = p.Alive && !p.Aboard && p.Under <= 0; float low = 0.42f * p.Crouch; body.Position = at - Vector3.Up * low * 0.55f; bool dive = p.DiveLeft > 0; body.Rotation = new Vector3(dive ? 1.15f : 0.35f * p.Crouch + 0.02f * p.Speed, p.Yaw, 0);
+        phase += (p.Moved - was) * 2.2f; was = p.Moved; float sw = MathF.Min(1, p.Speed / 5) * 0.95f; for (int i = 0; i < 4; i++) limbs[i].Rotation = new Vector3(MathF.Sin(phase + (i is 0 or 3 ? 0 : MathF.PI)) * sw - (i < 2 ? 0.7f * p.Crouch : 0.3f * p.Crouch), 0, 0);
+        /* the camera over the right shoulder; it comes nearer when a wall is behind it */
+        float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.5f; float free = 0.6f; while (free < 4.4f && !Shut(look + (side + back * free))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);
+        var eye = look + side * MathF.Min(1, arm / 2) + back * arm; eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); Eye.Position = eye; Eye.LookAt(eye - back * 10);
+        flare.Visible = flareLeft > 0; lamp.LightEnergy = flareLeft > 0 ? 5 + MathF.Sin(World.Time * 31) : 0; flash.LightEnergy = alarmLeft > 0 && World.Time % 0.7f < 0.35f ? 6 : 0;
+        if (Game.Rescue >= 0) { float up = MathF.Max(0, Game.Rescue - (Survival.RescueTime - 14)) / 14; heli.Position = new Vector3(Game.LandX, World.Island.HeightAt(Game.LandX, Game.LandZ) + 70 * up * up, Game.LandZ); rotor.RotateY(dt * 22); }
+    }
+    bool Shut(Vector3 q) => town.Solid(q.X, q.Y, q.Z) || town.Solid(q.X + 0.3f, q.Y, q.Z) || town.Solid(q.X - 0.3f, q.Y, q.Z) || town.Solid(q.X, q.Y, q.Z + 0.3f) || town.Solid(q.X, q.Y, q.Z - 0.3f);
+    async void TakeShot()
+    {
+        for (int i = 0; i < 6; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); string file = Main.Arg("shot"); GetViewport().GetTexture().GetImage().SavePng(file); var p = Game.Person; float near = 1e9f; foreach (var h in Game.Hunters) near = MathF.Min(near, Dist(h.M.X, h.M.Z, p.X, p.Z));
+        GD.Print($"SHOT {file} survival {World.Time:F1} s, {Game.Ending}, at {p.X:F0},{p.Y:F1},{p.Z:F0}, nearest {near:F0} m, chases {Game.Chases}, searches {Game.Searches}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); GetTree().Quit();
+    }
+}

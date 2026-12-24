@@ -117,7 +117,7 @@ public sealed class Monster
             w.Food.Remove(e);
         }
     }
-    public void Gain(float mass) { Frenzy?.Ate(mass * GrowthMul / Mass); Stomach = MathF.Min(Stomach + mass * GrowthMul, Mass * (Growth.StomachMax - 1)); }
+    public void Gain(float mass) { Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)
     {
