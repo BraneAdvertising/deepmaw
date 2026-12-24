@@ -5083,3 +5083,9 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Other lanes' files, small: Scale/SkiesView.cs `Forget`, IslesView.cs `NoEarth` (what was swallowed before the picture began), Look/Ball.cs (no rim of air once the ball is swallowed), Scale/Ladder.cs `RadiusOf`.
 - Pictures: docs/art/port/story_11.jpg, story_12.jpg.
 - Tests after the merge of port/next at 21:25 UTC: godot/test 305 passed, 0 failed; godot/test/sound 10 passed; Duel, chapter 9 and Survival played 20 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
+
+## 2026-12-24, port, city lane (branch h33/build), part 23: one shadow for all torn houses
+
+- `game/City/HouseView.cs` (`Together`): torn houses that have been quiet for 0.6 s throw their shadows from one mesh for the region, joined on a worker; a house that is being bitten keeps its own until then, so nothing flickers.
+- Measured at High, 960x540: battle 486 draw calls (611 before), shadow calls of the houses 16 (127 before), 2.14 million triangles. Home street, R 8: 387 calls, 1.77 million (718 and 2.16 in the afternoon; most of it the graphics lane's herds). Water before the largest far harbour: 372 (577). Goal 400: met but for the battle.
+- port/next merged. Tests: city 32, core 305, same 24, scale 24 passed, 0 failed; the others not run. Seen: two still pictures. Not verified: the change-over in motion, a real card.
