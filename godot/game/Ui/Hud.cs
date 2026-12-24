@@ -69,7 +69,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2);
     void DrawFoot(Block b)
     {
-        var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("They see you. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody has seen you", Safe) };
+        var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("They see you. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody sees you", Safe) };
         b.Box(new Rect2(0, 8, 300, 80), Dark); b.Disc(new Vector2(24, 34), 7, col); b.Say(word, 42, 40, 17, 850, Colors.White); b.Say("Breath", 18, 70, 13, 700, UiStyle.Dim); b.Rect(74, 61, 208, 9, new Color(UiStyle.Bone, 0.16f)); b.Rect(74, 61, 208 * f.Stamina, 9, f.Winded ? Danger : f.Stamina < 0.3f ? UiStyle.Amber : UiStyle.Bone);
     }
     void DrawTools(Block b)

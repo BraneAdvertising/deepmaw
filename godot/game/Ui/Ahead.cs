@@ -17,12 +17,14 @@ public static class Ahead
     /// <summary>What every match needs whoever plays: pictures of the town, the sky, the sea and the effects, plants, army, the common fish, the recordings; and .NET's own work (Beforehand, Rehearsal). Begun behind the title.</summary>
     public static void Common()
     {
-        if (begun) return; begun = true; SeaTiles.Begin(); Rehearsal.Start(); Beforehand.Start(); Sounds.SoundBank.Begin();
+        if (begun) return; begun = true; SeaTiles.Begin(); SeaSpectrum.Begin(); Rehearsal.Start(); Beforehand.Start(); Sounds.SoundBank.Begin();
         foreach (string d in new[] { "town", "sky", "fx", "sea", "plants", "army" }) foreach (string n in DirAccess.GetFilesAt("res://assets/" + d)) { string f = "res://assets/" + d + "/" + n.Replace(".import", "").Replace(".remap", ""); if (n.EndsWith(".import") && ResourceLoader.Exists(f) && all.Add(f) && asked.Add(f)) line.AddLast(f); }
         foreach (string k in SeaModels.SeaCast.Kinds) { string f = $"res://assets/sea_life/{k}.glb"; if (asked.Add(f)) line.AddLast(f); } Next();
     }
     /// <summary>One file for somebody in the middle of a match (the animals of the sea): true when it is there. All background loading goes through this one line, so that never more than two loads hold threads of the engine.</summary>
     public static bool Fetch(string f, out Resource r) { if (have.TryGetValue(f, out r)) return true; if (broken.Contains(f)) return false; if (!flying.Contains(f) && line.First?.Value != f) { asked.Add(f); line.Remove(f); line.AddFirst(f); } Look(); return have.TryGetValue(f, out r); }
+    /// <summary>The same, but waits for it. Nobody else may call LoadThreadedGet: what this line has fetched is gone for him, and he would get nothing.</summary>
+    public static Resource Now(string f) { if (have.TryGetValue(f, out var r)) return r; if (flying.Remove(f)) r = ResourceLoader.LoadThreadedGet(f); else { line.Remove(f); r = GD.Load(f); } asked.Remove(f); if (r != null) have[f] = r; else broken.Add(f); return r; }
     static readonly HashSet<string> broken = new();   // could not be read: not asked for again in every picture
     static bool begun; static readonly HashSet<string> all = new();
     /// <summary>Is anything still on its way?</summary>

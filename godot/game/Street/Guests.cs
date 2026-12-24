@@ -19,7 +19,8 @@ public sealed class Guest
     /// <summary>Person: this movement (Deed + 0 to 0.999, its place in it), another one, and how much of the first (1: only that).</summary>
     public float Now, Other, Share = 1;
     /// <summary>Car: empty and dark at the kerb; Rings from 0 to 1: its alarm lights up all its lamps.</summary>
-    public float Rings;
+    public float Rings; /// <summary>Car: somebody is at the wheel.</summary>
+    public bool Driven;
 
     /// <summary>The movement of somebody one plays, from what the rules say about it. stride: metres walked so far.</summary>
     public void Move(Person p, float stride, float time, float dt)
@@ -47,7 +48,7 @@ public partial class CrowdView
     {
         for (int i = 0; i < OtherCars.Count && i < Guest.Cars; i++)
         {
-            var g = OtherCars[i]; if (!g.Seen || (g.At.Origin - eye).LengthSquared() > far) continue; var h = cars[g.Kind]; var a = h.One; Place(a, g.At); a[12] = g.Own; a[13] = 0.45f; a[14] = 2 + 0.99f * g.Rings; a[15] = CarShapes.Coat[g.Kind] + (g.Kind >= 7 && g.Rings > 0 ? 0.5f : 0); int id = c.Cars + i; bool near = h.Put(id, 1); var (shape, len) = CarShapes.Far[g.Kind]; var f = farCars[shape]; System.Array.Copy(a, f.One, 16); f.One[2] *= len; f.One[6] *= len; f.One[10] *= len; f.Put(id, 1, near);
+            var g = OtherCars[i]; if (!g.Seen || (g.At.Origin - eye).LengthSquared() > far) continue; var h = cars[g.Kind]; var a = h.One; Place(a, g.At); a[12] = g.Own; a[13] = 0.45f; a[14] = g.Driven ? 0 : 2 + 0.99f * g.Rings; a[15] = CarShapes.Coat[g.Kind] + (g.Kind >= 7 && g.Rings > 0 ? 0.5f : 0); int id = c.Cars + i; bool near = h.Put(id, 1); var (shape, len) = CarShapes.Far[g.Kind]; var f = farCars[shape]; System.Array.Copy(a, f.One, 16); f.One[2] *= len; f.One[6] *= len; f.One[10] *= len; f.Put(id, 1, near);
         }
     }
 }

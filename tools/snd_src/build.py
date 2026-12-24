@@ -57,7 +57,7 @@ Licence, title and author were read on 2026-12-24 in the entry of each clip in t
 The clips of the uploader qubodup (heli_loop, jet_long_pass, blast_line_charge, tank_shots_far, gun_howitzer, gun_tank_dry) were taken, as the uploader says, from public domain videos of the United States government.
 Clips that say they were mixed from other people's sounds were left out, and those whose origin was doubtful.
 
-The owner's recordings in snd/ are not in this list: git names no source for them (docs/SOUND.md).
+The owner's recordings in snd/ are not in this list. They are supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale. Git names no source for them (docs/SOUND.md).
 
 | File | Title | Author | Clip | What we changed | Meant for |
 |---|---|---|---|---|---|

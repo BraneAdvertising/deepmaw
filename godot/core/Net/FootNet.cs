@@ -69,7 +69,7 @@ public sealed partial class WorldSim
     private static int Clock(float s) => Math.Max(0, (int)MathF.Round(s * NetConst.Rate));
     private static void PutPerson(Person p, in ActorState a)
     {
-        const float s = 1f / NetConst.Rate; p.X = a.X / NetConst.Unit; p.Y = a.Y / NetConst.Unit; p.Z = a.Z / NetConst.Unit; p.Vx = a.VX / NetConst.Unit; p.Vz = a.VZ / NetConst.Unit; p.Yaw = a.Yaw * (Num.Tau / 65536); p.Crouch = a.Turning * 0.001f; p.Stamina = a.Food / 20000f; p.Winded = a.Heat * s; p.DiveLeft = a.Rooted * s; p.DiveWait = a.Depth * s; p.Under = a.MoveK * s; p.Safe = a.Sunk * s; p.LidWait = a.GuardYaw * s; p.Flares = a.Speedy; p.Bleed = a.FallEnd * s;
+        const float s = 1f / NetConst.Rate; p.X = NetConst.At(a.X); p.Y = NetConst.At(a.Y); p.Z = NetConst.At(a.Z); p.Vx = NetConst.At(a.VX); p.Vz = NetConst.At(a.VZ); p.Yaw = a.Yaw * (Num.Tau / 65536); p.Crouch = a.Turning * 0.001f; p.Stamina = a.Food / 20000f; p.Winded = a.Heat * s; p.DiveLeft = a.Rooted * s; p.DiveWait = a.Depth * s; p.Under = a.MoveK * s; p.Safe = a.Sunk * s; p.LidWait = a.GuardYaw * s; p.Flares = a.Speedy; p.Bleed = a.FallEnd * s;
         p.Help = a.StunEnd * 0.001f; p.Helped = a.Eaten; p.Falls = a.Falls; p.Alive = (a.Flags & (int)ActorFlags.Alive) != 0; p.Down = (a.Act & 1) != 0; p.Aboard = (a.Act & 2) != 0; p.Gone = (a.Act & 4) != 0; p.Holds = (a.Act & 8) != 0;
     }
 
@@ -110,7 +110,7 @@ public sealed partial class WorldSim
     private int _landTick;
     private void Shown1(in WorldEvent e, double view)
     {
-        Survival g = Foot!; float at = (e.B - _startTick) / (float)NetConst.Rate, x = e.D / NetConst.Unit, z = e.E / NetConst.Unit; switch ((Said)e.A)
+        Survival g = Foot!; float at = (e.B - _startTick) / (float)NetConst.Rate, x = NetConst.At(e.D), z = NetConst.At(e.E); switch ((Said)e.A)
         {
             case Said.News: if ((uint)e.C <= (uint)News.Died && g.Notices.Count < 512) g.Notices.Add(new Notice(at, (News)e.C, e.D - 1, e.E - 1, 0)); if ((News)e.C == News.Spotted) g.Chases++; break;
             case Said.Used: if ((uint)e.C < (uint)g.Spots.Count) { Spot q = g.Spots[e.C]; q.Used = true; g.Spots[e.C] = q; } break;

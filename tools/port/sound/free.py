@@ -1,5 +1,5 @@
 """Voices, steps, screams and breaking brick of the Godot version, made only of the CC0 recordings in tools/snd_src/free and of sounds worked out here. Nothing from snd/ goes in.
-   python3 tools/port/sound/free.py [voices,steps,town,flesh,loops,life,deep,ends,more]    needs numpy, ffmpeg.   -> godot/assets/sound/<pack>.pak + .json, the same form as bake.js
+   python3 tools/port/sound/free.py [voices,steps,town,flesh,loops,life,deep,ends,more,space]    needs numpy, ffmpeg.   -> godot/assets/sound/<pack>.pak + .json, the same form as bake.js
    voices  <monster>.<state>.<size>:<take>, states: mutter (calm), hunt, hurt, die, roar (triumphant); five sizes: R 0.3, 2, 8, 40 in the city, then a giant
    steps   step.<monster>.<size> the weight of the body and what the foot is made of; ground.<sand|grass|street|wet|shallow|rubble>.<size> what it lands on
    flesh   gulp, swallow, bones, grab, and houses that come down: crumble, topple, collapse; crash, carAlarm
@@ -8,7 +8,8 @@
    life    eat.<monster>.<size>, what the finishers sound like, a lamp, a heap of rubble, church, harbour, farm, gardens, pigeons; hospital, cordon and base of chapters 4 to 6
    deep    the old bull, the squid, the nightgape, slaps and spouts; boats, the machine of chapters 7 and 8; doors of houses
    ends    wading ashore, water that runs off, the first foot on sand; the low note under winner and loser; star, hole and the end of everything
-   more    helicopter and tank between teeth, the squid's hold, the last blow of a fight, beach guests, sails, headlines, islands that go under"""
+   more    helicopter and tank between teeth, the squid's hold, the last blow of a fight, beach guests, sails, headlines, islands that go under
+   space   thin air, one's own breath, a radio without a voice, every kind of body that is swallowed"""
 import json, os, re, subprocess, sys, tempfile, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'); SRC = os.path.join(ROOT, 'tools/snd_src/free'); OUT = os.path.join(ROOT, 'godot/assets/sound'); SR = 48000
@@ -365,4 +366,28 @@ def more():
     d = 20; n = int(d * SR); talk = unit(np.resize(circle(rate(src('crowd_talk_street'), 1.16), 0.5), n)); hall = unit(np.resize(circle(rate(src('crowd_far_hall'), 1.3), 0.8), n)); L = [(0, 0.45, band(talk, 350, 5000)), (0, 0.5, band(hall, 300, 4200))] + [(rng.uniform(0, d - 1.6), rng.uniform(0.15, 0.45), unit(rate(src('splash_dunk'), rng.uniform(1.0, 1.7)))) for _ in range(9)] + [(a, 0.35, ring(0.25, rng.uniform(190, 240), [(1, 1, .05), (2.3, .5, .02)])) for b in (3.0, 9.5, 15.2) for a in (b, b + 1.3, b + 2.4)]; P.add('beach', circle(mix([(a, g_, x[:n - int(a * SR)]) for a, g_, x in L]), 1.2), 0); P.add('sails', circle(src('harbour_sails'), 1.5), 0)
     pr = src('press_paper'); P.add('press:0', mix([(0, 1, pr[:int(1.35 * SR)]), (0.72, 0.8, pr[:int(0.6 * SR)]), (1.2, 0.6, src('newspaper_open'))])); tw = src('typewriter'); P.add('wire:0', mix([(0, 1, unit(tw[:int(1.5 * SR)])), (1.45, 0.5, unit(src('typewriter_ding')))])); P.save()
 
-for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops,life,deep,ends,more').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops, life=life, deep=deep, ends=ends, more=more)[q]()
+# ------------------------------------------------------------------------------------------------ space: chapters 11 to 13. The air gets thin; then only what goes through one's own bones is heard, and the radio
+def space():
+    P = Pack('space'); rng = np.random.default_rng(97)
+    d = 9; n = int(d * SR); t = np.arange(n) / SR; P.add('thinair', circle(mix([(0, 1, unit(band(noise(rng, d), 150, 1600)) * (0.75 + 0.25 * np.sin(2 * np.pi * t / 4.5))), (0, 0.6, unit(band(noise(rng, d), 40, 160))), (0, 0.25, unit(band(noise(rng, d), 2400, 7000)) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 1.8)))]), 0.8), 0)
+    d = 6; n = int(d * SR); q = np.arange(n) / SR; P.add('pushoff:0', mix([(0, 1, unit(np.sin(2 * np.pi * np.cumsum(24 + 46 * np.exp(-q / 0.12)) / SR)) * np.exp(-q / 1.6)), (0, 0.8, house(rng, 1, 4, 1)), (0.2, 0.7, unit(band(noise(rng, 5), 60, 1800)) * decay(5, 1.2, 0.25))]))
+    # one's own body: slow breath in a great chest, blood
+    d = 11; n = int(d * SR); q = np.arange(n) / SR; air = unit(band(noise(rng, d), 90, 700)); phase = q % 5.5; P.add('within', circle(mix([(0, 1, air * (np.exp(-((phase - 1.2) / 0.55) ** 2) + 0.75 * np.exp(-((phase - 3.4) / 0.8) ** 2))), (0, 0.5, unit(np.sin(2 * np.pi * 31 * q) + 0.6 * np.sin(2 * np.pi * 46.5 * q)) * (0.7 + 0.3 * np.sin(2 * np.pi * q / 5.5)))]), 0.4), 0)
+    # the radio of whoever still sends: a carrier, two pips, a string of tones, all in hiss; no voice
+    for t in range(4):
+        d = 3.0 + 0.5 * t; hiss = unit(band(noise(rng, d), 500, 2700)) * 0.22; L = [(0, 1, hiss), (0.1, 0.5, tone(0.22, [(2525, 1)])), (d - 0.4, 0.5, tone(0.22, [(2475, 1)]))]; at = 0.6
+        while at < d - 0.8: l = float(rng.choice([0.07, 0.07, 0.2])) if t % 2 else 0.11; L.append((at, 0.42, tone(l, [((740, 880, 990, 660)[int(rng.integers(4))] if t % 2 == 0 else 700, 1)]) * np.hanning(int(l * SR)) ** 0.3)); at += l + (0.09 if t % 2 else 0.05) + (0.2 if rng.random() < 0.2 else 0)
+        P.add(f'radio:{t}', band(np.tanh(1.4 * mix(L)), 480, 2900) * np.interp(np.arange(max(len(x) + int(a * SR) for a, g, x in L)), [0, 1500, int((d - 0.02) * SR), int(d * SR)], [0, 1, 1, 0]))
+    # bodies that are swallowed
+    dig = src('rubble_digger')
+    for t in range(3): P.add(f'orb.rock:{t}', drive(mix([(0, 1, unit(knocks(rng, 0.9, 9, 0.5))), (0, 0.8, unit(rate(dig[int((2 + 5 * t) * SR):int((3.2 + 5 * t) * SR)], 0.6)))]), 1.2))
+    for t in range(2):
+        P.add(f'orb.planet:{t}', drive(mix([(0, 1, house(rng, 1, 3.6, t)), (0.25, 0.8, unit(rate(cut('bone_crunch_wet', 1.2 * t, 1.2), 0.3))), (0.8, 0.7, unit(rate(src('fire_roar')[int(t * SR):int((t + 2) * SR)], 0.5))), (0, 0.8, rumble(rng, 4, 80, 0.05))]), 1.3))
+        d = 4.2; n = int(d * SR); u = np.linspace(0, 1, n); P.add(f'orb.gas:{t}', mix([(0, 1, unit(band(noise(rng, d), 70, 900 + 300 * t)) * np.sin(np.pi * u ** 0.6) ** 1.5), (0, 0.7, unit(np.sin(2 * np.pi * np.cumsum(95 - 55 * u) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(143 - 80 * u) / SR)) * np.sin(np.pi * u)), (2.9, 0.8, unit(thump(rng, 1, 0.2)))]))
+        d = 4.5; n = int(d * SR); u = np.linspace(0, 1, n); f = unit(np.resize(rate(src('fire_roar'), 0.8), n)); P.add(f'orb.star:{t}', mix([(0, 1, f * np.sin(np.pi * np.minimum(1, u * 1.2)) ** 0.8), (0, 0.6, unit(sum(np.sin(2 * np.pi * np.cumsum(g * (1.5 - u)) / SR) for g in (110, 164.8, 220, 331))) * (1 - u) ** 0.7), (3.1, 0.9, unit(thump(rng, 1, 0.15))), (3.15, 0.4, unit(band(noise(rng, 1.3), 1500, 7000)) * decay(1.3, 0.35, 0.02))]))
+        d = 5; n = int(d * SR); q = np.arange(n) / SR; sh = sum(np.sin(2 * np.pi * float(rng.uniform(500, 3200)) * q + 6 * rng.random()) * np.exp(-((q - rng.uniform(0.3, 3.5)) / rng.uniform(0.2, 0.7)) ** 2) for _ in range(46)); P.add(f'orb.cloud:{t}', mix([(0, 0.8, unit(sh)), (0, 0.8, unit(band(noise(rng, d), 200, 2200)) * np.sin(np.pi * np.linspace(0, 1, n)) ** 2)]))
+        sp = np.linspace(0, 1, n); P.add(f'orb.galaxy:{t}', mix([(0, 0.7, unit(sh) * (0.6 + 0.4 * np.sin(2 * np.pi * np.cumsum(1 + 9 * sp ** 2) / SR))), (0, 0.9, unit(sum(np.sin(2 * np.pi * np.cumsum(g * (1 + 0.6 * sp ** 2)) / SR) for g in (55, 82.4, 110, 138.6))) * np.sin(np.pi * sp ** 1.4)), (3.6, 0.9, unit(thump(rng, 1, 0.1)))]))
+    d = 4; n = int(d * SR); u = np.linspace(0, 1, n); P.add('orb.hole:0', mix([(0, 1, unit(np.sin(2 * np.pi * np.cumsum(150 * (1 - u) ** 2 + 22) / SR)) * np.sin(np.pi * u) ** 0.6), (0, 0.4, unit(band(noise(rng, d), 40, 400)) * u ** 2)]))
+    P.save()
+
+for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops,life,deep,ends,more,space').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops, life=life, deep=deep, ends=ends, more=more, space=space)[q]()

@@ -24,5 +24,9 @@ r = Play(G(0.5f, 1), _ => (3, 40, 5), 60, false); Check("without the card's time
 
 (int level, int tries) Pick(float low, float medium, float high, float ultra) { var p = new QualityPicker(); int n = 0; var ms = new[] { low, medium, high, ultra }; while (!p.Done && n < 9) { p.Result(ms[p.Level]); n++; } return (p.Level, n); }
 var q = Pick(1, 2, 4, 7); Check("strong card: Ultra in two tries", q == (3, 2), q); q = Pick(2, 4, 8, 15); Check("a GTX 1660 of this kind: High", q == (2, 2), q); q = Pick(4, 8, 14, 30); Check("a laptop: Medium", q == (1, 2), q); q = Pick(12, 25, 50, 90); Check("an old one: Low, and it ends", q == (0, 3), q);
+// what fits into the memory is a limit, however fast the card is
+int Capped(double gb, bool shared, bool packed) { var p = new QualityPicker(); int most = QualityPicker.Fits(gb, shared, packed), high = 0, n = 0; p.Limit(most); while (!p.Done && n++ < 9) { high = Math.Max(high, p.Level); p.Result(1); } if (high > most) Check("never tries what does not fit", false, (gb, shared, packed, high)); return p.Level; }
+Check("a fast Mac with 8 GB: Medium", Capped(8, true, true) == 1); Check("a fast Mac with 16 GB: Ultra", Capped(16, true, true) == 3); Check("8 GB without packed pictures: Low", Capped(8, true, false) == 0); Check("16 GB without packed pictures: Medium", Capped(16, true, false) == 1); Check("a PC with a card of its own and 8 GB: not limited", Capped(8, false, true) == 3); Check("12 GB shared: High", Capped(11.7, true, true) == 2); Check("memory unknown: not limited", Capped(0, true, true) == 3);
+{ var p = new QualityPicker(); p.Limit(1); p.Result(99); p.Result(99); Check("8 GB and slow: Low", p.Done && p.Level == 0); }
 { var p = new QualityPicker(); p.Weak(); Check("no card: Low at once", p.Done && p.Level == 0); }
 Console.WriteLine(bad == 0 ? "QUALITY PASS" : $"QUALITY FAIL {bad}"); return bad == 0 ? 0 : 1;

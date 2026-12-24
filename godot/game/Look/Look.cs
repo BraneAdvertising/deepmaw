@@ -76,6 +76,13 @@ public partial class Look : Node3D
     public static long Compiled() { long n = 0; foreach (var i in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }) n += (long)RenderingServer.GetRenderingInfo(i); return n; }
     /// <summary>Waits until nothing is being compiled any more: a game told to quit in the middle of it never ends (Godot 4.8).</summary>
     public static async System.Threading.Tasks.Task Settled(Node n) { long last = -1; for (int calm = 0, i = 0; calm < 8 && i < 240; i++) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); calm = c == last ? calm + 1 : 0; last = c; } GD.Print($"compiled {last}"); }
+    /// <summary>The end of every loading (Stage.Warm): what the warm-up has ordered is built by other threads, and the last of it (23 "mesh" programs) came up to four seconds into the match when the machine was busy. Waits until none has come for a while; a software card takes seconds for one. Those made from finished ones ("specialization") count too: they stand before the others in the same line.</summary>
+    public static async System.Threading.Tasks.Task Built(Node n)
+    {
+        if (DisplayServer.GetName() == "headless") { Readying.End(); return; } ulong calm = RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu ? 2500u : 250u, from = Time.GetTicksMsec(), since = from; long first = Compiled(), last = first;
+        while (Time.GetTicksMsec() is var now && now - since < calm && now - from < 60000) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); Readying.Built(); if (c != last) { last = c; since = Time.GetTicksMsec(); } } Readying.End();
+        if (last > first) GD.Print($"BUILT {last - first} more programs at the end of loading, {Time.GetTicksMsec() - from} ms");
+    }
     float Cover() => Mathf.Lerp(0.44f, 1, Mathf.SmoothStep(0, 0.55f, Now.Dark));
     void Pictures() { sky.SetShaderParameter(Names.Of("dome_a"), dome.A); sky.SetShaderParameter(Names.Of("dome_b"), dome.B); }
     Vector3 star = Vector3.Up; float toStar, high;

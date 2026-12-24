@@ -62,6 +62,26 @@ public partial class WardView : Node3D
                 int n = (int)((len - 1.2f) / 3.4f); float first = (a + e) / 2 - (n - 1) * 1.7f; for (int i = 0; i < n; i++) foreach (float y in new[] { 2.9f, 6.6f })
                     { float m = first + i * 3.4f; bool on = (i * 7 + (int)y * 3) % 5 != 1; uint c = on ? y > 5 ? 0xcfe3f6u : 0xffe9bcu : 0x2a343cu; float o = q.Outer; Box(m - 1.12f, y - 1.12f, m + 1.12f, y + 1.12f, o * w, o * (w + 0.05f), 0xb9bfbf, 0.8f); Box(m - 1, y - 1, m + 1, y + 1, o * (w + 0.05f), o * (w + 0.07f), c, on ? 0.7f : 0.4f); Box(m - 0.03f, y - 1, m + 0.03f, y + 1, o * (w + 0.07f), o * (w + 0.09f), 0x9aa0a0, 0.8f); Box(m - 1.2f, y - 1.2f, m + 1.2f, y - 1.1f, o * w, o * (w + 0.16f), 0xd8dad4, 0.5f); }
             }
+            /* what hangs on the walls of a hospital: a handrail, a band of colour, boards with notices, pictures, clocks, cupboards, wall lamps */
+            if (!q.Lintel && len > 1.6f) foreach (int side in q.Outer != 0 ? new[] { -q.Outer } : new[] { 1, -1 })
+                {
+                    void On(float m, float half, float y0, float y1, float thick, uint c, float what) { float f0 = side * (w + 0.05f), f1 = side * (w + 0.05f + thick); Box(m - half, y0, m + half, y1, MathF.Min(f0, f1), MathF.Max(f0, f1), c, what); }
+                    float mid = (a + e) / 2; On(mid, len / 2 - 0.15f, 0.92f, 1.02f, 0.09f, 0x9a7a55, 0.8f); On(mid, len / 2, 3.9f, 4.35f, 0.01f, ((int)(MathF.Abs(q.Ax) + MathF.Abs(q.Az)) & 1) == 0 ? 0x5fa39au : 0x6f93b8u, 1); int n = Math.Max(1, (int)(len / 2.7f));
+                    for (int i = 0; i < n; i++)
+                    {
+                        float m = a + (i + 0.5f) * len / n; int k = (int)(MathF.Abs(q.Ax * 7 + q.Az * 13) + 5 * i + (side > 0 ? 2 : 0)) % 6; if (len / n < 1.5f) k = 2;
+                        switch (k)
+                        {
+                            case 0: On(m, 0.85f, 1.65f, 2.75f, 0.04f, 0x7a5a3a, 0.8f); On(m, 0.79f, 1.71f, 2.69f, 0.05f, 0xc9a56b, 0.9f); for (int j = 0; j < 5; j++) On(m - 0.56f + 0.28f * j, 0.11f, 1.85f + 0.13f * (j % 3), 2.2f + 0.13f * (j % 3), 0.06f, new[] { 0xf4f1e4u, 0xf2d667u, 0xe9887au, 0xf4f1e4u, 0x9fcbe8u }[j], 1); break;
+                            case 1: On(m, 0.5f, 1.6f, 3.0f, 0.03f, 0xf0f3f0, 1); On(m, 0.44f, 2.35f, 2.94f, 0.035f, 0x2f7f94, 1); On(m, 0.3f, 1.95f, 2.02f, 0.035f, 0x55666c, 1); On(m, 0.36f, 1.78f, 1.84f, 0.035f, 0x55666c, 1); On(m, 0.06f, 2.45f, 2.84f, 0.04f, 0xf6f8f6, 1); On(m, 0.19f, 2.59f, 2.71f, 0.04f, 0xf6f8f6, 1); break;
+                            case 2: On(m, 0.24f, 1.5f, 1.95f, 0.14f, 0xeef1ef, 0.8f); On(m, 0.07f, 1.42f, 1.5f, 0.1f, 0x3d86a8, 0.8f); break;
+                            case 3: On(m, 0.8f, 1.7f, 2.7f, 0.32f, 0xdfe5e3, 0.8f); On(m, 0.02f, 1.75f, 2.65f, 0.33f, 0x9aa6a6, 0.8f); On(m + 0.1f, 0.02f, 2.0f, 2.25f, 0.36f, 0x5c6668, 0.8f); On(m - 0.1f, 0.02f, 2.0f, 2.25f, 0.36f, 0x5c6668, 0.8f); break;
+                            case 4: On(m, 0.62f, 1.75f, 2.65f, 0.04f, 0x3a3f42, 0.8f); On(m, 0.56f, 1.81f, 2.59f, 0.05f, 0x86b4cf, 1); On(m, 0.56f, 1.81f, 2.1f, 0.055f, 0x5c8a5a, 1); On(m + 0.2f, 0.14f, 2.3f, 2.5f, 0.055f, 0xf0d890, 1); break;
+                            default: On(m, 0.3f, 2.6f, 3.2f, 0.06f, 0x2c3134, 0.8f); On(m, 0.26f, 2.64f, 3.16f, 0.07f, 0xf6f6f0, 1); On(m, 0.012f, 2.9f, 3.1f, 0.08f, 0x15181a, 1); On(m + 0.07f, 0.08f, 2.89f, 2.915f, 0.08f, 0x15181a, 1); break;
+                        }
+                        if (i % 2 == 0) On(m, 0.55f, 5.2f, 5.42f, 0.16f, 0xfff4d8, 0.7f);
+                    }
+                }
             if (q.Lintel) { Box(a, D - 0.12f, e, D, -w - 0.06f, w + 0.06f, 0x7f8c90, 0.8f); }
             walls[q] = Put(b, q.Outer != 0 ? outside : inside);
         }
@@ -75,6 +95,8 @@ public partial class WardView : Node3D
         var back = new Boxes(); foreach (float x in new[] { -17f, 21 }) { back.Add(s * (x - 1.9f), 0, 15.62f, s * (x + 1.9f), 5, 15.74f, 0x8a969e, 0.8f).Add(s * (x - 1.6f), 0.1f, 15.56f, s * (x - 0.05f), 4.7f, 15.62f, 0x4d6974, 0.8f).Add(s * (x + 0.05f), 0.1f, 15.56f, s * (x + 1.6f), 4.7f, 15.62f, 0x4d6974, 0.8f).Add(s * (x - 1.1f), 5.2f, 15.6f, s * (x + 1.1f), 5.8f, 15.7f, 0x2fd06a, 0.7f); }
         void Drip(float x, float z) => g.Rod(s * x, 0.1f, 2.1f, z, 0.02f, 0xb9bfc2, 0.8f, 6).Add(s * (x - 0.1f), 1.75f, z - 0.03f, s * (x + 0.1f), 2.1f, z + 0.03f, 0xd8eef6, 0.8f);
         void Monitor(float x, float z, int to, bool on) { g.Add(s * (x - 0.22f), 0.1f, z - 0.18f, s * (x + 0.22f), 0.95f, z + 0.18f, 0x8e959b, 0.8f).Rod(s * x, 0.95f, 1.35f, z, 0.03f, 0x6a7076, 0.8f, 6); if (to == 1) { g.Add(s * (x - 0.07f), 1.32f, z - 0.3f, s * (x + 0.05f), 1.78f, z + 0.3f, 0x2a2e33); if (on) g.Add(s * (x + 0.05f), 1.37f, z - 0.25f, s * (x + 0.06f), 1.73f, z + 0.25f, 0x38e07a, 0.7f); } else { g.Add(s * (x - 0.3f), 1.32f, z - 0.05f, s * (x + 0.3f), 1.78f, z + 0.07f, 0x2a2e33); if (on) g.Add(s * (x - 0.25f), 1.37f, z - 0.06f, s * (x + 0.25f), 1.73f, z - 0.05f, 0x38e07a, 0.7f); } }
+        /* the bars of the ceiling stay when its panels are taken away for the camera: there is a ceiling, one only looks through it */
+        for (float x = -X + 2.6f; x < X - 1; x += 2.6f) g.Add(s * x - 0.045f, H - 0.1f, -Z, s * x + 0.045f, H, Z, 0xc3cac9, 0.8f); for (float z = -Z + 2.67f; z < Z - 1; z += 2.67f) g.Add(-X, H - 0.1f, z - 0.045f, X, H, z + 0.045f, 0xc3cac9, 0.8f); g.Add(s * 9.2f, H - 0.75f, -Z, s * 9.75f, H - 0.25f, Z, 0xaab3b5, 0.8f).Add(-X, H - 0.62f, 0.4f, X, H - 0.3f, 0.75f, 0xb7a06a, 0.8f);
         Put(g, inside); stairs = Put(back, inside);
         var r = new Boxes().Add(-X - 0.3f, H, -Z - 0.3f, X + 0.3f, H + 0.5f, Z + 0.3f, 0xb8bcba, 0.5f); foreach (var (x0, z0, x1, z1) in new[] { (-X - 0.35f, -Z - 0.35f, X + 0.35f, -Z + 0.1f), (-X - 0.35f, Z - 0.1f, X + 0.35f, Z + 0.35f), (-X - 0.35f, -Z, -X + 0.1f, Z), (X - 0.1f, -Z, X + 0.35f, Z) }) r.Add(x0, H - 0.05f, z0, x1, H + 1.2f, z1, 0xe9ebe7, 0.5f);
         foreach (var (x, z) in new[] { (-18f, -6f), (-14, 8), (16, -8), (20, 9) }) r.At(s * x, H + 1.1f, z, 2.4f, 1.2f, 1.6f, 0xa9aeb2, 0.8f).At(s * x, H + 1.75f, z, 1.4f, 0.1f, 1.4f, 0x50565a, 0.8f); roof = Put(r, outside); var u = new Boxes().Add(-X, H - 0.1f, -Z, X, H - 0.02f, Z, 0xeef1ec); for (int i = 0; i < 5; i++) { var q = Hospital.Rooms[i]; for (float x = q.X0 + 2.5f; x < q.X1 - 1; x += 5) for (float z = q.Z0 + 2.5f; z < q.Z1 - 1; z += 5) u.At(s * x, H - 0.12f, z, 2.4f, 0.06f, 0.6f, 0xeef6ff, 0.7f); } Put(u, inside, roof).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;

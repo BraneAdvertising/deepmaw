@@ -19,6 +19,17 @@ public partial class AnimalsView : Node3D
         Tube(s, new[] { (V(0, .62f, .33f), .055f, .06f), (V(0, .635f, .41f), .075f, .075f), (V(0, .61f, .48f), .055f, .055f), (V(0, .59f, .57f), .036f, .036f) }, 7, 0, 8); s.Box(V(0, .6f, .578f), V(.016f, .013f, .012f), 1, 8); foreach (int k in new[] { -1, 1 }) { s.Box(V(.066f * k, .66f, .38f), V(.012f, .05f, .03f), 1, 8); s.Box(V(.035f * k, .652f, .474f), V(.009f, .009f, .009f), 1, 8); }
         Leg(s, .07f, .2f, .38f, 0, 1); Leg(s, -.07f, .2f, .38f, 0, 2); Leg(s, .07f, -.25f, .4f, 0, 3); Leg(s, -.07f, -.25f, .4f, 0, 4); Tube(s, new[] { (V(0, .47f, -.32f), .025f, .025f), (V(0, .56f, -.44f), .022f, .022f), (V(0, .66f, -.5f), .012f, .012f) }, 5, 0, 5); return s.Finish(m, Vector2.Zero);
     }
+    /// <summary>Half as long as 0.5: Herd draws it at twice its size as food. Fore and hind legs go in pairs (limbs 1 and 3): it leaps.</summary>
+    internal static ArrayMesh Hare()
+    {
+        var s = new CarShapes.Skin(); Tube(s, new[] { (V(0, .16f, -.4f), .05f, .06f), (V(0, .19f, -.34f), .13f, .15f), (V(0, .22f, -.2f), .165f, .2f), (V(0, .21f, -.03f), .15f, .18f), (V(0, .2f, .12f), .115f, .14f), (V(0, .25f, .22f), .08f, .11f), (V(0, .31f, .27f), .06f, .08f) }, 9, 0, 0);
+        Tube(s, new[] { (V(0, .35f, .2f), .05f, .05f), (V(0, .36f, .28f), .078f, .085f), (V(0, .34f, .37f), .06f, .066f), (V(0, .32f, .45f), .026f, .03f) }, 8, 0, 0); s.Box(V(0, .22f, -.42f), V(.04f, .045f, .03f), 1, 0); foreach (int k in new[] { -1, 1 })
+        {
+            Tube(s, new[] { (V(.035f * k, .41f, .29f), .02f, .02f), (V(.05f * k, .5f, .22f), .034f, .035f), (V(.065f * k, .59f, .13f), .028f, .026f), (V(.07f * k, .63f, .08f), .008f, .008f) }, 5, 0, 0); s.Box(V(.069f * k, .372f, .32f), V(.012f, .017f, .017f), 1, 0);
+            s.Box(V(.07f * k, .075f, .2f), V(.024f, .075f, .026f), 0, 1); s.Box(V(.07f * k, .018f, .225f), V(.026f, .018f, .045f), 0, 1); Tube(s, new[] { (V(.13f * k, .13f, -.33f), .03f, .06f), (V(.14f * k, .15f, -.2f), .06f, .12f), (V(.13f * k, .1f, -.08f), .035f, .06f) }, 6, 0, 3); s.Box(V(.14f * k, .022f, -.15f), V(.032f, .022f, .12f), 0, 3);
+        }
+        return s.Finish(Surfaces.Mat("street/animal"), Vector2.Zero);
+    }
     static ArrayMesh Pigeon(Material m)
     {
         var s = new CarShapes.Skin(); Tube(s, new[] { (V(0, .1f, -.13f), .022f, .008f), (V(0, .105f, -.06f), .04f, .036f), (V(0, .115f, .01f), .05f, .05f), (V(0, .135f, .06f), .034f, .038f) }, 7, 0, 0); Tube(s, new[] { (V(0, .14f, .06f), .024f, .026f), (V(0, .185f, .075f), .021f, .022f), (V(0, .19f, .105f), .016f, .016f), (V(0, .183f, .13f), .003f, .003f) }, 6, 1, 8);
