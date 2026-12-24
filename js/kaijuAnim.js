@@ -297,7 +297,7 @@ export function poseKaiju(S, c, M, st, dt) {
   if (sp === 'ferrox') bend *= 1 - 0.9 * swim;   /* the spine is braced by the plates */
   if (sp === 'gormaul') bend += 9 * swim * swD;   /* its trunk stands steeper than the others': dived it stretches out */
   if (eg) bend += 5 * (eg.lunge || 0) * Math.max(0, eg.dip || 0) - 3 * (eg.toss || 0);
-  const twist = (lean * 14 + 13 * rw) * up + (CR.py + CR.cy) * cph + swim * Math.cos(sq) * (sp === 'gormaul' ? -9 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle + sd * e * LIE[sp].sb + CR.lat * sph;
+  const twist = (lean * 14 + 13 * rw) * up + (CR.py + CR.cy) * cph + swim * Math.cos(sq) * (sp === 'gormaul' ? -9 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle + (sp === 'gormaul' ? 5 * ag * up * (1 - swim) * Math.cos(ph) : 0) /* the shoulders sink over the planted fist */ + sd * e * LIE[sp].sb + CR.lat * sph;
   for (let i = 0; i < 3; i++) { const b = B[SPINE[i]]; if (!b) continue; if (ri.swimPose) continue; b.rotation.set(D2R * bend * BEND[i], D2R * twist * TWIST[i], D2R * (roll * BEND[i] + (sp === 'gormaul' ? swim * (1 - swD) * 7 * swK * Math.cos(sq) * BEND[i] : 0)), 'XYZ'); }   /* GORMAUL rolls its shoulders into the reaching arm */
 
   // ---------------- charge (atomic breath and heat ray) and injury

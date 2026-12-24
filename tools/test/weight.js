@@ -9,7 +9,7 @@
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ device: 'desktop', viewport: { width: 480, height: 270 } }); const pg = t.page; let ok = true, np = 0; const con = []; pg.on('console', (m) => { const s = m.text(); if (/^weight|shader|GL_INVALID/i.test(s) && !/KHR_parallel/.test(s)) con.push(s.slice(0, 600)); });
+  const t = await H.start({ title: false, device: 'desktop', viewport: { width: 480, height: 270 } }); const pg = t.page; let ok = true, np = 0; const con = []; pg.on('console', (m) => { const s = m.text(); if (/^weight|shader|GL_INVALID/i.test(s) && !/KHR_parallel/.test(s)) con.push(s.slice(0, 600)); });
   const ck = (c, m, d) => { if (c) { np++; if (process.env.V) console.log('PASS', m, d !== undefined ? JSON.stringify(d) : ''); } else { ok = false; console.log('FAIL', m, d !== undefined ? JSON.stringify(d) : ''); } };
   try {
     await t.load('?seed=7&q=medium'); await t.manual();

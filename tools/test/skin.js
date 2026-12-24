@@ -2,7 +2,7 @@
 // pattern: nothing flows while the clock runs); the sun's shadows lie on the body at Ultra and only there; dust comes from wrecked houses and goes in the sea; gulls only round a giant; nothing compiled in play; low has none.
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ viewport: { width: 480, height: 270 } }); const pg = t.page; let ok = true; const check = (n, c, x) => { if (!c) ok = false; console.log(c ? 'ok  ' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
+  const t = await H.start({ title: false, viewport: { width: 480, height: 270 } }); const pg = t.page; let ok = true; const check = (n, c, x) => { if (!c) ok = false; console.log(c ? 'ok  ' : 'FAIL', n, x === undefined ? '' : JSON.stringify(x)); };
   try {
     await t.load('?seed=7&q=high'); await t.manual();
     await pg.evaluate(async () => { const U = await import('./js/util.js'), g = window.__dm; window.S = (await import('./js/skinlight.js')).SKIN; window.B = await import('./js/birds.js');

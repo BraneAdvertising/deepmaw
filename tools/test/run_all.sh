@@ -34,7 +34,8 @@ run duel    node duel.js
 run modes   node modes.js
 run audio_leak node audio_leak.js
 run audio_stress node audio_stress.js
-run audio_distance node audio_distance.js
+run audio_distance_city env TIERS=0 node audio_distance.js
+run audio_distance_isles env TIERS=2 node audio_distance.js
 run sound node sound.js
 run raysound node raysound.js
 run nuke    node nuke.js
