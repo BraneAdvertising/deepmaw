@@ -3664,3 +3664,21 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - On the merged state: godot/test "206 passed, 0 failed", city "ALL GOOD", modes exit 0. `tools/port/programs.sh`: Free Play from 17:36 into the night, 60 s, RESULT PASS (0 of 173 pictures waited, 10 specializations in the background); Duel in a storm at R 6, 30 s, RESULT PASS (0 of 87, 5 in the background). Survival at 21:00 looked at in one picture, no hunter in it.
 - net_proof and the level switch were run before the merge, not again after it.
 - One game with everything warmed up takes 8.5 to 9.2 GB with the software card (pictures and buffers included): two at once were killed for lack of memory on a 16 GB machine.
+
+## 2026-12-24: late lane (h33/late), GORMAUL, fourth pass on the sculpt, web and engine
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`: ab8747ca, da1182e5, 664b08b9, 159066b3 (web models), 438de74a, and the commit that holds this entry (engine models)
+- Goal (lead, 11:20 and 13:20 UTC): sculpt against the owner's two pictures in the same pose, camera and light: bare wrinkled face, mouth with lips and gums, separate muscles, broken layered rock, bare upper arm, hair that thins out at the waist; bones, part names and triangle budget unchanged; then the web's models from the same pass.
+- Changed:
+  - `tools/ape/ape.py`: separate chest, belly, side and arm muscles; thinner brow, bone round the eye sockets (sky showed through beside the eye), smaller ear on the grown forms. `seal()` is new: it counts the tunnels through the body and fills only pockets whose filling removes one (4 to 16 per form before, 0 after). It makes a build of form 3 some minutes longer.
+  - `tools/ape/parts.py`: one mass of rock on the shoulder, one gauntlet on the forearm that ends before the wrist, 4 to 5 horns of falling size, no stones beside the neck; the face mask reaches the cheek bones; narrower locks; hair thins out at waist and elbow.
+  - `tools/ape/paint.py`: grey face with fine wrinkles, grey-black lips, no lava on wrist and hand, browner coat with grey tips, sparser hair in the strip.
+  - `tools/ape/mesh.py` (more locks, paid for by fewer stones), `refshot.py` (new: pose, camera and light of the owner's pictures), `engine.py`.
+  - `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`, `kaiju/NOTES.md`: the web models. No js changed in this pass.
+  - `godot/assets/kaiju/gormaul_f*.glb`, `hide/gormaul_*`: the engine models in the new storage, with their own _hurt, _torn and _when.
+  - `tools/port/textures.py`, `tools/port/kaiju_import.sh`: the hair's coverage setting looked for `_basecolor`; the picture is called `_skin` now.
+  - Sheets: `docs/art/r33/ape_8_compare.jpg`, `ape_8_game.jpg`, `ape_7_compare.jpg`, `docs/art/port/ape_town.jpg`.
+- Web triangles: f0 25,196 / 9,371 / 1,146; f1 25,534 / 9,444 / 1,120; f2 39,770 / 13,032 / 1,148; f3 41,502 / 13,756 / 1,172. 17 draws. Form 3 with all pictures 10.7 MB (12.1 before this change of rocks).
+- Tests: web, on h33/next 472a020e with these models: body, kaiju, kaiju_assets, swim_anim (85), skin, melee, weight, smoke, combat, alive, units, restart_chunks, speed, mobile, wet_fight, moves (43): no FAIL. With the two builds before: swim_anim failed 3 of 4 runs on a jump of a DEEPMAW tail tip or the FERROX head, alive once on SKRITCH ("comes back when it heals" 0.86 / 0.93); no failure named GORMAUL. Engine: godot/test 217 passed, 0 failed; build 0 errors.
+- Not verified: a real graphics card, frame time in the engine, the Windows build, phones by eye, run_all.sh as a whole, story chapters, the web models on this branch's own js (it carries port/next).
+- Open: hair still reads as clumps; the small form shows little lava by day on the web; one dark shard between the fingers in the reaching pose; swim_anim is unsteady for DEEPMAW and FERROX. Next: DEEPMAW for the engine (60k triangles, 4K), then SKRITCH and FERROX.
