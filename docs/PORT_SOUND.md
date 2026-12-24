@@ -8,22 +8,46 @@ State of 2026-12-24. Every clip with title, author, link and licence: `godot/LIC
 | deep | old bull, squid, nightgape, slaps and spouts; boats, the machine of chapters 7 and 8; doors of houses | tools/port/sound/free.py deep | CC0 clips and synthesis |
 | ends | wading ashore, water that runs off, the first foot on sand; the low note under winner and loser; star, hole and the end of the cosmos | tools/port/sound/free.py ends | CC0 clips already listed below, and synthesis |
 | more | helicopter and tank between teeth, the squid's hold, the last blow of a fight, beach guests, sails, headlines, islands that go under | tools/port/sound/free.py more | CC0 clips and synthesis |
+| space | thin air, breath, a radio without a voice, bodies that are swallowed | tools/port/sound/free.py space | CC0 clips already listed below, and synthesis |
+| pieces | only with the option "New music": 27 pieces of music with their rests | tools/port/sound/music.py pieces | written and synthesised here |
 | voices, steps, town, flesh, loops | monsters, feet, people, brick, eating, falling houses, crash, car alarm, sirens, ray, charge, swimming, atomic blast | tools/port/sound/free.py | CC0 clips from FSD50K and synthesis |
 | cues, extra | blows, splashes, glass, guns, whooshes, horns, trees, projector | tools/port/sound/bake.js | synthesis of js/audio.js, rendered without any recording; guns, jet, glass and steel from CC0 clips |
 | beds | rubble, surf, traffic, city, wind, rain, gulls, helicopter, engine | tools/port/sound/bake.js | CC0 clips and synthesis |
-| music | five tracks with the layers hunted, fight, giant, and a call of victory | tools/port/sound/music.py | written and synthesised here |
-| **music_old** | the five tracks of the web version | (earlier bake.js) | **open** |
+| music | only with the option "New music": five tracks with the layers hunted, fight, giant, and a call of victory | tools/port/sound/music.py | written and synthesised here |
+| **music_old** | **the music of the game**: the five tracks of the web version with the layers hunted, fight, giant | bake.js music, at commit e86e9b1e | supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale |
+| **owner** | **the first choice for every effect it holds**: voices, steps, eating, falling houses, screams, sirens, ray, atomic blast, signals, SPOTTED and LOST YOU, heart, panting, titles | tools/port/sound/owner.py | supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale |
 
-Neither script that makes the shipped packs reads the folder snd/ any more (bake.js still has the old parts `voices`, `steps`, `music` for the web version's files; they are not run and not shipped).
+The packs owner and music_old are made from the folder snd/; all others are not. Which pack is read when: `godot/core/Sound/Packs.cs`.
 
 ## Still open, for the owner
 
-1. **music_old.pak.** It is only read with `--music=old` ("Old music.cmd" beside the Windows game), so that the owner can compare. Before a sale: prove its origin, or delete music_old.pak and music_old.json and that file. Nothing else needs a change.
+1. **music_old.pak and owner.pak.** The owner chose these recordings by hand and wants them in the game. They are supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale. If one had to go: delete its pack; the game then plays the CC0 set (effects), or the option "New music" has to be made the rule (`UiSettings.NewMusic`).
 2. **The spoken lines** in `godot/assets/story/vo/` (and the web version's `snd/vo/`): speakers or service, and its terms for sale, are not known. Not touched by the sound lane: free replacement would mean new speakers.
 3. **CC0 is what each uploader said.** Checked twice: in the copy of the data set the clips were fetched from, and in the list its authors publish themselves (Zenodo, record 4060432). **The source pages were not opened:** freesound.org answered 403, and its robots.txt shuts out automatic visitors of this kind by name. Whoever wants to be sure opens the pages in the table below by hand; the licence stands on the right of each page. An uploader can be wrong about what was his to give away: clips that name foreign sources were left out, more cannot be seen from here.
    The collection as a whole (its selection and labels) is under CC BY 4.0. The clips are not touched by that, but a line of thanks costs nothing and removes the question; it stands in `godot/LICENSES.md`, which is packed with the game: "Some sounds were found through FSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra), CC BY 4.0, https://zenodo.org/records/4060432".
 4. **The web version** still plays everything in `snd/`, with the same open questions (table in docs/SOUND.md).
-5. **The web version's title and the Godot version's** each have `mus_menu`; the Godot one plays its own new track unless `--music=old` is given.
+5. **The title** plays the web version's `mus_menu`, with "New music" the track written here.
+
+## Sounds of the web version without an event in the engine
+
+Every recording of the owner in `snd/` now sounds in the Godot version, except `ape_roar_l2` (the same file as `ape_roar_l1`). Compared by the names in js/audio.js, js/sndbank.js and js/feel.js with the code of `godot/game/Audio`, 2026-12-24.
+
+| Web version | When it sounds there | In the engine |
+|---|---|---|
+| cine_whoosh (owner's) in the hunters of the deep | something begins to circle the hero | the cue is there (cuts of the story), this moment is not |
+| grow (owner's) in chapter 8 | a monster grows in the picture | sounds when the hero grows, not there |
+| boat_big, boat_small (owner's) | a ship turns to run | ferries and small boats hoot, not tied to running away |
+| mus_breath (owner's) as a stinger elsewhere | asked for by scenes | only at the first atomic breath |
+| ooh | people see something big | no event; `gasp` sounds |
+| skid | a car brakes hard | no event |
+| megaphone | a police car calls out (siege) | no event |
+| fire | something burns | no event |
+| zap | a mast or power line sparks | lamps have a sound of their own (`lamp`) |
+| servo, clunk | the machine moves or is gripped | armour has `plate`, the hum is new; joints no event |
+| helipass | a helicopter flies past | the lasting `heli` stands for it |
+| pinch | small body, small pain | no event |
+| pickup, combo, chapter, showdown | ticks and chords of the counter on the screen | no event; `pvp` sounds when fighting opens, `level_up` at goals |
+| ui | a button of a menu | no event |
 
 ## Every clip and its source page
 

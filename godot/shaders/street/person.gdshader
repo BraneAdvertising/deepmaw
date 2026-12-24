@@ -36,7 +36,7 @@ void vertex() {
 	if (role == 12) { top = vec3(0.028, 0.038, 0.075); legs = vec3(0.014, 0.018, 0.032); } if (role == 13) { top = legs = vec3(0.19, 0.145, 0.055); }
 	/* people of the story (game/Story/CastView.cs): doctor, nurse, surgeon, patient, guard, paramedic, soldier */
 	if (role == 20) { top = vec3(0.70, 0.71, 0.70); legs = vec3(0.035, 0.045, 0.07); } if (role == 21) top = legs = vec3(0.075, 0.33, 0.30); if (role == 22) top = legs = vec3(0.10, 0.28, 0.20); if (role == 23) top = legs = vec3(0.42, 0.56, 0.62); if (role == 24) { top = vec3(0.17, 0.18, 0.20); legs = vec3(0.016, 0.017, 0.02); } if (role == 25) { top = vec3(0.03, 0.065, 0.16); legs = vec3(0.02, 0.03, 0.055); }
-	if (role == 26) { top = vec3(0.105, 0.125, 0.052) * mix(0.85, 1.15, dice(s, 4.0)); legs = vec3(0.085, 0.10, 0.045); if (part > 4.5 && part < 5.5 && (at.y < 1.5 || max(shade.r, shade.g) - shade.b > 0.12)) shade = vec3(0.075, 0.09, 0.04); }
+	if (role == 26) { top = vec3(0.125, 0.125, 0.075) * mix(0.9, 1.1, dice(s, 4.0)); legs = vec3(0.115, 0.112, 0.07); if (part > 4.5 && part < 5.5 && (at.y < 1.5 || max(shade.r, shade.g) - shade.b > 0.12)) shade = vec3(0.07, 0.072, 0.048); }
 	vec3 hair = HAIRS[int((role == 4 ? 0.9 : dice(s, 8.0) * 0.95) * 6.99)]; float sk = dice(s, 9.0); vec3 skin = SKINS[int(sk * 5.99)] * mix(0.9, 1.1, dice(s, 10.0)); if (sk > 0.33 && sk < 0.84 && role != 4) hair = HAIRS[int(dice(s, 8.0) * 1.99)];
 	tone = part < 0.5 ? skin : part < 1.5 ? top : part < 2.5 ? legs : part < 3.5 ? (dice(s, 11.0) < 0.4 && (role == 1 || role == 2 || role == 8 || role == 9 || role == 10) ? vec3(0.42) : vec3(0.026, 0.02, 0.017)) : part < 4.5 ? hair : part < 5.5 ? vec3(1.0) : (dice(s, 12.0) < 0.7 ? vec3(0.7, 0.71, 0.72) : vec3(0.36, 0.46, 0.6));
 	VERTEX = bend(VERTEX, MODEL_MATRIX); }
@@ -50,6 +50,7 @@ void fragment() {
 	if (!IN_SHADOW_PASS && before_monster(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = tone * shade; float r = 0.86, sp = 0.35, near = rough ? 0.0 : 1.0 - smoothstep(6.0, 16.0, -VERTEX.z); bool cloth = part > 0.5 && part < 2.5 || part > 5.5;
 	if (cloth) {
+		if (kind == 26) { float a = n3(at * vec3(9.0, 7.0, 9.0)), b = n3(at * vec3(15.0, 12.0, 15.0) + 9.0); c *= a > 0.58 ? vec3(0.42, 0.50, 0.42) : b > 0.6 ? vec3(1.75, 1.6, 1.45) : vec3(1.0); if (abs(at.y - 1.0) < 0.028) c = vec3(0.05, 0.045, 0.03); }   // camouflage as in fx/soldier.gdshader, and a belt
 		if (part < 1.5 && (kind == 1 || kind == 4 || kind == 6 || kind == 10)) { float q = dice(own, 20.0); if (q < 0.22) c *= mix(1.0, 0.42, smoothstep(0.42, 0.5, abs(fract(at.y * 14.0) - 0.5) * 2.0)); else if (q < 0.4) { vec2 k = abs(fract(vec2(at.x, at.y) * 17.0) - 0.5) * 2.0; c *= mix(0.55, 1.0, 0.5 * smoothstep(0.45, 0.55, k.x) + 0.5 * smoothstep(0.45, 0.55, k.y)); } }
 		if (near > 0.0) { float f = folds(at); c *= mix(1.0, 0.86 + 0.28 * f, near); bump(VERTEX, f * 0.011 * near, NORMAL); c *= mix(1.0, 0.93 + 0.14 * n3(at * 700.0), near * near); }
 		RIM = 0.25; RIM_TINT = 0.6;

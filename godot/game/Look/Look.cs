@@ -33,7 +33,7 @@ public partial class Look : Node3D
         AddChild(edge = new DirectionalLight3D { ShadowEnabled = false, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, LightCullMask = EdgeLayer, LightSpecular = .8f, LightVolumetricFogEnergy = 0, LightColor = cold });   // for the monsters alone: from behind them towards the lens, so that it draws their outline and leaves the body in the light of the street
         sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/sky.gdshader") }; sky.SetShaderParameter(Names.Of("moon_tex"), GD.Load<Texture2D>("res://assets/sky/moon_near.png")); sky.SetShaderParameter(Names.Of("milky_tex"), GD.Load<Texture2D>("res://assets/sky/milkyway.jpg")); sky.SetShaderParameter(Names.Of("shape_tex"), GD.Load<Texture3D>("res://assets/sky/cloud_shape_128.png")); sky.SetShaderParameter(Names.Of("wind"), SkyDome.Wind);
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
-            TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
+            TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrLuminanceCap = 6 /* one mirrored lamp must not flood its surroundings */, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
         AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain()); AddChild(bolt = new Bolt()); AddChild(deck = new Deck()); AddChild(mist = new Mist()); AddChild(beyond = new FarSea());
         Quality.Changed += Follow; Level = Quality.Now; Use(Level); Apply();
     }
@@ -79,8 +79,8 @@ public partial class Look : Node3D
     /// <summary>The end of every loading (Stage.Warm): what the warm-up has ordered is built by other threads, and the last of it (23 "mesh" programs) came up to four seconds into the match when the machine was busy. Waits until none has come for a while; a software card takes seconds for one. Those made from finished ones ("specialization") count too: they stand before the others in the same line.</summary>
     public static async System.Threading.Tasks.Task Built(Node n)
     {
-        if (DisplayServer.GetName() == "headless") return; ulong calm = RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu ? 2500u : 250u, from = Time.GetTicksMsec(), since = from; long first = Compiled(), last = first;
-        while (Time.GetTicksMsec() is var now && now - since < calm && now - from < 60000) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); if (c != last) { last = c; since = Time.GetTicksMsec(); } }
+        if (DisplayServer.GetName() == "headless") { Readying.End(); return; } ulong calm = RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu ? 2500u : 250u, from = Time.GetTicksMsec(), since = from; long first = Compiled(), last = first;
+        while (Time.GetTicksMsec() is var now && now - since < calm && now - from < 60000) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); Readying.Built(); if (c != last) { last = c; since = Time.GetTicksMsec(); } } Readying.End();
         if (last > first) GD.Print($"BUILT {last - first} more programs at the end of loading, {Time.GetTicksMsec() - from} ms");
     }
     float Cover() => Mathf.Lerp(0.44f, 1, Mathf.SmoothStep(0, 0.55f, Now.Dark));
@@ -152,7 +152,7 @@ public partial class Look : Node3D
         near = Mathf.MoveToward(near, lit, dt * .7f); Bodies();
         RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
-        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); beyond.Follow(cam?.GlobalPosition.Y ?? 0, SunDir, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
+        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt, lamps, LampLight); bolt.Follow(cam, Now.Rain); beyond.Follow(cam?.GlobalPosition.Y ?? 0, SunDir, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
         bool misty = env.VolumetricFogDensity > 0.0002f || Warming; if (misty != Quality.WantAir) { Quality.WantAir = misty; Quality.It?.Refresh(); }   /* a clear day needs none */
         bool wet = Wet > 0.05f; if (wet != Quality.WantSsr) { Quality.WantSsr = wet; Quality.It?.Refresh(); }
     }

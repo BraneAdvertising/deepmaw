@@ -79,13 +79,16 @@ public partial class Quality : Node
         if (IsInstanceValid(It) && It != this && It.IsInsideTree() && !It.IsQueuedForDeletion()) GD.PushError("TWO Quality nodes: they fight over the level. Main, the story and Survival bring their own."); guard = new ShadowGuard(GetTree()); empty = new EmptyGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
         string fix = Main.Arg("quality"); if (fix != null || Main.Arg("shot") != null) { Dynamic = Main.Arg("dynamic") != null; Set(Find(fix ?? "high")); Warm(); return; }
         var f = new ConfigFile(); if (f.Load(File) == Error.Ok && f.GetValue("quality", "picked", false).AsBool()) { Set(Find(UiSettings.Quality)); Warm(); return; }
-        pick = new QualityPicker(); if (RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu && Main.Arg("trial") == null) { pick.Weak(); Picked(); } else Try(); Warm();
+        pick = new QualityPicker(); { double gb = OS.GetMemoryInfo()["physical"].AsInt64() / 1073741824.0; bool shared = OS.HasFeature("macos") || RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.IntegratedGpu, packed = OS.HasFeature("bptc"); pick.Limit(QualityPicker.Fits(gb, shared, packed)); GD.Print($"QUALITY at most {Levels[pick.Most].Id}: {gb:F0} GB, card {(shared ? "shares it" : "has its own")}, packed pictures {packed}"); }
+        if (RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu && Main.Arg("trial") == null) { pick.Weak(); Picked(); } else Try(); Warm();
     }
     public override void _ExitTree() { guard.Free(); empty.Free(); UiSettings.Changed -= OnSetting; if (It == this) It = null; }
     void OnSetting(string what)
     {
-        if (what == "cap") Budget(); if (what != "quality") return; if (pick != null) { pick = null; Keep(); }   /* the player's own choice ends the trial */ Set(Find(UiSettings.Quality));
+        if (what == "cap") Budget(); if (what != "quality") return; if (pick != null) { pick = null; Keep(); }   /* the player's own choice ends the trial */ var l = Find(UiSettings.Quality); if (Array.IndexOf(Levels, l) > top && Higher != null) Higher(l); else Set(l);
     }
+    /// <summary>The highest level whose programs are there. A higher one is prepared by the stage that hears Higher (Stage.Higher).</summary>
+    static int top = -1; public static event Action<LookLevel> Higher; public void Prepared(LookLevel l) => top = Math.Max(top, Array.IndexOf(Levels, l));
     void Budget() => gov.Budget = 1000f / (UiSettings.Cap > 0 ? Math.Min(60, UiSettings.Cap) : 60);
 
     /// <summary>A level at once, in play as well.</summary>
@@ -113,7 +116,7 @@ public partial class Quality : Node
     /// <summary>Does loading go through this level? (Stage.Warm asks too.)</summary>
     public static bool Wanted(LookLevel l) => Main.Arg("tour") == "all" || Main.Arg("alllevels") != null || It?.pick != null || Array.IndexOf(Levels, l) <= Array.IndexOf(Levels, It?.after ?? Now);
     void Warm() { if (warmed || Main.Arg("shot") != null) return; warmed = true; after = Now; warm = 0; }
-    bool WarmStep() { if (warm < 0) return false; while (warm % 2 == 0 && warm < 2 * Levels.Length && !Wanted(Levels[warm / 2])) warm += 2; if (warm < 2 * Levels.Length) { if (warm % 2 == 0) Set(Levels[warm / 2]); warm++; return true; } warm = -1; if (pick != null) Try(); else Set(after); return true; }
+    bool WarmStep() { if (warm < 0) return false; while (warm % 2 == 0 && warm < 2 * Levels.Length && !Wanted(Levels[warm / 2])) warm += 2; if (warm < 2 * Levels.Length) { if (warm % 2 == 0) { Set(Levels[warm / 2]); Prepared(Now); } warm++; return true; } warm = -1; if (pick != null) Try(); else Set(after); return true; }
 
     // ---------------------------------------------------------------- the first start
     void Try() { Set(Levels[pick.Level]); got = 0; skip = 12; }   // the first pictures after a switch are not typical

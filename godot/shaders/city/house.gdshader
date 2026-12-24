@@ -12,6 +12,7 @@ uniform sampler2DArray ground_nrm : filter_linear_mipmap_anisotropic, repeat_ena
 varying vec3 mp; varying flat vec3 ln; varying flat vec4 inst; varying flat float kind;
 #include "front_head.gdshaderinc"
 #include "../look/glass.gdshaderinc"
+#include "../look/run.gdshaderinc"
 #include "../look/shade.gdshaderinc"
 void vertex() {
 	inst = INSTANCE_CUSTOM; kind = CUSTOM0.w; ln = round(NORMAL * 1e4) / 1e4; /* as in ruin.gdshader: the windows are drawn by lot from it */
@@ -30,5 +31,6 @@ void fragment() {
 	else if (kind > 4.99) kit_part(int((kind - 5.0) * 32.0), mp, col, nr, metal, spec, lit);
 	else { vec3 uv = vec3(mp.z / 3.0, mp.x / 3.0, 4.0); vec3 rt = h1(seed * 19.0) < 0.5 ? vec3(1.9, 1.05, 0.8) : vec3(1.2, 1.2, 1.25); col = texture(ground_col, uv).rgb * rt; nr = texture(ground_nrm, uv).rgb; }
 	{ vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float pane = step(kind, 0.5) * smoothstep(0.55, 0.88, spec) * smoothstep(420.0, 260.0, dist); if (pane > 0.02 && abs(wn.y) < 0.4) { lk_glass(at, normalize(at - CAMERA_POSITION_WORLD), wn, pane, look_wet.z, dist * 0.0012, col, spec, lit); nr.b = min(nr.b, mix(1.0, 0.20, pane)); } }   // panes mirror the other side of the street (look lane)
+	if (look_wet.x > 0.05 && dist < 45.0 && abs(ln.y) < 0.4) { vec2 run = lk_run(vec2(u, mp.y), look_wet.w) * smoothstep(45.0, 18.0, dist) * smoothstep(0.05, 0.4, look_wet.x); nr.r = clamp(nr.r + run.x * 0.22, 0.0, 1.0); nr.b = mix(nr.b, 0.10, run.y); spec = mix(spec, 0.6, run.y); col *= 1.0 - 0.25 * run.y; }   // rain runs down walls and panes (look lane)
 	col *= mix(1.0, 0.72, look_wet.y); nr.b = mix(nr.b, min(nr.b, 0.45), look_wet.y); EMISSION = lit * look_wet.z * LIT; ALBEDO = col * (1.0 - 0.75 * cloud_shade((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz)); vec2 nxy = nr.rg * 2.0 - 1.0; NORMAL_MAP = vec3(nr.rg, sqrt(max(0.0, 1.0 - dot(nxy, nxy))) * 0.5 + 0.5); NORMAL_MAP_DEPTH = 1.0; ROUGHNESS = clamp(nr.b, 0.05, 1.0); METALLIC = metal; SPECULAR = spec;
 }

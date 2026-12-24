@@ -24,6 +24,8 @@ public partial class SoundView
         }
         if (Camp == null) return; foreach (var b in Camp.Bangs) { volley += 1; if (now > shotAt && Play(rifle, new Vector3(b.X, b.Y, b.Z), volley > 6 ? 0.7f : 1)) shotAt = now + (0.05f + 0.035f * MathF.Min(9, volley)) * (0.5f + GD.Randf()); }
     }
+    /// <summary>dB that bring each chapter to about -20.5 LUFS, all but the voices: measured over 150 s played by the test player (tools/port/sound/loud.sh). A giant's chapter was 8 LU louder than that of the hatchling.</summary>
+    public static float TrimOf(string chapter) => chapter switch { "spawn" => 5, "beach" => 4.8f, "wanted" => 1.6f, "mercy" => 1.2f, "fort" => -2.7f, "deep" => 2.6f, "titans" => -4.3f, "isles" => -2.6f, "solar" or "horizon" => 1.4f, "world" => -1.2f, _ => 0 };
     /// <summary>How hot the hunt of the story is, for the music.</summary>
     float Hunted()
     {
@@ -48,7 +50,7 @@ public partial class SoundView
             if (f.Alert >= 1.5f && campAt < 0) campAt = now; else if (f.Alert < 0.3f) campAt = -99; if (campAt > 0 && !f.Chase && Rings(now - campAt, 12, 42, 5)) Hold("klaxon", 0, -27, new Vector3(f.Bx, world.Island.HeightAt(f.Bx, f.Bz) + 12, f.Bz), 4.5f, 1, "Town", 6);
             bool first = fenceWas == null; fenceWas ??= new bool[f.FenceDown.Length]; for (int i = 0; i < fenceWas.Length; i++) if (f.FenceDown[i] >= 0 && !fenceWas[i]) { fenceWas[i] = true; if (first) continue; var (x, z, _) = f.Fence[i]; Play(fence, new Vector3(x, world.Island.HeightAt(x, z) + 1.5f, z), 2); }
             workWas ??= new bool[f.Works_.Count]; for (int i = 0; i < workWas.Length; i++) if (f.Works_[i] is { Down: true } s && !workWas[i]) { workWas[i] = true; if (first) continue; var at = new Vector3(s.X, s.Y + 0.4f * s.High, s.Z); if (s.Kind is Works.Radar or Works.Tower or Works.Watch) { Play(steel, at, 6); Play(groan, at, 5, 0.8f); } else if (s.Kind == Works.Fuel) Play(explode, at, 7); else Collapse(at, 60, true); }
-            if (f.Doors > doorsWas && f.Doors < 1) Hold("doors", 0, -20, new Vector3(f.Nine.X, f.Nine.Y + 6, f.Nine.Z), 2.2f, 0.85f, "Near", 12); if (f.Doors >= 1 && doorsWas is > 0 and < 1) Play(thud, new Vector3(f.Nine.X, f.Nine.Y + 6, f.Nine.Z), 20); doorsWas = f.Doors;
+            if (f.Doors > 0 && doorsWas == 0) Play(readied, new Vector3(f.Nine.X, f.Nine.Y + 6, f.Nine.Z), 12); if (f.Doors > doorsWas && f.Doors < 1) Hold("doors", 0, -20, new Vector3(f.Nine.X, f.Nine.Y + 6, f.Nine.Z), 2.2f, 0.85f, "Near", 12); if (f.Doors >= 1 && doorsWas is > 0 and < 1) Play(thud, new Vector3(f.Nine.X, f.Nine.Y + 6, f.Nine.Z), 20); doorsWas = f.Doors;
         }
     }
 }
