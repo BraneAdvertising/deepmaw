@@ -9,6 +9,7 @@
 // the island's group, so the world looks the same the moment its scale changes.
 import * as THREE from 'three';
 import { World, terrainColor, landColor, abyss } from '../world.js';
+import { relief } from './relief.js';
 import { City } from '../city.js';
 import { DECOR_LV, packN, packC, unpack } from '../building.js';
 import { KINDS, KIND_LIST } from '../kinds.js';
@@ -83,6 +84,7 @@ export function miniMats(glow = 0) {
   // everything that stands on a sea world's map can be drawn on the globe (bend.js)
   for (const k of ['bld', 'ground', 'land', 'terrain', 'prop']) bendable(M[k]);
   // phones: the buildings' shadows come from their boxes (bldSh, the far look's geometry drawn into the shadow map only): the prop material's program, writing no colour or depth
+  M.scars = relief(M, 560, 1100);   /* LATE: ridges, rivers, roads, footprints, burnt ground */
   if (LO) M.shade = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6, colorWrite: false, depthWrite: false }));
   return M;
 }
