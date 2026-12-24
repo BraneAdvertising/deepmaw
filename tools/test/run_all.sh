@@ -6,8 +6,9 @@ cd "$(dirname "$0")"; mkdir -p out; export H_PORT=${H_PORT:-8890}; fail=0
 JOBS=${JOBS:-1}; n=0
 one() { local name=$1 port=$2; shift 2; if H_PORT=$port timeout ${T:-480} "$@" > out/$name.log 2>&1 && ! grep -qE 'errs \[".|ERRS \[".|FAIL' out/$name.log; then echo "PASS $name"; else echo "FAIL $name (see tools/test/out/$name.log)"; echo $name >> out/failed.txt; fi; }
 : > out/failed.txt
+# SHARD=2/4 runs only the second of four parts (for four machines). ONE LINE = ONE TEST.
 # JOBS=3 runs three tests at a time, each on its own port (4 cores: not more than 3); what depends on real time (audio_stress) then runs alone at the end.
-run() { local name=$1; n=$((n+1)); if [ "$JOBS" -gt 1 ]; then if [ "$name" = audio_stress ]; then late=1; return; fi; while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; T=$([ "$name" = storywx ] && echo 2400 || echo 900) one "$name" $((H_PORT+n)) "${@:2}" & else one "$name" $H_PORT "${@:2}"; fi; }
+run() { local name=$1; n=$((n+1)); if [ -n "$SHARD" ] && [ $((n % ${SHARD#*/})) != $((${SHARD%/*} % ${SHARD#*/})) ]; then return; fi; if [ "$JOBS" -gt 1 ]; then if [ "$name" = audio_stress ]; then late=1; return; fi; while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; T=$([ "$name" = storywx ] && echo 2400 || echo 900) one "$name" $((H_PORT+n)) "${@:2}" & else one "$name" $H_PORT "${@:2}"; fi; }
 run storywx node story_weather.js
 run smoke   node smoke.js
 run combat  node combat.js
@@ -38,6 +39,7 @@ run surfaces node surfaces.js
 run camera  node camera.js
 run seam    node seam.js
 run seam_city node seam_city.js
+run slices  node slices.js
 run swim    node swim.js
 run dive    node dive.js
 run breach  node breach.js
@@ -74,6 +76,7 @@ run latech env T=chain,end node late.js
 run latemem env T=mem4,mem2 node late.js
 run bench node bench.js
 run ultra node ultra.js
+run ultrarule node ultrarule.js
 run skin node skin.js
 run flesh node flesh.js
 run desktop_menu env PART=menu node desktop.js
@@ -87,6 +90,7 @@ run net_world env PART=world node net_world.js
 run net_tier env PART=tier node net_world.js
 run net_houses node net_houses.js
 run net_coop node net_coop.js
+run net_again node net_again.js
 run net_mix env TIER=1 node net_mix.js
 run net_phone env Q=low,mobile TIER=1 node net_mix.js
 run citylife_low env Q=low node citylife.js

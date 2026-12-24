@@ -1,7 +1,7 @@
 import { initPrefs } from './prefs.js';   /* the settings, for the title screen and the pause menu */
 import { inText } from './keys.js';
 import { Game, QUALITY } from './game.js';
-import { openBench } from './bench.js';   /* the performance test */
+import { openBench } from './bench.js'; import { may as ultraMay } from './ultrarule.js';   /* the performance test */
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
 import { dropCheck, easier, storyCfg } from './story.js';
@@ -33,6 +33,7 @@ let isTouch = false; try { isTouch = !!(DEV.isTouchDevice && DEV.isTouchDevice()
 const wantTouch = params.get('touch') === '1' ? true : params.get('touch') === '0' ? false : isTouch;
 if (wantTouch && !settings.qSet) { try { if (DEV.defaultQuality) settings.q = DEV.defaultQuality(); } catch (e) {} }
 if (!QUALITY[settings.q]) settings.q = 'medium';
+if (settings.q === 'ultra' && !ultraMay()) settings.q = 'high';   /* chosen before the rule, or failed since */
 if (params.get('q') && QUALITY[params.get('q')]) settings.q = params.get('q');
 dmHaptic.enabled = settings.haptic !== false;
 
@@ -96,9 +97,11 @@ function netUi() {
   if (menu.mode !== 'online') return; const host = (menu.netRole || 'host') === 'host'; const c = $('net-code'); if (c && netCode) c.textContent = netCode;
   if (!net) return; net.q = game.quality; net.pal = menu.hero; net.look = menu.look || ((menu.netRole || 'host') === 'host' ? 'hoodie' : 'jacket'); net.gm = menu.ngame === 'coop' ? 'coop' : 'duel';   /* co-op Survival: the survivor look, the host's game */
   if (host) netStatus(net.peer ? `${menu.ngame === 'coop' ? 'Your friend' : palName(net.peer.pal)} has joined. Press START MATCH.` : 'Waiting for your friend to join…', net.peer ? 'ok' : '');
+  else if (net.full) netStatus(net.peer && net.peer.ph === 'play' ? 'A match with this code is already on. Ask your friend to finish it and host again.' : 'This match is full: somebody else has joined it.', 'bad');
+  else if (net.peer && net.ph === 'lobby' && (net.peer.ph === 'play' || net.peer.ph === 'end')) netStatus('Your friend is still in a match. You can join as soon as it is over.', 'bad');
   else netStatus(net.peer ? (net.peer.ph === 'build' ? 'The host started the match…' : `Connected to the host (${net.peer.gm === 'coop' ? 'Survival co-op' : palName(net.peer.pal)}). Waiting for them to start…`) : 'Looking for the host…', net.peer ? 'ok' : '');
   // the guest builds as soon as the host starts
-  if (!host && net.peer && net.peer.ph === 'build' && net.peer.cfg && net.ph === 'lobby' && !busy) { const cfg = net.guestCfg(); if (cfg) { net.ph = 'build'; /* each PC keeps its own quality level (js/game.js netShape) */ cfg.seedSet = true; startGame(cfg); } }
+  if (!host && net.peer && net.peer.ph === 'build' && net.peer.cfg && net.ph === 'lobby' && !net.full && !busy) { const cfg = net.guestCfg(); if (cfg) { net.ph = 'build'; /* each PC keeps its own quality level (js/game.js netShape) */ cfg.seedSet = true; startGame(cfg); } }
 }
 let netPend = null;   /* one attempt at a time: choosing a monster while the room still answered opened it twice, and the forgotten link went on saying "lobby" all through the match */
 function netOpen(role, code) { const key = role + code; if (netPend && netPend.key === key) return netPend.p; const me = (netPend = { key }); me.p = netOpen1(role, code, me).finally(() => { if (netPend === me) netPend = null; }); return me.p; }
@@ -141,7 +144,7 @@ function netAfterMatch() {
   if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; netUnhook(game); if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
 }
 $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
-const prefs = window.__dmPrefs = initPrefs(game, audio, settings, save, { touch: wantTouch });   /* every setting, the pause menu's pages, keys, the size of the interface */
+const prefs = window.__dmPrefs = initPrefs(game, audio, settings, save, { touch: wantTouch, bench: (q) => bench(q) });   /* every setting, the pause menu's pages, keys, the size of the interface */
 
 // pause / end buttons
 $('p-resume').addEventListener('click', () => { game.setPaused(false); game.requestLock(); });
@@ -160,7 +163,7 @@ $('e-next').addEventListener('click', () => { const cfg = game.nextCfg; if (!cfg
 $('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = fromStart(); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-menu').addEventListener('click', () => { audio.stopMusic(); toMenu(); });
 /* the performance test (js/bench.js): Settings, or ?bench=1 */
-const bench = () => openBench(game, { q: settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });
+const bench = (q) => openBench(game, { q: typeof q === 'string' ? q : settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });
 $('m-bench').addEventListener('click', bench);
 $('c').addEventListener('click', () => { if (game.state === 'play' && !game.paused && !game.mouse.locked && !game.lockFail) game.requestLock(); });
 

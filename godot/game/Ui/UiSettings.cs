@@ -10,7 +10,8 @@ namespace Deepmaw.Ui;
 /// </summary>
 public static class UiSettings
 {
-    const string Path = "user://settings.cfg";
+    /// <summary>The demo and pictures use another file, so that they never touch the player's own.</summary>
+    public static string Path = "user://settings.cfg";
     public static event Action<string> Changed;
 
     // picture

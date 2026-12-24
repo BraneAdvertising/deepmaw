@@ -24,7 +24,7 @@ public partial class HudQuiet : Hud
         float y = 0; foreach (var r in S.Rivals)
         {
             var (word, col, icon) = Relation(r); float a = r.Dead ? 0.45f : 1, R = b.Size.X; var c = new Vector2(R - 28, y + 28); b.Box(new Rect2(18, y + 4, R - 46, 48), Plate); b.Disc(c, 28, new Color("050c10")); b.Disc(c, 25, new Color(SpeciesColour(r.Species), 0.28f)); b.Face(UiStyle.Portrait(r.Species), c, 25, new Color(1, 1, 1, a)); b.Arc(c, 26.5f, 0, Mathf.Tau, new Color(col, a), 3);
-            b.Say(r.Name, 30, y + 24, 14, 800, new Color(SpeciesColour(r.Species), a)); b.Say(UiSettings.Length(r.HeightM), R - 64, y + 24, 16, 900, new Color(1, 1, 1, a), 1); b.Say(word, 30, y + 41, 12, 700, new Color(col, col.A * a)); b.Rect(R - 116, y + 33, 52, 6, new Color(UiStyle.Bone, 0.16f)); b.Rect(R - 116 + 52 * (1 - r.Health), y + 33, 52 * r.Health, 6, HealthColour(r.Health)); y += 66;
+            b.Say(r.Name, 30, y + 24, 14, 800, new Color(SpeciesColour(r.Species), a)); b.Say(UiSettings.Length(r.HeightM), R - 64, y + 24, 16, 900, new Color(1, 1, 1, a), 1); b.Say(word, 30, y + 41, 12, 700, new Color(col, col.A * a)); if (r.Word.Length == 0) b.Rect(R - 116, y + 33, 52, 6, new Color(UiStyle.Bone, 0.16f)); if (r.Word.Length == 0) b.Rect(R - 116 + 52 * (1 - r.Health), y + 33, 52 * r.Health, 6, HealthColour(r.Health)); y += 66;
         }
     }
     protected override void DrawMap(Block b)
@@ -40,7 +40,7 @@ public partial class HudQuiet : Hud
             if (lk && p.Need > 0) { b.Rect(x + 6, 12 + s - 8, s - 12, 3, new Color(UiStyle.Bone, 0.16f)); b.Rect(x + 6, 12 + s - 8, (s - 12) * Mathf.Min(1, p.Have / (float)p.Need), 3, UiStyle.Lure); }
             if (!lk && p.Cooldown > 0) { b.Pie(box, p.Cooldown / Mathf.Max(0.1f, p.CooldownMax), new Color(0, 0, 0, 0.66f)); b.Say(p.Cooldown >= 60 ? $"{(int)p.Cooldown / 60}:{(int)p.Cooldown % 60:00}" : $"{Mathf.CeilToInt(p.Cooldown)}", x + s / 2, 52, 22, 900, Colors.White, 0, 0.6f); }
             var k = UiSettings.Label(p.Id); float kw = Mathf.Max(22, b.Wide(k, 12, 850) + 12); b.Box(new Rect2(x - 6, 3, kw, 20), KeyCap); b.Say(k, x - 6 + kw / 2, 17.5f, 12, 850, UiStyle.Ink, 0);
-            b.Say(p.Name, x + s / 2, 91, 13, 800, lk ? UiStyle.Dim : Colors.White, 0, 0.55f); if (lk) b.Say(p.Need > 0 ? $"{p.Food} {p.Have}/{p.Need}" : p.Food, x + s / 2, 107, 11, 650, UiStyle.Bone, 0, 0.55f); else for (int i = 0; i < 3; i++) b.Rect(x + s / 2 - 17 + i * 12, 99, 10, 3, i < p.Level ? UiStyle.Lure : new Color(UiStyle.Bone, 0.25f)); x += s + gap;
+            b.Say(p.Name, x + s / 2, 91, 14, 800, lk ? UiStyle.Dim : Colors.White, 0, 0.55f); if (lk) b.Say(p.NeedHeight > 0 ? "at " + UiSettings.Length(p.NeedHeight) : p.Food, x + s / 2, 109, 13, 700, UiStyle.Bone, 0, 0.6f); else for (int i = 0; i < 3; i++) b.Rect(x + s / 2 - 17 + i * 12, 99, 10, 3, i < p.Level ? UiStyle.Lure : new Color(UiStyle.Bone, 0.25f)); x += s + gap;
         }
     }
     protected override void DrawGoals(Block b)
