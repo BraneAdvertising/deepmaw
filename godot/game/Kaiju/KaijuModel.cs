@@ -47,7 +47,7 @@ public sealed class KaijuModel
     /// <summary>Eyes, mouth, visor and fur: never wounded, but they thin out in the lens like the rest.</summary>
     ShaderMaterial Plain(string part)
     {
-        var h = new ShaderMaterial { Shader = GD.Load<Shader>(part == "fur" ? "res://shaders/kaiju_fur.gdshader" : "res://shaders/kaiju_plain.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm", "light" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("bump", Bump); if (part == "fur") h.SetShaderParameter("kin", (int)who); return h;
+        var h = new ShaderMaterial { Shader = GD.Load<Shader>(part == "fur" ? "res://shaders/kaiju_fur.gdshader" : "res://shaders/kaiju_plain.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("lamp", Picture("light")) /* light is the name of a function there */; h.SetShaderParameter("bump", Bump); if (part == "fur") h.SetShaderParameter("kin", (int)who); return h;
     }
     static T Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) { var r = Find<T>(c); if (r != null) return r; } return null; }
 }
