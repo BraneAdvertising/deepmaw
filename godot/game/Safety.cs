@@ -20,7 +20,7 @@ public static class Safety
         if (at.Contains(" low") || !at.Contains(' ')) return;   // it was Low already: that was not the reason
         Lowered = true; Ui.UiSettings.Quality = "low"; Ui.UiSettings.Save(); Quality.Keep(); GD.Print("Graphics are set to Low.");
     }
-    public static void Loading() { if (Tests) return; using var f = FileAccess.Open(Mark, FileAccess.ModeFlags.Write); f?.StoreString($"{Time.GetDatetimeStringFromSystem()} {Ui.UiSettings.Quality} {System.Environment.ProcessId}"); }
+    public static void Loading() { if (Tests || FileAccess.FileExists(Mark) && Running(FileAccess.GetFileAsString(Mark))) return; /* the mark of a copy that is loading stays its own */ using var f = FileAccess.Open(Mark, FileAccess.ModeFlags.Write); f?.StoreString($"{Time.GetDatetimeStringFromSystem()} {Ui.UiSettings.Quality} {System.Environment.ProcessId}"); }
     /// <summary>Is the copy of the game that wrote this line still at work?</summary>
     public static bool Running(string at)
     {
