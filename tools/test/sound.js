@@ -4,6 +4,7 @@
 //   duck     a roar of a titan takes at least 4 dB off a steady effect and off the score, and gives them back
 //   rooms    under water the highs of an effect go and the voice bus keeps them; a street answers longer than the open; the beds of the places lie between -48 and -30, below every step of a monster of R 2 or more; muted: silence
 //   score    the seams of the tracks leave no hole, also when the frame loop sleeps through one; calm < hunt < fight < boss in heat and loudness, rising within 3 s, never two tempi at once after a change of size
+//   crush    the heat ray on houses: the storm of small sounds becomes one, the sirens keep their places
 //   loops    looped recordings go round without a gap or a click
 //   clip     no sample of anything rendered here reaches 1
 // The parts of later steps (rooms, ambience, music) are added below as they come. Usage: node tools/test/sound.js   Prints PASS / FAIL.
@@ -16,6 +17,7 @@ const lab = require('../dev/sndlab.js'), GOAL = require('../dev/sndgoal.js'), { 
     ok(!bad.length, 'level: cues near their goals at five sizes ' + bad.join('; '));
     ok(M.step[3].M - M.step[0].M >= 10, `level: a step grows from ${M.step[0].M} (R 0.3) to ${M.step[3].M} (R 40)`);
     ok([0, 1, 2, 3, 4].every((i) => M.roar[i].M > M.step[i].M + 2 && M.hit[i].M > M.step[i].M), 'level: roar and blow lie over the step at every size');
+    ok([2, 3].every((i) => M.roar[i].bands[2] >= 30), `level: a big roar is heard on small speakers too: ${M.roar[2].bands[2]} and ${M.roar[3].bands[2]} % of it between 250 and 2000 Hz`);
     ok(M.step[3].cen < M.step[1].cen && M.roar[3].t20 > M.roar[0].t20 + 0.5, `size: the step goes from ${M.step[1].cen} to ${M.step[3].cen} Hz, the roar from ${M.roar[0].t20} to ${M.roar[3].t20} s`);
     const V = await L.run(async () => {
       const X = await import('/js/sndmix.js'), F = { deepmaw: /^(growl|dm_)/, gormaul: /^ape_/, skritch: /^rat_/, ferrox: /^bot_/ }, out = {};
@@ -45,6 +47,10 @@ const lab = require('../dev/sndlab.js'), GOAL = require('../dev/sndgoal.js'), { 
     ok(ch.all.pk < 0.4 && ch.S[20] > -40, `score: small to big at R 4.7 and no way back at R 4.2, level afterwards ${ch.S[20]}`);
     const C = await L.run(async () => { const X = await import('/js/sndmix.js'), A = { ctx: new OfflineAudioContext(2, 64, 48000), sndLoad: X.SNDMIX.sndLoad }, out = {}; let mb = 0; for (const n of [...Object.keys(X.CIRCLE), 'growl2', 'ambulance', 'ape_growl_s']) { const b = await A.sndLoad(n), d = b.getChannelData(0), sr = b.sampleRate, N = Math.round(0.1 * sr), rms = (a) => { let s = 0; for (let i = 0; i < N; i++) { const v = d[(a + i + d.length) % d.length]; s += v * v; } return 10 * Math.log10(s / N + 1e-12); }; mb += b.length * b.numberOfChannels * 4 / 1048576; let step = 0, big = 0; for (let i = 1; i < d.length; i++) big = Math.max(big, Math.abs(d[i] - d[i - 1])); step = Math.abs(d[0] - d[d.length - 1]); if (X.CIRCLE[n]) out[n] = [Math.round(rms(-N)), Math.round(rms(0)), step <= big]; } return { out, mb: Math.round(mb) }; });
     ok(Object.values(C.out).every((q) => Math.abs(q[0] - q[1]) <= 12 && q[0] > -52 && q[2]) && C.mb < 90, `loops: level before and after the seam ${JSON.stringify(C.out)}; the nine long files take ${C.mb} MB decoded`);
+    const Z = await L.run(async () => { let n = 0, sir = 0, stolen = 0; const C = ['pop', 'impact', 'crumble', 'debris', 'glass', 'crunch', 'pop', 'metal'], P = { x: 0, z: 0, R: 45, alive: true, breathOn: true }, ev = [[0.2, (A) => A.beamSnd(P, true, 0, 0)]];
+      for (let i = 0; i < 240; i++) ev.push([0.3 + i / 40, (A) => { A.follow(); A.crushTick(); A.play(C[i % 8], (i % 7) * 9, (i % 5) * 9, 0.7, 6); if (i % 4 === 0) A.feel('pickup', 60, 0.2); }]); for (let i = 0; i < 200; i++) ev.push([6.4 + i / 40, (A) => A.crushTick()]); for (const t of [0.4, 3.2]) ev.push([t, (A) => A.play('siren', 40, 40, 1)]);
+      const { buf, A } = await LAB.render({ dur: 11.6, R: 45, smp: ['atomic', 'police', 'ambulance', 'crumble', 'laser_init'], pre: (A) => { A.last.sirenS = -9; const f = A.vBegin.bind(A), v = A.vSteal.bind(A); A.vBegin = (q, ...a) => { const r = f(q, ...a); if (r) { if (/siren/.test(q)) sir++; else n++; } return r; }; A.vSteal = (r) => { if (r.back) stolen++; return v(r); }; }, ev }); return { n: n / 6, sir, stolen, left: !!A.rubL, bed: LAB.measure(buf, 3, 6).S }; });
+    ok(Z.n < 12 && Z.sir === 2 && !Z.stolen && !Z.left, `crush: of 50 small sounds a second under the ray ${Z.n.toFixed(1)} are single ones, the rest is one bed; ${Z.sir} of 2 sirens play, ${Z.stolen} cut off; the bed is gone afterwards: ${!Z.left}`);
     ok(pk < 1, `clip: highest sample ${pk}`); ok(!L.errs.length, 'no errors ' + L.errs.slice(0, 3).join(' | '));
   } catch (e) { ok(false, 'crashed: ' + (e.stack || e)); } finally { await L.close(); }
   console.log(fails ? `RESULT ${fails} failed` : 'RESULT all passed'); process.exit(fails ? 1 : 0);

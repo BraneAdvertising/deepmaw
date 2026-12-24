@@ -9,17 +9,17 @@ const fq = (hi, lo, B) => hi * Math.pow(lo / hi, clamp(B, 0, 1)), du = (a, b, B)
 /** the sizes TRIM is given at, as bigness B (audio.js bigOf): R 0.3, 2, 8 and 40 in the city, R 5 in stage 3 */
 export const TRIM_B = [0.116, 0.317, 0.464, 0.634, 0.871];
 export const TRIM = {
-  step: [-19.4, -13.9, -10.7, -8.4, -5.8],
+  step: [-19.4, -14, -10.6, -8.4, -10.9],
   wade: [1.6, 4.6, 6.8, 8.6, 8.4],
   splash: [2.6, 2.5, 2.2, 3.2, 3.7],
-  bigsplash: [0.4, 1.4, 4.1, 6, 6.4],
-  roar: [-6.6, 0.5, 1.6, 3.8, 4.7],
-  hurt: [-1.8, -0.1, 2.3, 3, 3.2],
-  hit: [3.4, 7.5, 8.6, 9, 7.9],
-  impact: [4.7, 7.3, 9.3, 9.9, 8.6],
-  down: [-3, -2.9, -3, 0.3, 4.2],
+  bigsplash: [0.8, 1.3, 4.8, 6.4, 2.3],
+  roar: [-7.5, -5.7, 1.8, 1.2, -0.9],
+  hurt: [-2.2, -2.7, 0.1, 3.1, 0.2],
+  hit: [3.4, 7.3, 7.7, 7.8, 3],
+  impact: [4.7, 6.9, 9, 9.5, 5],
+  down: [-2.9, -2.9, -3, 0.4, 0.3],
   bite: [4.8, 6, 10, 10, 10],
-  chomp: [0.3, 5.4, 8, 9.2, 7.6],
+  chomp: [0.5, 4.2, 7, 7.5, 2.5],
   tear: [2.4, 6.2, 8.6, 9.9, 9.9],
   plate: [10, 10, 10, 10, 10],
   nibble: [10, 10, 10, 10, 10],
@@ -30,37 +30,39 @@ export const TRIM = {
   servo: [2.1, 4.4, 6.1, 8.4, 8],
   steam: [-4.3, -2.6, -1.4, 0.6, 0.1],
   whirl: [-1.8, 0.6, 3, 5.4, 7.3],
-  swallow: [-5.3, -2.1, 0.1, 1.6, -0.4],
+  swallow: [-5.5, -2.4, 0.1, 1.6, -4.4],
   grab: [-10.3, -6.2, -3.1, -1.1, 0.9],
   dash: [-0.6, 1.6, 3.4, 5.7, 4.1],
   jump: [1.6, 4.3, 6.3, 9.3, 9.4],
-  thud: [-1.7, 0.2, 0.8, 2.7, 3],
+  thud: [-2.2, 0.2, 0.7, 3.3, -0.1],
   getup: [-1.8, -4.5, -5.6, -5.7, -3.7],
-  crumble: [1.4, 1.6, 3.3, 2.7, 1.5],
+  crumble: [2.6, 2, 3.9, 3.6, -0.9],
   debris: [7.2, 8.1, 10.4, 10.8, 10.6],
-  quake: [-10.4, -6.3, -2.5, -0.2, 0.4],
-  collapse: [-1.5, -0.8, 0.2, 0.3, 0.8],
-  topple: [2.8, 0.4, 1, 0.9, 1.6],
-  groan: [-4.3, -5.2, -4.7, -4.6, -5.8],
+  quake: [-10.4, -6.6, -3.6, -0.5, -6.4],
+  collapse: [-1.8, -1.3, -0.1, 0.7, -4],
+  topple: [3.4, 0.4, 1, 1.5, -0.9],
+  groan: [-4.4, -5.2, -4.8, -4.7, -7.3],
   glass: [7, 7.3, 5.6, 4.4, 3.8],
   shatter: [7.4, 6.6, 6.9, 6.4, 3.5],
   metal: [7.6, 5.8, 5.9, 5.2, 4.7],
-  explode: [2.8, 1.5, 0.9, 0.5, 0.1],
-  boom: [1.9, 0.5, 0.1, 0.1, -0.1],
+  explode: [3.5, 1.7, 1.1, 0.8, -4],
+  boom: [2.3, 1.1, 0.3, 0.4, -4],
   shell: [8.6, 8.4, 8.6, 6.9, 6.4],
   missile: [-2.9, -2.7, -4, -5.3, -5.6],
   fire: [2.2, 2.1, 0.4, 0.2, -0.6],
-  horn: [-4.6, -4, -5.8, -7.1, -8.5],
+  horn: [-4.4, -4.5, -5.7, -7.7, -8],
   crash: [11.4, 10.6, 9.7, 8, 6.2],
   skid: [6.1, 6, 4.9, 3.7, 2.6],
-  boatHorn: [-1.5, -1.2, -1.3, -2.3, -2.3],
+  boatHorn: [-0.9, -0.6, -0.6, -1.6, -1.6],
   ui: [8.2, 8.3, 8.3, 8.2, 8.2],
   levelup: [6, 6, 6, 6, 6],
   tier: [2, 2, 2, 2, 2],
   unlock: [0, 0, -0.1, -0.2, -0.5],
   thunder: [0.3, -0.2, -0.2, 0.4, 0],
-  scream: [6.2, 4.7, 7.8, 20.3, -2],
-  carAlarm: [3.1, 3.2, 2.2, 0.1, -0.9],
+  scream: [5.2, 5.6, 9.4, 10, -3.3],
+  carAlarm: [3.7, 3.7, 2.8, 0.7, -0.2],
+  siren: [0.1, 0, -2, 9.5, -5.5],
+  mutter: [-19.2, -15.3, -12.5, -13.5, -10.9],
 };
 export const FILE = { scream: 1, scream_m2: 0.5, scream_m3: 0.5, scream_w1: -3, scream_w2: -9, scream_w3: -12, scream_w4: -12, car_alarm: 18, bone1: -2, bone3: -1.5, ambulance: -5, boat_small: -2, step_person: 30 };
 /** seconds of silence at the head of a file: skipped, or a caught person screams a second late */
@@ -72,20 +74,24 @@ export const trimAt = (row, B) => {
 /* a take: [file, from (s), length (s), gain that brings its loudest 400 ms to about -14 (dB)]; small / big: which takes a hatchling or a titan uses (both: any size); rate: playback speed at B 0 and at B 1 */
 export const VOICE = {
   deepmaw: { rate: [1.5, 0.66], len: [0.9, 4.4], f: [430, 58], throat: 0.55,
-    roar: [['growl', 0.05, 3.2, -2.2], ['growl', 0.85, 2.4, -2.2], ['dm_growl_l', 0.35, 4.6, 0.5], ['dm_growl_l', 1.6, 3.6, 0.5], ['growl2', 11.7, 3.1, -11], ['growl2', 18.1, 2.2, -10]],
-    hurt: [['growl', 0.9, 0.9, -2], ['dm_growl_l', 1.1, 0.8, 0.5], ['growl2', 0.45, 1.1, -10], ['growl2', 6.9, 1.2, -5]] },
+    roar: [['growl', 0.05, 3.2, -7.5], ['growl', 0.85, 2.4, -12], ['dm_growl_l', 0.35, 4.6, -7.4], ['dm_growl_l', 1.6, 3.6, -7.8], ['growl2', 12.95, 2.6, -4.3], ['growl2', 62.8, 2.6, -8.9], ['growl2', 0.95, 2.6, -7.2]],
+    hurt: [['growl', 0.9, 0.9, -6.4], ['dm_growl_l', 1.1, 0.8, -2.3], ['growl2', 0.45, 1.1, -3.5], ['growl2', 6.9, 1.2, -2.5]],
+    mutter: [['growl2', 21.7, 2.6, 1.8, 0.62], ['growl2', 6.2, 2.6, -2.7, 0.62], ['growl2', 26.4, 2.6, 6.5, 0.62], ['growl2', 40.05, 2.6, 4.3], ['growl2', 69.05, 2.6, 2.6, 0.62], ['growl2', 34.35, 2.6, -9.7], ['growl2', 42.45, 2.6, -8.2, 0.62], ['dm_growl_l', 3, 3.4, 6.9, 0, 0.45], ['dm_growl_l', 0.3, 2.6, 3.4, 0, 0.45], ['growl', 1.2, 2.4, -3.3, 0, 0.45]] },
   gormaul: { rate: [1.35, 0.72], len: [0.9, 5], f: [360, 66], throat: 0.4, lift: [4.5, 0],
-    roar: [['ape_roar_m1', 1.62, 3.4, -6.5, 0.6], ['ape_roar_m2', 0, 3, 0, 0.6], ['ape_roar_m2', 3.8, 1.5, 0, 0.55], ['ape_roar_l1', 0, 3.4, -4, 0, 0.5], ['ape_roar_l1', 0.6, 4.2, -4, 0, 0.5], ['ape_growl_l', 1.7, 3.2, -7, 0, 0.5]],
-    hurt: [['ape_growl_m', 0.2, 0.9, -3], ['ape_roar_m2', 3.85, 0.9, -3], ['ape_roar_m2', 2.3, 0.7, -3], ['ape_roar_m1', 0, 0.8, -9]] },
+    roar: [['ape_roar_m1', 1.62, 3.4, -19.9, 0.6], ['ape_roar_m2', 0, 3, -9.8, 0.6], ['ape_roar_m2', 3.95, 1.2, -13.4, 0.55], ['ape_roar_l1', 0, 3.4, -16.5, 0, 0.5], ['ape_roar_l1', 0.6, 4.2, -16.7, 0, 0.5], ['ape_growl_l', 1.7, 3.2, -7, 0, 0.5]],
+    hurt: [['ape_growl_m', 0.2, 0.9, -14.6], ['ape_roar_m2', 3.85, 0.9, -17.5], ['ape_roar_m2', 2.3, 0.7, -17.4], ['ape_roar_m1', 0, 0.8, -21.4]],
+    mutter: [['ape_growl_s', 4, 1.4, 2.5, 0.5], ['ape_growl_s', 6.4, 1.6, 7.6, 0.5], ['ape_growl_s', 11.4, 1.7, 7.6, 0.5], ['ape_growl_m', 0.2, 1.3, -7.8, 0, 0.35], ['ape_growl_l', 0.2, 2.2, -0.6, 0, 0.45], ['ape_growl_l', 1.6, 3, -1.4, 0, 0.45]] },
   skritch: { rate: [1.35, 0.78], len: [0.7, 3.4], f: [780, 120], throat: 0.25, lift: [4, 0.5],
-    roar: [['rat_roar_s', 0.1, 2.4, 3, 0.6], ['rat_roar_s', 0.45, 1.8, 2], ['rat_roar', 0, 1.95, -4.7, 0, 0.25], ['rat_roar', 0.2, 1.7, -4.7, 0, 0.3]],
-    hurt: [['rat_roar_s', 0.2, 0.7, 1], ['rat_roar', 0.15, 0.6, -4.7], ['rat_roar', 0.8, 0.6, -3], ['rat_roar_s', 0.75, 0.6, 2]] },
+    roar: [['rat_roar_s', 0.1, 2.4, -3, 0.6], ['rat_roar_s', 0.45, 1.8, -8.6], ['rat_roar', 0, 1.95, -16.8, 0, 0.25], ['rat_roar', 0.2, 1.7, -16.5, 0, 0.3]],
+    hurt: [['rat_roar_s', 0.2, 0.7, -6.9], ['rat_roar', 0.15, 0.6, -17.4], ['rat_roar', 0.8, 0.6, -16.1], ['rat_roar_s', 0.75, 0.6, -4.8]],
+    mutter: [['rat_roar_s', 1.3, 1.4, 4.4], ['rat_roar_s', 0.6, 1.2, 0.4], ['rat_roar', 0.9, 0.9, -9.4], ['rat_roar_s', 1.9, 1.6, 8.1]] },
   ferrox: { rate: [1.25, 0.7], len: [0.8, 3.6], horn: true, f: [196, 41], throat: 0.9, lift: [5, -1],
-    roar: [['bot_hurt', 0, 1.4, -6], ['bot_charge', 0.4, 3.4, -18], ['bot_charge', 1.6, 3, -18], ['bot_hurt', 0.35, 1.1, -5]],
-    hurt: [['bot_hurt', 0, 1.4, -3.5], ['bot_hurt', 0.5, 0.9, -3.5], ['bot_step_m', 0, 0.8, -7]] },
+    roar: [['bot_hurt', 0, 1.4, -18.7], ['bot_charge', 0.4, 3.4, -30], ['bot_charge', 1.6, 3, -30], ['bot_hurt', 0.35, 1.1, -17.3]],
+    hurt: [['bot_hurt', 0, 1.4, -15], ['bot_hurt', 0.5, 0.9, -14.7], ['bot_step_m', 0.4, 0.6, -10.7]],
+    mutter: [['bot_idle', 2.6, 2.2, -6.4], ['bot_idle', 9, 2.6, -2.5], ['bot_idle', 17.5, 2.4, -1.3], ['bot_ready', 0.05, 1.1, -15.7]] },
 };
 export const CR_LV = 0.62, CR_SUB = 0.42;   /* the bus of the cries and its sub-bass */
-const CRY = new Set(['roar', 'hurt']);
+const CRY = new Set(['roar', 'hurt', 'mutter']);
 
 /** long files that lose nothing at half the rate (they are dark, or came at 24 kHz): half the memory */
 const HALF = new Set(['growl2', 'airraid', 'ambulance', 'bot_idle', 'ape_growl_s', 'crowd_panic']);
@@ -106,7 +112,10 @@ export const SNDMIX = {
   /** the bus of the monsters' voices and the gains that step back under them; called once from init0 */
   mixInit(c, dk) {
     this.crDk = dk(this.fxDk);   /* an atomic blast still takes the air from a roar */
-    this.crBus = c.createGain(); this.crBus.gain.value = CR_LV; const sh = c.createBiquadFilter(); sh.type = 'lowshelf'; sh.frequency.value = 130; sh.gain.value = 3; this.crBus.connect(sh); sh.connect(this.crDk);
+    this.crBus = c.createGain(); this.crBus.gain.value = CR_LV; const bq = (type, f, q, g) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (g) b.gain.value = g; return b; };
+    /* the recorded growls lie almost wholly under 60 Hz, which few speakers play: the lowest is taken down (crSub carries what should be felt), the throat (300 to 1500 Hz) is lifted; overtones of the rumble are made in each voice (throatOf) */
+    const hp = bq('highpass', 62, 0.75), th = bq('peaking', 620, 0.55, 9); this.wxCurve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; this.wxCurve[i] = Math.tanh(6 * x + 2.5 * x * x); }
+    this.crBus.connect(hp); hp.connect(th); th.connect(this.crDk);
     this.crSub = c.createGain(); this.crSub.gain.value = CR_SUB; this.crSub.connect(this.crDk);
   },
   isCry(name) { return CRY.has(name); },
@@ -120,19 +129,30 @@ export const SNDMIX = {
     const L = this._tk || (this._tk = {}), ok = list.filter((q) => (!q[4] || B <= q[4]) && (!q[5] || B >= q[5]) && this.smp && this.smp[q[0]]); if (!ok.length) return null;
     const free = ok.length > 1 ? ok.filter((q) => q !== L[key]) : ok; return (L[key] = free[(Math.random() * free.length) | 0]);
   },
+  /** the input of a voice for recorded takes: dry, and beside it the overtones of its rumble (before the distance, so a far roar keeps the law and the colour) */
+  throatOf(v) {
+    if (v.cm) return v.cm; const c = this.ctx, p = v.cm = c.createGain(), w = c.createWaveShaper(), h1 = c.createBiquadFilter(), h2 = c.createBiquadFilter(), g = c.createGain(); w.curve = this.wxCurve; h1.type = 'highpass'; h1.frequency.value = 190; h1.Q.value = 0.6; h2.type = 'lowpass'; h2.frequency.value = 1500; h2.Q.value = 0.5; g.gain.value = 0.3;
+    p.connect(v.m); p.connect(w); w.connect(h1); h1.connect(h2); h2.connect(g); g.connect(v.m); if (v.nodes) v.nodes.push(p, w, h1, h2, g); return p;
+  },
   /** play a take into a voice */
   takeTo(v, t, q, rate, len, g) {
     const c = this.ctx, b = this.smp[q[0]], s = c.createBufferSource(), e = c.createGain(), dur = Math.min(len, q[2] / rate, (b.duration - q[1]) / rate - 0.02); if (!(dur > 0.05)) return 0;
     const lv = g * dB(q[3]), a = Math.min(0.05, dur * 0.2); s.buffer = b; s.playbackRate.value = rate; e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(lv, t + a); e.gain.setValueAtTime(lv, t + dur * 0.62); e.gain.linearRampToValueAtTime(0.0001, t + dur);
-    s.connect(e); e.connect(v.m); s.start(t, q[1]); s.stop(t + dur + 0.03); s.onended = () => { try { e.disconnect(); } catch (x) { /* gone */ } }; return dur;
+    s.connect(e); e.connect(this.throatOf(v)); s.start(t, q[1]); s.stop(t + dur + 0.03); s.onended = () => { try { e.disconnect(); } catch (x) { /* gone */ } }; return dur;
   },
   /** the cry of a monster; false: no recording of it here (the synthesised one plays) */
   cry(kind, v, t, B, sp) {
-    const V = VOICE[sp] || VOICE.deepmaw, q = this.smp && this.takeOf(sp + kind, V[kind], B); if (!q) return false; const hurt = kind === 'hurt', k = clamp(B / 0.9, 0, 1), lift = V.lift && hurt ? dB(du(V.lift[0], V.lift[1], k)) : 1, rate = fq(V.rate[0], V.rate[1], k) * (hurt ? 1.18 : 1) * rnd(0.94, 1.07);
-    const len = hurt ? du(0.35, 1.1, k) : du(V.len[0], V.len[1], k) * rnd(0.9, 1.1), d = this.takeTo(v, t, q, rate, len, lift); if (!d || hurt) return true;
+    const V = VOICE[sp] || VOICE.deepmaw, q = this.smp && this.takeOf(sp + kind, V[kind], B); if (!q) return false; const hurt = kind === 'hurt', k = clamp(B / 0.9, 0, 1), lift = V.lift && hurt ? dB(du(V.lift[0], V.lift[1], k)) : 1, rate = fq(V.rate[0], V.rate[1], k) * (hurt ? 1.18 : kind === 'mutter' ? 1.2 : 1) * rnd(0.94, 1.07);
+    const low = kind === 'mutter', len = hurt ? du(0.35, 1.1, k) : low ? du(0.7, 3.6, k) * rnd(0.7, 1) : du(V.len[0], V.len[1], k) * rnd(0.9, 1.1), d = this.takeTo(v, t, q, rate, len, lift); if (!d || hurt || low) return true;
     if (v.rich && k > 0.45) { const q2 = this.takeOf(sp + 'body', V.roar.filter((o) => o !== q), B); if (q2) this.takeTo(v, t + 0.04, q2, rate * 0.62, d, 0.55 * clamp((k - 0.45) * 3, 0, 1)); }   /* a second throat an octave down: the size of the chest */
     const f = fq(V.f[0], V.f[1], k) * rnd(0.95, 1.06); if (V.horn) this.horn(v, t, d, f, V.throat); else this.growl(v, t, d * 0.94, f, { g: V.throat * du(0.5, 1, k), sub: 0.42 });
     return true;
+  },
+  /** once a frame: monsters are not mute between fights. A rival near enough to be heard growls now and then from where it stands (you hear it before you see it); the hero mutters to itself, more seldom */
+  mutters(g, P, dt) {
+    this.mutT = (this.mutT === undefined ? 5 : this.mutT) - dt; if (this.mutT > 0) return; this.mutT = rnd(3.5, 8); const L = g.monsters; if (!L || P.human && !P.alive) return; let m = null, bg = 0.1;
+    for (const o of L) { if (!o.alive || o.human || o === P || o.air || (o.stun > 0) || o.breathOn || o.nukeT > 0) continue; this._rs = o.R; const q = this.att(o.x, o.z, 2.2).g; this._rs = 0; if (q > bg && Math.random() < 0.75) { bg = q; m = o; } }
+    if (m) { this.play('mutter', m.x, m.z, 1, m.R, m); return; } this.heroM = (this.heroM | 0) + 1; if (this.heroM % 3 === 0 && P.alive && !P.human && !P.breathOn && (P.palKey === 'deepmaw' || P.palKey === 'skritch')) this.play('mutter', null, null, 0.7, P.R, P);
   },
   /** FERROX: a ship's horn behind armour: a stack of saws on a fixed chord, driven, through the resonances of a steel case; it does not waver like a throat */
   horn(v, t, dur, f, g) {

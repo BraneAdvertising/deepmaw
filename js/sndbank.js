@@ -66,7 +66,7 @@ export const BANK = {
     return false;
   },
   /** the Heat Ray starts: a charge-up crack on top of the beam */
-  laserInit(x, z) { return this.smp && this.smp.laser_init ? this.sample('laser_init', x, z, 0.7, 1, 0, 0, 2.5, true) : null; },   /* held: it follows the monster and ends with the beam (beamSnd / follow in audio.js) */
+  laserInit(x, z) { return this.smp && this.smp.laser_init ? this.sample('laser_init', x, z, 0.9, 1, 0, 0, 2.5, true) : null; },   /* held: it follows the monster and ends with the beam (beamSnd / follow in audio.js) */
   /** layers on the atomic charge: the wind-up (pre-stretched to the level-2 charge, re-sped to this one), and FERROX's machine charge, pitched down and quieter */
   chargeLayers(m, x, z, dur) {
     const out = [], S = this.smp; if (!S) return out; const c = this.ctx, t = c.currentTime;
@@ -88,7 +88,6 @@ export const BANK = {
       else { this.apeT = rnd(16, 32); if (S.ape_growl_l) this.sample('ape_growl_l', null, null, 0.3, clamp(1.1 - 0.05 * Math.log2(1 + R), 0.8, 1)); }
       return true;
     }
-    if (sp === 'deepmaw' && big && S.dm_growl_l && this.growlT - dt <= 0 && Math.random() < 0.4 && alive) { this.growlT = 16 + Math.random() * 16; this.sample('dm_growl_l', null, null, 0.34, rnd(0.95, 1.05)); return true; }
     return false;
   },
   /** SURVIVAL, once a frame: your feet, your breath, your heart, and the moments a monster sees you and loses you */

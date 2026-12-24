@@ -18,7 +18,7 @@
 // DISTANCE (att): one law for every sound placed in the world. The listener is the camera; distance is measured in 3D (the camera's height over the hero counts)
 // in units of the listener's yardstick L = the chase camera's arm (>= 5 hero radii), so it reads the same at every tier, from 2 m to thousands of km.
 // u = distance / (L * carry), carry = a little of the cue's own reach (reach^0.12: a roar carries only a bit further than a footstep) and the sqrt of the source's size against the hero's.
-// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.62 with an air loss that grows with distance (the law: -9 dB at 2 L,
+// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.54 with an air loss that grows with distance (the law: -9 dB at 2 L,
 // -21 at 5 L, -33 at 10 L; at the speakers, after the mix bus's compressors, a whole fight measures about -7 / -14..-16 / -23..-27, one sound alone about
 // -8 / -17..-21 / -28..-32, tools/test/audio_distance.js; the 2 L figure is the far path's, see FAR PATH below); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
 // Huge events (reach >= 4: the atomic blasts, the charge, the great beam, the air raid) keep a longer law: 10 dB per doubling, u = distance / (L * reach^0.35), cut at u = 30.
@@ -33,6 +33,7 @@ import { LOOPS } from './audioloops.js';
 import { SNDMIX, TRIM, FILE, START, trimAt, CR_LV, CR_SUB } from './sndmix.js';   /* the level of every cue by size, the monsters' voices */
 import { AMBIENCE, AMB_LV } from './ambience.js';   /* rooms, under water, the beds of town, sea, wind, space */
 import { SCORE, TRK } from './score.js';   /* loops without a seam, the layers that follow calm, hunt, fight, boss */
+import { CRUSH, BACK, BACK_CAP, BG_LV } from './crush.js';   /* a hundred things breaking are one sound; the town's own voices keep their places */
 import { stepSnd } from './footfall.js';   /* monster footsteps: deeper, longer and heavier up the whole size ladder */
 const SFX_LV = 0.36, SUB_LV = 0.52, MUS_LV = 0.11, STING_LV = 0.5, BIG_LV = 0.42;   // mix: effects, sub-bass, the looping score, a one-off stinger, the blast recordings (bigBus)
 const FX_OUT = 0.62, SUB_OUT = 0.5, MIX_LV = 1;   // headroom: the effects and the sub bus sit ~4 dB under the limiter, so that a busy normal fight rarely touches it (it used to work 3-5 dB on every big footstep)
@@ -43,7 +44,7 @@ const FX_OUT = 0.62, SUB_OUT = 0.5, MIX_LV = 1;   // headroom: the effects and t
 // Crossfade by distance from u = FAR_U0 (all main: the hero and what touches it) to FAR_U1 (all far).
 const FAR_U0 = 1.25, FAR_U1 = 1.9, FAR_T = 0.36;
 // voice priority (x the voice's level at the listener = its score in the budget). >= 50: never stolen (the interface, the hero's own milestones).
-const PRI = { ui: 50, unlock: 50, tier: 50, win: 50, lose: 50, quake: 8, roar: 7, down: 7, collapse: 6, explode: 6, swallow: 6, breath_on: 6, hurt: 5, boom: 5, bigsplash: 5, getup: 4, thud: 4, hit: 4, impact: 4, rumble: 4, chomp: 4, whirl: 4, tear: 4, thunder: 6, plate: 4, harvest: 5, clunk: 3, servo: 2, nibble: 2, steam: 2,
+const PRI = { ui: 50, unlock: 50, tier: 50, win: 50, lose: 50, quake: 8, roar: 7, down: 7, mutter: 3, collapse: 6, explode: 6, swallow: 6, breath_on: 6, hurt: 5, boom: 5, bigsplash: 5, getup: 4, thud: 4, hit: 4, impact: 4, rumble: 4, chomp: 4, whirl: 4, tear: 4, thunder: 6, plate: 4, harvest: 5, clunk: 3, servo: 2, nibble: 2, steam: 2,
   dash: 3.5, jump: 3.5, topple: 3, crumble: 3, groan: 3, shell: 3, missile: 3, splash: 3, bite: 3, gulp: 3, breath_off: 3, step: 2.5, shatter: 2.5, metal: 2.5, debris: 2, glass: 2, crunch: 2, wade: 2, ext: 2, fire: 1.5, alarm: 1.5, crowd: 1.5, zap: 1.2, sizzle: 1, pop: 1, pinch: 1,
   atomic: 6, grab: 3, bones: 2, scream: 1.5, siren: 2, sirenPolice: 2, carAlarm: 1.2, boatHorn: 2, apedeath: 7, cine_impact: 8, cine_whoosh: 8 };   /* recordings played for a cue (sample) take the cue's priority; the Heat Ray's beam (atomic) holds on */
 const fin = (v, d) => (Number.isFinite(v) ? v : d);   // no NaN / Infinity ever reaches an AudioParam
@@ -53,7 +54,7 @@ const kr = (f) => { try { f.frequency.automationRate = 'k-rate'; f.Q.automationR
 
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const AT_U0 = 1.0, AT_N = 12, AT_P = 1.62, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
+const AT_U0 = 1.0, AT_N = 12, AT_P = 1.54, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
 const AT_HUGE = 4, AH_U0 = 1.2, AH_P = 1.7, AH_UC = 30, AH_CE = 0.35;   /* DISTANCE (huge events, reach >= AT_HUGE: the blasts, the charge, the great beam, the air raid): the older, longer law, 10 dB per doubling, cut at 30 x reach^0.35 */
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const sm01 = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -102,7 +103,7 @@ const K = {
   step: [0.12, 0.35, 1.4, 2, 0, 1], thud: [0.1, 0.5, 1.6, 2, 0.15, 1], quake: [0.3, 1.4, 3, 2, 0.6, 1], roar: [0.25, 1.6, 3, 2, 0.45, 1], splash: [0.15, 0.6, 1.3, 1, 0, 1], bigsplash: [0.3, 1.0, 2, 2, 0.25, 1], wade: [0.16, 0.5, 1, 1, 0, 0],
   crunch: [0.05, 0.25, 1, 1, 0, 1], pop: [0.045, 0.1, 1, 0, 0, 0], bite: [0.08, 0.2, 1, 1, 0, 1], chomp: [0.1, 0.4, 1.3, 1, 0.12, 1], gulp: [0.1, 0.35, 1, 1, 0, 1], swallow: [0.3, 1.1, 2.5, 2, 0.5, 1],
   tear: [0.1, 0.45, 1.3, 1, 0.08, 1], plate: [0.1, 0.5, 1.4, 1, 0.1, 1], nibble: [0.05, 0.12, 0.9, 1, 0, 0], clunk: [0.12, 0.4, 1.3, 1, 0.08, 1], servo: [0.2, 0.7, 1.2, 1, 0, 0], harvest: [0.4, 1.0, 1.6, 2, 0.15, 1], steam: [0.3, 0.8, 1.3, 1, 0, 0],   /* MELEE */
-  hit: [0.08, 0.35, 1.5, 1, 0.12, 1], hurt: [0.12, 0.5, 1.8, 1, 0.15, 1], down: [0.4, 1.2, 2.5, 2, 0.4, 1], getup: [0.4, 0.7, 1.6, 1, 0, 1], pinch: [0.1, 0.15, 1, 0, 0, 0], zap: [0.1, 0.4, 1.2, 1, 0, 0],
+  hit: [0.08, 0.35, 1.5, 1, 0.12, 1], hurt: [0.12, 0.5, 1.8, 1, 0.15, 1], mutter: [1, 2, 2.2, 2, 0, 0], down: [0.4, 1.2, 2.5, 2, 0.4, 1], getup: [0.4, 0.7, 1.6, 1, 0, 1], pinch: [0.1, 0.15, 1, 0, 0, 0], zap: [0.1, 0.4, 1.2, 1, 0, 0],
   dash: [0.2, 0.6, 1.3, 1, 0, 1], jump: [0.2, 0.45, 1.3, 1, 0, 1], whirl: [0.3, 0.95, 1.5, 1, 0.1, 1], breath_on: [0.2, 0.7, 2, 2, 0.3, 1], breath_off: [0.2, 0.6, 2, 2, 0, 0],
   crumble: [0.09, 0.6, 1.5, 2, 0.1, 1], collapse: [0.5, 2.8, 3, 2, 0.6, 1], debris: [0.12, 0.8, 1.4, 1, 0, 0], groan: [0.5, 1.4, 2, 2, 0, 1], rumble: [0.6, 2.2, 3, 2, 0.2, 1], topple: [0.12, 0.7, 1.4, 1, 0.08, 1],
   explode: [0.08, 0.9, 2.2, 2, 0.4, 1], boom: [0.06, 0.8, 2, 2, 0.3, 1], impact: [0.08, 0.4, 1.4, 1, 0, 1], shell: [0.1, 0.35, 1.8, 1, 0, 1], missile: [0.15, 0.9, 1.6, 1, 0, 0],
@@ -144,7 +145,7 @@ export class GameAudio {
       this.musOut = c.createGain(); this.musOut.gain.value = 1; this.roarDkM = dk(this.musDk); this.musOut.connect(this.roarDkM);   /* the recorded score, the stingers, the title music */
       this.voxBus = c.createGain(); this.voxBus.gain.value = 1; this.voxBus.connect(this.mix); this.voBus = c.createGain(); this.voBus.connect(this.voxBus);   /* voice lines (voBus: the player's Voices level), flat stings, the spotted / lost stings */
       this.bigBus = c.createGain(); this.bigBus.gain.value = BIG_LV; this.bigBus.connect(this.lensF);   /* blasts, the charge, the great beam: loud, but under the limiter now */
-      this.fxOut = c.createGain(); this.fxOut.gain.value = FX_OUT; this.roarDk = dk(this.fxDk); this.fxOut.connect(this.roarDk); this.mixInit(c, dk); this.airEcho(c);   /* the monsters' voices: beside the effects, which step back under them (js/sndmix.js roarDuck) */
+      this.fxOut = c.createGain(); this.fxOut.gain.value = FX_OUT; this.roarDk = dk(this.fxDk); this.fxOut.connect(this.roarDk); this.mixInit(c, dk); this.airEcho(c); this.crushInit(c);   /* the monsters' voices: beside the effects, which step back under them (js/sndmix.js roarDuck) */
       this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -17; this.comp.knee.value = 14; this.comp.ratio.value = 3.2; this.comp.attack.value = 0.012; this.comp.release.value = 0.24; this.comp.connect(this.fxOut);
       // ---- sfx bus: saturation for weight, low shelf for body ----
       this.shelf = c.createBiquadFilter(); this.shelf.type = 'lowshelf'; this.shelf.frequency.value = 130; this.shelf.gain.value = 4; this.shelf.connect(this.comp);
@@ -203,7 +204,7 @@ export class GameAudio {
     try {
       const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + dl, N = [g]; s.buffer = b; s.playbackRate.value = fin(rate, 1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04);
       if (dur > 0) { g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
-      s.connect(g); const node = this.dChain(g, fc, pan, N, held); this.route(node, u0, this.sfxBus, N, held); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return held ? this.heldOf({ s, g, v }, N, g0) : { s, g, v };
+      s.connect(g); const node = this.dChain(g, fc, pan, N, held); this.route(node, u0, this._bg ? this.bgBus : this.sfxBus, N, held); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return held ? this.heldOf({ s, g, v }, N, g0) : { s, g, v };
     } finally { this.vClose(r); }
   }
   /** DISTANCE: after a voice's gain, the distance low-pass and the pan (only when they do something); returns the node to connect onward */
@@ -221,7 +222,7 @@ export class GameAudio {
     const c = this.ctx, a = c.createGain(), b = c.createGain(); a.gain.value = 1 - w; b.gain.value = w; node.connect(a); node.connect(b); a.connect(bus); b.connect(far); if (N) { N.push(a, b); N.fa = a; N.fb = b; }
   }
   /** the effects buses and their levels (pause, hush, stinger duck) */
-  busLv() { const k = this.mx ? this.mx.sfx : 1; return [[this.sfxBus, SFX_LV * k], [this.subBus, SUB_LV * k], [this.farBus, SFX_LV / FAR_T * k], [this.farSub, SUB_LV / FAR_T * k], [this.crBus, CR_LV * k], [this.crSub, CR_SUB * k], [this.ambBus, AMB_LV * k]]; }
+  busLv() { const k = this.mx ? this.mx.sfx : 1; return [[this.sfxBus, SFX_LV * k], [this.subBus, SUB_LV * k], [this.farBus, SFX_LV / FAR_T * k], [this.farSub, SUB_LV / FAR_T * k], [this.crBus, CR_LV * k], [this.crSub, CR_SUB * k], [this.ambBus, AMB_LV * k], [this.bgBus, BG_LV * k]]; }
   /** the player's own mix (js/prefs.js): music, effects, voices, 0..1 each, on top of the volume */
   setMix(m) {
     this.mx = m || this.mx; const M = this.mx, c = this.ctx; if (!M || !c || !this.mix) return; const t = c.currentTime, to = (n, v) => { if (n) n.gain.setTargetAtTime(v, t, 0.05); };
@@ -247,7 +248,7 @@ export class GameAudio {
   beamSnd(key, on, x, z) {
     const M = this.beamS || (this.beamS = new Map()), c = this.ctx, old = M.get(key); if (!c) return;
     if (old) { M.delete(key); for (const o of [old, old.ini]) { if (!o) continue; try { const t = c.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0.0001, t + 0.16); o.s.stop(t + 0.2); } catch (e) { /* ended */ } } }   /* the ignition crack (3 s) goes with it */
-    if (on) { this._rs = key && key.R > 0 ? key.R : 0; const bB = this.big(key && key.R);   /* a titan's ray is deeper and stronger than a hatchling's */ const a = this.sample('atomic', x, z, 0.5 * du(0.45, 1, bB / 0.6), fq(1, 0.68, bB), 0.75, 5.6, 2, true), ini = this.laserInit ? this.laserInit(x, z) : null; this._rs = 0; if (ini) ini.cy = 2.5; if (a) { a.cy = 2; a.ini = ini; M.set(key, a); } }   /* LOOPS: held: follow() keeps the beam and its crack on the monster every frame */
+    if (on) { this._rs = key && key.R > 0 ? key.R : 0; const bB = this.big(key && key.R);   /* a titan's ray is deeper and stronger than a hatchling's */ const a = this.sample('atomic', x, z, 0.26 * du(0.35, 1, bB / 0.6) /* held, it leaves room for what it hits and for the town: 4 dB under a roar, not over it */, fq(1, 0.68, bB), 0.75, 5.6, 2, true), ini = this.laserInit ? this.laserInit(x, z) : null; this._rs = 0; if (ini) ini.cy = 2.5; if (a) { a.cy = 2; a.ini = ini; M.set(key, a); } }   /* LOOPS: held: follow() keeps the beam and its crack on the monster every frame */
   }
   /** a sample that has to cut through everything (charging, the great beam, atomic blasts): its own bus, straight to the master */
   bigSmp(name, x, z, vol = 1, off = 0, fade = 0.02, rate = 1, held = false) {
@@ -317,14 +318,12 @@ export class GameAudio {
   thunder(near, cover, R) { this._thN = near; this.play('thunder', null, null, (0.35 + 0.65 * near) * (1 - 0.35 * (cover || 0)), R); }
   /** hero ambience, once a frame: swimming loop while it moves through water, a passive growl now and then */
   ambient(P, dt) {
-    if (this.follow) this.follow();   /* LOOPS: the Heat Ray and the charge follow their monsters */ if (P && P.game) { try { this.airTick(P.game, P, dt); } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.air', e); } }
+    if (this.follow) this.follow();   /* LOOPS: the Heat Ray and the charge follow their monsters */ if (P && P.game) { try { this.airTick(P.game, P, dt); this.crushTick(); this.mutters(P.game, P, dt); } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.air', e); } }
     const c = this.ctx, S = this.smp; if (!c || !S || !P) return; const t = c.currentTime;
-    if (S.swim && !this.swimL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.swim; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.swimL = g; if (this.regLoop) this.regLoop('swim', s, g, { lease: 2, onStop: () => { if (this.swimL === g) this.swimL = null; } }); }
+    if (S.swim && !this.swimL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.swim; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.swimL = g; this.swimSrc = s; if (this.regLoop) this.regLoop('swim', s, g, { lease: 2, onStop: () => { if (this.swimL === g) this.swimL = null; } }); }
     if (this.touchLoop) this.touchLoop('swim');   /* LOOPS: the frame loop keeps it; it stops when the frame loop does */
-    if (this.swimL) { const on = P.alive && !this.muted && (P.wading > 0.15 || P.inWater) && Math.hypot(P.vx, P.vz) > 0.25 * P.speed(); this.swimL.gain.setTargetAtTime(on ? 0.3 : 0, t, 0.3); }
+    if (this.swimL) { const on = P.alive && !this.muted && (P.wading > 0.15 || P.inWater) && Math.hypot(P.vx, P.vz) > 0.25 * P.speed(); const B = this.heroBig(); this.swimL.gain.setTargetAtTime(on ? du(0.16, 0.5, B) * (this.air && this.air.under ? 0.6 : 1) : 0, t, 0.3); this.swimSrc.playbackRate.setTargetAtTime(fq(1.25, 0.5, B), t, 0.5); }   /* slow, heavy water round a big body */
     if (this.bankAmbient && this.bankAmbient(P, dt)) return;   /* a species with its own voice (sndbank.js) */
-    this.growlT -= dt; if (this.growlT <= 0 && P.alive && (P.R >= 12 || this._sc.tier > 0)) { this.growlT = 16 + Math.random() * 16; const two = S.growl2 && Math.random() < 0.5, rate = Math.max(0.6, Math.min(1.35, 1.3 - 0.11 * Math.log2(1 + P.R)));
-      if (two) this.sample('growl2', null, null, 0.32, rate, Math.random() * 68, 6); else this.sample('growl', null, null, 0.32, rate); }
   }
   // ---------- recorded score (snd/mus_*.mp3): loops chosen by the hero's size; the synth score plays only until a loop has loaded ----------
   loadTrack(n) { const T = this.trk || (this.trk = {}); if (T[n] !== undefined || !this.ctx || typeof fetch !== 'function') return; T[n] = null; fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) T[n] = b; else this.trkMissed(n); }).catch(() => this.trkMissed(n)); }
@@ -387,12 +386,12 @@ export class GameAudio {
   set voices(n) { this.xv = (this.xv | 0) + (n - this.voices); }
   /** a voice's score, worn down as it plays out (a sound near its end is the cheapest to cut) */
   vEff(r, now) { return r.sc * (1 - 0.6 * clamp((now - r.t) / Math.max(0.1, r.life), 0, 1)); }
-  vWeak(now) { let w = null, ws = 0; for (const r of this.vl) { if (r.pri >= 50 || !r.closed) continue; const e = this.vEff(r, now); if (!w || e < ws) { w = r; ws = e; } } return w; }
+  vWeak(now) { let w = null, ws = 0; for (const r of this.vl) { if (r.pri >= 50 || !r.closed || r.back) continue; const e = this.vEff(r, now); if (!w || e < ws) { w = r; ws = e; } } return w; }
   /** a new voice asks for a place: score = priority x level at the listener. Full: the weakest voice is cut for it, or it is refused (null). Opens the voice: the sources made until vClose are its own. */
   vBegin(name, pri, lvl, life) {
-    const c = this.ctx; if (!c) return null; const now = c.currentTime, sc = pri * Math.max(0.005, fin(lvl, 0));
-    if (this.vl.length >= this.cap) { const w = this.vWeak(now); if (!w || (pri < 50 && this.vEff(w, now) >= sc)) { this.stats.dropped++; this.dropBy[name] = (this.dropBy[name] || 0) + 1; return null; } this.vSteal(w); }
-    const r = { name, pri, sc, t: now, life: Math.max(0.1, fin(life, 1)), src: [], fade: [], nodes: null, live: 0, closed: false, gone: false, sub: false, step: false, sg: null, tmo: 0, prev: this._cv };
+    const c = this.ctx; if (!c) return null; const now = c.currentTime, sc = pri * Math.max(0.005, fin(lvl, 0)), back = BACK.has(name); let nb = 0; for (const o of this.vl) if (o.back) nb++; if (back && nb >= BACK_CAP) { this.stats.dropped++; return null; }   /* the town's voices: places of their own (js/crush.js) */
+    if (!back && this.vl.length - nb >= this.cap) { const w = this.vWeak(now); if (!w || (pri < 50 && this.vEff(w, now) >= sc)) { this.stats.dropped++; this.dropBy[name] = (this.dropBy[name] || 0) + 1; return null; } this.vSteal(w); }
+    const r = { name, back, pri, sc, t: now, life: Math.max(0.1, fin(life, 1)), src: [], fade: [], nodes: null, live: 0, closed: false, gone: false, sub: false, step: false, sg: null, tmo: 0, prev: this._cv };
     this.vl.push(r); this.nlive[name] = (this.nlive[name] || 0) + 1; this._cv = r; return r;
   }
   /** a source belongs to voice r: the voice lasts until the last one ends */
@@ -445,7 +444,7 @@ export class GameAudio {
   vchain(x, z, vol, scale = 1, wet = 1, B = 0, bus = null) {
     const c = this.ctx; vol = fin(vol, 0) * this._trim; B = clamp(fin(B, 0), 0, 1); const A = this.att(x, z, scale), g = vol * A.g, gs = vol * A.gs, dn = A.u / 1.2, dl = A.dl, u = A.u; if (x !== undefined && x !== null && !(g >= 0.01)) return null;   /* DISTANCE: one law (att) */
     const m = c.createGain(); m.gain.value = Math.min(4, g); const N = [m], node = this.dChain(m, A.fc, A.pan, N);
-    this.route(node, u, bus || this.sfxBus, N);   /* FAR PATH */
+    this.route(node, u, bus || (this._bg ? this.bgBus : this.sfxBus), N);   /* FAR PATH */
     if (wet) { const far = 0.25 * clamp((dn - 1) / 4, 0, 1), hall = wet === 2 && this.verbL, dst = hall ? this.verbL : this.verbS; if (dst) { const sg = c.createGain(); sg.gain.value = hall ? 0.1 + 0.5 * B + far : 0.16 + far; node.connect(sg); sg.connect(dst); N.push(sg); } }
     return { m, s: null, cr: bus === this.crBus && !!bus, gs: Math.min(4, gs), B, dn, dl, u, nodes: N, rec: null, rich: !this.lite && this.voices < this.cap * 0.6 };
   }
@@ -524,6 +523,7 @@ export class GameAudio {
     try {
       if (!Number.isFinite(x) || !Number.isFinite(z)) x = z = null;   /* a NaN position never reaches a panner or a filter */
       this._src = src || null; this._trim = TRIM[name] ? trimAt(TRIM[name], this.big(R)) : 1;   /* MIX: js/sndmix.js */ this._pname = name;   /* the priority of the recordings sample() plays for this cue */ this._rs = x === null ? 0 : src && src.R > 0 ? src.R : R > 1 && Number.isFinite(R) ? R : 0;   /* DISTANCE: a source bigger than the hero (a monster over a survivor, a toppling tower) carries further */
+      this._bg = !!this.bgBus && BACK.has(name); if (this.crush && this.crush(name, x, z, fin(vol, 1))) return;
       if (this.scoreHit && (x === null || src === null || src === undefined || src.isPlayer || src.isAI !== undefined)) this.scoreHit(name, x === null ? 0 : this.att(x, z, 1).g, fin(vol, 1));
       if (name === 'step' && stepSnd(this, x, z, vol, R, src)) return;   /* js/footfall.js */
       if (this.bankPlay && this.bankPlay(name, x, z, vol, R, src)) return;   /* src: the monster making the sound (its species picks the recording) */
@@ -545,7 +545,7 @@ export class GameAudio {
         if (q[4] && v.dn < 1.5) this.duck(q[4] * Math.min(1, vol) * (0.35 + 0.65 * B) / (1 + v.dn), 0.15 + q[1] * 0.3);
         this['_' + name](v, now + 0.003 + (v.dl || 0), Math.min(1.2, vol), B);   /* DISTANCE: a far event arrives a little late */
       } finally { this.vClose(r); }
-    } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.play', name, e); } finally { this._pname = null; this._rs = 0; this._trim = 1; this._src = null; }
+    } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.play', name, e); } finally { this._pname = null; this._rs = 0; this._trim = 1; this._src = null; this._bg = false; }
   }
   // ---- body: steps, landings, stomps ----
   _step(v, t, vol, B) {
@@ -574,6 +574,7 @@ export class GameAudio {
   _rumble(v, t, vol, B) { const dur = du(1.6, 3.4, B), s = this.subOf(v); this.nz(v.m, t, dur, { buf: 'b', f0: 180, f1: 60, q: 0.6, g: 1.1, att: dur * 0.3, hold: dur * 0.2 }); const k = this.os(s, t, dur, { f0: fq(52, 34, B), f1: fq(40, 26, B), g: 0.8, att: dur * 0.3, hold: dur * 0.2 }); if (k) { const l = this.ctx.createOscillator(), lg = this.ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = 4; l.connect(lg); lg.connect(k.frequency); l.start(t); l.stop(t + dur); } if (v.rich) this.nz(v.m, t + dur * 0.2, dur * 0.6, { buf: 'd', type: 'bandpass', f0: 900, f1: 400, q: 0.8, g: 0.6, att: dur * 0.2 }); }
   // ---- voice ----
   _roar(v, t, vol, B) { if (this.cry('roar', v, t, B, this._src && this._src.palKey)) return; const dur = du(0.5, 3.1, B), f = fq(460, 64, B) * rnd(0.94, 1.06); this.growl(v, t, dur, f, { g: 1.0 }); if (B > 0.35) this.nz(v.m, t, dur * 0.9, { buf: 'b', f0: 500, f1: 120, q: 0.6, g: 0.5 * B, att: 0.1, hold: dur * 0.3 }); }
+  _mutter(v, t, vol, B) { this.cry('mutter', v, t, B, this._src && this._src.palKey); }
   _hurt(v, t, vol, B) { if (this.cry('hurt', v, t, B, this._src && this._src.palKey)) return; const dur = du(0.22, 0.75, B); this.growl(v, t + 0.03, dur, fq(620, 110, B) * rnd(0.95, 1.1), { g: 0.7, rise: 1.25, fall: 0.5, hold: 0.2, rough: 0.3, sub: 0.4 }); }
   _down(v, t, vol, B) { const dur = du(0.6, 1.9, B); this.growl(v, t, dur, fq(380, 70, B), { g: 0.8, rise: 1.0, fall: 0.4, hold: 0.25 }); const t2 = t + dur * 0.45, k = smooth(B / 0.7), d2 = du(0.4, 1.8, k); this.boom(v, t2, { g: 0.9 + 0.3 * k, f0: fq(150, 64, k), f1: fq(52, 22, k), dur: d2, body: 800, crack: 0.3, tail: 0.6 * k }); if (v.rich) this.nz(v.m, t2 + 0.05, d2 * 0.7, { buf: 'd', type: 'bandpass', f0: 1800, f1: 500, q: 0.8, g: 1.2, att: 0.02 }); }
   _getup(v, t, vol, B) { const dur = du(0.35, 1.1, B); this.growl(v, t, dur, fq(300, 60, B), { g: 0.6, rise: 1.5, fall: 1.2, hold: 0.5, rough: 0.5 }); this.nz(v.m, t, dur * 0.8, { buf: 'd', type: 'bandpass', f0: 700, f1: 1500, q: 0.8, g: 0.6, att: dur * 0.3 }); }
@@ -684,7 +685,7 @@ export class GameAudio {
     try {
       if (!this.ctx || this.muted) return; const c = this.ctx, now = c.currentTime;
       const gap = { pickup: 0.1, combo: 0.3, beat: 0.4, woosh: 0.5, showdown: 1, chapter: 1 }[name], key = 'f_' + name; if (gap === undefined) return;
-      if (this.last[key] && now - this.last[key] < gap) return; this.last[key] = now; const B = this.heroBig();
+      if (this.last[key] && now - this.last[key] < gap) return; if (name === 'pickup' && this.crush && this.crush('pickup', null, null, 1)) return; this.last[key] = now; const B = this.heroBig();
       const r = this.vBegin('f_' + name, name === 'pickup' ? 2 : 50, 1, name === 'pickup' ? 0.25 : 1.4); if (!r) return; this._fr = r;
       const v = this.vchain(null, null, 1, 1, name === 'pickup' ? 0 : 2, B); v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; const d = v.m, t = now + 0.003;
       const PENT = [0, 2, 4, 7, 9];
@@ -747,7 +748,7 @@ export class GameAudio {
   }
   cue(name, x, z, vol = 1, R = 1) {
     if (!this.ctx || this.muted) return; const c = this.ctx, now = c.currentTime, q = CUES[name];
-    if (this.last[name] && now - this.last[name] < q[0]) return; if (this.voices >= this.cap * 0.8) return;   /* the crowd is the first to give way */
+    if (this.last[name] && now - this.last[name] < q[0]) return; 
     if (name === 'scream' && this.smp && this.smp.scream) { const P = ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4'].filter((k) => this.smp[k] && k !== this.last.screamK), k = P[(Math.random() * P.length) | 0];   // recorded men and women, never the same one twice running
       if (now - (this.last.screamS || 0) > 0.7 && this.sample(k, x, z, 0.5 * vol * Math.min(1, Math.pow(3 / (this.cam.R || 1), 1.3)), 0.94 + Math.random() * 0.12, 0, Math.min(4, this.smp[k].duration))) { this.last.screamS = now; this.last.screamK = k; } return; }
     if (name === 'sirenPolice' && this.smp && this.smp.police) { if (now - (this.last.sirenS || 0) < 2.5) return; if (this.sample('police', x, z, 0.9 * Math.max(0.5, vol), 1, 0, Math.min(5.3, this.smp.police.duration), 2)) this.last.sirenS = now; return; }   /* STORY: a police cruiser always sounds like one */
@@ -831,4 +832,4 @@ export class GameAudio {
       big: +this.heroBig().toFixed(3), heroR: this.heroR, lite: this.lite, cap: this.cap, sfx: this.stats, budget: this.vStats() };
   }
 }
-Object.assign(GameAudio.prototype, BANK, LOOPS, SNDMIX, AMBIENCE, SCORE);   /* LOOPS (audioloops.js): every looping source registered, leased, stopped by sfxReset / the title screen */   // the later recordings and their events (sndbank.js)
+Object.assign(GameAudio.prototype, BANK, LOOPS, SNDMIX, AMBIENCE, SCORE, CRUSH);   /* LOOPS (audioloops.js): every looping source registered, leased, stopped by sfxReset / the title screen */   // the later recordings and their events (sndbank.js)

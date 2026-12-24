@@ -21,12 +21,27 @@ Kept by the sound lane. Nobody in this lane can hear: everything here is measure
 | js/sndmix.js | TRIM: the level of every cue at five sizes; FILE and START: recordings brought to one level, silence at their head skipped; VOICE: who cries how; the bus of the cries, and the duck under a roar |
 | js/ambience.js | under water, street and open field, echo; beds of town, sea, wind, the deep, space; birds, gulls, crickets, far calls of the deep |
 | js/score.js | seamless loops, the change between small and big, heat (calm, hunted, fight, boss), drums and low tones on the beat of the running track |
+| js/crush.js | many things breaking at once become one continuous sound (rubble, stone, mass, molten hiss under the ray); sirens, screams, horns and alarms have places and a bus of their own |
 | js/footfall.js, js/sndbank.js, js/audioloops.js, js/vo.js | steps, recorded events, register of loops, spoken lines |
 
 - **Change a level**: edit `tools/dev/sndgoal.js`, then `FIT=1 node tools/dev/snd.js step,hit` writes TRIM. Do not turn a cue up by hand by more than 10 dB: it saturates, sounds flat and stops falling with distance. Make the cue itself longer or wider instead.
 - **See a level**: `node tools/dev/snd.js` (all cues), `tools/dev/air.js` (places), `tools/dev/scorelab.js` (music); `WAV=1` writes wav files and spectrogram sheets to tools/dev/out/. `tools/dev/sndcost.js`: cost.
+- **The ray on houses**: `node tools/dev/beamsnd.js 25` records what the running game asks for, `NAME=x node tools/dev/beamlab.js` renders it (H_ROOT = another build to compare).
 - **Test**: `tools/test/sound.js`; also audio_distance, audio_leak, audio_stress.
 - **Add a cue**: a line in K (js/audio.js) and `_name`, a goal, a fit.
+
+## Before and after (LUFS, loudest 400 ms, next to the hero; R 0.3 / 2 / 8 / 40)
+
+| | before | after |
+|---|---|---|
+| step | -15 / -15 / -15 / -15 | -31 / -25 / -22 / -19 |
+| roar of DEEPMAW | -18 / -18 / -18 / -18 | -25 / -18 / -16 / -13 |
+| blow that lands | -29 / -26 / -24 / -22 | -26 / -22 / -18 / -16 |
+| chomp | -31 / -27 / -26 / -24 | -28 / -21 / -19 / -17 |
+| heat ray, held | -17 / -15 / -14 / -13 | -24 / -20 / -19 / -18 |
+| car alarm | -48 | -27 / -27 / -28 / -30 |
+
+Spectrograms: docs/art/r33/sound_places.jpg (places), sound_score.jpg (seams, and calm / hunt / fight / boss).
 
 ## The recorded files
 
