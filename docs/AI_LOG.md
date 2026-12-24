@@ -5010,3 +5010,14 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): feet that stand, the giants' start, the square on the tail
+- Goal (lead session): the hero knocked out and then swallowed; FERROX in the air at R 300; the dark square at DEEPMAW's tail; feet must not slide.
+- Feet: new godot/test/StepChecks.cs, all four at R 1, 12 and 300: walk, run, a turn in an arc, turning about, spinning on the spot, stopping. Measured from touching down to lifting off, against the length of a step. Before: walk, run, stop and arc at most 3.7 % (GORMAUL at R 1 in an arc 7 %); turning about and on the spot up to 77 %. Two causes, both in Mover.cs: a foot that came down out of time took the roll of the step clock at once and snapped; a standing foot was dragged when the body had turned far over it. It rolls by its own time now, turns on its ball after the body, and hind legs step first. After: walk, run, arc and stop under 5 %; on the spot most 5 to 8 %, SKRITCH at R 12 up to 15 % once in a turn. That is over the 5 % asked for; quicker steps would mend it, and the slow steps are to stay. The check allows 16 % on the spot.
+- FERROX at R 300: neither flight nor missing ground. A match that BEGINS at R 300 put four giants into each other on an island of 560 m; they were flung apart by 600 m in 0.7 s. Match.cs: giants without room start round the island in the shallows. Starts at R 40 and below are placed as before. Happens only with --r (a match of the menu begins small).
+- The square: the mesh that throws the shadow is coarser than the hide, a flat piece of it stood out at the root of the tail. KaijuPack.cs draws it in by 0.035 of the body's radius. Same picture before and after: gone. Stored forms (KaijuBake) take it with the next bake.
+- Main.cs: --foe=, --rival= (its size against the hero), --apart=, --truce= for tests.
+- The hero beaten and then swallowed, played with real input (play.sh --stand --rival=1.2): DEEPMAW by FERROX and FERROX by GORMAUL go through fall, slow motion, seizing, swallowing, the winner's triumph and the page without a break. GORMAUL and SKRITCH as the hero were still running at this commit.
+- Picture: docs/art/port/kaiju_knockout.jpg (FERROX beaten by GORMAUL; below, the tail before and after).
+- Tests, on the merge with port/next of 21:27: godot/test 377 passed, 0 failed; test/fight all passed; net_test 539 PASS, no FAIL.
+- Not verified: R 300 filmed again with the new start (only the rules were traced); feet on slopes and in the running game by eye; a graphics card.
