@@ -419,9 +419,9 @@ export class Story {
   }
   /** a start from a checkpoint: its name and its size, two seconds, no introductions */
   cardCheck(c) {
-    const g = this.g, ch = this.ch; if (!g.cine) return null; const sd = this.clearSide([[0.9, 7, 2.6], [Math.PI - 0.4, 5, 1.6]]);
-    return g.cine.play({ id: 'story-check', letterbox: true, skippable: true, skipAfter: 0.3, shots: [{ dur: 2.8, blend: 0, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9 * sd, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [(Math.PI - 0.4) * sd, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 } },
-      on: [{ t: 0.1, do: 'card', title: ch.title, sub: 'FROM THE CHECKPOINT', dur: 2.2, style: 'time' }, { t: 0.3, do: 'caption', text: checkText(c), dur: 2.3 }] }] }, { actors: { hero: g.player } });
+    const g = this.g, ch = this.ch; if (!g.cine) return null; const sd = this.clearSide([[0.9, 8.4, 2.1], [Math.PI - 0.4, 6.6, 1.7]]);
+    return g.cine.play({ id: 'story-check', letterbox: true, skippable: true, skipAfter: 0.3, shots: [{ dur: 2.8, blend: 0, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9 * sd, 8.4, 2.1], look: { at: 'hero', off: [0, 1.25, 0] }, fov: 44 }, to: { at: 'hero', orbit: [(Math.PI - 0.4) * sd, 6.6, 1.7], look: { at: 'hero', off: [0, 1.3, 0] }, fov: 44 } },
+      on: [{ t: 0.1, do: 'card', title: ch.title, sub: 'FROM THE CHECKPOINT', dur: 2.2, style: 'time', pos: 'low' }, { t: 0.3, do: 'caption', text: checkText(c), dur: 2.3 }] }] }, { actors: { hero: g.player } });
   }
   keepCheck(c) { const p = progress(); p.cp = c; save(p); }
   /** Game.endScreen / the pause menu: the match from the last checkpoint, or null */
