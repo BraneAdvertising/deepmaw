@@ -18,6 +18,7 @@ public sealed class Finale
     public float HoleR => T < Star + 0.8f ? 0 : Who.R * (0.5f + 1.3f * Num.Smooth(Star + 0.8f, Burst + 3, T) + 60 * MathF.Pow(Num.Clamp01((T - Falls + 3.5f) / 3.5f), 3));
     /// <summary>What lies nearer than this has begun to fall.</summary>
     public float Front => T < Burst ? 0 : from * MathF.Exp((T - Burst) / (Falls - 2 - Burst) * MathF.Log(2.2f * Skies.Reach5 / from));
+    public void Tell(float t) => T = MathF.Max(T, t);
     /// <summary>True when it is over.</summary>
     public bool Step(float dt)
     {

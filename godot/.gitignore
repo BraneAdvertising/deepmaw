@@ -13,3 +13,4 @@ assets/kaiju/joined/
 # the animals of the sea have their pictures as .webp files beside the models, with their .import files, in the repo; anything else there is taken out of a model by Godot
 assets/sea_life/*.jpg*
 assets/sea_life/*.png*
+shaders/baked/

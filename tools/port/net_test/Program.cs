@@ -23,6 +23,10 @@ if (args.Length > 0 && args[0] == "friends") { Tales.Friends((c, t, v) => Ok(c, 
 if (args.Length > 0 && args[0] == "cordon") { Ring(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fort") { Base(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "deep") { Under(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "gulped") { Tales.Gulped((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "beyond") { Beyond(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "isles") { Seas(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "titans") { Three(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fission") { Core(); return bad == 0 ? 0 : 1; }
 /* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), false, args.Length > 3 ? 0.03 : 0.15, args.Length > 3 ? float.Parse(args[3]) : 0); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "ready") { Stalls(); Ready(); Seats(); return bad == 0 ? 0 : 1; }
@@ -41,6 +45,9 @@ void Ring() { Tales.Friends((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok
 void Base() { Tales.Run((c, t, v) => Ok(c, t, v), "fort", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fort", 8, false, 0.03, 40); }
 void Shoal() { foreach (uint s in new uint[] { 7, 9 }) Tales.Shoal((c, t, v) => Ok(c, t, v), s); }
 void Under() { Shoal(); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 9, false, 0.03, 40); }
+void Seas() { Tales.Run((c, t, v) => Ok(c, t, v), "isles", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "isles", 9, false, 0.03, 40); }
+void Beyond() { foreach (var c in new[] { "world", "solar", "horizon" }) { Tales.Run((a, t, v) => Ok(a, t, v), c, 7, false); Tales.Run((a, t, v) => Ok(a, t, v), c, 9, false, 0.03, 40); } }
+void Three() { Tales.Gulped((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "titans", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "titans", 9, false, 0.03, 40); }
 void Core() { Tales.Run((c, t, v) => Ok(c, t, v), "fission", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fission", 9, false, 0.03, 40); }
 void Mercy() { Tales.Walls((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "mercy", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "mercy", 12, false, 0.03, 30); }
 void Wanted() { Tales.Taken((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "wanted", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "wanted", 12, false, 0.03, 30); }
@@ -58,6 +65,7 @@ void Bits()
 
 void Snapshots()
 {
+    { double worst = 0; bool order = true, small = true; int was = int.MinValue + 1; for (int i = -4000; i <= 4000; i++) { float v = MathF.Sign(i) * MathF.Pow(10, Math.Abs(i) / 200f - 3); int c = NetConst.Pack(v, NetConst.Unit); order &= c >= was; was = c; if (v != 0) { float back = NetConst.At(c); if (MathF.Abs(v) > 100) worst = Math.Max(worst, Math.Abs(back / (double)v - 1)); else small &= Math.Abs(back - v) <= 0.0005f; } } Ok(order && small && worst < 2e-5, "a place from a millimetre to the end of the cosmos fits a whole number", $"off by at most {worst * 1e6:0.0} millionths beyond 100 m"); }
     var r = new Random(2); var a = new Frame { Tick = 100, Present = uint.MaxValue }; var held = new Frame(); var got = new Frame(); var buf = new byte[NetConst.MaxPacket]; Frame? hb = null, gb = null; bool same = true, all = false; int big = 0, cuts = 0, first = 0;
     for (int step = 0; step < 400; step++)
     {

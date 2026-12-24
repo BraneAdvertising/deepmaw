@@ -9,10 +9,10 @@ public partial class HudQuiet : Hud
 
     protected override void DrawMe(Block b)
     {
-        var c = new Vector2(52, 54); float need = 128 + b.Wide(UiSettings.Length(S.HeightM), 36, 900) + b.Wide("eats up to " + UiSettings.Length(S.EatsUpToM), 14, 600) + 16; b.Box(new Rect2(52, 8, Mathf.Max(292, need - 52), 94), Plate); b.Disc(c, 54, new Color("050c10")); b.Disc(c, 46, new Color("123640")); b.Face(UiStyle.Portrait(S.Species), c, 46, Colors.White);
+        var c = new Vector2(52, 54); string eats = "eats up to " + UiSettings.Length(S.EatsUpToM); float Need() => 128 + b.Wide(UiSettings.Length(S.HeightM), 36, 900) + b.Wide(eats, 14, 600) + 16; float space = GetViewportRect().Size.X / 2 - 140 - 24 - 12; if (Need() > space) eats = "eats " + UiSettings.Length(S.EatsUpToM); if (Need() > space) eats = ""; float need = Need();   /* the clock's panel begins there */ b.Box(new Rect2(52, 8, Mathf.Max(292, need - 52), 94), Plate); b.Disc(c, 54, new Color("050c10")); b.Disc(c, 46, new Color("123640")); b.Face(UiStyle.Portrait(S.Species), c, 46, Colors.White);
         b.Arc(c, 50.5f, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.16f), 5); b.Arc(c, 50.5f, Mathf.Pi / 2, Mathf.Pi / 2 + S.Growth * Mathf.Tau, SpeciesColour(S.Species), 5);
         b.Say(S.Name + (S.Form.Length > 0 ? "  " + S.Form : ""), 118, 28, 13, 700, UiStyle.Dim); b.Say(UiSettings.Length(S.HeightM), 116, 66, 36, 900, Colors.White); float w = b.Wide(UiSettings.Length(S.HeightM), 36, 900);
-        b.Say("eats up to " + UiSettings.Length(S.EatsUpToM), 128 + w, 65, 14, 600, UiStyle.Dim); b.Rect(118, 80, 210, 10, new Color(UiStyle.Bone, 0.16f)); b.Rect(118, 80, 210 * S.Health, 10, HealthColour(S.Health));
+        b.Say(eats, 128 + w, 65, 14, 600, UiStyle.Dim); b.Rect(118, 80, 210, 10, new Color(UiStyle.Bone, 0.16f)); b.Rect(118, 80, 210 * S.Health, 10, HealthColour(S.Health));
     }
     protected override void DrawTop(Block b)
     {

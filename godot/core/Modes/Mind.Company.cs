@@ -7,7 +7,7 @@ public sealed partial class Mind
 {
     /// <summary>Seconds between two quarrels among rivals, how far it goes for one (radii, metres), health at which a losing one leaves, how long it stays away.</summary>
     public static float QuarrelMin = 3, QuarrelMax = 8, QuarrelFar = 90, QuarrelRoom = 320, LeaveAt = 0.42f, LeaveFor = 9, CatchUp = 1.8f;
-    public int Joined, Quarrels, Left; float away = -1, quarrel = -1; bool company; float missed, lastAt;
+    public int Joined, Quarrels, Left, Glory; int beat = -1; float beatAt; float away = -1, quarrel = -1; bool company; float missed, lastAt;
 
     /// <summary>True: it has made up its mind here, Decide has nothing more to say.</summary>
     bool Company(World w, float hp, float t, float small)
@@ -17,6 +17,13 @@ public sealed partial class Mind
         float past = MathF.Min(1, t - lastAt); lastAt = t; if (Wish is Wish.Fight or Wish.Seek or Wish.Flee && foe >= 0 && foe != g.Hero.Id) missed = MathF.Min(60, missed + past); else if (Wish == Wish.Eat && missed > 0) { missed -= (CatchUp - 1) * past; M.GrowthMul *= CatchUp; }
         if (Wish == Wish.Flee && t < away) { if (foe >= 0 && w.Monsters[foe].Alive && Dist(w.Monsters[foe]) < 22 * M.R + 60 * small) return true; away = -1; }
 
+        /* whoever has won a quarrel comes for the hero next: on Easy and Normal it eats first, on Hard often, on Brutal nearly always at once */
+        if (Wish == Wish.Fight && foe >= 0 && foe != g.Hero.Id) { beat = foe; beatAt = t; }
+        else if (beat >= 0 && Wish is Wish.Eat)
+        {
+            var o = w.Monsters[beat]; bool won = t - beatAt < 3 && hp > 0.4f && (!o.Alive || Hp(beat) < hp - 0.15f); beat = -1; var h = g.Hero;
+            if (won && Skill.Wit > 0.5f && h.Alive && !h.Unseen(M) && h.R < 1.15f * M.R && !Taken(h) && w.Rng.Chance(1.6f * (Skill.Wit - 0.4f))) { Glory++; foe = h.Id; company = false; x = h.X; z = h.Z; rest = 0; quarrel = MathF.Max(quarrel, t + 40); until = t + 45 + Dist(h) / MathF.Max(0.1f, M.Speed); Become(Wish.Seek); return true; }
+        }
         if (Wish == Wish.Fight)
         {
             /* two on it, or it is losing: away, while there is still something to save */
@@ -38,7 +45,7 @@ public sealed partial class Mind
             int foes = 0; foreach (var p in g.Minds) if (p != this && p != q && p.M.Alive && p.foe == o.Id && p.Wish == Wish.Fight) foes++; if (foes > 1) continue; bool busy = foes > 0 || q.Wish == Wish.Fight;
             float s = 0.6f + (busy ? 0.5f : 0) + 0.7f * (1 - Hp(o.Id)) + 0.4f * grudge[o.Id] - 0.6f * d / (QuarrelFar * M.R + QuarrelRoom * small) + 0.3f * w.Rng.Next(); if (s > bs) { bs = s; best = o; joins = busy; }
         }
-        quarrel = t + w.Rng.Range(QuarrelMin, QuarrelMax) * (1.4f - 0.6f * Skill.Aggression); if (best == null) return false;
+        quarrel = t + 0.9f * w.Rng.Range(QuarrelMin, QuarrelMax); if (best == null) return false;
         foe = best.Id; if (joins) Joined++; else Quarrels++; company = true; x = best.X; z = best.Z; until = t + 12 + Dist(best) / MathF.Max(0.1f, M.Speed); Become(Wish.Seek); return true;
     }
 }
