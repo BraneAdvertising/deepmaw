@@ -5036,6 +5036,18 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Pictures:** docs/art/port/sea_clear.jpg (first row before, then R 40, 90, 160, 300, 1200), docs/art/port/sea_trench.jpg.
 - **Not verified:** a real graphics card; motion by eye; that a player finds the trench without a hint; online with a second person.
 - **Commits:** a15798d6, edc64989, and the one of this entry.
+## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
+- Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
+- Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
+- Chapter 1: after 16 sea creatures a big fish comes for the hatchling; it cannot follow into water under 70 cm and gives up after 26 s (Shore.cs Send, Hunt; goal "Get away from the big fish"; warning and red dot on the map). Growth slower: 175 s of play instead of 86.
+- Chapter 2: new goal "Scare people off the beach" (12). 150 s instead of 72; Normal 100 %, Hard about 70 % of 16.
+- Chapter 3: a wound heals at a quarter while the police look for the hero. About 170 s instead of 100; 66 to 75 % of 12 on Normal BEFORE that quarter (it was an eighth then); not measured again alone.
+- Hard and Brutal in chapters 1 and 2: hunters notice from farther off and stay longer; Easy and Normal are gentler on the beach.
+- Lessons: diving is taught to the hatchling only after twelve meals. Gull: small, over the beach. Newsreel: more light on the hero's face.
+- Chapter 5 begins 110 m before the nearest roadblock, looking at it, no longer in the meadow. Test player, 8 each: Normal 87 / 100 %, Hard newcomer 87 %, median 131 to 181 s, first roadblock down after 13 to 20 s.
+- Chapter 8: the camera starts half to the side, so that the hero does not cover FERROX.
+- Chapter 10: once in each sea (Hard: also a third time) one of the two comes up beside the hero and grows past it, for 18 s; hunters of the sea up to 2 km. Newcomer / good player: Normal 80 / 100 %, Hard 60 / 70 % of 10 each. An army of the lands at 20 km is not built.
+- Pictures: docs/art/port/story_1b.jpg.
 - After the merge with port/next: that lane had meanwhile limited the tour to the level at work and those below (Quality.Wanted); taken over. Before it, measured here for Low: 247 programs instead of 415, 156 s instead of 222 s with empty caches (software card). NEW Main.Level: whoever picks a higher level in the middle of a match sees the "Loading" page once instead of a picture that stands still (Free Play, Duel, Feast; not Story, Survival, online).
 - Correction to the entry above: Safety and the maths are untouched by all this; the Survival check for programs built in play (--late) was made before the merge, 3 for the signs on the screen after the tour and none in about six minutes.
 - Stress test of port/next 471119eb (hammer.sh 21 80, package built here): free, survival, story 21 of 21 each, 0 deaths, 0 errors.
@@ -5222,6 +5234,18 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Merged port/next 81ada4dc after that; story suite with 13 chapters "all passed", 484.6 s on this state.
 - Afterwards, for the nature lane's two points and the longer story: on foot the coach's line stands in the upper third, off the person and off the hint for using things; the panel says "Nobody sees you", the news "It sees you" and the coach's warning go as soon as it has lost the person. Chapter list: 13 chapters, it opens where the story stands; told to the end the button says "AGAIN: 13. EVENT HORIZON". Host a match, Story: chapters 1 to 10 in two rows of numbers with the chosen title below (ten titles in one row did not fit). Interface demo all PASS (83 checks), pictures of the demo looked at; not seen in a running Survival, and chapters 11 to 13 not played by me.
 
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 20: the open sea by a wave spectrum, community work first
+- **Goal (lead session, owner's rule):** look for what others have solved, compare in the running game, take the better one; target: the open sea.
+- **2Retr0/GodotOceanWaves not looked at:** `add_repo` with read access was blocked by auto mode in this session; no other way was tried. Whoever wants it needs the owner's leave for that tool.
+- **Taken:** the wind spectrum of three.js r110 (`OceanShaders.js`, npm package three 0.110.0, MIT; godot/LICENSES.md). After J. Tessendorf's course notes, own code: waves drawn together to their crests, the folding measure for foam, frequencies in whole turns so that the film closes. The search also named the Atlas talk of GDC 2019 for the light in the crests; its slides were NOT opened, that part is ours.
+- **What was built:** `game/Sea/SeaSpectrum.cs`: two tiles (37 m, waves of 1 to 9 m; 7.3 m, waves of 0.12 to 1 m), 128 x 128, 64 pictures each, summed once on other threads while the game loads. `sea.gdshader`: slopes from three reads of the film (the wide tile a second time 2.7 times larger, turned and slower), foam where waves fold, light through the crests. On Low one read instead of two for each and no third film. The 16 waves of Core.Sea that move the mesh and carry swimmers are unchanged: rules and online play see no difference.
+- **Not true to nature:** the waves are 2.1 times as steep as the spectrum says for 12 m/s; true to scale the sea looked like oil in this picture.
+- **Compared** (`--oldripples=1` shows the tiles of before): docs/art/port/sea_spectrum.jpg, left before, right new: R 0.8 about equal, R 3 at dusk better, R 60 much better (blotches became waves). Looked at besides: R 10 in a storm, R 200, R 1000, dusk against the sun, the beach at R 1.2, R 60 on Low.
+- **Spray at the beach:** its drops lay in a grid that showed from close by; bent and finer now. Its clouds are still clumps with an edge.
+- **Cost:** 1.0 to 1.5 s of computing for each tile, both at once on other threads, on this machine beside other work; whether loading gets longer by it was not measured. About 11 MB of pictures (reckoned, not measured). Frame time on a real card unknown.
+- **Tests:** programs.sh, High, R 3 in the open sea, 12 s: RESULT PASS, 0 of 64 pictures waited (before the switch for Low and the finer spray). core 383 passed, 0 failed.
+- **Not verified:** a real card; motion by eye, above all whether the films' round of 4 and 9 seconds is noticed.
+- **Commits:** 5b0f0db0 and the one of this entry.
 - **Chapters 11 to 13 for two** (second order of the lead, on port/next 81ada4dc): `Voyage.cs`, `Heavens.cs`, `StoryRun.cs`, `Finale.cs`, `StoryNet.cs` (Tale.Star; a dead rival and heights over 1000 km in the setup). net_test `beyond` and single runs: world seeds 1, 3, 7, 9, solar 3, 7, 9, horizon 3, 7, 9: won on both PCs with the same scenes, goals, lines, news and clock.
 - **Places and sizes in the packets** (`NetConst.Pack`): whole numbers wrapped round past 2100 km and for bodies over 131 km of radius; now they reach to the end of the cosmos. Small values are the same as before, bit for bit.
 - **Two faults found by that:** who was swallowed and back, or a rival's successor, is a new fighter, and the host went on telling the old one's health and moves; when the friend became the star the chapter never ended.
