@@ -17,6 +17,8 @@ public interface IHouses
     bool Reaches(int id, float ax, float ay, float az, float bx, float by, float bz, float r) => true;
     /// <summary>Nothing of it stands any more.</summary>
     void Gone(int id);
+    /// <summary>Stands something here that this monster swallows as one mouthful (a block of a far town)?</summary>
+    bool Whole(Monster m, float x, float z, float r) => false;
 }
 
 /// <summary>Rooms that left a house in one blow, for the picture: dust, glass, the piece in the jaws.</summary>
@@ -109,7 +111,7 @@ public sealed class Breaking : ISystem
 
     void Bite(Monster m)
     {
-        if (m.R < BiteR || m.Downed > 0) return; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), R = m.R; int most = (int)(40 + 6 * R * R), n = 0;
+        if (m.R < BiteR || m.Downed > 0 || town.Whole(m, m.X, m.Z, 2.2f * m.R)) return; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), R = m.R; int most = (int)(40 + 6 * R * R), n = 0;
         // the chest, which clears the way for the body down to the street, and the jaws, which clear it for the head (web: the two zones of eatBuildings)
         float x = m.X + s * 0.45f * R, y = m.Y + 1.1f * R, z = m.Z + c * 0.45f * R; n += Strike(BlowKind.Bite, x, y, z, x, y, z, 1.3f * R, m.Id, most);
         x = m.X + s * 0.9f * R; y = m.Y + 1.95f * R; z = m.Z + c * 0.9f * R; n += Strike(BlowKind.Bite, x, y, z, m.X, y, m.Z, 0.9f * R, m.Id, most);
