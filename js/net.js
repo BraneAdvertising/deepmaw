@@ -200,7 +200,7 @@ export class Net {
     this.lost = true; const g = this.g; if (!g) return;
     if (this.co && this.host) { this.co.peerLost(); return; }   /* co-op: the host plays on alone */
     if (this.host) {
-      const m = this.rm; if (m && m.alive) { m.brain = new Brain(m, g, 'normal'); m.isRemote = false; }
+      const m = this.rm; if (m && m.alive) { m.brain = new Brain(m, g, 'normal'); m.isRemote = false; if (this.world) this.world.free(); m.aimYaw = m.aimPit = undefined; if (m.swim) m.swim.netY = null; }
       g.hud.toast && g.hud.toast('YOUR FRIEND LEFT', 'A wild monster takes their place', 'swallow');
     } else if (!g.ended) { this.allowEnd = true; try { g.end('time', 'The match ended: the connection to the host was lost.'); } finally { this.allowEnd = false; } }
   }
