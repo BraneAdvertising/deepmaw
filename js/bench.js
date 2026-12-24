@@ -1,11 +1,12 @@
 /* PERFORMANCE TEST (round 33): Settings, "Performance test", or ?bench=1. Six fixed scenes in two worlds built from one seed; the camera and the monsters follow fixed paths in real time, so a slow
    machine shows fewer frames of the same film and finishes in the same time. Per scene: frames per second, the slowest 1 %, the worst frame, how long the processor (CPU) and the graphics card (GPU) worked
    on a frame, the speed without the limit of the display ("flat out": the same picture drawn again and again), draw calls, triangles, hitches and shaders compiled in play.
-   Nothing is stored and nothing is sent. The test replaces a few methods of the running Game (its own properties) and takes them away again at the end; it never ends a match, so no record is written. */
+   Nothing is sent; only whether the computer passed at Ultra is kept (js/ultrarule.js). The test replaces a few methods of the running Game (its own properties) and takes them away again at the end; it never ends a match, so no record is written. */
 import { rToMass } from './util.js';
 import { SEA } from './world.js';
 import { LO } from './model_fx.js';
 import { QUALITY } from './game.js';
+import { passed } from './ultrarule.js';
 
 export const BENCH_V = 1;
 const lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k);
@@ -98,7 +99,7 @@ export async function runBench(g, o = {}) {
   const vis = () => { if (document.hidden) hidden = true; }; document.addEventListener('visibilitychange', vis);
   const lastId = () => { let m = 0; for (const p of I.programs || []) if (p.id > m) m = p.id; return m; };
   /* the game's own loop rests; a click, a key or a lost focus does not reach it */
-  g.raf = () => {}; const own = { setPaused() {}, requestLock() {}, checkEnd() {} }; Object.assign(g, own);
+  g.raf = () => {}; const own = { benching: true /* the coach teaches nobody here (js/coach.js) */, setPaused() {}, requestLock() {}, checkEnd() {} }; Object.assign(g, own);
   /* the camera: put over the one of the running match (js/swim.js has its own there and takes it away with the match) */
   const camOn = () => { const own1 = Object.prototype.hasOwnProperty.call(g, 'updateCamera') ? g.updateCamera : null, base = g.updateCamera; if (base.benchOver !== undefined) return; const f = function (dt, still) { if (S && S.cam) { S.cam(this, k); this.camera.updateMatrixWorld(); } else base.call(this, dt, still); }; f.benchOver = own1; g.updateCamera = f; };
   const camOff = () => { const f = Object.prototype.hasOwnProperty.call(g, 'updateCamera') ? g.updateCamera : null; if (f && f.benchOver !== undefined) { if (f.benchOver) g.updateCamera = f.benchOver; else delete g.updateCamera; } };
@@ -135,7 +136,7 @@ export async function runBench(g, o = {}) {
   document.removeEventListener('visibilitychange', vis); tm.dispose(); Math.random = sav.rnd; I.autoReset = sav.auto; for (const n in own) delete g[n]; camOff(); g.keys = {}; g.state = 'idle'; g.camera.fov = 62; try { g.audio.stopMusic(); if (g.audio.loop) g.audio.loop('breath', false); } catch (e) { /* no sound */ }
   if (g.quality !== sav.q) g.setQuality(sav.q); else if (g.governor) { g.governor.force(sav.lv || 0); g.governor.enabled = true; g.governor.reset(); }
   g.raf = sav.raf; g.lastTs = performance.now(); requestAnimationFrame(g.raf); running = null;
-  const order = ['mobile', 'low', 'medium', 'high', 'ultra'], res = { info, rows, load, stopped: J.stop, error: err ? String(err.message || err) : null }; res.verdict = verdict(rows, { soft: gi.soft, up: order.slice(order.indexOf(o.q || sav.q) + 1).some((q) => QUALITY[q]) }); if (err) res.verdict.unshift('The test broke off: ' + res.error); res.text = report(res); return res;
+  const order = ['mobile', 'low', 'medium', 'high', 'ultra'], res = { info, rows, load, stopped: J.stop, error: err ? String(err.message || err) : null }; res.verdict = verdict(rows, { soft: gi.soft, up: order.slice(order.indexOf(o.q || sav.q) + 1).some((q) => QUALITY[q]) }); if (err) res.verdict.unshift('The test broke off: ' + res.error); if (info.q === QUALITY.ultra.name) { const v = passed(res); if (v) res.verdict.push(v); } res.text = report(res); return res;
 }
 export function stopBench() { if (running) running.stop = true; }
 

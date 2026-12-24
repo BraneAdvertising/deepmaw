@@ -455,7 +455,7 @@ class Feel {
     const sv = g.cfg && g.cfg.mode === 'survival';   /* SURVIVAL: the truce ends for the monsters, and for you */
     if (st > 0 && rem > 0) txt = (sv ? 'MONSTERS HUNT IN ' : 'SHOWDOWN IN ') + fmtTime(rem);
     else if (st > 0 && !this.sdOpened) { this.sdOpened = true; if (rem > -3) { this.showBanner(sv ? 'THE HUNT IS ON' : 'SHOWDOWN', sv ? 'stay out of their sight' : 'monsters can fight now', 'show', 3.4); this.snd('showdown'); this.kick(TUNE.kickShow); this.haptic(40); } }
-    if (txt !== this.sdChip) { this.sdChip = txt; this.chip.textContent = txt; this.chip.classList.toggle('on', !!txt); }
+    if (!txt && g.events) txt = g.events.line;   /* what is going on (js/events.js) */ if (txt !== this.sdChip) { this.sdChip = txt; this.chip.textContent = txt; this.chip.classList.toggle('on', !!txt); }
   }
 
   // ---------------------------------------------------------------- end screen summary

@@ -166,7 +166,7 @@ export class Entities {
     const e = { id: this.nextId++, k, x, y, z, yaw: o.yaw ?? 0, s, sx: 1, sy: 1, sz: 1, oy: 0, pitch: 0, roll: 0, size: k.size * s, r: k.radius * s, mass: k.mass * s * s * s, cat: k.cat, alive: true, slot: b.list.length, hk: null, hi: 0, di: -1, state: 0, abs: null, phys: null, bld: o.bld || null, cell: o.cell || null, spec: o.spec || null, lit: k.glow ? 0 : (o.lit | 0) /* ---- NIGHT ---- 1 / 2: stands in a lit room (model_fx.js PROP_FX.room) */,
       /* SPEED: every field a thing may get later is there from the start, so that all of them have one layout (2468 walkers had 33) */ tint: 0xffffff, ai: undefined, walk: null, area: null, drive: null, boat: null, swim: null, heading: 0.5, phase: 0.5, spd: 0.5, acc: 0.5, fixedY: null, indoor: false, dmin: 1e9, nm: null, fm: 0, stand: null, pose: 0, dent: 0, rx: null, idle: 0.5, tx: undefined, tz: undefined, fs: 0 }; e.idle = 0; e.acc = 0;
     if (o.mk) e.mass *= o.mk; if (o.stand) e.stand = o.stand; /* CITY LIFE */ b.list.push(e);
-    const tint = k.tint ? k.tint[(o.tintI ?? Math.floor(this.rng.next() * k.tint.length)) % k.tint.length] : 0xffffff; e.tint = k.cat === 'vehicle' && !k.tier ? jit(tint, e.id) : tint;
+    const tint = k.tint ? k.tint[(o.tintI ?? Math.floor(this.rng.next() * k.tint.length)) % k.tint.length] : 0xffffff; e.tint = (k.cat === 'vehicle' || k.cat === 'nature' /* NATURE: its colour is also the dice for its shape (js/flora.js) */) && !k.tier ? jit(tint, e.id) : tint;
     b.mesh.setColorAt(e.slot, litC(_c.set(e.tint), e)); b.cdirty = true;
     if (k.dynScale) { e.size *= o.dscale || 1; e.mass *= (o.dscale || 1) ** 3; }
     this.write(e); b.mesh.count = b.list.length;

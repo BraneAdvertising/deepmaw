@@ -55,11 +55,11 @@ try { window.dmHaptic = dmHaptic; } catch (e) {}
 const ARC_ORIGIN = 52; // px from the arc corner (bottom-right, safe-area aware) to the BITE centre: 8 px margin + half of 88
 export const BTN_LAYOUT = [
   ['bite', '', 'BITE', 0, 0, 88],
-  ['breath', '≋', 'BREATH', 178, 114, 68],
+  ['breath', '≋', 'RAY', 178, 114, 68],
   ['dash', '»', 'DASH', 138, 120, 60],
   ['stomp', '▼', 'STOMP', 98, 118, 60],
   ['roar', '☢', 'ATOMIC', 162, 192, 56],
-  ['whirl', '↻', 'WHIRL', 122, 194, 56],
+  ['whirl', '↻', 'SWEEP', 122, 194, 56],
 ];
 const ABILS = ['breath', 'dash', 'stomp', 'roar', 'whirl'];
 

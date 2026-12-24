@@ -1,0 +1,14 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Deepmaw</RootNamespace>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- core and test are projects of their own; speedtest is a Godot project of its own -->
+    <Compile Remove="core/**;test/**;speedtest/**;out/**" />
+    <ProjectReference Include="core/Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -3,6 +3,8 @@
 // hips -> legs (thigh, knee, shin), torso -> head, arms (shoulder, elbow, hand). poseHuman() blends the joints toward the pose of a mode
 // (idle, walk, run, aim, search, radio, crouch, sit, down) so a figure can walk to a car, open its door, get in, get out, aim and fire.
 // Figures stand at their feet, facing +z (forward = (sin yaw, cos yaw)), 1.78 m tall at scale 1.
+import { soldierParts } from './model_soldier.js';
+import { LO } from './model_fx.js';
 import * as THREE from 'three';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -113,6 +115,7 @@ function partsOf(kind, skin, hair) {
   P.rifle = new Geo().box(0.05, 0.72, 0.07, 0x1d1f18, 0, -0.42, 0.03).box(0.04, 0.12, 0.14, 0x1d1f18, 0, -0.3, -0.05).box(0.05, 0.2, 0.06, 0x3a2f20, 0, -0.08, 0.02).geo();
   P.torch = new Geo().cyl(0.025, 0.03, 0.18, 0x222222, 0, -0.34, 0.02).geo(); P.lens = new Geo().cyl(0.034, 0.034, 0.025, 0xfff6d8, 0, -0.435, 0.02).geo();
   P.clip = new Geo().box(0.18, 0.24, 0.02, 0x8a6a3a, 0, -0.32, 0.06).box(0.16, 0.2, 0.01, 0xf8f8f0, 0, -0.32, 0.072).geo();
+  if (kind === 'soldier') { const Q = soldierParts(Geo, S, LO); for (const k in Q) { if (P[k]) P[k].dispose(); P[k] = Q[k]; } }   /* FX: the soldier has a body of his own (js/model_soldier.js) */
   GEO.set(key, P); return P;
 }
 
@@ -150,7 +153,7 @@ export function poseHuman(h, dt) {
   let gunOut = h.kind === 'soldier';
   if (m === 'walk' || m === 'search' && sp > 0.2) { const a = Math.min(0.55, 0.2 + sp * 0.22); T.legL = -s * a; T.legR = s * a; T.kneeL = 0.05 + Math.max(0, c) * a * 1.3; T.kneeR = 0.05 + Math.max(0, -c) * a * 1.3; T.armL = s * a * 0.8; T.armR = -s * a * 0.8; T.elbowL = T.elbowR = -0.3; T.hipY = 0.98 + Math.abs(c) * 0.025; }
   else if (m === 'run') { const a = 0.85; T.legL = -s * a; T.legR = s * a; T.kneeL = 0.2 + Math.max(0, c) * 1.4; T.kneeR = 0.2 + Math.max(0, -c) * 1.4; T.armL = s * 0.9; T.armR = -s * 0.9; T.elbowL = T.elbowR = -1.35; T.torso = 0.2; T.hipY = 0.95 + Math.abs(c) * 0.06; }
-  else if (m === 'aim') { gunOut = true; T.armR = -1.5; T.armRz = 0.08; T.elbowR = 0; T.armL = -1.35; T.armLz = -0.55; T.elbowL = -0.25; T.legL = -0.25; T.legR = 0.2; T.kneeL = 0.15; T.kneeR = 0.12; T.hipY = 0.95; T.torso = 0.06; T.head = 0; if (h.kind === 'soldier') { T.armR = -1.35; T.elbowR = -0.35; T.armL = -1.2; T.armLz = -0.35; T.elbowL = -0.6; } }
+  else if (m === 'aim') { gunOut = true; T.armR = -1.5; T.armRz = 0.08; T.elbowR = 0; T.armL = -1.35; T.armLz = -0.55; T.elbowL = -0.25; T.legL = -0.25; T.legR = 0.2; T.kneeL = 0.15; T.kneeR = 0.12; T.hipY = 0.95; T.torso = 0.06; T.head = 0; if (h.kind === 'soldier') { T.armR = -1.3; T.armRz = -0.12; T.elbowR = -0.3; T.armL = -1.18; T.armLz = 0.72; T.elbowL = -0.3; T.torso = 0.12; T.head = 0.1; }   /* FX: both hands on the rifle */ }
   else if (m === 'radio') { T.armL = -0.35; T.armLz = 0.35; T.elbowL = -2.3; T.head = -0.35; }
   else if (m === 'crouch') { T.legL = -1.2; T.legR = -0.3; T.kneeL = 1.5; T.kneeR = 2.0; T.hipY = 0.55; T.torso = 0.35; T.armL = -0.6; T.armR = -0.6; T.elbowL = T.elbowR = -0.9; }
   else if (m === 'sit') { T.legL = T.legR = -1.5; T.kneeL = T.kneeR = 1.5; T.hipY = 0.55; T.armL = T.armR = -0.5; T.elbowL = T.elbowR = -0.6; }
