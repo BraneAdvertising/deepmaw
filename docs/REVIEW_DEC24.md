@@ -1,6 +1,124 @@
 # Code review of Dec 24 (read only, nothing was run; every point has to be proved before it is mended)
 
 
+# Rivals, sea hunters, army, street
+
+REVIEW: Combat, Ai, Street, Sea/SeaLife (godot/core)
+
+I only read and searched. Nothing was edited, built, run or committed, so no find has been reproduced and no repair compiled. The percentages are my own judgement. Line numbers were read before my context was compacted, so look at the line again before you edit.
+
+- **Paths:** all are under godot/core/
+- **Folders:** soldiers and vehicles live in Combat (Army.cs, Soldiers.cs). SeaLife is Sea/SeaLife.cs, and there is no Army folder. Finds 1-3 are in Modes/Mind.cs, the other reviewer's folder, because that code drives the rivals.
+- **Overlap:** none of these 14 is in the "bodies, fights, modes" or "world, city, story" parts of docs/REVIEW_DEC24.md, as far as I read them (long lines were cut off).
+
+## Finds, worst first
+
+**1. Modes/Mind.cs:55 (Flee): a fleeing rival walks towards its chaser**
+- **Cause:** movement is `away - 1.3 * edge * radial`. `edge` is 1 when Inland <= 20 and R <= 30. `Island.Inland` measures from the FIRST island's coast only, so this covers the home beach, the open sea and every other island.
+- **In play:** if the hero stands on the land side, the sum is about 0.3 long and points at the hero. The rival comes to him at walking pace. Below 0.6 health, 75 % dive instead, which hides part of it.
+- **Repair:** slide along the coast, and drop the rule far from home:
+```csharp
+float I = w.Island.Inland(M.X, M.Z), edge = I < -80 ? 0 : Num.Smooth(120, 20, I) * Num.Smooth(60, 30, M.R);
+float ax = dx / l, az = dz / l, ux = M.X / r, uz = M.Z / r, o1 = ax * ux + az * uz;
+if (edge > 0 && o1 > 0) { float sd = az * ux - ax * uz >= 0 ? 1 : -1; ax += edge * o1 * (-ux - uz * sd); az += edge * o1 * (-uz + ux * sd); }
+M.In.MoveX = ax; M.In.MoveZ = az;
+```
+- **Sure:** about 88 %, by arithmetic.
+
+**2. Modes/Mind.cs:26 (AtGrips): a rival pushes at a house wall with the hero behind it**
+- **Cause:** the comment says no house lies between the two, but only distance is tested (1.5 x Reach, about 3.6 R for equals). `Steer.Bend` is off while AtGrips, and line 101 keeps the fight going while the distance is under 7 R.
+- **In play:** worst for small rivals that cannot break houses. They push on for as long as the hero stays there.
+- **Repair:** append `&& (g.Cover == null || !g.Cover.Blocks(M.X, M.ChestY, M.Z, o.X, o.ChestY, o.Z))`.
+- **Sure:** about 85 %.
+
+**3. Modes/Mind.cs:97 (prey branch): several rivals go for the hero at once**
+- **Cause:** there is no `Taken` test here, although Mind.Company.cs:5 says "Never two on the hero".
+- **In play:** Free Play with 2-3 rivals. Every rival at least 1.3 x the hero's size within 12 R + 140 m comes together. Turns.cs limits their bites, but `Match.Swallows` and `Seize` ignore turns.
+- **Repair:** start the condition with `prey != null && !(prey.IsPlayer && pd > 3 * M.R && Taken(prey)) && (...)`.
+- **Sure:** about 90 % on the code. It makes the game easier, so measure balance again.
+
+**4. Ai/Duelist.cs:53, 113, 115 and Mood.Ray at 77-78: rays fired into a house, straight at the hidden hero**
+- **Cause:** nothing tests the line of sight before Ray is chosen. A fight can start at up to 12 R + 30 m.
+- **In play:** the rival burns a wall for 1.3-2.8 s and shows it knows where the hero is. FERROX does this most.
+- **Repair:** add this as the last condition at the three places:
+```csharp
+static bool Clear(Brawl g, Monster m, Monster o) => m.R > 12 /* bores through */ || g.Walls == null || !g.Walls.Blocks(m.X, m.Y + 1.75f * m.R, m.Z, o.X, o.ChestY, o.Z);
+```
+  In Mood.Ray, stop when `a.Beam.Lit && a.Beam.Wall && a.RayTime > 0.6f && m.R <= 12`.
+- **Sure:** about 88 %.
+
+**5. Combat/Hunters.cs:77: sharks and whales slide over other islands**
+- **Cause:** "not onto the beach" steers to `Atan2(h.X, h.Z)`, away from the first island's middle. On the near side of any other island that points inland, and Y = floor + 0.12 L lifts the animal onto the land.
+- **Repair:** try `want ± k * 0.5f` for k = 1..6 and take the first direction where `Water(...) >= 0.12f * L + 0.5f`. Keep today's direction only as the fallback.
+- **Sure:** about 85 %.
+
+**6. Ai/Duelist.cs:128-129 (Sense) and :60 (Tell): some answers come in 0 s**
+- **Cause:** a missed or finished bite, or a dropped guard, is answered in the same 1/60 s step. The chance per opening is 0.1 + 0.9 x Wit: Easy 19 %, Normal 33 %, Hard 86 %.
+- **In play:** the rival's own bite wind-up softens it (Normal about 0.55 s at R 5). The normal danger path does wait: Easy 0.47 s, Normal 0.40 s.
+- **Repair:** add a field `float gap;`, then `if (!open) { punished = false; gap = 0; } else if ((gap += dt) >= 0.35f * a.Skill.Read && turnNow && ...)`. In Tell, wait `0.35f * Read` after Braced drops.
+- **Sure:** 90 % on the fact, 60 % that players notice.
+
+**7. Combat/Hunters.cs:89: every bite on a sea hunter counts twice**
+- **Cause:** the test is `a.BitAt >= w.Time - 1.5f * dt`, and Brawl steps before Hunters, so it is true in the bite's own step and the next.
+- **Values:** damage is 0.48 x strong instead of 0.24. The animal flees after 2 bites and dies after 3, instead of 3 and 5.
+- **Repair:** `>= w.Time - 0.5f * dt`. If balance was fitted with the doubling, also raise 0.24 to 0.48.
+- **Sure:** about 95 %.
+
+**8. Combat/Soldiers.cs:58-66: soldiers stand still behind houses or at the water line**
+- **Cause:** `s.Angle` is fixed at deployment. One who arrives without a line of sight stands there and never fires. The target search also has no offshore limit (`Army.Threat` has one), so they gather at the shore after a swimmer.
+- **Repair:** in the Look block add `if (best != null && !s.Sees && !s.Runs && s.Speed < 1) s.Angle += (id & 1) == 0 ? 0.35f : -0.35f;`. In the search, skip targets with `q.Wade > 0.85f && w.Island.Inland(q.X, q.Z) < -Offshore`.
+- **Sure:** about 88 %.
+
+**9. Street/Crowd.cs:120-122: traffic jams for ever at rubble**
+- **Cause:** rubble above 0.5 m on the lane sets `free = 0`, and nothing turns the car.
+- **Repair:** set `bool barred` when rubble is found with `a <= 4`, and use `barred || !Road(...)` in both tests of line 122, so the car turns round as at a street's end.
+- **Sure:** about 80 %. I did not check City/Mounds.cs for whether mounds ever go away.
+
+**10. Ai/Duelist.cs:146 (Shore): the first-island error again, for fighters under R 45**
+- **In play:** "home" is the world's origin, so on another island a rival can back into the sea.
+- **Repair:** use the rule only when `w.Island.Inland(m.X, m.Z) > -80`. Elsewhere turn towards the foe if the foe stands on land.
+- **Sure:** about 80 %, minor.
+
+**11. Combat/Army.cs:194 (Jet): a jet that has passed fires backwards through itself**
+- **Values:** it starts 900 m off at 110 m/s with a 5 s reload, so the second rocket falls just after it has passed.
+- **Repair:** add `&& MathF.Cos(Num.AngDiff(v.Yaw, MathF.Atan2(m.X - v.X, m.Z - v.Z))) > 0.5f`.
+- **Sure:** about 90 %, cosmetic.
+
+**12. Combat/Army.cs:133-140, 183: gunships take off from the open sea when the target swims**
+- **Cause:** they start at `max(0, ground) + 0.3` and stand there for 3 s.
+- **Repair:** where `HeightAt(x, z) < 0.5f`, start at height `45 + 2 * m.R` with `Age = 3`, set after the reset on line 141.
+- **Sure:** about 90 %, cosmetic.
+
+**13. Combat/Brawl.cs:384-389 (Clear): cost of long rays**
+- **Values:** it feels the way every 1.5 m, per firing monster and step. R 100 at level 3 is about 1,270 m (845 `Solid` calls), R 230 about 1,900 m. It is skipped only above 3,000 m, and the code's own comment reports up to 16 ms before that limit.
+- **Repair:** pass the ray's width, step by `Math.Clamp(0.25f * width, 1.5f, 6)`, and set `lo = t - step`.
+- **Sure:** of the counts. I measured no time.
+
+**14. Fixed limits below 32 fighters**
+- **Cause:** `Match.Falls/Kills/wasDown/gone` (Modes/Match.cs:51, 114) and `Mind.grudge` (Modes/Mind.cs:20) have 16 places, so the 17th monster throws IndexOutOfRange at Match.cs:97. `Brawl.Sweep` line 305 has `i < 31`, so fighter 31 cannot be hit by a tail.
+- **Repair:** make the arrays 64 long and use `i < 32`.
+- **Sure:** certain, but not reachable today. The menus allow at most 7 monsters (4 online players + 3 rivals).
+
+## Refuted or fine
+- **Targets:** dead ones are filtered out, and Turns.cs lets one attacker bite at a time.
+- **Size ratios:** I found none at which a bite, sweep, dash or ray can never hit.
+- **Late cosmos:** the `1e9f` ray fault in REVIEW_DEC24.md is a separate matter and still stands.
+- **Bad numbers:** I found no way to NaN in the files I read.
+- **Vehicles** do not see or shoot through houses, and chases end.
+- **Second match:** no code in core or game writes the tuning statics I searched for.
+
+## Cost per step at 32 fighters
+These are hand counts, not measurements.
+- Duelist and Turns about 2,000 tests, vehicles about 2,000, soldiers about 3,000.
+- Crowd about 35,000 distances, SeaLife about 13,000.
+- Nothing stands out except the ray in find 13.
+
+## Open
+- **Seeking through houses:** Mind.cs:104 (Seek) refreshes the hero's true place every 0.3 s through houses. I left it out of the finds because it may be intended. Changing it also needs an "arrived, not found, go and eat" rule.
+- **Not checked:** whether one Brawl is reused in an online rematch.
+
+
+
 # Interface, saves, settings
 
 Read-only review of godot (HEAD 34788dc8). I only read and searched. Nothing was edited, built or run, so every finding comes from the code and none was seen in play. Worst first.
