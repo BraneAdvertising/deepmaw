@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Deepmaw.Core;
+using Deepmaw.Net;
+using Deepmaw.NetTest;
+
+if (args.Length > 0 && args[0] == "proxy") return Proxy.Run(args);
+int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.WriteLine((c ? "PASS " : "FAIL ") + t + (v == "" ? "" : "  " + v)); }
+
+Bits(); Snapshots();
+if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
+foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
+Seats(); Fair(); Rubbish(); Memory();
+Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
+
+void Bits()
+{
+    var r = new Random(1); var b = new byte[4000]; var v = new List<(int, int)>(); var w = new BitWriter(b);
+    for (int i = 0; i < 1000; i++) { int k = r.Next(1, 33); uint u = (uint)r.NextInt64(1L << k); w.U(u, k); v.Add((unchecked((int)u), k)); int z = r.Next(3) == 0 ? r.Next(int.MinValue, int.MaxValue) : r.Next(-50, 50); w.Var(z); v.Add((z, 0)); if (w.Bits > 31000) break; }
+    var q = new BitReader(b.AsSpan(0, w.Bytes)); bool ok = true; foreach (var (x, k) in v) ok &= k == 0 ? q.Var() == x : unchecked((int)q.U(k)) == x; Ok(ok && !q.Bad && !w.Overflow, "bits come out as they went in", v.Count + " values"); q.U(32); q.U(32); Ok(q.Bad, "  reading past the end is noticed");
+}
+
+void Snapshots()
+{
+    var r = new Random(2); var a = new Frame { Tick = 100, Present = uint.MaxValue }; var held = new Frame(); var got = new Frame(); var buf = new byte[NetConst.MaxPacket]; Frame? hb = null, gb = null; bool same = true, all = false; int big = 0, cuts = 0, first = 0;
+    for (int step = 0; step < 400; step++)
+    {
+        a.Tick += 3; for (int i = 0; i < 32; i++) { if (r.Next(200) == 0) a.Present ^= 1u << i; for (int f = 0; f < ActorState.Fields; f++) if (r.Next(step < 200 ? 2 : 30) == 0) a.A[i][f] += r.Next(-90000, 90000); }
+        var w = new BitWriter(buf); Snapshot.Write(ref w, a, hb, held = new Frame(), first, NetConst.MaxPacket * 8, out int cut); first = Math.Max(0, cut); if (cut >= 0) cuts++; big = Math.Max(big, w.Bytes);
+        var q = new BitReader(buf.AsSpan(0, w.Bytes)); got = new Frame(); same &= Snapshot.Read(ref q, gb, got, a.Tick) && !w.Overflow && got.Present == held.Present; for (int i = 0; i < 32; i++) if ((held.Present >> i & 1) != 0) for (int f = 0; f < ActorState.Fields; f++) same &= got.A[i][f] == held.A[i][f]; if (r.Next(4) != 0) { hb = held; gb = got; } if (step == 199) all = cuts > 0;
+    }
+    Ok(same, "32 monsters changing wildly: the host knows exactly what the guest holds, also when not all fits", $"largest {big} bytes, cut {cuts} times"); Ok(all && big <= NetConst.MaxPacket, "  no packet over " + NetConst.MaxPacket);
+}
+
+void Match(string name, double delay, double jit, double loss)
+{
+    Console.WriteLine($"-- four players, three rivals, {name}"); var L = new BadLine { Delay = delay, Jitter = jit, Loss = loss }; var hs = new ToySim(7, 3); var H = new HostSession(L.Host, hs, 4, 0, new byte[] { 7, 3 }); hs.SeenBy = H.SeenBy;
+    var ends = new List<BadLine.End>(); var G = new List<GuestSession>(); var S = new List<ToySim>(); for (int i = 0; i < 3; i++) { var e = L.Guest(); ends.Add(e); var s = new ToySim(7, 0); S.Add(s); G.Add(new GuestSession(e, s, i + 1, (ulong)(i + 10))); }
+    var rnd = new Random(3); double dt = 1 / 144.0, acc = 0; int minute = 0; var truth = new Dictionary<int, float[]>(); double ownErr = 0, otherErr = 0, worstJump = 0; int n = 0; var lastX = new Dictionary<(int, int), (float, float)>(); long b0h = 0; var b0 = new long[3]; double t0 = 0; int lostKey = 0; double[] owns = new double[0]; var list = new List<double>(); var others = new List<double>();
+    while (L.Now < 40)
+    {
+        L.Now += dt; acc += dt * NetConst.Rate; PlayerInput Rand(PlayerInput p) { if (rnd.Next(60) == 0) { p.MoveX = (sbyte)rnd.Next(-127, 128); p.MoveZ = (sbyte)rnd.Next(-127, 128); p.AimYaw = (ushort)rnd.Next(65536); p.Buttons = (ushort)rnd.Next(4); } return p; }
+        H.Input = Rand(H.Input); while (acc >= 1) { acc--; H.Step(); var f = new float[hs.ActorCount * 2]; for (int i = 0; i < hs.ActorCount; i++) { f[2 * i] = hs.Actor(i).X / NetConst.Unit; f[2 * i + 1] = hs.Actor(i).Z / NetConst.Unit; } truth[H.Tick] = f; }
+        for (int g = 0; g < 3; g++)
+        {
+            G[g].Input = Rand(G[g].Input); G[g].Update(dt); if (L.Now < 5 || G[g].State != GuestState.Playing) continue; if (t0 == 0 && g == 0) { t0 = L.Now; b0h = H.BytesOut; for (int i = 0; i < 3; i++) b0[i] = ends[i].BytesIn; lostKey = H.InputTrouble(1).missing; }
+            for (int k = 0; k < hs.ActorCount; k++) { float x, z; if (k == G[g].Actor) G[g].Own(out x, out _, out z); else if (!G[g].Seen(k, out _, out x, out _, out z)) continue; if (lastX.TryGetValue((g, k), out var o)) worstJump = Math.Max(worstJump, Math.Sqrt((x - o.Item1) * (x - o.Item1) + (z - o.Item2) * (z - o.Item2)) / dt); lastX[(g, k)] = (x, z);
+                if (k != G[g].Actor && truth.TryGetValue((int)G[g].ViewTick, out var f) && f.Length > 2 * k) others.Add(Math.Sqrt((x - f[2 * k]) * (x - f[2 * k]) + (z - f[2 * k + 1]) * (z - f[2 * k + 1]))); }
+        }
+        minute++;
+    }
+    _ = ownErr; _ = otherErr; _ = n; _ = owns; double sec = L.Now - t0; others.Sort(); double P(double q) => others[(int)(others.Count * q)];
+    Ok(G.All(g => g.State == GuestState.Playing), "all are in and stay in"); int corr = G.Sum(g => g.Corrections); Ok(G.Max(g => g.LargestCorrection) < 1.0, "the own body answers at once and is hardly ever set right", $"{corr / 3.0 / 40:0.00} corrections a second each, largest {G.Max(g => g.LargestCorrection):0.00} m");
+    var tr = Enumerable.Range(1, 3).Select(s => H.InputTrouble(s)).ToArray(); double miss = tr.Sum(x => x.missing) / 3.0 / (40 * 60); Ok(miss < 0.03, "the host has the guests' inputs at their turn", $"{100 * (1 - miss):0.0} %"); Ok(P(0.5) < 0.12 && P(0.99) < 1.0, "the others are shown where they really were", $"middle {P(0.5):0.000} m, 99 of 100 below {P(0.99):0.00} m, {G[0].ViewLag * 1000 / 60} ms ago"); Ok(worstJump * dt < 0.6, "  without leaps (monsters of R 2)", $"at most {worstJump * dt:0.00} m from one picture to the next at 144 a second; running is 0.10");
+    double up = G.Average(g => g.BytesOut) / 40, down = Enumerable.Range(0, 3).Average(i => (ends[i].BytesIn - b0[i]) / sec); Ok(down < 9000 && up < 5000 && H.LargestPacket <= NetConst.MaxPacket, "bytes a second", $"to each guest {down:0} (with all headers), from each {up:0}, host sends {(H.BytesOut - b0h) / sec:0}, largest packet {H.LargestPacket}");
+    // stop the world's changes by waiting out the line; then all worlds are alike
+    long hash = 0; int want; for (int i = 0; i < 400; i++) { L.Now += dt; foreach (var g in G) g.Update(dt); } want = S[0].Eaten.Count(x => x); hash = (long)hs.WorldHash(); Ok(S.All(s => (long)s.WorldHash() == hash) && want > 100, "the same houses stand and the same food is gone on all four", $"{want} eaten, {hs.Floors.Count(f => f < 12)} houses hurt"); _ = truth; _ = minute; _ = lostKey;
+}
+
+void Real(float r, double delay, double jit, double loss)
+{
+    Console.WriteLine($"-- the real rules, three players of R {r}, {1000 * delay:0} to {1000 * (delay + jit):0} ms each way, {100 * loss:0} % lost"); World Make() { var w = new World(7); Scatter.Fill(w); return w; }
+    var L = new BadLine { Delay = delay, Jitter = jit, Loss = loss }; var hw = Make(); var hs = new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, r)); var H = new HostSession(L.Host, hs, 4, 0, BitConverter.GetBytes(7)); var G = new List<GuestSession>(); var S = new List<WorldSim>(); var e = new List<BadLine.End>();
+    for (int i = 0; i < 2; i++) { var s = new WorldSim(Make(), false); S.Add(s); e.Add(L.Guest()); G.Add(new GuestSession(e[i], s, i + 1, (ulong)i + 5)); }
+    var rnd = new Random(11); var cmd = new Command[3]; double dt = 1 / 120.0, acc = 0, worst = 0; var last = new float[2, 3]; var clock = new System.Diagnostics.Stopwatch(); int pics = 0;
+    for (; L.Now < 40;)
+    {
+        L.Now += dt; acc += dt * 60; bool quiet = L.Now > 36; for (int p = 0; p < 3; p++) { if (rnd.Next(150) == 0) { double a = rnd.NextDouble() * Math.Tau; cmd[p].MoveX = (float)Math.Cos(a); cmd[p].MoveZ = (float)Math.Sin(a); cmd[p].Run = rnd.Next(2) == 0; Monster me = hw.Monsters[Math.Min(p, hw.Monsters.Count - 1)]; if (rnd.Next(3) > 0) { double b = Math.Atan2(-me.X, -me.Z); cmd[p].MoveX = (float)Math.Sin(b); cmd[p].MoveZ = (float)Math.Cos(b); } } cmd[p].Jump = rnd.Next(400) == 0; if (quiet) cmd[p] = default; }
+        H.Input = WorldSim.Pack(cmd[0]); while (acc >= 1) { acc--; H.Step(); hw.Events.Clear(); }
+        for (int g = 0; g < 2; g++) { G[g].Input = WorldSim.Pack(cmd[g + 1]); clock.Start(); G[g].Update(dt); if (G[g].State == GuestState.Playing) S[g].Show(G[g]); clock.Stop(); pics++; S[g].World.Events.Clear(); if (L.Now < 3) continue; for (int k = 0; k < 3; k++) { Monster m = S[g].World.Monsters[k]; if (L.Now > 3.1) worst = Math.Max(worst, Math.Abs(m.X - last[g, k]) / m.R); last[g, k] = m.X; } }
+    }
+    int gone = hw.Food.Alive.AsSpan(0, hw.Food.Count).Count(false); Ok(G.All(g => g.State == GuestState.Playing), "all play"); Ok(gone > 1 && S.All(s => s.WorldHash() == hs.WorldHash()), "the same things are eaten everywhere", $"{gone} of {hw.Food.Count}");
+    double place = 0, size = 0; for (int g = 0; g < 2; g++) for (int k = 0; k < 3; k++) { Monster a = hw.Monsters[k], b = S[g].World.Monsters[k]; place = Math.Max(place, Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z)) / a.R); size = Math.Max(size, Math.Abs(a.R / b.R - 1)); }
+    Ok(place < 0.05 && size < 0.01, "standing still, everybody stands at the same place, as big", $"{place:0.000} body radii apart, R {string.Join(" ", hw.Monsters.Select(m => m.R.ToString("0.00")))}");
+    Ok(G.Max(g => g.LargestCorrection) < 0.6 * hw.Monsters.Max(m => m.R) + 0.3, "the own body, guessed with the real walk", $"{G.Sum(g => g.Corrections) / 2.0 / 37:0.00} corrections a second, largest {G.Max(g => g.LargestCorrection):0.00} m"); Ok(worst < 0.5, "no leaps", $"at most {worst:0.00} body radii from one picture to the next"); Ok(H.LargestPacket <= 1200, "bytes a second to a guest, from a guest", $"{e.Average(x => x.BytesIn) / 40:0}, {G.Average(g => g.BytesOut) / 40:0}; a guest's session costs {clock.Elapsed.TotalMilliseconds / pics:0.000} ms a picture");
+}
+
+void Seats()
+{
+    Console.WriteLine("-- coming and going"); var L = new BadLine { Delay = 0.03, Jitter = 0.01, Loss = 0.02 }; var hs = new ToySim(7, 1); var H = new HostSession(L.Host, hs, 3, 0, new byte[] { 1 }); GuestSession New(ulong t, out ToySim s, out BadLine.End e) { s = new ToySim(7, 0); e = L.Guest(); return new GuestSession(e, s, 1, t); } double acc = 0; void Run(double s, params GuestSession[] g) { for (double end = L.Now + s; L.Now < end;) { L.Now += 1 / 60.0; acc += 1; while (acc >= 1) { acc--; H.Step(); } foreach (var x in g) x.Update(1 / 60.0); } }
+    var a = New(1, out var sa, out var ea); Run(20, a); var b = New(2, out var sb, out var eb); Run(2, a, b); var c = New(3, out _, out _); Run(1, a, b, c); Ok(a.State == GuestState.Playing && b.State == GuestState.Playing && a.Seat != b.Seat, "two guests, two seats"); Ok(c.State == GuestState.Refused && c.Why == Refusal.Full, "a third is told that it is full"); Ok(sb.WorldHash() == sa.WorldHash() && b.EventsTaken > 100, "who comes later gets the world as it is by now", b.EventsTaken + " changes");
+    int act = a.Actor; hs.Actor(act).Health = 555; ea.Vanish(); a.Update(0.01); Run(11, b); Ok(!H.IsIn(a.Seat), "a silent guest is given up after ten seconds; its body stays for the computer", hs.Actor(act).Seat.ToString()); var a2 = New(1, out var sa2, out _); Run(2, a2, b); Ok(a2.State == GuestState.Playing && a2.Actor == act && hs.Actor(act).Health == 555, "who returns gets the same body back"); Ok(sa2.WorldHash() == sb.WorldHash(), "  and the same world");
+    L.Cut = true; Run(3, a2, b); Ok(a2.Silence > 2 && a2.State == GuestState.Playing, "line cut for three seconds: the guest knows", $"{a2.Silence:0.0} s"); L.Cut = false; Run(2, a2, b); a2.Own(out float x, out _, out float z); Ok(a2.Silence < 0.3 && Math.Abs(x - hs.Actor(act).X / 1024f) < 1.5 && Math.Abs(z - hs.Actor(act).Z / 1024f) < 1.5, "  and plays on when it is back"); b.Bye(); Run(1, a2); Ok(!H.IsIn(b.Seat), "a goodbye frees the seat at once"); H.Close(); Run(1, a2); Ok(a2.State == GuestState.Ended, "the host closes: the guest is told", a2.State.ToString());
+}
+
+void Fair()
+{
+    Console.WriteLine("-- who bites what it sees, bites"); foreach (bool look in new[] { false, true })
+    {
+        var L = new BadLine { Delay = 0.06, Jitter = 0.02, Loss = 0.02 }; var hs = new ToySim(7, 1); var H = new HostSession(L.Host, hs, 2, 0, new byte[] { 1 }); if (look) hs.SeenBy = H.SeenBy; var s = new ToySim(7, 0); var g = new GuestSession(L.Guest(), s, 1, 9); int saw = 0, cool = 0; hs.Actor(0).Size = 2 * 16384;
+        for (int i = 0; i < 60 * 60; i++) { L.Now += 1 / 60.0; H.Step(); PlayerInput p = default; if (i > 200 && g.Seen(0, out _, out float x, out _, out float z)) { g.Own(out float ox, out _, out float oz); float dx = x - ox, dz = z - oz, d = MathF.Sqrt(dx * dx + dz * dz); if (d > 5.7f) { p.MoveX = (sbyte)(127 * dx / d); p.MoveZ = (sbyte)(127 * dz / d); } if (cool-- <= 0 && d > 5.2f && d < 5.95f) { p.Buttons = ToySim.Bite; saw++; cool = 20; } } g.Input = p; g.Update(1 / 60.0); }
+        double q = hs.Bites == 0 ? 0 : (double)hs.Hits / hs.Bites; if (look) Ok(q > 0.9 && hs.Bites > 20, "with the look back, at the very edge of the reach", $"{hs.Hits} of {hs.Bites} hit"); else Console.WriteLine($"     without it {hs.Hits} of {hs.Bites}"); _ = saw;
+    }
+}
+
+void Rubbish()
+{
+    var L = new BadLine(); var hs = new ToySim(7, 2); var H = new HostSession(L.Host, hs, 4, 0, new byte[] { 1 }); var e = L.Guest(); var gs = new ToySim(7, 0); var ge = L.Guest(); var g = new GuestSession(ge, gs, 1, 4); var r = new Random(4); string err = "";
+    try { for (int i = 0; i < 20000; i++) { L.Now += 1 / 60.0; var b = new byte[r.Next(0, 300)]; r.NextBytes(b); if (b.Length > 0) b[0] = (byte)r.Next(0, 9); e.Send(0, b, false); if (r.Next(3) == 0) { r.NextBytes(b); if (b.Length > 0) b[0] = (byte)r.Next(4, 7); L.Host.Send(ge.Id_(), b, false); } H.Step(); g.Update(1 / 60.0); } } catch (Exception x) { err = x.GetType().Name + " " + x.Message + x.StackTrace?.Split('\n')[0]; }
+    Ok(err == "", "20 000 packets of rubbish break neither side", err);
+}
+
+void Memory()
+{
+    var L = new BadLine(); var hs = new ToySim(7, 3); var H = new HostSession(new Silent(), hs, 4, 0, new byte[] { 1 }); for (int i = 0; i < 3000; i++) H.Step(); long m0 = GC.GetAllocatedBytesForCurrentThread(); var w = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 6000; i++) H.Step(); double us = w.Elapsed.TotalMicroseconds / 6000; Ok((GC.GetAllocatedBytesForCurrentThread() - m0) / 6000.0 < 20, "a step of the host's session allocates next to nothing", $"{(GC.GetAllocatedBytesForCurrentThread() - m0) / 6000.0:0.0} bytes, {us:0.0} microseconds"); _ = L;
+}
+
+sealed class Silent : ITransport { public void Send(int p, ReadOnlySpan<byte> d, bool r) { } public bool Poll(byte[] b, out int p, out int l, out NetSignal s) { p = l = 0; s = NetSignal.Data; return false; } public void Drop(int p) { } }
+static class X { public static int Id_(this BadLine.End e) => e.Id; }

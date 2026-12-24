@@ -2,6 +2,8 @@
 import {TextureLoader, SRGBColorSpace, ShaderChunk, MathUtils, Color, Quaternion, Vector3} from 'three';
 
 const clamp = x => Math.min(1, Math.max(0, x));
+// a normal map packed as BC5 (js/bc7.js) has no blue: z from x and y
+export const KZN = 'vec3 kzN(vec3 c){ if(c.b==0.0){ vec2 q=c.rg*2.0-1.0; c.b=0.5+0.5*sqrt(max(0.0,1.0-dot(q,q))); } return c; }\n';
 const maps = ['wounded_basecolor', 'wounded_normal', 'wounded_orm',
               'wounded_emissive', 'charge_emissive', 'order'];
 
@@ -43,7 +45,7 @@ export async function bindKaiju(gltf, form, directory = form.glb.slice(0, form.g
         if (!src.includes(oldCode)) throw Error('Expected r170 shader chunk ' + chunk);
         source = source.replace('#include <' + chunk + '>', src.split(oldCode).join(newCode));
       };
-      source = 'uniform float dmg, powerK, visorPower; uniform vec3 flux;\nuniform sampler2D ' + maps.join(', ') + ';\n' + source;
+      source = 'uniform float dmg, powerK, visorPower; uniform vec3 flux;\nuniform sampler2D ' + maps.join(', ') + ';\n' + KZN + source;
       source = source.replace('#include <map_fragment>', `
         vec2 timing = texture2D(order, vMapUv).rg;
         float injury = dmg == 0.0 ? 0.0 : smoothstep(1.0-dmg,1.046-dmg,timing.r);
@@ -54,7 +56,7 @@ export async function bindKaiju(gltf, form, directory = form.glb.slice(0, form.g
       change('roughnessmap_fragment','texelRoughness.g','mix(texelRoughness.g,injuredORM.g,injury)');
       change('metalnessmap_fragment','texelMetalness.b','mix(texelMetalness.b,injuredORM.b,injury)');
       change('aomap_fragment','texture2D( aoMap, vAoMapUv ).r','mix(texture2D(aoMap,vAoMapUv).r,injuredORM.r,injury)');
-      change('normal_fragment_maps','texture2D( normalMap, vNormalMapUv ).xyz','mix(texture2D(normalMap,vNormalMapUv).xyz,texture2D(wounded_normal,vMapUv).xyz,injury)');
+      change('normal_fragment_maps','texture2D( normalMap, vNormalMapUv ).xyz','mix(kzN(texture2D(normalMap,vNormalMapUv).xyz),kzN(texture2D(wounded_normal,vMapUv).xyz),injury)');
       shader.fragmentShader = source.replace('#include <emissivemap_fragment>', `
         totalEmissiveRadiance *= mix(texture2D(emissiveMap,vEmissiveMapUv).rgb, texture2D(wounded_emissive,vMapUv).rgb,injury);
         totalEmissiveRadiance += 1.8*ignite*texture2D(charge_emissive,vMapUv).rgb;

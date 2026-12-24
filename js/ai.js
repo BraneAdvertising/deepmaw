@@ -6,6 +6,7 @@ import { SWALLOW, CELL_EAT_R, EAT_MAX, EAT_MIN, pvpOpen } from './monster.js';
 import { CMB, downNeed } from './combat_core.js';
 import { SEA } from './world.js';   // ---- P1:combat ----
 import { headless, moveK } from './body.js';   /* BODY: missing limbs */
+import { Instinct } from './instinct.js';   /* what it wants outside a fight */
 import { Duel } from './duel.js';   /* DUEL: footwork, styles, telegraphs */
 
 // rbUp = largest rubber-band boost when the human is bigger (default 1.45); Easy gets none so it never catches up on its own.
@@ -26,7 +27,7 @@ export class Brain {
     this.m = m; this.G = game; this.d = DIFF[diff] || DIFF.normal; this.mode = 'forage'; this.goal = null; this.t = Math.random() * 0.4; this.goalT = 0; this.tgt = null; this.rival = null;
     m.speedMul = this.d.speed; m.growth = this.d.growth; this.elig = []; this.eligTier = -99; this.wander = Math.random() * 6; this.stuckT = 0; this.lastPos = { x: m.x, z: m.z }; this.catchT = 0; this.act = 0;
     this.bl = new Map(); this.unT = 0; this.unDir = 0; // goal blacklist (object -> expiry in G.t) and "get unstuck" steering state
-    this.mem = new Map(); this.foe = null; this.hideT = 0; this.searchT = 0; this.duel = new Duel(this); this.tire = 0; this.tireAt = 24 + Math.random() * 8; this.tireT = 0; this.fellN = false; this.sOrb = Math.random() * 6.283;   /* SWIM: where each monster was last seen (a diver is lost), the monster it last fought, hiding / searching clocks */
+    this.mem = new Map(); this.foe = null; this.hideT = 0; this.searchT = 0; this.duel = new Duel(this); this.inst = new Instinct(this); this.tire = 0; this.tireAt = 24 + Math.random() * 8; this.tireT = 0; this.fellN = false; this.sOrb = Math.random() * 6.283;   /* SWIM: where each monster was last seen (a diver is lost), the monster it last fought, hiding / searching clocks */
   }
   /** BODY: js/body.js took a part of it. It breaks off to lick its wounds more often than not, unless the other one is worse off, or it can no longer run */
   lostPart(id, by) {
@@ -47,9 +48,9 @@ export class Brain {
     if (this.eligTier !== m.lastTier) this.refreshElig();
     // building candidates
     if (R >= CELL_EAT_R) {
-      const bl = G.city.buildings, nb = G.cfg.mode === 'duel' && G.cfg.apart > 0 && G.city.nearBuildings ? G.city.nearBuildings(m.x, m.z, 60 + 10 * R, []) : null, nn = nb ? Math.min(12, nb.length) : 0;   /* the short DUEL: the houses round it first. Fourteen random ones of the whole city sent it across town, hungry, for the first minute */
+      const bl = G.city.buildings, nb = (G.cfg.mode === 'duel' || G.cfg.mode === 'free') && G.cfg.apart > 0 && G.city.nearBuildings ? G.city.nearBuildings(m.x, m.z, 60 + 10 * R, []) : null, nn = nb ? Math.min(12, nb.length) : 0;   /* the short DUEL: the houses round it first. Fourteen random ones of the whole city sent it across town, hungry, for the first minute */
       for (let i = 0; i < 14 + nn; i++) {
-        const b = i < nn ? nb[(Math.random() * nb.length) | 0] : bl[(Math.random() * bl.length) | 0]; if (!b || b.count <= 0 || this.isBad(b)) continue; if (nb && G.player && Math.hypot(b.cx - G.player.x, b.cz - G.player.z) > 380) continue; const d = Math.hypot(b.cx - m.x, b.cz - m.z);
+        const b = i < nn ? nb[(Math.random() * nb.length) | 0] : bl[(Math.random() * bl.length) | 0]; if (!b || b.count <= 0 || this.isBad(b)) continue; if (nb && G.player && G.cfg.mode === 'duel' && Math.hypot(b.cx - G.player.x, b.cz - G.player.z) > 380) continue; const d = Math.hypot(b.cx - m.x, b.cz - m.z);
         const val = Math.min(b.count, 3000 + R * 80) * CELL_MASS * Math.min(1, R / 3); const s = val / (d + 60 + R * 3); if (s > bs) { bs = s; best = { x: b.cx, z: b.cz, kind: 'bld', b }; }
       }
     }
@@ -79,10 +80,10 @@ export class Brain {
       this.catchT = 1.5; const p = G.player; if (p && p.alive && G.mode !== 'solo' && !G.cfg.noCatchup) { const r = p.mass / m.mass; m.catchup = r > 1 ? clamp(Math.pow(r, 0.3), 1, this.d.rbUp ?? 1.45) : clamp(Math.pow(r, 0.5), 0.45, 1); } else m.catchup = 1;
     }
     if (this.t <= 0) { this.t = this.d.react * (0.8 + Math.random() * 0.4); this.decide(); }
-    { const h = this.prey; if (h && this.huntT > G.t && h.alive && !h.dead && this.mode === 'forage') { const tx = this.svX ?? h.x, tz = this.svZ ?? h.z, dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz) || 1; this.goal = { x: tx + dx / d * 0.8 * m.R, z: tz + dz / d * 0.8 * m.R, kind: 'hunt' }; this.goalT = 0.6; }   /* it runs to where it last SAW you (survivalAI) */ else if (h && !(this.huntT > G.t && h.alive)) { this.prey = null; this.goalT = 0; } }   /* SURVIVAL: hunting the person (survivor.js) */
+    { const h = this.prey; if (h && this.huntT > G.t && h.alive && !h.dead && this.mode === 'forage') { const tx = this.svX ?? h.x, tz = this.svZ ?? h.z, dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz) || 1; this.goal = { x: tx + dx / d * 0.8 * m.R, z: tz + dz / d * 0.8 * m.R, kind: 'hunt' }; this.goalT = 0.6; if (this.stareT > G.t) { m.in.x = m.in.z = 0; m.faceYaw = Math.atan2(h.x - m.x, h.z - m.z); return; } }   /* it runs to where it last SAW you (survivalAI) */ else if (h && !(this.huntT > G.t && h.alive)) { this.prey = null; this.goalT = 0; } else if (this.sniff && this.mode === 'forage') { const q = this.sniff; this.goal = { x: q.x, z: q.z, kind: 'sniff' }; this.goalT = 0.6; if (q.at > 0) m.in.look = Math.sin(q.at * 1.9) * 0.9; } }   /* SURVIVAL: hunting the person (survivor.js) */
     { const fo = this.foe, in_ = this.mode === 'fight' && fo && fo.alive && Math.hypot(fo.x - m.x, fo.z - m.z) < 9 * m.R; this.tire = Math.max(0, this.tire + (in_ ? dt : -0.7 * dt)); if (m.downed > 0) { if (!this.fellN) this.tire += 8; this.fellN = true; } else this.fellN = false;
       if (this.tire > this.tireAt * (G.monsters.length > 2 ? 0.55 : 1.9) /* in a crowd somebody is always biting somebody: shorter rounds */ && !(m.downed > 0) && !m.akGuard) { this.tire = 0; this.tireAt = 24 + Math.random() * 8; this.tireT = G.t + (G.monsters.length > 2 ? 18 : 7) + Math.random() * 5; } }   /* DUEL: nobody brawls for ever: after half a minute (sooner when it was knocked down) it breaks off and eats, whoever is winning */
-    if (this.duel.tick(dt)) { this.stuckT = 0; this.stuckGo = 0; this.lastPos.x = m.x; this.lastPos.z = m.z; this.unT = 0; if (this.goal) this.goalT = 2; seaLeash(this, dt); return; }   /* DUEL: it has the feet and the jaws */
+    if (this.duel.tick(dt)) { if (this.puff > 0 && (this.puff -= dt) <= 0) { this.ranT = 0; m.cruise = 1; } /* it gets its breath back in a fight too: the clock stood still here and it fought at half speed */ this.stuckT = 0; this.stuckGo = 0; this.lastPos.x = m.x; this.lastPos.z = m.z; this.unT = 0; if (this.goal) this.goalT = 2; seaLeash(this, dt); return; }   /* DUEL: it has the feet and the jaws */
     /* DUEL: a rival that has lost the race for size ran for ever, three times smaller, until the clock ran out. After twenty seconds of flight it is out of breath for ten */
     if (G.cfg.mode === 'duel' && !G.net && !m.isRemote) { const p = this.rival, f = this.mode === 'flee' && p && p.R > 1.45 * m.R && Math.hypot(p.x - m.x, p.z - m.z) < 40 * p.R; if (this.puff > 0) { this.puff -= dt; m.cruise = 0.5; if (this.puff <= 0) this.ranT = 0; } else { m.cruise = 1; this.ranT = f ? (this.ranT || 0) + dt : Math.max(0, (this.ranT || 0) - 0.5 * dt); if (this.ranT > 20) this.puff = 10; } }
     // move toward goal
@@ -124,6 +125,7 @@ export class Brain {
   decide() {
     const m = this.m, G = this.G, d = this.d, ps = Math.max(skR(m.R), 0.3); let threat = null,   // ---- SMALL START ---- ps: perception range scale (a small creature still has to find its rival on a 2 km island)
        prey = null, rival = null, td = 1e9, pd = 1e9, rd = 1e9;
+    const I = this.inst, io = I.on(); if (io) I.feel();
     const pvp = pvpOpen(G); // before the showdown rivals neither hunt, fear nor fight each other (monster-vs-monster damage is off)
     if (pvp) for (const o of G.monsters) {
       if (o === m || !o.alive || o.intro > 0 || o.human) continue; const dist = Math.hypot(o.x - m.x, o.z - m.z);   /* SURVIVAL: the person is prey only through survivalAI */
@@ -142,7 +144,7 @@ export class Brain {
     /* a vastly bigger monster (often the player) is only fled when it is actually near: before, its huge flee radius kept every rival running forever, and rivals stopped fighting each other */
     const tq = threat ? threat.R / Math.max(0.01, m.R) : 0, fleeR = tq < 2.5 ? 90 * ps + 9 * (threat ? threat.R : 0) : 40 * ps + 4 * threat.R + 8 * m.R;
     if (threat && td < fleeR) {
-      this.mode = 'flee'; this.rival = threat; const dx = m.x - threat.x, dz = m.z - threat.z, dd = Math.hypot(dx, dz) || 1; let fx = dx / dd, fz = dz / dd;
+      if (io) { I.busy(); I.slip(threat, td); } this.mode = 'flee'; this.rival = threat; const dx = m.x - threat.x, dz = m.z - threat.z, dd = Math.hypot(dx, dz) || 1; let fx = dx / dd, fz = dz / dd;
       // bend toward the nearest food rich direction so we keep growing while fleeing
       if (this.goal && this.goal.kind !== 'wander') { const gx = this.goal.x - m.x, gz = this.goal.z - m.z, gl = Math.hypot(gx, gz) || 1; if ((gx * fx + gz * fz) / gl > -0.2) { fx = fx * 0.6 + gx / gl * 0.4; fz = fz * 0.6 + gz / gl * 0.4; } }
       // keep inside the island: steer around the edge
@@ -150,15 +152,17 @@ export class Brain {
       const fl = Math.hypot(fx, fz) || 1; this.goal = { x: fx / fl, z: fz / fl, kind: 'flee' };
       if (td < 3 * threat.R && m.lvl.whirl && m.cd.whirl <= 0) m.cast('whirl');
       this.combat(threat, td);
+    } else if (io && I.plan && I.plan.k === 'ambush' && !(m.hurtBy && G.t - m.lastHurt < 0.6) && (prey || rival) === I.plan.o && I.follow(pvp)) { if (this.mode === 'fight') this.combat(this.rival, Math.min(pd, rd));   /* it lies in wait: no dice */
     } else if (prey && (pd < 140 * ps + 12 * m.R || Math.random() < d.aggr * 0.5)) {
-      this.mode = 'hunt'; this.rival = prey; this.goal = { x: prey.x + prey.vx * 0.4, z: prey.z + prey.vz * 0.4, kind: 'hunt' }; this.goalT = 3; this.combat(prey, pd);
+      if (io) I.busy(); this.mode = 'hunt'; this.rival = prey; this.goal = { x: prey.x + prey.vx * 0.4, z: prey.z + prey.vz * 0.4, kind: 'hunt' }; this.goalT = 3; this.combat(prey, pd);
     } else if (rival && !(this.heal && !press && !corner) && rd < 25 * m.R + 60 * ps && (press || Math.random() < d.aggr || rd < 6 * m.R || (this.mode === 'fight' && rd < 14 * m.R + 30 * ps) /* DUEL: on its way it does not change its mind twice a second */ || (G.cfg.mode === 'free' && G.cfg.truce === 0 && !this.duel.seen.has(rival)) /* 'Monsters can fight: right away' means the first meeting too */) && (m.massTarget > m.startMass * 1.3 || ((G.cfg.mode === 'free' || G.cfg.mode === 'duel') && G.cfg.truce >= 0) /* the player chose when fighting starts */) && this.fightOk(press)) {
       if (this.mode !== 'fight') { this.fightT0 = G.t; this.fightEx = 0; this.fightLen = (G.monsters.length > 2 ? 11 : 30) + Math.random() * (G.monsters.length > 2 ? 6 : 14) /* FIGHT: with only the two of them there is nobody to run into: the round is longer */; this.chaseT = G.t; } else if (rd > 10 * m.R && G.t - this.chaseT < 25) this.fightT0 = G.t;   /* the walk there does not count */
-      this.mode = 'fight'; this.rival = rival; this.goal = { x: rival.x, z: rival.z, kind: 'fight' }; this.goalT = 2; if (!this.duel.can(rival)) this.combat(rival, rd);
+      if (io) I.busy(); this.mode = 'fight'; this.rival = rival; this.goal = { x: rival.x, z: rival.z, kind: 'fight' }; this.goalT = 2; if (!this.duel.can(rival)) this.combat(rival, rd);
     } else if (this.searchOk()) {
       // SWIM: the monster it was fighting dived out of sight: it goes to where it last saw it and circles there (under the water itself where it can)
       const L = this.mem.get(this.foe); this.mode = 'search'; this.sOrb += 0.9; const r = 1.5 * m.R + 0.5 * this.foe.R, dl = Math.hypot(L.x - m.x, L.z - m.z);
       this.goal = dl > 2.5 * m.R ? { x: L.x, z: L.z, kind: 'search' } : { x: L.x + Math.cos(this.sOrb) * r, z: L.z + Math.sin(this.sOrb) * r, kind: 'search' }; this.goalT = 2;
+    } else if (io && I.choose(pvp)) { if (this.mode === 'forage') this.forageAbilities();
     } else { if (this.mode !== 'forage') { this.goal = null; this.goalT = 0; } this.mode = 'forage'; this.forageAbilities();
       /* a DUEL with the short truce: somebody has to come. Soon after the fighting is open (Easy takes its time) it walks over, and again after every round; within its usual range the duel starts by itself */
       const meal = rival || prey; if (meal && pvp && G.cfg.mode === 'duel' && G.cfg.apart > 0 && !spent && !this.heal && G.elapsed > (G.cfg.truce || 0) + 50 * (1 - d.aggr) ** 2) {

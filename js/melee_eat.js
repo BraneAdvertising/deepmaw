@@ -11,6 +11,7 @@ import { animateMonster } from './monsterModel.js';
 import { SPEC, kzOf } from './melee.js';
 import { sitesOf, skel, aimMouth, aimHand, mouthPt, handPt, wpos, armReach, QUAD, stoop, REG } from './melee_rig.js';
 import { hitStop } from './melee_feel.js';
+import { triumph } from './finish.js';
 import { setCut, clearCut, bmOf, GORE } from './bitemarks.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4;
 export const STYLE_Q = [1.8, 3.5, 8];
@@ -64,7 +65,7 @@ function mouthOpts(a, k, max, roll, wet) { _o.k = k; _o.R = a.R; _o.max = max; _
 export function eatTick(G, s, dt) {
   const a = s.by, o = s.m, c = kzOf(a), p = kzOf(o), g = o.model.group; if (!c || !p || !(a.R > 0)) { if (p) clearCut(p); g.visible = false; s.done = true; a.melK = 1; return true; }
   const cine = G.cine && G.cine.active || G.endings && G.endings.active; if (s.t1 === undefined) s.t1 = s.t; s.t += dt * (cine ? Math.max(1, (s.dur - s.t1) / 1.45) : 1);   /* a cut-scene that shows it is cut for the old length */ s.at = a.anim.t; const T = s.t, R = a.R;
-  if (T >= s.dur || !a.alive || a.downed > 0) { const ok = T >= s.dur; if (!ok) { G.fx.glow(g.position.x, g.position.y + o.R, g.position.z, o.R * 2, 0.4, o.pal.glowHex, 1.4); } g.visible = false; clearCut(p); s.done = true; a.melK = 1; if (ok && a.alive) { a.roarT = 0.9; G.sfx('roar', a.x, a.z, 1, R, a); } return true; }
+  if (T >= s.dur || !a.alive || a.downed > 0) { const ok = T >= s.dur; if (!ok) { G.fx.glow(g.position.x, g.position.y + o.R, g.position.z, o.R * 2, 0.4, o.pal.glowHex, 1.4); } g.visible = false; clearCut(p); s.done = true; a.melK = 1; if (ok && a.alive && !triumph(a, o)) { a.roarT = 0.9; G.sfx('roar', a.x, a.z, 1, R, a); } return true; }
   eatFrame(G, s, dt); return false;
 }
 /** pose both bodies at the record's time s.t */
