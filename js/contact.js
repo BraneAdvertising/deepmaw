@@ -64,8 +64,8 @@ export function contacts(G, dt) {
     const b = L[j]; if (free(b) || !solid(a, b)) continue; const mx = Math.max(a.R, b.R), mn = Math.min(a.R, b.R); if (Math.hypot(a.x - b.x, a.z - b.z) > 3.4 * (a.R + b.R) || Math.abs(a.y - b.y) > 2.6 * mx) continue; if (a.air && b.y + 1.6 * b.R < a.y || b.air && a.y + 1.6 * a.R < b.y) continue;
     a.model.group.updateMatrixWorld(true); b.model.group.updateMatrixWorld(true); const o = rec(); overlap(a, b, o); if (o.o <= 0) { CT.L.length--; continue; }
     const ea = a.mel && a.mel.on && a.mel.v === b && !a.mel.miss && !a.mel.quick, eb = b.mel && b.mel.on && b.mel.v === a && !b.mel.miss && !b.mel.quick, bite = ea || eb; CT.stats.n++; if (!bite) CT.stats.max = Math.max(CT.stats.max, o.o / mn);
-    const ov = o.o - (bite ? 0.16 : CT.slack) * mn; if (ov > 0) { const s = Math.min(ov * (1 - Math.exp(-(bite ? 9 : 30) * dt)), 7 * mn * dt), wa = b.mass / (a.mass + b.mass); shove(G, a, -o.x * s * wa, -o.z * s * wa); shove(G, b, o.x * s * (1 - wa), o.z * s * (1 - wa)); moved(a); moved(b); }
-    if (!bite) { const wa = b.mass / (a.mass + b.mass), k = 1 - Math.exp(-10 * dt); halt(a, o.x, o.z, k * clamp(2 * wa, 0.1, 1)); halt(b, -o.x, -o.z, k * clamp(2 * (1 - wa), 0.1, 1)); }
+    const ov = o.o - (bite ? 0.16 : CT.slack) * mn; if (ov > 0) { const dn = a.downed > 0 || b.downed > 0 ? 0.12 : 1;   /* one lies there: the other may step in close, it is not pushed out of its reach */ const s = dn * Math.min(ov * (1 - Math.exp(-(bite ? 9 : 30) * dt)), 7 * mn * dt), wa = b.mass / (a.mass + b.mass); shove(G, a, -o.x * s * wa, -o.z * s * wa); shove(G, b, o.x * s * (1 - wa), o.z * s * (1 - wa)); moved(a); moved(b); }
+    if (!bite) { const wa = b.mass / (a.mass + b.mass), k = (a.downed > 0 || b.downed > 0 ? 0.12 : 1) * (1 - Math.exp(-10 * dt)); halt(a, o.x, o.z, k * clamp(2 * wa, 0.1, 1)); halt(b, -o.x, -o.z, k * clamp(2 * (1 - wa), 0.1, 1)); }
   } }
 }
 
