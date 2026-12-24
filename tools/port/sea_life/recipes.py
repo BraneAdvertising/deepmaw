@@ -25,7 +25,7 @@ R['blue_whale'] = dict(WH, sub=1, L=25., nose='-Y', look=[('sat', .8), ('gain', 
 R['humpback'] = dict(WH, sub=1, L=14., src='humpback_b', nose='-X', look=[('gain', .42, .43, .45), ('contrast', 1.25)], rig=updown(amp=.08, wave=.65, seconds=4.6, root=.4, head=.3, wings=dict(x=.09, s=.3, z=-.04, tip=(.28, .45, -.12), s0=.22, s1=.66, flap=13)))
 R['orca'] = dict(WH, L=7., src='orca_b', nose='-Y', look=[], rig=updown(amp=.085, wave=.7, seconds=2.6, root=.42, head=.3, wings=dict(x=.09, s=.25, z=-.05, tip=(.25, .4, -.08), s0=.16, s1=.5, flap=8)))
 R['dolphin'] = dict(WH, L=2.6, tex=1024, lod=(7000, 2200, 450), nose='-X', look=[('back', .33, .37, .42, .8, -.1, .7), ('belly', .84, .84, .82, .8, .1, .7)], rough=.32, rig=updown(amp=.1, wave=.75, seconds=1.1, root=.4, head=.35))
-R['seal'] = dict(WH, L=1.7, tex=1024, lod=(7000, 2200, 450), nose='-Y', straight_z=2, look=[('gain', .8)], rough=.6, rig=updown(amp=.07, wave=.9, seconds=1.4, root=.35, head=.3))
+R['seal'] = dict(WH, L=1.7, tex=1024, lod=(7000, 2200, 450), nose='-Y', straight_z=1, look=[('gain', .8)], rough=.6, rig=updown(amp=.07, wave=.9, seconds=1.4, root=.35, head=.3))
 R['fin_whale'] = dict(WH, sub=1, L=20., src='humpback', nose='-Y', look=[('gain', 1.1)], rig=updown(amp=.075, wave=.62, seconds=5., root=.4, head=.3, wings=dict(x=.085, s=.27, z=-.03, tip=(.27, .4, -.03), s0=.2, s1=.5, flap=9)))
 
 # ---- rays: the wings beat
@@ -46,15 +46,15 @@ R['octopus'] = dict(SQ, L=1.6, look=[('sat', .95)], rough=.45, rig=arms(body=.27
 def _gs_drop(v):          # the scan's own tentacles are folded back along the body: away with them
     s = .5 - v[:, 1]; return (np.abs(v[:, 0]) > .062 + .03 * (s > .66)) & (s > .44) & (s < .93)
 def _gs_shape(v, L):
-    s = .5 - v[:, 1] / L; k = np.where(s < .7, s * .46, .322 + (s - .7) * .95); w = np.where(s < .7, .5, .5 * (1 - .35 * (s - .7) / .3)); return np.stack([v[:, 0] * w, (.5 - k) * L, v[:, 2] * w * 1.1], 1)
+    s = .5 - v[:, 1] / L; k = np.where(s < .7, s * .46, .322 + (s - .7) * .95); w = np.where(s < .7, .62, .62 * (1 - .35 * (s - .7) / .3)); return np.stack([v[:, 0] * w, (.5 - k) * L, v[:, 2] * w * 1.1], 1)
 def _gs_add(S, L):
     out = []
     for x in (-1, 1):
         t = np.linspace(0, 1, 90); club = np.clip((t - .84) / .16, 0, 1); p = np.stack([x * L * (.012 + .028 * np.sin(t * 2.6) ** 2 + .010 * np.sin(t * 9 + x)), L * (.5 - .335 - .665 * t), L * (.012 * np.sin(t * 7 + 1.2 * x) - .004)], 1); r = L * (.0042 - .0014 * t + .0085 * np.sin(np.pi * club) ** .7 * (1 - .35 * club)); r[-1] = L * .0004
-        c = np.array([.42, .10, .075])[None] * (1 - club[:, None]) + np.array([.62, .30, .24])[None] * club[:, None]; out.append(S.tube('tentacle', p, r, c, 12, 1 - .45 * club))
+        c = np.array([.26, .05, .035])[None] * (1 - club[:, None]) + np.array([.62, .30, .24])[None] * club[:, None]; out.append(S.tube('tentacle', p, r, c, 12, 1 - .45 * club))
     return out
 def _gs_paint(c, pos, d, L, S):
-    n = S.noise(pos / L * 60, 5)[..., None]; m = S.noise(pos / L * 260, 9, 3)[..., None]; l = (c * (.3, .6, .1)).sum(-1, keepdims=True); l = l / (np.median(l) + 1e-4); red = np.array([.36, .055, .04]); pale = np.array([.62, .33, .27]); k = np.clip(.75 + .5 * (n - .5) * 2 - .25 * S.ss(.2, .9, -d[..., 2:3]), 0, 1); return (pale * (1 - k) + red * k) * np.clip(l, .25, 2.2) ** .75 * (1 - .28 * (m - .5) * 2)
+    n = S.noise(pos / L * 60, 5)[..., None]; m = S.noise(pos / L * 260, 9, 3)[..., None]; l = (c * (.3, .6, .1)).sum(-1, keepdims=True); l = l / (np.median(l) + 1e-4); red = np.array([.21, .024, .018]); pale = np.array([.40, .15, .11]); k = np.clip(.75 + .5 * (n - .5) * 2 - .25 * S.ss(.2, .9, -d[..., 2:3]), 0, 1); return (pale * (1 - k) + red * k) * np.clip(l, .25, 2.2) ** .75 * (1 - .28 * (m - .5) * 2)
 R['giant_squid'] = dict(SQ, src='flying_squid', L=12., tex=2048, lod=(14000, 4200, 900), ext=.004, drop=_gs_drop, shape=_gs_shape, add=_gs_add, paint=_gs_paint, rough=.3, rig=arms(body=.276, head=.33, n=9, spread=.12, wave=.2, seconds=4.6, split=.004, fins=dict(x=.03, s0=0, s1=.095)))
 R['giant_octopus'] = dict(SQ, src='octopus', L=9., tex=2048, lod=(12000, 3600, 800), look=[('sat', 1.15), ('gain', .62, .45, .42), ('contrast', 1.25)], rough=.4, rig=arms(body=.27, head=.36, spread=.34, wave=.32, seconds=5.))
 

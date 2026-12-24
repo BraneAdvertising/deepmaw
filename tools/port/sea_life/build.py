@@ -38,6 +38,7 @@ def skin(S, r, lo, hi, name, size, ext, L):
     """New UV and pictures for `lo`, taken from the fine model `hi`."""
     name = name.replace('_LOD0', ''); S.smooth(lo); S.unwrap(lo, r.get('angle', 66)); a = lambda k, **kw: S.bake(lo, hi, size, k, ext, **kw)
     col = a('color')[..., :3]; nor = a('normal', samples=4)[..., :3]; pos = a('pos')[..., :3]; d = a('dir')[..., :3]; al = a('alpha')[..., :1] if r.get('alpha') else None
+    miss = (nor.sum(-1) < .05) | ((col.sum(-1) <= 1e-6) & (r.get('holes', 1) > 0)); col, nor = S.fill(col, miss), S.fill(nor, nor.sum(-1) < .05)
     col = S.alive(np.clip(col, 0, None), pos, d, L, r.get('look', []))
     if r.get('paint'): col = r['paint'](col, pos, d, L, S)
     if r.get('fade') and al is not None: al = r['fade'](al, pos, d, L, S)

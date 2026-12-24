@@ -193,6 +193,13 @@ def bake(low, high, size, kind, ext, samples=1, margin=6):
     return a
 
 
+def fill(a, miss):
+    """Gives the texels whose ray hit nothing the value of the nearest one that did."""
+    from scipy.ndimage import distance_transform_edt
+    if not miss.any() or miss.all(): return a
+    i = distance_transform_edt(miss, return_distances=False, return_indices=True); return a[i[0], i[1]]
+
+
 def srgb(x): x = np.clip(x, 0, 1); return np.where(x <= .0031308, x * 12.92, 1.055 * np.power(x, 1 / 2.4) - .055)
 def linear(x): x = np.asarray(x, np.float32); return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)
 def ss(a, b, x): t = np.clip((x - a) / (b - a + 1e-9), 0, 1); return t * t * (3 - 2 * t)
