@@ -1869,3 +1869,23 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: story.js open PASS; chapter.js solar END=1: errs [].
 - Picture: docs/art/r33/story_ch12_end.jpg.
 - Not verified: the titles of chapter 13; a real phone. Not started: the defeat scenes of the story.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 10: the black lines between beach and sea and between beach and land
+- Goal: the owner's words about the live beta: "on all graphics levels, there's some sort of weird black separater between the beach and the ocean and also on the land side".
+- Cause: the ground of the first island was coloured far too dark for sand (the detail map takes two thirds of the light) and dark teal just below sea level. Low showed that everywhere. Medium and up paint finer sand over it, but only between about 2 m below and 1.7 m above the sea, so the rest stood as a dark edge toward the grass and under the edge of the water. On top of that wet sand was darkened twice, to about 0.30 of dry sand, and Medium's shallow water let only 0.2 to 0.46 of the sand's light through (High 0.54 to 0.8).
+- cc9193c (made on main 9ec733c, can be taken alone): js/world.js beachColor: bright sand, wet sand and shallow bed as vertex colours, only for the first island, dry grass between sand and meadow, darker at night; js/beach.js and js/shore.js: wet sand with its film about half as bright as dry; Medium's shallow water as clear as High's.
+- 9b8a514 (needs cc9193c): shaders of sea and sand no longer take pow() of a number that can be negative: that is undefined and can come out black on some cards. A precaution: not seen in the software renderer, so not proven to be part of what the owner saw.
+- Cost: no new work per frame (vertex colours are computed once when the island is built; some constants changed). Not measured.
+- Tests on 9b8a514, exit 0: shore, smoke, mobile, seam, units.
+- Picture docs/art/r33/shore_lines.jpg, before and after side by side: rows 1 to 4 Low and Medium at R 0.4, 2, 8 and looking inland; row 5 High; row 6 Medium at sunset (taken before the dry grass was added) and two views of Ultra after.
+- Looked at as well, after only: Medium at night at R 1, 6 and 25; Medium and Low from inland at R 6 and 25 and at a second beach.
+- Not verified: a real graphics card, so whether this is all the owner saw; Ultra before the change; Low, High and Ultra at sunset and night; Low and Ultra at R 20; the harbour; the beaches of tiers 1 and up, which keep the old colours.
+- Left as it is: Low's jagged edge of the water at R 0.4.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 11: reefs and sea bed of the first island (one commit; no more work on it, the web version gets repairs only)
+- js/sealife.js, js/sealife_models.js: patch reefs: heads of dead coral rock crowded with corals, rubble round the foot, few corals alone; ripples in the sand; the bed lies at its true height, so nothing floats; under water what the view or the haze hides is left out piece by piece; branch corals have half the triangles.
+- js/beach.js, js/world.js: the fine woven grid on the sand is gone: it was a dither between the land's mesh and the sea floor. One lobed line at about 3 m depth now, on Low too.
+- js/deepblue.js: under water at night dark blue instead of teal; bed and corals lit less at night and in a storm.
+- From above, pieces too faint to be seen are left out from 0.03 on all levels (Medium had 0.1). Since Medium's shallows are clearer (part 10) the old limit dropped visible pieces; shore.js found it on this branch before this commit was pushed. Looking down at R 1: 132 k of 1.13 M triangles, 250 of 518,400 pixels differ by more than 10 of 255, none by more than 25.
+- Scenery triangles under water in one reef view at R 0.76, Medium: 610 k before, 477 k now.
+- Tests: on the code before the 0.03 (ce29836), exit 0: smoke, ocean, swim_anim, sealife, dive, tris; shore FAILED the culling check. On this commit: see the commit that follows.
+- Picture docs/art/r33/sea_reef.jpg: Medium before and after; Low and Medium at night after.
+- Not verified: frame time; High and Ultra by eye; tiers 1 and up by eye; motion.
