@@ -4,6 +4,7 @@ uniform sampler2D coast : filter_linear, repeat_disable;
 uniform float half_size = 980.0;
 uniform float block = 64.0;
 uniform float street = 14.0;
+#include "sea/beach.gdshaderinc"
 varying vec3 wp;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -26,8 +27,7 @@ void fragment() {
 	col = mix(col, vec3(0.42, 0.41, 0.39) * (0.8 + 0.3 * g), walk);
 	col = mix(col, vec3(0.085, 0.085, 0.09) * (0.8 + 0.5 * g), road);
 	col = mix(col, vec3(0.7), line * 0.8);
-	float wet = 1.0 - smoothstep(0.05, 0.45, wp.y + 0.12 * g);
-	ALBEDO = col * mix(1.0, 0.45, wet);
-	ROUGHNESS = mix(0.95, 0.25, wet);
-	SPECULAR = 0.4 * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
+	float rough = 0.95, gloss = 0.4, away = length(VERTEX); vec2 slope; beach(wp.xz, wp.y, away, 1.0 - smoothstep(20.0, 30.0, inland + 8.0 * g), col, rough, gloss, slope);   // relief, damp sand, the film a wave leaves (sea lane)
+	ALBEDO = col; ROUGHNESS = rough; NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n - vec3(slope.x, 0.0, slope.y)), 0.0)).xyz);
+	SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }
