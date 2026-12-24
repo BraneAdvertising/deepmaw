@@ -43,7 +43,12 @@ public partial class Tour : Node
         if (Ui() is not { } u) return; var win = GetViewport().GetVisibleRect(); string bad = ""; foreach (var n in u.FindChildren("*", "Control", true, false)) if (n is Label or Button && n is Control c && c.IsVisibleInTree() && c.Size.X > 1 && !Scrolled(c)) { var r = c.GetGlobalRect(); if (r.Position.X < -1 || r.Position.Y < -1 || r.End.X > win.End.X + 1 || r.End.Y > win.End.Y + 1) bad += (c is Button b ? b.Text : ((Label)c).Text) + "; "; } if (bad.Length > 0) Ok(false, $"{where}: outside the window", bad);
     }
     static bool Scrolled(Control c) { for (Node n = c.GetParent(); n != null; n = n.GetParent()) if (n is ScrollContainer) return true; return false; }
-    async Task Title(string from) { bool home = await Until(() => Ui() is { Title: { } t } && t.IsVisibleInTree(), 60); Ok(home, "back on the title after " + from); await Pictures(5); for (int i = 0; i < 4 && Focus() is not ("Hunt" or "Story" or "Together" or "Settings" or "How_to_play" or "Credits"); i++) await Press("back"); Ok(Focus() is "Hunt" or "Story" or "Together" or "Settings" or "How_to_play" or "Credits", "the light is on the title's list", Focus()); }
+    /// <summary>What is left in memory on the title after a match (--times=5 plays the same modes again and again).</summary>
+    static void Memory(string from)
+    {
+        for (int i = 0; i < 2; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); } double M(Performance.Monitor q) => Performance.GetMonitor(q) / 1048576; GD.Print($"MEMORY after {from}: program {System.Environment.WorkingSet / 1048576} MB, .NET {GC.GetTotalMemory(true) / 1048576} MB, engine {M(Performance.Monitor.MemoryStatic):0} MB, card {M(Performance.Monitor.RenderVideoMemUsed):0} MB (pictures {M(Performance.Monitor.RenderTextureMemUsed):0}, buffers {M(Performance.Monitor.RenderBufferMemUsed):0}), objects {Performance.GetMonitor(Performance.Monitor.ObjectCount)}, resources {Performance.GetMonitor(Performance.Monitor.ObjectResourceCount)}, nodes {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, orphans {Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount)}");
+    }
+    async Task Title(string from) { bool home = await Until(() => Ui() is { Title: { } t } && t.IsVisibleInTree(), 60); Ok(home, "back on the title after " + from); await Pictures(5); Memory(from); for (int i = 0; i < 4 && Focus() is not ("Hunt" or "Story" or "Together" or "Settings" or "How_to_play" or "Credits"); i++) await Press("back"); Ok(Focus() is "Hunt" or "Story" or "Together" or "Settings" or "How_to_play" or "Credits", "the light is on the title's list", Focus()); }
     async Task Top() { for (int i = 0; i < 12; i++) await Press("up"); }
 
     // ---- the way
@@ -55,7 +60,7 @@ public partial class Tour : Node
             await Until(() => Ui()?.Title.IsVisibleInTree() == true, 60); await Wait(1); await Press("down"); await Press("up"); Ok(UiSettings.PadInUse == pad, "the pictures show the device in hand"); await Wait(Main.ArgF("look", 8)); await Shot("title");
             if (Want("settings")) await Settings(); if (Want("howto")) { await Reach("How_to_play"); await Press("ok"); await Shot("howto"); await Press("back"); await Title("how to play"); await Top(); }
             if (Want("credits")) { await Reach("Credits"); await Press("ok"); await Pictures(3); Ok(Focus() == "credits" && GetTree().Root.FindChild("credits", true, false) is CreditsPage { Works: > 100 }, "credits: the list is in the package", Focus()); for (int k = 0; k < 6; k++) await Press("down"); await Shot("credits"); await Press("back"); await Title("credits"); await Top(); }
-            if (Want("story")) await Story(); foreach (var (m, item) in new[] { (ModeKind.Duel, "Duel"), (ModeKind.Feast, "Feast"), (ModeKind.Free, "Free_Play"), (ModeKind.Survival, "Survival") }) if (Want(m.ToString().ToLower())) await Match(m, item); if (Want("together")) await Together();
+            if (Want("story")) await Story(); for (int again = (int)Main.ArgF("times", 1); again > 0; again--) foreach (var (m, item) in new[] { (ModeKind.Duel, "Duel"), (ModeKind.Feast, "Feast"), (ModeKind.Free, "Free_Play"), (ModeKind.Survival, "Survival") }) if (Want(m.ToString().ToLower())) await Match(m, item); if (Want("together")) await Together();
         }
         catch (Exception e) { Ok(false, "the tour broke off", e.ToString()); }
         GD.Print($"TOUR {(flaws == 0 ? "all ok" : flaws + " FLAWS")}, {stops} pictures, {(pad ? "gamepad" : "keys")}, {clock.Elapsed.TotalSeconds:0} s"); QuitGuard.Now(GetTree(), flaws);
@@ -80,7 +85,7 @@ public partial class Tour : Node
     }
     async Task Story()
     {
-        if (Focus() != "Story" && !await Reach("Story", "up", 8)) return; await Press("ok"); await Shot("story"); if (!await Reach("continue", "up", 6)) return; var before = Ui(); await Press("ok"); bool on = await Until(() => Ui() is { } u && u != before, 90); Ok(on, "story: a chapter opens"); if (!on) return; await Wait(5); await Shot("story_scene"); for (int i = 0; i < 14 && Ui()?.Hud.Visible != true; i++) { await Press("jump"); await Wait(1.5); } Ok(Ui()?.Hud.Visible == true, "story: the scenes can be skipped"); await Wait(1); Stick(1); await Wait(3); await Shot("story_play"); Stick(0); await Pause("story", false); await Leave("story");
+        if (Focus() != "Story" && !await Reach("Story", "up", 8)) return; await Press("ok"); await Shot("story"); if (!await Reach("continue", "up", 6)) return; var before = Ui(); await Press("ok"); await Until(() => Ui() is { Busy: true } u && u != before, 90); await Shot("story_loading"); bool on = await Until(() => Ui() is { Busy: false, Playing: true } u && u != before, 600); Ok(on, "story: a chapter opens"); if (!on) return; await Wait(5); await Shot("story_scene"); for (int i = 0; i < 14 && Ui()?.Hud.Visible != true; i++) { await Press("jump"); await Wait(1.5); } Ok(Ui()?.Hud.Visible == true, "story: the scenes can be skipped"); await Wait(1); Stick(1); await Wait(3); await Shot("story_play"); Stick(0); await Pause("story", false); await Leave("story");
     }
     async Task Together()
     {

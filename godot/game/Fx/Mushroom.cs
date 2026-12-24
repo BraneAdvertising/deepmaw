@@ -11,7 +11,7 @@ namespace Deepmaw;
 /// </summary>
 public sealed class Mushroom
 {
-    const int Cap = 72, Crown = 20, Stem = 34, Skirt = 64, White = 26;
+    const int Cap = 72, Crown = 20, Stem = 40, Skirt = 84, White = 26;
     Vector3 at; float r, t, slow, seed; bool sea; public bool Alive { get; private set; } public float Age => t;
     public float Length => 17 * slow;
     public void Start(Vector3 p, float radius, bool water, float dice) { at = p; r = radius; sea = water; seed = dice * 100; t = 0; slow = Math.Clamp(MathF.Sqrt(radius / 110), 0.55f, 1.8f); Alive = true; }
@@ -39,13 +39,13 @@ public sealed class Mushroom
         for (int i = 0; i < Crown; i++) { float f = i * 2.39996f, d = a * 0.85f * MathF.Sqrt((i + 0.5f) / Crown), s = b * (0.75f + 0.3f * D(i, 11)); Put(to, at.X + MathF.Cos(f) * d + dx, at.Y + h + b * (0.62f - 0.25f * d / a), at.Z + MathF.Sin(f) * d + dz, s, f, dust * (0.85f + 0.25f * D(i, 12)), 0.95f * gone, 5 * hot * hot, i % 2 == 0 ? Pic.Rough : Pic.Blast, 2 + 1.35f * u + 2 * D(i, 13), hot); }
         float risen = Num.Smooth(0.35f, 2.2f, u); for (int i = 0; i < Stem && risen > 0; i++)
         {
-            float k = Frac((i + D(i, 21)) / Stem + 0.075f * u), f = i * 2.39996f + 0.5f * u, wide = r * (0.055f + 0.16f * MathF.Pow(1 - k, 4) + 0.06f * k * k), s = r * (0.085f + 0.05f * (1 - k) + 0.05f * k), lean = k * k;
+            float k = Frac((i + D(i, 21)) / Stem + 0.075f * u), f = i * 2.39996f + 0.5f * u, wide = r * (0.055f + 0.16f * MathF.Pow(1 - k, 4) + 0.06f * k * k), s = r * (0.10f + 0.075f * (1 - k) + 0.05f * k) * (0.75f + 0.6f * D(i, 25)), lean = k * k;
             Put(to, at.X + MathF.Cos(f) * wide * 0.7f + dx * lean, at.Y + k * h, at.Z + MathF.Sin(f) * wide * 0.7f + dz * lean, s, f, soot.Lerp(dust, 0.4f + 0.5f * D(i, 22)), 0.95f * risen * gone * Num.Smooth(0, 0.06f, k), u < 5 ? 0.9f * hot * k * k : 0, D(i, 23) < 0.35f && u < 5 ? Pic.Rough : Pic.Billow, u < 5 && D(i, 23) < 0.35f ? 3 + 1.5f * u : 4 * t + 32 * D(i, 24), 1.4f * hot * k);
         }
         float skirt = Num.Smooth(0.05f, 0.35f, u) * (1 - Num.Smooth(6, 12.5f, u)); for (int i = 0; i < Skirt && skirt > 0; i++)
         {
-            float f = (i + 0.7f * D(i, 31)) * Num.Tau / Skirt, d = r * (0.16f + (0.62f + 0.5f * D(i, 32)) * Ease(u, 0.62f)), s = r * (0.07f + 0.13f * Ease(u, 0.4f)) * (0.75f + 0.5f * D(i, 33));
-            Put(to, at.X + MathF.Cos(f) * d, at.Y + s * (0.35f + 0.5f * D(i, 34)), at.Z + MathF.Sin(f) * d, s, f * 3, dust * (0.9f + 0.3f * D(i, 35)), (i % 3 == 0 ? 0.85f : 0.6f) * skirt, 0, i % 3 == 0 ? Pic.Billow : Pic.Wisp, 5 * t + 32 * D(i, 36), 0.5f * hot);
+            float f = (i + 0.7f * D(i, 31)) * Num.Tau / Skirt, d = r * (0.16f + (0.70f + 0.42f * D(i, 32)) * Ease(u, 0.62f)), s = r * (0.07f + 0.17f * Ease(u, 0.4f)) * (0.55f + 0.75f * D(i, 33));   /* large and small ones side by side: a wall, not a row of balls */
+            Put(to, at.X + MathF.Cos(f) * d, at.Y + s * (0.25f + 0.35f * D(i, 34)), at.Z + MathF.Sin(f) * d, s, f * 3, dust * (0.9f + 0.3f * D(i, 35)), (i % 3 == 0 ? 0.85f : 0.6f) * skirt, 0, i % 3 == 0 ? Pic.Billow : Pic.Wisp, 5 * t + 32 * D(i, 36), 0.5f * hot);
         }
         float mist = Num.Smooth(0.5f, 1.1f, u) * (1 - Num.Smooth(1.8f, 4.2f, u)); for (int i = 0; i < White && mist > 0; i++) { float f = i * Num.Tau / White, d = r * (0.30f + 0.17f * u); Put(to, at.X + MathF.Cos(f) * d, at.Y + 0.55f * h, at.Z + MathF.Sin(f) * d, r * 0.085f, f, new Color(0.92f, 0.95f, 1), 0.38f * mist, 0, Pic.Wisp, 32 * D(i, 41)); }
     }

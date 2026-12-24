@@ -33,6 +33,7 @@ M = {
  'arc_sparks': (396240, 0.1, 4.3, 200, 'tasers, FERROX burning the strength out of a beaten one, wires of a lamp'), 'chain_drop': (386213, 0.0, 0.8, 60, 'fences, chains'), 'steel_drop': (386218, 0.0, 0.8, 60, 'steel that falls: lamps, doors'),
  'door_slam_1': (412038, 1.55, 1.7, 60, 'house doors in a panic'), 'door_slam_2': (413274, 0.45, 0.9, 60, 'the same'), 'door_creak': (389695, 0.25, 2.4, 100, 'house doors'), 'boat_diesel': (328615, 0.0, 20.5, 30, 'engine of a boat'), 'wood_crack_1': (164472, 0.0, 0.6, 80, 'boats that break'), 'wood_crack_2': (109359, 0.95, 1.0, 60, 'the same'),
  'splash_bucket': (417752, 0.15, 3.0, 60, 'water that is thrown and pours down'), 'splash_dunk': (406665, 0.4, 1.4, 60, 'something heavy goes under'), 'horn_ferry': (261847, 0.1, 3.2, 60, 'horn of a ferry'), 'hull_knock': (100400, 9.0, 18.0, 60, 'hull of a boat, struck'), 'drain_gurgle': (222879, 10.0, 11.0, 80, 'throat of the squid, water that runs off'),
+ 'typewriter': (204465, 2.3, 3.4, 120, 'headlines at sea, chapter 10'), 'typewriter_ding': (204466, 0.1, 1.2, 120, 'the same'), 'press_paper': (388558, 0.0, 2.1, 60, 'printing press, headlines of chapter 9'), 'newspaper_open': (332112, 0.25, 1.6, 100, 'the same'), 'harbour_sails': (254130, 0.0, 26.5, 60, 'boats at anchor before the beach'), 'crank_squeak': (395041, 0.0, 7.3, 120, 'rotors and tank tracks between teeth'),
 }
 I = {}
 for s in ('dev', 'eval'):
@@ -56,7 +57,7 @@ Licence, title and author were read on 2026-12-24 in the entry of each clip in t
 The clips of the uploader qubodup (heli_loop, jet_long_pass, blast_line_charge, tank_shots_far, gun_howitzer, gun_tank_dry) were taken, as the uploader says, from public domain videos of the United States government.
 Clips that say they were mixed from other people's sounds were left out, and those whose origin was doubtful.
 
-The owner's recordings in snd/ are not in this list: git names no source for them (docs/SOUND.md).
+The owner's recordings in snd/ are not in this list. They are supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale. Git names no source for them (docs/SOUND.md).
 
 | File | Title | Author | Clip | What we changed | Meant for |
 |---|---|---|---|---|---|
