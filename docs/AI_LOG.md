@@ -2425,3 +2425,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 **Tests:** core, city, fight, scale, sound, story, quality: no FAIL. **Failing:** modes (newcomer's win rates 90 / 59 / 35 %, 1 FAILED) and tools/port/net_test (3 FAIL: 1 of 7726 things eaten differently, twice; 19 corrections a second in a scuffle). The same failures with the same numbers come from an untouched copy of origin/port/next 9db6212, so they came in with that state, not with this merge; not repaired here.
 Before the merge of 9db6212 all nine programs passed, and plain starts on foot and as a duel played and closed by themselves (exit 0). After it only the two pictures were made (exit 0, no errors).
 **Pictures:** docs/art/port/game_walk3.jpg, game_duel.jpg.
+
+## 2026-12-24 · core lane (h33/pc) · triangles of the street from 6.65 to 2.14 million
+**Cause:** the crowd was one batch as large as the island, drawn whole into every ring of the shadow map: 3.6 of 4.7 million shadow triangles at R 3.
+**Changed:** `game/Street/CrowdView.cs` (near: fine, with shadow, small bounds; far: rough mesh, no shadow, only what the camera sees), `StreetShapes.cs` (rough versions), `game/Scale/IslesView.cs` (islands cast shadows only from R 30 on), `game/World/IslandView.cs` (squares four times as large), `Stage.cs`; new `game/World/Parts.cs` (`--shot=... --parts` prints what each part costs, camera and shadows apart). The speed lane (h33/ultra) made the crowd smaller at the same time; its version replaces this one when it is merged.
+**Numbers (High, 960 x 540, software drawing), camera + shadows:** R 0.4: 1.80 million triangles, 264 calls. R 3: 2.14 million, 343 calls (before: 6.65 million, 441). R 20, before the larger squares: 2.36 million, 551 calls.
+**Tests:** builds; duel from a plain start plays and closes (exit 0); pictures at R 0.4 and 3 looked at, nobody missing at the edges. The rule tests were not run again: no rule was changed.
+**Not verified:** a real graphics card; the step from the fine to the rough version while walking (only still pictures were looked at).

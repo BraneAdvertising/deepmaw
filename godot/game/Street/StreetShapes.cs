@@ -16,22 +16,22 @@ public static class StreetShapes
         for (int r = 0; r + 1 < rings.Length; r++) for (int i = 0; i < n; i++) { int j = (i + 1) % n; m.Quad(s + r * n + i, s + r * n + j, s + (r + 1) * n + j, s + (r + 1) * n + i); }
         if (cap) { int t = s + (rings.Length - 1) * n; for (int i = 1; i + 1 < n; i++) m.Tri(t, t + i, t + i + 1); }
     }
-    public static ArrayMesh Person(Material mat)
+    public static ArrayMesh Person(Material mat, bool far = false)
     {
-        var m = new Mesher();
+        var m = new Mesher(); int six = far ? 3 : 6, five = far ? 3 : 5, eight = far ? 4 : 8;   // far: from 40 m on
         foreach (int s in new[] { 1, -1 })
         {
             float leg = s > 0 ? 1 : 2, arm = s > 0 ? 3 : 4, x = 0.1f * s, ax = 0.23f * s;
-            Tube(m, new[] { (V(x, 0.02f, 0.05f), 0.05f, 0.13f), (V(x, 0.09f, 0.02f), 0.055f, 0.1f) }, 6, leg, 0.9f, 4); Tube(m, new[] { (V(x, 0.08f, 0), 0.055f, 0.06f), (V(x, 0.48f, 0.01f), 0.07f, 0.075f), (V(x, 0.92f, 0), 0.095f, 0.1f) }, 6, leg, 0.9f, 1, false);
-            Tube(m, new[] { (V(ax * 1.12f, 0.78f, 0.03f), 0.035f, 0.045f), (V(ax * 1.1f, 0.88f, 0.02f), 0.035f, 0.038f) }, 5, arm, 1.4f, 2); Tube(m, new[] { (V(ax * 1.1f, 0.87f, 0.01f), 0.045f, 0.045f), (V(ax * 1.03f, 1.15f, 0), 0.05f, 0.055f), (V(ax, 1.42f, 0), 0.058f, 0.065f) }, 6, arm, 1.4f, 0);
+            Tube(m, new[] { (V(x, 0.02f, 0.05f), 0.05f, 0.13f), (V(x, 0.09f, 0.02f), 0.055f, 0.1f) }, six, leg, 0.9f, 4); Tube(m, new[] { (V(x, 0.08f, 0), 0.055f, 0.06f), (V(x, 0.48f, 0.01f), 0.07f, 0.075f), (V(x, 0.92f, 0), 0.095f, 0.1f) }, six, leg, 0.9f, 1, false);
+            Tube(m, new[] { (V(ax * 1.12f, 0.78f, 0.03f), 0.035f, 0.045f), (V(ax * 1.1f, 0.88f, 0.02f), 0.035f, 0.038f) }, five, arm, 1.4f, 2); Tube(m, new[] { (V(ax * 1.1f, 0.87f, 0.01f), 0.045f, 0.045f), (V(ax * 1.03f, 1.15f, 0), 0.05f, 0.055f), (V(ax, 1.42f, 0), 0.058f, 0.065f) }, six, arm, 1.4f, 0);
         }
-        Tube(m, new[] { (V(0, 0.86f, 0), 0.165f, 0.115f), (V(0, 1.02f, 0), 0.155f, 0.11f), (V(0, 1.3f, 0.01f), 0.19f, 0.125f), (V(0, 1.44f, 0), 0.17f, 0.095f), (V(0, 1.5f, 0), 0.07f, 0.06f) }, 8, 0, 0, 0);
-        Tube(m, new[] { (V(0, 1.48f, 0.01f), 0.05f, 0.05f), (V(0, 1.56f, 0.02f), 0.06f, 0.07f), (V(0, 1.66f, 0.02f), 0.078f, 0.095f), (V(0, 1.75f, 0.01f), 0.06f, 0.075f) }, 8, 0, 0, 2); Tube(m, new[] { (V(0, 1.6f, -0.03f), 0.078f, 0.07f), (V(0, 1.7f, -0.012f), 0.088f, 0.1f), (V(0, 1.78f, -0.005f), 0.062f, 0.08f), (V(0, 1.81f, 0), 0.02f, 0.03f) }, 8, 0, 0, 3);
+        Tube(m, new[] { (V(0, 0.86f, 0), 0.165f, 0.115f), (V(0, 1.02f, 0), 0.155f, 0.11f), (V(0, 1.3f, 0.01f), 0.19f, 0.125f), (V(0, 1.44f, 0), 0.17f, 0.095f), (V(0, 1.5f, 0), 0.07f, 0.06f) }, eight, 0, 0, 0);
+        Tube(m, new[] { (V(0, 1.48f, 0.01f), 0.05f, 0.05f), (V(0, 1.56f, 0.02f), 0.06f, 0.07f), (V(0, 1.66f, 0.02f), 0.078f, 0.095f), (V(0, 1.75f, 0.01f), 0.06f, 0.075f) }, eight, 0, 0, 2); Tube(m, new[] { (V(0, 1.6f, -0.03f), 0.078f, 0.07f), (V(0, 1.7f, -0.012f), 0.088f, 0.1f), (V(0, 1.78f, -0.005f), 0.062f, 0.08f), (V(0, 1.81f, 0), 0.02f, 0.03f) }, eight, 0, 0, 3);
         return m.Done(mat);
     }
 
     /// <summary>kind 0 a car, 1 a van, 2 a bus. Stations along the length: z, half width, sill, belt line, roof (roof = belt where there is no cabin).</summary>
-    public static ArrayMesh Car(int kind, Material mat)
+    public static ArrayMesh Car(int kind, Material mat, bool far = false)
     {
         var m = new Mesher(); float[][] st = kind switch
         {
@@ -51,18 +51,19 @@ public static class StreetShapes
         float fz = st[n - 1][0], bz = st[0][0], ly = kind == 2 ? 0.8f : kind == 1 ? 0.7f : 0.58f; foreach (int s in new[] { 1, -1 }) { Lamp(s * st[n - 1][1] * 0.72f, ly, fz + 0.02f, 0.17f, 0.075f, 4); Lamp(s * st[0][1] * 0.78f, ly + 0.08f, bz - 0.02f, 0.14f, 0.09f, 5); }
         float wr0 = kind == 2 ? 0.48f : kind == 1 ? 0.36f : 0.32f; foreach (float z in kind == 2 ? new[] { -3.4f, 3.7f } : new[] { bz + 0.85f, fz - 0.82f }) foreach (int s in new[] { 1, -1 })
         {
-            float x = st[n / 2][1] * 0.99f; const int k = 14; for (int i = 0; i < k; i++) { float a0 = i * Mathf.Tau / k, a1 = (i + 1) * Mathf.Tau / k; Vector3 R(float a, float r, float o) => V(s * (x + o), wr0 + Mathf.Cos(a) * r, z + Mathf.Sin(a) * r);
+            float x = st[n / 2][1] * 0.99f; int k = far ? 6 : 14; for (int i = 0; i < k; i++) { float a0 = i * Mathf.Tau / k, a1 = (i + 1) * Mathf.Tau / k; Vector3 R(float a, float r, float o) => V(s * (x + o), wr0 + Mathf.Cos(a) * r, z + Mathf.Sin(a) * r);
                 void F2(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float part) { if (s > 0) Face(a, b, c, d, part); else Face(d, c, b, a, part); }
-                F2(R(a0, wr0, -0.2f), R(a0, wr0, 0.03f), R(a1, wr0, 0.03f), R(a1, wr0, -0.2f), 2); F2(R(a0, wr0, 0.03f), R(a0, wr0 * 0.66f, 0.035f), R(a1, wr0 * 0.66f, 0.035f), R(a1, wr0, 0.03f), 2); F2(R(a0, wr0 * 0.66f, 0.03f), R(a0, 0.02f, 0.045f), R(a1, 0.02f, 0.045f), R(a1, wr0 * 0.66f, 0.03f), i % 2 == 0 ? 6 : 3); }
+                F2(R(a0, wr0, -0.2f), R(a0, wr0, 0.03f), R(a1, wr0, 0.03f), R(a1, wr0, -0.2f), 2); if (far) { F2(R(a0, wr0, 0.03f), R(a0, 0.02f, 0.045f), R(a1, 0.02f, 0.045f), R(a1, wr0, 0.03f), 2); continue; }
+                F2(R(a0, wr0, 0.03f), R(a0, wr0 * 0.66f, 0.035f), R(a1, wr0 * 0.66f, 0.035f), R(a1, wr0, 0.03f), 2); F2(R(a0, wr0 * 0.66f, 0.03f), R(a0, 0.02f, 0.045f), R(a1, 0.02f, 0.045f), R(a1, wr0 * 0.66f, 0.03f), i % 2 == 0 ? 6 : 3); }
         }
         return m.Done(mat);
     }
 
     /// <summary>A crab about 1 in half width: shell, six legs, two claws. CUSTOM0.r: 0 shell, 1 leg, 2 claw, 3 eye; g: side and row of a leg for its beat.</summary>
-    public static ArrayMesh Crab(Material mat)
+    public static ArrayMesh Crab(Material mat, bool far = false)
     {
-        var m = new Mesher(); Tube(m, new[] { (V(0, 0.2f, 0), 0.45f, 0.3f), (V(0, 0.36f, 0), 0.72f, 0.5f), (V(0, 0.52f, -0.02f), 0.66f, 0.45f), (V(0, 0.64f, -0.04f), 0.36f, 0.25f), (V(0, 0.67f, -0.04f), 0.05f, 0.04f) }, 14, 0, 0, 0);
-        void Bar(Vector3 a, Vector3 b, float ra, float rb, float kind, float beat) { var d = (b - a).Normalized(); var s = d.Cross(Vector3.Up).Normalized(); var t = d.Cross(s); int k = -1; for (int e = 0; e < 2; e++) for (int i = 0; i < 5; i++) { float q = i * Mathf.Tau / 5; var o = s * Mathf.Cos(q) + t * Mathf.Sin(q); int v = m.Vert((e == 0 ? a : b) + o * (e == 0 ? ra : rb), o, kind, beat, 0, 0); if (k < 0) k = v; } for (int i = 0; i < 5; i++) { int j = (i + 1) % 5; m.Quad(k + j, k + i, k + 5 + i, k + 5 + j); } }
+        var m = new Mesher(); Tube(m, new[] { (V(0, 0.2f, 0), 0.45f, 0.3f), (V(0, 0.36f, 0), 0.72f, 0.5f), (V(0, 0.52f, -0.02f), 0.66f, 0.45f), (V(0, 0.64f, -0.04f), 0.36f, 0.25f), (V(0, 0.67f, -0.04f), 0.05f, 0.04f) }, far ? 6 : 14, 0, 0, 0); int five = far ? 3 : 5;
+        void Bar(Vector3 a, Vector3 b, float ra, float rb, float kind, float beat) { var d = (b - a).Normalized(); var s = d.Cross(Vector3.Up).Normalized(); var t = d.Cross(s); int k = -1; for (int e = 0; e < 2; e++) for (int i = 0; i < five; i++) { float q = i * Mathf.Tau / five; var o = s * Mathf.Cos(q) + t * Mathf.Sin(q); int v = m.Vert((e == 0 ? a : b) + o * (e == 0 ? ra : rb), o, kind, beat, 0, 0); if (k < 0) k = v; } for (int i = 0; i < five; i++) { int j = (i + 1) % five; m.Quad(k + j, k + i, k + five + i, k + five + j); } }
         foreach (int s in new[] { 1, -1 })
         {
             for (int i = 0; i < 3; i++) { float z = -0.32f + i * 0.24f, beat = i + (s > 0 ? 0 : 0.5f) + 1; Bar(V(s * 0.55f, 0.38f, z), V(s * 1.02f, 0.62f, z * 1.5f), 0.07f, 0.055f, 1, beat); Bar(V(s * 1.02f, 0.62f, z * 1.5f), V(s * 1.38f, 0, z * 1.9f), 0.055f, 0.015f, 1, beat); }

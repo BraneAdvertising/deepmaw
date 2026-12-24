@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// <summary>Draws the ground of the island in squares.</summary>
 public partial class IslandView : Node3D
 {
-    readonly Island I; readonly Town town; const int Q = 32;
+    readonly Island I; readonly Town town; const int Q = 64;
     public IslandView() { }
     public IslandView(Island island, Town t = null) { I = island; town = t; }
     Texture2D Blocks() { var img = Image.CreateEmpty(Town.Cols, Town.Rows, false, Image.Format.R8); if (town != null) for (int r = 0; r < Town.Rows; r++) for (int c = 0; c < Town.Cols; c++) img.SetPixel(c, r, new Color(town.At(c, r) * 0.5f, 0, 0)); return ImageTexture.CreateFromImage(img); }

@@ -72,7 +72,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        if (warm) return;
+        if (warm || paused) return;
         t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (bot) Hunt();
         if (shot != null) while (World.Time < shotAfter - 0.2f) { if (bot) Hunt(); World.Step(); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); World.Events.Clear(); }   // a picture: play ahead without drawing
@@ -91,12 +91,13 @@ public partial class Main : Node3D
     {
         for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); stage.Apply(World.Events); isles.Apply(World.Events); isles.Follow(World.Dt); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
     }
-    Strip strip; float playFor;
+    Strip strip; float playFor; bool paused;
     async void TakeShot()
     {
         string file = Arg("shot"); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(file);
         if (corals != null) GD.Print($"READY {corals}"); GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
+        if (Arg("parts") != null) { paused = true; await Parts.Print(this); }
         GetTree().Quit();
     }
     int prey = -1; Core.Modes.Pilot pilot;
