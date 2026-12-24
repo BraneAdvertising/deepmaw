@@ -77,7 +77,7 @@ public sealed class Ruin
             int turn = first + i & 3, dx = turn == 1 ? -1 : turn == 3 ? 1 : 0, dz = turn == 0 ? -1 : turn == 2 ? 1 : 0; if (Lost(x + dx, y, z + dz) || In(x + dx, y, z + dz) && RoomOf(x + dx, y, z + dz) == RoomOf(x, y, z)) continue;   // the wall behind it, turned to the room
             var set = y == 0 ? shop : h.Span == 4 ? office : home; float w = dx < 0 ? X(x) + Wall : dx > 0 ? X(x + 1) - Wall : mx, d = dz < 0 ? Z(z) + Wall : dz > 0 ? Z(z + 1) - Wall : mz; Piece(set[(int)(h.Hash(RoomOf(x, y, z) * 3 + x + z, y, 37) * 0.999f * set.Length)], w, floor, d, turn); return;
         }
-        void Piece(int part, float px, float py, float pz, int turn) { float soot = Soot(x, y, z); Emit(new Stand(part, px, py, pz, turn, 1, 1, 1, 0, 0, 0, false), 1, 1, (a, b, c, nx, ny, nz, colour) => m.Add(a, b, c, nx, ny, nz, Face.Kit, soot, 0, (colour + 0.5f) / 16 + light), m.Tri); }
+        void Piece(int part, float px, float py, float pz, int turn) { float soot = Soot(x, y, z); Emit(new Stand(part, px, py, pz, turn, 1, 1, 1, 0, 0, 0, false), 1, 1, (a, b, c, nx, ny, nz, colour) => m.Add(a, b, c, nx, ny, nz, Face.Kit, soot, 0, (colour + 0.5f) / 32 + light), m.Tri); }
     }
     static readonly int lamp = Core.Kit.Find("lamp"); static readonly int[] shop = Find("shelf", "shelf", "table", "desk"), office = Find("desk", "desk", "desk", "shelf", "table", "sofa"), home = Find("bed", "sofa", "kitchen", "table", "shelf", "bed"); static int[] Find(params string[] n) => Array.ConvertAll(n, Core.Kit.Find);
     static float Jag(float r) => r < 0.4f ? -0.62f + r * 1.3f : r < 0.75f ? r - 0.4f : 0.35f + (r - 0.75f) * 1.6f;
@@ -223,7 +223,7 @@ public sealed class Ruin
         foreach (var s in own.Stands)
         {
             int i = Math.Clamp((int)Where(h.Xs, s.AX * kx - ox), 0, h.Nx - 1), k = Math.Clamp((int)Where(h.Zs, s.AZ * kz - oz), 0, h.Nz - 1), j = Math.Clamp((int)Where(h.Ys, s.AY), 0, h.Ny - 1); if (!On(i, j, k)) continue; float soot = Soot(i, j, k);
-            Emit(s, kx, kz, (x, y, z, nx, ny, nz, colour) => m.Add(x, y, z, nx, ny, nz, Face.Kit, soot, 0, (colour + 0.5f) / 16), m.Tri);
+            Emit(s, kx, kz, (x, y, z, nx, ny, nz, colour) => m.Add(x, y, z, nx, ny, nz, Face.Kit, soot, 0, (colour + 0.5f) / 32), m.Tri);
         }
     }
     /// <summary>Hands out the points of one part, flat shaded; the engine wants the front clockwise.</summary>

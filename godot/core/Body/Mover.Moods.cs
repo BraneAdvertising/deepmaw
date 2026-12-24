@@ -8,7 +8,7 @@ namespace Deepmaw.Core.Body;
 public sealed partial class Mover
 {
     // ---------------------------------------------------------------- blows
-    /// <summary>One blow: b the wind-up (0..1, gone at contact), g the blow itself (0 to 1 at contact, held, then let go). DEEPMAW throws its shoulder and rakes, FERROX punches straight like a piston, GORMAUL brings both fists down from above, SKRITCH rakes twice, left and right.</summary>
+    /// <summary>One blow: b the wind-up (0..1, gone at contact), g the blow itself (0 to 1 at contact, held, then let go). DEEPMAW rams with its skull from the side, FERROX punches straight like a piston, GORMAUL brings both fists down from above, SKRITCH rises and rakes down, one paw after the other. Fists go where the victim is.</summary>
     void Strike(Fighter f)
     {
         if (!striking) { striking = true; strikeSide = f.Parts.ArmLeft(true) && (strikeSide < 0 || !f.Parts.ArmLeft(false)) ? 1 : -1; } float s = strikeSide, b = 0, g;
@@ -16,20 +16,46 @@ public sealed partial class Mover
         switch (Species)
         {
             case Species.Ferrox:
-                act.ArmLeftOnly = s; act.Twist += s * (0.62f * b - 0.6f * g); act.Bow += -0.06f * b + 0.24f * g; act.Forward += -0.08f * b + 0.24f * g; act.Crouch += 0.1f * b; act.ArmsUp += 0.75f * b + 1.42f * g; act.Elbow += 1.35f * b - 0.15f * g; act.ArmsOut += 0.12f * b; act.NeckY -= s * (0.45f * b - 0.45f * g); break;
+                act.ArmLeftOnly = s; act.Twist += s * (0.62f * b - 0.6f * g); act.Bow += -0.06f * b + 0.24f * g; act.Forward += -0.08f * b + 0.24f * g; act.Crouch += 0.1f * b; act.ArmsUp += 0.75f * b + 1.42f * g; act.Elbow += 1.35f * b - 0.15f * g; act.ArmsOut += 0.12f * b; act.NeckY -= s * (0.45f * b - 0.45f * g); Lower(g); if (s > 0) act.FistLeft = g; else act.FistRight = g; break;
             case Species.Gormaul:
             {
                 bool left = f.Parts.ArmLeft(true), right = f.Parts.ArmLeft(false); float up = MathF.Max(b, g); if (left) act.FreeLeft = up; if (right) act.FreeRight = up;
-                act.Rear += 0.62f * b + 0.2f * g; act.ArmsUp += 2.35f * b + 0.75f * g; act.Elbow += 0.55f * b; act.ArmsOut += -0.12f * up; act.Bow += -0.22f * b + 0.36f * g; act.Forward += 0.2f * g; act.NeckX += -0.25f * b + 0.2f * g; act.Jaw += 0.5f * b + 0.75f * g; act.Crouch += 0.1f * g; break;
+                act.Rear += 0.62f * b + 0.2f * g; act.ArmsUp += 2.35f * b + 0.75f * g; act.Elbow += 0.55f * b; act.ArmsOut += -0.12f * up; act.Bow += -0.22f * b + 0.36f * g; act.Forward += 0.2f * g; act.NeckX += -0.25f * b + 0.2f * g; act.Jaw += 0.5f * b + 0.75f * g; act.Crouch += 0.1f * g; Lower(g); act.FistLeft = act.FistRight = 0.9f * g; break;
             }
             case Species.Skritch:
             {
                 float first = f.Phase == Phase.Reach ? g : 1 - Num.Smooth(0, 0.5f, f.Phase == Phase.Hold ? 0.4f * f.PhaseU : 0.4f + 0.6f * f.PhaseU), then = f.Phase == Phase.Reach ? 0 : f.Phase == Phase.Hold ? Num.Smooth(0.1f, 0.9f, f.PhaseU) : g, up = MathF.Max(b, g);
-                act.FreeLeft = act.FreeRight = up; act.Rear += 0.42f * b + 0.3f * g; act.ArmsUp += 1.5f * b + 0.9f * g; act.ArmsOut += 0.75f * b; act.Twist += s * (0.4f * b - 0.5f * first + 0.55f * then); act.Side -= s * 0.12f * (first - then); act.NeckX -= 0.15f * up; act.Jaw += 0.55f * up; if (s > 0) { act.UpLeft = 0.5f * first; act.UpRight = 0.5f * then; } else { act.UpRight = 0.5f * first; act.UpLeft = 0.5f * then; } break;
+                act.FreeLeft = act.FreeRight = up; act.Rear += 0.62f * b + 0.24f * g; act.Forward += -0.1f * b + 0.75f * g; act.Bow += 0.22f * g; Lower(g); if (s > 0) { act.FistLeft = 0.9f * first; act.FistRight = 0.9f * then; } else { act.FistRight = 0.9f * first; act.FistLeft = 0.9f * then; } act.ArmsUp += 1.5f * b + 0.9f * g; act.ArmsOut += 0.75f * b; act.Twist += s * (0.4f * b - 0.5f * first + 0.55f * then); act.Side -= s * 0.12f * (first - then); act.NeckX -= 0.15f * up; act.Jaw += 0.55f * up; if (s > 0) { act.UpLeft = 0.5f * first; act.UpRight = 0.5f * then; } else { act.UpRight = 0.5f * first; act.UpLeft = 0.5f * then; } break;
             }
             default:
-                act.ArmLeftOnly = s; act.Twist += s * (0.55f * b - 0.62f * g); act.Side += s * (0.14f * b - 0.16f * g); act.Bow += -0.14f * b + 0.26f * g; act.Forward += -0.06f * b + 0.24f * g; act.Crouch += 0.1f * b; act.ArmsUp += -0.6f * b + 1.6f * g; act.ArmsOut += 0.6f * b + 0.1f * g; act.Elbow += 0.9f * b - 0.2f * g; act.NeckY -= s * (0.35f * b - 0.5f * g); act.Jaw += 0.25f * b + 0.4f * g; act.Tail -= s * 0.06f * (b - g); break;
+                act.Twist += s * (0.5f * b - 0.55f * g); act.Side += s * (0.18f * b - 0.2f * g); act.Bow += -0.16f * b + 0.24f * g; act.Forward += -0.08f * b + 0.3f * g; act.Crouch += 0.12f * b; act.NeckY += s * (0.85f * b - 0.7f * g); act.NeckX += -0.18f * b + 0.12f * g; act.ArmsUp += 0.3f * b; act.Tail -= s * 0.08f * (b - g); act.Grip = hasAim ? 0.6f * g : 0; act.Jaw *= 1 - MathF.Max(b, g); break;   // its arms are too short: the skull comes round from the side, jaws shut
         }
+    }
+    /// <summary>The back bends and the knees give for a victim whose trunk is low.</summary>
+    void Lower(float k) { if (!hasAim) return; float deep = Num.Clamp01((1.15f - (aim.Y - Root.Y) / Scale) / 0.9f); act.Bow += 0.5f * deep * k; act.Crouch += 0.2f * deep * k; act.Rear -= four ? 0.2f * deep * k : 0; }
+    float guard;
+    /// <summary>Guard, to be told from standing at a glance and from behind: DEEPMAW low with its skull tucked behind raised claws, FERROX with its arm plates closed before it, GORMAUL up with both fists before its face, SKRITCH flat on the ground, a hedge of quills.</summary>
+    void Shield(float k)
+    {
+        switch (Species)
+        {
+            case Species.Ferrox: act.Crouch += 0.24f * k; act.Bow += 0.16f * k; act.ArmsUp += 1.55f * k; act.Elbow += 1.25f * k; act.ArmsOut -= 0.34f * k; act.NeckX += 0.2f * k; break;
+            case Species.Gormaul: act.Rear += 0.62f * k; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, k); act.ArmsUp += 1.75f * k; act.Elbow += 1.0f * k; act.ArmsOut -= 0.18f * k; act.Bow += 0.3f * k; act.NeckX += 0.3f * k; act.Crouch += 0.08f * k; break;
+            case Species.Skritch: act.Crouch += 0.2f * k; act.Bow += 0.3f * k; act.NeckX += 0.35f * k; act.Tail += 0.05f * k; act.Jaw += 0.35f * k; break;
+            default: act.Crouch += 0.3f * k; act.Bow += 0.34f * k; act.NeckX += 0.42f * k; act.ArmsUp += 1.5f * k; act.Elbow += 0.9f * k; act.ArmsOut += 0.22f * k; act.Tail += 0.03f * k; break;
+        }
+    }
+    /// <summary>A fist laid on the victim, as far as the arm reaches.</summary>
+    Vector3 Fist(Rig.Limb l, Vector3 fist, float k)
+    {
+        if (k <= 0 || !hasAim) return fist; var a = Pose.P[l.Upper]; var d = ToModel(aim) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
+    }
+    /// <summary>GORMAUL beats its breast (angles by the late lane, found on this skeleton): one fist lies on it while the other swings back.</summary>
+    void Beat(Rig.Limb l)
+    {
+        float s = l.Left ? 1 : -1, p = roarT * 2.6f * (0.45f + 0.55f * soft), u = p + (l.Left ? 0 : 0.5f); u -= MathF.Floor(u); float on = u < 0.3f ? Num.Smooth(0, 0.3f, u) : 1 - Num.Smooth(0.42f, 1, u);
+        var q = Quaternion.Slerp(Pose.Euler(Rad * 30, s * Rad * -26, s * Rad * 58), Pose.Euler(Rad * 85, s * Rad * -60, s * Rad * 70), on); Pose.Turn[l.Upper] = Quaternion.Slerp(Pose.Turn[l.Upper], q, act.Drum); Pose.Turn[l.Lower] = Quaternion.Slerp(Pose.Turn[l.Lower], Pose.Euler(-Rad * (88 + 20 * on), 0, 0), act.Drum); Pose.Turn[l.End] = Quaternion.Slerp(Pose.Turn[l.End], Quaternion.Identity, act.Drum);
+        Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End); if (l.Toe >= 0) Pose.Bone(l.Toe);
     }
     /// <summary>Bitten by one that lies: the head goes up high first, then down on it.</summary>
     void Down(Fighter f)
