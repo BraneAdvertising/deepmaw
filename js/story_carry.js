@@ -34,7 +34,7 @@ export const ENTRY = {
   beach: { n: 2, t: 0, r: 0.3, lo: 0.3, hi: 0.5, lv: LV(0, 0, 0, 0, 0, 0), since: 'By evening the shallows were empty. The sand was not.', aim: 'Go up the sand and outgrow the dogs.' },
   wanted: { n: 3, t: 0, r: 0.76, lo: 0.76, hi: 1.3, lv: LV(0, 0, 0, 0, 0, 0), since: 'Same evening. It followed the smell of dinner into town.', aim: 'Eat in the back streets. Stay out of the torchlight.' },
   mercy: { n: 4, t: 0, r: 1.6, lo: 1.6, hi: 3.3, lv: LV(0, 0, 0, 0, 0, 0), since: 'Two hours of sirens. The ambulances all drove one way. It followed them.', aim: 'Follow the ambulances. Empty the hospital.' },
-  cordon: { n: 5, t: 0, r: 3, lo: 3, hi: 5, lv: LV(1, 1, 1, 0, 0, 0), since: 'Two days asleep under the harbour. The army used them to draw a line.', aim: 'Come out of the water and break the line.' },
+  cordon: { n: 5, t: 0, r: 3, lo: 3, hi: 5, lv: LV(1, 1, 1, 0, 0, 0), since: 'Two days asleep under the harbor. The army used them to draw a line.', aim: 'Come out of the water and break the line.' },
   fort: { n: 6, t: 0, r: 8, lo: 8, hi: 12, lv: LV(2, 2, 2, 2, 1, 0), since: 'Same day. The trucks ran home along the shore. It walked behind them.', aim: 'Follow the trucks to Fort Calder and flatten it.' },
   deep: { n: 7, t: 0, r: 20, lo: 20, hi: 26, lv: LV(3, 3, 3, 3, 2, 0), since: 'It swam all night. The storm kept up. So did the machine.', aim: 'Dive. Grow where the machine cannot see you.' },
   fission: { n: 8, t: 0, r: 30, lo: 30, hi: 42, lv: LV(3, 3, 3, 3, 3, 1), floor: LV(2, 2, 1, 1, 2, 1), since: 'A week on the sea floor, by the old test site. What it drank there has reached its throat. Ashore, the army finished its machine.', aim: 'Come ashore and kill the machine with your new Atomic Breath.' },

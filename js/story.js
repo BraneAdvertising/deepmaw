@@ -34,6 +34,8 @@ const isSoldier = (k) => !!k && k.name === 'Soldier';   /* STORY:military */
 const isArmor = (k) => !!k && (k.name === 'Tank' || k.name === 'Jeep' || k.name === 'Missile launcher');
 /* objective markers (js/story_marks.js): what a goal that is not a plain count points at */
 const mkRivals = (st) => { const g = st.g, P = g.player; return (g.monsters || []).filter((m) => m !== P && m.alive && !m.human && !m.swallowed && !m.leftBehind).map((m) => ({ m, x: m.x, y: m.y, z: m.z, h: 2.3 * m.R, near: 0 })); };
+/** the button in use, for a hint: keyboard, pad or thumb button */
+const keyOf = (k, pad, touch) => { const c = typeof document !== 'undefined' ? document.body.classList : null; return !c ? k : c.contains('pad') ? pad : c.contains('touch') ? touch : k; };
 const clampLen = (d) => Math.max(2.4, Math.min(6.5, d));   /* seconds a caption stays */
 const othersMet = (st, id) => st.ch.goals.every((x) => x.id === id || x.optional || st.goalState(x).ok);
 /** the way a chapter's closing shot walks the hero off: toward the nearest sea, or inland toward the middle of town (unit vector, or null) */
@@ -61,7 +63,7 @@ export const CHAPTERS = [
     goals: [{ id: 'people', text: 'Eat people', n: 10, test: isPerson }, { id: 'cops', text: 'Eat police officers', n: 2, test: isCop }, { id: 'size', get text() { return 'Grow to ' + ulen(3.7, '3.7 m'); }, R: 1.61 },
       { id: 'shake', text: 'Lose the police', last: true, mk: (st) => (st.police && othersMet(st, 'shake') ? [st.police.exitMark()] : []), fn: (st) => { const p = st.police, clear = !!p && p.heat <= 0; return { ok: clear, txt: p ? (clear ? 'clear' : 'wanted') : '' }; } }],   /* a state, not a deed: the chapter ends when the other goals are met while nobody is looking for you */
     alt: { id: 'big', get text() { return 'or outgrow them: ' + ulen(6.8, '6.8 m'); }, R: 2.96 },   /* the other way out: too big to arrest (cars, cruisers included, are food from 6.4 m) */
-    tip: 'Out of their sight, slip out of the search area on the map and the heat clears. Or grow until they cannot stop you.',
+    tip: 'Get out of their sight, then out of the circle on the map, and they lose you. Or grow until they cannot stop you.',
     done: 'The papers call it "the Harbor Beast". The army is reading the papers.' },
   { id: 'mercy', n: 4, act: 'ACT II · HIDE', title: 'ST. MERCY', sub: 'Visiting hours are over.', ready: true,   /* STORY:hospital (js/story_hospital.js) */
     cfg: { startR: 1.6, mood: 'night', military: false, police: true, hospital: true, entrance: 'stand',
@@ -77,7 +79,7 @@ export const CHAPTERS = [
       { id: 'sold', text: 'Eat soldiers', n: 12, test: isSoldier }, { id: 'armor', text: 'Eat an army vehicle (bonus)', n: 1, test: isArmor, optional: true },
       { id: 'out', text: 'Break out of the cordon', mk: (st) => (st.sys && st.sys.exitMark ? [st.sys.exitMark()] : []), fn: (st) => { const s = st.sys; if (!s) return { ok: false, txt: '' }; const d = Math.round(s.RC - s.dist()); return { ok: s.out, txt: s.out ? 'out' : d > 0 ? fmtDist(d) : 'on the line' }; } },
       { id: 'size', get text() { return 'Grow to ' + ulen(18, '18 m'); }, R: 8 }],
-    tip: 'Soldiers fire in bursts and radio what they see. Smash through the checkpoints on the red line, and grow: the tanks come once you are big enough to scare them.',
+    tip: 'Smash the checkpoints on the red line and eat what shoots at you. The tanks come once you are big enough to scare them.',
     done: 'The cordon is broken. The army falls back along the shore to Fort Calder.', exit: 'sea' },   /* the closing shot turns to the shore, where chapter 6 begins */
   { id: 'fort', n: 6, act: 'ACT III · THE MILITARY', title: 'FORT CALDER', sub: 'Destroy the base before it destroys you.', ready: true,   /* STORY:military (js/fort.js) */
     cfg: { startR: 8, mood: 'sunset', military: true, startIn: 'shore', entrance: 'stand',
@@ -86,19 +88,19 @@ export const CHAPTERS = [
       { id: 'barracks', text: 'Flatten the barracks', mk: (st) => Fort.marks(st, 'barracks'), fn: (st) => Fort.goal(st, 'barracks') }, { id: 'hangar', text: 'Wreck the hangars', mk: (st) => Fort.marks(st, 'hangar'), fn: (st) => Fort.goal(st, 'hangar') },
       { id: 'size', get text() { return 'Grow to ' + ulen(46, '46 m'); }, R: 20 },
       { id: 'sea', text: 'Retreat to the sea', last: true, when: (st) => !!(st.sys && st.sys.revealed), mk: (st) => Fort.seaMark(st), fn: (st) => Fort.goal(st, 'sea') }],   /* appears once Hangar 9 has opened: the chapter ends in the water, where chapter 7 begins */
-    tip: 'Fort Calder: smash the radar, the fuel tanks, the barracks and the hangars. Grow in the city around it. Leave Hangar 9 alone; nothing you have can open it.',
+    tip: 'Smash the radar, the fuel tanks, the barracks and the hangars. Eat the city around them to grow. Hangar 9 will not open for you.',
     done: 'The sea had made it. The sea would hide it.' },
   { id: 'deep', n: 7, act: 'ACT IV · THE DEEP', title: 'INTO THE DEEP', sub: 'Their machine is bigger than you. Dive.', ready: true,   /* STORY:water */
     cfg: { startR: 20, mood: 'day' /* the morning after, under the same dark storm */, military: false, deep: true, weather: 'storm', wx: [{ rain: 0.8, dark: 0.68, fog: 0.05, wind: 0.85, storm: 1, every: 2, sea: 2.4 }] /* WEATHER: the same storm at sea: a heavy swell, lightning over the hunter */, entrance: { hero: 'rise', hold: 'story-card' } /* ENTRANCE: chapter 6 ended with the retreat into the sea: it surfaces, in its own shot */, rivals: [{ pal: 'ferrox', diff: 'hard', size: 1.85, growth: 0.1 }] },
     goals: [{ id: 'ambush', text: 'Ambush prey from below', mk: (st) => (st.deep ? st.deep.prey.filter((e) => e.alive && !e.abs).map((e) => ({ e, x: e.x, y: e.y, z: e.z, h: (e.k.size || 6) * (e.s || 1) })) : []), fn: (st) => { const n = st.deep ? st.deep.ambush : 0; return { ok: n >= 6, txt: `${Math.min(n, 6)}/6` }; } }, { id: 'ram', text: 'Ram FERROX from below (bonus)', optional: true, mk: mkRivals, fn: (st) => ({ ok: !!st.deep && st.deep.rams > 0, txt: '' }) }, { id: 'size', get text() { return 'Grow to ' + ulen(70, '70 m'); }, R: 30.5 }],
     alt: { id: 'big', text: 'or outgrow the machine', fn: (st) => { const h = st.deep && st.deep.h, P = st.g.player; if (!h || !P) return { ok: false, v: 0 }; return { ok: !h.alive || P.R >= h.R, v: h.alive ? P.R / h.R : 1 }; } },   /* the other way out: once you are its size it cannot hunt you (and it is never swallowed here: the chapter ends first) */
-    tip: 'Swim out and dive (C, D-pad down, or DIVE). With your head under the surface nothing sees you. Bite from below to burst out and snatch boats and whales.',
+    get tip() { return `Swim out and dive (${keyOf('C', 'D-pad down', 'DIVE')}). With your head under water nothing sees you. Bite from below to burst out and snatch boats and whales.`; },
     done: 'You are done hiding. The army is done building.' },
   { id: 'fission', n: 8, act: 'ACT IV · THE DEEP', title: 'FISSION', sub: 'Kill the machine.', ready: true,   /* STORY:atomic chapter logic in js/story_fission.js, the atomic kill in js/atomic_kill.js */
     cfg: { startR: 30, mood: 'sunset', military: false, fission: true, atomicKill: true, entrance: 'stand' /* ENTRANCE: waiting on the quay; the rise in this chapter is FERROX's (story_fission.js) */, rivals: [{ pal: 'ferrox', diff: 'brutal', size: 1.1, growth: 1, speed: 1 }] },
-    goals: [{ id: 'armour', text: "Break FERROX's armour", mk: mkRivals, fn: (st) => (st.fission ? st.fission.armourGoal() : { ok: false, txt: '' }) },
+    goals: [{ id: 'armour', text: "Break FERROX's armor", mk: mkRivals, fn: (st) => (st.fission ? st.fission.armourGoal() : { ok: false, txt: '' }) },
       { id: 'kill', text: 'Atomic breath on a downed FERROX', mk: mkRivals, fn: (st) => (st.fission ? st.fission.killGoal() : { ok: false, txt: '' }) }],
-    tip: 'Neither of you can swallow the other. Knock it down until its reactor shows, then hit it with your charged atomic breath (Q) while it is down.',
+    get tip() { return `Neither of you can swallow the other. Knock it down until its reactor shows, then hit it with your atomic breath (${keyOf('Q', 'Y', 'BREATH')}) while it is down.`; },
     done: 'The blast made two more of you.' },
   { id: 'titans', n: 9, act: 'ACT V · THREE TITANS', title: 'THREE TITANS', sub: 'The blast made two more of you.', ready: true, ...LATE.titans },   /* STORY:lateearth */
   { id: 'isles', n: 10, act: 'ACT V · THREE TITANS', title: 'ISLES AND SEAS', sub: 'The world is getting smaller.', ready: true, ...LATE.isles },   /* STORY:lateearth */
@@ -107,7 +109,7 @@ export const CHAPTERS = [
     cfg: { startTier: 4, cosmic: true, mood: 'night', military: false, get rivals() { return [{ pal: lastRival(), diff: 'normal' }]; } },
     goals: [{ id: 'planets', text: 'Eat planets', n: 3, test: (k) => !!k && PLANETS.includes(k.name) }, { id: 'size', text: 'Grow big enough for the Sun', R: SUN_R },
       { id: 'sun', text: 'Swallow the Sun', mk: (st) => { const e = st.cosmic && st.cosmic.sun(); return e ? [{ e, x: e.x, y: e.y, z: e.z, h: e.size || 1, near: 0, dim: !!st.g.player && st.g.player.R < SUN_R /* pale until it can be eaten: it was the one bright pin on the screen, minutes before it was food */ }] : []; }, fn: (st) => (st.cosmic ? st.cosmic.goal('sun') : { ok: false, txt: '' }) }],
-    tip: 'Planets are marbles now. Keep away from your rival while it is bigger, then grow big enough to swallow the Sun at the centre.',
+    tip: 'Planets are marbles now. Keep away from your rival while it is bigger, then grow big enough to swallow the Sun at the center.',
     done: 'With a star burning inside you, you are big enough to take on the last kaiju.' },
   { id: 'horizon', n: 13, act: 'ACT VI · COSMIC', title: 'EVENT HORIZON', sub: 'Eat everything.', ready: true,   /* STORY:cosmic */
     cfg: { startTier: 5, cosmic: true, mood: 'night', military: false, get rivals() { return [{ pal: lastRival(), diff: 'normal' }]; } },

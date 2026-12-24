@@ -221,7 +221,7 @@ export function rollCredits(g, len = 0) {
     const sp = (k) => { const s = SPECIES[k]; return `<div class="who" style="color:${s.ui}">${s.name}</div><div class="as">${s.title}</div>`; };
     el.innerHTML = `<div class="roll"><h1>DEEPMAW</h1><div class="as">a story in thirteen bites</div>
 <h2>STARRING</h2>${sp('deepmaw')}<h2>WITH</h2>${sp('ferrox')}${sp('gormaul')}${sp('skritch')}
-<h2>ALSO APPEARING (EATEN)</h2><p>crabs, jellyfish and one brave gull · the dogs of the boardwalk · the night shift of the city police · St. Mercy hospital · the army, the cordon and Fort Calder · the harbour</p><p>the islands · the seas · the continents · the Earth · eight planets and their moons · the Sun · every star, nebula and galaxy · the universe</p>
+<h2>ALSO APPEARING (EATEN)</h2><p>crabs, jellyfish and one brave gull · the dogs of the boardwalk · the night shift of the city police · St. Mercy hospital · the army, the cordon and Fort Calder · the harbor</p><p>the islands · the seas · the continents · the Earth · eight planets and their moons · the Sun · every star, nebula and galaxy · the universe</p>
 ${album ? `<h2>FROM THE FILES OF THE HARBOR HERALD</h2>${album.html}` : ''}
 ${r && r.eaten ? `<h2>THIS LIFE</h2><p>${lifeText(r)}</p><p>from 23 centimeters to everything there was</p>` : ''}
 <h2>MADE WITH</h2><p>three.js, and the patience of one small city</p><h2>THANK YOU FOR PLAYING</h2><div class="end">THE END</div><p style="margin-top:28px;opacity:.6">...or the first light of the next one.</p><div style="height:45vh"></div></div><div class="skip">${g.touchMode ? 'tap' : 'press any key'} to skip</div>`;
