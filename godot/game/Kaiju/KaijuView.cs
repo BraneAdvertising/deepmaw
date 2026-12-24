@@ -40,7 +40,7 @@ public partial class KaijuView : Node3D
     }
     Body Make(KaijuModel model)
     {
-        var b = new Body(); b.Node = model.Body(out b.Bones, out b.Pack, b.Glows); b.Node.Visible = false; AddChild(b.Node); foreach (var g in b.Glows) b.Energy.Add(g.EmissionEnergyMultiplier);
+        var b = new Body(); b.Node = model.Body(out b.Bones, out b.Pack, b.Glows); b.Node.Visible = false; AddChild(b.Node); Fx.Body(b.Node); /* burnt ground is not painted on it */ foreach (var g in b.Glows) b.Energy.Add(g.EmissionEnergyMultiplier);
         for (int k = 0; k < Mover.ShapeNames.Length; k++) foreach (var n in b.Pack.Pictures) { int i = n.FindBlendShapeByName(Mover.ShapeNames[k]); if (i >= 0) b.Faces.Add((k, n, i)); }
         foreach (var p in b.Pack.Parts) if (p.EndsWith("_broken")) b.Plates.Add(p[..^7]); return b;
     }
