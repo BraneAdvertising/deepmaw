@@ -123,7 +123,7 @@ public sealed class Cordon : Garrison
     public const float Radius = 235, Inland = 175; public readonly float Cx, Cz; public readonly List<Roadblock> Blocks = new(); public int Need { get; } public int Down { get; private set; } public bool Out { get; private set; }
     public Cordon(World w, Monster hero, ShoreLife life, ICover cover, Crossings net, uint seed, float came) : base(w, hero, life, cover, net, seed)
     {
-        float l = MathF.Sqrt(hero.X * hero.X + hero.Z * hero.Z) + 1e-3f; Cx = hero.X * (1 - Inland / l); Cz = hero.Z * (1 - Inland / l); Alert = 0.6f; NextSquad = 20; Line(); Patrols(); Need = Math.Clamp(3 + (int)MathF.Ceiling((came - 3.1f) / 0.3f), 3, Math.Max(3, Math.Min(6, Blocks.Count - 1)));
+        float l = MathF.Sqrt(hero.X * hero.X + hero.Z * hero.Z) + 1e-3f; Cx = hero.X * (1 - Inland / l); Cz = hero.Z * (1 - Inland / l); Alert = 0.6f; NextSquad = 20; Line(); Patrols(); Need = Math.Clamp(3 + (int)MathF.Ceiling((came - 3.1f) / 0.3f), 3, Math.Max(3, Math.Min(6, Blocks.Count - 1))); if (Blocks.Count > 0) Need = Math.Min(Need, Blocks.Count);
     }
     /// <summary>Where the streets cross the ring, at least 60 m apart.</summary>
     void Line()

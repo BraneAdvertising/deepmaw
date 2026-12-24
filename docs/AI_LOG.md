@@ -5871,3 +5871,14 @@ Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 err
 - **Not done:** the review of the loading paths for the crash of package 81ada4dc (the request was read too late); memory after four matches with different species (sizes yes: level, see "night"; every match there had the same four species); nothing was cut from the start; chapters 12 and 13; programs.sh in chapters 11 to 13.
 - **Not verified:** the package of 23:35 was built and passed the build's own start check, its longer self-test was not run. A real card, Windows.
 - **REVIEW_DEC24, point 1 (box of the MultiMesh), 23:46:** measured, it is true: the engine goes through all instances at every buffer upload. 5000 instances 0.23 -> 0.075 ms, 500 instances 0.029 -> 0.018 (400 uploads each, twice). Herd, Puffs, Sparks and DebrisView now give the MultiMesh the box their node already had, so what is culled stays the same. programs.sh at R 12 on Low: PASS, no error. Not measured in a whole match (without a window the engine uploads nothing), no pictures compared. The other 11 points of that list are not begun.
+
+## 2026-12-24, story lane (h33/story): a new try goes on with what was counted
+
+- `StoryRun.Had`: roadblocks (chapter 5), frightened people (2) and planets (12) go on from the checkpoint's number instead of from nought (core review, finds 3 and 4). `Garrison.cs`: never more roadblocks asked for than stand there. `Shore.cs`: people the friend frightens count too (find 6).
+- `StoryGame.cs`: four texts of the review (rows 2, 7, 39, 44). The other text points (what to press in chapters 7, 8 and 11, sizes in the captions) are not done.
+- The merged `Open()` was run: chapter 4 opened from chapter 4 in one program: roof over the rain and owner of the debris right both times, one story in the tree, no error line. Chapter 1 to 2 was not run: two tries were cut off by their time limit while loading.
+- Test added: a new try in chapters 2 and 5 from a checkpoint keeps the count and can be won (4 of 4 and 3 of 4 seeds). Not covered: the same for the other chapters, chapter 12's planets, the friend's scares.
+- Not verified: the checkpoint written from inside the running game (the test covers the file and the rules); a scene paused in its middle; the defeat films of chapters 1, 4 to 7 and 10 to 13, and those of 2 and 3 since their camera was changed; `all.sh`, `net` and `same` on this state.
+- Story suite on this state: NOT finished when pushed (time limit of the week): 45 PASS, 0 FAIL, up to chapter 6. The state before these small changes (834050ae): 69 PASS, 0 FAIL, then stopped by me before its end.
+- Beach defeat seen again: the whole hero is in the picture, but one second in it stands and does not lie.
+- After the push of d24a50e4 the story suite on that state came to its end: "all passed", 77 PASS, 0 FAIL, 478.0 s.

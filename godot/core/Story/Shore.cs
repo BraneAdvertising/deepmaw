@@ -218,7 +218,7 @@ public sealed class ShoreLife : ISystem
             {
                 bool man = h == Habit.Walk; if (Safe && Scare <= 0 && (man || h == Habit.Roam) && d < 30) { if (man) F.Move(f, x, F.Y[f], z, Turn(yaw, MathF.Atan2(dx, dz), 2.5f * dt)); return; }   /* a scene runs: they stand and look */
                 float fear = man ? Scare > 0 ? 42 : m.R > 0.45f ? 5 + 6 * m.R : 0 : prey ? 3 * small + 2 * m.R : 0;
-                if (d < fear && tired[i] < (man ? 9 : 1.6f)) { tired[i] += dt; until[i] = r.Range(0.5f, 2); if (man) { hx[i] = x; hz[i] = z; if (!ran[i] && Scare <= 0 && who == 0) { ran[i] = true; Frightened++; } } float away = MathF.Atan2(-dx, -dz); if (man) away = MathF.Atan2(-dx / d - 0.8f * x / Far(x, z), -dz / d - 0.8f * z / Far(x, z)); Go(i, f, away + (Lot(i, 5) - 0.5f) * 0.9f, (man ? 2.3f : 1.35f) * sp, dt); return; }
+                if (d < fear && tired[i] < (man ? 9 : 1.6f)) { tired[i] += dt; until[i] = r.Range(0.5f, 2); if (man) { hx[i] = x; hz[i] = z; if (!ran[i] && Scare <= 0) { ran[i] = true; Frightened++; } } float away = MathF.Atan2(-dx, -dz); if (man) away = MathF.Atan2(-dx / d - 0.8f * x / Far(x, z), -dz / d - 0.8f * z / Far(x, z)); Go(i, f, away + (Lot(i, 5) - 0.5f) * 0.9f, (man ? 2.3f : 1.35f) * sp, dt); return; }
                 tired[i] = MathF.Max(0, tired[i] - 0.2f * dt); if ((until[i] -= dt) < 0) { float ex = hx[i] + r.Range(-1, 1) * area[i] * MathF.Max(0.3f, small), ez = hz[i] + r.Range(-1, 1) * area[i] * MathF.Max(0.3f, small); aim[i] = r.Chance(man ? 0.55f : 0.4f) ? 99 : MathF.Atan2(ex - x, ez - z); until[i] = r.Range(1, man ? 6 : 3); }
                 if (aim[i] < 90) Go(i, f, aim[i], (man ? 0.7f : 0.6f) * sp, dt); return;
             }
