@@ -12,7 +12,7 @@ Seen through the player's own camera (tools/dev/sea.js), medium, 960x540, seed 7
 | 6 | Slivers of sky in the seam of the near sea (white dashes on the horizon) | done |
 | 7 | Waves only spill | High and Ultra: a wave stands up green with a white edge (docs/art/r33/sea_medium_high.jpg); a full barrel not seen. Medium: they spill |
 | 8 | Storm surf is tame. Cause: js/weather.js raises the sea only for a story chapter that brings its own weather; in a free-play storm the gale stayed 0 | done: the shore reads the wind of any storm; heaving sea, white caps, big surf (seen at R 0.76 and 8) |
-| 9 | Fish look like toys: rays are flat plates with a white triangle, bodies are balls | open |
+| 9 | Fish look like toys: rays are flat plates, bodies are balls | done: docs/art/r33/sea_fish.jpg. Turtle, seal, squid and jellies are still the old models |
 | 10 | Hard white puffs near the sea | not the sea: the growth effect (Game.onEvolve), set off by my picture tool when it changes the size |
 | 11 | Corals stand alone on bare sand, little life in them | open |
 | 12 | The shore line far along the beach is stepped | not looked at again |

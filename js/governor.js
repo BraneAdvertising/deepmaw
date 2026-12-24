@@ -29,7 +29,7 @@ export class Governor {
     this.ban = new Array(this.n).fill(0); this.banDur = new Array(this.n).fill(this.banBase); this.banAt = []; this.arrivedUp = [];
     this.t0 = null; this.lastChange = -1e9; this.badSince = null; this.goodSince = null; this.skip = o.skip ?? 60; this.changes = []; this.upAttempts = 0; this.last = null;
   }
-  budget(level = this.level) { return this.vsync * (this.ks[level] || 1); }
+  budget(level = this.level) { return Math.max(this.cap || 0, this.vsync * (this.ks[level] || 1)); }   /* cap: the player's own frame limit in ms a frame; a picture held at 30 is not a slow machine */
   setVsync(ms, ks, floor) { if (ms > 0) this.vsync = ms; if (ks) this.ks = ks.slice(); if (floor !== undefined) this.floor = floor; if (this.level > this.floor) this.level = this.floor; this.reset(); }
   reset(skip = 60) { this.win.length = 0; this.skip = skip; this.badSince = this.goodSince = null; }
   q(a, p) { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }

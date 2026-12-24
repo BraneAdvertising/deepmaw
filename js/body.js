@@ -18,7 +18,7 @@ import { GORE } from './bitemarks.js';
 import { popBig, dropPieces } from './combat_core.js';
 import { sitesOf, sitePos, mouthPt, handPt } from './melee_rig.js';
 import { bodyHud } from './body_hud.js';
-import { drawBody, limbs, limbAt, limbR, axisAt, woundAt, nearSite, toBind, tearOff, limbPoint, NW } from './body_draw.js';
+import { drawBody, woundAxis, limbs, limbAt, limbR, axisAt, woundAt, nearSite, toBind, tearOff, limbPoint, NW } from './body_draw.js';
 
 export const PARTS = ['head', 'armL', 'armR', 'legL', 'legR', 'tail'];
 /** A KIND of body is one table. A part: tough (how many hits of 1 it takes), mass (share of the body that goes with it), wait (s the stump stays bare), grow (s from stump to whole), and what its loss does:
@@ -111,7 +111,9 @@ function wound(v, b, c, site, x, y, z, nx, ny, nz, r, dk, kind, cap) {
   const G = v.game, W = b.W; r = Math.max(0.03, r); let w = null; for (const e of W) { const d = Math.hypot(e.x - x, e.y - y, e.z - z); if (d < 0.62 * Math.max(r, e.r)) { w = e; break; } }
   if (w) { const t = 0.35; w.x += (x - w.x) * t; w.y += (y - w.y) * t; w.z += (z - w.z) * t; w.r = w.r1 = Math.min(Math.max(cap, w.r), Math.sqrt(w.r * w.r + 0.55 * r * r)); w.dk = Math.min(1.05, w.dk + 0.08); w.t = G.t; if (kind === 'bite') { w.kind = 'bite'; w.char *= 0.5; } woundAt(c, w, nearSite(c, w.x, w.y, w.z)); touch(b); return w; }
   const mx = LO ? 4 : NW; while (W.length >= mx) { let o = 0; for (let i = 1; i < W.length; i++) if (W[i].r - 0.004 * (G.t - W[i].t) < W[o].r - 0.004 * (G.t - W[o].t)) o = i; W.splice(o, 1); }
-  w = { x, y, z, nx, ny, nz, r, r1: r, r0: r, dk, kind, t: G.t, heat: 0, char: 0, seed: 1 + Math.random() * 9, k: -1, s: 0, e: 0 }; woundAt(c, w, site); limbAt(c, w.bone, x, y, z, _at); w.k = _at.k; w.s = _at.s; W.push(w); touch(b); return w;
+  w = { x, y, z, nx, ny, nz, r, r1: r, r0: r, dk, kind, t: G.t, heat: 0, char: 0, seed: 1 + Math.random() * 9, k: -1, s: 0, e: 0 }; limbAt(c, sitesOf(c).bone[site], x, y, z, _at); w.k = _at.k; w.s = _at.s;
+  /* it runs with the body: along the limb or the back, never twice the same way */ const l = w.k >= 0 ? limbs(c)[w.k] : null; if (l) axisAt(l, w.s, _q, _d); else _d.set(0, 0.35, 0.94); _d.x += (Math.random() - 0.5) * 0.9; _d.y += (Math.random() - 0.5) * 0.9; _d.z += (Math.random() - 0.5) * 0.9; woundAxis(w, _d); const mk = kind === 'bite' && v.marks && v.marks[v.marks.length - 1]; if (mk && Math.hypot(mk.x - x, mk.y - y, mk.z - z) < 0.5 * r) { mk.ax = w.ax; mk.ay = w.ay; mk.az = w.az; }
+  woundAt(c, w, site); W.push(w); touch(b); return w;
 }
 /** limb k is gone from s on */
 function lose(G, v, k, s, by, how) {
@@ -204,7 +206,7 @@ export function bodyTick(G, dt) {
   tickPieces(G, dt); bodyHud(G, dt);
 }
 /** the body changed its form (it grew): wounds move to the nearest skin of the new one */
-function reseat(b, c) { for (const w of b.W) { const S = sitesOf(c), i = nearSite(c, w.x, w.y, w.z); if (i < 0) continue; w.x = S.P[i * 3]; w.y = S.P[i * 3 + 1]; w.z = S.P[i * 3 + 2]; w.nx = S.N[i * 3]; w.ny = S.N[i * 3 + 1]; w.nz = S.N[i * 3 + 2]; woundAt(c, w, i); w.r0 = w.r1; } }
+function reseat(b, c) { for (const w of b.W) { const S = sitesOf(c), i = nearSite(c, w.x, w.y, w.z); if (i < 0) continue; w.x = S.P[i * 3]; w.y = S.P[i * 3 + 1]; w.z = S.P[i * 3 + 2]; w.nx = S.N[i * 3]; w.ny = S.N[i * 3 + 1]; w.nz = S.N[i * 3 + 2]; w.ax = undefined; woundAt(c, w, i); w.r0 = w.r1; } }
 export function resetBody(m) { if (!m) return; const b = m.body; m.body = null; const c = kzOf(m); if (b && c) drawBody(c, null, m.game); if (b && m.lvReset) m.lvReset(); }
 
 // ------------------------------------------------------------------------------------------------ by hand (tests, Free Play) and online
