@@ -23,11 +23,6 @@ public partial class LookStandIn : Node3D
         };
         AddChild(new WorldEnvironment { Environment = env });
     }
-    public void Apply(PictureLevel l)
-    {
-        env.SsaoEnabled = l.Ssao; env.SsilEnabled = l.Ssil; env.SsrEnabled = l.Ssr; env.GlowEnabled = l.Glow; env.VolumetricFogEnabled = l.Air; sun.DirectionalShadowMode = l.FourSplits ? DirectionalLight3D.ShadowMode.Parallel4Splits : DirectionalLight3D.ShadowMode.Parallel2Splits; sun.DirectionalShadowBlendSplits = l.FourSplits; far = l.ShadowFar; split = l.FourSplits;
-    }
-    float far = 650; bool split = true;
     /// <summary>The shadows' reach follows the size of the hero: sharp blades of grass for a hatchling, whole streets for a giant.</summary>
-    public void Fit(float arm) { sun.DirectionalShadowMaxDistance = Mathf.Clamp(arm * 22, 60, far); sun.DirectionalShadowSplit1 = split ? 0.06f : 0.22f; sun.DirectionalShadowSplit2 = 0.17f; sun.DirectionalShadowSplit3 = 0.42f; }
+    public void Fit(float arm) => sun.DirectionalShadowMaxDistance = Mathf.Clamp(arm * 22, 60, Quality.Now.ShadowFar);
 }

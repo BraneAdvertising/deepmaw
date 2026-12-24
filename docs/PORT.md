@@ -68,6 +68,6 @@ How it hangs together: `core/Sim/World.cs` holds everything of a match and steps
 - `core/City/Town.cs`: the plan. `World.Town.Buildings[i]` (place, size, Shape, Skin, Seed, Down), `Near(x, z, r, span)` = houses near a point without garbage, `Paved`, `Meadow` (may grass stand here), `Solid / Blocks / House` (= Modes.ICover), walls and roofs for every body (World.Obstacles). Storeys are 3.5 m high, windows every 2.5 to 3.4 m.
 - `core/City/TownFall.cs`: stop-gap, a house up to 1.25 R comes down whole and feeds a little (EventKind.Break, Target = house). The buildings lane replaces it. `TownView.Show(house, false)` hides one house so that somebody else can draw it.
 - `core/Street/Crowd.cs`: 2400 people and 260 cars as entries of World.Food. 0.2 ms a step, no garbage.
-- `game/World/Stage.cs`: everything of the world that is not a kaiju, the sea or the interface. Main makes one. `game/Look/Levels.cs`: graphics levels as data, `Levels.Set("low" .. "ultra")` at any moment.
+- `game/World/Stage.cs`: everything of the world that is not a kaiju, the sea or the interface. Main makes one. Distances come from `game/Look/Quality.cs` (graphics lane).
 - `Main`: `--at=x,z --yaw= --pitch= --quality= --play=seconds` for tests. A plain start draws everything once at every level behind a dark sheet.
 - The game for Windows: `bash tools/port/game.sh`.

@@ -14,16 +14,17 @@ public partial class Stage : Node3D
     public override void _Ready()
     {
         AddChild(look = new LookStandIn(hour)); AddChild(new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); } if (w.Crowd != null) AddChild(crowd = new CrowdView(w)); AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
-        Levels.Changed += Apply; Apply(Levels.Now);
+        Quality.Changed += Reach; Reach();
     }
-    public override void _ExitTree() => Levels.Changed -= Apply;
-    void Apply(PictureLevel l) { Levels.Apply(GetViewport()); look.Apply(l); town?.Range(l.Near); if (crowd != null) crowd.Reach = l.People; }
+    public override void _ExitTree() => Quality.Changed -= Reach;
+/// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
+    void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); if (crowd != null) crowd.Reach = 420 * l.Things; }
     public void Apply(List<SimEvent> events) { town?.Apply(events); food.Apply(events); plants.Apply(events); }
     public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { crowd?.Draw(blend, cam.GlobalPosition); town?.Draw(w.Time + (blend - 1) * World.Dt); look.Fit(cam.Arm); plants.Draw(cam, hero, dt); }
-    /// <summary>Draws the world once at every level from a few places, so that no drawing program is made in play. The caller covers the screen.</summary>
+    /// <summary>Waits for the trial of the first start, then draws the world once at every level from a few places, so that no drawing program is made in play. The caller covers the screen.</summary>
     public async Task Warm(ChaseCamera cam, Monster hero)
     {
-        var was = Levels.Now.Name; var at = cam.GlobalTransform; float fz = w.Island.CoastAt(Mathf.Pi / 2); foreach (var l in Levels.All) { Levels.Set(l.Name); foreach (var (p, to) in new[] { (new Vector3(0, 9, fz - 5), new Vector3(0, 12, 0)), (new Vector3(4, 7, 40), new Vector3(0, 9, -80)), (new Vector3(60, 160, 260), new Vector3(0, 0, 0)), (new Vector3(20, 14, fz + 50), new Vector3(0, 0, fz - 30)) }) { cam.LookAtFromPosition(p, to); Draw(1, cam, hero, 0); for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } }
-        Levels.Set(was); cam.GlobalTransform = at;
+        var q = Quality.It; while (q.Warming || q.Picking) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); var was = Quality.Now; var at = cam.GlobalTransform; float fz = w.Island.CoastAt(Mathf.Pi / 2); foreach (var l in Quality.Levels) { q.Set(l); foreach (var (p, to) in new[] { (new Vector3(0, 9, fz - 5), new Vector3(0, 12, 0)), (new Vector3(4, 7, 40), new Vector3(0, 9, -80)), (new Vector3(60, 160, 260), new Vector3(0, 0, 0)), (new Vector3(20, 14, fz + 50), new Vector3(0, 0, fz - 30)) }) { cam.LookAtFromPosition(p, to); Draw(1, cam, hero, 0); for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } }
+        q.Set(was); cam.GlobalTransform = at;
     }
 }
