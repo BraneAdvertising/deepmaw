@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { clamp, TAU } from './util.js';
 import { def, KINDS } from './kinds.js';
 import { GORE } from './bitemarks.js';
+import { fallStart } from './finish.js';
 
 export const CMB = {
   // ---- health ----
@@ -83,10 +84,10 @@ export function knockDown(m, src, floor) {
   m.stun = Math.max(m.stun, CMB.downT); m.breathOn = false; m.dashT = 0; m.whirlT = 0; m.wind = null; m.in.bite = false;
   const shed = Math.max(0, Math.min(CMB.shed * m.massTarget, m.massTarget - floor));
   if (shed > 0) { m.massTarget -= shed; m.mass = Math.max(Math.min(floor, m.mass), m.mass - shed * 0.9); spawnChunks(G, m, shed * CMB.shedKeep); }
-  G.fx.ring(m.x, m.y + 0.2 * R, m.z, R * 3.2, m.pal.glowHex, 0.9); if (!(G.ents.world && G.ents.world.mode === 'space')) G.fx.dust(m.x, m.y + 0.2 * R, m.z, Math.min(R * 1.6, 30), 8, 0xb8ae9c);   // no dust cloud in vacuum
+  const slow = fallStart(m, src);   /* FIGHT: it totters first; dust, noise and the splinters come when it lands (js/finish.js) */ if (!slow) { G.fx.ring(m.x, m.y + 0.2 * R, m.z, R * 3.2, m.pal.glowHex, 0.9); if (!(G.ents.world && G.ents.world.mode === 'space')) G.fx.dust(m.x, m.y + 0.2 * R, m.z, Math.min(R * 1.6, 30), 8, 0xb8ae9c); }   // no dust cloud in vacuum
   G.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(4, R * 0.6), 14, 0xff5030);
-  G.sfx('down', m.x, m.z, 1, R);
-  if (G.fx.knockdown) G.fx.knockdown(m.x, m.y, m.z, R, G._gfn || (G._gfn = (x, z) => G.ents.groundY(x, z)));
+  if (!slow) G.sfx('down', m.x, m.z, 1, R);
+  if (!slow && G.fx.knockdown) G.fx.knockdown(m.x, m.y, m.z, R, G._gfn || (G._gfn = (x, z) => G.ents.groundY(x, z)));
   if ((m.inWater || (G.world && G.world.waterMat && -m.y > 0.15 * R)) && G.waterfx && G.waterfx.splash) G.waterfx.splash(m.x, m.z, 2 * R, 1);
   if (m.isPlayer) { G.fx.addShake(1.1); const f = G.hud && G.hud.feel; if (f) { if (f.kick) f.kick(0.05); if (f.haptic) f.haptic(60); } if (G.hud && G.hud.toast) G.hud.toast('KNOCKED DOWN', shed > 0 ? 'You dropped mass - eat it back' : 'Shake it off', 'hurt'); }
   else if (src && src.isPlayer && !m.akGuard /* a story boss says what to do itself (StoryFission.onDown) */ && G.hud && G.hud.toast) G.hud.toast(`${m.name} IS DOWN`, src.R >= downNeed(G) * m.R ? 'Swallow it now!' : 'Bite to tear it apart', 'swallow');
