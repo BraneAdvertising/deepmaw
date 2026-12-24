@@ -16,7 +16,7 @@ public abstract partial class Hud : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; Theme = UiStyle.Theme();
         Me = Put(DrawMe, new(24, 22), new(400, 130), 0, 0); Goals = Put(DrawGoals, new(24, 176), new(290, 320), 0, 0); Top = Put(DrawTop, new(-140, 0), new(280, 100), 0.5f, 0); Foes = Put(DrawFoes, new(-274, 22), new(250, 320), 1, 0);
-        Map = Put(DrawMap, new(-206, -206), new(182, 182), 1, 1); Claws = Put(DrawClaws, new(-240, -126), new(480, 116), 0.5f, 1); Notice = Put(DrawNotice, new(-400, 118), new(800, 90), 0.5f, 0);
+        Map = Put(DrawMap, new(-206, -206), new(182, 182), 1, 1); Claws = Put(DrawClaws, new(-240, -128), new(480, 118), 0.5f, 1); Notice = Put(DrawNotice, new(-400, 118), new(800, 90), 0.5f, 0);
         Coach = this.Add(new Coach { Name = "Coach" }); UiSettings.Changed += OnChanged;
     }
     public override void _ExitTree() => UiSettings.Changed -= OnChanged;
@@ -35,7 +35,7 @@ public abstract partial class Hud : Control
         if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add((int)(S.HeightM * 100)); h.Add((int)(S.EatsUpToM * 100)); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); }
         else if (b == Top) { h.Add(S.Mode); h.Add(S.Clock); h.Add(S.Progress); h.Add((int)(S.World * 500)); }
         else if (b == Foes) foreach (var r in S.Rivals) { h.Add(r.Name); h.Add((int)(r.Health * 100)); h.Add((int)(r.HeightM * 10)); h.Add((int)(r.Ratio * 50)); h.Add(r.Dead); h.Add(r.Truce); }
-        else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); }
+        else if (b == Claws) foreach (var p in S.Powers) { h.Add(p.Level); h.Add(p.Have); h.Add(p.Need); h.Add((int)p.NeedHeight); h.Add((int)(p.Cooldown * 10)); h.Add(p.Active); h.Add(UiSettings.KeyOf(UiSettings.ActionOf(p.Id))); h.Add(Coach?.Pointed == p.Id); }
         else if (b == Goals) { h.Add(S.GoalsTitle); foreach (var g in S.Goals) { h.Add(g.Text); h.Add(g.Count); h.Add(g.Done); } }
         else if (b == Notice) { h.Add(S.Notice); h.Add(S.NoticeSub); }
         else if (b == Map) { h.Add(S.Map); h.Add((int)(S.Yaw * 60)); foreach (var d in S.Dots) { h.Add((int)(d.X * 400)); h.Add((int)(d.Y * 400)); } }
@@ -74,6 +74,7 @@ public partial class Block : Control
     public void Icon(string n, Vector2 mid, float size, Color c) { var t = UiStyle.Icon(n); if (t != null) DrawTextureRect(t, new Rect2(mid - new Vector2(size, size) / 2, new Vector2(size, size)), false, c); }
     public void Disc(Vector2 c, float r, Color col) => DrawCircle(c, r, col, true, -1, true);
     public void Arc(Vector2 c, float r, float from, float to, Color col, float w) { if (Mathf.Abs(to - from) > 0.01f) DrawArc(c, r, from, to, Mathf.Max(8, (int)(Mathf.Abs(to - from) * 14)), col, w, true); }
+    public void Star(Vector2 c, float r, Color col) { var p = new Vector2[10]; for (int i = 0; i < 10; i++) p[i] = c + Vector2.FromAngle(-Mathf.Pi / 2 + i * Mathf.Pi / 5) * (i % 2 == 0 ? r : r * 0.45f); DrawColoredPolygon(p, col); }
     /// <summary>A picture cut to a circle.</summary>
     public void Face(Texture2D t, Vector2 c, float r, Color tint)
     {

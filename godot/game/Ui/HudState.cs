@@ -14,7 +14,7 @@ public sealed class HudState
     public readonly List<MapDot> Dots = new(); public Godot.Texture2D Map; public float Yaw;
     public string Notice = "", NoticeSub = "";                // the big words, one at a time
 
-    public sealed class Power { public readonly string Id, Name, Food; public int Level, Have, Need; public float Cooldown, CooldownMax; public bool Active; public Power(string id, string name, string food) { Id = id; Name = name; Food = food; } public bool Ready => Level > 0 && Cooldown <= 0; }
+    public sealed class Power { public readonly string Id, Name, Food; public int Level, Have, Need; public float NeedHeight; public float Cooldown, CooldownMax; public bool Active; public Power(string id, string name, string food) { Id = id; Name = name; Food = food; } public bool Ready => Level > 0 && Cooldown <= 0; }
     public sealed class Rival { public string Species = "", Name = ""; public float HeightM, Health = 1, Ratio = 1; public bool Dead, Truce, Near; }   // Ratio: your size / its size; Near: close enough to matter now
     public sealed class Goal { public string Text = "", Count = ""; public bool Done, Optional; }
     public struct MapDot { public float X, Y; public string Species; public bool Me; }   // 0..1 on the map

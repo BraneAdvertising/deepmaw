@@ -10,6 +10,8 @@ namespace Deepmaw;
 /// For tests: -- --shot=file.png --after=3 --r=5 --bot --walk=yaw --size=1280x720 --hour=18</summary>
 public partial class Main : Node3D
 {
+    /// <summary>Set before the node enters the tree; without it the command line decides.</summary>
+    public MatchSetup Setup;
     public World World { get; private set; }
     public Monster Player { get; private set; }
     readonly Clock clock = new();
@@ -28,11 +30,11 @@ public partial class Main : Node3D
         var began = Stopwatch.StartNew(); shot = Arg("shot"); shotAfter = shot == null ? -1 : ArgF("after", 2); bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
         if (Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
 
-        World = new World((uint)ArgF("seed", 7)); Scatter.Fill(World);
-        float th = ArgF("place", 1), r = ArgF("r", 0.4f), d = World.Island.CoastAt(th) - (6 + 3 * r);
-        Player = World.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
+        Setup ??= new MatchSetup { Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 16), StartHeight = ArgF("r", 0.4f) * Growth.ModelHeight }; World = new World(Setup); Scatter.Fill(World);
+        float th = ArgF("place", 1), r = Setup.StartR, d = World.Island.CoastAt(th) - (6 + 3 * r);
+        Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
-        AddChild(new LookStandIn(ArgF("hour", 16)));
+        AddChild(new LookStandIn(Setup.Hour));
         AddChild(new IslandView(World.Island));
         AddChild(sea = new SeaView());
         AddChild(food = new FoodView(World.Food));

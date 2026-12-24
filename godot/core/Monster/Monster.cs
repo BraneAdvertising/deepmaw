@@ -26,6 +26,8 @@ public sealed class Monster
     public float Stride, SpeedNow, Heavy, TurnNow;    // for the animation: stride in turns, speed in m/s, 0..1 weight, turning -1..1
     public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1;
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
+    /// <summary>Written by the fight: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
+    public float Health = 1, Downed; public readonly Powers Powers = new();
     int lastFoot; readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
@@ -40,7 +42,7 @@ public sealed class Monster
     public void Step(World w, float dt)
     {
         PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
-        Walk(w, dt); Fall(w, dt); if (!Air) Eat(w); Digest(w, dt);
+        Walk(w, dt); Fall(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt);
     }
 
     /// <summary>From house size up a body cannot turn on the spot: it walks where it faces, and every footfall checks its advance (web: js/monster.js, "weight").</summary>
@@ -107,7 +109,7 @@ public sealed class Monster
             int e = near[k]; float size = w.Food.Size[e]; if (size > MaxFood || MathF.Abs(w.Food.Y[e] - Y) > 2 * R + size) continue;
             bool crumb = size < Growth.EatMin * R;
             w.Emit(crumb ? EventKind.Crush : EventKind.Eat, w.Food.X[e], w.Food.Y[e], w.Food.Z[e], size, Id, e);
-            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R)); Eaten++; }
+            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R)); Eaten++; Powers.Ate((FoodKind)w.Food.Kind[e]); }
             w.Food.Remove(e);
         }
     }
