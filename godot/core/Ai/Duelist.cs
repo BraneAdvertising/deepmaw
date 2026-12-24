@@ -36,16 +36,18 @@ public sealed class Duelist
         Sense(w, g, a, v, d, reach, dt);
         if (v.Down > 0 && Mood != Mood.Finish) Set(Mood.Finish); else if (v.Down <= 0 && Mood == Mood.Finish) Out(w, a);
 
+        /* a foe that runs away is run down: no circling, no guard, straight after it, and the jaws as soon as they reach */
+        bool flees = v.Down <= 0 && (!v.Computer || v.Foe < 0) /* SKRITCH darts out and in again: that is no flight */ && o.SpeedNow > 0.55f * o.Speed && MathF.Cos(Num.AngDiff(at, MathF.Atan2(o.Vx, o.Vz))) > 0.4f; if (flees && d > 0.9f * reach && (Mood is Mood.Circle or Mood.Watch or Mood.Stare || Mood == Mood.Back && rest <= 0)) Set(Mood.Approach);
         float want = at, pace = 1; bool guard = true;
         switch (Mood)
         {
             case Mood.Approach:   // from afar it runs, facing where it goes; near the ring it takes its guard
-                guard = d < 2.2f * reach; run = d > 2.6f * reach ? 1 : 0; want = at + (d > 1.6f * reach ? a.Style.Flank * turn : 0); if (d > 1.15f * reach && closing < 0.25f * m.Speed && v.M.SpeedNow > 0.4f * v.M.Speed)   // it runs away: a leap after it, or the ray in its back
+                guard = !flees && d < 2.2f * reach; run = flees || d > 2.6f * reach ? 1 : 0; want = at + (!flees && d > 1.6f * reach ? a.Style.Flank * turn : 0); if (flees && d < 0.95f * reach) { if (off < 0.7f && a.Rest <= 0) c.Bite = true; break; } if (d > 1.15f * reach && closing < 0.25f * m.Speed && v.M.SpeedNow > 0.4f * v.M.Speed)   // it runs away: a leap after it, or the ray in its back
                 {
                     if (d < 1.3f * reach + DashFar * m.R && off < 0.5f && g.CanDash(a) && w.Rng.Chance((1 + 3 * a.Skill.Aggression) * dt)) { c.Dash = true; Set(Mood.Rush, 1.4f); heading = at; break; }
                     if (d < 0.85f * RayLength(m.R, a.RayLevel) && off < 0.6f && a.Heat > 0.5f && g.CanFire(a) && w.Rng.Chance((0.4f + 1.6f * a.Style.Ray) * dt)) { Set(Mood.Ray, w.Rng.Range(1.6f, 2.8f)); break; }
                 }
-                if (d < 1.25f * ring) { if (!stared && w.Rng.Chance(0.7f)) Set(Mood.Stare, w.Rng.Range(0.7f, 1.3f)); else Ring(w, a); stared = true; } break;
+                if (!flees && d < 1.25f * ring) { if (!stared && w.Rng.Chance(0.7f)) Set(Mood.Stare, w.Rng.Range(0.7f, 1.3f)); else Ring(w, a); stared = true; } break;
             case Mood.Stare: pace = 0; if (t > until || d < 0.9f * reach) Ring(w, a); break;
             case Mood.Circle:
                 { float need = (d - ring) / reach; want = at + turn * MathF.PI / 2 * Num.Clamp01(1 - MathF.Abs(need) * 1.4f); if (need < -0.12f) want = at + turn * (MathF.PI / 2 + 1.1f * Num.Clamp01(-need * 2.5f)); pace = MathF.Min(1, a.Style.Pace + 0.8f * MathF.Abs(need)); if (d > 2 * ring) { Set(Mood.Approach); break; } if (Blocked(m, dt)) turn = -turn; if (t > until) Choose(w, g, a, v, d, reach, off); break; }

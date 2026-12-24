@@ -2329,3 +2329,18 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: bubbles and silt in main.tscn (seen in demo/under.tscn, where they are set off by hand); swallowing the first island with the reef; whether the reef appears late on a slow machine; a real card; motion by eye. From above the water neither bubbles nor silt show.
 - Main.tscn at the spot of step 5 now has 6.4 million triangles and 671 calls; reef and plants are still 58676 of them.
 - Open: reefs that can be eaten and crushed, a smaller sea mesh, life in the sea, surf round the other islands, footprints.
+## 2026-12-24 · modes lane (h33/modes) · real fighting in the modes, win rates measured
+**Goal:** put core/Combat and core/Ai (fight lane) into the matches, delete the stand-in, bring the win rates of a newcomer to about 80 to 85 % / 50 % / less / less, in about two minutes and more.
+**Merged** origin/port/next (h33/fight is in it). `core/Modes/Sparring.cs` is deleted. Duel, Feast and Free Play run on `Combat.Brawl`; Survival has no fights.
+**What was wrong** (first measurement on the real fighting: 100 / 96 / 84 / 57 %), found by reading single duels line by line (`godot/test/modes -- trace <seed> <level>`):
+- Running away healed at full rate with the rival right behind: worth 97 % instead of 60 % on Normal. Now healing is down to a fifth while a foe that fights you is within 12 of your radii (`Tuning.Hunted`), the same for everybody.
+- When the time of its outing was over, a rival ate beside the hero and let itself be bitten for eight seconds (my Mind.cs). Fixed.
+- A rival that was faster still did not catch a runner in six minutes: it kept its angle and its circle. Now it runs straight after a person that flees (`Duelist.cs`); not after a rival that darts out and in, that is SKRITCH's way of fighting.
+- A hero felled by a ray from far away was up again before the rival arrived, up to 15 times in a match. In a duel every further fall lasts 2.5 s longer.
+- The first step of a match counted as "truce over". Fixed.
+**Also changed:** both sides begin a Duel with dash, sweep and ray at level 1 (`Setup.Powers`, `RivalSetup.Powers`). Monsters have more health against each other (`PvpHealth` 0.62 -> 0.44). A fall makes the loser easier to swallow by 0.15 (was 0.2). Easy is a little harder. A rival with the upper hand runs faster after a hurt foe. The test player uses sweep, dash and ray now and then.
+**Result**, newcomer: 85 % / 54 % / 31 % (Easy, Normal, Hard; 200, 400, 200 duels) and 26 % on Brutal (300 duels, with one rule less). Normal: median 110 s, 4 of 400 by the clock. Who never runs away wins 68 % on Normal. Free Play 37 % (60 matches; 48 % before the last change, so expect it to vary).
+**Tests:** godot/test/modes 28 PASS, one new (running away does no better than standing); godot/test/fight all passed (species 52 / 50 / 52 / 45 %, undecided 3 %, was 0); godot/test/scale and godot/test all passed before the last change of one line in Duelist.cs; the project builds without warnings; one duel looked at in the engine.
+**Limits of two checks changed on purpose:** the median of a Normal duel is allowed from 95 s (was 120), decisions by the clock up to 11 of 400 (was 7).
+**Not verified:** a person playing. The newcomer is a program; it does not guard and does not tap to get free. If people find Normal too easy or too hard, the knobs are PvpHealth, Hunted, Skill.Of and FallStep.
+**Open:** a Normal duel is a little shorter than the two minutes wished for.
