@@ -22,7 +22,7 @@ public sealed partial class WorldSim
     /// <summary>host: swallowing, and coming back after it; seconds until then</summary>
     public float ComeBack = 5; public readonly int[] Swallowed = new int[NetConst.MaxActors];
 
-    private void Enter(Monster m, bool computer) { if (m.Id >= NetConst.MaxActors) return; Brawl.Enter(m, Human, computer); _f[m.Id] = Brawl[m.Id]; _c[m.Id] = new Count(); }
+    private void Enter(Monster m, bool computer) { if (m.Id >= NetConst.MaxActors) return; Brawl.Enter(m, Story != null && !computer ? Story.Own : Human, computer); _f[m.Id] = Brawl[m.Id]; _c[m.Id] = new Count(); }
 
     // ---------------------------------------------------------------- host
     /// <summary>What the last step left of every clock of a fighter: a clock that has grown was set anew, and only then its end is worked out.</summary>
