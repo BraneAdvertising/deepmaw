@@ -31,7 +31,7 @@ public sealed class StoryStart
     /// <summary>The chapter in that world. A guest gets one that follows.</summary>
     public StoryRun Begin(World w, bool host)
     {
-        Profile p = host && Save != null ? Save : new Profile { StoryLevel = Level, SeenIntro = !Newsreel }; if (!host || Save == null) p.Enter[Chapter.Id] = Hero; var r = new StoryRun(w, Chapter, p, Voice, From, host, Words) { Follows = !host }; r.Shore.Follows = !host; if (!host) r.Spoken.Clear(); return r;
+        Profile p = host && Save != null ? Save : new Profile { StoryLevel = Level, SeenIntro = !Newsreel }; if (!host || Save == null) p.Enter[Chapter.Id] = Hero; var r = new StoryRun(w, Chapter, p, Voice, From, host, Words) { Follows = !host }; r.Shore.Follows = !host; if (r.Police != null) r.Police.Follows = !host; if (!host) r.Spoken.Clear(); return r;
     }
 }
 

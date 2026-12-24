@@ -3937,3 +3937,14 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 ### fight lane, after merging port/next (d10050b3)
 - Tests on the merged state: fight all passed; godot/test 251 passed, 0 failed; DEEPMAW.csproj 0 errors; modes 1 FAILED (89 / 57 / 40 %), waiting for Skill.Of.
 - PLAYTEST_PORT no. 13 (Feast at 8 to 13 % health): hardly to be seen now. test/play `weak 8`: 7 of 8 matches never under 12 %, one for 37 of 600 s. Nothing changed for it.
+
+## 2026-12-24 Port, online lane (branch h33/online), step 8: the story for two (chapters 1 to 3), the crash, finishers for guests
+- Goal (lead): the crash inside the engine first; the story for two, chapters 1 and 2, then 3; what the fight lane added.
+- core/Net/StoryNet.cs, core/Story (StoryRun, Shore, StoryPilot), game/Story/StoryGame.cs, menu: a chapter with a friend, from the menu (Together, Story), the next chapter with the same friend. Rules and what is sent: docs/PORT_ONLINE.md, "The story for two".
+- core/Net/PoliceNet.cs (new), core/Story/Police.cs: chapter 3. Officers go for the nearer one on its feet; who is down beside an officer is only taken when the other one is not on its feet either. StoryRun: the friend starts on the side where no house stands.
+- The crash: sound thread of the engine. Read from the trace and the engine's source: AudioServer frees the bus details of a playing sound two pictures after a change without waiting for the mixer. Seen 2 times in about 60 matches of four programs at 145 pictures a second. Guard in game/Audio/SoundView.cs: above 80 pictures a second the sound server is locked and released once per picture. **Not proven by a forced run**: three small projects could not make it crash. A hunt (up to 40 matches with core files on) had 15 matches behind it without a crash when it was stopped for a newer build.
+- Guests know the finishers (bit 65536 of Act) and the leap: 0 corrections in 8 leaps. After a merge two messages had number 12 (rubble taken away, Survival): Survival has 14 now; the list stands at WorldEvent in NetTypes.cs.
+- tools/port/net_proof.js: PARTY=police (chapter 3 with real programs, not run yet); PARTY=free had too little time on a busy machine: 2 of 7 runs were cut off by the test's own clock before the match was over (62 s, now 78 s). That this is the only reason is an inference, the longer limit has not been run often yet.
+- Tests: net_test wanted 27 PASS 0 FAIL, tale and all others in the full run named in the commit; StoryTest `play 6 wanted` gives the same 12 lines as before the change.
+- Not verified: Windows, two computers, a real graphics card, a gamepad on the pages, how hard chapters are for two, chapter 3 for two as a picture.
+- Open: chapters 4 to 6 know one hero; crowd trodden flat (`Lumps`) is not sent.
