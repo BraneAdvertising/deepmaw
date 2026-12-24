@@ -3,6 +3,6 @@
 7468a5a43b425b85 houses
 12b8a532eb617ee2 things
 0000000055ddcbdc list for a match
-374327be42eae38e match after 40 s, 2 houses hit
-5015fd1a5ba26976 match after 80 s, 14 houses hit
-30550f0053476d9a match after 120 s, 14 houses hit
+7488ea935e4c79d4 match after 40 s, 9 houses hit
+adcdc608df916863 match after 80 s, 12 houses hit
+3bd68a6a278e4e09 match after 120 s, 13 houses hit

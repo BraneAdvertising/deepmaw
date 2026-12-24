@@ -17,10 +17,21 @@ public sealed class Lead
     /// <summary>Growth counts as standing still when the mass has grown by less than this share in Window seconds.</summary>
     public const float Slow = 0.1f, Window = 20;
     readonly float[] past = new float[(int)Window]; int seconds; float next, since, had; Dictionary<long, (double mass, double x, double z, float top, int thing)> cells = new();
-    public void Reset() { On = false; seconds = 0; next = 0; }
+    public void Reset() { On = false; seconds = 0; next = 0; islet = -1; eaten = 0; }
 
     /// <summary>At once, without waiting for the growth to stand still (pictures: --sign).</summary>
     public void Show(World w, Monster m) { if (On = Find(w, m, out float x, out float z)) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = m.Mass + m.Stomach; since = next = w.Time; } }
+
+    /// <summary>From this size on the way leads out to sea, and the first few small islands are pointed at without waiting: that they are food now nobody guesses.</summary>
+    public const float OutR = 25; public const int Lessons = 3; int islet = -1, eaten;
+    /// <summary>Points at the next small island that fits into the jaws, until a few have been eaten. True: it does.</summary>
+    public bool Outward(World w, Monster m)
+    {
+        var f = w.Food; if (islet >= 0 && !f.Alive[islet]) { islet = -1; eaten++; if (On) { On = false; seconds = 0; } } if (w.Isles is not { Open: true, Skies: not { Out: true } } sea || m.R < OutR || eaten >= Lessons) { if (islet >= 0) { islet = -1; On = false; } return false; }
+        if (islet >= 0) { if (f.Size[islet] < m.MaxFood) return On = true; islet = -1; }
+        float best = 0, full = 0.6f * m.Mass; foreach (var q in sea.Islets) { if (q.Food < 0 || !f.Alive[q.Food] || f.Size[q.Food] > 0.97f * m.MaxFood) continue; float dx = q.X - m.X, dz = q.Z - m.Z, v = MathF.Min(full, f.Mass[q.Food]) / (MathF.Sqrt(dx * dx + dz * dz) + 20 * m.R + 30); if (v > best) { best = v; islet = q.Food; X = q.X; Z = q.Z; } }
+        if (islet < 0) return false; What = "Small islands"; High = null; return On = true;
+    }
 
     /// <summary>Once a step or once a picture; it works once a second.</summary>
     public void Step(World w, Monster m)
