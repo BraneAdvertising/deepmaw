@@ -4725,3 +4725,14 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
   - Drawing programs: R 10, landing and 339 breaks in 16 s at the far town (end at -1011, 2733): 0 of 47 pictures waited for a new program.
 **Not verified:** what the card itself does at a landing (first drawing of meshes and pictures) on real hardware; the web version, where the players saw the stalls, was not looked at.
 **Tests of part 20** after merging port/next (afd1175e): city 32, core 300, scale 24, same 24, net_houses 44, net_giants 84, net_fights 80, fight 91, modes 31 passed, 0 failed. story 47 passed, 1 FAIL ("deep: ... nobody is ever stuck", longest 1500 s); net 508 passed, 4 FAIL (story for two, deep: "what the friend eats counts" and "its meals vanish at once", twice). An untouched copy of port/next (04da2aac) gives the same failures with the same numbers: chapter 7, not from this branch. perf, sound, quality and play were not run.
+
+## 2026-12-24, port, city lane (branch h33/build), part 21: far towns, what the lead saw in the picture
+
+- `shaders/scale/isle.gdshader`: yards are plots side by side, paved or green, with straight kerbs instead of soft spots; squares have four beds. `Scale/IsleTrees.cs`: 26 trees tried for each park (fewer stand, the paths stay free), four for each square, none in the streets.
+- `core/City/Kinds.cs`, `FarHouses.cs`: a stone monument in the middle of each square (kind "monument"). `FarPlan.cs`, `core/Scale/Isles.cs`: two ships at the quay, one before the harbour, as food like the other ships.
+- `City/FarTownView.cs`, `Look/Lamps.cs`: two street lamps for each piece of street; near by with the real lights of the first town, which move over to the town the lens is in; from the sea as points of light. The windows were lit already.
+- `docs/PORT.md`: where the street lines, crossings, parks, doors and houses of the far towns are.
+**Pictures:** docs/art/port/city_14.jpg. Cost: 0.92 to 1.28 million triangles, 119 to 446 draw calls. The shadows of the houses in one herd (graphics lane) are merged in; nothing of the houses' shadows is left for this lane but the ruins.
+**Tests:** city 32 (the check of the rooms now takes the far houses too: 3315), core 301, scale 24, same 24, net_houses 44, net_giants 84 passed, 0 failed. Numbers stored anew because there are new ships and monuments: same ("houses", "things", "list for a match"), scale (fingerprint of seed 5). story, fight, modes, net not run.
+**Landing with a filled cache of drawing programs** (`programs.tscn`, R 10, evening, 14 s, 551 breaks, end at -1010, 2715): 0 of 42 pictures waited. With an empty cache: still running when this was written.
+**Not verified:** a real card; the lamps while somebody walks from the first town to another; no lamp falls when it is trodden on.
