@@ -4752,6 +4752,20 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Pictures:** docs/art/port/sea_fight.jpg (squid, fluke, squid at night, jaw, nightgape, the great shark), docs/art/port/sea_close.jpg.
 - **Not verified:** a real graphics card, above all what ten arms (about 80,000 triangles, estimated) and up to 1500 pieces of spray cost there; motion by eye; a hold seen by a second player online; story and modes were not run again.
 - **Commits:** 16c58177, the one before the merge, and the one of this entry.
+## 2026-12-24: late lane (h33/late), the looks of space in the engine version
+- Who: a cloud session with Claude Code, working for the lead session, on top of the modes lane's climb
+- Branch / commits: `h33/late`, the commit that holds this entry
+- Goal (lead, 17:58 UTC): the Space looks together with the modes lane.
+- Changed:
+  - `godot/shaders/scale/orb.gdshader`: all bodies anew. Rock, ice, moons and Mercury have relief (bowls with rims, rubble, cracks); Mars dark plains, a valley and frost; Venus drawn-out cloud; Jupiter, Saturn, Uranus, Neptune torn bands, a storm, a ring's shadow; worlds of other suns: desert, fire with glowing cracks, ice, violet, sea and land under clouds; stars with grains, nets, spots and a redder edge; a thin ring of light round a hole.
+  - `godot/shaders/scale/cloud.gdshader`: a crown of rays and arcs round stars, comets with two tails, clusters and stars without a grid, nebulae with threads, dust and a lamp within, a burst star as a torn shell, galaxies with dust lanes and rose knots, the disc of a hole hotter inside and brighter on the side that comes towards the eye.
+  - `godot/game/Scale/FinaleView.cs`: the crown of the hero's star keeps its share of the ball (its arcs came off when the card grew). No timing changed. SkiesView.cs and core/Scale unchanged; same custom data, sizes, places, number of draw calls.
+  - `godot/game/Scale/SpaceDemo.cs`, `godot/demo/space.tscn` (new): every body on one board; `--finale=folder` takes nine pictures of the ending in the game.
+  - Sheets: `docs/art/port/space_board.jpg` (before, after), `space_climb.jpg`, `space_finale.jpg`.
+- Tests: godot/test 301 passed, 0 failed; build 0 errors.
+- Not verified: how long the new shaders take on a real card (they compute more per pixel than before; all of it in the software renderer here), programs.sh with them, Windows, the way up played through without a start in the middle.
+- Found, not mine to mend: a match that STARTS at R 6e8 (this demo) prints "!v.is_finite()" from instance_set_transform in Main.Play every step; none in the climb up to 4,000 km. Told to the modes lane.
+- `tools/port/programs.sh --seconds=12 --r=30000000`: RESULT FAIL, 1 of 36 pictures waited (23 mesh programs in the first second or so of the match). The same with the old two shaders in place, same counts: it was there before this change. Told to the lead and the modes lane.
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): Survival's end mended, the throw at R 300, wet hides at night
 - Goal (lead session): the camera of Survival's end past the lamp post; wet and night light together on High and Low; the throw at R 300; GORMAUL eating and swimming at 90 m.
 - Survival's end (SurvivalGame.cs): the camera picks the side with the fewest lamp posts, trees, vans and houses before the hunter. The rescue helicopter was a red capsule, and the camera stood right below it: now the army's model (ArmyView.Take) and a camera 15 m off.
