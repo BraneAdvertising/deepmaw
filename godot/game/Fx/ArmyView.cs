@@ -53,7 +53,7 @@ public partial class ArmyView : Node3D
     {
         if (a != null) foreach (var e in events) if (e.Kind == EventKind.Wreck && e.Actor >= 0 && e.Actor < a.Units.Length)
         {
-            var v = a.Units[e.Actor]; var p = new Vector3(e.X, e.Y, e.Z); float g = fx.Ground(p.X, p.Z), no = e.Actor * 0.7f + e.X; bool eaten = v.Flies && v.Falling < 0; if (eaten) { fx.Boom(p, 1.6f); continue; }
+            var v = a.Units[e.Actor]; var p = new Vector3(e.X, e.Y, e.Z); float g = fx.Ground(p.X, p.Z), no = e.Actor * 0.7f + e.X; bool eaten = v.Flies && v.Falling < 0; if (eaten) { if (e.Target >= 0 && e.Target < w.Monsters.Count && w.Monsters[e.Target] is var by && by.Ate.Food == Core.Combat.Army.EatenFlyer(e.Actor) && by.Ate.Size / by.R is >= 0.06f and <= 1.3f) fx.Crumbs(by, p, 1.4f, FoodKind.Tank); else fx.Boom(p, 1.6f); continue; }   // held and chewed, if it is not a crumb
             bool big = v.Kind != Unit.Patrol, sea = w.Island.HeightAt(p.X, p.Z) < 0; fx.Boom(p + new Vector3(0, 1.4f, 0), big ? 3.4f : 2.2f); if (sea) { fx.Water?.Invoke(p.X, p.Z, 3, 1); continue; }
             fx.Fire(new Vector3(p.X, MathF.Max(p.Y, g) + 1.1f, p.Z), big ? 1.7f : 1.1f, 45); if (p.Y > g + 2) continue;   // it hangs in a house: the city's rubble takes it
             var r = new Rest { Kind = v.Kind, Body = new Transform3D(new Basis(Vector3.Up, v.Yaw), new Vector3(p.X, g, p.Z)), Hot = 1, No = no, Food = -1 }; int n = w.Food.Near(p.X, p.Z, 1, close); for (int i = 0; i < n; i++) if ((FoodKind)w.Food.Kind[close[i]] == FoodKind.Debris) r.Food = close[i];
@@ -71,7 +71,7 @@ public partial class ArmyView : Node3D
                 var hull = body * new Transform3D(new Basis(new Vector3(MathF.Cos(turret), 0, -MathF.Sin(turret)), -0.035f * kick), Vector3.Zero); b["tank_hull" + far].Add(hull, 0, 0, no); var tur = hull * Turn(turret, 0, new Vector3(0, TurretY, TurretZ)); b["tank_turret" + far].Add(tur, 0, 0, no);
                 b["tank_gun" + far].Add(tur * Turn(0, gun, new Vector3(0, GunY, GunZ)) * At(0, 0, -0.45f * kick), 0, 0, no); break;
             case Unit.Launcher: b["sam_truck" + far].Add(body, 0, 0, no); b["sam_box" + far].Add(body * Turn(turret, gun, new Vector3(0, BoxY, BoxZ)), 0, 0, no); break;
-            case Unit.Gunship: case Unit.Eye: b["heli" + far].Add(body, 0, 0, no); b["rotor"].Add(body * new Transform3D(Basis.FromScale(new Vector3(6.3f, 1, 6.3f)), new Vector3(0, 3.88f, -0.05f)), spin + i); break;
+            case Unit.Gunship: case Unit.Eye: b["heli" + far].Add(body, 0, 0, no); if (i >= 0) /* in the jaws it has stopped */ b["rotor"].Add(body * new Transform3D(Basis.FromScale(new Vector3(6.3f, 1, 6.3f)), new Vector3(0, 3.88f, -0.05f)), spin + i); break;
             case Unit.Jet: b["jet" + far].Add(body, 0, 0, no); break;
             case Unit.Patrol: b["patrol" + far].Add(body * Turn(-Num.Tau / 4, 0, Vector3.Zero), 0, 0, no); break;
         }
@@ -85,15 +85,15 @@ public partial class ArmyView : Node3D
             var u = a.Units[i]; ref var s = ref seen[i]; if (!u.Live) { s = default; continue; }
             var p = new Vector3(Num.Lerp(u.PrevX, u.X, blend), Num.Lerp(u.PrevY, u.Y, blend), Num.Lerp(u.PrevZ, u.Z, blend)); float kick = u.Recoil * u.Recoil; bool near = p.DistanceTo(e) < Near; string far = near ? "" : "_far"; float no = i * 0.7f;
             var body = new Transform3D(new Basis(Vector3.Up, u.Yaw) * new Basis(Vector3.Right, u.Kind == Unit.Gunship || u.Kind == Unit.Eye ? MathF.Min(0.22f, 0.008f * u.Speed) : 0) * new Basis(Vector3.Back, -u.Roll), p);
-            Body(u.Kind, body, u.Turret, u.Gun, kick, far, no, i); if (u.Food >= 0) known[u.Food] = (u.Kind, u.Turret, u.Gun, no);
+            Body(u.Kind, body, u.Turret, u.Gun, kick, far, no, i); if (u.Food >= 0 || u.Flies) known[u.Flies ? Core.Combat.Army.EatenFlyer(i) : u.Food] = (u.Kind, u.Turret, u.Gun, no);
             if (u.Kind is Unit.Gunship or Unit.Eye) { float up = p.Y - fx.Ground(p.X, p.Z); if (near && up < 26 && (s.Dust -= dt) < 0) { s.Dust = 0.16f; fx.Wash(p, 1 - up / 26); } }
             if (u.Falling >= 0) { if (s.At.DistanceTo(p) > 1.6f) { fx.Trail(p + new Vector3(0, 2, 0), 1.5f); s.At = p; } }
             else if (!u.Flies && near && u.Speed > 1.5f && (s.Dust -= dt) < 0) { s.Dust = 0.22f; for (int k = -1; k <= 1; k += 2) fx.TrackDust(body * new Vector3((u.Kind == Unit.Patrol ? 0.8f : 1.4f) * k, 0.3f, u.Kind == Unit.Patrol ? -2 : -3.2f), MathF.Min(1, u.Speed / 10)); }
         }
         foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++)   // in the jaws or the hands (Street/CrowdView.cs does the same with cars)
         {
-            ref readonly var e1 = ref eater.Prey(j); if ((FoodKind)e1.Kind is not (FoodKind.Tank or FoodKind.Police) || !known.TryGetValue(e1.Food, out var k)) continue; CrowdView.Held(hold, e1, 1, k.Kind == Unit.Patrol ? 0.75f : 1.3f);
-            Body(k.Kind, new Transform3D(new Basis(new Vector3(hold[0], hold[4], hold[8]), new Vector3(hold[1], hold[5], hold[9]), new Vector3(hold[2], hold[6], hold[10])), new Vector3(hold[3], hold[7], hold[11])), k.Turret, k.Gun, 0, "", k.No, 0);
+            ref readonly var e1 = ref eater.Prey(j); if ((FoodKind)e1.Kind is not (FoodKind.Tank or FoodKind.Police) || !known.TryGetValue(e1.Food, out var k)) continue; CrowdView.Held(hold, e1, 1, k.Kind == Unit.Patrol ? 0.75f : k.Kind is Unit.Gunship or Unit.Eye or Unit.Jet ? 1.9f : 1.3f);
+            Body(k.Kind, new Transform3D(new Basis(new Vector3(hold[0], hold[4], hold[8]), new Vector3(hold[1], hold[5], hold[9]), new Vector3(hold[2], hold[6], hold[10])), new Vector3(hold[3], hold[7], hold[11])), k.Turret, k.Gun, 0, "", k.No, -1);
         }
         if (a != null) for (int i = 0; i < a.Shots.Length && i < tails.Length; i++)
         {

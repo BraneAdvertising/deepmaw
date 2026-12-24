@@ -27,6 +27,7 @@ void vertex() {
 	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
 	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
 	if (plunged) { o.y += hole(o.xz).x; u.y += hole(u.xz).x; v.y += hole(v.xz).x; }
+	if (look_ball.w > 0.5) o.y -= 0.02 * max(0.0, distance(p, look_ball.xy) - 126000.0);   /* from high up the smooth sea of the look lane lies there (game/Look/FarSea.cs); two at one height tore each other to rings */
 	wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(ball(o), 1.0)).xyz; }   // wp stays on the flat world: waves, foam and coast go by it
 vec3 behind(vec2 uv, mat4 inv) { float z = max(textureLod(depth_tex, uv, 0.0).r, 1e-6); /* the sky is far, not nowhere */ vec4 v = inv * vec4(uv * 2.0 - 1.0, z, 1.0); return v.xyz / v.w; }
 // What the water mirrors of the shore, the houses and the monsters: the bent ray is followed through the picture. xyz colour, w how sure. Steps come from the graphics level (Look/Quality.cs), 0 = the sky alone.

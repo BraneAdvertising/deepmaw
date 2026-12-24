@@ -22,6 +22,10 @@ const runs = {
   async hostleaves() {
     console.log('-- the host leaves in the middle; then: the host\'s program is gone at once'); for (const gone of [0, 1]) { const a = player('Ana', 'host', '--party=Feast', '--players=2', '--length=200', '--wait=2', ...(gone ? [] : ['--leave=40'])); await until(() => a.says(/Feast/), 60); const b = player('Bo', '127.0.0.1'); await until(() => a.says(/<Begin>/), 60); if (gone) { await wait(15); await a.stop(); } await until(() => b.says(/<Main menu>/), 120); show([a, b]); ok(b.says(gone ? /connection to the host was lost/ : /host has left/), gone ? 'the guest reads that the line was lost' : 'the guest reads that the host has left'); await end([a, b]); }
   },
+  async knocks() {
+    console.log('-- a friend who knocks before the match is open: it goes on knocking and gets in; a wrong address ends with what to check'); const b = player('Bo', '127.0.0.1'), z = player('Di', '127.0.0.1:47999'); await wait(38); const a = player('Ana', 'host', '--party=Feast', '--players=2', '--length=150', '--wait=9'); await until(() => a.says(/\[Bo,/), 45); await until(() => z.says(/Nobody answers/), 60); show([a, b, z]);
+    ok(a.says(/\[Bo,/), 'who knocks 38 seconds too early gets in by itself'); ok(z.says(/title page.*Nobody answers/), 'who has a wrong address is told what to check'); await end([a, b, z]);
+  },
   async silent() {
     console.log('-- a program that stands still for 12 seconds: each of the two in the lobby, then each of the two in play'); const hold = async (q) => { q.p.kill('SIGSTOP'); await wait(12); q.p.kill('SIGCONT'); };
     const a = player('Ana', 'host', '--party=Feast', '--players=2', '--length=150', '--wait=9'); await until(() => a.says(/Feast/), 60); const b = player('Bo', '127.0.0.1'); await until(() => a.says(/Bo,[^\]]*, ready/), 60); await hold(b); await wait(4); await hold(a); await wait(4); const lobby = [a, b].every((q) => !q.says(/lost|Lost/));

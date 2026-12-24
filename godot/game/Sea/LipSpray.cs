@@ -41,9 +41,9 @@ public partial class LipSpray : MultiMeshInstance3D
         foreach (var real in all)
         {
             var m = KaijuView.Seen(real); int i = m.Id & 63; if (!m.Alive) { wet[i] = 0; continue; } bool lies = !m.Air && (m.Sunk > 0.25f * m.R || m.Depth > 0.4f * m.R); if (lies) { wet[i] = 1; continue; } if (wet[i] <= 0) continue; wet[i] -= dt / (1.6f + 0.5f * MathF.Sqrt(m.R)); if ((eye - new Vector3(m.X, m.Y, m.Z)).Length() > 60 + 25 * m.R) continue;
-            float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), n = 520 * wet[i] * wet[i] * dt + r.Next(); for (int k = 0; k < (int)n; k++)
+            float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), n = 14 /* a few drops; the sheets are Fx/FxWet.cs */ * wet[i] * wet[i] * dt + r.Next(); for (int k = 0; k < (int)n; k++)
             {   // from the back, the flanks and the jaws, in strings
-                float along = r.Range(-1.9f, 1.5f) * m.R, side = r.Range(-0.55f, 0.55f) * m.R, up = r.Range(0.35f, 1.0f) * (along > 0 ? 2.1f : 1.5f) * m.R; Drop(new Vector3(m.X + s * along + c * side, m.Y + up, m.Z + c * along - s * side), new Vector3(m.Vx * 0.8f + r.Range(-0.5f, 0.5f), m.Vy * 0.75f - r.Range(0, 1.2f), m.Vz * 0.8f + r.Range(-0.5f, 0.5f)), r.Range(0.25f, 0.65f) * m.R, r.Range(0.5f, 1.0f) * MathF.Sqrt(MathF.Max(0.5f, m.R)));
+                float along = r.Range(-1.9f, 1.5f) * m.R, side = r.Range(-0.55f, 0.55f) * m.R, up = r.Range(0.35f, 1.0f) * (along > 0 ? 2.1f : 1.5f) * m.R; Drop(new Vector3(m.X + s * along + c * side, m.Y + up, m.Z + c * along - s * side), new Vector3(m.Vx * 0.8f + r.Range(-0.5f, 0.5f), m.Vy * 0.75f - r.Range(0, 1.2f), m.Vz * 0.8f + r.Range(-0.5f, 0.5f)), r.Range(0.10f, 0.24f) * m.R, r.Range(0.5f, 1.0f) * MathF.Sqrt(MathF.Max(0.5f, m.R)));
             }
         }
     }
