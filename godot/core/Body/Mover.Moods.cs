@@ -95,7 +95,7 @@ public sealed partial class Mover
     /// <summary>After six seconds without a wish each does something of its own, then now and again: DEEPMAW stretches and yawns, or snaps at its own lure; FERROX tests its joints; GORMAUL beats the ground with its fists; SKRITCH washes its face.</summary>
     void Idle(Monster m, Fighter f, float dt)
     {
-        bool free = idle > 0 && !watches /* somebody is near */ && Swim <= 0 && lying <= 0 && !m.Air && MathF.Abs(omega) < 0.2f && roarT < 0 && !m.In.Guard && wince < 0.05f && (f == null || !f.Busy && f.RayTime <= 0 && f.Holder < 0 && f.Stun <= 0 && f.Health > 0.4f); float slow = 0.45f + 0.55f * soft;
+        bool free = idle > 0 && Morsels == 0 && !watches /* somebody is near */ && Swim <= 0 && lying <= 0 && !m.Air && MathF.Abs(omega) < 0.2f && roarT < 0 && !m.In.Guard && wince < 0.05f && (f == null || !f.Busy && f.RayTime <= 0 && f.Holder < 0 && f.Stun <= 0 && f.Health > 0.4f); float slow = 0.45f + 0.55f * soft;
         if (!free) { nextBored = idle + 6; if (idle <= 0) nextBored = 6; if (bored >= 0) boredFor = MathF.Min(boredFor, bored + 0.25f); } else if (bored < 0 && idle > nextBored) { bored = 0; habit = rng.Int(2); boredFor = (Species == Species.Ferrox ? 4.2f : 5) / slow; }
         if (bored < 0) { Bored = 0; return; } bored += dt; if (bored >= boredFor) { bored = -1; Bored = 0; nextBored = idle + rng.Range(7, 14); return; }
         float left = boredFor - bored, e = Num.Smooth(0, 0.5f / slow, bored) * Num.Smooth(0, 0.6f / slow, left), t = bored * slow; if (!free) e = Num.Smooth(0, 0.25f, left) * Bored; Bored = e;

@@ -3705,3 +3705,16 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Test: godot/test/fight/SeizeChecks.cs, all four ways last 3.0 s and are broken off by a third monster. test/fight, test/modes (85 / 49 / 37 %) and test (206) all pass.
 - Picture: docs/art/port/fight_finishers.jpg (from the side and from the player's camera).
 - Not verified: online (guests know the hold and its time; Fighter.Finish is not sent), in the town, poses of their own for GORMAUL, SKRITCH and FERROX: all use the pose of the grab.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): each species eats in its own way, and ends a beaten one in its own way
+- Goal (lead session): the eating of each species as js/eatfx.js shows; the finishers of the fight lane.
+- core/Body/Mover.Eat.cs (new, part of Mover): what the rules have eaten is on its way into the mouth for another 1 to 1.8 s (longer for large ones). DEEPMAW lashes its tongue out (the tongue's bones, made longer), snaps and throws its head back; FERROX hands it into the grinder; GORMAUL picks it up, bites it in two and chews; SKRITCH sits up and gnaws it between its paws, or in its jaws while it runs. At most three things at once; a blow, a bite or a roar hurries them. Things under 0.06 R are crumbs and not shown.
+- The same file: poses for Finish.Smash, Gnaw and Harvest (core/Combat/Finishers.cs); Gulp keeps the pose of the grab. Online, where only the length is known, the species tells which one it is.
+- core/Monster/Monster.cs: Meal, Ate, Meals, Noted (the largest thing eaten in the last tenth of a second). core/Net/WorldSim.cs: two short insertions, so that a guest notes meals too.
+- game/Street/CrowdView.cs: people, cars and beach animals that are being eaten are drawn in the hands or jaws with their own meshes; nothing new is compiled.
+- game/Kaiju/KaijuView.cs: length of the tongue; KaijuView.Chewed (who, where, size, kind) for each bite, for crumbs, sparks and sounds. Nobody listens to it yet.
+- Mended on the way: MouthTo made 72 bytes of garbage a call (every bite, and SKRITCH in nearly every picture while it walks).
+- Tools: godot/game/Scale/Reel.cs and tools/dev/reel.sh film moves in the running game through the player's camera; Main has --who and --reel. Demo acts eat, eatwalk.
+- Tests: godot/test all passed (21 new in EatChecks.cs), test/fight all passed.
+- Pictures (Vulkan Forward+, software card): docs/art/port/kaiju_eat.jpg, docs/art/port/kaiju_finish.jpg.
+- Not verified: trees, boats, police, soldiers and tanks are still gone at once when eaten (their views are other lanes'); online on screen; a real card; a person playing.

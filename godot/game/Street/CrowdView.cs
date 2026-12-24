@@ -21,6 +21,18 @@ public partial class CrowdView : Node3D
         for (int k = 0; k < 3; k++) farCars[k] = new Herd(this, "CarsFar" + k, all, Math.Max(1, c.Cars), k == 2 ? 3 : 1.7f, new Mesh[] { CarShapes.Make(k, paint, 2) }, new[] { 2.5f }, new[] { 600 }, 260);
         var l = new System.Collections.Generic.List<int>(); for (int i = 0; i < food.Count; i++) if (food.Kind[i] == (byte)FoodKind.Animal) l.Add(i); small = l.ToArray(); var shell = Surfaces.Mat("street/crab"); crabs = new Herd(this, "Crabs", all, Math.Max(1, small.Length), 1, Three(d => StreetShapes.Crab(shell, d)), new[] { 60f, 20, 3 }, new[] { 200, 500, 1400 }, 400);
     }
+    int[] place;
+    /// <summary>Which person, car or animal a thing that is being eaten was.</summary>
+    bool Of(int e, out int i)
+    {
+        if (place == null) { place = new int[food.Count]; Array.Fill(place, -1); for (int k = 0; k < c.People; k++) place[c.PersonFood[k]] = k; for (int k = 0; k < c.Cars; k++) place[c.CarFood[k]] = k; for (int k = 0; k < small.Length; k++) place[small[k]] = k; } i = (uint)e < (uint)place.Length ? place[e] : -1; return i >= 0;
+    }
+    /// <summary>In the jaws or the hands of a monster (core/Body/Mover.Eat.cs): where the pose has it, turned and as large as what is left of it. mid: how high its middle is.</summary>
+    static void Held(float[] a, in Deepmaw.Core.Body.Morsel e, float size, float mid)
+    {
+        var b = new Basis(new Quaternion(e.Turn.X, e.Turn.Y, e.Turn.Z, e.Turn.W)).Scaled(Vector3.One * size * MathF.Max(0.02f, MathF.Pow(e.Left, 0.6f)) * MathF.Min(1, 0.8f / e.Share)); var o = new Vector3(e.At.X, e.At.Y, e.At.Z) - b * new Vector3(0, mid / size, 0);
+        a[0] = b.X.X; a[1] = b.Y.X; a[2] = b.Z.X; a[3] = o.X; a[4] = b.X.Y; a[5] = b.Y.Y; a[6] = b.Z.Y; a[7] = o.Y; a[8] = b.X.Z; a[9] = b.Y.Z; a[10] = b.Z.Z; a[11] = o.Z;
+    }
     public void Draw(float blend, Camera3D cam, float shadow)
     {
         var eye = cam.GlobalPosition; float back = (1 - blend) * World.Dt, far = Reach * Reach; float[] a; foreach (var h in people) h.Begin(cam, Fine, shadow); foreach (var h in farPeople) h.Begin(cam, Fine, shadow); float dt = Mathf.Min(0.1f, (float)GetProcessDeltaTime()); for (int i = 0; i < c.People; i++)
@@ -31,12 +43,15 @@ public partial class CrowdView : Node3D
             float p = d switch { Deed.Walk or Deed.Run or Deed.Panic => c.Phase[i], Deed.Fall => t < Crowd.FallTime ? t / Crowd.FallTime * 0.968f : t > Crowd.FallTime + Crowd.Lies - 0.6f ? 0.968f * MathF.Max(0.02f, 1 - (t - Crowd.FallTime - Crowd.Lies + 0.6f) / 0.6f) : 0.968f, Deed.Fly => t * 1.1f, _ => t * 0.22f + own }; now[i] = (int)d + Math.Clamp(p - MathF.Floor(p), 0, 0.9995f);
             Surfaces.Put(a, 0, c.Yaw[i], 1, x, c.Y[i] + 0.02f, z); a[12] = now[i]; a[13] = was[i]; float g = gone[i]; a[14] = MathF.Max(0.02f, g * g * (3 - 2 * g)); a[15] = own; bool near = h.Put(i, 1); int who = PeopleSet.Of(i); var f = farPeople[PeopleSet.Group(who)]; Array.Copy(a, f.One, 16); f.One[13] = who; f.One[14] = 1; f.Put(i, 1, near);
         }
+        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++) { ref readonly var e = ref eater.Prey(j); if (e.Kind != (byte)FoodKind.Person || !Of(e.Food, out int i) || i >= c.People || c.PersonFood[i] != e.Food) continue; var h = people[PeopleSet.Of(i)]; Held(h.One, e, 1, 0.9f); h.One[12] = h.One[13] = (int)Deed.Fly + (w.Time * 1.9f + i * 0.618f) % 1 * 0.9995f; h.One[14] = 1; h.One[15] = i * 0.6180339f % 1; h.Put(i, 1); }
         foreach (var h in people) h.End(); foreach (var h in farPeople) h.End(); foreach (var h in cars) h.Begin(cam, Fine, shadow); foreach (var h in farCars) h.Begin(cam, Fine, shadow); for (int i = 0; i < c.Cars; i++)
         {
             if (!food.Alive[c.CarFood[i]]) continue; var h = cars[c.CarKind[i]]; a = h.One; float v = c.Cv[i] * back; Surfaces.Put(a, 0, c.Cyaw[i], 1, c.Cx[i] - MathF.Sin(c.Cyaw[i]) * v, c.Cy[i] + 0.02f, c.Cz[i] - MathF.Cos(c.Cyaw[i]) * v); a[12] = i * 0.7548776f % 1; a[13] = 0; a[14] = c.Cv[i] < 0.3f ? 1 : 0; int kind = c.CarKind[i]; a[15] = CarShapes.Coat[kind] + (kind >= 7 && c.Alarm > 0 ? 0.5f : 0); bool near = h.Put(i, 1); var (shape, len) = CarShapes.Far[kind]; var f = farCars[shape]; Array.Copy(a, f.One, 16); f.One[2] *= len; f.One[10] *= len; f.Put(i, 1, near);
         }
+        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++) { ref readonly var e = ref eater.Prey(j); if ((FoodKind)e.Kind is not (FoodKind.Car or FoodKind.Truck) || !Of(e.Food, out int i) || i >= c.Cars || c.CarFood[i] != e.Food) continue; int kind = c.CarKind[i]; var h = cars[kind]; Held(h.One, e, 1, 0.75f); h.One[12] = i * 0.7548776f % 1; h.One[13] = h.One[14] = 0; h.One[15] = CarShapes.Coat[kind]; h.Put(i, 1); }
         foreach (var h in cars) h.End(); foreach (var h in farCars) h.End();
         crabs.Begin(cam, Fine, shadow); a = crabs.One; for (int i = 0; i < small.Length; i++) { int e = small[i]; if (!food.Alive[e]) continue; Surfaces.Put(a, 0, food.Yaw[e], food.Size[e], food.X[e], food.Y[e], food.Z[e]); a[12] = e * 0.6180339f % 1; a[13] = MathF.Max(0, MathF.Sin(w.Time * 0.7f + e)); crabs.Put(i, food.Size[e]); }
+        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++) { ref readonly var e = ref eater.Prey(j); if (e.Kind != (byte)FoodKind.Animal || !Of(e.Food, out int i) || i >= small.Length || small[i] != e.Food) continue; Held(a, e, e.Size, 0.3f * e.Size); a[12] = e.Food * 0.6180339f % 1; a[13] = 1; crabs.Put(i, e.Size); }
         crabs.End();
     }
     public override string ToString() => $"people {string.Join(", ", (object[])people)}; far {string.Join(", ", (object[])farPeople)}; cars {string.Join(", ", (object[])cars)}; far {string.Join(", ", (object[])farCars)}; crabs {crabs}";

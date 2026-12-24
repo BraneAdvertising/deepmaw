@@ -16,6 +16,7 @@ public sealed partial class Mover
         public float AimHead;                                  // 0..1: the head points along AimYaw, AimPitch
         public float Shake;
         public float FistLeft, FistRight;                      // 0..1: how far a fist is laid on Aim
+        public float HandLeft, HandRight;                      // 0..1: how far a hand is busy with what it eats (Mover.Eat.cs)
         public float Drum;                                     // 0..1: both fists beat the breast
         public float UpLeft, UpRight;                          // more of ArmsUp for one of the free arms
         public float FreeLeft, FreeRight;                      // 0..1: on four legs, how far this fore limb has left the ground to strike, swing or grapple
@@ -58,7 +59,7 @@ public sealed partial class Mover
             roarT += dt; float draw = 0.2f / slow, u = roarT / draw; bool on = roarT < roarLong; float a = Num.Smooth(0, 0.6f, u) * (1 - Num.Smooth(0.8f, 1.9f, u)); roarUp = Num.Damp(roarUp, on && u > 0.75f ? 1 : 0, on ? 7.2f * slow : 4 + 5 * slow, dt); float k = roarUp, sweep = MathF.Sin(MathF.Max(0, roarT - draw) * 3.4f * slow) * k;
             act.Crouch += 0.16f * a; act.Bow += 0.24f * a - 0.24f * k; act.NeckX += 0.38f * a - 0.3f * k + 0.02f * k * MathF.Sin(time * 47 * slow); act.NeckY += 0.26f * sweep; act.Twist += 0.2f * sweep; act.Tail -= 0.05f * sweep; act.Jaw += 1.05f * k + 0.04f * k * MathF.Sin(time * 41 * slow); act.ArmsUp += 0.5f * k; act.ArmsOut += 0.7f * k; act.Elbow += 0.5f * k; if (Species == Species.Gormaul) act.Drum = k; act.Rear += (Species == Species.Gormaul ? 0.42f : Species == Species.Skritch ? 0.21f : 0) * k; if (!on && k < 0.01f) { roarT = -1; roarUp = 0; }
         }
-        Idle(m, f, dt); if (f == null) { hasAim = false; return; } if (f.Attack != Attack.Blow) striking = false;
+        feast = 0; Feed(m, f, r, slow, dt); Idle(m, f, dt); if (f == null) { hasAim = false; return; } if (f.Attack != Attack.Blow) striking = false;
         // ---- a blow: the body gives way where it comes from
         if (fresh) hurtSeen = f.HurtAt; if (f.HurtAt > hurtSeen) { { float k = MathF.Sqrt(m.KnockX * m.KnockX + m.KnockZ * m.KnockZ) / r, s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), ahead = (m.KnockX * s + m.KnockZ * c) / r, left = (m.KnockX * c - m.KnockZ * s) / r, hit = Math.Clamp(0.5f + 0.2f * k, 0.5f, 1.6f); squash.V -= 0.8f * hit * soft; lean.V += Math.Clamp(0.35f * ahead, -2.4f, 2.4f) * soft; tilt.V -= Math.Clamp(0.4f * left, -2, 2) * soft; neckX.V -= 2.2f * hit * soft; neckY.V += (rng.Chance(0.5f) ? 2.4f : -2.4f) * hit * soft; } hurtSeen = f.HurtAt; }
         if (f.Stun > 0) { float k = MathF.Min(1, 3 * f.Stun), t = time * 5 * slow; act.Side += 0.12f * k * MathF.Sin(t); act.NeckX += 0.3f * k; act.NeckY += 0.35f * k * MathF.Sin(t * 0.8f + 1); act.Crouch += 0.08f * k; act.Jaw += 0.2f * k; }
@@ -68,7 +69,7 @@ public sealed partial class Mover
         guard = Num.Damp(guard, f.Braced ? 1 : 0, 11 * slow, dt); if (guard > 0.01f) Shield(guard); if (f.Lock >= 0) { act.Crouch += 0.12f; act.Bow += 0.14f; act.NeckX -= 0.1f; act.ArmsUp += 0.7f; act.ArmsOut += 0.15f; act.Elbow += 0.7f; { lockUp = Num.Damp(lockUp, 1, 6 * slow, dt); act.FreeLeft = act.FreeRight = lockUp; act.Rear += four ? 0.5f * lockUp : 0; act.Bow += 0.16f; act.Side += 0.05f * MathF.Sin(time * 7 * slow); act.Shake += 0.4f; } }
         // ---- the jaws
         if (f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw) { Bite(f, slow); Down(f); Heave(f); }
-        else if (f.Attack == Attack.Seize) Gulp(f);
+        else if (f.Attack == Attack.Seize) { if (!Ends(f)) Gulp(f); }
         else if (f.Attack == Attack.Blow) Strike(f);
         else if (f.Holder >= 0) { act.Bow -= 0.16f; act.NeckX -= 0.3f; act.NeckY += 0.3f * MathF.Sin(time * 6.5f * slow); act.Side += 0.08f * MathF.Sin(time * 5.2f * slow); act.Jaw += 0.5f; act.ArmsUp += 0.5f + 0.3f * MathF.Sin(time * 7 * slow); act.Tail += 0.06f * MathF.Sin(time * 6 * slow); }   // held: it strains away
         // ---- the ray: it braces, rears its head back while it draws, then leans into the thrust
@@ -156,10 +157,11 @@ public sealed partial class Mover
     }
 
     // ---------------------------------------------------------------- the head goes where it must
+    int[] toMouth; static readonly float[] bends = { 0.3f, 0.34f, 0.34f, 0.2f, 0.16f, 0.16f };
     /// <summary>The joints from the small of the back to the skull turn a little each, in three rounds, until the mouth lies on the point; what they cannot do is left undone.</summary>
     void MouthTo(Vector3 to, float weight)
     {
-        if (weight < 0.01f) return; var P = Pose; Span<int> chain = stackalloc int[] { Rig.Head, Rig.Neck2, Rig.Neck1, Rig.Chest, Rig.Spine2, Rig.Spine1 }; Span<float> most = stackalloc float[] { 0.3f, 0.34f, 0.34f, 0.2f, 0.16f, 0.16f };
+        if (weight < 0.01f) return; var P = Pose; var chain = toMouth ??= new[] { Rig.Head, Rig.Neck2, Rig.Neck1, Rig.Chest, Rig.Spine2, Rig.Spine1 }; var most = bends;
         for (int round = 0; round < 3; round++)
             for (int i = 0; i < chain.Length; i++)
             {
