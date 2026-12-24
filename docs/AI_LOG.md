@@ -5020,6 +5020,14 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Tests:** build of the game 0 errors, of test/play 0 errors. `PlayTest duel 48`: 29 won, `duel-easy 48`: 37 won; `free 8` with SIGN=1 LONGEST=2700: 0 won, 0 lost; `free-easy 8`: 2 won, 0 lost. Other lanes' tests: not run.
 - **Not verified:** the end of the climb in pictures; chapters 5 to 10; a duel between two programs to its end; chapter 1 for two beyond its newsreel (the test player stands still there, cause not found); gamepad through pause, set-up and Together; a second and third match in one program; sound, frame rate, a real card.
 - **Commits:** c93307d0 and the one of this entry.
+## 2026-12-24 (late evening) - speed lane: memory on the card, programs after the start, level upward
+- **Goal (from the lead session):** why Low fills 16 GB; memory at each level; the 23 programs after the start; no picture over 50 ms in the first 60 s; a level change upward without a stall; space on Low; the flesh compared in pictures.
+- **Done:** `Look/CardBook.cs` + `tools/port/memory.sh` (what lies on the card), `Look/Sized.cs` (monsters from 2048 on for Low and Medium; the late lane had made the same, one was kept), `Quality.Wanted`, `Stage.Higher`, `Look/Readying.cs` (the bar), `Look.Built`, `SeaAnimal.First`, programs.sh names what is new in the scene and plays a level change (`--to=high`).
+- **Numbers:** docs/PORT_SPEED.md, "late evening".
+- **Tests:** programs.sh PASS at R 1, 12, 40, 300, 5000, 30 000 000 (High) and Low to High at R 12. Flesh old against new: one hit, one meal, equal bit by bit; with the flesh off 11,726 pixels differ.
+- **On the merged code:** core 396 passed, 0 failed; LOOSE PASS; programs.sh PASS at R 40 (High) and Low to High at R 12. The other slow tests were not run after this merge.
+- **Wrong on the way:** I first took the 23 programs for a queue that was still being worked off, then for the dolphin; both were refuted by the next run.
+- **Not verified:** a real card, Windows, programs.sh on Medium and Ultra, the level change in story and Survival, how long a level change online stalls.
 ## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
 - Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
 - Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
@@ -5457,7 +5465,6 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Not verified: Windows, a Mac, a real card; slow rule tests on 14f90740.
 - Package of 18d113db: the build ended with 1, "FAIL drawing programs built in play": 7 late programs in the first scene of the self-test (beach, 0.9 m), 0 in the other five; cause not looked for, not from the interface as far as I know. Its keyboard tour found 8 flaws with one cause: a chapter got ready for 164 s behind a black screen without a word, the scenes could not be skipped, and Quit in the menu did nothing meanwhile. Changed in fb208d7e: the Loading sheet with its count stands over the story too, no menu opens before the chapter does (StoryGame.cs, GameLink.cs `Telling`); LevelOffer.cs no longer runs out of a small window. Tour of the story alone in the project: all ok, twice; the sheet seen in a picture.
 
-<<<<<<< HEAD
 ### fight lane: last merge of the day
 - Story chapter 3 ("most newcomers get away"): port/next 150b563a without anything of this lane gives the same 96 / 78 / 60 %. Not from here; for the story or city lane.
 - The slow end of a fight in `game/Main.cs` as the sound lane left it (26fd4409) read again: slow only until the match is closed, then Knock.Reset (time and pitch 1), a new match has a new KnockOut, leaving or pausing calls Hush. In the filmed duel time and pitch are 1.00 after "Won". Two matches one after the other were not played. StoryGame does not use it.
@@ -5529,7 +5536,6 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 ## 2026-12-24 Port, ONLINE lane, step 14: Windows with a Mac, hostile packets, bad lines, coming back (branch h33/online)
 
 - **Windows with a Mac would have been refused.** The version check compared the module id of Deepmaw.Core.dll. Measured: four publishes of one source gave four ids (win-x64, osx-arm64, osx-x64, and win-x64 from another folder). Now `Core.csproj` hashes the text of all sources of the core while building (sorted, line endings and folder do not count) and `NetConst.Build` is that number: the same for win-x64, osx-x64, osx-arm64, linux-x64 and for a copy in another folder with CRLF. Both packages must still come from the same core sources, or the two are told that their versions differ.
-=======
 ## 2026-12-24 Port, look lane (branch h33/sky): night light, chapter 3's white ball, space, under water, ground shade
 **Goal (lead):** monsters readable at night; chapters 3 and 4 looked at with it; the golden hour stays; the look of space on the new climb; the hero visible under water; no pasted-on monsters on dark beaches; land on the ball green and brown.
 - **Night light on bodies** (84cd98c8; shaders/look/body.gdshaderinc, Look.Bodies): body brightness of 255 at R 1.4 in rain, High, before -> then: DEEPMAW 21 -> 51, FERROX 17 -> 57, GORMAUL 10 -> 35, SKRITCH 18 -> 43, surroundings 37 to 43; share of black body 59..79 % -> 0..11 %. On Low 7..13 -> 33..57. Sheet look_14_night.jpg.
@@ -5547,4 +5553,3 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - programs.sh on fcc63786, R 3, 22:00, clear, rain, storm, mist: PASS, 0 of 36 pictures waited for new programs. In space it was NOT run through (two tries ended at their time limit while loading).
 **Seen on the way, not mine:** loading step by step (World/Unveil.cs) fell to one thing in a picture on the software card and took over eight minutes; mended by its lane in 7e69dd2f, space.sh uses --atonce.
 **Not verified:** a real graphics card; anything in motion; frame times of the new parts (decal, rain, solid sea, lure); 20 m of depth with R 20 (the lens was above the water); Online by eye.
->>>>>>> origin/h33/sky
