@@ -5447,3 +5447,19 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Tests: godot/test not run after step 18 (core is untouched). story, fight, modes, net not run. Looked at: scenes tower, wade, town, chapter 8 (fallout); no shader errors in the log of town.
 - Not verified: a real graphics card and its time, Low and Medium, night, rain, motion.
 - Open from the order: pieces with more weight, rubble that stays longer; dust lit from within only where fire is near, as before. R 12 is still at 4.77 layers (goal 2.8).
+
+## 2026-12-24, sea lane (h33/sea), step 21: mirrored light without cut edges, white water at arms and tail
+
+- **Goal (from the lead, after the picture of step 20):** (1) at R 0.8 and R 3 the light lay in patches with sharp edges; (2) does the 37 m tile show from high up at R 200; (3) hardly any wake at the arms and tail when swimming.
+- **Changed:**
+  - `godot/shaders/sea/sea.gdshader`: a third layer of hand-long waves (the 7.3 m film once more, 1.37 m wide, turned, faster) near the lens, not on Low; near the lens the mirror is wider (roughness 0.20, back to the old value where a pixel covers more than 12 cm). The thought is that of LEAN mapping (Olano and Baker 2010), as a fixed curve in own code, not the method itself. The full measured width (0.37 near, 0.55 far) was tried: the horizon went dark and R 60 lost its glitter, so it was not kept.
+  - `godot/game/Sea/SeaWake.cs`: each arm in turn and the end of the tail leave white water, counted by the way swum of each body.
+  - `godot/game/Sea/SeaSpectrum.cs`: tells how long loading waited for the film.
+  - `docs/art/port/sea_light.jpg`: above R 0.8 before and after; below R 3 swimming at dusk (High) and by day (Low).
+- **From above, R 200, looking down:** no weave seen in one picture; the 37 m film already lies there a second time, turned and 2.7 times larger. Nothing changed.
+- **The pictures of step 20 showed a hero lying still** (`--walk` was not given), so part of the missing wake was the picture and not the game. Swimming, there was white water at the chest and the tail and little at the arms.
+- **Loading:** the film takes 1.0 to 1.5 s for each tile on other threads; loading waited 0 ms for it in 3 of 3 starts here.
+- **Pictures looked at after the change:** R 0.8, R 3 dusk, R 3 on Low, R 10 storm, R 60, R 200 from above, beach R 1.2.
+- **Tests on this state:** build 0 errors; godot/test 383 passed, 0 failed; `tools/port/programs.sh --r=3 --at=-11685,2534 --seconds=12 --hour=11 --skip=0.1` (High): RESULT PASS, 0 of 64 pictures waited. Not run again: same, fight, modes, story, net (nothing under `core/` was touched).
+- **Not verified:** a real graphics card; frame time of the two further texture reads; the arms' foam in motion, and whether it falls together with the drawn strokes (it follows the way swum, not the pose); the pictures of the wake at dusk were taken before the way was counted per body.
+- **Open:** the surf's spray at the beach still stands in clumps with an edge.
