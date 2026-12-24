@@ -67,7 +67,7 @@ public partial class StoryGame : Node3D
     void Open(Chapter c, Checkpoint from) { if (opening) return; opening = true; Input.MouseMode = Input.MouseModeEnum.Captured; Callable.From(() => Next(c, from)).CallDeferred(); }
     bool opening; void Next(Chapter c, Checkpoint from)
     {
-        var up = GetParent(); var tree = GetTree(); up.RemoveChild(this); QueueFree(); var n = new StoryGame { Chapter = c, From = from, Name = "Story" }; up.AddChild(n); if (n.Stands) return;
+        var up = GetParent(); var tree = GetTree(); var mode = ProcessMode; up.RemoveChild(this); QueueFree(); var n = new StoryGame { Chapter = c, From = from, Name = "Story", ProcessMode = mode }; up.AddChild(n); if (n.Stands) return;
         up.RemoveChild(n); n.QueueFree(); Safety.After = "The chapter could not begin"; Input.MouseMode = Input.MouseModeEnum.Visible; tree.Paused = false; tree.ChangeSceneToFile("res://game/start.tscn");
     }
 
