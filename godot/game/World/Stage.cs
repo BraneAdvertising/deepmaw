@@ -25,7 +25,7 @@ public partial class Stage : Node3D
         AddChild(Fx = new Fx { Ground = (x, z) => Mathf.Max(0, w.Island.HeightAt(x, z)) }); AddChild(army = new ArmyView(w, Fx)); AddChild(soldiers = new SoldierView()); AddChild(debris = new DebrisView(w, Fx)); AddChild(Splash = new Splashes(w)); Fx.Water = Splash.Burst; Fx.Tremor = (at, k) => { jolt = Mathf.Max(jolt, k); jar = at; };
         KaijuView.Chewed += Fx.Crumbs; Quality.Changed += Reach; Quality.Higher += Higher; Reach();
     }
-    public override void _ExitTree() { Quality.Changed -= Reach; Quality.Higher -= Higher; if (Fx != null) KaijuView.Chewed -= Fx.Crumbs; }
+    public override void _ExitTree() { Preparing = false; Quality.Changed -= Reach; Quality.Higher -= Higher; if (Fx != null) KaijuView.Chewed -= Fx.Crumbs; }
     /// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
     /// <summary>Who draws people and cars; Survival gives it its own (game/Street/Guests.cs).</summary>
     public CrowdView Crowd => crowd;
@@ -51,12 +51,14 @@ public partial class Stage : Node3D
     /// <summary>--tour: what each stop of the loading tour took and how many drawing programs it built.</summary>
     void Tell(LookLevel l) { if (Main.Arg("tour") == null) return; long t = (long)Time.GetTicksMsec(), n = Look.Compiled(); if (tick > 0) GD.Print($"TOUR {l.Id} {t - tick} ms, {n - built} programs"); tick = t; built = n; }
     /// <summary>The player asks for a higher level than loading has prepared: a page with a bar while its programs are built, or the first pictures of the match would wait for them. The game stands still behind the settings; where it does not (online) the level changes at once.</summary>
+    /// <summary>The page "Preparing the pictures" is up.</summary>
+    public static bool Preparing { get; private set; }
     System.Func<Task> again; async void Higher(LookLevel l)
     {
         var q = Quality.It; if (again == null || !GetTree().Paused || look.Warming) { q.Set(l); return; }
         var page = new CanvasLayer { Layer = 100, ProcessMode = ProcessModeEnum.Always }; AddChild(page); var back = new ColorRect { Color = new Color(0.008f, 0.03f, 0.04f), MouseFilter = Control.MouseFilterEnum.Stop }; page.AddChild(back); back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var text = Ui.UiStyle.Text("Preparing the pictures", 30, 900, Colors.White); back.AddChild(text); text.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); text.GrowHorizontal = Control.GrowDirection.Both; text.GrowVertical = Control.GrowDirection.Both; var bar = Readying.Bar(back, 28); var word = Readying.Word(back, 56); var tree = GetTree(); void Move() { if (IsInstanceValid(bar)) bar.Value = Readying.Share; } tree.ProcessFrame += Move;
-        ulong from = Time.GetTicksMsec(); long had = Look.Compiled(); try { q.Set(l); word.Visible = Readying.FirstTime; await again(); } catch (System.Exception e) { GD.PushError($"The level could not be prepared: {e}"); } finally { tree.ProcessFrame -= Move; if (IsInstanceValid(page)) page.QueueFree(); } GD.Print($"LEVEL {l.Id} prepared in {Time.GetTicksMsec() - from} ms, {Look.Compiled() - had} programs");
+        var text = Ui.UiStyle.Text("Preparing the pictures", 30, 900, Colors.White); back.AddChild(text); text.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); text.GrowHorizontal = Control.GrowDirection.Both; text.GrowVertical = Control.GrowDirection.Both; var bar = Readying.Bar(back, 28); var word = Readying.Word(back, 56); var tree = GetTree(); void Move() { if (IsInstanceValid(bar)) bar.Value = Readying.Share; } tree.ProcessFrame += Move; Preparing = true;
+        ulong from = Time.GetTicksMsec(); long had = Look.Compiled(); try { q.Set(l); word.Visible = Readying.FirstTime; await again(); } catch (System.Exception e) { GD.PushError($"The level could not be prepared: {e}"); } finally { Preparing = false; tree.ProcessFrame -= Move; if (IsInstanceValid(page)) page.QueueFree(); } GD.Print($"LEVEL {l.Id} prepared in {Time.GetTicksMsec() - from} ms, {Look.Compiled() - had} programs");
     }
     public async Task Warm(ChaseCamera cam, Monster hero, System.Action also)
     {

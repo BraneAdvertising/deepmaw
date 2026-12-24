@@ -5579,5 +5579,5 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Also:** new names for the rain and the hidden line of numbers no longer made in every picture; the lobby asks for the network address every 2 s instead of every picture; a double press on a chapter starts it once.
 - **REVIEW_DEC24:** 2 (Stage._Ready calls Ball.Again, Deck.Off = false), 3 (Herd.Wide, plus-minus 60 km, for dust, debris, army, soldiers, sparks, puffs, drift, sea life), 4 (Quality.Refresh keeps the fitted shadow distance), 5 (Stage.Warm with try/finally).
 - Found by reading, by six helpers and the review: except for the pages and the breaks, the effects were not seen in the game before or after.
-- Listed, not mended: Escape works behind "Preparing the pictures"; TitleStage tries a failed step again in every picture; Story and Survival count no waiting text of their own.
-- Tests: rounds.sh 1 of 1 on 2 and 4 cores and again after the last changes on 4; loose.sh; one picture of a town fight, High, looks right. Rule tests not run (core untouched by this).
+- Mended after this list was written: Escape worked behind "Preparing the pictures"; the title tried a failed step again in every picture. Listed, not mended: Story and Survival count no waiting text of their own.
+- Tests: rounds.sh 1 of 1 on 2 and 4 cores and again after the last changes on 4; loose.sh; one picture at the shore, High: no fault seen; the monster's shadow has jagged edges there, the same with the old boxes. The town itself was not looked at. Rule tests not run (core untouched by this).
