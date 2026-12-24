@@ -36,7 +36,7 @@ public sealed class Monster
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
     public Frenzy Frenzy;
-    int lastFoot; readonly int[] near = new int[256];
+    int lastFoot; float turning; readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
     { Species = s; X = PrevX = x; Z = PrevZ = z; Yaw = PrevYaw = yaw; R = PrevR = PeakR = r; Mass = StartMass = Growth.MassOf(r); Form = Growth.Form(r); }
@@ -73,11 +73,13 @@ public sealed class Monster
         float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
         Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); KnockX = Num.Damp(KnockX, 0, 3.5f, dt); KnockZ = Num.Damp(KnockZ, 0, 3.5f, dt);
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
-        if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
-        else TurnNow = Num.Damp(TurnNow, 0, 6, dt);
+        if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); turning = Num.Damp(turning, Math.Clamp(hd * 3.4f, -turnMax, turnMax), 8, dt); t = Num.Lerp(t, turning, guard ? 0 : Heavy);   // a heavy body gathers way into a turn (web: turnW)
+            Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
+        else { TurnNow = Num.Damp(TurnNow, 0, 6, dt); turning = 0; }
 
         float gait = 1 - 0.55f * Heavy * MathF.Cos(2 * Stride * Num.Tau) * Num.Clamp01(SpeedNow / MathF.Max(0.01f, 0.45f * sp));
         float nx = X + (Vx * gait + KnockX) * dt, nz = Z + (Vz * gait + KnockZ) * dt;
+        if (!guard && want) { float side = Middle * R * Num.Lerp(0.6f, 1, Heavy) * turning * dt; nx += MathF.Cos(Yaw) * side; nz -= MathF.Sin(Yaw) * side; }   // it turns about its middle: the jaws swing round, not the hind legs
         w.Obstacles?.Collide(ref nx, ref nz, 0.5f * R, Y + 0.35f * Growth.Small(R), Y + Growth.ModelHeight * R);
         foreach (var o in w.Monsters)
         {
@@ -94,8 +96,10 @@ public sealed class Monster
             w.Emit(EventKind.Step, X + c * side * R + s * 0.4f * R, Y, Z - s * side * R + c * 0.4f * R, R, Id);
         }
     }
-    /// <summary>Metres covered by one full stride (two steps).</summary>
-    public float StrideLength => 3.1f * R;
+    const float Middle = 0.75f;
+    /// <summary>Metres covered by one full stride (two steps).
+    /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).</summary>
+    public float StrideLength => Num.Lerp(5.9f, 3.1f, Heavy) * R * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
     void Fall(World w, float dt)
     {
