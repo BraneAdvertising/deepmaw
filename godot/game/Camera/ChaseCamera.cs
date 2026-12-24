@@ -9,7 +9,7 @@ namespace Deepmaw;
 public partial class ChaseCamera : Camera3D
 {
     Monster who; readonly RandomNumberGenerator rnd = new();
-    public float Yaw, Pitch = 0.24f, Zoom = 1; float arm, shake, room = 1, calm, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; public Monster Who => who;
+    public float Yaw, Pitch = 0.24f, Zoom = 1; float arm, shake, room = 1, calm, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; /* how much of the arm the walls leave, 0 to 1 */ public float Room => room; public Monster Who => who;
     /// <summary>0..1: it stands before the one it follows instead of behind (entrance, end of a match); steering is not touched. Round: which way it goes there, 1 or -1.</summary>
     public float Ahead, Round = 1; Vector3 target; bool first = true;
     /// <summary>Set by scenes other than Main (online).</summary>

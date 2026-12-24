@@ -40,6 +40,10 @@ public partial class Strip : Node
         if (ji >= jump.Length) { QuitGuard.Now(GetTree()); return; }
         now = jump[ji++]; var w = main.World; var m = main.Player;
         if (now.StartsWith("star")) { var sk = w.Isles.Skies; if (w.Match?.Finale == null) { int n = 0; foreach (var o in sk.Orbs) if (n++ % 20 != 0) w.Food.Remove(o.Food); main.Ahead(() => w.Match?.Finale != null || w.Time > 600); } float to = w.Time + (now.Contains(':') ? float.Parse(now[5..], CultureInfo.InvariantCulture) : 1); main.Ahead(() => w.Time >= to); jt = 6; return; }
+        if (now.StartsWith("deep"))   /* "deep:80" metres under water, off the coast */
+        {
+            float d = float.Parse(now[5..], CultureInfo.InvariantCulture), x = 600; while (x < 9000 && w.Island.HeightAt(x, 0) > -d - 2.5f * m.R) x += 50; m.X = m.PrevX = x; m.Z = m.PrevZ = 0; for (int i = 0; i < 90; i++) { m.Y = m.PrevY = -d; m.Vy = 0; m.In = default; m.In.MoveX = 1; m.In.Down = true; int left = 1; main.Ahead(() => left-- <= 0); } GD.Print($"JUMP bed there {w.Island.HeightAt(m.X, m.Z):F0}, hero at {m.Y:F0}"); jt = 6; return;
+        }
         m.R = m.PrevR = m.PeakR = float.Parse(now, CultureInfo.InvariantCulture); m.Mass = Growth.MassOf(m.R); m.Form = Growth.Form(m.R); float till = w.Time + 0.4f; main.Ahead(() => w.Time >= till); jt = 9;
     }
     async void Shot()

@@ -21,7 +21,7 @@ public partial class GullView : Node3D
         t += dt; var c = hero.Position; for (int i = 0; i < birds.Length; i++)
         {
             var b = birds[i]; float w = 0.35f + 0.06f * i, a = t * w * ((i & 1) == 0 ? 1 : -1) + i * 1.9f, r = 7 + 3.5f * i, dir = (i & 1) == 0 ? 1 : -1; Vector3 at = new(c.X + MathF.Cos(a) * r, c.Y + 5.5f + 1.6f * i + 0.5f * MathF.Sin(t * 0.7f + i), c.Z + MathF.Sin(a) * r); float yaw = MathF.Atan2(-MathF.Sin(a) * dir, MathF.Cos(a) * dir), bank = 0.35f * dir, scale = 1;
-            if (own && i == 0) { var to = c - eye; float l = to.Length(); to /= l; var side = to.Cross(Vector3.Up).Normalized(); at = eye + to * 0.42f * l + side * 0.075f * l * MathF.Sin(t * 0.8f + 1) + side.Cross(to) * 0.05f * l; yaw = MathF.Atan2(side.X, side.Z) * 1; bank = 0.25f + 0.1f * MathF.Sin(t); scale = MathF.Max(0.25f, 0.16f * l); }
+            if (own && i == 0) { var to = c - eye; float l = to.Length(); to /= l; var side = to.Cross(Vector3.Up).Normalized(); at = eye + to * 0.6f * l + side * (0.09f + 0.05f * MathF.Sin(t * 0.8f + 1)) * l + side.Cross(to) * 0.045f * l; /* a bird over the beach, not a wall before the lens */ yaw = MathF.Atan2(side.X, side.Z) * 1; bank = 0.25f + 0.1f * MathF.Sin(t); scale = MathF.Max(0.2f, 0.062f * l); }
             b.Position = at; b.Rotation = new(0, yaw, bank); b.Scale = Vector3.One * scale; float gust = MathF.Max(0, MathF.Sin(t * 0.55f + i * 2)), flap = MathF.Sin(t * 9 + i) * 0.5f * gust + 0.12f; for (int k = 0; k < 2; k++) { float s = k == 0 ? 1 : -1; var arm = b.GetChild<Node3D>(1 + k); arm.Rotation = new(0, 0, s * flap); arm.GetChild<Node3D>(1).Rotation = new(0, 0, s * (-0.22f + 0.6f * MathF.Sin(t * 9 + i - 0.9f) * 0.5f * gust)); }
         }
     }

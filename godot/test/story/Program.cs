@@ -36,7 +36,8 @@ if (args.Length > 0 && args[0] == "play")
     return 0;
 }
 
-Check("every line of the first chapters is recorded", StoryTexts.Lines().All(s => voice.Find(s).File != "") && StoryMap.Chapters.Take(5).All(c => voice.Find(StoryRun.Last(c)).File != ""), string.Join(" | ", StoryTexts.Lines().Where(s => voice.Find(s).File == "")) + $"{voice.Count} texts known");
+/* off the Earth nobody speaks: those two are read */ var mute = new[] { "solar", "horizon" }.SelectMany(c => { var t = StoryTexts.Of(c); return t.Opening.Concat(t.Goal).Append(t.Fail); }).Where(s => s != null).ToArray();
+Check("every line of the first eleven chapters is recorded", StoryTexts.Lines().Except(mute).All(s => voice.Find(s).File != "") && StoryMap.Chapters.Take(5).All(c => voice.Find(StoryRun.Last(c)).File != ""), string.Join(" | ", StoryTexts.Lines().Except(mute).Where(s => voice.Find(s).File == "")) + $"{voice.Count} texts known");
 {
     var p = new Profile(); var a = Play("spawn", p, 7, 0.6f); string film = $"{a.Films:F0} s of film, first bite {a.First:F1} s, {a.Seconds:F0} s of play, {2.3f * a.Run.Hero.R:F2} m";
     Check("chapter 1 from the newsreel to its last line", a.Act == Act.Won && a.Sane && a.Said.Contains("Four miles below, something drank the light.") && a.Said[^1] == "The surviving ones, at any rate.", film); Check("the newsreel takes about half a minute, the first bite comes within ten seconds of play", new SceneRunLength(Scenes.Newsreel(voice)).T is > 25 and < 40 && a.First < 10, $"{Scenes.Newsreel(voice).Length:F1} s");
