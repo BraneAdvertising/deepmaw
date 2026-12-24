@@ -5679,3 +5679,11 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - GORMAUL's tail is the model's: 1.15, 0.82 and 0.53 of a radius long in the first three forms, none in the fourth. The forms are swapped at once (R 1.8, 6, 17), so the last half radius goes in one moment at R 17. Not mended: a matter of the models or of a short shrinking before the swap.
 - Not mended: feet that hang up to 0.21 R over a slope at R 1.
 - Tests: godot/test 457 passed, 0 failed. test/fight and net_test not run again: only a pose changed since they passed.
+
+## 2026-12-24, port, city lane (branch h33/build), part 27: far towns by night, wear on walls
+
+- `shaders/scale/isle.gdshader`: beyond 0.9 to 2.6 km a far town glows at night in spots of lamp and window light; before, its lights were smaller than a point there. Pictures: docs/art/port/city_16.jpg (R 300 above, R 1200 below, day and night). At R 1200 the town shows as a lit town; at R 300 the towns lie small near the horizon and partly behind the hero.
+- `shaders/city/front.gdshaderinc`: lit shops glare less, so that one sees the goods at night; streaks of dirt from the roof and at the foot of the wall, faint in the picture. docs/art/port/city_17.jpg.
+- Triangles and draw calls: R 1 at night the same as before (1,597,644 / 465), R 1200 at night the same (1,381,613 / 479).
+- Only shaders changed: no rule test run after part 26. Whether the new shader text builds a program in play was not measured. Not verified: a real card, motion.
+- Not begun from the lead's list: balconies, roofs, entrances anew, materials from free libraries, pipes in torn houses.
