@@ -36,6 +36,13 @@ somewhere else: the host presses "Friend elsewhere", then "Copy the address", an
 in and presses Join. If that fails: UPnP must be on in the host's router, or let the other one open the match, or
 use Tailscale (free for private use) on both computers and type the 100.x.x.x address.
 
+IT DOES NOT START
+"DEEPMAW is damaged and can't be opened": it is not damaged, the Mac says this about programs without Apple's
+paid signature. Use the Terminal line above.
+"You can't use this version of the application with this version of macOS": the game needs macOS 14.
+It stopped while loading: start it again, it then chooses the lowest graphics by itself.
+Nothing happens: send the log, deepmaw.log in the folder "logs", see below.
+
 WHERE THE SAVE LIES
 In your home folder: Library/Application Support/DEEPMAW-game (in the Finder: Go, Go to Folder,
 ~/Library/Application Support/DEEPMAW-game). The folder "logs" in it tells what happened; send it if something fails.

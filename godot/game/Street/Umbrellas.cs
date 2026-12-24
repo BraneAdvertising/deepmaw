@@ -27,7 +27,7 @@ public partial class CrowdView
     {
         for (int k = 0; k < c.Lx.Length; k++)
         {
-            if (lorries.Count <= k) { var g = new Guest { Kind = 1, Own = 0.31f + 0.4f * k }; lorries.Add(g); OtherCars.Add(g); } float s = MathF.Sin(c.Lyaw[k]), n = MathF.Cos(c.Lyaw[k]), x = c.Lx[k] - s * c.Lv[k] * back, z = c.Lz[k] - n * c.Lv[k] * back; lorries[k].Seen = food.Alive[c.LorryFood[k]]; lorries[k].Driven = true; lorries[k].At = new Transform3D(new Basis(Vector3.Up, c.Lyaw[k]), new Vector3(x, w.Island.HeightAt(x, z) + 0.03f, z));
+            if (lorries.Count <= k) { var g = new Guest { Kind = k == 0 ? 1 : 5 /* a van, a pickup: there is no lorry among CarShapes */, Own = 0.31f + 0.4f * k }; lorries.Add(g); OtherCars.Add(g); } float s = MathF.Sin(c.Lyaw[k]), n = MathF.Cos(c.Lyaw[k]), x = c.Lx[k] - s * c.Lv[k] * back, z = c.Lz[k] - n * c.Lv[k] * back; lorries[k].Seen = food.Alive[c.LorryFood[k]]; lorries[k].Driven = true; lorries[k].At = new Transform3D(new Basis(Vector3.Up, c.Lyaw[k]), new Vector3(x, w.Island.HeightAt(x, z) + 0.03f, z));
         }
     }
 }

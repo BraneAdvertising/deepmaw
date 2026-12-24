@@ -28,7 +28,7 @@ public sealed partial class Crowd
         }
         for (int i = 0; i < of.Length; i++) { doorsOf[i] = Doors.Count; if (of[i] != null && Doors.Count + of[i].Count < MostDoors) Doors.AddRange(of[i]); }
         doorsOf[^1] = Doors.Count; if (Doors.Count == 0) return;
-        for (int i = 0; i < FirstGuest; i++) if (!Stands[i] && !Sits[i] && Dice(i, 81) < (night ? 0.5f : 0.12f) && town.Block[block[i]] == 1) { int n = doorsOf[block[i] + 1] - doorsOf[block[i]]; if (n > 0) Enter(i, doorsOf[block[i]] + (int)(Dice(i, 82) * n)); }
+        for (int i = 0; i < FirstGuest; i++) if (!Stands[i] && !Sits[i] && Dice(i, 81) < (night ? 0.8f : 0.12f) && town.Block[block[i]] == 1) { int n = doorsOf[block[i] + 1] - doorsOf[block[i]]; if (n > 0) Enter(i, doorsOf[block[i]] + (int)(Dice(i, 82) * n)); }
     }
     void Enter(int i, int door) { var d = Doors[door]; float s = MathF.Sin(d.Yaw), c = MathF.Cos(d.Yaw); GoesTo[i] = (short)door; Inside[i] = 2; X[i] = d.X - s * In; Z[i] = d.Z - c * In; Y[i] = Ground(X[i], Z[i]); /* else it keeps the height of the street it came from */ Vx[i] = Vz[i] = 0; Yaw[i] = d.Yaw; int e = PersonFood[i]; food.Move(e, X[i], Y[i], Z[i], Yaw[i]); food.Hide(e); }
     /// <summary>Nobody has torn at the house.</summary>
@@ -52,7 +52,7 @@ public sealed partial class Crowd
     /// <summary>Inside: comes out after a while, not while something large is near; at once and in panic when its house is torn open or falls.</summary>
     void Indoors(World w, int i)
     {
-        var d = Doors[GoesTo[i]]; bool hit = !Quiet(d); if (!hit) { int beat = (int)(w.Tick / 60) + i; if (w.Tick / Think % 20 != i % 20 || Dice(i, beat * 5 + 84) > (night ? 0.012f : 0.03f)) return; foreach (var m in w.Monsters) if (m.Alive && m.R > 0.55f) { float x = m.X - d.X, z = m.Z - d.Z, q = 14 * m.R + 10; if (x * x + z * z < q * q) return; } }
+        var d = Doors[GoesTo[i]]; bool hit = !Quiet(d); if (!hit) { int beat = (int)(w.Tick / 60) + i; if (w.Tick / Think % 20 != i % 20 || Dice(i, beat * 5 + 84) > (night ? 0.0035f : 0.03f)) return; foreach (var m in w.Monsters) if (m.Alive && m.R > 0.55f) { float x = m.X - d.X, z = m.Z - d.Z, q = 14 * m.R + 10; if (x * x + z * z < q * q) return; } }
         float s = MathF.Sin(d.Yaw), c = MathF.Cos(d.Yaw); if (hit) { X[i] = d.X + s * 0.5f; Z[i] = d.Z + c * 0.5f; Fear[i] = 1; } else Fear[i] = 0; Inside[i] = (byte)(hit ? 0 : 3); Yaw[i] = d.Yaw; Y[i] = Ground(X[i], Z[i]); dir[i] = (sbyte)(Dice(i, (int)(w.Tick / 60) + 85) < 0.5f ? 1 : -1); int e = PersonFood[i]; food.Move(e, X[i], Y[i], Z[i], Yaw[i]); food.Show(e); Do(i, hit ? Deed.Panic : Deed.Walk, 0);
     }
     /// <summary>Online guest: the host says where this one is on its way through a door.</summary>

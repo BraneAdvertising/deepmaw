@@ -207,7 +207,7 @@ Nothing clips: `--scene=brawl` (the hero and three of its size in one heap): pea
 | Chapter 8 | -23.1 | -19.0 | 5.3 | -4.7 |
 | Online, host | -24.0 | -23.0 | 1.4 | -9.0 |
 
-Quietest to loudest: 10 LU, Survival (a person who hides) to a brawl at R 25. Nothing was levelled out further: big monsters are to be louder.
+(The chapters were later brought to one loudness, all thirteen between -19.3 and -21.3 LUFS over 150 s: `SoundView.TrimOf`.) Quietest to loudest: 10 LU, Survival (a person who hides) to a brawl at R 25. Nothing was levelled out further: big monsters are to be louder.
 
 ### First and last
 
@@ -216,3 +216,21 @@ Quietest to loudest: 10 LU, Survival (a person who hides) to a brawl at R 25. No
 ### Late additions
 
 `SoundMore.cs`, pack `more`. **The slow end of a fight** (`Camera/KnockOut.cs`): the fight lane lets everything sink in pitch; here the world grows dull and the music steps back 12 dB, air is drawn in, and the last blow falls (`Slows`, called by Main in every picture). **Between teeth:** a helicopter is a wreck of its own number (`Army.EatenFlyer`), a tank is food of the kind Tank. **Squid:** for 2.8 s after it struck its arms are round its prey (`Grips`). **Beach:** guests and boats of `Crowd` (core/Street/Beach.cs). **Headlines:** the press in chapter 9, the wire in chapter 10. **Islands** that are eaten go under. Staged: `--scene=ko --who=gormaul`, `chew`, `guests --r=0.4`. The way from the title through a match to the result page: `$GODOT --headless --path godot -- --titlerec=/tmp/r.wav --titlefor=6 --length=12 --soundfor=62`. Chapter 9 -17.3 LUFS (loudest 3 s -13.3), chapter 10 -18.5 (-14.5), 150 s each.
+
+### Music for hours
+
+Until now each feeling had one loop: 74 s (small), 63 s (big), 80 s (Survival), 64 s (space); in a quarter of an hour the same tune came round about twelve times. Now `music.py pieces` writes 27 pieces into the pack `pieces` (about 27 MB): seven for a small hero, eight for a big one, seven for Survival, five for space. The first of each is the old track. All of one feeling share key and tempo, so the layers hunted, fight and giant and the calls of victory fit under every one. Behind each piece lies a rest of 42 to 96 s, in which only the world is heard (and the layers, when there is a fight).
+
+| Feeling | Pieces | One round |
+|---|---|---|
+| small | 7 | 15 min 5 s |
+| big | 8 | 16 min 21 s |
+| Survival | 7 | 15 min 33 s |
+| space | 5 | 15 min 28 s |
+
+`SoundScore.cs` plays them as a list that is sample-exact with the layers, holds it when the feeling changes and goes on there, and begins the next match with the next piece. `--soundlog` prints `PIECE` with every change. The title has its one track of 48 s, and `--music=old` the web version's loops.
+
+### Off the Earth
+
+`SoundSpace.cs`, pack `space`. On the Earth it gets duller the higher the ears are; when the Earth lets go (`Skies.Out`) a push, the last air that roars past for nine seconds, and then none: no surf, no wind, everything outside 17 dB fainter and dull, one's own mouth and breath through the bones, and every 22 to 48 s a radio (hiss and tones, no voice), never while somebody speaks. What is swallowed sounds by its kind (rock, planet, gas giant, star, cloud, galaxy, hole). After the Sun, and before the star bursts, there is no sound at all for a moment. Staged: `--scene=leave`; a boat that flees: `--scene=flight --r=0.9`.
+
