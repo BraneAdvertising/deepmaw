@@ -35,7 +35,7 @@ public partial class Main : Node3D
     /// <summary>--mode=duel | feast | free: a match with its rules from the command line. --rivals=n for free.</summary>
     static Core.Modes.Setup Rules()
     {
-        var s = Arg("mode") switch { "duel" => Core.Modes.Setup.Duel((uint)ArgF("seed", 7)), "feast" => Core.Modes.Setup.Feast((uint)ArgF("seed", 7)), "free" => Core.Modes.Setup.Free((uint)ArgF("seed", 7), (int)ArgF("rivals", 3)), _ => null };
+        var s = Arg("mode") switch { "duel" => Core.Modes.Setup.Duel((uint)ArgF("seed", 7)), "feast" => Core.Modes.Setup.Feast((uint)ArgF("seed", 7)), "free" => Core.Modes.Setup.Free((uint)ArgF("seed", 7), (int)ArgF("rivals", 3)), _ => null }; if (s != null && ArgF("length", 0) is > 0 and var last) s.Length = last;
         if (s != null) { s.StartR = ArgF("r", s.StartR); if (System.Enum.TryParse<Species>(Arg("who"), true, out var hero)) s.Hero = hero; } return s;
     }
 

@@ -4735,6 +4735,10 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Tests: godot/test 302 passed, 0 failed (a first run failed on FERROX falling away from a blow from the side; it leans 0.3 to that side now, the check asks for that and for back and face, HabitChecks.cs). test/fight not run again (only poses changed).
 - Not verified: in the running game with the slow motion; getting up from the face.
 
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the end of a match without signs
+- Played with real keys to the result page (tools/port/play.sh, a duel of 30 s with the new `--length=30`): the clock ends it, DEEPMAW hangs its head, the page "Defeat" comes about 3.6 s later. Before, the whole interface stayed on the picture, even an old lesson; GameLink.cs hides it now for those seconds, in matches and in Survival (Survival not filmed again).
+- PlayDriver.cs: the pictures of the end were stale in the last commit (drawing was switched off again in the same step); mended.
+- Not verified: an end by swallowing, with the slow motion before it, in a played match.
 ## 2026-12-24, port, city lane (branch h33/build), part 20: rubble on far islands; what a landing there costs
 
 - `core/City/Mounds.cs`: every far town gets a field of rubble of its own when the first wall falls there; asked, filled and emptied through the one of the first island, so walking, sound, online play and eating follow the same rule. `FarHouses.cs`, `Isles.cs`: a swallowed island takes its field along. `HouseView.cs`, `MoundView.cs`: drawn on worker threads as at home. Picture: docs/art/port/city_13.jpg (a house felled for the picture, the heap behind it).
@@ -4794,3 +4798,9 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Tests: story suite with chapter 10 "all passed", 538.0 s (chapters 1 to 10, port/next 3466fe2d). tools/port/all.sh on 66ff8676: 13 of 14 parts, 1015 s; net failed two counts in chapter 7 for two (the friend ate 4 things where more than 5 were asked: the test player of the story now wins it in 80 s). The two numbers in net_test/Tales.cs are lower for that chapter; `net_test story deep 7` then 15 PASS, 0 FAIL; the whole net_test was not run again.
 - tools/port/story_play.sh was in its file twice after a merge, the second half ran with empty words; one copy again.
 - Not verified: a real start of chapter 10 to the end of loading (280 s beside other work were not enough; running alone now), chapter 10 for two online (not built), the change of size in motion, a real graphics card, a human player.
+- Merged with port/next (8da7e8a4): godot/test 302 passed, 0 failed; test/fight all passed; net_test not run.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): a whole duel to its end
+- A full duel played with real keys from the title (tools/port/play.sh, DEEPMAW against FERROX, 4:17): FERROX goes down with the fight lane's slow motion, is swallowed, the interface disappears, the camera swings before DEEPMAW, which roars, then the page "Victory". The two lanes' parts follow each other without a break in the pictures (one every 0.4 s).
+- Nothing changed. Picture: docs/art/port/kaiju_match_end.jpg.
+- Not verified: sound, the same end with the other species or as the loser, a graphics card, a person playing.
