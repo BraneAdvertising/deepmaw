@@ -3386,6 +3386,11 @@ Added after part 9: the hospital was looked at in the town of seed 7 (wing at -6
 **Files of other lanes touched:** Main.cs, World/Stage.cs, Net/OnlineGame.cs, Modes/SurvivalGame.cs, Story/StoryGame.cs, Audio/SoundView.cs, shaders ground, city/ground, city/house, city/ruin, city/front_head, plants/plant, scale/block, scale/isle, sea/sea (one or two lines each), test/modes/Program.cs.
 **Picture:** docs/art/port/look_6.jpg, rows: rainy night before / after; R 60 before / after; R 600 before, R 1200 after; sea at dusk, R 60 at night; storm by day, bolt.
 **Tests:** godot/test "ALL GOOD", city "191 passed, 0 failed", modes "all passed" (one new: the day passes evenly), all three before the last changes of shaders and light, no core file changed after them. net_proof REAL=1 with one guest "all passed". Level switch in the demo, night and rain: 0 programs compiled, slowest picture 74 to 799 ms (two programs ran at once, software). Story chapter 3 runs.
-**Not verified:** any time on a real card; the day passing by eye (only its arithmetic); clouds, bolt and shadows in motion; Online by eye; Survival by eye with a hunter near; Story chapters other than 3; that nothing is compiled in play (tools/port/programs.sh was still running at this commit); the last change in StoryGame (edge light off in night chapters) by eye.
+**Not verified:** any time on a real card; the day passing by eye (only its arithmetic); clouds, bolt and shadows in motion; Online by eye; Survival by eye with a hunter near; Story chapters other than 3; the last change in StoryGame (edge light off in night chapters) by eye.
 **Merged with port/next 8e3b2b7d:** the online and sound lanes had meanwhile added the water, the edge light and the thunder themselves; theirs is kept.
 **Open:** small zigzag at the hole in storm clouds remains.
+
+### look lane, port part 5, after the merge
+- On the merged state: godot/test "206 passed, 0 failed", city "ALL GOOD", modes exit 0. `tools/port/programs.sh`: Free Play from 17:36 into the night, 60 s, RESULT PASS (0 of 173 pictures waited, 10 specializations in the background); Duel in a storm at R 6, 30 s, RESULT PASS (0 of 87, 5 in the background). Survival at 21:00 looked at in one picture, no hunter in it.
+- net_proof and the level switch were run before the merge, not again after it.
+- One game with everything warmed up takes 8.5 to 9.2 GB with the software card (pictures and buffers included): two at once were killed for lack of memory on a 16 GB machine.
