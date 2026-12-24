@@ -4673,3 +4673,5 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Picture: docs/art/port/kaiju_throw300.jpg (throw from the flight to getting up, DEEPMAW and SKRITCH; Survival's two ends).
 - Not verified: slow motion and Closing one after the other in a real match; a throw into the sea; GORMAUL's swimming from the front; a graphics card; a person playing.
 - Tests, on the merged state: godot/test 301 passed, 0 failed; test/fight all passed. net_test not run.
+- tools/port/sound/loud.sh stood in the file twice after a merge with the test lane's change; now once, with the exit code of theirs and all modes.
+- Tests after the last merge: godot/test 301 passed, godot/test/sound 10 passed (before two small last edits: no swimming and wading sounds in space). Cost at 60 pictures a second, Free Play R 12, against 686fc7fb: 0.47 -> 0.44 ms, mixing thread 14.5 -> 14.4 % of a core. Not run: fight, city, modes, scale, story, net, packed builds.
