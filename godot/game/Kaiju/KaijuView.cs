@@ -23,6 +23,8 @@ public partial class KaijuView : Node3D
     public KaijuView(Monster monster) { m = monster; }
     /// <param name="g">what the feet stand on; without it the island of the match</param>
     public KaijuView(Monster monster, IGround g) { m = monster; ground = g; }
+    /// <summary>For scenes without Main (Survival, online, story, title): the feet stand on this world's island.</summary>
+    public KaijuView(Monster monster, World w) { m = monster; ground = new MatchGround(w); }
     public override void _Ready()
     {
         for (int i = m.Form; i < 4; i++) { var model = KaijuModel.Of(m.Species, i); movers[i] = new Mover(model.Rig, m.Species, (uint)m.Id + 1); AddChild(bodies[i] = model.Skeleton()); bodies[i].Visible = false; }   // the grown forms too: nothing is loaded in play

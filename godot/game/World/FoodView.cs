@@ -44,6 +44,7 @@ public partial class FoodView : Node3D
     public void Apply(List<SimEvent> events)
     {
         if (food.Count > slot.Length) Late();
+        foreach (var e in events) if (e.Kind == EventKind.Back && e.Target >= 0 && slot[e.Target] >= 0) Dress(e.Target);
         foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && slot[e.Target] >= 0) kinds[food.Kind[e.Target]].Multimesh.SetInstanceTransform(slot[e.Target], new Transform3D(Basis.FromScale(Vector3.One * 1e-6f), new Vector3(e.X, -500, e.Z)));
     }
 }

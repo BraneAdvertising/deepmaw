@@ -7,6 +7,7 @@ import { SEA } from './world.js';
 import { LO } from './model_fx.js';
 import { QUALITY } from './game.js';
 import { passed } from './ultrarule.js';
+import { meleeClear } from './melee.js'; import { release } from './melee_grab.js'; import { lockEnd } from './clinch.js'; import { meleeCamReset } from './meleecam.js'; import { armReset } from './camarm.js';
 
 export const BENCH_V = 1;
 const lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k);
@@ -91,6 +92,8 @@ const cfgOf = (w) => ({ mode: 'free', seed: 7, mood: w.mood, size: 1, density: 1
 const raf = () => new Promise((r) => { let done = 0; const f = (t) => { if (!done) { done = 1; r(t); } }; requestAnimationFrame(f); });
 let running = null;
 export const benchRunning = () => !!running;
+/** a scene starts afresh: a bite, a hold, a shoving match or a meal of the scene before ends here. The rival is put elsewhere while it still had its teeth in the hero, and the camera then backed off by its size to keep it in the picture: the deep sea was filmed from 130 to 330 m away */
+function fresh(g) { for (const r of g._grabs || []) release(g, r, false); if (g._grabs) g._grabs.length = 0; for (const m of g.monsters) { if (m.lock) lockEnd(g, m.lock); meleeClear(m); m.in.bite = false; } if (g.swallowAnims) g.swallowAnims.length = 0; g.camDist = 0; meleeCamReset(); armReset(); }
 /** run the test. o: { q quality, secs seconds a scene, only [scene numbers], settle seconds, onPhase(text, k, loading), onScene(name, game) } -> results, also when it was stopped with stopBench() */
 export async function runBench(g, o = {}) {
   if (running) return null; const secs = o.secs || 9, say = o.onPhase || (() => {}), sav = { q: g.quality, raf: g.raf, rnd: Math.random, auto: g.renderer.info.autoReset, muted: g.audio && g.audio.muted, hud: g.hud }; const J = (running = { stop: false });
@@ -115,7 +118,7 @@ export async function runBench(g, o = {}) {
         g.begin(); camOn(); g.governor.enabled = false; g.hud.showHud(false); g.paused = false; for (let n = 0; n < 400 && g.monsters.some((m) => m.intro > 0) && performance.now() - t0 < 60000; n++) { g.step(1 / 30); if (n % 20 === 19) await raf(); } S = s; }
       /* settle: the scene is set and drawn unmeasured until its models and shaders are in; what that costs is the "first look" */
       let cut = 0, r = null; do {
-        hidden = false; k = 0; say(S.name, i / list.length, false); S.prep(g); { const P = g.player; g.camTarget.set(P.x, P.y + 1.25 * P.R, P.z); } g.camSmooth = 0; g.camCur = null; g._armDd = undefined; for (let n = 0; n < 60 && !J.stop; n++) { at(1 / 30); g.slowT = 0; g.step(1 / 30); if (n % 15 === 14) await raf(); } /* two seconds of the world: camera arm, bodies, water */ const id0 = lastId(), T1 = performance.now(), lim = (o.settle ?? 2.5) * 1000; let first = 0, n = 0;
+        hidden = false; k = 0; say(S.name, i / list.length, false); fresh(g); S.prep(g); { const P = g.player; g.camTarget.set(P.x, P.y + 1.25 * P.R, P.z); } g.camSmooth = 0; g.camCur = null; g._armDd = undefined; for (let n = 0; n < 60 && !J.stop; n++) { at(1 / 30); g.slowT = 0; g.step(1 / 30); if (n % 15 === 14) await raf(); } /* two seconds of the world: camera arm, bodies, water */ const id0 = lastId(), T1 = performance.now(), lim = (o.settle ?? 2.5) * 1000; let first = 0, n = 0;
         while (!J.stop && (n < 3 || performance.now() - T1 < lim || (S.wait && S.wait(g) && performance.now() - T1 < 3 * lim))) { const a = performance.now(); one(1 / 30, false); sync(); first = Math.max(first, performance.now() - a); n++; await raf(); if (performance.now() - T1 > 4 * lim) break; }
         const firstSh = lastId() - id0; if (J.stop) break;
         /* measured */
