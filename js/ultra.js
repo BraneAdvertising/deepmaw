@@ -174,7 +174,7 @@ export class Ultra extends Pass {
   /** shutter and lens for this frame. Reduced motion: no smear. The lens only in cut-scenes; it follows the hero, or what the scene names (cine.active.focus) */
   lens(g, cam) {
     const red = g.hud && g.hud.feel && g.hud.feel.reduced; this.uc.uShut.value = red || this.reset > 0 || !(this.dt > 0) ? 0 : 0.5 * this.blur * Math.min(1.5, (1 / 60) / this.dt * 1);   /* the shutter stays open for a 120th of a second, whatever the frame rate */
-    const D = this.uc.uDof.value, c = g.cine && g.cine.active, P = c && c.focus && c.focus.x !== undefined ? c.focus : g.player, on = c && P && !(g.player && g.player.human && P === g.player) ? 1 : 0; D.x += (on - D.x) * Math.min(1, this.dt * 4); if (D.x < 0.01) D.x = 0; if (on) { const e = cam.matrixWorld.elements, z = Math.max(cam.near * 2, -((P.x - e[12]) * e[8] + ((P.y || 0) + (P.R || 0) - e[13]) * e[9] + (P.z - e[14]) * e[10])); D.y += (z - D.y) * (D.x < 0.05 ? 1 : Math.min(1, this.dt * 5)); }
+    const D = this.uc.uDof.value, c = g.cine && g.cine.active, P = c && c.focus && c.focus.x !== undefined ? c.focus : g.player, on = c && P && !(g.player && g.player.human && P === g.player) ? 1 : 0; D.x += (on - D.x) * Math.min(1, this.dt * 4); if (D.x < 0.01) D.x = 0; if (on) { const e = cam.matrixWorld.elements, z = Math.max(cam.near * 2, -((P.x - e[12]) * e[8] + ((P.y || 0) + (P.R || 0) - e[13]) * e[9] + (P.z - e[14]) * e[10])); D.y += (z - D.y) * (D.x < 0.05 || this.reset > 0 ? 1 /* a cut: the new shot is sharp at once */ : Math.min(1, this.dt * 5)); }
   }
   end() { const c = this.G.camera; c.projectionMatrix.copy(this.pr); c.projectionMatrixInverse.copy(this.pri); }
   render(r, write, read, dt) {

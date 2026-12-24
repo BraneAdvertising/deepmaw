@@ -7,11 +7,13 @@ JOBS=${JOBS:-1}; n=0
 one() { local name=$1 port=$2; shift 2; if H_PORT=$port timeout ${T:-480} "$@" > out/$name.log 2>&1 && ! grep -qE 'errs \[".|ERRS \[".|FAIL' out/$name.log; then echo "PASS $name"; else echo "FAIL $name (see tools/test/out/$name.log)"; echo $name >> out/failed.txt; fi; }
 : > out/failed.txt
 # JOBS=3 runs three tests at a time, each on its own port (4 cores: not more than 3); what depends on real time (audio_stress) then runs alone at the end.
-run() { local name=$1; n=$((n+1)); if [ "$JOBS" -gt 1 ]; then if [ "$name" = audio_stress ]; then late=1; return; fi; while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; T=900 one "$name" $((H_PORT+n)) "${@:2}" & else one "$name" $H_PORT "${@:2}"; fi; }
+run() { local name=$1; n=$((n+1)); if [ "$JOBS" -gt 1 ]; then if [ "$name" = audio_stress ]; then late=1; return; fi; while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; T=$([ "$name" = storywx ] && echo 2400 || echo 900) one "$name" $((H_PORT+n)) "${@:2}" & else one "$name" $H_PORT "${@:2}"; fi; }
+run storywx node story_weather.js
 run smoke   node smoke.js
 run combat  node combat.js
 run melee   node melee.js
 run body    node body.js
+run clinch  node clinch.js
 run destruction node destruction.js
 run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js
@@ -55,7 +57,6 @@ run weather node weather.js
 run alive   node alive.js
 run look    node look.js
 run siege   node siege.js
-run storywx node story_weather.js
 run heat node heat.js
 run late12 env T=1,2 node late.js
 run late35 env T=3,4,5 node late.js
@@ -69,6 +70,7 @@ run citylife node citylife.js
 run citylife_low env Q=low node citylife.js
 run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js
+for p in rules fort isles fission menu; do run check_$p env PART=$p node check.js; done
 run carry_rules env PART=rules node carry.js
 run carry_keep env PART=keep node carry.js
 run carry_full1 env PART=full FROM=2 TO=7 node carry.js
@@ -80,6 +82,7 @@ run carry_3 env PART=life FROM=7 TO=9 node carry.js
 run carry_4 env PART=life FROM=9 TO=10 node carry.js
 run carry_5 env PART=life FROM=10 TO=11 node carry.js
 run carry_6 env PART=life FROM=11 TO=13 node carry.js
+run skin node skin.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail

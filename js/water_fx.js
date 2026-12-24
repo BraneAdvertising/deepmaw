@@ -185,7 +185,7 @@ export class WaterFX {
   }
   /** SHORE: near the beach foam and spray have the colour of the light that falls on them (as the foam of the surf, js/shore.js), and foam rides the waves */
   lit(w, Mu) {
-    const S = w.shore, k = S ? S.w : 0; if (!(k > 0)) { Mu.uSfA.value.w = 0; if (Mu.uSfT.value !== noSurf()) Mu.uSfT.value = noSurf(); return; } Mu.uSfT.value = S.tex; Mu.uSfA.value.copy(S.U.uSfA.value); Mu.uSfB.value.copy(S.U.uSfB.value); const U = w.waterMat.uniforms; Mu.uTime.value = U.uTime.value;
+    const S = w.shore, k = S ? S.w : 0; if (!(k > 0)) { Mu.uSfA.value.w = 0; if (Mu.uSfT.value !== noSurf()) Mu.uSfT.value = Mu.uSfW.value = noSurf(); return; } Mu.uSfT.value = S.tex; Mu.uSfW.value = S.wTex; Mu.uSfC.value = S.U.uSfC.value; Mu.uSfA.value.copy(S.U.uSfA.value); Mu.uSfB.value.copy(S.U.uSfB.value); const U = w.waterMat.uniforms; Mu.uTime.value = U.uTime.value;
     const h = U.uSkyHor.value, t = U.uSkyTop.value, c = U.uSunCol.value, L = U.uSunDir.value, e = (U.uNight.value > 0.5 ? 0.9 : 3) * 0.3 * Math.min(1, (L.y + 0.35) / 1.05), T = this.tint, f = (a, b, s, o) => o + (Math.min(1.1, ((a * 0.55 + b * 0.45) * 0.85 + s * e) * 0.9) - o) * k; T.setRGB(f(h.r, t.r, c.r, T.r), f(h.g, t.g, c.g, T.g), f(h.b, t.b, c.b, T.b));
   }
   state(m) { let o = this.st.get(m); if (!o) { o = { y: m.y, vy: 0, head: m.y + 1.35 * m.R, sub: !!m.subm, cdB: m.cd ? m.cd.bite : 0, roar: false, br: null, brT: -9, hU: false, sheetT: 0, sheetK: 1, bubT: 0, foamT: 0, bowT: 0, brthT: 0 }; this.st.set(m, o); } return o; }
@@ -220,7 +220,7 @@ export class WaterFX {
       const dx = m.x - o.x, dz = m.z - o.z, d = Math.hypot(dx, dz), spd = dt > 0 ? d / dt : 0, spN = Math.min(1.3, spd / (1.7 * R + 0.25)); o.x = m.x; o.z = m.z;
       o.sp += (spN - o.sp) * Math.min(1, dt * 6); if (d > 1e-5 && spN > 0.03) { const t = Math.min(1, dt * 10); o.hx += (dx / d - o.hx) * t; o.hz += (dz / d - o.hz) * t; const l = Math.hypot(o.hx, o.hz) || 1; o.hx /= l; o.hz /= l; }
       { const w = m.swim && m.swim.on && !m.subm ? m.swim.w : 0; if (w > 0.01) { const W = SWK[m.palKey] || SWK.deepmaw, mp = m.mouthPos || m, f = W.h * R; cx += (mp.x - Math.sin(m.yaw) * f - m.x) * w; cz += (mp.z - Math.cos(m.yaw) * f - m.z) * w; r += (W.r * R - r) * w; } }   /* SWIM: the water is parted by the head */
-      const i = n * 4; A[i] = cx; A[i + 1] = cz; A[i + 2] = r; A[i + 3] = k; V[i] = o.hx; V[i + 1] = o.hz; V[i + 2] = o.sp * k; V[i + 3] = 0; n++;
+      const i = n * 4; A[i] = cx; A[i + 1] = cz; A[i + 2] = r; A[i + 3] = k; V[i] = o.hx; V[i + 1] = o.hz; V[i + 2] = o.sp * k; V[i + 3] = 0.8 * R; n++;
       if (m.intro > 0) { o.in = true; o.y = m.y; continue; }   // the emergence has its own show
       // entering the water / landing in it
       const fell = (o.y - m.y) / Math.max(dt, 1e-3);
@@ -229,6 +229,7 @@ export class WaterFX {
       o.air = !!m.air; o.y = m.y;
       if (m.air) continue;
       const swimS = m.swim && m.swim.on && !m.subm;
+      { const S = w.shore; if (S && S.w > 0) { /* SEA: a breaker runs against the body: it is thrown up on the side it comes from */ const c = S.coast(m.x, m.z); if (c.s > 0.3 && c.s < 60 && c.w > 0.2) { const t = U.uTime.value, u = S.warp(t + S.tau(c.s + 0.4 * R) + S.psi(c.l)) / 5.6, j = Math.floor(u); if (o.crest !== undefined && j > o.crest && j - o.crest < 3) { const e = S.eta(c.s + 0.4 * R, c.l, c.w, t) /* at the crest itself */, H = Math.max(0, e); if (H > 0.07 * R) { const q = Math.min(1, H / (0.55 * R)), sz = R * (0.3 + 0.5 * q), bx = m.x + c.nx * 0.5 * R, bz = m.z + c.nz * 0.5 * R; this.stat.hit = (this.stat.hit || 0) + 1; this.spray(bx, bz, sz, Math.round(8 + 16 * q), 0.6 + 0.9 * q, -c.nx * 0.5, -c.nz * 0.5); this.splashAt(bx, SEA, bz, sz * 0.75, 0.45 + 0.75 * q); this.mist(bx, bz, sz, 2 + Math.round(3 * q), 1.2); this.foam(m.x - c.nx * 0.5 * R, m.z - c.nz * 0.5 * R, sz * 0.9, 5, 0.55); } } o.crest = j; } else o.crest = undefined; } }
       if (swimS) this.wake(m, o, this.state(m), dt);
       // legs pushing through
       else if (o.sp > 0.07) {
@@ -238,7 +239,7 @@ export class WaterFX {
       } else { o.idleT -= dt; if (o.idleT <= 0) { o.idleT = 1.4 + Math.random() * 1.2; this.ripple(m.x, m.z, R * 0.55); } }
       if (m.whirlT > 0 && Math.random() < dt * 30) { const a = Math.random() * 6.2832; this.spray(m.x + Math.cos(a) * R * 1.15, m.z + Math.sin(a) * R * 1.15, R * 0.5, 2, 1, Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.5); if (Math.random() < 0.3) this.ripple(m.x, m.z, R * 1.1); }
     }
-    for (let i = n * 4; i < A.length; i++) { A[i] = 0; V[i] = 0; } U.uMonN.value = n;
+    for (let i = n * 4; i < A.length; i++) { A[i] = 0; V[i] = 0; } U.uMonN.value = n; if (U.uTB) { /* SEA: a circle round everything that stirs the water: outside it the shader skips all of it */ const B = U.uTB.value, Rp = U.uRip.value, tt = U.uTime.value; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i++) { const r = Math.max(A[i * 4 + 2] * 16, V[i * 4 + 3] * 26); x0 = Math.min(x0, A[i * 4] - r); x1 = Math.max(x1, A[i * 4] + r); z0 = Math.min(z0, A[i * 4 + 1] - r); z1 = Math.max(z1, A[i * 4 + 1] + r); } for (let i = 0; i < U.uRipN.value; i++) { const sz = Rp[i * 4 + 3], age = tt - Rp[i * 4 + 2]; if (!(sz > 0) || age > 4) continue; const r = sz * 12; x0 = Math.min(x0, Rp[i * 4] - r); x1 = Math.max(x1, Rp[i * 4] + r); z0 = Math.min(z0, Rp[i * 4 + 1] - r); z1 = Math.max(z1, Rp[i * 4 + 1] + r); } if (x1 > x0) B.set(0.5 * (x0 + x1), 0.5 * (z0 + z1), 0.5 * Math.hypot(x1 - x0, z1 - z0), n ? Math.max(V[3], V[7] || 0) / 0.8 : 1); else B.set(0, 0, 0, 1); }
     if (this.mem.size > 12) for (const m of this.mem.keys()) if (!m.alive) this.mem.delete(m);
     this.track(dt);
     // ---- the spray mesh: its clock, the light and fog it is seen in ----
@@ -277,6 +278,9 @@ export class WaterFX {
       // going under
       if (sub && !wasSub) { this.stat.dive++; this.bubbles(m.x, m.y + 0.9 * R, m.z, R * 1.1, 36, (m.vx || 0) * 0.3, 0, (m.vz || 0) * 0.3); this.ripple(m.x, m.z, R * 1.1); this.foam(m.x, m.z, R * 0.9, 6, 0.7); }
       // water running off a body that came out
+      { const dp = SEA - m.y; if (dp > 0.95 * R) o.wetT = 1; else if (o.wetT > 0 && dp < 0.75 * R && !m.air && !(m.intro > 0)) {   /* SEA: it wades out: the sea runs off it in sheets for a moment, then it drips for ten seconds */
+        if (o.wetT === 1) { o.wetT = 0.999; o.sheetT = Math.max(o.sheetT, 1.8); o.sheetK = Math.max(o.sheetK || 0, 0.55); this.stat.off = (this.stat.off || 0) + 1; } o.wetT -= dt / 10; const gD = this.grav(R, R); let nn = Math.floor(16 * o.wetT * q * dt + Math.random());
+        while (nn-- > 0) { const an = Math.random() * 6.2832, rr = R * _rnd(0.2, 0.7), px = m.x + Math.cos(an) * rr, pz = m.z + Math.sin(an) * rr, py = m.y + R * _rnd(0.5, 1.3), s = R * _rnd(0.008, 0.02); this.sp.add(DROP, px, py, pz, (m.vx || 0) * 0.6, 0, (m.vz || 0) * 0.6, s, s, Math.sqrt((2 * Math.max(0.1 * R, py - Math.max(SEA, m.y))) / gD), gD, 0, 0.8, 0.05); } } }
       if (o.sheetT > 0) { o.sheetT -= dt; const k = Math.min(1, o.sheetT) * o.sheetK, nS = (14 + 22 * k) * q * dt * 30 * Math.min(1, o.sheetT); const gS = this.grav(R, R); let nn = Math.floor(nS + Math.random());
         while (nn-- > 0) { const an = Math.random() * 6.2832, el = Math.random() * 2 - 0.6, px = m.x + Math.cos(an) * R * 0.85 * Math.sqrt(1 - Math.min(0.95, el * el * 0.5)), pz = m.z + Math.sin(an) * R * 0.85, py = m.y + R * (1.1 + 1.1 * el); if (py < SEA + 0.05 * R) continue; const s = R * _rnd(0.015, 0.045);
           this.sp.add(Math.random() < 0.4 ? SHEET : DROP, px, py, pz, (m.vx || 0) * 0.5 + Math.cos(an) * R * 0.25, Math.min(o.vy * 0.3, 0) - R * _rnd(0.1, 0.5), (m.vz || 0) * 0.5 + Math.sin(an) * R * 0.25, s, s * 1.3, Math.sqrt((2 * (py - SEA + R)) / gS) + 0.2, gS, 0.05, 0.85, 0.09); } }

@@ -56,9 +56,9 @@ function paddle(q, k) {
 function swimLimb(sp, quad, i, q, k, d, a, tn, br) {
   const off = i ? Math.PI : 0, s1 = Math.sin(q + off), c1 = Math.cos(q + off), k2 = 0.55 + 0.45 * Math.min(1.2, k), fin = Math.max(br, Math.max(0, (i ? -1 : 1) * tn)); let o;
   if (sp === 'gormaul') { const dp = paddle(q + off, k), bs = breast(q); o = {}; for (const n in dp) o[n] = dp[n] + (bs[n] - dp[n]) * d; }
-  else if (sp === 'skritch') { o = { arm: -48 + 3 * s1 * k, raise: 4, elb: 72, hip: -72 + 17 * s1 * k2, knee: 34 + 26 * Math.max(0, c1) * k2 };   /* the hind feet kick small and quick */ o.arm += (25 - o.arm) * fin; o.raise += (45 - o.raise) * fin; o.elb += (20 - o.elb) * fin; }
+  else if (sp === 'skritch') { o = { arm: -48 + 3 * s1 * k, raise: 4, elb: 72, hip: -46 + 15 * s1 * k2, knee: 6 + 24 * Math.max(0, c1) * k2 };   /* the hind feet kick small and quick */ o.arm += (25 - o.arm) * fin; o.raise += (45 - o.raise) * fin; o.elb += (20 - o.elb) * fin; }
   else if (sp === 'ferrox') o = { arm: -14, raise: -24, elb: -68, hip: FXH, knee: FXK };   /* the arms swept straight back along the flanks (the elbow opened out from its bent rest pose), the hands drawn in against the legs */
-  else { o = { arm: -58 + 2 * s1 * k, raise: 4, elb: 80, hip: -96 + 3 * s1 * k, knee: 16 };   /* the legs folded straight back beside the tail */ o.arm += (10 - o.arm) * fin; o.raise += (55 - o.raise) * fin; o.elb += (25 - o.elb) * fin; }   /* DEEPMAW */
+  else { o = { arm: -58 + 2 * s1 * k, raise: 4, elb: 80, hip: -60 + 5 * s1 * k2, knee: -14 + 9 * Math.max(0, c1) * k2 };   /* the legs trail beside the root of the tail, the feet below the back, and steer with small strokes (at -96 the shins, bent by nature, stood up over the back) */ o.arm += (10 - o.arm) * fin; o.raise += (55 - o.raise) * fin; o.elb += (25 - o.elb) * fin; }   /* DEEPMAW */
   if (a > 0.01 && sp !== 'ferrox') { const A = quad ? { arm: 55, raise: 14, elb: 22, hip: -22, knee: 24 } : { arm: 30, raise: 48, elb: 26, hip: -30, knee: 18 }; for (const n in A) o[n] += (A[n] - o[n]) * a; }   /* a breach: limbs flung out */
   return o;
 }
@@ -246,7 +246,7 @@ export function poseKaiju(S, c, M, st, dt) {
 
   // ---------------- charge (atomic breath and heat ray) and injury
   const nAll = S.nk > 0.001 ? S.nk : 0, chg = mon ? (mon.nukeFire > 0 ? 1 : mon.breathOn ? 0.35 : nAll) : 0; S.chg = damp(S.chg || 0, chg, chg > (S.chg || 0) ? 10 : 3, dt); c.setCharge(S.chg);
-  if (Math.abs(hurt - S.dmg) > 0.01 || S.dmg < 0) { S.dmg = hurt; c.setDamage(hurt); }
+  if (Math.abs(hurt - S.dmg) > 0.01 || S.dmg < 0) { S.dmg = hurt; c.setDamage(Math.min(0.16, 0.2 * hurt));   /* FIGHT: the second skin of the pack (all of the hide raw below half health) looked painted on: real wounds show the damage now (js/body.js, js/bitemarks.js), this only adds scrapes */ }
 
   // ---------------- jaw (the procedural bite / roar / eat / breath / hang) and head aim
   let jaw = clamp(p.jaw.rotation.x * 57.29578 * 1.15, 0, 75) + 40 * S.fire + 45 * lg + 60 * sky;

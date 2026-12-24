@@ -64,8 +64,10 @@ export function fmtMult(x) {
 // comparison lines above Eiffel (feel.js owns the small ones): [displayed height m, text]
 export const BIG_REFS = [[828, 'the Burj Khalifa'], [8849, 'Mount Everest'], [2.1e4, 'Manhattan'], [5e4, 'a metropolis'], [3.5e5, 'Switzerland'], [1.1e6, 'France'], [3.47e6, 'the Moon'], [1.27e7, 'the Earth'], [1.4e8, 'Jupiter'],
   [1.39e9, 'the Sun'], [AU, "Earth's orbit"], [9e12, "Neptune's orbit"], [LY, 'a light-year'], [1e18, 'a nebula'], [9.5e20, 'the Milky Way'], [9.5e22, 'the Local Group'], [9.5e23, 'a supercluster'], [8.8e26, 'the observable universe']];
+/** chapter 12: while the Sun hangs in the sky, too big to swallow, the size line does not call the hero 24 times the Sun */
+export const CMPF = { sun: false };
 export function compareBig(H) {
-  let t = null; for (const r of BIG_REFS) if (H >= r[0]) t = r; if (!t) return null;
+  let t = null; for (const r of BIG_REFS) if (H >= r[0] && !(CMPF.sun && r[0] > 1e9 && r[0] < LY)) t = r; if (!t) return null;
   const ratio = H / t[0]; if (t[1] === 'the observable universe') return 'As wide as ' + t[1];
   if (ratio >= 2) return ratio < 1e3 ? `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}× ${t[1]}` : `${fmtMult(ratio)}× ${t[1]}`;
   return /^(the|a) /.test(t[1]) ? (['the Moon', 'the Earth', 'Jupiter', 'the Sun'].includes(t[1]) ? 'Bigger than ' + t[1] : 'As wide as ' + t[1]) : 'As wide as ' + t[1];

@@ -21,6 +21,7 @@
 // Game.build makes one (before the shader warm-up, so every program is compiled behind the loading screen), Game.step ticks it, Game.teardown frees it with the
 // scene. Per-world state (schools, tiles, floor) resets whenever the world or its Entities change (restart, tier swap, seam re-base).
 import * as THREE from 'three';
+import { uwPatch } from './deepblue.js';
 import { KINDS } from './kinds.js';
 import { SPECIES, sceneryModels } from './sealife_models.js';
 import { LO } from './model_fx.js';
@@ -124,6 +125,7 @@ export function slCompile(sh) {
   for (const k in U) sh.uniforms[k] = U[k];
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VH).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VB);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FH + ((sh.defines && (sh.defines.SL_SCN || sh.defines.SL_FLOOR)) ? FN : '')).replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', FOUT);
+  uwPatch(sh, 'vSlW');   /* js/deepblue.js */
   if ((sh.defines && (sh.defines.SL_SCN || sh.defines.SL_FLOOR))) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FCOL).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FNOR);
 }
 function slMat(o = {}) {

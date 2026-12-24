@@ -85,7 +85,7 @@ class Npc {
 
 /* THE UPPER FLOORS: a hero that comes in bigger than the 3.7 m of a normal player (up to 7.6 m after the big way out of chapter 3) emptied the wing in 27 s. So the bigger it comes in, the more of the
    tower's five floors is still occupied: after Code Black they come down the stairs, a group at a time, at the two ends of the wing in turn */
-const GROUP = ['nurse', 'patient', 'doctor', 'patient', 'nurse', 'patient'], STAIRS = [[-17, 14.7], [21, 14.7]], floorsFor = (R) => clamp(Math.ceil((R - 1.65) / 0.1), 0, 5);   /* 3.7 m: none, 4.4 m: three, from 4.8 m: all five (with two floors a hero of 5 m was through in 48 s) */
+const GROUP = ['nurse', 'patient', 'doctor', 'patient', 'nurse', 'patient'], STAIRS = [[-17, 14.7], [21, 14.7]], floorsFor = (R) => clamp(Math.ceil((R - 1.65) / 0.03), 0, 5);   /* 3.7 m: none, from 4.1 m: all five (with two floors a hero of 5 m was through in 48 s, with three one of 4.4 m in 81 s) */
 const BREAK_R = 2.6;   /* from this size on (6 m) the walls of the wing give way: after a second's push, at once from 7.7 m */
 export class Hospital {
   constructor(g, story) {
