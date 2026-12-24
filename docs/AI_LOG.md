@@ -5337,3 +5337,8 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Not verified: anything by ear, the new music above all; chapters 11 to 13 to their ends, the Sun swallowed and the silence after it; Windows, a real sound card, a guest online; the start of the game with 27 MB more to read.
 - Tests after the merge of port/next at 22:14 UTC: godot/test 311 passed, 0 failed; godot/test/sound 10 passed; Duel, chapter 11 and Survival played 20 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
 - Samples: docs/art/port/sound_24_space.ogg (leaving the Earth, chapters 12 and 13, the boat), sound_25_new_music.ogg (24 s each of six of the new pieces, for the owner to judge).
+
+## 2026-12-24 Port, core lane (branch h33/pc): long proof of 14f90740
+- Six drawn matches in one run (software card, Low, one change to High; just before the last merge): PASS, 0 errors, 311 s; on the title after each match 246 nodes, 0 orphans, C# 9 MB, on the card 808, 840, 890, 812, 977, 870 MB; whole program 8.0 GB, 11.6 GB after High, 12.2 GB at the end (that is the software card's own store of programs, not measured on a real one).
+- Package of 14f90740: 20 starts with 8 matches each under the hammer, 4 at a time, without drawing: 160 matches, 0 deaths, 0 errors in play. At the very end each log lists resources "still in use at exit": only with --hammer, whose thread goes on collecting while the engine closes; two ordinary ends are clean.
+- Not verified: Windows, a Mac, a real card; slow rule tests on 14f90740.
