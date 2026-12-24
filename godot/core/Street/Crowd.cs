@@ -102,7 +102,9 @@ const float Clear = Town.Walk - 0.3f;   // half a body before the wall
     }
     static byte KindOf(float u) => (byte)(u < 0.28f ? 0 : u < 0.46f ? 3 : u < 0.6f ? 4 : u < 0.66f ? 5 : u < 0.74f ? 6 : u < 0.87f ? 1 : u < 0.895f ? 7 : u < 0.91f ? 8 : u < 0.92f ? 9 : u < 0.94f ? 1 : 2);
     static float Bulk(byte kind) => kind switch { 2 or 9 => 3.2f, 1 => 2, 8 => 2.2f, 4 or 5 => 1.75f, 3 => 1.5f, _ => 1.6f };
-    static float Half(byte kind) => kind switch { 2 => 6.2f, 9 => 4.3f, 1 or 8 or 5 => 2.8f, 3 => 2.15f, _ => 2.45f };
+    /// <summary>Height and half the width of a kind of car, metres, for cameras.</summary>
+    public static float Tall(byte kind) => kind switch { 2 or 9 => 2.95f, 1 or 8 => 2.25f, 4 or 5 => 1.8f, _ => 1.5f }; public static float Wide(byte kind) => kind is 2 or 9 ? 1.25f : 1;
+    public static float Half(byte kind) => kind switch { 2 => 6.2f, 9 => 4.3f, 1 or 8 or 5 => 2.8f, 3 => 2.15f, _ => 2.45f };
     void Drive(World w, int i, float dt)
     {
         bool ax = alongX[i]; float at = s[i], d = cd[i], v = Cv[i], top = 7.5f + i % 7 * 0.75f, free = 40, half = Half(CarKind[i]);

@@ -106,11 +106,18 @@ public partial class SurvivalGame : Node3D
         foreach (var (g, x, z) in parked) g.Rings = alarmLeft > 0 && Dist(x, z, Game.AlarmX, Game.AlarmZ) < 0.1f && (!Ui.UiSettings.Flashing || World.Time % 0.7f < 0.35f) ? Ui.UiSettings.Flashing ? 1 : 0.5f : 0;
         if (p.Down) low = 1.1f;
         /* the camera over the right shoulder; it comes nearer when a wall is behind it */
-        float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.5f; float free = 0.6f; while (free < 4.4f && !Shut(look + (side + back * free))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);
-        var eye = look + side * MathF.Min(1, arm / 2) + back * arm; { float up = Roofs(look, eye); over = up > over ? Num.Damp(over, up, 12, dt) : Num.Damp(over, up, 3, dt); eye.Y += over; } eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); Eye.Position = eye; Eye.LookAt(eye - back * 10 - Vector3.Up * over * 1.6f);
+        float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.75f; float free = 0.6f; while (free < 3.7f && !Shut(look + (side + back * free))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);
+        var eye = look + side * MathF.Min(1, arm / 2) + back * arm; { float up = Roofs(look, eye); over = up > over ? Num.Damp(over, up, 12, dt) : Num.Damp(over, up, 3, dt); eye.Y += over; } eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); Eye.Position = eye;
+        /* the person stands in the lower third with the feet above the buttons, also where the eye had to rise over a car: the view goes down by as much as the feet do. Looking up on purpose stays free. */
+        float flat = MathF.Max(0.6f, MathF.Sqrt((eye.X - at.X) * (eye.X - at.X) + (eye.Z - at.Z) * (eye.Z - at.Z))), sunk = MathF.Atan2(eye.Y - at.Y, flat) - MathF.Atan2(eye.Y - over - at.Y, flat), down = aim.Pitch + 0.075f + 0.7f * sunk; Eye.LookAt(eye + new Vector3(sn * MathF.Cos(down), -MathF.Sin(down), cs * MathF.Cos(down)) * 10);
+        /* a monster close by is taller than the picture: the lens opens until its head is in, as far as 76 degrees */
+        float open = 55; foreach (var h in Game.Hunters) { var m = h.M; float dx = m.X - eye.X, dz = m.Z - eye.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (!m.Alive || d > 30 * m.R || d > 160 || MathF.Abs(Num.AngDiff(aim.Yaw, MathF.Atan2(dx, dz))) > 0.75f) continue; float top = MathF.Atan2(m.Y + 1.05f * Growth.ModelHeight * m.R - eye.Y, MathF.Max(1, d - m.R)); open = MathF.Max(open, 2 * Mathf.RadToDeg(top + down) + 5); } Eye.Fov = Num.Damp(Eye.Fov, MathF.Min(76, open), 3, dt);
+        dusk ??= Lit(); dusk.Visible = stage.Look.Day < 0.5f; dusk.LightEnergy = 1.3f * (1 - Num.Smooth(0.15f, 0.5f, stage.Look.Day)); dusk.Position = at + new Vector3(-sn * 1.4f - cs * 1.3f, 2.9f - low, -cs * 1.4f + sn * 1.3f);
         flare.Visible = flareLeft > 0; lamp.LightEnergy = flareLeft > 0 ? 5 + (Ui.UiSettings.Flashing ? MathF.Sin(World.Time * 31) : 0) : 0; flash.LightEnergy = alarmLeft > 0 && (!Ui.UiSettings.Flashing || World.Time % 0.7f < 0.35f) ? Ui.UiSettings.Flashing ? 6 : 3 : 0;
         if (Game.Rescue >= 0) { float up = MathF.Max(0, Game.Rescue - (Survival.RescueTime - 14)) / 14; heli.Position = new Vector3(Game.LandX, World.Island.HeightAt(Game.LandX, Game.LandZ) + 70 * up * up, Game.LandZ); rotor.RotateY(dt * 22); }
     }
+    /// <summary>At night a soft cool light over the person's shoulder, or it is a dark figure on dark asphalt. No shadow; made at loading.</summary>
+    OmniLight3D dusk; OmniLight3D Lit() { var l = new OmniLight3D { LightColor = new Color(0.72f, 0.84f, 1), OmniRange = 3.6f, OmniAttenuation = 0.9f, LightSpecular = 0.3f }; AddChild(l); return l; }
     /// <summary>How much higher the eye has to be to look over the cars between it and the person: they would fill the lower half of the picture.</summary>
     float Roofs(Vector3 from, Vector3 to)
     {
@@ -119,7 +126,7 @@ public partial class SurvivalGame : Node3D
             if (MathF.Abs(x - to.X) > 12 || MathF.Abs(z - to.Z) > 12) return; float s = MathF.Sin(yaw), c = MathF.Cos(yaw);
             for (int i = 3; i <= 10; i++) { float t = i / 9f; var q = from.Lerp(to, t); float dx = q.X - x, dz = q.Z - z; if (MathF.Abs(dx * s + dz * c) < half && MathF.Abs(dx * c - dz * s) < wide) up = MathF.Max(up, MathF.Min(2.6f, (y + tall + 0.45f - q.Y) / MathF.Min(1, t))); }
         }
-        if (World.Crowd is { } g) for (int i = 0; i < g.Cars; i++) if (World.Food.Alive[g.CarFood[i]]) { int k = g.CarKind[i]; Car(g.Cx[i], g.Cz[i], g.Cy[i], g.Cyaw[i], k == 0 ? 2.8f : k == 1 ? 3.2f : 6.7f, k == 2 ? 1.8f : 1.5f, k == 0 ? 1.46f : k == 1 ? 2.24f : 3); }
+        if (World.Crowd is { } g) for (int i = 0; i < g.Cars; i++) if (World.Food.Alive[g.CarFood[i]]) { byte k = g.CarKind[i]; Car(g.Cx[i], g.Cz[i], g.Cy[i], g.Cyaw[i], Core.Crowd.Half(k) + 0.35f, Core.Crowd.Wide(k) + 0.35f, Core.Crowd.Tall(k)); }
         foreach (var s in Game.Spots) if (s.Kind != SpotKind.Lid) Car(s.X, s.Z, World.Island.HeightAt(s.X, s.Z), MathF.PI / 2, 2.8f, 1.5f, 1.5f);
         return up;
     }
