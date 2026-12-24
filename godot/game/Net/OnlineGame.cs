@@ -100,7 +100,7 @@ public partial class OnlineGame : Node3D
         public int Join(int s, int k) => Real!.Join(s, k); public void Leave(int s) => Real?.Leave(s); public int TakeEvents(Span<WorldEvent> x) => Real?.TakeEvents(x) ?? 0; public void Apply(in WorldEvent e) => Real?.Apply(e); public void PredictOwn(ref ActorState s, in PlayerInput p, int t) => Real?.PredictOwn(ref s, p, t); public void Between(ref ActorState a, in ActorState q, double v) => Real?.Between(ref a, q, v); public ushort Presses => Real?.Presses ?? 0; public bool Urgent => Real?.Urgent ?? false; public void Extra(int seat, ref BitWriter w, int bits) => Real?.Extra(seat, ref w, bits); public void TakeExtra(ref BitReader r, int tick, int now) => Real?.TakeExtra(ref r, tick, now); public int Doubt() => Real?.Doubt() ?? -1; public void Doubted(int id) => Real?.Doubted(id);
     }
     /// <summary>are this species' models in the game yet? (the kaiju lane adds them)</summary>
-    private static bool Has(int species) => ResourceLoader.Exists($"res://assets/kaiju/{((Species)Math.Clamp(species, 0, 3)).ToString().ToLowerInvariant()}_f0.glb");
+    private static bool Has(int species) => ResourceLoader.Exists(KaijuModel.File((Species)Math.Clamp(species, 0, 3), 0));
     private readonly Dictionary<int, Label3D> _names = new();
     private void Say(string s) { _msg.Text = s; _hint = s == "" ? 0 : 4; }
     public int Me => _h?.ActorOf(0) ?? _g?.Actor ?? -1;
