@@ -627,7 +627,7 @@ export class Building {
     let X = 0, Y = 0, Z = 0, fl = 0, sl = 0, shade = 1, ic = intCols[0];
     const emit = (t, axis, pos, a0, a1, outward) => { // exterior wall; outward = +1/-1 direction of the exterior face
       let ty = t & 127; if (ty === T_DOOR && dec >= 2) facade(ty, axis, pos, a0, a1, outward, fl + FH, 0);
-      let pop = false; if (ty === T_OPEN) { if (!brk0 || rim.st(X + (axis === 0 ? outward : 0), Y, Z + (axis === 0 ? 0 : outward)) >= 0) return; pop = true; ty = Y === 0 && this.front === (axis === 0 ? (outward > 0 ? 1 : 3) : outward > 0 ? 2 : 0) && (this.style === 'shop' || this.style === 'apartment' || this.style === 'station') ? T_SHOP : this.style === 'skyscraper' || this.style === 'office' ? T_CURT : T_WIN; }   /* ---- BREAK ---- an outside edge without a wall: its window was blown out (AbilFX.popGlass), a ragged frame is left */
+      let pop = false; if (ty === T_OPEN) { if (this.raw !== undefined && Y >= this.raw) return; /* CITY LIFE: still being built (js/places.js) */ if (!brk0 || rim.st(X + (axis === 0 ? outward : 0), Y, Z + (axis === 0 ? 0 : outward)) >= 0) return; pop = true; ty = Y === 0 && this.front === (axis === 0 ? (outward > 0 ? 1 : 3) : outward > 0 ? 2 : 0) && (this.style === 'shop' || this.style === 'apartment' || this.style === 'station') ? T_SHOP : this.style === 'skyscraper' || this.style === 'office' ? T_CURT : T_WIN; }   /* ---- BREAK ---- an outside edge without a wall: its window was blown out (AbilFX.popGlass), a ragged frame is left */
       if (ty === T_DOOR) return;
       /* CITY LIFE: lamps burn by rooms and by floors: whole floors at work, whole floors dark, the rest in twos and threes */
       const L0 = axis === 0 ? Z : X, big = lk.s > 0, fq = big ? hash3(this.id * 7 + 1, Y, 61) : 0.5, lp = big ? (fq < 0.1 ? 0.95 : fq < 0.38 ? lit0 * 0.25 : lit0 * 1.15) : lit0, lit = (big ? hash3(this.id * 31 + Math.floor((L0 + Y * 2) / 3), Y * 17 + outward, axis) : hash3(this.id * 31 + X, Y * 17 + Z, axis)) < lp ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
@@ -699,6 +699,14 @@ export class Building {
               Q([ax, h0, az], [bx, h1, az], [bx, h1, bz], [ax, h0, bz], -nxn, -nyn, 0, TILE.RAMP, cc);
             } else { fy(base + hh, ax, bx, az, bz, 1, TILE.RAMP, cc[0], cc[1], cc[2]); fy(base + hh - 0.08, ax, bx, az, bz, -1, TILE.RAMP, cc[0], cc[1], cc[2]); }
           }
+        }
+        if (this.raw !== undefined && y >= this.raw && !shell) {   /* CITY LIFE: still being built: columns, the edges of the slabs, a rail, nets and boards before some bays */
+          const F = [!this.has(x - 1, y, z), !this.has(x + 1, y, z), !this.has(x, y, z - 1), !this.has(x, y, z + 1)], cc = [0.62, 0.6, 0.56], hq = (q) => hash3(hid + x * 3 + q, y * 5, z * 7 + q);
+          if ((F[0] || F[1]) && (F[2] || F[3]) || ((F[0] || F[1]) && z % 2 === 0) || ((F[2] || F[3]) && x % 2 === 0)) { const px = F[1] ? bx - 0.4 : ax + 0.4, pz = F[3] ? bz - 0.4 : az + 0.4; box(px - 0.22, px + 0.22, fl, fl + FH, pz - 0.22, pz + 0.22, TILE.CONC, cc[0], cc[1], cc[2]); }
+          const E = (q, Pt, hx, hz) => { if (!F[q]) return; gq(Pt(0, fl - 0.06, 0.02), Pt(1, fl - 0.06, 0.02), Pt(1, fl + SLAB, 0.02), Pt(0, fl + SLAB, 0.02), hx, 0, hz, TILE.CONC, cc[0], cc[1], cc[2]); if (sl & 2) gq(Pt(0, fl + FH, 0.02), Pt(1, fl + FH, 0.02), Pt(1, fl + FH + ROOFT, 0.02), Pt(0, fl + FH + ROOFT, 0.02), hx, 0, hz, TILE.CONC, cc[0], cc[1], cc[2]);
+            const h = hq(q), T = h < 0.22 ? [0.12, 0.42, 0.2, TILE.CARPET] : h < 0.32 ? [0.95, 0.78, 0.5, TILE.WOOD] : null; for (const s of [1, -1]) { if (T) gq(Pt(0.02, fl + 0.2, -0.02), Pt(0.98, fl + 0.2, -0.02), Pt(0.98, fl + FH - 0.1, -0.02), Pt(0.02, fl + FH - 0.1, -0.02), hx * s, 0, hz * s, T[3], T[0] * (s > 0 ? 1.5 : 0.8), T[1] * (s > 0 ? 1.5 : 0.8), T[2] * (s > 0 ? 1.5 : 0.8)); else for (const r of [0.7, 1.25]) gq(Pt(0, fl + r, -0.05), Pt(1, fl + r, -0.05), Pt(1, fl + r + 0.06, -0.05), Pt(0, fl + r + 0.06, -0.05), hx * s, 0, hz * s, TILE.EDGE, 1.1, 0.42, 0.08); } };
+          E(0, (t, Y1, d) => [ax - d, Y1, az + t * CELL], -1, 0); E(1, (t, Y1, d) => [bx + d, Y1, az + t * CELL], 1, 0); E(2, (t, Y1, d) => [ax + t * CELL, Y1, az - d], 0, -1); E(3, (t, Y1, d) => [ax + t * CELL, Y1, bz + d], 0, 1);
+          if (hq(9) < 0.12) box(ax + 0.6, bx - 0.9, fl + SLAB, fl + SLAB + 0.7, az + 0.7, bz - 1.0, hq(8) < 0.5 ? TILE.WOOD : TILE.BRICK, 0.9, 0.85, 0.8);
         }
         // roof cap
         if (sl & 2) {

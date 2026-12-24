@@ -1,6 +1,7 @@
 // ---- CARS ---- Traffic visuals: signal heads (mast arms with 3 lenses per signalised approach), stop lines, vehicle lamps (head / tail / brake / indicators / sirens),
 // night headlight cones. Everything is instanced (5-6 draw calls in total), procedural, written straight into the instance buffers (no per-frame allocation).
 // Reads the simulation (lane signal state, vehicle state); never writes to it.
+import { WX } from './wx.js';
 import * as THREE from 'three';
 import { segPoint, MODE_DEAD, MODE_WRECK } from './trafficNet.js';
 import { KINDS } from './kinds.js';
@@ -220,7 +221,7 @@ export class TrafficViz {
     const D = this.doorM; D.count = this.nd; D.visible = this.nd > 0; if (this.nd) { D.instanceMatrix.needsUpdate = true; D.instanceColor.needsUpdate = true; }
     this.nl = n; this.nc = nk; this.stats.lamps = n; this.stats.cones = nk;
     const L = this.lampM; L.count = n; L.visible = n > 0; if (n) { L.instanceMatrix.clearUpdateRanges(); L.instanceMatrix.addUpdateRange(0, n * 16); L.instanceMatrix.needsUpdate = true; L.instanceColor.clearUpdateRanges(); L.instanceColor.addUpdateRange(0, n * 3); L.instanceColor.needsUpdate = true; }
-    const K = this.coneM; K.count = nk; K.visible = nk > 0; if (nk) { K.instanceMatrix.clearUpdateRanges(); K.instanceMatrix.addUpdateRange(0, nk * 16); K.instanceMatrix.needsUpdate = true; this.coneMat.opacity = mood === 'night' ? 0.3 : 0.17; }
+    this.coneMat.opacity = 0.4 * (1 - 0.6 * Math.min(1, WX.rain)); /* CITY LIFE: wet asphalt throws a headlight on ahead, little of it comes back */ const K = this.coneM; K.count = nk; K.visible = nk > 0; if (nk) { K.instanceMatrix.clearUpdateRanges(); K.instanceMatrix.addUpdateRange(0, nk * 16); K.instanceMatrix.needsUpdate = true; this.coneMat.opacity = mood === 'night' ? 0.3 : 0.17; }
   }
   // one lamp box: centre (x,y,z), heading (c = cos yaw, s = sin yaw), size w across x g high x d deep, colour C
   emit(mA, cA, n, x, y, z, c, s, w, g, d, C, k) {
