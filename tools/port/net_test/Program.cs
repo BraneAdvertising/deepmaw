@@ -12,6 +12,7 @@ if (args.Length > 0 && args[0] == "fights") { Fight(); Console.WriteLine(bad == 
 if (args.Length > 0 && args[0] == "giants") { for (int k = 1; k <= 12; k++) { BadLine.Seed = k * 7; Giants(); } return bad; }
 if (args.Length > 0 && args[0] == "dives") { Scuffle(); Dives(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "forces") { Forces.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "foot") { Foot(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "parties") { Parties.Run((c, t, v) => Ok(c, t, v)); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "houses") { Town(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
@@ -19,9 +20,10 @@ Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Trees(); Scuffle(); Dives(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Parties.Run((c, t, v) => Ok(c, t, v));
+Trees(); Scuffle(); Dives(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Tale(); Parties.Run((c, t, v) => Ok(c, t, v));
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
+void Tale() { Tales.Run((c, t, v) => Ok(c, t, v), "spawn", 7, true); Tales.Run((c, t, v) => Ok(c, t, v), "beach", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "spawn", 11, false, 0.03, 20); }
 void Foot() { OnFoot.Run((c, t, v) => Ok(c, t, v), 3, 60, true); OnFoot.Run((c, t, v) => Ok(c, t, v), 5, 100, false); OnFoot.Run((c, t, v) => Ok(c, t, v), 11, 100, false, 0.03); }
 void Town() { Houses.Run((c, t, v) => Ok(c, t, v), 6, 0.005, 0.002, 0); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03); Houses.Run((c, t, v) => Ok(c, t, v), 16, 0.15, 0.03, 0.03, 40); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03, 44, true); }
 void Fight() { foreach (var (r, d, j, l) in new[] { (3f, 0.005, 0.002, 0.0), (3f, 0.15, 0.03, 0.03), (14f, 0.15, 0.03, 0.03), (5f, 0.15, 0.03, 0.03) }) Fights.Run((c, t, v) => Ok(c, t, v), r, d, j, l, r == 5); }

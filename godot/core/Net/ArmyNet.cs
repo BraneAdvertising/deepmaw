@@ -21,7 +21,7 @@ public sealed partial class WorldSim
 
     private void ForcesBegin()
     {
-        if (World.Town == null || Foot != null) return; if (Match != null) { Army = Match.Army; Hunters = Match.Hunters; if (Army != null) Army.March = true; if (_host || Army == null || Hunters == null) return; } else { Brawl.Walls = World.Obstacles as ICover; Army = new Army(World, Brawl, World.Town); Hunters = new Hunters(World, Brawl); } if (_host) { World.Systems.Add(Army); World.Systems.Add(new Collateral(Brawl, Army)); World.Systems.Add(Hunters); return; }
+        if (World.Town == null || Foot != null || Story != null) return; if (Match != null) { Army = Match.Army; Hunters = Match.Hunters; if (Army != null) Army.March = true; if (_host || Army == null || Hunters == null) return; } else { Brawl.Walls = World.Obstacles as ICover; Army = new Army(World, Brawl, World.Town); Hunters = new Hunters(World, Brawl); } if (_host) { World.Systems.Add(Army); World.Systems.Add(new Collateral(Brawl, Army)); World.Systems.Add(Hunters); return; }
         _unit = new Word[Army.Units.Length, Kept]; _hunter = new Word[Hunters.Most, Kept]; for (int i = 0; i < Army.Units.Length; i++) for (int k = 0; k < Kept; k++) _unit[i, k].Tick = -1; for (int i = 0; i < Hunters.Most; i++) for (int k = 0; k < Kept; k++) _hunter[i, k].Tick = -1;
     }
 

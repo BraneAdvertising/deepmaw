@@ -5,11 +5,12 @@ namespace Deepmaw.Core.Story;
 public sealed class StoryPilot
 {
     readonly StoryRun g; readonly float skill; readonly Rng rnd; readonly int[] near = new int[512]; int prey = -1; float until, stuck, idle, dodge, dx0, dz0; readonly int[] skip = new int[6]; int skips;
-    public StoryPilot(StoryRun run, float skill, uint seed) { g = run; this.skill = skill; rnd = new Rng(seed * 131 + 7); }
+    /// <summary>friend: plays the friend instead of the hero</summary>
+    readonly bool friend; public StoryPilot(StoryRun run, float skill, uint seed, bool friend = false) { this.friend = friend; g = run; this.skill = skill; rnd = new Rng(seed * 131 + 7); }
     public string Say => $"prey {prey} gun {gun} hide {hideFor:F1} free {free:F1} wedged {wedged:F1} way {way.Count}@{step} idle {idle:F1} in {g.Hero.In.MoveX:F2},{g.Hero.In.MoveZ:F2} next {(g.Next(out float a, out float b) ? $"{a:F0},{b:F0}" : "-")}";
     public void Step(World w)
     {
-        var m = g.Hero; m.In.Breath = false; if (!g.Playing || m.Downed > 0) { m.In = default; return; } var F = w.Food; m.In.Run = false; if ((idle -= World.Dt) > 0) { m.In.MoveX = m.In.MoveZ = 0; return; }
+        var m = friend ? g.Friend : g.Hero; if (m == null) return; m.In.Breath = false; if (!g.Playing || m.Downed > 0) { m.In = default; return; } var F = w.Food; m.In.Run = false; if ((idle -= World.Dt) > 0) { m.In.MoveX = m.In.MoveZ = 0; return; }
         if (g.Town != null) { if (free > 0) { free -= World.Dt; var (nx, nz) = g.Net.At(Around(w, m, m.X, m.Z, true)); if (free > 0.02f) { nx = g.Net.X(g.Net.Column(m.X)); nz = g.Net.Z(g.Net.Row(m.Z)); } Head(m, nx, nz); return; } wedged = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.1f && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.15f * m.Speed * World.Dt ? wedged + World.Dt : 0; if (wedged > 0.8f + 0.35f * MathF.Max(0, m.R - 3) /* a heavy body needs its time to turn */) { wedged = 0; free = g.Hospital != null && g.Hospital.Inside(m.X, m.Z, 6) ? 0.35f : 1.5f; again = inAgain = 0; after = -1; if (prey >= 0) skip[skips++ % skip.Length] = prey; prey = -1; return; } if (g.Police != null && Town(w, m)) return; if (g.Army != null && War(w, m)) return; if (g.Hospital != null && Wards(w, m)) return; }
         if (g.Army != null && prey >= 0 && w.Town.Blocks(m.X, m.Y + 1.5f * m.R, m.Z, F.X[prey], F.Y[prey] + 1, F.Z[prey])) { skip[skips++ % skip.Length] = prey; prey = -1; }   /* behind a house: not worth the way */
         /* something raises its claws: out of the way, if it notices */
