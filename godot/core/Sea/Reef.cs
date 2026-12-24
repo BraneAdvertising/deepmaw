@@ -25,7 +25,9 @@ public sealed class Reef
     /// <summary>Number of the first head in Food; -1: they are not food in this world.</summary>
     public int First { get; private set; } = -1;
     /// <summary>Makes the heads food. Host and guests must do it at the same place of their set-up, so that the list is the same.</summary>
-    public void Enter(Food f) { First = f.Count; foreach (var k in Rocks) f.Add(Coral, k.X, k.Y, k.Z, k.Yaw, k.Size, Worth); }
+    public void Enter(Food f) { First = f.Count; foreach (var k in Rocks) { float s = MathF.Max(k.Size, Reach(-k.Y)); f.Add(Coral, k.X, k.Y, k.Z, k.Yaw, s, Worth * Growth.MassOf(k.Size) / Growth.MassOf(s)); } }
+    /// <summary>The size a thing at this depth must count as, so that whoever is big enough to eat it also reaches down to it: a swimmer floats, and its jaws come 2 R below its feet (Monster.Eat). Without it a small swimmer stands over a head for ever.</summary>
+    public static float Reach(float depth) => (depth + 1) / (3.25f / Growth.EatMax + 1);
     const float Spacing = 6.6f, From = 3.6f, To = 24;
 
     /// <summary>Uneven, about -1..1, the same shape for every head.</summary>

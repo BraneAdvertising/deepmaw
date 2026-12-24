@@ -22,7 +22,7 @@ public sealed class Forage
     public static void Head(Monster m, float x, float z) { float dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 0.05f * m.R) { m.In.MoveX = m.In.MoveZ = 0; return; } m.In.MoveX = dx / d; m.In.MoveZ = dz / d; }
     int Pick(World w, Monster m)
     {
-        var f = w.Food; float lo = 0.1f * m.R, best = 0; int b = -1;
+        var f = w.Food; float lo = 0.1f * m.R, best = 0; int b = -1; bool sea = false;   // reef and fish feed badly and lie in a ring: who goes for them grazes there for ever, so only when there is nothing else
         for (float r = 12 * m.R + 15; r < 700; r *= 2.6f)
         {
             int n = f.Near(m.X, m.Z, r, near); for (int k = 0; k < n; k++) Judge(near[k]);
@@ -30,10 +30,11 @@ public sealed class Forage
         }
         /* nothing close, or too many crumbs: look at a sample of everything */
         if (f.Count > 0) for (int k = 0; k < 400; k++) Judge(w.Rng.Int(f.Count));
+        if (b < 0) { sea = true; int n = f.Near(m.X, m.Z, 12 * m.R + 60, near); for (int k = 0; k < n; k++) Judge(near[k]); }
         return b;
         void Judge(int e)
         {
-            float s = f.Size[e]; if (!f.Alive[e] || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
+            float s = f.Size[e]; if (!f.Alive[e] || Waters.Holds(f.Kind[e]) && !sea || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
             float dx = f.X[e] - m.X, dz = f.Z[e] - m.Z, v = MathF.Pow(f.Mass[e], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (v > best) { best = v; b = e; }
         }
     }
