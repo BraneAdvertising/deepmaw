@@ -90,7 +90,10 @@ public sealed class Breaking : ISystem
 
     void Bite(Monster m)
     {
-        if (m.R < BiteR || m.Downed > 0) return; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw); int n = Strike(BlowKind.Bite, m.X + s * 0.45f * m.R, m.Y + 1.1f * m.R, m.Z + c * 0.45f * m.R, m.X + s * 0.45f * m.R, m.Y + 1.1f * m.R, m.Z + c * 0.45f * m.R, 1.1f * m.R, m.Id, (int)(40 + 6 * m.R * m.R));
+        if (m.R < BiteR || m.Downed > 0) return; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), R = m.R; int most = (int)(40 + 6 * R * R), n = 0;
+        // the chest, which clears the way for the body down to the street, and the jaws, which clear it for the head (web: the two zones of eatBuildings)
+        float x = m.X + s * 0.45f * R, y = m.Y + 1.1f * R, z = m.Z + c * 0.45f * R; n += Strike(BlowKind.Bite, x, y, z, x, y, z, 1.3f * R, m.Id, most);
+        x = m.X + s * 0.9f * R; y = m.Y + 1.95f * R; z = m.Z + c * 0.9f * R; n += Strike(BlowKind.Bite, x, y, z, m.X, y, m.Z, 0.9f * R, m.Id, most);
         if (n > 0) { m.Gain(n * RoomMass * Feeds); Eaten += n * RoomMass; }
     }
 
