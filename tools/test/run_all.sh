@@ -49,6 +49,7 @@ run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
 run weight  node weight.js
+run gait    node gait.js
 run moves  node moves.js
 run truce   node truce.js
 run fight   node fight.js
