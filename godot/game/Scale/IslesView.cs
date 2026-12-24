@@ -105,7 +105,7 @@ public partial class IslesView : Node3D
     /// <param name="ahead">false: nothing of the next sea is made in this call (tests that play on without drawing)</param>
     public void Follow(float dt, bool ahead = true)
     {
-        float r = 0; foreach (var m in world.Monsters) if (m.IsPlayer) r = m.R; Shade(r > 30);
+        float hero = 0; foreach (var m in world.Monsters) if (m.IsPlayer) hero = m.R; Shade(hero > 30);
         if (ahead) { float r = 0; foreach (var m in world.Monsters) if (m.Alive) r = MathF.Max(r, m.R); Prepare(r); }
         if (isles.Ships.Length > 0) Sail();
         for (int i = flying.Count - 1; i >= 0; i--)
