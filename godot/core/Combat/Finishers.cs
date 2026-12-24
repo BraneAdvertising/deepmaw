@@ -50,6 +50,6 @@ public sealed partial class Brawl
     }
     void LoseIt(Fighter a, Fighter v, float s, float c)
     {
-        var m = a.M; float k = MathF.Min(m.R, v.M.R); Back(a); a.seizeAt = w.Time + 2 * SeizeAgain; v.Down = MathF.Min(v.Down, 0.4f); v.Safe = 1; v.freedFrom = m.Id; v.freedAt = w.Time; v.M.KnockX += s * 4 * k; v.M.KnockZ += c * 4 * k; w.Emit(EventKind.Free, v.M.X, v.M.ChestY, v.M.Z, v.M.R, v.M.Id, m.Id);
+        var m = a.M; float k = MathF.Min(m.R, v.M.R) / Growth.Inertia(v.M.R); Back(a); a.seizeAt = w.Time + 2 * SeizeAgain; v.Down = MathF.Min(v.Down, 0.4f); v.Safe = 1; v.freedFrom = m.Id; v.freedAt = w.Time; v.M.KnockX += s * 4 * k; v.M.KnockZ += c * 4 * k; w.Emit(EventKind.Free, v.M.X, v.M.ChestY, v.M.Z, v.M.R, v.M.Id, m.Id);
     }
 }

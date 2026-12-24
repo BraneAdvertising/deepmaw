@@ -10,6 +10,8 @@ public partial class PartyScreen : Control
 {
     /// <summary>Species "" = a free place. Lit: ready, or still alive at the end.</summary>
     public readonly record struct Row(string Species, string Name, string What, string Right, bool Me, bool Lit);
+    /// <summary>instead of a species: a person on foot</summary>
+    public const string OnFoot = "person";
     string key = ""; int light; bool moved; double age;
     public static string Name(PartyKind k) => k switch { PartyKind.Duel => "Duel", PartyKind.Feast => "Feast", PartyKind.Free => "Free Play", PartyKind.Survive => "Survival", PartyKind.Story => "Story", _ => "Last one standing" };
     public static string About(PartyKind k) => k switch { PartyKind.Duel => "Two players. Swallow the other one; when the clock runs out, the bigger one wins.", PartyKind.Feast => "Who eats the most? Whoever is swallowed comes back after five seconds.", PartyKind.Free => "Like Feast, with computer rivals and the islands beyond.", PartyKind.Survive => "You are people on foot. Hide from the monsters until the helicopter comes, and help each other up.", PartyKind.Story => "Play a chapter of your story with a friend. What both of you eat counts, and you fall together. The host's saved game goes on.", _ => "Three or four players. Whoever is swallowed is out." };
@@ -30,7 +32,7 @@ public partial class PartyScreen : Control
         var b = new Block { CustomMinimumSize = new Vector2(0, 54), MouseFilter = MouseFilterEnum.Ignore }; b.Paint = p =>
         {
             bool there = r.Species.Length > 0; p.Box(new Rect2(0, 0, p.Size.X, 54), UiStyle.Box(new Color(UiStyle.Bone, r.Me ? 0.12f : 0.05f), 4)); var c = new Vector2(32, 27); if (!there) { p.Arc(c, 21, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.25f), 2); p.Say(r.Name, 66, 33, 17, 650, UiStyle.Dim); return; }
-            p.Disc(c, 22, new Color("0b2630")); p.Face(UiStyle.Portrait(r.Species), c, 22, new Color(1, 1, 1, r.Lit ? 1 : 0.55f)); p.Say(r.Name, 66, 34, 19, 850, r.Me ? UiStyle.Amber : Colors.White); p.Say(r.What, 230, 33, 15, 700, UiStyle.Dim); p.Say(r.Right, p.Size.X - 18, 33, 16, 750, r.Lit ? Colors.White : UiStyle.Dim, 1);
+            p.Disc(c, 22, new Color("0b2630")); if (r.Species == OnFoot) { var bone = new Color(UiStyle.Bone, r.Lit ? 1 : 0.55f); p.Disc(c + new Vector2(0, -8), 5.5f, bone); p.Disc(c + new Vector2(0, 5), 7.5f, bone); p.Box(new Rect2(c.X - 7.5f, c.Y + 5, 15, 9), UiStyle.Box(bone, 1)); } else p.Face(UiStyle.Portrait(r.Species), c, 22, new Color(1, 1, 1, r.Lit ? 1 : 0.55f)); p.Say(r.Name, 66, 34, 19, 850, r.Me ? UiStyle.Amber : Colors.White); p.Say(r.What, 230, 33, 15, 700, UiStyle.Dim); p.Say(r.Right, p.Size.X - 18, 33, 16, 750, r.Lit ? Colors.White : UiStyle.Dim, 1);
         }; return b;
     }
 }

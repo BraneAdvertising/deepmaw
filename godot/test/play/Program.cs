@@ -19,12 +19,12 @@ Console.WriteLine($"== {mode}: seized {r.Sum(x => x.Seized)}, tore free {r.Sum(x
 Out Run(uint seed, bool trace)
 {
     var s = mode switch { "duel" => Setup.Duel(seed, (Species)(1 + seed % 3)), "duel-easy" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Easy), "duel-hard" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Hard), "duel-brutal" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Brutal), "free-hard" => Setup.Free(seed, 3, Level.Hard), "free-easy" => Setup.Free(seed, 3, Level.Easy), "feast" => Setup.Feast(seed), _ => Setup.Free(seed, 3) };
-    var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); var p = new HumanPilot(g, seed); var P = g.Hero;
+    var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); var p = new HumanPilot(g, seed) { Sign = Environment.GetEnvironmentVariable("SIGN") == "1" ? new Lead() : null }; var P = g.Hero;
     var o = new Out { G = g, P = p, First = -1 }; float last = 0, said = -1; int ate = 0; var time = new float[7]; float at = 0; int falls = 0, seized = 0, freed = 0; float seizedAt = -9; int hurt = 0, unlock = 0; var sizes = new List<string>(); int heard = 0;
     while (g.Ending == Ending.None && w.Time < 1850)
     {
         p.Step(w); time[(int)p.Now] += World.Dt; if (p.Now == HumanPilot.Doing.Unstick) o.Wedge += World.Dt; w.Step();
-        foreach (var e in w.Events) { if (e.Kind == EventKind.Seize && e.Target == P.Id) { seized++; seizedAt = w.Time; } else if (e.Kind == EventKind.Free && e.Actor == P.Id && w.Time - seizedAt < 1.6f) freed++; else if (e.Kind == EventKind.Hurt && e.Actor == P.Id) hurt++; else if (e.Kind == EventKind.Down && e.Actor == P.Id) falls++; else if (e.Kind == EventKind.Unlock && e.Actor == P.Id) unlock++; }
+        foreach (var e in w.Events) { if (e.Kind == EventKind.Seize && e.Target == P.Id) { seized++; seizedAt = w.Time; } else if (e.Kind == EventKind.Free && e.Actor == P.Id && w.Time - seizedAt < 3.6f) freed++; else if (e.Kind == EventKind.Hurt && e.Actor == P.Id) hurt++; else if (e.Kind == EventKind.Down && e.Actor == P.Id) falls++; else if (e.Kind == EventKind.Unlock && e.Actor == P.Id) unlock++; }
         w.Events.Clear(); if (P.Eaten > ate) { if (o.First < 0) o.First = w.Time; if (w.Time - last > o.Gap) { o.Gap = w.Time - last; o.GapAt = w.Time; } last = w.Time; ate = P.Eaten; }
         if (w.Time - at > 60) { at = w.Time; sizes.Add($"{P.R:F1}"); }
         while (trace && heard < g.Notices.Count) { var q = g.Notices[heard++]; Console.WriteLine($"   {q.At,5:F0} NEWS {q.What} {q.Who} {q.Whom} {q.Value:F1}"); }

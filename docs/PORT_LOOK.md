@@ -1,0 +1,35 @@
+# The engine version, looked at with a buyer's eye (test lane, port/next 355a0ca7, 2026-12-24)
+
+How: single pictures, 960 x 540, software card, test player in control, 8 steps a second. Chapters 1 to 6 at the title, 3 s and 14 s of play; Duel, Survival, Free Play at R 300 and in rain. Night, sunset, R 20, R 60, Feast and the 33 pictures of the interface are from b51681fc, a few hours older; marked (old).
+Not judged: movement, frame rate, sound, Together, chapters 7 and 8, High against Ultra. One picture is one moment: "how often" is unknown wherever no number stands. Causes are guesses unless a file is named. What the play lane already lists (docs/PLAYTEST_PORT.md on port/next) is not repeated.
+
+## Ranked
+
+| # | How bad | Where | What one sees | Picture | Lane |
+|---|---|---|---|---|---|
+| 1 | serious | Chapters 3, 4 | **Something stands between the camera and the hero.** Chapter 3 at 0:14: the camera seems to stand inside a vehicle and look out through it: two dark slabs over half the picture, the hero's head and back cut off. Chapter 4 at 0:14: a bus covers the body, only the head shows. Chapter 4 at 0:03: the corner of the hospital cuts the hero in two, half the picture is wall and lamp post. 3 of the 12 play pictures, and both chapters in which the hero is small among cars. In chapter 2 people in front are faded. Read in the code: game/Camera/ChaseCamera.cs draws the arm in for houses only (`Free(town, ...)`, `town.Solid`), it does not ask for the cars of `World.Crowd`; what the hospital does by itself (WardView) was not enough at 0:03. Not tried: cars that count for the arm, or thin out like people | [3, 4](art/port_look/ch3_4.jpg) | camera (core) |
+| 2 | serious | Rain by day, chapter 1 | **White egg-shaped blobs float in the air**, up to the size of the hero's foot, sharp and without a reason: four of them in the rain picture, one under the hero in chapter 1. Look like single pieces of spray or foam seen too large | [modes, lower right](art/port_look/modes.jpg) | effects |
+| 3 | serious | Free Play, R 300 | **FERROX lies flat in the air above the sea**, a heap of boxes one cannot read as a robot, its shadow and its spray well below it; GORMAUL stands in the same spot, an arm through or round it. Not known whether it is held, leaps or falls | [modes, upper right](art/port_look/modes.jpg) | kaiju, fight |
+| 4 | serious | Survival | **The player is hard to find**: a small dark figure at the lower edge, against dark asphalt, half behind the buttons, a car bonnet in front. The middle of the picture is an empty crossing | [modes, lower left](art/port_look/modes.jpg) | modes, camera |
+| 5 | middle | Chapters 1, 2, 5 | **Shadows and faded things are made of coarse dots.** The hatchling stands in a cloud of dots, a faded bather is a dot screen from head to foot, the hero's tail in chapter 5 too. At 540 lines it is at its worst; not seen at 1080 | [1, 2](art/port_look/ch1_2.jpg), [5](art/port_look/ch5_6.jpg) | look |
+| 6 | middle | Chapter 5 | **The first thing is an empty meadow.** The title shows a barricaded street full of soldiers; play begins on the beach, 370 m away, and 14 s later there is still no soldier, 0/3 and 0/12, 225 m to go | [5](art/port_look/ch5_6.jpg) | story |
+| 7 | middle | Chapter 4 | Its goals fall too fast: 7/7 staff and 6/6 patients after 14 s. The test player's doing; a person will be slower, how much is not known | [4](art/port_look/ch3_4.jpg) | story |
+| 8 | middle | Chapter 4, title | The title lies on the sign with the same words. That sign is ragged, its letters doubled; EMERGENCY runs across windows | [4](art/port_look/ch3_4.jpg) | story |
+| 9 | middle | Chapter 6 | **Hangar 9 looks like a cardboard box**, taller than the town round it, plain walls, no foundation. In the title its sign is cut by the black bar. Brown light over everything makes the picture dull | [6](art/port_look/ch5_6.jpg) | story, look |
+| 10 | middle | Everywhere | **The interface covers much of a small screen**: four dark panels on top, the goals, five buttons, a map with a fifth of the width. The names of buttons that are not charged yet ("Atomic", "Stomp") cannot be read on sand or snow-white floors | all | interface |
+| 11 | middle | Chapters 5, 6 | The distance of the goal's sign disappears under the name plate ("370 m", "225 m"); the plate hides part of the town exactly where the sign leads | [5](art/port_look/ch5_6.jpg) | interface |
+| 12 | middle | Chapters 3, 4 | The subtitle still lies over the last lines of the goals ("wanted", "27 %", "0/1"). In chapter 5 it has moved aside, with five goals and a long line it has no room | [3, 4](art/port_look/ch3_4.jpg) | interface |
+| 13 | middle | All maps | The town on the map is a grey blot without a street. The interface's own pictures show a street grid; the matches do not | all | interface |
+| 14 | small | Rain by day | Hard sun shadows under a closed grey sky | [modes, lower right](art/port_look/modes.jpg) | look |
+| 15 | small | Trees near the camera | Crowns are flat, hard-edged paper shapes of two greens. Beside the photographed hero they belong to another game. From R 20 up they look right | [1](art/port_look/ch1_2.jpg), [modes](art/port_look/modes.jpg) | nature |
+| 16 | small | Chapter 1, opening | The hero's body under water is a pale see-through shape with a straight edge at the water line; the breakers on the horizon stand there like a wall | [1](art/port_look/ch1_2.jpg) | look, sea |
+| 17 | small | Survival | "They are looking for you" and "they hunt you in 0:31" at the same time (also the play lane's no. 19) | [modes](art/port_look/modes.jpg) | modes |
+| 18 | small | Menus (old) | At 960 x 540 QUIT and whatever stands under SETTINGS on the title are below the edge; START covers "Difficulty" in Duel; "Growing back" lies on the edge of the comic panel | none kept | interface |
+
+If only three are done: 1, 2, 4. They are met in the first minutes, and by everybody.
+
+## Good, please keep
+Title cards of chapters 2, 3 and 5. The beach of chapters 1 and 2, now real things instead of toys. The town at night from R 20 (old). Water, wet sand and foam at every size. R 60 over the coast (old): scale is felt at once. Hero's skin in every light. Fields run up to hedges now, no more razor-edged rectangles.
+
+## Gone since b51681fc
+Toy barrels and dogs on the beach; a green and a grey bin that covered the hero in chapter 2; fields with bare straight edges.

@@ -45,11 +45,13 @@ public sealed class Hunters : ISystem
         }
         for (int i = 0; i < Most; i++) if (All[i].Live) Swim(i, All[i], dt);
     }
-    void Come(Monster m)
+    /// <summary>For tests and pictures: this one comes for that monster now, whatever its size and the water.</summary>
+    public void Meet(Beast kind, Monster m) => Come(m, (int)kind);
+    void Come(Monster m, int forced = -1)
     {
         Hunter h = null; foreach (var q in All) if (!q.Live) { h = q; break; } if (h == null) return; float sum = 0, water = Water(m.X, m.Z); int pick = -1;
-        for (int k = 0; k < kinds.Length; k++) { ref readonly var q = ref kinds[k]; if (m.R < q.RMin || m.R > q.RMost || water < MathF.Max(q.Need, q.NeedL * Long(q, m.R))) continue; sum += q.Common; if (r.Next() * sum < q.Common) pick = k; } if (pick < 0) return;
-        float len = Long(kinds[pick], m.R) * r.Range(0.94f, 1.08f), a = 0, d = 4 * len + 6 * m.R; bool ok = false; for (int t = 0; t < 12 && !ok; t++) { a = r.Range(0, Num.Tau); ok = Water(m.X + MathF.Cos(a) * d, m.Z + MathF.Sin(a) * d) > 0.3f * len + 1; } if (!ok) return;
+        for (int k = 0; k < kinds.Length; k++) { ref readonly var q = ref kinds[k]; if (m.R < q.RMin || m.R > q.RMost || water < MathF.Max(q.Need, q.NeedL * Long(q, m.R))) continue; sum += q.Common; if (r.Next() * sum < q.Common) pick = k; } if (forced >= 0) pick = forced; if (pick < 0) return;
+        float len = Long(kinds[pick], m.R) * r.Range(0.94f, 1.08f), a = 0, d = forced >= 0 ? 1.3f * len + 4 * m.R : 4 * len + 6 * m.R; bool ok = false; for (int t = 0; t < 12 && !ok; t++) { a = r.Range(0, Num.Tau); ok = Water(m.X + MathF.Cos(a) * d, m.Z + MathF.Sin(a) * d) > 0.3f * len + 1; } if (!ok) return;
         h.Live = true; h.Kind = (Beast)pick; h.Length = len; h.X = h.PrevX = m.X + MathF.Cos(a) * d; h.Z = h.PrevZ = m.Z + MathF.Sin(a) * d; h.Y = h.PrevY = -0.3f * len; h.Yaw = MathF.Atan2(m.X - h.X, m.Z - h.Z); h.Health = 1; h.Hurt = 9; h.Target = m.Id; h.Jaws = 0; h.Turn = r.Chance(0.5f) ? 1 : -1; h.Passes = 0; Set(h, Chase.Stalk, r.Range(4, 7)); w.Emit(EventKind.Fin, h.X, 0, h.Z, len, Array.IndexOf(All, h), m.Id);
     }
     static float Long(in Nature q, float r) => Math.Clamp(q.K * r, q.LMin, q.LMost);
@@ -74,7 +76,7 @@ public sealed class Hunters : ISystem
         /* not onto the beach: it turns along the shore */
         float ahead = 0.8f * L; if (Water(h.X + MathF.Sin(want) * ahead, h.Z + MathF.Cos(want) * ahead) < 0.12f * L + 0.5f) { if (h.Mood == Chase.Rush) { h.Passes++; Set(h, Chase.Turn, q.CoolMin); } want = MathF.Atan2(h.X, h.Z); bend = MathF.Max(bend, 2.5f); }
         h.Yaw += Math.Clamp(Num.AngDiff(h.Yaw, want), -bend * dt, bend * dt); h.Speed = Num.Damp(h.Speed, go, h.Mood == Chase.Rush ? 6 : 2.5f, dt); h.X += MathF.Sin(h.Yaw) * h.Speed * dt; h.Z += MathF.Cos(h.Yaw) * h.Speed * dt; h.Jaws = Num.Damp(h.Jaws, jaws ? 1 : 0, 9, dt);
-        float floor = w.Island.HeightAt(h.X, h.Z) + 0.12f * L, deep = h.Mood is Chase.Rush or Chase.Tell ? m.Y + 0.5f * m.R : h.Mood == Chase.Flee ? -0.5f * L - 0.4f * L * h.T : m.Hidden ? MathF.Max(m.Y + 0.6f * m.R, floor) /* it comes down to a diver */ : -0.16f * L; h.Y = Num.Damp(h.Y, MathF.Max(floor, MathF.Min(deep, -0.06f * L)), h.Mood == Chase.Rush ? 4 : 1.2f, dt);
+        float floor = w.Island.HeightAt(h.X, h.Z) + 0.12f * L, deep = h.Mood is Chase.Rush or Chase.Tell ? m.Y + 0.5f * m.R : h.Mood == Chase.Flee ? -0.5f * L - 0.4f * L * h.T : m.Hidden ? MathF.Max(m.Y + 0.6f * m.R, floor) /* it comes down to a diver */ : -(h.Kind == Beast.OldBull ? 0.062f : h.Kind == Beast.ColossalSquid ? 0.03f : 0.16f) * L /* a whale carries its back out of the water, that is how one sees what is coming */; h.Y = Num.Damp(h.Y, MathF.Max(floor, MathF.Min(deep, (h.Kind == Beast.ColossalSquid ? -0.03f : -0.055f) * L)), h.Mood == Chase.Rush ? 4 : 1.2f, dt);
     }
 
     /// <summary>What a monster does to it: a bite counts by size, ray, tail, leap and waves as well. True: it is gone.</summary>

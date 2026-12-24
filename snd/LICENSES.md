@@ -108,3 +108,30 @@ The owner's recordings in snd/ are not in this list: git names no source for the
 | tools/snd_src/free/step_gravel_2.ogg | Footsteps_6_Dirt_shoe.wav | monte32 | https://freesound.org/s/353799/ | 0.3 to 5.7 s, high-pass 60 Hz, +15 dB, 48 kHz | steps on dirt and gravel; rubble |
 | tools/snd_src/free/amb_rain_heavy.ogg | Heavy rain.wav | BonnyOrbit | https://freesound.org/s/380153/ | 0 to 27.4 s, high-pass 90 Hz, +19 dB, 48 kHz | rain |
 | tools/snd_src/free/amb_wind_howl.ogg | Winter Winds | UrsaDaBear | https://freesound.org/s/400992/ | 0 to 10.7 s, high-pass 40 Hz, +10 dB, 48 kHz | wind (made by mouth) |
+| tools/snd_src/free/church_bell.ogg | mourezebellsHPF1.wav | AGC66 | https://freesound.org/s/394657/ | 1 to 15.3 s, high-pass 90 Hz, +17 dB, 48 kHz | church tower, six strokes |
+| tools/snd_src/free/church_bell_street.ogg | Churchbell 1 | derjuli | https://freesound.org/s/426217/ | 0 to 17.0 s, high-pass 90 Hz, +6 dB, 48 kHz | church tower, heard in a street |
+| tools/snd_src/free/harbour_rigging.ogg | shipyard1 | timsc | https://freesound.org/s/179900/ | 3.5 to 11.6 s, high-pass 60 Hz, -1 dB, 48 kHz | harbour: ropes against masts |
+| tools/snd_src/free/harbour_dock.ogg | boat_on_the_dock.wav | suonidigenova | https://freesound.org/s/55041/ | 0 to 19.9 s, high-pass 80 Hz, +7 dB, 48 kHz | harbour: boats at the dock |
+| tools/snd_src/free/farm_sheep.ogg | Sheep Baa | emilyws | https://freesound.org/s/414541/ | 0 to 4.4 s, high-pass 120 Hz, +23 dB, 48 kHz | pasture, three sheep |
+| tools/snd_src/free/farm_rooster_1.ogg | Rooster crows | jsbarrett | https://freesound.org/s/200334/ | 0.9 to 2.5 s, high-pass 200 Hz, -1 dB, 48 kHz | farm |
+| tools/snd_src/free/farm_rooster_2.ogg | Rooster crows | jsbarrett | https://freesound.org/s/200334/ | 5.05 to 7.0 s, high-pass 200 Hz, -1 dB, 48 kHz | the same |
+| tools/snd_src/free/farm_yard.ogg | General Farm Ambience 02 (Ceredigion).aif | TicAshfield | https://freesound.org/s/245666/ | 0 to 29.6 s, high-pass 100 Hz, +18 dB, 48 kHz | farm yard, bed |
+| tools/snd_src/free/birds_garden.ogg | BirdCallBackyard2016Long.wav | akooiman | https://freesound.org/s/344678/ | 13.8 to 26.6 s, high-pass 900 Hz, +27 dB, 48 kHz | gardens in the morning |
+| tools/snd_src/free/birds_sparrows.ogg | Birds chirping | cafity | https://freesound.org/s/369546/ | 0 to 2.8 s, high-pass 1200 Hz, +36 dB, 48 kHz | the same |
+| tools/snd_src/free/pigeons_wings.ogg | antwerpen duiven vleugels.wav | NickPeeters | https://freesound.org/s/415019/ | 0 to 26.0 s, high-pass 220 Hz, +21 dB, 48 kHz | a flock of pigeons goes up |
+| tools/snd_src/free/dog_far.ogg | Dog Barking in deep woods.mp3 | Bansemer | https://freesound.org/s/35296/ | 0.5 to 16.5 s, high-pass 150 Hz, +16 dB, 48 kHz | dogs of the suburbs, far off |
+| tools/snd_src/free/dog_street.ogg | barking across street.wav | Yuval | https://freesound.org/s/196127/ | 0 to 13.0 s, high-pass 150 Hz, +8 dB, 48 kHz | dog across the street |
+| tools/snd_src/free/arc_sparks.ogg | Welding_Electric Sparks.wav | weaveofkev | https://freesound.org/s/396240/ | 0.1 to 4.4 s, high-pass 200 Hz, +0 dB, 48 kHz | tasers, FERROX burning the strength out of a beaten one, wires of a lamp |
+| tools/snd_src/free/chain_drop.ogg | Steel - Chain drop | ldezem | https://freesound.org/s/386213/ | 0 to 0.8 s, high-pass 60 Hz, +1 dB, 48 kHz | fences, chains |
+| tools/snd_src/free/steel_drop.ogg | Steel - Combination drop short | ldezem | https://freesound.org/s/386218/ | 0 to 0.8 s, high-pass 60 Hz, -1 dB, 48 kHz | steel that falls: lamps, doors |
+| tools/snd_src/free/door_slam_1.ogg | door.mp3 | 1477491 | https://freesound.org/s/412038/ | 1.55 to 3.2 s, high-pass 60 Hz, -1 dB, 48 kHz | house doors in a panic |
+| tools/snd_src/free/door_slam_2.ogg | Door Slam | Timmeh515 | https://freesound.org/s/413274/ | 0.45 to 1.4 s, high-pass 60 Hz, +7 dB, 48 kHz | the same |
+| tools/snd_src/free/door_creak.ogg | Door Open Far.wav | suspensiondigital | https://freesound.org/s/389695/ | 0.25 to 2.6 s, high-pass 100 Hz, +3 dB, 48 kHz | house doors |
+| tools/snd_src/free/boat_diesel.ogg | Diesel engine 1.WAV | Sandermotions | https://freesound.org/s/328615/ | 0 to 20.5 s, high-pass 30 Hz, +2 dB, 48 kHz | engine of a boat |
+| tools/snd_src/free/wood_crack_1.ogg | Crack of branch 3.wav | Adam_N | https://freesound.org/s/164472/ | 0 to 0.6 s, high-pass 80 Hz, +0 dB, 48 kHz | boats that break |
+| tools/snd_src/free/wood_crack_2.ogg | wood breaking.aiff | SoundCollectah | https://freesound.org/s/109359/ | 0.95 to 1.9 s, high-pass 60 Hz, -1 dB, 48 kHz | the same |
+| tools/snd_src/free/splash_bucket.ogg | Water splash, emptying a bucket 6 | wormer2 | https://freesound.org/s/417752/ | 0.15 to 3.1 s, high-pass 60 Hz, -1 dB, 48 kHz | water that is thrown and pours down |
+| tools/snd_src/free/splash_dunk.ogg | Head dunk into bathtub_big water splash.wav | tlcolbe | https://freesound.org/s/406665/ | 0.4 to 1.8 s, high-pass 60 Hz, +20 dB, 48 kHz | something heavy goes under |
+| tools/snd_src/free/horn_ferry.ogg | Staten Island Ferry Horn (Close).mp3 | nathanvladimirovich | https://freesound.org/s/261847/ | 0.1 to 3.3 s, high-pass 60 Hz, +2 dB, 48 kHz | horn of a ferry |
+| tools/snd_src/free/hull_knock.ogg | _boat_ prow_contact_small.wav | vnss | https://freesound.org/s/100400/ | 9 to 27.0 s, high-pass 60 Hz, +1 dB, 48 kHz | hull of a boat, struck |
+| tools/snd_src/free/drain_gurgle.ogg | drain gurgle 02.aiff | Kneedless | https://freesound.org/s/222879/ | 10 to 21.0 s, high-pass 80 Hz, +3 dB, 48 kHz | throat of the squid, water that runs off |

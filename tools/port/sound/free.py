@@ -1,10 +1,12 @@
 """Voices, steps, screams and breaking brick of the Godot version, made only of the CC0 recordings in tools/snd_src/free and of sounds worked out here. Nothing from snd/ goes in.
-   python3 tools/port/sound/free.py [voices,steps,town,flesh,loops]    needs numpy, ffmpeg.   -> godot/assets/sound/<pack>.pak + .json, the same form as bake.js
+   python3 tools/port/sound/free.py [voices,steps,town,flesh,loops,life,deep]    needs numpy, ffmpeg.   -> godot/assets/sound/<pack>.pak + .json, the same form as bake.js
    voices  <monster>.<state>.<size>:<take>, states: mutter (calm), hunt, hurt, die, roar (triumphant); five sizes: R 0.3, 2, 8, 40 in the city, then a giant
    steps   step.<monster>.<size> the weight of the body and what the foot is made of; ground.<sand|grass|street|wet|shallow|rubble>.<size> what it lands on
    flesh   gulp, swallow, bones, grab, and houses that come down: crumble, topple, collapse; crash, carAlarm
    loops   ray, charge, swim, siren, ambulance, airraid; nuke
-   town    scream (near by), shriek of a crowd, bricks and plaster falling, beds: murmur, panic"""
+   town    scream (near by), shriek of a crowd, bricks and plaster falling, beds: murmur, panic
+   life    eat.<monster>.<size>, what the finishers sound like, a lamp, a heap of rubble, church, harbour, farm, gardens, pigeons; hospital, cordon and base of chapters 4 to 6
+   deep    the old bull, the squid, the nightgape, slaps and spouts; boats, the machine of chapters 7 and 8; doors of houses"""
 import json, os, re, subprocess, sys, tempfile, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'); SRC = os.path.join(ROOT, 'tools/snd_src/free'); OUT = os.path.join(ROOT, 'godot/assets/sound'); SR = 48000
@@ -202,4 +204,117 @@ def loops():
     d = 11; n = int(d * SR); sl = unit(np.resize(rate(circle(src('water_sloshes'), 0.4), 0.45), n)); bub = unit(np.resize(rate(circle(src('water_bubbles'), 0.4), 0.5), n)); P.add('swim', circle(band(sl, 90, 4200) + 0.45 * bub + 0.5 * unit(band(noise(rng, d)[:n], 60, 420)) * (0.6 + 0.4 * np.sin(2 * np.pi * np.arange(n) / SR / (d / 9))), 0.6), 0)
     d = 9; b = src('blast_line_charge'); t = np.arange(int(d * SR)) / SR; drop = np.sin(2 * np.pi * np.cumsum(24 + 70 * np.exp(-t / 0.35)) / SR) * np.exp(-t / 1.9); tail = unit(rate(src('fire_roar')[2 * SR:], 0.42))[:len(t)]; tail = tail * np.interp(t[:len(tail)], [0, 0.25, 1.2, d], [0, 1, 0.7, 0]); P.add('nuke:0', np.tanh(1.3 * unit(mix([(0, 1, unit(rate(b, 0.55))), (0.05, 0.8, unit(rate(b, 0.3))), (0, 0.9, drop), (0, 0.55, tail), (1.1, 0.35, rumble(rng, 7, 160, 1.2))])))); P.save()
 
-for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops)[q]()
+# ------------------------------------------------------------------------------------------------ life: eating by species, finishers, farms, harbour, gardens, chapters 4 to 6
+def tone(d, parts, tc=None): t = np.arange(int(d * SR)) / SR; y = sum(g * np.sin(2 * np.pi * f * t + 1.7 * i) for i, (f, g) in enumerate(parts)); return y * np.exp(-t / tc) if tc else y
+def ring(d, f, parts):
+    """something struck: partials (ratio, loudness, decay in s)"""
+    t = np.arange(int(d * SR)) / SR; return sum(g * np.sin(2 * np.pi * f * r * t + 2.1 * i) * np.exp(-t / tc) for i, (r, g, tc) in enumerate(parts)) * np.minimum(1, t / 0.002)
+def buzz(rng, d, f):
+    """a wide arc: bursts of noise at twice the mains, that break off and come again"""
+    n = int(d * SR); t = np.arange(n) / SR; gate = np.interp(np.arange(n), np.arange(0, n + 900, 900), (rng.random(n // 900 + 2) > 0.25).astype(float)); saw = np.maximum(0, np.sin(2 * np.pi * f * t)) ** 6; return unit(band(rng.standard_normal(n), 1200, 11000)) * (0.25 + saw) * gate + 0.35 * np.sign(np.sin(2 * np.pi * f * t)) * gate
+def dense(parts): return drive(mix(parts), 1.3)   # single cracks no higher over the rest than needed: they are to be heard, not to jump
+def life():
+    P = Pack('life'); rng = np.random.default_rng(41); crumbs = lambda m, l=0.13: (lambda c: unit(rate(fade(src('bite_carrot')[max(0, c - 300):c + int(l * SR)], 0.001, 0.05), m)))((lambda a: a + int(np.argmax(env(src('bite_carrot')[a:a + SR // 2], 8))))(int(rng.uniform(0, 11.2) * SR)))
+    wet = lambda k, m: unit(rate(cut('gulps_wet', *[(0.05, 0.4), (0.9, 0.4), (1.88, 0.4), (3.7, 0.35), (4.72, 0.4), (6.58, 0.4)][k % 6]), m)); bone = lambda m: unit(rate(cut('bone_crunch_wet', rng.uniform(0, 3.4), 0.5), m))
+    for s, B in enumerate(BIG):
+        lo = geo(1.25, 0.42, B); sp = lerp(0.75, 1.9, B)
+        for t in range(3):
+            j = lambda: rng.uniform(0.92, 1.08)
+            # DEEPMAW swallows whole: jaws shut, a gulp of water and flesh, the throat behind it
+            P.add(f'eat.deepmaw.{s}:{t}', mix([(0, 0.7, unit(knocks(rng, B, 2, 0.04))), (0.03 * sp, 1, wet(2 * t, lo * j())), (0.05 * sp, 0.55, unit(rate(cut('water_sloshes', 1.1 * t, 0.7), lo * 1.1))), (0.3 * sp, 0.8, wet(2 * t + 1, 0.8 * lo * j())), (0.12 * sp, 0.3, unit(rate(cut('dragon_tube_soft', 0.3 * t, 0.8), lo * 1.2)))]))
+            # GORMAUL chews with an open mouth, and grunts
+            P.add(f'eat.gormaul.{s}:{t}', dense([x for i in range(3) for x in ((0.27 * sp * i + 0.02 * rng.random(), 1 - 0.18 * i, bone(lo * j())), (0.27 * sp * i + 0.11 * sp, 0.45, wet(i + t, 1.25 * lo * j())))] + [(0.1 * sp, 0.45, unit(rate(cut('dog_burmese_2', 0.1 + 0.3 * t, 0.7), 0.7 * lo)))]))
+            # SKRITCH nibbles: many small bites, quicker than one can count
+            n = 9 + int(4 * B); P.add(f'eat.skritch.{s}:{t}', dense([(0.075 * lerp(0.8, 1.5, B) * i + 0.02 * rng.random(), rng.uniform(0.5, 1), crumbs(geo(1.5, 0.62, B) * j(), 0.07)) for i in range(n)] + [(0.1 * sp, 0.25, unit(rate(cut('rat_scream_2', 0.35, 0.15), geo(0.42, 0.2, B)))), (0, 0.3, unit(rate(cut('dog_small_growl', 0.4 * t, 0.7), lo)))]))
+            # FERROX takes it in: a hatch, rollers that crush, a motor that runs down
+            d = 0.9 * sp; tt = np.arange(int(d * SR)) / SR; f = geo(300, 70, B) * (0.5 + 0.9 * np.sin(np.pi * np.minimum(1, tt / d)) ** 0.7); ph = np.cumsum(f) / SR; mot = unit(band((np.mod(ph, 1) - 0.5) + 0.5 * (np.mod(2.01 * ph, 1) - 0.5), 60, 2600)) * np.sin(np.pi * tt / d) ** 0.6
+            P.add(f'eat.ferrox.{s}:{t}', mix([(0, 0.6, unit(rate(src('steel_drop')[:int(0.35 * SR)], geo(1.1, 0.4, B) * j()))), (0.04 * sp, 0.55, mot), (0.12 * sp, 0.9, unit(rate(src('can_crush_1' if t % 2 else 'can_crush_2'), geo(0.9, 0.36, B) * j()))[:int(d * SR)]), (0.3 * sp, 0.6, bone(0.8 * lo))]))
+            # mouthfuls out of a heap of rubble
+            d = lerp(0.6, 2.1, B); dig = unit(rate(cut('rubble_digger', rng.uniform(0, 17), 4), geo(1.35, 0.6, B)))[:int(d * SR)]; m = len(dig); P.add(f'scoop.{s}:{t}', dense([(0, 1, dig * np.interp(np.arange(m), [0, 0.12 * m, 0.45 * m, m], [0, 1, 0.5, 0])), (0.02, 0.6, unit(knocks(rng, B, 4 + int(8 * B), 0.35 * d))), (0.3 * d, 0.5, unit(grains(rng, 'step_gravel_1', B, 3 + int(6 * B), geo(1.1, 0.5, B), 0.6 * d))), (0.4 * d, 0.45, bone(0.9 * lo))]))
+        # the burst at the end of FERROX' harvest; GORMAUL heaves somebody up
+        d = lerp(0.8, 2.4, B); P.add(f'burst.{s}:0', mix([(0, 1, unit(buzz(rng, 0.5 * d, 100)) * decay(0.5 * d, 0.14 * d, 0.001)), (0, 0.8, unit(thump(rng, B, 0.7))), (0.02, 0.5, unit(ring(d, geo(420, 120, B), [(1, 1, 0.3 * d), (1.5, .6, 0.22 * d), (2.76, .4, 0.12 * d)]))), (0.1 * d, 0.5, unit(rate(src('arc_sparks')[int(1.6 * SR):int(3.4 * SR)], geo(1.2, 0.7, B))))]))
+        for t in range(2): P.add(f'heave.{s}:{t}', mix([(0, 1, unit(rate(cut('beast_bear_roar', 0.1 + t, 1.0), (geo(1.5, 0.62, B)), geo(1.9, 0.8, B)))), (0.05, 0.5, unit(rate(cut('beast_slow_growl', 0, 1.1), geo(1.5, 0.7, B)))), (0.1, 0.25, bone(0.7 * lo))]))
+    # two that have their jaws in each other: growls through closed teeth, bone on bone, feet that slip
+    d = 5.2; n = int(d * SR); L = [(0, 0.8, unit(np.resize(rate(circle(src('dog_rage_2'), 0.25), 0.62), n))), (0, 0.6, unit(np.resize(rate(circle(src('beast_lion_low'), 0.1), 0.6), n))), (0, 0.35, unit(np.resize(rate(circle(src('dog_small_growl'), 0.2), 0.5), n)))]
+    for i in range(11): L.append((rng.uniform(0, d - 1.3), rng.uniform(0.25, 0.7), bone(rng.uniform(0.5, 0.8))))
+    L = [(a, g, x[:n - int(a * SR)]) for a, g, x in L]; P.add('struggle', circle(unit(mix(L)) * (0.75 + 0.25 * np.sin(2 * np.pi * np.arange(n) / SR / 1.3)), 0.4), 0)
+    # gnawing without a break
+    d = 4.4; L = [(i * 0.105 + 0.03 * rng.random(), rng.uniform(0.35, 1) * (0.25 if i % 14 > 10 else 1), crumbs(rng.uniform(0.7, 1.0), 0.09)) for i in range(40)] + [(0, 0.35, unit(np.resize(rate(circle(src('dog_small_growl'), 0.2), 0.8), int(d * SR))))]; n = int(d * SR); P.add('gnaw', circle(drive(mix([(a, g, x[:max(1, n - int(a * SR))]) for a, g, x in L if a < d - 0.05])[:n], 1.3), 0.2), 0)
+    # the strength burnt out of somebody: an arc that holds on, and a hum in the chest
+    d = 4; n = int(d * SR); t = np.arange(n) / SR; P.add('harvest', circle(unit(mix([(0, 0.7, unit(buzz(rng, d, 100))[:n]), (0, 0.5, unit(np.resize(circle(src('arc_sparks')[int(1.55 * SR):int(4.2 * SR)], 0.2), n))), (0, 0.8, unit(sum(np.tanh(3 * np.sin(2 * np.pi * f * t + f)) for f in (50, 100.25, 150.5)))), (0, 0.25, unit(np.sin(2 * np.pi * 820 * t + 3 * np.sin(2 * np.pi * 6 * t))))])), 0.3), 0)
+    # a street lamp: the pole snaps, the glass goes, the wires spit
+    for t in range(3): P.add(f'lamp:{t}', mix([(0, 0.9, unit(rate(src('steel_drop'), 0.8 + 0.12 * t))), (0, 0.5, unit(rate(cut('metal_door_creak', 1 + t, 0.45), 1.5))), (0.06, 0.6, unit(rate(cut('glass_shatter', 0, 0.8), 1.15 + 0.1 * t))), (0.09, 0.75, unit(buzz(rng, 0.35, 100)) * decay(0.35, 0.12, 0.001)), (0.5 + 0.06 * t, 0.35, unit(src('arc_sparks')[int((1.7 + 0.8 * t) * SR):int((2.1 + 0.8 * t) * SR)]))]))
+    # a big bell in a church tower: the strike as recorded, played lower, over the partials of a cast bell of 190 Hz
+    st = src('church_bell'); at = [0.13, 2.69, 4.88, 6.95, 8.92, 10.86]
+    for t in range(2):
+        f = 190; body = ring(7.5, f, [(0.5, .5, 4.2), (1, 1, 3.4), (1.19, .75, 2.3), (1.5, .4, 1.7), (2, .7, 1.5), (2.51, .3, .8), (2.66, .3, .7), (3.01, .3, .6), (4.17, .2, .35)]); P.add(f'bell:{t}', mix([(0, 1, unit(body)), (0, 0.5, unit(rate(st[int((at[5 - 3 * t] - 0.02) * SR):int((at[5 - 3 * t] + 1.85) * SR)], 0.62)))]))
+    # the harbour: water and ropes, and a bell on a buoy that the swell rocks
+    d = 18; n = int(d * SR); buoy = lambda: ring(2.6, 610 * rng.uniform(0.995, 1.005), [(1, 1, .9), (2.1, .5, .5), (2.9, .35, .3), (5.2, .2, .1)]); L = [(0, 0.9, unit(src('harbour_dock')[:n])), (0, 0.5, unit(np.resize(circle(src('harbour_rigging'), 0.8), n)))] + [(a + rng.uniform(-.3, .3), g, unit(buoy())) for a, g in ((1.2, .3), (2.0, .16), (6.9, .26), (7.6, .12), (12.3, .32), (13.2, .18))]; P.add('dock', circle(mix([(a, g, x[:n - int(a * SR)]) for a, g, x in L]), 1), 0)
+    # the crane turns, and a box of steel is set down
+    for t in range(2): P.add(f'crane:{t}', mix([(0, 0.5, unit(rate(cut('metal_groan_gate', 0.3 * t, 2.6), 0.62 + 0.1 * t))), (0, 0.35, unit(cut('engine_tracked', 2 + 5 * t, 3.4)) * np.interp(np.arange(int(3.4 * SR)), [0, SR, 2.6 * SR, 3.4 * SR], [0, 1, 1, 0])), (3.0, 1, unit(rate(src('steel_drop'), 0.33))), (3.02, 0.7, unit(thump(rng, 0.6, 0.8))), (3.05, 0.5, unit(rate(src('chain_drop'), 0.5)))]))
+    sh = src('farm_sheep'); [P.add(f'sheep:{t}', band(x, 200)) for t, x in enumerate((sh[:int(1.0 * SR)], sh[int(1.4 * SR):int(2.9 * SR)], sh[int(3.25 * SR):], rate(sh[int(1.4 * SR):int(2.9 * SR)], 0.86)))]; [P.add(f'rooster:{t}', src(f'farm_rooster_{t + 1}')) for t in range(2)]
+    y = band(src('farm_yard'), 280, 9000); P.add('hens', circle(y, 1.5), 0)
+    g, w = src('birds_garden'), src('birds_sparrows'); n = 22 * SR; L = [(0, 1, unit(g)), (13.5, 0.55, unit(rate(g[:int(3 * SR)], 0.84))), (17.2, 0.4, unit(rate(g[int(8.8 * SR):int(12 * SR)], 1.12)))] + [(a, v, unit(rate(w, q))) for a, v, q in ((3.1, .5, 1), (6.0, .35, .93), (12.6, .4, 1.06), (15.4, .3, .9), (19.0, .5, 1))]; P.add('garden', circle(np.concatenate([mix(L), np.zeros(n)])[:n] + 0.004 * band(noise(rng, 22), 2000, 7000), 1), 0)
+    dg = band(src('dog_street'), 260, 7000); [P.add(f'dog:{t}', dg[int(a * SR):int((a + l) * SR)]) for t, (a, l) in enumerate(((0, 1.8), (2.95, 1.6), (5.6, 1.5), (7.5, 1.2)))]
+    # a flock goes up: wings that clap together, each bird at its own beat
+    for t in range(3):
+        L = [(0, 0.6, band(src('pigeons_wings')[int((6.05 + 0.1 * t) * SR):int(9 * SR)], 450) * decay(2.95 - 0.1 * t, 1.1, 0.01)[:int(9 * SR) - int((6.05 + 0.1 * t) * SR)])]
+        for b in range(11):
+            at0, beat = 0.25 * rng.random(), rng.uniform(0.095, 0.13); L += [(at0 + i * beat, 0.5 * np.exp(-i * beat / 0.9) * rng.uniform(0.6, 1), unit(band(noise(rng, 0.06), rng.uniform(500, 900), rng.uniform(2500, 5000)) * decay(0.06, 0.012, 0.004))) for i in range(16)]
+        P.add(f'pigeons:{t}', mix(L))
+    # chapters 4 to 6
+    for t in range(3): x = unit(src('arc_sparks')[int((1.6 + 0.5 * t) * SR):int((2.3 + 0.5 * t) * SR)]); P.add(f'taser:{t}', mix([(0, 1, unit(buzz(rng, 0.62, 19 * 2)) * decay(0.62, 0.4, 0.001)), (0, 0.7, x), (0, 0.5, unit(knocks(rng, 0.1, 1, 0.01)))]))
+    chime = lambda f, d=0.55: ring(d, f, [(1, 1, .3), (2, .35, .16), (3, .12, .08)]); n = int(3.2 * SR); P.add('codeblack', np.concatenate([mix([(0, 1, chime(988)), (0.22, 1, chime(784)), (0.44, 1, chime(988)), (0.66, 1, chime(784, 0.9))]), np.zeros(n)])[:n], 0)
+    n = 6 * SR; t = np.arange(n) / SR; beeps = np.zeros(n)   # a ward: air, a monitor at 70 a minute, another far off
+    for f, per, g, off in ((960, 6 / 7, 1, 0), (840, 1.0, 0.35, 0.41)):
+        k = 0
+        while off + k * per < 5.8: b = tone(0.09, [(f, 1), (2 * f, .15)]); b *= np.sin(np.linspace(0, np.pi, len(b))) ** 0.4; i = int((off + k * per) * SR); beeps[i:i + len(b)] += g * b; k += 1
+    air = unit(band(noise(rng, 6.5), 90, 700, 1)); P.add('ward', 0.8 * beeps + 0.22 * circle(air, 0.5)[:n] + 0.05 * np.sin(2 * np.pi * 100 * t), 0)
+    n = int(2.4 * SR); t = np.arange(n) / SR; ph = np.cumsum(430 + 30 * np.minimum(1, t / 0.12)) / SR; horn = unit(band(np.sign(np.sin(2 * np.pi * ph)) + 0.6 * np.sin(2 * np.pi * 2.02 * ph), 320, 2600)) * np.clip(t / 0.03, 0, 1) * np.clip((1.25 - t) / 0.06, 0, 1); far = np.roll(horn, int(0.23 * SR)) * 0.3 + np.roll(horn, int(0.51 * SR)) * 0.14; P.add('klaxon', horn + band(far, None, 1500), 0)
+    for t in range(4):   # a rifle: the crack, the body of the shot, its echo from the houses
+        d = 0.9; P.add(f'rifle:{t}', mix([(0, 1, band(noise(rng, 0.05), 900, 12000) * decay(0.05, 0.006, 0.0002)), (0, 0.8, unit(band(noise(rng, 0.3), 110, 900) * decay(0.3, 0.035, 0.0006))), (0.0, 0.5, unit(rate(src('gun_tank_dry'), 2.6 + 0.15 * t))[:int(0.4 * SR)]), (0.05, 0.16, unit(band(noise(rng, d), 200, 2400) * decay(d, 0.22, 0.03)))]))
+    for t in range(3): P.add(f'fence:{t}', mix([(0, 1, unit(rate(src('chain_drop'), 0.8 - 0.1 * t))), (0.03, 0.7, unit(rate(src('steel_drop'), 0.7 + 0.1 * t))), (0.12, 0.5, unit(rate(src('chain_drop'), 0.55 + 0.05 * t))), (0, 0.35, unit(rate(cut('metal_door_creak', 1.2 * t, 0.9), 0.8)))]))
+    d = 4; n = int(d * SR); L = [(0, 0.8, unit(np.resize(circle(src('engine_tracked')[2 * SR:7 * SR], 0.4), n))), (0, 0.7, unit(np.resize(rate(circle(src('metal_groan_gate'), 0.4), 0.5), n)))] + [(i * 0.33, 0.45, unit(rate(src('steel_drop')[:int(0.3 * SR)], 0.45 + 0.05 * (i % 3)))) for i in range(11)]; P.add('doors', circle(mix([(a, g, x[:n - int(a * SR)]) for a, g, x in L]), 0.3), 0); P.save()
+
+# ------------------------------------------------------------------------------------------------ deep: the open sea, chapter 7 and 8, doors
+def sweep(d, pts, harm, vib=0.0, seed=0):
+    """a voice drawn as a line of pitch: [(second, Hz)], harmonics (loudness)"""
+    t = np.arange(int(d * SR)) / SR; f = np.exp(np.interp(t, [a for a, _ in pts], [np.log(b) for _, b in pts])) * (1 + vib * np.sin(2 * np.pi * 5.1 * t + seed)); ph = np.cumsum(f) / SR; return sum(g * np.sin(2 * np.pi * (i + 1) * ph + i * seed) for i, g in enumerate(harm)) * np.interp(t, [0, 0.12 * d, 0.8 * d, d], [0, 1, 0.8, 0])
+def far(x, wet=0.5):
+    """the long echo of the open deep"""
+    o = np.concatenate([x, np.zeros(int(2.2 * SR))]); y = o.copy()
+    for a, g in ((0.31, .5), (0.67, .38), (1.13, .26), (1.71, .16)): k = int(a * SR); y[k:] += wet * g * band(o[:-k], None, 900)
+    return y
+def deep():
+    P = Pack('deep'); rng = np.random.default_rng(53)
+    # the old bull: a groan that one feels, and the clicks with which it looks at what it hunts
+    for t in range(2):
+        d = 3.4 + 0.6 * t; body = unit(sweep(d, [(0, 74), (0.35 * d, 96 + 8 * t), (d, 41)], [1, .7, .5, .35, .22, .12], 0.012, 2 + t)); rough = body * (0.65 + 0.35 * np.sin(2 * np.pi * np.cumsum(np.interp(np.arange(len(body)), [0, len(body)], [31, 17])) / SR)); L = [(0, 1, rough), (0.1, 0.6, unit(rate(cut('beast_slow_growl', 0, 1.2), 0.42 - 0.05 * t))), (0, 0.35, unit(rate(cut('metal_groan_gate', 0.3, 2), 0.36)))]
+        for i in range(9 + 4 * t):
+            c = unit(band(noise(rng, 0.03), 700, 6000) * decay(0.03, 0.0035, 0.0002)); at = 0.25 + i * (0.19 if t == 0 else 0.26 * 0.93 ** i); L += [(at, 0.28, c), (at + 0.005, 0.14, c)]
+        P.add(f'bull.call:{t}', far(mix(L), 0.3))
+        air = noise(rng, 1.9); n = len(air); P.add(f'spout:{t}', mix([(0, 1, unit(band(air, 260 - 60 * t, 5200)) * np.interp(np.arange(n), [0, 0.03 * n, 0.3 * n, n], [0, 1, 0.45, 0])), (0, 0.55, unit(band(noise(rng, 0.7), 60, 320)) * decay(0.7, 0.2, 0.01)), (0.9, 0.4, unit(rate(src('splash_bucket')[int(0.5 * SR):], 0.85)))]))
+        # the squid rears: water runs off its arms, and a throat without a voice
+        g = src('drain_gurgle'); P.add(f'squid.rasp:{t}', mix([(0, 0.9, unit(rate(g[int((0.3 + 4.6 * t) * SR):int((3.0 + 4.6 * t) * SR)], 0.6))), (0.1, 0.8, unit(rate(cut('cat_growl', 0, 2.5), 0.4))), (0, 0.6, unit(rate(src('splash_bucket')[int(0.4 * SR):], 0.62))), (0.3, 0.35, unit(clicks(rng, 7, 1.1, 1300, 0.03)))]))
+        P.add(f'gape.call:{t}', far(mix([(0, 1, unit(rate(cut('dragon_tube_3', 0, 2.4), 0.36 + 0.05 * t))), (0.1, 0.7, unit(sweep(4.2, [(0, 38), (1.2, 52), (4.2, 27)], [1, .8, .6, .4, .3], 0.02, t))), (2.0, 0.3, unit(clicks(rng, 12, 1.6, 420, 0.05)))]), 0.4))
+    for s, B in enumerate(BIG):
+        for t in range(2):   # an arm or a tail comes down flat: the crack of the skin, the body behind it, the water that falls back
+            P.add(f'slap.{s}:{t}', mix([(0, 1, unit(band(noise(rng, 0.25), geo(900, 260, B), geo(9000, 4200, B)) * decay(0.25, lerp(0.008, 0.04, B), 0.0006))), (0.002, 1, unit(thump(rng, B, 0.6))), (0.01, 0.9, unit(rate(src('splash_dunk'), geo(1.3, 0.5, B)))), (lerp(0.05, 0.3, B), 0.8, unit(rate(src('splash_bucket')[int((0.1 + 0.4 * t) * SR):], geo(1.25, 0.45, B))))]))
+    # calls out of the deep, far off
+    for t, line in enumerate(([(0, 210), (0.9, 330), (1.6, 250), (2.6, 120)], [(0, 480), (0.5, 300), (1.4, 290), (2.0, 520)], [(0, 95), (1.5, 150), (3.0, 88)])): d = line[-1][0]; P.add(f'whalesong:{t}', far(unit(band(sweep(d, line, [1, .5, .28, .12], 0.006, t), 60, 1800)), 1.0))
+    for t in range(3):   # a boat between jaws: the hull takes the blow, planks and ribs go, the sea runs in
+        a = (0.3, 5.4, 9.0)[t]; L = [(0, 1, unit(rate(cut('hull_knock', a, 0.9), 0.55))), (0.02, 0.8, unit(rate(src('wood_crack_2'), 0.6 + 0.1 * t))), (0.25, 0.5, unit(rate(cut('metal_groan_gate', 0.4 * t, 1.3), 0.8))), (0.4, 0.6, unit(rate(src('splash_bucket'), 0.7))), (0.6, 0.35, unit(rate(cut('drain_gurgle', 1 + 2 * t, 1.6), 0.7)))] + [(0.08 + 0.13 * i + 0.05 * rng.random(), rng.uniform(0.4, 0.8), unit(rate(src('wood_crack_1'), rng.uniform(0.4, 0.75)))) for i in range(5)]; P.add(f'hull:{t}', drive(mix(L), 1.2))
+    P.add('boat', circle(src('boat_diesel')[:19 * SR], 1), 0); P.add('horn.ferry:0', src('horn_ferry')); P.add('horn.ferry:1', rate(src('horn_ferry'), 1.32))
+    # the machine: a slow engine in a chest, pumps, plates that rub
+    d = 8; n = int(d * SR); t = np.arange(n) / SR; pump = unit(band(noise(rng, d), 200, 1300)) * np.maximum(0, np.sin(2 * np.pi * 0.75 * t)) ** 3; P.add('machine', circle(mix([(0, 1, unit(np.resize(rate(circle(src('engine_tracked')[int(1.5 * SR):int(9 * SR)], 0.5), 0.62), n))), (0, 0.5, unit(sum(np.tanh(2 * np.sin(2 * np.pi * f * t)) for f in (36, 54.2, 72.3)))), (0, 0.35, pump), (0, 0.2, unit(np.resize(rate(circle(src('metal_groan_gate'), 0.3), 0.33), n)))]), 0.6), 0)
+    a = lambda f, l: tone(l, [(f, 1), (2 * f, .5), (3 * f, .3), (5 * f, .12)]) * np.sin(np.linspace(0, np.pi, int(l * SR))) ** 0.25; P.add('lockon:0', mix([(0, 1, a(311, .16)), (0.21, 1, a(311, .16)), (0.42, 1, a(466, .5)), (0, 0.7, unit(rate(cut('machine_stomp', 0, 1.2), 0.8)))]))
+    d = 5; n = int(d * SR); t = np.arange(n) / SR; run = np.interp(t, [0, 1.8, 2.6, 5], [1, 0.45, 0.9, 1]); ph = np.cumsum(58 * run) / SR; gate = np.interp(np.arange(n), np.arange(0, n + 4000, 4000), (rng.random(n // 4000 + 1) > 0.55).astype(float)); P.add('shorted', circle(mix([(0, 0.7, unit(band(np.mod(ph, 1) - 0.5, 30, 900))), (0, 0.9, unit(np.resize(src('arc_sparks')[int(1.5 * SR):], n)) * gate), (0, 0.5, unit(buzz(rng, d, 100))[:n] * gate)]), 0.3), 0)
+    b = src('water_bubbles'); P.add('dive:0', mix([(0, 1, unit(rate(src('splash_dunk'), 0.7))), (0.25, 0.8, unit(rate(b[:3 * SR], 0.8)) * np.linspace(1, 0, int(3 * SR / 0.8))[:len(rate(b[:3 * SR], 0.8))]), (0.05, 0.5, unit(band(noise(rng, 1.4), 60, 420)) * decay(1.4, 0.4, 0.05))])); P.add('dive:1', mix([(0, 1, unit(rate(src('splash_dunk'), 0.6))), (0.2, 0.8, fade(unit(rate(b[4 * SR:7 * SR], 0.7)), 0.05, 2.5))]))
+    beat = lambda g: g * band(np.sin(2 * np.pi * np.cumsum(38 + 40 * np.exp(-np.arange(int(0.3 * SR)) / SR / 0.03)) / SR) * decay(0.3, 0.07, 0.006), 30, 400); n = int(0.95 * SR); P.add('heart', np.concatenate([mix([(0.02, 1, beat(1)), (0.3, 1, beat(0.65))]), np.zeros(n)])[:n], 0)
+    # doors of houses
+    for t in range(4): x = src('door_slam_1') if t % 2 else src('door_slam_2'); P.add(f'door.slam:{t}', mix([(0, 1, unit(rate(x, (1, 1, .86, .9)[t]))), (0, 0.4, unit(thump(rng, 0.25, 0.8))), (0.09, 0.25, unit(clicks(rng, 2, 0.05, 2400, 0.012)))]))
+    c = src('door_creak'); P.add('door.open:0', mix([(0, 0.8, unit(clicks(rng, 2, 0.06, 2100, 0.012))), (0.08, 0.5, unit(rate(c[int(0.05 * SR):int(0.75 * SR)], 1.25)))])); P.add('door.open:1', mix([(0, 0.8, unit(clicks(rng, 2, 0.05, 1800, 0.012))), (0.08, 0.5, unit(rate(c[int(1.0 * SR):int(1.9 * SR)], 1.4)))]))
+    for t in range(3): P.add(f'door.burst:{t}', mix([(0, 1, unit(rate(src('door_slam_1'), 0.85 + 0.07 * t))), (0, 0.8, unit(rate(src('wood_crack_2'), 0.8 + 0.12 * t))), (0.05, 0.5, unit(rate(src('wood_crack_1'), 0.7 + 0.1 * t))), (0.15, 0.3, unit(knocks(rng, 0.25, 5, 0.35)))]))
+    P.save()
+
+for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops,life,deep').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops, life=life, deep=deep)[q]()

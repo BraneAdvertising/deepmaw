@@ -2,7 +2,7 @@
 # Builds the game:  bash tools/port/setup.sh templates  (once), then  bash tools/port/game.sh
 # Result: godot/out/build/DEEPMAW-windows.zip (unpack, double click DEEPMAW.exe) and the same game for Linux in out/build/linux. Nothing of it is committed.
 set -e
-cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
+bash "$(dirname "$0")/loose.sh"; cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
 echo "$(git rev-parse --short HEAD) $(date -u +%Y-%m-%d)" > build.txt
 # (the settings are put back when it ends, however it ends)
 trap 'cp "$B/../export_presets.keep" "$B/../../export_presets.cfg"; git -C "$B/../.." update-index --no-skip-worktree export_presets.cfg' EXIT; cp export_presets.cfg out/export_presets.keep
@@ -10,11 +10,17 @@ git update-index --skip-worktree export_presets.cfg   # nobody commits the list 
 rm -f assets/kaiju/*.webp assets/kaiju/*.webp.import   # left over in older copies from when these pictures were inside the .glb files; now they are in hide/, and both would be packed
 "$GODOT" --headless --path . --import >out/import.log 2>&1
 python3 -I ../tools/port/unused.py
+python3 -I ../tools/port/credits.py   # the credits page of the menus, from LICENSES.md and docs/PORT_SOUND.md
 for P in Windows Linux; do "$GODOT" --headless --path . --export-release $P >"out/export-$P.log" 2>&1 || true; if grep -E "^ERROR|error CS|Exception" "out/export-$P.log" | sort -u | head -8 | grep .; then echo "FAILED: $P"; exit 1; fi; done
+# the engine's C# layer does not hold what it hands to the engine; in optimised code that is a crash now and then (tools/port/keepalive)
+dotnet run --project ../tools/port/keepalive "$B"/*/data_*/GodotSharp.dll || { echo "FAILED: repairing GodotSharp.dll"; exit 1; }
 python3 -I ../tools/port/slim.py "$B/windows/DEEPMAW.pck"; python3 -I ../tools/port/slim.py "$B/linux/deepmaw.pck"; dotnet run --project ../tools/port/prune "$B/windows" "$B/linux"   # the big pictures as small originals; the game packs them at its first start
+# and the game must still start and play with it: a repair that breaks it stops here, NOTEST or not (after slim.py, which puts the monsters in)
+T=$(mktemp -d); XDG_DATA_HOME=$T timeout 240 "$B/linux/deepmaw.x86_64" --headless --audio-driver Dummy -- --play --mode=free --bot --quality=low --playfor=5 >out/start.log 2>&1 || true; rm -rf "$T"
+if grep -qE "^ERROR|Exception" out/start.log || ! grep -q "^PLAYED" out/start.log; then echo "FAILED: the packed game does not play with the repaired library, see godot/out/start.log"; grep -m3 -E "^ERROR|Exception" out/start.log | cut -c1-200; exit 1; fi; echo "starts and plays with the repaired library"
 for P in windows linux; do { sed 's/DEEPMAW Speed Test/DEEPMAW/' speedtest/LICENCES.txt; echo; echo "Everything made by others that is in the game:"; echo; cat LICENSES.md; } | sed 's/$/\r/' > "$B/$P/LICENCES.txt"; done
 # the packed game itself must show a picture of three modes without an error in its log (once it was silent: the sounds were not in the package)
-if [ -z "$NOTEST" ]; then for M in free story survival; do ( T=$(mktemp -d); P=$PWD/out/check-$M; rm -f $P.png; XDG_DATA_HOME=$T timeout 150 xvfb-run -a -s "-screen 0 640x360x24" "$B/linux/deepmaw.x86_64" --audio-driver Dummy -- --play --mode=$M --bot --quality=low --size=640x360 --after=2 --shot=$P.png > $P.log 2>&1 || true; rm -rf "$T" ); done
+if [ -z "$NOTEST" ]; then T=$(mktemp -d); for M in free story survival; do ( P=$PWD/out/check-$M; rm -f $P.png; XDG_DATA_HOME=$T timeout ${WAIT:-420} xvfb-run -a -s "-screen 0 640x360x24" "$B/linux/deepmaw.x86_64" --audio-driver Dummy -- --play --mode=$M --bot --quality=low --size=640x360 --after=2 --shot=$P.png > $P.log 2>&1 || true ); done; rm -rf "$T"   # the first of them prepares the pictures as at a first start, the others find them
   for M in free story survival; do if [ ! -s out/check-$M.png ] || grep "^ERROR\|sound pack\|not packed" out/check-$M.log | grep -v "ERROR: BUG"; then echo "FAILED: the packed game, mode $M, see godot/out/check-$M.log"; exit 1; fi; echo "packed game plays: $M"; done; fi
 rm -f build.txt; sed 's/$/\r/' ../tools/port/pack/README.txt > "$B/windows/README.txt"; cp "../tools/port/pack/Speed test.cmd" "../tools/port/pack/Old music.cmd" "$B/windows/"
 cd "$B/windows"; python3 -I - "$B" <<'P'
@@ -25,3 +31,4 @@ for d,_,fs in os.walk('.'):
 P
 ls -la "$B" "$B/windows" "$B/linux" | grep -v "^total\|^d"
 [ -n "$NOTEST" ] || bash "$(dirname "$B")/../../tools/port/packed.sh"   # NOTEST=1 leaves the check out
+[ -n "$NOTEST" ] || bash "$(dirname "$B")/../../tools/port/title_check.sh" "$B/linux/deepmaw.x86_64"

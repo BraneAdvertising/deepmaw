@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// <summary>Dogs that go for a walk with their people, and pigeons that peck on the pavements and fly up from whoever comes. For the eye only: they are not food and the rules do not know them. Parts (CUSTOM0): r colour (0 coat, 1 dark, 2 pale), g which limb moves (1 to 4 legs, 5 tail, 6 / 7 wings, 8 head).</summary>
 public partial class AnimalsView : Node3D
 {
-    const int Flocks = 90, Birds = 11; readonly World w; Herd dogs, birds; int[] owners; Vector3[] at; float[] up, away; public float Fine = 1;
+    const int Flocks = 90, Birds = 11; readonly World w; Herd dogs, birds; int[] owners; Vector3[] at; float[] up, away; public float Fine = 1; /* a flock goes up, and from where */ public event Action<Vector3> Flew;
     public AnimalsView() { }
     public AnimalsView(World world) { w = world; }
     static Vector3 V(float x, float y, float z) => new(x, y, z);
@@ -35,13 +35,13 @@ public partial class AnimalsView : Node3D
     {
         var c = w.Crowd; float back = (1 - blend) * World.Dt; dogs.Begin(cam, Fine, shadow); for (int i = 0; i < owners.Length; i++)
         {
-            int p = owners[i]; if (!w.Food.Alive[c.PersonFood[p]]) continue; float yaw = c.Yaw[p], v = MathF.Sqrt(c.Vx[p] * c.Vx[p] + c.Vz[p] * c.Vz[p]), sx = MathF.Sin(yaw), cz = MathF.Cos(yaw), side = .55f, on = .75f + .25f * MathF.Sin(w.Time * .7f + i), size = .75f + .55f * Own(i, 3);
+            int p = owners[i]; if (!w.Food.Alive[c.PersonFood[p]] || c.Inside[p] == 2) continue; float yaw = c.Yaw[p], v = MathF.Sqrt(c.Vx[p] * c.Vx[p] + c.Vz[p] * c.Vz[p]), sx = MathF.Sin(yaw), cz = MathF.Cos(yaw), side = .55f, on = .75f + .25f * MathF.Sin(w.Time * .7f + i), size = .75f + .55f * Own(i, 3);
             float x = c.X[p] - c.Vx[p] * back + sx * on + cz * side, z = c.Z[p] - c.Vz[p] * back + cz * on - sx * side; var a = dogs.One; Surfaces.Put(a, 0, yaw + .2f * MathF.Sin(w.Time * .9f + i), size, x, c.Y[p] + .02f, z); a[12] = Own(i, 1); a[13] = c.Phase[p] * 1.35f / size % 1; a[14] = Mathf.Clamp(v / 2, 0, 1); a[15] = 0; dogs.Put(i, size);
         }
         dogs.End(); birds.Begin(cam, Fine, shadow); float now = w.Time; for (int f = 0; f < Flocks; f++)
         {
             var q = at[f]; if (up[f] >= 0 && now - up[f] > 26) up[f] = -1; if ((q - cam.GlobalPosition).LengthSquared() > 200 * 200) continue;
-            if (up[f] < 0) { foreach (var m in w.Monsters) { float dx = q.X - m.X, dz = q.Z - m.Z, r = 5 + 5 * m.R; if (m.Alive && dx * dx + dz * dz < r * r) { up[f] = now; away[f] = MathF.Atan2(dx, dz); } } }
+            if (up[f] < 0) { foreach (var m in w.Monsters) { float dx = q.X - m.X, dz = q.Z - m.Z, r = 5 + 5 * m.R; if (m.Alive && dx * dx + dz * dz < r * r) { up[f] = now; away[f] = MathF.Atan2(dx, dz); Flew?.Invoke(q); break; } } }
             float t = up[f] < 0 ? -1 : now - up[f]; if (t > 9 && t < 22) continue; if (t >= 22) t = 26 - t;   // gone over the roofs; later they come down again
             for (int b = 0; b < Birds; b++)
             {

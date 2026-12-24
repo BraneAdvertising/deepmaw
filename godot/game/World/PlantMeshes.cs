@@ -22,7 +22,7 @@ public sealed class PlantMeshes
         for (int i = 0; i < v.Count; i++) { var key = (v[i], n[i], c[i], new Vector4(f[4 * i], f[4 * i + 1], f[4 * i + 2], f[4 * i + 3])); if (!at.TryGetValue(key, out int j)) { at[key] = j = keep.Count; keep.Add(i); } ix[i] = j; }
         var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = keep.Select(i => v[i]).ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = keep.Select(i => n[i]).ToArray(); a[(int)Godot.Mesh.ArrayType.Color] = keep.Select(i => c[i]).ToArray();
         a[(int)Godot.Mesh.ArrayType.Custom0] = keep.SelectMany(i => new[] { f[4 * i], f[4 * i + 1], f[4 * i + 2], f[4 * i + 3] }).ToArray(); a[(int)Godot.Mesh.ArrayType.Index] = ix;
-        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, a, null, null, (Godot.Mesh.ArrayFormat)((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift)); return m;
+        var m = new ArrayMesh(); m.Surface(Godot.Mesh.PrimitiveType.Triangles, a, null, null, (Godot.Mesh.ArrayFormat)((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift)); return m;
     }
     public int Triangles => v.Count / 3;
 
@@ -55,12 +55,12 @@ public sealed class PlantMeshes
         var (A, B) = CardBasis(d); var k = Dim(col, sh); void P(float u, float w) => Add(p + h * (A * u + B * w), d, k, kind, h, u, w); P(-1, -1); P(1, -1); P(1, 1); P(-1, -1); P(1, 1); P(-1, 1);
     }
     /// <summary>What a broadleaf crown is made of: radius, height of its middle, half height, clumps, size of a clump as a share of the radius, leaf cards.</summary>
-    readonly record struct Crown(float R, float Y, float Ry, int Clumps, float Size, int Cards, int FarCards, Color[] Cols, uint Seed, float Kind = 1, float Big = 1, float Flat = 0.45f, float Heart = 0.4f, uint HeartCol = 0x2c3a22);
+    readonly record struct Crown(float R, float Y, float Ry, int Clumps, float Size, int Cards, int FarCards, Color[] Cols, uint Seed, float Kind = 1, float Big = 1, float Flat = 0.45f, float Heart = 0.4f, uint HeartCol = 0x2c3a22) { public bool Bare { get; init; } }
     List<(Vector3 p, float r)> Leaves(Crown o, bool far)
     {
         var r = new Dice(o.Seed * 6007 + 11); var B = new List<(Vector3 p, float r, int c)>();
         for (int i = 0; i < o.Clumps; i++) { float u = 0.92f - (1.92f - o.Flat) * (i + 0.5f) / o.Clumps, a = i * 2.39996f + r.Next() * 0.9f, h = MathF.Sqrt(MathF.Max(0, 1 - u * u)), q = 0.5f + 0.24f * r.Next(); var p = new Vector3(MathF.Cos(a) * h * o.R * q, o.Y + u * o.Ry * (0.56f + 0.16f * r.Next()), MathF.Sin(a) * h * o.R * q); B.Add((p, o.R * o.Size * (0.78f + 0.5f * r.Next()), i % o.Cols.Length)); }
-        { int g = far ? 5 : 7, hs = far ? 3 : 4; var mid = new Vector3(0, o.Y, 0); var ext = new Vector3(o.R * o.Heart, o.Ry * o.Heart * 0.92f, o.R * o.Heart); Vector3 S(int i, int j) { float th = j * MathF.PI / hs, ph = i * MathF.Tau / g; return new Vector3(MathF.Sin(th) * MathF.Cos(ph), MathF.Cos(th), MathF.Sin(th) * MathF.Sin(ph)); } void P(Vector3 d) => Add(mid + d * ext, d, Dim(Hex(o.HeartCol), 0.9f + 0.2f * d.Y), 3); for (int j = 0; j < hs; j++) for (int i = 0; i < g; i++) { if (j > 0) { P(S(i, j)); P(S(i + 1, j)); P(S(i, j + 1)); } if (j < hs - 1) { P(S(i + 1, j)); P(S(i + 1, j + 1)); P(S(i, j + 1)); } } }
+        if (!o.Bare) { int g = far ? 5 : 7, hs = far ? 3 : 4; var mid = new Vector3(0, o.Y, 0); var ext = new Vector3(o.R * o.Heart, o.Ry * o.Heart * 0.92f, o.R * o.Heart); Vector3 S(int i, int j) { float th = j * MathF.PI / hs, ph = i * MathF.Tau / g; return new Vector3(MathF.Sin(th) * MathF.Cos(ph), MathF.Cos(th), MathF.Sin(th) * MathF.Sin(ph)); } void P(Vector3 d) => Add(mid + d * ext, d, Dim(Hex(o.HeartCol), 0.9f + 0.2f * d.Y), 3); for (int j = 0; j < hs; j++) for (int i = 0; i < g; i++) { if (j > 0) { P(S(i, j)); P(S(i + 1, j)); P(S(i, j + 1)); } if (j < hs - 1) { P(S(i + 1, j)); P(S(i + 1, j + 1)); P(S(i, j + 1)); } } }
         var L = new List<(Vector3 p, Vector3 d, Vector3 g, float gl, int c)>();
         foreach (var b in B) for (int i = 0; i < 46; i++)
             {
@@ -77,6 +77,20 @@ public sealed class PlantMeshes
     {
         Tube(Vector3.Zero, new Vector3(0, H, 0), r0, r1, wood, far ? 4 : 7); if (far) return; if (limbs > 0) Tube(new Vector3(0, -0.05f * r0, 0), new Vector3(0, r0 * 1.65f, 0), r0 * 1.65f, r0 * 0.98f, wood, 7);
         int i = 0; foreach (var b in B.OrderByDescending(b => b.r).Take(limbs)) { Tube(new Vector3(0, H * (0.74f + 0.22f * i / limbs), 0), new Vector3(b.p.X * 0.86f, b.p.Y - b.r * 0.1f, b.p.Z * 0.86f), r1 * 0.8f, r1 * 0.3f, wood, 4); i++; }
+    }
+    /// <summary>A plant of a dozen to thirty triangles for where it is lower than about a dozen points of the picture: the same generator, the same colours and the same share of leaf, in fewer and larger cards. 0 fir, 1 oak, 2 birch, 3 bush, 4 palm.</summary>
+    public static PlantMeshes Speck(int kind)
+    {
+        var m = new PlantMeshes(); switch (kind)
+        {
+            case 1: m.Tube(Vector3.Zero, new Vector3(0, 4.3f, 0), 0.3f, 0.2f, Hex(0x4d4a44), 3); m.Leaves(new Crown(2.75f, 4.95f, 2.35f, 9, 0.42f, 9, 9, Oaks, 5) { Bare = true }, true); break;
+            case 2: m.Tube(Vector3.Zero, new Vector3(0, 2.9f, 0), 0.1f, 0.06f, Hex(0xa9a69c), 3); m.Leaves(new Crown(1.25f, 2.95f, 1.35f, 8, 0.4f, 7, 7, Birches, 3, 1.5f, 0.95f) { Bare = true }, true); break;
+            case 3: m.Leaves(new Crown(0.86f, 0.5f, 0.62f, 6, 0.5f, 7, 7, Hedge, 7, 1.5f, 0.95f, 0.8f) { Bare = true }, true); break;
+            case 4: { var r = new Dice(77); m.Tube(Vector3.Zero, new Vector3(0, 7, 0), 0.24f, 0.15f, Hex(0x7a6a52), 3); Color[] G = { Hex(0x5f7a34), Hex(0x4f6a2e), Hex(0x72883f) }; for (int i = 0; i < 7; i++) m.Bough(i * 2.39996f, 6.9f, 2.9f, 0.7f - 0.14f * i, -0.62f, 0.95f, G[i % 3], 1.05f, 1, 0.02f, 1.1f); break; }
+            default: { var r = new Dice(911); Color[] G = { Hex(0x3c5236), Hex(0x334a34), Hex(0x465c38) }; m.Tube(Vector3.Zero, new Vector3(0, 9.8f, 0), 0.95f, 0.02f, Hex(0x2b3d2c), 3, 3, 0.6f, 1);
+                for (int i = 0; i < 5; i++) { float t = i / 5f, y = 1.4f + 8 * MathF.Pow(t, 0.9f), R = 2.6f * MathF.Pow(1 - t * 0.9f, 0.86f); for (int k = 0; k < 4; k++) m.Bough(i * 2.39996f + k * MathF.Tau / 4, y, R, -0.55f + t, 0.25f, MathF.Min(R * 0.8f, 1.7f), G[(i + k) % 3], 0.78f + 0.4f * t, 1, 0.05f, 0.5f); } break; }
+        }
+        return m;
     }
     static readonly Color[] Oaks = { Hex(0x5a7038), Hex(0x4d6632), Hex(0x667a3e), Hex(0x465c30) }, Birches = { Hex(0x7a8c48), Hex(0x6c8242), Hex(0x88964e) }, Hedge = { Hex(0x4c6236), Hex(0x587040), Hex(0x425731) };
     public static PlantMeshes Oak(bool far) { var m = new PlantMeshes(); m.Stem(4.3f, 0.29f, 0.17f, m.Leaves(new Crown(2.75f, 4.95f, 2.35f, 9, 0.42f, 118, 38, Oaks, 5), far), 4, far, Hex(0x4d4a44)); return m; }

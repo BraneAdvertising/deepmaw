@@ -36,4 +36,5 @@ Compiling: `bash tools/port/programs.sh` plays a match with the bot and must end
 ## Measured
 
 <!-- measured -->
+The tables that stood here until 17:30 UTC on 2026-12-24 were INVALID: a second Quality node in the measuring scene put some places at Low and left others at High. They are being measured again.
 <!-- /measured -->

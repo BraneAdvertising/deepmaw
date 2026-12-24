@@ -11,12 +11,12 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const int Few = 16, OneBits = 70; private const float Walk32 = 32;
+    private const int Few = 16, OneBits = 84; private const float Walk32 = 32;
     private int[][]? _toldAt; private readonly int[] _best = new int[Few]; private readonly float[] _score = new float[Few];
     private static uint Place(float v) => (uint)Math.Clamp((int)MathF.Round(v * Walk32) + 65536, 0, 131071); private static float Place(uint v) => ((int)v - 65536) / Walk32;
 
-    public void Extra(int seat, ref BitWriter w, int bits) { Few16(seat, ref w, bits - 1); Forces(seat, ref w, bits); Men(seat, ref w, bits); Small(seat, ref w, bits); }
-    public void TakeExtra(ref BitReader r, int tick, int now) { TakeFew(ref r, tick, now); TakeForces(ref r, tick); TakeMen(ref r, tick); TakeSmall(ref r, tick); }
+    public void Extra(int seat, ref BitWriter w, int bits) { Few16(seat, ref w, bits - 1); Forces(seat, ref w, bits); Men(seat, ref w, bits); Cops(seat, ref w, bits); Inmates(seat, ref w, bits); Squads(seat, ref w, bits); Deep(seat, ref w, bits); Small(seat, ref w, bits); }
+    public void TakeExtra(ref BitReader r, int tick, int now) { TakeFew(ref r, tick, now); TakeForces(ref r, tick); TakeMen(ref r, tick); TakeCops(ref r, tick); TakeInmates(ref r, tick); TakeSquads(ref r, tick); TakeDeep(ref r, tick); TakeSmall(ref r, tick); }
     private void Few16(int seat, ref BitWriter w, int bits)
     {
         Crowd? c = World.Crowd; if (c == null || c.People + c.Cars == 0 || c.People > 4096 || c.Cars > 512 || w.Bits + 5 + OneBits > bits) { w.U(0, 5); return; }
@@ -32,7 +32,7 @@ public sealed partial class WorldSim
         {
             int i = _best[q]; told[i] = _tick; bool car = i >= c.People; w.Bool(car);
             if (car) { i -= c.People; w.U((uint)i, 9); w.U(Place(c.s[i]), 17); w.U(Place(c.laneNow[i]), 17); w.U(Place(c.lane[i]), 17); w.Bool(c.cd[i] > 0); w.U((uint)Math.Clamp((int)MathF.Round(c.Cv[i] * 8), 0, 255), 8); }
-            else { w.U((uint)i, 12); w.U(Place(c.X[i]), 17); w.U(Place(c.Z[i]), 17); w.U((uint)Turn16(c.Yaw[i]) >> 8, 8); w.U((uint)MathF.Round(c.Fear[i] * 15), 4); w.Bool(c.dir[i] > 0); w.U((uint)c.block[i], 10); }
+            else { w.U((uint)i, 12); w.U(Place(c.X[i]), 17); w.U(Place(c.Z[i]), 17); w.U((uint)Turn16(c.Yaw[i]) >> 8, 8); w.U((uint)MathF.Round(c.Fear[i] * 15), 4); w.Bool(c.dir[i] > 0); w.U((uint)c.block[i], 10); w.U(c.Inside[i], 2); if (c.Inside[i] != 0) w.U((uint)c.GoesTo[i], 12); }
         }
     }
     /// <summary>how far people were from where the host has them, when it said so: all of them together, how many, the largest (tests)</summary>
@@ -51,9 +51,9 @@ public sealed partial class WorldSim
             }
             else
             {
-                int i = (int)r.U(12); float x = Place(r.U(17)), z = Place(r.U(17)), yaw = r.U(8) * (Num.Tau / 256), fear = r.U(4) / 15f; int d = r.Bool() ? 1 : -1, block = (int)r.U(10); if (r.Bad || i >= c.People || block >= World.Town!.Block.Length) return;
+                int i = (int)r.U(12); float x = Place(r.U(17)), z = Place(r.U(17)), yaw = r.U(8) * (Num.Tau / 256), fear = r.U(4) / 15f; int d = r.Bool() ? 1 : -1, block = (int)r.U(10), door = 0; uint inside = r.U(2); if (inside != 0) door = (int)r.U(12); if (r.Bad || i >= c.People || block >= World.Town!.Block.Length) return;
                 float v = MathF.Sqrt(c.Vx[i] * c.Vx[i] + c.Vz[i] * c.Vz[i]); x += MathF.Sin(yaw) * v * since; z += MathF.Cos(yaw) * v * since; float off = MathF.Sqrt((x - c.X[i]) * (x - c.X[i]) + (z - c.Z[i]) * (z - c.Z[i])), k = off < 4 ? 0.4f : 1; Off(off);
-                c.X[i] += (x - c.X[i]) * k; c.Z[i] += (z - c.Z[i]) * k; c.Yaw[i] = yaw; c.Fear[i] = fear; c.dir[i] = (sbyte)d; c.block[i] = block; c.Vx[i] = MathF.Sin(yaw) * v; c.Vz[i] = MathF.Cos(yaw) * v; if (World.Food.Alive[c.PersonFood[i]]) c.Placed(i, false);
+                c.X[i] += (x - c.X[i]) * k; c.Z[i] += (z - c.Z[i]) * k; c.Yaw[i] = yaw; c.Fear[i] = fear; c.dir[i] = (sbyte)d; c.block[i] = block; c.Vx[i] = MathF.Sin(yaw) * v; c.Vz[i] = MathF.Cos(yaw) * v; if (World.Food.Alive[c.PersonFood[i]]) { c.Told(i, (int)inside, door); c.Placed(i, false); }
             }
         }
         void Off(float o) { CrowdOff += o; CrowdTold++; }

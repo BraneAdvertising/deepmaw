@@ -100,7 +100,7 @@ public struct ActorState
 
 /// <summary>Something that happened to the world and stays so: a house lost cells, a thing was eaten, a tier began. Sent once, reliably and in order, and replayed to whoever joins later.</summary>
 /// <summary>From Moment on it is only a moment of a fight (a blow, a throw), B the tick it belongs to: whoever comes later does not get it.</summary>
-/// <summary>A change that every PC must get. Kinds in use, take the next free one: 1 to 3 WorldSim, 4 to 6 and 12 TownNet, 7 to 11 PartyNet, 13 StoryNet, 14 FootNet; next free 15; from 128 on moments of the fight (128 + EventKind), 250 news.</summary>
+/// <summary>A change that every PC must get. Kinds in use, take the next free one: 1 to 3 WorldSim, 4 to 6 and 12 TownNet, 7 to 11 PartyNet, 13 StoryNet, 14 FootNet, 15 CardNet; next free 16; from 128 on moments of the fight (128 + EventKind), 250 news.</summary>
 public struct WorldEvent { public const byte Moment = 128; public byte Kind; public int A, B, C, D, E, F, G, H, I, J; }
 
 /// <summary>What the net needs of the game. The core lane's simulation implements it; tools/port/net_test has a small stand-in.</summary>
@@ -130,6 +130,8 @@ public interface INetSim
     /// <summary>guest: the number of a house whose rooms are not the host's, -1 none; it goes to the host, which answers with a change like any other</summary>
     int Doubt();
     void Doubted(int id);
+    /// <summary>host: how the player of a seat wants to be called and which monster it wants to be</summary>
+    void Card(int seat, int species, string name);
     /// <summary>buttons that mean one press: if the packet with it came too late, it counts in the next step</summary>
     ushort Presses { get; }
 }
@@ -146,7 +148,9 @@ public enum NetSignal { Data, Connected, Gone }
 
 public static class NetConst
 {
-    public const int Version = 11, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    public const int Version = 14, Rate = 60, MaxPlayers = 4, MaxActors = 32;
+    /// <summary>Different for every build of the game: two files that are not the same do not play together, even if nobody thought of the number above. The same source gives the same one.</summary>
+    public static readonly uint Build = BitConverter.ToUInt32(typeof(NetConst).Assembly.ManifestModule.ModuleVersionId.ToByteArray(), 0);
     public const int SnapEvery = 3;         // 20 snapshots a second
     public const int InputEvery = 2;        // 30 input packets a second, each with the last Repeat steps: two lost in a row cost nothing
     public const int Repeat = 8;
@@ -156,5 +160,5 @@ public static class NetConst
     public const int BuildTicks = 60 * Rate; // ... but one who has just come in (not yet heard for five seconds) builds the island and its first pictures, and cannot speak meanwhile
     public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
-internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again }
+internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye, Doubt, Again, Card }
 public enum Refusal : byte { Full = 1, Version, Closed }

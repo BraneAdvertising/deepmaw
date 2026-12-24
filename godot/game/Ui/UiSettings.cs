@@ -15,7 +15,7 @@ public static class UiSettings
     public static event Action<string> Changed;
 
     // picture
-    public static string Quality = "high"; public static string Window = "full"; public static int Monitor = 0; public static int Cap = 0; public static float Fov = 62; public static float TextSize = 1; public static bool ShowFps;
+    public static string Quality = "high"; public static string Window = "full"; public static int Monitor = 0; public static int Cap = 0; public static float Fov = 62; public static float TextSize = 0; public static bool ShowFps;
     // sound
     public static float Volume = 0.8f, Music = 1, Effects = 1, Voices = 1; public static float Subtitles = 1;
     // controls
@@ -23,7 +23,7 @@ public static class UiSettings
     /// <summary>PressOnce: running, guarding, crouching and the heat ray stay on after one press until the next. HoldToTap: holding the key counts as pressing it again and again.</summary>
     public static bool PressOnce, HoldToTap;
     // game
-    public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; /* Flashing: off = nothing on the screen may flash; every effect has to ask */ public static bool Flashing = true, Hints = true; public static string HudLook = "quiet";
+    public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; /* Flashing: off = nothing on the screen may flash; every effect has to ask */ public static bool Flashing = true, Hints = true; public static string HudLook = "quiet", /* how friends see this player online, "" = by number */ Called = "";
 
     /// <summary>The names are those of game/Input/Controls.cs, the keys those of the web version. Alt: a second key that stays as long as nothing else uses it.</summary>
     public record Act(string Id, string Name, Key Key, JoyButton Pad = JoyButton.Invalid, MouseButton Mouse = MouseButton.None, Key Alt = Key.None);
@@ -78,7 +78,7 @@ public static class UiSettings
     {
         id = ActionOf(id); if (!PadInUse) return id == "bite" ? "Left click" : KeyName(id); if (id is "forward" or "back" or "left" or "right") return "Left stick"; return PadName(PadOf(id));
     }
-    static string PadName(int p)
+    public static string PadName(int p)
     {
         if (p >= Trigger) return p == Trigger + (int)JoyAxis.TriggerRight ? sony ? "R2" : "RT" : sony ? "L2" : "LT";
         return (JoyButton)p switch { JoyButton.A => sony ? "\u2715" : "A", JoyButton.B => sony ? "\u25cb" : "B", JoyButton.X => sony ? "\u25a1" : "X", JoyButton.Y => sony ? "\u25b3" : "Y", JoyButton.LeftShoulder => sony ? "L1" : "LB", JoyButton.RightShoulder => sony ? "R1" : "RB", JoyButton.LeftStick => sony ? "L3" : "LS", JoyButton.RightStick => sony ? "R3" : "RS", JoyButton.DpadUp => "\u2191", JoyButton.DpadDown => "\u2193", JoyButton.DpadLeft => "\u2190", JoyButton.DpadRight => "\u2192", JoyButton.Start => "Start", JoyButton.Back => sony ? "Share" : "View", _ => "" };
@@ -111,9 +111,9 @@ public static class UiSettings
     static ConfigFile cfg = new();
     static readonly (string sec, string key, Func<Variant> get, Action<Variant> set)[] Table =
     {
-        ("picture", "quality", () => Quality, v => Quality = v.AsString()), ("picture", "window", () => Window, v => Window = v.AsString()), ("picture", "monitor", () => Monitor, v => Monitor = v.AsInt32()), ("picture", "cap", () => Cap, v => Cap = v.AsInt32()), ("picture", "fov", () => Fov, v => Fov = Mathf.Clamp(v.AsSingle(), 50, 80)), ("picture", "text_size", () => TextSize, v => TextSize = Mathf.Clamp(v.AsSingle(), 0.85f, 1.2f)), ("picture", "show_fps", () => ShowFps, v => ShowFps = v.AsBool()),
+        ("picture", "quality", () => Quality, v => Quality = v.AsString()), ("picture", "window", () => Window, v => Window = v.AsString()), ("picture", "monitor", () => Monitor, v => Monitor = v.AsInt32()), ("picture", "cap", () => Cap, v => Cap = v.AsInt32()), ("picture", "fov", () => Fov, v => Fov = Mathf.Clamp(v.AsSingle(), 50, 80)), ("picture", "text_size", () => TextSize, v => TextSize = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.2f)), ("picture", "show_fps", () => ShowFps, v => ShowFps = v.AsBool()),
         ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "subtitles", () => Subtitles, v => Subtitles = Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)),
-        ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()),
+        ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()), ("game", "called", () => Called, v => Called = Deepmaw.Net.CardText.Clean(v.AsString())),
     };
     static bool Whole(string text) => text.Length > 0 && new ConfigFile().Parse(text) == Error.Ok;
     public static void Load()
@@ -135,7 +135,10 @@ public static class UiSettings
 
     // ------------------------------------------------------------------ at work
     /// <summary>1 up to 900 lines, 1.2 at 1080, 1.6 at 1440, 2.4 at 2160, times the player's own size. Letters are drawn anew at every size.</summary>
-    public static float Scale(Vector2I win) => Mathf.Clamp(Mathf.Max(1, Mathf.Min(win.X / 1500f, win.Y / 900f)) * TextSize, 0.8f, Mathf.Max(1, win.X / 1060f));
+    public static float Scale(Vector2I win) => Mathf.Clamp(Mathf.Max(1, Mathf.Min(win.X / 1500f, win.Y / 900f)) * (TextSize > 0 ? TextSize : Small ? 1.2f : 1), 0.8f, Mathf.Max(1, win.X / 1060f));
+    /// <summary>A screen held in the hands: less than 15 cm high, or a computer that says so. Without a choice of the player everything is a step larger there.</summary>
+    public static bool Small { get { small ??= OS.GetEnvironment("SteamDeck") == "1" || Handheld(DisplayServer.ScreenGetSize(), DisplayServer.ScreenGetDpi()); return small.Value; } set => small = value; } static bool? small;
+    public static bool Handheld(Vector2I px, int dpi) => dpi > 120 && Mathf.Min(px.X, px.Y) / (float)dpi < 5.9f;
     public static void Apply(Window w, bool window = true)
     {
         w.ContentScaleFactor = Scale(w.Size); Engine.MaxFps = Cap;
@@ -158,6 +161,6 @@ public static class UiSettings
     {
         if (m > Deepmaw.Core.Growth.ModelHeight * Deepmaw.Core.Ladder.Stages[4].From) { double far = Deepmaw.Core.Ladder.Height(m / Deepmaw.Core.Growth.ModelHeight); if (!Imperial || far > 9e6) return FarLength(far); }
         if (Imperial) { float ft = m * 3.28084f; return ft < 1 ? $"{ft * 12:0} in" : ft < 10 ? $"{ft:0.0} ft" : ft < 5280 ? $"{ft:0} ft" : $"{ft / 5280:0.0} mi"; }
-        return m < 1 ? $"{m * 100:0} cm" : m < 10 ? $"{m:0.0} m" : m < 1000 ? $"{m:0} m" : $"{m / 1000:0.0} km";
+        return m < 0.995f ? $"{m * 100:0} cm" : m < 10 ? $"{m:0.0} m" : m < 1000 ? $"{m:0} m" : $"{m / 1000:0.0} km";
     }
 }

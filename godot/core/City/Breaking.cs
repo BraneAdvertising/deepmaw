@@ -13,8 +13,12 @@ public interface IHouses
     House Open(int id);
     /// <summary>Opened for nothing: no room of it was hit, it is a whole house again.</summary>
     void Shut(int id) { }
+    /// <summary>False only if no room of this untouched house can lie within r of the line a-b: then it need not be opened.</summary>
+    bool Reaches(int id, float ax, float ay, float az, float bx, float by, float bz, float r) => true;
     /// <summary>Nothing of it stands any more.</summary>
     void Gone(int id);
+    /// <summary>Stands something here that this monster swallows as one mouthful (a block of a far town)?</summary>
+    bool Whole(Monster m, float x, float z, float r) => false;
 }
 
 /// <summary>Rooms that left a house in one blow, for the picture: dust, glass, the piece in the jaws.</summary>
@@ -75,7 +79,7 @@ public sealed class Breaking : ISystem
         Array.Sort(near, 0, n);   // the order of the town's lists must not decide who is hit first
         for (int i = 0; i < n && all < most; i++)
         {
-            var known = Houses.TryGetValue(near[i], out var h); if (!known) h = town.Open(near[i]); if (h == null || h.Count == 0) continue;
+            var known = Houses.TryGetValue(near[i], out var h); if (!known) { if (!town.Reaches(near[i], ax, ay, az, bx, by, bz, r)) continue; h = town.Open(near[i]); } if (h == null || h.Count == 0) continue;
             int k = h.Carve(ax, ay, az, bx, by, bz, r, gone.AsSpan(0, Math.Min(gone.Length, most - all)), kind == BlowKind.Ray ? 0.9f : 0, world.Time); if (k == 0) { if (!known) town.Shut(near[i]); continue; }
             if (!known) Houses[near[i]] = h; all += k; Wrecked += k * RoomMass; float sx = 0, sy = 0, sz = 0; for (int q = 0; q < k; q++) { var (x, y, z) = h.Middle(gone[q]); sx += x; sy += y; sz += z; }
             h.HitX = ax; h.HitZ = az; Hit(h, kind, sx / k, sy / k, sz / k, r, k, who);
@@ -93,7 +97,7 @@ public sealed class Breaking : ISystem
 
     public void Step(World w, float dt)
     {
-        if (w.Isles is { HomeThere: false }) return; /* the island is swallowed: nothing stands there any more */ if (!Follows) Dig(); if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive) Bite(w.Monsters[i]); }
+        if (w.Isles?.Skies is { Out: true }) return; /* no house is left */ if (!Follows) Dig(); if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive) Bite(w.Monsters[i]); }
         judged = w.Tick; for (int left = 4; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); if (InCourt(id)) { judge.Enqueue((id, by)); continue; } waiting.Remove(id); if (Houses[id].Count > 0) Sue(Houses[id], by, false); }
         for (int i = 0, let = 1; i < court.Count && let > 0; i++) { var v = court[i]; if (v.Due > w.Tick) continue; v.Work.Wait(); court.RemoveAt(i--); let--; Sentence(v); idle.Push(v); }
         for (int i = strained.Count - 1; i >= 0; i--)
@@ -107,7 +111,7 @@ public sealed class Breaking : ISystem
 
     void Bite(Monster m)
     {
-        if (m.R < BiteR || m.Downed > 0) return; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), R = m.R; int most = (int)(40 + 6 * R * R), n = 0;
+        if (m.R < BiteR || m.Downed > 0 || town.Whole(m, m.X, m.Z, 2.2f * m.R)) return; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), R = m.R; int most = (int)(40 + 6 * R * R), n = 0;
         // the chest, which clears the way for the body down to the street, and the jaws, which clear it for the head (web: the two zones of eatBuildings)
         float x = m.X + s * 0.45f * R, y = m.Y + 1.1f * R, z = m.Z + c * 0.45f * R; n += Strike(BlowKind.Bite, x, y, z, x, y, z, 1.3f * R, m.Id, most);
         x = m.X + s * 0.9f * R; y = m.Y + 1.95f * R; z = m.Z + c * 0.9f * R; n += Strike(BlowKind.Bite, x, y, z, m.X, y, m.Z, 0.9f * R, m.Id, most);

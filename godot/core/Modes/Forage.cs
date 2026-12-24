@@ -9,13 +9,13 @@ public sealed class Forage
     readonly int[] skip = new int[8]; int skipN;
     public int Target => target;
     /// <summary>From this size on houses are its food: it goes for them and through them (a smaller one takes minutes for one).</summary>
-    public const float Houses = 7; int house = -1; float gnaw; readonly int[] doors = new int[96];
+    public const float Houses = 7; /* only who fights in a match: the story's test player has to stay where its chapter plays */ public bool Eats; int house = -1; float gnaw; readonly int[] doors = new int[96];
     /// <summary>It heads for a house to eat it: nobody should lead it round that.</summary>
     public bool AtHouse => house >= 0;
     /// <summary>The house that is worth most for the way there, better than the thing in sight (worth: that one's).</summary>
     int Door(World w, Monster m, float worth)
     {
-        if (m.R < Houses || w.Obstacles is not Town t) return -1; int n = t.Near(m.X, m.Z, 14 * m.R + 60, doors), b = -1; for (int k = 0; k < n; k++) { var q = t.Buildings[doors[k]]; float rooms = t.Opened.TryGetValue(doors[k], out var h) ? h.Count : q.W * q.D * q.H / (House.Room * House.Room * House.Room); if (rooms < 8) continue; float dx = q.X - m.X, dz = q.Z - m.Z, v = MathF.Pow(rooms * Breaking.RoomMass * Breaking.Feeds, 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (v > worth && Array.IndexOf(tired, doors[k]) < 0) { worth = v; b = doors[k]; } }
+        if (!Eats || m.R < Houses || w.Obstacles is not Town t) return -1; int n = t.Near(m.X, m.Z, 14 * m.R + 60, doors), b = -1; for (int k = 0; k < n; k++) { var q = t.Buildings[doors[k]]; float rooms = t.Opened.TryGetValue(doors[k], out var h) ? h.Count : q.W * q.D * q.H / (House.Room * House.Room * House.Room); if (rooms < 8) continue; float dx = q.X - m.X, dz = q.Z - m.Z, v = MathF.Pow(rooms * Breaking.RoomMass * Breaking.Feeds, 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (v > worth && Array.IndexOf(tired, doors[k]) < 0) { worth = v; b = doors[k]; } }
         return b;
     } readonly int[] tired = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }; int tiredN;   // it has been there: what still stands of these is out of its reach
     /// <summary>Points the monster at food. False: nothing in reach of the senses (it walks inland instead).</summary>
@@ -39,7 +39,7 @@ public sealed class Forage
     public bool OnTheWay(World w, Monster m, float x, float z)
     {
         var f = w.Food; float dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; dx /= d; dz /= d; if (d < 6 * m.R) { bite = -1; return false; }
-        if (bite >= 0 && (!f.Alive[bite] || (f.X[bite] - m.X) * dx + (f.Z[bite] - m.Z) * dz < 0)) bite = -1;
+        if (bite >= 0 && (!f.Alive[bite] || f.Hidden[bite] || (f.X[bite] - m.X) * dx + (f.Z[bite] - m.Z) * dz < 0)) bite = -1;
         if (bite < 0 && w.Time > look)
         {
             look = w.Time + 0.3f; float r = 3.5f * m.R + 2, best = 0; int n = f.Near(m.X + dx * r, m.Z + dz * r, r, near); for (int k = 0; k < n; k++) { int e = near[k]; float s = f.Size[e]; if (s > 0.98f * m.MaxFood || s < 0.1f * m.R) continue; float ex = f.X[e] - m.X, ez = f.Z[e] - m.Z, on = ex * dx + ez * dz, off = MathF.Abs(ex * dz - ez * dx); if (on < 0.8f * m.R || off > 0.8f * on) continue; float v = MathF.Pow(f.Mass[e], 0.6f) / (on + 2 * off + m.R); if (v > best) { best = v; bite = e; } }
@@ -68,7 +68,7 @@ public sealed class Forage
         return b;
         void Judge(int e)
         {
-            float s = f.Size[e]; if (!f.Alive[e] || Waters.Holds(f.Kind[e]) && !sea || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
+            float s = f.Size[e]; if (!f.Alive[e] || f.Hidden[e] || Waters.Holds(f.Kind[e]) && !sea || s > 0.98f * m.MaxFood || s < lo || Array.IndexOf(skip, e) >= 0) return;
             float v = Worth(f, m, e); if (v > best) { best = v; b = e; }
         }
     }

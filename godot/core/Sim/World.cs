@@ -26,6 +26,8 @@ public sealed class World
     /// <summary>Lanes add their own systems here (people, traffic, police, buildings, story); they run in this order after the monsters.</summary>
     public readonly List<ISystem> Systems = new();
     /// <summary>What stands in the way of a body; the city sets it.</summary>
+    /// <summary>The players are friends and walk through each other (story for two: doors and streets are narrow, and a guest's own body is guessed right).</summary>
+    public bool Mates;
     public IObstacles Obstacles;
     /// <summary>Set by Scatter.Fill; null in tests of a bare island.</summary>
     public Town Town; public Crowd Crowd; public Furniture Furniture; public Poles Poles; public Breaking Breaking;
