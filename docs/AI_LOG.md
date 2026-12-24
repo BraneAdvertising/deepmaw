@@ -5188,6 +5188,13 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Commits:** ee60ffa3, 94a74c87, and the one of this entry.
 
 ## 2026-12-24, port, city lane (branch h33/build), part 23: one shadow for all torn houses
+### fight lane: levels set once more on the merged state
+- With port/next 150b563a merged in, the same values gave Hard 60 % and Brutal 34 % (80 duels). The shift came with this evening's first merge (e58c2d47 measured apart: 57.5 / 39 %); which of the other lanes' rules did it was not found out (growth from R 7 to 40 and the slower flight of a worn-out rival changed in it).
+- `core/Modes/Setup.cs`: Hard and Brutal set again by reaction, rest and wit, a little pace. Now, HumanPilot in the real town, all four species: Easy 80 % (80 duels), Normal 62.5 % (80), Hard 41 % (160), Brutal 26 % (160, standard error 3.5; goal 20 to 25). The entry "the four levels" above holds the values of the state before.
+- `test/modes`: the meadow limit for Hard moved to 0.44 to 0.58, as wide as before (measured 52 %).
+- **Known:** story, chapter 3, on the merged state: "most newcomers get away" FAIL, 96 / 78 / 60 % (limit 82 % on Normal); 71 others PASS. No monster fights in that chapter; whether it comes from here is being looked at.
+
+## 2026-12-24 Lead session: joins from 7e408f6f to 65a6c4f9; checks of the third file; fourth file begun
 
 - **Third file, 7e408f6f, the checks after it was sent:** fight 91, story 56, modes 31, scale 24 passed, 0 failed; net_test 517 passed, 5 FAILED: two "deep" (a boat lay on the sea floor for one picture on the guest, mended in 322a5dba), two outdated limits of silence (10 and 14 s, the rule is 15 s now), one "own body answers at once" (leap, mended in b8964cbf); packed self-test PASS; perf 17 of 18 (Free Play R 40 longest step 12.7 ms, limit 12, while other builds ran). Together: NOT checked by the lead, `play.sh` stood in its file twice.
 - **Known in the third file:** the steeper growth of 3eabc346 leaves about 1 test player in 20 of chapter 7 stuck; taken back in eed37558.
@@ -5413,3 +5420,8 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Package of 14f90740: 20 starts with 8 matches each under the hammer, 4 at a time, without drawing: 160 matches, 0 deaths, 0 errors in play. At the very end each log lists resources "still in use at exit": only with --hammer, whose thread goes on collecting while the engine closes; two ordinary ends are clean.
 - Not verified: Windows, a Mac, a real card; slow rule tests on 14f90740.
 - Package of 18d113db: the build ended with 1, "FAIL drawing programs built in play": 7 late programs in the first scene of the self-test (beach, 0.9 m), 0 in the other five; cause not looked for, not from the interface as far as I know. Its keyboard tour found 8 flaws with one cause: a chapter got ready for 164 s behind a black screen without a word, the scenes could not be skipped, and Quit in the menu did nothing meanwhile. Changed in fb208d7e: the Loading sheet with its count stands over the story too, no menu opens before the chapter does (StoryGame.cs, GameLink.cs `Telling`); LevelOffer.cs no longer runs out of a small window. Tour of the story alone in the project: all ok, twice; the sheet seen in a picture.
+
+### fight lane: last merge of the day
+- Story chapter 3 ("most newcomers get away"): port/next 150b563a without anything of this lane gives the same 96 / 78 / 60 %. Not from here; for the story or city lane.
+- The slow end of a fight in `game/Main.cs` as the sound lane left it (26fd4409) read again: slow only until the match is closed, then Knock.Reset (time and pitch 1), a new match has a new KnockOut, leaving or pausing calls Hush. In the filmed duel time and pitch are 1.00 after "Won". Two matches one after the other were not played. StoryGame does not use it.
+- The way of a rival into shallow water is mended by the anim lane in `Duelist.cs`, Shore (dc3eacff on h33/anim); it is not in this branch until port/next has it.
