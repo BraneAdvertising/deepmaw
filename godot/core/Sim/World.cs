@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace Deepmaw.Core;
 
 /// <summary>What happened in a step. The engine side turns these into sound, effects and shaking; rules never call the engine.</summary>
-public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death }
+public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death, Unlock,
+    /* fight (core/Combat): Size is the strength in metres of the one who does it */ Blow, Clash, Tear, Down, Up, Sweep, Ray, Throw, Free, Miss, Dash }
 
 public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
 
@@ -13,6 +14,7 @@ public sealed class World
 {
     public const float Dt = 1f / 60f;
     public readonly Island Island;
+    public readonly Sea Sea;
     public readonly Food Food;
     public readonly List<Monster> Monsters = new();
     /// <summary>Lanes add their own systems here (people, traffic, police, buildings, story); they run in this order after the monsters.</summary>
@@ -25,7 +27,13 @@ public sealed class World
     public float Time { get; private set; }
     public long Tick { get; private set; }
 
-    public World(uint seed, float islandRadius = 560) { Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Food = new Food(Island.Half); }
+    /// <summary>The choices this match was started with, and the rules that judge it (null without rules).</summary>
+    public readonly MatchSetup Setup; public Modes.Match Match;
+    /// <summary>The sea and the islands beyond the first one; null: none.</summary>
+    public Isles Isles;
+
+    public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; }
+    public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }
 
     public Monster Add(Monster m) { m.Id = Monsters.Count; Monsters.Add(m); m.Y = m.PrevY = MathF.Max(Island.HeightAt(m.X, m.Z), -0.72f * m.R); return m; }
 
@@ -35,7 +43,7 @@ public sealed class World
         for (int i = 0; i < Monsters.Count; i++) if (Monsters[i].Alive) Monsters[i].Step(this, Dt);
         for (int i = 0; i < Systems.Count; i++) Systems[i].Step(this, Dt);
     }
-    public void Emit(EventKind k, float x, float y, float z, float size, int actor, int target = -1) { if (Events.Count < 4096) Events.Add(new SimEvent(k, x, y, z, size, actor, target)); }
+    public void Emit(EventKind k, float x, float y, float z, float size, int actor, int target = -1) { if (k == EventKind.Death && target >= 0 && target < Monsters.Count) Monsters[target].Frenzy?.Swallowed(); if (Events.Count < 4096) Events.Add(new SimEvent(k, x, y, z, size, actor, target)); }
 }
 
 public interface ISystem { void Step(World w, float dt); }

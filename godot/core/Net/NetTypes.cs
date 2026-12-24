@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 
 namespace Deepmaw.Net;
@@ -20,10 +21,10 @@ public struct PlayerInput : IEquatable<PlayerInput>
 /// </summary>
 public struct ActorState
 {
-    public const int Fields = 20;
+    public const int Fields = 26;
     public int X, Y, Z, VX, VY, VZ;
     public int Yaw, AimYaw, AimPitch;
-    public int Size;               // radius R in 1/1024 of the unit
+    public int Size;               // radius R in 1/16384 of the unit: the speed follows from it
     public int Health;             // 0..1000
     public int Flags;              // ActorFlags
     public int Action, ActionTick; // what it is doing and the tick it began (the picture runs from there)
@@ -31,11 +32,14 @@ public struct ActorState
     public int LimbsA, LimbsB;     // head, armL, armR, legL | legR, tail, two spare
     public int Heat, Food;         // heat of the throat 0..1000; mass eaten and still being digested, 1/1000 of the own mass
     public int Seat;               // -1 a rival of the computer, else the player's seat
+    public int KnockX, KnockZ;     // what a blow still pushes, as VX
+    public int Heavy, Stride, Rooted; // 0..4096 weight; the stride in 1/4096 turns; ticks the feet stay planted. A guest needs them to walk on exactly as the host does
+    public int Species;
 
     public int this[int i]
     {
-        readonly get => i switch { 0 => X, 1 => Y, 2 => Z, 3 => VX, 4 => VY, 5 => VZ, 6 => Yaw, 7 => AimYaw, 8 => AimPitch, 9 => Size, 10 => Health, 11 => Flags, 12 => Action, 13 => ActionTick, 14 => Target, 15 => LimbsA, 16 => LimbsB, 17 => Heat, 18 => Food, _ => Seat };
-        set { switch (i) { case 0: X = value; break; case 1: Y = value; break; case 2: Z = value; break; case 3: VX = value; break; case 4: VY = value; break; case 5: VZ = value; break; case 6: Yaw = value; break; case 7: AimYaw = value; break; case 8: AimPitch = value; break; case 9: Size = value; break; case 10: Health = value; break; case 11: Flags = value; break; case 12: Action = value; break; case 13: ActionTick = value; break; case 14: Target = value; break; case 15: LimbsA = value; break; case 16: LimbsB = value; break; case 17: Heat = value; break; case 18: Food = value; break; default: Seat = value; break; } }
+        readonly get => i switch { 0 => X, 1 => Y, 2 => Z, 3 => VX, 4 => VY, 5 => VZ, 6 => Yaw, 7 => AimYaw, 8 => AimPitch, 9 => Size, 10 => Health, 11 => Flags, 12 => Action, 13 => ActionTick, 14 => Target, 15 => LimbsA, 16 => LimbsB, 17 => Heat, 18 => Food, 19 => Seat, 20 => KnockX, 21 => KnockZ, 22 => Heavy, 23 => Stride, 24 => Rooted, _ => Species };
+        set { switch (i) { case 0: X = value; break; case 1: Y = value; break; case 2: Z = value; break; case 3: VX = value; break; case 4: VY = value; break; case 5: VZ = value; break; case 6: Yaw = value; break; case 7: AimYaw = value; break; case 8: AimPitch = value; break; case 9: Size = value; break; case 10: Health = value; break; case 11: Flags = value; break; case 12: Action = value; break; case 13: ActionTick = value; break; case 14: Target = value; break; case 15: LimbsA = value; break; case 16: LimbsB = value; break; case 17: Heat = value; break; case 18: Food = value; break; case 19: Seat = value; break; case 20: KnockX = value; break; case 21: KnockZ = value; break; case 22: Heavy = value; break; case 23: Stride = value; break; case 24: Rooted = value; break; default: Species = value; break; } }
     }
 }
 
@@ -80,7 +84,8 @@ public static class NetConst
     public const int MaxPacket = 1200;      // below every usual MTU: a datagram in pieces is lost when one piece is
     public const int LookBack = 24;         // 0.4 s: covers 100 ms each way
     public const int LostTicks = 10 * Rate; // silence after which a peer counts as gone
-    public const float Unit = 1024f, SizeUnit = 1024f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
+    public const int BuildTicks = 60 * Rate; // ... but one who has just come in (not yet heard for five seconds) builds the island and its first pictures, and cannot speak meanwhile
+    public const float Unit = 1024f, SizeUnit = 16384f;   // a hatchling moves 1.7 cm in a step: 1/64 m would round its walk away
 }
 internal enum Msg : byte { Hello = 1, Welcome, Refused, Input, Snap, Event, Bye }
 public enum Refusal : byte { Full = 1, Version, Closed }

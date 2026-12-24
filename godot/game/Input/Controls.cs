@@ -17,8 +17,8 @@ public partial class Controls : Node
         ProcessPriority = -10;
         Axis("left", JoyAxis.LeftX, -1, Key.A, Key.Left); Axis("right", JoyAxis.LeftX, 1, Key.D, Key.Right); Axis("forward", JoyAxis.LeftY, -1, Key.W, Key.Up); Axis("back", JoyAxis.LeftY, 1, Key.S, Key.Down);
         Axis("look_left", JoyAxis.RightX, -1); Axis("look_right", JoyAxis.RightX, 1); Axis("look_up", JoyAxis.RightY, -1); Axis("look_down", JoyAxis.RightY, 1);
-        Button("jump", JoyButton.A, 0, Key.Space); Button("run", JoyButton.LeftStick, 0, Key.Shift); Button("bite", JoyButton.X, MouseButton.Left); Button("sweep", JoyButton.B, 0, Key.Q);
-        Button("guard", JoyButton.LeftShoulder, 0, Key.F); Button("breath", JoyButton.RightShoulder, MouseButton.Right); Button("zoom_in", JoyButton.DpadUp, MouseButton.WheelUp); Button("zoom_out", JoyButton.DpadDown, MouseButton.WheelDown); Button("pause", JoyButton.Start, 0, Key.Escape);
+        Button("jump", JoyButton.A, 0, Key.Space); Button("run", JoyButton.LeftStick, 0, Key.Shift); Button("bite", JoyButton.X, MouseButton.Left); Button("sweep", JoyButton.B, 0, Key.E);
+        Button("guard", JoyButton.LeftShoulder, 0, Key.G); Button("breath", JoyButton.RightShoulder, MouseButton.Right, Key.F); Button("zoom_in", JoyButton.DpadUp, MouseButton.WheelUp); Button("zoom_out", JoyButton.DpadDown, MouseButton.WheelDown); Button("pause", JoyButton.Start, 0, Key.Escape);
         if (Main.Arg("shot") == null) Input.MouseMode = Input.MouseModeEnum.Captured;
     }
     static void Add(string a, InputEvent e) { if (!InputMap.HasAction(a)) InputMap.AddAction(a, 0.2f); InputMap.ActionAddEvent(a, e); }

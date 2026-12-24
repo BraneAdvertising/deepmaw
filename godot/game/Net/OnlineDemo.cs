@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Globalization;
 using Deepmaw.Net;
@@ -13,7 +14,7 @@ namespace Deepmaw.Game.Net;
 public partial class OnlineDemo : Node3D
 {
     private PeerTransport? _t; private HostSession? _h; private GuestSession? _g; private ToySim? _sim; private LanFinder? _lan; private Label _text = new(); private readonly MeshInstance3D[] _m = new MeshInstance3D[NetConst.MaxActors]; private readonly StandardMaterial3D[] _mat = new StandardMaterial3D[NetConst.MaxActors]; private MultiMesh _houses = new(); private Camera3D _cam = new();
-    private int _port = PeerTransport.DefaultPort, _players = 4; private double _secs = -1, _time, _acc, _worstMs; private bool _bot, _find; private string _shot = "", _say = "H host, J join a match in this house"; private readonly Random _r = new(); private PlayerInput _in; private long _pic; private double _jump; private float _lx, _lz; private bool _seen; private int _botAct, _quiet = int.MaxValue;
+    private int _port = PeerTransport.DefaultPort, _players = 4; private double _secs = -1, _time, _acc, _worstMs; private bool _bot, _find; private string _shot = "", _say = "H host, J join a match in this house"; private readonly Random _r = new(); private PlayerInput _in; private long _pic; private double _jump; private float _lx, _lz; private bool _seen; private double _slow; private int _botAct, _quiet = int.MaxValue;
 
     public override void _Ready()
     {
@@ -22,7 +23,7 @@ public partial class OnlineDemo : Node3D
         for (int i = 0; i < _m.Length; i++) { _mat[i] = new StandardMaterial3D { AlbedoColor = Color.FromHsv(i * 0.29f % 1, 0.65f, 0.75f) }; _m[i] = new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.6f, Height = 2 }, MaterialOverride = _mat[i], Visible = false }; _m[i].AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.5f, 0.35f, 0.9f) }, Position = new Vector3(0, 0.6f, 0.6f), MaterialOverride = _mat[i] }); AddChild(_m[i]); }
         _houses.TransformFormat = MultiMesh.TransformFormatEnum.Transform3D; _houses.Mesh = new BoxMesh(); _houses.InstanceCount = ToySim.Houses; AddChild(new MultiMeshInstance3D { Multimesh = _houses, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.72f, 0.68f, 0.62f) } });
         var ui = new CanvasLayer(); AddChild(ui); _text.Position = new Vector2(16, 12); _text.AddThemeFontSizeOverride("font_size", 18); _text.AddThemeColorOverride("font_outline_color", Colors.Black); _text.AddThemeConstantOverride("outline_size", 5); ui.AddChild(_text);
-        string mode = "", addr = ""; foreach (string a in OS.GetCmdlineUserArgs()) { string[] p = a.Split('=', 2); string v = p.Length > 1 ? p[1] : ""; switch (p[0]) { case "--host": mode = "host"; break; case "--join": mode = "join"; addr = v; break; case "--find": mode = "find"; break; case "--port": _port = int.Parse(v); break; case "--players": _players = int.Parse(v); break; case "--secs": _secs = double.Parse(v, CultureInfo.InvariantCulture); break; case "--bot": _bot = true; break; case "--quiet": _quiet = int.Parse(v); break; case "--shot": _shot = v; break; } }
+        string mode = "", addr = ""; foreach (string a in OS.GetCmdlineUserArgs()) { string[] p = a.Split('=', 2); string v = p.Length > 1 ? p[1] : ""; switch (p[0]) { case "--host": mode = "host"; break; case "--join": mode = "join"; addr = v; break; case "--find": mode = "find"; break; case "--port": _port = int.Parse(v); break; case "--players": _players = int.Parse(v); break; case "--secs": _secs = double.Parse(v, CultureInfo.InvariantCulture); break; case "--bot": _bot = true; break; case "--slow": _slow = double.Parse(v, CultureInfo.InvariantCulture); break; case "--quiet": _quiet = int.Parse(v); break; case "--shot": _shot = v; break; } }
         if (mode == "host") StartHost(); else if (mode == "join") StartJoin(addr, _port); else if (mode == "find") { _find = true; _lan = new LanFinder(false); }
     }
     private void StartHost()
@@ -33,7 +34,7 @@ public partial class OnlineDemo : Node3D
     }
     private void StartJoin(string address, int port)
     {
-        _t = PeerTransport.Join(address, port, out Error e); if (_t == null) { _say = "cannot join: " + e; return; } _say = "joining " + address; _sim = new ToySim(7, 0); _g = new GuestSession(_t, _sim, 1, (ulong)_r.NextInt64()); _g.Welcomed = () => _say = "in, seat " + (_g.Seat + 1);
+        _t = PeerTransport.Join(address, port, out Error e); if (_t == null) { _say = "cannot join: " + e; return; } _say = "joining " + address; _sim = new ToySim(7, 0); _g = new GuestSession(_t, _sim, 1, (ulong)_r.NextInt64()); _g.Welcomed = () => { if (_slow > 0) System.Threading.Thread.Sleep((int)(_slow * 1000)); }; _g.Welcomed += () => _say = "in, seat " + (_g.Seat + 1);
     }
 
     public override void _Process(double dt)

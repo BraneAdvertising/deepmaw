@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 
 namespace Deepmaw.Net;
@@ -29,6 +30,10 @@ public sealed class GuestSession
     /// <summary>seconds without a word from the host: show "connection lost" after 2</summary>
     public float Silence => _sinceHeard / (float)NetConst.Rate;
     public double ViewTick => _view;
+    /// <summary>the host's newest word about everybody</summary>
+    public Frame Latest => _snap[_head];
+    /// <summary>all corrections together, metres</summary>
+    public double CorrectionSum { get; private set; }
     /// <summary>ticks between what this player sees of the others and the host's present</summary>
     public int ViewLag { get; private set; }
 
@@ -95,6 +100,7 @@ public sealed class GuestSession
         _head = (_head + 1) % _snap.Length; if (_snap[_head] == basis) _head = (_head + 1) % _snap.Length; _snap[_head].CopyFrom(_scratch); bool first = _newest < 0; int old = _newest; _newest = tick; _sinceHeard = 0;
         double off = tick - _hostTick; if (first || Math.Abs(off) > 30) _hostTick = tick; else { _jit += (Math.Min(12, Math.Abs(off)) - _jit) * 0.05; _hostTick += off * 0.1; }
         if (!first) _gap = Math.Max(Math.Min(12, tick - old), _gap - 0.01);
+        if (Tick <= tick && !first) { Tick = tick + 10; _lead = Lead(); _from = Tick; _sure = false; Rebase(); }   // this PC stood still (built the island, was asleep): behind the host's present no input can be in time, and the host's count of how late (at most 127) no longer tells by how much
         if (tick + early >= _from && early > -127) { if (!_sure) { _sure = true; _lead = early; _missed = missed; } else _lead += (early - _lead) * 0.1; if (((missed - _missed) & 255) > 0) { _aim = Math.Min(20, _aim + 1); _from = Tick + 12; } else _aim = Math.Max(2.5, _aim - 0.003); }   // one miss, one step up; then look again when the step has reached the host
         _missed = missed; SetRight(tick, first);
     }
@@ -107,7 +113,7 @@ public sealed class GuestSession
         ActorState mine = _pred[tick % Ring], before = _pred[Tick % Ring]; _pred[tick % Ring] = truth; bool off = mine.X != truth.X || mine.Y != truth.Y || mine.Z != truth.Z; for (int f = 3; f < ActorState.Fields && !off; f++) off = mine[f] != truth[f]; if (!off) return;
         for (int t = tick + 1; t <= Tick; t++) { ActorState s = _pred[(t - 1) % Ring]; _sim.PredictOwn(ref s, _in[t % Ring], t); _pred[t % Ring] = s; }
         ref ActorState now = ref _pred[Tick % Ring]; float dx = (before.X - now.X) / NetConst.Unit, dy = (before.Y - now.Y) / NetConst.Unit, dz = (before.Z - now.Z) / NetConst.Unit, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz); if (first || d <= 0) return;
-        Corrections++; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, now.Size / NetConst.SizeUnit); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0;   // far off: simply be there
+        if (d > 0.01f + 0.01f * now.Size / NetConst.SizeUnit) Corrections++; /* a hair's breadth is rounding, not a correction */ CorrectionSum += d; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, now.Size / NetConst.SizeUnit); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0;   // far off: simply be there
     }
     private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor >= 0 && _newest >= 0) { ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; } }
 
