@@ -93,7 +93,7 @@ public sealed class Monster
     void Fall(World w, float dt)
     {
         float g = w.Island.HeightAt(X, Z), roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
-        Depth = MathF.Max(0, Island.Sea - g); float floor = MathF.Max(g, Island.Sea - 1.25f * R);   // a swimmer floats with its back out of the water
+        float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float floor = MathF.Max(g, sea - 1.25f * R);   // a swimmer floats with its back out of the water
         if (In.Jump && !Air && RootedFor <= 0) { Vy = MathF.Sqrt(2 * Growth.Gravity(R) * (0.9f * R + 0.5f * Growth.Small(R))); Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)
         {

@@ -97,9 +97,11 @@ function netUi() {
   if (menu.mode !== 'online') return; const host = (menu.netRole || 'host') === 'host'; const c = $('net-code'); if (c && netCode) c.textContent = netCode;
   if (!net) return; net.q = game.quality; net.pal = menu.hero; net.look = menu.look || ((menu.netRole || 'host') === 'host' ? 'hoodie' : 'jacket'); net.gm = menu.ngame === 'coop' ? 'coop' : 'duel';   /* co-op Survival: the survivor look, the host's game */
   if (host) netStatus(net.peer ? `${menu.ngame === 'coop' ? 'Your friend' : palName(net.peer.pal)} has joined. Press START MATCH.` : 'Waiting for your friend to join…', net.peer ? 'ok' : '');
+  else if (net.full) netStatus(net.peer && net.peer.ph === 'play' ? 'A match with this code is already on. Ask your friend to finish it and host again.' : 'This match is full: somebody else has joined it.', 'bad');
+  else if (net.peer && net.ph === 'lobby' && (net.peer.ph === 'play' || net.peer.ph === 'end')) netStatus('Your friend is still in a match. You can join as soon as it is over.', 'bad');
   else netStatus(net.peer ? (net.peer.ph === 'build' ? 'The host started the match…' : `Connected to the host (${net.peer.gm === 'coop' ? 'Survival co-op' : palName(net.peer.pal)}). Waiting for them to start…`) : 'Looking for the host…', net.peer ? 'ok' : '');
   // the guest builds as soon as the host starts
-  if (!host && net.peer && net.peer.ph === 'build' && net.peer.cfg && net.ph === 'lobby' && !busy) { const cfg = net.guestCfg(); if (cfg) { net.ph = 'build'; /* each PC keeps its own quality level (js/game.js netShape) */ cfg.seedSet = true; startGame(cfg); } }
+  if (!host && net.peer && net.peer.ph === 'build' && net.peer.cfg && net.ph === 'lobby' && !net.full && !busy) { const cfg = net.guestCfg(); if (cfg) { net.ph = 'build'; /* each PC keeps its own quality level (js/game.js netShape) */ cfg.seedSet = true; startGame(cfg); } }
 }
 let netPend = null;   /* one attempt at a time: choosing a monster while the room still answered opened it twice, and the forgotten link went on saying "lobby" all through the match */
 function netOpen(role, code) { const key = role + code; if (netPend && netPend.key === key) return netPend.p; const me = (netPend = { key }); me.p = netOpen1(role, code, me).finally(() => { if (netPend === me) netPend = null; }); return me.p; }
