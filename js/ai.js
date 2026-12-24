@@ -83,6 +83,8 @@ export class Brain {
     { const fo = this.foe, in_ = this.mode === 'fight' && fo && fo.alive && Math.hypot(fo.x - m.x, fo.z - m.z) < 9 * m.R; this.tire = Math.max(0, this.tire + (in_ ? dt : -0.7 * dt)); if (m.downed > 0) { if (!this.fellN) this.tire += 8; this.fellN = true; } else this.fellN = false;
       if (this.tire > this.tireAt * (G.monsters.length > 2 ? 0.55 : 1.9) /* in a crowd somebody is always biting somebody: shorter rounds */ && !(m.downed > 0) && !m.akGuard) { this.tire = 0; this.tireAt = 24 + Math.random() * 8; this.tireT = G.t + (G.monsters.length > 2 ? 18 : 7) + Math.random() * 5; } }   /* DUEL: nobody brawls for ever: after half a minute (sooner when it was knocked down) it breaks off and eats, whoever is winning */
     if (this.duel.tick(dt)) { this.stuckT = 0; this.stuckGo = 0; this.lastPos.x = m.x; this.lastPos.z = m.z; this.unT = 0; if (this.goal) this.goalT = 2; seaLeash(this, dt); return; }   /* DUEL: it has the feet and the jaws */
+    /* DUEL: a rival that has lost the race for size ran for ever, three times smaller, until the clock ran out. After twenty seconds of flight it is out of breath for ten */
+    if (G.cfg.mode === 'duel' && !G.net && !m.isRemote) { const p = this.rival, f = this.mode === 'flee' && p && p.R > 1.45 * m.R && Math.hypot(p.x - m.x, p.z - m.z) < 40 * p.R; if (this.puff > 0) { this.puff -= dt; m.cruise = 0.5; if (this.puff <= 0) this.ranT = 0; } else { m.cruise = 1; this.ranT = f ? (this.ranT || 0) + dt : Math.max(0, (this.ranT || 0) - 0.5 * dt); if (this.ranT > 20) this.puff = 10; } }
     // move toward goal
     let gx = 0, gz = 0, run = 0;
     if (this.goal) {
@@ -159,7 +161,10 @@ export class Brain {
       this.goal = dl > 2.5 * m.R ? { x: L.x, z: L.z, kind: 'search' } : { x: L.x + Math.cos(this.sOrb) * r, z: L.z + Math.sin(this.sOrb) * r, kind: 'search' }; this.goalT = 2;
     } else { if (this.mode !== 'forage') { this.goal = null; this.goalT = 0; } this.mode = 'forage'; this.forageAbilities();
       /* a DUEL with the short truce: somebody has to come. Soon after the fighting is open (Easy takes its time) it walks over, and again after every round; within its usual range the duel starts by itself */
-      const meal = rival || prey; if (meal && pvp && G.cfg.mode === 'duel' && G.cfg.apart > 0 && !spent && !this.heal && G.elapsed > (G.cfg.truce || 0) + 50 * (1 - d.aggr) ** 2) { this.goal = { x: meal.x, z: meal.z, kind: 'come' }; this.goalT = 3; } }
+      const meal = rival || prey; if (meal && pvp && G.cfg.mode === 'duel' && G.cfg.apart > 0 && !spent && !this.heal && G.elapsed > (G.cfg.truce || 0) + 50 * (1 - d.aggr) ** 2) {
+        /* thirty seconds of coming that bring it no nearer (the other one swims about far out): it eats for half a minute, and then comes again. It used to swim after it for three minutes and did not grow */
+        const cd = meal === rival ? rd : pd; if (this.comeAt === undefined || G.t - this.comeL > 4 || cd < this.comeD - 6 * m.R) { this.comeAt = G.t; this.comeD = cd; } this.comeL = G.t; if (G.t - this.comeAt > 30) { this.comeOff = G.t + 30; this.comeAt = undefined; }
+        if (!(G.t < this.comeOff)) { this.goal = { x: meal.x, z: meal.z, kind: 'come' }; this.goalT = 3; } } }
     if (this.rival) this.foe = this.rival;
     this.water();
   }

@@ -15,9 +15,9 @@ import { formOfR } from './monster.js';
 
 const IDS = ['dash', 'breath', 'regen', 'whirl', 'stomp', 'roar'], CATS = ['life', 'vehicle', 'structure', 'nature', 'energy', 'military'];
 /** chapter -> t = the worlds it is played in, R = sizes (in that world's own units) that make a checkpoint */
-export const MARKS = { fort: { t: [0], R: [12] }, fission: { t: [0], R: [] }, titans: { t: [0], R: [60] }, isles: { t: [1, 2], R: [7, 16] }, world: { t: [3], R: [7, 16] }, solar: { t: [4], R: [5, 11] }, horizon: { t: [5], R: [4, 9, 18] } };
+export const MARKS = { fort: { t: [0], R: [12] }, deep: { t: [0], R: [25] }, fission: { t: [0], R: [] }, titans: { t: [0], R: [60] }, isles: { t: [1, 2], R: [7, 16] }, world: { t: [3], R: [7, 16] }, solar: { t: [4], R: [5, 11] }, horizon: { t: [5], R: [4, 9, 18] } };
 /** what a checkpoint is called, by the goal that made it */
-const NAMES = { radar: 'The radar is down', fuel: 'The fuel depot is gone', barracks: 'The barracks are flat', hangar: 'The hangars are wrecked', armour: 'Its armour is broken', kill: 'One rival is dead', planets: 'Three planets eaten', size: 'Big enough' };
+const NAMES = { radar: 'The radar is down', fuel: 'The fuel depot is gone', barracks: 'The barracks are flat', hangar: 'The hangars are wrecked', armour: 'Its armour is broken', ambush: 'Six ambushes from below', kill: 'One rival is dead', planets: 'Three planets eaten', size: 'Big enough' };
 export const CAP = [1.15, 1, 0.85];
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d), obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 
@@ -44,7 +44,7 @@ export const checkText = (c) => `${c.name} · ${fmtDispLen(dispH(c.R, c.tier))}`
 export function applyCheck(g) {
   const c = g.cfg.cp, P = g.player, set = (m, R) => { const ms = rToMass(R); m.mass = m.massTarget = ms; m.R = m.peakR = massToR(ms); m.startMass = Math.min(m.startMass, ms); m.anim.R = m.R; m.lastTier = m.tierOf(m.R); m._prevR = m.R; if (m.updateMouth) m.updateMouth(); if (m.applyTransform) m.applyTransform(); };
   set(P, c.R); P.startMass = P.mass; const cap = CAP[Math.min(c.tries, CAP.length - 1)];
-  for (const m of g.monsters) if (m !== P) { const r = c.rivals.find((x) => x.pal === m.palKey); set(m, P.R * Math.min(cap, r ? r.k : 0.8)); m.startMass = m.mass; m.maxForm = Math.max(m.maxForm, formOfR(m.R)); m.model.form = m.maxForm; }
+  if (!g.cfg.deep /* the machine of chapter 7 has one size */) for (const m of g.monsters) if (m !== P) { const r = c.rivals.find((x) => x.pal === m.palKey); set(m, P.R * Math.min(cap, r ? r.k : 0.8)); m.startMass = m.mass; m.maxForm = Math.max(m.maxForm, formOfR(m.R)); m.model.form = m.maxForm; }
   for (const k of IDS) P.lvl[k] = c.lvl[k]; for (const k of CATS) P.cnt[k] = c.cnt[k]; P.kills = c.kills; P.score = c.score; P.maxForm = Math.max(formOfR(P.R), c.form, g.tier > 0 ? 3 : 0); P.model.form = P.maxForm; if (P.lvl.roar > 0) P.roarAt = 60;
   g.eatenMass = c.pct * g.progMass;
 }
@@ -71,7 +71,7 @@ export class Checks {
     for (const gl of st.ch.goals) if (st.goalState(gl).ok) got[gl.id] = true;
     this.last = cleanCheck({ id: st.ch.id, tier: g.tier, R: P.R, name, lvl, cnt, form: P.maxForm, goals: st.cnt, got, pct: g.worldPct(), kills: P.kills, score: P.score, items: this.items0 + g.stats.items, secs: Math.round(this.secs0 + g.elapsed),
       rivals: (startCfg(g.cfg).rivals || []).map((r) => { const m = g.monsters.find((x) => x !== P && x.palKey === r.pal); return { pal: r.pal, k: m ? m.R / P.R : 1, dead: !m || ((!m.alive || !!m.swallowed) && !m.leftBehind) }; }),
-      sys: st.sys && st.sys.saveCheck ? st.sys.saveCheck() : st.fission ? { phase: st.fission.phase } : {} });
+      sys: st.sys && st.sys.saveCheck ? st.sys.saveCheck() : st.fission ? { phase: st.fission.phase } : st.deep ? { ambush: st.deep.ambush, rams: st.deep.rams } : {} });
     if (this.last) { this.say = { t: 2.6, s: `${this.last.name}. If you fall, you can go on from here.` }; if (st.keepCheck) st.keepCheck(this.last); }
   }
   /** the match "From the last checkpoint" starts (null: there is none) */

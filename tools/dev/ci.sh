@@ -4,4 +4,4 @@ for f in $(git diff --name-only HEAD -- 'js/*.js'; git ls-files -o --exclude-sta
 git add -A && git -c user.name="DEEPMAW" -c user.email="noreply@anthropic.com" commit -q -m "$1
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_011f7t7QEo9LhESXWacVTVGU" && git push -q origin h33/city && git log --oneline | head -1
+Claude-Session: https://claude.ai/code/session_011f7t7QxzQjWvXdgXaqYKqj" && git push -q origin HEAD && git log --oneline | head -1

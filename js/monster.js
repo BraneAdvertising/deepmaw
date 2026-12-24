@@ -11,7 +11,7 @@ import { CMB, downNeed, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } 
 import { grabFx } from './eatfx.js';
 import { tryGrab, heldTick } from './melee_grab.js';   /* MELEE: held before it is swallowed, and may break free */
 import { tryBite, pushK, latched, heldBite } from './melee.js';   /* MELEE: the clinch and the chomp */
-import { crash } from './holds.js'; import { ringK } from './contact.js';   /* FIGHT: bodies with substance */
+import { crash } from './holds.js'; import { bossRay } from './blows.js'; import { ringK } from './contact.js';   /* FIGHT: bodies with substance */
 import { canUse, moveK, lost } from './body.js';   /* BODY: lost parts */
 import { aimTick, aimDir, ignite, quench, moveAfter, sweepStart, sweepTick, sweepStep, pivotOff, sizeT } from './moves.js';   /* MOVES: the aimed beam and the tail sweep */
 import { attachKaiju } from './kaijuModel.js';   /* KAIJU: GLB models over the procedural one */   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
@@ -55,7 +55,7 @@ const heavyR = (R) => Math.min(R / UNIT.u, HEAVY_R);
 // Showdown gate: seconds before monster-vs-monster damage/stun and swallowing are enabled (0 = no rivals, no gate). HUD countdown uses this.
 export function showdownTime(G) {
   const c = G.cfg; if (c && c.mode === 'survival') return c.truce ?? 40;   /* SURVIVAL: the monsters start fighting each other after a short truce */
-  if (!c || c.mode === 'solo' || !(c.rivals && c.rivals.length)) return 0; if ((c.mode === 'free' || c.mode === 'duel') && c.truce >= 0) return c.truce;   /* FREE PLAY: 'Monsters can fight' in the menu; 0 = from the first second */
+  if (c && c.story && c.truce > 0) return c.truce; if (!c || c.mode === 'solo' || !(c.rivals && c.rivals.length)) return 0; if ((c.mode === 'free' || c.mode === 'duel') && c.truce >= 0) return c.truce;   /* FREE PLAY: 'Monsters can fight' in the menu; 0 = from the first second */
   return Math.min(Math.max(PACE.showdownMin, 300), Math.max(PACE.showdownMin, PACE.showdownFrac * (c.timer > 0 ? c.timer : PACE.showdownDefault)));   // capped: the default duel timer follows World scale (up to 60:00), the truce must not last 30 minutes
 }
 export const pvpOpen = (G) => G.elapsed >= showdownTime(G);
@@ -185,7 +185,7 @@ export class Monster {
     const L = this.lvl.regen, arm = L >= 3 ? 0.6 : L >= 2 ? 0.8 : 1; amount *= arm; if (hpAmt > 0) hpAmt *= arm;
     if (this.inK) { const k = this.inK(src, kind); amount *= k; if (hpAmt > 0) hpAmt *= k; }   /* STORY: difficulty (js/story_diff.js) */
     if (this.downed > 0) amount *= CMB.downDmg;
-    const loss = hpLoss(this, amount, hpAmt, isMon), want = amount;
+    const loss = hpLoss(this, amount, hpAmt, isMon, !!(this.akGuard || isMon && src.akGuard)), want = amount;
     // floor: never below the start mass, never below the mass of the evolution form the monster is in (damage cannot un-evolve), and
     // non-monster fire (military shells) can wound but never cut a monster below envFloor x its peak size (no endless late-game shrinking)
     const formFloor = PACE.formFloor ? FORM_MASS[this.model.form] || 0 : 0, peakFloor = isMon || kind === 'nuke' ? 0 : PACE.envFloor * rToMass(this.peakR),   /* an atomic blast is the one thing that can cut a titan far below its peak */ floor = Math.max(this.startMass, formFloor, peakFloor); amount = Math.min(amount, Math.max(0, this.massTarget - floor));
@@ -544,6 +544,7 @@ export class Monster {
     const want = L > 0 && this.in.breath && can && !this.sw && canUse(this, 'breath') && this.heatLock <= 0 && this.intro <= 0 && this.stompState === 0 && this.heat > 0.04 && !this.air && !(this.nukeT > 0 || this.nukeFire > 0);
     if (want && !this.breathOn) { this.breathOn = true; this.breathT = 0; }
     if (!want && this.breathOn) { this.breathOn = false; G.sndBeam(this, false); quench(this); if (this.heat <= 0.04) { this.heatLock = 2.0; } }
+    if (this.akGuard) bossRay(G, this, dt);   /* FIGHT: the machine of FISSION has to cool its ray (js/blows.js) */
     if (this.breathOn) {
       this.breathT += dt; if (ignite(this)) { this.heat -= dt * [0.26, 0.22, 0.18][L - 1]; if (this.heat <= 0) { this.heat = 0; this.breathOn = false; G.sndBeam(this, false); quench(this); this.heatLock = 2.2; } }   /* MOVES: it draws breath first; the beam itself: moveAfter */
     } else if (this.heat < 1) this.heat = Math.min(1, this.heat + dt * (this.heatLock > 0 ? 0.1 : 0.2) * (1 + 0.3 * L));
