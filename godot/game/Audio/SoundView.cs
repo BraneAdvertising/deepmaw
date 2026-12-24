@@ -27,7 +27,7 @@ public partial class SoundView : Node3D
     /// <summary>Somebody speaks: the music steps back. Silent: a film with a sound of its own runs, nothing of the world is heard.</summary>
     public bool Talk, Silent;
     public SoundScore Score { get; private set; } public SoundBank Bank { get; private set; } public SoundMix Mix { get; private set; } public int Started;
-    readonly World world; readonly Monster hero; readonly float hour;
+    readonly World world; readonly Monster hero; float hour; /* the clock time, for matches in which the day passes */ public float Hour { set => hour = value; }
 
     sealed class Voice { public AudioStreamPlayer3D P; }
     readonly Voice[] voices = new Voice[Places.All];

@@ -12,6 +12,7 @@ uniform vec3 wake_at = vec3(0.0, 0.0, 1.0);   // middle x, z and side of the squ
 uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 #include "waves.gdshaderinc"
 #include "under.gdshaderinc"
+#include "../look/shade.gdshaderinc"
 varying vec3 wp;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
 // Bodies that fell into the water or leapt out of it: x, z, radius, second of it (radius 0: none). First a hole, then the water that closes over it stands up, and rings run out.
@@ -68,6 +69,7 @@ void fragment() {
 	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
 	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(mix(0.045, 0.34, sqrt(melt)), 0.85, foam); METALLIC = 0.0;
 	BACKLIGHT = vec3(0.42, 0.45, 0.45) * foam;   // white water is full of air: the sun comes through a front that turns its back to it
+	{ float cs = cloud_shade(p); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(N, normalize(N + vec3(t1.y - 0.5, 0.75, t1.z - 0.5) * 0.9), foam), 0.0)).xyz);
 	}
 }
