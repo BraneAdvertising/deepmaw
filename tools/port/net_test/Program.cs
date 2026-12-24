@@ -11,7 +11,7 @@ int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.W
 Bits(); Snapshots();
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Seats(); Fair(); Rubbish(); Memory();
+Scuffle(); Seats(); Fair(); Rubbish(); Memory();
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
 void Bits()
@@ -74,6 +74,14 @@ void Real(float r, double delay, double jit, double loss)
     double place = 0, size = 0; for (int g = 0; g < 2; g++) for (int k = 0; k < 3; k++) { Monster a = hw.Monsters[k], b = S[g].World.Monsters[k]; place = Math.Max(place, Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z)) / a.R); size = Math.Max(size, Math.Abs(a.R / b.R - 1)); }
     Ok(place < 0.05 && size < 0.01, "standing still, everybody stands at the same place, as big", $"{place:0.000} body radii apart, R {string.Join(" ", hw.Monsters.Select(m => m.R.ToString("0.00")))}");
     Ok(G.Max(g => g.LargestCorrection) < 0.6 * hw.Monsters.Max(m => m.R) + 0.3, "the own body, guessed with the real walk", $"{G.Sum(g => g.Corrections) / 2.0 / 37:0.00} corrections a second, largest {G.Max(g => g.LargestCorrection):0.00} m"); Ok(worst < 0.5, "no leaps", $"at most {worst:0.00} body radii from one picture to the next"); Ok(H.LargestPacket <= 1200, "bytes a second to a guest, from a guest", $"{e.Average(x => x.BytesIn) / 40:0}, {G.Average(g => g.BytesOut) / 40:0}; a guest's session costs {clock.Elapsed.TotalMilliseconds / pics:0.000} ms a picture");
+}
+
+void Scuffle()
+{
+    Console.WriteLine("-- two that push against each other for 30 s, R 3, 60 to 90 ms each way, 3 % lost"); World Make() { var w = new World(7); Scatter.Fill(w); return w; } var L = new BadLine { Delay = 0.06, Jitter = 0.03, Loss = 0.03 }; var hw = Make(); var hs = new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 3)); var H = new HostSession(L.Host, hs, 2, 0, new byte[] { 1 }); var gs = new WorldSim(Make(), false); var g = new GuestSession(L.Guest(), gs, 1, 3); int touch = 0, steps = 0; double sum = 0;
+    for (int i = 0; i < 33 * 60; i++) { L.Now += 1 / 60.0; Command To(Monster a, Monster b, float side) { float x = b.X - a.X + side * MathF.Sin(i / 90f) * 6, z = b.Z - a.Z + side * MathF.Cos(i / 70f) * 6, d = MathF.Sqrt(x * x + z * z) + 0.01f; return new Command { MoveX = x / d, MoveZ = z / d, Run = side > 0 }; }
+        if (hw.Monsters.Count > 1) { Monster a = hw.Monsters[0], b = hw.Monsters[1]; H.Input = WorldSim.Pack(To(a, b, 1)); g.Input = WorldSim.Pack(To(b, a, -1)); if (i > 180) { steps++; if (Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z)) < 0.63 * (a.R + b.R)) touch++; } } H.Step(); hw.Events.Clear(); g.Update(1 / 60.0); if (g.State == GuestState.Playing) { gs.Show(g); if (i > 180) sum = Math.Max(sum, g.LargestCorrection); } gs.World.Events.Clear(); }
+    Ok(touch > steps / 10, "they do touch", $"{100 * touch / steps} % of the time"); Ok(g.LargestCorrection < 1.5, "the guess holds in a scuffle", $"{g.Corrections / 33.0:0.0} corrections a second, largest {g.LargestCorrection:0.00} m, body of 3 m, together {g.CorrectionSum:0.0} m"); _ = sum;
 }
 
 void Seats()

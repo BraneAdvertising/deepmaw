@@ -1995,3 +1995,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 **Not verified:** a real power cut (cut-off files were made by hand, at every seventh byte), Windows and macOS (renaming over a file is done differently there), reading an old best.cfg, the save read again by a second start of the engine, Survival's and a chapter's end in the engine, how the news look on the end screen (no words yet). A checkpoint inside a chapter is not stored.
 **Commit:** 64aef81 and the one with this entry.
 **Checked afterwards:** the engine was started again with that save cut off after 300 bytes and a whole .bak beside it: it read the .bak, wrote a whole file equal to the one before, and kept the broken one as .broken. (So "read again by a second start" above is verified; this start was a picture run with --uishot --end.)
+## 2026-12-24 Port, online lane, step 3: the guess when bodies touch; the same island on both PCs is checked
+- Correction to step 2: "own body set right by 0.4 m at most" with four programs came from a run in which the players hardly touched. Repeated runs gave up to 3.1 m when they pushed each other for the same food.
+- godot/core/Net/WorldSim.cs: a guest's guess now meets the others at their newest reported place, not where they are drawn. Guessing them ahead was tried and made it worse (together 34 to 51 m of corrections in 30 s against 19 m), so it is not in. Since then three runs of four programs: 1.4, 0.9 and 1.5 m at most, R 3. Bodies that touch stay the weak spot.
+- The host sends a check of its list of things (number, kinds, order); a guest whose PC built another island says so and leaves. Tried with a forced difference (--other-island). Two really different computers: not tried.
+- The proof compared worlds at different moments (a digesting monster still grows and eats): it now compares after equally many changes.
+- tools/port/net_demo.sh removed (the real project exists).
+- Tests: net_test all passed; net_proof REAL=1 all passed three times. With the stand-in world: all passed once.
