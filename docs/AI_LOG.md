@@ -2264,3 +2264,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: test/fight 27 PASS; test and test/modes without FAIL; DEEPMAW.csproj builds. A duel ran in the engine (Vulkan, Forward+, software card) up to second 62: docs/art/port/fight_first.jpg, taken before stomp and Atomic Breath were added. GORMAUL is drawn with the red stand-in model of the kaiju lane.
 - Not verified: the two new powers drawn or played by hand, whether the controls send Dash, Stomp, Atomic, more than two monsters, fights in water, a real graphics card.
 - Next: police and army, houses as cover, sea animals, grabbing a much smaller one; difficulty of whole matches (too easy, see the entry above).
+
+## 2026-12-24 Port, interface lane (branch h33/ui): the HUD reads the real fight
+- Goal (message of the fight lane): show what core/Combat has to say; bind Dash; explain Guard.
+- Merged h33/fight (896029b) and port/next (5eeed74, whose Main.cs uses core/Combat/Brawl).
+- HUD, both looks: in a rival's jaws and in a shoving match a panel in the middle says which button to press again and again, with a bar; what is left of the heat ray in its claw, and the wait when it is empty; "Growing back: left arm, tail"; a rival's plate says "Attacks you now" while its bite or tail is coming. Coach line and How to play for Guard.
+- game/Input/Controls.cs (core lane's file, asked for by the fight lane): Command.Dash from the Run key; the press lasts 0.05 s, because at 144 pictures a second not every picture has a step.
+- Tests on this merge: interface demo 45 checks PASS, godot/test 16 passed, godot/test/fight all passed, godot/test/modes all passed, net_proof REAL=1 all passed, host and guests through the menu as before. Pictures docs/art/port/ui_fight.jpg: a duel of the bot with the real fight, the panels in the demo.
+- Not verified: the two panels, the ray's heat and lost parts in a real match (demo only), Dash and Guard by hand, whether a press can dash twice, a gamepad. Online does not carry Dash yet (WorldSim.Pack has no bit for it).
+- NOT DONE, waits for the core lane: h33/pc 9361154 has game/Look/Levels.cs, but it conflicts with port/next in game/Main.cs, game/World/FoodView.cs and project.godot; tried and taken back, those files are the core lane's. When it is in port/next: Levels.Set(Quality) in UiSettings.Apply when it differs from Levels.Now.Name, and SurvivalGame gets Stage and World.Town instead of its plain houses.
