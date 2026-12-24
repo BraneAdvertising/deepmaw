@@ -16,6 +16,8 @@ public sealed partial class Mover
     /// <summary>0..1: how bright the body burns, and how much of its armour is broken.</summary>
     public float Charge { get; private set; }
     public float Broken { get; private set; }
+    /// <summary>How far the wounded hide has opened, 0..1: scratches first, most of its places when it is nearly beaten; it closes slowly.</summary>
+    public float Wounds { get; private set; }
     float lid = 2, lidT = -1, swallow = -1, anger, pain, wince; bool chewed; int[] chargeBones; static readonly (string bone, float x, float y, int step)[] opens = Opens();
     static (string, float, float, int)[] Opens()
     {
@@ -34,7 +36,7 @@ public sealed partial class Mover
         // a swallow runs down the throat after a bite that tore something off, and after a monster that went down whole
         if (f != null && f.Attack is Attack.Chomp or Attack.Seize && f.Phase == Phase.Hold) chewed = f.Torn || f.Attack == Attack.Seize && f.PhaseU > 0.8f; else if (chewed) { chewed = false; swallow = 0; }
         if (swallow >= 0) { swallow += dt * 1.1f * slow; if (swallow > 1.2f) swallow = -1; }
-        Charge = Num.Damp(Charge, f == null ? 0 : f.Beam.Lit ? 1 : f.Charge >= 0 ? Num.Clamp01(0.25f + f.Charge) : f.RayTime > 0 ? Num.Clamp01(f.RayTime / Tuning.RayDraw(r)) : 0, Charge > 0.9f ? 4 : 8, dt); if (Charge < 0.004f) Charge = 0; Broken = Num.Clamp01(1.15f * hurt);
+        Charge = Num.Damp(Charge, f == null ? 0 : f.Beam.Lit ? 1 : f.Charge >= 0 ? Num.Clamp01(0.25f + f.Charge) : f.RayTime > 0 ? Num.Clamp01(f.RayTime / Tuning.RayDraw(r)) : 0, Charge > 0.9f ? 4 : 8, dt); if (Charge < 0.004f) Charge = 0; Broken = Num.Clamp01(1.15f * hurt); float open = hurt < 0.08f ? 0 : 0.10f + 0.62f * MathF.Pow(hurt, 1.2f); Wounds = fresh ? open : Num.Damp(Wounds, open, open > Wounds ? 6 : 0.7f, dt); if (Wounds < 0.004f) Wounds = 0;
         Set(Shape.BlinkL, MathF.Max(shut, 0.55f * Num.Smooth(0.45f, 0.8f, hurt))); Set(Shape.BlinkR, shut); Set(Shape.Angry, anger * (1 - 0.6f * pain)); Set(Shape.Pain, pain); Set(Shape.Squint, 0.35f * strike + 0.4f * pain); Set(Shape.SnarlL, snarl); Set(Shape.SnarlR, snarl * (1 - 0.3f * pain)); Set(Shape.Nostril, 0.2f + 0.5f * effort + roarUp);
         Set(Shape.LipUp, 0.6f * strike + 0.7f * roarUp); Set(Shape.LipDown, 0.5f * strike + 0.6f * roarUp); Set(Shape.Wide, 0.5f * roarUp); Set(Shape.Gulp1, Bell(0, 0.5f, swallow)); Set(Shape.Gulp2, Bell(0.3f, 0.8f, swallow)); Set(Shape.Gulp3, Bell(0.6f, 1.15f, swallow)); Set(Shape.Puff, 0.8f * Bell(0, 0.45f, swallow)); Set(Shape.Tongue, 0.7f * roarUp + 0.35f * MathF.Max(0, effort - 0.6f)); Set(Shape.JawFix, act.Jaw / 1.24f);
         Set(Shape.WoundOpen, Num.Smooth(0.45f, 0.8f, hurt)); Set(Shape.WoundEyeL, Num.Smooth(0.6f, 0.75f, hurt)); for (int i = 0; i < 5; i++) Set(Shape.Charge1 + i, Num.Smooth(0.2f * i, 0.2f * i + 0.2f, Charge));

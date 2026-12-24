@@ -12,6 +12,8 @@ public sealed class Take { public AudioStreamOggVorbis Stream; public float M, S
 public sealed class Cue
 {
     public string Name; public int Id; public Kin Kin; public float Pri = 3, Carry = 1, Gap = 0.08f, Mood;
+    /// <summary>Big ones sound an octave deeper and twice as long on top of themselves: how much of that, 0..1 (SoundView.Play).</summary>
+    public float Heavy;
     /// <summary>For things that break: weight of stone, gaps when little and when much breaks (core/Sound/Rubble.cs).</summary>
     public float Weight, Few, Many; public bool Big, Glass;
     public float[] Level = { -24, -24, -24, -24, -24 }; public readonly Take[][] Sets = new Take[5][]; public float Last = -9; int turn;
@@ -23,7 +25,7 @@ public sealed class Cue
     public Take Pick(float big, out float speed)
     {
         int s = Nearest(big); speed = 1; var set = Sets[s]; if (set == null || set.Length == 0) return null;
-        if (Sets[0] != Sets[4]) speed = MathF.Pow(2, Math.Clamp(At[s] - big, -0.12f, 0.12f) * 2.2f); speed *= 0.96f + 0.08f * GD.Randf();
+        if (Sets[0] != Sets[4]) speed = MathF.Pow(2, Math.Clamp(At[s] - big, -0.12f, 0.12f) * 2.2f); if (big > 0.66f) speed *= MathF.Pow(2, (0.66f - big) * 1.7f);   /* past the largest recordings: slower still */ speed *= 0.96f + 0.08f * GD.Randf();
         if (set.Length > 1) turn = (turn + 1 + (int)(GD.Randi() % (uint)(set.Length - 1))) % set.Length; else turn = 0; return set[turn];
     }
 }
@@ -45,7 +47,7 @@ public sealed class SoundBank
     }
     void Read(string pack)
     {
-        if (!FileAccess.FileExists(Home + pack + ".json")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
+        if (!FileAccess.FileExists(Home + pack + ".json") || !FileAccess.FileExists(Home + pack + ".pak")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
         var all = FileAccess.GetFileAsBytes(Home + pack + ".pak");
         foreach (var e in Json.ParseString(FileAccess.GetFileAsString(Home + pack + ".json")).AsGodotArray())
         {

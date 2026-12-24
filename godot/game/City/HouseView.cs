@@ -29,7 +29,7 @@ public partial class HouseView : Node3D
     public static HouseView Of(World w)
     {
         var m = Surfaces.Mat("city/ruin", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")));
-        return new HouseView(w.Breaking, m, i => { var b = w.Town.Buildings[i]; return new Vector4(b.W, b.D, b.H, b.Skin + b.Seed); });
+        return new HouseView(w.Breaking, m, i => { var b = w.Town.Buildings[i]; return new Vector4(b.W, b.D, b.H, Kind.Paint(b)); });
     }
     MoundView mounds;
     public override void _Ready() { AddChild(dust); AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
@@ -38,10 +38,12 @@ public partial class HouseView : Node3D
     /// <summary>In loading: a torn house and some dust at that place, so that their drawing programs exist before the first bite. EndSample takes them away.</summary>
     public void Sample(Vector3 at, float now)
     {
-        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sample.SetInstanceShaderParameter("house", new Vector4(9, 9, 9, 11.3f)); }
+        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sample.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); }
         sample.Position = at - new Vector3(0, 4, 0); dust.Puff(at.X, at.Y, at.Z, 3, 2, 0, 0, 3, 1, now - 0.3f);
     }
     public void EndSample() { sample?.QueueFree(); sample = null; dust.Clear(); }
+    /// <summary>A ruin's mesh at once, for pictures.</summary>
+    public static ArrayMesh MeshOf(RuinMesh m, ShaderMaterial skin) { var v = new HouseView(null, skin, null); var mesh = v.Hand(m); v.Free(); return mesh; }
     static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
     Job Blank(House h)
     {

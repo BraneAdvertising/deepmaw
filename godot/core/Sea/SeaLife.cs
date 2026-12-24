@@ -7,8 +7,8 @@ namespace Deepmaw.Core;
 public static class Waters
 {
     /// <summary>Is this kind of food from the sea (reef or animal)?</summary>
-    public static bool Holds(byte kind) => kind >= (byte)Reef.Coral && kind < SeaLife.First + SeaLife.Kinds;
-    public static void Fill(World w) { w.Reef = new Reef(w.Island, w.Setup.Seed); w.Reef.Enter(w.Food); w.Life = new SeaLife(w, w.Setup.Seed); w.Systems.Add(w.Life); }
+    public static bool Holds(byte kind) => kind >= (byte)Reef.Coral && kind <= (byte)Wrecks.Iron;
+    public static void Fill(World w) { w.Reef = new Reef(w.Island, w.Setup.Seed); w.Reef.Enter(w.Food); w.Life = new SeaLife(w, w.Setup.Seed); w.Systems.Add(w.Life); w.Wrecks = new Wrecks(w, w.Setup.Seed); }
 }
 
 /// <summary>Shoals, turtles, mantas, sharks, whales and giant squid round the first island: food, and danger for the small (web: js/sealife.js).

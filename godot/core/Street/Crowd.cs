@@ -15,7 +15,7 @@ public sealed partial class Crowd : ISystem
     public readonly int[] PersonFood, CarFood;
     /// <summary>Phase: place in the step, in cycles.</summary>
     public readonly float[] X, Z, Y, Vx, Vz, Yaw, Phase, Fear; readonly float[] pace, off; internal readonly sbyte[] dir; internal readonly int[] block;
-    /// <summary>0 car, 1 van, 2 bus.</summary>
+    /// <summary>0 saloon, 1 van, 2 bus, 3 hatchback, 4 offroader, 5 pickup, 6 taxi, 7 police car, 8 ambulance, 9 fire engine (game/Street/CarShapes.cs).</summary>
     public readonly byte[] CarKind; public readonly float[] Cx, Cz, Cy, Cyaw, Cv; internal readonly float[] s, lane, laneNow; internal readonly sbyte[] cd; internal readonly bool[] alongX;
     readonly int[] head = new int[Gw * Gw], next, chead = new int[Cw * Cw], cnext;
 
@@ -32,7 +32,7 @@ public sealed partial class Crowd : ISystem
         }
         for (int i = 0; i < cars; i++)
         {
-            float u = g.Next(); CarKind[i] = (byte)(u < 0.74f ? 0 : u < 0.94f ? 1 : 2); int tries = 0; do Place(g, i); while (!Road(alongX[i], lane[i], s[i]) && tries++ < 400); laneNow[i] = lane[i]; Put(i); Cyaw[i] = alongX[i] ? cd[i] * MathF.PI / 2 : cd[i] > 0 ? 0 : MathF.PI; float size = CarKind[i] == 0 ? 1.6f : CarKind[i] == 1 ? 2 : 3.2f; CarFood[i] = food.Add(CarKind[i] == 0 ? FoodKind.Car : FoodKind.Truck, Cx[i], Cy[i], Cz[i], Cyaw[i], size, 0.9f);
+            float u = g.Next(); CarKind[i] = KindOf(u); int tries = 0; do Place(g, i); while (!Road(alongX[i], lane[i], s[i]) && tries++ < 400); laneNow[i] = lane[i]; Put(i); Cyaw[i] = alongX[i] ? cd[i] * MathF.PI / 2 : cd[i] > 0 ? 0 : MathF.PI; float size = Bulk(CarKind[i]); CarFood[i] = food.Add(CarKind[i] is 1 or 2 or 8 or 9 ? FoodKind.Truck : FoodKind.Car, Cx[i], Cy[i], Cz[i], Cyaw[i], size, 0.9f);
         }
     }
     void Place(Rng g, int i)
@@ -62,7 +62,7 @@ public sealed partial class Crowd : ISystem
 
     public void Step(World w, float dt)
     {
-        int turn = (int)(w.Tick % Think); if (turn == 0) { Array.Fill(head, -1); for (int i = 0; i < People; i++) if (food.Alive[PersonFood[i]]) { int k = Key(X[i], Z[i], Cell, Gw); next[i] = head[k]; head[k] = i; } }
+        Alarm = MathF.Max(0, Alarm - dt); int turn = (int)(w.Tick % Think); if (turn == 0) { Array.Fill(head, -1); for (int i = 0; i < People; i++) if (food.Alive[PersonFood[i]]) { int k = Key(X[i], Z[i], Cell, Gw); next[i] = head[k]; head[k] = i; } }
         Array.Fill(chead, -1); for (int i = 0; i < Cars; i++) if (food.Alive[CarFood[i]]) { int k = CarKey(Cx[i], Cz[i]); cnext[i] = chead[k]; chead[k] = i; }
         for (int i = 0; i < People; i++)
         {
@@ -92,7 +92,9 @@ public sealed partial class Crowd : ISystem
         int c = Town.ColAt(X[i]), r = Town.RowAt(Z[i]); if (town.At(c, r) != 1) return; float x0 = Town.ColX(c) + Town.Walk, x1 = x0 + Town.BlockW - 2 * Town.Walk, z0 = Town.RowZ(r) + Town.Walk, z1 = z0 + Town.BlockD - 2 * Town.Walk, a = X[i] - x0, b = x1 - X[i], e = Z[i] - z0, f = z1 - Z[i], m = MathF.Min(MathF.Min(a, b), MathF.Min(e, f)); if (m <= 0) return;
         if (m == a) X[i] = x0; else if (m == b) X[i] = x1; else if (m == e) Z[i] = z0; else Z[i] = z1;
     }
-    static float Half(byte kind) => kind == 2 ? 6.2f : 2.6f;
+    static byte KindOf(float u) => (byte)(u < 0.28f ? 0 : u < 0.46f ? 3 : u < 0.6f ? 4 : u < 0.66f ? 5 : u < 0.74f ? 6 : u < 0.87f ? 1 : u < 0.895f ? 7 : u < 0.91f ? 8 : u < 0.92f ? 9 : u < 0.94f ? 1 : 2);
+    static float Bulk(byte kind) => kind switch { 2 or 9 => 3.2f, 1 => 2, 8 => 2.2f, 4 or 5 => 1.75f, 3 => 1.5f, _ => 1.6f };
+    static float Half(byte kind) => kind switch { 2 => 6.2f, 9 => 4.3f, 1 or 8 or 5 => 2.8f, 3 => 2.15f, _ => 2.45f };
     void Drive(World w, int i, float dt)
     {
         bool ax = alongX[i]; float at = s[i], d = cd[i], v = Cv[i], top = 7.5f + i % 7 * 0.75f, free = 40, half = Half(CarKind[i]);

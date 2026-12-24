@@ -1,7 +1,7 @@
 // CITY LIFE (js/streetlife.js, kindsStreet.js, wreckage.js, print.js, model_veh.js, model_life.js). Q=medium (default) | high | low. Checks: how much there is by level, the food on offer, poses, plain far models,
 // contact shadows, grass, pigeons, damage in steps, no program compiled in play, memory given back on a restart, no page errors.
 const H = require('./h.js'); const Q = process.env.Q || 'medium', LOW = Q === 'low'; let bad = 0; const ok = (n, c, v = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + ' ' + (typeof v === 'string' ? v : JSON.stringify(v))); if (!c) bad++; };
-/* seed 7, density 1, before this work (commit f916f6f): mass of everything but buildings, of the people outdoors */ const FOOD = 926004.4, PEOPLE = 1038.97;
+/* seed 7, density 1: mass of everything but buildings, of the people outdoors (before this work, commit f916f6f). The food was 926004.4 until 729c43a set street lamps on both sides of the streets, 114 more */ const FOOD = 927814.2, PEOPLE = 1038.97;
 (async () => { const t = await H.start({ viewport: { width: 640, height: 360 } }); const p = t.page; try {
   await t.load('?seed=7&q=' + Q); await t.manual();
   const build = (start = 1.1) => p.evaluate(async (startR) => { const g = window.__dm; await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: false, startR, growth: 1, hero: 'deepmaw', rivals: [], reach: 'city', startTier: 0 }, () => {}); g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false; for (let i = 0; i < 400 && g.monsters.some((m) => m.intro > 0); i++) g.step(1 / 30); g.fade = g.fadeTarget = 1; const i = g.renderer.info; return { geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs.length }; }, start);

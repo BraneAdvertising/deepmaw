@@ -19,7 +19,7 @@ public sealed class PeopleSet
         for (int i = 0; i < n; i++)
         {
             var g = All[i] = new Figure { Name = Encoding.ASCII.GetString(f.ReadBytes(f.ReadInt32())), Height = f.ReadSingle(), Walk = f.ReadSingle(), Run = f.ReadSingle(), Levels = new Mesh[levels] };
-            for (int l = 0; l < levels; l++) { int v = f.ReadInt32(), t = f.ReadInt32(); var m = Read(f, v, t); m.SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", Moves), ("figure", i), ("rough", l == 2), ("role", i))); g.Levels[l] = m; }
+            for (int l = 0; l < levels; l++) { int v = f.ReadInt32(), t = f.ReadInt32(); var m = Read(f, v, t); m.SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", Moves), ("figure", i), ("rough", l == 2))); g.Levels[l] = m; }
         }
     }
     static T[] Take<T>(BinaryReader f, int n) where T : struct { var b = f.ReadBytes(n * System.Runtime.InteropServices.Marshal.SizeOf<T>()); return System.Runtime.InteropServices.MemoryMarshal.Cast<byte, T>(b).ToArray(); }
@@ -33,6 +33,8 @@ public sealed class PeopleSet
     {
         var b = Godot.FileAccess.GetFileAsBytes("res://assets/street/people_moves.bin"); int one = b.Length / figures, w = 17 * 3, h = one / (w * 8); var l = new Godot.Collections.Array<Image>(); for (int i = 0; i < figures; i++) l.Add(Image.CreateFromData(w, h, false, Image.Format.Rgbah, b.AsSpan(i * one, one).ToArray())); var t = new Texture2DArray(); t.CreateFromImages(l); return t;
     }
+    /// <summary>The figures that stand for all far away, and for whom each stands.</summary>
+    public static readonly int[] Stand = { 8, 5, 11 }; public static int Group(int figure) => figure is 5 or 6 ? 1 : figure is 10 or 11 ? 2 : 0;
     /// <summary>Which figure a person is: two in twenty-five are children.</summary>
     public static int Of(int i) { uint h = (uint)i * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; int k = (int)(h % 100); return k < 8 ? 10 + (k & 1) : (int)(h / 100 % 10); }
 }

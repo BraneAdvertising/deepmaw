@@ -32,9 +32,9 @@ public sealed class Happenings
 
     bool Lay(World w)
     {
-        var P = g.Hero; float best = 1e9f, bx = 0, bz = 0; for (int i = 0; i < 40; i++)
+        var P = g.Hero; float best = 1e9f, bx = 0, bz = 0; for (int i = 0; i < (w.Town != null ? 160 : 40); i++)
         {
-            float a = w.Rng.Range(0, Num.Tau), t = w.Rng.Range(6, 17), x = P.X + MathF.Sin(a) * t * P.Speed, z = P.Z + MathF.Cos(a) * t * P.Speed; if (w.Island.Inland(x, z) < 20) continue; x = MathF.Round(x / Scatter.Block) * Scatter.Block; if (w.Island.Inland(x, z) < 20) continue;
+            float a = w.Rng.Range(0, Num.Tau), t = w.Rng.Range(6, 17), x = P.X + MathF.Sin(a) * t * P.Speed, z = P.Z + MathF.Cos(a) * t * P.Speed; if (w.Island.Inland(x, z) < 20) continue; if (w.Town != null) { /* on a street among houses: it draws everybody into the city */ x = Math.Clamp(x, -300, 300); z = Math.Clamp(z, -330, 330); if (!w.Town.Paved(x, z) || !w.Town.House(x, z, 60, out _, out _, out _)) continue; } else x = MathF.Round(x / Scatter.Block) * Scatter.Block; if (w.Island.Inland(x, z) < 20) continue;
             float s = MathF.Abs(t - 12); foreach (var q in g.Minds) if (q.M.Alive) s += 0.35f * MathF.Abs(MathF.Sqrt((x - q.M.X) * (x - q.M.X) + (z - q.M.Z) * (z - q.M.Z)) / q.M.Speed - 1.15f * t); if (s < best) { best = s; bx = x; bz = z; }
         }
         if (best > 80) return false; float size = Math.Clamp(0.7f * P.R, 0.3f, 6); int f = w.Food.Add(FoodKind.Debris, bx, w.Island.HeightAt(bx, bz), bz, 0, size, 0.4f);
