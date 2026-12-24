@@ -1,6 +1,6 @@
 // REVIEW: small faults found by reading (docs/REVIEW.md), each kept shut by one line PASS / FAIL.
 //  a mouse button let go in a menu; the frame limit; a beam clash of the last match; the end of a clash of jaws; a thrown body lands; a rival out of breath fights at full speed; a tail sweep over the step into the sea world; a falling tower counts once; two forms of one species made at once; soot and glow lie on the right corners of a house; the goals of a late stage end with the match; the monster of a friend who left is a whole one; the bodies of space are there after a match that ended below the thinning sky; no slow motion taken along; headlights on a wet street; people who fell and were eaten.
-//  Usage: node review.js   env PART=fight|net|seam|flesh|soot|late|space|slow|wet|crowd (all by default; fight includes net)   QL=medium: with the glow of burnt edges (soot)
+//  Usage: node review.js   env PART=fight|net|seam|flesh|soot|late|space|slow|wet|crowd|hide (all by default; fight includes net)   QL=medium: with the glow of burnt edges (soot)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), PART = process.env.PART || '';
 (async () => {
@@ -85,6 +85,12 @@ const H = require('./h.js'), PART = process.env.PART || '';
         const fall = (e) => { A.x = e.x + 6; A.z = e.z; E.nearestMon && (e.dmin = 6); RX.prepare(E, g.monsters, 1 / 30); for (let i = 0; i < 60 && !(e.rx && e.rx.trip > 0); i++) { Math.random = () => (e.rx && e.rx.v > 1 ? 0 : 0.9); e.dmin = 6; RX.walker(E, e, 1 / 30, { monsters: g.monsters }); } Math.random = rnd; return E.rxs.down.includes(e); };
         const got = W.map((e) => { const q = fall(e); E.remove(e); return q; }); RX.prepare(E, g.monsters, 1 / 30); CROWD.on = on; return { people: W.length, got, left: E.rxs.down.length }; });
       ok('people eaten while they lie on the street make room for the next who fall', r.people === 20 && r.got.filter(Boolean).length > 8 && r.left === 0, r);
+    }
+    if (!PART || PART === 'hide') {
+      const r = await pg.evaluate(async () => { await go({ rivals: [{ pal: 'skritch', diff: 'normal' }] }); arena(); const b = B.brain, I = b.inst, out = {}; setR(A, 4); setR(B, 4); place(A, 0, 0, 0); place(B, 0, 60, 0); A.brain = null; B.hp = 1; b.tireT = 1e9; b.mode = 'forage'; I.met = true; I.next = 1e9; I.plan = null; B.hidden = true; /* it slipped away from somebody and has stopped running */
+        out.seen = !I.covered(A); for (let i = 0; i < 90; i++) { B.hp = 1; place(B, 0, 60, 0); b.tireT = 1e9; st(1); } out.mode = b.mode; out.hidden = B.hidden;
+        I.plan = { k: 'ambush', o: A, T: g.t + 26, wait: 0 }; I.spot.x = B.x + 400; I.spot.z = B.z; const t0 = g.tier; g.tier = 1; try { I.feel(); } finally { g.tier = t0; } out.plan = I.plan ? I.plan.k : null; return out; });
+      ok('a rival that slipped away is on the map again when it stands in the open; an ambush ends with the world of its house', r.seen && !r.hidden && r.plan === null, r);
     }
     ok('no page errors', !t.errs.length, t.errs.slice(0, 6));
   } catch (e) { bad++; console.log('FAIL exception', e.stack.slice(0, 1500)); } finally { await t.stop(); }
