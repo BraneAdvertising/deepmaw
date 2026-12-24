@@ -16,31 +16,34 @@ public partial class Coach : RichLine
         new("seen", c => $"*It has seen you.* Get behind a house. {K(UiSettings.Label("atomic"))} throws a flare it runs to.", When: c => c.hud.S.Foot is { Danger: 2 }, Secs: 8, Now: true, Foot: true),
         new("big", _ => "*That one can swallow you.* Get away and grow.", When: c => c.Near(r => r.Ratio <= 1 / HudState.Swallow), Secs: 7, Now: true),
         new("prey", _ => "You are big enough now. *Touch it to swallow it.*", When: c => c.Near(r => r.Ratio >= HudState.Swallow), Secs: 7, Now: true),
+        /* the first minute: walk, look, eat, run, bite. Everything after that waits until the thing itself is there */
+        new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3, Foot: null),
+        new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f, Foot: null),
+        new("eat", _ => "Touch things *smaller than you* to eat them. *You grow.*", c => c.Did.Eaten >= 5, c => c.FoodNear),
+        new("run", _ => K(UiSettings.Label("run")) + " Hold to run", c => c.Ran > 0.6f, c => c.known.Contains("eat")),
+        new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1, c => c.BigNear),
         new("guard", _ => K(UiSettings.Label("guard")) + " Hold to guard: *step back or aside without turning your back.*", c => Input.IsActionPressed("guard"), c => c.Near(_ => true) && c.known.Contains("bite")),
         new("prize", _ => "A glowing core has landed: follow the *gold sign* to the *column of light* and eat it before the others do.", When: c => c.Marked(HudState.MarkKind.Prize), Secs: 8),
         new("bounty", _ => "The *star* is a rival that is worn out. Bring it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
         new("chased", _ => "They chase you while they *see* you. Get houses between you and them, or go under water, until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
-        new("food", _ => "You hardly grow here. The *sign \"Food\"* leads to where there is much for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
+        new("islands", _ => "*Small islands are food now.* Swim into one.", When: c => c.Islands, Secs: 8),
+        new("food", _ => "You hardly grow here. The *green sign* leads to where there is much for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
         new("goal", _ => "The *gold sign* leads to what the goal asks for.", When: c => c.Marked(HudState.MarkKind.Goal), Secs: 7),
-        new("dive", _ => K(UiSettings.Label("dive")) + " Hold to dive. *Under water nobody on land sees you.*", c => c.Under, c => c.Swimming),
+        new("dive", _ => K(UiSettings.Label("dive")) + " Hold to dive. *Under water nobody on land sees you.*", c => c.Under, c => c.known.Contains("eat") && c.swum > 2 || c.Chased && c.swum > 0),
         new("leap", _ => "Hold " + K(UiSettings.Label("jump")) + " under water: you shoot up and *leap out of the sea.*", c => c.Leapt, c => c.Under || c.known.Contains("dive") && c.Swimming),
         new("use_power", c => $"Your first claw is full: {K(UiSettings.Label(c.Ready()?.Id ?? "dash"))} *{c.Ready()?.Name}*", c => c.Used, c => c.Ready() != null),
         new("ray", _ => "The ray gets hot: *let it cool* before its bar is empty.", When: c => c.hud.S.Powers[4].Level > 0 && c.hud.S.Powers[4].Heat < 0.6f, Secs: 7),
-        new("move", _ => (UiSettings.PadInUse ? K("Left stick") : K(UiSettings.KeyName("forward")) + K(UiSettings.KeyName("left")) + K(UiSettings.KeyName("back")) + K(UiSettings.KeyName("right"))) + " Move", c => c.Did.Walked > 3, Foot: null),
-        new("look", _ => K(UiSettings.PadInUse ? "Right stick" : "Mouse") + " Look around", c => c.Did.Turned > 1.2f, Foot: null),
         new("hide", _ => "They only chase what they *see*. Keep houses between you and them.", When: c => c.Did.Walked > 3, Secs: 8, Foot: true),
         new("use", c => "Cars and manholes help: *a car alarm draws them away, a manhole brings you elsewhere.*", When: c => c.hud.S.Foot is { Use.Length: > 0 }, Secs: 9, Foot: true),
         new("low", _ => K(UiSettings.Label("dive")) + " Crouch: they notice you later", c => c.hud.S.Foot is { Crouch: true }, When: c => c.hud.S.Foot is { Danger: 1 }, Foot: true),
-        new("eat", _ => "Touch things *smaller than you* to eat them. *You grow.*", c => c.Did.Eaten >= 8),
-        new("bite", _ => K(UiSettings.Label("bite")) + " Bite what is too big to swallow", c => c.Did.Bites > 1),
-        new("power", c => $"{Food(c.Power())} fill this claw: *{c.Power()?.Name}*", When: c => c.Power() != null),
+        new("power", c => $"{Food(c.Power())} fill this claw: *{c.Power()?.Name}*", When: c => c.known.Contains("eat") && c.Power() != null),
     };
     static string K(string k) => "{" + k + "}";
     static string Food(HudState.Power p) => p?.Id switch { "dash" => "Cars", "stomp" => "Buildings", "sweep" => "Soldiers and tanks", "ray" => "Street lamps and power poles", _ => "People and animals" };
 
-    readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 1.5; HudState.Power fed; Hud hud;
+    readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 0.6; HudState.Power fed; Hud hud;
     /// <summary>Told by the game: the monster swims; a power has been used.</summary>
-    public bool Swimming, Used, Under, Leapt, Chased; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
+    public bool Swimming, Used, Under, Leapt, Chased, Grips /* two monsters are at grips: no lessons now, only warnings */, FoodNear, BigNear, Islands; public float Ran; float swum, calm; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
     /// <summary>The line on the screen is known now and does not come back.</summary>
     public void Skip() { if (cur == null) return; Learn(cur.Id); Close(1.2); }
     public override void _UnhandledInput(InputEvent e) { if (cur != null && !Busy && IsVisibleInTree() && e.IsActionPressed("skip")) { Skip(); GetViewport().SetInputAsHandled(); } }
@@ -56,7 +59,7 @@ public partial class Coach : RichLine
     static ConfigFile Load() { var c = new ConfigFile(); c.Load("user://coach.cfg"); return c; }
     void Learn(string id) { if (!known.Add(id)) return; var c = Load(); c.SetValue("coach", "known", string.Join(',', known)); c.Save("user://coach.cfg"); }
     public void Forget() { known.Clear(); Restart(); var c = Load(); c.SetValue("coach", "known", ""); c.Save("user://coach.cfg"); }
-    public void Restart() { Did = new(); late.Clear(); fed = null; Used = Leapt = Chased = false; Close(1.5); }
+    public void Restart() { Did = new(); late.Clear(); fed = null; Used = Leapt = Chased = FoodNear = BigNear = Islands = false; Ran = swum = calm = 0; Grips = false; Close(0.6); }
     public string Now => cur?.Id ?? "";
     void Close(double wait) { cur = null; gap = wait; Pointed = null; }
 
@@ -64,10 +67,12 @@ public partial class Coach : RichLine
     public void Tick(double dt)
     {
         Modulate = new Color(1, 1, 1, Mathf.MoveToward(Modulate.A, cur != null ? 1 : 0, (float)dt * 4)); if (known.Count >= Steps.Length && cur == null) return; if (Busy || !UiSettings.Hints) { if (cur != null) Close(1); return; }
+        swum = Swimming ? swum + (float)dt : 0; if (Input.IsActionPressed("run") && Input.GetVector("left", "right", "forward", "back").Length() > 0.3f) Ran += (float)dt;
+        calm = Grips ? 3 : calm - (float)dt; if (calm > 0 && cur is { Now: false }) Close(0.6);
         bool foot = hud.S.Foot != null; foreach (var s in Steps) if ((s.Foot ?? foot) == foot && s != cur && s.Done != null && !known.Contains(s.Id) && s.Done(this)) Learn(s.Id);
-        if (cur != null) { t += dt; bool ok = cur.Done != null ? cur.Done(this) : t >= cur.Secs; if (ok && t > 1.2) { Learn(cur.Id); Close(1.2); return; } if (t > 24) { late.Add(cur.Id); Close(6); return; } }
+        if (cur != null) { t += dt; bool ok = cur.Done != null ? cur.Done(this) : t >= cur.Secs; if (ok && t > 0.7) { Learn(cur.Id); Close(0.6); return; } if (t > 12) { Learn(cur.Id); Close(3); return; } /* read long enough: it does not come back, in no chapter */ }
         else if ((gap -= dt) > 0) return;
-        Step next = null; foreach (var s in Steps) if ((s.Foot ?? foot) == foot && !known.Contains(s.Id) && !late.Contains(s.Id) && (cur == null || s == cur || s.Now) && (s == cur || s.When == null || s.When(this))) { next = s; break; }
+        Step next = null; foreach (var s in Steps) if ((s.Foot ?? foot) == foot && !known.Contains(s.Id) && !late.Contains(s.Id) && (cur == null || s == cur || s.Now) && (calm <= 0 || s.Now) && (s == cur || s.When == null || s.When(this))) { next = s; break; }
         if (next == null) return; if (next != cur) { cur = next; t = 0; } var say = next.Say(this) + "   " + K(UiSettings.Label("skip")) + " skip"; Set(say, 18, 900); Pointed = next.Id == "power" ? fed?.Id : null;
     }
 }

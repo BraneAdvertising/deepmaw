@@ -136,6 +136,11 @@ public sealed class Fort : Garrison, ICover, IObstacles
         if (d < reach && hitIn <= 0 && Hero.Downed <= 0) { hitIn = 2.8f; Blows++; Hero.KnockX += dx / d * 26; Hero.KnockZ += dz / d * 26; W.Emit(EventKind.Blow, Hero.X, Hero.ChestY, Hero.Z, Proto.R, Proto.Id, Hero.Id); Life.Wound(0.17f * Harm, dx / d, dz / d, 0, -1, 0, Hero == Life.Friend ? 1 : 0); }
     }
     /// <summary>The nearest water deep enough to hide in, straight out from the coast.</summary>
-    public (float X, float Z) Sea { get { float a = MathF.Atan2(Hero.Z, Hero.X), best = 1e9f; (float, float) to = default; for (int i = -8; i <= 8; i++) { float b = a + 0.09f * i, c = W.Island.CoastAt(b) + 60 + 2 * Hero.R, x = MathF.Cos(b) * c, z = MathF.Sin(b) * c, d = Dist(x, z); if (d < best) { best = d; to = (x, z); } } return to; } }
+    public (float X, float Z) Sea => SeaFor(Hero);
+    /// <summary>Two together: a bigger friend needs deeper water, so each has a place of its own.</summary>
+    public (float X, float Z) SeaFor(Monster m)
+    {
+        float a = MathF.Atan2(m.Z, m.X), best = 1e9f; (float, float) to = default; for (int i = -8; i <= 8; i++) { float b = a + 0.09f * i, c = W.Island.CoastAt(b) + 60 + 2 * m.R, x = MathF.Cos(b) * c, z = MathF.Sin(b) * c; if (Life.Friend != null) for (int k = 0; k < 40 && W.Island.HeightAt(x, z) > -0.8f * m.R; k++) { c += 15; x = MathF.Cos(b) * c; z = MathF.Sin(b) * c; } float d = MathF.Sqrt((m.X - x) * (m.X - x) + (m.Z - z) * (m.Z - z)); if (d < best) { best = d; to = (x, z); } } return to;
+    }
     /* both have to be in the water */ public bool AtSea => Chase && Hero.Depth > 0.55f * Hero.R && (Life.Friend is not { Alive: true } f || f.Depth > 0.55f * f.R);
 }

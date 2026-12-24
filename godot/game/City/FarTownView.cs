@@ -36,9 +36,9 @@ public partial class FarTownView : Node3D
     }
     public void Range(float r) => fine?.Range(r);
     /// <summary>Every picture: near or far, and one house in turn is looked at, for what went without a word (an online guest who comes late).</summary>
-    public void Follow(Vector3 eye)
+    public void Follow(Camera3D cam)
     {
-        if (count == 0) return; var o = GlobalPosition; float d = new Vector2(eye.X - o.X, eye.Z - o.Z).Length() - reach; bool now = d < (near ? Near + 150 : Near); if (now != near) { near = now; fine.Visible = near; foreach (var n in light) n.Visible = !near; }
+        if (count == 0) return; var eye = cam.GlobalPosition; var o = GlobalPosition; float d = new Vector2(eye.X - o.X, eye.Z - o.Z).Length() - reach; bool now = d < (near ? Near + 150 : Near); if (now != near) { near = now; fine.Visible = near; foreach (var n in light) n.Visible = !near; } if (near) fine.Draw(cam, Quality.ShadowReach);
         for (int k = 0; k < 2; k++) { turn = (turn + 1) % count; int id = first + turn; bool up = town.Buildings[id].Down <= 0; if (up == shown[turn] || up && town.Opened.ContainsKey(id)) continue; Show(id, up); }
     }
     public bool Has(int house) => house >= first && house < first + count;

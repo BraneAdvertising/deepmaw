@@ -173,11 +173,22 @@ public partial class Fx : Node3D
         if (metal || robot && !flesh) for (int i = Many(robot ? 9 : 4); i > 0; i--) Sparks.Add(at, Way(1.1f, 0.9f) * 1.5f, R(0.3f, 0.8f), R(0.010f, 0.022f) * q, Ember, 9, 9.8f, 0.3f, g + 0.02f, 0.035f);
         if (robot && flesh) for (int i = Many(3); i > 0; i--) Sparks.Add(at, Way(0.8f, 0.8f) * 1.4f, R(0.2f, 0.5f), R(0.008f, 0.016f) * q, Ember, 7, 9.8f, 0.3f, g + 0.02f, 0.03f);
         var tint = metal ? new Color(0.33f, 0.34f, 0.36f) : plant ? new Color(0.27f, 0.19f, 0.10f) : stone ? Tan : new Color(0.30f, 0.25f, 0.21f); bool blood = flesh && Ui.UiSettings.Gore; if (blood) tint = new Color(0.22f, 0.014f, 0.012f);
-        for (int i = Many(robot ? 5 : 4); i > 0; i--) Chunks.Add(at + new Vector3(N(), N(), N()) * 0.3f * s, Way(0.9f, 0.9f), R(0.05f, 0.16f) * s, tint * R(0.7f, 1.3f), R(2, 4), g, 0, metal ? 1 : 0, R(0.25f, 0.9f));
+        for (int i = Many(robot ? 5 : who.Species == Species.Gormaul ? 8 : 4); i > 0; i--) Chunks.Add(at + new Vector3(N(), N(), N()) * 0.3f * s, Way(0.9f, 0.9f), R(0.05f, 0.16f) * s * (who.Species == Species.Gormaul ? 1.5f : 1), tint * R(0.7f, 1.3f), R(2, 4), g, 0, metal ? 1 : 0, R(0.25f, 0.9f));
         if (plant) for (int i = Many(5); i > 0; i--) Chunks.Add(at, Way(1.3f, 1) * 0.7f, R(0.05f, 0.1f) * s, new Color(0.17f, 0.27f, 0.09f) * R(0.7f, 1.4f), R(2, 4), g, 0, 0, 0.12f);
         if (blood) Smoke(at, out1 * 1.2f * q + with, 0.3f * s, R(0.7f, 1.1f) * s, 0.45f, new Color(0.16f, 0.006f, 0.006f), 0.45f, -2, 0, Pic.Wisp, 0, 2);
-        else if (stone || who.Species is Species.Gormaul or Species.Skritch) Smoke(at, out1 * 0.8f * q + with, 0.4f * s, R(0.9f, 1.4f) * s, 0.8f, Tan, 0.4f, -0.8f, 0, Pic.Wisp, 0, 1.6f);
-        if (who.Species == Species.Deepmaw) for (int i = Many(7); i > 0; i--) Sparks.Add(at, Way(1, 1.1f) * 1.2f, R(0.4f, 0.8f), R(0.010f, 0.022f) * q, new Color(0.75f, 0.88f, 0.92f), 1.2f, 9.8f, 0.3f, g + 0.02f, 0.03f, R(6, 14));   // its mouth is always wet
+        else if (stone || who.Species is Species.Gormaul or Species.Skritch) Smoke(at, out1 * 0.8f * q + with, 0.4f * s, R(0.9f, 1.4f) * s * (who.Species == Species.Gormaul ? 1.5f : 1), 0.9f, Tan, 0.5f, -0.8f, 0, Pic.Wisp, 0, 1.6f);
+        if (who.Species == Species.Deepmaw)   // its mouth is always wet
+        {
+            float w1 = MathF.Sqrt(who.R); for (int i = Many(14); i > 0; i--) Sparks.Add(at, (out1 * R(0.1f, 1) + new Vector3(N(), 1.1f * U(), N()) * 1.1f) * R(1.8f, 4.6f) * w1 * 0.7f + with, R(0.4f, 0.9f), R(0.012f, 0.03f) * w1, new Color(0.75f, 0.88f, 0.92f), 1.5f, 9.8f, 0.3f, g + 0.02f, 0.03f, R(6, 14));
+            for (int i = 0; i < 2; i++) Smoke(at, out1 * R(0.8f, 2) * w1 + with + new Vector3(N(), U(), N()) * 0.5f * w1, 0.10f * who.R, R(0.28f, 0.42f) * who.R, 0.55f, new Color(0.72f, 0.82f, 0.85f), 0.42f, -2, 0, Pic.Wisp, 0, 2);
+        }
+    }
+    float grind;
+    /// <summary>The grinder of FERROX while something is in it (Mover.Grinding, 0 to 1): a steady stream of sparks from the mouth.</summary>
+    void Grind(float dt)
+    {
+        if ((grind -= dt) > 0) return; grind = 0.03f; foreach (var v in KaijuView.Live) if (v.Visible && v.Mover is { Grinding: > 0.1f } mv)
+        { var p = mv.MouthAt; var at = new Vector3(p.X, p.Y, p.Z); float q = MathF.Sqrt(mv.Scale), g = Ground(at.X, at.Z); var way = new Vector3(MathF.Sin(mv.Yaw), 0, MathF.Cos(mv.Yaw)); for (int i = Many(3 * mv.Grinding); i > 0; i--) Sparks.Add(at, (way * R(0.3f, 1.2f) + new Vector3(N(), N() * 0.8f - 0.2f, N()) * 0.8f) * R(2, 5) * q, R(0.25f, 0.7f), R(0.008f, 0.018f) * q, Ember, 9, 9.8f, 0.3f, g + 0.02f, 0.035f); }
     }
     /// <summary>One puff of the tail of a rocket; call it every few metres.</summary>
     public void Trail(Vector3 at, float s) { Smoke(at, new Vector3(N(), N(), N()) * 0.3f * s, 0.35f * s, R(1.1f, 1.7f) * s, R(2.2f, 3.6f), Grey * 3.4f, 0.8f, 0.1f, 0.6f, Pic.Wisp); Flash(at, 0.5f * s, 0.07f, 3); }
@@ -291,7 +302,7 @@ public partial class Fx : Node3D
         if (warm > 0) { warm--; var p = e + look * 3; Flash(p, 0.001f, 0.1f, 0.01f); Sparks.Add(p, Vector3.Up * 0.01f, 0.1f, 0.0001f, Ember, 0.01f); Chunks.Add(p, Vector3.Zero, 0.0005f, Grey, 0.1f, -1e9f); for (int i = 0; i < 4; i++) rays[i].Set(p, look, 0.002f, 0.0002f, 1, Colors.Black, Species.Deepmaw); }   // everything is drawn once while the game still loads
         for (int i = trees.Count - 1; i >= 0; i--) { var q = trees[i]; q.In -= dt; if (q.In > 0) { trees[i] = q; continue; } trees.RemoveAt(i); Ring(q.At, 0.25f * q.Tall, 1.2f * MathF.Sqrt(q.Tall), 0.16f * q.Tall, Tan, 6, 0.4f, 1.6f); }
         for (int i = blazes.Count - 1; i >= 0; i--) { var b = blazes[i]; Burn(ref b, dt); if (b.Left <= 0) { blazes[i] = blazes[^1]; blazes.RemoveAt(blazes.Count - 1); } else blazes[i] = b; }
-        Towers(dt);
+        Towers(dt); Grind(dt);
         for (int i = pillars.Count - 1; i >= 0; i--) { var q = pillars[i]; Rise(ref q, e, dt); if (q.Left <= 0) pillars.RemoveAt(i); else pillars[i] = q; }
         for (int i = 0; i < lamps.Length; i++) { ref var q = ref lamps[i]; if (q.T <= 0) { if (q.L.Visible) q.L.Visible = false; continue; } q.T -= dt; float u = Num.Clamp01(q.T / q.Life); q.L.Visible = true; q.L.LightEnergy = Energy(q.Power * u * u, q.L.OmniRange, 1.5f); }
         for (int i = 0; i < marks.Length; i++) { ref var m = ref marks[i]; if (!m.D.Visible) continue; m.Age += dt; if (m.Age > m.Life) { m.D.Visible = false; continue; } m.D.EmissionEnergy = m.Hot * MathF.Exp(-Cool[m.Glow] * m.Age); m.D.AlbedoMix = 1 - Num.Smooth(0.7f, 1, m.Age / m.Life); }
