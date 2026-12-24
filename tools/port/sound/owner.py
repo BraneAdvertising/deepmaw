@@ -30,7 +30,8 @@ def cut(name, f, a=0, l=None, out=0.05, speed=1, circle=None, ch='1'):
     sec = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', o], capture_output=True, text=True).stdout); w = r'r128\.S=(\S+)' if circle else r'r128\.M=(\S+)'
     put(name, open(o, 'rb').read(), {'m': round(max(float(v) for v in re.findall(w, s) if v != 'nan'), 1), 'sec': round(sec, 3), **({'loop': 0} if circle else {})})
 for s, r in enumerate((1.35, 1.12, 1, 0.87, 0.72)): cut(f'gormaul.die.{s}:0', 'ape_death', speed=r)
-cut('laser', 'laser_init'); cut('cine.impact', 'cine_impact'); cut('cine.whoosh', 'cine_whoosh'); cut('bot.ready', 'bot_ready'); cut('bot.charge', 'bot_charge', out=0.2); cut('nuke.wind', 'nuke_wind', out=0.2); cut('grab.growl', 'grab_growl', l=3.2, out=0.8)
+for s, r in enumerate((1.14, 1.04, 0.97, 0.88, 0.765)): cut(f'bones.{s}:3', 'bone3', speed=r)   # the old renderings hold bone1 twice and bone2, never bone3
+cut('nuke.beam', 'nuke_laser', out=0.3); cut('laser', 'laser_init'); cut('cine.impact', 'cine_impact'); cut('cine.whoosh', 'cine_whoosh'); cut('bot.ready', 'bot_ready'); cut('bot.charge', 'bot_charge', out=0.2); cut('nuke.wind', 'nuke_wind', out=0.2); cut('grab.growl', 'grab_growl', l=3.2, out=0.8)
 for d in ('near', 'mid', 'far'): cut('spot.' + d, 'spot_' + d, l=11 if d != 'far' else 12, out=1.6) if d != 'mid' else cut('spot.mid', 'spot_mid', out=1.6)
 cut('spot.lost', 'lost_you', out=0.5); cut('step.person', 'step_person'); cut('horn.small', 'boat_small', a=0.12)
 cut('breath', 'mus_breath', ch='2')   # not mus_: the option "New music" leaves it alone

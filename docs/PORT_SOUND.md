@@ -28,26 +28,24 @@ The packs owner and music_old are made from the folder snd/; all others are not.
 4. **The web version** still plays everything in `snd/`, with the same open questions (table in docs/SOUND.md).
 5. **The title** plays the web version's `mus_menu`, with "New music" the track written here.
 
-## Sounds of the web version without an event in the engine
+## Sounds of the web version and their moments in the engine
 
-Every recording of the owner in `snd/` now sounds in the Godot version, except `ape_roar_l2` (the same file as `ape_roar_l1`). Compared by the names in js/audio.js, js/sndbank.js and js/feel.js with the code of `godot/game/Audio`, 2026-12-24.
+Every recording of the owner in `snd/` sounds in the Godot version, except `ape_roar_l2` (the same file as `ape_roar_l1`); what has to be known of each before a sale: `docs/SOUND_RIGHTS.md`. The sounds of the web version's synthesiser that had no moment have one now (`game/Audio/SoundWeb.cs`, `Clicks.cs`):
 
-| Web version | When it sounds there | In the engine |
-|---|---|---|
-| cine_whoosh (owner's) in the hunters of the deep | something begins to circle the hero | the cue is there (cuts of the story), this moment is not |
-| grow (owner's) in chapter 8 | a monster grows in the picture | sounds when the hero grows, not there |
-| boat_big, boat_small (owner's) | a ship turns to run | ferries and small boats hoot, not tied to running away |
-| mus_breath (owner's) as a stinger elsewhere | asked for by scenes | only at the first atomic breath |
-| ooh | people see something big | no event; `gasp` sounds |
-| skid | a car brakes hard | no event |
-| megaphone | a police car calls out (siege) | no event |
-| fire | something burns | no event |
-| zap | a mast or power line sparks | lamps have a sound of their own (`lamp`) |
-| servo, clunk | the machine moves or is gripped | armour has `plate`, the hum is new; joints no event |
-| helipass | a helicopter flies past | the lasting `heli` stands for it |
-| pinch | small body, small pain | no event |
-| pickup, combo, chapter, showdown | ticks and chords of the counter on the screen | no event; `pvp` sounds when fighting opens, `level_up` at goals |
-| ui | a button of a menu | no event |
+| Sound | In the engine |
+|---|---|
+| ooh | people begin to flee together: this or `gasp` |
+| skid | a police car loses more than half of its speed |
+| megaphone | a patrol car that stands and sees the monster, every 9 to 16 s |
+| fire | 11 s where a vehicle was wrecked |
+| zap | a street lamp is crushed |
+| servo, clunk | FERROX: every 2.5 to 6.5 s, when it gets up; when it clashes |
+| helipass | a helicopter was coming nearer and goes away again, close by |
+| ui | every button of every menu |
+| pickup, combo, beat, woosh | bites in a row, multipliers 2, 4 and 7, each quarter more in size, a new form |
+| showdown, chapter | fighting opens; a dare or a bounty is won |
+
+Still without a moment: `pinch` (a small animal pinches: there is no such attack here), `cine_whoosh` when a sea hunter begins to circle, `grow` in chapter 8, ship horns tied to fleeing.
 
 ## Every clip and its source page
 

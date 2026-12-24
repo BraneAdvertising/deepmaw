@@ -15,7 +15,7 @@ public partial class SoundProof : Node3D
     public override void _Ready()
     {
         scene = Main.Arg("scene", "dive"); if (scene is "pistols" or "tasers" or "hangar") { AddChild(story = new StoryGame { Chapter = Core.Progress.StoryMap.Find(scene == "tasers" ? "mercy" : scene == "hangar" ? "fort" : "wanted"), Name = "Story" }); return; }
-        if (scene is "finish" or "lock" or "ko") { Pair(); return; } if (scene == "breath") { Breath(); return; } if (scene == "chase") { AddChild(walk = new SurvivalGame { Setup = Setup_() }); return; } if (scene is "chew" or "guests" or "flight") { Visit(); return; } if (scene == "leave") { Up(); return; } if (scene == "brawl") { Brawl4(); return; } if (scene == "match") { FirstAndLast(); return; } if (scene == "star") { Way(); return; } if (scene is "farm" or "harbour" or "church" or "garden" or "lamps" or "heaps") { Visit(); return; }
+        if (scene is "finish" or "lock" or "ko") { Pair(); return; } if (scene == "breath") { Breath(); return; } if (scene == "walk") { Walk(); return; } if (scene == "chase") { AddChild(walk = new SurvivalGame { Setup = Setup_() }); return; } if (scene is "chew" or "guests" or "flight") { Visit(); return; } if (scene == "leave") { Up(); return; } if (scene == "brawl") { Brawl4(); return; } if (scene == "match") { FirstAndLast(); return; } if (scene == "star") { Way(); return; } if (scene is "farm" or "harbour" or "church" or "garden" or "lamps" or "heaps") { Visit(); return; }
         float r = Main.ArgF("r", scene == "beast" ? 0.8f : 3); var rules = Core.Modes.Setup.Free(7, 0); rules.StartR = r; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = rules } }); main.Drive = Drive;
         var p = main.Player; var I = main.World.Island; float a = 1.2f, d = I.CoastAt(a); while (I.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > -MathF.Max(Main.ArgF("deep", 14), 5 * r) && d < 3000) d += 5; p.X = p.PrevX = MathF.Cos(a) * d; p.Z = p.PrevZ = MathF.Sin(a) * d; p.Y = p.PrevY = -r; p.Yaw = p.PrevYaw = a;
         GD.Print($"PLACE {d:F0} m from the middle, water {-I.HeightAt(p.X, p.Z):F0} m deep");
@@ -38,6 +38,12 @@ public partial class SoundProof : Node3D
         var g = walk.Game; if (g == null || g.Hunters.Count == 0) return; var h = g.Hunters[0]; var p = g.Person; float s = g.World.Time;
         if (s > 8 && !asked) { asked = true; h.M.X = h.M.PrevX = p.X + Main.ArgF("far", 25); h.M.Z = h.M.PrevZ = p.Z; h.Prey = p.No; h.X = p.X; h.Z = p.Z; h.SeenAt = g.Elapsed; h.T = 30; h.State = Core.Modes.Hunt.Chase; GD.Print($"SEEN at {s:F1} s"); }
         if (asked && s < 20) { p.Safe = 2; p.WantSprint = true; h.SeenAt = g.Elapsed; } if (s > 20 && seen == 0) { seen = 1; h.State = Core.Modes.Hunt.Feed; h.BlindTill = g.Elapsed + 60; GD.Print($"LOST at {s:F1} s"); }
+    }
+    /// <summary>walk: --who of size --r walks straight on over land (--run: runs), so that time and bass of its steps can be measured (tools/port/sound/feet.py).</summary>
+    void Walk()
+    {
+        float r = Main.ArgF("r", 3); var su = Core.Modes.Setup.Free(7, 0); su.StartR = r; su.Hero = Enum.Parse<Species>(Main.Arg("who", "deepmaw"), true); su.Hunters = su.Army = su.Events = false; GD.Print(FormattableString.Invariant($"BIG {Core.Sound.Hearing.Of(r):F3}")); AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } });
+        main.Drive = () => { var w = main.World; var p = main.Player; p.In = default; p.R = p.PrevR = r; p.Mass = Growth.MassOf(r); float a = 0.35f * w.Time * MathF.Min(1, 3 / r); p.In.MoveX = MathF.Cos(a); p.In.MoveZ = MathF.Sin(a); p.In.Run = Main.Arg("run") != null; foreach (var o in w.Monsters) if (o != p) o.In = default; };
     }
     /// <summary>breath: the truce ends, the first atomic breath is learnt, the ray, then the charge and its blast (--who).</summary>
     void Breath()

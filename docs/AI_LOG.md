@@ -5668,3 +5668,5 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - `shaders/city/front.gdshaderinc`: behind each shop window and door lies a room 3.4 m deep with shelves, goods, tiles and lamps, worked out along the line of sight, for whole and torn houses; up to 55 m, faded out at 90. No geometry: 1,609,941 triangles and 429 draw calls by day, 1,597,644 and 465 at night, both the same before and after. Our own work, no foreign parts.
 - Pictures before (left) and after (right), R 1, noon and night: docs/art/port/city_15.jpg.
 - Not verified: the cost of the longer shader on a real card; the look in motion; phones or weak cards.
+- Added 22:50 UTC: over 150 s chapters 1, 3, 4, 10, 12 and 13 lie at -19.1, -19.8, -19.6, -20.9, -21.1, -20.3 LUFS (2.0 LU apart; the other seven were not measured over 150 s with the owner's set). godot/test on the merged state: 383 passed, 0 failed.
+- Samples 2 (steps), 4 (roars), 5 (ray), 6 (fight), 17 (steps of each monster) and 19 (score, now the owner's tracks) recorded again with the new order; the other samples up to 24 are older.

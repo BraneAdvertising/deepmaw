@@ -1,0 +1,10 @@
+[
+{"name":"feel.pickup","at":0,"len":6947,"m":-18.4,"sec":0.339,"hz":102},
+{"name":"feel.combo1","at":6947,"len":9135,"m":-18.5,"sec":0.584,"hz":128},
+{"name":"feel.combo2","at":16082,"len":9515,"m":-17.7,"sec":0.585,"hz":130},
+{"name":"feel.combo3","at":25597,"len":9515,"m":-18.2,"sec":0.584,"hz":137},
+{"name":"feel.beat","at":35112,"len":8870,"m":-14.3,"sec":0.627,"hz":133},
+{"name":"feel.woosh","at":43982,"len":10254,"m":-13.2,"sec":0.69,"hz":91},
+{"name":"feel.showdown","at":54236,"len":19022,"m":-13.1,"sec":1.905,"hz":71},
+{"name":"feel.chapter","at":73258,"len":22585,"m":-11.6,"sec":2.444,"hz":81}
+]
