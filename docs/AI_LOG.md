@@ -2235,3 +2235,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture: docs/art/port/quality_levels.jpg (R 3: Low, Medium; High, Ultra. R 8: High without and with SDFGI. R 3, wet road: without and with mirrors).
 - Corrections to this entry: the rule test has 14 checks, not 15, and lives in tools/port/quality_test (`dotnet run --project tools/port/quality_test`): below godot/test it broke the build of CoreTests, which takes in every file there (af4adcd is broken in this way, the next commit is not). The time of Ultra above was taken with SSIL still on. The levels as they are now, dry road, with fog, R 3 / R 20, against High: Low 0.57 / 0.55, Medium 0.89 / 0.87, Ultra 1.17 / 1.20.
 - Tests after the move: QUALITY PASS (14), core tests without a FAIL, the game builds without errors.
+
+## 2026-12-24 Port to Godot, fight lane (branch h33/fight): stomp, Atomic Breath, the fight in the running game
+- New rules in godot/core/Combat: stomp (a leap; the wave where it lands hits whoever stands near, not who is in the air), Atomic Breath (a long charge that a daze, a hold or a fall breaks; one stroke that leaves a healthy target at 0.4 of its health, then a blast). Rivals cannot unlock the Atomic Breath by themselves (Powers.Allowed), and they rush at whoever charges one. Command got Stomp and Atomic; new events Quake, Charge, Blast, Fizzle.
+- godot/game/Main.cs: matches use Brawl instead of the stand-in Sparring (one line).
+- Tests: test/fight 27 PASS; test and test/modes without FAIL; DEEPMAW.csproj builds. A duel ran in the engine (Vulkan, Forward+, software card) up to second 62: docs/art/port/fight_first.jpg, taken before stomp and Atomic Breath were added. GORMAUL is drawn with the red stand-in model of the kaiju lane.
+- Not verified: the two new powers drawn or played by hand, whether the controls send Dash, Stomp, Atomic, more than two monsters, fights in water, a real graphics card.
+- Next: police and army, houses as cover, sea animals, grabbing a much smaller one; difficulty of whole matches (too easy, see the entry above).

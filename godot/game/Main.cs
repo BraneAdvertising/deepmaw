@@ -39,7 +39,7 @@ public partial class Main : Node3D
 
         Setup ??= new MatchSetup { Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 16), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); Scatter.Fill(World); World.Isles = new Isles(World, Setup.Rules == null);   // a match ends with the city; walking free goes on
         float th = ArgF("place", 1), r = Setup.StartR, d = World.Island.CoastAt(th) - (6 + 3 * r);
-        if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Modes.Sparring()); Player = World.Match.Hero; }   // Sparring stands in for the fight lane's own IBrawl
+        if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Combat.Brawl()); Player = World.Match.Hero; }
         else Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
         Player.Frenzy = new Frenzy();
