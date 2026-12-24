@@ -4420,3 +4420,10 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - **Not verified:** Windows itself, a real card, sound by ear, two real PCs, a real router with "Friend elsewhere"; the new GORMAUL on the live beta was not looked at in a browser after publishing.
 - **For the main game later:** its asset map still points at the old GORMAUL; the eight new models must be uploaded there too. Only with the owner's word.
 - **Commits:** 382cffc9, f2484cf2, c64b85b1, 058efa37, 04b9b3d5 and this one.
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the gaps: throws, giants, hatchlings, rest
+- Goal (lead session): throws to their end, idle and roar, blows at 0.4 and 90 m, the rest of GORMAUL's moves.
+- Looked at from the side, eight pictures each: at 90 m blow, sweep, throw, stomp of GORMAUL and the bite of DEEPMAW; at 0.4 m bite and blow of DEEPMAW, blow of FERROX and SKRITCH, throw of GORMAUL; at 20 m the throw; idling of all four; getting up of GORMAUL (20 m) and SKRITCH (3 m). Roars were seen in the entrances (DEEPMAW, GORMAUL) and the ends (SKRITCH).
+- Mended: after a throw GORMAUL was back on its knuckles at once, now both arms follow the swing (Mover.Moods.cs, Heave); SKRITCH washing itself held its paws beside its ears, now it bends its snout to them.
+- Not looked at: 0.4 and 90 m for the other pairings; FERROX's roar; GORMAUL's eating and swimming at 90 m.
+- Picture: docs/art/port/kaiju_rest.jpg (throw, then idling of the four, getting up twice).
+- Tests: godot/test 289 passed, 1 failed. FAIL  the street lives  2116 of 3000 people and 473 of 500 c
