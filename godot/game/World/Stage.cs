@@ -8,7 +8,7 @@ namespace Deepmaw;
 /// <summary>Everything of the world that is not a kaiju, the sea or the interface: light, ground, houses, trees, people and cars. Main makes one, hands it the events and draws it once a picture.</summary>
 public partial class Stage : Node3D
 {
-    readonly World w; readonly float hour; Look look; public Look Look => look; readonly string weather; TownView town; PlantsView plants; FoodView food; CrowdView crowd; FurnitureView things; AnimalsView pets; HouseView houses; HeadLamps beams; Vector3 stand;
+    readonly World w; readonly float hour; Look look; public Look Look => look; readonly string weather; TownView town; PlantsView plants; FoodView food; CrowdView crowd; FurnitureView things; AnimalsView pets; public AnimalsView Pets => pets; HouseView houses; HeadLamps beams; Vector3 stand;
     /// <summary>Blasts, rays, fire, dust; what the army looks like; what lies about. Every scene has them through the stage.</summary>
     public Fx Fx { get; private set; } /* the water thrown up by whatever falls into it; Splash.Sea: the sea that takes its foam */ public Splashes Splash { get; private set; }
     /// <summary>The fights and the army to draw; without them those of the world, a match or the story (online has its own, core/Net).</summary>

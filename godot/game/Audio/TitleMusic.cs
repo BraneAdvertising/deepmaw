@@ -1,0 +1,31 @@
+using System;
+using Godot;
+
+namespace Deepmaw.Sounds;
+
+/// <summary>The track of the title screen. It comes in when the recordings are read (on another thread, behind the title), goes on while a match is built, and leaves over three seconds when the match can be seen; the match's own track comes in under it (SoundScore).
+/// Tests: --titlerec=file.wav --soundfor=30 records what is heard from the title into a duel, begun after --titlefor=10 seconds.</summary>
+public sealed partial class TitleMusic : Node
+{
+    /// <summary>LUFS. In a match the bare track lies at -30, under everything else; here it is alone.</summary>
+    public const float Level = -24, In = 1.5f, Out = 3;
+    /// <summary>Is there a match (or a chapter) to be heard?</summary>
+    public Func<bool> Match; public float Now { get; private set; }
+    AudioStreamPlayer player; float m; bool none; double silent; AudioEffectRecord tape; float left = Main.ArgF("soundfor", 30);
+    public override void _Ready()
+    {
+        Name = "TitleMusic"; ProcessMode = ProcessModeEnum.Always; SoundBank.Begin();
+        if (Main.Arg("titlerec") != null) AudioServer.AddBusEffect(0, tape = new AudioEffectRecord { Format = AudioStreamWav.FormatEnum.Format16Bits });
+    }
+    public override void _Process(double delta)
+    {
+        if (tape != null) Record((float)delta); if (none) return; bool on = !(Match?.Invoke() ?? false);
+        if (player == null) { if (!on || SoundBank.Ready is not { } bank) return; if (bank.One("mus_menu") is not { } t) { none = true; return; } m = t.M; AddChild(player = new AudioStreamPlayer { Stream = t.Stream, Bus = "Music", VolumeDb = -80 }); }
+        /* a long picture (a world being built) must not end the fade in one step */
+        Now = Mathf.MoveToward(Now, on ? 1 : 0, MathF.Min(0.1f, (float)delta) / (on ? In : Out)); if (Now <= 0) { if (player.Playing) player.Stop(); return; } if (!player.Playing) player.Play(); player.VolumeDb = Level - m + Mathf.LinearToDb(MathF.Max(1e-4f, MathF.Sin(Now * MathF.PI / 2)));
+    }
+    void Record(float dt)
+    {
+        if (!tape.IsRecordingActive() && left > 0) tape.SetRecordingActive(true); if (left <= 0 || (left -= dt) > 0) return; tape.GetRecording()?.SaveToWav(Main.Arg("titlerec")); tape.SetRecordingActive(false); GD.Print($"TITLE MUSIC {Now:F2}, playing {player?.Playing}"); QuitGuard.Now(GetTree());
+    }
+}
