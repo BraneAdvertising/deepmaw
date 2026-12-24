@@ -20,7 +20,7 @@ public sealed class HudState
     /// <summary>Set while the player is a person on foot (Survival); the blocks show that person instead of a monster. Danger: 0 unseen, 1 searched for, 2 seen.</summary>
     public Walker Foot; public sealed class Walker { public float Stamina = 1, LidWait, Under; public bool Winded, Sprint, Crouch, Dive; public int Flares, Danger; public string Use = ""; }
     /// <summary>A fight that needs the player's hands: Held = in a rival's jaws, Shove = shoving match. Share 0..1: how nearly free, or who is winning (0.5 = even). Lost: the parts that are gone, in words.</summary>
-    public bool Held, Shove; public float Share; public string Lost = "";
+    public bool Held, Shove; public float Share; /* 1 to 0: the time left before it swallows */ public float Time = 1; /* false: far too big, no tapping helps, and nothing asks for it */ public bool Hope = true; public string Lost = "";
     public string Notice = "", NoticeSub = "";                // the big words, one at a time
 
     public sealed class Power { public readonly string Id, Name, Food; public int Level, Have, Need; public float NeedHeight; /* Heat: what is left of the ray, 1 = all */ public float Heat = 1; public float Cooldown, CooldownMax; public bool Active; public Power(string id, string name, string food) { Id = id; Name = name; Food = food; } public bool Ready => Level > 0 && Cooldown <= 0; }

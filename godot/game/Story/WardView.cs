@@ -17,7 +17,7 @@ public sealed class Boxes
         var paint = Color.Color8((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb); paint.A = what; int k = v.Count; for (int i = 0; i <= sides; i++) { float a = i * MathF.Tau / sides; var d = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)); for (int e = 0; e < 2; e++) { v.Add(new Vector3(x, e == 0 ? y0 : y1, z) + d * r); n.Add(d); c.Add(paint); } if (i < sides) { int q = k + 2 * i; ix.AddRange(new[] { q, q + 2, q + 1, q + 1, q + 2, q + 3 }); } }
         return Add(x - 0.7f * r, y1 - 0.01f, z - 0.7f * r, x + 0.7f * r, y1, z + 0.7f * r, rgb, what);
     }
-    public ArrayMesh Mesh() { var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = v.ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = n.ToArray(); a[(int)Godot.Mesh.ArrayType.Color] = c.ToArray(); a[(int)Godot.Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, a); return m; }
+    public ArrayMesh Mesh() { var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = v.ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = n.ToArray(); a[(int)Godot.Mesh.ArrayType.Color] = c.ToArray(); a[(int)Godot.Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.Surface(Godot.Mesh.PrimitiveType.Triangles, a); return m; }
 }
 
 /// <summary>Shots as short streaks of light with a flash where they came from: pistols, tasers, rifles.</summary>

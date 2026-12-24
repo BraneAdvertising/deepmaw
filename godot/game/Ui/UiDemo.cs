@@ -39,7 +39,7 @@ public partial class UiDemo : Node
         ui.Hud.Redraw();
     }
     void Signs() { var m = ui.Hud.S.Marks; m.Clear(); m.Add(new() { Kind = HudState.MarkKind.Food, X = 0.4f, Y = 0.42f, Species = "deepmaw", Text = "Food  240 m" }); m.Add(new() { Kind = HudState.MarkKind.Prize, X = 0.62f, Y = 0.5f, Species = "deepmaw", Text = "140 m" }); m.Add(new() { Kind = HudState.MarkKind.Bounty, Off = true, Angle = 3.0f, Species = "skritch", Text = "Bounty  900 m" }); m.Add(new() { Kind = HudState.MarkKind.Rival, Off = true, Angle = 3.1f, Species = "gormaul", Text = "GORMAUL  1.2 km" }); m.Add(new() { Kind = HudState.MarkKind.Rival, Off = true, Angle = 3.2f, Species = "ferrox", Text = "FERROX  640 m" }); }
-    void Fighting(bool held) { var s = ui.Hud.S; s.Marks.Clear(); s.Held = held; s.Shove = !held; s.Share = held ? 0.45f : 0.66f; s.Lost = "Growing back: left arm, tail"; s.Powers[4].Heat = 0.4f; s.Rivals[0].Word = "Attacks you now"; s.Rivals[0].Alarm = 2; ui.Hud.Redraw(); }
+    void Fighting(bool held) { var s = ui.Hud.S; s.Marks.Clear(); s.Held = held; s.Shove = !held; s.Share = held ? 0.45f : 0.66f; s.Time = 0.6f; s.Lost = "Growing back: left arm, tail"; s.Powers[4].Heat = 0.4f; s.Rivals[0].Word = "Attacks you now"; s.Rivals[0].Alarm = 2; ui.Hud.Redraw(); }
     void OnFoot(int danger)
     {
         Fill(4.2f, 1); var s = ui.Hud.S; s.Mode = "Survival"; s.Progress = "until the helicopter comes"; s.Mult = 1; s.Foot = new() { Danger = danger, Stamina = 0.7f, Flares = 2, Use = "Set off the car alarm", Sprint = true }; s.Rivals.RemoveAt(2); s.Rivals[0].Word = "Hunting you, 25 m"; s.Rivals[0].Alarm = 2; s.Rivals[1].Word = "Feeding, 410 m"; ui.Hud.Redraw();
