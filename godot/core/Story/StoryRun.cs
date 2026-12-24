@@ -61,7 +61,7 @@ public sealed class StoryRun : ISystem
             }
             Army.Said += Hear; w.Systems.Add(Army);
         }
-        else if (Town != null) { Police = new Police(w, Hero, Shore, Town, w.Setup.Seed, Net) { Harm = Rigour.Harm }; Police.Said += Hear; w.Systems.Add(Police); } if (Hospital != null) { Police.Cold(); Police.Most = 2 + Hospital.Floors / 2; Hospital.Police = Police; Police.Harm = 2.4f * Rigour.Harm; /* after chapter 3 they have brought bigger guns: with pistols nobody was ever in danger here */ w.Systems.Add(Hospital); }
+        else if (Town != null) { Police = new Police(w, Hero, Shore, Town, w.Setup.Seed, Net) { Harm = 0.7f * Rigour.Harm }; Police.Said += Hear; w.Systems.Add(Police); } if (Hospital != null) { Police.Cold(); Police.Most = 2 + Hospital.Floors / 2; Hospital.Police = Police; Police.Harm = 2.4f * Rigour.Harm; /* after chapter 3 they have brought bigger guns: with pistols nobody was ever in danger here */ w.Systems.Add(Hospital); }
         if (c.Id == "deep")
         {
             var b = new Combat.Brawl { Walls = w.Town }; b.Enter(Hero, Own, false); w.Systems.Add(b); w.Fights = b; float full = Growth.MassOf((float)(height[2] / Growth.ModelHeight));
@@ -123,7 +123,7 @@ public sealed class StoryRun : ISystem
     /// <summary>Once per picture, in real seconds, before the world's steps.</summary>
     public void Frame(float dt)
     {
-        if (riseT >= 0) riseT += dt; if (speaking > 0) speaking -= dt; if (Scene == null) return; if (Match != null && Scene.Scene.Id == "opening") Places.Rival = Match.Minds[Scene.Index == 2 && Match.Minds.Count > 1 ? 1 : 0].M; if (Reactor != null) { if (Scene.Scene.Id == "fallout") { Reactor.Fallout(Scene.Index, Scene.T); Places.Rival = Scene.Index == 2 ? Reactor.Rat : Reactor.Ape; } else if (Scene.Index > 0) Reactor.Rise = MathF.Min(1, Reactor.Rise + dt / 4.5f); } int was = Cues.Count; Scene.Step(dt, Cues); Hear(was); if (Scene.Over) After();
+        if (riseT >= 0) riseT += dt; if (speaking > 0) speaking -= dt; if (Scene == null) return; if (Match != null && Scene.Scene.Id == "opening") Places.Rival = Match.Minds[Scene.Index == 2 && Match.Minds.Count > 1 ? 1 : 0].M; if (Reactor != null) { if (Scene.Scene.Id == "fallout") { Reactor.Fallout(Scene.Index, Scene.T); Places.Rival = Scene.Index == 2 ? Reactor.Rat : Reactor.Ape; } else Reactor.Rise = MathF.Min(1, Reactor.Rise + dt / 6); /* it comes up behind the hero in the first picture and is up in the second */ } int was = Cues.Count, view = Scene.Index; Scene.Step(dt, Cues); if (Chapter.Id == "wanted" && Scene.Index != view && !Scene.Over) Sweep(70); /* no car before the lens that stands on the street */ Hear(was); if (Scene.Over) After();
     }
     public void Skip() { if (Scene == null) return; int was = Cues.Count; if (!Scene.Skip(Cues)) return; bool reel = Scene.Scene.Id == "newsreel"; Hear(was); speaking = 0; if (Scene.Over) After(); if (reel && Act == Act.Scene) Say("Newsreel skipped. History happened anyway."); }
     void After() { string id = Scene.Scene.Id; Scene = null; if (Follows) { if (id == "newsreel") Places.Sunk = false; return; } if (id == "newsreel") { Profile.SeenIntro = true; Places.Sunk = false; } if (ending) { Act = Act.Won; return; } if (soon.Count > 0) Next(); else Begin(); }
