@@ -71,7 +71,7 @@ public partial class Tour : Node
         await Press("pause"); await Pictures(4); var u = Ui(); Ok(u?.Pause.IsVisibleInTree() == true, name + ": the menu opens"); Ok(u?.Hud.Visible == false, name + ": the HUD is gone behind it"); Ok(Focus() == "Resume", name + ": the light is on Resume", Focus()); await Shot(name + "_pause"); if (!settings) return;
         await Reach("Settings"); await Press("ok"); await Shot(name + "_pause_settings"); await Press("back"); await Pictures(3); Ok(Focus() == "Settings", name + ": back from the settings to the list", Focus()); await Press("back"); await Pictures(3); Ok(u?.Pause.Visible == false && u.Hud.Visible, name + ": back closes the menu"); Ok(!GetTree().Paused, name + ": the game goes on"); await Press("pause"); await Pictures(3);
     }
-    async Task Leave(string name, string item = "Quit_to_menu") { if (Focus() == item || await Reach(item)) await Press("ok"); await Title(name); await Top(); }
+    async Task Leave(string name, string item = "Quit_to_menu") { if (Focus() == item || await Reach(item, item == "Leave" ? "right" : "down", item == "Leave" ? 6 : 45)) await Press("ok"); await Title(name); await Top(); }
     async Task Match(ModeKind m, string item)
     {
         string name = m.ToString().ToLower(); if (!await Reach("Hunt")) return; await Press("ok"); await Pictures(3); if (item == "Duel") await Shot("hunt"); if (!await Reach(item)) return; await Press("ok"); await Pictures(3); await Shot(name + "_setup"); if (await Reach("more")) { await Press("ok"); await Reach("start"); await Shot(name + "_setup_more"); } else return;
