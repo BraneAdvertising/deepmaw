@@ -5583,3 +5583,6 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Tests: rounds.sh 1 of 1 on 2 and 4 cores and again after the last changes on 4; loose.sh; one picture at the shore, High: no fault seen; the monster's shadow has jagged edges there, the same with the old boxes. The town itself was not looked at. Rule tests not run (core untouched by this).
 - Package of 89a137f2: hammer.sh 12 starts of 50 s, 4 at a time, Free Play and Story: 12 of 12 each finished loading, 0 deaths, 0 errors; --rounds=8 without the hammer PASS, no wait over 5 s. Afterwards only StoryGame.Open hands on its ProcessMode (built, a chapter starts; "Next chapter" itself not played).
 - Rule tests on this state: core 398, same 25, modes 58 lines passed, 0 failed. story: not finished before the deadline.
+
+## 2026-12-24 Port, core lane (branch h33/pc), after the deadline at the lead's wish
+- **Two copies at the first start** (a double click): each deleted the other's half finished pictures.part and none got further, seen with three copies. Look/Prepared.cs: a lock file in the folder; one copy prepares, the others say so and wait (at most 15 minutes), then use its files. Three copies, packed game: one prepared in 14 s, two waited 18 and 22 s, all three played. Not tried on Windows.
