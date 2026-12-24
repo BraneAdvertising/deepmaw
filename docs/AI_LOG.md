@@ -3012,3 +3012,11 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Whole scene in heavy moments: 564 draw calls (R 14, night), 446 (R 20, day), against 1649 and 1489 before the merge. The merge also changed the picture's levels, so this is not only the monsters' new meshes.
 
 **Not verified:** rain on torn houses (not looked at), other places, a real card, two real computers.
+
+## 2026-12-24, port, city lane (branch h33/build), part 7: the stop-gap is gone; no drawing program is built while houses break
+
+**Changed:** `core/City/TownFall.cs` removed; the sinking houses, ready-made heaps and particles in `game/City/TownView.cs`, `TownShapes.Heap` and their two calls in `game/World/Stage.cs` removed. Nothing could reach them any more: only `Breaking` sends `EventKind.Break`, and never with a house as target.
+**My mistake:** the commit b1b0c432 has the message "x". It holds only the removal of `TownFall.cs`; it was made and pushed by accident and is left as it is, because history is not rewritten here.
+**Ram without biting:** was on my list, but the fight lane already does it (`core/Combat/Collateral.cs`: dash, tail, ray, thrown bodies, shock waves, shells). Nothing added.
+**Tests:** `godot/test/city` ALL GOOD. `tools/port/programs.sh --r=14 --seconds=25` (High, software drawing): RESULT PASS, 300 pictures, 3534 breaks, 8 houses down, 0 pictures waited for new programs; 8 specializations were built in the background. That proves the warm-up of the ruin and dust shaders for this run. One picture of the town after the removal looked at.
+**Note for measuring:** `--play=N` now counts seconds of the match; in software drawing 22 s did not fit into 200 s (loading alone took 96 s). The time for handing over meshes was therefore not measured again after the merge.
