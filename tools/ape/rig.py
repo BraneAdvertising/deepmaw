@@ -19,10 +19,16 @@ def bones(J):
         for i, k in enumerate(K[:-1]): P['x_tail_%d' % (i + 1)] = 'x_tail_%d' % i if i else 'hips'; Q['x_tail_%d' % (i + 1)] = np.asarray(k, float)
     return P, Q
 def heat(v, f, J, P, Q):
+    """Blender's bone heat; it sometimes finds nothing at all on a sound mesh, and does on the same one larger or shaken by a hair"""
+    for k, shake in ((1, 0), (10, 0), (10, 2e-4), (100, 5e-4)):
+        try: return heat_(v * k + np.random.default_rng(3).normal(size=v.shape) * shake * k, f, {n: (j if n == '_a' else [np.asarray(x, float) * k for x in j] if n == '_tail' else np.asarray(j, float) * k) for n, j in J.items()}, P, {n: np.asarray(x, float) * k for n, x in Q.items()}, k)
+        except RuntimeError as e: print('heat:', e, 'at scale', k, 'shaken by', shake, flush=True)
+    raise RuntimeError('no weights at any scale')
+def heat_(v, f, J, P, Q, big):
     import bpy; from mesh import to_bl
     hd, g = J['head'], None; seg = {}
-    ends = dict(hips=J['hips'] + V(0, -.08, .10), spine_1='spine_2', spine_2='chest', chest='neck_1', neck_1='neck_2', neck_2='head', head=J['head'] + V(0, .22, .02))
-    for s, m in (('L', 1), ('R', -1)): ends.update({'thigh_' + s: 'shin_' + s, 'shin_' + s: 'foot_' + s, 'foot_' + s: 'toe_' + s, 'toe_' + s: J['toe_' + s] + V(0, -.01, .14), 'upperarm_' + s: 'forearm_' + s, 'forearm_' + s: 'hand_' + s, 'hand_' + s: 'claws_' + s, 'claws_' + s: J['claws_' + s] + V(0, -.12, .10)})
+    ends = dict(hips=J['hips'] + V(0, -.08, .10) * big, spine_1='spine_2', spine_2='chest', chest='neck_1', neck_1='neck_2', neck_2='head', head=J['head'] + V(0, .22, .02) * big)
+    for s, m in (('L', 1), ('R', -1)): ends.update({'thigh_' + s: 'shin_' + s, 'shin_' + s: 'foot_' + s, 'foot_' + s: 'toe_' + s, 'toe_' + s: J['toe_' + s] + V(0, -.01, .14) * big, 'upperarm_' + s: 'forearm_' + s, 'forearm_' + s: 'hand_' + s, 'hand_' + s: 'claws_' + s, 'claws_' + s: J['claws_' + s] + V(0, -.12, .10) * big})
     n = 1
     while 'x_tail_%d' % n in P: ends['x_tail_%d' % n] = 'x_tail_%d' % (n + 1) if 'x_tail_%d' % (n + 1) in P else np.asarray(J['_tail'][-1]); n += 1
     for o in bpy.data.objects: o.select_set(False)
@@ -32,7 +38,7 @@ def heat(v, f, J, P, Q):
     for x in o.data.vertices:
         for q in x.groups: W[x.index, gi[q.group]] = q.weight
     bad = W.sum(1) < .01; print('heat: without weight', bad.sum(), 'of', len(v))
-    if bad.all(): raise RuntimeError('no weights')
+    if bad.all(): bpy.data.objects.remove(o); bpy.data.objects.remove(ar); raise RuntimeError('no weights')
     if bad.any(): W[bad] = W[~bad][cKDTree(v[~bad]).query(v[bad])[1]]
     bpy.data.objects.remove(o); bpy.data.objects.remove(ar); return nm, W / W.sum(1, keepdims=True)
 def relax(v, f, W, n=2):
