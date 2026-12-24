@@ -3256,3 +3256,14 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - godot/test: 191 PASS, 0 FAIL. No core file differs from port/next.
 - Not verified: a blast, ray or shot in Story, Survival or Online by eye (they ran without one in the picture); a guest online; the cost in these scenes; shells on water in Story and Survival (no Splashes there: nothing is seen).
 - Next: soldiers, as soon as the fight lane has Army.Soldiers.
+
+## 2026-12-24 · modes lane (h33/modes) · matches in the real town, Free Play fair, rivals that dive, Survival in the town
+- **Merged** port/next 564077b (one conflict, Mind.cs).
+- **Fights in the city:** looking at four matches showed all of them on the meadows. Now everybody comes ashore on both sides of the boulevard (`Match.ByTown`) and the glowing cores lie on streets among houses (`Happenings.Lay`; they still followed the old stand-in's grid). Share of fight time among houses, 45 m or nearer: Duel 44 -> 59 %, Free Play 39 -> 67 % (16 matches before, 48 after).
+- **No two on one:** in 21 of 48 Free Play matches both rivals were on the hero at once. A rival no longer begins with somebody who already has an opponent, unless it was bitten or bears a grudge (`Mind.Taken`): 6 of 48.
+- **Diving:** a badly hurt rival near the coast (32 R + 90 m), or one with more than two army vehicles on it, runs into the sea, dives and comes up again when it is well or after 16 s (`Mind.Under`). 46 dives in 22 of 48 Free Play matches in the town, 6 in 5 of 48 duels.
+- **Newcomer in the real town:** Normal duel 56 % (48 duels, standard error 7), median 109 s; Free Play 40 % (48, error 7; 6 of them not decided after 15 min, where the measurement stopped). Meadow: 81 / 39 / 30 %, Free Play 30 % (60 matches).
+- **Survival in the real town** (24 runs a line): newcomer outlasts the clock 67 / 62 / 21 % (Wary, Hungry, Relentless), standing still 0 %. In the old blocks 71 / 54 / 12 %. The better test player does no better than the newcomer (54 %): a weakness of the test player that is not new.
+- **Tests, each seen to its end:** modes 30, scale 17, fight 66 PASS on the final code; city 19 and story 32 PASS before the diving. Not run: godot/test, interface, net_test.
+- **Pictures:** docs/art/port/matches_town.jpg (two duels, two Free Play). Two engines at once no longer fit into the 16 GB of this machine.
+- **Not verified:** a person playing; a dive seen in a picture; Easy and Hard in the town after this change.
