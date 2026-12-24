@@ -14,7 +14,7 @@ void fragment() {
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float g = noise(wp.xz * 0.35) * 0.5 + noise(wp.xz * 2.7) * 0.3 + noise(wp.xz * 11.0) * 0.2;
 	vec3 sand = mix(vec3(0.52, 0.43, 0.30), vec3(0.66, 0.57, 0.42), g);
-	vec3 grass = mix(vec3(0.10, 0.17, 0.05), vec3(0.24, 0.30, 0.11), g);
+	vec3 grass = mix(vec3(0.075, 0.115, 0.035), vec3(0.17, 0.195, 0.075), g) * mix(vec3(0.9, 1.0, 0.85), vec3(1.3, 1.1, 0.95), smoothstep(0.35, 0.7, noise(wp.xz * 0.045)));   // lush and dry patches
 	vec3 rock = mix(vec3(0.19, 0.17, 0.15), vec3(0.36, 0.33, 0.29), g);
 	vec3 col = mix(sand, grass, smoothstep(24.0, 32.0, inland + 8.0 * g));
 	col = mix(col, rock, smoothstep(0.86, 0.70, n.y));

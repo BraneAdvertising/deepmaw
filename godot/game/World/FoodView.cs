@@ -13,13 +13,13 @@ public partial class FoodView : Node3D
     public FoodView(Food f) { food = f; }
     public override void _Ready()
     {
-        var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = count[food.Kind[i]]++;
+        var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = food.Kind[i] == (byte)FoodKind.Tree ? -1 /* PlantsView draws them */ : count[food.Kind[i]]++;
         for (int k = 0; k < 16; k++) if (count[k] > 0 || (FoodKind)k == FoodKind.Debris)
             {
                 var (mesh, color) = Shape((FoodKind)k); mesh.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = color, Roughness = 0.7f, VertexColorUseAsAlbedo = true });
                 AddChild(kinds[k] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = count[k] + Spare, VisibleInstanceCount = used[k] = count[k] } });
             }
-        for (int i = 0; i < food.Count; i++) Dress(i);
+        for (int i = 0; i < food.Count; i++) if (slot[i] >= 0) Dress(i);
     }
     void Dress(int i)
     {
