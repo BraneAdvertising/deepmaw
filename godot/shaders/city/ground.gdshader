@@ -88,7 +88,7 @@ void fragment() {
 		vec2 cell = vec2(fx, fz - 8.0); float edge = min(min(cell.x, 88.0 - cell.x), min(cell.y, 56.0 - cell.y)), curb = !road_z && !road_x ? edge : blvd && !road_x ? ax - 14.0 : -1.0; if (blvd && !road_x) edge = ax - 14.0;
 		if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else road(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
 	} else {
-		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, mix(3.0, 9.0, smoothstep(20.0, 80.0, dist)), 1.0, g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.24, 0.4, 0.17), c * vec3(0.5, 0.56, 0.52), steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02));
+		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, mix(3.0, 9.0, smoothstep(20.0, 80.0, dist)), 1.0, g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.24, 0.4, 0.17), c * vec3(0.5, 0.56, 0.52), steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02)); c = mix(c, vec3(0.135, 0.168, 0.058) * (0.55 + 0.5 * n2(wp.xz * 0.021 + 5.0) + 0.35 * n2(wp.xz * 0.19) + 0.25 * n2(wp.xz * vec2(1.1, 0.7))), 0.75 * (1.0 - steep) * smoothstep(12.0, 42.0, dist));   /* far off, where no blades stand any more, the ground has their colour */
 		field(wear, dist, c, n);
 		vec2 lane_m = texture(lanes, (wp.xz + half_size) / (2.0 * half_size)).rg; float off = lane_m.x * 16.0 - 4.0 + (wear - 0.5) * 0.3, lawn = smoothstep(0.17, 0.23, lane_m.y);
 		if (lawn > 0.0) { vec3 s = c, sn = n; lay(2.0, 2.2, 1.0, s, sn); s *= vec3(0.26, 0.44, 0.15) * mix(0.9, 1.12, wear) * mix(0.93, 1.07, step(0.5, fract(wp.x / 2.4))); c = mix(c, s, lawn); n = mix(n, sn, lawn); }

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 // The face of a boulder (web: ROCK_GLSL in js/flora.js): soft beds, cracks, chips, crystals, iron, lichen, moss on top, soil at the foot. Colour and relief hang on metres, so a pebble and a crag have the same grain.
+global uniform vec4 look_wet;
 varying vec3 op;
 varying vec3 wn;
 varying flat float dice;
@@ -21,4 +22,4 @@ void fragment() {
 	c = mix(c, vec3(0.075, 0.062, 0.04), 0.72 * (1.0 - smoothstep(0.0, 0.34 * min(1.0, 0.3 + 0.5 * size), op.y + 0.35 * (mid - 0.5))));
 	float h = (mid - 0.5) * 0.16 * w1 + (fin - 0.5) * 0.075 * w2 + (gr - 0.5) * 0.028 * w3 + (sp - 0.5) * 0.005 * w4 + 0.012 * bed + 0.05 * ck + 0.012 * smoothstep(0.0, 0.16, r2) * w2 + 0.02 * mo;
 	vec3 N = normalize(NORMAL), sx = dFdx(VERTEX), sy = dFdy(VERTEX), R1 = cross(sy, N), R2 = cross(N, sx); float det = dot(sx, R1); vec3 g = sign(det) * (dFdx(h) * R1 + dFdy(h) * R2), n = abs(det) * N - (0.42 * min(1.0, 0.25 + 0.5 * size)) * g; if (length(n) > 1e-12) NORMAL = normalize(n);
-	ALBEDO = c; ROUGHNESS = 0.92 - 0.15 * sp; SPECULAR = 0.3; AO = 0.5 + 0.5 * ck; }
+	ALBEDO = c; ALBEDO *= 1.0 - 0.4 * look_wet.y; ROUGHNESS = mix(0.92 - 0.15 * sp, 0.3 + 0.2 * sp, look_wet.y); SPECULAR = 0.3; AO = 0.5 + 0.5 * ck; }

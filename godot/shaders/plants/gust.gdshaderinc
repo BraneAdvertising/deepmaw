@@ -1,0 +1,2 @@
+// Gusts: fronts of wind that run over meadow and wood, so that grass and trees bend one after the other. 0..1; air: direction x, z, strength (1 calm), seconds
+float gust_front(vec2 p, vec4 air) { float x = dot(p, air.xy), y = dot(p, vec2(-air.y, air.x)), a = 0.5 + 0.5 * sin(x * 0.058 - air.w * 1.45 + 1.7 * sin(y * 0.031 + air.w * 0.23)), b = 0.5 + 0.5 * sin(x * 0.021 - air.w * 0.55 + 1.1 * sin(y * 0.047 + 2.0)); return a * a * (0.35 + 0.65 * b); }
