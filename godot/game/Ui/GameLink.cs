@@ -70,7 +70,7 @@ public partial class GameLink : Node
 
     public override void _Process(double dt)
     {
-        Log.Late(); Race.Step(); if (Main.Arg("savemats") is string mats && Engine.GetProcessFrames() % 60 == 59) PlainMaterials.Save(GetTree().Root, mats); Ahead.Look(); if (ui == null) return; Cover(game is { Loading: true } && !Main.Shooting || foot is { Loading: true } || net is { Preparing: true }); if (net == null && foot != null && ui.Playing) { if (!foot.Loading) Walk(dt); return; } if (net != null && !Online()) return; if (net != null && foot != null) { Walk(dt); return; } if (game == null && net == null || !ui.Playing) return; var w = net?.World ?? game.World; var p = net?.Player ?? game.Player; var M = w.Match; var s = ui.Hud.S;
+        Log.Late(); Race.Step(); if (Main.Arg("savemats") is string mats && Engine.GetProcessFrames() % 60 == 59) PlainMaterials.Save(GetTree().Root, mats); Ahead.Look(); if (ui == null) return; Cover(game is { Loading: true } && !Main.Shooting || foot is { Loading: true } || net is { Preparing: true } || Telling()); if (net == null && foot != null && ui.Playing) { if (!foot.Loading) Walk(dt); return; } if (net != null && !Online()) return; if (net != null && foot != null) { Walk(dt); return; } if (game == null && net == null || !ui.Playing) return; var w = net?.World ?? game.World; var p = net?.Player ?? game.Player; var M = w.Match; var s = ui.Hud.S;
         if (net == null && M != null && M.Ending != Ending.None) { ui.Hud.Visible = false; /* the last look is free of signs */ if (Main.Arg("reel") == null /* a film plays the end itself */ && (Main.Shooting || !game.Closing(dt))) Finish(); return; }
         s.Species = Id(p.Species); s.Name = s.Species.ToUpper(); s.Form = FormOf(p); s.HeightM = Growth.ModelHeight * p.R; s.EatsUpToM = p.MaxFood; s.Health = Hp(M, p); double u = Math.Log(p.R / Growth.StartR) / Math.Log(1.18); s.Growth = (float)(u - Math.Floor(u));
         s.Mode = net != null ? net.Party != null ? PartyScreen.Name(net.Party.Kind) : "Together" : M == null ? "" : Modes[(int)M.Setup.Kind]; s.Clock = Time(net != null && M == null ? (float)since : M != null && float.IsFinite(M.Left) ? M.Left : w.Time); bool feast = M?.Setup.Kind == ModeKind.Feast; s.Progress = M != null && !M.Open && (M.Minds.Count > 0 || net != null) ? $"fighting starts in {Time(M.Setup.Truce - M.Elapsed)}" : net != null && M != null && net.Party.Kind is Deepmaw.Net.PartyKind.Feast or Deepmaw.Net.PartyKind.Free ? $"{M.Devoured * 100:0} of 60 % eaten" : net != null ? (net.Seated < 2 ? "waiting for friends" : $"{net.Seated} players") : feast ? $"{M.Devoured * 100:0} % of the island devoured" : $"{p.Eaten:N0} things eaten"; s.World = feast ? M.Devoured : 0; s.Map = map; s.Yaw = Mathf.Pi / 2 - cam.Yaw;
@@ -278,6 +278,8 @@ public partial class GameLink : Node
     ColorRect cover; bool covered; ProgressBar ready;
     /// <summary>While everything is drawn once before a match, nobody sees it: a dark sheet, no HUD, no menu.</summary>
     Label slow, count; double coverFor;
+    /// <summary>A chapter is still getting ready: without the sheet the screen was only black.</summary>
+    bool Telling() { if (!chapter || Main.Shooting) return false; foreach (var n in GetChildren()) if (n is Deepmaw.Story.StoryGame { Warming: true } g && !g.IsQueuedForDeletion()) return true; return false; }
     void Cover(bool on)
     {
         if (on && net != null)

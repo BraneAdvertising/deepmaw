@@ -18,6 +18,6 @@ public partial class LevelOffer : CanvasLayer
     }
     public override void _Process(double dt)
     {
-        if (!of.Offer || (left -= dt) < 0) { of.Decline(); QueueFree(); return; } bool menu = Input.MouseMode != Input.MouseModeEnum.Captured; /* in a menu beside the list, not on it */ c.AnchorLeft = menu ? 0.5f : 0; c.OffsetTop = menu ? -80 : -230; c.OffsetBottom = menu ? -20 : -170; bool now = Input.IsKeyPressed(Key.F9) || Input.IsJoyButtonPressed(0, JoyButton.Back); if (now && !down) { of.Lighter(); QueueFree(); return; } down = now;
+        if (!of.Offer || (left -= dt) < 0) { of.Decline(); QueueFree(); return; } bool menu = Input.MouseMode != Input.MouseModeEnum.Captured; /* in a menu beside the list, not on it */ c.AnchorLeft = menu ? 1 : 0; c.GrowHorizontal = menu ? Control.GrowDirection.Begin : Control.GrowDirection.Both; c.OffsetRight = menu ? -20 : 0; c.OffsetLeft = menu ? -20 : 0; c.OffsetTop = menu ? -80 : -230; c.OffsetBottom = menu ? -20 : -170; bool now = Input.IsKeyPressed(Key.F9) || Input.IsJoyButtonPressed(0, JoyButton.Back); if (now && !down) { of.Lighter(); QueueFree(); return; } down = now;
     }
 }
