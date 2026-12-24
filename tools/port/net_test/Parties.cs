@@ -43,7 +43,7 @@ public static class Parties
     /// <summary>goes on after the same prey for three seconds: small animals run, and who takes another one in every step gets none</summary>
     static readonly Dictionary<Monster, (int prey, long until)> after = new();
     static Command Eat(WorldSim s, Monster m) { Food f = s.World.Food; if (after.TryGetValue(m, out var q) && q.prey < f.Count && f.Alive[q.prey] && s.World.Tick < q.until && f.Size[q.prey] <= m.MaxFood) return To(m, f.X[q.prey], f.Z[q.prey]); int e = Near(s, m); if (e < 0) return default; after[m] = (e, s.World.Tick + 180); return To(m, f.X[e], f.Z[e]); }
-    static int Near(WorldSim s, Monster m) { Food f = s.World.Food; int prey = -1; float best = 1e9f; for (int i = (int)(s.World.Tick % 7); i < f.Count; i += 7) { if (!f.Alive[i] || f.Hidden[i] || f.Size[i] > m.MaxFood || f.Size[i] < 0.1f * m.R) continue; float d = (f.X[i] - m.X) * (f.X[i] - m.X) + (f.Z[i] - m.Z) * (f.Z[i] - m.Z); if (d < best) { best = d; prey = i; } } return prey; }
+    static int Near(WorldSim s, Monster m) { Food f = s.World.Food; int prey = -1; float best = 1e9f; for (int i = (int)(s.World.Tick / 300 % 7) /* the same seventh of the things for five seconds, or it turns from one to the next and arrives nowhere */; i < f.Count; i += 7) { if (!f.Alive[i] || f.Hidden[i] || f.Size[i] > m.MaxFood || f.Size[i] < 0.1f * m.R) continue; float d = (f.X[i] - m.X) * (f.X[i] - m.X) + (f.Z[i] - m.Z) * (f.Z[i] - m.Z); if (d < best) { best = d; prey = i; } } return prey; }
 
     public static void Run(Action<bool, string, string> ok)
     {

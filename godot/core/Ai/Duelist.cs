@@ -43,7 +43,7 @@ public sealed class Duelist
         if (m.Species == Species.Ferrox && d < 1.35f * reach && Mood is Mood.Circle or Mood.Watch or Mood.Back && v.Down <= 0 && g.CanDash(a) && w.Rng.Chance(2.2f * dt)) { float b = at + MathF.PI + 0.5f * turn; c.Dash = true; c.MoveX = MathF.Sin(b); c.MoveZ = MathF.Cos(b); m.GuardYaw = at; Set(Mood.Back, 0.6f); return; }
         if (m.Species == Species.Skritch && (lootAt -= dt) <= 0 && Mood == Mood.Back && v.Health > 0.25f) { lootAt = 0.4f; if (Loot(w, m, o)) { lootAt = w.Rng.Range(5, 9); Set(Mood.Steal, 1.6f); } }   /* while it is on its way out anyway */
         if (!turnNow && Mood is Mood.Rush or Mood.Tell or Mood.Trade && !turnNow) { charge = false; Out(w, a); }   /* another one is at it: back into the ring */
-        if (!turnNow) ring *= 1.3f;
+        if (!turnNow) ring = MathF.Max(1.45f * ring, 2 * reach);
         a.Warns = 0; switch (Mood)
         {
             case Mood.Approach:   // from afar it runs, facing where it goes; near the ring it takes its guard
@@ -78,6 +78,12 @@ public sealed class Duelist
                 float err = (0.11f - 0.09f * a.Skill.Aggression) * (0.55f + 0.75f * MathF.Exp(-0.9f * a.RayTime)), q = w.Time * 1.7f + 2.1f * m.Id; c.Breath = true; c.AimYaw = at + err * MathF.Sin(q); c.AimPitch = MathF.Atan2(o.Y + 1.1f * o.R - (m.Y + 1.75f * m.R), MathF.Max(1, d - 0.95f * m.R)) + 0.6f * err * MathF.Sin(1.37f * q + 1); break;
         }
         if (turnNow && crowd > a.Style.Grit * (0.5f + a.Skill.Read) && Mood is Mood.Circle or Mood.Watch or Mood.Back or Mood.Stare) { crowd = 0; trade = w.Rng.Range(1.6f, 3.4f); Set(Mood.Trade); }   // it is not left alone: it stands its ground
+        /* it waits for its turn: out of the way of the one who attacks, on the other side of the foe, and one can see that it waits */
+        if (!turnNow && v.Down <= 0 && Mood is Mood.Circle or Mood.Watch or Mood.Back or Mood.Recover && !turnNow)
+        {
+            int k = g.TurnOf(v); if (k >= 0 && k != m.Id) { var q = w.Monsters[k]; float side = Num.AngDiff(MathF.Atan2(m.X - o.X, m.Z - o.Z), MathF.Atan2(q.X - o.X, q.Z - o.Z)); if (MathF.Abs(side) < 1.9f) turn = side > 0 ? 1 : -1; }
+            if (d < 0.9f * ring) { want = at + MathF.PI - 0.8f * turn; pace = 1; run = 1; guard = d < 1.1f * reach; }
+        }
         if (Shore(w, m, o, ref want)) pace = MathF.Max(pace, 0.4f);
         c.Run = run > 0; c.MoveX = MathF.Sin(want) * pace; c.MoveZ = MathF.Cos(want) * pace; if (Mood != Mood.Ray || a.RayTime <= 0) m.GuardYaw = guard ? at : float.NaN;
     }

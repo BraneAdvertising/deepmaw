@@ -31,6 +31,8 @@ public static class StoryTexts
             No, Array.Empty<Remark>(), No, "Then it turned around.", "Caught in the shallows. Machines 1, nature 0.") { Close = "It hid for a week and ate for all seven days." },
         ["fission"] = new(new[] { "THE HARBOR · HIGH TIDE", "In this corner: nine thousand tons of national pride.", "In the other: a fish that got ideas.", "The harbor master has left for the day." }, new[] { "FERROX staggered. Its warranty is void.", "FERROX destroyed. The reactor has other plans." },
             No, Array.Empty<Remark>(), No, null, "Scrapped by a robot. The army orders six more."),
+        ["titans"] = new(new[] { "THE CITY · ONE MONTH AFTER THE BLAST", "The zoo is short one ape. The sewers, one rat.", "Both have been found. From a great distance.", "The city is now a buffet with three guests." }, new[] { "276 m. The skyline is now below your chin.", null },
+            No, Array.Empty<Remark>(), No, null, "Eaten by a rival. Third place in a field of three.") { Close = "The city has been eaten. All three want seconds." },
     };
     static readonly Dictionary<Order, string[]> Line = new()
     {

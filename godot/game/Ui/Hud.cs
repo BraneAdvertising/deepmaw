@@ -41,7 +41,7 @@ public abstract partial class Hud : Control
     int Key(Block b)
     {
         var h = new System.HashCode(); h.Add(UiSettings.ColourBlind); h.Add(UiSettings.Imperial); h.Add(UiSettings.PadInUse); var f = S.Foot; if (f != null && (b == Me || b == Claws || b == Prompt)) { h.Add((int)(f.Stamina * 100)); h.Add(f.Winded); h.Add(f.Flares); h.Add(f.Danger); h.Add(f.Use); h.Add(f.Sprint); h.Add(f.Crouch); h.Add(f.Dive); h.Add((int)f.LidWait); foreach (var a in Tools) h.Add(UiSettings.KeyOf(a.act)); return h.ToHashCode(); }
-        static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) * 700);   /* a change of a thousandth is drawn anew, at every size: centimetres no longer fit an int beyond the Earth */
+static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) * 700);   /* a change of a thousandth is drawn anew, at every size: centimetres no longer fit an int beyond the Earth */
         if (b == Me) { h.Add(S.Species); h.Add(S.Form); h.Add(Size(S.HeightM)); h.Add(Size(S.EatsUpToM)); h.Add((int)(S.Health * 200)); h.Add((int)(S.Growth * 100)); h.Add(S.Lost); }
         else if (b == Fight) { h.Add(S.Held); h.Add(S.Hope); h.Add(S.Shove); h.Add((int)(S.Share * 100)); }
         else if (b == Top) { h.Add(S.Mode); h.Add(S.Clock); h.Add(S.Progress); h.Add((int)(S.World * 500)); }
@@ -54,6 +54,8 @@ public abstract partial class Hud : Control
         return h.ToHashCode();
     }
 
+    /// <summary>A long goal is written smaller, so that it does not run into its number.</summary>
+    protected static int Fit(Block b, HudState.Goal g, int weight) { float room = b.Size.X - 34 - 16 - (g.Count.Length > 0 ? b.Wide(g.Count, 14, 850) + 10 : 0); int px = 14; while (px > 10 && b.Wide(g.Text, px, weight) > room) px--; return px; }
     protected abstract void DrawMe(Block b); protected abstract void DrawTop(Block b); protected abstract void DrawFoes(Block b); protected abstract void DrawMap(Block b); protected abstract void DrawClaws(Block b); protected abstract void DrawGoals(Block b); protected abstract void DrawNotice(Block b);
 
     // ------------------------------------------------------------------ the same in both looks
@@ -103,7 +105,7 @@ public abstract partial class Hud : Control
         float leftTop = S.Goals.Count > 0 ? 176 + 40 + 24 * S.Goals.Count + 24 : 176, leftEnd = S.Mult > 1 ? b.Size.Y - 230 : b.Size.Y - 170, rightTop = 40 + 66 * Mathf.Min(3, S.Rivals.Count) + 20, rightEnd = b.Size.Y - 260; put = 0;
         foreach (var m in S.Marks)
         {
-            var col = m.Kind == HudState.MarkKind.Rival ? SpeciesColour(m.Species) : m.Kind == HudState.MarkKind.Food ? Safe : UiStyle.Gold; const float l = 46, r = 46, t = 132; float d = Coach?.Now != "" ? 214 : 170;   /* never under the coach's line */ var at = new Vector2(m.X * b.Size.X, m.Y * b.Size.Y); bool off = m.Off || at.X < l || at.X > b.Size.X - r || at.Y < t || at.Y > b.Size.Y - d; if (!off && m.Kind == HudState.MarkKind.Rival) continue;
+            var col = m.Kind == HudState.MarkKind.Rival ? SpeciesColour(m.Species) : m.Kind == HudState.MarkKind.Food ? Safe : UiStyle.Gold; const float l = 46, r = 46, t = 132; float d = Coach?.Now != "" ? 214 : 170;   /* never under the coach's line */ var at = new Vector2(m.X * b.Size.X, m.Y * b.Size.Y); bool off = m.Off || at.X < l || at.X > b.Size.X - r || at.Y < t || at.Y > b.Size.Y - d; if (m.Kind == HudState.MarkKind.Rival && (!off || !m.Off && at.X > 0 && at.X < b.Size.X && at.Y > 0 && at.Y < b.Size.Y)) continue;   /* one sees it: no sign, also at the rim of the picture (fight lane) */
             if (off)
             {
                 var mid = new Vector2(b.Size.X / 2, (t + b.Size.Y - d) / 2); var dir = m.Off ? Vector2.FromAngle(m.Angle) : (at - mid).Normalized(); float k = Mathf.Min((b.Size.X / 2 - l) / Mathf.Max(0.001f, Mathf.Abs(dir.X)), (b.Size.Y - d - t) / 2 / Mathf.Max(0.001f, Mathf.Abs(dir.Y))); at = mid + dir * k; var s = dir.Orthogonal();

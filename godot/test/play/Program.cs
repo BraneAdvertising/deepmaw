@@ -4,6 +4,7 @@ using System; using System.Collections.Generic; using System.Globalization; usin
 string mode = args.Length > 0 ? args[0] : "duel"; int n = args.Length > 1 ? int.Parse(args[1]) : 12; uint one = args.Length > 2 ? uint.Parse(args[2]) : 0; CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture; CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (one > 0) { Console.WriteLine(Run(one, true).Line); return; }
 if (mode == "good") { foreach (float k in new[] { 0.3f, 0.85f }) { var a = new Match[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Feast((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var b = new Pilot(g, k, s.Seed); while (g.Ending == Ending.None) { b.Step(w); w.Step(); w.Events.Clear(); } a[i] = g; }); Console.WriteLine($"Feast in the real town, Modes.Pilot {k}: eaten " + string.Join(' ', a.Select(g => $"{100 * g.Devoured:F0}%")) + "  R " + string.Join(' ', a.Select(g => $"{g.Hero.PeakR:F0}"))); } return; }
+if (mode == "climb") { Climb(n, one); return; }
 if (mode == "weak") { Weak(n); return; }
 if (mode == "survival") { Foot(n); return; }
 if (mode == "claws") { var k = new int[8, 5]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Feast((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); int lamps = 0, total = w.Food.Count; for (int j = 0; j < total; j++) if (w.Food.Kind[j] == (byte)FoodKind.Lamp) lamps++; var g = w.Match = new Match(w, s, new Brawl(), w.Town); var b = new HumanPilot(g, s.Seed); var at = new float[5]; while (g.Ending == Ending.None) { b.Step(w); w.Step(); foreach (var e in w.Events) if (e.Kind == EventKind.Unlock && e.Actor == 0 && at[e.Target] == 0) at[e.Target] = w.Time; w.Events.Clear(); } lock (Console.Out) Console.WriteLine($"seed {i + 1}: lamps in the world {lamps} of {total} things; " + string.Join("  ", Enumerable.Range(0, 5).Select(q => $"{(Power)q} level {g.Hero.Powers.Level((Power)q)} meals {g.Hero.Powers.Have((Power)q)} first at {(at[q] > 0 ? $"{at[q]:F0} s" : "never")}"))); }); return; }
@@ -89,4 +90,29 @@ void Stuck(int n)
         for (int j = 0; j < k; j++) if (w.Time - since[j] > 10) sum[j] += w.Time - since[j]; lock (Console.Out) { all += k * w.Time; stuck += sum.Sum(); if (sum.Any(v => v > 30)) matches++; Console.WriteLine($"seed {i + 1}: {g.Ending} {w.Time:F0} s; on one spot " + string.Join(" / ", Enumerable.Range(0, k).Select(j => $"{sum[j]:F0} s ({text[j]})"))); } });
     Console.WriteLine($"== hunters stand on one spot {100 * stuck / all:F0} % of their time; more than 30 s in {matches} of {n} matches");
 }
+// the way from R 20 to the end of the cosmos alone in the world: somebody who eats what lies within thirty body radii before the eyes and otherwise walks on at random, without and with the sign (Lead)
+static void Climb(int n, uint _)
+{
+    float[] marks = { 60, 120, 600, 2571, 20000, 55000, 400000, 1.18e6f, 1e8f, 5e8f }; foreach (bool sign in new[] { false, true })
+    {
+        var at = new float[n][]; var end = new float[n]; var said = new List<string>(); Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 3 }, i =>
+        {
+            uint seed = (uint)i + 1; var w = new World(new MatchSetup { Seed = seed }); Populate.Town(w); w.Isles ??= new Isles(w, true); var m = w.Add(new Monster(Species.Deepmaw, 300, 0, 20) { IsPlayer = true }); var lead = new Lead(); var r = new Rng(seed * 7 + 1); var near = new int[2048]; int prey = -1, mark = 0; float turn = 0, look = 0, tries = 0; at[i] = new float[marks.Length]; string was = "";
+            while (w.Time < 1500 && mark < marks.Length)
+            {
+                var f = w.Food; if (prey >= 0 && (!f.Alive[prey] || f.Size[prey] > m.MaxFood || (tries += World.Dt) > 10)) prey = -1; if (sign) { lead.Step(w, m); if (lead.On && lead.What != was) { was = lead.What; if (i == 0) said.Add($"R {m.R:0} {was}"); } }
+                if (prey < 0 && (look -= World.Dt) <= 0)
+                {
+                    look = 0.4f; int c = f.Near(m.X, m.Z, 30 * m.R, near, 0.1f * m.R); float best = 0; for (int k = 0; k < c; k++) { int e = near[k]; float s = f.Size[e]; if (s > 0.97f * m.MaxFood) continue; float dx = f.X[e] - m.X, dz = f.Z[e] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (MathF.Abs(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) > 0.9f && d > 4 * m.R) continue; float v = s / (d + 2 * m.R); if (v > best) { best = v; prey = e; } } tries = 0;
+                    if (prey < 0 && r.Chance(0.15f)) turn = m.Yaw + r.Range(-1.5f, 1.5f);
+                }
+                float yaw = sign && lead.On ? MathF.Atan2(lead.X - m.X, lead.Z - m.Z) : prey >= 0 ? MathF.Atan2(f.X[prey] - m.X, f.Z[prey] - m.Z) : turn; m.In = default; m.In.MoveX = MathF.Sin(yaw); m.In.MoveZ = MathF.Cos(yaw); m.In.Run = true; if (w.Isles?.Skies is { Out: true } && prey >= 0) { m.In.Up = f.Y[prey] > m.Y + 0.5f * m.R; m.In.Down = f.Y[prey] < m.Y - 0.5f * m.R; }
+                w.Step(); w.Events.Clear(); while (mark < marks.Length && m.R >= marks[mark]) at[i][mark++] = w.Time;
+            }
+            end[i] = m.R;
+        });
+        Console.WriteLine($"== climb, {(sign ? "with" : "without")} the sign, {n} runs of 25 minutes; reached, middle time"); for (int k = 0; k < marks.Length; k++) { var t = at.Select(a => a[k]).Where(v => v > 0).OrderBy(v => v).ToArray(); Console.WriteLine($"   R {marks[k],10:0}: {t.Length,2} of {n}{(t.Length > 0 ? $"  {t[t.Length / 2]:0} s" : "")}"); } Console.WriteLine("   ends " + string.Join(' ', end.OrderBy(v => v).Select(v => $"{v:0}"))); if (said.Count > 0) Console.WriteLine("   first run: " + string.Join(", ", said));
+    }
+}
+
 class Out { public Match G; public HumanPilot P; public string Line; public float First, Gap, GapAt, Wedge; public int Seized, Freed; }
