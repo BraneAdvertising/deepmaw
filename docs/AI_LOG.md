@@ -1851,3 +1851,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Pictures: docs/art/r33/story_scenes.jpg (before and after), story_moments.jpg.
 - Not verified: sound by ear and the timing of voice against picture in real time; a real graphics card; phones and upright screens (the page and the titles); online; frame cost (nothing is drawn in ordinary play, a check twice a second; not measured); the titles of chapters 12 and 13 on screen; whether chapters 9 to 13 are now too easy.
 - Open: the hulls of the newsreel are boxy; palms still pass before the hero in chapter 5; no scene of its own at the end of chapter 12.
+
+## 2026-12-24, round 34, third part (lead): the beta candidate complete, the port joined
+- Goal: the owner's beta feedback of Dec 24 (docs/FEEDBACK34.md) onto the beta, then the port to Godot.
+- Merged into the candidate h33/cand since 727024b: 974cb16 (heading not a number), sea cc9193c + 9b8a514 (dark lines at the beach: the ground under the sand was coloured far too dark), ultra 365d4d0 + f24fec3 (Ultra only after the performance test, falls to High with the next match), fight ce863f7, play 3c2c0ac (graphics level with the next match, distance of spawns), online 75842f9, sound a2a1630, soldiers 38106ab, heat ray e1a7005 (thickness by level: 0.25 / 0.4 / 0.6 R), speed.js dde1489. Candidate: 300ea8a.
+- Not in it, on h33/next for the beta after: story 51f76e2, city 4e9dc82.
+- tools/test/run_all.sh: SHARD=2/4 runs the second of four parts. tools/test/check.js: the checkpoint is spelled "armor" now, the test looked for "armour" (failed for that reason only).
+- Slips: conflict markers were committed twice (js/game.js in h33/cand, tools/test/speed.js in 1ab4e35), both removed in the next commit. Never "commit -a" with an open conflict; search for the markers first.
+- Tests on 52855f4 (older state): smoke, sound, spawn, menu, check rules / fort / easier / isles / menu, carry rules / keep, story open / beat / reel PASS; check fission failed on the spelling; siege PASS here once ("somebody gets there" 1 of 6), failed twice in the speed session (0). Results on the candidate itself: next entry.
+- Seen by eye: the shore on High at three spots, before and after; heat ray at three levels.
+- Not verified: any real graphics card, phones, sound by ear. The cause of the wrecked Ultra picture on the owner's computer was NOT found; the crash at a change of level could not be reproduced, only its measured cause is gone.
+- Port, port/next d22170d: speed test for Windows built and sent to the owner (never started on Windows), interface as main scene, modes, online, open sea joined; builds with 0 errors, godot/test all PASS. tools/port/shot.sh imports new fonts and pictures by itself.
