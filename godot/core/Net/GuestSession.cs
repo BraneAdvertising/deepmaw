@@ -1,0 +1,135 @@
+#nullable enable
+using System;
+
+namespace Deepmaw.Net;
+
+public enum GuestState { Connecting, Playing, Refused, Ended, Lost }
+
+/// <summary>
+/// A guest's side. Its own body answers at once (predicted with the host's own rule, set right when the host's word differs, the difference eased away); everybody else is shown a moment in the past,
+/// between two states that have really been. Its clock runs ahead of the host's by just as much as its inputs need to arrive in time.
+/// </summary>
+public sealed class GuestSession
+{
+    private const int Ring = 128;
+    private readonly ITransport _net; private readonly INetSim _sim; private readonly int _species; private readonly ulong _token; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
+    private readonly PlayerInput[] _in = new PlayerInput[Ring]; private readonly ActorState[] _pred = new ActorState[Ring]; private readonly Frame[] _snap = new Frame[32]; private readonly Frame _scratch = new(); private int _head;
+    private double _frac, _view, _hostTick, _jit; private int _sinceHeard, _events, _newest = -1; private float _ex, _ey, _ez; private bool _hello;
+    public GuestState State { get; private set; } = GuestState.Connecting;
+    public Refusal Why { get; private set; }
+    public int Seat { get; private set; } = -1;
+    public int Actor { get; private set; } = -1;
+    public byte[] Match { get; private set; } = Array.Empty<byte>();
+    public int Tick { get; private set; }
+    public PlayerInput Input;
+    /// <summary>called once when the host has let us in: build the world from Match before the first event arrives</summary>
+    public Action? Welcomed;
+    public int Corrections { get; private set; }
+    public float LargestCorrection { get; private set; }
+    public long BytesOut { get; private set; }
+    /// <summary>seconds without a word from the host: show "connection lost" after 2</summary>
+    public float Silence => _sinceHeard / (float)NetConst.Rate;
+    public double ViewTick => _view;
+    /// <summary>the host's newest word about everybody</summary>
+    public Frame Latest => _snap[_head];
+    /// <summary>all corrections together, metres</summary>
+    public double CorrectionSum { get; private set; }
+    /// <summary>ticks between what this player sees of the others and the host's present</summary>
+    public int ViewLag { get; private set; }
+
+    public GuestSession(ITransport net, INetSim sim, int species, ulong token) { _net = net; _sim = sim; _species = species; _token = token; for (int i = 0; i < _snap.Length; i++) _snap[i] = new Frame(); }
+
+    /// <summary>real time passed; runs zero or more steps</summary>
+    public void Update(double seconds)
+    {
+        Hear(); if (State != GuestState.Playing) return;
+        // the clock: a little faster or slower, never a visible jump, unless it is far off
+        double want = Lead(), err = _lead - want, speed = 1 - Math.Clamp(err * 0.01, -0.08, 0.08); if (_sure && (err < -4 || err > 20)) { Tick -= (int)Math.Round(err); _lead = want; _sure = false; _from = Tick; Rebase(); }   // far off (or just come in): set the clock at once, and wait until the host has seen inputs of the new one
+        _hostTick += seconds * NetConst.Rate; _frac += seconds * NetConst.Rate * speed; if (_frac > 30) _frac = 30;
+        while (_frac >= 1) { _frac -= 1; Step(); }
+        double delay = Math.Min(24, _gap + 1 + 2 * _jit), target = _hostTick - delay, d = target - _view; _view = Math.Abs(d) > 60 ? target : _view + seconds * NetConst.Rate * (1 + Math.Clamp(d * 0.05, -0.12, 0.12));   // time runs at most an eighth faster or slower: nobody leaps
+        ViewLag = Math.Clamp((int)Math.Round(Tick - _view), 0, 63);   // the host plays my input at MY tick: that far back lies what I saw
+        float k = MathF.Exp(-10f * (float)seconds); _ex *= k; _ey *= k; _ez *= k;
+    }
+    private double _lead = 3, _aim = 3, _gap = NetConst.SnapEvery; private int _missed = -1, _from; private bool _sure;
+    private double Lead() => _aim;                           // ticks an input should lie at the host before its turn: more after every one that was missing there, slowly less when all is well
+
+    private void Step()
+    {
+        Tick++; _sinceHeard++; if (_sinceHeard > NetConst.LostTicks) { State = GuestState.Lost; return; }
+        int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
+        if (Tick % NetConst.InputEvery == 0) SendInput();
+    }
+
+    private void SendInput()
+    {
+        var w = new BitWriter(_out); w.U((uint)Msg.Input, 8); w.U((uint)Tick, 32); w.U((uint)_newest, 32); w.U((uint)ViewLag, 6); w.U(NetConst.Repeat, 4);
+        for (int i = 0; i < NetConst.Repeat; i++) { ref PlayerInput p = ref _in[(Tick - i + Ring) % Ring]; if (i > 0) { bool same = p.Equals(_in[(Tick - i + 1 + Ring) % Ring]); w.Bool(!same); if (same) continue; } w.U((byte)p.MoveX, 8); w.U((byte)p.MoveZ, 8); w.U(p.AimYaw, 16); w.U((byte)p.AimPitch, 8); w.U(p.Buttons, 16); }
+        Send(_out.AsSpan(0, w.Bytes), false);
+    }
+
+    private void Hear()
+    {
+        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); Send(_out.AsSpan(0, w.Bytes), true); }
+        while (_net.Poll(_buf, out _, out int len, out NetSignal sig))
+        {
+            if (sig == NetSignal.Connected) continue; if (sig == NetSignal.Gone) { if (State is GuestState.Playing or GuestState.Connecting) State = GuestState.Lost; continue; }
+            var r = new BitReader(_buf.AsSpan(0, len)); var m = (Msg)r.U(8);
+            if (m == Msg.Refused) { Why = (Refusal)r.U(8); State = GuestState.Refused; }
+            else if (m == Msg.Bye) State = GuestState.Ended;
+            else if (m == Msg.Welcome && State == GuestState.Connecting) Welcome(ref r);
+            else if (State != GuestState.Playing) continue;
+            else if (m == Msg.Event) TakeEvents(ref r);
+            else if (m == Msg.Snap) TakeSnap(ref r);
+        }
+    }
+
+    private void Welcome(ref BitReader r)
+    {
+        int seat = (int)r.U(4), actor = (int)r.U(5), tick = (int)r.U(32); var match = new byte[r.U(10)]; for (int i = 0; i < match.Length; i++) match[i] = (byte)r.U(8); if (r.Bad) return;
+        Seat = seat; Actor = actor; Match = match; _hostTick = tick; _view = tick - 6; Tick = tick + 6; _from = Tick + 1; State = GuestState.Playing; Welcomed?.Invoke();
+    }
+
+    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i != _events) return; while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = r.Var(); e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); if (r.Bad) return; _sim.Apply(e); _events++; } }
+    public int EventsTaken => _events;
+
+    private void TakeSnap(ref BitReader r)
+    {
+        int tick = (int)r.U(32), back = (int)r.U(8), early = (int)r.U(8) - 127, missed = (int)r.U(8); if (r.Bad || tick <= _newest) return; Frame? basis = null; if (back > 0) { foreach (Frame f in _snap) if (f.Tick == tick - back) basis = f; if (basis == null) return; }
+        if (!Snapshot.Read(ref r, basis, _scratch, tick)) return;
+        _head = (_head + 1) % _snap.Length; if (_snap[_head] == basis) _head = (_head + 1) % _snap.Length; _snap[_head].CopyFrom(_scratch); bool first = _newest < 0; int old = _newest; _newest = tick; _sinceHeard = 0;
+        double off = tick - _hostTick; if (first || Math.Abs(off) > 30) _hostTick = tick; else { _jit += (Math.Min(12, Math.Abs(off)) - _jit) * 0.05; _hostTick += off * 0.1; }
+        if (!first) _gap = Math.Max(Math.Min(12, tick - old), _gap - 0.01);
+        if (tick + early >= _from && early > -127) { if (!_sure) { _sure = true; _lead = early; _missed = missed; } else _lead += (early - _lead) * 0.1; if (((missed - _missed) & 255) > 0) { _aim = Math.Min(20, _aim + 1); _from = Tick + 12; } else _aim = Math.Max(2.5, _aim - 0.003); }   // one miss, one step up; then look again when the step has reached the host
+        _missed = missed; SetRight(tick, first);
+    }
+
+    /// <summary>the host's word about my own body: where my guess for that tick was wrong, start from the truth and play the inputs since then again</summary>
+    private void SetRight(int tick, bool first)
+    {
+        if (Actor < 0 || (_scratch.Present >> Actor & 1) == 0) return; ActorState truth = _scratch.A[Actor]; if (first) { for (int i = 0; i < Ring; i++) _pred[i] = truth; if (Tick <= tick) return; }
+        if (Tick <= tick || Tick - tick >= Ring) { _pred[Tick % Ring] = truth; return; }
+        ActorState mine = _pred[tick % Ring], before = _pred[Tick % Ring]; _pred[tick % Ring] = truth; bool off = mine.X != truth.X || mine.Y != truth.Y || mine.Z != truth.Z; for (int f = 3; f < ActorState.Fields && !off; f++) off = mine[f] != truth[f]; if (!off) return;
+        for (int t = tick + 1; t <= Tick; t++) { ActorState s = _pred[(t - 1) % Ring]; _sim.PredictOwn(ref s, _in[t % Ring], t); _pred[t % Ring] = s; }
+        ref ActorState now = ref _pred[Tick % Ring]; float dx = (before.X - now.X) / NetConst.Unit, dy = (before.Y - now.Y) / NetConst.Unit, dz = (before.Z - now.Z) / NetConst.Unit, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz); if (first || d <= 0) return;
+        if (d > 0.01f + 0.01f * now.Size / NetConst.SizeUnit) Corrections++; /* a hair's breadth is rounding, not a correction */ CorrectionSum += d; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, now.Size / NetConst.SizeUnit); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0;   // far off: simply be there
+    }
+    private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor >= 0 && _newest >= 0) { ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; } }
+
+    /// <summary>my own body now, with what is left of a correction laid over it (metres of the tier)</summary>
+    public ActorState Own(out float x, out float y, out float z) { ActorState a = _pred[Tick % Ring]; float t = (float)Math.Min(1, _frac) / NetConst.Rate / NetConst.Unit;   // between two steps it goes on: a 144 Hz picture must not see 60 steps
+        x = a.X / NetConst.Unit + a.VX * t + _ex; y = a.Y / NetConst.Unit + a.VY * t + _ey; z = a.Z / NetConst.Unit + a.VZ * t + _ez; return a; }
+
+    /// <summary>another body as it is to be drawn now. false: it is not there</summary>
+    public bool Seen(int actor, out ActorState a, out float x, out float y, out float z)
+    {
+        Frame? lo = null, hi = null; uint bit = 1u << actor; foreach (Frame f in _snap) { if (f.Tick < 0 || (f.Present & bit) == 0) continue; if (f.Tick <= _view) { if (lo == null || f.Tick > lo.Tick) lo = f; } else if (hi == null || f.Tick < hi.Tick) hi = f; }
+        a = default; x = y = z = 0; if (lo == null && hi == null) return false; if (lo == null) { lo = hi; hi = null; } ref ActorState p = ref lo!.A[actor]; a = p;
+        if (hi != null) { ref ActorState q = ref hi.A[actor]; float u = (float)((_view - lo.Tick) / (hi.Tick - lo.Tick)); x = (p.X + (q.X - p.X) * u) / NetConst.Unit; y = (p.Y + (q.Y - p.Y) * u) / NetConst.Unit; z = (p.Z + (q.Z - p.Z) * u) / NetConst.Unit; a.Yaw = p.Yaw + (int)(Turn(q.Yaw - p.Yaw) * u); a.Size = p.Size + (int)((q.Size - (float)p.Size) * u); }
+        else { float t = (float)Math.Clamp(_view - lo.Tick, 0, NetConst.Rate / 4) / NetConst.Rate; x = (p.X + p.VX * t) / NetConst.Unit; y = (p.Y + p.VY * t) / NetConst.Unit; z = (p.Z + p.VZ * t) / NetConst.Unit; }
+        return true;
+    }
+    private static int Turn(int d) { d &= 65535; return d > 32767 ? d - 65536 : d; }
+    private void Send(ReadOnlySpan<byte> d, bool reliable) { BytesOut += d.Length; _net.Send(0, d, reliable); }
+    public void Bye() { var w = new BitWriter(_out); w.U((uint)Msg.Bye, 8); Send(_out.AsSpan(0, w.Bytes), true); State = GuestState.Ended; }
+}

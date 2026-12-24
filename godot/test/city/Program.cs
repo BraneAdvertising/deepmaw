@@ -1,0 +1,28 @@
+// Houses that break, without the engine.  dotnet run -c Release --project godot/test/city
+using System; using System.Collections.Generic; using System.Diagnostics; using System.Linq; using Deepmaw.Core;
+int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
+var L = new List<int>(); var gone = new int[4096];
+{ int n = 0; for (int w = 1; w < 12; w++) for (int d = 1; d < 12; d++) for (int y = 1; y < 60; y += 7) { var h = new House(n, 0, 0, 0, w * 3, d * 3, y * 3); Statics.Loose(h, L); int a = L.Count; h.Take(h.Whole - 1); if (h.Whole > 1) { Statics.Loose(h, L); a += L.Count; Statics.Weak(h, L); a += L.Count; } if (a > 0) n = -100000; n++; } Check("a sound house holds, with a corner of its roof gone too", n > 0, $"{n} shapes"); }
+{ var h = new House(1, 0, 0, 0, 30, 30, 36); int k = h.Carve(0, 12, 15, 0, 12, 15, 4.5f, gone); Statics.Loose(h, L); int a = L.Count; Statics.Weak(h, L); Check("a small hole brings nothing down", k > 3 && a == 0 && L.Count == 0, $"{k} rooms gone"); }
+{ var h = new House(2, 0, 0, 0, 27, 27, 36); for (int y = 0; y < 6; y++) for (int z = 1; z < h.Nz; z++) for (int x = 0; x < h.Nx; x++) h.Take(h.At(x, y, z)); Statics.Loose(h, L); int a = L.Count, cut = Statics.Weak(h, L); Check("a tower cannot stand on one row of rooms", a == 0 && cut >= 0 && L.Count >= 6 * 81, $"{L.Count} of {h.Count} rooms fall, from floor {cut}, after {Statics.Notice(L.Count):F1} s"); }
+{ var h = new House(3, 0, 0, 0, 30, 9, 12); for (int x = 1; x < h.Nx; x++) for (int z = 0; z < h.Nz; z++) h.Take(h.At(x, 0, z)); for (int x = 1; x < h.Nx; x++) for (int z = 0; z < h.Nz; z++) h.Take(h.At(x, 1, z)); Statics.Weak(h, L); Check("a floor that reaches out nine rooms breaks off", L.Count > 0, $"{L.Count} of {h.Count}"); }
+{ var h = new House(4, 0, 0, 0, 27, 27, 36); for (int k = 0; k < h.Layer; k++) h.Take(k); Statics.Loose(h, L); Check("without a ground floor everything is loose", L.Count == h.Count, $"{L.Count}"); }
+{ var a = new House(5, 0, 0, 0, 27, 27, 36); var b = new House(5, 0, 0, 0, 27, 27, 36); int n = a.Carve(0, 10, 13, 3, 14, 0, 7, gone, 0.9f, 5); int m = b.Carve(0, 10, 13, 3, 14, 0, 7, gone, 0.9f, 5); Check("the same blow leaves the same ruin", n == m && a.Cells.SequenceEqual(b.Cells) && a.Count == a.Whole - n, $"{n} rooms"); Check("the ray leaves soot and glowing edges", a.Burnt.Count(x => x == 5) == n && Enumerable.Range(0, a.Whole).Any(k => a.Cells[k] != 0 && a.Soot[k] > 200), $"{a.Soot.Count(x => x > 0)} rooms sooty"); }
+{ var h = new House(6, 0, 0, 0, 45, 45, 240); h.Carve(0, 20, 20, 0, 20, 20, 14, gone); Statics.Weak(h, L); var t = Stopwatch.StartNew(); long g = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 200; i++) { Statics.Loose(h, L); Statics.Weak(h, L); } g = GC.GetAllocatedBytesForCurrentThread() - g; double ms = t.Elapsed.TotalMilliseconds / 200; Check("a tower of 80 floors is judged quickly and makes no garbage", ms < 3 && g == 0, $"{ms:F2} ms, {g} bytes, {h.Whole} rooms"); }
+{ var w = new World(7); var t = new Row(w.Island); var b = new Breaking(w, t); w.Systems.Add(b); var m = w.Add(new Monster(Species.Deepmaw, 0, 60, 12, MathF.PI)); m.In.MoveZ = -1; double worst = 0; int notice = 0, falls = 0; float maxT = 0;
+  for (int i = 0; i < 60 * 25; i++) { var c = Stopwatch.StartNew(); w.Step(); worst = Math.Max(worst, c.Elapsed.TotalMilliseconds); notice = Math.Max(notice, b.StrainedCount); falls += b.Landed.Count; foreach (var f in b.Falls) maxT = Math.Max(maxT, f.Time); b.Landed.Clear(); b.Blows.Clear(); w.Events.Clear(); }
+  double left = b.Houses.Values.Sum(h => (double)h.Count) * Breaking.RoomMass, was = b.Houses.Values.Sum(h => (double)h.Whole) * Breaking.RoomMass;
+  Check("a monster walks through a row of towers: they give notice and fall", notice > 0 && falls > 0 && b.Falls.Count == 0 && maxT < 12, $"{b.Houses.Count} houses hit, {falls} masses fell, longest {maxT:F1} s, slowest step {worst:F1} ms");
+  Check("no mass is lost: what was wrecked is eaten or lies as rubble", Math.Abs(was - left - b.Wrecked) < 1 && Math.Abs(b.Eaten + b.Rubble - b.Wrecked) < 0.001 * b.Wrecked, $"wrecked {b.Wrecked:F0}: eaten {b.Eaten:F0}, rubble {b.Rubble:F0}"); }
+{ ulong Run() { var w = new World(3); var b = new Breaking(w, new Row(w.Island)); w.Systems.Add(b); var m = w.Add(new Monster(Species.Gormaul, 0, 60, 9, MathF.PI)); m.In.MoveZ = -1; ulong q = 14695981039346656037; for (int i = 0; i < 900; i++) { w.Step(); b.Blows.Clear(); b.Landed.Clear(); w.Events.Clear(); } foreach (var h in b.Houses.OrderBy(x => x.Key)) foreach (var c in h.Value.Cells) q = (q ^ c) * 1099511628211; return q; } var x = Run(); Check("the same walk leaves the same ruins", x == Run(), $"{x:x}"); }
+Console.WriteLine(bad == 0 ? "ALL GOOD" : $"{bad} BAD"); return bad;
+
+/// <summary>A street with towers on both sides, a stand-in for the town.</summary>
+sealed class Row : IHouses
+{
+    readonly Island land; public readonly HashSet<int> Down = new(); public Row(Island i) { land = i; }
+    static (float X, float Z, float W, float D, float H) Plot(int i) => (i % 3 * 34 - 34, i / 3 * -34 + 20, 27, 27, 18 + i * 7 % 5 * 12);
+    public int Near(float x, float z, float r, Span<int> found) { int n = 0; for (int i = 0; i < 24 && n < found.Length; i++) { var p = Plot(i); if (!Down.Contains(i) && MathF.Abs(x - p.X) < r + p.W / 2 && MathF.Abs(z - p.Z) < r + p.D / 2) found[n++] = i; } return n; }
+    public House Open(int id) { var p = Plot(id); return new House(id, p.X, land.HeightAt(p.X, p.Z), p.Z, p.W, p.D, p.H); }
+    public void Gone(int id) => Down.Add(id);
+}

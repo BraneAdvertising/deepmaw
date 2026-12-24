@@ -9,15 +9,15 @@ const fq = (hi, lo, B) => hi * Math.pow(lo / hi, clamp(B, 0, 1)), du = (a, b, B)
 /** the sizes TRIM is given at, as bigness B (audio.js bigOf): R 0.3, 2, 8 and 40 in the city, R 5 in stage 3 */
 export const TRIM_B = [0.116, 0.317, 0.464, 0.634, 0.871];
 export const TRIM = {
-  step: [-19.4, -14, -10.6, -8.4, -10.9],
+  step: [-19.4, -14, -10.6, -8.2, -11.4],
   wade: [1.6, 4.6, 6.8, 8.6, 8.4],
   splash: [2.6, 2.5, 2.2, 3.2, 3.7],
   bigsplash: [0.8, 1.3, 4.8, 6.4, 2.3],
-  roar: [-7.5, -5.7, 1.8, 1.2, -0.9],
+  roar: [-5.7, -1.7, 1.5, 2.6, 0.2],
   hurt: [-2.2, -2.7, 0.1, 3.1, 0.2],
   hit: [3.4, 7.3, 7.7, 7.8, 3],
   impact: [4.7, 6.9, 9, 9.5, 5],
-  down: [-2.9, -2.9, -3, 0.4, 0.3],
+  down: [-2.7, -2.8, -3, 0.5, -2.8],
   bite: [4.8, 6, 10, 10, 10],
   chomp: [0.5, 4.2, 7, 7.5, 2.5],
   tear: [2.4, 6.2, 8.6, 9.9, 9.9],
@@ -38,14 +38,14 @@ export const TRIM = {
   getup: [-1.8, -4.5, -5.6, -5.7, -3.7],
   crumble: [2.6, 2, 3.9, 3.6, -0.9],
   debris: [7.2, 8.1, 10.4, 10.8, 10.6],
-  quake: [-10.4, -6.6, -3.6, -0.5, -6.4],
-  collapse: [-1.8, -1.3, -0.1, 0.7, -4],
+  quake: [-10.4, -6.7, -3.7, -0.4, -8.3],
+  collapse: [-2, -1.7, -0.1, 0.5, -6.4],
   topple: [3.4, 0.4, 1, 1.5, -0.9],
   groan: [-4.4, -5.2, -4.8, -4.7, -7.3],
   glass: [7, 7.3, 5.6, 4.4, 3.8],
   shatter: [7.4, 6.6, 6.9, 6.4, 3.5],
   metal: [7.6, 5.8, 5.9, 5.2, 4.7],
-  explode: [3.5, 1.7, 1.1, 0.8, -4],
+  explode: [3.5, 1.8, 1.1, 0.9, -5.1],
   boom: [2.3, 1.1, 0.3, 0.4, -4],
   shell: [8.6, 8.4, 8.6, 6.9, 6.4],
   missile: [-2.9, -2.7, -4, -5.3, -5.6],
@@ -63,6 +63,7 @@ export const TRIM = {
   carAlarm: [3.7, 3.7, 2.8, 0.7, -0.2],
   siren: [0.1, 0, -2, 9.5, -5.5],
   mutter: [-19.2, -15.3, -12.5, -13.5, -10.9],
+  whoosh: [-4.9, -2.4, -1, 0.7, -1.1],
 };
 export const FILE = { scream: 1, scream_m2: 0.5, scream_m3: 0.5, scream_w1: -3, scream_w2: -9, scream_w3: -12, scream_w4: -12, car_alarm: 18, bone1: -2, bone3: -1.5, ambulance: -5, boat_small: -2, step_person: 30 };
 /** seconds of silence at the head of a file: skipped, or a caught person screams a second late */
@@ -96,7 +97,7 @@ const CRY = new Set(['roar', 'hurt', 'mutter']);
 /** long files that lose nothing at half the rate (they are dark, or came at 24 kHz): half the memory */
 const HALF = new Set(['growl2', 'airraid', 'ambulance', 'bot_idle', 'ape_growl_s', 'crowd_panic']);
 /** files that are played in a circle: [from, to, crossfade] s: the end is blended into what comes before the start, so the circle has no gap */
-export const CIRCLE = { swim: [0.25, 21.7, 0.2], airraid: [10, 50, 2], bot_idle: [0.6, 36.6, 0.4], crowd_panic: [0.3, 20.6, 0.25], panic1: [0.1, 7.3, 0.1], panic2: [0.35, 7.7, 0.15] };
+export const CIRCLE = { atomic: [0.75, 6.2, 0.4], swim: [0.25, 21.7, 0.2], airraid: [10, 50, 2], bot_idle: [0.6, 36.6, 0.4], crowd_panic: [0.3, 20.6, 0.25], panic1: [0.1, 7.3, 0.1], panic2: [0.35, 7.7, 0.15] };
 /** the part from..to of a buffer, its last x seconds blended into the x seconds before `from` */
 export function circle(c, b, from, to, x) {
   const sr = b.sampleRate, a = Math.round(from * sr), z = Math.min(b.length, Math.round(to * sr)), n = z - a, k = Math.min(Math.round(x * sr), a, n >> 1), o = c.createBuffer(b.numberOfChannels, n, sr);
@@ -122,7 +123,7 @@ export const SNDMIX = {
   /** a roar near the listener: the effects, the sub-bass and the score step back while it lasts (a: 0..1, how much of the air it takes) */
   roarDuck(a, hold) {
     const c = this.ctx; if (!c || !this.roarDk || !(a > 0.08)) return; a = Math.min(1, a); const t = c.currentTime;
-    for (const [n, k] of [[this.roarDk, 0.55], [this.roarDkM, 0.5]]) { const p = n.gain, lv = 1 - k * a; try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.setTargetAtTime(lv, t, 0.05); p.setTargetAtTime(1, t + hold, 0.45); } catch (e) { /* keep playing */ } }
+    for (const [n, k] of [[this.roarDk, 0.28] /* 3 dB: the blows of the same fight must keep their weight */, [this.roarDkM, 0.5]]) { const p = n.gain, lv = 1 - k * a; try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.setTargetAtTime(lv, t, 0.05); p.setTargetAtTime(1, t + hold, 0.45); } catch (e) { /* keep playing */ } }
   },
   /** one of `list` that this family did not play last (and that fits the size) */
   takeOf(key, list, B) {
