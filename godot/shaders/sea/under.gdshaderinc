@@ -13,7 +13,7 @@ vec3 water_light(vec3 v, float deep, float much, vec3 eye) {
 	vec3 even = sea_tint.rgb * exp(-deep * vec3(0.055, 0.022, 0.012)), up = (even * 1.5 + vec3(0.05, 0.16, 0.17) * exp(-deep * 0.03) * (0.15 + sea_sun.w)), down = even * vec3(0.12, 0.26, 0.42);
 	vec3 c = mix(even, up, smoothstep(0.0, 0.95, v.y)); c = mix(c, down, smoothstep(0.08, -0.7, v.y)); float s = max(dot(v, sea_sun.xyz), 0.0), power = sea_sun.w * exp(-deep * 0.03) * (1.0 - 0.7 * sea_gale); c += up * power * (0.35 * pow(s, 5.0) + 0.7 * pow(s, 30.0));
 	if (power > 0.02) {   // shafts stand round the direction of the sun and wander with the lens and the waves
-		vec3 a = normalize(cross(sea_sun.xyz, vec3(0.0, 0.0, 1.0))), b = cross(sea_sun.xyz, a); float t = sea_time, an = atan(dot(v, b), dot(v, a)) + 3.2, o = dot(eye, a) * 0.05, q = dot(eye, b) * 0.05;
+		vec3 a = normalize(cross(sea_sun.xyz, vec3(0.0, 0.0, 1.0))), b = cross(sea_sun.xyz, a); float t = sea_time, an = atan(dot(v, b), dot(v, a) + 1e-6) + 3.2, o = dot(eye, a) * 0.05, q = dot(eye, b) * 0.05;
 		float r = unoise(an * 7.0 + o + t * 0.11, 3.0) * unoise(an * 17.0 - q - t * 0.17, 41.0) + 0.55 * unoise(an * 31.0 + q * 2.0 + t * 0.23, 7.0) * unoise(an * 11.0 - o + t * 0.07, 23.0);
 		c += (up * 0.9 + 0.05) * power * smoothstep(0.34, 1.05, r) * smoothstep(1.0, 0.72, s) * smoothstep(-0.45, 0.62, v.y + 0.25 * s) * much; }
 	return c; }

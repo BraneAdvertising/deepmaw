@@ -15,4 +15,4 @@ void vertex() {
 	float t = UV.y, arm = floor(COLOR.r * 8.0 + 0.5); vec3 p = place(t, arm, COLOR.g), q = place(t + 0.01, arm, COLOR.g), v = p - CAMERA_POSITION_WORLD; float away = length(v);
 	float w = max(high * 0.012, away * pixel * 5.0) * (arm < 0.5 ? 1.0 : 0.6); glow = (arm < 0.5 ? 1.0 : 0.40 * (1.0 - t) * (1.0 - t)) * look_flash.z * power * smoothstep(0.0, 0.08, t + arm);
 	if (look_flash.z * power < 0.004) w = 0.0; vec3 side = normalize(cross(q - p, v)); POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p + side * UV.x * w, 1.0); }
-void fragment() { float x = abs(UV.x), core = smoothstep(0.24, 0.08, x), halo = pow(1.0 - x, 3.0); ALBEDO = (vec3(0.92, 0.95, 1.0) * core * 9.0 + vec3(0.45, 0.58, 1.0) * halo * 1.1) * glow; }
+void fragment() { float x = abs(UV.x), core = smoothstep(0.24, 0.08, x), halo = pow(max(1.0 - x, 0.0), 3.0); ALBEDO = (vec3(0.92, 0.95, 1.0) * core * 9.0 + vec3(0.45, 0.58, 1.0) * halo * 1.1) * glow; }

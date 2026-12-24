@@ -6,7 +6,7 @@ void vertex() { VERTEX.y += 22.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; V
 void fragment() {
 	vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, up = ball_turn(vec3(0.0, 1.0, 0.0), wp, 1.0), v = normalize(CAMERA_POSITION_WORLD - at); float nv = max(dot(up, v), 0.02), cs = cloud_shade(wp.xz);
 	float patches = texture(look_clouds, wp.xz / 410000.0).r * 0.6 + texture(look_clouds, wp.xz / 97000.0 + 0.3).g * 0.4;   // currents and wind: never one flat colour
-	ALBEDO = mix(vec3(0.004, 0.017, 0.050), vec3(0.007, 0.032, 0.074), patches) * (1.0 - 0.6 * cs); ROUGHNESS = mix(0.30, 0.40, patches); SPECULAR = 0.43 * (1.0 - 0.4 * cs) * (1.0 - 0.35 * pow(1.0 - nv, 3.0)); METALLIC = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+	ALBEDO = mix(vec3(0.004, 0.017, 0.050), vec3(0.007, 0.032, 0.074), patches) * (1.0 - 0.6 * cs); ROUGHNESS = mix(0.30, 0.40, patches); SPECULAR = 0.43 * (1.0 - 0.4 * cs) * (1.0 - 0.35 * pow(max(1.0 - nv, 0.0), 3.0)); METALLIC = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
 	float grand = smoothstep(1.05, 1.7, look_wide), land = 0.0;   // CONTINENTS, only from where one sees a ball; round the first islands the sea stays open
 	if (grand > 0.0) { vec2 p = wp.xz; float px = max(length(fwidth(p)), 1.0), a = textureLod(look_clouds, p / 11.0e6 + vec2(0.37, 0.11), 2.0).r, b = textureLod(look_clouds, p / 2.7e6 + 0.6, clamp(log2(px / 5000.0), 0.0, 8.0)).r, c = textureLod(look_clouds, p / 5.2e5, clamp(log2(px / 1000.0), 0.0, 8.0)).g;
 		float high = (a - 0.5) * 1.5 + (b - 0.5) * 0.75 + (c - 0.5) * 0.22 - 0.02 - 0.9 * exp(-dot(p, p) / 2.0e11); land = smoothstep(-0.006, 0.012, high) * grand; float shelf = smoothstep(-0.10, 0.0, high) * (1.0 - land) * grand; ALBEDO += vec3(0.004, 0.055, 0.060) * shelf;

@@ -26,7 +26,7 @@ varying flat int kind;
 void vertex() {
 	int role = outfit >= 0 ? outfit : rough ? int(INSTANCE_CUSTOM.y + 0.5) : figure; kind = role;   // far away one shape stands for many
 	uvec4 b = uvec4(CUSTOM0 * 255.0 + 0.5); vec4 r0 = vec4(0.0), r1 = vec4(0.0), r2 = vec4(0.0); float k = INSTANCE_CUSTOM.z, s = INSTANCE_CUSTOM.w; at = VERTEX;
-	bones(INSTANCE_CUSTOM.x, b, CUSTOM1, r0, r1, r2, k); if (k < 0.995 && !rough) bones(INSTANCE_CUSTOM.y, b, CUSTOM1, r0, r1, r2, 1.0 - k); else { r0 /= k; r1 /= k; r2 /= k; }
+	bones(INSTANCE_CUSTOM.x, b, CUSTOM1, r0, r1, r2, k); if (k < 0.995 && !rough) bones(INSTANCE_CUSTOM.y, b, CUSTOM1, r0, r1, r2, 1.0 - k); else { k = max(k, 1e-3); r0 /= k; r1 /= k; r2 /= k; }
 	vec4 v = vec4(VERTEX, 1.0); VERTEX = vec3(dot(r0, v), dot(r1, v), dot(r2, v)); NORMAL = normalize(vec3(dot(r0.xyz, NORMAL), dot(r1.xyz, NORMAL), dot(r2.xyz, NORMAL)));
 	part = floor(COLOR.a * 16.0); own = s; shade = COLOR.rgb * COLOR.rgb * 4.0; VERTEX *= 0.94 + 0.12 * dice(s, 1.0);
 	bool dark = role == 0; vec3 suit = LEGS[int(dice(s, 2.0) * 3.99) == 3 ? 4 : 2] * mix(1.0, 2.2, dice(s, 3.0));
@@ -45,7 +45,7 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(mix(H(e.xxx), H(e.yxx), f.x), mix(H(e.xyx), H(e.yyx), f.x), f.y), mix(mix(H(e.xxy), H(e.yxy), f.x), mix(H(e.xyy), H(e.yyy), f.x), f.y), f.z); }
 // folds: long ones that hang, finer ones at the joints
 float folds(vec3 p) { float a = n3(p * vec3(24.0, 7.0, 24.0) + own * 40.0), b = n3(p * vec3(52.0, 21.0, 52.0) + 7.0); return a * 0.68 + b * 0.32; }
-void bump(vec3 p, float h, inout vec3 n) { vec3 dx = dFdx(p), dy = dFdy(p), a = cross(dy, n), b = cross(n, dx); float d = dot(dx, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); n = normalize(abs(d) * n - clamp(g, -abs(d) * 0.9, abs(d) * 0.9)); }
+void bump(vec3 p, float h, inout vec3 n) { vec3 dx = dFdx(p), dy = dFdy(p), a = cross(dy, n), b = cross(n, dx); float d = dot(dx, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); n = normalize((abs(d) + 1e-12) * n - clamp(g, -abs(d) * 0.9, abs(d) * 0.9)); }
 void fragment() {
 	if (!IN_SHADOW_PASS && before_monster(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = tone * shade; float r = 0.86, sp = 0.35, near = rough ? 0.0 : 1.0 - smoothstep(6.0, 16.0, -VERTEX.z); bool cloth = part > 0.5 && part < 2.5 || part > 5.5;
