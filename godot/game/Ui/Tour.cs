@@ -23,7 +23,7 @@ public partial class Tour : Node
         if (pad) { var b = a switch { "up" => JoyButton.DpadUp, "down" => JoyButton.DpadDown, "left" => JoyButton.DpadLeft, "right" => JoyButton.DpadRight, "ok" => JoyButton.A, "back" => JoyButton.B, "next" => JoyButton.RightShoulder, "pause" => JoyButton.Start, _ => JoyButton.Invalid }; if (b == JoyButton.Invalid) { int p = UiSettings.PadOf(a); return p >= UiSettings.Trigger ? new InputEventJoypadMotion { Axis = (JoyAxis)(p - UiSettings.Trigger), AxisValue = down ? 1 : 0 } : new InputEventJoypadButton { ButtonIndex = (JoyButton)p, Pressed = down }; } return new InputEventJoypadButton { ButtonIndex = b, Pressed = down }; }
         var k = a switch { "up" => Key.Up, "down" => Key.Down, "left" => Key.Left, "right" => Key.Right, "ok" => Key.Enter, "back" or "pause" => Key.Escape, "next" => Key.Right, _ => UiSettings.KeyOf(a) }; return new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = down };
     }
-    async Task Press(string a) { Input.ParseInputEvent(Event(a, pad, true)); await Pictures(2); Input.ParseInputEvent(Event(a, pad, false)); await Pictures(2); }
+    async Task Press(string a) { Input.ParseInputEvent(Event(a, pad, true)); await Pictures(2); Input.ParseInputEvent(Event(a, pad, false)); await Pictures(2); if (Main.Arg("tell") != null) GD.Print($"TOUR      {a} -> {Focus()}"); }
     void Stick(float v) { if (pad) Input.ParseInputEvent(new InputEventJoypadMotion { Axis = JoyAxis.LeftY, AxisValue = -v }); else Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W, Pressed = v > 0 }); }
 
     // ---- what an eye sees
@@ -54,6 +54,7 @@ public partial class Tour : Node
         {
             await Until(() => Ui()?.Title.IsVisibleInTree() == true, 60); await Wait(1); await Press("down"); await Press("up"); Ok(UiSettings.PadInUse == pad, "the pictures show the device in hand"); await Wait(Main.ArgF("look", 8)); await Shot("title");
             if (Want("settings")) await Settings(); if (Want("howto")) { await Reach("How_to_play"); await Press("ok"); await Shot("howto"); await Press("back"); await Title("how to play"); await Top(); }
+            if (Want("credits")) { await Reach("Credits"); await Press("ok"); await Pictures(3); Ok(Focus() == "credits" && GetTree().Root.FindChild("credits", true, false) is CreditsPage { Works: > 100 }, "credits: the list is in the package", Focus()); for (int k = 0; k < 6; k++) await Press("down"); await Shot("credits"); await Press("back"); await Title("credits"); await Top(); }
             if (Want("story")) await Story(); foreach (var (m, item) in new[] { (ModeKind.Duel, "Duel"), (ModeKind.Feast, "Feast"), (ModeKind.Free, "Free_Play"), (ModeKind.Survival, "Survival") }) if (Want(m.ToString().ToLower())) await Match(m, item); if (Want("together")) await Together();
         }
         catch (Exception e) { Ok(false, "the tour broke off", e.ToString()); }
@@ -83,6 +84,6 @@ public partial class Tour : Node
     }
     async Task Together()
     {
-        if (!await Reach("Together")) return; await Press("ok"); await Wait(1); await Shot("together"); if (!await Reach("host")) return; await Press("ok"); await Shot("host"); if (!await Reach("open")) return; await Press("ok"); bool on = await Until(() => Ui()?.Party.Visible == true, 120); Ok(on, "together: the lobby opens"); if (!on) return; await Wait(1.5); await Shot("lobby"); Ok(Focus() == "Leave", "together: alone, only Leave can be pressed", Focus()); await Press("pause"); await Pictures(4); Ok(Ui().Pause.IsVisibleInTree() && !Ui().Party.Visible, "together: the menu opens over the lobby"); Ok(!GetTree().Paused, "together: the match goes on behind the menu"); await Shot("lobby_pause"); await Press("back"); await Pictures(4); Ok(Ui().Party.Visible, "together: back in the lobby"); await Wait(1); await Leave("together", "Leave");
+        if (!await Reach("Together")) return; await Press("ok"); await Wait(1); await Shot("together"); if (!await Reach("host")) return; await Press("ok"); await Shot("host"); if (!await Reach("open")) return; await Press("ok"); bool on = await Until(() => Ui() is { Busy: false } u && u.Party.Visible, 240); Ok(on, "together: the lobby opens"); if (!on) return; await Wait(1.5); await Shot("lobby"); Ok(Focus() == "Leave", "together: alone, only Leave can be pressed", Focus()); await Press("pause"); await Pictures(4); Ok(Ui().Pause.IsVisibleInTree() && !Ui().Party.Visible, "together: the menu opens over the lobby"); Ok(!GetTree().Paused, "together: the match goes on behind the menu"); await Shot("lobby_pause"); await Press("back"); await Pictures(4); Ok(Ui().Party.Visible, "together: back in the lobby"); await Wait(1); await Leave("together", "Leave");
     }
 }

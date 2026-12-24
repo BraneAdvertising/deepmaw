@@ -1,8 +1,9 @@
 shader_type spatial;
+#include "../look/ball.gdshaderinc"
 // A torn piece of a monster: skin outside, wet meat where it was torn (y below the middle of the mesh). INSTANCE_CUSTOM: x number, y 1 meat / 0 dark stone (Gore off), z 1 for the robot: plate and wires.
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 varying vec3 at; varying vec3 nn; varying flat vec4 info; varying flat vec3 tint;
-void vertex() { info = INSTANCE_CUSTOM; at = VERTEX; nn = NORMAL; tint = COLOR.rgb; }
+void vertex() { info = INSTANCE_CUSTOM; at = VERTEX; nn = NORMAL; tint = COLOR.rgb; VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() {
 	vec3 a = abs(nn); vec2 q = a.y > a.x && a.y > a.z ? at.xz : a.x > a.z ? at.zy : at.xy; q += info.x * 0.37; float n = texture(noise, q * 0.45).r, m = texture(noise, q * 1.7).r, fibre = texture(noise, vec2(q.x * 2.6, q.y * 0.35)).r;
 	float torn = smoothstep(-0.05, 0.12, -(at.y - 0.10) + 0.55 * (n - 0.5)); vec3 skin = tint * (0.55 + 0.8 * m) * (0.6 + 0.6 * smoothstep(0.35, 0.65, texture(noise, q * 0.9).r));

@@ -57,12 +57,14 @@ public sealed partial class Crowd
         float fear = Fear[i]; int beat = (int)(w.Tick / (Think * 20)) + i;   // a new throw of the dice every second, not for all at once
         if (gd < 1e8f && fear > 0.85f && gd < 2.4f * seenR + 2 && Dice(i, 7) < 0.16f) { Do(i, Deed.Cower, dt); return true; }
         if (fear > 0.7f && For[i] > 1 && w.Tick / Think % 20 == i % 20 && Dice(i, beat * 3 + 5) < 0.035f) { down[i] = FallTime + Lies; Do(i, Deed.Fall, 0); return true; }
-        if (fear > 0.3f) { Alarm = 20; over[i] = 0; Stands[i] = false; Do(i, Dice(i, 9) < 0.35f ? Deed.Panic : Deed.Run, dt); return false; }
+        if (w.Tick / Think % 20 == i % 20 && !Sits[i] && !Stands[i]) Seek(i, beat, gd);
+        if (fear > 0.3f) { Alarm = 20; over[i] = 0; Sits[i] = false; Stands[i] = false; Do(i, Dice(i, 9) < 0.35f ? Deed.Panic : Deed.Run, dt); return false; }
         // seen from afar: some stop and stare, film or point; the others go their way, a little faster
-        float sight = Math.Clamp(20 * seenR, 14, 220); if (seen < sight && Dice(i, 11) < 0.62f && Dice(i, 100 + (beat >> 3)) < 0.75f)
+        float sight = Math.Clamp(20 * seenR, 14, 220); if (seen < sight && !(Sits[i] && seen > 0.4f * sight) && Dice(i, 11) < 0.62f && Dice(i, 100 + (beat >> 3)) < 0.75f)
         {
-            Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(-seenX, -seenZ)) * MathF.Min(1, dt * 5); float q = Dice(i, 13); Do(i, q < 0.38f ? Deed.Film : q < 0.52f ? Deed.Point : Deed.Stare, dt); return true;
+            Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(-seenX, -seenZ)) * MathF.Min(1, dt * 5); float q = Dice(i, 13); Sits[i] = false; Do(i, q < 0.38f ? Deed.Film : q < 0.52f ? Deed.Point : Deed.Stare, dt); return true;
         }
+        if (Sits[i]) { Do(i, Deed.Sit, dt); return true; }
         if (Stands[i]) { Yaw[i] += Num.AngDiff(Yaw[i], face[i]) * MathF.Min(1, dt * 4); Do(i, Dice(i / 4, 50 + (int)(w.Time / 6)) * 4 is var t && (int)t == i % 4 ? Deed.Talk : Deed.Idle, dt); return true; }
         if (seen < sight) v *= 1.3f; if (Cross(w, i, dt, ref v, ref dx, ref dz)) return true; Do(i, Deed.Walk, dt); return false;
     }

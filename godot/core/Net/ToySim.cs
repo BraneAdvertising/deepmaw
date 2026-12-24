@@ -20,7 +20,7 @@ public sealed class ToySim : INetSim
     public int QuietFrom = int.MaxValue;
     public ToySim(uint seed, int rivals) { _seed = seed; Array.Fill(Floors, (byte)12); _rivals = rivals; for (int i = 0; i < rivals; i++) Spawn(-1); }
     private int Spawn(int seat) { int i = _n++; _a[i] = new ActorState { Seat = seat, X = (int)((i * 9 - 20) * NetConst.Unit), Z = (int)(i % 3 * 8 * NetConst.Unit), Size = (int)(2 * NetConst.SizeUnit), Health = 1000, Flags = (int)ActorFlags.Alive, HeldAt = -1, LimbsA = -1, LimbsB = -1 }; return i; }
-    public int ActorCount => _n;
+    public int ActorCount => _n; public bool There(int i) => i < _n;
     public ref ActorState Actor(int i) => ref _a[i];
     public int Join(int seat, int species) { for (int i = 0; i < _n; i++) if (_a[i].Seat == -2 - seat) { _a[i].Seat = seat; return i; } return Spawn(seat); }
     public void Leave(int seat) { for (int i = 0; i < _n; i++) if (_a[i].Seat == seat) _a[i].Seat = -2 - seat; }
@@ -55,6 +55,6 @@ public sealed class ToySim : INetSim
         if (vx * vx + vz * vz > 0.01f) s.Yaw = (int)(MathF.Atan2(vx, vz) * 65536f / MathF.Tau) & 65535; s.AimYaw = p.AimYaw; s.AimPitch = p.AimPitch;
     }
     public void Between(ref ActorState a, in ActorState newer, double view) { }
-    public bool Urgent => false; public ushort Presses => 0; public void Extra(int seat, ref BitWriter w, int bits) { } public void TakeExtra(ref BitReader r, int tick, int now) { } public int Doubt() => -1; public void Doubted(int id) { }
+    public bool Urgent => false; public ushort Presses => 0; public void Extra(int seat, ref BitWriter w, int bits) { } public void TakeExtra(ref BitReader r, int tick, int now) { } public int Doubt() => -1; public void Doubted(int id) { } public void Card(int seat, int species, string name) { }
     public ulong WorldHash() { ulong h = 14695981039346656037; foreach (byte b in Floors) h = (h ^ b) * 1099511628211; foreach (bool b in Eaten) h = (h ^ (b ? 1u : 0u)) * 1099511628211; return h; }
 }

@@ -53,18 +53,13 @@ public static class TownShapes
         }
         return m.Done(mat);
     }
-    /// <summary>A kind of core/City/Kinds.cs. Near: the untouched ruin itself, so that nothing changes at the first bite. Far: its blocks and the parts that make its outline.</summary>
+    /// <summary>A kind of core/City/Kinds.cs. Near: the untouched ruin itself, so that nothing changes at the first bite. Far: the same without the small parts.</summary>
     static ArrayMesh Own(Core.Kind k, int shape, bool near, Material mat)
     {
         var m = new Mesher(); Vector3 size = new(k.W, k.H, k.D);
-        if (near)
-        {
-            var r = new Core.RuinMesh(); var h = new Core.House(0, new Core.Building { W = k.W, D = k.D, H = k.H, Shape = shape, Skin = k.Skins[0], Seed = 0.5f }); new Core.Ruin().Build(h, h.Cells, r);
+            var r = new Core.RuinMesh(); var h = new Core.House(0, new Core.Building { W = k.W, D = k.D, H = k.H, Shape = shape, Skin = k.Skins[0], Seed = 0.5f }); new Core.Ruin().Build(h, h.Cells, r, false, !near);
             for (int i = 0; i < r.Points; i++) { var f = (Core.Face)(int)r.Data[i * 4]; float what = f switch { Core.Face.Front => Wall, Core.Face.Roof => Flat, Core.Face.Metal => Metal, Core.Face.Slope => Pitched, Core.Face.Kit => Kit + r.Data[i * 4 + 3] * 0.99f, _ => Trim }; m.Vert(new Vector3(r.Pos[i * 3], r.Pos[i * 3 + 1], r.Pos[i * 3 + 2]) / size, new(r.Nor[i * 3], r.Nor[i * 3 + 1], r.Nor[i * 3 + 2]), 0, 0, 0, what); }
             for (int i = 0; i < r.Corners; i += 3) m.Tri(r.Index[i], r.Index[i + 1], r.Index[i + 2]); return m.Done(mat);
-        }
-        foreach (var b in k.Blocks) Box(m, V(b.X0 / k.W, b.Y0 / k.H, b.Z0 / k.D), default, V(b.X1 / k.W, b.Y1 / k.H, b.Z1 / k.D), default, Wall, Flat);
-        foreach (var s in k.Stands) if (s.Far) Core.Ruin.Emit(s, 1, 1, (x, y, z, nx, ny, nz, c) => m.Vert(new Vector3(x, y, z) / size, new(nx, ny, nz), 0, 0, 0, Kit + (c + 0.5f) / 16 * 0.99f), m.Tri); return m.Done(mat);
     }
     const float Kit = 5;
     static void Ledge(Mesher m, float x0, float z0, float x1, float z1, float y)

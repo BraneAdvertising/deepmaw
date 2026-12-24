@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "look/ball.gdshaderinc"
 // The ground: sand at the water, grass, bare rock where it is steep, streets on the city plate. Colours only; the city lane brings photographed surfaces.
 uniform sampler2D coast : filter_linear, repeat_disable;
 uniform float half_size = 980.0;
@@ -14,7 +15,7 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 void vertex() {
 	wp = VERTEX;
 	if (lifted > 0.0) { float k = smoothstep(-4.0, -50.0, VERTEX.y); VERTEX.xz *= 1.0 - k; VERTEX.y *= 1.0 + 3.0 * k; }   // torn out of the sea: the bed round it folds in underneath
-}
+	if (lifted <= 0.0) VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() {
 	float inland = texture(coast, (wp.xz + half_size) / (2.0 * half_size)).r;
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);

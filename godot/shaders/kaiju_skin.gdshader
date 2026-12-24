@@ -5,7 +5,11 @@ uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic; uniform
 uniform sampler2D hurt_skin : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D hurt_relief : hint_normal, filter_linear_mipmap_anisotropic; uniform sampler2D when : hint_default_black, filter_linear_mipmap;
 uniform float bump = 0.89; uniform float glow = 1.0; uniform vec3 colour : source_color = vec3(0.2, 0.9, 1.0); uniform float machine = 0.0;
 uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0, 1) = 0.0;
+#include "res://shaders/kaiju_lens.gdshaderinc"
+#include "res://shaders/kaiju_flesh.gdshaderinc"
+void vertex() { flesh(VERTEX, NORMAL); }
 void fragment() {
+	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = texture(skin, UV).rgb, o = texture(orm, UV).rgb, n = texture(relief, UV).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;
 	if (hurt > 0.0) {
 		float open = smoothstep(1.0 - hurt, 1.06 - hurt, w.r), edge = smoothstep(0.9 - hurt, 1.0 - hurt, w.r) * (1.0 - open);

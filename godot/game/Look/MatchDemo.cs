@@ -12,30 +12,32 @@ namespace Deepmaw;
 
 public partial class MatchDemo : Node3D
 {
-    Main main; bool done;
+    Main main; bool done; Action begin;   /* --ahead: as after some time in the menus (Ui/Ahead.cs) */
     public override void _Ready()
     {
         uint seed = (uint)Main.ArgF("seed", 7); var rules = Main.Arg("mode", "free") switch { "duel" => Core.Modes.Setup.Duel(seed), "feast" => Core.Modes.Setup.Feast(seed), _ => Core.Modes.Setup.Free(seed, 3) }; rules.StartR = Main.ArgF("r", 0.4f);
-        AddChild(main = new Main { Name = "Main", Setup = new MatchSetup { Seed = seed, Hour = 16, StartR = rules.StartR, Rules = rules } });
+        if (Main.Arg("ahead") != null) { Ui.Ahead.Common(); foreach (var s in System.Enum.GetValues<Species>()) Ui.Ahead.Want(s); }
+        begin = () => AddChild(main = new Main { Name = "Main", Setup = new MatchSetup { Seed = seed, Hour = 16, StartR = rules.StartR, Rules = rules } });
     }
     public override void _Process(double delta)
     {
+        if (main == null) { Ui.Ahead.Look(); if (Ui.Ahead.Busy || Main.Arg("ahead") != null && (Rehearsal.Start().IsAlive || Beforehand.Start().IsAlive)) return; GD.Print($"BEGIN {Godot.Time.GetTicksMsec()} ms after the start"); begin(); return; }
         if (done || main.World.Time < 0.05f) return; done = true; main.SetProcess(false); try { Play(); } catch (Exception e) { GD.Print("FAIL " + e); } QuitGuard.Now(GetTree());
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]   // or the compiler swaps this loop in the middle of the match, 20 ms that look like the game's
     void Play()
     {
         const float dt = 1 / 60f; int n = (int)(60 * Main.ArgF("play", 120)), i = 0; var ms = new double[n]; var before = new Dictionary<string, double>(); var worst = new List<(double Ms, string What)>(); double floor = 0; long bytes = 0; var w = main.World; float r0 = main.Player.R;
-        Lap.On = true; Lap.Parts.Clear(); GC.Collect(); GC.WaitForPendingFinalizers(); int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+        Lap.On = true; Lap.Handles = Main.Arg("handles") != null; Lap.Who = Main.Arg("handles") == "names"; Lap.Parts.Clear(); GC.Collect(); GC.WaitForPendingFinalizers(); int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
         for (; i < n && w.Match.Ending == Core.Modes.Ending.None; i++)
         {
-            foreach (var (k, p) in Lap.Parts) before[k] = p.Ms; int c = GC.CollectionCount(0), c2 = GC.CollectionCount(2);
+            Lap.Picture(i); foreach (var (k, p) in Lap.Parts) before[k] = p.Ms; int c = GC.CollectionCount(0), c2 = GC.CollectionCount(2);
             long b = GC.GetAllocatedBytesForCurrentThread(), t = Stopwatch.GetTimestamp(); main._Process(dt); double q = ms[i] = Stopwatch.GetElapsedTime(t).TotalMilliseconds; bytes += GC.GetAllocatedBytesForCurrentThread() - b;
             if (q <= floor) continue;
             string top = string.Join(", ", Lap.Parts.Select(p => (p.Key, d: p.Value.Ms - before.GetValueOrDefault(p.Key))).OrderByDescending(x => x.d).Take(3).Select(x => FormattableString.Invariant($"{x.Key} {x.d:F2}")));
             worst.Add((q, FormattableString.Invariant($"at {w.Time:F1} s, R {main.Player.R:F1}: {top}{(GC.CollectionCount(2) > c2 ? ", LARGE COLLECTION" : GC.CollectionCount(0) > c ? ", collection" : "")}"))); if (worst.Count > 12) { worst.Sort((x, y) => y.Ms.CompareTo(x.Ms)); worst.RemoveAt(12); floor = worst[11].Ms; }
         }
-        Lap.On = false; var o = ms.Take(i).OrderBy(x => x).ToArray(); double sec = i / 60.0;
+        Lap.On = false; foreach (var (k, v) in Lap.Waiting.OrderByDescending(q => q.Value)) if (v > 0) GD.Print(FormattableString.Invariant($"MATCH handles {60.0 * v / Lap.Counted,7:F0} a second  {k}")); foreach (var (k, v) in Lap.Which.OrderByDescending(q => q.Value).Take(40)) GD.Print(FormattableString.Invariant($"MATCH which {(double)v / Lap.Counted,7:F2} a picture  {k}")); var o = ms.Take(i).OrderBy(x => x).ToArray(); double sec = i / 60.0;
         GD.Print(FormattableString.Invariant($"MATCH {Main.Arg("mode", "free")} R {r0:F1} to {main.Player.R:F1}, {sec:F0} s, {w.Match.Ending}: a picture middle {o[i / 2]:F2} ms, 99 % {o[i * 99 / 100]:F2}, longest {o[^1]:F1}; over 4 ms {o.Count(x => x > 4)}, over 8 ms {o.Count(x => x > 8)} of {i}; garbage {bytes / 1024.0 / sec:F0} KB/s, collections {GC.CollectionCount(0) - g0} / {GC.CollectionCount(1) - g1} / {GC.CollectionCount(2) - g2}"));
         foreach (var (k, p) in Lap.Parts.OrderByDescending(x => x.Value.Ms)) GD.Print(FormattableString.Invariant($"  {p.Ms / i,7:F3} ms  longest {p.Worst,6:F2}  {p.Bytes / 1024.0 / sec,8:F1} KB/s  {k}"));
         foreach (var (q, what) in worst.OrderByDescending(x => x.Ms)) GD.Print(FormattableString.Invariant($"  long {q:F2} ms {what}"));

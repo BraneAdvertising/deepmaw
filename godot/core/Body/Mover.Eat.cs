@@ -1,0 +1,155 @@
+using System;
+using System.Numerics;
+using Deepmaw.Core.Combat;
+
+namespace Deepmaw.Core.Body;
+
+/// <summary>Something on its way from the ground into the mouth. The rules are done with it already; whoever drew it draws it here until it is gone.</summary>
+public struct Morsel
+{
+    public int Food; public byte Kind; public float Size, Yaw, Share /* its size in radii of the eater */;
+    /// <summary>Where it stood; where its middle is now, how it is turned, and how much of it is left (1 to 0).</summary>
+    public Vector3 From, At; public Quaternion Turn; public float Left;
+    internal float T; internal int Side; internal bool Both, Rush; internal int Bites;
+}
+
+/// <summary>How each species eats (web: js/eatfx.js, js/melee_eat.js). DEEPMAW lashes its tongue out, snaps and throws its head back; FERROX hands it into the grinder; GORMAUL picks it up, bites it in two and chews; SKRITCH gnaws it small between its paws, or in its jaws while it runs. And the ends the rules give a beaten one (Combat/Finishers.cs).</summary>
+public sealed partial class Mover
+{
+    const int MostMorsels = 3; readonly Morsel[] morsels = new Morsel[MostMorsels]; int meals = -1, tongue = -2, thumbL, thumbR, palmL, palmR; float eat, handLift, handTurn; Vector3 handTo; float tongueRest;
+    /// <summary>How many things are on their way into the mouth (after Update).</summary>
+    public int Morsels { get; private set; }
+    public ref readonly Morsel Prey(int i) => ref morsels[i];
+    /// <summary>How many times longer than at rest the tongue is: for the scale of its first bone.</summary>
+    public float Lick { get; private set; } = 1;
+    /// <summary>0..1: how hard the grinder works.</summary>
+    public float Grinding { get; private set; }
+    /// <summary>Counts every bite that goes through something small: where, how large it was, what it was.</summary>
+    public int Chews { get; private set; } public Vector3 ChewAt { get; private set; } public float ChewSize { get; private set; } public byte ChewKind { get; private set; }
+
+    float LongOf => Species switch { Species.Ferrox => 1.45f, Species.Gormaul => 1.8f, Species.Skritch => 1.5f, _ => 0.95f };
+    /// <summary>From when on the hands (tongue, jaws) have it, and when it is at the mouth.</summary>
+    (float has, float there) When => Species switch { Species.Ferrox => (0.24f, 0.56f), Species.Gormaul => (0.26f, 0.6f), Species.Skritch => (0.14f, 0.36f), _ => (0.15f, 0.36f) };
+
+    void Feed(Monster m, Fighter f, float r, float slow, float dt)
+    {
+        if (fresh || meals < 0) { meals = m.Meals; Morsels = 0; }
+        bool busy = lying > 0 || roarT >= 0 || m.Air || f != null && (f.Attack != Attack.None || f.RayTime > 0 || f.Holder >= 0 || f.Stun > 0 || f.Braced || f.SweepT >= 0 || f.Down > 0); float whole = LongOf;
+        for (int i = Morsels - 1; i >= 0; i--) { ref var o = ref morsels[i]; o.Rush |= busy; o.T += dt * slow * (o.Rush ? 2.6f : 1); if (o.T >= whole) { morsels[i] = morsels[--Morsels]; morsels[Morsels] = default; } }
+        if (m.Meals != meals)
+        {
+            meals = m.Meals; ref readonly var a = ref m.Ate; float q = a.Size / r; int last = Lead();
+            if (!busy && q is >= 0.06f and <= 1.3f && Morsels < MostMorsels && (last < 0 || morsels[last].T > 0.45f * whole))
+            {
+                for (int i = 0; i < Morsels; i++) morsels[i].Rush = true; var p = ToModel(new(a.X, a.Y, a.Z)); float side = p.X; if (f != null && !f.Parts.ArmLeft(side > 0)) side = -side;
+                morsels[Morsels++] = new Morsel { Food = a.Food, Kind = a.Kind, Size = a.Size, Yaw = a.Yaw, Share = q, From = new(a.X, a.Y + 0.6f * a.Size, a.Z), Left = 1, Side = side > 0 ? 1 : -1, Both = q > 0.45f || Species == Species.Skritch, Turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, a.Yaw), At = new(a.X, a.Y + 0.6f * a.Size, a.Z) };
+            }
+        }
+        int n = Lead(); eat = Num.Damp(eat, n >= 0 && !busy ? 1 : 0, 16 * slow, dt); Grinding = 0; lash = sat = 0; if (n < 0 || eat < 0.01f) return;
+        ref var e = ref morsels[n]; float t = e.T, w = eat * Math.Clamp(e.Share / 0.3f, 0.4f, 1) * (1 - 0.6f * Swim), k = eat; var to = ToModel(e.From); float low = Num.Clamp01((1.7f - to.Y) / 1.6f) * (1 - Swim), aside = Math.Clamp(MathF.Atan2(to.X, MathF.Max(0.4f, to.Z - Pose.P[Rig.Neck1].Z)), -0.6f, 0.6f); var (has, there) = When;
+        float down = Num.Smooth(0, 0.8f * has, t) * (1 - Num.Smooth(has, there, t)), lift = Num.Smooth(has, there, t), off = 1 - Num.Smooth(whole - 0.35f, whole, t);
+        switch (Species)
+        {
+            case Species.Ferrox:
+            {
+                act.Bow += 0.42f * down * low * k; act.Crouch += 0.24f * down * low * k; act.NeckX += 0.28f * down * low * k; act.NeckY += 0.5f * aside * down * k; act.Twist += 0.2f * e.Side * down * k; Hands(ref e, t, lift, k * off, -1.7f);
+                Grinding = k * Num.Smooth(there - 0.05f, there + 0.08f, t) * off; act.Jaw += 0.75f * Num.Smooth(has, there - 0.06f, t) * (1 - Num.Smooth(whole - 0.3f, whole - 0.1f, t)) * k + 0.05f * Grinding * MathF.Sin(time * 60); act.NeckX += 0.12f * Grinding + 0.02f * Grinding * MathF.Sin(time * 47); act.Shake += 0.35f * Grinding * w; break;
+            }
+            case Species.Gormaul:
+            {
+                float open = Bell(there - 0.22f, 0.74f, t) + Bell(0.94f, 1.16f, t), tug = Bell(0.68f, 0.88f, t) + 0.7f * Bell(1.1f, 1.28f, t), chew = Num.Smooth(1.16f, 1.24f, t) * off + Bell(0.76f, 0.95f, t);
+                act.Bow += 0.3f * down * low * k; act.Crouch += 0.12f * down * low * k; act.NeckX += (0.22f * down * low + 0.16f * open - 0.34f * tug) * k; act.NeckY += (0.4f * aside * down + 0.14f * e.Side * lift * (1 - Num.Smooth(1.2f, 1.4f, t)) + 0.05f * chew * MathF.Sin(t * 19)) * k; act.Rear += 0.16f * lift * off * k * (1 - walk) * (1 - Swim); act.Side -= 0.05f * e.Side * lift * off * k;
+                act.Jaw += (0.95f * open + 0.2f * chew * MathF.Abs(MathF.Sin(t * 9.5f))) * k; Hands(ref e, t, lift, k * (1 - Num.Smooth(1.18f, 1.45f, t)), 1.8f); break;
+            }
+            case Species.Skritch:
+            {
+                float still = (1 - Num.Smooth(0.08f, 0.4f, walk)) * (1 - Swim) /* nobody sits up in the water */, sit = still * lift * off * k, gnaw = lift * off * k, tooth = MathF.Sin(t * 46);
+                act.Bow += 0.2f * down * low * k; act.NeckX += 0.3f * down * low * k; act.NeckY += 0.8f * aside * down * k; act.Jaw += 0.8f * Num.Smooth(0, 0.6f * has, t) * (1 - Num.Smooth(has, has + 0.06f, t)) * k + gnaw * (0.3f + 0.17f * tooth); act.NeckX += gnaw * (0.045f * tooth - (1 - still) * 0.14f); act.NeckY += gnaw * (1 - still) * 0.12f * MathF.Sin(t * 21);
+                sat = sit; act.Rear += 0.72f * sit; act.Bow += 0.5f * sit; act.NeckX += 0.55f * sit; act.Tail += 0.02f * sit * MathF.Sin(t * 5); if (sit > 0.01f) { act.FreeLeft = MathF.Max(act.FreeLeft, sit); act.FreeRight = MathF.Max(act.FreeRight, sit); act.HandLeft = act.HandRight = sit; handLift = 1; handTurn = 0.9f; } break;
+            }
+            default:
+            {
+                float toss = Bell(0.44f, 0.95f, t), gape = Num.Smooth(0, 0.08f, t) * (1 - Num.Smooth(0.35f, 0.42f, t)); lash = Num.Smooth(0.03f, has, t) * (1 - Num.Smooth(has + 0.03f, there, t)) * k; lashTo = to; bool pops = t > 0.5f && t - dt * slow <= 0.5f;
+                act.Bow += (0.34f * down * low - 0.14f * toss) * w; act.NeckX += 0.4f * down * low * k - 0.62f * toss * w; act.NeckY += 0.9f * aside * (down + 0.4f * lash) * k; act.Forward += 0.08f * down * k; act.Jaw += (1.0f * gape + 0.3f * Bell(0.45f, 0.62f, t)) * k; act.ArmsUp += 0.35f * toss * w; act.Tail += 0.03f * toss * w; if (pops) swallow = 0; break;
+            }
+        }
+    }
+    float lash, sat; Vector3 lashTo;
+    /// <summary>SKRITCH sits up and lays its mouth on what its paws hold before its breast: arms that short do not reach up to a head that far ahead.</summary>
+    void MouthToPaws() { if (sat < 0.02f) return; Rig.Limb a = Rig.Limbs[2], b = Rig.Limbs[3]; MouthTo(0.5f * (Pose.P[a.Upper] + Pose.P[b.Upper]) + new Vector3(0, -0.12f, 0.86f * a.Length), sat); }
+    int Lead() { int n = -1; for (int i = 0; i < Morsels; i++) if (n < 0 || morsels[i].T < morsels[n].T) n = i; return n; }
+    void Hands(ref Morsel e, float t, float lift, float k, float curl)
+    {
+        k *= Num.Smooth(0, 0.12f, t) * (1 - Swim) /* a swimmer needs its arms and eats with its jaws */; if (k < 0.01f) return; if (e.Both || e.Side > 0) { act.HandLeft = k; act.FreeLeft = MathF.Max(act.FreeLeft, k); } if (e.Both || e.Side < 0) { act.HandRight = k; act.FreeRight = MathF.Max(act.FreeRight, k); } handLift = lift; handTurn = curl; handTo = ToModel(e.From);
+        if (Species == Species.Gormaul) { float open = Num.Smooth(0, 0.14f, t) * (1 - Num.Smooth(0.18f, 0.28f, t)) * k; Fingers(true, act.HandLeft > 0 ? open : 0); Fingers(false, act.HandRight > 0 ? open : 0); }
+    }
+    readonly int[] fingers = new int[6]; float fingerL, fingerR;
+    void Fingers(bool left, float open) { if (left) fingerL = open; else fingerR = open; }
+
+    Vector3 MouthModel => Pose.P[Rig.Head] + Vector3.Transform(Rig.Mouth, Pose.Q[Rig.Head]);
+    /// <summary>The palm in the frame of the hand, as the pack marks it.</summary>
+    Vector3 Palm(Rig.Limb l) => Species switch { Species.Ferrox => new(0, 0, 0.42f), Species.Gormaul => new(0, -0.3f, 0.12f), Species.Skritch => new(0, -0.03f, 0.1f), _ => l.Ball };
+    /// <summary>A hand that goes to what it eats and brings it to the mouth: where the wrist has to be, and how the hand is turned.</summary>
+    Vector3 Grab(Rig.Limb l, Vector3 fist, ref Quaternion q)
+    {
+        float k = l.Left ? act.HandLeft : act.HandRight; if (k <= 0) return fist; float side = l.Left ? 1 : -1; bool two = act.HandLeft > 0 && act.HandRight > 0; var head = Pose.Q[Rig.Head];
+        q = Quaternion.Slerp(q, Pose.Q[Rig.Chest] * Pose.Euler(handTurn * handLift, 0, 0), k); Vector3 mouth = MouthModel + Vector3.Transform(new Vector3(two ? side * 0.16f : side * 0.05f, Species == Species.Skritch ? -0.06f : -0.08f, 0.1f), head), from = handTo + new Vector3(two ? side * 0.2f : 0, 0, 0);
+        var a = Pose.P[l.Upper]; var d = Vector3.Lerp(from, mouth, handLift) + Vector3.UnitZ * 0.12f * MathF.Sin(MathF.PI * handLift) - Vector3.Transform(Palm(l), q) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
+    }
+    Vector3 PalmAt(Rig.Limb l) => Pose.P[l.End] + Vector3.Transform(Palm(l), Pose.Q[l.End]);
+
+    /// <summary>After the whole pose: the tongue reaches out, the fingers close, and everything that is being eaten gets its place.</summary>
+    void Serve(float r, float dt)
+    {
+        if (tongue == -2) { tongue = Rig.Find("tongue_1"); int end = Rig.Find("tongue_4"); tongueRest = tongue < 0 || end < 0 ? 0 : 1.33f * (Rig.At[end] - Rig.At[tongue]).Length(); int j = 0; foreach (var s in new[] { "L", "R" }) foreach (var p in new[] { "x_finger_1_", "x_finger_2_", "x_thumb_" }) fingers[j++] = Rig.Find(p + s); }
+        if (fingers[0] >= 0) { for (int i = 0; i < 6; i++) { float o = i < 3 ? fingerL : fingerR; if (fingers[i] >= 0) Pose.Turn[fingers[i]] = i % 3 == 2 ? Pose.Euler(0, 0, (i < 3 ? -1 : 1) * Rad * 24 * o) : Pose.Euler(-Rad * (i % 3 == 0 ? 58 : 66) * o, 0, 0); } fingerL = fingerR = 0; }
+        Vector3 tip = MouthModel; Lick = 1;
+        if (lash > 0.01f && tongueRest > 0)
+        {
+            var root = Pose.P[tongue]; var d = lashTo - root; float far = d.Length(); if (far > 0.05f)
+            {
+                d /= far; float len = Num.Lerp(tongueRest, MathF.Min(far, 2.1f), lash); var fwd = Vector3.Transform(Vector3.UnitZ, Pose.Q[Rig.Jaw]); var axis = Vector3.Cross(fwd, d); float s = axis.Length(); Quaternion q = s < 1e-4f ? Quaternion.Identity : Quaternion.CreateFromAxisAngle(axis / s, MathF.Atan2(s, Vector3.Dot(fwd, d)) * Num.Smooth(0, 0.25f, lash)); Quaternion turned = q * Pose.Q[Rig.Jaw];
+                Pose.Turn[tongue] = Quaternion.Normalize(Quaternion.Inverse(Pose.Q[Rig.Jaw]) * turned); Lick = len / tongueRest; tip = root + Vector3.Transform(Vector3.UnitZ, turned) * len;
+            }
+        }
+        if (Morsels == 0) return; var (has, there) = When; var mouth = MouthModel; var head = Pose.Q[Rig.Head]; var world = Quaternion.CreateFromAxisAngle(Vector3.UnitY, Yaw); float whole = LongOf;
+        for (int i = 0; i < Morsels; i++)
+        {
+            ref var e = ref morsels[i]; float t = e.T, on = Num.Smooth(0.6f * has, has, t), was = e.Left; bool lead = i == Lead(); var held = mouth;
+            /* what is left of it: swallowed at once, ground away, two bites, many small ones */
+            e.Left = Species switch { Species.Ferrox => 1 - Num.Clamp01((t - there) / (whole - 0.3f - there)), Species.Gormaul => t < 0.7f ? 1 : t < 1.12f ? 0.52f : 0, Species.Skritch => t < there ? 1 : MathF.Max(0, 1 - 0.17f * MathF.Floor((t - there) / 0.15f + 1)), _ => 1 - Num.Smooth(there - 0.02f, there + 0.1f, t) };
+            if (lead && Species is Species.Ferrox or Species.Gormaul) { Vector3 sum = default; int n = 0; if (act.HandLeft > 0) { sum += PalmAt(Rig.Limbs[2]); n++; } if (act.HandRight > 0) { sum += PalmAt(Rig.Limbs[3]); n++; } if (n > 0) held = Vector3.Lerp(sum / n, mouth, 0.85f * (1 - e.Left)); }
+            else if (Species == Species.Deepmaw && lead && lash > 0.01f) held = Vector3.Lerp(mouth, tip, Num.Smooth(0, 0.2f, lash));
+            else if (Species == Species.Skritch) held += Vector3.Transform(new Vector3(0, -0.02f, 0.05f), head);
+            e.At = Vector3.Lerp(e.From, ToWorld(held), on); float kick = on * e.Left, p = e.T * 21 + e.Food;
+            e.Turn = Quaternion.Normalize(Quaternion.Slerp(Quaternion.CreateFromAxisAngle(Vector3.UnitY, e.Yaw), world * head * Pose.Euler(0.24f * kick * MathF.Sin(1.3f * p), e.Side * 1.1f + 0.15f * kick * MathF.Sin(0.7f * p), e.Side * 1.35f + 0.28f * kick * MathF.Sin(p)), on));
+            if (e.Left < was && (Species == Species.Ferrox ? (int)(e.Left * 8) != (int)(was * 8) : Species != Species.Deepmaw || e.Bites == 0)) { e.Bites++; Chews++; ChewAt = e.At; ChewSize = e.Size * was; ChewKind = e.Kind; }
+        }
+    }
+
+    // ---------------------------------------------------------------- the end of a beaten one
+    /// <summary>What the rules of Combat/Finishers.cs do to the prey, seen on the one who does it. Aim lies on the prey.</summary>
+    bool Ends(Fighter f)
+    {
+        var way = f.Finish != Finish.None || f.Hold < 2 ? f.Finish : Species switch { Species.Gormaul => Finish.Smash, Species.Skritch => Finish.Gnaw, Species.Ferrox => Finish.Harvest, _ => Finish.Gulp }; /* a guest online knows the time, not the name */ if (way is Finish.None or Finish.Gulp) return false; float u = Num.Clamp01(f.T / MathF.Max(0.1f, f.Hold)), on = Num.Smooth(0, 0.08f, u), off = 1 - Num.Smooth(0.95f, 1, u);
+        switch (way)
+        {
+            case Finish.Smash:
+            {
+                float up = 0, hit = 0;
+                foreach (float at in Brawl.Smashes) { up += Num.Smooth(at - 0.26f, at - 0.1f, u) * (1 - Num.Smooth(at - 0.05f, at, u)); hit += Num.Smooth(at - 0.05f, at, u) * (1 - Num.Smooth(at + 0.03f, at + 0.1f, u)); } up = MathF.Min(1, up); float dine = Num.Smooth(0.68f, 0.78f, u) * off, bite = MathF.Max(0, MathF.Sin((u - 0.76f) * 5 * Num.Tau)) * Num.Smooth(0.76f, 0.8f, u) * off;
+                act.FreeLeft = act.FreeRight = on; act.FistLeft = act.FistRight = on * off; act.Rear += 0.5f * on * off + 0.3f * up; act.Bow += 0.3f * (1 - up) * on * (1 - dine) - 0.24f * up + 0.42f * hit; act.Crouch += 0.2f * hit; act.NeckX += -0.35f * up + 0.2f * hit + 0.2f * dine - 0.3f * dine * bite; act.Jaw += 0.75f * up + 0.4f * hit + dine * (0.25f + 0.7f * (1 - bite)); act.ArmsUp += 0.6f * on + 1.7f * up + 0.5f * dine; act.Tail += 0.03f * hit; return true;
+            }
+            case Finish.Gnaw:
+            {
+                float bite = 0, jerk = 0; int k = 0; foreach (float at in Brawl.Gnaws) { bite += Num.Smooth(at - 0.06f, at - 0.01f, u) * (1 - Num.Smooth(at, at + 0.025f, u)); float j = Bell(at, at + 0.075f, u); jerk += j; act.NeckY += (k++ % 2 == 0 ? 0.35f : -0.35f) * j; act.Twist += (k % 2 == 0 ? 0.12f : -0.12f) * j; }
+                act.FreeLeft = act.FreeRight = on * off; act.FistLeft = act.FistRight = on * off; act.Rear += 0.26f * on * off; act.Bow += 0.42f * on * off - 0.2f * jerk; act.Forward += 0.1f * on; act.NeckX += 0.2f * on - 0.55f * jerk; act.Grip = hasAim ? 0.9f * bite : 0; act.Jaw += 0.3f + 0.5f * bite * (u % 0.12f < 0.05f ? 1 : 0.6f); act.Tail += 0.06f * jerk; return true;
+            }
+            default:
+            {
+                float draw = Num.Smooth(0.3f, Brawl.Bursts, u) * (1 - Num.Smooth(Brawl.Bursts, Brawl.Bursts + 0.05f, u)), burst = Bell(Brawl.Bursts - 0.01f, 0.99f, u), arms = on * (1 - Num.Smooth(0.9f, 0.98f, u)); act.FistLeft = act.FistRight = arms; act.ArmsUp += 1.1f * arms; act.Crouch += 0.14f * on * off + 0.08f * draw; act.Bow += 0.14f * (1 - Num.Smooth(0.08f, 0.32f, u)) - 0.16f * draw - 0.1f * burst; act.NeckX += 0.12f * draw - 0.35f * burst; act.Shake += 0.7f * draw; act.Forward -= 0.12f * burst; act.Jaw += 0.5f * burst; feast = draw; return true;
+            }
+        }
+    }
+    float feast;
+}

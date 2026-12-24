@@ -1,9 +1,10 @@
 shader_type spatial;
+#include "../look/ball.gdshaderinc"
 // Army machines: colour from the model, dirt and scratches from noise, glass and bare metal by UV.x (js/model_fx.js: 0 matte, 1 paint, 2 glass, 3 chrome, 4 lamp, 5 wheel with UV.y from hub to rim). INSTANCE_CUSTOM: x turn of the rotors, y how hot a wreck still is, z its number.
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 dust : source_color = vec3(0.42, 0.37, 0.3);
 varying vec3 at; varying vec3 nrm; varying flat vec4 info; varying float kind;
-void vertex() { info = INSTANCE_CUSTOM; at = VERTEX; nrm = NORMAL; kind = UV.x; }
+void vertex() { info = INSTANCE_CUSTOM; at = VERTEX; nrm = NORMAL; kind = UV.x; VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() {
 	vec3 a = abs(nrm); vec2 q = a.y > a.x && a.y > a.z ? at.xz : a.x > a.z ? at.zy : at.xy; q += info.z * 0.37;
 	float n = texture(noise, q * 0.21).r, m = texture(noise, q * 0.9 + 0.3).r, k = floor(kind + 0.5); vec3 c = COLOR.rgb;

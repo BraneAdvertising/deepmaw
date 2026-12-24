@@ -9,7 +9,7 @@ namespace Deepmaw;
 /// A house that something breaks is taken out of here and drawn by HouseView.</summary>
 public partial class TownView : Node3D
 {
-    const float Piece = 200; readonly Town town; readonly List<GeometryInstance3D> fine = new(), plain = new(); (MultiMesh a, MultiMesh b, int slot, Vector3 mid, (int, int) at)[] where; readonly Dictionary<(int, int), OccluderInstance3D> hide = new();
+    const float Piece = 200; readonly Town town; readonly List<GeometryInstance3D> fine = new(), plain = new(), fineOwn = new(), plainOwn = new(); (MultiMesh a, MultiMesh b, int slot, Vector3 mid, (int, int) at)[] where; OccluderInstance3D[] hide;
     public TownView() { }
     public TownView(Town t) { town = t; }
     static (int, int) At(Building b) => ((int)Mathf.Floor(b.X / Piece), (int)Mathf.Floor(b.Z / Piece));
@@ -17,32 +17,52 @@ public partial class TownView : Node3D
     public override void _Ready()
     {
         var mat = Surfaces.Mat("city/house", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")));
-        var groups = new Dictionary<((int, int), int), List<int>>(); for (int i = 0; i < town.Buildings.Count; i++) { var k = (At(town.Buildings[i]), town.Buildings[i].Shape); if (!groups.TryGetValue(k, out var l)) groups[k] = l = new(); l.Add(i); }
-        where = new (MultiMesh, MultiMesh, int, Vector3, (int, int))[town.Buildings.Count]; var near = new ArrayMesh[Kind.Shapes]; var far = new ArrayMesh[Kind.Shapes]; for (int i = 0; i < near.Length; i++) { near[i] = TownShapes.House(i, true, mat); far[i] = TownShapes.House(i, false, mat); }
+        var groups = new Dictionary<((int, int), int), List<int>>(); for (int i = 0; i < town.Buildings.Count; i++) { var k = (At(town.Buildings[i]), Kind.Straight(town.Buildings[i].Shape)); if (!groups.TryGetValue(k, out var l)) groups[k] = l = new(); l.Add(i); }
+        where = new (MultiMesh, MultiMesh, int, Vector3, (int, int))[town.Buildings.Count]; var near = new ArrayMesh[Kind.Shapes]; var far = new ArrayMesh[Kind.Shapes]; 
         foreach (var ((at, shape), l) in groups)
         {
-            var mid = new Vector3((at.Item1 + 0.5f) * Piece, 0, (at.Item2 + 0.5f) * Piece); var buf = new float[l.Count * 16]; float top = 0; for (int i = 0; i < l.Count; i++) { var b = town.Buildings[l[i]]; Surfaces.Put(buf, i * 16, 0, 1, b.X - mid.X, b.Y, b.Z - mid.Z); buf[i * 16 + 12] = b.W; buf[i * 16 + 13] = b.D; buf[i * 16 + 14] = b.H; buf[i * 16 + 15] = Kind.Paint(b); top = Mathf.Max(top, b.Y + b.H); }
-            var mm = new[] { Surfaces.Many(near[shape], l.Count, buf), Surfaces.Many(far[shape], l.Count, buf) }; for (int v = 0; v < 2; v++) { var n = new MultiMeshInstance3D { Multimesh = mm[v], Position = mid, CustomAabb = new Aabb(new(-Piece / 2 - 20, -3, -Piece / 2 - 20), new(Piece + 40, top + 12, Piece + 40)) }; AddChild(n); (v == 0 ? fine : plain).Add(n); }
+            var mid = new Vector3((at.Item1 + 0.5f) * Piece, 0, (at.Item2 + 0.5f) * Piece); var buf = new float[l.Count * 16]; float top = 0; for (int i = 0; i < l.Count; i++) { var b = town.Buildings[l[i]]; int turn = Kind.Turn(b.Shape); Surfaces.Put(buf, i * 16, turn * Mathf.Pi / 2, 1, b.X - mid.X, b.Y, b.Z - mid.Z); buf[i * 16 + 12] = (turn & 1) == 0 ? b.W : b.D; buf[i * 16 + 13] = (turn & 1) == 0 ? b.D : b.W; buf[i * 16 + 14] = b.H; buf[i * 16 + 15] = Kind.Paint(b); top = Mathf.Max(top, b.Y + b.H); }
+            var mm = new[] { Surfaces.Many(near[shape] ??= TownShapes.House(shape, true, mat), l.Count), Surfaces.Many(far[shape] ??= TownShapes.House(shape, false, mat), l.Count) }; foreach (var q in mm) for (int i = 0; i < l.Count; i++) { int o = i * 16; q.SetInstanceTransform(i, new Transform3D(new Basis(new(buf[o], buf[o + 4], buf[o + 8]), new(buf[o + 1], buf[o + 5], buf[o + 9]), new(buf[o + 2], buf[o + 6], buf[o + 10])), new(buf[o + 3], buf[o + 7], buf[o + 11]))); q.SetInstanceCustomData(i, new Color(buf[o + 12], buf[o + 13], buf[o + 14], buf[o + 15])); }   /* one by one, not as a whole buffer: else the engine reads the buffer back from the card when the first house is taken out, up to 26 ms */ bool own = Kind.Of(shape) != null; for (int v = 0; v < 3; v++)
+            {   // near by a house is drawn with all its small parts, but its shadow is always that of the simple one
+                var n = new MultiMeshInstance3D { Multimesh = mm[Math.Min(v, 1)], Position = mid, CustomAabb = new Aabb(new(-Piece / 2 - 20, -3, -Piece / 2 - 20), new(Piece + 40, top + 40, Piece + 40)) }; if (v != 1) n.CastShadow = v == 0 ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; AddChild(n); (v == 1 ? own ? plainOwn : plain : own ? fineOwn : fine).Add(n);
+            }
             for (int i = 0; i < l.Count; i++) where[l[i]] = (mm[0], mm[1], i, mid, at);
         }
-        foreach (var ((at, _), _) in groups) if (!hide.ContainsKey(at)) { AddChild(hide[at] = new OccluderInstance3D()); Hide(at); }
+        Above(near, far); hide = new OccluderInstance3D[town.Buildings.Count]; for (int i = 0; i < hide.Length; i++) Hide(i);
+    }
+    // ---------------------------------------------------------------- from high up
+    /* In a street the pieces are right: whatever stands behind houses is left out with its whole piece. From above nothing hides anything, and 23 pieces of a dozen kinds are 275 draw calls: there every kind is one herd (World/Herd.cs), with the same two meshes. */
+    Herd[] herd; int[] kindOf; float[] flat; bool[] off; readonly List<Node3D> pieces = new(); Node3D roof; bool above;
+    void Above(ArrayMesh[] near, ArrayMesh[] far)
+    {
+        int n = town.Buildings.Count; foreach (var c in GetChildren()) if (c is MultiMeshInstance3D m) pieces.Add(m); AddChild(roof = new Node3D { Name = "Above", Visible = false }); herd = new Herd[near.Length]; kindOf = new int[n]; flat = new float[n * 16]; off = new bool[n]; var many = new int[near.Length]; for (int i = 0; i < n; i++) many[kindOf[i] = Kind.Straight(town.Buildings[i].Shape)]++;
+        float h = town.Island.Half; var all = new Aabb(new(-h, -5, -h), new(2 * h, 400, 2 * h)); for (int k = 0; k < herd.Length; k++) if (many[k] > 0) herd[k] = new Herd(roof, "Kind" + k, all, n, 1, new Mesh[] { near[k], far[k] }, new[] { 75f, 1.5f }, new[] { many[k], many[k] }, many[k]) { ShadowFrom = 5 };
+        for (int i = 0; i < n; i++) { var b = town.Buildings[i]; int turn = Kind.Turn(b.Shape), o = i * 16; Surfaces.Put(flat, o, turn * Mathf.Pi / 2, 1, b.X, b.Y, b.Z); flat[o + 12] = (turn & 1) == 0 ? b.W : b.D; flat[o + 13] = (turn & 1) == 0 ? b.D : b.W; flat[o + 14] = b.H; flat[o + 15] = Kind.Paint(b); }
+    }
+    /// <summary>Once a picture. shadow: metres to which the sun's shadows are drawn.</summary>
+    public void Draw(Camera3D cam, float shadow)
+    {
+        float y = cam.GlobalPosition.Y; bool want = y > (above ? 58 : 70); if (want != above) { above = want; roof.Visible = want; foreach (var p in pieces) p.Visible = !want; } if (!above) return;
+        foreach (var q in herd) q?.Begin(cam, Quality.Now.Near, shadow); for (int i = 0; i < off.Length; i++) if (!off[i]) { ref readonly var b = ref System.Runtime.InteropServices.CollectionsMarshal.AsSpan(town.Buildings)[i]; herd[kindOf[i]].Put(i, MathF.Max(b.H, 0.7f * MathF.Max(b.W, b.D)), flat, i * 16, false); } foreach (var q in herd) q?.End();
     }
     /// <summary>A house that is open to the sky hides nothing any more; called when the city lane takes over its picture.</summary>
-    public void Open(int house) { Show(house, false); Hide(where[house].at); }
-    void Hide((int, int) at)
+    public void Open(int house) { Show(house, false); if (hide[house] != null) hide[house].Visible = false; }
+    /// <summary>A box a little smaller than the house, one for each of its high blocks. Each house has its own: taking one away costs nothing, building a shared one anew took up to 16 ms.</summary>
+    /// <summary>Leaves a whole house out of the picture while it stands between the lens and what it looks at.</summary>
+    public void Away(int house, bool away) { if (!(away ? left.Add(house) : left.Remove(house))) return; Show(house, !away); if (hide[house] != null) hide[house].Visible = !away; } readonly HashSet<int> left = new();
+    void Hide(int q)
     {
-        var v = new List<Vector3>(); var ix = new List<int>(); for (int q = 0; q < town.Buildings.Count; q++)
-        {
-            var b = town.Buildings[q]; if (At(b) != at || b.Down > 0 || town.Opened.ContainsKey(q)) continue; if (Kind.Of(b.Shape) is { } own) { foreach (var p in own.Blocks) if (p.Y1 > 9) { float kx = 0.98f * b.W / own.W, kz = 0.98f * b.D / own.D; Hide8(b.X + p.X0 * kx, b.Y + p.Y0, b.Z + p.Z0 * kz, b.X + p.X1 * kx, b.Y + p.Y1 - 0.4f, b.Z + p.Z1 * kz); } continue; }
-            if (b.H < 9 || b.Shape == 2) continue; float s = b.Shape == 4 ? 0.7f : 0.98f, h = b.Y + (b.Shape == 1 ? b.H * 0.42f : b.Shape == 3 ? b.H - 3 : b.H * 0.93f), w = b.W * s / 2, d = b.D * s / 2; Hide8(b.X - w, b.Y, b.Z - d, b.X + w, h, b.Z + d);
-        }
+        var b = town.Buildings[q]; if (b.Down > 0 || town.Opened.ContainsKey(q)) return; var v = new List<Vector3>(); var ix = new List<int>(); if (Kind.Of(b.Shape) is { } own) { foreach (var p in own.Blocks) if (p.Y1 > 9) { float kx = 0.98f * b.W / own.W, kz = 0.98f * b.D / own.D; Hide8(p.X0 * kx, p.Y0, p.Z0 * kz, p.X1 * kx, p.Y1 - 0.4f, p.Z1 * kz); } }
+        else if (b.H >= 9 && b.Shape != 2) { float s = b.Shape == 4 ? 0.7f : 0.98f, h = b.Shape == 1 ? b.H * 0.42f : b.Shape == 3 ? b.H - 3 : b.H * 0.93f, w = b.W * s / 2, d = b.D * s / 2; Hide8(-w, 0, -d, w, h, d); }
+        if (v.Count == 0) return; var o = new ArrayOccluder3D(); o.SetArrays(v.ToArray(), ix.ToArray()); AddChild(hide[q] = new OccluderInstance3D { Occluder = o, Position = new(b.X, b.Y, b.Z) });
         void Hide8(float x0, float y0, float z0, float x1, float y1, float z1) { int k = v.Count; for (int i = 0; i < 8; i++) v.Add(new((i & 1) != 0 ? x1 : x0, (i & 2) != 0 ? y1 : y0, (i & 4) != 0 ? z1 : z0)); foreach (int i in new[] { 0, 2, 3, 0, 3, 1, 5, 7, 6, 5, 6, 4, 4, 6, 2, 4, 2, 0, 1, 3, 7, 1, 7, 5, 2, 6, 7, 2, 7, 3 }) ix.Add(k + i); }
-        if (v.Count == 0) { hide[at].Occluder = null; return; } var o = new ArrayOccluder3D(); o.SetArrays(v.ToArray(), ix.ToArray()); hide[at].Occluder = o;
     }
     /// <summary>Takes one house out of the picture, or puts it back: a damaged house is drawn by the city lane. Its box stops hiding what is behind it only once Building.Down is set.</summary>
     public void Show(int house, bool on)
     {
-        var (n, f, slot, mid, _) = where[house]; var b = town.Buildings[house]; var tr = on ? new Transform3D(Basis.Identity, new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
+        off[house] = !on; var (n, f, slot, mid, _) = where[house]; var b = town.Buildings[house]; var tr = on ? new Transform3D(new Basis(Vector3.Up, Kind.Turn(b.Shape) * Mathf.Pi / 2), new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
     }
-    public void Range(float r) { foreach (var n in fine) n.VisibilityRangeEnd = r + 141; foreach (var n in plain) n.VisibilityRangeBegin = r + 141; }
+    public void Range(float r) { foreach (var n in fine) n.VisibilityRangeEnd = 0.7f * r + 141; foreach (var n in plain) n.VisibilityRangeBegin = 0.7f * r + 141; float o = r * Small + 141; foreach (var n in fineOwn) n.VisibilityRangeEnd = o; foreach (var n in plainOwn) n.VisibilityRangeBegin = o; }
+    /// <summary>Railings, awnings, furniture: how far they are drawn, as a share of the reach of the fine houses (350 m at High).</summary>
+    public const float Small = 0.46f;
 }

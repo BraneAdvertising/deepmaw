@@ -19,13 +19,17 @@ public sealed class Fighter
     public float Down, Fall, FallTime, Stun, Safe, StunFree; public int Falls;
     /// <summary>Feet planted, arms up: it takes about half of what it sees coming.</summary>
     public bool Braced;
+    /// <summary>0..1: a rival announces its big attack (it stands and shows it before it comes); for the pose.</summary>
+    public float Warns;
+    /// <summary>Held, and quick hands can still get out: more than SeizeHope taps a second nobody does, and then the screen does not ask for them. hold: how long the jaws stay shut.</summary>
+    public bool Hope(float hold) => Holder >= 0 && PullsNeeded < Tuning.SeizeHope * MathF.Max(0.1f, hold - 0.35f);
 
     // the attack under way
     public Attack Attack; public Phase Phase; public float T, Wind, Contact, Hold, Recoil, Rest, Lunge; public int Victim = -1; public bool Torn, Missed; public Part Site; public int Chomps;
     /// <summary>Who has it in its jaws, how often it has pulled to get loose, and how often it must.</summary>
     public int Holder = -1; public float Pulls, PullsNeeded, FreeAt = -1, NoHold; public float BitAt = -9, ShelledAt = -99; internal float tapAt = -9, autoAt;
     /// <summary>Thrown, and lying after it.</summary>
-    public bool Flying; public float Prone; internal int freedFrom = -1; internal float freedAt = -99, seizeAt; public int ThrownBy = -1;
+    public bool Flying; public float Prone; /* how it ends a beaten one, while Attack is Seize */ public Finish Finish; internal float finishAt; internal int freedFrom = -1; internal float freedAt = -99, seizeAt; public int ThrownBy = -1;
 
     // powers
     public int RayLevel => M.Powers.Level(Power.Ray); public int SweepLevel => M.Powers.Level(Power.Sweep); public int DashLevel => M.Powers.Level(Power.Dash); public float DashT, Scorched;

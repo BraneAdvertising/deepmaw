@@ -5,6 +5,8 @@ uniform sampler2D dome_a : filter_linear, repeat_disable; uniform sampler2D dome
 uniform sampler2D moon_tex : filter_linear_mipmap, repeat_disable; uniform sampler2D milky_tex : filter_linear_mipmap, repeat_enable, source_color;
 uniform sampler3D shape_tex : filter_linear_mipmap, repeat_enable;
 global uniform vec4 look_sky;   // dome a -> b 0..1, km drifted since a, since b, seconds
+global uniform vec4 look_up;   // upright of whoever looks, away from the middle of the ball; the last number: how far the horizon lies below eye level (globals, because every new value of the sky's own makes the card take its light again)
+global uniform vec2 look_air;   // how much of the air, and of the clouds, is still above: 1 on the ground, 0 in space
 global uniform vec4 look_flash; // lightning: direction x, z, brightness, -
 uniform vec3 top = vec3(0.1, 0.25, 0.6); uniform vec3 horizon = vec3(0.6, 0.75, 0.9); uniform vec3 away = vec3(0.5, 0.6, 0.8); /* horizon opposite the sun */ uniform vec3 mid = vec3(0.0); uniform vec3 ground = vec3(0.2);
 uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0); uniform vec3 sun_col = vec3(1.0); uniform float disc = 1.0; uniform vec3 moon_dir = vec3(0.0, 1.0, 0.0); uniform float night = 0.0;
@@ -16,24 +18,27 @@ vec3 stars(vec3 d, float n, float share, float steep, float px) {
 vec2 dome_uv(vec3 d) { float l = length(d.xz), t = atan(max(d.y, 0.0), max(l, 1e-5)) * 0.63662; return d.xz / max(l, 1e-5) * (1.0 - pow(t, 0.7)) * 0.5 + 0.5; }
 /* where a cloud, 2 km up, that is seen in direction d now stood km ago */
 vec3 back(vec3 d, float km) { vec3 p = d * (2.0 / max(d.y, 0.03)); p.xz += wind * km; return normalize(p); }
+/* the picture is drawn with scattered steps, a pattern of about three points; four readings a good point apart take its mean, or the edge of a hole in storm clouds shows as a zigzag */
+vec4 calm(sampler2D t, vec2 uv) { vec2 e = 1.0 / vec2(textureSize(t, 0)); return 0.25 * (textureLod(t, uv + e * vec2(0.45, 1.15), 0.0) + textureLod(t, uv + e * vec2(-1.15, 0.45), 0.0) + textureLod(t, uv + e * vec2(-0.45, -1.15), 0.0) + textureLod(t, uv + e * vec2(1.15, -0.45), 0.0)); }
 void sky() {
-	vec3 d = EYEDIR; float h = d.y, s = max(dot(d, sun_dir), 0.0), px = AT_CUBEMAP_PASS ? 0.01 : length(fwidth(d)) * 0.8;
+	float dip = look_up.w, air = look_air.x, over = look_air.y; vec3 d = EYEDIR; if (dip > 0.0) { float y0 = dot(d, look_up.xyz), e = y0 + dip * (1.0 - smoothstep(-dip, 0.75, y0)); vec2 o = d.xz - look_up.xz * y0; d = vec3(o / max(length(o), 1e-5) * sqrt(max(1.0 - e * e, 0.0)), e).xzy; }   /* everything that hangs on the horizon goes down with it */ float h = d.y, s = max(dot(d, sun_dir), 0.0), px = AT_CUBEMAP_PASS ? 0.01 : length(fwidth(d)) * 0.8;
 	float az = dot(normalize(d.xz + 1e-5), normalize(sun_dir.xz + 1e-5)); vec3 hz = mix(away, horizon, smoothstep(-0.9, 0.7, az)); float t = pow(max(h, 0.0), 0.45);
 	vec3 col = mix(hz, top, t) + mid * t * (1.0 - t); col = mix(col, ground, smoothstep(0.0, -0.2, h));
-	col += sun_col * (pow(s, 6.0) * 0.05 + pow(s, 48.0) * 0.16 + pow(s, 700.0) * 0.9);
+	if (air < 1.0) { float rim = exp(-max(h, 0.0) / (0.016 + 0.4 * air * air)); col = mix(col * rim + vec3(0.10, 0.28, 0.75) * dot(horizon, vec3(0.33)) * rim * exp(-max(h, 0.0) * 40.0) * 1.6, col, air); }   // from high up the blue is a thin rim over the ball
+	col += sun_col * mix(0.15, 1.0, air) * (pow(s, 6.0) * 0.05 + pow(s, 48.0) * 0.16 + pow(s, 700.0) * 0.9);
 	vec3 far = vec3(0.0); if (!AT_CUBEMAP_PASS) far += sun_col * disc * smoothstep(0.99994, 0.99997, s) * 60.0;
-	if (night > 0.01) {
+	float dark = max(night, 1.0 - air); if (dark > 0.01) {
 		float m = max(dot(d, moon_dir), 0.0); col += vec3(0.30, 0.40, 0.62) * night * (pow(m, 30.0) * 0.035 + pow(m, 900.0) * 0.20);
 		vec3 mx = normalize(cross(moon_dir, vec3(0.0, 1.0, 0.0))), my = cross(mx, moon_dir); vec2 q = vec2(dot(d, mx), dot(d, my)) / 0.0165; float r2 = dot(q, q);
 		if (m > 0.9 && r2 < 1.3 && !AT_CUBEMAP_PASS) { float z = sqrt(max(1.0 - r2, 0.0)); float l = smoothstep(-0.10, 0.45, dot(vec3(q, z), normalize(vec3(-0.62, 0.28, 0.74)))); far += vec3(1.0, 0.97, 0.90) * textureLod(moon_tex, vec2(q.x, -q.y) * 0.5 + 0.5, 1.0).r * (0.02 + 1.7 * l) * smoothstep(1.0 + px * 40.0, 1.0 - px * 10.0, sqrt(r2)) * night; }
-		if (h > 0.0 && !AT_CUBEMAP_PASS) { float k = night * smoothstep(0.02, 0.35, h) * (1.0 - 0.8 * pow(m, 14.0)); vec3 g = vec3(d.x * 0.5 + d.y * 0.86, d.y * 0.5 - d.x * 0.86, d.z); vec2 mu = vec2(atan(g.z, g.x) * 0.159155 + 0.5, 0.5 - asin(clamp(g.y, -1.0, 1.0)) * 0.31831);
+		if (h > 0.0 && !AT_CUBEMAP_PASS) { float k = dark * smoothstep(0.02, 0.35, h) * (1.0 - 0.8 * pow(m, 14.0)); vec3 g = vec3(d.x * 0.5 + d.y * 0.86, d.y * 0.5 - d.x * 0.86, d.z); vec2 mu = vec2(atan(g.z, g.x) * 0.159155 + 0.5, 0.5 - asin(clamp(g.y, -1.0, 1.0)) * 0.31831);
 			vec3 mw = textureLod(milky_tex, mu, 1.5).rgb; far += (max(mw - 0.02, vec3(0.0)) * vec3(0.32, 0.36, 0.46) * 0.35 + stars(d, 40.0, 0.05, 3.0, px) + stars(d, 105.0, 0.085, 4.0, px * 0.9) * 0.4) * k; }
 	}
 	float open = 1.0;
 	if (h > -0.01) {
-		vec4 c = mix(textureLod(dome_a, dome_uv(back(d, look_sky.y)), 0.0), textureLod(dome_b, dome_uv(back(d, look_sky.z)), 0.0), look_sky.x); c *= c; c.g *= 2.0;
-		col = mix(col, lit * 0.8, c.a); open *= 1.0 - 0.5 * c.a;
-		float f = smoothstep(0.0, haze, h); vec3 L = shade * c.r + (lit + sun_col * pow(s, 6.0) * 0.5) * c.g + city * c.b * (1.0 - 0.6 * max(h, 0.0)); L = mix(mix(hz * c.b, L, 0.3), L, f); float a = c.b * smoothstep(0.0, 0.04, h); L *= smoothstep(0.0, 0.04, h);
+		vec4 c = mix(calm(dome_a, dome_uv(back(d, look_sky.y))), calm(dome_b, dome_uv(back(d, look_sky.z))), look_sky.x); c *= c; c.g *= 2.0;
+		c.a *= over; col = mix(col, lit * 0.8, c.a); open *= 1.0 - 0.5 * c.a;
+		float f = smoothstep(0.0, haze, h); vec3 L = shade * c.r + (lit + sun_col * pow(s, 6.0) * 0.5) * c.g + city * c.b * (1.0 - 0.6 * max(h, 0.0)); L = mix(mix(hz * c.b, L, 0.3), L, f); float a = c.b * smoothstep(0.0, 0.04, h) * over; L *= smoothstep(0.0, 0.04, h) * over;
 		col = col * (1.0 - a) + L; open *= 1.0 - a;
 		if (look_flash.z > 0.002) { float fa = max(dot(d, normalize(vec3(look_flash.x, 0.32, look_flash.y))), 0.0); col += vec3(0.62, 0.70, 1.0) * look_flash.z * c.b * (0.9 * pow(fa, 26.0) + 0.3 * pow(fa, 5.0) + 0.04) * (0.2 + 1.2 * smoothstep(0.1, 0.8, c.r)) * smoothstep(0.0, 0.12, h); }
 		col += sun_col * pow(s, 26.0) * 0.8 * open * (1.0 - open);

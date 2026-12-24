@@ -36,15 +36,30 @@ public sealed partial class Mover
         swimPitch = Num.Damp(swimPitch, Num.Lerp(W.Idle, W.Way, Num.Clamp01(vm / 0.8f)), 2.5f * slow, dt); bank = Num.Damp(bank, -Math.Clamp(omega * 0.35f, -1, 1) * W.Bank * 0.5f + 0.03f * MathF.Sin(Stroke * 0.25f * Num.Tau) * (1 - Num.Clamp01(vm)), 3 * slow, dt);
         if (fresh) { swimPitch = Num.Lerp(W.Idle, W.Way, Num.Clamp01(vm / 0.8f)); strength = 0.3f + 0.7f * Math.Clamp(vm / 1.1f, 0, 1.2f); }   // the first picture is a settled one
         Dived = Num.Damp(Dived, Num.Smooth(0.1f, 0.9f, m.Sunk / r), 6, dt); float way = -MathF.Atan2(m.Vy / r, MathF.Max(0.7f, vm)) * (leaps ? 1 : 0.8f); slant = Num.Damp(slant, leaps || m.Sunk > 0.05f * r ? Math.Clamp(way, -1.15f, 1.05f) : 0, (leaps ? 5 : 3.2f) * slow, dt); if (fresh) { Dived = Num.Smooth(0.1f, 0.9f, m.Sunk / r); slant = 0; }   // the body lies along its way: nose down when it dives, up when it rises, over in a leap
+        Buoy(m, py, r, vm, dt);
         // out of the water: an animal shakes it off, the big ones slowly
         if (Swim > 0.7f) soaked = true; else if (soaked && deep < 0.12f && !m.Air) { soaked = false; if (!C.Machine) shakeFor = 1; }
         if (shakeFor > 0) { shakeFor -= dt * MathF.Max(0.3f, soft) / 1.1f; if (Swim > 0.3f || lying > 0) shakeFor = 0; float k = Bell(0, 1, MathF.Max(0, shakeFor)) * (Species == Species.Skritch ? 1 : 0.7f), t = time * 26 * (0.3f + 0.7f * soft); act.Side += 0.2f * k * MathF.Sin(t); act.Twist += 0.1f * k * MathF.Sin(t - 0.8f); act.NeckY += 0.3f * k * MathF.Sin(t + 0.7f); act.Tail += 0.05f * k * MathF.Sin(t - 1.6f); act.Crouch += 0.06f * k; }
         if (wading > 0) { act.Bow += 0.08f * wading * walk; if (!four) { act.ArmsUp += 0.35f * wading; act.ArmsOut += 0.3f * wading; act.Elbow += 0.3f * wading; } }   // the arms are kept out of the water
     }
+    /// <summary>The height of the water at a place, waves and all; set by the view. Without it the sea is flat to the eye.</summary>
+    public Func<float, float, float> Sea; Spring heave, seaPitch, seaRoll; float speedWas;
+    /// <summary>Afloat it is a hull: it rides the waves under its bow, stern and sides on slow springs, lifts its bow when it speeds up, dips it when it stops, leans out of a turn and bobs after a fall. In the picture only; the rules float it level.</summary>
+    void Buoy(Monster m, float y, float r, float vm, float dt)
+    {
+        float on = Swim * (1 - Dived); if (fresh || on < 0.01f || leaps) { if (fresh || on < 0.01f) heave = seaPitch = seaRoll = default; speedWas = vm; if (leaps) { heave.V = -1.1f; heave.X *= 0.9f; } return; }
+        float up = 0, tip = 0, roll = 0; if (Sea != null)
+        {
+            float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), level = y + MathF.Min(m.Depth, 1.25f * r), x = px, z = pz, a = 1.3f * r, b = 0.7f * r, bow = Sea(x + s * a, z + c * a), stern = Sea(x - s * 2 * a, z - c * 2 * a), left = Sea(x + c * b, z - s * b), right = Sea(x - c * b, z + s * b);
+            up = Math.Clamp(((bow + stern + left + right) / 4 - level) / r, -0.3f, 0.3f); tip = Math.Clamp(-MathF.Atan((bow - stern) / (3 * a)), -0.3f, 0.3f); roll = Math.Clamp(MathF.Atan((left - right) / (2 * b)), -0.35f, 0.35f);
+        }
+        float gain = Math.Clamp(vm - speedWas, -1, 1), slow = MathF.Max(0.28f, soft); speedWas = vm; seaPitch.V -= 0.55f * gain; heave.V += 0.2f * gain; seaRoll.V += 0.15f * Math.Clamp(omega * vm, -2, 2) * dt * (C.Machine ? 1.4f : 1); if (thud > 0) heave.V -= 1.2f;
+        heave.Step(up, 5.5f * slow, 0.26f, dt); seaPitch.Step(tip, 4.6f * slow, 0.3f, dt); seaRoll.Step(roll, 4.2f * slow, 0.24f, dt); heave.X = Math.Clamp(heave.X, -0.4f, 0.4f); seaRoll.X = Math.Clamp(seaRoll.X, -0.32f, 0.32f);
+    }
     /// <summary>Where the feet of the model are when it floats: under the surface by its ride, but not in the bed.</summary>
     float Afloat(Monster m, float y, float r)
     {
-        var W = water[(int)Species]; float sea = y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea - (W.Ride + W.Young * young) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
+        var W = water[(int)Species]; float sea = y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea + heave.X * r * (1 - Dived) - (W.Ride + W.Young * young) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
     }
 
     /// <summary>Whatever the body does, the mouth is kept over the water, and mouth and throat off the ground that rises before them: back and neck lift them as far as they can. Not while it bites or lies.</summary>
@@ -68,8 +83,8 @@ public sealed partial class Mover
     /// <summary>Trunk, neck and hips in the water; the pose on foot is already there and gives way by Swim.</summary>
     void SwimTrunk()
     {
-        if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k, at = (swimPitch * (1 - 0.6f * Dived) + slant + (C.Machine ? 0.045f * MathF.Sin(Num.Tau * Stroke) : 0) /* a hull that rides the water */) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
-        P.Turn[Rig.Hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, bank * k) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, at + lie1) * P.Turn[Rig.Hips];
+        if (Swim <= 0) return; var P = Pose; var W = water[(int)Species]; float k = Swim, rest = Rig.Rest[Rig.Hips].Y, lie1 = W.Lie * k, at = (swimPitch * (1 - 0.6f * Dived) + slant + seaPitch.X * (1 - Dived) + (C.Machine ? 0.045f * MathF.Sin(Num.Tau * Stroke) : 0) /* a hull that rides the water */) * k, afloat1 = 1 - MathF.Max(Dived, leaps ? 1 : 0);
+        P.Turn[Rig.Hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (bank + seaRoll.X * (1 - Dived)) * k + rolls) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, at + lie1) * P.Turn[Rig.Hips];
         if (W.Lie > 0)
         {
             P.Hips.Y -= rest * (1 - MathF.Cos(lie1)); P.Hips.Z += (rest - 1.5f) * MathF.Sin(lie1); P.NeckShift = new Vector3(0, 0.38f, -0.54f) * k;   // the head runs up its collar: at rest it sits low before the chest, lying down that is under it

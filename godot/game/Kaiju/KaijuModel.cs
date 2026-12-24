@@ -12,7 +12,7 @@ public sealed class KaijuModel
     public readonly Rig Rig; readonly string path; readonly Species who; static readonly Color[] light = { new(0.22f, 0.94f, 1), new(1, 0.23f, 0.29f), new(1, 0.69f, 0.23f), new(0.71f, 1, 0.23f) }; static readonly Dictionary<(Species, int), KaijuModel> made = new();
     public static KaijuModel Of(Species s, int form) => made.TryGetValue((s, form), out var m) ? m : made[(s, form)] = new KaijuModel(s, form);
     /// <summary>The model of a form: in an exported game the one that is joined already (KaijuBake), in a working copy the .glb.</summary>
-    public static string File(Species s, int form) { string n = $"{s.ToString().ToLowerInvariant()}_f{form}", j = $"{Joined}{n}.scn"; return ResourceLoader.Exists(j) ? j : $"res://assets/kaiju/{n}.glb"; }
+    public static string File(Species s, int form) { string n = $"{s.ToString().ToLowerInvariant()}_f{form}", j = $"{Joined}{n}.scn"; return Prepared.Forms is { } own && FileAccess.FileExists(own + n + ".scn") ? own + n + ".scn" : ResourceLoader.Exists(j) ? j : $"res://assets/kaiju/{n}.glb"; }
     public const string Joined = "res://assets/kaiju/joined/";
     KaijuModel(Species s, int form)
     {
@@ -22,7 +22,7 @@ public sealed class KaijuModel
         Rig = new Rig(names, up, off, mouth, s); scene.Free();
     }
     /// <summary>A body to pose. The meshes are shared between monsters as far as KaijuPack can; what glows is its own, so that one can charge alone.</summary>
-    public Node3D Body(out Skeleton3D bones, out KaijuPack pack, List<ShaderMaterial> hides)
+    public Node3D Body(out Skeleton3D bones, out KaijuPack pack, List<ShaderMaterial> hides, Dictionary<string, ShaderMaterial> plain)
     {
         var scene = GD.Load<PackedScene>(path).Instantiate<Node3D>(); bones = Find<Skeleton3D>(scene); pack = KaijuPack.Of(scene, path); var own = new Dictionary<Material, Material>(); var room = new Aabb(new(-2.6f, -1, -4.2f), new(5.2f, 5, 8.4f)); foreach (var s in pack.Shadows) s.CustomAabb = room;
         foreach (var p in pack.Pictures)
@@ -35,7 +35,7 @@ public sealed class KaijuModel
         }
         return scene;
     }
-    readonly Dictionary<string, Material> plain = new(); float Bump => who == Species.Gormaul ? 1 : 0.89f;
+    float Bump => who == Species.Gormaul ? 1 : 0.89f;
     /// <summary>One of the form's pictures (assets/kaiju/hide, cut out of the model by tools/port/kaiju_maps.py).</summary>
     Texture2D Picture(string n) => GD.Load<Texture2D>($"res://assets/kaiju/hide/{System.IO.Path.GetFileNameWithoutExtension(path)}_{n}.webp") /* path may be the joined model of the package */;
     /// <summary>The model's own pictures in the shader that can also show wounds and the charge (shaders/kaiju_skin.gdshader). One for each monster.</summary>
@@ -44,11 +44,10 @@ public sealed class KaijuModel
         var h = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_skin.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm", "light", "when" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("hurt_skin", Picture("hurt")); h.SetShaderParameter("hurt_relief", Picture("torn"));
         h.SetShaderParameter("bump", Bump); h.SetShaderParameter("colour", light[(int)who]); h.SetShaderParameter("machine", who == Species.Ferrox ? 1f : 0f); h.SetShaderParameter("hurt", 0f); h.SetShaderParameter("charge", 0f); return h;
     }
-    /// <summary>Eyes, mouth, visor and fur never change: one for all monsters of the form.</summary>
-    StandardMaterial3D Plain(string part)
+    /// <summary>Eyes, mouth, visor and fur: never wounded, but they thin out in the lens like the rest.</summary>
+    ShaderMaterial Plain(string part)
     {
-        var orm = Picture("orm"); var m = new StandardMaterial3D { ResourceName = part, AlbedoTexture = Picture("skin"), NormalEnabled = true, NormalTexture = Picture("relief"), NormalScale = Bump, RoughnessTexture = orm, RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Green, Roughness = 1, MetallicTexture = orm, MetallicTextureChannel = BaseMaterial3D.TextureChannel.Blue, Metallic = 1, AOEnabled = true, AOTexture = orm, AOTextureChannel = BaseMaterial3D.TextureChannel.Red, EmissionEnabled = true, EmissionTexture = Picture("light"), Emission = Colors.White, EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
-        if (part == "fur") { m.Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor; m.AlphaScissorThreshold = 0.42f; m.CullMode = BaseMaterial3D.CullModeEnum.Disabled; } return m;
+        var h = new ShaderMaterial { Shader = GD.Load<Shader>(part == "fur" ? "res://shaders/kaiju_fur.gdshader" : "res://shaders/kaiju_plain.gdshader"), ResourceName = part }; foreach (var n in new[] { "skin", "relief", "orm", "light" }) h.SetShaderParameter(n, Picture(n)); h.SetShaderParameter("bump", Bump); return h;
     }
     static T Find<T>(Node n) where T : Node { if (n is T t) return t; foreach (var c in n.GetChildren()) { var r = Find<T>(c); if (r != null) return r; } return null; }
 }

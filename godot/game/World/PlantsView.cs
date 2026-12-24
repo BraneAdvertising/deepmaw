@@ -11,7 +11,8 @@ namespace Deepmaw;
 public partial class PlantsView : Node3D
 {
     readonly World w; readonly List<int> tree = new(); readonly List<byte> sort = new(); readonly Herd[] herd = new Herd[4]; readonly MultiMesh[] down = new MultiMesh[4]; readonly float[] tall = { 10.4f, 7.3f, 4.3f, 1.3f }; float[] buf = new float[1 << 14];
-    readonly List<(int i, int k, float t, float dx, float dz, bool stays)> falling = new(); readonly HashSet<int> busy = new(); RocksView rocks; LeafFall leaves; static readonly Color[] Lost = { new(0.10f, 0.17f, 0.09f), new(0.24f, 0.33f, 0.11f), new(0.42f, 0.46f, 0.17f), new(0.20f, 0.30f, 0.11f) }; ShaderMaterial leaf; readonly ShaderMaterial[] grass = new ShaderMaterial[2]; int seen;
+    readonly List<(int i, int k, float t, float dx, float dz, bool stays)> falling = new(); readonly HashSet<int> busy = new(); RocksView rocks; LeafFall leaves; Blown blown; static readonly Color[] Lost = { new(0.10f, 0.17f, 0.09f), new(0.24f, 0.33f, 0.11f), new(0.42f, 0.46f, 0.17f), new(0.20f, 0.30f, 0.11f) }; ShaderMaterial leaf; readonly ShaderMaterial[] grass = new ShaderMaterial[2];
+    int seen;
     void Shed(int i, int k, float dx, float dz) { float h = ScaleOf(i, k) * tall[k]; leaves.Shed(new Vector3(w.Food.X[i], w.Food.Y[i], w.Food.Z[i]), h, dx, dz, k == 3 ? 0 : 0.9f * MathF.Sqrt(h / 7), Lost[k]); }
     public PlantsView() { }
     public PlantsView(World world) { w = world; }
@@ -23,8 +24,9 @@ public partial class PlantsView : Node3D
         leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter(Names.Of("leaves"), GD.Load<Texture2D>("res://assets/plants/leaves.png"));
         var fine = new Mesh[4]; var plain = new Mesh[4]; Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
         for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; down[k] = Many(a, true); }
-        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { fine[k], plain[k] }, new[] { 130f, k == 3 ? 5 : 1.6f }, new[] { 220, many }, many, true) { ShadowFrom = 16 }; } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall());
+        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { fine[k], plain[k], Speck(k) }, new[] { 130f, 24, k == 3 ? 5 : 1.6f }, new[] { 220, many, many }, many, true, plain[k]) { ShadowFrom = 16 }; } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
     }
+    ArrayMesh Speck(int k) { var m = PlantMeshes.Speck(k).Mesh(); m.SurfaceSetMaterial(0, leaf); return m; }
     MultiMesh Many(Mesh m, bool shadow) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = 64, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-w.Island.Half, -10, -w.Island.Half), new Vector3(2 * w.Island.Half, 140, 2 * w.Island.Half)) }); return mm; }
     static float Dice(int i, uint m) => (((uint)i * m ^ 0x9e3779b9u) * 2654435761u >> 8 & 65535) / 65536f;
     void Take()
@@ -82,11 +84,12 @@ public partial class PlantsView : Node3D
     public void Draw(Camera3D cam, Monster hero, float dt, Vector4? watched = null, float shadow = 300)
     {
         var eye = cam.GlobalPosition; Fall(dt); Stand(cam, shadow); rocks.Draw(eye);
-        var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaves.Draw(dt, wind); leaf.SetShaderParameter(Names.Of("wind"), new Vector4(wind.X, wind.Y, 1 + 10 * w.Sea.Gale, wind.W)); leaf.SetShaderParameter(Names.Of("hero"), h); leaf.SetShaderParameter(Names.Of("watched"), watched ?? new Vector4(hero.X, hero.Y + 1.3f * hero.R, hero.Z, hero.R)); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter(Names.Of("wind"), wind); grass[i].SetShaderParameter(Names.Of("hero"), h); }
+        var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaves.Draw(dt, wind); blown.Follow(cam, w.Sea.Gale, eye.DistanceTo(new Vector3(hero.X, hero.Y + hero.R, hero.Z)), w.Island.Inland(eye.X, eye.Z), wind, dt); leaf.SetShaderParameter(Names.Of("wind"), new Vector4(wind.X, wind.Y, 1 + 10 * w.Sea.Gale, wind.W)); leaf.SetShaderParameter(Names.Of("hero"), h); leaf.SetShaderParameter(Names.Of("watched"), watched ?? new Vector4(hero.X, hero.Y + 1.3f * hero.R, hero.Z, hero.R)); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter(Names.Of("wind"), wind); grass[i].SetShaderParameter(Names.Of("hero"), h); }
     }
     void Meadow()
     {
-        var I = w.Island; const int S = 1024; var b = new float[S * S * 2]; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) { float x = -I.Half + (i + 0.5f) * 2 * I.Half / S, z = -I.Half + (j + 0.5f) * 2 * I.Half / S; b[2 * (j * S + i)] = I.HeightAt(x, z); b[2 * (j * S + i) + 1] = w.Town != null && !w.Town.Meadow(x, z) ? 0 : w.Town != null && w.Town.Park(x, z) ? 1000 : w.Town?.Farm.Crop(x, z) switch { Farm.Kind.Wheat => 2000, Farm.Kind.Ploughed or Farm.Kind.Rows => 0, Farm.Kind.Orchard => 1000, _ => I.Inland(x, z) }; } });
+        var I = w.Island; const int S = 1024; var b = new float[S * S * 2]; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) { float x = -I.Half + (i + 0.5f) * 2 * I.Half / S, z = -I.Half + (j + 0.5f) * 2 * I.Half / S; b[2 * (j * S + i)] = I.HeightAt(x, z); b[2 * (j * S + i) + 1] = w.Town != null && w.Town.Edge.RoadAt(x, z) < 0.8f ? 0 : w.Town != null && w.Town.Garden(x, z) ? 1000 : w.Town != null && w.Town.Park(x, z) && !(w.Town.Meadow(x, z - 0.9f) && w.Town.Meadow(x, z + 0.9f)) ? 0 : w.Town != null && !w.Town.Meadow(x, z) ? 0 : w.Town != null && w.Town.Park(x, z) ? 1000 : w.Town != null && w.Town.Farm.Track(x, z) ? 0 : w.Town?.Farm.Crop(x, z) switch { Farm.Kind.Wheat => 2000, Farm.Kind.Ploughed or Farm.Kind.Rows => 0, Farm.Kind.Orchard or Farm.Kind.Mown => 1000, _ => I.Inland(x, z) }; } });
+        if (w.Town != null) foreach (var q in w.Town.Gardens.Beds) { int C(float v) => Math.Clamp((int)MathF.Round((v + I.Half) / (2 * I.Half) * S - 0.5f), 0, S - 1); for (int j = C(q.Z - q.B + 0.5f); j <= C(q.Z + q.B - 0.5f); j++) for (int i = C(q.X - q.A + 0.5f); i <= C(q.X + q.A - 0.5f); i++) b[2 * (j * S + i) + 1] = q.Rows ? 1200 : 1400; }
         var by = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, by, 0, by.Length); var tex = ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rgf, by));
         for (int g = 0; g < 2; g++)
         {
@@ -103,6 +106,6 @@ public partial class PlantsView : Node3D
     static ArrayMesh Tuft(Material mat, int coarse)
     {
         const int B = 7; var v = new Vector3[B * 3]; var c = new float[B * 12]; float wide = coarse == 0 ? 0.009f : 0.012f; for (int i = 0; i < B; i++) { float a = i * 2.39996f, r = 0.03f * MathF.Sqrt(i), h = 0.4f * (0.55f + 0.45f * (i * 5 % B) / (B - 1f)), le = h * (0.18f + 0.34f * (i * 3 % B) / B); v[i * 3] = new Vector3(-wide, 0, 0); v[i * 3 + 1] = new Vector3(wide, 0, 0); v[i * 3 + 2] = new Vector3(0, h, 0); for (int e = 0; e < 3; e++) { int o = (i * 3 + e) * 4; c[o] = MathF.Cos(a) * r; c[o + 1] = MathF.Sin(a) * r; c[o + 2] = MathF.Cos(a) * le; c[o + 3] = MathF.Sin(a) * le; } }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Custom0] = c; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr, null, null, (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); m.SurfaceSetMaterial(0, mat); return m;
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Custom0] = c; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr, null, null, (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); m.SurfaceSetMaterial(0, mat); return m;
     }
 }

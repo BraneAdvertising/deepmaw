@@ -11,12 +11,22 @@ public static class Ahead
     static IEnumerable<string> Files(Species s, int from = 0) { for (int i = from; i < 4; i++) { string f = KaijuModel.File(s, i); if (ResourceLoader.Exists(f)) yield return f; } }
     /// <param name="from">the smallest form that is needed; 3 = only the full grown one</param>
     public static void Want(Species s, int from = 0) { foreach (var f in Files(s, from)) if (!have.ContainsKey(f) && asked.Add(f)) ResourceLoader.LoadThreadedRequest(f); }
+    /// <summary>What every match needs whoever plays: pictures of the town, the sky, the sea and the effects, plants, army, the common fish, the recordings; and .NET's own work (Beforehand, Rehearsal). Begun behind the title.</summary>
+    public static void Common()
+    {
+        if (begun) return; begun = true; Rehearsal.Start(); Beforehand.Start(); Sounds.SoundBank.Begin();
+        foreach (string d in new[] { "town", "sky", "fx", "sea", "plants", "army" }) foreach (string n in DirAccess.GetFilesAt("res://assets/" + d)) { string f = "res://assets/" + d + "/" + n.Replace(".import", "").Replace(".remap", ""); if (n.EndsWith(".import") && ResourceLoader.Exists(f) && all.Add(f)) asked.Add(f); }
+        foreach (string k in SeaModels.SeaCast.Kinds) asked.Add($"res://assets/sea_life/{k}.glb"); foreach (string f in asked) if (!have.ContainsKey(f)) ResourceLoader.LoadThreadedRequest(f);
+    }
+    static bool begun; static readonly HashSet<string> all = new();
+    /// <summary>Is anything still on its way?</summary>
+    public static bool Busy => asked.Count > 0;
     /// <summary>To be called once a picture: takes over what is ready.</summary>
     public static void Look()
     {
-        if (asked.Count == 0) return; string done = null; foreach (var f in asked) { var s = ResourceLoader.LoadThreadedGetStatus(f); if (s == ResourceLoader.ThreadLoadStatus.Loaded) { have[f] = ResourceLoader.LoadThreadedGet(f); done = f; break; } if (s != ResourceLoader.ThreadLoadStatus.InProgress) { done = f; break; } } if (done != null) asked.Remove(done);
+        if (asked.Count == 0) return; string done = null; foreach (var f in asked) { var s = Held.LoadStatus(f); if (s == ResourceLoader.ThreadLoadStatus.Loaded) { have[f] = ResourceLoader.LoadThreadedGet(f); done = f; break; } if (s != ResourceLoader.ThreadLoadStatus.InProgress) { done = f; break; } } if (done != null) asked.Remove(done);
     }
     public static bool Ready(Species s, int from = 0) { foreach (var f in Files(s, from)) if (!have.ContainsKey(f)) return false; return true; }
     /// <summary>Forgets everybody but these: a big form is over 200 MB on the graphics card.</summary>
-    public static void Keep(params Species[] who) { var stay = new HashSet<string>(); foreach (var s in who) foreach (var f in Files(s)) stay.Add(f); foreach (var f in new List<string>(have.Keys)) if (!stay.Contains(f)) have.Remove(f); }
+    public static void Keep(params Species[] who) { var stay = new HashSet<string>(); foreach (var s in who) foreach (var f in Files(s)) stay.Add(f); foreach (var f in new List<string>(have.Keys)) if (!stay.Contains(f) && f.Contains("/kaiju/")) have.Remove(f); }
 }

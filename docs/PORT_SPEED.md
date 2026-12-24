@@ -6,6 +6,18 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## State of 2026-12-24, evening
+**One hour of play** (`tools/port/soak.sh`, packed game, no window, 12 matches one after the other, starts from R 1.1 to 60 000, twice round): the whole program stays between 2.1 and 2.3 GB from the third match on; the second round lies about 150 MB above the first. Middle picture 0.8 to 2.9 ms, 99 % 2.9 to 7.1, over 8 ms 89 of 212 389, over 40 ms three (two at the first picture of a Continents match, one collection).
+- **Memory grew by 1 GB a minute among falling houses** (10 GB after 42 minutes). Cause: my own change of this morning. An array given to the engine (`a[i] = array`) is a copy in the engine's memory until .NET collects; with arrays used again .NET hardly ever collects, and it cannot see how much hangs on them. Now `using Variant v = array;` and `mesh.Dispose()` once the node has it.
+- **The army in the late stages** cost 2.5 to 3.3 ms a step, up to 190 ms a picture on one seed: lines of sight tested a point every 3 m over 60 km. Now only where houses stand: 0.01 ms, the same answers on 3000 lines (godot/test/SightChecks.cs).
+- **Values read back by name in every picture** (GetShaderParameter, GetMeta, GetBusIndex) made up to 5000 engine handles a second and collections of 45 to 115 ms. Keep such a value in a field.
+- Collections, with a budget like an ordinary PC's (32 MB): 25 to 33 ms, two or three a minute among falling houses. A smaller budget halves that, but the packed game ignores the setting.
+
+**The first start** (`tools/port/firststart.sh`): 200 pictures and 16 monsters in about 14 s on 4 cores, 377 MB of pictures. Tried: an empty folder, a file cut short, killed after 3, 9 and 13 s, closed half way, a full disk, a folder that may not be written, no place at all. It writes into the player's folder, else beside the game, else into the folder for passing files; if none takes them there is a page with the reasons and "Try again".
+
+**Loading and the card's memory** (High, 1920x1080, `--load`, direct start without the title): READY 7.9 s in a working copy, 7.5 in the packed game, both with the software card taking in the pictures. In the working copy 3.7 s are the monsters, which the packed game has joined; there the rest is spread: stage 0.9, isles 0.9, others 0.9, people 0.7, rules 0.6, plants 0.6. The card holds about 870 MB before the picture buffers: monsters 434, town and ground 136, isles 111, picture settings 59, sky 41. The rehearsal and the translation beside the loading cost nothing measurable.
+**The two long pictures after the start** come only in the first match of a program, and the engine builds no drawing program in them: the software card has not drawn that view yet. The loading tour now ends with it: 10.8 -> 2.5 s and 2.1 -> 2.2 s there. Whether a real card has such pictures at all is not known.
+
 ## State of 2026-12-24, midday (port/next 564077bc and what is below; the older tables further down are from the morning)
 **The exported game** (Linux build, no window, 60 s, houses, army, hunters, sea life, 73 islands in it):
 | match | middle ms | 99 % | longest | over 4 ms of 3600 | garbage KB/s |
@@ -32,7 +44,23 @@ Dearest: rules 0.32 to 0.41 ms, plants 0.19 to 0.38, sea 0.18 to 0.22, people an
 | one test picture, working copy, software card | 6.5 GB | 749 MB |
 
 So the game itself stays far below 2.5 GB. The 5.5 GB on top come with drawing on the software card (its memory and probably its translated shaders), which no player has. For us it means: **two pictures at a time on 16 GB, not three.** The card's number is without the picture buffers of 1920x1080.
-Raw monster pictures add about 0.7 GB in a working copy; `python3 tools/port/textures.py` and an import (7 minutes, once) save that and 4 s at every start. The exported game has them packed already.
+
+## The package (zip for Windows, 2026-12-24 afternoon)
+| | zipped MB | |
+|---|---|---|
+| sea animals' models | 186 -> 8 | a fresh copy never wrote their pictures, so Godot put them uncompressed into the models. `tools/port/pictures.py` takes them out before the import |
+| 61 of 92 sea animals | in the above | never loaded by the game: `tools/port/unused.py` leaves them out (they stay in git) |
+| pictures of monsters and sea animals | 281 -> 53 | they go in as small .webp and .jpg files (`tools/port/slim.py`); the player's PC packs them once |
+| monsters' models | 104 -> 24 | plain .glb instead of joined and imported scenes; joined at the first start |
+| .NET | 38 -> 22 | `tools/port/prune` takes out what cannot be reached from our code, and the debugger's files |
+
+**The first start** (game/Look/Prepared.cs, core/Pack/Blocks.cs, KaijuBake.cs): a page with a bar, 9 s for 160 pictures on 4 cores and about 4 s for 16 monsters, once for each version of the pictures. It writes 407 MB into the player's folder (%APPDATA%/DEEPMAW-game). With too little space there it says so and closes.
+- Packing in C#: 0.07 to 0.6 s a picture on one core. Error against the original 37 to 50 dB, the engine's own encoder 35 to 48 on the same ten pictures: better on 5, equal on 2, worse on 3 (by at most 2.7 dB). `res://demo/pack.tscn` measures it.
+- Joined from a plain .glb or from the editor's import: all 16 forms have the same points, normals, bones, shapes and parts (`res://demo/forms.tscn`; two different forms fail it).
+- A build takes about 2 minutes instead of 10 or more: the slow import of the fine form is gone, and with it tools/port/textures.py.
+
+**First events:** the first sound, blast or splash cost 3 to 7 ms because .NET translates a method at its first call. `Look/Beforehand.cs` does all 8371 methods on another thread while the match loads (1.5 s). Pictures over 4 ms at R 40: 8 -> 1 of 2700; longest 10 to 11 -> 5.7 ms.
+**Behind the title** (`Ui/Ahead.cs`, `Common`) now begin: that translation, the rehearsal, the recordings, the pictures of town, sky, sea and effects, plants, army, fish and big sea animals. Measured before the big sea animals were on the list: START to READY 4.1 -> 3.5 s in a working copy without a window.
 
 ## Rules alone (seed 7, warm)
 | match | middle ms a step | 99 % | longest, 3 runs |

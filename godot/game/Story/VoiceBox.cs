@@ -8,8 +8,8 @@ public partial class VoiceBox : Node
     public static Voice Lines() => FileAccess.FileExists(Dir + "lines.json") ? new Voice(FileAccess.GetFileAsString(Dir + "lines.json")) : new Voice();
     public override void _Ready()
     {
-        Way("reel", 230, 4300, 0.12f, 1); Way("radio", 480, 2800, 0.45f, 2); Way("pa", 320, 3600, 0.25f, 0); Way("tinny", 520, 2600, 0.15f, 0); Way("air", 160, 5200, 0, 0); AddChild(voice = new AudioStreamPlayer { Bus = "Voices" }); AddChild(fx = new AudioStreamPlayer { Bus = "Effects" });
-        foreach (var f in new[] { "p", "c1", "c2", "c3" }) if (ResourceLoader.Exists(Dir + f + ".mp3")) files[f] = GD.Load<AudioStream>(Dir + f + ".mp3"); beep = Tone();
+        Way("reel", 230, 4300, 0.12f, 1); Way("radio", 480, 2800, 0.45f, 0); Way("pa", 320, 3600, 0.25f, 0); Way("tinny", 520, 2600, 0.15f, 0); Way("air", 160, 5200, 0, 0); AddChild(voice = new AudioStreamPlayer { Bus = "Voices" }); AddChild(fx = new AudioStreamPlayer { Bus = "Effects" });
+        foreach (var f in new[] { "p", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "x3", "x1", "x2" }) if (ResourceLoader.Exists(Dir + f + ".mp3")) files[f] = GD.Load<AudioStream>(Dir + f + ".mp3"); beep = Tone(); sonar = Sonar();
     }
     static void Way(string name, float from, float to, float drive, float db)
     {
@@ -21,6 +21,11 @@ public partial class VoiceBox : Node
     /// <summary>The recordings differ by many dB; this brings every line to the same loudness (tools/port/sound/lines.py).</summary>
     float Even(Line l) { even ??= FileAccess.FileExists("res://assets/sound/lines.json") ? Json.ParseString(FileAccess.GetFileAsString("res://assets/sound/lines.json")).AsGodotDictionary() : new(); return even.TryGetValue(l.File + ":" + l.Off.ToString("F2", System.Globalization.CultureInfo.InvariantCulture), out var v) ? v.AsSingle() : 0; }
     Godot.Collections.Dictionary even;
+    AudioStreamWav sonar;
+    /// <summary>A falling sine and its echo (web: ping() in js/story_deep.js).</summary>
+    static AudioStreamWav Sonar() { const int hz = 22050, n = hz * 17 / 10; var b = new byte[n * 2]; double a = 0; for (int i = 0; i < n; i++) { float t = i / (float)hz; a += 2 * Math.PI * (1480 - 100 * MathF.Min(1, t / 0.9f)) / hz; float e = MathF.Exp(-4.5f * t) * MathF.Min(1, t / 0.004f) + (t > 0.45f ? 0.3f * MathF.Exp(-4.5f * (t - 0.45f)) : 0); short v = (short)(11000 * e * Math.Sin(a)); b[2 * i] = (byte)v; b[2 * i + 1] = (byte)(v >> 8); } return new AudioStreamWav { Data = b, Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = hz }; }
+    /// <summary>near: 1 beside it, less from afar.</summary>
+    public void Ping(float near) { fx.Stream = sonar; fx.VolumeDb = Mathf.LinearToDb(MathF.Max(0.02f, 0.8f * near)); fx.Play(); }
     public void Beep() { fx.Stream = beep; fx.Play(); }
     public void Hush() { voice.Stop(); left = 0; }
     public override void _Process(double dt) { if (left > 0 && (left -= dt * Engine.TimeScale) <= 0) voice.Stop(); }

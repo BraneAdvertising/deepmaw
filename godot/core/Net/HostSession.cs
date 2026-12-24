@@ -48,6 +48,8 @@ public sealed class HostSession
     public bool Waiting(int seat) => !_g[seat].In && _g[seat].GoneAt >= 0;
     /// <summary>every lasting change so far, in order</summary>
     public IReadOnlyList<WorldEvent> Log => _log;
+    /// <summary>the host's own name and monster; the next match with the same people begins with it</summary>
+    public void Card(int species, string name) { _g[0].Species = species; _sim.Card(0, species, name); }
     public int ActorOf(int seat) => _g[seat].Actor;
     public bool IsIn(int seat) => seat >= 0 && seat < _seats && _g[seat].In;
     /// <summary>inputs that came too late / were not there at their tick, since the start</summary>
@@ -60,7 +62,7 @@ public sealed class HostSession
         for (int s = 0; s < _seats; s++) _in[s] = s == 0 ? Input : _g[s].In ? InputAt(_g[s]) : default;
         _sim.Step(Tick, _in);
         for (int n; (n = _sim.TakeEvents(_ev)) > 0;) { for (int i = 0; i < n; i++) _log.Add(_ev[i]); if (n < _ev.Length) break; }
-        _now.Tick = Tick; _now.Present = 0; int c = Math.Min(_sim.ActorCount, NetConst.MaxActors); for (int i = 0; i < c; i++) { _now.A[i] = _sim.Actor(i); _now.Present |= 1u << i; }
+        _now.Tick = Tick; _now.Present = 0; int c = Math.Min(_sim.ActorCount, NetConst.MaxActors); for (int i = 0; i < c; i++) if (_sim.There(i)) { _now.A[i] = _sim.Actor(i); _now.Present |= 1u << i; }
         _past[Tick % Ring].CopyFrom(_now); _told[Tick % Ring] = _log.Count;
         for (int s = 1; s < _seats; s++)
         {
@@ -94,6 +96,7 @@ public sealed class HostSession
             if (m == Msg.Hello) { if (g == null) Hello(peer, ref r); }
             else if (g == null) continue;
             else if (m == Msg.Input) TakeInput(g, ref r);
+            else if (m == Msg.Card) { int kind = (int)r.U(8); string name = CardText.Read(ref r); if (!r.Bad) { g.Species = kind; _sim.Card(g.Seat, kind, name); } }
             else if (m == Msg.Doubt) { int id = (int)r.U(16); if (!r.Bad) _sim.Doubted(id); }
             else if (m == Msg.Bye) { Leave(g, false); _net.Drop(peer); }
         }

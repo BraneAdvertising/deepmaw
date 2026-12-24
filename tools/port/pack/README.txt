@@ -2,7 +2,9 @@ DEEPMAW - first playable version, for trying out
 
 START     Unpack the whole folder, then double click DEEPMAW.exe.
           Windows may say it does not know the program: More info, Run anyway.
-          The very first start takes longer (it prepares the graphics card).
+          Keep all files of the folder together. The very first start takes
+          longer: a page with a bar prepares the pictures for your PC, once,
+          and needs about 1 GB of free disk space.
 
 KEYS      W A S D or arrows   move          Mouse        look around
           Left button or J    bite          Right button or F   heat ray (hold)
@@ -18,9 +20,9 @@ AIM       Eat what is smaller than you, grow, and swallow your rivals.
 
 SLOW?     Settings, Graphics: Low, Medium, High, Ultra. It changes at once.
 
-SEND ME   Please double click "Speed test.cmd" once. It plays nine places at
-          every graphics level by itself, about five minutes, then shows a
-          table. Press "Copy the result" and paste it into your message.
+SEND ME   Please double click "Speed test.cmd" once. It plays eleven
+          places at every graphics level by itself, five to six minutes, then
+          shows a table. Press "Copy the result" and paste it into your message.
 
           The numbers are also in "DEEPMAW speed test result.txt" beside
           DEEPMAW.exe.

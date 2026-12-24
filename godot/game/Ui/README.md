@@ -34,3 +34,13 @@ ui.Say("Officer", "It is in the harbour.", 4); ui.ShowEnd(new EndResult { ... })
 - Keys and buttons are drawn by `Glyph.cs`; `UiSettings.Label(id)` says what to draw, `PadOf` / `SetPad` change the gamepad. Ask `UiSettings.Held(id)` instead of `Input.IsActionPressed` for what may be switched on by one press.
 - Before anything flashes ask `UiSettings.Flashing`; shaking is multiplied by `UiSettings.Shake`.
 - The story: `TitleScreen.Story` starts `game/Story/StoryGame.cs`; `EndResult.Buttons` gives an end screen buttons of its own.
+- Title monsters: all four, full grown, one after the other every 20 s; `--monster=ferrox` holds one for a picture.
+- Small map: `MapView.cs`. From about 100 m of height it leaves the town's plan and follows the hero over the islands (`HudState.MapX/MapY/MapZoom`, `Lands`).
+- Online: `PartyScreen.cs` draws lobby and result from `net.Rules.Party`; `GameLink.Party()` fills it. `net.OwnPages` is false, so the net's own pages stay hidden. Two programs by themselves: `--auto` with `--meet`, `--party=`, `--players=`, `--length=`, `--wait=`, `--rounds=`.
+- `GameLink.Cover()`: the "Loading" sheet while a match is drawn beforehand. A full-screen Control needs `SetAnchorsAndOffsetsPreset`; `SetAnchorsPreset` alone leaves it at size zero.
+- HUD and menus: `UiRoot` hides the HUD behind the menu. Whoever sets `ui.Hud.Visible` every frame must ask `ui.Pause.Visible` too.
+- Every length on screen goes through `UiSettings.Length(m)` (metric or imperial).
+- `Tour.cs`: `--tour=DIR [--pad] [--only=settings,howto,story,duel,feast,free,survival,together] [--look=s] [--tell]` plays title, settings, every mode and back with made-up key or pad events, prints `TOUR ok` / `TOUR FLAW` and stores pictures. The player's settings and save are not touched. One game takes 6 to 9 GB with the software card: run one at a time.
+- Signs: `core/Play/Lead.cs`. In a match `GameLink` shows "Food" (green) when the mass has grown by less than 10 % in 20 s and nothing else is asked for; it goes when the place is reached. In the story `StoryGame.Sign()` shows the nearest thing an open goal counts, and food when only growing is left. The coach explains both.
+- Credits: `CreditsPage.cs` shows `assets/credits.json`. After a change of LICENSES.md or docs/PORT_SOUND.md run `python3 -I tools/port/credits.py` (game.sh does it too; `godot/test` fails while a source is missing).
+- `Subtitles.Below`: a spoken line stands beside the list of goals when that reaches down to it.

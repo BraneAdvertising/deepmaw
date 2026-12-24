@@ -17,16 +17,19 @@ vec3 other_shore(vec2 p) {
 float along(vec2 p) { if (beyond(p)) { vec3 o = other_shore(p); if (o.z > 0.0) return o.y; } return clamp(atan(p.y, p.x) / 6.28318531 + 0.5, 0.0, 0.999999); }
 float bend(vec2 p) { return 0.5 * sin(p.x * 0.031 + 1.3 * sin(p.y * 0.017)) + 0.35 * sin(p.y * 0.043 + 1.1 * sin(p.x * 0.023 + 2.0)) + 0.12 * sin((p.x + p.y) * 0.13); }
 float off_shore(vec2 p) { if (beyond(p)) { vec3 o = other_shore(p); if (o.z > 0.0) return o.x; } vec2 uv = (p + half_size) / (2.0 * half_size); return -texture(coast, clamp(uv, 0.001, 0.999)).r + max(0.0, max(abs(p.x), abs(p.y)) - half_size); }
-float phase(float s, vec2 p) { return (time + 2.0 * sqrt((max(s, 0.0) + 1.5) / (9.81 * 0.045))) / PERIOD + bend(p); }
+/* the last metres: the edge of the water is never a straight line */
+float frill(float s, vec2 p) { return (0.034 * sin(p.x * 0.83 + 1.9 * sin(p.y * 0.61)) + 0.022 * sin(p.y * 1.93 + 1.6 * sin(p.x * 1.37 + 1.0))) * (1.0 - smoothstep(3.0, 16.0, s)); }
+float phase(float s, vec2 p) { return (time + 2.0 * sqrt((max(s, 0.0) + 1.5) / (9.81 * 0.045))) / PERIOD + bend(p) + frill(s, p); }
 float wave_size(int j, float u) { return (0.72 + 0.4 * rnd(j * 7 + 3)) * (0.5 + 0.62 * ring(u, 96, j) + 0.3 * ring(u, 320, j + 5000)); }
 float bed_depth(float s) { return 0.3 + 0.045 * max(s, 0.0) + 0.0009 * s * s; }
-float surf_size(float s) { return 1.05 * (1.0 + 1.2 * gale) * pow(2.0 / bed_depth(s), 0.22) * (1.0 - smoothstep(75.0, 130.0, s)) * smoothstep(0.0, 4.0, s); }
+float surf_size(float s) { return 1.05 * (1.0 + 1.2 * gale) * pow(2.0 / bed_depth(s), 0.22) * (1.0 - smoothstep(75.0, 130.0, s)); }
+float dying(float s) { return smoothstep(0.0, 7.0, s); }   // what is left of its height at the waterline: the rest runs up the sand. Not part of surf_size, or a wave that broke long ago would be taken for a clear one again
 struct Wave { float h; float p; float k; float broken; float plunge; };   // height it stands, profile 0..1 here, height over what the depth carries, share that is white water, how hard it plunges
 Wave wave_at(float s, float x, int j, float u) {   // x: periods since its crest passed (before it: negative)
 	Wave w; float d = bed_depth(s), H = surf_size(s) * wave_size(j, u), lim = 0.8 * d + 0.1 * H; w.k = H / lim; w.plunge = smoothstep(0.34, 0.74, ring(u, 96, j + 9000) + 0.2 * gale);
-	w.broken = smoothstep(0.84 + 0.22 * w.plunge, 1.12 + 0.22 * w.plunge, w.k); w.h = H * lim / pow(H * H * H + lim * lim * lim + 1e-9, 0.33333);
+	w.broken = smoothstep(0.84 + 0.22 * w.plunge, 1.12 + 0.22 * w.plunge, w.k); w.h = dying(s) * H * lim / pow(H * H * H + lim * lim * lim + 1e-9, 0.33333);
 	float wf = mix(mix(0.40, 0.13, smoothstep(0.15, 0.85, w.k)), 0.07, w.broken), a = x < 0.0 ? min(-x / wf, 1.0) : min(x / 0.48, 1.0); w.p = pow(max(0.5 + 0.5 * cos(3.14159265 * a), 1e-5), x < 0.0 ? 1.15 : mix(1.9, 1.25, w.broken)); return w; }
-float trough(float s) { float H = 0.8 * surf_size(s), d = 0.8 * bed_depth(s); return 0.26 * H * d / sqrt(H * H + d * d + 1e-9); }
+float trough(float s) { float H = 0.8 * surf_size(s) * smoothstep(0.0, 4.0, s), d = 0.8 * bed_depth(s); return 0.26 * H * d / sqrt(H * H + d * d + 1e-9); }
 float run_size(int j, float u) { return 0.46 * (1.0 + 0.8 * gale) * wave_size(j, u) * (0.62 + 0.45 * ring(u, 1200, j + 12000) + 0.31 * ring(u, 4100, j + 15000)); }   // the edge of the wash runs up in tongues
 float run_up(float q, float u) { float n = floor(q), f = q - n; return max(run_size(int(n), u) * smoothstep(0.0, 0.2, f) * pow(f + 1e-6, 0.45) * exp(-3.2 * f), run_size(int(n) - 1, u) * pow(f + 1.0, 0.45) * exp(-3.2 * (f + 1.0))) - 0.02; }   // up the sand fast, back slowly. It starts from what the wave before left: a jump here ran along the beach as a straight edge in the water
 float breaker(float s, float q, float u) { int j = int(floor(q + 0.5)); Wave w = wave_at(s, q - float(j), j, u); return w.h * w.p - trough(s) + run_up(q, u) * (1.0 - smoothstep(1.0, 14.0, s)); }

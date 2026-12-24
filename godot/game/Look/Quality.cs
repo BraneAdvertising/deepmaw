@@ -13,6 +13,8 @@ public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float M
     public float ShadowArm { get; init; } = 22;
     /// <summary>Tufts of grass along one side of the meadow round the camera, 1 = High.</summary>
     public float Grass { get; init; } = 1;
+    /// <summary>The ground of the town (shaders/city/ground.gdshader): 0 plain asphalt with its paint, 1 with patches, drains and covers, 2 everything.</summary>
+    public int Road { get; init; } = 2;
     /// <summary>Side of the picture of the clouds; rain drops; street lamps that throw light; steps of the mirror in wet streets.</summary>
     public int Dome { get; init; } = 1024; public int Drops { get; init; } = 9000; public int Lights { get; init; } = 32; public int MirrorSteps { get; init; } = 40;
     /// <summary>Steps with which the sea looks for the shore, the houses and the monsters it mirrors; 0: it mirrors the sky alone.</summary>
@@ -27,9 +29,9 @@ public partial class Quality : Node
     public static readonly LookLevel[] Levels =
     {
         new("low",    Viewport.Scaling3DModeEnum.Bilinear, 0.50f, 0.74f, 2048, 260, false, false, false, false, false, false, false, 3, true, 0.35f, 0.4f, 0.4f)
-            { ShadowArm = 14, Grass = 0.5f, Dome = 512, Drops = 1500, Lights = 0, MirrorSteps = 0 },
-        new("medium", Viewport.Scaling3DModeEnum.Fsr2,     0.50f, 0.74f, 4096, 480, true, true, false, false, false, true, false, 1.5f, false, 0.6f, 0.7f, 0.65f)
-            { ShadowArm = 18, Grass = 0.75f, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0 },
+            { ShadowArm = 14, Grass = 0.5f, Road = 0, Dome = 512, Drops = 1500, Lights = 0, MirrorSteps = 0 },
+        new("medium", Viewport.Scaling3DModeEnum.Fsr2,     0.50f, 0.65f, 4096, 360, false, true, false, false, false, true, false, 1.5f, false, 0.6f, 0.7f, 0.65f)
+            { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0 },
         new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
         new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 8192, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
             { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, MirrorSteps = 64, SeaMirror = 32 },
@@ -44,6 +46,12 @@ public partial class Quality : Node
     public float GpuMs { get; private set; } public float CpuMs { get; private set; } public float Scale => gov.Scale; public bool Picking => pick != null;
     /// <summary>The level is too heavy even with the smallest picture: ten seconds long. The interface may offer the next lower one.</summary>
     public event Action TooSlow;
+    /// <summary>What is really at work at this moment, read back from the engine, for everything that measures: null when it is the level asked for, else what is wrong.</summary>
+    public static string Wrong(Node n, string asked)
+    {
+        var v = n.GetViewport(); var l = Now; if (l.Id != asked) return $"level {l.Id} instead of {asked}"; if (It == null || It.Warming || It.Picking) return "still loading or choosing"; if (v.Scaling3DMode != l.Up || MathF.Abs(v.MeshLodThreshold - l.Lod) > 0.001f) return $"the window is not set for {asked}"; if (!It.Dynamic && MathF.Abs(v.Scaling3DScale - l.Max) > 0.001f) return $"drawn at {v.Scaling3DScale:F2} instead of {l.Max:F2}";
+        It.Find(n.GetTree().Root); return It.env == null ? null : It.env.VolumetricFogEnabled != (l.Air && WantAir) || It.env.SsaoEnabled != l.Ssao ? $"the air is not that of {asked}" : null;
+    }
     /// <summary>The next lower level, null at the lowest.</summary>
     public static LookLevel Below { get { int i = Array.IndexOf(Levels, Now); return i > 0 ? Levels[i - 1] : null; } }
     /// <summary>TooSlow has been said for this level and nobody has answered yet: the interface offers Below for a while.</summary>
@@ -63,7 +71,7 @@ public partial class Quality : Node
     public static LookLevel Find(string id) => Array.Find(Levels, l => l.Id == id) ?? Levels[2];
     public override void _Ready()
     {
-        guard = new ShadowGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
+        if (IsInstanceValid(It) && It != this && It.IsInsideTree() && !It.IsQueuedForDeletion()) GD.PushError("TWO Quality nodes: they fight over the level. Main, the story and Survival bring their own."); guard = new ShadowGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
         string fix = Main.Arg("quality"); if (fix != null || Main.Arg("shot") != null) { Dynamic = Main.Arg("dynamic") != null; Set(Find(fix ?? "high")); Warm(); return; }
         var f = new ConfigFile(); if (f.Load(File) == Error.Ok && f.GetValue("quality", "picked", false).AsBool()) { Set(Find(UiSettings.Quality)); Warm(); return; }
         pick = new QualityPicker(); if (RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu && Main.Arg("trial") == null) { pick.Weak(); Picked(); } else Try(); Warm();

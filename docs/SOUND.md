@@ -138,3 +138,10 @@ Still missing: a real house coming down, large sheets of glass, tearing flesh, t
 - **Water:** the surface parts two worlds (`Waterline`): what is on its other side is 13 dB fainter and dull; the hero's own voice under water has a bus of its own (`Own`) and stays loud.
 - **Spoken lines** all lie at the same loudness: `python3 tools/port/sound/lines.py` after new recordings.
 - **Loudness of every mode:** `bash tools/port/sound/loud.sh [mode...]`.
+- **Voices, steps, screams, crowd, brick:** `python3 tools/port/sound/free.py [voices,steps,town]`, only from CC0 masters in tools/snd_src/free and synthesis. Five states: mutter (calm), hunt, hurt, die, roar (triumphant); six grounds: sand, grass, street, wet, shallow, rubble (heaps of a fallen house and roofs).
+- **Walls:** skins 0 to 9 of core/City are glass, from 40 m up on steel; 12 and 13 plaster; the others brick (`SoundWorld.WallOf`).
+- **Life round the town, eating, finishers** (`SoundLife.cs`, pack `life`): each species eats in its own way (`eat.<species>`); whoever has somebody in its jaws or hands is read from the fight every picture (`Grips`). Church bells strike the hours of the passing day, and quickly when many people near by are afraid (once in two minutes). Hens, sheep, dogs, garden birds and pigeons fade out for a hero of R 2.5 to 14.
+- **Chapters 4 to 6** (`SoundStory.cs`): the scene sets `Ward` and `Camp`; `Shots()` after every step, because the rules forget tasers, walls and shots at the next. Alarms ring 12 to 15 s, then a few seconds in about 40.
+- **Title screen** (`TitleMusic.cs`): `mus_menu` at -24 LUFS, in over 1.5 s, on while a match is built, out over 3 s when it can be seen. Record the join: `$GODOT --headless --path godot -- --titlerec=/tmp/t.wav --titlefor=8 --soundfor=60`.
+- **Staged moments** for recording: `demo/sound_play.tscn -- --scene=finish --who=ferrox`, `lock`, `farm`, `harbour`, `church`, `garden`, `lamps`, `heaps`.
+- **Rare moments** in the real game: `demo/sound_play.tscn -- --scene=dive|beast|pistols`. `--soundlog` also prints what sound costs, and every picture in which it took more than 4 ms; `--nosound` leaves it out to compare.

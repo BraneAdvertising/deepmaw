@@ -56,7 +56,7 @@ public static class StoryMap
             Aim = "Follow the ambulances. Empty the hospital.", Tip = "Staff run for the exits or hide in the corners. Security calls the police. Leave nobody inside.",
             After = "St. Mercy is closed. The mayor has called in soldiers for every bridge.",
             Goals = new ChapterGoal[] { new("staff", "Eat hospital staff"), new("pats", "Eat patients"), new("empty", "Empty the hospital"), new("size", "Grow to {height}", HeightM: 7.015), new("medic", "Eat a paramedic", Count: 1, Bonus: true) },
-            EnterM = 3.68, LeastM = 3.68, MostM = 7.59, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "night",
+            Ready = true, EnterM = 3.68, LeastM = 3.68, MostM = 7.59, Levels = new[] { 0, 0, 0, 0, 0 }, Light = "night",
         },
         new("cordon", 5, 3, "CONTAINMENT", "They have drawn a line around the city.", 0.38f, 0.67f)
         {
@@ -64,7 +64,7 @@ public static class StoryMap
             Aim = "Come out of the water and break the line.", Tip = "Smash the checkpoints on the red line and eat what shoots at you. The tanks come once you are big enough to scare them.",
             After = "The cordon is broken. The army falls back along the shore to Fort Calder.",
             Goals = new ChapterGoal[] { new("rb", "Smash roadblocks", Count: 3), new("sold", "Eat soldiers", Count: 12), new("armor", "Eat an army vehicle", Count: 1, Bonus: true), new("out", "Break out of the cordon"), new("size", "Grow to {height}", HeightM: 18.4) },
-            EnterM = 6.9, LeastM = 6.9, MostM = 11.5, Levels = new[] { 0, 1, 0, 0, 1 }, Light = "day",
+            Ready = true, EnterM = 6.9, LeastM = 6.9, MostM = 11.5, Levels = new[] { 0, 1, 0, 0, 1 }, Light = "day",
         },
         new("fort", 6, 3, "FORT CALDER", "Destroy the base before it destroys you.", 0.47f, 0.76f)
         {
@@ -72,7 +72,7 @@ public static class StoryMap
             Aim = "Follow the trucks to Fort Calder and flatten it.", Tip = "Smash the radar, the fuel tanks, the barracks and the hangars. Eat the city around them to grow. Hangar 9 will not open for you.",
             After = "The sea had made it. The sea would hide it.",
             Goals = new ChapterGoal[] { new("radar", "Knock out the radar"), new("fuel", "Blow up the fuel depot"), new("barracks", "Flatten the barracks"), new("hangar", "Wreck the hangars"), new("size", "Grow to {height}", HeightM: 46), new("sea", "Retreat to the sea", Last: true) },
-            EnterM = 18.4, LeastM = 18.4, MostM = 27.6, Levels = new[] { 0, 2, 1, 2, 2 }, Light = "sunset",
+            Ready = true, EnterM = 18.4, LeastM = 18.4, MostM = 27.6, Levels = new[] { 0, 2, 1, 2, 2 }, Light = "sunset",
         },
         new("deep", 7, 4, "INTO THE DEEP", "Their machine is bigger than you. Dive.", 0.56f, 0.88f)
         {
@@ -80,7 +80,7 @@ public static class StoryMap
             Aim = "Dive. Grow where the machine cannot see you.", Tip = "Swim out and dive ({dive}). With your head under water nothing sees you. Bite from below to burst out and snatch boats and whales.",
             After = "You are done hiding. The army is done building.",
             Goals = new ChapterGoal[] { new("ambush", "Ambush prey from below", Count: 6), new("ram", "Ram FERROX from below", Bonus: true), new("size", "Grow to {height}", HeightM: 70.15) }, Or = new("big", "or outgrow the machine"),
-            EnterM = 46, LeastM = 46, MostM = 59.8, Levels = new[] { 0, 3, 2, 3, 3 }, Light = "day", Rivals = new[] { Species.Ferrox },
+            Ready = true, EnterM = 46, LeastM = 46, MostM = 59.8, Levels = new[] { 0, 3, 2, 3, 3 }, Light = "day", Rivals = new[] { Species.Ferrox },
         },
         new("fission", 8, 4, "FISSION", "Kill the machine.", 0.61f, 0.70f)
         {
@@ -88,7 +88,7 @@ public static class StoryMap
             Aim = "Come ashore and kill the machine with your new Atomic Breath.", Tip = "Neither of you can swallow the other. Knock it down until its reactor shows, then hit it with your atomic breath ({atomic}) while it is down.",
             After = "The blast made two more of you.",
             Goals = new ChapterGoal[] { new("armour", "Break FERROX's armor"), new("kill", "Atomic breath on a downed FERROX") },
-            EnterM = 69, LeastM = 69, MostM = 96.6, Levels = new[] { 1, 3, 3, 3, 3 }, Given = new[] { 1, 2, 2, 1, 2 }, Light = "sunset", Rivals = new[] { Species.Ferrox }, Opens = new[] { Species.Ferrox },
+            Ready = true, EnterM = 69, LeastM = 69, MostM = 96.6, Levels = new[] { 1, 3, 3, 3, 3 }, Given = new[] { 1, 2, 2, 1, 2 }, Light = "sunset", Rivals = new[] { Species.Ferrox }, Opens = new[] { Species.Ferrox },
         },
         new("titans", 9, 5, "THREE TITANS", "The blast made two more of you.", 0.68f, 0.58f)
         {

@@ -12,7 +12,7 @@ public enum GuestState { Connecting, Playing, Refused, Ended, Lost, /* the host 
 public sealed class GuestSession
 {
     private const int Ring = 128;
-    private readonly ITransport _net; private readonly INetSim _sim; private readonly int _species; private readonly ulong _token; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
+    private readonly ITransport _net; private readonly INetSim _sim; private int _species; private string _name = ""; private bool _card; private readonly ulong _token; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
     private readonly PlayerInput[] _in = new PlayerInput[Ring]; private readonly ActorState[] _pred = new ActorState[Ring]; private readonly Frame[] _snap = new Frame[32]; private readonly Frame _scratch = new(); private int _head;
     private double _frac, _view, _hostTick, _jit; private int _sinceHeard, _events, _newest = -1; private float _ex, _ey, _ez; private bool _hello;
     public GuestState State { get; private set; } = GuestState.Connecting;
@@ -26,6 +26,8 @@ public sealed class GuestSession
     public Action? Welcomed;
     public int Corrections { get; private set; }
     public float LargestCorrection { get; private set; }
+    /// <summary>the same as a share of the body's radius at that moment</summary>
+    public float LargestShare { get; private set; }
     /// <summary>pictures so far, and those for which the next state was not there yet: then something may be shown a few steps late</summary>
     public int Pictures { get; private set; }
     public int Starved { get; private set; }
@@ -73,8 +75,11 @@ public sealed class GuestSession
         Send(_out.AsSpan(0, w.Bytes), false);
     }
 
+    /// <summary>how I want to be called, and as which monster; the host hears it as soon as I am in</summary>
+    public void Card(int species, string name) { _species = species; _name = name; _card = true; }
     private void Hear()
     {
+        if (_card && State == GuestState.Playing) { _card = false; var c = new BitWriter(_out); c.U((uint)Msg.Card, 8); c.U((uint)_species, 8); CardText.Write(ref c, _name); Send(_out.AsSpan(0, c.Bytes), true); }
         if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); Send(_out.AsSpan(0, w.Bytes), true); }
         while (_net.Poll(_buf, out _, out int len, out NetSignal sig))
         {
@@ -121,7 +126,7 @@ public sealed class GuestSession
         ActorState mine = _pred[tick % Ring], before = _pred[Tick % Ring]; _pred[tick % Ring] = truth; bool off = mine.X != truth.X || mine.Y != truth.Y || mine.Z != truth.Z; for (int f = 3; f < ActorState.Fields && !off; f++) off = mine[f] != truth[f]; if (!off) return;
         for (int t = tick + 1; t <= Tick; t++) { ActorState s = _pred[(t - 1) % Ring]; _sim.PredictOwn(ref s, _in[t % Ring], t); _pred[t % Ring] = s; }
         ref ActorState now = ref _pred[Tick % Ring]; float dx = (before.X - now.X) / NetConst.Unit, dy = (before.Y - now.Y) / NetConst.Unit, dz = (before.Z - now.Z) / NetConst.Unit, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz); if (first || d <= 0) return; if (((mine.Flags ^ truth.Flags) & (int)ActorFlags.Alive) != 0) { _ex = _ey = _ez = 0; return; }   // swallowed, or back at the beach
-        if (d > 0.01f + 0.01f * now.Size / NetConst.SizeUnit) Corrections++; /* a hair's breadth is rounding, not a correction */ CorrectionSum += d; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, now.Size / NetConst.SizeUnit); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0;   // far off: simply be there
+        if (d > 0.01f + 0.01f * now.Size / NetConst.SizeUnit) Corrections++; /* a hair's breadth is rounding, not a correction */ CorrectionSum += d; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, now.Size / NetConst.SizeUnit); LargestShare = Math.Max(LargestShare, d / R); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0;   // far off: simply be there
     }
     private ActorState _shown; private bool _any;
     private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor < 0 || _newest < 0) return; ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; float dx = (_shown.X - t.X) / NetConst.Unit, dy = (_shown.Y - t.Y) / NetConst.Unit, dz = (_shown.Z - t.Z) / NetConst.Unit; if (_any && ((_shown.Flags ^ t.Flags) & (int)ActorFlags.Alive) == 0 && MathF.Sqrt(dx * dx + dy * dy + dz * dz) < 8 * t.Size / NetConst.SizeUnit + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0; }   // a glide here too
