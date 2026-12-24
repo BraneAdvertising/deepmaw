@@ -9,19 +9,22 @@ if (args.Length > 0 && args[0] == "proxy") return Proxy.Run(args);
 int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.WriteLine((c ? "PASS " : "FAIL ") + t + (v == "" ? "" : "  " + v)); }
 
 if (args.Length > 0 && args[0] == "fights") { Fight(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "leaping") { /* own body in a fight, over many lines: leaping [how many] [R] */ int n = args.Length > 1 ? int.Parse(args[1]) : 30; float r = args.Length > 2 ? float.Parse(args[2]) : 14; for (int k = 1; k <= n; k++) { BadLine.Seed = k; Fights.Run((c, t, v) => { if (t.Contains("leaps")) Ok(c, t + ", line " + k, v); }, r, 0.15, 0.03, 0.03); } return bad; }
 if (args.Length > 0 && args[0] == "giants") { for (int k = 1; k <= 12; k++) { BadLine.Seed = k * 7; Giants(); } return bad; }
 if (args.Length > 0 && args[0] == "dives") { Scuffle(); Dives(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "forces") { Forces.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "leaps") { Leaps(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "cards") { Cards.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "shoal") { Shoal(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "mercy") { Mercy(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "friends") { Tales.Friends((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "cordon") { Ring(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fort") { Base(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "deep") { Under(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fission") { Core(); return bad == 0 ? 0 : 1; }
-/* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), false); return bad == 0 ? 0 : 1; }
+/* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), false, args.Length > 3 ? 0.03 : 0.15, args.Length > 3 ? float.Parse(args[3]) : 0); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "ready") { Stalls(); Ready(); Seats(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "wanted") { Wanted(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "foot") { Foot(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "parties") { Parties.Run((c, t, v) => Ok(c, t, v)); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
@@ -30,12 +33,13 @@ Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Trees(); Scuffle(); Dives(); Leaps(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Tale(); Wanted(); Mercy(); Ring(); Base(); Under(); Core(); Cards.Run((c, t, v) => Ok(c, t, v)); Parties.Run((c, t, v) => Ok(c, t, v));
+Trees(); Scuffle(); Dives(); Leaps(); Stalls(); Ready(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Tale(); Wanted(); Mercy(); Ring(); Base(); Under(); Core(); Cards.Run((c, t, v) => Ok(c, t, v)); Parties.Run((c, t, v) => Ok(c, t, v));
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
 void Ring() { Tales.Friends((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "cordon", 12, false, 0.03, 30); }
 void Base() { Tales.Run((c, t, v) => Ok(c, t, v), "fort", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fort", 8, false, 0.03, 40); }
-void Under() { Tales.Run((c, t, v) => Ok(c, t, v), "deep", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 9, false, 0.03, 40); }
+void Shoal() { foreach (uint s in new uint[] { 7, 9 }) Tales.Shoal((c, t, v) => Ok(c, t, v), s); }
+void Under() { Shoal(); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 9, false, 0.03, 40); }
 void Core() { Tales.Run((c, t, v) => Ok(c, t, v), "fission", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fission", 9, false, 0.03, 40); }
 void Mercy() { Tales.Walls((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "mercy", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "mercy", 12, false, 0.03, 30); }
 void Wanted() { Tales.Taken((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "wanted", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "wanted", 12, false, 0.03, 30); }
@@ -158,6 +162,13 @@ void Stalls()
     }
 }
 
+/* the first start on a weak PC: pictures of four seconds each while they are made ready, then nothing for forty; the host waits. Awake, twelve seconds of silence are too many */
+void Ready()
+{
+    Console.WriteLine("-- a guest that makes its pictures ready for a long time"); World Make() { var w = new World(7); Scatter.Fill(w); return w; } var L = new BadLine { Delay = 0.06, Jitter = 0.03, Loss = 0.03 }; var hw = Make(); var H = new HostSession(L.Host, new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 3)), 2, 0, new byte[] { 1 }); var gs = new WorldSim(Make(), false); var g = new GuestSession(L.Guest(), gs, 1, 3) { Busy = true }; bool stayed = true;
+    void Go(double secs, double pic) { double next = L.Now; for (double end = L.Now + secs; L.Now < end;) { L.Now += 1 / 60.0; H.Step(); hw.Events.Clear(); if (L.Now >= next) { next += pic; g.Update(pic); if (g.State == GuestState.Playing) gs.Show(g); gs.World.Events.Clear(); } if (L.Now > 3) stayed &= H.IsIn(1); } }
+    Go(2, 1 / 60.0); Go(40, 4); Go(40, 40); Ok(stayed && g.State == GuestState.Playing, "the host waits for it"); g.Busy = false; Go(3, 1 / 60.0); Go(14, 14); Ok(!H.IsIn(1), "once it is awake, fourteen seconds of silence are a cut line");
+}
 void Slow()
 {
     Console.WriteLine("-- PCs that draw very slowly, 90 s"); foreach (var (hostPic, guestPic) in new[] { (1 / 60.0, 0.2), (1 / 60.0, 1.0), (1 / 60.0, 3.0), (0.12, 1 / 60.0), (0.2, 1 / 60.0), (0.4, 1 / 60.0), (1.0, 1 / 60.0), (3.0, 1 / 60.0), (1.0, 1.5) })

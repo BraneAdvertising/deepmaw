@@ -16,7 +16,7 @@ public partial class StreetDemo : Node3D
     {
         shot = Main.Arg("shot"); after = Main.ArgF("after", 6); if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
         w = new World((uint)Main.ArgF("seed", 7)); Populate.Town(w); var m = Numbers(Main.Arg("monster") ?? "0,2000,0.3"); hero = w.Add(new Monster(Species.Deepmaw, m[0], m[1], m[2], Main.ArgF("face", 0)));
-        AddChild(stage = new Stage(w, Main.ArgF("hour", 15), Main.Arg("weather", "clear"))); AddChild(new Quality()); if (m[1] < 1500) AddChild(body = new KaijuView(hero)); AddChild(cam = new ChaseCamera(hero) { Fov = Main.ArgF("fov", 50), ProcessMode = ProcessModeEnum.Disabled }); cam.MakeCurrent();
+        AddChild(stage = new Stage(w, Main.ArgF("hour", 15), Main.Arg("weather", "clear"))); AddChild(new Quality()); if (m[1] < 1500) AddChild(body = new KaijuView(hero)); AddChild(cam = new ChaseCamera(hero) { Ground = w.Island, Houses = w.Town, Fov = Main.ArgF("fov", 50), ProcessMode = ProcessModeEnum.Disabled }); cam.MakeCurrent();
         var e = Numbers(Main.Arg("eye") ?? "24.5,40"); eye = new(e[0], w.Island.HeightAt(e[0], e[1]) + Main.ArgF("up", 1.6f), e[1]); float yaw = Main.ArgF("yaw", 0), p = Main.ArgF("pitch", 0); cam.LookAtFromPosition(eye, eye + new Vector3(MathF.Sin(yaw) * MathF.Cos(p), MathF.Sin(p), MathF.Cos(yaw) * MathF.Cos(p)));
         if (Main.Arg("blow") is string b) { var q = Numbers(b); w.Systems.Insert(0, new Once(q[0], q[1], q[2], q[3])); }   // --blow=x,z,size,when: a landing
         row = Main.Arg("row") != null; deeds = (Main.Arg("do") ?? "walk").Split(',').Select(q => Enum.Parse<Deed>(q, true)).ToArray();
@@ -34,10 +34,11 @@ public partial class StreetDemo : Node3D
         v.OtherCars.Add(new Guest { Kind = 0, Own = 0.3f, At = new(new Basis(Vector3.Up, 2.2f), new(5, y, 51)) }); v.OtherCars.Add(new Guest { Kind = 8, Own = 0.6f, Rings = 1, At = new(new Basis(Vector3.Up, 2.6f), new(-1, y, 52)) });
         foreach (float x in new[] { 2.8f, 1.2f }) stage.AddChild(new MeshInstance3D { Mesh = StreetShapes.Lid(), Position = new(x, y, 43.4f), MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Metallic = 0.35f, Roughness = 0.6f } });
     }
-    /// <summary>--find=wreck | flat | sit | door: the camera goes to the place with the most of them near each other.</summary>
+    /// <summary>--find=wreck | flat | sit | door, or a thing on the pavement (sign, kiosk, shelter): the camera goes to the place with the most of them near each other.</summary>
     void Find(string who)
     {
-        var c = w.Crowd; var l = new System.Collections.Generic.List<Vector3>(); if (who == "door") { for (int i = 0; i < c.People; i++) if (c.Inside[i] is 1 or 3 && c.Doors[c.GoesTo[i]] is var dr && (new Vector2(c.X[i] - dr.X, c.Z[i] - dr.Z)).Length() < 0.8f) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else if (who == "sit") { for (int i = 0; i < c.People; i++) if (c.Sits[i] && c.Doing[i] == Deed.Sit) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else for (int i = 0; i < c.Cars; i++) if (c.Wreck[i] == (who == "flat" ? 3 : 2)) l.Add(new(c.Cx[i], c.Cy[i], c.Cz[i])); if (l.Count == 0) { GD.Print("SHOT nothing to find"); return; }
+        var c = w.Crowd; var l = new System.Collections.Generic.List<Vector3>(); if (Enum.TryParse(who, true, out Thing kind) && w.Furniture is { } f) { var seen = f.All.Where(q => q.What == kind).ToList(); if (seen.Count == 0) return; var q = seen[(int)Main.ArgF("nth", 0) % seen.Count]; float yaw = q.Yaw + Main.ArgF("turn", 0.4f), far = Main.ArgF("near", 4); eye = new Vector3(q.X + MathF.Sin(yaw) * far, q.Y + Main.ArgF("up", 1.6f), q.Z + MathF.Cos(yaw) * far); cam.LookAtFromPosition(eye, new Vector3(q.X, q.Y + 1.4f, q.Z)); return; }
+        if (who == "door") { for (int i = 0; i < c.People; i++) if (c.Inside[i] is 1 or 3 && c.Doors[c.GoesTo[i]] is var dr && (new Vector2(c.X[i] - dr.X, c.Z[i] - dr.Z)).Length() < 0.8f) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else if (who == "sit") { for (int i = 0; i < c.People; i++) if (c.Sits[i] && c.Doing[i] == Deed.Sit) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else for (int i = 0; i < c.Cars; i++) if (c.Wreck[i] == (who == "flat" ? 3 : 2)) l.Add(new(c.Cx[i], c.Cy[i], c.Cz[i])); if (l.Count == 0) { GD.Print("SHOT nothing to find"); return; }
         var best = l.OrderByDescending(a => l.Count(b => (a - b).Length() < 9)).ElementAt((int)Main.ArgF("nth", 0) % l.Count); float t = Main.ArgF("turn", 0.8f) + (who == "door" ? c.Doors.MinBy(q => (new Vector3(q.X, q.Y, q.Z) - best).Length()).Yaw : 0), d = Main.ArgF("near", 6); eye = best + new Vector3(MathF.Sin(t) * d, Main.ArgF("up", 1.6f), MathF.Cos(t) * d); cam.LookAtFromPosition(eye, best + new Vector3(0, 0.7f, 0)); GD.Print($"SHOT {l.Count} {who}, at {best}");
     }
     /// <summary>--cars: one of each vehicle in two rows across the view, --turn turned; --near how far.</summary>
@@ -50,9 +51,28 @@ public partial class StreetDemo : Node3D
     void Step() { var t = System.Diagnostics.Stopwatch.GetTimestamp(); w.Step(); double q = System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds; if (++steps > 60) { ms += q; worst = Math.Max(worst, q); } }
     public override void _Process(double delta)
     {
+        if (Main.Arg("series") != null) { Series(); return; }
         if (shot != null) { while (w.Time < after) { Step(); w.Events.Clear(); } } else Step();
         if (Main.Arg("guests") != null && stage.Crowd is { OtherPeople.Count: 0 } cv) Guests(cv);
         if (Main.Arg("find") is string who && frames < 3) Find(who); if (Main.Arg("cars") != null) Fleet(); if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
+    }
+    bool busy; Gate door;
+    /// <summary>--series=6 --every=0.2: so many pictures one after the other from the running world, shot_0.png and on. With --monster and no --eye the game's own camera follows it (--yaw). --hit: at the first picture the house with most people inside is struck, seen from the street before it.</summary>
+    async void Series()
+    {
+        if (busy) return; busy = true; float every = Main.ArgF("every", 0.2f); while (w.Time < after) { w.Step(); w.Events.Clear(); } var c = w.Crowd; if (Main.Arg("hit") != null)
+        {
+            int house = Enumerable.Range(0, c.People).Where(i => c.Inside[i] == 2).GroupBy(i => c.Doors[c.GoesTo[i]].House).OrderByDescending(g => g.Count()).ElementAt((int)Main.ArgF("nth", 0)).Key; door = c.Doors.First(d => d.House == house); GD.Print($"SHOT house {house}, {Enumerable.Range(0, c.People).Count(i => c.Inside[i] == 2 && c.Doors[c.GoesTo[i]].House == house)} inside");
+            float t = door.Yaw + Main.ArgF("turn", 0.6f), far = Main.ArgF("near", 11); eye = new Vector3(door.X + MathF.Sin(t) * far, door.Y + Main.ArgF("up", 2.5f), door.Z + MathF.Cos(t) * far); cam.LookAtFromPosition(eye, new Vector3(door.X, door.Y + 1.6f, door.Z));
+        }
+        int n = (int)Main.ArgF("series", 6), settle = 10; for (int k = -settle; k < n; k++)
+        {
+            if (k == 0 && Main.Arg("hit") != null) { var b = w.Town.Buildings[door.House]; float x = door.X - 3 * MathF.Sin(door.Yaw), z = door.Z - 3 * MathF.Cos(door.Yaw); w.Breaking.Strike(BlowKind.Blow, x, b.Y + 10, z, x, b.Y + 10, z, 4, 0); }
+            if (k > 0 || Main.Arg("hit") == null) for (int i = 0; i < (k < 0 ? 2 : (int)(every * 60)); i++) { w.Step(); if (i + 1 < (int)(every * 60)) { stage.Apply(w.Events); w.Events.Clear(); } }
+            float dt = k < 0 ? 1 / 30f : every; if (Main.Arg("eye") == null && Main.Arg("hit") == null) { cam.Yaw = Main.ArgF("yaw", 0); for (int i = 0; i < 6; i++) cam.Follow(1, dt / 6); } body?.Draw(1, dt); stage.Apply(w.Events); w.Events.Clear(); for (int i = 0; i < 3; i++) { stage.Draw(1, cam, hero, i == 0 ? dt : 0.001f); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); }
+            if (k >= 0) GetViewport().GetTexture().GetImage().SavePng(shot.Replace(".png", $"_{k}.png"));
+        }
+        GD.Print("SHOT series done"); GetTree().Quit();
     }
     async void Take()
     {

@@ -1,12 +1,13 @@
 """Voices, steps, screams and breaking brick of the Godot version, made only of the CC0 recordings in tools/snd_src/free and of sounds worked out here. Nothing from snd/ goes in.
-   python3 tools/port/sound/free.py [voices,steps,town,flesh,loops,life,deep]    needs numpy, ffmpeg.   -> godot/assets/sound/<pack>.pak + .json, the same form as bake.js
+   python3 tools/port/sound/free.py [voices,steps,town,flesh,loops,life,deep,ends]    needs numpy, ffmpeg.   -> godot/assets/sound/<pack>.pak + .json, the same form as bake.js
    voices  <monster>.<state>.<size>:<take>, states: mutter (calm), hunt, hurt, die, roar (triumphant); five sizes: R 0.3, 2, 8, 40 in the city, then a giant
    steps   step.<monster>.<size> the weight of the body and what the foot is made of; ground.<sand|grass|street|wet|shallow|rubble>.<size> what it lands on
    flesh   gulp, swallow, bones, grab, and houses that come down: crumble, topple, collapse; crash, carAlarm
    loops   ray, charge, swim, siren, ambulance, airraid; nuke
    town    scream (near by), shriek of a crowd, bricks and plaster falling, beds: murmur, panic
    life    eat.<monster>.<size>, what the finishers sound like, a lamp, a heap of rubble, church, harbour, farm, gardens, pigeons; hospital, cordon and base of chapters 4 to 6
-   deep    the old bull, the squid, the nightgape, slaps and spouts; boats, the machine of chapters 7 and 8; doors of houses"""
+   deep    the old bull, the squid, the nightgape, slaps and spouts; boats, the machine of chapters 7 and 8; doors of houses
+   ends    wading ashore, water that runs off, the first foot on sand; the low note under winner and loser; star, hole and the end of everything"""
 import json, os, re, subprocess, sys, tempfile, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'); SRC = os.path.join(ROOT, 'tools/snd_src/free'); OUT = os.path.join(ROOT, 'godot/assets/sound'); SR = 48000
@@ -317,4 +318,29 @@ def deep():
     for t in range(3): P.add(f'door.burst:{t}', mix([(0, 1, unit(rate(src('door_slam_1'), 0.85 + 0.07 * t))), (0, 0.8, unit(rate(src('wood_crack_2'), 0.8 + 0.12 * t))), (0.05, 0.5, unit(rate(src('wood_crack_1'), 0.7 + 0.1 * t))), (0.15, 0.3, unit(knocks(rng, 0.25, 5, 0.35)))]))
     P.save()
 
-for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops,life,deep').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops, life=life, deep=deep)[q]()
+# ------------------------------------------------------------------------------------------------ first and last: monsters come out of the sea, the last swallow, the way of the star
+KEYS = {'end.mus_small': 62, 'end.mus_big': 48, 'end.mus_survival': 49, 'end.mus_space': 44}   # as in music.py
+def ends():
+    P = Pack('ends'); rng = np.random.default_rng(67); surf = src('amb_surf')
+    # the sea breaks on a body that wades: short waves against something that does not give way, and foam drawn past it
+    d = 9; n = int(d * SR); t = np.arange(n) / SR; s = unit(np.resize(circle(rate(surf[2 * SR:], 1.25), 1), n)); slosh = unit(np.resize(rate(circle(src('water_sloshes'), 0.4), 0.62), n)); L = [(0, 0.8, s), (0, 0.9, slosh * (0.6 + 0.4 * np.sin(2 * np.pi * t / 1.5)))]
+    for i in range(6): a = 0.2 + 1.45 * i + 0.2 * rng.random(); x = unit(rate(src('splash_bucket')[int(0.1 * SR):], 0.6 + 0.12 * rng.random())); L.append((a, rng.uniform(0.35, 0.6), x[:max(1, n - int(a * SR))]))
+    P.add('breakers', circle(mix([(a, g, x[:n - int(a * SR)]) for a, g, x in L]), 0.8), 0)
+    # out of the water: sheets of it fall, then strings, then drops
+    for q in range(2): d = 5.5; n = int(d * SR); x = unit(np.resize(circle(src('drain_gurgle')[int(4.5 * SR):], 0.3), n)); f = np.linspace(0, 1, n); drops = [(0.5 + 4.6 * (i / 60) ** 0.8, 0.5 * rng.uniform(0.3, 1), unit(band(noise(rng, 0.04), 900, 5200) * decay(0.04, 0.006, 0.001))) for i in range(60)]; P.add(f'runoff:{q}', mix([(0, 1, unit(rate(src('splash_bucket'), 0.55 + 0.1 * q))), (0, 0.8, unit(band(noise(rng, d), 700, 8000)) * np.exp(-f * 5)), (0, 0.5, x * np.exp(-f * 3)), *drops]))
+    for s_, B in enumerate(BIG):   # the first foot on wet sand: it sinks in, squeezes the water out, and lets go
+        for q in range(2): P.add(f'wetsand.{s_}:{q}', mix([(0, 1, unit(thump(rng, B, 0.25))), (0.01, 0.8, unit(grains(rng, 'step_sand', B, 2 + int(5 * B), geo(0.95, 0.4, B), lerp(0.04, 0.4, B)))), (0.02, 0.7, unit(band(noise(rng, 0.3 + B), geo(500, 160, B), geo(4200, 1700, B)) * decay(0.3 + B, lerp(0.06, 0.3, B), lerp(0.01, 0.08, B)))), (lerp(0.12, 0.5, B), 0.4, unit(rate(cut('gulps_wet', 1.88, 0.4), geo(0.9, 0.35, B))))]))
+    # a low note that is held, in the key of the track: under the winner rising out of the fifth, under the loser sinking
+    for name, k in KEYS.items():
+        f = 440 * 2 ** ((k - 69) / 12)
+        while f > 62: f /= 2
+        while f < 36: f *= 2
+        for won in (True, False):
+            d = 7.5; n = int(d * SR); t = np.arange(n) / SR; bend = np.ones(n) if won else np.interp(t, [0, 2.2, 4.5, d], [1, 1, 0.9439, 0.9439]); voice = lambda r, w: np.sum([np.sin(2 * np.pi * h * np.cumsum(f * r * bend * (1 + 0.0012 * np.sin(2 * np.pi * (0.7 + 0.13 * h) * t + w + h))) / SR) / h ** 1.15 for h in range(1, 13)], axis=0)
+            y = voice(1, 0) + 0.8 * voice(1.003, 1.7) + (0.55 * voice(1.5, 3) if won else 0.4 * voice(1.1892, 3)) + 0.5 * voice(0.5, 5); x = np.tanh(0.7 * unit(band(y, 24, 900 if won else 480))); x *= np.interp(t, [0, 0.9, 4.2, d], [0, 1, 0.85, 0]) ** 1.3; drum = unit(np.sin(2 * np.pi * np.cumsum(f + 60 * np.exp(-t / 0.05)) / SR) * np.exp(-t / 0.7)); P.add(f'{name}.{"won" if won else "lost"}', 0.8 * unit(x) + 0.6 * drum)
+    # the way of the star
+    d = 6; n = int(d * SR); t = np.arange(n) / SR; fire = unit(np.resize(circle(rate(src('fire_roar'), 0.6), 0.5), n)); P.add('ignite', circle(mix([(0, 1, fire), (0, 0.7, unit(sum(np.sin(2 * np.pi * g * t * (1 + 0.0006 * i) + i) for i, g in enumerate((55, 82.5, 110, 165, 220, 277.2)))) * (0.75 + 0.25 * np.sin(2 * np.pi * t / 2)))]), 0.4), 0)
+    d = 10; n = int(d * SR); t = np.arange(n) / SR; wash = np.sin(2 * np.pi * t / 5) ** 2; P.add('hole', circle(mix([(0, 1, unit(sum(np.sin(2 * np.pi * g * t + 2 * i) for i, g in enumerate((27.5, 27.9, 41.2, 55.1, 58.3))))), (0, 0.6, unit(band(noise(rng, d), 40, 210)) * (0.4 + 0.6 * wash)), (0, 0.25, unit(band(noise(rng, d), 300, 1100)) * (0.2 + 0.8 * (1 - wash)))]), 0.8), 0)
+    d = 5; n = int(d * SR); u = np.linspace(0, 1, n); P.add('gone:0', mix([(0, 1, unit(band(noise(rng, d), 60, 5000)) * u ** 3 * (u < 0.985)), (0, 0.9, unit(np.sin(2 * np.pi * np.cumsum(30 + 260 * u ** 3) / SR)) * u ** 2 * (u < 0.985))]), None); P.save()
+
+for q in (sys.argv[1] if len(sys.argv) > 1 else 'voices,steps,town,flesh,loops,life,deep,ends').split(','): dict(voices=voices, steps=steps, town=town, flesh=flesh, loops=loops, life=life, deep=deep, ends=ends)[q]()

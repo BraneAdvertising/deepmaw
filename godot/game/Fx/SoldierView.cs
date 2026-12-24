@@ -9,7 +9,7 @@ namespace Deepmaw;
 /// <summary>Draws the soldiers of core/Combat/Soldiers.cs: the police figure of the street with its movements, in camouflage, with helmet, vest, pack and rifle (shaders/fx/soldier.gdshader). Three levels of detail, only what is seen (World/Herd.cs).</summary>
 public partial class SoldierView : Node3D
 {
-    const int Bones = 17, Chest = 2, Head = 4, HandR = 10; readonly float[] now = new float[Army.MostSoldiers], was = new float[Army.MostSoldiers], gone = new float[Army.MostSoldiers]; readonly int[] last = new int[Army.MostSoldiers]; Herd men; float time;
+    const int Bones = 17, Chest = 2, Head = 4, HandR = 10; readonly float[] now = new float[Army.MostSoldiers], was = new float[Army.MostSoldiers], gone = new float[Army.MostSoldiers]; readonly int[] last = new int[Army.MostSoldiers]; Herd men; float time; readonly Dictionary<int, int> known = new(); /* a place in World.Food is never given twice */
     public override void _Ready()
     {
         var g = PeopleSet.It.All[PeopleSet.Police]; var (lo, hi, mid) = Limits(g.Levels[0]); var levels = new Mesh[g.Levels.Length];
@@ -50,11 +50,13 @@ public partial class SoldierView : Node3D
         if (army == null) return; time += dt; men.Begin(eye, Quality.Now.Things, shadow); var a = men.One;
         for (int i = 0; i < army.Soldiers.Length; i++)
         {
-            var s = army.Soldiers[i]; if (!s.Live) { last[i] = -1; continue; }
+            var s = army.Soldiers[i]; if (!s.Live) { last[i] = -1; continue; } if (s.Food >= 0) known[s.Food] = i;
             var d = s.Down >= 0 ? Deed.Fall : s.Speed > 2.6f ? Deed.Run : s.Speed > 0.35f ? Deed.Walk : s.Aim > 0.35f ? Deed.Film : Deed.Idle; if ((int)d != last[i]) { was[i] = now[i]; gone[i] = last[i] < 0 ? 1 : 0; last[i] = (int)d; } gone[i] = MathF.Min(1, gone[i] + dt * 4.5f); float own = i * 0.6180339f % 1;
             float p = d switch { Deed.Fall => MathF.Min(1, s.Down / Crowd.FallTime) * 0.968f, Deed.Run or Deed.Walk => s.Phase, _ => time * 0.2f + own }; now[i] = (int)d + Math.Clamp(p - MathF.Floor(p), 0, 0.9995f); float q = gone[i];
             Surfaces.Put(a, 0, s.Yaw, 1, Num.Lerp(s.PrevX, s.X, blend), Num.Lerp(s.PrevY, s.Y, blend) + 0.02f, Num.Lerp(s.PrevZ, s.Z, blend)); a[12] = now[i]; a[13] = was[i]; a[14] = MathF.Max(0.02f, q * q * (3 - 2 * q)); a[15] = own * 0.98f + MathF.Round((Math.Clamp(s.Pitch, -1.15f, 1.15f) + 1.2f) * 40); men.Put(i, 1);
         }
+        foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++)   // in the jaws, like the people of the street
+        { ref readonly var e = ref eater.Prey(j); if (e.Kind != (byte)FoodKind.Person || !known.TryGetValue(e.Food, out int i)) continue; CrowdView.Held(a, e, 1, 0.9f); float own = i * 0.6180339f % 1; a[12] = a[13] = (int)Deed.Fly + (time * 1.9f + own) % 1 * 0.9995f; a[14] = 1; a[15] = own * 0.98f + 48; men.Put(i, 1); }
         men.End();
     }
     public override string ToString() => $"soldiers {men}";
