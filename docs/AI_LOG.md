@@ -5296,6 +5296,19 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Tests: godot/test 305 passed, 0 failed (before the corners were mended). Web tests: see the next addition.
 - Not verified: a real graphics card, frame time (the hair has twice as many strips, the same triangles), Windows, phones by eye, the roar in motion.
 
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the shallows are no hiding place; all four heroes beaten and swallowed
+- The hero knocked out in slow motion and then swallowed, played with real input to the result page: DEEPMAW by FERROX, FERROX by GORMAUL, GORMAUL by FERROX, SKRITCH by DEEPMAW. Nothing changed in the pictures.
+- Found on the way: GORMAUL standing 0.75 of its body deep in the sea was never beaten by SKRITCH, which stayed 36 m away for the whole match. core/Ai/Duelist.cs, Shore ("not backwards into the sea") also stopped the way forward to a foe in the water, and its turn towards home flipped left and right, so a heavy body never turned. It held for every rival: 40 s without one hit for 7 of 8 cases. A rival walks in now after a foe that stands more than 0.3 of a body deep. New godot/test/ShallowChecks.cs: 7 of 8 fail without the line, 8 of 8 pass with it. The fight lane has been told; it is their file.
+- R 300 filmed again at 2 s: FERROX runs in the shallows, his feet at the height his distance asks for.
+- Tests, merged with port/next of 22:13 (75d2da60): godot/test 391 passed, 0 failed; test/fight all passed; net_test all passed, 543 PASS.
+- Not verified: the fight in the shallows filmed; how it feels to a player who flees into the sea; a graphics card.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): GORMAUL's new hands
+- The new engine models (191b8c6d) have thick fingers, but the pose could only open them: he struck, beat his breast and threw with a half open hand. Mover.Eat.cs, Serve: a fist (62 degrees, thumb beside it, the model lane's angles) for the blow, the breast and the throw, 60 % closed round what he eats, open again on the ground.
+- Eating: with the shorter snout the hand hid the whole face; it comes from below the lips now, eyes and nose stay in sight. Seen at R 3 and 40.
+- New godot/test/HandChecks.cs: fingers 0, 62, 0 degrees before, in and after a blow at R 1, 8 and 90.
+- Picture: docs/art/port/kaiju_hands.jpg (eating at R 3, breast, eating at R 40).
+- Seen, not mine: black dots round his outline in the scene without smoothing between pictures, from the new thinning hair tips (kaiju_fur.gdshader).
 ## 2026-12-24 Port, sound lane (branch h33/audio): chapters 11 to 13, all chapters at one loudness, a boat that flees, music for hours
 - Goal (from the lead): (1) sound for chapters 11 to 13: thin air, then only body and radio, planets, Sun, star, burst, hole, end; nothing over the voice; (2) all thirteen chapters within 2 LU; (3) a fleeing boat close by; (4) no piece of music twice within 15 minutes.
 - game/Audio/SoundSpace.cs, new pack godot/assets/sound/space (free.py space, no new recordings). Holds in Free Play as well.
@@ -5326,3 +5339,8 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Not verified: anything by ear, the new music above all; chapters 11 to 13 to their ends, the Sun swallowed and the silence after it; Windows, a real sound card, a guest online; the start of the game with 27 MB more to read.
 - Tests after the merge of port/next at 22:14 UTC: godot/test 311 passed, 0 failed; godot/test/sound 10 passed; Duel, chapter 11 and Survival played 20 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
 - Samples: docs/art/port/sound_24_space.ogg (leaving the Earth, chapters 12 and 13, the boat), sound_25_new_music.ogg (24 s each of six of the new pieces, for the owner to judge).
+- GORMAUL's hands from close by (demo/kaiju.tscn --cam=hand and --cam=shoulder, new): walk, blow, grab, eating, roar and rest at R 1, 12 and 60; shoulder at R 12 in blow, sweep, roar and getting up. Fists closed in blow and roar, hand round the food, half curled on the ground: the ends of the fingers touch it, not the knuckles. Nothing sticks through the shoulder. Not looked at: his run from close by.
+- For the model lane: with the head thrown back (blow, R 12 and 60) the side of the neck under the ear shows light bare skin with a few strips of hair.
+- The fight in the shallows filmed (new scene, tools/dev/fgame.sh shallows; game/Camera/FightStage.cs): DEEPMAW stands 0.6 of its body deep, GORMAUL comes from the beach, strikes and bites; after 22 s DEEPMAW has 0.40 health, GORMAUL 0.94. The film's player bites only every 3.5 s and does not dodge, so this says nothing about balance.
+- Picture: docs/art/port/kaiju_shallows.jpg (the fight; the hands).
+- Tests on the merge 36918a73: godot/test 394 passed, 0 failed; test/fight all passed; net_test all passed. After it only the demo and film scenes changed; built, not tested again.
