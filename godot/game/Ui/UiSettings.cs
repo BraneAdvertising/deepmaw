@@ -113,6 +113,8 @@ public static class UiSettings
     {
         ("picture", "quality", () => Quality, v => Quality = v.AsString()), ("picture", "window", () => Window, v => Window = v.AsString()), ("picture", "monitor", () => Monitor, v => Monitor = v.AsInt32()), ("picture", "cap", () => Cap, v => Cap = v.AsInt32()), ("picture", "fov", () => Fov, v => Fov = Mathf.Clamp(v.AsSingle(), 50, 80)), ("picture", "text_size", () => TextSize, v => TextSize = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.2f)), ("picture", "show_fps", () => ShowFps, v => ShowFps = v.AsBool()),
         ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "new_music", () => NewMusic, v => NewMusic = v.AsBool()), ("sound", "subtitles", () => Subtitles, v => Subtitles = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)), ("sound", "subtitle_field", () => SubField, v => SubField = Mathf.Clamp(v.AsSingle(), 0, 1)),
+        ("controls", "look_speed", () => LookSpeed, v => LookSpeed = Mathf.Clamp(v.AsSingle(), 0.25f, 2.5f)), ("controls", "invert_look", () => InvertLook, v => InvertLook = v.AsBool()), ("controls", "vibration", () => Vibration, v => Vibration = v.AsBool()), ("controls", "press_once", () => PressOnce, v => PressOnce = v.AsBool()), ("controls", "hold_to_tap", () => HoldToTap, v => HoldToTap = v.AsBool()),
+        ("game", "flashing", () => Flashing, v => Flashing = v.AsBool()), ("game", "hints", () => Hints, v => Hints = v.AsBool()),
         ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()), ("game", "called", () => Called, v => Called = Deepmaw.Net.CardText.Clean(v.AsString())),
     };
     static bool Whole(string text) => text.Length > 0 && new ConfigFile().Parse(text) == Error.Ok;
@@ -147,6 +149,8 @@ public static class UiSettings
         var mode = Window == "window" ? Godot.Window.ModeEnum.Windowed : Godot.Window.ModeEnum.Fullscreen; if (w.Mode != mode) w.Mode = mode;
     }
     static void Bus(string name, float v) { int i = AudioServer.GetBusIndex(name); if (i < 0) return; AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Mathf.Max(v, 0.0001f))); AudioServer.SetBusMute(i, v <= 0); }
+    /// <summary>For checks: tells everybody that something was changed, without writing it down.</summary>
+    public static void Touch(string what) => Changed?.Invoke(what);
     public static void Set(string what, Action change, Window w) { change(); Save(); Apply(w, what is "window" or "monitor"); Changed?.Invoke(what); }
 
     /// <summary>How tall a kaiju of radius r is said to be.</summary>

@@ -50,7 +50,7 @@ public partial class GameLink : Node
     void Apply(string what)
     {
         if (what == "quality" && game != null) Callable.From(() => game?.Level()).CallDeferred();   /* after Quality has set it */
-        if (ui == null) return; var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null && !joined) return; eyes.Fov = UiSettings.Fov - 7; hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
+        if (ui == null) return; var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null && !joined || !IsInstanceValid(eyes) || !IsInstanceValid(hands)) return; /* an online story has hands of its own */ eyes.Fov = UiSettings.Fov - 7; hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
     }
     /// <summary>The island as a map: 256 x 256, drawn once.</summary>
     public static ImageTexture Chart(Island isle)
@@ -108,9 +108,11 @@ public partial class GameLink : Node
     }
     bool chapter;
     /// <summary>A chapter of the story lane (game/Story/StoryGame.cs). It has an interface of its own; its way back to the title opens this scene anew.</summary>
+    /// <summary>For checks: opens a chapter by its id as the title does.</summary>
+    public void OpenChapter(string id) => Tell(id, false);
     async void Tell(string id, bool goOn)
     {
-        await Sign(); chapter = true; Still(); Stop(); var save = Progress.Keep.Now; if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); } back.Visible = false; ui.Visible = false; GetViewport().GuiReleaseFocus(); AddChild(new Deepmaw.Story.StoryGame { Chapter = Core.Progress.StoryMap.Find(id), From = save.Check?.Chapter == id ? save.Check : null, Name = "Story" });
+        await Sign(); chapter = true; Still(); Stop(); var save = Progress.Keep.Now; if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); } back.Visible = false; ui.Visible = false; GetViewport().GuiReleaseFocus(); AddChild(new Deepmaw.Story.StoryGame { ProcessMode = ProcessModeEnum.Pausable /* this node runs on while the menu is open, the chapter must not */, Chapter = Core.Progress.StoryMap.Find(id), From = save.Check?.Chapter == id ? save.Check : null, Name = "Story" });
     }
 
     // ------------------------------------------------------------------ Together: a match of the online lane (game/Net/OnlineGame.cs)

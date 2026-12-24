@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -57,7 +58,7 @@ public partial class Tour : Node
     {
         try
         {
-            await Until(() => Ui()?.Title.IsVisibleInTree() == true, 60); await Wait(1); await Press("down"); await Press("up"); Ok(UiSettings.PadInUse == pad, "the pictures show the device in hand"); await Wait(Main.ArgF("look", 8)); await Shot("title");
+            await Until(() => Ui()?.Title.IsVisibleInTree() == true, 60); await Wait(1); await Press("down"); await Press("up"); Ok(UiSettings.PadInUse == pad, "the pictures show the device in hand"); if (only is { Length: 1 } && only[0] == "chapters") { await Chapters(); GD.Print($"TOUR {(flaws == 0 ? "all ok" : flaws + " FLAWS")}, chapters"); QuitGuard.Now(GetTree(), flaws); return; } await Wait(Main.ArgF("look", 8)); await Shot("title");
             if (Want("settings")) await Settings(); if (Want("howto")) { await Reach("How_to_play"); await Press("ok"); await Shot("howto"); await Press("back"); await Title("how to play"); await Top(); }
             if (Want("credits")) { await Reach("Credits"); await Press("ok"); await Pictures(3); Ok(Focus() == "credits" && GetTree().Root.FindChild("credits", true, false) is CreditsPage { Works: > 100 }, "credits: the list is in the package", Focus()); for (int k = 0; k < 6; k++) await Press("down"); await Shot("credits"); await Press("back"); await Title("credits"); await Top(); }
             if (Want("story")) await Story(); for (int again = (int)Main.ArgF("times", 1); again > 0; again--) foreach (var (m, item) in new[] { (ModeKind.Duel, "Duel"), (ModeKind.Feast, "Feast"), (ModeKind.Free, "Free_Play"), (ModeKind.Survival, "Survival") }) if (Want(m.ToString().ToLower())) await Match(m, item); if (Want("together")) await Together();
@@ -86,6 +87,17 @@ public partial class Tour : Node
     async Task Story()
     {
         if (Focus() != "Story" && !await Reach("Story", "up", 8)) return; await Press("ok"); await Shot("story"); if (!await Reach("continue", "up", 6)) return; var before = Ui(); await Press("ok"); await Until(() => Ui() is { Busy: true } u && u != before, 90); await Shot("story_loading"); bool on = await Until(() => Ui() is { Busy: false, Playing: true } u && u != before, 600); Ok(on, "story: a chapter opens"); if (!on) return; await Wait(5); await Shot("story_scene"); for (int i = 0; i < 14 && Ui()?.Hud.Visible != true; i++) { await Press("jump"); await Wait(1.5); } Ok(Ui()?.Hud.Visible == true, "story: the scenes can be skipped"); await Wait(1); Stick(1); await Wait(3); await Shot("story_play"); Stick(0); await Pause("story", false); await Leave("story");
+    }
+    /// <summary>--only=chapters: every chapter opened, its clock seen to move, the menu opened, the clock seen to stand still, the settings seen to reach camera and hands. Runs without a screen.</summary>
+    async Task Chapters()
+    {
+        var link = (GameLink)GetTree().Root.FindChildren("*", "Node", true, false).First(n => n is GameLink); Deepmaw.Story.StoryGame Game() { foreach (var n in link.GetChildren()) if (n is Deepmaw.Story.StoryGame g && !g.IsQueuedForDeletion()) return g; return null; }
+        foreach (var c in Core.Progress.StoryMap.Chapters)
+        {
+            string who = $"chapter {c.N}"; link.OpenChapter(c.Id); bool up = await Until(() => Game() is { Warming: false } g && g.Run != null && Ui() is { Playing: true, Busy: false }, 200); Ok(up, who + ": opens"); if (!up) continue; var g = Game(); var u = Ui();
+            float a = g.Felt.Clock; bool moves = await Until(() => Math.Abs(g.Felt.Clock - a) > 0.3f, 30); UiSettings.LookSpeed = 2; UiSettings.InvertLook = true; UiSettings.Fov = 77; UiSettings.Touch("look"); var f = g.Felt; Ok(Math.Abs(f.Fov - 70) < 0.01f && Math.Abs(f.Mouse - 0.0052f) < 1e-5f && f.Invert, who + ": look speed, invert and field of view arrive", $"{f}"); UiSettings.LookSpeed = 1; UiSettings.InvertLook = false; UiSettings.Fov = 62; UiSettings.Touch("look");
+            u.SetPaused(true); await Pictures(2); float b = g.Felt.Clock; await Wait(1.5); float d = g.Felt.Clock - b; Ok(moves && u.Pause.Visible && d == 0, who + ": the clock moves, and stands still behind the menu", $"{d:0.00} s"); u.SetPaused(false); float e = g.Felt.Clock; Ok(await Until(() => Math.Abs(g.Felt.Clock - e) > 0.1f, 20), who + ": and goes on after it"); link.RemoveChild(g); g.QueueFree(); await Pictures(4);
+        }
     }
     async Task Together()
     {
