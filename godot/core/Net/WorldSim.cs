@@ -12,8 +12,8 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed class WorldSim : INetSim
 {
-    public const byte Gone = 1; public const ushort Run = 1, Jump = 2, Bite = 4, Sweep = 8, Breath = 16, Guard = 32, Up = 64, Down = 128;
-    public readonly World World; private readonly bool _host; private readonly ActorState[] _a = new ActorState[NetConst.MaxActors]; private readonly int[] _seat = new int[NetConst.MaxActors]; private readonly List<WorldEvent> _new = new(256); private int _taken; private bool[] _was = Array.Empty<bool>(); private Monster? _guess;
+    public const byte Gone = 1, Fallen = 2; public const ushort Run = 1, Jump = 2, Bite = 4, Sweep = 8, Breath = 16, Guard = 32, Up = 64, Down = 128;
+    public readonly World World; private readonly bool _host; private readonly ActorState[] _a = new ActorState[NetConst.MaxActors]; private readonly int[] _seat = new int[NetConst.MaxActors]; private readonly List<WorldEvent> _new = new(256); private int _taken; private bool[] _was = Array.Empty<bool>(), _lay = Array.Empty<bool>(); private Monster? _guess;
     /// <summary>born: makes the body of a player who comes to that seat (species as asked)</summary>
     public WorldSim(World world, bool host, Func<int, int, Monster>? born = null) { World = world; _host = host; Array.Fill(_seat, -1); _make = born ?? ((seat, species) => Shore(world, seat, species)); Watch(); for (int i = 0; i < world.Monsters.Count; i++) Take(i); }
     private readonly Func<int, int, Monster> _make;
@@ -51,11 +51,13 @@ public sealed class WorldSim : INetSim
     private static void Put(Monster m, in ActorState a) { m.X = a.X / NetConst.Unit; m.Y = a.Y / NetConst.Unit; m.Z = a.Z / NetConst.Unit; m.Vx = a.VX / NetConst.Unit; m.Vy = a.VY / NetConst.Unit; m.Vz = a.VZ / NetConst.Unit; m.Yaw = a.Yaw * (Num.Tau / 65536); m.KnockX = a.KnockX / NetConst.Unit; m.KnockZ = a.KnockZ / NetConst.Unit; m.Heavy = a.Heavy / 4096f; m.Stride = a.Stride / 4096f; m.RootedFor = a.Rooted / (float)NetConst.Rate; m.Air = (a.Flags & (int)ActorFlags.Air) != 0; }
 
     // ---- what is gone for good. Compared with the last step in blocks, so it needs no word from whoever removes something and loses nothing
-    private void Watch() { Food f = World.Food; if (_was.Length != f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); Array.Copy(f.Alive, _was, f.Count); _seen = f.Count; }
+    private void Watch() { Food f = World.Food; if (_was.Length != f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); Array.Copy(f.Alive, _was, f.Count); if (_lay.Length != f.Felled.Length) Array.Resize(ref _lay, f.Felled.Length); Array.Copy(f.Felled, _lay, f.Count); _seen = f.Count; }
     private int _seen;
     private void Missing()
     {
         Food f = World.Food; if (_was.Length < f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); for (int i = _seen; i < f.Count; i++) _was[i] = f.Alive[i]; _seen = f.Count;
+        if (_lay.Length < f.Felled.Length) Array.Resize(ref _lay, f.Felled.Length);   // trees that went over, before what is gone: a tree can do both in one step
+        for (int b = 0; b < f.Count; b += 512) { int n = Math.Min(512, f.Count - b); if (f.Felled.AsSpan(b, n).SequenceEqual(_lay.AsSpan(b, n))) continue; for (int i = b; i < b + n; i++) if (f.Felled[i] && !_lay[i]) { _lay[i] = true; _new.Add(new WorldEvent { Kind = Fallen, A = i, B = Turn16(f.FallYaw[i]) }); } }
         for (int b = 0; b < f.Count; b += 512) { int n = Math.Min(512, f.Count - b); if (f.Alive.AsSpan(b, n).SequenceEqual(_was.AsSpan(b, n))) continue; for (int i = b; i < b + n; i++) if (_was[i] && !f.Alive[i]) { _was[i] = false; _new.Add(new WorldEvent { Kind = Gone, A = i }); } else _was[i] = f.Alive[i]; }
     }
     public int TakeEvents(Span<WorldEvent> into) { int n = Math.Min(into.Length, _new.Count - _taken); for (int i = 0; i < n; i++) into[i] = _new[_taken + i]; _taken += n; if (_taken == _new.Count) { _new.Clear(); _taken = 0; } return n; }
@@ -63,6 +65,7 @@ public sealed class WorldSim : INetSim
     // ---- guest
     public void Apply(in WorldEvent e)
     {
+        if (e.Kind == Fallen) { Food t = World.Food; if ((uint)e.A < (uint)t.Count && !t.Felled[e.A]) { t.Fell(e.A, e.B * (Num.Tau / 65536)); World.Emit(EventKind.Fell, t.X[e.A], t.Y[e.A], t.Z[e.A], t.Size[e.A], -1, e.A); } return; }
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
         foreach (Monster m in World.Monsters) { float dx = m.X - f.X[e.A], dz = m.Z - f.Z[e.A], d = (dx * dx + dz * dz) / (m.R * m.R); if (m.Alive && d < best) { best = d; by = m.Id; } }   // the picture and the sound want to know who; not worth sending
         f.Remove(e.A); World.Emit(by >= 0 && f.Size[e.A] < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);

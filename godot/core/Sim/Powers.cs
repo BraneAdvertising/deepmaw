@@ -39,7 +39,7 @@ public sealed class Powers
         {
             case FoodKind.Person: case FoodKind.Animal: case FoodKind.Fish: have[(int)Power.Atomic]++; break;
             case FoodKind.Car: case FoodKind.Truck: case FoodKind.Boat: have[(int)Power.Dash]++; break;
-            case FoodKind.Bench: case FoodKind.Debris: have[(int)Power.Stomp]++; break;
+            case FoodKind.Bench: case FoodKind.Debris: case FoodKind.Rock: have[(int)Power.Stomp]++; break;
             case FoodKind.Police: case FoodKind.Tank: have[(int)Power.Sweep]++; break;
             case FoodKind.Lamp: have[(int)Power.Ray]++; break;
         }

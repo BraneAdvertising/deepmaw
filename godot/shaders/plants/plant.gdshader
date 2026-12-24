@@ -31,6 +31,6 @@ void fragment() {
 	if (kind > 0.9 && kind < 2.1) {
 		float cell = kind > 1.9 ? 1.0 : kind > 1.2 ? 2.0 : 0.0; vec2 uv = clamp(leaf * 0.5 + 0.5, 0.004, 0.996); uv.y = 1.0 - uv.y; float lod = max(log2(length(fwidth(uv)) * 512.0 * 0.7), 0.0); vec3 t = texture(leaves, vec2((uv.x + cell) / 3.0, uv.y)).rgb;
 		if (t.r < mix(0.5, cell > 0.5 && cell < 1.5 ? 0.42 : 0.26, min(lod * 0.19, 1.0))) discard;   // far off the threshold goes down with the mean, or trees would thin out
-		col *= mix(vec3(0.62, 0.72, 0.8), vec3(1.42, 1.3, 0.86), smoothstep(0.15, 0.85, t.g)); BACKLIGHT = col * vec3(0.55, 0.5, 0.16); }
+		col *= mix(vec3(0.62, 0.72, 0.8), vec3(1.42, 1.3, 0.86), smoothstep(0.15, 0.85, t.g)); BACKLIGHT = col * vec3(0.32, 0.31, 0.14); }
 	else if (kind < 0.5) { float bark = noise(op * vec3(13.0, 1.5, 13.0)); col *= mix(0.45, 1.2, smoothstep(0.0, 0.3, abs(bark - 0.5) * 2.0)); }
 	ALBEDO = col; }
