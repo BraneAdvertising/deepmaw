@@ -5010,3 +5010,12 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - A duel played from the start with --stand: GORMAUL swallows the idle DEEPMAW after 54 s, the interface disappears, the camera goes round GORMAUL, which roars before the town, then the page "Devoured". Nothing changed. Picture: docs/art/port/kaiju_devoured.jpg.
 - GORMAUL was big enough to swallow at once: there was no knock-out and no slow motion before it. The hero knocked out first and then swallowed is not verified.
 - godot/test of the entry before had not finished then; its result: 305 passed, 0 failed. test/fight and net_test not run on this merge.
+## 2026-12-24 Port, sound lane (branch h33/audio): chapters 9 and 10, machines between teeth, the slow end of a fight, the beach
+- Goal (from the lead): sound for chapters 9 and 10, helicopter and tank in the mouth, the squid's hold, slow motion at the end of a fight, the crowd at the beach; the title's track on the result page checked by recording.
+- game/Audio/SoundMore.cs, new pack godot/assets/sound/more, 6 new CC0 clips (now 107 in the table of docs/PORT_SOUND.md, 0 not CC0 in the authors' list; source pages not opened, see there); credits.json made anew. What each does: docs/SOUND.md, "Late additions".
+- **Mended in game/Main.cs, not my lane's file:** the line that reckons the slow end of a fight stood there twice after a merge, the second time inside a `//` comment. What ran was the older half, without "the match is over: time is itself again". Now the newer one runs.
+- GameLink.cs: `--titlerec` with `--length` goes on to the result page. Recorded: title, loading, match, end, result page; the title's track is there (its fade at 1.00, playing), no silence between.
+- Church, harbour and farms no longer sound once their island is eaten.
+- Played 150 s by the test player: chapter 9 -17.3 LUFS (loudest 3 s -13.3), chapter 10 -18.5 (-14.5); the limiter worked in 0.3 and 0.1 % of the pictures. Seen started: press, wire, islands, helicopter and tank in chapter 9, the last blow (staged fight), the squid's hold (staged), guests and sails.
+- Not verified: anything by ear; motor boats that flee, heard near by; chapters 9 and 10 to their ends; Windows, a real sound card, a guest online.
+- Sample: docs/art/port/sound_23_late.ogg.
