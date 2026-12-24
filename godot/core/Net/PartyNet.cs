@@ -73,7 +73,8 @@ public sealed partial class WorldSim
     private int _startTick, _toldShare = -1, _outs; private double _nowTick; private readonly float[] _size = new float[NetConst.MaxActors]; private readonly int[] _out = new int[NetConst.MaxActors]; private readonly bool[] _lived = new bool[NetConst.MaxActors], _goneFor = new bool[NetConst.MaxActors]; private int _news;
     private void Seat(int seat, SeatState p) { SeatState was = Roster[seat]; if (was.In == p.In && was.Waiting == p.Waiting && was.Yes == p.Yes && was.Actor == p.Actor && was.Species == p.Species) return; Known(); Roster[seat] = p; Vacant(seat); _new.Add(new WorldEvent { Kind = PRoster, A = seat, B = (p.In ? 1 : 0) | (p.Waiting ? 2 : 0) | (p.Yes ? 4 : 0) | (int)p.Species << 3, C = p.Actor + 1 }); }
     private void Sat(int seat, int actor) { if (Party == null || seat >= Roster.Length) return; Seat(seat, new SeatState { In = true, Species = Is(actor) ? 0 : World.Monsters[actor].Species, Actor = actor }); if (Is(actor) || Story != null) return; if (Stage == PartyPhase.Play && World.Monsters[actor] is { Alive: true } m && !_lived[actor]) Dress(m, Spot(actor), Match!.Setup.StartR); }
-    private void Voted(int seat, bool yes) { if (seat >= Roster.Length || Stage is not (PartyPhase.Lobby or PartyPhase.Over)) return; SeatState p = Roster[seat]; if (p.In && p.Yes != yes) { p.Yes = yes; Seat(seat, p); } }
+    private readonly int[] _votedAt = [-99, -99, -99, -99];
+    private void Voted(int seat, bool yes) { if (seat >= Roster.Length || Stage is not (PartyPhase.Lobby or PartyPhase.Over)) return; SeatState p = Roster[seat]; if (p.In && p.Yes != yes && _tick - _votedAt[seat] >= 12) { _votedAt[seat] = _tick; p.Yes = yes; Seat(seat, p); } }
     /// <summary>The host presses start (or all seats are taken and ready). false: not enough people.</summary>
     public bool Start()
     {

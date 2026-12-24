@@ -29,7 +29,7 @@ public sealed class GuestSession
     public int Corrections { get; private set; }
     public float LargestCorrection { get; private set; }
     /// <summary>the same as a share of the body's radius at that moment</summary>
-    public float LargestShare { get; private set; }
+    public float LargestShare { get; set; }
     /// <summary>pictures so far, and those for which the next state was not there yet: then something may be shown a few steps late</summary>
     public int Pictures { get; private set; }
     public int Starved { get; private set; }
@@ -67,7 +67,7 @@ public sealed class GuestSession
     private void Step()
     {
         Tick++; _sinceHeard++; if (_sinceHeard > Patience) { State = GuestState.Lost; return; }
-        int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
+        if (_sinceHeard > NetConst.Rate) Input = new PlayerInput { AimYaw = Input.AimYaw }; /* no word for a second: the host has let go of the body long ago, so it does not run on here either, to be pulled back afterwards */ int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
         if (Tick % NetConst.InputEvery == 0) SendInput(); int doubt = _sim.Doubt(); if (doubt >= 0) { var w = new BitWriter(_out); w.U((uint)Msg.Doubt, 8); w.U((uint)doubt, 16); Send(_out.AsSpan(0, w.Bytes), true); }
     }
 
@@ -87,34 +87,34 @@ public sealed class GuestSession
         if (!Busy && !_awake && State == GuestState.Playing) { _awake = true; var c = new BitWriter(_out); c.U((uint)Msg.Awake, 8); Send(_out.AsSpan(0, c.Bytes), true); }
         if (_card && State == GuestState.Playing) { _card = false; var c = new BitWriter(_out); c.U((uint)Msg.Card, 8); c.U((uint)_species, 8); CardText.Write(ref c, _name); Send(_out.AsSpan(0, c.Bytes), true); }
         if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); CardText.Write(ref w, _name); _card = false; Send(_out.AsSpan(0, w.Bytes), true); }
-        while (_net.Poll(_buf, out _, out int len, out NetSignal sig))
+        for (int most = 2000; most > 0 && _net.Poll(_buf, out _, out int len, out NetSignal sig); most--)
         {
             if (sig == NetSignal.Connected) continue; if (sig == NetSignal.Gone) { if (State is GuestState.Playing or GuestState.Connecting) State = GuestState.Lost; continue; }
             var r = new BitReader(_buf.AsSpan(0, len)); var m = (Msg)r.U(8);
-            if (m == Msg.Refused) { Why = (Refusal)r.U(8); State = GuestState.Refused; }
+            if (m == Msg.Refused) { if (State != GuestState.Connecting) continue; Why = (Refusal)r.U(8); State = GuestState.Refused; }
             else if (m == Msg.Bye) State = GuestState.Ended;
             else if (m == Msg.Again) { if (State == GuestState.Playing) { State = GuestState.Again; return; } }
             else if (m == Msg.Welcome && State == GuestState.Connecting) Welcome(ref r);
             else if (State != GuestState.Playing) continue;
-            else if (m == Msg.Event) TakeEvents(ref r);
-            else if (m == Msg.Snap) TakeSnap(ref r);
+            else try { if (m == Msg.Event) TakeEvents(ref r); else if (m == Msg.Snap) TakeSnap(ref r); } catch (Exception x) { Faults++; LastFault = x.ToString(); }   // one bad word of the host does not end the game
         }
     }
 
+    public int Faults { get; private set; } public string LastFault = "";
     private void Welcome(ref BitReader r)
     {
-        int seat = (int)r.U(4), actor = (int)r.U(5), tick = (int)r.U(32); var match = new byte[r.U(10)]; for (int i = 0; i < match.Length; i++) match[i] = (byte)r.U(8); if (r.Bad) return;
+        int seat = (int)r.U(4), actor = (int)r.U(5), tick = (int)r.U(32); var match = new byte[r.U(10)]; for (int i = 0; i < match.Length; i++) match[i] = (byte)r.U(8); if (r.Bad || tick is < 0 or > 1 << 30) return;
         Seat = seat; Actor = actor; Match = match; _hostTick = tick; _view = tick - 6; Tick = tick + 6; State = GuestState.Playing; Welcomed?.Invoke();
     }
 
-    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i > _events) return; int near = 0;   /* what is known already is only read over */ while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); if (r.Bool()) { e.F = r.Var(); e.G = r.Var(); e.H = r.Var(); e.I = r.Var(); e.J = r.Var(); } } if (r.Bad) return; if (i++ < _events) continue; _sim.Apply(e); _events++; } }
+    private void TakeEvents(ref BitReader r) { int i = (int)r.U(32); if (i > _events) return; int near = 0;   /* what is known already is only read over */ while (r.Bool() && !r.Bad) { WorldEvent e = default; e.Kind = (byte)r.U(8); e.A = near = unchecked(near + r.Var()); if (r.Bool()) { e.B = r.Var(); e.C = r.Var(); e.D = r.Var(); e.E = r.Var(); if (r.Bool()) { e.F = r.Var(); e.G = r.Var(); e.H = r.Var(); e.I = r.Var(); e.J = r.Var(); } } if (r.Bad) return; if (i++ < _events) continue; _events++; _sim.Apply(e); } }
     public int EventsTaken => _events; private readonly int[] _logAt = new int[32];
     /// <summary>up to this step every lasting change is here (a snapshot says how many there were)</summary>
     public int CompleteTo { get { int t = -1; for (int i = 0; i < _snap.Length; i++) if (_snap[i].Tick > t && _logAt[i] <= _events) t = _snap[i].Tick; return t; } }
 
     private void TakeSnap(ref BitReader r)
     {
-        int tick = (int)r.U(32), back = (int)r.U(8); bool heard = r.Bool(); int seq = (int)r.U(16), early = (int)r.U(16) - 32768, missed = (int)r.U(8), told = (int)r.VarU(); if (r.Bad || tick <= _newest) return; Frame? basis = null; if (back > 0) { foreach (Frame f in _snap) if (f.Tick == tick - back) basis = f; if (basis == null) return; }
+        int tick = (int)r.U(32), back = (int)r.U(8); bool heard = r.Bool(); int seq = (int)r.U(16), early = (int)r.U(16) - 32768, missed = (int)r.U(8), told = (int)r.VarU(); if (r.Bad || tick <= _newest || tick > 1 << 30 || _newest >= 0 && tick > _hostTick + 1200 * NetConst.Rate) return; Frame? basis = null; if (back > 0) { foreach (Frame f in _snap) if (f.Tick == tick - back) basis = f; if (basis == null) return; }
         if (!Snapshot.Read(ref r, basis, _scratch, tick)) return; if (r.Bool() && !r.Bad) TakeEvents(ref r); _sim.TakeExtra(ref r, tick, Tick);
         _head = (_head + 1) % _snap.Length; if (_snap[_head] == basis) _head = (_head + 1) % _snap.Length; _snap[_head].CopyFrom(_scratch); _logAt[_head] = told; bool first = _newest < 0; int old = _newest; _newest = tick; _sinceHeard = 0;
         double off = tick - _hostTick; if (first || Math.Abs(off) > 30) _hostTick = tick; else { _jit += (Math.Min(12, Math.Abs(off)) - _jit) * 0.05; _hostTick += off * 0.1; }
