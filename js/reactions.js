@@ -30,7 +30,7 @@ export function prepare(E, mons, dt) {
     const m = mons[i], on = m.alive && !(m.intro > 0), tier = (m.game && m.game.tier) | 0;
     const a = on ? awareness(m.R, tier) : 0, f = on ? fear(m.R, tier) : 0, g = on ? milAggro(m.R, tier) : 0;
     m.sAw = a; m.sFear = f; m.sMil = g;
-    { const pf = on ? Math.min(1, Math.max(0, (m.R - 0.9) / 0.6)) * 0.6 : 0; if (pf > m.sFear) m.sFear = pf; if (pf > m.sAw) m.sAw = pf; }
+    { const pf = on ? Math.min(1, Math.max(0, (m.R - 0.9) / 0.6)) * 0.6 : 0; if (pf > m.sFear) m.sFear = pf; if (pf > m.sAw) m.sAw = pf; } if (m.scareK > 0) { m.sFear = Math.max(m.sFear, m.scareK); m.sAw = Math.max(m.sAw, m.scareK); mx = Math.max(mx, 50); }   /* STORY: chapter 2, the beach runs (js/story_beats.js) */
     if (m.subm) { m.sAw = -1; m.sFear = 0; m.sMil = 0; }   /* STORY:water a swimmer with its head under the surface is seen by nobody (js/swim.js) */
     if (a > 0.004) mx = Math.max(mx, rNotice(m.R) * 1.25); if (f > 0.004) mx = Math.max(mx, rPanic(m.R, 1));
     if (g > MIL_ON && nh < 8 && !m.subm) S.hostile[nh++] = m;   /* SWIM: tanks, helicopters and jets do not shoot at what they cannot see */
@@ -75,7 +75,7 @@ function sense(e, rx, mons) {
   for (let i = 0, n = mons.length; i < n; i++) {
     const m = mons[i], a = m.sAw; if (!(a > 0.004)) continue;          // fear > 0 implies awareness > 0
     const dx = m.x - e.x, dz = m.z - e.z, d = Math.sqrt(dx * dx + dz * dz), f = m.sFear;
-    if (f > 0.004) { const p = f * (0.75 + 0.5 * rx.h); if (p > sP && d < rPanic(m.R, p)) { sP = p; sMF = m; sDF = d; } }
+    if (f > 0.004) { const p = f * (0.75 + 0.5 * rx.h); if (p > sP && d < (m.scareK > 0 ? 42 : rPanic(m.R, p))) { sP = p; sMF = m; sDF = d; } }
     if (a > rx.cu && d < rNotice(m.R) * (rx.s ? 1.25 : 1) && d < sDN) { sA = a; sMN = m; sDN = d; }
   }
 }

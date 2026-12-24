@@ -1,35 +1,9 @@
 // ---- MODELS ---- street furniture and plants with more to look at from ankle height. Same footprints as the simple models they replace (kinds.js keeps the old sizes).
 import * as THREE from 'three';
-import { fxc, leafFx, barkFx, frondFx, cardFx, cardBasis } from './model_fx.js';
+import { fxc, barkFx, frondFx } from './model_fx.js';
 
 const N0 = fxc(0, 0), GL = fxc(0, 2), CH = fxc(0, 3), LP = fxc(0, 4), T1 = fxc(1, 0);
 const IRON = 0x33373d, WOOD = 0x8a5a30;
-const LEAF = leafFx(1.2, 1), SPRAY = leafFx(1.2, 1, true), BARK = barkFx(0);
-/** push the vertices added since i0 in and out along their direction from (x, y, z): a smooth function of that direction, so shared corners stay together and a ball becomes a lumpy crown */
-const lump = (m, i0, x, y, z, amp) => { const s = x * 1.7 + y * 2.3 + z * 3.1, P = m.p; for (let i = i0 * 3; i < P.length; i += 3) { const dx = P[i] - x, dy = P[i + 1] - y, dz = P[i + 2] - z, l = Math.hypot(dx, dy, dz) || 1, ux = dx / l, uy = dy / l, uz = dz / l,
-  f = 1 + amp * (Math.sin(3.3 * ux + s) * Math.cos(2.6 * uz - s * 1.7) + 0.7 * Math.sin(4.4 * uy + 2.1 * s + 2.0 * ux) + 0.5 * Math.sin(5.9 * uz + 3.3 * uy + s)); P[i] = x + dx * f; P[i + 1] = y + dy * f; P[i + 2] = z + dz * f; } };
-/** n leaf sprays standing out of a ball of radius r: small two-sided blades (leaf code in its spray form: holes between the leaves) that break the ball's outline. They take the ball's own
- *  outward direction as their normal on both faces, so they are lit like the crown they grow from. */
-const sprays = (m, n, r, x, y, z, col, sy = 1, fx = SPRAY) => { let s = (Math.abs(x * 911 + y * 577 + z * 313 + r * 131) * 1000 + 7) >>> 0; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  for (let i = 0; i < n; i++) { const uy = 0.95 - 1.25 * (i + 0.5) / n, a = i * 2.39996 + rnd() * 0.8, h = Math.sqrt(Math.max(0, 1 - uy * uy)), d = [Math.cos(a) * h, uy, Math.sin(a) * h];
-    let t = [d[1] * 0.3 - d[2], d[2] * 0.2 - d[0] * 0.3, d[0] - d[1] * 0.2]; const tl = Math.hypot(t[0], t[1], t[2]) || 1, sp = rnd() * 6.28, b = [d[1] * t[2] - d[2] * t[1], d[2] * t[0] - d[0] * t[2], d[0] * t[1] - d[1] * t[0]];
-    t = t.map((v, k) => (v / tl) * Math.cos(sp) + (b[k] / tl) * Math.sin(sp));   /* across the blade: any direction square to d */
-    const L = r * (0.4 + 0.22 * rnd()), w = L * (0.5 + 0.2 * rnd()), at = (k, q) => [x + d[0] * r * k + t[0] * q, y + (d[1] * r * k + t[1] * q) * sy, z + d[2] * r * k + t[2] * q], k0 = 0.74, k1 = k0 + L / r;
-    const A = at(k0, 0), T = at(k1, 0), Lf = at(k0 + (k1 - k0) * 0.45, w), Rt = at(k0 + (k1 - k0) * 0.45, -w), sh = 0.95 + 0.25 * rnd();
-    for (const [p, q, c] of [[A, T, Lf], [A, Lf, T], [A, Rt, T], [A, T, Rt]]) { const v0 = m.n.length; m.tri(p, q, c, col, { shade: sh, fx }); for (let j = v0; j < m.n.length; j += 3) { m.n[j] = d[0]; m.n[j + 1] = d[1]; m.n[j + 2] = d[2]; } } } };
-/** leafy blob (canopy, bush): lumpy, darker underneath, lighter on top, with a few leaf sprays standing out of it. o.fx: its leaf code, o.lump: how lumpy, o.sprays: how many */
-const blob = (m, r, x, y, z, col, o = {}, ws = 7, hs = 5) => { const i0 = m.p.length / 3; m._add(new THREE.SphereGeometry(r, ws, hs), x, y, z, col, { fx: LEAF, ...o }); lump(m, i0, x, y, z, o.lump ?? 0.13); sprays(m, o.sprays ?? (ws >= 7 ? 6 : 3), r, x, y, z, col, o.sy ?? 1); const sy = r * (o.sy ?? 1); m.shadeY(i0, y - sy, y + sy, o.lo ?? 0.58, o.hi ?? 1.12); };
-
-/** ---- SURFACES ---- one leaf card (2 triangles): middle c, outward direction d, half size h */
-const card = (m, c, d, h, col, shade, needle) => { const [A, B] = cardBasis(d), v0 = m.n.length, f0 = m.f.length, K = [[-1, -1], [1, -1], [1, 1], [-1, 1]], q = K.map(([u, v]) => [c[0] + h * (A[0] * u + B[0] * v), c[1] + h * (A[1] * u + B[1] * v), c[2] + h * (A[2] * u + B[2] * v)]);
-  m.quad(q[0], q[1], q[2], q[3], col, { shade }); for (let j = v0; j < m.n.length; j += 3) { m.n[j] = d[0]; m.n[j + 1] = d[1]; m.n[j + 2] = d[2]; } [0, 1, 2, 0, 2, 3].forEach((k, i) => { const F = cardFx(needle, h, K[k][0], K[k][1]); for (let e = 0; e < 4; e++) m.f[f0 + i * 4 + e] = F[e]; }); };
-/** a crown: balls = [r, x, y, z, colour, squeeze]; the first `core` of them get a dark core (so no sky shows through the middle), and n leaf cards are spread over the outside of them all */
-const crown = (m, balls, n, core, seg = [6, 4], big = 0.6) => {
-  let y0 = 1e9, y1 = -1e9, area = 0, sd = (balls[0][0] * 7919 + n * 31) >>> 0; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
-  balls.forEach(([r, x, y, z, col, sy], i) => { y0 = Math.min(y0, y - r * sy); y1 = Math.max(y1, y + r * sy); area += r * r; if (i < core) blob(m, r * 0.76, x, y, z, col, { sy, sprays: 0, lo: 0.3, hi: 0.72 }, i ? 5 : seg[0], i ? 3 : seg[1]); });
-  const S = []; for (const [r, x, y, z, col, sy] of balls) { const k = Math.round(260 * r * r / area); for (let i = 0; i < k; i++) { const uy = 1 - 2 * (i + 0.5) / k, a = i * 2.39996, h = Math.sqrt(1 - uy * uy), d = [Math.cos(a) * h, uy, Math.sin(a) * h], q = 0.8 + 0.12 * rnd(), c = [x + d[0] * r * q, y + d[1] * r * q * sy, z + d[2] * r * q];
-    if (balls.some((b) => b[1] !== x && Math.hypot(c[0] - b[1], (c[1] - b[2]) / b[5], c[2] - b[3]) < b[0] * 0.72)) continue; S.push([c, d, col]); } }   /* hidden inside another ball */
-  const h0 = big * Math.sqrt(area * 12.566 * S.length / 260 / n); for (let i = 0; i < n; i++) { const [c, d, col] = S[Math.min(S.length - 1, Math.floor((i + 0.5) * S.length / n))], t = (c[1] - y0) / (y1 - y0); card(m, c, d, h0 * (0.85 + 0.3 * rnd()), col, (0.55 + 0.62 * t) * (0.86 + 0.28 * rnd())); } };
 
 export function lamp(m) {
   m.cyl(0.16, 0.2, 0.5, 0, 0.25, 0, IRON, 6, { fx: N0 });
@@ -89,26 +63,7 @@ export function billboard(m) {
   for (const x of [-4, 0, 4]) { m.box(0.06, 0.06, 0.9, x, 12.7, 0.2, 0x55585e, { fx: N0 }); m.box(0.5, 0.1, 0.22, x, 12.66, 0.62, 0xfff2c4, { fx: LP }); }
   for (const x of [-5, 5]) m.box(0.2, 5.3, 0.2, x, 9.9, -0.25, 0x55585e, { fx: N0 });
 }
-// ---------- plants (whole model takes the instance tint, like the simple ones) ----------
-export function tree(m, far) {
-  m.cyl(0.22, 0.34, 3.4, 0, 1.7, 0, 0x5b4a3b, 6, { open: true, fx: BARK }); m.cyl(0.34, 0.52, 0.4, 0, 0.2, 0, 0x4d3f33, 6, { open: true, fx: BARK });
-  m.cyl(0.09, 0.15, 1.7, 0.55, 3.5, 0.2, 0x5b4a3b, 4, { open: true, rz: -0.75, fx: BARK }); m.cyl(0.08, 0.13, 1.6, -0.5, 3.7, -0.25, 0x5b4a3b, 4, { open: true, rz: 0.7, rx: -0.3, fx: BARK });
-  crown(m, [[2.2, 0, 5.0, 0, 0x4a6a33, 0.86], [1.6, 1.45, 4.15, 0.6, 0x587739, 0.9], [1.5, -1.38, 4.4, -0.7, 0x3f5b2c, 0.9], [1.3, 0.2, 5.75, -1.1, 0x4f7035, 0.85], [1.25, -0.5, 4.3, 1.3, 0x5c7b3e, 0.85]], far ? 34 : 92, far ? 2 : 3, far ? [5, 3] : [6, 4]);
-}
-export function treeS(m, far) {
-  m.cyl(0.1, 0.19, 1.9, 0, 0.95, 0, 0x5b4a3b, 6, { open: true, fx: BARK });
-  crown(m, [[1.16, 0, 2.8, 0, 0x6b8240, 0.94], [0.85, 0.72, 2.35, 0.3, 0x7c914e, 1], [0.7, -0.5, 3.1, -0.3, 0x738a45, 1]], far ? 18 : 49, far ? 1 : 2, [5, 3]);
-}
-export function bush(m, far) {
-  crown(m, [[0.66, 0, 0.5, 0, 0x445e2f, 0.8], [0.48, 0.45, 0.4, 0.2, 0x506b35, 0.9], [0.43, -0.4, 0.38, -0.2, 0x3a522a, 0.9], [0.34, 0.05, 0.8, 0.3, 0x5b763b, 1]], far ? 16 : 54, far ? 1 : 2, far ? [5, 3] : [6, 4]);
-}
-export function pine(m, far) {
-  m.cyl(0.16, 0.34, 3.0, 0, 1.5, 0, 0x4c3d31, 6, { open: true, fx: BARK }); const NEEDLE = leafFx(0.24, 2.2);
-  for (let i = 0; i < 5; i++) { const i0 = m.p.length / 3, r = (2.24 - i * 0.42) * (far ? 1 : 0.74), y = 3.0 + i * 1.55, h = 2.9 - i * 0.12; m.cone(r, h, 0, y, 0, i % 2 ? 0x344e39 : 0x2b422f, 8, { open: true, ry: i * 0.5, fx: NEEDLE });
-    for (let j = i0 * 3, P = m.p; j < P.length; j += 3) if (P[j + 1] < y - h / 2 + 0.01) { const k = Math.round((Math.atan2(P[j], P[j + 2]) - i * 0.5) / (Math.PI / 4)); if (k & 1) { P[j] *= 0.7; P[j + 2] *= 0.7; P[j + 1] += h * 0.1; } }   /* every other corner of the skirt pulled in: boughs, not a lampshade */
-    m.shadeY(i0, y - h / 2, y + h / 2, far ? 0.5 : 0.35, far ? 1 : 0.8);
-    if (i < 4) for (let k = 0, n = far ? 4 : 10 - i * 2 + (i > 1 ? 1 : 0); k < n; k++) { const a = k / n * 6.283 + i * 0.7, d = [Math.sin(a) * 0.94, -0.34, Math.cos(a) * 0.94], R = (2.24 - i * 0.42) * (0.5 + 0.18 * (k % 2)); card(m, [d[0] * R, y - h * (0.36 - 0.24 * (k % 3) / 2), d[2] * R], d, 1.12 - i * 0.13, i % 2 ? 0x3a573f : 0x314c36, 0.9 + 0.25 * (k % 3) / 2, true); } }   /* boughs of needles round each tier */
-}
+// ---------- plants (the others: js/flora_models.js) ----------
 export function palm(m) {
   const RING = barkFx(1); for (let i = 0; i < 6; i++) m.cyl(0.165 - i * 0.012, 0.2 - i * 0.012, 1.42, i * i * 0.02, 0.7 + i * 1.37, 0, i % 2 ? 0x9a7a4e : 0x8a6c44, 6, { open: true, rz: -0.03 - i * 0.02, fx: RING });
   /* a frond face: corners as [point, u across the blade, v along it] (frondFx) */
@@ -121,15 +76,4 @@ export function palm(m) {
     for (const s of [-1, 1]) { const b1 = [q(B, s, 0.22), 1, 0.5], c1 = [q(C, s * 0.25, 0.1), 1, 1]; if (s > 0) { T(a, b, b1, g, 1); T(b, c, c1, g, 0.9); T(b, c1, b1, g, 0.9); T(a, b1, b, g, 0.7); T(b, c1, c, g, 0.65); T(b, b1, c1, g, 0.65); } else { T(a, b1, b, g, 1); T(b, c1, c, g, 0.9); T(b, b1, c1, g, 0.9); T(a, b, b1, g, 0.7); T(b, c, c1, g, 0.65); T(b, c1, b1, g, 0.65); } }
   }
   for (const [x, z] of [[0.3, 0.15], [0.7, -0.1], [0.5, 0.25]]) m.sph(0.17, x, 7.95, z, 0x6a4a2a, {}, 5);
-}
-// the two big trees of the city tier (kindsCity.js keeps their simple shapes for size and mass)
-export function oak(m, far) {
-  m.cyl(0.42, 0.62, 5.2, 0, 2.6, 0, 0x4f4135, 7, { open: true, fx: BARK }); m.cyl(0.62, 0.95, 0.7, 0, 0.35, 0, 0x43372d, 7, { open: true, fx: BARK });
-  m.cyl(0.16, 0.26, 2.8, 1.0, 5.2, 0.3, 0x4f4135, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.15, 0.24, 2.6, -0.9, 5.4, -0.4, 0x4f4135, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
-  crown(m, [[3.55, 0, 7.1, 0, 0x4e6a33, 0.85], [2.6, 2.4, 5.8, 0.6, 0x5c783b, 0.9], [2.4, -2.2, 6.0, -0.8, 0x415a2b, 0.9], [2.0, 0.3, 8.4, -1.8, 0x536f36, 0.85], [1.9, -0.7, 6.2, 2.1, 0x587338, 0.85]], far ? 44 : 135, far ? 2 : 3, far ? [5, 3] : [7, 4]);
-}
-export function bigtree(m, far) {
-  m.cyl(0.8, 1.25, 9.4, 0, 4.7, 0, 0x4f4135, 8, { open: true, fx: BARK }); m.cyl(1.25, 1.9, 1.2, 0, 0.6, 0, 0x43372d, 8, { open: true, fx: BARK });
-  m.cyl(0.3, 0.5, 5, 1.9, 9.2, 0.6, 0x4f4135, 5, { open: true, rz: -0.8, fx: BARK }); m.cyl(0.28, 0.46, 4.8, -1.8, 9.6, -0.8, 0x4f4135, 5, { open: true, rz: 0.75, rx: -0.3, fx: BARK });
-  crown(m, [[6.0, 0, 12.5, 0, 0x425b2e, 0.85], [4.6, 4.4, 10, 1.4, 0x4f6c35, 0.9], [4.4, -4.2, 10.5, -1.8, 0x374f28, 0.9], [3.6, 0.6, 16, 1, 0x5c783d, 0.9], [3.4, 0.8, 11, -4.4, 0x486331, 0.85], [3.2, -1.2, 10.2, 4.6, 0x526f37, 0.85]], far ? 54 : 176, far ? 3 : 4, far ? [6, 4] : [8, 5]);
 }

@@ -3,6 +3,7 @@
 // models of their own with the origin in their hinge; js/army.js draws them where they belong (MOUNT). `lo`: the plain version for the distance, phones and Low.
 import * as THREE from 'three';
 import { fxc, LO } from './model_fx.js';
+import { wheels } from './model_veh.js';
 
 const N0 = fxc(0, 0), T1 = fxc(1, 0), GL = fxc(0, 2), CH = fxc(0, 3), LP = fxc(0, 4), PI2 = Math.PI / 2;
 /* where the hinges sit, in the frame of the whole machine (nose +z): y height, z along; len: from the gun's hinge to the muzzle */
@@ -113,3 +114,15 @@ export function jet(m, lo) {
 }
 /** a rocket in flight: 2.4 m, nose along +z */
 export function rocket(m, lo) { const b = new B(m, lo, false); b.tube(0.13, 0.13, -1.1, 0.75, 0, 0, 0xc9ccc6, 8, fxc(0, 1)); b.tube(0.13, 0.01, 0.75, 1.2, 0, 0, 0x2c2f33, 8, fxc(0, 1)); b.box(0.3, 0.02, 0.62, -0.9, 0, 0, 0x4a4d50); b.box(0.3, 0.62, 0.02, -0.9, 0, 0, 0x4a4d50); b.tube(0.1, 0.1, -1.13, -1.1, 0, 0, 0xffd090, 7, LP); return b.done(); }
+
+/* ---------------- patrol car of the army: armoured, high on its wheels, a gun on the roof. Nose along +x (the kind turns it, and its wheels roll). Its paint takes the instance's colour ---------------- */
+export function patrol(m, lo) {
+  const b = new B(m, lo, false), C = 0xd6d4c4, D = 0x23241f, P = fxc(1, 0), Z = { base: C, fx: P }; b.body([[-2.25, 0.72, 1.12, 0.92, 0.95], [-2.12, 0.56, 1.22, 1.0, 0.94], [1.0, 0.56, 1.22, 1.0, 0.94], [1.95, 0.58, 1.14, 0.98, 0.9], [2.24, 0.68, 0.98, 0.88, 0.9]], 1, { ...Z, keel: 0.86 });
+  b.body([[-2.12, 1.18, 1.7, 0.94, 0.9, 0.05], [-1.85, 1.18, 1.93, 0.95, 0.86, 0.05], [0.42, 1.18, 1.95, 0.95, 0.86, 0.05], [1.02, 1.18, 1.27, 0.92, 0.86, 0.05]], 0.97, { ...Z, col: (i, j) => (i === 2 && j >= 2 && j <= 4 ? [0x18242b, GL, 1.1] : null) });
+  for (const s of [-1, 1]) { for (const [x, w] of lo ? [[-0.75, 2.0]] : [[-1.5, 0.62], [-0.72, 0.66], [0.1, 0.6]]) m.box(w, 0.4, 0.03, x, 1.56, s * 0.915, 0x141f26, { rx: -s * 0.17, fx: GL }); m.box(0.06, 0.15, 0.24, 2.2, 0.92, s * 0.66, 0xfff0c8, { fx: LP }); m.box(0.05, 0.12, 0.14, -2.24, 1.0, s * 0.78, 0xb01810, { fx: LP }); if (lo) continue;
+    for (const x of [-1.12, -0.31, 0.46]) m.box(0.025, 0.62, 0.02, x, 0.92, s * 1.0, D, { fx: N0 }); m.box(2.3, 0.05, 0.2, -0.35, 0.5, s * 0.98, D, { fx: N0 }); m.box(0.12, 0.2, 0.14, 0.86, 1.42, s * 1.06, D, { fx: N0 }); for (const x of [-1.4, 1.4]) m.box(1.06, 0.06, 0.2, x, 0.98, s * 0.99, C, { fx: P, shade: 0.8 }); for (const x of [-1.25, -0.45]) m.box(0.16, 0.035, 0.03, x, 1.1, s * 1.005, D, { fx: N0 }); }
+  wheels(m, [[-1.4, 0.44], [1.4, 0.44]], 1.0, lo, { w: 0.3, big: true }); m.box(0.16, 0.2, 1.75, 2.28, 0.62, 0, D, { fx: N0 }); if (lo) return m;
+  m.box(0.05, 0.2, 0.8, 2.2, 0.9, 0, 0x101110, { fx: N0 }); for (let i = 0; i < 5; i++) m.box(0.06, 0.2, 0.04, 2.23, 0.9, -0.32 + i * 0.16, C, { fx: P, shade: 0.7 }); m.box(0.7, 0.03, 0.6, 1.55, 1.19, 0, D, { rz: -0.07, fx: N0 }); b.tube(0.02, 0.02, 0.5, 1.0, 1.0, 0, D, 4);
+  m.cyl(0.42, 0.42, 0.22, -2.32, 1.2, 0.25, 0x151515, 14, { rz: PI2, fx: N0 }); m.cyl(0.2, 0.2, 0.24, -2.33, 1.2, 0.25, 0x4a4b42, 10, { rz: PI2, fx: N0 }); m.box(0.16, 0.42, 0.3, -2.3, 1.1, -0.55, C, { fx: P, shade: 0.75 }); m.cyl(0.01, 0.018, 1.7, -1.9, 2.6, -0.7, 0x161715, 4, { fx: N0 });
+  m.cyl(0.4, 0.42, 0.08, -0.6, 1.98, 0, D, 14, { fx: N0 }); for (const s of [-1, 1]) m.box(0.6, 0.32, 0.03, -0.5, 2.16, s * 0.36, C, { fx: P, shade: 0.9 }); m.box(0.03, 0.34, 0.66, -0.18, 2.16, 0, C, { fx: P, shade: 0.95 }); b.tube(0.03, 0.022, -0.5, 0.75, 2.25, 0, 0x141513, 6); m.box(0.5, 0.13, 0.12, -0.55, 2.24, 0, 0x1c1d1a, { fx: N0 }); m.box(0.2, 0.16, 0.14, -0.5, 2.18, 0.16, 0x4a4c3a, { fx: N0 }); return m;
+}

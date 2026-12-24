@@ -1,11 +1,12 @@
 /* PERFORMANCE TEST (round 33): Settings, "Performance test", or ?bench=1. Six fixed scenes in two worlds built from one seed; the camera and the monsters follow fixed paths in real time, so a slow
    machine shows fewer frames of the same film and finishes in the same time. Per scene: frames per second, the slowest 1 %, the worst frame, how long the processor (CPU) and the graphics card (GPU) worked
    on a frame, the speed without the limit of the display ("flat out": the same picture drawn again and again), draw calls, triangles, hitches and shaders compiled in play.
-   Nothing is stored and nothing is sent. The test replaces a few methods of the running Game (its own properties) and takes them away again at the end; it never ends a match, so no record is written. */
+   Nothing is sent; only whether the computer passed at Ultra is kept (js/ultrarule.js). The test replaces a few methods of the running Game (its own properties) and takes them away again at the end; it never ends a match, so no record is written. */
 import { rToMass } from './util.js';
 import { SEA } from './world.js';
 import { LO } from './model_fx.js';
 import { QUALITY } from './game.js';
+import { passed } from './ultrarule.js';
 
 export const BENCH_V = 1;
 const lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k);
@@ -135,7 +136,7 @@ export async function runBench(g, o = {}) {
   document.removeEventListener('visibilitychange', vis); tm.dispose(); Math.random = sav.rnd; I.autoReset = sav.auto; for (const n in own) delete g[n]; camOff(); g.keys = {}; g.state = 'idle'; g.camera.fov = 62; try { g.audio.stopMusic(); if (g.audio.loop) g.audio.loop('breath', false); } catch (e) { /* no sound */ }
   if (g.quality !== sav.q) g.setQuality(sav.q); else if (g.governor) { g.governor.force(sav.lv || 0); g.governor.enabled = true; g.governor.reset(); }
   g.raf = sav.raf; g.lastTs = performance.now(); requestAnimationFrame(g.raf); running = null;
-  const order = ['mobile', 'low', 'medium', 'high', 'ultra'], res = { info, rows, load, stopped: J.stop, error: err ? String(err.message || err) : null }; res.verdict = verdict(rows, { soft: gi.soft, up: order.slice(order.indexOf(o.q || sav.q) + 1).some((q) => QUALITY[q]) }); if (err) res.verdict.unshift('The test broke off: ' + res.error); res.text = report(res); return res;
+  const order = ['mobile', 'low', 'medium', 'high', 'ultra'], res = { info, rows, load, stopped: J.stop, error: err ? String(err.message || err) : null }; res.verdict = verdict(rows, { soft: gi.soft, up: order.slice(order.indexOf(o.q || sav.q) + 1).some((q) => QUALITY[q]) }); if (err) res.verdict.unshift('The test broke off: ' + res.error); if (info.q === QUALITY.ultra.name) { const v = passed(res); if (v) res.verdict.push(v); } res.text = report(res); return res;
 }
 export function stopBench() { if (running) running.stop = true; }
 

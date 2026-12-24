@@ -11,7 +11,7 @@ export const LOOPS = {
   regLoop(key, srcs, gain, o = {}) {
     const R = this.liveL || (this.liveL = new Map()), old = R.get(key); if (old) this.endLoop(key, 0.05);
     const e = { srcs: (Array.isArray(srcs) ? srcs : [srcs]).filter(Boolean), g: gain || null, lease: o.lease || 0, kind: o.kind || 'sfx', onStop: o.onStop || null, nodes: o.nodes || null, seen: this.loopNow() };
-    R.set(key, e); const s0 = e.srcs[0]; if (s0 && s0.addEventListener) s0.addEventListener('ended', () => { if (R.get(key) === e) R.delete(key); });   /* stopped by its owner: gone from the register */
+    R.set(key, e); const s0 = e.srcs[0]; if (s0 && s0.addEventListener) s0.addEventListener('ended', () => { if (R.get(key) !== e) return; if (e.srcs[0] !== s0) { e.srcs = e.srcs.filter((s) => s !== s0); return; } /* the score: the next round has taken over (js/score.js) */ R.delete(key); });   /* stopped by its owner: gone from the register */
     if (e.lease && !this.loopDog && typeof setInterval === 'function') this.loopDog = setInterval(() => this.loopWatch(), 250);
     return e;
   },
