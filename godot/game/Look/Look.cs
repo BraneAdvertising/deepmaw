@@ -109,6 +109,16 @@ public partial class Look : Node3D
     /// <summary>For pictures: lightning now.</summary>
     public void Strike(float side = float.NaN, float km = 1) { boltNext = 0; wantSide = side; wantKm = km; }
     float wantSide = float.NaN, wantKm;
+    /// <summary>For the test scene: the monsters as a flat mask. Old: the night as it was before, to compare.</summary>
+    public bool Mask; public static bool Old; Vector4 bs, bl, bd;
+    /// <summary>What sky, bright clouds over the town and the wet street throw onto the monsters at night (shaders/look/body.gdshaderinc).</summary>
+    void Bodies()
+    {
+        float d = Now.Dark, k = Old ? 0 : MathF.Max(Tone.Night, .30f * Mathf.SmoothStep(.7f, 1, d)), town = LampLight * k; var a = new Vector3(.62f, .78f, 1) * (.19f * (1 - d) + .090f * d) + new Vector3(1, .74f, .50f) * .035f * d * town / MathF.Max(k, .01f);
+        var low = (new Vector3(.62f, .78f, 1) * .05f + new Vector3(1, .66f, .36f) * (.05f + .050f * Wet) * LampLight); var s = new Vector2(SunDir.X, SunDir.Z).Normalized();
+        var x = new Vector4(a.X * k, a.Y * k, a.Z * k, Mask ? 1 : 0); var y = new Vector4(low.X * k, low.Y * k, low.Z * k, .22f); var z = new Vector4(s.X, s.Y, Old ? 0 : .8f * Wet, 0);
+        if (x != bs) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_sky"), bs = x); if (y != bl) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_street"), bl = y); if (z != bd) RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_side"), bd = z);
+    }
     static readonly Color cold = new(.80f, .87f, 1), warm = new(1, .70f, .42f);
     const uint EdgeLayer = 1u << 18;
     /// <summary>This monster gets an edge of light at night, so that it stands out against dark streets; nothing else is lit by it.</summary>
@@ -121,6 +131,7 @@ public partial class Look : Node3D
         if (!last.Equals(Now) || MathF.Abs(Hour - shown) > 0.002f || float.IsNaN(shown)) { shown = Hour; last = Now; Apply(); }
         dome.Step(dt, seconds % 4096); if (next != null) { next.Step(dt, seconds % 4096); if (next.Whole) { dome.QueueFree(); dome = next; next = null; dome.Changed = Pictures; Pictures(); dome.Step(0, seconds % 4096); } }
         Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), 1.9f * low); edge.LightColor = cold.Lerp(warm, low); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
+        Bodies();
         RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
         var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); beyond.Follow(cam?.GlobalPosition.Y ?? 0, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
