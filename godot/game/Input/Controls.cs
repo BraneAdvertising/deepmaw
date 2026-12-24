@@ -7,7 +7,9 @@ namespace Deepmaw;
 /// <summary>Mouse, keys and gamepad become one Command. Actions live in Godot's input map, so the settings screen can change them.</summary>
 public partial class Controls : Node
 {
-    readonly ChaseCamera camera; Vector2 mouse; double dash;
+    readonly ChaseCamera camera; Vector2 mouse; readonly System.Collections.Generic.Dictionary<string, double> press = new();
+    /// <summary>A press lasts a few pictures: at 144 a second not every picture has a step of the rules. The rules take it once.</summary>
+    bool Press(string a) { if (!InputMap.HasAction(a)) return false; if (Input.IsActionJustPressed(a)) press[a] = 0.05; else if (press.TryGetValue(a, out var t)) press[a] = t - GetProcessDeltaTime(); return press.TryGetValue(a, out var left) && left > 0; }
     public float MouseSpeed = 0.0026f, StickSpeed = 2.6f; public bool InvertY;
     public Controls() { }
     public Controls(ChaseCamera c) { camera = c; }
@@ -36,14 +38,13 @@ public partial class Controls : Node
 
     public Command Read()
     {
-        if (Input.IsActionJustPressed("run")) dash = 0.05; else dash -= GetProcessDeltaTime();   // a press lasts a few pictures: at 144 a second not every picture has a step of the rules
         var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down") * StickSpeed * (float)GetProcessDeltaTime();
         camera.Yaw -= mouse.X * MouseSpeed + stick.X; camera.Pitch = Math.Clamp(camera.Pitch + (mouse.Y * MouseSpeed + stick.Y) * (InvertY ? -1 : 1), -0.25f, 1.35f); mouse = Vector2.Zero;
         var mv = Input.GetVector("left", "right", "back", "forward"); float s = MathF.Sin(camera.Yaw), c = MathF.Cos(camera.Yaw);
         return new Command
         {
             MoveX = s * mv.Y - c * mv.X, MoveZ = c * mv.Y + s * mv.X, AimYaw = camera.Yaw, AimPitch = -camera.Pitch,
-            Run = Ui.UiSettings.Held("run"), Dash = dash > 0, Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite") && (!Ui.UiSettings.HoldToTap || Time.GetTicksMsec() % 180 < 60), Sweep = Input.IsActionPressed("sweep"), Breath = Ui.UiSettings.Held("breath"), Guard = Ui.UiSettings.Held("guard"),
+            Run = Ui.UiSettings.Held("run"), Dash = Press("run"), Stomp = Press("jump"), Atomic = Press("atomic"), Up = Input.IsActionPressed("jump"), Down = InputMap.HasAction("dive") && Ui.UiSettings.Held("dive"), Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite") && (!Ui.UiSettings.HoldToTap || Time.GetTicksMsec() % 180 < 60), Sweep = Input.IsActionPressed("sweep"), Breath = Ui.UiSettings.Held("breath"), Guard = Ui.UiSettings.Held("guard"),
         };
     }
 }

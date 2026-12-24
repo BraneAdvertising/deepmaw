@@ -16,7 +16,7 @@ public partial class SurvivalGame : Node3D
     public MatchSetup Setup; public World World { get; private set; } public Survival Game { get; private set; } public Camera3D Eye { get; private set; } public Controls Controls { get; private set; } public float Yaw => aim.Yaw;
     /// <summary>Metres on foot, for the end screen.</summary>
     public float Walked => Game.Person.Moved;
-    readonly Clock clock = new(); readonly List<(Monster m, KaijuView v)> views = new(); BlockTown town; ChaseCamera aim; FoodView food; SeaView sea; Node3D body, heli, rotor; Node3D[] limbs; MeshInstance3D flare; OmniLight3D lamp, flash; Runner runner; string shot; float shotAfter;
+    readonly Clock clock = new(); readonly List<(Monster m, KaijuView v)> views = new(); BlockTown town; ChaseCamera aim; FoodView food; PlantsView plants; SeaView sea; Node3D body, heli, rotor; Node3D[] limbs; MeshInstance3D flare; OmniLight3D lamp, flash; Runner runner; string shot; float shotAfter;
     float px, py, pz, phase, was, flareLeft, alarmLeft, arm = 4.4f; int alarms;
 
     static StandardMaterial3D Paint(string c, float rough = 0.8f, float glow = 0) => new() { AlbedoColor = new Color(c), Roughness = rough, EmissionEnabled = glow > 0, Emission = new Color(c), EmissionEnergyMultiplier = glow };
@@ -26,7 +26,7 @@ public partial class SurvivalGame : Node3D
     {
         shot = Main.Arg("shot"); shotAfter = Main.ArgF("after", 2); if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
         World = new World(Setup); Scatter.Fill(World); town = new BlockTown(World.Island); Game = new Survival(World, Setup.Rules, town); Game.FillSpots(); var p = Game.Person; if (shot != null || Main.Arg("bot") != null) runner = new Runner(Game, Main.ArgF("skill", 0.6f), Setup.Seed);
-        AddChild(new LookStandIn(Setup.Hour)); AddChild(new IslandView(World.Island)); AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(food = new FoodView(World.Food)); Houses(); Things(); Somebody(); Helicopter();
+        AddChild(new LookStandIn(Setup.Hour)); AddChild(new IslandView(World.Island)); AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(food = new FoodView(World.Food)); AddChild(plants = new PlantsView(World)); Houses(); Things(); Somebody(); Helicopter();
         foreach (var h in Game.Hunters) { var v = new KaijuView(h.M); AddChild(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
         aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f }; AddChild(Controls = new Controls(aim)); AddChild(Eye = new Camera3D { Fov = 55, Near = 0.05f, Far = 6000, Current = true }); Keep();
     }
@@ -72,11 +72,11 @@ public partial class SurvivalGame : Node3D
     {
         float dt = (float)delta; var p = Game.Person; var c = Controls.Read();
         if (runner == null) { p.MoveX = c.MoveX; p.MoveZ = c.MoveZ; p.WantSprint = c.Run; p.WantCrouch = Ui.UiSettings.Held("dive"); p.WantDive |= Hit("jump") || Hit("bite"); p.WantUse |= Hit("sweep"); p.WantFlare |= Hit("atomic"); p.FlareYaw = aim.Yaw; }
-        if (shot != null) while (World.Time < shotAfter - 0.2f && Game.Ending == Ending.None) { Step(); food.Apply(World.Events); World.Events.Clear(); }
-        int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); food.Apply(World.Events); World.Events.Clear();
+        if (shot != null) while (World.Time < shotAfter - 0.2f && Game.Ending == Ending.None) { Step(); food.Apply(World.Events); plants.Apply(World.Events); World.Events.Clear(); }
+        int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); food.Apply(World.Events); plants.Apply(World.Events); World.Events.Clear();
         foreach (var (m, v) in views) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, dt); }
         if (runner != null && Game.Hunters.Count > 0) { Hunterward(); }
-        Draw(clock.Blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
+        Draw(clock.Blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); plants.Draw(Eye, Game.Hunters[0].M, dt, new Vector4(Game.Person.X, Game.Person.Y + 1, Game.Person.Z, 0.6f)); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
     }
     static bool Hit(string a) => InputMap.HasAction(a) && Input.IsActionJustPressed(a);
     /// <summary>The test player looks at the nearest monster, so that a picture shows it.</summary>
