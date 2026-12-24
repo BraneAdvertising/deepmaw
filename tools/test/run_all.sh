@@ -14,6 +14,8 @@ run combat  node combat.js
 run melee   node melee.js
 run review_fight env PART=fight node review.js
 run review_seam env PART=seam node review.js
+run review_soot env PART=soot node review.js
+run review_late env PART=late node review.js
 run body    node body.js
 run clinch  node clinch.js
 run destruction node destruction.js

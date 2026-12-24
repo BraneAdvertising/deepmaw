@@ -1,12 +1,12 @@
 // REVIEW: small faults found by reading (docs/REVIEW.md), each kept shut by one line PASS / FAIL.
-//  a mouse button let go in a menu; the frame limit; a beam clash of the last match; the end of a clash of jaws; a thrown body lands; a rival out of breath fights at full speed; a tail sweep over the step into the sea world; a falling tower counts once; two forms of one species made at once.
-//  Usage: node review.js   env PART=fight|net|seam|flesh (all by default; fight includes net)
+//  a mouse button let go in a menu; the frame limit; a beam clash of the last match; the end of a clash of jaws; a thrown body lands; a rival out of breath fights at full speed; a tail sweep over the step into the sea world; a falling tower counts once; two forms of one species made at once; soot and glow lie on the right corners of a house; the goals of a late stage end with the match; the monster of a friend who left is a whole one.
+//  Usage: node review.js   env PART=fight|net|seam|flesh|soot|late (all by default; fight includes net)   QL=medium: with the glow of burnt edges (soot)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), PART = process.env.PART || '';
 (async () => {
   const t = await H.start({ viewport: { width: 480, height: 270 } }), pg = t.page; let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n + ' ' + JSON.stringify(x)); };
   try {
-    await t.load('?seed=7&q=low'); await t.manual();
+    await t.load('?seed=7&q=' + (process.env.QL || 'low')); await t.manual();
     await pg.evaluate(async () => {
       const g = (window.g = window.__dm); window.U = await import('./js/util.js'); window.HO = await import('./js/holds.js');
       window.CFG = (o = {}) => ({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: false, startR: 4, growth: 1, hero: 'gormaul', rivals: [{ pal: 'deepmaw', diff: 'normal' }], reach: 'cosmos', startTier: 0, ...o });
@@ -52,6 +52,20 @@ const H = require('./h.js'), PART = process.env.PART || '';
         const make = async (sp, f) => { const form = P.characters[sp].forms[f], g = await new GLTFLoader().loadAsync('./kaiju/' + form.glb); return () => fleshOut(g, sp, form, G); }, sum = (g) => { let h = 0; g.scene.traverse((o) => { if (!o.isSkinnedMesh) return; const a = o.geometry.attributes.position.array; for (let i = 0; i < a.length; i++) h = (h * 31 + Math.round(a[i] * 1e4)) | 0; }); return h; };
         for (const sp of ['deepmaw', 'gormaul']) { const a = [], b = []; for (const f of [0, 2]) a.push(sum(await (await make(sp, f))())); const M = [await make(sp, 0), await make(sp, 2)]; for (const g of await Promise.all(M.map((m) => m()))) b.push(sum(g)); out[sp] = [a, b]; } return out; });
       ok('two forms of one species made at the same time come out as one after the other', Object.values(r).every(([a, b]) => a[0] === b[0] && a[1] === b[1]), r);
+    }
+    if (!PART || PART === 'soot') {
+      const r = await pg.evaluate(async () => { await go({ rivals: [] }); st(3); const { scorch } = await import('./js/scorch.js'), { unpack } = await import('./js/building.js'), { LO } = await import('./js/model_fx.js'), b = g.city.buildings.find((q) => q.count > 60 && q.count === q.initialCount && q.ny > 3), L = b.nx * b.nz, k0 = b.cells.findIndex((v, i) => v && i >= L); b.cells[k0] = 0;
+        const geo = b.toGeometry(b.buildSection(0)), was = unpack(geo.attributes.color).slice(), rec = { a: new Uint8Array(b.cells.length).fill(255), h: new Float32Array(b.cells.length), secs: new Set([0]), geo: new Map([[0, geo]]), n: 1 }; rec.h[k0] = g.t; scorch(b, rec, 0, geo, g.t); const c = unpack(geo.attributes.color), n = was.length / 3; let dark = 0, hot = 0, odd = 0;
+        for (let i = 0; i < n; i++) { const o = i * 3, q = c[o + 1] / was[o + 1]; if (c[o] > 3) hot++; else if (!(was[o + 1] > 0.02)) dark++; else if (q > 0.1 && q < 0.2) dark++; else odd++; } b.cells[k0] = 1; return { LO, corners: n, dark, hot, odd }; });
+      ok('soot darkens every corner of a burnt house by the same measure, and the edge of the burnt room glows', r.odd === 0 && r.dark > 0 && (r.LO || r.hot > 0), r);
+    }
+    if (!PART || PART === 'fight' || PART === 'net') {
+      const r = await pg.evaluate(async () => { await go(); arena(); const { Net, unhook } = await import('./js/net.js'), n = new Net('host', 'ABCD', { onPeers() {}, send() {}, leave() {} }); clearInterval(n.iv); n.attach(g); B.aimYaw = 1; B.aimPit = 0.4; if (B.swim) B.swim.netY = -40; n.ph = 'play'; n.peerLost(); const mt = B.massTarget; B.gain(0.1 * mt); const grew = B.massTarget > mt; B.hp = 1; B.invuln = 0; B.hurt(null, 0.05 * B.mass, 'shell', 1, 0, 0.1); const out = { grew, hurt: B.hp < 1, aim: [typeof B.aimYaw, typeof B.aimPit], depth: B.swim ? B.swim.netY : null }; n.close(); unhook(g); return out; });
+      ok('the wild monster that takes the place of a friend who left eats, is hurt by the army, aims and dives by itself', r.grew && r.hurt && r.aim.every((x) => x === 'undefined') && r.depth === null, r);
+    }
+    if (!PART || PART === 'late') {
+      const r = await pg.evaluate(async () => { const line = () => (document.getElementById('lt-goal') || {}).textContent || ''; await go({ startTier: 4, startR: 3, rivals: [] }); for (let i = 0; i < 400 && !line(); i++) st(1); const was = line(), D = g.late; await go({ rivals: [] }); st(2); return { was, had: !!D, now: line(), kept: g.late === D && !!D }; });
+      ok('the goals of a late stage end with the match', r.had && r.was && !r.now && !r.kept, r);
     }
     ok('no page errors', !t.errs.length, t.errs.slice(0, 6));
   } catch (e) { bad++; console.log('FAIL exception', e.stack.slice(0, 1500)); } finally { await t.stop(); }
