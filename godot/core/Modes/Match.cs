@@ -51,7 +51,7 @@ public sealed class Match : ISystem
     public readonly bool Party; public bool Running;
     public Match(World w, Setup s, Combat.Brawl brawl, ICover cover, bool host)
     {
-        Party = true; World = w; Setup = s; Brawl = brawl; Cover = cover; brawl.Open = false; brawl.Walls = w.Obstacles as ICover; for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) FoodAtStart += w.Food.Mass[i];
+        Party = true; World = w; Setup = s; Brawl = brawl; Cover = cover; brawl.Open = false; brawl.Walls = w.Obstacles as ICover; things = w.Food.Count; for (int i = 0; i < things; i++) if (w.Food.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) FoodAtStart += w.Food.Mass[i];
         if (s.Army) Army = new Combat.Army(w, brawl, cover); if (s.Hunters) Hunters = new Combat.Hunters(w, brawl); if (!host) return; w.Systems.Add(brawl); if (Army != null) w.Systems.Add(Army); w.Systems.Add(new Combat.Collateral(brawl, Army)); if (Hunters != null) w.Systems.Add(Hunters); w.Systems.Add(this);
     }
     internal Monster Rival(RivalSetup v, float x, float z, float yaw)
