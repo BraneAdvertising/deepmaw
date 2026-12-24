@@ -4736,3 +4736,13 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 **Tests:** city 32 (the check of the rooms now takes the far houses too: 3315), core 301, scale 24, same 24, net_houses 44, net_giants 84 passed, 0 failed. Numbers stored anew because there are new ships and monuments: same ("houses", "things", "list for a match"), scale (fingerprint of seed 5). story, fight, modes, net not run.
 **Landing with a filled cache of drawing programs** (`programs.tscn`, R 10, evening, 14 s, 551 breaks, end at -1010, 2715): 0 of 42 pictures waited. With an empty cache: still running when this was written.
 **Not verified:** a real card; the lamps while somebody walks from the first town to another; no lamp falls when it is trodden on.
+
+Addition to part 21: the landing with an empty cache of drawing programs: 0 of 42 pictures waited, too. Only loading is longer: 413 s instead of 187 s (software card).
+
+## 2026-12-24, port, city lane (branch h33/build), part 22: a light body for the shadows of torn houses
+
+- `core/City/Ruin.cs` (`Dark`), `game/City/HouseView.cs`: the shadow of a torn house comes from its outer walls and floors as plain faces seen from both sides, open where rooms are gone: 241 triangles on average instead of 1697 (109 houses), 0.29 ms on the worker.
+- Battle (`budget.sh battle`, R 14, High, 960x540): torn houses 130 thousand triangles, 30 of them shadow (core lane's numbers before: 801 and 637). The whole picture 2.19 million and 611 calls (2.94 and 1029 before; other lanes' work is in that as well). Goal 2 million and 400: still missed.
+- Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
+- Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
+- Not verified: a real card; light falling into torn rooms was not compared from close by.
