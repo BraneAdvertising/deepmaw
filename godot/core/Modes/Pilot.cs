@@ -5,7 +5,7 @@ namespace Deepmaw.Core.Modes;
 /// <summary>Plays the hero through nothing but its commands, for tests and balance. Skill 0.3 is a newcomer: it sees a bite coming late and seldom steps out of it, walks straight in and bites when it is in reach. 0.6 knows the game, 0.85 is very good.</summary>
 public sealed class Pilot
 {
-    readonly Match g; readonly Forage food = new(); readonly float skill; readonly Rng rnd; float think, dodge, side = 1, biteAt, react; bool rest; float seen = -1;
+    readonly Match g; readonly Forage food = new(); readonly float skill; readonly Rng rnd; float dodge, side = 1, biteAt, react; bool rest; float seen = -1;
     public Pilot(Match m, float skill, uint seed) { g = m; this.skill = skill; rnd = new Rng(seed * 31 + 5); }
     public void Step(World w)
     {

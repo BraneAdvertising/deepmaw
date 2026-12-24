@@ -5,14 +5,14 @@ namespace Deepmaw.Core.Modes;
 /// <summary>Finds the next meal: what is worth most for the way there (web: Brain.pickForage). One per eater; makes no garbage.</summary>
 public sealed class Forage
 {
-    readonly int[] near = new int[512]; int target = -1; float until; float bestAt; float lastD = 1e9f, slow;
+    readonly int[] near = new int[512]; int target = -1; float until, slow;
     readonly int[] skip = new int[8]; int skipN;
     public int Target => target;
     /// <summary>Points the monster at food. False: nothing in reach of the senses (it walks inland instead).</summary>
     public bool Go(World w, Monster m)
     {
         var f = w.Food; if (target >= 0 && (!f.Alive[target] || f.Size[target] > m.MaxFood)) target = -1;
-        if (target < 0 || w.Time > until) { target = Pick(w, m); until = w.Time + 6; lastD = 1e9f; slow = 0; }
+        if (target < 0 || w.Time > until) { target = Pick(w, m); until = w.Time + 6; slow = 0; }
         if (target < 0) { Head(m, 0, 0); return false; }
         float dx = f.X[target] - m.X, dz = f.Z[target] - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
         /* standing beside it for a second and it is still there: something else */

@@ -1,4 +1,4 @@
-// Whole matches without the engine.  dotnet run -c Release --project tools/port/modes -- [duel|feast|free|survival] [n] [level] [skill]   (no words: the checks)
+// Whole matches without the engine.  dotnet run -c Release --project godot/test/modes -- [duel|feast|free|survival] [n] [level] [skill]   (no words: the checks)
 using System; using System.Diagnostics; using System.Linq; using System.Threading.Tasks; using System.Collections.Generic; using Deepmaw.Core; using Deepmaw.Core.Modes;
 static Row Play(Setup s, float skill)
 {
