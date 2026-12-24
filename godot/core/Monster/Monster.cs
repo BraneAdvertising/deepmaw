@@ -76,7 +76,7 @@ public sealed partial class Monster
             tx = Num.Lerp(tx, MathF.Sin(Yaw) * sp * k, Heavy); tz = Num.Lerp(tz, MathF.Cos(Yaw) * sp * k, Heavy);
         }
         float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
-        Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); { float drag = Air ? 0.5f : 3.5f; /* in the air nothing brakes it */ KnockX = Num.Damp(KnockX, 0, drag, dt); KnockZ = Num.Damp(KnockZ, 0, drag, dt); }
+        Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); { float drag = Air ? 0.5f : 3.5f / Growth.Inertia(R); /* in the air nothing brakes it */ KnockX = Num.Damp(KnockX, 0, drag, dt); KnockZ = Num.Damp(KnockZ, 0, drag, dt); }
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
         if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); turning = Num.Damp(turning, Math.Clamp(hd * 3.4f, -turnMax, turnMax), 8, dt); t = Num.Lerp(t, turning, guard ? 0 : Heavy);   // a heavy body gathers way into a turn (web: turnW)
             Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
