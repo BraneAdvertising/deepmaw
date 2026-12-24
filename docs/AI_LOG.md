@@ -1109,3 +1109,15 @@ Goal given: play the game from the first click as a demanding first-time player 
 - NOT RUN: any test on the merged state (the lead runs the suite); carry PART=list and PART=full (never run at all, the last change to PART=full only checked for syntax); combat, seam_city, mobile (stopped half way), cheats, restart_chunks, units, duel; chapter.js except mercy, cordon and fort with END=1 (no errors, before the merge).
 - Not verified: frame cost (not measured), phones after the last end-screen change, the stairs doors and the groups by eye, a real GPU, online.
 - Open: St. Mercy between about 4 and 4.7 m is under two minutes. Everything ready to try: floorsFor in js/story_hospital.js (all five floors from R 1.8). carry_list and carry_full in run_all.sh may be longer than its 480 s limit on a busy machine.
+
+## 2026-12-24 Round 33, lane PLAY, second stage (branch h33/play)
+Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 to 23, make Duel short and fair, merge h33/carry, keep playing.
+- Merged origin/h33/carry twice (724ec39, then d077357). Only conflict: the end of this file, both entries kept.
+- Top panel (index.html, js/ui.js): in the story on PC one slim line with the chapter's name; the counter only where the checklist is folded (phones) and in modes without one.
+- Start card (js/story.js clearSide, blend 0) and the FREEZE camera (js/svcine.js): the monster is in the picture and not behind a building.
+- Duel (js/ui.js, js/game.js, js/monster.js, js/combat_core.js, js/ai.js): new defaults 5 m, 300 m apart, fighting starts after 30 s, 8:00; all selectable. The rival feeds near by and then comes to the hero; a knock-down needs 1.3 times as much damage in the short duel.
+- Duel, bot against bot: a Normal bot won 4 of 4 on Easy and 2 of 3 on Normal; an Easy bot 2 of 3 on Easy; first fall after 67 to 102 s, matches 80 to 155 s; no rival got the Atomic Breath. A bot is not a beginner. Hard not run; Brutal once, before the 1.3 rule (lost at 70 s).
+- Chapter 7 played to the end with the final rules: won at 3:31, ambush 6 of 6. One run.
+- Tests on the merged code, single runs: PASS play (parts 1 and 2, with two new duel checks), smoke, combat 23 of 23, mobile, duel, carry PART=keep and PART=rules, menu, seam_city, story_weather, truce, combo, restart_chunks. fight passed before the last documentation commit. run_all.sh as a whole was NOT run. The merge of d077357 changed only this log and tools/test/carry.js.
+- Not verified: frame cost after this stage, sound by ear, a real graphics card, real phones, the desktop app, online play, a whole Feast or Survival match, chapter 4 after the carry lane's change, the last small FREEZE camera step.
+- Open, for their owners (numbers in docs/PLAYTEST.md): 27 FISSION never won by the pilot, 41 and 43 chapter 10 (empty sea, no checkpoint), 47 camera in the hero's own back inside buildings, 49 Feast's slow start.
