@@ -19,9 +19,11 @@ Rank 1 = spoils the match. "Before" is h33/next 7818647.
 | 7 | Tail sweep / other casts | sweep, victim staggers | no sweep if the copy's tail is a little shorter there | repeated whatever the copy's own counters say |
 | 8 | Limb the guest's PC alone took off | whole | gone for 1.2 s, with a message | only the host's word takes limbs off |
 | 9 | Ability levels | once | the same level announced twice or more | once |
-| 10 | Diver coming up | hidden until it is up | afloat at once | same depth, same moment |
+| 10 | Diver coming up | hidden until it is up | afloat at once | same depth (0.1 m at rest, 0.4 m while rising, R 3), same moment |
 | 11 | Place of a running friend (R 3) | 2.1 m behind | the same | 0.25 to 0.5 m: the way of a report is measured (round trip) and guessed ahead |
 | 11 | Heat ray | as long as its own copy's heat lasts | the same | as long as it burns on the owner's PC |
+| 4 | A third person with the same code | whoever comes last may take the seat | builds a world and waits | the first keeps the seat, the third reads that the match is full |
+| 4 | The guest loads its page again | a statue for ever: the new page counts as alive | may join a match that has begun | after 3 s a wild monster takes over; the guest reads that a match is on |
 | 12 | Pause | friend stands still without a word | the same | told once: YOUR FRIEND PAUSED |
 | 5 | Quality levels | own | is switched to the host's level: a phone had to draw a PC's Medium | each keeps its own; if one of them is a phone both build the phone's smaller map (Low to High build the same city; Ultra not checked) |
 | 6 | Houses | 3 of 16 damaged ones differed by more than a quarter after 27 s | one stood that was gone on the host's PC | both tell what is left, the lesser counts, about 2 s later (js/networld.js NetHouses) |
@@ -43,6 +45,5 @@ Alike from the start: health, mass, beam, limbs the host took off, bites, dive d
 ## Not alike, left so
 - People, cars, soldiers, fish and sharks: each PC has its own. A friend can be seen hurt by something that is not there.
 - A PC below 20 pictures a second runs its own monster slower (a step is at most 50 ms); the clock is set right, the pace is not.
-- On coming up from a dive the copy is up to a body radius behind.
 
-Tests: tools/test/net_fight.js, net_line.js, net_world.js (PART=world, tier), net_houses.js, net_coop.js, net_mix.js (Q=low,medium / low,mobile).
+Tests: tools/test/net_fight.js, net_line.js, net_world.js (PART=world, tier), net_houses.js, net_coop.js, net_again.js, net_mix.js (Q=low,medium / low,mobile).
