@@ -32,9 +32,11 @@ public sealed class Herd
         tick++; eye = cam.GlobalPosition; dir = -cam.GlobalBasis.Z; float t = MathF.Tan(cam.Fov * MathF.PI / 360); focal = 540 / t * fine; float open = MathF.Atan(t * MathF.Sqrt(1 + 1.78f * 1.78f)) + 0.06f; openS = MathF.Sin(open); openC = MathF.Cos(open); dark = shadow;
     }
     /// <summary>What a thing's size on the screen must be for a shadow.</summary>
+    /// <summary>How many times its size a thing may stand beyond the reach of the shadows and still throw one into it.</summary>
+    public float Long = 1;
     public float ShadowFrom = 9, ShadowTo = float.MaxValue;
     /// <summary>How large the thing with these numbers is on the screen, in points of a picture 1080 high.</summary>
-    public float Size(float[] from, float scale) { float x = from[3] - eye.X, y = from[7] - eye.Y, z = from[11] - eye.Z; return size * scale * focal / (MathF.Sqrt(x * x + y * y + z * z) + 1e-3f); }
+    public float Size(ReadOnlySpan<float> from, float scale) { float x = from[3] - eye.X, y = from[7] - eye.Y, z = from[11] - eye.Z; return size * scale * focal / (MathF.Sqrt(x * x + y * y + z * z) + 1e-3f); }
     /// <summary>True: it is in the picture. shade: another herd draws it, this one only its shadow.</summary>
     public bool Put(int thing, float scale, bool shadeOnly = false) => Put(thing, scale, One, 0, true, shadeOnly);
     /// <summary>The numbers of the thing stand in from, beginning at o. moves false: they are the same as in the last picture (trees), then nothing is sent to the card for it.</summary>
@@ -46,7 +48,7 @@ public sealed class Herd
             if (seen[thing] == tick - 1 && bin[thing] is byte b && b < k && px > until[b] * 0.87f) k = b;   // no flicker between two meshes at the limit
             while (k < pic.Length && !Take(pic[k], thing, from, o, moves)) k++; if (k < pic.Length) { seen[thing] = tick; bin[thing] = (byte)k; drawn = true; }
         }
-        if (shade != null && px > ShadowFrom && px <= ShadowTo && d < dark * 1.1f + s && Take(shade, thing, from, o, moves)) shaded[thing] = tick; return drawn;
+        if (shade != null && px > ShadowFrom && px <= ShadowTo && d < dark * 1.1f + s * Long && Take(shade, thing, from, o, moves)) shaded[thing] = tick; return drawn;
     }
     bool Take(Bin b, int thing, float[] from, int o, bool moves)
     {
