@@ -411,6 +411,13 @@
      "l": "CC0 1.0",
      "u": "https://download.blender.org/demo/asset-bundles/human-base-meshes/",
      "c": 1
+    },
+    {
+     "t": "Covered Car (a car under a dusty cloth)",
+     "a": "MP, Poly Haven",
+     "l": "CC0 1.0",
+     "u": "https://polyhaven.com/a/covered_car",
+     "c": 1
     }
    ]
   },
@@ -1254,6 +1261,12 @@
     },
     {
      "t": "Map of clouds from above",
+     "a": "DEEPMAW",
+     "l": "",
+     "u": ""
+    },
+    {
+     "t": "Light on the smoke from the right, the left, above and below",
      "a": "DEEPMAW",
      "l": "",
      "u": ""

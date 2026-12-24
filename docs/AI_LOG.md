@@ -5011,6 +5011,23 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
 
+## 2026-12-24 Port, PLAY lane, part 7: round 3 of the play test (branch h33/play, on port/next 9061e2ec, then 65a6c4f9)
+
+- **Goal (lead session):** the first evening again, Easy against Normal, Together from the menus; then on the newest state Free Play from the hatchling to the end and chapters 1 to 4, a third list with the ten worst first. Pushes by 23:30 UTC.
+- **Result:** `docs/PLAYTEST_PORT.md`, round 3 on top: 13 points, what became of the lead's five, numbers, Together. Pictures `docs/art/port/play/r3_*.jpg`.
+- **Changed:** `godot/game/Play/PlayDriver.cs`: plays a story chapter for two; the nodes it needs are looked for once instead of in every frame (40 s of play 265 s -> 61 s). `godot/test/play/Program.cs`: builds the isles as the game does, LONGEST=seconds for the wide Free Play, mode free-alone. `godot/core/Play/HumanPilot.cs`: a giant above R 40 no longer turns back at the first island's shore when the sea is open.
+- **Mistake found in my own numbers:** test/play never built the isles. Every Free Play number of that test on a state with the wide climb is worthless until this commit; none was reported.
+- **Tests:** build of the game 0 errors, of test/play 0 errors. `PlayTest duel 48`: 29 won, `duel-easy 48`: 37 won; `free 8` with SIGN=1 LONGEST=2700: 0 won, 0 lost; `free-easy 8`: 2 won, 0 lost. Other lanes' tests: not run.
+- **Not verified:** the end of the climb in pictures; chapters 5 to 10; a duel between two programs to its end; chapter 1 for two beyond its newsreel (the test player stands still there, cause not found); gamepad through pause, set-up and Together; a second and third match in one program; sound, frame rate, a real card.
+- **Commits:** c93307d0 and the one of this entry.
+## 2026-12-24 (late evening) - speed lane: memory on the card, programs after the start, level upward
+- **Goal (from the lead session):** why Low fills 16 GB; memory at each level; the 23 programs after the start; no picture over 50 ms in the first 60 s; a level change upward without a stall; space on Low; the flesh compared in pictures.
+- **Done:** `Look/CardBook.cs` + `tools/port/memory.sh` (what lies on the card), `Look/Sized.cs` (monsters from 2048 on for Low and Medium; the late lane had made the same, one was kept), `Quality.Wanted`, `Stage.Higher`, `Look/Readying.cs` (the bar), `Look.Built`, `SeaAnimal.First`, programs.sh names what is new in the scene and plays a level change (`--to=high`).
+- **Numbers:** docs/PORT_SPEED.md, "late evening".
+- **Tests:** programs.sh PASS at R 1, 12, 40, 300, 5000, 30 000 000 (High) and Low to High at R 12. Flesh old against new: one hit, one meal, equal bit by bit; with the flesh off 11,726 pixels differ.
+- **On the merged code:** core 396 passed, 0 failed; LOOSE PASS; programs.sh PASS at R 40 (High) and Low to High at R 12. The other slow tests were not run after this merge.
+- **Wrong on the way:** I first took the 23 programs for a queue that was still being worked off, then for the dolphin; both were refuted by the next run.
+- **Not verified:** a real card, Windows, programs.sh on Medium and Ultra, the level change in story and Survival, how long a level change online stalls.
 ## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
 - Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
 - Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
@@ -5188,6 +5205,13 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Commits:** ee60ffa3, 94a74c87, and the one of this entry.
 
 ## 2026-12-24, port, city lane (branch h33/build), part 23: one shadow for all torn houses
+### fight lane: levels set once more on the merged state
+- With port/next 150b563a merged in, the same values gave Hard 60 % and Brutal 34 % (80 duels). The shift came with this evening's first merge (e58c2d47 measured apart: 57.5 / 39 %); which of the other lanes' rules did it was not found out (growth from R 7 to 40 and the slower flight of a worn-out rival changed in it).
+- `core/Modes/Setup.cs`: Hard and Brutal set again by reaction, rest and wit, a little pace. Now, HumanPilot in the real town, all four species: Easy 80 % (80 duels), Normal 62.5 % (80), Hard 41 % (160), Brutal 26 % (160, standard error 3.5; goal 20 to 25). The entry "the four levels" above holds the values of the state before.
+- `test/modes`: the meadow limit for Hard moved to 0.44 to 0.58, as wide as before (measured 52 %).
+- **Known:** story, chapter 3, on the merged state: "most newcomers get away" FAIL, 96 / 78 / 60 % (limit 82 % on Normal); 71 others PASS. No monster fights in that chapter; whether it comes from here is being looked at.
+
+## 2026-12-24 Lead session: joins from 7e408f6f to 65a6c4f9; checks of the third file; fourth file begun
 
 - **Third file, 7e408f6f, the checks after it was sent:** fight 91, story 56, modes 31, scale 24 passed, 0 failed; net_test 517 passed, 5 FAILED: two "deep" (a boat lay on the sea floor for one picture on the guest, mended in 322a5dba), two outdated limits of silence (10 and 14 s, the rule is 15 s now), one "own body answers at once" (leap, mended in b8964cbf); packed self-test PASS; perf 17 of 18 (Free Play R 40 longest step 12.7 ms, limit 12, while other builds ran). Together: NOT checked by the lead, `play.sh` stood in its file twice.
 - **Known in the third file:** the steeper growth of 3eabc346 leaves about 1 test player in 20 of chapter 7 stuck; taken back in eed37558.
@@ -5232,6 +5256,24 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Found: on a slow card World/Unveil.cs went down to one thing in each picture, Story's 967 things took 264 s. Never below 24 now: 16 s (this time with a filled driver cache, so not the same comparison).
 - Rule tests: city 32, core 306, modes 32, fight 92, same 25, sound 10, scale 25, perf 19 lines passed, 0 failed. perf and scale had failed on times while games were drawn beside them; alone they pass. rounds.sh 2 of 2 on 2 and 4 cores.
 - Merged port/next 81ada4dc after that; story suite with 13 chapters "all passed", 484.6 s on this state.
+
+## 2026-12-24, story lane (h33/story): tour of all thirteen chapters with drawing, hospital walls, easier Hard
+
+**Goal given:** every chapter 1 to 13 once from opening to end with drawing and the test player on Normal, error lines counted; the open points of the play test for chapters 1 to 6; Hard of chapter 8 at 55 to 65 % for newcomers.
+
+**Changed, and why**
+- `godot/core/Story/Reactor.cs`: on Hard the boss hits with 0.46 of its force instead of 0.6 (newcomers got through 25 % of the time). In the fallout scene one blast instead of two: the second burnt the picture of the ape white.
+- `godot/core/Story/Titans.cs`: on Hard the rivals hit with 0.56 instead of 0.64 (newcomers 38 %).
+- `godot/core/Story/StoryRun.cs`: cars and trucks round the hero are taken away before the closing scenes of chapters 3, 4 and 5 (a bus stood in the picture).
+- `godot/core/Story/Hospital.cs`, `godot/game/Story/WardView.cs`: 14 more pieces of furniture; hand rails, colour band, boards, posters, cupboards, clocks and wall lamps on the inside walls; bars and ducts under the ceiling that stay when the roof is taken away.
+- `docs/art/port/story_4b.jpg`: the new halls.
+
+**Tests**
+- Story suite with these changes: "all passed", 577.3 s, 0 FAIL.
+- Newcomers on Hard, 16 seeds each: chapter 8 62 %, chapter 9 56 % (practised player 100 % and 81 %).
+- Tour with drawing (software renderer, test player of skill 0.8, Normal), all 13 chapters returned 0. Script errors and exceptions: none. Chapters 10, 11 and 12 each show one engine line at exit ("shaders were never freed"), chapter 13 the same line and six times `Condition "!res" is true`. Chapter 6 on seed 7 was LOST by the test player (fell too often, 3:22); on seed 8 it had been won earlier.
+
+**Not verified:** a real graphics card; frame times; the scenes of chapters 11 to 13 on Easy and Hard; the lines `!res` have no known cause yet.
 - Afterwards, for the nature lane's two points and the longer story: on foot the coach's line stands in the upper third, off the person and off the hint for using things; the panel says "Nobody sees you", the news "It sees you" and the coach's warning go as soon as it has lost the person. Chapter list: 13 chapters, it opens where the story stands; told to the end the button says "AGAIN: 13. EVENT HORIZON". Host a match, Story: chapters 1 to 10 in two rows of numbers with the chosen title below (ten titles in one row did not fit). Interface demo all PASS (83 checks), pictures of the demo looked at; not seen in a running Survival, and chapters 11 to 13 not played by me.
 
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 20: the open sea by a wave spectrum, community work first
@@ -5315,21 +5357,18 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Boat: `--scene=flight`: the hero swims after it at 11 to 20 m; its engine is heard and climbs with its speed.
 - Staged: `--scene=leave` (the Earth lets go).
 
-## 2026-12-24, story lane (h33/story): tour of all thirteen chapters with drawing, hospital walls, easier Hard
+## 2026-12-24, story lane (h33/story): crabs, shells and rifles were never drawn; the police check; openings of chapters 3 and 8
 
-**Goal given:** every chapter 1 to 13 once from opening to end with drawing and the test player on Normal, error lines counted; the open points of the play test for chapters 1 to 6; Hard of chapter 8 at 55 to 65 % for newcomers.
+**Goal given (lead):** find out why "the police matter" fails after the joins (96 / 78 / 60 %) and mend the game or the limit with the reason; the lamp post in chapter 3; the uniforms in chapter 5; both monsters in the first picture of chapter 8.
+
+**Found: everything small in the story was invisible.** `ShoreView`, `CastView` and `CordonView` gave their batches a `VisibilityRangeEnd`. The engine measures it from the middle of the batch's box, and that is the middle of the island. On the beach, 400 m from there, crabs, starfish, shells, balls and bottles were in the rules and could be eaten, but were not drawn; the soldiers' rifles likewise, and by the same rule the officers' pistols (not looked at). The ranges are gone (`docs/art/port/story_1c.jpg`: left before, right after). Chapter 1 at 40 s: 490 draw calls before (960x540), 570 after (1280x720). Other views use the same property (Sea, Scale, City, Look): not checked, not my files.
 
 **Changed, and why**
-- `godot/core/Story/Reactor.cs`: on Hard the boss hits with 0.46 of its force instead of 0.6 (newcomers got through 25 % of the time). In the fallout scene one blast instead of two: the second burnt the picture of the ape white.
-- `godot/core/Story/Titans.cs`: on Hard the rivals hit with 0.56 instead of 0.64 (newcomers 38 %).
-- `godot/core/Story/StoryRun.cs`: cars and trucks round the hero are taken away before the closing scenes of chapters 3, 4 and 5 (a bus stood in the picture).
-- `godot/core/Story/Hospital.cs`, `godot/game/Story/WardView.cs`: 14 more pieces of furniture; hand rails, colour band, boards, posters, cupboards, clocks and wall lamps on the inside walls; bars and ducts under the ceiling that stay when the roof is taken away.
-- `docs/art/port/story_4b.jpg`: the new halls.
-
-**Tests**
-- Story suite with these changes: "all passed", 577.3 s, 0 FAIL.
-- Newcomers on Hard, 16 seeds each: chapter 8 62 %, chapter 9 56 % (practised player 100 % and 81 %).
-- Tour with drawing (software renderer, test player of skill 0.8, Normal), all 13 chapters returned 0. Script errors and exceptions: none. Chapters 10, 11 and 12 each show one engine line at exit ("shaders were never freed"), chapter 13 the same line and six times `Condition "!res" is true`. Chapter 6 on seed 7 was LOST by the test player (fell too often, 3:22); on seed 8 it had been won earlier.
+- `godot/core/Story/StoryRun.cs`: in chapter 3 the police's shots hurt with 0.7 of their force. The limit of the check is unchanged (82 to 98 % on Normal). Reason: the share of newcomers who get away went 91, 84, 78 % as the town changed; 96 lives have an error of about 4 points, so part of it may be chance. Which change of the town did it: not found out. Now 90 % over 150 lives. Cars leave the street at each cut of chapter 3's opening. In chapter 8 the machine rises from the first picture on.
+- `godot/core/Story/Scenes.cs`: chapter 8 opens over the hero's shoulder with the machine coming up out of the harbour (`story_7b.jpg`).
+- `godot/core/Story/Scene.cs`: the side the hero is filmed from is chosen with the street's furniture (lamp posts, traffic lights) counted, at three points of the lens's way, and the lens may go farther round when both sides are blocked (`story_3b.jpg`).
+- `godot/shaders/street/person.gdshader`: camouflage and a belt for the story's soldiers, the pattern of `fx/soldier.gdshader`. `ShoreView.cs`: the jeep is painted with `fx/army` (its wheels were white).
+- `godot/game/Ui/HudQuiet.cs` (PC lane's file, one line): a rival's size is written smaller when it would run over its name ("1.6 million km").
 
 **Not verified:** a real graphics card; frame times; the scenes of chapters 11 to 13 on Easy and Hard; the lines `!res` have no known cause yet.
 
@@ -5345,6 +5384,18 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Not verified: anything by ear, the new music above all; chapters 11 to 13 to their ends, the Sun swallowed and the silence after it; Windows, a real sound card, a guest online; the start of the game with 27 MB more to read.
 - Tests after the merge of port/next at 22:14 UTC: godot/test 311 passed, 0 failed; godot/test/sound 10 passed; Duel, chapter 11 and Survival played 20 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
 - Samples: docs/art/port/sound_24_space.ogg (leaving the Earth, chapters 12 and 13, the boat), sound_25_new_music.ogg (24 s each of six of the new pieces, for the owner to judge).
+- **Last check of step 13**, state bd4ea54d (port/next up to 22:36 UTC in it): `net_pages.js` duel, feast, survive, hostleaves, knocks and (just before) silent: 19 passed, 0 failed; interface test (`demo/ui.tscn --test`) 83 passed, 0 failed. `godot/core` has not changed since the whole net_test. The page test had failed once before that: another test had got a switch of the same name, `--rounds`; this one's is `--matches` now.
+
+## 2026-12-24, port, street lane (branch h33/city), step 14: people and cars from others against ours
+
+- Goal (from the lead, owner's rule "community work first"): look for free people and cars that look better from close by at R 0.4 to 3 than ours; compare in the running game.
+- **Cars: ours stay.** Looked at: the CC0 entries for cars at opengameart.org (45 names, ten previews), Poly Haven (522 models, one car). Nearly all are toys or blocks. The best, "Car" (opengameart.org/content/car-0, CC0), stood in the game's street beside ours (`docs/art/port/street_12.jpg`, top; its materials came over without colours, so only its shape was judged): 19 000 polygons, most of them in the wheels, no lights, no plates, nobody inside.
+- **Taken: Poly Haven's "Covered Car"** (CC0), photographed, more real than anything we have: 46 or more per town in the gardens outside the centre, not before the front door (`core/Street/Furniture.cs`, `Thing.Covered`; `game/Street/FurnitureView.cs`; `shaders/street/covered.gdshader`; three levels of detail; three tints). Like the other street things it is no food and does not block; from R 1.3 on it is trodden flat. `godot/LICENSES.md` and credits.json done.
+- **People: ours stay.** Our bodies are community work already (Blender Studio, CC0, step 1). At opengameart.org the CC0 people are low in detail or fantasy figures; judged by preview pictures only, none was put into the game. Not reachable from here: the CMU motion data, kenney.nl, poly.pizza. MakeHuman left alone: this session was refused its repository. Not tried: Quaternius' animation library (its page gave no direct file); our walk has not been compared with a recorded one.
+- `StreetDemo --cars --beside=a.glb,b.glb` puts models from elsewhere in one row with ours, for the next comparison; `--find=covered`.
+- A fault made and mended on the way: the new things stood before the benches in the list, and who sits on which bench is diced by that number, so the whole crowd changed; they come last now.
+- Tests after port/next (212bab72) was merged: core 397 passed, 0 failed (new: "covered cars stand in the gardens, not in walls or on roads"); city, modes, fight and `same` all passed (the stored sums hold); "the street lives" 0.86 ms. net_test all passed before that merge, not run again after it.
+- Not verified: a real graphics card; what 46 covered cars cost there; the car while it is trodden flat.
 - GORMAUL's hands from close by (demo/kaiju.tscn --cam=hand and --cam=shoulder, new): walk, blow, grab, eating, roar and rest at R 1, 12 and 60; shoulder at R 12 in blow, sweep, roar and getting up. Fists closed in blow and roar, hand round the food, half curled on the ground: the ends of the fingers touch it, not the knuckles. Nothing sticks through the shoulder. Not looked at: his run from close by.
 - For the model lane: with the head thrown back (blow, R 12 and 60) the side of the neck under the ear shows light bare skin with a few strips of hair.
 - The fight in the shallows filmed (new scene, tools/dev/fgame.sh shallows; game/Camera/FightStage.cs): DEEPMAW stands 0.6 of its body deep, GORMAUL comes from the beach, strikes and bites; after 22 s DEEPMAW has 0.40 health, GORMAUL 0.94. The film's player bites only every 3.5 s and does not dodge, so this says nothing about balance.
@@ -5414,6 +5465,11 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Not verified: Windows, a Mac, a real card; slow rule tests on 14f90740.
 - Package of 18d113db: the build ended with 1, "FAIL drawing programs built in play": 7 late programs in the first scene of the self-test (beach, 0.9 m), 0 in the other five; cause not looked for, not from the interface as far as I know. Its keyboard tour found 8 flaws with one cause: a chapter got ready for 164 s behind a black screen without a word, the scenes could not be skipped, and Quit in the menu did nothing meanwhile. Changed in fb208d7e: the Loading sheet with its count stands over the story too, no menu opens before the chapter does (StoryGame.cs, GameLink.cs `Telling`); LevelOffer.cs no longer runs out of a small window. Tour of the story alone in the project: all ok, twice; the sheet seen in a picture.
 
+### fight lane: last merge of the day
+- Story chapter 3 ("most newcomers get away"): port/next 150b563a without anything of this lane gives the same 96 / 78 / 60 %. Not from here; for the story or city lane.
+- The slow end of a fight in `game/Main.cs` as the sound lane left it (26fd4409) read again: slow only until the match is closed, then Knock.Reset (time and pitch 1), a new match has a new KnockOut, leaving or pausing calls Hush. In the filmed duel time and pitch are 1.00 after "Won". Two matches one after the other were not played. StoryGame does not use it.
+- The way of a rival into shallow water is mended by the anim lane in `Duelist.cs`, Shore (dc3eacff on h33/anim); it is not in this branch until port/next has it.
+
 ## 2026-12-24, port, effects lane (branch h33/fx), step 19: light in dust and smoke, and the white balls before the lens
 
 - Goal: the lead's order of 21:52 UTC (read at 22:36): community work first; dust lit by the sun in six directions; find the soft white balls in the battle picture.
@@ -5427,8 +5483,92 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Not verified: a real graphics card and its time, Low and Medium, night, rain, motion.
 - Open from the order: pieces with more weight, rubble that stays longer; dust lit from within only where fire is near, as before. R 12 is still at 4.77 layers (goal 2.8).
 
+## 2026-12-24, sea lane (h33/sea), step 21: mirrored light without cut edges, white water at arms and tail
+
+- **Goal (from the lead, after the picture of step 20):** (1) at R 0.8 and R 3 the light lay in patches with sharp edges; (2) does the 37 m tile show from high up at R 200; (3) hardly any wake at the arms and tail when swimming.
+- **Changed:**
+  - `godot/shaders/sea/sea.gdshader`: a third layer of hand-long waves (the 7.3 m film once more, 1.37 m wide, turned, faster) near the lens, not on Low; near the lens the mirror is wider (roughness 0.20, back to the old value where a pixel covers more than 12 cm). The thought is that of LEAN mapping (Olano and Baker 2010), as a fixed curve in own code, not the method itself. The full measured width (0.37 near, 0.55 far) was tried: the horizon went dark and R 60 lost its glitter, so it was not kept.
+  - `godot/game/Sea/SeaWake.cs`: each arm in turn and the end of the tail leave white water, counted by the way swum of each body.
+  - `godot/game/Sea/SeaSpectrum.cs`: tells how long loading waited for the film.
+  - `docs/art/port/sea_light.jpg`: above R 0.8 before and after; below R 3 swimming at dusk (High) and by day (Low).
+- **From above, R 200, looking down:** no weave seen in one picture; the 37 m film already lies there a second time, turned and 2.7 times larger. Nothing changed.
+- **The pictures of step 20 showed a hero lying still** (`--walk` was not given), so part of the missing wake was the picture and not the game. Swimming, there was white water at the chest and the tail and little at the arms.
+- **Loading:** the film takes 1.0 to 1.5 s for each tile on other threads; loading waited 0 ms for it in 3 of 3 starts here.
+- **Pictures looked at after the change:** R 0.8, R 3 dusk, R 3 on Low, R 10 storm, R 60, R 200 from above, beach R 1.2.
+- **Tests on this state:** build 0 errors; godot/test 383 passed, 0 failed; `tools/port/programs.sh --r=3 --at=-11685,2534 --seconds=12 --hour=11 --skip=0.1` (High): RESULT PASS, 0 of 64 pictures waited. Not run again: same, fight, modes, story, net (nothing under `core/` was touched).
+- **Not verified:** a real graphics card; frame time of the two further texture reads; the arms' foam in motion, and whether it falls together with the drawn strokes (it follows the way swum, not the pose); the pictures of the wake at dusk were taken before the way was counted per body.
+- **Open:** the surf's spray at the beach still stands in clumps with an edge.
+
+### Tests of the story lane's last step (24 December, on the merge with port/next 9e7f7521)
+- Story suite: "all passed", 616.2 s; "the police matter" 100 / 92 / 81 % (Easy / Normal / Hard, 24 / 96 / 48 lives).
+- Real start of chapter 5: loading ended after 104 s (software renderer, suite beside it); two tries before it, with 25 and 150 s on a busier machine, were cut off before the end of loading. Chapter 1 tried once with 25 s: cut off, not repeated.
+- Pictures looked at: chapters 1, 2, 3, 4, 5, 8 after the changes, 12 (the size of the rival).
+- Not verified: frame rate of chapters 1 and 2 with the small things drawn again (a real graphics card is needed); the officers' pistols from near; the online game and `all.sh` after these changes; chapters 11 to 13 on Easy and Hard with their scenes.
+- Open: an army of the lands in chapter 10 at 1 and 20 km. The danger there is the ambush of a rival; an army of that size needs new units and was not begun.
+- In space (play test): the coach no longer teaches diving and leaping there (Coach.Space); the small map shows the bodies of space round the hero, suns yellow, planets brown, galaxies violet, and the place the sign to food points to (MapView.cs, also on Earth); a rival's panel grows to the left when name and size need the room (HudQuiet.FoeLeft; the comic HUD has them on two lines already). A check for each in the interface demo (86, all PASS), one picture of the demo looked at; not seen in a running match in space.
 Addition to step 19 (effects lane): when joined with port/next, the graphics lane had found the same cause for the white balls on its own (9ea17331, 22:49 UTC). Its version of `look/beam.gdshader` stays, mine is dropped.
 Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/test 396 passed, 0 failed; scenes town and tower looked at: no white balls, dust as in step 19, no errors in their logs.
+### late lane, addition: web tests of GORMAUL's sixth pass
+- On h33/next 95f05eb6 with the web models of 191b8c6d: body, kaiju, kaiju_assets, swim_anim, skin, melee, weight, smoke, combat, alive, units, restart_chunks, speed, mobile, wet_fight, moves: no FAIL. They ran on the files from before the corners were mended; kaiju and kaiju_assets again on the mended ones, both pass. `docs/art/r33/ape_9_game.jpg` was taken before the mend and still shows the white square.
+
+## 2026-12-24: late lane (h33/late), the form of space for all four monsters
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`: 0147d701, the merge of port/next after it, and the commit that holds this entry
+- Goal (lead, 18:19 UTC): from the size of a continent the hide darkens to star-lit rock with each species' own light in its seams, growing without a jump, from the existing pictures, readable against black in every pose; just before the end cracks of light from inside.
+- Changed:
+  - `godot/shaders/kaiju_space.gdshaderinc` (new), used by `kaiju_skin.gdshader` and `kaiju_fur.gdshader`: DEEPMAW cold blue with small stars in the hide, FERROX core and vents, GORMAUL lava, SKRITCH embers that flare and die; a thin rim; white cracks. The seams are the charge picture (`when`, blue). No new files, no new pictures.
+  - `godot/game/Kaiju/KaijuView.cs` (`Far`), `KaijuModel.cs` (`kin`): how far, from the size (stages of core/Scale/Ladder.cs), what has been eaten and the Finale. `PairDemo.cs`: `--space=`, `--cracks=`.
+  - `godot/core/Body/Mover.Swim.cs`: REPAIR. A body started at R 400,000 km was not in the picture at all: it asked the sea for its waves at places hundreds of millions of metres out, got no number, and the whole body went with it ("!v.is_finite()" every step). From 20 km radius on no wave moves a body.
+- Sheets: `docs/art/port/space_form.jpg` (played by the bot: solar system and near the end, left DEEPMAW with FERROX and SKRITCH), `space_form_close.jpg`.
+- Tests: godot/test 396 passed, 0 failed; build 0 errors; `programs.sh --seconds=10 --r=8` RESULT PASS, 0 of 30 pictures waited. No "is_finite" line any more in a match from R 4e8 to 6e8 m (260 before).
+- Not verified: a real graphics card, Windows, the change from the ordinary hide to this one watched in motion, the cracks together with the start of the Finale, FERROX and GORMAUL close up after the last change of strength, programs.sh in space (it failed there before for another reason, see above). No test in godot/test covers the repaired fault yet.
+- Not done: the plainer space shader for Low (nobody has asked for it yet).
+
+## 2026-12-24, story lane (h33/story): four points of the play test (docs/PLAYTEST_PORT.md on h33/play)
+
+- **Hero pale grey in space** (chapters 12 and 13, after about 15 s): `godot/game/Sea/UnderWater.cs` (sea lane's file, one line) took a lens below the height of the sea for a lens under water, also among the stars, and the light for bodies under water shone on every monster. No water now where `Ball.Space` is over 0.5. The same function serves Free Play, not looked at there.
+- **Last people in the hospital**: `godot/game/Story/StoryGame.cs`: with 14 or fewer inside the sign leads to the nearest, or to the stairs others will still come down. Only the screen; the rules are as they were.
+- **Newsreel, first close-up nearly black**: `StoryGame.Deep()`: more light from everywhere (2.2 instead of 0.7), the lamp farther before the face and stronger.
+- **Gull a white paper plane**: `godot/game/Story/GullView.cs`, new `godot/shaders/story/gull.gdshader`: half the size and more; feathers, grey back, an eye.
+- Pictures: `docs/art/port/story_13.jpg` (chapter 13 at 20 s before and after, newsreel, gull, sign in chapter 4).
+- `all.sh` was started on 0654dab4 and stopped by me after build and city (33 passed), because these files had to change: no result for the rest.
+
+## 2026-12-24 Port, ONLINE lane, step 14: Windows with a Mac, hostile packets, bad lines, coming back (branch h33/online)
+
+- **Windows with a Mac would have been refused.** The version check compared the module id of Deepmaw.Core.dll. Measured: four publishes of one source gave four ids (win-x64, osx-arm64, osx-x64, and win-x64 from another folder). Now `Core.csproj` hashes the text of all sources of the core while building (sorted, line endings and folder do not count) and `NetConst.Build` is that number: the same for win-x64, osx-x64, osx-arm64, linux-x64 and for a copy in another folder with CRLF. Both packages must still come from the same core sources, or the two are told that their versions differ.
+## 2026-12-24 Port, look lane (branch h33/sky): night light, chapter 3's white ball, space, under water, ground shade
+**Goal (lead):** monsters readable at night; chapters 3 and 4 looked at with it; the golden hour stays; the look of space on the new climb; the hero visible under water; no pasted-on monsters on dark beaches; land on the ball green and brown.
+- **Night light on bodies** (84cd98c8; shaders/look/body.gdshaderinc, Look.Bodies): body brightness of 255 at R 1.4 in rain, High, before -> then: DEEPMAW 21 -> 51, FERROX 17 -> 57, GORMAUL 10 -> 35, SKRITCH 18 -> 43, surroundings 37 to 43; share of black body 59..79 % -> 0..11 %. On Low 7..13 -> 33..57. Sheet look_14_night.jpg.
+- **Clouds from above** (9ce59b02): streaks at thin edges, combs and hard edges mended; High and Medium differ by at most 2 of 255 on a clear day, High is about 10 % brighter in rain (wanted).
+- **Sunset stays** (88f347f3; core/Modes/DayClock.cs): begun at 17:30 it is 18:02 after 7 minutes and 20:48 after 10:40. Rule checked, not watched.
+- **The white ball in wet streets** (chapter 3 and Free Play; look/beam.gdshader, 9ea17331): pow() of a negative number in the headlamps' beam gave "no number", and the glow made a ball of it, bigger than a car. Same view at R 3: headlamps hidden, no ball; shader mended, no ball. Two earlier guesses were wrong or half right: light in the haze (no difference at all), and the mirror of the police torches (241275a5, share 0.5 -> 0.06; that patch did go, and it stays so). The glow is capped at 6 now. OPEN: a warm spot on wet grass seen once at 0:09, not taken again.
+- Chapters 3 and 4 looked at with R 1.4 and 4 (new: --big=4 for story pictures): hero readable; chapter 3 is won at once at R 4.
+- **Space** (9451e7cc and later): the rim of air goes by the true angle and gets thinner with distance (it filled the whole sky); the smooth sea of the look lane and the sea lane's mesh lay in one place and tore each other to rings: the mesh sinks beyond 126 km and is not drawn above 72 km; shadows of clouds were read finer than the clouds and gave grains; bodies get light from stars and ball; galaxy band and thin mist in the sky; continents on the ball; the night side has lights of towns (NOT seen in a picture: the game turns to day above the air).
+- **Under water** (37b317ec): sheet look_15_under.jpg. The layer that takes colour out of deep water also took the body's own light; the lure was off by day near the surface; chapter 7 gave the water a fixed size of 4.
+- **Ground shade** (bf4b57eb; Look/FootShade.cs): one decal under each monster at night and under closed clouds; bodies get less light where no street lamp stands near.
+- **Tools:** tools/port/space.sh (all sizes to the star in one start, about 3 minutes; --jump in Scale/Strip.cs, also deep:80 and star:8), night.sh --shore.
+- **Rain** (9ea17331; sheet look_16_rain.jpg, R 0.4, 3, 12 at 23:00). Looked for others' work first: "Rain Puddles V3" by GloriousGlider8 (MIT, godot/LICENSES.md) has the published four-layer rings; ported into look/wet.gdshaderinc with a map of our own (tools/port/rain_map.py). Its puddles and mirrors were not taken: it marches reflections itself, the engine already does it for the whole wet street. Own: streaks light up near the 8 nearest street lamps. Water running down walls (look/run.gdshaderinc) is in, but could NOT be made out in the one picture taken for it. Not done: drops on the lens, light of shop windows in the rain.
+- **Climb** as one strip on High: look_13_climb.jpg, R 300 to the beginning of the star.
+**Tests:** on 5c4c490a godot/test 311 passed 0 failed, modes all passed, scale all passed. Not run again after the later merge (fcc63786), which built with 0 errors.
+- programs.sh on fcc63786, R 3, 22:00, clear, rain, storm, mist: PASS, 0 of 36 pictures waited for new programs. In space it was NOT run through (two tries ended at their time limit while loading).
+**Seen on the way, not mine:** loading step by step (World/Unveil.cs) fell to one thing in a picture on the software card and took over eight minutes; mended by its lane in 7e69dd2f, space.sh uses --atonce.
+**Not verified:** a real graphics card; anything in motion; frame times of the new parts (decal, rain, solid sea, lure); 20 m of depth with R 20 (the lens was above the water); Online by eye.
+## 2026-12-24 (night) Port: the speed lane, part 2 (branch h33/ultra): triangles and draw calls at real High
+
+- **Goal (lead session):** measure again at the true level, then 2 million triangles and 400 draw calls at High; no saving may show.
+- **Invalid:** every number of `budget.sh` before 7b115f25 (a second Quality node: Low or High by chance). Taken out of docs/PORT_BUDGET.md.
+- **Result:** 15 views measured, all under 2 million triangles, 11 under 400 calls. Over: battle 571, beach 417, street R 0.8 403, night rain 403. Table, before and after, and what the rest would cost: docs/PORT_BUDGET.md.
+- **Changed:**
+  - `game/World/Herd.cs`, `game/Look/Quality.cs` (`Rays`): a herd throws only shadows that can fall into the picture. Before, all within reach did, also behind the camera, in every ring of the shadow map. `--allshadows` switches it off. Single nodes gain nothing from this: the engine does it for them.
+  - `game/City/TownView.cs`, `TownShapes.cs` (`Block`), `FarTownView.cs`: the shadows of houses come from plain blocks in one draw call; houses above 350 points on the screen keep that of their own mesh. After the merge the towns of far islands threw no shadow; mended.
+  - `game/World/IslandView.cs`: the ground throws its shadow from a rough mesh of its own, four squares together; flat ground and sea bed throw none.
+  - `game/Look/EmptyGuard.cs` (new): hides empty MultiMeshes, the engine draws them once all the same. `--empties` switches it off.
+  - ExtraCullMargin made far islands always as fine as possible (the engine counts the margin as distance 0); the sky lane's `Sink` had replaced it meanwhile, theirs is kept.
+- **Seen:** pairs of pictures street R 3, across the sea R 100, battle, and a far town at R 8 and R 30: no difference but a few points far down the street and moving effects.
+- **Tests:** core 305 passed, city 32 passed, 0 failed (f6012fe3). programs.sh: see the line below.
+- **Not verified:** a real card (no frame rate is claimed); Low, Medium and Ultra after these changes; far lands at R 40, 300 and 5000 with this code; over the isles at R 600 after the last merge (0.77 M / 217 before it); shadows while the camera turns fast, by eye in motion; pairs for the other views; the parts of all.sh other than core and city.
+- **Open:** video memory of a street at High rose from 885 to 1040 MB with the merge of port/next in the evening; not looked into. Soft white balls float before the lens in the battle, old and new; not looked into.
+- **Commits:** 7d886ab8, d487148e, 6492e083, 8a7c3e55, 316a3d37, f6012fe3 and this one.
 
 ## 2026-12-24, port, effects lane (branch h33/fx), step 20: what stays after a tower has fallen
 
@@ -5442,3 +5582,5 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Cost: R 12 up to 0.80 ms on one core after the first moment, 2.96 ms in the picture of the landing itself (software card, one reading); R 40 at night at most 1.40 layers, 1.88 ms.
 - Tests: godot/test 396 passed, 0 failed (before joining the newest port/next). story, fight, modes, net not run.
 - Not verified: a real card, Medium, motion, whether the new decals cost much on Low, R 90. On Low the last picture shows one lone puff of smoke without a fire in sight.
+
+Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 errors, godot/test 397 passed, 0 failed, scene tower at night looked at. Noticed: the same view needs 898 and 1084 draw calls after joining, 387 and 477 before. The effects are the same on both sides, so it came with port/next; which part was not looked for.
