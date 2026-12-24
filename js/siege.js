@@ -222,7 +222,7 @@ function jets(G, dt) {
 export function siegeTick(G, dt) {
   if (!S.grp || S.G !== G || S.grp !== G.grp || (G.tier | 0) > 0) { if (S.snd && S.G) { S.snd.stop(); S.snd = null; } standing.length = 0; if (S.G === G || !S.G) CROWD.on = false; if (S.cone) S.cone.visible = S.rot.visible = S.glo.visible = false; return; }
   if (S.sid !== G.sessionId) { S.sid = G.sessionId; for (const b of S.rb) for (const q of b.blk) if (q.owner === b && G.ents.traffic) G.ents.traffic.react.dropBlock(q); reset(); }
-  S.t += dt; S.mode = siegeMode(G) && !(G.net && G.net.guest); CROWD.on = S.mode; CROWD.lite = LO || G.quality === 'low' || !!(G.Q && G.Q.mobile); S.on = S.mode && !!G.cfg.military && !(G.net && G.net.guest);
+  S.t += dt; S.mode = siegeMode(G); CROWD.on = S.mode; CROWD.lite = LO || G.quality === 'low' || !!(G.Q && G.Q.mobile); S.on = S.mode && !!G.cfg.military;   /* ONLINE: each PC has its own army; what it hits counts there (js/networld.js) */
   let m = G.player, big = 0; for (const q of G.monsters) if (q.alive && !q.human && q.R > big) { big = q.R; if (!m || !m.alive || q.R > 1.6 * m.R) m = q; } if (!m || !m.alive) return;
   if (S.mode) { incidents(G, dt); crowd(G, dt, m); }
   const st = S.on ? siegeStep(big, 0) : 0; if (st > S.step) { S.stepT += dt; if (S.stepT > 1.2 || st - S.step > 1) { if (st >= 3 && !S.airAt) { S.airAt = S.t; S.air = 42; S.stats.raids++; } S.step++; S.stepT = 0; } } else { S.stepT = 0; if (st < S.step) S.step = st; }   /* one step at a time, so that each is seen */

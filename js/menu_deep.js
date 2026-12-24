@@ -58,6 +58,7 @@ function callBuf(c) {
   let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= 0.7 / (pk || 1); return b;
 }
 
+const TITLE_B = typeof location !== 'undefined' && /[?&]title=b\b/.test(location.search);   /* a proposal to look at: more light on the monster (docs/UI.md) */
 export class MenuDeep {
   constructor(g) {
     this.g = g; this.on = false; this.tok = 0; this.idle = 0; this.t = 0; this.surging = 0; this.grp = null; this.saved = null; this.uv = null; this.callT = 9;
@@ -76,8 +77,8 @@ export class MenuDeep {
     this.bed = Math.min(SEA - 40, W.heightAt(this.C.x + fx * 80, this.C.z + fz * 80));
     // the room's light, turned down (restored in leave; ui_portrait.js shoots the menu's pickers with the undimmed levels in userData.dmBase)
     const cam = g.camera, S = (this.saved = { exp: g.renderer.toneMappingExposure, env: sc.environmentIntensity, lights: [], fov: cam.fov, near: cam.near, far: cam.far, pr: g.prFactor, fadeT: g.fadeTarget });
-    sc.traverse((o) => { if (o.isLight) { S.lights.push([o, o.intensity]); o.userData.dmBase = o.intensity; o.intensity *= o.isDirectionalLight ? 0.05 : 0.2; } });
-    if (sc.environmentIntensity !== undefined) { sc.userData.dmEnv = sc.environmentIntensity; sc.environmentIntensity *= 0.1; }
+    sc.traverse((o) => { if (o.isLight) { S.lights.push([o, o.intensity]); o.userData.dmBase = o.intensity; o.intensity *= o.isDirectionalLight ? (TITLE_B ? 0.4 : 0.05) : TITLE_B ? 3.4 : 0.2; } });
+    if (sc.environmentIntensity !== undefined) { sc.userData.dmEnv = sc.environmentIntensity; sc.environmentIntensity *= TITLE_B ? 2.6 : 0.1; }
     if (LO && g.applySize) { g.prFactor = Math.min(g.prFactor || 1, 0.72); g.applySize(); }   /* phones: the menu renders at a lower resolution */
     // the game's own underwater look, on a stand-in game object so its hooks never touch the real Game / World (and no audio re-routing: audio null)
     try { const pw = Object.create(W), px = { scene: sc, world: pw, camera: cam, renderer: g.renderer, player: { R: 10 }, audio: null, updateCamera() {}, city: g.city, cine: null, camYaw: 0, waterfx: null };

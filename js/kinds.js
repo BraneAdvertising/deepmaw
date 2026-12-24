@@ -5,6 +5,7 @@ import { person } from './model_life.js';
 import * as LIFE from './model_life.js';
 import * as VEH from './model_veh.js';
 import * as PROP from './model_props.js';
+import * as FLORA from './flora_models.js';   /* NATURE */
 
 // ------------------------------------------------------------------
 // Tiny procedural model builder: merges primitives into one vertex-colored geometry
@@ -74,7 +75,7 @@ export class Model {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setAttribute('aFx', new THREE.Float32BufferAttribute(this.f, 4));
-    for (let i = 0; i < this.f.length; i += 4) if (this.f[i] >= 20 && this.f[i] < 40) { g.userData.leafy = true; break; }   /* ---- SURFACES ---- a plant (surf 5 and up): its shadow sways with it (model_fx.js plantDepth) */
+    for (let i = 0; i < this.f.length; i += 4) if (this.f[i] >= 20 && this.f[i] < 40 || this.f[i] >= 64 && this.f[i] < 68) { g.userData.leafy = true; break; }   /* ---- SURFACES ---- a plant (surf 5 and up): its shadow sways with it (model_fx.js plantDepth) */
     g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   }
 }
@@ -389,8 +390,8 @@ remodel('car', (m) => VEH.sedan(m, LO)); remodel('taxi', (m) => VEH.taxi(m, LO))
 if (!LO) { remodel('bus', (m) => VEH.bus(m, false)); remodel('truck', (m) => VEH.truck(m, false)); remodel('ambulance', (m) => VEH.ambulance(m, false)); remodel('firetruck', (m) => VEH.firetruck(m, false)); remodel('bike', (m) => VEH.motorbike(m, false)); }
 /* CITY LIFE: the same shapes with a third of the triangles, drawn where a thing is small on the screen. farPx: drawn from that many pixels of its size down */
 if (!LO) { for (const [k, f] of [['car', VEH.sedan], ['taxi', VEH.taxi], ['police', VEH.police], ['van', VEH.van], ['bus', VEH.bus], ['truck', VEH.truck]]) { KINDS[k].buildFar = (m) => f(m, true); KINDS[k].farPx = 95; } PERSON_LOOKS.forEach((L, i) => { KINDS['person' + i].buildFar = (m) => person(m, L, true); KINDS['person' + i].farPx = 58; }); }
-if (!LO) for (const key of ['lamp', 'trafficlight', 'bench', 'bin', 'hydrant', 'mailbox', 'busstop', 'kiosk', 'billboard', 'tree', 'treeS', 'bush', 'pine', 'palm']) remodel(key, (m) => PROP[key](m));
-if (!LO) for (const [key, px] of [['tree', 130], ['treeS', 110], ['bush', 80], ['pine', 130]]) { KINDS[key].buildFar = (m) => PROP[key](m, true); KINDS[key].farPx = px; }
+if (!LO) for (const key of ['lamp', 'trafficlight', 'bench', 'bin', 'hydrant', 'mailbox', 'busstop', 'kiosk', 'billboard', 'palm']) remodel(key, (m) => PROP[key](m));
+if (!LO) for (const [key, f, px] of [['tree', FLORA.tree, 130], ['treeS', FLORA.birch, 110], ['bush', FLORA.bush, 80], ['pine', FLORA.fir, 190]]) { remodel(key, (m) => f(m)); KINDS[key].buildFar = (m) => f(m, true); KINDS[key].farPx = px; } if (!LO) { remodel('rock', FLORA.rock); remodel('bigrock', FLORA.bigrock); } /* rocks have one shape for near and far: a second one would cost draw calls */ if (!LO) KINDS.pine.tint = [0xffffff, 0xe2ece4, 0xd2dcd8, 0xeef0dc, 0xc4d2c8, 0xe4e8d4];   /* NATURE */
 // ---- MODELS ---- animals with limbs, faces and coats (both detail levels; LIFE.* take LO). The coat / shell takes the instance tint, so herds and beaches are not clones.
 // side: crabs scuttle sideways (reactions.js animal()); gait: walk / trot / gallop bob for the four-legged ones.
 remodel('crab', (m) => LIFE.crab(m, LO)); remodel('hermit', (m) => LIFE.hermit(m, LO)); remodel('hopper', (m) => LIFE.hopper(m, LO)); remodel('dog', (m) => LIFE.dog(m, LO)); remodel('cow', (m) => LIFE.cow(m, LO)); remodel('sheep', (m) => LIFE.sheep(m, LO));
@@ -421,8 +422,11 @@ if (KINDS.sheep) Object.assign(KINDS.sheep, { tint: [0xffffff, 0xf2ead8, 0xe6dcc
 // ------------------------------------------------------------------
 export const KIND_LIST = [];
 // ---- SCALE ---- per-kind geometry build split out so tier kinds (opts.tier = N) can be built lazily by js/tiers/kit.js
+/** NATURE: the same triangles with shared corners: a leaf card costs four corners instead of six, in the picture and in the shadow */
+function shareCorners(g) { const N = g.attributes.position.count, names = ['position', 'normal', 'color', 'aFx'], A = names.map((n) => g.attributes[n]), at = new Map(), ix = new Uint16Array(N), keep = []; if (N > 65535) return g; for (let i = 0; i < N; i++) { let q = ''; for (const a of A) for (let e = 0; e < a.itemSize; e++) q += a.array[i * a.itemSize + e] + ','; let j = at.get(q); if (j === undefined) { j = keep.length; at.set(q, j); keep.push(i); } ix[i] = j; }
+  A.forEach((a, n) => { const s = a.itemSize, B = new Float32Array(keep.length * s); keep.forEach((i, j) => { for (let e = 0; e < s; e++) B[j * s + e] = a.array[i * s + e]; }); g.setAttribute(names[n], new THREE.BufferAttribute(B, s)); }); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g; }
 export function buildKind(k) {
-  const m = new Model(); k.build(m); const g = m.geometry(); k.geo = g; k.tris = m.tris; if (k.buildFar && !LO) { const f = new Model(); k.buildFar(f); k.geoFar = f.geometry(); }   /* CITY LIFE: the plain model for the distance (Entities.cull) */
+  const m = new Model(); k.build(m); const g = m.geometry(); k.geo = g; k.tris = m.tris; if (k.buildFar && !LO) { const f = new Model(); k.buildFar(f); k.geoFar = f.geometry(); } if (!LO && k.cat === 'nature' && !k.tier) { shareCorners(g); if (k.geoFar) shareCorners(k.geoFar); }   /* CITY LIFE: the plain model for the distance (Entities.cull) */
   // ---- MODELS ---- a remodelled kind keeps the simple model it replaces as build0: its bounding box still defines dims / size / radius / mass, so gameplay numbers are unchanged
   let bb = g.boundingBox; if (k.build0) { const m0 = new Model(); k.build0(m0); const g0 = m0.geometry(); bb = g0.boundingBox; g0.dispose(); }
   const bx = bb.max.x - bb.min.x, by = bb.max.y - bb.min.y, bz = bb.max.z - bb.min.z;
