@@ -125,6 +125,22 @@ public static class Scenes
     /// <summary>After the end of everything: black, and one line.</summary>
     public static Scene Nothing(Voice v) { var r = new Row(v, 0).Do(CueKind.Fade, 1).Do(CueKind.Fade, 1, 0, 1.6f).Say("It ate everything. Then there was only it.", 1.6f); return new("nothing", new Shot[] { new(r.T, Hero(0, 6, 1, 1, 42), Hero(0, 6, 1, 1, 42), r.Done) }); }
     /// <summary>The chapter is won: the hero from the front, then from behind, walking off to where the next chapter begins.</summary>
+    /// <summary>The end nobody wanted, five seconds, filmed by game/Story/StoryGame.cs after the rules have said Lost: the hero on the ground and the place that beat it, or whoever swallowed it. The words are the chapter's Fail line, which is being spoken already.</summary>
+    public static Scene Defeat(string id, bool rival, float words)
+    {
+        View[] v = id switch
+        {
+            /* the beach from above: the sea takes back a small thing */
+            "spawn" or "beach" => new View[] { new(Hero(0.6f, 6.5f, 1.4f, 0.9f, 44), Hero(0.4f, 5.6f, 1.1f, 0.8f, 42), 0), new(Hero(0.9f, 8, 7, 0.3f, 46), Hero(1.3f, 14, 24, 0.2f, 50), 0) },
+            /* a street: from the ground, then as the helicopters see it */
+            "wanted" => new View[] { new(Hero(0.5f, 6.4f, 0.9f, 0.9f, 46), Hero(0.3f, 5.6f, 0.7f, 0.8f, 44), 0), new(Hero(1.4f, 4, 9, 0.2f, 50), Hero(1.5f, 3, 17, 0.2f, 52), 0) },
+            "mercy" => new View[] { new(Hero(0.4f, 6, 0.9f, 0.9f, 48), Hero(0.2f, 5.2f, 0.7f, 0.8f, 46), 0), new(Hero(2.6f, 5, 3, 0.5f, 52), Hero(2.9f, 6, 4.5f, 0.4f, 54), 0) },
+            "cordon" => new View[] { new(Hero(0.5f, 6.6f, 1, 0.9f, 46), Hero(0.3f, 5.8f, 0.8f, 0.8f, 44), 0), new(Hero(0.9f, 11, 5, 0.6f, 44), Hero(1.3f, 17, 9, 0.6f, 46), 0) },
+            _ => rival ? new View[] { new(new(Stand.Versus, new(MathF.PI - 0.7f, 1.6f, 5.5f), new(0, 1.1f, 0.6f), 50), new(Stand.Versus, new(MathF.PI - 0.55f, 1.4f, 4.8f), new(0, 1.2f, 0.7f), 46), 0), new(new(Stand.Rival, new(0.45f, 0.5f, 5.2f), new(0, 1.3f, 0), 46), new(Stand.Rival, new(0.25f, 0.4f, 4.4f), new(0, 1.5f, 0), 44), 0) }
+                : new View[] { new(Hero(0.5f, 6.8f, 1, 0.9f, 46), Hero(0.3f, 6, 0.8f, 0.8f, 44), 0), new(Hero(1, 11, 7, 0.4f, 46), Hero(1.4f, 18, 14, 0.3f, 50), 0) },
+        };
+        float all = Math.Clamp(words + 0.9f, 4.6f, 7); return new("defeat", new Shot[] { new(0.42f * all, v[0].From, v[0].To, rival ? new Cue[] { new(0.5f, CueKind.Roar, null, null, 0, 1) } : Array.Empty<Cue>()) { Slow = 0.5f }, new(0.58f * all, v[1].From, v[1].To, new Cue[] { new(0.58f * all - 0.8f, CueKind.Fade, null, null, 0.8f, 0.6f) }) { Slow = 0.7f } });
+    }
     public static Scene Closing(string line, string second, Voice v)
     {
         var a = new Row(v, 0.5f).Do(CueKind.Roar, 0, 0, 0.6f).Say(line); var b = new Row(v, 0.3f); if (second != null) b.Say(second); b.T = MathF.Max(b.T, 2.4f); b.Do(CueKind.Fade, 1, 0.9f, 0.9f);

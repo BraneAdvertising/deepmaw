@@ -67,7 +67,7 @@ public partial class ShoreView : Node3D
     {
         var now = new List<int>(); var F = w.Food; if (m != null)
         {
-            float dx = m.X - eye.X, dz = m.Z - eye.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; dx /= l; dz /= l; if (l < 40) for (int i = 0; i < life.Count; i++) { int f = life.Index(i); if (!F.Alive[f] || !Mine(f)) continue; float x = F.X[f] - eye.X, z = F.Z[f] - eye.Z; if (x * x + z * z < 6.5f * F.Size[f] * F.Size[f]) { if (f != keep) now.Add(f); continue; } if (life.HabitOf(f) != Habit.Still || F.Size[f] < 0.45f * m.R) continue; float u = Math.Clamp(x * dx + z * dz, 0, l + 0.4f * m.R), ex = x - dx * u, ez = z - dz * u; if (MathF.Sqrt(ex * ex + ez * ez) < 0.6f * F.Size[f] + 1.1f * m.R) now.Add(f); }
+            float dx = m.X - eye.X, dz = m.Z - eye.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; dx /= l; dz /= l; if (l < 40) for (int i = 0; i < Math.Min(known, life.Count); i++) /* who came since the last picture has no place yet */ { int f = life.Index(i); if (!F.Alive[f] || !Mine(f)) continue; float x = F.X[f] - eye.X, z = F.Z[f] - eye.Z; if (x * x + z * z < 6.5f * F.Size[f] * F.Size[f]) { if (f != keep) now.Add(f); continue; } if (life.HabitOf(f) != Habit.Still || F.Size[f] < 0.45f * m.R) continue; float u = Math.Clamp(x * dx + z * dz, 0, l + 0.4f * m.R), ex = x - dx * u, ez = z - dz * u; if (MathF.Sqrt(ex * ex + ez * ez) < 0.6f * F.Size[f] + 1.1f * m.R) now.Add(f); }
         }
         foreach (int f in aside) if (!now.Contains(f) && F.Alive[f]) Place(f, 0); foreach (int f in now) mesh[F.Kind[f] - Shore.First].SetInstanceTransform(slot[f], new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new Vector3(0, -500, 0))); aside.Clear(); aside.AddRange(now);
     }

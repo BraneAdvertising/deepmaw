@@ -5384,6 +5384,22 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Not verified: anything by ear, the new music above all; chapters 11 to 13 to their ends, the Sun swallowed and the silence after it; Windows, a real sound card, a guest online; the start of the game with 27 MB more to read.
 - Tests after the merge of port/next at 22:14 UTC: godot/test 311 passed, 0 failed; godot/test/sound 10 passed; Duel, chapter 11 and Survival played 20 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
 - Samples: docs/art/port/sound_24_space.ogg (leaving the Earth, chapters 12 and 13, the boat), sound_25_new_music.ogg (24 s each of six of the new pieces, for the owner to judge).
+
+### Tests of the story lane's last step (24 December, on the merge with port/next 9e7f7521)
+- Story suite: "all passed", 616.2 s; "the police matter" 100 / 92 / 81 % (Easy / Normal / Hard, 24 / 96 / 48 lives).
+- Real start of chapter 5: loading ended after 104 s (software renderer, suite beside it); two tries before it, with 25 and 150 s on a busier machine, were cut off before the end of loading. Chapter 1 tried once with 25 s: cut off, not repeated.
+- Pictures looked at: chapters 1, 2, 3, 4, 5, 8 after the changes, 12 (the size of the rival).
+- Not verified: frame rate of chapters 1 and 2 with the small things drawn again (a real graphics card is needed); the officers' pistols from near; the online game and `all.sh` after these changes; chapters 11 to 13 on Easy and Hard with their scenes.
+- Open: an army of the lands in chapter 10 at 1 and 20 km. The danger there is the ambush of a rival; an army of that size needs new units and was not begun.
+
+## 2026-12-24, story lane (h33/story): four points of the play test (docs/PLAYTEST_PORT.md on h33/play)
+
+- **Hero pale grey in space** (chapters 12 and 13, after about 15 s): `godot/game/Sea/UnderWater.cs` (sea lane's file, one line) took a lens below the height of the sea for a lens under water, also among the stars, and the light for bodies under water shone on every monster. No water now where `Ball.Space` is over 0.5. The same function serves Free Play, not looked at there.
+- **Last people in the hospital**: `godot/game/Story/StoryGame.cs`: with 14 or fewer inside the sign leads to the nearest, or to the stairs others will still come down. Only the screen; the rules are as they were.
+- **Newsreel, first close-up nearly black**: `StoryGame.Deep()`: more light from everywhere (2.2 instead of 0.7), the lamp farther before the face and stronger.
+- **Gull a white paper plane**: `godot/game/Story/GullView.cs`, new `godot/shaders/story/gull.gdshader`: half the size and more; feathers, grey back, an eye.
+- Pictures: `docs/art/port/story_13.jpg` (chapter 13 at 20 s before and after, newsreel, gull, sign in chapter 4).
+- `all.sh` was started on 0654dab4 and stopped by me after build and city (33 passed), because these files had to change: no result for the rest.
 - **Last check of step 13**, state bd4ea54d (port/next up to 22:36 UTC in it): `net_pages.js` duel, feast, survive, hostleaves, knocks and (just before) silent: 19 passed, 0 failed; interface test (`demo/ui.tscn --test`) 83 passed, 0 failed. `godot/core` has not changed since the whole net_test. The page test had failed once before that: another test had got a switch of the same name, `--rounds`; this one's is `--matches` now.
 
 ## 2026-12-24, port, street lane (branch h33/city), step 14: people and cars from others against ours
@@ -5464,6 +5480,16 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Package of 14f90740: 20 starts with 8 matches each under the hammer, 4 at a time, without drawing: 160 matches, 0 deaths, 0 errors in play. At the very end each log lists resources "still in use at exit": only with --hammer, whose thread goes on collecting while the engine closes; two ordinary ends are clean.
 - Not verified: Windows, a Mac, a real card; slow rule tests on 14f90740.
 - Package of 18d113db: the build ended with 1, "FAIL drawing programs built in play": 7 late programs in the first scene of the self-test (beach, 0.9 m), 0 in the other five; cause not looked for, not from the interface as far as I know. Its keyboard tour found 8 flaws with one cause: a chapter got ready for 164 s behind a black screen without a word, the scenes could not be skipped, and Quit in the menu did nothing meanwhile. Changed in fb208d7e: the Loading sheet with its count stands over the story too, no menu opens before the chapter does (StoryGame.cs, GameLink.cs `Telling`); LevelOffer.cs no longer runs out of a small window. Tour of the story alone in the project: all ok, twice; the sheet seen in a picture.
+
+## 2026-12-24, story lane (h33/story): a chapter opened from another, walls that fall, a film for the defeat
+
+- **Chapter opened from another** (docs/REVIEW_DEC24.md, Views and memory, find 1): `godot/game/Story/StoryGame.cs` `Open`: the old chapter leaves the tree before the new one is made, so its `_ExitTree` no longer clears what the new one has set; `ProcessMode` is handed on. New word `--again=<chapter>` for `tools/port/story_play.sh`: opens that chapter from the first one and prints the two statics.
+- **Find 6**: `WardView.cs`: a wall hidden for the lens is shown again when it falls.
+- **Defeat**: `Scenes.Defeat` (core) and `StoryGame.Fallen`: about five seconds before the page: the hero on the ground and the place from above, or over its shoulder and then up at whoever beat it. The same page follows. Alone only: for two the page comes at once as before. A key skips it. `--lose=<seconds>` and the mark `defeat:<seconds>` are for pictures.
+- `ShoreView.Clear`: things that came since the last drawn picture have no place in the batch yet and made an exception; they are left out.
+- VisibilityRangeEnd in the other views: read, no second case (each has one node per object, or adds the size of its tile).
+- **Checkpoints** (docs/REVIEW_DEC24.md, "Rules: what nobody had read"): find 1: written to disk as soon as it is made, and again with the count of tries at a defeat (`StoryGame`). Find 2, my half: an old chapter played again no longer overwrites the checkpoint of a chapter that is not done (`StoryRun.Save`); its own defeat page still offers its own checkpoint. The other half, `GameLink.Tell`, is the interface lane's. Find 5: Restart in the pause menu and "From the start" both begin the chapter anew and delete only this chapter's checkpoint. Find 7: a key in the first 0.4 s of a scene does nothing instead of taking card and voice away.
+- Tests added to `godot/test/story`: a checkpoint written with SafeFile and read into a new profile; an old chapter played again beside a checkpoint in a later one; a chapter not done yet takes the place.
 
 ### fight lane: last merge of the day
 - Story chapter 3 ("most newcomers get away"): port/next 150b563a without anything of this lane gives the same 96 / 78 / 60 %. Not from here; for the story or city lane.
@@ -5604,3 +5630,6 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 11. **Language of the PC:** InvariantGlobalization; checked by the text that comes out.
 12. **Two copies at once:** the second writes nothing and the title says so; tried with two programs.
 **Tests:** interface demo all PASS, godot/test 400 passed, 0 failed.
+- **Chapter 11 after a retry** (review of core, find 1): who died before the checkpoint stays dead, the other keeps the peace, the Earth lets go (`Voyage.Restore`); one wave kills one rival, not both (find 5). Test added.
+- `Open()` is the core lane's version (h33/pc), with `ProcessMode` handed on; h33/pc and h33/ui are merged here. Before that merge my own version was tried in one program: chapter 4 opened from chapter 4, the roof over the rain and the owner of the debris were right both times. The merged version: see the entry below, if there is one; otherwise not run.
+- Not done: finds 3 and 4 of the same review (roadblocks and counts after a retry), the army of the lands in chapter 10, the filming of the first and last seconds.
