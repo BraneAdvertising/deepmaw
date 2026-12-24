@@ -60,12 +60,14 @@ function oneSkeleton(scene) {
 const shapeOf = (o) => { const g = o.geometry, a = g.attributes, m = g.morphAttributes, n = m.position || m.normal || m.color; return [o.isSkinnedMesh ? 's' : 'm', n ? n.length : 0, m.normal ? 1 : 0, m.color ? 1 : 0, a.color ? a.color.itemSize : 0, a.tangent ? 1 : 0].join(); };
 const depths = new Map(); function depthOf(s) { let d = depths.get(s); if (!d) depths.set(s, (d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }))); return d; }
 /** one independently driven creature: a clone of the cached GLB (geometry and GLB textures shared), its own materials, skeleton and uniforms */
-async function creature(sp, f) {
+/* SPEED: on the title screen and in the menu's portraits nobody is hurt or charging: the six side maps (2.8 MB a form) are not fetched, one black dot stands in */
+let dot = null; const blank = () => dot || ((dot = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), (dot.needsUpdate = true), dot);
+async function creature(sp, f, show = false) {
   const { g, form, key } = await loadGltf(sp, f), mm = new Map(), urls = []; let scene, c;
   try {
     scene = skClone(g.scene); oneSkeleton(scene);
     scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) { const s = o.isMesh ? shapeOf(o) : '', q = o.material.uuid + s; let c = mm.get(q); if (!c) { c = o.material.clone(); mm.set(q, c); } o.material = c; if (s) o.customDepthMaterial = o.userData.dep = depthOf(s); } if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });   /* SPEED: one material per program */
-    c = await bindKaiju({ scene }, form, ROOT + sp + '/', (u, srgb) => { urls.push(u); return sideTex(u, srgb); });   /* side maps shared by every creature of the form */
+    c = await bindKaiju({ scene }, form, ROOT + sp + '/', (u, srgb) => { if (show) return blank(); urls.push(u); return sideTex(u, srgb); });   /* side maps shared by every creature of the form */
   } catch (e) { giveGltf(key); for (const u of urls) giveTex(u); throw e; }
   c.form = form; c.f = f; c.sp = sp; c.side = {};
   if (form.minLOD) { const set = c.setLOD; c.setLOD = (L) => set(Math.max(form.minLOD, L)); c.setLOD(0); }   /* the phone set has no LOD0 meshes */
@@ -115,7 +117,7 @@ export function attachKaijuModel(M, key, g, forms = []) {
  *  again unless a game had already loaded that form (a menu visit must not keep four large forms resident) */
 export async function kaijuShowcase(sp, f = 2, g) {
   if (!KAIJU_ON || !SPECIES.includes(sp)) return null; if (g) game = g;
-  const c = await creature(sp, f); await warm(c);
+  const c = await creature(sp, f, true); await warm(c);
   c.setLOD(0); c.setDamage(0); c.setCharge(0); c.setJaw(c.form.jaw.rest + 16); c.setTurn(0); for (const k of ['snarl_L', 'snarl_R']) c.morph(k, 0.45); c.morph('brow_angry', 0.6);
   const group = new THREE.Group(); group.add(c.scene); group.updateMatrixWorld(true); const a = c.side.anchor_mouth, mouth = { x: 0, y: 1.6, z: 1 };
   if (a) { _v.setFromMatrixPosition(a.matrixWorld); mouth.x = _v.x; mouth.y = _v.y; mouth.z = _v.z; }
@@ -148,7 +150,7 @@ function warmDraw(g, L) {
 
 class Slot {
   constructor(mon, M) { this.sid = mon.game && mon.game.sessionId; live.add(this); this.mon = mon; this.M = M; this.cur = null; this.f = -1; this.ready = new Map(); this.busy = new Map(); this.lod = -1; this.dmg = -1; this.down = 0; this.chg = 0; this.boost = new THREE.Color(0); this.t0 = performance.now(); this.lost = false; }
-  get(f) { let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f).then(async (c) => { const t1 = performance.now(); await warm(c); if (this.dead) { c.free(); throw new Error('kaiju: session over'); } this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { if (!this.dead) { kaijuStats.fails++; this.lost = true; } }); this.busy.set(f, p); } return p; }
+  get(f) { let p = this.busy.get(f); if (!p) { const lg = kaijuStats.log, t0 = performance.now(), sp = this.mon.palKey; p = creature(sp, f, !!(game && game.cfg && game.cfg.attract)).then(async (c) => { const t1 = performance.now(); await warm(c); if (this.dead) { c.free(); throw new Error('kaiju: session over'); } this.ready.set(f, c); if (lg.length < 64) lg.push(sp + f + ' load ' + Math.round(t1 - t0) + ' warm ' + Math.round(performance.now() - t1)); return c; }); p.catch(() => { if (!this.dead) { kaijuStats.fails++; this.lost = true; } }); this.busy.set(f, p); } return p; }
   mount(c) {
     const M = this.M, old = this.cur; if (old === c) return; if (old) { M.group.remove(old.scene); this.ready.delete(old.f); old.free(); collect(); }
     c.K.uKzB.value = this.boost; if (this.cz) kzCosmic(c, this.cz[0], this.cz[1], M); this.cur = c; this.f = c.f; M.group.add(c.scene); M.root.visible = false; this.lod = -1; this.dmg = -1; kaijuStats.swaps++; if (this.onSwap) try { this.onSwap(c); } catch (e) { /* listener */ }

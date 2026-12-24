@@ -44,6 +44,7 @@ const H = require('./h.js');
     check('monster maps compressed on the card', !r.bc.can || (r.bc.maps === 10 && r.bc.packed === 10 && !r.bc.fail && !r.bc.glErr), r.bc); check('a compressed picture is the picture (largest error of 255: BC7, BC7 sRGB, BC5)', !r.bc.can || r.bc.err.every((v) => v <= 6), r.bc.err); check('maps shared between forms are the same files', !r.bc.same.length, r.bc.same);
     check('no program compiled in play', r.newProg <= 0, r.newProg); check('restart clean', r.restart.leak === 0 && r.restart.fresh, r.restart); check('frame meter', r.txt.startsWith('45 fps (slowest 25)') && /turned down 2 of 5/.test(r.txt) && r.meter && r.meterOff, r.txt);
   } catch (e) { ok = false; console.log('FAIL', e.message.slice(0, 700)); }
+  try { console.log('ok  ', require('child_process').execFileSync(process.execPath, [require('path').join(__dirname, '../preload.mjs'), 'check']).toString().trim()); } catch (e) { ok = false; console.log('FAIL', String(e.stdout || e.message).trim()); }
   if (t.errs.length) { ok = false; console.log('errs', JSON.stringify(t.errs.slice(0, 6)).slice(0, 900)); }
   console.log(ok ? 'SPEED PASS' : 'SPEED FAIL'); await t.stop(); process.exit(ok ? 0 : 1);
 })();
