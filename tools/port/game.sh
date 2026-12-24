@@ -3,6 +3,7 @@
 # Result: godot/out/build/DEEPMAW-windows.zip (unpack, double click DEEPMAW.exe) and the same game for Linux in out/build/linux. Nothing of it is committed.
 set -e
 cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
+rm -f assets/kaiju/*.webp assets/kaiju/*.webp.import   # taken out of older models once; nothing uses them, they would only be packed
 echo "$(git rev-parse --short HEAD) $(date -u +%Y-%m-%d)" > build.txt
 "$GODOT" --headless --path . --import >out/import.log 2>&1
 python3 ../tools/port/textures.py; "$GODOT" --headless --path . --import >out/import.log 2>&1
