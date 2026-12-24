@@ -3823,6 +3823,15 @@ Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in h
 
 ## 2026-12-24 Port, STREET lane, step 7: a third of the triangles for people and cars (branch h33/city, on port/next b6606f4d)
 
+- **Goal (lead session):** people and cars below 0.8 million triangles at the heaviest moment, without a visible change at the player's camera.
+- **Where they went:** 1316 people far away at 415 triangles each (0.55 million) and 361 shadows of people with the same body, which the card draws in all four shadow maps.
+- **Changed:** `godot/game/Street/PeopleSet.cs` (three bodies of 85 to 105 triangles, made from the far figures in trousers, skirt and of a child), `CrowdView.cs` (below 26 points of a picture 1080 high that body, for shadows always; shadows of people from 19 points on instead of 17; `--parts=1` prints what is drawn of whom, `--farbody=` moves the limit for comparison).
+- **Measured** (software card, High, asked for 1920x1080, seed of the game, `--r=12 --at=0,60 --hour=22 --after=6`): whole scene 3,476,025 -> 2,578,263 triangles, draw calls 823 -> 829. With the crowd hidden 2,172,473: so people and cars 1.30 -> 0.41 million. The build lane's 1.62 million came from another place in the town; it was not measured again there.
+- **Seen in pictures:** the same view of the boulevard with the old and the new far body, twice enlarged: no difference seen; shadows of people close by in the sun: natural.
+- **Tests:** `dotnet run --project godot/test`: 225 passed, 0 failed.
+- **Not verified:** the change of body while moving; a real card.
+- **Commits:** merge 4971e5d4, 1a25f092, and the one of this entry.
+
 - **Goal (play lane's list, #8, by way of the lead session):** in Survival the person was a capsule, the cars one can use were two boxes, the manholes thick yellow discs.
 - **Files:** `godot/game/Street/Guests.cs` (new: persons and cars that are not of the crowd are drawn with it, by the same meshes and in the same draw calls; the movements of a player: stand, walk, run, creep, dive, lie, be helped up), `game/Street/CrowdView.cs`, `game/World/Stage.cs` (`Crowd`), `game/Modes/SurvivalGame.cs` (modes lane's file: only the drawing of person, cars and lids; four players are four different figures), `game/Street/StreetShapes.cs` (`Lid`: iron cover with studs, frame, worn yellow ring to find it by), `shaders/street/car.gdshader` (parked: empty and dark; an alarm lights all its lamps), `game/Street/StreetDemo.cs` (`--guests=1`). The car with flares is an ambulance now. The helicopter is still a stand-in.
 - **Rules are unchanged:** nothing in core was touched by this step.
@@ -3902,6 +3911,7 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
 
 ## 2026-12-24, port, city lane (branch h33/build), part 14: the towns of the far islands
 
@@ -4232,3 +4242,17 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - **Tests, exact:** 355a0ca7: story 48 PASS, fight 86, net_test 438, 0 FAIL. 359706bf: fight 89, story 48, modes 31, scale 17, 0 FAIL; net_test and perf still running while this is written. dc896346: godot/test 275 passed 0 failed, city 25, sound 10, same 24, LOOSE PASS; its slow tests have not been run.
 - **Open:** docs/PORT_BUDGET.md's table of High was probably measured at another level (`BudgetDemo` and `QualityDemo` made a second `Quality`); the ultra lane measures again. "own body leaps" in net_test comes and goes (sea lane is on it). Whale and squid need a better look. From high up clouds look cut out.
 - **Not verified:** Windows itself, a real graphics card, sound by ear, two real PCs, play by hand.
+## 2026-12-24 Port, STREET lane, step 8: people go in and out of the houses; the crowd costs less; nothing hides the monster; a crouch pose (branch h33/city, on port/next 3a33ff0a)
+
+- **Goal (lead session):** doors with the build lane; "the street lives" to 1.0 ms or less and its people in walls found; a crouch pose for Survival's person; cars and people near the lens fade.
+- **Doors:** `godot/core/Street/Doors.cs` (new, people only; places and look are the build lane's `core/City/Doors.cs`): walkers go to a door near them, are inside for about half a minute on average and come out; in fear some flee inside; when their house is hit or falls they run out. Who goes when follows from its number and the second. Whoever is inside is not found or eaten: `core/Food/Food.cs` `Hidden`, `Hide`, `Show`; `core/Modes/Forage.cs` skips them. I had made a list and a painted door of my own first; both were dropped in the merge.
+- **Online:** `core/Net/CrowdNet.cs` (online lane's file): two bits more for a person that is told, 12 more for its door when it is on its way or inside.
+- **Cost:** measured by part: 0.61 ms of 1.24 for the walkers' decisions, spread over all their steps. A calm walker at least 90 m outside of every monster's sight now decides ten times a second instead of twenty; neighbours are looked for within 1.2 m unless somebody is afraid; cars that keep their lane need no angle. `core/Street/Crowd.cs`. On this machine: "the street lives" 0.897 and 1.119 ms in two runs, a program of its own 1.01, 1.05, 1.01 (before 1.24 to 1.29; port/next without this step once 1.70 and failed). So about 1.0, not safely below.
+- **In walls:** groups that stand and talk reached the line of the houses and were only pushed back to the line itself. Now 0.3 m before it, from the start: 0 people in walls on seeds 3, 7 and 11, at the start and after a minute.
+- **Before the lens:** `shaders/street/lens.gdshaderinc` (new) in car, person and thing: what stands between the camera and the monster it follows, or touches the lens, thins out in fine grain; shadows stay.
+- **Crouch:** `tools/port/people.py` has two more movements, crouch (on one knee) and creep; `assets/street/people_moves.bin` made again from the same CC0 bodies (bodies and the 13 old movements are byte for byte the same); `game/Street/Guests.cs` uses them.
+- **Also:** `game/Street/StreetDemo.cs` (`--find=door`), `test/StreetChecks.cs` (doors, the same in two worlds, out when hit), `test/TownChecks.cs` (those on their way through a door are not counted as in a wall), `tools/port/net_test/Parties.cs` (its player does not hunt people inside houses). Picture: `docs/art/port/street_6.jpg`.
+- **Tests after the merge:** `dotnet run --project godot/test`: 277 passed, 0 failed. 424 doors in use, 267 people inside at first, 230 after two minutes, 869 went in, 906 came out.
+- **net_test: 2 FAIL**, both in chapter "wanted" for two: "the small animals are near where the host has them" fails without this step as well; "the friend's own legs answer at once" had 233 corrections here and 9 without this step, so I ran that chapter with seeds 7 to 12 in both: it fails twice in six in both (without: 378 and 226; with: 233 and 194). So it depends on the course of the chapter and is an older fault of the online story. People and cars online: all checks passed.
+- **Not verified:** a real card (`discard` in the street's shaders costs something there); real matches online; how the thinning looks in motion; godot/test/same (its stored numbers have to be renewed); the fights and modes programs were not run.
+- **Commits:** 209fdb53, merge 13f33193, and the one of this entry.
