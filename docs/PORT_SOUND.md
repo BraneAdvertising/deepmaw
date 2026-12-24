@@ -5,6 +5,8 @@ State of 2026-12-24. Every clip with title, author, link and licence: `godot/LIC
 | Pack in godot/assets/sound | What is in it | Made by | Origin |
 |---|---|---|---|
 | life | eating of each species, finishers, jaws that struggle, lamps, rubble; church, harbour, farm, gardens, dogs, pigeons; hospital, cordon and base of chapters 4 to 6 | tools/port/sound/free.py life | CC0 clips and synthesis |
+| deep | old bull, squid, nightgape, slaps and spouts; boats, the machine of chapters 7 and 8; doors of houses | tools/port/sound/free.py deep | CC0 clips and synthesis |
+| ends | wading ashore, water that runs off, the first foot on sand; the low note under winner and loser; star, hole and the end of the cosmos | tools/port/sound/free.py ends | CC0 clips already listed below, and synthesis |
 | voices, steps, town, flesh, loops | monsters, feet, people, brick, eating, falling houses, crash, car alarm, sirens, ray, charge, swimming, atomic blast | tools/port/sound/free.py | CC0 clips from FSD50K and synthesis |
 | cues, extra | blows, splashes, glass, guns, whooshes, horns, trees, projector | tools/port/sound/bake.js | synthesis of js/audio.js, rendered without any recording; guns, jet, glass and steel from CC0 clips |
 | beds | rubble, surf, traffic, city, wind, rain, gulls, helicopter, engine | tools/port/sound/bake.js | CC0 clips and synthesis |
@@ -33,15 +35,18 @@ Written by `tools/snd_src/proof.py`.
 | gun_howitzer | howitzer_gun_shots_2.flac | qubodup | https://freesound.org/s/67517/ | CC0 1.0 |
 | gun_tank_dry | m1a1_abrams_canon_shot_3.flac | qubodup | https://freesound.org/s/67522/ | CC0 1.0 |
 | beast_lion_fight_1, beast_lion_fight_3, beast_lion_fight_4, beast_lion_low | Lions two.mp3 | Bidone | https://freesound.org/s/69571/ | CC0 1.0 |
+| hull_knock | _boat_ prow_contact_small.wav | vnss | https://freesound.org/s/100400/ | CC0 1.0 |
 | man_howl | Scream3_Hissy.aif | RutgerMuller | https://freesound.org/s/104030/ | CC0 1.0 |
 | scream_m_5 | Scream_aaa-1.aif | RutgerMuller | https://freesound.org/s/104033/ | CC0 1.0 |
 | step_leaves | forestwalk.wav | j1987 | https://freesound.org/s/106115/ | CC0 1.0 |
+| wood_crack_2 | wood breaking.aiff | SoundCollectah | https://freesound.org/s/109359/ | CC0 1.0 |
 | cat_howl | catHowlingAndGrowls.wav | Zabuhailo | https://freesound.org/s/146966/ | CC0 1.0 |
 | cat_growl | catGrowlsAndHowling.wav | Zabuhailo | https://freesound.org/s/146967/ | CC0 1.0 |
 | cat_attack | catAttack.wav | Zabuhailo | https://freesound.org/s/146972/ | CC0 1.0 |
 | siren_us_wail | MISC_Police_Siren_Wailer_Static_001.wav | conleec | https://freesound.org/s/159753/ | CC0 1.0 |
 | rubble_digger | Construction site with a tractor | antique98 | https://freesound.org/s/160679/ | CC0 1.0 |
 | blast_line_charge | Explosion of mine-clearing line charge (MCLC) | qubodup | https://freesound.org/s/162261/ | CC0 1.0 |
+| wood_crack_1 | Crack of branch 3.wav | Adam_N | https://freesound.org/s/164472/ | CC0 1.0 |
 | step_concrete | concrete footstep 1 | Yoyodaman234 | https://freesound.org/s/166509/ | CC0 1.0 |
 | step_wet_stone | Running | WarcakeStudios | https://freesound.org/s/173596/ | CC0 1.0 |
 | harbour_rigging | shipyard1 | timsc | https://freesound.org/s/179900/ | CC0 1.0 |
@@ -55,18 +60,21 @@ Written by `tools/snd_src/proof.py`.
 | scream_w_5, scream_w_6 | Scream, female x2 | peridactyloptrix | https://freesound.org/s/208893/ | CC0 1.0 |
 | amb_city_night_wide | 120307_ManhattanWide01.wav | blaukreuz | https://freesound.org/s/212146/ | CC0 1.0 |
 | scream_m_4 | MAN SCREAM | queen_westeros | https://freesound.org/s/222589/ | CC0 1.0 |
+| drain_gurgle | drain gurgle 02.aiff | Kneedless | https://freesound.org/s/222879/ | CC0 1.0 |
 | beast_lion_lament_1, beast_lion_lament_2, beast_lion_lament_3, beast_lion_lament_4 | Lion lament | roman_cgr | https://freesound.org/s/223978/ | CC0 1.0 |
 | scream_w_4 | pandoramachineannalisaloefflerscreams_03.flac | pushkin | https://freesound.org/s/241591/ | CC0 1.0 |
 | scream_w_7 | pandoramachineannalisaloefflerscreams_02.flac | pushkin | https://freesound.org/s/241592/ | CC0 1.0 |
 | farm_yard | General Farm Ambience 02 (Ceredigion).aif | TicAshfield | https://freesound.org/s/245666/ | CC0 1.0 |
 | bone_crunch_wet | Crunching Bones.wav | spookymodem | https://freesound.org/s/249811/ | CC0 1.0 |
 | beast_slow_growl | Slowmo Voice Growl.wav | Stereo Surgeon | https://freesound.org/s/261336/ | CC0 1.0 |
+| horn_ferry | Staten Island Ferry Horn (Close).mp3 | nathanvladimirovich | https://freesound.org/s/261847/ | CC0 1.0 |
 | siren_warning | Warning Siren / War Siren  - Trondheim Norway.mp3 | Ubehag | https://freesound.org/s/262278/ | CC0 1.0 |
 | step_grass_2 | default_grass_footstep.3.ogg | Badkitty67044 | https://freesound.org/s/274679/ | CC0 1.0 |
 | jet_takeoff_pass | F16 takeoff 2.WAV | Sandermotions | https://freesound.org/s/276291/ | CC0 1.0 |
 | crowd_mob | angry mob loop.aiff | benjaminharveydesign | https://freesound.org/s/316640/ | CC0 1.0 |
 | amb_traffic | traffic.wav | jjjeahh | https://freesound.org/s/319184/ | CC0 1.0 |
 | step_grass_1 | Dry Grass Crunch.wav | worthahep88 | https://freesound.org/s/319206/ | CC0 1.0 |
+| boat_diesel | Diesel engine 1.WAV | Sandermotions | https://freesound.org/s/328615/ | CC0 1.0 |
 | amb_gulls | GullsChatter.wav | LouisDirector | https://freesound.org/s/331685/ | CC0 1.0 |
 | ape_howler_chorus | Howler Monkeys - short clip.wav | sethlind | https://freesound.org/s/332724/ | CC0 1.0 |
 | crowd_gasp | Gasp 1 with surprise.wav | jayfrosting | https://freesound.org/s/333412/ | CC0 1.0 |
@@ -87,6 +95,7 @@ Written by `tools/snd_src/proof.py`.
 | steel_drop | Steel - Combination drop short | ldezem | https://freesound.org/s/386218/ | CC0 1.0 |
 | fire_roar | Fire -massive no cracking.wav | Aegersum | https://freesound.org/s/387924/ | CC0 1.0 |
 | machine_stomp | bmb0.wav | suzenako | https://freesound.org/s/388553/ | CC0 1.0 |
+| door_creak | Door Open Far.wav | suspensiondigital | https://freesound.org/s/389695/ | CC0 1.0 |
 | glass_window_break | Breaking Glass Window.wav | krnash | https://freesound.org/s/389793/ | CC0 1.0 |
 | glass_shatter | Shattering Glass.wav | krnash | https://freesound.org/s/389804/ | CC0 1.0 |
 | scream_w_no | Scream NO - Female.wav | guamorims | https://freesound.org/s/391358/ | CC0 1.0 |
@@ -107,9 +116,13 @@ Written by `tools/snd_src/proof.py`.
 | metal_groan_gate | cemeterygate3.aif | celadon_noise | https://freesound.org/s/399453/ | CC0 1.0 |
 | amb_wind_howl | Winter Winds | UrsaDaBear | https://freesound.org/s/400992/ | CC0 1.0 |
 | step_wet_road | walking on wet road.wav | Ethanred1 | https://freesound.org/s/404472/ | CC0 1.0 |
+| splash_dunk | Head dunk into bathtub_big water splash.wav | tlcolbe | https://freesound.org/s/406665/ | CC0 1.0 |
 | beast_bear_roar | Roar.wav | waxsocks | https://freesound.org/s/410343/ | CC0 1.0 |
+| door_slam_1 | door.mp3 | 1477491 | https://freesound.org/s/412038/ | CC0 1.0 |
+| door_slam_2 | Door Slam | Timmeh515 | https://freesound.org/s/413274/ | CC0 1.0 |
 | farm_sheep | Sheep Baa | emilyws | https://freesound.org/s/414541/ | CC0 1.0 |
 | pigeons_wings | antwerpen duiven vleugels.wav | NickPeeters | https://freesound.org/s/415019/ | CC0 1.0 |
+| splash_bucket | Water splash, emptying a bucket 6 | wormer2 | https://freesound.org/s/417752/ | CC0 1.0 |
 | gulps_wet | clean wet gulps.wav | Wizage | https://freesound.org/s/418853/ | CC0 1.0 |
 | heli_flyby | HeloFlyby.aif | CussinSailor | https://freesound.org/s/420442/ | CC0 1.0 |
 | horn_ship_close | ship horn very close | tierrafilm@gmail.com | https://freesound.org/s/420716/ | CC0 1.0 |

@@ -124,3 +124,14 @@ The owner's recordings in snd/ are not in this list: git names no source for the
 | tools/snd_src/free/arc_sparks.ogg | Welding_Electric Sparks.wav | weaveofkev | https://freesound.org/s/396240/ | 0.1 to 4.4 s, high-pass 200 Hz, +0 dB, 48 kHz | tasers, FERROX burning the strength out of a beaten one, wires of a lamp |
 | tools/snd_src/free/chain_drop.ogg | Steel - Chain drop | ldezem | https://freesound.org/s/386213/ | 0 to 0.8 s, high-pass 60 Hz, +1 dB, 48 kHz | fences, chains |
 | tools/snd_src/free/steel_drop.ogg | Steel - Combination drop short | ldezem | https://freesound.org/s/386218/ | 0 to 0.8 s, high-pass 60 Hz, -1 dB, 48 kHz | steel that falls: lamps, doors |
+| tools/snd_src/free/door_slam_1.ogg | door.mp3 | 1477491 | https://freesound.org/s/412038/ | 1.55 to 3.2 s, high-pass 60 Hz, -1 dB, 48 kHz | house doors in a panic |
+| tools/snd_src/free/door_slam_2.ogg | Door Slam | Timmeh515 | https://freesound.org/s/413274/ | 0.45 to 1.4 s, high-pass 60 Hz, +7 dB, 48 kHz | the same |
+| tools/snd_src/free/door_creak.ogg | Door Open Far.wav | suspensiondigital | https://freesound.org/s/389695/ | 0.25 to 2.6 s, high-pass 100 Hz, +3 dB, 48 kHz | house doors |
+| tools/snd_src/free/boat_diesel.ogg | Diesel engine 1.WAV | Sandermotions | https://freesound.org/s/328615/ | 0 to 20.5 s, high-pass 30 Hz, +2 dB, 48 kHz | engine of a boat |
+| tools/snd_src/free/wood_crack_1.ogg | Crack of branch 3.wav | Adam_N | https://freesound.org/s/164472/ | 0 to 0.6 s, high-pass 80 Hz, +0 dB, 48 kHz | boats that break |
+| tools/snd_src/free/wood_crack_2.ogg | wood breaking.aiff | SoundCollectah | https://freesound.org/s/109359/ | 0.95 to 1.9 s, high-pass 60 Hz, -1 dB, 48 kHz | the same |
+| tools/snd_src/free/splash_bucket.ogg | Water splash, emptying a bucket 6 | wormer2 | https://freesound.org/s/417752/ | 0.15 to 3.1 s, high-pass 60 Hz, -1 dB, 48 kHz | water that is thrown and pours down |
+| tools/snd_src/free/splash_dunk.ogg | Head dunk into bathtub_big water splash.wav | tlcolbe | https://freesound.org/s/406665/ | 0.4 to 1.8 s, high-pass 60 Hz, +20 dB, 48 kHz | something heavy goes under |
+| tools/snd_src/free/horn_ferry.ogg | Staten Island Ferry Horn (Close).mp3 | nathanvladimirovich | https://freesound.org/s/261847/ | 0.1 to 3.3 s, high-pass 60 Hz, +2 dB, 48 kHz | horn of a ferry |
+| tools/snd_src/free/hull_knock.ogg | _boat_ prow_contact_small.wav | vnss | https://freesound.org/s/100400/ | 9 to 27.0 s, high-pass 60 Hz, +1 dB, 48 kHz | hull of a boat, struck |
+| tools/snd_src/free/drain_gurgle.ogg | drain gurgle 02.aiff | Kneedless | https://freesound.org/s/222879/ | 10 to 21.0 s, high-pass 80 Hz, +3 dB, 48 kHz | throat of the squid, water that runs off |

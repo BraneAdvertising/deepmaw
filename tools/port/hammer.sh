@@ -7,5 +7,7 @@ one() { H=$D/all; [ -n "$FRESH" ] && H=$D/$1; XDG_DATA_HOME=$H MALLOC_PERTURB_=2
 # the pictures of the monsters are prepared once for all starts; FRESH=1: anew in each (about 40 s of the time)
 [ -n "$FRESH" ] || { XDG_DATA_HOME=$D/all timeout 200 "$X" --headless --audio-driver Dummy -- --play --mode=free --bot --quality=low --playfor=1 >/dev/null 2>&1; }
 for i in $(seq 1 ${1:-6}); do one $i ${2:-40} ${3:-free} & [ $((i % ${PAR:-3})) = 0 ] && wait; done 2>/dev/null; wait 2>/dev/null
-for i in $(seq 1 ${1:-6}); do e=$(cat $D/$i.exit); if [ $e != 137 ] && [ $e != 0 ] || grep -q "^ERROR" $D/$i.log; then bad=$((bad+1)); echo "start $i: exit $e, $(grep -m1 -A1 '^ERROR' $D/$i.log | tr '\n' ' ' | cut -c1-200)"; cp $D/$i.log godot/out/hammer_$i.log; fi; done; echo "$(cat $D/*.log | grep -c "^WARM") of ${1:-6} finished loading"; rm -rf $D
+for i in $(seq 1 ${1:-6}); do e=$(cat $D/$i.exit); if [ $e != 137 ] && [ $e != 0 ] || grep -q "^ERROR" $D/$i.log; then bad=$((bad+1)); echo "start $i: exit $e, $(grep -m1 -A1 '^ERROR' $D/$i.log | tr '\n' ' ' | cut -c1-200)"; cp $D/$i.log godot/out/hammer_$i.log; fi; done; w=$(cat $D/*.log | grep -c "^WARM"); echo "$w of ${1:-6} finished loading"; rm -rf $D
+# a start that never finished loading has proved nothing (24 December: 21 of Survival counted as good and nobody knew whether they played)
+[ $w -ge ${1:-6} ] || bad=$((bad+1))
 [ $bad = 0 ] && echo "HAMMER PASS ${1:-6} starts" || echo "HAMMER FAIL $bad of ${1:-6}"; exit $((bad > 0))

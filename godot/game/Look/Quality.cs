@@ -66,18 +66,18 @@ public partial class Quality : Node
     public static float ShadowReach { get; private set; } = 300;
 
     const string File = "user://quality.cfg";
-    readonly ResolutionGovernor gov = new(); QualityPicker pick; readonly float[] ms = new float[64]; int got, skip; bool told; Rid vp; ShadowGuard guard; DirectionalLight3D sun; Godot.Environment env;
+    readonly ResolutionGovernor gov = new(); QualityPicker pick; readonly float[] ms = new float[64]; int got, skip; bool told; Rid vp; ShadowGuard guard; EmptyGuard empty; DirectionalLight3D sun; Godot.Environment env;
 
     public static LookLevel Find(string id) => Array.Find(Levels, l => l.Id == id) ?? Levels[2];
     public override void _Ready()
     {
         /* the title picture still stands behind the Loading sheet while a match gets ready: its own goes, this one takes over */ if (IsInstanceValid(It) && It != this && It.GetParent() is Ui.TitleStage title) { if (It.Warming) warmed = false; var old = It; title.RemoveChild(old); old.QueueFree(); }
-        if (IsInstanceValid(It) && It != this && It.IsInsideTree() && !It.IsQueuedForDeletion()) GD.PushError("TWO Quality nodes: they fight over the level. Main, the story and Survival bring their own."); guard = new ShadowGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
+        if (IsInstanceValid(It) && It != this && It.IsInsideTree() && !It.IsQueuedForDeletion()) GD.PushError("TWO Quality nodes: they fight over the level. Main, the story and Survival bring their own."); guard = new ShadowGuard(GetTree()); empty = new EmptyGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
         string fix = Main.Arg("quality"); if (fix != null || Main.Arg("shot") != null) { Dynamic = Main.Arg("dynamic") != null; Set(Find(fix ?? "high")); Warm(); return; }
         var f = new ConfigFile(); if (f.Load(File) == Error.Ok && f.GetValue("quality", "picked", false).AsBool()) { Set(Find(UiSettings.Quality)); Warm(); return; }
         pick = new QualityPicker(); if (RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu && Main.Arg("trial") == null) { pick.Weak(); Picked(); } else Try(); Warm();
     }
-    public override void _ExitTree() { guard.Free(); UiSettings.Changed -= OnSetting; if (It == this) It = null; }
+    public override void _ExitTree() { guard.Free(); empty.Free(); UiSettings.Changed -= OnSetting; if (It == this) It = null; }
     void OnSetting(string what)
     {
         if (what == "cap") Budget(); if (what != "quality") return; if (pick != null) { pick = null; Keep(); }   /* the player's own choice ends the trial */ Set(Find(UiSettings.Quality));
@@ -117,7 +117,7 @@ public partial class Quality : Node
 
     public override void _Process(double delta)
     {
-        if (sun != null && !IsInstanceValid(sun)) sun = null; if (sun == null) Refresh(); if (sun != null && GetViewport().GetCamera3D() is { } cam) guard.Step(cam.GlobalPosition, ShadowReach = sun.DirectionalShadowMaxDistance, sun.GlobalBasis.Z.Y);
+        if (sun != null && !IsInstanceValid(sun)) sun = null; if (sun == null) Refresh(); if (Main.Arg("empties") == null) empty.Step(); if (sun != null && GetViewport().GetCamera3D() is { } cam) guard.Step(cam.GlobalPosition, ShadowReach = sun.DirectionalShadowMaxDistance, sun.GlobalBasis.Z.Y);
         GpuMs = (float)RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); CpuMs = (float)(RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp) + RenderingServer.GetFrameSetupTimeCpu() + 1000 * Performance.GetMonitor(Performance.Monitor.TimeProcess));
         if (WarmStep()) return;
         if (pick != null)

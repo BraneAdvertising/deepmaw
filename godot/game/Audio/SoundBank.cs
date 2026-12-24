@@ -13,7 +13,7 @@ public sealed class Cue
 {
     public string Name; public int Id; public Kin Kin; public float Pri = 3, Carry = 1, Gap = 0.08f, Mood;
     /// <summary>Big ones sound an octave deeper and twice as long on top of themselves: how much of that, 0..1 (SoundView.Play).</summary>
-    public float Heavy; public bool Cry;
+    public float Heavy; public bool Cry; /* heard over and over it gets fainter, 1.5 dB each time, 6 at most; four seconds of rest and it is fresh again */ public bool Tires; public float Worn;
     /// <summary>For things that break: weight of stone, gaps when little and when much breaks (core/Sound/Rubble.cs).</summary>
     public float Weight, Few, Many; public bool Big, Glass;
     public float[] Level = { -24, -24, -24, -24, -24 }; public readonly Take[][] Sets = new Take[5][]; public float Last = -9; int turn;
@@ -45,7 +45,7 @@ public sealed class SoundBank
     public static SoundBank Again() { if (kept == null) return kept = coming?.GetAwaiter().GetResult() ?? new SoundBank(); kept.cues.Clear(); return kept; }
     SoundBank()
     {
-        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "beds", Main.Arg("music") == "old" ? "music_old" : "music" }) Read(p);
+        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "deep", "ends", "beds", Main.Arg("music") == "old" ? "music_old" : "music" }) Read(p);
         if (FileAccess.FileExists(Home + "levels.json") && Json.ParseString(FileAccess.GetFileAsString(Home + "levels.json")).AsGodotDictionary() is { } d) foreach (var (k, v) in d) levels[k.AsString()] = v.AsFloat32Array();
         Milliseconds = t.Elapsed.TotalMilliseconds;
     }

@@ -33,6 +33,8 @@ public static class TownShapes
             float x = Mathf.Lerp(x0, x1, g.Range(0.25f, 0.75f)), z = Mathf.Lerp(z0, z1, g.Range(0.28f, 0.72f)), w = g.Range(0.7f, 2.2f), d = g.Range(0.7f, 1.8f), k = g.Range(0.9f, 2.4f); Box(m, V(x, y1, z), V(-w, 0, -d), V(x, y1, z), V(w, k, d), i == 0 ? Trim : Metal, Metal); if (i == 0) Box(m, V(x, y1, z), V(-w * 0.4f, k, -d * 0.4f), V(x, y1, z), V(-w * 0.4f + 0.12f, k + 4.5f, -d * 0.4f + 0.12f), Metal, Metal);
         }
     }
+    /// <summary>A block of 1 m, its foot in the middle: the shadow of every house that is not close by.</summary>
+    public static ArrayMesh Block(Material mat) { var m = new Mesher(); Box(m, V(-0.5f, 0, -0.5f), default, V(0.5f, 1, 0.5f), default, Wall, Flat); return m.Done(mat); }
     public static ArrayMesh House(int shape, bool near, Material mat)
     {
         if (Core.Kind.Of(shape) is { } kind) return Own(kind, shape, near, mat); var m = new Mesher(); var g = new Rng((uint)(shape * 7 + 3)); const float e = 0.5f;

@@ -28,11 +28,13 @@ public partial class HouseView : Node3D
 
     public static HouseView Of(World w)
     {
-        var m = Surfaces.Mat("city/ruin", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")));
+        var m = Surfaces.Mat("city/ruin", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("shop_words", GD.Load<Texture2D>("res://assets/street/words.png")));
         return new HouseView(w.Breaking, m, i => { var b = w.Town.Buildings[i]; bool odd = (Kind.Turn(b.Shape) & 1) != 0; return new Vector4(odd ? b.D : b.W, odd ? b.W : b.D, b.H, Kind.Paint(b)); });
     }
     MoundView mounds;
-    public override void _Ready() { AddChild(dust); AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
+    /// <summary>What stands or lies on the first island: goes into the mouth with it. Ruins on other islands stay. Here: the first house that is not on the first island.</summary>
+    public readonly Node3D Home = new() { Name = "Home" }; public int Here = int.MaxValue;
+    public override void _Ready() { AddChild(dust); AddChild(Home); Home.AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
     public override void _ExitTree() { if (Main.Arg("play") != null) GD.Print($"READY houses: {handed} meshes handed over, {over} pictures over 2 ms, worst {WorstUpload:F1} ms"); }
     MeshInstance3D sample;
     /// <summary>In loading: a torn house and some dust at that place, so that their drawing programs exist before the first bite. EndSample takes them away.</summary>
@@ -43,7 +45,7 @@ public partial class HouseView : Node3D
     }
     public void EndSample() { sample?.QueueFree(); sample = null; dust.Clear(); }
     /// <summary>A ruin's mesh at once, for pictures.</summary>
-    public static ArrayMesh MeshOf(RuinMesh m, ShaderMaterial skin) { var v = new HouseView(null, skin, null); var mesh = v.Hand(m); v.Free(); return mesh; }
+    public static ArrayMesh MeshOf(RuinMesh m, ShaderMaterial skin) { var v = new HouseView(null, skin, null); var mesh = v.Hand(m); v.Home.Free(); v.Free(); return mesh; }
     static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
     Job Blank(House h)
     {
@@ -77,7 +79,7 @@ public partial class HouseView : Node3D
         mesh.Surface(Mesh.PrimitiveType.Triangles, a, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin);
         Lent<Vector3>.Back(P); Lent<Vector3>.Back(N); Lent<float>.Back(D); Lent<int>.Back(I); return mesh;
     }
-    MeshInstance3D Put(House h) { var n = new MeshInstance3D { Position = Foot(h) }; AddChild(n); n.SetInstanceShaderParameter(Names.Of("house"), look(h.Id)); n.SetInstanceShaderParameter(Names.Of("house_turn"), (float)Kind.Turn(h.Shape)); return n; }
+    MeshInstance3D Put(House h) { var n = new MeshInstance3D { Position = Foot(h) }; (h.Id < Here ? Home : this).AddChild(n); n.SetInstanceShaderParameter(Names.Of("house"), look(h.Id)); n.SetInstanceShaderParameter(Names.Of("house_turn"), (float)Kind.Turn(h.Shape)); return n; }
 
     float reach = 160; void Reach(Drawn d) { d.Node.VisibilityRangeEnd = d.Shade.VisibilityRangeEnd = reach; d.Plain.VisibilityRangeBegin = reach; }
     /// <summary>How far one sees what is in the rooms.</summary>

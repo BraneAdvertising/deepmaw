@@ -103,10 +103,10 @@ public partial class TitleScreen : ColumnScreen
     public void TogetherSays(string s) { if (status != null && IsInstanceValid(status)) { status.Text = s; status.Visible = s.Length > 0; } }
     void TogetherPage()
     {
-        Title("Together"); var page = Scroll(Body); page.AddThemeConstantOverride("separation", 9); void H(string t) => page.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); H("Your monster"); page.Add(new Faces(false, friendHero, x => friendHero = x)); H("Your name"); var called = page.Add(new LineEdit { Name = "called", PlaceholderText = "Player", Text = UiSettings.Called, MaxLength = Deepmaw.Net.CardText.Most, CustomMinimumSize = new Vector2(0, 46) }); called.TextChanged += t => UiSettings.Set("called", () => UiSettings.Called = Deepmaw.Net.CardText.Clean(t), GetWindow());
+        Title("Together"); var page = Scroll(Body); page.AddThemeConstantOverride("separation", 9); void H(string t) => page.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); H("Your monster"); page.Add(new Faces(false, friendHero, x => friendHero = x)); H("Your name"); var called = page.Add(new LineEdit { Name = "called", PlaceholderText = "Player", Text = UiSettings.Called, MaxLength = Deepmaw.Net.CardText.Most, CustomMinimumSize = new Vector2(0, 46) }); Letters.For(called, this, false); called.TextChanged += t => UiSettings.Set("called", () => UiSettings.Called = Deepmaw.Net.CardText.Clean(t), GetWindow());
         var host = page.Add(Main("HOST A MATCH", "host")); host.Pressed += () => Go(HostPage);
         H("Matches in this house"); found = page.Add(new VBoxContainer()); shown = -1; finder?.Dispose(); finder = new(false); H("Or a friend's address"); var row = page.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 8); var a = row.Add(new LineEdit { Name = "address", PlaceholderText = "192.168.1.20", Text = typed, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 46), MaxLength = 80 }); var join = row.Add(new Button { Text = "Join", Name = "join", CustomMinimumSize = new Vector2(110, 0) });
-        void Typed() { typed = a.Text.Trim(); if (typed.Length == 0) { TogetherSays("Type the address your friend sees in the pause menu."); return; } Join(typed); } a.TextSubmitted += _ => Typed(); join.Pressed += Typed; status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false;
+        Letters.For(a, this, true); void Typed() { typed = a.Text.Trim(); if (typed.Length == 0) { TogetherSays("Type the address your friend sees in the pause menu."); return; } Join(typed); } a.TextSubmitted += _ => Typed(); join.Pressed += Typed; status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false;
     }
     /// <summary>What the host chooses before the match is opened: the friends' computers build the same world from it.</summary>
     void HostPage()
@@ -177,6 +177,7 @@ public partial class Faces : HBoxContainer
             var b = this.Add(new Button { ToggleMode = true, ButtonGroup = g, ButtonPressed = s == now, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 98), Name = "m_" + (s == "" ? "random" : s), TooltipText = "" }); b.Pressed += () => pick(s);
             var paint = b.Add(new Block { MouseFilter = MouseFilterEnum.Ignore }); paint.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); paint.Paint = p => { var c = new Vector2(p.Size.X / 2, 39); p.Disc(c, 33, new Color("0b2630")); if (s == "") p.Say("?", c.X, c.Y + 13, 36, 900, UiStyle.Lure, 0); else p.Face(UiStyle.Portrait(s), c, 33, Colors.White); p.Say(s == "" ? "Random" : char.ToUpper(s[0]) + s[1..], c.X, 90, 13, 800, b.ButtonPressed ? UiStyle.Ink : UiStyle.Bone, 0); }; b.Toggled += _ => paint.QueueRedraw();
         }
+        Choice.Land(this);
     }
 }
 

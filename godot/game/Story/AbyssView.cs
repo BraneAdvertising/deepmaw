@@ -4,7 +4,7 @@ namespace Deepmaw.Story;
 /// <summary>Chapter 7 (rules: core/Story/Abyss.cs): the machine, the rings of its sonar, and the living sea of the match (reef, animals, drifting life, wrecks). The boats are drawn with the shore's things.</summary>
 public partial class AbyssView : Node3D
 {
-    readonly World w; readonly Abyss a; readonly SeaView sea; readonly KaijuView proto; ReefView corals; Drift drift; SeaLifeView life; WreckView wrecks; GlowView glow; readonly MeshInstance3D[] ring = new MeshInstance3D[3]; readonly ShaderMaterial[] paint = new ShaderMaterial[3]; int pings; float age = 99;
+    readonly World w; readonly Abyss a; readonly SeaView sea; readonly KaijuView proto; ReefView corals; Drift drift; SeaLifeView life; WreckView wrecks; public SeaLifeView Life => life; GlowView glow; readonly MeshInstance3D[] ring = new MeshInstance3D[3]; readonly ShaderMaterial[] paint = new ShaderMaterial[3]; int pings; float age = 99;
     /// <summary>The sonar called just now.</summary>
     public bool Pinged { get; private set; }
     public AbyssView() { }
