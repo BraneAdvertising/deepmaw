@@ -52,6 +52,6 @@ public partial class LookDemo : Node3D
     async void Shoot()
     {
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(shot);
-        GD.Print($"SHOT draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB"); await Look.Settled(this); GetTree().Quit();
+        GD.Print($"SHOT draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB"); await Look.Settled(this); QuitGuard.Now(GetTree());
     }
 }

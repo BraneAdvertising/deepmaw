@@ -52,7 +52,7 @@ public sealed class Food
     /// <summary>Moves a thing; only touches the grid when it changes cell.</summary>
     public void Move(int i, float x, float y, float z, float yaw) { X[i] = x; Y[i] = y; Z[i] = z; Yaw[i] = yaw; int c = Size[i] >= Large ? Outer(Size[i], x, z) : CellAt(x, z); if (c != cellOf[i]) { Unlink(i); Link(i, c); } }
     /// <summary>Online guest: it seemed eaten, but the host says it is not.</summary>
-    public void Revive(int i) { if (Alive[i]) return; Alive[i] = true; Link(i, Size[i] >= Large ? LargeAt(X[i], Z[i]) : CellAt(X[i], Z[i])); }
+    public void Revive(int i) { if (Alive[i]) return; Alive[i] = true; Link(i, Size[i] >= Large ? Outer(Size[i], X[i], Z[i]) : CellAt(X[i], Z[i])); }
     public void Remove(int i) { if (!Alive[i]) return; Alive[i] = false; Unlink(i); }
 
     /// <summary>Radius of what a body bumps into: a trunk, a rock. 0: nothing in the way (bushes, saplings, a tree that lies).</summary>
@@ -75,18 +75,18 @@ public sealed class Food
         return n;
     }
     /// <summary>Fills found with everything alive whose edge lies within r of the point; returns how many.</summary>
-    /// <param name="least">things all smaller than this are not looked for: a giant does not search the lawn</param>
+    /// <param name="least">things smaller than this are not told: a giant does not search the lawn</param>
     public int Near(float x, float z, float r, Span<int> found, float least = 0)
     {
         int n = 0; float q = r + maxH; if (headH != null)
         {
             int a0 = Math.Clamp((int)((x - q + HugeHalf) / HugeCell), 0, LargeSide - 1), a1 = Math.Clamp((int)((x + q + HugeHalf) / HugeCell), 0, LargeSide - 1), b0 = Math.Clamp((int)((z - q + HugeHalf) / HugeCell), 0, LargeSide - 1), b1 = Math.Clamp((int)((z + q + HugeHalf) / HugeCell), 0, LargeSide - 1);
-            for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) for (int e = headH[j * LargeSide + i]; e >= 0; e = next[e]) { float dx = X[e] - x, dz = Z[e] - z, rr = r + Size[e]; if (dx * dx + dz * dz < rr * rr) { found[n++] = e; if (n == found.Length) return n; } }
+            for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) for (int e = headH[j * LargeSide + i]; e >= 0; e = next[e]) { float dx = X[e] - x, dz = Z[e] - z, rr = r + Size[e]; if (dx * dx + dz * dz < rr * rr && Size[e] >= least) { found[n++] = e; if (n == found.Length) return n; } }
         }
         q = r + maxL; if (headL != null && maxL >= least)
         {
             int a0 = Math.Clamp((int)((x - q + LargeHalf) / LargeCell), 0, LargeSide - 1), a1 = Math.Clamp((int)((x + q + LargeHalf) / LargeCell), 0, LargeSide - 1), b0 = Math.Clamp((int)((z - q + LargeHalf) / LargeCell), 0, LargeSide - 1), b1 = Math.Clamp((int)((z + q + LargeHalf) / LargeCell), 0, LargeSide - 1);
-            for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) for (int e = headL[j * LargeSide + i]; e >= 0; e = next[e]) { float dx = X[e] - x, dz = Z[e] - z, rr = r + Size[e]; if (dx * dx + dz * dz < rr * rr) { found[n++] = e; if (n == found.Length) return n; } }
+            for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) for (int e = headL[j * LargeSide + i]; e >= 0; e = next[e]) { float dx = X[e] - x, dz = Z[e] - z, rr = r + Size[e]; if (dx * dx + dz * dz < rr * rr && Size[e] >= least) { found[n++] = e; if (n == found.Length) return n; } }
         }
         if (MaxSize < least) return n; q = r + MaxSize;
         int i0 = Math.Clamp((int)((x - q + half) / GridCell), 0, side - 1), i1 = Math.Clamp((int)((x + q + half) / GridCell), 0, side - 1);
@@ -95,7 +95,7 @@ public sealed class Food
                 for (int e = head[j * side + i]; e >= 0; e = next[e])
                 {
                     float dx = X[e] - x, dz = Z[e] - z, rr = r + Size[e];
-                    if (dx * dx + dz * dz < rr * rr) { found[n++] = e; if (n == found.Length) return n; }
+                    if (dx * dx + dz * dz < rr * rr && Size[e] >= least) { found[n++] = e; if (n == found.Length) return n; }
                 }
         return n;
     }

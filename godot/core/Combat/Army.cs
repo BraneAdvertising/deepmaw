@@ -119,7 +119,7 @@ public sealed class Army : ISystem
     /// <summary>The monster that matters most to a vehicle: near, and big counts as near.</summary>
     Monster Threat(Vehicle v)
     {
-        float least = v.Kind == Unit.Patrol ? Cordon : v.Kind == Unit.Eye ? EyeAt : Hostile, best = 1e9f; Monster b = null; foreach (var m in w.Monsters) { if (!m.Alive || m.R < least || m.Wade > 0.85f && w.Island.Inland(m.X, m.Z) < -Offshore) continue; float d = Dist(m, v.X, v.Z) - 6 * m.R; if (d < best) { best = d; b = m; } } return b;
+        float least = v.Kind == Unit.Patrol ? Cordon : v.Kind == Unit.Eye ? EyeAt : Hostile, best = 1e9f; Monster b = null; foreach (var m in w.Monsters) { if (!m.Alive || m.R < least || m.Wade > 0.85f && w.Island.Inland(m.X, m.Z) < -Offshore || m.Unseen(v.X, v.Z, 20)) continue; float d = Dist(m, v.X, v.Z) - 6 * m.R; if (d < best) { best = d; b = m; } } return b;
     }
 
     // ---------------------------------------------------------------- one vehicle, one step
