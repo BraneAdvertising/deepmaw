@@ -57,6 +57,8 @@ int bad = 0; if (mode == "")
     {
         var s = Setup.Free(5, 2); s.StartR = 30; s.Truce = 0; s.Army = s.Hunters = s.Events = false; var w = new World(5); Scatter.Fill(w); w.Isles = new Isles(w, true); var g = w.Match = new Match(w, s, new Brawl(), new BlockTown(w.Island)); var h = g.Hero; h.Mass = Growth.MassOf(60); h.R = h.PrevR = h.PeakR = 60;
         foreach (var q in g.Minds) for (int i = 0; i < 600 && q.M.Alive; i++) { q.M.X = q.M.PrevX = h.X + MathF.Sin(h.Yaw) * h.R; q.M.Z = q.M.PrevZ = h.Z + MathF.Cos(h.Yaw) * h.R; q.M.Y = q.M.PrevY = h.Y; w.Step(); w.Events.Clear(); }
+        bool Swallowed(Match q) { foreach (var x in Stars.Of(q)) if (x.Goal == Goal.SwallowAll) return x.Done; return false; } var none = new Match(new World(6), Setup.Free(6, 0), new Brawl()); var twice = new Match(new World(6), Setup.Free(6, 2), new Brawl()); twice.Tell(News.Swallowed, 0, 1); twice.Tell(News.Swallowed, 0, 1); twice.Kills[0] = 2;
+        Check("the star for swallowing every rival: not without rivals, not for the same one twice, but for all of them", !Swallowed(none) && !Swallowed(twice) && Swallowed(g) && g.By[1] == 1 && g.By[2] == 1, $"{Swallowed(none)} {Swallowed(twice)} {Swallowed(g)}");
         Check("the last rival swallowed: a moment of triumph, told once, and it goes on", g.Notices.Count(q => q.What == News.Alone) == 1 && g.Ending == Ending.None, $"kills {g.Kills[0]}, {g.Ending}");
         var lead = new Deepmaw.Core.Play.Lead(); int shown = 0; for (int i = 0; i < 6; i++) { if (!lead.Outward(w, h)) break; shown++; int f = -1; foreach (var q in w.Isles.Islets) if (q.X == lead.X && q.Z == lead.Z) f = q.Food; w.Food.Remove(f); } Check("from R 25 on the first small islands are pointed at, three of them", shown == 3 && !lead.On, $"{shown}");
     }
