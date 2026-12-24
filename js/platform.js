@@ -93,24 +93,23 @@ function settings(g) {
   const caps = () => [[0, `Off (${st.hz})`], ...[2, 3, 4].map((k) => Math.round(st.hz / k)).filter((f) => f >= 30).map((f) => [f, String(f)])], capK = () => (st.cap ? Math.max(1, Math.round(st.hz / st.cap)) : 1);
   const row = (k, id) => `<div class="seg" id="${id}">${defs[k][1].map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div>`;
   const first = document.querySelector('#mv-settings .mn-set .mn-row'); if (first) first.insertAdjacentHTML('beforebegin', ['mode', 'monitor', 'scale', 'cap'].map((k) => `<div class="mn-row" data-dm="${k}"><span>${defs[k][0]}</span>${row(k, 'm-dm-' + k)}</div>`).join(''));
-  const foot = document.querySelector('#pause .foot'); if (foot) foot.insertAdjacentHTML('beforebegin', `<div class="foot" id="p-dm">${['mode', 'scale'].map((k) => `<span>${defs[k][0]}</span>${row(k, 'p-dm-' + k)}`).join('')}</div>`);
   const fill = (el, list) => { const h = list.map(([v, t, tip]) => `<button type="button" data-v="${v}"${tip ? ` title="${tip.replace(/[^\w ,.()-]/g, '')}"` : ''}>${t}</button>`).join(''); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
   const draw = () => {
     const cap = $('m-dm-cap'), mon = $('m-dm-monitor'), all = st.monitors || [];
     if (cap) { fill(cap, caps()); cap.parentElement.classList.toggle('hidden', cap.children.length < 2); }
     if (mon) { fill(mon, all.map((m) => [m.id, String(m.n), m.text])); mon.parentElement.classList.toggle('hidden', all.length < 2); }
     const now = { mode: st.mode, scale: st.scale, cap: capK() > 1 ? Math.round(st.hz / capK()) : 0, monitor: st.monitor };
-    for (const k in defs) for (const id of ['m-dm-' + k, 'p-dm-' + k]) { const el = $(id); if (el) for (const b of el.children) b.classList.toggle('on', b.dataset.v === String(now[k])); }
+    for (const k in defs) { const el = $('m-dm-' + k); if (el) for (const b of el.children) b.classList.toggle('on', b.dataset.v === String(now[k])); }
   };
   /* resolution: a share of the picture the graphics level would draw; the level's own cap (Q.pr) is scaled for the moment of the size change */
   const size = g.applySize; g.applySize = function () { const Q = this.Q, pr = Q.pr; if (st.scale !== 1) Q.pr = Math.min(window.devicePixelRatio || 1, pr) * st.scale; try { return size.call(this); } finally { Q.pr = pr; } };
-  /* frame limit: frames that come too early are skipped. Title screen and pause need no more than about 60. The governor (js/governor.js) must know a limit under 60, or it takes it for a slow computer */
+  /* frame limit: frames that come too early are skipped. Title screen and pause need no more than about 60. The governor (js/governor.js) is told, or it would take a low limit for a slow computer */
   const frame = g.raf; let due = 0; const limited = (ts) => {
-    const idle = g.state !== 'play' || g.paused, k = Math.max(capK(), idle ? Math.max(1, Math.round(st.hz / 60)) : 1), gov = g.governor, want = Math.max(1000 / 60, st.cap ? capK() * 1000 / st.hz : 0);
-    if (gov && !(g.Q && g.Q.fpsCap) && Math.abs(gov.vsync - want) > 0.5) gov.setVsync(want);
+    const idle = g.state !== 'play' || g.paused, k = Math.max(capK(), idle ? Math.max(1, Math.round(st.hz / 60)) : 1), gov = g.governor, held = capK() > 1 ? capK() * 1000 / st.hz : 0;
+    if (gov && gov.cap !== held) { gov.cap = held; gov.reset(); }
     if (k < 2) return frame(ts); const per = k * 1000 / st.hz; if (ts < due - 500 / st.hz) { requestAnimationFrame(limited); return; } due = Math.max(due + per, ts + per / 2); return frame(ts); }; g.raf = limited;
   const pick = (k, v) => { if (k === 'monitor') { D.monitor(+v); return; } st[k] = k === 'mode' ? v : +v; draw(); D.display({ [k]: st[k] }); if (k === 'scale') g.applySize(); };
-  for (const k in defs) for (const id of ['m-dm-' + k, 'p-dm-' + k]) { const el = $(id); if (el) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(k, b.dataset.v); }); }
+  for (const k in defs) { const el = $('m-dm-' + k); if (el) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(k, b.dataset.v); }); }
   /* rumble (js/rumble.js): a row once a gamepad has been seen */
   { const last = [...document.querySelectorAll('#mv-settings .mn-set .mn-row')].find((e) => e.querySelector('#m-inv')); if (last && g.pad) { last.insertAdjacentHTML('afterend', '<div class="mn-row hidden"><span>Rumble</span><div class="seg" id="m-dm-rumble"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>');
     const el = $('m-dm-rumble'), show = () => { for (const b of el.children) b.classList.toggle('on', (b.dataset.v === '1') === g.pad.rumble.on); }; show(); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { g.pad.rumble.set(b.dataset.v === '1'); show(); } });
@@ -123,7 +122,7 @@ const replaceSave = async (d) => { await D.keepCopy(); for (const k in mine()) i
 const when = (iso) => { const t = new Date(iso); return isNaN(t) ? 'an unknown day' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + ', ' + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
 async function olderSaves() {
   const all = (await D.older()) || [], folder = ['Show the folder', () => D.folder('save')];
-  if (!all.length) { note('OLDER SAVES', 'There is no older save yet. The game keeps one for each day you play, and one whenever chapters would be lost.', [['OK'], folder, ['Back']]); return; }
+  if (!all.length) { note('OLDER SAVES', 'There is no older save yet. The game keeps one for each day you play, and one whenever chapters would be lost.', [['Back', null, 'back'], folder]); return; }
   note('OLDER SAVES', `The save here now: ${nCh(chapters(mine()))}.\nChoose one to go back to.`, [...all.slice(0, 5).map((o) => [`${when(o.at)}: ${nCh(o.chapters)}`, async () => { const d = await D.older(o.name); if (!d) { note('OLDER SAVES', 'That file can no longer be read.', [['Back', olderSaves]]); return; } note('GO BACK TO THIS SAVE?', `${when(o.at)}: ${nCh(o.chapters)}.\nThe save here now is kept as well.`, [['Go back to it', () => replaceSave(d)], ['Cancel']]); }]), folder, ['Cancel']], true);
 }
 
@@ -140,28 +139,27 @@ function importSave() {
 function levelChange(g) {
   const low = (q) => q === 'low' || q === 'mobile', began = low(g.quality);
   const again = () => { const u = new URL(location.href); u.searchParams.delete('q'); /* a safe start's */ location.replace(u.href); };
-  for (const id of ['m-q', 'p-q']) { const el = $(id); if (el) el.addEventListener('click', (e) => {
+  const el = $('m-q'); if (el) el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || low(b.dataset.v) === began) return;
-    if (id === 'p-q') note('GRAPHICS', 'Part of this change, the models and their surfaces, comes with the next start of the game.', [['OK']]);
+    if (g.state === 'play') note('GRAPHICS', 'Part of this change, the models and their surfaces, comes with the next start of the game.', [['OK']]);
     else note('GRAPHICS', 'The game must load again to change its models and their surfaces.', [['Load now', again], ['Later']]);
-  }); }
+  });
 }
 
 function desktop(saveState) {
   document.body.classList.add('desktop');
-  { const s = document.createElement('style'); s.textContent = 'body.desktop .seg [data-v="mobile"]:not(.on){display:none}body.desktop #m-dm-scale{flex-wrap:nowrap}body.desktop #m-dm-scale button{flex-basis:0;padding-left:4px;padding-right:4px}body.pad,body.pad *{cursor:none!important}body.desktop #menu *{scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.35) transparent}'; document.head.appendChild(s); }   /* the phone graphics level is not a choice on a PC */
+  { const s = document.createElement('style'); s.textContent = 'body.desktop .seg [data-v="mobile"]:not(.on){display:none}body.desktop #m-dm-scale{flex-wrap:nowrap}body.desktop #m-dm-scale button{flex-basis:0;padding-left:4px;padding-right:4px}body.pad,body.pad *{cursor:none!important}#dm-note,#dm-credits{--plate1:#35281f;--plate2:#16100c;--edge:#070403;--trim:#c9b383;--ink:#fff4d8;--ink2:#cbb894;--inset:rgba(0,0,0,.42);--acc:#38f0ff;--tex:linear-gradient(transparent,transparent);color:var(--ink)}#dm-credits .help p b{color:var(--acc)}#dm-credits .card{scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.35) transparent}body.desktop #menu *{scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.35) transparent}'; document.head.appendChild(s); }   /* the phone graphics level is not a choice on a PC */
   const g = window.__dm;
   if (!g || !g.renderer) {   /* main.js stopped: no WebGL 2 */
     const t = $('l-txt'), tip = $('l-tip'), bar = $('l-bar'); if (bar) bar.style.display = 'none'; if (tip) tip.textContent = '';
     if (t) t.textContent = 'DEEPMAW could not start its 3D picture on this computer.'; D.gpu('no WebGL 2');
     note('NO 3D GRAPHICS', 'DEEPMAW needs a graphics card with WebGL 2 (any card from about 2012 on) and a working driver.\n\nInstall the newest driver from the maker of your graphics card (NVIDIA, AMD or Intel), restart the computer and try again.', [['Quit', D.quit]]); return;
   }
-  for (const id of ['m-win', 'p-win']) { const e = $(id); if (e) (e.closest('.mn-row') || e).style.display = 'none'; }   /* the page's own full screen switch: Display does that here */
   settings(g); levelChange(g);
   const quit = document.createElement('button'); quit.type = 'button'; quit.id = 'dm-quit'; quit.className = 'mn-item mn-sm'; quit.innerHTML = '<b>Quit</b>'; quit.addEventListener('click', D.quit); $('mv-main').appendChild(quit);
   link('m-save-bring', 'Bring my save from the browser', importSave); link('m-save-old', 'Older saves', olderSaves); link('m-credits', 'Credits and licences', () => openCredits(D));
   /* out of a running game to the desktop in two presses */
-  { const q = $('p-quit'); if (q) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'p-dm-quit'; b.textContent = 'Quit game'; b.addEventListener('click', () => note('QUIT THE GAME?', g.story ? 'The story goes on from the last checkpoint, or from the start of this chapter.' : 'This match ends here.', [['Quit', D.quit], ['Keep playing']])); q.after(b); } }
+  { const q = $('p-quit'); if (q) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mn-item'; b.id = 'p-dm-quit'; b.innerHTML = '<b>Quit game</b>'; b.addEventListener('click', () => note('QUIT THE GAME?', g.story ? 'The story goes on from the last checkpoint, or from the start of this chapter.' : 'This match ends here.', [['Quit', D.quit], ['Keep playing']])); q.after(b); } }
   /* F12: the app has saved a picture */
   { let el = null, t = 0; D.onShot((ok) => { if (!el) { el = document.createElement('div'); el.id = 'dm-shot'; el.style.cssText = 'position:fixed;right:18px;top:18px;z-index:90;padding:8px 14px;border-radius:8px;background:rgba(10,14,18,.86);color:#fff4d8;font:700 15px/1.3 inherit;pointer-events:none'; document.body.appendChild(el); } el.textContent = ok ? 'Picture saved in Pictures / DEEPMAW' : 'The picture could not be saved'; el.style.display = ''; clearTimeout(t); t = setTimeout(() => { el.style.display = 'none'; }, 2500); }); }
   /* online play needs the web page's room service: say so in place of the modes (js/net.js refuses at once as well) */
@@ -169,7 +167,7 @@ function desktop(saveState) {
   /* the graphics card */
   let card = ''; try { const gl = g.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); card = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { /* hidden */ }
   D.gpu(card + ' | textures ' + (g.renderer.capabilities && g.renderer.capabilities.maxTextureSize)); const soft = SOFT.test(card);
-  { const box = document.querySelector('#mv-settings .mn-set'); if (box) box.insertAdjacentHTML('beforeend', '<p class="mn-note" id="m-dm-gpu"></p>'); const p = $('m-dm-gpu'); if (p) p.textContent = `Graphics card: ${soft ? 'not used (drawing on the processor)' : gpuName(card) || 'unknown'}. Version ${D.boot.version}.`; }
+  { const box = document.querySelector('.mn-set .st-pane[data-pane="picture"]'); if (box) box.insertAdjacentHTML('beforeend', '<p class="mn-note" id="m-dm-gpu"></p>'); const p = $('m-dm-gpu'); if (p) p.textContent = `Graphics card: ${soft ? 'not used (drawing on the processor)' : gpuName(card) || 'unknown'}. Version ${D.boot.version}.`; }
   /* what the player should know, once the title screen is up */
   const news = []; if (saveState === 'recovered') news.push(['SAVE REPAIRED', 'Your save file was damaged. The last good copy is back in its place.']); else if (saveState === 'damaged') news.push(['SAVE DAMAGED', 'Your save file could not be read, and there was no good copy of it. The game starts fresh; the damaged file is kept next to the new one.']);
   /* the last run ended badly: said once, with the way to the report */
