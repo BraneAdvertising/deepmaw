@@ -2918,3 +2918,14 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Pictures: docs/art/port/look_5.jpg (day, dusk on the beach, night, rain, night at R 8 and R 40; the last two with the edge light at 0.85 instead of 0.48).
 - Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
 - Added to part 4: demo/look.tscn has its --switch test back (core's version had none, so my first run of it on the merge tested nothing). On the merged state, software: slowest picture after a switch 0.23 to 0.55 s, 3 programs compiled at the very first switch, none after.
+
+## 2026-12-24 · core lane (h33/pc) · sky lane's better shade and night, port/next f4d8bba8, monsters' pictures packed for the card
+**Merged:** h33/sky (its Look files and town shaders whole, so that the two lanes stop crossing), port/next f4d8bba8 (sums that are the same on every PC, sharks, seizing, online town).
+**New:** `tools/port/textures.py`, run by `tools/port/game.sh`: the monsters' pictures are packed in the form a graphics card reads (BC7, BC5 for normals). They lay uncompressed on the card. Street at High: 539 -> 411 MB video memory. Only in the package build, because the first import then takes about three minutes.
+**Numbers (High, 960 x 540, software drawing):** street 1.50 million triangles / 348 calls, night 1.56 / 373, duel 1.44 / 369. Rules, release build, 60 s in the town: 0.25 ms a step (0.21 before the sums of its own), worst step 2.4 to 4.0 ms.
+**Tests, failing:**
+- modes: newcomer 70 / 45 / 33 %, and the check of the Feast ("the clock matters"); story: the police (100 / 100 / 83 %) and the time of a step (1.2 to 1.6 ms with other programs running); core: "houses stop the small and fall before the big" (R 3 now gets to x 43, limit 40); SameTest: five stored sums; net_test: own body, 459 m.
+- Of these, core and SameTest fail with the same numbers in an untouched copy of port/next f4d8bba8. For modes, story and net_test no such comparison was made (the copy lacked the models).
+- No FAIL: city, fight, scale, sound, quality.
+**Not verified:** Windows, a real graphics card, a person playing.
+**Pictures:** docs/art/port/game_fight.jpg, game_day.jpg, game_night.jpg.
