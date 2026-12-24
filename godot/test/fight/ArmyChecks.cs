@@ -25,6 +25,10 @@ static class ArmyChecks
             var m = new Stage(2, 8) { Walk = 1 }.Run(90); float a = hit / (float)s.A.Fired, b = m.Hits / (float)Math.Max(1, m.A.Fired); Check("army: who keeps moving is hit less often", b < 0.8f * a, $"{a:P0} standing, {b:P0} running");
             s.Run(400); Check("army: it weakens but never fells", s.B.Health(0) >= Army.Spare - 1e-4f && !s.B.Down(0), $"health {s.B.Health(0):F2} after {s.W.Time:F0} s"); Check("army: a body loses no more than a sixth of its mass to it", s.M.Mass > 0.83f * Growth.MassOf(s.M.PeakR), $"{s.M.Mass / Growth.MassOf(s.M.PeakR):P0}");
         }
+        {
+            var s = new Stage(2, 45).Run(150); Check("army: a giant is annoyed, not worn down", s.B.Health(0) > 0.6f && s.A.Fired > 30 && s.M.Mass > 0.97f * Growth.MassOf(s.M.PeakR), $"R 45: health {s.B.Health(0):F2} after {s.Hits} hits, {s.M.Mass / Growth.MassOf(s.M.PeakR):P0} of its mass");
+            var t = new Stage(2, 8); t.Run(40); int fired = t.A.Fired, near = t.A.After(0); float d = t.W.Island.CoastAt(1) + 420; t.M.X = MathF.Cos(1) * d; t.M.Z = MathF.Sin(1) * d; t.Run(12); int then = t.A.Fired; t.Run(40); Check("army: it lets go of whoever swims out to sea", near > 0 && fired > 0 && t.A.Fired == then && t.A.After(0) == 0, $"{near} aimed at it on land, {t.A.After(0)} at sea");
+        }
         { var s = new Stage(2, 8, new Walls()).Run(90); Check("army: who is not seen is not shot at", s.A.Fired == 0 && s.Of(Unit.Tank) > 0, $"{s.Of(Unit.Tank)} tanks search"); }
         { var s = new Stage(2, 8, new Wall()); int stopped = 0; s.Each = w => { for (int i = 0; i < s.A.Shots.Length; i++) if (s.A.Shots[i].Live && s.A.Shots[i].Z < 21 && s.A.Shots[i].PrevZ > 29) stopped = -999; }; s.Run(120); Check("army: no shell goes through a wall", stopped == 0 && s.A.Fired > 0, $"{s.A.Fired} shots"); }
         {
