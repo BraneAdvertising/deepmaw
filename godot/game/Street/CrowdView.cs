@@ -30,7 +30,7 @@ public partial class CrowdView : Node3D
         if (place == null) { place = new int[food.Count]; Array.Fill(place, -1); for (int k = 0; k < c.People; k++) place[c.PersonFood[k]] = k; for (int k = 0; k < c.Cars; k++) place[c.CarFood[k]] = k; for (int k = 0; k < small.Length; k++) place[small[k]] = k; } i = (uint)e < (uint)place.Length ? place[e] : -1; return i >= 0;
     }
     /// <summary>In the jaws or the hands of a monster (core/Body/Mover.Eat.cs): where the pose has it, turned and as large as what is left of it. mid: how high its middle is.</summary>
-    static void Held(float[] a, in Deepmaw.Core.Body.Morsel e, float size, float mid)
+    internal static void Held(float[] a, in Deepmaw.Core.Body.Morsel e, float size, float mid)
     {
         var b = new Basis(new Quaternion(e.Turn.X, e.Turn.Y, e.Turn.Z, e.Turn.W)).Scaled(Vector3.One * size * MathF.Max(0.02f, MathF.Pow(e.Left, 0.6f)) * MathF.Min(1, 0.8f / e.Share)); var o = new Vector3(e.At.X, e.At.Y, e.At.Z) - b * new Vector3(0, mid / size, 0);
         a[0] = b.X.X; a[1] = b.Y.X; a[2] = b.Z.X; a[3] = o.X; a[4] = b.X.Y; a[5] = b.Y.Y; a[6] = b.Z.Y; a[7] = o.Y; a[8] = b.X.Z; a[9] = b.Y.Z; a[10] = b.Z.Z; a[11] = o.Z;
@@ -39,7 +39,7 @@ public partial class CrowdView : Node3D
     {
         var eye = cam.GlobalPosition; float back = (1 - blend) * World.Dt, far = Reach * Reach; float[] a; foreach (var h in people) h.Begin(cam, Fine, shadow); foreach (var h in farPeople) h.Begin(cam, Fine, shadow); float dt = Mathf.Min(0.1f, (float)GetProcessDeltaTime()); for (int i = 0; i < c.People; i++)
         {
-            if (!food.Alive[c.PersonFood[i]]) continue; float x = c.X[i] - c.Vx[i] * back, z = c.Z[i] - c.Vz[i] * back, dx = x - eye.X, dz = z - eye.Z; if (dx * dx + dz * dz > far) continue; var d = c.Doing[i]; var h = people[PeopleSet.Of(i)]; a = h.One;
+            if (!food.Alive[c.PersonFood[i]] || c.Inside[i] == 2) continue; float x = c.X[i] - c.Vx[i] * back, z = c.Z[i] - c.Vz[i] * back, dx = x - eye.X, dz = z - eye.Z; if (dx * dx + dz * dz > far) continue; var d = c.Doing[i]; var h = people[PeopleSet.Of(i)]; a = h.One;
             // which movement, and where in it; for a quarter of a second the one before goes over into it
             if (d != last[i]) { was[i] = now[i]; gone[i] = (int)last[i] == 255 ? 1 : 0; last[i] = d; } gone[i] = MathF.Min(1, gone[i] + dt * 4.5f); float t = c.For[i] - back, own = i * 0.6180339f % 1;
             float p = d switch { Deed.Walk or Deed.Run or Deed.Panic => c.Phase[i], Deed.Fall => t < Crowd.FallTime ? t / Crowd.FallTime * 0.968f : t > Crowd.FallTime + Crowd.Lies - 0.6f ? 0.968f * MathF.Max(0.02f, 1 - (t - Crowd.FallTime - Crowd.Lies + 0.6f) / 0.6f) : 0.968f, Deed.Fly => t * 1.1f, _ => t * 0.22f + own }; now[i] = (int)d + Math.Clamp(p - MathF.Floor(p), 0, 0.9995f);

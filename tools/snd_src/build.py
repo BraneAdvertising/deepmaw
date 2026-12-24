@@ -31,6 +31,8 @@ M = {
  'farm_sheep': (414541, 0.0, 4.4, 120, 'pasture, three sheep'), 'farm_rooster_1': (200334, 0.9, 1.65, 200, 'farm'), 'farm_rooster_2': (200334, 5.05, 1.95, 200, 'the same'), 'farm_yard': (245666, 0.0, 29.6, 100, 'farm yard, bed'),
  'birds_garden': (344678, 13.8, 12.8, 900, 'gardens in the morning'), 'birds_sparrows': (369546, 0.0, 2.75, 1200, 'the same'), 'pigeons_wings': (415019, 0.0, 26.0, 220, 'a flock of pigeons goes up'), 'dog_far': (35296, 0.5, 16.0, 150, 'dogs of the suburbs, far off'), 'dog_street': (196127, 0.0, 13.0, 150, 'dog across the street'),
  'arc_sparks': (396240, 0.1, 4.3, 200, 'tasers, FERROX burning the strength out of a beaten one, wires of a lamp'), 'chain_drop': (386213, 0.0, 0.8, 60, 'fences, chains'), 'steel_drop': (386218, 0.0, 0.8, 60, 'steel that falls: lamps, doors'),
+ 'door_slam_1': (412038, 1.55, 1.7, 60, 'house doors in a panic'), 'door_slam_2': (413274, 0.45, 0.9, 60, 'the same'), 'door_creak': (389695, 0.25, 2.4, 100, 'house doors'), 'boat_diesel': (328615, 0.0, 20.5, 30, 'engine of a boat'), 'wood_crack_1': (164472, 0.0, 0.6, 80, 'boats that break'), 'wood_crack_2': (109359, 0.95, 1.0, 60, 'the same'),
+ 'splash_bucket': (417752, 0.15, 3.0, 60, 'water that is thrown and pours down'), 'splash_dunk': (406665, 0.4, 1.4, 60, 'something heavy goes under'), 'horn_ferry': (261847, 0.1, 3.2, 60, 'horn of a ferry'), 'hull_knock': (100400, 9.0, 18.0, 60, 'hull of a boat, struck'), 'drain_gurgle': (222879, 10.0, 11.0, 80, 'throat of the squid, water that runs off'),
 }
 I = {}
 for s in ('dev', 'eval'):

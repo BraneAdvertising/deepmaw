@@ -57,9 +57,9 @@ public partial class SurvivalGame : Node3D
     }
     void Helicopter()
     {
-        AddChild(heli = new Node3D { Position = new Vector3(0, -400, 0) }); var red = Paint("c8261c", 0.4f); Part(heli, new CapsuleMesh { Radius = 1.25f, Height = 5 }, red, new Vector3(0, 1.7f, 0)).RotationDegrees = new Vector3(90, 0, 0); Part(heli, new BoxMesh { Size = new Vector3(0.4f, 0.5f, 5) }, red, new Vector3(0, 2.1f, -4.4f)); Part(heli, new BoxMesh { Size = new Vector3(0.15f, 1.6f, 0.9f) }, Paint("f2efe6"), new Vector3(0, 2.8f, -6.6f)); Part(heli, new SphereMesh { Radius = 1.15f, Height = 2 }, Paint("10202a", 0.15f), new Vector3(0, 1.85f, 1.6f));
-        foreach (float x in new[] { -1.1f, 1.1f }) Part(heli, new BoxMesh { Size = new Vector3(0.12f, 0.12f, 4) }, Paint("20242a"), new Vector3(x, 0.1f, 0)); heli.AddChild(rotor = new Node3D { Position = new Vector3(0, 3.2f, 0) }); foreach (float a in new[] { 0f, 90f }) Part(rotor, new BoxMesh { Size = new Vector3(11, 0.05f, 0.3f) }, Paint("20242a"), Vector3.Zero).RotationDegrees = new Vector3(0, a, 0);
-        Part(heli, new CylinderMesh { TopRadius = 0.5f, BottomRadius = 1.4f, Height = 60, RadialSegments = 16, CapTop = false, CapBottom = false }, new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoColor = new Color(0.6f, 1, 0.7f, 0.16f), CullMode = BaseMaterial3D.CullModeEnum.Disabled }, new Vector3(0, 33, 0)).CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        AddChild(heli = new Node3D { Position = new Vector3(0, -400, 0) }); var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/army.gdshader") }; mat.SetShaderParameter("noise", new NoiseTexture2D { Width = 256, Height = 256, Seamless = true, Normalize = true, Noise = new FastNoiseLite { Seed = 8, Frequency = 0.03f } });
+        Part(heli, ArmyView.Take("heli"), mat, Vector3.Zero); heli.AddChild(rotor = new Node3D { Position = new Vector3(0, 3.88f, -0.05f) }); Part(rotor, new PlaneMesh { Size = new Vector2(12.6f, 12.6f) }, new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/rotor.gdshader") }, Vector3.Zero);
+        beam = Part(heli, new CylinderMesh { TopRadius = 0.5f, BottomRadius = 1.4f, Height = 60, RadialSegments = 16, CapTop = false, CapBottom = false }, new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoColor = new Color(0.6f, 1, 0.7f, 0.16f), CullMode = BaseMaterial3D.CullModeEnum.Disabled }, new Vector3(0, 33, 0)); beam.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
 
     /// <summary>Before a step: where everybody was.</summary>
@@ -67,20 +67,52 @@ public partial class SurvivalGame : Node3D
     void Step() { var p = Game.Person; if (p.Under > 0) p.WantUse = p.WantFlare = p.WantDive = false; Keep(); runner?.Step(World.Dt); World.Step(); }
     static float Dist(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
 
+    bool told, left; readonly float playFor = Main.ArgF("playfor", -1);
+    /// <summary>The same words as in the other modes (Main.cs), so that the package's checks can tell a match that runs from one that hangs.</summary>
+    void Tell() { if (!told && World.Time >= 0.5f) { told = true; GD.Print($"WARM {Time.GetTicksMsec()} ms since the start (Survival has no loading tour)"); } if (playFor > 0 && World.Time >= playFor && !left) { left = true; GD.Print($"PLAYED {World.Time:F1} s of the match, survival"); QuitGuard.Now(GetTree()); } }
     public override void _Process(double delta)
     {
-        float dt = (float)delta; var p = Me; var c = Controls.Read(); flareLeft = Survival.FlareTime - (Game.Elapsed - Game.FlareAt); alarmLeft = Survival.AlarmTime - (Game.Elapsed - Game.AlarmAt); if (flareLeft > 0) flare.Position = lamp.Position = new Vector3(Game.FlareX, World.Island.HeightAt(Game.FlareX, Game.FlareZ) + 0.5f, Game.FlareZ); if (alarmLeft > 0) flash.Position = new Vector3(Game.AlarmX, World.Island.HeightAt(Game.AlarmX, Game.AlarmZ) + 1.8f, Game.AlarmZ);
+        Tell(); float dt = (float)delta; var p = Me; var c = Controls.Read(); flareLeft = Survival.FlareTime - (Game.Elapsed - Game.FlareAt); alarmLeft = Survival.AlarmTime - (Game.Elapsed - Game.AlarmAt); if (flareLeft > 0) flare.Position = lamp.Position = new Vector3(Game.FlareX, World.Island.HeightAt(Game.FlareX, Game.FlareZ) + 0.5f, Game.FlareZ); if (alarmLeft > 0) flash.Position = new Vector3(Game.AlarmX, World.Island.HeightAt(Game.AlarmX, Game.AlarmZ) + 1.8f, Game.AlarmZ);
         if (Linked != null) { bool still = Between == null; if (still) Keep(); stage.Apply(World.Events); Hear(); World.Events.Clear(); Show(Between?.Invoke() ?? 1, dt); return; }
         if (runner == null) { p.MoveX = c.MoveX; p.MoveZ = c.MoveZ; p.WantSprint = c.Run; p.WantCrouch = Ui.UiSettings.Held("dive"); p.WantDive |= Hit("jump") || Hit("bite"); p.WantUse |= Hit("sweep"); p.WantFlare |= Hit("atomic"); p.FlareYaw = aim.Yaw; }
         if (shot != null) while (World.Time < shotAfter - 0.2f && Game.Ending == Ending.None) { Step(); stage.Apply(World.Events); World.Events.Clear(); }
-        int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); stage.Apply(World.Events); Hear(); World.Events.Clear(); Show(clock.Blend, dt); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
+        int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); stage.Apply(World.Events); Hear(); World.Events.Clear(); Show(clock.Blend, dt); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { if (Game.Ending != Ending.None) for (float last = Main.ArgF("last", 0); last > 0; last -= 1 / 15f) { Closing(1 / 15.0); Show(1, 1 / 15f); } /* a picture of the end */ shot = null; TakeShot(); }
     }
     void Show(float blend, float dt)
     {
         var p = Seen;
         foreach (var (m, v) in views) { v.Visible = m.Alive; if (m.Alive) v.Draw(blend, dt); }
         if (runner != null && Game.Hunters.Count > 0) { Hunterward(); }
-        Draw(blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); { var e = Eye.GlobalPosition; under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e, World.Sea.Height(e.X, e.Z, World.Time), World.Island.HeightAt(e.X, e.Z), World.Sea.Gale); } stage.Draw(blend, aim, Game.Hunters[0].M, dt, new Vector4(p.X, p.Y + 1, p.Z, 0.6f));
+        Draw(blend, dt); if (shutdown) Last(dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); { var e = Eye.GlobalPosition; under.Light(stage.Look.SunDir, stage.Look.Day); under.Follow(e, World.Sea.Height(e.X, e.Z, World.Time), World.Island.HeightAt(e.X, e.Z), World.Sea.Gale); } stage.Draw(blend, aim, Game.Hunters[0].M, dt, new Vector4(p.X, p.Y + 1, p.Z, 0.6f));
+    }
+    double closing; KaijuView star; Monster killer; MeshInstance3D beam; Vector3 eye0; bool shutdown;
+    /// <summary>The night has ended: one sees by whom, or the helicopter climbs away. False: that is over, or a key was pressed.</summary>
+    public bool Closing(double dt)
+    {
+        if (!shutdown) { shutdown = true; eye0 = Eye.Position; if (Game.Ending == Ending.Lost) for (int i = Game.Notices.Count - 1; i >= 0 && star == null; i--) if (Game.Notices[i] is { What: News.Swallowed } n) foreach (var (m, v) in views) if (m.Id == n.Who) { star = v; killer = m; v.Cried = q => sound?.Roar(q); } if (star == null && Game.Ending == Ending.Lost) return false; sound?.Closes(killer, Game.Ending != Ending.Lost, killer != null); }
+        closing += dt; if (star != null && closing - dt < 0.7 && closing >= 0.7) star.Finale(true); return closing < (star != null ? 3.6 : 4) && !(closing > 0.8 && (Hit("ui_accept") || Hit("jump")));
+    }
+    float look0 = float.NaN; static readonly float[] Sides = { 0.5f, -0.5f, 0.2f, 0.85f, -0.85f, 1.25f, -1.25f, 1.7f, -1.7f };
+    /// <summary>From which side nothing stands between the camera and the monster: lamp posts, traffic lights, trees, vans, houses.</summary>
+    float Clear()
+    {
+        float best = 0.5f, least = 1e9f, r = killer.R; Span<int> near = stackalloc int[128]; int n = World.Food.Near(killer.X, killer.Z, 7 * r + 6, near); var F = World.Food;
+        foreach (float a in Sides)
+        {
+            float bad = 0.15f * MathF.Abs(a), sn = MathF.Sin(killer.Yaw + a), cs = MathF.Cos(killer.Yaw + a); for (int i = 0; i < n; i++) { int k = near[i]; var kind = (FoodKind)F.Kind[k]; if (kind is not (FoodKind.Lamp or FoodKind.Tree or FoodKind.Truck)) continue; float x = F.X[k] - killer.X, z = F.Z[k] - killer.Z, on = x * sn + z * cs, off = MathF.Abs(x * cs - z * sn); if (on > 0.8f * r && on < 5.6f * r && off < 0.35f * on / 5.2f * r + (kind == FoodKind.Lamp ? 1.2f : 0.5f * F.Size[k])) bad += 1 + on / (5.2f * r); }
+            for (float d = 1.4f; d < 5.3f; d += 0.4f) if (Shut(new Vector3(killer.X + sn * d * r, killer.Y + 1.2f * r, killer.Z + cs * d * r))) bad += 2; if (bad < least) { least = bad; best = a; }
+        }
+        return best;
+    }
+    /// <summary>The last look: the camera draws back before the monster that did it, or follows the helicopter.</summary>
+    void Last(float dt)
+    {
+        float k = Num.Smooth(0, 1, (float)closing / 1.6f); if (star == null)
+        {
+            float t = (float)closing, g = World.Island.HeightAt(Game.LandX, Game.LandZ); beam.Visible = false; float turn = MathF.Atan2(eye0.X - Game.LandX, eye0.Z - Game.LandZ); var land = new Vector3(Game.LandX, g, Game.LandZ); var fly = new Vector3(MathF.Sin(turn + 2.2f), 0, MathF.Cos(turn + 2.2f)); heli.Basis = new Basis(Vector3.Up, turn + 2.2f) * new Basis(Vector3.Right, 0.16f * Num.Smooth(0.6f, 2, t)); heli.Position = land + Vector3.Up * 1.5f * t * t + fly * 1.1f * MathF.Max(0, t - 0.5f) * MathF.Max(0, t - 0.5f);
+            var from = land + new Vector3(MathF.Sin(turn) * 15, 2.2f, MathF.Cos(turn) * 15); for (int i = 0; i < 6 && Shut(from); i++) { turn += 0.7f; from = land + new Vector3(MathF.Sin(turn) * 15, 2.2f, MathF.Cos(turn) * 15); } from.Y = MathF.Max(from.Y, World.Island.HeightAt(from.X, from.Z) + 1.2f); Eye.Position = from; /* a cut: on the way it would pass through the machine */ Eye.LookAt(heli.Position + Vector3.Up * 1.8f); return;
+        }
+        float r = killer.R; if (float.IsNaN(look0)) look0 = Clear(); float yaw = killer.Yaw + look0; var o = star.Position; var to = o + new Vector3(MathF.Sin(yaw) * 5.2f, 1.1f, MathF.Cos(yaw) * 5.2f) * r; to.Y = MathF.Max(to.Y, World.Island.HeightAt(to.X, to.Z) + 0.6f); for (int i = 0; i < 6 && Shut(to); i++) to = to.Lerp(o + Vector3.Up * 2.4f * r, 0.2f); var at = eye0.Lerp(to, k); at.Y = MathF.Max(at.Y, World.Island.HeightAt(at.X, at.Z) + 0.5f); Eye.Position = at; Eye.LookAt(o + Vector3.Up * 1.5f * r);
     }
     /// <summary>What the person hears besides the monsters: own steps, the flare, a car that rings, the helicopter; and how near the hunters are.</summary>
     void Hear()

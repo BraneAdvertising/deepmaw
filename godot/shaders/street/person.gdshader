@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "../look/ball.gdshaderinc"
+#include "lens.gdshaderinc"
 // One person of thousands. The card moves the body: CUSTOM0 four bones, CUSTOM1 their weights, `moves` the matrices (x: bone * 3 + row, y: movement * 32 + moment, layer: figure). See tools/port/people.py.
 // INSTANCE_CUSTOM: x this movement and its place in it (movement + 0..1), y the movement before, z how far it has gone over to this one, w a number of its own (0..1).
 // COLOR: rgb a factor for the colour of its part (stored as the root of a quarter), a which part: 0 skin, 1 upper clothes, 2 legs, 3 shoes, 4 hair, 5 a colour of its own, 6 the shirt under a jacket.
@@ -46,6 +47,7 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float folds(vec3 p) { float a = n3(p * vec3(24.0, 7.0, 24.0) + own * 40.0), b = n3(p * vec3(52.0, 21.0, 52.0) + 7.0); return a * 0.68 + b * 0.32; }
 void bump(vec3 p, float h, inout vec3 n) { vec3 dx = dFdx(p), dy = dFdy(p), a = cross(dy, n), b = cross(n, dx); float d = dot(dx, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); n = normalize(abs(d) * n - clamp(g, -abs(d) * 0.9, abs(d) * 0.9)); }
 void fragment() {
+	if (!IN_SHADOW_PASS && before_monster(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = tone * shade; float r = 0.86, sp = 0.35, near = rough ? 0.0 : 1.0 - smoothstep(6.0, 16.0, -VERTEX.z); bool cloth = part > 0.5 && part < 2.5 || part > 5.5;
 	if (cloth) {
 		if (part < 1.5 && (kind == 1 || kind == 4 || kind == 6 || kind == 10)) { float q = dice(own, 20.0); if (q < 0.22) c *= mix(1.0, 0.42, smoothstep(0.42, 0.5, abs(fract(at.y * 14.0) - 0.5) * 2.0)); else if (q < 0.4) { vec2 k = abs(fract(vec2(at.x, at.y) * 17.0) - 0.5) * 2.0; c *= mix(0.55, 1.0, 0.5 * smoothstep(0.45, 0.55, k.x) + 0.5 * smoothstep(0.45, 0.55, k.y)); } }

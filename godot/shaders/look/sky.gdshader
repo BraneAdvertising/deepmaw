@@ -21,18 +21,18 @@ vec3 back(vec3 d, float km) { vec3 p = d * (2.0 / max(d.y, 0.03)); p.xz += wind 
 /* the picture is drawn with scattered steps, a pattern of about three points; four readings a good point apart take its mean, or the edge of a hole in storm clouds shows as a zigzag */
 vec4 calm(sampler2D t, vec2 uv) { vec2 e = 1.0 / vec2(textureSize(t, 0)); return 0.25 * (textureLod(t, uv + e * vec2(0.45, 1.15), 0.0) + textureLod(t, uv + e * vec2(-1.15, 0.45), 0.0) + textureLod(t, uv + e * vec2(-0.45, -1.15), 0.0) + textureLod(t, uv + e * vec2(1.15, -0.45), 0.0)); }
 void sky() {
-	float dip = look_up.w, air = look_air.x, over = look_air.y; vec3 d = EYEDIR; if (dip > 0.0) { float y0 = dot(d, look_up.xyz), e = y0 + dip * (1.0 - smoothstep(-dip, 0.75, y0)); vec2 o = d.xz - look_up.xz * y0; d = vec3(o / max(length(o), 1e-5) * sqrt(max(1.0 - e * e, 0.0)), e).xzy; }   /* everything that hangs on the horizon goes down with it */ float h = d.y, s = max(dot(d, sun_dir), 0.0), px = AT_CUBEMAP_PASS ? 0.01 : length(fwidth(d)) * 0.8;
+	float dip = look_up.w, rim = 1.0 + min(look_air.x, 0.0), air = max(look_air.x, 0.0), over = look_air.y; vec3 d = EYEDIR; if (dip > 0.0) { float y0 = dot(d, look_up.xyz), e = y0 + dip * (1.0 - smoothstep(-dip, 0.75, y0)); vec2 o = d.xz - look_up.xz * y0; d = vec3(o / max(length(o), 1e-5) * sqrt(max(1.0 - e * e, 0.0)), e).xzy; }   /* everything that hangs on the horizon goes down with it */ float h = d.y, s = max(dot(d, sun_dir), 0.0), px = AT_CUBEMAP_PASS ? 0.01 : length(fwidth(d)) * 0.8;
 	float az = dot(normalize(d.xz + 1e-5), normalize(sun_dir.xz + 1e-5)); vec3 hz = mix(away, horizon, smoothstep(-0.9, 0.7, az)); float t = pow(max(h, 0.0), 0.45);
 	vec3 col = mix(hz, top, t) + mid * t * (1.0 - t); col = mix(col, ground, smoothstep(0.0, -0.2, h));
-	if (air < 1.0) { float rim = exp(-max(h, 0.0) / (0.016 + 0.4 * air * air)); col = mix(col * rim + vec3(0.10, 0.28, 0.75) * dot(horizon, vec3(0.33)) * rim * exp(-max(h, 0.0) * 40.0) * 1.6, col, air); }   // from high up the blue is a thin rim over the ball
+	if (air < 1.0) { float rim = rim * exp(-max(h, 0.0) / (0.016 + 0.4 * air * air)); col = mix(col * rim + vec3(0.10, 0.28, 0.75) * dot(horizon, vec3(0.33)) * rim * exp(-max(h, 0.0) * 40.0) * 1.6, col, air); }   // from high up the blue is a thin rim over the ball
 	col += sun_col * mix(0.15, 1.0, air) * (pow(s, 6.0) * 0.05 + pow(s, 48.0) * 0.16 + pow(s, 700.0) * 0.9);
 	vec3 far = vec3(0.0); if (!AT_CUBEMAP_PASS) far += sun_col * disc * smoothstep(0.99994, 0.99997, s) * 60.0;
 	float dark = max(night, 1.0 - air); if (dark > 0.01) {
 		float m = max(dot(d, moon_dir), 0.0); col += vec3(0.30, 0.40, 0.62) * night * (pow(m, 30.0) * 0.035 + pow(m, 900.0) * 0.20);
 		vec3 mx = normalize(cross(moon_dir, vec3(0.0, 1.0, 0.0))), my = cross(mx, moon_dir); vec2 q = vec2(dot(d, mx), dot(d, my)) / 0.0165; float r2 = dot(q, q);
 		if (m > 0.9 && r2 < 1.3 && !AT_CUBEMAP_PASS) { float z = sqrt(max(1.0 - r2, 0.0)); float l = smoothstep(-0.10, 0.45, dot(vec3(q, z), normalize(vec3(-0.62, 0.28, 0.74)))); far += vec3(1.0, 0.97, 0.90) * textureLod(moon_tex, vec2(q.x, -q.y) * 0.5 + 0.5, 1.0).r * (0.02 + 1.7 * l) * smoothstep(1.0 + px * 40.0, 1.0 - px * 10.0, sqrt(r2)) * night; }
-		if (h > 0.0 && !AT_CUBEMAP_PASS) { float k = dark * smoothstep(0.02, 0.35, h) * (1.0 - 0.8 * pow(m, 14.0)); vec3 g = vec3(d.x * 0.5 + d.y * 0.86, d.y * 0.5 - d.x * 0.86, d.z); vec2 mu = vec2(atan(g.z, g.x) * 0.159155 + 0.5, 0.5 - asin(clamp(g.y, -1.0, 1.0)) * 0.31831);
-			vec3 mw = textureLod(milky_tex, mu, 1.5).rgb; far += (max(mw - 0.02, vec3(0.0)) * vec3(0.32, 0.36, 0.46) * 0.35 + stars(d, 40.0, 0.05, 3.0, px) + stars(d, 105.0, 0.085, 4.0, px * 0.9) * 0.4) * k; }
+		if ((h > 0.0 || rim < 1.0) && !AT_CUBEMAP_PASS) { vec3 e = mix(d, EYEDIR, 1.0 - air); /* what is infinitely far does not go down with the horizon */ float k = dark * mix(1.0, smoothstep(0.02, 0.35, h), rim) * (1.0 - 0.8 * pow(m, 14.0)); vec3 g = vec3(e.x * 0.5 + e.y * 0.86, e.y * 0.5 - e.x * 0.86, e.z); vec2 mu = vec2(atan(g.z, g.x) * 0.159155 + 0.5, 0.5 - asin(clamp(g.y, -1.0, 1.0)) * 0.31831);
+			vec3 mw = textureLod(milky_tex, mu, 1.5).rgb; far += (max(mw - 0.02, vec3(0.0)) * vec3(0.32, 0.36, 0.46) * 0.35 + stars(e, 40.0, 0.05, 3.0, px) + stars(e, 105.0, 0.085, 4.0, px * 0.9) * 0.4) * k; }
 	}
 	float open = 1.0;
 	if (h > -0.01) {

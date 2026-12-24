@@ -39,7 +39,7 @@ public sealed class Lead
         for (int i = 0; i < f.Count; i++) if (f.Alive[i] && f.Size[i] < 0.97f * m.MaxFood && f.Size[i] > least && f.Y[i] > -1.5f * m.R) Put(f.X[i], f.Z[i], f.Mass[i]);
         if (w.Town != null && m.R >= Breaking.BiteR) for (int i = 0; i < w.Town.Buildings.Count; i++)
             {
-                var b = w.Town.Buildings[i]; if (b.H <= 0) continue; float rooms = w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / (House.Room * House.Room * House.Room); Put(b.X, b.Z, 0.5f * rooms * Breaking.RoomMass * Breaking.Feeds);   /* half: a house is work */
+                var b = w.Town.Buildings[i]; if (b.H <= 0 || i >= w.Town.Here && (b.Down > 0 || w.Town.Mouthful(i, m.MaxFood))) continue; float rooms = w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / (House.Room * House.Room * House.Room); Put(b.X, b.Z, 0.5f * rooms * Breaking.RoomMass * Breaking.Feeds);   /* half: a house is work */
             }
         /* a body takes in only so much at one place, and the way costs time */
         float best = 0, full = 0.6f * m.Mass, floor = 0.06f * m.Mass; foreach (var c in cells.Values)
@@ -48,6 +48,12 @@ public sealed class Lead
             if (v > best) { best = v; x = cx; z = cz; }
         }
         return best > 0;
+    }
+
+    /// <summary>What lies within a few steps, for the lessons: something to eat, and something a little too big for it.</summary>
+    public static (bool Food, bool Big) Around(World w, Monster m)
+    {
+        Span<int> near = stackalloc int[128]; int n = w.Food.Near(m.X, m.Z, 9 * m.R + 2, near, 0.12f * m.R); bool food = false, big = false; for (int i = 0; i < n; i++) { float s = w.Food.Size[near[i]]; if (s < 0.97f * m.MaxFood) food = true; else if (s < 3 * m.MaxFood) big = true; } return (food, big);
     }
 
     /// <summary>The nearest thing that counts and fits into the jaws.</summary>
