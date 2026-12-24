@@ -34,7 +34,7 @@ public partial class UiRoot : CanvasLayer
     public void Say(string who, string words, double secs) => Subs.Say(who, words, secs);
     public void SetPaused(bool on)
     {
-        if (!Playing || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
+        if (!Playing || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Hud.Visible = !on; Subs.Hold = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
     }
     public override void _Process(double dt) { if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
     public override void _Input(InputEvent e) => UiSettings.Saw(e);

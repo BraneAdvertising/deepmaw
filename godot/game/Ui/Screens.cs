@@ -10,14 +10,14 @@ namespace Deepmaw.Ui;
 /// <summary>What stands on the set-up screen; Make turns it into the MatchSetup the rules read. One set of choices per mode, kept while the program runs.</summary>
 sealed class Picks
 {
-    public readonly ModeKind Mode; public string Hero = "deepmaw", Rival = "", Level = "Normal", Mood = "sunset", Weather = "Clear"; public int Rivals = 2; public float StartR, Length, Truce, Size = 1, Growth, Appetite; public bool Events = true;
+    public readonly ModeKind Mode; public string Hero = "deepmaw", Rival = "", Level = "Normal", Mood = "sunset", Weather = "Clear"; public int Rivals = 2; public float StartR, Length, Truce, Size = 1, Growth, Appetite; public bool Events = true, Far;
     static readonly string[] All = { "deepmaw", "gormaul", "skritch", "ferrox" };
     static T Of<T>(string s) where T : struct, Enum => Enum.Parse<T>(s, true);
     Setup Defaults(uint seed) => Mode switch { ModeKind.Duel => Core.Modes.Setup.Duel(seed), ModeKind.Feast => Core.Modes.Setup.Feast(seed), ModeKind.Survival => Core.Modes.Setup.Survival(seed), _ => Core.Modes.Setup.Free(seed) };
-    public Picks(ModeKind mode) { Mode = mode; var d = Defaults(1); StartR = d.StartR; Length = d.Length; Truce = d.Truce; Growth = d.MonsterGrowth; Appetite = d.Appetite; }
+    public Picks(ModeKind mode) { Mode = mode; var d = Defaults(1); StartR = d.StartR; Length = d.Length; Truce = d.Truce; Growth = d.MonsterGrowth; Far = d.Far; Appetite = d.Appetite; }
     public MatchSetup Make()
     {
-        var s = Defaults(GD.Randi()); s.Hero = Of<Species>(Hero); s.StartR = StartR; s.Length = Length; s.Truce = Truce; s.Events = Events; s.MonsterGrowth = Growth; s.Appetite = Appetite; s.Rivals.Clear(); var others = new List<string>(All); if (Mode != ModeKind.Survival) others.Remove(Hero); int n = Mode == ModeKind.Survival ? Rivals : Mode == ModeKind.Duel ? 1 : Mode == ModeKind.Free ? Rivals : 0;
+        var s = Defaults(GD.Randi()); s.Hero = Of<Species>(Hero); s.StartR = StartR; s.Length = Length; s.Truce = Truce; s.Events = Events; s.Far = Far; s.MonsterGrowth = Growth; s.Appetite = Appetite; s.Rivals.Clear(); var others = new List<string>(All); if (Mode != ModeKind.Survival) others.Remove(Hero); int n = Mode == ModeKind.Survival ? Rivals : Mode == ModeKind.Duel ? 1 : Mode == ModeKind.Free ? Rivals : 0;
         for (int i = 0; i < n; i++) s.Rivals.Add(new RivalSetup { Species = Of<Species>(Mode == ModeKind.Duel && Rival != "" ? Rival : others[(int)((s.Seed + i) % others.Count)]), Level = Of<Level>(Level), Size = Size });
         return new MatchSetup { Rules = s, Hour = Mood == "day" ? 13 : Mood == "night" ? 23 : 17.5f, Weather = Of<Weather>(Weather) };
     }
@@ -53,7 +53,7 @@ public abstract partial class ColumnScreen : Control
     protected void ShowHowTo()
     {
         Title("How to play"); void P(string h, string t) { var r = Body.Add(new HBoxContainer()); r.AddThemeConstantOverride("separation", 16); var l = r.Add(UiStyle.Text(h, 18, 900, Colors.White)); l.CustomMinimumSize = new Vector2(78, 0); l.SizeFlagsVertical = SizeFlags.ShrinkBegin; r.Add(UiStyle.Text(t, 16, 600, new Color(UiStyle.Bone, 0.88f), true)); }
-        P("Eat", "Touch anything smaller than you to eat it, and you grow. Bite what is too big to swallow."); P("Grow", $"You change shape at {UiSettings.Length(5)}, {UiSettings.Length(13)} and {UiSettings.Length(30)}. The bigger you are, the bigger your food."); P("Powers", "Food fills your claws. Creatures: Atomic Breath. Vehicles: Dash. Buildings: Stomp. Electric things: Heat Ray. Army: Tail Sweep."); P("Rivals", "1.3 times bigger swallows the other. A fang on its picture: you can. A skull: it can, so run."); P("Fight", $"{UiSettings.Label("guard")} guards: hold it to step back or aside without turning your back; standing still it halves a hit. In a rival's jaws, press {UiSettings.Label("bite")} again and again."); P("Dive", $"Under water nobody on land sees you. {UiSettings.Label("dive")} to dive, hold it to sink, {UiSettings.Label("stomp")} to rise.");
+        P("Eat", "Touch anything smaller than you to eat it, and you grow. Bite what is too big to swallow."); P("Grow", $"You change shape at {UiSettings.Length(5)}, {UiSettings.Length(13)} and {UiSettings.Length(30)}. The bigger you are, the bigger your food."); P("Powers", "Food fills your claws. Creatures: Atomic Breath. Vehicles: Dash. Buildings: Stomp. Electric things: Heat Ray. Army: Tail Sweep."); P("Rivals", "1.3 times bigger swallows the other. A fang on its picture: you can. A skull: it can, so run."); P("Fight", $"{UiSettings.Label("guard")} guards: hold it to step back or aside without turning your back; standing still it halves a hit. In a rival's jaws, press {UiSettings.Label("bite")} again and again."); P("Dive", $"Hold {UiSettings.Label("dive")} in deep water: under it nobody on land sees you. Let go and you rise. Hold {UiSettings.Label("jump")} down there and you shoot up and leap out of the sea.");
     }
     public override void _UnhandledInput(InputEvent e) { if (!Visible || !IsVisibleInTree()) return; if (e.IsActionPressed("ui_cancel") && Settings?.Waiting != true && Back()) GetViewport().SetInputAsHandled(); }
 }
@@ -130,6 +130,7 @@ public partial class TitleScreen : ColumnScreen
             if (duel) N("Starting size", m.StartR, x => m.StartR = x, H(1.1f), H(2.18f), H(5), H(20)); else N("Starting size", m.StartR, x => m.StartR = x, H(0.1f), H(1.1f), H(5), H(20)); N("Match length", m.Length, x => m.Length = x, (300, "5:00"), (480, "8:00"), (1800, "30:00"), (0, "No limit"));
             if (duel) N("Fighting starts", m.Truce, x => m.Truce = x, (0, "At once"), (30, "After 0:30"), (120, "After 2:00")); else { N("Fighting starts", m.Truce > 1e9f ? 999 : m.Truce, x => m.Truce = x > 900 ? float.MaxValue : x, (0, "At once"), (30, "0:30"), (120, "2:00"), (999, "Never")); N("Rivals begin", m.Size, x => m.Size = x, (0.5f, "Half my size"), (1, "The same"), (2, "Double")); }
         }
+        if (mode is ModeKind.Free or ModeKind.Feast) F("World", new Choice(new[] { ("0", "The city"), ("1", "On to the islands") }, m.Far ? "1" : "0", x => m.Far = x == "1"));
         if (!foot) F("Events", new Choice(new[] { ("1", "On"), ("0", "Off") }, m.Events ? "1" : "0", x => m.Events = x == "1"));
         var go = Body.Add(new Button { Text = "START", Name = "start", CustomMinimumSize = new Vector2(0, 54) }); var on = UiStyle.Box(UiStyle.Bone, 3); go.AddThemeStyleboxOverride("normal", on); go.AddThemeStyleboxOverride("hover", UiStyle.Box(Colors.White, 3)); go.AddThemeFontOverride("font", UiStyle.Font(900)); go.AddThemeFontSizeOverride("font_size", 20); foreach (var c in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" }) go.AddThemeColorOverride(c, UiStyle.Ink); go.Pressed += () => Start?.Invoke(m.Make());
     });
@@ -206,6 +207,8 @@ public partial class EndScreen : Control
 public partial class Subtitles : RichLine
 {
     double left;
+    /// <summary>The menu is open: silent and still.</summary>
+    public bool Hold { set { Visible = !value && left > 0; SetProcess(!value); } }
     public override void _Ready() { AnchorLeft = AnchorRight = 0.5f; AnchorTop = AnchorBottom = 1; OffsetTop = OffsetBottom = -205; Visible = false; }
     public void Say(string who, string words, double secs) { int s = (int)(20 * UiSettings.Subtitles); Set((who.Length > 0 ? $"^{Clean(who).ToUpper()}^  " : "") + Clean(words), s, 34 * s); left = secs; Visible = words.Length > 0; }
     public override void _Process(double dt) { if (Visible && (left -= dt) <= 0) Visible = false; }
