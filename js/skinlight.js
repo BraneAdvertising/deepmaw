@@ -33,6 +33,9 @@ vec3 skCell( vec3 p ) { vec3 i = floor( p - 0.5 ), f = p - i; float a = 8.0, b =
 const COL = `
 if ( uSkOn > 0.0 && uWtM.x > 0.3 ) {
   vec3 p = vBmP, bn = normalize( vWtN ); float fw = length( fwidth( p ) ), hide = step( 0.75, uWtM.x ), horn = hide * step( 0.25, uWtM.y ) * step( uWtM.y, 0.75 ), skin = hide * ( 1.0 - horn ), nv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), dry = 1.0 - 0.8 * uWtA.x;
+  #ifndef SHADOWMAP_TYPE_PCF
+  fw *= 1.9;   /* without Ultra's temporal filter fine detail has to go sooner, or it shimmers */
+  #endif
   float w0 = 1.0 - smoothstep( 0.05, 0.2, fw ), w1 = 1.0 - smoothstep( 0.012, 0.04, fw ), w2 = 1.0 - smoothstep( 0.004, 0.014, fw ), w3 = 1.0 - smoothstep( 0.0015, 0.005, fw ), big = mix( 0.5, bmN3( p * 2.6 + 4.0 ), w0 ), mid = mix( 0.5, bmN3( p * 9.0 ), w1 ), hg = 0.0, gl = 0.0, tone = 1.0;
   if ( skin > 0.0 ) {
     float up = smoothstep( - 0.55, 0.6, bn.y ); vec3 col = diffuseColor.rgb; float lm = dot( col, vec3( 0.3, 0.59, 0.11 ) );

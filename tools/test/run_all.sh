@@ -56,6 +56,7 @@ run storywx node story_weather.js
 run heat node heat.js
 run bench node bench.js
 run ultra node ultra.js
+run skin node skin.js
 wait; if [ -n "$late" ]; then one audio_stress $H_PORT node audio_stress.js; fi
 [ -s out/failed.txt ] && fail=1
 exit $fail
