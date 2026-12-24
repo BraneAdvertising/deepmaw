@@ -26,7 +26,7 @@ They were: the moving flesh (`KaijuView.Flesh`: three arrays wrapped anew for ev
 | 60 000 | 1969 / 2089 / 2169 / 2182 | 625 / 626 / 626 / 627 | 748 / 814 / 839 / 857 | 493 / 502 / 526 / 515 | 14919 / 14913 / 14909 / 14913 |
 
 What grew by 150 MB was memory that the game had let go of and the C library (Linux) had not given back. `Log.GiveBack` now does that behind the loading picture: 280 to 840 MB a match in 0.1 to 0.2 s; after the same matches the program holds 1.2 to 1.7 GB instead of 1.5 to 2.25. On Windows only the .NET half of it works; how its heap behaves is not known.
-CARDLINE
+**The card's memory** (the same package drawn at 320 x 180, High, software card, matches of 3 s from R 12 and R 60 000 in turn): 980 then 1032 MB after R 12, 907 then 908 after R 60 000. The 52 MB are 30 resources that stay in reserve once another match has used them. Only two rounds: more in the log if the longer run says otherwise.
 **Loading:** the grass map asked a million places about every garden, 0.50 s; now the gardens are drawn in one by one beside the rest of the loading, every place the same (GrassChecks). The sea's two tiles are made on other threads and kept, 0.18 s. Packed game, High, 1920x1080, software card: READY 7.5 -> 4.9 and 5.7 s (two runs). START from the menu pressed at once, without a card: 2.9 s, then 1.9 s of waiting for the reef and the rehearsal, which is over sooner for whoever stays in the menu longer. What is left is spread or is the pictures on their way to the card.
 
 ## State of 2026-12-24, evening
