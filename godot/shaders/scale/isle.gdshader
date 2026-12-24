@@ -42,6 +42,7 @@ void fragment() {
 	float a = noise(at / 210.0), b = noise(at / 47.0 + 7.0), c = mix(0.5, noise(at / 9.0), fine), g = a * 0.45 + b * 0.35 + c * 0.2;
 	vec3 sand = mix(vec3(0.50, 0.42, 0.30), vec3(0.64, 0.56, 0.42), g), grass = mix(vec3(0.10, 0.16, 0.05), vec3(0.23, 0.27, 0.10), g), wood = mix(vec3(0.030, 0.060, 0.022), vec3(0.065, 0.105, 0.035), b * 0.6 + c * 0.4), rock = mix(vec3(0.17, 0.155, 0.14), vec3(0.34, 0.31, 0.28), g);
 	vec3 col = mix(grass, wood, smoothstep(0.42, 0.58, a * 0.6 + b * 0.4 + 0.12 * smoothstep(0.02, 0.2, wp.y / rise)) * (1.0 - what.g));
+	if (unit > 1.5) { float w1 = noise(at / 41.0 + 3.0) * 0.5 + noise(at / 13.0) * 0.3 + noise(at / 4.3) * 0.2, crown = mix(0.5, noise(at / 1.1), fine); col = mix(col, mix(vec3(0.026, 0.052, 0.020), vec3(0.070, 0.108, 0.038), crown * 0.6 + b * 0.4), 0.92 * smoothstep(0.50, 0.535, w1) * (1.0 - what.g)); }   /* the next sea: lands and islets kilometres wide, their woods in patches with ragged edges */
 	col = mix(col, vec3(0.30, 0.29, 0.27) * (0.8 + 0.4 * c), what.g * (plan_n > 0 ? 0.12 : 0.75));
 	col = mix(col, rock, max(smoothstep(0.90, 0.72, n.y), smoothstep(0.50, 0.80, wp.y / rise + 0.25 * (g - 0.5))));
 	col = mix(col, vec3(0.80, 0.83, 0.86), smoothstep(280.0, 420.0, wp.y / min(unit, 6.0) + 160.0 * (g - 0.5)) * smoothstep(0.55, 0.8, n.y));

@@ -145,3 +145,37 @@ Still missing: a real house coming down, large sheets of glass, tearing flesh, t
 - **Title screen** (`TitleMusic.cs`): `mus_menu` at -24 LUFS, in over 1.5 s, on while a match is built, out over 3 s when it can be seen. Record the join: `$GODOT --headless --path godot -- --titlerec=/tmp/t.wav --titlefor=8 --soundfor=60`.
 - **Staged moments** for recording: `demo/sound_play.tscn -- --scene=finish --who=ferrox`, `lock`, `farm`, `harbour`, `church`, `garden`, `lamps`, `heaps`.
 - **Rare moments** in the real game: `demo/sound_play.tscn -- --scene=dive|beast|pistols`. `--soundlog` also prints what sound costs, and every picture in which it took more than 4 ms; `--nosound` leaves it out to compare.
+- **The open sea** (`SoundSea.cs`, pack `deep`): the hunters each have a voice (old bull, squid, nightgape), the squid and the bull strike flat (`slap`); breath and breaking through the surface come from the picture (`SeaLifeView.Stirred`), so that water and sound meet. Chapter 7 (`Abyss`): engines and horns of boats, hulls that break, the machine's engine, its warning when it sees somebody, its short circuit when it is rammed, a heartbeat while it searches near a hidden hero. Chapter 8 (`Reactor`): the machine burns, and rings when the reactor lies open. **Doors:** `Door()` reads who went in or out; only one in fear slams it, and a giant (R 25 and more) hears none.
+- **Speech:** music 11 dB back (was 7), everything else 4 dB. After new lines always run `tools/port/sound/lines.py`: without it they play as they were recorded, up to 16 dB too loud.
+- **Repeats:** shells, guns, horns, slams, the bell get 1.5 dB fainter with each repeat, 6 at most, and are fresh after four quiet seconds (`Cue.Tires`).
+
+### How loud things are beside each other
+
+`bash tools/port/sound/levels.sh`: Free Play with the test player, 80 s, no screen. LUFS at the ear, median, **before → after** the change of 2026-12-24 (in brackets how often, or for how many seconds, after it). The music lies at -30. A dash: did not happen in that run; two runs are never the same.
+
+| Sound | R 1 | R 8 | R 40 | R 300 |
+|---|---|---|---|---|
+| step.deepmaw | -27 → -27 (130) | -23 → -23 (144) | -26 → -26 (80) | -29 → -29 (96) |
+| ground.street | -30 → -30 (19) | -42 → -47 (189) | -24 → -24 (5) | not heard |
+| crunch | -38 → -36 (97) | -51 → -50 (184) | -54 → -52 (6) | -48 → -46 (55) |
+| eat.deepmaw | -28 → -28 (34) | -26 → -26 (10) | not heard | -26 → -26 (26) |
+| deepmaw.hurt | not heard | -22 → -22 (6) | -20 → -20 (26) | not heard |
+| deepmaw.roar | -19 → -19 (1) | not heard | not heard | not heard |
+| cry | -30 → -33 (3) | -31 → -30 (13) | -35 → -33 (26) | -34 → -34 (7) |
+| door.slam | -29 → -32 (8) | -38 → -46 (70) | -35 → - | -35 → - |
+| horn | -29 → -31 (4) | -30 → -29 (3) | -32 → -31 (30) | -26 → -32 (10) |
+| bell | -34 → -38 (2) | -26 → -33 (8) | -26 → -34 (12) | -27 → -33 (9) |
+| lamp | not heard | -45 → -49 (48) | -36 → -35 (17) | not heard |
+| metal | -27 → -27 (17) | -33 → -47 (39) | - → -32 (1) | not heard |
+| explode | not heard | -47 → -44 (15) | -18 → -22 (53) | -22 → -29 (11) |
+| missile | not heard | -48 → -48 (16) | -28 → -31 (59) | -29 → -31 (13) |
+| heli (lasting) | not heard | -32 → -34 (74 s) | -22 → -22 (158 s) | -24 → -28 (144 s) |
+| siren (lasting) | -54 → -53 (7 s) | -32 → -31 (147 s) | -27 → -27 (160 s) | not heard |
+| grind (lasting) | -32 → -32 (9 s) | -24 → -22 (60 s) | -24 → -24 (75 s) | -24 → -25 (73 s) |
+| surf (lasting) | -38 → -38 (49 s) | -39 → -39 (23 s) | -42 → -43 (49 s) | -44 → -44 (75 s) |
+| garden (lasting) | -53 → -51 (21 s) | not heard | not heard | not heard |
+| unlock | -18 → -21 (1) | -18 → -21 (5) | -18 → -21 (3) | not heard |
+
+Changed because of it: bell, horns, missiles and shells fainter for giants; doors silent from R 25 up; the sound of a new power -18 to -21; garden birds, hens, dogs and small mouthfuls 3 dB louder. Still low: dogs, hens and gardens are only heard from beside them (they are out of town, the test player is not).
+
+Nothing clips: `--scene=brawl` (the hero and three of its size in one heap): peaks before the limiter at most -4.3, -2.8, -2.5 and -1.1 dBFS at R 1, 8, 40 and 300; the limiter (-1.5) works in 0, 0, 0 and 0.5 % of the pictures.

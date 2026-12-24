@@ -16,7 +16,7 @@ public partial class Mist : MultiMeshInstance3D
     /// <param name="damp">how much water is in the air, 0 a clear day .. 1</param>
     public void Follow(Monster hero, Tone t, float damp, float blend, bool warm)
     {
-        float on = Mathf.SmoothStep(60, 260, hero.R) * Mathf.Lerp(.55f, 1.6f, damp) * Mathf.SmoothStep(.02f, .15f, hero.Depth / hero.R) * (hero.Alive ? 1 : 0); Visible = on > .01f || warm; if (!Visible) return;
+        float on = Mathf.SmoothStep(60, 260, hero.R) * Mathf.Lerp(.55f, 1.6f, damp) * Mathf.SmoothStep(.02f, .15f, hero.Depth / hero.R) * (hero.Alive ? 1 : 0) * (1 - Ball.Space) /* no sea to stand in up there */; Visible = on > .01f || warm; if (!Visible) return;
         void S(string n, Variant v) => mat.SetShaderParameter(Names.Of(n), v); S("at", new Vector3(Num.Lerp(hero.PrevX, hero.X, blend), 0, Num.Lerp(hero.PrevZ, hero.Z, blend))); S("big", hero.R); S("amount", on); S("lit", t.Lit); S("shade", t.Shade);
     }
 }

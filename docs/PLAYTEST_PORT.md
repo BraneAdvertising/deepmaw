@@ -1,4 +1,55 @@
-# Playing the engine version like a newcomer (play lane, round 1, port/next 564077b, 2026-12-24)
+# Playing the engine version like a newcomer (play lane)
+
+`bash tools/port/play.sh <dir> Hunt,Duel,start --quality=high` starts the game at its title with an empty save and drives it with real mouse and key events (game/Play/PlayDriver.cs; `--pad`: with a gamepad); a picture every 16 to 60 s, all looked at. Numbers come from many matches without a picture (`dotnet run -c Release --project godot/test/play -- duel 24`). The player: core/Play/HumanPilot.cs sees only what is before its camera, answers a claw late or not at all, taps 4 to 7 times a second. Story and Survival use the test players of those lanes. Not judged: sound, frame rate, loading, stalls (software card), how it feels in the hand, movement (single pictures).
+
+# Round 2, 2026-12-24
+
+Two states. **New**: port/next c6c6fc76, High, "the first evening": title, first Free Play (Easy), first Duel, chapters 1 to 3, first Survival. **Before**: 3be7c732, for what the first evening does not reach: chapters 4 to 6, sizes R 25, 60 and 300, the way to the isles, Together, a gamepad. One run of each unless a number says otherwise.
+
+| # | How bad | Where | What a player meets | Evidence | Owner |
+|---|---|---|---|---|---|
+| 1 | blocker | Together, Duel | **The match never opens.** Host and guest stay in the dark after "Loading" until they close the program | started from the title: in 3 of 3 tries on the new state, in both programs, and once before. ObjectDisposedException 'Deepmaw.Quality' in Stage.Warm (Stage.cs:48) from OnlineGame.Warm:  Cause: OnlineGame.cs:116 makes a Quality only when none is there, and the title's is still there. Tried: with one of its own (`if (_quality == null) AddChild(_quality = new Quality())`) the duel started and ran for a minute; not in this branch, sent to the online lane. Survival for two does not take this way and works | online |
+| 2 | serious | Chapters 1 and 2 | **Toys beside a photographed hero**: orange dogs, blank boards, and the gull of chapter 1 fills the screen as a white paper plane | new, [picture](art/port/play/r2_gull_newsreel.jpg). h33/story 20080a42 names beach and dogs as done; it was not in this state | story |
+| 3 | serious | Free Play | **It stops when it gets good.** "Victory" the moment the last rival is swallowed: 46 m, 4:25, 25 minutes left. Islands and round Earth are never seen | new, [pictures](art/port/play/r2_free_easy.jpg) | modes: offer "keep growing" |
+| 4 | serious | Free Play from about 90 m up | **Water hides everything.** A step in the sea throws up a white wall before the hero, up to the whole screen | new: two of ten pictures at 162 and 181 m; before: 138 m to 1.7 km, [pictures](art/port/play/r2_splash.jpg) | sea |
+| 5 | serious | Free Play, R 25 to 60 | **Rivals run away from the player in size.** 58 to 69 m in four minutes while the rivals went to 95 and 113; 138 to 142 m in two and a half minutes while they went to 205 to 247. Then one islet gave 32 m at once. Nothing says that islets are the food now | before. New, R 60, two minutes: 138 to 220 m, the rivals 207 to 252: better | modes, interface |
+| 6 | serious | Chapters 1 to 3 | **Short and without danger**: 86, 72 and 100 s of play. In chapter 3 the hero stood at 2 % health, 20 s later it was full | new. Chapters 4 to 6: 86, 137 and 168 s (before) | story |
+| 7 | serious | Chapter 1 | **The first lesson is the wrong one.** "Hold to dive", still there after 22 s; "Look around" at 42 s; how to eat comes later or not at all in the pictures | new. Before, "WASD Move" came at 22 s in chapters 5 and 6, "Look around" in chapter 4 | interface, story |
+| 8 | serious | Survival | Hunters still wedge at houses: over 30 s on one spot in 4 of 12 matches (3 of 12 in round 1). A person who only crouches at one corner is found now, though: swallowed at 1:44 | new | modes |
+| 9 | middle | Sunset | Who chooses it plays at night: dusk after 40 s, dark after about 80 s | new, Free Play | look, modes |
+| 10 | middle | Free Play, Easy | Hardly easier than Normal: 14 and 11 of 24 won. Duel: 15 and 7 | new | modes |
+| 11 | middle | Newsreel | The first close-up of the hero was white in round 1 and is nearly black now: some glowing edges, no face | new, [picture](art/port/play/r2_gull_newsreel.jpg) | story |
+| 12 | middle | Chapter 2, opening | The shot half under water: hard-edged blue and pink patches like a poster | new, same picture | sea, story |
+| 13 | middle | Chapter 5, opening | "The army has arrived": men in orange vests and hard hats stand at the sandbags | before, [picture](art/port/play/r2_soldiers_rooms.jpg) | story, city |
+| 14 | middle | Chapter 4 | The hospital's halls are bare: grey walls, one desk, one plant, and the night sky where a ceiling belongs | before, same picture | story |
+| 15 | middle | Survival for two | The guest reads "Player 1 0 cm" while Player 1 is 30 to 130 m away, and "Nobody has seen you" with the monster 5 m off. Who is caught reads only "You are out" | before, [picture](art/port/play/r2_together.jpg) | online |
+| 16 | middle | Fights at 4 km | A rival fills half the screen while its sign says it is 3.6 to 7 km away; at R 300 all four start on top of each other | before | core (camera), modes |
+| 17 | middle | Start at 58 m and more | "Abyssal Titan" with five empty claws: who chooses a big start has no power for minutes | before | modes |
+| 18 | small | Chapter 3 | A lamp post stands before the hero in its own opening shot; at 42 s a black wall covers a third of the picture | new | story, core |
+| 19 | small | Chapter 5 | Once the camera stood inside a house and the hero | before, 102 s | core |
+| 20 | small | Bounty at sea | The hero chased a beaten rival for 40 s; it fled as fast as the hero swims, and the sign lay behind the hero | new, Free Play | modes |
+| 21 | small | Survival | "Closest they came 6.9 m" on the page that says "One of them caught you" | new | modes |
+| 22 | small | Settings with a gamepad | Going down into a row lands on its first choice, not on the chosen one | before | interface |
+
+**Gamepad:** title, all four settings pages with their ends, How to play and the story page can be reached and left; the pictures show the gamepad's buttons. A Duel was played for 100 s with sticks and buttons only. The tour (`--tour --pad`) was then killed for lack of memory in this machine: pause menus, the set-up pages and Together were NOT toured.
+
+**Good:** the ray after 82 s, streets full of life, the fight, the fort and the reveal of FERROX in chapter 6, the round Earth at 3 km, signs that now lead to the goals in chapters 4 to 6, real people and cars in Survival.
+
+## Numbers, new state (24 matches each, round 1 in brackets)
+| | won | end radius, middle |
+|---|---|---|
+| Free Play, 3 rivals, Easy | 14 (13) | 13.7 (10.0) |
+| Free Play, 3 rivals, Normal | 11 (6) | 14.2 (8.1) |
+| Duel, Easy | 15 (10) | 5.7 (4.7) |
+| Duel, Normal | 7 (4) | 4.8 (4.4) |
+| Feast: share of the island eaten | 11 to 75 %, middle 40 % (2 to 23, 11) | 58 (11) |
+
+Getting out of the jaws, standing, full health, eater 1.3 / 1.5 times as big: 6 taps a second 57 / 24 % (21 / 3), 7 taps 74 / 39 % (46 / 25). Correction to round 1: my player did not tap while it lay on the ground, where most seizures happen (told by the fight lane), so its "2 escapes of 62" was too low. It taps now, so the wins of the two rounds are not measured with quite the same player.
+
+## Round 1's points
+Fixed or much better: 1 (jaws), 2 (first match over at once), 3 (the ray: 344 to 384 lamps can be eaten), 4 and 5 (Feast), 8 (person and cars of Survival). Partly: 6 (now no. 8), 15 (signs in chapters 4 to 6, not in 1 to 3), 10 (now no. 7), 18 (now no. 11). Open in this state: 7 (now no. 2), 14, 17 (the light is still green), 19, 20. Not looked at again: 9, 11, 12, 13, 16, 21, 22.
+
+# Round 1, port/next 564077b
 
 How it was played: `bash tools/port/play.sh <dir> Hunt,Duel,start --quality=high` starts the game at its title with an empty save and drives it with real mouse and key events (game/Play/PlayDriver.cs); a picture every 12 to 40 s, all of them looked at. One run each: Duel, Feast, Free Play, Survival, and the story, chapters 1 to 3 twice (once with its scenes). Numbers come from many matches without a picture (`dotnet run -c Release --project godot/test/play -- duel 24`).
 The heads: core/Play/HumanPilot.cs in matches (sees only what is before its camera, does not know where food lies, answers a claw late or not at all, taps 4 to 7 times a second after 0.3 to 0.6 s). It never goes for houses on purpose, so its growth in a town is lower than a person's. Story and Survival use the test players of those lanes.

@@ -14,6 +14,8 @@ public partial class SeaLifeView : Node3D
     public float Time = float.NaN; public int Triangles { get; private set; }
     /// <summary>The real models (game/SeaLife); --oldlife=1: the bodies made here from code.</summary>
     SeaModels.SeaCast cast; SeaModels.ReefCast reef;
+    /// <summary>A big one breaks through the surface (false) or breathes (true): where, and how long it is.</summary>
+    public event Action<Vector3, float, bool> Stirred;
     public SeaLifeView() { }
     public SeaLifeView(World world, Splashes blows = null) { w = world; splash = blows; blown = new bool[w.Life?.All.Count ?? 0]; }
     public override void _Ready()
@@ -80,10 +82,10 @@ public partial class SeaLifeView : Node3D
     void Stir(int i, Core.Combat.Hunter h, Vector3 c, float time)
     {
         if (splash?.Sea == null) return; float L = h.Length, s = MathF.Sin(h.Yaw), co = MathF.Cos(h.Yaw), back = c.Y + 0.085f * L; bool up = back > -0.02f * L; float fast = Num.Clamp01(h.Speed / (0.9f * MathF.Sqrt(9.81f * 0.1f * L))), rush = h.Mood == Core.Combat.Chase.Rush ? 1 : 0;
-        if (up && !awash[i]) { splash.Sea.Plunge(c.X + s * 0.2f * L, c.Z + co * 0.2f * L, 0.09f * L); for (int e = -1; e <= 1; e += 2) splash.Burst(c.X + (s * 0.3f + co * 0.09f * e) * L, c.Z + (co * 0.3f - s * 0.09f * e) * L, 0.05f * L, 0.7f); } awash[i] = up; if (!up) return;
+        if (up && !awash[i]) { Stirred?.Invoke(c, L, false); splash.Sea.Plunge(c.X + s * 0.2f * L, c.Z + co * 0.2f * L, 0.09f * L); for (int e = -1; e <= 1; e += 2) splash.Burst(c.X + (s * 0.3f + co * 0.09f * e) * L, c.Z + (co * 0.3f - s * 0.09f * e) * L, 0.05f * L, 0.7f); } awash[i] = up; if (!up) return;
         bool squid = h.Kind == Core.Combat.Beast.ColossalSquid; float wide = squid ? 0.04f : 0.072f, k = 0.42f + 0.5f * fast; for (int e = -1; e <= 1; e += 2) for (int q = 0; q < 5; q++) Edge(c, s, co, L, e, Line[q], Line[q + 1], Girth[q] * wide, Girth[q + 1] * wide, k); splash.Sea.Foam(c.X - s * 0.52f * L, c.Z - co * 0.52f * L, 0.06f * L, k);   // along both flanks, where the skin leaves the water, and churned behind the tail
         if (rush > 0 && time > nextSpray[i]) { nextSpray[i] = time + 0.02f * MathF.Sqrt(L) + 0.1f; for (int e = -1; e <= 1; e++) splash.Burst(c.X + (s * (0.52f - 0.05f * e * e) + co * 0.07f * e) * L, c.Z + (co * (0.52f - 0.05f * e * e) - s * 0.07f * e) * L, 0.035f * L, 0.8f); }
-        if (h.Kind == Core.Combat.Beast.OldBull && rush == 0 && time > nextBlow[i]) { nextBlow[i] = time + 7 + 3 * (i & 1); splash.Burst(c.X + s * 0.44f * L, c.Z + co * 0.44f * L, 0.018f * L, 4.5f); }
+        if (h.Kind == Core.Combat.Beast.OldBull && rush == 0 && time > nextBlow[i]) { nextBlow[i] = time + 7 + 3 * (i & 1); Stirred?.Invoke(c, L, true); splash.Burst(c.X + s * 0.44f * L, c.Z + co * 0.44f * L, 0.018f * L, 4.5f); }
         if (nextSpray[i] > time + 60) nextSpray[i] = nextBlow[i] = 0;   // a new match
     }
     /// <summary>Air and a cloud where one was eaten.</summary>

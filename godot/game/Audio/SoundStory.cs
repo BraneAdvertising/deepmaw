@@ -27,7 +27,7 @@ public partial class SoundView
     /// <summary>How hot the hunt of the story is, for the music.</summary>
     float Hunted()
     {
-        float d = Camp is { Alert: > 0.4f } c ? MathF.Min(1, 0.2f + 0.12f * c.Alert + (c.Eyes ? 0.2f : 0)) : 0; if (Ward is { Alert: true } w) { int near = 0; foreach (var n in w.People) if (!n.Gone && n.Mind == Mind.Engage) near++; d = MathF.Max(d, MathF.Min(0.6f, 0.2f + 0.12f * near)); } return d;
+        float d = Camp is { Alert: > 0.4f } c ? MathF.Min(1, 0.2f + 0.12f * c.Alert + (c.Eyes ? 0.2f : 0)) : 0; if (Ward is { Alert: true } w) { int near = 0; foreach (var n in w.People) if (!n.Gone && n.Mind == Mind.Engage) near++; d = MathF.Max(d, MathF.Min(0.6f, 0.2f + 0.12f * near)); } if (Abyss is { } a) d = MathF.Max(d, a.Mood switch { Hunting.Chase => 0.95f, Hunting.Search => a.Distance < 6 * a.Proto.R ? 0.5f : 0.25f, _ => 0 }); if (Reactor is { Dead: false, Rise: > 0 }) d = 1; return d;
     }
     void Tale(float dt)
     {
