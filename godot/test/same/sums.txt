@@ -3,6 +3,6 @@
 ce6859cd0edcaa13 houses
 e2d2a032c4e8b139 things
 000000000f102bf9 list for a match
-4d3c267327d9f439 match after 40 s, 8 houses hit
-e84dc04d3174805a match after 80 s, 9 houses hit
-d796d49fa0e4e9d1 match after 120 s, 24 houses hit
+f59c6d677483ad26 match after 40 s, 8 houses hit
+934627820aeb8f0a match after 80 s, 12 houses hit
+77eefd7c242aea9c match after 120 s, 27 houses hit

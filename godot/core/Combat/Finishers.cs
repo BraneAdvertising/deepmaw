@@ -18,7 +18,7 @@ public sealed partial class Brawl
     public static float Left(Fighter eater)
     {
         if (eater.Attack != Attack.Seize || eater.Phase != Phase.Hold) return 1; float u = Num.Clamp01(eater.T / MathF.Max(0.1f, eater.Hold));
-        return eater.Finish switch { Finish.Smash => 1 - 0.75f * Num.Smooth(0.72f, 1, u), Finish.Gnaw => 1 - 0.5f * Num.Smooth(0.3f, 1, u), Finish.Harvest => 1 - 0.35f * Num.Smooth(Bursts, 1, u), Finish.Gulp => 1 - 0.85f * Num.Smooth(0.7f, 1, u), _ => 1 - 0.7f * Num.Smooth(0.8f, 1, u) };
+        return eater.Finish switch { Finish.Smash => 1 - 0.75f * Num.Smooth(0.72f, 1, u), Finish.Gnaw => 1 - 0.15f * Num.Smooth(0.3f, 1, u) /* it loses pieces, it does not become a toy */, Finish.Harvest => 1 - 0.35f * Num.Smooth(Bursts, 1, u), Finish.Gulp => 1 - 0.85f * Num.Smooth(0.7f, 1, u), _ => 1 - 0.7f * Num.Smooth(0.8f, 1, u) };
     }
 
     /// <summary>One step of it. True: it was broken off.</summary>

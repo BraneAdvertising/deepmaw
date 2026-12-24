@@ -1,0 +1,5 @@
+#!/bin/bash
+# An hour of play by the test player, a line of numbers a minute (game/Look/Soak.cs): bash tools/port/soak.sh [minutes] [start sizes]   e.g. 60 1.1,12,60
+# In the packed game if tools/port/game.sh has built one, otherwise in the working copy. Without a window, as fast as it can (an hour takes some minutes): the engine's work for the card is not in it.
+. ~/.dmport/env.sh; cd "$(dirname "$0")/../.."; O=tools/dev/out; mkdir -p $O; G=godot/out/build/linux/deepmaw.x86_64; A=(--headless --audio-driver Dummy --fixed-fps 60); [ -x $G ] && [ -z "$DEV" ] && R=("$G") || { (cd godot && dotnet build -v q -p:Optimize=true 2>&1 | grep -E "error [A-Z]" | sort -u | head -5); R=("$GODOT" --path godot); export DOTNET_TC_QuickJitForLoops=0; }
+XDG_DATA_HOME=${DATA:-$(mktemp -d)} timeout ${T:-3600} "${R[@]}" "${A[@]}" -- --soak=${1:-60} --sizes=${2:-1.1,12,60,250,900,2500} --bot --quality=high >$O/soak.log 2>&1; grep -E "^SOAK|^ERROR|Exception|PREPARED" $O/soak.log | uniq -c | sed 's/^ *1 //' | cut -c1-260; grep -q "^SOAK done" $O/soak.log || echo "FAIL: it did not get to the end, see $O/soak.log"
