@@ -7,7 +7,7 @@
 // Everything is measured in the hero's size and the world's city metre (UNIT.u), so nothing jumps when the world is swapped for the next bigger one.
 import * as THREE from 'three';
 import { UNIT, clamp, smoothstep } from './util.js';
-import './ultra_glsl.js';   /* ULTRA: soft shadows by distance, only in programs of that level */
+import { skyTick } from './sky.js'; import './ultra_glsl.js';   /* ULTRA: soft shadows by distance, only in programs of that level */
 
 export const AIR = {
   a: new Float32Array(4),   // cloud shade: plane offset x, y, 1 / cell size, strength
@@ -17,8 +17,8 @@ export const AIR = {
    con: contrast around mid grey, sh / hi: tint of the shadows / lights, sat */
 export const LOOK = {
   day: { haze: 5.5, h: 0.45, sun: 0.36, shaft: 1, dust: 6, cloud: 0.6, con: 1.1, sh: [1.0, 0.995, 1.0], hi: [1.035, 1.005, 0.96], sat: 1.16, amb: [0.5, 0.74, 1.0], ambK: 0.9 },
-  sunset: { haze: 1.8, h: 0.5, sun: 0.34, shaft: 1, dust: 4, cloud: 0.35, con: 1.1, sh: [0.9, 1.01, 1.12], hi: [1.05, 1.0, 0.94], sat: 1.1, amb: [0.8, 0.72, 0.86], ambK: 0.8 },
-  night: { haze: 1.6, h: 0.45, sun: 0.25, shaft: 1, dust: 4, cloud: 0, con: 1.0, sh: [1.04, 1.02, 1.0], hi: [1.05, 1.0, 0.94], sat: 0.98, amb: [0.55, 0.7, 1.0], ambK: 1 },
+  sunset: { haze: 1.8, h: 0.5, sun: 0.34, shaft: 1, dust: 4, cloud: 0.35, con: 1.1, sh: [0.9, 1.01, 1.12], hi: [1.06, 1.015, 0.84] /* what the low sun lights is gold, not pink */, sat: 1.08, amb: [0.8, 0.72, 0.86], ambK: 0.8 },
+  night: { haze: 1.6, h: 0.45, sun: 0.13, shaft: 1, dust: 4, cloud: 0, con: 1.0, sh: [1.04, 1.02, 1.0], hi: [1.05, 1.0, 0.94], sat: 0.98, amb: [0.55, 0.7, 1.0], ambK: 1 },
 };
 export const lookOf = (w) => LOOK[w && w.moodKey] || LOOK.day;
 
@@ -75,7 +75,7 @@ export function makeFarSun(size = 2048) {
 export class Air {
   constructor(game) { this.g = game; this.off = []; this.on = []; this.t = 0; this.last = -99; this.ver = -1; this.key = null; this.n = 0; this._r = new THREE.Vector3(); this._u = new THREE.Vector3(); }
   frame(dt) {
-    const g = this.g, w = g.world, P = g.player, A = AIR.a, B = AIR.b; this.t += dt; if (!w || !w.sun || !w.sun.castShadow || !w.farSun) { A[3] = 0; B[2] = 0; return; }
+    const g = this.g, w = g.world, P = g.player, A = AIR.a, B = AIR.b; this.t += dt; if (w && w.skyMat && w.mode !== 'space' && g.camera.position.y > 0) skyTick(g.renderer, w.skyMat, dt); if (!w || !w.sun || !w.sun.castShadow || !w.farSun) { A[3] = 0; B[2] = 0; return; }
     const u = UNIT.u, R = P ? P.R / u : 1, S = w.shadowS || 47, L = lookOf(w), city = g.city && !g.city.isTierCity && g.tier === 0 && !w.def;
     // cloud shade: the plane that faces the sun, in world units
     const T = w.sun.target.position, d = w.sunDir, r = this._r.set(d.z, 0, -d.x).normalize(), up = this._u.crossVectors(d, r);

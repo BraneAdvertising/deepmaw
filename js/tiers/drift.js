@@ -10,7 +10,8 @@
 // A content builder can add a type:  DRIFT.myType = (e, dt, ctx, ents) => { ... };   (units: local metres / seconds, e.y is set from the ground height + h)
 import { dampAngle, TAU } from '../util.js';
 
-const base = (ents, x, z) => { const h = ents.world.heightAt(x, z); return h > 0 ? h : 0; };
+/* SPEED: things that drift need the land above the water, never how deep the sea is (6000 of them asked for the floor twice a frame in the isles) */
+const base = (ents, x, z) => { const w = ents.world; if (w.landTop) return w.landTop(x, z); const h = w.heightAt(x, z); return h > 0 ? h : 0; };
 
 export const DRIFT = {
   wander(e, dt, ctx, ents) {
@@ -18,7 +19,7 @@ export const DRIFT = {
     e.heading += Math.sin(t * 0.37 + e.phase) * (d.turn ?? 0.9) * dt;
     const dx = e.x - hx, dz = e.z - hz; if (dx * dx + dz * dz > rad * rad) e.heading = dampAngle(e.heading, Math.atan2(-dx, -dz), 2.2, dt);
     const nx = e.x + Math.sin(e.heading) * sp * dt, nz = e.z + Math.cos(e.heading) * sp * dt, w = ents.world;
-    const sea = d.keep === 'sea', hh = sea ? w.heightAt(nx, nz) : 0, ok = d.keep === 'land' ? w.isLand(nx, nz) : sea ? hh < -(d.depth ?? 1) : true;
+    const sea = d.keep === 'sea', ok = d.keep === 'land' ? w.isLand(nx, nz) : sea ? (w.isSea ? w.isSea(nx, nz, d.depth ?? 1) : w.heightAt(nx, nz) < -(d.depth ?? 1)) : true;
     if (ok) { e.x = nx; e.z = nz; } else e.heading += 2.6 * dt + 0.4;
     e.yaw = e.heading; e.y = (sea ? 0 /* afloat: no second look at the sea floor */ : base(ents, e.x, e.z)) + (d.h ?? 0); e.oy = d.bob ? Math.sin(t * 1.3 + e.phase) * d.bob : 0;
   },

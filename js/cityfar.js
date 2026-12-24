@@ -3,7 +3,7 @@
 // (a bite, a fire, a blackout, a hero climbing inside) leaves the merged mesh for good and is drawn by its own meshes again.
 // The merged meshes are made in the background, a house or two per frame, once the city itself stands. Not on phones (memory).
 import * as THREE from 'three';
-import { SEC } from './building.js';
+import { SEC, unpack } from './building.js';
 import { LO } from './model_fx.js';
 import { UNIT } from './util.js';
 
@@ -20,7 +20,7 @@ export class CityFar {
   /** the outside of one house: its shell as it is, and the lower floors meshed as a shell too */
   part(b) {
     const parts = []; for (let s = 0; s < b.sections; s++) if (b.full[s]) { let e = s; while (e + 1 < b.sections && b.full[e + 1]) e++; parts.push(b.buildOutside(s * SEC, Math.min(b.ny, (e + 1) * SEC))); s = e; }
-    const sh = b.meshes[b.sections], g = sh && sh.visible && sh.geometry; if (g && g.index) parts.push({ P: g.attributes.position.array, N: g.attributes.normal.array, U: g.attributes.uv.array, C: g.attributes.color.array, I: g.index.array, vc: g.attributes.position.count }); return parts;
+    const sh = b.meshes[b.sections], g = sh && sh.visible && sh.geometry; if (g && g.index) parts.push({ P: g.attributes.position.array, N: unpack(g.attributes.normal), U: g.attributes.uv.array, C: unpack(g.attributes.color), I: g.index.array, vc: g.attributes.position.count }); return parts;
   }
   make(c) {
     let nv = 0, ni = 0; for (const ps of c.parts) if (ps) for (const p of ps) { nv += p.vc; ni += p.I.length; } if (!ni) { c.parts = []; c.empty = true; return; }
