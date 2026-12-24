@@ -21,6 +21,7 @@ public partial class ReefCast : Node3D
     public ReefCast() { }
     public ReefCast(World world) { w = world; foreach (var t in Things) all += t.Share; }
     public override void _Ready() { if (w?.Reef != null) Build(0); }
+    void Late(int k) => SwimLog.Do(Things[k].Kind, () => { Build(k); return 0; });
     void Build(int k)
     {
         var g = SeaAnimal.Scene(Things[k].Kind).Instantiate<Node3D>(); var l = SeaAnimal.Levels(g); var box = l[0].Mesh.GetAabb(); wide[k] = MathF.Max(box.Size.X, MathF.Max(box.Size.Y, box.Size.Z)); foot[k] = box.Position.Y;
@@ -42,7 +43,7 @@ public partial class ReefCast : Node3D
                 var r = new Rng((uint)id * 2917 + 13); int many = 2 + (int)(1.6f * o.Size); float c = MathF.Cos(o.Yaw), s = MathF.Sin(o.Yaw); for (int i = 0; i < many; i++)
                 {
                     float q = r.Next() * all; int k = 0; while (k < Things.Length - 1 && (q -= Things[k].Share) > 0) k++; var t = Things[k]; float a = r.Range(0, Num.Tau), size = MathF.Min(Num.Lerp(t.Small, t.Big, MathF.Pow(r.Next(), 1.5f)), 0.9f * o.Size), yaw = r.Range(0, Num.Tau), shade = r.Next(), d = t.Place == 0 ? 0.62f * MathF.Sqrt(r.Next()) : t.Place == 1 ? r.Range(0.35f, 0.88f) : r.Range(1.08f, 1.5f), hx = MathF.Cos(a) * d, hz = MathF.Sin(a) * d;
-                    float x = o.X + (hx * c + hz * s) * o.Size, z = o.Z + (hz * c - hx * s) * o.Size, y = t.Place == 2 ? w.Island.HeightAt(x, z) : o.Y + Reef.HeadY(hx, hz) * o.Tall * o.Size; float far = eye.DistanceTo(new Vector3(x, y, z)); if (far > reach) continue; if (node[k * 3] == null) { if (!SeaAnimal.Ready(t.Kind)) continue; Build(k); }
+                    float x = o.X + (hx * c + hz * s) * o.Size, z = o.Z + (hz * c - hx * s) * o.Size, y = t.Place == 2 ? w.Island.HeightAt(x, z) : o.Y + Reef.HeadY(hx, hz) * o.Tall * o.Size; float far = eye.DistanceTo(new Vector3(x, y, z)); if (far > reach) continue; if (node[k * 3] == null) { if (!SeaAnimal.Ready(t.Kind)) continue; Late(k); }
                     int v = far < 4 * size ? 0 : far < 11 * size + 3 ? 1 : 2, m = k * 3 + v; while (v < 3 && n[m] >= Cap[v]) { v++; m++; } if (v > 2) continue; float e = size / wide[k] * Num.Smooth(reach, 0.8f * reach, far), si = MathF.Sin(yaw) * e, co = MathF.Cos(yaw) * e; int f = n[m]++ * 16; var g = data[m]; g[f] = co; g[f + 1] = 0; g[f + 2] = si; g[f + 3] = x; g[f + 4] = 0; g[f + 5] = e; g[f + 6] = 0; g[f + 7] = y - foot[k] * e - 0.05f * size; g[f + 8] = -si; g[f + 9] = 0; g[f + 10] = co; g[f + 11] = z; g[f + 12] = shade;
                 }
             }
