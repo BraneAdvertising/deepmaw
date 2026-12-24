@@ -45,7 +45,7 @@ public sealed class HumanPilot
         if (prey < 0 && (think -= dt) <= 0) { prey = Seen(w, P); think = 0.4f; tries = 0; if (prey >= 0) Now = Doing.Eat; }
         if (prey >= 0) { float d = Dist(P, F.X[prey], F.Z[prey]); Head(P, MathF.Atan2(F.X[prey] - P.X, F.Z[prey] - P.Z)); P.In.Run = d > 4 * P.R + 2; Watch(w, P, dt); return; }
         /* nothing to eat in sight: a glance to the side, then on; from the edge back towards the town */
-        if (Now != Doing.Search || (look -= dt) <= 0) { Now = Doing.Search; look = rnd.Range(1.5f, 4); turnTo = P.Yaw + rnd.Range(-1.6f, 1.6f); if (w.Island.Inland(P.X, P.Z) < 4 * P.R) turnTo = MathF.Atan2(-P.X, -P.Z) + rnd.Range(-0.5f, 0.5f); }
+        if (Now != Doing.Search || (look -= dt) <= 0) { Now = Doing.Search; look = rnd.Range(1.5f, 4); turnTo = P.Yaw + rnd.Range(-1.6f, 1.6f); if (w.Island.Inland(P.X, P.Z) < 4 * P.R && !(P.R > 40 && w.Isles is { Open: true }) /* a giant goes on over the sea */) turnTo = MathF.Atan2(-P.X, -P.Z) + rnd.Range(-0.5f, 0.5f); }
         Head(P, turnTo); P.In.Run = true; Watch(w, P, dt);
     }
 

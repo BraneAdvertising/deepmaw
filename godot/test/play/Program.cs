@@ -2,6 +2,7 @@
 // dotnet run -c Release --project godot/test/play -- duel|feast|free|survival [matches=12] [trace: seed]
 using System; using System.Collections.Generic; using System.Globalization; using System.Linq; using System.Threading.Tasks; using Deepmaw.Core; using Deepmaw.Core.Combat; using Deepmaw.Core.Modes; using Deepmaw.Core.Play;
 string mode = args.Length > 0 ? args[0] : "duel"; int n = args.Length > 1 ? int.Parse(args[1]) : 12; uint one = args.Length > 2 ? uint.Parse(args[2]) : 0; CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture; CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+float longest = float.Parse(Environment.GetEnvironmentVariable("LONGEST") ?? "1850"); // a wide Free Play has no clock
 if (one > 0) { Console.WriteLine(Run(one, true).Line); return; }
 if (mode == "good") { foreach (float k in new[] { 0.3f, 0.85f }) { var a = new Match[n]; Parallel.For(0, n, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i => { var s = Setup.Feast((uint)i + 1); var w = new World(new MatchSetup { Seed = s.Seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); var b = new Pilot(g, k, s.Seed); while (g.Ending == Ending.None) { b.Step(w); w.Step(); w.Events.Clear(); } a[i] = g; }); Console.WriteLine($"Feast in the real town, Modes.Pilot {k}: eaten " + string.Join(' ', a.Select(g => $"{100 * g.Devoured:F0}%")) + "  R " + string.Join(' ', a.Select(g => $"{g.Hero.PeakR:F0}"))); } return; }
 if (mode == "climb") { Climb(n, one); return; }
@@ -19,10 +20,10 @@ Console.WriteLine($"== {mode}: seized {r.Sum(x => x.Seized)}, tore free {r.Sum(x
 
 Out Run(uint seed, bool trace)
 {
-    var s = mode switch { "duel" => Setup.Duel(seed, (Species)(1 + seed % 3)), "duel-easy" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Easy), "duel-hard" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Hard), "duel-brutal" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Brutal), "free-hard" => Setup.Free(seed, 3, Level.Hard), "free-easy" => Setup.Free(seed, 3, Level.Easy), "feast" => Setup.Feast(seed), _ => Setup.Free(seed, 3) };
-    var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); var p = new HumanPilot(g, seed) { Sign = Environment.GetEnvironmentVariable("SIGN") == "1" ? new Lead() : null }; var P = g.Hero;
+    var s = mode switch { "duel" => Setup.Duel(seed, (Species)(1 + seed % 3)), "duel-easy" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Easy), "duel-hard" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Hard), "duel-brutal" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Brutal), "free-hard" => Setup.Free(seed, 3, Level.Hard), "free-easy" => Setup.Free(seed, 3, Level.Easy), "feast" => Setup.Feast(seed), "free-alone" => Setup.Free(seed, 0), _ => Setup.Free(seed, 3) };
+    var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); w.Isles ??= new Isles(w, s.Far); /* as the game does */ var g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); var p = new HumanPilot(g, seed) { Sign = Environment.GetEnvironmentVariable("SIGN") == "1" ? new Lead() : null }; var P = g.Hero;
     var o = new Out { G = g, P = p, First = -1 }; float last = 0, said = -1; int ate = 0; var time = new float[7]; float at = 0; int falls = 0, seized = 0, freed = 0; float seizedAt = -9; int hurt = 0, unlock = 0; var sizes = new List<string>(); int heard = 0;
-    while (g.Ending == Ending.None && w.Time < 1850)
+    while (g.Ending == Ending.None && w.Time < longest)
     {
         p.Step(w); time[(int)p.Now] += World.Dt; if (p.Now == HumanPilot.Doing.Unstick) o.Wedge += World.Dt; w.Step();
         foreach (var e in w.Events) { if (e.Kind == EventKind.Seize && e.Target == P.Id) { seized++; seizedAt = w.Time; } else if (e.Kind == EventKind.Free && e.Actor == P.Id && w.Time - seizedAt < 3.6f) freed++; else if (e.Kind == EventKind.Hurt && e.Actor == P.Id) hurt++; else if (e.Kind == EventKind.Down && e.Actor == P.Id) falls++; else if (e.Kind == EventKind.Unlock && e.Actor == P.Id) unlock++; }

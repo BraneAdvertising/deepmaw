@@ -5011,6 +5011,15 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
 
+## 2026-12-24 Port, PLAY lane, part 7: round 3 of the play test (branch h33/play, on port/next 9061e2ec, then 65a6c4f9)
+
+- **Goal (lead session):** the first evening again, Easy against Normal, Together from the menus; then on the newest state Free Play from the hatchling to the end and chapters 1 to 4, a third list with the ten worst first. Pushes by 23:30 UTC.
+- **Result:** `docs/PLAYTEST_PORT.md`, round 3 on top: 13 points, what became of the lead's five, numbers, Together. Pictures `docs/art/port/play/r3_*.jpg`.
+- **Changed:** `godot/game/Play/PlayDriver.cs`: plays a story chapter for two; the nodes it needs are looked for once instead of in every frame (40 s of play 265 s -> 61 s). `godot/test/play/Program.cs`: builds the isles as the game does, LONGEST=seconds for the wide Free Play, mode free-alone. `godot/core/Play/HumanPilot.cs`: a giant above R 40 no longer turns back at the first island's shore when the sea is open.
+- **Mistake found in my own numbers:** test/play never built the isles. Every Free Play number of that test on a state with the wide climb is worthless until this commit; none was reported.
+- **Tests:** build of the game 0 errors, of test/play 0 errors. `PlayTest duel 48`: 29 won, `duel-easy 48`: 37 won; `free 8` with SIGN=1 LONGEST=2700: 0 won, 0 lost; `free-easy 8`: 2 won, 0 lost. Other lanes' tests: not run.
+- **Not verified:** the end of the climb in pictures; chapters 5 to 10; a duel between two programs to its end; chapter 1 for two beyond its newsreel (the test player stands still there, cause not found); gamepad through pause, set-up and Together; a second and third match in one program; sound, frame rate, a real card.
+- **Commits:** c93307d0 and the one of this entry.
 ## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
 - Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
 - Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
