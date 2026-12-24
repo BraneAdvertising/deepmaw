@@ -3,6 +3,6 @@ global uniform float kaiju_arm;
 uniform float own = 0.0;   // 1: the one the camera follows; that one thins only right at the lens
 bool in_lens(vec3 seen, vec2 pixel) {
 	if (kaiju_arm <= 0.0) return false;
-	float d = length(seen) / kaiju_arm, there = own > 0.5 ? smoothstep(0.13, 0.30, d) : smoothstep(0.34, 0.82, d);
+	float d = length(seen) / kaiju_arm, there = own > 0.5 ? smoothstep(0.13, 0.30, d) : smoothstep(0.52, 0.70, d);
 	return there < 1.0 && there <= fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
 }
