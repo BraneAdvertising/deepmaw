@@ -5629,3 +5629,4 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Not verified: the checkpoint written from inside the running game (the test covers the file and the rules); a scene paused in its middle; the defeat films of chapters 1, 4 to 7 and 10 to 13, and those of 2 and 3 since their camera was changed; `all.sh`, `net` and `same` on this state.
 - Story suite on this state: NOT finished when pushed (time limit of the week): 45 PASS, 0 FAIL, up to chapter 6. The state before these small changes (834050ae): 69 PASS, 0 FAIL, then stopped by me before its end.
 - Beach defeat seen again: the whole hero is in the picture, but one second in it stands and does not lie.
+- After the push of d24a50e4 the story suite on that state came to its end: "all passed", 77 PASS, 0 FAIL, 478.0 s.
