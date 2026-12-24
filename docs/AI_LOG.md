@@ -5771,3 +5771,10 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - tools/port/credits.py: the texts for moon, rings of rain and clouds, the wave spectrum of three.js, the sentence for the flatback turtle.
 - New tools/port/licences.py, called by game.sh and mac.sh: LICENCES.txt is made from the credits page instead of LICENSES.md, so no internal note and no mail address gets in (it stops if one does), and ends with the third-party notices of .NET.
 - Checked: the file was made and read here (110 KB); both scripts pass `bash -n`. **Not verified:** no package was built and unpacked. The voices, music and effects whose source is open are not named in LICENCES.txt; the credits page names them.
+
+## 2026-12-24, port, city lane (branch h33/build), part 28: pipes in torn houses
+
+- `core/City/Ruin.cs`: in four of ten rooms that lie open a pipe runs up a corner and one under the ceiling ends in the hole. Only near by, not in shadows, not in falling pieces: at most 20 triangles for such a room, no draw call more. So torn houses do have a few more triangles near by.
+- `shaders/city/front.gdshaderinc`: a white upright line in a shop window (a sign error where one looks straight in) is gone.
+- Picture: docs/art/port/city_18.jpg (scene demo/city.tscn: floors, rooms, furniture, bent steel, pipes).
+- Tests: city 34 passed, 0 failed, before the last shader line. Not run: all others. Not measured: triangles in the battle after this. Not verified: a real card, motion.

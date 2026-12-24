@@ -179,6 +179,12 @@ public sealed class Ruin
         float x0 = X(x), x1 = X(x + 1), z0 = Z(z), z1 = Z(z + 1), t = Yy(y) + Slab * 0.5f, b = t - Slab, paint = Paint(x, y, z); Span<float> p = stackalloc float[12]; float kind = h.Hash(RoomOf(x, y, z), y, 31);
         if (open) Flat(p, x0, x1, z0, z1, t, 1, kind < 0.28f ? Face.Tiles : Face.Floor, kind * 0.99f + Light(x, y, z)); if (open) Furnish(x, y, z, t, Yy(y + 1) - Slab * 0.5f); if (y > 0) Flat(p, x0, x1, z0, z1, b, -1, Face.Ceiling, paint);
         for (int e = 0; e < 4; e++) { int dx = e == 0 ? -1 : e == 1 ? 1 : 0, dz = e == 2 ? -1 : e == 3 ? 1 : 0; if (Lost(x + dx, y, z + dz)) Lip(x, y, z, dx, dz, t, b, y == 0); }
+        if (rough || piece || !open || h.Hash(x, y, z + 500) > 0.4f) return;   // pipes: one up the corner of the room, one under the ceiling that ends in the hole
+        for (int e = 0; e < 4; e++)
+        {
+            int dx = e == 0 ? -1 : e == 1 ? 1 : 0, dz = e == 2 ? -1 : e == 3 ? 1 : 0; if (!Lost(x + dx, y, z + dz)) continue; const float r = 0.055f; float top = Yy(y + 1) - Slab * 0.5f, out_ = 0.25f + 0.7f * h.Hash(x + 7, y, z + 500), high = top - 0.3f, px = dx > 0 ? x0 + 0.3f : dx < 0 ? x1 - 0.3f : x0 + 0.3f, pz = dz > 0 ? z0 + 0.3f : dz < 0 ? z1 - 0.3f : z0 + 0.3f;
+            Box(px - r, t, pz - r, px + r, top, pz + r, Face.Metal, Face.Metal); if (dx != 0) Box(dx > 0 ? px : x0 - out_, high - r, pz - r, dx > 0 ? x1 + out_ : px, high + r, pz + r, Face.Metal, Face.Metal); else Box(px - r, high - r, dz > 0 ? pz : z0 - out_, px + r, high + r, dz > 0 ? z1 + out_ : pz, Face.Metal, Face.Metal); return;
+        }
     }
     void Top(int x, int y, int z)
     {
