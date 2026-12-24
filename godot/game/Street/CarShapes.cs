@@ -40,7 +40,7 @@ public static class CarShapes
     }
 
     /// <summary>Faces, collected first; Finish gives every corner the mean of the faces round it that do not turn away by more than 38 degrees, so edges stay edges and round is round.</summary>
-    sealed class Skin
+    public sealed class Skin
     {
         readonly List<Vector3> p = new(); readonly List<(float, float)> part = new();
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float kind, float tone = 0) { if ((c - a).Cross(b - a).LengthSquared() + (d - a).Cross(c - a).LengthSquared() < 1e-12f) return; p.Add(a); p.Add(b); p.Add(c); p.Add(d); part.Add((kind, tone)); }
@@ -49,11 +49,12 @@ public static class CarShapes
             Vector3 P(int x, int y, int z) => c + new Vector3(x * h.X, y * h.Y, z * h.Z); Quad(P(-1, -1, 1), P(-1, 1, 1), P(1, 1, 1), P(1, -1, 1), kind, tone); Quad(P(1, -1, -1), P(1, 1, -1), P(-1, 1, -1), P(-1, -1, -1), kind, tone);
             Quad(P(1, -1, 1), P(1, 1, 1), P(1, 1, -1), P(1, -1, -1), kind, tone); Quad(P(-1, -1, -1), P(-1, 1, -1), P(-1, 1, 1), P(-1, -1, 1), kind, tone); Quad(P(-1, 1, 1), P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), kind, tone); Quad(P(-1, -1, -1), P(-1, -1, 1), P(1, -1, 1), P(1, -1, -1), kind, tone);
         }
-        public ArrayMesh Finish(Material mat)
+        /// <summary>seat: height of the driver's head and how far forward it is; the glass draws an outline there.</summary>
+        public ArrayMesh Finish(Material mat, Vector2 seat)
         {
             int n = part.Count; var fn = new Vector3[n]; var at = new Dictionary<Vector3I, List<int>>(); Vector3I Key(Vector3 q) => new((int)MathF.Round(q.X * 800), (int)MathF.Round(q.Y * 800), (int)MathF.Round(q.Z * 800));
             for (int f = 0; f < n; f++) { Vector3 a = p[4 * f], b = p[4 * f + 1], c = p[4 * f + 2], d = p[4 * f + 3]; fn[f] = (c - a).Cross(b - a) + (d - a).Cross(c - a); for (int k = 0; k < 4; k++) { var q = Key(p[4 * f + k]); if (!at.TryGetValue(q, out var l)) at[q] = l = new(); if (!l.Contains(f)) l.Add(f); } }
-            var m = new Mesher(); for (int f = 0; f < n; f++) { var own = fn[f].Normalized(); int k0 = 0; for (int k = 0; k < 4; k++) { var s = Vector3.Zero; foreach (int g in at[Key(p[4 * f + k])]) if (fn[g].Normalized().Dot(own) > 0.79f) s += fn[g]; int v = m.Vert(p[4 * f + k], s.Normalized(), part[f].Item1, part[f].Item2, 0, 0); if (k == 0) k0 = v; } m.Quad(k0, k0 + 1, k0 + 2, k0 + 3); }
+            var m = new Mesher(); for (int f = 0; f < n; f++) { var own = fn[f].Normalized(); int k0 = 0; for (int k = 0; k < 4; k++) { var s = Vector3.Zero; foreach (int g in at[Key(p[4 * f + k])]) if (fn[g].Normalized().Dot(own) > 0.79f) s += fn[g]; int v = m.Vert(p[4 * f + k], s.Normalized(), part[f].Item1, part[f].Item2, seat.X, seat.Y); if (k == 0) k0 = v; } m.Quad(k0, k0 + 1, k0 + 2, k0 + 3); }
             return m.Done(mat);
         }
     }
@@ -110,7 +111,7 @@ public static class CarShapes
                     if (s > 0) skin.Quad(a, b, q, d, part, tone); else skin.Quad(d, q, b, a, part, tone);
                 }
         }
-        Wheels(c, skin, far); if (far < 2) Fittings(kind, c, skin, far, Cut, Point, nA); return skin.Finish(mat);
+        Wheels(c, skin, far); if (far < 2) Fittings(kind, c, skin, far, Cut, Point, nA); return skin.Finish(mat, kind switch { 2 => new(2.05f, 5.0f), 9 => new(2.15f, 2.7f), 1 or 8 => new(1.72f, 0.75f), 4 or 5 => new(1.45f, 0.1f), _ => new(1.18f, 0.08f) });
     }
 
     static void Wheels(Spec c, Skin skin, int far)
@@ -127,7 +128,7 @@ public static class CarShapes
                 }
                 if (far == 2) continue; int spokes = c.Boxy ? 8 : 5; for (int i = 0; i < spokes; i++) { float a = i * MathF.Tau / spokes, d = far == 0 ? 0.2f : 0.3f; Q(P(a - d * 0.7f, R * 0.64f, -0.022f), P(a - d * 1.6f, R * 0.16f, -0.012f), P(a + d * 1.6f, R * 0.16f, -0.012f), P(a + d * 0.7f, R * 0.64f, -0.022f), 6); }
                 for (int i = 0; i < 6; i++) { float a = i * MathF.Tau / 6, b = (i + 1) * MathF.Tau / 6; Q(P(a, R * 0.2f, -0.012f), P(a, 0, -0.006f), P(b, 0, -0.006f), P(b, R * 0.2f, -0.012f), 6); }
-                // the dark inside of the arch
+                if (far == 1) continue;   // the dark inside of the arch
                 for (int i = 0; i < n; i++) { float a = i * MathF.Tau / n, b = (i + 1) * MathF.Tau / n, r = R * 1.18f; if (R + MathF.Cos((a + b) / 2) * r < R * 0.75f) continue; Q(P(b, r, -wide * 1.5f), P(b, r, -0.01f), P(a, r, -0.01f), P(a, r, -wide * 1.5f), 3); Q(P(a, r, -wide * 1.5f), P(a, 0, -wide * 1.5f), P(b, 0, -wide * 1.5f), P(b, r, -wide * 1.5f), 3); }
             }
     }

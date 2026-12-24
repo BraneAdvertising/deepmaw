@@ -12,17 +12,17 @@ public partial class ArmyView : Node3D
 {
     sealed class Batch
     {
-        public MultiMesh Mm; float[] buf; int n; readonly int first;
+        public MultiMesh Mm; readonly MultiMeshInstance3D node; float[] buf; int n; readonly int first;
         public Batch(Node3D parent, Mesh mesh, Material mat, int room, bool shadow)
         {
             first = room; buf = new float[room * 16]; Mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = room, VisibleInstanceCount = 0 };
-            parent.AddChild(new MultiMeshInstance3D { Multimesh = Mm, MaterialOverride = mat, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-3000, -100, -3000), new Vector3(6000, 1500, 6000)) });
+            parent.AddChild(node = new MultiMeshInstance3D { Multimesh = Mm, MaterialOverride = mat, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-3000, -100, -3000), new Vector3(6000, 1500, 6000)) });
         }
         public void Add(in Transform3D t, float a = 0, float b = 0, float c = 0)
         {
             if (n >= first) return; int o = n++ * 16; var q = t.Basis; buf[o] = q.X.X; buf[o + 1] = q.Y.X; buf[o + 2] = q.Z.X; buf[o + 3] = t.Origin.X; buf[o + 4] = q.X.Y; buf[o + 5] = q.Y.Y; buf[o + 6] = q.Z.Y; buf[o + 7] = t.Origin.Y; buf[o + 8] = q.X.Z; buf[o + 9] = q.Y.Z; buf[o + 10] = q.Z.Z; buf[o + 11] = t.Origin.Z; buf[o + 12] = a; buf[o + 13] = b; buf[o + 14] = c; buf[o + 15] = 0;
         }
-        public void Send() { if (n > 0) RenderingServer.MultimeshSetBuffer(Mm.GetRid(), buf); if (n > 0 || Mm.VisibleInstanceCount > 0) Mm.VisibleInstanceCount = n; n = 0; }
+        public void Send() { if (n > 0) RenderingServer.MultimeshSetBuffer(Mm.GetRid(), buf); if (n > 0 || Mm.VisibleInstanceCount > 0) Mm.VisibleInstanceCount = n; node.Visible = n > 0; /* the engine draws an empty MultiMesh once: 80 calls without an army */ n = 0; }
     }
     struct Seen { public float Dust; public Vector3 At; }
     /// <summary>What is left of a machine. The rules keep it as Debris in World.Food until somebody eats it.</summary>

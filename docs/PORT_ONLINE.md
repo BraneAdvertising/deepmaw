@@ -60,6 +60,8 @@ What one eats oneself vanishes in the same picture and comes back if the host do
 Only the host moves them. Ten times a second it tells where the living vehicles and hunters are; a guest shows them between two such words, at the step its picture shows. A shot is told once, with place and speed, and flies on every PC by the rule of core/Combat/Army.cs until the word of its impact. For pictures and sounds: `WorldSim.Army` and `WorldSim.Hunters`, filled on host and guest alike; the events (Siren, Shot, Impact, Wreck, Fin, Lunge, Maul, Beaten) come through `World.Events` at their step.
 Four Godot programs, R 8, 150 to 180 ms, 3 % lost: vehicles 0.2 m off on average, 1.6 m at most, 2 or 3 of about 2 100 looks there on one side only; 44 to 48 shots and impacts per guest, all at the same step. net_test up to R 16 with 20 vehicles: at most 20 m off once. The hunters are sent the same way, but no check has seen one yet; nor a wreck or a siren.
 
+net_test `forces`, 150 to 180 ms, 3 % lost, 120 s: siren, a tank and a flying machine destroyed, 22 moments of hunters (seen, about to bite, bite): all on both guests at their step and place; hunters 0.36 m off on average, 2.3 at most.
+
 Compared (bots that walk through the town; net_test `houses`, net_proof.js `TOWN=1`):
 
 | check | line, each way | rooms | people and cars |
@@ -68,6 +70,22 @@ Compared (bots that walk through the town; net_test `houses`, net_proof.js `TOWN
 | four Godot programs, R 8 | 150 to 180 ms, 3 % lost | 59 houses; list compared twice a second, 59 or 60 times per guest: always the same | 79 people and 19 cars eaten, the same |
 
 About 60 to 80 kbit/s to a guest in the town with the army, about a third of it for people and cars. Largest packet 1 146 bytes.
+
+## A match from lobby to result (core/Net/PartyNet.cs)
+The host chooses mode, hour, weather, rivals and length before it opens the lobby, because every guest builds its world from them (`PartySetup`, sent with the welcome). Then: Lobby, Countdown (3 s, everybody stands still), Play, Over.
+
+| mode | players | swallowed | ends |
+|---|---|---|---|
+| Duel | 2 | has lost | one swallowed, or 8 minutes: the bigger one wins |
+| Feast | 2 to 4 | back after 5 s at a third of the size, never smaller than at the start | 80 % of the food eaten, or 12 minutes; order by food eaten |
+| Free | 2 to 4, 0 to 3 rivals | as Feast | as Feast |
+| Last | 3 or 4, 0 to 3 rivals | out, watches the others | one left, no player left, or 12 minutes |
+
+A host who leaves ends the match with a result for all. If its program dies, each guest shows what it knew. A guest whose line is cut is waited for 60 s; its program knocks again by itself every 8 s for 40 s (`Rejoining`), builds the world anew and plays on; checked with real programs, a cut of 18 s in a duel (PARTY=cut). One who says goodbye is gone at once. Fewer than two people: over. New players may come into a running Feast or Free, not into Duel or Last. When all say yes at the end, the same people play again in a new world.
+
+For an interface, the same on every PC:
+- `OnlineGame`: `Party`, `Rules` (the WorldSim, null without a match), `Me`, `Watched`, `Round` (counts up with a rematch: the world is a new one then), `HostGone`; to call: `Host(PartySetup)`, `Yes` (ready, later rematch), host only `StartMatch()`. `OwnPages = false` keeps the plain pages of `PartyPages.cs` away.
+- `Rules`: `Stage`, `StartsIn`, `Roster[seat]` (In, Waiting, Yes, Species, Actor), `Seated`, `AllYes`, `BackIn(actor)` (seconds, 0 it is there, -1 never), `Match` (Left, Elapsed, Devoured, Notices), `End`, `Standings` (best first).
 
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:
@@ -118,4 +136,5 @@ node tools/port/net_proof.js $PWD/godot 60 30 3   # real programs: about 30 s
 REAL=1 EXTRA="--r=3" node tools/port/net_proof.js $PWD/godot 60 30 3
 FIGHT=1 REAL=1 EXTRA="--r=3" node tools/port/net_proof.js $PWD/godot 150 30 3   # they fight: about a minute
 TOWN=1 REAL=1 EXTRA="--r=8" node tools/port/net_proof.js $PWD/godot 150 30 3    # they walk through houses
+PARTY=1 node tools/port/net_proof.js $PWD/godot 150 30 3    # whole matches, every end: about 7 minutes; one of them: PARTY=last
 ```
