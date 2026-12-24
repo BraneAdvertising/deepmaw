@@ -4,6 +4,7 @@ import { BEND, BEND_GLSL } from './bend.js';
 import { makeDetailTexture } from './textures.js';
 import { addGrit, LO } from './model_fx.js';
 import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
+import { SKY_VERT, SKY_FRAG, skySheet, skyDefines, skyDome, skyFill, SKYU } from './sky.js'; import { meadowFx } from './meadow.js';   /* NATURE */
 import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
 import { Shore, tilesGen, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { WX } from './wx.js'; import { Beach, sandShader, sandGrit } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
@@ -23,56 +24,15 @@ export const MOODS = {
     street: { hemiSky: 0x5a9ee0, hemiGround: 0x74543c, hemiI: 1.8, sunI: 6.2, env: 0.36 },   /* the home island: cool sky light from above in the shade; the warmth comes back from the lit walls (js/bounce.js) */
   },
   night: {
-    name: 'Night', elev: 42, sunColor: 0x9cb8ff, sunI: 1.1, hemiSky: 0x2a3e78, hemiGround: 0x141a2c, hemiI: 1.0, fog: 0x0b1632, skyTop: 0x020610, skyHor: 0x16294d, skyGround: 0x0a1020,
+    name: 'Night', elev: 19 /* the moon stands where a player who looks straight ahead can see it */, sunColor: 0x9cb8ff, sunI: 1.1, hemiSky: 0x2a3e78, hemiGround: 0x141a2c, hemiI: 1.0, fog: 0x0b1632, skyTop: 0x020610, skyHor: 0x16294d, skyGround: 0x0a1020,
     glow: 1.25, exposure: 1.25, bloom: 0.5, cloud: 0.3, stars: 1, deep: 0x02101c, shallow: 0x18465c, env: 0.4, cloudCol: 0x6a7aa8,
     /* ---- NIGHT ---- the home island (streets, houses, the beach) gets a brighter, cooler moonlit ambient than the bare mood above: asphalt, pavements and walls stay readable
        between the lamp pools. The bigger scales (TierWorld) keep the values above. */
-    street: { hemiSky: 0x64789e, hemiGround: 0x3a3e50, hemiI: 1.75, sunI: 2.1 },
+    street: { hemiSky: 0x5f7396, hemiGround: 0x343a4c, hemiI: 1.25, sunI: 2.3 },
   },
 };
 
-const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }`;
-// MARKERS: /*@name*/ in the two shaders below are the places where the stages after the city put their own lines in (js/tiers/skydeck.js): keep them when a line moves.
-const SKY_FRAG = `
-varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uSunDir,uSunCol,uCloudCol,uFogCol; uniform float uTime,uStars,uCloud,uBelow,uDisc;
-${UW_GLSL}
-float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+17.1; a*=.5; } return s; }
-/*@decl*/
-void main(){
-  vec3 d = normalize(vDir); float h = d.y; if (uUw.x > 0.) { gl_FragColor = vec4(uwWater(d, 1.), 1.); return; }   /* the lens is under water (js/deepblue.js) */ /*@hor*/
-  vec3 col = mix(uHor, uTop, pow(max(h,0.), 0.42));
-  col = mix(col, uGround, smoothstep(0.0,-0.25,h));
-  col = mix(col, uFogCol, uBelow*smoothstep(0.0,-0.004,h));   // far-clipped water (camera.far = 2.4/fogDen): below the horizon show the fog colour the water would have had (uBelow = 0: unchanged)
-  /*@air*/
-  float s = max(dot(d,uSunDir),0.);
-  col += uSunCol*(pow(s,6.)*0.22 + pow(s,64.)*0.5*(0.3+0.7*uDisc) + pow(s,900.)*3.0*uDisc);
-  col += uSunCol*smoothstep(0.9993,0.9998,s)*10.*uDisc;   /* uDisc 0: the picture the water mirrors, it makes the sun's glitter itself (js/shore.js) */
-  if(h>-0.02){
-    vec2 p = d.xz/(max(h,0.)+0.18)*0.9 + vec2(uTime*0.006,uTime*0.003);
-#ifdef DM_HI
-    /* ---- GFX ---- clouds with shape: a warped field, lit from the sun's side (the same field sampled a step toward the sun says how much cloud is in the way), dark cores, bright rims, and a thin high layer */
-    vec2 q = p*1.3; float w = fbm(q*0.45+3.1); vec2 qw = q + (w-0.5)*1.5; float c0 = fbm(qw);
-    float ov = clamp(uCloud-1.,0.,1.) /* WEATHER: above 1 the sky is overcast: the gaps close, the undersides stay uneven */, uc = min(uCloud,1.); float c = smoothstep(0.46-0.5*ov,0.80-0.42*ov,c0), c1 = fbm(qw + uSunDir.xz*0.3);
-    float lit = clamp(0.55 + (c0-c1)*3.2, 0., 1.), a = c*uc*smoothstep(0.0,0.22-0.12*ov,h);
-    vec3 cc = uCloudCol*(0.4+0.72*lit) * mix(1.0, 0.74, smoothstep(0.62-0.3*ov,0.95-0.25*ov,c0)) + uSunCol*(pow(s,5.)*0.35 + pow(s,24.)*0.5*(1.-c));
-    float ci = fbm(p*vec2(0.3,1.5)+vec2(11.0,uTime*0.002)); ci = smoothstep(0.56,0.92,ci)*0.3*uc*(1.-ov)*smoothstep(0.06,0.45,h);
-    col = mix(col, mix(col, uCloudCol*1.05, 0.85), ci);
-    col = mix(col, cc, a*(0.92+0.08*ov));
-#else
-    float ov = clamp(uCloud-1.,0.,1.); float c = fbm(p*1.3); c = smoothstep(0.48-0.5*ov,0.82-0.4*ov,c)*min(uCloud,1.)*smoothstep(0.0,0.22,h);
-    vec3 cc = uCloudCol*(0.55+0.55*pow(s,3.)) + uSunCol*pow(s,5.)*0.35;
-    col = mix(col, cc, c*(0.85+0.13*ov));
-#endif
-  }
-  if(uStars>0.01 && h>0.){
-    vec2 sp = d.xz/(h+0.4)*180.; vec2 id = floor(sp); float r = h21(id); float tw = step(0.985,r)*smoothstep(0.5,0.,length(fract(sp)-.5));
-    col += vec3(.9,.95,1.)*tw*uStars*(0.6+0.4*sin(uTime*2.+r*50.))*smoothstep(0.,0.15,h);
-  }
-  gl_FragColor = vec4(col,1.);
-}`;
-
+// The sky's own shader is in js/sky.js (its markers too).
 // ONE SEA AT EVERY SIZE: uU is the sea's length unit (1 in the city; it grows with a monster bigger than the city's reference size, in steps: uVA / uVB are the
 // units of the current and the previous step, cross-faded by uMix). Every metric constant below is measured in that unit, so the sea of a world that is the
 // old one scaled down looks exactly like the old sea.
@@ -247,7 +207,7 @@ void main(){
 #endif
 }`;
 
-const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x5f8f3e), T_GRASS2 = new THREE.Color(0x4a7a34), T_FOREST = new THREE.Color(0x2f5a2c), T_ROCK = new THREE.Color(0x77736a), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
+const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x66793c), T_GRASS2 = new THREE.Color(0x526a34), T_FOREST = new THREE.Color(0x384d2b) /* NATURE: the green of grass, not of paint */, T_ROCK = new THREE.Color(0x77736a), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
 /** vertex colour of the island terrain at (x, z): height h, slope. One function for the city island and for every miniature island of the bigger worlds (js/tiers/mini.js). */
 export function terrainColor(n, x, z, h, slope, c) {
   const noise = h >= 2.2 ? n.fbm(x * 0.03, z * 0.03, 3) * 0.5 + 0.5 : 0, fine = n.n2(x * 0.3, z * 0.3) * 0.08;   // the grass-mix noise is only used above 2.2 m (~80 % of the grid is sea)
@@ -380,10 +340,11 @@ export class World {
     const skyUniforms = {
       uTop: { value: new THREE.Color(mood.skyTop) }, uHor: { value: new THREE.Color(mood.skyHor) }, uGround: { value: new THREE.Color(mood.skyGround) }, uSunDir: { value: this.sunDir },
       uSunCol: { value: new THREE.Color(mood.sunColor).multiplyScalar(this.moodKey === 'night' ? 0.5 : 1.0) }, uCloudCol: { value: new THREE.Color(mood.cloudCol) }, uTime: { value: 0 }, uStars: { value: mood.stars }, uCloud: { value: mood.cloud },
-      uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 }, uDisc: { value: 1 }, ...UW,
+      uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 }, uDisc: { value: 1 }, uMoon: { value: this.moodKey === 'night' ? 1 : 0 }, uSkyT: { value: yield* skySheet() }, ...SKYU, ...UW,
     };
-    this.skyMat = new THREE.ShaderMaterial({ defines: this.waterSeg < 200 ? {} : { DM_HI: 1 }, uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+    this.skyMat = new THREE.ShaderMaterial({ defines: skyDefines(LO || this.waterSeg < 200), uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10000, 32, 16), this.skyMat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; group.add(this.sky);
+    skyDome(renderer, this.skyMat, this.opts.sea === undefined ? 0 : this.opts.sea > 1 ? 1536 : 1024);   /* the picture of the clouds */
     yield;
     this.buildEnv(renderer);                     // environment map from sky
     yield;
@@ -402,7 +363,7 @@ export class World {
     } catch (e) { console.warn('env failed', e); }
   }
   // after a lost WebGL context the PMREM render target comes back blank: regenerate it (call from the dm-contextrestored handler)
-  rebuildEnv(renderer) { this.envRT = null; this.buildEnv(renderer); }   // no dispose(): the old target's GL objects died with the lost context (disposing them logs 3 'object does not belong to this context' warnings)
+  rebuildEnv(renderer) { this.envRT = null; skyFill(renderer, this.skyMat); this.buildEnv(renderer); }   // no dispose(): the old target's GL objects died with the lost context (disposing them logs 3 'object does not belong to this context' warnings)
 
   // late sky (mobile): draw the sky after the opaque geometry with depth test so covered pixels skip the 5-octave cloud shader
   setLateSky(on) { this.skyMat.depthTest = !!on; this.sky.renderOrder = on ? 10 : -10; }
@@ -438,7 +399,7 @@ export class World {
         sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec4 uUw; varying vec3 vUwW;\nvoid main() {\n if ( uUw.x > 0. && vUwW.y + 0.4 * sin( vUwW.x * 0.41 + sin( vUwW.z * 0.23 ) ) < -2.8 ) discard;'); }   /* seen from under water the sea life's own floor takes over, as in js/beach.js */
     };
     this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' + (this.shore.lite ? 'L' : this.shore.mid ? 'M' : '') : this.def ? '' : 'U');
-    if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' }); { const M = this.terrainMat, pb = M.onBeforeCompile; M.onBeforeCompile = (sh, r) => { pb.call(M, sh, r); if (this.shore) sandGrit(sh); }; }   /* ---- GFX ---- sand and soil with grains at every size */
+    if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' }); { const M = this.terrainMat, pb = M.onBeforeCompile; M.onBeforeCompile = (sh, r) => { pb.call(M, sh, r); if (this.shore) sandGrit(sh); }; meadowFx(M); /* NATURE */ }   /* ---- GFX ---- sand and soil with grains at every size */
     this.terrainMeshes = []; this.terrainTiles = [];
     // skirts (terrainLod only): every tile border vertex gets a copy 4 m lower; strips between them hide the cracks that appear where a
     // stride-1 tile meets a stride-4 tile (the lower-res edge line can sit up to ~1-2 m above the full-res edge)

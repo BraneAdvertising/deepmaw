@@ -5,7 +5,7 @@ import { KINDS } from './kinds.js';
 import { LO, fxc, leafFx } from './model_fx.js';
 import { panel, wheels } from './model_veh.js';
 import { limb } from './model_life.js';
-import { bush } from './model_props.js';
+import { bush } from './flora_models.js';
 import { PR, SURF, printFx } from './print.js';
 
 const N0 = fxc(0, 0), T1 = fxc(1, 0), GL = fxc(0, 2), CH = fxc(0, 3), LP = fxc(0, 4), P1 = fxc(1, 1), PI2 = Math.PI / 2;

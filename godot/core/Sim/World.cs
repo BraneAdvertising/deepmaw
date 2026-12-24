@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+
+namespace Deepmaw.Core;
+
+/// <summary>What happened in a step. The engine side turns these into sound, effects and shaking; rules never call the engine.</summary>
+public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, Break, Boom, Death }
+
+public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
+
+/// <summary>Everything that exists in one match. One call of Step moves it on by 1/60 s.</summary>
+public sealed class World
+{
+    public const float Dt = 1f / 60f;
+    public readonly Island Island;
+    public readonly Sea Sea;
+    public readonly Food Food;
+    public readonly List<Monster> Monsters = new();
+    /// <summary>Lanes add their own systems here (people, traffic, police, buildings, story); they run in this order after the monsters.</summary>
+    public readonly List<ISystem> Systems = new();
+    /// <summary>What stands in the way of a body; the city sets it.</summary>
+    public IObstacles Obstacles;
+    /// <summary>Filled during a step, read by the engine side, then cleared by it.</summary>
+    public readonly List<SimEvent> Events = new(256);
+    public readonly Rng Rng;
+    public float Time { get; private set; }
+    public long Tick { get; private set; }
+
+    public World(uint seed, float islandRadius = 560) { Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }
+
+    public Monster Add(Monster m) { m.Id = Monsters.Count; Monsters.Add(m); m.Y = m.PrevY = MathF.Max(Island.HeightAt(m.X, m.Z), -0.72f * m.R); return m; }
+
+    public void Step()
+    {
+        Tick++; Time += Dt;
+        for (int i = 0; i < Monsters.Count; i++) if (Monsters[i].Alive) Monsters[i].Step(this, Dt);
+        for (int i = 0; i < Systems.Count; i++) Systems[i].Step(this, Dt);
+    }
+    public void Emit(EventKind k, float x, float y, float z, float size, int actor, int target = -1) { if (Events.Count < 4096) Events.Add(new SimEvent(k, x, y, z, size, actor, target)); }
+}
+
+public interface ISystem { void Step(World w, float dt); }
+
+public interface IObstacles
+{
+    /// <summary>Pushes a round body out of what it cannot walk through. y0..y1 is the height it fills.</summary>
+    void Collide(ref float x, ref float z, float radius, float y0, float y1);
+    /// <summary>Height of the floor a body of this radius stands on at or below y (roofs, bridges), or NaN for the ground.</summary>
+    float FloorAt(float x, float z, float y, float radius);
+}
+
+/// <summary>Turns uneven frames into even steps. Blend is how far the picture stands between the last two steps.</summary>
+public sealed class Clock
+{
+    double left;
+    public float Blend { get; private set; }
+    public float Scale = 1;
+    /// <summary>Number of steps for this frame; after a long hitch the rest is dropped instead of caught up.</summary>
+    public int Advance(double frame, int most = 5)
+    {
+        left += Math.Min(frame, 0.25) * Scale; int n = (int)(left / World.Dt);
+        if (n > most) { left = 0; n = most; } else left -= n * (double)World.Dt;
+        Blend = (float)(left / World.Dt); return n;
+    }
+}

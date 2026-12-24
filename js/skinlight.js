@@ -12,6 +12,7 @@ import { UNIT } from './util.js';
 import { lightHold } from './locallight.js';
 
 export const SP = { deepmaw: 0, ferrox: 1, gormaul: 2, skritch: 3 };
+export const NIGHT = { city: 1, sky: 1 };
 export const SKIN = { on: { value: 1 } /* 0: as before (tests, pictures) */ };
 /* belly, back (factors on the painted colour), the other hue of the patches, light through thin parts */
 const TONE = {
@@ -22,10 +23,10 @@ const TONE = {
 };
 const V4 = () => ({ value: new THREE.Vector4() }), V3 = () => ({ value: new THREE.Vector3() });
 /** per creature; js/bounce.js shadeK() adds them to the kaiju uniforms */
-export const skinK = () => ({ uSkA: { value: new THREE.Vector4(0, 1, 0, 0) } /* species, radius in city metres, dust 0..1, height of the feet */, uSkB: V3(), uSkC: V3(), uSkH: V3(), uSkT: V3(), uSkF: V4() /* haze about the feet: colour, strength */, uSkR: V3() /* the sky behind it, for the rim */ });
+export const skinK = () => ({ uSkA: { value: new THREE.Vector4(0, 1, 0, 0) } /* species, radius in city metres, dust 0..1, height of the feet */, uSkB: V3(), uSkC: V3(), uSkH: V3(), uSkT: V3(), uSkF: V4() /* haze about the feet: colour, strength */, uSkR: V3() /* the sky behind it, for the rim */, uSkN: V3() /* the lit city round it at night */, uSkM: V3() /* the night sky above it */ });
 
 const HEAD = `
-varying vec4 vFl; uniform vec4 uSkA, uSkF; uniform vec3 uSkB, uSkC, uSkH, uSkT, uSkR; uniform float uSkOn; float skThin = 0.0, skLid = 1.0;
+varying vec4 vFl; uniform vec4 uSkA, uSkF; uniform vec3 uSkB, uSkC, uSkH, uSkT, uSkR, uSkN, uSkM; uniform float uSkOn; float skThin = 0.0, skLid = 1.0;
 vec3 skH3( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 /* no skin is whiter than old bone: strong sun must not wash its colour out */
 vec3 skKnee( vec3 c ) { float l = max( dot( c, vec3( 0.3, 0.59, 0.11 ) ), 1e-4 ), k = l < 0.09 ? l : 0.09 + 0.12 * ( 1.0 - exp( ( 0.09 - l ) / 0.12 ) ); return max( mix( vec3( k ), c * ( k / l ), 1.0 + 0.1 * smoothstep( 0.08, 0.4, l ) ), 0.0 ); }
@@ -65,19 +66,23 @@ if ( uSkOn > 0.0 && uWtM.x > 0.3 ) {
   /* dust on what looks up, soot in the folds */
   if ( uSkA.z > 0.01 ) { float d = uSkA.z * hide * smoothstep( 0.05, 0.8, bn.y + 0.5 * ( mid - 0.5 ) + 0.4 * ( big - 0.5 ) ) * dry; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.275, 0.24 ), 0.72 * d ); gl += 0.4 * d; metalnessFactor *= 1.0 - 0.7 * d; hg *= 1.0 - 0.5 * d; }
   roughnessFactor = clamp( mix( roughnessFactor, roughnessFactor + gl, uSkOn * dry ), 0.14, 1.0 );
-  if ( uSkA.x != 1.0 ) roughnessFactor = max( roughnessFactor, ( 0.44 + 0.2 * w2 * ( mid - 0.5 ) ) * hide * dry * uSkOn );   /* dry hide has a sheen, not a varnish */
+  { /* dry hide has a broad sheen, not a varnish; rock is rough and only its fresh edges glint; relief finer than a pixel becomes roughness instead of sparks */
+    float ro = uSkA.x < 0.5 ? 0.54 : uSkA.x < 1.5 ? 0.3 : uSkA.x < 2.5 ? 0.8 - 0.36 * smoothstep( 0.8, 0.9, bmN3( p * vec3( 31.0, 57.0, 31.0 ) ) ) * w2 : 0.56; vec3 vn = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) ); ro += 0.35 * min( 1.0, dot( vn, vec3( 1.0 ) ) ); roughnessFactor = max( roughnessFactor, min( 1.0, ro + 0.12 * w2 * ( mid - 0.5 ) ) * hide * mix( 1.0, 0.72, uWtA.x ) * uSkOn ); }
   if ( hg != 0.0 ) { vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ) * faceDirection, s = length( sx ) / max( length( dFdx( p ) ), 1e-7 ) * uSkOn; vec3 g = sign( dt ) * ( dFdx( hg ) * s * r1 + dFdy( hg ) * s * r2 ), n = abs( dt ) * normal - g; float l = length( n ); if ( l > 1e-12 ) normal = normalize( mix( normal, n / l, 0.85 ) ); }
 }
 else if ( uSkOn > 0.0 && uWtM.y < 0.5 ) { /* the eye: a clear film over the painted ball */ float nv = abs( dot( normal, normalize( vViewPosition ) ) ); skLid = smoothstep( 0.0, 0.55, nv ); diffuseColor.rgb *= 0.35 + 0.95 * skLid; roughnessFactor = 0.06; metalnessFactor = 0.0; }
 #include <clearcoat_normal_fragment_begin>`;
 const LIGHT = `
 if ( uSkOn > 0.0 ) { vec3 V = normalize( vViewPosition ), U = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ); float nv = clamp( dot( normal, V ), 0.0, 1.0 ), up = 0.5 + 0.5 * dot( normal, U );
-  if ( uSkA.x != 1.0 && uWtM.x > 0.75 ) reflectedLight.directSpecular *= mix( 0.42, 1.0, uWtA.x );   /* the sun's sheen on dry hide would bleach its colour */
+  if ( uSkA.x != 1.0 && uWtM.x > 0.75 ) reflectedLight.directSpecular *= mix( uSkA.x > 1.5 && uSkA.x < 2.5 ? 0.3 : 0.42, 1.0, uWtA.x );   /* the sun's sheen on dry hide would bleach its colour */
   if ( uWtM.x > 0.75 ) { vec3 sn = normalize( mix( normalize( vNormal ) * faceDirection, normal, 0.2 ) ); float fr = pow( 1.0 - clamp( dot( sn, V ), 0.0, 1.0 ), 3.5 ); reflectedLight.indirectSpecular += uSkR * fr * ( 0.25 + 0.75 * up ) * uSkOn;
   #if NUM_DIR_LIGHTS > 0
     { vec3 L = directionalLights[ 0 ].direction; float bk = pow( clamp( - dot( V, L ), 0.0, 1.0 ), 3.0 ), wr = clamp( ( dot( normal, L ) + 0.45 ) / 1.45, 0.0, 1.0 ) - clamp( dot( normal, L ), 0.0, 1.0 ); reflectedLight.directDiffuse += directionalLights[ 0 ].color * uSkT * ( skThin * skThin * bk * 0.35 + 0.012 * wr * ( 1.0 - uWtM.y ) * step( 0.01, uSkT.x ) ) * ( 1.0 - uKzS.z ) * uSkOn * 0.32; }
   #endif
   }
+  if ( uWtM.x > 0.3 && uSkN.x + uSkM.z > 0.0 ) { /* night: windows, lamps and fires light it from the sides and from below, most at the feet, a little more from one side; the sky from above. A little of it does not ask how dark the hide is */
+    vec3 nw = inverseTransformDirection( normal, viewMatrix ); float hy = clamp( ( ( cameraPosition - ( vec4( vViewPosition, 0.0 ) * viewMatrix ).xyz ).y - uSkA.w ) / ( 2.4 * uSkA.y ), 0.0, 1.0 );
+    vec3 li = uSkN * ( 0.05 + 0.95 * pow( max( 0.0, 0.42 + 0.58 * dot( nw, vec3( 0.76, - 0.2, 0.62 ) ) ), 2.2 ) + 0.2 * pow( max( 0.0, 0.3 - 0.7 * dot( nw, vec3( 0.76, 0.1, 0.62 ) ) ), 2.0 ) ) * ( 1.0 - 0.6 * hy ) * ( 1.0 - 0.7 * vFl.x ) + uSkM * pow( 0.5 + 0.5 * nw.y, 1.6 ); reflectedLight.indirectDiffuse += li * ( diffuseColor.rgb * ( 1.0 - 0.4 * metalnessFactor ) + 0.014 ) * uSkOn; reflectedLight.indirectSpecular += li * ( 1.0 - roughnessFactor * 0.7 ) * ( 0.012 + 0.05 * pow( 1.0 - nv, 2.0 ) ) * ( 1.0 + 1.5 * uWtA.x ) * uSkOn; }
   else if ( uWtM.x < 0.1 && uWtM.y < 0.5 ) { /* the window of the sky in the wet film, and a small sharp light beside it */ vec3 r = reflect( - V, normal ), R = normalize( cross( U, V ) ); float w = smoothstep( 0.86, 0.95, dot( r, normalize( U * 0.8 + V * 0.62 - R * 0.35 ) ) ), s = smoothstep( 0.985, 0.995, dot( r, normalize( U * 0.55 + V * 0.85 + R * 0.3 ) ) ); reflectedLight.indirectSpecular += ( uSkR * 1.3 + 0.12 ) * w + ( uSkR + 0.25 ) * 2.2 * s; totalEmissiveRadiance *= 0.55 + 0.75 * skLid; }
 }
 #include <lights_fragment_end>`;
@@ -98,7 +103,7 @@ export function skinTick(g, m, c, K, dt) {
   /* dust: houses that come down near by, blasts and bites put it on; water and time take it off */
   const d = g.destroy && g.destroy.dbg, n = d ? d.collapses * 3 + d.explosions * 1.5 + d.carved * 0.01 : 0, last = m._skN ?? n; m._skN = n; const wet = (m.swim && m.swim.on) || (c.wtU && c.wtU.uWtA && c.wtU.uWtA.value.x > 0.35); let z = m._skD || 0; if (n > last && R > 1.5 * u) z += Math.min(0.3, 0.05 * (n - last)); z -= dt * (wet ? 0.5 : 0.006); m._skD = z = z < 0 ? 0 : z > 0.85 ? 0.85 : z;
   A.y = R; A.z = z; A.w = m.y; const h = w && w.hemi, S = w && w.skyMat && w.skyMat.uniforms, F = K.uSkF.value, night = w && w.moodKey === 'night', r = R / u;
-  if (h) { const e = K.uSkR.value, k = (night ? 0.85 : 0.2) * h.intensity; e.set(h.color.r * k, h.color.g * k, h.color.b * k); if (night && S && !g.tier) { e.x += 0.1; e.y += 0.075; e.z += 0.05; } }   /* at night the lit city behind it draws its edge */
+  if (h) { const e = K.uSkR.value, k = (night ? 0.4 : 0.2) * h.intensity; e.set(h.color.r * k, h.color.g * k, h.color.b * k); if (night && S && !g.tier) { e.x += 0.045; e.y += 0.034; e.z += 0.024; } const du = w.moodKey === 'sunset' ? 0.22 : night ? 1 : 0, sp = w.mode === 'space' ? 0 : 1; K.uSkN.value.set(1.0, 0.64, 0.36).multiplyScalar(0.62 * (m.palKey === 'ferrox' ? 0.7 : 1) * du * sp * (g.tier ? 0.25 : 1) * NIGHT.city); K.uSkM.value.set(0.3, 0.46, 0.9).multiplyScalar(0.42 * du * sp * NIGHT.sky); }   /* at night the lit city behind it draws its edge */
   if (S && w.mode !== 'space' && !g.tier && g.camera.position.y > 0 && r > 12) { const q = Math.min(1, (r - 12) / 40), H = S.uHor.value, dk = night ? 0.7 : 0.62; F.set(H.r * dk, H.g * dk, H.b * dk, 0.2 * q); } else F.w = 0;
   /* DEEPMAW's lure lights what is around it: faint by day, a lamp at night */
   if (m.palKey === 'deepmaw' && c.bones && c.bones.x_lure_3 && w && w.mode !== 'space') { c.bones.x_lure_3.getWorldPosition(_v); if (_v.x === _v.x) lightHold(m._lureI || (m._lureI = {}), _v.x, _v.y, _v.z, (night ? 3.2 : 1.8) * R, m.pal ? m.pal.glowHex : 0x38f0ff, night ? 0.3 : 0.025); }

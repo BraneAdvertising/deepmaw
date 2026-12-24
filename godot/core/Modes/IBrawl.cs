@@ -1,0 +1,22 @@
+namespace Deepmaw.Core.Modes;
+
+/// <summary>All that the modes know about fighting. The fight lane implements it on core/Combat and core/Ai; until then Sparring stands in.
+/// The modes decide who, when and why; the brawl decides how, and owns the rival's In while Fighting is true.</summary>
+public interface IBrawl : ISystem
+{
+    /// <summary>0..1.</summary>
+    float Health(int id);
+    /// <summary>On the ground, helpless.</summary>
+    bool Down(int id);
+    /// <summary>World time of the last blow it took from another monster, and whose it was (-1 nobody).</summary>
+    float HurtAt(int id);
+    int HurtBy(int id);
+    /// <summary>The world in which blows count (the truce is over).</summary>
+    bool Open { get; set; }
+    void Fight(int id, int foe);
+    void Rest(int id);
+    bool Fighting(int id);
+    void Heal(int id, float share);
+    /// <summary>A monster comes into the match.</summary>
+    void Enter(Monster m, Skill skill, bool computer);
+}

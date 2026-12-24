@@ -12,16 +12,21 @@ run storywx node story_weather.js
 run smoke   node smoke.js
 run combat  node combat.js
 run melee   node melee.js
+run review_fight env PART=fight node review.js
+run review_seam env PART=seam node review.js
 run body    node body.js
 run clinch  node clinch.js
 run destruction node destruction.js
+run houses  node houses.js
 run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js
 run world   env CH=world END=1 node chapter.js
 run duel    node duel.js
+run modes   node modes.js
 run audio_leak node audio_leak.js
 run audio_stress node audio_stress.js
 run audio_distance node audio_distance.js
+run sound node sound.js
 run nuke    node nuke.js
 run kaiju   node kaiju.js
 run kaiju_assets node kaiju_assets.js
@@ -41,6 +46,7 @@ run swim_anim node swim_anim.js
 run sealife node sealife.js
 run ocean   node ocean.js
 run shore   node shore.js
+run nature  node nature.js
 run tris    node tris.js
 run waterfx node waterfx.js
 run units   node units.js
@@ -48,28 +54,50 @@ run cheats  node cheats.js
 run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
+run ui      node ui.js
 run weight  node weight.js
+run gait    node gait.js
 run moves  node moves.js
 run truce   node truce.js
 run fight   node fight.js
 run speed   node speed.js
 run weather node weather.js
+run sky     node sky.js
 run alive   node alive.js
 run look    node look.js
 run siege   node siege.js
+run fxlook node fxlook.js
 run heat node heat.js
+run late12 env T=1,2 node late.js
+run late35 env T=3,4,5 node late.js
+run latech env T=chain,end node late.js
+run latemem env T=mem4,mem2 node late.js
 run bench node bench.js
 run ultra node ultra.js
 run skin node skin.js
 run flesh node flesh.js
 run desktop_menu env PART=menu node desktop.js
 run desktop_play env PART=play node desktop.js
+run pad node pad.js
 run citylife node citylife.js
 run places node places.js
+run net_fight node net_fight.js
+run net_line node net_line.js
+run net_world env PART=world node net_world.js
+run net_tier env PART=tier node net_world.js
+run net_houses node net_houses.js
+run net_coop node net_coop.js
+run net_mix env TIER=1 node net_mix.js
+run net_phone env Q=low,mobile TIER=1 node net_mix.js
 run citylife_low env Q=low node citylife.js
 run play_1 env PART=1 node play.js
 run play_2 env PART=2 node play.js
+run quality node quality.js
+run spawn node spawn.js
 for p in rules fort easier isles fission menu; do run check_$p env PART=$p node check.js; done
+run story_open env PART=open node story.js
+run story_reel env PART=reel node story.js
+run story_beat env PART=beat node story.js
 run carry_rules env PART=rules node carry.js
 run carry_keep env PART=keep node carry.js
 run carry_full1 env PART=full FROM=2 TO=7 node carry.js
