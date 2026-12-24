@@ -13,7 +13,7 @@ public partial class Stage : Node3D
     public Fx Fx { get; private set; }
     /// <summary>The fights and the army to draw; without them those of the match (online has its own, core/Net).</summary>
     public Core.Combat.Brawl Fights; public Core.Combat.Army Troops; Core.Combat.Army Force => Troops ?? w.Match?.Army;
-    ArmyView army; DebrisView debris;
+    ArmyView army; SoldierView soldiers; DebrisView debris;
     /// <summary>What goes with the first island when a kaiju swallows it whole.</summary>
     public readonly List<Node3D> OfHome = new(); bool gone; public void NoTown() => gone = true;
     public Stage() { }
@@ -22,7 +22,7 @@ public partial class Stage : Node3D
     {
         DebrisView.On = true; AddChild(look = new Look(hour, weather)); if (w.Town != null) look.Light(Lamps.Of(w.Town)); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); if (w.Town != null) { AddChild(town = new TownView(w.Town)); if (w.Breaking != null) { AddChild(houses = HouseView.Of(w)); houses.Took = town.Open; } } if (w.Crowd != null) { AddChild(crowd = new CrowdView(w)); AddChild(beams = new HeadLamps(w)); } AddChild(food = new FoodView(w.Food, w.Crowd != null)); AddChild(plants = new PlantsView(w));
         foreach (var n in new Node3D[] { ground, town, houses, crowd, beams, food, plants }) if (n != null) OfHome.Add(n);
-        AddChild(Fx = new Fx { Ground = (x, z) => Mathf.Max(0, w.Island.HeightAt(x, z)) }); AddChild(army = new ArmyView(w, Fx)); AddChild(debris = new DebrisView(w, Fx));
+        AddChild(Fx = new Fx { Ground = (x, z) => Mathf.Max(0, w.Island.HeightAt(x, z)) }); AddChild(army = new ArmyView(w, Fx)); AddChild(soldiers = new SoldierView()); AddChild(debris = new DebrisView(w, Fx));
         Quality.Changed += Reach; Reach();
     }
     public override void _ExitTree() => Quality.Changed -= Reach;
@@ -30,7 +30,7 @@ public partial class Stage : Node3D
     void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } }
     public void Apply(List<SimEvent> events) { Lap.Mark("town events"); food.Apply(events); Lap.Mark("food events"); plants.Apply(events); Lap.Mark("plant events"); Fx.Apply(events, w, Force); army.Apply(events, Force); debris.Apply(events); Lap.Mark("effect events"); }
     /// <summary>Moves the effects on by dt. Draw does it; a picture that plays ahead without drawing calls it for each step.</summary>
-    public void Effects(float blend, float dt) { var eye = GetViewport().GetCamera3D(); if (eye == null) return; Fx.Rays(w, Fights ?? w.Match?.Brawl as Core.Combat.Brawl, blend, dt); army.Draw(Force, eye, blend, dt); debris.Draw(eye, dt); Fx.Draw(eye, dt); Lap.Mark("effects"); }
+    public void Effects(float blend, float dt) { var eye = GetViewport().GetCamera3D(); if (eye == null) return; Fx.Rays(w, Fights ?? w.Match?.Brawl as Core.Combat.Brawl, blend, dt); army.Draw(Force, eye, blend, dt); soldiers.Draw(Force, eye, blend, dt, look.ShadowReach); debris.Draw(eye, dt); Fx.Draw(eye, dt); Lap.Mark("effects"); }
     public void Draw(float blend, ChaseCamera cam, Monster hero, float dt, Vector4? watched = null /* PlantsView.Draw: whom the camera follows, if not the hero */) { if (Main.Arg("open") != null && w.Breaking != null && w.Breaking.Houses.Count == 0) { System.Span<int> some = stackalloc int[64]; int n = ((IHouses)w.Town).Near(hero.X, hero.Z, 60, some); for (int i = 0; i < n; i++) w.Breaking.Houses[some[i]] = ((IHouses)w.Town).Open(some[i]); }   /* --open: untouched houses drawn as rooms, to compare with whole ones */ if (Main.Arg("hide") is string no) foreach (var c in GetChildren()) if (c is Node3D n && no.Contains(c.GetType().Name)) n.Visible = false; look.Fit(cam.Arm, FarLook.K(hero.R)); Effects(blend, dt); if (gone) return; if (Main.Arg("open") != null && w.Breaking != null && w.Breaking.Houses.Count == 0) { System.Span<int> some = stackalloc int[64]; int n = ((IHouses)w.Town).Near(hero.X, hero.Z, 60, some); for (int i = 0; i < n; i++) w.Breaking.Houses[some[i]] = ((IHouses)w.Town).Open(some[i]); }   /* --open: untouched houses drawn as rooms, to compare with whole ones */ beams?.Draw(blend, cam.GlobalPosition, look.LampLight); Lap.Mark("light"); crowd?.Draw(blend, cam, look.ShadowReach); Lap.Mark("people and cars"); houses?.Draw(blend, w.Time, Main.Arg("shot") != null); Lap.Mark("town, houses"); plants.Draw(cam, hero, dt, watched, shadow: look.ShadowReach); Lap.Mark("plants"); }
     /// <summary>Waits for the trial of the first start, then draws the world once at every level from a few places, so that no drawing program is made in play. The caller covers the screen.</summary>
     static bool toured;

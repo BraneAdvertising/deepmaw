@@ -3289,3 +3289,11 @@ Cost, same two views before and after: 480 to 670 and 531 to 709 draw calls, 2.1
 **Seen, not fixed:** in the online test monsters of R 16 that stand still drift up to 4 m in 20 s and go on biting; cause not looked for.
 
 Added after part 9: the hospital was looked at in the town of seed 7 (wing at -66, -172; both signs lit at night; the canopy of the ambulances was out of view). The parts are listed in godot/LICENSES.md.
+## 2026-12-24 Port, effects lane (branch h33/fx), step 7: soldiers on foot
+- h33/fight f9b3eaa4 (core/Combat/Soldiers.cs) merged. The rules are theirs; this lane draws.
+- godot/game/Fx/SoldierView.cs, shaders/fx/soldier.gdshader: the police figure of the street lane with its own movements (idle, walk, run, fall; "film", both hands before the face, serves for aiming) in camouflage. Helmet, vest, pouches, pack and rifle are made in code, cut to the size of the figure's bones; the rifle lies in the right hand and points at the monster with the pitch of the rules. Three levels of detail, only what is in the picture. Drawn through the stage, so in every scene that has an army.
+- Fx: the event Rifle gives a flash, three tracers and a spark where they hit.
+- demo/fx_game.tscn --scene=soldiers. The demo now lets the game choose anew who is in the picture after it has moved the camera; before, people and soldiers were missing in it.
+- Picture: docs/art/port/fx_soldiers.jpg, both from the real game, R 6.
+- godot/test: 191 PASS, 0 FAIL. Build 0 errors.
+- Not verified: running, falling and lying soldiers by eye, flash and tracers by eye, soldiers eaten, night, movement, the cost of 48 soldiers; online they do not come yet (Army.March, fight lane).
