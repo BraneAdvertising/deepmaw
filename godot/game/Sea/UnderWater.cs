@@ -9,6 +9,9 @@ public partial class UnderWater : Node3D
 {
     ShaderMaterial dim, haze; MeshInstance3D a, b; Vector3 sun = Vector3.Up; float strength = 1;
     public bool Under { get; private set; }
+    /// <summary>Metres the lens lies under water, as the layer over the picture counts them for a giant; below 0: it is in the air (Look.Bodies).</summary>
+    public static float Deep { get; private set; } = -1;
+    public override void _ExitTree() => Deep = -1;
     public override void _Ready() { (a, dim) = Layer("under_dim", 100); (b, haze) = Layer("under_haze", 101); Visible = false; }
     (MeshInstance3D, ShaderMaterial) Layer(string name, int order)
     {
@@ -27,6 +30,7 @@ public partial class UnderWater : Node3D
         Under = eye.Y < level + 0.25f; Visible = Under; float shallow = 1 - Num.Smooth(12, 60, (level - bed) / Big(r)), night = 1 - Num.Smooth(0, 0.25f, strength);
         var tint = new Vector3(0.010f, 0.075f, 0.120f).Lerp(new Vector3(0.022f, 0.190f, 0.200f), shallow) * Num.Lerp(1, 0.10f, night) * (1 - 0.45f * gale) * MathF.Min(2, MathF.Sqrt(clear)); if (night > 0) tint = new Vector3(tint.X * Num.Lerp(1, 0.6f, night), tint.Y * Num.Lerp(1, 0.75f, night), tint.Z * Num.Lerp(1, 1.5f, night));   // moonlight is blue, never turquoise
         RenderingServer.GlobalShaderParameterSet(Names.Of("sea_sun"), new Vector4(sun.X, sun.Y, sun.Z, strength)); RenderingServer.GlobalShaderParameterSet(Names.Of("sea_tint"), new Vector4(tint.X, tint.Y, tint.Z, Num.Lerp(75, 48, shallow) * (1 - 0.35f * gale) * Big(r) * clear));
+        Deep = Under ? MathF.Max(0, level - eye.Y) / clear / MathF.Max(1, Num.Lerp(75, 48, shallow) * (1 - 0.35f * gale) * Big(r) * clear / 75) : -1;
         if (Under) { dim.SetShaderParameter(Names.Of("clear"), clear); haze.SetShaderParameter(Names.Of("clear"), clear); dim.SetShaderParameter(Names.Of("level"), level); haze.SetShaderParameter(Names.Of("level"), level); }
     }
 }

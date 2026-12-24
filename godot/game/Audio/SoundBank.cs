@@ -45,12 +45,13 @@ public sealed class SoundBank
     public static SoundBank Again() { if (kept == null) return kept = coming?.GetAwaiter().GetResult() ?? new SoundBank(); kept.cues.Clear(); return kept; }
     SoundBank()
     {
-        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "deep", "ends", "beds", Main.Arg("music") == "old" ? "music_old" : "music" }) Read(p);
+        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "deep", "ends", "more", "space", "beds", Main.Arg("music") == "old" ? "music_old" : "music", Main.Arg("music") == "old" ? "" : "pieces" }) Read(p);
         if (FileAccess.FileExists(Home + "levels.json") && Json.ParseString(FileAccess.GetFileAsString(Home + "levels.json")).AsGodotDictionary() is { } d) foreach (var (k, v) in d) levels[k.AsString()] = v.AsFloat32Array();
         Milliseconds = t.Elapsed.TotalMilliseconds;
     }
     void Read(string pack)
     {
+        if (pack == "") return;
         if (!FileAccess.FileExists(Home + pack + ".json") || !FileAccess.FileExists(Home + pack + ".pak")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
         var all = FileAccess.GetFileAsBytes(Home + pack + ".pak");
         foreach (var e in Json.ParseString(FileAccess.GetFileAsString(Home + pack + ".json")).AsGodotArray())
@@ -58,6 +59,7 @@ public sealed class SoundBank
             var d = e.AsGodotDictionary(); string name = d["name"].AsString(); int at = d["at"].AsInt32(), len = d["len"].AsInt32(), colon = name.IndexOf(':'); if (colon > 0) name = name[..colon];
             var s = AudioStreamOggVorbis.LoadFromBuffer(all.AsSpan(at, len).ToArray()); if (s == null) { GD.PushWarning($"sound {name} cannot be read"); continue; }
             if (d.TryGetValue("loop", out var from)) { s.Loop = true; s.LoopOffset = from.AsDouble(); }
+            if (d.TryGetValue("beats", out var beats)) { s.Loop = false; s.BeatCount = beats.AsInt32(); s.Bpm = d["bpm"].AsDouble(); }   /* a piece of music with its rest: played in a list */
             if (!takes.TryGetValue(name, out var l)) takes[name] = l = new(); l.Add(new Take { Stream = s, M = d["m"].AsSingle(), Seconds = d["sec"].AsSingle() }); Count++;
         }
     }

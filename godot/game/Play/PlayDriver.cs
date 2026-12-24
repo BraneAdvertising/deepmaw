@@ -68,7 +68,7 @@ public partial class PlayDriver : Node
     {
         if (g.Loading || g.World?.Match == null) { See(false); return; } var cam = Find<ChaseCamera>(g); var P = g.Player; var w = g.World; menuT = 0; if (human == null) { human = new HumanPilot(w.Match, seed); Say($"loaded, mouse {Input.MouseMode}"); }
         if (w.Match.Ending != Ending.None || g.Knock.Close > 0.05f) { if (w.Match.Ending != Ending.None) LetGo(); if (clockT >= endAt) { endAt = clockT + 0.4; Say($"the end: {w.Match.Ending} at {w.Time:F1} s, close {g.Knock.Close:F2}"); Take($"end_{clockT:0000.0}"); LetGo(); return; /* what follows would switch the picture off again */ } else See(false); if (w.Match.Ending != Ending.None) return; }   /* the last blow and what follows it: a picture every 0.4 s */
-        human.Step(w); var c = P.In; P.In = default; bool moves = c.MoveX * c.MoveX + c.MoveZ * c.MoveZ > 0.01f; Turn(cam, human.Now is HumanPilot.Doing.Fight ? c.AimYaw : moves ? MathF.Atan2(c.MoveX, c.MoveZ) : cam.Yaw, dt); Walk(cam, c.MoveX, c.MoveZ);
+        human.Step(w); var c = P.In; P.In = default; if (Main.Arg("stand") != null) c = default; /* a player who does nothing, to see the hero lose */ bool moves = c.MoveX * c.MoveX + c.MoveZ * c.MoveZ > 0.01f; Turn(cam, human.Now is HumanPilot.Doing.Fight ? c.AimYaw : moves ? MathF.Atan2(c.MoveX, c.MoveZ) : cam.Yaw, dt); Walk(cam, c.MoveX, c.MoveZ);
         Hold(Key.Shift, c.Run || c.Dash); Hold(MouseButton.Left, c.Bite); Hold(MouseButton.Right, c.Breath); Hold(Key.G, c.Guard); Hold(Key.E, c.Sweep); Hold(Key.Space, c.Stomp);
         Shots(w.Time, $"R {P.R:F2} at {P.X:F0},{P.Z:F0} eaten {P.Eaten} health {w.Match.Brawl.Health(P.Id):F2} does {human.Now} wedged {human.Wedged}");
     }

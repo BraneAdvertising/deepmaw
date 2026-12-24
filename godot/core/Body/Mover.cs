@@ -85,17 +85,21 @@ public sealed partial class Mover
                 if (walking)
                 {
                     if (u >= duty && u < duty + 0.6f * (1 - duty)) { if (free && (run > 0 || MathF.Abs(omega) < 0.3f || f.Since > 0.42f * brisk)) { inAir++; Lift(ref f, (1 - u) * cycle); f.Share = 1 - u; } }
-                    else if (off > (whirls ? 0.2f : four && MathF.Abs(omega) > 0.3f ? 0.3f : 0.5f * l.Span + 0.12f) && (Feet[i ^ 1].Down || whirls) && inAir < (whirls ? 3 : four ? 2 : 1) && f.Since > (whirls ? 0 :four ? Num.Lerp(0.3f, 0.6f, Num.Clamp01(3 * m.Heavy)) : 0.1f) * brisk * (1 - 0.8f * shoved)) { inAir++; Lift(ref f, (whirls ? 0.2f : 0.32f) * brisk); }   // out of its reach (a sharp turn, a push): it steps before its time instead of being dragged
+                    else if (off > (whirls ? 0.2f : four && MathF.Abs(omega) > 0.3f ? 0.3f : 0.5f * l.Span + 0.12f) && (Feet[i ^ 1].Down || whirls) && inAir < (whirls || four && i < 2 && off > 0.5f ? 3 : four ? 2 : 1) && f.Since > (whirls ? 0 :four ? Num.Lerp(0.3f, 0.6f, Num.Clamp01(3 * m.Heavy)) : 0.1f) * brisk * (1 - 0.8f * shoved)) { inAir++; Lift(ref f, (whirls ? 0.2f : 0.32f) * brisk); }   // out of its reach (a sharp turn, a push): it steps before its time instead of being dragged
                 }
-                else if (off > worst && Feet[i ^ 1].Down) { worst = off; late = i; } if (wasSweeping) f.Yaw += Num.AngDiff(f.Yaw, Yaw) * (1 - MathF.Exp(-10 * dt));   // in a sweep it turns on the ball of its foot
-                float v = walking ? u / duty : 0; f.Roll = walking && f.Down ? Rad * walk * (C.HeelOff * Num.Smooth(0.62f, 1, v) - C.ToesUp * (1 - Num.Smooth(0, 0.16f, v))) : Num.Damp(f.Roll, 0, 12, dt); f.Lift = 0; if (l.Fore) f.Roll = 0;
+                else if (off * (four && i < 2 ? 1.6f : 1) > worst && Feet[i ^ 1].Down) { worst = off * (four && i < 2 ? 1.6f : 1); /* the hind legs carry it and reach less far: they go first */ late = i; } if (wasSweeping) f.Yaw += Num.AngDiff(f.Yaw, Yaw) * (1 - MathF.Exp(-10 * dt));   // in a sweep it turns on the ball of its foot
+                else if (!l.Fore)   /* the body has turned far over a standing foot: the foot turns after it on its ball, instead of being dragged by the leg */
+                {
+                    float twist = Num.AngDiff(f.Yaw, Yaw), much = MathF.Abs(twist) - 0.2f; if (much > 0) { float to = f.Yaw + MathF.Sign(twist) * much * (1 - MathF.Exp(-14 * dt)), s0 = MathF.Sin(f.Yaw), c0 = MathF.Cos(f.Yaw), s1 = MathF.Sin(to), c1 = MathF.Cos(to), bx = l.Ball.X * r, bz = l.Ball.Z * r; f.At.X += bx * c0 + bz * s0 - bx * c1 - bz * s1; f.At.Z += -bx * s0 + bz * c0 + bx * s1 - bz * c1; f.Yaw = to; }
+                }
+                float v = walking ? u / duty : 0, own = walking ? f.Since / MathF.Max(0.05f, duty * cycle) : 0; /* a foot that came down out of time (a sharp turn) rolls by its own time, not by the clock of the steps: it would snap up at once */ f.Roll = walking && f.Down ? Rad * walk * (C.HeelOff * Num.Smooth(0.62f, 1, v) * Num.Smooth(0.2f, 0.55f, own) - C.ToesUp * (1 - Num.Smooth(0, 0.16f, MathF.Max(v, own)))) : Num.Damp(f.Roll, 0, 12, dt); f.Lift = 0; if (l.Fore) f.Roll = 0;
             }
             if (!f.Down)
             {
                 /* in the walk a foot flies by the clock of the steps, which goes unevenly under a heavy body; at a start, when that clock hardly moves, no slower than at full pace */
                 float pace = walking && f.Share > 0 && MathF.Abs(omega) < 0.3f ? MathF.Max(ticks, walkFor < 0.8f * brisk || walk < 0.7f && m.In.MoveX == 0 && m.In.MoveZ == 0 ? 0.8f / brisk : 0) / f.Share : 1 / MathF.Max(0.05f, f.SwingTime); f.Air += dt * pace; float left = MathF.Max(0, 1 - f.Air) / MathF.Max(0.2f, pace), stand = walking ? 0.5f * duty * cycle : 0, t = left + MathF.Min(stand, 1.2f);
                 /* it comes down where the body will be when half its standing time is over */
-                float turn = Math.Clamp(ahead * t, -0.75f, 0.75f), cs = MathF.Cos(turn), sn = MathF.Sin(turn), cx = Root.X + s * centre * r, cz = Root.Z + c * centre * r, ox = home.X - cx, oz = home.Z - cz, tx = cx + ox * cs + oz * sn, tz = cz - ox * sn + oz * cs; float mvx = walking ? m.Vx : 0, mvz = walking ? m.Vz : 0; var to = new Vector3(tx + mvx * t, 0, tz + mvz * t);
+                float turn = Math.Clamp(ahead * t, whirls ? -0.75f : -0.5f, whirls ? 0.75f : 0.5f), cs = MathF.Cos(turn), sn = MathF.Sin(turn), cx = Root.X + s * centre * r, cz = Root.Z + c * centre * r, ox = home.X - cx, oz = home.Z - cz, tx = cx + ox * cs + oz * sn, tz = cz - ox * sn + oz * cs; float mvx = walking ? m.Vx : 0, mvz = walking ? m.Vz : 0; var to = new Vector3(tx + mvx * t, 0, tz + mvz * t);
                 float fx = to.X - home.X, fz = to.Z - home.Z, far = MathF.Sqrt(fx * fx + fz * fz), lim = 0.56f * l.Span * r + (left * MathF.Sqrt(mvx * mvx + mvz * mvz)); if (far > lim) { to.X = home.X + fx * lim / far; to.Z = home.Z + fz * lim / far; }
                 to.Y = Height(ground, to.X, to.Z, r);
                 {   /* not into the corner under a step nor against its wall: a little further from it */
