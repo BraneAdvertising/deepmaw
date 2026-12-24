@@ -16,7 +16,7 @@ for (const k in D) { const o = D[k], [R, act, sp] = k.split('/'), q = sp === 'go
   if (act === 'slope' || act === 'down' || act === 'steps') { ck(o.slip < (q ? 0.6 : 0.3), k + ': planted feet stay on a hill', o.slip); ck(o.jerk < (R === '1' ? 9 : 5), k + ': the body is not thrown about by the ground', o.jerk); ck(Math.abs(o.hov) < (R === '1' || act === 'steps' ? 0.32 : 0.2) /* a run flies between steps, longer downhill; on stairs the toes reach over the edge */, k + ': the feet are on the ground', o.hov); }
   if (act === 'wade') ck(o.slip < (q ? 0.45 : 0.25), k + ': feet stand on the sea bed', o.slip);
   if (act === 'turn') ck(o.slip < (R === '1' ? (q ? 3.2 : 1.6) : q ? 1.7 : 0.9), k + ': feet step round the turn (radii per second)', o.slip);
-  if (act === 'roar') { ck(o.jerk < (R === '1' ? 8 : 5.6) /* it comes down again quickly, so that a bite at it lands */, k + ': a roar is drawn and thrown, not switched on', o.jerk); ck(o.slip < 0.6, k + ': it roars on planted feet', o.slip); }
+  if (act === 'roar') { ck(o.jerk < (R === '1' ? 8 : 5), k + ': a roar is drawn and thrown, not switched on', o.jerk); ck(o.slip < 0.6, k + ': it roars on planted feet', o.slip); }
   if (act === 'fall') ck(o.dn > (R === '1' ? 0.2 : 0.5) && o.dn < 1.2, k + ': it topples in a time that fits its size (s)', o.dn);
   if (act === 'getup') { const a = o.up; ck(a > (R === '1' ? 0.4 : 0.9) && a < (R === '1' ? 1.3 : 2.1), k + ': it gets up in a time that fits its size (s)', a); ck(o.jerk < (R === '1' ? 9 : 5), k + ': and does not jump up', o.jerk); }
   if (act === 'stop' || act === 'stand') ck(o.slip < 0.4, k + ': feet stay when it stops', o.slip); }
