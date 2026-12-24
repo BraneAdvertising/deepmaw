@@ -29,7 +29,7 @@ public partial class SoundView
         }
         if ((think -= dt) <= 0) { think = 0.2f; Neighbours(); }
         if (crowdNow > 0.03f && !A.Under) Hold("panic", 0, -30 + 5 * crowdNow + Mathf.LinearToDb(MathF.Min(1, crowdNow)), crowdAt, 2.2f, 1, "Town"); if (talkNow > 0.03f && !A.Under) Hold("murmur", 0, -37 + Mathf.LinearToDb(talkNow), talkAt, 1.4f, 1, "Town"); if (trafficNow > 0.05f && !A.Under) Hold("engine", -1, -36 + Mathf.LinearToDb(MathF.Min(1, trafficNow)), trafficAt, 1.4f, 1.25f, "Town");
-        Forces(); Country(dt);
+        Forces(); Country(dt); Tale();
     }
     readonly int[] foes = new int[64]; readonly float[] roared = new float[64];
     /// <summary>Whoever goes for somebody says so, once and not again for a while; the winner of a fall as well.</summary>
@@ -54,7 +54,7 @@ public partial class SoundView
         {
             if ((Army ?? world.Match?.Army) is { } army) { float guns = 0; foreach (var v in army.Units) if (v.Live && v.Target == hero.Id && v.Falling < 0) guns += v.Kind is Unit.Patrol or Unit.Eye ? 0.12f : 0.22f; danger = MathF.Max(danger, MathF.Min(0.85f, guns)); }
             if ((Sharks ?? world.Match?.Hunters) is { } sea) foreach (var h in sea.All) if (h.Live && h.Target == hero.Id && h.Mood != Chase.Flee) { danger = MathF.Max(danger, h.Mood is Chase.Tell or Chase.Rush ? 1 : 0.7f); boss |= h.Length > 16 * hero.R; }
-            if (Police is { Level: > 0 } p) danger = MathF.Max(danger, MathF.Min(1, 0.25f + 0.13f * p.Level + (p.Eyes ? 0.2f : 0))); boss |= hero.R > 40 && Mood.Heat > 0.5f;   // a giant's fight is one of giants
+            if (Police is { Level: > 0 } p) danger = MathF.Max(danger, MathF.Min(1, 0.25f + 0.13f * p.Level + (p.Eyes ? 0.2f : 0))); danger = MathF.Max(danger, Hunted()); boss |= hero.R > 40 && Mood.Heat > 0.5f;   // a giant's fight is one of giants
         }
         if (hero != null) { A.Danger = danger; A.Boss = boss; } A.Stage = Ladder.StageOf(hero?.R ?? 1); A.Gale = world.Sea.Gale;
         if (world.Town is not { } town) { A.Town = A.Street = 0; crowdNow = trafficNow = talkNow = 0; return; }
@@ -99,8 +99,6 @@ public partial class SoundView
     {
         int n = 0; float a = 1e9f, b = 1e9f; for (int i = 0; i < U.Length; i++) { var v = U[i]; if (!v.Live || v.Kind == Unit.Jet || v.Flies != flying) continue; float d = (v.X - ear.X) * (v.X - ear.X) + (v.Y - ear.Y) * (v.Y - ear.Y) + (v.Z - ear.Z) * (v.Z - ear.Z); if (d < a) { b = a; pick[1] = pick[0]; a = d; pick[0] = i; n = Math.Min(2, n + 1); } else if (d < b) { b = d; pick[1] = i; n = Math.Min(2, n + 1); } } return n;
     }
-    /// <summary>Shots of the police of the story; once for every step that made some.</summary>
-    public void Shots() { if (Police != null && hit != null) foreach (var b in Police.Bangs) Play(pistol, new Vector3(b.X, b.Y, b.Z), 1); }
 
     /// <summary>What happened in the rules since the last picture. Call it before the events are cleared.</summary>
     public void Apply(List<SimEvent> events) { long a = System.Diagnostics.Stopwatch.GetTimestamp(); Happened(events); applied += System.Diagnostics.Stopwatch.GetTimestamp() - a; }

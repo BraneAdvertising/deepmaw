@@ -49,6 +49,7 @@ Written by `tools/snd_src/proof.py`.
 | dragon_tube_1, dragon_tube_2, dragon_tube_3, dragon_tube_soft | dragonroar.wav | juryduty | https://freesound.org/s/185069/ | CC0 1.0 |
 | step_puddle | Wet Footsteps 1 Rear.wav | Starvolt | https://freesound.org/s/189229/ | CC0 1.0 |
 | dog_street | barking across street.wav | Yuval | https://freesound.org/s/196127/ | CC0 1.0 |
+| farm_rooster_1, farm_rooster_2 | Rooster crows | jsbarrett | https://freesound.org/s/200334/ | CC0 1.0 |
 | horn_ship_long_1, horn_ship_long_2 | P&O Arcadia Ships Horn - Evening Departure from Cozumel. Mexico.wav | T David Pattison | https://freesound.org/s/208891/ | CC0 1.0 |
 | scream_w_5, scream_w_6 | Scream, female x2 | peridactyloptrix | https://freesound.org/s/208893/ | CC0 1.0 |
 | amb_city_night_wide | 120307_ManhattanWide01.wav | blaukreuz | https://freesound.org/s/212146/ | CC0 1.0 |
