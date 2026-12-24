@@ -29,5 +29,5 @@ void fragment() {
 	float wet = 1.0 - smoothstep(0.05, 0.45, wp.y + 0.12 * g);
 	ALBEDO = col * mix(1.0, 0.45, wet);
 	ROUGHNESS = mix(0.95, 0.25, wet);
-	SPECULAR = 0.4;
+	SPECULAR = 0.4 * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }

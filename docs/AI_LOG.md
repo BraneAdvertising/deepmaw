@@ -1671,6 +1671,8 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Pictures: docs/art/r33/sky_clear.jpg, sky_weather.jpg (left before, right after).
 - Not verified: a real graphics card; phones by eye; High by eye; clouds in motion by eye; stages 1 and up by eye; story_weather.js still running at the time of this entry; the ratio in rain.
 - Seen, not mine, also in the old build: on Low at R 40 the hero is see-through and fills the lens (staged camera, perhaps only there).
+
+
 ## 2026-12-24 Round 33, nature lane (branch h33/nature), part 1: firs, boulders, broadleaf trees, turf and grass
 - Goal (docs/ROUND33.md): plants and rocks no longer the weakest part of the picture; no more triangles or draw calls in an ordinary frame.
 - New: js/flora.js (painted picture of leaves, 3 cells of 512; where a point of a plant is: wind, push, the shape of each tree from its own colour, boughs that turn about their axis; the face of a rock), js/flora_models.js (fir, boulders, oak, big tree, birch, bush), js/meadow.js (turf on meadows and lawns, standing grass), tools/test/nature.js, tools/dev/nature_shots.js, tools/dev/nature_cost.js.
@@ -1769,3 +1771,32 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: godot/test/modes 13 checks PASS in about 10 s; godot/test 7 PASS; godot/DEEPMAW.csproj builds.
 - Known weak: better players are hardly better in Survival (42 and 45 % against the newcomer's 50 %): the test player's use of its skill is poor, so nothing can be said about good players. Easy is too easy (100 %). Feast eats only 24 % of the stand-in's island: its food is not the city's. In Survival the monsters do not fight each other yet (they do on the web). Monster cannot walk backwards while facing somebody (web: guardYaw), so a real fight needs that in core/Monster.
 - Not verified: anything in the engine, on the screen or by hand.
+
+## 2026-12-24 Port, sea lane (branch h33/nature), step 2: swimming on the waves, wake, calmer open water
+- origin/port/next c57ebaa merged; conflict only in this log.
+- sea.gdshader: waves too short for the mesh fade with distance and are left to the ripples; ripples of four sizes, each gone before its tile can be made out; facets that turn from the eye mirror the low sky softly (no flat patches); foam line round a body in the water, churned trail, two arms of a wake; the lip leans further over. SeaView.cs: mesh rings finest from 5 to 90 m; Body(Monster).
+- core/Sea/Sea.cs: Under(x, z, r, time): the water that carries a body, waves count less for big ones.
+- Outside my folders: core/Sim/World.cs (World.Sea), core/Monster/Monster.cs (one line in Fall: floats on Sea.Under instead of height 0), game/Main.cs (Body, World.Sea).
+- Demo: --swim=R shows a DEEPMAW swimming, its pose is a stand-in (the model tipped forward) until the kaiju lane's swimming is there.
+- Pictures: docs/art/port/sea_2.jpg: R 0.4 by day and at sunset; from 16 m up, swimming at R 3; standing in the water, swimming at R 20.
+- Not verified: a real card, motion, the wake while turning (it is straight behind the present heading), only one body stirs the water (the player), core against shader by number, swimming in the main scene by eye.
+- Weak: still no clear barrel under the lip; wake arms are thin at R 20; foam over the bent view of the bed looks pasted at R 3; sunset foam reddish-violet; no spray, no city reflection, nothing under water.
+
+## 2026-12-24 Port, sea lane (branch h33/nature), step 3: split shader, card against rules, night, far water, wakes that bend
+- Lead's split: this branch keeps open sea, wakes, spray, swimming height, Core.Sea; the sea session takes the strip from the breakers to the sand and under water.
+- shaders/sea is split: waves.gdshaderinc (the sums), shore.gdshaderinc (breakers and their foam: the sea session's), sea.gdshader (the look), probe.gdshader (check). sea_standin.gdshader deleted.
+- Check, demo/sea.tscn --probe: heights drawn by the card against Core.Sea.Height, 128 x 128 places round the shore at three moments: mean 0.005 m, worst 0.22 m at 12 to 17 m off, which equals the drop of the falling lip that core leaves out. Not covered: waves also shift the drawn points sideways, by up to 1.9 m; core ignores that.
+- Look: far slopes melt into roughness; reflection at a flat angle was halved by too low a SPECULAR (below 0.38 the engine dims it); the demo's night sky and moon are brighter.
+- SeaWake.cs: churned water of all swimmers in one 256 x 256 picture that bends with the path; the two arms are still straight and belong to the player only, they fade in a turn. Time per frame of this picture not measured.
+- Outside my folders: shaders/ground.gdshader (no gloss under water: the sun shone up from the bed as a coloured blob), game/Main.cs (one call).
+- Demo: --strip=8 --every=0.3, --bend, --probe. Pictures: docs/art/port/sea_3.jpg, sea_3_strip.jpg (8 frames, 0.3 s apart).
+- Tests: godot/test 10 PASS, probe PASS, the main scene draws without errors.
+- Not verified: a real card, frame time, wakes of rivals by eye, motion beyond the one strip of 2.1 s.
+- Weak: at night the swell away from the moon is faint; by day dark patches remain on the open sea from 16 m, softer than before; a thin dark dashed line under the front of the foam roll (strip, frames 5 to 8); no spray.
+
+## 2026-12-24 Port, sea lane (branch h33/nature), step 4: core split, wind, first storm (look unfinished)
+- core/Sea/Sea.cs is the swell now, core/Sea/Surf.cs the breakers (sea session's file; both parts of the class Sea). Sea.Gale 0..1 goes from a fair breeze to a storm; uniform "gale" in waves.gdshaderinc. The longest waves are up to 140 m now, so the calm sea differs a little from step 3.
+- Look: far reflection smoother and bluer by day. Storm: white caps and streaks are in, but the caps are blobs that look like ice floes, not breaking crests, and the swell hardly reads as 3 m high: NOT done.
+- Nothing sets Gale in a match yet (weather does not exist in core). Breakers do not grow with it.
+- Tests: godot/test with a new check (higher waves 1.06 m calm, 3.42 m storm, back to the same after); --probe PASS calm and storm. Picture: docs/art/port/sea_4.jpg (storm at R 3, 20, from the beach; half a gale at R 8; fair weather below).
+- Not verified: a real card, frame time, the storm in motion.
