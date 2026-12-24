@@ -3,7 +3,7 @@
 // (a bite, a fire, a blackout, a hero climbing inside) leaves the merged mesh for good and is drawn by its own meshes again.
 // The merged meshes are made in the background, a house or two per frame, once the city itself stands. Not on phones (memory).
 import * as THREE from 'three';
-import { SEC } from './building.js';
+import { SEC, unpack } from './building.js';
 import { LO } from './model_fx.js';
 import { UNIT } from './util.js';
 
@@ -12,7 +12,7 @@ const BUDGET = 1.2;      /* ms per frame for making them */
 
 export class CityFar {
   constructor(city) {
-    this.city = city; this.on = !LO; this.ver = -1; this.cells = []; this.of = new Map(); this.i = 0; this.done = false; if (!this.on) return; const m = new Map();
+    this.city = city; this.on = !LO; this.ver = -1; this.cells = []; this.of = new Map(); this.i = 0; this.done = false; this.flip = 0; if (!this.on) return; const m = new Map();
     for (const b of city.buildings) { const k = Math.floor(b.cx / CELL_M) * 1000 + Math.floor(b.cz / CELL_M); let c = m.get(k); if (!c) m.set(k, (c = { bs: [], at: [], live: [], parts: [], q: 0, mesh: null, far: false, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 })); c.bs.push(b); this.of.set(b, c); c.x0 = Math.min(c.x0, b.x0); c.x1 = Math.max(c.x1, b.x1); c.z0 = Math.min(c.z0, b.z0); c.z1 = Math.max(c.z1, b.z1); }
     this.cells = [...m.values()];
   }
@@ -20,7 +20,7 @@ export class CityFar {
   /** the outside of one house: its shell as it is, and the lower floors meshed as a shell too */
   part(b) {
     const parts = []; for (let s = 0; s < b.sections; s++) if (b.full[s]) { let e = s; while (e + 1 < b.sections && b.full[e + 1]) e++; parts.push(b.buildOutside(s * SEC, Math.min(b.ny, (e + 1) * SEC))); s = e; }
-    const sh = b.meshes[b.sections], g = sh && sh.visible && sh.geometry; if (g && g.index) parts.push({ P: g.attributes.position.array, N: g.attributes.normal.array, U: g.attributes.uv.array, C: g.attributes.color.array, I: g.index.array, vc: g.attributes.position.count }); return parts;
+    const sh = b.meshes[b.sections], g = sh && sh.visible && sh.geometry; if (g && g.index) parts.push({ P: g.attributes.position.array, N: unpack(g.attributes.normal), U: g.attributes.uv.array, C: unpack(g.attributes.color), I: g.index.array, vc: g.attributes.position.count }); return parts;
   }
   make(c) {
     let nv = 0, ni = 0; for (const ps of c.parts) if (ps) for (const p of ps) { nv += p.vc; ni += p.I.length; } if (!ni) { c.parts = []; c.empty = true; return; }
@@ -41,17 +41,18 @@ export class CityFar {
     this.done = true;
   }
   drop(c, i) { const [s, n] = c.at[i]; c.live[i] = false; if (!n) return; const ix = c.mesh.geometry.index; ix.array.fill(0, s, s + n); ix.addUpdateRange(s, n); ix.needsUpdate = true; }
-  show(c, far) { c.far = far; c.mesh.visible = far; c.bs.forEach((b, i) => { if (!c.live[i]) return; for (const m of b.meshes) if (m) { if (far) { if (m.visible) { m.visible = false; m.userData.farOff = 1; } } else if (m.userData.farOff) { m.visible = true; m.userData.farOff = 0; } } }); }
+  show(c, far) { this.flip++; c.far = far; c.mesh.visible = far; c.bs.forEach((b, i) => { if (!c.live[i]) return; for (const m of b.meshes) if (m) { if (far) { if (m.visible) { m.visible = false; m.userData.farOff = 1; } } else if (m.userData.farOff) { m.visible = true; m.userData.farOff = 0; } } }); }
   back(b) { for (const m of b.meshes) if (m && m.userData.farOff) { m.userData.farOff = 0; if (b.count > 0) m.visible = true; } }
   /** once per frame, before the view is drawn: x, z = the hero, R its radius (world units) */
   frame(x, z, R, world, coarse) {
     if (!this.on || this.off) return; this.work(); const C = this.city, v = C.meshV | 0, mode = C.shadowMode, chk = v !== this.ver; this.ver = v;
-    const near = Math.max(30 * UNIT.u + 2.5 * R, mode === 'near' && !coarse ? 0.75 * (world.shadowS || 47) : 0), cast = mode === 'all' && !coarse;
+    const near = Math.max(30 * UNIT.u + 2.5 * R, mode === 'near' && !coarse ? 0.75 * (world.shadowS || 47) : 0), cast = mode === 'all' && !coarse && !(C.shadowBox && C.shadowBox.mixed), f0 = this.flip;
     for (const c of this.cells) {
       if (!c.mesh) continue;
       if (chk) for (let i = 0; i < c.bs.length; i++) { const b = c.bs[i]; if (c.live[i] && ((b.rev | 0) !== b.revFar || b.count !== b.initialCount || b.noFar)) { this.drop(c, i); this.back(b); } }
       const d = Math.max(c.x0 - x, x - c.x1, c.z0 - z, z - c.z1, 0), far = c.far ? d > near * 0.85 : d > near; if (far !== c.far) this.show(c, far); c.mesh.castShadow = cast;
     }
+    if (this.flip !== f0 && C.shadowBox && C.shadowBox.mixed) C.shadowBox.frame(world);
   }
   /** every house is drawn by its own meshes again (the city is handed over to the next bigger world) */
   release() { if (this.off) return; this.off = true; for (const c of this.cells) { if (c.mesh) { if (c.far) this.show(c, false); c.mesh.visible = false; this.city.group.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; } c.parts = []; } this.cells.length = 0; }

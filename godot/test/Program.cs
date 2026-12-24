@@ -1,0 +1,16 @@
+// Checks of the rules without the engine: `dotnet run --project godot/test`. Prints PASS or FAIL for each; the exit code is the number of failures.
+using System; using System.Diagnostics; using Deepmaw.Core;
+int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
+
+World Make(uint seed, float r) { var w = new World(seed); Scatter.Fill(w); float th = 1; float d = w.Island.CoastAt(th) - 12; w.Add(new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.PI) { IsPlayer = true }); return w; }
+/* walks to the nearest thing it can eat; enough to see whether growth works */
+void Bot(World w) { var m = w.Monsters[0]; if (w.Tick % 15 != 0) return; float best = 1e9f; int b = -1; for (int i = 0; i < w.Food.Count; i++) { if (!w.Food.Alive[i] || w.Food.Size[i] > m.MaxFood || w.Food.Size[i] < 0.12f * m.R) continue; float dx = w.Food.X[i] - m.X, dz = w.Food.Z[i] - m.Z, d = (dx * dx + dz * dz) / (w.Food.Size[i] * w.Food.Size[i]); if (d < best) { best = d; b = i; } } if (b < 0) { m.In.MoveX = -m.X; m.In.MoveZ = -m.Z; return; } m.In.MoveX = w.Food.X[b] - m.X; m.In.MoveZ = w.Food.Z[b] - m.Z; }
+
+{ var a = Make(7, 0.4f); var b = Make(7, 0.4f); for (int i = 0; i < 1800; i++) { Bot(a); a.Step(); a.Events.Clear(); Bot(b); b.Step(); b.Events.Clear(); } var p = a.Monsters[0]; var q = b.Monsters[0]; Check("same seed, same match", p.X == q.X && p.Mass == q.Mass, $"x {p.X:F3}, R {p.R:F3}"); }
+{ var w = Make(7, 0.4f); var t = Stopwatch.StartNew(); float r5 = 0; int steps = 60 * 60 * 10; bool sane = true; for (int i = 0; i < steps; i++) { Bot(w); w.Step(); w.Events.Clear(); var m = w.Monsters[0]; sane &= float.IsFinite(m.X + m.Y + m.Z + m.R); if (i == 60 * 300) r5 = m.R; } var e = w.Monsters[0]; Check("ten minutes of eating", e.R > 3 && e.Eaten > 100 && sane, $"R 0.4 -> {r5:F2} after 5 min -> {e.R:F2} after 10, eaten {e.Eaten}, {t.Elapsed.TotalMilliseconds / steps:F4} ms a step with the bot"); }
+{ var w = Make(3, 1); var m = w.Monsters[0]; m.In.Jump = true; w.Step(); m.In.Jump = false; float top = 0, y0 = m.PrevY; int n = 0; while (m.Air && n++ < 600) { w.Step(); top = MathF.Max(top, m.Y - y0); } Check("a jump goes up and lands", top > 0.6f && !m.Air, $"height {top:F2} m, {n / 60f:F2} s"); }
+{ var w = Make(3, 20); var m = w.Monsters[0]; m.X = m.Z = 0; m.In.MoveZ = 1; m.Yaw = MathF.PI * 0.99f; int n = 0; while (MathF.Abs(Num.AngDiff(m.Yaw, 0)) > 0.1f && n++ < 1200) w.Step(); Check("a big one turns slowly", n > 100 && n < 400, $"half a turn in {n / 60f:F1} s"); }
+{ var w = new World(5); var m = w.Add(new Monster(Species.Deepmaw, 0, 0, 2)); m.In.MoveX = 1; bool swam = false; for (int i = 0; i < 60 * 120; i++) { w.Step(); swam |= m.Depth > 3 * m.R; } Check("swims out to sea", swam && m.Y > -1.4f * m.R, $"depth {m.Depth:F0} m, body at {m.Y:F1} m"); }
+{ var c = new Clock(); int n = 0; for (int i = 0; i < 144; i++) n += c.Advance(1 / 144.0); Check("144 pictures are 60 steps", n is 59 or 60, $"{n}"); }
+{ var w = Make(9, 8); for (int i = 0; i < 600; i++) w.Step(); long a = GC.GetAllocatedBytesForCurrentThread(); for (int i = 0; i < 6000; i++) { w.Step(); w.Events.Clear(); } a = GC.GetAllocatedBytesForCurrentThread() - a; Check("a step makes no garbage", a < 6000, $"{a} bytes in 6000 steps"); }
+return bad;

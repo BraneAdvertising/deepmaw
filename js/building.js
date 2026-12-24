@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RNG, clamp, hash3 } from './util.js';
 import { TILE, tileUV, SHOPN } from './textures.js';
 import { LO } from './model_fx.js';
-import { Rim, RIM } from './rim.js';   /* ---- BREAK ---- broken edges round every hole */
+import { doorway } from './doors.js'; import { Rim, RIM } from './rim.js';   /* ---- BREAK ---- broken edges round every hole */
 
 // ------------------------------------------------------------------
 // A destructible voxel building with full interiors.
@@ -80,8 +80,18 @@ class MeshW {
   }
 }
 const _rim = new Rim(), _icD = [1, 1, 1];   // ---- BREAK ----
+/* SPEED: a normal in 4 bytes instead of 12, a colour in 8 instead of 12 (js/cityfar.js has drawn the merged blocks from these since round 31): 32 bytes a corner instead of 44, in memory and on the card.
+   A colour above 1 does not fit and stays as it is. unpack(a): the plain numbers again, three a corner, from corner v0 to v1 */
+const attr4 = (T, n) => new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new T(n * 4), 4), 3, 0, true);
+export function packN(N, n) { const at = attr4(Int8Array, n), a = at.data.array; for (let i = 0, j = 0, e = n * 3; i < e; i += 3, j += 4) { a[j] = Math.round(N[i] * 127); a[j + 1] = Math.round(N[i + 1] * 127); a[j + 2] = Math.round(N[i + 2] * 127); } return at; }
+export function packC(C, n) { const e = n * 3; for (let i = 0; i < e; i++) if (!(C[i] >= 0 && C[i] <= 1)) return new THREE.BufferAttribute(C, 3); const at = attr4(Uint16Array, n), a = at.data.array; for (let i = 0, j = 0; i < e; i += 3, j += 4) { a[j] = C[i] * 65535 + 0.5; a[j + 1] = C[i + 1] * 65535 + 0.5; a[j + 2] = C[i + 2] * 65535 + 0.5; } return at; }
+export function unpack(at, v0 = 0, v1 = at.count) { if (!at.isInterleavedBufferAttribute) return at.array.subarray(v0 * 3, v1 * 3); const s = at.data.array, k = s instanceof Int8Array ? 1 / 127 : 1 / 65535, o = new Float32Array((v1 - v0) * 3); for (let i = v0 * 4, j = 0; j < o.length; i += 4, j += 3) { o[j] = s[i] * k; o[j + 1] = s[i + 1] * k; o[j + 2] = s[i + 2] * k; } return o; }
 const _w = new MeshW(), _gw = new MeshW(256);   // ---- HOUSE ---- _gw: the glass panes of a glazed section
 
+/* ---- ROOMS ---- one paint per room, by what the room is for (before, it changed every 3 m whatever room it was). Per floor: RM[cell of the floor] = index into ROOMC */
+const ROOMC = [], ROOMT = {}; { const T = { living: [0xcbb594, 0xb4bda9, 0xc2906c, 0xe0d3b8, 0x9fb0ae], bedroom: [0x9fb2c4, 0xd0aa98, 0xc6c08e, 0xb49fb8, 0xdccfb6], kitchen: [0xe6dfca, 0xd2dcc6, 0xdcc48e], bath: [0xd6e4e4, 0xb4cfcd, 0xe2dcd0], dining: [0xb8886c, 0xc8b88e, 0x94a596], office: [0xd8d5cb, 0xc6cccd, 0xd2c6b0, 0xb9c4c2], meeting: [0xa9b8bd, 0xc7ae92, 0xcfcabc], lobby: [0xd0c5ae, 0xbfb9ac], shop: [0xe2dac6, 0xc9d3cc, 0xd6b99c], storage: [0xa6a399, 0x98998f], warehouse: [0x9d9b93, 0x8f948f] }; for (const t in T) { ROOMT[t] = [ROOMC.length, T[t].length]; for (const h of T[t]) { const c = new THREE.Color(h); ROOMC.push([c.r, c.g, c.b]); } } }
+let RM = new Uint8Array(256);
+export const ATE = { b: null, n: 0, k: new Int32Array(4096) };   /* the rooms taken by the last eatBlock, ascending */
 export class Building {
   constructor(o) {
     Object.assign(this, o); // id,x0,z0,baseY,nx,nz,ny,style,seed,facade,front,wallCol,roofCol,pitched,palette
@@ -374,13 +384,14 @@ export class Building {
 
   // ---------------- destruction ----------------
   // remove all cells in aligned block (level L) -> returns number removed; fills `out` with centers for FX
-  eatBlock(bx, by, bz, L, out) {
-    const s = 1 << L; let n = 0;
+  /* a big mouth (L > 0) takes a round bite: only rooms inside the ball (cx, cy, cz, r), whose edge is uneven by a room or so; ATE keeps which rooms went, for the piece that is torn off (js/breakup.js) */
+  eatBlock(bx, by, bz, L, out, cx = 0, cy = 0, cz = 0, r = 0) {
+    const s = 1 << L; let n = 0; const ball = L > 0 && r > 0; ATE.b = this; ATE.n = 0;
     const x0 = bx * s, y0 = by * s, z0 = bz * s, ye = Math.min(this.ny, y0 + s), ze = Math.min(this.nz, z0 + s), xe = Math.min(this.nx, x0 + s);
     let pre = Building.hooks.beforeEat; // ---- CITY ---- furnish floors that are about to vanish so the eat credit path still sees their furniture (only does work for lazily furnished shell sections)
     if (pre) { let live = false; scan: for (let y = y0; y < ye; y++) for (let z = z0; z < ze; z++) for (let x = x0; x < xe; x++) if (this.cells[(y * this.nz + z) * this.nx + x]) { live = true; break scan; } if (live) pre(this, y0, ye); }
     for (let y = y0; y < ye; y++) for (let z = z0; z < ze; z++) for (let x = x0; x < xe; x++) {
-      const k = this.ci(x, y, z); if (!this.cells[k]) continue; this.cells[k] = 0; n++;
+      const k = this.ci(x, y, z); if (!this.cells[k]) continue; if (ball) { const dx = this.x0 + (x + 0.5) * CELL - cx, dy = this.baseY + (y + 0.5) * FH - cy, dz = this.z0 + (z + 0.5) * CELL - cz, q = r + (hash3(x * 3 + this.id, y * 5, z * 3 + 7) - 0.5) * 3.2; if (dx * dx + dy * dy + dz * dz > q * q) continue; } this.cells[k] = 0; if (ATE.n < ATE.k.length) ATE.k[ATE.n++] = k; n++;
       this.dirtySec(y); if (y > 0 && y % SEC === 0) this.dirtySec(y - 1); if (y % SEC === SEC - 1) this.dirtySec(y + 1);
     }
     if (n) { this.count -= n; this.supportDirty = true; if (out) out.push(this.x0 + (x0 + s / 2) * CELL, this.baseY + (y0 + s / 2) * FH, this.z0 + (z0 + s / 2) * CELL); }
@@ -492,7 +503,8 @@ export class Building {
       if (this.has(X + ox, Y, Z + oz)) return;   // not an outside face
       if (ty === T_DOOR) {   // street door: canopy and a step (an inside door laid bare by a cut is not one: its far side lies within the footprint)
         const f0 = this.foot && this.foot[0]; if (Y !== 0 || (f0 && X + ox >= f0[0] && X + ox < f0[2] && Z + oz >= f0[1] && Z + oz < f0[3])) return;
-        const u0 = a0 + 0.3, u1 = a1 - 0.3, y0 = hgt - 0.46, y1 = hgt - 0.34, D = 1.0;
+        doorway(this, { Pt, gq, cut, a0, a1, fl, hgt, ox, oz, ux, uz, tile: fac.plain, wall: wallC, trim, shell }); const home = this.style === 'house';
+        const u0 = a0 + (home ? 0.1 : 0.3), u1 = a1 - (home ? 0.1 : 0.3), y0 = hgt - 0.46, y1 = hgt - 0.34, D = 1.0; if (home) { gq(Pt(u0, fl + 0.2, 0), Pt(u1, fl + 0.2, 0), Pt(u1, fl + 0.2, 1.5), Pt(u0, fl + 0.2, 1.5), 0, 1, 0, TILE.EDGE, 0.5, 0.5, 0.5); gq(Pt(u0, fl - 0.1, 1.5), Pt(u1, fl - 0.1, 1.5), Pt(u1, fl + 0.2, 1.5), Pt(u0, fl + 0.2, 1.5), ox, 0, oz, TILE.EDGE, 0.82, 0.81, 0.78); for (const [u, q] of [[u0, -1], [u1, 1]]) gq(Pt(u, fl - 0.1, 0), Pt(u, fl - 0.1, 1.5), Pt(u, fl + 0.2, 1.5), Pt(u, fl + 0.2, 0), ux * q, 0, uz * q, TILE.EDGE, 0.66, 0.65, 0.62); return; }
         gq(Pt(u0, y1, 0), Pt(u1, y1, 0), Pt(u1, y1, D), Pt(u0, y1, D), 0, 1, 0, TILE.CONC, trim[0], trim[1], trim[2]); gq(Pt(u0, y0, 0), Pt(u1, y0, 0), Pt(u1, y0, D), Pt(u0, y0, D), 0, -1, 0, TILE.CONC, trim[0] * 0.6, trim[1] * 0.6, trim[2] * 0.6);
         gq(Pt(u0, y0, D), Pt(u1, y0, D), Pt(u1, y1, D), Pt(u0, y1, D), ox, 0, oz, TILE.CONC, trim[0], trim[1], trim[2]);
         gq(Pt(a0 + 0.1, fl + 0.16, 0), Pt(a1 - 0.1, fl + 0.16, 0), Pt(a1 - 0.1, fl + 0.16, 0.55), Pt(a0 + 0.1, fl + 0.16, 0.55), 0, 1, 0, TILE.CONC, 0.8, 0.8, 0.78); gq(Pt(a0 + 0.1, fl, 0.55), Pt(a1 - 0.1, fl, 0.55), Pt(a1 - 0.1, fl + 0.16, 0.55), Pt(a0 + 0.1, fl + 0.16, 0.55), ox, 0, oz, TILE.CONC, 0.66, 0.66, 0.64);
@@ -627,7 +639,7 @@ export class Building {
     let X = 0, Y = 0, Z = 0, fl = 0, sl = 0, shade = 1, ic = intCols[0];
     const emit = (t, axis, pos, a0, a1, outward) => { // exterior wall; outward = +1/-1 direction of the exterior face
       let ty = t & 127; if (ty === T_DOOR && dec >= 2) facade(ty, axis, pos, a0, a1, outward, fl + FH, 0);
-      let pop = false; if (ty === T_OPEN) { if (!brk0 || rim.st(X + (axis === 0 ? outward : 0), Y, Z + (axis === 0 ? 0 : outward)) >= 0) return; pop = true; ty = Y === 0 && this.front === (axis === 0 ? (outward > 0 ? 1 : 3) : outward > 0 ? 2 : 0) && (this.style === 'shop' || this.style === 'apartment' || this.style === 'station') ? T_SHOP : this.style === 'skyscraper' || this.style === 'office' ? T_CURT : T_WIN; }   /* ---- BREAK ---- an outside edge without a wall: its window was blown out (AbilFX.popGlass), a ragged frame is left */
+      let pop = false; if (ty === T_OPEN) { if (this.raw !== undefined && Y >= this.raw) return; /* CITY LIFE: still being built (js/places.js) */ if (!brk0 || rim.st(X + (axis === 0 ? outward : 0), Y, Z + (axis === 0 ? 0 : outward)) >= 0) return; pop = true; ty = Y === 0 && this.front === (axis === 0 ? (outward > 0 ? 1 : 3) : outward > 0 ? 2 : 0) && (this.style === 'shop' || this.style === 'apartment' || this.style === 'station') ? T_SHOP : this.style === 'skyscraper' || this.style === 'office' ? T_CURT : T_WIN; }   /* ---- BREAK ---- an outside edge without a wall: its window was blown out (AbilFX.popGlass), a ragged frame is left */
       if (ty === T_DOOR) return;
       /* CITY LIFE: lamps burn by rooms and by floors: whole floors at work, whole floors dark, the rest in twos and threes */
       const L0 = axis === 0 ? Z : X, big = lk.s > 0, fq = big ? hash3(this.id * 7 + 1, Y, 61) : 0.5, lp = big ? (fq < 0.1 ? 0.95 : fq < 0.38 ? lit0 * 0.25 : lit0 * 1.15) : lit0, lit = (big ? hash3(this.id * 31 + Math.floor((L0 + Y * 2) / 3), Y * 17 + outward, axis) : hash3(this.id * 31 + X, Y * 17 + Z, axis)) < lp ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
@@ -671,12 +683,13 @@ export class Building {
     };
     for (let y = y0; y < y1; y++) {
       fl = this.baseY + y * FH; Y = y; const ff = this.foot && this.foot[y], fx0 = ff ? ff[0] : 0, fz0 = ff ? ff[1] : 0;
+      if (!shell || brk) { if (RM.length < nx * nz) RM = new Uint8Array(nx * nz); const R = this.rooms[y], put = (t, q) => { const e = ROOMT[t] || ROOMT.office; return e[0] + ((hash3(this.id * 7 + q, y * 3, 41) * e[1]) | 0); }; RM.fill(put(this.style === 'house' || this.style === 'apartment' ? 'living' : 'office', 99), 0, nx * nz); if (R) for (let q = 0; q < R.length; q++) { const r = R[q], c = put(r.type, q); for (let z = Math.max(0, r.z0); z < Math.min(nz, r.z1); z++) for (let x = Math.max(0, r.x0); x < Math.min(nx, r.x1); x++) RM[z * nx + x] = c; } }   /* ROOMS */
       for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
         const k = this.ci(x, y, z); if (!this.cells[k]) continue;
         X = x; Z = z; sl = this.slab[k];
         const ax = this.x0 + x * CELL, bx = ax + CELL, az = this.z0 + z * CELL, bz = az + CELL;
         const tw = this.wx[this.wxi(x, y, z)], te = this.wx[this.wxi(x + 1, y, z)], tn = this.wz[this.wzi(x, y, z)], ts = this.wz[this.wzi(x, y, z + 1)];
-        ic = intCols[(y + x + z) % intCols.length]; shade = 0.93 + 0.07 * ((y * 7 + x * 3 + z) % 4) / 3;
+        ic = ROOMC[RM[z * nx + x]] || intCols[0]; shade = 0.93 + 0.07 * ((y * 7 + x * 3 + z) % 4) / 3;
         /* ---- BREAK ---- rooms at a hole are covered in grey dust; broken lips on every torn side of the floor and roof slabs */
         const icF = ic; cl = 1; if (brk) { bk = rim.gone(x, y, z); if (piece || shell0) shell = !bk;   /* a merged shell (far cities) and a falling piece show the inside of the torn rooms only */
           if (bk) { const d = 0.42 + 0.24 * hash3(this.id + x * 3, y, z * 5); _icD[0] = ic[0] * d * 1.04; _icD[1] = ic[1] * d * 0.97; _icD[2] = ic[2] * d * 0.88; ic = _icD; cl = piece ? 0.36 : 1;
@@ -700,6 +713,14 @@ export class Building {
             } else { fy(base + hh, ax, bx, az, bz, 1, TILE.RAMP, cc[0], cc[1], cc[2]); fy(base + hh - 0.08, ax, bx, az, bz, -1, TILE.RAMP, cc[0], cc[1], cc[2]); }
           }
         }
+        if (this.raw !== undefined && y >= this.raw && !shell) {   /* CITY LIFE: still being built: columns, the edges of the slabs, a rail, nets and boards before some bays */
+          const F = [!this.has(x - 1, y, z), !this.has(x + 1, y, z), !this.has(x, y, z - 1), !this.has(x, y, z + 1)], cc = [0.62, 0.6, 0.56], hq = (q) => hash3(hid + x * 3 + q, y * 5, z * 7 + q);
+          if ((F[0] || F[1]) && (F[2] || F[3]) || ((F[0] || F[1]) && z % 2 === 0) || ((F[2] || F[3]) && x % 2 === 0)) { const px = F[1] ? bx - 0.4 : ax + 0.4, pz = F[3] ? bz - 0.4 : az + 0.4; box(px - 0.22, px + 0.22, fl, fl + FH, pz - 0.22, pz + 0.22, TILE.CONC, cc[0], cc[1], cc[2]); }
+          const E = (q, Pt, hx, hz) => { if (!F[q]) return; gq(Pt(0, fl - 0.06, 0.02), Pt(1, fl - 0.06, 0.02), Pt(1, fl + SLAB, 0.02), Pt(0, fl + SLAB, 0.02), hx, 0, hz, TILE.CONC, cc[0], cc[1], cc[2]); if (sl & 2) gq(Pt(0, fl + FH, 0.02), Pt(1, fl + FH, 0.02), Pt(1, fl + FH + ROOFT, 0.02), Pt(0, fl + FH + ROOFT, 0.02), hx, 0, hz, TILE.CONC, cc[0], cc[1], cc[2]);
+            const h = hq(q), T = h < 0.22 ? [0.12, 0.42, 0.2, TILE.CARPET] : h < 0.32 ? [0.95, 0.78, 0.5, TILE.WOOD] : null; for (const s of [1, -1]) { if (T) gq(Pt(0.02, fl + 0.2, -0.02), Pt(0.98, fl + 0.2, -0.02), Pt(0.98, fl + FH - 0.1, -0.02), Pt(0.02, fl + FH - 0.1, -0.02), hx * s, 0, hz * s, T[3], T[0] * (s > 0 ? 1.5 : 0.8), T[1] * (s > 0 ? 1.5 : 0.8), T[2] * (s > 0 ? 1.5 : 0.8)); else for (const r of [0.7, 1.25]) gq(Pt(0, fl + r, -0.05), Pt(1, fl + r, -0.05), Pt(1, fl + r + 0.06, -0.05), Pt(0, fl + r + 0.06, -0.05), hx * s, 0, hz * s, TILE.EDGE, 1.1, 0.42, 0.08); } };
+          E(0, (t, Y1, d) => [ax - d, Y1, az + t * CELL], -1, 0); E(1, (t, Y1, d) => [bx + d, Y1, az + t * CELL], 1, 0); E(2, (t, Y1, d) => [ax + t * CELL, Y1, az - d], 0, -1); E(3, (t, Y1, d) => [ax + t * CELL, Y1, bz + d], 0, 1);
+          if (hq(9) < 0.12) box(ax + 0.6, bx - 0.9, fl + SLAB, fl + SLAB + 0.7, az + 0.7, bz - 1.0, hq(8) < 0.5 ? TILE.WOOD : TILE.BRICK, 0.9, 0.85, 0.8);
+        }
         // roof cap
         if (sl & 2) {
           const top = fl + FH;
@@ -708,11 +729,11 @@ export class Building {
           if (dec && !pitched) rooftop(x, z, ax, bx, az, bz, top + ROOFT);
         }
         // walls owned by this cell: x edges (west edge owned if !OWN_LOW, east edge owned if OWN_LOW), z edges alike
-        const openTop = !shell && !this.has(x, y + 1, z);
-        if (tw && !(tw & OWN_LOW)) { if ((tw & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(0, bk) : 0; if (wm) rim.wall(0, ax, ax + WT, x, y, z, az, fl, fl + FH, -1, wm, TILE.INT, ic[0], ic[1], ic[2], TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fx(ax, fl, fl + FH, az, bz, -1, TILE.INT, ic[0], ic[1], ic[2]); fx(ax + WT, fl, fl + FH, az, bz, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, ax + WT, az, bz, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tw, 0, ax, az, bz, -1); }
+        const openTop = !shell && !this.has(x, y + 1, z), icW = (x && ROOMC[RM[z * nx + x - 1]]) || ic, icN = (z && ROOMC[RM[(z - 1) * nx + x]]) || ic, icD = bk ? 0.5 : 1;   /* the far side of a partition belongs to the next room */
+        if (tw && !(tw & OWN_LOW)) { if ((tw & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(0, bk) : 0; if (wm) rim.wall(0, ax, ax + WT, x, y, z, az, fl, fl + FH, -1, wm, TILE.INT, icW[0] * icD, icW[1] * icD, icW[2] * icD, TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fx(ax, fl, fl + FH, az, bz, -1, TILE.INT, icW[0], icW[1], icW[2]); fx(ax + WT, fl, fl + FH, az, bz, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, ax + WT, az, bz, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tw, 0, ax, az, bz, -1); }
         else if (!tw && brk0 && x === fx0) emit(0, 0, ax, az, bz, -1);   /* ---- BREAK ---- blown-out window on a -x face (its edge code is 0) */
         if (te && (te & OWN_LOW)) emit(te, 0, bx, az, bz, 1);
-        if (tn && !(tn & OWN_LOW)) { if ((tn & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(1, bk) : 0; if (wm) rim.wall(1, az, az + WT, x, y, z, ax, fl, fl + FH, -1, wm, TILE.INT, ic[0], ic[1], ic[2], TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fz(az, ax, bx, fl, fl + FH, -1, TILE.INT, ic[0], ic[1], ic[2]); fz(az + WT, ax, bx, fl, fl + FH, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, bx, az, az + WT, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tn, 1, az, ax, bx, -1); }
+        if (tn && !(tn & OWN_LOW)) { if ((tn & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(1, bk) : 0; if (wm) rim.wall(1, az, az + WT, x, y, z, ax, fl, fl + FH, -1, wm, TILE.INT, icN[0] * icD, icN[1] * icD, icN[2] * icD, TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fz(az, ax, bx, fl, fl + FH, -1, TILE.INT, icN[0], icN[1], icN[2]); fz(az + WT, ax, bx, fl, fl + FH, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, bx, az, az + WT, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tn, 1, az, ax, bx, -1); }
         else if (!tn && brk0 && z === fz0) emit(0, 1, az, ax, bx, -1);
         if (ts && (ts & OWN_LOW)) emit(ts, 1, bz, ax, bx, 1);
       }
@@ -750,8 +771,8 @@ export class Building {
   toGeometry(d) {
     if (!d.I.length) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.N, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(d.U, 2)); g.setAttribute('color', new THREE.BufferAttribute(d.C, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); g.setAttribute('normal', packN(d.N, d.vc));
+    g.setAttribute('uv', new THREE.BufferAttribute(d.U, 2)); g.setAttribute('color', packC(d.C, d.vc));
     g.setIndex(new THREE.BufferAttribute(d.I, 1));
     g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }

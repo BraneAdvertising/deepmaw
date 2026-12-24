@@ -4,12 +4,14 @@ import * as THREE from 'three';
 import { clamp, TAU } from './util.js';
 import { def, KINDS } from './kinds.js';
 import { GORE } from './bitemarks.js';
+import { fallStart } from './finish.js';
 
 export const CMB = {
   // ---- health ----
   hpMass: 0.12,        // a hit that removes this fraction of the victim's current mass empties a full health bar
   maxHit: 0.45,        // one hit from the world (car, crab, shell...) removes at most this much hp
-  pvpHp: 0.72,         // FIGHT: a blow or bite of a monster takes this share of the health it used to: hands strike too now, and a duel of equals should last a minute or two
+  bossHp: 0.72,        // the same in FISSION: js/story_diff.js is tuned on this and on rayBoss, leave both
+  pvpHp: 0.6,         // FIGHT: a blow or bite of a monster takes this share of the health it used to: hands strike too now, and a duel of equals should last a minute or two
   maxHitPvp: 0.6,      // one hit from a monster removes at most this much hp
   regenDelay: 3.0,     // seconds without damage before hp starts to come back
   regen: 0.03,         // hp per second out of combat ...
@@ -33,7 +35,7 @@ export const CMB = {
   // ---- monster vs monster ----
   windBite: 0.28, windWhirl: 0.3,   // AI wind-up (telegraph) before a bite / tail whirl
   brace: 0.55,         // a CPU monster that read the attack and planted its feet (Monster.braced, js/duel.js) takes this share of it and is not staggered
-  rayPvp: 0.45, rayBoss: 0.6, /* FIGHT: a story boss's ray, which beat every clumsy player */         // the heat ray against another monster (it used to decide a fight of equals from ten body lengths away in four seconds: bites, dodges and charges never happened). Story bosses take it in full
+  rayPvp: 0.45, rayBoss: 0.6, /* FIGHT: between two monsters / the ray of a story boss, whose strength the story sets */         // the heat ray against another monster (it used to decide a fight of equals from ten body lengths away in four seconds: bites, dodges and charges never happened). Story bosses take it in full
   clashStun: 0.7, clashKb: 9,
   stunMax: 1.4, stunGap: 2.5,       // longest stun from one hit; seconds after a stun ends before the same monster can be stunned again (no stun-locking)
   // ---- knock-overs ----
@@ -59,9 +61,9 @@ const _col = new THREE.Color(), _meat = new THREE.Color();
 /** a per-world entity list kept on the Game (chunks, knocked-over props, hazards). It is emptied when the world changes (restart, new chapter, world swap):
  *  its entities belong to the old Entities and removing or moving them in the new one corrupted the instance lists (a frozen game). */
 export function worldList(G, key) { const of = key + 'Of'; if (G[of] !== G.ents || !G[key]) { G[key] = []; G[of] = G.ents; } return G[key]; }
-export function hpLoss(m, amount, hpAmt, isMon) {
+export function hpLoss(m, amount, hpAmt, isMon, boss = false) {
   if (m.downed > 0) return 0;
-  const raw = hpAmt >= 0 ? hpAmt : amount * (isMon ? CMB.pvpHp : 1) / (CMB.hpMass * Math.max(1e-9, m.mass));
+  const raw = hpAmt >= 0 ? hpAmt : amount * (isMon ? (boss ? CMB.bossHp : CMB.pvpHp) : 1) / (CMB.hpMass * Math.max(1e-9, m.mass));
   return Math.min(raw, isMon ? CMB.maxHitPvp : CMB.maxHit);
 }
 
@@ -82,10 +84,10 @@ export function knockDown(m, src, floor) {
   m.stun = Math.max(m.stun, CMB.downT); m.breathOn = false; m.dashT = 0; m.whirlT = 0; m.wind = null; m.in.bite = false;
   const shed = Math.max(0, Math.min(CMB.shed * m.massTarget, m.massTarget - floor));
   if (shed > 0) { m.massTarget -= shed; m.mass = Math.max(Math.min(floor, m.mass), m.mass - shed * 0.9); spawnChunks(G, m, shed * CMB.shedKeep); }
-  G.fx.ring(m.x, m.y + 0.2 * R, m.z, R * 3.2, m.pal.glowHex, 0.9); if (!(G.ents.world && G.ents.world.mode === 'space')) G.fx.dust(m.x, m.y + 0.2 * R, m.z, Math.min(R * 1.6, 30), 8, 0xb8ae9c);   // no dust cloud in vacuum
+  const slow = fallStart(m, src);   /* FIGHT: it totters first; dust, noise and the splinters come when it lands (js/finish.js) */ if (!slow) { G.fx.ring(m.x, m.y + 0.2 * R, m.z, R * 3.2, m.pal.glowHex, 0.9); if (!(G.ents.world && G.ents.world.mode === 'space')) G.fx.dust(m.x, m.y + 0.2 * R, m.z, Math.min(R * 1.6, 30), 8, 0xb8ae9c); }   // no dust cloud in vacuum
   G.fx.sparks(m.chest.x, m.chest.y, m.chest.z, Math.min(4, R * 0.6), 14, 0xff5030);
-  G.sfx('down', m.x, m.z, 1, R);
-  if (G.fx.knockdown) G.fx.knockdown(m.x, m.y, m.z, R, G._gfn || (G._gfn = (x, z) => G.ents.groundY(x, z)));
+  if (!slow) G.sfx('down', m.x, m.z, 1, R);
+  if (!slow && G.fx.knockdown) G.fx.knockdown(m.x, m.y, m.z, R, G._gfn || (G._gfn = (x, z) => G.ents.groundY(x, z)));
   if ((m.inWater || (G.world && G.world.waterMat && -m.y > 0.15 * R)) && G.waterfx && G.waterfx.splash) G.waterfx.splash(m.x, m.z, 2 * R, 1);
   if (m.isPlayer) { G.fx.addShake(1.1); const f = G.hud && G.hud.feel; if (f) { if (f.kick) f.kick(0.05); if (f.haptic) f.haptic(60); } if (G.hud && G.hud.toast) G.hud.toast('KNOCKED DOWN', shed > 0 ? 'You dropped mass - eat it back' : 'Shake it off', 'hurt'); }
   else if (src && src.isPlayer && !m.akGuard /* a story boss says what to do itself (StoryFission.onDown) */ && G.hud && G.hud.toast) G.hud.toast(`${m.name} IS DOWN`, src.R >= downNeed(G) * m.R ? 'Swallow it now!' : 'Bite to tear it apart', 'swallow');

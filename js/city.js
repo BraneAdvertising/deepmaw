@@ -5,7 +5,7 @@ import { PLAT } from './world.js';
 import { KINDS, initKinds } from './kinds.js';
 import { makeAtlas, makeDetailTexture } from './textures.js';
 import { LO, addGrit } from './model_fx.js';   // ---- GFX ---- low detail tier: no ground bump
-import { facadeFx, streetFx } from './surfaces.js';   // ---- SURFACES ---- glass, rooms behind it, puddles
+import { meadowFx } from './meadow.js'; import { facadeFx, streetFx } from './surfaces.js'; import { hotFx } from './scorch.js';   // ---- SURFACES ---- glass, rooms behind it, puddles
 import './kindsCity.js';   // ---- CITY ---- registers the extra edible kinds before initKinds()
 import './kindsStreet.js';   // ---- CITY LIFE ----
 import { dressStreets } from './streetlife.js';
@@ -21,6 +21,7 @@ const WALL_PAL = {
   warehouse: [0xc4c8cc, 0xb0b8c0, 0xcfc8b8],
   industrial: [0xb8bcc0, 0xa8b0b8, 0xc8c4b8],
 };
+const LP = [0, 1, 2, 3].map(() => ({ x: 0.5, z: 0.5, yaw: 0.5 })); LP.i = 0;
 const ROOF_PAL = { house: [0x8a3f32, 0x5a4a44, 0x3e4650, 0x6a4a30], other: [0x6a6c70, 0x5a5e62, 0x7a766e] };
 const INT_PAL = [0xf0e8da, 0xd8e4ec, 0xeadcd0, 0xe0e8d8, 0xf0dcc8, 0xd8d8ec];
 
@@ -330,11 +331,12 @@ export class City {
     // sidewalk props along perimeter ring (offset from edge)
     const edge = HALF - 1.5; const per = [];
     for (let s = -edge; s <= edge; s += 6) { per.push([cx + s, cz - edge, 0], [cx + s, cz + edge, 2], [cx - edge, cz + s, 3], [cx + edge, cz + s, 1]); }
+    for (let s = -edge + 9, k = 0; s < edge; s += 24, k++) for (const [x, z, ix, iz] of [[cx + s, cz - edge, 0, 1], [cx - s, cz + edge, 0, -1], [cx - edge, cz - s, 1, 0], [cx + edge, cz + s, -1, 0]]) { this.S('lamp', x, z, { y: y0 - 0.03, yaw: Math.atan2(-ix, -iz) }); this.lampPoints.push([x, y0 + 6.8, z]); }   /* one lamp every 24 m on each side, turned to the road */
     let li = 0;
     for (const [x, z, side] of per) {
       li++;
       const inward = [[0, 1], [-1, 0], [0, -1], [1, 0]][side]; const yaw = Math.atan2(-inward[0], -inward[1]) + Math.PI;
-      if (li % 4 === 0) { this.S('lamp', x, z, { y: y0 - 0.03, yaw: Math.atan2(inward[0] * -1, inward[1] * -1) + Math.PI / 2 * 0 + 0 }); this.lampPoints.push([x, y0 + 6.8, z]); }
+      if (li % 4 === 0) { /* the lamps stood here: every fourth entry of the list is always the same side of the block, so they were 6 m apart along one side of a street and the other had none */ }
       else if (li % 7 === 3 && (b.z > 0.3 || kind === 'strip')) this.S(rng.chance(0.5) ? 'tree' : 'treeS', x, z, { y: y0 - 0.03 });
       else if (li % 11 === 5) this.S(rng.pick(['hydrant', 'bin', 'mailbox', 'bench', 'bin']), x, z, { y: y0 - 0.03, yaw: Math.atan2(inward[0], inward[1]) });
       else if (li % 23 === 8) this.S('busstop', x, z, { y: y0 - 0.03, yaw: Math.atan2(inward[0], inward[1]) });
@@ -383,10 +385,9 @@ export class City {
   people(x, z, ctx, rng) { this.S('person' + rng.int(0, 5), x, z, { y: PLAT + 0.2, area: ctx.area }); }
   loopPos(b, s, edge) { // position along the sidewalk loop at parameter s (0..8*edge)
     const L = 2 * edge; s = ((s % (4 * L)) + 4 * L) % (4 * L); const side = Math.floor(s / L), t = s - side * L - edge;
-    if (side === 0) return { x: b.cx + t, z: b.cz - edge, yaw: Math.PI / 2 };
-    if (side === 1) return { x: b.cx + edge, z: b.cz + t, yaw: 0 };
-    if (side === 2) return { x: b.cx - t, z: b.cz + edge, yaw: -Math.PI / 2 };
-    return { x: b.cx - edge, z: b.cz - t, yaw: Math.PI };
+    const p = LP[LP.i = (LP.i + 1) & 3];   /* SPEED: four objects in turn; nobody keeps one */
+    if (side === 0) { p.x = b.cx + t; p.z = b.cz - edge; p.yaw = Math.PI / 2; } else if (side === 1) { p.x = b.cx + edge; p.z = b.cz + t; p.yaw = 0; } else if (side === 2) { p.x = b.cx - t; p.z = b.cz + edge; p.yaw = -Math.PI / 2; } else { p.x = b.cx - edge; p.z = b.cz - t; p.yaw = Math.PI; }
+    return p;
   }
 
   scatterOutside() {
@@ -508,9 +509,9 @@ export class City {
   attach(group, atlas) {
     this.group = group; const a = atlas || makeAtlas(); this.atlas = a;
     this.mat = new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: 0, roughnessMap: a.orm, metalnessMap: a.orm, roughness: 1, metalness: 1, vertexColors: true, envMapIntensity: 0.9, side: THREE.FrontSide, normalMap: a.normal || null /* ---- MODELS ---- facade relief (full-size atlases only) */ });
-    this.mat.onBeforeCompile = (sh) => { /* metalness from ORM.b is scaled below via uniform */ }; facadeFx(this.mat);   /* ---- GFX ---- sky in the glass, window reveals, weathered walls */
+    this.mat.onBeforeCompile = (sh) => { /* metalness from ORM.b is scaled below via uniform */ }; facadeFx(this.mat); hotFx(this.mat);   /* ---- GFX ---- sky in the glass, window reveals, weathered walls */
     this.glassMat = new THREE.MeshStandardMaterial({ color: 0xc8dce8, vertexColors: true, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.4, side: THREE.DoubleSide, depthWrite: false });   // ---- HOUSE ---- the panes of glazed buildings (Survival, near the survivor: Building.glass)
-    const gdt = makeDetailTexture(23, 256, 160, 22); this.groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gdt, bumpMap: LO ? null : gdt, bumpScale: 1.1 /* ---- GFX ---- asphalt and paving with a grain */, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.4 }); addGrit(this.groundMat, { amp: 0.13, relief: 0.4, key: 'city' }); streetFx(this.groundMat);
+    const gdt = makeDetailTexture(23, 256, 160, 22); this.groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: gdt, bumpMap: LO ? null : gdt, bumpScale: 1.1 /* ---- GFX ---- asphalt and paving with a grain */, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.4 }); addGrit(this.groundMat, { amp: 0.13, relief: 0.4, key: 'city' }); streetFx(this.groundMat); meadowFx(this.groundMat); /* NATURE: the lawns */
     this.groundMesh = new THREE.Mesh(this.groundGeo, this.groundMat); this.groundMesh.receiveShadow = true; group.add(this.groundMesh);
     this.queue = []; this.queued = new Set();
     for (const b of this.buildings) { for (let s = 0; s < b.sections; s++) if (b.full[s]) this.enqueue(b, s); if (b.nShell > 0) this.enqueue(b, SHELL); }   // ---- CITY ---- upper sections of a tower start as one merged shell mesh

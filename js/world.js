@@ -4,8 +4,9 @@ import { BEND, BEND_GLSL } from './bend.js';
 import { makeDetailTexture } from './textures.js';
 import { addGrit, LO } from './model_fx.js';
 import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
+import { SKY_VERT, SKY_FRAG, skySheet, skyDefines, skyDome, skyFill, SKYU } from './sky.js'; import { meadowFx } from './meadow.js';   /* NATURE */
 import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
-import { Shore, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { WX } from './wx.js'; import { Beach, sandShader, sandGrit } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
+import { Shore, tilesGen, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { WX } from './wx.js'; import { Beach, sandShader, sandGrit } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
 export const SEA = 0;
@@ -23,56 +24,15 @@ export const MOODS = {
     street: { hemiSky: 0x5a9ee0, hemiGround: 0x74543c, hemiI: 1.8, sunI: 6.2, env: 0.36 },   /* the home island: cool sky light from above in the shade; the warmth comes back from the lit walls (js/bounce.js) */
   },
   night: {
-    name: 'Night', elev: 42, sunColor: 0x9cb8ff, sunI: 1.1, hemiSky: 0x2a3e78, hemiGround: 0x141a2c, hemiI: 1.0, fog: 0x0b1632, skyTop: 0x020610, skyHor: 0x16294d, skyGround: 0x0a1020,
+    name: 'Night', elev: 19 /* the moon stands where a player who looks straight ahead can see it */, sunColor: 0x9cb8ff, sunI: 1.1, hemiSky: 0x2a3e78, hemiGround: 0x141a2c, hemiI: 1.0, fog: 0x0b1632, skyTop: 0x020610, skyHor: 0x16294d, skyGround: 0x0a1020,
     glow: 1.25, exposure: 1.25, bloom: 0.5, cloud: 0.3, stars: 1, deep: 0x02101c, shallow: 0x18465c, env: 0.4, cloudCol: 0x6a7aa8,
     /* ---- NIGHT ---- the home island (streets, houses, the beach) gets a brighter, cooler moonlit ambient than the bare mood above: asphalt, pavements and walls stay readable
        between the lamp pools. The bigger scales (TierWorld) keep the values above. */
-    street: { hemiSky: 0x64789e, hemiGround: 0x3a3e50, hemiI: 1.75, sunI: 2.1 },
+    street: { hemiSky: 0x5f7396, hemiGround: 0x343a4c, hemiI: 1.25, sunI: 2.3 },
   },
 };
 
-const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }`;
-// MARKERS: /*@name*/ in the two shaders below are the places where the stages after the city put their own lines in (js/tiers/skydeck.js): keep them when a line moves.
-const SKY_FRAG = `
-varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uSunDir,uSunCol,uCloudCol,uFogCol; uniform float uTime,uStars,uCloud,uBelow,uDisc;
-${UW_GLSL}
-float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+17.1; a*=.5; } return s; }
-/*@decl*/
-void main(){
-  vec3 d = normalize(vDir); float h = d.y; if (uUw.x > 0.) { gl_FragColor = vec4(uwWater(d, 1.), 1.); return; }   /* the lens is under water (js/deepblue.js) */ /*@hor*/
-  vec3 col = mix(uHor, uTop, pow(max(h,0.), 0.42));
-  col = mix(col, uGround, smoothstep(0.0,-0.25,h));
-  col = mix(col, uFogCol, uBelow*smoothstep(0.0,-0.004,h));   // far-clipped water (camera.far = 2.4/fogDen): below the horizon show the fog colour the water would have had (uBelow = 0: unchanged)
-  /*@air*/
-  float s = max(dot(d,uSunDir),0.);
-  col += uSunCol*(pow(s,6.)*0.22 + pow(s,64.)*0.5*(0.3+0.7*uDisc) + pow(s,900.)*3.0*uDisc);
-  col += uSunCol*smoothstep(0.9993,0.9998,s)*10.*uDisc;   /* uDisc 0: the picture the water mirrors, it makes the sun's glitter itself (js/shore.js) */
-  if(h>-0.02){
-    vec2 p = d.xz/(max(h,0.)+0.18)*0.9 + vec2(uTime*0.006,uTime*0.003);
-#ifdef DM_HI
-    /* ---- GFX ---- clouds with shape: a warped field, lit from the sun's side (the same field sampled a step toward the sun says how much cloud is in the way), dark cores, bright rims, and a thin high layer */
-    vec2 q = p*1.3; float w = fbm(q*0.45+3.1); vec2 qw = q + (w-0.5)*1.5; float c0 = fbm(qw);
-    float ov = clamp(uCloud-1.,0.,1.) /* WEATHER: above 1 the sky is overcast: the gaps close, the undersides stay uneven */, uc = min(uCloud,1.); float c = smoothstep(0.46-0.5*ov,0.80-0.42*ov,c0), c1 = fbm(qw + uSunDir.xz*0.3);
-    float lit = clamp(0.55 + (c0-c1)*3.2, 0., 1.), a = c*uc*smoothstep(0.0,0.22-0.12*ov,h);
-    vec3 cc = uCloudCol*(0.4+0.72*lit) * mix(1.0, 0.74, smoothstep(0.62-0.3*ov,0.95-0.25*ov,c0)) + uSunCol*(pow(s,5.)*0.35 + pow(s,24.)*0.5*(1.-c));
-    float ci = fbm(p*vec2(0.3,1.5)+vec2(11.0,uTime*0.002)); ci = smoothstep(0.56,0.92,ci)*0.3*uc*(1.-ov)*smoothstep(0.06,0.45,h);
-    col = mix(col, mix(col, uCloudCol*1.05, 0.85), ci);
-    col = mix(col, cc, a*(0.92+0.08*ov));
-#else
-    float ov = clamp(uCloud-1.,0.,1.); float c = fbm(p*1.3); c = smoothstep(0.48-0.5*ov,0.82-0.4*ov,c)*min(uCloud,1.)*smoothstep(0.0,0.22,h);
-    vec3 cc = uCloudCol*(0.55+0.55*pow(s,3.)) + uSunCol*pow(s,5.)*0.35;
-    col = mix(col, cc, c*(0.85+0.13*ov));
-#endif
-  }
-  if(uStars>0.01 && h>0.){
-    vec2 sp = d.xz/(h+0.4)*180.; vec2 id = floor(sp); float r = h21(id); float tw = step(0.985,r)*smoothstep(0.5,0.,length(fract(sp)-.5));
-    col += vec3(.9,.95,1.)*tw*uStars*(0.6+0.4*sin(uTime*2.+r*50.))*smoothstep(0.,0.15,h);
-  }
-  gl_FragColor = vec4(col,1.);
-}`;
-
+// The sky's own shader is in js/sky.js (its markers too).
 // ONE SEA AT EVERY SIZE: uU is the sea's length unit (1 in the city; it grows with a monster bigger than the city's reference size, in steps: uVA / uVB are the
 // units of the current and the previous step, cross-faded by uMix). Every metric constant below is measured in that unit, so the sea of a world that is the
 // old one scaled down looks exactly like the old sea.
@@ -109,37 +69,38 @@ precision highp sampler2DArray;
 varying vec3 vWorld,vView,vSun; uniform sampler2D uDepthTex,uSeaTex,uSea2Tex,uSea3Tex,uBathy; uniform vec3 uBathyA; uniform float uMpu; uniform vec3 uSeaA,uSea2A,uSea3A; uniform float uDepthK,uExt,uTime,uFogDen,uNight,uScale,uSc,uU,uKA,uKB,uWA,uWB,uMix,uCalm,uGale; uniform vec3 uSunDir,uSunCol,uSkyTop,uSkyHor,uDeep,uShallow,uFogCol;
 uniform sampler2DArray uIslTex; uniform vec4 uIslA[${ISL_MAX}]; uniform float uIslK[${ISL_MAX}]; uniform int uIslN;
 // ---- WATER TOUCH ---- things standing in the sea: uMon = x, z, waterline radius, how deep in (0..1); uMonV = heading x, z, speed (0..1.3), phase. uRip = x, z, birth time, size (rings spreading from steps and splashes)
-uniform vec4 uMon[WMON]; uniform vec4 uMonV[WMON]; uniform vec4 uRip[WRIP]; uniform int uMonN, uRipN; uniform vec3 uTB;   /* a circle round all of them */
+uniform vec4 uMon[WMON]; uniform vec4 uMonV[WMON]; uniform vec4 uRip[WRIP]; uniform int uMonN, uRipN; uniform vec4 uTB;   /* a circle round all of them */
 ${BLAST_GLSL}
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-// THE SURFACE: six wave trains of different headings, each ~1.6x finer than the last, on a slowly warped domain so no train reads as a ruler line. Height and slope
-// are exact (no finite differences): x = height, yz = slope. SIZE-STEADY: the pattern scale is constant between size levels (uK*) and cross-fades at a level change.
-vec3 seaw(vec2 p, float t, float px){   // px: size of a pixel in p units; a train finer than ~3 pixels per wave is faded out instead of shimmering
-  vec2 q = p + 1.9*vec2(vn(p*0.105+vec2(t*0.021,3.1)), vn(p*0.105+vec2(7.7,-t*0.017)));
-  float h = 0.; vec2 g = vec2(0.); float f = 0.40, a = 0.36, s = 0.95; vec2 d = vec2(0.809,0.588);
-  for (int i = 0; i < 6; i++) { float ph = dot(d,q)*f + t*s + float(i)*1.71; float sn = sin(ph);
-    float lod = 1.-smoothstep(0.10,0.34,px*f*0.159); if (lod <= 0.) break;
-    h += lod*a*(sn + 0.22*sn*sn); g += lod*a*f*cos(ph)*(1.+0.44*sn)*d;          // slightly peaked crests, flat troughs
-    d = vec2(d.x*0.58 - d.y*0.815, d.x*0.815 + d.y*0.58); f *= 1.62; a *= 0.63; s *= 1.19; }
-  return vec3(h, g); }
+// THE SURFACE: one tile of random waves (js/shore.js tilesGen: 64 of them, the same the beach uses), laid three times, turned and at sizes that share no divisor, in patches of wind and of calm: no train
+// of waves reads as a ruler line and nothing repeats in sight. x = height, yz = slope. SIZE-STEADY: the pattern scale is constant between size levels (uK*) and cross-fades at a level change.
+uniform sampler2D uRipT;
+vec3 seaw(vec2 p, float t, float px){   // px: size of a pixel in p units; what is finer than a pixel is averaged away by the tile's smaller copies instead of shimmering
+  float w = 0.55 + 0.9*vn(p*0.021 + vec2(t*0.013, 3.1)), l = log2(max(px, 1e-5)) + 8.; vec3 o;
+  vec3 a = textureLod(uRipT, vec2(0.94*p.x + 0.34*p.y, -0.34*p.x + 0.94*p.y)/61. + vec2(-0.012, 0.004)*t, l - 5.93).rgb; o = vec3(a.b*61., 0.94*a.x - 0.34*a.y, 0.34*a.x + 0.94*a.y)*0.17;
+  a = textureLod(uRipT, vec2(0.62*p.x - 0.785*p.y, 0.785*p.x + 0.62*p.y)/22.3 + vec2(-0.028, -0.009)*t, l - 4.48).rgb; o += vec3(a.b*22.3, 0.62*a.x + 0.785*a.y, -0.785*a.x + 0.62*a.y)*0.16*w;
+  a = textureLod(uRipT, vec2(0.21*p.x + 0.978*p.y, -0.978*p.x + 0.21*p.y)/7.1 + vec2(-0.07, 0.03)*t, l - 2.83).rgb; o += vec3(a.b*7.1, 0.21*a.x - 0.978*a.y, 0.978*a.x + 0.21*a.y)*0.13*w;
+  return o*vec3(1.5, 1., 1.); }
 // foam is lace, not paint: two drifting noise fields multiplied and thresholded
 float lace(vec2 p, float t, float px){ float a = vn(p*1.35+vec2(t*0.11,-t*0.07)), b = vn(p*2.9-vec2(t*0.09,t*0.13)+a*1.7); return mix(smoothstep(0.16,0.42,a*b+0.12*b), 0.42, smoothstep(0.08,0.4,px)); }
 // ---- WATER TOUCH ---- foam collar, bow wave, V wake and spreading rings of everything that stands or moves in the water; lf: lace
 void touchW(float t, float lf, inout vec2 tN, inout float tFoam, inout float tDark){
-  for (int i = 0; i < WMON; i++) { if (i >= uMonN) break; vec4 m = uMon[i]; vec2 q = vWorld.xz - m.xy; float r = m.z, d = length(q); if (d > r*16.) continue; float k = m.w; vec2 rd = q/max(d,1e-5);
+  for (int i = 0; i < WMON; i++) { if (i >= uMonN) break; vec4 m = uMon[i]; vec2 q = vWorld.xz - m.xy; float r = m.z, d = length(q); if (d > max(r*16., uMonV[i].w*26.)) continue; float k = m.w; vec2 rd = q/max(d,1e-5);
     float rr = (d-r)/r;
     float collar = exp(-(rr-0.05)*(rr-0.05)/0.05)*(0.35+0.65*lf)*(0.75+0.25*sin(t*2.3+float(i)));                                    // broken foam hugging the body
     float ring = sin(rr*8.5 - t*5.2 + float(i)*2.1)*exp(-max(rr,0.)*1.25)*step(-0.3,rr);         // rings it pushes out all the time
     tN += rd*ring*0.85*k; tDark += smoothstep(1.8,0.,rr)*0.5*k;
     vec4 v = uMonV[i]; float sp = v.z;
-    if (sp > 0.02) { float sa = dot(q,-v.xy), l = abs(q.x*v.y - q.y*v.x);
-      if (sa > 0.) { float sn = sa/r, w = r*(0.85+0.33*sn)*(1.+0.07*sin(sn*2.3-t*3.1+float(i))), len = exp(-sn/(1.3+3.6*sp))*smoothstep(0.,0.5,sn);
-        float arm = smoothstep(0.11*r+0.028*sa, 0., abs(l-w))*len*(0.15+0.85*lf);                                 // the two arms of the V
-        float core = smoothstep(w*0.9, w*0.1, l)*len*len*lf;                            // churned water between them
-        float churn = smoothstep(1.15*r, 0.3*r, l)*exp(-sn*0.55)*(0.3+0.7*lf);                         // white water straight behind
+    if (sp > 0.02) { float sa = dot(q,-v.xy), l = abs(q.x*v.y - q.y*v.x), B = max(v.w, r);   /* B: the whole body, r: what parts the water (a swimmer's head) */
+      if (sa > 0.) { float sn = sa/B, go = min(sp*1.4, 1.)*k, w = r*0.85 + 0.32*sa, aw = 0.07*B + 0.05*sa, x = w - l, on = smoothstep(0., 0.35, sn);
+        float len = exp(-sn/(1.6 + 4.2*sp))*on, prof = x > 0. ? exp(-x/(aw*1.5)) : smoothstep(-0.4*aw, 0., x);
+        float fe = 0.5 + 0.5*sin((sa*0.8 + l*1.7)/B*4.2 - t*1.7), arm = prof*len*(0.35 + 0.65*smoothstep(0.25, 0.8, fe));   /* the two arms: rows of short crests, one behind the other, soft on the inside */
+        float tw = B*(0.30 + 0.055*sn), trail = smoothstep(tw, tw*0.25, l)*exp(-sn/(1.8 + 5.5*sp))*on;   /* the water it has churned up lies behind it for a long while */
         float inV = smoothstep(w*1.05, w*0.5, l)*len;
-        tFoam += (arm*0.7 + core*0.5 + churn*0.9)*min(sp*1.4,1.)*k; tN += (rd*arm*sin(sn*5.-t*6.)*1.1 - v.xy*inV*sin(sn*4.2-t*7.)*0.9)*min(sp*1.5,1.)*k; }
+        tFoam += (arm*0.62*(0.4 + 0.6*lf) + trail*(0.45 + 0.4*lf))*go; tDark += trail*0.25*go;
+        tN += (rd*arm*cos((sa*0.8 + l*1.7)/B*4.2 - t*1.7)*0.9 - v.xy*inV*sin(sn*4.2 - t*2.6)*0.45)*go; } }
+    if (sp > 0.02) {
       float bow = smoothstep(0.75, 0.05, rr)*step(-0.2,rr)*max(dot(rd,v.xy),0.)*sp; tFoam += bow*(0.35+0.65*lf)*0.8*k; }   // piled up in front
     tFoam += collar*0.9*k; }
   for (int i = 0; i < WRIP; i++) { if (i >= uRipN) break; vec4 rp = uRip[i]; float age = t - rp.z, sz = rp.w; if (age < 0. || age > 3.6 || sz <= 0.) continue; vec2 q = vWorld.xz - rp.xy; float d = length(q);
@@ -246,21 +207,29 @@ void main(){
 #endif
 }`;
 
-const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x5f8f3e), T_GRASS2 = new THREE.Color(0x4a7a34), T_FOREST = new THREE.Color(0x2f5a2c), T_ROCK = new THREE.Color(0x77736a), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
+const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x66793c), T_GRASS2 = new THREE.Color(0x526a34), T_FOREST = new THREE.Color(0x384d2b) /* NATURE: the green of grass, not of paint */, T_ROCK = new THREE.Color(0x77736a), T_SHOAL = new THREE.Color(0xc4b88e), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
 /** vertex colour of the island terrain at (x, z): height h, slope. One function for the city island and for every miniature island of the bigger worlds (js/tiers/mini.js). */
-export function terrainColor(n, x, z, h, slope, c) {
+export function terrainColor(n, x, z, h, slope, c, far = false) {
   const noise = h >= 2.2 ? n.fbm(x * 0.03, z * 0.03, 3) * 0.5 + 0.5 : 0, fine = n.n2(x * 0.3, z * 0.3) * 0.08;   // the grass-mix noise is only used above 2.2 m (~80 % of the grid is sea)
-  if (h < -0.3) c.copy(T_UNDER).lerp(T_DEEP, smoothstep(2, 30, -h));
-  else if (h < 0.5) c.copy(T_WET).lerp(T_SAND, smoothstep(-0.3, 0.5, h));
+  if (h < -0.3) { c.copy(T_UNDER).lerp(T_DEEP, far ? smoothstep(2, 30, -h) : smoothstep(8, 34, -h)); if (h > -12 && !far) c.lerp(T_SHOAL, smoothstep(-12, -4, h)); }   /* sand goes on under the water: the teal of the sea bed began right at the waterline and stood as a dark belt between beach and sea. far: the big lands seen from kilometres up keep their turquoise rim */
+  else if (h < 0.5) c.copy(far ? T_WET : T_SHOAL).lerp(T_SAND, smoothstep(-0.3, 0.5, h));
   else if (h < 2.2) c.copy(T_SAND).lerp(T_GRASS, smoothstep(1.6, 2.2, h) * 0.8);
   else { c.copy(T_GRASS).lerp(T_GRASS2, noise); if (h > PLAT + 5) c.lerp(T_FOREST, smoothstep(PLAT + 5, PLAT + 15, h) * (0.4 + 0.6 * noise)); }
   if (h > PLAT + 1 && slope > 0.5) c.lerp(T_ROCK, smoothstep(0.5, 0.9, slope)); if (h > PLAT + 28) c.lerp(T_ROCK, smoothstep(PLAT + 28, PLAT + 40, h) * 0.7);
   c.multiplyScalar(1 + fine); return c;
 }
+/** the beach of the first island (js/beach.js paints finer sand over it on Medium and up). The detail map takes two thirds of the light, so these are brighter than 1: with the colours above the beach was
+ *  dark mud, and where the fine sand ends, toward the grass and under the edge of the sea, it showed as a black border. dim: at night */
+const B_DRY = [1.55, 1.24, 0.80], B_WET = [1.05, 0.84, 0.55], B_SUB = [0.62, 0.74, 0.62];
+export function beachColor(h, c, dim, n = 0) {
+  { const d = clamp(smoothstep(4.4, 2.3, h) * smoothstep(1.5, 2.2, h) * (0.62 + 0.55 * n), 0, 0.85); if (d > 0) { c.r += (0.62 * dim - c.r) * d; c.g += (0.61 * dim - c.g) * d; c.b += (0.27 * dim - c.b) * d; } }   /* dry dune grass between the sand and the dark green */
+  const k = smoothstep(2.2, 1.7, h) * smoothstep(-7, -2, h); if (k <= 0) return c; const w = smoothstep(0.55, -0.1, h), s = smoothstep(-0.3, -2.4, h), m = (i) => { const a = B_DRY[i] + (B_WET[i] - B_DRY[i]) * w; return (a + (B_SUB[i] - a) * s) * dim; };
+  c.r += (m(0) - c.r) * k; c.g += (m(1) - c.g) * k; c.b += (m(2) - c.b) * k; return c;
+}
 const T_DRY = new THREE.Color(0x9a8f5e), T_SNOW = new THREE.Color(0xf1f3f5);
 /** the same palette on a land far bigger than an island (h in the land's own model metres, top: its highest ground): beach, grass, forest patches, dry highland, rock, snow */
 export function landColor(n, x, z, h, slope, c, top = 150) {
-  if (h < 2.2) return terrainColor(n, x, z, h, slope, c);
+  if (h < 2.2) return terrainColor(n, x, z, h, slope, c, true);
   const a = n.fbm(x * 0.006, z * 0.006, 3) * 0.5 + 0.5, f = n.fbm(x * 0.017 + 31, z * 0.017 + 17, 3) * 0.5 + 0.5, t = h / top;
   c.copy(T_GRASS).lerp(T_GRASS2, a); c.lerp(T_FOREST, smoothstep(0.44, 0.6, f) * 0.9 * (1 - smoothstep(0.42, 0.66, t)));
   c.lerp(T_DRY, smoothstep(0.26, 0.55, t) * 0.55);
@@ -371,10 +340,11 @@ export class World {
     const skyUniforms = {
       uTop: { value: new THREE.Color(mood.skyTop) }, uHor: { value: new THREE.Color(mood.skyHor) }, uGround: { value: new THREE.Color(mood.skyGround) }, uSunDir: { value: this.sunDir },
       uSunCol: { value: new THREE.Color(mood.sunColor).multiplyScalar(this.moodKey === 'night' ? 0.5 : 1.0) }, uCloudCol: { value: new THREE.Color(mood.cloudCol) }, uTime: { value: 0 }, uStars: { value: mood.stars }, uCloud: { value: mood.cloud },
-      uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 }, uDisc: { value: 1 }, ...UW,
+      uFogCol: { value: new THREE.Color(mood.fog) }, uBelow: { value: 0 }, uDisc: { value: 1 }, uMoon: { value: this.moodKey === 'night' ? 1 : 0 }, uSkyT: { value: yield* skySheet() }, ...SKYU, ...UW,
     };
-    this.skyMat = new THREE.ShaderMaterial({ defines: this.waterSeg < 200 ? {} : { DM_HI: 1 }, uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+    this.skyMat = new THREE.ShaderMaterial({ defines: skyDefines(LO || this.waterSeg < 200), uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10000, 32, 16), this.skyMat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; group.add(this.sky);
+    skyDome(renderer, this.skyMat, this.opts.sea === undefined ? 0 : this.opts.sea > 1 ? 1536 : 1024);   /* the picture of the clouds */
     yield;
     this.buildEnv(renderer);                     // environment map from sky
     yield;
@@ -393,7 +363,7 @@ export class World {
     } catch (e) { console.warn('env failed', e); }
   }
   // after a lost WebGL context the PMREM render target comes back blank: regenerate it (call from the dm-contextrestored handler)
-  rebuildEnv(renderer) { this.envRT = null; this.buildEnv(renderer); }   // no dispose(): the old target's GL objects died with the lost context (disposing them logs 3 'object does not belong to this context' warnings)
+  rebuildEnv(renderer) { this.envRT = null; skyFill(renderer, this.skyMat); this.buildEnv(renderer); }   // no dispose(): the old target's GL objects died with the lost context (disposing them logs 3 'object does not belong to this context' warnings)
 
   // late sky (mobile): draw the sky after the opaque geometry with depth test so covered pixels skip the 5-octave cloud shader
   setLateSky(on) { this.skyMat.depthTest = !!on; this.sky.renderOrder = on ? 10 : -10; }
@@ -405,14 +375,14 @@ export class World {
     const N = this.N, E = this.E, cs = this.cs, hg = this.hg;
     const NV = N * N + (this.terrainLod ? 2 * 11 * N : 0);   // + skirt copies of tile-border vertices (only when the LOD index sets are built)
     const pos = new Float32Array(NV * 3), nor = new Float32Array(NV * 3), col = new Float32Array(NV * 3), uv = new Float32Array(NV * 2);
-    const c = new THREE.Color();
+    const c = new THREE.Color(), bdim = this.moodKey === 'night' ? 0.6 : 1;
     for (let j = 0; j < N; j++) { this.prog = 0.1 + 0.6 * (j / N); yield; for (let i = 0; i < N; i++) {
       const k = j * N + i, x = -E + i * cs, z = -E + j * cs, h = hg[k];
       pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z; uv[k * 2] = x / 14; uv[k * 2 + 1] = z / 14;
       const hl = hg[j * N + Math.max(0, i - 1)], hr = hg[j * N + Math.min(N - 1, i + 1)], hu = hg[Math.max(0, j - 1) * N + i], hd = hg[Math.min(N - 1, j + 1) * N + i];
       const dx = (hr - hl) / (2 * cs), dz = (hd - hu) / (2 * cs); const il = 1 / Math.hypot(dx, 1, dz);
       nor[k * 3] = -dx * il; nor[k * 3 + 1] = il; nor[k * 3 + 2] = -dz * il;
-      terrainColor(this.noise, x, z, h, Math.hypot(dx, dz), c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      terrainColor(this.noise, x, z, h, Math.hypot(dx, dz), c); if (!this.def && h < 4.4 && h > -7) { const q = this.noise.n2(x * 0.13, z * 0.13); beachColor(h, c, bdim * (1 + 0.16 * q), q); } col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     } }
     const posA = new THREE.BufferAttribute(pos, 3), norA = new THREE.BufferAttribute(nor, 3), colA = new THREE.BufferAttribute(col, 3), uvA = new THREE.BufferAttribute(uv, 2);
     { const dt = makeDetailTexture(11, 256, 150, 28); this.terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: dt, bumpMap: this.waterSeg < 200 ? null : dt, bumpScale: 1.4 /* ---- GFX ---- the ground's grain catches the light */, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 }); }
@@ -427,7 +397,7 @@ export class World {
       if (this.shore) sandShader(sh, this.shore);   /* SHORE */
     };
     this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' + (this.shore.lite ? 'L' : this.shore.mid ? 'M' : '') : '');
-    if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' }); { const M = this.terrainMat, pb = M.onBeforeCompile; M.onBeforeCompile = (sh, r) => { pb.call(M, sh, r); if (this.shore) sandGrit(sh); }; }   /* ---- GFX ---- sand and soil with grains at every size */
+    if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' }); { const M = this.terrainMat, pb = M.onBeforeCompile; M.onBeforeCompile = (sh, r) => { pb.call(M, sh, r); if (this.shore) sandGrit(sh); }; meadowFx(M); /* NATURE */ }   /* ---- GFX ---- sand and soil with grains at every size */
     this.terrainMeshes = []; this.terrainTiles = [];
     // skirts (terrainLod only): every tile border vertex gets a copy 4 m lower; strips between them hide the cracks that appear where a
     // stride-1 tile meets a stride-4 tile (the lower-res edge line can sit up to ~1-2 m above the full-res edge)
@@ -494,11 +464,12 @@ export class World {
     const mood = this.mood, E = this.E + 100, N = this.noDepth ? 2 : Math.min(768, Math.max(512, Math.round(E * 2 / 4.9 / 16) * 16)); const data = new Uint16Array(N * N);   // depth texture: 4.9 m texels for any island size (noDepth: a world whose land is only miniature islands, see setIslands)
     for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) { const x = -E + (i / (N - 1)) * 2 * E, z = -E + (j / (N - 1)) * 2 * E; data[j * N + i] = THREE.DataUtils.toHalfFloat(abyss(this.heightAt(x, z), Math.hypot(x, z), this.E)); } if ((j & 3) === 3) { this.prog = 0.8 + 0.2 * (j / N); yield; } }
     const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
+    const ripT = (yield* tilesGen(LO || this.waterSeg < 200)).rip;   /* SEA: made once per session */
     this.waterMat = new THREE.ShaderMaterial({
-      uniforms: {
+      uniforms: { uRipT: { value: ripT },
         uDepthTex: { value: tex }, uDepthK: { value: 1 }, uSeaTex: { value: tex }, uSeaA: { value: new THREE.Vector3(1, 1, 0) }, uSea2Tex: { value: tex }, uSea2A: { value: new THREE.Vector3(1, 1, 0) }, uSea3Tex: { value: tex }, uSea3A: { value: new THREE.Vector3(1, 1, 0) }, uBathy: { value: tex }, uBathyA: { value: new THREE.Vector3(1, 1, 0) }, uMpu: { value: 1 / (this.unit || 1) } /* ---- DEEP SEA ---- */, uExt: { value: this.noDepth ? 0 : E }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uFogDen: { value: 0.001 }, uNight: { value: this.moodKey === 'night' ? 1 : 0 }, uScale: { value: 0.5 }, uSc: { value: 1 }, uAmp: { value: 1 }, uU: { value: 1 }, uVA: { value: 1 }, uVB: { value: 1 }, uKA: { value: 1 }, uKB: { value: 1 }, uWA: { value: 1 }, uWB: { value: 1 }, uMix: { value: 0 },
         uIslTex: { value: islDummy() }, uIslA: { value: Array.from({ length: ISL_MAX }, () => new THREE.Vector4()) }, uIslK: { value: new Float32Array(ISL_MAX) }, uIslN: { value: 0 },
-        uMon: { value: new Float32Array(WMON * 4) }, uMonV: { value: new Float32Array(WMON * 4) }, uRip: { value: new Float32Array(WRIP * 4) }, uMonN: { value: 0 }, uRipN: { value: 0 }, uTB: { value: new THREE.Vector3(0, 0, 0) }, uCell: { value: 15 },   // ---- WATER TOUCH ---- filled by js/water_fx.js
+        uMon: { value: new Float32Array(WMON * 4) }, uMonV: { value: new Float32Array(WMON * 4) }, uRip: { value: new Float32Array(WRIP * 4) }, uMonN: { value: 0 }, uRipN: { value: 0 }, uTB: { value: new THREE.Vector4(0, 0, 0, 1) }, uCell: { value: 15 },   // ---- WATER TOUCH ---- filled by js/water_fx.js
         uCalm: { value: 0 }, uGale: { value: 0 }, uSunDir: { value: this.sunDir }, uSunCol: { value: new THREE.Color(mood.sunColor) }, uSkyTop: { value: new THREE.Color(mood.skyTop) }, uSkyHor: { value: new THREE.Color(mood.skyHor) },
         uDeep: { value: new THREE.Color(mood.deep) }, uShallow: { value: new THREE.Color(mood.shallow) }, uFogCol: { value: new THREE.Color(mood.fog) },
       },
@@ -511,7 +482,7 @@ export class World {
       group.add(S.mesh(this.fanMat)); this.waterMat.addEventListener('dispose', () => S.dispose()); yield;
     }
     const isz = Math.max(3400, 2 * (this.E + 200)), iseg = Math.round(this.waterSeg * isz / 3400); const inner = new THREE.PlaneGeometry(isz, isz, iseg, iseg); inner.rotateX(-Math.PI / 2);
-    this.water = new THREE.Mesh(inner, this.waterMat); this.water.position.y = SEA; this.water.renderOrder = 2; group.add(this.water);
+    this.water = new THREE.Mesh(inner, this.waterMat); this.water.position.y = SEA; this.water.renderOrder = 2; group.add(this.water); if (this.far && !this.def && !this.noDepth) this.splitWater(inner, isz, iseg);
     // the far sea is a FRAME around the fine sheet, never under it: two 40,000-unit triangles cannot hold a height to better than a few
     // thousandths of a unit, which at the widest seas is taller than a whole inherited island — the far sheet drew over the land
     const outer = frameGeo(20000, isz * 0.49);
@@ -523,6 +494,17 @@ export class World {
     }
   }
 
+  /** SEA: the fine sheet in blocks (its children; the sheet itself then draws nothing), so that what is behind the lens is not worked on. They share its corners. A block that lies wholly inland is hidden: nobody sees water under the town */
+  splitWater(geo, size, seg) {
+    const B = 8, src = geo.index.array, per = Math.ceil(seg / B), c = size / seg; this.waterBlocks = []; let m = 1e9; for (let k = 0; k < 720; k++) m = Math.min(m, this.coastR(k * TAU / 720)); this.innerR = m - 45;
+    for (let by = 0; by < B; by++) for (let bx = 0; bx < B; bx++) {
+      const x0 = bx * per, x1 = Math.min(seg, x0 + per), y0 = by * per, y1 = Math.min(seg, y0 + per); if (x1 <= x0 || y1 <= y0) continue; const ix = new Uint32Array((x1 - x0) * (y1 - y0) * 6); let o = 0;
+      for (let y = y0; y < y1; y++) { const a = (y * seg + x0) * 6, n = (x1 - x0) * 6; ix.set(src.subarray ? src.subarray(a, a + n) : src.slice(a, a + n), o); o += n; }
+      const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); const w = (x1 - x0) * c, h = (y1 - y0) * c, cx = -size / 2 + x0 * c + w / 2, cz = -size / 2 + y0 * c + h / 2, r = 0.5 * Math.hypot(w, h);
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), r + 12); const me = new THREE.Mesh(g, this.waterMat); me.renderOrder = 2; me.name = 'seaBlock'; this.water.add(me); this.waterBlocks.push({ me, x: cx, z: cz, r });
+    }
+    geo.setDrawRange(0, 0);
+  }
   setFog(density) { const d = density * (this.fogK ?? 1); this.scene.fog.density = d; this.waterMat.uniforms.uFogDen.value = d; this.fogFar = 2.4 / density; }   // fogFar: view depth where exp(-(d*den)^2) < 0.4 %
 
   /** The water's pattern scale must NOT follow the monster's size continuously: every bite changes R, and a scale applied to world coordinates in the hundreds
@@ -559,8 +541,8 @@ export class World {
     if (this.terrainShader) { const L = Math.log(1 / Math.max(0.1, skR(focusR))) / Math.log(3), a = 0.85, hat = (j) => a * Math.max(0, 1 - Math.abs(L - j)); this.terrainShader.uniforms.uDetW.value.set(hat(1), hat(2), hat(3)); }   // L = size in steps of x3 below the reference size
     this.skyMat.uniforms.uTime.value = time; this.waterMat.uniforms.uTime.value = time; this.updateWaterScale(dt, focusR);   // ---- SMALL START ---- the sea's swell / ripples / foam follow the monster's size, in steps (see updateWaterScale)
     this.sky.position.copy(camera.position);
-    if (this.waterCell && this.water) { const c = this.waterCell, wx = Math.round(camera.position.x / c) * c, wz = Math.round(camera.position.z / c) * c; this.water.position.x = this.waterFar.position.x = wx; this.water.position.z = this.waterFar.position.z = wz; }   /* OPEN SEA */
-    if (this.shore && this.water) this.water.visible = this.waterFar.visible = !(camera.position.y < SEA - 0.01);   /* from below the surface is drawn by js/swim.js (UnderView.ceil) */
+    if (this.waterCell && this.water) { const c = this.waterCell, wx = Math.round(camera.position.x / c) * c, wz = Math.round(camera.position.z / c) * c; this.water.position.x = this.waterFar.position.x = wx; this.water.position.z = this.waterFar.position.z = wz; { const bl = this.waterBlocks && this.waterMat.uniforms.uBlast.value, on = !!bl && (bl[3] > 0 || bl[7] > 0); if (this.waterBlocks && on !== this._bBl) { this._bBl = on; for (const b of this.waterBlocks) b.me.frustumCulled = !on; } }   /* a blast wave stands far over the blocks' own bounds */ if (this.waterBlocks && (wx !== this._bx || wz !== this._bz)) { this._bx = wx; this._bz = wz; for (const b of this.waterBlocks) b.me.visible = Math.hypot(b.x + wx, b.z + wz) + b.r > this.innerR; } }   /* OPEN SEA */
+    if (this.far && !this.def && this.water && this.waterFar) this.water.visible = this.waterFar.visible = !(camera.position.y < SEA - 0.01);   /* from below the surface is drawn by js/swim.js (UnderView.ceil) */
     if (this.shore) { const wd = WX.on ? 0.9 * smoothstep(0.3, 0.85, WX.wind.length()) : 0; this.shGale = (this.shGale ?? wd) + (wd - (this.shGale ?? wd)) * (1 - Math.exp(-0.4 * dt)); this.shore.update(dt, time, camera, focusR, Math.max(this.waterMat.uniforms.uGale.value, this.shGale)); /* js/weather.js raises uGale only for a chapter's own weather: here the wind of any storm does */ this.shore.beach.update(focus); }   /* SHORE */
     // shadow frustum follows the focus (snapped to texel grid)
     const uu = UNIT.u, S0 = 34 * uu * Math.max(0.25, Math.min(1, focusR / (1.1 * uu))) + 13 * focusR, sh = this.sun.shadow, cam = sh.camera;

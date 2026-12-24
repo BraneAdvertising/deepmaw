@@ -12,12 +12,16 @@ Seen through the player's own camera (tools/dev/sea.js), medium, 960x540, seed 7
 | 6 | Slivers of sky in the seam of the near sea (white dashes on the horizon) | done |
 | 7 | Waves only spill | High and Ultra: a wave stands up green with a white edge (docs/art/r33/sea_medium_high.jpg); a full barrel not seen. Medium: they spill |
 | 8 | Storm surf is tame. Cause: js/weather.js raises the sea only for a story chapter that brings its own weather; in a free-play storm the gale stayed 0 | done: the shore reads the wind of any storm; heaving sea, white caps, big surf (seen at R 0.76 and 8) |
-| 9 | Fish look like toys: rays are flat plates with a white triangle, bodies are balls | open |
+| 9 | Fish look like toys: rays are flat plates, bodies are balls | done: docs/art/r33/sea_fish.jpg. Turtle, seal, squid and jellies are still the old models |
 | 10 | Hard white puffs near the sea | not the sea: the growth effect (Game.onEvolve), set off by my picture tool when it changes the size |
 | 11 | Corals stand alone on bare sand, little life in them | open |
 | 12 | The shore line far along the beach is stepped | not looked at again |
-| 13 | Footprints, drying line | in the code; footprints NOT yet seen in a picture |
+| 13 | Footprints, drying line | done, seen at R 0.76: docs/art/r33/sea_monster.jpg |
 | 14 | DEEPMAW dived: the hind legs are bent up, feet above the back | done (js/kaijuAnim.js swimLimb), SKRITCH too; docs/art/r33/sea_swim_pose.jpg |
 | 15 | Brown clouds under water look like dust; bubbles or silt belong there | open |
+| 16 | Monster and sea: no wake at R 2, thin lines and a honeycomb patch at R 20; surf went through the legs | done |
+| 18 | Foam pink at sunset, dull grey in a storm, gone in a night storm | done: docs/art/r33/sea_foam.jpg (top left: before) |
+| 19 | Under water a fine woven grid lies on the sand | open: two sheets of ground fight for the same depth |
+| 17 | Later worlds: corrugated, regular waves | done, seen in tier 1 |
 
 Tools: `tools/dev/lab.sh TAG mood weather [R]` opens a page that stays open, `tools/dev/job.sh TAG name 'return await V(0.76,"stand")'` sets a view and takes a picture; `tools/dev/sea_cost.js` compares two checkouts.

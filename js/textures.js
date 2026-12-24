@@ -14,7 +14,7 @@ export const TILE = {
   /* ---- NIGHT ---- the concrete floor of shops and warehouses: the pixels of CONC on a tile of its own, so that at night it can be lit like the other floors (CONC is also used outdoors) */
   CONCF: 48,
   /* ---- CITY LIFE ---- shop names (four boards to a tile, see SHOPN), small hanging signs (four to a tile), clapboard houses */
-  NAME0: 49, NAME1: 50, NAME2: 51, NAME3: 52, NAME4: 53, NAME5: 54, HANG: 55, CLAP: 56, CLAPWIN: 57, CLAPWIN_L: 58, RAIL: 59, LOBBY: 60, LOBBY_L: 61, LOUV: 62,
+  NAME0: 49, NAME1: 50, NAME2: 51, NAME3: 52, NAME4: 53, NAME5: 54, HANG: 55, CLAP: 56, CLAPWIN: 57, CLAPWIN_L: 58, RAIL: 59, LOBBY: 60, LOBBY_L: 61, LOUV: 62, /* hangs and swings: the facade shader moves whatever carries it, the lower the more (js/surfaces.js) */ CLOTH: 63,
 };
 
 /* ---- CITY LIFE ---- invented shops: [name, board, ink, letter style, what hangs outside (0 cup, 1 scissors, 2 cross, 3 book)] */
@@ -257,6 +257,7 @@ export function makeAtlas(opts = {}) {
   /* the foot of an office block: a tall pane between stone piers, a transom, a door bar; and the louvres of a plant floor */
   const lobby = (i, lit) => T(i, (a, e, o) => { a.fillStyle = '#8d887e'; a.fillRect(0, 0, TS, TS); speckle(a, TS, TS, rng, 500, 0.03, 0.09); a.fillStyle = 'rgba(0,0,0,0.3)'; for (const y of [32, 64, 96]) a.fillRect(0, y, TS, 1); a.fillStyle = '#5d594f'; a.fillRect(0, TS - 12, TS, 12); a.fillStyle = '#2c2e31'; a.fillRect(16, 10, 96, 108); for (const [x, y, w, h] of [[20, 14, 88, 20], [20, 38, 42, 78], [66, 38, 42, 78]]) { glass(a, x, y, w, h); ormRect(o, x, y, w, h, 0.08, 0.6); if (lit) { const g = e.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgb(255,236,200)'); g.addColorStop(1, 'rgb(230,180,120)'); e.fillStyle = g; e.fillRect(x + 1, y + 1, w - 2, h - 2); } } a.fillStyle = '#b8babc'; a.fillRect(57, 66, 2, 26); a.fillRect(69, 66, 2, 26); });
   lobby(TILE.LOBBY, false); lobby(TILE.LOBBY_L, true);
+  T(TILE.CLOTH, (a) => { a.fillStyle = '#e2ded6'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 32; k++) { a.fillStyle = `rgba(0,0,0,${0.02 + 0.05 * (k & 1)})`; a.fillRect(k * 4, 0, 2, TS); } speckle(a, TS, TS, rng, 300, 0.02, 0.05); });
   T(TILE.LOUV, (a, e, o) => { a.fillStyle = '#3a3e42'; a.fillRect(0, 0, TS, TS); for (let k = 0; k < 16; k++) { a.fillStyle = '#7c8287'; a.fillRect(3, 6 + k * 7.4, TS - 6, 3.6); a.fillStyle = 'rgba(0,0,0,0.5)'; a.fillRect(3, 9.6 + k * 7.4, TS - 6, 2); } a.fillStyle = '#5a5f64'; for (const x of [0, 62, TS - 4]) a.fillRect(x, 0, 4, TS); a.fillRect(0, 0, TS, 5); a.fillRect(0, TS - 5, TS, 5); for (let k = 0; k < 18; k++) { a.fillStyle = 'rgba(70,56,40,0.14)'; a.fillRect(rng.next() * TS, 0, 1 + rng.next() * 3, TS); } ormRect(o, 0, 0, TS, TS, 0.5, 0.4); });
   { const sx = (TILE.CONC % COLS) * TS * SC, sy = Math.floor(TILE.CONC / COLS) * TS * SC, dx = (TILE.CONCF % COLS) * TS, dy = Math.floor(TILE.CONCF / COLS) * TS; A.drawImage(cA, sx, sy, TS * SC, TS * SC, dx, dy, TS, TS); O.drawImage(cO, sx, sy, TS * SC, TS * SC, dx, dy, TS, TS); }   /* ---- NIGHT ---- TILE.CONCF: a copy (no random numbers drawn, every other pixel unchanged) */
 

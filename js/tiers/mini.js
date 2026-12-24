@@ -9,8 +9,9 @@
 // the island's group, so the world looks the same the moment its scale changes.
 import * as THREE from 'three';
 import { World, terrainColor, landColor, abyss } from '../world.js';
+import { relief } from './relief.js';
 import { City } from '../city.js';
-import { DECOR_LV } from '../building.js';
+import { DECOR_LV, packN, packC, unpack } from '../building.js';
 import { KINDS, KIND_LIST } from '../kinds.js';
 import { makeAtlas, makeDetailTexture } from '../textures.js';
 import { RNG, TAU } from '../util.js';
@@ -66,20 +67,24 @@ function landMat() {
 }
 /** give a land's ground cover its coordinates: live units at birth (k = model metre -> live unit) */
 export function landUV(isl, k) { const g = isl.land.geometry, P = g.attributes.position.array, U = g.attributes.uv.array, ox = (isl.seed % 977) * 0.37, oz = (isl.seed % 613) * 0.53; for (let i = 0, j = 0; i < P.length; i += 3, j += 2) { U[j] = P[i] * k + ox; U[j + 1] = P[i + 2] * k + oz; } g.attributes.uv.needsUpdate = true; }
+/** SPEED: painting these takes 150 ms in one piece: done behind the loading screen of the city (Game.build) and handed to the first miniMats. A world that comes later paints its own */
+let primed = null; const paint = () => ({ a: makeAtlas({ scale: 0.5, aniso: 2 }), ground: makeDetailTexture(23, 256, 160, 22), terrain: makeDetailTexture(11, 256, 150, 28) });
+export function primeMini() { if (!primed) primed = paint(); }
 export function miniMats(glow = 0) {
-  const a = makeAtlas({ scale: 0.5, aniso: 2 });
+  const T = primed || paint(), a = T.a; primed = null;
   const M = {
     atlas: a,
     bld: new THREE.MeshStandardMaterial({ map: a.map, emissiveMap: a.emissive, emissive: 0xffffff, emissiveIntensity: glow, roughnessMap: a.orm, metalnessMap: a.orm, roughness: 1, metalness: 1, vertexColors: true, envMapIntensity: 0.9 }),
-    ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: makeDetailTexture(23, 256, 160, 22), roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3, envMapIntensity: 0.4 }),
+    ground: new THREE.MeshStandardMaterial({ vertexColors: true, map: T.ground, roughness: 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3, envMapIntensity: 0.4 }),
     land: landMat(),
-    terrain: new THREE.MeshStandardMaterial({ vertexColors: true, map: makeDetailTexture(11, 256, 150, 28), roughness: 0.95, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    terrain: new THREE.MeshStandardMaterial({ vertexColors: true, map: T.terrain, roughness: 0.95, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     prop: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6 }),
   };
   if (!LO) { propFx(M.prop); facadeFx(M.bld); }   /* ---- SURFACES ---- the same leaves and glass as the city's own; phones keep the plain materials */
   // everything that stands on a sea world's map can be drawn on the globe (bend.js)
   for (const k of ['bld', 'ground', 'land', 'terrain', 'prop']) bendable(M[k]);
   // phones: the buildings' shadows come from their boxes (bldSh, the far look's geometry drawn into the shadow map only): the prop material's program, writing no colour or depth
+  M.scars = relief(M, 560, 1100);   /* LATE: ridges, rivers, roads, footprints, burnt ground */
   if (LO) M.shade = bendable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6, colorWrite: false, depthWrite: false }));
   return M;
 }
@@ -195,7 +200,7 @@ export function* islandMeshGen(isl, mats, o = {}) {
   if (nv) {
     const P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), U = new Float32Array(nv * 2), C = new Float32Array(nv * 3), I = new Uint32Array(ni); let v = 0, q = 0;
     for (const d of parts) { P.set(d.P, v * 3); Nn.set(d.N, v * 3); U.set(d.U, v * 2); C.set(d.C, v * 3); for (let t = 0; t < d.I.length; t++) I[q + t] = d.I[t] + v; v += d.vc; q += d.I.length; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', packN(Nn, nv)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', packC(C, nv));
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 60, 0), E * 1.45);
     isl.bld = new THREE.Mesh(g, mats.bld); isl.bld.castShadow = !mats.shade; isl.bld.receiveShadow = true; grp.add(isl.bld); isl.tris = ni / 3;
     addBoxLod(isl, mats);
@@ -212,7 +217,7 @@ function addDecor(isl, mats, by) {
   isl.decor = [];
   for (const k in by) {
     const K = KINDS[k], list = by[k]; if (!K || !K.geo || !list.length) continue;
-    const im = new THREE.InstancedMesh(K.geo, mats.prop, list.length);
+    const im = new THREE.InstancedMesh(K.geoFar && K.cat === 'nature' ? K.geoFar : K.geo /* NATURE: an island's trees are small on the screen */, mats.prop, list.length);
     for (let i = 0; i < list.length; i++) { const s = list[i], sc = s.s ?? 1; _e.set(0, (s.yaw ?? 0) + (K.yawOff || 0), 0); _q.setFromEuler(_e); _m.compose(_p.set(s.x, s.y, s.z), _q, _s.set(sc, sc, sc)); im.setMatrixAt(i, _m); }
     im.instanceMatrix.needsUpdate = true; im.castShadow = K.size >= 6 && !LO; if (K.geo.userData.leafy) im.customDepthMaterial = plantDepth(); im.receiveShadow = true; im.frustumCulled = LO; if (LO) im.computeBoundingSphere(); isl.group.add(im); isl.decor.push(im);   /* phones: no tree shadows (as the city's own trees on a phone, js/game.js entShadow), and culled by its bounds in the main and the shadow pass */
   }
@@ -302,7 +307,7 @@ function carrier(root, e, src) {
 export function grabBuilding(root, isl, i, e) {
   const b = isl.blds[i]; if (!b || !b.alive || isl.dead || !isl.bld) { eatBuilding(isl, i); return null; }
   const src = isl.bld.geometry, g = new THREE.BufferGeometry(), n = b.v1 - b.v0;
-  for (const [nm, sz] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) g.setAttribute(nm, new THREE.BufferAttribute(src.attributes[nm].array.slice(b.v0 * sz, b.v1 * sz), sz));
+  for (const [nm, sz] of [['position', 3], ['uv', 2]]) g.setAttribute(nm, new THREE.BufferAttribute(src.attributes[nm].array.slice(b.v0 * sz, b.v1 * sz), sz)); g.setAttribute('normal', packN(unpack(src.attributes.normal, b.v0, b.v1), n)); { const cl = unpack(src.attributes.color, b.v0, b.v1); g.setAttribute('color', packC(src.attributes.color.isInterleavedBufferAttribute ? cl : cl.slice(), n)); }
   const I = src.index.array, idx = new (n > 65535 ? Uint32Array : Uint16Array)(b.i1 - b.i0); for (let t = b.i0; t < b.i1; t++) idx[t - b.i0] = I[t] - b.v0; g.setIndex(new THREE.BufferAttribute(idx, 1));
   eatBuilding(isl, i);
   const c = carrier(root, e, isl.group), mesh = new THREE.Mesh(g, isl.bld.material); mesh.frustumCulled = false; c.userData.inner.add(mesh); c.userData.end = () => g.dispose(); return c;

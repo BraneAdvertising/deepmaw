@@ -16,6 +16,7 @@ import { hitStop, grabPrompt } from './melee_feel.js';
 import { contacts, seaContacts } from './contact.js';
 import { pickHold, holdZ, gripPose, throwPose, hurl } from './holds.js';
 import { lockTick, lockStart, lockHands, lockEnd, canLock } from './clinch.js';
+import { finishTick } from './finish.js';
 import { wetHit, loose, blowFar, SET, setupBlow, blowStance, blowHands, land, jolt, skid } from './blows.js';   /* FIGHT: hands, skulls, and the answer of the body that is hit */
 import { biteBody, siteBias, mayBehead, gripK, lost, headless, partHp } from './body.js';   /* BODY: pieces and limbs come off */
 
@@ -80,7 +81,7 @@ export function site(e, p, n) {
   const v = e.v, c = kzOf(v); if (c && e.site >= sitesOf(c).n) e.site = -1; /* the victim grew into another form */ if (c && e.site >= 0) { sitePos(c, e.site, p, n); return; }
   const R = v.R; p.set(v.x - e.fx * 0.55 * R, v.y + Math.min(1.1 * R, Math.max(0.3 * R, 1.4 * e.by.R)), v.z - e.fz * 0.55 * R); if (n) n.set(-e.fx, 0, -e.fz);
 }
-function end(m) { const G = m.game, o = m._lkO; if (o && G.t - m._lkC < 1.6) { m._lkO = null; if (o.mel) o.mel.on = false; m.mel.on = false; if (!lockStart(G, m, o)) m.mel.on = true; }   /* two sets of jaws met: now shoulder against shoulder */ const e = m.mel; if (!e) return; if (e.v && e.v.melV === e) { e.v.melV = null; e.v.melK = 1; } e.on = false; e.ph = 0; e.w = 0; e.v = null; m.melK = 1; m.melSoft = m.game.t; }
+function end(m) { const G = m.game, o = m._lkO; if (o && G.t - m._lkC < 1.6) { m._lkO = null; if (o.mel && o.mel.on) { o._lkO = null; end(o); /* properly: its victim stayed bitten and slow when no lock came of it */ } m.mel.on = false; if (!lockStart(G, m, o)) m.mel.on = true; }   /* two sets of jaws met: now shoulder against shoulder */ const e = m.mel; if (!e) return; if (e.v && e.v.melV === e) { e.v.melV = null; e.v.melK = 1; } e.on = false; e.ph = 0; e.w = 0; e.v = null; m.melK = 1; m.melSoft = m.game.t; }
 /** leave every clinch m is part of (world change, removal) */
 export function meleeClear(m) { if (m.mel && m.mel.on) end(m); if (m.melV) { const b = m.melV.by; if (b && b.mel && b.mel.on) end(b); m.melV = null; } m.melK = 1; }
 /** 0..1: how hard two bodies push each other apart (Monster.update): not at all while one bites the other, easing back in afterwards so nothing jumps */
@@ -98,7 +99,7 @@ export function latched(o, by) { const e = o.mel; return !!(e && e.on && e.v ===
 
 // ------------------------------------------------------------------------------------------------ the clock: once per Game.step, after every monster has moved and posed
 export function meleeTick(G, dt) {
-  contacts(G, dt); seaContacts(G, dt); lockTick(G, dt);   /* FIGHT: bodies stop at each other; two that push lock up */
+  contacts(G, dt); seaContacts(G, dt); lockTick(G, dt); finishTick(G, dt);   /* FIGHT: bodies stop at each other; two that push lock up */
   const L = G.monsters; let n = 0; if (G._melTier !== G.tier) { G._melTier = G.tier; for (const m of L) meleeClear(m); }
   for (const m of L) { const e = m.mel; if (e && e.on) { n++; if (!m.alive || !e.v || !e.v.alive || e.v.swallowed || e.v.caught || m.caught || m.intro > 0 || !(dt >= 0) || G.ended && !e.v) { end(m); continue; } step(G, m, e, dt); } }
   for (const m of L) { if (m.jl) skid(G, m, dt); if (m.lock) lockHands(m); }

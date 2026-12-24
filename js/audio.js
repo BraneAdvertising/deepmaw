@@ -18,7 +18,7 @@
 // DISTANCE (att): one law for every sound placed in the world. The listener is the camera; distance is measured in 3D (the camera's height over the hero counts)
 // in units of the listener's yardstick L = the chase camera's arm (>= 5 hero radii), so it reads the same at every tier, from 2 m to thousands of km.
 // u = distance / (L * carry), carry = a little of the cue's own reach (reach^0.12: a roar carries only a bit further than a footstep) and the sqrt of the source's size against the hero's.
-// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.5 with an air loss that grows with distance (the law: -8 dB at 2 L,
+// Level of a fight: flat in the near zone (u < 1: the hero and what is next to it), then u^-1.57 with an air loss that grows with distance (the law: -9 dB at 2 L,
 // -21 at 5 L, -33 at 10 L; at the speakers, after the mix bus's compressors, a whole fight measures about -7 / -14..-16 / -23..-27, one sound alone about
 // -8 / -17..-21 / -28..-32, tools/test/audio_distance.js; the 2 L figure is the far path's, see FAR PATH below); it fades to nothing by u = 18, past which the sound is not built at all (no voice, no place in the budget). The sub layer has no air loss.
 // Huge events (reach >= 4: the atomic blasts, the charge, the great beam, the air raid) keep a longer law: 10 dB per doubling, u = distance / (L * reach^0.35), cut at u = 30.
@@ -30,6 +30,10 @@
 import { MusicEngine } from './music.js';
 import { BANK } from './sndbank.js';
 import { LOOPS } from './audioloops.js';
+import { SNDMIX, TRIM, FILE, START, trimAt, CR_LV, CR_SUB } from './sndmix.js';   /* the level of every cue by size, the monsters' voices */
+import { AMBIENCE, AMB_LV } from './ambience.js';   /* rooms, under water, the beds of town, sea, wind, space */
+import { SCORE, TRK } from './score.js';   /* loops without a seam, the layers that follow calm, hunt, fight, boss */
+import { CRUSH, BACK, BACK_CAP, SIREN, BG_LV } from './crush.js';   /* a hundred things breaking are one sound; the town's own voices keep their places */
 import { stepSnd } from './footfall.js';   /* monster footsteps: deeper, longer and heavier up the whole size ladder */
 const SFX_LV = 0.36, SUB_LV = 0.52, MUS_LV = 0.11, STING_LV = 0.5, BIG_LV = 0.42;   // mix: effects, sub-bass, the looping score, a one-off stinger, the blast recordings (bigBus)
 const FX_OUT = 0.62, SUB_OUT = 0.5, MIX_LV = 1;   // headroom: the effects and the sub bus sit ~4 dB under the limiter, so that a busy normal fight rarely touches it (it used to work 3-5 dB on every big footstep)
@@ -40,7 +44,7 @@ const FX_OUT = 0.62, SUB_OUT = 0.5, MIX_LV = 1;   // headroom: the effects and t
 // Crossfade by distance from u = FAR_U0 (all main: the hero and what touches it) to FAR_U1 (all far).
 const FAR_U0 = 1.25, FAR_U1 = 1.9, FAR_T = 0.36;
 // voice priority (x the voice's level at the listener = its score in the budget). >= 50: never stolen (the interface, the hero's own milestones).
-const PRI = { ui: 50, unlock: 50, tier: 50, win: 50, lose: 50, quake: 8, roar: 7, down: 7, collapse: 6, explode: 6, swallow: 6, breath_on: 6, hurt: 5, boom: 5, bigsplash: 5, getup: 4, thud: 4, hit: 4, impact: 4, rumble: 4, chomp: 4, whirl: 4, tear: 4, thunder: 6, plate: 4, harvest: 5, clunk: 3, servo: 2, nibble: 2, steam: 2,
+const PRI = { ui: 50, unlock: 50, tier: 50, win: 50, lose: 50, quake: 8, roar: 7, down: 7, mutter: 3, collapse: 6, explode: 6, swallow: 6, breath_on: 6, hurt: 5, boom: 5, bigsplash: 5, getup: 4, thud: 4, hit: 4, impact: 4, rumble: 4, chomp: 4, whirl: 4, tear: 4, thunder: 6, plate: 4, harvest: 5, clunk: 3, servo: 2, nibble: 2, steam: 2,
   dash: 3.5, jump: 3.5, topple: 3, crumble: 3, groan: 3, shell: 3, missile: 3, splash: 3, bite: 3, gulp: 3, breath_off: 3, step: 2.5, shatter: 2.5, metal: 2.5, debris: 2, glass: 2, crunch: 2, wade: 2, ext: 2, fire: 1.5, alarm: 1.5, crowd: 1.5, zap: 1.2, sizzle: 1, pop: 1, pinch: 1,
   atomic: 6, grab: 3, bones: 2, scream: 1.5, siren: 2, sirenPolice: 2, carAlarm: 1.2, boatHorn: 2, apedeath: 7, cine_impact: 8, cine_whoosh: 8 };   /* recordings played for a cue (sample) take the cue's priority; the Heat Ray's beam (atomic) holds on */
 const fin = (v, d) => (Number.isFinite(v) ? v : d);   // no NaN / Infinity ever reaches an AudioParam
@@ -50,9 +54,10 @@ const kr = (f) => { try { f.frequency.automationRate = 'k-rate'; f.Q.automationR
 
  // SOCIAL: staged adaptive score lives in music.js
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const AT_U0 = 1.0, AT_N = 12, AT_P = 1.5, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
+const AT_U0 = 1.0, AT_N = 12, AT_P = 1.57, AT_AIR = 0.065, AT_UC = 18, AT_CE = 0.12, AH_SUB = 0.7;   /* DISTANCE (a fight): flat near zone to AT_U0 (the hero is at ~0.9), a sharp knee (AT_N), then distance^-AT_P and an air loss of AT_AIR nepers per yardstick: the law is -8 dB at 2 L, -21 at 5 L, -33 at 10 L; a whole fight measures about -3..-4 / -12..-16 / -23..-27 at the speakers (the compressors and limiters of the mix bus take back a few dB of a loud near fight); cut at AT_UC. The cue's reach counts only as reach^AT_CE; the sub layer has no air loss (it carries a little further far away, not near) */
 const AT_HUGE = 4, AH_U0 = 1.2, AH_P = 1.7, AH_UC = 30, AH_CE = 0.35;   /* DISTANCE (huge events, reach >= AT_HUGE: the blasts, the charge, the great beam, the air raid): the older, longer law, 10 dB per doubling, cut at 30 x reach^0.35 */
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const sm01 = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const fq = (hi, lo, B) => hi * Math.pow(lo / hi, clamp(B, 0, 1));   // geometric blend: B = 0 -> hi, B = 1 -> lo
 const du = (a, b, B) => a + (b - a) * clamp(B, 0, 1);
@@ -95,10 +100,10 @@ function shaper(c, fn, n = 1024) { const w = c.createWaveShaper(), cv = new Floa
 
 // one-shot table: name -> [min gap (s), voice life (s, at B = 0; grows with B), distance scale, wet (0 dry, 1 room, 2 hall), music duck 0..1, needs the sub layer]
 const K = {
-  step: [0.12, 0.35, 1.4, 2, 0, 1], thud: [0.1, 0.5, 1.6, 2, 0.15, 1], quake: [0.3, 1.4, 3, 2, 0.6, 1], roar: [0.25, 1.2, 3, 2, 0.45, 1], splash: [0.15, 0.6, 1.3, 1, 0, 1], bigsplash: [0.3, 1.0, 2, 2, 0.25, 1], wade: [0.16, 0.5, 1, 1, 0, 0],
+  step: [0.12, 0.35, 1.4, 2, 0, 1], thud: [0.1, 0.5, 1.6, 2, 0.15, 1], quake: [0.3, 1.4, 3, 2, 0.6, 1], roar: [0.25, 1.6, 1.8, 2, 0.45, 1], splash: [0.15, 0.6, 1.3, 1, 0, 1], bigsplash: [0.3, 1.0, 2, 2, 0.25, 1], wade: [0.16, 0.5, 1, 1, 0, 0],
   crunch: [0.05, 0.25, 1, 1, 0, 1], pop: [0.045, 0.1, 1, 0, 0, 0], bite: [0.08, 0.2, 1, 1, 0, 1], chomp: [0.1, 0.4, 1.3, 1, 0.12, 1], gulp: [0.1, 0.35, 1, 1, 0, 1], swallow: [0.3, 1.1, 2.5, 2, 0.5, 1],
   tear: [0.1, 0.45, 1.3, 1, 0.08, 1], plate: [0.1, 0.5, 1.4, 1, 0.1, 1], nibble: [0.05, 0.12, 0.9, 1, 0, 0], clunk: [0.12, 0.4, 1.3, 1, 0.08, 1], servo: [0.2, 0.7, 1.2, 1, 0, 0], harvest: [0.4, 1.0, 1.6, 2, 0.15, 1], steam: [0.3, 0.8, 1.3, 1, 0, 0],   /* MELEE */
-  hit: [0.08, 0.35, 1.5, 1, 0.12, 1], hurt: [0.12, 0.5, 1.6, 1, 0.15, 1], down: [0.4, 1.2, 2.5, 2, 0.4, 1], getup: [0.4, 0.7, 1.6, 1, 0, 1], pinch: [0.1, 0.15, 1, 0, 0, 0], zap: [0.1, 0.4, 1.2, 1, 0, 0],
+  hit: [0.08, 0.35, 1.5, 1, 0.12, 1], hurt: [0.12, 0.5, 1.4, 1, 0.15, 1], mutter: [1, 2, 2.2, 2, 0, 0], whoosh: [0.15, 0.8, 1.3, 1, 0, 0], down: [0.4, 1.2, 2.5, 2, 0.4, 1], getup: [0.4, 0.7, 1.6, 1, 0, 1], pinch: [0.1, 0.15, 1, 0, 0, 0], zap: [0.1, 0.4, 1.2, 1, 0, 0],
   dash: [0.2, 0.6, 1.3, 1, 0, 1], jump: [0.2, 0.45, 1.3, 1, 0, 1], whirl: [0.3, 0.95, 1.5, 1, 0.1, 1], breath_on: [0.2, 0.7, 2, 2, 0.3, 1], breath_off: [0.2, 0.6, 2, 2, 0, 0],
   crumble: [0.09, 0.6, 1.5, 2, 0.1, 1], collapse: [0.5, 2.8, 3, 2, 0.6, 1], debris: [0.12, 0.8, 1.4, 1, 0, 0], groan: [0.5, 1.4, 2, 2, 0, 1], rumble: [0.6, 2.2, 3, 2, 0.2, 1], topple: [0.12, 0.7, 1.4, 1, 0.08, 1],
   explode: [0.08, 0.9, 2.2, 2, 0.4, 1], boom: [0.06, 0.8, 2, 2, 0.3, 1], impact: [0.08, 0.4, 1.4, 1, 0, 1], shell: [0.1, 0.35, 1.8, 1, 0, 1], missile: [0.15, 0.9, 1.6, 1, 0, 0],
@@ -115,7 +120,7 @@ export class GameAudio {
     this.ctx = null; this.vol = 0.8; this.muted = false; this.last = {}; this.cam = { x: 0, z: 0, yaw: 0, R: 1, h: 0, L: 16, hr: 0 }; this._rs = 0; this._att = { g: 1, gs: 1, fc: 20000, pan: 0, dl: 0, u: 0 }; this.intensity = 0; this.musicOn = false; this.loops = {}; this.vl = []; this.xv = 0; this.srcLive = 0; this._cv = null; this.ready = false;
     // SOCIAL: music state (see music.js); _sc is the reused scene object, ctx0 lets tests inject an OfflineAudioContext
     this.music = null; this.ctx0 = null; this.lite = false; this._sceneDriven = false; this._sc = { stage: 0, form: 0, tier: 0, danger: 0, mood: 'day' };
-    this.heroR = 0; this.cap = 28; this.srcCap = 96; this.subCap = 4; this.stepSubCap = 2; this.stats = { played: 0, dropped: 0, stolen: 0, subCut: 0, unknown: 0, errors: 0, culled: 0 }; this.dropBy = {};
+    this.heroR = 0; this.cap = 28; this.srcCap = 96; this.subCap = 4; this.stepSubCap = 2; this.stats = { played: 0, dropped: 0, stolen: 0, subCut: 0, unknown: 0, errors: 0, culled: 0 }; this.dropBy = {}; this._trim = 1; this._src = null;
   }
   init() { this.init0(); this.loadSamples(); }
   init0() {
@@ -136,11 +141,11 @@ export class GameAudio {
       this.mix = c.createGain(); this.mix.gain.value = MIX_LV; this.mix.connect(this.lim);
       // ducks: impact (an atomic blast takes the air) and voice (a line is being said); one gain each so the two never fight over one automation timeline
       const dk = (to) => { const g = c.createGain(); g.gain.value = 1; g.connect(to); return g; };
-      this.fxDkV = dk(this.mix); this.fxDk = dk(this.fxDkV); this.musDkV = dk(this.mix); this.musDk = dk(this.musDkV);
-      this.musOut = c.createGain(); this.musOut.gain.value = 1; this.musOut.connect(this.musDk);   /* the recorded score, the stingers, the title music */
-      this.voxBus = c.createGain(); this.voxBus.gain.value = 1; this.voxBus.connect(this.mix);   /* voice lines, flat stings, the spotted / lost stings */
-      this.bigBus = c.createGain(); this.bigBus.gain.value = BIG_LV; this.bigBus.connect(this.mix);   /* blasts, the charge, the great beam: loud, but under the limiter now */
-      this.fxOut = c.createGain(); this.fxOut.gain.value = FX_OUT; this.fxOut.connect(this.fxDk);
+      this.airInit(c);   /* the lens under water: lensF over the effects, lensM over the score */ this.fxDkV = dk(this.lensF); this.fxDk = dk(this.fxDkV); this.musDkV = dk(this.lensM); this.musDk = dk(this.musDkV);
+      this.musOut = c.createGain(); this.musOut.gain.value = 1; this.roarDkM = dk(this.musDk); this.musOut.connect(this.roarDkM);   /* the recorded score, the stingers, the title music */
+      this.voxBus = c.createGain(); this.voxBus.gain.value = 1; this.voxBus.connect(this.mix); this.voBus = c.createGain(); this.voBus.connect(this.voxBus);   /* voice lines (voBus: the player's Voices level), flat stings, the spotted / lost stings */
+      this.bigBus = c.createGain(); this.bigBus.gain.value = BIG_LV; this.bigBus.connect(this.lensF);   /* blasts, the charge, the great beam: loud, but under the limiter now */
+      this.fxOut = c.createGain(); this.fxOut.gain.value = FX_OUT; this.roarDk = dk(this.fxDk); this.fxOut.connect(this.roarDk); this.mixInit(c, dk); this.airEcho(c); this.crushInit(c);   /* the monsters' voices: beside the effects, which step back under them (js/sndmix.js roarDuck) */
       this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -17; this.comp.knee.value = 14; this.comp.ratio.value = 3.2; this.comp.attack.value = 0.012; this.comp.release.value = 0.24; this.comp.connect(this.fxOut);
       // ---- sfx bus: saturation for weight, low shelf for body ----
       this.shelf = c.createBiquadFilter(); this.shelf.type = 'lowshelf'; this.shelf.frequency.value = 130; this.shelf.gain.value = 4; this.shelf.connect(this.comp);
@@ -149,7 +154,7 @@ export class GameAudio {
       this.stepDk = c.createGain(); this.stepDk.gain.value = 1; this.stepDk.connect(this.sfxBus); this.stepIn = c.createGain(); this.stepIn.gain.value = 1; this.stepIn.connect(this.stepDk);   /* footsteps: their own duck (they step back first under a blast) */
       // ---- sub bus: asymmetric saturation adds 2nd / 3rd harmonics (so 35 Hz still reads on small speakers), own limiter, skips the glue compressor ----
       this.subLim = c.createDynamicsCompressor(); this.subLim.threshold.value = -12; this.subLim.knee.value = 6; this.subLim.ratio.value = 12; this.subLim.attack.value = 0.004; this.subLim.release.value = 0.16;
-      this.subOut = c.createGain(); this.subOut.gain.value = (lite ? 0.8 : 1) * SUB_OUT; this.subLim.connect(this.subOut); this.subOut.connect(this.fxDk);
+      this.subOut = c.createGain(); this.subOut.gain.value = (lite ? 0.8 : 1) * SUB_OUT; this.subLim.connect(this.subOut); this.subOut.connect(this.roarDk);
       const slp = c.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 380; slp.Q.value = 0.5; slp.connect(this.subLim);
       const shp = c.createBiquadFilter(); shp.type = 'highpass'; shp.frequency.value = 20; shp.Q.value = 0.5; shp.connect(slp);
       const subSatF = (x) => { const y = x + 0.45 * x * x; return Math.tanh(1.7 * y) / Math.tanh(1.7); }; this.subSat = shaper(c, subSatF); this.subSat.connect(shp);
@@ -167,21 +172,21 @@ export class GameAudio {
         F.subSat = shaper(c, subSatF); F.subSat.connect(hp); this.farSub = c.createGain(); this.farSub.gain.value = SUB_LV / FAR_T; this.farSub.connect(F.subSat); subHarmOf(this.farSub, F.comp);
         this.farOf = new Map([[this.sfxBus, this.farBus], [this.stepIn, this.farStep], [this.subBus, this.farSub]]); }
       // ---- music bus with ducking ----
-      this.duckG = c.createGain(); this.duckG.gain.value = 1; this.duckG.connect(this.comp);
+      this.duckG = c.createGain(); this.duckG.gain.value = 1; this.musU = c.createGain(); this.duckG.connect(this.musU); this.musU.connect(this.comp);
       this.musBus = c.createGain(); this.musBus.gain.value = 0.26; this.musBus.connect(this.duckG);
       // ---- reverbs: `verb` = the hall the score uses; verbL = long dark hall for huge events; verbS = short room for small ones ----
       this.verb = c.createConvolver(); this.verb.buffer = makeIR(c, 2.4, 2.4, 7000, 1400, 0); this.verbG = c.createGain(); this.verbG.gain.value = 0.35; this.verb.connect(this.verbG); this.verbG.connect(this.comp);
-      this.musBus.connect(this.verb);
+      { const v = c.createGain(); this.musBus.connect(v); v.connect(this.verb); this.musV = v; }
       if (lite) { this.verbL = this.verb; this.verbS = null; } else {
-        this.verbL = c.createConvolver(); this.verbL.buffer = makeIR(c, 4.6, 2.0, 2600, 320, 0); const lg = c.createGain(); lg.gain.value = 0.5; this.verbL.connect(lg); lg.connect(this.comp);
-        this.verbS = c.createConvolver(); this.verbS.buffer = makeIR(c, 0.42, 2.2, 9000, 3000, 5); const sg = c.createGain(); sg.gain.value = 0.3; this.verbS.connect(sg); sg.connect(this.comp);
+        this.verbL = c.createConvolver(); this.verbL.buffer = makeIR(c, 4.6, 2.0, 2600, 320, 0); const lg = this.roomL = c.createGain(); lg.gain.value = 0.5; this.verbL.connect(lg); this.verbLG = c.createGain(); lg.connect(this.verbLG); this.verbLG.connect(this.comp);   /* room (js/ambience.js), then the player's own level (setMix) */
+        this.verbS = c.createConvolver(); this.verbS.buffer = makeIR(c, 0.8, 2.4, 9000, 2200, 7); const sg = this.roomS = c.createGain(); sg.gain.value = 0.3; this.verbS.connect(sg); this.verbSG = c.createGain(); sg.connect(this.verbSG); this.verbSG.connect(this.comp);
       }
       // ---- source buffers: white noise, brown noise (rumble) and "dust" (sparse grains: rubble, shards, gravel, crackle) ----
       const sr = c.sampleRate, nb = c.createBuffer(1, sr * 2, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.noiseBuf = nb;
       const bb = c.createBuffer(1, sr * 3, sr), bd = bb.getChannelData(0); { let y = 0, pk = 0; for (let i = 0; i < bd.length; i++) { y = (y + 0.02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = y; if (Math.abs(y) > pk) pk = Math.abs(y); } const k = 0.9 / pk; for (let i = 0; i < bd.length; i++) bd[i] *= k; } this.brownBuf = bb;
       const db = c.createBuffer(1, sr * 3, sr), dd = db.getChannelData(0); { let left = 0, amp = 0; for (let i = 0; i < dd.length; i++) { if (left <= 0 && Math.random() < 0.0035) { left = 4 + Math.floor(Math.random() * 14); amp = Math.pow(Math.random(), 2); } if (left > 0) { dd[i] = (Math.random() * 2 - 1) * amp * Math.min(1, left / 6); left--; } } } this.dustBuf = db;
       this.grit = (x) => Math.tanh(3.2 * x + 0.6 * x * x * x); // voice-level distortion curve (roar, beam)
-      this.ready = true;
+      this.ready = true; if (this.mx) this.setMix();
     } catch (e) { console.warn('audio init failed', e); this.ctx = null; }
   }
   resume() { if (this.ctx && this.ctx.state !== 'running') { try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
@@ -190,16 +195,16 @@ export class GameAudio {
   // ---------- recorded samples (snd/*.mp3): fetched once after the context exists; everything falls back to the synth until they arrive ----------
   loadSamples() {
     if (this.smp || !this.ctx || typeof fetch !== 'function') return; this.smp = {}; this.growlT = 8;
-    for (const n of ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4', 'police', 'ambulance', 'airraid', 'swim', 'growl', 'growl2', 'atomic', 'stomp', 'nuke_charge', 'nuke_laser', 'nuke_ex1', 'nuke_ex2']) fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) this.smp[n] = b; }).catch(() => {});
+    for (const n of ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4', 'police', 'ambulance', 'airraid', 'swim', 'growl', 'growl2', 'atomic', 'stomp', 'nuke_charge', 'nuke_laser', 'nuke_ex1', 'nuke_ex2']) this.sndLoad(n).then((b) => { if (b) this.smp[n] = b; }).catch(() => {});
   }
   /** one-shot sample: distance-attenuated, optional slice (off, dur) with a fade out. Returns { s, g } or null. */
   sample(name, x, z, vol = 1, rate = 1, off = 0, dur = 0, carry = 0, held = false) {   /* carry: the recording's reach (DISTANCE: 1 a footstep, 2-3 a roar or a collapse); 0 = that of the cue it plays for. held: a sound that follows its source (see follow) */
-    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted) return null; const q = this._pname && (K[this._pname] || CUES[this._pname]), A = this.att(x, z, carry || (q ? q[2] : 1)), fc = A.fc, pan = A.pan, dl = A.dl, g0 = A.g, u0 = A.u; const v = fin(vol * A.g, 0); if (v < 0.012) { if (x != null && vol > 0.012) this.stats.culled++; return null; }
-    const nm = this._pname || name, r = this.vBegin(nm, PRI[nm] || 3, v, dl + (dur > 0 ? dur : Math.min(6, b.duration / Math.max(0.3, rate)))); if (!r) return null;   /* VOICE BUDGET: a recording is a voice like any other */
+    const b = this.smp && this.smp[name], c = this.ctx; if (!b || !c || this.muted) return null; if (START[name] && !(off > START[name])) off = START[name]; const q = this._pname && (K[this._pname] || CUES[this._pname]), A = this.att(x, z, carry || (q ? q[2] : 1)), fc = A.fc, pan = A.pan, dl = A.dl, g0 = A.g, u0 = A.u; const v = fin(vol * A.g * this._trim * (FILE[name] ? Math.pow(10, FILE[name] / 20) : 1), 0); if (v < 0.012) { if (x != null && vol > 0.012) this.stats.culled++; return null; }
+    const nm = this._pname || name, r = this.vBegin(nm, PRI[nm] || 3, v, dl + (dur > 0 ? dur : Math.min(6, b.duration / Math.max(0.3, rate)))); if (!r) return null; r.held = held;   /* VOICE BUDGET: a recording is a voice like any other */
     try {
       const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + dl, N = [g]; s.buffer = b; s.playbackRate.value = fin(rate, 1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04);
       if (dur > 0) { g.gain.setValueAtTime(v, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
-      s.connect(g); const node = this.dChain(g, fc, pan, N, held); this.route(node, u0, this.sfxBus, N, held); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return held ? this.heldOf({ s, g, v }, N, g0) : { s, g, v };
+      s.connect(g); const node = this.dChain(g, fc, pan, N, held); this.route(node, u0, this._bg ? this.bgBus : this.sfxBus, N, held); s.start(t, Math.max(0, Math.min(fin(off, 0), b.duration - 0.05))); if (dur > 0) s.stop(t + dur + 0.05); r.nodes = N; r.fade = [g.gain]; return held ? this.heldOf({ s, g, v }, N, g0) : { s, g, v };
     } finally { this.vClose(r); }
   }
   /** DISTANCE: after a voice's gain, the distance low-pass and the pan (only when they do something); returns the node to connect onward */
@@ -217,7 +222,12 @@ export class GameAudio {
     const c = this.ctx, a = c.createGain(), b = c.createGain(); a.gain.value = 1 - w; b.gain.value = w; node.connect(a); node.connect(b); a.connect(bus); b.connect(far); if (N) { N.push(a, b); N.fa = a; N.fb = b; }
   }
   /** the effects buses and their levels (pause, hush, stinger duck) */
-  busLv() { return [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV], [this.farBus, SFX_LV / FAR_T], [this.farSub, SUB_LV / FAR_T]]; }
+  busLv() { const k = this.mx ? this.mx.sfx : 1; return [[this.sfxBus, SFX_LV * k], [this.subBus, SUB_LV * k], [this.farBus, SFX_LV / FAR_T * k], [this.farSub, SUB_LV / FAR_T * k], [this.crBus, CR_LV * k], [this.crSub, CR_SUB * k], [this.ambBus, AMB_LV * k], [this.bgBus, BG_LV * k]]; }
+  /** the player's own mix (js/prefs.js): music, effects, voices, 0..1 each, on top of the volume */
+  setMix(m) {
+    this.mx = m || this.mx; const M = this.mx, c = this.ctx; if (!M || !c || !this.mix) return; const t = c.currentTime, to = (n, v) => { if (n) n.gain.setTargetAtTime(v, t, 0.05); };
+    to(this.musOut, M.mus); to(this.musU, M.mus); to(this.musV, M.mus); to(this.voBus, M.vox); to(this.bigBus, BIG_LV * M.sfx); if (this.verbLG) to(this.verbLG, M.sfx); if (this.verbSG) to(this.verbSG, M.sfx); if (this.flatBus) to(this.flatBus, this.flatBus._lv * M.sfx); this.sfxLevel(this.sfxPaused);
+  }
   /** LOOPS: the handle of a held sound: its distance nodes and the level it started at (follow() sets the distance gain to now / start) */
   heldOf(h, N, g0) { h.dg = N.dg; h.lp = N.lp || null; h.pn = N.pn || null; h.fa = N.fa || null; h.fb = N.fb || null; h.g0 = g0; h.done = false; try { h.s.addEventListener('ended', () => { h.done = true; }); } catch (e) { /* old engine */ } return h; }
   /** LOOPS: once a frame (from ambient): every held sound that belongs to a monster (the Heat Ray, the atomic charge and its layers) follows it. Level, low-pass and pan are set again
@@ -238,7 +248,7 @@ export class GameAudio {
   beamSnd(key, on, x, z) {
     const M = this.beamS || (this.beamS = new Map()), c = this.ctx, old = M.get(key); if (!c) return;
     if (old) { M.delete(key); for (const o of [old, old.ini]) { if (!o) continue; try { const t = c.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0.0001, t + 0.16); o.s.stop(t + 0.2); } catch (e) { /* ended */ } } }   /* the ignition crack (3 s) goes with it */
-    if (on) { this._rs = key && key.R > 0 ? key.R : 0; const a = this.sample('atomic', x, z, 0.5, 1, 0.75, 5.6, 2, true), ini = this.laserInit ? this.laserInit(x, z) : null; this._rs = 0; if (ini) ini.cy = 2.5; if (a) { a.cy = 2; a.ini = ini; M.set(key, a); } }   /* LOOPS: held: follow() keeps the beam and its crack on the monster every frame */
+    if (on) { this._rs = key && key.R > 0 ? key.R : 0; const bB = this.big(key && key.R);   /* a titan's ray is deeper and stronger than a hatchling's */ const a = this.sample('atomic', x, z, 0.26 * du(0.35, 1, bB / 0.6) /* held, it leaves room for what it hits and for the town: 4 dB under a roar, not over it */, fq(1, 0.68, bB), 0, 0, 2, true), ini = this.laserInit ? this.laserInit(x, z) : null; this._rs = 0; if (ini) ini.cy = 2.5; if (a) { try { a.s.loop = true; } catch (e) { /* once is better than nothing */ } /* it lasts as long as the ray does (it used to fall silent after 5.6 s) */ a.cy = 2; a.ini = ini; M.set(key, a); } }   /* LOOPS: held: follow() keeps the beam and its crack on the monster every frame */
   }
   /** a sample that has to cut through everything (charging, the great beam, atomic blasts): its own bus, straight to the master */
   bigSmp(name, x, z, vol = 1, off = 0, fade = 0.02, rate = 1, held = false) {
@@ -308,35 +318,35 @@ export class GameAudio {
   thunder(near, cover, R) { this._thN = near; this.play('thunder', null, null, (0.35 + 0.65 * near) * (1 - 0.35 * (cover || 0)), R); }
   /** hero ambience, once a frame: swimming loop while it moves through water, a passive growl now and then */
   ambient(P, dt) {
-    if (this.follow) this.follow();   /* LOOPS: the Heat Ray and the charge follow their monsters */
+    if (this.follow) this.follow();   /* LOOPS: the Heat Ray and the charge follow their monsters */ if (P && P.game) { try { this.airTick(P.game, P, dt); this.crushTick(); this.mutters(P.game, P, dt); } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.air', e); } }
     const c = this.ctx, S = this.smp; if (!c || !S || !P) return; const t = c.currentTime;
-    if (S.swim && !this.swimL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.swim; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.swimL = g; if (this.regLoop) this.regLoop('swim', s, g, { lease: 2, onStop: () => { if (this.swimL === g) this.swimL = null; } }); }
+    if (S.swim && !this.swimL) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = S.swim; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.sfxBus); s.start(); this.swimL = g; this.swimSrc = s; if (this.regLoop) this.regLoop('swim', s, g, { lease: 2, onStop: () => { if (this.swimL === g) this.swimL = null; } }); }
     if (this.touchLoop) this.touchLoop('swim');   /* LOOPS: the frame loop keeps it; it stops when the frame loop does */
-    if (this.swimL) { const on = P.alive && !this.muted && (P.wading > 0.15 || P.inWater) && Math.hypot(P.vx, P.vz) > 0.25 * P.speed(); this.swimL.gain.setTargetAtTime(on ? 0.3 : 0, t, 0.3); }
+    if (this.swimL) { const on = P.alive && !this.muted && (P.wading > 0.15 || P.inWater) && Math.hypot(P.vx, P.vz) > 0.25 * P.speed(); const B = this.heroBig(); this.swimL.gain.setTargetAtTime(on ? du(0.16, 0.5, B) * (this.air && this.air.under ? 0.6 : 1) : 0, t, 0.3); this.swimSrc.playbackRate.setTargetAtTime(fq(1.25, 0.5, B), t, 0.5); }   /* slow, heavy water round a big body */
     if (this.bankAmbient && this.bankAmbient(P, dt)) return;   /* a species with its own voice (sndbank.js) */
-    this.growlT -= dt; if (this.growlT <= 0 && P.alive && (P.R >= 12 || this._sc.tier > 0)) { this.growlT = 16 + Math.random() * 16; const two = S.growl2 && Math.random() < 0.5, rate = Math.max(0.6, Math.min(1.35, 1.3 - 0.11 * Math.log2(1 + P.R)));
-      if (two) this.sample('growl2', null, null, 0.32, rate, Math.random() * 68, 6); else this.sample('growl', null, null, 0.32, rate); }
   }
   // ---------- recorded score (snd/mus_*.mp3): loops chosen by the hero's size; the synth score plays only until a loop has loaded ----------
   loadTrack(n) { const T = this.trk || (this.trk = {}); if (T[n] !== undefined || !this.ctx || typeof fetch !== 'function') return; T[n] = null; fetch(new URL('../snd/' + n + '.mp3', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && this.ctx.decodeAudioData(b)).then((b) => { if (b) T[n] = b; else this.trkMissed(n); }).catch(() => this.trkMissed(n)); }
   trkMissed(n) { (this.trkMiss || (this.trkMiss = {}))[n] = true; if (!['mus_breath', 'mus_menu', 'mus_space', 'mus_survival'].includes(n)) this.trkFail = true; }
   score(P, tier, tense) {   /* tense (SURVIVAL): only the dark score, never the starter loop, not even while the dark one loads */
-    const c = this.ctx; if (!c || !this.master || !P) return; const t = c.currentTime, R = P.R; if (!tense) this.loadTrack('mus_small'); if (R > 1.6 && !tense) this.loadTrack('mus_breath');
+    const c = this.ctx; if (!c || !this.master || !P) return; const t = c.currentTime, R = P.R; if (!tense && !(this.trkBig && R > 3.8) && !(tier || R > 4.6)) this.loadTrack('mus_small'); if (R > 1.6 && !tense) this.loadTrack('mus_breath');
     let BN = tense ? 'mus_survival' : tier >= 4 ? 'mus_space' : 'mus_big'; if (R > 2.4 || tier || tense) this.loadTrack(BN); if (BN === 'mus_space' && !(this.trk && this.trk.mus_space)) BN = 'mus_big'; else if (BN !== 'mus_big' && this.trkMiss && this.trkMiss[BN]) BN = 'mus_big';   /* survival and space have their own scores; the old big loop if theirs will not load */
     if (BN === 'mus_big' && (R > 2.4 || tier || tense)) this.loadTrack('mus_big');
-    const T = this.trk, L = this.trkL || (this.trkL = {}); if (!this.trkBus) { this.trkBus = c.createGain(); this.trkBus.gain.value = 1; this.trkBus.connect(this.musOut || this.master); }
-    // the two loops cross-fade with the hero's size (equal power, R 3.2 .. 6.8: the "big" score creeps in long before the evolution and has taken over shortly after it)
-    let k = tier || tense ? 1 : Math.min(1, Math.max(0, (R - 3.2) / 3.6)); k = k * k * (3 - 2 * k); if (!T[BN] && !tense) k = 0; else if (!T.mus_small) k = 1;
+    if (!this.trkBus) { this.trkBus = c.createGain(); this.trkBus.gain.value = 1; this.trkBus.connect(this.musOut || this.master); } if (!this.layG) this.scoreInit(c);
+    const T = this.trk, L = this.trkL || (this.trkL = {}), now = c.currentTime, dt = clamp(now - (this._scT === undefined ? now : this._scT), 0, 0.25); this._scT = now; const H = this.heatTick(P, dt);
+    /* small and big are two tempi: one change-over with a gap between up and down, not both at once for as long as the hero is in between */
+    if (R > 4.6 || tier || tense) this.trkBig = true; else if (R < 3.8 || this.trkBig === undefined) this.trkBig = false; let k = this.trkBig ? 1 : 0; if (!T[BN] && !tense) k = 0; else if (!T.mus_small) k = 1;
     for (const n of ['mus_small', 'mus_big', 'mus_space', 'mus_survival']) {
-      const w = n === BN ? Math.sin(k * Math.PI / 2) : n === 'mus_small' ? Math.cos(k * Math.PI / 2) : 0; let l = L[n]; if (!l && !w) continue;
-      if (!l && T[n] && w > 0.01) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = T[n]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.trkBus); s.start(); l = L[n] = { s, g }; if (this.regLoop) this.regLoop('trk:' + n, s, g, { kind: 'music', onStop: () => { if (this.trkL && this.trkL[n] === l) delete this.trkL[n]; } }); }
-      if (l) l.g.gain.setTargetAtTime(MUS_LV * w, t, 1.2);
+      const w = n === BN ? k : n === 'mus_small' ? 1 - k : 0; if (!L[n] && !w) continue; this.trkRun(n, MUS_LV * w * (TRK[n].lv || 1) * (1 - 0.12 * H), w ? 1.6 : 2.2, n === 'mus_small' ? this.trkBus : this.trkF);
     }
+    if (this.trkBig && T.mus_small && T[BN] && !L.mus_small) T.mus_small = undefined;   /* 70 MB: the small hero's score is let go once the big one has taken over; it loads again if the hero shrinks */
+    this.trkF.frequency.setTargetAtTime(tense ? 20000 : 2600 * Math.pow(8, sm01(H / 0.45)), t, 1.2);   /* calm: the big score lies behind a veil */
     this.trkOn = L[BN] && k > 0.5 ? BN : L.mus_small ? 'mus_small' : L[BN] ? BN : null;
+    { const l = this.trkOn && L[this.trkOn]; if (l && !this.muted) this.layers(l, H); }
     if (this.trkOn && this.music) { const m = this.music; this.music = null; this.musicOn = false; clearInterval(this.sched); m.stop(t); setTimeout(() => m.dispose(), 1100); }   /* a synth score that started before the files arrived */
     if (this.trkFail && !this.musicOn && !this.trkOn) this.startMusic();
   }
-  stopScore() { const L = this.trkL; if (L && this.ctx) { const t = this.ctx.currentTime; for (const n in L) { const l = L[n]; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, 0.3); try { l.s.stop(t + 2); } catch (e) { /* ended */ } } } this.trkL = null; this.trkOn = null; }
+  stopScore() { const L = this.trkL; if (L && this.ctx) { const t = this.ctx.currentTime; for (const n in L) { const l = L[n]; l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, 0.3); try { l.s.stop(t + 2); } catch (e) { /* ended */ } } } this.trkL = null; this.trkOn = null; this.heat = 0; this.fightH = 0; this.hold = 0; this.trkBig = undefined; this.layL = null; }
   /** sound-effect level: silent while paused, pulled down while a stinger plays */
   sfxLevel(paused) {
     const c = this.ctx; if (!c || !this.sfxBus) return; const t = c.currentTime, end = this.duckEnd || 0, hb = this.hushEnd || 0, hush = !paused && t < hb, d = paused || hush ? 0 : t < end ? 0.35 : 1; this.sfxPaused = !!paused;
@@ -376,12 +386,12 @@ export class GameAudio {
   set voices(n) { this.xv = (this.xv | 0) + (n - this.voices); }
   /** a voice's score, worn down as it plays out (a sound near its end is the cheapest to cut) */
   vEff(r, now) { return r.sc * (1 - 0.6 * clamp((now - r.t) / Math.max(0.1, r.life), 0, 1)); }
-  vWeak(now) { let w = null, ws = 0; for (const r of this.vl) { if (r.pri >= 50 || !r.closed) continue; const e = this.vEff(r, now); if (!w || e < ws) { w = r; ws = e; } } return w; }
+  vWeak(now) { let w = null, ws = 0; for (const r of this.vl) { if (r.pri >= 50 || !r.closed || r.back) continue; const e = this.vEff(r, now); if (!w || e < ws) { w = r; ws = e; } } return w; }
   /** a new voice asks for a place: score = priority x level at the listener. Full: the weakest voice is cut for it, or it is refused (null). Opens the voice: the sources made until vClose are its own. */
   vBegin(name, pri, lvl, life) {
-    const c = this.ctx; if (!c) return null; const now = c.currentTime, sc = pri * Math.max(0.005, fin(lvl, 0));
-    if (this.vl.length >= this.cap) { const w = this.vWeak(now); if (!w || (pri < 50 && this.vEff(w, now) >= sc)) { this.stats.dropped++; this.dropBy[name] = (this.dropBy[name] || 0) + 1; return null; } this.vSteal(w); }
-    const r = { name, pri, sc, t: now, life: Math.max(0.1, fin(life, 1)), src: [], fade: [], nodes: null, live: 0, closed: false, gone: false, sub: false, step: false, sg: null, tmo: 0, prev: this._cv };
+    const c = this.ctx; if (!c) return null; const now = c.currentTime, sc = pri * Math.max(0.005, fin(lvl, 0)), back = BACK.has(name), si = back && SIREN.test(name); let nb = 0, same = 0; for (const o of this.vl) if (o.back) { nb++; if (SIREN.test(o.name) === si) same++; } if (back && same >= (si ? 2 : BACK_CAP - 2)) { this.stats.dropped++; return null; }   /* the town's voices: places of their own (js/crush.js) */
+    if (!back && this.vl.length - nb >= this.cap - BACK_CAP) { const w = this.vWeak(now); if (!w || (pri < 50 && this.vEff(w, now) >= sc)) { this.stats.dropped++; this.dropBy[name] = (this.dropBy[name] || 0) + 1; return null; } this.vSteal(w); }
+    const r = { name, back, pri, sc, t: now, life: Math.max(0.1, fin(life, 1)), src: [], fade: [], nodes: null, live: 0, closed: false, gone: false, sub: false, step: false, sg: null, tmo: 0, prev: this._cv };
     this.vl.push(r); this.nlive[name] = (this.nlive[name] || 0) + 1; this._cv = r; return r;
   }
   /** a source belongs to voice r: the voice lasts until the last one ends */
@@ -391,6 +401,7 @@ export class GameAudio {
     if (!r || r.closed) return; if (this._cv === r) this._cv = r.prev; r.prev = null; r.closed = true; const now = this.ctx.currentTime;
     for (let n = 0; this.srcLive > this.srcCap && n < 6; n++) { const w = this.vWeak(now); if (!w) break; this.vSteal(w); }
     if (r.gone) return; if (r.live <= 0) { this.vGone(r); return; }
+    if (r.held) return;   /* ends with its ray or charge */
     r.tmo = setTimeout(() => this.vGone(r), 1000 * Math.min(20, 5 + 2.5 * r.life));   /* a backstop: a source that never ends cannot hold a place for ever */
   }
   /** cut a voice to make room: 30 ms fade, its sources stop, its place is free at once */
@@ -430,13 +441,13 @@ export class GameAudio {
     r.nodes = v.nodes; r.fade = [v.m.gain]; v.rec = r; v.m._rec = r; (typeof queueMicrotask === 'function' ? queueMicrotask : (f) => Promise.resolve().then(f))(() => this.vClose(r)); return v;
   }
   /** level of a voice at the listener (the same law as vchain) */
-  dGain(x, z, vol, scale = 1) { vol = fin(vol, 0); if (x === undefined || x === null) return vol; return fin(vol * this.att(x, z, scale).g, 0); }
+  dGain(x, z, vol, scale = 1) { vol = fin(vol, 0); if (x === undefined || x === null) return vol * this._trim; return fin(vol * this._trim * this.att(x, z, scale).g, 0); }
   vchain(x, z, vol, scale = 1, wet = 1, B = 0, bus = null) {
-    const c = this.ctx; vol = fin(vol, 0); B = clamp(fin(B, 0), 0, 1); const A = this.att(x, z, scale), g = vol * A.g, gs = vol * A.gs, dn = A.u / 1.2, dl = A.dl, u = A.u; if (x !== undefined && x !== null && !(g >= 0.01)) return null;   /* DISTANCE: one law (att) */
+    const c = this.ctx; vol = fin(vol, 0) * this._trim; B = clamp(fin(B, 0), 0, 1); const A = this.att(x, z, scale), g = vol * A.g, gs = vol * A.gs, dn = A.u / 1.2, dl = A.dl, u = A.u; if (x !== undefined && x !== null && !(g >= 0.01)) return null;   /* DISTANCE: one law (att) */
     const m = c.createGain(); m.gain.value = Math.min(4, g); const N = [m], node = this.dChain(m, A.fc, A.pan, N);
-    this.route(node, u, bus || this.sfxBus, N);   /* FAR PATH */
+    this.route(node, u, bus || (this._bg ? this.bgBus : this.sfxBus), N);   /* FAR PATH */
     if (wet) { const far = 0.25 * clamp((dn - 1) / 4, 0, 1), hall = wet === 2 && this.verbL, dst = hall ? this.verbL : this.verbS; if (dst) { const sg = c.createGain(); sg.gain.value = hall ? 0.1 + 0.5 * B + far : 0.16 + far; node.connect(sg); sg.connect(dst); N.push(sg); } }
-    return { m, s: null, gs: Math.min(4, gs), B, dn, dl, u, nodes: N, rec: null, rich: !this.lite && this.voices < this.cap * 0.6 };
+    return { m, s: null, cr: bus === this.crBus && !!bus, gs: Math.min(4, gs), B, dn, dl, u, nodes: N, rec: null, rich: !this.lite && this.voices < this.cap * 0.6 };
   }
   /** the voice's sub-bass layer (made on demand). At most subCap of them at once (stepSubCap for footsteps): a weaker holder loses its sub layer (a 40 ms fade), or this voice gets none */
   subOf(v) {
@@ -448,7 +459,7 @@ export class GameAudio {
       }
       r.sub = true;
     }
-    v.s = this.ctx.createGain(); v.s.gain.value = v.gs; const X = [v.s]; this.route(v.s, v.u, this.subBus, X); if (r) { r.sg = v.s; r.fade.push(v.s.gain); (r.nodes || (r.nodes = [])).push(...X); } else if (v.nodes) v.nodes.push(...X); return v.s;
+    v.s = this.ctx.createGain(); v.s.gain.value = v.gs; const X = [v.s]; this.route(v.s, v.u, v.cr ? this.crSub : this.subBus, X); if (r) { r.sg = v.s; r.fade.push(v.s.gain); (r.nodes || (r.nodes = [])).push(...X); } else if (v.nodes) v.nodes.push(...X); return v.s;
   }
   out(x, z, vol, scale = 1) { const v = this.voice(x, z, vol, scale, 1, 0); return v ? v.m : null; } // legacy: plain gain node routed through the spatial chain (crowd cues)
   env(t, dur, g, att = 0.005, hold = 0, g1 = 0) { // linear attack -> optional hold -> exponential decay
@@ -512,15 +523,15 @@ export class GameAudio {
   play(name, x, z, vol = 1, R, src) {
     try {
       if (!Number.isFinite(x) || !Number.isFinite(z)) x = z = null;   /* a NaN position never reaches a panner or a filter */
-      this._pname = name;   /* the priority of the recordings sample() plays for this cue */ this._rs = x === null ? 0 : src && src.R > 0 ? src.R : R > 1 && Number.isFinite(R) ? R : 0;   /* DISTANCE: a source bigger than the hero (a monster over a survivor, a toppling tower) carries further */
+      this._src = src || null; this._trim = TRIM[name] ? trimAt(TRIM[name], this.big(R)) : 1;   /* MIX: js/sndmix.js */ this._pname = name;   /* the priority of the recordings sample() plays for this cue */ this._rs = x === null ? 0 : src && src.R > 0 ? src.R : R > 1 && Number.isFinite(R) ? R : 0;   /* DISTANCE: a source bigger than the hero (a monster over a survivor, a toppling tower) carries further */
+      this._bg = !!this.bgBus && BACK.has(name); if (this.crush && this.crush(name, x, z, fin(vol, 1))) { this.stats.merged = (this.stats.merged | 0) + 1; return; }
+      if (this.scoreHit && (x === null || src === null || src === undefined || src.isPlayer || src.isAI !== undefined)) this.scoreHit(name, x === null ? 0 : this.att(x, z, 1).g, fin(vol, 1));
       if (name === 'step' && stepSnd(this, x, z, vol, R, src)) return;   /* js/footfall.js */
       if (this.bankPlay && this.bankPlay(name, x, z, vol, R, src)) return;   /* src: the monster making the sound (its species picks the recording) */
       if (this.smp && this.smp.stomp && (name === 'step' || name === 'quake')) { const rt = Math.max(0.6, Math.min(1.4, 1.5 - 0.17 * Math.log2(1 + (R || 1))));
         if (name === 'step') { this.sample('stomp', x, z, 0.9 * vol, rt); return; }
         this.sample('stomp', x, z, vol, rt * 0.7); }
-      if (this.smp && (name === 'roar' || name === 'hurt')) { const k = Math.min(1, Math.max(0, ((R || 1) - 1) / 40)), n = performance.now();
-        if (name === 'roar' && this.smp.growl) { this.sample('growl', x, z, 0.9 * vol, Math.max(0.7, Math.min(1.5, 1.55 - 0.16 * Math.log2(1 + (R || 1)))), 0, 3.4); return; }
-        if (name === 'hurt' && this.smp.growl && n - (this._hs || 0) > 600) { this._hs = n; this.sample('growl', x, z, 0.5 * vol, 1.5 - 0.5 * k, 0.3, 0.8); } }
+      if (name === 'hurt' && this.smp) { const H = this._hs || (this._hs = new Map()), k = src && src.id !== undefined ? src.id : -1, n = this.ctx ? this.ctx.currentTime : 0; if (n - (H.has(k) ? H.get(k) : -9) < 0.6) return; H.set(k, n); if (H.size > 40) H.clear(); }   /* one cry at a time from one throat */
       if (CUES[name]) return this.cue(name, x, z, vol, R); // SOCIAL
       if ((name === 'breath_on' || name === 'breath_off') && this.smp && this.smp.atomic) return;   /* recorded beam: see beamSnd */
       const q = K[name]; if (!q) { this.stats.unknown++; return; }                                   // unknown name: silent no-op
@@ -531,11 +542,11 @@ export class GameAudio {
       const lv = LV[name], gv = Math.min(1.2, vol) * (lv ? lv[0] + (lv[1] - lv[0]) * B : 1), lvl = this.dGain(x, z, gv, q[2]); if (!(lvl >= 0.01)) { if (gv >= 0.01) this.stats.culled++; return; }   /* DISTANCE: past the cutoff no voice is built */
       const r = this.vBegin(name, PRI[name] || 2, lvl * (prio ? 1.5 : 1), this._att.dl + q[1] * (0.7 + 1.8 * B)); if (!r) return;   /* VOICE BUDGET: full -> the weakest voice makes room, or this one is dropped */
       try {
-        const v = this.vchain(x, z, gv, q[2], q[3], B); if (!v) return; v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; this.last[name] = now; this.stats.played++;
+        const cry = this.crBus && this.isCry(name), v = this.vchain(x, z, gv, q[2], q[3], B, cry ? this.crBus : null); if (!v) return; if (name === 'roar') this.roarDuck(Math.min(1, vol) * Math.pow(this._att.g, 0.6) * (0.35 + 0.65 * smooth(B / 0.6)), 0.4 + 1.3 * B); v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; this.last[name] = now; this.stats.played++;
         if (q[4] && v.dn < 1.5) this.duck(q[4] * Math.min(1, vol) * (0.35 + 0.65 * B) / (1 + v.dn), 0.15 + q[1] * 0.3);
         this['_' + name](v, now + 0.003 + (v.dl || 0), Math.min(1.2, vol), B);   /* DISTANCE: a far event arrives a little late */
       } finally { this.vClose(r); }
-    } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.play', name, e); } finally { this._pname = null; this._rs = 0; }
+    } catch (e) { if (this.stats.errors++ < 3) console.warn('audio.play', name, e); } finally { this._pname = null; this._rs = 0; this._trim = 1; this._src = null; this._bg = false; }
   }
   // ---- body: steps, landings, stomps ----
   _step(v, t, vol, B) {
@@ -563,8 +574,9 @@ export class GameAudio {
   }
   _rumble(v, t, vol, B) { const dur = du(1.6, 3.4, B), s = this.subOf(v); this.nz(v.m, t, dur, { buf: 'b', f0: 180, f1: 60, q: 0.6, g: 1.1, att: dur * 0.3, hold: dur * 0.2 }); const k = this.os(s, t, dur, { f0: fq(52, 34, B), f1: fq(40, 26, B), g: 0.8, att: dur * 0.3, hold: dur * 0.2 }); if (k) { const l = this.ctx.createOscillator(), lg = this.ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = 4; l.connect(lg); lg.connect(k.frequency); l.start(t); l.stop(t + dur); } if (v.rich) this.nz(v.m, t + dur * 0.2, dur * 0.6, { buf: 'd', type: 'bandpass', f0: 900, f1: 400, q: 0.8, g: 0.6, att: dur * 0.2 }); }
   // ---- voice ----
-  _roar(v, t, vol, B) { const dur = du(0.5, 3.1, B), f = fq(460, 64, B) * rnd(0.94, 1.06); this.growl(v, t, dur, f, { g: 1.0 }); if (B > 0.35) this.nz(v.m, t, dur * 0.9, { buf: 'b', f0: 500, f1: 120, q: 0.6, g: 0.5 * B, att: 0.1, hold: dur * 0.3 }); }
-  _hurt(v, t, vol, B) { this._hit(v, t, vol, B); const dur = du(0.22, 0.75, B); if (!(this.smp && this.smp.growl)) this.growl(v, t + 0.03, dur, fq(620, 110, B) * rnd(0.95, 1.1), { g: 0.7, rise: 1.25, fall: 0.5, hold: 0.2, rough: 0.3, sub: 0.4 }); }
+  _roar(v, t, vol, B) { if (this.cry('roar', v, t, B, this._src && this._src.palKey)) return; const dur = du(0.5, 3.1, B), f = fq(460, 64, B) * rnd(0.94, 1.06); this.growl(v, t, dur, f, { g: 1.0 }); if (B > 0.35) this.nz(v.m, t, dur * 0.9, { buf: 'b', f0: 500, f1: 120, q: 0.6, g: 0.5 * B, att: 0.1, hold: dur * 0.3 }); }
+  _mutter(v, t, vol, B) { this.cry('mutter', v, t, B, this._src && this._src.palKey); }
+  _hurt(v, t, vol, B) { if (this.cry('hurt', v, t, B, this._src && this._src.palKey)) return; const dur = du(0.22, 0.75, B); this.growl(v, t + 0.03, dur, fq(620, 110, B) * rnd(0.95, 1.1), { g: 0.7, rise: 1.25, fall: 0.5, hold: 0.2, rough: 0.3, sub: 0.4 }); }
   _down(v, t, vol, B) { const dur = du(0.6, 1.9, B); this.growl(v, t, dur, fq(380, 70, B), { g: 0.8, rise: 1.0, fall: 0.4, hold: 0.25 }); const t2 = t + dur * 0.45, k = smooth(B / 0.7), d2 = du(0.4, 1.8, k); this.boom(v, t2, { g: 0.9 + 0.3 * k, f0: fq(150, 64, k), f1: fq(52, 22, k), dur: d2, body: 800, crack: 0.3, tail: 0.6 * k }); if (v.rich) this.nz(v.m, t2 + 0.05, d2 * 0.7, { buf: 'd', type: 'bandpass', f0: 1800, f1: 500, q: 0.8, g: 1.2, att: 0.02 }); }
   _getup(v, t, vol, B) { const dur = du(0.35, 1.1, B); this.growl(v, t, dur, fq(300, 60, B), { g: 0.6, rise: 1.5, fall: 1.2, hold: 0.5, rough: 0.5 }); this.nz(v.m, t, dur * 0.8, { buf: 'd', type: 'bandpass', f0: 700, f1: 1500, q: 0.8, g: 0.6, att: dur * 0.3 }); }
   // ---- water ----
@@ -585,7 +597,7 @@ export class GameAudio {
   }
   _pop(v, t, vol, B) { const f = fq(820, 240, B) * rnd(0.85, 1.25); this.os(v.m, t, du(0.07, 0.12, B), { f0: f * 0.6, f1: f, tp: 0.025, g: 0.42, att: 0.004 }); }
   _bite(v, t, vol, B) { this.nz(v.m, t, 0.04 + 0.06 * B, { type: 'bandpass', f0: fq(2400, 900, B), f1: fq(1600, 420, B), q: 1.2, g: 1.0 + 1.8 * B, att: 0.001 }); this.os(v.m, t, du(0.07, 0.3, B), { type: 'triangle', f0: fq(420, 130, B), f1: fq(160, 55, B), g: 0.6, att: 0.002 }); if (B > 0.3) this.os(this.subOf(v), t, du(0.12, 0.45, B), { f0: fq(110, 66, B), f1: 30, g: 0.55 * B, att: 0.003 }); }
-  _chomp(v, t, vol, B) { this._bite(v, t, vol, B); const d = du(0.14, 0.6, B); this.nz(v.m, t + 0.03, d, { buf: 'd', type: 'bandpass', f0: fq(2800, 1100, B), f1: fq(900, 300, B), q: 0.9, g: 2.0, att: 0.004 }); this.nz(v.m, t + 0.02, d * 0.8, { f0: fq(1500, 600, B), f1: 160, g: 0.6, att: 0.005 }); this.os(this.subOf(v), t + 0.02, d * 1.2, { f0: fq(140, 72, B), f1: fq(55, 26, B), g: 0.75 * (0.3 + 0.7 * B), att: 0.004 }); }
+  _chomp(v, t, vol, B) { this._bite(v, t, vol, B); const d = du(0.16, 0.75, B); this.nz(v.m, t + 0.015, d * 1.1, { buf: 'b', f0: fq(1400, 600, B), f1: fq(260, 90, B), q: 0.7, g: 1.4, att: 0.006 }); for (let i = 1; i < (v.rich ? 4 : 2); i++) this.nz(v.m, t + d * 0.24 * i * rnd(0.8, 1.2), d * 0.22, { type: 'bandpass', f0: fq(1900, 620, B) * rnd(0.8, 1.2), f1: fq(700, 220, B), q: 1.3, g: 1.2 - 0.2 * i, att: 0.002 });   /* the jaw goes through in cracks */ this.nz(v.m, t + 0.03, d, { buf: 'd', type: 'bandpass', f0: fq(2800, 1100, B), f1: fq(900, 300, B), q: 0.9, g: 2.0, att: 0.004 }); this.nz(v.m, t + 0.02, d * 0.8, { f0: fq(1500, 600, B), f1: 160, g: 0.6, att: 0.005 }); this.os(this.subOf(v), t + 0.02, d * 1.2, { f0: fq(140, 72, B), f1: fq(55, 26, B), g: 0.75 * (0.3 + 0.7 * B), att: 0.004 }); }
   // MELEE: a wet rip in three catches, torn plate, small teeth, a clamp shutting, a servo, the furnace, vented steam
   _tear(v, t, vol, B) { const d = du(0.05, 0.13, B), n = v.rich ? 4 : 2; for (let i = 0; i < n; i++) { const a = t + i * d * rnd(0.8, 1.2); this.nz(v.m, a, d * 1.5, { buf: 'd', type: 'bandpass', f0: fq(2100, 800, B) * (1 + 0.12 * i), f1: fq(700, 240, B), q: 1.6, g: 1.5 - 0.22 * i, att: 0.004 }); } this.nz(v.m, t, d * n * 1.6, { f0: fq(900, 380, B), f1: 140, q: 2.2, g: 0.9, att: 0.02 }); this.os(v.m, t + d, d * 3, { f0: fq(260, 85, B), f1: fq(120, 40, B), g: 0.5, att: 0.01 }); }
   _plate(v, t, vol, B) { const d = du(0.16, 0.6, B), f = fq(1500, 420, B); this.nz(v.m, t, 0.05, { type: 'bandpass', f0: 3200, f1: 1500, q: 0.8, g: 1.5, att: 0.001 }); this.os(v.m, t, d, { type: 'square', f0: f, f1: f * 0.72, g: 0.16, att: 0.002 }); this.os(v.m, t + 0.01, d * 1.2, { type: 'sawtooth', f0: f * 1.47, f1: f * 0.9, g: 0.13, att: 0.004 }); this.nz(v.m, t + 0.04, d * 1.3, { buf: 'd', type: 'bandpass', f0: fq(3600, 1700, B), f1: fq(1400, 500, B), q: 3, g: 1.5, att: 0.02 }); if (B > 0.25) this.os(this.subOf(v), t, d, { f0: 90, f1: 36, g: 0.6 * B, att: 0.003 }); }
@@ -597,12 +609,13 @@ export class GameAudio {
   _gulp(v, t, vol, B) { const d = du(0.16, 0.5, B), f = fq(380, 95, B), c = this.ctx, k = c.createOscillator(), g = this.env(t, d, 0.8, d * 0.25); k.frequency.setValueAtTime(f, t); k.frequency.exponentialRampToValueAtTime(f * 0.45, t + d * 0.55); k.frequency.exponentialRampToValueAtTime(f * 0.8, t + d); k.connect(g); g.connect(v.m); k.start(t); k.stop(t + d + 0.05); this.nz(v.m, t, d, { f0: fq(900, 400, B), f1: 180, q: 1.5, g: 0.35, att: d * 0.2 }); if (B > 0.3) this.os(this.subOf(v), t, d * 1.2, { f0: f * 0.5, f1: Math.max(24, f * 0.22), g: 0.5 * B, att: 0.02 }); }
   _swallow(v, t, vol, B) { const d = du(0.7, 1.9, B); this._gulp(v, t, vol, Math.min(1, B + 0.1)); this.boom(v, t + 0.12, { g: 0.9, f0: fq(120, 70, B), f1: fq(40, 22, B), dur: d, body: 700, tail: 0.5 }); this.nz(v.m, t, d * 0.6, { f0: 1500, f1: 120, q: 1.2, g: 0.6, att: 0.03 }); }
   // ---- blows ----
-  _hit(v, t, vol, B) { const d = du(0.2, 0.9, B); this.nz(v.m, t, 0.05, { type: 'bandpass', f0: fq(2600, 1100, B), q: 0.8, g: 1.0, att: 0.001 }); this.nz(v.m, t, d * 0.6, { f0: fq(2400, 1000, B), f1: 140, q: 0.8, g: 0.9, att: 0.002 }); this.os(v.m, t, d * 0.5, { type: 'triangle', f0: fq(260, 120, B), f1: fq(90, 45, B), tp: d * 0.2, g: 0.7, att: 0.002 }); this.os(this.subOf(v), t, d, { f0: fq(130, 68, B), f1: fq(48, 24, B), tp: d * 0.4, g: 0.85 * (0.35 + 0.65 * B), att: 0.003 }); }
+  _hit(v, t, vol, B) { const d = du(0.2, 0.9, B); this.nz(v.m, t, d * 0.55, { type: 'bandpass', f0: fq(1500, 480, B), f1: fq(480, 150, B), q: 0.6, g: 1.5, att: 0.002 }); if (B > 0.25) this.nz(v.m, t + 0.01, d * 1.5, { buf: 'b', f0: fq(900, 420, B), f1: 80, q: 0.5, g: 1.5 * smooth(B * 1.4), att: 0.015 }); if (v.rich && B > 0.4) this.nz(v.m, t + 0.05, d * 0.9, { buf: 'd', type: 'bandpass', f0: 1500, f1: 420, q: 0.8, g: 1.1, att: 0.02 });   /* the flesh, the mass behind it, what comes loose: a blow is long and wide, not only loud */ this.nz(v.m, t, 0.05, { type: 'bandpass', f0: fq(2600, 1100, B), q: 0.8, g: 1.0, att: 0.001 }); this.nz(v.m, t, d * 0.6, { f0: fq(2400, 1000, B), f1: 140, q: 0.8, g: 0.9, att: 0.002 }); this.os(v.m, t, d * 0.5, { type: 'triangle', f0: fq(260, 120, B), f1: fq(90, 45, B), tp: d * 0.2, g: 0.7, att: 0.002 }); this.os(this.subOf(v), t, d, { f0: fq(130, 68, B), f1: fq(48, 24, B), tp: d * 0.4, g: 0.85 * (0.35 + 0.65 * B), att: 0.003 }); }
   _impact(v, t, vol, B) { const d = du(0.22, 0.9, B); this.os(this.subOf(v), t, d, { f0: fq(120, 60, B), f1: fq(46, 24, B), tp: d * 0.4, g: 0.8 * (0.4 + 0.6 * B), att: 0.003 }); this.nz(v.m, t, d * 0.7, { buf: 'b', f0: 1400, f1: 120, g: 1.0, att: 0.002 }); this.nz(v.m, t + 0.02, d * 0.8, { buf: 'd', type: 'bandpass', f0: 2000, f1: 600, q: 0.8, g: 1.2, att: 0.008 }); }
   _pinch(v, t, vol, B) { this.nz(v.m, t, 0.018, { type: 'highpass', f0: 3000, g: 0.7, att: 0.0008 }); this.nz(v.m, t + 0.045, 0.02, { type: 'bandpass', f0: 2200, q: 2, g: 0.6, att: 0.0008 }); this.os(v.m, t + 0.02, 0.09, { type: 'triangle', f0: fq(900, 420, B), f1: fq(520, 240, B), g: 0.25, att: 0.004 }); }
   _zap(v, t, vol, B) { const d = rnd(0.25, 0.45), c = this.ctx, g = c.createGain(); g.gain.setValueAtTime(0, t); for (let u = 0; u < d; u += 0.022) g.gain.setValueAtTime(Math.random() < 0.6 ? rnd(0.4, 1) * (1 - u / d) : 0, t + u); g.gain.setValueAtTime(0, t + d); g.connect(v.m); const k = c.createOscillator(); k.type = 'square'; k.frequency.value = rnd(98, 122); const kg = c.createGain(); kg.gain.value = 0.3; k.connect(kg); kg.connect(g); k.start(t); k.stop(t + d + 0.02); const s = c.createBufferSource(), f = c.createBiquadFilter(); s.buffer = this.noiseBuf; s.loop = true; f.type = 'highpass'; f.frequency.value = 2800; s.connect(f); f.connect(g); s.start(t, Math.random()); s.stop(t + d + 0.02); }
   // ---- moves ----
   _dash(v, t, vol, B) { const d = du(0.4, 1.0, B); this.nz(v.m, t, d, { type: 'bandpass', f0: fq(600, 260, B), f1: fq(2600, 1100, B), q: 1.0, g: 0.9, att: d * 0.25 }); this.nz(v.m, t, d * 0.7, { buf: 'b', f0: 300, f1: 900, g: 0.6 * (0.3 + B), att: d * 0.2 }); this.os(this.subOf(v), t, d * 0.6, { f0: fq(90, 46, B), f1: fq(150, 70, B), g: 0.6 * (0.3 + 0.7 * B), att: 0.03 }); }
+  _whoosh(v, t, vol, B) { const d = du(0.45, 1.3, B); this.nz(v.m, t, d, { type: 'bandpass', f0: fq(420, 170, B), f1: fq(1500, 620, B), q: 0.9, g: 1, att: d * 0.55 }); this.nz(v.m, t + d * 0.5, d * 0.7, { type: 'bandpass', f0: fq(1300, 520, B), f1: fq(300, 120, B), q: 0.8, g: 0.8, att: 0.04 }); this.nz(v.m, t, d * 1.2, { buf: 'b', f0: 500, f1: 120, q: 0.5, g: 0.9 * B, att: d * 0.5 }); }   /* a lump of house flying past */
   _jump(v, t, vol, B) { const d = du(0.3, 0.9, B); this.os(this.subOf(v), t, d * 0.5, { f0: fq(140, 60, B), f1: fq(60, 28, B), g: 0.7 * (0.3 + 0.7 * B), att: 0.004 }); this.nz(v.m, t, 0.06, { f0: fq(900, 350, B), f1: 120, g: 0.6, att: 0.002 }); this.nz(v.m, t + 0.03, d, { type: 'bandpass', f0: fq(500, 220, B), f1: fq(2000, 900, B), q: 1, g: 0.6, att: d * 0.35 }); }
   _whirl(v, t, vol, B) { const n = 3, d = du(0.75, 1.2, B) / n; for (let i = 0; i < n; i++) { const t0 = t + i * d * 0.95; this.nz(v.m, t0, d * 1.3, { type: 'bandpass', f0: fq(500, 200, B), f1: fq(2400, 900, B), q: 1.4, g: 0.8 * (1 - 0.15 * i), att: d * 0.5 }); this.os(this.subOf(v), t0, d, { f0: fq(100, 48, B), f1: fq(64, 32, B), g: 0.45 * (0.3 + 0.7 * B), att: d * 0.35 }); } }
   // ---- atomic breath: ignition and die-down (the sustained beam is loop('breath')) ----
@@ -674,7 +687,7 @@ export class GameAudio {
     try {
       if (!this.ctx || this.muted) return; const c = this.ctx, now = c.currentTime;
       const gap = { pickup: 0.1, combo: 0.3, beat: 0.4, woosh: 0.5, showdown: 1, chapter: 1 }[name], key = 'f_' + name; if (gap === undefined) return;
-      if (this.last[key] && now - this.last[key] < gap) return; this.last[key] = now; const B = this.heroBig();
+      if (this.last[key] && now - this.last[key] < gap) return; if (name === 'pickup' && this.crush && this.crush('pickup', null, null, 1)) return; this.last[key] = now; const B = this.heroBig();
       const r = this.vBegin('f_' + name, name === 'pickup' ? 2 : 50, 1, name === 'pickup' ? 0.25 : 1.4); if (!r) return; this._fr = r;
       const v = this.vchain(null, null, 1, 1, name === 'pickup' ? 0 : 2, B); v.rec = r; r.nodes = v.nodes; r.fade = [v.m.gain]; const d = v.m, t = now + 0.003;
       const PENT = [0, 2, 4, 7, 9];
@@ -737,7 +750,7 @@ export class GameAudio {
   }
   cue(name, x, z, vol = 1, R = 1) {
     if (!this.ctx || this.muted) return; const c = this.ctx, now = c.currentTime, q = CUES[name];
-    if (this.last[name] && now - this.last[name] < q[0]) return; if (this.voices >= this.cap * 0.8) return;   /* the crowd is the first to give way */
+    if (this.last[name] && now - this.last[name] < q[0]) return; 
     if (name === 'scream' && this.smp && this.smp.scream) { const P = ['scream', 'scream_m2', 'scream_m3', 'scream_w1', 'scream_w2', 'scream_w3', 'scream_w4'].filter((k) => this.smp[k] && k !== this.last.screamK), k = P[(Math.random() * P.length) | 0];   // recorded men and women, never the same one twice running
       if (now - (this.last.screamS || 0) > 0.7 && this.sample(k, x, z, 0.5 * vol * Math.min(1, Math.pow(3 / (this.cam.R || 1), 1.3)), 0.94 + Math.random() * 0.12, 0, Math.min(4, this.smp[k].duration))) { this.last.screamS = now; this.last.screamK = k; } return; }
     if (name === 'sirenPolice' && this.smp && this.smp.police) { if (now - (this.last.sirenS || 0) < 2.5) return; if (this.sample('police', x, z, 0.9 * Math.max(0.5, vol), 1, 0, Math.min(5.3, this.smp.police.duration), 2)) this.last.sirenS = now; return; }   /* STORY: a police cruiser always sounds like one */
@@ -821,4 +834,4 @@ export class GameAudio {
       big: +this.heroBig().toFixed(3), heroR: this.heroR, lite: this.lite, cap: this.cap, sfx: this.stats, budget: this.vStats() };
   }
 }
-Object.assign(GameAudio.prototype, BANK, LOOPS);   /* LOOPS (audioloops.js): every looping source registered, leased, stopped by sfxReset / the title screen */   // the later recordings and their events (sndbank.js)
+Object.assign(GameAudio.prototype, BANK, LOOPS, SNDMIX, AMBIENCE, SCORE, CRUSH);   /* LOOPS (audioloops.js): every looping source registered, leased, stopped by sfxReset / the title screen */   // the later recordings and their events (sndbank.js)

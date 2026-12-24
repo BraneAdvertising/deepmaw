@@ -93,6 +93,8 @@ export class Combo {
   }
   /** the hero swallowed a rival monster */
   swallow(a, o) { if (!this.live(a) || !o) return; const r = Math.min(o.mass * 0.9 / Math.max(a.mass, 1e-9), 4), pts = FRENZY.pts * r * this.mult; this.score += pts; this.add(FRENZY.rival); this.chainPts += pts; }
+  /** an event of js/events.js was won: a share of the score so far (at least a floor), returned as points */
+  bonus(k) { if (!this.on) return 0; const p = Math.round(Math.max(1500, k * this.score) / 100) * 100; this.score += p; return p; }
   add(n) {
     const was = this.mult; this.chain += n; this.bites += n; this.mult = multOf(this.chain); this.timer = this.full = this.window(); this.brkT = 0;
     if (this.mult > this.bestMult) this.bestMult = this.mult; if (this.chain > this.bestChain) this.bestChain = this.chain;
@@ -129,7 +131,7 @@ export class Combo {
     if (r && r.width > 10 && r.height > 10) { d.style.top = d.style.left = ''; const f = d.getBoundingClientRect(), h = Math.max(74, f.height), w = Math.max(210, f.width), H = window.innerHeight, W = window.innerWidth, low = document.getElementById('h-abil'), a = low && low.getBoundingClientRect(), touch = document.body.classList.contains('touch');
       const floor = touch ? H * 0.56 /* the thumb stick is below */ : a && a.height > 10 && a.left < r.left + w ? a.top : H - 20;
       if (f.top < r.bottom + 14 && f.top + h > r.top - 8 && f.left < r.right + 10) { if (r.bottom + 16 + h < floor) top = Math.round(r.bottom + 16) + 'px'; else if (r.right + 16 + w < W * 0.62) { left = Math.round(r.right + 18) + 'px'; top = Math.round(Math.min(Math.max(r.top, 8), floor - h)) + 'px'; } else top = Math.round(r.bottom + 10) + 'px'; } }
-    d.style.top = top; d.style.left = left;
+    { const z = window.__dmUz || 1; d.style.top = top && z !== 1 ? parseFloat(top) / z + 'px' : top; d.style.left = left && z !== 1 ? parseFloat(left) / z + 'px' : left; }
   }
   draw() {
     const d = this.ensure(); if (!d) return;

@@ -1,11 +1,13 @@
 /* PERFORMANCE TEST (round 33): Settings, "Performance test", or ?bench=1. Six fixed scenes in two worlds built from one seed; the camera and the monsters follow fixed paths in real time, so a slow
    machine shows fewer frames of the same film and finishes in the same time. Per scene: frames per second, the slowest 1 %, the worst frame, how long the processor (CPU) and the graphics card (GPU) worked
    on a frame, the speed without the limit of the display ("flat out": the same picture drawn again and again), draw calls, triangles, hitches and shaders compiled in play.
-   Nothing is stored and nothing is sent. The test replaces a few methods of the running Game (its own properties) and takes them away again at the end; it never ends a match, so no record is written. */
+   Nothing is sent; only whether the computer passed at Ultra is kept (js/ultrarule.js). The test replaces a few methods of the running Game (its own properties) and takes them away again at the end; it never ends a match, so no record is written. */
 import { rToMass } from './util.js';
 import { SEA } from './world.js';
 import { LO } from './model_fx.js';
 import { QUALITY } from './game.js';
+import { passed } from './ultrarule.js';
+import { meleeClear } from './melee.js'; import { release } from './melee_grab.js'; import { lockEnd } from './clinch.js'; import { meleeCamReset } from './meleecam.js'; import { armReset } from './camarm.js';
 
 export const BENCH_V = 1;
 const lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k);
@@ -90,6 +92,8 @@ const cfgOf = (w) => ({ mode: 'free', seed: 7, mood: w.mood, size: 1, density: 1
 const raf = () => new Promise((r) => { let done = 0; const f = (t) => { if (!done) { done = 1; r(t); } }; requestAnimationFrame(f); });
 let running = null;
 export const benchRunning = () => !!running;
+/** a scene starts afresh: a bite, a hold, a shoving match or a meal of the scene before ends here. The rival is put elsewhere while it still had its teeth in the hero, and the camera then backed off by its size to keep it in the picture: the deep sea was filmed from 130 to 330 m away */
+function fresh(g) { for (const r of g._grabs || []) release(g, r, false); if (g._grabs) g._grabs.length = 0; for (const m of g.monsters) { if (m.lock) lockEnd(g, m.lock); meleeClear(m); m.in.bite = false; } if (g.swallowAnims) g.swallowAnims.length = 0; g.camDist = 0; meleeCamReset(); armReset(); }
 /** run the test. o: { q quality, secs seconds a scene, only [scene numbers], settle seconds, onPhase(text, k, loading), onScene(name, game) } -> results, also when it was stopped with stopBench() */
 export async function runBench(g, o = {}) {
   if (running) return null; const secs = o.secs || 9, say = o.onPhase || (() => {}), sav = { q: g.quality, raf: g.raf, rnd: Math.random, auto: g.renderer.info.autoReset, muted: g.audio && g.audio.muted, hud: g.hud }; const J = (running = { stop: false });
@@ -98,7 +102,7 @@ export async function runBench(g, o = {}) {
   const vis = () => { if (document.hidden) hidden = true; }; document.addEventListener('visibilitychange', vis);
   const lastId = () => { let m = 0; for (const p of I.programs || []) if (p.id > m) m = p.id; return m; };
   /* the game's own loop rests; a click, a key or a lost focus does not reach it */
-  g.raf = () => {}; const own = { setPaused() {}, requestLock() {}, checkEnd() {} }; Object.assign(g, own);
+  g.raf = () => {}; const own = { benching: true /* the coach teaches nobody here (js/coach.js) */, setPaused() {}, requestLock() {}, checkEnd() {} }; Object.assign(g, own);
   /* the camera: put over the one of the running match (js/swim.js has its own there and takes it away with the match) */
   const camOn = () => { const own1 = Object.prototype.hasOwnProperty.call(g, 'updateCamera') ? g.updateCamera : null, base = g.updateCamera; if (base.benchOver !== undefined) return; const f = function (dt, still) { if (S && S.cam) { S.cam(this, k); this.camera.updateMatrixWorld(); } else base.call(this, dt, still); }; f.benchOver = own1; g.updateCamera = f; };
   const camOff = () => { const f = Object.prototype.hasOwnProperty.call(g, 'updateCamera') ? g.updateCamera : null; if (f && f.benchOver !== undefined) { if (f.benchOver) g.updateCamera = f.benchOver; else delete g.updateCamera; } };
@@ -107,14 +111,14 @@ export async function runBench(g, o = {}) {
   const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   let err = null;
   try {
-    Math.random = rngOf(4242); if (o.q && o.q !== g.quality) g.setQuality(o.q); g.governor.enabled = false; I.autoReset = false; let world = -1;
+    Math.random = rngOf(4242); if (o.q && o.q !== g.quality) g.setQuality(o.q); g.governor.enabled = false; sav.lv = g.governor.level; g.governor.force(0); /* SPEED: the test runs at full level whatever level the last match ended at */ I.autoReset = false; let world = -1;
     for (let i = 0; i < list.length && !J.stop; i++) {
       S = list[i];
       if (S.world !== world) { world = S.world; const s = S, t0 = performance.now(); S = null; say('Building the world…', i / list.length, true); await g.build(cfgOf(WORLDS[world]), (p) => say('Building the world… ' + Math.round(p * 100) + ' %', i / list.length, true)); load.push((performance.now() - t0) / 1000); if (J.stop) break;
         g.begin(); camOn(); g.governor.enabled = false; g.hud.showHud(false); g.paused = false; for (let n = 0; n < 400 && g.monsters.some((m) => m.intro > 0) && performance.now() - t0 < 60000; n++) { g.step(1 / 30); if (n % 20 === 19) await raf(); } S = s; }
       /* settle: the scene is set and drawn unmeasured until its models and shaders are in; what that costs is the "first look" */
       let cut = 0, r = null; do {
-        hidden = false; k = 0; say(S.name, i / list.length, false); S.prep(g); { const P = g.player; g.camTarget.set(P.x, P.y + 1.25 * P.R, P.z); } g.camSmooth = 0; g.camCur = null; g._armDd = undefined; for (let n = 0; n < 60 && !J.stop; n++) { at(1 / 30); g.slowT = 0; g.step(1 / 30); if (n % 15 === 14) await raf(); } /* two seconds of the world: camera arm, bodies, water */ const id0 = lastId(), T1 = performance.now(), lim = (o.settle ?? 2.5) * 1000; let first = 0, n = 0;
+        hidden = false; k = 0; say(S.name, i / list.length, false); fresh(g); S.prep(g); { const P = g.player; g.camTarget.set(P.x, P.y + 1.25 * P.R, P.z); } g.camSmooth = 0; g.camCur = null; g._armDd = undefined; for (let n = 0; n < 60 && !J.stop; n++) { at(1 / 30); g.slowT = 0; g.step(1 / 30); if (n % 15 === 14) await raf(); } /* two seconds of the world: camera arm, bodies, water */ const id0 = lastId(), T1 = performance.now(), lim = (o.settle ?? 2.5) * 1000; let first = 0, n = 0;
         while (!J.stop && (n < 3 || performance.now() - T1 < lim || (S.wait && S.wait(g) && performance.now() - T1 < 3 * lim))) { const a = performance.now(); one(1 / 30, false); sync(); first = Math.max(first, performance.now() - a); n++; await raf(); if (performance.now() - T1 > 4 * lim) break; }
         const firstSh = lastId() - id0; if (J.stop) break;
         /* measured */
@@ -133,9 +137,9 @@ export async function runBench(g, o = {}) {
   const gi = gpuInfo(gl), c = g.canvas, Q = g.Q, info = { q: Q.name, sea: ['old', 'plain', 'full'][Q.sea] || '', w: c.width, h: c.height, cw: window.innerWidth, ch: window.innerHeight, pr: +g.pr.toFixed(2), dpr: +(window.devicePixelRatio || 1).toFixed(2), hz: g.displayHz, msaa: Q.msaa, gpu: gi.name, soft: gi.soft, browser: browser(), cores: navigator.hardwareConcurrency || 0, timer: !!tm.x };
   /* everything back */
   document.removeEventListener('visibilitychange', vis); tm.dispose(); Math.random = sav.rnd; I.autoReset = sav.auto; for (const n in own) delete g[n]; camOff(); g.keys = {}; g.state = 'idle'; g.camera.fov = 62; try { g.audio.stopMusic(); if (g.audio.loop) g.audio.loop('breath', false); } catch (e) { /* no sound */ }
-  if (g.quality !== sav.q) g.setQuality(sav.q); else if (g.governor) { g.governor.enabled = true; g.governor.reset(); }
+  if (g.quality !== sav.q) g.setQuality(sav.q); else if (g.governor) { g.governor.force(sav.lv || 0); g.governor.enabled = true; g.governor.reset(); }
   g.raf = sav.raf; g.lastTs = performance.now(); requestAnimationFrame(g.raf); running = null;
-  const order = ['mobile', 'low', 'medium', 'high', 'ultra'], res = { info, rows, load, stopped: J.stop, error: err ? String(err.message || err) : null }; res.verdict = verdict(rows, { soft: gi.soft, up: order.slice(order.indexOf(o.q || sav.q) + 1).some((q) => QUALITY[q]) }); if (err) res.verdict.unshift('The test broke off: ' + res.error); res.text = report(res); return res;
+  const order = ['mobile', 'low', 'medium', 'high', 'ultra'], res = { info, rows, load, stopped: J.stop, error: err ? String(err.message || err) : null }; res.verdict = verdict(rows, { soft: gi.soft, up: order.slice(order.indexOf(o.q || sav.q) + 1).some((q) => QUALITY[q]) }); if (err) res.verdict.unshift('The test broke off: ' + res.error); if (info.q === QUALITY.ultra.name) { const v = passed(res); if (v) res.verdict.push(v); } res.text = report(res); return res;
 }
 export function stopBench() { if (running) running.stop = true; }
 
