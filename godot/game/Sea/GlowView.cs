@@ -15,14 +15,14 @@ public partial class GlowView : Node3D
     public override void _Ready()
     {
         var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/jelly.gdshader"), RenderPriority = 111 };
-        AddChild(node = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = Bell(), InstanceCount = Most, VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-40000, -900, -40000, 80000, 1000, 80000) }); haloMat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/halo.gdshader"), RenderPriority = 112 }; AddChild(halo = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = haloMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = new Vector3(0, -390, 0) }); AddChild(lamp = new OmniLight3D { LightColor = new Color(0.35f, 0.9f, 1), OmniAttenuation = 1.1f, LightSpecular = 0.4f, Visible = false });
+        AddChild(node = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = Bell(), InstanceCount = Most, VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-40000, -900, -40000, 80000, 1000, 80000) }); for (int i = 0; i < 2; i++) { haloMat[i] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/halo.gdshader"), RenderPriority = 112 }; AddChild(halo[i] = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One }, MaterialOverride = haloMat[i], CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = new Vector3(0, -390, 0) }); AddChild(lamp[i] = new OmniLight3D { LightColor = new Color(0.35f, 0.9f, 1), OmniAttenuation = 1.1f, LightSpecular = 0.4f, Visible = false }); }
         node.Multimesh.SetInstanceTransform(0, new Transform3D(Basis.Identity, new Vector3(0, -390, 0)));
     }
-    MeshInstance3D halo; ShaderMaterial haloMat; OmniLight3D lamp;
-    /// <summary>The lure of a DEEPMAW in the dark: the water glows round it and it lights what is near. It is off by day near the surface.</summary>
-    public void Lure(Vector3? tip, float r, float level, float day)
+    readonly MeshInstance3D[] halo = new MeshInstance3D[2]; readonly ShaderMaterial[] haloMat = new ShaderMaterial[2]; readonly OmniLight3D[] lamp = new OmniLight3D[2];
+    /// <summary>A lure in the dark (which 0: DEEPMAW's own, 1: the nightgape's): the water glows round it and it lights what is near. It is off by day near the surface.</summary>
+    public void Lure(int which, Vector3? tip, float r, float level, float day)
     {
-        float dark = tip is { } p ? Num.Smooth(Num.Lerp(1, 16, day), Num.Lerp(6, 60, day), level - p.Y) : 0; bool on = dark > 0.01f; if (halo.Visible != on && warm >= 3) halo.Visible = lamp.Visible = on; if (!on) return; halo.Position = lamp.Position = tip.Value; halo.Scale = Vector3.One * 5 * r; haloMat.SetShaderParameter(Names.Of("power"), dark); lamp.OmniRange = 11 * r; lamp.LightEnergy = 9 * dark;
+        float dark = tip is { } p ? Num.Smooth(Num.Lerp(1, 16, day), Num.Lerp(6, 60, day), level - p.Y) : 0; bool on = dark > 0.01f; var h = halo[which]; var l = lamp[which]; if (h.Visible != on && warm >= 3) h.Visible = l.Visible = on; if (!on) return; h.Position = l.Position = tip.Value; h.Scale = Vector3.One * 5 * r; haloMat[which].SetShaderParameter(Names.Of("power"), dark); l.OmniRange = 11 * r; l.LightEnergy = 9 * dark;
     }
     static float Lot(int x, int y, int z, int k) { uint n = (uint)(x * 73856093 ^ y * 19349663 ^ z * 83492791 ^ k * 961748927) * 1597334677u; n ^= n >> 15; n *= 3812015801u; n ^= n >> 14; return (n & 65535) / 65536f; }
     /// <summary>day: 1 at noon, 0 at night.</summary>
