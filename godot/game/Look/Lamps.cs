@@ -7,8 +7,7 @@ namespace Deepmaw;
 /// <summary>Thousands of street lamps: all of them glow and throw a pool of light; the nearest ones to the lens have real lights. Give it places (foot of the pole, way the head points).</summary>
 public partial class Lamps : Node3D
 {
-    public const float Height = 6.8f, Reach = 1.6f; readonly List<(Vector3 at, float yaw)> all; readonly List<SpotLight3D> real = new(); readonly List<Node3D> pools = new(); ShaderMaterial head, pool; int lights; public int Lights { get => lights; set { lights = Math.Clamp(value, 0, 64); while (real.Count < lights && IsInsideTree()) Lamp(); for (int i = lights; i < real.Count; i++) real[i].Visible = false; } }
-    float on = -1, wait; readonly List<(float d, int i)> near = new();
+    public const float Height = 6.8f, Reach = 1.6f; readonly List<(Vector3 at, float yaw)> all; readonly List<SpotLight3D> real = new(); readonly List<Node3D> pools = new(); ShaderMaterial head, pool; public int Lights = 32; float on = -1, wait; readonly List<(float d, int i)> near = new();
     public Lamps() { all = new(); }
     public Lamps(List<(Vector3, float)> places) { all = places; }
     /// <summary>One lamp every 24 m on both sides of the streets of an island (a grid of blocks), turned to the road.</summary>
@@ -19,15 +18,15 @@ public partial class Lamps : Node3D
         for (int i = -n; i <= n; i++) for (int k = -n; k < n; k++) for (int j = 0; j < 2; j++) { float a = i * block, b = (k + .31f + .38f * j) * block; Put(a - side, b, MathF.PI / 2); Put(a + side, b, -MathF.PI / 2); Put(b, a - side, 0); Put(b, a + side, MathF.PI); }
         return l;
     }
-    /// <summary>The lamps of the town (numbers: core/City/Town.cs): on the pavements along its streets and on both sides of the boulevard.</summary>
+    /// <summary>The lamps of the town: on the pavement round every block and along the boulevard, turned to the road.</summary>
     public static List<(Vector3, float)> Of(Deepmaw.Core.Town t)
     {
-        var l = new List<(Vector3, float)>(); const float In = .9f; void Put(float x, float z, float yaw) => l.Add((new Vector3(x, t.Island.HeightAt(x, z), z), yaw));
+        var l = new List<(Vector3, float)>(); const float W = Deepmaw.Core.Town.BlockW, D = Deepmaw.Core.Town.BlockD, In = .6f; void Put(float x, float z, float yaw) => l.Add((new Vector3(x, t.Island.HeightAt(x, z), z), yaw));
         for (int r = 0; r < Deepmaw.Core.Town.Rows; r++) for (int c = 0; c < Deepmaw.Core.Town.Cols; c++)
             {
-                if (t.At(c, r) == 0) continue; float x0 = Deepmaw.Core.Town.ColX(c), z0 = Deepmaw.Core.Town.RowZ(r), w = Deepmaw.Core.Town.BlockW, d = Deepmaw.Core.Town.BlockD;
-                for (float s = 14; s < w; s += 30) { Put(x0 + s, z0 + In, MathF.PI); Put(x0 + w - s, z0 + d - In, 0); }
-                for (float s = 14; s < d; s += 28) { bool left = c == Deepmaw.Core.Town.HalfCols, right = c == Deepmaw.Core.Town.HalfCols - 1; Put(x0 + (left ? -6.8f : In), z0 + s, -MathF.PI / 2); Put(x0 + w + (right ? 6.8f : -In), z0 + d - s, MathF.PI / 2); }
+                if (t.At(c, r) == 0) continue; float x = Deepmaw.Core.Town.ColX(c), z = Deepmaw.Core.Town.RowZ(r); bool first = c == Deepmaw.Core.Town.HalfCols, last = c == Deepmaw.Core.Town.HalfCols - 1;
+                foreach (float f in new[] { .2f, .72f }) { Put(x + f * W, z + In, MathF.PI); Put(x + (1 - f) * W, z + D - In, 0); }
+                foreach (float f in new[] { .22f, .78f }) { Put(first ? 14.6f : x + In, z + f * D, -MathF.PI / 2); Put(last ? -14.6f : x + W - In, z + f * D, MathF.PI / 2); }
             }
         return l;
     }
@@ -43,14 +42,13 @@ public partial class Lamps : Node3D
             var part = new Node3D { Position = new Vector3(key.Item1 * 200 + 100, 0, key.Item2 * 200 + 100) }; AddChild(part); var lit = new Node3D { Visible = false }; part.AddChild(lit); pools.Add(lit); MultiMesh poles = Many(part, pole, l.Count, false, 420), heads = Many(part, bulb, l.Count, false, 900), light = Many(lit, glow, l.Count, false, 1500);
             for (int i = 0; i < l.Count; i++) { var t = new Transform3D(new Basis(Vector3.Up, all[l[i]].yaw), all[l[i]].at - part.Position); poles.SetInstanceTransform(i, t); heads.SetInstanceTransform(i, t * new Transform3D(Basis.Identity, new Vector3(0, Height - .05f, Reach))); light.SetInstanceTransform(i, t * new Transform3D(Basis.Identity, new Vector3(0, .06f, Reach))); }
         }
-        while (real.Count < Lights) Lamp();
+        for (int i = 0; i < 64; i++) { var l = new SpotLight3D { LightColor = new Color(1, .74f, .43f), SpotRange = 15, SpotAngle = 68, SpotAngleAttenuation = .7f, SpotAttenuation = 1.1f, ShadowEnabled = false, RotationDegrees = new Vector3(-90, 0, 0), Visible = false, LightSpecular = 1.5f, LightVolumetricFogEnergy = 2 }; real.Add(l); AddChild(l); }
     }
-    void Lamp() { var l = new SpotLight3D { LightColor = new Color(1, .74f, .43f), SpotRange = 15, SpotAngle = 68, SpotAngleAttenuation = .7f, SpotAttenuation = 1.1f, ShadowEnabled = false, RotationDegrees = new Vector3(-90, 0, 0), Visible = false, LightSpecular = 1.5f, LightVolumetricFogEnergy = 2 }; real.Add(l); AddChild(l); }
     /// <summary>k: 0 day .. 1 night.</summary>
     public void Follow(Vector3 eye, float k, float dt)
     {
         if (MathF.Abs(k - on) > .004f) { on = k; head.SetShaderParameter("power", 9 * k); pool.SetShaderParameter("power", .15f * k); foreach (var p in pools) p.Visible = k > .01f; }
         if ((wait -= dt) > 0 && k > 0) return; wait = .15f; near.Clear(); if (k > .01f) for (int i = 0; i < all.Count; i++) near.Add((all[i].at.DistanceSquaredTo(eye), i)); near.Sort(); float far = near.Count > Lights ? Lights == 0 ? 0 : MathF.Sqrt(near[Lights].d) : 60; far = MathF.Min(far, 110); pool.SetShaderParameter("real", far);
-        for (int i = 0; i < Lights; i++) { bool v = i < near.Count && near[i].d < far * far; real[i].Visible = v; if (!v) continue; var (at, yaw) = all[near[i].i]; real[i].Position = at + new Vector3(MathF.Sin(yaw) * Reach, Height - .1f, MathF.Cos(yaw) * Reach); real[i].LightEnergy = 5.5f * k * (1 - Mathf.SmoothStep(far * .65f, far * .95f, MathF.Sqrt(near[i].d))); }
+        for (int i = 0; i < real.Count; i++) { bool v = i < Lights && i < near.Count && near[i].d < far * far; real[i].Visible = v; if (!v) continue; var (at, yaw) = all[near[i].i]; real[i].Position = at + new Vector3(MathF.Sin(yaw) * Reach, Height - .1f, MathF.Cos(yaw) * Reach); real[i].LightEnergy = 5.5f * k * (1 - Mathf.SmoothStep(far * .65f, far * .95f, MathF.Sqrt(near[i].d))); }
     }
 }

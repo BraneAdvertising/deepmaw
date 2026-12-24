@@ -2446,6 +2446,17 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 Before the merge of 9db6212 all nine programs passed, and plain starts on foot and as a duel played and closed by themselves (exit 0). After it only the two pictures were made (exit 0, no errors).
 **Pictures:** docs/art/port/game_walk3.jpg, game_duel.jpg.
 
+## 2026-12-24 Port, look lane (branch h33/sky), part 3: the look in the real town, one set of levels
+- Merged port/next 0d25b41. Look reads game/Look/Quality.cs (Quality.Now, Changed, WantSsr when wet); LookLevels.cs is gone. Only the size of the cloud picture, the number of drops and of lamps with real lights stay in Look.cs (Parts).
+- Stage.cs uses Look instead of LookStandIn, Main has --weather=; FarLook.cs hands its factor to Look.Far, or it would write back the haze of another hour.
+- Lamps.Of(town): lamps along the town's streets and the boulevard. CITY LANE'S FILES, small insertions: shaders/city/house.gdshader (lit windows in the evening, on the photographed fronts too, wet walls), shaders/city/ground.gdshader (wet streets).
+- Night brighter in the shade.
+- Correction to part 1: core found the cause of the hang at quitting: one background thread on 4 cores (low_priority_thread_ratio, now 0.75), not the compiling as such.
+- Levels in play (demo, software): slowest picture after a switch 0.24 to 0.62 s.
+- Tests: godot/test and test/city exit 0. test/modes: 1 check FAILS ("a newcomer wins about half of the Normal duels", 90 / 59 / 35 %), with the same numbers on unchanged port/next.
+- Picture: docs/art/port/look_4.jpg (day, sunset, night, rainy night at R 3, dusk at R 30, beach at R 0.4).
+- Not verified: card time; Story, Survival and Online still use their own light; ruins at night (they have no lit windows); a passing day; the sea's light does not follow Look yet. Walls in the shade are nearly black at night.
+
 ## 2026-12-24 · core lane (h33/pc) · triangles of the street from 6.65 to 2.14 million
 **Cause:** the crowd was one batch as large as the island, drawn whole into every ring of the shadow map: 3.6 of 4.7 million shadow triangles at R 3.
 **Changed:** `game/Street/CrowdView.cs` (near: fine, with shadow, small bounds; far: rough mesh, no shadow, only what the camera sees), `StreetShapes.cs` (rough versions), `game/Scale/IslesView.cs` (islands cast shadows only from R 30 on), `game/World/IslandView.cs` (squares four times as large), `Stage.cs`; new `game/World/Parts.cs` (`--shot=... --parts` prints what each part costs, camera and shadows apart). The speed lane (h33/ultra) made the crowd smaller at the same time; its version replaces this one when it is merged.
@@ -2525,3 +2536,11 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Numbers (High, 960 x 540, software drawing):** street 1.69 million triangles / 336 calls, duel 1.57 / 315. Later matches load in about 6 s here, the first in about 40 to 65 s, nearly all of it software drawing.
 **Not verified:** Windows, a real graphics card, a person playing.
 **Pictures:** docs/art/port/game_fight.jpg, game_match.jpg.
+## 2026-12-24 Port, look lane (branch h33/sky), part 4: core's join taken over; daylight shade, monsters at night, head lamps
+- Core (h33/pc fc02953) and I joined the look into the town at the same time. Theirs is the base now: Look.cs, Lamps.cs, SkyLevels.cs, Stage, Main and both city shaders; my own join of part 3 is replaced (its picture look_4.jpg shows the old one). Carried over: lightning, night fill light, cloud pictures that grow quietly when the level changes, haze fixes, brighter night.
+- Shade by day: 42 % of the light in the shade now comes warm from sunlit walls and streets instead of the blue sky; a little less contrast and saturation.
+- Look.Edge(monster): a cool edge light at night that lights monsters only (render layer 19). Main calls it for all of them.
+- game/Look/HeadLamps.cs, shaders/look/beam.gdshader: head lamps on the road, all cars in one draw call, nothing by day. shaders/street/car.gdshader: lamps glow at night. shaders/city/house.gdshader: windows half as bright.
+- Pictures: docs/art/port/look_5.jpg (day, dusk on the beach, night, rain, night at R 8 and R 40; the last two with the edge light at 0.85 instead of 0.48).
+- Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
+- Added to part 4: demo/look.tscn has its --switch test back (core's version had none, so my first run of it on the merge tested nothing). On the merged state, software: slowest picture after a switch 0.23 to 0.55 s, 3 programs compiled at the very first switch, none after.
