@@ -76,7 +76,7 @@ public sealed class Duelist
                 float err = (0.11f - 0.09f * a.Skill.Aggression) * (0.55f + 0.75f * MathF.Exp(-0.9f * a.RayTime)), q = w.Time * 1.7f + 2.1f * m.Id; c.Breath = true; c.AimYaw = at + err * MathF.Sin(q); c.AimPitch = MathF.Atan2(o.Y + 1.1f * o.R - (m.Y + 1.75f * m.R), MathF.Max(1, d - 0.95f * m.R)) + 0.6f * err * MathF.Sin(1.37f * q + 1); break;
         }
         if (crowd > a.Style.Grit * (0.5f + a.Skill.Read) && Mood is Mood.Circle or Mood.Watch or Mood.Back or Mood.Stare) { crowd = 0; trade = w.Rng.Range(1.6f, 3.4f); Set(Mood.Trade); }   // it is not left alone: it stands its ground
-        if (Shore(w, m, ref want)) pace = MathF.Max(pace, 0.4f);
+        if (Shore(w, m, o, ref want)) pace = MathF.Max(pace, 0.4f);
         c.Run = run > 0; c.MoveX = MathF.Sin(want) * pace; c.MoveZ = MathF.Cos(want) * pace; if (Mood != Mood.Ray || a.RayTime <= 0) m.GuardYaw = guard ? at : float.NaN;
     }
 
@@ -127,8 +127,9 @@ public sealed class Duelist
     /// <summary>It wants to walk and does not get anywhere.</summary>
     bool Blocked(Monster m, float dt) { stuck = m.SpeedNow > 0.05f * m.Speed && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.1f * m.SpeedNow * dt ? stuck + dt : 0; if (stuck < 0.5f) return false; stuck = 0; return true; }
     /// <summary>Not backwards into the sea.</summary>
-    static bool Shore(World w, Monster m, ref float want)
+    static bool Shore(World w, Monster m, Monster o, ref float want)
     {
+        if (m.Depth > 0.6f * m.R && o.Depth > 0.4f * o.R) return false;   /* both swim: then they fight there, and do not turn home in the middle of it */
         if (m.R > 45) return false;   /* from 100 m up the sea is no obstacle, and home may be far away or eaten */ float s = 3 * m.R; if (w.Island.HeightAt(m.X + MathF.Sin(want) * s, m.Z + MathF.Cos(want) * s) > -0.4f * m.R) return false; float home = MathF.Atan2(-m.X, -m.Z); if (MathF.Cos(Num.AngDiff(want, home)) > 0.2f) return false; want += Num.AngDiff(want, home) * 0.7f; return true;
     }
 }

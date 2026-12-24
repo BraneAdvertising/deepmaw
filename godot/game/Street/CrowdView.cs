@@ -7,7 +7,9 @@ namespace Deepmaw;
 /// <summary>Draws people, cars and the small animals of the beach (World/Herd.cs: only what is seen, three meshes by size on the screen, shadows of the near ones).</summary>
 public partial class CrowdView : Node3D
 {
-    readonly World w; readonly Crowd c; readonly Food food; Herd crabs; readonly Herd[] people = new Herd[PeopleSet.Civilians]; float[] now, was, gone; Deed[] last; readonly Herd[] cars = new Herd[CarShapes.Kinds], farPeople = new Herd[3], farCars = new Herd[3]; int[] small; public float Reach = 400, Fine = 1;
+    readonly World w; readonly Crowd c; readonly Food food; Herd crabs; readonly Herd[] people = new Herd[PeopleSet.Civilians]; float[] now, was, gone; Deed[] last; readonly Herd[] cars = new Herd[CarShapes.Kinds], farPeople = new Herd[3], farCars = new Herd[3]; int[] small; int shown; public float Reach = 400, Fine = 1;
+    /// <summary>From this size on the screen down a body of a hundred triangles is enough (points of a picture 1080 high).</summary>
+    static readonly float FarBody = Main.ArgF("farbody", 26);
     public CrowdView() { }
     public CrowdView(World world) { w = world; c = w.Crowd; food = w.Food; }
     public override void _Ready()
@@ -16,7 +18,7 @@ public partial class CrowdView : Node3D
         now = new float[c.People]; was = new float[c.People]; gone = new float[c.People]; last = new Deed[c.People]; Array.Fill(gone, 1); Array.Fill(last, (Deed)255);
         for (int k = 0; k < people.Length; k++) { var g = PeopleSet.It.All[k]; people[k] = new Herd(this, "People" + g.Name, all, c.People + Guest.People, 1.8f, g.Levels[..2], new[] { 300f, 62 }, new[] { 5, 60 }, 1) { ShadowFrom = 1e9f }; }
         // far away, and for the shadow, three shapes stand for all: one in trousers, one in a skirt, a child
-        for (int k = 0; k < 3; k++) farPeople[k] = new Herd(this, "PeopleFar" + k, all, c.People + Guest.People, 1.8f, new[] { PeopleSet.It.All[PeopleSet.Stand[k]].Levels[2] }, new[] { 4.5f }, new[] { k == 0 ? 2400 : 900 }, k == 0 ? 300 : 110) { ShadowFrom = 17 };
+        for (int k = 0; k < 3; k++) farPeople[k] = new Herd(this, "PeopleFar" + k, all, c.People + Guest.People, 1.8f, new[] { PeopleSet.It.All[PeopleSet.Stand[k]].Levels[2], PeopleSet.It.Dots[k] }, new[] { FarBody, 4.5f }, new[] { k == 0 ? 300 : 120, k == 0 ? 2400 : 900 }, k == 0 ? 260 : 90) { ShadowFrom = 19 };
         var paint = Surfaces.Mat("street/car"); for (int k = 0; k < cars.Length; k++) cars[k] = new Herd(this, "Cars" + CarShapes.Names[k], all, c.Cars + Guest.Cars, k is 2 or 9 ? 3 : 1.7f, new Mesh[] { CarShapes.Make(k, paint, 0), CarShapes.Make(k, paint, 1) }, new[] { 230f, 55 }, new[] { 8, 40 }, 1) { ShadowFrom = 1e9f };
         for (int k = 0; k < 3; k++) farCars[k] = new Herd(this, "CarsFar" + k, all, c.Cars + Guest.Cars, k == 2 ? 3 : 1.7f, new Mesh[] { CarShapes.Make(k, paint, 2) }, new[] { 3f }, new[] { 600 }, 200) { ShadowFrom = 15 };
         var l = new System.Collections.Generic.List<int>(); for (int i = 0; i < food.Count; i++) if (food.Kind[i] == (byte)FoodKind.Animal) l.Add(i); small = l.ToArray(); crabs = new Herd(this, "Crabs", all, Math.Max(1, small.Length), 1, Three(BeachCrab.Of), new[] { 60f, 20, 3 }, new[] { 200, 500, 1400 }, 400);
@@ -53,6 +55,7 @@ public partial class CrowdView : Node3D
         w.Crabs?.Alone((float)GetProcessDeltaTime()); crabs.Begin(cam, Fine, shadow); a = crabs.One; for (int i = 0; i < small.Length; i++) { int e = small[i]; if (!food.Alive[e]) continue; float x = food.X[e], z = food.Z[e], turn = food.Yaw[e], go = 0; if (w.Crabs is { } run && i < run.Count) (x, z, turn, go) = run.At(i); Surfaces.Put(a, 0, turn, food.Size[e], x, w.Island.HeightAt(x, z), z); a[12] = e * 0.6180339f % 1; a[13] = MathF.Max(go, 0.5f * MathF.Max(0, MathF.Sin(w.Time * 0.7f + e))); crabs.Put(i, food.Size[e]); }
         foreach (var v in KaijuView.Live) if (v.Mover is { Morsels: > 0 } eater) for (int j = 0; j < eater.Morsels; j++) { ref readonly var e = ref eater.Prey(j); if (e.Kind != (byte)FoodKind.Animal || !Of(e.Food, out int i) || i >= small.Length || small[i] != e.Food) continue; Held(a, e, e.Size, 0.3f * e.Size); a[12] = e.Food * 0.6180339f % 1; a[13] = 1; crabs.Put(i, e.Size); }
         crabs.End();
+        if (shown < 9 && ++shown == 8 && Main.Arg("parts") != null) GD.Print("SHOT parts " + this);   // --parts: what is drawn of whom
     }
     /// <summary>A car that was thrown: turned about its length, raised so that it lies on the road and not in it.</summary>
     void Lie(float[] a, int i)

@@ -49,7 +49,7 @@ public partial class Main : Node3D
         else { World.Life.Hunting = true; Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true }); }
 
         Player.Frenzy = new Frenzy();
-        if (Arg("strip") == null /* there --at means sizes */ && Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = World.Island.HeightAt(Player.X, Player.Z); }
+        if (Arg("strip") == null /* there --at means sizes */ && Arg("at") is string where && where.Split(',') is { Length: 2 } xz) { Player.X = Player.PrevX = float.Parse(xz[0], CultureInfo.InvariantCulture); Player.Z = Player.PrevZ = float.Parse(xz[1], CultureInfo.InvariantCulture); Player.Y = Player.PrevY = MathF.Max(World.Island.HeightAt(Player.X, Player.Z), -1.25f * Player.R); }
         AddChild(stage = new Stage(World, Setup.Hour)); AddChild(new Quality()); Lap.Load("stage, rest");
         AddChild(sea = new SeaView(World.Island, World.Sea)); Lap.Load("sea"); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World)); Lap.Load("under water, spray, reef"); AddChild(drift = new Drift(World)); stage.Splash.Sea = sea; if (Arg("nolife") == null) AddChild(life = new SeaLifeView(World, stage.Splash)); Lap.Load("splashes, sea life"); AddChild(wrecks = new WreckView(World)); AddChild(glow = new GlowView(World.Island)); AddChild(prints = new PrintsView(World));
         AddChild(isles = new IslesView(World)); Lap.Load("isles"); isles.OfHome.AddRange(stage.OfHome); if (corals != null) isles.OfHome.Add(corals); if (life != null) isles.OfHome.Add(life); isles.OfHome.Add(wrecks); isles.HomeTaken += sea.NoCoast; isles.HomeTaken += stage.NoTown;
@@ -59,7 +59,7 @@ public partial class Main : Node3D
         Look.Edge(hero); foreach (var (_, v) in others) Look.Edge(v);
         AddChild(camera = new ChaseCamera(Player));
         camera.Yaw = ArgF("yaw", camera.Yaw); camera.Pitch = ArgF("pitch", camera.Pitch); if (Arg("yaw") != null) Player.Yaw = Player.PrevYaw = camera.Yaw;
-        AddChild(controls = new Controls(camera)); if (shot == null && Arg("nosound") == null && Arg("walkshots") == null && Arg("reel") == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look }); Lap.Load("sound"); }
+        AddChild(controls = new Controls(camera)); if (shot == null && Arg("nosound") == null && Arg("walkshots") == null && Arg("reel") == null) { Lap.Load("controls, camera, edges"); AddChild(sound = new Sounds.SoundView(World, Player) { Sky = stage.Look, Birds = stage.Pets }); Lap.Load("sound"); }
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
         if (Arg("battle") != null) { Battle.Lead(this); camera.Yaw = 0.2f; while (World.Time < Battle.Before) { Breathe(); World.Step(); stage.Apply(World.Events); stage.Effects(1, World.Dt); World.Events.Clear(); } }
@@ -72,7 +72,7 @@ public partial class Main : Node3D
     void Waters(float dt)
     {
         if (World.Match != null && Core.Modes.DayClock.Passes(Setup.Rules.Kind) && !warm) stage.Look.Hour = Core.Modes.DayClock.At(Setup.Hour, World.Time); under.Light(stage.Look.SunDir, stage.Look.Day);
-        var eye = camera.GlobalPosition; spray.Shed(World.Monsters, eye, dt); spray.Follow(eye, World.Time); prints.Follow(dt); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt); life?.Follow(camera, level, clock.Blend); wrecks.Follow(); glow.Follow(eye, level, World.Time, stage.Look.Day); glow.Lure(1, eye.Y < level ? life?.Lure : null, life?.LureSize ?? 1, level, stage.Look.Day); glow.Lure(0, eye.Y < level ? hero.Lure() : null, Player.R, level, stage.Look.Day); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale);
+        var eye = camera.GlobalPosition; spray.Shed(World.Monsters, eye, dt); spray.Follow(eye, World.Time); prints.Follow(dt); { float level = World.Sea.Height(eye.X, eye.Z, World.Time); corals?.Follow(camera, Player.R, level); drift.Follow(eye, level, dt, Player.R); life?.Follow(camera, level, clock.Blend); wrecks.Follow(); glow.Follow(eye, level, World.Time, stage.Look.Day, Player.R); glow.Lure(1, eye.Y < level ? life?.Lure : null, life?.LureSize ?? 1, level, stage.Look.Day); glow.Lure(0, eye.Y < level ? hero.Lure() : null, Player.R, level, stage.Look.Day); } under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale, Player.R);
     }
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
     async void Warm(CanvasLayer over)
@@ -126,7 +126,8 @@ public partial class Main : Node3D
     public Action Drive; public Fx Effects => stage.Fx; Fx fx => stage.Fx; public void ByHand() => shot = null; /* for a camera that was put somewhere else: who is in the picture is decided anew */ public void Again() => stage.Draw(1, camera, Player, 0);
     void Breathe()
     {
-        Drive?.Invoke(); if (SwimLog.On) SwimLog.Drive(Player, World, camera);
+        Drive?.Invoke(); if (Arg("beast") is string guest && World.Match?.Hunters is { } pack && World.Time > 1 && Array.TrueForAll(pack.All, h => !h.Live) && Enum.TryParse<Core.Combat.Beast>(guest, true, out var beast)) pack.Meet(beast, Player); if (Arg("beast") != null && World.Match?.Hunters is { } seen) foreach (var h in seen.All) if (h.Live) camera.Yaw = MathF.Atan2(h.X - Player.X, h.Z - Player.Z) + ArgF("side", 0.45f);   // --mode=free --beast=OldBull: it comes at once, for pictures
+        if (SwimLog.On) SwimLog.Drive(Player, World, camera);
         if (Arg("keys") == "breach") { bool leap = World.Time > shotAfter - ArgF("lead", 2.5f); Player.In.Down = !leap; Player.In.Jump = leap && World.Time < shotAfter - ArgF("lead", 2.5f) + 3.3f; }   // for pictures: down, then up and out of the water --lead seconds before the end
         if (Nearest() is { } v) camera.Yaw = MathF.Atan2(v.X - Player.X, v.Z - Player.Z) + ArgF("side", 0.35f);   // --look=army [--kind=Tank]: the camera turns to the nearest vehicle; --close=12: it stands beside it
         int l = (int)ArgF("breath", 0); if (l == 0 || World.Match?.Brawl is not Core.Combat.Brawl b || b[Player.Id] is not { } f) return; Player.Powers.SetLevel(Power.Ray, l); f.Heat = 1; f.HeatLock = 0; Player.In = default; Player.In.Breath = true; Player.In.AimYaw = ArgF("yaw", Player.Yaw) + ArgF("aim", 0) * MathF.Sin(World.Time * 1.3f); Player.In.AimPitch = ArgF("rise", 0);

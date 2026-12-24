@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_plain.gdshaderinc"
+#include "res://shaders/kaiju_flesh.gdshaderinc"
+void vertex() { flesh(VERTEX, NORMAL); }
 void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec4 c; vec3 o, n, e; surface(UV, c, o, n, e); if (c.a < 0.5) discard;
