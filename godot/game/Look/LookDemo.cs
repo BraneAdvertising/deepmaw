@@ -34,10 +34,22 @@ public partial class LookDemo : Node3D
             default: cam.LookAtFromPosition(at + new Vector3(-0.1f * arm, 0.22f * arm, -arm), at + new Vector3(0, 0.15f * arm, 0)); break;
         }
     }
+    bool warm;
     public override void _Process(double delta)
     {
+        if (Main.Arg("switch") != null && !warm) { warm = true; _ = look.Warm(); }
         if (day > 0) look.Hour = (look.Hour + (float)delta * 24 / day) % 24;
-        if (shot != null && ++frames == (int)Main.ArgF("frames", 12)) Shoot();
+        if (Main.Arg("flash") != null && frames == (int)Main.ArgF("frames", 12) - 2) look.Strike();
+        if (Main.Arg("switch") != null) Switch(delta); else if (shot != null && ++frames == (int)Main.ArgF("frames", 12)) Shoot();
+    }
+    /// <summary>--switch: goes through all levels and says how long the slowest picture after each change took and what was compiled.</summary>
+    int turn = -1, wait = 25; double worst, calm; long had, tick;
+    void Switch(double delta)
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp(); double ms = tick == 0 ? 0 : System.Diagnostics.Stopwatch.GetElapsedTime(tick, now).TotalMilliseconds; tick = now;   // delta itself is capped by the engine
+        if (turn >= 0) worst = Math.Max(worst, ms); if (wait < 10) calm = calm == 0 ? ms : calm * .8 + ms * .2; if (--wait > 0) return; wait = 25;
+        if (turn >= 0) GD.Print($"SWITCH to {look.Level.Name}: slowest {worst:F0} ms, usual there {calm:F0} ms, compiled {Look.Compiled() - had}"); worst = calm = 0; had = Look.Compiled();
+        if (++turn >= 9) { Shoot(); return; } look.Use(LookLevels.All[turn % 4]);
     }
     async void Shoot()
     {

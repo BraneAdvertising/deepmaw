@@ -2196,3 +2196,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: core tests godot/test/city and modes passed (before the last changes, which touch no rules); godot/test/CoreTests not run. Pictures: docs/art/port/look_1.jpg (left stand-in, right new), look_2.jpg.
 - Not verified: card time (the budget is 6 ms on a GTX 1660 SUPER; nothing here can measure it); switching levels in play; a day passing (--day) by eye; clouds in motion; storm and mist; lightning is in the sky shader but nothing sets it off yet.
 - Open: monsters nearly black at night; sand very bright by day at R 0.4; the moon's glint on the sea stays bright in rain (sea shader, probably); windows of the stand-in are flat.
+
+## 2026-12-24 Port, look lane (branch h33/sky), part 2: switching levels, lightning, night
+- Switching the level in play (demo/look.tscn -- --switch): the slowest picture after a change took 0.40 to 1.83 s in software, because the clouds were drawn again in one go. Now the new picture grows tile by tile while the old clouds stay: 0.29 to 0.57 s, where an ordinary picture takes 0.19 to 0.37 s; nothing compiled in play after Look.Warm(). Real card not measured. My first measurement was worthless (the engine caps delta at about 150 ms) and was replaced by a real clock.
+- Look.Warm() draws every level for two pictures behind the loading screen; Main does NOT call it yet (there is no loading screen).
+- Lightning (Now.Storm above 0.5): at most one in 4 s, two flickers, a soft swell with Look.Soft; Look.Thunder tells the sound lane when and how near. No visible bolt yet.
+- Night: a weak light without shadow from beyond the hero, so that it keeps an edge. By day a little less exposure (sand). Rain finer from high up, less haze in rain.
+- Faults of my own found by eye and fixed: that weak light mirrored as a white tongue in wet streets, and lit up the haze of Ultra.
+- Not verified: a passing day, clouds in motion, levels in the game itself (only in the demo), card time. Open: hero in rainy night still too dark; a small zigzag at the edge of a hole in storm clouds.
+- Picture: docs/art/port/look_3.jpg (lightning, dusk, storm, mist, rainy street, night at R 2).

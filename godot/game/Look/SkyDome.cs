@@ -10,6 +10,8 @@ public partial class SkyDome : Node
     public readonly int Size, Tiles; public Texture2D A => view[a].GetTexture(); public Texture2D B => view[b].GetTexture();
     /// <summary>Raised when A or B is another picture than before.</summary>
     public Action Changed;
+    /// <summary>Set before it enters the tree: grow the first picture tile by tile instead of drawing it at once. Whole tells when it is there.</summary>
+    public bool Quiet; public bool Whole { get; private set; } public float Km { get => km; set => km = value; }
     public float Cover = 0.45f, Heavy; public Vector3 Sun = Vector3.Up; public static readonly Vector2 Wind = new(0.9f, 0.436f);
     /// <summary>Kilometres the clouds move in a second.</summary>
     public const float Speed = 0.012f; public float Every = 0.05f;
@@ -26,15 +28,20 @@ public partial class SkyDome : Node
             mat[i] = new ShaderMaterial { Shader = shader }; mat[i].SetShaderParameter("shape_tex", shape); mat[i].SetShaderParameter("detail_tex", detail);
             rect[i] = new ColorRect { Material = mat[i], Size = new Vector2(Size, Size) }; view[i].AddChild(rect[i]); AddChild(view[i]);
         }
-        Fill();
+        if (Quiet) { a = b = 1; w = 0; } else Fill();
     }
     /// <summary>The whole picture at once: while loading, or when the weather is set from outside.</summary>
-    public void Fill() { a = b = 0; w = 1; tile = 0; fade = 0; See(0); Part(0, 0, 0, Size); Changed?.Invoke(); }
+    public void Fill() { a = b = 0; w = 1; tile = 0; fade = 0; See(0); Part(0, 0, 0, Size); Whole = true; Changed?.Invoke(); }
     void See(int i) { seen[i] = km; var m = mat[i]; m.SetShaderParameter("sun", Sun); m.SetShaderParameter("cover", Cover); m.SetShaderParameter("heavy", Heavy); m.SetShaderParameter("drift", Wind * km); }
     void Part(int i, int x, int y, int s) { rect[i].Position = new Vector2(x, y); rect[i].Size = new Vector2(s, s); mat[i].SetShaderParameter("part", new Vector4((float)x / Size, (float)y / Size, (float)s / Size, (float)s / Size)); view[i].RenderTargetUpdateMode = SubViewport.UpdateMode.Once; }
     public void Step(float dt, float seconds)
     {
         km += Speed * dt; wait += dt;
+        if (!Whole)
+        {
+            if (tile == Tiles * Tiles) { a = b = 0; w = 1; tile = 0; fade = 0; Whole = true; return; }
+            if (tile == 0) See(0); int s = Size / Tiles; Part(0, tile % Tiles * s, tile / Tiles * s, s); tile++; return;   // one tile a picture
+        }
         if (wait >= Every)
         {
             wait = 0; if (tile == Tiles * Tiles) { a = b; b = w; w = 3 - a - b; if (w == a || w == b || w > 2) w = 0; while (w == a || w == b) w++; tile = 0; fade = 0; Changed?.Invoke(); }
