@@ -189,7 +189,7 @@ export class WaterFX {
     const h = U.uSkyHor.value, t = U.uSkyTop.value, c = U.uSunCol.value, L = U.uSunDir.value, e = (U.uNight.value > 0.5 ? 0.9 : 3) * 0.3 * Math.min(1, (L.y + 0.35) / 1.05), T = this.tint, f = (a, b, s, o) => o + (Math.min(1.1, ((a * 0.55 + b * 0.45) * 0.85 + s * e) * 0.9) - o) * k; T.setRGB(f(h.r, t.r, c.r, T.r), f(h.g, t.g, c.g, T.g), f(h.b, t.b, c.b, T.b));
   }
   state(m) { let o = this.st.get(m); if (!o) { o = { y: m.y, vy: 0, head: m.y + 1.35 * m.R, sub: !!m.subm, cdB: m.cd ? m.cd.bite : 0, roar: false, br: null, brT: -9, hU: false, sheetT: 0, sheetK: 1, bubT: 0, foamT: 0, bowT: 0, brthT: 0 }; this.st.set(m, o); } return o; }
-  clear() { const U = this.U; this.ripUsed = this.rip = 0; if (U) { U.uRipN.value = 0; U.uMonN.value = 0; U.uRip.value.fill(0); } this.sp.clear(); this.live = 0; this.mem.clear(); this.st.clear(); this.recent.length = 0; }
+  clear() { const U = this.U; this.ripUsed = this.rip = 0; if (U) { U.uRipN.value = 0; U.uMonN.value = 0; U.uRip.value.fill(0); } this.sp.clear(); if (this.sp.mat) this.sp.mat.uniforms.uThin.value = 1; /* LATE */ this.live = 0; this.mem.clear(); this.st.clear(); this.recent.length = 0; }
   /** ---- ONE WORLD ---- the sea the hero stands in becomes the sea of world `nw`, every length K times what it was, then moved by O (TierRuntime.swapSeam): rings, foam, spray and what is known
    *  about each body go along instead of being cleared */
   rescale(K, O, nw) {
