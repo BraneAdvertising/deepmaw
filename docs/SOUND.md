@@ -207,7 +207,7 @@ Nothing clips: `--scene=brawl` (the hero and three of its size in one heap): pea
 | Chapter 8 | -23.1 | -19.0 | 5.3 | -4.7 |
 | Online, host | -24.0 | -23.0 | 1.4 | -9.0 |
 
-Quietest to loudest: 10 LU, Survival (a person who hides) to a brawl at R 25. Nothing was levelled out further: big monsters are to be louder.
+(The chapters were later brought to one loudness, all thirteen between -19.3 and -21.3 LUFS over 150 s: `SoundView.TrimOf`.) Quietest to loudest: 10 LU, Survival (a person who hides) to a brawl at R 25. Nothing was levelled out further: big monsters are to be louder.
 
 ### First and last
 
