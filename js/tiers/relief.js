@@ -15,7 +15,7 @@ const COLOR = `
     vec4 a = n4(vec3(vRl.xz/l0,3.7)), b = n4(vec3(vRl.xz/l1+a.xy*1.4,8.2)), c = n4(vec3(vRl.xz/l2+b.xy,1.3)); float f1 = smoothstep(l1*.45,l1*.12,px), f2 = smoothstep(l2*.45,l2*.12,px);
     float r0 = 1.-abs(2.*a.r-1.), r1 = 1.-abs(2.*b.r-1.), hill = smoothstep(.35,.75,a.g+.12*r0);              // where the high ground is; the coast stays gentle
     rlH = land*(l0*.085*r0*r0*hill + l1*.10*r1*r1*(.25+.75*hill)*f1 + l2*.09*c.r*f2);
-    float v = r0*.45+r1*.40+c.r*.15; diffuseColor.rgb *= mix(1., .58+.80*v, land); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030,.075,.022), land*smoothstep(.50,.26,v)*.55);        // forest in the valleys
+    float v = r0*.45+r1*.40+c.r*.15; diffuseColor.rgb *= mix(1., .45+1.05*v, land); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.030,.075,.022), land*smoothstep(.50,.26,v)*.55);        // forest in the valleys
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30,.27,.22)*(.7+.6*c.g), land*hill*smoothstep(.70,.92,v)*.75);                                                                    // bare crests
     float rv = abs(a.b+.10*(b.g-.5)-.5)*l0, w = max(l0*.0022,px*.55); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03,.13,.20), land*smoothstep(w*1.6,w*.5,rv*.30)*.85*(1.-hill*.6));  // a river finds the low ground
     float rd = min(abs(b.b-.5), abs(b.a-.5)+.02)*l1, wr = max(l1*.006,px*.4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36,.33,.28), land*(1.-hill)*smoothstep(wr*1.5,wr*.5,rd*.30)*.55*smoothstep(l1*.10,l1*.02,px)); }
@@ -25,7 +25,7 @@ const COLOR = `
     else { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018,.016,.015), smoothstep(1.35,.6,r)*s.w*.94); float e = smoothstep(.16,0.,abs(r-.86))*.9+smoothstep(.68,.86,n.g)*smoothstep(1.,.8,r); rlEm += e*uScH[i]*s.w*(.7+.3*sin(uRt*3.+n.b*20.)); } }  // burnt ground, embers along its edge
 }`;
 const NORMAL = `
-{ vec3 q = -vViewPosition, a = dFdx(q), b = dFdy(q); float s = length(a)/max(length(dFdx(vRl)),1e-9); vec3 r1 = cross(b,normal), r2 = cross(normal,a); float D = dot(a,r1); vec3 g = sign(D)*(dFdx(rlH)*r1+dFdy(rlH)*r2)*s*2.2; normal = normalize(abs(D)*normal-g); }`;
+{ vec3 q = -vViewPosition, a = dFdx(q), b = dFdy(q); float s = length(a)/max(length(dFdx(vRl)),1e-9); vec3 r1 = cross(b,normal), r2 = cross(normal,a); float D = dot(a,r1); vec3 g = sign(D)*(dFdx(rlH)*r1+dFdy(rlH)*r2)*s*4.5; normal = normalize(abs(D)*normal-g); }`;
 
 function add(m, U) {
   const o = m.onBeforeCompile, k = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.onBeforeCompile = function (sh, r) {

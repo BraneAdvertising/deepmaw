@@ -131,7 +131,7 @@ vec4 march(int ty, vec3 ro, vec3 rd, float sd){
     else if (ty==10){ float n = fb(p*3.1+sd+2.), w = abs(n4(p*4.7+sd).r-.5), sh = exp(-pow((r-.72-.22*(n-.5))/.10,2.)); float fil = smoothstep(.13,.0,w); den = sh*(.25+1.2*fil)*.9; e = mix(vec3(.10,.60,.75),vec3(1.,.26,.12),smoothstep(.35,.65,n4(p*2.+sd).g))*sh*(.25+3.*fil)+vec3(.4,.5,1.)*exp(-r*r*9.)*.35; }
     else if (ty==13){ float a = abs(p.y)/max(r,1e-3), sh = exp(-pow((r-.42-.38*a*a)/.10,2.)), n = fb2(p*5.+sd); den = sh*.4*n; e = mix(vec3(.10,.75,.62),vec3(1.,.30,.14),smoothstep(.45,.8,r))*sh*(.4+1.6*n); }
     else { vec3 q = p*1.55+sd; q += .75*(n4(q*1.2).rgb-.5); float n = fb(q)+.10*(n4(q*11.).r-.5), fall = 1.-smoothstep(.25,1.,r+.42*(n4(p*1.4+sd).g-.5)); den = smoothstep(.40,.72,n)*fall*2.6; float dk = smoothstep(.47,.66,fb2(q*2.2+5.)); 
-      if (ty==2){ e = vec3(.10,.055,.05)*smoothstep(.55,1.,r)*den; den *= 2.2; }
+      if (ty==2){ e = vec3(.030,.014,.010)*smoothstep(.60,1.,r)*den; den *= 2.2; }
       else { float core = exp(-dot(p-vec3(.12,.05,-.1),p-vec3(.12,.05,-.1))*5.5); vec3 cA = pal(fract(sd*.37)), cB = pal(fract(sd*.37+.45)); e = mix(cA,cB,smoothstep(.35,.65,n4(q*.9+3.).b))*den*(.30+2.6*core)*(1.-.75*dk); den *= .30+1.1*dk; } }
     acc += tr*e*st; tr *= exp(-den*st*2.2); if (tr<.03) break; }
   return vec4(acc,1.-tr);
@@ -208,4 +208,11 @@ export function sheet(m, A, B, C, D, type, a = 0, b = 0) { const c = [type, a, b
 export function beam(m, p, q, w, type, a = 0) {
   const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), u = new THREE.Vector3(0, 1, 0); if (Math.abs(d.y) > 0.8) u.set(1, 0, 0); const s = new THREE.Vector3().crossVectors(d, u).normalize(), t = new THREE.Vector3().crossVectors(d, s);
   for (const x of [s, t]) sheet(m, [p[0] - x.x * w, p[1] - x.y * w, p[2] - x.z * w, -1, -1], [p[0] + x.x * w, p[1] + x.y * w, p[2] + x.z * w, 1, -1], [q[0] + x.x * w, q[1] + x.y * w, q[2] + x.z * w, 1, 1], [q[0] - x.x * w, q[1] - x.y * w, q[2] - x.z * w, -1, 1], type, a, 0);
+}
+
+/** one body of gas or light on a card of its own (the end of the game, js/starform.js): radius 1, its own fade (uFade), never dimmed by the hero's size */
+export function gasCard(type, a = 0, b = 0) {
+  const m = { p: [], n: [], c: [], f: [] }; card(m, 0, 0, 0, 1, type, a, b); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(m.c, 3));
+  const M = gasMat(), q = new THREE.ShaderMaterial({ name: M.name, uniforms: { ...M.uniforms, uHero: { value: 0 }, uFade: { value: 0 } }, vertexColors: true, vertexShader: M.vertexShader, fragmentShader: M.fragmentShader, defines: { ...M.defines }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  const o = new THREE.Mesh(g, q); o.frustumCulled = false; return o;
 }

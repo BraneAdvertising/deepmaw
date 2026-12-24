@@ -16,6 +16,7 @@ import { KIND_LIST, KINDS } from './kinds.js';
 import { TIERS } from './tiers/index.js';
 import { Stream, Nova, Hole, Void, dotTex, droneSfx, novaSfx } from './story_cosmic.js';
 
+import { gasCard, GS } from './tiers/spacemat.js';
 import { STAR_AT } from './starpct.js';   // 0.8: the share of the universe's mass that must be gone before the star ignites
 export { STAR_AT };
 const RIVAL_K = 0.35;         // kaiju that will not become the star burn this much dimmer
@@ -96,11 +97,15 @@ export class StarForm {
     const Z = { x: 0, y: 0, z: 0 };
     K.nova = new Nova(g, Z, 1); K.nova.grp.visible = false; K.hole = new Hole(g, Z, 1); K.hole.grp.visible = false; K.hole.disc2.scale.setScalar(0.9);   /* the second (lensed) ring: turned to the camera every frame (stepFinale), it rings the hole without crossing its face, so the hole reads black */
     K.pull = new Stream(g, low ? 140 : 300, (s) => { s.sx = s.sy = s.sz = 0; s.dur = 1; }, () => Z, { swirl: 0.6, size: () => 1, cols: [[1, 1, 1], [0.75, 0.85, 1], [1, 0.8, 0.6], [0.9, 0.7, 1]] }); K.pull.pts.visible = false;
+    if (!low) {   // the hole bends the light of its own disc and the supernova leaves a cloud of torn gas: the same shaders as the bodies of the cosmos (js/tiers/spacemat.js)
+      const L = (K.lens = gasCard(GS.hole)); L.scale.setScalar(3.85); L.renderOrder = 9; K.hole.grp.add(L); K.hole.disc.visible = K.hole.disc2.visible = K.hole.ball.visible = false; L.rotation.set(0.32, 0, 0.14);
+      const N = (K.cloud = gasCard(GS.remnant)); N.renderOrder = 7; K.nova.grp.add(N); K.nova.rem.visible = false; const J = (K.veil = gasCard(GS.planetary)); J.renderOrder = 7; K.nova.grp.add(J); K.gas = [L, N, J]; for (const o of K.gas) layer1(o);
+    }
     try { if (g.renderer && g.renderer.initTexture) g.renderer.initTexture(dotTex()); } catch (e) { /* uploaded on first draw */ }
   }
   dropKit() {
     const K = this.kit; if (!K) return; this.kit = null; const g = this.g;
-    try { g.scene.remove(K.grp); for (const o of K.own) o.material.dispose(); K.gg.dispose(); K.sg.dispose(); K.nova.dispose(); K.hole.dispose(); K.pull.dispose(); } catch (e) { console.error('star kit dispose', e); }
+    try { g.scene.remove(K.grp); for (const o of K.own) o.material.dispose(); K.gg.dispose(); K.sg.dispose(); if (K.gas) for (const o of K.gas) { o.geometry.dispose(); o.material.dispose(); if (o.parent) o.parent.remove(o); } K.nova.dispose(); K.hole.dispose(); K.pull.dispose(); } catch (e) { console.error('star kit dispose', e); }
   }
   /** the game's score falls silent for the finale and stays silent through the end screen / credits (Game.step would restart it every step): until the next session */
   hush(on) {
@@ -216,8 +221,8 @@ export class StarForm {
     if (B.visible) { const p = 1 + 0.03 * Math.sin(this.t * 3.1); B.position.set(C.x, C.y, C.z); B.scale.setScalar(R * F.bs * p); bu.uT.value = this.t; bu.uOp.value = F.ball; bu.uHeat.value = F.heat;
       K.flare.position.set(C.x, C.y, C.z); K.flare.scale.set(R * F.bs * 9, R * F.bs * 0.9, 1); K.flare.material.opacity = 0.55 * F.ball; }
     if (F.hide && !F.done) { const on = F.ball > 0.01; K.corona.visible = K.spill.visible = on; if (on) { K.corona.position.set(C.x, C.y, C.z); K.corona.scale.setScalar(R * F.bs * 4.6); K.corona.material.opacity = 0.9; K.spill.position.set(C.x, C.y, C.z); K.spill.scale.setScalar(R * F.bs * 11); K.spill.material.opacity = 0.3 + 0.3 * F.heat; } K.ground.visible = false; }
-    if (F.nova) K.nova.update(rdt);
-    if (F.hole) { K.hole.R = R * 1.15 * F.holeK; K.hole.update(rdt); K.hole.disc2.quaternion.copy(this.g.camera.quaternion); }
+    if (F.nova) { K.nova.update(rdt); if (K.cloud) { const N = K.nova, t = N.t, out = 1 - sstep(N.fadeAt || 99, (N.fadeAt || 99) + 2.4, t); K.cloud.scale.setScalar(R * (1.5 + 30 * (1 - Math.exp(-t * 0.55)))); K.cloud.material.uniforms.uFade.value = 1.5 * sstep(0.25, 1.3, t) * out; K.veil.scale.setScalar(R * (1 + 15 * (1 - Math.exp(-t * 0.5)))); K.veil.material.uniforms.uFade.value = 0.9 * sstep(0.5, 1.6, t) * out; } }
+    if (F.hole) { K.hole.R = R * 1.15 * F.holeK; K.hole.update(rdt); K.hole.disc2.quaternion.copy(this.g.camera.quaternion); if (K.lens) { K.lens.material.uniforms.uFade.value = Math.min(1, K.hole.k * 1.3); K.hole.ball.visible = F.holeK > 1.5; K.hole.glow.material.opacity *= 0.35; } }
     if (F.pull) K.pull.update(rdt);
     // the kaiju that go in
     if (F.vt >= 0 && F.vt < 1) {
