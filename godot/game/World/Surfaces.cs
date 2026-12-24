@@ -6,7 +6,7 @@ namespace Deepmaw;
 public static class Surfaces
 {
     /// <summary>Layers of photographed surfaces (tools/port/speedtest_assets.py): facades, walls, ground, each _col and _nrm (normal x, normal y, roughness).</summary>
-    public static TextureLayered Layers(string name) => GD.Load<TextureLayered>("res://assets/town/" + name + ".jpg");
+    public static TextureLayered Layers(string name) => GD.Load<TextureLayered>("res://assets/town/" + name + ".webp");
     public static ShaderMaterial Mat(string shader, params (string, Variant)[] with) { var m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/" + shader + ".gdshader") }; foreach (var (k, v) in with) m.SetShaderParameter(k, v); return m; }
     /// <summary>Many copies of a mesh in one draw call; buf: 16 numbers for each (transform by rows, then INSTANCE_CUSTOM).</summary>
     public static MultiMesh Many(Mesh m, int n, float[] buf = null) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = m, InstanceCount = n }; if (buf != null) RenderingServer.MultimeshSetBuffer(mm.GetRid(), buf); return mm; }

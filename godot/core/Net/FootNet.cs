@@ -14,7 +14,7 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    public const int OnFoot = 24, Walker = 8; private const byte PFoot = 12; private enum Said { News, Used, Flare, Alarm, Hunter, Land, Sum }
+    public const int OnFoot = 24, Walker = 8; private const byte PFoot = 14; private enum Said { News, Used, Flare, Alarm, Hunter, Land, Sum }
     /// <summary>the rules of Survival, null in every other mode; on a guest it shows the host's word</summary>
     public Survival? Foot { get; private set; }
     /// <summary>the person of this seat, null: nobody</summary>
@@ -27,6 +27,9 @@ public sealed partial class WorldSim
         Setup s = party.Rules(); Foot = new Survival(World, s, World.Town!) { Follows = !_host, Waits = true }; Foot.Settle(World.Town!, s.Seed); Array.Fill(_mood, -1); _used = new bool[Foot.Spots.Count]; foreach (Survival.Hunter h in Foot.Hunters) Take(h.M.Id);
     }
     private bool[] _used = Array.Empty<bool>();
+
+    /// <summary>what this person wants, as the keys that travel (test players)</summary>
+    public static PlayerInput Pack(Person p) { float l = MathF.Max(1, MathF.Sqrt(p.MoveX * p.MoveX + p.MoveZ * p.MoveZ)); return Pack(new Command { MoveX = p.MoveX / l, MoveZ = p.MoveZ / l, Run = p.WantSprint, Down = p.WantCrouch, Jump = p.WantDive, Sweep = p.WantUse || p.Holds, Atomic = p.WantFlare, AimYaw = p.FlareYaw }); }
 
     // ---- host
     private int FootJoin(int seat)

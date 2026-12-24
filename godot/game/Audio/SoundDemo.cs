@@ -7,20 +7,22 @@ using Godot;
 
 namespace Deepmaw.Sounds;
 
-/// <summary>The scene of the sound lane: a quiet beach, and twelve moments one after the other (or one: -- --moment=3). Keys 1 to 8 start a moment, 0 the beach. --again: the sound is taken down and set up a second time first, as in a second match.
+/// <summary>The scene of the sound lane: a quiet beach, and sixteen moments one after the other (or one: -- --moment=3). Keys 1 to 8 start a moment, 0 the beach. --again: the sound is taken down and set up a second time first, as in a second match.
 /// tools/port/sound/samples.sh plays them through Godot's film writer into docs/art/port/sound_*.ogg and prints what was counted.</summary>
 public partial class SoundDemo : Node3D
 {
     World world; Monster hero, rival; SoundView sound; Label text; float t = 1e9f, length; int moment = -1; bool alone; readonly Rng rng = new(5); float shoreX, shoreZ; int started0, most; float next, next2; Node3D box;
     static readonly (string name, float seconds)[] Moments =
     {
-        ("beach", 14), ("steps", 17), ("ground", 17), ("roars", 20), ("ray", 18), ("fight", 20), ("collapse", 13), ("under", 14), ("giants", 28), ("dive", 16), ("storm", 18), ("siege", 18),
+        ("beach", 14), ("steps", 17), ("ground", 17), ("roars", 20), ("ray", 18), ("fight", 20), ("collapse", 13), ("under", 14), ("giants", 28), ("dive", 16), ("storm", 18), ("siege", 18), ("voices", 63), ("feet", 47), ("tour", 60), ("score", 58),
     };
     static readonly string[] Says =
     {
         "A hatchling of 20 cm on the beach: surf, gulls, wind, the small score", "The same feet at R 0.4, 2, 8, 20 and 60: the bigger, the deeper", "R 6 on sand, grass, street and in shallow water, eight steps each", "DEEPMAW, GORMAUL, SKRITCH, FERROX at R 3, then at R 40",
         "Ten seconds of the heat ray on houses, sirens beside it", "Calm, hunted, a fight, a boss: the score follows", "A tower gives way and falls", "The same roar in the air and under water",
         "Roar and steps at R 8, 40, 120 and 500: longer and deeper", "R 6 dives, calls under water, rises and leaps out", "Storm at the shore: rain, wind, surf, thunder near and far", "Police, tanks, helicopters and a jet against R 20",
+        "DEEPMAW, FERROX, GORMAUL, SKRITCH at R 6: calm, hunting, hurt, dying, triumphant", "The same four at R 3 on grass, sand, street, in shallow water, on a wet street and on rubble",
+        "One minute: DEEPMAW, GORMAUL, SKRITCH, FERROX, each calm, hunting, hurt, triumphant, dying, then steps on sand, turf, street, wet street, water, rubble", "The new music: small and calm, hunted; big and in a fight; a giant's fight; victory",
     };
     public override void _Ready()
     {
@@ -38,7 +40,7 @@ public partial class SoundDemo : Node3D
     {
         float dt = (float)delta, was = t; t += dt; bool Now(float at) => was < at && t >= at; var A = sound.Around; sound.Hears = false; if (moment != 9) hero.In = default; world.Sea.Gale = moment == 10 ? Math.Clamp(t / 4, 0, 1) : 0; if (moment != 9 && hero.Depth > 1) { hero.X = hero.PrevX = shoreX; hero.Z = hero.PrevZ = shoreZ; } world.Step(); if (moment == 9) sound.Apply(world.Events); world.Events.Clear(); sound.Ear = new Vector3(hero.X, hero.Y + 1.6f * hero.R, hero.Z + 4.6f * hero.R);
         A.Town = 0; A.Street = 0; A.Danger = 0; A.Boss = false; A.Gale = 0; A.Rain = 0; if (moment is 4 or 5 or 6) { A.Town = 1; A.Street = moment == 6 ? 0.6f : 0.8f; }
-        if (moment >= 1 && moment != 5) sound.Score.Level = -60; else sound.Score.Level = -30;
+        sound.Score.LayerDb = 0; if (moment >= 1 && moment != 5) sound.Score.Level = -60; else sound.Score.Level = -30;
         switch (moment)
         {
             case 0: if (t > next) { next = t + 0.42f; if (t % 6 < 3.5f) Foot(Ground.Sand); } if (Now(8)) Eat(); if (Now(8.8f)) Eat(); break;
@@ -58,6 +60,14 @@ public partial class SoundDemo : Node3D
             case 9: { if (Now(0.01f)) { float a = 1, d = world.Island.CoastAt(a) + 160; hero.X = hero.PrevX = MathF.Cos(a) * d; hero.Z = hero.PrevZ = MathF.Sin(a) * d; hero.Y = hero.PrevY = -1; } sound.Hears = true; Size(6); hero.In.MoveX = 1; hero.In.Down = t is > 2 and < 8; hero.In.Jump = t is > 8 and < 13; if (Now(5.5f)) sound.Roar(hero); float up = hero.Hidden ? hero.Y + hero.R : MathF.Max(6, hero.Y + 1.6f * hero.R); sound.Ear = new Vector3(hero.X, up, hero.Z + 4.6f * hero.R); break; }
             case 10: A.Rain = Math.Clamp(t / 4, 0, 1); A.Gale = Math.Clamp(t / 4, 0, 1); if (Now(5)) sound.Thunder(0.6f, 0.95f); if (Now(9)) sound.Thunder(2, 0.5f); if (Now(13)) sound.Thunder(1.5f, 0.1f); break;
             case 11: Size(20); A.Danger = 0.8f; sound.Siren(1, At(5, 2)); if (t > 4) sound.Siren(2, At(-7, 4)); sound.Hold("heli", 1, -20, At(6 - 0.8f * t, 6, 5), 2, 0.94f, "Near"); sound.Engine(3, At(-3, 5, 0), 0.8f); if (Now(11)) sound.Jet(At(0, 8, 8)); if (t > next) { next = t + rng.Range(1.1f, 2.4f); float q = rng.Next(); var p = At(rng.Range(-4, 4), 7, 0.3f); if (q < 0.65f) sound.Gun(p); else sound.Missile(p); next2 = t + 0.6f; } if (t > next2) { next2 = 1e9f; sound.Apply(new List<SimEvent> { new(EventKind.Impact, hero.X, hero.Y + hero.R, hero.Z, 3.2f, 0, 0) }); } break;
+            case 12: { Size(6); float[] from = { 0, 2.3f, 4.8f, 6.5f, 11.4f, 15.6f }; for (int i = 0; i < 4; i++) for (int k = 0; k < 5; k++) if (Now(15.6f * i + from[k] + 0.2f)) sound.Say(hero, (Species)i, k); break; }
+            case 13: { Size(3); int i = (int)(t / 1.92f); if (i < 24 && t > next && t % 1.92f < 1.7f) { next = t + 0.56f; hero.Species = (Species)(i / 6); Foot((Ground)(i % 6)); hero.Species = Species.Deepmaw; } break; }
+            case 14:
+                {
+                    Size(6); int i = Math.Min(3, (int)(t / 15)); float u = t - 15 * i, v = was - 15 * i; var who = new[] { Species.Deepmaw, Species.Gormaul, Species.Skritch, Species.Ferrox }[i]; float[] from = { 0.1f, 1.7f, 3.5f, 4.4f, 7.7f }; int[] state = { 0, 1, 2, 4, 3 }; for (int k = 0; k < 5; k++) if (v < from[k] && u >= from[k]) sound.Say(hero, who, state[k]);
+                    if (u > 11 && u < 14.9f && t > next) { next = t + 0.33f; hero.Species = who; Foot(new[] { Ground.Sand, Ground.Grass, Ground.Street, Ground.Wet, Ground.Shallow, Ground.Rubble }[Math.Min(5, (int)((u - 11) / 0.66f))]); hero.Species = Species.Deepmaw; } break;
+                }
+            case 15: sound.Score.Level = -20; sound.Score.LayerDb = 8; Size(t < 24 ? 2 : 12); A.Danger = t is > 12 and < 24 ? 0.7f : t > 32 ? 1 : 0; A.Boss = t > 42; if (t is > 32 and < 51 && t > next) { next = t + 0.5f; sound.Mood.Blow(0.2f, 1); } if (Now(52)) sound.Score.Triumph(); break;
         }
         int n = 0; for (int i = 0; i < Places.All; i++) if (sound.Places.At[i].Taken) n++; most = Math.Max(most, n);
         if (t >= length) { GD.Print($"MOMENT {moment + 1} {Moments[moment].name}: {(sound.Started - started0) / length:F1} sounds a second, at most {most} at once, thrown out {sound.Places.Stolen}, refused {sound.Places.Refused}, heat {sound.Mood.Heat:F2}, score {sound.Score.Playing}"); if (alone || moment == Moments.Length - 1) { if (Main.Arg("moment") != null || OS.HasFeature("movie")) QuitGuard.Now(GetTree()); else t = -1e9f; } else Begin(moment + 1); }

@@ -15,6 +15,9 @@ public sealed partial class Mover
         public float Grip;                                     // 0..1: the mouth is laid on Aim
         public float AimHead;                                  // 0..1: the head points along AimYaw, AimPitch
         public float Shake;
+        public float FistLeft, FistRight;                      // 0..1: how far a fist is laid on Aim
+        public float HandLeft, HandRight;                      // 0..1: how far a hand is busy with what it eats (Mover.Eat.cs)
+        public float Drum;                                     // 0..1: both fists beat the breast
         public float UpLeft, UpRight;                          // more of ArmsUp for one of the free arms
         public float FreeLeft, FreeRight;                      // 0..1: on four legs, how far this fore limb has left the ground to strike, swing or grapple
     }
@@ -54,19 +57,21 @@ public sealed partial class Mover
         if (roarT >= 0)
         {
             roarT += dt; float draw = 0.2f / slow, u = roarT / draw; bool on = roarT < roarLong; float a = Num.Smooth(0, 0.6f, u) * (1 - Num.Smooth(0.8f, 1.9f, u)); roarUp = Num.Damp(roarUp, on && u > 0.75f ? 1 : 0, on ? 7.2f * slow : 4 + 5 * slow, dt); float k = roarUp, sweep = MathF.Sin(MathF.Max(0, roarT - draw) * 3.4f * slow) * k;
-            act.Crouch += 0.16f * a; act.Bow += 0.24f * a - 0.24f * k; act.NeckX += 0.38f * a - 0.3f * k + 0.02f * k * MathF.Sin(time * 47 * slow); act.NeckY += 0.26f * sweep; act.Twist += 0.2f * sweep; act.Tail -= 0.05f * sweep; act.Jaw += 1.05f * k + 0.04f * k * MathF.Sin(time * 41 * slow); act.ArmsUp += 0.5f * k; act.ArmsOut += 0.7f * k; act.Elbow += 0.5f * k; act.Rear += (Species == Species.Gormaul ? 0.42f : Species == Species.Skritch ? 0.21f : 0) * k; if (!on && k < 0.01f) { roarT = -1; roarUp = 0; }
+            act.Crouch += 0.16f * a; act.Bow += 0.24f * a - 0.24f * k; act.NeckX += 0.38f * a - 0.3f * k + 0.02f * k * MathF.Sin(time * 47 * slow); act.NeckY += 0.26f * sweep; act.Twist += 0.2f * sweep; act.Tail -= 0.05f * sweep; act.Jaw += 1.05f * k + 0.04f * k * MathF.Sin(time * 41 * slow); act.ArmsUp += 0.5f * k; act.ArmsOut += 0.7f * k; act.Elbow += 0.5f * k; if (Species == Species.Gormaul) act.Drum = k; act.Rear += (Species == Species.Gormaul ? 0.42f : Species == Species.Skritch ? 0.21f : 0) * k; if (!on && k < 0.01f) { roarT = -1; roarUp = 0; }
         }
-        Idle(m, f, dt); if (f == null) { hasAim = false; return; } if (f.Attack != Attack.Blow) striking = false;
+        if (m.Air && Swim < 0.5f && (f == null || !f.Stomping && !f.Flying && f.Holder < 0) && lying <= 0) { float rise = Math.Clamp(m.Vy / (6.2f * MathF.Sqrt(r * MathF.Max(1, r / 20)) + 1e-3f), -1, 1), off = MathF.Max(0, rise), land = MathF.Max(0, -rise); act.Bow += -0.14f * off + 0.16f * land; act.Rear += four ? 0.2f * off - 0.16f * land : 0; act.NeckX += -0.16f * off + 0.18f * land; act.ArmsOut += 0.3f * (1 - off); act.Tail += 0.05f * land; }
+        OutOfTheDeep(m, r, slow, dt); feast = 0; Feed(m, f, r, slow, dt); Idle(m, f, dt); if (f == null) { hasAim = false; return; } if (f.Attack != Attack.Blow) striking = false;
         // ---- a blow: the body gives way where it comes from
         if (fresh) hurtSeen = f.HurtAt; if (f.HurtAt > hurtSeen) { { float k = MathF.Sqrt(m.KnockX * m.KnockX + m.KnockZ * m.KnockZ) / r, s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), ahead = (m.KnockX * s + m.KnockZ * c) / r, left = (m.KnockX * c - m.KnockZ * s) / r, hit = Math.Clamp(0.5f + 0.2f * k, 0.5f, 1.6f); squash.V -= 0.8f * hit * soft; lean.V += Math.Clamp(0.35f * ahead, -2.4f, 2.4f) * soft; tilt.V -= Math.Clamp(0.4f * left, -2, 2) * soft; neckX.V -= 2.2f * hit * soft; neckY.V += (rng.Chance(0.5f) ? 2.4f : -2.4f) * hit * soft; } hurtSeen = f.HurtAt; }
         if (f.Stun > 0) { float k = MathF.Min(1, 3 * f.Stun), t = time * 5 * slow; act.Side += 0.12f * k * MathF.Sin(t); act.NeckX += 0.3f * k; act.NeckY += 0.35f * k * MathF.Sin(t * 0.8f + 1); act.Crouch += 0.08f * k; act.Jaw += 0.2f * k; }
         // ---- wounded: the head hangs, the back is round
         float hurt = Num.Clamp01((1 - f.Health - 0.12f) / 0.76f) * (1 - lying); act.NeckX += 0.24f * hurt; act.Bow += 0.1f * hurt; act.Side -= 0.05f * hurt; effort = MathF.Max(effort, 0.7f * hurt);
         // ---- guard and the shoving match
-        if (f.Braced || f.Lock >= 0) { float k = 1; act.Crouch += 0.12f * k; act.Bow += 0.14f * k; act.NeckX -= 0.1f; act.ArmsUp += 0.7f * k; act.ArmsOut += 0.15f; act.Elbow += 0.7f * k; if (f.Lock >= 0) { lockUp = Num.Damp(lockUp, 1, 6 * slow, dt); act.FreeLeft = act.FreeRight = lockUp; act.Rear += four ? 0.5f * lockUp : 0; act.Bow += 0.16f; act.Side += 0.05f * MathF.Sin(time * 7 * slow); act.Shake += 0.4f; } }
+        guard = Num.Damp(guard, f.Braced ? 1 : 0, 11 * slow, dt); if (guard > 0.01f) Shield(guard); if (f.Lock >= 0) { act.Crouch += 0.12f; act.Bow += 0.14f; act.NeckX -= 0.1f; act.ArmsUp += 0.7f; act.ArmsOut += 0.15f; act.Elbow += 0.7f; { lockUp = Num.Damp(lockUp, 1, 6 * slow, dt); act.FreeLeft = act.FreeRight = lockUp; act.Rear += four ? 0.5f * lockUp : 0; act.Bow += 0.16f; act.Side += 0.05f * MathF.Sin(time * 7 * slow); act.Shake += 0.4f; } }
+        Warn(f, slow, dt);
         // ---- the jaws
         if (f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw) { Bite(f, slow); Down(f); Heave(f); }
-        else if (f.Attack == Attack.Seize) Gulp(f);
+        else if (f.Attack == Attack.Seize) { if (!Ends(f)) Gulp(f); }
         else if (f.Attack == Attack.Blow) Strike(f);
         else if (f.Holder >= 0) { act.Bow -= 0.16f; act.NeckX -= 0.3f; act.NeckY += 0.3f * MathF.Sin(time * 6.5f * slow); act.Side += 0.08f * MathF.Sin(time * 5.2f * slow); act.Jaw += 0.5f; act.ArmsUp += 0.5f + 0.3f * MathF.Sin(time * 7 * slow); act.Tail += 0.06f * MathF.Sin(time * 6 * slow); }   // held: it strains away
         // ---- the ray: it braces, rears its head back while it draws, then leans into the thrust
@@ -77,7 +82,7 @@ public sealed partial class Mover
         if (f.Lock < 0) lockUp = 0; Leap(m, f, r);
         if (f.DashT > 0) { act.Bow += 0.22f; act.NeckX -= 0.2f; act.ArmsUp -= 0.5f; act.Crouch += 0.08f; }
         if (f.Flying) { act.ArmsUp += 0.8f + 0.5f * MathF.Sin(time * 9); act.ArmsOut += 0.6f; act.Jaw += 0.6f; act.FreeLeft = act.FreeRight = 1; }
-        if (Rig.Tail.Length > 0) Spin(m, f, r, dt); else if (f.SweepT >= 0) Swing(f);
+        if (Species is Species.Deepmaw or Species.Skritch) Spin(m, f, r, dt); else if (f.SweepT >= 0) Swing(f);
         act.Side += 0.14f * (lost[4] - lost[3]);   // it leans over the leg it has left
     }
 
@@ -115,15 +120,15 @@ public sealed partial class Mover
     /// <summary>GORMAUL and FERROX have no tail for it: up on the hind legs, both arms out, the trunk swung from one side to the other and back.</summary>
     void Swing(Fighter f)
     {
-        float side = f.SweepLeft ? 1 : -1, w = f.SweepWind, t = f.SweepTurn, x = f.SweepT, up = Num.Smooth(0, w, x) * (1 - Num.Smooth(w + t, w + t + f.SweepEnd, x)), u = Num.Clamp01((x - w) / t), way = x < w ? -Num.Smooth(0, w, x) : -MathF.Cos(MathF.PI * u * u * (3 - 2 * u));
-        act.Twist += side * 0.75f * way * up; spin = side * 0.55f * way * up; act.ArmsOut += 1.3f * up; act.ArmsUp += 0.9f * up; act.Rear += four ? 0.62f * up : 0; act.FreeLeft = act.FreeRight = up; act.Bow += 0.12f * up; act.NeckY += side * 0.4f * way * up; act.Jaw += 0.5f * up; act.Crouch += 0.08f * up;
+        float low = watches ? Num.Clamp01((1.35f - (watched.Y - Root.Y) / Scale) / 0.8f) : 0; /* a small one before it: the arms go lower and the back bends */ float side = f.SweepLeft ? 1 : -1, w = f.SweepWind, t = f.SweepTurn, x = f.SweepT, up = Num.Smooth(0, w, x) * (1 - Num.Smooth(w + t, w + t + f.SweepEnd, x)), u = Num.Clamp01((x - w) / t), way = x < w ? -Num.Smooth(0, w, x) : -MathF.Cos(MathF.PI * u * u * (3 - 2 * u));
+        act.Twist += side * 0.75f * way * up; spin = side * 0.55f * way * up; act.ArmsOut += 1.3f * up; act.ArmsUp += (0.9f - 0.75f * low) * up; act.ArmsOut -= 0.45f * low * up; act.Bow += 0.4f * low * up; act.Crouch += 0.16f * low * up; act.Rear += four ? (0.62f - 0.4f * low) * up : 0; act.FreeLeft = act.FreeRight = up; act.Bow += 0.12f * up; act.NeckY += side * 0.4f * way * up; act.Jaw += 0.5f * up; act.Crouch += 0.08f * up;
     }
 
     void FallAndRise(Monster m, Fighter f, float down, float r, float dt)
     {
         float size = Math.Clamp(r, 0.7f, 40), fall = f is { Fall: > 0 } ? f.FallTime : Math.Clamp(0.36f * MathF.Sqrt(size / 1.4f), 0.3f, 0.95f), up = Math.Clamp(0.8f * MathF.Sqrt(size / 1.4f), 0.85f, 1.8f); if (f is { Flying: true } or { Prone: > 0 }) fall = 0.3f;
         bool want = down > 0.7f * up || f is { Prone: > 0.3f } or { Flying: true }; rising = 0; float e = 0, g = 0;
-        if (want && fallState != 1) { fallState = 1; fallP = 0; layFor = 0; fallSide = rng.Chance(0.5f) ? 1 : -1; } else if (!want && fallState == 1) { fallState = 2; riseU = fallP < 0.6f ? 1 - fallP : 0; }
+        if (want && fallState != 1) { fallState = 1; fallP = 0; layFor = 0; { float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), left = m.KnockX * c - m.KnockZ * s, ahead = m.KnockX * s + m.KnockZ * c; fallSide = MathF.Abs(left) > 0.25f * MathF.Abs(ahead) + 0.05f * r ? left > 0 ? -1 : 1 : rng.Chance(0.5f) ? 1 : -1; }   /* away from the blow */ } else if (!want && fallState == 1) { fallState = 2; riseU = fallP < 0.6f ? 1 - fallP : 0; }
         if (fallState == 1)
         {
             if (fallP < 1) { fallP += dt / fall; if (fallP >= 1) { fallP = 1; float k = 0.5f + 0.5f * soft; squash.V -= 2.2f * k; neckX.V += 2.5f * k; danglerX.V += 1.5f * k; for (int i = 0; i < tailXv.Length; i++) tailXv[i] += 2.6f * k * (i + 1) / tailXv.Length; } } else layFor += dt;
@@ -154,10 +159,11 @@ public sealed partial class Mover
     }
 
     // ---------------------------------------------------------------- the head goes where it must
+    int[] toMouth; static readonly float[] bends = { 0.3f, 0.34f, 0.34f, 0.2f, 0.16f, 0.16f };
     /// <summary>The joints from the small of the back to the skull turn a little each, in three rounds, until the mouth lies on the point; what they cannot do is left undone.</summary>
     void MouthTo(Vector3 to, float weight)
     {
-        if (weight < 0.01f) return; var P = Pose; Span<int> chain = stackalloc int[] { Rig.Head, Rig.Neck2, Rig.Neck1, Rig.Chest, Rig.Spine2, Rig.Spine1 }; Span<float> most = stackalloc float[] { 0.3f, 0.34f, 0.34f, 0.2f, 0.16f, 0.16f };
+        if (weight < 0.01f) return; var P = Pose; var chain = toMouth ??= new[] { Rig.Head, Rig.Neck2, Rig.Neck1, Rig.Chest, Rig.Spine2, Rig.Spine1 }; var most = bends;
         for (int round = 0; round < 3; round++)
             for (int i = 0; i < chain.Length; i++)
             {

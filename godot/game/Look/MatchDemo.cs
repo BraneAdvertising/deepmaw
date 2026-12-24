@@ -12,14 +12,16 @@ namespace Deepmaw;
 
 public partial class MatchDemo : Node3D
 {
-    Main main; bool done;
+    Main main; bool done; Action begin;   /* --ahead: as after some time in the menus (Ui/Ahead.cs) */
     public override void _Ready()
     {
         uint seed = (uint)Main.ArgF("seed", 7); var rules = Main.Arg("mode", "free") switch { "duel" => Core.Modes.Setup.Duel(seed), "feast" => Core.Modes.Setup.Feast(seed), _ => Core.Modes.Setup.Free(seed, 3) }; rules.StartR = Main.ArgF("r", 0.4f);
-        AddChild(main = new Main { Name = "Main", Setup = new MatchSetup { Seed = seed, Hour = 16, StartR = rules.StartR, Rules = rules } });
+        if (Main.Arg("ahead") != null) { Ui.Ahead.Common(); foreach (var s in System.Enum.GetValues<Species>()) Ui.Ahead.Want(s); }
+        begin = () => AddChild(main = new Main { Name = "Main", Setup = new MatchSetup { Seed = seed, Hour = 16, StartR = rules.StartR, Rules = rules } });
     }
     public override void _Process(double delta)
     {
+        if (main == null) { Ui.Ahead.Look(); if (Ui.Ahead.Busy || Main.Arg("ahead") != null && (Rehearsal.Start().IsAlive || Beforehand.Start().IsAlive)) return; GD.Print($"BEGIN {Godot.Time.GetTicksMsec()} ms after the start"); begin(); return; }
         if (done || main.World.Time < 0.05f) return; done = true; main.SetProcess(false); try { Play(); } catch (Exception e) { GD.Print("FAIL " + e); } QuitGuard.Now(GetTree());
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]   // or the compiler swaps this loop in the middle of the match, 20 ms that look like the game's

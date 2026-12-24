@@ -21,7 +21,7 @@ public partial class Look : Node3D
     /// <summary>0 by day, 1 at night or under heavy clouds: street lamps and windows.</summary>
     public float LampLight => Mathf.SmoothStep(0.10f, -0.04f, 0.92f * MathF.Sin((Hour - 6) / 12 * MathF.PI) - 0.12f * Now.Dark);
     public Texture2D Picture => dome.A;
-    DirectionalLight3D sun; Godot.Environment env; ShaderMaterial sky; SkyDome dome, next; Rain rain; Bolt bolt; Deck deck; Lamps lamps; DirectionalLight3D fill, edge; float boltAt = -9, boltNext = 4, boltX = 1, boltZ; readonly RandomNumberGenerator luck = new() { Seed = 3 }; float seconds, stale; bool first = true;
+    DirectionalLight3D sun; Godot.Environment env; ShaderMaterial sky; SkyDome dome, next; Rain rain; Bolt bolt; Deck deck; Mist mist; Lamps lamps; DirectionalLight3D fill, edge; float boltAt = -9, boltNext = 4, boltX = 1, boltZ; readonly RandomNumberGenerator luck = new() { Seed = 3 }; float seconds, stale; bool first = true;
     public Look() { }
     public Look(float hour, string weather = "clear", string level = null) { Hour = hour; Now = LookWeather.Of(weather); Wet = Now.Rain > 0 ? 1 : 0; if (level != null) Level = Quality.Find(level); }
     public override void _Ready()
@@ -32,7 +32,7 @@ public partial class Look : Node3D
         sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/sky.gdshader") }; sky.SetShaderParameter(Names.Of("moon_tex"), GD.Load<Texture2D>("res://assets/sky/moon_near.png")); sky.SetShaderParameter(Names.Of("milky_tex"), GD.Load<Texture2D>("res://assets/sky/milkyway.jpg")); sky.SetShaderParameter(Names.Of("shape_tex"), GD.Load<Texture3D>("res://assets/sky/cloud_shape_128.png")); sky.SetShaderParameter(Names.Of("wind"), SkyDome.Wind);
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
-        AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain()); AddChild(bolt = new Bolt()); AddChild(deck = new Deck());
+        AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain()); AddChild(bolt = new Bolt()); AddChild(deck = new Deck()); AddChild(mist = new Mist());
         Quality.Changed += Follow; Level = Quality.Now; Use(Level); Apply();
     }
     public override void _ExitTree() => Quality.Changed -= Follow;
@@ -45,6 +45,8 @@ public partial class Look : Node3D
     public void Dry(LookWeather w) => Wet = w.Rain > 0 ? 1 : 0;
     /// <summary>Daylight 0..1, for the sea.</summary>
     public float Day => MathF.Max(0.04f, MathF.Sin((Hour - 6) / 12 * MathF.PI) * (1 - .85f * Now.Dark * Now.Dark) /* closed clouds: no net of light on the bed */);
+    /// <summary>The hero in this picture, for what surrounds its feet.</summary>
+    public void Feet(Core.Monster hero, float blend) => mist.Follow(hero, Tone, blend, Warming);
     /// <summary>While everything is drawn once behind the dark sheet: also what is seen only later.</summary>
     public bool Warming;
     public float ShadowReach => sun.DirectionalShadowMaxDistance;
@@ -58,13 +60,14 @@ public partial class Look : Node3D
     public void Use(LookLevel l)
     {
         Level = l; if (env == null) return;
+        env.Sky.RadianceSize = l.Dome < 1000 ? Sky.RadianceSizeEnum.Size128 : Sky.RadianceSizeEnum.Size256;   // 26 MB less on Low and Medium (demo/look.tscn -- --mem)
         next?.QueueFree(); next = null; SkyDome Make(bool quiet) { Aim(); var d = new SkyDome(l.Dome, 16) { Quiet = quiet, Sun = SunDir, Cover = Cover(), Heavy = Now.Dark * Now.Dark }; if (quiet) d.Km = dome.Km; AddChild(d); return d; }
         if (dome == null) { dome = Make(false); dome.Changed = Pictures; Pictures(); } else if (dome.Size != l.Dome) next = Make(true);   // the old clouds stay until the new picture is whole
-        env.SsaoRadius = MathF.Min(16, 1.6f * far); env.SsaoIntensity = 1.8f; env.SsaoPower = 1.4f; env.SsrMaxSteps = Math.Max(8, l.MirrorSteps); env.SsrFadeIn = 0.1f; env.SsrFadeOut = 1.5f; env.SsrDepthTolerance = 0.6f; rain.Count(l.Drops);
+        env.SsaoRadius = MathF.Min(16, 1.6f * far); env.SsaoIntensity = 1.8f; env.SsaoPower = 1.4f; env.SsrMaxSteps = Math.Max(8, l.MirrorSteps); env.SsrFadeIn = 0.1f; env.SsrFadeOut = 1.5f; env.SsrDepthTolerance = 0.6f; rain.Count(l.Drops); deck.Steps = l.Id switch { "low" => 12, "medium" => 16, "high" => 24, _ => 36 };
         if (lamps != null) lamps.Lights = l.Lights;
     }
     /// <summary>Street lamps: (foot of the pole, where the head points).</summary>
-    public void Light(System.Collections.Generic.List<(Vector3, float)> places) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Lights = Level.Lights }); }
+    public void Light(System.Collections.Generic.List<(Vector3, float)> places, System.Func<int, bool> stands = null) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Stands = stands, Lights = Level.Lights }); }
     /// <summary>Pipelines the renderer has compiled so far.</summary>
     public static long Compiled() { long n = 0; foreach (var i in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }) n += (long)RenderingServer.GetRenderingInfo(i); return n; }
     /// <summary>Waits until nothing is being compiled any more: a game told to quit in the middle of it never ends (Godot 4.8).</summary>

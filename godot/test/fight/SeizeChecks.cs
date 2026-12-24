@@ -27,6 +27,20 @@ static class SeizeChecks
             var r = Meet(1.5f, 0.09f); float fast = 0; int frees = 0; for (int i = 0; i < 120; i++) { r.w.Step(); foreach (var e in r.w.Events) if (e.Kind == EventKind.Free) frees++; r.w.Events.Clear(); foreach (var m in r.w.Monsters) fast = MathF.Max(fast, MathF.Sqrt((m.X - m.PrevX) * (m.X - m.PrevX) + (m.Z - m.PrevZ) * (m.Z - m.PrevZ)) / World.Dt / m.R); }
             Check("grab: tearing free happens once, and throws nobody across the town", r.free && frees == 0 && fast < 15, $"{frees} more times, at most {fast:F1} radii a second");
         }
+        {
+            /* finishers: each species its own, about three seconds, and whoever hits the eater saves the other one */
+            string info = ""; bool good = true; foreach (Species x in Enum.GetValues<Species>())
+            {
+                (float t, bool alive, Finish way, int rooms) End(bool help)
+                {
+                    var su = Setup.Duel(5, Species.Gormaul); su.Hero = x; su.Truce = 0; su.StartR = 4; su.Army = su.Events = su.Hunters = false; var w = new World(5); var b = new Brawl(); var g = new Match(w, su, b); var e = g.Hero; var p = g.Minds[0].M; var third = help ? w.Add(new Monster(Species.Deepmaw, 0, 0, 4)) : null; if (help) b.Enter(third, Skill.Of(Level.Normal), false); w.Step(); w.Events.Clear();
+                    g.Falls[p.Id] = 2; b[p.Id].Down = 6; b[p.Id].FallTime = 0.5f; e.X = e.Z = 0; e.Yaw = 0; p.X = 0; p.Z = 6; p.Yaw = MathF.PI; if (help) { third.X = -1.7f * e.R; third.Z = -e.Behind; third.Yaw = MathF.PI / 2; } float at = -1; Finish way = Finish.None;
+                    for (int i = 0; i < 360 && p.Alive; i++) { e.In = default; if (help) { third.In = default; third.In.Bite = at > 0 && w.Time > at + 0.5f; } w.Step(); foreach (var q in w.Events) if (q.Kind == EventKind.Seize && at < 0) { at = w.Time; way = b[e.Id].Finish; } w.Events.Clear(); if (help && b[p.Id].Holder < 0 && at > 0 && w.Time > at + 0.2f) break; } return (w.Time - at, p.Alive, way, 0);
+                }
+                var r = End(false); var s = End(true); good &= !r.alive && r.t is > 2.8f and < 3.3f && r.way != Finish.None && s.alive && s.t < 2.6f; info += $"{x} {r.way} {r.t:F1} s, saved after {s.t:F1} s{(s.alive ? "" : " NOT")}; ";
+            }
+            Check("finishers: one of its own per species, three seconds, broken off by a blow", good, info);
+        }
         { var r = Meet(4.5f, 0.08f); Check("grab: far too big: no chance", r.eaten > 0 && !r.free, ""); }
         { var r = Meet(9, 0.08f); Check("grab: a morsel goes down at once", r.eaten is >= 0 and < 0.2f && !r.seized, $"{r.eaten:F2} s"); }
         { int Away(Level l, float down) => Enumerable.Range(1, 300).Count(i => Meet(1.4f, 0, (uint)i, false, l, down).free); int e = Away(Level.Easy, 0), h = Away(Level.Brutal, 0), d = Away(Level.Brutal, 3); Check("grab: rivals get away now and then, the better ones more often, a beaten one never", e is > 2 and < 45 && h > e && h < 100 && d == 0, $"Easy {e / 3f:F0} %, Brutal {h / 3f:F0} %, beaten {d}"); }
