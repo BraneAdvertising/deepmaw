@@ -39,7 +39,7 @@ export const KINDS = {
 KINDS.quad = Object.fromEntries(Object.entries(KINDS.biped).map(([k, p]) => [k, k.startsWith('arm') ? { ...p, move: 0.74, turn: 0.85, tough: 1.15 } : k.startsWith('leg') ? { ...p, move: 0.68 } : p]));
 const KIND_OF = { deepmaw: 'biped', ferrox: 'biped', gormaul: 'quad', skritch: 'quad' };
 export const BODY = {
-  hit: 0.48,            // what a full chomp of an attacker of equal size takes from a part (1 = gone for tough 1): two or three chomps on the same arm
+  hit: 0.58,            // what a full chomp of an attacker of equal size takes from a part (1 = gone for tough 1): two or three chomps on the same arm
   limb: 0.7,           // how much sooner jaws go for a limb than for the trunk (js/melee_rig.js pickSite score)
   near: 0.8,            // share of a bite into the trunk that the limb next to it takes
   quick: 0.5, fin: 1.6, // share of a quick bite; a bite into somebody on the ground

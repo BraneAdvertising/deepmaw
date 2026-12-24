@@ -9,11 +9,12 @@ export const CMB = {
   // ---- health ----
   hpMass: 0.12,        // a hit that removes this fraction of the victim's current mass empties a full health bar
   maxHit: 0.45,        // one hit from the world (car, crab, shell...) removes at most this much hp
+  pvpHp: 0.72,         // FIGHT: a blow or bite of a monster takes this share of the health it used to: hands strike too now, and a duel of equals should last a minute or two
   maxHitPvp: 0.6,      // one hit from a monster removes at most this much hp
   regenDelay: 3.0,     // seconds without damage before hp starts to come back
   regen: 0.03,         // hp per second out of combat ...
   regenLvl: [1, 1.7, 2.5, 3.6],   // ... x this for Verdant Skin level 0..3
-  eatHeal: 1.6, eatHealMax: 0.05, // eating heals: hp += eatHeal * (item mass / own mass), at most eatHealMax per item
+  eatHeal: 1.6, eatHealMax: 0.05, eatHot: 0.2, /* FIGHT: with another monster at its throat a mouthful of street heals a fifth: two that fought through a block healed faster than they could bite */ // eating heals: hp += eatHeal * (item mass / own mass), at most eatHealMax per item
   limpHp: 0.35, limpSlow: 0.18,   // below limpHp the monster limps: speed falls by up to limpSlow at hp 0
   // ---- knock-down ----
   downT: 2.6,          // seconds on the ground
@@ -58,7 +59,7 @@ const _col = new THREE.Color(), _meat = new THREE.Color();
 export function worldList(G, key) { const of = key + 'Of'; if (G[of] !== G.ents || !G[key]) { G[key] = []; G[of] = G.ents; } return G[key]; }
 export function hpLoss(m, amount, hpAmt, isMon) {
   if (m.downed > 0) return 0;
-  const raw = hpAmt >= 0 ? hpAmt : amount / (CMB.hpMass * Math.max(1e-9, m.mass));
+  const raw = hpAmt >= 0 ? hpAmt : amount * (isMon ? CMB.pvpHp : 1) / (CMB.hpMass * Math.max(1e-9, m.mass));
   return Math.min(raw, isMon ? CMB.maxHitPvp : CMB.maxHit);
 }
 
@@ -99,7 +100,7 @@ export function tickHealth(m, dt) {
   if (m.hp < 1 && G.t - m.lastHurt > CMB.regenDelay) { m.hp = Math.min(1, m.hp + CMB.regen * CMB.regenLvl[m.lvl.regen | 0] * dt); if (m.lvl.regen > 0 && m.hp < 0.995) fxHeal(m, 1.5); }
 }
 /** eating heals a little (called from Monster.grab) */
-export function eatHeal(m, mass) { if (m.hp < 1 && !(m.downed > 0)) m.hp = Math.min(1, m.hp + Math.min(CMB.eatHealMax, CMB.eatHeal * mass / Math.max(1e-9, m.mass))); }
+export function eatHeal(m, mass) { if (m.hp < 1 && !(m.downed > 0)) m.hp = Math.min(1, m.hp + Math.min(CMB.eatHealMax, CMB.eatHeal * mass / Math.max(1e-9, m.mass)) * (m.hurtBy && m.game && m.game.t - m.lastHurt < 6 ? CMB.eatHot : 1)); }
 
 // ---- shed chunks ----
 function spawnChunks(G, m, mass) {

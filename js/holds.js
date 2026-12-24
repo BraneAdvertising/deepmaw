@@ -14,7 +14,7 @@ const arms = (m) => lost(m, 'armL') < 0.25 && lost(m, 'armR') < 0.25, dry = (m) 
 export function pickHold(m, v, e, want) {
   e.hold = ''; if (e.quick || e.bl || !kzOf(m) || !kzOf(v) || e.site < 0 || !dry(m) || !dry(v) || !arms(m)) return '';
   if (m.palKey === 'ferrox' && e.q > 0.55 && e.q < 2.1) return (e.hold = 'grip');
-  if (m.palKey === 'gormaul' && e.q > 0.8 && e.q < 2.4 && !v.akGuard && lost(m, 'legL') + lost(m, 'legR') < 0.3) { const n = (m._thr = (m._thr || 0) + 1); if (want === 'throw' || !want && (m.brain ? Math.random() < 0.34 : m.isPlayer && n % 3 === 0)) return (e.hold = 'throw'); }
+  if (m.palKey === 'gormaul' && !m.game.net && !m.game.coop /* two PCs would not agree where it lands */ && e.q > 0.8 && e.q < 2.4 && !v.akGuard && lost(m, 'legL') + lost(m, 'legR') < 0.3) { const n = (m._thr = (m._thr || 0) + 1); if (want === 'throw' || !want && (m.brain ? Math.random() < 0.34 : m.isPlayer && n % 3 === 0)) return (e.hold = 'throw'); }
   return '';
 }
 /** distance along the line of attack from the monster's point to the place it holds */
