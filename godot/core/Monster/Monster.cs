@@ -26,8 +26,10 @@ public sealed class Monster
     public float Stride, SpeedNow, Heavy, TurnNow;    // for the animation: stride in turns, speed in m/s, 0..1 weight, turning -1..1
     public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1;
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
-    /// <summary>Written by the fight: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
-    public float Health = 1, Downed; public readonly Powers Powers = new();
+    /// <summary>Written by the fight (core/Combat), also behind Modes.IBrawl: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
+    public float Health = 1, Downed;
+    /// <summary>What it ate unlocks its five powers (core/Sim/Powers.cs).</summary>
+    public readonly Powers Powers = new();
     int lastFoot; readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)

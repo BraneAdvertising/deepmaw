@@ -25,8 +25,8 @@ public sealed class World
     public float Time { get; private set; }
     public long Tick { get; private set; }
 
-    /// <summary>The choices this match was started with, and how it stands.</summary>
-    public readonly MatchSetup Setup; public readonly MatchState Match = new();
+    /// <summary>The choices this match was started with, and the rules that judge it (null without rules).</summary>
+    public readonly MatchSetup Setup; public Modes.Match Match;
 
     public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; }
     public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Food = new Food(Island.Half); }

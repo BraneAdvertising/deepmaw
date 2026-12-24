@@ -2,19 +2,23 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using Deepmaw.Core;
+using Deepmaw.Core.Modes;
 
 namespace Deepmaw.Ui;
 
-/// <summary>What stands on the set-up screen; Make turns it into the MatchSetup the rules read.</summary>
+/// <summary>What stands on the set-up screen; Make turns it into the MatchSetup the rules read. One set of choices per mode, kept while the program runs.</summary>
 sealed class Picks
 {
-    public GameMode Mode; public string Hero = "deepmaw", Rival, Difficulty = "normal", Mood = "sunset", Weather = "clear"; public int Rivals = 1, Minutes = 8; public float Height = 2.5f;
+    public readonly ModeKind Mode; public string Hero = "deepmaw", Rival = "", Level = "Normal", Mood = "sunset", Weather = "Clear"; public int Rivals = 2; public float StartR, Length, Truce, Size = 1; public bool Events = true;
     static readonly string[] All = { "deepmaw", "gormaul", "skritch", "ferrox" };
     static T Of<T>(string s) where T : struct, Enum => Enum.Parse<T>(s, true);
+    Setup Defaults(uint seed) => Mode switch { ModeKind.Duel => Core.Modes.Setup.Duel(seed), ModeKind.Feast => Core.Modes.Setup.Feast(seed), _ => Core.Modes.Setup.Free(seed) };
+    public Picks(ModeKind mode) { Mode = mode; var d = Defaults(1); StartR = d.StartR; Length = d.Length; Truce = d.Truce; }
     public MatchSetup Make()
     {
-        var m = new MatchSetup { Mode = Mode, Hero = Of<Species>(Hero), Difficulty = Of<Difficulty>(Difficulty), Hour = Mood == "day" ? 13 : Mood == "night" ? 23 : 18, Weather = Of<Weather>(Weather), StartHeight = Height, TimeLimit = Minutes * 60, Seed = GD.Randi() };
-        var others = new List<string>(All); others.Remove(Hero); if (Mode == GameMode.Duel) m.Rivals.Add(new(Of<Species>(Rival ?? others[(int)(GD.Randi() % 3)]), m.Difficulty)); else if (Mode == GameMode.FreePlay) for (int i = 0; i < Rivals; i++) m.Rivals.Add(new(Of<Species>(others[i % 3]), m.Difficulty)); return m;
+        var s = Defaults(GD.Randi()); s.Hero = Of<Species>(Hero); s.StartR = StartR; s.Length = Length; s.Truce = Truce; s.Events = Events; s.Rivals.Clear(); var others = new List<string>(All); others.Remove(Hero); int n = Mode == ModeKind.Duel ? 1 : Mode == ModeKind.Free ? Rivals : 0;
+        for (int i = 0; i < n; i++) s.Rivals.Add(new RivalSetup { Species = Of<Species>(Mode == ModeKind.Duel && Rival != "" ? Rival : others[(int)((s.Seed + i) % 3)]), Level = Of<Level>(Level), Size = Size });
+        return new MatchSetup { Rules = s, Hour = Mood == "day" ? 13 : Mood == "night" ? 23 : 17.5f, Weather = Of<Weather>(Weather) };
     }
 }
 
@@ -56,7 +60,7 @@ public abstract partial class ColumnScreen : Control
 /// <summary>Title screen: Hunt, Settings, How to play, Quit. The game draws what is behind it.</summary>
 public partial class TitleScreen : ColumnScreen
 {
-    public Action<MatchSetup> Start; public Action Quit; readonly Picks m = new();
+    public Action<MatchSetup> Start; public Action Quit; readonly Dictionary<ModeKind, Picks> picks = new();
     /// <summary>The story comes later in the port: its item is shown only when the game can start it.</summary>
     public Action Story; public string StoryLine = "";
     public override void _Ready() { base._Ready(); Home(); }
@@ -64,17 +68,29 @@ public partial class TitleScreen : ColumnScreen
     {
         Title("", true); Body.AddThemeConstantOverride("separation", 8); if (Story != null) Item("Story", Story, 66, StoryLine); Item("Hunt", () => Go(Modes), Story != null ? 46 : 66, "Duel, Feast, Free Play"); Item("Settings", () => Go(ShowSettings), 24); Item("How to play", () => Go(ShowHowTo), 24); Item("Quit", () => Quit?.Invoke(), 24);
     });
-    void Modes() { Title("Hunt"); Item("Duel", () => Setup(GameMode.Duel, "Duel"), 34, "Outgrow one rival and swallow it before it swallows you"); Item("Feast", () => Setup(GameMode.Feast, "Feast"), 34, "No rivals. Eat as much as you can before the clock runs out"); Item("Free Play", () => Setup(GameMode.FreePlay, "Free Play"), 34, "Choose the rivals, their number and your size"); }
+    void Modes() { Title("Hunt"); Item("Duel", () => Setup(ModeKind.Duel, "Duel"), 34, "Outgrow one rival and swallow it before it swallows you"); Item("Feast", () => Setup(ModeKind.Feast, "Feast"), 34, "No rivals. Eat as much as you can before the clock runs out"); Item("Free Play", () => Setup(ModeKind.Free, "Free Play"), 34, "Choose the rivals, their number and your size"); }
     public void OpenSettings(int page = 0) { Go(ShowSettings); Settings.Open(page); Settings.FocusFirst(); }
-    public void OpenSetup(GameMode mode, string name) => Setup(mode, name);
+    public void OpenSetup(ModeKind mode, string name) => Setup(mode, name);
     public void OpenHowTo() => Go(ShowHowTo);
-    void Setup(GameMode mode, string name) => Go(() =>
+    void Setup(ModeKind mode, string name) => Go(() =>
     {
-        m.Mode = mode; Title(name); var sc = Body.Add(new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }); var pad = sc.Add(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); foreach (var s in new[] { "left", "right", "top", "bottom" }) pad.AddThemeConstantOverride("margin_" + s, 4); var v = pad.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", GetViewportRect().Size.Y < 820 ? 11 : 15); VBoxContainer to = v;
+        if (!picks.TryGetValue(mode, out var m)) picks[mode] = m = new Picks(mode); bool low = GetViewportRect().Size.Y < 820; Title(name);
+        var sc = Body.Add(new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }); var pad = sc.Add(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); foreach (var s in new[] { "left", "right", "top", "bottom" }) pad.AddThemeConstantOverride("margin_" + s, 4);
+        var v = pad.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", low ? 11 : 15); VBoxContainer to = v; var inv = System.Globalization.CultureInfo.InvariantCulture;
         void F(string label, Control c) { var f = to.Add(new VBoxContainer()); f.AddThemeConstantOverride("separation", 6); f.Add(UiStyle.Text(label, 14, 750, UiStyle.Dim)); f.Add(c); }
-        F("Your monster", new Faces(false, m.Hero, x => m.Hero = x)); if (mode == GameMode.Duel) F("Rival", new Faces(true, m.Rival ?? "", x => m.Rival = x == "" ? null : x)); if (mode == GameMode.FreePlay) F("Rivals", new Choice(new[] { ("0", "0"), ("1", "1"), ("2", "2"), ("3", "3") }, $"{m.Rivals}", x => m.Rivals = int.Parse(x))); if (mode != GameMode.Feast) F("Difficulty", new Choice(new[] { ("easy", "Easy"), ("normal", "Normal"), ("hard", "Hard"), ("brutal", "Brutal") }, m.Difficulty, x => m.Difficulty = x)); F("Time of day", new Choice(new[] { ("day", "Day"), ("sunset", "Sunset"), ("night", "Night") }, m.Mood, x => m.Mood = x));
+        void N(string label, float now, Action<float> set, params (float v, string t)[] o) { var l = new List<(string, string)>(); string at = ""; float best = float.MaxValue; foreach (var (x, t) in o) { var k = x.ToString(inv); l.Add((k, t)); if (Math.Abs(x - now) < best) { best = Math.Abs(x - now); at = k; } } F(label, new Choice(l.ToArray(), at, x => set(float.Parse(x, inv)))); }
+        (float, string) H(float r) => (r, UiSettings.Length(r * Growth.ModelHeight)); bool duel = mode == ModeKind.Duel, free = mode == ModeKind.Free;
+        F("Your monster", new Faces(false, m.Hero, x => m.Hero = x)); if (duel) F("Rival", new Faces(true, m.Rival, x => m.Rival = x)); if (free) N("Rivals", m.Rivals, x => m.Rivals = (int)x, (0, "0"), (1, "1"), (2, "2"), (3, "3"));
+        if (mode != ModeKind.Feast) F("Difficulty", new Choice(new[] { ("Easy", "Easy"), ("Normal", "Normal"), ("Hard", "Hard"), ("Brutal", "Brutal") }, m.Level, x => m.Level = x)); else { N("Starting size", m.StartR, x => m.StartR = x, H(0.1f), H(1.1f), H(2.18f), H(5)); N("Match length", m.Length, x => m.Length = x, (300, "5:00"), (600, "10:00"), (1200, "20:00"), (0, "No limit")); }
+        F("Time of day", new Choice(new[] { ("day", "Day"), ("sunset", "Sunset"), ("night", "Night") }, m.Mood, x => m.Mood = x));
         var more = v.Add(new Button { Text = "More options", SizeFlagsHorizontal = SizeFlags.ShrinkBegin, Name = "more" }); var adv = v.Add(new VBoxContainer { Visible = false }); adv.AddThemeConstantOverride("separation", 15); more.Pressed += () => { adv.Visible = !adv.Visible; more.Text = adv.Visible ? "Fewer options" : "More options"; }; to = adv;
-        F("Weather", new Choice(new[] { ("clear", "Clear"), ("rain", "Rain"), ("storm", "Storm"), ("mist", "Mist") }, m.Weather, x => m.Weather = x)); F("Starting size", new Choice(new[] { ("0.23", UiSettings.Length(0.23f)), ("2.5", UiSettings.Length(2.5f)), ("5", UiSettings.Length(5)), ("11", UiSettings.Length(11)) }, m.Height.ToString(System.Globalization.CultureInfo.InvariantCulture), x => m.Height = float.Parse(x, System.Globalization.CultureInfo.InvariantCulture))); F("Match length", new Choice(new[] { ("5", "5:00"), ("8", "8:00"), ("20", "20:00"), ("0", "No limit") }, $"{m.Minutes}", x => m.Minutes = int.Parse(x)));
+        F("Weather", new Choice(new[] { ("Clear", "Clear"), ("Rain", "Rain"), ("Storm", "Storm"), ("Mist", "Mist") }, m.Weather, x => m.Weather = x));
+        if (mode != ModeKind.Feast)
+        {
+            if (duel) N("Starting size", m.StartR, x => m.StartR = x, H(1.1f), H(2.18f), H(5), H(20)); else N("Starting size", m.StartR, x => m.StartR = x, H(0.1f), H(1.1f), H(5), H(20)); N("Match length", m.Length, x => m.Length = x, (300, "5:00"), (480, "8:00"), (1800, "30:00"), (0, "No limit"));
+            if (duel) N("Fighting starts", m.Truce, x => m.Truce = x, (0, "At once"), (30, "After 0:30"), (120, "After 2:00")); else { N("Fighting starts", m.Truce > 1e9f ? 999 : m.Truce, x => m.Truce = x > 900 ? float.MaxValue : x, (0, "At once"), (30, "0:30"), (120, "2:00"), (999, "Never")); N("Rivals begin", m.Size, x => m.Size = x, (0.5f, "Half my size"), (1, "The same"), (2, "Double")); }
+        }
+        F("Events", new Choice(new[] { ("1", "On"), ("0", "Off") }, m.Events ? "1" : "0", x => m.Events = x == "1"));
         var go = Body.Add(new Button { Text = "START", Name = "start", CustomMinimumSize = new Vector2(0, 54) }); var on = UiStyle.Box(UiStyle.Bone, 3); go.AddThemeStyleboxOverride("normal", on); go.AddThemeStyleboxOverride("hover", UiStyle.Box(Colors.White, 3)); go.AddThemeFontOverride("font", UiStyle.Font(900)); go.AddThemeFontSizeOverride("font_size", 20); foreach (var c in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" }) go.AddThemeColorOverride(c, UiStyle.Ink); go.Pressed += () => Start?.Invoke(m.Make());
     });
 }
@@ -106,7 +122,7 @@ public partial class PauseScreen : ColumnScreen
     public void OpenSettings(int page = 0) { Go(ShowSettings); Settings.Open(page); Settings.FocusFirst(); }
 }
 
-public sealed class EndResult { public string Title = "Victory", Line = ""; public bool Won = true; public float HeightM; public int Eaten; public string Time = ""; public List<(string, string)> More = new(); public string Score = ""; public bool Best; public int Stars; }
+public sealed class EndResult { public string Title = "Victory", Line = ""; public bool Won = true; public float HeightM; public int Eaten; public string Time = ""; public List<(string, string)> More = new(); public string Score = ""; public bool Best; public int Stars; public List<(string Text, bool Done)> Goals = new(); }
 
 /// <summary>The end of a match: the result, three big numbers, the rest small.</summary>
 public partial class EndScreen : Control
@@ -116,7 +132,7 @@ public partial class EndScreen : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Theme = UiStyle.Theme(); foreach (var c in GetChildren()) c.QueueFree(); this.Add(new ColorRect { Color = new Color(0, 0.01f, 0.02f, 0.62f) }).SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var mid = this.Add(new CenterContainer()); mid.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); var p = mid.Add(new PanelContainer { CustomMinimumSize = new Vector2(720, 0) }); p.AddThemeStyleboxOverride("panel", UiStyle.Box(new Color(0.012f, 0.04f, 0.055f, 0.95f), 4, UiStyle.Faint, 1, 40, 32)); var v = p.Add(new VBoxContainer()); v.AddThemeConstantOverride("separation", 12);
-        v.Add(UiStyle.Text(r.Title.ToUpper(), 60, 900, r.Won ? UiStyle.Gold : UiStyle.Red)); if (r.Line.Length > 0) v.Add(UiStyle.Text(r.Line, 19, 650, UiStyle.Bone, true)); if (r.Stars > 0) { var st = v.Add(new Block { CustomMinimumSize = new Vector2(0, 40) }); int k = r.Stars; st.Paint = b => { for (int i = 0; i < 3; i++) b.Star(new Vector2(18 + i * 44, 20), 18, i < k ? UiStyle.Gold : UiStyle.Faint); }; } var big = v.Add(new HBoxContainer()); foreach (var (n, t) in new[] { ("Final height", UiSettings.Length(r.HeightM)), ("Things eaten", $"{r.Eaten:N0}"), ("Time", r.Time) }) { var c = big.Add(new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); c.AddThemeConstantOverride("separation", 0); c.Add(UiStyle.Text(t, 36, 900, Colors.White)); c.Add(UiStyle.Text(n, 14, 600, UiStyle.Dim)); }
+        v.Add(UiStyle.Text(r.Title.ToUpper(), 60, 900, r.Won ? UiStyle.Gold : UiStyle.Red)); if (r.Line.Length > 0) v.Add(UiStyle.Text(r.Line, 19, 650, UiStyle.Bone, true)); if (r.Goals.Count > 0) { var st = v.Add(new Block { CustomMinimumSize = new Vector2(0, r.Goals.Count * 27) }); st.Paint = b => { for (int i = 0; i < r.Goals.Count; i++) { bool d = r.Goals[i].Done; b.Star(new Vector2(11, 14 + i * 27), 11, d ? UiStyle.Gold : UiStyle.Faint); b.Say(r.Goals[i].Text, 32, 20 + i * 27, 16, 700, d ? Colors.White : UiStyle.Dim); } }; } var big = v.Add(new HBoxContainer()); foreach (var (n, t) in new[] { ("Final height", UiSettings.Length(r.HeightM)), ("Things eaten", $"{r.Eaten:N0}"), ("Time", r.Time) }) { var c = big.Add(new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); c.AddThemeConstantOverride("separation", 0); c.Add(UiStyle.Text(t, 36, 900, Colors.White)); c.Add(UiStyle.Text(n, 14, 600, UiStyle.Dim)); }
         var g = v.Add(new GridContainer { Columns = 2 }); g.AddThemeConstantOverride("h_separation", 34); g.AddThemeConstantOverride("v_separation", 8); void Line(Node to, string a, string b, int size) { var h = to.Add(new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }); var l = h.Add(UiStyle.Text(a, 15, 600, UiStyle.Dim)); l.SizeFlagsHorizontal = SizeFlags.ExpandFill; h.Add(UiStyle.Text(b, size, 800, Colors.White)); }
         foreach (var (a, b) in r.More) Line(g, a, b, 16); if (r.Score.Length > 0) { v.Add(new ColorRect { Color = UiStyle.Faint, CustomMinimumSize = new Vector2(0, 1) }); Line(v, r.Best ? "Score, a new best" : "Score", r.Score, 26); }
         var row = v.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 10); first = row.Add(Btn("Play again", true)); first.Pressed += () => { if (age > 0.6) Again?.Invoke(); }; var m = row.Add(Btn("Main menu", false)); m.Pressed += () => { if (age > 0.6) Menu?.Invoke(); }; age = 0; Visible = true; first.CallDeferred(Control.MethodName.GrabFocus);
