@@ -13,7 +13,7 @@ vec4 cell_of(float n, float pg) { float cols = pg > 1.5 ? 16.0 : 8.0; vec2 s = v
 
 // a fire lit by a monster's ray burns in its colour for a while: info number + strength, 1 Deepmaw, 2 Ferrox, 3 Gormaul, 4 Skritch
 void own(float code, inout vec3 low, inout vec3 mid, inout vec3 top) {
-	float k = fract(code) * 1.02; vec3 a, b, c; if (code < 2.0) { a = vec3(0.01, 0.22, 0.75); b = vec3(0.03, 0.62, 0.95); c = vec3(0.62, 0.98, 1.0); } else if (code < 3.0) { a = vec3(0.75, 0.01, 0.05); b = vec3(1.0, 0.07, 0.10); c = vec3(1.0, 0.66, 0.62); } else if (code < 4.0) { a = vec3(0.80, 0.07, 0.0); b = vec3(1.0, 0.26, 0.02); c = vec3(1.0, 0.80, 0.36); } else { a = vec3(0.07, 0.42, 0.01); b = vec3(0.36, 0.92, 0.05); c = vec3(0.86, 1.0, 0.55); }
+	float k = fract(code) * 1.02; vec3 a, b, c; if (code < 2.0) { a = vec3(0.0, 0.30, 0.52); b = vec3(0.03, 0.62, 0.95); c = vec3(0.62, 0.98, 1.0); } else if (code < 3.0) { a = vec3(0.75, 0.01, 0.05); b = vec3(1.0, 0.07, 0.10); c = vec3(1.0, 0.66, 0.62); } else if (code < 4.0) { a = vec3(0.80, 0.07, 0.0); b = vec3(1.0, 0.26, 0.02); c = vec3(1.0, 0.80, 0.36); } else { a = vec3(0.07, 0.42, 0.01); b = vec3(0.36, 0.92, 0.05); c = vec3(0.86, 1.0, 0.55); }
 	low = mix(low, a, k); mid = mix(mid, b, k); top = mix(top, c, k);
 }
 

@@ -60,7 +60,7 @@ public partial class Puffs : MultiMeshInstance3D
         side = look.Cross(Vector3.Up); side = side.LengthSquared() < 1e-6f ? Vector3.Right : side.Normalized(); up = side.Cross(look); thin = Num.Damp(thin, Math.Clamp(Goal / MathF.Max(0.1f, Layers) * thin, 0.35f, 1), 2.5f, dt); time += dt; int m = 0; float cover = 0, full = 4 * View.X * View.X * View.Y;
         for (int i = 0; i < n; i++)
         {
-            ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } if (q.Age < 0) continue; if (thin < 0.99f && q.Heat <= 0.05f && q.Age > thin * q.Life) q.Age += 2.5f * dt;   // it ages faster at the end
+            ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; } if (q.Age < 0) continue; if (thin < 0.99f && q.Heat <= 0.05f && q.Age > thin * q.Life) q.Age += 5 * dt;   // it ages faster at the end
             float k = MathF.Exp(-q.Drag * dt), free = Num.Clamp01(q.Drag); q.Vx = Wind.X * free + (q.Vx - Wind.X * free) * k; q.Vz = Wind.Z * free + (q.Vz - Wind.Z * free) * k; q.Vy = q.Vy * k + q.Lift * dt; q.X += q.Vx * dt; q.Y += q.Vy * dt; q.Z += q.Vz * dt; q.Turn += q.Spin * dt;
             float d = (q.X - eye.X) * look.X + (q.Y - eye.Y) * look.Y + (q.Z - eye.Z) * look.Z; if (d < -q.S1 || Outside(q, eye, d)) continue; order[m] = i; key[m++] = -d;
         }

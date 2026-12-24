@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using Deepmaw.Core;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>
+/// The fall of a large part of a house (core/City/Breaking.cs, Fall), told in four parts: cables tear and spark along the break; dust and glass stream from the mass while it turns; the push of air
+/// bursts the windows along the streets; behind it the dust rolls on, round the houses and not through them, and stands for a while. Only drawn: nothing here breaks anything.
+/// </summary>
+public partial class Fx
+{
+    /// <summary>From so many rooms on a fall is told here; smaller ones have the dust of City/DustView.</summary>
+    public const int Big = 60; /* set by the stage; the demo of the town has no Fx */ public static bool TellsFalls;
+    sealed class Topple { public Fall F; public float Spark, Trail, Since = -1; public Vector3 Foot; public float Power; public readonly List<(float When, Building B, Vector3 Way)> Glass = new(); }
+    struct Roller { public float X, Z, Dx, Dz, Speed, Size, Left, Gone; public int Turns; }
+    readonly List<Topple> topples = new(8); readonly HashSet<int> told = new(); readonly List<Roller> rollers = new(64); readonly int[] around = new int[256];
+    static readonly Color Glint = new(0.75f, 0.9f, 1), Arc = new(0.55f, 0.8f, 1); public int Topples => topples.Count; public int Rollers => rollers.Count; public int Panes { get; private set; }
+    /// <summary>The ground jumps: place, and 0 to 1.</summary>
+    public Action<Vector3, float> Tremor;
+
+    static Vector3 On(Fall f, float up, float side, float out1)   // a place on the falling mass: 0 at the hinge, 1 at its top
+    {
+        float s = MathF.Sin(f.Angle), c = MathF.Cos(f.Angle), h = up * f.Tall; var dir = new Vector3(f.DirX, 0, f.DirZ); var across = new Vector3(-f.DirZ, 0, f.DirX);
+        return new Vector3(f.HingeX, f.HingeY - f.Drop, f.HingeZ) + dir * (s * h - c * out1 * f.Wide) + Vector3.Up * (c * h + s * out1 * f.Wide) + across * side * 0.5f * f.Wide;
+    }
+    void Towers(float dt)
+    {
+        if (town == null || w0 == null) return; foreach (var f in town.Falls) if (f.Rooms.Length >= Big && told.Add(f.Id)) { topples.Add(new Topple { F = f }); Tremor?.Invoke(new Vector3(f.MidX, f.HingeY, f.MidZ), 0.25f); }
+        for (int i = topples.Count - 1; i >= 0; i--) { var t = topples[i]; if (!t.F.Landed) Turn(t, dt); else { if (t.Since < 0) Land(t); t.Since += dt; Burst(t); if (t.Since > 6) topples.RemoveAt(i); } }
+        for (int i = rollers.Count - 1; i >= 0; i--) { var r = rollers[i]; if (Roll(ref r, dt)) rollers[i] = r; else { rollers[i] = rollers[^1]; rollers.RemoveAt(rollers.Count - 1); } }
+    }
+    void Turn(Topple t, float dt)
+    {
+        var f = t.F; float g = Ground(f.MidX, f.MidZ), s = MathF.Sqrt(MathF.Max(1, f.Wide / 10)), going = Num.Clamp01(f.Angle * 2 + f.Drop / 12);
+        if ((t.Spark -= dt) <= 0)   // cables tear along the break: a white flash, a shower that bounces on what lies below
+        {
+            t.Spark = R(0.05f, 0.22f); var p = On(f, R(0, 0.06f), N(), U()); Flash(p, R(0.8f, 1.7f) * s, 0.07f, 1.6f, Pic.Star); if (U() < 0.4f) Light(p, 26 * s, Arc, 5, 0.12f);
+            for (int i = Many(9); i > 0; i--) Sparks.Add(p, new Vector3(N() * 6, R(-1, 7), N() * 6) + new Vector3(f.DirX, 0, f.DirZ) * R(0, 5), R(0.8f, 2.2f), R(0.03f, 0.07f) * s, U() < 0.5f ? Arc : Ember, 11, 9.8f, 0.15f, g + 0.05f, 0.05f);
+        }
+        if ((t.Trail -= dt) <= 0)
+        {
+            t.Trail = 0.06f / MathF.Max(0.4f, Room); var way = new Vector3(f.DirX, 0, f.DirZ) * 3 * going;
+            var crack = On(f, 0, N(), U()); Smoke(crack, new Vector3(N() * 2, -R(1, 4), N() * 2) + way, 1.6f * s, R(3.5f, 6) * s, R(2.5f, 4.5f), Tan * R(0.75f, 1.05f), 0.8f, 0, 0, U() < 0.4f ? Pic.Wisp : Pic.Billow, 0, 0.9f);
+            if (going > 0.15f) { float h = R(0.2f, 1); var p = On(f, h, N(), U()); var with = (new Vector3(f.DirX, 0, f.DirZ) * MathF.Cos(f.Angle) + Vector3.Down * MathF.Sin(f.Angle)) * f.Turning * h * f.Tall + Vector3.Down * f.Falling; /* as fast as the mass at that place */ Smoke(p, with * R(0.55f, 0.95f), 2.2f * s, R(5, 9) * s, R(1.6f, 3), Tan * R(0.8f, 1.1f), 0.7f, -4.5f, 0, U() < 0.5f ? Pic.Wisp : Pic.Billow, 0, 0.5f); }
+            for (int i = Many(3 + 6 * going); i > 0; i--) { var p = On(f, U(), N(), U() < 0.5f ? 0 : 1); Pane(p, way * 1.5f + new Vector3(N() * 3, N() * 2, N() * 3), g); }
+            for (int i = Many(1 + 3 * going); i > 0; i--) Chunks.Add(On(f, U(), N(), U()), way * 2 + new Vector3(N() * 4, N() * 3, N() * 4), R(0.15f, 0.7f) * s, Tan * R(0.5f, 1), R(5, 9), g, 0, 0, R(0.3f, 1));
+        }
+    }
+    /// <summary>A splinter of glass: it flashes as it falls.</summary>
+    void Pane(Vector3 at, Vector3 v, float floor) { Panes++; Sparks.Add(at, v, R(1.2f, 2.6f), R(0.08f, 0.2f), Glint, R(2.5f, 7), 9.8f, 0.35f, floor + 0.04f, 0.012f, R(9, 26)); }
+
+    void Land(Topple t)
+    {
+        var f = t.F; t.Since = 0; float lies = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall; var dir = new Vector3(f.DirX, 0, f.DirZ); var a = f.Sinks ? new Vector3(f.MidX, 0, f.MidZ) : new Vector3(f.HingeX, 0, f.HingeZ) + dir * 0.25f * lies; var b = f.Sinks ? a : new Vector3(f.HingeX, 0, f.HingeZ) + dir * lies;
+        var foot = (a + b) / 2; foot.Y = Ground(foot.X, foot.Z); t.Foot = foot; float r = Math.Clamp(0.5f * f.Wide, 4, 20), s = Math.Clamp(0.32f * r + 0.06f * f.Tall, 3, 9), high = MathF.Max(12, f.HingeY - f.Ground + 0.5f * f.Tall); t.Power = Math.Clamp(MathF.Sqrt(high) * 3.4f, 12, 34); Tremor?.Invoke(foot, Num.Clamp01(f.Rooms.Length / 400f + 0.35f));
+        // what is thrown up where it lies: a heavy cloud along its whole length
+        for (int i = Many(20 + 0.28f * lies); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 0, N() * r) * 0.8f; p.Y = Ground(p.X, p.Z) + R(0.2f, 1) * s; Smoke(p, new Vector3(N() * 3, R(2, 6 + 0.5f * t.Power), N() * 3), 0.8f * s, R(1.7f, 2.7f) * s, R(5, 10), Tan * R(0.75f, 1.1f), 0.9f, -0.15f, 0, i % 3 == 0 ? Pic.Rough : Pic.Billow, 0.2f * U(), 0.7f); }
+        for (int i = Many(26); i > 0; i--) { var p = a.Lerp(b, U()) + new Vector3(N() * r, 1, N() * r); Chunks.Add(p, new Vector3(N() * 11, R(4, 16), N() * 11), R(0.2f, 1.1f), Tan * R(0.5f, 1.05f), R(8, 14), Ground(p.X, p.Z), 0, 0, R(0.35f, 1)); }
+        // the front: it starts on the rim of the heap and is steered by the streets
+        // Half of it goes round about, the other half along the street the mass lies across, side by side as one wall
+        int n = Math.Clamp((int)(16 + 0.35f * r + 0.16f * lies), 16, 32); var over = new Vector3(-dir.Z, 0, dir.X); if (MathF.Abs(over.X) > MathF.Abs(over.Z)) over = new Vector3(MathF.Sign(over.X), 0, 0); else over = new Vector3(0, 0, MathF.Sign(over.Z)); for (int i = 0; i < n && rollers.Count < 60; i++)
+        {
+            bool wall = i % 2 == 0 && !f.Sinks; float th = (i + 0.6f * U()) * Num.Tau / n; var d = wall ? over * (i % 4 == 0 ? 1 : -1) : new Vector3(MathF.Cos(th), 0, MathF.Sin(th)); float ahead = d.Dot(dir); var from = (wall ? a.Lerp(b, (i + U()) / n) : ahead > 0.3f ? b : ahead < -0.3f ? a : a.Lerp(b, U())) + d * r * 0.7f; if (wall) d = (d + dir * N() * 0.10f).Normalized();
+            rollers.Add(new Roller { X = from.X, Z = from.Z, Dx = d.X, Dz = d.Z, Speed = t.Power * R(0.8f, 1.15f) * (f.Sinks || wall ? 1 : 1 + 0.35f * ahead), Size = s * R(0.85f, 1.25f), Left = R(6, 9) });
+        }
+        // the push of air: every house it reaches loses windows on the side that looks at the fall, the near ones first
+        if (w0.Town is not { } streets) return; float reach = Math.Clamp(2.4f * high, 40, 130); int m = streets.Near(foot.X, foot.Z, reach, around); for (int i = 0; i < m && t.Glass.Count < 40; i++)
+        {
+            if (around[i] == f.House) continue; var h = streets.Buildings[around[i]]; float dx = foot.X - h.X, dz = foot.Z - h.Z, gx = MathF.Max(0, MathF.Abs(dx) - h.W / 2), gz = MathF.Max(0, MathF.Abs(dz) - h.D / 2), d = MathF.Sqrt(gx * gx + gz * gz); t.Glass.Add((d / 48, h, gx > gz ? new Vector3(MathF.Sign(dx), 0, 0) : new Vector3(0, 0, MathF.Sign(dz))));
+        }
+        t.Glass.Sort((p, q) => q.When.CompareTo(p.When));
+    }
+    void Burst(Topple t)
+    {
+        while (t.Glass.Count > 0 && t.Glass[^1].When <= t.Since)
+        {
+            var (when, h, way) = t.Glass[^1]; t.Glass.RemoveAt(t.Glass.Count - 1); float weak = 1 - when / 3, half = way.X != 0 ? h.D / 2 : h.W / 2, top = MathF.Min(h.H * 0.9f, 8 + 26 * weak); var side = new Vector3(way.Z, 0, way.X); var face = new Vector3(h.X, h.Y, h.Z) + new Vector3(way.X * (h.W / 2 + 0.3f), 0, way.Z * (h.D / 2 + 0.3f)); float g = Ground(face.X, face.Z); int rows = Many(3 + 6 * weak);
+            for (int i = 0; i < rows; i++) { var p = face + side * half * 0.9f * N() + Vector3.Up * R(2, MathF.Max(3, top)); Flash(p, R(1, 2), 0.12f, 0.35f, Pic.Star); for (int k = Many(5); k > 0; k--) Pane(p + side * N(), way * R(1.5f, 7) + new Vector3(N() * 1.5f, R(-1, 2), N() * 1.5f), g); if (i % 2 == 0) Smoke(p, way * R(2, 5), 0.8f, R(2, 3.6f), R(1, 1.8f), White * 0.9f, 0.5f, -0.5f, 0, Pic.Wisp, 0, 1.5f); }
+        }
+    }
+    /// <summary>One tongue of the dust front. At a house it turns along the wall; as it slows it swells and stays.</summary>
+    bool Roll(ref Roller q, float dt)
+    {
+        q.Left -= dt; q.Speed *= MathF.Exp(-0.24f * dt); if (q.Left <= 0 || q.Speed < 2.2f) return false; float step = q.Speed * dt, x = q.X + q.Dx * step, z = q.Z + q.Dz * step, y = Ground(q.X, q.Z) + 2;
+        if (Wall(x + q.Dx * 2, y, z + q.Dz * 2))
+        {
+            bool fx = !Wall(x + MathF.Sign(q.Dx) * 2.5f, y, q.Z), fz = !Wall(q.X, y, z + MathF.Sign(q.Dz) * 2.5f); if (++q.Turns > 6) return false;
+            if (fx && (!fz || MathF.Abs(q.Dx) >= MathF.Abs(q.Dz)) && MathF.Abs(q.Dx) > 0.05f) { q.Dx = MathF.Sign(q.Dx); q.Dz = 0; } else if (fz && MathF.Abs(q.Dz) > 0.05f) { q.Dz = MathF.Sign(q.Dz); q.Dx = 0; }
+            else { float s = U() < 0.5f ? 1 : -1; (q.Dx, q.Dz) = MathF.Abs(q.Dx) > MathF.Abs(q.Dz) ? (0f, s) : (s, 0f); if (Wall(q.X + q.Dx * 4, y, q.Z + q.Dz * 4)) { q.Dx = -q.Dx; q.Dz = -q.Dz; } }
+            q.Speed *= 0.86f; x = q.X; z = q.Z;
+        }
+        q.X = x; q.Z = z; q.Gone += step; if (q.Gone < 1.5f * q.Size) return true; q.Gone = 0; if (Ground(x, z) < 0.05f) return false; var way = new Vector3(q.Dx, 0, q.Dz); float s0 = q.Size * (0.8f + 0.5f * Num.Clamp01(1 - q.Speed / 20));
+        Smoke(new Vector3(x + N(), Ground(x, z) + 0.55f * s0, z + N()), way * q.Speed * 0.75f + Vector3.Up * R(0.6f, 2), 0.6f * s0, R(1.35f, 1.9f) * s0, R(5, 8.5f), Tan * R(0.8f, 1.12f), 0.88f, 0.02f, 0, U() < 0.75f ? Pic.Billow : Pic.Rough, 0, 0.8f);
+        if (U() < 0.5f) Chunks.Add(new Vector3(x, Ground(x, z) + 1, z), way * q.Speed + new Vector3(N() * 3, R(1, 5), N() * 3), R(0.06f, 0.25f), Tan * R(0.6f, 1), R(3, 6), Ground(x, z), 0, 0, 0.6f); return true;
+    }
+    bool Wall(float x, float y, float z) => w0.Town != null && w0.Town.Solid(x, y, z);
+}

@@ -109,7 +109,7 @@ public partial class Fx : Node3D
     public void Fire(Vector3 at, float size, float seconds, int own = 0) { for (int i = 0; i < blazes.Count; i++) if (blazes[i].At.DistanceTo(at) < 0.8f * MathF.Max(size, blazes[i].Size)) { var b = blazes[i]; b.Left = MathF.Max(b.Left, seconds); b.Size = MathF.Max(b.Size, MathF.Min(size, b.Size * 1.15f)); blazes[i] = b; return; } Seat(at, size, seconds, -1, 3, own); }
     void Seat(Vector3 at, float size, float seconds, int house, int kin, int own = 0) { if (blazes.Count >= 64) return; blazes.Add(new Blaze { At = at, Size = size, Left = seconds, Phase = U() * 9, Creep = R(3, 6), House = house, Kin = kin, Own = own }); Column(at, size, seconds); }
     // ---- fire in houses: it creeps from room to room along torn walls and upwards, and goes out where the room is gone
-    Breaking town; static readonly Vector3[] Ways = { Vector3.Up, Vector3.Right, Vector3.Left, Vector3.Back, Vector3.Forward };
+    Breaking town; World w0; static readonly Vector3[] Ways = { Vector3.Up, Vector3.Right, Vector3.Left, Vector3.Back, Vector3.Forward };
     House HouseAt(Vector3 p, float near) { if (town == null) return null; foreach (var h in town.Houses.Values) if (h.Count > 0 && p.X > h.X0 - near && p.X < h.X0 + h.Nx * h.Cx + near && p.Z > h.Z0 - near && p.Z < h.Z0 + h.Nz * h.Cz + near && p.Y > h.Y0 - near && p.Y < h.Y0 + h.Ny * h.Cy + near) return h; return null; }
     static bool Near(House h, Vector3 p, float d) { foreach (var w in Ways) { var q = p + w * d; if (h.Solid(q.X, q.Y, q.Z)) return true; q = p - w * d; if (h.Solid(q.X, q.Y, q.Z)) return true; } return h.Solid(p.X, p.Y, p.Z); }
     void Creep(ref Blaze b, float dt)
@@ -137,6 +137,12 @@ public partial class Fx : Node3D
         if (b.Next <= 0) { b.Next = 0.2f / MathF.Max(0.2f, Amount * Room); var p = b.At + new Vector3(N(), 0, N()) * 0.55f * s; float h = R(1.1f, 2.1f) * s * (0.35f + 0.65f * low); Puffs.Add(new Puff { X = p.X, Y = p.Y + 0.85f * h, Z = p.Z, Vy = 0.25f * h, Life = R(1, 1.7f), S0 = 0.42f * h, S1 = 0.6f * h, Tall = 2, Turn = N() * 0.12f, A = 0.12f, R = 0.05f, G = 0.045f, B = 0.04f, Heat = 1.15f, Pic = U() < 0.65f ? Pic.Flame : Pic.Lick, FadeIn = 0.25f, FadeOut = 0.5f, Start = U() * 64, Rate = 30 / slow, Soft = 0.3f * h, Own = b.Own == 0 ? 0 : b.Own + 0.98f * Num.Clamp01(1.25f - b.Age / 9) }); if (U() < 0.7f) Sparks.Add(p + Vector3.Up * h, new Vector3(N(), R(1.5f, 4), N()) * slow, R(0.8f, 2.2f), 0.02f * slow, Ember, 5, -0.8f, 0.8f, -1e9f, 0.03f); }
         if (b.Smoke <= 0) { b.Smoke = 1.15f * slow / MathF.Max(0.2f, Amount * Room);   /* about six puffs to a fire; the column over the town is made in Rise */ Smoke(b.At + new Vector3(N() * 0.3f * s, 1.7f * s, N() * 0.3f * s), new Vector3(N() * 0.2f, 1.3f * slow, N() * 0.2f), 0.6f * s, R(2, 3.1f) * s, R(5, 8) * slow, Dark * R(0.8f, 1.5f), 0.85f, 0.55f, 1.6f * low, Pic.Billow, 0, 0.35f); }
     }
+    /// <summary>The white column a shell throws out of the sea: up fast, thin at the top, and down again as spray.</summary>
+    public void Plume(Vector3 at, float s)
+    {
+        at.Y = MathF.Max(at.Y, 0); float up = 6.5f * MathF.Sqrt(s); for (int i = Many(7); i > 0; i--) { float k = U(); Puffs.Add(new Puff { X = at.X + N() * 0.25f * s, Y = 0.2f * s, Z = at.Z + N() * 0.25f * s, Vx = N() * 0.6f, Vy = up * (0.45f + 0.75f * k), Vz = N() * 0.6f, Life = R(1.2f, 1.9f) * MathF.Sqrt(s / 2), S0 = 0.28f * s, S1 = (0.95f - 0.4f * k) * s, Tall = 1.6f, Turn = N() * 0.15f, R = 0.9f, G = 0.94f, B = 0.96f, A = 0.9f, Lift = -7, Drag = 0.6f, FadeIn = 0.03f, FadeOut = 0.35f, Pic = k > 0.5f ? Pic.Wisp : Pic.Billow, Start = U() * 32, Rate = 5, Soft = 0.4f * s }); }
+        for (int i = Many(3); i > 0; i--) { var d = new Vector3(N(), 0, N()); Smoke(at + d * 0.5f * s, d * 2 + Vector3.Up, 0.4f * s, R(0.9f, 1.3f) * s, R(1, 1.8f), White, 0.7f, -0.5f, 0, Pic.Billow, 0, 1.4f); }
+    }
     /// <summary>White steam, for example where the ray meets water (the water itself is Sea/Splashes).</summary>
     public void Steam(Vector3 at, float s) { for (int i = Many(2); i > 0; i--) Smoke(at + new Vector3(N(), 0.2f * U(), N()) * 0.7f * s, new Vector3(N() * s, R(1.5f, 3.4f) * MathF.Sqrt(s), N() * s), 0.6f * s, R(1.6f, 2.8f) * s, R(1.8f, 3.6f), White, 0.6f, 0.8f, 0, U() < 0.5f ? Pic.Wisp : Pic.Billow, 0, 1); }
     /// <summary>Gun flash and the puff that a gun leaves; size is the bore times about 20.</summary>
@@ -150,8 +156,9 @@ public partial class Fx : Node3D
     /// <summary>What a launcher throws out behind when a rocket leaves.</summary>
     public void Backblast(Vector3 at, Vector3 dir, float s) { for (int i = Many(7); i > 0; i--) Smoke(at, (dir * R(2, 7) + new Vector3(N(), R(0, 0.6f), N())) * s, 0.4f * s, R(1.2f, 2) * s, R(1.4f, 3), Grey * 3.4f, 0.75f, 0.3f, 0.8f, U() < 0.5f ? Pic.Wisp : Pic.Billow, 0, 2.2f); }
     /// <summary>Dark drops and a short mist out of a wound (only with Gore on; the caller asks).</summary>
+    /* for pictures: how often flesh has flown, and where last */ public int Sprays { get; private set; } public Vector3 Sprayed { get; private set; }
     public void Spray(Vector3 at, Vector3 way, float r)
-    {
+    { Sprayed = at; Sprays++;
         var d = way.Normalized(); float s = MathF.Sqrt(r); Smoke(at + d * 0.5f * r, d * 1.6f * s, 0.12f * r, R(0.3f, 0.5f) * r, 0.5f + 0.12f * s, new Color(0.16f, 0.006f, 0.006f), 0.55f, -2, 0, Pic.Wisp, 0, 2);
         for (int i = Many(3); i > 0; i--) Chunks.Add(at + d * 0.5f * r, (d + new Vector3(N(), 0.4f + U(), N()) * 0.6f) * R(2, 5) * s, R(0.02f, 0.05f) * r, new Color(0.22f, 0.012f, 0.012f), R(2, 4), Ground(at.X, at.Z), 0, 0.6f);
     }
@@ -191,7 +198,7 @@ public partial class Fx : Node3D
     /// <summary>Turns what happened in the rules into effects.</summary>
     public void Apply(List<SimEvent> events, World w, Core.Combat.Army army = null)
     {
-        town = w.Breaking;
+        town = w.Breaking; w0 = w;
         foreach (var e in events)
         {
             var at = new Vector3(e.X, e.Y, e.Z);
@@ -210,7 +217,7 @@ public partial class Fx : Node3D
                     if (e.Target < 0 || e.Target >= w.Monsters.Count) break; var m = w.Monsters[e.Target]; var d = new Vector3(m.X, m.ChestY, m.Z) - at; float l = MathF.Max(1, d.Length() - 0.6f * m.R); d = d.Normalized(); Flash(at + d * 0.1f, 0.34f, 0.06f, 1.6f, U() < 0.5f ? Pic.Star : Pic.Glow); Light(at, 5, new Color(1, 0.75f, 0.45f), 1.2f, 0.08f);
                     for (int i = 0; i < 3; i++) { var way = (d + new Vector3(N(), N(), N()) * 0.012f).Normalized(); Shot(at + way * i * 7, way * 240, MathF.Max(0.02f, (l - 7 * i) / 240), 0.022f); } Sparks.Add(at + d * l, new Vector3(N(), U(), N()) * 3, 0.25f, 0.02f, Ember, 7); break;
                 }
-                case EventKind.Impact: if (e.Target < 0 && e.Y < 1 && w.Island.HeightAt(e.X, e.Z) < -0.1f) Water?.Invoke(e.X, e.Z, 0.5f * e.Size, 1.3f); else Boom(at, (e.Target >= 0 ? 0.42f : 0.55f) * e.Size); break;
+                case EventKind.Impact: if (e.Target < 0 && e.Y < 1 && w.Island.HeightAt(e.X, e.Z) < -0.1f) { Water?.Invoke(e.X, e.Z, 0.7f * e.Size, 1.3f); Plume(at, e.Size); } else Boom(at, (e.Target >= 0 ? 0.42f : 0.55f) * e.Size); break;
                 case EventKind.Blast: Atomic(at, e.Size, e.Actor, w); break;
                 case EventKind.Quake: Ring(at, 0.8f * e.Size, 2 * MathF.Sqrt(e.Size) + 0.8f * e.Size, 0.35f * e.Size, Tan, 18, 0.7f, 1.5f + 0.3f * MathF.Sqrt(e.Size)); break;
                 case EventKind.Fell: { float tall = 3.2f * e.Size, a = e.Target >= 0 && e.Target < w.Food.FallYaw.Length ? w.Food.FallYaw[e.Target] : 0; if (trees.Count < 64) trees.Add((at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 0.7f * tall, tall, 0.9f * MathF.Sqrt(tall / 7))); break; }   // the crown reaches the ground later
@@ -267,6 +274,7 @@ public partial class Fx : Node3D
         if (warm > 0) { warm--; var p = e + look * 3; Flash(p, 0.001f, 0.1f, 0.01f); Sparks.Add(p, Vector3.Up * 0.01f, 0.1f, 0.0001f, Ember, 0.01f); Chunks.Add(p, Vector3.Zero, 0.0005f, Grey, 0.1f, -1e9f); for (int i = 0; i < 4; i++) rays[i].Set(p, look, 0.002f, 0.0002f, 1, Colors.Black, Species.Deepmaw); }   // everything is drawn once while the game still loads
         for (int i = trees.Count - 1; i >= 0; i--) { var q = trees[i]; q.In -= dt; if (q.In > 0) { trees[i] = q; continue; } trees.RemoveAt(i); Ring(q.At, 0.25f * q.Tall, 1.2f * MathF.Sqrt(q.Tall), 0.16f * q.Tall, Tan, 6, 0.4f, 1.6f); }
         for (int i = blazes.Count - 1; i >= 0; i--) { var b = blazes[i]; Burn(ref b, dt); if (b.Left <= 0) { blazes[i] = blazes[^1]; blazes.RemoveAt(blazes.Count - 1); } else blazes[i] = b; }
+        Towers(dt);
         for (int i = pillars.Count - 1; i >= 0; i--) { var q = pillars[i]; Rise(ref q, e, dt); if (q.Left <= 0) pillars.RemoveAt(i); else pillars[i] = q; }
         for (int i = 0; i < lamps.Length; i++) { ref var q = ref lamps[i]; if (q.T <= 0) { if (q.L.Visible) q.L.Visible = false; continue; } q.T -= dt; float u = Num.Clamp01(q.T / q.Life); q.L.Visible = true; q.L.LightEnergy = Energy(q.Power * u * u, q.L.OmniRange, 1.5f); }
         for (int i = 0; i < marks.Length; i++) { ref var m = ref marks[i]; if (!m.D.Visible) continue; m.Age += dt; if (m.Age > m.Life) { m.D.Visible = false; continue; } m.D.EmissionEnergy = (float)m.D.GetMeta("hot") * MathF.Exp(-Cool[m.Glow] * m.Age); m.D.AlbedoMix = 1 - Num.Smooth(0.7f, 1, m.Age / m.Life); }
