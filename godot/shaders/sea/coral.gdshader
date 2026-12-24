@@ -1,17 +1,17 @@
 shader_type spatial;
 render_mode cull_disabled;
 // Everything that grows on a reef, and the rock under it. Vertex colour: r pale tip, g sway, b open 1 .. deep between branches 0. Instance custom: x picks the colour, y shade.
-uniform int style = 0;   // 0 rock and rubble, 1 branches, 2 table, 3 brain, 4 fan, 5 sponge, 6 soft
+uniform int style = 0;   // 0 rock and rubble, 1 branches, 2 table, 3 brain, 4 fan, 5 sponge, 6 soft, 7 kelp, 8 sea grass
 uniform vec3 tint[6];
 uniform sampler2D rock_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D coast;
 uniform float half_size = 980.0;
 #include "beach.gdshaderinc"
-varying vec3 wp; varying vec3 wn; varying vec3 op; varying vec2 pick; varying vec4 vc;
+varying vec3 wp; varying vec3 wn; varying vec3 op; varying vec2 pick; varying float stand; varying vec4 vc;
 void vertex() {
-	vc = COLOR; pick = INSTANCE_CUSTOM.xy; op = VERTEX; vec3 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float t = sea_time;
-	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; float push = sin(t * 0.84 + at.x * 0.12 + at.z * 0.09) + 0.35 * sin(t * 2.1 + w.x * 1.7 + w.z * 2.3); w.xz += vec2(0.83, 0.56) * push * vc.g * 0.16 * (1.0 + 1.5 * gale); w.y -= abs(push) * vc.g * 0.03;   // the swell pulls everything soft to and fro
+	vc = COLOR; pick = INSTANCE_CUSTOM.xy; stand = INSTANCE_CUSTOM.z; op = VERTEX; vec3 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float t = sea_time;
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; float push = sin(t * 0.84 + at.x * 0.12 + at.z * 0.09 - 0.16 * (w.y - at.y) /* the top follows late */) + 0.35 * sin(t * 2.1 + w.x * 1.7 + w.z * 2.3); w.xz += vec2(0.83, 0.56) * push * vc.g * max(0.16, 0.11 * stand) * (1.0 + 1.5 * gale); w.y -= abs(push) * vc.g * 0.03;   // the swell pulls everything soft to and fro
 	wp = w; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz; }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); int k = int(i.x) + int(i.y) * 157 + int(i.z) * 113 * 157;
 	return mix(mix(mix(rnd(k), rnd(k + 1), f.x), mix(rnd(k + 157), rnd(k + 158), f.x), f.y), mix(mix(rnd(k + 17741), rnd(k + 17742), f.x), mix(rnd(k + 17898), rnd(k + 17899), f.x), f.y), f.z); }
@@ -28,6 +28,7 @@ void fragment() {
 		else if (style == 3) { float k = 1.0 - smoothstep(0.004, 0.016, px), f = 26.0 * n3(op * 5.0 + pick.x * 30.0) + 9.0 * n3(op * 13.0), g = abs(sin(f)); g = smoothstep(0.08, 0.75, g); h = 0.012 * g * k; col *= mix(1.0, 0.45 + 0.75 * g, k); }
 		else if (style == 4) { col *= 0.8 + 0.5 * a2; glow = 0.12; }
 		else if (style == 5) { float po = n3(wp * 55.0), k = 1.0 - smoothstep(0.004, 0.016, px); h = 0.006 * po * k; col *= mix(1.0, 0.6 + 0.7 * po, k) * mix(1.0, 0.25, vc.r); }
+		else if (style >= 7) { col *= (0.7 + 0.5 * a2) * mix(0.75, 1.15, vc.r); rough = 0.45; glow = 0.55; }
 		else { col = mix(col * 0.55, mix(col, vec3(0.85, 0.80, 0.62), 0.45), vc.r); rough = 0.5; glow = 0.22; }
 		vec3 dx = dFdx(wp), dy = dFdy(wp), r1 = cross(dy, n), r2 = cross(n, dx); float d = dot(dx, r1); vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2), m = abs(d) * n - g; if (dot(m, m) > 1e-20) n = normalize(m); }
 	float deep = max(0.0, -wp.y); col *= mix(0.35, 1.0, vc.b); col *= 1.0 + 2.2 * sea_net(wp.xz + 0.35 * wp.y, deep) * smoothstep(-0.2, 0.7, n.y);

@@ -21,7 +21,8 @@ Two to four players. One of them is the host: that PC alone runs the world. No s
 3. Lasting changes of houses: as `WorldEvent` (kind and four numbers), the city lane says which.
 4. Bites and blows of a player (core/Combat): judge them with `HostSession.SeenBy`. Health, limbs, actions, heat: the fields are in `ActorState`, nobody fills them yet.
 5. Both PCs make the list of things from the seed. Computers may round differently: a guest compares number, kinds and order with the host's on joining and says so if they differ (WorldSim.ListOf). Never let a rounded place decide whether a thing exists; whether two different computers really agree has not been tried.
-6. The list of changes only grows (about 3 bytes for an eaten thing); it can start anew when a tier ends.
+6. Whatever `Monster.Move` reads from the step before must be in `ActorState` (the depth of the water was missing), and what depends on time must ask `World.Time`: a guest sets it for every step it guesses. Not sent yet: MoveK, TurnK, GuardYaw, SpeedMul (lost limbs, guard).
+7. The list of changes only grows (about 2 bytes for an eaten thing); it can start anew when a tier ends.
 
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:
@@ -38,6 +39,8 @@ A host's step costs about 1 microsecond and 7 bytes of memory for the net itself
 With the real rules (three players, 40 s, eating, running, jumping): own body set right by at most 1 cm at R 0.4, 2 cm at R 12 (60 to 90 ms, 3 % lost), 3 cm at R 40 (100 to 150 ms, 5 % lost); at rest everybody stands at exactly the same place; the same things are eaten everywhere; 1 500 to 2 600 bytes a second to a guest.
 
 Real programs, real island (REAL=1): one host and three guests, R 3, 60 to 90 ms, 3 % lost: same world on all four, same places, largest packet about 125 bytes. Own body set right by 0.4 to 0.8 m at most when the players keep apart.
+
+**The wide sea** (core/Scale, 10 257 things in the test world): a giant of R 600 swallows the first island: 7 800 changes, alike on both PCs after 0.3 s, under 10 KB for that; ships at most 1.6 m apart. A giant eats the ground it stands on and a guest hears of it a round trip later: its body is set right by up to 0.45 of its radius then.
 
 **Weak spot: bodies that touch.** Two of R 3 that push each other: 3 corrections a second, the largest 1.2 m (rules alone); four programs whose players run for the same meals: up to 1.5 m in three runs (up to 3.1 m before the guess met the others at their newest reported place instead of where they are drawn). The picture eases it away in about a tenth of a second. The fight lane's holds and throws must therefore not be guessed: while `Rooted` or held, a guest follows the host.
 

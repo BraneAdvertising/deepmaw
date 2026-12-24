@@ -1,0 +1,24 @@
+using System; using System.Collections.Generic; using Deepmaw.Core.Story; using Godot;
+namespace Deepmaw.Story;
+
+/// <summary>Says the recorded lines: many lie in one file, so a line is a start and an end. A radio, a loudspeaker and the newsreel sound like what they are (web: voiceFx in js/vo.js); each way of speaking is a bus of its own that ends in Voices.</summary>
+public partial class VoiceBox : Node
+{
+    const string Dir = "res://assets/story/vo/"; readonly Dictionary<string, AudioStream> files = new(); AudioStreamPlayer voice, fx; double left; AudioStreamWav beep; public bool Speaking => left > 0;
+    public static Voice Lines() => FileAccess.FileExists(Dir + "lines.json") ? new Voice(FileAccess.GetFileAsString(Dir + "lines.json")) : new Voice();
+    public override void _Ready()
+    {
+        Way("reel", 230, 4300, 0.12f, 1); Way("radio", 480, 2800, 0.45f, 2); Way("pa", 320, 3600, 0.25f, 0); Way("tinny", 520, 2600, 0.15f, 0); Way("air", 160, 5200, 0, 0); AddChild(voice = new AudioStreamPlayer { Bus = "Voices" }); AddChild(fx = new AudioStreamPlayer { Bus = "Effects" });
+        foreach (var f in new[] { "p", "c1", "c2", "c3" }) if (ResourceLoader.Exists(Dir + f + ".mp3")) files[f] = GD.Load<AudioStream>(Dir + f + ".mp3"); beep = Tone();
+    }
+    static void Way(string name, float from, float to, float drive, float db)
+    {
+        string bus = "Voice_" + name; if (AudioServer.GetBusIndex(bus) >= 0) return; int i = AudioServer.BusCount; AudioServer.AddBus(i); AudioServer.SetBusName(i, bus); AudioServer.SetBusSend(i, "Voices"); AudioServer.SetBusVolumeDb(i, db);
+        AudioServer.AddBusEffect(i, new AudioEffectHighPassFilter { CutoffHz = from }); if (drive > 0) AudioServer.AddBusEffect(i, new AudioEffectDistortion { Mode = AudioEffectDistortion.ModeEnum.Overdrive, Drive = drive, PostGain = -3 * drive }); AudioServer.AddBusEffect(i, new AudioEffectLowPassFilter { CutoffHz = to });
+    }
+    static AudioStreamWav Tone() { const int hz = 22050, n = hz * 28 / 100; var b = new byte[n * 2]; for (int i = 0; i < n; i++) { float e = MathF.Min(1, MathF.Min(i, n - i) / 300f); short v = (short)(9000 * e * MathF.Sin(i * 2 * MathF.PI * 1000 / hz)); b[2 * i] = (byte)v; b[2 * i + 1] = (byte)(v >> 8); } return new AudioStreamWav { Data = b, Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = hz }; }
+    public void Say(Line l) { if (l.File == "" || !files.TryGetValue(l.File, out var s)) return; string bus = "Voice_" + l.Way; voice.Bus = l.Way != "" && AudioServer.GetBusIndex(bus) >= 0 ? bus : "Voices"; voice.Stream = s; voice.Play(l.Off); left = l.Dur; }
+    public void Beep() { fx.Stream = beep; fx.Play(); }
+    public void Hush() { voice.Stop(); left = 0; }
+    public override void _Process(double dt) { if (left > 0 && (left -= dt * Engine.TimeScale) <= 0) voice.Stop(); }
+}
