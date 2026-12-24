@@ -1432,3 +1432,13 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Open: a duel on Normal lasts about a minute (median 57 s), at the short end of 60 to 120 s, and most end with the first knock-down. h33/play lets nobody be swallowed in Duel below 1.3 times its size, so after that merge duels will be longer: measure again before touching pvpHp. In streets roofs still cover part of the hero at R 8. Monsters are almost black at night (ultra lane). GORMAUL's sweep at R 70 takes about 5 s. No new taunts beyond the roar after a torn limb.
 - Merge with h33/play: a trial merge conflicted only in js/ai.js (two lines: keep both the 'duel' truce of play and fightLen of fight) and this log. story_diff.js sets the boss's ray on top of rayBoss.
 - Commits: 768b73e d7f639b 46cb529 392d182 94e19af 4936cbd c08374c d103842 2797814, merges of h33/body and h33/moves, and the one with this entry.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 8: fish, sharks, rays and whales
+- h33/next (0abe16e) taken in first.
+- js/sealife_models.js: one builder for smooth surfaces (surf, body, finS); fishM (21 kinds), the three rays and the three whales are rebuilt on it: a body with a profile and a root of the tail, curved fins with rays, gill covers, a second fin below, wings that are thick in the middle and swept to the tips, a blunt sperm whale, small eyes. Turtle, seal, squids, jellies and the creatures of the abyss with models of their own are unchanged. Kinds, sizes, food value and animations are the same.
+- js/sealife.js: an animal bigger than a fifth of the hero keeps one and a half lengths away from the lens under water.
+- Found by looking: the sperm whale had broken corners at first (a cosine a hair below zero); all sea kinds checked: no broken numbers.
+- Triangles of the swimming life at 520 animals: about 90 to 100 k before, 170 to 190 k now; the limit (420 k) is unchanged.
+- Cost under water, Medium, 13 pairs, ratio of medians to 0abe16e: 1.02 (R 0.76), 1.06 (R 3), single pairs 0.81 to 1.62. Low R 0.76: 0.85, median of pairs 0.96, that is noise, not a gain.
+- Tests on this code, exit 0: sealife, smoke, ocean, tris, dive, shore, mobile.
+- Picture docs/art/r33/sea_fish.jpg: the same twelve kinds before (top) and after.
+- Not verified: how they swim, by eye in motion; the lens rule in motion (an animal may slide aside); Low's models by eye; tiers 1 and up; the kinds of the deep in their own light.
