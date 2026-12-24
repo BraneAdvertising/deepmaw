@@ -379,6 +379,13 @@
      "c": 1
     },
     {
+     "t": "Beach things: Barrel 02, Metal Trash Can, Wooden Crate 01, Wooden Bucket 01, Can Rusted, Plastic Bottle Gallon",
+     "a": "Poly Haven",
+     "l": "CC0 1.0",
+     "u": "https://polyhaven.com/a/Barrel_02",
+     "c": 1
+    },
+    {
      "t": "The bodies of the people in the street: Body Male - Realistic, Body Female - Realistic, from the Human Base Meshes bundle",
      "a": "Dan Ulrich, Blender Studio",
      "l": "CC0 1.0",
@@ -930,6 +937,111 @@
      "c": 1
     },
     {
+     "t": "MourezebellsHPF1.wav",
+     "a": "AGC66",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/394657/",
+     "c": 1
+    },
+    {
+     "t": "Churchbell 1",
+     "a": "derjuli",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/426217/",
+     "c": 1
+    },
+    {
+     "t": "Shipyard1",
+     "a": "timsc",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/179900/",
+     "c": 1
+    },
+    {
+     "t": "Boat_on_the_dock.wav",
+     "a": "suonidigenova",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/55041/",
+     "c": 1
+    },
+    {
+     "t": "Sheep Baa",
+     "a": "emilyws",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/414541/",
+     "c": 1
+    },
+    {
+     "t": "Rooster crows",
+     "a": "jsbarrett",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/200334/",
+     "c": 1
+    },
+    {
+     "t": "General Farm Ambience 02 (Ceredigion).aif",
+     "a": "TicAshfield",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/245666/",
+     "c": 1
+    },
+    {
+     "t": "BirdCallBackyard2016Long.wav",
+     "a": "akooiman",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/344678/",
+     "c": 1
+    },
+    {
+     "t": "Birds chirping",
+     "a": "cafity",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/369546/",
+     "c": 1
+    },
+    {
+     "t": "Antwerpen duiven vleugels.wav",
+     "a": "NickPeeters",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/415019/",
+     "c": 1
+    },
+    {
+     "t": "Dog Barking in deep woods.mp3",
+     "a": "Bansemer",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/35296/",
+     "c": 1
+    },
+    {
+     "t": "Barking across street.wav",
+     "a": "Yuval",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/196127/",
+     "c": 1
+    },
+    {
+     "t": "Welding_Electric Sparks.wav",
+     "a": "weaveofkev",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/396240/",
+     "c": 1
+    },
+    {
+     "t": "Steel - Chain drop",
+     "a": "ldezem",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/386213/",
+     "c": 1
+    },
+    {
+     "t": "Steel - Combination drop short",
+     "a": "ldezem",
+     "l": "CC0 1.0",
+     "u": "https://freesound.org/s/386218/",
+     "c": 1
+    },
+    {
      "t": "FSD50K, the collection through which the free sounds were found (selection and labels, none of it is in the game)",
      "a": "E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra",
      "l": "CC BY 4.0",
@@ -1008,6 +1120,12 @@
     },
     {
      "t": "Shore animals, beach and street things, cars, people, the newsreel's ships and tower",
+     "a": "DEEPMAW",
+     "l": "",
+     "u": ""
+    },
+    {
+     "t": "Dog, traffic cone, parasol, lounger, surfboard, sandcastle",
      "a": "DEEPMAW",
      "l": "",
      "u": ""
