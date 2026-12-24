@@ -25,7 +25,7 @@ public partial class Deck : MeshInstance3D
     {
         drift += SkyDome.Wind * (SkyDome.Speed * 1000 * dt); if (cam == null) { Visible = false; return; } float y = cam.GlobalPosition.Y, share = Mathf.Lerp(0.46f, 1.15f, Mathf.SmoothStep(0, .75f, w.Dark)), thick = Tall(y), top = Foot + thick;
         float on = Mathf.SmoothStep(35, 200, y) * (1 - t.Night) * (1 - Mathf.SmoothStep(.1f, .6f, w.Dark)) * .62f * Mathf.SmoothStep(.03f, .2f, sun.Y); if (on > 0 || on != faint) { faint = on; var off = drift - new Vector2(sun.X, sun.Z) / MathF.Max(sun.Y, .2f) * (Foot + .25f * thick); RenderingServer.GlobalShaderParameterSet(Names.Of("look_shade"), new Vector4(off.X, off.Y, on, share)); }
-        float wide = Mathf.SmoothStep(1500, 14000, y); if (wide != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_wide"), was = wide);
+        float wide = Mathf.SmoothStep(1500, 14000, y) + Mathf.SmoothStep(20e3f, 160e3f, y); if (wide != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_wide"), was = wide);
         float show = Mathf.SmoothStep(top + 100, top + 900, y); Visible = show > .004f || warm; if (!Visible) return;
         float reach = cam.Far * .95f; Position = new Vector3(cam.GlobalPosition.X, warm && show < .004f ? cam.GlobalPosition.Y - 5 : top, cam.GlobalPosition.Z); Scale = new Vector3(reach, 1, reach); float edge = Ball.K > 0 ? MathF.Sqrt(2 * y / Ball.K) : reach;
         void S(string n, Variant v) => mat.SetShaderParameter(Names.Of(n), v); S("drift", drift); S("thick", thick); S("steps", Steps); S("amount", MathF.Max(show, warm ? .01f : 0)); S("lit", t.Lit); S("shade", t.Shade); S("air", t.Hor * .45f + t.Away * .55f); S("sun", sun); S("near", Stand); S("reach", edge);
