@@ -115,7 +115,7 @@ void Dives()
     for (int i = 0; i < 63 * 60; i++)
     {
         L.Now += 1 / 60.0; int t = i % 600; bool sea = false; if (hw.Monsters.Count > 1) { Monster m = hw.Monsters[1]; float d = MathF.Sqrt(m.X * m.X + m.Z * m.Z) + 0.01f; sea = m.Depth > 5 * m.R; float a = sea ? i / 200f : MathF.Atan2(m.X, m.Z); g.Input = WorldSim.Pack(new Command { MoveX = MathF.Sin(a), MoveZ = MathF.Cos(a), Run = true, Down = sea && t < 300, Jump = sea && t >= 300 && t < 480 }); }
-        H.Step(); hw.Events.Clear(); g.Update(1 / 60.0); if (g.State == GuestState.Playing) { gs.Show(g); if (i == 300) c0 = g.Corrections; if (hw.Monsters.Count > 1) { Monster m = hw.Monsters[1], q = gs.World.Monsters[1]; n++; if (m.Sunk > 0) under++; if (m.Hidden && q.Hidden) seen++; deep = Math.Max(deep, m.Sunk); if (m.Air && !air) leaps++; air = m.Air; } } gs.World.Events.Clear();
+        H.Step(); hw.Events.Clear(); g.Update(1 / 60.0); if (g.State == GuestState.Playing) { gs.Show(g); if (i == 300) c0 = g.Corrections; if (gs.World.Monsters.Count > 1) { Monster m = hw.Monsters[1], q = gs.World.Monsters[1]; n++; if (m.Sunk > 0) under++; if (m.Hidden && q.Hidden) seen++; deep = Math.Max(deep, m.Sunk); if (m.Air && !air) leaps++; air = m.Air; } } gs.World.Events.Clear();
     }
     Ok(under > 600 && leaps > 0, "it dives and leaps", $"{under / 60.0:0} s under water, {deep:0.0} m deep, {leaps} times in the air"); Ok(seen > 300, "  the guest's own PC knows that it is under water", $"both say hidden for {seen / 60.0:0} s"); Ok(g.Corrections - c0 < 60, "  its guess holds under water", $"{(g.Corrections - c0) / 58.0:0.0} corrections a second");
 }
