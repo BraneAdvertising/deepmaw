@@ -49,7 +49,7 @@ public partial class SoundView
         }
         beachG = Num.Lerp(beachG, beachWant, 1 - MathF.Exp(-dt)); if (Around.Under) return; if (beachG > 0.03f) Hold("beach", 0, -35 + Mathf.LinearToDb(beachG), beachAt, 1.6f, 1, "Town", 1);
         if (anchored >= 0 && small > 0) { var at = new Vector3(c.Bx[anchored], 2, c.Bz[anchored]); if (HeardAt(at, 1.6f, 1).Gain * small > 0.06f) Hold("sails", 0, -38 + Mathf.LinearToDb(small), at, 1.6f, 1, "Town", 1); }
-        if (sailing >= 0 && small > 0) { var at = new Vector3(c.Bx[sailing], 1, c.Bz[sailing]); if (HeardAt(at, 1.6f, 1).Gain * small > 0.05f) Hold("boat", -2, -32 + Mathf.LinearToDb(small), at, 1.8f, 1.35f, "Near", 1); }
+        if (sailing >= 0 && small > 0) { var at = new Vector3(c.Bx[sailing], 1, c.Bz[sailing]); if (HeardAt(at, 1.6f, 1).Gain * small > 0.05f) Hold("boat", -2, -28 + Mathf.LinearToDb(small), at, 1.8f, 0.95f + 0.08f * MathF.Min(8, c.Bv[sailing]), "Near", 1); }
     }
     float beachWant;
 }
