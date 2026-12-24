@@ -12,7 +12,7 @@ public partial class FoodView : Node3D
     public FoodView() { }
     /// <summary>crowd: CrowdView draws people, cars and the animals of the beach; this one only what is left.</summary>
     public FoodView(Food f, bool crowd = false) { food = f; this.crowd = crowd; }
-    bool Mine(int i) { var k = (FoodKind)food.Kind[i]; return k is not (FoodKind.Tree or FoodKind.Rock) && !(DebrisView.On && k == FoodKind.Debris) && food.Kind[i] < 16 /* PlantsView and IslesView draw them */ && !(crowd && (k is FoodKind.Person or FoodKind.Car or FoodKind.Truck or FoodKind.Animal)); }
+    bool Mine(int i) { var k = (FoodKind)food.Kind[i]; return k is not (FoodKind.Tree or FoodKind.Rock) && !(DebrisView.On && k == FoodKind.Debris) && food.Kind[i] < 16 /* PlantsView and IslesView draw them */ && !(crowd && (k is FoodKind.Person or FoodKind.Car or FoodKind.Truck or FoodKind.Animal or FoodKind.Lamp)); }
     public override void _Ready()
     {
         var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = Mine(i) ? count[food.Kind[i]]++ : -1;
@@ -30,7 +30,7 @@ public partial class FoodView : Node3D
     static (ArrayMesh, Color) Shape(FoodKind k)
     {
         PrimitiveMesh m = k switch { FoodKind.Person => new CapsuleMesh { Radius = 0.45f, Height = 3.5f, RadialSegments = 8, Rings = 3 }, FoodKind.Car => new BoxMesh { Size = new Vector3(1.1f, 0.85f, 2.6f) }, FoodKind.Tree => new SphereMesh { Radius = 1, Height = 2.4f, RadialSegments = 10, Rings = 6 }, _ => new SphereMesh { Radius = 0.8f, Height = 1, RadialSegments = 8, Rings = 4 } };
-        var a = new ArrayMesh(); a.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, m.GetMeshArrays()); return (a, k == FoodKind.Tree ? new Color(0.35f, 0.6f, 0.25f) : Colors.White);
+        var a = new ArrayMesh(); a.Surface(Mesh.PrimitiveType.Triangles, m.GetMeshArrays()); return (a, k == FoodKind.Tree ? new Color(0.35f, 0.6f, 0.25f) : Colors.White);
     }
     void Place(int i)
     {

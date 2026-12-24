@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using Deepmaw.Core;
+using Deepmaw.Core.Modes;
 
 namespace Deepmaw.Net;
 
@@ -14,12 +15,12 @@ public sealed partial class WorldSim
     private int[][]? _toldAt; private readonly int[] _best = new int[Few]; private readonly float[] _score = new float[Few];
     private static uint Place(float v) => (uint)Math.Clamp((int)MathF.Round(v * Walk32) + 65536, 0, 131071); private static float Place(uint v) => ((int)v - 65536) / Walk32;
 
-    public void Extra(int seat, ref BitWriter w, int bits) { Few16(seat, ref w, bits - 1); Forces(seat, ref w, bits); Men(seat, ref w, bits); }
-    public void TakeExtra(ref BitReader r, int tick, int now) { TakeFew(ref r, tick, now); TakeForces(ref r, tick); TakeMen(ref r, tick); }
+    public void Extra(int seat, ref BitWriter w, int bits) { Few16(seat, ref w, bits - 1); Forces(seat, ref w, bits); Men(seat, ref w, bits); Small(seat, ref w, bits); }
+    public void TakeExtra(ref BitReader r, int tick, int now) { TakeFew(ref r, tick, now); TakeForces(ref r, tick); TakeMen(ref r, tick); TakeSmall(ref r, tick); }
     private void Few16(int seat, ref BitWriter w, int bits)
     {
         Crowd? c = World.Crowd; if (c == null || c.People + c.Cars == 0 || c.People > 4096 || c.Cars > 512 || w.Bits + 5 + OneBits > bits) { w.U(0, 5); return; }
-        _toldAt ??= new int[NetConst.MaxPlayers][]; int[] told = _toldAt[seat] ??= new int[c.People + c.Cars]; Monster? me = null; for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat && i < World.Monsters.Count) me = World.Monsters[i]; float mx = me?.X ?? 0, mz = me?.Z ?? 0, near = 8 * (me?.R ?? 1) + 15;
+        _toldAt ??= new int[NetConst.MaxPlayers][]; int[] told = _toldAt[seat] ??= new int[c.People + c.Cars]; Monster? me = null; for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat && i < World.Monsters.Count) me = World.Monsters[i]; Person? walker = At(seat); float mx = walker?.X ?? me?.X ?? 0, mz = walker?.Z ?? me?.Z ?? 0, near = walker != null ? 60 : 8 * (me?.R ?? 1) + 15;
         int n = 0, most = Math.Min(Few, (bits - w.Bits - 5) / OneBits); bool[] alive = World.Food.Alive;
         for (int i = 0; i < told.Length; i++)
         {

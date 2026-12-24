@@ -4,7 +4,7 @@ Every part stands on the ground at 0,0 and looks towards -y in Blender (+z in th
 import bpy, bmesh, math, struct, base64, sys, os
 from mathutils import Matrix, Vector
 
-C = dict(wood=0, brick=1, white=2, steel=3, copper=4, slate=5, stone=6, glass=7, warm=8, red=9, blue=10, awning=11, yellow=12, concrete=13, gold=14, rust=15)
+C = dict(wood=0, brick=1, white=2, steel=3, copper=4, slate=5, stone=6, glass=7, warm=8, red=9, blue=10, awning=11, yellow=12, concrete=13, gold=14, rust=15, barn=16, water=17)
 parts = {}
 
 class Part:
@@ -99,6 +99,36 @@ p = Part('canopy'); p.box(-4.2, -6, 4.0, 4.2, 0, 4.4, 'white', 0.05).box(-4.25, 
 p = Part('podium'); p.box(-0.5, -0.5, 0, 0.5, 0.5, 1, 'stone')
 p = Part('steps'); [p.box(-3.4, -0.4 * (4 - k), 0, 3.4, 0, 0.18 * (k + 1), 'stone') for k in range(4)]
 for name, words, px, col in (('mercy', 'ST. MERCY', 0.24, 'blue'), ('school', 'SCHOOL', 0.2, 'steel'), ('central', 'CENTRAL', 0.32, 'gold'), ('opera', 'OPERA', 0.3, 'gold')): p = Part(name); w = text(p, words, px, 'warm' if name == 'mercy' else col, -0.12, 0.12); name != 'opera' and p.box(-w / 2 - 0.35, -0.12, -0.2, w / 2 + 0.35, 0, 7 * px + 0.45, dict(mercy='blue', school='white', central='steel')[name])
+
+# ---- the edge of the town: roofs, yards, farms, harbour
+def gable(name, tile, wall='white', over=0.54):
+    p = Part(name); q = over; p.face([(-q, -q, -0.08), (q, -q, -0.08), (q, 0, 1), (-q, 0, 1)], tile).face([(q, q, -0.08), (-q, q, -0.08), (-q, 0, 1), (q, 0, 1)], tile)
+    p.face([(q, -q, -0.08), (-q, -q, -0.08), (-q, 0, 0.92), (q, 0, 0.92)], 'wood').face([(-q, q, -0.08), (q, q, -0.08), (q, 0, 0.92), (-q, 0, 0.92)], 'wood'); p.face([(0.5, -0.5, 0), (0.5, 0.5, 0), (0.5, 0, 0.94)], wall).face([(-0.5, 0.5, 0), (-0.5, -0.5, 0), (-0.5, 0, 0.94)], wall)
+gable('tiled', 'brick'); gable('dark', 'slate'); gable('barnroof', 'steel', 'barn')
+p = Part('hip'); q = 0.54; R = 0.2; A, B, D, E_ = (-q, -q, -0.05), (q, -q, -0.05), (q, q, -0.05), (-q, q, -0.05); r0, r1 = (-R, 0, 1), (R, 0, 1); p.face([A, B, r1, r0], 'brick').face([D, E_, r0, r1], 'brick').face([B, D, r1], 'brick').face([E_, A, r0], 'brick').face([A, E_, D, B], 'wood')
+p = Part('chimney'); p.box(-0.35, -0.35, -1.2, 0.35, 0.35, 1.5, 'brick').box(-0.42, -0.42, 1.5, 0.42, 0.42, 1.65, 'stone')
+p = Part('door'); p.box(-0.62, -0.1, 0, 0.62, 0, 2.35, 'white').box(-0.48, -0.13, 0.1, 0.48, -0.1, 2.2, 'awning').box(-0.9, -1.0, 0, 0.9, 0, 0.14, 'stone').face([(-1.0, -1.05, 2.45), (1.0, -1.05, 2.45), (1.0, 0, 2.95), (-1.0, 0, 2.95)], 'slate').face([(1.0, -1.05, 2.45), (-1.0, -1.05, 2.45), (-1.0, 0, 2.4), (1.0, 0, 2.4)], 'white')
+p = Part('porch'); p.box(-0.5, -2.2, 0, 0.5, 0, 0.25, 'wood').face([(-0.52, -2.4, 2.6), (0.52, -2.4, 2.6), (0.52, 0, 3.3), (-0.52, 0, 3.3)], 'slate').face([(0.52, -2.4, 2.55), (-0.52, -2.4, 2.55), (-0.52, 0, 3.2), (0.52, 0, 3.2)], 'white').box(-0.51, -2.4, 2.4, 0.51, -2.25, 2.6, 'white'); [p.box(x - 0.012, -2.25, 0.25, x + 0.012, -2.1, 2.45, 'white') for x in (-0.48, -0.17, 0.17, 0.48)]; p.box(-0.5, -2.2, 0.85, 0.5, -2.14, 0.95, 'white')
+p = Part('gate'); p.box(-1.4, -0.06, 0.05, 1.4, 0, 2.3, 'white'); [p.box(-1.3, -0.08, z, 1.3, -0.06, z + 0.05, 'concrete') for z in (0.6, 1.15, 1.7)]
+p = Part('fence'); p.box(-0.5, -0.02, 0.15, 0.5, 0.02, 0.95, 'white')
+p = Part('fence_posts'); p.box(-0.5, -0.05, 0, -0.485, 0.05, 1.1, 'white').box(-0.008, -0.05, 0, 0.008, 0.05, 1.1, 'white')
+p = Part('boards'); p.box(-0.5, -0.03, 0.05, 0.5, 0.03, 1.7, 'wood')
+p = Part('boards_posts'); p.box(-0.5, -0.07, 0, -0.485, 0.07, 1.8, 'wood').box(-0.008, -0.07, 0, 0.008, 0.07, 1.8, 'wood')
+p = Part('shed'); p.box(-1.4, -1.1, 0, 1.4, 1.1, 1.9, 'wood').box(-0.45, -1.14, 0, 0.45, -1.1, 1.7, 'white').face([(-1.6, -1.35, 1.8), (1.6, -1.35, 1.8), (1.6, 0, 2.6), (-1.6, 0, 2.6)], 'slate').face([(1.6, 1.35, 1.8), (-1.6, 1.35, 1.8), (-1.6, 0, 2.6), (1.6, 0, 2.6)], 'slate').face([(1.4, -1.1, 1.9), (1.4, 1.1, 1.9), (1.4, 0, 2.55)], 'wood').face([(-1.4, 1.1, 1.9), (-1.4, -1.1, 1.9), (-1.4, 0, 2.55)], 'wood')
+p = Part('pool'); p.box(-2.8, -1.7, 0, 2.8, 1.7, 0.12, 'stone').box(-2.4, -1.3, 0.12, 2.4, 1.3, 0.14, 'water').box(2.5, -0.25, 0.12, 3.2, 0.25, 0.45, 'white').box(-2.0, 2.2, 0.1, -0.2, 2.9, 0.4, 'white').box(0.4, 2.2, 0.1, 2.2, 2.9, 0.4, 'white')
+p = Part('swing'); [p.bar((x, y, 0), (x, 0, 2.2), 0.05, 'barn') for x in (-1.5, 1.5) for y in (-0.8, 0.8)]; p.bar((-1.6, 0, 2.2), (1.6, 0, 2.2), 0.06, 'barn'); [p.bar((x, 0, 0.5), (x, 0, 2.2), 0.015, 'steel', 3) for x in (-0.95, -0.55, 0.55, 0.95)]; [p.box(x - 0.25, -0.12, 0.45, x + 0.25, 0.12, 0.5, 'wood') for x in (-0.75, 0.75)]
+for name, col in (('car_a', 'white'), ('car_b', 'barn'), ('car_c', 'steel')): p = Part(name); p.box(-0.88, -2.1, 0.35, 0.88, 2.1, 0.92, col, 0.1).box(-0.76, -1.0, 0.92, 0.76, 1.3, 1.42, 'glass', 0.12); [p.box(x - 0.1, y - 0.32, 0, x + 0.1, y + 0.32, 0.62, 'steel') for x in (-0.82, 0.82) for y in (-1.35, 1.35)]
+p = Part('glasshouse'); p.box(-1.6, -3.5, 0, 1.6, 3.5, 1.7, 'glass').face([(-1.65, -3.5, 1.7), (-1.65, 3.5, 1.7), (0, 3.5, 2.6), (0, -3.5, 2.6)][::-1], 'glass').face([(1.65, 3.5, 1.7), (1.65, -3.5, 1.7), (0, -3.5, 2.6), (0, 3.5, 2.6)][::-1], 'glass'); [p.bar((x, y, 0), (x, y, 1.7), 0.05, 'white', 3) for x in (-1.6, 1.6) for y in (-3.5, -1.75, 0, 1.75, 3.5)]
+p = Part('barndoor'); p.box(-2.0, -0.1, 0, 2.0, 0, 3.8, 'white').box(-1.8, -0.14, 0.15, -0.06, -0.1, 3.6, 'barn').box(0.06, -0.14, 0.15, 1.8, -0.1, 3.6, 'barn'); [p.bar((a, -0.16, 0.2), (b, -0.16, 3.5), 0.07, 'white') for a, b in ((-1.75, -0.1), (0.1, 1.75))]
+p = Part('silo'); p.spin([(0, 1.12), (0.3, 1.09), (0.52, 1.0), (0.5, 0.99), (0.5, 0)], 14, ['white', 'white', 'steel', 'concrete']); [p.cone(0, 0, z, z + 0.008, 0.508, 0.508, 14, 'steel', caps=False) for z in (0.2, 0.4, 0.6, 0.8)]
+p = Part('bigtank'); p.spin([(0, 8.8), (1.2, 8.6), (4.2, 7.0), (4.9, 5.4), (4.9, 3.2), (4.0, 1.4), (1.6, 0)], 16, ['white', 'white', 'white', 'barn', 'white', 'white']); [p.bar((3.8 * math.cos(a), 3.8 * math.sin(a), 2.0), (4.6 * math.cos(a), 4.6 * math.sin(a), -21), 0.22, 'white') for a in [math.pi / 4 + k * math.pi / 2 for k in range(4)]]; p.ball(0, 0, 9, 0.25, 'red', 6, 4)
+p = Part('pumps'); p.box(-8, -4.2, 4.6, 8, 4.2, 5.3, 'white', 0.05).box(-8.06, -4.26, 4.75, 8.06, 4.26, 5.05, 'red'); [p.box(x - 1.5, y - 0.5, 0, x + 1.5, y + 0.5, 0.18, 'stone').box(x - 0.18, y - 0.18, 0, x + 0.18, y + 0.18, 4.6, 'white').box(x + 0.5, y - 0.3, 0.18, x + 1.1, y + 0.3, 1.75, 'barn').box(x + 0.55, y - 0.32, 1.1, x + 1.05, y + 0.32, 1.6, 'warm') for x in (-5, 4) for y in (0,)]; [p.box(x - 0.7, -3.2, 4.56, x + 0.7, -2.6, 4.6, 'warm').box(x - 0.7, 2.6, 4.56, x + 0.7, 3.2, 4.6, 'warm') for x in (-5, 0, 5)]
+p = Part('price'); p.box(-0.12, -0.12, 0, 0.12, 0.12, 4.5, 'steel').box(-1.2, -0.2, 4.5, 1.2, 0.2, 7.6, 'red').box(-1.0, -0.24, 4.7, 1.0, 0.24, 5.5, 'warm').box(-1.0, -0.24, 5.8, 1.0, 0.24, 6.3, 'white')
+p = Part('crane'); [p.box(x - 0.5, y - 0.5, 0, x + 0.5, y + 0.5, 22, 'yellow') for x in (-5, 5) for y in (-6, 6)]; [p.box(x - 0.4, -6, 21, x + 0.4, 6, 22.4, 'yellow') for x in (-5, 5)]; [p.box(-5, y - 0.4, 21, 5, y + 0.4, 22.4, 'yellow') for y in (-6, 6)]; [p.box(-5, y - 0.3, 9, 5, y + 0.3, 9.8, 'yellow') for y in (-6, 6)]
+[p.box(x - 0.35, -34, 24, x + 0.35, 14, 25.4, 'yellow') for x in (-2.2, 2.2)]; [p.box(-2.2, y - 0.2, 24.2, 2.2, y + 0.2, 25, 'yellow') for y in range(-34, 15, 6)]; [p.box(x - 0.35, -0.5, 22, x + 0.35, 0.5, 36, 'yellow') for x in (-2.2, 2.2)]; [p.bar((x, 0, 36), (x, y, 25), 0.12, 'steel') for x in (-2.2, 2.2) for y in (-32, -17, 13)]; p.box(-2.6, 6, 25.4, 2.6, 13, 28.6, 'white').box(-1.3, -21, 22.6, 1.3, -18, 24, 'steel').box(-1.5, -20.7, 10, 1.5, -18.3, 12.6, 'blue'); [p.bar((x, -19.5, 12.6), (x, -19.5, 22.6), 0.05, 'steel', 3) for x in (-1, 1)]; p.ball(0, 0, 36.4, 0.35, 'red', 6, 4)
+for name, col in (('box_a', 'barn'), ('box_b', 'water'), ('box_c', 'yellow'), ('box_d', 'copper')): p = Part(name); p.box(-6.1, -1.22, 0, 6.1, 1.22, 2.59, col); [p.box(-6.0 + k * 1.0, -1.26, 0.15, -5.6 + k * 1.0, 1.26, 2.45, col) for k in range(12)]
+p = Part('bollards'); [p.box(-0.5, -0.1, 0.2, 0.5, 0.1, 0.6, 'steel') for _ in (0,)]; [p.cone(x, -0.3, 0, 0.6, 0.18, 0.24, 8, 'steel') for x in (-0.45, 0, 0.45)]
+p = Part('hangar'); p.box(-2.6, -0.1, 0, 2.6, 0, 4.6, 'steel'); [p.box(-2.5, -0.14, z, 2.5, -0.1, z + 0.12, 'concrete') for z in (0.6, 1.4, 2.2, 3.0, 3.8)]; p.box(-0.5, -0.5, 4.9, 0.5, 0, 5.2, 'warm')
 
 # (red, blue and warm shine at night: for signs and lamps only)
 # ---- furniture: plain, few triangles, seen in rooms that lie open; back to the wall at y = 0, looking towards -y

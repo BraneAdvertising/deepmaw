@@ -65,7 +65,11 @@ public sealed partial class Army : ISystem
     /// <summary>The first tank has been called.</summary>
     public bool Called { get; private set; }
     public int Fired, Struck, Lost;
-    readonly World w; readonly Brawl brawl; readonly ICover cover; readonly Streets streets; readonly Rng r; readonly int[] have = new int[6], want = new int[6];
+    readonly World w; readonly Brawl brawl; ICover cover; /// <summary>Other walls than those of the town alone.</summary>
+    public void Within(ICover walls) => cover = walls; /// <summary>How much of its harm a shell does here (the story: less, there are soldiers as well).</summary>
+    public float Might = 1; /// <summary>A monster of the army's own (Hangar 9): nobody shoots at it.</summary>
+    public Monster Friend;
+    readonly Streets streets; readonly Rng r; readonly int[] have = new int[6], want = new int[6];
     float think = 3, called, refill;
     /// <summary>Shells that ended in this step without hitting a monster, for the houses.</summary>
     public int Burst { get; private set; } readonly Burst[] bursts = new Burst[16]; public ref readonly Burst BurstAt(int i) => ref bursts[i];
@@ -110,7 +114,7 @@ public sealed partial class Army : ISystem
     // ---------------------------------------------------------------- how many
     void Muster()
     {
-        float most = 0; Monster biggest = null; foreach (var m in w.Monsters) if (m.Alive && m.R > most) { most = m.R; biggest = m; }
+        float most = 0; Monster biggest = null; foreach (var m in w.Monsters) if (m.Alive && m != Friend && m.R > most) { most = m.R; biggest = m; }
         Array.Clear(have); foreach (var v in Units) if (v.Live) have[(int)v.Kind]++; if (biggest == null || most < Cordon) return; bool war = most > Hostile;
         want[(int)Unit.Patrol] = Math.Min(6, 1 + (int)(most * 0.4f)); want[(int)Unit.Eye] = most >= EyeAt && most < Gunships ? 1 : 0;
         want[(int)Unit.Tank] = war ? Math.Min(9, (int)(most / 2.2f)) + (most < Gunships ? 1 : 0) : 0; want[(int)Unit.Launcher] = most >= Rockets ? Math.Min(4, (int)(most / 6)) : 0;
@@ -139,7 +143,7 @@ public sealed partial class Army : ISystem
     /// <summary>The monster that matters most to a vehicle: near, and big counts as near.</summary>
     Monster Threat(Vehicle v)
     {
-        float least = v.Kind == Unit.Patrol ? Cordon : v.Kind == Unit.Eye ? EyeAt : Hostile, best = 1e9f; Monster b = null; foreach (var m in w.Monsters) { if (!m.Alive || m.R < least || m.Wade > 0.85f && w.Island.Inland(m.X, m.Z) < -Offshore || m.Unseen(v.X, v.Z, 20) || LooksOn(m.Id)) continue; float d = Dist(m, v.X, v.Z) - 6 * m.R; if (d < best) { best = d; b = m; } } return b;
+        float least = v.Kind == Unit.Patrol ? Cordon : v.Kind == Unit.Eye ? EyeAt : Hostile, best = 1e9f; Monster b = null; foreach (var m in w.Monsters) { if (!m.Alive || m == Friend || m.R < least || m.Wade > 0.85f && w.Island.Inland(m.X, m.Z) < -Offshore || m.Unseen(v.X, v.Z, 20) || LooksOn(m.Id)) continue; float d = Dist(m, v.X, v.Z) - 6 * m.R; if (d < best) { best = d; b = m; } } return b;
     }
 
     // ---------------------------------------------------------------- one vehicle, one step
@@ -195,6 +199,12 @@ public sealed partial class Army : ISystem
         float dx = m.X + 0.3f * m.Vx - q.X, dy = m.ChestY - q.Y, dz = m.Z + 0.3f * m.Vz - q.Z, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz) + 1e-3f, speed = rocket ? RocketSpeed : ShellSpeed; q.Vx = dx / d * speed; q.Vy = dy / d * speed + (rocket ? 12 : 0); q.Vz = dz / d * speed;
         v.Recoil = 1; Fired++; w.Emit(EventKind.Shot, q.X, q.Y, q.Z, rocket ? 1.3f : 1, id, m.Id);
     }
+    /// <summary>A rocket from somebody who is no vehicle (the story's soldiers with a launcher).</summary>
+    public void Launch(float x, float y, float z, Monster m)
+    {
+        int k = Array.FindIndex(Shots, static s => !s.Live); if (k < 0) return; float dx = m.X - x, dy = m.ChestY - y, dz = m.Z - z, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz) + 1e-3f;
+        Shots[k] = new Shell { Live = true, Rocket = true, Target = m.Id, By = -1, Left = 7, X = x, Y = y, Z = z, PrevX = x, PrevY = y, PrevZ = z, Vx = dx / d * RocketSpeed, Vy = dy / d * RocketSpeed + 6, Vz = dz / d * RocketSpeed }; Fired++; w.Emit(EventKind.Shot, x, y, z, 1.3f, -1, m.Id);
+    }
     void Fly(ref Shell q, float dt)
     {
         q.PrevX = q.X; q.PrevY = q.Y; q.PrevZ = q.Z; q.Left -= dt; var t = w.Monsters[q.Target];
@@ -202,8 +212,8 @@ public sealed partial class Army : ISystem
         q.X += q.Vx * dt; q.Y += q.Vy * dt; q.Z += q.Vz * dt;
         foreach (var m in w.Monsters)
         {
-            if (!m.Alive) continue; float dx = m.X - q.X, dz = m.Z - q.Z, reach = 0.62f * m.R + 1; if (dx * dx + dz * dz > reach * reach || q.Y < m.Y - 1 || q.Y > m.Y + Growth.ModelHeight * m.R + 1) continue;
-            float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; Struck++; Harm(m, q.Rocket ? RocketHealth : ShellHealth, (q.Rocket ? 0.008f : 0.005f) * MathF.Min(m.Mass, Growth.MassOf(Giant)) + 0.3f, dx / d, dz / d); End(ref q, m.Id); return;
+            if (!m.Alive || m == Friend) continue; float dx = m.X - q.X, dz = m.Z - q.Z, reach = 0.62f * m.R + 1; if (dx * dx + dz * dz > reach * reach || q.Y < m.Y - 1 || q.Y > m.Y + Growth.ModelHeight * m.R + 1) continue;
+            float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; Struck++; Harm(m, Might * (q.Rocket ? RocketHealth : ShellHealth), Might * ((q.Rocket ? 0.008f : 0.005f) * MathF.Min(m.Mass, Growth.MassOf(Giant)) + 0.3f), dx / d, dz / d); End(ref q, m.Id); return;
         }
         if (q.Left <= 0 || q.Y < MathF.Max(0, w.Island.HeightAt(q.X, q.Z)) + 0.2f || cover != null && cover.Solid(q.X, q.Y, q.Z)) End(ref q, -1);
     }

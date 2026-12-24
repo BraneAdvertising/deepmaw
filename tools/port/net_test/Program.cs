@@ -12,15 +12,19 @@ if (args.Length > 0 && args[0] == "fights") { Fight(); Console.WriteLine(bad == 
 if (args.Length > 0 && args[0] == "giants") { for (int k = 1; k <= 12; k++) { BadLine.Seed = k * 7; Giants(); } return bad; }
 if (args.Length > 0 && args[0] == "dives") { Scuffle(); Dives(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "forces") { Forces.Run((c, t, v) => Ok(c, t, v)); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "tale") { Tale(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "foot") { Foot(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "parties") { Parties.Run((c, t, v) => Ok(c, t, v)); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "houses") { Town(); Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1; }
 Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Trees(); Scuffle(); Dives(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Parties.Run((c, t, v) => Ok(c, t, v));
+Trees(); Scuffle(); Dives(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town(); Forces.Run((c, t, v) => Ok(c, t, v)); Foot(); Tale(); Parties.Run((c, t, v) => Ok(c, t, v));
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
+void Tale() { Tales.Run((c, t, v) => Ok(c, t, v), "spawn", 7, true); Tales.Run((c, t, v) => Ok(c, t, v), "beach", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "spawn", 11, false, 0.03, 20); }
+void Foot() { OnFoot.Run((c, t, v) => Ok(c, t, v), 3, 60, true); OnFoot.Run((c, t, v) => Ok(c, t, v), 5, 100, false); OnFoot.Run((c, t, v) => Ok(c, t, v), 11, 100, false, 0.03); }
 void Town() { Houses.Run((c, t, v) => Ok(c, t, v), 6, 0.005, 0.002, 0); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03); Houses.Run((c, t, v) => Ok(c, t, v), 16, 0.15, 0.03, 0.03, 40); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03, 44, true); }
 void Fight() { foreach (var (r, d, j, l) in new[] { (3f, 0.005, 0.002, 0.0), (3f, 0.15, 0.03, 0.03), (14f, 0.15, 0.03, 0.03), (5f, 0.15, 0.03, 0.03) }) Fights.Run((c, t, v) => Ok(c, t, v), r, d, j, l, r == 5); }
 
@@ -147,7 +151,7 @@ void Giants()
     Ok(WorldSim.ListOf(hw) == WorldSim.ListOf(gs.World), "both made the same list", hw.Food.Count + " things"); int most = 0, ev0 = 0, burst = 0; double took = -1, at = -1; long b0 = 0; int miss0 = 0;
     for (int i = 0; i < 60 * 60; i++) { L.Now += 1 / 60.0; Monster a = hw.Monsters[0]; H.Input = i > 300 && i < 3000 ? WorldSim.Pack(new Command { MoveX = hw.Isles.HomeThere ? -a.X / 2000 : 0.7f, MoveZ = hw.Isles.HomeThere ? -a.Z / 2000 : 0.7f }) : default; bool there = hw.Isles.HomeThere; long out0 = H.BytesOut; H.Step(); most = (int)Math.Max(most, H.BytesOut - out0); hw.Events.Clear(); if (there && !hw.Isles.HomeThere) { at = L.Now; ev0 = g.EventsTaken; b0 = H.BytesOut; miss0 = H.InputTrouble(1).missing; } g.Input = i > 300 && i < 3000 ? WorldSim.Pack(new Command { MoveX = MathF.Sin(i / 200f), MoveZ = MathF.Cos(i / 200f), Run = true }) : default; g.Update(1 / 60.0); if (g.State == GuestState.Playing) gs.Show(g); gs.World.Events.Clear(); if (at > 0 && took < 0 && gs.WorldHash() == hs.WorldHash()) { took = L.Now - at; burst = (int)(H.BytesOut - b0); } }
     Ok(at > 0 && took >= 0 && took < 2, "the island goes with everything on it, on both PCs", $"{H.Log.Count} changes, alike after {took:0.0} s, {burst} bytes in that time, at most {most} in one step"); Ok(H.InputTrouble(1).missing - miss0 < 20, "  and the guest plays on through it", $"inputs missing since: {H.InputTrouble(1).missing - miss0}"); double ship = 0; for (int s = 0; s < hw.Isles.Ships.Length; s++) { int f = hw.Isles.Ships[s].Food; if (!hw.Food.Alive[f]) continue; ship = Math.Max(ship, Math.Sqrt(Math.Pow(hw.Food.X[f] - gs.World.Food.X[f], 2) + Math.Pow(hw.Food.Z[f] - gs.World.Food.Z[f], 2))); }
-    Ok(ship < 6, "ships sail at the same places", $"at most {ship:0.0} m apart"); Ok(g.LargestCorrection < 0.6 * 600, "the own body (it eats the ground under its feet, and hears of that a round trip later)", $"{g.Corrections / 60.0:0.0} corrections a second, largest {g.LargestCorrection:0.0} m, body of 600 m"); double far = 0; for (int k = 0; k < 2; k++) far = Math.Max(far, Math.Abs(hw.Monsters[k].X - gs.World.Monsters[k].X)); Ok(far < 5, "at rest both stand at the same places", $"{far:0.0} m"); Ok(gs.WorldHash() == hs.WorldHash(), "the same things are left");
+    Ok(ship < 6, "ships sail at the same places", $"at most {ship:0.0} m apart"); Ok(g.LargestShare < 0.6, "the own body (it eats the ground under its feet, and hears of that a round trip later)", $"{g.Corrections / 60.0:0.0} corrections a second, largest {g.LargestCorrection:0.0} m, never more than {g.LargestShare:0.00} of the body's radius (600 m at first, over 1000 at the end)"); double far = 0; for (int k = 0; k < 2; k++) far = Math.Max(far, Math.Abs(hw.Monsters[k].X - gs.World.Monsters[k].X)); Ok(far < 5, "at rest both stand at the same places", $"{far:0.0} m"); Ok(gs.WorldHash() == hs.WorldHash(), "the same things are left");
 }
 
 void Seats()

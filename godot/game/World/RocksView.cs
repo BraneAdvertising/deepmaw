@@ -49,7 +49,7 @@ public partial class RocksView : Node3D
             if (P[i].Y < -0.3f && P[i + 1].Y < -0.3f && P[i + 2].Y < -0.3f) continue; var me = F[i / 3].Normalized();
             foreach (int e in new[] { 0, 2, 1 }) { var p = P[i + e]; var n = Vector3.Zero; foreach (int o in at[Key(p)]) if (F[o].Normalized().Dot(me) > 0.8f) n += F[o]; float s = 0.62f + 0.38f * Math.Clamp(p.Y / 0.6f, 0, 1); V.Add(p); Q.Add(n.Normalized()); C.Add(new Color(col.R * s, col.G * s, col.B * s)); }   // the engine wants the other way round than three.js
         }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = V.ToArray(); arr[(int)Mesh.ArrayType.Normal] = Q.ToArray(); arr[(int)Mesh.ArrayType.Color] = C.ToArray(); var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); return m;
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = V.ToArray(); arr[(int)Mesh.ArrayType.Normal] = Q.ToArray(); arr[(int)Mesh.ArrayType.Color] = C.ToArray(); var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr); return m;
     }
     /// <summary>A ball of 20 * 4^detail triangles, wound outwards.</summary>
     static List<Vector3> Ball(int detail)

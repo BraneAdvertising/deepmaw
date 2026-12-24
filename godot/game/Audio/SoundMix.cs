@@ -17,7 +17,7 @@ public sealed class SoundMix
         Bus("Cries", "World", echo); Bus("Town", "World"); Bus("TownFar", "Town", new AudioEffectLowPassFilter { CutoffHz = 1900, Resonance = 0.4f }); Bus("Air", "World"); tune = Bus("Tune", "Music", lensMusic);
         Bus("Reel", "Effects", new AudioEffectHighPassFilter { CutoffHz = 60 }, new AudioEffectLowPassFilter { CutoffHz = 4300, Resonance = 0.6f });
         Bus("Own", "Effects", new AudioEffectLowPassFilter { CutoffHz = 2600, Resonance = 0.5f });   // the hero's own voice when head and ear are under water: in the bones, not through the water
-        int m = AudioServer.GetBusIndex("Master"); bool has = false; for (int i = 0; i < AudioServer.GetBusEffectCount(m); i++) has |= AudioServer.GetBusEffect(m, i) is AudioEffectHardLimiter; if (!has) AudioServer.AddBusEffect(m, new AudioEffectHardLimiter { CeilingDb = -1.5f, Release = 0.15f });
+        int m = AudioServer.GetBusIndex(Names.Of("Master")); bool has = false; for (int i = 0; i < AudioServer.GetBusEffectCount(m); i++) has |= AudioServer.GetBusEffect(m, i) is AudioEffectHardLimiter; if (!has) AudioServer.AddBusEffect(m, new AudioEffectHardLimiter { CeilingDb = -1.5f, Release = 0.15f });
     }
     static int Bus(string name, string to, params AudioEffect[] fx)
     {
@@ -31,7 +31,7 @@ public sealed class SoundMix
     public void Step(float dt, bool under, float street, bool space)
     {
         duckFor -= dt; if (duckFor <= 0) duck *= MathF.Exp(-dt / 0.45f); now += (duck - now) * (1 - MathF.Exp(-dt / 0.05f));
-        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Hits"), -3 * now); AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Tune"), -6 * now);
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.Of("Hits")), -3 * now); AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex(Names.Of("Tune")), -6 * now);
         cut *= MathF.Pow((under ? 620 : 20500) / cut, 1 - MathF.Exp(-dt / (under ? 0.05f : 0.09f))); lens.CutoffHz = cut; lensMusic.CutoffHz = MathF.Max(900, cut);
         float k = 1 - MathF.Exp(-dt / 0.4f); wet += ((under ? 0.28f : space ? 0.22f : 0.03f + 0.17f * street) - wet) * k; room.Wet = wet; room.RoomSize = under ? 0.85f : space ? 0.9f : 0.35f + 0.25f * street; room.Damping = under ? 0.9f : 0.55f;
         back += ((under || space ? -60 : -26 + 14 * street) - back) * k; echo.Tap1LevelDb = back; echo.Tap2LevelDb = back - 5;

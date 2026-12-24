@@ -33,7 +33,7 @@ public partial class TitleStage : Node3D
     /// <summary>The one whose turn it is stands on the shore; the one before is gone.</summary>
     void Enter()
     {
-        if (body != null) { body.QueueFree(); m.Alive = false; w.Monsters.Clear(); } float th = 1, d = w.Island.CoastAt(th) - 0.5f * R; m = w.Add(new Monster(Shows[at].Who, MathF.Cos(th) * d, MathF.Sin(th) * d, R, MathF.Atan2(MathF.Cos(th), MathF.Sin(th)) + 0.75f)); AddChild(body = new KaijuView(m, w)); since = 0;
+        if (body != null) { body.QueueFree(); m.Alive = false; w.Monsters.Clear(); } float th = 1, d = w.Island.CoastAt(th) - 0.5f * R; m = w.Add(new Monster(Shows[at].Who, MathF.Cos(th) * d, MathF.Sin(th) * d, R, MathF.Atan2(MathF.Cos(th), MathF.Sin(th)) + 0.75f)); AddChild(body = new KaijuView(m, w)); since = 0; Ahead.Common();   /* once somebody stands there; the title itself comes first */
     }
     bool again; void Again() => again = true;
     public override void _Process(double dt)

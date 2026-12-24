@@ -63,6 +63,12 @@ public static class Scenes
         "beach" => new View[] { new(Shore(104, -78, 19, -60, 6, 0, 46), Shore(76, -70, 12, -60, 6, 0, 42), 1, 4), new(Shore(-34, -38, 1.9f, 70, 24, 1, 42), Shore(-26, -36, 1.7f, 70, 14, 1, 40), 1), new(Shore(26, 30, 0.7f, 4, -40, 3, 44), Shore(14, 16, 0.5f, 0, -40, 3, 40), 1) },
         /* a street downtown at night, then low over the asphalt, at the height of what is coming */
         "wanted" => new View[] { new(new(Stand.Avenue, new(0, 13, 4), new(0, 8, 150), 48), new(Stand.Avenue, new(0, 8, 22), new(0, 7, 150), 46), 2), new(new(Stand.Street, new(2.5f, 0.7f, 6), new(-2, 5, 90), 52), new(Stand.Street, new(2.5f, 0.8f, 16), new(-2, 5, 90), 50), 1) },
+        /* the hospital from the crossing before it, then along its front to the ambulance bay */
+        "mercy" => new View[] { new(new(Stand.Site, new(-50, 13, 37), new(4, 9, 0), 48), new(Stand.Site, new(-40, 9, 35), new(4, 9, 0), 45), 2, 5), new(new(Stand.Site, new(44, 3.2f, 33), new(20, 5, 9), 46), new(Stand.Site, new(39, 2.6f, 31), new(18, 5, 9), 43), 1), new(new(Stand.Site, new(7.2f, 2.5f, 13.6f), new(-4, 1.5f, 5.5f), 58), new(Stand.Site, new(5.4f, 2.2f, 13.2f), new(-4, 1.4f, 5.5f), 54), 0, 3.4f) },
+        /* the sandbags from inside the line, then over the shoulders of those who stand behind them */
+        "cordon" => new View[] { new(new(Stand.Site, new(5, 6, 34), new(0, 1.6f, 0), 46), new(Stand.Site, new(3, 3.2f, 24), new(0, 1.8f, 0), 42), 2), new(new(Stand.Site, new(-6.5f, 4.6f, -14), new(3, 0.5f, 50), 50), new(Stand.Site, new(-3.5f, 3.6f, -12), new(2, 0.5f, 50), 46), 1), new(new(Stand.Site, new(6.4f, 1.7f, 4.5f), new(-3.5f, 1.4f, -3), 46), new(Stand.Site, new(5.2f, 1.7f, 4), new(-3.5f, 1.4f, -3), 42), 1) },
+        /* the whole base over its gate, along the runway to the hangars, and the one building nobody talks about */
+        "fort" => new View[] { new(new(Stand.Site, new(118, 82, 212), new(-18, 0, 20), 46), new(Stand.Site, new(96, 62, 196), new(-18, 0, 20), 44), 2), new(new(Stand.Site, new(34, 5, 122), new(0, 34, 0), 50), new(Stand.Site, new(24, 5, 102), new(0, 36, 0), 48), 1), new(new(Stand.Site, new(9, 2.6f, 150), new(-30, 2.4f, 96), 46), new(Stand.Site, new(3, 2.6f, 148), new(-30, 2.4f, 96), 44), 1) },
         _ => Array.Empty<View>(),   // chapter 1 has none: the newsreel is its opening
     };
 
@@ -73,6 +79,20 @@ public static class Scenes
     {
         var r = new Row(v, 0.15f).Say("Please do not feed the... what is that?"); var q = new Row(v, 0.3f).Do(CueKind.Roar, 0, 0, 0.4f).Do(CueKind.Scare, 14);
         return new("lifeguard", new Shot[] { new(MathF.Max(3.4f, r.T), new(Stand.Witness, new(2.2f, 2.1f, -5), new(0, 0.9f, 0.5f), 44), new(Stand.Witness, new(1.8f, 1.8f, -3.4f), new(0, 0.8f, 0.65f), 38), r.Done) { Slow = 0.6f }, new(2.6f, Hero(0.5f, 8, 1.2f, 1.5f, 44), Hero(0.3f, 7, 1, 1.6f, 43), q.Done) { Slow = 0.7f } });
+    }
+    /// <summary>Hangar 9 opens (web: reveal in js/fort.js): six lines, one to a shot.</summary>
+    public static Scene Reveal(Voice v)
+    {
+        Row One(string s, float at, float gap = 0.3f) => new Row(v, at).Say(s, gap); static Cam S(float x, float y, float z, float lx, float ly, float lz, float fov) => new(Stand.Site, new(x, y, z), new(lx, ly, lz), fov); static Cam P(Stand w, float a, float up, float d, float look, float to, float fov) => new(w, new(a, up, d), new(0, look, to), fov);
+        var a = new Row(v, 0).Do(CueKind.Fade, 1).Do(CueKind.Place, 0, 0, 0.02f).Do(CueKind.Fade, 0, 1, 0.5f).Say("Fort Calder had one building left."); var bq = new Row(v, 0.2f).Do(CueKind.Open, 0, 0, 0.4f).Say("Hangar 9 was never on the map."); var c = One("PROJECT FERROX · PROTOTYPE · NOT FOR PUBLIC DISPLAY", 0.3f); c.T = MathF.Max(c.T, 5.2f);
+        var d = new Row(v, 0.15f).Do(CueKind.Roar, 1, 0, 1.2f).Say("It had one working eye. It only needed one."); var e = One("For the first time, the creature looked up.", 0.4f); var f = One("The army had built a bigger monster. In a shed.", 0.3f).Do(CueKind.Loose).Card("RETREAT TO THE SEA", "It is bigger than you", 2.8f, 2.6f);
+        return new("reveal", new Shot[] { new(MathF.Max(3, a.T), S(-52, 20, 150, 0, 34, 0, 48), S(-42, 22, 132, 0, 36, 0, 46), a.Done), new(MathF.Max(4.8f, bq.T), S(-24, 11, 108, 0, 30, 0, 52), S(-14, 9, 88, 0, 33, 0, 54), bq.Done), new(c.T, S(54, 5, 100, 0, 34, 8, 56), S(48, 5, 90, 0, 36, 40, 58), c.Done) { Linear = true }, new(MathF.Max(3.8f, d.T), P(Stand.Rival, 0.4f, 2.2f, 3.4f, 1.8f, 0, 46), P(Stand.Rival, 0.25f, 2, 2.8f, 1.85f, 0, 43), d.Done) { Shake = 0.004f }, new(MathF.Max(3.4f, e.T), P(Stand.Rival, 1.3f, 2.6f, 2.8f, 0.8f, 1, 48), P(Stand.Rival, 1.45f, 2.4f, 2.6f, 0.9f, 1, 42), e.Done), new(f.T + 0.4f, P(Stand.Versus, 2.2f, 1.7f, 4.4f, 1.2f, 1, 50), P(Stand.Versus, 2, 2, 5.2f, 1.3f, 1, 52), f.Done) { Slow = 0.8f } }) { SkipTo = 5 };
+    }
+    /// <summary>Chapter 6 ends in the water: the hero wades out, the machine waits on the shore.</summary>
+    public static Scene AtSea(Voice v)
+    {
+        static Cam P(Stand w, float a, float up, float d, float look, float to, float fov) => new(w, new(a, up, d), new(0, look, to), fov); var a = new Row(v, 0.4f).Say("Our creature made a sensible decision.").Say("The sea had made it. The sea would hide it."); var b = new Row(v, 0.4f).Do(CueKind.Roar, 1).Say("Above, the machine waited. Machines are patient."); var c = new Row(v, 0.4f).Say("So are trenches.", 0.9f); c.T = MathF.Max(c.T, 3); c.Do(CueKind.Fade, 1, 0.9f, 1);
+        return new("closing", new Shot[] { new(a.T, Hero(MathF.PI - 0.5f, 6, 2.2f, 1, 48), Hero(MathF.PI - 0.15f, 8, 3.4f, 0.8f, 50), a.Done) { Slow = 0.8f }, new(b.T, P(Stand.Versus, 0.7f, 2, 5, 1.3f, 1, 42), P(Stand.Versus, 0.5f, 1.8f, 4.4f, 1.4f, 1, 38), b.Done) { Slow = 0.8f }, new(c.T, P(Stand.Rival, 0.35f, 1.5f, 3.8f, 1.5f, 0, 46), P(Stand.Rival, 0.2f, 1.2f, 4.6f, 1.4f, 0, 44), c.Done) { Slow = 0.6f } });
     }
     /// <summary>The chapter is won: the hero from the front, then from behind, walking off to where the next chapter begins.</summary>
     public static Scene Closing(string line, string second, Voice v)
