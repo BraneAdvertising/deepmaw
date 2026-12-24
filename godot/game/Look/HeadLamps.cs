@@ -13,7 +13,7 @@ public partial class HeadLamps : Node3D
     public override void _Ready()
     {
         var card = new PlaneMesh { Size = new Vector2(Wide, Long), CenterOffset = new Vector3(0, 0, Long / 2), Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/beam.gdshader"), RenderPriority = 1 } }; float h = w.Island.Half;
-        many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = card, InstanceCount = Math.Max(1, w.Crowd.Cars), VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = many, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new(-h, -5, -h), new(2 * h, 80, 2 * h)) });
+        many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = card, InstanceCount = Math.Max(1, w.Crowd.Cars), VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = many, Layers = Fx.Bodies /* no burnt ground and no dust is painted on light: pale dust made it a white sheet */, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new(-h, -5, -h), new(2 * h, 80, 2 * h)) });
     }
     /// <summary>on: how far the lamps are lit, 0..1 (Look.LampLight).</summary>
     public void Draw(float blend, Vector3 eye, float on)

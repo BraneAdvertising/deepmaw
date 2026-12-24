@@ -42,7 +42,7 @@ float six(vec3 d, vec2 tu, vec4 s4, vec2 s2) { vec3 l = vec3(d.x * tu.y + d.y * 
 
 void fragment() {
 	vec4 t = mix(pic(UV, cell), pic(UV, cell2), page.y);
-	lit4 = page.x > 1.5 ? vec4(0.6) : mix(side(UV, cell), side(UV, cell2), page.y); lit2 = vec2(0.15 + 0.8 * t.r, 0.10 + 0.9 * pow(1.0 - t.b, 2.0));   // before and behind come from the first sheet: how light it is, how thin it is
+	lit4 = page.x > 1.5 ? vec4(0.6) : mix(side(UV, cell), side(UV, cell2), page.y) * mix(0.62, 1.0, smoothstep(0.05, 0.55, t.b));   /* thin rims catch less than the baked pictures say: else a cloud at night is a bubble */ lit2 = vec2(0.15 + 0.8 * t.r, 0.10 + 0.5 * pow(1.0 - t.b, 2.0));   // before and behind come from the first sheet: how light it is, how thin it is
 	vec2 g = vec2(lit4.r - lit4.g, lit4.b - lit4.a) * 0.62; g = vec2(g.x * turn.y - g.y * turn.x, g.x * turn.x + g.y * turn.y); NORMAL = normalize(vec3(g, 0.55));   // for the light of the sky
 	float a = t.a * tint.a; a = clamp(mix(a, smoothstep(1.0 - tint.a, 1.15 - 0.15 * tint.a, t.a * (0.55 + 0.45 * t.r) + 0.12), 0.45) * step(0.004, t.a) * step(0.001, tint.a), 0.0, 1.0);   // it thins out in holes instead of fading like glass
 	vec4 dp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0); float gap = (dp.z / dp.w - VERTEX.z) * -1.0;
