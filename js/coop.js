@@ -159,7 +159,7 @@ export class Coop {
     this.mateRv = rv;   /* the friend's revive hold on ME (0..1): pauses my bleed-out, fills my bar */
     if (revN > this.seenRev) { this.seenRev = revN; const me = this.me; if (me.ko && me.alive && !me.dead) this.revived(); }
   }
-  reviveHint() { const g = this.g; return document.body.classList.contains('touch') ? 'Hold REVIVE' : g.pad && g.pad.on ? 'Hold X' : 'Hold E'; }
+  reviveHint() { const g = this.g; return document.body.classList.contains('touch') ? 'Hold REVIVE' : g.pad && g.pad.on ? 'Hold ' + g.pad.glyph('X') : 'Hold E'; }
   held() {
     const g = this.g; if (g.paused || (g.cine && g.cine.active)) return false; if (g.keys && g.keys.KeyE) return true;
     const pd = g.pad; if (pd && pd.on && pd.down(2)) return true;

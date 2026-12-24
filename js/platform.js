@@ -103,6 +103,10 @@ function settings(g) {
     if (k < 2) return frame(ts); const per = k * 1000 / st.hz; if (ts < due - 500 / st.hz) { requestAnimationFrame(limited); return; } due = Math.max(due + per, ts + per / 2); return frame(ts); }; g.raf = limited;
   const pick = (k, v) => { if (k === 'monitor') { D.monitor(+v); return; } st[k] = k === 'mode' ? v : +v; draw(); D.display({ [k]: st[k] }); if (k === 'scale') g.applySize(); };
   for (const k in defs) for (const id of ['m-dm-' + k, 'p-dm-' + k]) { const el = $(id); if (el) el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(k, b.dataset.v); }); }
+  /* rumble (js/rumble.js): a row once a gamepad has been seen */
+  { const last = [...document.querySelectorAll('#mv-settings .mn-set .mn-row')].find((e) => e.querySelector('#m-inv')); if (last && g.pad) { last.insertAdjacentHTML('afterend', '<div class="mn-row hidden"><span>Rumble</span><div class="seg" id="m-dm-rumble"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>');
+    const el = $('m-dm-rumble'), show = () => { for (const b of el.children) b.classList.toggle('on', (b.dataset.v === '1') === g.pad.rumble.on); }; show(); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { g.pad.rumble.set(b.dataset.v === '1'); show(); } });
+    const seen = () => el.parentElement.classList.remove('hidden'); addEventListener('gamepadconnected', seen); if (g.pad.get()) seen(); } }
   D.onDisplay((o) => { for (const k of ['mode', 'hz', 'monitors', 'monitor']) if (o[k] !== undefined) st[k] = o[k]; draw(); }); draw(); if (st.scale !== 1) g.applySize();
 }
 
@@ -126,7 +130,7 @@ function importSave() {
 
 function desktop(saveState) {
   document.body.classList.add('desktop');
-  { const s = document.createElement('style'); s.textContent = 'body.desktop .seg [data-v="mobile"]:not(.on){display:none}body.desktop #m-dm-scale{flex-wrap:nowrap}body.desktop #m-dm-scale button{flex-basis:0;padding-left:4px;padding-right:4px}body.desktop #menu *{scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.35) transparent}'; document.head.appendChild(s); }   /* the phone graphics level is not a choice on a PC */
+  { const s = document.createElement('style'); s.textContent = 'body.desktop .seg [data-v="mobile"]:not(.on){display:none}body.desktop #m-dm-scale{flex-wrap:nowrap}body.desktop #m-dm-scale button{flex-basis:0;padding-left:4px;padding-right:4px}body.pad,body.pad *{cursor:none!important}body.desktop #menu *{scrollbar-width:thin;scrollbar-color:rgba(236,229,211,.35) transparent}'; document.head.appendChild(s); }   /* the phone graphics level is not a choice on a PC */
   const g = window.__dm;
   if (!g || !g.renderer) {   /* main.js stopped: no WebGL 2 */
     const t = $('l-txt'), tip = $('l-tip'), bar = $('l-bar'); if (bar) bar.style.display = 'none'; if (tip) tip.textContent = '';

@@ -8,7 +8,7 @@ Found by building the Linux app (`npm run pack:linux`), starting it under Xvfb a
 | 2 | **One copy of the save, seconds old.** A save that is whole but wrong (a new story begun by mistake, a bad import) overwrites the only copy a moment later. No way back in the game, no way to find the folder | done: Settings, *Older saves*: one a day (10) and one before chapters are lost (10) |
 | 3 | **Several monitors.** Full screen opens wherever the window last stood; no choice; what happens when a monitor is unplugged was never written | done, but only the choosing is tested; no second monitor here |
 | 4 | **High refresh rates.** The only limits are 60 and 120: 60 on a 144 Hz monitor shows frames for 2, 3, 2, 3 refreshes (it stutters). Title screen and pause menu draw as fast as the monitor for nothing | done: limits divide the refresh rate evenly, menus about 60; not seen on a fast monitor |
-| 5 | **Gamepad.** Pulling the cable or an empty battery does not pause. No rumble. The mouse arrow stays on the picture. PlayStation pads read "A B X Y" | open |
+| 5 | **Gamepad.** Pulling the cable or an empty battery does not pause. No rumble. The mouse arrow stays on the picture. PlayStation pads read "A B X Y" | done: `js/rumble.js`, `js/pad.js`, test `pad.js`; no real gamepad has been tried |
 | 6 | **Graphics level** starts at Medium on every computer, from an old laptop to the newest card | open |
 | 7 | **Quit** only on the title screen, two steps from a running game | open |
 | 8 | **Credits and licences** cannot be read in the game | open |
