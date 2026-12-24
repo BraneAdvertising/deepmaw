@@ -4321,3 +4321,15 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 **Side effect, for the modes lane:** its newcomer wins Free Play with two rivals more often: 100 matches each, 65 % before, 76 % now (standard error about 4.5). Making up for missed meals (CatchUp 1.8) hardly changes it: the hero gains because the rivals are hurt.
 **Tests:** fight all passed, modes all passed, core 275 passed 0 failed, same all passed with the stored sums (nothing to store anew), all run before CatchUp was added.
 **Not verified:** by hand; online.
+
+## 2026-12-24 Port, STREET lane, step 9: people in the towns of the far islands (branch h33/city, on port/next f2484cf2)
+
+- **Goal (lead session):** people's reactions in the towns of the far islands, which stood empty.
+- **Changed:** `godot/game/Street/FarPeople.cs` (new): up to 600 people round the camera, only in towns of the first sea and only within 700 m; they walk between the blocks, stare, film and point at a monster far off, run from a near one, slide along walls, stop and cower at the shore; under a monster's feet they are gone. Drawn with the far bodies of the crowd (100 triangles when small). `godot/game/Scale/IslesView.cs`: one line that adds it (`--nofolk=1` leaves it out).
+- **A picture only:** no food, no rules, nothing for the net; every PC has its own people there. They cannot be eaten.
+- **Checked** (`--folk=1` plays 15 s of it at once and counts), R 4 and R 15 at 6200,2300, R 25 at -1120,2640: 600, 375 and 450 people; 0 in the sea; 0, 1 and 0 in houses (first version: 8, 40, 12). 0.17 to 0.56 ms a picture in a debug build, the first picture up to 4.5 ms.
+- **Seen in pictures:** `docs/art/port/street_7.jpg` (R 4 and R 15 on the shore).
+- **To know:** right after a jump (`--at=`) a still shows the far houses as plain boxes: IslesView looks at 40 groups a picture to choose the fine shape. Letting it look at all of them once gave the right houses; the limit is unchanged. For the picture of the sheet it was lifted for one run.
+- **Tests:** `dotnet run --project godot/test`: 278 passed, 0 failed ("the street lives" 0.865 and 1.398 ms in two runs: the machine's noise is as large as the margin to 1.5); `godot/test/same`: 24 PASS.
+- **Not verified:** movement seen live; eating a far town with people running; the next sea has none (they would be smaller than a point); a real card.
+- **Commits:** 9754336e, merges 0627e70d and 2c4b26c5, and the one of this entry.
