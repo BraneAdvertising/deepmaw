@@ -19,6 +19,8 @@ public sealed class Fighter
     public float Down, Fall, FallTime, Stun, Safe, StunFree; public int Falls;
     /// <summary>Feet planted, arms up: it takes about half of what it sees coming.</summary>
     public bool Braced;
+    /// <summary>0..1: a rival announces its big attack (it stands and shows it before it comes); for the pose.</summary>
+    public float Warns;
 
     // the attack under way
     public Attack Attack; public Phase Phase; public float T, Wind, Contact, Hold, Recoil, Rest, Lunge; public int Victim = -1; public bool Torn, Missed; public Part Site; public int Chomps;
