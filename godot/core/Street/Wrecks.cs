@@ -99,7 +99,7 @@ public sealed partial class Crowd
         lies[i] += dt; if (Wreck[i] == 3) { if (lies[i] > 90) lies[i] = 90; return; }
         if (Wreck[i] == 2)
         {   // after a while, when no monster is near, it is towed away and drives again
-            if (lies[i] < 75) return; foreach (var m in w.Monsters) if (m.Alive && (m.X - Cx[i]) * (m.X - Cx[i]) + (m.Z - Cz[i]) * (m.Z - Cz[i]) < 160 * 160) return; Wreck[i] = Dent[i] = 0; Pitch[i] = Roll[i] = Lift[i] = 0; Put(i); Cyaw[i] = alongX[i] ? cd[i] * MathF.PI / 2 : cd[i] > 0 ? 0 : MathF.PI; food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); return;
+            if (lies[i] < 75) return; foreach (var m in w.Monsters) if (m.Alive && (m.X - Cx[i]) * (m.X - Cx[i]) + (m.Z - Cz[i]) * (m.Z - Cz[i]) < 160 * 160) return; Wreck[i] = Dent[i] = 0; Left[i] = false; Pitch[i] = Roll[i] = Lift[i] = 0; Put(i); Cyaw[i] = alongX[i] ? cd[i] * MathF.PI / 2 : cd[i] > 0 ? 0 : MathF.PI; food.Move(CarFood[i], Cx[i], Cy[i], Cz[i], Cyaw[i]); return;
         }
         Cx[i] += wx[i] * dt; Cz[i] += wz[i] * dt; wy[i] -= 12 * dt; Lift[i] += wy[i] * dt; Cyaw[i] += spin[i] * dt; Roll[i] += rolls[i] * dt; float g = town.Island.HeightAt(Cx[i], Cz[i]); Cy[i] = g;
         Wall(ref Cx[i], ref Cz[i], 1.1f, ref wx[i], ref wz[i]);

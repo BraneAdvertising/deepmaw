@@ -49,6 +49,11 @@ public static class StreetChecks
             int cars = 0, bad = 0, least = 999; for (uint q = 1; q <= 6; q++) { var w = new World(q); Populate.Town(w); int here = 0; foreach (var i in w.Furniture.All) if (i.What == Thing.Covered) { here++; float a = MathF.Sin(i.Yaw), b = MathF.Cos(i.Yaw); for (float d = -2.1f; d <= 2.1f; d += 0.7f) if (w.Town.Solid(i.X + a * d, i.Y + 0.5f, i.Z + b * d) || w.Town.OutRoad(i.X + a * d, i.Z + b * d)) { bad++; break; } } cars += here; least = Math.Min(least, here); }
             T.Check("covered cars stand in the gardens, not in walls or on roads", least >= 5 && bad == 0, $"6 towns: {cars}, at least {least} in each, {bad} badly placed");
         }
+        {   // drivers: before a monster on the boulevard they turn round or leave the car; nobody stays off the road, and the cars left are fetched when it has gone
+            var w = new World(7); Populate.Town(w); var c = w.Crowd; var m = w.Add(new Monster(Species.Deepmaw, 0, 60, 4, 0)); for (int i = 0; i < 60 * 40; i++) { m.In.MoveZ = i / 600 % 2 == 0 ? 1 : -1; w.Step(); w.Events.Clear(); } int left = 0, moving = 0; for (int i = 0; i < c.Cars; i++) if (c.Left[i]) { left++; if (c.Cv[i] > 0.1f && c.Wreck[i] == 0) moving++; }
+            int turned = c.TurnedRound, gone = c.Abandoned; m.X = 3000; m.Z = 3000; m.In = default; for (int i = 0; i < 60 * 40; i++) { m.X = 3000; m.Z = 3000; w.Step(); w.Events.Clear(); } int still = 0; for (int i = 0; i < c.Cars; i++) if (c.Left[i] && w.Food.Alive[c.CarFood[i]] && c.Wreck[i] == 0) still++;
+            T.Check("drivers turn round before a monster or leave the car", turned > 10 && gone > 5 && left > 0 && moving <= 3 && still == 0, $"{turned} turned round, {gone} were left; {left} stand at the end, {moving} still rolling; {still} left 40 s after it has gone");
+        }
         {   // Free Play starts away from the boulevard: something small to eat within 20 steps (30 radii) of where the player comes ashore, and on the way inland
             int spots = 0, empty = 0, least = 999, hares = 0, walls = 0; var near = new int[8192]; for (uint q = 1; q <= 8; q++)
             {

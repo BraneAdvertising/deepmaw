@@ -5778,3 +5778,21 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - `shaders/city/front.gdshaderinc`: a white upright line in a shop window (a sign error where one looks straight in) is gone.
 - Picture: docs/art/port/city_18.jpg (scene demo/city.tscn: floors, rooms, furniture, bent steel, pipes).
 - Tests: city 34 passed, 0 failed, before the last shader line. Not run: all others. Not measured: triangles in the battle after this. Not verified: a real card, motion.
+## 2026-12-24, port, street lane (branch h33/city), step 16: people look back, drivers turn or leave the car, a hand for the umbrella, cats, the feet no longer slide
+
+- Goal (from the lead): flight like people, a hand for the umbrella, our walk against published numbers, small life, words in the street.
+- **Drivers** (`core/Street/Drivers.cs`, new): before a monster above R 0.9 more than half turn round in the road and race off past red lights, others stop and leave the car; doors open, lamps off, one in four with its alarm lights. Half a minute after the monster has gone the cars drive on. Nobody is seen to climb out.
+- **People** look over the shoulder while they run (`person.gdshader`, `Umbrellas.cs`, `Back`). Helping up, stumbling, running into houses were there before. Not made: hiding in a doorway.
+- **Umbrella**: the right arm holds the stick (the arm of the movement "talk").
+- **Walk**: reckoned from the curves in people.py: a foot is on the ground 59 % of the cycle, both 19 %. A review found by web search gives about 20 % for both feet; about 60 % for one foot is the usual figure, no source opened; no source found for step length to leg length (ours 0.71). The reckoning showed a fault: the feet go 1.26 m in a cycle, the game turned the cycle every 1.05 m, so they slid by a fifth. Now 1.25. Running not checked.
+- **Small life**: cats on covered cars and some benches, away in one leap (`AnimalsView.cs`). Pigeons were there. Not made: cats on walls, leaves and paper in the wind of a giant. **Words**: shop names and signs were there (step 10); posters still have patterns without words.
+- Tests: core 398 passed, 0 failed (new: "drivers turn round before a monster or leave the car": 57 turned, 30 left, 0 left after it had gone), "the street lives" 0.80 ms; net_test all passed; both before the last change (the length of the walking cycle). After it: city passed; `same` 3 FAIL "as stored", expected, the sums must be stored anew. modes and fight not run.
+- Pictures: `docs/art/port/street_13.jpg`. Not verified: movement live, a cat's leap, a real card, a real match online (the host does not send which cars are left), the view at R 12.
+
+## 2026-12-24, port, street lane (branch h33/city), step 17: the town's traffic stands still after three minutes. FOUND, NOT MENDED
+
+- Goal (from the lead, docs/REVIEW_DEC24.md, find 9): cars jam for ever at rubble. It is worse: they jam without any rubble or monster. Seed 7, nobody in town, cars that stand: 302 of 500 after 20 s, 425 after 60 s, 500 after 190 s. "The street lives" did not see it: it asks only whether a car has moved at all within the first minute.
+- Main cause: a car that turns at the end of a street faces back at once but is still sliding out of the old lane (`Crowd.Drive`, `laneNow`). It meets the queue that stood behind it, both stop, and a car that stands cannot slide on. 48 such pairs at 190 s; every queue grows from them. Whether this is older than this week was not checked.
+- Tried, NOT in the game: `docs/street_traffic_try.patch` (apply with `git apply`). It ignores cars of the other direction, lets one who has stood 6 s pass those who stand across, and makes cars turn or be left at rubble. Then 351 of 500 stand after 190 s instead of 500: better, still clogging, about 34 behind somebody who stands across on a crossing. Next: do not drive onto a crossing whose far side is full.
+- The rubble part of the patch is not proven: in the one run made for it the count of turned and left cars did not change.
+- Tests: none but the counts above. The game code is unchanged by this step.
