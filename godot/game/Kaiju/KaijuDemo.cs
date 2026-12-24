@@ -52,7 +52,7 @@ public partial class KaijuDemo : Node3D
         if (wait-- > 0) { if (wait == 1 && !led) { led = true; t = -lead; while (t < -1e-4f) Go(); } if (wait < 2) Aim(); return; }
         if (strip == null) { strip = Image.CreateEmpty(480 * n, 320, false, Image.Format.Rgb8); }
         var pic = GetViewport().GetTexture().GetImage(); pic.Convert(Image.Format.Rgb8); strip.BlitRect(pic, new Rect2I(0, 0, 480, 320), new Vector2I(480 * taken++, 0));
-        if (taken >= n) { strip.SavePng(shot ?? "user://strip.png"); GD.Print($"SHOT {shot}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); GetTree().Quit(); SetProcess(false); return; }
+        if (taken >= n) { strip.SavePng(shot ?? "user://strip.png"); GD.Print($"SHOT {shot}, draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)}"); QuitGuard.Now(GetTree()); SetProcess(false); return; }
         float next = taken * dur / n; while (t < next) Go(); Aim(); wait = 2;
     }
     void Aim()

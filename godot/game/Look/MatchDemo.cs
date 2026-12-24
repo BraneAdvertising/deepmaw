@@ -20,7 +20,7 @@ public partial class MatchDemo : Node3D
     }
     public override void _Process(double delta)
     {
-        if (done || main.World.Time < 0.05f) return; done = true; main.SetProcess(false); try { Play(); } catch (Exception e) { GD.Print("FAIL " + e); } GetTree().Quit();
+        if (done || main.World.Time < 0.05f) return; done = true; main.SetProcess(false); try { Play(); } catch (Exception e) { GD.Print("FAIL " + e); } QuitGuard.Now(GetTree());
     }
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]   // or the compiler swaps this loop in the middle of the match, 20 ms that look like the game's
     void Play()

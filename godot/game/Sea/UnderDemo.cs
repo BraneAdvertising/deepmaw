@@ -40,6 +40,6 @@ public partial class UnderDemo : Node3D
     async void Take()
     {
         int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { t += Main.ArgF("every", 0.4f); Draw(); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
-        GD.Print($"SHOT {shot} under {water.Under} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} {corals} {life}"); GetTree().Quit();
+        GD.Print($"SHOT {shot} under {water.Under} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} {corals} {life}"); QuitGuard.Now(GetTree());
     }
 }
