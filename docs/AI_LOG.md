@@ -3952,3 +3952,12 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 **Now:** sweep against an equal one: R 8 2.4 R far at 8.3 R/s, R 80 2.5 R at 4.3 R/s. A leap of a giant now carries as far in its own lengths as a small one's (before it fell short). At sea R 8: near 90 %, undecided 0 % of 24. Army against R 60: 359 hits in two minutes, health 1.00.
 **Tests:** fight all passed; godot/test 251 passed, 0 failed; DEEPMAW.csproj 0 errors; modes 1 FAILED (88 / 57 / 38 %, Skill.Of); scale all passed.
 **Not verified:** fights at sea in a picture (the strips stand on the test plain, R 120), online with the slower knock (host and guest run the same Move), a real match up to R 300.
+
+## 2026-12-24 · fight lane (h33/fight) · fights of three and four
+**Goal (lead session):** in Free Play rivals fight each other, take turns, and there is a clear reason to join or flee.
+**Measured first** (`test/fight -- crowd 12`, new): rivals already fight each other 14 % of the time; two on the hero is rare (0.2 %, the modes lane's rule). But two on one struck at the same time 24 % of the time, three 43 %, and felled one that stands still in 19 and 13 s (one alone: 38 s).
+**Changed:** `core/Combat/Turns.cs` (new: several computers on one take turns, 5 s at most, the next one warns and comes at once), `core/Ai/Duelist.cs` (who waits stays 1.3 times farther out and does not attack; its foe's own opponent never waits), `test/fight/Crowd.cs` (new, three checks), `Program.cs`. In the interface lane's `game/Ui/GameLink.cs`, one method (`Company`): "Fights GORMAUL, 40 % left" for a near rival that is busy, a reason to join; "2 against you" and "Waits for its turn", a reason to leave.
+**Now:** strike at once 0 %; down after 38 / 32 / 31 s against one, two, three. A duel of two is unchanged (modes gives the same 88 / 57 / 38 % as before this step).
+**Tests:** fight all passed; ui all PASS; DEEPMAW.csproj 0 errors; modes 1 FAILED (Skill.Of, the modes lane is on it). godot/test 251 passed, 0 failed, run before the last small change to Turns.cs and again after the merge below.
+**Not verified:** the new words in a picture of a match; online (they are shown in matches on one PC only); by hand.
+**Not done:** rivals that join a fight of two others, or leave when outnumbered: that is Mind.cs of the modes lane.
