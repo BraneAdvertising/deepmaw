@@ -92,7 +92,7 @@ public partial class SoundView : Node3D
     bool Start(in Later l)
     {
         fresh++;         int i = Places.Ask(l.Kin, l.Score, now, l.Take.Seconds / l.Speed, out _, l.Cue.Id); if (i < 0) return false; var p = voices[i].P; Started++;
-        p.Stream = l.Take.Stream; p.Bus = l.Bus; p.VolumeDb = l.Db; p.MaxDb = 24; p.PitchScale = l.Speed; p.GlobalPosition = l.At; p.Play(); if (Tally != null) { Tally.TryGetValue(l.Cue.Name, out int n); Tally[l.Cue.Name] = n + 1; Heard(l.Cue.Name, l.Db + l.Take.M); } return true;
+        p.Stream = l.Take.Stream; p.Bus = Names.Of(l.Bus); p.VolumeDb = l.Db; p.MaxDb = 24; p.PitchScale = l.Speed; p.GlobalPosition = l.At; p.Play(); if (Tally != null) { Tally.TryGetValue(l.Cue.Name, out int n); Tally[l.Cue.Name] = n + 1; Heard(l.Cue.Name, l.Db + l.Take.M); } return true;
     }
     /// <summary>Tests (--soundlog): how often each sound was started; printed when the scene ends. --soundrec=file.wav: everything that was heard; works without a screen (--headless), in real time. --soundfor=40: ends by itself.</summary>
     public SortedDictionary<string, int> Tally; int mostAtOnce; float secs = Main.ArgF("soundfor", float.MaxValue);
@@ -110,7 +110,7 @@ public partial class SoundView : Node3D
             if (level < -70 || began == frame) return; began = frame;   /* a long recording takes milliseconds to open: one in a picture, and from its start (looking for another place takes longer) */ var t = Bank.One(bed); if (t == null) return; h = held[(bed, key)] = new Held { M = t.M };
             if (at.HasValue) { AddChild(h.P = Player3D(bus)); h.P.Stream = t.Stream; h.P.MaxDb = 24; h.P.GlobalPosition = at.Value; h.P.VolumeDb = -80; h.P.Play(); } else { AddChild(h.Flat = new AudioStreamPlayer { Stream = t.Stream, Bus = bus, VolumeDb = -80 }); h.Flat.Play(); }
         }
-        h.Seen = frame; h.Speed = speed; float g = 1; if (at.HasValue && h.P != null) { var e = HeardAt(at.Value, carry, sourceR); g = e.Gain; h.P.GlobalPosition = at.Value; if (bus is "Near" or "Mid" or "Far") h.P.Bus = Band(e.Cutoff); else if (bus == "Town") h.P.Bus = e.Cutoff > 6000 ? "Town" : "TownFar"; }
+        h.Seen = frame; h.Speed = speed; float g = 1; if (at.HasValue && h.P != null) { var e = HeardAt(at.Value, carry, sourceR); g = e.Gain; h.P.GlobalPosition = at.Value; if (bus is "Near" or "Mid" or "Far") h.P.Bus = Names.Of(Band(e.Cutoff)); else if (bus == "Town") h.P.Bus = Names.Of(e.Cutoff > 6000 ? "Town" : "TownFar"); }
         h.Want = g < 0.003f ? -80 : level - h.M + Mathf.LinearToDb(g);
     }
 
