@@ -11,6 +11,8 @@ namespace Deepmaw;
 /// Use:  var p = KaijuPack.Of(form);  p.Lod(0);  p.Shape("snarl_L", 0.5f);  p.Break("brk_fluke", true);  p.Show("tooth_upper_L3", false).</summary>
 public sealed partial class KaijuPack
 {
+    /// <summary>The body that throws the shadow is coarser than the one that is seen: where a flat triangle of it stood out of the finer hide it laid a dark square on it (the root of DEEPMAW's tail). So it is a little slimmer, in lengths of the body's radius.</summary>
+    const float Slim = 0.035f;
     sealed class Joined { public ArrayMesh Mesh; public Skin Skin; public int Stage; public string Name; public bool Shadow; public readonly List<(string part, int surface, int from, byte[] on)> Parts = new(); }
     static readonly Dictionary<string, List<Joined>> made = new(); static readonly HashSet<string> taken = new(); static readonly Regex Name = new(@"^(.*?)_LOD(\d)", RegexOptions.Compiled);
     public readonly List<MeshInstance3D> Pictures = new(), Shadows = new(); readonly List<(Joined j, MeshInstance3D n)> all = new(); readonly HashSet<string> off = new(); int stage = -1; bool gone; static int alive; List<string> parts;
@@ -74,7 +76,7 @@ public sealed partial class KaijuPack
             {
                 var a = (ArrayMesh)m.Mesh; if (m.Skin != j.Skin && !Same(m.Skin, j.Skin)) throw new InvalidOperationException($"{m.Name}: another skin"); if (!m.Transform.IsEqualApprox(Transform3D.Identity)) throw new InvalidOperationException($"{m.Name}: moved node"); for (int q = 0; q < a.GetSurfaceCount(); q++)
                 {
-                    if ((shadow ? null : m.GetActiveMaterial(q)) != mat) continue; var r = a.SurfaceGetArrays(q); int b0 = v.Count, i0 = ix.Count; var p = (Vector3[])r[(int)Mesh.ArrayType.Vertex]; int n = p.Length; v.AddRange(p); var pn = (Vector3[])r[(int)Mesh.ArrayType.Normal]; var pt = (float[])r[(int)Mesh.ArrayType.Tangent]; if (!shadow) { nn.AddRange(pn); t.AddRange(pt); uv.AddRange((Vector2[])r[(int)Mesh.ArrayType.TexUV]); }
+                    if ((shadow ? null : m.GetActiveMaterial(q)) != mat) continue; var r = a.SurfaceGetArrays(q); int b0 = v.Count, i0 = ix.Count; var p = (Vector3[])r[(int)Mesh.ArrayType.Vertex]; int n = p.Length; var pn = (Vector3[])r[(int)Mesh.ArrayType.Normal]; if (shadow && pn != null) for (int i = 0; i < n; i++) v.Add(p[i] - pn[i] * Slim); else v.AddRange(p); var pt = (float[])r[(int)Mesh.ArrayType.Tangent]; if (!shadow) { nn.AddRange(pn); t.AddRange(pt); uv.AddRange((Vector2[])r[(int)Mesh.ArrayType.TexUV]); }
                     var pb = (int[])r[(int)Mesh.ArrayType.Bones]; if (pb.Length != 4 * n) throw new InvalidOperationException($"{m.Name}: not four bones"); bo.AddRange(pb); we.AddRange((float[])r[(int)Mesh.ArrayType.Weights]); foreach (int i in (int[])r[(int)Mesh.ArrayType.Index]) ix.Add(b0 + i); spans.Add((Name.Match(m.Name).Groups[1].Value, i0, ix.Count - i0)); if (shapes.Count == 0) continue;
                     var have = a.GetBlendShapeCount() > 0 ? a.SurfaceGetBlendShapeArrays(q) : null; for (int s = 0; s < shapes.Count; s++)
                     {

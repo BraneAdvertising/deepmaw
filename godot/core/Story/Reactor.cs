@@ -19,7 +19,7 @@ public sealed class Reactor : ISystem
     public Reactor(World world, Monster m, Brawl fights, ShoreLife shore, Level level, uint seed, float angle)
     {
         w = world; hero = m; b = fights; life = shore; r = new Rng(seed ^ 0x8f15u); float d = w.Island.CoastAt(angle) + 120, x = MathF.Cos(angle) * d, z = MathF.Sin(angle) * d; Boss = w.Add(new Monster(Species.Ferrox, x, z, Ratio * m.R, MathF.Atan2(m.X - x, m.Z - z)) { GrowthMul = 0 });
-        var s = Skill.Of(level is Level.Easy or Level.Normal ? Level.Easy : Level.Normal) with { Damage = level switch { Level.Easy => 0.36f, Level.Normal => 0.42f, _ => 0.6f } };   /* one step kinder than in a duel: here it has to be felled three times */ b.Enter(Boss, s, true); ate[0] = m.Eaten; foreach (var (p, l) in new[] { (Power.Ray, 1), (Power.Dash, 1), (Power.Stomp, 2), (Power.Sweep, 1), (Power.Atomic, 1) }) Boss.Powers.SetLevel(p, l); Boss.Powers.SetWait(Power.Atomic, 1e6f); basic = level switch { Level.Easy => 0.94f, Level.Normal => 1, _ => 1.04f }; Boss.SpeedMul = basic;
+        var s = Skill.Of(level is Level.Easy or Level.Normal ? Level.Easy : Level.Normal) with { Damage = level switch { Level.Easy => 0.36f, Level.Normal => 0.42f, _ => 0.46f } };   /* one step kinder than in a duel: here it has to be felled three times */ b.Enter(Boss, s, true); ate[0] = m.Eaten; foreach (var (p, l) in new[] { (Power.Ray, 1), (Power.Dash, 1), (Power.Stomp, 2), (Power.Sweep, 1), (Power.Atomic, 1) }) Boss.Powers.SetLevel(p, l); Boss.Powers.SetWait(Power.Atomic, 1e6f); basic = level switch { Level.Easy => 0.94f, Level.Normal => 1, _ => 1.04f }; Boss.SpeedMul = basic;
         for (int i = 0; i < 5; i++) hero.Powers.SetLevel((Power)i, Math.Max(hero.Powers.Level((Power)i), i switch { 1 or 2 or 4 => 2, _ => 1 }));
     }
     public void Restore(int phase) { Phase = Math.Clamp(phase, 1, 3); Downs = Phase - 1; Rise = 1; Boss.SpeedMul = basic * (Phase > 1 ? 1.06f : 1); }
@@ -63,7 +63,7 @@ public sealed class Reactor : ISystem
     /// <summary>Once a picture while that scene runs: the blast spreads over the city, then each of them grows eightfold in its shot.</summary>
     public void Fallout(int shot, float t)
     {
-        if (Ape == null) return; if (shot == 0 && spread < 2 && t > 1.4f + 2.2f * spread) { float f = spread++ == 0 ? 0.35f : 0.75f, x = Boss.X + inX * way * f, z = Boss.Z + inZ * way * f; w.Emit(EventKind.Blast, x, w.Island.HeightAt(x, z) + 20, z, 130, Boss.Id); }
+        if (Ape == null) return; if (shot == 0 && spread < 1 && t > 1.4f) { spread++; float f = 0.2f /* near the shore: a second one inland burnt the next picture out to white */, x = Boss.X + inX * way * f, z = Boss.Z + inZ * way * f; w.Emit(EventKind.Blast, x, w.Island.HeightAt(x, z) + 20, z, 130, Boss.Id); }
         if (shot >= 1) Grow(Ape, shot > 1 ? 1 : (t - 1.8f) / 3.4f); if (shot >= 2) Grow(Rat, shot > 2 ? 1 : (t - 1.8f) / 3.4f);
     }
     static void Grow(Monster m, float u) { m.R = m.PrevR = m.PeakR = Small * MathF.Pow(Grown / Small, Num.Clamp01(u)); m.Mass = Growth.MassOf(m.R); m.Form = Growth.Form(m.R); }
