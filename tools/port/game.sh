@@ -2,7 +2,7 @@
 # Builds the game:  bash tools/port/setup.sh templates  (once), then  bash tools/port/game.sh
 # Result: godot/out/build/DEEPMAW-windows.zip (unpack, double click DEEPMAW.exe) and the same game for Linux in out/build/linux. Nothing of it is committed.
 set -e
-cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
+bash "$(dirname "$0")/loose.sh"; cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
 echo "$(git rev-parse --short HEAD) $(date -u +%Y-%m-%d)" > build.txt
 # (the settings are put back when it ends, however it ends)
 trap 'cp "$B/../export_presets.keep" "$B/../../export_presets.cfg"; git -C "$B/../.." update-index --no-skip-worktree export_presets.cfg' EXIT; cp export_presets.cfg out/export_presets.keep

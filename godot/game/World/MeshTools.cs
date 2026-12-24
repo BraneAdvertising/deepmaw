@@ -12,4 +12,14 @@ public static class MeshTools
     {
         shapes ??= noShapes; levels ??= noLevels; m.AddSurfaceFromArrays(kind, arrays, shapes, levels, flags); GC.KeepAlive(arrays); GC.KeepAlive(shapes); GC.KeepAlive(levels); GC.KeepAlive(m);
     }
+    /// <summary>SurfaceTool.AppendFrom that holds the mesh until the engine is done with it: one made only for the call may be collected meanwhile ("Handle is not initialized").</summary>
+    public static void Append(this SurfaceTool st, Mesh from, int surface, Transform3D at) { st.AppendFrom(from, surface, at); GC.KeepAlive(from); GC.KeepAlive(st); }
+}
+
+/// <summary>Engine calls with an optional container that the C# layer would make itself and lose too early (see MeshTools). All such calls of the engine are listed in tools/port/loose.sh, which fails when one is used directly.</summary>
+public static class Held
+{
+    [ThreadStatic] static Godot.Collections.Array progress;
+    /// <summary>ResourceLoader.LoadThreadedGetStatus: there the engine writes into the container, freed or not.</summary>
+    public static ResourceLoader.ThreadLoadStatus LoadStatus(string path) { progress ??= new(); var s = ResourceLoader.LoadThreadedGetStatus(path, progress); GC.KeepAlive(progress); return s; }
 }
