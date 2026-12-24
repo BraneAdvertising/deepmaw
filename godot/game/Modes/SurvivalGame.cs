@@ -64,7 +64,7 @@ public partial class SurvivalGame : Node3D
 
     /// <summary>Before a step: where everybody was.</summary>
     public void Keep() { while (figures.Count < Game.People.Count) figures.Add(Somebody(figures.Count)); for (int i = 0; i < Game.People.Count; i++) { var p = Game.People[i]; var f = figures[i]; f.Px = p.X; f.Py = p.Y; f.Pz = p.Z; } }
-    void Step() { var p = Game.Person; if (p.Under > 0) p.WantUse = p.WantFlare = p.WantDive = false; Keep(); runner?.Step(World.Dt); World.Step(); }
+    void Step() { var p = Game.Person; if (p.Under > 0) p.WantUse = p.WantFlare = p.WantDive = false; Keep(); runner?.Step(World.Dt); if (Main.Arg("creep") != null) { p.WantCrouch = true; p.WantSprint = p.WantDive = false; p.MoveX = MathF.Sin(Main.ArgF("creep", 0)); p.MoveZ = MathF.Cos(Main.ArgF("creep", 0)); }   /* --creep=way, for pictures: the test player never creeps */ World.Step(); }
     static float Dist(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
 
     bool told, left; readonly float playFor = Main.ArgF("playfor", -1);

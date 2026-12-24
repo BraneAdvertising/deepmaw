@@ -16,7 +16,7 @@ public partial class TownView : Node3D
     public TownView(Town t, int from, int count) { town = t; this.from = from; this.count = count; }
     readonly int from, count; static ArrayMesh[] nearShapes, farShapes; static ShaderMaterial skin;
     /// <summary>The material of whole houses, one for all towns.</summary>
-    public static ShaderMaterial Skin() => skin ??= Surfaces.Mat("city/house", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")));
+    public static ShaderMaterial Skin() => skin ??= Surfaces.Mat("city/house", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("shop_words", GD.Load<Texture2D>("res://assets/street/words.png")));
     static (int, int) At(Building b) => ((int)Mathf.Floor(b.X / Piece), (int)Mathf.Floor(b.Z / Piece));
 
     public override void _Ready()
