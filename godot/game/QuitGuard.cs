@@ -12,6 +12,6 @@ public static class QuitGuard
 {
     public static void Now(SceneTree tree, int code = 0)
     {
-        new Thread(() => { Thread.Sleep(3000); Process.GetCurrentProcess().Kill(); }) { IsBackground = true, Name = "QuitGuard" }.Start(); tree.Quit(code);
+        Safety.Clear(); new Thread(() => { Thread.Sleep(3000); Process.GetCurrentProcess().Kill(); }) { IsBackground = true, Name = "QuitGuard" }.Start(); tree.Quit(code);
     }
 }
