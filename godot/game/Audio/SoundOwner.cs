@@ -40,7 +40,7 @@ public partial class SoundView
         if (hit == null) return; if (seen) { unseen = 0; if (!chased && now - stung > gap) { chased = true; stung = now; Sound1(away < 15 ? "spot.near" : away < 40 ? "spot.mid" : "spot.far", -19, 7); } return; }
         if (chased && (unseen += (float)Math.Min(0.1, GetProcessDeltaTime())) > after) Lost();
     }
-    void Lost() { chased = false; unseen = 0; if (now - stung > 1.5f) Sound1("spot.lost", -21, 4); }
+    void Lost() { chased = false; unseen = 0; if (now - stung > 1.5f) Sound1("spot.lost", -19.5f, 4); }
     /// <summary>The person of a survival round, every picture: how near a hunter is that could eat it, whether one is after it; out of breath, running, badly hurt.</summary>
     public void Lives(bool alive, bool hunted, float away, bool winded, bool running)
     {
