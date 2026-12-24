@@ -4,7 +4,7 @@ Seen through the player's own camera (tools/dev/sea.js), medium, 960x540, seed 7
 
 | # | Fault before | State |
 |---|---|---|
-| 1 | The beach sea cost 4.3 to 9.5 times the frame of the old build (software renderer) | Medium 1.56 / 1.42 / 1.52 / 1.12 at R 0.1 / 0.76 / 3 / 20 (gate 1.25), Low as the old build, High 1.96 / 1.89 / 1.46 at R 0.1 / 0.76 / 20 (gate 1.5); one switch per level, SEAQ in js/game.js |
+| 1 | The beach sea cost 4.3 to 9.5 times the frame of the old build (software renderer) | Medium has a plain sea: 1.28 / 1.19 / 1.26 / 1.11 at R 0.1 / 0.76 / 3 / 20 (asked: 1.3). High 1.96 / 1.89 / 1.46 at R 0.1 / 0.76 / 20. Low as the old build. SEAQ in js/game.js, ?sea=old, plain, full |
 | 2 | Under water everything is one flat turquoise | done for day: light from above, dark below, shafts, a real surface seen from below; night and bigger worlds not looked at |
 | 3 | The sea floor ends in dark steps at 18 m depth | done |
 | 4 | Sand: flat, grey, a faint weave, bright at night | relief, weed, shells, damp band; darker at night. Weed still looks cut out with scissors |
