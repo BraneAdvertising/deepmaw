@@ -25,6 +25,10 @@ public partial class SoundProof : Node3D
         var w = main.World; var p = main.Player; p.In = default; float s = w.Time; p.In.MoveX = MathF.Cos(0.2f * s); p.In.MoveZ = MathF.Sin(0.2f * s);
         if (scene == "dive") { float u = s % 14; p.In.Down = u is > 3 and < 8; p.In.Jump = u is > 8 and < 11.5f; if (p.Air && !asked) { asked = true; GD.Print($"LEAP at {s:F1} s, R {p.R:F1}"); } if (!p.Air) asked = false; }
         if (scene == "beast" && s > 3 && !asked) { asked = true; w.Match.Hunters.Meet(Enum.Parse<Core.Combat.Beast>(Main.Arg("kind", "GreatWhite"), true), p); foreach (var h in w.Match.Hunters.All) if (h.Live) GD.Print($"BEAST {h.Kind} {h.Length:F1} m"); }
+        if (scene == "beast" && Main.Arg("staged") != null && asked)   /* the sea here is too shallow for the greatest: they turn away. Then only the order of things is played, at the places where it would happen */
+        {
+            int id = Array.FindIndex(w.Match.Hunters.All, q => q.Live); if (id >= 0) { var h = w.Match.Hunters.All[id]; h.Mood = s % 12 is > 5 and < 7 ? Chase.Rush : Chase.Stalk; h.T = 0; float far = h.Mood == Chase.Rush ? MathF.Max(0.5f, 7 - s % 12) : 2.2f; h.X = h.PrevX = p.X + far * h.Length * 0.6f; h.Z = h.PrevZ = p.Z; h.Y = h.PrevY = -0.05f * h.Length; void At(float when, EventKind k) { if (s % 12 >= when && (s - World.Dt) % 12 < when) w.Emit(k, h.X, 0, h.Z, h.Length, id, p.Id); } At(3, EventKind.Lunge); At(7, EventKind.Maul); if (s > 26) At(8, EventKind.Beaten); }
+        }
         if (w.Match.Hunters.Bites > bangs) { bangs = w.Match.Hunters.Bites; GD.Print($"BITTEN at {s:F1} s"); }
     }
     /// <summary>finish: --who=ferrox ends a beaten rival in its own way, over and over (--r is its size). lock: two that have their jaws in each other.</summary>

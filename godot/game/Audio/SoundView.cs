@@ -205,7 +205,7 @@ public partial class SoundView : Node3D
     /// <summary>Rivals are heard before they are seen: between fights they growl from where they stand.</summary>
     void Mutter(float dt)
     {
-        mutter -= dt; if (mutter > 0 || world == null) return; mutter = 3.5f + 4.5f * GD.Randf(); Monster best = null; float bg = 0.1f;
+        mutter -= dt; if (mutter > 0 || world == null) return; mutter = (3.5f + 4.5f * GD.Randf()) * (Abyss != null || Reactor != null ? 2.2f : 1); /* one alone is not to grumble all the time */ Monster best = null; float bg = 0.1f;
         foreach (var m in world.Monsters) { if (!m.Alive || m == hero || m.Air) continue; float g = HeardAt(V(m), 2.2f, m.R).Gain; if (g > bg) { bg = g; best = m; } } if (best != null) Play(muttering[(int)best.Species], V(best), best.R); else if (hero != null && hero.Alive && GD.Randf() < 0.35f) Play(muttering[(int)hero.Species], V(hero), hero.R, 0.7f);
     }
 }
