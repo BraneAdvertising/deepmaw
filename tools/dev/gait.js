@@ -4,7 +4,7 @@
    cad: steps per second; jerk: largest change of the head's speed between two frames (radii/s) */
 const root = process.env.H_ROOT || require('path').join(__dirname, '..', '..'), H = require(root + '/tools/test/h.js'), fs = require('fs'); const E = process.env;
 (async () => {
-  const t = await H.start({ viewport: { width: 640, height: 400 } }), p = t.page, out = __dirname + '/out'; fs.mkdirSync(out, { recursive: true });
+  const t = await H.start({ title: false, viewport: { width: 640, height: 400 } }), p = t.page, out = __dirname + '/out'; fs.mkdirSync(out, { recursive: true });
   try {
     const setup = async () => { await t.load('?seed=7&q=' + (E.Q || 'medium')); await t.manual();
     await p.evaluate(async ([hero, dens, mood]) => {
