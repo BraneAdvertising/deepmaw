@@ -42,11 +42,13 @@ public partial class Main : Node3D
         if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Modes.Sparring()); Player = World.Match.Hero; }   // Sparring stands in for the fight lane's own IBrawl
         else Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
+        Player.Frenzy = new Frenzy();
         AddChild(new LookStandIn(Setup.Hour));
         AddChild(new IslandView(World.Island));
         AddChild(sea = new SeaView(World.Island, World.Sea));
         AddChild(food = new FoodView(World.Food));
-        AddChild(hero = new KaijuView(Player)); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); }
+        AddChild(hero = new KaijuView(Player)); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); CoreView.Dress(v, m.Species); }
+        if (World.Match != null) { AddChild(new CoreView(World)); pilot = new Core.Modes.Pilot(World.Match, ArgF("skill", 0.3f), Setup.Seed); }
         AddChild(camera = new ChaseCamera(Player));
         AddChild(controls = new Controls(camera));
         var layer = new CanvasLayer(); AddChild(layer);
@@ -75,9 +77,10 @@ public partial class Main : Node3D
         GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
         GetTree().Quit();
     }
-    int prey = -1;
+    int prey = -1; Core.Modes.Pilot pilot;
     void Hunt()
     {
+        if (pilot != null) { pilot.Step(World); return; }   // in a match the test player fights and runs as well
         var f = World.Food; var m = Player;
         if (prey < 0 || !f.Alive[prey])
         {
