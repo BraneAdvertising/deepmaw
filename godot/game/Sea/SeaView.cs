@@ -26,6 +26,10 @@ public partial class SeaView : MeshInstance3D
     public void Follow(Vector3 eye, float time) { if (sea.Gale != gale) Waves(); Position = new Vector3(Mathf.Snapped(eye.X, 0.5f), 0, Mathf.Snapped(eye.Z, 0.5f)); mat.SetShaderParameter("time", time); RenderingServer.GlobalShaderParameterSet("sea_time", time); RenderingServer.GlobalShaderParameterSet("sea_gale", sea.Gale); /* the wet sand follows the same waves */ }
     /// <summary>The body that stirs the water: foam where it breaks the surface and two arms of a wake; behind it and behind all others churned water. dt 0: time stands still.</summary>
     public void Body(Monster m, System.Collections.Generic.List<Monster> all, float dt) { wake.Begin(m.X, m.Z, m.R, dt); if (all == null) wake.Body(m); else foreach (var o in all) if (o.Alive) wake.Body(o); wake.Arms(dt); wake.End(mat); bool afloat = m.Depth > 0.15f * m.R && !m.Air; float k = afloat ? Num.Clamp01(m.Depth / m.R) : 0; mat.SetShaderParameter("body", new Vector4(m.X, m.Z, m.R, k)); mat.SetShaderParameter("body_go", new Vector3(MathF.Sin(m.Yaw), MathF.Cos(m.Yaw), m.SpeedNow)); }
+    /// <summary>Lays foam on the water: a round patch of radius r, ragged, that dies away like a wake.</summary>
+    public void Foam(float x, float z, float r, float strength) => wake.Patch(x, z, r, strength);
+    /// <summary>For pictures that play ahead without drawing: the wakes go on, every sixth step, so that they are as old as the swim.</summary>
+    public void Ahead(World world, Monster m) { if (world.Tick % 6 != 0) return; wake.Begin(m.X, m.Z, m.R, 6 * World.Dt); foreach (var o in world.Monsters) if (o.Alive) wake.Body(o); wake.Arms(6 * World.Dt); }
     /// <summary>A small picture of heights drawn by the card with the same uniforms, for the check against core.</summary>
     public ShaderMaterial Probe(Vector4 area) { var p = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/probe.gdshader") }; foreach (var n in new[] { "coast", "half_size", "time", "waves", "wave_t", "gale" }) p.SetShaderParameter(n, mat.GetShaderParameter(n)); p.SetShaderParameter("area", area); return p; }
     static ArrayMesh Rings()

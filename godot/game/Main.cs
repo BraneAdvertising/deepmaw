@@ -45,7 +45,7 @@ public partial class Main : Node3D
         Player.Frenzy = new Frenzy();
         AddChild(new LookStandIn(Setup.Hour));
         IslandView ground; AddChild(ground = new IslandView(World.Island));
-        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World.Island, 7)); AddChild(drift = new Drift(World)); AddChild(splash = new Splashes(World)); { float h = MathF.Sin((Setup.Hour - 6) / 12.6f * MathF.PI); under.Light(new Vector3(0.5f, MathF.Max(0.1f, h), 0.4f).Normalized(), MathF.Max(0.04f, h)); }   // the look lane calls Light when its sun moves
+        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); AddChild(spray = new LipSpray(World.Island, World.Sea)); if (Arg("noreef") == null) AddChild(corals = new ReefView(World.Island, 7)); AddChild(drift = new Drift(World)); AddChild(splash = new Splashes(World) { Sea = sea }); { float h = MathF.Sin((Setup.Hour - 6) / 12.6f * MathF.PI); under.Light(new Vector3(0.5f, MathF.Max(0.1f, h), 0.4f).Normalized(), MathF.Max(0.04f, h)); }   // the look lane calls Light when its sun moves
         AddChild(food = new FoodView(World.Food)); AddChild(plants = new PlantsView(World));
         AddChild(isles = new IslesView(World)); isles.OfHome.AddRange(new Node3D[] { ground, food, plants }); if (corals != null) isles.OfHome.Add(corals); isles.HomeTaken += sea.NoCoast; look = new FarLook(this);
         AddChild(hero = new KaijuView(Player)); foreach (var m in World.Monsters) if (m != Player) { var v = new KaijuView(m); AddChild(v); others.Add((m, v)); CoreView.Dress(v, m.Species); }
@@ -62,7 +62,7 @@ public partial class Main : Node3D
     {
         t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (bot) Hunt();
-        if (shot != null) while (World.Time < shotAfter - 0.2f) { if (bot) Hunt(); World.Step(); food.Apply(World.Events); isles.Apply(World.Events); plants.Apply(World.Events); splash.Apply(World.Events); World.Events.Clear(); }   // a picture: play ahead without drawing
+        if (shot != null) while (World.Time < shotAfter - 0.2f) { if (bot) Hunt(); World.Step(); sea.Ahead(World, Player); food.Apply(World.Events); isles.Apply(World.Events); plants.Apply(World.Events); splash.Apply(World.Events); splash.Draw(World.Dt); World.Events.Clear(); }   // a picture: play ahead without drawing
         int n = shot != null || strip != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); long t0 = Stopwatch.GetTimestamp();
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
@@ -75,7 +75,7 @@ public partial class Main : Node3D
     /// <summary>Plays on without drawing until something is so (tests).</summary>
     public void Ahead(Func<bool> until)
     {
-        for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); food.Apply(World.Events); isles.Apply(World.Events); plants.Apply(World.Events); isles.Follow(World.Dt); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
+        for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); sea.Ahead(World, Player); food.Apply(World.Events); isles.Apply(World.Events); plants.Apply(World.Events); isles.Follow(World.Dt); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
     }
     Strip strip;
     async void TakeShot()
