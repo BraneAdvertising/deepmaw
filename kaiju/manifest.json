@@ -21948,9 +21948,9 @@
      "stance": "High-shouldered knuckle walker",
      "glow": "#ffb13a",
      "triangles": [
-      26464,
-      11279,
-      1452
+      26478,
+      11285,
+      1453
      ],
      "measurements": {
       "lowest": -0.0080904,
@@ -21958,15 +21958,15 @@
       "bodyLength": 2.4637675
      },
      "bytes": {
-      "gormaul_f0.glb": 4970112,
-      "gormaul_f0_wounded_basecolor.webp": 103032,
-      "gormaul_f0_wounded_normal.webp": 241728,
-      "gormaul_f0_wounded_orm.webp": 141360,
-      "gormaul_f0_wounded_emissive.webp": 123780,
-      "gormaul_f0_charge_emissive.webp": 250064,
-      "gormaul_f0_order.webp": 111470
+      "gormaul_f0.glb": 4922072,
+      "gormaul_f0_wounded_basecolor.webp": 107686,
+      "gormaul_f0_wounded_normal.webp": 242078,
+      "gormaul_f0_wounded_orm.webp": 138156,
+      "gormaul_f0_wounded_emissive.webp": 117152,
+      "gormaul_f0_charge_emissive.webp": 248756,
+      "gormaul_f0_order.webp": 112734
      },
-     "totalBytes": 5941546,
+     "totalBytes": 5888634,
      "bones": {
       "root": {
        "parent": null,
@@ -24078,13 +24078,13 @@
       "source": "Sculpted in code (tools/ape), maps computed per texel from the volume"
      },
      "sha256": {
-      "gormaul_f0.glb": "ac49cb10986d734670e39d68a338274fd5c2c7ebb5e630e1f3ebc435e91a8196",
-      "gormaul_f0_wounded_basecolor.webp": "4517dc09d9393626744a3354d519fe1580032881f0247d66a9952dfc97586874",
-      "gormaul_f0_wounded_normal.webp": "fb2565656fd5c12ee0f3157469218ff5b3371782e6f0da9734950031f958c6eb",
-      "gormaul_f0_wounded_orm.webp": "5a29e0d287631d2fa700b1ead21504ddb17232d2df24e9c0d45903063730f1c9",
-      "gormaul_f0_wounded_emissive.webp": "17d0a19e8113c3e9d18f91fb6cfbf9f232022bfd619f1f3b2f6b035a757791ae",
-      "gormaul_f0_charge_emissive.webp": "c0f42ff48f44ba709c42e6356125f94ab6ff9de38facdaa2724ca53a88313166",
-      "gormaul_f0_order.webp": "cde1fd0fd39617a1ed5237da77842a8ebb3eaba18d728b75590c22f773e59fe7"
+      "gormaul_f0.glb": "32991ea90f807ae0549f08dc0ca3ac45617e3af805747c966ce225f3e7974bd2",
+      "gormaul_f0_wounded_basecolor.webp": "3d35e69c287565d2acd5cea569df1f6aeac168f1131706df5bf129b7cbeeccf5",
+      "gormaul_f0_wounded_normal.webp": "c83642e18d6b88d86590436bb914ad4624f416d741c9e11304fab422696c88d7",
+      "gormaul_f0_wounded_orm.webp": "0447a3eb22065510a23fa71426afc68b108d32be08a5b61c5120c0e3e2d361a1",
+      "gormaul_f0_wounded_emissive.webp": "fccaf55de397acbaf02edcfb215fb362ac5489a767b2fea8e86554f277d458f7",
+      "gormaul_f0_charge_emissive.webp": "8c8310ed1a9bbc8fa03bf2a527bf118011ba0a4268c5f13083c5c6f1d32098ab",
+      "gormaul_f0_order.webp": "336f164be69e8dd2655028f16985fc36f63bcfa0bfa1b8311f64fc2db99d6703"
      },
      "limitations": [
       "Surface clearance of the new model has not been swept; the figures of the old model do not apply.",
@@ -24100,9 +24100,9 @@
      "stance": "High-shouldered knuckle walker",
      "glow": "#ffb13a",
      "triangles": [
-      26702,
-      11296,
-      1370
+      26706,
+      11298,
+      1371
      ],
      "measurements": {
       "lowest": -0.0045392,
@@ -24110,15 +24110,15 @@
       "bodyLength": 2.1991987
      },
      "bytes": {
-      "gormaul_f1.glb": 5037040,
-      "gormaul_f1_wounded_basecolor.webp": 105764,
-      "gormaul_f1_wounded_normal.webp": 250584,
-      "gormaul_f1_wounded_orm.webp": 149360,
-      "gormaul_f1_wounded_emissive.webp": 147982,
-      "gormaul_f1_charge_emissive.webp": 262278,
-      "gormaul_f1_order.webp": 115196
+      "gormaul_f1.glb": 5028812,
+      "gormaul_f1_wounded_basecolor.webp": 110578,
+      "gormaul_f1_wounded_normal.webp": 250760,
+      "gormaul_f1_wounded_orm.webp": 148782,
+      "gormaul_f1_wounded_emissive.webp": 142724,
+      "gormaul_f1_charge_emissive.webp": 259888,
+      "gormaul_f1_order.webp": 115990
      },
-     "totalBytes": 6068204,
+     "totalBytes": 6057534,
      "bones": {
       "root": {
        "parent": null,
@@ -24295,8 +24295,8 @@
        "parent": "head",
        "translation": [
         0.1168519,
-        0.1721183,
-        0.3541973
+        0.1750101,
+        0.360945
        ],
        "rotation": [
         0,
@@ -24306,16 +24306,16 @@
        ],
        "position": [
         0.1168519,
-        2.0278801,
-        0.9135463
+        2.0307719,
+        0.920294
        ]
       },
       "eye_R": {
        "parent": "head",
        "translation": [
         -0.1168519,
-        0.1721183,
-        0.3541973
+        0.1750101,
+        0.360945
        ],
        "rotation": [
         0,
@@ -24325,8 +24325,8 @@
        ],
        "position": [
         -0.1168519,
-        2.0278801,
-        0.9135463
+        2.0307719,
+        0.920294
        ]
       },
       "tongue_1": {
@@ -25167,26 +25167,26 @@
        "parent": "head",
        "position": [
         0.1168519,
-        2.0278801,
-        0.9492799
+        2.0307719,
+        0.9560275
        ],
        "translation": [
         0.1168519,
-        0.1721183,
-        0.3899309
+        0.1750101,
+        0.3966785
        ]
       },
       "anchor_eye_R": {
        "parent": "head",
        "position": [
         -0.1168519,
-        2.0278801,
-        0.9492799
+        2.0307719,
+        0.9560275
        ],
        "translation": [
         -0.1168519,
-        0.1721183,
-        0.3899309
+        0.1750101,
+        0.3966785
        ]
       },
       "anchor_foot_L": {
@@ -26230,13 +26230,13 @@
       "source": "Sculpted in code (tools/ape), maps computed per texel from the volume"
      },
      "sha256": {
-      "gormaul_f1.glb": "66e69ad84a54b3041726e030c172f0a67ec35ffe0b87d2b2cecaae2d702391a6",
-      "gormaul_f1_wounded_basecolor.webp": "ceb3d17175674204c3d65ebf50a21f4895ac140e3b36db994dec3394854151ac",
-      "gormaul_f1_wounded_normal.webp": "473f16f692220c02b33b875d38f70fae46c3a10df1aa1b425e57e4a191f3b6e9",
-      "gormaul_f1_wounded_orm.webp": "2c8e6a9d4776537e152ee07a41471b0d8e004dd649ac5a3948a261cc441cfacb",
-      "gormaul_f1_wounded_emissive.webp": "4db2bc062b9f5413d25b13f04dad05df1fdfbfc39363b2aa8865eae10c30dbcf",
-      "gormaul_f1_charge_emissive.webp": "5fc128a98362d013062d1031c668a91fab6743e0b83fe6c34ed0b765e4bcf027",
-      "gormaul_f1_order.webp": "53d287e43ef2e00c627ee24a711c130138984d226cc194184ab9fa2bc8004566"
+      "gormaul_f1.glb": "cf9bf3a1854c9602784bf9cbb6153e6d135927ad488147ccbd88173ba3ffde93",
+      "gormaul_f1_wounded_basecolor.webp": "2b6156f167ac8d552e6065a20b49d408235c92c49d372a2cab87bc4a825bebac",
+      "gormaul_f1_wounded_normal.webp": "953cd5317d28405ff819f0bb28ffd82eb7ec7bb32e1fb25402f4ce6e11c950ea",
+      "gormaul_f1_wounded_orm.webp": "9a7fe1c114f45c6bd86629217e83b994427292fe86d0f19b8498c0bd0e35ab6c",
+      "gormaul_f1_wounded_emissive.webp": "e74144077c5e1e608c03242b405c52c20e02ca1effaf4f5286e4abfd4e502368",
+      "gormaul_f1_charge_emissive.webp": "9c6c6484f7a6a4dce4e3f2bf21749bb1af4bf6d8b791ac36ccf3cd05db4666e0",
+      "gormaul_f1_order.webp": "69bfee325bd2a51d577400242c2a04a6262d511cb6f999394d8ee26385470f4b"
      },
      "limitations": [
       "Surface clearance of the new model has not been swept; the figures of the old model do not apply.",
@@ -26254,7 +26254,7 @@
      "triangles": [
       40868,
       15397,
-      1369
+      1370
      ],
      "measurements": {
       "lowest": -0.0035064,
@@ -26262,15 +26262,15 @@
       "bodyLength": 1.9643018
      },
      "bytes": {
-      "gormaul_f2.glb": 8104152,
-      "gormaul_f2_wounded_basecolor.webp": 279342,
-      "gormaul_f2_wounded_normal.webp": 1016684,
-      "gormaul_f2_wounded_orm.webp": 419100,
-      "gormaul_f2_wounded_emissive.webp": 504964,
-      "gormaul_f2_charge_emissive.webp": 779008,
-      "gormaul_f2_order.webp": 275866
+      "gormaul_f2.glb": 8067916,
+      "gormaul_f2_wounded_basecolor.webp": 294230,
+      "gormaul_f2_wounded_normal.webp": 1004796,
+      "gormaul_f2_wounded_orm.webp": 412486,
+      "gormaul_f2_wounded_emissive.webp": 496506,
+      "gormaul_f2_charge_emissive.webp": 775570,
+      "gormaul_f2_order.webp": 277524
      },
-     "totalBytes": 11379116,
+     "totalBytes": 11329028,
      "bones": {
       "root": {
        "parent": null,
@@ -26447,8 +26447,8 @@
        "parent": "head",
        "translation": [
         0.1060833,
-        0.1557914,
-        0.3224658
+        0.1610858,
+        0.3348193
        ],
        "rotation": [
         0,
@@ -26458,16 +26458,16 @@
        ],
        "position": [
         0.1060833,
-        2.0324093,
-        0.8960395
+        2.0377036,
+        0.908393
        ]
       },
       "eye_R": {
        "parent": "head",
        "translation": [
         -0.1060833,
-        0.1557914,
-        0.3224658
+        0.1610858,
+        0.3348193
        ],
        "rotation": [
         0,
@@ -26477,8 +26477,8 @@
        ],
        "position": [
         -0.1060833,
-        2.0324093,
-        0.8960395
+        2.0377036,
+        0.908393
        ]
       },
       "tongue_1": {
@@ -27319,26 +27319,26 @@
        "parent": "head",
        "position": [
         0.1060833,
-        2.0324093,
-        0.9298321
+        2.0377036,
+        0.9421856
        ],
        "translation": [
         0.1060833,
-        0.1557914,
-        0.3562584
+        0.1610858,
+        0.3686119
        ]
       },
       "anchor_eye_R": {
        "parent": "head",
        "position": [
         -0.1060833,
-        2.0324093,
-        0.9298321
+        2.0377036,
+        0.9421856
        ],
        "translation": [
         -0.1060833,
-        0.1557914,
-        0.3562584
+        0.1610858,
+        0.3686119
        ]
       },
       "anchor_foot_L": {
@@ -28382,13 +28382,13 @@
       "source": "Sculpted in code (tools/ape), maps computed per texel from the volume"
      },
      "sha256": {
-      "gormaul_f2.glb": "f592f548041c2313809a498c979fc3c63ce8a13f96760c660aa5b4f074cc9857",
-      "gormaul_f2_wounded_basecolor.webp": "bef70c755454271d67f2a5caa480b4e77ef479066885d037ed377e3736b14cc5",
-      "gormaul_f2_wounded_normal.webp": "4896fef13e9c28ff07f67394f11728fc29309c3707752e41fb14c143141d1f57",
-      "gormaul_f2_wounded_orm.webp": "484fcfd0c1dd6436d0a5820b6c838c8e13c01a3a028c65be0f2f21037c807998",
-      "gormaul_f2_wounded_emissive.webp": "be4b4dea03b2b116d7926fe50ec811f0d62042e738f3d6bb8c9f83a7c9b1d055",
-      "gormaul_f2_charge_emissive.webp": "5d77dd6da273febdcade12d8b28c5efb5a35c9bdc031663d85542bb89311b4a9",
-      "gormaul_f2_order.webp": "51f3780b549ef204c7c6e1337e8f2d1d827842e7722a7433df2981afa0e871bb"
+      "gormaul_f2.glb": "6108f4853bc920d45643da9662510bcc2ead61062e69d3dce9cea48e1e1ac220",
+      "gormaul_f2_wounded_basecolor.webp": "5c5ffcf5851371731e053cbd2cfada13c4886d4f124c9a409db2d2a1fd955d85",
+      "gormaul_f2_wounded_normal.webp": "4ed59b2e68aa07c521f66b3d99039a4a332b8a8ca65875c8d541c10cdea6c2d0",
+      "gormaul_f2_wounded_orm.webp": "8af7d8473680e421d72d8187a7d60399677bb2040a41940fc08833940d768383",
+      "gormaul_f2_wounded_emissive.webp": "7d1fe7d5bb1569a6cf57a5ca9f1c4014be1d221ce051d2423e01cb3a586833b2",
+      "gormaul_f2_charge_emissive.webp": "39fe42075b1128ced39f3b9e1db11361a210a1350b68070b4d27e2bf2a2909df",
+      "gormaul_f2_order.webp": "2042c9b602e4c0e91c2cb16af2703ac0b0a5b2fbaa7aac23ff10e12268b20cfe"
      },
      "limitations": [
       "Surface clearance of the new model has not been swept; the figures of the old model do not apply.",
@@ -28404,9 +28404,9 @@
      "stance": "High-shouldered knuckle walker",
      "glow": "#ffb13a",
      "triangles": [
-      42692,
-      16163,
-      1335
+      42684,
+      16159,
+      1336
      ],
      "measurements": {
       "lowest": -0.0034457,
@@ -28414,15 +28414,15 @@
       "bodyLength": 1.8118251
      },
      "bytes": {
-      "gormaul_f3.glb": 8613516,
-      "gormaul_f3_wounded_basecolor.webp": 287852,
-      "gormaul_f3_wounded_normal.webp": 1028334,
-      "gormaul_f3_wounded_orm.webp": 437636,
-      "gormaul_f3_wounded_emissive.webp": 577334,
-      "gormaul_f3_charge_emissive.webp": 825262,
-      "gormaul_f3_order.webp": 285476
+      "gormaul_f3.glb": 8622524,
+      "gormaul_f3_wounded_basecolor.webp": 304622,
+      "gormaul_f3_wounded_normal.webp": 1032240,
+      "gormaul_f3_wounded_orm.webp": 434384,
+      "gormaul_f3_wounded_emissive.webp": 581698,
+      "gormaul_f3_charge_emissive.webp": 828164,
+      "gormaul_f3_order.webp": 288626
      },
-     "totalBytes": 12055410,
+     "totalBytes": 12092258,
      "bones": {
       "root": {
        "parent": null,
@@ -28599,8 +28599,8 @@
        "parent": "head",
        "translation": [
         0.0984914,
-        0.1443013,
-        0.3000551
+        0.1511728,
+        0.3160886
        ],
        "rotation": [
         0,
@@ -28610,16 +28610,16 @@
        ],
        "position": [
         0.0984914,
-        2.035042,
-        0.8834837
+        2.0419135,
+        0.8995172
        ]
       },
       "eye_R": {
        "parent": "head",
        "translation": [
         -0.0984914,
-        0.1443013,
-        0.3000551
+        0.1511728,
+        0.3160886
        ],
        "rotation": [
         0,
@@ -28629,8 +28629,8 @@
        ],
        "position": [
         -0.0984914,
-        2.035042,
-        0.8834837
+        2.0419135,
+        0.8995172
        ]
       },
       "tongue_1": {
@@ -29371,26 +29371,26 @@
        "parent": "head",
        "position": [
         0.0984914,
-        2.035042,
-        0.9158964
+        2.0419135,
+        0.9319299
        ],
        "translation": [
         0.0984914,
-        0.1443013,
-        0.3324678
+        0.1511728,
+        0.3485013
        ]
       },
       "anchor_eye_R": {
        "parent": "head",
        "position": [
         -0.0984914,
-        2.035042,
-        0.9158964
+        2.0419135,
+        0.9319299
        ],
        "translation": [
         -0.0984914,
-        0.1443013,
-        0.3324678
+        0.1511728,
+        0.3485013
        ]
       },
       "anchor_foot_L": {
@@ -30434,13 +30434,13 @@
       "source": "Sculpted in code (tools/ape), maps computed per texel from the volume"
      },
      "sha256": {
-      "gormaul_f3.glb": "9c2762d99367410eaa6c0e48b700f4678ca1eabf53482409819fd9aac0877d9c",
-      "gormaul_f3_wounded_basecolor.webp": "37ba1a314730cb73ae25861a406ec34b77d774764a00cb7f637ff5f7ccda7483",
-      "gormaul_f3_wounded_normal.webp": "e523a63b28ee35cbf326b6501c1e798fd83d91323415a19d27c0c7f34cdeeb1d",
-      "gormaul_f3_wounded_orm.webp": "e57cc3c710ebd08bab5207f33a99e139220542ee3f38b03ebbcb50b855c28988",
-      "gormaul_f3_wounded_emissive.webp": "b721e465f19c4edabb2b48101b2f06aa920bff6027d700fccf93f73aa9c38ceb",
-      "gormaul_f3_charge_emissive.webp": "c8fbb49168f3838563b9b49d4a75c3abaa87d5589875eb3526262f73d16cf6a2",
-      "gormaul_f3_order.webp": "ce44ec3f806a9901593a99b5308639062dc288330da57013e10a0b220b2a29a3"
+      "gormaul_f3.glb": "4b5bad475745c6df8f734d0f480cb3a492d624af74e1069626f20591541a85f5",
+      "gormaul_f3_wounded_basecolor.webp": "e12dceb36a7fd3ec855f0c7a6fe7a4b1692e05635ccc3622a24a8a0c723c6b06",
+      "gormaul_f3_wounded_normal.webp": "fef2b3a5c7f33f74c0c922eed987c2f855d4bef882c6aaf879d7b45c89a01f12",
+      "gormaul_f3_wounded_orm.webp": "04858443091be20d862976144827556e6921c281bcc39c881227e6063151d470",
+      "gormaul_f3_wounded_emissive.webp": "c39b2c35c4a632bfd7f2473e91fb33e871933a57b3573a8af4417311b1550308",
+      "gormaul_f3_charge_emissive.webp": "a473fed1b03fa5f505c6a41b2a4717e6741a002318e17c46999ca7064baafa0f",
+      "gormaul_f3_order.webp": "8e168aef7f97e0dd5108775fe611496a3da91fa2e215c9e7c0f6ce6417bc849f"
      },
      "limitations": [
       "Surface clearance of the new model has not been swept; the figures of the old model do not apply.",

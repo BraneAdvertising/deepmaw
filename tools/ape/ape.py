@@ -87,7 +87,7 @@ def foot(F, J, a, L):
     b = V(to[0] - .085 * g, .06 * g, an[2] + .10 * g); k = V(to[0] - .185 * g, .066 * g, to[2] + .005 * g); e = V(to[0] - .195 * g, .036 * g, to[2] + .115 * g); F.cone(b, k, .056 * g, .048 * g, .03); F.ell(k, (.05 * g,) * 3, .012); F.cone(k, e, .045 * g, .036 * g, .012)      # the great toe stands off like a thumb
 
 HEAD = lambda a: 1.16 - .10 * a          # the head's own scale
-EYE = lambda a: (mix((.088, .130, .266), (.086, .126, .262), a), float(.031 + (.027 - .031) * a))
+EYE = lambda a: (mix((.088, .130, .266), (.086, .132, .276), a), float(.031 + (.030 - .031) * a))
 def head(a, gape=12.0, h=0.0065, F=None):
     """skull, face, lips, mouth cavity. gape: how far the jaw is open (12 in the bind pose)"""
     J = joints(a); L = lambda x, y: float(x + (y - x) * a); hd = J['head']; jp = J['jaw']; F = F or Field((0, hd[1] - .50, hd[2] - .42), (.50, hd[1] + .60, hd[2] + .78), h, far=.3); g = HEAD(a); H = lambda x, y, z: hd + V(x, y, z) * g; jr = lambda p: rot_x(p, jp, gape - 12.0); G = lambda *r: tuple(x * g for x in r)
@@ -95,8 +95,9 @@ def head(a, gape=12.0, h=0.0065, F=None):
     F.ell(H(0, .13, .01), G(.142, .150, .180), .06); F.ell(H(0, L(.190, .212), L(-.045, -.065)), G(L(.104, .098), L(.120, .138), L(.155, .190)), .11, dir=(0, -.35, 1)); F.ell(H(.080, .150, .02), G(.070, .105, .130), .07)
     F.ell(H(0, .075, .150), G(.150, .130, .125), .07)                                                                  # the mask of the face
     # brow: two heavy arcs of bone that meet low over the nose; everything below them lies in their shade
-    F.chain([H(0, .160, .312), H(.045, .175, .334), H(.095, .196, .318), H(.142, .188, .262), H(.168, .150, .190)], [L(.036, .038) * g, L(.036, .043) * g, L(.036, .043) * g, L(.034, .039) * g, .030 * g], L(.055, .034))
+    F.chain([H(0, .170, .300), H(.045, .182, .320), H(.095, .200, .308), H(.142, .194, .256), H(.168, .152, .190)], [.030 * g, L(.029, .032) * g, L(.028, .032) * g, L(.028, .031) * g, .028 * g], L(.050, .038))
     F.chain([H(.176, .150, .175), H(.156, .078, .200), H(.112, .052, .262)], [.030 * g, .038 * g, .034 * g], .055); F.chain([H(.156, .072, .195), H(.172, .050, .110), H(.170, .03, .02)], [.040 * g, .046 * g, .055 * g], .06)       # cheek bone, running back to the ear
+    F.ell(H(0, .168, .225), G(.150, .058, .085), .035); F.ell(H(.070, .125, .205), G(.085, .070, .055), .03); F.chain([H(.150, .185, .235), H(.160, .130, .215), H(.150, .085, .210)], [.028 * g, .030 * g, .030 * g], .03)      # bone behind the brow and round the outside of the socket: nothing shows through beside the eye
     # ---- muzzle: a long blunt dome that begins between the eyes, narrower than the brow
     F.ell(H(0, -.012, .225), G(.122, .096, .152), .045, pw=2.2); F.ell(H(.050, -.020, .310), G(.068, .062, .062), .035); F.cone(H(0, .110, .270), H(0, .020, .318), .040 * g, .056 * g, .05); F.ell(H(.128, -.040, .130), G(.040, .070, .075), .06)
     F.ell(H(.164, -.004, .205), G(.024, .042, .050), .050, 's', dir=(.55, 0, 1))                                          # hollow under the cheek bone

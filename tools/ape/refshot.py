@@ -5,7 +5,7 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0]); import clay, look, rig, mesh
 from mathutils import Vector
 d, i, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]; head = len(sys.argv) > 4; M = pickle.load(open(f'{d}/m{i}.pkl', 'rb')); bpy.ops.wm.read_factory_settings(use_empty=True); J = M['J']
 A, B = (look.material(n, d, f'gormaul_f{i}', c) for n, c in (('all', 0), ('fur', 1)))
-P = dict(jaw=(46, 0, 0), head=(-20, 10, 0), neck_2=(-9, 6, 0), neck_1=(-4, 4, 0), chest=(4, -6, 4), spine_2=(4, 0, 0), hips=(8, 0, 0),
+P = dict(jaw=(46, 0, 0), head=(-4, 10, 0), neck_2=(-6, 6, 0), neck_1=(-4, 4, 0), chest=(4, -6, 4), spine_2=(4, 0, 0), hips=(8, 0, 0),
   upperarm_R=(-46, 34, -46), forearm_R=(-88, 0, 0), hand_R=(0, 0, 0), upperarm_L=(-34, 0, 34), forearm_L=(-6, 0, 0), hand_L=(-8, 0, 0), x_finger_1_L=(-22, 0, 0), x_finger_2_L=(-30, 0, 0), x_thumb_L=(0, 0, -20), thigh_L=(-20, 0, 10), shin_L=(22, 0, 0), thigh_R=(6, 0, -10), shin_R=(8, 0, 0))
 from scipy.optimize import minimize
 Pb, Qb = M['bones']; od = list(Pb)
