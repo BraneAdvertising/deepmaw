@@ -3951,3 +3951,8 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Mist: clear near by, thick far off, the sky goes with it (it was thickest right in front of the hero).
 - programs.sh, Free Play at dusk with changing weather, 30 s: RESULT PASS, 0 of 87 pictures waited; run before the last two numbers for mist were changed. Far sea and FarSea's warm-up were part of it.
 - Not verified: a real card; High against Medium in rain, mist and at night; the moment the haze comes in, in motion.
+
+### look lane, port part 9, second addition: where the two seas meet; cost at R 600
+- At R 22000 waves and far sea stood through each other in stripes. The far sea now lies 22 m over the waves and fades in, from 55 to 122 km off and from 25 to 70 km of camera height. docs/art/port/look_12.jpg: R 22000 before / after; R 17000 now, R 30000 by day and at 23:00 and R 60000 (these three with the seas still trading places by height).
+- New place `giant` (R 600, over the isles) in tools/port/budget.sh: 1.04 M triangles, 116 draw calls, 506 MB on the card (High, 960 x 540): isles 78 calls, sea 4, monster 13. So the 790 calls named above came from the home town in the same picture.
+- Not verified: the climb in motion; a real card; nights between R 1000 and 30000.
