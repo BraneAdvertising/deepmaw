@@ -19,7 +19,7 @@ public partial class SoundView
         var A = Around; brawl ??= world.Fights;
         if (brawl != null) foreach (var m in world.Monsters)
             {
-                if (!m.Alive || brawl[m.Id] is not { } f) continue; Challenge(m, f); Grips(m, f); if (f.Beam.Lit) { Ray(m.Id, new Vector3(f.Beam.X, f.Beam.Y, f.Beam.Z), m.R, f.Beam.Level); if (f.Beam.Hit < 0) Burn(m, f.Beam); }
+                if (!m.Alive || brawl[m.Id] is not { } f) continue; Challenge(m, f); Grips(m, f); if (f.Beam.Lit) { Ray(m.Id, new Vector3(f.Beam.X, f.Beam.Y, f.Beam.Z), m.R, f.Beam.Level); if (f.Beam.Hit < 0) Burn(m, f.Beam); else if (Who(f.Beam.Hit) is { Alive: true } burnt) Play(sizzle, new Vector3(f.Beam.ToX, f.Beam.ToY, f.Beam.ToZ), burnt.R); }
                 if (f.Charge >= 0) { float u = Num.Clamp01(f.Charge / Tuning.AtomicCharge(m.R)); if (!held.ContainsKey(("charge", m.Id))) { Play(wind, V(m), m.R); if (m.Species == Species.Ferrox) Play(load, V(m), m.R); } Hold("charge", m.Id, -30 + 12 * u, V(m), 2.5f, Mathf.Lerp(1, 0.6f, Hearing.Of(m.R)) * (0.85f + 0.3f * u), "Near", m.R); }
             }
         if (Houses != null)
@@ -115,7 +115,7 @@ public partial class SoundView
                 case EventKind.Seize: Play(grab, at, r); Play(chomp, at, r, 0.7f); if (m != null && m.Species != Species.Ferrox) Play(grabGrowl, at, r); Hurt(o, 0.7f); break;
                 case EventKind.Step: Footfall(m, at); break;
                 case EventKind.Eat: Eaten(e, at, r); break;
-                case EventKind.Crush: if (Food(e.Target) is FoodKind.Car or FoodKind.Truck) CarCrash(at); else if (r < 10) Play(pop, at, r, 0.25f); break;
+                case EventKind.Crush: if (Food(e.Target) is FoodKind.Car or FoodKind.Truck) { CarCrash(at); if (GD.Randf() < 0.25f) CarAlarm(at); } else if (r < 10) Play(pop, at, r, 0.25f); break;
                 case EventKind.Fell: Play(tree, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.2f * e.Size, 0.4f, 1)); break;
                 case EventKind.Jump: Play(jump, at, r); break;
                 case EventKind.Land: Play(r > 6 && e.Size > r ? quake : thud, at, r, Math.Clamp(e.Size / MathF.Max(0.1f, r), 0.3f, 1.1f)); break;
@@ -146,7 +146,7 @@ public partial class SoundView
     }
     /// <summary>A person on foot (Survival): one step.</summary>
     public void PersonStep(Vector3 at, bool running, bool sneaking) { float v = sneaking ? 0.25f : running ? 0.9f : 0.6f; Play(Bank.Has("step.person") ? person : step[2], at, 0.25f, Bank.Has("step.person") ? v : 0.5f * v); Play(ground[(int)GroundOf(at)], at, 0.25f, v); }
-    public void Explosion(Vector3 at, float r) => Play(blast, at, r); public void Hiss(Vector3 at) => Hold("molten", 7, -34, at, 1, 1.6f, "Near"); public void CarAlarm(Vector3 at) => Play(Bank.Cue("carAlarm", Kin.Town, 2, 1.5f, 1), at, 1); public void Splash(Vector3 at, float r) => Play(splash, at, r);
+    public void Explosion(Vector3 at, float r) => Play(blast, at, r); public void Hiss(Vector3 at) => Hold("molten", 7, -34, at, 1, 1.6f, "Near"); public void CarAlarm(Vector3 at) => Play(alarm, at, 1); public void Splash(Vector3 at, float r) => Play(splash, at, r);
     /// <summary>Skins 0 to 9 are office fronts of glass, 12 and 13 plaster, the others brick (core/City/Kinds.cs); offices from 40 m up hang on a steel frame.</summary>
     static Wall WallOf(in Building b) => (b.Skin & 31) < 10 ? b.H > 40 ? Wall.Steel : Wall.Glass : (b.Skin & 31) is 12 or 13 ? Wall.Plaster : Wall.Brick;
     void Enemy(in SimEvent e, Vector3 at)

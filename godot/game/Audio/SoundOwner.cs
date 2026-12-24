@@ -8,10 +8,11 @@ namespace Deepmaw.Sounds;
 /// <summary>The recordings the owner chose for the web version, at the moments where it plays them (js/sndbank.js, js/svcine.js, js/cine.js) and the port had nothing: the crack before the ray, the breath before the atomic blast, the machine's hum, SPOTTED and LOST YOU, heart and panting of a person, titles and cuts of the story, goals. The pack: tools/port/sound/owner.py.</summary>
 public partial class SoundView
 {
-    Cue laser, wind, load, readied, grabGrowl, person, hornSmall, title, slice, goal, open; float hoot = 9, cool = -1; int atomic = -1; bool wasOpen = true;
+    Cue laser, wind, load, readied, grabGrowl, person, hornSmall, title, slice, goal, open, alarm, sizzle; float hoot = 9, cool = -1; int atomic = -1; bool wasOpen = true;
     void Owner(SoundBank b)
     {
         laser = b.Cue("laser", pri: 7, carry: 2.2f, gap: 0.5f, db: 3); wind = b.Cue("nuke.wind", pri: 7, carry: 2.5f, gap: 1, db: 1); load = b.Cue("bot.charge", pri: 7, carry: 2.5f, gap: 1, db: -1); readied = b.Cue("bot.ready", Kin.Always, 5, gap: 2, db: 1); grabGrowl = b.Cue("grab.growl", pri: 5, carry: 1.4f, gap: 14, levelsOf: "grab"); person = b.Cue("step.person", pri: 2, gap: 0.1f, db: -4); hornSmall = b.Cue("horn.small", Kin.Town, 2, 2.2f, 8, db: -2);
+        alarm = b.Cue("carAlarm", Kin.Town, 2, 1.5f, 9); sizzle = b.Cue("sizzle", pri: 4, carry: 1.5f, gap: 0.9f);
         title = b.Cue("cine.impact", Kin.Always, 8, gap: 0.4f, db: 3); slice = b.Cue("cine.whoosh", Kin.Always, 5, gap: 1.2f, db: -3); goal = b.Cue("levelup", Kin.Always, 6, gap: 1, db: -3); open = b.Cue("pvp", Kin.Always, 6, gap: 9);
     }
     /// <summary>A title of the story comes up; the picture cuts to another camera; a goal is reached.</summary>
