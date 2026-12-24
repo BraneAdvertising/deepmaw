@@ -3934,3 +3934,14 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 **Picture:** docs/art/port/look_9.jpg: storm R 3 before / after; dusk R 3 before / after; night R 20 before / after; noon R 3 and storm R 20 now; dusk R 90 and night R 300 now. (NOT all 24 combinations: 17 taken in all, the rest not.)
 **Tests on 46b8ef1a:** programs.sh Free Play, R 700 to 882 in the town, 12 s: RESULT PASS (0 of 36 pictures waited). Story chapter 3 warmed up and ran without errors, Survival at 21:00 too (its picture not looked at). After that only shaders and Look.cs changed; no shader errors in the last two pictures, one of them with torn houses.
 **Not verified:** a real card; motion; programs.sh, Story, Survival on the last state; a torn house close by at night; Online; the zigzag.
+
+## 2026-12-24 · look lane (h33/sky), port part 9 · mist, clouds without rows, the Earth from space
+**Goal (lead session):** three remarks on look_8, then the open checks; for the modes lane the sea on the ball to the other side of the Earth and no haze up there.
+- **Mist** at a giant's legs: flat veils on the water instead of balls; density goes by rain and mist. **Clouds:** the map is shifted by its own heavily blurred self on 30 and 85 km, so no rows. (The flat brown in the lowest row of look_8 was the test scene without a sea.)
+- **Sea from high up** (`game/Look/FarSea.cs`, `shaders/look/far_sea.gdshader`): one draw call, 17 000 triangles, round the ball. Beyond the wave mesh (130 km) always, in its place from 30 to 70 km of camera height on.
+- **Sky:** `Ball.Follow(hero, eye)` takes the whole place of the camera now: it stands to one side of the point the ball touches, so its upright and its horizon are its own (global `look_up`; before, the rim of air was hidden behind the Earth). A glowing rim at the edge. Haze goes to nothing between 12 and 90 km (`Ball.Air`).
+- **My own fault, repaired:** the wide margin I had put on every island for the ball doubled the draw calls. `IslesView.Sink` gives each only what it sinks. R 600: 1057 calls and 4.9 M triangles before, 790 and 2.2 M now (budget 400; the rest is not from this lane as far as I know, not broken down).
+**Picture:** docs/art/port/look_11.jpg: R 12000 now, R 20000 (older, for comparison); R 60000 at 14:00 (sea still too green) and 17:24 now; a duel at R 400; Survival at night.
+**Tests on 56caa94f (before the far sea):** programs.sh Free Play at dusk 25 s RESULT PASS (0 of 73 waited); Story 1 and 3 warm up and run without errors; net_proof REAL=1, one guest: all passed; Survival at 21:00 and a duel at R 400 looked at, nothing wrong seen.
+**Not verified:** programs.sh with the far sea (it is drawn in the warm-up); a real card; the climb in motion, above all between 30 and 70 km of camera height where the seas change places; the far sea by night.
+**Open:** a fresh import reports two missing pictures of the sperm whale (sea lane told through the lead).

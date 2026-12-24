@@ -23,7 +23,7 @@ public partial class Look : Node3D
     /// <summary>Lamps are set for the wide open eye of the night; by day they have to be stronger to be seen at all.</summary>
     float Lamp(float most) => LampLight * Mathf.Clamp(3.6f / MathF.Max(.5f, Tone.Exposure), 1, most);
     public Texture2D Picture => dome.A;
-    DirectionalLight3D sun; Godot.Environment env; ShaderMaterial sky; SkyDome dome, next; Rain rain; Bolt bolt; Deck deck; Mist mist; Lamps lamps; DirectionalLight3D fill, edge; float boltAt = -9, boltNext = 4, boltX = 1, boltZ; readonly RandomNumberGenerator luck = new() { Seed = 3 }; float seconds, stale; bool first = true;
+    DirectionalLight3D sun; Godot.Environment env; ShaderMaterial sky; SkyDome dome, next; Rain rain; Bolt bolt; Deck deck; Mist mist; FarSea beyond; Lamps lamps; DirectionalLight3D fill, edge; float boltAt = -9, boltNext = 4, boltX = 1, boltZ; readonly RandomNumberGenerator luck = new() { Seed = 3 }; float seconds, stale; bool first = true;
     public Look() { }
     public Look(float hour, string weather = "clear", string level = null) { Hour = hour; Now = LookWeather.Of(weather); Wet = Now.Rain > 0 ? 1 : 0; if (level != null) Level = Quality.Find(level); }
     public override void _Ready()
@@ -34,15 +34,15 @@ public partial class Look : Node3D
         sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/sky.gdshader") }; sky.SetShaderParameter(Names.Of("moon_tex"), GD.Load<Texture2D>("res://assets/sky/moon_near.png")); sky.SetShaderParameter(Names.Of("milky_tex"), GD.Load<Texture2D>("res://assets/sky/milkyway.jpg")); sky.SetShaderParameter(Names.Of("shape_tex"), GD.Load<Texture3D>("res://assets/sky/cloud_shape_128.png")); sky.SetShaderParameter(Names.Of("wind"), SkyDome.Wind);
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
-        AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain()); AddChild(bolt = new Bolt()); AddChild(deck = new Deck()); AddChild(mist = new Mist());
+        AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain()); AddChild(bolt = new Bolt()); AddChild(deck = new Deck()); AddChild(mist = new Mist()); AddChild(beyond = new FarSea());
         Quality.Changed += Follow; Level = Quality.Now; Use(Level); Apply();
     }
     public override void _ExitTree() => Quality.Changed -= Follow;
     /// <summary>Quality.cs is in charge of the window, the shadows and which effects are on; this follows its level with the sky, the rain and the lamps.</summary>
     void Follow() { var l = Quality.Now; if (l != Level) Use(l); }
-    float far = 1, haze, air, stand = 20;
+    float far = 1, haze, air, stand = 20, thin = 1;
     /// <summary>The fine haze of the street reaches 180 m; whoever stands further off than a street is wide would see everything through the whole of it.</summary>
-    void Air() => env.VolumetricFogDensity = air / MathF.Max(1, MathF.Pow(stand / 30, 1.3f));
+    void Air() => env.VolumetricFogDensity = air * thin / MathF.Max(1, MathF.Pow(stand / 30, 1.3f));
     /// <summary>The ground as this weather would have left it, at once.</summary>
     public void Dry(LookWeather w) => Wet = w.Rain > 0 ? 1 : 0;
     /// <summary>Daylight 0..1, for the sea.</summary>
@@ -56,7 +56,8 @@ public partial class Look : Node3D
     public void Fit(float arm, float k)
     {
         float most = Quality.Now.ShadowFar * k, want = Mathf.Clamp(arm * Quality.Now.ShadowArm, Quality.Now.ShadowArm * 2.7f, most); sun.DirectionalShadowMaxDistance = MathF.Min(most, 60 * MathF.Pow(1.4f, MathF.Ceiling(MathF.Log(want / 60) / MathF.Log(1.4f) - 0.01f)));
-        if (MathF.Abs(arm - stand) > .03f * stand) { stand = arm; Air(); } if (MathF.Abs(k - far) > 0.002f * far) { far = k; env.FogDensity = haze / MathF.Pow(far, 0.85f); env.SsaoRadius = MathF.Min(16, 1.6f * far); }
+        if (MathF.Abs(Ball.Air - thin) > .004f || Ball.Air != thin && Ball.Air is 0 or 1) { thin = Ball.Air; far = -1; Air(); }
+        if (MathF.Abs(arm - stand) > .03f * stand) { stand = arm; Air(); } if (far < 0 || MathF.Abs(k - far) > 0.002f * far) { far = k; env.FogDensity = haze * thin / MathF.Pow(far, 0.85f); env.SsaoRadius = MathF.Min(16, 1.6f * far); }
     }
     /// <summary>Switches the quality. Only values change, no shader is compiled.</summary>
     public void Use(LookLevel l)
@@ -90,7 +91,7 @@ public partial class Look : Node3D
         void S(string n, Variant v) { if (skyToo) sky.SetShaderParameter(Names.Of(n), v); }
         S("top", t.Top); S("horizon", t.Hor); S("away", t.Away); S("mid", t.Mid); S("ground", t.Ground); S("sun_col", t.Sun * MathF.Min(1, t.Power / 1.7f) * (1 - t.Night) * (1 - .97f * d)); S("disc", 1 - d); S("night", t.Night * (1 - 0.9f * Mathf.SmoothStep(0.2f, 0.7f, d))); S("lit", t.Lit); S("shade", t.Shade); S("city", new Vector3(.017f, .0145f, .0135f) * t.Night * d);
         env.AmbientLightSkyContribution = 1 - (.10f + .32f * Mathf.SmoothStep(.05f, .40f, t.Up)) /* a low sun leaves the shade to the blue sky */ * (1 - t.Night) * (1 - d); env.AmbientLightColor = C((t.Sun * MathF.Min(1, t.Power / 2.6f) * new Vector3(.95f, .92f, .86f) + t.Away * .35f) * .62f); env.AmbientLightEnergy = t.Ambient * (1 + .25f * (1 - t.Night) * (1 - d));   /* shade is not lit by the blue sky alone: sunlit walls and streets give warm light back */ env.TonemapExposure = t.Exposure; env.GlowIntensity = 0.30f + 0.10f * t.Night; env.GlowBloom = 0.01f; env.AdjustmentContrast = 1.05f; env.AdjustmentSaturation = 1.22f - 0.12f * d - (.22f - .19f * d) * t.Night; /* by moonlight colours fade */
-        var f = (t.Hor * 0.45f + t.Away * 0.55f); env.FogLightColor = C(f); env.FogLightEnergy = 1; env.FogSunScatter = 0.12f * (1 - d) * (1 - t.Night); haze = 0.00028f * t.Fog + 0.0005f * Now.Rain + 0.012f * Now.Fog * Now.Fog; env.FogDensity = haze / MathF.Pow(far, 0.85f); env.FogAerialPerspective = 0.55f * (1 - Now.Fog); env.FogSkyAffect = 0.6f * Now.Fog; env.FogHeight = 30; env.FogHeightDensity = 0.004f * Now.Fog;
+        var f = (t.Hor * 0.45f + t.Away * 0.55f); env.FogLightColor = C(f); env.FogLightEnergy = 1; env.FogSunScatter = 0.12f * (1 - d) * (1 - t.Night); haze = 0.00028f * t.Fog + 0.0005f * Now.Rain + 0.012f * Now.Fog * Now.Fog; env.FogDensity = haze * thin / MathF.Pow(far, 0.85f); env.FogAerialPerspective = 0.55f * (1 - Now.Fog); env.FogSkyAffect = 0.6f * Now.Fog; env.FogHeight = 30; env.FogHeightDensity = 0.004f * Now.Fog;
         air = 0.002f + 0.003f * Now.Rain + 0.03f * Now.Fog; Air(); env.VolumetricFogAlbedo = new Color(.9f, .93f, 1); env.VolumetricFogLength = 180; env.VolumetricFogAmbientInject = 0.05f; env.VolumetricFogSkyAffect = 0;
         dome.Sun = SunDir; dome.Cover = Cover(); dome.Heavy = d * d;
     }
@@ -122,7 +123,7 @@ public partial class Look : Node3D
         Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), 1.9f * low); edge.LightColor = cold.Lerp(warm, low); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
         RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
-        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
+        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); beyond.Follow(cam?.GlobalPosition.Y ?? 0, Warming); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
         bool wet = Wet > 0.05f; if (wet != Quality.WantSsr) { Quality.WantSsr = wet; Quality.It?.Refresh(); }
     }
 }
