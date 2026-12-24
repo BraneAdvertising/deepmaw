@@ -55,6 +55,10 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 
 [shader_globals]
 
+kaiju_arm={
+"type": "float",
+"value": 0.0
+}
 sea_time={
 "type": "float",
 "value": 0.0
@@ -87,6 +91,10 @@ look_air={
 "type": "vec2",
 "value": Vector2(1, 1)
 }
+look_wide={
+"type": "float",
+"value": 0.0
+}
 look_shade={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
@@ -102,4 +110,4 @@ look_wet={
 
 [threading]
 
-worker_pool/low_priority_thread_ratio=0.75
+worker_pool/max_threads=8

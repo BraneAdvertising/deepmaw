@@ -19,6 +19,9 @@ public partial class SeaCast : Node3D
     static readonly (string Kind, float Size, bool Reef)[] Sorts = { ("sardine", 0.62f, false), ("mackerel", 1, false), ("yellowtail", 1.7f, false), ("trevally", 1.35f, false), ("barracuda", 1.9f, false), ("blue_tang", 0.62f, true), ("snapper", 0.95f, true), ("butterflyfish", 0.5f, true), ("parrotfish", 1.2f, true), ("goatfish", 0.85f, true), ("angelfish", 0.8f, true) };
     static readonly int[] Cap = { 40, 160, 700 }; const int Open = 5;
     readonly MultiMeshInstance3D[] node = new MultiMeshInstance3D[Sorts.Length * 3]; readonly float[][] data = new float[Sorts.Length * 3][]; readonly int[] n = new int[Sorts.Length * 3], tris = new int[Sorts.Length * 3]; readonly float[] body = new float[Sorts.Length];
+    static string[][] Big => new[] { Turtles, Rays, Sharks, Whales, Squids, new[] { "megalodon", "nightgape" } };
+    /// <summary>All that a match loads at its start (Ui/Ahead.cs).</summary>
+    public static IEnumerable<string> Kinds { get { foreach (var s in Sorts) yield return s.Kind; foreach (var l in Big) foreach (var k in l) yield return k; } }
     /// <summary>The kind of fish of shoal i, in water of this depth.</summary>
     public static int Sort(int i, float depth) => depth > 13 ? i % Open : Open + i % (Sorts.Length - Open);
 

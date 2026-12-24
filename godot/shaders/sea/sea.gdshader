@@ -70,9 +70,13 @@ void fragment() {
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
 		float hull = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, hull) * smoothstep(0.72, 1.0, hull) * (0.4 + 0.4 * pace);
 		fo = max(fo, body.w * ring); }
+	/* a giant stands in the sea (look lane): white water wherever a leg cuts the surface, measured by how little water lies before what is behind it; so it fits every monster and pose. Its grain grows with the giant. */
+	float big = smoothstep(40.0, 220.0, body.z), by = length(p - body.xy) / max(body.z, 1.0), girdle = 0.0, gloom = 0.0; if (big > 0.0 && by < 2.6) {
+		float R = body.z; vec3 bw = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz, bn = normalize(cross(dFdx(bw), dFdy(bw))); float leg = smoothstep(0.92, 0.70, abs(bn.y)) /* the flat shelf of an island is no leg */, thin = max(0.0, VERTEX.z - bed.z) / R, reach = smoothstep(2.6, 1.7, by) * smoothstep(80.0, 200.0, s); vec3 l1 = texture(foam_tile, p / (R * 0.21) + vec2(time * 0.012, 0.0)).xyz, l2 = texture(foam_tile, p.yx / (R * 0.47) - vec2(0.0, time * 0.02)).xyz; float pat = 0.6 * l1.x + 0.4 * l2.x, beat = 0.5 + 0.5 * sin(time * 0.7 - by * 9.0);
+		girdle = big * reach * max(leg * smoothstep(1.3, 1.05, by) * smoothstep(0.16, 0.0, thin + 0.10 * (0.5 - pat)), 0.42 * smoothstep(0.40, 0.72, pat + 0.12 * beat + 0.5 * (texture(ripples, p / (R * 1.3) + time * 0.004).z - 0.5)) * smoothstep(1.5, 0.35, by)); gloom = big * reach * smoothstep(1.7, 0.4, by); }
 	if (plunged) fo = max(fo, hole(p).y);
 	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
-	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo);
+	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = max(smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo), girdle);
 	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
 	float fres = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
 	vec3 seen = textureLod(screen_tex, uv, 0.0).rgb * mix(vec3(0.62, 0.6, 0.58), vec3(1.0), 1.0 - film * 0.35);
@@ -83,6 +87,7 @@ void fragment() {
 	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(mix(0.045, 0.34, sqrt(melt)), 0.85, foam); METALLIC = 0.0;
 	if (mirror_steps > 0 && foam < 0.9) { vec3 go = reflect(-Vw, normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.35))); go = normalize(vec3(go.x, max(go.y, 0.02), go.z)); float dice = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		vec4 m = shore_mirror(at + vec3(0.0, 0.05, 0.0), ball_turn(go, wp, 1.0), 0.3 + 0.015 * far, 60.0 + 4.0 * far, dice, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX); m.w *= film * (1.0 - foam); EMISSION += m.rgb * fres * m.w; SPECULAR *= 1.0 - m.w; }
+	{ float dim = 1.0 - 0.45 * gloom * (1.0 - foam); ALBEDO *= dim; EMISSION *= dim; SPECULAR *= mix(1.0, 0.6, gloom); }
 	BACKLIGHT = vec3(0.42, 0.45, 0.45) * foam;   // white water is full of air: the sun comes through a front that turns its back to it
 	{ float cs = cloud_shade(p); ALBEDO *= 1.0 - 0.75 * cs; EMISSION *= 1.0 - 0.45 * cs; SPECULAR *= 1.0 - 0.40 * cs; }   // clouds overhead (look lane)
 	NORMAL = normalize((VIEW_MATRIX * vec4(ball_turn(mix(N, normalize(N + vec3(t1.y - 0.5, 0.75, t1.z - 0.5) * 0.9), foam), wp, 1.0), 0.0)).xyz);

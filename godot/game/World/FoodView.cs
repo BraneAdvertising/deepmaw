@@ -12,7 +12,7 @@ public partial class FoodView : Node3D
     public FoodView() { }
     /// <summary>crowd: CrowdView draws people, cars and the animals of the beach; this one only what is left.</summary>
     public FoodView(Food f, bool crowd = false) { food = f; this.crowd = crowd; }
-    bool Mine(int i) { var k = (FoodKind)food.Kind[i]; return k is not (FoodKind.Tree or FoodKind.Rock) && !(DebrisView.On && k == FoodKind.Debris) && food.Kind[i] < 16 /* PlantsView and IslesView draw them */ && !(crowd && (k is FoodKind.Person or FoodKind.Car or FoodKind.Truck or FoodKind.Animal)); }
+    bool Mine(int i) { var k = (FoodKind)food.Kind[i]; return k is not (FoodKind.Tree or FoodKind.Rock) && !(DebrisView.On && k == FoodKind.Debris) && food.Kind[i] < 16 /* PlantsView and IslesView draw them */ && !(crowd && (k is FoodKind.Person or FoodKind.Car or FoodKind.Truck or FoodKind.Animal or FoodKind.Lamp)); }
     public override void _Ready()
     {
         var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = Mine(i) ? count[food.Kind[i]]++ : -1;

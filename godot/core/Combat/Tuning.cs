@@ -48,7 +48,7 @@ public static class Tuning
     public static float AtomicCharge(float r) => 2.4f * SizeTime(r);
     public static float AtomicRadius(float r, int level) => (4 + level) * r;
     // being swallowed is a fight as well (web: GRAB in js/melee_grab.js): seconds the prey can struggle, from which size ratio on it is only a morsel, the pulls it needs, seconds it is then safe from this eater
-    public const float SeizeTime = 1.1f, Morsel = 8, SeizePulls = 5.2f, SeizePullsQ = 3.4f, SeizeNever = 3.5f, SeizeSafe = 3.5f, SeizeAgain = 1.2f, SeizeTorn = 0.6f;
+    public const float SeizeTime = 1.8f, Morsel = 8, SeizePulls = 7.6f, SeizePullsQ = 14f, SeizeDaze = 1.4f, SeizeDown = 1.6f, SeizeFall = 0.4f, SeizeNever = 3.5f, SeizeSafe = 3.5f, SeizeAgain = 1.2f, SeizeTorn = 0.6f;
     // the throw
     public const int ThrowEvery = 3;
 
@@ -70,13 +70,13 @@ public static class Tuning
 public sealed record Style(float Ring, float Pace, float CircleMin, float CircleMax, float HoldMin, float HoldMax, float Lunge, float Tell, float Second, float BackTime, float BackPace, float Flank, float Ray, float Sweep, float Meet, float Grit, bool Turns, float Blows)
 {
     /// <summary>How hard a species hits, so that four ways of fighting are worth the same. Fitted with `test/fight -- fit`.</summary>
-    public static readonly float[] Might = { 1.195f, 1.1f, 1.09f, 0.697f };
+    public static readonly float[] Might = { 1.35f, 0.957f, 1.028f, 0.75f };
     static readonly Style[] all =
     {
         new(1.22f, 0.42f, 1.2f, 2.4f, 0.3f, 0.8f, 0.75f, 0.62f, 0.2f, 0.9f, 0.7f, 0, 0.5f, 0.7f, 0.55f, 1.2f, false, 0.25f),      // DEEPMAW bites and holds
-        new(1.7f, 0.34f, 0.8f, 1.6f, 1, 2.2f, 0.5f, 0.5f, 0.1f, 1.2f, 0.62f, 0, 0.95f, 0.9f, 0.9f, 1, false, 0.5f),               // FERROX keeps away, braces, fires
-        new(1.3f, 0.5f, 0.7f, 1.5f, 0.3f, 0.7f, 0.9f, 0.8f, 0.35f, 0.6f, 0.5f, 0, 0.35f, 0.6f, 0.8f, 0.8f, false, 0.55f),          // GORMAUL charges, pounds, throws
-        new(1.35f, 0.72f, 0.8f, 1.9f, 0.1f, 0.3f, 1, 0.2f, 0, 1.5f, 1, 0.55f, 0.35f, 0.8f, 0.2f, 2.2f, true, 0.25f),              // SKRITCH darts in at the side and out again
+        new(2.3f, 0.45f, 0.8f, 1.6f, 0.8f, 1.8f, 0.5f, 0.5f, 0.1f, 1.2f, 0.62f, 0, 0.95f, 0.9f, 0.9f, 1, false, 0.5f),               // FERROX keeps away, braces, fires
+        new(1.75f, 0.36f, 0.5f, 1.1f, 0.6f, 1.5f, 0.9f, 0.85f, 0.35f, 0.6f, 0.5f, 0, 0.35f, 0.6f, 0.8f, 0.8f, false, 0.55f),          // GORMAUL charges, pounds, throws
+        new(1.35f, 0.8f, 0.6f, 1.5f, 0.1f, 0.3f, 1, 0.2f, 0, 1.5f, 1, 0.55f, 0.35f, 0.8f, 0.2f, 2.2f, true, 0.25f),              // SKRITCH darts in at the side and out again
     };
     public static Style Of(Species s) => all[(int)s];
 }

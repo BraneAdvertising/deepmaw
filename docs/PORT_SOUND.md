@@ -1,0 +1,120 @@
+# Sound of the Godot version: where it comes from, and what is still open
+
+State of 2026-12-24. Every clip with title, author, link and licence: `godot/LICENSES.md`. How it is built: `docs/SOUND.md`.
+
+| Pack in godot/assets/sound | What is in it | Made by | Origin |
+|---|---|---|---|
+| voices, steps, town, flesh, loops | monsters, feet, people, brick, eating, falling houses, crash, car alarm, sirens, ray, charge, swimming, atomic blast | tools/port/sound/free.py | CC0 clips from FSD50K and synthesis |
+| cues, extra | blows, splashes, glass, guns, whooshes, horns, trees, projector | tools/port/sound/bake.js | synthesis of js/audio.js, rendered without any recording; guns, jet, glass and steel from CC0 clips |
+| beds | rubble, surf, traffic, city, wind, rain, gulls, helicopter, engine | tools/port/sound/bake.js | CC0 clips and synthesis |
+| music | five tracks with the layers hunted, fight, giant, and a call of victory | tools/port/sound/music.py | written and synthesised here |
+| **music_old** | the five tracks of the web version | (earlier bake.js) | **open** |
+
+Neither script that makes the shipped packs reads the folder snd/ any more (bake.js still has the old parts `voices`, `steps`, `music` for the web version's files; they are not run and not shipped).
+
+## Still open, for the owner
+
+1. **music_old.pak.** It is only read with `--music=old` ("Old music.cmd" beside the Windows game), so that the owner can compare. Before a sale: prove its origin, or delete music_old.pak and music_old.json and that file. Nothing else needs a change.
+2. **The spoken lines** in `godot/assets/story/vo/` (and the web version's `snd/vo/`): speakers or service, and its terms for sale, are not known. Not touched by the sound lane: free replacement would mean new speakers.
+3. **CC0 is what each uploader said.** Checked twice: in the copy of the data set the clips were fetched from, and in the list its authors publish themselves (Zenodo, record 4060432). **The source pages were not opened:** freesound.org answered 403, and its robots.txt shuts out automatic visitors of this kind by name. Whoever wants to be sure opens the pages in the table below by hand; the licence stands on the right of each page. An uploader can be wrong about what was his to give away: clips that name foreign sources were left out, more cannot be seen from here.
+   The collection as a whole (its selection and labels) is under CC BY 4.0. The clips are not touched by that, but a line of thanks costs nothing and removes the question; it stands in `godot/LICENSES.md`, which is packed with the game: "Some sounds were found through FSD50K (E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra), CC BY 4.0, https://zenodo.org/records/4060432".
+4. **The web version** still plays everything in `snd/`, with the same open questions (table in docs/SOUND.md).
+5. **The title screen has no music yet**; the track for it exists (`mus_menu`).
+
+## Every clip and its source page
+
+Written by `tools/snd_src/proof.py`.
+
+<!-- clips -->
+| Our file(s) in tools/snd_src/free | Title | Author | Source page | Licence in the authors' own list |
+|---|---|---|---|---|
+| harbour_dock | boat_on_the_dock.wav | suonidigenova | https://freesound.org/s/55041/ | CC0 1.0 |
+| gun_howitzer | howitzer_gun_shots_2.flac | qubodup | https://freesound.org/s/67517/ | CC0 1.0 |
+| gun_tank_dry | m1a1_abrams_canon_shot_3.flac | qubodup | https://freesound.org/s/67522/ | CC0 1.0 |
+| beast_lion_fight_1, beast_lion_fight_3, beast_lion_fight_4, beast_lion_low | Lions two.mp3 | Bidone | https://freesound.org/s/69571/ | CC0 1.0 |
+| man_howl | Scream3_Hissy.aif | RutgerMuller | https://freesound.org/s/104030/ | CC0 1.0 |
+| scream_m_5 | Scream_aaa-1.aif | RutgerMuller | https://freesound.org/s/104033/ | CC0 1.0 |
+| step_leaves | forestwalk.wav | j1987 | https://freesound.org/s/106115/ | CC0 1.0 |
+| cat_howl | catHowlingAndGrowls.wav | Zabuhailo | https://freesound.org/s/146966/ | CC0 1.0 |
+| cat_growl | catGrowlsAndHowling.wav | Zabuhailo | https://freesound.org/s/146967/ | CC0 1.0 |
+| cat_attack | catAttack.wav | Zabuhailo | https://freesound.org/s/146972/ | CC0 1.0 |
+| siren_us_wail | MISC_Police_Siren_Wailer_Static_001.wav | conleec | https://freesound.org/s/159753/ | CC0 1.0 |
+| rubble_digger | Construction site with a tractor | antique98 | https://freesound.org/s/160679/ | CC0 1.0 |
+| blast_line_charge | Explosion of mine-clearing line charge (MCLC) | qubodup | https://freesound.org/s/162261/ | CC0 1.0 |
+| step_concrete | concrete footstep 1 | Yoyodaman234 | https://freesound.org/s/166509/ | CC0 1.0 |
+| step_wet_stone | Running | WarcakeStudios | https://freesound.org/s/173596/ | CC0 1.0 |
+| harbour_rigging | shipyard1 | timsc | https://freesound.org/s/179900/ | CC0 1.0 |
+| tank_shots_far | Distant Tank Shots.flac | qubodup | https://freesound.org/s/184275/ | CC0 1.0 |
+| heli_loop | OH-58 Helicopter Loop.flac | qubodup | https://freesound.org/s/184412/ | CC0 1.0 |
+| dragon_tube_1, dragon_tube_2, dragon_tube_3, dragon_tube_soft | dragonroar.wav | juryduty | https://freesound.org/s/185069/ | CC0 1.0 |
+| step_puddle | Wet Footsteps 1 Rear.wav | Starvolt | https://freesound.org/s/189229/ | CC0 1.0 |
+| dog_street | barking across street.wav | Yuval | https://freesound.org/s/196127/ | CC0 1.0 |
+| horn_ship_long_1, horn_ship_long_2 | P&O Arcadia Ships Horn - Evening Departure from Cozumel. Mexico.wav | T David Pattison | https://freesound.org/s/208891/ | CC0 1.0 |
+| scream_w_5, scream_w_6 | Scream, female x2 | peridactyloptrix | https://freesound.org/s/208893/ | CC0 1.0 |
+| amb_city_night_wide | 120307_ManhattanWide01.wav | blaukreuz | https://freesound.org/s/212146/ | CC0 1.0 |
+| scream_m_4 | MAN SCREAM | queen_westeros | https://freesound.org/s/222589/ | CC0 1.0 |
+| beast_lion_lament_1, beast_lion_lament_2, beast_lion_lament_3, beast_lion_lament_4 | Lion lament | roman_cgr | https://freesound.org/s/223978/ | CC0 1.0 |
+| scream_w_4 | pandoramachineannalisaloefflerscreams_03.flac | pushkin | https://freesound.org/s/241591/ | CC0 1.0 |
+| scream_w_7 | pandoramachineannalisaloefflerscreams_02.flac | pushkin | https://freesound.org/s/241592/ | CC0 1.0 |
+| farm_yard | General Farm Ambience 02 (Ceredigion).aif | TicAshfield | https://freesound.org/s/245666/ | CC0 1.0 |
+| bone_crunch_wet | Crunching Bones.wav | spookymodem | https://freesound.org/s/249811/ | CC0 1.0 |
+| beast_slow_growl | Slowmo Voice Growl.wav | Stereo Surgeon | https://freesound.org/s/261336/ | CC0 1.0 |
+| siren_warning | Warning Siren / War Siren  - Trondheim Norway.mp3 | Ubehag | https://freesound.org/s/262278/ | CC0 1.0 |
+| step_grass_2 | default_grass_footstep.3.ogg | Badkitty67044 | https://freesound.org/s/274679/ | CC0 1.0 |
+| jet_takeoff_pass | F16 takeoff 2.WAV | Sandermotions | https://freesound.org/s/276291/ | CC0 1.0 |
+| crowd_mob | angry mob loop.aiff | benjaminharveydesign | https://freesound.org/s/316640/ | CC0 1.0 |
+| amb_traffic | traffic.wav | jjjeahh | https://freesound.org/s/319184/ | CC0 1.0 |
+| step_grass_1 | Dry Grass Crunch.wav | worthahep88 | https://freesound.org/s/319206/ | CC0 1.0 |
+| amb_gulls | GullsChatter.wav | LouisDirector | https://freesound.org/s/331685/ | CC0 1.0 |
+| ape_howler_chorus | Howler Monkeys - short clip.wav | sethlind | https://freesound.org/s/332724/ | CC0 1.0 |
+| crowd_gasp | Gasp 1 with surprise.wav | jayfrosting | https://freesound.org/s/333412/ | CC0 1.0 |
+| step_sand | Walking_Sand.wav | jorgepotter | https://freesound.org/s/335181/ | CC0 1.0 |
+| scream_m_3 | Scream, frightened | chrillz3r | https://freesound.org/s/336537/ | CC0 1.0 |
+| engine_tracked | JCB_Hydraulic_Power_Steering.wav | mickyman5000 | https://freesound.org/s/340686/ | CC0 1.0 |
+| crowd_talk_street | Generic Crowd Noise | SoundsAreGr8 | https://freesound.org/s/340928/ | CC0 1.0 |
+| dog_snarl_1, dog_snarl_2 | Dog snarl.mp3 | strongbot | https://freesound.org/s/341090/ | CC0 1.0 |
+| dog_burmese_1, dog_burmese_2, dog_burmese_3, dog_burmese_4 | Growling Beast | pnthr | https://freesound.org/s/341178/ | CC0 1.0 |
+| birds_garden | BirdCallBackyard2016Long.wav | akooiman | https://freesound.org/s/344678/ | CC0 1.0 |
+| step_gravel_2 | Footsteps_6_Dirt_shoe.wav | monte32 | https://freesound.org/s/353799/ | CC0 1.0 |
+| crowd_far_hall | Large_crowd_far_away_stereo.wav | eguobyte | https://freesound.org/s/360702/ | CC0 1.0 |
+| birds_sparrows | Birds chirping | cafity | https://freesound.org/s/369546/ | CC0 1.0 |
+| bite_carrot | Carrot Crunching.wav | Leafs67 | https://freesound.org/s/379343/ | CC0 1.0 |
+| amb_rain_heavy | Heavy rain.wav | BonnyOrbit | https://freesound.org/s/380153/ | CC0 1.0 |
+| scream_w_2, scream_w_3 | Woman scream.wav | Vidrik | https://freesound.org/s/384213/ | CC0 1.0 |
+| chain_drop | Steel - Chain drop | ldezem | https://freesound.org/s/386213/ | CC0 1.0 |
+| steel_drop | Steel - Combination drop short | ldezem | https://freesound.org/s/386218/ | CC0 1.0 |
+| fire_roar | Fire -massive no cracking.wav | Aegersum | https://freesound.org/s/387924/ | CC0 1.0 |
+| machine_stomp | bmb0.wav | suzenako | https://freesound.org/s/388553/ | CC0 1.0 |
+| glass_window_break | Breaking Glass Window.wav | krnash | https://freesound.org/s/389793/ | CC0 1.0 |
+| glass_shatter | Shattering Glass.wav | krnash | https://freesound.org/s/389804/ | CC0 1.0 |
+| scream_w_no | Scream NO - Female.wav | guamorims | https://freesound.org/s/391358/ | CC0 1.0 |
+| scream_m_fear, scream_m_2 | Cry of fear - Man.wav | guamorims | https://freesound.org/s/391362/ | CC0 1.0 |
+| water_sloshes | splashes on pool | ssierra1202 | https://freesound.org/s/391969/ | CC0 1.0 |
+| car_alarm | sirena.mp3 | sebbas414 | https://freesound.org/s/392881/ | CC0 1.0 |
+| dog_small_growl | 20170520 Kijjaz - Chihuahua Dog Growling.wav | kijjaz | https://freesound.org/s/393573/ | CC0 1.0 |
+| church_bell | mourezebellsHPF1.wav | AGC66 | https://freesound.org/s/394657/ | CC0 1.0 |
+| amb_crickets | cricketsDSC741.wav | AGC66 | https://freesound.org/s/395207/ | CC0 1.0 |
+| dog_rage_1, dog_rage_2 | Very angry dog | locontrario23 | https://freesound.org/s/395921/ | CC0 1.0 |
+| arc_sparks | Welding_Electric Sparks.wav | weaveofkev | https://freesound.org/s/396240/ | CC0 1.0 |
+| rat_scream_2 | Chuột02.wav | SieuAmThanh | https://freesound.org/s/397488/ | CC0 1.0 |
+| rat_scream_1 | Chuột07.wav | SieuAmThanh | https://freesound.org/s/397651/ | CC0 1.0 |
+| step_gravel_1 | footsteps - gravel 01.wav | Anthousai | https://freesound.org/s/398778/ | CC0 1.0 |
+| can_crush_1 | soda - can - crunch 04.wav | Anthousai | https://freesound.org/s/398981/ | CC0 1.0 |
+| can_crush_2 | soda - can - crunch 01.wav | Anthousai | https://freesound.org/s/398984/ | CC0 1.0 |
+| water_bubbles | pool-2.mp3 | derpmuffin | https://freesound.org/s/399137/ | CC0 1.0 |
+| metal_groan_gate | cemeterygate3.aif | celadon_noise | https://freesound.org/s/399453/ | CC0 1.0 |
+| amb_wind_howl | Winter Winds | UrsaDaBear | https://freesound.org/s/400992/ | CC0 1.0 |
+| step_wet_road | walking on wet road.wav | Ethanred1 | https://freesound.org/s/404472/ | CC0 1.0 |
+| beast_bear_roar | Roar.wav | waxsocks | https://freesound.org/s/410343/ | CC0 1.0 |
+| farm_sheep | Sheep Baa | emilyws | https://freesound.org/s/414541/ | CC0 1.0 |
+| pigeons_wings | antwerpen duiven vleugels.wav | NickPeeters | https://freesound.org/s/415019/ | CC0 1.0 |
+| gulps_wet | clean wet gulps.wav | Wizage | https://freesound.org/s/418853/ | CC0 1.0 |
+| heli_flyby | HeloFlyby.aif | CussinSailor | https://freesound.org/s/420442/ | CC0 1.0 |
+| horn_ship_close | ship horn very close | tierrafilm@gmail.com | https://freesound.org/s/420716/ | CC0 1.0 |
+| siren_ambulance | Ambulance in Oradea | GirlWithSoundRecorder | https://freesound.org/s/421017/ | CC0 1.0 |
+| amb_surf | sea 01.wav | hmilleo | https://freesound.org/s/425074/ | CC0 1.0 |
+| metal_door_creak | Spring Loaded Metal Door Creak Open Close 02 | leonelmail | https://freesound.org/s/429130/ | CC0 1.0 |
+| step_grass_3 | Pasos Tierra.wav | Camilo_Vargas13 | https://freesound.org/s/429802/ | CC0 1.0 |
+| dog_shepherd | dog growls.wav | klangfabrik | https://freesound.org/s/434049/ | CC0 1.0 |
+| anvil | Hammer hitting an anvil | draftcraft | https://freesound.org/s/434339/ | CC0 1.0 |
+<!-- /clips -->

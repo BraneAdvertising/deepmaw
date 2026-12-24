@@ -8,7 +8,7 @@ namespace Deepmaw;
 
 /// <summary>
 /// SURVIVAL on the screen: runs core/Modes/Survival.cs, draws it, and turns the player's input into the person's wishes. Main.cs is for matches in which the player is a monster; this node stands in its place.
-/// The town, its people and its traffic are the real ones (core/World/Populate.cs). STAND-INS until the lanes hand over their own: the person, the parked cars, the lids and the helicopter.
+/// The town, its people and its traffic are the real ones (core/World/Populate.cs). The persons one plays and the parked cars are drawn with the crowd (game/Street/Guests.cs). STAND-IN: the helicopter.
 /// For pictures: --mode=survival --shot=file.png --after=60 [--skill=0.6] [--hud]
 /// </summary>
 public partial class SurvivalGame : Node3D
@@ -22,7 +22,7 @@ public partial class SurvivalGame : Node3D
     /// <summary>Whom the camera follows: oneself, or, once one is out or away, a friend who is still down there.</summary>
     public Person Seen { get { var me = Me; if (me.Here) return me; foreach (var q in Game.People) if (q.Here) return q; return me; } }
     /// <summary>One on the screen.</summary>
-    sealed class Figure { public Node3D Body; public readonly Node3D[] Limbs = new Node3D[4]; public Label3D Name; public float Px, Py, Pz, Phase, Was; }
+    sealed class Figure { public Guest Body; public Label3D Name; public float Px, Py, Pz; }
     readonly List<Figure> figures = new();
     readonly Clock clock = new(); readonly List<(Monster m, KaijuView v)> views = new(); Town town; ChaseCamera aim; Stage stage; SeaView sea; UnderWater under; Node3D heli, rotor; MeshInstance3D flare; OmniLight3D lamp, flash; Runner runner; Sounds.SoundView sound; float stepAt; int rang; string shot; float shotAfter;
     float over, flareLeft, alarmLeft, arm = 4.4f;
@@ -36,21 +36,23 @@ public partial class SurvivalGame : Node3D
         if (Linked != null) { World = Of; Game = Linked; town = World.Town; shot = null; } else { World = new World(Setup); Populate.Town(World); town = World.Town; Game = new Survival(World, Setup.Rules, town); Game.Settle(town, Setup.Seed); } var p = Game.Person; if (Linked == null && (shot != null || Main.Arg("bot") != null)) runner = new Runner(Game, Main.ArgF("skill", 0.6f), Setup.Seed);
         AddChild(stage = new Stage(World, World.Setup.Hour)); AddChild(new Quality()); AddChild(sea = new SeaView(World.Island, World.Sea)); stage.Splash.Sea = sea; AddChild(under = new UnderWater()); Things(); Helicopter();
         foreach (var h in Game.Hunters) { var v = new KaijuView(h.M, World); AddChild(v); Look.Edge(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
-        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f, Sky = stage.Look }); sound.Around.Survival = true; }
+        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f, Sky = stage.Look, Birds = stage.Pets }); sound.Around.Survival = true; }
     }
     void Many(Mesh mesh, Material mat, List<Transform3D> at, Func<int, Color> tint) { if (at.Count == 0) return; var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = at.Count }; for (int i = 0; i < at.Count; i++) { mm.SetInstanceTransform(i, at[i]); mm.SetInstanceColor(i, tint(i)); } AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat }); }
     void Things()
     {
-        List<Transform3D> cars = new(), tops = new(), lids = new(); var red = new List<bool>(); foreach (var s in Game.Spots) { var at = new Vector3(s.X, World.Island.HeightAt(s.X, s.Z), s.Z); if (s.Kind == SpotKind.Lid) { lids.Add(new Transform3D(Basis.Identity, at + Vector3.Up * 0.05f)); continue; } cars.Add(new Transform3D(Basis.Identity, at + Vector3.Up * 0.62f)); tops.Add(new Transform3D(Basis.Identity, at + Vector3.Up * 1.2f)); red.Add(s.Kind == SpotKind.RescueCar); }
-        var paint = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.35f, Metallic = 0.3f }; Color Of(int i) => red[i] ? new Color(0.8f, 0.05f, 0.04f) : Color.FromHsv((i * 0.61f) % 1, 0.35f, 0.5f); Many(new BoxMesh { Size = new Vector3(4.3f, 0.75f, 1.8f) }, paint, cars, Of); Many(new BoxMesh { Size = new Vector3(2.2f, 0.6f, 1.55f) }, paint, tops, i => red[i] ? Colors.White : new Color(0.1f, 0.13f, 0.16f));
-        Many(new CylinderMesh { TopRadius = 0.55f, BottomRadius = 0.6f, Height = 0.12f, RadialSegments = 20 }, new StandardMaterial3D { VertexColorUseAsAlbedo = true, Metallic = 0.6f, Roughness = 0.5f }, lids, _ => new Color(0.75f, 0.52f, 0.12f));
+        var lids = new List<Transform3D>(); int n = 0; foreach (var s in Game.Spots)
+        {
+            var at = new Vector3(s.X, World.Island.HeightAt(s.X, s.Z), s.Z); n++; if (s.Kind == SpotKind.Lid) { lids.Add(new Transform3D(new Basis(Vector3.Up, n), at)); continue; }
+            /* the cars at the kerb are those of the street (game/Street/Guests.cs), empty and dark; the one with flares is an ambulance */ var g = new Guest { Kind = s.Kind == SpotKind.RescueCar ? 8 : new[] { 0, 3, 4, 0, 5, 3 }[n % 6], Own = n * 0.6180339f % 1, At = new Transform3D(new Basis(Vector3.Up, MathF.PI / 2), at + Vector3.Up * 0.02f) }; parked.Add((g, s.X, s.Z)); stage.Crowd?.OtherCars.Add(g);
+        }
+        Many(StreetShapes.Lid(), new StandardMaterial3D { VertexColorUseAsAlbedo = true, Metallic = 0.35f, Roughness = 0.6f }, lids, _ => Colors.White);
         AddChild(flash = new OmniLight3D { LightColor = new Color(1, 0.55f, 0.1f), OmniRange = 22, LightEnergy = 0 }); AddChild(lamp = new OmniLight3D { LightColor = new Color(1, 0.25f, 0.12f), OmniRange = 38, LightEnergy = 0 }); flare = Part(this, new SphereMesh { Radius = 0.22f, Height = 0.44f }, Paint("ff5030", 1, 8), new Vector3(0, -400, 0));
     }
-    static readonly string[] Shirts = { "d9822b", "3f9fd0", "6fae4a", "b05ac0" };
+    readonly List<(Guest G, float X, float Z)> parked = new(); static readonly int[] Looks = { 9, 5, 2, 7 };   // figures of PeopleSet: runner, dress, hoodie, coat
     Figure Somebody(int no)
     {
-        var g = new Figure(); var body = g.Body = new Node3D(); AddChild(body); var limbs = g.Limbs; var cloth = Paint(Shirts[no & 3]); var jeans = Paint("2b3a55"); var skin = Paint("c98f6b"); Part(body, new CapsuleMesh { Radius = 0.2f, Height = 0.72f }, cloth, new Vector3(0, 1.15f, 0)); Part(body, new SphereMesh { Radius = 0.13f, Height = 0.28f }, skin, new Vector3(0, 1.62f, 0)); Part(body, new SphereMesh { Radius = 0.145f, Height = 0.26f }, Paint("3a2618"), new Vector3(0, 1.66f, -0.03f)); Part(body, new BoxMesh { Size = new Vector3(0.3f, 0.4f, 0.16f) }, Paint("24303a"), new Vector3(0, 1.2f, -0.23f));
-        for (int i = 0; i < 4; i++) { bool leg = i < 2; float side = i % 2 == 0 ? -1 : 1; body.AddChild(limbs[i] = new Node3D { Position = leg ? new Vector3(0.1f * side, 0.88f, 0) : new Vector3(0.26f * side, 1.4f, 0) }); Part(limbs[i], new CapsuleMesh { Radius = leg ? 0.085f : 0.06f, Height = leg ? 0.9f : 0.62f }, leg ? jeans : cloth, new Vector3(0, leg ? -0.43f : -0.28f, 0)); if (leg) Part(limbs[i], new BoxMesh { Size = new Vector3(0.11f, 0.08f, 0.26f) }, Paint("e8e4da"), new Vector3(0, -0.84f, 0.05f)); }
+        var g = new Figure { Body = new Guest { Kind = Looks[no & 3], Own = (0.37f + no * 0.29f) % 1 } }; stage.Crowd?.OtherPeople.Add(g.Body);
         if (Linked != null) { AddChild(g.Name = new Label3D { Text = $"Player {no + 1}", Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = 0.0011f, FontSize = 40, OutlineSize = 12, NoDepthTest = true, Visible = false }); } return g;
     }
     void Helicopter()
@@ -98,10 +100,10 @@ public partial class SurvivalGame : Node3D
         if (figures.Count < Game.People.Count) Keep(); var p = Seen; Vector3 at = default; float low = 0.42f * p.Crouch;
         for (int k = 0; k < figures.Count && k < Game.People.Count; k++)
         {
-            var q = Game.People[k]; var f = figures[k]; if (Dist(f.Px, f.Pz, q.X, q.Z) > 3) { f.Px = q.X; f.Py = q.Y; f.Pz = q.Z; } /* through a manhole: no gliding */ var here = new Vector3(Num.Lerp(f.Px, q.X, blend), Num.Lerp(f.Py, q.Y, blend), Num.Lerp(f.Pz, q.Z, blend)); if (q == p) at = here; f.Body.Visible = q.Here && q.Under <= 0; float bent = 0.42f * q.Crouch; f.Body.Position = here - Vector3.Up * bent * 0.55f + Vector3.Up * (q.Down ? 0.22f : 0); bool dive = q.DiveLeft > 0; f.Body.Rotation = new Vector3(q.Down ? 1.5f : dive ? 1.15f : 0.35f * q.Crouch + 0.02f * q.Speed, q.Yaw, 0);
-            f.Phase += (q.Moved - f.Was) * 2.2f; f.Was = q.Moved; float sw = MathF.Min(1, q.Speed / 5) * 0.95f; for (int i = 0; i < 4; i++) f.Limbs[i].Rotation = new Vector3(MathF.Sin(f.Phase + (i is 0 or 3 ? 0 : MathF.PI)) * sw - (i < 2 ? 0.7f * q.Crouch : 0.3f * q.Crouch), 0, 0);
+            var q = Game.People[k]; var f = figures[k]; if (Dist(f.Px, f.Pz, q.X, q.Z) > 3) { f.Px = q.X; f.Py = q.Y; f.Pz = q.Z; } /* through a manhole: no gliding */ var here = new Vector3(Num.Lerp(f.Px, q.X, blend), Num.Lerp(f.Py, q.Y, blend), Num.Lerp(f.Pz, q.Z, blend)); if (q == p) at = here; f.Body.Seen = q.Here && q.Under <= 0; bool dive = q.DiveLeft > 0; f.Body.At = new Transform3D(Basis.FromEuler(new Vector3(dive ? 1.15f : 0, q.Yaw, 0)), here + Vector3.Up * (dive ? 0.45f : 0.02f)); f.Body.Move(q, q.Moved - (1 - blend) * q.Speed * World.Dt, World.Time, dt);
             if (f.Name != null) { f.Name.Visible = q.Here && q != p; f.Name.Position = here + Vector3.Up * 2.3f; f.Name.Text = q.Down ? q.Help > 0 ? $"Player {k + 1}  {q.Help * 100:0} %" : $"Player {k + 1}  down, {MathF.Ceiling(q.Bleed):0} s" : $"Player {k + 1}"; f.Name.Modulate = q.Down ? new Color(1, 0.4f, 0.3f) : Colors.White; }
         }
+        foreach (var (g, x, z) in parked) g.Rings = alarmLeft > 0 && Dist(x, z, Game.AlarmX, Game.AlarmZ) < 0.1f && (!Ui.UiSettings.Flashing || World.Time % 0.7f < 0.35f) ? Ui.UiSettings.Flashing ? 1 : 0.5f : 0;
         if (p.Down) low = 1.1f;
         /* the camera over the right shoulder; it comes nearer when a wall is behind it */
         float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.5f; float free = 0.6f; while (free < 4.4f && !Shut(look + (side + back * free))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);

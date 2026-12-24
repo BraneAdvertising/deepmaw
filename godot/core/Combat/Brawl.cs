@@ -176,6 +176,7 @@ public sealed partial class Brawl : IBrawl
             /* the two are tied together: the lighter one is dragged, with every haul a little further */
             float share = Math.Clamp(v.M.Mass / (v.M.Mass + m.Mass), 0.08f, 1), pull = 0.16f * MathF.Min(m.R, v.M.R) * MathF.Sin(MathF.Min(1, u / TearAt) * 3 * Num.Tau) * u, e = (d - Touch(m, v.M) + pull) * (1 - MathF.Exp(-14 * dt));
             Shift(m, dx / d * e * share, dz / d * e * share); Shift(v.M, -dx / d * e * (1 - share), -dz / d * e * (1 - share)); m.Yaw += Num.AngDiff(m.Yaw, ang) * (1 - MathF.Exp(-8 * dt)); m.GuardYaw = m.Yaw;
+            if (a.Attack == Attack.Throw && !a.Torn) Heave(m, v.M, u);
             if (!a.Torn && u >= TearAt) { Tear(a, v, 1); if (a.Attack == Attack.Throw && v.M.Alive && v.Down <= 0) { Throw(a, v, dx / d, dz / d); return; } }
             if (u >= 1) Back(a); return;
         }
@@ -191,7 +192,7 @@ public sealed partial class Brawl : IBrawl
         if (w == null || v.freedFrom == id && w.Time - v.freedAt < SeizeSafe || w.Time < a.seizeAt || a.Lock >= 0 || a.Holder >= 0 || v.Holder >= 0 && v.Holder != id || a.Stomping || a.Charge >= 0 || a.SweepT >= 0 || o.Air || m.Air) return false;
         if (a.Attack != Attack.None) End(a); if (v.Attack != Attack.None) End(v); if (v.Lock >= 0) { f[v.Lock].Lock = -1; v.Lock = -1; } v.SweepT = -1; v.Beam.Lit = false; v.RayTime = 0; v.DashT = 0;
         a.Attack = Attack.Seize; a.Phase = Phase.Hold; a.T = 0; a.Hold = SeizeTime; a.Recoil = Num.Lerp(0.24f, 0.95f, Big(m.R)); a.Victim = prey; a.Torn = a.Missed = false; v.Holder = id; v.Pulls = 0; bool down = v.Down > 0;
-        v.PullsNeeded = q >= SeizeNever ? 60 : (SeizePulls + SeizePullsQ * MathF.Max(0, q - 1.3f)) * w.Rng.Range(0.8f, 1.35f) * (1.2f - 0.2f * v.Health) * (down ? 2.6f : 1) * a.Parts.Grip; a.Finish = down ? Way(m.Species) : Finish.None; if (down) { a.Hold = FinishTime; a.finishAt = w.Time; }
+        v.PullsNeeded = q >= SeizeNever ? 60 : (SeizePulls + SeizePullsQ * MathF.Max(0, q - 1.3f)) * w.Rng.Range(0.6f, 1.6f) * (1.1f - 0.1f * v.Health) * (down ? SeizeDown + SeizeFall * v.Falls : 1) * a.Parts.Grip; a.Finish = down ? Way(m.Species) : Finish.None; if (down) { a.Hold = FinishTime; a.finishAt = w.Time; }
         /* a rival gets away with a chance of its skill; whoever lies beaten does not */
         float p = down || !v.Computer ? 0 : (0.05f + 0.45f * MathF.Max(0, v.Skill.Dodge - 0.3f)) * Num.Clamp01(1 - (q - 1.3f) / 1.6f) * (0.5f + 0.5f * v.Health); v.FreeAt = w.Rng.Chance(p) ? SeizeTime * w.Rng.Range(0.55f, 0.95f) : -1;
         w.Emit(EventKind.Seize, o.X, o.ChestY, o.Z, m.R, id, prey); return false;
@@ -201,7 +202,8 @@ public sealed partial class Brawl : IBrawl
         if (a.Finish != Finish.None && Finishes(a, v, dt)) return; var m = a.M; var o = v.M; float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), k = 1 - MathF.Exp(-9 * dt), far = 0.75f * m.R + 0.35f * o.R, up = m.Y + MathF.Max(0, 1.9f * m.R - 0.6f * o.R) * Num.Smooth(0, 0.7f, a.T); m.RootedFor = MathF.Max(m.RootedFor, 0.05f); o.RootedFor = MathF.Max(o.RootedFor, 0.05f); o.Carried = true;
         if (!v.Computer ? v.Pulls >= v.PullsNeeded : v.FreeAt > 0 && a.T >= v.FreeAt)
         {
-            Tear(a, v, SeizeTorn); Free(a, v, s, c); v.freedFrom = m.Id; v.freedAt = w.Time; a.seizeAt = w.Time + SeizeAgain; v.Safe = MathF.Max(v.Safe, 1); return;
+            if (v.Down > 0) { a.Stun = a.StunFree = 0; Daze(a, SeizeDaze); LoseIt(a, v, s, c); return; }   /* it lay beaten and still tore itself loose: up it gets */
+            a.Stun = a.StunFree = 0; Daze(a, SeizeDaze); /* its jaw hurts: the head start */ Tear(a, v, SeizeTorn); Free(a, v, s, c); v.freedFrom = m.Id; v.freedAt = w.Time; a.seizeAt = w.Time + SeizeAgain; v.Safe = MathF.Max(v.Safe, 1); return;
         }
         if (a.Finish == Finish.None) { o.X += (m.X + s * far - o.X) * k; o.Z += (m.Z + c * far - o.Z) * k; o.Y += (up - o.Y) * k; } o.Vx = o.Vz = o.Vy = o.KnockX = o.KnockZ = 0; if (a.T > a.Hold + 0.3f) { Back(a); a.seizeAt = w.Time + SeizeAgain; }   // nobody swallows it: let go
     }
@@ -223,6 +225,12 @@ public sealed partial class Brawl : IBrawl
     void Free(Fighter a, Fighter v, float dx, float dz)
     {
         Tear(a, v, FreeShare); float k = MathF.Min(a.M.R, v.M.R); Back(a); v.NoHold = FreeGuard; v.Safe = MathF.Max(v.Safe, 0.5f); a.M.KnockX -= dx * 4 * k; a.M.KnockZ -= dz * 4 * k; v.M.KnockX += dx * 3 * k; v.M.KnockZ += dz * 3 * k; Daze(a, 0.45f); w.Emit(EventKind.Free, v.M.X, v.M.ChestY, v.M.Z, v.M.R, v.M.Id, a.M.Id);
+    }
+    /// <summary>Before the throw GORMAUL lifts its catch: one of half its size over its shoulders, an equal one off its feet, a much bigger one not at all.</summary>
+    static void Heave(Monster m, Monster o, float u)
+    {
+        float light = Num.Clamp01(1.5f - o.R / m.R), up = 1.6f * m.R * light * Num.Smooth(0.2f, TearAt, u); if (up <= 0) return;
+        o.Y = MathF.Max(o.Y, m.Y + up); o.Vx = o.Vy = o.Vz = 0; o.RootedFor = MathF.Max(o.RootedFor, 0.05f); o.Carried = true;
     }
     void Throw(Fighter a, Fighter v, float dx, float dz)
     {
