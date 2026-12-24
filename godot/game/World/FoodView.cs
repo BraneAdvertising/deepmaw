@@ -8,12 +8,14 @@ namespace Deepmaw;
 /// <summary>Stand-in for the city and street lanes: simple shapes, one draw call for each kind.</summary>
 public partial class FoodView : Node3D
 {
-    readonly Food food; readonly MultiMeshInstance3D[] kinds = new MultiMeshInstance3D[16]; int[] slot; readonly int[] used = new int[16]; const int Spare = 256;   // room for things that are laid down during play
+    readonly Food food; readonly bool crowd; readonly MultiMeshInstance3D[] kinds = new MultiMeshInstance3D[16]; int[] slot; readonly int[] used = new int[16]; const int Spare = 256;   // room for things that are laid down during play
     public FoodView() { }
-    public FoodView(Food f) { food = f; }
+    /// <summary>crowd: CrowdView draws people, cars and the animals of the beach; this one only what is left.</summary>
+    public FoodView(Food f, bool crowd = false) { food = f; this.crowd = crowd; }
+    bool Mine(int i) { var k = (FoodKind)food.Kind[i]; return k is not (FoodKind.Tree or FoodKind.Rock) && food.Kind[i] < 16 /* PlantsView and IslesView draw them */ && !(crowd && (k is FoodKind.Person or FoodKind.Car or FoodKind.Truck or FoodKind.Animal)); }
     public override void _Ready()
     {
-        var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = food.Kind[i] == (byte)FoodKind.Tree ? -1 /* PlantsView draws them */ : count[food.Kind[i]]++;
+        var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = Mine(i) ? count[food.Kind[i]]++ : -1;
         for (int k = 0; k < 16; k++) if (count[k] > 0 || (FoodKind)k == FoodKind.Debris)
             {
                 var (mesh, color) = Shape((FoodKind)k); mesh.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = color, Roughness = 0.7f, VertexColorUseAsAlbedo = true });
@@ -37,11 +39,12 @@ public partial class FoodView : Node3D
     }
     void Late()
     {
-        int was = slot.Length; Array.Resize(ref slot, food.Count); for (int i = was; i < food.Count; i++) { int k = food.Kind[i]; slot[i] = -1; if (kinds[k] == null || used[k] >= kinds[k].Multimesh.InstanceCount) continue; slot[i] = used[k]++; kinds[k].Multimesh.VisibleInstanceCount = used[k]; if (food.Alive[i]) Dress(i); }
+        int was = slot.Length; Array.Resize(ref slot, food.Count); for (int i = was; i < food.Count; i++) { int k = food.Kind[i]; slot[i] = -1; if (k >= 16 || (FoodKind)k is FoodKind.Tree or FoodKind.Rock || kinds[k] == null || used[k] >= kinds[k].Multimesh.InstanceCount) continue; slot[i] = used[k]++; kinds[k].Multimesh.VisibleInstanceCount = used[k]; if (food.Alive[i]) Dress(i); }
     }
     public void Apply(List<SimEvent> events)
     {
         if (food.Count > slot.Length) Late();
+        foreach (var e in events) if (e.Kind == EventKind.Back && e.Target >= 0 && slot[e.Target] >= 0) Dress(e.Target);
         foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && slot[e.Target] >= 0) kinds[food.Kind[e.Target]].Multimesh.SetInstanceTransform(slot[e.Target], new Transform3D(Basis.FromScale(Vector3.One * 1e-6f), new Vector3(e.X, -500, e.Z)));
     }
 }

@@ -130,9 +130,9 @@ public partial class Fx : Node3D
     readonly float[] rayT = new float[4], rayFire = new float[4]; readonly Vector3[] rayLast = new Vector3[4];
     public void RayAt(int id, Vector3 from, Vector3 dir, float len, float r, int level, Color hue, RayHit hit, Vector3 n, float dt)
     {
-        id &= 3; float w = RayState.Radius(r, level); rays[id].Set(from, dir, len, w, level, hue); var at = from + dir * len; float sp = 6 * MathF.Sqrt(w), slow = Math.Clamp(MathF.Sqrt(w / 2.2f), 0.6f, 2.4f), g = Ground(at.X, at.Z);
+        id &= 3; float w = Radius(r, level); rays[id].Set(from, dir, len, w, level, hue); var at = from + dir * len; float sp = 6 * MathF.Sqrt(w), slow = Math.Clamp(MathF.Sqrt(w / 2.2f), 0.6f, 2.4f), g = Ground(at.X, at.Z);
         Flash(from + dir * 0.2f * w, 1.5f * w, 0.05f, 0.12f); if (hit == RayHit.None) return; if ((rayT[id] -= dt) > 0) return; rayT[id] = 1 / 22f / MathF.Max(0.35f, Amount); var out1 = (n - dir * 0.6f).Normalized(); Vector3 a = MathF.Abs(n.Y) > 0.9f ? Vector3.Right : Vector3.Up, sx = a.Cross(n).Normalized(), sy = n.Cross(sx);
-        if (hit == RayHit.Sea) { Steam(at, 1.3f * w); return; }
+        if (hit == RayHit.Sea) { Steam(at, 1.3f * w); if (U() < 0.12f) Water?.Invoke(at.X, at.Z, 0.8f * w, 0.8f); return; }
         Flash(at + n * 0.4f * w, 2.6f * w, 0.09f, 0.4f);
         for (int i = 2; i > 0; i--) { float q = U() * 6.28f; var side = sx * MathF.Cos(q) + sy * MathF.Sin(q); var v = (out1 * R(0.25f, 0.7f) + side * R(0.6f, 1.1f)) * sp * 1.3f; var p = at + n * 0.3f * w + side * 0.5f * w; Puffs.Add(new Puff { X = p.X, Y = p.Y, Z = p.Z, Vx = v.X, Vy = v.Y, Vz = v.Z, Life = R(0.7f, 1.2f) * slow, S0 = 0.6f * w, S1 = R(1.7f, 2.7f) * w, Turn = U() * 6.28f, Spin = N(), R = 0.06f, G = 0.05f, B = 0.045f, A = 0.9f, Heat = 1.1f, Pic = Pic.Rough, FadeOut = 0.45f, Rate = 0.85f, Drag = 2, Lift = 2.4f, Soft = 0.5f * w }); }
         for (int i = Many(3); i > 0; i--) { var v = (out1 * R(0.4f, 1.2f) + sx * N() * 0.8f + sy * N() * 0.8f) * sp * R(0.7f, 1.8f); Sparks.Add(at + n * 0.3f * w, v, R(0.7f, 1.8f) * slow, R(0.02f, 0.07f) * MathF.Sqrt(w), Ember, 10, 9.8f, 0.25f, g + 0.03f, 0.045f); }
@@ -152,19 +152,35 @@ public partial class Fx : Node3D
             {
                 case EventKind.Step: if (e.Y > 0.2f) Foot(at, e.Size); break;
                 case EventKind.Land: if (e.Y > 0.2f && e.Size > 0.8f) Ring(at, 0.6f * e.Size, 1.5f * MathF.Sqrt(e.Size) + 0.6f * e.Size, 0.3f * e.Size, Tan, 12, 0.6f, 1.2f + 0.3f * MathF.Sqrt(e.Size)); break;
-                case EventKind.Break: { var m = e.Actor >= 0 && e.Actor < w.Monsters.Count ? w.Monsters[e.Actor] : null; var way = m == null ? Vector3.Zero : new Vector3(e.X - m.X, 0, e.Z - m.Z).Normalized() * 1.5f; Dust(at, Math.Clamp(e.Size, 0.6f, 12), way); break; }
-                case EventKind.Shot: { var u = e.Target >= 0 && e.Target < w.Army.Count ? w.Army.Units[e.Target] : default; float f = MathF.Cos(u.AimRise); var d = new Vector3(MathF.Sin(u.AimYaw) * f, MathF.Sin(u.AimRise), MathF.Cos(u.AimYaw) * f); Muzzle(at, d, e.Size, at.Y - Ground(at.X, at.Z) < 4); if (u.Kind == UnitKind.Launcher) Backblast(at - d * 5, -d, e.Size); break; }   // Target: number of the unit
+                // Break: the city raises the dust of its houses itself (game/City/HouseView.cs)
+                case EventKind.Shot:
+                {
+                    if (w.Match?.Army is not { } army || e.Actor < 0 || e.Actor >= army.Units.Length) break; var v = army.Units[e.Actor]; float a = v.Yaw + v.Turret, f = MathF.Cos(v.Gun); var d = new Vector3(MathF.Sin(a) * f, MathF.Sin(v.Gun), MathF.Cos(a) * f); bool rocket = v.Kind != Core.Combat.Unit.Tank;
+                    Muzzle(at, d, rocket ? 1.6f : 2.8f, !v.Flies); if (v.Kind == Core.Combat.Unit.Launcher) Backblast(at - d * 5, -d, 2.2f); break;
+                }
+                case EventKind.Impact: if (e.Target < 0 && e.Y < 1 && w.Island.HeightAt(e.X, e.Z) < -0.1f) Water?.Invoke(e.X, e.Z, 0.5f * e.Size, 1.3f); else Boom(at, (e.Target >= 0 ? 0.42f : 0.55f) * e.Size); break;
+                case EventKind.Blast: Boom(at, Math.Min(0.45f * e.Size, 60)); break;
+                case EventKind.Quake: Ring(at, 0.8f * e.Size, 2 * MathF.Sqrt(e.Size) + 0.8f * e.Size, 0.35f * e.Size, Tan, 18, 0.7f, 1.5f + 0.3f * MathF.Sqrt(e.Size)); break;
+                case EventKind.Dash: Foot(at, 1.6f * e.Size); break;
                 case EventKind.Boom: Boom(at, Math.Max(0.4f, e.Size)); break;
             }
         }
     }
-    /// <summary>The rays of all monsters, from what the rules say (Monster.Ray).</summary>
+    /// <summary>What the heat ray meets at its end.</summary>
+    public enum RayHit : byte { None, Ground, Wall, Body, Sea }
+    /// <summary>Drawn radius of the ray in metres at levels 1 to 3: the third nearly fills the open mouth (web: beamR and THICK in js/moves.js, as the owner wanted it). What it touches is Tuning.RayWidth.</summary>
+    public static float Radius(float r, int level) => 0.25f * r * (level >= 3 ? 2.4f : level == 2 ? 1.6f : 1);
+    /// <summary>A hit on the water at (x, z): size in metres, strength. The sea sets it (Splashes.Burst).</summary>
+    public Action<float, float, float, float> Water;
+    /// <summary>The rays of all monsters, from what the fight says (Fighter.Beam).</summary>
     public void Rays(World w, float blend, float dt)
     {
-        int id = 0; foreach (var m in w.Monsters)
+        if (w.Match?.Brawl is not Core.Combat.Brawl fights) return; int id = 0; foreach (var m in w.Monsters)
         {
-            if (!m.Alive || !m.Ray.On || id >= rays.Length) continue; var q = m.Ray; float back = 1 - blend; var o = new Vector3(q.X - (m.X - m.PrevX) * back, q.Y - (m.Y - m.PrevY) * back, q.Z - (m.Z - m.PrevZ) * back);   // the mouth moves with the body between two steps
-            RayAt(id++, o, new Vector3(q.Dx, q.Dy, q.Dz), q.Length, m.R, q.Level, Hue(m.Species), q.Hit, new Vector3(q.Nx, q.Ny, q.Nz), dt);
+            if (!m.Alive || id >= rays.Length || fights[m.Id] is not { } a || !a.Beam.Lit || a.Beam.Length < 0.1f) continue; ref var q = ref a.Beam; float back = 1 - blend; var o = new Vector3(q.X - (m.X - m.PrevX) * back, q.Y - (m.Y - m.PrevY) * back, q.Z - (m.Z - m.PrevZ) * back); var d = new Vector3(q.ToX - q.X, q.ToY - q.Y, q.ToZ - q.Z) / q.Length;
+            float g = w.Island.HeightAt(q.ToX, q.ToZ); var hit = q.Hit >= 0 ? RayHit.Body : q.Wall ? RayHit.Wall : q.ToY < MathF.Max(0, g) + 0.8f ? (g < -0.1f ? RayHit.Sea : RayHit.Ground) : RayHit.None;
+            var n = hit is RayHit.Ground or RayHit.Sea ? Vector3.Up : hit == RayHit.Wall ? (MathF.Abs(d.X) > MathF.Abs(d.Z) ? new Vector3(-MathF.Sign(d.X), 0, 0) : new Vector3(0, 0, -MathF.Sign(d.Z))) : -d;   // the town stands square to the compass
+            RayAt(id++, o, d, q.Length, m.R, q.Level, Hue(m.Species), hit, n, dt);
         }
     }
     /// <summary>The colour each monster breathes (web: glowHex in js/species).</summary>

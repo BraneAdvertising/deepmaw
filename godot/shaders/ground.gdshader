@@ -5,10 +5,15 @@ uniform float half_size = 980.0;
 uniform float block = 64.0;
 uniform float street = 14.0;
 #include "sea/beach.gdshaderinc"
-varying vec3 wp;
+#include "look/wet.gdshaderinc"
+varying vec3 wp;   // on the island itself, so that its colours go with it when it is swallowed (core/Scale)
+instance uniform float lifted = 0.0;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	wp = VERTEX;
+	if (lifted > 0.0) { float k = smoothstep(-4.0, -50.0, VERTEX.y); VERTEX.xz *= 1.0 - k; VERTEX.y *= 1.0 + 3.0 * k; }   // torn out of the sea: the bed round it folds in underneath
+}
 void fragment() {
 	float inland = texture(coast, (wp.xz + half_size) / (2.0 * half_size)).r;
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -28,6 +33,7 @@ void fragment() {
 	col = mix(col, vec3(0.085, 0.085, 0.09) * (0.8 + 0.5 * g), road);
 	col = mix(col, vec3(0.7), line * 0.8);
 	float rough = 0.95, gloss = 0.4, away = length(VERTEX); vec2 slope; beach(wp.xz, wp.y, away, 1.0 - smoothstep(20.0, 30.0, inland + 8.0 * g), col, rough, gloss, slope);   // relief, damp sand, the film a wave leaves (sea lane)
+	lk_wet(wp.xz, max(road, walk) * step(0.0, wp.y), away, road * smoothstep(street * 0.30, street * 0.5, d), col, rough, gloss, slope);   // rain (look lane)
 	ALBEDO = col; ROUGHNESS = rough; NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n - vec3(slope.x, 0.0, slope.y)), 0.0)).xyz);
 	SPECULAR = gloss * smoothstep(-0.12, 0.0, wp.y);   // sea: under water sand has no gloss, or the sun shines up from the bed
 }

@@ -11,7 +11,7 @@ public struct Command
     public float MoveX, MoveZ;
     /// <summary>Where the eyes look (yaw 0 = +Z).</summary>
     public float AimYaw, AimPitch;
-    public bool Run, Jump, Bite, Sweep, Breath, Guard, Up, Down;
+    public bool Run, Jump, Bite, Sweep, Breath, Guard, Up, Down, Dash, Stomp, Atomic;
 }
 
 /// <summary>One kaiju: walking with weight, jumping, wading, eating, growing. Fights (core/Combat), lost parts (core/Body) and minds (core/Ai) build on it.</summary>
@@ -26,21 +26,23 @@ public sealed class Monster
     public float Stride, SpeedNow, Heavy, TurnNow;    // for the animation: stride in turns, speed in m/s, 0..1 weight, turning -1..1
     public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1;
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
+    /// <summary>The way the body faces while the feet go elsewhere: circling, stepping back, aiming (web: guardYaw). NaN: it faces where it walks.</summary>
+    public float GuardYaw = float.NaN;
+    /// <summary>What wounds, a hold or a limp leave of walking and turning (core/Combat sets them every step).</summary>
+    public float MoveK = 1, TurnK = 1;
     /// <summary>Written by the fight (core/Combat), also behind Modes.IBrawl: 1 = unhurt, 0 = beaten; seconds left on the ground.</summary>
     public float Health = 1, Downed;
-    /// <summary>Its heat ray in this step, written by the fight, drawn by the effects.</summary>
-    public RayState Ray;
     /// <summary>What it ate unlocks its five powers (core/Sim/Powers.cs).</summary>
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
     public Frenzy Frenzy;
-    int lastFoot; readonly int[] near = new int[256];
+    int lastFoot; float turning; /* online: part of the state a guest guesses from */ public float Turning { get => turning; set => turning = value; } readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
     { Species = s; X = PrevX = x; Z = PrevZ = z; Yaw = PrevYaw = yaw; R = PrevR = PeakR = r; Mass = StartMass = Growth.MassOf(r); Form = Growth.Form(r); }
 
     public float MaxFood => Growth.EatMax * R;
-    public float Speed => Growth.Speed(R) * SpeedMul * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade);
+    public float Speed => Growth.Speed(R) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade);
     /// <summary>0 dry, 1 chest deep.</summary>
     public float Wade => Num.Clamp01((Depth - 0.12f * R) / R);
     public float ChestY => Y + 1.35f * R;
@@ -48,7 +50,7 @@ public sealed class Monster
     public void Step(World w, float dt)
     {
         PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
-        Move(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
+        Move(w, dt); Fell(w); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
     /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>
     public void Move(World w, float dt) { Walk(w, dt); Fall(w, dt); }
@@ -60,18 +62,20 @@ public sealed class Monster
         RootedFor = MathF.Max(0, RootedFor - dt); bool rooted = RootedFor > 0; if (rooted) { ix = iz = il = 0; }
         bool want = il > 0.05f; float sp = Speed, hr = MathF.Min(R, 60);
         Heavy = Num.Damp(Heavy, Air || rooted ? 0 : Num.Smooth(2.5f, 9, hr), 6, dt);
-        float tx = ix * sp, tz = iz * sp, turnMax = Num.Lerp(7, 1.25f, Heavy) / (1 + 0.012f * MathF.Max(0, hr - 9)), hd = 0;
-        if (want) hd = Num.AngDiff(Yaw, MathF.Atan2(ix, iz));
-        if (want && Heavy > 0)
+        float tx = ix * sp, tz = iz * sp, turnMax = Num.Lerp(7, 1.25f, Heavy) / (1 + 0.012f * MathF.Max(0, hr - 9)), hd = 0; bool guard = !float.IsNaN(GuardYaw); turnMax *= TurnK;
+        if (guard) hd = Num.AngDiff(Yaw, GuardYaw); else if (want) hd = Num.AngDiff(Yaw, MathF.Atan2(ix, iz));
+        if (guard && want) { float back = 0.5f - 0.5f * MathF.Cos(Num.AngDiff(Yaw, MathF.Atan2(ix, iz))); tx *= 1 - 0.3f * back; tz *= 1 - 0.3f * back; }   // backwards it is slower than forwards
+        else if (want && Heavy > 0)
         {
             float al = MathF.Max(0, MathF.Cos(hd)), k = il * (0.2f + 0.8f * al * MathF.Sqrt(al));
             tx = Num.Lerp(tx, MathF.Sin(Yaw) * sp * k, Heavy); tz = Num.Lerp(tz, MathF.Cos(Yaw) * sp * k, Heavy);
         }
-        float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : 1);
+        float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
         Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); KnockX = Num.Damp(KnockX, 0, 3.5f, dt); KnockZ = Num.Damp(KnockZ, 0, 3.5f, dt);
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
-        if (want) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
-        else TurnNow = Num.Damp(TurnNow, 0, 6, dt);
+        if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); turning = Num.Damp(turning, Math.Clamp(hd * 3.4f, -turnMax, turnMax), 8, dt); t = Num.Lerp(t, turning, guard ? 0 : Heavy);   // a heavy body gathers way into a turn (web: turnW)
+            Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
+        else { TurnNow = Num.Damp(TurnNow, 0, 6, dt); turning = 0; }
 
         float gait = 1 - 0.55f * Heavy * MathF.Cos(2 * Stride * Num.Tau) * Num.Clamp01(SpeedNow / MathF.Max(0.01f, 0.45f * sp));
         float nx = X + (Vx * gait + KnockX) * dt, nz = Z + (Vz * gait + KnockZ) * dt;
@@ -81,7 +85,7 @@ public sealed class Monster
             if (o == this || !o.Alive) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R + o.R);
             if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
         }
-        X = nx; Z = nz;
+        Bump(w, ref nx, ref nz, dt); X = nx; Z = nz;
 
         if (Air || SpeedNow < 0.02f * sp) return;
         Stride += SpeedNow * gait * dt / StrideLength; int foot = (int)MathF.Floor(Stride * 2);
@@ -91,8 +95,35 @@ public sealed class Monster
             w.Emit(EventKind.Step, X + c * side * R + s * 0.4f * R, Y, Z - s * side * R + c * 0.4f * R, R, Id);
         }
     }
-    /// <summary>Metres covered by one full stride (two steps).</summary>
-    public float StrideLength => 3.1f * R;
+    /// <summary>What a trunk stands against, as a share of the tree's mass. Above it the tree goes over, below it the body stops.</summary>
+    public const float Topple = 1.3f;
+    bool Fells(Food f, int e) => (FoodKind)f.Kind[e] == FoodKind.Tree && Mass > Topple * f.Mass[e];
+    /// <summary>Trunks and rocks that are too much for this body push it out. Changes nothing but the body, so a guest's PC may guess it ahead.</summary>
+    void Bump(World w, ref float nx, ref float nz, float dt)
+    {
+        var f = w.Food; float r = 0.5f * R; int n = f.Blocking(nx, nz, r, MaxFood, near); if (n == 0) return; float mx = nx - X, mz = nz - Z, way = MathF.Sqrt(mx * mx + mz * mz), most = 1.5f * way + 4 * R * dt;   // no jerk for a body that comes down on a rock
+        for (int k = 0; k < n; k++)
+        {
+            int e = near[k]; if (Fells(f, e) || Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue;
+            float dx = nx - f.X[e], dz = nz - f.Z[e], d = MathF.Sqrt(dx * dx + dz * dz), deep = r + f.Solid(e) - d; if (deep <= 0) continue; if (d < 1e-3f) { dx = MathF.Sin(Yaw + 0.5f); dz = MathF.Cos(Yaw + 0.5f); d = 1; }
+            dx /= d; dz /= d; float side = mz * dx - mx * dz, on = -(mx * dx + mz * dz); deep = MathF.Min(deep, most); nx += dx * deep; nz += dz * deep;
+            if (on > 0.97f * way) { float s = (side < 0 ? 0.3f : -0.3f) * on; nx += dz * s; nz -= dx * s; }   // met head on it slips past to one side instead of standing there
+        }
+    }
+    /// <summary>A tree too big to eat but light enough goes over, away from the body and the way the body goes. Only where the match is worked out: guests hear of it (core/Net/WorldSim.cs).</summary>
+    void Fell(World w)
+    {
+        var f = w.Food; int n = f.Blocking(X, Z, 0.55f * R, MaxFood, near);
+        for (int k = 0; k < n; k++)
+        {
+            int e = near[k]; if (!Fells(f, e) || Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue;
+            float vx = Vx + KnockX, vz = Vz + KnockZ, v = MathF.Sqrt(vx * vx + vz * vz) + 1e-4f, dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
+            f.Fell(e, MathF.Atan2(vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d)); w.Emit(EventKind.Fell, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e);
+        }
+    }
+    /// <summary>Metres covered by one full stride (two steps).
+    /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).</summary>
+    public float StrideLength => Num.Lerp(5.9f, 3.1f, Heavy) * R * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
     void Fall(World w, float dt)
     {
@@ -111,17 +142,20 @@ public sealed class Monster
     void Eat(World w)
     {
         float reach = 0.95f * R + 0.12f * Growth.Small(R), s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), mx = X + s * 0.45f * R, mz = Z + c * 0.45f * R;
-        int n = w.Food.Near(mx, mz, reach * 0.6f, near);
+        int n = w.Food.Near(mx, mz, reach * 0.6f, near, 0.01f * R);
         for (int k = 0; k < n; k++)
         {
             int e = near[k]; float size = w.Food.Size[e]; if (size > MaxFood || MathF.Abs(w.Food.Y[e] - Y) > 2 * R + size) continue;
             bool crumb = size < Growth.EatMin * R;
             w.Emit(crumb ? EventKind.Crush : EventKind.Eat, w.Food.X[e], w.Food.Y[e], w.Food.Z[e], size, Id, e);
-            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R)); Eaten++; Powers.Ate((FoodKind)w.Food.Kind[e]); }
+            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); Eaten++; Powers.Ate((FoodKind)w.Food.Kind[e]); }
             w.Food.Remove(e);
         }
     }
-    public void Gain(float mass) { Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul, Mass * (Growth.StomachMax - 1)); }
+    /// <summary>Flesh torn off: it gets smaller, but never smaller than it began.</summary>
+    public void Lose(float mass) { Mass = MathF.Max(MathF.Min(Mass, StartMass), Mass - mass); R = Growth.RadiusOf(Mass); }
+    /// <param name="filling">how much more of it goes into growth; the score does not count that</param>
+    public void Gain(float mass, float filling = 1) { Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * filling, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)
     {

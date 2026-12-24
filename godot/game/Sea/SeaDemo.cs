@@ -7,15 +7,16 @@ namespace Deepmaw;
 /// <summary>The sea alone, looked at from the beach. SCENE=res://demo/sea.tscn bash tools/port/shot.sh out.png --hour=16 --t=20 --eye=1.7 --back=14 --turn=0.4 --pitch=-0.06; hour above 20: moonlight</summary>
 public partial class SeaDemo : Node3D
 {
-    SeaView view; Camera3D cam; float t; int frames; string shot;
+    SeaView view; LipSpray spray; Camera3D cam; float t; int frames; string shot;
     public override void _Ready()
     {
         if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
         shot = Main.Arg("shot"); t = Main.ArgF("t", 20); float hour = Main.ArgF("hour", 16); isle = new Island(7, 560); Light(hour);
-        AddChild(new IslandView(isle)); sea = new Core.Sea(isle) { Gale = Main.ArgF("gale", 0) }; AddChild(view = new SeaView(isle, sea));
+        AddChild(new IslandView(isle)); sea = new Core.Sea(isle) { Gale = Main.ArgF("gale", 0) }; AddChild(view = new SeaView(isle, sea)); AddChild(spray = new LipSpray(isle, sea));
         float th = Main.ArgF("place", 1), d = isle.CoastAt(th) - Main.ArgF("back", 14), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d, look = th + Main.ArgF("turn", 0.35f), p = Main.ArgF("pitch", -0.06f);
         if (Main.ArgF("swim", 0) is var r && r > 0) { Swimmer(isle, sea, r, th); return; }
         AddChild(cam = new Camera3D { Fov = 60, Far = 20000, Near = 0.1f }); var eye = new Vector3(x, MathF.Max(isle.HeightAt(x, z), 0) + Main.ArgF("eye", 1.7f), z); cam.LookAtFromPosition(eye, eye + new Vector3(MathF.Cos(look), MathF.Tan(p), MathF.Sin(look))); cam.MakeCurrent();
+        if (Main.ArgF("splash", 0) is var q && q > 0) { var sw = new World(7); AddChild(splash = new Splashes(sw) { Sea = view }); float far = 14 + 9 * q; float bx = x + MathF.Cos(look) * far, bz = z + MathF.Sin(look) * far; var still = new Monster(Species.Deepmaw, bx, bz, q); view.Body(still, null, 0); splash.Burst(bx, bz, q); int n = (int)(Main.ArgF("age", 0.3f) * 30); for (int i = 0; i < n; i++) { splash.Draw(1 / 30f); view.Body(still, null, 1 / 30f); } }
     }
     /// <summary>--swim=R: a DEEPMAW of that size swims out to sea, seen from behind. The pose is a stand-in: the model leans forward until only head and back show.</summary>
     void Swimmer(Island isle, Core.Sea sea, float r, float th)
@@ -34,17 +35,17 @@ public partial class SeaDemo : Node3D
         AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, AmbientLightSource = Godot.Environment.AmbientSource.Sky, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = night ? 1.5f : 1.25f, GlowEnabled = true, GlowIntensity = 0.4f, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = 0.00018f, FogLightColor = rim, FogSkyAffect = 0, FogAerialPerspective = 0.8f,
             Sky = new Sky { SkyMaterial = new ProceduralSkyMaterial { SkyTopColor = top, SkyHorizonColor = rim, SkyCurve = 0.13f, GroundBottomColor = rim * 0.4f, GroundHorizonColor = rim, SunAngleMax = night ? 3 : 12, SunCurve = 0.05f } } } });
     }
-    Monster body; Core.Sea sea; Island isle; int strip, made;
-    /// <summary>--strip=8 --every=0.3: that many pictures with the same camera (file_0.png ...). --bend=0.3: the swimmer turns, in radians a second. --gale=1: storm. --probe: heights of card and rules compared, no picture.</summary>
+    Monster body; Splashes splash; Core.Sea sea; Island isle; int strip, made;
+    /// <summary>--strip=8 --every=0.3: that many pictures with the same camera (file_0.png ...). --splash=2: a body of that radius has just fallen into the water 30 m out. --bend=0.3: the swimmer turns, in radians a second. --gale=1: storm. --probe: heights of card and rules compared, no picture.</summary>
     public override void _Process(double delta)
     {
         if (frames == 0 && Main.Arg("probe") != null) { frames = -100000; Probe(); return; } if (frames < 0) return;
         if (body != null && frames == 0 && shot != null) { float bend = Main.ArgF("bend", 0), x = body.X, z = body.Z, yaw = body.Yaw, h = 0.05f; int n = 200; for (int i = 0; i < n; i++) { body.X -= MathF.Sin(body.Yaw) * body.SpeedNow * h; body.Z -= MathF.Cos(body.Yaw) * body.SpeedNow * h; body.Yaw -= bend * h; } for (int i = 0; i < n; i++) { body.Yaw += bend * h; body.X += MathF.Sin(body.Yaw) * body.SpeedNow * h; body.Z += MathF.Cos(body.Yaw) * body.SpeedNow * h; view.Body(body, null, h); } body.X = x; body.Z = z; body.Yaw = yaw; body.TurnNow = bend * 2; view.Body(body, null, 0); }
-        if (shot == null) t += (float)delta; view.Follow(cam.GlobalPosition, t); if (shot != null && ++frames == 6) Take();
+        if (shot == null) t += (float)delta; view.Follow(cam.GlobalPosition, t); spray.Run(cam.GlobalPosition, t); if (shot != null && ++frames == 6) Take();
     }
     async void Take()
     {
-        int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { t += Main.ArgF("every", 0.3f); view.Follow(cam.GlobalPosition, t); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
+        int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { t += Main.ArgF("every", 0.3f); splash?.Draw(Main.ArgF("every", 0.3f)); view.Follow(cam.GlobalPosition, t); spray.Run(cam.GlobalPosition, t); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
         GD.Print($"SHOT {shot} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} card {RenderingServer.GetVideoAdapterName()}"); GetTree().Quit();
     }
     async void Probe()

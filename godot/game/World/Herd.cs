@@ -1,0 +1,59 @@
+using System;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>Draws a great many small things of one kind (people, cars, crabs, benches) at a price that depends on what is seen of them: only what is in the picture, a finer or rougher mesh by its size on the screen, and a shadow only from
+/// those near enough for one, thrown by a rough mesh of its own. (A MultiMesh as large as the map is drawn whole in the picture and again in each of the four shadow maps.) Every thing keeps its place in the buffer as long as it stays
+/// in the same mesh: the engine takes the movement of a thing from the same place of the last picture, and FSR smears whatever changes places.
+/// Once a picture: Begin, Put for each thing that is there, End.</summary>
+public sealed class Herd
+{
+    sealed class Bin { public MultiMesh Mesh; public MultiMeshInstance3D Node; public float[] Buf; public int[] Who, At; public int Top, Count, Tris; }
+    readonly Bin[] pic; readonly Bin shade; readonly int[] seen, shaded; readonly float[] until; readonly float size; readonly byte[] bin; int tick;
+    Vector3 eye, dir; float open, focal, dark;
+    /// <summary>For Put: a transform by rows, then (colours) COLOR, then INSTANCE_CUSTOM.</summary>
+    public readonly float[] One; readonly int W;
+    public int Drawn { get; private set; }
+    public int Triangles { get { int n = 0; foreach (var b in pic) n += b.Count * b.Tris; return n; } }
+
+    /// <summary>meshes: fine to rough, the last also throws the shadow; until: size on the screen (points of a picture 1080 high) down to which each is used, below the last nothing is drawn; size: metres of a thing of scale 1; caps: room in each (a full mesh hands on to the next).</summary>
+    public Herd(Node3D parent, string name, Aabb all, int things, float size, Mesh[] meshes, float[] until, int[] caps, int shadows, bool colours = false)
+    {
+        W = colours ? 20 : 16; One = new float[W]; this.size = size; this.until = until; seen = new int[things]; shaded = new int[things]; bin = new byte[things]; pic = new Bin[meshes.Length]; for (int i = 0; i < meshes.Length; i++) pic[i] = Make(meshes[i], Math.Min(caps[i], things), $"{name}{i}", GeometryInstance3D.ShadowCastingSetting.Off); shade = Make(meshes[^1], Math.Min(shadows, things), name + "Shadow", GeometryInstance3D.ShadowCastingSetting.ShadowsOnly);
+        Bin Make(Mesh m, int n, string id, GeometryInstance3D.ShadowCastingSetting how)
+        {
+            n = Math.Max(1, n); var b = new Bin { Mesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = colours, UseCustomData = true, Mesh = m, InstanceCount = n }, Buf = new float[n * W], Who = new int[n], At = new int[things], Tris = ((ArrayMesh)m).SurfaceGetArrayIndexLen(0) / 3 }; Array.Fill(b.Who, -1); Array.Fill(b.At, -1); b.Mesh.VisibleInstanceCount = 0; parent.AddChild(b.Node = new MultiMeshInstance3D { Name = id, Multimesh = b.Mesh, CustomAabb = all, CastShadow = how }); return b;
+        }
+    }
+    /// <summary>fine: 1 on High, less on lower levels; shadow: metres up to which the sun's shadows are drawn at all.</summary>
+    public void Begin(Camera3D cam, float fine, float shadow)
+    {
+        tick++; eye = cam.GlobalPosition; dir = -cam.GlobalBasis.Z; float t = MathF.Tan(cam.Fov * MathF.PI / 360); focal = 540 / t * fine; open = MathF.Atan(t * MathF.Sqrt(1 + 1.78f * 1.78f)) + 0.06f; dark = shadow;
+    }
+    /// <summary>What a thing's size on the screen must be for a shadow.</summary>
+    public float ShadowFrom = 13;
+    public void Put(int thing, float scale)
+    {
+        if (thing >= seen.Length) return; var a = One; float x = a[3] - eye.X, y = a[7] - eye.Y, z = a[11] - eye.Z, s = size * scale, d = MathF.Sqrt(x * x + y * y + z * z) + 1e-3f, px = s * focal / d; int k = 0; while (k < pic.Length && px < until[k]) k++; if (k == pic.Length) return;
+        if (d < 3 * s || MathF.Acos(Math.Clamp((x * dir.X + y * dir.Y + z * dir.Z) / d, -1, 1)) < open + MathF.Asin(MathF.Min(1, s / d)))
+        {
+            if (seen[thing] == tick - 1 && bin[thing] is byte b && b < k && px > until[b] * 0.87f) k = b;   // no flicker between two meshes at the limit
+            while (k < pic.Length && !Take(pic[k], thing)) k++; if (k < pic.Length) { seen[thing] = tick; bin[thing] = (byte)k; }
+        }
+        if (px > ShadowFrom && d < dark * 1.1f + s && Take(shade, thing)) shaded[thing] = tick;
+    }
+    bool Take(Bin b, int thing)
+    {
+        int at = b.At[thing]; if (at < 0) { if (b.Count >= b.Who.Length) return false; at = Hole(b); b.Who[at] = thing; b.At[thing] = at; b.Count++; if (at >= b.Top) b.Top = at + 1; } Array.Copy(One, 0, b.Buf, at * W, W); return true;
+    }
+    int next; int Hole(Bin b) { if (b.Count == b.Top) return b.Top; if (next >= b.Top) next = 0; for (int i = 0; i < b.Top; i++) { int j = next + i; if (j >= b.Top) j -= b.Top; if (b.Who[j] < 0) { next = j + 1; return j; } } return b.Top; }
+    public void End() { Drawn = 0; for (int i = 0; i < pic.Length; i++) { Close(pic[i], seen, i); Drawn += pic[i].Count; } Close(shade, shaded, -1); }
+    void Close(Bin b, int[] stamp, int k)
+    {
+        for (int i = 0; i < b.Top; i++) { int w = b.Who[i]; if (w >= 0 && (stamp[w] != tick || (k >= 0 && bin[w] != k))) { b.Who[i] = -1; b.At[w] = -1; b.Count--; Array.Clear(b.Buf, i * W, W); } }
+        for (int moves = 0; moves < 12 && b.Top - b.Count > 8 + b.Count / 4; moves++) { while (b.Top > 0 && b.Who[b.Top - 1] < 0) b.Top--; if (b.Top == b.Count || b.Top == 0) break; int from = b.Top - 1, to = Hole(b); if (to >= from) break; Array.Copy(b.Buf, from * W, b.Buf, to * W, W); Array.Clear(b.Buf, from * W, W); int w = b.Who[from]; b.Who[to] = w; b.At[w] = to; b.Who[from] = -1; b.Top--; }
+        while (b.Top > 0 && b.Who[b.Top - 1] < 0) b.Top--; if (b.Top > 0) RenderingServer.MultimeshSetBuffer(b.Mesh.GetRid(), b.Buf); if (b.Mesh.VisibleInstanceCount != b.Top) b.Mesh.VisibleInstanceCount = b.Top; b.Node.Visible = b.Top > 0;
+    }
+    public override string ToString() => $"{string.Join(" + ", Array.ConvertAll(pic, b => $"{b.Count}x{b.Tris}"))}, shadows {shade.Count}x{shade.Tris}";
+}
