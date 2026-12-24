@@ -29,6 +29,22 @@ public sealed class CoralMesh
     }
     public static ArrayMesh Of(Reef.Kind kind) { var m = new CoralMesh(); var r = new Rng(77u + (uint)kind); switch (kind) { case Reef.Kind.Head: m.Dome(34, 11); break; case Reef.Kind.Rubble: m.Ball(9, 6, new Vector3(0.6f, 0.34f, 0.5f), 0.35f, 3, 0.1f); break; case Reef.Kind.Branch: m.Staghorn(r); break; case Reef.Kind.Table: m.Table(r); break; case Reef.Kind.Brain: m.Ball(24, 13, new Vector3(0.5f, 0.4f, 0.5f), 0.12f, 5, 0.12f); break; case Reef.Kind.Fan: m.Fan(r); break; case Reef.Kind.Sponge: m.Sponge(r); break; default: m.Anemone(r); break; } return m.Done(); }
 
+    /// <summary>The same thing seen from afar: a few flat pieces with the outline and the colours of the near shape.</summary>
+    public static ArrayMesh Far(Reef.Kind kind)
+    {
+        var m = new CoralMesh(); var r = new Rng(77u + (uint)kind); switch (kind)
+        {
+            case Reef.Kind.Head: m.Dome(13, 4); break; case Reef.Kind.Brain: m.Ball(7, 3, new Vector3(0.5f, 0.4f, 0.5f), 0.12f, 5, 0.12f); break; case Reef.Kind.Rubble: m.Ball(5, 2, new Vector3(0.6f, 0.34f, 0.5f), 0.2f, 3, 0.1f); break;
+            case Reef.Kind.Table: m.Disc(9, 0.56f, 0.36f, 0.03f); m.Disc(7, 0.36f, 0.24f, -0.14f); break;
+            case Reef.Kind.Soft: m.Ball(6, 2, new Vector3(0.24f, 0.36f, 0.24f), 0.1f, 2, 0); break;
+            case Reef.Kind.Fan: for (int i = 0; i < 7; i++) { float a = (i - 3) * 0.27f; m.Limb(new Vector3(MathF.Sin(a) * 0.12f, 0.02f, 0), new Vector3(MathF.Sin(a), MathF.Cos(a), 0), Vector3.Zero, 0.72f, 0.03f, 0.022f, 3, 1, 0, 0.4f, 0, 0.3f, 1, false); } break;
+            case Reef.Kind.Sponge: for (int i = 0; i < 4; i++) { float a = i * 1.7f, d = i == 0 ? 0 : 0.14f; m.Limb(new Vector3(MathF.Cos(a) * d, -0.03f, MathF.Sin(a) * d), new Vector3(MathF.Cos(a) * 0.25f, 1, MathF.Sin(a) * 0.25f), Vector3.Zero, r.Range(0.35f, 0.75f), 0.05f, 0.065f, 4, 1, 0, 0.6f, 0, 0, 0.5f, false); } break;
+            default: for (int i = 0; i < 9; i++) { float a = i * 2.4f, t = 0.25f + 0.09f * i; m.Limb(new Vector3(0, 0, 0), new Vector3(MathF.Cos(a) * t, 1, MathF.Sin(a) * t), new Vector3(0, 0.4f, 0), r.Range(0.38f, 0.56f), 0.065f, 0.045f, 3, 1, 0, 0.6f, 0, 0, 0.35f, false); } break;
+        }
+        return m.Done();
+    }
+    void Disc(int around, float rad, float y, float cx) { int c0 = Add(new Vector3(cx, y - 0.02f, 0), Vector3.Up); for (int i = 0; i < around; i++) { float a = i * Num.Tau / around, w = rad * (1 + 0.13f * MathF.Sin(3 * a + rad * 9)); Add(new Vector3(cx + MathF.Cos(a) * w, y + 0.04f, MathF.Sin(a) * w), new Vector3(-MathF.Cos(a) * 0.15f, 1, -MathF.Sin(a) * 0.15f), 0.5f); } for (int i = 0; i < around; i++) { ix.Add(c0); ix.Add(c0 + 1 + i); ix.Add(c0 + 1 + (i + 1) % around); } }
+
     void Dome(int around, int rings)
     {
         for (int j = 0; j <= rings; j++) for (int i = 0; i < around; i++)
