@@ -78,6 +78,20 @@ def delete(o, bad):
     bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(bad)[0]], context='VERTS'); bm.to_mesh(o.data); bm.free()
 
 
+def base(o, sink=.02):
+    """For what grows on the bottom: the origin at its foot, `sink` of its height under the ground."""
+    v = co(o.data); z0 = np.quantile(v[:, 2], .01); v[:, 2] -= z0 + sink * (v[:, 2].max() - z0); v[:, :2] -= (v[:, :2].min(0) + v[:, :2].max(0)) / 2; put(o.data, v)
+
+
+def thicket(o, L, n=8, spread=.2, tilt=30, size=(.6, 1.), seed=1, limit=36000):
+    """A colony out of one branch: copies that lean outwards from one foot; L across."""
+    import bpy
+    rng = np.random.default_rng(seed); cut(o, limit); base(o, 0); v = co(o.data); foot = v[v[:, 2] < .06 * v[:, 2].max()].mean(0); v[:, :2] -= foot[:2]; out = []
+    for i in range(n):
+        q = dup(o, 'branch%d' % i); r = (i / n) ** .5; a = i * 2.39996; k = size[1] - (size[1] - size[0]) * r * rng.random(); t = math.radians(tilt) * r * (.7 + .5 * rng.random()); M = Matrix.Translation((math.cos(a) * r * spread * L, math.sin(a) * r * spread * L, 0)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Rotation(t, 4, 'Y') @ Matrix.Rotation(rng.random() * 6.283, 4, 'Z') @ Matrix.Scale(k, 4); A = np.array(M); put(q.data, (v @ A[:3, :3].T + A[:3, 3]).astype(np.float32)); out.append(q)
+    bpy.data.objects.remove(o); o = join(out); v = co(o.data); v[:, :2] -= (v[:, :2].min(0) + v[:, :2].max(0)) / 2; put(o.data, v * L / np.ptp(v[:, :2], axis=0).max()); return o
+
+
 def subdivide(o, n=1):
     """Rounds a coarse model."""
     pick(o); m = o.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = n; m.uv_smooth = 'PRESERVE_BOUNDARIES'; bpy.ops.object.modifier_apply(modifier=m.name)

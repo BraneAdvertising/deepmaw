@@ -20,6 +20,8 @@ def build(name):
     if r.get('drop'): S.delete(hi, r['drop'](S.co(hi.data) / L))
     if r.get('shape'): S.put(hi.data, r['shape'](S.co(hi.data), L))
     if r.get('add'): hi = S.join([hi] + r['add'](S, L))
+    if r.get('thicket'): hi = S.thicket(hi, L, **r['thicket'])
+    if r.get('base') is not None: S.base(hi, r['base'])
     S.smooth(hi); S.say('loaded', S.tris(hi), 'triangles', round(time.time() - t0), 's'); lod = r.get('lod', (9000, 2600, 500)); size = r.get('tex', 1024); ext = L * r.get('ext', .006)
     if r.get('keep'):
         S.keep_skins(hi, name, r.get('look', []), L, size, *r['keep'], rough=r.get('rough', .12), glow=r.get('glow')); objs = [S.cut(S.dup(hi, name + '_LOD0'), lod[0])]

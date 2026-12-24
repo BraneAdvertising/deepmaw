@@ -130,3 +130,29 @@ fish('butterflyfish', .18, .6, .07, nose='+X', paint=_copper, **RF)
 fish('angelfish', .36, .9, .07, nose='-X', look=[('gain', 1.3)], **RF)
 fish('anglerfish', .22, 1.6, .05, src='anglerfish_b', nose='-X', tex=2048, lod=(8000, 2400, 500), parts=0, straight=0, look=[('gain', .9)], bones=4)
 fish('spiny_angler', .3, 1.8, .05, src='anglerfish_c', nose='-X', lod=(9000, 2600, 560), parts=0, straight=0, look=[('gain', 1.4)], bones=4)
+
+# ---- corals and sponges. Scans of living reefs keep their colours; scans of bare skeletons get the skin of the living colony: `deep` in the hollows and low down, `tip` where it grows
+def living(deep, tip, k0=.45, k1=1., rough=.35, mott=.25):
+    def f(c, pos, d, L, S):
+        l = (c * (.3, .6, .1)).sum(-1, keepdims=True); m = np.median(l[l > 1e-3]) if (l > 1e-3).any() else .3; r = np.linalg.norm((pos - [0, 0, 0]) / L * [1, 1, 1.15], axis=-1, keepdims=True); q = np.quantile(r[l[..., 0] > 1e-3], .97) if (l > 1e-3).any() else 1.
+        n = S.noise(pos / L * 9, 4)[..., None]; n2 = S.noise(pos / L * 60, 8, 3)[..., None]; k = np.clip(S.ss(k0, k1, r / q + .25 * (n - .5)), 0, 1); t = S.linear(np.array(deep, np.float32)) * (1 - k) + S.linear(np.array(tip, np.float32)) * k; return t * np.power(np.clip(l / m, .05, 3), 1.15) * (1 + mott * (n - .5) * 2 + .3 * (n2 - .5))
+    return f
+def ring(r, x=0., y=0., zlow=None):          # keeps what stands inside this circle (radius and centre in parts of L)
+    def f(v):
+        b = np.hypot(v[:, 0] - x, v[:, 1] - y) > r + .02 * np.sin(np.arctan2(v[:, 1], v[:, 0]) * 7) + .012 * np.sin(np.arctan2(v[:, 1], v[:, 0]) * 17); return b if zlow is None else b | (v[:, 2] < zlow)
+    return f
+CO = dict(nose='+Y', up='+Z', span=True, base=.05, parts=.02, tex=1024, lod=(4500, 1300, 280), rough=.62, ao=.55, ext=.012, spec=.35)
+def coral(n, L, **k): R[n] = {**CO, 'L': L, **k}
+coral('coral_elkhorn_reef', 2.4, tex=2048, lod=(8000, 2300, 480), look=[('sat', 1.15), ('gain', 1.15)])
+coral('coral_brain_reef', 1.8, drop=ring(.36, -.01, .0), look=[('gain', 1.5), ('sat', 1.1)])
+coral('coral_pavona', 1.3, drop=ring(.46), look=[('gain', 1.5), ('sat', 1.15)])
+coral('coral_lettuce', 1.5, lod=(7000, 2000, 420), look=[('sat', 1.2), ('gain', 1.1)])
+coral('sponge_barrel', 3.2, drop=ring(.24, -.005, .0), look=[('gain', 1.4), ('sat', 1.1)])
+coral('coral_elkhorn', 1.7, lod=(5000, 1400, 300), paint=living((.50, .33, .14), (.86, .72, .46), .6, 1.05))
+coral('coral_staghorn', 1.4, lod=(9000, 2600, 520), thicket=dict(n=11, spread=.3, tilt=42, seed=4), tex=2048, paint=living((.44, .30, .14), (.90, .80, .62), .5, 1.05))
+coral('coral_birch', 1.0, lod=(9000, 2600, 520), thicket=dict(n=8, spread=.2, tilt=38, seed=2, size=(.5, 1.)), paint=living((.33, .25, .42), (.66, .62, .95), .45, 1.))
+coral('coral_bush', .6, drop=lambda v: v[:, 2] < -.205, look=[], paint=living((.60, .23, .26), (.95, .56, .56), .5, 1.))
+coral('coral_cladocora', .55, paint=living((.40, .34, .10), (.62, .72, .26), .5, 1.))
+coral('coral_brain', .7, base=.12, paint=living((.34, .33, .12), (.62, .55, .24), .3, 1.))
+coral('coral_star', .7, rot=(35, 0, 0), base=.15, paint=living((.50, .24, .10), (.78, .44, .18), .3, 1.))
+coral('sponge_tube', .8, rot=(0, 0, 0), look=[('gain', 1.3)], paint=living((.55, .42, .06), (.95, .80, .18), .3, .9))

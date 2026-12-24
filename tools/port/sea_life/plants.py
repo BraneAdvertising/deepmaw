@@ -39,9 +39,9 @@ def strip(B, base, out, up, length, width, curl, seg, wide, uv, hgt, rnd, ripple
     B.grid(P, U, C)
 
 
-def kelp(S, name, L=14., stipes=5, step=.27, seed=3, tex=1024):
+def kelp(S, name, L=14., stipes=5, step=.23, seed=3, tex=1024):
     """Giant kelp: a few ropes from one holdfast, a leaf with a gas bulb at every step, a crown of small leaves under the surface."""
-    W = tex; H = tex // 2; c1, h1 = leaf_picture(S, W, H, (.30, .17, .04), (.36, .25, .045), (.13, .085, .018), seed=seed); c2, h2 = leaf_picture(S, W, H // 2, (.2, .1, .03), (.27, .16, .04), (.12, .07, .02), veins=14, wrinkle=.3, seed=seed + 5); col = np.concatenate([c1, c2, c2], 0); h = np.concatenate([h1, h2, h2], 0); nor = normal_from(S, h, 9.)
+    W = tex; H = tex // 2; c1, h1 = leaf_picture(S, W, H, (.42, .26, .07), (.52, .38, .075), (.24, .165, .032), seed=seed); c2, h2 = leaf_picture(S, W, H // 2, (.28, .16, .05), (.38, .25, .06), (.18, .11, .03), veins=14, wrinkle=.3, seed=seed + 5); col = np.concatenate([c1, c2, c2], 0); h = np.concatenate([h1, h2, h2], 0); nor = normal_from(S, h, 9.)
     im = S.image(name + '_color', S.srgb(col), q=88); nm = S.image(name + '_normal', nor, data=True, q=86); mat = S.material(name, im, nm, .38, double=True); out = []; up = np.array([0, 0, 1.])
     for lod, (sg, wd, sides, every, rings) in enumerate(((5, 2, 5, 1, 1), (3, 1, 3, 1, 4), (2, 1, 2, 4, 10))):
         rng = np.random.default_rng(seed); B = Build()
@@ -52,7 +52,7 @@ def kelp(S, name, L=14., stipes=5, step=.27, seed=3, tex=1024):
                 for j in range(sides + 1): t = j / sides * 6.283; P[i, j] = path[q] + np.array([math.cos(t), math.sin(t), 0]) * rad[q] * (1 if lod < 2 else 1.6); U[i, j] = (z[q] * .35, .53 + .2 * j / sides); C[i, j] = (z[q] / L, 0, s / stipes)
             B.grid(P, U, C)
             for i in range(2, n + 1):
-                t = i / n; a = i * 2.4 + s; rn = rng.random(3); crown = S.ss(.86, 1., np.array(t)); ln = (.95 + .5 * rn[0]) * (1 - .45 * float(crown)); wi = ln * (.19 + .06 * rn[1]); d = np.array([math.cos(a), math.sin(a), .35 + .5 * float(crown)])
+                t = i / n; a = i * 2.4 + s; rn = rng.random(3); crown = S.ss(.86, 1., np.array(t)); ln = (.95 + .5 * rn[0]) * (1 - .45 * float(crown)); wi = ln * (.24 + .08 * rn[1]); d = np.array([math.cos(a), math.sin(a), .35 + .5 * float(crown)])
                 if i % every: continue
                 big = 1 if every == 1 else 1.75; b = path[i] + d / np.linalg.norm(d) * .03; k0 = d / np.linalg.norm(d)
                 if lod == 0:                 # the gas bulb
