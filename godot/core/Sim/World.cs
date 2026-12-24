@@ -10,7 +10,8 @@ public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, 
     /* the army (core/Combat/Army.cs): Actor is the index in Army.Units, Target the monster. Impact: Size is the radius of the blast */ Siren, Shot, Impact, Wreck,
     /* a smaller one is seized before it is swallowed: Actor has it, Target struggles; if it gets away: Free */ Seize,
     /* hunters of the sea (core/Combat/Hunters.cs): Actor is the index in Hunters.All, Size its length. Seen first, about to come, has bitten, beaten or eaten */ Fin, Lunge, Maul, Beaten,
-    /* online: a thing that seemed eaten is still there */ Back }
+    /* online: a thing that seemed eaten is still there */ Back,
+    /* a burst from a rifle: Actor is the index in Army.Soldiers */ Rifle }
 
 public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
 
@@ -42,6 +43,8 @@ public sealed class World
     public Reef Reef;
     /// <summary>The animals of the sea round the first island; null: none (core/Sea).</summary>
     public SeaLife Life;
+    /// <summary>Wrecks and bones on its bed.</summary>
+    public Wrecks Wrecks;
 
     public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; Sea.Gale = setup.Weather switch { Weather.Storm => 1, Weather.Rain => 0.3f, _ => 0 }; }
     public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }

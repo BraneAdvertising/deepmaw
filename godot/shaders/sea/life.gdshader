@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 // The animals of the sea. Vertex colour as in game/Sea/SeaLifeMesh.cs. Instance custom: x picks the look, y haste 0..1, z the phase of the beat, w length of the body in metres.
-uniform int kind = 0;   // 0 fish, 1 turtle, 2 manta, 3 shark, 4 whale, 5 squid
+uniform int kind = 0;   // 0 fish, 1 turtle, 2 manta, 3 shark, 4 whale, 5 squid, 6 nightgape
 uniform sampler2D coast;
 uniform float half_size = 980.0;
 #include "beach.gdshaderinc"
@@ -11,6 +11,7 @@ vec3 swim(vec3 p, vec4 c, vec4 k) {
 	if (kind == 0 || kind == 3) { float b = c.g, a = (kind == 0 ? 0.075 : 0.060) * (1.0 + 0.5 * h) * (0.12 + b * b); p.x += a * sin(beat - 4.6 * b); }
 	else if (kind == 1) { float s = sin(beat), l = c.r > 0.2 && c.r < 0.3 ? c.g : 0.0; p.y += l * l * 0.30 * s; p.z += l * 0.10 * cos(beat); p.y += 0.012 * s * step(l, 0.001); }
 	else if (kind == 2) { float q = c.r > 0.7 ? c.g : 0.0; p.y += (0.32 * sin(beat - 1.5 * q) * q * q + 0.10 * q * q) * (0.8 + 0.4 * h); p.x *= 1.0 - 0.05 * q * q; if (c.r < 0.1) p.y += 0.12 * sin(beat + 2.0 + 4.0 * p.z) * max(0.0, -0.27 - p.z); }
+	else if (kind == 6) { float b = c.g; if (c.a > 0.95 && c.r < 0.8) { float a = 0.10 + 0.62 * h, s = sin(a), g = cos(a); vec2 q = p.yz - vec2(-0.026, 0.27); p.yz = vec2(-0.026, 0.27) + vec2(q.x * g - q.y * s, q.x * s + q.y * g); } else if (p.z > 0.27) { float a = -0.16 * h, s = sin(a), g = cos(a); vec2 q = p.yz - vec2(0.0, 0.27); p.yz = vec2(0.0, 0.27) + vec2(q.x * g - q.y * s, q.x * s + q.y * g); } p.x += 0.085 * smoothstep(0.15, 1.0, b) * sin(beat - 7.5 * b); }
 	else if (kind == 4) { float b = c.g; if (c.r > 0.7) { float l = clamp((abs(p.x) - 0.08) / 0.19, 0.0, 1.0); p.y += 0.05 * l * sin(beat * 0.5 + 1.0); } else p.y += 0.075 * b * b * sin(beat - 3.2 * b); }
 	else { if (c.r > 0.7) { float t = c.g, a = c.a * 62.83; float w = 0.030 * t * (1.0 + 0.6 * t); p.x += w * sin(beat * 0.7 - 5.0 * t + a); p.y += w * cos(beat * 0.6 - 4.0 * t + a * 1.7); p.xy *= 1.0 + 1.6 * h * sin(3.14 * min(1.0, t * 0.9)); } else if (c.r > 0.2 && c.r < 0.3) p.y += 0.035 * c.g * sin(beat * 1.6 + p.z * 24.0); else p.xy *= 1.0 + 0.05 * sin(beat) * smoothstep(0.0, 0.1, p.z) * smoothstep(0.45, 0.2, p.z); }
 	return p; }
@@ -35,7 +36,8 @@ void fragment() {
 		col *= 0.9 + 0.2 * b; rough = 0.45; }
 	else if (kind == 4) { col = vec3(0.045, 0.055, 0.065) * (0.7 + 0.7 * a); float pale = smoothstep(0.35, 0.75, under + 0.5 * (a - 0.5)); col = mix(col, vec3(0.42, 0.43, 0.42), pale * smoothstep(-0.25, 0.1, op.z)); if (extra) col = mix(vec3(0.05), vec3(0.60, 0.61, 0.60), smoothstep(0.35, 0.65, n3(op * 26.0) + 0.35 * under)); if (fin && op.z < -0.4 && under > 0.0) col = mix(vec3(0.05), vec3(0.55), smoothstep(0.45, 0.6, n3(op * 30.0 + own.x * 50.0)));
 		float groove = abs(fract(atan(op.x, -op.y) * 11.0) - 0.5) * 2.0; if (vc.r < 0.1) col *= mix(1.0, 0.35 + 0.65 * smoothstep(0.0, 0.35, groove), smoothstep(0.1, 0.4, under) * smoothstep(0.03, 0.10, op.z) * fine); float knob = smoothstep(0.72, 0.80, n3(op * 75.0)) * smoothstep(0.30, 0.40, op.z); col = mix(col, vec3(0.30, 0.30, 0.28), 0.7 * knob); col *= 0.9 + 0.2 * b; rough = 0.36; }
+	else if (kind == 6) { float ring = abs(fract(op.z * 36.0) - 0.5) * 2.0; col = mix(vec3(0.030, 0.034, 0.045), vec3(0.085, 0.095, 0.115), smoothstep(0.1, 0.6, ring) * smoothstep(0.35, 0.0, under)) * (0.7 + 0.6 * a); col = mix(col, vec3(0.085, 0.030, 0.042), smoothstep(0.3, 0.8, under) * 0.8); if (op.z > 0.28 && (vc.a > 0.95 ? under < -0.35 : under > 0.35) && vc.r < 0.1) col = vec3(0.10, 0.012, 0.028); if (fin) col = mix(vec3(0.09, 0.035, 0.05), vec3(0.03), b); if (extra) col = op.z > 0.30 && op.y < 0.045 ? vec3(0.62, 0.68, 0.62) : vec3(0.20, 0.20, 0.18); rough = 0.38; if (vc.r > 0.85) { float run = 0.55 + 0.45 * sin(own.z * 0.7 - op.z * 26.0); EMISSION = vec3(0.10, 1.0, 0.85) * 26.0 * run * (1.0 - smoothstep(0.15, 0.6, own.y)); } }
 	else { float dots = smoothstep(0.45, 0.75, n3(op * 170.0)); col = mix(vec3(0.42, 0.13, 0.085), vec3(0.20, 0.035, 0.03), 0.6 * a + 0.5 * dots * fine); col = mix(col, vec3(0.55, 0.36, 0.30), (fin ? 0.0 : 0.55) * smoothstep(0.2, 0.8, under)); if (extra) col *= 0.85 + 0.5 * vc.g; rough = 0.34; spec = 0.55; }
-	if (eye) { col = kind == 5 && length(op.yz - vec2(0.004, -0.028)) > 0.009 ? vec3(0.62, 0.55, 0.36) : vec3(0.008); rough = 0.08; }
+	if (eye) { if (kind == 6) EMISSION = vec3(0.25, 0.32, 0.30) * 1.2; col = kind == 6 ? vec3(0.55, 0.62, 0.60) : kind == 5 && length(op.yz - vec2(0.004, -0.028)) > 0.009 ? vec3(0.62, 0.55, 0.36) : vec3(0.008); rough = 0.08; }
 	float deep = max(0.0, -wp.y); col *= 1.0 + 2.0 * sea_net(wp.xz + 0.35 * wp.y, deep) * smoothstep(0.0, 0.7, n.y);
 	ALBEDO = col; ROUGHNESS = rough; SPECULAR = spec; BACKLIGHT = fin ? col * 0.25 : vec3(0.0); NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz); }

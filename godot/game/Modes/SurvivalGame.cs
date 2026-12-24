@@ -17,7 +17,7 @@ public partial class SurvivalGame : Node3D
     /// <summary>Metres on foot, for the end screen.</summary>
     public float Walked => Game.Person.Moved;
     readonly Clock clock = new(); readonly List<(Monster m, KaijuView v)> views = new(); Town town; ChaseCamera aim; Stage stage; SeaView sea; UnderWater under; Node3D body, heli, rotor; Node3D[] limbs; MeshInstance3D flare; OmniLight3D lamp, flash; Runner runner; Sounds.SoundView sound; float stepAt; int rang; string shot; float shotAfter;
-    float px, py, pz, phase, was, flareLeft, alarmLeft, arm = 4.4f; int alarms;
+    float over, px, py, pz, phase, was, flareLeft, alarmLeft, arm = 4.4f; int alarms;
 
     static StandardMaterial3D Paint(string c, float rough = 0.8f, float glow = 0) => new() { AlbedoColor = new Color(c), Roughness = rough, EmissionEnabled = glow > 0, Emission = new Color(c), EmissionEnergyMultiplier = glow };
     static MeshInstance3D Part(Node3D to, Mesh m, Material mat, Vector3 at) { var p = new MeshInstance3D { Mesh = m, MaterialOverride = mat, Position = at }; to.AddChild(p); return p; }
@@ -28,7 +28,7 @@ public partial class SurvivalGame : Node3D
         World = new World(Setup); Populate.Town(World); town = World.Town; Game = new Survival(World, Setup.Rules, town); var p = Game.Person; Street(ref p.X, ref p.Z, 5); p.Y = World.Island.HeightAt(p.X, p.Z); Fill(); if (shot != null || Main.Arg("bot") != null) runner = new Runner(Game, Main.ArgF("skill", 0.6f), Setup.Seed);
         AddChild(stage = new Stage(World, Setup.Hour)); AddChild(new Quality()); AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); Things(); Somebody(); Helicopter();
         foreach (var h in Game.Hunters) { var v = new KaijuView(h.M, World); AddChild(v); Look.Edge(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
-        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f }); sound.Around.Survival = true; }
+        aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f, Sky = stage.Look }); sound.Around.Survival = true; }
     }
     /// <summary>The nearest place in a street of the town, off metres beside its middle (they run along x at every PitchZ).</summary>
     void Street(ref float x, ref float z, float off)
@@ -99,9 +99,21 @@ public partial class SurvivalGame : Node3D
         phase += (p.Moved - was) * 2.2f; was = p.Moved; float sw = MathF.Min(1, p.Speed / 5) * 0.95f; for (int i = 0; i < 4; i++) limbs[i].Rotation = new Vector3(MathF.Sin(phase + (i is 0 or 3 ? 0 : MathF.PI)) * sw - (i < 2 ? 0.7f * p.Crouch : 0.3f * p.Crouch), 0, 0);
         /* the camera over the right shoulder; it comes nearer when a wall is behind it */
         float cp = MathF.Cos(aim.Pitch), sp = MathF.Sin(aim.Pitch), sn = MathF.Sin(aim.Yaw), cs = MathF.Cos(aim.Yaw); var look = at + Vector3.Up * (1.75f - low); var back = new Vector3(-sn * cp, sp, -cs * cp); var side = new Vector3(-cs, 0, sn) * 0.5f; float free = 0.6f; while (free < 4.4f && !Shut(look + (side + back * free))) free += 0.2f; free -= 0.2f; arm = free < arm ? free : Num.Damp(arm, free, 4, dt);
-        var eye = look + side * MathF.Min(1, arm / 2) + back * arm; eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); Eye.Position = eye; Eye.LookAt(eye - back * 10);
+        var eye = look + side * MathF.Min(1, arm / 2) + back * arm; { float up = Roofs(look, eye); over = up > over ? Num.Damp(over, up, 12, dt) : Num.Damp(over, up, 3, dt); eye.Y += over; } eye.Y = MathF.Max(eye.Y, World.Island.HeightAt(eye.X, eye.Z) + 0.25f); Eye.Position = eye; Eye.LookAt(eye - back * 10 - Vector3.Up * over * 1.6f);
         flare.Visible = flareLeft > 0; lamp.LightEnergy = flareLeft > 0 ? 5 + (Ui.UiSettings.Flashing ? MathF.Sin(World.Time * 31) : 0) : 0; flash.LightEnergy = alarmLeft > 0 && (!Ui.UiSettings.Flashing || World.Time % 0.7f < 0.35f) ? Ui.UiSettings.Flashing ? 6 : 3 : 0;
         if (Game.Rescue >= 0) { float up = MathF.Max(0, Game.Rescue - (Survival.RescueTime - 14)) / 14; heli.Position = new Vector3(Game.LandX, World.Island.HeightAt(Game.LandX, Game.LandZ) + 70 * up * up, Game.LandZ); rotor.RotateY(dt * 22); }
+    }
+    /// <summary>How much higher the eye has to be to look over the cars between it and the person: they would fill the lower half of the picture.</summary>
+    float Roofs(Vector3 from, Vector3 to)
+    {
+        float up = 0; void Car(float x, float z, float y, float yaw, float half, float wide, float tall)
+        {
+            if (MathF.Abs(x - to.X) > 12 || MathF.Abs(z - to.Z) > 12) return; float s = MathF.Sin(yaw), c = MathF.Cos(yaw);
+            for (int i = 3; i <= 10; i++) { float t = i / 9f; var q = from.Lerp(to, t); float dx = q.X - x, dz = q.Z - z; if (MathF.Abs(dx * s + dz * c) < half && MathF.Abs(dx * c - dz * s) < wide) up = MathF.Max(up, MathF.Min(2.6f, (y + tall + 0.45f - q.Y) / MathF.Min(1, t))); }
+        }
+        if (World.Crowd is { } g) for (int i = 0; i < g.Cars; i++) if (World.Food.Alive[g.CarFood[i]]) { int k = g.CarKind[i]; Car(g.Cx[i], g.Cz[i], g.Cy[i], g.Cyaw[i], k == 0 ? 2.8f : k == 1 ? 3.2f : 6.7f, k == 2 ? 1.8f : 1.5f, k == 0 ? 1.46f : k == 1 ? 2.24f : 3); }
+        foreach (var s in Game.Spots) if (s.Kind != SpotKind.Lid) Car(s.X, s.Z, World.Island.HeightAt(s.X, s.Z), MathF.PI / 2, 2.8f, 1.5f, 1.5f);
+        return up;
     }
     bool Shut(Vector3 q) => town.Solid(q.X, q.Y, q.Z) || town.Solid(q.X + 0.3f, q.Y, q.Z) || town.Solid(q.X - 0.3f, q.Y, q.Z) || town.Solid(q.X, q.Y, q.Z + 0.3f) || town.Solid(q.X, q.Y, q.Z - 0.3f);
     async void TakeShot()

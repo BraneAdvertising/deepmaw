@@ -17,7 +17,10 @@ public partial class VoiceBox : Node
         AudioServer.AddBusEffect(i, new AudioEffectHighPassFilter { CutoffHz = from }); if (drive > 0) AudioServer.AddBusEffect(i, new AudioEffectDistortion { Mode = AudioEffectDistortion.ModeEnum.Overdrive, Drive = drive, PostGain = -3 * drive }); AudioServer.AddBusEffect(i, new AudioEffectLowPassFilter { CutoffHz = to });
     }
     static AudioStreamWav Tone() { const int hz = 22050, n = hz * 28 / 100; var b = new byte[n * 2]; for (int i = 0; i < n; i++) { float e = MathF.Min(1, MathF.Min(i, n - i) / 300f); short v = (short)(9000 * e * MathF.Sin(i * 2 * MathF.PI * 1000 / hz)); b[2 * i] = (byte)v; b[2 * i + 1] = (byte)(v >> 8); } return new AudioStreamWav { Data = b, Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = hz }; }
-    public void Say(Line l) { if (l.File == "" || !files.TryGetValue(l.File, out var s)) return; string bus = "Voice_" + l.Way; voice.Bus = l.Way != "" && AudioServer.GetBusIndex(bus) >= 0 ? bus : "Voices"; voice.Stream = s; voice.Play(l.Off); left = l.Dur; }
+    public void Say(Line l) { if (l.File == "" || !files.TryGetValue(l.File, out var s)) return; string bus = "Voice_" + l.Way; voice.Bus = l.Way != "" && AudioServer.GetBusIndex(bus) >= 0 ? bus : "Voices"; voice.Stream = s; voice.VolumeDb = Even(l); voice.Play(l.Off); left = l.Dur; }
+    /// <summary>The recordings differ by many dB; this brings every line to the same loudness (tools/port/sound/lines.py).</summary>
+    float Even(Line l) { even ??= FileAccess.FileExists("res://assets/sound/lines.json") ? Json.ParseString(FileAccess.GetFileAsString("res://assets/sound/lines.json")).AsGodotDictionary() : new(); return even.TryGetValue(l.File + ":" + l.Off.ToString("F2", System.Globalization.CultureInfo.InvariantCulture), out var v) ? v.AsSingle() : 0; }
+    Godot.Collections.Dictionary even;
     public void Beep() { fx.Stream = beep; fx.Play(); }
     public void Hush() { voice.Stop(); left = 0; }
     public override void _Process(double dt) { if (left > 0 && (left -= dt * Engine.TimeScale) <= 0) voice.Stop(); }

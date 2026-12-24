@@ -3,7 +3,7 @@ using System;
 namespace Deepmaw.Core;
 
 /// <summary>What a face of a torn house is made of; the shader draws each its own way.</summary>
-public enum Face : byte { Front, Roof, Plaster, Floor, Ceiling, Broken, Steel, Tiles, Trim, Metal, Slope }
+public enum Face : byte { Front, Roof, Plaster, Floor, Ceiling, Broken, Steel, Tiles, Trim, Metal, Slope, Rubble, Kit }
 
 /// <summary>Points and triangles of one ruin, in arrays that are used again. Positions are metres from the middle of the house's foot, as in the shader of whole houses, so a front looks the same before and after the first bite.</summary>
 public sealed class RuinMesh
@@ -24,12 +24,12 @@ public sealed class RuinMesh
 public sealed class Ruin
 {
     const float Slab = 0.28f, Wall = 0.24f; const int Fine = 4;
-    House h; byte[] c; RuinMesh m; bool piece; float ox, oy, oz, tall;
+    House h; Kind own; byte[] c; RuinMesh m; bool piece; float ox, oy, oz, tall;
 
     /// <summary>cells: the rooms to draw (the house's own, or the mask of a falling piece).</summary>
     public void Build(House house, byte[] cells, RuinMesh into, bool isPiece = false)
     {
-        h = house; c = cells; m = into; piece = isPiece; m.Clear(); ox = -h.Xs[h.Nx] / 2; oy = 0; oz = -h.Zs[h.Nz] / 2; tall = house.Shape == 3 ? h.Ys[h.Ny] + 2.6f : h.Ys[h.Ny];
+        h = house; own = Kind.Of(house.Shape); c = cells; m = into; piece = isPiece; m.Clear(); ox = -h.Xs[h.Nx] / 2; oy = 0; oz = -h.Zs[h.Nz] / 2; tall = house.Shape == 3 ? h.Ys[h.Ny] + 2.6f : h.Ys[h.Ny];
         for (int y = 0, k = 0; y < h.Ny; y++) for (int z = 0; z < h.Nz; z++) for (int x = 0; x < h.Nx; x++, k++)
                 {
                     if (c[k] == 0) { if (y == 0 && !piece && h.Was[k] != 0) Footing(x, z, k); continue; }
@@ -150,7 +150,7 @@ public sealed class Ruin
         if (!roof || h.Shape is 3 or < 0) return;
         for (int e = 0; e < 4; e++)
         {   // the rim of the roof, where the building ends
-            int dx = e == 0 ? -1 : e == 1 ? 1 : 0, dz = e == 2 ? -1 : e == 3 ? 1 : 0; if (In(x + dx, y, z + dz) || h.Shape == 2 && y == 0) continue; const float r = 0.35f, o = 0.15f;
+            int dx = e == 0 ? -1 : e == 1 ? 1 : 0, dz = e == 2 ? -1 : e == 3 ? 1 : 0; if (In(x + dx, y, z + dz) || h.Shape == 2 && y == 0 || own != null && !own.Rim((x0 + x1) / 2 / h.Xs[h.Nx] * own.W, t / tall * own.H, (z0 + z1) / 2 / h.Zs[h.Nz] * own.D)) continue; const float r = 0.35f, o = 0.15f;
             float ax = dx == 0 ? x0 - (In(x - 1, y, z) ? 0 : o) : dx < 0 ? x0 - o : x1 - r, bx = dx == 0 ? x1 + (In(x + 1, y, z) ? 0 : o) : dx < 0 ? x0 + r : x1 + o, az = dz == 0 ? z0 : dz < 0 ? z0 - o : z1 - r, bz = dz == 0 ? z1 : dz < 0 ? z0 + r : z1 + o; Box(ax, t - 0.25f, az, bx, t + 0.95f, bz, Face.Trim, Face.Trim);
         }
     }
@@ -183,7 +183,7 @@ public sealed class Ruin
     /// <summary>The machines on the roof, in the places TownShapes puts them, for as long as the room under them stands.</summary>
     void Gear()
     {
-        float W = h.Xs[h.Nx], D = h.Zs[h.Nz]; var g = new Rng((uint)(h.Shape * 7 + 3));
+        float W = h.Xs[h.Nx], D = h.Zs[h.Nz]; if (own != null) { Parts(W / own.W, D / own.D); return; } var g = new Rng((uint)(h.Shape * 7 + 3));
         switch (h.Shape)
         {
             case 0: Row(-0.5f, -0.5f, 0.5f, 0.5f, 1, 5); break;
@@ -200,6 +200,26 @@ public sealed class Ruin
                 float x = Num.Lerp(x0, x1, g.Range(0.25f, 0.75f)) * W, z = Num.Lerp(z0, z1, g.Range(0.28f, 0.72f)) * D, w = g.Range(0.7f, 2.2f), d = g.Range(0.7f, 1.8f), k = g.Range(0.9f, 2.4f), y = top * tall; if (!Under(x, z, y)) continue;
                 Box(x - w, y - 0.3f, z - d, x + w, y + k, z + d, i == 0 ? Face.Trim : Face.Metal, Face.Metal); if (i == 0) Box(x - w * 0.4f, y + k, z - d * 0.4f, x - w * 0.4f + 0.12f, y + k + 4.5f, z - d * 0.4f + 0.12f, Face.Metal, Face.Metal);
             }
+        }
+    }
+    /// <summary>The kit's parts whose room is there. far: only those one sees from afar.</summary>
+    void Parts(float kx, float kz)
+    {
+        foreach (var s in own.Stands)
+        {
+            int i = Math.Clamp((int)Where(h.Xs, s.AX * kx - ox), 0, h.Nx - 1), k = Math.Clamp((int)Where(h.Zs, s.AZ * kz - oz), 0, h.Nz - 1), j = Math.Clamp((int)Where(h.Ys, s.AY), 0, h.Ny - 1); if (!On(i, j, k)) continue; float soot = Soot(i, j, k);
+            Emit(s, kx, kz, (x, y, z, nx, ny, nz, colour) => m.Add(x, y, z, nx, ny, nz, Face.Kit, soot, 0, (colour + 0.5f) / 16), m.Tri);
+        }
+    }
+    /// <summary>Hands out the points of one part, flat shaded; the engine wants the front clockwise.</summary>
+    public static void Emit(in Stand s, float kx, float kz, Func<float, float, float, float, float, float, int, int> point, Action<int, int, int> tri)
+    {
+        var k = Kit.All[s.Part]; float px = s.X, py = s.Y, pz = s.Z, sx = s.SX, sy = s.SY, sz = s.SZ; int turn = s.Turn; Span<float> p = stackalloc float[9];
+        for (int t = 0; t < k.Colour.Length; t++)
+        {
+            for (int c = 0; c < 3; c++) { int q = k.Corners[t * 3 + c] * 3; float x = k.Points[q] * sx, z = k.Points[q + 2] * sz; (x, z) = turn switch { 1 => (z, -x), 2 => (-x, -z), 3 => (-z, x), _ => (x, z) }; p[c * 3] = (px + x) * kx; p[c * 3 + 1] = py + k.Points[q + 1] * sy; p[c * 3 + 2] = (pz + z) * kz; }
+            float ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = MathF.Sqrt(nx * nx + ny * ny + nz * nz); if (l < 1e-9f) continue; nx /= l; ny /= l; nz /= l;
+            int a = point(p[0], p[1], p[2], nx, ny, nz, k.Colour[t]), b = point(p[3], p[4], p[5], nx, ny, nz, k.Colour[t]), e = point(p[6], p[7], p[8], nx, ny, nz, k.Colour[t]); tri(a, e, b);
         }
     }
     void Flat(Span<float> p, float x0, float x1, float z0, float z1, float y, int up, Face f, float paint) { p[0] = x0; p[1] = y; p[2] = z0; p[3] = x1; p[4] = y; p[5] = z0; p[6] = x1; p[7] = y; p[8] = z1; p[9] = x0; p[10] = y; p[11] = z1; Quad(p, 0, up, 0, f, paint); }

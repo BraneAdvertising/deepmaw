@@ -97,7 +97,10 @@ export function blowHands(m, e) {
   let gap = 0; if (D.arm === 2) gap = Math.max(hand(c, m, e, D, 'L', P), hand(c, m, e, D, 'R', P)); else if (D.arm) gap = hand(c, m, e, D, armSide(e), P);
   else {   /* the skull: drawn aside (or back), then swung in, the cheek or the brow first */
     const R = m.R, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), sg = e.bs, u = accel(m, P.st); if (e.ph === 3) { if (e.hx === undefined) return; _p.set(m.x + e.hx, m.y + e.hy, m.z + e.hz); _n.set(-fx, 0, -fz); } else sitePos(kzOf(e.v), e.site, _p, _n); const ram = D.path === 'ram'; mouthPt(c, 0.5, _a); _b.copy(_a).addScaledVector(_w.set(fz * sg, 0, -fx * sg), ram ? 0 : 0.75 * R).addScaledVector(_w.set(fx, 0, fz), ram ? -0.35 * R : -0.12 * R); _b.y += (ram ? -0.12 : 0.18) * R; _t.copy(_p).addScaledVector(_n, (ram ? 0.12 : 0.24) * R); const w1 = e.ph === 1 ? (P.st > 0 ? 1 : P.wu) : P.on; if (e.ph === 1) _t.lerpVectors(_b, _t, P.st > 0 ? u : 0);
-    const tilt = ram ? 0 : 1.15 * (P.st > 0 ? 1 - 1.9 * u : 1); _d.set(fx * Math.cos(tilt) + fz * sg * Math.sin(tilt), ram ? -0.5 : -0.12, fz * Math.cos(tilt) - fx * sg * Math.sin(tilt)).normalize(); _o.R = R; _o.quad = !!QUAD[m.palKey]; _o.max = 0.95; gap = aimMouth(c, _t, _d, w1, _o); }
+    const tilt = ram ? 0 : 1.15 * (P.st > 0 ? 1 - 1.9 * u : 1); _d.set(fx * Math.cos(tilt) + fz * sg * Math.sin(tilt), ram ? -0.5 : -0.12, fz * Math.cos(tilt) - fx * sg * Math.sin(tilt)).normalize(); _o.R = R; _o.quad = !!QUAD[m.palKey]; _o.max = 0.95; gap = aimMouth(c, _t, _d, w1, _o);
+    /* what neck and back cannot reach the body gives, as with the fists (hand): DEEPMAW's ram ended up to 0.34 R short. It comes in with the blow and goes out with it */
+    if (e.ph === 3) { if (e.sk) shift(c, _u.set(e.sx * P.on, e.sy * P.on, e.sz * P.on)); }
+    else if (e.ph === 1 && P.st <= 0.5) e.sk = false; else { mouthPt(c, 0.5, _u); _u.subVectors(_t, _u); const l = _u.length(), k = (e.ph === 1 ? smoothstep(0.5, 1, P.st) : 1) * Math.min(1, 0.5 * R / Math.max(1e-6, l)); _u.multiplyScalar(k); shift(c, _u); e.sk = true; e.sx = _u.x; e.sy = _u.y; e.sz = _u.z; gap = l * (1 - k); } }
   e.gap = gap; if (e.ph === 2) { blowStats.last = gap / Math.min(m.R, e.v.R); blowStats.gap = Math.max(blowStats.gap, blowStats.last); }
 }
 
