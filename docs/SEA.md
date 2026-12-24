@@ -23,3 +23,20 @@ Seen through the player's own camera (tools/dev/sea.js), medium, 960x540, seed 7
 | 17 | Later worlds: corrugated, regular waves | done, seen in tier 1 |
 
 Tools: `tools/dev/lab.sh TAG mood weather [R]` opens a page that stays open, `tools/dev/job.sh TAG name 'return await V(0.76,"stand")'` sets a view and takes a picture; `tools/dev/sea_cost.js` compares two checkouts.
+
+## Life under water, cheapest looking first (round 33, deep lane)
+
+Judged on 24 pictures through the player's own camera: reef, slope and deep, day and night, at R 0.8, 3 and 12 (medium, seed 7). "Before" is 8b32cd8.
+
+| # | Fault before | State |
+|---|---|---|
+| D1 | The sea bed is a bare flat floor: at 8 m a few cobbles on a desert, at 19 m nothing, at R 12 one ten-sided boulder | open |
+| D2 | A fine dotted weave lies over the bed in shallow water (it is on the land's own mesh, not on the sea floor's) | open |
+| D3 | Little lives at R 3 and R 12; at R 0.8 over the deep a crowd of hammerheads and dolphins in every direction, dark and flat | open |
+| D4 | Small fish are toys: one flat colour, blobs for heads, eyes with corners, fins of cardboard | open |
+| D5 | Kelp is a string of flat yellow diamonds, sea grass is triangles, sea fans are umbrellas, table corals have a saw edge | open |
+| D6 | Night is the day with less light: bright teal, no glow in the water | open |
+| D7 | From a few metres down the surface is a pattern of big dark ovals; shafts of light are flat ribbons | open |
+| D8 | Old models made of balls and sticks: turtle, seal, squids, jellies, anglerfish, gulper, vampire squid, dumbo, rattail, snailfish | open |
+| D9 | A school is a cloud of fish that all point the same way and slide; nothing hunts them | open |
+| D10 | The giants (js/leviathan.js) | looked at last |
