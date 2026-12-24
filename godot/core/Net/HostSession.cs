@@ -1,0 +1,139 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+
+namespace Deepmaw.Net;
+
+/// <summary>
+/// The host's side: it alone runs the world. Guests send what they press, for a tick that lies a little ahead; the host plays each input at its own tick and tells everybody what came of it.
+/// The host's own player is seat 0 and goes through Input like the others.
+/// </summary>
+public sealed class HostSession
+{
+    private const int Ring = 64;                             // ticks of inputs and of history
+    private sealed class Guest
+    {
+        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag;
+        public ulong Token; public bool In; public int GoneAt = -1;
+        public PlayerInput Last; public int LastTick = -1; public readonly PlayerInput[] In_ = new PlayerInput[Ring]; public readonly int[] InTick = new int[Ring];
+        public readonly Frame[] Held = new Frame[32]; public int Late, Missing;
+        public Guest() { Array.Fill(InTick, -1); for (int i = 0; i < Held.Length; i++) Held[i] = new Frame(); }
+    }
+    private readonly ITransport _net; private readonly INetSim _sim; private readonly Guest[] _g; private readonly PlayerInput[] _in; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
+    private readonly List<WorldEvent> _log = new(1024); private readonly WorldEvent[] _ev = new WorldEvent[256]; private readonly Frame[] _past = new Frame[Ring]; private readonly Frame _now = new();
+    private readonly int _seats; private readonly byte[] _match;
+    public int Tick { get; private set; }
+    public PlayerInput Input;                                 // the host's own player
+    public long BytesOut { get; private set; }
+    public int LargestPacket { get; private set; }
+    /// <summary>people come and go: seat, true = came</summary>
+    public Action<int, bool>? Changed;
+    /// <summary>no new guests (the match has begun and the host wants it closed)</summary>
+    public bool Closed;
+
+    /// <summary>match: whatever a guest needs to build the same world (seed, island, time of day), at most 1000 bytes</summary>
+    public HostSession(ITransport net, INetSim sim, int players, int species, ReadOnlySpan<byte> match)
+    {
+        if (match.Length > 1000) throw new ArgumentException("match settings too long");
+        _net = net; _sim = sim; _seats = Math.Clamp(players, 1, NetConst.MaxPlayers); _match = match.ToArray(); _g = new Guest[_seats]; _in = new PlayerInput[_seats];
+        for (int i = 0; i < _seats; i++) _g[i] = new Guest { Seat = i }; for (int i = 0; i < Ring; i++) _past[i] = new Frame();
+        _g[0].In = true; _g[0].Actor = sim.Join(0, species);
+    }
+    public int ActorOf(int seat) => _g[seat].Actor;
+    public bool IsIn(int seat) => seat >= 0 && seat < _seats && _g[seat].In;
+    /// <summary>inputs that came too late / were not there at their tick, since the start</summary>
+    public (int late, int missing) InputTrouble(int seat) => (_g[seat].Late, _g[seat].Missing);
+
+    /// <summary>one step of 1/60 s</summary>
+    public void Step()
+    {
+        Hear(); Tick++;
+        for (int s = 0; s < _seats; s++) _in[s] = s == 0 ? Input : _g[s].In ? InputAt(_g[s]) : default;
+        _sim.Step(Tick, _in);
+        for (int n; (n = _sim.TakeEvents(_ev)) > 0;) { for (int i = 0; i < n; i++) _log.Add(_ev[i]); if (n < _ev.Length) break; }
+        _now.Tick = Tick; _now.Present = 0; int c = Math.Min(_sim.ActorCount, NetConst.MaxActors); for (int i = 0; i < c; i++) { _now.A[i] = _sim.Actor(i); _now.Present |= 1u << i; }
+        _past[Tick % Ring].CopyFrom(_now);
+        for (int s = 1; s < _seats; s++)
+        {
+            Guest g = _g[s]; if (!g.In) { if (g.GoneAt >= 0 && Tick - g.GoneAt > 60 * NetConst.Rate) { g.Token = 0; g.GoneAt = -1; } continue; }
+            if (Tick - g.LastHeard > NetConst.LostTicks) { int p = g.Peer; Leave(g, true); _net.Drop(p); continue; }
+            SendEvents(g); if ((Tick + s) % NetConst.SnapEvery == 0) SendSnap(g);   // not all guests in the same tick
+        }
+    }
+
+    /// <summary>What that player saw of an actor when it pressed the button: for judging bites and blows fairly. At most NetConst.LookBack ticks: nobody is bitten where it stood long ago.</summary>
+    public ActorState SeenBy(int seat, int actor)
+    {
+        if (seat == 0) return _sim.Actor(actor); int back = Math.Clamp(_g[seat].ViewLag, 0, NetConst.LookBack); Frame f = _past[(Tick - back + Ring) % Ring]; return f.Tick == Tick - back && (f.Present >> actor & 1) != 0 ? f.A[actor] : _sim.Actor(actor);
+    }
+
+    private PlayerInput InputAt(Guest g)
+    {
+        int k = Tick % Ring; if (g.InTick[k] == Tick) { g.Last = g.In_[k]; g.LastTick = Tick; return g.Last; }
+        if (g.Newest >= 0) g.Missing++; PlayerInput p = g.Last; if (Tick - g.LastTick > NetConst.Rate / 4) { p.MoveX = p.MoveZ = 0; p.Buttons = 0; }   // it goes on as it was for a quarter of a second, then lets go
+        return p;
+    }
+
+    private void Hear()
+    {
+        while (_net.Poll(_buf, out int peer, out int len, out NetSignal sig))
+        {
+            if (sig == NetSignal.Connected) continue; Guest? g = null; foreach (Guest q in _g) if (q.In && q.Peer == peer) g = q;
+            if (sig == NetSignal.Gone) { if (g != null) Leave(g, true); continue; }
+            var r = new BitReader(_buf.AsSpan(0, len)); var m = (Msg)r.U(8);
+            if (m == Msg.Hello) { if (g == null) Hello(peer, ref r); }
+            else if (g == null) continue;
+            else if (m == Msg.Input) TakeInput(g, ref r);
+            else if (m == Msg.Bye) { Leave(g, false); _net.Drop(peer); }
+        }
+    }
+
+    private void Hello(int peer, ref BitReader r)
+    {
+        int ver = (int)r.U(16), species = (int)r.U(8); ulong token = r.U(32) | (ulong)r.U(32) << 32; if (r.Bad) return;
+        Guest? seat = null; if (ver == NetConst.Version) for (int s = 1; s < _seats; s++) if (!_g[s].In && _g[s].GoneAt >= 0 && _g[s].Token == token) seat = _g[s];   // back after a lost line: the old place
+        if (seat == null && ver == NetConst.Version && !Closed) { for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In) seat = _g[s]; }
+        var w = new BitWriter(_out);
+        if (seat == null) { w.U((uint)Msg.Refused, 8); w.U((uint)(ver != NetConst.Version ? Refusal.Version : Closed ? Refusal.Closed : Refusal.Full), 8); Send(peer, _out.AsSpan(0, w.Bytes), true); return; }
+        seat.In = true; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = Tick; seat.Newest = seat.Acked = -1; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
+        seat.Actor = _sim.Join(seat.Seat, species);
+        w.U((uint)Msg.Welcome, 8); w.U((uint)seat.Seat, 4); w.U((uint)seat.Actor, 5); w.U((uint)Tick, 32); w.U((uint)_match.Length, 10); foreach (byte b in _match) w.U(b, 8); Send(peer, _out.AsSpan(0, w.Bytes), true); Changed?.Invoke(seat.Seat, true);
+    }
+
+    private void Leave(Guest g, bool mayReturn) { g.In = false; g.Peer = -1; g.GoneAt = mayReturn ? Tick : -1; if (!mayReturn) g.Token = 0; _sim.Leave(g.Seat); Changed?.Invoke(g.Seat, false); }
+
+    private void TakeInput(Guest g, ref BitReader r)
+    {
+        int newest = (int)r.U(32), acked = (int)r.U(32), lag = (int)r.U(6), n = (int)r.U(4); if (r.Bad || newest < 0 || newest > Tick + Ring - 2) return;   // further ahead than the ring holds: not believed
+        g.LastHeard = Tick; if (acked > g.Acked && acked <= Tick) g.Acked = acked; g.ViewLag = lag; PlayerInput p = default;
+        for (int i = 0; i < n; i++)
+        {
+            if (i == 0 || r.Bool()) { p.MoveX = (sbyte)r.U(8); p.MoveZ = (sbyte)r.U(8); p.AimYaw = (ushort)r.U(16); p.AimPitch = (sbyte)r.U(8); p.Buttons = (ushort)r.U(16); }
+            if (r.Bad) return; int t = newest - i; if (t <= Tick) { if (i == 0) g.Late++; break; } int k = t % Ring; if (g.InTick[k] != t) { g.InTick[k] = t; g.In_[k] = p; }
+        }
+        if (newest > g.Newest) g.Newest = newest;
+    }
+
+    private void SendSnap(Guest g)
+    {
+        Frame? basis = null; if (g.Acked >= 0 && Tick - g.Acked < 250) foreach (Frame f in g.Held) if (f.Tick == g.Acked) basis = f;
+        g.Snap = (g.Snap + 1) % g.Held.Length; Frame held = g.Held[g.Snap]; if (held == basis) { g.Snap = (g.Snap + 1) % g.Held.Length; held = g.Held[g.Snap]; }
+        var w = new BitWriter(_out); w.U((uint)Msg.Snap, 8); w.U((uint)Tick, 32); w.U((uint)(basis == null ? 0 : Tick - basis.Tick), 8);
+        w.U((uint)(Math.Clamp(g.Newest - Tick, -127, 127) + 127), 8); w.U((uint)g.Missing & 255, 8);   // how many ticks early the guest's inputs are here: it sets its clock by this, and by how many were missing
+        Snapshot.Write(ref w, _now, basis, held, g.First, NetConst.MaxPacket * 8 - 8, out int cut); g.First = cut >= 0 ? cut : 0;
+        if (!w.Overflow) Send(g.Peer, _out.AsSpan(0, w.Bytes), false); else held.Clear();
+    }
+
+    private void SendEvents(Guest g)
+    {
+        for (int packets = 0; packets < 4 && g.EventsSent < _log.Count; packets++)   // a late guest gets the past in portions
+        {
+            var w = new BitWriter(_out); w.U((uint)Msg.Event, 8); w.U((uint)g.EventsSent, 32); int n = 0;
+            while (g.EventsSent + n < _log.Count && w.Bits < (NetConst.MaxPacket - 30) * 8) { WorldEvent e = _log[g.EventsSent + n++]; w.Bool(true); w.U(e.Kind, 8); w.Var(e.A); w.Var(e.B); w.Var(e.C); w.Var(e.D); }
+            w.Bool(false); Send(g.Peer, _out.AsSpan(0, w.Bytes), true); g.EventsSent += n;
+        }
+    }
+    private void Send(int peer, ReadOnlySpan<byte> d, bool reliable) { BytesOut += d.Length; LargestPacket = Math.Max(LargestPacket, d.Length); _net.Send(peer, d, reliable); }
+
+    public void Close() { var w = new BitWriter(_out); w.U((uint)Msg.Bye, 8); foreach (Guest g in _g) if (g.In && g.Seat > 0) Send(g.Peer, _out.AsSpan(0, w.Bytes), true); Closed = true; }
+}

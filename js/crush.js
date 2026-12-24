@@ -2,11 +2,11 @@
 // forty a second, and played one by one they were a thousand small ticks that filled the voice budget and threw the sirens out of it. Now:
 //   crush      a small cue of breaking adds to one number, how much is breaking right now (rub). While that is little, every cue is heard. The more it is, the fewer are played singly (each name has a gap that
 //              grows), and the rest becomes one continuous sound: rubble pouring, stone grinding, mass rolling. With a ray burning into it, molten hiss and the roar of the fire on top.
-//   BACK       the town's own voices (sirens, screams, horns, alarms) have places of their own outside the budget and a bus beside the effects' compressor: a fight does not push them down or steal them.
+//   BACK       the town's own voices (sirens, screams, horns, alarms) have four places of the budget to themselves and a bus beside the effects' compressor: a fight does not push them down or steal them.
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, fq = (hi, lo, B) => hi * Math.pow(lo / hi, clamp(B, 0, 1));
 /* weight in rub, shortest gap between two single ones when little breaks and when a lot does (s) */
 const SMALL = { pickup: [0.04, 0.1, 1.2], pop: [0.12, 0.05, 0.9], impact: [0.55, 0.08, 0.5], crumble: [0.9, 0.09, 0.9], debris: [0.8, 0.12, 1.1], glass: [0.35, 0.07, 0.45], crunch: [0.35, 0.05, 0.35], sizzle: [0.25, 0.12, 0.9], metal: [0.5, 0.1, 0.5], topple: [0.8, 0.12, 0.6], shatter: [0.7, 0.15, 0.7], fire: [0.2, 0.18, 0.9], zap: [0.2, 0.1, 0.6], bones: [0.2, 0.1, 0.6], collapse: [2.5, 0.5, 1.6], explode: [1, 0.08, 0.3] };
-export const BACK = new Set(['siren', 'sirenPolice', 'scream', 'horn', 'carAlarm', 'boatHorn', 'ooh', 'gasp', 'megaphone', 'alarm', 'crowd', 'police', 'ambulance']), BACK_CAP = 6, BG_LV = 0.5;
+export const BACK = new Set(['siren', 'sirenPolice', 'scream', 'horn', 'carAlarm', 'boatHorn', 'ooh', 'gasp', 'megaphone', 'alarm', 'crowd', 'police', 'ambulance']), BACK_CAP = 4, BG_LV = 0.5;
 
 export const CRUSH = {
   crushInit(c) { this.bgBus = c.createGain(); this.bgBus.gain.value = BG_LV; this.bgBus.connect(this.roarDk); this.rub = 0; this.rubX = this.rubZ = null; this.rubT = {}; },
