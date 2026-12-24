@@ -13,6 +13,14 @@ public static class Populate
         if (animals) for (int i = 0; i < 1400; i++) { float th = r.Range(0, Num.Tau), d = I.CoastAt(th) - r.Range(1, 26); Animal(MathF.Cos(th) * d, MathF.Sin(th) * d, r.Range(0.03f, 0.22f)); }
         // more of them where the boulevard meets the sea: the first meals
         if (animals) for (int i = 0; i < 220; i++) { float x = r.Range(-45, 45), z = I.CoastAt(MathF.PI / 2) - r.Range(0.5f, 30); if (I.Inland(x, z) > 0.5f) Animal(x, z, r.Range(0.05f, 0.3f)); }
+        // and where matches begin: up to 300 m to either side of the boulevard (Match), crabs on the sand and hares in the meadow behind it. Dice of their own: a guest online lays down the same ones
+        if (animals)
+        {
+            var g = new Rng(I.Seed * 31 + 0x4a12u); for (int i = 0; i < 620; i++)
+            {
+                bool hare = i % 2 == 1; float th = MathF.PI / 2 + (g.Chance(0.5f) ? 1 : -1) * g.Range(0.16f, 0.62f), d = I.CoastAt(th) - (hare ? g.Range(Scurry.Meadow + 2, 105) : g.Range(1, 34)), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d, y = I.HeightAt(x, z), s = hare ? g.Range(0.17f, 0.36f) : g.Range(0.05f, 0.28f), turn = g.Range(0, Num.Tau); if (t.Solid(x, y + 0.3f, z)) continue; int e = w.Food.Add(FoodKind.Animal, x, y, z, turn, s); if (hare) w.Food.Form[e] = Scurry.Hare;
+            }
+        }
         w.Crowd = new Crowd(w, t, beach: animals); w.Systems.Add(w.Crowd); w.Systems.Add(w.Furniture = new Furniture(w, t)); w.Crowd.Seat(w.Furniture); t.World = w; w.Systems.Add(w.Breaking = new Breaking(w, t)); Scatter.Rocks(w); Waters.Fill(w); w.Poles = new Poles(w, t);
         void Animal(float x, float z, float s) => w.Food.Add(FoodKind.Animal, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), s);
     }

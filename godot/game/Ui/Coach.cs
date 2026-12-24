@@ -29,8 +29,8 @@ public partial class Coach : RichLine
         new("islands", _ => "*Small islands are food now.* Follow the *white sign* out to sea and swim into one.", When: c => c.Islands, Secs: 9, Now: true),
         new("food", _ => "You hardly grow here. The *white sign* leads to where there is much for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
         new("goal", _ => "The *gold sign* leads to what the goal asks for.", When: c => c.Marked(HudState.MarkKind.Goal), Secs: 7),
-        new("dive", _ => K(UiSettings.Label("dive")) + " Hold to dive. *Under water nobody on land sees you.*", c => c.Under, c => c.known.Contains("eat") && c.swum > 2 || c.Chased && c.swum > 0),
-        new("leap", _ => "Hold " + K(UiSettings.Label("jump")) + " under water: you shoot up and *leap out of the sea.*", c => c.Leapt, c => c.Under || c.known.Contains("dive") && c.Swimming),
+        new("dive", _ => K(UiSettings.Label("dive")) + " Hold to dive. *Under water nobody on land sees you.*", c => c.Under, c => !c.Space && (c.known.Contains("eat") && c.swum > 2 || c.Chased && c.swum > 0)),
+        new("leap", _ => "Hold " + K(UiSettings.Label("jump")) + " under water: you shoot up and *leap out of the sea.*", c => c.Leapt, c => !c.Space && (c.Under || c.known.Contains("dive") && c.Swimming)),
         new("use_power", c => $"Your first claw is full: {K(UiSettings.Label(c.Ready()?.Id ?? "dash"))} *{c.Ready()?.Name}*", c => c.Used, c => c.Ready() != null),
         new("ray", _ => "The ray gets hot: *let it cool* before its bar is empty.", When: c => c.hud.S.Powers[4].Level > 0 && c.hud.S.Powers[4].Heat < 0.6f, Secs: 7),
         new("hide", _ => "They only chase what they *see*. Keep houses between you and them.", When: c => c.Did.Walked > 3, Secs: 8, Foot: true),
@@ -43,7 +43,7 @@ public partial class Coach : RichLine
 
     readonly HashSet<string> known = new(); readonly HashSet<string> late = new(); Step cur; double t, gap = 0.6; HudState.Power fed; Hud hud;
     /// <summary>Told by the game: the monster swims; a power has been used.</summary>
-    public bool Swimming, Used, Under, Leapt, Chased, Grips /* two monsters are at grips: no lessons now, only warnings */, FoodNear, BigNear, Islands; public float Ran; float swum, calm; bool high; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
+    public bool Space /* beyond the Earth: no sea there */, Swimming, Used, Under, Leapt, Chased, Grips /* two monsters are at grips: no lessons now, only warnings */, FoodNear, BigNear, Islands; public float Ran; float swum, calm; bool high; bool Marked(HudState.MarkKind k) { foreach (var m in hud.S.Marks) if (m.Kind == k) return true; return false; } HudState.Power Ready() { foreach (var p in hud.S.Powers) if (p.Ready) return p; return null; }
     /// <summary>The line on the screen is known now and does not come back.</summary>
     public void Skip() { if (cur == null) return; Learn(cur.Id); Close(1.2); }
     public override void _UnhandledInput(InputEvent e) { if (cur != null && !Busy && IsVisibleInTree() && e.IsActionPressed("skip")) { Skip(); GetViewport().SetInputAsHandled(); } }

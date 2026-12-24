@@ -157,7 +157,7 @@ public partial class OnlineGame : Node3D
     {
         if (_pic > 0) System.Threading.Thread.Sleep(_pic); dt = Real(dt);
         _t0 += dt; _lan?.Update(dt); Refresh(); if (_find && _t == null && _lan != null) foreach (var f in _lan.Matches.Values) { Join(f.Address, f.Port); break; }
-        if (_mid > 0 && Rules is { Stage: PartyPhase.Play }) { _secs = _t0 + _mid; _mid = 0; }
+        if (_mid > 0 && Rules is { Stage: PartyPhase.Play } && (Main.Arg("star") == null || _sim?.Story?.Match?.Finale != null)) { _secs = _t0 + _mid; _mid = 0; }
         if (_secs > 0) { string at = $"{(_h != null ? $"host, in {(_h.IsIn(1) ? 1 : 0)} loading {_h.Loading(1)}" : $"guest {_g?.State} busy {_g?.Busy}")} {Rules?.Stage}"; if (at != _was) { _was = at; GD.Print($"ONLINE {_t0:0.0} s {at}, {Engine.GetProcessFrames()} pictures"); } }
         ulong u = Time.GetTicksUsec(); if (_t != null) Play((float)dt); if (_t0 > 5) _worst = Math.Max(_worst, (Time.GetTicksUsec() - u) / 1000.0); if ((_hint -= dt) < 0 && !_left) _msg.Text = _g is { State: GuestState.Playing, Silence: > 2 } ? "Connection lost. Waiting\u2026" : "";
         if (_secs > 0 && _t0 >= _secs) { _secs = -1; Report(); }
@@ -165,7 +165,7 @@ public partial class OnlineGame : Node3D
     private void Play(float dt)
     {
         if (Walk != null) _in = WorldSim.Pack(Walk.Wish()); else if (Tale != null) _in = Tale.Warming ? default : WorldSim.Pack(Tale.Wish()); else if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (Idle || _warming || _sim?.Story?.Match?.Finale != null) _in = default; if (_bot) Bot(); if (_t0 > _quiet) _in = default; if (Rules is { } q) { if (_auto) Automatic(q, dt); if (q.Frozen) _in = default; if (Yes && q.Stage is PartyPhase.Lobby or PartyPhase.Over && Yes) _in.Buttons |= WorldSim.Yes; if (_h != null && q.Stage == PartyPhase.Over && q.AllYes) { Rematch(); return; } }
-        int patience = Rules is { Stage: PartyPhase.Lobby or PartyPhase.Over } ? NetConst.LobbyTicks : NetConst.LostTicks; if (_h != null) _h.Patience = patience; else if (_g != null) _g.Patience = patience;
+        int patience = Rules is { Stage: PartyPhase.Lobby or PartyPhase.Over } ? NetConst.LobbyTicks : NetConst.LostTicks * (int)Main.ArgF("calm", 1) /* tests: a software card takes ten seconds for a picture */; if (_h != null) _h.Patience = patience; else if (_g != null) _g.Patience = patience;
         if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt, 15); for (int i = 0; i < n; i++) { _h.Closed = _sim.Shut; Walk?.Keep(); _h.Step(); if (_stroll && _h.Tick % 10 == 0) Vehicles(_h.Tick); if (_fight) _book.Look(_sim, _h.Tick); if (_stroll && _h.Tick % 30 == 0) _towns[_h.Tick] = _sim.TownHash(); } }
         else if (_g != null)
         {

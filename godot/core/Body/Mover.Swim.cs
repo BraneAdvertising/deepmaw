@@ -49,11 +49,13 @@ public sealed partial class Mover
     }
     /// <summary>The height of the water at a place, waves and all; set by the view. Without it the sea is flat to the eye.</summary>
     public Func<float, float, float> Sea; Spring heave, seaPitch, seaRoll; float speedWas;
+    /// <summary>From this size on no wave moves it (m); at places a billion metres out the sea has no height any more, and one such number took the whole body out of the picture.</summary>
+    const float Calm = 20000;
     /// <summary>Afloat it is a hull: it rides the waves under its bow, stern and sides on slow springs, lifts its bow when it speeds up, dips it when it stops, leans out of a turn and bobs after a fall. In the picture only; the rules float it level.</summary>
     void Buoy(Monster m, float y, float r, float vm, float dt)
     {
         float on = Swim * (1 - Dived); if (fresh || on < 0.01f || leaps) { if (fresh || on < 0.01f) heave = seaPitch = seaRoll = default; speedWas = vm; if (leaps) { heave.V = -1.1f; heave.X *= 0.9f; } return; }
-        float up = 0, tip = 0, roll = 0; if (Sea != null)
+        float up = 0, tip = 0, roll = 0; if (Sea != null && r < Calm)
         {
             float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), level = y + MathF.Min(m.Depth, 1.25f * r), x = px, z = pz, a = 1.3f * r, b = 0.7f * r, bow = Sea(x + s * a, z + c * a), stern = Sea(x - s * 2 * a, z - c * 2 * a), left = Sea(x + c * b, z - s * b), right = Sea(x - c * b, z + s * b);
             up = Math.Clamp(((bow + stern + left + right) / 4 - level) / r, -0.3f, 0.3f); tip = Math.Clamp(-MathF.Atan((bow - stern) / (3 * a)), -0.3f, 0.3f); roll = Math.Clamp(MathF.Atan((left - right) / (2 * b)), -0.35f, 0.35f);
@@ -64,7 +66,7 @@ public sealed partial class Mover
     /// <summary>Where the feet of the model are when it floats: under the surface by its ride, but not in the bed.</summary>
     float Afloat(Monster m, float y, float r)
     {
-        var W = water[(int)Species]; float sea = drops && Sea != null ? Sea(px, pz) : y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea + heave.X * r * (1 - Dived) - (W.Ride + W.Young * young) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
+        var W = water[(int)Species]; float sea = drops && Sea != null && r < Calm ? Sea(px, pz) : y + (leaps ? 1.25f * r : MathF.Min(m.Depth, 1.25f * r)), young = Num.Clamp01(1 - m.Form / 2f); return MathF.Max(sea + heave.X * r * (1 - Dived) - (W.Ride + W.Young * young) * r, leaps ? -1e9f : sea + m.Sunk - m.Depth - W.Keel * r);
     }
 
     /// <summary>Whatever the body does, the mouth is kept over the water, and mouth and throat off the ground that rises before them: back and neck lift them as far as they can. Not while it bites or lies.</summary>

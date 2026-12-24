@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_always, cull_back;
+#include "../street/lens.gdshaderinc"
 // The bodies of space as balls: rock, ice, moons, planets, the sun, stars, clusters. INSTANCE_CUSTOM: kind (core OrbKind), form, a number of its own 0..1, how fast it turns. While there still is air they show through it.
 global uniform vec4 look_sky;
 uniform float shown = 1.0;
@@ -17,6 +18,8 @@ void vertex() {
 	if (lump > 0.0) { vec3 p = q * 1.5 + what.z * 57.0; float a = n3(p) + 0.45 * n3(p * 2.3); VERTEX *= 1.0 - lump * 0.7 + lump * a; vec3 e = vec3(0.12, 0.0, 0.0); NORMAL = normalize(q - lump * 1.2 * (vec3(n3(p + e.xyy), n3(p + e.yxy), n3(p + e.yyx)) - n3(p)) / 0.12); }
 	out_ = NORMAL; float t = look_sky.w * what.w, c = cos(t), s = sin(t); q.xz = mat2(vec2(c, s), vec2(-s, c)) * q.xz; }
 void fragment() {
+	if (before_monster(VERTEX, FRAGCOORD.xy)) discard;   /* a planet between the camera and the monster opens before it, like the cars in the street */
+
 	float k = what.x, form = what.y, dice = what.z; vec3 p = normalize(q), col = vec3(0.3), glow = vec3(0.0), o = vec3(dice * 41.0, dice * 17.0, dice * 73.0), N = normalize(NORMAL), L = normalize((VIEW_MATRIX * vec4(light_to, 0.0)).xyz);
 	float rough = 0.95, mu = max(dot(N, VIEW), 0.0), rim = pow(1.0 - mu, 3.0), h = 0.0, fine = 1.0 - smoothstep(0.008, 0.05, length(fwidth(q))); vec3 air = vec3(0.0); float day = dot(N, L);
 	if (k < 0.5) {   // rock: rubble, bowls, dust in the hollows, veins of metal in some

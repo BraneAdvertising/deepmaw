@@ -68,14 +68,24 @@ public sealed class Places
     public Modes.ICover Town;
     /// <summary>-1: the hero is filmed from its other side, because something stands in the way on this one (web: clearSide).</summary>
     public float Side = 1;
+    /// <summary>Radians the lens goes farther round the hero where both sides have something in the way.</summary>
+    public float Turn;
     /// <summary>Things that would hide the hero from a camera at that angle, distance and height (in R) round it.</summary>
     int InTheWay(float a, float dist)
     {
         a += hero.Yaw; float dx = MathF.Sin(a), dz = MathF.Cos(a), l = dist * hero.R; int n = 0; var F = w.Food; Span<int> near = stackalloc int[128]; int k = F.Near(hero.X + dx * l / 2, hero.Z + dz * l / 2, l / 2 + 2, near);
         for (int i = 0; i < k; i++) { int f = near[i]; if (F.Size[f] < 0.6f * hero.R) continue; float x = F.X[f] - hero.X, z = F.Z[f] - hero.Z, u = Math.Clamp(x * dx + z * dz, 0.6f * hero.R, l + 0.3f), ex = x - dx * u, ez = z - dz * u; if (MathF.Sqrt(ex * ex + ez * ez) < 0.35f * F.Size[f] + 0.5f * hero.R) n++; }
+        if (w.Furniture is { } street) for (int i = 0; i < street.All.Count; i++)
+        {   /* a lamp post or a traffic light is thin, but it stands right before the face */
+            var q = street.All[i]; if (!street.Alive[i] || q.What > Thing.Sign && q.Size < 0.6f * hero.R) continue; float x = q.X - hero.X, z = q.Z - hero.Z, u = x * dx + z * dz; if (u < 0 || u > l + 0.3f) continue; float ex = x - dx * u, ez = z - dz * u; if (MathF.Sqrt(ex * ex + ez * ez) < 0.3f + 1.6f * hero.R * (1 - u / (l + 0.4f))) n += 3;
+        }
         if (Town != null) for (float d = 0.6f * hero.R; d < l; d += 0.5f) if (Town.Solid(hero.X + dx * d, hero.Y + 1.4f * hero.R, hero.Z + dz * d)) { n += 6; break; } return n;
     }
-    public void Choose() { int a = InTheWay(0.9f, 8) + 2 * InTheWay(0.4f, 7), b = InTheWay(-0.9f, 8) + 2 * InTheWay(-0.4f, 7); Side = b < a ? -1 : 1; }
+    public void Choose()
+    {
+        int best = int.MaxValue; Side = 1; Turn = 0; ReadOnlySpan<float> turns = stackalloc float[] { 0, -0.35f, 0.35f, 0.7f, 1.05f };
+        foreach (float t in turns) { for (int s = 1; s >= -1; s -= 2) { int n = InTheWay(s * (0.9f + t), 8) + InTheWay(s * (0.65f + t), 7.5f) + 2 * InTheWay(s * (0.4f + t), 7); if (n < best) { best = n; Side = s; Turn = t; } } if (best == 0) return; }
+    }
     /// <summary>Is the line from behind this bystander to the hero free?</summary>
     public bool Sees(Vector3 who)
     {
@@ -118,7 +128,7 @@ public sealed class Places
             }
             default:
             {
-                float R = hero.R, a = HeroYaw + c.Eye.X * (Sunk ? 1 : Side); var at = HeroAt; var e = at + new Vector3(MathF.Sin(a) * c.Eye.Z, c.Eye.Y, MathF.Cos(a) * c.Eye.Z) * R; if (!Sunk) e.Y = MathF.Max(e.Y, Floor(e.X, e.Z) + 0.35f * R); var look = at + c.Look * R; if (Town != null) { var way = e - look; float l = way.Length(); way /= l; for (float d = 0.8f * R; d < l; d += 0.25f) { var p = look + way * (d + 0.4f); if (Town.Solid(p.X, p.Y, p.Z)) { e = look + way * MathF.Max(1.5f * R, d - 0.2f); break; } } } return (e, look, c.Fov);
+                float R = hero.R, a = HeroYaw + (c.Eye.X + (Sunk || c.Eye.X > 1.6f ? 0 : Turn)) * (Sunk ? 1 : Side); var at = HeroAt; var e = at + new Vector3(MathF.Sin(a) * c.Eye.Z, c.Eye.Y, MathF.Cos(a) * c.Eye.Z) * R; if (!Sunk) e.Y = MathF.Max(e.Y, Floor(e.X, e.Z) + 0.35f * R); var look = at + c.Look * R; if (Town != null) { var way = e - look; float l = way.Length(); way /= l; for (float d = 0.8f * R; d < l; d += 0.25f) { var p = look + way * (d + 0.4f); if (Town.Solid(p.X, p.Y, p.Z)) { e = look + way * MathF.Max(1.5f * R, d - 0.2f); break; } } } return (e, look, c.Fov);
             }
         }
     }

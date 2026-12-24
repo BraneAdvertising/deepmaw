@@ -81,9 +81,9 @@ public sealed partial class Mover
     void Hands(ref Morsel e, float t, float lift, float k, float curl)
     {
         k *= Num.Smooth(0, 0.12f, t) * (1 - Swim) /* a swimmer needs its arms and eats with its jaws */; if (k < 0.01f) return; if (e.Both || e.Side > 0) { act.HandLeft = k; act.FreeLeft = MathF.Max(act.FreeLeft, k); } if (e.Both || e.Side < 0) { act.HandRight = k; act.FreeRight = MathF.Max(act.FreeRight, k); } handLift = lift; handTurn = curl; handTo = ToModel(e.From);
-        if (Species == Species.Gormaul) { float open = Num.Smooth(0, 0.14f, t) * (1 - Num.Smooth(0.18f, 0.28f, t)) * k; Fingers(true, act.HandLeft > 0 ? open : 0); Fingers(false, act.HandRight > 0 ? open : 0); }
+        if (Species == Species.Gormaul) { float open = Num.Smooth(0, 0.14f, t) * (1 - Num.Smooth(0.18f, 0.28f, t)) * k; Fingers(true, act.HandLeft > 0 ? open : 0); Fingers(false, act.HandRight > 0 ? open : 0); float hold = 0.62f * Num.Smooth(0.18f, 0.3f, t) * k; /* round what it eats, not through it */ if (act.HandLeft > 0) holdL = hold; if (act.HandRight > 0) holdR = hold; }
     }
-    readonly int[] fingers = new int[6]; float fingerL, fingerR;
+    readonly int[] fingers = new int[6]; float fingerL, fingerR, holdL, holdR, fists, shutL, shutR;
     void Fingers(bool left, float open) { if (left) fingerL = open; else fingerR = open; }
 
     Vector3 MouthModel => Pose.P[Rig.Head] + Vector3.Transform(Rig.Mouth, Pose.Q[Rig.Head]);
@@ -93,7 +93,7 @@ public sealed partial class Mover
     Vector3 Grab(Rig.Limb l, Vector3 fist, ref Quaternion q)
     {
         float k = l.Left ? act.HandLeft : act.HandRight; if (k <= 0) return fist; float side = l.Left ? 1 : -1; bool two = act.HandLeft > 0 && act.HandRight > 0; var head = Pose.Q[Rig.Head];
-        q = Quaternion.Slerp(q, Pose.Q[Rig.Chest] * Pose.Euler(handTurn * handLift, 0, 0), k); Vector3 mouth = MouthModel + Vector3.Transform(new Vector3(two ? side * 0.16f : side * 0.05f, Species == Species.Skritch ? -0.06f : -0.08f, 0.1f) + washes, head), from = handTo + new Vector3(two ? side * 0.2f : 0, 0, 0);
+        q = Quaternion.Slerp(q, Pose.Q[Rig.Chest] * Pose.Euler(handTurn * handLift, 0, 0), k); Vector3 mouth = MouthModel + Vector3.Transform(new Vector3(two ? side * 0.16f : side * 0.05f, Species == Species.Skritch ? -0.06f : Species == Species.Gormaul ? -0.2f : -0.08f, Species == Species.Gormaul ? 0.16f : 0.1f) /* the ape's hand comes from below its lips: before them it hid the short face */ + washes, head), from = handTo + new Vector3(two ? side * 0.2f : 0, 0, 0);
         var a = Pose.P[l.Upper]; var d = Vector3.Lerp(from, mouth, handLift) + Vector3.UnitZ * 0.12f * MathF.Sin(MathF.PI * handLift) - Vector3.Transform(Palm(l), q) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
     }
     Vector3 PalmAt(Rig.Limb l) => Pose.P[l.End] + Vector3.Transform(Palm(l), Pose.Q[l.End]);
@@ -102,7 +102,10 @@ public sealed partial class Mover
     void Serve(float r, float dt)
     {
         if (tongue == -2) { tongue = Rig.Find("tongue_1"); int end = Rig.Find("tongue_4"); tongueRest = tongue < 0 || end < 0 ? 0 : 1.33f * (Rig.At[end] - Rig.At[tongue]).Length(); int j = 0; foreach (var s in new[] { "L", "R" }) foreach (var p in new[] { "x_finger_1_", "x_finger_2_", "x_thumb_" }) fingers[j++] = Rig.Find(p + s); }
-        if (fingers[0] >= 0) { for (int i = 0; i < 6; i++) { float o = i < 3 ? fingerL : fingerR; if (fingers[i] >= 0) Pose.Turn[fingers[i]] = i % 3 == 2 ? Pose.Euler(0, 0, (i < 3 ? -1 : 1) * Rad * 24 * o) : Pose.Euler(-Rad * (i % 3 == 0 ? 58 : 66) * o, 0, 0); } fingerL = fingerR = 0; }
+        if (fingers[0] >= 0) { 
+            /* a fist for the blow, the breast and the throw: fingers rolled in, the thumb beside them (the model's own angles, tools/ape/rig.py) */ float beat = 0.8f * Num.Clamp01(act.Drum), ease = 1 - MathF.Exp(-16 * MathF.Max(0.35f, soft) * dt); shutL += (MathF.Max(MathF.Max(fists, beat), MathF.Max(Num.Clamp01(act.FistLeft), holdL)) - shutL) * ease; shutR += (MathF.Max(MathF.Max(fists, beat), MathF.Max(Num.Clamp01(act.FistRight), holdR)) - shutR) * ease;
+            for (int i = 0; i < 6; i++) { float o = i < 3 ? fingerL : fingerR, z = (i < 3 ? shutL : shutR) * (1 - o), side = i < 3 ? 1 : -1; if (fingers[i] >= 0) Pose.Turn[fingers[i]] = i % 3 == 2 ? Pose.Euler(Rad * 20 * z, 0, side * Rad * (30 * z - 24 * o)) : Pose.Euler(Rad * (62 * z - (i % 3 == 0 ? 58 : 66) * o), 0, 0); } fingerL = fingerR = holdL = holdR = fists = 0;
+        }
         Vector3 tip = MouthModel; Lick = 1;
         if (lash > 0.01f && tongueRest > 0)
         {
