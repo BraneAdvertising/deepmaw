@@ -5812,3 +5812,17 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - `Brawl.Meet`: "missed" is now PositiveInfinity instead of 1e9; at R 3e8 a ray hit who stood behind the shooter (health 0.85, now 1.00; new check in `test/fight/Giants.cs`, `-- bigrun`). Only the giants' part of test/fight run on this commit. C, F, 1, 2, 4, 6, 10, 14: not done.
 
 Addition to step 20 (effects lane): joined with port/next as of 23:40 UTC: 0 errors, godot/test 397 passed, 0 failed, scene tower at night looked at. Noticed: the same view needs 898 and 1084 draw calls after joining, 387 and 477 before. The effects are the same on both sides, so it came with port/next; which part was not looked for.
+## 2026-12-24: late lane (h33/late), GORMAUL's engine copy, seventh pass; light on strands
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`: df111204, the merge of port/next after it, and the commit that holds this entry
+- Goal (lead, 22:11 and 23:13 UTC): deep eyes with lids, hair growing into the brow, the hatchling's cheek, white edges at night, the bare upper arm, the light side of the neck; the fur by the owner's rule "community work first".
+- Changed:
+  - `tools/ape/ape.py`, `mesh.py`, `rig.py`: eyes 2 cm deeper (in head units 0.02) and smaller, bone outside of the socket brought forward, lids close to the iris. `parts.py`: hair grows into the brow in an uneven line, over throat and upper arm, stands up more on the small form's cheek. `paint.py`: folds matte and dark, upper arm darker.
+  - `godot/shaders/kaiju_fur.gdshader`: light on strands (two shifted highlights and light through the rim). `kaiju_plain.gdshaderinc`, `KaijuModel.cs`: the picture `light` is called `lamp` there, because `light` is the function's name.
+  - `godot/shaders/kaiju_skin.gdshader`: the night's sky light is weaker deep in folds.
+  - `godot/assets/kaiju/gormaul_*`, `hide/gormaul_*` (engine only).
+- Community search (about 5 minutes, neutral words): taken: the published method of T. Scheuermann, Practical Real-Time Hair Rendering and Shading (SIGGRAPH 2004), after Kajiya/Kay and Marschner, written in code of our own; no file or code of others is in the repository, so nothing was entered in godot/LICENSES.md. Seen in search results only, NOT opened, licence files not read, not tried: Squiggles Fur and So Fluffy (said to be MIT, Godot 4.2), Shell Fur (said to be MIT, Godot 3.5; one mirror says AGPL), godot-hair-shader (said to be MIT, 2018). So the comparison of shell fur in the running game that the rule asks for is still to be done.
+- Pictures: `docs/art/port/ape_town.jpg`, `ape_compare.jpg`; `ape_strands.jpg` (above: before and after with the new models, so not the shader alone; below: the shader alone on the same model, right at a strength since lowered, because single locks lit up like straw).
+- Tests: godot/test 397 passed, 0 failed (merged state, before the last change of one number in the skin shader). programs.sh: see the message to the lead.
+- Not verified: a real graphics card and the cost of the fur's own light on it, Windows, motion.
+- Open: the bright strip under the small form's chest at night is NOT gone: it is the light of the street from below on the flat underside of the breast (look/body.gdshaderinc). The web's models do not have this pass. DEEPMAW, FERROX and SKRITCH from close by at R 1, 12, 60: not done.
