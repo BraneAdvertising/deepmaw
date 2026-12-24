@@ -1,0 +1,24 @@
+shader_type spatial;
+render_mode cull_disabled, depth_draw_never, shadows_disabled, specular_disabled;
+// A burst of water: every piece of it flies its own arc, worked out here from its number and the age of the burst; the processor only counts the seconds. First half of the pieces: strands of the crown, second half: mist.
+uniform sampler2D foam_tile : filter_linear_mipmap, repeat_enable;
+instance uniform float age = 100.0;
+instance uniform vec4 burst = vec4(1.0, 1.0, 0.0, 0.0);   // radius of what hit the water, how high it throws (metres), dice, lean
+uniform int pieces = 220;
+varying float life;
+varying float mist;
+varying vec2 dice;
+float hash(float n) { return fract(sin(n * 127.1 + 11.7) * 43758.547); }
+void vertex() {
+	float id = float(INSTANCE_ID), d = burst.z * 91.0, h1 = hash(id + d), h2 = hash(id * 1.7 + 3.0 + d), h3 = hash(id * 2.3 + 7.0 + d), h4 = hash(id * 3.1 + 13.0 + d); mist = step(0.55, id / float(pieces)); dice = vec2(h3, h4);
+	float g = 9.81, up = sqrt(2.0 * g * burst.y) * mix(0.35 + 0.65 * h2 * h2 + 0.12 * sin(h1 * 37.7), 0.3 + 0.55 * h2, mist), whole = 2.0 * sqrt(2.0 * burst.y / g), t = age - 0.10 * whole * h3, end = 2.0 * up / g * mix(1.0, 1.35, mist);
+	float a = h1 * 6.2832, out_v = up * mix(0.22 + 0.22 * h4, 0.12 + 0.3 * h4, mist); vec2 dir = vec2(cos(a), sin(a)); float drag = mix(0.0, 0.7 / whole, mist), run = drag > 0.0 ? (1.0 - exp(-drag * max(t, 0.0))) / drag : max(t, 0.0);
+	vec3 c = vec3(dir.x * (burst.x * (0.55 + 0.3 * h4) + out_v * run), up * run - 0.5 * g * t * t * mix(1.0, 0.55, mist), dir.y * (burst.x * (0.55 + 0.3 * h4) + out_v * run)), v = vec3(dir.x * out_v, up - g * t, dir.y * out_v);
+	life = clamp(t / end, 0.0, 1.0); bool gone = t <= 0.0 || life >= 1.0 || c.y < -0.6 * burst.x;
+	vec3 at = MODEL_MATRIX[3].xyz + c, V = normalize(CAMERA_POSITION_WORLD - at), T = normalize(mix(v, vec3(0.0, 1.0, 0.0), mist * 0.6) + vec3(1e-3)), S = cross(T, V); S /= max(length(S), 0.2);
+	float w = mix(0.10 + 0.16 * h3, 0.30 + 0.35 * h3, mist) * mix(burst.x, burst.y, 0.35) * mix(0.6 + 0.9 * life, 0.5 + 1.3 * life, mist), l = w * mix(1.7 + 1.6 * h4, 1.0, mist);
+	at += gone ? vec3(0.0, -1e4, 0.0) : S * VERTEX.x * w * 2.0 + T * VERTEX.y * l * 2.0; VERTEX = (inverse(MODEL_MATRIX) * vec4(at, 1.0)).xyz; NORMAL = vec3(0.0, 1.0, 0.0); }
+void fragment() {
+	vec2 q = UV * 2.0 - 1.0; float r = 1.0 - smoothstep(0.35, 1.0, length(q)), n = texture(foam_tile, UV * mix(0.33, 0.12, mist) + dice).r;
+	float a = mix(smoothstep(0.30 + 0.45 * life, 0.62 + 0.38 * life, n * 0.75 + 0.45 * r) * r, r * r * (0.35 + 0.9 * n) * 0.30, mist) * smoothstep(1.0, mix(0.75, 0.3, mist), life) * smoothstep(0.0, 0.05, life);
+	ALPHA = clamp(a, 0.0, 1.0); ALBEDO = vec3(0.86, 0.90, 0.92); ROUGHNESS = 1.0; NORMAL = normalize((VIEW_MATRIX * vec4(q.x * 0.4, 1.0, q.y * 0.4, 0.0)).xyz); BACKLIGHT = vec3(0.35); }
