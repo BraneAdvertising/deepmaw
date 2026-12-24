@@ -43,9 +43,9 @@ function* bakeGlow(U, N) {
     const a = new Uint16Array(N * N * 4); for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         const u = 2 * (i + 0.5) / N - 1, v = 2 * (j + 0.5) / N - 1; let x, y, z; if (f === 0) { x = 1; y = -v; z = -u; } else if (f === 1) { x = -1; y = -v; z = u; } else if (f === 2) { x = u; y = 1; z = v; } else if (f === 3) { x = u; y = -1; z = -v; } else if (f === 4) { x = u; y = -v; z = 1; } else { x = -u; y = -v; z = -1; }
-        const l = 1 / Math.hypot(x, y, z); x *= l; y *= l; z *= l; const bd = x * n.x + y * n.y + z * n.z, mid = sm(-0.2, 1, x * cx + y * cy + z * cz), band = Math.exp(-bd * bd * lerp(26, 9, mid * mid)) * (0.35 + 1.15 * mid * mid); let r = 0, g = 0, b = 0, al = 0;
-        if (band > 0.01 && ba > 0) { const wx = x * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 0) - 0.5), wy = y * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 1) - 0.5), wz = z * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 2) - 0.5), cl = fbc(wx * 1.7, wy * 1.7, wz * 1.7), dn = fbc(wx * 3.3 + 4, wy * 3.3 + 4, wz * 3.3 + 4);
-          const ln = sm(0.44, 0.63, dn + 0.2 * Math.exp(-bd * bd * 160) - 0.04) * Math.exp(-bd * bd * 42), k = ba * band * (0.07 + 1.6 * cl * cl * cl) * (1 - 0.93 * ln) * 0.55, q = mid * 0.6; r = lerp(bc.r, 1, q) * k; g = lerp(bc.g, 0.8, q) * k; b = lerp(bc.b, 0.58, q) * k; al = band * (1 - 0.9 * ln) * (0.3 + 1.6 * cl); }
+        const l = 1 / Math.hypot(x, y, z); x *= l; y *= l; z *= l; const bd = x * n.x + y * n.y + z * n.z, mid = sm(-0.2, 1, x * cx + y * cy + z * cz), band = Math.exp(-bd * bd * lerp(70, 26, mid * mid)) * (0.35 + 1.15 * mid * mid); let r = 0, g = 0, b = 0, al = 0;
+        if (band > 0.01 && ba > 0) { const wx = x * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 0) - 0.5), wy = y * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 1) - 0.5), wz = z * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 2) - 0.5), cl = fbc(wx * 3.6, wy * 3.6, wz * 3.6), dn = fbc(wx * 5.2 + 4, wy * 5.2 + 4, wz * 5.2 + 4);
+          const ln = sm(0.52, 0.74, dn + 0.2 * Math.exp(-bd * bd * 160) - 0.04) * Math.exp(-bd * bd * 42), k = ba * band * (0.26 + 0.34 * cl) * (1 - 0.5 * ln) * 0.55, q = mid * 0.6; r = lerp(bc.r, 1, q) * k; g = lerp(bc.g, 0.8, q) * k; b = lerp(bc.b, 0.58, q) * k; al = band * (1 - 0.6 * ln) * (0.5 + 1.1 * cl); }
         if (ne > 0.001) { const w = sm(0.5, 0.78, fbc(x * 1.9 + 3, y * 1.9 + 1, z * 1.9 + 7)); if (w > 0) { const k = ne * w * (0.3 + 1.1 * fbc(x * 5 + 2, y * 5, z * 5)) * 0.55, t = n4c(x * 2.7, y * 2.7, z * 2.7, 0); r += lerp(na.r, nb.r, t) * k; g += lerp(na.g, nb.g, t) * k; b += lerp(na.b, nb.b, t) * k; } }
         const o = (j * N + i) * 4; a[o] = H(r); a[o + 1] = H(g); a[o + 2] = H(b); a[o + 3] = H(al);
       }
@@ -213,7 +213,7 @@ export class SpaceWorld extends TierWorld {
   setLateSky() { super.setLateSky(false); }   /* rings, air and the dust sheet blend over the sky: it has to be there first */
   // ---------- per frame ----------
   /** the star that lights the bodies (spacemat.js), in this world's numbers; in the cosmos the old Sun, where the solar system became a speck */
-  pushSun(time, L) { const A = this.sp.sunAt, s = this.site; if (A) SPU.uSun.value.set(A.x, A.y, A.z); else if (s) SPU.uSun.value.set(s.x, 17.5 * 1.4 / 30, s.z); else SPU.uSun.value.set(0, 60, 0); SPU.uTime.value = time; if (L) SPU.uCam.value.copy(L); }
+  pushSun(time, L) { SPU.uHero.value = this.heroR || 0; const A = this.sp.sunAt, s = this.site; if (A) SPU.uSun.value.set(A.x, A.y, A.z); else if (s) SPU.uSun.value.set(s.x, 17.5 * 1.4 / 30, s.z); else SPU.uSun.value.set(0, 60, 0); SPU.uTime.value = time; if (L) SPU.uCam.value.copy(L); }
   attach(scene) { super.attach(scene); this.pushSun(SPU.uTime.value); }
   /** the headlamp direction for a camera (out: unit vector towards the light) */
   headlamp(camera, out) {
@@ -228,7 +228,7 @@ export class SpaceWorld extends TierWorld {
     if (this.scene && this.env0 !== undefined) this.scene.environmentIntensity = lerp(this.env0, this.mood.env ?? 1, e);
   }
   update(dt, time, camera, focus, focusR) {
-    const S = this.sp, su = this.skyMat.uniforms; su.uTime.value = time; this.sky.position.copy(camera.position);
+    this.heroR = focusR; const S = this.sp, su = this.skyMat.uniforms; su.uTime.value = time; this.sky.position.copy(camera.position);
     if (this.decorA !== undefined && this.decorA < 1) this.setDecor(Math.min(1, this.decorA + dt / 4));
     // headlamp key light: behind-left-above the camera, so lit faces always point at the viewer (a consistent read in every direction)
     camera.getWorldDirection(_fw); const fx = _fw.x, fz = _fw.z, il = 1 / (Math.hypot(fx, fz) || 1), cE = Math.cos(this.keyElev), sE = Math.sin(this.keyElev), sd = this.keySide;

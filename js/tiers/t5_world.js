@@ -104,10 +104,10 @@ export function* macroT5(w, rng, S) {
 
 /** SpaceWorld configuration of the cosmos: lighting (headlamp + coloured rim), sky, four parallax star shells, dust motes, the Universe's aura, background galaxies */
 export const SPACE_T5 = {
-  fogMul: 0.2, key: { elev: 40, side: 0.5 }, rim: { color: 0xffe2c8, i: 2.6, at: { x: 0, y: 21, z: 0 } },
-  sky: { band: [0.2, 0.78, 0.55], bandCol: 0x8a90c0, bandAmt: 0.12, nebA: 0x3a1030, nebB: 0x0c2648, nebAmt: 0.35, stars: 0.8, sunAmt: 0 },
+  fogMul: 0.2, key: { elev: 34, side: 1.5 }, rim: { color: 0xffe2c8, i: 4.2, at: { x: 0, y: 21, z: 0 } },
+  sky: { band: [-0.75, 0.35, 0.55], bandCol: 0x7a86d0, bandAmt: 0.05, nebA: 0x3a1030, nebB: 0x0c2648, nebAmt: 0.22, stars: 0.8, sunAmt: 0 },
   shells: [{ n: 900, r: 640, size: 1.7, k: 1, bright: 0.9 }, { n: 360, r: 600, size: 2.4, k: 0.92, bright: 1 }, { n: 140, r: 560, size: 3.3, k: 0.8, bright: 1 }, { n: 50, r: 520, size: 4.4, k: 0.66, bright: 1, cols: [0xffffff, 0xffd0f0, 0xc0e0ff] }],
   dust: { n: 380, col: 0xc8b0ff, col2: 0xffd0e8, gain: 1 },
-  galaxies: { n: 130, r: 700, size: 95 },
+  galaxies: { n: 60, r: 700, size: 95 },
   halos: [{ kind: 't5_universe', x: 0, y: T5L.uni.y, z: 0, size: 150, color: 0xffe6cc, i: 0.42, near: [12, 80], nearMin: 0.3, stops: [[0, 'rgba(255,238,214,0.9)'], [0.16, 'rgba(255,214,176,0.34)'], [0.45, 'rgba(190,150,170,0.09)'], [1, 'rgba(60,50,90,0)']] }],
 };

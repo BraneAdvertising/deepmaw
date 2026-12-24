@@ -32,19 +32,22 @@ const DECK_V = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir; ${BEND_GLSL} 
 const DECK_F = `varying vec3 vW, vP, vL, vU; uniform vec3 uSunDir, uSunCol, uAmb, uFogCol; uniform float uA, uFogDen, uH, uNight, uRl, uAbove; ${FIELD}
 void main(){
   if (vU.y*uAbove<0.) discard;   // from above only the near side of the shell: the sea writes no depth, so the clouds of the far side of the globe shone through it as lace
-  vec3 V = cameraPosition-vP; float dist = length(V); V /= dist; vec4 F = cloudAt(vW.xz); float v = F.x; vec2 lg = max(abs(dFdx(vW.xz)),abs(dFdy(vW.xz))); float l0 = log2(max(lg.x,lg.y)*SHN+1e-9); if (v<uCov-.07 && uShock.w<=0.) { gl_FragColor = vec4(0.); return; }   // clear air: most of the sheet. (Below here no texture may rely on derivatives.)
-  float ho = holes(vW.xz,F.w), d = thick(v)*ho; { float r = length(vW.xz-uShock.xy)/max(uShock.z,1e-5), k = uShock.w; if (k>0.) { d *= 1.-k*smoothstep(1.,.80,r)*.9; d += k*exp(-pow((r-1.06)/.07,2.))*.5; } }
+  vec3 V = cameraPosition-vP; float dist = length(V); V /= dist; vec4 F = cloudAt(vW.xz); float v = F.x; vec2 lg = max(abs(dFdx(vW.xz)),abs(dFdy(vW.xz))); float l0 = log2(max(lg.x,lg.y)*SHN+1e-9); if (v<uCov-.13 && uShock.w<=0.) { gl_FragColor = vec4(0.); return; }   // clear air: most of the sheet. (Below here no texture may rely on derivatives.)
+  // close by a texel of the sheet is wider than a pixel: the same sheet, much finer, cuts billows into the edge and folds into the top
+  vec2 qa = uCM.x>=uCM.y ? (mat2(.921,.390,-.390,.921)*vW.xz)*uCS.x : (mat2(.391,.920,-.920,.391)*vW.xz)*uCS.y; float la = l0+log2(uCM.x>=uCM.y?uCS.x:uCS.y), nw = smoothstep(1.2,-1.2,la), fold = 0.; qa += vec2(uCT*.0004,0.);
+  if (nw>0.) { vec2 qd = qa*5.3+.21, qs = normalize(vL.xz+1e-5); vec4 D = textureLod(uSheet,qd,max(la+2.4,0.)); float E = textureLod(uSheet,qd+qs*.010,max(la+2.4,0.)).r, D2 = textureLod(uSheet,qd*4.7+.4,max(la+4.6,0.)).r; v += nw*((D.r-.5)*.34+(D2-.5)*.13); fold = nw*clamp((D.r-E)*9.+(D2-.5)*1.1,-.62,.30); }
+  float ho = holes(vW.xz,F.w), d = smoothstep(uCov,uCov+mix(.16,.075,nw),v)*ho; { float r = length(vW.xz-uShock.xy)/max(uShock.z,1e-5), k = uShock.w; if (k>0.) { d *= 1.-k*smoothstep(1.,.80,r)*.9; d += k*exp(-pow((r-1.06)/.07,2.))*.5; } }
   // the wall of cloud pushed up round a body
   float rim = 0.; for (int i=0;i<2;i++){ vec4 h = uHole[i]; if (h.w<=0.) continue; float q = length(vW.xz-h.xy)/h.z; rim += h.w*exp(-pow((q-1.02)/.16,2.)); }
   d = clamp(d+rim*.55*smoothstep(uCov-.07,uCov+.04,v),0.,1.); if (d<.012) discard;
   vec3 L = normalize(vL), up = vU; float s1 = clamp(d+(F.y-F.x)*3.,0.,1.);   // deep in the cloud and lower than what surrounds it: in shade
   vec2 so = L.xz/max(length(L.xz),.01); float rl; { vec2 q = vW.xz; float k = .012; vec2 o1 = mat2(.921,.390,-.390,.921)*so*k, o2 = mat2(.391,.920,-.920,.391)*so*k, u1 = (mat2(.921,.390,-.390,.921)*q)*uCS.x+vec2(uCT*.0004,0.), u2 = (mat2(.391,.920,-.920,.391)*q)*uCS.y+vec2(uCT*.0004,0.)+.37;
     rl = 0.; if (uCM.x>0.) { float l = max(l0+log2(uCS.x),1.); rl += (textureLod(uSheet,u1-o1,l).g-textureLod(uSheet,u1+o1,l).g)*uCM.x; } if (uCM.y>0.) { float l = max(l0+log2(uCS.y),1.); rl += (textureLod(uSheet,u2-o2,l).g-textureLod(uSheet,u2+o2,l).g)*uCM.y; } rl = clamp(.78+rl*uRl,.12,1.5); }   // the slope towards the sun, over a few texels (a derivative of the filtered texture shows the filter's own steps)
-  float lit = exp(-max(s1-d*.35,0.)*1.5)*mix(.8,rl,.8), core = d*d;
+  float lit = exp(-max(s1-d*.35,0.)*1.5)*mix(.8,rl,.8)*(1.+fold), core = d*d;
   vec3 c = uSunCol*lit*mix(.95,.72,core*(1.-lit)) + uAmb*(.55+.35*d); float sc = pow(max(dot(-V,normalize(uSunDir)),0.),6.); c += uSunCol*sc*(1.-d)*.7;
   // seen edge on, a layer is a wall: let it dissolve instead of drawing a line; the same where the eye passes through it
   float gz = smoothstep(.015,.10,abs(up.y)/length(up)), nr = smoothstep(.12,.55,dist/(uH*1.0+1e-6)); float f = 1.-exp(-pow(dist*uFogDen,2.));
-  float a = d*mix(.93,.80,smoothstep(.3,1.,abs(up.y)))*uA*gz*nr; gl_FragColor = vec4(mix(c,uFogCol,f*.9),a*(1.-f*.65)); }`;
+  float a = d*mix(.96,.90,smoothstep(.3,1.,abs(up.y)))*uA*gz*nr; gl_FragColor = vec4(mix(c,uFogCol,f*.9),a*(1.-f*.65)); }`;
 
 /** rings with geometric spacing: fine round the monster, wide at the horizon, right round the globe */
 function deckGeo(r0, r1, nr, na) {
@@ -90,7 +93,7 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     rep('slope += tN*', 'slope += (1.-.88*uHi)*tN*');
     rep('float foam = clamp(', 'crest *= 1.-uHi; tFoam *= mix(1.,.25+.5*smoothstep(.4,.7,wind),uHi);\n  float foam = clamp(');
     rep('float alpha = clamp(', `if (uHi>.01) { vec3 Ng = normalize(vec3(hiF.w*1.1,1.,(wind-.5)*.42)); float gl = pow(max(dot(reflect(-V,Ng),L),0.),mix(40.,11.,wind)); col += uSunCol*gl*uHi*(.10+.75*smoothstep(.30,.72,wind))*(1.-foam)*(1.-.75*uNight)*(1.-uCalm*.35); col *= 1.+uHi*.42*(wind-.5); }
-  if (uDk>.01) { float cs = thick(hiF.y)*holes(vWorld.xz+hiO,hiF.w); col *= 1.-cs*uDk*mix(.50,.25,uNight); }
+  if (uDk>.01) { float cs = thick(hiF.y)*holes(vWorld.xz+hiO,hiF.w); col *= 1.-cs*uDk*mix(.62,.25,uNight); }
   float alpha = clamp(`);
     // the fine depth layers of the sixteen nearest islands: from high up only looked at where the coarse depth of the whole sea says that a shore is near
     rep('if (i >= uIslN) break; if (uIslK[i]', 'if (i >= uIslN || offSh) break; if (uIslK[i]');
@@ -108,7 +111,7 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
   /** per frame, before the picture: x, z, R of the monster the camera follows */
   update(dt, x, z, R, others, cam) {
     const u = this.unit, Rp = Math.max(1, R / u), F = this.F, ls = Math.log(Rp) / L3, l0 = Math.floor(ls), fr = ls - l0; this.hi = smoothstep(Math.log(125), Math.log(800), Math.log(Rp)); this.dk = smoothstep(Math.log(380), Math.log(1100), Math.log(Rp)); this.alt = smoothstep(Math.log(1800), Math.log(60000), Math.log(Rp));
-    F.uCS.value.set(1 / (12 * Math.pow(3, l0) * u), 1 / (36 * Math.pow(3, l0) * u)); { const q = smoothstep(0.2, 0.62, fr); F.uCM.value.set(1 - q, q); }   /* the finer sheet leaves before its cells are flakes */
+    F.uCS.value.set(1 / (12 * Math.pow(3, l0) * u), 1 / (36 * Math.pow(3, l0) * u)); { const q = smoothstep(0.4, 0.66, fr); F.uCM.value.set(1 - q, q); }   /* the finer sheet leaves before its cells are flakes */
     const h = (H0 + 0.05 * Math.max(0, Rp - 3000)) * u, M = this.mesh; this.h = h; M.position.set(x, h, z); { const s = Math.max(0.02, R * 0.45); M.scale.set(s, 1, s); } this.mat.uniforms.uH.value = Math.max(h, 0.10 * R); this.mat.uniforms.uA.value = this.dk; this.mat.uniforms.uRl.value = 4.2; this.mat.uniforms.uAbove.value = !cam || cam.position.y > h ? 1 : 0; M.visible = this.dk > 0.004 && this.live !== false;
     F.uCov.value = 0.60;
     // the holes: the bodies themselves, then a trail of older ones that close
@@ -116,8 +119,8 @@ this.F = { uSheet: { value: sheet }, uCS: { value: new THREE.Vector2(1, 1) }, uC
     const T = this.trail, q = T[0]; if (!q || Math.hypot(q.x - x, q.z - z) > 1.1 * R) { const n = T.length >= NH - 2 ? T.pop() : {}; n.x = x; n.z = z; n.r = 1.6 * R; n.a = 1; T.unshift(n); } for (let i = 0; i < NH - 2; i++) { const t = T[i]; if (!t) { L[i + 2].w = 0; continue; } t.a = Math.max(0, t.a - dt / 9); L[i + 2].set(t.x, t.z, t.r * (0.75 + 0.35 * t.a), wade * t.a * 0.92); }
     if (this.shT > 0) { this.shT = Math.max(0, this.shT - dt / 3.2); const S = F.uShock.value, e = 1 - this.shT; S.z = this.shR * (0.12 + 0.88 * (1 - (1 - e) * (1 - e))); S.w = this.shK * this.shT * this.dk; } else F.uShock.value.w = 0;
     for (let i = 0; i < NS; i++) { const s = this.storms[i], S = F.uStorm.value[i]; if (s && s.r > 0) S.set(s.x, s.z, s.r, s.spin); else S.z = 0; }
-    F.uStN.value = this.storms.some((s) => s && s.r > 0) ? 1 : 0; F.uHoR.value = this.trail.length ? 3 * R + this.trail.reduce((m, t) => Math.max(m, Math.hypot(t.x - x, t.z - z) + 1.4 * t.r), o ? Math.hypot(o.x - x, o.z - z) + 2.5 * o.R : 0) : 3 * R;
-    if (this.WU) { this.WU.uHi.value = this.hi; this.WU.uDk.value = this.dk * 0.9; this.WU.uDH.value = h; } if (this.SU) { this.SU.uAlt.value = this.alt; this.SU.uDkS.value = this.dk; const k = BEND.v[0]; let dip = 0; if (k > 0 && cam) { const c = 1 / (1 + Math.max(0, cam.position.y) * k); dip = Math.sqrt(Math.max(0, 1 - c * c)); } this.SU.uDip.value = this.dip = dip; }
+    F.uStN.value = this.storms.some((s) => s && s.r > 0 && Math.hypot(s.x - x, s.z - z) < s.r + 60 * R) ? 1 : 0; F.uHoR.value = this.trail.length ? 3 * R + this.trail.reduce((m, t) => Math.max(m, Math.hypot(t.x - x, t.z - z) + 1.4 * t.r), o ? Math.hypot(o.x - x, o.z - z) + 2.5 * o.R : 0) : 3 * R;
+    if (this.WU) { this.WU.uHi.value = this.hi; this.WU.uDk.value = this.dk * 0.9; this.WU.uDH.value = Math.max(h, 0.10 * R);   /* the shadow stands clear of its cloud at every size */ } if (this.SU) { this.SU.uAlt.value = this.alt; this.SU.uDkS.value = this.dk; const k = BEND.v[0]; let dip = 0; if (k > 0 && cam) { const c = 1 / (1 + Math.max(0, cam.position.y) * k); dip = Math.sqrt(Math.max(0, 1 - c * c)); } this.SU.uDip.value = this.dip = dip; }
     const Z = this.sea; if (Z) { const on = this.hi >= 0.985 && !(BEND.v[0] > 0); if (on !== Z.on) { Z.on = on; if (on) Z.m.geometry.setDrawRange(Z.f, Z.n); else Z.m.geometry.setDrawRange(0, Z.f); Z.g.value = Z.g0 * (on ? 4 : 1); } }   /* on the globe the full grid: it has to bend */
     if (this.spray) this.spray.uThin.value = 1 - 0.72 * this.hi;
     if (this.lights) { const k = this.w.level > 1 ? 1 : this.hi; this.lights.visible = k > 0.01; this.lights.material.uniforms.uA.value = (this.night ? 3 : 0.8) * k; this.tickLights(); }

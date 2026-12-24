@@ -12,7 +12,7 @@ export const SF = { rock: 0, venus: 1, earth: 2, mars: 3, jupiter: 4, saturn: 5,
 export const GS = { star: 0, nebula: 1, dark: 2, galaxy: 3, hole: 4, cluster: 5, ellip: 6, universe: 7, beam: 8, glow: 9, remnant: 10, pulsar: 11, tail: 12, planetary: 13 };
 
 /** shared by both materials; written once a frame by the live SpaceWorld (spacekit.js). uSun: the star's place in the world group's own numbers */
-export const SPU = { uSun: { value: new THREE.Vector3(0, 17.5, 0) }, uTime: { value: 0 }, uFill: { value: 0.19 }, uSunCol: { value: new THREE.Color(1, 0.94, 0.86) }, uFade: { value: 1 }, uCam: { value: new THREE.Vector3(0, 1, 0) } };
+export const SPU = { uSun: { value: new THREE.Vector3(0, 17.5, 0) }, uTime: { value: 0 }, uFill: { value: 0.19 }, uSunCol: { value: new THREE.Color(1, 0.94, 0.86) }, uFade: { value: 1 }, uHero: { value: 0 }, uCam: { value: new THREE.Vector3(0, 1, 0) } };
 
 const SURF_V = `
 varying vec3 vO, vN, vW, vL, vLo; varying vec4 vT; varying vec3 vTint; uniform vec3 uSun; uniform float uTime; attribute vec4 aFx;   /* aFx: tilt of the axis (about x, about z), height of the body's centre, turns per second */
@@ -98,7 +98,7 @@ void main(){
 }`;
 
 const GAS_V = `
-varying vec3 vQ, vC, vRo; varying vec4 vT; varying vec3 vTint; varying float vR; uniform float uTime;
+varying vec3 vQ, vC, vRo; varying vec4 vT; varying vec3 vTint; varying float vR, vFar; uniform float uTime, uHero;
 void main(){
   mat4 M = modelMatrix;
   #ifdef USE_INSTANCING
@@ -112,10 +112,12 @@ void main(){
   vec4 w; if (normal.z < 0.) { w = M*vec4(position,1.); vQ = vec3(normal.xy,0.); vR = 0.; vC = vec3(0.); }
   else { vec4 c = M*vec4(position,1.); float r = normal.z*s; vec3 f = normalize(cameraPosition-c.xyz), x = normalize(cross(vec3(0.,1.,0.),f)), y = cross(f,x); w = vec4(c.xyz + (x*normal.x+y*normal.y)*r, 1.); vQ = vec3(normal.xy, r/max(length(cameraPosition-c.xyz),1e-5)); vR = r;
     mat3 A = mat3(M)/max(s,1e-9); vC = (w.xyz-c.xyz)*A/r; vRo = (cameraPosition-c.xyz)*A/r; }
+  // size steps: what is a crumb to a monster this big goes out; what stands far behind the next bites recedes
+  vFar = 1.; if (uHero>0. && normal.z>=0.) { float r = normal.z*s, e = length(cameraPosition-w.xyz); vFar = smoothstep(.035,.10,r/uHero); float fa = smoothstep(7.,16.,e/uHero); vFar *= mix(1.,.42,fa)*(1.-fa*step(fract(vT.a*7.31),.62)*smoothstep(30.,24.,r)); if (vFar<.01) w = vec4(0.,0.,0.,0.); }
   gl_Position = projectionMatrix*viewMatrix*w;
 }`;
 const GAS_F = `
-varying vec3 vQ, vC, vRo; varying vec4 vT; varying vec3 vTint; varying float vR; uniform float uTime, uFade;
+varying vec3 vQ, vC, vRo; varying vec4 vT; varying vec3 vTint; varying float vR, vFar; uniform float uTime, uFade;
 ${N3_GLSL}
 float h1(float x){ return fract(sin(x*127.1)*43758.5453); }
 vec3 pal(float k){ return k<.5 ? mix(vec3(.95,.16,.30),vec3(1.,.44,.18),k*2.) : mix(vec3(.12,.55,.75),vec3(.30,.34,1.),k*2.-1.); }
@@ -155,7 +157,7 @@ void main(){
       p = pn; }
     if (in0) tr = 0.; o = vec4(c*vTint*edge, (1.-tr)*(in0?1.:edge)); }
   else o = march(ty, vRo, normalize(vC-vRo), sd)*vec4(vTint,1.);
-  gl_FragColor = o*uFade;
+  gl_FragColor = o*uFade*vFar;
 }`;
 
 let SURF = null, GAS = null;

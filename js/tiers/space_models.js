@@ -3,6 +3,7 @@
 import { KINDS } from './kit.js';
 import { SF, GS, remodel, ball, rock, ringDisc, card, sheet, beam } from './spacemat.js';
 import { hash1 } from './spacegeo.js';
+import { LO } from '../model_fx.js';
 
 const air = (m, r, cy, kind, th = 0.07) => ball(m, r * (1 + th), 0, cy, 0, SF.air, { a: th, b: kind, w: 36, h: 24 });   // axis tilt [about x, about z] and turns: baked into the geometry, so the body spins about its own pole
 const AX = { earth: [0.05, 0.38], mars: [0.1, 0.42], jupiter: [0.05, 0.05], saturn: [0.42, 0.12], uranus: [0.3, 1.35], neptune: [0.2, 0.45] };
@@ -33,6 +34,20 @@ remodel('t4_comet', 'gas', (m) => { card(m, 0, 0.5, 0, 0.75, GS.star, 0.6); card
 remodel('t4_wisp', 'gas', (m) => { card(m, 0, 0.3, 0, 0.42, GS.glow, 0.3, 2.2); beam(m, [0, 0.3, 0.05], [0, 0.3, -0.72], 0.2, GS.tail, 1); });
 remodel('t4_flare', 'gas', (m) => { for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40, w = Math.sin(a), k = 0.75 + 0.5 * hash1(i * 7); card(m, Math.cos(a) * 2.2, Math.sin(a) * 2.6 + 0.05, 0.1 * (hash1(i * 3) - 0.5), (0.3 + 0.34 * w) * k, GS.glow, 0.3 + 0.14 * w, 0.62); } });
 remodel('t4_storm', 'gas', (m) => card(m, 0, 3.4, 0, 4.6, GS.nebula, 0, 5), { tint: [0xffb070, 0xff9458, 0xffc890] });
+
+// ---- craft: the old builders, but what is round is round (more sides, normals smoothed over shallow edges) and white paint is grey paint in sunlight, not a lamp ----
+function soften(m, i0) {
+  const p = m.p, n = m.n, c = m.c, K = new Map(), key = (i) => Math.round(p[i] * 2e3) + ',' + Math.round(p[i + 1] * 2e3) + ',' + Math.round(p[i + 2] * 2e3), N = n.slice(i0);
+  for (let i = i0; i < p.length; i += 3) { const k = key(i), l = K.get(k); if (l) l.push(i); else K.set(k, [i]); }
+  for (const l of K.values()) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (n[i] * n[j] + n[i + 1] * n[j + 1] + n[i + 2] * n[j + 2] > 0.8) { x += n[j]; y += n[j + 1]; z += n[j + 2]; } const q = 1 / (Math.hypot(x, y, z) || 1); N[i - i0] = x * q; N[i - i0 + 1] = y * q; N[i - i0 + 2] = z * q; }
+  for (let i = i0; i < n.length; i++) n[i] = N[i - i0];
+  for (let i = i0; i < c.length; i += 3) { const t = Math.max(c[i], c[i + 1], c[i + 2]); if (t > 0.22 && t < 1.05) { const k = (0.22 + (t - 0.22) * 0.12) / t; c[i] *= k; c[i + 1] *= k; c[i + 2] *= k; } }
+}
+const round = (seg) => (seg >= 8 ? 28 : seg >= 6 ? 16 : 7);
+for (const key of ['t4_cubesat', 't4_sat', 't4_telescope', 't4_station', 't4_habring', 't4_outpost', 't4_probe', 't4_lander', 't4_rocket', 't4_shuttle', 't4_freighter', 't4_solarsat', 't4_astro']) {
+  const k = KINDS[key]; if (!k || LO) continue; const old = k.build; k.build0 = k.build0 || old; k.geo = undefined;
+  k.build = (m) => { const i0 = m.p.length, cyl = m.cyl, cone = m.cone, sph = m.sph; m.cyl = function (a, b, h, x, y, z, col, seg = 8, o) { return cyl.call(this, a, b, h, x, y, z, col, round(seg), o); }; m.cone = function (r, h, x, y, z, col, seg = 6, o) { return cone.call(this, r, h, x, y, z, col, round(seg), o); }; m.sph = function (r, x, y, z, col, o, seg = 6) { return sph.call(this, r, x, y, z, col, o, seg * 2); }; old(m); delete m.cyl; delete m.cone; delete m.sph; soften(m, i0); };
+}
 
 // ---- the cosmos ----
 const STAR_TINT = [0xffffff, 0xfff0d8, 0xffd2a0, 0xffa27c, 0xc4d8ff, 0xa4c0ff];
