@@ -3425,3 +3425,5 @@ Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in h
 **Pictures:** joining changed no visible pixel (still views by day and by night). The shadows of railings, awnings and door roofs are gone.
 **Tests:** `godot/test/city` ALL GOOD, core 206 passed, `net_test houses` all passed, `programs.sh --r=20 --seconds=16` RESULT PASS (307 breaks, 47 pictures, 0 waited).
 **Not verified:** a real card; other heavy moments than this one (R 25 to 60 with many falling towers); how the change at 160 m looks in motion.
+
+Correction to part 13: commit 8890ff14 stood at 4.06 million triangles, not 3.95, because the fences had become part of the outline. Now only their panels are, the posts are drawn near by; the old plain houses change to their simple form at 0.7 of the reach. Measured on this state: 3.98 million (R 12, night, 997 draw calls), 3.64 million (R 30 in the town by day, 799). `godot/test/city` ALL GOOD. The limit is met by a hair; the largest single part are people and cars with about 1.6 million.
