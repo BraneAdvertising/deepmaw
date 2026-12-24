@@ -87,7 +87,7 @@ public sealed partial class Monster
         w.Obstacles?.Collide(ref nx, ref nz, 0.5f * R, Y + 0.35f * Growth.Small(R), Y + Growth.ModelHeight * R);
         foreach (var o in w.Monsters)
         {
-            if (o == this || !o.Alive || o.Carried || Carried) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R * Low(o.R) + o.R * o.Low(R));
+            if (o == this || !o.Alive || o.Carried || Carried || w.Mates && IsPlayer && o.IsPlayer) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R * Low(o.R) + o.R * o.Low(R));
             if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
         }
         Trunks(w, ref nx, ref nz, dt);
@@ -138,7 +138,7 @@ public sealed partial class Monster
         if (Downed > 0) return; float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), k = 1 - MathF.Exp(-30 * dt);
         foreach (var o in w.Monsters)
         {
-            if (o == this || !o.Alive || o.Carried || Carried) continue; float far = Behind + o.Behind + 2 * (R + o.R); if ((nx - o.X) * (nx - o.X) + (nz - o.Z) * (nz - o.Z) > far * far || MathF.Abs(o.Y - Y) > 1.5f * MathF.Max(R, o.R)) continue;
+            if (o == this || !o.Alive || o.Carried || Carried || w.Mates && IsPlayer && o.IsPlayer) continue; float far = Behind + o.Behind + 2 * (R + o.R); if ((nx - o.X) * (nx - o.X) + (nz - o.Z) * (nz - o.Z) > far * far || MathF.Abs(o.Y - Y) > 1.5f * MathF.Max(R, o.R)) continue;
             float os = MathF.Sin(o.Yaw), oc = MathF.Cos(o.Yaw), share = k * o.Mass / (o.Mass + Mass);
             for (int q = 1; q < 4; q++)   /* its trunk against my jaws, my trunk against its jaws, trunk against trunk */
             {

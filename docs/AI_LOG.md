@@ -3944,3 +3944,13 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Chapter 3 for two with two real programs (PARTY=police, 150 ms, 3 % lost): won on both, same goals, same result. Duel and rematch with names and other monsters (PARTY=duel): passed.
 - Tests: net_test cards 6 PASS, parties all passed; demo/ui.tscn --test 64 PASS. The full net_test on 5c646294: 359 PASS, 0 FAIL.
 - Not verified: as in step 8; typing a name with a gamepad (there is no keyboard on the screen).
+
+## 2026-12-24 Port, online lane (branch h33/online), step 10: the story for two, chapters 4 to 6
+- Goal: the story for two as far as the port has chapters.
+- core/Net/WardNet.cs, GarrisonNet.cs (new); core/Story Hospital, Garrison, Fort, Police, Shore, StoryRun, StoryPilot; core/Combat/Brawl.cs and Monster.cs (`World.Mates`: the two players walk through each other and do each other no harm); ArmyNet, FightNet, StoryNet, WorldSim; game/Story/StoryGame.cs (shots of soldiers and tasers on a guest, roof and hangar hidden by where the own monster stands, the friend's name over it), menu up to chapter 6. How it works and the rules for two: docs/PORT_ONLINE.md, "The story for two".
+- Found on the way and repaired: a guest passed over everything of the army when there were no hunters of the sea; a soldier whose meal was given back stayed invisible; the scene of Hangar 9 and the last one of chapter 6 did not reach a guest; six lines of the hospital did not either.
+- Tests, each chapter won by two test players over a bad line (net_test mercy, cordon, fort): same scenes, lines, goals; hospital 0.01 m, soldiers 0.03 m off on average; a wall leaned on falls on both and the friend walks through; 12 s of jaws, tail and ray cost a friend nothing (all its health without the rule).
+- Alone: StoryTest `play 4` the same lines as before for wanted, mercy, cordon (12 each).
+- Real programs, 150 ms, 3 % lost: chapters 3 and 4 won on both with the same goals.
+- Full net_test: 438 PASS, 0 FAIL. FightTests 80 PASS, 0 FAIL. Real programs, chapter 5: won on both; chapter 6: still running when this was written. StoryTest `play 4 fort`: still running.
+- Not verified: chapters 4 to 6 for two as a picture on a guest, two computers, Windows, a real graphics card, how hard they are for two (nothing is made harder for two players), a human player.

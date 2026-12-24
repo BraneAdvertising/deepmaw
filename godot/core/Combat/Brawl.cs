@@ -34,6 +34,8 @@ public sealed partial class Brawl : IBrawl
     public bool Fighting(int id) => f[id].Foe >= 0;
     public void Stay(int id, float seconds) { if (f[id].Down > 0) f[id].Down += seconds; }
     public void Heal(int id, float share) => f[id].Health = MathF.Min(1, f[id].Health + share);
+    /// <summary>Story for two: players do each other no harm.</summary>
+    bool Mates(Fighter a, Fighter o) => w.Mates && a.M.IsPlayer && o.M.IsPlayer;
     public void Enter(Monster m, Skill s, bool computer)
     {
         if (m.Id >= f.Length) { Array.Resize(ref f, m.Id * 2); Array.Resize(ref minds, m.Id * 2); }
@@ -118,7 +120,7 @@ public sealed partial class Brawl : IBrawl
         var m = a.M; Fighter v = null; float best = 1e9f, gap = 0; a.Rest = BiteGap;
         for (int i = 0; i < n; i++)
         {
-            var o = f[i]; if (o == null || o == a || !o.M.Alive) continue; o.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz);
+            var o = f[i]; if (o == null || o == a || !o.M.Alive || Mates(a, o)) continue; o.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz);
             if (d > Reach(m.R, o.M.R) || MathF.Abs(o.M.Y - m.Y) > 2 * MathF.Max(m.R, o.M.R) || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.35f) continue; if (d - 0.7f * o.M.R < best) { best = d - 0.7f * o.M.R; v = o; gap = d; }
         }
         a.BitAt = w.Time; w.Emit(EventKind.Bite, m.X, m.ChestY, m.Z, m.R, m.Id, v?.M.Id ?? -1); if (v == null || !Open) return;
@@ -299,7 +301,7 @@ public sealed partial class Brawl : IBrawl
         float u = (a.SweepT - a.SweepWind) / a.SweepTurn, gone = u * u * (3 - 2 * u) * Num.Tau;
         for (int i = 0; i < n && i < 31; i++)
         {
-            var v = f[i]; if (v == null || v == a || !v.M.Alive || (a.sweepHit & 1 << i) != 0) continue; v.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > SweepReach(m, v.M) || MathF.Abs(v.M.Y - m.Y) > 1.6f * m.R) continue;
+            var v = f[i]; if (v == null || v == a || !v.M.Alive || Mates(a, v) || (a.sweepHit & 1 << i) != 0) continue; v.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > SweepReach(m, v.M) || MathF.Abs(v.M.Y - m.Y) > 1.6f * m.R) continue;
             float at = Num.AngDiff(m.Yaw + MathF.PI, MathF.Atan2(dx, dz)) * (a.SweepLeft ? 1 : -1); at = (at + Num.Tau) % Num.Tau; if (gone < at) continue; a.sweepHit |= 1 << i;
             float share = (SweepDamage + SweepPerLevel * a.SweepLevel) * a.Might * (v.Braced ? Brace : 1); if (v.Safe > 0) continue; Hits[m.Id & 63]++; if (v.Holder == m.Id) End(a);
             Damage(a, v, share * MathF.Min(m.Mass, v.M.Mass * CapMass), v.Braced ? 0 : 0.4f, SweepPush, dx / d, dz / d); w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id);
@@ -318,7 +320,7 @@ public sealed partial class Brawl : IBrawl
         var m = a.M; a.DashT -= dt; if (!a.Able) { a.DashT = 0; return; } float kl = MathF.Sqrt(m.KnockX * m.KnockX + m.KnockZ * m.KnockZ) + 1e-3f; if (a.DashT <= 0) { m.KnockX *= 0.45f; m.KnockZ *= 0.45f; return; } if (!m.Air) { float hold = DashSpeed(m.R) * m.R / kl; m.KnockX *= hold; m.KnockZ *= hold; } if (!Open) return;
         for (int i = 0; i < n; i++)
         {
-            var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0) continue; v.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > 0.72f * (m.R + v.M.R) || (dx * m.KnockX + dz * m.KnockZ) / (d * kl) < 0.6f) continue;
+            var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0 || Mates(a, v)) continue; v.M.Toward(m.X, m.Z, out float dx, out float dz); float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; if (d > 0.72f * (m.R + v.M.R) || (dx * m.KnockX + dz * m.KnockZ) / (d * kl) < 0.6f) continue;
             a.DashT = 0; m.KnockX *= 0.2f; m.KnockZ *= 0.2f; Hits[m.Id & 63]++; Hurt(a, v, RamShare, 0.35f, RamPush, dx / d, dz / d); w.Emit(EventKind.Blow, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return;
         }
     }
@@ -336,7 +338,7 @@ public sealed partial class Brawl : IBrawl
         if (Waves < waves.Length) waves[Waves++] = new Burst(x, y, z, rad, a.M.Id, ground); if (!Open) return;
         for (int i = 0; i < n; i++)
         {
-            var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0 || ground && v.M.Air) continue; float dx = v.M.X - x, dz = v.M.Z - z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, k = 1 - Num.Smooth(0.35f, 1, (d - 0.5f * v.M.R) / rad); if (k <= 0) continue;
+            var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0 || Mates(a, v) || ground && v.M.Air) continue; float dx = v.M.X - x, dz = v.M.Z - z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, k = 1 - Num.Smooth(0.35f, 1, (d - 0.5f * v.M.R) / rad); if (k <= 0) continue;
             Hits[a.M.Id & 63]++; Damage(a, v, share * k * MathF.Min(a.M.Mass, v.M.Mass * CapMass) * a.Might * (v.Braced ? Brace : 1), v.Braced ? 0 : stun * k, push * k, dx / d, dz / d); w.Emit(EventKind.Hurt, v.M.X, v.M.ChestY, v.M.Z, v.M.R, v.M.Id, a.M.Id);
         }
     }
@@ -348,7 +350,7 @@ public sealed partial class Brawl : IBrawl
         var m = a.M; if (!a.Able || a.Parts.Headless || a.HurtAt > w.Time - 0.02f && a.Stun > 0) { a.Charge = -1; w.Emit(EventKind.Fizzle, m.X, m.ChestY, m.Z, m.R, m.Id); return; }
         a.Charge += dt; m.RootedFor = MathF.Max(m.RootedFor, 0.05f); float turn = 1.2f / SizeTime(m.R) * dt; a.AimYaw += Math.Clamp(Num.AngDiff(a.AimYaw, m.In.AimYaw), -turn, turn); a.AimPitch += Math.Clamp(Math.Clamp(m.In.AimPitch, -1, 0.8f) - a.AimPitch, -turn, turn); m.GuardYaw = a.AimYaw; if (a.Charge < AtomicCharge(m.R)) return;
         a.Charge = -1; m.Powers.Use(Power.Atomic); int level = Math.Max(1, m.Powers.Level(Power.Atomic)); float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), cp = MathF.Cos(a.AimPitch), dx = s * cp, dy = MathF.Sin(a.AimPitch), dz = c * cp; var b = new Beam { X = m.X + s * 0.95f * m.R, Y = m.Y + 1.75f * m.R, Z = m.Z + c * 0.95f * m.R, Width = 0.6f * m.R };
-        float len = RayLength(m.R, 3) * 1.6f; len = Clear(b.X, b.Y, b.Z, dx, dy, dz, len); len = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); Fighter hit = null; for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive) { float t = MathF.Min(Meet(ref b, dx, dy, dz, o.M, 0), Meet(ref b, dx, dy, dz, o.M, o.M.Behind)); if (t < len) { len = t; hit = o; } }
+        float len = RayLength(m.R, 3) * 1.6f; len = Clear(b.X, b.Y, b.Z, dx, dy, dz, len); len = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); Fighter hit = null; for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive && !Mates(a, o)) { float t = MathF.Min(Meet(ref b, dx, dy, dz, o.M, 0), Meet(ref b, dx, dy, dz, o.M, o.M.Behind)); if (t < len) { len = t; hit = o; } }
         float x = b.X + dx * len, y = b.Y + dy * len, z = b.Z + dz * len; w.Emit(EventKind.Blast, x, y, z, AtomicRadius(m.R, level), m.Id, hit?.M.Id ?? -1); if (Open && hit != null && hit.Safe <= 0) { Hits[m.Id & 63]++; Damage(a, hit, 10 * hit.M.Mass * HealthMass, 0, 9, dx, dz); hit.Safe = MathF.Max(hit.Safe, 0.05f); }   // the most one hit can do, and not the wave on top: a healthy one just survives it
         Wave(a, x, y, z, AtomicRadius(m.R, level), AtomicBlast, 8, 0.8f, false);
     }
@@ -366,7 +368,7 @@ public sealed partial class Brawl : IBrawl
         ref var b = ref a.Beam; float s = MathF.Sin(a.AimYaw), c = MathF.Cos(a.AimYaw), cp = MathF.Cos(a.AimPitch), dy = MathF.Sin(a.AimPitch); b.X = m.X + s * 0.95f * m.R; b.Y = m.Y + 1.75f * m.R; b.Z = m.Z + c * 0.95f * m.R; b.Level = level; b.Width = RayWidth[level - 1] * m.R; b.Hit = -1;
         if (!(a.RayTime >= RayDraw(m.R))) { b.Lit = false; return; } b.Lit = true; if ((a.Heat -= RayDrain[level - 1] * dt) <= 0) { a.Heat = 0; a.HeatLock = RayLock; b.Lit = false; a.RayTime = 0; return; }
         float dx = s * cp, dz = c * cp, len = RayLength(m.R, level); float open = Clear(b.X, b.Y, b.Z, dx, dy, dz, len); b.Wall = open < len; len = open; float land = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); if (land < len) { len = land; b.Wall = false; } Fighter v = null;
-        for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive) { float t = MathF.Min(Meet(ref b, dx, dy, dz, o.M, 0), Meet(ref b, dx, dy, dz, o.M, o.M.Behind)); if (t < len) { len = t; v = o; b.Wall = false; } }
+        for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive && !Mates(a, o)) { float t = MathF.Min(Meet(ref b, dx, dy, dz, o.M, 0), Meet(ref b, dx, dy, dz, o.M, o.M.Behind)); if (t < len) { len = t; v = o; b.Wall = false; } }
         b.Length = len; b.ToX = b.X + dx * len; b.ToY = b.Y + dy * len; b.ToZ = b.Z + dz * len; if (v == null) return; b.Hit = v.M.Id; if (!Open || v.Safe > 0) return; v.Scorched = 0.25f;
         Damage(a, v, RayDamage[level - 1] * RayPvp * MathF.Min(m.Mass, v.M.Mass * CapMass) * a.Might * (v.Braced ? Brace : 1) * dt, 0, 0.9f * dt, dx, dz);
         if (v.Down <= 0 && v.Parts.Burn(PartAt(v.M, b.ToX, b.ToY, b.ToZ), RayBurnLimb * (0.75f + 0.25f * level) * MathF.Min(2, m.R / v.M.R) * dt)) w.Emit(EventKind.Tear, b.ToX, b.ToY, b.ToZ, v.M.R, v.M.Id, m.Id);

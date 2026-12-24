@@ -46,7 +46,12 @@ public sealed class Fort : Garrison, ICover, IObstacles
     int Boxes(Structure s, Span<(float X, float Z, float Wx, float Wz)> to) { if (s.Kind != Works.Hangar9 || !Revealed) { to[0] = (0, 0, s.Wx, s.Wz); return 1; } to[0] = (-37.5f, 0, 2.5f, 35); to[1] = (37.5f, 0, 2.5f, 35); to[2] = (0, -33, 40, 2); return 3; }
     public void Collide(ref float x, ref float z, float radius, float y0, float y1)
     {
-        town.Collide(ref x, ref z, radius, y0, y1); if (!Inside(x, z, radius + 4)) return; Span<(float X, float Z, float Wx, float Wz)> b = stackalloc (float, float, float, float)[3];
+        town.Collide(ref x, ref z, radius, y0, y1); Halls(ref x, ref z, radius, y0);
+    }
+    /// <summary>Only what stands on the base (a guest's guess of a body that breaks houses).</summary>
+    internal void Halls(ref float x, ref float z, float radius, float y0)
+    {
+        if (!Inside(x, z, radius + 4)) return; Span<(float X, float Z, float Wx, float Wz)> b = stackalloc (float, float, float, float)[3];
         foreach (var s in Works_)
         {
             if (s.Down || y0 > s.Y + s.High - 0.5f) continue; int n = Boxes(s, b); for (int i = 0; i < n; i++)
@@ -89,30 +94,36 @@ public sealed class Fort : Garrison, ICover, IObstacles
     public float Feast; static float Weight(Works k) => k switch { Works.Hangar => 4, Works.Barracks => 3, Works.Radar or Works.Tower => 2, Works.Fuel => 1.5f, _ => 0.5f } / 29f;
     void Wreck(Structure s)
     {
+        var Hero = Of(s.X, s.Z);
         s.DownAt = MathF.Max(0.01f, W.Time); Fallen++; bool fuel = s.Kind == Works.Fuel; W.Emit(EventKind.Boom, s.X, s.Y + (fuel ? 4 : 0.35f * s.High), s.Z, fuel ? 7 : 0.3f * s.R + 1.5f, Hero.Id); int n = Math.Min(6, 2 + (int)(s.R / 4)); for (int i = 0; i < n; i++) { float a = R.Range(0, Num.Tau), d = R.Range(0, s.R), x = s.X + MathF.Cos(a) * d, z = s.Z + MathF.Sin(a) * d; float size = Math.Clamp(R.Range(0.4f, 0.55f) * Hero.R, 1.5f, 9); W.Food.Add(FoodKind.Debris, x, Ground(x, z), z, R.Range(0, 6), size, Feast * Weight(s.Kind) / n / Growth.MassOf(size)); }
-        if (fuel) { if (Dist(s.X, s.Z) < 26 + Hero.R) { float d = Dist(s.X, s.Z) + 0.1f; Life.Wound(0.05f * Harm, (Hero.X - s.X) / d, (Hero.Z - s.Z) / d, 0, -1); } foreach (var o in Works_) if (!o.Down && o.Kind != Works.Hangar9 && MathF.Abs(o.X - s.X) + MathF.Abs(o.Z - s.Z) < 34) { o.Fuse = W.Time + R.Range(0.35f, 0.8f); o.Fused = o.Kind == Works.Fuel ? 1 : 0.5f; } }
-        Rouse(2.2f, 0.5f); if (T - spoke > 3) { spoke = T; if (s.Kind == Works.Radar) Say(Order.Radar); else if (fuel) Say(Order.Fuel); else if (s.Kind == Works.Hangar) Say(Order.Runway); }
+        if (fuel) { Burn(s, this.Hero, 0); if (Life.Friend is { Alive: true } o2) Burn(s, o2, 1); foreach (var o in Works_) if (!o.Down && o.Kind != Works.Hangar9 && MathF.Abs(o.X - s.X) + MathF.Abs(o.Z - s.Z) < 34) { o.Fuse = W.Time + R.Range(0.35f, 0.8f); o.Fused = o.Kind == Works.Fuel ? 1 : 0.5f; } }
+        Rouse(2.2f, 0.5f, Hero); if (T - spoke > 3) { spoke = T; if (s.Kind == Works.Radar) Say(Order.Radar); else if (fuel) Say(Order.Fuel); else if (s.Kind == Works.Hangar) Say(Order.Runway); }
     }
+    void Burn(Structure s, Monster m, int who) { float d = MathF.Sqrt((m.X - s.X) * (m.X - s.X) + (m.Z - s.Z) * (m.Z - s.Z)); if (d < 26 + m.R) Life.Wound(0.05f * Harm, (m.X - s.X) / (d + 0.1f), (m.Z - s.Z) / (d + 0.1f), 0, -1, 0, who); }
+    /// <summary>The bigger one of the two.</summary>
+    float Big => MathF.Max(Hero.R, Life.Friend is { Alive: true } f ? f.R : 0);
+    /// <summary>Online, on a guest (core/Net/GarrisonNet.cs): that building or that post has fallen; the doors move with the scene.</summary>
+    internal void Fell(int i) { if ((uint)i >= (uint)Works_.Count || Works_[i].Down) return; Works_[i].DownAt = MathF.Max(0.01f, W.Time); Fallen++; } internal void Post(int i) { if ((uint)i < (uint)FenceDown.Length && FenceDown[i] < 0) FenceDown[i] = W.Time; } internal void Swing(float dt) { if (opening && (Doors = MathF.Min(1, Doors + dt / 3.8f)) >= 1) { opening = false; walks = true; } }
     protected override bool Muster(out float x, out float z, out float yaw) { yaw = Yaw; foreach (var s in Works_) if (s.Kind == Works.Barracks && !s.Down && R.Chance(0.6f)) { var (u, v) = In(s.X, s.Z); (x, z) = At(u, v + 8); return true; } x = z = 0; return false; }
     protected override void Tick(float dt)
     {
         foreach (var s in Works_)
         {
-            if (s.Down) continue; if (s.Fuse > 0 && W.Time > s.Fuse) { s.Fuse = -1; s.Health -= s.Fused; } if (Dist(s.X, s.Z) > s.R + 4 * Hero.R + 60) continue; float a = MathF.Min(0.25f, Wear(s.X, s.Y + 0.45f * s.High, s.Z, s.Kind == Works.Hangar9 ? 38 : MathF.Min(s.R, MathF.Max(s.Wx, s.Wz)))); if (a <= 0) continue; s.Hit = W.Time;
+            if (s.Down) continue; if (s.Fuse > 0 && W.Time > s.Fuse) { s.Fuse = -1; s.Health -= s.Fused; } if (Dist(s.X, s.Z) > s.R + 4 * Big + 60) continue; float a = MathF.Min(0.25f, Wear(s.X, s.Y + 0.45f * s.High, s.Z, s.Kind == Works.Hangar9 ? 38 : MathF.Min(s.R, MathF.Max(s.Wx, s.Wz)))); if (a <= 0) continue; s.Hit = W.Time;
             if (s.Kind == Works.Hangar9) { if (T - armourAt > 25) { armourAt = T; Say(Order.Hangar9); } continue; } s.Health -= a; if (s.Health <= 0) Wreck(s);
         }
-        for (int i = 0; i < FenceDown.Length; i++) if (FenceDown[i] < 0) { var (x, z, yaw) = Fence[i]; if (Dist(x + 4 * MathF.Cos(yaw), z - 4 * MathF.Sin(yaw)) < 0.45f * Hero.R + 4.5f) { FenceDown[i] = W.Time; Say(Order.Gate); if (Alert < 1.5f) Rouse(1.5f, 0); } }
+        for (int i = 0; i < FenceDown.Length; i++) if (FenceDown[i] < 0) { var (x, z, yaw) = Fence[i]; if (Dist(x + 4 * MathF.Cos(yaw), z - 4 * MathF.Sin(yaw)) < 0.45f * Of(x, z).R + 4.5f) { FenceDown[i] = W.Time; Say(Order.Gate); if (Alert < 1.5f) Rouse(1.5f, 0, Of(x, z)); } }
         if ((tidy -= dt) < 0) { tidy = 1.5f; if (W.Crowd is { } c) for (int i = 0; i < c.CarFood.Length; i++) { int f = c.CarFood[i]; if (W.Food.Alive[f] && Inside(W.Food.X[f], W.Food.Z[f], -3)) W.Food.Remove(f); } }   // no traffic on the base
         if (Chase) Hunt(dt);
     }
 
     // ------------------------------------------------------------------ Hangar 9
     /// <summary>The doors go; what was inside walks out. The scene calls it, and it goes on while everything else waits.</summary>
-    public void Open() { if (Revealed) return; Revealed = opening = true; Proto.SpeedMul = 0.42f; Proto.R = Proto.PrevR = Proto.PeakR = Math.Clamp(1.42f * Hero.R, 26, 29.5f); Proto.Mass = Growth.MassOf(Proto.R); Proto.Form = Growth.Form(Proto.R); Proto.Alive = true; }
+    public void Open() { if (Revealed) return; Revealed = opening = true; Proto.SpeedMul = 0.42f; Proto.R = Proto.PrevR = Proto.PeakR = Math.Clamp(1.42f * Big, 26, 29.5f); Proto.Mass = Growth.MassOf(Proto.R); Proto.Form = Growth.Form(Proto.R); Proto.Alive = true; }
     /// <summary>For who skips the scene: the machine stands outside.</summary>
     public void Loose() { Open(); Doors = 1; opening = walks = false; var (u, v) = Hangar(46); var (x, z) = At(u, v); var (_, now) = In(Proto.X, Proto.Z); if (now < v - 20) { Proto.X = Proto.PrevX = x; Proto.Z = Proto.PrevZ = z; Proto.Y = Proto.PrevY = Ground(x, z); } Chase = true; hitIn = 2.5f; }
     /// <summary>Where the hero stands while the doors open.</summary>
-    public void Stage() { var (u, v) = Hangar(46 + 2.2f * 27 + 1.5f * Hero.R); var (x, z) = At(u - 18, MathF.Min(v, HalfV + 60)); for (int k = 0; k < 10 && town.Solid(x, Ground(x, z) + 1, z); k++) { x -= 5 * fx; z -= 5 * fz; } Hero.X = Hero.PrevX = x; Hero.Z = Hero.PrevZ = z; Hero.Y = Hero.PrevY = Ground(x, z); Hero.Vx = Hero.Vz = Hero.KnockX = Hero.KnockZ = 0; Hero.Yaw = Hero.PrevYaw = Yaw + MathF.PI; }
+    public void Stage() { var (u, v) = Hangar(46 + 2.2f * 27 + 1.5f * Hero.R); var (x, z) = At(u - 18, MathF.Min(v, HalfV + 60)); for (int k = 0; k < 10 && town.Solid(x, Ground(x, z) + 1, z); k++) { x -= 5 * fx; z -= 5 * fz; } Hero.X = Hero.PrevX = x; Hero.Z = Hero.PrevZ = z; Hero.Y = Hero.PrevY = Ground(x, z); Hero.Vx = Hero.Vz = Hero.KnockX = Hero.KnockZ = 0; Hero.Yaw = Hero.PrevYaw = Yaw + MathF.PI; if (Life.Friend is { Alive: true } o) { float side = 1.6f * (Hero.R + o.R); o.X = o.PrevX = x + ux * side; o.Z = o.PrevZ = z + uz * side; o.Y = o.PrevY = Ground(o.X, o.Z); o.Vx = o.Vz = o.KnockX = o.KnockZ = 0; o.Yaw = o.PrevYaw = Hero.Yaw; } }
     protected override void Always(float dt)
     {
         Proto.In = default; if (opening) { Doors = MathF.Min(1, Doors + dt / 3.8f); if (Doors >= 1) { opening = false; walks = true; } } if (walks && !Chase) { var (_, v) = In(Proto.X, Proto.Z); if (v < Hangar(46).V) { Proto.In.MoveX = fx; Proto.In.MoveZ = fz; } }
@@ -120,10 +131,11 @@ public sealed class Fort : Garrison, ICover, IObstacles
     /// <summary>It walks after the hero in a straight line, hits what it reaches, and does not go into deep water.</summary>
     void Hunt(float dt)
     {
+        var Hero = Of(Proto.X, Proto.Z);
         float dx = Hero.X - Proto.X, dz = Hero.Z - Proto.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, reach = 0.8f * (Proto.R + Hero.R); hitIn -= dt; bool deep = Proto.Depth > 0.3f * Proto.R; Proto.SpeedMul = MathF.Min(1, 0.62f * Growth.Speed(Hero.R) / Growth.Speed(Proto.R) * 1.35f); if (!deep && d > 0.9f * reach) { Proto.In.MoveX = dx / d; Proto.In.MoveZ = dz / d; }
-        if (d < reach && hitIn <= 0 && Hero.Downed <= 0) { hitIn = 2.8f; Blows++; Hero.KnockX += dx / d * 26; Hero.KnockZ += dz / d * 26; W.Emit(EventKind.Blow, Hero.X, Hero.ChestY, Hero.Z, Proto.R, Proto.Id, Hero.Id); Life.Wound(0.17f * Harm, dx / d, dz / d, 0, -1); }
+        if (d < reach && hitIn <= 0 && Hero.Downed <= 0) { hitIn = 2.8f; Blows++; Hero.KnockX += dx / d * 26; Hero.KnockZ += dz / d * 26; W.Emit(EventKind.Blow, Hero.X, Hero.ChestY, Hero.Z, Proto.R, Proto.Id, Hero.Id); Life.Wound(0.17f * Harm, dx / d, dz / d, 0, -1, 0, Hero == Life.Friend ? 1 : 0); }
     }
     /// <summary>The nearest water deep enough to hide in, straight out from the coast.</summary>
     public (float X, float Z) Sea { get { float a = MathF.Atan2(Hero.Z, Hero.X), best = 1e9f; (float, float) to = default; for (int i = -8; i <= 8; i++) { float b = a + 0.09f * i, c = W.Island.CoastAt(b) + 60 + 2 * Hero.R, x = MathF.Cos(b) * c, z = MathF.Sin(b) * c, d = Dist(x, z); if (d < best) { best = d; to = (x, z); } } return to; } }
-    public bool AtSea => Chase && Hero.Depth > 0.55f * Hero.R;
+    /* both have to be in the water */ public bool AtSea => Chase && Hero.Depth > 0.55f * Hero.R && (Life.Friend is not { Alive: true } f || f.Depth > 0.55f * f.R);
 }
