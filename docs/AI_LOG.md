@@ -2123,3 +2123,14 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 **Changed:** `godot/shaders/city/house.gdshader`, `ruin.gdshader` (same lines in both): each wall photo is laid at the size its bricks have (39, 12, 12 and 19 courses per photo; before, all were 3.4 m wide, so bricks were up to 28 cm high); every height of the photo starts elsewhere and wide stains lie over it, against the repeat. `godot/game/World/Stage.cs`: `--open` draws the untouched houses within 60 m as rooms, to compare.
 **Checked:** same street picture (R 1.5 at 10,36), houses whole and as rooms: mean difference 0.02 of 255, 0.003 % of the pixels differ by more than 24; 49 more draw calls show that the houses were really opened. A first comparison that gave exactly 0 was void: the build had failed.
 **Not verified:** other places, roofs from above, night; card time of the two extra texture reads; the photographed office fronts keep their size.
+
+## 2026-12-24, port, city lane (branch h33/build), part 5: rubble to walk on
+
+**Changed**
+- `godot/core/City/Mounds.cs` (new): heights of rubble on a grid of 3 m over the town; every landing spreads its volume (5.4 m3 a room) along the line it fell on, at most 8 m high. `Breaking.cs` fills it, `Town.FloorAt` lets monsters stand on it: they climb an edge a step at a time, rubble never bars the way.
+- `godot/game/City/MoundView.cs` (new), `HouseView.cs`, `shaders/city/ruin.gdshader` (face kind 11): draws the same heights as broken brick, plaster and grit, in pieces of 48 m made on worker threads.
+- Picture: `docs/art/port/city_3.jpg` (the pile of a fallen tower; the town with R 14 and R 20; the street with bricks at true size).
+
+**Tests:** `godot/test/city`: ALL GOOD, 17 PASS. New: all rubble lies on the ground (19889 of 20093 m3; 204 m3 cut off at the highest a heap may be); a monster of R 1.5 walks over a heap of 3.3 m, at most 0.21 m off its surface, biggest step 0.09 m. The check "same walk, same ruins" now covers the rubble too.
+
+**Not done / not verified:** rubble that is eaten does not lower the heap; people, cars and plants ignore the heaps (a car can stand inside one); heaps throw no shadow; the big lumps are only a picture, a small monster walks through them; outside the town's grid nothing is heaped; draw calls and time of the mounds were not measured apart; climbing was checked in the rules only, not looked at in the game; nothing measured on a real card; two computers online not tested.
