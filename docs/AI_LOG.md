@@ -5514,3 +5514,12 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Tests: godot/test 396 passed, 0 failed; build 0 errors; `programs.sh --seconds=10 --r=8` RESULT PASS, 0 of 30 pictures waited. No "is_finite" line any more in a match from R 4e8 to 6e8 m (260 before).
 - Not verified: a real graphics card, Windows, the change from the ordinary hide to this one watched in motion, the cracks together with the start of the Finale, FERROX and GORMAUL close up after the last change of strength, programs.sh in space (it failed there before for another reason, see above). No test in godot/test covers the repaired fault yet.
 - Not done: the plainer space shader for Low (nobody has asked for it yet).
+
+## 2026-12-24, story lane (h33/story): four points of the play test (docs/PLAYTEST_PORT.md on h33/play)
+
+- **Hero pale grey in space** (chapters 12 and 13, after about 15 s): `godot/game/Sea/UnderWater.cs` (sea lane's file, one line) took a lens below the height of the sea for a lens under water, also among the stars, and the light for bodies under water shone on every monster. No water now where `Ball.Space` is over 0.5. The same function serves Free Play, not looked at there.
+- **Last people in the hospital**: `godot/game/Story/StoryGame.cs`: with 14 or fewer inside the sign leads to the nearest, or to the stairs others will still come down. Only the screen; the rules are as they were.
+- **Newsreel, first close-up nearly black**: `StoryGame.Deep()`: more light from everywhere (2.2 instead of 0.7), the lamp farther before the face and stronger.
+- **Gull a white paper plane**: `godot/game/Story/GullView.cs`, new `godot/shaders/story/gull.gdshader`: half the size and more; feathers, grey back, an eye.
+- Pictures: `docs/art/port/story_13.jpg` (chapter 13 at 20 s before and after, newsreel, gull, sign in chapter 4).
+- `all.sh` was started on 0654dab4 and stopped by me after build and city (33 passed), because these files had to change: no result for the rest.
