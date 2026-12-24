@@ -5731,3 +5731,16 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Strip R 300 to the star on Low** looked at too: holds together, no shader errors in its output.
 - Tests on a8fc9d13: godot/test 396 passed, 0 failed. After that only Look.cs (light) and deck.gdshader changed; built with 0 errors, tests and programs.sh NOT run again.
 - **Not done:** drops on the lens when looking up; light of shop windows and signs in the rain; the storm (lightning, side light and thunder by distance exist since the first day; the picture taken for it missed the flash, so nothing is proven or changed).
+
+## 2026-12-24, lead, 22:10 to 23:45 UTC: files 6 and 7, code review by nine readers, web beta
+- Sixth file for the owner (3319a8a3): sent 22:33. Known faults: a match can hang on "Loading" (mended in 14f90740), graphics programs built at the first bite (mended in f067ea96), old music only by a .cmd file.
+- Seventh candidate 212bab72 given up: 2 of 12 Free Play starts not loaded within 80 s on a busy machine, no error. The core lane found no wait that sticks and gave every wait a limit with a log line: "most likely slow, not stuck; not proven".
+- Seventh file, built from 34788dc8: quick tests core 397, city 34, sound 12, same 24, LOOSE PASS; title 0 of 6 bad; hammer Free Play 12 of 12, Survival 3 of 3, Story 3 of 3. The container restarted during the check of the 13 chapters, which was started again. Slow tests, net pages, self-test and perf NOT run on it.
+- Found by that check: several copies started at once with an empty user folder leave each other "NOT PREPARED" (given to the core lane).
+- Windows and Mac refused each other in every file before 8896f791 (version number from the module id). Now from the text of the core's sources. No real Mac or second PC has tried it.
+- Code review, read only, nine readers: docs/REVIEW_DEC24.md. Given to the lanes by part. Rights: docs/RIGHTS.md. Drafts for a shop page: docs/launch.
+- Web beta 1798154208-6473 = h33/next f01f7848: GORMAUL's new models (kaiju.js, kaiju_assets.js PASS here; six tests PASS at the qa lane). All 372 files compared equal.
+- Child figures among the people that can be eaten: taken out of the port (a9c7b5fd) and of the web version (ce123b0d, not published yet).
+- Six more cloud sessions could be created but were refused a start (limit of the account); archived.
+- NOT verified: Windows, a real graphics card, a real Mac, sound by ear, two real computers.
+- Open for the owner: the name "Atomic Breath" and "1954" in the opening; origin of music, effects, voices and three monsters.
