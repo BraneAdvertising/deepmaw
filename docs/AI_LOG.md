@@ -3905,6 +3905,16 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 **Left for poses:** DEEPMAW's wind-up for the blow is weak; a beaten FERROX sits upright instead of lying.
 **Tests:** fight all passed; godot/test 221 passed, 0 failed; modes 1 FAILED (90 / 57 / 42 %), waiting for Skill.Of from the modes lane, as before.
 
+## 2026-12-24 · fight lane (h33/fight) · out of the jaws (PLAYTEST_PORT no. 1, blocker)
+**Goal (lead session):** six taps a second get out about one time in two from an eater 1.3 times as big, one in four at 1.5, close to never above 2; show the way out; a head start of one or two seconds.
+**Found:** two causes. The struggle was too short (1.1 s). And about three seizures in four catch a hero who already lies beaten; there tapping could hardly work, though the screen asked for it, and the play lane's test player (core/Play/HumanPilot.cs, like core/Modes/Pilot.cs) presses nothing while it lies, so its "2 of 62" counts those as failures by design.
+**Changed:** `core/Combat/Tuning.cs` (SeizeTime 1.8 s, SeizePulls 7.6, SeizePullsQ 14, new SeizeDaze 1.4, SeizeDown 1.6, SeizeFall 0.4), `core/Combat/Brawl.cs` (more chance in the number of pulls; the eater stands dazed for 1.4 s; one who lies beaten can tear itself loose and gets up, harder with each fall), `test/fight/SeizeChecks.cs`, `test/fight/Jaws.cs` (new: whole matches of the test player, standing and lying apart; `-- jaws 96 [free]`).
+**In the interface lane's files, small:** `game/Ui/HudState.cs` (Time), `game/Ui/GameLink.cs` (fills it), `game/Ui/Hud.cs` (bar drawn every frame while held, flashes with each tap, a red line under it is the time left), `game/Ui/UiDemo.cs` (one value).
+**Measured:** test/play `grab 400`, 6 taps a second: 54 / 25 / 1 / 0 % at 1.3 / 1.5 / 1.8 / 2.2 times; 5 taps 41 / 11 %; 4 taps 22 / 0 %; 7 taps 72 / 38 %. Whole matches in the town, 96 duels at 4 to 7 taps: standing 7 of 15 got away, lying 6 of 53. Two seconds later 8 radii of the eater lie between them (middle).
+**Test changed on purpose:** "held for about a second" is now "nearly two seconds" (1.6 to 2.1 s).
+**Tests:** fight all passed; godot/test 221 passed, 0 failed; ui checks all PASS; DEEPMAW.csproj 0 errors; modes 1 FAILED (90 / 57 / 42 %), as before this change, waiting for Skill.Of.
+**Not verified:** online by play (pulls and times travel as before), a gamepad, a person's hand, port/next after 200621a5.
+
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): in the lens, the warning, jumps, distant rivals
 - Goal (lead session; docs/PLAYTEST_PORT.md on h33/play, 11 and 12): whoever stands between the lens and the hero thins out, the camera slides aside; a pose for Fighter.Warns of the fight lane; cheaper skeletons far away.
 - shaders/kaiju_lens.gdshaderinc (new), kaiju_skin.gdshader, kaiju_plain.gdshader and kaiju_fur.gdshader (new, instead of the engine's stock materials for eyes, mouth, visor and fur): a monster dissolves in fine grain from 0.82 to 0.34 of the camera's arm before the lens, the hero itself only from 0.30 to 0.13. One number for all, `kaiju_arm` in project.godot, set by ChaseCamera; 0 without such a camera (menus, demos). No variant is switched in play.
@@ -3923,3 +3933,7 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
 - Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
 - Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
+
+### fight lane, after merging port/next (d10050b3)
+- Tests on the merged state: fight all passed; godot/test 251 passed, 0 failed; DEEPMAW.csproj 0 errors; modes 1 FAILED (89 / 57 / 40 %), waiting for Skill.Of.
+- PLAYTEST_PORT no. 13 (Feast at 8 to 13 % health): hardly to be seen now. test/play `weak 8`: 7 of 8 matches never under 12 %, one for 37 of 600 s. Nothing changed for it.
