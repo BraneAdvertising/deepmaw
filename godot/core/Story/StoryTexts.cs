@@ -5,7 +5,8 @@ namespace Deepmaw.Core.Story;
 public readonly record struct Remark(string Kind, float Within, string Line);
 
 /// <summary>What is said in a chapter besides its titles and goals (those are in core/Progress/StoryMap.cs). Every line is one of snd/vo/lines.json; Goal: the line for each goal in the order of the chapter's list.</summary>
-public sealed record ChapterTexts(string[] Opening, string[] Goal, string[] Ambient, Remark[] Remarks, string[] Bystanders, string Second, string Fail);
+public sealed record ChapterTexts(string[] Opening, string[] Goal, string[] Ambient, Remark[] Remarks, string[] Bystanders, string Second, string Fail) { /// <summary>The recorded closing line, where it is not the one of the chapter list.</summary>
+    public string Close; }
 
 public static class StoryTexts
 {
@@ -20,6 +21,23 @@ public static class StoryTexts
             new[] { "Fine bathing weather all week, folks.", "Hot dogs! Get them before something else does!", "Put it down, dear. It isn't ours.", "I kicked it and it looked at me. Looked at me!", "Swim between the flags. Away from the thing.", "Fishermen report light catches. Curious.", "A lost dog answers to the name of Biscuit.", "Biscuit's owner asks you to stop looking." }, null, "Kicked into the sea by a man in sandals. Try again."),
         ["wanted"] = new(new[] { "DOWNTOWN · 11:40 PM", "The city sleeps. The switchboard does not.", "Police seek a suspect: short, wet, no fixed address." }, new[] { "10 people eaten. Missing Persons has a queue.", "2 officers eaten. The union will hear of this.", "3.7 m. You no longer fit down the alley.", "Police lost. They are dragging the wrong river." },
             No, Array.Empty<Remark>(), new[] { "Found a hat. No owner. Hat is damp.", "Witness says dog-sized. Second witness disagrees.", "Dispatch, please define \"animal\".", "This is not a prank. Repeat, not a prank.", "Requesting backup. Also requesting a transfer." }, "The army is reading the papers.", "Cornered in an alley. The report says \"large dog\"."),
+        ["mercy"] = new(new[] { "ST. MERCY HOSPITAL · THE SMALL HOURS", "A place of healing, clean sheets and regular meals.", "Tonight it admits one more. Through the wall." }, new[] { "Staff and patients eaten. Waiting times are down.", "Staff and patients eaten. Waiting times are down.", "Hospital empty. Every bed is now available.", "7 m. You are taller than the ambulance bay." },
+            new[] { "Visiting hours are over. Visitors, that means you.", "Ward 3, please stop screaming. Others are resting.", "The cafeteria is closed. Something ate the cafeteria.", "The management regrets tonight's inconvenience." }, Array.Empty<Remark>(), No, "The mayor telephones the army.", "Sedated by security. You wake up in a very small tank.") { Close = "St. Mercy reports no patients. A perfect record." },
+        ["cordon"] = new(new[] { "THE CITY · DAY THREE OF THE EMERGENCY", "The army has arrived, with sandbags and confidence.", "Citizens are asked to remain calm and indoors.", "The creature has made no such promise." }, new[] { null, "Soldiers eaten. Morale is under review.", null, "Cordon broken. The line is now a suggestion.", "18 m. You can see over the sandbags. And the bank." },
+            No, Array.Empty<Remark>(), No, "The army goes home to fetch something bigger.", "Contained. The army holds a parade. You are the float.") { Close = "The cordon held for six hours. The press were told nine." },
+        ["fort"] = new(new[] { "FORT CALDER · RESTRICTED AREA", "Here the taxpayer's money is hard at work.", "Hangar 9 does not appear on any map.", "Please mind the fence. While there is one." }, new[] { "Radar destroyed. The base is now guessing.", "Fuel tanks destroyed. A lovely evening for it.", "Barracks destroyed. Reveille is cancelled.", "Hangars destroyed. All but one.", "46 m. The tallest thing at Fort Calder. For now." },
+            No, Array.Empty<Remark>(), No, null, "Fort Calder stands. You are on display in Hangar 3.") { Close = "Fort Calder is destroyed. Hangar 9 is open." },
+    };
+    static readonly Dictionary<Order, string[]> Line = new()
+    {
+        [Order.Line] = new[] { "All posts, the line holds. That is an order." }, [Order.Spotted] = new[] { "Target sighted. Larger than the briefing said." }, [Order.Engaged] = new[] { "Rifles are annoying it, sir. Only annoying it.", "The briefing was this morning. Update it." }, [Order.ManDown] = new[] { "Line is holding, sir. The jeep is not." },
+        [Order.Breach] = new[] { "Roadblock breached. It did not use the road.", "Sir, we do not have two minutes." }, [Order.Armour] = new[] { "Armor is two minutes out. Hold for two minutes." }, [Order.Air] = new[] { "Eyes on target. It is looking back." }, [Order.Out] = new[] { "Nobody retreats. We redeploy. Redeploy now." },
+    };
+    public static string[] Orders(string chapter, Order o) => (chapter == "fort" ? Base : Line).GetValueOrDefault(o, No);
+    static readonly Dictionary<Order, string[]> Base = new()
+    {
+        [Order.Line] = new[] { "Protect Hangar 9. Do not ask about Hangar 9." }, [Order.Gate] = new[] { "It ignored the sign, sir. And the gate." }, [Order.Spotted] = new[] { "Intruder on the perimeter. This is not a drill." }, [Order.Engaged] = new[] { "All personnel to stations. Yes, the cooks too." }, [Order.Radar] = new[] { "Radar is down. Radar is in its mouth." }, [Order.Fuel] = new[] { "Requesting permission to be elsewhere." }, [Order.Runway] = new[] { "Runway is closed. Runway is in two pieces." },
+        [Order.Hangar9] = new[] { "Wake the engineers. Tell them \"ready or not\".", "It isn't finished. One eye works. No paint.", "It has fists. Open the doors." }, [Order.Air] = new[] { "Wake the engineers. Tell them \"ready or not\"." }, [Order.Lost] = new[] { "It isn't finished. One eye works. No paint." },
     };
     static readonly Dictionary<Radio, string[]> Calls = new()
     {
@@ -31,7 +49,8 @@ public static class StoryTexts
     public static ChapterTexts Of(string id) => All.GetValueOrDefault(id, Silent);
     public static IEnumerable<string> Lines()
     {
-        foreach (var t in All.Values) { foreach (var a in new[] { t.Opening, t.Goal, t.Ambient, t.Bystanders }) foreach (var s in a) yield return s; foreach (var r in t.Remarks) yield return r.Line; if (t.Second != null) yield return t.Second; if (t.Fail != null) yield return t.Fail; }
+        foreach (var t in All.Values) { foreach (var a in new[] { t.Opening, t.Goal, t.Ambient, t.Bystanders }) foreach (var s in a) if (s != null) yield return s; foreach (var r in t.Remarks) yield return r.Line; if (t.Second != null) yield return t.Second; if (t.Fail != null) yield return t.Fail; }
+        foreach (var m in new[] { Line, Base }) foreach (var c in m.Values) foreach (var s in c) yield return s;
         foreach (var c in Calls.Values) foreach (var s in c) yield return s;
     }
 }

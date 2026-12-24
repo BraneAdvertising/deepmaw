@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "../look/ball.gdshaderinc"
 // The ground of the island: sand at the water, meadow, bare rock where it is steep, and on the plate the town's streets with their paint, pavements and parks, worked out from the place alone (numbers: core/City/Town.cs).
 uniform sampler2D coast : filter_linear, repeat_disable;          // metres to the waterline
 uniform sampler2D blocks : filter_nearest, repeat_disable;        // 16 x 22, one pixel a block: 0 none, 0.5 houses, 1 park
@@ -6,11 +7,12 @@ uniform sampler2DArray ground_col : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2DArray ground_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float half_size = 980.0; uniform int road = 2;   // LookLevel.Road: 0 plain, 1 patches, drains and covers, 2 everything
 uniform sampler2D fields : filter_nearest, repeat_disable;        // 48 x 48 parcels: core/World/Farm.cs, Kind
+uniform sampler2D lanes : filter_linear, repeat_disable;            // roads and gardens outside of the town: core/City/Suburb.cs, Map
 #include "../look/wet.gdshaderinc"
 #include "../look/shade.gdshaderinc"
 varying vec3 wp; varying vec3 wn;
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; TANGENT = normalize(cross(NORMAL, vec3(0.0, 0.0, -1.0))); BINORMAL = normalize(cross(NORMAL, TANGENT)); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; TANGENT = normalize(cross(NORMAL, vec3(0.0, 0.0, -1.0))); BINORMAL = normalize(cross(NORMAL, TANGENT)); VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void lay(float layer, float size, float k, inout vec3 c, inout vec3 n) { vec3 a = texture(ground_col, vec3(wp.xz / size, layer)).rgb, b = texture(ground_col, vec3(wp.zx / (size * 3.7), layer)).rgb; c = mix(c, mix(a, b, 0.35), k); n = mix(n, texture(ground_nrm, vec3(wp.xz / size, layer)).rgb, k); }
 float line(float d, float w) { float a = fwidth(d) + 0.01; return (1.0 - smoothstep(w - a, w + a, abs(d))) * min(1.0, w * 2.0 / a); }
 float block_at(ivec2 q) { return q.x < 0 || q.y < 0 || q.x > 15 || q.y > 21 ? 0.0 : texelFetch(blocks, q, 0).r; }
@@ -48,7 +50,7 @@ void paint_on(float p, vec3 tone, float across, float lane, float wear, float di
 	float stone = road > 0 && dist < 60.0 ? texture(ground_col, vec3(wp.xz / 1.3, 0.0)).g : 0.36, run = smoothstep(0.55, 0.1, abs(abs(across - lane) - 0.82)), left = smoothstep(0.12, 0.42, wear * 0.75 + stone * 0.75 - run * 0.24 - 0.12); left = mix(left, 0.72, smoothstep(30.0, 90.0, dist)); p = clamp(p, 0.0, 1.0) * left; c = mix(c, tone * mix(0.8, 1.0, stone * 1.6), p); n.b = mix(n.b, 0.6, p * 0.6); n.rg = mix(n.rg, vec2(0.5), p * 0.5);
 }
 float arrow(vec2 p) { return max(box(p + vec2(0.0, 0.7), vec2(0.075, 1.3), 0.02), step(0.0, p.y - 0.55) * step(p.y, 1.75) * (1.0 - smoothstep(-0.02, 0.02, abs(p.x) - (1.75 - p.y) * 0.3))); }
-void lanes(bool blvd, bool road_z, bool road_x, float ax, float fx, float fz, float row, float dist, float wear, inout vec3 c, inout vec3 n, inout float low) {
+void carriageway(bool blvd, bool road_z, bool road_x, float ax, float fx, float fz, float row, float dist, float wear, inout vec3 c, inout vec3 n, inout float low) {
 	vec3 white = vec3(0.66, 0.65, 0.61), yellow = vec3(0.62, 0.40, 0.05); float mz = min(fz, 72.0 - fz), sx = sign(wp.x);
 	if (blvd && !road_x || blvd && mz > 0.0 && road_x) {   // the boulevard, crossings included: two lanes each way, a parking strip
 		float side = sx, lane = side * (ax < 5.2 ? 3.0 : 7.2), across = wp.x, ahead = side < 0.0 ? 72.0 - fz : fz; asphalt(wp.xz, across, wp.z, road_x ? 0.0 : 14.0, lane, dist, wear, c, n, low); if (road_x) return;
@@ -85,10 +87,13 @@ void fragment() {
 	vec3 c = vec3(0.3), n = vec3(0.5, 0.5, 0.9); float wear = n2(wp.xz * 0.09) * 0.6 + n2(wp.xz * 0.6) * 0.4, slope = 1.0 - wn.y, dist = length(VERTEX);
 	float low = 0.0; if (town > 0.1) {
 		vec2 cell = vec2(fx, fz - 8.0); float edge = min(min(cell.x + (col < 0.5 ? 8.0 : 0.0), 88.0 - cell.x), min(cell.y, 56.0 - cell.y)) /* beside the boulevard the pavement goes on for 8 m */, curb = !road_z && !road_x ? edge : blvd && !road_x ? ax - 14.0 : -1.0; if (blvd && !road_x) edge = ax - 14.0;
-		if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else lanes(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
+		if (curb >= 0.0) pavement(here, edge, cell, blvd, dist, wear, c, n, low); else carriageway(blvd, road_z, road_x, ax, fx, fz, row, dist, wear, c, n, low);
 	} else {
-		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, mix(3.0, 9.0, smoothstep(20.0, 80.0, dist)), 1.0, g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.24, 0.4, 0.17), c * vec3(0.5, 0.56, 0.52), steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02));
+		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, mix(3.0, 9.0, smoothstep(20.0, 80.0, dist)), 1.0, g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.24, 0.4, 0.17), c * vec3(0.5, 0.56, 0.52), steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02)); c = mix(c, vec3(0.135, 0.168, 0.058) * (0.55 + 0.5 * n2(wp.xz * 0.021 + 5.0) + 0.35 * n2(wp.xz * 0.19) + 0.25 * n2(wp.xz * vec2(1.1, 0.7))), 0.75 * (1.0 - steep) * smoothstep(12.0, 42.0, dist));   /* far off, where no blades stand any more, the ground has their colour */
 		field(wear, dist, c, n);
+		vec2 lane_m = texture(lanes, (wp.xz + half_size) / (2.0 * half_size)).rg; float off = lane_m.x * 16.0 - 4.0 + (wear - 0.5) * 0.3, lawn = smoothstep(0.17, 0.23, lane_m.y);
+		if (lawn > 0.0) { vec3 s = c, sn = n; lay(2.0, 2.2, 1.0, s, sn); s *= vec3(0.26, 0.44, 0.15) * mix(0.9, 1.12, wear) * mix(0.93, 1.07, step(0.5, fract(wp.x / 2.4))); c = mix(c, s, lawn); n = mix(n, sn, lawn); }
+		if (off < 2.0) { vec3 verge = c, r = c, rn = n; lay(3.0, 3.0, 1.0, verge, rn); verge *= vec3(1.0, 0.86, 0.66); c = mix(c, verge, (1.0 - smoothstep(0.2, 1.4, off + (wear - 0.5) * 1.2)) * 0.75 * (1.0 - lawn)); lay(0.0, 6.0, 1.0, r, rn); r *= mix(0.8, 1.3, wear); float on = 1.0 - smoothstep(-0.12, 0.12, off), rim = smoothstep(0.32, 0.2, abs(off + 0.45)) * 0.35; c = mix(c, mix(r, vec3(0.6), rim), on); n = mix(n, rn, on); }
 		float beach = smoothstep(33.0, 25.0, inland + (wear - 0.5) * 9.0); if (beach > 0.0) { vec3 s = c, sn = n; lay(3.0, mix(1.6, 6.0, smoothstep(12.0, 60.0, dist)), 1.0, s, sn); s = mix(s, vec3(dot(s, vec3(0.33))), 0.45) * vec3(2.4, 2.1, 1.7); c = mix(c, s, beach); n = mix(n, sn, beach); }
 	}
 	float wet = 1.0 - smoothstep(0.05, 0.45, wp.y + 0.12 * wear); c *= mix(1.0, 0.45, wet); n.b = mix(n.b, 0.22, wet);

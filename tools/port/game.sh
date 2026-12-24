@@ -3,11 +3,11 @@
 # Result: godot/out/build/DEEPMAW-windows.zip (unpack, double click DEEPMAW.exe) and the same game for Linux in out/build/linux. Nothing of it is committed.
 set -e
 cd "$(dirname "$0")/../../godot"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
+rm -f assets/kaiju/*.webp assets/kaiju/*.webp.import   # taken out of older models once; nothing uses them, they would only be packed
 echo "$(git rev-parse --short HEAD) $(date -u +%Y-%m-%d)" > build.txt
-"$GODOT" --headless --path . --import >out/import.log 2>&1
-python3 ../tools/port/textures.py; "$GODOT" --headless --path . --import >out/import.log 2>&1
+python3 ../tools/port/textures.py; "$GODOT" --headless --path . --import >out/import.log 2>&1   # before the import, or every build would pack all pictures twice
 # the monsters' 150 to 180 meshes each are joined here once instead of at every start (game/Kaiju/KaijuBake.cs); taken away again at the end, a working copy uses the .glb
-trap 'rm -rf "$B/../../assets/kaiju/joined"; git -C "$B/../.." checkout -q -- assets/kaiju/hide' EXIT; dotnet build -v q -p:Optimize=true >out/bake.log 2>&1; "$GODOT" --headless --path . res://demo/bake.tscn >>out/bake.log 2>&1 || true; grep -q "BAKED 16 forms, 0 failed" out/bake.log || { echo "FAILED: joining the monsters, see godot/out/bake.log"; exit 1; }
+trap 'rm -rf "$B/../../assets/kaiju/joined"; git -C "$B/../.." checkout -q -- assets/kaiju/hide; cp "$B/../export_presets.keep" "$B/../../export_presets.cfg"' EXIT; cp export_presets.cfg out/export_presets.keep; python3 -I ../tools/port/unused.py; dotnet build -v q -p:Optimize=true >out/bake.log 2>&1; "$GODOT" --headless --path . res://demo/bake.tscn >>out/bake.log 2>&1 || true; grep -q "BAKED 16 forms, 0 failed" out/bake.log || { echo "FAILED: joining the monsters, see godot/out/bake.log"; exit 1; }
 for P in Windows Linux; do "$GODOT" --headless --path . --export-release $P >"out/export-$P.log" 2>&1 || true; if grep -E "^ERROR|error CS|Exception" "out/export-$P.log" | sort -u | head -8 | grep .; then echo "FAILED: $P"; exit 1; fi; done
 for P in windows linux; do { sed 's/DEEPMAW Speed Test/DEEPMAW/' speedtest/LICENCES.txt; echo; echo "Everything made by others that is in the game:"; echo; cat LICENSES.md; } | sed 's/$/\r/' > "$B/$P/LICENCES.txt"; done
 # the packed game itself must show a picture of three modes without an error in its log (once it was silent: the sounds were not in the package)

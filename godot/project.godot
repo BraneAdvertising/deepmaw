@@ -79,6 +79,14 @@ look_flash={
 "type": "vec4",
 "value": Vector4(1, 0, 0, 0)
 }
+look_ball={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+look_air={
+"type": "vec2",
+"value": Vector2(1, 1)
+}
 look_shade={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
