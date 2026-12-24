@@ -1,4 +1,4 @@
-using System; using System.IO; using System.Linq; using System.Text; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Progress;
+using System; using System.IO; using System.Linq; using System.Text; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Combat; using Deepmaw.Core.Progress;
 static class ProgressChecks
 {
     static Profile Full()
@@ -7,7 +7,7 @@ static class ProgressChecks
         p.Beat[2] = 4; p.LostTo[1] = 3; p.Done.Add("spawn"); p.Done.Add("beach"); p.Enter["wanted"] = new Life { HeightM = 2.25, Levels = new[] { 0, 1, 0, 2, 0 }, Counts = new[] { 0, 3.5, 0, 9, 0 }, Eaten = 321, Seconds = 400, Gone = { Species.Skritch } }; return p;
     }
     static void Set(Match m, string what, object v) => typeof(Match).GetProperty(what).SetValue(m, v);
-    static Match Over(Setup s, Action<Match> arrange) { var w = new World(s.Seed); Scatter.Fill(w); var g = new Match(w, s, new Sparring()); w.Step(); arrange(g); return g; }
+    static Match Over(Setup s, Action<Match> arrange) { var w = new World(s.Seed); Scatter.Fill(w); var g = new Match(w, s, new Brawl()); w.Step(); arrange(g); return g; }
 
     public static void Run(Action<string, bool, string> Check)
     {

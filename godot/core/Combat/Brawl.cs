@@ -29,6 +29,7 @@ public sealed class Brawl : IBrawl
     public float HurtAt(int id) => f[id].HurtAt;
     public int HurtBy(int id) => f[id].HurtBy;
     public bool Fighting(int id) => f[id].Foe >= 0;
+    public void Stay(int id, float seconds) { if (f[id].Down > 0) f[id].Down += seconds; }
     public void Heal(int id, float share) => f[id].Health = MathF.Min(1, f[id].Health + share);
     public void Enter(Monster m, Skill s, bool computer)
     {
@@ -55,9 +56,9 @@ public sealed class Brawl : IBrawl
     void Body(Fighter a, float dt)
     {
         var m = a.M; float now = w.Time; a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
-        float have = m.Mass + m.Stomach, ate = have - a.fed; a.fed = have; bool hot = now - a.HurtAt < 6;
-        if (ate > 0 && a.Health < 1) a.Health = MathF.Min(1, a.Health + MathF.Min(EatHealMost, EatHeal * ate / m.Mass) * (hot ? EatHot : 1));
-        if (a.Down <= 0 && a.Health < 1 && now - a.HurtAt > RegenDelay) a.Health = MathF.Min(1, a.Health + Regen * dt);
+        float have = m.Mass + m.Stomach, ate = have - a.fed; a.fed = have; bool hot = now - a.HurtAt < 6; float calm = Calm(m) ? 1 : Hunted;
+        if (ate > 0 && a.Health < 1) a.Health = MathF.Min(1, a.Health + MathF.Min(EatHealMost, EatHeal * ate / m.Mass) * (hot ? EatHot : 1) * calm);
+        if (a.Down <= 0 && a.Health < 1 && now - a.HurtAt > RegenDelay) a.Health = MathF.Min(1, a.Health + Regen * calm * dt);
         a.Parts.Step(dt, now - a.HurtAt > Parts.Calm);
         if (a.Flying && !m.Air) { a.Flying = false; a.Prone = 0.8f + 0.5f * Big(m.R); w.Emit(EventKind.Down, m.X, m.Y, m.Z, m.R, m.Id, a.ThrownBy); }
         if (a.Prone > 0) a.Prone -= dt;
@@ -74,6 +75,7 @@ public sealed class Brawl : IBrawl
         if (!a.Computer) m.GuardYaw = m.In.Guard ? m.In.AimYaw : float.NaN;   // guard held: it faces where the player looks and its feet go anywhere
     }
 
+    bool Calm(Monster m) { for (int i = 0; i < n; i++) if (f[i] is { } o && o.Foe == m.Id && o.M.Alive && o.Down <= 0) { float dx = o.M.X - m.X, dz = o.M.Z - m.Z, r = HuntedNear * m.R; if (dx * dx + dz * dz < r * r) return false; } return true; }
     /// <summary>What its player or its mind asks for in this step.</summary>
     void Want(Fighter a, float dt)
     {
