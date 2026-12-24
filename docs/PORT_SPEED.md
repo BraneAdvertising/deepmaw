@@ -6,6 +6,24 @@ Two tools; the card's side is `tools/port/budget.sh` (ultra lane).
 
 **What the numbers mean.** Measured on a 4-core cloud machine without a graphics card. Good anywhere: ranking, garbage, which part made a long picture. Only for old against new on one machine: the milliseconds. Not in them: the engine's own work for the card, uploads, drawing. Two matches run at the same time in match.sh, so single long pictures can come from the machine: believe one only if it comes back.
 
+## State of 2026-12-24, late evening: memory on the card, programs, the first minute
+**What lies on the card**, MB at rest at 1280 x 720, counted by the engine (`tools/port/memory.sh <name> <seconds> --quality=low --mode=free --r=1 --cardlist=130`, one at a time, nothing beside it):
+| | title | town, R 1 | second sea, R 300 | continents, R 60 000 |
+|---|---|---|---|---|
+| Low | 475 | 848 | 657 | 603 |
+| Medium | 479 | 998 | not measured | 775 |
+| High | 541 | 1266 (1354 while loading) | 1034 | 970 |
+| Ultra | 627 | 1406 (1561) | not measured | 1107 |
+
+At the sizes people play at, MB at rest (highest seen while loading): 1920 x 1080 Low 902 in the town, 653 in space; Medium 1121 (1246); High 1419 (1560) in the town, 1129 at R 40, 1143 (1294) in space. 2560 x 1440 Ultra: up to 2364 while loading; at rest not measured, the machine ran out of memory. The goals were 2, 3, 5 and 8 GB.
+**Why a drawn game takes 7 to 12 GB here:** the software card. Its driver keeps the machine code of every drawing program, about 16 MB each: 2.8 GB with 11 programs, 10.2 GB with 479, while the card's own share stood still. That it is the machine code is inferred; the driver does not say. The packed game does the same. A real PC needs the card's share there and roughly 1.5 GB of main memory.
+**Largest on Low in the town:** monsters 219 MB (331 before: Low and Medium read their pictures from 2048 on, `Look/Sized.cs`), town pictures 117, shapes 94, pictures made by the game 48, herds 37, sky 20. Largest single ones: the town's facades 27 + 27, ground and walls 4 x 16, sea foam and leaves sheet 16, milky way 11 (not packed), clouds 9, grass map 8, title picture 8 and logo 8 (both stay in the match, not packed).
+**Loading goes through the chosen level and those below it** (`Quality.Wanted`), not all four: Low builds 357 programs instead of 513. A higher level chosen later is prepared behind a page with a bar (`Stage.Higher`); online it changes at once.
+**No programs after the start:** 23 came in the first two seconds, with the first coral or starfish loaded from the disk. The engine orders programs when a mesh is loaded, and only for features of the picture already in use, so one model of each of the five kinds of material is loaded after the tour (`SeaAnimal.First`). programs.sh passes at R 1, 12, 40, 300, 5000 and 30 000 000. Found with the engine's `--verbose`, which names every file it loads.
+**The first 60 s of a match:** twelve starts (R 0.3, 1.1, 4, 12), 43,200 pictures, processor side: longest 32 ms.
+**Space bodies:** 17 to 30 ms more than a plain ball of picture height at 1080p on four cores. Leaving out fine steps of the noise was tried: not faster, and Low lost relief; taken out again.
+**The first start on a new PC**, packed game, software card, all caches empty: pictures and monsters 20 s (its bar moves with every picture); then START to READY 8 to 9 s, and the drawing programs: 272 s on Low; High was cut off after 7 minutes; with the caches filled 118 s on High. Seconds of the software card; what a real card takes is not known, only the number: 375 programs on Low, about 620 on High. **The bar does not move all the time:** the first picture builds most programs in one go and nothing can be drawn meanwhile (59 of 105 s with filled caches, 85 of 169 with empty ones). Measured before `Unveil` (another lane), which now shows the parts of the world one after the other and counts them; the bar follows it. Not measured again.
+
 ## State of 2026-12-24, night
 **Leftover engine handles** (what waits for .NET's finalizers, and makes a collection long). Two makers, both gone; a new one is found with `MORE=--handles=names bash tools/port/match.sh free:60000` (part by part) or `--census=40` in the soak (everything, sound included):
 | | before | after |
