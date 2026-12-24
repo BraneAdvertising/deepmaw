@@ -4128,3 +4128,10 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - "the street lives" fails on an untouched port/next too (1.62 ms a step, limit 1.5).
 - Picture: docs/art/port/kaiju_stomp.jpg.
 - Tests: godot/test 262 passed, 1 failed; failed: the street lives  2116 of 3000 people and 473 of 500 c; test/fight all passed before the change of the stomp's pose (which the rules do not see).
+
+## 2026-12-24 Port, lead session: slow tests of the joined state
+- Joined since the last entry: fight (a chance while lying, giants), anim (weight, swimming, stomps), audio (chapters 4 to 6, life sounds), sky (Earth from space, same distance at every level).
+- Slow tests on 741e18e1: fight 83 PASS, story 42 PASS, scale 17 PASS, perf 18 PASS, all 0 FAIL; modes 30 PASS, 1 FAIL (newcomer 89, 57, 40 %, with the modes lane); net_test 358 PASS, 1 FAIL ("the small animals are near where the host has them": 0.041 m off, which is good, but 165 words where the test asks for more than 200; given to the online lane).
+- Quick tests on 3a33ff0a: core 274, city 25, sound 10 PASS; same 22 PASS, 2 FAIL as stored, after changes of the fight lane in core/Combat and core/Ai. Sums stored anew on the state with anim, 24 PASS.
+- Not run on the state of this commit: the slow tests.
+- The play lane's more human player won 6 of 24 Normal duels and 17 of 24 Easy ones (measured by the modes lane, seen in its running work): the simple newcomer of test/modes flatters.
