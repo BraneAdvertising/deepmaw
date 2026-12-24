@@ -3259,6 +3259,15 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real graphics card, blue lights in motion, a flattened car of the new kinds by eye, online (SameTest numbers change), the exported game.
 - Not started: road surface and crossings, lamps and signs, shop fronts, doors, waiting at crossings, dogs and pigeons, 600 cars and 3000 people.
 
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 10b: port/next joined again; a body under water was seen twice; spray on every coast
+- sea.gdshader: the colour of the water was taken from the depth at the straight look, the picture under it at the bent look, so a swimmer had a second, pale, unbroken outline (reported by the speed lane). Both now use the bent look.
+- LipSpray.cs: drops fly off the breakers of the nearest island, not only of the first one.
+- core/Sea (SeaLife, Reef, Coasts): sines and powers from `Exact`, so that every computer makes the same sea. The lands of the next sea (the play lane's new work) have no surf: they are only met at sizes for which it is a line of foam.
+- godot/test/scale: the fingerprint of the world changed to 0AB78B8B824B00D7, because reef and animals are now part of it. It was already failing on port/next (EB1D56AFE6BE1735). Stable over two runs here; not compared with another kind of computer.
+- Tests on the merged code: fight 62 PASS; scale 18 PASS (once, with other tests running beside it, "the two seas are made quickly" failed at 489 ms); godot/test 1 FAIL (houses), story 31 PASS 1 FAIL (police), modes 28 PASS 2 FAIL (newcomer 70 / 35 / 29 %, Feast 17 % eaten, R 22.9). Those four failures come from untouched port/next too, with the same numbers except Feast (R 20.2 there). "In a match everybody goes on to the islands" fails on port/next and passes here.
+- Picture docs/art/port/coasts_2.jpg.
+- Not verified: a real card, motion by eye, online.
+
 ## 2026-12-24 Port, open sea (branch h33/nature): h33/sea c0641c4 joined with port/next 6a29929
 - h33/sea did not have the fix for waves seen from a low eye and changed the same line; its side alone would have made them glass again. sea.gdshader now has both: thickness counts where sky or land lies behind the wave, for the straight and for the bent look. Also joined by hand: SeaView (its wedges, sea bed and coasts; `eye_wet`; prepared names), IslesView (its coasts, my woods), IslandView, SeaDemo, Main (side of port/next; the `--parts` tool stays removed as there).
 - godot/test/same: the stored sums on port/next were old ones, put back by the merge of 720e97d, so 5 checks failed there. Stored again; the sea merge does not change them. godot/test/scale: fingerprint as h33/sea recorded it.
@@ -3435,6 +3444,7 @@ Picture: `docs/art/port/city_6.jpg`.
 Cost: the picture of the test's torn house has 9732 triangles, before 6138; worked out in 2.64 ms on a worker thread. Whole scene in a heavy moment at night (R 12): 921 draw calls, 4.5 million triangles, software drawing.
 
 **Not verified:** a real card; the time for handing over meshes in play was not measured again. Falling pieces carry no furniture.
+
 
 ## 2026-12-24 · look lane (h33/sky), port part 5 · the sea's light in every mode, a day that passes, the bolt, the view from high up
 **Goal (lead session):** seven points after 564077b, merged first (a fast-forward).
@@ -3714,3 +3724,14 @@ Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above
 - Tests: net_test all passed (new: `foot`, soldiers in `forces`); test/modes 31 PASS. Real programs, 150 to 180 ms, 3 % lost: PARTY=cut (18 s without a line in a duel: back, same result), PARTY=slow (one guest builds for 14 s, one draws 5 pictures a second, one comes 30 s late into a running match), PARTY=foot: all passed. PARTY=last 15 times more: no crash; twice a FAIL that was not a crash (the last digit above; eight programs at once on this machine, which ran out of memory: one needs 1.8 GB).
 - The crash of step 6: the kept end of its output shows a background thread of the engine. One suspicion, sound buses changed while the sound thread mixes, did not crash in 170 000 changes in a small project. Not found.
 - Not verified: Survival together by eye, on Windows, with a gamepad; more than two people on foot; balance for two (the monsters are as many and as keen as for one).
+## 2026-12-24 · look lane (h33/sky), port part 6 · the Earth is a ball, memory of the look, clouds without speckles
+**Goal (lead session):** memory of sky, shadows and haze; a horizon that bends from about 300 m up, with the ball seen from space, no jump; near clouds at R 600; the zigzag in storm clouds.
+- **Memory, measured** (`demo/look.tscn -- --mem`, 1640 x 923, MB on the card): the whole demo Low 209, Medium 334, High 356, Ultra 492. Of it shadows 8 / 32 / 32 / 128, stored light of the sky 34 at every level, haze 0 / 0 / 10 / 10, FSR 2 0 / 84 / 97 / 102. So the 8.5 GB of a warmed game are not the look. Stored sky light halved in size on Low and Medium: 26 MB less there.
+- **The ball:** `shaders/look/ball.gdshaderinc` + `game/Look/Ball.cs`, the same sums twice. For the picture only; rules, collisions and `wp` in the shaders stay flat. 1 / R grows from 0 at 250 m of camera height; 300 km at 1 km (more than true, or nobody would see it), then with the height to the true 6371 km at about 160 km. Bent in the vertex step: sea, isles, blocks, both grounds, houses, ruins, trees, rocks, lamps, beams, cloud layer. Whole objects through `Ball.Of`: rivals (Main, Online), ships. NOT bent, because they are only drawn close by: grass, people, cars, street things, sea animals, spray, effects.
+- **For other lanes:** a new shader for something seen from afar needs `#include "../look/ball.gdshaderinc"` and, as the last line of vertex(), `VERTEX = bend(VERTEX, MODEL_MATRIX);`. World patterns must be taken before it.
+- **Sky from high up:** the horizon goes down with the ball, clouds overhead end between 3 and 16 km, the air between 12 and 90 km: then a thin rim, black above, stars by day.
+- **Clouds below:** they come in from 1450 m instead of 1230 m of camera height, so there is no grey film at R 600; from 2 km up they gather in large systems, so the pattern no longer repeats to the horizon.
+- **Zigzag and speckles in the sky's clouds:** the picture of the clouds is drawn with scattered steps; the sky read one point of it, now the mean of four.
+**Picture:** docs/art/port/look_7.jpg: R 1200 before, R 2500 now; R 150, R 600; R 20000 at 15:00 and 17:30; night at R 150, 9 km from home; the old zigzag (top right of the last picture).
+**Tests:** builds; no core file changed, so the core tests were not run again.
+**Not verified:** a real card; a climb in motion (only still pictures at five sizes); that the zigzag itself is gone (the same storm not taken again yet); online; programs.sh; everything above 130 km from the hero, where the sea's mesh ends.

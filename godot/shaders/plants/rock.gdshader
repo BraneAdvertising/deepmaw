@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "../look/ball.gdshaderinc"
 // The face of a boulder (web: ROCK_GLSL in js/flora.js): soft beds, cracks, chips, crystals, iron, lichen, moss on top, soil at the foot. Colour and relief hang on metres, so a pebble and a crag have the same grain.
 global uniform vec4 look_wet;
 varying vec3 op;
 varying vec3 wn;
 varying flat float dice;
 varying flat float size;
-void vertex() { float s = length(MODEL_MATRIX[1].xyz); op = VERTEX * s; size = s; dice = INSTANCE_CUSTOM.x; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
+void vertex() { float s = length(MODEL_MATRIX[1].xyz); op = VERTEX * s; size = s; dice = INSTANCE_CUSTOM.x; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); VERTEX = bend(VERTEX, MODEL_MATRIX); }
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void fragment() {

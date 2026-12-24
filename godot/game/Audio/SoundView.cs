@@ -29,7 +29,7 @@ public partial class SoundView : Node3D
     /// <summary>Somebody speaks: the music steps back. Silent: a film with a sound of its own runs, nothing of the world is heard.</summary>
     public bool Talk, Silent;
     public SoundScore Score { get; private set; } public SoundBank Bank { get; private set; } public SoundMix Mix { get; private set; } public int Started;
-    readonly World world; readonly Monster hero; readonly float hour;
+    readonly World world; readonly Monster hero; float hour; /* the clock time, for matches in which the day passes */ public float Hour { set => hour = value; }
 
     sealed class Voice { public AudioStreamPlayer3D P; }
     readonly Voice[] voices = new Voice[Places.All];
@@ -190,7 +190,7 @@ public partial class SoundView : Node3D
     /// <summary>What the island and the sea alone tell about the place of the ear.</summary>
     void Place()
     {
-        var A = Around; A.Under = ear.Y < world.Sea.Height(ear.X, ear.Z, world.Time); { float at = sky?.Hour ?? hour; /* the day may pass */ A.Night = at < 5.5f || at > 20; } float inland = world.Island.Inland(ear.X, ear.Z), up = ear.Y - MathF.Max(0, world.Island.HeightAt(ear.X, ear.Z));
+        var A = Around; A.Under = ear.Y < world.Sea.Height(ear.X, ear.Z, world.Time); A.Night = hour < 5.5f || hour > 20; float inland = world.Island.Inland(ear.X, ear.Z), up = ear.Y - MathF.Max(0, world.Island.HeightAt(ear.X, ear.Z));
         if (sky != null) A.Rain = sky.Now.Rain; A.High = Num.Smooth(0, 1, MathF.Log(MathF.Max(1, up / 6)) / MathF.Log(60)); A.Shore = (1 - Num.Smooth(30, 160, inland)) * (1 - 0.6f * A.High);
     }
     void Beds(float dt)

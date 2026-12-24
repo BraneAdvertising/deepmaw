@@ -37,9 +37,25 @@ public partial class LookDemo : Node3D
     }
     public override void _Process(double delta)
     {
+        if (Main.Arg("mem") != null) { if (!asked) { asked = true; Memory(); } return; }
         if (day > 0) look.Hour = (look.Hour + (float)delta * 24 / day) % 24;
         if (Main.Arg("flash") != null && frames == (int)Main.ArgF("frames", 12) - 2) { if (Main.Arg("bolt") != null) look.Strike(Main.ArgF("bolt", .2f), Main.ArgF("km", 1)); else look.Strike(); }
         if (Main.Arg("switch") != null) Switch(delta); else if (shot != null && ++frames == (int)Main.ArgF("frames", 12)) Shoot();
+    }
+    bool asked;
+    /// <summary>--mem: what the sky, the shadows and the haze take on the card at each level, in MB: the whole, then the change when one part is made as small as it goes.</summary>
+    async void Memory()
+    {
+        async System.Threading.Tasks.Task<double> Mb() { for (int i = 0; i < 9; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); return RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576.0; }
+        await Mb(); foreach (var l in Quality.Levels)
+        {
+            Quality.It.Set(l); var e = GetViewport().World3D.Environment; for (int i = 0; i < 40; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); double all = await Mb(); var line = $"MEM {l.Id}: all {all:F0}";
+            RenderingServer.DirectionalShadowAtlasSetSize(256, true); line += $", shadows {all - await Mb():F1}"; RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); await Mb();
+            var r = e.Sky.RadianceSize; e.Sky.RadianceSize = Sky.RadianceSizeEnum.Size32; line += $", light of the sky {all - await Mb():F1}"; e.Sky.RadianceSize = Sky.RadianceSizeEnum.Size128; line += $" (with 128: {all - await Mb():F1} less)"; e.Sky.RadianceSize = r; await Mb();
+            e.VolumetricFogEnabled = false; line += $", haze {all - await Mb():F1}"; e.SsaoEnabled = false; line += $", dark corners {all - await Mb():F1} with it"; e.GlowEnabled = false; line += $", glow {all - await Mb():F1} with them"; Quality.It.Refresh(); await Mb();
+            GetViewport().Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear; line += $", FSR 2 {all - await Mb():F1}"; GD.Print(line);
+        }
+        GetTree().Quit();
     }
     /// <summary>--switch: goes through all levels and says how long the slowest picture after each change took and what was compiled.</summary>
     int turn = -1, wait = 25; double worst, calm; long had, tick;
