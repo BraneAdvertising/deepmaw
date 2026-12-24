@@ -15,7 +15,7 @@ public partial class SoundView
     void Sea(SoundBank b)
     {
         bull = b.Cue("bull.call", pri: 6, carry: 2.6f, gap: 3, mood: 0.1f); spout = b.Cue("spout", pri: 4, carry: 2, gap: 1); squid = b.Cue("squid.rasp", pri: 6, carry: 2.2f, gap: 2, mood: 0.1f); gape = b.Cue("gape.call", pri: 6, carry: 2.6f, gap: 3, mood: 0.12f); slap = b.Cue("slap", pri: 6, carry: 2.2f, gap: 0.3f, mood: 0.2f); slap.Heavy = 0.5f;
-        whalesong = b.Cue("whalesong", Core.Sound.Kin.Town, 1, 5, 6); hull = b.Cue("hull", pri: 5, carry: 2, gap: 0.3f); ferry = b.Cue("horn.ferry", Core.Sound.Kin.Town, 2, 3, 4); lockon = b.Cue("lockon", pri: 7, carry: 3, gap: 4, mood: 0.2f); dive = b.Cue("dive", pri: 3, gap: 1.5f);
+        whalesong = b.Cue("whalesong", Core.Sound.Kin.Town, 1, 5, 6); hull = b.Cue("hull", pri: 5, carry: 2, gap: 0.3f); ferry = b.Cue("horn.ferry", Core.Sound.Kin.Town, 2, 3, 4); lockon = b.Cue("lockon", pri: 7, carry: 5.5f, gap: 4, mood: 0.2f); dive = b.Cue("dive", pri: 3, gap: 1.5f);
         doorSlam = b.Cue("door.slam", Core.Sound.Kin.Town, 1.3f, 1.2f, 0.18f); doorOpen = b.Cue("door.open", Core.Sound.Kin.Town, 0.6f, 0.8f, 2.5f); doorBurst = b.Cue("door.burst", Core.Sound.Kin.Town, 2, 1.4f, 0.35f);
     }
 
@@ -59,7 +59,7 @@ public partial class SoundView
         if (Reactor is { Dead: false } R && R.Rise > 0) { var at = V(R.Boss); Hold(R.Phase > 1 || R.Lying ? "shorted" : "machine", R.Boss.Id, R.Melting ? -17 : R.Phase > 1 ? -25 : -28, at, 2.2f, R.Melting ? 1.7f : R.Lying ? 0.8f : 1, "Near", R.Boss.R); if (R.Melting || R.Phase >= 3 && R.Lying) Hold("klaxon", 1, R.Melting ? -21 : -27, at, 3, R.Melting ? 1.25f : 1, "Town", R.Boss.R); }
     }
     /// <summary>A boat between somebody's jaws.</summary>
-    bool Boat(int kind, Vector3 at, float size, float r) { if (kind != (int)FoodKind.Boat && !(Shore.Is(kind) && Shore.Of(kind).Habit == Habit.Sail)) return false; Play(hull, at, size, 1); Play(size > 5 ? bigsplash : splash, at, size, 0.7f); return true; }
+    bool Boat(int kind, Vector3 at, float size, float r) { if (kind != (int)FoodKind.Boat && !(Shore.Is(kind) && Shore.Of(kind).Habit == Habit.Sail)) return false; float big = MathF.Max(size, 0.6f * r); Play(hull, at, big, 1); Play(big > 5 ? bigsplash : splash, at, big, 0.7f); return true; }
 
     // ------------------------------------------------------------------ doors
     byte[] through;
