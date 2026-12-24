@@ -8,8 +8,8 @@
 // Read by the match when it begins (cfg.sdiff), so Restart, a checkpoint and the next chapter keep it; a change in the menu counts from the next start on.
 export const SDIFF = {
   easy: { name: 'Easy', in: 0.6, step: -1, cap: 1.05, boss: { ray: 0.35, blow: 0.8, hit: 1.35, ai: 'normal', aggr: 0.5, falls: 6 } },
-  normal: { name: 'Normal', in: 1, step: 0, cap: 1.22, boss: { ray: 1.6, blow: 1.6, hit: 0.78, ai: 'hard', aggr: 0.9, falls: 3 } },
-  hard: { name: 'Hard', in: 1.3, step: 1, cap: 1.7, boss: { ray: 1.7, blow: 1.7, hit: 0.72, ai: 'brutal', aggr: 0.95, falls: 2 } },
+  normal: { name: 'Normal', in: 1, step: 0, cap: 1.22, boss: { ray: 1.45, blow: 1.45, hit: 0.84, ai: 'hard', aggr: 0.9, falls: 3 } },
+  hard: { name: 'Hard', in: 1.3, step: 1, cap: 1.7, boss: { ray: 1.5, blow: 1.5, hit: 0.78, ai: 'brutal', aggr: 0.95, falls: 2 } },
 };
 const AI = ['easy', 'normal', 'hard', 'brutal'];
 export const diffOf = (k) => (Object.prototype.hasOwnProperty.call(SDIFF, k) ? k : 'normal');

@@ -149,7 +149,7 @@ function telegraph(G, e, p) { // the warning the player reads: a ring on the gro
 function endAttack(G, e) { const m = e.hzM; if (m && m.hzN > 0) m.hzN--; e.hzM = null; e.hzP = null; e.pitch = 0; e.oy = 0; }
 /** per-frame: attackers that are chasing / winding up / recovering. The creature's own updater stands still while e.hzM is set (reactions.js). */
 export function tickHazards(G, dt) {
-  const list = worldList(G, '_hz'); if (!list.length) return; const ents = G.ents;
+  const list = worldList(G, '_hz'); if (!list.length) { const ms = G.monsters; for (let i = 0; i < ms.length; i++) ms[i].hzN = 0; /* a world change drops the list, not this count: two left over and nothing ever attacked it again */ return; } const ents = G.ents;
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i], m = e.hzM, p = e.hzP;
     if (!m || !e.alive || e.abs || e.phys || !m.alive || (e.rx && e.rx.trip > 0)) { if (m) endAttack(G, e); list[i] = list[list.length - 1]; list.pop(); continue; }

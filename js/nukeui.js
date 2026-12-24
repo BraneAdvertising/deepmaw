@@ -2,6 +2,7 @@
    (a CSS filter on the game canvas only, so the HUD keeps its colour), with a low rumble and a light shake. The one thing left in colour
    is the Atomic Breath button, which pops, spins a radiation ring and wears an UNLOCKED tag for a few seconds (desktop: the Q slot;
    phones: the touch button). Styles: index.html, body.nk-moment / .nk-new / .nk-call. */
+import { label } from './keys.js';
 export function showNukeUnlock(g, opts = {}) {
   if (typeof document === 'undefined') return;
   const touch = !!(g && g.touchMode), body = document.body, hold = opts.hold || 2100;
@@ -19,7 +20,7 @@ export function showNukeUnlock(g, opts = {}) {
   const tag = (el) => {
     for (const o of el.querySelectorAll('.nk-call')) o.remove();
     const call = document.createElement('div'); call.className = 'nk-call';
-    call.innerHTML = `<b>UNLOCKED</b><span>${touch ? 'tap ☢' : 'press Q'}</span>`;
+    call.innerHTML = `<b>UNLOCKED</b><span>${touch ? 'tap ☢' : `press <u data-key="roar" style="text-decoration:none">${label('roar')}</u>`}</span>`;
     if (touch) {   /* round touch buttons clip their children: float the tag above the button instead */
       const r = el.getBoundingClientRect(); call.classList.add('fx'); call.style.left = `${r.left + r.width / 2}px`; call.style.top = `${r.top + r.height / 2 - (el.offsetHeight || r.height) / 2 - 16}px`;   /* from the unscaled size: the button may be mid-animation */ document.body.appendChild(call);
     } else el.appendChild(call);

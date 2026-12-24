@@ -1,0 +1,47 @@
+// The story's scenes (js/story_open.js, story_reel.js, story_paper.js, js/cine.js skipTo). PART=open (default): chapter 2 opens on its place, a first skip leads to the hero's card, a second into play, the narrator does not
+// repeat himself, Play again goes straight to the card, the closing scene shows the front page with a photograph and leaves nothing behind. PART=reel: the newsreel's test site comes and goes, the hero is back where it was.
+process.env.H_PORT = process.env.H_PORT || '8890';
+const H = require('./h.js'), start = H.start; H.start = async (o) => { const t = await start(o); await t.page.addInitScript(() => { const si = window.setInterval; window.setInterval = (fn, ms, ...a) => (/lastUpd/.test(String(fn)) ? 0 : si(fn, ms, ...a)); }); return t; };   /* no watchdog: js/cine.js ends a scene whose first picture takes 8 s, which happens on a busy machine */
+const C = require('./common.js'), PART = process.env.PART || 'open'; let bad = 0;
+const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'PASS ' : 'FAIL ') + n + (x !== undefined ? '  ' + JSON.stringify(x) : '')); };
+(async () => {
+  const done = { open: ['spawn'], beat: ['spawn'], reel: [] }[PART], t = await C.startChapter(PART === 'reel' ? 'spawn' : 'beach', done), p = t.page;
+  const ev = (f, a) => p.evaluate(f, a), fr = (n) => ev((n) => { const g = window.__dm; for (let k = 1; k < n && g.state === 'play'; k++) { g.pad.poll(1 / 30); g.step(1 / 30); } return window.__fr(1); }, n);   /* the last step is drawn, the others only counted: drawing takes a second here */
+  try {
+    await ev(() => { window.st = () => { const g = window.__dm, c = g.cine.active; return c ? { id: c.scene.id, i: c.i, to: c.scene.skipTo | 0, n: c.shots.length, cap: document.querySelector('#cine .cs').textContent } : null; }; });
+    if (PART === 'open') {
+      let s = null; for (let i = 0; i < 12 && !(s = await ev(() => st())); i++) await fr(2);
+      ok('the chapter opens on shots of its place before the hero', s && s.id === 'story-card' && s.to >= 2 && s.n === s.to + 1, s); await fr(45); s = await ev(() => st());
+      ok("the first caption is the narrator's own line", s && /SUNSET BEACH/.test(s.cap), s && s.cap);
+      ok('the size strip waits for the hero', await ev(() => !document.querySelector('#cine .cy')));
+      await ev(() => window.__dm.cine.skip()); s = await ev(() => st()); ok("a skip goes to the hero's card, not into play", s && s.i === s.to, s); await fr(20); ok('the strip is there now', await ev(() => !!document.querySelector('#cine .cy')));
+      const head = await ev(() => { const g = window.__dm, P = g.player, h = window.innerHeight, v = P.mouthPos.clone().set(P.x, P.y + 2.3 * P.R, P.z).project(g.camera), b = document.querySelector('#cine .cb').getBoundingClientRect().height; return { y: Math.round((1 - v.y) / 2 * h), bar: Math.round(b) }; }); ok("the hero's head is under the upper bar", head.y > head.bar, head);
+      await ev(() => window.__dm.cine.skip()); ok('a second skip ends the scene', !(await ev(() => st())));
+      for (let i = 0; i < 20 && (await ev(() => window.__dm.player.intro > 0)); i++) await fr(10); await fr(40);
+      ok('the narrator does not say his opening again', await ev(() => { const vo = window.__dm.story.vo; return vo.ready && vo.opening.length > 0 && vo.opening.every((r) => vo.said.has(r.id)) && !(vo.cur && vo.opening.includes(vo.cur.r)); }));
+      const p0 = await ev(() => { const g = window.__dm; g.story.goalState = () => ({ ok: true, txt: '', v: 1 }); return g.renderer.info.programs.length; }); await fr(4);
+      let page = null, all = [], y = null; for (let i = 0; i < 60; i++) { await fr(15); await p.waitForTimeout(20); const q = await ev(() => { const e = document.querySelector('#cine .np'); return { s: st(), np: e ? { h: e.querySelector('.h').textContent, pic: !!e.querySelector('canvas'), cap: document.querySelector('#cine .cs').textContent } : null, end: window.__dm.state }; }); if (q.np && !page) page = q.np; if (q.s) all.push(q.s.id); y = q; if (q.end === 'end') break; }
+      ok('the closing scene ends on the front page, with a photograph', page && /beach/i.test(page.h) && page.pic, page); ok('then the end screen', y && y.end === 'end', y && y.end);
+      ok('no program was compiled by the closing scene', (await ev(() => window.__dm.renderer.info.programs.length)) === p0, p0); await p.waitForTimeout(700); ok('the page is taken away', await ev(() => !document.querySelector('#cine .np')));
+      ok('the photograph is kept for the credits', await ev(() => /^data:image\/jpeg/.test((JSON.parse(localStorage.getItem('dm_story_photos') || '{}')).beach || '')));
+      const again = await ev(async () => { const m = await import('./js/story_open.js'); return m.openShots(window.__dm.story) === null; }); ok('played again in the same visit there is no introduction', again);
+    } else if (PART === 'beat') {
+      for (let i = 0; i < 8; i++) { await fr(4); await ev(() => { const c = window.__dm.cine; if (c.active) c.skip(); }); } for (let i = 0; i < 20 && (await ev(() => window.__dm.player.intro > 0)); i++) await fr(10);
+      const p0 = await ev(async () => { const g = window.__dm, P = g.player, U = await import('./js/util.js'); let e = null; g.ents.query(P.x, P.z, 120, (x) => { if (!e && x.alive && x.k.name === 'Civilian' && x.y > 0.3) e = x; }); P.x = e.x + 9; P.z = e.z; P.y = g.ents.groundY(P.x, P.z); P.mass = P.massTarget = U.rToMass(0.53); P.R = P.peakR = 0.53; P.invuln = 9; return g.renderer.info.programs.length; });
+      let s = null; for (let i = 0; i < 60 && !(s && s.id === 'story-beat'); i++) { await fr(12); s = await ev(() => st()); } ok('at 1.2 m somebody on the beach looks twice', s && s.id === 'story-beat', s);
+      await fr(20); s = await ev(() => st()); ok('and says so', s && /what is that/.test(s.cap), s && s.cap); for (let i = 0; i < 30 && (await ev(() => st())); i++) await fr(10); await fr(20);
+      const f = await ev(() => { const g = window.__dm, P = g.player; let n = 0, all = 0; g.ents.query(P.x, P.z, 22, (e) => { if (e.alive && e.k.name === 'Civilian') { all++; if (e.rx && e.rx.s === 3) n++; } }); return { n, all, fled: g.ents.rxs.stats.flee, k: P.scareK, inv: P.invuln }; }); ok('the people near it run', f.fled > 0, f); ok('it can be hurt again', f.inv <= 1.5, f.inv);
+      await fr(450); ok('the fright passes', (await ev(() => window.__dm.player.scareK)) === 0); ok('once only', !(await ev(() => st())) && (await ev(() => window.__dm.story.beats.done))); ok('no program was compiled', (await ev(() => window.__dm.renderer.info.programs.length)) === p0, p0);
+    } else {
+      let s = null; for (let i = 0; i < 40 && !(s && s.id === 'story-prologue'); i++) { await fr(2); await p.waitForTimeout(60); s = await ev(() => st()); }
+      ok('the newsreel runs', s && s.id === 'story-prologue', s); await fr(6);
+      const a = await ev(() => { const g = window.__dm, r = g.scene.getObjectByName('reel'), P = g.player; window.p0 = g.renderer.info.programs.length; window.boats = 0; for (const l of g.ents.hash.values()) for (const e of l) if (e.k.ai === 'boat' && e.y < -300) window.boats++; return { ships: r ? r.children.length : 0, boats: window.boats }; });
+      ok('the test site stands in the sea and the pleasure boats are gone', a.ships >= 6 && a.boats > 0, a);
+      let deep = null, blast = false; for (let i = 0; i < 90; i++) { const q = await ev(() => { window.__fr(1); const g = window.__dm; for (let k = 0; k < 29; k++) g.step(1 / 30); const c = g.cine.active; return { i: c && c.scene.id === 'story-prologue' ? c.i : -1, y: g.player.y, bw: document.body.classList.contains('bw'), nuke: g.nukes && g.nukes.list.length, reel: !!g.scene.getObjectByName('reel') }; }); if (q.nuke) blast = true; if (q.y < -50) deep = q; if (q.i < 0) break; }
+      ok('the device goes off', blast); ok('then the hero hangs in the deep, in colour, and the fleet is gone', deep && !deep.bw && !deep.reel, deep);
+      const e = await ev(() => { const g = window.__dm; let low = 0; for (const l of g.ents.hash.values()) for (const x of l) if (x.k.ai === 'boat' && x.y < -300) low++; return { y: +g.player.y.toFixed(2), low, reel: !!g.scene.getObjectByName('reel'), bw: document.body.classList.contains('bw'), prog: [window.p0, g.renderer.info.programs.length] }; });
+      ok('afterwards everything is back in its place', e.y > -3 && !e.low && !e.reel && !e.bw, e);
+    }
+  } catch (e) { bad++; console.log('FAIL ' + e.message.slice(0, 400)); }
+  finally { ok('no errors', !t.errs.length, t.errs.slice(0, 5)); await t.stop(); console.log(bad ? 'FAIL story ' + PART + ' ' + bad : 'PASS story ' + PART); process.exit(bad ? 1 : 0); }
+})();

@@ -16,8 +16,10 @@ import { rToMass, clamp } from './util.js';
 import { startMeltdown } from './atomic_kill.js';
 import { SDIFF, diffOf } from './story_diff.js';
 import { SEA } from './world.js';
+import { shoot } from './story_paper.js';
+import { openShots } from './story_open.js';
 
-export const BOSS = { ratio: 1.1, downLong: 8, roarCd: 28, introT: 6, names: ['', 'ARMOURED', 'OVERHEATING', 'REACTOR EXPOSED'] };
+export const BOSS = { ratio: 1.1, downLong: 8, roarCd: 28, introT: 6, names: ['', 'ARMORED', 'OVERHEATING', 'REACTOR EXPOSED'] };
 const CSS = `#fis-boss{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:6;width:min(460px,40vw);text-align:center;pointer-events:none;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#fff3e0;text-shadow:0 2px 0 #23243a,0 0 8px rgba(0,0,0,.6)}
 #fis-boss .hd,#fis-boss .tip{background:rgba(12,8,14,.62);border-radius:7px;padding:3px 9px}#fis-boss .tip{display:inline-block}#fis-boss .hd{display:flex;justify-content:space-between;gap:10px}#fis-boss .hd b{color:#ff8a7a}#fis-boss .hd i{font-style:normal;color:#ffd76a}
 #fis-boss .bar{position:relative;height:15px;margin-top:4px;border:3px solid #23243a;border-radius:10px;background:#3b2a3a;overflow:hidden;box-shadow:0 3px 0 #23243a}
@@ -50,7 +52,7 @@ export class Fission {
       const r = Math.hypot(hx, hz) + 12 * B.R; B.x = ux * r; B.z = uz * r; B.yaw = Math.atan2(hx - B.x, hz - B.z); B.intro = BOSS.introT; B.introT = 0; B.y = -2.7 * B.R; B.startPos = { x: B.x, z: B.z };
       B.startMass = B.mass * 0.6;   /* the AI brawls only once it is "fed" (massTarget > 1.3 x startMass) */
       const BL = B.lvl; for (const [k, v] of [['breath', 2], ['dash', 1], ['stomp', 2], ['whirl', 1]]) BL[k] = Math.max(BL[k] || 0, v); BL.roar = 0;
-      B.akGuard = () => (this.phase < 3 ? 'Its armour held. Knock it down again to expose the reactor.' : null);
+      B.akGuard = () => (this.phase < 3 ? 'Its armor held. Knock it down again to expose the reactor.' : null);
       B.swallowCheck = () => {};   /* the card promises that neither can swallow the other. The size lock below runs after the monsters have moved: in the frame a knock-down blew the hero small, FERROX was 1.12 x its size and took it whole */
       if (B.brain && B.brain.d) B.brain.d = Object.assign({}, B.brain.d, { react: 0.25 });   /* its temper and its skill: js/story_diff.js */
     }
@@ -119,11 +121,11 @@ export class Fission {
   onDown() {
     const g = this.g, B = this.boss, vo = this.story && this.story.vo; if (vo) { vo.event('ferrox:down'); if (this.phase >= 3) vo.event('rivaldown'); }   /* STORY:voice */
     if (this.phase >= 3) { B.downed = Math.max(B.downed, BOSS.downLong); B.stun = Math.max(B.stun, 1); if (g.hud && g.hud.toast) g.hud.toast('REACTOR EXPOSED', 'It is down. Charge your atomic breath and hit it!', 'tier'); g.fx.ring(B.x, B.y + 0.4 * B.R, B.z, B.R * 5, 0xb8ff9a, 1.2); if (g.audio) g.audio.play('levelup', null, null, 0.6); }
-    else if (g.hud && g.hud.toast) g.hud.toast('FERROX IS DOWN', this.phase === 1 ? 'Its armour is breaking. It will get back up.' : 'One more knock-down exposes the reactor.', 'tier');
+    else if (g.hud && g.hud.toast) g.hud.toast('FERROX IS DOWN', this.phase === 1 ? 'Its armor is breaking. It will get back up.' : 'One more knock-down exposes the reactor.', 'tier');
   }
   onUp() {
     const B = this.boss, vo = this.story && this.story.vo; if (this.phase >= 3) { if (vo) vo.event('ferrox:up'); return; } this.phase++; if (vo) vo.event(this.phase === 2 ? 'ferrox:phase2' : 'ferrox:phase3');   /* STORY:voice */
-    if (this.phase === 2) { B.lvl.roar = 1; B.cd.roar = 7; B.speedMul *= 1.1; this.beat('OVERHEATING', 'Its armour is cracking. Now it charges its own atomic breath.'); }
+    if (this.phase === 2) { B.lvl.roar = 1; B.cd.roar = 7; B.speedMul *= 1.1; this.beat('OVERHEATING', 'Its armor is cracking. Now it charges its own atomic breath.'); }
     else { B.lvl.roar = 2; B.speedMul *= 1.06; this.beat('REACTOR EXPOSED', 'Knock it down once more, then hit it with your atomic breath.'); }
   }
   /** a short phase beat: slow motion on FERROX as it gets up and roars */
@@ -142,7 +144,7 @@ export class Fission {
     else if (B.intro > 0) tip = '';
     else if (this.phase >= 3 && B.downed > 0) { hot = true; tip = P.nukeT > 0 ? '☢ CHARGING · HOLD STEADY, FACE IT' : P.cd.roar <= 0 ? `☢ IT IS DOWN · ATOMIC BREATH NOW [Q] · ${Math.ceil(B.downed)} s` : `☢ ATOMIC BREATH RECHARGING · ${Math.ceil(P.cd.roar)} s`; }
     else if (this.phase >= 3) tip = 'Knock it down, then ☢ atomic breath [Q]';
-    else tip = this.phase === 1 ? 'Knock it down to break its armour' : 'Knock it down again';
+    else tip = this.phase === 1 ? 'Knock it down to break its armor' : 'Knock it down again';
     const v = Math.round(this.health() * 1000) / 10, name = B.meltdown || !B.alive ? 'CRITICAL' : BOSS.names[this.phase];
     const html = `<div class="hd"><b>FERROX · ENGINE OF RUIN</b><i>${name}</i></div><div class="bar"><div class="fill" style="width:${v}%"></div><div class="seg" style="left:33.3%"></div><div class="seg" style="left:66.6%"></div></div>${tip ? `<div class="tip${hot ? ' hot' : ''}">${tip}</div>` : ''}`;
     if (html !== this.html) { this.html = html; el.innerHTML = html; }
@@ -154,7 +156,10 @@ export class Fission {
   killGoal() { const ok = !!this.deadT && this.t - this.deadT > 4.2;   /* long enough for the narrator's line over the blast */ return { ok, txt: ok ? '' : this.boss && this.boss.meltdown ? 'critical' : '' }; }
 
   // ------------------------------------------------------------------ scenes
+  /** FERROX waits under the water until its shot begins */
+  hush() { const B = this.boss; if (B && B.alive) { B.intro = BOSS.introT; B.introT = 0; B.y = -2.7 * B.R; if (B.applyTransform) B.applyTransform(); } }
   card() {
+    const O = openShots(this.story); if (O) return this.story.cardOf(O);
     const g = this.g, ch = this.story.ch, P = g.player, B = this.boss; if (!g.cine) return null;
     const bossA = () => ({ x: B ? B.x : P.x, y: B ? Math.max(B.y, SEA - 0.6 * B.R) : P.y, z: B ? B.z : P.z, R: B ? B.R : P.R, yaw: B ? B.yaw : 0 });
     const since = this.story.carry ? this.story.carry.since() : '', sd = since ? 6.6 : 3.4;
@@ -162,10 +167,10 @@ export class Fission {
       { dur: sd, blend: 0.6, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9, 7, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 46 }, to: { at: 'hero', orbit: [0.35, 5, 1.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 44 } },
         on: [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act.split('·')[1].trim()}`, dur: 2.6, style: 'time' }, ...(since ? [{ t: 0.8, do: 'caption', text: since, dur: 5.6 }] : [])] },
       { dur: 5.2, ease: 'sine', timeScale: 1, occlude: false, cam: { from: { at: bossA, orbit: [0.35, 6, 0.5], look: { at: bossA, off: [0, 1.0, 0] }, fov: 40 }, to: { at: bossA, orbit: [0.2, 4.6, 0.8], look: { at: bossA, off: [0, 1.7, 0] }, fov: 44 } },
-        on: [{ t: 0.2, do: 'caption', text: 'Something is coming up the harbour.', dur: 2 }, { t: 2.6, do: 'card', title: 'FERROX', sub: 'ENGINE OF RUIN', dur: 2.4, style: 'defeat' }] },
+        on: [{ t: 0.2, do: 'caption', text: 'Something is coming up the harbor.', dur: 2 }, { t: 2.6, do: 'card', title: 'FERROX', sub: 'ENGINE OF RUIN', dur: 2.4, style: 'defeat' }] },
       { dur: 4, blend: 0.8, ease: 'sine', occlude: false, cam: { at: 'hero', orbit: [Math.PI * 0.82, 3.4, 1.6], look: { at: bossA, off: [0, 1.4, 0] }, fov: 50 }, on: [{ t: 0.2, do: 'caption', text: ch.tip, dur: 3.6 }] },
     ];
-    return g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: P, boss: bossA } });
+    const pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: P, boss: bossA } }); if (this.story.carry) this.story.carry.strip(pr); return pr;
   }
   /** where the newborns appear: a park block between the blast and the city centre (the zoo), and a street crossing (the sewer) */
   places() {
@@ -176,7 +181,9 @@ export class Fission {
     const zp = at(0.55, 120), park = near(blocks.filter((b) => b.kind === 'park'), zp, (b) => ({ x: b.cx, z: b.cz })) || near(blocks, zp, (b) => ({ x: b.cx, z: b.cz }));
     const zoo = park ? { x: park.cx, z: park.cz } : zp;
     const sp = at(0.6, -160), node = C && C.nodeList ? near(C.nodeList.filter((n) => n.adj.length >= 3 && Math.hypot(n.x - zoo.x, n.z - zoo.z) > 150), sp, (n) => n) : null;
-    const sewer = node ? { x: node.x + 3.2, z: node.z + 3.2 } : sp;
+    const sewer = node ? { x: node.x, z: node.z } : sp;
+    /* it comes up looking down a street, and the camera stands in that street: from between the houses only a roof was to be seen */
+    sewer.yaw = Math.atan2(s.x - sewer.x, s.z - sewer.z); if (node) { let bd = 9; for (const q of node.adj) { if (Math.hypot(q.x - node.x, q.z - node.z) < 60) continue; const a = Math.atan2(q.x - node.x, q.z - node.z), d = Math.abs(Math.atan2(Math.sin(a - sewer.yaw), Math.cos(a - sewer.yaw))); if (d < bd) { bd = d; sewer.dir = a; } } if (sewer.dir !== undefined) sewer.yaw = sewer.dir; }
     return { s, ix, iz, il, zoo, sewer, cx, cz };
   }
   /** a newborn: grows from R0 to R1 as u goes 0 -> 1 (exponential, so every doubling takes the same time) */
@@ -195,34 +202,35 @@ export class Fission {
     const spread = (f, rad) => () => { const x = s.x + ix * il * f, z = s.z + iz * il * f, y = gyOf(g, x, z); try { if (g.nukes) g.nukes.spawn(x, y, z, rad, P, rad * 0.3); if (g.audio && g.audio.nukeBoom) g.audio.nukeBoom(x, z, rad); g.fx.addShake(0.8); } catch (e) { console.error('fission spread', e); } };
     // the newborns' places
     A.x = L.zoo.x; A.z = L.zoo.z; A.y = gyOf(g, A.x, A.z) + 0.3; A.yaw = Math.atan2(s.x - A.x, s.z - A.z); A.R = A.R0; A.M.form = 0;
-    R.x = L.sewer.x; R.z = L.sewer.z; R.y = gyOf(g, R.x, R.z); R.yaw = Math.atan2(s.x - R.x, s.z - R.z); R.R = R.R0; R.sink = 1.2; R.M.form = 0;
+    R.x = L.sewer.x; R.z = L.sewer.z; R.y = gyOf(g, R.x, R.z); R.yaw = L.sewer.yaw; R.R = R.R0; R.sink = 1.2; R.M.form = 0;
     this.cage.position.set(A.x, A.y - 0.3, A.z); this.cage.rotation.y = A.yaw; this.lid.position.set(R.x, R.y + 0.03, R.z); this.lid.rotation.set(0, 0, 0);
     const apeA = () => ({ x: A.x, y: A.y, z: A.z, R: Math.max(A.R, 0.8), yaw: A.yaw }), ratA = () => ({ x: R.x, y: R.y, z: R.z, R: Math.max(R.R, 0.3), yaw: R.yaw });
     const wide = { at: [s.x - ix * 420 + iz * 120, gyOf(g, s.x, s.z) + 120, s.z - iz * 420 - ix * 120], off: [0, 0, 0], world: true, R: 1, look: [s.x + ix * il * 0.35, 150, s.z + iz * il * 0.35], fov: 62 };
     const wide2 = Object.assign({}, wide, { at: [s.x - ix * 500 - iz * 160, gyOf(g, s.x, s.z) + 160, s.z - iz * 500 + ix * 160], fov: 64 });
     const pr = P.R, faceIn = Math.atan2(ix, iz), heroK = (back, side, up) => ({ at: [P.x - ix * back * pr - iz * side * pr, P.y + up * pr, P.z - iz * back * pr + ix * side * pr], off: [0, 0, 0], world: true, R: 1, look: [P.x + ix * 4 * pr, P.y + 0.9 * pr, P.z + iz * 4 * pr], fov: 56 });
+    const away = (s.x - P.x) * -iz + (s.z - P.z) * ix > 0 ? -1 : 1;   /* the last shot stands on the side where the wreck does not lie: it filled the picture */
     let clock = 0; const self = this, anim = (rdt) => { clock += rdt; self.animC(A, rdt); self.animC(R, rdt); };
     const falloutRain = (c, n) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random() * 8 * Math.max(1, c.R); g.fx.glow(c.x + Math.cos(a) * r, c.y + (2 + Math.random() * 8) * Math.max(1, c.R), c.z + Math.sin(a) * r, 0.6 * Math.max(1, c.R), 0.5, fall, 1.4); } };
     const burst = () => { for (const b of this.bars) b.visible = false; g.fx.burstDebris(A.x, A.y + 1.5, A.z, 2, 12, [0x5e656c, 0x9a968c, 0x444444], 6); g.sfx('crash', A.x, A.z, 1, 2); };
     /* STORY:voice with the scene's nine narrator lines recorded they are its captions: the blasts, the cloud, the zoo and the sewer each come with the line that names them */
-    const vo = this.story && this.story.vo, N0 = vo && vo.caps('x3'), N = N0 && N0.length >= 9 ? N0 : null, done = { do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory', hold: 0.5 };
+    const vo = this.story && this.story.vo, N0 = vo && vo.caps('x3'), N = N0 && N0.length >= 9 ? N0 : null, done = { do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory', pos: 'low', hold: 0.5 };
     const V1 = N ? vo.seq(Math.max(0.4, vo.busy() + 0.3), [N[0], N[1], { do: 'fn', fn: spread(0.4, 130), dt: 0.3 }, { do: 'fn', fn: spread(0.8, 130), dt: 2.1 }, N[2], { do: 'fade', to: '#7dff6a', alpha: 0.2, dur: 1.6, dt: 0.6 }, N[3]]) : null;
     const V2 = N ? vo.seq(0.3, [N[4]]) : null, V3 = N ? vo.seq(0.3, [N[5]]) : null, V4 = N ? vo.seq(0.4, [N[6], N[7], done, N[8]]) : null;
     const shots = [
       { dur: V1 ? Math.max(6, V1.end + 0.2) : 6, ease: 'sine', occlude: false, timeScale: 0.8, cam: { from: wide, to: wide2 }, tick: (c, u, rdt) => anim(rdt),
         on: [{ t: 0, do: 'fade', to: 'none', dur: 0.4 }, ...(V1 ? V1.on : [{ t: 0.3, do: 'caption', text: 'Its reactor breached.', dur: 2 }, { t: 0.6, do: 'fn', fn: spread(0.4, 130) }, { t: 2.4, do: 'fn', fn: spread(0.8, 130) },
           { t: 3.0, do: 'caption', text: 'The fallout drifted over the city.', dur: 2.6 }, { t: 3.6, do: 'fade', to: '#7dff6a', alpha: 0.2, dur: 1.6 }])] },
-      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: apeA, orbit: [0.55, 6, 1.6], look: { at: apeA, off: [0, 0.9, 0] }, fov: 46, follow: true }, to: { at: apeA, orbit: [0.3, 4.2, 1.1], look: { at: apeA, off: [0, 1.2, 0] }, fov: 48, follow: true } },
+      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: apeA, orbit: [0.55, 6, 1.6], look: { at: apeA, off: [0, 0.9, 0] }, fov: 46, follow: true }, to: { at: apeA, orbit: [0.3, 5.8, 1.0], look: { at: apeA, off: [0, 1.45, 0] }, fov: 48, follow: true } },
         tick: (c, u, rdt) => { anim(rdt); const T = u * 7.5; if (T > 1 && T < 6 && Math.random() < 0.5) falloutRain(A, 2); if (T > 1.8) { const was = A.R; self.growTo(A, (T - 1.8) / 3.6); if (was < 1.7 && A.R >= 1.7) burst(); if (Math.random() < 0.3 && A.R > was) g.fx.glow(A.x, A.y + A.R, A.z, A.R * 2, 0.3, fall, 1.6); } },
         on: [{ t: 0, do: 'fn', fn: () => { A.M.group.visible = true; this.cage.visible = true; for (const b of this.bars) b.visible = true; } }, { t: 0, do: 'fade', to: 'none', dur: 1 }, ...(V2 ? V2.on : [{ t: 0.3, do: 'caption', text: 'THE CITY ZOO', dur: 1.8 }]),
-          { t: 1.6, do: 'fn', fn: () => { if (g.audio) g.audio.play('grow', A.x, A.z, 1, 2); } }, { t: 3.8, do: 'fn', fn: () => this.roarC(A, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(A, 1) }, { t: 5.2, do: 'card', title: 'GORMAUL', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time' }] },
-      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: ratA, orbit: [0.5, 7, 1.4], look: { at: ratA, off: [0, 0.6, 0] }, fov: 46, follow: true }, to: { at: ratA, orbit: [0.25, 5.6, 1.1], look: { at: ratA, off: [0, 1.3, 0] }, fov: 50, follow: true } },
+          { t: 1.6, do: 'fn', fn: () => { if (g.audio) g.audio.play('grow', A.x, A.z, 1, 2); } }, { t: 3.8, do: 'fn', fn: () => this.roarC(A, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(A, 1) }, { t: 5.2, do: 'card', title: 'GORMAUL', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time', pos: 'low' }] },
+      { dur: 7.5, ease: 'sine', timeScale: 1, cam: { from: { at: ratA, orbit: [0.4, 7, 1.4], look: { at: ratA, off: [0, 0.6, 0] }, fov: 46, follow: true }, to: { at: ratA, orbit: [0.07, 6.2, 0.9], look: { at: ratA, off: [0, 1.25, 0] }, fov: 50, follow: true } },
         tick: (c, u, rdt) => { anim(rdt); const T = u * 7.5; R.sink = T < 0.8 ? 1.2 : Math.max(0, 1.2 * (1 - (T - 0.8) / 0.8)); if (T > 0.8 && !self.lidOff) { self.lidOff = true; self.lid.position.x += 0.7; self.lid.rotation.z = 0.5; g.sfx('crash', R.x, R.z, 0.4, 0.5); }
           if (Math.random() < 0.3) g.fx.smoke(R.x, R.y + 0.2, R.z, Math.max(0.6, R.R), 1, 0x8a9a88); if (T > 1 && T < 6 && Math.random() < 0.5) falloutRain(R, 2); if (T > 1.9) { const was = R.R; self.growTo(R, (T - 1.9) / 3.5); if (Math.random() < 0.3 && R.R > was) g.fx.glow(R.x, R.y + R.R, R.z, R.R * 2, 0.3, fall, 1.6); } },
         on: [{ t: 0, do: 'fn', fn: () => { R.M.group.visible = true; this.lid.visible = true; } }, ...(V3 ? V3.on : [{ t: 0.3, do: 'caption', text: 'BENEATH THE STREETS', dur: 1.8 }]), { t: 1.8, do: 'fn', fn: () => { if (g.audio) g.audio.play('grow', R.x, R.z, 1, 2); } },
-          { t: 3.9, do: 'fn', fn: () => this.roarC(R, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(R, 1) }, { t: 5.2, do: 'card', title: 'SKRITCH', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time' }] },
-      { dur: V4 ? Math.max(6, V4.end + 0.2) : 6, ease: 'sine', occlude: false, timeScale: 0.7, cam: { from: heroK(3.2, 1.3, 2.8), to: heroK(3.9, 1.9, 3.2) }, tick: (c, u, rdt) => anim(rdt),
-        on: [{ t: 0, do: 'fade', to: 'none', dur: 0.6 }, { t: 0, do: 'fn', fn: () => { P.yaw = faceIn; P.faceYaw = faceIn; P.in.x = P.in.z = 0; } }, { t: 0.3, do: 'fn', fn: () => { this.growTo(A, 1); this.growTo(R, 1); this.roarC(A, 0.7); } }, { t: 0.9, do: 'fn', fn: () => this.roarC(R, 0.7) }, { t: 1.6, do: 'roar', who: 'hero' },
+          { t: 3.9, do: 'fn', fn: () => this.roarC(R, 0.8) }, { t: 5.2, do: 'fn', fn: () => this.roarC(R, 1) }, { t: 5.2, do: 'card', title: 'SKRITCH', sub: 'BORN IN THE FALLOUT', dur: 2.2, style: 'time', pos: 'low' }] },
+      { dur: V4 ? Math.max(6, V4.end + 0.2) : 6, ease: 'sine', occlude: false, timeScale: 0.7, cam: { from: heroK(5, 1.6 * away, 3.4), to: heroK(6.2, 2.4 * away, 4.2) }, tick: (c, u, rdt) => anim(rdt),
+        on: [{ t: 0, do: 'fade', to: 'none', dur: 0.6 }, { t: 0, do: 'fn', fn: () => { P.yaw = faceIn; P.faceYaw = faceIn; P.in.x = P.in.z = 0; } }, { t: 0.3, do: 'fn', fn: () => { this.growTo(A, 1); this.growTo(R, 1); this.roarC(A, 0.7); } }, { t: 0.9, do: 'fn', fn: () => this.roarC(R, 0.7) }, { t: 1.6, do: 'roar', who: 'hero' }, { t: 2.2, do: 'fn', fn: () => shoot(g) },
           ...(V4 ? V4.on : [{ t: 2.0, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 4.2, do: 'caption', text: ch.done || '', dur: 1.8 }])] },
     ];
     const end = () => { this.growTo(A, 1); this.growTo(R, 1); R.sink = 0; for (const b of this.bars) b.visible = false; A.M.group.visible = R.M.group.visible = true; this.animC(A, 0.016); this.animC(R, 0.016); };
