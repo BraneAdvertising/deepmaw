@@ -214,6 +214,171 @@ core/Combat steps, core/Ai/Duelist.cs, core/Body/Mover.cs, SeaLife.Step, and the
 
 
 
+# Online code against broken packets
+
+Read-only review of godot/core/Net and godot/game/Net. Nothing was built, run or edited. The checkout moved while I read (merges by others). Line numbers match core/Net and game/Net as of 8896f791, unchanged at 1f5280cb. "Sure" means read in the code and its callers, not reproduced.
+
+## Windows and Mac: was broken, repaired by 8896f791
+- **Before:** `NetConst.Build` was the module id. The online lane's log says it measured four publishes of one source and got four ids, so a Windows and a Mac player would have been refused ("different versions").
+- **Now:** a target in core/Core.csproj hashes the text of all core sources, sorted, with folder and line endings ignored. NetTypes.cs:153 uses `SourcePrint.Number`. By reading, this is right: game.sh and both halves of mac.sh get the same number from the same core sources. I did not measure it.
+- **What remains:**
+  - Any package built before 8896f791 refuses every newer one, and its Windows and Mac files refuse each other. Rebuild both.
+  - The hash includes comments. If game.sh and mac.sh run on different commits and any core file differs, the players refuse each other.
+  - Smallest guard: at the end of both scripts, print `grep -o 'Number = [0-9]*' core/obj/ExportRelease/net10.0/SourcePrint.cs`, and release only if the two are equal.
+
+## Findings, worst first
+
+**1. A friend who leaves and comes back is out for good after being swallowed (Feast, Free).** core/Net/PartyNet.cs:105, 111, 75; WorldSim.cs:42
+- `_goneFor[actor] = true` is set when a player leaves with a goodbye, or 60 s after a cut line. It is never cleared.
+- `Join` gives the returning player, or a new one in that seat, the same body. With 2 seats (the menu's default) it is always the same body.
+- Left in the lobby and came back: plays normally, but the first swallowing is final. The screen says "You come back small", with a 1 that never ends.
+- Left during play and came back when no unused seat is left: the body is dead at once and stays dead.
+- Related: whoever joins in the 3 s countdown never gets `_lived`, so they do not come back either and are missing from the result.
+- Repair in `Sat`, replacing the last `if`:
+```
+_goneFor[actor] = false; Monster m = World.Monsters[actor]; if (!m.Alive && !_lived[actor]) m.Alive = true;
+bool on = Stage is PartyPhase.Play or PartyPhase.Countdown;
+if (on && !_lived[actor]) Dress(m, Spot(actor), Match!.Setup.StartR);
+else if (on && !m.Alive && Returns && _back[actor] <= 0) _back[actor] = ComeBack;
+```
+- Sure: very. I saw no test for leaving and coming back in Parties.cs.
+
+**2. Dead or silent connections fill the host's few places; friends cannot come in or come back.** game/Net/PeerTransport.cs:22, 30, 55; core/Net/HostSession.cs:102
+- ENet gets `guests + 2` places, which is 3 in a duel. A connection that never says Hello is never dropped.
+- With "Friend elsewhere" open, three silent strangers block the match for as long as they stay.
+- It can also happen without strangers. `Drop` disconnects politely, and with `SetTimeout(32,130000,180000)` a dead line should keep its place for 2 to 3 minutes. Two or three cut lines in that time, and the friend's 40 s of trying find no place.
+- Repair:
+  - `CreateServer(port, guests + 16, 2)`.
+  - `DisconnectPeer(peer, true)` in `Drop`. Every caller has already called `Leave`.
+  - In `HostSession`, note the tick at `Connected` for each peer, forget it when seated or `Gone`, and `Drop` whoever is unseated after 10 s. Refused guests then go too, after they have had their answer.
+- Sure: very for the missing Hello limit; fairly for how long ENet keeps a dead place (engine knowledge, not checked).
+
+**3. One guest that never finishes loading stops the host from starting, for ever.** HostSession.cs:51, 79; PartyNet.cs:68 (`AnyLoading` in `Start`)
+- The 120 s limit counts silence, but a loading guest keeps sending inputs, and those renew `LastHeard`. If its world build throws, or it is hostile, `Awake` never comes. The button stays on "A friend is still loading" and there is no kick.
+- Repair: add `Came` to `Guest`, set it to `Tick` in `Hello`, and use `Loading => seat > 0 && _g[seat].In && !_g[seat].Awake && Tick - _g[seat].Came < 180 * NetConst.Rate`.
+- Sure: very for the logic; how often it happens is unknown.
+
+**4. The host closes the window: guests see "Connection lost" for up to 40 s instead of the result.** game/Net/OnlineGame.cs:229, 65
+- `Farewell` only queues the result and the goodbye, then the program ends. The menu's Leave is fine because it waits 0.4 s.
+- Repair: `if (what == NotificationWMCloseRequest) { Farewell(); _t?.Flush(); OS.DelayMsec(100); }`
+- Sure: fairly. It rests on ENet throwing away its queue on close; test it once with two programs.
+
+**5. The list of matches in the house goes stale.** game/Net/LanFinder.cs:25; game/Ui/Screens.cs:128; OnlineGame.cs:85
+- Found matches never expire, and the list is redrawn only when their number changes. A closed match stays clickable ("nobody answers"). One seen as full stays greyed out after a place is free. Any device in the house can also grow the list without limit.
+- Repair: store the time of the last answer, remove entries older than 4 s in `Update`, take at most 32, and redraw when a text of name, players and seats changes instead of `Count`.
+- Sure: very.
+
+**6. The host crashes while the next match is being made: guests wait 2 to 3 minutes without a word.** core/Net/GuestSession.cs:54
+- After `Again` the guest is `Connecting`, which has no time limit of its own. "Waiting for" and "Trying again" are not shown in that state. Only ENet's 130 to 180 s ends it.
+- Repair: before the return in line 54, `if (State == GuestState.Connecting && (_knocking += Math.Min(seconds, 1)) > 90) State = GuestState.Lost;`
+- Sure: very that there is no limit. The 90 s is a guess; it must be longer than the slowest host's loading.
+
+**7. A hostile guest can grow the host's memory and delay everybody's changes.** HostSession.cs:109-110; core/Net/TownNet.cs:26, 32
+- Each `Card` with a new name and each `Doubt` about a damaged house adds lasting entries to `_log`, with no limit on the rate. They go to every guest and to all who join later, at most 4 packets a step, so real changes queue behind them.
+- Repair: a counter per guest for `Card`, ignored above 40 and reduced by 1 every 15 ticks. In `Doubted`, ignore a house that was answered less than 120 ticks ago.
+- Sure: very for the growth. It needs a guest who is already seated.
+
+**8. A hostile host can freeze or break a guest's game.** TownNet.cs:64 (`Become`); WorldSim.cs (`Show`, `PredictBody`)
+- A negative room number (`e.B >> 16`) indexes outside the house. It throws before `_hitAt` moves on, so it throws again in every picture. The species from the snapshot is cast unchecked, and arrays are indexed with it.
+- Repair: `if (from < 0 || id >= ...) return;` in `Become`, and `Math.Clamp(a.Species, 0, 3)` in `Show` and `PredictBody` (after the `Walker` check).
+- Sure: very for the first, fairly for the second. Low priority.
+
+## Looked for and not found
+- **Lengths and indexes from guests:** `BitReader` gives zeros and `Bad` at the end. Names, ticks, acks, house numbers and species are checked or clamped before use.
+- **Endless loop from a packet:** every `while (r.Bool())` ends on `Bad`, and `VarU` stops at 32 bits.
+- **An exception that ends the host's match:** I found no guest packet that throws. The lane's own test sends 20 000 rubbish packets, but against the stand-in world (ToySim), not WorldSim.
+- **A guest moving others' monsters:** inputs, cards and look-back go by the sender's connection only. The seat token is random and never sent to other guests. Oversized movement is cut to length 1 in Monster.cs:66.
+- **Host stands still:** guests see "Waiting for" after 2 s, count as lost after 15 s, try for 40 s, then get their own result.
+- **By design, worth knowing:** when no other seat is free, a newcomer can take the place kept for a cut friend, together with that friend's body (last loop in `Hello`). It lets a friend who restarted the game come back, so I would leave it.
+
+If time is short, do 1, 2 and 3 first.
+
+
+
+# Views and memory
+
+Read-only review of World, City, Street, SeaLife, Story and Look in godot. Nothing was edited, built, run or committed. Everything below comes from reading the code; nothing was seen on a screen. Paths are relative to that godot folder.
+
+Six finds survived my own refutation, worst first. The first two share one cause.
+
+**1. game/Story/StoryGame.cs:57 `Open`: the old chapter clears statics the new one has just set**
+- **Cause:** `GetParent().AddChild(n); QueueFree();` runs the new chapter's whole `_Ready` first. The old `_ExitTree` runs at the end of that picture. "Try again", "From the checkpoint", restart in the pause menu and "Next chapter" all go this way.
+- **What the player sees:**
+  - **a) Hospital chapter ("mercy") played again:** it rains inside the hospital wherever the roof is hidden from the picture. The new WardView sets `Rain.RoofSize` (Story/WardView.cs:111), then the old one sets it to zero (:113). It is set nowhere else.
+  - **b) Any chapter opened from another:** every piece of debris laid down during play is drawn twice, as the proper chunk plus a plain tinted ball. Stage.cs:23 sets `DebrisView.On = true`, then the old view sets it false (Fx/DebrisView.cs:20). `FoodView.Late` reads it live and takes the debris as well.
+- **It should also show in the log:** the "TWO Quality nodes" error (Look/Quality.cs:80), because the old Quality is still in the tree and not yet queued for deletion.
+- **Repair** (one picture later, old one out first):
+```csharp
+bool opening;
+void Open(Chapter c, Checkpoint from)
+{
+    if (opening) return; opening = true; Input.MouseMode = Input.MouseModeEnum.Captured;
+    Callable.From(() => { var p = GetParent(); p.RemoveChild(this); QueueFree(); p.AddChild(new StoryGame { Chapter = c, From = from, Name = "Story" }); }).CallDeferred();
+}
+```
+- **Sure:** very, about the order and both statics. GameLink.Stop and OnlineGame.cs:128 already call `RemoveChild` first, so only the single-player story has this. The deferred call is there because `Open` is called from a button inside the node being removed; I have not run it.
+
+**2. game/Look/Ball.cs:31 `Again()` is called only from IslesView.cs:42: the bent Earth of a space match stays for a chapter without far islands**
+- **What the player sees:** they leave the Earth in Free Play, or play the space chapters, then start chapter 9 (or another chapter without Isles) in the same program. Once the camera is above 250 m, the city bends round the old point and sinks away or curls up. Below 250 m nothing shows.
+- **Cause:** `Ball.Top`, `shrink` and `mouth` are static. `World.Isles` is made in the story only by Voyage and Heavens, so StoryGame.cs:30 creates no IslesView in the other chapters. `Ball.Follow` still runs from Stage.Draw. Chapter 9 ends at a hero of 276 m (R = 120), whose camera arm is about 580 m, so by my arithmetic the eye is near 300 m.
+- **Repair:** first thing in `Stage._Ready` (World/Stage.cs:23): `Ball.Again(); Deck.Off = false;`. Stage is added before IslesView and before `NoEarth` in both Main and StoryGame, so nothing set later is lost.
+- **Sure:** high on the stale state, fairly high on the visible effect. It needs that order of play, so it is rare.
+
+**3. game/City/DustView.cs:10: dust of breaking houses vanishes at far towns**
+- **What the player sees:** at most towns of the first sea, the dust is missing when the camera looks away from the first island, and comes back when it turns.
+- **Cause:** the box is fixed at ±4000 m round the origin. HouseView also breaks the houses of far towns, which lie about 2.9 to 33 km out (Isles.cs: 34 to 386 units of about 86 m).
+- **Repair:** `CustomAabb = new Aabb(new Vector3(-6e4f, -200, -6e4f), new Vector3(1.2e5f, 3000, 1.2e5f));` (FarPeople and FarCars already use ±6e4).
+- **Sure:** high.
+- **Same pattern outside my folders, callers not checked:** Fx/DebrisView.cs:29, Fx/ArmyView.cs:19 and Fx/SoldierView.cs:21 (±3000); Fx/Sparks.cs:17 and :46, Fx/Puffs.cs:37 (±5000); Sea/Drift.cs:24 (±4000). Debris, sparks and puffs matter most, because they also come from houses.
+
+**4. game/Look/Quality.cs:103 `Refresh()`: shadows blink for one picture when rain or mist begins or ends**
+- **What the player sees:** all sun shadows go coarse for one picture.
+- **Cause:** `Refresh` sets the shadow distance to the level's maximum (800 m on High). Look.cs:156-157 calls it whenever `WantAir` or `WantSsr` flips. That is after `Stage.Draw` -> `Look.Fit` set the fitted distance (from 60 m) in the same picture, because the parent's `_Process` runs before the child's.
+- **Repair:** in `Refresh` use `sun.DirectionalShadowMaxDistance = MathF.Min(sun.DirectionalShadowMaxDistance, l.ShadowFar);`. `Fit` sets the right value every picture anyway.
+- **Check first:** FarLook.cs:10 reads this distance once as its base; see that it still gets a sensible value.
+- **Sure:** high on the order, medium on how noticeable it is.
+
+**5. game/World/Stage.cs:61-71 `Warm`: no try/finally**
+- **What the player sees:** only if the loading tour throws: the match starts at the tour's last stop (perhaps 22 h and rain, or another quality level). `look.Warming` stays true, so mist, clouds and the far sea are drawn all the time.
+- **Cause:** Main and StoryGame both catch the exception and go on, but nothing is put back.
+- **Repair:** wrap the tour loop in `try { ... } finally { look.Warming = false; look.Hour = hr; look.Now = sky; q.Set(was); cam.GlobalTransform = at; EmptyGuard.Loading = false; }`.
+- **Sure:** certain by reading; I know of nothing that makes it throw today.
+
+**6. game/Story/WardView.cs `Apply`: a hidden wall that breaks is not seen falling (small)**
+- **Cause:** a wall hidden for the camera is set to ShadowsOnly. Once it is down, `Draw` skips it (`if (q.Down) continue`), so it falls as a shadow only.
+- **Repair:** in `Apply`, after `m.Reparent(this)`: `m.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;`.
+- **Sure:** high that it happens; it may even be wanted when the wall is right before the lens.
+
+**VisibilityRangeEnd, every use in the tree**
+- No further case of today's fault in my folders.
+- **Ranges that allow for the piece's size:** Lamps, FarTownView, TownView.
+- **One object each:** HouseView, SeaAnimal, CordonView, WreckView.
+- **Already repaired:** ShoreView and CastView.
+- **Scale/IslesView.cs:50 and IsleTrees.cs:46:** look wide enough, but I checked them only roughly.
+
+**Suspected and refuted**
+- Home-island nodes used after the island is swallowed: they are only hidden, never freed.
+- Far houses drawn both whole and broken in the story: StoryGame does call `stage.Far(isles)`.
+- SeaCast and ReefCast boxes: that life exists only round the first island (half width 980 m), and it stops when the island is gone. School is used only by a demo.
+- AbyssView ring and ReelStage cloud boxes fit.
+- CastView missing a figure for a late medic or officer: both are added beforehand.
+- Static events (`Quality.Changed`, `Quality.Higher`, `KaijuView.Chewed`) are all unsubscribed.
+- Worker threads in HouseView and MoundView only build ArrayMeshes and hand them over through queues, with exceptions caught.
+
+**Read and clean apart from the finds above**
+- **World:** Stage, Herd, PlantsView, RocksView, LeafFall, Blown, IslandView, FoodView, Surfaces, Unveil, MeshTools.
+- **City:** HouseView, DustView, MoundView, TownView, FarTownView, FarTown.
+- **Street:** CrowdView, FarPeople, FarCars, FurnitureView, Umbrellas, PeopleSet, AnimalsView, BoatsView, Guests, BeachCrab.
+- **SeaLife:** all four views.
+- **Story:** all views, VoiceBox and StoryGame.
+- **Look:** Look, Quality, Lamps, ShadowGuard, EmptyGuard, LevelOffer, Sized, Ball, Deck, Rain, Mist, FarSea, SkyDome, Bolt, HeadLamps, FootShade, Readying, Prepared, Beforehand, QualityRules.
+
+**Not read, or only skimmed**
+- **Not opened:** World/PlantMeshes, Mesher and LookStandIn; City/TownShapes; Street/CarShapes and StreetShapes; Look/Lap, Names, Race, Soak and SpeedTest; all demos.
+- **Skimmed:** Look/Tones, CardBook and PlainMaterials; the end of Story/FilmView.
+- **Shaders:** only the lines a find needed.
+
+
 # Rules: bodies, fights, modes
 
 REVIEW of Body, the fight rules and Modes in godot. Everything comes from reading and searching only. I edited, built, ran and committed nothing.
@@ -289,3 +454,100 @@ Seven finds survive, worst first. A to C bite only at very large sizes. F and G 
 **Not covered**
 - **Only parts or search hits:** core/MathF.cs, core/World/Island.cs, core/Food/Food.cs, core/Scale/Skies.cs and Isles.cs, core/Net (PartyNet, FightNet), core/Story (Heavens, StoryRun), core/Play/Lead.cs, core/City, and the menu.
 - **Not read:** core/Combat/Army.cs, Hunters.cs and Soldiers.cs.
+
+
+# Rules: world, city, story
+
+Read-only review of `godot/core`. Everything here comes from reading. Nothing was built, run or edited, so no find has been reproduced. The review took longer than 15 minutes, and part of the area is unread (list at the end). All paths below are under that core folder.
+
+**No goal was found that is truly impossible.** Six finds survive, worst first. Only the first is serious.
+
+## Finds
+
+**1. Chapter 11 (WORLDBREAKER): after a retry, a goal that is already ticked must be done again, and nothing says so**
+- **Where:** `Story/StoryRun.cs:82`, `:182` and `:207`; `Story/Voyage.cs:14` and `:57`.
+- **What happens:**
+  - Kill a rival, get the checkpoint, lose, then retry from the checkpoint.
+  - The checkpoint brings back "Kill a rival kaiju" as done (StoryRun.cs:44). `new Voyage` starts with `Killed = 0` and both rivals alive.
+  - Above R = 1.02 x `Ladder.Stages[4].From` (about 1.204e6 m), `Held` turns true and `Appetite` sets `GrowthMul = 0`.
+  - "Step off the Earth" needs 1.1 x that stage (about 1.299e6 m), so the hero stops growing and cannot leave until a rival is killed again.
+  - The only hint is the radio line "Big enough. Pick a rival. Either will do."
+- **Second effect:** if the player kills the other rival this time, `Gone` holds both species. `Other` (StoryRun.cs:27) uses the first match, so the rival just killed returns as the companion in chapters 12 and 13.
+- **Repair:** in `Voyage`:
+```csharp
+public void Restore(List<Species> gone) { foreach (var k in Match.Minds) if (gone.Contains(k.M.Species)) { k.M.Alive = false; burnt = 1; foreach (var o in Match.Minds) if (o.M.Alive) Match.Kept = o.M.Id; Match.Setup.Again = 0; Match.Setup.Truce = float.MaxValue; break; } }
+```
+  In `StoryRun`, directly after line 82 creates the Voyage:
+```csharp
+if (c.Id == "world" && From != null && From.Got.Contains("kill")) Voyage.Restore(Entry.Gone);
+```
+  `Now()` will then add the same species to `Gone` a second time. `Other` is not affected by that.
+- **Certainty:** high. Only Fort, Abyss and Reactor have a `Restore` call, and I found no other place that sets this state.
+
+**2. Online: the host's clock drifts from the guest's**
+- **Where:** `Sim/World.cs:64` (`Time += Dt`) against `:69` (`Time = tick * Dt`).
+- **What happens:**
+  - The host adds up in float; the guest multiplies.
+  - Worked out by hand: from 1024 to 2048 s the host gains 0.34 %, about 3.5 s in all. From 2048 to 4096 s it loses about 0.39 %.
+  - Ships (`Scale/Isles.cs:179`) and sea animals (`Sea/SeaLife.cs`) are placed from `Time` alone.
+  - About 34 minutes in, a ship at 5-9 m/s lies some 20-30 m from where the guest sees it, and a shark or shoal some 5-9 m. A small guest then bites at something that is not there on the host.
+- **Repair:** `Tick++; Time = Tick * Dt;`
+- **Certainty:** high on the arithmetic, medium on how much a player notices. The guest uses `World.At` throughout, and my search of Net and Modes found nothing that corrects the clock.
+- **Watch out:** this changes the host's course slightly, so stored fingerprints or seed-based tests may move.
+
+**3. Chapter 5: roadblocks broken before a checkpoint stand again after a retry**
+- **Where:** `Story/StoryRun.cs:181` (`Math.Max(counts[0], Cordon.Down)`).
+- **What happens:** with 2 of 3 restored, all blocks are back and `Down` starts at 0. The next two smashed blocks do not move the counter; the third does. The goal can still be met.
+- **Repair:** add to `Cordon` the method below, and call `Cordon.Restore(counts[0])` when `From != null`, as Fort does.
+```csharp
+public void Restore(int n) { foreach (var b in Blocks) if (Down < n && !b.Broken) { b.BrokeAt = 0; Down++; } }
+```
+  Guards and jeeps of those blocks would still be standing, so remove them too if that looks wrong.
+- **Certainty:** high, small effect.
+
+**4. Chapters 2 and 12: a restored count drops back to 0**
+- **Where:** `Story/StoryRun.cs:189` (`counts[3] = Shore.Frightened`) and `:182` (`counts[0] = Heavens.Planets`).
+- **What happens:** the checkpoint stores the number, and the first step overwrites it with the new object's 0. Partial progress on frightened people or planets is lost. The goals can still be met, because the people and planets are back too.
+- **Repair:** keep the restored number as a base, e.g. `counts[3] = fright0 + Shore.Frightened`, with `fright0` taken from `From.Counts`. Do the same for planets.
+- **Certainty:** high that it happens, small effect. For planets, starting over may be intended, since they all return.
+
+**5. Chapter 11: one atomic wave can kill both rivals**
+- **Where:** `Story/Voyage.cs:51`. `Killed > 0` is tested once per wave, not once per rival.
+- **What happens:** if both lie downed inside the same blast, both die. `Kept` stays unset until a newcomer arrives after 60 s. Leaving the Earth before that records nobody in `Gone`, although "two monsters remain" is the story.
+- **Repair:** add `break;` after the `w.Emit(EventKind.Death, ...)` in the inner loop.
+- **Certainty:** high from the code, but rare in play.
+
+**6. Two players, chapter 2: the friend's scares do not count**
+- **Where:** `Story/Shore.cs:221` (`&& who == 0`).
+- **What happens:** people the friend frightens never raise the counter. The hero alone can still finish the goal.
+- **Repair:** drop `&& who == 0`.
+- **Certainty:** certain from the code, but it may be intended.
+
+## Not proven, listed only so nobody assumes they were cleared
+- **Chapter 5, `Story/Garrison.cs:126`:** `Need` is at least 3 even if fewer than 3 roadblocks were laid out, which would make the goal impossible. Up to 9 are laid, and I know of no seed that gives fewer than 3. A safe clamp is `Math.Min(Need, Blocks.Count)`.
+- **Chapter 8:** in the 4.4 s between the reactor's death and the win, a last fall may still count as a loss, because Lose is tested before Win. I did not check whether the blast hurts the hero.
+- **Chapter 9:** a stalemate looks possible if the city is bare and a rival is 1.0-1.3 x the hero's size. Flesh torn off in fights probably resolves it.
+
+## Checked and refuted
+- **Chapter 5 running out of soldiers:** a soldier leaves the list only when his food entry is gone, and I found nothing but eating that removes it. About 33 are there at the start; 12 are needed.
+- **State carried into a second match:** every try builds a new World and StoryRun. The mutable static fields I found are tuning values, a kit cache, per-thread scratch memory and a rehearsal counter. Only test programs write the tuning values.
+- **Unordered iteration:** the only loop over a Dictionary or HashSet that my name-based search found is `Play/Lead.cs:73`. It only picks a direction hint.
+
+## Read and found clean
+- **Scale:** Ladder, Skies, Finale, Isles (a few lines not seen). Numbers hold up to 1e10 m.
+- **Sim:** World (apart from find 2), Num, Powers, Frenzy.
+- **Monster and Food:** Growth, Monster, Food.
+- **Progress:** StoryMap, Rewards.
+- **Story:** Heavens, Titans, Reactor, Fort, Abyss, Downtown, Hospital, Police, Garrison, Voyage, StoryRun and nearly all of Shore, apart from the finds above.
+- **City:** Breaking, Statics, House, Mounds, Lumps, Town.cs up to line 203.
+- **Sea and World:** Sea.cs, SeaLife (apart from find 2), Island, Scurry.
+- **Street:** Crowd.cs, but not the other parts of that class.
+
+## Not read
+- **Story:** most of Scenes, Crossings, StoryPilot, StoryTexts, Voice.
+- **City:** Doors, FarHouses, FarPlan, Joiner, Kinds, KitData, Ruin, Suburb.
+- **Sea, World, Street:** all files not named above.
+- **Whole folders:** Sound, Ai, Pack, and Play except a few lines of Lead.
+- **Other:** Progress/Profile (a few lines seen) and SafeFile; Sim/Fingerprint, Rehearsal, MatchSetup; Monster's Dive part.
+
+These files were covered only by the searches for static fields and unordered loops.
