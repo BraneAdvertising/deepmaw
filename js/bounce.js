@@ -167,7 +167,7 @@ function blocks() {
 /** work out the volume of a new city (a generator: Game.build runs it in slices behind the loading screen) */
 export function* bounceGen(G) {
   bounceOff(); const C = G.city, W = G.world; if (LO || !C || !W || (G.cfg && G.cfg.attract) || C.isTierCity || !C.buildings || !C.buildings.length || !C.groundMat) return;
-  bounceFx(C.mat, 'wall'); bounceFx(C.groundMat, 'ground'); bounceFx(W.terrainMat); if (G.ents) bounceFx(G.ents.propMat); if (G.fx && G.fx.debrisMesh) { bounceFx(G.fx.debrisMesh.material); if (G.fx.env && G.fx.env.blocks) bounceFx(G.fx.env.blocks.material); }   /* loose pieces stand in the same shade as the street: they were bright blue in it */
+  bounceFx(C.mat, 'wall'); bounceFx(C.groundMat, 'ground'); bounceFx(W.terrainMat); if (G.ents) bounceFx(G.ents.propMat);
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const b of C.buildings) { x0 = Math.min(x0, b.x0); z0 = Math.min(z0, b.z0); x1 = Math.max(x1, b.x1); z1 = Math.max(z1, b.z1); }
   x0 -= 60; z0 -= 60; x1 += 60; z1 += 60; const c = (S.c = Math.max(5, (x1 - x0) / 288, (z1 - z0) / 288)), n = (S.n = Math.ceil((x1 - x0) / c)), m = (S.m = Math.ceil((z1 - z0) / c)), N = n * m;
   S.city = C; S.world = W; S.x0 = x0; S.z0 = z0; S.night = W.moodKey === 'night'; S.mood = W.moodKey; S.sx = W.sunDir.x; S.sy = Math.max(0.05, W.sunDir.y); S.sz = W.sunDir.z;
