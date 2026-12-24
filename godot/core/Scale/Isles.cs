@@ -157,11 +157,13 @@ public sealed class Isles : ISystem
     }
     public (float x, float z, float yaw) ShipAt(int i, float time) { var s = Ships[i]; float a = s.Phase + s.Turn * time; return (s.X + MathF.Cos(a) * s.Way, s.Z + MathF.Sin(a) * s.Way, s.Turn > 0 ? -a : -a + MathF.PI); }
     void Sail(float time) { if (Open) for (int i = 0; i < Ships.Length; i++) if (food.Alive[Ships[i].Food]) { var (x, z, yaw) = ShipAt(i, time); food.Move(Ships[i].Food, x, 0, z, yaw); } }
+    /// <summary>Online guest: what goes with the first island comes from the host by number; places differ by a hair between two PCs, and one shoal at the rim would be enough for two different worlds.</summary>
+    public bool Follows;
     /// <summary>An island that is swallowed takes along what stood on it.</summary>
     public void Step(World w, float dt)
     {
         if (!Open) return; Sail(w.Time);
         for (int i = 0; i < All.Count; i++) if (!taken[i] && !food.Alive[All[i].Food]) { taken[i] = true; foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); }
-        if (!homeTaken && !HomeThere) { homeTaken = true; w.Obstacles = null; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
+        if (!homeTaken && !HomeThere) { homeTaken = true; w.Obstacles = null; if (Follows) return; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
     }
 }
