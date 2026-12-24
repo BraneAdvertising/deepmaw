@@ -153,7 +153,8 @@ def main(sp, i, out):
     # wetness: smooth on the crown of a scale, dull in the seam, in patches wet and dry
     O = up('orm'); ro = O[I][:, 1]; wet = ss(-.35, .55, blot); ro = ro + k * (.10 * seam - .06 * rim - .15 * wet + .07 * (1 - wet) + .05 * grain - .06 * np.minimum(fine, 0)); O[I + (np.full(len(T), 1),)] = np.clip(ro, .16, 1); O[I + (np.full(len(T), 0),)] = np.clip(O[I][:, 0] * (1 - .22 * k * seam), 0, 1)
     ok = tid >= 0; idx = distance_transform_edt(~ok, return_distances=False, return_indices=True); near = distance_transform_edt(~ok) < 12
-    def webp(x, q): x = np.where((near & ~ok)[..., None], x[tuple(idx)], x); fo = io.BytesIO(); Image.fromarray(np.clip(x * 255 + .5, 0, 255).astype(np.uint8)).save(fo, 'WEBP', quality=q, method=5); return fo.getvalue()
+    small = sp != 'deepmaw' and R > 2048      # only the hero is stored at 4096; the others are painted at that size and stored at half of it
+    def webp(x, q): x = np.where((near & ~ok)[..., None], x[tuple(idx)], x); fo = io.BytesIO(); o_ = Image.fromarray(np.clip(x * 255 + .5, 0, 255).astype(np.uint8)); (o_.resize((R // 2, R // 2), Image.BOX) if small else o_).save(fo, 'WEBP', quality=q, method=5); return fo.getvalue()
     half = np.asarray(Image.fromarray((np.clip(O, 0, 1) * 255 + .5).astype(np.uint8)).resize((R0, R0), Image.BOX), np.float32) / 255; ok2 = ok
     fo = io.BytesIO(); Image.fromarray((half * 255 + .5).astype(np.uint8)).save(fo, 'WEBP', quality=88, method=5); pics = dict(basecolor=webp(C, 86), normal=webp(nm * .5 + .5, 88), orm=fo.getvalue())
     for M in L:
