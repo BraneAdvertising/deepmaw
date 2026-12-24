@@ -43,6 +43,8 @@ public sealed class Voyage : ISystem
         raids++; raid = hard ? 17 : 18; float a = hero.Yaw + (raids % 2 == 0 ? 1.1f : -1.1f), d = 13 * hero.R; raider.X = raider.PrevX = hero.X + MathF.Sin(a) * d; raider.Z = raider.PrevZ = hero.Z + MathF.Cos(a) * d; raider.Y = raider.PrevY = MathF.Max(w.Island.HeightAt(raider.X, raider.Z), -1.25f * raider.R); raider.Yaw = raider.PrevYaw = MathF.Atan2(hero.X - raider.X, hero.Z - raider.Z); raider.Health = 1; b[raider.Id].Health = 1;
         w.Emit(EventKind.Splash, raider.X, 0, raider.Z, 2 * hero.R, raider.Id); Match.Tell(News.Ambush, raider.Id, hero.Id);
     }
+    /// <summary>From a checkpoint of chapter 11 after the first death: who is gone stays gone and the other one keeps its peace, or the ticked goal would have to be met again before the Earth lets go.</summary>
+    public void Restore(System.Collections.Generic.List<Species> gone) { foreach (var k in Match.Minds) if (gone.Contains(k.M.Species)) { k.M.Alive = false; burnt = 1; foreach (var o in Match.Minds) if (o.M.Alive) Match.Kept = o.M.Id; Match.Setup.Again = 0; Match.Setup.Truce = float.MaxValue; break; } }
     /// <summary>Chapter 11: the breath kills who lies there; after the first death nobody comes in its place; without one nobody leaves.</summary>
     public void TellHeld(bool killed) => Held = last && !killed && Match.Big.R > 1.02f * Ladder.Stages[4].From; /* a guest */
     void Earth(float dt)

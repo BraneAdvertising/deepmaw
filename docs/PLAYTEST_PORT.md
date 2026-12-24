@@ -2,6 +2,49 @@
 
 `bash tools/port/play.sh <dir> Hunt,Duel,start --quality=high` starts the game at its title with an empty save and drives it with real mouse and key events (game/Play/PlayDriver.cs; `--pad`: with a gamepad); a picture every 16 to 60 s, all looked at. Numbers come from many matches without a picture (`dotnet run -c Release --project godot/test/play -- duel 24`). The player: core/Play/HumanPilot.cs sees only what is before its camera, answers a claw late or not at all, taps 4 to 7 times a second. Story and Survival use the test players of those lanes. Not judged: sound, frame rate, loading, stalls (software card), how it feels in the hand, movement (single pictures).
 
+# Round 3, 2026-12-24 (evening)
+
+State: port/next 65a6c4f9 (the climb in one world, chapters 1 to 10). Free Play as the menu offers it (2 rivals, Normal) from the hatchling to 2.9 km in 14 minutes, Medium; the same mode started at R 2,000, 60,000 and 2,000,000, one minute each; chapters 1 to 4, High, scenes skipped, chapter 1 once more with its scenes. One run each, a picture every 20 to 60 s, all looked at. Wins and growth from matches without a picture.
+Not seen: the end of the climb (star, burst, hole) in pictures, chapters 5 to 10, the sizes between the starts. Not judged: sound, frame rate, loading, movement.
+
+| # | How bad | Where | What a player meets | Evidence | Owner |
+|---|---|---|---|---|---|
+| 1 | serious | Free Play, Normal | **Nobody can lose.** 8 matches of 45 minutes against 3 rivals: seized for swallowing 0 times, swallowed 0 times, down 0 to 6 times, 16 to 28 rivals eaten. Only the first fights hurt (13 % health at 3:02). Easy: the same, 8 matches | numbers | modes, fight |
+| 2 | serious | Free Play in space | **The lessons speak of the sea among planets**: "Hold to dive. Under water nobody on land sees you" at 128,115 km, "leap out of the sea" at 3.2 million km | start at R 2,000,000, 0:42 and 1:00, [picture](art/port/play/r3_space.jpg). Coach.cs:32 and 33 ask only whether one swims, not whether one is in space | interface |
+| 3 | serious | Free Play, middle and late | **Growth stands still between the worlds**: 1.4 to 1.6 km radius from minute 23 to 34 (seed 1), about 6 km for 8 minutes (seed 7). After 45 minutes 1 of 8 is past R 500 million m on Normal, on Easy 2 of 8 have finished (44 minutes). Who only eats and follows the sign needs 24 minutes from R 20. Part of it may be my player, who runs after rivals | numbers | modes |
+| 4 | serious | Chapter 1, gull | **The gull is still a white paper plane** and fills the screen | about 0:40, [picture](art/port/play/r3_gull_face.jpg). Open since round 1 | story |
+| 5 | middle | Chapter 4 | **The last people inside cannot be found.** "12 inside" at 1:22 and still at 1:42, every other goal done, and no sign leads to them in the pictures of 1:02, 1:22 and 1:42 | [picture](art/port/play/r3_story.jpg) | story |
+| 6 | middle | Space, map | The map is an empty blue sea: no planet, no star, only rivals | all five pictures from R 2,000,000, [picture](art/port/play/r3_space.jpg) | interface |
+| 7 | middle | Space, rivals' board | Large numbers lie over the names: "GORMAUL" under "167,125 km" | 0:00 to 1:00, same picture | interface |
+| 8 | middle | Newsreel | The first close-up of the hero is nearly black: no eyes, no teeth | 31 s, [picture](art/port/play/r3_gull_face.jpg). Open since round 2 | story |
+| 9 | middle | Free Play at sea | A white cloud of spray over the left third at 519 m. Much better than round 2: 1 of 6 pictures at sea | 12:02, [picture](art/port/play/r3_climb.jpg) | sea |
+| 10 | middle | From 4.6 km up | The first island lies on a square plate of sand with straight edges; clouds end in jagged white flakes | start at R 2,000, 0:00, same picture | scale, sky |
+| 11 | small | Chapter 3 | At a shop front the awning and the sign hide the hero | 0:42, [picture](art/port/play/r3_story.jpg) | core (camera) |
+| 12 | small | Chapter 2 | 1:13 of play, health never under 89 % in a picture. The others are longer now | log | story |
+| 13 | small | A big start (R 2,000 and more) | All four stand inside each other and all five claws are empty | first two seconds | modes |
+
+**What became of the lead's five:** the match goes on after the last rival: gone. Sunset stays sunset (light until 9:02): gone. Dogs and boards: gone, gull: not. Coach: "Look around" first, "Hold to dive" no longer first: gone in chapter 1. Chapters 1 to 3 short and harmless: 1:43, 1:13, 1:54 (86, 72, 100 s before) and in chapter 3 5 % health at 1:42: better, chapter 2 not.
+
+**Very good now:** the round Earth from 4.6 km on, the flight among planets, chapter 3 in the rain, the bodies' wounds, FERROX and GORMAUL at 138 km.
+
+## Numbers
+| | won | state |
+|---|---|---|
+| Duel, Easy | 37 of 48 (77 %) | 65a6c4f9 |
+| Duel, Normal | 29 of 48 (60 %) | 65a6c4f9 |
+| Duel, Easy / Normal | 73 / 50 of 96 (76 / 52 %) | 9061e2ec |
+| Free Play, 3 rivals, Easy / Normal | 87 / 71 of 96 (91 / 74 %); the first 24: 19 / 17 | 9061e2ec, before the wide climb, when the last rival ended it |
+| Survival, skill 0 / 0.3 / 0.6 / 0.9 | outlasted 0 / 41 / 54 / 50 % | 9061e2ec |
+
+Easy is clearly easier than Normal now; with 24 matches that could not be told from chance. Two faults of my own test, mended: it built no isles, so on any state with the wide climb its Free Play numbers before this round's are worthless; and the player turned back at the first island's shore at every size.
+
+## Together, two programs on one machine
+Low, 960 x 540. This machine cannot hold two programs for long: the guest was killed for lack of memory in the duel, which is this machine's fault, not the game's.
+- **Duel** (65a6c4f9): opens from both titles, 1 of 1; the host waits until the guest has loaded and both start in the same second with the same size. Played 62 s; not to its end between two people. The blocker of round 2 is gone.
+- **Survival** (9061e2ec): from the lobby to "Over" on both screens; who is swallowed now reads who did it and watches the friend. On that state the match was offered in the list while the host still loaded, and an early guest got "Nobody answers"; 3786d9b7 names longer waiting as done, not tried again.
+- **Story, chapter 1** (65a6c4f9): opens on both, the newsreel runs on both, a few seconds apart in the pictures. The chapter itself was NOT played: my test player did nothing after that, cause not found. At 960 x 540 the title "OPERATION DEEPWATER" runs out of the picture on the right.
+- "TWO Quality nodes" was printed by guest and host on 9061e2ec.
+
 # Round 2, 2026-12-24
 
 Two states. **New**: port/next c6c6fc76, High, "the first evening": title, first Free Play (Easy), first Duel, chapters 1 to 3, first Survival. **Before**: 3be7c732, for what the first evening does not reach: chapters 4 to 6, sizes R 25, 60 and 300, the way to the isles, Together, a gamepad. One run of each unless a number says otherwise.

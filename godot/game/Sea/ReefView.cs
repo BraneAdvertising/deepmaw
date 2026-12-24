@@ -58,7 +58,7 @@ public partial class ReefView : Node3D
     /// <summary>Once a frame. r: size of the monster (its lens stands that much farther off); level: height of the water at the lens. A refill runs over several frames: first the squares are looked through, then two shapes a frame go to the card.</summary>
     public void Follow(Camera3D cam, float r, float level)
     {
-        if (reef == null) { if (!still && !job.IsCompleted) return; (reef, piece, start) = job.Result; }   // a picture for a check waits for it
+        if (reef == null) { if (!still && !job.IsCompleted) return; if (job.IsFaulted) { if (Visible) { Visible = false; GD.PushError($"The corals could not be placed: {job.Exception}"); } return; } (reef, piece, start) = job.Result; }   // a picture for a check waits for it
         var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; bool under = eye.Y < level; float step = 1.2f + 0.35f * r, gone = eye.DistanceTo(at); bool first = at.X > 1e8f, jump = first || gone > 12 * step;
         if (row < 0) { if (!stale && under == was && gone < step && to.Dot(look) > 0.992f) return; stale = false; Begin(eye, to, cam.Fov, under, step); }
         long t0 = Stopwatch.GetTimestamp(); float budget = jump ? 1e9f : to.Dot(look) < 0.92f ? 1.2f : 0.35f; do { Step(); } while (row >= 0 && Stopwatch.GetElapsedTime(t0).TotalMilliseconds < budget);   // a quick turn may take more of a frame

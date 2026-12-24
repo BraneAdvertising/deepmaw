@@ -64,7 +64,9 @@ public sealed class SoundBank
         if (FileAccess.FileExists(Home + "levels.json") && Json.ParseString(FileAccess.GetFileAsString(Home + "levels.json")).AsGodotDictionary() is { } d) foreach (var (k, v) in d) levels[k.AsString()] = v.AsFloat32Array();
         Milliseconds = t.Elapsed.TotalMilliseconds;
     }
-    static void Read(string pack, Dictionary<string, List<Take>> takes)
+    /// <summary>A damaged pack costs its sounds, not the others and not the match.</summary>
+    static void Read(string pack, Dictionary<string, List<Take>> takes) { try { Unpack(pack, takes); } catch (Exception e) { GD.PushError($"sound pack {pack} cannot be read to its end: {e.Message}"); } }
+    static void Unpack(string pack, Dictionary<string, List<Take>> takes)
     {
         if (!FileAccess.FileExists(Home + pack + ".json") || !FileAccess.FileExists(Home + pack + ".pak")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
         var all = FileAccess.GetFileAsBytes(Home + pack + ".pak");

@@ -9,6 +9,8 @@ namespace Deepmaw;
 /// Once a picture: Begin, Put for each thing that is there, End.</summary>
 public sealed class Herd
 {
+    /// <summary>For herds that follow the players: the far towns lie up to 33 km from the first island, and what leaves its box is not drawn. The cars and people there use the same.</summary>
+    public static readonly Aabb Wide = new(new Vector3(-6e4f, -900, -6e4f), new Vector3(1.2e5f, 10000, 1.2e5f));
     sealed class Bin { public MultiMesh Mesh; public MultiMeshInstance3D Node; public float[] Buf; public int[] Who, At; public int Top, Count, Tris; public bool News; }
     Bin[] pic; readonly Bin shade; readonly int[] seen, shaded; readonly float[] until; readonly float size; readonly byte[] bin; int tick;
     Vector3 eye, dir; float openS, openC, focal, dark;
@@ -80,7 +82,7 @@ public sealed class Herd
     {
         for (int i = 0; i < b.Top; i++) { int w = b.Who[i]; if (w >= 0 && (stamp[w] != tick || (k >= 0 && bin[w] != k))) Drop(b, w); }
         for (int moves = 0; moves < 12 && b.Top - b.Count > 8 + b.Count / 4; moves++) { while (b.Top > 0 && b.Who[b.Top - 1] < 0) b.Top--; if (b.Top == b.Count || b.Top == 0) break; int from = b.Top - 1, to = Hole(b); if (to >= from) break; Array.Copy(b.Buf, from * W, b.Buf, to * W, W); Array.Clear(b.Buf, from * W, W); int w = b.Who[from]; b.Who[to] = w; b.At[w] = to; b.Who[from] = -1; b.Top--; b.News = true; }
-        while (b.Top > 0 && b.Who[b.Top - 1] < 0) b.Top--; if (b.Top > 0 && b.News) RenderingServer.MultimeshSetBuffer(b.Mesh.GetRid(), b.Buf); if (b.Mesh.VisibleInstanceCount != b.Top) b.Mesh.VisibleInstanceCount = b.Top; b.Node.Visible = b.Top > 0; b.News = false;
+        while (b.Top > 0 && b.Who[b.Top - 1] < 0) b.Top--; if (b.Top > 0 && b.News) RenderingServer.MultimeshSetBuffer(b.Mesh.GetRid(), b.Buf); if (b.Mesh.VisibleInstanceCount != b.Top) b.Mesh.VisibleInstanceCount = b.Top; b.Node.Visible = b.Top > 0 || EmptyGuard.Loading; b.News = false;
     }
     public override string ToString() => $"{string.Join(" + ", Array.ConvertAll(pic, b => $"{b.Count}x{b.Tris}"))}{(shade == null ? "" : $", shadows {shade.Count}x{shade.Tris}")}";
 }

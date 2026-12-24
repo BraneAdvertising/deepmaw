@@ -40,7 +40,7 @@ public partial class UiRoot : CanvasLayer
         if (!Playing || Busy || on == Pause.Visible) return; GetTree().Paused = on && !Live; Pause.Visible = on; Hud.Visible = !on; Subs.Hold = on; Pause.Live = Live; if (on) { before = Input.MouseMode; Input.MouseMode = Input.MouseModeEnum.Visible; Pause.Line = Live ? LiveLine : Hud.S.Mode; Pause.Home(); } else Input.MouseMode = before;
     }
     public override void _Process(double dt) { Subs.Beside = Hud.GoalsWide; Subs.Below = Hud.Visible && Hud.S.Goals.Count > 0 ? 176 + 40 + 24 * Hud.S.Goals.Count : 0; if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():0} fps"; }
-    public override void _Input(InputEvent e) => UiSettings.Saw(e);
+    public override void _Input(InputEvent e) { UiSettings.Saw(e); if (Stage.Preparing && (e is InputEventKey or InputEventJoypadButton)) GetViewport().SetInputAsHandled(); /* the page stops the mouse only: Escape would let the match run behind it */ }
     public override void _UnhandledInput(InputEvent e)
     {
         if (!Playing || e.IsEcho()) return; if (e.IsActionPressed("pause") || e is InputEventKey { Pressed: true, Keycode: Key.Escape }) { SetPaused(!Pause.Visible); GetViewport().SetInputAsHandled(); }

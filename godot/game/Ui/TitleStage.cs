@@ -38,7 +38,7 @@ public partial class TitleStage : Node3D
     bool again; void Again() => again = true;
     public override void _Process(double dt)
     {
-        if (todo.Count > 0) { again = false; todo.Peek()(); if (!again) todo.Dequeue(); return; }
+        if (todo.Count > 0) { again = false; try { todo.Peek()(); } catch (Exception e) { GD.PushError($"The living title is left out, the still picture stays: {e}"); todo.Clear(); SetProcess(false); return; } if (!again) todo.Dequeue(); return; }
         if (Quality.It == null) AddChild(new Quality()); /* a match that was given up before it stood had taken it over */ dt = Math.Min(dt, 0.1); if (!UiSettings.LessMotion) t += dt; since += dt; Turn(dt); w.Step(); w.Events.Clear(); Aim(); body.Draw(1, (float)dt); sea.Body(m, null, (float)dt); sea.Follow(cam.GlobalPosition, w.Time); plants.Draw(cam, m, (float)dt); if (Quality.It is { Warming: true }) return; if (wait > 0 && --wait == 0) Shown?.Invoke();
     }
     /// <summary>The next one is fetched while this one is still looked at; the change happens in the dark.</summary>

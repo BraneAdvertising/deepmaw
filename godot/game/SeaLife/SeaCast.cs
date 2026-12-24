@@ -40,7 +40,7 @@ public partial class SeaCast : Node3D
         for (int v = 0; v < 3; v++)
         {
             int q = k * 3 + v; var m = SeaAnimal.Shaded(l[v], "swim"); m.SetShaderParameter("body", body[k]); tris[q] = ((ArrayMesh)l[v].Mesh).SurfaceGetArrayIndexLen(0) / 3; data[q] = new float[Cap[v] * 16];
-            AddChild(node[q] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = l[v].Mesh, InstanceCount = Cap[v], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-4000, -400, -4000, 8000, 600, 8000) });
+            AddChild(node[q] = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = l[v].Mesh, InstanceCount = Cap[v], VisibleInstanceCount = 1 }, MaterialOverride = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = Herd.Wide });
             node[q].Multimesh.SetInstanceTransform(0, new Transform3D(Basis.Identity, new Vector3(0, -390, 0)));          // drawn once out of sight while the game loads: no shader is made later
         }
         g.QueueFree();

@@ -21,8 +21,8 @@ public partial class Rain : MultiMeshInstance3D
     {
         Visible = w.Rain > 0.02f && cam != null && cam.GlobalPosition.Y > 0; if (!Visible) return;
         float h = Math.Clamp(cam.GlobalPosition.Y, 3, 400); arm = h * 1.2f; var fall = new Vector3(0.5f * w.Wind, -1, 0.25f * w.Wind).Normalized(); moved += fall * (11 * MathF.Pow(MathF.Max(0.6f, arm / 14), 0.7f)) * dt;
-        if (lamps == null || cam.GlobalPosition.Y > 60) power = 0; if (power > 0) lamps.Heads(lit); mat.SetShaderParameter("lamp_power", 3.2f * power); if (power > 0) mat.SetShaderParameter("lamps", lit);
-        void S(string n, Variant v) => mat.SetShaderParameter(n, v); var a = (t.Hor + t.Away) * 0.5f;
+        if (lamps == null || cam.GlobalPosition.Y > 60) power = 0; if (power > 0) lamps.Heads(lit); mat.SetShaderParameter(Names.Of("lamp_power"), 3.2f * power); if (power > 0) mat.SetShaderParameter(Names.Of("lamps"), lit);
+        void S(string n, Variant v) => mat.SetShaderParameter(Names.Of(n), v); var a = (t.Hor + t.Away) * 0.5f;
         S("roof", Roof); S("roofs", RoofSize); S("fall", fall); S("moved", moved); S("eye", cam.GlobalPosition); S("ahead", -cam.GlobalBasis.Z); S("arm", arm); S("amount", 0.25f + 0.50f * w.Rain); S("tint", a * (1.25f - .45f * (1 - t.Night)) + new Vector3(.02f, .022f, .026f) + t.Top * 0.3f); S("pixel", 2 * MathF.Tan(Mathf.DegToRad(cam.Fov) / 2) / GetViewport().GetVisibleRect().Size.Y);
     }
 }

@@ -13,7 +13,7 @@ public static class Ahead
     static void Next() { while (flying.Count < Most && line.Count > 0) { string f = line.First.Value; line.RemoveFirst(); if (have.ContainsKey(f)) { asked.Remove(f); continue; } if (ResourceLoader.LoadThreadedRequest(f) == Error.Ok) flying.Add(f); else asked.Remove(f); } }
     static IEnumerable<string> Files(Species s, int from = 0) { for (int i = from; i < 4; i++) { string f = KaijuModel.File(s, i); if (ResourceLoader.Exists(f)) yield return f; } }
     /// <param name="from">the smallest form that is needed; 3 = only the full grown one</param>
-    public static void Want(Species s, int from = 0) { foreach (var f in Files(s, from)) { if (have.ContainsKey(f) || flying.Contains(f)) continue; if (!asked.Add(f)) line.Remove(f); line.AddFirst(f); } Next(); }   // what the player has chosen comes before all else
+    public static void Want(Species s, int from = 0) { foreach (var f in Files(s, from)) { if (have.ContainsKey(f) || flying.Contains(f) || broken.Contains(f)) continue; if (!asked.Add(f)) line.Remove(f); line.AddFirst(f); } Next(); }   // what the player has chosen comes before all else
     /// <summary>What every match needs whoever plays: pictures of the town, the sky, the sea and the effects, plants, army, the common fish, the recordings; and .NET's own work (Beforehand, Rehearsal). Begun behind the title.</summary>
     public static void Common()
     {

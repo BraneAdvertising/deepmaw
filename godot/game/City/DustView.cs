@@ -7,7 +7,7 @@ namespace Deepmaw;
 public partial class DustView : MultiMeshInstance3D
 {
     const int Most = 1400; int next; readonly ShaderMaterial look; readonly Deepmaw.Core.Rng rng = new(5);
-    public DustView() { look = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/city/dust.gdshader") }; Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = new QuadMesh { Size = new Vector2(2, 2), Material = look }, InstanceCount = Most }; for (int i = 0; i < Most; i++) Multimesh.SetInstanceCustomData(i, new Color(0, 0, 0, -1000)); CastShadow = ShadowCastingSetting.Off; CustomAabb = new Aabb(new Vector3(-4000, -100, -4000), new Vector3(8000, 1500, 8000)); }
+    public DustView() { look = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/city/dust.gdshader") }; Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = new QuadMesh { Size = new Vector2(2, 2), Material = look }, InstanceCount = Most }; for (int i = 0; i < Most; i++) Multimesh.SetInstanceCustomData(i, new Color(0, 0, 0, -1000)); CastShadow = ShadowCastingSetting.Off; CustomAabb = Herd.Wide; }
     public void Clear() { for (int i = 0; i < Most; i++) Multimesh.SetInstanceCustomData(i, new Color(0, 0, 0, -1000)); }
     public void Time(float t) => look.SetShaderParameter(Names.Of("match_time"), t);
     /// <summary>n puffs round a point. wide: how far apart they start (m); out: thrown sideways (m/s); up: thrown up; size: how big they grow.</summary>

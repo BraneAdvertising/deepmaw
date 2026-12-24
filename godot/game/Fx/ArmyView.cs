@@ -16,7 +16,7 @@ public partial class ArmyView : Node3D
         public Batch(Node3D parent, Mesh mesh, Material mat, int room, bool shadow)
         {
             first = room; buf = new float[room * 16]; Mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh, InstanceCount = room, VisibleInstanceCount = 0 };
-            parent.AddChild(node = new MultiMeshInstance3D { Multimesh = Mm, MaterialOverride = mat, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-3000, -100, -3000), new Vector3(6000, 1500, 6000)) });
+            parent.AddChild(node = new MultiMeshInstance3D { Multimesh = Mm, MaterialOverride = mat, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = Herd.Wide });
         }
         public void Add(in Transform3D t, float a = 0, float b = 0, float c = 0)
         {

@@ -15,7 +15,9 @@ public static class Beforehand
         if (Interlocked.Exchange(ref begun, 1) != 0) return running;
         var t = new Thread(All) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "translate" }; running = t; t.Start(); return t;
     }
-    static void All()
+    /// <summary>An error on a thread of its own would end the program.</summary>
+    static void All() { try { Every(); } catch (Exception e) { Godot.GD.PrintErr($"The translation beforehand stopped: {e.Message}"); } }
+    static void Every()
     {
         var w = System.Diagnostics.Stopwatch.StartNew(); const BindingFlags every = BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         foreach (var a in new[] { typeof(Beforehand).Assembly, typeof(Core.World).Assembly }) foreach (var t in a.GetTypes())

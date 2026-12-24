@@ -79,7 +79,7 @@ public sealed class StoryRun : ISystem
         }
         if (c.Id is "isles" or "world")
         {
-            var b = new Combat.Brawl(); var m = new Match(w, Voyage.Rules(w.Setup.Seed, r, p.StoryLevel), b, w.Town, Hero); m.Spared = Rigour.Falls - 1; m.Lives = Rigour.Falls; Titans.Temper(b, m, p.StoryLevel); Own = b[Hero.Id].Skill; w.Fights = b; Voyage = new Voyage(w, m, Shore, c.Id == "world", p.StoryLevel >= Level.Hard); Voyage.Said += s => Say(s); w.Systems.Add(Voyage);
+            var b = new Combat.Brawl(); var m = new Match(w, Voyage.Rules(w.Setup.Seed, r, p.StoryLevel), b, w.Town, Hero); m.Spared = Rigour.Falls - 1; m.Lives = Rigour.Falls; Titans.Temper(b, m, p.StoryLevel); Own = b[Hero.Id].Skill; w.Fights = b; Voyage = new Voyage(w, m, Shore, c.Id == "world", p.StoryLevel >= Level.Hard); Voyage.Said += s => Say(s); w.Systems.Add(Voyage); if (c.Id == "world" && From != null && From.Got.Contains("kill")) Voyage.Restore(Entry.Gone);
         }
         if (space)
         {
