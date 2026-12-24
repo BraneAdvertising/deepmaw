@@ -1203,3 +1203,4 @@ Goal given: play the game from the first click as a demanding first-time player 
 - Not verified: a real graphics card, phones, online, the survivor inside the changed office fronts, night from above by eye, trickling dust and faces in motion, growth pacing by a long match (only the food mass is checked).
 - Open: furniture on the brink does not fall; faces do not blink.
 - Commits: 615a5cd, e349fab, 52c377e, bc1d91a and the one that adds this entry.
+- Added after 73729f8: in the first picture of part 2 two blocks still read as one grid. 05a967c composes fronts from 8 floors up (was 16) and gives the second kind of window a tone of its own; city_5.jpg taken again. PASS on 05a967c: citylife on medium, high and low, smoke, tris, restart_chunks, light, destruction, seam_city, mobile, breach. The other tests of the list above and the cost were not repeated after it (colours and tile choice only, no new quads).
