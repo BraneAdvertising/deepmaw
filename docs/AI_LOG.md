@@ -3232,3 +3232,11 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
+
+## 2026-12-24 Play lane (branch h33/play), part 5: the engine version played like a newcomer, round 1
+- Goal (lead): play port/next as a newcomer with real input events, a picture every 20 s, a ranked list in docs/PLAYTEST_PORT.md, each point to the session that owns it.
+- New: godot/game/Play/PlayDriver.cs, godot/demo/play.tscn, tools/port/play.sh (title to end screen by mouse clicks and keys), godot/core/Play/HumanPilot.cs (a player who sees only what is before its camera), godot/test/play (matches without pictures: duel, free, feast, survival, grab, claws, camera, hunters, ...). No file of another lane changed.
+- Played on 564077b, High: Duel 130 s, Free Play to its end at 2:12, Feast 10 min, Survival to its end, story chapters 1 to 3. No page of the game failed to open, no exception in the logs that were read. 22 points in the list, the first two are blockers: nobody gets out of the jaws (62 seizures, 2 escapes), and the first Free Play ends 12 s after the truce.
+- Trap for others: RenderingServer.RenderLoopEnabled = false for minutes piles up memory (9 GB); switching off the viewport's update does not.
+- Tests: builds of the game and of test/play 0 errors. The other lanes' tests were not run on this commit. godot/test on f4d8bba: 126 passed, 1 failed (houses stop the small and fall before the big), known there.
+- Not verified: sound, frame rate, stalls, loading time, a real card, a gamepad; causes marked "probably" in the list; Together was not played.
