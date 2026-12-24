@@ -5186,3 +5186,9 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Seen in pictures:** `docs/art/port/street_10.jpg` (far towns, helping, listening), the harbour before and after, the school's steps.
 - **Not verified:** the sound of a far person that is caught (only that the event is handed on); movement live; a real card; a real match online.
 - **Commits:** ee60ffa3, 94a74c87, and the one of this entry.
+
+### fight lane: levels set once more on the merged state
+- With port/next 150b563a merged in, the same values gave Hard 60 % and Brutal 34 % (80 duels). The shift came with this evening's first merge (e58c2d47 measured apart: 57.5 / 39 %); which of the other lanes' rules did it was not found out (growth from R 7 to 40 and the slower flight of a worn-out rival changed in it).
+- `core/Modes/Setup.cs`: Hard and Brutal set again by reaction, rest and wit, a little pace. Now, HumanPilot in the real town, all four species: Easy 80 % (80 duels), Normal 62.5 % (80), Hard 41 % (160), Brutal 26 % (160, standard error 3.5; goal 20 to 25). The entry "the four levels" above holds the values of the state before.
+- `test/modes`: the meadow limit for Hard moved to 0.44 to 0.58, as wide as before (measured 52 %).
+- **Known:** story, chapter 3, on the merged state: "most newcomers get away" FAIL, 96 / 78 / 60 % (limit 82 % on Normal); 71 others PASS. No monster fights in that chapter; whether it comes from here is being looked at.
