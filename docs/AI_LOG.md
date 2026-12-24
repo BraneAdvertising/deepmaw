@@ -4980,3 +4980,9 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the other pairings at 0.4 and 90 m
+- Goal (lead session): blows of the remaining pairings; the end by swallowing.
+- Sixteen more strips from the side (fstrip.sh, attacker:victim:act). R 90: deepmaw:gormaul chomp, deepmaw:ferrox blow, ferrox:gormaul blow, gormaul:skritch chomp, gormaul:ferrox blow, skritch:deepmaw blow, skritch:gormaul chomp, ferrox:deepmaw chomp. R 0.4: deepmaw:skritch blow, deepmaw:ferrox chomp, ferrox:skritch blow, ferrox:deepmaw sweep, gormaul:deepmaw chomp, gormaul:skritch throw, skritch:gormaul blow, skritch:ferrox sweep. No fault seen, nothing changed.
+- PlayDriver.cs: --stand, a player who does nothing, to film the hero's defeat. That duel was still running at this commit: its end is not verified.
+- Tests, merged with port/next 65a6c4f9 or later: godot/test, last line of the log: PASS  the town makes no garbage  0 bytes in 3000 steps. test/fight and net_test not run.
