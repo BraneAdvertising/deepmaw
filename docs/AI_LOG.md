@@ -4718,6 +4718,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Table of all 20 modes: docs/SOUND.md, "All modes": -15.7 (Free Play R 25) to -25.7 LUFS (Survival).
 - Scenes for recording: `--scene=match` (duel from wading ashore to the result), `--scene=star`. Sample docs/art/port/sound_22_ends.ogg (won as DEEPMAW, won as FERROX R 12, lost as SKRITCH, the star).
 - Not verified: anything by ear; the title's track on the result page (code only); the end of Survival with sound; Windows, a real sound card, a guest online (guests have no entrance). On a beach without water near, no surf is heard (SKRITCH R 1.5).
+
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): Survival's end mended, the throw at R 300, wet hides at night
 - Goal (lead session): the camera of Survival's end past the lamp post; wet and night light together on High and Low; the throw at R 300; GORMAUL eating and swimming at 90 m.
 - Survival's end (SurvivalGame.cs): the camera picks the side with the fewest lamp posts, trees, vans and houses before the hunter. The rescue helicopter was a red capsule, and the camera stood right below it: now the army's model (ArmyView.Take) and a camera 15 m off.
@@ -4735,6 +4736,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Conflicts in game/Main.cs and game/Camera/ChaseCamera.cs: the newer version taken, my four insertions put in again. When a match is over (`closed`) the anim lane's ending has the time to itself: KnockOut is off.
 - Tests on the merged state: fight, modes, same all passed (sums as stored); godot/test 300 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors. story and net_test not run on this state.
 - The hero's own fall looked at in the merged game (`fgame.sh fall`, docs/art/port/fight_fall.jpg): 1.93 s from the hit to the ground, "You are down" when it lies, the bar for breaking free is not covered any more.
+
 ## 2026-12-24 (night) - speed lane: leftover engine handles, two hours of the same matches, loading
 - **Goal (from the lead session):** who makes the 87,000 engine handles behind the 101 ms collection; what grows by 150 MB between the rounds of the soak; loading below 5 s if something cheap is left; the cost of the repaired GodotSharp.dll.
 - **Handles (beb0b7ff, a713cb5b):** two makers. `KaijuView.Flesh` wrapped three arrays anew for every material of every monster in every picture; `SoundView.Hold` set the bus of every held sound by plain text in every picture. Now wrapped once and let go, and `Names.Of`. Tools: `MORE=--handles=names` in match.sh, `--census=40` in the soak. Waiting after 40 s at R 12: 28,700 -> 170.
@@ -4745,6 +4747,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Tests on the merged code (port/next e049cce5 with mine):** core 296 passed, city 30, fight 90, modes 31, same 24, sound 10, story 48, net_fights 80, net_giants 84, net_houses 44, quality 14, perf 18, scale 17, 0 FAIL; LOOSE PASS. **net: 2 FAIL** in the story chapter played to the end by two ("what the friend eats counts", "and its meals vanish at once": the friend ate 1); the very same two with the same numbers in port/next without my commits.
 - **Mistake on the way:** `all.sh list` deleted the outputs of a run that was going on; it leaves them alone now. A drawn soak and the tests side by side ran the machine out of memory.
 - **Not verified:** Windows (its heap, and whether giving memory back does anything there), a real card, by hand. No pictures were compared: the grass map is equal place by place, the sea's tiles come from the same code, the flesh and the sounds get the same values.
+
 ## 2026-12-24: late lane (h33/late), smaller pictures for two monsters, half size on Low and Medium, wounds and charge light looked at
 - Who: a cloud session with Claude Code, working for the lead session
 - Branch / commits: `h33/late`: 72e77a4d (pictures), and the commit that holds this entry
@@ -4764,6 +4767,15 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - godot/test 278 passed, 0 failed. `tools/port/programs.sh --seconds=25 --r=8` (Free Play, High): RESULT PASS, 0 of 73 pictures waited for new programs, 11 specializations in the background; Hurt 13 times. So the shader change was exercised in a short match. A run of the full 480 s was cut off by me and gave no result.
 - One picture of DEEPMAW at level Low looked at: scales still clear.
 - After merging the newest port/next: core 301, city 31, same 24, modes 31 PASS, 0 FAIL; chapter 4 at 3, 24, 36 s and Survival at 58 s seen again. `tools/port/story_shots.sh` stood in port/next twice in one file (a merge), its second half started the story without a chapter and always said FAIL: first half taken out.
+
+## 2026-12-24 Port, camera among giants (branch h33/nature), play test no. 16
+- Goal (lead, 18:19 UTC): at R 300 to 4000 a rival fills half the picture while its sign says kilometres; keep the hero in view beside him, tested with films. (The sign is right: at R 1800 the body is over 4 km tall, 3.6 km are two bodies' widths.) The other two places of that message, chapter 4 at 0:03 and chapter 3 at 0:14, were done in the entry before this one.
+- `game/Scale/Reel.cs`: act `crowd` (`--mode=free --r=300 --reel=x.png --acts=crowd --n=16 --crop=1 --norehearsal=1`): three rivals of the hero's size all round it, everybody fights, 14 s; it prints how much of the hero is hidden behind a rival (nine points of the body, rivals as cylinders) and how much of the picture the largest rival takes.
+- Before this change (the kaiju lane's thinning rivals and `Crowded` were in already): the hero hidden 2 to 7 % on average, never more than half; so the finding itself was gone. Left was a cloud of dots over a third of the picture when a rival stood right beside the lens.
+- `game/Camera/ChaseCamera.cs`: a rival right beside the eye counts too, a little; the first weight was too strong (R 300: more than half of the hero hidden in 8 % of the pictures) and was lowered. `shaders/kaiju_lens.gdshaderinc`: a rival thins out from 0.70 to 0.52 of the arm instead of 0.82 to 0.34, so it is cut rather than dotted. The hero's own numbers are the effects lane's (h33/fx) and not touched here.
+- Measured, 205 pictures each: R 300 seed 7: 6 % hidden on average, more than half in 0 %, largest rival 12 % of the picture; R 300 seed 11: 2, 0, 8; R 1700 seed 11: 1, 0, 10. Never over 40 %.
+- Seen: films of 16 pictures; R 1700 seed 7 with the first weight, seed 11 with the last. Sheet docs/art/port/camera_giants.jpg: before, first weight, last weight, R 300.
+- Not verified: R 4000; "at R 300 all four start on top of each other" (modes lane); online; motion by eye; a real card.
 
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): the beaten one
 - Goal (the fight lane's wishes for the end of a fight): a loser that staggers, a beaten FERROX that lies, a wind-up of DEEPMAW one can see.
@@ -4928,3 +4940,5 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Not verified: how long the new shaders take on a real card (they compute more per pixel than before; all of it in the software renderer here), programs.sh with them, Windows, the way up played through without a start in the middle.
 - Found, not mine to mend: a match that STARTS at R 6e8 (this demo) prints "!v.is_finite()" from instance_set_transform in Main.Play every step; none in the climb up to 4,000 km. Told to the modes lane.
 - `tools/port/programs.sh --seconds=12 --r=30000000`: RESULT FAIL, 1 of 36 pictures waited (23 mesh programs in the first second or so of the match). The same with the old two shaders in place, same counts: it was there before this change. Told to the lead and the modes lane.
+- After merging the newest port/next: core, city, same, modes run again, see the next line for the numbers; the film at R 300 and chapter 3 at 14 and 20 s seen or measured again, the same.
+- core 302 PASS 0 FAIL (exit 0); city 32 PASS 0 FAIL (exit 0); same 24 PASS 0 FAIL (exit 0); modes 31 PASS 0 FAIL (exit 0). net_test, fight, story still running when this was pushed.
