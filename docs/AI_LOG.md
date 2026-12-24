@@ -2020,3 +2020,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture docs/art/port/under_1.jpg: R 0.8 at 110 m off, half in half out, looking up, R 3 at 300 m, storm, night, wading in the game, the beach.
 - Not verified: a real card and its frame time; the two layers cover the whole picture, so their price has to be measured there; motion; the lens at the waterline in the game itself.
 - Open: reefs and plants, bubbles and silt, footprints, spray of the lip; at night the surface from below is almost flat; the shadow of the sea floor beyond 120 m.
+
+## 2026-12-24 Port, branch h33/nature, step 6: h33/sea merged, splashes
+- h33/sea 61aacde merged (the shore half: breaking lip, wet sand, under water). Both sides kept in Main.cs and sea.gdshader; the light under water takes Setup.Hour. Web files came with it: web tests smoke and shore exit 0.
+- New: game/Sea/Splashes.cs, shaders/sea/splash.gdshader: 220 pieces a burst, flown by the picture card from number and age, ten bursts at most, made at the start. Set off by EventKind.Splash and by steps in shallow water; Splashes.Burst(x, z, size, strength) for others (blasts, shells). Demo: demo/sea.tscn --splash=2 --age=0.3.
+- game/Main.cs: three calls.
+- Picture: docs/art/port/sea_6.jpg (a body of R 2 falls in, 0.35 s apart, last after 0.7 s; wading at R 3 and 12; beach; under water).
+- Not verified: splashes of wading steps (hidden behind the body in the pictures), a fall into the sea in a real match, splashes seen from under water, a real card. No foam is left on the water where a splash falls.
