@@ -26,17 +26,17 @@ public partial class CreditsPage : RichTextLabel
             Head(p.name); foreach (var r in p.rows)
             {
                 Works++; Say(r.t + "\n", 15, 700, UiStyle.Bone); if (r.l.Length == 0) { AddText("\n"); continue; }
-                Say($"{r.a}, {r.l}{(r.c == 1 ? ", changed" : "")}\n", 13, 600, UiStyle.Dim); if (r.u.Length > 0) Say(r.u + "\n", 11, 500, UiStyle.Dim); AddText("\n");
+                Say($"{r.a}, {r.l}{(r.c == 1 ? ", changed" : "")}\n", 13, 600, UiStyle.Dim); if (r.u.Length > 0) Say(r.u + "\n", 12, 500, UiStyle.Dim); AddText("\n");
             }
         }
-        Head("Licences"); Say("CC0 1.0: creativecommons.org/publicdomain/zero/1.0\nCC BY 4.0: creativecommons.org/licenses/by/4.0\n\n", 13, 600, UiStyle.Dim); foreach (var n in all.texts) { Say(n.name + "\n", 15, 700, UiStyle.Bone); Say(n.text + "\n\n", 11, 500, UiStyle.Dim); }
-        Say("Godot Engine, and all others named here under the MIT licence\n", 15, 700, UiStyle.Bone); Say(Engine.GetLicenseText().Trim() + "\n\n", 11, 500, UiStyle.Dim);
+        Head("Licences"); Say("CC0 1.0: creativecommons.org/publicdomain/zero/1.0\nCC BY 4.0: creativecommons.org/licenses/by/4.0\n\n", 13, 600, UiStyle.Dim); foreach (var n in all.texts) { Say(n.name + "\n", 15, 700, UiStyle.Bone); Say(n.text + "\n\n", 12, 500, UiStyle.Dim); }
+        Say("Godot Engine, and all others named here under the MIT licence\n", 15, 700, UiStyle.Bone); Say(Engine.GetLicenseText().Trim() + "\n\n", 12, 500, UiStyle.Dim);
         Head("Inside the Godot Engine"); var used = new SortedSet<string>(StringComparer.Ordinal); foreach (var c in Engine.GetCopyrightInfo())
         {
-            Say((string)c["name"] + "\n", 13, 700, UiStyle.Bone); foreach (var q in (Godot.Collections.Array)c["parts"]) { var d = (Godot.Collections.Dictionary)q; foreach (var w in (Godot.Collections.Array)d["copyright"]) Say("\u00a9 " + (string)w + "\n", 11, 500, UiStyle.Dim); Say((string)d["license"] + "\n", 11, 500, UiStyle.Dim); }
+            Say((string)c["name"] + "\n", 13, 700, UiStyle.Bone); foreach (var q in (Godot.Collections.Array)c["parts"]) { var d = (Godot.Collections.Dictionary)q; foreach (var w in (Godot.Collections.Array)d["copyright"]) Say("\u00a9 " + (string)w + "\n", 12, 500, UiStyle.Dim); Say((string)d["license"] + "\n", 12, 500, UiStyle.Dim); }
             AddText("\n");
         }
-        foreach (var (k, v) in Engine.GetLicenseInfo()) { Say((string)k + "\n", 13, 700, UiStyle.Bone); Say(((string)v).Trim() + "\n\n", 11, 500, UiStyle.Dim); }
+        foreach (var (k, v) in Engine.GetLicenseInfo()) { Say((string)k + "\n", 13, 700, UiStyle.Bone); Say(((string)v).Trim() + "\n\n", 12, 500, UiStyle.Dim); }
     }
     void Head(string t) => Say(t + "\n", 19, 850, UiStyle.Amber);
     void Say(string t, int size, int weight, Color c) { PushFont(UiStyle.Font(weight), size); PushColor(c); AddText(t); Pop(); Pop(); }

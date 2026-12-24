@@ -52,7 +52,7 @@ public partial class SettingsPanel : VBoxContainer
         Pick("Window", new[] { ("full", "Full screen"), ("window", "Window") }, UiSettings.Window, v => UiSettings.Window = v, "window");
         int n = DisplayServer.GetName() == "headless" ? 1 : DisplayServer.GetScreenCount(); if (n > 1) { var o = new (string, string)[Mathf.Min(n, 4)]; for (int i = 0; i < o.Length; i++) o[i] = ($"{i}", $"{i + 1}"); monitors = Pick("Monitor", o, $"{UiSettings.Monitor}", v => UiSettings.Monitor = int.Parse(v), "monitor"); }
         Pick("Frame limit", new[] { ("0", "None"), ("30", "30"), ("60", "60"), ("120", "120") }, $"{UiSettings.Cap}", v => UiSettings.Cap = int.Parse(v), "cap"); Slide("Field of view", 50, 80, 1, UiSettings.Fov, v => $"{v:0}\u00b0", v => UiSettings.Fov = v, "fov");
-        Pick("Text size", new[] { ("0.85", "Small"), ("1", "Normal"), ("1.2", "Large") }, UiSettings.TextSize < 0.95f ? "0.85" : UiSettings.TextSize > 1.1f ? "1.2" : "1", v => UiSettings.TextSize = Num(v), "text"); Toggle("Frame rate", "Hide", "Show", UiSettings.ShowFps, v => UiSettings.ShowFps = v, "fps");
+        Pick("Size of text", new[] { ("0", "Auto"), ("0.85", "Small"), ("1", "Normal"), ("1.2", "Large") }, UiSettings.TextSize <= 0 ? "0" : UiSettings.TextSize < 0.95f ? "0.85" : UiSettings.TextSize > 1.1f ? "1.2" : "1", v => UiSettings.TextSize = Num(v), "text"); Toggle("Frame rate", "Hide", "Show", UiSettings.ShowFps, v => UiSettings.ShowFps = v, "fps");
     }
     static float Num(string v) => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
     void Sound()

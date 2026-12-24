@@ -19,15 +19,26 @@ public sealed class Abyss : ISystem
     /// <summary>Difficulty: harm of a blow, and a little of its speed. Feast: what all the boats of one fleet weigh together.</summary>
     public float Harm = 1, Feast; public event Action<Sonar> Said;
     /// <summary>On land there is hardly anything for it: the big meals are out at sea.</summary>
-    public bool OnLand => hero.Wade < 0.5f && !hero.Air;
+    public bool OnLand => Dry(hero); public static bool Dry(Monster m) => m.Wade < 0.5f && !m.Air;
     /// <summary>It is after the hero now.</summary>
-    public bool Hunted => Mood == Hunting.Chase; public float Distance => MathF.Sqrt((Proto.X - hero.X) * (Proto.X - hero.X) + (Proto.Z - hero.Z) * (Proto.Z - hero.Z));
-    float t, lost, search, ping = 3, orbit, sweep, stun, hitIn = 2, leapIn = 6, fromBelow, ramIn, refill = 6, stuck, sideFor, side = 1, lx, lz, talk = 8; bool hid, struck; int was;
+    public bool Hunted => Mood == Hunting.Chase; public float Distance => Far(hero); public float Far(Monster m) => MathF.Sqrt((Proto.X - m.X) * (Proto.X - m.X) + (Proto.Z - m.Z) * (Proto.Z - m.Z));
+    float t, lost, search, ping = 3, orbit, sweep, stun, hitIn = 2, leapIn = 6, refill = 6, stuck, sideFor, side = 1, lx, lz, talk = 8;
+    /// <summary>One who swims here: the hero, and the friend when two play. Each lies in wait, comes up and rams for itself.</summary>
+    sealed class Swimmer { public Monster M; public float FromBelow, RamIn; public bool Hid, Struck; public int Was; } readonly Swimmer first, second = new();
+    int Swimmers { get { if (life.Friend is not { Alive: true } f) return 1; if (second.M != f) { second.M = f; second.Was = f.Eaten; } return 2; } } Swimmer At(int i) => i == 0 ? first : second;
+    /// <summary>Whom the machine is after: the nearest it sees or feels, so it has lost them only when both are hidden; of two hidden ones the nearer.</summary>
+    Monster Aim()
+    {
+        if (Swimmers == 1) return hero; Monster best = null; float bd = 1e9f; for (int i = 0; i < 2; i++) { var m = At(i).M; float d = Far(m); if (Sees(m, d) || Feels(m, d)) { if (m.Downed > 0) d += 1e6f; if (d < bd) { bd = d; best = m; } } } return best ?? life.Nearer(Proto.X, Proto.Z);
+    }
+    bool Sees(Monster m, float d) => !m.Hidden && d < 300 + 4 * m.R; bool Feels(Monster m, float d) => m.Hidden && d * d + (m.Y - Proto.Y) * (m.Y - Proto.Y) < 0.64f * (Proto.R + m.R) * (Proto.R + m.R);
+    /// <summary>Online, on a guest (core/Net/AbyssNet.cs): what the machine is up to; where it stands comes with the snapshot.</summary>
+    internal void Tell(Hunting mood, bool stunned, float x, float z, int ambushes, int rams, int pings) { Mood = mood; stun = stunned ? 1 : 0; Last = (x, z); Ambushes = ambushes; Rams = rams; if (pings != (Pings & 255)) { Pings = pings; PingAt = w.Time; } }
 
     public Abyss(World world, Monster m, ShoreLife shore, uint seed, float angle, float size)
     {
         w = world; hero = m; life = shore; r = new Rng(seed ^ 0x7d33u); float a = angle + (r.Chance(0.5f) ? 0.62f : -0.62f), d = w.Island.CoastAt(a) - 14; orbit = r.Range(0, Num.Tau);
-        Proto = w.Add(new Monster(Species.Ferrox, MathF.Cos(a) * d, MathF.Sin(a) * d, size, 0) { GrowthMul = 0 }); Proto.Yaw = Proto.PrevYaw = MathF.Atan2(m.X - Proto.X, m.Z - Proto.Z); lx = Proto.X; lz = Proto.Z; was = m.Eaten;
+        Proto = w.Add(new Monster(Species.Ferrox, MathF.Cos(a) * d, MathF.Sin(a) * d, size, 0) { GrowthMul = 0 }); Proto.Yaw = Proto.PrevYaw = MathF.Atan2(m.X - Proto.X, m.Z - Proto.Z); lx = Proto.X; lz = Proto.Z; first = new Swimmer { M = m, Was = m.Eaten };
     }
     public void Launch() { foreach (var (k, n) in Fleet) for (int i = 0; i < n; i++) Put(k, true); }
     void Put(string kind, bool first)
@@ -49,32 +60,32 @@ public sealed class Abyss : ISystem
 
     public void Step(World _, float dt)
     {
-        Proto.In = default; if (life.Safe) { was = hero.Eaten; return; } if (t == 0) Said?.Invoke(Sonar.Begin); t += dt;
-        hero.GrowthMul = OnLand ? Ashore : 1; Ambush(dt); Ram(dt);
+        Proto.In = default; int all = Swimmers; if (life.Safe) { for (int i = 0; i < all; i++) At(i).Was = At(i).M.Eaten; return; } if (t == 0) Said?.Invoke(Sonar.Begin); t += dt;
+        for (int i = 0; i < all; i++) { var s = At(i); s.M.GrowthMul = Dry(s.M) ? Ashore : 1; } for (int i = 0; i < all; i++) Ambush(At(i), dt); for (int i = 0; i < all; i++) Ram(At(i), dt);
         if ((refill -= dt) <= 0) { refill = 5; Boats.RemoveAll(f => !w.Food.Alive[f]); foreach (var (k, n) in Fleet) { int have = 0; foreach (int f in Boats) if (Kind(w.Food.Kind[f]) == k) have++; if (have < n) { Put(k, false); break; } } }
-        if ((talk -= dt) <= 0) { talk = 21; Said?.Invoke(hero.R > 27 ? Sonar.Growing : Mood == Hunting.Search ? Sonar.Reef : Proto.Wade > 0.3f ? Sonar.Wading : Sonar.Sweep); }
+        if ((talk -= dt) <= 0) { talk = 21; Said?.Invoke(MathF.Max(hero.R, all > 1 ? second.M.R : 0) > 27 ? Sonar.Growing : Mood == Hunting.Search ? Sonar.Reef : Proto.Wade > 0.3f ? Sonar.Wading : Sonar.Sweep); }
         Hunt(dt);
     }
     /// <summary>It lay hidden a moment ago and has something in its mouth now: that came from below, however far it jumped.</summary>
-    void Ambush(float dt)
+    void Ambush(Swimmer me, float dt)
     {
-        fromBelow = hero.Hidden ? 2.6f : fromBelow - dt; if (hero.Hidden || hero.Burst <= 0 && !hero.Air && hero.Sunk <= 0) struck = false; int n = 0; if (hero.Eaten != was) { was = hero.Eaten; foreach (int f in Boats) if (!w.Food.Alive[f]) n++; foreach (var a in w.Life?.All ?? none) if (a.Food >= 0 && a.Size > 1.4f && !w.Food.Alive[a.Food] && !eaten.Contains(a.Food)) { eaten.Add(a.Food); n++; } Boats.RemoveAll(f => !w.Food.Alive[f]); }
-        if (n > 0 && fromBelow > 0 && !struck) { struck = true; Ambushes++; if (Mood != Hunting.Chase) { /* the crew ashore tells it where a boat has gone */ Last = (hero.X, hero.Z); Mood = Hunting.Search; search = 22; ping = 2; } Said?.Invoke(Ambushes % 2 == 1 ? Sonar.Rising : Sonar.Nets); }
+        var hero = me.M; me.FromBelow = hero.Hidden ? 2.6f : me.FromBelow - dt; if (hero.Hidden || hero.Burst <= 0 && !hero.Air && hero.Sunk <= 0) me.Struck = false; int n = 0; if (hero.Eaten != me.Was) { me.Was = hero.Eaten; foreach (int f in Boats) if (!w.Food.Alive[f]) n++; foreach (var a in w.Life?.All ?? none) if (a.Food >= 0 && a.Size > 1.4f && !w.Food.Alive[a.Food] && !eaten.Contains(a.Food)) { eaten.Add(a.Food); n++; } Boats.RemoveAll(f => !w.Food.Alive[f]); }
+        if (n > 0 && me.FromBelow > 0 && !me.Struck) { me.Struck = true; Ambushes++; if (Mood != Hunting.Chase) { /* the crew ashore tells it where a boat has gone */ Last = (hero.X, hero.Z); Mood = Hunting.Search; search = 22; ping = 2; } Said?.Invoke(Ambushes % 2 == 1 ? Sonar.Rising : Sonar.Nets); }
     }
     static readonly List<SeaLife.Animal> none = new(); readonly HashSet<int> eaten = new();
     /// <summary>Up from the deep into the machine: it stands dazed for a while.</summary>
-    void Ram(float dt)
+    void Ram(Swimmer me, float dt)
     {
-        ramIn -= dt; stun -= dt; if (ramIn > 0 || fromBelow <= 0 || hero.Burst <= 0.2f || Proto.Depth < 0.25f * Proto.R) return; float dx = Proto.X - hero.X, dz = Proto.Z - hero.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (d > 0.95f * (hero.R + Proto.R)) return;
-        ramIn = 8; stun = 5; Rams++; Proto.KnockX += dx / d * 1.6f * Proto.R; Proto.KnockZ += dz / d * 1.6f * Proto.R; hitIn = 3; w.Emit(EventKind.Blow, Proto.X - dx / d * 0.6f * Proto.R, Proto.ChestY, Proto.Z - dz / d * 0.6f * Proto.R, hero.R, hero.Id, Proto.Id);
+        var hero = me.M; me.RamIn -= dt; if (me == first) stun -= dt; if (me.RamIn > 0 || me.FromBelow <= 0 || hero.Burst <= 0.2f || Proto.Depth < 0.25f * Proto.R) return; float dx = Proto.X - hero.X, dz = Proto.Z - hero.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (d > 0.95f * (hero.R + Proto.R)) return;
+        me.RamIn = 8; stun = 5; Rams++; Proto.KnockX += dx / d * 1.6f * Proto.R; Proto.KnockZ += dz / d * 1.6f * Proto.R; hitIn = 3; w.Emit(EventKind.Blow, Proto.X - dx / d * 0.6f * Proto.R, Proto.ChestY, Proto.Z - dz / d * 0.6f * Proto.R, hero.R, hero.Id, Proto.Id);
     }
 
     // ------------------------------------------------------------------ the machine
     void Hunt(float dt)
     {
-        float dx = hero.X - Proto.X, dz = hero.Z - Proto.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, R = Proto.R; hitIn -= dt; leapIn -= dt; if (stun > 0) return;
-        bool sees = !hero.Hidden && d < 300 + 4 * hero.R, feels = hero.Hidden && d * d + (hero.Y - Proto.Y) * (hero.Y - Proto.Y) < 0.64f * (R + hero.R) * (R + hero.R);   /* through that much water it feels nothing */
-        if (hero.Hidden != hid) { hid = hero.Hidden; if (d < 500) Said?.Invoke(hid ? Sonar.Dived : Sonar.Surface); }
+        var hero = Aim(); float dx = hero.X - Proto.X, dz = hero.Z - Proto.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, R = Proto.R; hitIn -= dt; leapIn -= dt; if (stun > 0) return;
+        bool sees = Sees(hero, d), feels = Feels(hero, d);   /* through that much water it feels nothing */
+        for (int i = 0, all = Swimmers; i < all; i++) { var s = At(i); if (s.M.Hidden != s.Hid) { s.Hid = s.M.Hidden; if (Far(s.M) < 500) Said?.Invoke(s.Hid ? Sonar.Dived : Sonar.Surface); } }
         if (t < 5) { sees = false; } /* a few seconds to look around */
         if (sees || feels) { if (Mood != Hunting.Chase) { Mood = Hunting.Chase; w.Emit(EventKind.Siren, Proto.X, Proto.ChestY, Proto.Z, R, Proto.Id, hero.Id); } Last = (hero.X, hero.Z); lost = 0; }
         else if (Mood == Hunting.Chase && (lost += dt) > 0.9f) { Mood = Hunting.Search; search = 18; ping = 1.5f; Said?.Invoke(Sonar.Lost); }
@@ -85,14 +96,14 @@ public sealed class Abyss : ISystem
             float lead = Math.Clamp(d / 60, 0, 1.2f), reach = 0.82f * (R + hero.R); if (hero.Downed > 0) { hitIn = MathF.Max(hitIn, 4.5f); if (d > 1.5f * reach) return; Go(Proto.X - dx, Proto.Z - dz, 0.5f); return; }   /* it lets a beaten one get up again */
             if (d > 0.8f * reach) Go(hero.X + hero.Vx * lead, hero.Z + hero.Vz * lead, 1);
             if (hero.Hidden && d < 2.4f * R && Proto.Depth > 1.5f * R) Proto.In.Down = true;   /* found by the sonar: down after it */
-            if (d < reach && hitIn <= 0 && MathF.Abs(hero.Y - Proto.Y) < (hero.Hidden ? 0.75f : 1.6f) * R) { hitIn = 2.7f; Blows++; hero.KnockX += dx / d * 26; hero.KnockZ += dz / d * 26; w.Emit(EventKind.Blow, hero.X, hero.ChestY, hero.Z, R, Proto.Id, hero.Id); life.Wound(0.34f * Harm, dx / d, dz / d, 0, -1); }
+            if (d < reach && hitIn <= 0 && MathF.Abs(hero.Y - Proto.Y) < (hero.Hidden ? 0.75f : 1.6f) * R) { hitIn = 2.7f; Blows++; hero.KnockX += dx / d * 26; hero.KnockZ += dz / d * 26; w.Emit(EventKind.Blow, hero.X, hero.ChestY, hero.Z, R, Proto.Id, hero.Id); life.Wound(0.34f * Harm, dx / d, dz / d, 0, -1, 0, hero == life.Friend ? 1 : 0); }
             else if (leapIn <= 0 && d < 3.4f * R && d > 1.2f * R && Proto.Wade > 0.8f && hero.Wade > 0.8f && !hero.Hidden) { leapIn = 9; Proto.In.Jump = true; Proto.KnockX += dx / d * 1.5f * R; Proto.KnockZ += dz / d * 1.5f * R; hitIn = MathF.Max(hitIn, 0.5f); }   /* out of the water at a swimmer within reach */
         }
         else if (Mood == Hunting.Search)
         {
             search -= dt; float ex = Last.X - Proto.X, ez = Last.Z - Proto.Z; if (ex * ex + ez * ez > 2.6f * R * R) Go(Last.X, Last.Z, 1); else { orbit += 0.25f * dt; Go(Last.X + MathF.Cos(orbit) * 2.4f * R, Last.Z + MathF.Sin(orbit) * 2.4f * R, 0.55f); }
             if (Proto.Depth > 1.6f * R) Proto.In.Down = true;   /* where it is deep it lies under the surface */
-            if ((ping -= dt) <= 0) { ping = 4; PingAt = w.Time; Pings++; float sp = MathF.Sqrt(hero.Vx * hero.Vx + hero.Vz * hero.Vz); if (d < 5.5f * R) { if (sp > 0.4f * Growth.Speed(hero.R)) { Last = (hero.X, hero.Z); Mood = Hunting.Chase; lost = -2.5f; } else Said?.Invoke(Sonar.Pong); } }
+            if ((ping -= dt) <= 0) { ping = 4; PingAt = w.Time; Pings++; bool near = false, loud = false; for (int i = 0, all = Swimmers; i < all && !loud; i++) { var m = At(i).M; if (!(Far(m) < 5.5f * R)) continue; near = true; if (MathF.Sqrt(m.Vx * m.Vx + m.Vz * m.Vz) > 0.4f * Growth.Speed(m.R)) { loud = true; Last = (m.X, m.Z); Mood = Hunting.Chase; lost = -2.5f; } } if (near && !loud) Said?.Invoke(Sonar.Pong); }
             if (search <= 0) Mood = Hunting.Patrol;
         }
         else

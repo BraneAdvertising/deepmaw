@@ -28,6 +28,6 @@ public partial class Deck : MeshInstance3D
         float wide = Mathf.SmoothStep(1500, 14000, y) + Mathf.SmoothStep(20e3f, 160e3f, y); if (wide != was) RenderingServer.GlobalShaderParameterSet(Names.Of("look_wide"), was = wide);
         float show = Mathf.SmoothStep(top + 100, top + 900, y); Visible = show > .004f || warm; if (!Visible) return;
         float reach = cam.Far * .95f; Position = new Vector3(cam.GlobalPosition.X, warm && show < .004f ? cam.GlobalPosition.Y - 5 : top, cam.GlobalPosition.Z); Scale = new Vector3(reach, 1, reach); float edge = Ball.K > 0 ? MathF.Sqrt(2 * y / Ball.K) : reach;
-        void S(string n, Variant v) => mat.SetShaderParameter(Names.Of(n), v); S("drift", drift); S("thick", thick); S("steps", Steps); S("amount", MathF.Max(show, warm ? .01f : 0)); S("lit", t.Lit); S("shade", t.Shade); S("air", t.Hor * .45f + t.Away * .55f); S("sun", sun); S("near", Stand); S("reach", edge);
+        void S(string n, Variant v) => mat.SetShaderParameter(Names.Of(n), v); S("drift", drift); S("thick", thick); S("steps", Steps); S("fine", Main.ArgF("fine", 1)); S("amount", MathF.Max(show, warm ? .01f : 0)); S("lit", t.Lit); S("shade", t.Shade); S("air", t.Hor * .45f + t.Away * .55f); S("sun", sun); S("near", Stand); S("reach", edge);
     }
 }
