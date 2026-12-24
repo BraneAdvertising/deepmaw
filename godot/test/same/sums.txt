@@ -4,5 +4,5 @@
 12b8a532eb617ee2 things
 0000000055ddcbdc list for a match
 044191251c15c9c3 match after 40 s, 2 houses hit
-8e9889c7a47bc1d1 match after 80 s, 11 houses hit
-fd80acafd2a4257c match after 120 s, 19 houses hit
+5aef08250becc0b0 match after 80 s, 14 houses hit
+7a8ffbc7ef29840e match after 120 s, 31 houses hit

@@ -31,6 +31,8 @@ public sealed partial class Brawl : IBrawl
     public string Say(int id) => $"{minds[id]?.Mood} {f[id].Attack} {f[id].Phase} rest {f[id].Rest:F2} health {f[id].Health:F2}";
     public float HurtAt(int id) => f[id].HurtAt;
     public int HurtBy(int id) => f[id].HurtBy;
+    /// <summary>The head of a computer rival, for tests.</summary>
+    public Duelist Head(int id) => minds[id];
     public bool Fighting(int id) => f[id].Foe >= 0;
     public void Stay(int id, float seconds) { if (f[id].Down > 0) f[id].Down += seconds; }
     public void Heal(int id, float share) => f[id].Health = MathF.Min(1, f[id].Health + share);
