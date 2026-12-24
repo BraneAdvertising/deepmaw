@@ -22,6 +22,7 @@ import { cruise, seaClear } from './farsea.js';   /* OPEN SEA */
 import { clamp, damp, smoothstep, UNIT } from './util.js';
 import { SWALLOW, wetReach } from './monster.js';
 import { LO } from './model_fx.js';
+import { CEIL_GLSL, UW, uwLook, uwOff } from './deepblue.js';   /* SEA: the light under water */
 import { FerroxJets } from './ferrox_jets.js';
 
 export const SWIM_IN = 1.1, SWIM_OUT = 0.95;   /* water depth, in body radii, where a monster starts / stops swimming */
@@ -351,8 +352,8 @@ void main(){
 }`;
 /** the surface seen from below (depth views): .color is the water colour outside the window (the title screen sets .color on the old basic material) */
 function ceilMat(col) {
-  const c = new THREE.Color(col), m = new THREE.ShaderMaterial({ uniforms: { uCol: { value: c }, uSky: { value: new THREE.Color(0x9fd8ea) }, uFogC: { value: new THREE.Color(0x0f5866) }, uCam: { value: new THREE.Vector3() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(0xfff2d0) }, uFogD: { value: 0.01 }, uK: { value: 1 }, uT: { value: 0 }, uU: { value: 4 } },
-    vertexShader: CEIL_V, fragmentShader: CEIL_F, side: THREE.BackSide, transparent: true, depthWrite: true, fog: false });   /* writes depth and draws first among the see-through things (UnderView): land, spray and hulls above the surface stay hidden behind it, bubbles and jellies under it draw over it */
+  const c = new THREE.Color(col), m = new THREE.ShaderMaterial({ uniforms: { uCol: { value: c }, uSky: { value: new THREE.Color(0x9fd8ea) }, uFogC: { value: new THREE.Color(0x0f5866) }, uCam: { value: new THREE.Vector3() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(0xfff2d0) }, uFogD: { value: 0.01 }, uK: { value: 1 }, uT: { value: 0 }, uU: { value: 4 }, ...UW },
+    vertexShader: CEIL_V, fragmentShader: CEIL_GLSL, side: THREE.BackSide, transparent: true, depthWrite: true, fog: false });   /* writes depth and draws first among the see-through things (UnderView): land, spray and hulls above the surface stay hidden behind it, bubbles and jellies under it draw over it */
   m.color = c; return m;
 }
 /** stand-ins for Game.warmup: one of each underwater material, so the first dive compiles nothing */
@@ -475,7 +476,7 @@ export class UnderView {
       if (this.depth) this.deepLook(R); else { f.color.copy(this.fogCol); f.density = 1.4 / (9 * R + 30); }
       if (this.saved && this.saved.bg) sc.background.copy(f.color); if (sky) for (const k of SKY_U) if (sky[k]) { if (sky[k].value && sky[k].value.isColor) sky[k].value.copy(f.color); else sky[k].value = 0; }   /* the sky behind the sea bed's far edge is water too */
     }
-    else if (this.saved) this.restore();
+    else if (this.saved) this.restore(); if (!under) uwOff();
     this.ceil.visible = under; if (under) { const R = g.player ? g.player.R : 10, s = Math.max(4000, 40 * R); this.ceil.scale.set(s, 1, s); this.ceil.position.set(cam.position.x, SEA - Math.min(0.01, 0.002 * R, 0.1 * realU(g.world)), cam.position.z); }   /* at most 10 cm under the true surface (it was ~5 m at the archipelago's scale): what floats in the top metres stays under it */
     if (this.depth) { this.bed.mesh.visible = under && this.bedOwn !== false; this.snow.visible = under && this.snowOn; for (const s of this.shafts) s.visible = under && this.shaftOn; }
     if (this.depth) this.liftMonsters(under ? this.liftK || 0 : 0);
@@ -488,6 +489,7 @@ export class UnderView {
     const dm = (this.dm = Math.max(0, (SEA - cp.y) / u)), cineK = g.cine && g.cine.active ? 1 : 0, dL = cineK ? Math.min(dm, 40 + 0.12 * dm) : dm, bedM = Math.max(0, (SEA - W.heightAt(cp.x, cp.z)) / u), nt = this.night ? 1 : 0;
     ramp(WAT, dL, f.color); f.color.lerp(WAT_TQ, (1 - smoothstep(10, 45, bedM)) * (1 - smoothstep(4, 28, dL)) * 0.75);   /* a cut-scene lens is lit as if shallower (dL): a deep ending stays readable */ if (nt) f.color.multiplyScalar(0.22);
     f.density = 1.4 / (9 * R + (30 + seaClear(bedM)) * u);   /* OPEN SEA: clearer off the shelf */
+    uwLook(W, f, cam, dL, bedM, nt, u, t);   /* SEA: js/deepblue.js */
     // the light: sunlight is gone below ~200 m, the sky's glow a little deeper; a trace stays so the swimmer's own body reads (glowing things keep their glow: emissive)
     const sunK = Math.exp(-dL / 45), ambK = 0.06 + 0.94 * Math.exp(-dL / 140); this.dimLights(sunK, ambK); this.sunK = sunK; this.ambK = ambK;   /* read by other modules (sea life) that darken by depth themselves, to avoid darkening twice */
     this.liftK = Math.max(smoothstep(250, 1300, dm), 0.7 * cineK * smoothstep(20, 200, dm)) * (1 - 0.4 * nt);   /* monsters stay readable deep: a bioluminescent rim and a faint fill (no light, no new shader) */
@@ -498,7 +500,7 @@ export class UnderView {
     const SL = g.sealife; this.bedOwn = !(SL && SL.on && SL.floor);   /* the sea life module lays its own floor patch (lit by its own depth shader): then this one stays hidden, no second floor */
     if (this.bedOwn) this.bed.update(cp.x, cp.z, R, u); const B = bedMat().userData.U; B.uCaus.value = nt ? 0.08 : 0.55; B.uCausK.value = 1 / (16 * u); B.uCS.value = Math.max(2.4 * u, 0.16 * R); B.uT.value = t;
     // marine snow round the lens, from the twilight zone down
-    this.snowOn = dm > 12; if (this.snowOn) this.snowStep(cp, R, u, dt, dm);
+    this.snowOn = dm > 0.2; if (this.snowOn) this.snowStep(cp, R, u, dt, dm);
     // light shafts from the surface, by day near it
     this.shaftOn = !nt && dm < 240; if (this.shaftOn) this.shaftStep(cp, R, u, t, dm);
     if (this.el) { this.el.classList.toggle('deep', dm > 60); this.tintK(smoothstep(30, 400, dL)); }   /* the teal vignette gives way to a near-black one: deep water stays dark at the screen's edges, not teal */
@@ -516,7 +518,7 @@ export class UnderView {
     for (let i = 0; i < n; i++) { const j = i * 3; if (fresh || p[j + 1] < -1e6) { p[j] = cp.x + (Math.random() * 2 - 1) * B; p[j + 1] = cp.y + (Math.random() * 2 - 1) * B; p[j + 2] = cp.z + (Math.random() * 2 - 1) * B; }
       p[j + 1] -= this.snowV[i] * (0.04 * R + 0.3 * u) * dt;
       for (let a = 0; a < 3; a++) { const c = a === 0 ? cp.x : a === 1 ? cp.y : cp.z, d = p[j + a] - c; if (d > B) p[j + a] -= 2 * B; else if (d < -B) p[j + a] += 2 * B; } }
-    A.needsUpdate = true; const m = snowMat(); m.size = 0.02 * R + 0.12 * u; m.opacity = 0.55 * smoothstep(12, 220, dm);
+    A.needsUpdate = true; const m = snowMat(); m.size = 0.02 * R + 0.12 * u; m.opacity = 0.16 + 0.39 * smoothstep(12, 220, dm);
   }
   shaftStep(cp, R, u, t, dm) {
     const H = clamp(2.2 * R + 30 * u, 20 * u, 170 * u), yaw = this.g.camYaw || 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw), far = 7 * R + 60 * u;
