@@ -71,7 +71,7 @@ public sealed partial class WorldSim
     private void StoryAfter()
     {
         StoryRun g = Story!; for (int s = 0; s < Roster.Length; s++) { SeatState p = Roster[s]; if (p.Actor < 0 || p is { In: false, Waiting: false }) continue; bool here = p.Actor < World.Monsters.Count && _seat[p.Actor] == s, may = !here && (Waiting?.Invoke(s) ?? false); if (here != p.In || may != p.Waiting) { p.In = here; p.Waiting = may; p.Yes &= here; Seat(s, p); if (!here && s > 0) g.Part(true); } }
-        WallsFell(); BlocksFell(); if (Stage != PartyPhase.Play) return; string id = g.Scene?.Scene.Id ?? ""; if (id != _scene) { _scene = id; if (id != "") { if (id == "lifeguard") Say(Tale.Stander, Q(g.Places.Witness.X), Q(g.Places.Witness.Z), g.Stander); Say(Tale.Scene, Array.IndexOf(StoryRun.SceneIds, id)); } }
+        WallsFell(); BlocksFell(); if (Stage != PartyPhase.Play) return; if (g.Titans is { } three) for (; _news < three.Match.Notices.Count; _news++) { var q = three.Match.Notices[_news]; _new.Add(new WorldEvent { Kind = PNews, A = (int)q.What, B = _tick, C = q.Who + 1, D = q.Whom + 1, E = (int)MathF.Round(q.Value * 256) }); } string id = g.Scene?.Scene.Id ?? ""; if (id != _scene) { _scene = id; if (id != "") { if (id == "lifeguard") Say(Tale.Stander, Q(g.Places.Witness.X), Q(g.Places.Witness.Z), g.Stander); Say(Tale.Scene, Array.IndexOf(StoryRun.SceneIds, id)); } }
         for (int i = 0; i < g.GoalCount && i < 16; i++) if (g.Count(i) != _count[i] || g.Told(i) != _goal[i]) { _count[i] = g.Count(i); _goal[i] = g.Told(i); Say(Tale.Goal, i, _count[i], _goal[i] ? 1 : 0); }
         if (g.Act != _act) { _act = g.Act; if (_act == StoryAct.Play) Say(Tale.Play, (int)(g.Seconds * 60)); else if (_act is StoryAct.Won or StoryAct.Lost) { Say(Tale.End, (int)_act); Finish(_act == StoryAct.Won ? PartyEnd.ChapterWon : PartyEnd.ChapterLost); } }
     }
@@ -102,11 +102,11 @@ public sealed partial class WorldSim
     }
 
     // ---- guest
-    private readonly List<WorldEvent> _tale = new(); private double _storyAt = -1; private int _playFrom = int.MaxValue; /* the step at which the chapter's clock stood at 0 */
+    private readonly List<WorldEvent> _tale = new(); private double _storyAt = -1; private int _openFrom, _playFrom = int.MaxValue; /* the step at which the chapter's clock stood at 0 */
     private void StoryShow(GuestSession s)
     {
         StoryRun g = Story!; ShoreLife life = g.Shore; double view = s.ViewTick; float passed = _storyAt < 0 ? 0 : (float)Math.Clamp((view - _storyAt) / NetConst.Rate, 0, 30); _storyAt = view; if (g.Friend == null) foreach (Monster m in World.Monsters) if (m.Id != g.Hero.Id && m.Species == g.Hero.Species) { g.Take(m); break; } life.Friend = g.Friend is { Alive: true } ? g.Friend : null;
-        if (Stage == PartyPhase.Play) for (float left = passed; left > 0; left -= 0.5f) g.Frame(MathF.Min(left, 0.5f)); /* a slow PC keeps the time of the chapter too */ for (int i = 0; i < _tale.Count; i++) { WorldEvent e = _tale[i]; if (e.B > view) continue; _tale.RemoveAt(i--); Told1(e, view); } if (_playFrom < int.MaxValue) g.TellClock((float)(view - _playFrom) / NetConst.Rate);
+        if (Stage == PartyPhase.Play) for (float left = passed; left > 0; left -= 0.5f) g.Frame(MathF.Min(left, 0.5f)); /* a slow PC keeps the time of the chapter too */ for (int i = 0; i < _tale.Count; i++) { WorldEvent e = _tale[i]; if (e.B > view) continue; _tale.RemoveAt(i--); Told1(e, view); } if (g.Titans is { } three) { three.Match.Elapsed = g.Playing ? MathF.Max(0, (float)(view - _openFrom) / NetConst.Rate) : 0; for (int i = 0; i < World.Monsters.Count && i < 16; i++) three.Match.Falls[i] = _f[i]?.Falls ?? 0; } if (_playFrom < int.MaxValue) g.TellClock((float)(view - _playFrom) / NetConst.Rate);
         /* they walk in the step of the own body, as the people of the town do */
         int to = s.Tick; if (_shoreTick < 0 || to - _shoreTick > 60 || to < _shoreTick) _shoreTick = to - 1; long shown = World.Tick; for (; _shoreTick < to; _shoreTick++) { World.At(_shoreTick + 1); life.Step(World, World.Dt); var (x, z) = _past.Count >= 64 ? (_past[0].x, _past[0].z) : (new float[life.Count], new float[life.Count]); if (_past.Count >= 64) _past.RemoveAt(0); for (int i = 0; i < x.Length; i++) { int e = life.Index(i); x[i] = World.Food.X[e]; z[i] = World.Food.Z[e]; } _past.Add((_shoreTick + 1, x, z)); } World.At(shown);
     }
@@ -116,7 +116,7 @@ public sealed partial class WorldSim
         {
             case Tale.Stander: g.Places.Witness = new(e.C / NetConst.Unit, World.Island.HeightAt(e.C / NetConst.Unit, e.D / NetConst.Unit), e.D / NetConst.Unit); break;
             case Tale.Scene: if ((uint)e.C < (uint)StoryRun.SceneIds.Length) { var at = g.Places.Witness; g.TellScene(StoryRun.SceneIds[e.C]); g.Places.Witness = at; if (late > 0.1f) g.Frame(late); } break;
-            case Tale.Block: g.Cordon?.Told(e.C, e.D / NetConst.Unit, e.E / NetConst.Unit, 12); break; case Tale.Past: g.Cordon?.TellOut(); break; case Tale.Post: g.Fort?.Post(e.C); break; case Tale.Skip: g.Skip(); break; case Tale.Play: g.TellPlay(e.C / 60f + late); _playFrom = e.B - e.C; break; case Tale.Goal: g.TellGoal(e.C, e.D, e.E != 0); break;
+            case Tale.Block: g.Cordon?.Told(e.C, e.D / NetConst.Unit, e.E / NetConst.Unit, 12); break; case Tale.Past: g.Cordon?.TellOut(); break; case Tale.Post: g.Fort?.Post(e.C); break; case Tale.Skip: g.Skip(); break; case Tale.Play: g.TellPlay(e.C / 60f + late); _playFrom = e.B - e.C; _openFrom = e.B; break; case Tale.Goal: g.TellGoal(e.C, e.D, e.E != 0); break;
             case Tale.Core: g.Reactor?.Tell(Math.Max(1, e.C & 3), e.C >> 2 & 15, (e.C & 64) != 0, (e.C & 128) != 0); break;
             case Tale.Words: if (Read(e) is { } said && late < 3) g.TellLine(said); break;
             case Tale.Line: if (late < 3 && (uint)e.C < (uint)AllLines.Length) g.TellLine(AllLines[e.C]); break; case Tale.End: g.TellEnd(e.C == (int)StoryAct.Won ? StoryAct.Won : StoryAct.Lost); break;

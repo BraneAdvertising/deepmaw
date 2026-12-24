@@ -23,6 +23,8 @@ public sealed class Match : ISystem
 
     public readonly World World; public readonly Setup Setup; public readonly IBrawl Brawl; public readonly ICover Cover;
     public Monster Hero { get; internal set; }
+    /// <summary>A friend who plays along (story for two, chapter 9): only when both are swallowed it is lost.</summary>
+    public Monster Second;
     public readonly List<Mind> Minds = new(); public readonly List<Notice> Notices = new(64);
     public Happenings Happenings { get; private set; }
     /// <summary>Police and army, or null.</summary>
@@ -69,7 +71,7 @@ public sealed class Match : ISystem
 
     /// <summary>So many falls of the hero do not make it easier to swallow (story, chapter 9).</summary>
     public int Spared;
-    public float NeedToSwallow(int id) => !Brawl.Down(id) || Spared > 0 && id == Hero.Id && Falls[id] <= Spared ? Swallow : Setup.Kind == ModeKind.Duel ? MathF.Max(FallLeast, Swallow - FallStep * Falls[id]) : Wide && id == Hero.Id ? WideSwallow : DownSwallow;
+    public float NeedToSwallow(int id) => !Brawl.Down(id) || Spared > 0 && (id == Hero.Id || id == Second?.Id) && Falls[id] <= Spared ? Swallow : Setup.Kind == ModeKind.Duel ? MathF.Max(FallLeast, Swallow - FallStep * Falls[id]) : Wide && id == Hero.Id ? WideSwallow : DownSwallow;
 
     public void Step(World w, float dt)
     {
@@ -84,7 +86,7 @@ public sealed class Match : ISystem
     {
         var L = w.Monsters; for (int i = 0; i < L.Count; i++) for (int j = 0; j < L.Count; j++)
             {
-                var a = L[i]; var b = L[j]; if (i == j || !a.Alive || !b.Alive || Brawl.Down(i) || Brawl.Falling(j)) continue; bool has = Brawl.Seizes(i, j); if (!has && a.R < NeedToSwallow(j) * b.R) continue; b.Toward(a.X, a.Z, out float dx, out float dz);
+                var a = L[i]; var b = L[j]; if (i == j || !a.Alive || !b.Alive || Brawl.Down(i) || Brawl.Falling(j) || w.Mates && a.IsPlayer && b.IsPlayer) continue; bool has = Brawl.Seizes(i, j); if (!has && a.R < NeedToSwallow(j) * b.R) continue; b.Toward(a.X, a.Z, out float dx, out float dz);
                 if (!has && (MathF.Abs(a.Y - b.Y) > 1.6f * a.R || dx * dx + dz * dz > MathF.Pow(1.15f * a.R + 0.6f * b.R, 2) || MathF.Abs(Num.AngDiff(a.Yaw, MathF.Atan2(dx, dz))) > 1.1f)) continue; if (!Brawl.Seize(i, j)) continue;
                 b.Alive = false; a.Gain(0.9f * b.Mass); Kills[i]++; Brawl.Rest(i); w.Emit(EventKind.Death, b.X, b.Y, b.Z, b.R, j, i); Tell(News.Swallowed, i, j, b.R);
             }
@@ -116,7 +118,7 @@ public sealed class Match : ISystem
     float houses; void Built(World w) { if (w.Town == null || w.Breaking == null) return; double all = 0; foreach (var b in w.Town.Buildings) all += (double)b.W * b.D * b.H; houses = (float)(all / (House.Room * House.Room * House.Room) * Breaking.RoomMass * Breaking.Feeds); FoodAtStart += houses; }
     void Judge(World w, float dt)
     {
-        if (!Party && !Hero.Alive) { End(Ending.Lost); return; }
+        if (!Party && !Hero.Alive && Second is not { Alive: true }) { End(Ending.Lost); return; }
         if (Wide) { if (AtTheTop) { if (Hero.R >= Skies.Leaves && w.Isles?.Skies != null) { Finale = new Finale(w, Hero); Brawl.Open = false; } else End(Ending.Won); return; } } else if (!Party && Minds.Count > 0) { bool any = false; foreach (var q in Minds) any |= q.M.Alive; if (!any) { End(Ending.Won); return; } }
         if ((sweep -= dt) <= 0) { sweep = 2; float left = 0; var f = w.Food; for (int i = 0; i < things; i++) if (f.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) left += f.Mass[i]; if (houses > 0) left += MathF.Max(0, houses - (float)w.Breaking.Wrecked * Breaking.Feeds); Devoured = Num.Clamp01(1 - left / MathF.Max(1, FoodAtStart)); if (!Party && Setup.Kind == ModeKind.Feast && Devoured >= 0.9f) { End(Ending.Won); return; } }
         if (Party || Left > 0) return; if (Minds.Count == 0) { End(Ending.Time); return; }

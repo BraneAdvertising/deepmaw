@@ -23,6 +23,7 @@ if (args.Length > 0 && args[0] == "friends") { Tales.Friends((c, t, v) => Ok(c, 
 if (args.Length > 0 && args[0] == "cordon") { Ring(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fort") { Base(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "deep") { Under(); return bad == 0 ? 0 : 1; }
+if (args.Length > 0 && args[0] == "titans") { Three(); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "fission") { Core(); return bad == 0 ? 0 : 1; }
 /* one chapter with a seed of one's choice: story wanted 9 */ if (args.Length > 2 && args[0] == "story") { Tales.Run((c, t, v) => Ok(c, t, v), args[1], uint.Parse(args[2]), false, args.Length > 3 ? 0.03 : 0.15, args.Length > 3 ? float.Parse(args[3]) : 0); return bad == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "ready") { Stalls(); Ready(); Seats(); return bad == 0 ? 0 : 1; }
@@ -41,6 +42,7 @@ void Ring() { Tales.Friends((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok
 void Base() { Tales.Run((c, t, v) => Ok(c, t, v), "fort", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fort", 8, false, 0.03, 40); }
 void Shoal() { foreach (uint s in new uint[] { 7, 9 }) Tales.Shoal((c, t, v) => Ok(c, t, v), s); }
 void Under() { Shoal(); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "deep", 9, false, 0.03, 40); }
+void Three() { Tales.Run((c, t, v) => Ok(c, t, v), "titans", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "titans", 9, false, 0.03, 40); }
 void Core() { Tales.Run((c, t, v) => Ok(c, t, v), "fission", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "fission", 9, false, 0.03, 40); }
 void Mercy() { Tales.Walls((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "mercy", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "mercy", 12, false, 0.03, 30); }
 void Wanted() { Tales.Taken((c, t, v) => Ok(c, t, v)); Tales.Run((c, t, v) => Ok(c, t, v), "wanted", 7, false); Tales.Run((c, t, v) => Ok(c, t, v), "wanted", 12, false, 0.03, 30); }
