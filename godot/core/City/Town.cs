@@ -167,7 +167,7 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
         {
             int n = Near(x, z, radius, f); bool moved = false; for (int k = 0; k < n; k++)
             {
-                ref var b = ref all[f[k]]; if (y0 > b.Y + b.H - 0.3f || f[k] >= Here && Mouthful(f[k], Growth.EatMax * 2 * radius)) continue; /* the body of a monster is half its R; whoever can swallow the block is not stopped by it */ if (Opened.TryGetValue(f[k], out var o)) { moved |= o.Collide(ref x, ref z, radius, y0, y1); continue; } float hw = b.W / 2, hd = b.D / 2, dx = x - b.X, dz = z - b.Z, qx = Math.Clamp(dx, -hw, hw), qz = Math.Clamp(dz, -hd, hd), ex = dx - qx, ez = dz - qz, l = ex * ex + ez * ez; if (l >= radius * radius) continue; moved = true;
+                ref var b = ref all[f[k]]; if (y0 + 0.4f * radius > b.Y + b.H - 0.3f || f[k] >= Here && Mouthful(f[k], Growth.EatMax * 2 * radius)) continue; /* the body of a monster is half its R; whoever can swallow the block is not stopped by it */ if (Opened.TryGetValue(f[k], out var o)) { moved |= o.Collide(ref x, ref z, radius, y0, y1); continue; } float hw = b.W / 2, hd = b.D / 2, dx = x - b.X, dz = z - b.Z, qx = Math.Clamp(dx, -hw, hw), qz = Math.Clamp(dz, -hd, hd), ex = dx - qx, ez = dz - qz, l = ex * ex + ez * ez; if (l >= radius * radius) continue; moved = true;
                 if (l > 1e-8f) { l = MathF.Sqrt(l); x += ex / l * (radius - l); z += ez / l * (radius - l); }
                 else if (hw - MathF.Abs(dx) < hd - MathF.Abs(dz)) x = b.X + (dx < 0 ? -hw - radius : hw + radius); else z = b.Z + (dz < 0 ? -hd - radius : hd + radius);
             }
