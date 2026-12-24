@@ -28,6 +28,7 @@ public partial class ChaseCamera : Camera3D
     {
         foreach (var e in events)
             if (e.Actor == who.Id && e.Kind == EventKind.Step && who.R > 2.5f) shake = Math.Max(shake, 0.012f * Num.Smooth(2.5f, 20, who.R));
+            else if (e.Actor == who.Id && e.Kind == EventKind.Splash && e.Size > 1.25f * who.R) shake = Math.Max(shake, 0.022f * Math.Min(2, e.Size / who.R));
             else if (e.Actor == who.Id && e.Kind == EventKind.Land) shake = Math.Max(shake, 0.03f * Math.Min(1.5f, e.Size / who.R));
     }
     /// <summary>For the test player, who has no mouse: looks slowly towards the nearest rival, or where the hero walks.</summary>
@@ -39,7 +40,7 @@ public partial class ChaseCamera : Camera3D
     public void Follow(float blend, float dt)
     {
         float r = Num.Lerp(who.PrevR, who.R, blend); var p = new Vector3(Num.Lerp(who.PrevX, who.X, blend), Num.Lerp(who.PrevY, who.Y, blend), Num.Lerp(who.PrevZ, who.Z, blend));
-        float want = (4.8f * r + 5.5f * Growth.Small(r)) * Zoom; Fight.Follow((GetParent() as Main)?.World ?? Scene, Fights, who, Yaw, want, dt); want *= Fight.Far; float yaw = Yaw + Fight.Swing; bool start = first; arm = first ? want : Num.Damp(arm, want, 3, dt);
+        float want = (4.8f * r + 5.5f * Growth.Small(r)) * Zoom; Fight.Follow((GetParent() as Main)?.World ?? Scene, Fights, who, Yaw, want, dt); want *= Fight.Far * (1 + 0.4f * who.Burst) /* a leap out of the deep: it draws back to show all of it */; float yaw = Yaw + Fight.Swing; bool start = first; arm = first ? want : Num.Damp(arm, want, 3, dt);
         var goal = p + Vector3.Up * 1.35f * r + Fight.Shift; target = first ? goal : target.Lerp(goal, 1 - MathF.Exp(-12 * dt)); first = false; var town = Houses ?? (GetParent() as Main)?.World.Town; Find(town, yaw, r, start ? 0 : dt); if (start) { swing = toSwing; lift = toLift; }
         var dir = Way(yaw + swing, Pitch + lift);
         // a house between the hero and the eye: come closer at once, go back slowly

@@ -3803,3 +3803,14 @@ Goal: a Windows file for the owner; all lanes on one state.
 - Trap for others: RenderingServer.RenderLoopEnabled = false for minutes piles up memory (9 GB); switching off the viewport's update does not.
 - Tests: builds of the game and of test/play 0 errors. The other lanes' tests were not run on this commit. godot/test on f4d8bba: 126 passed, 1 failed (houses stop the small and fall before the big), known there.
 - Not verified: sound, frame rate, stalls, loading time, a real card, a gamepad; causes marked "probably" in the list; Together was not played.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): in the lens, the warning, jumps, distant rivals
+- Goal (lead session; docs/PLAYTEST_PORT.md on h33/play, 11 and 12): whoever stands between the lens and the hero thins out, the camera slides aside; a pose for Fighter.Warns of the fight lane; cheaper skeletons far away.
+- shaders/kaiju_lens.gdshaderinc (new), kaiju_skin.gdshader, kaiju_plain.gdshader and kaiju_fur.gdshader (new, instead of the engine's stock materials for eyes, mouth, visor and fur): a monster dissolves in fine grain from 0.82 to 0.34 of the camera's arm before the lens, the hero itself only from 0.30 to 0.13. One number for all, `kaiju_arm` in project.godot, set by ChaseCamera; 0 without such a camera (menus, demos). No variant is switched in play.
+- game/Camera/ChaseCamera.cs: Find also goes round monsters (Crowded), not only houses; works without a town too. Who tells whom it follows.
+- core/Body/Mover.Moods.cs: Warn, one per species: GORMAUL beats its breast on two legs, FERROX opens its arms and glows, DEEPMAW rears with its jaws open, SKRITCH puts up its quills; in the last quarter each gathers itself to go.
+- core/Body/Mover.cs, Mover.Acts.cs: legs in a jump: stretched from the push, drawn up at the top, reaching for the ground (before: one pose all the way).
+- game/Kaiju/KaijuView.cs: a rival below a tenth of the picture's height gets a new pose every second picture, below a twentieth every fourth; not while it fights, falls or is held. --everypose switches it off.
+- Tests: godot/test 242 passed, 0 failed; test/fight all passed.
+- Pictures: docs/art/port/kaiju_lens.jpg (the running game, a rival put behind the hero on purpose), docs/art/port/kaiju_warn.jpg.
+- Not verified: how much the rarer poses save (not measured in a match), number 12 in a real fight between houses, a real card.

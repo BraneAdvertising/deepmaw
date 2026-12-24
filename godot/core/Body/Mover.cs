@@ -170,7 +170,10 @@ public sealed partial class Mover
         for (int i = 0; i < 4; i++)
         {
             var l = Rig.Limbs[i]; if (!l.Walks) { Arm(l, m, dt); continue; } ref var f = ref Feet[i];
-            if ((m.Air || hung) && Swim < 0.5f) { var tuck = Rig.At[l.End] + new Vector3(0, 0.22f, l.Fore ? 0.1f : 0.12f) + Pose.Hips - Rig.Rest[Rig.Hips]; Pose.Reach(l, tuck, Quaternion.CreateFromAxisAngle(Vector3.UnitX, l.Fore ? 0 : 0.5f)); continue; }
+            if ((m.Air || hung) && Swim < 0.5f) {   /* in the air: still stretched from the push, drawn up at the top, reaching for the ground */
+                float rise = hung ? 0 : Math.Clamp(m.Vy / (6.2f * MathF.Sqrt(r * MathF.Max(1, r / 20)) + 1e-3f), -1, 1), off = Num.Smooth(0.15f, 0.9f, rise), land = Num.Smooth(0.2f, 0.9f, -rise), top = 1 - MathF.Max(off, land), lift = 0.02f * off + (l.Fore ? 0.36f : 0.32f) * top + 0.1f * land, ahead = l.Fore ? 0.12f * off + 0.06f * top + 0.22f * land : -0.34f * off + 0.1f * top + 0.2f * land;
+                var tuck = Rig.At[l.End] + new Vector3(0, lift, ahead) + Pose.Hips - Rig.Rest[Rig.Hips]; Pose.Reach(l, tuck, Quaternion.CreateFromAxisAngle(Vector3.UnitX, l.Fore ? 0.5f * top : 0.9f * off + 0.45f * top - 0.15f * land)); continue;
+            }
             var a = ToModel(f.At); a.Y += f.Lift; float gx = f.SlopeX * c - f.SlopeZ * s, gz = f.SlopeX * s + f.SlopeZ * c; var up = Vector3.Normalize(new Vector3(-gx, 1, -gz)); if (!f.Down) up = Vector3.Normalize(Vector3.Lerp(up, Vector3.UnitY, MathF.Sin(MathF.PI * f.Air)));
             var axis = new Vector3(up.Z, 0, -up.X); float tip = axis.Length(); var lie = tip < 1e-5f ? Quaternion.Identity : Quaternion.CreateFromAxisAngle(axis / tip, MathF.Asin(MathF.Min(1, tip)));
             var q = lie * Quaternion.CreateFromAxisAngle(Vector3.UnitY, Num.AngDiff(Yaw, f.Yaw)); var ball = l.Ball; Vector3 ankle;

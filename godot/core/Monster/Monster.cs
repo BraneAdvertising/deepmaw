@@ -165,7 +165,7 @@ public sealed partial class Monster
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)
         {
             Air = true; Vy -= Growth.Gravity(R) * dt; Y += Vy * dt;
-            if (Y <= floor) { Y = floor; Air = false; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * MathF.Min(2, -Vy / 10), Id); if (deep) { if (Vy < -1.2f * Leap) crash = -Vy / Leap; Vy *= 0.3f; } else Vy = 0; }   // into deep water it plunges a little
+            if (Y <= floor) { Y = floor; Air = false; Burst = 0; w.Emit(Depth > 0.3f * R ? EventKind.Splash : EventKind.Land, X, Y, Z, R * MathF.Min(2, -Vy / 10), Id); if (deep) { if (Vy < -1.2f * Leap) crash = -Vy / Leap; Vy *= 0.3f; } else Vy = 0; }   // into deep water it plunges a little
         }
         else { Y = Num.Damp(Y, floor, Y < floor ? 22 : 30, dt); Vy = 0; }
     }

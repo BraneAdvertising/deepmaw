@@ -50,10 +50,23 @@ public sealed partial class Mover
     {
         if (k <= 0 || !hasAim) return fist; var a = Pose.P[l.Upper]; var d = ToModel(aim) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
     }
+    float warn, warnT;
+    /// <summary>The big attack is announced (rules: Fighter.Warns), to be read from the front: GORMAUL up on two legs beats its breast; FERROX opens its arms and glows; DEEPMAW rears its head with its jaws wide open, then sinks; SKRITCH arches its back with every quill up and hisses.</summary>
+    void Warn(Fighter f, float slow, float dt)
+    {
+        warn = Num.Damp(warn, f.Warns > 0 ? 1 : 0, f.Warns > 0 ? 8 * slow : 12, dt); if (warn < 0.01f) { warn = warnT = 0; return; } warnT += dt; float k = warn, u = f.Warns, low = Num.Smooth(0.72f, 1, u) * k /* the last moment: it gathers itself to go */, high = k - low;
+        switch (Species)
+        {
+            case Species.Gormaul: act.Rear += 0.62f * high; act.Drum = MathF.Max(act.Drum, high); act.Bow += -0.12f * high + 0.3f * low; act.NeckX += -0.24f * high + 0.1f * low; act.Jaw += 0.8f * high + 0.3f * low; act.Crouch += 0.16f * low; act.NeckY += 0.14f * high * MathF.Sin(warnT * 5 * slow); break;
+            case Species.Ferrox: act.ArmsOut += 0.95f * high; act.ArmsUp += 0.7f * high; act.Elbow += 0.7f * high; act.Bow += -0.14f * high + 0.34f * low; act.Crouch += 0.08f * high + 0.24f * low; act.Shake += 0.5f * k; act.NeckX -= 0.1f * high; feast = MathF.Max(feast, 0.75f * u * k); break;
+            case Species.Skritch: act.Crouch += 0.18f * low; act.Bow += 0.3f * high; act.NeckX += -0.35f * high + 0.15f * low; act.Jaw += 0.85f * k + 0.05f * k * MathF.Sin(warnT * 40); act.Tail += 0.09f * high * MathF.Sin(warnT * 11 * slow); act.NeckY += 0.16f * high * MathF.Sin(warnT * 7 * slow); feast = MathF.Max(feast, 0.45f * k); break;
+            default: act.Bow += -0.3f * high + 0.3f * low; act.NeckX += -0.42f * high + 0.2f * low; act.Jaw += 1.1f * high + 0.4f * low; act.ArmsOut += 0.8f * high; act.ArmsUp += 0.5f * high; act.Crouch += 0.26f * low; act.Forward -= 0.12f * low; act.Tail += 0.05f * high * MathF.Sin(warnT * 6 * slow); act.NeckY += 0.2f * high * MathF.Sin(warnT * 4 * slow); feast = MathF.Max(feast, 0.5f * k); break;
+        }
+    }
     /// <summary>GORMAUL beats its breast (angles by the late lane, found on this skeleton): one fist lies on it while the other swings back.</summary>
     void Beat(Rig.Limb l)
     {
-        float s = l.Left ? 1 : -1, p = roarT * 2.6f * (0.45f + 0.55f * soft), u = p + (l.Left ? 0 : 0.5f); u -= MathF.Floor(u); float on = u < 0.3f ? Num.Smooth(0, 0.3f, u) : 1 - Num.Smooth(0.42f, 1, u);
+        float s = l.Left ? 1 : -1, p = (roarT >= 0 ? roarT : warnT) * 2.6f * (0.45f + 0.55f * soft), u = p + (l.Left ? 0 : 0.5f); u -= MathF.Floor(u); float on = u < 0.3f ? Num.Smooth(0, 0.3f, u) : 1 - Num.Smooth(0.42f, 1, u);
         var q = Quaternion.Slerp(Pose.Euler(Rad * 30, s * Rad * -26, s * Rad * 58), Pose.Euler(Rad * 85, s * Rad * -60, s * Rad * 70), on); Pose.Turn[l.Upper] = Quaternion.Slerp(Pose.Turn[l.Upper], q, act.Drum); Pose.Turn[l.Lower] = Quaternion.Slerp(Pose.Turn[l.Lower], Pose.Euler(-Rad * (88 + 20 * on), 0, 0), act.Drum); Pose.Turn[l.End] = Quaternion.Slerp(Pose.Turn[l.End], Quaternion.Identity, act.Drum);
         Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End); if (l.Toe >= 0) Pose.Bone(l.Toe);
     }
@@ -71,6 +84,15 @@ public sealed partial class Mover
     void Leap(Monster m, Fighter f, float r)
     {
         if (!f.Stomping || !m.Air) return; float down = Num.Smooth(4 * r, -10 * r, m.Vy); act.Bow += 0.22f * (1 - down) - 0.16f * down; act.NeckX += -0.15f * (1 - down) + 0.25f * down; act.ArmsUp += 0.9f * (1 - down) + 1.5f * down; act.ArmsOut += 0.2f + 0.8f * down; act.Elbow += 0.6f * (1 - down); act.Jaw += 0.7f * down; act.FreeLeft = act.FreeRight = 1; act.Tail += 0.04f * MathF.Sin(time * 5);
+    }
+
+    float burstT, rolls, thrown = 1;
+    /// <summary>It bursts out of the deep (rules: Monster.Burst): stretched out with its arms laid back and its jaws open on the way up, flung wide and rolling over at the top, then drawn together and nose first back into the sea.</summary>
+    void OutOfTheDeep(Monster m, float r, float slow, float dt)
+    {
+        if (m.Burst <= 0 || !m.Air) { burstT = 0; rolls = Num.Damp(rolls, 0, 3 * slow, dt); return; } if (burstT == 0) thrown = rng.Chance(0.5f) ? 1 : -1; burstT += dt; float k = m.Burst, g = Growth.Gravity(r), v = m.Vy / MathF.Sqrt(2 * g * 2.7f * r) /* 1 leaving the water, 0 at the top, -1 back */, up = Num.Smooth(0.25f, 0.8f, v) * k, top = (1 - Num.Smooth(0.25f, 0.75f, MathF.Abs(v))) * k, down = Num.Smooth(0.2f, 0.7f, -v) * k;
+        rolls = Num.Damp(rolls, thrown * (Species == Species.Ferrox ? 0.22f : 0.7f) * MathF.Max(top, 0.6f * down), 4 * slow, dt);
+        act.Jaw += 1.0f * up + 0.7f * top; act.NeckX += -0.3f * up - 0.12f * top + 0.35f * down; act.Bow += -0.22f * up - 0.16f * top + 0.3f * down; act.ArmsOut += 0.15f * up + 1.1f * top + 0.2f * down; act.ArmsUp += -0.5f * up + 0.9f * top + 1.3f * down; act.NeckY += 0.35f * thrown * top * MathF.Sin(burstT * 9 * slow); act.Twist += 0.25f * thrown * top; act.Tail += (0.07f * up + 0.05f * top) * MathF.Sin(burstT * 10 * slow); act.Shake += 0.4f * up;
     }
 
     // ---------------------------------------------------------------- eyes
