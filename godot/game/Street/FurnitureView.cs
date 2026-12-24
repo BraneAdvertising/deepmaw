@@ -50,7 +50,7 @@ public partial class FurnitureView : Node3D
         var g = GD.Load<PackedScene>("res://assets/street/covered_car.glb").Instantiate(); var r = new Mesh[3]; ShaderMaterial mat = null; for (int i = 0; i < 3; i++)
         {
             var m = (ArrayMesh)((MeshInstance3D)g.FindChild("lod" + i, true, false)).Mesh; if (mat == null) { var b = (BaseMaterial3D)m.SurfaceGetMaterial(0); mat = Surfaces.Mat("street/covered", ("albedo_tex", b.AlbedoTexture), ("normal_tex", b.NormalTexture), ("arm_tex", b.RoughnessTexture)); }
-            var c = new ArrayMesh(); c.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, m.SurfaceGetArrays(0)); c.SurfaceSetMaterial(0, mat); r[i] = c;
+            var c = new ArrayMesh(); c.Surface(Mesh.PrimitiveType.Triangles, m.SurfaceGetArrays(0)); c.SurfaceSetMaterial(0, mat); r[i] = c;
         }
         g.Free(); return r;
     }
