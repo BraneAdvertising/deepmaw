@@ -164,7 +164,7 @@ public partial class GameLink : Node
     void Hand(bool lobby, bool end, Deepmaw.Net.WorldSim q)
     {
         string now = $"{q.Stage} seated {q.Seated} round {net.Round} page {ui.Party.Visible} hud {ui.Hud.Visible}"; if (now != told) { told = now; GD.Print($"PARTY {(net.Hosting ? "host" : "guest")} {now}{(end ? " end " + q.End : "")}"); } if (!(lobby || end) || !ui.Party.Visible || ++shotAt % 20 != 0) return;
-        if (end && net.Round >= (int)Main.ArgF("rounds", 1)) return; if (GetViewport().GuiGetFocusOwner() is Button { Disabled: false } b && ui.Party.IsAncestorOf(b) && b.GetIndex() == 0 && (net.Hosting && lobby ? q.Seated >= (int)Main.ArgF("wait", 2) : !net.Yes)) { GD.Print($"PARTY presses '{b.Text}'"); b.EmitSignal(BaseButton.SignalName.Pressed); }
+        if (end && net.Round >= (int)Main.ArgF("matches", 1)) return; if (GetViewport().GuiGetFocusOwner() is Button { Disabled: false } b && ui.Party.IsAncestorOf(b) && b.GetIndex() == 0 && (net.Hosting && lobby ? q.Seated >= (int)Main.ArgF("wait", 2) : !net.Yes)) { GD.Print($"PARTY presses '{b.Text}'"); b.EmitSignal(BaseButton.SignalName.Pressed); }
     }
     string Reach() => $"Friends can join at {Address()}" + (net.Door is { State: Deepmaw.Game.Net.Door.Is.Open } d ? $", from elsewhere at {d.Outside}" : "");
     readonly int[] there = new int[4]; readonly double[] joining = new double[4]; Deepmaw.Net.WorldSim thereOf; string news = "", newsSub = ""; double newsFor;
