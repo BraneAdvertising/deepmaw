@@ -33,7 +33,7 @@ Judged on 24 pictures through the player's own camera: reef, slope and deep, day
 | D1 | The sea bed is a bare flat floor: at 8 m a few cobbles on a desert, at 19 m nothing, at R 12 one ten-sided boulder | open |
 | D2 | A fine dotted weave lies over the bed in shallow water (it is on the land's own mesh, not on the sea floor's) | open |
 | D3 | Little lives at R 3 and R 12; at R 0.8 over the deep a crowd of hammerheads and dolphins in every direction, dark and flat | open |
-| D4 | Small fish are toys: one flat colour, blobs for heads, eyes with corners, fins of cardboard | open |
+| D4 | Small fish are toys: one flat colour, blobs for heads, eyes with corners, fins of cardboard | done on the web: painted skins, scales, round eyes, thin fins (js/seatex.js, js/fishbody.js, js/seafauna.js; docs/art/r33/deep_fish.jpg). Everything else in this list goes to the Godot version: tools/port/sea_life |
 | D5 | Kelp is a string of flat yellow diamonds, sea grass is triangles, sea fans are umbrellas, table corals have a saw edge | open |
 | D6 | Night is the day with less light: bright teal, no glow in the water | open |
 | D7 | From a few metres down the surface is a pattern of big dark ovals; shafts of light are flat ribbons | open |
