@@ -1758,7 +1758,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Pictures: docs/art/r33/sound_places.jpg, sound_score.jpg, sound_ray.jpg.
 - Commits: 21e3547 f45fc61 1ec2214 2113571 6eb73f2 6097290 bd5ae9e, two merges of h33/next, and the one with this entry.
 
-
 ## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 1: a new sky, the moon, streets at night, finer rain
 - Goal (lead's brief): clouds, haze, sunset, stars, moon, rain, storm; pools of light in the streets at night. Ranked from pictures through the player's camera (Medium): 1 the night sky (a carpet of equal dots, no moon to be seen), 2 clouds (smears in every light), 3 sunset pink all the way round, 4 streets at night evenly grey, 5 rain like needles, 6 a pale storm.
 - js/sky.js (new; the sky's shaders moved here from js/world.js with their markers decl, hor, air): clouds are a layer with volume. A ray walks through it in 16 steps, but only for a picture of the dome (1024 on Medium, 1536 above), one of 64 tiles at most every 16th of a second; three pictures take turns and fade over. The picture holds shapes, no colours, so weather, lightning and later stages act at once. Stars on the sphere, two sizes; the Milky Way; the moon with its seas and phase. Low and phones: one look into the noise tile instead of the dome.
@@ -1829,7 +1828,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 
 
 - Web, asked for by the lead: js/prefs.js says "Complete after you reload the game." when the graphics level goes from or to Low / Mobile (LO in js/model_fx.js is decided when the page loads). tools/test/ui.js checks it: 24 checks, all PASS.
-
 
 ## 2026-12-24 Round 33, nature lane (branch h33/nature), part 1: firs, boulders, broadleaf trees, turf and grass
 - Goal (docs/ROUND33.md): plants and rocks no longer the weakest part of the picture; no more triangles or draw calls in an ordinary frame.
@@ -2071,6 +2069,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
 - Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
 - Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.
+
 ## 2026-12-24 Port, city lane (branch h33/build), part 1: houses that break, first pictures
 - godot/core/City: House.cs (rooms of about 3 m, soot, time of burning), Statics.cs (what hangs free, what cannot carry itself; from js/stress.js), Breaking.cs (ISystem: bites, blows, rays, notice, falling masses, rubble; judged on a worker thread, the verdict used six steps later everywhere), Ruin.cs (the mesh of a torn house or of a falling piece, plain arrays).
 - godot/game/City: HouseView.cs (meshes made on worker threads, at most three handed over per picture), CityDemo.cs; shaders/city/ruin.gdshader (front taken from speedtest/shaders/building.gdshader); demo/city.tscn. Textures are read from speedtest/assets for now (CC0, listed in LICENSES.md).
@@ -2078,7 +2077,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - godot/test/city: 13 checks, all pass at the last run. Numbers there and in the demo are from a busy machine.
 - NOT done: the real town (Town.cs of the core lane is not pushed), whole houses in MultiMesh, dust, glass, furniture, rubble in the picture, sound; a falling tower was not looked at in a picture. NOT verified: a real card, two computers with the same match.
 - Known: handing a mesh to the card took up to 90 ms on the software card, measured while pictures wait for all meshes at once; not measured in ordinary play.
-
 
 ## 2026-12-24 Port, online lane, step 3: the guess when bodies touch; the same island on both PCs is checked
 - Correction to step 2: "own body set right by 0.4 m at most" with four programs came from a run in which the players hardly touched. Repeated runs gave up to 3.1 m when they pushed each other for the same food.
@@ -2087,13 +2085,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - The proof compared worlds at different moments (a digesting monster still grows and eats): it now compares after equally many changes.
 - tools/port/net_demo.sh removed (the real project exists).
 - Tests: net_test all passed; net_proof REAL=1 all passed three times. With the stand-in world: all passed once.
-## 2026-12-24 Port, city lane (branch h33/build), part 1: houses that break, first pictures
-- godot/core/City: House.cs (rooms of about 3 m, soot, time of burning), Statics.cs (what hangs free, what cannot carry itself; from js/stress.js), Breaking.cs (ISystem: bites, blows, rays, notice, falling masses, rubble; judged on a worker thread, the verdict used six steps later everywhere), Ruin.cs (the mesh of a torn house or of a falling piece, plain arrays).
-- godot/game/City: HouseView.cs (meshes made on worker threads, at most three handed over per picture), CityDemo.cs; shaders/city/ruin.gdshader (front taken from speedtest/shaders/building.gdshader); demo/city.tscn. Textures are read from speedtest/assets for now (CC0, listed in LICENSES.md).
-- Picture: docs/art/port/city_1.jpg: a ray's hole, a monster of R 8 going through a house, a house opened to its rooms. Drawn with Vulkan Forward+ on a software card.
-- godot/test/city: 13 checks, all pass at the last run. Numbers there and in the demo are from a busy machine.
-- NOT done: the real town (Town.cs of the core lane is not pushed), whole houses in MultiMesh, dust, glass, furniture, rubble in the picture, sound; a falling tower was not looked at in a picture. NOT verified: a real card, two computers with the same match.
-- Known: handing a mesh to the card took up to 90 ms on the software card, measured while pictures wait for all meshes at once; not measured in ordinary play.
 
 ## 2026-12-24 · modes lane (h33/modes) · the port's progress: save file, medals, rewards, story map
 **Goal (from the lead session):** core/Progress and game/Progress: a save that survives a half-written file, medals and their conditions, end-of-match rewards, the story chapters as data for the interface.
@@ -2134,13 +2125,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: the interface lane's machine.
 - Afterwards: h33/online 3206fc5 merged (its repair of a guest that falls behind). net_proof REAL=1 EXTRA="--r=3" 60 30 3: all passed, 2 of 2 runs, at most 1.8 % of inputs missing. Interface demo 45 checks PASS on the merge; godot/test and godot/test/modes not run again after it.
 - Still open, with one program drawing on the software card (seconds a picture): a drawing guest lost the host after 23 s; a drawing host counted its guest as gone while the guest still thought it was in. Without drawing both hold. Whether a real slow PC does this is not known.
-## 2026-12-24 Port, online lane, step 3: the guess when bodies touch; the same island on both PCs is checked
-- Correction to step 2: "own body set right by 0.4 m at most" with four programs came from a run in which the players hardly touched. Repeated runs gave up to 3.1 m when they pushed each other for the same food.
-- godot/core/Net/WorldSim.cs: a guest's guess now meets the others at their newest reported place, not where they are drawn. Guessing them ahead was tried and made it worse (together 34 to 51 m of corrections in 30 s against 19 m), so it is not in. Since then three runs of four programs: 1.4, 0.9 and 1.5 m at most, R 3. Bodies that touch stay the weak spot.
-- The host sends a check of its list of things (number, kinds, order); a guest whose PC built another island says so and leaves. Tried with a forced difference (--other-island). Two really different computers: not tried.
-- The proof compared worlds at different moments (a digesting monster still grows and eats): it now compares after equally many changes.
-- tools/port/net_demo.sh removed (the real project exists).
-- Tests: net_test all passed; net_proof REAL=1 all passed three times. With the stand-in world: all passed once.
 
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 1: breakers and wet sand
 - Shared with h33/nature: open sea, swell, storm, wakes there; the strip from the breakers to the dry sand and everything under water here. Its sea (79426c2) is merged in as the base.
@@ -2180,7 +2164,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: Windows, a real card, frame rate, a whole match by hand, mouse and gamepad, switching levels from the settings screen (UiSettings does not call Levels.Set yet), whether rivals find their way between houses.
 - Open: the hero glides without a walk (kaiju lane), houses fall whole, eaten people simply disappear, cars and people are plain, Survival and online still use the old stand-in town, a fallen house hides what is behind it no longer but its heap is not solid.
 
-
 ## 2026-12-24 Port, branch h33/nature, step 6: h33/sea merged, splashes
 - h33/sea 61aacde merged (the shore half: breaking lip, wet sand, under water). Both sides kept in Main.cs and sea.gdshader; the light under water takes Setup.Hour. Web files came with it: web tests smoke and shore exit 0.
 - New: game/Sea/Splashes.cs, shaders/sea/splash.gdshader: 220 pieces a burst, flown by the picture card from number and age, ten bursts at most, made at the start. Set off by EventKind.Splash and by steps in shallow water; Splashes.Burst(x, z, size, strength) for others (blasts, shells). Demo: demo/sea.tscn --splash=2 --age=0.3.
@@ -2216,6 +2199,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture docs/art/port/reef_1.jpg (bottom right: before the last changes of colours and shapes).
 - Not verified: a real card; how sets appear at the end of their range while swimming; giants over a reef; night with the final colours.
 - Open: kelp and sea grass, fish, bubbles, reefs that can be eaten or crushed, spray of the lip, footprints.
+
 ## 2026-12-24 Round 33, effects lane: the heat ray gets thicker with its level (on h33/cand 7dc8f39)
 - Goal (owner, through the lead): DEEPMAW's laser is too thin; thickness follows the level of the ability, for rivals and online too.
 - js/moves.js: beamK 1 / 1.6 / 2.4. Drawn radius 0.25 / 0.4 / 0.6 R (was 0.25 / 0.27 / 0.29), hit width 0.3 R x beamK + 0.8 m; flare at the mouth, glow where it hits, burn marks follow. js/beam.js: a thick beam opens right at the mouth (uniform uK, same program). js/light.js: light of beam and hit. js/monster.js: the atomic breath is drawn at least 0.78 R thick, so it stays thicker than a ray of level 3. js/rayfx.js: the version of h33/fx 0c7c312 (fires scale up to giants).
@@ -2237,22 +2221,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests on this code: combat and smoke exit 0, no FAIL.  new checks in fxlook: drawn width and hit width grow with the level. Shader programs 141 at every level and size. mobile: not run yet.
 - Picture: docs/art/r33/fx_ray_levels.jpg (night, player's camera, the same house each time). tools/dev/raylevels.js makes it.
 - Not verified: the other three species by eye, online, phones, a real GPU, levels while swimming.
-## 2026-12-24 Round 33, story lane (branch h33/story), part 1: openings, turns and endings of the 13 chapters
-- Goal (lead): the 13 chapters as a story one wants to finish. Began with pictures of opening, middle and end of every chapter through the player's camera (tools/dev/story_shots.js), ranked, worked from the top.
-- What was weakest: (1) every chapter opened with the same turn round the monster, its head under the upper bar, the title across its body, and the narrator's recorded lines about the place were read out later over the first steps; (2) the newsreel showed two pleasure boats, and "Four miles below, something drank the light" was said over sand; (3) every closing scene blended from behind the monster to before it, straight through its body, and all ended alike; (4) the finale: the black hole was cut in half by the floor of the universe, its last shot was a grey slab; (5) most chapters had no moment of their own in the middle.
-- New files: js/story_open.js (openings), js/story_reel.js (test site of the newsreel), js/story_paper.js (front page, photograph, album for the credits), js/story_beats.js (small scenes, written titles in space), tools/test/story.js, tools/dev/story_shots.js, story_lab.js (a chapter held open for work on scenes), pairs.py. docs/STORY.md has a section on how a chapter opens, turns and closes.
-- Changed in the lane: js/story.js (card, closing scenes, prologue, shorter tips that name only the button in use, chapter 4 begins facing the hospital), js/cine.js (skipTo, jump), js/story_carry.js (no growth while the introduction runs), story_deep.js, story_fission.js (SKRITCH is born in a street one can see into, the last shot stands clear of the wreck), story_late.js, story_cosmic.js, js/starform.js.
-- Insertions outside the lane: js/vo.js (3: lines usable at once when they are loaded), js/reactions.js (2: a scripted fright, chapter 2 only), js/fort.js (2: photograph), tools/test/run_all.sh (3 lines). On-screen spelling: harbor, armor, center.
-- New storage key: dm_story_photos (at most 12 small pictures, New story clears it).
-- Changes play: rivals no longer eat during the introduction, so in chapters 9 to 13 they begin smaller against the hero than before (chapter 9: 59 m against 69 m; before, about 79 m against 70 m). The numbers of the play lane were tuned with the head start. Chapter 11's minute of peace now begins with play.
-- Found by tests and fixed: nobody ran in the beach scene; the hero grew during the longer introduction; a card that was cut short left the hero of chapter 7 under water for seconds.
-- Tests, h33/next (f97882b) merged, last code of the lane: story.js open, reel, beat PASS; smoke errs []; combat 23 PASS; restart_chunks PASS; seam_city PASS; mobile ERRS []; carry life 11-13 PASS; carry full, chapter 7, PASS; check fission OK.
-- Tests on slightly earlier commits of the lane, not repeated: carry rules, keep, list, life 1-4, 4-7, 7-9, 9-10 PASS; carry full 2-7 1 FAIL (chapter 7, fixed, that chapter repeated: PASS); story_weather ALL OK; menu (beta) no FAIL; check all: 1 FAIL, it looked for the old spelling "armour" (the text in the test is changed, the check is the same); chapter.js END=1 spawn, fort, titans, world, horizon errs [].
-- menu with H_BETA=0: first run 1 FAIL ("no growth over the last cycles", 319 to 322 geometries), second run all PASS. The untouched f97882b failed the same check in the one run made (275 to 278): it comes and goes without this lane. After a story game 187 to 190 geometries, base 193.
-- Not run: run_all.sh as a whole, carry full 8-13, life 10-11, chapter.js for the other chapters, play.js, survival and online tests.
-- Pictures: docs/art/r33/story_scenes.jpg (before and after), story_moments.jpg.
-- Not verified: sound by ear and the timing of voice against picture in real time; a real graphics card; phones and upright screens (the page and the titles); online; frame cost (nothing is drawn in ordinary play, a check twice a second; not measured); the titles of chapters 12 and 13 on screen; whether chapters 9 to 13 are now too easy.
-- Open: the hulls of the newsreel are boxy; palms still pass before the hero in chapter 5; no scene of its own at the end of chapter 12.
 
 ## 2026-12-24, round 34, third part (lead): the beta candidate complete, the port joined
 - Goal: the owner's beta feedback of Dec 24 (docs/FEEDBACK34.md) onto the beta, then the port to Godot.
@@ -2264,40 +2232,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Seen by eye: the shore on High at three spots, before and after; heat ray at three levels.
 - Not verified: any real graphics card, phones, sound by ear. The cause of the wrecked Ultra picture on the owner's computer was NOT found; the crash at a change of level could not be reproduced, only its measured cause is gone.
 - Port, port/next d22170d: speed test for Windows built and sent to the owner (never started on Windows), interface as main scene, modes, online, open sea joined; builds with 0 errors, godot/test all PASS. tools/port/shot.sh imports new fonts and pictures by itself.
-## 2026-12-24 Round 33, story lane (branch h33/story), part 2: the end of chapter 12, the front page on every screen
-- js/story.js lastLook: chapter 12 closes on the hero walking off as the only light left, until it is one star among the others (two written lines from docs/STORY_SCRIPT.md). No program compiled by it (174 before and after).
-- js/story_paper.js: the page keeps its shape on every screen; upright phones got a tall strip with letters running out of it. Measured as a page of its own, not in the game, at 390x844, 844x390, 1280x720, 3440x1440: it fits and stays clear of the subtitle.
-- Seen on screen now: one written title of chapter 12 ("The red planet. Dry, but filling.").
-- Tests: story.js open PASS; chapter.js solar END=1: errs [].
-- Picture: docs/art/r33/story_ch12_end.jpg.
-- Not verified: the titles of chapter 13; a real phone. Not started: the defeat scenes of the story.
-## 2026-12-24 Round 33, sea lane (branch h33/sea), part 10: the black lines between beach and sea and between beach and land
-- Goal: the owner's words about the live beta: "on all graphics levels, there's some sort of weird black separater between the beach and the ocean and also on the land side".
-- Cause: the ground of the first island was coloured far too dark for sand (the detail map takes two thirds of the light) and dark teal just below sea level. Low showed that everywhere. Medium and up paint finer sand over it, but only between about 2 m below and 1.7 m above the sea, so the rest stood as a dark edge toward the grass and under the edge of the water. On top of that wet sand was darkened twice, to about 0.30 of dry sand, and Medium's shallow water let only 0.2 to 0.46 of the sand's light through (High 0.54 to 0.8).
-- cc9193c (made on main 9ec733c, can be taken alone): js/world.js beachColor: bright sand, wet sand and shallow bed as vertex colours, only for the first island, dry grass between sand and meadow, darker at night; js/beach.js and js/shore.js: wet sand with its film about half as bright as dry; Medium's shallow water as clear as High's.
-- 9b8a514 (needs cc9193c): shaders of sea and sand no longer take pow() of a number that can be negative: that is undefined and can come out black on some cards. A precaution: not seen in the software renderer, so not proven to be part of what the owner saw.
-- Cost: no new work per frame (vertex colours are computed once when the island is built; some constants changed). Not measured.
-- Tests on 9b8a514, exit 0: shore, smoke, mobile, seam, units.
-- Picture docs/art/r33/shore_lines.jpg, before and after side by side: rows 1 to 4 Low and Medium at R 0.4, 2, 8 and looking inland; row 5 High; row 6 Medium at sunset (taken before the dry grass was added) and two views of Ultra after.
-- Looked at as well, after only: Medium at night at R 1, 6 and 25; Medium and Low from inland at R 6 and 25 and at a second beach.
-- Not verified: a real graphics card, so whether this is all the owner saw; Ultra before the change; Low, High and Ultra at sunset and night; Low and Ultra at R 20; the harbour; the beaches of tiers 1 and up, which keep the old colours.
-- Left as it is: Low's jagged edge of the water at R 0.4.
-## 2026-12-24 Round 33, sea lane (branch h33/sea), part 11: reefs and sea bed of the first island (one commit; no more work on it, the web version gets repairs only)
-- js/sealife.js, js/sealife_models.js: patch reefs: heads of dead coral rock crowded with corals, rubble round the foot, few corals alone; ripples in the sand; the bed lies at its true height, so nothing floats; under water what the view or the haze hides is left out piece by piece; branch corals have half the triangles.
-- js/beach.js, js/world.js: the fine woven grid on the sand is gone: it was a dither between the land's mesh and the sea floor. One lobed line at about 3 m depth now, on Low too.
-- js/deepblue.js: under water at night dark blue instead of teal; bed and corals lit less at night and in a storm.
-- From above, pieces too faint to be seen are left out from 0.03 on all levels (Medium had 0.1). Since Medium's shallows are clearer (part 10) the old limit dropped visible pieces; shore.js found it on this branch before this commit was pushed. Looking down at R 1: 132 k of 1.13 M triangles, 250 of 518,400 pixels differ by more than 10 of 255, none by more than 25.
-- Scenery triangles under water in one reef view at R 0.76, Medium: 610 k before, 477 k now.
-- Tests: on the code before the 0.03 (ce29836), exit 0: smoke, ocean, swim_anim, sealife, dive, tris; shore FAILED the culling check. On this commit: see the commit that follows.
-- Picture docs/art/r33/sea_reef.jpg: Medium before and after; Low and Medium at night after.
-- Not verified: frame time; High and Ultra by eye; tiers 1 and up by eye; motion.
-
-## 2026-12-24 Round 33, story lane (branch h33/story), part 3: last web piece, the first minute
-- Asked by the lead (play lane's finding): the newsreel took over a minute, the first minute of play brought 1 to 3 creatures.
-- js/story.js: the newsreel runs 36 s (71 s before; asked for were about 30); its other recorded lines are no longer used. Chapter 1 goes straight to the hero's card (js/story_open.js has no entry for it any more). firstBites: 16 small shells round the hero.
-- Measured with a pilot that walks to the nearest edible thing, chapter 1, low quality off, one run: first bite after 1.0 s, the tenth after 31.6 s.
-- Credits: no line says any more that all sound is synthesised (since part 1).
-- Tests: story.js reel PASS. Not run again: the rest.
 
 ## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 2: lightning, snow, even drift, h33/next merged
 - Lightning (js/sky.js uFl, js/weather.js): it stands in the clouds, bright round the bolt, instead of turning the whole sky grey; a thinner bolt that tapers.
@@ -2311,6 +2245,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: a real graphics card; phones by eye; stages 2 and 3 by eye; the change from one weather to the next by eye; snow in co-op or online (there is no weather online); cost in stage 1; story chapters by eye; run_all.sh as a whole.
 - Not started: day passing into night within a match. Window light, lamp pools, bounced light and the far shadows are made once when a world is built, so this touches the building, ultra and speed lanes: the lead should decide.
 - For the city lane: the broken streaks of lamps in wet streets are still blotchy when seen steeply (js/surfaces.js dmLamps, the lead's file).
+
 ## 2026-12-24 Round 33, city lane, part 3 continued (branch h33/city): the next world in smaller steps, a cap on near people, the road at night
 - Goal, from the lead: single steps of js/scale.js of 90 to 415 ms divided (target 30); full figures for the nearest 16 or so on medium (target 3 % worst case); the wet street checked at R 0.4, 0.9, 3, 8 beside the dry one. Trees and ground went to h33/nature, houses to h33/build: not touched.
 - Steps. Cause, measured by timing the WebGL calls: not the draw, not the instances. The first question to a program waits until it is linked, and for every link queued before it. js/scale.js warmGen now asks program by program, a step each (polls where the browser has KHR_parallel_shader_compile). Shadow programs were missing from the warm-up (their key holds the number of lights): three were compiled in the draws; now ready before (casters, without fog and with the colour map, as the shadow pass has them).
@@ -2324,19 +2259,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests on 4e9dc82 (merged with h33/next), all PASS: slices, seam, seam_city, siege, light, late, citylife (medium), smoke, combat, speed, tris, places, destruction, restart_chunks, mobile, weather, chapters isles and solar (END=0).
 - Not run: run_all.sh as a whole, citylife on high and low after this. Not verified: a real graphics card (the branch with KHR_parallel_shader_compile has never run here), phones, online, frame cost of the road change.
 - Commits: 2257b4f, 238df33, 970da89, 4e9dc82 and the one that adds this entry.
-
-## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 2: lightning, snow, even drift, h33/next merged
-- Lightning (js/sky.js uFl, js/weather.js): it stands in the clouds, bright round the bolt, instead of turning the whole sky grey; a thinner bolt that tapers.
-- Snow, a new weather in Free Play, Feast and Duel (js/snow.js new, js/weather.js, js/wx.js WX.snow and WX.white): flakes come from the same draw call as the rain; whatever faces up under the open sky turns white, in patches that close; two wheel tracks in each lane; nothing under roofs. Compiled only in a match with snow. A story chapter can ask for it (snow: 0..1 in its cfg.wx). It is not among the kinds of "changing".
-- js/sky.js: each of the two dome pictures is shifted by its age, so clouds drift evenly and no edge doubles while one fades into the other; a tile every tenth of a second.
-- tools/test/sky.js: 4 more checks (snow). tools/test/weather.js: the menu row has six weathers, named; the rain's draw calls are counted while no time passes (a dome tile was counted by chance).
-- Cost, software, 960x540, Medium, ratio of medians to 8b32cd8, before the last merge: clear day street 1.02 and beach 0.97 (32 frames a build), night beach 1.00, rain street 1.01 and beach 1.00. Snow, street: 1.07 against a clear match of the old build. Single short runs scatter up to 1.10.
-- Tests, exit 0: weather, menu on c202f54; light, shore, mobile on 6b68945; ui on 3bf2837; on the merge 54dc233 smoke, sky, mobile, seam_city, light, restart_chunks, combat, look, seam, late. menu.js failed once on 3bf2837 (3 more geometries after two duels, limit 2) and passed on c202f54 (1 more); the unchanged 8b32cd8 has 2 more: near its limit without this lane.
-- Pictures: docs/art/r33/sky_snow_lightning_mist.jpg.
-- Looked at by eye: Low, Medium, High, Ultra; stage 1 at R 2, 20 and 60; clouds over 24 s as a row of six pictures. On the merge also the late lane's cloud deck over the new sky.
-- Not verified: a real graphics card; phones by eye; stages 2 and 3 by eye; the change from one weather to the next by eye; snow in co-op or online (there is no weather online); cost in stage 1; story chapters by eye; run_all.sh as a whole.
-- Not started: day passing into night within a match. Window light, lamp pools, bounced light and the far shadows are made once when a world is built, so this touches the building, ultra and speed lanes: the lead should decide.
-- For the city lane: the broken streaks of lamps in wet streets are still blotchy when seen steeply (js/surfaces.js dmLamps, the lead's file).
 
 ## 2026-12-24 Port, look lane (branch h33/sky), part 1: sky, clouds, moon, lamps, rain in Godot
 - Goal (lead, docs/PORT.md): replace LookStandIn; day, sunset, night and rainy night of the same places at R 0.4 and R 8.
@@ -2358,6 +2280,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Faults of my own found by eye and fixed: that weak light mirrored as a white tongue in wet streets, and lit up the haze of Ultra.
 - Not verified: a passing day, clouds in motion, levels in the game itself (only in the demo), card time. Open: hero in rainy night still too dark; a small zigzag at the edge of a hole in storm clouds.
 - Picture: docs/art/port/look_3.jpg (lightning, dusk, storm, mist, rainy street, night at R 2).
+
 ## 2026-12-24 Round 33, movement lane (branch h33/anim), part 1: feet, falling and rising, roars, body carriage, hills
 - Goal (docs/ROUND33.md, "The movement lane"): weight and personality in how the four monsters stand, walk, turn, stop, wade, climb, roar and get up; feet that do not slide or sink; the step rate untouched.
 - First a measuring tool, tools/dev/gait.js (strips and numbers for the four at R 1, 8, 40; gj.sh keeps its page open, pairs.py makes before / after sheets, animcost.js times the poses). Ranked, worst first: swinging feet dragged on the ground or up to 0.3 R under it; no foot contact when wading; feet skating in turns; everything skating at R 1; get-up in half a second; roars switched on and off; SKRITCH's hind feet in the air uphill; a take-off and landing every frame downhill at R 8.
@@ -2380,21 +2303,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - godot/core/Net/GuestSession.cs: a guest behind the host's newest report sets its clock forward at once. HostSession.cs, PeerTransport.cs: somebody who has just come in gets 60 s (it was 10) until it has been heard for five seconds; ENet waits longer than the sessions do.
 - Tests: net_test, new: a guest that stands still for 0.5, 1.5, 3, 8 and 25 s while building, and up to 8 s in the match (before the fix 300 of 300 inputs missing from 3 s on, now at most 1); all passed. net_proof: one guest now needs 3 s to build its world; the last programs' keys rest longer before the worlds are compared, and 100 changes are enough. All passed on the stand-in and twice on the real island, inputs missing at most 1.2 %; with six busy loops beside it at most 1.8 % (that run was before the 60 s rule).
 - Not verified: the interface lane's machine.
-
-## 2026-12-24 Port, interface lane (branch h33/ui): Survival on foot, story list, Together page, one score scale
-- Goal (lead): Survival in the menu, then the story's chapter list, then a page to host and join; the score smaller and on the same scale in all modes (a good five-minute match near 10,000).
-- Merged: port/next, h33/modes (64aef81 and later), h33/online (ae41372).
-- New: godot/game/Modes/SurvivalGame.cs (core/Modes/Survival on the screen; houses, person, cars, lids and helicopter are STAND-INS of plain shapes; monsters walk through the houses). Set-up, HUD, coach lines, words and end screen for it.
-- Story page from core/Progress/StoryMap (list, difficulty, continue, start over with a second press). It is NOT in the game's menu yet, because no chapter is Ready; the demo shows it.
-- Together page in the menu; matches online have the real HUD, a menu that does not stop the match, and the way back with the reason in words.
-- Score: core/Sim/Frenzy.cs. A plain factor did not do: the old score counted a meal's share of the own mass, so nearly all of it came in the first two minutes. Now a meal counts by its own size (mass to the power 0.4, times 8, times the frenzy), a rival 500 times the frenzy. Medians of 24 matches a mode with the modes' test player (skill 0.3) after 5 minutes: Duel 7,300 (only 5 matches lasted so long), Feast 13,400, Free Play 9,000. Best scores kept from before are on the old scale.
-- End screen: what is new (first win over a species, fastest win, tallest, first time for a goal), from Progress.Keep. Settings are written with SafeFile now.
-- Files of other lanes changed: godot/game/Net/OnlineGame.cs (fields for the menu, Leave, _ExitTree; agreed with the online lane), core/Monster/Monster.cs (Gain gives the frenzy the mass), test/Program.cs.
-- Tests on the final code: interface demo 45 checks PASS. godot/test 13 PASS and godot/test/modes all passed ran before the last change, which was only the layout of the Together page. Host and guests as programs of their own through the menu, without a screen: joined, 19 s together, host left, reason shown; dead address and full match said so.
-- FAILS, not from this lane: tools/port/net_proof.js REAL=1 EXTRA="--r=3" 60 30 3, "inputs missing at their turn" about 100 %, on the online lane's own ae41372 as well (3 of 3 runs). And a guest that really draws (software card, very slow) lost the host after 4 and 12 s, twice of two; without drawing it stays. Both reported to the online lane.
-- Pictures: docs/art/port/ui_survival.jpg, ui_story_together.jpg.
-- Not verified: anything played by hand, Survival's feel and camera with a mouse, flare / alarm / manhole / dive by eye, a real gamepad, two real computers, a real graphics card, sound, the news line after a real match (only in the demo), a crash while settings are written.
-- Not done: the settings page's graphics levels. game/Look/Levels.cs is not pushed by the core lane yet (h33/pc d042b64 has only the speed test's); the call goes into UiSettings.Apply.
 
 ## 2026-12-24 Port to Godot, fight lane (branch h33/fight): the rules of a fight in plain C#
 - Goal (lead, docs/PORT.md): godot/core/Combat and godot/core/Ai, tests that run without the engine and play a thousand duels in a minute.
@@ -2455,14 +2363,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 **Not verified:** any real graphics card, so also how long the loading tour takes on one; Windows; closing on a computer with 2 cores; swallowing the first island with the town on it in the engine.
 **Pictures:** docs/art/port/whole_game.jpg (R 0.4, 3, 8, 20), whole_game_90.jpg.
 
-## 2026-12-24 Port, online lane, step 4: a guest whose PC stands still
-- Found by the interface lane: in net_proof about 100 % of the inputs of some guests were missing on its machine, in every run. Cause, reproduced here: the host reports at most 127 ticks of lateness and the guest ignored exactly that value, so whoever fell more than about 2 s behind (building the island, any hitch in the match) was never heard again. My machine built fast enough to hide it.
-- godot/core/Net/GuestSession.cs: a guest behind the host's newest report sets its clock forward at once. HostSession.cs, PeerTransport.cs: somebody who has just come in gets 60 s (it was 10) until it has been heard for five seconds; ENet waits longer than the sessions do.
-- Tests: net_test, new: a guest that stands still for 0.5, 1.5, 3, 8 and 25 s while building, and up to 8 s in the match (before the fix 300 of 300 inputs missing from 3 s on, now at most 1); all passed. net_proof: one guest now needs 3 s to build its world; the last programs' keys rest longer before the worlds are compared, and 100 changes are enough. All passed on the stand-in and twice on the real island, inputs missing at most 1.2 %; with six busy loops beside it at most 1.8 % (that run was before the 60 s rule).
-- Not verified: the interface lane's machine.
-- Afterwards: h33/online 3206fc5 merged (its repair of a guest that falls behind). net_proof REAL=1 EXTRA="--r=3" 60 30 3: all passed, 2 of 2 runs, at most 1.8 % of inputs missing. Interface demo 45 checks PASS on the merge; godot/test and godot/test/modes not run again after it.
-- Still open, with one program drawing on the software card (seconds a picture): a drawing guest lost the host after 23 s; a drawing host counted its guest as gone while the guest still thought it was in. Without drawing both hold. Whether a real slow PC does this is not known.
-
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 4: spray of the breakers
 - port/next (with the plants, wakes and breaking crests of h33/nature) merged in; conflicts only in this log and Main.cs.
 - New godot/game/Sea/LipSpray.cs and shaders/sea/spray.gdshader: drops torn off the falling lip and a burst where it lands. It works out from the travel time where the crests stand now (new Sea.Offshore, Sea.Phase) and asks Sea.WaveAt how they break, so spray starts where the drawn wave breaks. At most 2600 cards in one draw call, within about 70 m along the beach of the lens, none when the lens is higher than 60 m.
@@ -2489,44 +2389,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
 - Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
 
-## 2026-12-24 Port, city lane (branch h33/build), part 1: houses that break, first pictures
-- godot/core/City: House.cs (rooms of about 3 m, soot, time of burning), Statics.cs (what hangs free, what cannot carry itself; from js/stress.js), Breaking.cs (ISystem: bites, blows, rays, notice, falling masses, rubble; judged on a worker thread, the verdict used six steps later everywhere), Ruin.cs (the mesh of a torn house or of a falling piece, plain arrays).
-- godot/game/City: HouseView.cs (meshes made on worker threads, at most three handed over per picture), CityDemo.cs; shaders/city/ruin.gdshader (front taken from speedtest/shaders/building.gdshader); demo/city.tscn. Textures are read from speedtest/assets for now (CC0, listed in LICENSES.md).
-- Picture: docs/art/port/city_1.jpg: a ray's hole, a monster of R 8 going through a house, a house opened to its rooms. Drawn with Vulkan Forward+ on a software card.
-- godot/test/city: 13 checks, all pass at the last run. Numbers there and in the demo are from a busy machine.
-- NOT done: the real town (Town.cs of the core lane is not pushed), whole houses in MultiMesh, dust, glass, furniture, rubble in the picture, sound; a falling tower was not looked at in a picture. NOT verified: a real card, two computers with the same match.
-- Known: handing a mesh to the card took up to 90 ms on the software card, measured while pictures wait for all meshes at once; not measured in ordinary play.
-
-## 2026-12-24: port, graphics levels lane (branch h33/ultra)
-- Goal, from the lead: Low, Medium, High, Ultra for the Godot game: switching at once in play without building programs, a first choice by measuring, a resolution that holds 60 pictures a second, extras of High and Ultra chosen by what they show.
-- New files: godot/game/Look/QualityRules.cs (resolution controller and first choice, no engine), Quality.cs (levels as data, puts them to work, warm-up while loading), QualityDemo.cs with godot/demo/quality.tscn, godot/test/quality (15 checks). No file of another lane is changed.
-- To use it: `AddChild(new Quality())` in Main after the sun and the WorldEnvironment, loading screen up while `Quality.It.Warming` or `Picking`. Views read `Quality.Now` (Near, Things, Trees: 1 = High) and listen to `Quality.Changed`. Weather sets WantSsr when the ground is wet, WantAir, WantGlow, then `Refresh()`.
-- Measured, software renderer (llvmpipe), 640x360: after the warm-up every switch between levels and every change of resolution builds 0 programs; the longest picture after a switch is at most about 50 ms over the usual one (Ultra 703 against 655 ms). Without the warm-up: 4 programs at the first Low, 1.1 s extra at the first Ultra. SDFGI switched on in play: 6 s, 17 programs.
-- Chosen by pictures (street of stand-in houses, R 0.4, 3, 8, 20): SSIL off (at most 1.7 % of the pixels change by more than 8 of 255; costs 5 to 16 %), SDFGI off (darkens the street, 19 to 22 % more time, the stall above), SSR in High and Ultra on wet ground only, volumetric fog in both, its amount left to the sky lane, FSR2 from Medium up, shadows 4096 / 8192. Time against High without fog and mirrors: Low 0.57, Medium 0.9 to 0.94, Ultra 1.24 to 1.28.
-- First choice: High is tried first, then the level above or below, 45 pictures each; a level may take 60 % of the budget (Ultra 54 %), because a fight is heavier than the start. Without a real card: Low at once.
-- Tests: godot/test/quality PASS (15 of 15). Demo: first start on the software card picks Low; forced trial goes High, Medium, Low and ends; a choice in the settings works at once; the controller goes to the smallest picture of the level and reports "too slow".
-- Not verified: any real graphics card (GPU times, the length of a hitch when the resolution changes, whether 60 % is the right share, FSR2 in motion); the controller at 60 pictures a second outside the made-up cards of the test; Ultra against High looks nearly the same in the stand-in world, to be judged again with the real city and sky.
-- Picture: docs/art/port/quality_levels.jpg (R 3: Low, Medium; High, Ultra. R 8: High without and with SDFGI. R 3, wet road: without and with mirrors).
-- Corrections to this entry: the rule test has 14 checks, not 15, and lives in tools/port/quality_test (`dotnet run --project tools/port/quality_test`): below godot/test it broke the build of CoreTests, which takes in every file there (af4adcd is broken in this way, the next commit is not). The time of Ultra above was taken with SSIL still on. The levels as they are now, dry road, with fog, R 3 / R 20, against High: Low 0.57 / 0.55, Medium 0.89 / 0.87, Ultra 1.17 / 1.20.
-- Tests after the move: QUALITY PASS (14), core tests without a FAIL, the game builds without errors.
-
-
-
-## 2026-12-24 Port to Godot, fight lane (branch h33/fight): stomp, Atomic Breath, the fight in the running game
-- New rules in godot/core/Combat: stomp (a leap; the wave where it lands hits whoever stands near, not who is in the air), Atomic Breath (a long charge that a daze, a hold or a fall breaks; one stroke that leaves a healthy target at 0.4 of its health, then a blast). Rivals cannot unlock the Atomic Breath by themselves (Powers.Allowed), and they rush at whoever charges one. Command got Stomp and Atomic; new events Quake, Charge, Blast, Fizzle.
-- godot/game/Main.cs: matches use Brawl instead of the stand-in Sparring (one line).
-- Tests: test/fight 27 PASS; test and test/modes without FAIL; DEEPMAW.csproj builds. A duel ran in the engine (Vulkan, Forward+, software card) up to second 62: docs/art/port/fight_first.jpg, taken before stomp and Atomic Breath were added. GORMAUL is drawn with the red stand-in model of the kaiju lane.
-- Not verified: the two new powers drawn or played by hand, whether the controls send Dash, Stomp, Atomic, more than two monsters, fights in water, a real graphics card.
-- Next: police and army, houses as cover, sea animals, grabbing a much smaller one; difficulty of whole matches (too easy, see the entry above).
-## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 6: refill of the reef over several frames; kelp and sea grass
-- ReefView.cs: a refill looks through one square after the other and stops after 0.35 ms a frame (1.2 ms while the lens turns fast), then hands one shape after the other to the card. All at once only at the start and after a jump. Longest frame in 600 steps of swimming and turning, twice: 0.52 and 0.53 ms in a debug build on this machine (an earlier run, before the plants were refined: 1.77 ms; a whole refill had taken 3 ms).
-- New kinds Kelp and Grass in core/Sea/Reef.cs: 21174 plants, kelp 5 to 22 m deep and nearly up to the surface, sea grass 2.6 to 10 m, none on the reefs or in the harbour. Shapes in CoralMesh.cs, colours and sway in coral.gdshader (the top of the kelp follows the swell late). At most 20 draw calls for everything that grows.
-- Cost, main.tscn, wading at R 2 at the spot of step 5: 58676 triangles for reef and plants. Placing everything: 250 to 400 ms once at the start (was 146 ms).
-- Changed check in godot/test: plants must end below the surface too; they are exempt from "on its rock", since they grow in sand. PASS, nothing FAILs.
-- demo/under.tscn: --weed=kelp or grass, --swim=3 (lens in motion, for the cost). Picture docs/art/port/kelp_1.jpg.
-- Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
-- Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
-
 ## 2026-12-24 · Port: story lane, chapter 3 MOST WANTED (branch h33/story)
 
 - **Goal:** chapter 3 with police that search, see and lose the monster, played from start to end by a test player and shown in demo/story.tscn (`--chapter=wanted`).
@@ -2539,7 +2401,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - **Not verified:** sound, a real graphics card (chapter 3 draws about 1100 calls and up to 50 lights), a gamepad, a human player. An officer eaten at close range was tested by the rules, not looked at.
 - **Open:** rain of this chapter; officers do not walk with their legs; wounds and roars; chapter 4 needs rooms inside a building.
 
-
 ## 2026-12-24 Port, interface lane (branch h33/ui): the HUD reads the real fight
 - Goal (message of the fight lane): show what core/Combat has to say; bind Dash; explain Guard.
 - Merged h33/fight (896029b) and port/next (5eeed74, whose Main.cs uses core/Combat/Brawl).
@@ -2548,14 +2409,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests on this merge: interface demo 45 checks PASS, godot/test 16 passed, godot/test/fight all passed, godot/test/modes all passed, net_proof REAL=1 all passed, host and guests through the menu as before. Pictures docs/art/port/ui_fight.jpg: a duel of the bot with the real fight, the panels in the demo.
 - Not verified: the two panels, the ray's heat and lost parts in a real match (demo only), Dash and Guard by hand, whether a press can dash twice, a gamepad. Online does not carry Dash yet (WorldSim.Pack has no bit for it).
 - NOT DONE, waits for the core lane: h33/pc 9361154 has game/Look/Levels.cs, but it conflicts with port/next in game/Main.cs, game/World/FoodView.cs and project.godot; tried and taken back, those files are the core lane's. When it is in port/next: Levels.Set(Quality) in UiSettings.Apply when it differs from Levels.Now.Name, and SurvivalGame gets Stage and World.Town instead of its plain houses.
-## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 6: refill of the reef over several frames; kelp and sea grass
-- ReefView.cs: a refill looks through one square after the other and stops after 0.35 ms a frame (1.2 ms while the lens turns fast), then hands one shape after the other to the card. All at once only at the start and after a jump. Longest frame in 600 steps of swimming and turning, twice: 0.52 and 0.53 ms in a debug build on this machine (an earlier run, before the plants were refined: 1.77 ms; a whole refill had taken 3 ms).
-- New kinds Kelp and Grass in core/Sea/Reef.cs: 21174 plants, kelp 5 to 22 m deep and nearly up to the surface, sea grass 2.6 to 10 m, none on the reefs or in the harbour. Shapes in CoralMesh.cs, colours and sway in coral.gdshader (the top of the kelp follows the swell late). At most 20 draw calls for everything that grows.
-- Cost, main.tscn, wading at R 2 at the spot of step 5: 58676 triangles for reef and plants. Placing everything: 250 to 400 ms once at the start (was 146 ms).
-- Changed check in godot/test: plants must end below the surface too; they are exempt from "on its rock", since they grow in sand. PASS, nothing FAILs.
-- demo/under.tscn: --weed=kelp or grass, --swim=3 (lens in motion, for the cost). Picture docs/art/port/kelp_1.jpg.
-- Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
-- Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
+
 ## 2026-12-24 Port, plants (branch h33/nature): bodies push trees over, boulders, a clear view through crowns
 - Goal (lead): a body knocks over trees it cannot eat, away from its direction, the same on all PCs; rocks as food by size; then look at plants at sunset and night.
 - core/Food/Food.cs: `FoodKind.Rock` (last), `Felled`, `FallYaw`, `Fell`, `Solid` (trunk 0.13 x size, rock 0.85 x size, bushes and saplings below size 1 nothing), `Blocking` (only what stands in the way). core/Monster/Monster.cs: `Bump` in Walk pushes the body out (changes only the body, so a guest may guess it), `Fell` in Step pushes over every tree the body is more than 1.3 times as heavy as; new event `EventKind.Fell`. With today's sizes: a tree of size s blocks below R 0.62 s, falls from there, is eaten from R 0.8 s. A felled tree lies there, blocks nobody, can still be eaten.
@@ -2576,9 +2430,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - godot/game/Net: real time instead of Godot's delta, which stops at about an eighth of a second (a slow PC's match fell behind the others'); a host does up to 15 steps a picture (5 before).
 - h33/ui 69983d0 merged (page "Together", hooks in OnlineGame.cs).
 - Tests: net_test, new: 90 s with pictures of 0.12 to 3 s on either side, the guest stays in and moves; all passed. Four pairs of real programs, one side at 1 to 2.5 pictures a second for 40 s: nobody lost. net_proof REAL=1 all passed. The interface lane's own case (menu, --meet, one side drawing in software for 80 to 95 real seconds): both stay in, either way round. A program that is simply ended still leaves "connection was lost" on the other side, not "ended the match".
-
-
-
 
 ## 2026-12-24 Port, online lane, step 6: the wide sea online
 - port/next dd7bb72 merged. Asked by the modes lane: online matches now have World.Isles (open), with IslesView, PlantsView and FarLook as in Main.
@@ -2630,6 +2481,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Learned: who draws the bite back faster decides matches more than any other number (player 0.3 to 0.36 against a Normal rival's 0.3 took a newcomer from 86 to 59 % in my version). Shorter wind-ups for rivals break the check that a bite which is seen can be stepped out of.
 - Not verified: play by hand; that the pilot plays like a real newcomer; Ray and Sweep earned from nothing (the stand-in world has no lamps and no police).
 - Open: Stomp and Atomic Breath do not arrive from the controls (Controls.Read sets neither, on h33/ui 8f5c6ef too); told to the interface lane.
+
 ## 2026-12-24 Port, open sea (branch h33/nature): foam from high up, one kind of tree for a street
 - Reported by the modes lane: white triangles on the water round monsters above 300 m. Cause, in my shader: how sharply the waves crowd (crest foam) was worked out at the corners of the mesh, for all 16 waves, also where the corners stand far wider apart than the waves; one corner on a crest made whole triangles white. shaders/sea/waves.gdshaderinc: `crowd`, now for each pixel, waves smaller than a pixel fade out; `surface` lost its last argument (probe.gdshader too).
 - sea.gdshader: the lace of foam grows with the size of a pixel (`lace`), so the ring and the wake of a giant are lace and no longer a flat white ring; crests are solid only in their middle; streaks of a storm come and go instead of covering everything in even rows.
@@ -2679,6 +2531,25 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Tests:** godot/test 52 passed, 0 failed; godot/test/fight all passed; godot/test/modes 1 FAILED (newcomer 90 / 59 / 35 %), the same result on port/next 0d25b41 without my changes, so it is not from here and is for the modes lane; godot/test/perf PERF PASS; two drawn starts of main (software card, with and without rehearsal) played 3 s without an error, before the name change; Windows and Linux builds of the game made without an error, before the Core.csproj change; the Linux build alone again after it.
 **Not verified:** any real PC or card, Windows itself, net_test with these changes, Story, Survival and online with the rehearsal running.
 **Open:** h33/ultra does not merge into port/next cleanly: PlantsView.cs (its Herd against the felled trees and rocks) and KaijuView.cs. I left that to the ultra lane; my changes in PlantsView are only `Names.Of(...)` in Draw.
+## 2026-12-24 Port, plants in the town (branch h33/nature)
+- Merged port/next with the town. Main.cs from port/next, with my wakes and splashes that live on while a picture plays ahead. `--at` meant two things (sizes for `--strip`, a place for Main): with `--strip` it means sizes only.
+- Wishes of the core lane: TreeSpot.Form and Food.Form, the boulevard has oaks only, parks oaks and birches (Town.cs, Populate.cs); lawns of the parks are mown (Town.Park, PlantsView.Meadow, grass.gdshader).
+- Boulders were missing in the town, which does not use Scatter.Fill: Populate.Town calls Scatter.Rocks, which keeps off everything paved (309 with seed 7). rock.gdshader a little darker for the brighter light that is here now.
+- Seen: docs/art/port/nature_in_town.jpg (park, boulevard, meadow).
+- Tests: core 53 (new: rocks outside the town, avenue of one kind), city 13, fight 27, scale 12, sound 9 PASS, exit code 0; story 24 PASS when run alone (its time limit of 0.6 ms a step failed at 0.759 ms with four programs at once, alone 0.048 ms). modes 1 FAIL and net_test 3 FAIL: the four of the step before, with the same numbers.
+- Not verified: frame time on a real card; the online scene and Survival after this merge (not started again).
+
+## 2026-12-24 Port, land (branch h33/nature): fields and hedges, leaves of falling trees, woods on the other islands
+- Goal: the lead's list of 07:14 UTC (no trees on streets; debris when a tree falls; fields, hedges, gardens; trees bend in a storm; trees on the other islands).
+- Trees on streets: there were none in the town (0 of 933 measured); now a check holds it (TreesChecks.cs: no tree on a street, in a house, in a crop). Only the stand-in Scatter, which online and Survival still use, has trees on streets.
+- core/World/Farm.cs (new): a slanted grid of parcels, 36 x 26 m, on free and gentle land: wheat, ploughed, rows, orchard, pasture; 120 with seed 7. Town.cs plants hedges with gaps and orchards, all of them normal trees that can be eaten and pushed over (3366 trees and bushes, 933 before). shaders/city/ground.gdshader paints the same parcels (its numbers must stay equal to Farm.Angle, W, D, N). Wheat stands as grass blades. Gardens between the houses: not done, the lots are full of houses.
+- LeafFall.cs, leaffall.gdshader (new): leaves and splinters, 8 trees at a time, 150 pieces each, on the graphics card. Dust is left to the effects lane.
+- game/Scale/IsleTrees.cs (new), PlantMeshes.Palm: palms, firs, autumn woods or oaks on the islands, by quarter of the sea; to look at only, they go with their island. Video memory in a picture 356 -> 415 MB with all changes since the town came in; loading time unchanged (3.3 to 3.5 s with, 3.3 s without).
+- PlantsView: near trees reach as far as Quality.Now.Trees says; trees bend more in a storm (still modest in a still picture). It follows World.Sea.Gale; nothing in the game sets that yet.
+- Found on the way: since the merge of the movement lane no monster was drawn online, in Survival, in the story scene and in two demos, because KaijuView looked for its world only under Main and then silently drew nothing. KaijuView takes a World now, and without one stands on flat ground. Changed in OnlineGame, SurvivalGame, StoryGame.
+- Tests before the merge below: core 54, city 13, fight 27, scale 12, sound 9, story 24 PASS; modes 1 FAIL and net_test 3 FAIL, the four known from port/next with the same numbers.
+- Seen: docs/art/port/fields_isles.jpg. Not verified: frame time on a real card; anything in motion; story scene and monsters in Survival after the KaijuView change (online and sea demo seen); an island with its woods being swallowed.
+
 ## 2026-12-24 Port, fight lane (branch h33/fight): houses in a fight
 - Goal, from the lead: houses as cover.
 - core/Combat/Collateral.cs (new, ISystem after Brawl and Army): the ray bores room by room (about 0.8 s a room at R 3, 0.3 s at R 8, faster at higher levels), tail, dash, thrown bodies, stomp, Atomic Breath and shells break rooms through Breaking.Strike. Below R 1.92 a body only scratches. It looks for a Breaking in World.Systems and does nothing without one.
@@ -2724,6 +2595,16 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: anything by hand, a real gamepad (events were made by the program), trembling, a real graphics card, cost of the title scene, that Survival is as hard in the real town as the modes lane measured on its stand-in (houses now stop the monsters), the chapter-failed screen by eye, sound.
 - Seen, not mine: in the duel at 1:08 the camera is inside the hero's head when a wall is behind it.
 - Open: the small map shows only the first island (wish of the modes lane); World scale as a choice; online does not carry Dash, Stomp and Atomic; the person, parked cars, lids and helicopter are still plain shapes.
+
+### h33/nature, after merging port/next (Survival in the town)
+- KaijuView and SurvivalGame from port/next: another lane had fixed the undrawn monsters at the same time. Stage.Draw takes `watched`, or trees between you and the hunter in Survival would vanish.
+- Tests: core 54, city 13, modes 30, fight 27, scale 12, sound 9, story 24 PASS, exit code 0. net_test 88 PASS, 3 FAIL (known: "the same things are eaten" twice, "the guess holds in a scuffle"). Survival started, town and land drawn. Not started after this merge: online, story scene.
+
+## 2026-12-24 Port, open sea (branch h33/nature): waves seen from a low eye are no longer glass
+- Reported by the story lane: with the lens at 25 cm only the foam of a breaker was drawn above the horizon, its face was see-through. Seen again with demo/sea.tscn --eye=0.25 --back=3. Cause: sea.gdshader measured the water downwards from what lies behind it; behind a wave above the horizon is sky, higher than the wave, so the water had no depth. Now the length of the way through counts there.
+- The surface is drawn "from below" only when the lens is under water (`eye_wet`, set by SeaView.Follow); before, backs of crests showed as thin green lines.
+- Seen: docs/art/port/sea_low_eye.jpg (3, 5, 7 s; under water), also at 1.7 m, at sunset, and from the sea towards the land. `--probe --gale=1` PASS. No rules touched, rules tests not run again. Not verified: the story scene itself, the moment the lens crosses the surface, a real card.
+
 ## 2026-12-24 Port, look lane (branch h33/sky), part 3: the look in the real town, one set of levels
 - Merged port/next 0d25b41. Look reads game/Look/Quality.cs (Quality.Now, Changed, WantSsr when wet); LookLevels.cs is gone. Only the size of the cloud picture, the number of drops and of lamps with real lights stay in Look.cs (Parts).
 - Stage.cs uses Look instead of LookStandIn, Main has --weather=; FarLook.cs hands its factor to Look.Far, or it would write back the haze of another hour.
@@ -2741,30 +2622,6 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Numbers (High, 960 x 540, software drawing), camera + shadows:** R 0.4: 1.80 million triangles, 264 calls. R 3: 2.14 million, 343 calls (before: 6.65 million, 441). R 20, before the larger squares: 2.36 million, 551 calls.
 **Tests:** builds; duel from a plain start plays and closes (exit 0); pictures at R 0.4 and 3 looked at, nobody missing at the edges. The rule tests were not run again: no rule was changed.
 **Not verified:** a real graphics card; the step from the fine to the rough version while walking (only still pictures were looked at).
-## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 2: lightning, snow, even drift, h33/next merged
-- Lightning (js/sky.js uFl, js/weather.js): it stands in the clouds, bright round the bolt, instead of turning the whole sky grey; a thinner bolt that tapers.
-- Snow, a new weather in Free Play, Feast and Duel (js/snow.js new, js/weather.js, js/wx.js WX.snow and WX.white): flakes come from the same draw call as the rain; whatever faces up under the open sky turns white, in patches that close; two wheel tracks in each lane; nothing under roofs. Compiled only in a match with snow. A story chapter can ask for it (snow: 0..1 in its cfg.wx). It is not among the kinds of "changing".
-- js/sky.js: each of the two dome pictures is shifted by its age, so clouds drift evenly and no edge doubles while one fades into the other; a tile every tenth of a second.
-- tools/test/sky.js: 4 more checks (snow). tools/test/weather.js: the menu row has six weathers, named; the rain's draw calls are counted while no time passes (a dome tile was counted by chance).
-- Cost, software, 960x540, Medium, ratio of medians to 8b32cd8, before the last merge: clear day street 1.02 and beach 0.97 (32 frames a build), night beach 1.00, rain street 1.01 and beach 1.00. Snow, street: 1.07 against a clear match of the old build. Single short runs scatter up to 1.10.
-- Tests, exit 0: weather, menu on c202f54; light, shore, mobile on 6b68945; ui on 3bf2837; on the merge 54dc233 smoke, sky, mobile, seam_city, light, restart_chunks, combat, look, seam, late. menu.js failed once on 3bf2837 (3 more geometries after two duels, limit 2) and passed on c202f54 (1 more); the unchanged 8b32cd8 has 2 more: near its limit without this lane.
-- Pictures: docs/art/r33/sky_snow_lightning_mist.jpg.
-- Looked at by eye: Low, Medium, High, Ultra; stage 1 at R 2, 20 and 60; clouds over 24 s as a row of six pictures. On the merge also the late lane's cloud deck over the new sky.
-- Not verified: a real graphics card; phones by eye; stages 2 and 3 by eye; the change from one weather to the next by eye; snow in co-op or online (there is no weather online); cost in stage 1; story chapters by eye; run_all.sh as a whole.
-- Not started: day passing into night within a match. Window light, lamp pools, bounced light and the far shadows are made once when a world is built, so this touches the building, ultra and speed lanes: the lead should decide.
-- For the city lane: the broken streaks of lamps in wet streets are still blotchy when seen steeply (js/surfaces.js dmLamps, the lead's file).
-
-## 2026-12-24 Port, look lane (branch h33/sky), part 1: sky, clouds, moon, lamps, rain in Godot
-- Goal (lead, docs/PORT.md): replace LookStandIn; day, sunset, night and rainy night of the same places at R 0.4 and R 8.
-- Free work used (godot/LICENSES.md): cloud noise and density function of clayjohn/godot-volumetric-cloud-demo (MIT); moon map (MIT) and the ESO Milky Way (CC BY 4.0, NEEDS A CREDIT IN THE GAME) through Sky3D. Sky3D itself and "Clouds for Little Planets" were NOT tried in 4.8. The demo's own way, 54 to 96 steps for each pixel, was rejected on reading, not by measurement.
-- godot/game/Look: Look.cs (sun, moon, sky, fog, exposure; Hour and Now may change at any time), Tones.cs (the light of an hour, mixed by the height of the sun; under clouds), SkyDome.cs (the clouds of the whole sky as a picture, 1 of 256 tiles every 20th of a second, two pictures fade over, each shifted by its age), Lamps.cs (all lamps glow and throw a pool, the nearest 12 to 64 have real lights), Rain.cs, LookLevels.cs (Low, Medium, High, Ultra as data), LookDemo.cs with demo/look.tscn (stand-in city; --view=street|sky|sun|high|dome, --day=60).
-- godot/shaders/look: dome, sky, rain, pool, lamphead, wet.gdshaderinc (lk_wet: wet ground for any material), two stand-ins for the demo.
-- Outside the lane: Main.cs (Look instead of LookStandIn, --weather=, --level=, lamps, waits before quitting), shaders/ground.gdshader (include and one call), project.godot (three shader globals), LICENSES.md. LookStandIn.cs is still there, unused by Main.
-- Fault found: the game often did not end after a picture (5 of 6 runs in rain at night or on Low, always at shutdown, never in 16 runs of the old state). Quitting now waits until the compile counters stand still (Look.Settled): 6 of 6 end. That Godot cannot quit while it compiles in the background is my inference, not proven; quitting from the menu does not wait yet.
-- tools/port/look.sh: several pictures, two at a time.
-- Tests: core tests godot/test/city and modes passed (before the last changes, which touch no rules); godot/test/CoreTests not run. Pictures: docs/art/port/look_1.jpg (left stand-in, right new), look_2.jpg.
-- Not verified: card time (the budget is 6 ms on a GTX 1660 SUPER; nothing here can measure it); switching levels in play; a day passing (--day) by eye; clouds in motion; storm and mist; lightning is in the sky shader but nothing sets it off yet.
-- Open: monsters nearly black at night; sand very bright by day at R 0.4; the moon's glint on the sea stays bright in rain (sea shader, probably); windows of the stand-in are flat.
 
 ## 2026-12-24 · core lane (h33/pc) · speed lane and look lane joined: sky, weather and night over the real town, inside the triangle budget
 **Merged:** h33/ultra 35be527 (its crowd and tree drawing replaces mine; joined with the felled trees and rocks of the nature lane; its KaijuPack stays unused, because the kaiju lane's KaijuModel already makes one mesh), h33/sky d98bbbe.
@@ -2774,13 +2631,7 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Weak:** shade in the street is too dark and too blue, the hero is a black shape at night, cars have no light cone.
 **Not verified:** a real graphics card; the step between the sizes of the shadow reach in motion; hours moving on in play.
 **Picture:** docs/art/port/town_hours.jpg (14:00, 17:40, 21:30, rain).
-## 2026-12-24 Port, plants in the town (branch h33/nature)
-- Merged port/next with the town. Main.cs from port/next, with my wakes and splashes that live on while a picture plays ahead. `--at` meant two things (sizes for `--strip`, a place for Main): with `--strip` it means sizes only.
-- Wishes of the core lane: TreeSpot.Form and Food.Form, the boulevard has oaks only, parks oaks and birches (Town.cs, Populate.cs); lawns of the parks are mown (Town.Park, PlantsView.Meadow, grass.gdshader).
-- Boulders were missing in the town, which does not use Scatter.Fill: Populate.Town calls Scatter.Rocks, which keeps off everything paved (309 with seed 7). rock.gdshader a little darker for the brighter light that is here now.
-- Seen: docs/art/port/nature_in_town.jpg (park, boulevard, meadow).
-- Tests: core 53 (new: rocks outside the town, avenue of one kind), city 13, fight 27, scale 12, sound 9 PASS, exit code 0; story 24 PASS when run alone (its time limit of 0.6 ms a step failed at 0.759 ms with four programs at once, alone 0.048 ms). modes 1 FAIL and net_test 3 FAIL: the four of the step before, with the same numbers.
-- Not verified: frame time on a real card; the online scene and Survival after this merge (not started again).
+
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 8: reefs that can be eaten and crushed; a smaller sea mesh
 - Reef heads are food (kind 24 in World.Food, put in at the end of Scatter.Fill, so host and guests have the same list): eaten by a monster they fit, crushed by a giant; what grew on a head goes with it, sand and bubbles go up. Worth 0.012 of a thing of that size: with 0.04 they were 23 % of the food of the island, now 8 %. Feast is won at 90 % eaten, so this moves its goal a little: for the play lane to judge. Kelp and sea grass are not food.
 - core/Sea/Reef.cs: the heads are known at once, everything on them is added by Dress on another thread. World.Reef.
@@ -2817,6 +2668,7 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Pictures:** docs/art/port/kaiju_walk.jpg, kaiju_fight.jpg, kaiju_four.jpg (before and after), kaiju_grapple.jpg.
 **Not verified:** a real graphics card; a person playing; the three new models inside a match (only in the demo scene); feet on roofs and rubble.
 **Open:** swimming and leaving the water (next), wounds, charge glow, blinking, coarser meshes far away, a roar called by the rules, hopping on one leg.
+
 ## 2026-12-24 · Port: story lane, after the lead's look at the pictures (branch h33/story)
 
 - Hero of chapter 1 is filmed along the beach (looking out to sea the lens stood below the crests); a gull hangs in the gull's shot (`game/Story/GullView.cs`, five over the beach); nothing and nobody stands right before the lens in a scene; at the last fall but one the screen says ONE MORE FALL AND IT IS OVER.
@@ -2858,20 +2710,7 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: the 3 ms goal on a real card, stalls at first use on a real card, night, rain, fog and the look lane's own light, the real city, the ray colours of the other three species, live movement (only still pictures were seen).
 - Known weak: right against the camera at R 0.4 a thin dust cloud still shows a few square steps. Ray end on bodies and at sea never ran. Water splashes belong to Sea/Splashes.Burst, not called yet.
 - Next: tanks, launchers, helicopters, jets and soldiers with levels of detail and their wrecks.
-## 2026-12-24 Port, fight lane (branch h33/fight): houses in a fight
-- Goal, from the lead: houses as cover.
-- core/Combat/Collateral.cs (new, ISystem after Brawl and Army): the ray bores room by room (about 0.8 s a room at R 3, 0.3 s at R 8, faster at higher levels), tail, dash, thrown bodies, stomp, Atomic Breath and shells break rooms through Breaking.Strike. Below R 1.92 a body only scratches. It looks for a Breaking in World.Systems and does nothing without one.
-- Brawl.Walls: a ray ends at a house. Match sets it to World.Obstacles when that also answers ICover: what stops a body stops a ray (the test runner's stand-in houses stop neither). Beam.Wall says that a house stops the beam.
-- Duelist: hit by a ray, it steps to the side where a house comes between, if there is one. Army: Streets.Of(Town), the streets of the real town.
-- Tests: godot/test/fight/HouseChecks.cs, 6 checks; test/fight and test/modes all pass (newcomer 86 / 58 / 34 %).
-- Measured apart from the repository, with the real town and the breaking houses of h33/build fe2df1a: newcomer 96 / 71 / 46 % (Easy, Normal, Hard), only 24 duels each, so 9 points more or less; Normal median 108 s. Ambushes hardly happen there (0 to 0.08 a match; 0.07 to 0.2 on the stand-in): for the modes lane to look at.
-- Not verified: on screen; the cost of many bored houses at once; that the pieces look right.
 
-## 2026-12-24 Port, fight lane (branch h33/fight): the duel view
-- In the picture of a duel the rival's back stood between the eye and the hero. New: godot/game/Camera/FightView.cs, from duelView in js/meleecam.js: in a fight the eye stands aside, looks between the two and goes a little further back; steering and aim do not change, and it does nothing while the hero breathes fire or charges. `camera.Fight.Still = true` switches it off (reduced motion): not wired to the settings yet.
-- Insertions in files of the core lane: Camera/ChaseCamera.cs (field Fight, three places in Follow, Watch for the test player), Main.cs (with --bot in a match the camera turns to the rival by itself, and in the seconds before a picture it is already following).
-- Picture: docs/art/port/fight_street.jpg (seed 7, 48 s and 62 s of a duel, software Vulkan, Forward+). The red coat is the stand-in for rivals without models of their own; the pale ball is torn flesh drawn by FoodView.
-- Not verified: with a mouse in motion, a gamepad, a real graphics card, more than one rival, how it feels when the rival circles fast.
 ## 2026-12-24 Web, story lane: rivals wait at every start of a chapter (branch h33/story, on h33/next)
 
 - Found by the play lane: only the first time a chapter was opened in a visit did the rivals wait for the introduction; after a defeat or Restart they ate alone for 13 to 22 s while the hero was held.
@@ -3193,3 +3032,11 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 **Fault found in the fight lane's rules, mended here (one condition in `Brawl.Strike`):** after a seized one had torn itself free, `Clutch` went on running in the recoil and freed it again in every step; the push added up to 120 m/s. It happens offline too.
 **Tests:** net_test all passed. Four programs, 150 to 180 ms, 3 % lost: FIGHT=1 all passed, 118 to 130 events per guest, none off. TOWN=1 all passed after one correction of the check itself: it compared with the host's last 40 changes only, and the army goes on shooting after the guests have left; now 400. godot/test/same stored anew (the rules changed), all passed, also without the processor's special instructions. fight 62, modes 30, scale 12, city 15, story 24 PASS; godot/test 51 PASS and the one FAIL reported before ("houses stop the small ..."). These six were run before the last changes to `HostSession`, `GuestSession` and `ArmyNet`.
 **Not verified:** hunters, wrecks and the siren online (none happened in a check); army and hunters by eye, no view draws them online yet; Windows; two computers.
+
+## 2026-12-24 Port, land and sea (branch h33/nature): the weather of the match reaches sky, sea and trees
+- The weather chosen in the menu did nothing: Main read only --weather, and nothing set World.Sea.Gale. Now World takes it from MatchSetup.Weather (storm 1, rain 0.3), Stage gives the same weather to the sky (also in Survival), --weather fills the setup. Waves are part of the rules, so this is in core. Online starts its world from the seed alone and stays calm.
+- Merged port/next f4d8bba: PlantsView keeps the herds of the core lane and my falling leaves; Stage, KaijuView, SeaView, ground.gdshader both sides.
+- godot/test/same: the stored sums are new, because fields, hedges and boulders change what lies on the island; ground, waves and houses kept their sums.
+- Seen: docs/art/port/storm_land.jpg (storm in the wheat, on the beach; clear day). The full scene needs so much memory now that three at a time were killed on this machine: one at a time.
+- Tests: city, fight 62, scale, sound PASS. New check "the weather of the match moves the sea" PASS. FAIL, all of them also on plain port/next f4d8bba with the same numbers: core 1 ("houses stop the small", R 3 at x 43, limit 40), modes 2 (newcomer 70 / 45 / 33 %; Feast never won), story 1 (police 100 / 100 / 83 %). net_test 1: the giants test that depends on the loss pattern (459 m, limit 360).
+- Not verified: real card, motion, Survival in a storm, thunder and wind sounds (SoundView has its own Gale, not linked by me).

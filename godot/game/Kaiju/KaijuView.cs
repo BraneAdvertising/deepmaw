@@ -17,7 +17,9 @@ public partial class KaijuView : Node3D
     }
     /// <summary>No match and no island known: level ground at the monster's own feet, so that it is always seen.</summary>
     sealed class Level : IGround { public float HeightAt(float x, float z, float y) => y; }
-    readonly World given; readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Body[] bodies = new Body[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();
+    readonly World given; /// <summary>Without a world (demos): as high as the monster itself. A body on no ground was never drawn.</summary>
+    sealed class Flat : IGround { readonly Monster m; public Flat(Monster who) { m = who; } public float HeightAt(float x, float z, float y) => m.Y; }
+    readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Body[] bodies = new Body[4]; int shown = -1; bool stumps; static readonly List<KaijuView> live = new();
     /// <summary>Its side of the fight; without it, that of the match.</summary>
     public Fighter Fighter;
     public Mover Mover => shown < 0 ? null : movers[shown];
