@@ -2193,3 +2193,26 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: the interface lane's machine.
 - Afterwards: h33/online 3206fc5 merged (its repair of a guest that falls behind). net_proof REAL=1 EXTRA="--r=3" 60 30 3: all passed, 2 of 2 runs, at most 1.8 % of inputs missing. Interface demo 45 checks PASS on the merge; godot/test and godot/test/modes not run again after it.
 - Still open, with one program drawing on the software card (seconds a picture): a drawing guest lost the host after 23 s; a drawing host counted its guest as gone while the guest still thought it was in. Without drawing both hold. Whether a real slow PC does this is not known.
+## 2026-12-24 Port, branch h33/nature, step 5: breaking crests, wake arms for all, trees and grass
+- Sea: crests turn white where the waves crowd together (measured steepness: a tenth of a storm sea, under 1 % of a fair one), with lace behind; both arms of a wake for every swimmer, bending with the path. From high up (R 20) the storm still looks speckled.
+- Plants (web: js/flora.js, js/flora_models.js, js/meadow.js, written anew in C# and Godot's shader language): godot/game/World/{PlantMeshes,PlantsView,PlantsDemo}.cs, shaders/plants/{plant,grass}.gdshader, assets/plants/leaves.png (our own picture, painted by js/flora.js), demo/plants.tscn. Fir, oak, birch, bush; near and far shape, one draw call each; wind, crowns lean out of the player's way, every tree its own shape; crushed trees fall, lie 7 s and sink. Grass is placed by the card itself in two layers.
+- Numbers: triangles near 202, 338, 184, 146, far 60, 104, 68, 56 (fir, oak, birch, bush); sorting 3000 trees 1.1 ms here, done when the camera has moved 4 m. 3000 trees are about 0.3 million triangles before shadows. The 2 ms on a middle card are NOT measured and not estimated from anything but these counts.
+- Outside my folders: game/Main.cs (three calls), game/World/FoodView.cs (skips trees), shaders/ground.gdshader (grass darker, lush and dry patches).
+- Rules, unchanged: a tree (size 1.6 to 3.2) is swallowed whole by a monster from about R 1.3 to 2.6 up, crushed only above about R 36 to 71, and smaller ones walk through it.
+- Not brought over: rocks (core has no kind for them), palms, trees that draw back before the lens, burning.
+- Tests: result in the report. Not verified: a real card, frame time, motion of wind by eye, a crushed tree in a real match (seen in the demo only), night and sunset with plants.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 4: spray of the breakers
+- port/next (with the plants, wakes and breaking crests of h33/nature) merged in; conflicts only in this log and Main.cs.
+- New godot/game/Sea/LipSpray.cs and shaders/sea/spray.gdshader: drops torn off the falling lip and a burst where it lands. It works out from the travel time where the crests stand now (new Sea.Offshore, Sea.Phase) and asks Sea.WaveAt how they break, so spray starts where the drawn wave breaks. At most 2600 cards in one draw call, within about 70 m along the beach of the lens, none when the lens is higher than 60 m.
+- Main.cs and SeaDemo.cs: create and follow it.
+- Checks: godot/test 16 PASS (new: from the travel time of a wave back to its place); sea.tscn --probe PASS; main.tscn wading at R 1.2 without shader errors.
+- Picture docs/art/port/spray_1.jpg (bottom left, storm: before the droplets were made smaller).
+- Not verified: motion by eye (stills only); a real card; the time Follow takes on the processor; spray at a monster's legs.
+- Open: kelp and sea grass, footprints, bubbles, reefs that can be eaten or crushed.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 5: the reef made cheap
+- Asked by the lead: reef at most 0.5 million triangles. godot/game/Sea/ReefView.cs rewritten: one MultiMesh per shape, near and far (16 draw calls at most), filled anew when the lens has moved or turned; out stays what is outside the view, lost in the haze or under too much water, or smaller than a few points on the screen; above 450000 triangles the limits tighten by themselves. CoralMesh.Far: eight simple shapes of 16 to 104 triangles. Only rock near by throws a shadow. --noreef leaves the reef out, in main.tscn and demo/under.tscn.
+- Same spot, main.tscn, wading at R 2 over a reef, whole picture with and without: 5580256 and 5532086 triangles, 630 and 617 calls. So the reef costs about 48000 triangles and 13 calls there (before: about 1.4 million and 95). Close under water at R 1: 535999 and 385860 triangles, 48 and 28 calls.
+- The rest of that picture is not the reef. Each part hidden in turn (shadow passes count in both, so the numbers overlap): sun and its shadows 3.85 million, FoodView 3.49 million, PlantsView 1.21 million, IslandView 0.47 million and 230 calls, SeaView 0.34 million, KaijuView 0.07 million and 309 calls.
+- Picture docs/art/port/reef_2.jpg.
+- A refill took about 3 ms in a debug build on a busy machine, among the first ones of the run: too much if it stayed so; to be measured in a release build.
+- Not verified: a real card; pieces coming and going in motion; a giant close over a reef (at R 12 in 14 m of water 59 pieces are drawn).
