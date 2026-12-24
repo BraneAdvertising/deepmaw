@@ -1682,6 +1682,8 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Pictures: docs/art/r33/sky_clear.jpg, sky_weather.jpg (left before, right after).
 - Not verified: a real graphics card; phones by eye; High by eye; clouds in motion by eye; stages 1 and up by eye; story_weather.js still running at the time of this entry; the ratio in rain.
 - Seen, not mine, also in the old build: on Low at R 40 the hero is see-through and fills the lens (staged camera, perhaps only there).
+
+
 ## 2026-12-24 Round 33, nature lane (branch h33/nature), part 1: firs, boulders, broadleaf trees, turf and grass
 - Goal (docs/ROUND33.md): plants and rocks no longer the weakest part of the picture; no more triangles or draw calls in an ordinary frame.
 - New: js/flora.js (painted picture of leaves, 3 cells of 512; where a point of a plant is: wind, push, the shape of each tree from its own colour, boughs that turn about their axis; the face of a rock), js/flora_models.js (fir, boulders, oak, big tree, birch, bush), js/meadow.js (turf on meadows and lawns, standing grass), tools/test/nature.js, tools/dev/nature_shots.js, tools/dev/nature_cost.js.
@@ -1783,3 +1785,71 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 
 ### h33/pc, speed test: after merging port/next (633f44f)
 - The test names its renderer in the result and warns on the picture and in the table when it is not Forward+ (checked with OpenGL forced: it warns and still finishes). tools/port/setup.sh: the lead's version kept. The skeleton builds and its rule checks pass after the merge.
+
+## 2026-12-24 Port, sea lane (branch h33/nature), step 2: swimming on the waves, wake, calmer open water
+- origin/port/next c57ebaa merged; conflict only in this log.
+- sea.gdshader: waves too short for the mesh fade with distance and are left to the ripples; ripples of four sizes, each gone before its tile can be made out; facets that turn from the eye mirror the low sky softly (no flat patches); foam line round a body in the water, churned trail, two arms of a wake; the lip leans further over. SeaView.cs: mesh rings finest from 5 to 90 m; Body(Monster).
+- core/Sea/Sea.cs: Under(x, z, r, time): the water that carries a body, waves count less for big ones.
+- Outside my folders: core/Sim/World.cs (World.Sea), core/Monster/Monster.cs (one line in Fall: floats on Sea.Under instead of height 0), game/Main.cs (Body, World.Sea).
+- Demo: --swim=R shows a DEEPMAW swimming, its pose is a stand-in (the model tipped forward) until the kaiju lane's swimming is there.
+- Pictures: docs/art/port/sea_2.jpg: R 0.4 by day and at sunset; from 16 m up, swimming at R 3; standing in the water, swimming at R 20.
+- Not verified: a real card, motion, the wake while turning (it is straight behind the present heading), only one body stirs the water (the player), core against shader by number, swimming in the main scene by eye.
+- Weak: still no clear barrel under the lip; wake arms are thin at R 20; foam over the bent view of the bed looks pasted at R 3; sunset foam reddish-violet; no spray, no city reflection, nothing under water.
+
+## 2026-12-24 Port, sea lane (branch h33/nature), step 3: split shader, card against rules, night, far water, wakes that bend
+- Lead's split: this branch keeps open sea, wakes, spray, swimming height, Core.Sea; the sea session takes the strip from the breakers to the sand and under water.
+- shaders/sea is split: waves.gdshaderinc (the sums), shore.gdshaderinc (breakers and their foam: the sea session's), sea.gdshader (the look), probe.gdshader (check). sea_standin.gdshader deleted.
+- Check, demo/sea.tscn --probe: heights drawn by the card against Core.Sea.Height, 128 x 128 places round the shore at three moments: mean 0.005 m, worst 0.22 m at 12 to 17 m off, which equals the drop of the falling lip that core leaves out. Not covered: waves also shift the drawn points sideways, by up to 1.9 m; core ignores that.
+- Look: far slopes melt into roughness; reflection at a flat angle was halved by too low a SPECULAR (below 0.38 the engine dims it); the demo's night sky and moon are brighter.
+- SeaWake.cs: churned water of all swimmers in one 256 x 256 picture that bends with the path; the two arms are still straight and belong to the player only, they fade in a turn. Time per frame of this picture not measured.
+- Outside my folders: shaders/ground.gdshader (no gloss under water: the sun shone up from the bed as a coloured blob), game/Main.cs (one call).
+- Demo: --strip=8 --every=0.3, --bend, --probe. Pictures: docs/art/port/sea_3.jpg, sea_3_strip.jpg (8 frames, 0.3 s apart).
+- Tests: godot/test 10 PASS, probe PASS, the main scene draws without errors.
+- Not verified: a real card, frame time, wakes of rivals by eye, motion beyond the one strip of 2.1 s.
+- Weak: at night the swell away from the moon is faint; by day dark patches remain on the open sea from 16 m, softer than before; a thin dark dashed line under the front of the foam roll (strip, frames 5 to 8); no spray.
+
+## 2026-12-24 Port, sea lane (branch h33/nature), step 4: core split, wind, first storm (look unfinished)
+- core/Sea/Sea.cs is the swell now, core/Sea/Surf.cs the breakers (sea session's file; both parts of the class Sea). Sea.Gale 0..1 goes from a fair breeze to a storm; uniform "gale" in waves.gdshaderinc. The longest waves are up to 140 m now, so the calm sea differs a little from step 3.
+- Look: far reflection smoother and bluer by day. Storm: white caps and streaks are in, but the caps are blobs that look like ice floes, not breaking crests, and the swell hardly reads as 3 m high: NOT done.
+- Nothing sets Gale in a match yet (weather does not exist in core). Breakers do not grow with it.
+- Tests: godot/test with a new check (higher waves 1.06 m calm, 3.42 m storm, back to the same after); --probe PASS calm and storm. Picture: docs/art/port/sea_4.jpg (storm at R 3, 20, from the beach; half a gale at R 8; fair weather below).
+- Not verified: a real card, frame time, the storm in motion.
+
+## 2026-12-24 Port, core lane (branch h33/pc), step B: the speed test for the owner
+- Goal (lead): a program for Windows that shows on the owner's card what the port can do. Folder godot/speedtest/ (own project, Godot 4.8, C#). Build: `bash tools/port/setup.sh templates`, then `bash tools/port/speedtest.sh` -> godot/speedtest/out/build/DEEPMAW-speed-test-windows.zip (123 MB, one .exe of 259 MB inside). Not committed.
+- What it does: 6000 houses in MultiMesh (photographed fronts, plain walls with drawn windows and shops), 1536 trees, 3000 people and 600 cars moved by plain C# on several threads (core/Crowd.cs: walk, run away, lanes, lights, get stepped on), DEEPMAW's F3 model joined to six surfaces with a walk worked out from the bones, sun, sky, fog, occlusion, sea. Flies the same way at Low, Medium, High, Ultra (22 s each), switches five times, shows and saves the numbers, Copy button.
+- FOUND, important for every lane: RenderingServer.DirectionalSoftShadowFilterSetQuality rebuilds the programs of all materials at every call, also for a quality used before (about 5 s here in software). Never call it in play; it is fixed in project.godot. All other settings used here switch within one picture once each has been drawn during loading. `-- shots=x probe` measures it.
+- FOUND: Chromium's software Vulkan cannot open windows, and Godot then silently draws with OpenGL. tools/port/setup.sh now fetches Mesa's llvmpipe; run it again to get Forward+.
+- Tests: the packed Linux program, software card, 640x360: all four levels, five switches, results screen, exit without a crash; late shaders 0 at every level (before the fix 20 at Low and 103 while switching). Simulation about 2 ms a picture for the up to four steps it takes at these frame rates. Video memory 248 to 412 MB at that size. The frame rates here (1 to 4) say nothing about a real card.
+- Pictures: docs/art/port/speedtest.jpg (High at 1640x923, and the results screen).
+- Not verified: Windows (the .exe has never been started), any real graphics card, frame rates, loading time on a normal computer, the Copy and Run again buttons by hand, the full 22 s runs (short runs here).
+- Weak spots: cars are plain and angular, people simple, the giant does not touch houses, sea a little milky and flat from low down, shops repeat, no icon for the program.
+- Licences: godot/LICENSES.md, and LICENCES.txt in the zip.
+## 2026-12-24 Round 33 part 4: the second big beta (lead)
+- Goal (owner): the feedback list from playing the beta (laser, whirl, eating and fighting, story carry-over, beach), then the launch push: publish what is tested, let the other lanes go on.
+- Merged into h33/beta, all from h33/*: body and moves (limbs that come off and grow back, laser from a standing monster, tail sweep instead of the whirl), fight steps 2 to 4 (contact, reactions, holds, shoving, death roll, fight camera), shore and sea with one sea per quality level (js/game.js SEAQ, ?sea=old|plain|full), story carry-over, checkpoints and difficulty, play lane parts 1 and 2, city parts 1 and 2, skin and daylight, desktop app. Fixes by the lead: js/moves.js (sweep reaches a sea giant 1 R in front of a diver), tools/test/ocean.js (whole sweep in front and behind), tools/test/run_all.sh (storywx first, 2400 s).
+- Tests: whole suite with JOBS=3 on 2059b98: every line PASS, 0 FAIL (02:12 to 03:31 UTC); then H_BETA=0 seam_city, smoke, dive, menu PASS. After the last sea and swimming changes, on 235dccc: shore, dive, waterfx, restart_chunks, swim, swim_anim, seam, seam_city, weather, breach, ocean, bench, mobile, smoke, combat, wet_fight, kaiju, H_BETA=0 smoke and dive: see the end of this entry. clinch failed once under load and passed twice on a calm machine.
+- Known, not fixed in this build: wet night streets on Medium look like brown sand; wounds look like round orange rings; DEEPMAW glows cyan all over in street fights; rays and small fish are flat; difficulty measured only for FISSION and before the newest fights; roofs can cover the hero at R 8. All have a lane working on them (docs/ROUND33.md on h33/next).
+- Not verified: any real graphics card (speed on Medium and High above all), phones, sound by ear, motion by eye, online with real players, the desktop app on Windows.
+- Repeated tests on 235dccc: shore, dive, waterfx, restart_chunks, swim, swim_anim, seam, seam_city, weather, breach, ocean, bench, mobile, smoke, combat, wet_fight, kaiju, H_BETA=0 smoke, H_BETA=0 dive: PASS. sealife ran out of its 900 s while pictures were rendered beside it; alone on the same code: PASS.
+- Speed against the present beta (7521866), software renderer, Medium, 960x540, one pair, middle values: beach 1.22 (R 0.3), 1.28 (R 3), 1.26 (R 1.1 along the shore), inland street 1.18 (R 3), at sea R 60 1.15. Slower everywhere; a real card is not measured. h33/next already draws a quarter fewer triangles.
+## 2026-12-24 Round 33 part 5: quick update of the beta (lead)
+- The beta was published at 04:26 UTC from cb29614 (version 1798086387-6760); 24 files under js/tiers/ that nothing loads were left out, because the page may hold 512 files at most (now 489).
+- Why this update: the play lane's pilot lost chapter 11 three times out of three on Normal and Hard. Merged 9e826b1 and 91f8b5a from h33/play alone: a minute of peace in chapter 11, rivals that do not outgrow the hero for good, "Make it easier" after two defeats, denser islets in chapter 10, checkpoints in chapter 7, Feast on one island for 27 minutes, a beaten duel rival tires.
+- Tests on 6ad87ca, all PASS: smoke, combat, duel, mobile, menu, play 1 and 2, check rules, fort, easier, isles, fission, menu, carry keep and rules, carry life 7-9, 10-11, 11-13, chapter world, H_BETA=0 smoke and menu.
+- Known: FISSION is easy on Normal in this build (pilot 10 of 10); the retuned numbers are in h33/next. The full suite was not repeated.
+## 2026-12-24 Round 33, fight lane (branch h33/fight): wounds, stumps, the end of a fight, roofs
+- Goal: the lead's open list after the first report: no round orange rings as wounds, no cyan hero, an ending worth watching, a reliable "downed rival swallowed", roofs that hide the hero. h33/next (with the new monster shapes) was merged first.
+- Changed:
+  - js/body_draw.js, js/body.js, js/bitemarks.js: a wound is a torn, longish gash along the body (one outline function, the same in the shader and in the bowl), about half the area, soft edge, no lip; flesh glows only while hot. Stumps ragged and dark, no dowel of bone (FERROX keeps struts). A torn-off head left no piece (bones -1 at the end of its chain): fixed.
+  - js/finish.js (new): the beaten one totters, falls as slowly as its size asks, shakes the street when it lands; the winner of an equal shows it, per species. Not online. Hooks in js/combat_core.js, monster.js, melee.js, melee_eat.js.
+  - js/melee_grab.js: a knocked-out CPU rival cannot tear itself out of the winner's mouth any more (3 to 5 % by level; that was the cause of the failing check in combat.js).
+  - js/meleecam.js: the side and the height are chosen so that hips and legs are seen over the roofs too.
+  - Outside the lane: js/contact.js (anim lane): two factors, a body that lies there is hardly pushed away.
+  - tools/dev/wounds.js (new): the same bites, burns or torn parts on all four species close up. tools/dev/fight.js: act "finish".
+- Test changes: combat.js waits 75 steps instead of 40 for the swallow, because the rival falls first; clinch.js has two new checks (fall, triumph).
+- Tests on 099d323, no failures: smoke, body 24, melee 22, fight 15, duel, truce 7, wet_fight, kaiju 5, skin, nuke 18, moves (43 checks), restart_chunks 6, seam_city, mobile, camera, ocean 78, play 17; clinch 13 and combat 23 on the same js (combat 10 of 10 before the camera change). No program is compiled by losing arm, leg, tail or head on medium, high and ultra (scratch check).
+- Cost, software renderer, medium, three open bites on each monster, old against new: medians 1.00, 0.99, 0.99.
+- Not verified: the triumph by eye (only by test), the ending online, phones, a real GPU, wounds of the big sea animals (js/body_sea.js still draws its own round ones), run_all.sh as a whole.
+- Open: win rates per level need many more duels; array garbage in js/monsterGeo.js is left to the speed lane; "eating chunks returns mass" in combat.js to the test lane.
+- Pictures: docs/art/r33/fight_wounds.jpg, fight_stumps.jpg, fight_finish.jpg. Commits: 4f76885 099d323 and the one with this entry.
