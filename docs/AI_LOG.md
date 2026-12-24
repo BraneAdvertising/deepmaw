@@ -1187,3 +1187,19 @@ Goal given: play the game from the first click as a demanding first-time player 
 - Open: faces do not move; no dirt streaks of their own on office blocks; harbour and trees unchanged in this pass; the siege line above.
 - Commits: b8648f2 and the one that adds this entry.
 - Added after 1050e78, run on b8648f2: look PASS, truce PASS, citylife with Q=high PASS (these replace "not run" above).
+
+## 2026-12-24 Round 33, city lane, part 2 (branch h33/city): people, the city from above, torn buildings
+- Goal, from the lead's list A to E: faces and builds up close, a city that looks like one from R 5 to 30, pictures for buildings under attack, small faults, the siege test. h33/base was merged first (4efd08f).
+- A. js/print.js: 12 painted faces (4 people, each calm, staring, screaming); js/model_fx.js picks the row by the pose; js/reactions.js: pose 4 = stands and stares. js/model_people.js, js/model_life.js, js/kinds.js: builds from thin to heavy, neck, sloping shoulders, rounder hair, hands that reach the head, an older woman and an older man.
+- B. js/building.js: look() and bay() compose each office front (two kinds of window, blind shafts, belts, panels), wallHoles() follows them; six kinds of roof, seams, patches, gardens, more gear; tower crowns and screens. js/city.js: arrows, parking bays, bus lanes. js/kindsStreet.js: roof billboard. Footprints and cells are unchanged.
+- C. js/torn.js (new), called by js/rim.js (1 line) and js/destroy.js (1 line and the import), ticked by js/wreckage.js.
+- D. Shadow of crumpled cars and bent poles: js/model_fx.js plantDepth() now also bends them, no new program; js/entities.js ownShadow(). Grass on the meadows: js/streetlife.js, js/world.js not touched.
+- E. siege, "no program is compiled at any step": the extra programs belong to the NEXT world, which js/scale.js (warmGen) builds and compiles in slices in the background on purpose; how many exist at the end of the test depends on how far it got. Evidence: they carry the bend of the sea worlds, the sea shader and the instanced shadows, and appear only in the last stretch at R 12. The game was right; tools/test/siege.js now counts programs that appear inside stepPregen apart. Not seen: a run in which that count was above 0 since the change.
+- Tests on bc1d91a, all PASS: citylife (medium, with new checks for fronts, faces, meadows, torn edges), smoke, combat, siege, tris, light, look, seam, destruction, seam_city, surfaces, speed, restart_chunks, mobile, breach, truce, chapters wanted and cordon (END=0). combat had failed once on 615a5cd ("downed rival swallowed by a merely-bigger monster"); then 3 of 3 PASS there and 3 of 3 on the base.
+- Cost against 4efd08f, software renderer, medium, 960x540, alternating, one run per view, median: among people at R 0.4 0.999, street R 2 1.012, R 8 1.025, R 20 1.024 (lower quartile up to 1.053). Triangles about 3 to 5 % up from above, draw calls the same. A second round of runs was cut off by a time limit.
+- Pictures: docs/art/r33/city_5.jpg (from above, base | now), city_6.jpg (faces, meadow; torn buildings base | now).
+- Tools: tools/dev/above.sh, topview.js, tornshot.js; model_view.js: HEAD=, poses as KEYS=person0:7.
+- Not run: run_all.sh as a whole, citylife on high and low since part 2, other chapters.
+- Not verified: a real graphics card, phones, online, the survivor inside the changed office fronts, night from above by eye, trickling dust and faces in motion, growth pacing by a long match (only the food mass is checked).
+- Open: furniture on the brink does not fall; faces do not blink.
+- Commits: 615a5cd, e349fab, 52c377e, bc1d91a and the one that adds this entry.
