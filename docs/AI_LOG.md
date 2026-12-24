@@ -3945,3 +3945,9 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 **Tests on 56caa94f (before the far sea):** programs.sh Free Play at dusk 25 s RESULT PASS (0 of 73 waited); Story 1 and 3 warm up and run without errors; net_proof REAL=1, one guest: all passed; Survival at 21:00 and a duel at R 400 looked at, nothing wrong seen.
 **Not verified:** programs.sh with the far sea (it is drawn in the warm-up); a real card; the climb in motion, above all between 30 and 70 km of camera height where the seas change places; the far sea by night.
 **Open:** a fresh import reports two missing pictures of the sperm whale (sea lane told through the lead).
+
+### look lane, port part 9, addition: the same distance at every level
+- The speed lane saw a paler distance on High and Ultra (levels_four.jpg). Cause as they said: the volumetric haze lay on top of the ordinary one. It carries only rain, mist and a little lamplight now; on a clear day it is off (`Quality.WantAir`, set by Look). R 20, 14:00, clear, High against Medium: at most 2 of 255 apart in each ninth of the picture's height.
+- Mist: clear near by, thick far off, the sky goes with it (it was thickest right in front of the hero).
+- programs.sh, Free Play at dusk with changing weather, 30 s: RESULT PASS, 0 of 87 pictures waited; run before the last two numbers for mist were changed. Far sea and FarSea's warm-up were part of it.
+- Not verified: a real card; High against Medium in rain, mist and at night; the moment the haze comes in, in motion.
