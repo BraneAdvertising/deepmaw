@@ -1,28 +1,6 @@
 using System; using System.Collections.Generic; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Story; using Godot;
 namespace Deepmaw.Story;
 
-/// <summary>Stand-in for the city lane's town: four houses in every block of core/Modes/BlockTown, and the light of the street lamps. Thirty lamps nearest the camera really shine.</summary>
-public partial class TownView : Node3D
-{
-    readonly World w; readonly BlockTown town; readonly ShoreLife life; readonly List<OmniLight3D> pool = new(); readonly List<Vector3> heads = new(); float next; const int Lights = 30;
-    public TownView() { } public TownView(World world, BlockTown t, ShoreLife l) { w = world; town = t; life = l; }
-    public override void _Ready()
-    {
-        var at = new List<(Vector3 p, Vector3 s, float seed)>(); int n = (int)(w.Island.R0 * 1.3f / BlockTown.Block) + 1; const float H = BlockTown.Half; var r = new Rng(77);
-        for (int j = -n; j < n; j++) for (int i = -n; i < n; i++) { float x = (i + 0.5f) * BlockTown.Block, z = (j + 0.5f) * BlockTown.Block, roof = town.Roof(x, z); if (roof < 0) continue; float y = w.Island.HeightAt(x, z); for (int k = 0; k < 4; k++) { float h = MathF.Max(7.9f, roof - y - (k == 0 ? 0 : 3.3f * r.Int(4))), sx = (k & 1) * 2 - 1, sz = (k >> 1) * 2 - 1; at.Add((new(x + sx * H / 2, y + h / 2 - 0.3f, z + sz * H / 2), new(H, h, H), r.Next() * 90)); } }
-        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new BoxMesh { Size = Vector3.One }, InstanceCount = at.Count }; for (int i = 0; i < at.Count; i++) { mm.SetInstanceTransform(i, new Transform3D(Basis.FromScale(at[i].s), at[i].p)); mm.SetInstanceCustomData(i, new Color(at[i].s.X, at[i].s.Y, at[i].s.Z, at[i].seed)); }
-        AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/story/night_house.gdshader") } });
-        int lamp = Shore.First + Shore.IndexOf("lamp"); for (int i = 0; i < life.Count; i++) { int f = life.Index(i); if (w.Food.Kind[f] != lamp) continue; float a = w.Food.Yaw[f]; heads.Add(new Vector3(w.Food.X[f] + MathF.Sin(a) * 1.2f, w.Food.Y[f] + 6.7f, w.Food.Z[f] + MathF.Cos(a) * 1.2f)); }
-        var bulbs = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new SphereMesh { Radius = 0.17f, Height = 0.2f, RadialSegments = 8, Rings = 4 }, InstanceCount = heads.Count }; for (int i = 0; i < heads.Count; i++) bulbs.SetInstanceTransform(i, new Transform3D(Basis.Identity, heads[i])); AddChild(new MultiMeshInstance3D { Multimesh = bulbs, MaterialOverride = new StandardMaterial3D { EmissionEnabled = true, Emission = new Color(1, 0.72f, 0.4f), EmissionEnergyMultiplier = 5, AlbedoColor = Colors.Black }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        for (int i = 0; i < Lights; i++) { var l = new OmniLight3D { LightColor = new Color(1, 0.7f, 0.4f), LightEnergy = 3.2f, OmniRange = 19, OmniAttenuation = 1.1f, Position = new(0, -500, 0) }; AddChild(l); pool.Add(l); }
-    }
-    readonly List<(float d, int i)> order = new();
-    public void Draw(Vector3 eye, float dt)
-    {
-        if ((next -= dt) > 0) return; next = 0.25f; order.Clear(); for (int i = 0; i < heads.Count; i++) order.Add((heads[i].DistanceSquaredTo(eye), i)); order.Sort((a, b) => a.d.CompareTo(b.d)); for (int k = 0; k < Lights && k < order.Count; k++) pool[k].Position = heads[order[k].i];
-    }
-}
-
 /// <summary>Cruisers' blue and red, the officers' torches, what they have noticed, and their shots. Bodies and cars are drawn by ShoreView like everything else that can be eaten.</summary>
 public partial class PoliceView : Node3D
 {

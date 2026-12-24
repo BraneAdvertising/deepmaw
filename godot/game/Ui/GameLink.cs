@@ -19,7 +19,7 @@ public partial class GameLink : Node
     public override void _Ready()
     {
         if (Main.Arg("same") != null) { foreach (var (what, sum) in Deepmaw.Net.SameWorld.Sums()) GD.Print($"{sum:x16} {what}"); GetTree().Quit(); return; }   // two PCs that print the same can play together (core/Net/SameWorld.cs)
-        ProcessMode = ProcessModeEnum.Always; ProcessPriority = 20; bool shot = (Main.Arg("shot") ?? Main.Arg("strip")) != null, direct = shot || Main.Arg("uishot") == null && (Main.Arg("bot") ?? Main.Arg("r") ?? Main.Arg("mode") ?? Main.Arg("walk")) != null || Main.Arg("play") != null;
+        ProcessMode = ProcessModeEnum.Always; ProcessPriority = 20; bool shot = (Main.Arg("shot") ?? Main.Arg("strip")) != null, direct = shot || Main.Arg("uishot") == null && (Main.Arg("bot") ?? Main.Arg("r") ?? Main.Arg("mode") ?? Main.Arg("walk") ?? Main.Arg("playfor")) != null || Main.Arg("play") != null;
         Log.Begin(); if (Main.Arg("selftest") != null) { AddChild(new SelfTest()); return; }
         if (Main.Arg("uishot") != null || shot) UiSettings.Path = "user://no_settings.cfg";   // pictures always look the same
         var l = this.Add(new CanvasLayer { Layer = 0 }); back = l.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, Texture = GD.Load<Texture2D>("res://ui/demo/title.jpg") }); back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -68,7 +68,7 @@ public partial class GameLink : Node
         if (s.Rivals.Count > n) s.Rivals.RemoveRange(n, s.Rivals.Count - n);
         var H = M?.Happenings; string what = H?.Prize != null ? "Eat the glowing core" : H is { Bounty: >= 0 } ? $"Bring down {Words.Name(w.Monsters[H.Bounty].Species)}" : daring; s.Goals.Clear(); s.GoalsTitle = "";
         if (what.Length > 0) { s.GoalsTitle = "Event"; float left = H?.Prize?.Left ?? H?.Left ?? 0; goal.Text = what; goal.Count = Time(MathF.Max(0, left)); s.Goals.Add(goal); if (H?.Running is { } run) { part.Text = run.Kind == Dare.Eat ? $"{Math.Min(run.Now, run.Goal):0} of {run.Goal:0} eaten" : $"grown by {run.Now * 100:0} %"; part.Optional = true; s.Goals.Add(part); } }
-        var fight = M?.Brawl as Core.Combat.Brawl; Hands(s, fight?[p.Id]);
+        var fight = M?.Brawl as Core.Combat.Brawl ?? net?.Fight; Hands(s, fight?[p.Id]);
         for (int i = 0; i < Powers.Count; i++)
         {
             var q = (Power)i; var P = p.Powers; var h = s.Powers[i]; h.Level = P.Level(q); h.Have = P.Have(q); h.Need = P.Need(q); h.NeedHeight = P.NeedR(q, p.R) * Growth.ModelHeight; h.Cooldown = P.Cooldown(q); h.CooldownMax = P.CooldownMax(q); h.Active = P.Active(q); if (q == Power.Ray && fight?[p.Id] is { } me) { h.Heat = me.Heat; if (me.HeatLock > 0) { h.Cooldown = me.HeatLock; h.CooldownMax = Core.Combat.Tuning.RayLock; } }

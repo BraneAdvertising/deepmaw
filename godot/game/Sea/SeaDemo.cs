@@ -27,11 +27,11 @@ public partial class SeaDemo : Node3D
         AddChild(cam = new Camera3D { Fov = 60, Far = 60000, Near = 0.1f }); cam.LookAtFromPosition(eye, eye + new Vector3(MathF.Cos(look), MathF.Tan(Main.ArgF("pitch", -0.06f)), MathF.Sin(look))); cam.MakeCurrent(); GD.Print($"isle {k} of {w.Isles.Coasts.Count}, radius {r:F0} m, at {cx:F0}, {cz:F0}");
     }
     Vector2 coastAt;
-    /// <summary>--swim=R: a DEEPMAW of that size swims out to sea, seen from behind. The pose is a stand-in: the model leans forward until only head and back show.</summary>
+    /// <summary>--swim=R: a DEEPMAW of that size swims out to sea, seen from behind.</summary>
     void Swimmer(Island isle, Core.Sea sea, float r, float th)
     {
         float d = isle.CoastAt(th) + 60 + 8 * r, go = MathF.PI / 2 - th - 0.5f; var m = new Monster(Species.Deepmaw, MathF.Cos(th) * d, MathF.Sin(th) * d, r, go) { SpeedNow = Growth.Speed(r) * 0.6f, Depth = 9 * r }; m.Y = sea.Under(m.X, m.Z, r, t) - 1.35f * r;
-        var k = new KaijuView(m); AddChild(k); body = m; m.PrevX = m.X; m.PrevY = m.Y; m.PrevZ = m.Z; k.Draw(1, 0); k.Rotation = new Vector3(0.32f, go, 0);
+        var k = new KaijuView(m, isle); AddChild(k); body = m; m.PrevX = m.X; m.PrevY = m.Y; m.PrevZ = m.Z; k.Draw(1, 0);
         AddChild(cam = new Camera3D { Fov = 55, Far = 20000, Near = 0.05f * r }); float a = go + 0.55f, arm = 7.5f * r; var at = new Vector3(m.X, 0.4f * r, m.Z); cam.LookAtFromPosition(at + new Vector3(-MathF.Sin(a) * arm, 2.6f * r, -MathF.Cos(a) * arm), at); cam.MakeCurrent();
     }
     /// <summary>A light of the demo's own, so that the sea can be judged before the look lane is merged: day, low sun, moon.</summary>

@@ -24,7 +24,7 @@ public partial class UnderWater : Node3D
     {
         Under = eye.Y < level + 0.25f; Visible = Under; float shallow = 1 - Num.Smooth(12, 60, level - bed), night = 1 - Num.Smooth(0, 0.25f, strength);
         var tint = new Vector3(0.010f, 0.075f, 0.120f).Lerp(new Vector3(0.022f, 0.190f, 0.200f), shallow) * Num.Lerp(1, 0.10f, night) * (1 - 0.45f * gale); if (night > 0) tint = new Vector3(tint.X * Num.Lerp(1, 0.6f, night), tint.Y * Num.Lerp(1, 0.75f, night), tint.Z * Num.Lerp(1, 1.5f, night));   // moonlight is blue, never turquoise
-        RenderingServer.GlobalShaderParameterSet("sea_sun", new Vector4(sun.X, sun.Y, sun.Z, strength)); RenderingServer.GlobalShaderParameterSet("sea_tint", new Vector4(tint.X, tint.Y, tint.Z, Num.Lerp(75, 48, shallow) * (1 - 0.35f * gale)));
-        if (Under) { dim.SetShaderParameter("level", level); haze.SetShaderParameter("level", level); }
+        RenderingServer.GlobalShaderParameterSet(Names.Of("sea_sun"), new Vector4(sun.X, sun.Y, sun.Z, strength)); RenderingServer.GlobalShaderParameterSet(Names.Of("sea_tint"), new Vector4(tint.X, tint.Y, tint.Z, Num.Lerp(75, 48, shallow) * (1 - 0.35f * gale)));
+        if (Under) { dim.SetShaderParameter(Names.Of("level"), level); haze.SetShaderParameter(Names.Of("level"), level); }
     }
 }

@@ -18,7 +18,7 @@ foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.0
 Trees(); Scuffle(); Stalls(); Slow(); Giants(); Seats(); Fair(); Rubbish(); Memory(); Fight(); Town();
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
-void Town() { Houses.Run((c, t, v) => Ok(c, t, v), 6, 0.005, 0.002, 0); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03, 44, true); }
+void Town() { Houses.Run((c, t, v) => Ok(c, t, v), 6, 0.005, 0.002, 0); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03); Houses.Run((c, t, v) => Ok(c, t, v), 16, 0.15, 0.03, 0.03, 40); Houses.Run((c, t, v) => Ok(c, t, v), 9, 0.15, 0.03, 0.03, 44, true); }
 void Fight() { foreach (var (r, d, j, l) in new[] { (3f, 0.005, 0.002, 0.0), (3f, 0.15, 0.03, 0.03), (14f, 0.15, 0.03, 0.03), (5f, 0.15, 0.03, 0.03) }) Fights.Run((c, t, v) => Ok(c, t, v), r, d, j, l, r == 5); }
 
 void Bits()
