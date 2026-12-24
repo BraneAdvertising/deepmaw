@@ -5010,3 +5010,4 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Played 150 s by the test player: chapter 9 -17.3 LUFS (loudest 3 s -13.3), chapter 10 -18.5 (-14.5); the limiter worked in 0.3 and 0.1 % of the pictures. Seen started: press, wire, islands, helicopter and tank in chapter 9, the last blow (staged fight), the squid's hold (staged), guests and sails.
 - Not verified: anything by ear; motor boats that flee, heard near by; chapters 9 and 10 to their ends; Windows, a real sound card, a guest online.
 - Sample: docs/art/port/sound_23_late.ogg.
+- Tests after the merge of port/next at 21:25 UTC: godot/test 305 passed, 0 failed; godot/test/sound 10 passed; Duel, chapter 9 and Survival played 20 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
