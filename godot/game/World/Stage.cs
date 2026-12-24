@@ -19,7 +19,7 @@ public partial class Stage : Node3D
     public override void _ExitTree() => Levels.Changed -= Apply;
     void Apply(PictureLevel l) { Levels.Apply(GetViewport()); look.Apply(l); town?.Range(l.Near); if (crowd != null) crowd.Reach = l.People; }
     public void Apply(List<SimEvent> events) { town?.Apply(events); food.Apply(events); plants.Apply(events); }
-    public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { if (Main.Arg("hide") is string no) foreach (var c in GetChildren()) if (c is Node3D n && no.Contains(c.GetType().Name)) n.Visible = false; crowd?.Draw(blend, cam.GlobalPosition); town?.Draw(w.Time + (blend - 1) * World.Dt); houses?.Draw(blend, w.Time, Main.Arg("shot") != null); look.Fit(cam.Arm); plants.Draw(cam, hero, dt); }
+    public void Draw(float blend, ChaseCamera cam, Monster hero, float dt) { if (Main.Arg("open") != null && w.Breaking != null && w.Breaking.Houses.Count == 0) { System.Span<int> some = stackalloc int[64]; int n = ((IHouses)w.Town).Near(hero.X, hero.Z, 60, some); for (int i = 0; i < n; i++) w.Breaking.Houses[some[i]] = ((IHouses)w.Town).Open(some[i]); }   /* --open: untouched houses drawn as rooms, to compare with whole ones */ if (Main.Arg("hide") is string no) foreach (var c in GetChildren()) if (c is Node3D n && no.Contains(c.GetType().Name)) n.Visible = false; crowd?.Draw(blend, cam.GlobalPosition); town?.Draw(w.Time + (blend - 1) * World.Dt); houses?.Draw(blend, w.Time, Main.Arg("shot") != null); look.Fit(cam.Arm); plants.Draw(cam, hero, dt); }
     /// <summary>Draws the world once at every level from a few places, so that no drawing program is made in play. The caller covers the screen.</summary>
     public async Task Warm(ChaseCamera cam, Monster hero)
     {

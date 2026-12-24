@@ -2117,3 +2117,9 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 **Tests:** `godot/test/city`: 15 PASS.
 
 **Found, not fixed (not this lane's files):** the full game does not end after `GetTree().Quit()` in a `--shot` run: the picture is written, then the process hangs until it is stopped (every run that was timed). It happens with R 2, with the occluders off, and whether meshes are made on worker threads or on the main thread. `demo/city.tscn` ends cleanly. One `--play` run was stopped by my script 3 s after it ended, so quitting from ordinary play was not tested. Cause unknown.
+
+## 2026-12-24, port, city lane (branch h33/build), part 4: bricks at their true size, whole house against opened house
+
+**Changed:** `godot/shaders/city/house.gdshader`, `ruin.gdshader` (same lines in both): each wall photo is laid at the size its bricks have (39, 12, 12 and 19 courses per photo; before, all were 3.4 m wide, so bricks were up to 28 cm high); every height of the photo starts elsewhere and wide stains lie over it, against the repeat. `godot/game/World/Stage.cs`: `--open` draws the untouched houses within 60 m as rooms, to compare.
+**Checked:** same street picture (R 1.5 at 10,36), houses whole and as rooms: mean difference 0.02 of 255, 0.003 % of the pixels differ by more than 24; 49 more draw calls show that the houses were really opened. A first comparison that gave exactly 0 was void: the build had failed.
+**Not verified:** other places, roofs from above, night; card time of the two extra texture reads; the photographed office fronts keep their size.
