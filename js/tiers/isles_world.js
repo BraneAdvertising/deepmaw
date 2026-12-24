@@ -6,9 +6,13 @@ import { TierWorld } from '../tierworld.js';
 import { ISL_MAX } from '../world.js';
 import { LAYER, killIsland } from './mini.js';
 import { LO } from '../model_fx.js';
+import { SPU } from './spacemat.js';
+import { smoothstep } from '../util.js';
 import { guestTop } from '../farsea.js';   /* OPEN SEA */
+import { SkyDeck } from './skydeck.js';   /* ---- HIGH AIR ---- clouds, the sea from above, city lights */
 import { bathyGen, bathyAt, bathyRedo } from './bathy.js';   /* ---- DEEP SEA ---- */
 
+const _air = new THREE.Color(), _hi = new THREE.Color();
 export class IslesWorld extends TierWorld {
   constructor(seed, def, opts = {}) {
     super(seed, def, opts);
@@ -46,7 +50,7 @@ export class IslesWorld extends TierWorld {
   isLand(x, z) { return this.heightAt(x, z) > 0.3 * this.unit; }
   *buildTerrainGen() { this.terrainMeshes = []; this.terrainTiles = []; }
   *paintMacro() { /* no macro texture */ }
-  *buildWaterGen(group) { this.noDepth = true; yield* super.buildWaterGen(group); group.add(this.isleGroup); }
+  *buildWaterGen(group) { this.noDepth = true; yield* super.buildWaterGen(group); group.add(this.isleGroup); this.deck = new SkyDeck(this, yield* SkyDeck.sheet()); }
 
   /** ---- DEEP SEA ---- generator: the sea floor (open sea, trenches, every island's cone), once every island is placed. sea0 stays the depth the footprint wading rule
    *  (water_fx.js wadeFloor) treats as 'fully in the sea'. */
@@ -108,24 +112,36 @@ export class IslesWorld extends TierWorld {
   dropFine() { const f = this.fine; if (!f) return; this.fine = null; f.isl.fine = false; const U = this.waterMat.uniforms; U.uExt.value = 0; if (!f.isl.dead && this.depthData) { this.stampDepth(f.isl, false); this.depthTex.needsUpdate = true; } }
   /** islands whose shore is beyond the fog are not drawn */
   cullIsles(px, pz, fogFar, R = 0) {
-    const arm = 4 * R;
+    const arm = 4 * R, sl = this.deck ? 0.019 * this.deck.alt : 0;   /* SPEED: the thin air of the heights shows four times as many islands: the ones that are a sliver of a few pixels are left out */
     for (const o of this.isles) {
-      if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = !o.hold && d - o.rad * 0.3 < fogFar; if (!o.group.visible) continue;   /* hold: see seas.js HOLD */
-      if (o.bldLo || o.detail || (LO && o.decor)) this.lodIsle(o, Math.max(0, d) + arm);   /* phones: an island without a city drops its trees with the same distance as a city does (they are under a pixel by then) */
+      if (o.dead || !o.group) continue; const d = Math.hypot(o.cx - px, o.cz - pz) - o.rad; o.group.visible = !o.hold && d - o.rad * 0.3 < fogFar && o.rad > d * sl * (o.group.visible ? 0.9 : 1); if (!o.group.visible) continue;   /* hold: see seas.js HOLD */
+      if (o.bldLo || o.detail || o.decor) this.lodIsle(o, Math.max(0, d) + arm);   /* phones: an island without a city drops its trees with the same distance as a city does (they are under a pixel by then) */
       if (o.kids) for (const t of o.kids) if (!t.dead) this.lodIsle(t, Math.max(0, Math.hypot(t.wx - px, t.wz - pz) - t.rad) + arm);
     }
   }
   /** a city by its size on screen: 0 the real thing (full shells, trees, the retained city's own meshes), 1 one box per building, 2 only its ground */
   lodIsle(o, d) {
     if (o.home && !o.detail) return;   // the island the hero still lives on (its real meshes arrive at the swap)
+    if (!LO && o.decor) { const near = d < 5600 * this.unit; if (o.trees !== near) { o.trees = near; for (const m of o.decor) m.visible = near; } if (!o.bldLo && !o.detail) return; }   /* SPEED: a tree is a pixel and a half at 5.6 km; the ground under it is painted as forest. A stage of a dozen towns drew 4 million triangles of them, twice with the shadows */
     const l = d < (LO ? 6 : 14) * o.rad ? 0 : d < 240 * o.rad ? 1 : 2; if (o.lod === l) return; o.lod = l;   /* phones: the full shells and the trees go at 6 island radii (a building is ~3 px there) */
     if (o.bldSh) o.bldSh.visible = l === 0;
     if (o.bld) o.bld.visible = l === 0; if (o.detail) o.detail.visible = l === 0; if (o.bldLo) o.bldLo.visible = l === 1; if (o.ground) o.ground.visible = l < 2;
-    if (o.decor) for (const m of o.decor) m.visible = l === 0;
+    if (o.decor) for (const m of o.decor) m.visible = l === 0 && (LO || o.trees !== false);
   }
   update(dt, time, camera, focus, focusR, quality = 1) {
-    super.update(dt, time, camera, focus, focusR, quality);
+    super.update(dt, time, camera, focus, focusR, quality); if (this.deck) { SPU.uTime.value = time; if (!this.airWx) this.airK = (1 - 0.7 * this.deck.alt) * (1 - smoothstep(0.02, 0.09, this.deck.dip || 0));   /* the haze pass (js/air_glsl.js) thinks of a flat world with air up to the monster's head: from orbit it drew a bright bar across space at eye level */
+      this.deck.update(Math.min(0.1, dt || 0), focus.x, focus.z, focusR || 1, this.mons, camera); }
     this.bathyStep(); this.layT -= dt; if (this.layT <= 0) { this.layT = 0.4; this.updateLayers(focus.x, focus.z); this.cullIsles(focus.x, focus.z, this.fogFar || 1e9, focusR || 0); }
+  }
+  /** ---- HIGH AIR ---- every town of this sea and of the smaller one that comes along, for the lights at night. extra: more of them (the metropolis instances of the third sea) */
+  townLights(extra = []) {
+    if (!this.deck) return; const L = extra;
+    for (const o of this.isles) {
+      if (o.src) { const r = o, s = o.src, live = () => this.attached && !r.dead; for (const t of s.kids || []) if (!t.dead) { const K = r.k / s.k; L.push({ x: t.wx * K, z: t.wz * K, y: Math.max(0, s.h(t.wx, t.wz)) * K, r: t.rad * K * 0.95, on: () => live() && !t.dead }); } if (s.clone || (s.blds && s.blds.length)) L.push({ x: r.cx, z: r.cz, y: 4 * r.k, r: r.rad * 0.62, on: live }); continue; }
+      for (const t of o.kids || []) L.push({ x: t.wx, z: t.wz, y: Math.max(0, o.h(t.wx, t.wz)), r: t.rad * 0.95, on: () => !t.dead && !o.dead });
+      if (o.clone || (o.blds && o.blds.length)) L.push({ x: o.cx, z: o.cz, y: 4 * o.k, r: o.rad * 0.62, on: () => !o.dead && !o.hold });
+    }
+    this.deck.buildLights(L);
   }
   /** an island leaves the world (grabbed whole): no height and no shoreline from now on; its meshes live on until dropIsle (they fly into the mouth) */
   takeIsle(isl) {
@@ -135,5 +151,10 @@ export class IslesWorld extends TierWorld {
     this.updateLayers(isl.cx, isl.cz, true);
   }
   dropIsle(isl) { this.takeIsle(isl); killIsland(isl); }
+  /** the air thins with height: haze from the ground up to a few km, hardly any from orbit (deck.alt: 0 .. 1, a function of the monster's real size) */
+  setFog(density) {
+    const D = this.deck, a = D ? D.alt : 0, k = 1 - 0.5 * a, d = density * (this.fogK ?? 1) * k; this.scene.fog.density = d; const U = this.waterMat.uniforms; U.uFogDen.value = d; this.fogFar = 2.4 / (density * k);
+    if (D && this.attached && Math.abs(a - (this.airA ?? 0)) > 0.004) { this.airA = a; const m = this.mood, night = this.moodKey === 'night'; _air.set(m.fog); _hi.set(night ? 0x0a1c40 : this.moodKey === 'sunset' ? 0xc07a6a : 0x7fb2e6); _air.lerp(_hi, a * 0.75); this.scene.fog.color.copy(_air); U.uFogCol.value.copy(_air); }
+  }
   textures() { const a = []; if (this.islTex) a.push(this.islTex); if (this.depthTex) a.push(this.depthTex); if (this.bathyTex) a.push(this.bathyTex); if (this.inner) a.push(this.inner.tex); if (this.mats) { const m = this.mats; for (const t of [m.atlas.map, m.atlas.emissive, m.atlas.orm, m.ground.map, m.terrain.map]) if (t) a.push(t); } return a; }
 }
