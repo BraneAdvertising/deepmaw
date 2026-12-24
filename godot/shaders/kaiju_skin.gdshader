@@ -12,7 +12,7 @@ void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = texture(skin, UV).rgb, o = texture(orm, UV).rgb, n = texture(relief, UV).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;
 	if (hurt > 0.0) {
-		float open = smoothstep(1.0 - hurt, 1.06 - hurt, w.r), edge = smoothstep(0.9 - hurt, 1.0 - hurt, w.r) * (1.0 - open);
+		float open = smoothstep(1.0 - hurt, 1.06 - hurt, w.r), edge = smoothstep(0.9 - hurt, 1.0 - hurt, w.r) * (1.0 - open) * smoothstep(0.02, 0.10, w.r); // whole hide (order 0) has no edge
 		vec3 h = texture(hurt_skin, UV).rgb; float flesh = (1.0 - machine) * open * smoothstep(0.02, 0.12, h.r - max(h.g, h.b) * 0.9);
 		h = mix(h, h * vec3(0.40, 0.17, 0.17), flesh); // raw meat is darker than the picture, and wet
 		c = mix(c * (1.0 - 0.6 * edge), h, open); n = mix(n, texture(hurt_relief, UV).rgb, open); o.g = mix(o.g, 0.34, 0.8 * flesh); o.b = mix(o.b, 0.0, flesh); e *= 1.0 - open;

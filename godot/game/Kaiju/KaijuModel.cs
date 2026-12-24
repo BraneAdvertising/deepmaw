@@ -37,7 +37,16 @@ public sealed class KaijuModel
     }
     float Bump => who == Species.Gormaul ? 1 : 0.89f;
     /// <summary>One of the form's pictures (assets/kaiju/hide, cut out of the model by tools/port/kaiju_maps.py).</summary>
-    Texture2D Picture(string n) => GD.Load<Texture2D>($"res://assets/kaiju/hide/{System.IO.Path.GetFileNameWithoutExtension(path)}_{n}.webp") /* path may be the joined model of the package */;
+    Texture2D Picture(string n) { string f = $"res://assets/kaiju/hide/{System.IO.Path.GetFileNameWithoutExtension(path)}_{n}.webp" /* path may be the joined model of the package */; return (Quality.Now.Id is "low" or "medium" ? Smaller(f) : null) ?? GD.Load<Texture2D>(f); }
+    static readonly Dictionary<string, System.WeakReference<Texture2D>> small = new();
+    /// <summary>A picture wider than 2048 at half its size, for Low and Medium: the packed file holds every smaller size behind the large one, so the large one is never read. Null if it is not that large or the file is of another kind.</summary>
+    public static Texture2D Smaller(string file)
+    {
+        if (small.TryGetValue(file, out var have) && have.TryGetTarget(out var t)) return t; string list = FileAccess.GetFileAsString(file + ".import"); int a = list.IndexOf("path", System.StringComparison.Ordinal), b = a < 0 ? -1 : list.IndexOf("\"res://", a, System.StringComparison.Ordinal), c = b < 0 ? -1 : list.IndexOf('"', b + 1); if (c < 0) return null;
+        using var f = FileAccess.Open(list[(b + 1)..c], FileAccess.ModeFlags.Read); if (f == null || f.GetLength() < 52) return null; var head = f.GetBuffer(52); int N(int at) => System.BitConverter.ToInt32(head, at); int w = N(8), h = N(12); var kind = (Image.Format)N(48);
+        if (head[0] != 'G' || head[1] != 'S' || head[2] != 'T' || head[3] != '2' || N(36) != 0 || N(44) < 2 || w <= 2048 || kind is not (Image.Format.Dxt1 or Image.Format.Dxt5 or Image.Format.RgtcRg or Image.Format.BptcRgba)) return null;
+        long first = (long)w * h / (kind == Image.Format.Dxt1 ? 2 : 1); f.Seek((ulong)(52 + first)); var made = ImageTexture.CreateFromImage(Image.CreateFromData(w / 2, h / 2, true, kind, f.GetBuffer((long)f.GetLength() - 52 - first))); small[file] = new(made); return made;
+    }
     /// <summary>The model's own pictures in the shader that can also show wounds and the charge (shaders/kaiju_skin.gdshader). One for each monster.</summary>
     ShaderMaterial Hide(string part)
     {
