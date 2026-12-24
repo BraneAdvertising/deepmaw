@@ -88,6 +88,10 @@ export function packC(C, n) { const e = n * 3; for (let i = 0; i < e; i++) if (!
 export function unpack(at, v0 = 0, v1 = at.count) { if (!at.isInterleavedBufferAttribute) return at.array.subarray(v0 * 3, v1 * 3); const s = at.data.array, k = s instanceof Int8Array ? 1 / 127 : 1 / 65535, o = new Float32Array((v1 - v0) * 3); for (let i = v0 * 4, j = 0; j < o.length; i += 4, j += 3) { o[j] = s[i] * k; o[j + 1] = s[i + 1] * k; o[j + 2] = s[i + 2] * k; } return o; }
 const _w = new MeshW(), _gw = new MeshW(256);   // ---- HOUSE ---- _gw: the glass panes of a glazed section
 
+/* ---- ROOMS ---- one paint per room, by what the room is for (before, it changed every 3 m whatever room it was). Per floor: RM[cell of the floor] = index into ROOMC */
+const ROOMC = [], ROOMT = {}; { const T = { living: [0xcbb594, 0xb4bda9, 0xc2906c, 0xe0d3b8, 0x9fb0ae], bedroom: [0x9fb2c4, 0xd0aa98, 0xc6c08e, 0xb49fb8, 0xdccfb6], kitchen: [0xe6dfca, 0xd2dcc6, 0xdcc48e], bath: [0xd6e4e4, 0xb4cfcd, 0xe2dcd0], dining: [0xb8886c, 0xc8b88e, 0x94a596], office: [0xd8d5cb, 0xc6cccd, 0xd2c6b0, 0xb9c4c2], meeting: [0xa9b8bd, 0xc7ae92, 0xcfcabc], lobby: [0xd0c5ae, 0xbfb9ac], shop: [0xe2dac6, 0xc9d3cc, 0xd6b99c], storage: [0xa6a399, 0x98998f], warehouse: [0x9d9b93, 0x8f948f] }; for (const t in T) { ROOMT[t] = [ROOMC.length, T[t].length]; for (const h of T[t]) { const c = new THREE.Color(h); ROOMC.push([c.r, c.g, c.b]); } } }
+let RM = new Uint8Array(256);
+export const ATE = { b: null, n: 0, k: new Int32Array(512) };   /* the rooms taken by the last eatBlock, ascending */
 export class Building {
   constructor(o) {
     Object.assign(this, o); // id,x0,z0,baseY,nx,nz,ny,style,seed,facade,front,wallCol,roofCol,pitched,palette
@@ -380,13 +384,14 @@ export class Building {
 
   // ---------------- destruction ----------------
   // remove all cells in aligned block (level L) -> returns number removed; fills `out` with centers for FX
-  eatBlock(bx, by, bz, L, out) {
-    const s = 1 << L; let n = 0;
+  /* a big mouth (L > 0) takes a round bite: only rooms inside the ball (cx, cy, cz, r), whose edge is uneven by a room or so; ATE keeps which rooms went, for the piece that is torn off (js/breakup.js) */
+  eatBlock(bx, by, bz, L, out, cx = 0, cy = 0, cz = 0, r = 0) {
+    const s = 1 << L; let n = 0; const ball = L > 0 && r > 0; ATE.b = this; ATE.n = 0;
     const x0 = bx * s, y0 = by * s, z0 = bz * s, ye = Math.min(this.ny, y0 + s), ze = Math.min(this.nz, z0 + s), xe = Math.min(this.nx, x0 + s);
     let pre = Building.hooks.beforeEat; // ---- CITY ---- furnish floors that are about to vanish so the eat credit path still sees their furniture (only does work for lazily furnished shell sections)
     if (pre) { let live = false; scan: for (let y = y0; y < ye; y++) for (let z = z0; z < ze; z++) for (let x = x0; x < xe; x++) if (this.cells[(y * this.nz + z) * this.nx + x]) { live = true; break scan; } if (live) pre(this, y0, ye); }
     for (let y = y0; y < ye; y++) for (let z = z0; z < ze; z++) for (let x = x0; x < xe; x++) {
-      const k = this.ci(x, y, z); if (!this.cells[k]) continue; this.cells[k] = 0; n++;
+      const k = this.ci(x, y, z); if (!this.cells[k]) continue; if (ball) { const dx = this.x0 + (x + 0.5) * CELL - cx, dy = this.baseY + (y + 0.5) * FH - cy, dz = this.z0 + (z + 0.5) * CELL - cz, q = r + (hash3(x * 3 + this.id, y * 5, z * 3 + 7) - 0.5) * 3.2; if (dx * dx + dy * dy + dz * dz > q * q) continue; } this.cells[k] = 0; if (ATE.n < ATE.k.length) ATE.k[ATE.n++] = k; n++;
       this.dirtySec(y); if (y > 0 && y % SEC === 0) this.dirtySec(y - 1); if (y % SEC === SEC - 1) this.dirtySec(y + 1);
     }
     if (n) { this.count -= n; this.supportDirty = true; if (out) out.push(this.x0 + (x0 + s / 2) * CELL, this.baseY + (y0 + s / 2) * FH, this.z0 + (z0 + s / 2) * CELL); }
@@ -677,12 +682,13 @@ export class Building {
     };
     for (let y = y0; y < y1; y++) {
       fl = this.baseY + y * FH; Y = y; const ff = this.foot && this.foot[y], fx0 = ff ? ff[0] : 0, fz0 = ff ? ff[1] : 0;
+      if (!shell || brk) { if (RM.length < nx * nz) RM = new Uint8Array(nx * nz); const R = this.rooms[y], put = (t, q) => { const e = ROOMT[t] || ROOMT.office; return e[0] + ((hash3(this.id * 7 + q, y * 3, 41) * e[1]) | 0); }; RM.fill(put(this.style === 'house' || this.style === 'apartment' ? 'living' : 'office', 99), 0, nx * nz); if (R) for (let q = 0; q < R.length; q++) { const r = R[q], c = put(r.type, q); for (let z = Math.max(0, r.z0); z < Math.min(nz, r.z1); z++) for (let x = Math.max(0, r.x0); x < Math.min(nx, r.x1); x++) RM[z * nx + x] = c; } }   /* ROOMS */
       for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
         const k = this.ci(x, y, z); if (!this.cells[k]) continue;
         X = x; Z = z; sl = this.slab[k];
         const ax = this.x0 + x * CELL, bx = ax + CELL, az = this.z0 + z * CELL, bz = az + CELL;
         const tw = this.wx[this.wxi(x, y, z)], te = this.wx[this.wxi(x + 1, y, z)], tn = this.wz[this.wzi(x, y, z)], ts = this.wz[this.wzi(x, y, z + 1)];
-        ic = intCols[(y + x + z) % intCols.length]; shade = 0.93 + 0.07 * ((y * 7 + x * 3 + z) % 4) / 3;
+        ic = ROOMC[RM[z * nx + x]] || intCols[0]; shade = 0.93 + 0.07 * ((y * 7 + x * 3 + z) % 4) / 3;
         /* ---- BREAK ---- rooms at a hole are covered in grey dust; broken lips on every torn side of the floor and roof slabs */
         const icF = ic; cl = 1; if (brk) { bk = rim.gone(x, y, z); if (piece || shell0) shell = !bk;   /* a merged shell (far cities) and a falling piece show the inside of the torn rooms only */
           if (bk) { const d = 0.42 + 0.24 * hash3(this.id + x * 3, y, z * 5); _icD[0] = ic[0] * d * 1.04; _icD[1] = ic[1] * d * 0.97; _icD[2] = ic[2] * d * 0.88; ic = _icD; cl = piece ? 0.36 : 1;
@@ -722,11 +728,11 @@ export class Building {
           if (dec && !pitched) rooftop(x, z, ax, bx, az, bz, top + ROOFT);
         }
         // walls owned by this cell: x edges (west edge owned if !OWN_LOW, east edge owned if OWN_LOW), z edges alike
-        const openTop = !shell && !this.has(x, y + 1, z);
-        if (tw && !(tw & OWN_LOW)) { if ((tw & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(0, bk) : 0; if (wm) rim.wall(0, ax, ax + WT, x, y, z, az, fl, fl + FH, -1, wm, TILE.INT, ic[0], ic[1], ic[2], TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fx(ax, fl, fl + FH, az, bz, -1, TILE.INT, ic[0], ic[1], ic[2]); fx(ax + WT, fl, fl + FH, az, bz, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, ax + WT, az, bz, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tw, 0, ax, az, bz, -1); }
+        const openTop = !shell && !this.has(x, y + 1, z), icW = (x && ROOMC[RM[z * nx + x - 1]]) || ic, icN = (z && ROOMC[RM[(z - 1) * nx + x]]) || ic, icD = bk ? 0.5 : 1;   /* the far side of a partition belongs to the next room */
+        if (tw && !(tw & OWN_LOW)) { if ((tw & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(0, bk) : 0; if (wm) rim.wall(0, ax, ax + WT, x, y, z, az, fl, fl + FH, -1, wm, TILE.INT, icW[0] * icD, icW[1] * icD, icW[2] * icD, TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fx(ax, fl, fl + FH, az, bz, -1, TILE.INT, icW[0], icW[1], icW[2]); fx(ax + WT, fl, fl + FH, az, bz, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, ax + WT, az, bz, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tw, 0, ax, az, bz, -1); }
         else if (!tw && brk0 && x === fx0) emit(0, 0, ax, az, bz, -1);   /* ---- BREAK ---- blown-out window on a -x face (its edge code is 0) */
         if (te && (te & OWN_LOW)) emit(te, 0, bx, az, bz, 1);
-        if (tn && !(tn & OWN_LOW)) { if ((tn & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(1, bk) : 0; if (wm) rim.wall(1, az, az + WT, x, y, z, ax, fl, fl + FH, -1, wm, TILE.INT, ic[0], ic[1], ic[2], TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fz(az, ax, bx, fl, fl + FH, -1, TILE.INT, ic[0], ic[1], ic[2]); fz(az + WT, ax, bx, fl, fl + FH, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, bx, az, az + WT, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tn, 1, az, ax, bx, -1); }
+        if (tn && !(tn & OWN_LOW)) { if ((tn & 127) === T_INT) { if (!shell) { const wm = bk ? rim.wmask(1, bk) : 0; if (wm) rim.wall(1, az, az + WT, x, y, z, ax, fl, fl + FH, -1, wm, TILE.INT, icN[0] * icD, icN[1] * icD, icN[2] * icD, TILE.INT, ic[0], ic[1], ic[2], 0.9, false); else { fz(az, ax, bx, fl, fl + FH, -1, TILE.INT, icN[0], icN[1], icN[2]); fz(az + WT, ax, bx, fl, fl + FH, 1, TILE.INT, ic[0], ic[1], ic[2]); if (openTop) fy(fl + FH, ax, bx, az, az + WT, 1, TILE.EDGE, 1, 1, 1); } } } else emit(tn, 1, az, ax, bx, -1); }
         else if (!tn && brk0 && z === fz0) emit(0, 1, az, ax, bx, -1);
         if (ts && (ts & OWN_LOW)) emit(ts, 1, bz, ax, bx, 1);
       }

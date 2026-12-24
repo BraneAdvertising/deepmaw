@@ -306,7 +306,7 @@ export class Entities {
   // remove entities that were inside the removed cells range; credit = function(e) called for each
   removeInCells(b, x0, y0, z0, x1, y1, z1, credit) {
     const a = b.entities.slice();
-    for (const e of a) { if (!e.cell) continue; const [cx, cy, cz] = e.cell; if (cx >= x0 && cx < x1 && cy >= y0 && cy < y1 && cz >= z0 && cz < z1) { if (credit) credit(e); this.remove(e); } }
+    for (const e of a) { if (!e.cell) continue; const [cx, cy, cz] = e.cell; if (cx >= x0 && cx < x1 && cy >= y0 && cy < y1 && cz >= z0 && cz < z1 && !b.cells[b.ci(cx, cy, cz)] /* a round bite leaves some rooms of the block */) { if (credit) credit(e); this.remove(e); } }
   }
   removeUnsupported(b) { // after collapse: remove entities whose cell is now absent
     for (const e of b.entities.slice()) { if (!e.cell) continue; const [cx, cy, cz] = e.cell; if (!b.cells[b.ci(cx, cy, cz)]) this.remove(e); }

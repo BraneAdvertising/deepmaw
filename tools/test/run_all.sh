@@ -15,6 +15,7 @@ run melee   node melee.js
 run body    node body.js
 run clinch  node clinch.js
 run destruction node destruction.js
+run houses  node houses.js
 run mobile  node mobile.js
 run titans  env CH=titans END=0 node chapter.js
 run world   env CH=world END=1 node chapter.js
