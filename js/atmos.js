@@ -17,8 +17,8 @@ export const AIR = {
    con: contrast around mid grey, sh / hi: tint of the shadows / lights, sat */
 export const LOOK = {
   day: { haze: 5.5, h: 0.45, sun: 0.36, shaft: 1, dust: 6, cloud: 0.6, con: 1.1, sh: [1.0, 0.995, 1.0], hi: [1.035, 1.005, 0.96], sat: 1.16, amb: [0.5, 0.74, 1.0], ambK: 0.9 },
-  sunset: { haze: 1.8, h: 0.5, sun: 0.34, shaft: 1, dust: 4, cloud: 0.35, con: 1.1, sh: [0.9, 1.01, 1.12], hi: [1.05, 1.0, 0.94], sat: 1.1, amb: [0.8, 0.72, 0.86], ambK: 0.8 },
-  night: { haze: 1.6, h: 0.45, sun: 0.25, shaft: 1, dust: 4, cloud: 0, con: 1.0, sh: [1.04, 1.02, 1.0], hi: [1.05, 1.0, 0.94], sat: 0.98, amb: [0.55, 0.7, 1.0], ambK: 1 },
+  sunset: { haze: 1.8, h: 0.5, sun: 0.34, shaft: 1, dust: 4, cloud: 0.35, con: 1.1, sh: [0.9, 1.01, 1.12], hi: [1.06, 1.015, 0.84] /* what the low sun lights is gold, not pink */, sat: 1.08, amb: [0.8, 0.72, 0.86], ambK: 0.8 },
+  night: { haze: 1.6, h: 0.45, sun: 0.13, shaft: 1, dust: 4, cloud: 0, con: 1.0, sh: [1.04, 1.02, 1.0], hi: [1.05, 1.0, 0.94], sat: 0.98, amb: [0.55, 0.7, 1.0], ambK: 1 },
 };
 export const lookOf = (w) => LOOK[w && w.moodKey] || LOOK.day;
 

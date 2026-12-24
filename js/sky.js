@@ -41,7 +41,7 @@ void main(){
     col += uSunCol*(pow(s,40.)*.05 + pow(s,900.)*.22*uDisc)*up;
     vec3 mx = normalize(cross(uSunDir,vec3(0.,1.,0.))), my = cross(mx,uSunDir); vec2 m = vec2(dot(d,mx),dot(d,my))/.021; float r2 = dot(m,m);
     if (s > .9 && r2 < 1.6) { float z = sqrt(max(1.-r2,0.)); vec3 n = vec3(m,z); float lit = smoothstep(-.12,.5,dot(n,normalize(vec3(-.62,.28,.74)))); vec2 q = m/(1.+z); float sea = textureLod(uSkyT,q*.13+vec2(.31,.62),2.5).a, cr = textureLod(uSkyT,q*.32+.17,1.).g;
-      disc = vec3(1.,.965,.89)*(mix(.42,1.,smoothstep(.36,.60,sea))*(.86+.28*cr))*(.03+1.25*lit)*smoothstep(1.+px*50.,1.-px*20.,sqrt(r2))*uDisc; }
+      disc = vec3(1.,.965,.89)*(mix(.42,1.,smoothstep(.36,.60,sea))*(.86+.28*cr))*(.02+.78*lit)*smoothstep(1.+px*50.,1.-px*20.,sqrt(r2))*uDisc; }
   } else {
     col += uSunCol*(pow(s,8.)*mix(.13,.24,low) + pow(s,64.)*mix(.32,.30,low)*(.3+.7*uDisc) + pow(s,900.)*mix(3.,1.2,low)*uDisc);
     disc = uSunCol*smoothstep(mix(.9993,.99955,low),mix(.9998,.99975,low),s)*10.*uDisc;   /* uDisc 0: the picture the water mirrors, it makes the sun's glitter itself (js/shore.js) */
