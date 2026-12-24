@@ -57,7 +57,7 @@ function dot(x, y, z, r, cr, cg, cb, sz = r, yaw = 0) { if (ng >= NG) return; _q
 function flyers(G, dt) {
   const H = list('heli'), J = list('jet'), t = G.t, day = G.world.moodKey === 'day'; let n = 0; ng = 0;
   if (H) for (let i = 0; i < H.length && n < NR; i++) {
-    const e = H[i]; if (e.abs) { continue; } const up = e.phys ? 0.25 : clamp((e.mr && e.mr.born >= 0 ? G.ents.t - e.mr.born : 9) / 2, 0.08, 1); e.rt = (e.rt || e.id) + dt * 23 * up;
+    const e = H[i]; if (e.abs) { continue; } const up = e.down ? Math.max(0.12, 0.7 - 0.25 * e.down.t) : e.phys ? 0.25 : clamp((e.mr && e.mr.born >= 0 ? G.ents.t - e.mr.born : 9) / 2, 0.08, 1); e.rt = (e.rt || e.id) + dt * 23 * up;
     _q.setFromEuler(_e.set(e.pitch, e.yaw, e.roll, 'YXZ')); _q2.setFromAxisAngle(_Y, e.rt); const s = e.s * e.sx; _p.set(0, 3.8 * s, 0).applyQuaternion(_q); _p.x += e.x; _p.y += e.y + e.oy; _p.z += e.z; _q.multiply(_q2); _m.compose(_p, _q, _s.set(s, s, s)); S.rot.setMatrixAt(n++, _m);
     if (e.phys) continue; const sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), bl = ((t * 1.1 + e.id * 0.37) % 1) < 0.12;   /* a red beacon on the tail */
     if (bl) dot(e.x - sn * 7.5, e.y + 3.7, e.z - cs * 7.5, day ? 0.16 : 0.24, 6, 0.4, 0.3); if (!day) { dot(e.x - cs * 1.2, e.y + 1.9, e.z + sn * 1.2, 0.1, 0.3, 3.4, 0.9); dot(e.x + cs * 1.2, e.y + 1.9, e.z - sn * 1.2, 0.1, 3.4, 0.3, 0.2); }

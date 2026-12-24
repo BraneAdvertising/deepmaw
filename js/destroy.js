@@ -10,7 +10,7 @@ import { AbilFX } from './abilfx.js';
 import { HEAPS, rubbleOf, rubbleTint, bitCol, bitShape } from './rubble.js';
 import { SHARD } from './shards.js';   /* ---- BREAK ---- */
 import { lightHold } from './locallight.js';
-import { smash } from './wreckage.js'; import { shed, blow } from './torn.js';   // ---- CITY LIFE ----
+import { smash } from './wreckage.js'; import { armyWreck, armyDown } from './army.js'; import { shed, blow } from './torn.js';   // ---- CITY LIFE ----
 
 const _tl = { vx: 0, vy: 0, vz: 0, life: 3, stretch: [1, 0.5, 0.8], kind: SHARD.masonry, gen: 0 };   /* ---- BREAK ---- reused */
 const _list = [], _only = [null], _list2 = [], _wc = new THREE.Color(), _wc2 = new THREE.Color();
@@ -548,11 +548,11 @@ export class Destruction {
     }
   }
   // what an exploding vehicle leaves behind (recorded when the blast is queued: the entity itself is gone by the time it goes off)
-  huskRec(e) { return e.k.cat === 'vehicle' && e.size < 30 ? { s: e.size, yaw: e.yaw || 0, mil: !!MIL[e.k._dk] } : null; }
+  huskRec(e) { return (e.k.cat === 'vehicle' || e.k.cat === 'military') && e.size < 30 ? { s: e.size, yaw: e.yaw || 0, mil: !!MIL[e.k._dk], k: e.k._dk, ty: e.ty || 0 } : null; }
   // burnt-out shell on a bed of cinders; ammunition of military vehicles cooks off for a moment
   wreckHusk(x, z, h) {
     const fx = this.game.fx, gy = this.gy(x, z), s = h.s, P = this.game.player; if (P && Math.hypot(P.x - x, P.z - z) > 420) return;
-    fx.husk(x, gy + s * 0.15, z, s * 0.85, 0x1a1816, [1, 0.32, 0.46], 55, h.yaw + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.5);
+    if (!armyWreck(this.game, x, z, h)) fx.husk(x, gy + s * 0.15, z, s * 0.85, 0x1a1816, [1, 0.32, 0.46], 55, h.yaw + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.5);
     fx.decal(DECAL.ember, x, z, Math.max(2.5, s * 2.2), this._gf, Math.random() * TAU, 0.9, 150, 1, 1.0, 0.07); fx.embers(x, gy + 0.4, z, Math.max(0.6, s * 0.5), 6);
     if (h.mil) for (let i = 0; i < 3; i++) this.abil.after(0.45 + Math.random() * 1.7, 3, x + (Math.random() - 0.5) * s * 0.5, gy + s * 0.25, z + (Math.random() - 0.5) * s * 0.5, Math.max(0.8, s * 0.4));
   }
@@ -568,7 +568,7 @@ export class Destruction {
   }
   // an entity destroyed (not eaten) by a blast: counted as destroyed in the world %, a share of its mass for the culprit
   killEntity(e, by, frac, fx) {
-    const G = this.game; if (!e.alive || e.abs) return; if (!e.k.sea) G.eatenMass += e.mass; G.stats.items++; if (by && by.alive && frac > 0) { by.gain(e.mass * frac, e.cat, 1, e); }
+    const G = this.game; if (!e.alive || e.abs || armyDown(G, e, by)) return; if (!e.k.sea) G.eatenMass += e.mass; G.stats.items++; if (by && by.alive && frac > 0) { by.gain(e.mass * frac, e.cat, 1, e); }
     if (fx) { G.fx.flash(e.x, e.y + e.size * 0.3, e.z, Math.max(1.5, e.size), 0xffd890); G.fx.fire(e.x, e.y, e.z, Math.max(0.8, e.size * 0.35), 2); }
     const br = this.boomR(e); if (br && !e.boomQ && e.size < 40) { e.boomQ = true; this.explQ.push({ t: 0.05, x: e.x, y: e.y + e.size * 0.4, z: e.z, R: br * this.rs(by), power: 1, by, e: null, h: this.huskRec(e) }); }
     G.ents.remove(e);
@@ -605,7 +605,7 @@ export class Destruction {
       const f = F[i]; f.life -= dt; if (f.life <= 0) { if (f.size > 1.5) fx.decal(DECAL.soot, f.x, f.z, f.size * 2.4, this._gf, Math.random() * TAU, 0.5, 120); if (f.size > 0.9 && f.y - this.gy(f.x, f.z) < 2.5) { fx.decal(DECAL.ember, f.x, f.z, f.size * 2.1, this._gf, Math.random() * TAU, 0.85, 130, 1, 0.9, 0.08); fx.embers(f.x, f.y + 0.2, f.z, f.size * 0.6, 4); } F[i] = F[F.length - 1]; F.pop(); continue; }
       lightHold(f, f.x, f.y + f.size * 0.6, f.z, 7 + f.size * 7, 0xff8a38, (0.55 + 0.1 * Math.sin(G.t * 11 + f.x) + 0.07 * Math.sin(G.t * 23 + f.z)) * Math.min(1, f.life / 3) * Math.min(1.6, 0.5 + f.size * 0.25));   /* the street in front of a fire is lit by it */
       if (f.b && (f.b.count <= 0 || !f.b.cells[f.cell])) { f.b = null; f.cell = -1; }
-      const q = Math.min(1, f.life / 3); f.t -= dt; if (f.t <= 0) { f.t = 0.09 + Math.random() * 0.08; fx.flame(f.x, f.y, f.z, f.size * (0.7 + 0.3 * q), 1 + (f.size > 2.5 ? 1 : 0)); if (Math.random() < 0.12) fx.sparks(f.x, f.y + f.size * 0.5, f.z, 0.9, 2, 0xffa040); }
+      const q = Math.min(1, f.life / 3); f.t -= dt; if (f.t <= 0) { f.t = 0.09 + Math.random() * 0.08; fx.flame(f.x, f.y, f.z, f.size * (0.7 + 0.3 * q), 2 + (f.size > 2.5 ? 1 : 0)); if (Math.random() < 0.12) fx.sparks(f.x, f.y + f.size * 0.5, f.z, 0.9, 2, 0xffa040); }
       f.sm -= dt; if (f.sm <= 0) { f.sm = 0.32 + Math.random() * 0.2; fx.smokeCol(f.x, f.y + f.size * 0.7, f.z, Math.max(1.4, f.size * 0.9), 1, 0x2a2826, 4 + f.size * 0.6, 1.4 * q); if (night > 0.3 && Math.random() < 0.7) fx.glow(f.x, f.y + f.size * 0.5, f.z, f.size * (3 + night), 0.55, 0xff7a20, 0.9 + night * 0.3); }
       if (f.b && f.cell >= 0) {
         f.st -= dt; if (f.st <= 0 && spreadsLeft > 0 && F.length < this.maxFires) { f.st = 2.5 + this.rng.next() * 3.5; spreadsLeft--; const [ci, cj, ck] = this.cellXYZ(f.b, f.cell); const idx = this.neighbourCell(f.b, ci, cj, ck); if (idx >= 0 && this.rng.next() < (FLAM[f.b.style] ?? 0.3) * 0.7) { this.charCell(f.b, ci, cj, ck, 200); this.igniteCell(f.b, idx, f.by); } }
