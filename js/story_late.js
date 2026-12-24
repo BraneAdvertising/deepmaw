@@ -8,6 +8,7 @@
 import { dispH, fmtDispLen, TIERS } from './scale.js';
 import { ulen } from './units.js';   /* the Units setting */
 import { rToMass, massToR } from './util.js';
+import { Pods } from './story_pods.js';   /* chapters 10 and 11: whales and ships on the empty stretches, and a cruising speed */
 
 const LATE_IDS = ['titans', 'isles', 'world'];
 export const isLate = (ch) => !!ch && LATE_IDS.includes(ch.id);
@@ -71,7 +72,7 @@ export class LateEarth {
       const proto = Object.getPrototypeOf(sc).canAscend; this.sc = sc;
       sc.canAscend = () => proto.call(sc) && (this.g.tier !== 3 || killGoal.fn(this.st).ok);
     }
-    if ((this.g.cfg.startTier | 0) > 0) this.spread(); this.tier = this.g.tier;
+    if ((this.g.cfg.startTier | 0) > 0) this.spread(); this.tier = this.g.tier; if (this.id !== 'titans') this.pods = new Pods(this.g);
   }
   /** chapter 10: the rivals follow the hero up the ladder. After a re-base a rival that fell behind is lifted to 0.8 of the hero's size (too big to swallow outright) and put back on the map */
   follow(minK = 0.7, why) {
@@ -107,7 +108,7 @@ export class LateEarth {
     const shots = []; const actors = { hero: g.player };
     rs.forEach((m, i) => {
       const k = 'r' + i; actors[k] = m; const key = (m.palKey || '').toLowerCase();
-      shots.push({ dur: 3, blend: i ? 0 : 0.5, ease: 'sine', timeScale: 0.5, cam: { from: { at: k, orbit: [0.3, 5.5, 1.5], look: { at: k, off: [0, 0.8, 0] }, fov: 44 }, to: { at: k, orbit: [0.05, 4.2, 1.1], look: { at: k, off: [0, 0.9, 0] }, fov: 42 } },
+      shots.push({ dur: 3, blend: i ? 0 : 0.5, ease: 'sine', timeScale: 0.5, cam: { from: { at: k, orbit: [0.3, 7, 1.7], look: { at: k, off: [0, 1.25, 0] }, fov: 44 }, to: { at: k, orbit: [0.05, 5.8, 1.3], look: { at: k, off: [0, 1.35, 0] }, fov: 43 } },
         on: [{ t: 0.3, do: 'roar', who: k }, { t: 0.4, do: 'card', title: m.name || key.toUpperCase(), sub: sub[key] || 'a rival', dur: 1.8, style: 'defeat', pos: 'low' }] });
     });
     shots.push({ dur: 2.4, blend: 0.4, ease: 'sine', timeScale: 0.7, cam: { from: { at: 'hero', orbit: [Math.PI * 0.85, 6, 2.2], look: { at: 'hero', off: [0, 1, 0] }, fov: 48 }, to: { at: 'hero', orbit: [Math.PI, 5, 1.8], look: { at: 'hero', off: [0, 1, 0] }, fov: 46 } },
@@ -117,6 +118,7 @@ export class LateEarth {
   tick(dt) {
     const st = this.st, g = this.g; if (st.done || g.ended) return;
     for (const gl of st.ch.goals) if (gl.fn && !this.toasted[gl.id] && gl.fn(st).ok) { this.toasted[gl.id] = true; if (gl.id !== 'leave') st.toast(gl); }
+    if (this.pods) this.pods.tick(dt);
     if (g.tier !== this.tier) { this.tier = g.tier; this.since = 0; if (this.id === 'isles') this.follow(); } this.since += dt;
     if (this.id === 'world' && !this.left && g.tier >= 4 && this.since > 0.8) this.left = true;
     if (this.id === 'world' && g.tier === 3 && !this.lifted && g.player && g.player.R >= 22 && heroKills(g) >= 1) { this.lifted = true; this.follow(0.7, 'to the edge of the world'); }   /* the last rival comes along to the hand-off (else the re-base leaves it behind) */   /* the hand-off happened: the outro is the step-off scene */
@@ -165,6 +167,7 @@ export class LateEarth {
     return g.cine.play({ id: 'late-stepoff', letterbox: true, skippable: true, skipAfter: 0.6, shots, drive, onEnd: () => { walk = 0; unfreeze(); } }, { actors, unit: P.R });
   }
   dispose() {
+    if (this.pods) { this.pods.dispose(); this.pods = null; }
     for (const [m, b] of this.saved) if (!m.brain) m.brain = b; this.saved = [];
     if (this.sc && Object.prototype.hasOwnProperty.call(this.sc, 'canAscend')) delete this.sc.canAscend; this.sc = null;
   }

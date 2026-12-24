@@ -15,8 +15,9 @@ import { Fort } from './fort.js';   /* STORY:military */
 import { Fission } from './story_fission.js';   /* STORY:atomic */
 import { Deep } from './story_deep.js';   /* STORY:water chapter 7 */
 import { Marks } from './story_marks.js';   /* objective markers */
-import { Carry, applyCarry, entryOf, cleanAt, ENTRY, heightText } from './story_carry.js';   /* one continuous life: size and abilities from chapter to chapter */
+import { Carry, applyCarry, entryOf, cleanAt, ENTRY, heightText, lifeText } from './story_carry.js';   /* one continuous life: size and abilities from chapter to chapter */
 import { Checks, MARKS, cleanCheck, applyCheck, cfgOf, checkText } from './story_check.js';   /* checkpoints in the long chapters */
+import { withDiff, applyDiff, diffOf } from './story_diff.js';   /* Easy, Normal, Hard */
 import { ulen, fmtDist, UNITS } from './units.js';   /* the Units setting: lengths in objective texts */
 
 const KEY = 'dm_story';
@@ -114,12 +115,13 @@ export const CHAPTERS = [
 export const chapter = (id) => CHAPTERS.find((c) => c.id === id) || CHAPTERS[0];
 let MEM = null;   /* the progress of this visit, when nothing can be stored (private mode): Next chapter still carries everything on */
 /** { done: chapter ids, seen: the newsreel, at: { chapterId: how the hero enters it } (js/story_carry.js) } */
-export function progress() { let p = null; if (MEM !== null) p = MEM; else { try { p = localStorage.getItem(KEY); } catch (e) { p = null; } } try { p = JSON.parse(p || '{}') || {}; } catch (e) { p = {}; } return { done: Array.isArray(p.done) ? p.done.filter((x) => typeof x === 'string') : [], seen: !!p.seen, at: cleanAt(p.at), cp: cleanCheck(p.cp) }; }
+export function progress() { let p = null; if (MEM !== null) p = MEM; else { try { p = localStorage.getItem(KEY); } catch (e) { p = null; } } try { p = JSON.parse(p || '{}') || {}; } catch (e) { p = {}; } return { done: Array.isArray(p.done) ? p.done.filter((x) => typeof x === 'string') : [], seen: !!p.seen, at: cleanAt(p.at), cp: cleanCheck(p.cp), diff: diffOf(p.diff) }; }
 function save(p) { const s = JSON.stringify(p); try { localStorage.setItem(KEY, s); MEM = null; } catch (e) { MEM = s; /* private mode, or no room left */ } }
 /** has a story been started? (the menu's "Continue") */
 export function hasProgress() { const p = progress(); return p.seen || p.done.length > 0; }
 /** "New story": forget which chapters are done, and show the newsreel again */
-export function resetProgress() { save({ done: [], seen: false, at: {} }); try { localStorage.removeItem('dm_story_rival'); } catch (e) { /* private mode */ } }
+export function setDiff(k) { const p = progress(); if (p.diff !== diffOf(k)) { p.diff = diffOf(k); save(p); } }
+export function resetProgress() { save({ done: [], seen: false, at: {}, diff: progress().diff }); try { localStorage.removeItem('dm_story_rival'); } catch (e) { /* private mode */ } }
 /** the saved chapter from its beginning again: its checkpoint is forgotten */
 export function dropCheck() { const p = progress(); if (p.cp) { p.cp = null; save(p); } }
 /** the menu's Continue: the chapter the story has reached, from its last checkpoint if it has one */
@@ -137,7 +139,7 @@ export function storyCfg(id) {
   const cfg = Object.assign({ mode: 'solo', story: ch.id, seed: 1954, seedSet: true, reach: 'city', mood: 'day', size: 1, density: 1, timer: 0, military: false, rivals: [], startR: 0.1, growth: 1, hero: 'deepmaw' }, ch.cfg || {});
   cfg.carry = carry; if (carry.t === 0) cfg.startR = carry.R;   /* the size and abilities the hero comes in with: part of the cfg, so Restart and Play again begin from the same state */
   if (cfg.deep) cfg.rivals = cfg.rivals.map((r) => Object.assign({}, r, { size: Math.min(r.size, Math.max(1.42, 37 / carry.R)) }));   /* chapter 7: the machine does not grow with the hero */
-  return cfg;
+  return withDiff(cfg, progress().diff);
 }
 
 const CSS = `#story-obj{position:fixed;left:22px;top:196px;z-index:6;min-width:210px;max-width:300px;padding:10px 14px 11px;border-radius:14px;background:rgba(255,248,232,.93);border:3px solid #23243a;box-shadow:0 4px 0 #23243a;font:600 13px/1.35 system-ui,sans-serif;color:#23243a;pointer-events:none}
@@ -180,6 +182,7 @@ export class Story {
     if (isLate(this.ch) && !this.late) { try { this.late = new LateEarth(this); } catch (e) { console.error('late', e); } }   /* STORY:lateearth */
     if (!this.carry) { try { this.carry = new Carry(this); } catch (e) { console.error('carry', e); } }
     if (MARKS[this.ch.id] && !this.check) { try { if (g.cfg.cp && this.vg) this.ch.goals.forEach((gl, i) => { if (this.got[gl.id]) this.vg[i] = 1; });   /* its line has been said */ this.check = new Checks(this); } catch (e) { console.error('check', e); } }   /* CHECKPOINT */
+    try { applyDiff(g); } catch (e) { console.error('difficulty', e); }
     this.ui(); const p = progress(), first = this.ch.n === 1;
     const card = () => { if (g.cfg.cp) { this.cardCheck(g.cfg.cp); return; } const c = this.card(); if (this.late) this.late.begin(c); };   /* STORY:lateearth the rivals' intro follows the card */
     if (first && g.cine) {
@@ -232,7 +235,7 @@ export class Story {
   remove() { this.gone = true; if (this.carry) { this.carry.dispose(); this.carry = null; } if (this.marks) { this.marks.dispose(); this.marks = null; } if (typeof document !== 'undefined') document.body.classList.remove('story-on'); if (this.late) { this.late.dispose(); this.late = null; } /* STORY:lateearth */ if (this.vo) { this.vo.dispose(); this.vo = null; } /* STORY:voice */ if (this.deep) { try { this.deep.dispose(); } catch (e) { console.error(e); } this.deep = null; } /* STORY:water */ if (this.fission) { this.fission.dispose(); this.fission = null; } /* STORY:atomic */ if (this.sys) { try { this.sys.dispose(); } catch (e) { console.error('story sys', e); } this.sys = null; } /* STORY:military */ if (this.hosp) { this.hosp.dispose(); this.hosp = null; } /* STORY:hospital */ if (this.police) { this.police.dispose(); this.police = null; } if (this.cosmic) { this.cosmic.dispose(); this.cosmic = null; } /* STORY:cosmic */ const el = typeof document !== 'undefined' && document.getElementById('story-obj'); if (el) el.style.display = 'none'; }
   goalR(gl) { return this.carry && gl !== this.ch.alt ? this.carry.goalR(gl) : gl.R; }
   goalText(gl) { return this.carry && gl !== this.ch.alt ? this.carry.goalText(gl) : gl.text; }
-  goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) { const R = this.goalR(gl); return { ok: !!P && P.R >= R, v: P ? Math.min(R, P.R) / R : 0 }; } const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
+  goalState(gl) { const P = this.g.player; if (gl.fn) return gl.fn(this); if (gl.R) { const R = this.goalR(gl); return { ok: !!P && (P.R >= R || !!this.got[gl.id] /* once reached it stays reached: shells took a hero that ate at sea back to 98 % again and again */), v: P ? Math.min(R, P.R) / R : 0 }; } const c = this.cnt[gl.id] || 0; return { ok: c >= gl.n, c }; }
   draw() {
     if (!this.el) return; const ch = this.ch, P = this.g.player;
     const sts = ch.goals.map((gl) => (gl.when && !gl.when(this) ? null : this.goalState(gl))), hx = sts.map(() => false); let room = 4, more = 0, dn = 0, sm = '';   /* STORY:mobile the phone card lists four goals still to do at most (the required ones first), counts the others and leaves out the finished ones */
@@ -352,7 +355,7 @@ export class Story {
         { dur: D - T1, ease: 'sine', cam: { from: { at: A, orbit: [s * 0.5, 5, 1.6], look: { at: A, off: [0, 0.7, 0] }, fov: 44 }, to: { at: A, orbit: [s * (Math.PI - 0.5), 7.5, 2.6], look: { at: A, off: [0, 0.6, 0] }, fov: 48 } },
           on: [{ t: 0, do: 'fn', fn: out }, ...late.filter((e) => e.t >= T1).map((e) => Object.assign({}, e, { t: e.t - T1 }))] }];
         return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots: sh2, drive: () => { P.in.x = ex[0] * 0.8 * go; P.in.z = ex[1] * 0.8 * go; }, onEnd: () => { go = 0; } }, { actors: { hero: P } }); }
-      const sh = [{ dur: D, blend: 0.7, ease: 'sine', occlude: false, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [Math.PI - 0.5, 7.5, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 48 } },
+      const sh = [{ dur: D, blend: 0.7, ease: 'sine', occlude: !!this.hosp /* next to the hospital the camera looks round the wall: it showed the wall, not the hero */, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [Math.PI - 0.5, 7.5, 2.6], look: { at: 'hero', off: [0, 0.6, 0] }, fov: 48 } },
         on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.3, do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory' }, { t: 1.5, do: 'fn', fn: () => { go = 1; P.invuln = Math.max(P.invuln || 0, 20); } }, ...(C ? C.on : [{ t: 2.7, do: 'caption', text: ch.done || '', dur: 2.2 }]), { t: D - 0.8, do: 'fade', to: 'black', dur: 0.7 }] }];
       return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots: sh, drive: () => { P.in.x = ex[0] * 0.8 * go; P.in.z = ex[1] * 0.8 * go; }, onEnd: () => { go = 0; } }, { actors: { hero: P } }); }
     const shots = [{ dur: C ? Math.max(4.6, C.end + 0.2) : 4.6, blend: 0.7, ease: 'sine', timeScale: 0.5, cam: { from: { at: 'hero', orbit: [0.5, 5, 1.6], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 44 }, to: { at: 'hero', orbit: [1.4, 7, 2.4], look: { at: 'hero', off: [0, 0.7, 0] }, fov: 46 } },
@@ -382,7 +385,7 @@ export function chapterListHtml(sel) {
 }
 /** menu, main build: "Continue" (the chapter you are on) and "New story" instead of the list */
 export function storyStartHtml(pick) {
-  const has = hasProgress(), c = current(), cp = progress().cp, row = (id, mark, title, sub) => `<button class="chap${pick === id ? ' on' : ''}" data-sm="${id}"><span class="n">${mark}</span><span>${title}<small>${sub}</small></span><span class="st"></span></button>`;
-  return '<div class="chaps">' + (has ? row('cont', '▶', 'CONTINUE', `Chapter ${c.n} · ${c.title}${cp && cp.id === c.id ? ' · checkpoint: ' + checkText(cp) : c.n > 1 ? ' · ' + heightText(entryOf(c.id, progress().at[c.id]).h) : ''}`) : '') + row('new', '★', 'NEW STORY', has ? 'Start again at chapter 1, small. Your saved place, size and abilities are lost.' : 'Start at chapter 1.') + '</div>';
+  const has = hasProgress(), c = current(), cp = progress().cp, lf = progress().at[c.id], row = (id, mark, title, sub) => `<button class="chap${pick === id ? ' on' : ''}" data-sm="${id}"><span class="n">${mark}</span><span>${title}<small>${sub}</small></span><span class="st"></span></button>`;
+  return '<div class="chaps">' + (has ? row('cont', '▶', 'CONTINUE', `Chapter ${c.n} · ${c.title}${cp && cp.id === c.id ? ' · checkpoint: ' + checkText(cp) : c.n > 1 ? ' · ' + heightText(entryOf(c.id, progress().at[c.id]).h) : ''}${lf && lf.eaten ? ' · ' + lifeText(lf) : ''}`) : '') + row('new', '★', 'NEW STORY', has ? 'Start again at chapter 1, small. Your saved place, size and abilities are lost.' : 'Start at chapter 1.') + '</div>';
 }
 export { CSS as STORY_CSS };

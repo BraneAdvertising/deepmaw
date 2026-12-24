@@ -53,7 +53,7 @@ import { Combo } from './combo.js';   /* FRENZY: the feeding-frenzy score multip
 import { CELL, FH, CELL_MASS, CELL_SIZE, F_REAL } from './building.js';
 import { RNG, clamp, lerp, damp, dampAngle, angDiff, smoothstep, TAU, massToR, fmtTime, skR, skU, UNIT } from './util.js';
 import { cullKept } from './tiers/kept.js';   /* ONE WORLD: the city's props on the home island of the sea world */
-import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
+import { indoorTick, syncIndoor, indoorArm, indoorShoulder, indoorView, monsterCut, canCut } from './indoor.js'; import { ARM, armTick, overRivals, armReset, ownBack } from './camarm.js';   // ---- HOUSE ---- Survival: buildings open up around the person indoors
 import { weatherSetup, weatherTick, weatherOff, weatherGrade } from './weather.js'; import { WX } from './wx.js';   /* WEATHER */
 import { lightFrame, lightAfter, lightOff } from './light.js'; import { bounceGen, bounceOff } from './bounce.js';   /* BOUNCE, local light, weather, the eye */
 import { nightSetup, nightTick, nightOff } from './nightlight.js';   /* ---- NIGHT ---- lamp pools and window light on the streets after dark (a baked light map, no lights) */
@@ -701,6 +701,7 @@ export class Game {
     aimCam(this, dt, desired, look); cam.position.copy(desired);   /* MOVES: beside the shoulder while a beam runs (js/aim.js) */
     const sh = this.fx.shake; if (sh > 0.01 && dt > 0.001) { const a = sh * (P.human ? 0.13 /* SURVIVAL: a person feels the ground shake (survivor.js quake) */ : 0.08 * sk + 0.01 * R); cam.position.x += (Math.random() - 0.5) * a * 2; cam.position.y += (Math.random() - 0.5) * a * 2; cam.position.z += (Math.random() - 0.5) * a * 2; }
     indoorView(this, cam.position);   /* ---- HOUSE ---- the indoor cut follows the camera */
+    if (!P.human) ownBack(P, P.intro > 0 || f !== P ? 99 * R : Math.hypot(cam.position.x - P.x, cam.position.y - P.y - 1.1 * R, cam.position.z - P.z), dt);
     cam.lookAt(look); cam.near = Math.min(Math.max(3 * U, 0.02 * R), 0.2 * sk + 0.1 * R); cam.far = this.camFar(); cam.fov = 62 + (this.fovBonus || 0) + (this.scale.fovAsc || 0) /* ---- SCALE ---- */ + (P.dashT > 0 ? 8 : 0) + P.anim.breath * 2; cam.updateProjectionMatrix(); if (!P.human) { cam.updateMatrixWorld(); monsterCut(this, ARM, cam, R); }
   }
   checkEnd(dt) {

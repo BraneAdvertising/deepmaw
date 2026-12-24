@@ -51,6 +51,14 @@ The hero is the same animal from chapter 1 to chapter 13 (`js/story_carry.js`). 
 
 A rival you swallowed in chapter 9 or 10 is back in the next one; the start card says it did not agree with you.
 
+### Checkpoints
+
+Chapters 6 and 8 to 13 remember the hero after each big step (`js/story_check.js`: a goal met, a new world reached, a size passed). A defeat then offers **From the last checkpoint** and **From the start**; the pause menu has **Last checkpoint** too, and Continue in the main menu goes on from it after the game was closed. Size, form, abilities, score, goals, the share of the world eaten and swallowed rivals come back; health is full; the world is built fresh. Living rivals return at the size they had against the hero, at most 1.15 x its size, 1 x after one defeat from there, 0.85 x after two.
+
+### Difficulty
+
+Easy, Normal or Hard, above the chapters in the menu (`js/story_diff.js`). It changes what a hit costs the hero (0.6, 1, 1.3) and how good the rivals are (one step down or up). FISSION has numbers of its own, and a limit: at the 6th, 3rd or 2nd knock-down (from the start or the last checkpoint) FERROX burns the hero's core out. The falls left are on the panel.
+
 ### Weather
 
 A chapter may bring its own weather as data (`js/story.js`: `cfg.weather` = its name, `cfg.wx` = a list of states with `at` seconds or `on` a cue, `turn` = how long the change takes, and `rain dark fog wind storm every far sea`). It runs on match time, so a restart begins it again; no lightning strikes while a cut-scene runs. The police and the soldiers see exactly as they do in clear weather.

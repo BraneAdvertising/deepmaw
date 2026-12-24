@@ -117,7 +117,7 @@ export class Monster {
   get minSize() { return EAT_MIN * this.R; }
   speed() {
     let s = baseSpeed(this.R) * (this.melK ?? 1);   /* MELEE: slowed while it bites or is held by a mouth */
-    s *= this.speedMul * (this.swimK || 1) * moveK(this) /* BODY */;   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
+    s *= this.speedMul * (this.swimK || 1) * (this.cruise || 1) /* chapters 10 and 11: a long straight swim gets faster (js/story_pods.js) */ * moveK(this) /* BODY */;   /* SWIM: a swimmer is faster than a wader (js/swim.js) */
     if (this.dashT > 0) s *= 2.0 + 0.25 * Math.max(0, this.lvl.dash - 1);
     if (this.wading > 0) s *= 1 - (0.2 + 0.18 * skR(this.R)) * this.wading;   // ---- SMALL START ---- a hatchling wades almost as fast as it walks (a fish swims ~0.9 m/s)
     if (this.breathOn || this.sw || this.nukeT > 0 || this.nukeFire > 0) s = 0;   /* MOVES: whoever fires or swings stands on its feet */
@@ -182,6 +182,7 @@ export class Monster {
       if (PACE.armor && kind !== 'nuke') { const a = 1 + PACE.armor * this.R; amount /= a; if (hpAmt > 0) hpAmt /= a; } // military fire: a titan shrugs it off more than a hatchling does
     }
     const L = this.lvl.regen, arm = L >= 3 ? 0.6 : L >= 2 ? 0.8 : 1; amount *= arm; if (hpAmt > 0) hpAmt *= arm;
+    if (this.inK) { const k = this.inK(src, kind); amount *= k; if (hpAmt > 0) hpAmt *= k; }   /* STORY: difficulty (js/story_diff.js) */
     if (this.downed > 0) amount *= CMB.downDmg;
     const loss = hpLoss(this, amount, hpAmt, isMon), want = amount;
     // floor: never below the start mass, never below the mass of the evolution form the monster is in (damage cannot un-evolve), and
