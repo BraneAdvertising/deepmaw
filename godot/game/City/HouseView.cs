@@ -10,7 +10,7 @@ namespace Deepmaw;
 /// <summary>Draws the houses that core/City/Breaking has opened, and the masses that fall out of them. Meshes are worked out on worker threads and handed to the card a few at a time.</summary>
 public partial class HouseView : Node3D
 {
-    sealed class Job { public House House; public Fall Fall; public int Version; public byte[] Cells; public readonly RuinMesh Mesh = new(); public readonly Ruin Ruin = new(); public Action Run; public Vector3[] P, N; public float[] D; public int[] I; }
+    sealed class Job { public House House; public Fall Fall; public int Version; public byte[] Cells; public readonly RuinMesh Mesh = new(); public readonly Ruin Ruin = new(); public Action Run; public ArrayMesh Made; }
     sealed class Drawn { public MeshInstance3D Node; public int Version = -1; public bool Busy; public int Pieces; }
     sealed class Piece { public MeshInstance3D Node; public Fall Fall; public House House; public float Rest; }
     const int Resting = 10; const float RestFor = 70;
@@ -32,19 +32,28 @@ public partial class HouseView : Node3D
     static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
     void Ask(House h, Fall f)
     {
-        var j = idle.Count > 0 ? idle.Pop() : null; if (j == null) { var k = j = new Job(); k.Run = () => { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Fall != null); Pack(k); done.Enqueue(k); }; }
+        var j = idle.Count > 0 ? idle.Pop() : null; if (j == null) { var k = j = new Job(); k.Run = () => { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Fall != null); k.Made = Hand(k.Mesh); done.Enqueue(k); }; }
         j.House = h; j.Fall = f; j.Version = h.Version; if (j.Cells == null || j.Cells.Length < h.Cells.Length) j.Cells = new byte[h.Cells.Length]; if (f == null) Array.Copy(h.Cells, j.Cells, h.Cells.Length); else { Array.Clear(j.Cells); foreach (int k in f.Rooms) j.Cells[k] = 1; }
         Task.Run(j.Run);
     }
-    static void Pack(Job j)
+    /* Arrays for the engine are lent and taken back: new ones for every bite are big enough to start a full collection each time (17 a minute). Sizes go in quarter steps, so that they fit again; what is over is a point nobody uses and triangles without area. */
+    static class Lent<T>
     {
-        var m = j.Mesh; int n = m.Points; j.P = new Vector3[n]; j.N = new Vector3[n]; j.D = new float[n * 4]; j.I = new int[m.Corners]; for (int i = 0; i < n; i++) { j.P[i] = new(m.Pos[i * 3], m.Pos[i * 3 + 1], m.Pos[i * 3 + 2]); j.N[i] = new(m.Nor[i * 3], m.Nor[i * 3 + 1], m.Nor[i * 3 + 2]); }
-        Array.Copy(m.Data, j.D, n * 4); Array.Copy(m.Index, j.I, m.Corners);
+        static readonly ConcurrentDictionary<int, ConcurrentBag<T[]>> shelf = new();
+        public static T[] Take(int n) => shelf.TryGetValue(n, out var b) && b.TryTake(out var a) ? a : new T[n];
+        public static void Back(T[] a) { var b = shelf.GetOrAdd(a.Length, _ => new()); if (b.Count < 6) b.Add(a); }
     }
-    ArrayMesh Hand(Job j)
+    static int Step(int n, int unit) { int k = unit; while (k * 2 <= n) k *= 2; int q = Math.Max(k / 4, unit); return (n + q - 1) / q * q; }
+    /// <summary>Runs on a worker thread: sorting and packing the points is the dear part (up to 9 ms), putting the mesh into the picture is not.</summary>
+    ArrayMesh Hand(RuinMesh m)
     {
-        var mesh = new ArrayMesh(); if (j.I.Length == 0) return mesh; var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = j.P; a[(int)Mesh.ArrayType.Normal] = j.N; a[(int)Mesh.ArrayType.Custom0] = j.D; a[(int)Mesh.ArrayType.Index] = j.I;
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin); return mesh;
+        var mesh = new ArrayMesh(); if (m.Corners == 0) return mesh; int n = m.Points, all = Step(n, 64), corners = Step(m.Corners, 192);
+        var P = Lent<Vector3>.Take(all); var N = Lent<Vector3>.Take(all); var D = Lent<float>.Take(all * 4); var I = Lent<int>.Take(corners);
+        for (int i = 0; i < n; i++) { P[i] = new(m.Pos[i * 3], m.Pos[i * 3 + 1], m.Pos[i * 3 + 2]); N[i] = new(m.Nor[i * 3], m.Nor[i * 3 + 1], m.Nor[i * 3 + 2]); }
+        for (int i = n; i < all; i++) { P[i] = P[0]; N[i] = N[0]; } Array.Copy(m.Data, D, n * 4); Array.Clear(D, n * 4, (all - n) * 4); Array.Copy(m.Index, I, m.Corners); Array.Clear(I, m.Corners, corners - m.Corners);
+        using var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = P; a[(int)Mesh.ArrayType.Normal] = N; a[(int)Mesh.ArrayType.Custom0] = D; a[(int)Mesh.ArrayType.Index] = I;   // the engine takes copies
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift)); mesh.SurfaceSetMaterial(0, skin);
+        Lent<Vector3>.Back(P); Lent<Vector3>.Back(N); Lent<float>.Back(D); Lent<int>.Back(I); return mesh;
     }
     MeshInstance3D Put(House h) { var n = new MeshInstance3D { Position = Foot(h) }; AddChild(n); n.SetInstanceShaderParameter(Names.Of("house"), look(h.Id)); return n; }
 
@@ -61,10 +70,10 @@ public partial class HouseView : Node3D
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); for (int most = wait ? 1000 : 3; most > 0 && done.TryDequeue(out var j); most--)
         {
             var d = drawn[j.House.Id];
-            if (j.Fall != null) { var n = Put(j.House); n.Mesh = Hand(j); pieces.Add(new Piece { Node = n, Fall = j.Fall, House = j.House }); d.Pieces--; }
+            if (j.Fall != null) { var n = Put(j.House); n.Mesh = j.Made; pieces.Add(new Piece { Node = n, Fall = j.Fall, House = j.House }); d.Pieces--; }
             else if (d.Pieces > 0 && !wait) { done.Enqueue(j); if (done.Count == 1) break; continue; }   // the piece first, or there would be a hole for a moment
-            else { if (d.Node == null) { d.Node = Put(j.House); Took?.Invoke(j.House.Id); } d.Node.Mesh = Hand(j); d.Version = j.Version; d.Busy = false; }
-            idle.Push(j); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; WorstUpload = Math.Max(WorstUpload, ms); if (ms > 2 && !wait) break;
+            else { if (d.Node == null) { d.Node = Put(j.House); Took?.Invoke(j.House.Id); } d.Node.Mesh = j.Made; d.Version = j.Version; d.Busy = false; }
+            j.Made = null; idle.Push(j); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; WorstUpload = Math.Max(WorstUpload, ms); if (ms > 2 && !wait) break;
         }
         int rest = 0; for (int i = pieces.Count - 1; i >= 0; i--) { var p = pieces[i]; Pose(p, blend); if (!p.Fall.Landed) continue; if (p.Rest == 0) p.Rest = time; float old = time - p.Rest; if (++rest > Resting || old > RestFor + 6 || p.Fall.Rooms.Length < 14 && old > 0.1f) { p.Node.QueueFree(); pieces.RemoveAt(i); } }
     }

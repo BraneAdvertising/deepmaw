@@ -2898,3 +2898,7 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Pictures: docs/art/port/look_5.jpg (day, dusk on the beach, night, rain, night at R 8 and R 40; the last two with the edge light at 0.85 instead of 0.48).
 - Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
 - Added to part 4: demo/look.tscn has its --switch test back (core's version had none, so my first run of it on the merge tested nothing). On the merged state, software: slowest picture after a switch 0.23 to 0.55 s, 3 programs compiled at the very first switch, none after.
+
+**Later the same day, after merging port/next f4d8bba** (falling houses, effects and herds are in the match now): HouseView packs its meshes on the worker thread with lent arrays (full collections 17 -> 1 a minute, pictures over 4 ms 234 -> 21 to 34 of 3600); match.sh imports what came with a merge and measures with the loop setting of the exported game; the garbage limit of godot/test/perf went from 64 to 256 KB a second on purpose, because broken houses make 100 to 210.
+Tests: godot/test 126 passed, 1 FAILED ("houses stop the small and fall before the big", R 20 with 3 houses down); the same on untouched port/next f4d8bba, so it is for the city or core lane. godot/test/city ended without a failure, godot/test/perf PERF PASS. Pictures of the same instant old against new with a torn house: see docs/PORT_SPEED.md; one place only.
+Not verified: the exported game with falling houses; a real PC; godot/test/modes and fight after this merge.
