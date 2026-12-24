@@ -64,7 +64,7 @@ public partial class BudgetDemo : Node3D
             main.SetProcess(false); if (still = frame++ > 3) { all = Now(); Collect(main); sun = GetTree().Root.FindChildren("*", "DirectionalLight3D", true, false).OfType<DirectionalLight3D>().FirstOrDefault(l => l.ShadowEnabled); if (Main.Arg("pic") is string f) GetViewport().GetTexture().GetImage().SaveJpg(f, 0.85f); turn = 0; frame = 0; Hide(); } return;
         }
         if (turn < views.Count) { if (frame++ < 3) return; shares.Add((views[turn].name, all - Now())); views[turn].node.Visible = was; turn++; frame = 0; if (turn < views.Count) Hide(); else if (sun != null) sun.ShadowEnabled = false; return; }
-        if (turn == views.Count) { if (frame++ < 3) return; noShadow = Now(); if (sun != null) sun.ShadowEnabled = true; turn++; Report(); Play(); GetTree().Quit(); }
+        if (turn == views.Count) { if (frame++ < 3) return; noShadow = Now(); if (sun != null) sun.ShadowEnabled = true; turn++; Report(); Play(); OS.Kill(OS.GetProcessId()); }
     }
     bool was; void Hide() { was = views[turn].node.Visible; views[turn].node.Visible = false; }
     void Report()

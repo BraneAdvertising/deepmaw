@@ -12,7 +12,7 @@ public partial class KaijuView : Node3D
     public override void _Ready()
     {
         string who = m.Species.ToString().ToLowerInvariant(); if (!ResourceLoader.Exists($"res://assets/kaiju/{who}_f0.glb")) who = "deepmaw";   // until all four are here
-        for (int i = 0; i < 4; i++) { forms[i] = GD.Load<PackedScene>($"res://assets/kaiju/{who}_f{i}.glb").Instantiate<Node3D>(); forms[i].Visible = false; AddChild(forms[i]); }
+        for (int i = 0; i < 4; i++) { forms[i] = GD.Load<PackedScene>($"res://assets/kaiju/{who}_f{i}.glb").Instantiate<Node3D>(); forms[i].Visible = false; if (Main.Arg("nopack") == null) KaijuPack.Of(forms[i]); AddChild(forms[i]); }
     }
     public void Draw(float blend, float dt)
     {
