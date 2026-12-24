@@ -4980,3 +4980,12 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
+
+## 2026-12-24 (late evening) - speed lane: memory on the card, programs after the start, level upward
+- **Goal (from the lead session):** why Low fills 16 GB; memory at each level; the 23 programs after the start; no picture over 50 ms in the first 60 s; a level change upward without a stall; space on Low; the flesh compared in pictures.
+- **Done:** `Look/CardBook.cs` + `tools/port/memory.sh` (what lies on the card), `Look/Sized.cs` (monsters from 2048 on for Low and Medium; the late lane had made the same, one was kept), `Quality.Wanted`, `Stage.Higher`, `Look/Readying.cs` (the bar), `Look.Built`, `SeaAnimal.First`, programs.sh names what is new in the scene and plays a level change (`--to=high`).
+- **Numbers:** docs/PORT_SPEED.md, "late evening".
+- **Tests:** programs.sh PASS at R 1, 12, 40, 300, 5000, 30 000 000 (High) and Low to High at R 12. Flesh old against new: one hit, one meal, equal bit by bit; with the flesh off 11,726 pixels differ.
+FINALTESTS
+- **Wrong on the way:** I first took the 23 programs for a queue that was still being worked off, then for the dolphin; both were refuted by the next run.
+- **Not verified:** a real card, Windows, programs.sh on Medium and Ultra, the level change in story and Survival, how long a level change online stalls.
