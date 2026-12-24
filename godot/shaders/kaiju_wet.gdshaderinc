@@ -1,0 +1,13 @@
+// Wet skin and fur: darker and shining, up to where the water stood (core/Body/Mover.Swim.cs: Wet, WetLine), and all over in the rain. It dries in patches. While water still runs off (game/Fx/FxWet.cs), bright films slide down.
+global uniform vec4 look_wet;   // rain, wet, night, seconds (game/Look/Look.cs)
+uniform vec2 water = vec2(0.0, 0.0);   // how wet; how high on the model
+uniform vec2 runs = vec2(0.0, 0.0);    // how much still runs down, 1 to 0; for how many seconds
+varying float high; varying vec2 beside;
+float wet_h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float wet_n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wet_h(i), wet_h(i + vec2(1, 0)), f.x), mix(wet_h(i + vec2(0, 1)), wet_h(i + vec2(1, 1)), f.x), f.y); }
+void soak(inout vec3 c, inout float rough, inout float metal, vec2 uv, float much) {
+	float w = 0.8 * look_wet.y, sea = 0.0;
+	if (water.x > 0.0) { float ragged = 0.10 * sin(uv.x * 173.0 + 3.0 * sin(uv.y * 91.0)) + 0.06 * sin(uv.y * 257.0); sea = (1.0 - smoothstep(water.y - 0.16, water.y + 0.06, high + ragged)) * smoothstep(1.0 - water.x, 1.25 - water.x, 0.25 + 0.75 * wet_n(beside * 3.1 + high * 1.7)); w = max(w, sea); }
+	if (w <= 0.0) return; c = mix(c, c * c * 0.35 + c * 0.42, 0.85 * w * much); rough = mix(rough, max(0.10, min(rough * 0.36, 0.24)), 0.9 * w);
+	if (runs.x > 0.0 && sea > 0.0) { vec2 p = vec2((beside.x + beside.y * 0.7) * 9.0, high * 1.6 + runs.y * 2.6); float s = smoothstep(0.62, 0.80, wet_n(p) * 0.65 + wet_n(p * vec2(2.3, 1.7) + 3.0) * 0.35) * sea * runs.x; c = mix(c, vec3(0.62, 0.70, 0.73), 0.55 * s); rough = mix(rough, 0.08, s); metal *= 1.0 - s; }
+}

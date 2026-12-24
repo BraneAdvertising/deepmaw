@@ -226,7 +226,7 @@ public partial class Fx : Node3D
     /// <summary>Turns what happened in the rules into effects.</summary>
     public void Apply(List<SimEvent> events, World w, Core.Combat.Army army = null)
     {
-        town = w.Breaking; w0 = w;
+        town = w.Breaking; if (w0 != w) { w0 = w; Puffs.Water = (x, z) => w.Island.HeightAt(x, z) < -0.3f; }
         foreach (var e in events)
         {
             var at = new Vector3(e.X, e.Y, e.Z);

@@ -6,18 +6,18 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>
-/// Out of the sea: water sheets off the back for two or three seconds, the hide stays dark and shining and dries in patches, and the feet leave wet prints on street and grass.
+/// Out of the sea: water sheets off the back for two or three seconds, and the feet leave wet prints on street and grass while the hide is wet. How wet it is, and up to where, is the core's (Body/Mover.Swim.cs); how that looks is shaders/kaiju_wet.gdshaderinc.
 /// It goes by where the drawn body stands against the drawn sea, so it holds for a leap out of the deep, for wading ashore and for the walk ashore before a match (KaijuView.Enter) alike.
 /// </summary>
 public partial class Fx
 {
-    /// <summary>Seconds in which the water runs off, and in which the hide dries (for R 1; a giant holds it longer).</summary>
-    const float Runs = 2.6f, Dries = 38; struct Damp { public float Wet, Line, Run, Next, Deep; }
+    /// <summary>Seconds in which the water runs off.</summary>
+    const float Runs = 2.6f; struct Damp { public float Wet, Line, Run, Next, Deep; }
     readonly Dictionary<KaijuView, Damp> damp = new(); readonly List<KaijuView> dryUp = new(); const int Prints = 96; MultiMeshInstance3D wetPrints; readonly float[] printBuf = new float[Prints * 16], printLeft = new float[Prints]; int nextPrint, printWarm; public int WetPrints { get; private set; }
     /// <summary>For pictures: how wet somebody is, and how much still runs off.</summary>
     public (float Wet, float Run) WetOf(KaijuView v) => damp.TryGetValue(v, out var d) ? (d.Wet, d.Run) : (0, 0);
-    /// <summary>For pictures: as if it had just come out of the sea.</summary>
-    public void Drench(KaijuView v) => damp[v] = new Damp { Wet = 1, Line = 2.6f, Run = 1 };
+    /// <summary>For pictures: the water starts to run now.</summary>
+    public void Drench(KaijuView v) { damp.TryGetValue(v, out var d); d.Run = 1; damp[v] = d; }
     void MakePrints()
     {
         AddChild(wetPrints = new MultiMeshInstance3D { Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new PlaneMesh { Size = new Vector2(2, 2) }, InstanceCount = Prints, VisibleInstanceCount = 1 }, MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/wetprint.gdshader"), RenderPriority = -4 }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-50000, -400, -50000, 100000, 800, 100000) }); wetPrints.Multimesh.SetInstanceTransform(0, new Transform3D(Basis.Identity, new Vector3(0, -390, 0)));   // drawn once while the game loads
@@ -32,11 +32,10 @@ public partial class Fx
     void Soak(KaijuView v, Core.Body.Mover mv, Vector3 eye, float dt)
     {
         damp.TryGetValue(v, out var d); float r = MathF.Max(0.05f, mv.Scale), x = mv.Root.X, z = mv.Root.Z, deep = w0.Island.HeightAt(x, z) > 0.5f * r + 1 ? -1 : (w0.Sea.Height(x, z, w0.Time) - mv.Root.Y) / r, slow = MathF.Pow(MathF.Max(0.5f, r), 0.25f);
-        if (deep > 0.2f && deep + 0.1f >= d.Line * d.Wet) { d.Wet = 1; d.Line = MathF.Min(3.2f, deep + 0.12f); }
-        else { if (d.Deep > 0.35f && d.Line - deep > 0.35f && d.Run <= 0 && d.Wet > 0.97f) d.Run = 1; if (deep < d.Line - 0.3f) d.Wet = MathF.Max(0, d.Wet - dt / (Dries * slow)); }
-        if (deep > 0.35f) d.Deep = deep; else d.Deep = MathF.Max(0, d.Deep - dt * 0.4f); float bare = d.Line - MathF.Max(deep, 0);
+        d.Wet = mv.Wet; d.Line = mv.WetLine; deep = MathF.Min(deep, 2.4f); d.Deep = MathF.Max(d.Deep, deep); if (d.Deep - MathF.Max(deep, 0) > 0.35f && d.Run <= 0) { d.Run = 1; d.Deep = MathF.Max(deep, 0); }   // it has come out by another third of its size: now it runs
+        float bare = d.Line - MathF.Max(deep, 0);
         if (d.Run > 0) { d.Run = MathF.Max(0, d.Run - dt / (Runs * MathF.Min(slow, 1.35f))); if (bare > 0.2f && (d.Next -= dt) <= 0 && eye.DistanceTo(new Vector3(x, mv.Root.Y, z)) < 60 * r + 60) { d.Next = 1 / 30f; Sheets(mv, d, r); } }
-        damp[v] = d; v.Soak(d.Wet, d.Line, d.Run, dt);
+        damp[v] = d; v.Run(d.Run, dt);
     }
     /// <summary>Curtains that tear off the back, the flanks and the jaw, and fall with the weight of water however big the body is.</summary>
     void Sheets(Core.Body.Mover mv, in Damp d, float r)

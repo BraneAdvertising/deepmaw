@@ -23,7 +23,7 @@ public sealed class Entrance
     void Put(float dt)
     {
         float u = Num.Clamp01(t / Walk), left = MathF.Pow(1 - u, 1.5f), v = u < 1 ? rate * far * 1.5f * MathF.Sqrt(1 - u) / Walk : 0, r = real.R; var g = Ghost; g.R = g.PrevR = r; g.X = g.PrevX = real.X - dirX * far * left; g.Z = g.PrevZ = real.Z - dirZ * far * left; g.Yaw = g.PrevYaw = u < 1 ? real.Yaw * u * u + MathF.Atan2(dirX, dirZ) * (1 - u * u) : real.Yaw;
-        float ground = w.Island.HeightAt(g.X, g.Z), sea = ground < 3 ? w.Sea.Under(g.X, g.Z, r, w.Time) : 0; g.Depth = MathF.Max(0, sea - ground); g.Y = g.PrevY = MathF.Max(ground, sea - 1.25f * r); g.Vx = dirX * v; g.Vz = dirZ * v; g.SpeedNow = v; g.Air = false; if (g.StrideLength > 0) g.Stride += v * dt / g.StrideLength;
+        float ground = w.Island.HeightAt(g.X, g.Z), sea = ground < 3 ? w.Sea.Under(g.X, g.Z, r, w.Time) : 0; g.Depth = MathF.Max(0, sea - ground); g.Y = g.PrevY = MathF.Max(ground, sea - 1.25f * r); g.Vx = dirX * v; g.Vz = dirZ * v; g.SpeedNow = v; g.In.MoveX = u < 0.8f ? dirX : 0; g.In.MoveZ = u < 0.8f ? dirZ : 0; g.Air = false; if (g.StrideLength > 0) g.Stride += v * dt / g.StrideLength;
     }
     public void Step(float dt)
     {

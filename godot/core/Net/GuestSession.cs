@@ -14,7 +14,7 @@ public sealed class GuestSession
     private const int Ring = 128;
     private readonly ITransport _net; private readonly INetSim _sim; private int _species; private string _name = ""; private bool _card; private readonly ulong _token; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
     private readonly PlayerInput[] _in = new PlayerInput[Ring]; private readonly ActorState[] _pred = new ActorState[Ring]; private readonly Frame[] _snap = new Frame[32]; private readonly Frame _scratch = new(); private int _head;
-    private double _frac, _view, _hostTick, _jit; private int _sinceHeard, _events, _newest = -1; private float _ex, _ey, _ez; private bool _hello;
+    private double _frac, _view, _hostTick, _jit; private int _sinceHeard, _events, _newest = -1; private float _ex, _ey, _ez, _gx, _gy, _gz /* how fast what is left of a correction is running off */; private bool _hello;
     public GuestState State { get; private set; } = GuestState.Connecting;
     public Refusal Why { get; private set; }
     public int Seat { get; private set; } = -1;
@@ -58,7 +58,7 @@ public sealed class GuestSession
         double delay = Math.Min(24, _gap + 1 + 2 * _jit), target = _hostTick - delay, d = target - (_view + seconds * NetConst.Rate); _view = Math.Abs(d) > 60 ? target : _view + seconds * NetConst.Rate * (1 + Math.Clamp(d * 0.05, -0.12, 0.12));   // time runs at most an eighth faster or slower: nobody leaps
         if (_newest >= 0) { Pictures++; if (_view > _newest) Starved++; }
         ViewLag = Math.Clamp((int)Math.Round(Tick - _view), 0, 63);   // the host plays my input at MY tick: that far back lies what I saw
-        float k = MathF.Exp(-10f * (float)seconds); _ex *= k; _ey *= k; _ez *= k;
+        Glide(ref _ex, ref _gx, (float)seconds); Glide(ref _ey, ref _gy, (float)seconds); Glide(ref _ez, ref _gz, (float)seconds);
     }
     private double _lead = 3, _aim = 3, _gap = NetConst.SnapEvery; private int _missed = -1, _from, _seq; private bool _sure;
     private double Lead() => _aim;                           // ticks an input should lie at the host before its turn: more after every one that was missing there, slowly less when all is well
@@ -127,11 +127,13 @@ public sealed class GuestSession
         if (Tick <= tick || Tick - tick >= Ring) { _pred[Tick % Ring] = truth; return; }
         ActorState mine = _pred[tick % Ring], before = _pred[Tick % Ring]; _pred[tick % Ring] = truth; bool off = mine.X != truth.X || mine.Y != truth.Y || mine.Z != truth.Z; for (int f = 3; f < ActorState.Fields && !off; f++) off = mine[f] != truth[f]; if (!off) return;
         for (int t = tick + 1; t <= Tick; t++) { ActorState s = _pred[(t - 1) % Ring]; _sim.PredictOwn(ref s, _in[t % Ring], t); _pred[t % Ring] = s; }
-        ref ActorState now = ref _pred[Tick % Ring]; float dx = (before.X - now.X) / NetConst.Unit, dy = (before.Y - now.Y) / NetConst.Unit, dz = (before.Z - now.Z) / NetConst.Unit, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz); if (first || d <= 0) return; if (((mine.Flags ^ truth.Flags) & (int)ActorFlags.Alive) != 0) { _ex = _ey = _ez = 0; return; }   // swallowed, or back at the beach
-        if (d > 0.01f + 0.01f * now.Size / NetConst.SizeUnit) Corrections++; /* a hair's breadth is rounding, not a correction */ CorrectionSum += d; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, now.Size / NetConst.SizeUnit); LargestShare = Math.Max(LargestShare, d / R); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0;   // far off: simply be there
+        ref ActorState now = ref _pred[Tick % Ring]; float dx = (before.X - now.X) / NetConst.Unit, dy = (before.Y - now.Y) / NetConst.Unit, dz = (before.Z - now.Z) / NetConst.Unit, d = MathF.Sqrt(dx * dx + dy * dy + dz * dz); if (first || d <= 0) return; if (((mine.Flags ^ truth.Flags) & (int)ActorFlags.Alive) != 0) { _ex = _ey = _ez = _gx = _gy = _gz = 0; return; }   // swallowed, or back at the beach
+        if (d > 0.01f + 0.01f * now.Size / NetConst.SizeUnit) Corrections++; /* a hair's breadth is rounding, not a correction */ CorrectionSum += d; LargestCorrection = Math.Max(LargestCorrection, d); float R = Math.Max(0.1f, now.Size / NetConst.SizeUnit); LargestShare = Math.Max(LargestShare, d / R); if (d < 8 * R + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = _gx = _gy = _gz = 0;   // far off: simply be there
     }
+    /// <summary>What is left of a correction runs off like a damped spring: it sets off gently, is quickest after 0.07 s and has 5 % left after 0.34 s. Thrown by somebody else, a body is told so a round trip later, up to four radii from where it is shown; a glide that began at its full speed was seen as a leap.</summary>
+    private static void Glide(ref float e, ref float v, float dt) { const float w = 14; float a = (v + w * e) * dt, k = MathF.Exp(-w * dt); v = (v - w * a) * k; e = (e + a) * k; }
     private ActorState _shown; private bool _any;
-    private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor < 0 || _newest < 0) return; ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; float dx = (_shown.X - t.X) / NetConst.Unit, dy = (_shown.Y - t.Y) / NetConst.Unit, dz = (_shown.Z - t.Z) / NetConst.Unit; if (_any && ((_shown.Flags ^ t.Flags) & (int)ActorFlags.Alive) == 0 && MathF.Sqrt(dx * dx + dy * dy + dz * dz) < 8 * t.Size / NetConst.SizeUnit + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = 0; }   // a glide here too
+    private void Rebase() { for (int i = 0; i < Ring; i++) _in[i] = Input; if (Actor < 0 || _newest < 0) return; ActorState t = _scratch.A[Actor]; for (int i = 0; i < Ring; i++) _pred[i] = t; float dx = (_shown.X - t.X) / NetConst.Unit, dy = (_shown.Y - t.Y) / NetConst.Unit, dz = (_shown.Z - t.Z) / NetConst.Unit; if (_any && ((_shown.Flags ^ t.Flags) & (int)ActorFlags.Alive) == 0 && MathF.Sqrt(dx * dx + dy * dy + dz * dz) < 8 * t.Size / NetConst.SizeUnit + 2) { _ex += dx; _ey += dy; _ez += dz; } else _ex = _ey = _ez = _gx = _gy = _gz = 0; }   // a glide here too
 
     /// <summary>my own body now, with what is left of a correction laid over it (metres of the tier)</summary>
     public ActorState Own(out float x, out float y, out float z) { ActorState a = _pred[Tick % Ring]; _shown = a; _any = true; float t = (float)Math.Min(1, _frac) / NetConst.Rate / NetConst.Unit;   // between two steps it goes on: a 144 Hz picture must not see 60 steps

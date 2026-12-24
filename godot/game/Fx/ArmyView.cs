@@ -35,7 +35,7 @@ public partial class ArmyView : Node3D
     public ArmyView() { }
     public ArmyView(World world, Fx effects) { w = world; fx = effects; }
 
-    static Mesh Take(string name) { var s = GD.Load<PackedScene>($"res://assets/army/{name}.glb").Instantiate(); Mesh m = null; void Look(Node n) { if (n is MeshInstance3D q) m = q.Mesh; foreach (var c in n.GetChildren()) Look(c); } Look(s); s.Free(); return m; }
+    internal static Mesh Take(string name) { var s = GD.Load<PackedScene>($"res://assets/army/{name}.glb").Instantiate(); Mesh m = null; void Look(Node n) { if (n is MeshInstance3D q) m = q.Mesh; foreach (var c in n.GetChildren()) Look(c); } Look(s); s.Free(); return m; }
     public override void _Ready()
     {
         var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/army.gdshader") }; mat.SetShaderParameter(Names.Of("noise"), new NoiseTexture2D { Width = 256, Height = 256, Seamless = true, Normalize = true, GenerateMipmaps = true, Noise = new FastNoiseLite { Seed = 8, Frequency = 0.03f, FractalOctaves = 5 } });
