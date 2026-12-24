@@ -157,7 +157,7 @@ public partial class OnlineGame : Node3D
     {
         if (_pic > 0) System.Threading.Thread.Sleep(_pic); dt = Real(dt);
         _t0 += dt; _lan?.Update(dt); Refresh(); if (_find && _t == null && _lan != null) foreach (var f in _lan.Matches.Values) { Join(f.Address, f.Port); break; }
-        if (_mid > 0 && Rules is { Stage: PartyPhase.Play }) { _secs = _t0 + _mid; _mid = 0; }
+        if (_mid > 0 && Rules is { Stage: PartyPhase.Play } && (Main.Arg("star") == null || _sim?.Story?.Match?.Finale != null)) { _secs = _t0 + _mid; _mid = 0; }
         if (_secs > 0) { string at = $"{(_h != null ? $"host, in {(_h.IsIn(1) ? 1 : 0)} loading {_h.Loading(1)}" : $"guest {_g?.State} busy {_g?.Busy}")} {Rules?.Stage}"; if (at != _was) { _was = at; GD.Print($"ONLINE {_t0:0.0} s {at}, {Engine.GetProcessFrames()} pictures"); } }
         ulong u = Time.GetTicksUsec(); if (_t != null) Play((float)dt); if (_t0 > 5) _worst = Math.Max(_worst, (Time.GetTicksUsec() - u) / 1000.0); if ((_hint -= dt) < 0 && !_left) _msg.Text = _g is { State: GuestState.Playing, Silence: > 2 } ? "Connection lost. Waiting\u2026" : "";
         if (_secs > 0 && _t0 >= _secs) { _secs = -1; Report(); }
