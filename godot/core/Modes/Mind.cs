@@ -17,7 +17,7 @@ public sealed class Mind
     public readonly Monster M; public readonly Skill Skill; public readonly Nature Nature; public Wish Wish { get; private set; }
     /// <summary>Behind a house and not seen: the map and the tag do not show it.</summary>
     public bool Hidden { get; private set; }
-    readonly Match g; readonly float growth, speed; readonly Forage food = new(); readonly float[] grudge = new float[16];
+    readonly Match g; readonly float growth, speed; readonly Forage food = new(); readonly Ai.Refuge refuge = new(); readonly float[] grudge = new float[16];
     float think, until, next, ran, rest, felt = -99, x, z, wait; int foe = -1, prize = -1, falls; bool well = true;
     /// <summary>It smells blood: somebody hurt this much, who is worse off than itself, it runs after faster (by Chase times its aggression). Without it running away and healing beat every fight: a newcomer won 97 % of the Normal duels that way and 60 % by standing.</summary>
     public static float Scent = 0.5f, Chase = 0.4f;
@@ -43,10 +43,10 @@ public sealed class Mind
             case Wish.Seek: if (!food.OnTheWay(w, M, x, z)) Forage.Head(M, x, z); break;
             case Wish.Prize: Forage.Head(M, x, z); break;
             case Wish.Lurk: if ((x - M.X) * (x - M.X) + (z - M.Z) * (z - M.Z) > M.R * M.R) Forage.Head(M, x, z); else M.In.MoveX = M.In.MoveZ = 0; break;
-            case Wish.Flee: var o = w.Monsters[foe]; float dx = M.X - o.X, dz = M.Z - o.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, r = MathF.Sqrt(M.X * M.X + M.Z * M.Z) + 1e-3f, edge = Num.Smooth(120, 20, w.Island.Inland(M.X, M.Z)) * Num.Smooth(60, 30, M.R); /* a big one may as well swim */ M.In.MoveX = dx / l - 1.3f * edge * M.X / r; M.In.MoveZ = dz / l - 1.3f * edge * M.Z / r; M.In.Run = true; M.In.Dash = l < 3.5f * (M.R + o.R) && MathF.Cos(Num.AngDiff(M.Yaw, MathF.Atan2(M.In.MoveX, M.In.MoveZ))) > 0.5f && M.Powers.Ready(Power.Dash); /* a leap out of its jaws */ ran += dt; break;
+            case Wish.Flee: var o = w.Monsters[foe]; float dx = M.X - o.X, dz = M.Z - o.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, r = MathF.Sqrt(M.X * M.X + M.Z * M.Z) + 1e-3f, edge = Num.Smooth(120, 20, w.Island.Inland(M.X, M.Z)) * Num.Smooth(60, 30, M.R); /* a big one may as well swim */ M.In.Down = false; if (Skill.Aggression >= Ai.Refuge.Knows && refuge.Go(w, M, o, dt)) { ran += refuge.Covered ? 0.4f * dt : dt; break; }   /* fight lane: Hard ones dive */ M.In.MoveX = dx / l - 1.3f * edge * M.X / r; M.In.MoveZ = dz / l - 1.3f * edge * M.Z / r; M.In.Run = true; M.In.Dash = l < 3.5f * (M.R + o.R) && MathF.Cos(Num.AngDiff(M.Yaw, MathF.Atan2(M.In.MoveX, M.In.MoveZ))) > 0.5f && M.Powers.Ready(Power.Dash); /* a leap out of its jaws */ ran += dt; break;
         }
     }
-    void Become(Wish v) { if (v == Wish) return; if (Wish == Wish.Fight || Wish == Wish.LastStand) g.Brawl.Rest(M.Id); if (v != Wish.Lurk) Hidden = false; M.In = default; Wish = v; }
+    void Become(Wish v) { if (v == Wish) return; if (Wish == Wish.Fight || Wish == Wish.LastStand) g.Brawl.Rest(M.Id); if (v != Wish.Lurk) Hidden = false; M.In = default; Wish = v; refuge.Forget(); }
 
     void Decide(World w)
     {

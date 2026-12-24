@@ -3238,3 +3238,11 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Giants: the army takes at most a quarter of a giant's health in a minute (R 20 and up: measured 24 %), and after 30 s of a fight between two giants it looks on.
 - Tests: test/fight all pass (6 new), test/modes all pass (newcomer 79 / 42 / 31 % on the meadow), test 191 passed, 0 failed; the game builds.
 - Not verified: on screen; soldiers do not break, climb or enter anything and do not carry rockets.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): cover, refit, a fight between houses
+- core/Ai/Refuge.cs (new), one insertion in core/Modes/Mind.cs: a hurt rival of Hard or Brutal runs into the sea and dives if deep water is near (check: 8.4 of 20 s under water with a foe 40 m behind). Rivals of every level already step behind a house when a ray hits them.
+- Tried and left out: running behind houses. With somebody as fast 60 m behind it was out of sight for 10 % of the time and lost half its lead.
+- Tuning.Might: fitted again (`-- fit 60`: 1.084, 1.21, 1.13, 0.673), measured and not kept: the species are as even with 1.127, 1.176, 1.073, 0.702 (52 / 49 / 47 / 52 against 48 / 52 / 53 / 47 %), and with the new ones a newcomer won 34 instead of 42 % on Normal. So 1.127, 1.176, 1.073, 0.702 stay.
+- Breaking.Strike for tail, dash and ray: done since dd07420 (core/Combat/Collateral.cs), now seen on screen: docs/art/port/fight_houses.jpg, DEEPMAW and GORMAUL at R 7.8 in a street, a house beside them broken open, dust.
+- Seen in that picture: the eye comes very close when houses stand all round.
+- Not verified: diving rivals and soldiers on screen; a real graphics card.
