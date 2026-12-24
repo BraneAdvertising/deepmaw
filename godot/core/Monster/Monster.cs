@@ -88,7 +88,7 @@ public sealed partial class Monster
         foreach (var o in w.Monsters)
         {
             if (o == this || !o.Alive || o.Carried || Carried || w.Mates && IsPlayer && o.IsPlayer) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R * Low(o.R) + o.R * o.Low(R));
-            if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
+            if (d < rr) { float push = (rr - d) * (o.Mass / (o.Mass + Mass)) /* the share first: at 5 million km the product is no number any more */; nx += dx / d * push; nz += dz / d * push; }
         }
         Trunks(w, ref nx, ref nz, dt);
         Bump(w, ref nx, ref nz, dt); w.Isles?.Edge(ref nx, ref nz); X = nx; Z = nz;
@@ -139,7 +139,7 @@ public sealed partial class Monster
         foreach (var o in w.Monsters)
         {
             if (o == this || !o.Alive || o.Carried || Carried || w.Mates && IsPlayer && o.IsPlayer) continue; float far = Behind + o.Behind + 2 * (R + o.R); if ((nx - o.X) * (nx - o.X) + (nz - o.Z) * (nz - o.Z) > far * far || MathF.Abs(o.Y - Y) > 1.5f * MathF.Max(R, o.R)) continue;
-            float os = MathF.Sin(o.Yaw), oc = MathF.Cos(o.Yaw), share = k * o.Mass / (o.Mass + Mass);
+            float os = MathF.Sin(o.Yaw), oc = MathF.Cos(o.Yaw), share = k * (o.Mass / (o.Mass + Mass));
             for (int q = 1; q < 4; q++)   /* its trunk against my jaws, my trunk against its jaws, trunk against trunk */
             {
                 float mine = (q & 2) != 0 ? Behind : 0, its = (q & 1) != 0 ? o.Behind : 0, dx = nx - s * mine - (o.X - os * its), dz = nz - c * mine - (o.Z - oc * its), rr = (mine > 0 ? TrunkR : 0.62f * Low(o.R)) * R + (its > 0 ? TrunkR : 0.62f * o.Low(R)) * o.R, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
@@ -177,7 +177,7 @@ public sealed partial class Monster
         int n = w.Food.Near(mx, mz, reach * 0.6f, near, 0.01f * R);
         for (int k = 0; k < n; k++)
         {
-            int e = near[k]; float size = w.Food.Size[e]; if (size > MaxFood || MathF.Abs(w.Food.Y[e] - Y) > 2 * R + size) continue;
+            int e = near[k]; float size = w.Food.Size[e]; if (size > MaxFood || MathF.Abs(w.Food.Y[e] - Y) > (w.Food.Kind[e] == (byte)Skies.OrbFood ? Skies.Pull : 2) * R + size) continue;
             bool crumb = size < Growth.EatMin * R;
             w.Emit(crumb ? EventKind.Crush : EventKind.Eat, w.Food.X[e], w.Food.Y[e], w.Food.Z[e], size, Id, e);
             if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); Eaten++; Noted(w, e); Powers.Ate((FoodKind)w.Food.Kind[e]); }

@@ -69,7 +69,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     static readonly StyleBoxFlat Dark = UiStyle.Box(UiStyle.Night, 4, new Color(UiStyle.Bone, 0.14f)), Lit = UiStyle.Box(UiStyle.Night, 4, UiStyle.Bone, 2);
     void DrawFoot(Block b)
     {
-        var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("They see you. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody has seen you", Safe) };
+        var f = S.Foot; var (word, col) = f.Danger switch { 2 => ("They see you. Run!", Danger), 1 => ("They are looking for you", UiStyle.Amber), _ => ("Nobody sees you", Safe) };
         b.Box(new Rect2(0, 8, 300, 80), Dark); b.Disc(new Vector2(24, 34), 7, col); b.Say(word, 42, 40, 17, 850, Colors.White); b.Say("Breath", 18, 70, 13, 700, UiStyle.Dim); b.Rect(74, 61, 208, 9, new Color(UiStyle.Bone, 0.16f)); b.Rect(74, 61, 208 * f.Stamina, 9, f.Winded ? Danger : f.Stamina < 0.3f ? UiStyle.Amber : UiStyle.Bone);
     }
     void DrawTools(Block b)
@@ -92,9 +92,11 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     /// <summary>The list of goals is as wide as its longest line needs, between 290 and 420.</summary>
     public float GoalsWide { get; private set; } = 290;
     protected float MeasureGoals(Block b, int head, int weight) { float w = b.Wide(S.GoalsTitle, head, 850) + 34; foreach (var g in S.Goals) w = Mathf.Max(w, 34 + b.Wide(g.Text, 14, weight) + (g.Count.Length > 0 ? 18 + b.Wide(g.Count, 14, 850) : 0) + 18); return GoalsWide = Mathf.Clamp(w, 290, 420); }
+    static Color OrbColour(Core.OrbKind k) => k switch { Core.OrbKind.Sun or Core.OrbKind.Star or Core.OrbKind.Giant => new("ffd36b"), Core.OrbKind.Cluster or Core.OrbKind.Galaxy => new("b9a8ff"), Core.OrbKind.Nebula or Core.OrbKind.Remnant => new("d06aa0"), Core.OrbKind.Hole => new("ff7a2e"), Core.OrbKind.Earth => new("4c8fd0"), Core.OrbKind.Planet => new("c08a5a"), Core.OrbKind.Ice or Core.OrbKind.Comet => new("a8d4e8"), _ => new("8d8f96") };
     protected void DrawLands(Block b, Vector2 c, float r, Color tint)
     {
-        b.Disc(c, r, new Color("0f4a63") * tint); if (S.Map != null && !S.HomeGone) b.Part(S.Map, c, r, tint, new Vector2(S.MapX, S.MapY), S.MapZoom); if (S.MapZoom > 0.999f) return;
+        b.Disc(c, r, new Color(S.Space ? "060a16" : "0f4a63") * tint); if (S.Map != null && !S.HomeGone) b.Part(S.Map, c, r, tint, new Vector2(S.MapX, S.MapY), S.MapZoom); if (S.MapZoom > 0.999f) return;
+        if (S.Space) { foreach (var l in S.Lands) { var p = new Vector2(l.X, l.Y) * 2 * r; float room = r - p.Length(); if (room < 1.5f) continue; b.Disc(c + p, Mathf.Clamp(l.R * 2 * r, 1.4f, room), OrbColour((Core.OrbKind)(l.Orb - 1)) * tint); } return; }
         foreach (var l in S.Lands) { var p = new Vector2(l.X, l.Y) * 2 * r; float R = Mathf.Max(1.2f, l.R * 2 * r), room = r - p.Length(); if (room < 1) continue; R = Mathf.Min(R, Mathf.Max(room, 1.2f)); if (R > 2.5f) b.Disc(c + p, R, new Color("c8b98a") * tint); b.Disc(c + p, R > 2.5f ? R - 1 : R, new Color("4c7d50") * tint); if (l.Town && R > 4) b.Disc(c + p, R * 0.5f, new Color("9a968a") * tint); }
     }
     void DrawPrompt(Block b)
@@ -110,12 +112,12 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         float leftTop = S.Goals.Count > 0 ? 176 + 40 + 24 * S.Goals.Count + 24 : 176, leftEnd = S.Mult > 1 ? b.Size.Y - 230 : b.Size.Y - 170, rightTop = 40 + 66 * Mathf.Min(3, S.Rivals.Count) + 20, rightEnd = b.Size.Y - 260; put = 0;
         foreach (var m in S.Marks)
         {
-            var col = m.Kind == HudState.MarkKind.Rival ? SpeciesColour(m.Species) : m.Kind == HudState.MarkKind.Food ? Safe : UiStyle.Gold; const float l = 46, r = 46, t = 132; float d = Coach?.Now != "" ? 214 : 170;   /* never under the coach's line */ var at = new Vector2(m.X * b.Size.X, m.Y * b.Size.Y); bool off = m.Off || at.X < l || at.X > b.Size.X - r || at.Y < t || at.Y > b.Size.Y - d; if (m.Kind == HudState.MarkKind.Rival && (!off || !m.Off && at.X > 0 && at.X < b.Size.X && at.Y > 0 && at.Y < b.Size.Y)) continue;   /* one sees it: no sign, also at the rim of the picture (fight lane) */
+            var col = m.Kind == HudState.MarkKind.Rival ? SpeciesColour(m.Species) : m.Kind == HudState.MarkKind.Food ? UiStyle.Bone /* white: SKRITCH is green */ : UiStyle.Gold; const float l = 46, r = 46, t = 132; float d = Coach?.Now != "" ? 214 : 170;   /* never under the coach's line */ var at = new Vector2(m.X * b.Size.X, m.Y * b.Size.Y); bool off = m.Off || at.X < l || at.X > b.Size.X - r || at.Y < t || at.Y > b.Size.Y - d; if (m.Kind == HudState.MarkKind.Rival && (!off || !m.Off && at.X > 0 && at.X < b.Size.X && at.Y > 0 && at.Y < b.Size.Y)) continue;   /* one sees it: no sign, also at the rim of the picture (fight lane) */
             if (off)
             {
                 var mid = new Vector2(b.Size.X / 2, (t + b.Size.Y - d) / 2); var dir = m.Off ? Vector2.FromAngle(m.Angle) : (at - mid).Normalized(); float k = Mathf.Min((b.Size.X / 2 - l) / Mathf.Max(0.001f, Mathf.Abs(dir.X)), (b.Size.Y - d - t) / 2 / Mathf.Max(0.001f, Mathf.Abs(dir.Y))); at = mid + dir * k; var s = dir.Orthogonal();
                 if (at.X < (S.Goals.Count > 0 ? GoalsWide + 30 : 320)) at.Y = Mathf.Clamp(at.Y, leftTop, Mathf.Max(leftTop, leftEnd)); else if (at.X > b.Size.X - 290) at.Y = Mathf.Clamp(at.Y, rightTop, Mathf.Max(rightTop, rightEnd));
-                for (int go = 0; go < 6; go++) { bool hit = false; for (int i = 0; i < put; i++) if (Mathf.Abs(placed[i].X - at.X) < 130 && Mathf.Abs(placed[i].Y - at.Y) < 46) { bool left = at.X < b.Size.X / 2; at.Y = placed[i].Y + 47; hit = true; if (at.Y > (left ? leftEnd : rightEnd)) at = new Vector2(at.X + (left ? 140 : -140), left ? leftTop : rightTop); } if (!hit) break; }
+                float room = b.Wide(m.Text, 14, 800) + 14; for (int go = 0; go < 6; go++) { bool hit = false; for (int i = 0; i < put; i++) if (Mathf.Abs(placed[i].X - at.X) < Mathf.Max(130, room) && Mathf.Abs(placed[i].Y - at.Y) < 46) { bool left = at.X < b.Size.X / 2; at.Y = placed[i].Y + 47; hit = true; if (at.Y > (left ? leftEnd : rightEnd)) at = new Vector2(at.X + (left ? 1 : -1) * (80 + Mathf.Max(80, room)), left ? leftTop : rightTop); } if (!hit) break; }
                 if (put < placed.Length) placed[put++] = at;
                 b.DrawColoredPolygon(new[] { at + dir * 17, at - dir * 9 + s * 13, at - dir * 9 - s * 13 }, new Color(0, 0, 0, 0.6f)); b.DrawColoredPolygon(new[] { at + dir * 13, at - dir * 7 + s * 9.5f, at - dir * 7 - s * 9.5f }, col); float w = b.Wide(m.Text, 14, 800) / 2; b.Say(m.Text, Mathf.Clamp(at.X, w + 14, b.Size.X - w - 14), at.Y + (dir.Y > 0.4f ? -20 : 32), 14, 800, Colors.White, 0, 0.65f);
             }
@@ -125,7 +127,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     }
 
     // ------------------------------------------------------------------ shared words and colours
-    public static Color SpeciesColour(string s) => s switch { "gormaul" => new("ff9d2e"), "skritch" => new("a8f03c"), "ferrox" => new("ff5a5a"), _ => new("38f0ff") };
+    public static Color SpeciesColour(string s) => s switch { "gormaul" => new("ff9d2e"), "skritch" => new("a8f03c"), "ferrox" => new("ff5a5a"), "food" => UiStyle.Bone, _ => new("38f0ff") };
     protected static Color HealthColour(float h) => UiSettings.ColourBlind ? (h > 0.6f ? new("3f9fe6") : h > 0.3f ? new("f0e442") : new("e8780a")) : h > 0.6f ? new("4fd91c") : h > 0.3f ? new("ffc022") : new("ff3a22");
     protected static Color Safe => UiSettings.ColourBlind ? new("56b4e9") : new("8dff5a"); protected static Color Danger => UiSettings.ColourBlind ? new("ff8c1a") : new("ff5a48");
     /// <summary>What a rival is to you: words, colour, sign.</summary>

@@ -91,8 +91,9 @@ public sealed class House
         return n;
     }
     /// <summary>Pushes a round body out of the rooms that still stand between y0 and y1. True when it moved.</summary>
-    public bool Collide(ref float x, ref float z, float radius, float y0, float y1)
+    public bool Collide(ref float x, ref float z, float radius, float y0, float y1, float step = 0)
     {
+        y0 += step;   // what is no higher than a step for this body (Town.FloorAt lets it climb 0.3 of its size) is no wall: a torn quay half a metre above the feet held a monster for minutes
         int j0 = Math.Max(0, Field(Ys, y0 - Y0)), j1 = Math.Min(Ny - 1, Field(Ys, y1 - Y0)); if (y0 > Y0 + Ys[Ny] - 0.3f) return false; bool moved = false;
         for (int pass = 0; pass < 3; pass++)
         {

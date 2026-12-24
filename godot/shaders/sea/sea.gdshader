@@ -1,6 +1,11 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_always, specular_schlick_ggx;
 // The sea. Large waves and breakers move the mesh (the same sums as core/Sea/Sea.cs), ripples and foam come from two tiles made at the start (game/Sea/SeaTiles.cs).
+uniform sampler2DArray film_a : filter_linear_mipmap_anisotropic, repeat_enable;   // the fine waves of a real wind sea, a film (game/Sea/SeaSpectrum.cs): slope x, slope z, foam left by the folding, height
+uniform sampler2DArray film_b : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool spectrum = true;   // false: the tiles that were here before, for comparison
+uniform bool film_rich = true;   // false on Low: a third of the reads
+vec4 film(sampler2DArray t, vec2 uv, float turn) { float f = fract(turn) * 64.0, i = floor(f); vec4 c = texture(t, vec3(uv, i)); if (film_rich) c = mix(c, texture(t, vec3(uv, mod(i + 1.0, 64.0))), f - i); return vec4((c.xy - 0.5) * 2.0, c.z, c.w - 0.5); }
 uniform sampler2D ripples : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D foam_tile : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
@@ -48,6 +53,11 @@ void fragment() {
 	vec2 w = vec2(0.76, 0.65); vec3 r1 = texture(ripples, p / 23.0 - w * time * 0.055).xyz, r2 = texture(ripples, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 6.1 - w.yx * time * 0.12).xyz, r3 = texture(ripples, mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)) * p / 71.0 - w * time * 0.022).xyz;
 	r1 = mix(vec3(0.5), r1, exp(-far * 0.0035)); r2 = mix(vec3(0.5), r2, exp(-far * 0.012)); vec3 r4 = texture(ripples, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p / 389.0 - w * time * 0.008).xyz;   // each size of ripple goes before its tile can be made out
 	float calm = mix(0.32, 1.0, smoothstep(0.0, 45.0, s)), gust = 0.65 + 0.7 * r3.z; vec2 sl = ((r1.xy - 0.5) * 0.55 + (r2.xy - 0.5) * 0.42 + (r3.xy - 0.5) * 0.45 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.3) * calm * (1.0 + 0.5 * gale) * gust * (0.6 + 0.8 * r4.z); float flat_far = exp(-far * 0.0006);
+	vec2 px2 = vec2(length(dFdx(p)), length(dFdy(p))); float px1 = max(1e-4, sqrt(px2.x * px2.y)), dull = 0.0, folded = 0.0, tops = 0.0; if (spectrum) {   // two films, the wide one a second time 2.7 times larger, turned, and slower by the root of that, as waves are
+		const mat2 T = mat2(vec2(0.891, 0.454), vec2(-0.454, 0.891)); vec4 a = film(film_a, p / 37.0, time / 9.0), b = film(film_b, T * p / 7.3 + 0.37, time / 4.0), c = film_rich ? film(film_a, T * p / 99.9 + 0.19, time / 14.8) : vec4(0.0); b.xy = b.xy * T; c.xy = c.xy * T;
+		float puff = (0.55 + 0.9 * r3.z) * (0.6 + 0.8 * r4.z) * calm * (1.0 + 0.6 * gale); if (film_rich) { const mat2 K = mat2(vec2(-0.515, 0.857), vec2(-0.857, -0.515)); vec4 d = film(film_b, K * p / 1.37 + 0.61, time / 1.73); b.xy += 1.0 * (d.xy * K) * smoothstep(0.045, 0.012, px1); }   /* the hand-long waves near the lens: they break the mirrored light into glitter */
+		dull = 0.20 * smoothstep(0.12, 0.015, px1);   /* near the lens the slopes too small to draw widen the mirror (the thought of LEAN mapping, Olano and Baker 2010), else each facet showed either sky or depth, in patches cut with scissors; full measure would be 0.37, but the engine's blurred sky holds the dark below the horizon too */
+		sl = (a.xy + b.xy * exp(-far * 0.012) + 0.75 * c.xy) * puff + ((r3.xy - 0.5) * 0.30 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.22) * calm; folded = max(a.z, 0.85 * c.z) * mix(0.75, 1.15, gale) * (0.55 + 0.9 * r3.z); tops = a.w + c.w; }
 	N = normalize(N + vec3(-sl.x, 0.0, -sl.y) * mix(0.45, 1.0, flat_far));
 	vec3 face = cross(dFdx(wp), dFdy(wp)); if (face.y < 0.0) face = -face;   // the wave itself says which side one sees: its ripples, asked at a flat angle, said now this, now that, in patches with hard edges
 	if (eye_wet && dot(CAMERA_POSITION_WORLD - wp, face) < 0.0) {   // seen from below (under.gdshaderinc)
@@ -68,25 +78,26 @@ void fragment() {
 	float fo = shore_foam(s, shore.y, along(p), shore.w, deep);
 	float px = length(fwidth(p)), sea_only = smoothstep(60.0, 120.0, s), sharp = mix(0.215, 0.135, gale) /* passed by under 1 % of a fair sea, a tenth of a storm */, torn = 0.10 * (r1.z - 0.5) + 0.10 * (r2.z - 0.5) * exp(-far * 0.01) + 0.05 * (r3.z - 0.5) + 0.10 * (texture(foam_tile, p / 31.0).x - 0.5);   // a crest breaks where waves crowd together, in a ragged strip; behind it the foam thins out into lace
 	vec2 fold = sea_only > 0.0 ? crowd(p, px) : vec2(0.0); fo = max(fo, sea_only * max(mix(0.95, 0.8, smoothstep(30.0, 220.0, far)) * smoothstep(sharp, sharp + 0.17, fold.x + torn), 0.52 * smoothstep(sharp - 0.03, sharp + 0.09, fold.y + torn)));
+	if (spectrum) fo = max(fo, sea_only * 0.75 * smoothstep(0.36, 0.66, folded + 0.4 * torn) * exp(-far * 0.004));   // small crests that fold over, and what they leave
 	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.35, 0.75, texture(foam_tile, along / vec2(260.0, 73.0) + 0.21).x + 0.5 * (r3.z - 0.5)) * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
 	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
 		float hull = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, hull) * smoothstep(0.72, 1.0, hull) * (0.4 + 0.4 * pace);
 		fo = max(fo, body.w * ring); }
 	/* a giant stands in the sea (look lane): white water wherever a leg cuts the surface, measured by how little water lies before what is behind it; so it fits every monster and pose. Its grain grows with the giant. */
 	float big = smoothstep(40.0, 220.0, body.z), by = length(p - body.xy) / max(body.z, 1.0), girdle = 0.0, gloom = 0.0; if (big > 0.0 && by < 2.6) {
-		float R = body.z; vec3 bw = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz, bn = normalize(cross(dFdx(bw), dFdy(bw))); float leg = smoothstep(0.92, 0.70, abs(bn.y)) /* the flat shelf of an island is no leg */, thin = max(0.0, VERTEX.z - bed.z) / R, reach = smoothstep(2.6, 1.7, by) * smoothstep(80.0, 200.0, s); vec3 l1 = texture(foam_tile, p / (R * 0.21) + vec2(time * 0.012, 0.0)).xyz, l2 = texture(foam_tile, p.yx / (R * 0.47) - vec2(0.0, time * 0.02)).xyz; float pat = 0.6 * l1.x + 0.4 * l2.x, beat = 0.5 + 0.5 * sin(time * 0.7 - by * 9.0);
+		float R = body.z; vec3 bw = (INV_VIEW_MATRIX * vec4(bed, 1.0)).xyz, bn = normalize(cross(dFdx(bw), dFdy(bw)) + vec3(0.0, 1e-12, 0.0)); float leg = smoothstep(0.92, 0.70, abs(bn.y)) /* the flat shelf of an island is no leg */, thin = max(0.0, VERTEX.z - bed.z) / R, reach = smoothstep(2.6, 1.7, by) * smoothstep(80.0, 200.0, s); vec3 l1 = texture(foam_tile, p / (R * 0.21) + vec2(time * 0.012, 0.0)).xyz, l2 = texture(foam_tile, p.yx / (R * 0.47) - vec2(0.0, time * 0.02)).xyz; float pat = 0.6 * l1.x + 0.4 * l2.x, beat = 0.5 + 0.5 * sin(time * 0.7 - by * 9.0);
 		girdle = big * reach * max(leg * smoothstep(1.3, 1.05, by) * smoothstep(0.16, 0.0, thin + 0.10 * (0.5 - pat)), 0.42 * smoothstep(0.40, 0.72, pat + 0.12 * beat + 0.5 * (texture(ripples, p / (R * 1.3) + time * 0.004).z - 0.5)) * smoothstep(1.5, 0.35, by)); gloom = big * reach * smoothstep(1.7, 0.4, by); }
 	if (plunged) fo = max(fo, hole(p).y);
 	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
 	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = max(smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo), girdle);
 	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
-	float fres = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
+	float fres = 0.02 + 0.98 * pow(max(0.0, 1.0 - nv), 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
 	vec3 seen = textureLod(screen_tex, uv, 0.0).rgb * mix(vec3(0.62, 0.6, 0.58), vec3(1.0), 1.0 - film * 0.35);
 	float lip = s < 110.0 && s > 1.0 ? shore_glow(s, shore.y, along(p)) : 0.0;   // light through the thin top of a wave
-	vec3 tone = murk * (1.0 - keep) + vec3(0.02, 0.16, 0.13) * lip * 0.5;
+	vec3 tone = murk * (1.0 - keep) + vec3(0.02, 0.16, 0.13) * lip * 0.5; if (spectrum && sea_only > 0.0) { float top = clamp(at.y * 0.55 + 0.55 * tops + 0.18, 0.0, 1.4), into = pow(max(0.0, dot(-Vw, normalize(sea_sun.xyz * vec3(1.0, 0.35, 1.0) + vec3(1e-4)))), 3.0), lean = 0.5 + 0.5 * dot(Vw, Ns); tone += vec3(0.010, 0.115, 0.095) * sea_only * sea_sun.w * top * (0.95 * into * (1.0 - 0.6 * lean) + 0.16 * lean * lean) * exp(-far * 0.0022); }   // the sun shines through the upper part of a wave that stands between it and the eye
 	ALBEDO = mix(tone * (1.0 - fres), vec3(0.80, 0.83, 0.84) * (0.72 + 0.28 * t2.y), foam);
 	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
-	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(mix(0.045, 0.34, sqrt(melt)), 0.85, foam); METALLIC = 0.0;
+	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(max(dull, mix(0.045, 0.34, sqrt(melt))), 0.85, foam); METALLIC = 0.0;
 	if (mirror_steps > 0 && foam < 0.9) { vec3 go = reflect(-Vw, normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.35))); go = normalize(vec3(go.x, max(go.y, 0.02), go.z)); float dice = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		vec4 m = shore_mirror(at + vec3(0.0, 0.05, 0.0), ball_turn(go, wp, 1.0), 0.3 + 0.015 * far, 60.0 + 4.0 * far, dice, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX); m.w *= film * (1.0 - foam); EMISSION += m.rgb * fres * m.w; SPECULAR *= 1.0 - m.w; }
 	{ float dim = 1.0 - 0.45 * gloom * (1.0 - foam); ALBEDO *= dim; EMISSION *= dim; SPECULAR *= mix(1.0, 0.6, gloom); }

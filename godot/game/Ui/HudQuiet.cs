@@ -9,22 +9,24 @@ public partial class HudQuiet : Hud
 
     protected override void DrawMe(Block b)
     {
-        var c = new Vector2(52, 54); float need = 128 + b.Wide(UiSettings.Length(S.HeightM), 36, 900) + b.Wide("eats up to " + UiSettings.Length(S.EatsUpToM), 14, 600) + 16; b.Box(new Rect2(52, 8, Mathf.Max(292, need - 52), 94), Plate); b.Disc(c, 54, new Color("050c10")); b.Disc(c, 46, new Color("123640")); b.Face(UiStyle.Portrait(S.Species), c, 46, Colors.White);
+        var c = new Vector2(52, 54); string eats = "eats up to " + UiSettings.Length(S.EatsUpToM); float Need() => 128 + b.Wide(UiSettings.Length(S.HeightM), 36, 900) + b.Wide(eats, 14, 600) + 16; float space = GetViewportRect().Size.X / 2 - 140 - 24 - 12; if (Need() > space) eats = "eats " + UiSettings.Length(S.EatsUpToM); if (Need() > space) eats = ""; float need = Need();   /* the clock's panel begins there */ b.Box(new Rect2(52, 8, Mathf.Max(292, need - 52), 94), Plate); b.Disc(c, 54, new Color("050c10")); b.Disc(c, 46, new Color("123640")); b.Face(UiStyle.Portrait(S.Species), c, 46, Colors.White);
         b.Arc(c, 50.5f, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.16f), 5); b.Arc(c, 50.5f, Mathf.Pi / 2, Mathf.Pi / 2 + S.Growth * Mathf.Tau, SpeciesColour(S.Species), 5);
         b.Say(S.Name + (S.Form.Length > 0 ? "  " + S.Form : ""), 118, 28, 13, 700, UiStyle.Dim); b.Say(UiSettings.Length(S.HeightM), 116, 66, 36, 900, Colors.White); float w = b.Wide(UiSettings.Length(S.HeightM), 36, 900);
-        b.Say("eats up to " + UiSettings.Length(S.EatsUpToM), 128 + w, 65, 14, 600, UiStyle.Dim); b.Rect(118, 80, 210, 10, new Color(UiStyle.Bone, 0.16f)); b.Rect(118, 80, 210 * S.Health, 10, HealthColour(S.Health));
+        b.Say(eats, 128 + w, 65, 14, 600, UiStyle.Dim); b.Rect(118, 80, 210, 10, new Color(UiStyle.Bone, 0.16f)); b.Rect(118, 80, 210 * S.Health, 10, HealthColour(S.Health));
     }
     protected override void DrawTop(Block b)
     {
         bool clock = S.Clock.Length > 0; float m = b.Size.X / 2; if (!clock) { if (S.Mode.Length > 0) { float w = b.Wide(S.Mode, 13, 700) + 32; b.Box(new Rect2(m - w / 2, -4, w, 32), Plate); b.Say(S.Mode, m, 19, 13, 700, UiStyle.Dim, 0); } return; }
         b.Box(new Rect2(m - 100, -4, 200, 82), Plate); b.Say(S.Mode, m, 18, 13, 700, UiStyle.Dim, 0); b.Say(S.Clock, m, 48, 30, 900, Colors.White, 0); b.Rect(m - 84, 56, 168, 4, new Color(UiStyle.Bone, 0.16f)); b.Rect(m - 84, 56, 168 * S.World, 4, UiStyle.Bone); b.Say(S.Progress, m, 73, 11, 600, UiStyle.Dim, 0);
     }
+    /// <summary>Where a rival's panel begins: further left when name and size need more room than there is ("3.2 million km").</summary>
+    public static float FoeLeft(Block b, string name, string size) => Mathf.Min(18, b.Size.X - 64 - b.Wide(size, 16, 900) - 14 - b.Wide(name, 14, 800) - 12);
     protected override void DrawFoes(Block b)
     {
         float y = 0; foreach (var r in S.Rivals)
         {
-            var (word, col, icon) = Relation(r); float a = r.Dead ? 0.45f : 1, R = b.Size.X; var c = new Vector2(R - 28, y + 28); b.Box(new Rect2(18, y + 4, R - 46, 48), Plate); b.Disc(c, 28, new Color("050c10")); b.Disc(c, 25, new Color(SpeciesColour(r.Species), 0.28f)); b.Face(UiStyle.Portrait(r.Species), c, 25, new Color(1, 1, 1, a)); b.Arc(c, 26.5f, 0, Mathf.Tau, new Color(col, a), 3);
-            b.Say(r.Name, 30, y + 24, 14, 800, new Color(SpeciesColour(r.Species), a)); b.Say(UiSettings.Length(r.HeightM), R - 64, y + 24, 16, 900, new Color(1, 1, 1, a), 1); b.Say(word, 30, y + 41, 12, 700, new Color(col, col.A * a)); if (r.Word.Length == 0) b.Rect(R - 116, y + 33, 52, 6, new Color(UiStyle.Bone, 0.16f)); if (r.Word.Length == 0) b.Rect(R - 116 + 52 * (1 - r.Health), y + 33, 52 * r.Health, 6, HealthColour(r.Health)); y += 66;
+            var (word, col, icon) = Relation(r); float a = r.Dead ? 0.45f : 1, R = b.Size.X; var c = new Vector2(R - 28, y + 28); string size = UiSettings.Length(r.HeightM); float left = FoeLeft(b, r.Name, size); b.Box(new Rect2(left, y + 4, R - 28 - left, 48), Plate); b.Disc(c, 28, new Color("050c10")); b.Disc(c, 25, new Color(SpeciesColour(r.Species), 0.28f)); b.Face(UiStyle.Portrait(r.Species), c, 25, new Color(1, 1, 1, a)); b.Arc(c, 26.5f, 0, Mathf.Tau, new Color(col, a), 3);
+            b.Say(r.Name, left + 12, y + 24, 14, 800, new Color(SpeciesColour(r.Species), a)); b.Say(size, R - 64, y + 24, 16, 900, new Color(1, 1, 1, a), 1); b.Say(word, left + 12, y + 41, 12, 700, new Color(col, col.A * a)); if (r.Word.Length == 0) b.Rect(R - 116, y + 33, 52, 6, new Color(UiStyle.Bone, 0.16f)); if (r.Word.Length == 0) b.Rect(R - 116 + 52 * (1 - r.Health), y + 33, 52 * r.Health, 6, HealthColour(r.Health)); y += 66;
         }
     }
     protected override void DrawMap(Block b)

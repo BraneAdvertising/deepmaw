@@ -9,4 +9,4 @@ vec3 ball_turn(vec3 n, vec3 w, float back) {
 	if (look_ball.z <= 0.0) return n; vec2 o = w.xz - look_ball.xy; float d = length(o), a = min(d * look_ball.z, 3.1415), s = sin(a) * back, c = cos(a); vec2 dir = o / max(d, 1e-3); float out_ = dot(n.xz, dir); vec2 rest = n.xz - dir * out_;
 	return vec3(rest + dir * (out_ * c + n.y * s), n.y * c - out_ * s).xzy; }
 /* last line of a vertex(): VERTEX = bend(VERTEX, MODEL_MATRIX); */
-vec3 bend(vec3 v, mat4 m) { return look_ball.z <= 0.0 ? v : (inverse(m) * vec4(ball((m * vec4(v, 1.0)).xyz), 1.0)).xyz; }
+vec3 bend(vec3 v, mat4 m) { return look_ball.z <= 0.0 || determinant(m) == 0.0 /* an empty place of a herd */ ? v : (inverse(m) * vec4(ball((m * vec4(v, 1.0)).xyz), 1.0)).xyz; }

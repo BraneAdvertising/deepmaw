@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Deepmaw.Core;
 
 /// <summary>What stands on a pavement, in the order of game/Street/FurnitureView.cs.</summary>
-public enum Thing : byte { Signal, Sign, Bin, Bench, Hydrant, Letterbox, Planter, Rack, Shelter, Table, Kiosk, Towel, Parasol }
+public enum Thing : byte { Signal, Sign, Bin, Bench, Hydrant, Letterbox, Planter, Rack, Shelter, Table, Kiosk, Towel, Parasol, Net, Covered }
 
 /// <summary>The things on the pavements. They are not food (computer players would hunt bins instead of eating): whoever is big enough walks them flat.</summary>
 public sealed class Furniture : ISystem
@@ -18,7 +18,7 @@ public sealed class Furniture : ISystem
     {
         if (w.Tick % 15 != 0) return; foreach (var m in w.Monsters) { if (!m.Alive || m.R < 0.45f) continue; float reach = 0.62f * m.R; for (int i = 0; i < All.Count; i++) { if (!Alive[i]) continue; var q = All[i]; float dx = q.X - m.X, dz = q.Z - m.Z, r = reach + 0.35f * q.Size; if (q.Size > m.R || dx * dx + dz * dz > r * r || m.Y > q.Y + 1.5f * m.R) continue; Alive[i] = false; w.Emit(EventKind.Crush, q.X, q.Y, q.Z, q.Size, m.Id, -1); } }
     }
-    static float Size(Thing t) => t switch { Thing.Signal => 1.6f, Thing.Shelter => 1.5f, Thing.Kiosk => 1.4f, Thing.Bench or Thing.Table or Thing.Rack => 0.7f, Thing.Sign => 0.6f, _ => 0.45f };
+    static float Size(Thing t) => t switch { Thing.Signal => 1.6f, Thing.Shelter => 1.5f, Thing.Kiosk => 1.4f, Thing.Covered => 1.3f, Thing.Bench or Thing.Table or Thing.Rack => 0.7f, Thing.Sign => 0.6f, _ => 0.45f };
 
     public Furniture(World w, Town t)
     {
@@ -26,6 +26,7 @@ public sealed class Furniture : ISystem
         void Put(Thing k, float x, float z, float yaw, float cx = 0, float cz = 0, bool alongX = false) { float y = t.Island.HeightAt(x, z); All.Add(new(k, x, y, z, yaw, Size(k), cx, cz, alongX)); }
         // on the beach: a towel under everybody who lies there, a parasol beside every third
         if (w.Crowd is { } c0) for (int k = 0; k < c0.At.Length; k++) if (c0.At[k] == Leisure.Lies) { float q = c0.Yaw[c0.FirstGuest + k]; Put(Thing.Towel, c0.HomeX[k] + 0.75f * MathF.Sin(q), c0.HomeZ[k] + 0.75f * MathF.Cos(q), q); if (k % 3 == 0) Put(Thing.Parasol, c0.HomeX[k] + 1.1f * MathF.Cos(q), c0.HomeZ[k] - 1.1f * MathF.Sin(q), q); }
+        if (w.Crowd is { } c1) foreach (var (x, z, q) in c1.Nets) Put(Thing.Net, x, z, q);
         const float W = Town.BlockW, D = Town.BlockD; for (int r = 0; r < Town.Rows; r++) for (int c = 0; c < Town.Cols; c++)
             {
                 int kind = t.At(c, r); if (kind == 0) continue; float x0 = Town.ColX(c), z0 = Town.RowZ(r); bool first = c == Town.HalfCols, last = c == Town.HalfCols - 1;
@@ -53,6 +54,9 @@ public sealed class Furniture : ISystem
                     }
                 }
             }
+        // a car under its cover in the garden of every third house outside, where it stands clear of walls, trees and road. Last of all: the dice for who sits on which bench go by the number of the thing (Wrecks.cs, Seat)
+        var gc = new Rng(0xc0a7u); foreach (var b in t.Buildings) if (Kind.Of(b.Shape) is { Name: "cottage" or "bungalow" or "villa" or "double" or "steep" }) { bool wants = gc.Chance(0.34f); int from = gc.Int(4); for (int k = 0; wants && k < 4; k++) { int side = (from + k) % 4; float ox = side == 0 ? 1 : side == 1 ? -1 : 0, oz = side == 2 ? 1 : side == 3 ? -1 : 0; if (side == Kind.Turn(b.Shape) switch { 0 => 2, 1 => 0, 2 => 3, _ => 1 }) continue; /* the front door */ float x = b.X + ox * (b.W / 2 + 1.7f), z = b.Z + oz * (b.D / 2 + 1.7f); if (!Free(x, z, oz, ox)) continue; Put(Thing.Covered, x, z, ox != 0 ? 0 : MathF.PI / 2); break; } }
+        bool Free(float x, float z, float dx, float dz) { for (float s = -2.4f; s <= 2.4f; s += 1.2f) foreach (float o in new[] { -0.95f, 0.95f }) { float px = x + dx * s + dz * o, pz = z + dz * s + dx * o, y = t.Island.HeightAt(px, pz); if (!t.Garden(px, pz) || t.OutRoad(px, pz) || t.Solid(px, y + 0.5f, pz) || MathF.Abs(y - t.Island.HeightAt(x, z)) > 0.35f) return false; } foreach (var q in t.Trees) if ((q.X - x) * (q.X - x) + (q.Z - z) * (q.Z - z) < 9) return false; return true; }
         Alive = new bool[All.Count]; Array.Fill(Alive, true);
     }
 }

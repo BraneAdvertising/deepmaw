@@ -15,15 +15,18 @@ public partial class SeaAnimal : Node3D
 
     public SeaAnimal() { }
     public SeaAnimal(string kind) { Kind = kind; }
-    public static PackedScene Scene(string kind) => scenes.TryGetValue(kind, out var s) ? s : scenes[kind] = GD.Load<PackedScene>($"res://assets/sea_life/{kind}.glb");
+    public static PackedScene Scene(string kind) => scenes.TryGetValue(kind, out var s) ? s : scenes[kind] = (PackedScene)Ui.Ahead.Now($"res://assets/sea_life/{kind}.glb");
 
-    static readonly HashSet<string> asked = new(); static readonly bool still = Main.Arg("shot") != null;   // pictures for a check wait for everything
+    static readonly bool still = Main.Arg("shot") != null;   // pictures for a check wait for everything
     /// <summary>Is this model there? Asked for the first time it is fetched from the disk on another thread, so nothing is in memory that was never near.</summary>
     public static bool Ready(string kind)
     {
-        if (scenes.ContainsKey(kind)) return true; if (still) { Scene(kind); return true; } string path = $"res://assets/sea_life/{kind}.glb"; if (asked.Add(kind)) { ResourceLoader.LoadThreadedRequest(path); return false; }
-        if (Held.LoadStatus(path) != ResourceLoader.ThreadLoadStatus.Loaded) return false; scenes[kind] = (PackedScene)ResourceLoader.LoadThreadedGet(path); return true;
+        if (scenes.ContainsKey(kind)) return true; if (still) { Scene(kind); return true; } string path = $"res://assets/sea_life/{kind}.glb"; if (!Ui.Ahead.Fetch(path, out var got)) return false; scenes[kind] = (PackedScene)got; return true;
     }
+    /// <summary>Models come from the disk when they are near. With the first of each kind of material and mesh the engine builds drawing programs, for the features of the picture that are in use at that moment: 23 in the first seconds of the match, 3 to 5 s with a software card. So one of each kind is loaded at the end of the warm-up (Stage.Warm), when all features have been in use; loaded earlier they would only order a few.
+    /// A model with another kind of material (vertex colours, see-through, two-sided) belongs in this list; tools/port/programs.sh tells.</summary>
+    static readonly string[] samples = { "coral_brain_reef", "sea_fan", "moray", "bat_star", "sponge_tube" };
+    public static void First() { foreach (var k in samples) Ready(k); foreach (var k in samples) if (!scenes.ContainsKey(k)) scenes[k] = (PackedScene)Ui.Ahead.Now($"res://assets/sea_life/{k}.glb"); }
     public static int Loaded => scenes.Count;
     /// <summary>The three meshes of a kind, finest first.</summary>
     public static MeshInstance3D[] Levels(Node root)

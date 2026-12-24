@@ -10,7 +10,7 @@ uniform float glow_strength = 0.0;
 void fragment() {
 	vec4 c = texture(albedo_tex, UV);
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
-	float rim = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 2.2);
+	float rim = pow(max(0.0, 1.0 - abs(dot(normalize(NORMAL), VIEW))), 2.2);
 	ALBEDO = c.rgb;
 	ALPHA = clamp(c.a * mix(1.0, 0.35 + 0.65 * rim, clear) + rim * 0.25 * c.a, 0.0, 1.0);
 	EMISSION = glow * glow_strength * (0.3 + rim) * c.a + c.rgb * 0.06;

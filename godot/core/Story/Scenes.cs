@@ -48,7 +48,7 @@ public static class Scenes
         {
             int n = 0; for (int i = 0; i < o.Length; i++)
             {
-                var r = new Row(v, 0.3f); if (i == 0) { r.Do(CueKind.Fade, 1); r.Do(CueKind.Fade, 0, 0.8f); r.Card(c.Title, $"CHAPTER {c.N}", 2.8f, 0.2f); } if (c.Id == "titans" && i > 0) { r.Do(CueKind.Roar, 1 + i, 0, 0.3f); r.Card(i == 1 ? "GORMAUL" : "SKRITCH", i == 1 ? "Born in the zoo" : "Born in the sewers", 2.2f, 0.9f); } for (int k = 0; k < o[i].Lines && n < StoryTexts.Of(c.Id).Opening.Length; k++) r.Say(StoryTexts.Of(c.Id).Opening[n++]);
+                var r = new Row(v, 0.3f); if (i == 0) { r.Do(CueKind.Fade, 1); r.Do(CueKind.Fade, 0, 0.8f); r.Card(c.Title, $"CHAPTER {c.N}", 2.8f, 0.2f); } if (c.Id is ("titans" or "world") && i > 0) { r.Do(CueKind.Roar, 1 + i, 0, 0.3f); r.Card(i == 1 ? "GORMAUL" : "SKRITCH", c.Id == "world" ? i == 1 ? "It followed you up" : "One of you stays here" : i == 1 ? "Born in the zoo" : "Born in the sewers", 2.2f, 0.9f); } for (int k = 0; k < o[i].Lines && n < StoryTexts.Of(c.Id).Opening.Length; k++) r.Say(StoryTexts.Of(c.Id).Opening[n++]);
                 shots.Add(new(MathF.Max(o[i].Least, r.T), o[i].From, o[i].To, r.Done) { Slow = 0.6f });
             }
         }
@@ -70,12 +70,17 @@ public static class Scenes
         /* the whole base over its gate, along the runway to the hangars, and the one building nobody talks about */
         /* the storm coast from out at sea, the machine at the water, and the one that can swim */
         "deep" => new View[] { new(Shore(-230, 150, 26, 60, -300, 34, 50), Shore(-180, 110, 17, 60, -300, 36, 46), 1, 4.2f), new(new(Stand.Rival, new(0.7f, 2.1f, 6), new(0, 1.0f, 0), 44), new(Stand.Rival, new(0.35f, 1.7f, 4.6f), new(0, 1.25f, 0), 42), 2), new(new(Stand.Versus, new(MathF.PI - 0.55f, 1.5f, 5), new(0, 1.2f, 1), 42), new(Stand.Versus, new(MathF.PI - 0.4f, 1.3f, 4.4f), new(0, 1.2f, 1), 38), 1, 3) },
-        /* the harbour before the fight, the machine that comes up out of it, and the hero */
-        "fission" => new View[] { new(Shore(150, 210, 46, -30, -40, 26, 48), Shore(120, 170, 34, -30, -40, 28, 45), 1, 4.2f), new(new(Stand.Rival, new(0.42f, 0.7f, 7.2f), new(0, 1, 0), 44), new(Stand.Rival, new(0.22f, 0.9f, 5.8f), new(0, 1.35f, 0), 44), 1, 6), new(Hero(0.75f, 7.6f, 1.4f, 1.2f, 44), Hero(0.5f, 6.2f, 1.1f, 1.3f, 42), 2) },
+        /* over the hero to the machine that comes up out of the harbour, the machine, and the hero */
+        "fission" => new View[] { new(new(Stand.Versus, new(MathF.PI - 0.86f, 2.3f, 6.6f), new(0, 1.2f, 0.7f), 50), new(Stand.Versus, new(MathF.PI - 0.74f, 1.9f, 5.8f), new(0, 1.3f, 0.75f), 47), 1, 5), new(new(Stand.Rival, new(0.42f, 0.7f, 7.2f), new(0, 1, 0), 44), new(Stand.Rival, new(0.22f, 0.9f, 5.8f), new(0, 1.35f, 0), 44), 1, 6), new(Hero(0.75f, 7.6f, 1.4f, 1.2f, 44), Hero(0.5f, 6.2f, 1.1f, 1.3f, 42), 2) },
         /* the city built up again from high over the sea, then each of the newborns from the front */
         "titans" => new View[] { new(Shore(330, 190, 60, -60, -330, 40, 48), Shore(250, 150, 24, -60, -330, 50, 45), 2, 4.4f), new(new(Stand.Rival, new(0.55f, 1.6f, 8.6f), new(0, 0.95f, 0), 44), new(Stand.Rival, new(0.22f, 1.3f, 7.4f), new(0, 1.1f, 0), 43), 1, 3.6f), new(new(Stand.Rival, new(-0.55f, 1.6f, 8.6f), new(0, 0.95f, 0), 44), new(Stand.Rival, new(-0.22f, 1.3f, 7.4f), new(0, 1.1f, 0), 43), 1, 3.6f) },
         /* islands to the horizon over the hero's shoulder, the swimmer among them, and who swims along */
         "isles" => new View[] { new(Hero(MathF.PI - 0.5f, 26, 11, 1.5f, 50), Hero(MathF.PI - 0.28f, 17, 6, 2, 46), 2, 4.4f), new(Hero(0.6f, 19, 1.6f, 1, 42), Hero(0.35f, 12, 1.2f, 1.2f, 40), 1, 3.4f), new(new(Stand.Versus, new(MathF.PI - 0.5f, 2.2f, 6), new(0, 1, 1), 46), new(Stand.Versus, new(MathF.PI - 0.35f, 1.8f, 5), new(0, 1, 1), 40), 1, 3.4f) },
+        /* the Earth below, and each of the other two */
+        "world" => new View[] { new(Hero(MathF.PI - 0.5f, 17, 5, 0.6f, 48), Hero(MathF.PI - 0.35f, 12, 3.2f, 0.8f, 44), 2, 4.4f), new(new(Stand.Rival, new(0.5f, 1.6f, 8.6f), new(0, 0.9f, 0), 44), new(Stand.Rival, new(0.2f, 1.3f, 7.4f), new(0, 1.1f, 0), 43), 1, 3.4f), new(new(Stand.Rival, new(-0.5f, 1.6f, 8.6f), new(0, 0.7f, 0), 44), new(Stand.Rival, new(-0.2f, 1.3f, 7.4f), new(0, 0.8f, 0), 43), 1, 3.4f) },
+        /* the way to the Sun over the hero's shoulder, and who came along */
+        "solar" => new View[] { new(Hero(MathF.PI - 0.5f, 24, 11, 0.6f, 52), Hero(MathF.PI - 0.32f, 15, 6, 0.9f, 46), 2, 5), new(new(Stand.Rival, new(0.5f, 1.4f, 8), new(0, 0.9f, 0), 44), new(Stand.Rival, new(0.2f, 1.2f, 6.6f), new(0, 1, 0), 42), 1, 4) },
+        "horizon" => new View[] { new(Hero(MathF.PI - 0.6f, 30, 16, 0.4f, 54), Hero(MathF.PI - 0.35f, 18, 8, 0.8f, 48), 2, 5), new(new(Stand.Versus, new(MathF.PI - 0.5f, 1.8f, 6), new(0, 1, 1), 46), new(Stand.Versus, new(MathF.PI - 0.35f, 1.5f, 5), new(0, 1, 1), 40), 2, 5) },
         "fort" => new View[] { new(new(Stand.Site, new(118, 82, 212), new(-18, 0, 20), 46), new(Stand.Site, new(96, 62, 196), new(-18, 0, 20), 44), 2), new(new(Stand.Site, new(34, 5, 122), new(0, 34, 0), 50), new(Stand.Site, new(24, 5, 102), new(0, 36, 0), 48), 1), new(new(Stand.Site, new(9, 2.6f, 150), new(-30, 2.4f, 96), 46), new(Stand.Site, new(3, 2.6f, 148), new(-30, 2.4f, 96), 44), 1) },
         _ => Array.Empty<View>(),   // chapter 1 has none: the newsreel is its opening
     };
@@ -110,6 +115,15 @@ public static class Scenes
         var d = new Row(v, 0.4f).Do(CueKind.Roar, 0, 0, 1.4f).Say("One monster had been a problem.").Say("Three was an ecosystem.").Say("The army's report ran to one word. It was not printed."); d.T += 0.6f; d.Do(CueKind.Fade, 1, 0.9f, d.T - 0.9f);
         return new("fallout", new Shot[] { new(MathF.Max(7, a.T), S(-110, 120, -400, 0, 110, 260, 60), S(-150, 160, -470, 0, 130, 260, 62), a.Done) { Slow = 0.8f }, new(MathF.Max(7.6f, b.T), R(0.55f, 1.5f, 6, 0.9f, 46), R(0.3f, 0.9f, 5.4f, 1.45f, 48), b.Done), new(MathF.Max(7.6f, c.T), R(0.4f, 1.3f, 7, 0.7f, 46), R(0.1f, 0.9f, 5.8f, 1.2f, 50), c.Done), new(d.T, Hero(MathF.PI - 0.32f, 6, 3.2f, 1.1f, 54), Hero(MathF.PI - 0.4f, 7.4f, 4, 1.1f, 56), d.Done) { Slow = 0.7f } }) { SkipTo = 3 };
     }
+    /// <summary>Chapter 11 ends with the last push off the Earth, and the last recorded words there are: out there is no sound.</summary>
+    public static Scene StepOff(Voice v)
+    {
+        static Cam R(float a, float up, float d, float look, float fov) => new(Stand.Rival, new(a, up, d), new(0, look, 0), fov); var a = new Row(v, 0.5f).Do(CueKind.Roar, 0, 0, 0.6f).Say("Two giants remain. The Earth is too small for either."); var b = new Row(v, 0.3f).Say("There was nothing left on the plate.").Say("The other one had the same idea.");
+        var c = new Row(v, 0.3f).Say("It pushed off. The Earth wobbled and kept the dent.").Say("Behind them, the Earth: used, slightly."); var d = new Row(v, 0.4f).Say("From here on there is no sound. Read carefully.", 0.8f); d.Do(CueKind.Fade, 1, 0.9f, 1);
+        return new("closing", new Shot[] { new(MathF.Max(3.6f, a.T), Hero(0.5f, 7.5f, 1, 1.3f, 42), Hero(0.15f, 6, 0.8f, 1.4f, 40), a.Done) { Slow = 0.6f }, new(b.T, R(0.45f, 1.4f, 7.5f, 0.9f, 44), R(0.2f, 1.1f, 6.2f, 1, 42), b.Done) { Slow = 0.6f }, new(c.T, Hero(MathF.PI - 0.5f, 9, 3, 1, 46), Hero(MathF.PI - 0.2f, 20, 9, 0.6f, 50), c.Done) { Slow = 0.6f }, new(d.T, Hero(MathF.PI - 0.2f, 20, 9, 0.6f, 50), Hero(MathF.PI, 34, 16, 0.4f, 52), d.Done) { Slow = 0.6f } });
+    }
+    /// <summary>After the end of everything: black, and one line.</summary>
+    public static Scene Nothing(Voice v) { var r = new Row(v, 0).Do(CueKind.Fade, 1).Do(CueKind.Fade, 1, 0, 1.6f).Say("It ate everything. Then there was only it.", 1.6f); return new("nothing", new Shot[] { new(r.T, Hero(0, 6, 1, 1, 42), Hero(0, 6, 1, 1, 42), r.Done) }); }
     /// <summary>The chapter is won: the hero from the front, then from behind, walking off to where the next chapter begins.</summary>
     public static Scene Closing(string line, string second, Voice v)
     {

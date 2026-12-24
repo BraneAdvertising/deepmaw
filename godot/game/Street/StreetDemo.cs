@@ -34,25 +34,37 @@ public partial class StreetDemo : Node3D
         v.OtherCars.Add(new Guest { Kind = 0, Own = 0.3f, At = new(new Basis(Vector3.Up, 2.2f), new(5, y, 51)) }); v.OtherCars.Add(new Guest { Kind = 8, Own = 0.6f, Rings = 1, At = new(new Basis(Vector3.Up, 2.6f), new(-1, y, 52)) });
         foreach (float x in new[] { 2.8f, 1.2f }) stage.AddChild(new MeshInstance3D { Mesh = StreetShapes.Lid(), Position = new(x, y, 43.4f), MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Metallic = 0.35f, Roughness = 0.6f } });
     }
-    /// <summary>--find=wreck | flat | sit | door, or a thing on the pavement (sign, kiosk, shelter): the camera goes to the place with the most of them near each other.</summary>
+    /// <summary>--find=wreck | flat | sit | door | hare, or a thing on the pavement (sign, kiosk, shelter, net): the camera goes to the place with the most of them near each other.</summary>
     void Find(string who)
     {
         var c = w.Crowd; var l = new System.Collections.Generic.List<Vector3>(); if (Enum.TryParse(who, true, out Thing kind) && w.Furniture is { } f) { var seen = f.All.Where(q => q.What == kind).ToList(); if (seen.Count == 0) return; var q = seen[(int)Main.ArgF("nth", 0) % seen.Count]; float yaw = q.Yaw + Main.ArgF("turn", 0.4f), far = Main.ArgF("near", 4); eye = new Vector3(q.X + MathF.Sin(yaw) * far, q.Y + Main.ArgF("up", 1.6f), q.Z + MathF.Cos(yaw) * far); cam.LookAtFromPosition(eye, new Vector3(q.X, q.Y + 1.4f, q.Z)); return; }
-        if (who == "door") { for (int i = 0; i < c.People; i++) if (c.Inside[i] is 1 or 3 && c.Doors[c.GoesTo[i]] is var dr && (new Vector2(c.X[i] - dr.X, c.Z[i] - dr.Z)).Length() < 0.8f) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else if (who == "sit") { for (int i = 0; i < c.People; i++) if (c.Sits[i] && c.Doing[i] == Deed.Sit) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else for (int i = 0; i < c.Cars; i++) if (c.Wreck[i] == (who == "flat" ? 3 : 2)) l.Add(new(c.Cx[i], c.Cy[i], c.Cz[i])); if (l.Count == 0) { GD.Print("SHOT nothing to find"); return; }
+        if (who == "hare") { var fd = w.Food; for (int i = 0; i < fd.Count; i++) if (fd.Kind[i] == (byte)FoodKind.Animal && fd.Form[i] == Scurry.Hare) l.Add(new(fd.X[i], fd.Y[i], fd.Z[i])); } else if (who is "help" or "listen") { for (int i = 0; i < c.FirstGuest; i++) if (who == "help" ? c.Doing[i] == Deed.Crouch && c.Fear[i] > 0.3f : c.Doing[i] == Deed.Stare && c.Fear[i] < 0.1f) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else if (who == "door") { for (int i = 0; i < c.People; i++) if (c.Inside[i] is 1 or 3 && c.Doors[c.GoesTo[i]] is var dr && (new Vector2(c.X[i] - dr.X, c.Z[i] - dr.Z)).Length() < 0.8f) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else if (who == "sit") { for (int i = 0; i < c.People; i++) if (c.Sits[i] && c.Doing[i] == Deed.Sit) l.Add(new(c.X[i], c.Y[i], c.Z[i])); } else for (int i = 0; i < c.Cars; i++) if (c.Wreck[i] == (who == "flat" ? 3 : 2)) l.Add(new(c.Cx[i], c.Cy[i], c.Cz[i])); if (l.Count == 0) { GD.Print("SHOT nothing to find"); return; }
         var best = l.OrderByDescending(a => l.Count(b => (a - b).Length() < 9)).ElementAt((int)Main.ArgF("nth", 0) % l.Count); float t = Main.ArgF("turn", 0.8f) + (who == "door" ? c.Doors.MinBy(q => (new Vector3(q.X, q.Y, q.Z) - best).Length()).Yaw : 0), d = Main.ArgF("near", 6); eye = best + new Vector3(MathF.Sin(t) * d, Main.ArgF("up", 1.6f), MathF.Cos(t) * d); cam.LookAtFromPosition(eye, best + new Vector3(0, 0.7f, 0)); GD.Print($"SHOT {l.Count} {who}, at {best}");
+    }
+    bool beside;
+    /// <summary>--cars --beside=a.glb,b.glb: models from elsewhere, brought to 4.5 m, in one row with a saloon and a hatchback of ours, to choose by eye.</summary>
+    void Beside(string[] files, Vector3 at, Vector3 right, float gap, float yaw)
+    {
+        if (beside) return; beside = true; for (int k = 0; k < files.Length; k++)
+        {
+            var d = new GltfDocument(); var st = new GltfState(); if (d.AppendFromFile(files[k], st) != Error.Ok) { GD.Print("SHOT cannot read " + files[k]); continue; } var n = (Node3D)d.GenerateScene(st); var box = new Aabb(); bool first = true;
+            foreach (var q in n.FindChildren("*", "MeshInstance3D", true, false)) { var m = (MeshInstance3D)q; var t = m.Transform; for (var p = m.GetParent() as Node3D; p != null; p = p.GetParent() as Node3D) t = p.Transform * t; var b = t * m.GetAabb(); box = first ? b : box.Merge(b); first = false; }
+            float size = 4.5f / MathF.Max(box.Size.X, box.Size.Z); var hold = new Node3D(); n.Position = new Vector3(-box.GetCenter().X, -box.Position.Y, -box.GetCenter().Z); hold.AddChild(n); AddChild(hold); var p0 = at + right * (k * gap); hold.Transform = new Transform3D(new Basis(Vector3.Up, yaw + (box.Size.X > box.Size.Z ? MathF.PI / 2 : 0)).Scaled(Vector3.One * size), new Vector3(p0.X, w.Island.HeightAt(p0.X, p0.Z) + 0.02f, p0.Z));
+        }
     }
     /// <summary>--cars: one of each vehicle in two rows across the view, --turn turned; --near how far.</summary>
     void Fleet()
     {
         var c = w.Crowd; var f = -cam.GlobalBasis.Z; f = new Vector3(f.X, 0, f.Z).Normalized(); var r = cam.GlobalBasis.X; float far = Main.ArgF("near", 14), gap = Main.ArgF("gap", 4.4f); for (int i = 0; i < c.Cars; i++) if ((new Vector3(c.Cx[i], eye.Y, c.Cz[i]) - eye).Length() < 70) { c.Cx[i] = 9000; }
-        for (int k = 0; k < CarShapes.Kinds; k++) for (int i = 0; i < c.Cars; i++) if (c.CarKind[i] == new[] { 0, 3, 6, 7, 4, 5, 1, 8, 9, 2 }[k] && w.Food.Alive[c.CarFood[i]]) { bool back = k > 4; var p = eye + f * (far + (back ? 11 : 0)) + r * (((k % 5) - 2) * gap * (back ? 1.35f : 1)); c.Cx[i] = p.X; c.Cz[i] = p.Z; c.Cy[i] = w.Island.HeightAt(p.X, p.Z); c.Cyaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0.6f); break; }
+        if (Main.Arg("beside") is string files) Beside(files.Split(','), eye + f * far, r, gap, MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0.6f));
+        for (int k = 0; k < (Main.Arg("beside") != null ? 2 : CarShapes.Kinds); k++) for (int i = 0; i < c.Cars; i++) if (c.CarKind[i] == new[] { 0, 3, 6, 7, 4, 5, 1, 8, 9, 2 }[k] && w.Food.Alive[c.CarFood[i]]) { bool back = k > 4; var p = eye + f * (far + (back ? 11 : 0)) + r * (((k % 5) - 2) * gap * (back ? 1.35f : 1)); c.Cx[i] = p.X; c.Cz[i] = p.Z; c.Cy[i] = w.Island.HeightAt(p.X, p.Z); c.Cyaw[i] = MathF.Atan2(-f.X, -f.Z) + Main.ArgF("turn", 0.6f); break; }
     }
     sealed class Once(float x, float z, float size, float when) : ISystem { bool done; public void Step(World w, float dt) { if (done || w.Time < when) return; done = true; w.Emit(EventKind.Quake, x, w.Island.HeightAt(x, z), z, size, 0); } }
     void Step() { var t = System.Diagnostics.Stopwatch.GetTimestamp(); w.Step(); double q = System.Diagnostics.Stopwatch.GetElapsedTime(t).TotalMilliseconds; if (++steps > 60) { ms += q; worst = Math.Max(worst, q); } }
     public override void _Process(double delta)
     {
         if (Main.Arg("series") != null) { Series(); return; }
-        if (shot != null) { while (w.Time < after) { Step(); w.Events.Clear(); } } else Step();
+        if (shot != null) { while (w.Time < after) { Step(); w.Events.Clear(); } if (Main.Arg("find") == "help" && frames == 0) for (int k = 0; k < 2400 && !Enumerable.Range(0, w.Crowd.FirstGuest).Any(i => w.Crowd.Doing[i] == Deed.Crouch && w.Crowd.For[i] > 0.25f && w.Crowd.Fear[i] > 0.3f); k++) { hero.In.MoveZ = k / 600 % 2 == 0 ? 1 : -1; Step(); w.Events.Clear(); } } else Step();
         if (Main.Arg("guests") != null && stage.Crowd is { OtherPeople.Count: 0 } cv) Guests(cv);
         if (Main.Arg("find") is string who && frames < 3) Find(who); if (Main.Arg("cars") != null) Fleet(); if (row) Line(); body?.Draw(1, (float)delta); stage.Apply(w.Events); w.Events.Clear(); stage.Draw(1, cam, hero, (float)delta); if (shot != null && ++frames == 12) Take();
     }

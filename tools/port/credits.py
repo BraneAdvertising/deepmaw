@@ -17,12 +17,12 @@ for l in read('godot/LICENSES.md').split('\n'):
     if short is None: open_.append(item); short = ''; own = True
     else: own = short == ''
     m = re.match(r'Sound (\w+): "(.*)"$', item); title = m.group(2) if m else item; url = (re.findall(r'https?://[^\s,()]+', source) or [''])[0]
-    if own: sec = 'Also in the game' if item in open_ else 'Made for this game'; author = 'DEEPMAW' if item not in open_ else ''; url = ''   # nothing is claimed for what nobody has confirmed
+    if own: sec = 'Also in the game' if item in open_ else 'Made for this game'; author = 'DEEPMAW' if item not in open_ else lic if lic.startswith('supplied by the owner') else ''; url = ''   # nothing is claimed for what nobody has confirmed
     elif sea: sec = 'Sea animals and plants'
     elif m or 'FSD50K' in item: sec = 'Sounds'
     elif any(k in item for k in ('Engine', 'runtime', 'font', 'fdlibm', 'Mesa', 'Blender', 'sharp', 'library')) and 'Human Base' not in item: sec = 'Programs and fonts'
     else: sec = 'Pictures, models and surfaces'
-    title = latin(re.sub(r'\s*\((?:[^()]*\.(?:png|jpg|webp)|[^()]*/[^()]*)\)', '', title)); title = title[:1].upper() + title[1:]; author = author.split('@')[0]; key = (sec, title, author, url)
+    title = latin(re.sub(r'\s*\((?:[^()]*\.(?:png|jpg|webp)|[^()]*/[^()]*)\)', '', title)); title = title[:1].upper() + title[1:]; author = author if own else author.split('@')[0]; key = (sec, title, author, url)
     if key in seen: continue
     seen[key] = 1; changed = not own and not re.match(r'(none|renamed only|file renamed)', changes)
     parts[sec].append({'t': title, 'a': author, 'l': short, 'u': url, **({'c': 1} if changed else {})})

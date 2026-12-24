@@ -47,10 +47,15 @@ public sealed class QualityPicker
     public void Result(float ms)
     {
         if (Done) return; bool ok = ms > 0 && ms <= Share * Budget * (Level == 3 ? 0.9f : 1);
-        if (ok) { best = Level; if (Level == 2) { Level = 3; return; } Done = true; return; }
+        if (ok) { best = Level; if (Level == 2 && Most == 3) { Level = 3; return; } Done = true; return; }
         if (best >= 0) { Level = best; Done = true; return; }
         if (Level == 0) { Done = true; return; } Level--;
     }
+    /// <summary>The highest level that is tried at all.</summary>
+    public int Most { get; private set; } = 3; public void Limit(int most) { Most = most; Level = Math.Min(Level, most); }
+    /// <summary>Which level fits into the memory. gb: the computer's memory; shared: the graphics card has none of its own (Macs, most laptops); packed: the card reads packed pictures (BC7). High holds about 1.2 GB on the card in a fight, unpacked pictures are four times as large.
+    /// A card with little memory of its own is not seen: the engine does not tell.</summary>
+    public static int Fits(double gb, bool shared, bool packed) => !packed ? gb < 12 ? 0 : 1 : !shared || gb <= 0 ? 3 : gb < 10 ? 1 : gb < 14 ? 2 : 3;
     /// <summary>No graphics card worth the name: nothing to try.</summary>
     public void Weak() { Level = 0; Done = true; }
     public static float Middle(float[] a, int n) { if (n == 0) return 0; var s = a.AsSpan(0, n).ToArray(); Array.Sort(s); return s[n / 2]; }
