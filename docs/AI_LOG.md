@@ -1784,3 +1784,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests with the craters and the thicker ray together, exit 0, no FAIL: fxlook, destruction, combat, smoke, chapter CH=fort, mobile, moves; smoke_fire after the repair. Before the ray was merged in also seam_city, restart_chunks, nuke. Cost of the craters not measured.
 - Not verified: craters at night, by a giant, on slopes and in the later worlds.
 - By order of the lead no more new web effects from this lane. Open in docs/FX.md: point 10.
+
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 6: the swept ray cuts without gaps; "Gore off" when something is swallowed
+- Who: automated session of the owner's team; the lead asked for these two repairs before the port.
+- js/moves.js (beamTick): a ray that is turned bites along its way on the wall since its last bite (at most six smaller bites, together what the time allows); when it leaps to another house it finishes the old cut and starts the new one at once. A ray that is held still digs as before.
+- js/eatfx.js: the splash when a rival is swallowed asks GORE.on, as the other splashes do.
+- tools/dev/raylevels.js: SWEEP=0.2 turns the view; prints how much of the line the ray drew on the walls was bitten.
+- Measured, R 20, level 3, 2.2 s, "share of the ray's line on the walls that was bitten / rooms taken", before (1 to 4 runs of the old code) -> now (1 run): one wall, view turned 0.2 rad to each side: 52 % / 1179 to 1197 -> 93 % / 1164. Fast over several towers, 0.5 rad: 15 to 25 % / 1253 to 1428 -> 55 % / 942: a quarter fewer rooms, and what stays unbitten is mostly the first moment on each new tower. View not turned (it only settles at the start): 17 % / 197 -> 100 % / 260. Level 1: 94 % / 79 -> 93 % / 62. Counts of rooms differ from run to run by some 15 %.
+- Tests on the final js/moves.js, exit 0, no FAIL: combat, moves, smoke, fxlook. On the step before it (it did not yet ask whether the ray had turned): melee, destruction, mobile also exit 0. `node tools/preload.mjs check`: right.
+- Not verified: "Gore off" in the swallow scene by eye (only the condition was added), sweeps by the other species, a phone.
