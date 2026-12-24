@@ -2164,6 +2164,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: Windows, a real card, frame rate, a whole match by hand, mouse and gamepad, switching levels from the settings screen (UiSettings does not call Levels.Set yet), whether rivals find their way between houses.
 - Open: the hero glides without a walk (kaiju lane), houses fall whole, eaten people simply disappear, cars and people are plain, Survival and online still use the old stand-in town, a fallen house hides what is behind it no longer but its heap is not solid.
 
+
 ## 2026-12-24 Port, branch h33/nature, step 6: h33/sea merged, splashes
 - h33/sea 61aacde merged (the shore half: breaking lip, wet sand, under water). Both sides kept in Main.cs and sea.gdshader; the light under water takes Setup.Hour. Web files came with it: web tests smoke and shore exit 0.
 - New: game/Sea/Splashes.cs, shaders/sea/splash.gdshader: 220 pieces a burst, flown by the picture card from number and age, ten bursts at most, made at the start. Set off by EventKind.Splash and by steps in shallow water; Splashes.Burst(x, z, size, strength) for others (blasts, shells). Demo: demo/sea.tscn --splash=2 --age=0.3.
@@ -2873,6 +2874,13 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - A second setting up of the sound, as in a second match: same loudness (-16.6 / -16.6 and -21.0 / -20.8 LUFS; `demo/sound.tscn -- --again`).
 - Tests: godot/test/sound 10 PASS, build 0 errors. The other test programs were not run again (only sound files, StoryGame.cs and the demo changed). Not verified: by ear, a real sound card, a guest online, an exported game played.
 - **Free sounds, second search:** commons.wikimedia.org answers 429 to every request. archive.org was searched by title for entries marked CC0: nothing usable, and the mark cannot be trusted there (Nintendo, Nickelodeon and Sound Ideas recordings carry it, uploaded by others). Nothing was downloaded. A real house collapse, a crowd in panic, tank tracks and a reptile are still missing.
+## 2026-12-24 · core lane (h33/pc) · the packed game used with real keys and clicks
+**Done in the packed Linux program (337d886d), under a virtual screen with real key presses and mouse clicks:** title, Hunt, Duel, start by click, "Loading", match, walking, the truce ends, pause, settings opened in the pause, back to the title, Quit: closed after 2 s, exit 0.
+**Changed after it:** a match begins with the look to the town instead of out to sea (`Main.cs`); the log file is written line by line, so that the last lines before a crash are in it (`run/flush_stdout_on_print`).
+**Seen, not changed:** the match's interface shows through the pause and settings pages; at 960 x 540 the title's last entries lie below the edge of the window (they scroll); the console says "Chunks: faces look inwards" (game/Fx/Sparks.cs) once.
+**Not verified:** changing the graphics level by the settings page in the package (only opened); Story and Together from the title; Windows; a real graphics card.
+**Picture:** docs/art/port/game_start.jpg.
+
 ## 2026-12-24, port, city lane (branch h33/build), part 2: the houses of rooms in the real town
 
 **Goal (from the lead session):** bring the houses of rooms into the real town: bite, ram and collapse in play with dust, a falling tower looked at by eye, handing meshes to the card at most 2 ms per picture.
@@ -3040,3 +3048,24 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Seen: docs/art/port/storm_land.jpg (storm in the wheat, on the beach; clear day). The full scene needs so much memory now that three at a time were killed on this machine: one at a time.
 - Tests: city, fight 62, scale, sound PASS. New check "the weather of the match moves the sea" PASS. FAIL, all of them also on plain port/next f4d8bba with the same numbers: core 1 ("houses stop the small", R 3 at x 43, limit 40), modes 2 (newcomer 70 / 45 / 33 %; Feast never won), story 1 (police 100 / 100 / 83 %). net_test 1: the giants test that depends on the loss pattern (459 m, limit 360).
 - Not verified: real card, motion, Survival in a storm, thunder and wind sounds (SoundView has its own Gale, not linked by me).
+## 2026-12-24, port, city lane (branch h33/build), part 6: merged with h33/pc; one front for whole and torn houses; the same rubble online
+
+**Goal:** bring the city lane up to the merged game (look, night, fight, online) before going on.
+
+**Changed**
+- Merge of origin/h33/pc (2e1172a7) into h33/build. Conflicts in `docs/AI_LOG.md` (both kept), `core/City/Breaking.cs`, `game/World/Stage.cs` (both sides kept).
+- `godot/shaders/city/front.gdshaderinc`, `front_head.gdshaderinc` (new): the front of a house is one text for `house.gdshader` and `ruin.gdshader`. The night lights and rain had been added to whole houses only: a bitten house would have gone dark. **Change the front there, nowhere else.** Torn houses now have lit windows and get wet.
+- `godot/core/City/Breaking.cs`, `House.cs`: what falls free falls away from the point of the last hit, not from the monster. A guest sees the monster a little elsewhere, so online a tower could fall another way on each screen.
+- `godot/core/City/Mounds.cs`: heights are whole numbers, so that the order of two landings does not matter. The heap of the fallen mass is made on every computer, that of what the landing wrecks where the hit is replayed.
+- `tools/port/net_test/Houses.cs`: new check, the same heaps on host and guests.
+- Picture: `docs/art/port/city_4.jpg` (night and day in the merged game; below, the street at night with houses whole and as rooms).
+
+**Tests**
+- `net_test houses`: all passed, at 5 ms and at 150 to 180 ms with 3 % loss, with a late guest, and with a PC that computes differently. Before the fix the new check failed in all three.
+- `net_test` in full: 1 FAIL ("the own body (it eats the ground under its feet...)", largest 459.0 m, body of 600 m); identical on untouched origin/h33/pc.
+- `godot/test/city`: ALL GOOD. `godot/test/fight`: 62 lines, no FAIL.
+- `godot/test/same`: 5 FAIL (stored sums out of date), the same 5 lines fail on untouched h33/pc. I did not store new sums: that is for the owner of the file. Core tests: 1 FAIL ("houses stop the small and fall before the big", R 3 stands at x 43), identical on h33/pc. Both were run again on the final state: the same lines fail; the sums at 80 and 120 s are other numbers than on h33/pc, as they must be after a change to how houses fall.
+- Street picture, houses whole against rooms: day mean difference 0.014 of 255, night 0.003; 0.0004 % of the pixels by more than 24.
+- Whole scene in heavy moments: 564 draw calls (R 14, night), 446 (R 20, day), against 1649 and 1489 before the merge. The merge also changed the picture's levels, so this is not only the monsters' new meshes.
+
+**Not verified:** rain on torn houses (not looked at), other places, a real card, two real computers.

@@ -3,18 +3,20 @@ using System;
 namespace Deepmaw.Core;
 
 /// <summary>What fallen houses leave on the ground: heights above it on a grid of 3 m over the town. The picture draws these heights and the monsters walk on them, so both agree.
-/// Whole numbers of nothing but the falls go in: the same falls make the same ground on every computer.</summary>
+/// Kept in whole numbers (4096 to the metre): online, two masses that land in one step are added in another order by a guest than by the host, and the ground must still be the same.</summary>
 public sealed class Mounds
 {
     public const float Cell = 3, Most = 8; public const int Chunk = 16, Chunks = 38, N = Chunk * Chunks; const float Half = N * Cell / 2;
     /// <summary>Cubic metres of rubble a room of a house leaves: the rest of it was air.</summary>
     public const float PerRoom = 5.4f;
-    readonly float[] h = new float[N * N];
+    const float Unit = 4096; readonly int[] h = new int[N * N]; static float Metres(int q) => MathF.Min(Most, q / Unit);
     /// <summary>Counts up whenever a piece of the ground changes; 0: nothing lies there.</summary>
     public readonly int[] Version = new int[Chunks * Chunks]; public int Changes; public double Volume, Lost;
 
-    public float Node(int i, int k) => i < 0 || k < 0 || i >= N || k >= N ? 0 : h[k * N + i];
+    public float Node(int i, int k) => i < 0 || k < 0 || i >= N || k >= N ? 0 : Metres(h[k * N + i]);
     public static float At(int i) => i * Cell - Half;
+    /// <summary>All of it in one number, to compare two computers.</summary>
+    public ulong Sum() { ulong s = 14695981039346656037; for (int i = 0; i < h.Length; i++) if (h[i] != 0) s = ((s ^ (uint)i) * 1099511628211 ^ (uint)h[i]) * 1099511628211; return s; }
     /// <summary>Metres of rubble above the ground.</summary>
     public float HeightAt(float x, float z)
     {
@@ -26,7 +28,7 @@ public sealed class Mounds
     {
         int i0 = Math.Max(0, (int)((MathF.Min(ax, bx) - r + Half) / Cell)), i1 = Math.Min(N - 1, (int)((MathF.Max(ax, bx) + r + Half) / Cell) + 1), k0 = Math.Max(0, (int)((MathF.Min(az, bz) - r + Half) / Cell)), k1 = Math.Min(N - 1, (int)((MathF.Max(az, bz) + r + Half) / Cell) + 1);
         float dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, sum = 0; for (int k = k0; k <= k1; k++) for (int i = i0; i <= i1; i++) sum += Weight(i, k); if (sum <= 0) { Lost += volume; return; }
-        float each = volume / sum / (Cell * Cell); for (int k = k0; k <= k1; k++) for (int i = i0; i <= i1; i++) { float w = Weight(i, k); if (w <= 0) continue; float was = h[k * N + i], now = MathF.Min(Most, was + w * each); h[k * N + i] = now; Volume += (now - was) * Cell * Cell; Lost += (w * each - (now - was)) * Cell * Cell; }
+        float each = volume / sum / (Cell * Cell); for (int k = k0; k <= k1; k++) for (int i = i0; i <= i1; i++) { float w = Weight(i, k); if (w <= 0) continue; float was = Metres(h[k * N + i]), now = Metres(h[k * N + i] += (int)MathF.Round(w * each * Unit)); Volume += (now - was) * Cell * Cell; Lost += (w * each - (now - was)) * Cell * Cell; }
         for (int k = Math.Max(0, k0 - 1) / Chunk; k <= k1 / Chunk; k++) for (int i = Math.Max(0, i0 - 1) / Chunk; i <= i1 / Chunk; i++) Version[k * Chunks + i]++; Changes++;
         float Weight(int i, int k)
         {
