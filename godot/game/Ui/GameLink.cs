@@ -22,15 +22,15 @@ public partial class GameLink : Node
         if (!Prepared.Mount()) { SetProcess(false); Prepared.Make(this, () => { SetProcess(true); _Ready(); }); return; }   // the first start of a package
         if (Main.Arg("speedtest") != null) { SetProcess(false); CallDeferred(nameof(Speed)); return; }   // the speed test of the real game (Look/SpeedTest.cs)
         if (Main.Arg("same") != null) { foreach (var (what, sum) in Deepmaw.Net.SameWorld.Sums()) GD.Print($"{sum:x16} {what}"); QuitGuard.Now(GetTree()); return; }   // two PCs that print the same can play together (core/Net/SameWorld.cs)
-        ProcessMode = ProcessModeEnum.Always; ProcessPriority = 20; bool shot = (Main.Arg("shot") ?? Main.Arg("strip") ?? Main.Arg("walkshots")) != null, direct = shot || Main.Arg("uishot") == null && (Main.Arg("bot") ?? Main.Arg("r") ?? Main.Arg("mode") ?? Main.Arg("walk") ?? Main.Arg("playfor")) != null || Main.Arg("play") != null;
+        ProcessMode = ProcessModeEnum.Always; ProcessPriority = 20; CardBook.Begin(this); bool shot = (Main.Arg("shot") ?? Main.Arg("strip") ?? Main.Arg("walkshots")) != null, direct = shot || Main.Arg("uishot") == null && (Main.Arg("bot") ?? Main.Arg("r") ?? Main.Arg("mode") ?? Main.Arg("walk") ?? Main.Arg("playfor")) != null || Main.Arg("play") != null;
         Log.Begin(); if (!Safety.CanDraw) { Safety.Explain(this); return; } if (Main.Arg("selftest") != null) { AddChild(new SelfTest()); return; } if (Main.Arg("soak") != null) { AddChild(new Soak()); return; }
         if (Main.Arg("tour") != null && !GetTree().Root.HasNode("Tour")) GetTree().Root.CallDeferred(Node.MethodName.AddChild, new Tour { Name = "Tour" });
         if (Main.Arg("uishot") != null || shot || Main.Arg("tour") != null) UiSettings.Path = "user://no_settings.cfg";   // pictures always look the same
         var l = this.Add(new CanvasLayer { Layer = 0 }); back = l.Add(new TextureRect { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, Texture = GD.Load<Texture2D>("res://ui/demo/title.jpg") }); back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = !shot && Main.Arg("tour") == null && Main.Arg("uishot") == null && Main.Arg("size") == null; AddChild(ui); ui.Start += Load; ui.Restarted += Begin; ui.ToTitle += () => { Stop(); Alive(); }; ui.Title.Together = Meet; ui.Title.Story = Tell; ui.Title.LeftTogether = () => { if (net != null && !joined) Stop(); }; ui.Title.Home(); UiSettings.Changed += Apply;
-        if (!direct) { AddChild(new Sounds.TitleMusic { Match = () => chapter || (game != null || foot != null || joined) && !covered }); if (Main.Arg("titlerec") != null) GetTree().CreateTimer(Main.ArgF("titlefor", 10)).Timeout += async () => await Choose("duel"); }
+        if (!direct) { AddChild(new Sounds.TitleMusic { Match = () => chapter || (game != null || foot != null || joined) && !covered && !ui.End.Visible }); if (Main.Arg("titlerec") != null) GetTree().CreateTimer(Main.ArgF("titlefor", 10)).Timeout += async () => await Choose("duel"); }
         Safety.Begin(); if (Safety.Lowered) Safety.Tell(this); First();
-        if (Main.Arg("story") is string tale) Tell(tale, false); else if (Main.Arg("meet") is string where) { ui.Title.OpenTogether(); Meet(where, "deepmaw", new Deepmaw.Net.PartySetup { Kind = Enum.Parse<Deepmaw.Net.PartyKind>(Main.Arg("party", "Free"), true), Players = (int)Main.ArgF("players", 3), Rivals = 0, Length = Main.ArgF("length", 0) }); } else if (direct) Begin(); else Alive(); if (shot && Main.Arg("hud") == null) ui.Visible = false; if (Main.Arg("uishot") is string f) Shot(f);
+        if (Main.Arg("story") is string tale) Tell(tale, false); else if (Main.Arg("meet") is string where) { ui.Title.OpenTogether(); Meet(where, "deepmaw", new Deepmaw.Net.PartySetup { Kind = Enum.Parse<Deepmaw.Net.PartyKind>(Main.Arg("party", "Free"), true), Players = (int)Main.ArgF("players", 3), Rivals = (int)Main.ArgF("rivals", 0), Length = Main.ArgF("length", 0) }); } else if (direct) Begin(); else Alive(); if (shot && Main.Arg("hud") == null) ui.Visible = false; if (Main.Arg("uishot") is string f) Shot(f);
     }
     public override void _ExitTree() => UiSettings.Changed -= Apply;
     /// <summary>The first pictures of the program are the most dangerous ones: until they are drawn the start counts as unfinished.</summary>
@@ -68,15 +68,16 @@ public partial class GameLink : Node
     public override void _Process(double dt)
     {
         Ahead.Look(); if (ui == null) return; Cover(game is { Loading: true } && !Main.Shooting || net is { Preparing: true }); if (net == null && foot != null && ui.Playing) { Walk(dt); return; } if (net != null && !Online()) return; if (net != null && foot != null) { Walk(dt); return; } if (game == null && net == null || !ui.Playing) return; var w = net?.World ?? game.World; var p = net?.Player ?? game.Player; var M = w.Match; var s = ui.Hud.S;
-        if (net == null && M != null && M.Ending != Ending.None) { if (Main.Arg("reel") == null /* a film plays the end itself */ && (Main.Shooting || !game.Closing(dt))) Finish(); return; }
+        if (net == null && M != null && M.Ending != Ending.None) { ui.Hud.Visible = false; /* the last look is free of signs */ if (Main.Arg("reel") == null /* a film plays the end itself */ && (Main.Shooting || !game.Closing(dt))) Finish(); return; }
         s.Species = Id(p.Species); s.Name = s.Species.ToUpper(); s.Form = FormOf(p); s.HeightM = Growth.ModelHeight * p.R; s.EatsUpToM = p.MaxFood; s.Health = Hp(M, p); double u = Math.Log(p.R / Growth.StartR) / Math.Log(1.18); s.Growth = (float)(u - Math.Floor(u));
-        s.Mode = net != null ? net.Party != null ? PartyScreen.Name(net.Party.Kind) : "Together" : M == null ? "" : Modes[(int)M.Setup.Kind]; s.Clock = Time(net != null && M == null ? (float)since : M != null && float.IsFinite(M.Left) ? M.Left : w.Time); bool feast = M?.Setup.Kind == ModeKind.Feast; s.Progress = M != null && !M.Open && (M.Minds.Count > 0 || net != null) ? $"fighting starts in {Time(M.Setup.Truce - M.Elapsed)}" : net != null && M != null && net.Party.Kind is Deepmaw.Net.PartyKind.Feast or Deepmaw.Net.PartyKind.Free ? $"{M.Devoured * 100:0} of 80 % eaten" : net != null ? (net.Seated < 2 ? "waiting for friends" : $"{net.Seated} players") : feast ? $"{M.Devoured * 100:0} % of the island devoured" : $"{p.Eaten:N0} things eaten"; s.World = feast ? M.Devoured : 0; s.Map = map; s.Yaw = Mathf.Pi / 2 - cam.Yaw;
-        view.Update(s, w, p.X, p.Z, s.HeightM, dt); s.Dots.Clear(); int n = 0; foreach (var m in w.Monsters)
+        s.Mode = net != null ? net.Party != null ? PartyScreen.Name(net.Party.Kind) : "Together" : M == null ? "" : Modes[(int)M.Setup.Kind]; s.Clock = Time(net != null && M == null ? (float)since : M != null && float.IsFinite(M.Left) ? M.Left : w.Time); bool feast = M?.Setup.Kind == ModeKind.Feast; s.Progress = M != null && !M.Open && (M.Minds.Count > 0 || net != null) ? $"fighting starts in {Time(M.Setup.Truce - M.Elapsed)}" : net != null && M != null && net.Party.Kind is Deepmaw.Net.PartyKind.Feast or Deepmaw.Net.PartyKind.Free ? $"{M.Devoured * 100:0} of 60 % eaten" : net != null ? (net.Seated < 2 ? "waiting for friends" : $"{net.Seated} players") : feast ? $"{M.Devoured * 100:0} % of the island devoured" : $"{p.Eaten:N0} things eaten"; s.World = feast ? M.Devoured : 0; s.Map = map; s.Yaw = Mathf.Pi / 2 - cam.Yaw;
+        view.Update(s, w, p.X, p.Z, s.HeightM, dt); s.Dots.Clear(); int n = 0; bool grips = false; foreach (var m in w.Monsters)
         {
             bool hidden = M != null && M.Minds.Exists(q => q.M == m && q.Hidden); if (m.Alive && !hidden) s.Dots.Add(new() { X = view.At(m.X, m.Z).X, Y = view.At(m.X, m.Z).Y, Me = m == p, Species = Id(m.Species) }); if (m == p || hidden) continue; if (s.Rivals.Count <= n) s.Rivals.Add(new()); var r = s.Rivals[n++];
-            r.Species = Id(m.Species); r.Name = net != null ? net.Who(m.Id) : r.Species.ToUpper(); r.HeightM = Growth.ModelHeight * m.R; r.Health = Hp(M, m); r.Truce = M != null && !M.Open; r.Ratio = p.R / m.R; r.Dead = !m.Alive; float d = Mathf.Sqrt((m.X - p.X) * (m.X - p.X) + (m.Z - p.Z) * (m.Z - p.Z)); r.Near = d < 25 * Math.Max(m.R, p.R); bool bites = (M?.Brawl as Core.Combat.Brawl)?[m.Id] is { Winding: true } q2 && (q2.Foe == p.Id || q2.Victim == p.Id) && d < 6 * (m.R + p.R); r.Word = bites ? "Attacks you now" : ""; r.Alarm = bites ? 2 : 0; if (!bites && r.Near && M != null && M.Open && m.Alive && p.Alive) Company(r, m, p, M.Brawl as Core.Combat.Brawl);
+            r.Species = Id(m.Species); r.Name = net != null ? net.Who(m.Id) : r.Species.ToUpper(); r.HeightM = Growth.ModelHeight * m.R; r.Health = m.Alive ? Hp(M, m) : 0; r.Truce = M != null && !M.Open; r.Ratio = p.R / m.R; r.Dead = !m.Alive; float d = Mathf.Sqrt((m.X - p.X) * (m.X - p.X) + (m.Z - p.Z) * (m.Z - p.Z)); r.Near = d < 25 * Math.Max(m.R, p.R); grips |= m.Alive && !r.Truce && d < 5 * (m.R + p.R); bool bites = (M?.Brawl as Core.Combat.Brawl)?[m.Id] is { Winding: true } q2 && (q2.Foe == p.Id || q2.Victim == p.Id) && d < 6 * (m.R + p.R); r.Word = bites ? "Attacks you now" : ""; r.Alarm = bites ? 2 : 0; if (!bites && r.Near && M != null && M.Open && m.Alive && p.Alive) Company(r, m, p, M.Brawl as Core.Combat.Brawl);
         }
         if (s.Rivals.Count > n) s.Rivals.RemoveRange(n, s.Rivals.Count - n);
+        ui.Hud.Coach.Grips = grips;
         var H = M?.Happenings; string what = H?.Prize != null ? "Eat the glowing core" : H is { Bounty: >= 0 } ? $"Bring down {Words.Name(w.Monsters[H.Bounty].Species)}" : daring; s.Goals.Clear(); s.GoalsTitle = "";
         if (what.Length > 0) { s.GoalsTitle = "Event"; float left = H?.Prize?.Left ?? H?.Left ?? 0; goal.Text = what; goal.Count = Time(MathF.Max(0, left)); s.Goals.Add(goal); if (H?.Running is { } run) { part.Text = run.Kind == Dare.Eat ? $"{Math.Min(run.Now, run.Goal):0} of {run.Goal:0} eaten" : $"grown by {run.Now * 100:0} %"; part.Optional = true; s.Goals.Add(part); } }
         var fight = M?.Brawl as Core.Combat.Brawl ?? net?.Fight; Hands(s, fight?[p.Id]); s.Time = s.Held && fight[fight[p.Id].Holder] is { Phase: Core.Combat.Phase.Hold } jaws ? 1 - Math.Clamp(jaws.T / MathF.Max(0.1f, jaws.Hold), 0, 1) : 1; s.Hope = !s.Held || fight[fight[p.Id].Holder] is not { Attack: Core.Combat.Attack.Seize } eater || fight[p.Id].Hope(eater.Hold);
@@ -86,7 +87,7 @@ public partial class GameLink : Node
             if (h.Level > levels[i]) { levels[i] = h.Level; say = PowerName(q); saySub = h.Level > 1 ? $"stronger, level {h.Level}" : (q == Power.Ray ? "Hold " : "Press ") + UiSettings.Label(h.Id); notice = 3.5; }
         }
         /* news of the rules, one after the other; what is older than five seconds is not worth a line any more */
-        if (M != null) while (heard < M.Notices.Count && notice <= 0.8)
+        if (M != null) while (heard < M.Notices.Count && notice <= 0.8 && !(M.Notices[heard] is { What: News.Down, Who: >= 0 } fresh && M.Brawl.Down(fresh.Who) && M.Brawl.Falling(fresh.Who)) /* first it falls, then the words (fight lane) */)
             {
                 var q = M.Notices[heard++]; bool dare = q.What is News.Dare or News.DareDone or News.DareLost; Core.Monster At(int k) => !dare && k >= 0 && k < w.Monsters.Count ? w.Monsters[k] : null; var (big, small) = Words.Of(q.What, At(q.Who), At(q.Whom), q.Value, p, (Dare)Math.Max(0, q.Whom)); if (q.What == News.Dare) daring = small.Replace(" before the time is up", ""); else if (dare) daring = "";
                 if (big.Length > 0 && M.Elapsed - q.At < 5) { say = big; saySub = small; notice = 3.5; }
@@ -94,8 +95,12 @@ public partial class GameLink : Node
         if (p.Frenzy is { } z) { s.Mult = z.Mult; s.MultNext = z.Next; s.MultLeft = Mathf.Clamp(z.Left / z.Full, 0, 1); s.Score = z.Score; }
         s.Marks.Clear(); if (H?.Prize is { } core) Mark(HudState.MarkKind.Prize, core.X, w.Island.HeightAt(core.X, core.Z) + 2.4f * core.Size, core.Z, "deepmaw", "");
         foreach (var m in w.Monsters) { if (m == p || !m.Alive || M == null && net == null || M != null && M.Minds.Exists(q => q.M == m && q.Hidden)) continue; bool prize = H != null && H.Bounty == m.Id; Mark(prize ? HudState.MarkKind.Bounty : HudState.MarkKind.Rival, m.X, m.Y + 2.6f * m.R, m.Z, Id(m.Species), prize ? "Bounty  " : (net != null ? net.Who(m.Id) : Words.Name(m.Species)) + "  "); }
-        if (H?.Prize == null && H is not { Bounty: >= 0 }) { lead.Step(w, p); bool busy = false; foreach (var r in s.Rivals) busy |= r.Near && !r.Dead && !r.Truce; if (lead.On && !busy) Mark(HudState.MarkKind.Food, lead.X, MathF.Max(0, w.Island.HeightAt(lead.X, lead.Z)) + 2 + 2 * p.R, lead.Z, "deepmaw", "Food  "); }
+        if (H?.Prize == null && H is not { Bounty: >= 0 }) { if (Main.Arg("sign") != null && !lead.On) lead.Show(w, p); else lead.Step(w, p); bool busy = false; foreach (var r in s.Rivals) busy |= r.Near && !r.Dead && !r.Truce; if (lead.On && !busy) Mark(HudState.MarkKind.Food, lead.X, lead.High ?? MathF.Max(0, w.Island.HeightAt(lead.X, lead.Z)) + 2 + 2 * p.R, lead.Z, "deepmaw", lead.High == null ? lead.What + "  " : lead.What, lead.High == null); }
         notice -= dt; s.Notice = notice > 0 ? say : ""; s.NoticeSub = notice > 0 ? saySub : ""; if (net != null && notice <= 0) s.NoticeSub = net.Line;
+        if ((lookIn -= dt) <= 0)
+        {
+            lookIn = 0.5; var l = ui.Hud.Coach; (l.FoodNear, l.BigNear) = Core.Play.Lead.Around(w, p); if (!l.Islands && p.R >= 25 && w.Isles is { Open: true } sea) foreach (var q in sea.Islets) if (q.Food >= 0 && w.Food.Alive[q.Food] && w.Food.Size[q.Food] < p.MaxFood) { l.Islands = true; break; }
+        }
         ui.Hud.Coach.Swimming = p.Depth > 1.3f * p.R; ui.Hud.Coach.Under = p.Sunk > 0.4f * p.R; if (p.Air && p.Depth > 1.3f * p.R) ui.Hud.Coach.Leapt = true; for (int i = 0; i < Powers.Count; i++) if (p.Powers.Cooldown((Power)i) > 0 || p.Powers.Active((Power)i)) ui.Hud.Coach.Used = true; Shake(s.Health, s.Held); var c = ui.Hud.Coach.Did; c.Eaten = p.Eaten; c.Walked += Mathf.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0)) / Math.Max(0.1f, p.R); x0 = p.X; z0 = p.Z; c.Turned += Math.Abs(Mathf.AngleDifference(yaw0, cam.Yaw)); yaw0 = cam.Yaw; if (Input.IsActionJustPressed("bite")) c.Bites++;
     }
     bool chapter;
@@ -108,13 +113,13 @@ public partial class GameLink : Node
     // ------------------------------------------------------------------ Together: a match of the online lane (game/Net/OnlineGame.cs)
     void Meet(string go, string hero, Deepmaw.Net.PartySetup party)
     {
-        Stop(); net = new() { Go = go, Hero = Array.IndexOf(Names, hero), Party = party?.Fit(), OwnPages = false, Seats = party?.Players ?? 2, Seed = GD.Randi(), MyName = UiSettings.Called, ProcessMode = ProcessModeEnum.Always }; AddChild(net); MoveChild(net, 0);
+        Stop(); net = new() { Go = go, Hero = Array.IndexOf(Names, hero), Party = party?.Fit(), OwnPages = false, Seats = party?.Players ?? 2, Seed = GD.Randi(), MyName = Main.Arg("name") ?? UiSettings.Called, ProcessMode = ProcessModeEnum.Always }; AddChild(net); MoveChild(net, 0);
     }
     /// <summary>True while there is a match to show. Until the own monster is there the title screen stays.</summary>
     bool Online()
     {
-        if (net.Over) { ui.Visible = true; string why = net.Line; bool was = joined; Stop(); if (was) { Alive(); ui.ShowTitle(); ui.Title.OpenTogether(); } ui.Party.Visible = false; ui.Title.TogetherSays(why.Length > 0 ? why : "The match could not be opened."); return false; }
-        if (net.Knocking && !joined) { knocked += GetProcessDeltaTime(); int sec = (int)knocked; if (sec != knockSaid) { knockSaid = sec; ui.Title.TogetherSays(sec < 6 ? "Connecting\u2026" : $"No answer yet, still trying\u2026 {Math.Max(0, 30 - sec)}\nIs the match open on your friend's computer? Escape: back."); } } else { knocked = 0; knockSaid = -1; }
+        if (net.Over) { ui.Visible = true; string why = net.Line; bool was = joined; Stop(); if (was) { Alive(); ui.ShowTitle(); ui.Title.OpenTogether(); } ui.Party.Visible = false; ui.Title.TogetherSays(why.Length > 0 ? why : "The match could not be opened."); PartyScreen.Read("title page, Together: " + ui.Title.TogetherLine); return false; }
+        if (net.Knocking && !joined) { knocked += GetProcessDeltaTime(); int sec = (int)knocked; if (sec != knockSaid) { knockSaid = sec; ui.Title.TogetherSays(sec < 6 ? "Connecting\u2026" : $"No answer yet, still trying\u2026 {Math.Max(0, Deepmaw.Game.Net.OnlineGame.FirstTries - sec)}\nIs the match open on your friend's computer? Escape: back."); } } else { knocked = 0; knockSaid = -1; }
         if (net.Tale != null) { net.ToTitle ??= () => { Stop(); ui.Visible = true; ui.ShowTitle(); Alive(); }; if (!joined) { Still(); joined = true; back.Visible = false; ui.Live = true; Input.MouseMode = Input.MouseModeEnum.Visible; ui.ShowPlay(); } bool lobby = net.Rules is { Stage: Deepmaw.Net.PartyPhase.Lobby }; ui.Visible = lobby; if (lobby) Party(); return false; }   // the chapter has an interface of its own
         if (net.Walk is { Controls: not null } on) { net.Idle = ui.Pause.Visible; since += GetProcessDeltaTime(); if (foot != on || !joined) { Still(); joined = true; since = 0; ui.Live = true; ui.LiveLine = net.Hosting ? Reach() : ""; Afoot(on); } Party(); return ui.Playing; }
         var p = net.Player; if (p == null || net.Eye == null) return false; net.Idle = ui.Pause.Visible; since += GetProcessDeltaTime(); if (leaveAt > 0 && since > leaveAt) { leaveAt = 0; ui.SetPaused(false); ui.ShowTitle(); Stop(); Alive(); return false; }
@@ -125,7 +130,7 @@ public partial class GameLink : Node
         }
         Party(); return ui.Playing;
     }
-    double overFor; readonly Core.Play.Lead lead = new();
+    double overFor, lookIn; readonly Core.Play.Lead lead = new();
     /// <summary>Lobby, countdown, out and result of an online match, from the online lane's rules (core/Net/PartyNet.cs).</summary>
     void Party()
     {
@@ -134,19 +139,22 @@ public partial class GameLink : Node
         Action leave = () => { ui.ShowTitle(); Stop(); Alive(); }; string Who(int actor) => actor == net.Me ? "You" : net.Who(actor); var other = ($"Be {Words.Name((Species)((net.Kind + 1) % 4))}", true, (Action)(() => net.Choose((net.Kind + 1) % 4))); bool kinds = q.Foot == null && q.Story == null; (string, bool, Action)[] With((string, bool, Action) a, (string, bool, Action) z, (string, bool, Action)? more = null) { var l = new System.Collections.Generic.List<(string, bool, Action)> { a }; if (kinds) l.Add(other); if (more is { } m) l.Add(m); l.Add(z); return l.ToArray(); }
         if (lobby)
         {
-            var rows = new System.Collections.Generic.List<PartyScreen.Row>(); for (int i = 0; i < set.Players; i++) { var t = q.Roster[i]; rows.Add(t.In ? new(q.Foot != null ? PartyScreen.OnFoot : Id(t.Species), t.Actor == net.Me ? "You" : net.Who(t.Actor), q.Foot != null ? "on foot" : Words.Name(t.Species), t.Waiting ? "line cut" : i == 0 ? "host" : t.Yes ? "ready" : "not ready", t.Actor == net.Me, i == 0 || t.Yes) : new("", "Free place", "", "", false, false)); }
+            var rows = new System.Collections.Generic.List<PartyScreen.Row>(); for (int i = 0; i < set.Players; i++) { var t = q.Roster[i]; rows.Add(t.In ? new(q.Foot != null ? PartyScreen.OnFoot : Id(t.Species), t.Actor == net.Me ? "You" : net.Who(t.Actor), q.Foot != null ? "on foot" : Words.Name(t.Species), net.Trouble(i) is { Length: > 0 } bad ? bad : t.Waiting ? "line cut" : i == 0 ? "host" : t.Yes ? "ready" : "not ready", t.Actor == net.Me, i == 0 || t.Yes) : new("", "Free place", "", "", false, false)); }
             int ready = 0; for (int i = 1; i < set.Players; i++) if (q.Roster[i] is { In: true, Yes: true }) ready++; string line = PartyScreen.About(set.Kind) + (set.Rivals > 0 ? $" {set.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(set.Rivals > 1 ? "s" : "")}." : "") + (net.Hosting ? "\n" + Way() : "\nThe host begins the match.");
-            P.Set($"L{q.Seated} {ready} {net.Yes} {net.Kind} {net.Door?.State} {copied}", PartyScreen.Name(set.Kind), true, line, rows, net.Hosting ? With((q.Seated < 2 && q.Story == null ? "Waiting for friends" : q.Seated < 2 ? "Begin alone, a friend may come later" : ready < q.Seated - 1 ? "Begin now" : "Begin", q.Seated > 1 || q.Story != null, (Action)(() => net.StartMatch())), ("Leave", true, leave), Elsewhere()) : With((net.Yes ? "Not ready after all" : "I am ready", true, (Action)(() => net.Yes = !net.Yes)), ("Leave", true, leave)));
+            P.Set($"L{q.Seated} {ready} {net.Yes} {net.Kind} {net.Door?.State} {copied}", PartyScreen.Name(set.Kind), true, line, rows, net.Hosting ? With((q.AnyLoading ? "A friend is still loading" : q.Seated < 2 && q.Story == null ? "Waiting for friends" : q.Seated < 2 ? "Begin alone, a friend may come later" : ready < q.Seated - 1 ? "Begin now" : "Begin", !q.AnyLoading && (q.Seated > 1 || q.Story != null), (Action)(() => net.StartMatch())), ("Leave", true, leave), Elsewhere()) : With((net.Yes ? "Not ready after all" : "I am ready", true, (Action)(() => net.Yes = !net.Yes)), ("Leave", true, leave)));
         }
         else if (end)
         {
-            var rows = new System.Collections.Generic.List<PartyScreen.Row>(); int mine = 0; foreach (var t in q.Standings) { if (t.Actor == net.Me) mine = t.Place; rows.Add(new(q.Foot != null ? PartyScreen.OnFoot : Id(t.Species), $"{t.Place}.  {Who(t.Actor)}", q.Foot != null ? "" : Words.Name(t.Species), q.Foot != null ? $"{(t.PeakR > 0 ? "rescued" : t.Alive ? "alive" : "swallowed")}   {Time(t.Devoured)}{(t.Kills > 0 ? $"   helped {t.Kills}" : "")}" : $"{UiSettings.Length(t.PeakR * Growth.ModelHeight)}   {t.Eaten:N0} eaten   {t.Kills} swallowed", t.Actor == net.Me, t.Alive)); }
+            var rows = new System.Collections.Generic.List<PartyScreen.Row>(); int mine = 0; string fate = "The match is over"; /* on foot you survive together: no places */ foreach (var t in q.Standings) { if (t.Actor == net.Me) { mine = t.Place; fate = t.PeakR > 0 ? "Rescued" : t.Alive ? "Survived" : "You did not make it"; } rows.Add(new(q.Foot != null ? PartyScreen.OnFoot : Id(t.Species), (q.Foot != null ? "" : $"{t.Place}.  ") + Who(t.Actor), (q.Foot != null ? "" : Words.Name(t.Species)) + (q.HasLeft(t.Actor) ? q.Foot != null ? "left" : ", left" : ""), q.Foot != null ? $"{(t.PeakR > 0 ? "rescued" : t.Alive ? "alive" : "swallowed")}   {Time(t.Devoured)}{(t.Kills > 0 ? $"   helped {t.Kills}" : "")}" : $"{UiSettings.Length(t.PeakR * Growth.ModelHeight)}   {t.Eaten:N0} eaten   {t.Kills} swallowed", t.Actor == net.Me, t.Alive)); }
             int yes = 0; foreach (var t in q.Roster) if (t is { In: true, Yes: true }) yes++; bool can = !net.HostGone && q.Seated > 1;
-            P.Set($"R{q.Seated} {yes} {net.Yes} {net.HostGone} {net.Kind}", mine == 1 ? "Victory" : mine > 0 ? $"Place {mine}" : "The match is over", mine == 1, PartyScreen.Why(q.End) + (net.HostGone ? " There is no other match without the host." : ""), rows, With((net.Yes ? $"Waiting for the others, {yes} of {q.Seated}" : "Play again", can, (Action)(() => net.Yes = !net.Yes)), ("Main menu", true, leave)));
+            P.Set($"R{q.Seated} {yes} {net.Yes} {net.HostGone} {net.Kind}", q.Foot != null ? fate : mine == 1 ? "Victory" : mine > 0 ? $"Place {mine}" : "The match is over", q.Foot != null ? fate is "Survived" or "Rescued" : mine == 1, PartyScreen.Why(q.End) + (net.HostGone ? " There is no other match without the host." : ""), rows, With((net.Yes ? $"Waiting for the others, {yes} of {q.Seated}" : "Play again", can, (Action)(() => net.Yes = !net.Yes)), ("Main menu", true, leave)));
         }
+        if (net.Rejoining) { int sec = (int)MathF.Ceiling(net.TryingFor); say = "Connection lost"; saySub = $"Trying to reach the host again\u2026 {sec}"; notice = 0.3; PartyScreen.Read("in the middle: Connection lost / Trying to reach the host again"); }
+        else if (net.WaitsFor is { Length: > 0 } silent && !end) { say = silent; saySub = "No word for some seconds"; notice = 0.3; PartyScreen.Read("in the middle: " + silent); }
+        Comings(q, set.Players);
         if (Main.Arg("auto") != null) Hand(lobby, end, q);
         if (page || open) return; float back_ = net.Me < 0 ? 0 : q.BackIn(net.Me); if (q.Stage == Deepmaw.Net.PartyPhase.Countdown) Big(MathF.Ceiling(q.StartsIn).ToString("0"), "Get ready"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ > 0) Big($"{MathF.Ceiling(back_):0}", "You were swallowed. You come back small"); else if (q.Stage == Deepmaw.Net.PartyPhase.Play && back_ < 0) Big("You are out", q.Foot != null ? Why(q.Foot, net.Me - Deepmaw.Net.WorldSim.OnFoot) : net.Watched is { } o ? $"You watch {Who(o.Id)}. {UiSettings.Label("bite")}: the next one" : "");
-        void Big(string a, string b) { say = a; saySub = b; notice = 0.3; }
+        void Big(string a, string b) { say = a; saySub = b; notice = 0.3; if (a.Length > 2) PartyScreen.Read($"in the middle: {a} / {b}"); }
     }
     int shotAt; string told = "";
     /// <summary>--auto with --meet: presses what stands on the page as soon as it can be pressed, and prints every page it sees. For tests with several programs.</summary>
@@ -156,6 +164,18 @@ public partial class GameLink : Node
         if (end && net.Round >= (int)Main.ArgF("rounds", 1)) return; if (GetViewport().GuiGetFocusOwner() is Button { Disabled: false } b && ui.Party.IsAncestorOf(b) && b.GetIndex() == 0 && (net.Hosting && lobby ? q.Seated >= (int)Main.ArgF("wait", 2) : !net.Yes)) { GD.Print($"PARTY presses '{b.Text}'"); b.EmitSignal(BaseButton.SignalName.Pressed); }
     }
     string Reach() => $"Friends can join at {Address()}" + (net.Door is { State: Deepmaw.Game.Net.Door.Is.Open } d ? $", from elsewhere at {d.Outside}" : "");
+    readonly int[] there = new int[4]; readonly double[] joining = new double[4]; Deepmaw.Net.WorldSim thereOf; string news = "", newsSub = ""; double newsFor;
+    /// <summary>Who comes, goes or has lost the line while the match runs: a word in the middle of the screen.</summary>
+    void Comings(Deepmaw.Net.WorldSim q, int players)
+    {
+        bool first = thereOf != q || q.Stage != Deepmaw.Net.PartyPhase.Play; thereOf = q; for (int i = 0; i < players && i < 4; i++)
+        {
+            var t = q.Roster[i]; int now = t.In ? 2 : t.Waiting ? 1 : 0, was = there[i]; there[i] = now; if (first || now == was || t.Actor == net.Me) continue; string who = net.Who(t.Actor);
+            if (now == 2 && was == 0 && joining[i] == 0) { joining[i] = 4; there[i] = 0; continue; } /* the name comes a moment later */ if (now == 2 && was == 0) { if (q.Names[i].Length == 0 && (joining[i] -= GetProcessDeltaTime()) > 0) { there[i] = 0; continue; } joining[i] = 0; }
+            (news, newsSub) = now == 2 ? was == 1 ? ($"{who} is back", "") : ($"{who} has joined", "") : now == 1 ? ($"{who} has lost the connection", "The place is kept for a minute") : was == 1 ? ($"{who} did not come back", "") : ($"{who} has left", ""); newsFor = 3.5; PartyScreen.Read($"in the middle: {news} / {newsSub}");
+        }
+        if (newsFor > 0 && q.Stage == Deepmaw.Net.PartyPhase.Play) { newsFor -= GetProcessDeltaTime(); if (notice <= 0.35) { say = news; saySub = newsSub; notice = 0.3; } }
+    }
     /// <summary>Survival with friends: what happened to who is out, and whom the picture follows now.</summary>
     static string Why(Survival g, int no) { for (int i = g.Notices.Count - 1; i >= 0; i--) { var n = g.Notices[i]; if (n.What == News.Swallowed && n.Whom == no) return $"{(n.Who >= 0 && n.Who < g.World.Monsters.Count ? Words.Name(g.World.Monsters[n.Who].Species) : "A monster")} has swallowed you. You watch your friends"; if (n.What == News.Died && n.Who == no) return "Nobody could help you up in time. You watch your friends"; } return "You watch your friends"; }
     double knocked; int knockSaid = -1; bool copied;
@@ -195,7 +215,7 @@ public partial class GameLink : Node
     float walked;
     void Walk(double dt)
     {
-        var g = foot.Game; var p = foot.Seen; var w = foot.World; var s = ui.Hud.S; var f = s.Foot; float wide = w.Island.R0 * 1.42f * 2; if (net == null && g.Ending != Ending.None) { Ended(); return; }
+        var g = foot.Game; var p = foot.Seen; var w = foot.World; var s = ui.Hud.S; var f = s.Foot; float wide = w.Island.R0 * 1.42f * 2; if (net == null && g.Ending != Ending.None) { ui.Hud.Visible = false; if (Main.Shooting || !foot.Closing(dt)) Ended(); return; }
         s.Mode = "Survival"; s.Clock = Time(g.Rescue >= 0 ? g.Rescue : MathF.Max(0, g.Setup.Length - g.Elapsed)); s.Progress = g.Rescue >= 0 ? (g.Rescue > Survival.RescueTime - 14 ? "the helicopter is landing" : "until the helicopter leaves") : g.Open ? "until the helicopter comes" : $"they hunt you in {Time(g.Setup.Truce - g.Elapsed)}"; s.Map = map; s.Yaw = Mathf.Pi / 2 - foot.Yaw;
         s.Dots.Clear(); s.Dots.Add(new() { X = p.X / wide + 0.5f, Y = p.Z / wide + 0.5f, Me = true, Species = "deepmaw" }); s.Marks.Clear(); f.Danger = 0; int n = 0;
         foreach (var h in g.Hunters)
@@ -221,7 +241,7 @@ public partial class GameLink : Node
         if (b == null || b[m.Id] is not { } a || a.Foe < 0) return; int on = b.Against(p.Id);
         if (a.Foe == p.Id) { if (on > 1) { r.Word = b.Waits(m.Id) ? "Waits for its turn" : $"{on} against you"; r.Alarm = 1; } return; }
         if (r.Ratio >= HudState.Swallow || b[a.Foe] is not { } v || !v.M.Alive || (v.M.X - m.X) * (v.M.X - m.X) + (v.M.Z - m.Z) * (v.M.Z - m.Z) > 64 * m.R * m.R) return;
-        r.Word = $"Fights {Id(v.M.Species).ToUpper()}, {Mathf.CeilToInt(20 * a.Health) * 5} % left";
+        r.Word = $"Fights {Id(v.M.Species).ToUpper()}, {Mathf.CeilToInt(20 * a.Health) * 5} %";
     }
     static readonly string[] PartNames = { "head", "left arm", "right arm", "left leg", "right leg", "tail" };
     /// <summary>The own body in a fight: held, shoving, and what has been torn off.</summary>
@@ -233,10 +253,10 @@ public partial class GameLink : Node
     readonly MapView view = new(); static int lost; float felt = 1; bool gripped;
     /// <summary>The gamepad trembles when the own body is hurt or caught.</summary>
     void Shake(float health, bool held) { float hit = felt - health; felt = health; if (UiSettings.Vibration && UiSettings.PadInUse && (hit > 0.02f || held && !gripped)) Input.StartJoyVibration(UiSettings.Pad, 0.3f, Mathf.Clamp(0.35f + 2 * hit, 0, 1), 0.25f); gripped = held; }
-    void Mark(HudState.MarkKind kind, float x, float y, float z, string who, string text)
+    void Mark(HudState.MarkKind kind, float x, float y, float z, string who, string text, bool far = true)
     {
         var cam = foot != null ? foot.Eye : this.cam; var at = new Vector3(x, y, z); var size = GetViewport().GetVisibleRect().Size; bool behind = cam.IsPositionBehind(at); var q = behind ? Vector2.Zero : cam.UnprojectPosition(at) / size; bool off = behind || q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1; var l = cam.GlobalTransform.AffineInverse() * at;
-        float dx = x - (foot?.Seen.X ?? net?.Player?.X ?? game.Player.X), dz = z - (foot?.Seen.Z ?? net?.Player?.Z ?? game.Player.Z); ui.Hud.S.Marks.Add(new() { Kind = kind, X = q.X, Y = q.Y, Off = off, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = who, Text = text + UiSettings.Length(Mathf.Sqrt(dx * dx + dz * dz)) });
+        float dx = x - (foot?.Seen.X ?? net?.Player?.X ?? game.Player.X), dz = z - (foot?.Seen.Z ?? net?.Player?.Z ?? game.Player.Z); ui.Hud.S.Marks.Add(new() { Kind = kind, X = q.X, Y = q.Y, Off = off, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = who, Text = far ? text + UiSettings.Length(Mathf.Sqrt(dx * dx + dz * dz)) : text });
     }
     static string PowerName(Power p) => p switch { Power.Atomic => "Atomic Breath", Power.Dash => "Dash", Power.Stomp => "Stomp", Power.Sweep => "Tail Sweep", _ => "Heat Ray" };
 

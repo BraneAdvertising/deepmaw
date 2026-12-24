@@ -44,7 +44,7 @@ public struct Standing { public int Place, Actor; public bool Alive, Player; pub
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte PStart = 7, PRoster = 8, PProgress = 9, PStanding = 10, POver = 11, PNews = 250; public const int CountTicks = 3 * NetConst.Rate; public const float Devour = 0.8f, ReturnShare = 1f / 3;
+    private const byte PStart = 7, PRoster = 8, PProgress = 9, PStanding = 10, POver = 11, PNews = 250; public const int CountTicks = 3 * NetConst.Rate; public const float Devour = 0.6f /* the houses count as well now, six sevenths of the island */, ReturnShare = 1f / 3;
     public PartySetup? Party { get; } public Match? Match { get; private set; }
     public PartyPhase Stage { get; private set; } public PartyEnd End { get; private set; }
     /// <summary>best first; filled when the match is over</summary>
@@ -63,18 +63,21 @@ public sealed partial class WorldSim
     public int Seated { get { int n = 0; foreach (SeatState p in Roster) if (p.In) n++; return n; } }
     /// <summary>host: the line of a seat that is not in may still come back (HostSession.Waiting)</summary>
     public Func<int, bool>? Waiting;
+    /// <summary>host: that guest still loads (HostSession.Loading); the match begins when nobody does any more</summary>
+    public Func<int, bool>? Loading;
+    public bool AnyLoading { get { if (Loading != null) for (int s = 0; s < Roster.Length; s++) if (Roster[s].In && Loading(s)) return true; return false; } }
     /// <summary>host: nobody new may come in any more</summary>
     public bool Shut => Party != null && (Stage == PartyPhase.Over || Stage != PartyPhase.Lobby && !Returns && Story == null);
 
     // ---- host
     private int _startTick, _toldShare = -1, _outs; private double _nowTick; private readonly float[] _size = new float[NetConst.MaxActors]; private readonly int[] _out = new int[NetConst.MaxActors]; private readonly bool[] _lived = new bool[NetConst.MaxActors], _goneFor = new bool[NetConst.MaxActors]; private int _news;
-    private void Seat(int seat, SeatState p) { SeatState was = Roster[seat]; if (was.In == p.In && was.Waiting == p.Waiting && was.Yes == p.Yes && was.Actor == p.Actor && was.Species == p.Species) return; Roster[seat] = p; _new.Add(new WorldEvent { Kind = PRoster, A = seat, B = (p.In ? 1 : 0) | (p.Waiting ? 2 : 0) | (p.Yes ? 4 : 0) | (int)p.Species << 3, C = p.Actor + 1 }); }
+    private void Seat(int seat, SeatState p) { SeatState was = Roster[seat]; if (was.In == p.In && was.Waiting == p.Waiting && was.Yes == p.Yes && was.Actor == p.Actor && was.Species == p.Species) return; Known(); Roster[seat] = p; Vacant(seat); _new.Add(new WorldEvent { Kind = PRoster, A = seat, B = (p.In ? 1 : 0) | (p.Waiting ? 2 : 0) | (p.Yes ? 4 : 0) | (int)p.Species << 3, C = p.Actor + 1 }); }
     private void Sat(int seat, int actor) { if (Party == null || seat >= Roster.Length) return; Seat(seat, new SeatState { In = true, Species = Is(actor) ? 0 : World.Monsters[actor].Species, Actor = actor }); if (Is(actor) || Story != null) return; if (Stage == PartyPhase.Play && World.Monsters[actor] is { Alive: true } m && !_lived[actor]) Dress(m, Spot(actor), Match!.Setup.StartR); }
     private void Voted(int seat, bool yes) { if (seat >= Roster.Length || Stage is not (PartyPhase.Lobby or PartyPhase.Over)) return; SeatState p = Roster[seat]; if (p.In && p.Yes != yes) { p.Yes = yes; Seat(seat, p); } }
     /// <summary>The host presses start (or all seats are taken and ready). false: not enough people.</summary>
     public bool Start()
     {
-        if (Party == null || !_host || Stage != PartyPhase.Lobby || Seated < (Story != null ? 1 : 2)) return false; if (Story != null) { Counting(); return true; } if (Foot != null) { FootStart(); Counting(); return true; } if (Match == null) return false; float r = Match.Setup.StartR; List<Monster> L = World.Monsters; int n = 0;
+        if (Party == null || !_host || Stage != PartyPhase.Lobby || AnyLoading || Seated < (Story != null ? 1 : 2)) return false; if (Story != null) { Counting(); return true; } if (Foot != null) { FootStart(); Counting(); return true; } if (Match == null) return false; float r = Match.Setup.StartR; List<Monster> L = World.Monsters; int n = 0;
         for (int i = 0; i < L.Count && i < NetConst.MaxActors; i++) if (_seat[i] >= 0) { n++; } _slots = n + Match.Setup.Rivals.Count; int slot = 0; for (int i = 0; i < L.Count && i < NetConst.MaxActors; i++) if (_seat[i] >= 0) { Dress(L[i], Slot(slot++), r); _lived[i] = true; }
         foreach (RivalSetup v in Match.Setup.Rivals) { var (x, z, yaw) = Slot(slot++); Monster m = Match.Rival(v, x, z, yaw); _f[m.Id] = Brawl[m.Id]; _c[m.Id] = new Count(); _seat[m.Id] = -1; _lived[m.Id] = true; Take(m.Id); }
         Counting(); return true;
@@ -130,7 +133,7 @@ public sealed partial class WorldSim
     private void PartyApply(in WorldEvent e)
     {
         if (e.Kind == PStart) { _startTick = e.A; if (Stage == PartyPhase.Lobby) Stage = PartyPhase.Countdown; }
-        else if (e.Kind == PRoster) { if ((uint)e.A < (uint)Roster.Length) Roster[e.A] = new SeatState { In = (e.B & 1) != 0, Waiting = (e.B & 2) != 0, Yes = (e.B & 4) != 0, Species = (Species)Math.Clamp(e.B >> 3, 0, 3), Actor = e.C - 1 }; }
+        else if (e.Kind == PRoster) { Known(); if ((uint)e.A < (uint)Roster.Length) { Roster[e.A] = new SeatState { In = (e.B & 1) != 0, Waiting = (e.B & 2) != 0, Yes = (e.B & 4) != 0, Species = (Species)Math.Clamp(e.B >> 3, 0, 3), Actor = e.C - 1 }; Vacant(e.A); } }
         else if (e.Kind == PProgress) { if (Match != null) Match.Devoured = Math.Clamp(e.A, 0, 1000) / 1000f; }
         else if (e.Kind == PStanding) { if (_result.Count < NetConst.MaxActors) _result.Add(new Standing { Actor = e.A, Place = e.B & 15, Alive = (e.B & 16) != 0, Player = (e.B & 32) != 0, Species = (Species)Math.Clamp(e.B >> 6, 0, 3), Devoured = BitConverter.Int32BitsToSingle(e.C), PeakR = BitConverter.Int32BitsToSingle(e.D), R = BitConverter.Int32BitsToSingle(e.E), Eaten = e.F, Kills = e.G, Falls = e.H }); }
         else if (e.Kind == POver) { _overTick = e.A; _overWhy = (PartyEnd)Math.Clamp(e.B, 0, (int)PartyEnd.ChapterLost); }

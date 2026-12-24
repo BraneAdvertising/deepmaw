@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/../../godot/speedtest"; . ~/.dmport/env.sh; B=$PWD/out/build; rm -rf "$B"; mkdir -p "$B/windows" "$B/linux"; touch out/.gdignore
 [ -d .godot/imported ] || "$GODOT" --headless --path . --import >out/import.log 2>&1
 for P in Windows Linux; do "$GODOT" --headless --path . --export-release $P >"out/export-$P.log" 2>&1 || true; if grep -E "^ERROR|error CS|Exception" "out/export-$P.log"; then echo "FAILED: $P"; exit 1; fi; done
-cp LICENCES.txt "$B/windows/"; cp LICENCES.txt "$B/linux/"; cd "$B/windows"; python3 -I - "$B" <<'P'
+for f in "$B/windows"/*.exe "$B/linux"/*; do [ -s "$f" ] || { echo "FAILED: no program in $(dirname "$f")"; exit 1; }; done; cp LICENCES.txt "$B/windows/"; cp LICENCES.txt "$B/linux/"; cd "$B/windows"; python3 -I - "$B" <<'P'
 import sys,os,zipfile
 z=zipfile.ZipFile(os.path.join(sys.argv[1],'DEEPMAW-speed-test-windows.zip'),'w',zipfile.ZIP_DEFLATED,compresslevel=9)
 for f in os.listdir('.'): z.write(f)

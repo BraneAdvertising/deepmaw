@@ -96,15 +96,15 @@ public static class StoryMap
             Aim = "Eat the city before the newborns do.", Tip = "GORMAUL and SKRITCH grow as fast as you do. Eat the city before they do, and never let one of them grow a third bigger than you.",
             After = "The city is a toy now. Out on the sea there are more of them.",
             Goals = new ChapterGoal[] { new("size", "Grow to {height} and outgrow the city", HeightM: 276), new("gulp", "Swallow a rival", Bonus: true) },
-            EnterM = 69, LeastM = 50.6, MostM = 142.6, Levels = new[] { 1, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "sunset", Rivals = new[] { Species.Gormaul, Species.Skritch }, Opens = new[] { Species.Gormaul, Species.Skritch },
+            Ready = true, EnterM = 69, LeastM = 50.6, MostM = 142.6, Levels = new[] { 1, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "sunset", Rivals = new[] { Species.Gormaul, Species.Skritch }, Opens = new[] { Species.Gormaul, Species.Skritch },
         },
         new("isles", 10, 5, "ISLES AND SEAS", "The world is getting smaller.", 0.77f, 0.67f)
         {
             Since = "The old city was gone by morning. All three of you swam on, toward the lights of the next.",
             Aim = "Wade out. Eat the islands, one after another.", Tip = "Whole cities are a bite now, then whole islands. The rivals follow you up. Outgrow the sea twice.",
             After = "The lands are crumbs. The Earth is starting to feel small.",
-            Goals = new ChapterGoal[] { new("isles", "Grow to {height}: outgrow the ISLES", HeightM: 5914), new("arch", "Grow to {height}: outgrow the ARCHIPELAGO", HeightM: 1.267e05), new("gulp", "Swallow a rival", Bonus: true) },
-            EnterM = 276, LeastM = 276, MostM = 433.7, Levels = new[] { 2, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "day", Rivals = new[] { Species.Gormaul, Species.Skritch },
+            Goals = new ChapterGoal[] { new("isles", "Outgrow the ISLES: {height}", HeightM: 5914), new("arch", "Outgrow the ARCHIPELAGO: {height}", HeightM: 1.267e05), new("gulp", "Swallow a rival", Bonus: true) },
+            Ready = true, EnterM = 276, LeastM = 276, MostM = 433.7, Levels = new[] { 2, 3, 3, 3, 3 }, Given = new[] { 1, 0, 0, 0, 0 }, Light = "day", Rivals = new[] { Species.Gormaul, Species.Skritch },
         },
         new("world", 11, 5, "WORLDBREAKER", "Only two of you can leave the Earth.", 0.86f, 0.52f)
         {

@@ -19,6 +19,8 @@ public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float M
     public int Dome { get; init; } = 1024; public int Drops { get; init; } = 9000; public int Lights { get; init; } = 32; public int MirrorSteps { get; init; } = 40;
     /// <summary>Steps with which the sea looks for the shore, the houses and the monsters it mirrors; 0: it mirrors the sky alone.</summary>
     public int SeaMirror { get; init; }
+    /// <summary>The largest side of a monster's pictures (Look/Sized.cs).</summary>
+    public int Monsters { get; init; } = 4096;
 }
 
 public partial class Quality : Node
@@ -29,9 +31,9 @@ public partial class Quality : Node
     public static readonly LookLevel[] Levels =
     {
         new("low",    Viewport.Scaling3DModeEnum.Bilinear, 0.50f, 0.74f, 2048, 260, false, false, false, false, false, false, false, 3, true, 0.35f, 0.4f, 0.4f)
-            { ShadowArm = 14, Grass = 0.5f, Road = 0, Dome = 512, Drops = 1500, Lights = 0, MirrorSteps = 0 },
+            { ShadowArm = 14, Grass = 0.5f, Road = 0, Dome = 512, Drops = 1500, Lights = 0, MirrorSteps = 0, Monsters = 2048 },
         new("medium", Viewport.Scaling3DModeEnum.Fsr2,     0.50f, 0.65f, 4096, 360, false, true, false, false, false, true, false, 1.5f, false, 0.6f, 0.7f, 0.65f)
-            { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0 },
+            { ShadowArm = 18, Grass = 0.75f, Road = 1, Dome = 768, Drops = 4000, Lights = 12, MirrorSteps = 0, Monsters = 2048 },
         new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
         new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 8192, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f)
             { ShadowArm = 36, Grass = 1.5f, Dome = 1536, Drops = 14000, Lights = 64, MirrorSteps = 64, SeaMirror = 32 },
@@ -71,6 +73,7 @@ public partial class Quality : Node
     public static LookLevel Find(string id) => Array.Find(Levels, l => l.Id == id) ?? Levels[2];
     public override void _Ready()
     {
+        /* the title picture still stands behind the Loading sheet while a match gets ready: its own goes, this one takes over */ if (IsInstanceValid(It) && It != this && It.GetParent() is Ui.TitleStage title) { if (It.Warming) warmed = false; var old = It; title.RemoveChild(old); old.QueueFree(); }
         if (IsInstanceValid(It) && It != this && It.IsInsideTree() && !It.IsQueuedForDeletion()) GD.PushError("TWO Quality nodes: they fight over the level. Main, the story and Survival bring their own."); guard = new ShadowGuard(GetTree()); empty = new EmptyGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
         string fix = Main.Arg("quality"); if (fix != null || Main.Arg("shot") != null) { Dynamic = Main.Arg("dynamic") != null; Set(Find(fix ?? "high")); Warm(); return; }
         var f = new ConfigFile(); if (f.Load(File) == Error.Ok && f.GetValue("quality", "picked", false).AsBool()) { Set(Find(UiSettings.Quality)); Warm(); return; }
@@ -102,11 +105,13 @@ public partial class Quality : Node
         foreach (var n in root.FindChildren("*", "WorldEnvironment", true, false)) if (n is WorldEnvironment w && w.Environment != null) env = w.Environment;
     }
 
-    // ---------------------------------------------------------------- loading: every level is drawn once, so that the first switch in play finds its programs made
+    // ---------------------------------------------------------------- loading: the level at work and all below it are drawn once, so that a switch down in play finds its programs made. Whoever chose Low does not wait for the programs of Ultra; the first start tries the levels and needs all
     /// <summary>True for the first pictures of the program: the loading screen stays up until it is false.</summary>
     public bool Warming => warm >= 0; int warm = -1; LookLevel after; static bool warmed;
+    /// <summary>Does loading go through this level? (Stage.Warm asks too.)</summary>
+    public static bool Wanted(LookLevel l) => Main.Arg("tour") == "all" || Main.Arg("alllevels") != null || It?.pick != null || Array.IndexOf(Levels, l) <= Array.IndexOf(Levels, It?.after ?? Now);
     void Warm() { if (warmed || Main.Arg("shot") != null) return; warmed = true; after = Now; warm = 0; }
-    bool WarmStep() { if (warm < 0) return false; if (warm < 2 * Levels.Length) { if (warm % 2 == 0) Set(Levels[warm / 2]); warm++; return true; } warm = -1; if (pick != null) Try(); else Set(after); return true; }
+    bool WarmStep() { if (warm < 0) return false; while (warm % 2 == 0 && warm < 2 * Levels.Length && !Wanted(Levels[warm / 2])) warm += 2; if (warm < 2 * Levels.Length) { if (warm % 2 == 0) Set(Levels[warm / 2]); warm++; return true; } warm = -1; if (pick != null) Try(); else Set(after); return true; }
 
     // ---------------------------------------------------------------- the first start
     void Try() { Set(Levels[pick.Level]); got = 0; skip = 12; }   // the first pictures after a switch are not typical

@@ -7,17 +7,20 @@ uniform float bump = 0.89; uniform float glow = 1.0; uniform vec3 colour : sourc
 uniform float hurt : hint_range(0, 1) = 0.0; uniform float charge : hint_range(0, 1) = 0.0;
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_flesh.gdshaderinc"
-void vertex() { flesh(VERTEX, NORMAL); }
+#include "res://shaders/look/body.gdshaderinc"
+#include "res://shaders/kaiju_wet.gdshaderinc"
+void vertex() { high = VERTEX.y; beside = VERTEX.xz; flesh(VERTEX, NORMAL); }
 void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
 	vec3 c = texture(skin, UV).rgb, o = texture(orm, UV).rgb, n = texture(relief, UV).rgb, e = texture(light, UV).rgb; vec3 w = texture(when, UV).rgb;
 	if (hurt > 0.0) {
-		float open = smoothstep(1.0 - hurt, 1.06 - hurt, w.r), edge = smoothstep(0.9 - hurt, 1.0 - hurt, w.r) * (1.0 - open);
+		float open = smoothstep(1.0 - hurt, 1.06 - hurt, w.r), edge = smoothstep(0.9 - hurt, 1.0 - hurt, w.r) * (1.0 - open) * smoothstep(0.02, 0.10, w.r); // whole hide (order 0) has no edge
 		vec3 h = texture(hurt_skin, UV).rgb; float flesh = (1.0 - machine) * open * smoothstep(0.02, 0.12, h.r - max(h.g, h.b) * 0.9);
 		h = mix(h, h * vec3(0.40, 0.17, 0.17), flesh); // raw meat is darker than the picture, and wet
 		c = mix(c * (1.0 - 0.6 * edge), h, open); n = mix(n, texture(hurt_relief, UV).rgb, open); o.g = mix(o.g, 0.34, 0.8 * flesh); o.b = mix(o.b, 0.0, flesh); e *= 1.0 - open;
 		e += machine * edge * vec3(2.2, 0.5, 0.08); // torn plate still glows at its edge
 	}
 	if (charge > 0.0) { float lit = smoothstep(0.0, 0.12, charge * 1.12 - w.g); float veins = w.b * w.b * mix(0.45, 1.0, smoothstep(0.15, 0.5, dot(c, vec3(0.6)))); e = e * (1.0 + 1.8 * charge) + colour * colour * veins * lit * 1.7; }
-	ALBEDO = c; ROUGHNESS = o.g; METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = bump; EMISSION = e * glow;
+	soak(c, o.g, o.b, UV, 1.0 - 0.5 * machine);
+	ALBEDO = c; ROUGHNESS = body_wet(o.g); METALLIC = o.b; AO = o.r; AO_LIGHT_AFFECT = 0.0; NORMAL_MAP = n; NORMAL_MAP_DEPTH = bump; EMISSION = e * glow + body_light(c, n, bump, o.r, TANGENT, BINORMAL, NORMAL, VIEW, INV_VIEW_MATRIX);
 }

@@ -382,6 +382,7 @@ public sealed partial class Brawl : IBrawl
     float Clear(float x, float y, float z, float dx, float dy, float dz, float max)
     {
         if (w.Obstacles is IRayStop wall) max = MathF.Min(max, wall.Cast(x, y, z, dx, dy, dz, max)); if (Walls == null) return max;
+        if (max > 3000) return max; /* no house stops the ray of a giant of over a kilometre, and to feel for one every 1.5 m cost up to 16 ms a step */
         for (float t = 1; t < max; t += 1.5f) if (Walls.Solid(x + dx * t, y + dy * t, z + dz * t)) { if (t <= 1) return 1; float lo = t - 1.5f, hi = t; for (int i = 0; i < 4; i++) { float q = 0.5f * (lo + hi); if (Walls.Solid(x + dx * q, y + dy * q, z + dz * q)) hi = q; else lo = q; } return hi; } return max;
     }
     float Ground(float x, float y, float z, float dx, float dy, float dz, float max)

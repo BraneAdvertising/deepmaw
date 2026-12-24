@@ -16,6 +16,12 @@ public partial class PackDemo : Node
             var src = i.GetData(); var o = new byte[Blocks.Size(w, h)]; var t = Stopwatch.StartNew(); Blocks.Pack(src, w, h, two, o); double ms = t.Elapsed.TotalMilliseconds; var mine = Image.CreateFromData(w, h, true, two ? Image.Format.RgtcRg : Image.Format.BptcRgba, o); mine.Decompress();
             var its = GD.Load<Texture2D>(p).GetImage(); string kind = its.GetFormat().ToString(); if (its.IsCompressed()) its.Decompress(); GD.Print($"{f}: {w}, {ms:F0} ms on one core, mine {Noise(raw, mine, two):F1} dB, the engine's {kind} {Noise(raw, its, two):F1} dB");
         }
+        // the half size that Low and Medium load (KaijuModel.Smaller) against the original made half as large
+        foreach (string f in new[] { "deepmaw_f3_skin", "deepmaw_f3_relief", "gormaul_f3_skin", "ferrox_f3_skin" })
+        {
+            string p = $"res://assets/kaiju/hide/{f}.webp"; bool two = f.EndsWith("relief"); var s = Sized.Load(p, 2048); if (s == null) { GD.Print($"{f}: stays as it is, {GD.Load<Texture2D>(p).GetWidth()}"); continue; }
+            var raw = Prepared.Read(FileAccess.GetFileAsBytes(p), p); raw.Convert(Image.Format.Rgba8); raw.GenerateMipmaps(two); var half = Image.CreateFromData(raw.GetWidth() / 2, raw.GetHeight() / 2, true, Image.Format.Rgba8, raw.GetData().AsSpan((int)raw.GetMipmapOffset(1)).ToArray()); var i = s.GetImage(); i.Decompress(); GD.Print($"{f}: {s.GetWidth()} instead of {raw.GetWidth()}, {Noise(half, i, two):F1} dB");
+        }
         GetTree().Quit();
     }
     static double Noise(Image a, Image b, bool two)

@@ -70,7 +70,7 @@ public sealed partial class Army : ISystem
     public float Might = 1; /// <summary>A monster of the army's own (Hangar 9): nobody shoots at it.</summary>
     public Monster Friend;
     readonly Streets streets; readonly Rng r; readonly int[] have = new int[6], want = new int[6];
-    float think = 3, called, refill;
+    float think = 3, called, refill; bool over;
     /// <summary>Shells that ended in this step without hitting a monster, for the houses.</summary>
     public int Burst { get; private set; } readonly Burst[] bursts = new Burst[16]; public ref readonly Burst BurstAt(int i) => ref bursts[i];
 
@@ -79,6 +79,8 @@ public sealed partial class Army : ISystem
         w = world; brawl = fights; cover = houses; streets = roads ?? (houses is Town t ? Streets.Of(t) : Streets.Grid(world)); r = new Rng((world.Setup?.Seed ?? 1) ^ 0xa51u); for (int i = 0; i < Units.Length; i++) Units[i] = new Vehicle(); rs = new Rng((world.Setup?.Seed ?? 1) ^ 0x501d); for (int i = 0; i < Soldiers.Length; i++) Soldiers[i] = new Soldier();
     }
 
+    /// <summary>A flyer has no place in World.Food; as a meal it goes by this number.</summary>
+    public static int EatenFlyer(int id) => -2 - id;
     public static float SizeOf(Unit k) => k switch { Unit.Patrol => 1.7f, Unit.Tank or Unit.Launcher => 2.8f, Unit.Jet => 3.6f, _ => 3.2f };
     static float Pace(Unit k) => k switch { Unit.Patrol => 14, Unit.Tank => 14, Unit.Launcher => 12, Unit.Jet => 110, _ => 26 };
     /// <summary>How far the guns of a tank or launcher reach for a monster of this size.</summary>
@@ -86,7 +88,7 @@ public sealed partial class Army : ISystem
 
     public void Step(World _, float dt)
     {
-        Burst = 0; Patience(dt); if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
+        Burst = 0; if (w.Isles is { HomeThere: false }) /* its island is swallowed: nobody is left to come, and looking for a giant's feet cost 30 ms a step */ { if (!over) { over = true; foreach (var v in Units) v.Live = false; for (int i = 0; i < Shots.Length; i++) Shots[i].Live = false; foreach (var s in Soldiers) s.Live = false; } return; } Patience(dt); if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
         for (int i = 0; i < Units.Length; i++) if (Units[i].Live) Drive(i, Units[i], dt);
         for (int i = 0; i < Shots.Length; i++) if (Shots[i].Live) Fly(ref Shots[i], dt);
         StepSoldiers(dt);
@@ -231,7 +233,7 @@ public sealed partial class Army : ISystem
             if (!m.Alive || brawl[m.Id] is not { } a) continue; float d = Dist(m, v.X, v.Z), up = v.Y - m.Y; bool low = up < 1.2f * m.R + size;
             if (a.Beam.Lit && Near(in a.Beam, v.X, y, v.Z) < a.Beam.Width + 0.7f * size) { v.Heat += dt; if (v.Heat > 0.12f) { Kill(id, v, m); return true; } }
             if (a.Sweeping && low && d < 2.3f * m.R + size || a.DashT > 0 && low && d < 0.9f * m.R + size) { Kill(id, v, m); return true; }
-            if (v.Flies && a.BitAt > w.Time - 0.3f && d < 1.7f * m.R + size && up < 3.4f * m.R + 4 && MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(v.X - m.X, v.Z - m.Z))) > 0.3f) { m.Gain(Growth.MassOf(size) * 0.6f); m.Powers.Ate(FoodKind.Tank); m.Eaten++; v.Live = false; Lost++; w.Emit(EventKind.Wreck, v.X, v.Y, v.Z, size, id, m.Id); return true; }
+            if (v.Flies && a.BitAt > w.Time - 0.3f && d < 1.7f * m.R + size && up < 3.4f * m.R + 4 && MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(v.X - m.X, v.Z - m.Z))) > 0.3f) { m.Gain(Growth.MassOf(size) * 0.6f); m.Powers.Ate(FoodKind.Tank); m.Eaten++; m.Ate = new Monster.Meal { Food = EatenFlyer(id), Kind = (byte)FoodKind.Tank, X = v.X, Y = v.Y, Z = v.Z, Yaw = v.Yaw, Size = size, Time = w.Time }; m.Meals++; /* for the picture alone: it has it in its jaws */ v.Live = false; Lost++; w.Emit(EventKind.Wreck, v.X, v.Y, v.Z, size, id, m.Id); return true; }
         }
         for (int i = 0; i < brawl.Waves; i++) { ref readonly var q = ref brawl.WaveAt(i); float dx = v.X - q.X, dy = y - q.Y, dz = v.Z - q.Z; if (q.Ground ? !v.Flies && dx * dx + dz * dz < 0.49f * q.R * q.R : dx * dx + dy * dy + dz * dz < q.R * q.R) { Kill(id, v, w.Monsters[q.By]); return true; } }
         return false;

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Deepmaw.Core;
 
 /// <summary>What stands on a pavement, in the order of game/Street/FurnitureView.cs.</summary>
-public enum Thing : byte { Signal, Sign, Bin, Bench, Hydrant, Letterbox, Planter, Rack, Shelter, Table, Kiosk }
+public enum Thing : byte { Signal, Sign, Bin, Bench, Hydrant, Letterbox, Planter, Rack, Shelter, Table, Kiosk, Towel, Parasol }
 
 /// <summary>The things on the pavements. They are not food (computer players would hunt bins instead of eating): whoever is big enough walks them flat.</summary>
 public sealed class Furniture : ISystem
@@ -24,6 +24,8 @@ public sealed class Furniture : ISystem
     {
         var g = new Rng(0x5eed71u);
         void Put(Thing k, float x, float z, float yaw, float cx = 0, float cz = 0, bool alongX = false) { float y = t.Island.HeightAt(x, z); All.Add(new(k, x, y, z, yaw, Size(k), cx, cz, alongX)); }
+        // on the beach: a towel under everybody who lies there, a parasol beside every third
+        if (w.Crowd is { } c0) for (int k = 0; k < c0.At.Length; k++) if (c0.At[k] == Leisure.Lies) { float q = c0.Yaw[c0.FirstGuest + k]; Put(Thing.Towel, c0.HomeX[k] + 0.75f * MathF.Sin(q), c0.HomeZ[k] + 0.75f * MathF.Cos(q), q); if (k % 3 == 0) Put(Thing.Parasol, c0.HomeX[k] + 1.1f * MathF.Cos(q), c0.HomeZ[k] - 1.1f * MathF.Sin(q), q); }
         const float W = Town.BlockW, D = Town.BlockD; for (int r = 0; r < Town.Rows; r++) for (int c = 0; c < Town.Cols; c++)
             {
                 int kind = t.At(c, r); if (kind == 0) continue; float x0 = Town.ColX(c), z0 = Town.RowZ(r); bool first = c == Town.HalfCols, last = c == Town.HalfCols - 1;

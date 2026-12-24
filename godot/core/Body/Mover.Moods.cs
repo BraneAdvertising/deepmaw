@@ -28,7 +28,7 @@ public sealed partial class Mover
                 act.FreeLeft = act.FreeRight = up; act.Rear += 0.62f * b + 0.24f * g; act.Forward += -0.1f * b + 0.75f * g; act.Bow += 0.22f * g; Lower(g); if (s > 0) { act.FistLeft = 0.9f * first; act.FistRight = 0.9f * then; } else { act.FistRight = 0.9f * first; act.FistLeft = 0.9f * then; } act.ArmsUp += 1.5f * b + 0.9f * g; act.ArmsOut += 0.75f * b; act.Twist += s * (0.4f * b - 0.5f * first + 0.55f * then); act.Side -= s * 0.12f * (first - then); act.NeckX -= 0.15f * up; act.Jaw += 0.55f * up; if (s > 0) { act.UpLeft = 0.5f * first; act.UpRight = 0.5f * then; } else { act.UpRight = 0.5f * first; act.UpLeft = 0.5f * then; } break;
             }
             default:
-                act.Twist += s * (0.5f * b - 0.55f * g); act.Side += s * (0.18f * b - 0.2f * g); act.Bow += -0.16f * b + 0.24f * g; act.Forward += -0.08f * b + 0.3f * g; act.Crouch += 0.12f * b; act.NeckY += s * (0.85f * b - 0.7f * g); act.NeckX += -0.18f * b + 0.12f * g; act.ArmsUp += 0.3f * b; act.Tail -= s * 0.08f * (b - g); act.Grip = hasAim ? 0.6f * g : 0; act.Jaw *= 1 - MathF.Max(b, g); break;   // its arms are too short: the skull comes round from the side, jaws shut
+                act.Twist += s * (0.78f * b - 0.55f * g); act.Side += s * (0.32f * b - 0.2f * g); act.Bow += -0.3f * b + 0.24f * g; act.Forward += -0.2f * b + 0.3f * g; act.Crouch += 0.2f * b; act.NeckY += s * (1.0f * b - 0.7f * g); act.NeckX += -0.4f * b + 0.12f * g; act.ArmsUp += 0.55f * b; act.ArmsOut += 0.4f * b; act.Tail -= s * 0.2f * (b - g); act.Grip = hasAim ? 0.6f * g : 0; act.Jaw *= 1 - MathF.Max(b, g); break;   // its arms are too short: the skull comes round from the side, jaws shut
         }
     }
     /// <summary>The back bends and the knees give for a victim whose trunk is low.</summary>
@@ -50,6 +50,15 @@ public sealed partial class Mover
     Vector3 Fist(Rig.Limb l, Vector3 fist, float k)
     {
         if (k <= 0 || !hasAim) return fist; var a = Pose.P[l.Upper]; var d = ToModel(aim) - a; float far = d.Length(); if (far < 1e-3f) return fist; return Vector3.Lerp(fist, a + d * MathF.Min(1, 0.97f * l.Length / far), k);
+    }
+    float cheerT = -1, cheerLong; int stamped;
+    /// <summary>A machine does not roar: it throws its cannons up one after the other, stamps, its core flares with every stamp and steam hammers in its plates. The others roar.</summary>
+    public void Cheer(float seconds) { if (Species != Species.Ferrox) { Roar(seconds); return; } cheerT = 0; cheerLong = seconds; stamped = 0; }
+    void Cheers(float slow, float dt)
+    {
+        if (cheerT < 0) return; cheerT += dt; float k = Num.Smooth(0, 0.25f / slow, cheerT) * (1 - Num.Smooth(cheerLong - 0.4f, cheerLong, cheerT)), beat = cheerT * 1.5f * slow, u = beat - MathF.Floor(beat); int n = (int)beat; if (cheerT >= cheerLong) { cheerT = -1; return; }
+        if (n > stamped) { stamped = n; squash.V -= 1.9f * MathF.Max(0.4f, soft); rattle.V += 4 * soft; neckX.V += 1.2f * soft; }   /* down comes the foot */
+        float up = Num.Smooth(0.1f, 0.6f, u) * (1 - Num.Smooth(0.85f, 1, u)), side = n % 2 == 0 ? 1 : -1; act.ArmsUp += k * (1.1f + 0.5f * up); act.ArmsOut += 0.55f * k; act.Elbow += 0.35f * k * (1 - up); act.Bow -= 0.16f * k; act.NeckX -= 0.22f * k; act.NeckY += 0.3f * side * up * k; act.Twist += 0.24f * side * up * k; act.Side += 0.06f * side * up * k; act.Crouch += 0.1f * k * (1 - up); act.Jaw += 0.7f * k * up; act.Shake += 0.4f * k; if (side > 0) act.UpLeft += 0.5f * up * k; else act.UpRight += 0.5f * up * k; feast = MathF.Max(feast, k * (0.45f + 0.55f * (1 - u)));
     }
     float warn, warnT;
     /// <summary>The big attack is announced (rules: Fighter.Warns), to be read from the front: GORMAUL up on two legs beats its breast; FERROX opens its arms and glows; DEEPMAW rears its head with its jaws wide open, then sinks; SKRITCH arches its back with every quill up and hisses.</summary>
@@ -79,6 +88,10 @@ public sealed partial class Mover
     /// <summary>GORMAUL throws: it gets both arms under its catch and stands up with it before it lets go.</summary>
     void Heave(Fighter f)
     {
+        if (f.Attack == Attack.Throw && f.Phase == Phase.Recoil && !f.Missed)   /* it follows its own swing, and only then comes down on its hands again */
+        {
+            float q = f.PhaseU, k = 1 - Num.Smooth(0.35f, 0.95f, q), over = Num.Smooth(0, 0.3f, q) * k; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, k); act.ArmsUp += 1.9f * k - 0.5f * over; act.Rear += (four ? 0.45f : 0.1f) * k; act.Bow += -0.2f * (k - over) + 0.3f * over; act.Forward += 0.16f * over; act.Twist -= 0.25f * over; act.NeckX -= 0.15f * k; act.Jaw += 0.5f * k; return;
+        }
         if (f.Attack != Attack.Throw || f.Phase != Phase.Hold) return; float u = f.PhaseU, up = Num.Smooth(0.25f, 0.8f, u) * (1 - Num.Smooth(0.9f, 1, u)), on = Num.Smooth(0, 0.25f, u); act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, on); act.ArmsUp += 0.6f * on + 1.1f * up; act.Rear += 0.12f * on + 0.5f * up; act.Bow -= 0.2f * up; act.Twist += 0.35f * up * MathF.Sin(u * 5);
     }
     /// <summary>The leap that ends in a stomp: drawn together on the way up, spread and stiff on the way down.</summary>
@@ -88,6 +101,12 @@ public sealed partial class Mover
         if (stomped && !m.Air) { stomped = false; squash.V -= 3.4f * MathF.Max(0.4f, soft); lean.V += 1.6f * soft; neckX.V += 2.6f * soft; } /* the whole weight goes into the knees */ if (!f.Stomping || !m.Air) return; stomped = true; float down = Num.Smooth(4 * r, -10 * r, m.Vy); if (four) act.Rear += 0.5f * (1 - down) - 0.16f * down; /* up like a horse, down on its fists */ act.Bow += (four ? -0.06f : 0.34f) * (1 - down) - (four ? -0.22f : 0.36f) * down; act.NeckX += four ? 0 : 0.2f * down - 0.2f * (1 - down); act.NeckX += -0.15f * (1 - down) + 0.25f * down; act.ArmsUp += 0.9f * (1 - down) + 1.5f * down; act.ArmsOut += 0.2f + 0.8f * down; act.Elbow += 0.6f * (1 - down); act.Jaw += 0.7f * down; act.FreeLeft = act.FreeRight = 1; act.Tail += 0.04f * MathF.Sin(time * 5);
     }
 
+    /// <summary>Thrown: it turns once about its length on the way, slowly, for a giant is in the air for seconds, and lands as it was.</summary>
+    void Tumble(Monster m, Fighter f, float r)
+    {
+        if (f is not { Flying: true } || !m.Air) { flew = 0; tumble = 0; return; } flew = MathF.Max(flew, MathF.Max(0.3f * r, m.Vy)); float u = Num.Clamp01((flew - m.Vy) / (2 * flew)); tumble = Num.Tau * Num.Smooth(0, 0.96f, u); if (tumble < 0.01f || tumble > Num.Tau - 0.01f) return;
+        var hub = Pose.P[Rig.Spine2]; var q = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (m.Id & 1) == 0 ? tumble : -tumble); Pose.Turn[Rig.Hips] = q * Pose.Turn[Rig.Hips]; var hip = Pose.P[Rig.Hips]; Pose.Hips += Vector3.Transform(hip - hub, q) + hub - hip; Pose.Solve();
+    }
     float burstT, rolls, thrown = 1;
     /// <summary>It bursts out of the deep (rules: Monster.Burst): stretched out with its arms laid back and its jaws open on the way up, flung wide and rolling over at the top, then drawn together and nose first back into the sea.</summary>
     void OutOfTheDeep(Monster m, float r, float slow, float dt)
@@ -136,7 +155,7 @@ public sealed partial class Mover
             }
             case Species.Skritch:
             {
-                float rub = MathF.Sin(t * 13), over = MathF.Sin(t * 2.1f); act.Rear += 0.62f * e; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, e); act.ArmsUp += (1.95f + 0.12f * rub) * e; act.Elbow += (0.95f + 0.08f * rub) * e; act.ArmsOut -= 0.3f * e; act.NeckX += (1.15f + 0.1f * rub) * e; act.NeckY += 0.3f * over * e; act.Side += 0.06f * over * e; act.Bow += 0.42f * e; act.Jaw += 0.12f * e; break;
+                float stroke = MathF.Sin(t * 13), over = MathF.Sin(t * 2.1f); act.Rear += 0.7f * e; act.Bow += 0.46f * e; act.NeckX += 0.5f * e; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, e); act.HandLeft = act.HandRight = e; handLift = 1; handTurn = 0.9f; sat = e; washes = new(0, 0.1f + 0.13f * stroke, -0.06f + 0.05f * stroke); act.NeckY += 0.22f * over * e; act.Side += 0.06f * over * e; act.Jaw += 0.12f * e; break;
             }
             default:
                 if (habit == 0)

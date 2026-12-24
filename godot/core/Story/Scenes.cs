@@ -48,7 +48,7 @@ public static class Scenes
         {
             int n = 0; for (int i = 0; i < o.Length; i++)
             {
-                var r = new Row(v, 0.3f); if (i == 0) { r.Do(CueKind.Fade, 1); r.Do(CueKind.Fade, 0, 0.8f); r.Card(c.Title, $"CHAPTER {c.N}", 2.8f, 0.2f); } for (int k = 0; k < o[i].Lines && n < StoryTexts.Of(c.Id).Opening.Length; k++) r.Say(StoryTexts.Of(c.Id).Opening[n++]);
+                var r = new Row(v, 0.3f); if (i == 0) { r.Do(CueKind.Fade, 1); r.Do(CueKind.Fade, 0, 0.8f); r.Card(c.Title, $"CHAPTER {c.N}", 2.8f, 0.2f); } if (c.Id == "titans" && i > 0) { r.Do(CueKind.Roar, 1 + i, 0, 0.3f); r.Card(i == 1 ? "GORMAUL" : "SKRITCH", i == 1 ? "Born in the zoo" : "Born in the sewers", 2.2f, 0.9f); } for (int k = 0; k < o[i].Lines && n < StoryTexts.Of(c.Id).Opening.Length; k++) r.Say(StoryTexts.Of(c.Id).Opening[n++]);
                 shots.Add(new(MathF.Max(o[i].Least, r.T), o[i].From, o[i].To, r.Done) { Slow = 0.6f });
             }
         }
@@ -72,6 +72,10 @@ public static class Scenes
         "deep" => new View[] { new(Shore(-230, 150, 26, 60, -300, 34, 50), Shore(-180, 110, 17, 60, -300, 36, 46), 1, 4.2f), new(new(Stand.Rival, new(0.7f, 2.1f, 6), new(0, 1.0f, 0), 44), new(Stand.Rival, new(0.35f, 1.7f, 4.6f), new(0, 1.25f, 0), 42), 2), new(new(Stand.Versus, new(MathF.PI - 0.55f, 1.5f, 5), new(0, 1.2f, 1), 42), new(Stand.Versus, new(MathF.PI - 0.4f, 1.3f, 4.4f), new(0, 1.2f, 1), 38), 1, 3) },
         /* the harbour before the fight, the machine that comes up out of it, and the hero */
         "fission" => new View[] { new(Shore(150, 210, 46, -30, -40, 26, 48), Shore(120, 170, 34, -30, -40, 28, 45), 1, 4.2f), new(new(Stand.Rival, new(0.42f, 0.7f, 7.2f), new(0, 1, 0), 44), new(Stand.Rival, new(0.22f, 0.9f, 5.8f), new(0, 1.35f, 0), 44), 1, 6), new(Hero(0.75f, 7.6f, 1.4f, 1.2f, 44), Hero(0.5f, 6.2f, 1.1f, 1.3f, 42), 2) },
+        /* the city built up again from high over the sea, then each of the newborns from the front */
+        "titans" => new View[] { new(Shore(330, 190, 60, -60, -330, 40, 48), Shore(250, 150, 24, -60, -330, 50, 45), 2, 4.4f), new(new(Stand.Rival, new(0.55f, 1.6f, 8.6f), new(0, 0.95f, 0), 44), new(Stand.Rival, new(0.22f, 1.3f, 7.4f), new(0, 1.1f, 0), 43), 1, 3.6f), new(new(Stand.Rival, new(-0.55f, 1.6f, 8.6f), new(0, 0.95f, 0), 44), new(Stand.Rival, new(-0.22f, 1.3f, 7.4f), new(0, 1.1f, 0), 43), 1, 3.6f) },
+        /* islands to the horizon over the hero's shoulder, the swimmer among them, and who swims along */
+        "isles" => new View[] { new(Hero(MathF.PI - 0.5f, 26, 11, 1.5f, 50), Hero(MathF.PI - 0.28f, 17, 6, 2, 46), 2, 4.4f), new(Hero(0.6f, 19, 1.6f, 1, 42), Hero(0.35f, 12, 1.2f, 1.2f, 40), 1, 3.4f), new(new(Stand.Versus, new(MathF.PI - 0.5f, 2.2f, 6), new(0, 1, 1), 46), new(Stand.Versus, new(MathF.PI - 0.35f, 1.8f, 5), new(0, 1, 1), 40), 1, 3.4f) },
         "fort" => new View[] { new(new(Stand.Site, new(118, 82, 212), new(-18, 0, 20), 46), new(Stand.Site, new(96, 62, 196), new(-18, 0, 20), 44), 2), new(new(Stand.Site, new(34, 5, 122), new(0, 34, 0), 50), new(Stand.Site, new(24, 5, 102), new(0, 36, 0), 48), 1), new(new(Stand.Site, new(9, 2.6f, 150), new(-30, 2.4f, 96), 46), new(Stand.Site, new(3, 2.6f, 148), new(-30, 2.4f, 96), 44), 1) },
         _ => Array.Empty<View>(),   // chapter 1 has none: the newsreel is its opening
     };

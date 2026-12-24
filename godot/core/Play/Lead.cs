@@ -10,10 +10,17 @@ public sealed class Lead
 {
     /// <summary>There is a place worth telling.</summary>
     public bool On { get; private set; } public float X { get; private set; } public float Z { get; private set; }
+    /// <summary>What there is most of at that place, for the sign: "Houses", "Small islands", "Planets".</summary>
+    public string What { get; private set; } = "Food"; int most = -1;
+    /// <summary>In space: how high it lies, and that no distance is told (the sizes shown there run ahead of the true ones).</summary>
+    public float? High { get; private set; }
     /// <summary>Growth counts as standing still when the mass has grown by less than this share in Window seconds.</summary>
     public const float Slow = 0.1f, Window = 20;
-    readonly float[] past = new float[(int)Window]; int seconds; float next, since, had; Dictionary<long, (float mass, float x, float z)> cells = new();
+    readonly float[] past = new float[(int)Window]; int seconds; float next, since, had; Dictionary<long, (double mass, double x, double z, float top, int thing)> cells = new();
     public void Reset() { On = false; seconds = 0; next = 0; }
+
+    /// <summary>At once, without waiting for the growth to stand still (pictures: --sign).</summary>
+    public void Show(World w, Monster m) { if (On = Find(w, m, out float x, out float z)) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = m.Mass + m.Stomach; since = next = w.Time; } }
 
     /// <summary>Once a step or once a picture; it works once a second.</summary>
     public void Step(World w, Monster m)
@@ -25,29 +32,43 @@ public sealed class Lead
         {
             /* there, or fed on the way: the sign has done its work. Every ten seconds it looks again, the place may be empty by now */
             float dx = X - m.X, dz = Z - m.Z, near = 5 * m.R + 12; if (dx * dx + dz * dz < near * near || all > 1.25f * had) { On = false; seconds = 0; return; }
-            if (w.Time - since > 10) { since = w.Time; On = Find(w, m, out float x, out float z); if (On) { X = x; Z = z; } } return;
+            if (w.Time - since > 10) { since = w.Time; On = Find(w, m, out float x, out float z); if (On) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; } } return;
         }
         if (seconds <= past.Length || all > (1 + Slow) * was) return;
-        if (Find(w, m, out float fx, out float fz)) { On = true; X = fx; Z = fz; had = all; since = w.Time; } else seconds = 0;
+        if (Find(w, m, out float fx, out float fz)) { On = true; X = fx; Z = fz; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = all; since = w.Time; } else seconds = 0;
     }
 
     /// <summary>The place that feeds best for the way there: food within reach of the jaws and, for who can bite houses, the houses. False: nothing worth a walk.</summary>
     public bool Find(World w, Monster m, out float x, out float z)
     {
-        x = z = 0; cells.Clear(); var f = w.Food; float cell = MathF.Max(40, 7 * m.R), least = MathF.Max(0.1f, Growth.EatMin) * m.R;
-        void Put(float px, float pz, float mass) { long k = (long)MathF.Floor(px / cell) << 32 ^ (uint)(int)MathF.Floor(pz / cell); cells.TryGetValue(k, out var c); cells[k] = (c.mass + mass, c.x + px * mass, c.z + pz * mass); }
-        for (int i = 0; i < f.Count; i++) if (f.Alive[i] && f.Size[i] < 0.97f * m.MaxFood && f.Size[i] > least && f.Y[i] > -1.5f * m.R) Put(f.X[i], f.Z[i], f.Mass[i]);
+        x = z = 0; most = -1; cells.Clear(); var f = w.Food; float cell = MathF.Max(40, 7 * m.R), least = MathF.Max(0.1f, Growth.EatMin) * m.R;
+        void Put(float px, float pz, float mass, int thing) { long k = (long)MathF.Floor(px / cell) << 32 ^ (uint)(int)MathF.Floor(pz / cell); cells.TryGetValue(k, out var c); bool top = mass > c.top; cells[k] = (c.mass + mass, c.x + (double)px * mass, c.z + (double)pz * mass, top ? mass : c.top, top ? thing : c.thing); }
+        bool space = w.Isles?.Skies is { Out: true };   /* the bodies of space can be reached only from there, and there they lie above and below as well */
+        for (int i = 0; i < f.Count; i++) if (f.Alive[i] && f.Size[i] < 0.97f * m.MaxFood && f.Size[i] > least && (space || f.Kind[i] != (byte)Skies.OrbFood && f.Kind[i] != (byte)Skies.EarthFood && f.Y[i] > -1.5f * m.R)) Put(f.X[i], f.Z[i], f.Mass[i], i);
         if (w.Town != null && m.R >= Breaking.BiteR) for (int i = 0; i < w.Town.Buildings.Count; i++)
             {
-                var b = w.Town.Buildings[i]; if (b.H <= 0 || i >= w.Town.Here && (b.Down > 0 || w.Town.Mouthful(i, m.MaxFood))) continue; float rooms = w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / (House.Room * House.Room * House.Room); Put(b.X, b.Z, 0.5f * rooms * Breaking.RoomMass * Breaking.Feeds);   /* half: a house is work */
+                var b = w.Town.Buildings[i]; if (b.H <= 0 || i >= w.Town.Here && (b.Down > 0 || w.Town.Mouthful(i, m.MaxFood))) continue; float rooms = w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / (House.Room * House.Room * House.Room); Put(b.X, b.Z, 0.5f * rooms * Breaking.RoomMass * Breaking.Feeds, -2);   /* half: a house is work */
             }
         /* a body takes in only so much at one place, and the way costs time */
         float best = 0, full = 0.6f * m.Mass, floor = 0.06f * m.Mass; foreach (var c in cells.Values)
         {
-            if (c.mass < floor) continue; float cx = c.x / c.mass, cz = c.z / c.mass, dx = cx - m.X, dz = cz - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 5 * m.R + 12) continue; float v = MathF.Min(full, c.mass) / (d + 20 * m.R + 30);
-            if (v > best) { best = v; x = cx; z = cz; }
+            if (c.mass < floor) continue; float cx = (float)(c.x / c.mass), cz = (float)(c.z / c.mass), dx = cx - m.X, dz = cz - m.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 5 * m.R + 12) continue; float v = MathF.Min(full, (float)c.mass) / (d + 20 * m.R + 30);
+            if (v > best) { best = v; x = cx; z = cz; most = c.thing; }
         }
         return best > 0;
+    }
+
+    static string Name(World w, int thing)
+    {
+        if (thing == -2) return "Houses"; if (thing < 0) return "Food"; if (w.Isles?.Skies is { } s && s.Of(thing) is >= 0 and var o) return s.Orbs[o].Kind switch { OrbKind.Rock or OrbKind.Ice or OrbKind.Comet => "Asteroids", OrbKind.Moon => "Moons", OrbKind.Planet => "Planets", OrbKind.Earth => "The Earth", OrbKind.Sun => "The Sun", OrbKind.Star or OrbKind.Giant => "Stars", OrbKind.Cluster => "Star clusters", OrbKind.Nebula or OrbKind.Remnant => "Nebulae", OrbKind.Hole => "A black hole", OrbKind.Galaxy => "Galaxies", _ => "Food" };
+        var k = (FoodKind)w.Food.Kind[thing]; if (k == Isles.IsletKind || k == Isles.IsleKind) return w.Food.Size[thing] switch { < 300 => "Small islands", < 8000 => "Islands", < 200000 => "Lands", _ => "Continents" }; if (k == Isles.ShipKind) return "Ships"; if (k == Isles.BlockKind || k == Isles.CityKind) return "Towns"; if (k == Isles.WoodsKind || k == FoodKind.Tree) return "Woods";
+        return k switch { FoodKind.Person => "People", FoodKind.Car or FoodKind.Truck => "Cars", FoodKind.Animal => "Animals", FoodKind.Police or FoodKind.Tank => "Army", FoodKind.Boat => "Boats", _ => "Food" };
+    }
+
+    /// <summary>What lies within a few steps, for the lessons: something to eat, and something a little too big for it.</summary>
+    public static (bool Food, bool Big) Around(World w, Monster m)
+    {
+        Span<int> near = stackalloc int[128]; int n = w.Food.Near(m.X, m.Z, 9 * m.R + 2, near, 0.12f * m.R); bool food = false, big = false; for (int i = 0; i < n; i++) { float s = w.Food.Size[near[i]]; if (s < 0.97f * m.MaxFood) food = true; else if (s < 3 * m.MaxFood) big = true; } return (food, big);
     }
 
     /// <summary>The nearest thing that counts and fits into the jaws.</summary>

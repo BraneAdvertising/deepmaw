@@ -22,5 +22,5 @@ float water_haze(float l) { return 1.0 - exp(-1.25 * pow(l / sea_tint.w, 1.45));
 vec3 water_keep(float l) { return exp(-l / giant() * vec3(0.085, 0.016, 0.012)); }
 /* the surface seen from below: the world above squeezed into a round window whose rim the waves break up, round it the mirror of the deep. v: from the eye to the surface, n: slope of the surface (up), above: what stands
    in the direction the light comes from, taken by the caller; win: how much of the window shows here */
-float water_window(vec3 v, vec3 n) { return smoothstep(0.64, 0.71, dot(v, n)); }
+float water_window(vec3 v, vec3 n) { float c = dot(v, n); return smoothstep(0.655, 0.97, c) * 0.45 + smoothstep(0.655, 0.80, c) * 0.55; }   // not a line: towards its rim the window mirrors more and more (Fresnel), it was as hard as cut paper
 vec3 water_mirror(vec3 v, vec3 n, float deep, vec3 eye) { vec3 r = reflect(v, -n); r.y = -abs(r.y); return water_light(r, deep, 0.12, eye) * 1.1; }

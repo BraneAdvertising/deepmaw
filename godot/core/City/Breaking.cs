@@ -97,7 +97,7 @@ public sealed class Breaking : ISystem
 
     public void Step(World w, float dt)
     {
-        if (!Follows) Dig(); if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive) Bite(w.Monsters[i]); }
+        if (w.Isles?.Skies is { Out: true }) return; /* no house is left */ if (!Follows) Dig(); if (!Follows && (biteIn -= dt) <= 0) { biteIn = 0.05f; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive) Bite(w.Monsters[i]); }
         judged = w.Tick; for (int left = 4; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); if (InCourt(id)) { judge.Enqueue((id, by)); continue; } waiting.Remove(id); if (Houses[id].Count > 0) Sue(Houses[id], by, false); }
         for (int i = 0, let = 1; i < court.Count && let > 0; i++) { var v = court[i]; if (v.Due > w.Tick) continue; v.Work.Wait(); court.RemoveAt(i--); let--; Sentence(v); idle.Push(v); }
         for (int i = strained.Count - 1; i >= 0; i--)
@@ -115,7 +115,7 @@ public sealed class Breaking : ISystem
         // the chest, which clears the way for the body down to the street, and the jaws, which clear it for the head (web: the two zones of eatBuildings)
         float x = m.X + s * 0.45f * R, y = m.Y + 1.1f * R, z = m.Z + c * 0.45f * R; n += Strike(BlowKind.Bite, x, y, z, x, y, z, 1.3f * R, m.Id, most);
         x = m.X + s * 0.9f * R; y = m.Y + 1.95f * R; z = m.Z + c * 0.9f * R; n += Strike(BlowKind.Bite, x, y, z, m.X, y, m.Z, 0.9f * R, m.Id, most);
-        if (n > 0) { m.Gain(n * RoomMass * Feeds); Eaten += n * RoomMass; }
+        if (n > 0) { m.Gain(n * RoomMass * Feeds, Growth.LateBonus(m.R)); /* as with everything else it eats: without it a monster of 40 m starved among houses */ Eaten += n * RoomMass; }
     }
 
     bool InCourt(int id) { foreach (var v in court) if (v.House.Id == id) return true; return false; }

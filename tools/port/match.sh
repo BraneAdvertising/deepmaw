@@ -10,4 +10,4 @@ H=$(git ls-files -s godot | grep -E '\.import$|\.(png|jpg|svg|ttf|webp|glb|hdr|o
 one() { local m=${1%:*} r=${1#*:} f=$O/$1.log; DOTNET_TC_QuickJitForLoops=0 timeout ${T:-240} "$GODOT" --headless --path godot --audio-driver Dummy res://demo/match.tscn -- --bot --mode=$m --r=$r --seed=${SEED:-7} --play=${PLAY:-120} $MORE >"$f" 2>&1; grep -qE "^MATCH" "$f" || echo "FAIL $1: no result, see $f"; }
 S="$*"; [ -n "$S" ] || S="free:0.4 free:8 duel:5"; k=0
 for s in $S; do one $s & k=$((k+1)); [ $((k%2)) = 0 ] && wait; done; wait
-for s in $S; do echo; grep -E "^MATCH|^  |FAIL|ERROR|Exception" "$O/$s.log" | head -40; done
+for s in $S; do echo; grep -E "^MATCH|^  |FAIL|ERROR|Exception" "$O/$s.log" | head -40; grep -qE "^MATCH" "$O/$s.log" || bad=1; done; [ -z "$bad" ]
