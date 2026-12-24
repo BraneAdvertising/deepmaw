@@ -110,7 +110,7 @@ export class LateEarth {
     const shots = []; const actors = { hero: g.player };
     rs.forEach((m, i) => {
       const k = 'r' + i; actors[k] = m; const key = (m.palKey || '').toLowerCase();
-      shots.push({ dur: 3, blend: i ? 0 : 0.5, ease: 'sine', timeScale: 0.5, cam: { from: { at: k, orbit: [0.3, 7, 1.7], look: { at: k, off: [0, 1.25, 0] }, fov: 44 }, to: { at: k, orbit: [0.05, 5.8, 1.3], look: { at: k, off: [0, 1.35, 0] }, fov: 43 } },
+      shots.push({ dur: 3, blend: i ? 0 : 0.5, ease: 'sine', timeScale: 0.5, cam: key === 'skritch' /* on four legs, half as tall */ ? { from: { at: k, orbit: [0.45, 5.2, 1.5], look: { at: k, off: [0, 0.75, 0] }, fov: 44 }, to: { at: k, orbit: [0.2, 4.2, 1.1], look: { at: k, off: [0, 0.8, 0] }, fov: 42 } } : { from: { at: k, orbit: [0.3, 7, 1.7], look: { at: k, off: [0, 1.25, 0] }, fov: 44 }, to: { at: k, orbit: [0.05, 5.8, 1.3], look: { at: k, off: [0, 1.35, 0] }, fov: 43 } },
         on: [{ t: 0.3, do: 'roar', who: k }, { t: 0.4, do: 'card', title: m.name || key.toUpperCase(), sub: sub[key] || 'a rival', dur: 1.8, style: 'defeat', pos: 'low' }] });
     });
     shots.push({ dur: 2.4, blend: 0.4, ease: 'sine', timeScale: 0.7, cam: { from: { at: 'hero', orbit: [Math.PI * 0.85, 6, 2.2], look: { at: 'hero', off: [0, 1, 0] }, fov: 48 }, to: { at: 'hero', orbit: [Math.PI, 5, 1.8], look: { at: 'hero', off: [0, 1, 0] }, fov: 46 } },

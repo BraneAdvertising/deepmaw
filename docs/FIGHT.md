@@ -49,4 +49,6 @@ Pictures from the player's camera: `node tools/dev/fight.js '[{"a":"deepmaw","b"
 
 The spread from run to run is large: two runs of the same setting differed by 10 to 60 s in the median. On the old build the two stood apart and burned each other.
 
-FISSION, Normal, the clumsy pilot of h33/play, on a trial merge of both branches: before 0 of 4 won (after 65 to 166 s; 85 to 100 % of the damage was the heat ray). Ray with a pause (2.4 s on, 5 s of steam): 0 of 4, 128 to 386 s. Also 0.7 of its damage (as committed): 3 of 4 won after 173 to 219 s, the fourth ran out of time at 420 s with the boss at 2 %.
+FISSION, Normal, the clumsy pilot of h33/play, on a trial merge of both branches: before 0 of 4 won (after 65 to 166 s; 85 to 100 % of the damage was the heat ray). Ray with a pause (2.4 s on, 5 s of steam): 0 of 4, 128 to 386 s. Also 0.7 of its damage (not kept): 3 of 4 won after 173 to 219 s, the fourth ran out of time at 420 s with the boss at 2 %.
+
+FISSION after h33/play retuned it (5d9ff34), trial merge with 0978453, which keeps the constants that tuning was made on (rayBoss 0.6, bossHp 0.72) and the pause of the ray: 2 of 4 won (195 and 310 s), 1 lost (124 s), 1 out of time at 420 s with the boss at 69 %. The same without the pause: 0 of 3 won (lost after 67 and 218 s, one out of time with the boss at 3 %); a fourth run gave no result. Small samples.

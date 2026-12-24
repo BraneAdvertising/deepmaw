@@ -71,7 +71,7 @@ void main(){
   float kind = floor(iC.x), sh = floor(fract(iC.x)*8. + 0.5), rad = iA.w*0.5; vec2 p = position.xy; vP = p; vCol = iB;
   vec3 c = (viewMatrix*vec4(iA.xyz, 1.)).xyz; float cs = cos(iC.y), sn = sin(iC.y);
   vR = vec2(cs*p.x - sn*p.y, sn*p.x + cs*p.y); vCell = vec2(mod(sh, 2.), floor(sh*0.5)); vSd = vec3(cs*uSunV.x - sn*uSunV.y, sn*uSunV.x + cs*uSunV.y, uSunV.z); vUd = vec3(cs*uUpV.x - sn*uUpV.y, sn*uUpV.x + cs*uUpV.y, uUpV.z);
-  vec3 v = c; if (kind > 1.5 && kind < 2.5) { v.xy += p*vec2(0.62, 1.05)*rad + uUpV.xy*rad*0.8; } else v.xy += p*rad;
+  vec3 v = c; if (kind > 1.5 && kind < 2.5) { v.xy += p*vec2(0.86, 1.05)*rad + uUpV.xy*rad*0.8; } else v.xy += p*rad;
   float lit = 1.;
 #ifndef LITE
   if (uShOn > 0.5 && kind != 2. && kind < 3.5) { vec3 X = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), Y = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), w = iA.xyz + (X*p.x + Y*p.y)*rad*0.6; X *= rad*0.35; Y *= rad*0.35; lit = 0.25*(sunAt(w + X) + sunAt(w - X) + sunAt(w + Y) + sunAt(w - Y)); }
@@ -98,10 +98,10 @@ void main(){
 #ifdef DEPTHY
   { float Zs = linZ(texelFetch(tDepth, ivec2(gl_FragCoord.xy*uRs), 0).r), h = vM.y*(kind > 1.5 && kind < 2.5 ? 0.3 : kind > 3.5 ? 0.5 : 0.85)*sqrt(1. - r2) + 0.02*vM.y, th = clamp((Zs - vM.x + h)/(2.*h), 0., 1.); if (th <= 0.) discard; al *= th*(2. - th); }   /* how much of the ball is free */
 #endif
-  if (kind > 3.5) { float k = 1. - r2; k = al*k*k*(0.3 + 0.7*k*k); gl_FragColor = vec4(vCol.rgb*vK*k, 0.); return; }   /* light in the air: flashes, halos */
+  if (kind > 3.5) { float k = 1. - r2, k2 = k*k, k8 = k2*k2*k2*k2; k = al*k2*(0.07 + 0.2*k2 + 0.73*k8*k2); gl_FragColor = vec4(vCol.rgb*vK*k, 0.); return; }   /* light in the air: flashes, halos */
   if (kind > 1.5 && kind < 2.5) {   /* a tongue of flame */
     float y = vP.y*0.5 + 0.5, t = uTime*0.9 + vS.w*13.; vec2 nq = vec2(vP.x*0.2 + vS.w*5.3, y*0.3 - t); float n = texture2D(uN, nq).g*0.62 + texture2D(uN, nq*vec2(2.3, 2.) + vec2(0.37, -t*0.7)).g*0.38 - 0.5, x = vP.x*1.05 + n*1.25*y + (texture2D(uN, vec2(vS.w*3.1, -t*0.35)).g - 0.5)*0.9*y;
-    float w = 0.62*pow(max(1. - y, 0.), 0.62)*smoothstep(-0.02, 0.22, y), f = (w - abs(x))*2.4 + n*1.5*(0.25 + y) - vM.z*vM.z*1.1 + 0.05, k = smoothstep(0., 0.42, f)*al; if (k < 0.004) discard;
+    float w = (0.6 + 0.12*sin(vS.w*31.))*pow(max(1. - y, 0.), 0.8)*smoothstep(-0.02, 0.1, y), f = (w - abs(x))*2.2 + n*2.3*(0.3 + y) - vM.z*vM.z*1.1 + 0.05, k = smoothstep(0., 0.42, f)*al; if (k < 0.004) discard;
     float T = clamp(f*0.62 + 0.3 - 0.34*y + n*0.35, 0.1, 0.95)*vM.w; vec3 e = hot(T)*vCol.rgb*0.72; gl_FragColor = vec4((e*vK + vAi*0.4)*k, k*0.7); return; }
 #ifdef DEPTHY
   al *= smoothstep(-0.5, 0.1, vH.x/vM.y);   /* the depth softens the foot */
@@ -121,7 +121,7 @@ void main(){
   float s = clamp(six(a, b, vSd)*1.18*(1. + rel*1.4) + rel*0.16, 0., 1.4), k = six(a, b, vUd)*0.92 + 0.1; s = mix(s, 1., (1. - dn)*0.35);
   vec3 L = uLit*s*vS.y + uShade*k*vS.z, col = vCol.rgb*L*(0.55 + 0.8*n);
   col += vec3(2.3, 0.72, 0.16)*vH.y*(0.12 + 0.88*(vUd.y > 0. ? a.a : a.b)*(0.4 + 0.6*b.r))*(vCol.rgb*0.7 + 0.1);   /* a fire under the smoke lights its belly */
-  if (vM.w > 0.01) { float T = vM.w*(1.62 - 1.75*(nn.r*0.62 + n*0.38) + 0.35*(1. - k))*(0.45 + 0.6*d), q = smoothstep(0.1, 0.4, T); col = col*(1. - 0.8*q) + hot(clamp(T, 0., 1.2))*q; }   /* a fireball: hot in its folds, soot on its billows */
+  if (vM.w > 0.01) { float big = texture2D(uN, vR*0.17 + vS.w*vec2(5.1, 2.9) - vec2(0.03, 0.06)*vM.z).r, T = vM.w*(1.52 - 0.85*big - 0.75*(nn.r*0.5 + n*0.5) + 0.35*(1. - k) - 0.25*vP.y)*(0.5 + 0.55*d), q = smoothstep(0.08, 0.42, T); col = col*(1. - 0.85*q) + hot(clamp(T, 0., 1.2))*q; }   /* a fireball: hot in its folds, soot on its billows */
   gl_FragColor = vec4((col*vK + vAi)*al, al);
 }`;
 /* everything small and simple (sparks, embers, drops, leaves, flashes, halos): one draw inside the scene. iB.a the opacity, iD.x 1 = adds light, 0 = covers */
