@@ -36,7 +36,7 @@ public sealed class Monster
     public readonly Powers Powers = new();
     /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
     public Frenzy Frenzy;
-    int lastFoot; readonly int[] near = new int[256];
+    int lastFoot; float turning; readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
     { Species = s; X = PrevX = x; Z = PrevZ = z; Yaw = PrevYaw = yaw; R = PrevR = PeakR = r; Mass = StartMass = Growth.MassOf(r); Form = Growth.Form(r); }
@@ -50,7 +50,7 @@ public sealed class Monster
     public void Step(World w, float dt)
     {
         PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
-        Move(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
+        Move(w, dt); Fell(w); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
     /// <summary>Only the body's way through the world: what a guest's PC may guess ahead (core/Net/WorldSim.cs).</summary>
     public void Move(World w, float dt) { Walk(w, dt); Fall(w, dt); }
@@ -73,18 +73,20 @@ public sealed class Monster
         float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
         Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); KnockX = Num.Damp(KnockX, 0, 3.5f, dt); KnockZ = Num.Damp(KnockZ, 0, 3.5f, dt);
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
-        if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
-        else TurnNow = Num.Damp(TurnNow, 0, 6, dt);
+        if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); turning = Num.Damp(turning, Math.Clamp(hd * 3.4f, -turnMax, turnMax), 8, dt); t = Num.Lerp(t, turning, guard ? 0 : Heavy);   // a heavy body gathers way into a turn (web: turnW)
+            Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
+        else { TurnNow = Num.Damp(TurnNow, 0, 6, dt); turning = 0; }
 
         float gait = 1 - 0.55f * Heavy * MathF.Cos(2 * Stride * Num.Tau) * Num.Clamp01(SpeedNow / MathF.Max(0.01f, 0.45f * sp));
         float nx = X + (Vx * gait + KnockX) * dt, nz = Z + (Vz * gait + KnockZ) * dt;
+        if (!guard && want) { float side = Middle * R * Num.Lerp(0.6f, 1, Heavy) * turning * dt; nx += MathF.Cos(Yaw) * side; nz -= MathF.Sin(Yaw) * side; }   // it turns about its middle: the jaws swing round, not the hind legs
         w.Obstacles?.Collide(ref nx, ref nz, 0.5f * R, Y + 0.35f * Growth.Small(R), Y + Growth.ModelHeight * R);
         foreach (var o in w.Monsters)
         {
             if (o == this || !o.Alive) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R + o.R);
             if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
         }
-        X = nx; Z = nz;
+        Bump(w, ref nx, ref nz, dt); X = nx; Z = nz;
 
         if (Air || SpeedNow < 0.02f * sp) return;
         Stride += SpeedNow * gait * dt / StrideLength; int foot = (int)MathF.Floor(Stride * 2);
@@ -94,8 +96,36 @@ public sealed class Monster
             w.Emit(EventKind.Step, X + c * side * R + s * 0.4f * R, Y, Z - s * side * R + c * 0.4f * R, R, Id);
         }
     }
-    /// <summary>Metres covered by one full stride (two steps).</summary>
-    public float StrideLength => 3.1f * R;
+    /// <summary>What a trunk stands against, as a share of the tree's mass. Above it the tree goes over, below it the body stops.</summary>
+    public const float Topple = 1.3f;
+    bool Fells(Food f, int e) => (FoodKind)f.Kind[e] == FoodKind.Tree && Mass > Topple * f.Mass[e];
+    /// <summary>Trunks and rocks that are too much for this body push it out. Changes nothing but the body, so a guest's PC may guess it ahead.</summary>
+    void Bump(World w, ref float nx, ref float nz, float dt)
+    {
+        var f = w.Food; float r = 0.5f * R; int n = f.Blocking(nx, nz, r, MaxFood, near); if (n == 0) return; float mx = nx - X, mz = nz - Z, way = MathF.Sqrt(mx * mx + mz * mz), most = 1.5f * way + 4 * R * dt;   // no jerk for a body that comes down on a rock
+        for (int k = 0; k < n; k++)
+        {
+            int e = near[k]; if (Fells(f, e) || Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue;
+            float dx = nx - f.X[e], dz = nz - f.Z[e], d = MathF.Sqrt(dx * dx + dz * dz), deep = r + f.Solid(e) - d; if (deep <= 0) continue; if (d < 1e-3f) { dx = MathF.Sin(Yaw + 0.5f); dz = MathF.Cos(Yaw + 0.5f); d = 1; }
+            dx /= d; dz /= d; float side = mz * dx - mx * dz, on = -(mx * dx + mz * dz); deep = MathF.Min(deep, most); nx += dx * deep; nz += dz * deep;
+            if (on > 0.97f * way) { float s = (side < 0 ? 0.3f : -0.3f) * on; nx += dz * s; nz -= dx * s; }   // met head on it slips past to one side instead of standing there
+        }
+    }
+    /// <summary>A tree too big to eat but light enough goes over, away from the body and the way the body goes. Only where the match is worked out: guests hear of it (core/Net/WorldSim.cs).</summary>
+    void Fell(World w)
+    {
+        var f = w.Food; int n = f.Blocking(X, Z, 0.55f * R, MaxFood, near);
+        for (int k = 0; k < n; k++)
+        {
+            int e = near[k]; if (!Fells(f, e) || Y > f.Top(e) || Y + Growth.ModelHeight * R < f.Y[e]) continue;
+            float vx = Vx + KnockX, vz = Vz + KnockZ, v = MathF.Sqrt(vx * vx + vz * vz) + 1e-4f, dx = f.X[e] - X, dz = f.Z[e] - Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
+            f.Fell(e, MathF.Atan2(vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d)); w.Emit(EventKind.Fell, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e);
+        }
+    }
+    const float Middle = 0.75f;
+    /// <summary>Metres covered by one full stride (two steps).
+    /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).</summary>
+    public float StrideLength => Num.Lerp(5.9f, 3.1f, Heavy) * R * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
 
     void Fall(World w, float dt)
     {
