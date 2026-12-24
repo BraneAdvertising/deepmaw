@@ -12,7 +12,7 @@ import { lightPulse } from './locallight.js';
 import * as M from './model_army.js';
 
 const O = 0xffffff, re = (key, build, far) => { const k = KINDS[key]; if (!k) return; if (!k.build0) k.build0 = k.build; k.build = build; if (!LO) { k.buildFar = far; k.farPx = 95; } };
-re('tank', (m) => M.tankHull(m, LO), (m) => M.tankHull(m, true)); re('sam', (m) => M.samTruck(m, LO), (m) => M.samTruck(m, true)); re('heli', (m) => M.heli(m, LO), (m) => M.heli(m, true)); re('jet', (m) => M.jet(m, LO), (m) => M.jet(m, true));
+re('tank', (m) => M.tankHull(m, LO), (m) => M.tankHull(m, true)); re('sam', (m) => M.samTruck(m, LO), (m) => M.samTruck(m, true)); re('heli', (m) => M.heli(m, LO), (m) => M.heli(m, true)); re('jet', (m) => M.jet(m, LO), (m) => M.jet(m, true)); re('jeep', (m) => M.patrol(m, LO), (m) => M.patrol(m, true)); if (KINDS.jeep) KINDS.jeep.tint = [0x7d7c68, 0x6b6c5a];
 /* wrecks weigh nothing (the machine was counted when it blew up) and stay until there are too many */
 const W = (name, label, build, size) => def(name, 'structure', build, { name: label, size, massMul: 1e-4, deco: true, colR: 0.9, tint: [O] });
 W('wreckTank', 'Burnt-out tank', (m) => M.tankHull(m, LO, true), 7); W('wreckTurret', 'Tank turret', (m) => { M.tankTurret(m, LO, true); const i = m.p.length; M.tankGun(m, LO, true); for (let q = i; q < m.p.length; q += 3) { m.p[q + 1] += M.MOUNT.gun.y - 0.05; m.p[q + 2] += M.MOUNT.gun.z; } }, 5);

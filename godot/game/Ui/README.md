@@ -14,14 +14,16 @@ ui.Say("Officer", "It is in the harbour.", 4); ui.ShowEnd(new EndResult { ... })
 
 - `UiSettings`: every setting as a static value, saved in `user://settings.cfg`. `UiSettings.Changed` names what changed: quality, window, monitor, cap, fov, text, fps, sound, subtitles, look, vibration, units, colours, shake, motion, gore, hud, keys, device.
 - `UiSettings.Actions` is the table of input actions. An action the project already has keeps its gamepad and mouse events; only its key is set.
-- Sound needs audio buses named Music, Effects, Voices.
+- The audio buses Music, Effects and Voices are in `game/buses.tres`; every sound goes to one of them.
 - The interface grows with the window through `Window.ContentScaleFactor`; the 3D picture is not touched by it (stretch mode has to stay "disabled").
 - `TitleScreen.Story`: set it and the title screen shows Story.
 - By hand: `$GODOT --path godot demo/ui.tscn` (F1 a big monster, F2 the other HUD). Checks: `--headless ... demo/ui.tscn -- --test`. Pictures: `... -- --shots=DIR --size=1920x1080 [--only=title,setup]`.
 
 ## Joined to the game
 
-`demo/ui_game.tscn` (GameLink.cs) is the whole way: title, set-up, the real `game/main.tscn`, pause, end. It only reads Main. To make it the game: set `run/main_scene` to it, or put the same lines into Main.
-- Action names are those of `game/Input/Controls.cs`; the keys are those of the web version (E sweep, F or right mouse button heat ray, G guard, P or Escape pause), set over the ones Controls gives. `UiSettings.Bind()` has to run once after Controls has added its actions.
-- Buttons on the screen are read from the input map, so a changed gamepad layout shows by itself.
-- Still without a source in core: health, rivals, what fills the claws, the choices of the set-up, the end of a match.
+`game/start.tscn` (GameLink.cs) is the main scene: title, set-up, `game/main.tscn`, pause, end. With --shot, --bot, --r, --mode, --walk or --play it starts straight in the match; --hud shows the HUD on a --shot picture.
+- The set-up screen fills a `MatchSetup` (core/Sim): the rules of the modes (`Rules`), hour, weather. The World gets it at the start.
+- GameLink reads the running match from `World.Match` (core/Modes), the powers from `Monster.Powers`, health from `Monster.Health` and `Downed`, the news from the events. Words.cs holds every sentence said about them.
+- The frenzy (`core/Sim/Frenzy.cs`) belongs to the player's monster only: x2 to x10 and the score. The best score of each mode is in `user://best.cfg`.
+- Marks over the world: `HudState.Marks`, new for every picture. A prize or a bounty has a sign in the view and an arrow at the edge outside it, a rival only the arrow; one that hides (`Mind.Hidden`) has none.
+- Action names are those of `game/Input/Controls.cs`; the keys are those of the web version. `UiSettings.Bind()` runs once after Controls has added its actions. Buttons on the screen are read from the input map.

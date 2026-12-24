@@ -2,18 +2,26 @@ using System;
 
 namespace Deepmaw.Core;
 
-/// <summary>Fills a world: the town with its houses, people and cars, the trees, and small animals on the beach where a hatchling starts.</summary>
+/// <summary>Stand-in for the city lane: people, cars and trees on a street grid, so that the first build can be played before the real city is merged.</summary>
 public static class Scatter
 {
-    /// <summary>The grid of the old stand-in town; only Modes.BlockTown and places picked with it still use it. The real streets: Town.</summary>
-    public const float Block = 64;
-    public static void Fill(World w)
+    public const float Block = 64, Street = 14;
+    public static void Fill(World w, int people = 3000, int cars = 600, int trees = 2500)
     {
-        var I = w.Island; var r = w.Rng; var t = w.Town = new Town(I, (uint)(r.Next() * 1e6f)); w.Obstacles = t;
-        for (int i = 0; i < t.Trees.Count; i++) { var q = t.Trees[i]; q.Food = w.Food.Add(FoodKind.Tree, q.X, q.Y, q.Z, q.Turn, 1.9f * q.Size, 0.18f); t.Trees[i] = q; }
+        var r = w.Rng; var I = w.Island; float R = I.R0;
+        for (int i = 0; i < people; i++) Put(FoodKind.Person, 0.5f, 0.9f, true);
+        for (int i = 0; i < cars; i++) Put(FoodKind.Car, 1.6f, 0.9f, true);
+        for (int i = 0; i < trees; i++) Put(FoodKind.Tree, r.Range(1.6f, 3.2f), 0.18f, false);
+        // the beach where a hatchling starts: small things to eat
         for (int i = 0; i < 1400; i++) { float th = r.Range(0, Num.Tau), d = I.CoastAt(th) - r.Range(1, 26), s = r.Range(0.03f, 0.22f), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d; w.Food.Add(FoodKind.Animal, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), s); }
-        // more of them where the boulevard meets the sea: the first meals
-        for (int i = 0; i < 220; i++) { float x = r.Range(-45, 45), z = I.CoastAt(MathF.PI / 2) - r.Range(0.5f, 30); if (I.Inland(x, z) < 0.5f) continue; w.Food.Add(FoodKind.Animal, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), r.Range(0.05f, 0.3f)); }
-        w.Crowd = new Crowd(w, t); w.Systems.Add(w.Crowd); w.Systems.Add(new TownFall(t));
+        void Put(FoodKind k, float size, float mul, bool street)
+        {
+            for (int t = 0; t < 20; t++)
+            {
+                float x = r.Range(-R, R), z = r.Range(-R, R); if (I.Inland(x, z) < 30) continue;
+                if (street) { if (r.Chance(0.5f)) x = MathF.Round(x / Block) * Block + r.Range(-Street, Street) * 0.45f; else z = MathF.Round(z / Block) * Block + r.Range(-Street, Street) * 0.45f; if (I.Inland(x, z) < 25) continue; }
+                w.Food.Add(k, x, I.HeightAt(x, z), z, r.Range(0, Num.Tau), size, mul); return;
+            }
+        }
     }
 }

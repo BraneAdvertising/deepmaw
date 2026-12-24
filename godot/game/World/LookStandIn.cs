@@ -23,7 +23,7 @@ public partial class LookStandIn : Node3D
         };
         AddChild(new WorldEnvironment { Environment = env });
     }
-    public void Apply(Level l)
+    public void Apply(PictureLevel l)
     {
         env.SsaoEnabled = l.Ssao; env.SsilEnabled = l.Ssil; env.SsrEnabled = l.Ssr; env.GlowEnabled = l.Glow; env.VolumetricFogEnabled = l.Air; sun.DirectionalShadowMode = l.FourSplits ? DirectionalLight3D.ShadowMode.Parallel4Splits : DirectionalLight3D.ShadowMode.Parallel2Splits; sun.DirectionalShadowBlendSplits = l.FourSplits; far = l.ShadowFar; split = l.FourSplits;
     }

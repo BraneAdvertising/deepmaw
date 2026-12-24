@@ -60,6 +60,12 @@ public sealed class Town : IObstacles, Modes.ICover
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (At(c + i, r + j) != 0) return true; return false;
     }
 
+    /// <summary>May grass stand here: outside the town, and on the lawns of its parks.</summary>
+    public bool Meadow(float x, float z)
+    {
+        int c = ColAt(x), r = RowAt(z); if (At(c, r) != 2) return !Paved(x, z); float fx = x - ColX(c), fz = z - RowZ(r); if (fx < 3.5f || fx > BlockW - 3.5f || fz < 3.5f || fz > BlockD - 3.5f) return !Paved(x, z); float gx = MathF.Abs(x) - HalfBoulevard; gx -= MathF.Floor(gx / PitchX) * PitchX; return MathF.Abs(fz - 28 - MathF.Sin(gx * 0.09f) * 9) > 1.6f;
+    }
+
     // ---------------------------------------------------------------- walls and roofs
     /// <summary>The houses whose block may touch this circle: calls back with their numbers through the span; returns how many.</summary>
     public int Near(float x, float z, float r, Span<int> found)

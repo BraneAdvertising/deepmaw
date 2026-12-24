@@ -2,21 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://x6skwgft4f17"
-path.s3tc="res://.godot/imported/leaves.png-a0268b7779eea19b40eef0e6e2eb9b21.s3tc.ctex"
+uid="uid://d1s6ayq643v8f"
+path="res://.godot/imported/leaves.png-3375bc4ac229445d31fbc315620410e3.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/town/leaves.png"
-dest_files=["res://.godot/imported/leaves.png-a0268b7779eea19b40eef0e6e2eb9b21.s3tc.ctex"]
+source_file="res://assets/plants/leaves.png"
+dest_files=["res://.godot/imported/leaves.png-3375bc4ac229445d31fbc315620410e3.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -41,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

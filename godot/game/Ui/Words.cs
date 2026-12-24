@@ -1,0 +1,47 @@
+using Deepmaw.Core;
+using Deepmaw.Core.Modes;
+
+namespace Deepmaw.Ui;
+
+/// <summary>What the rules of a match say, in words. The rules send News and Goals, no text; every sentence of a match stands here.</summary>
+public static class Words
+{
+    public static string Name(Species s) => s.ToString().ToUpperInvariant();
+    /// <summary>The big line and the small one for a piece of news; empty = nothing to say. who and whom are monsters of the world, or null.</summary>
+    public static (string big, string small) Of(News n, Monster who, Monster whom, float value, Monster hero, Dare dare = Dare.Eat)
+    {
+        bool me = who == hero, mine = whom == hero; string a = who != null ? Name(who.Species) : "", b = whom != null ? Name(whom.Species) : "";
+        return n switch
+        {
+            News.FightingOpen => ("The truce is over", "From now on you can hurt each other"),
+            News.Down => me ? ("You are down", "Get up and get away") : ($"{a} is down", mine || whom == null ? "Now it is easier to swallow" : $"{b} did it"),
+            News.Swallowed => me ? ($"You swallowed {b}", "") : mine ? ("", "") : ($"{a} swallowed {b}", $"{a} is bigger now"),
+            News.Grudge => mine ? ($"{a} has a grudge", "It will come back for you") : ("", ""),
+            News.Revenge => mine ? ($"{a} wants revenge", "") : ("", ""),
+            News.Ambush => mine || whom == null ? ("Ambush!", a.Length > 0 ? $"{a} was waiting for you" : "") : ("", ""),
+            News.CoreLies => ("A core is glowing", "Eat it before the others do"), News.CoreEaten => me ? ("Core eaten", "You grow faster for a while") : (a.Length > 0 ? $"{a} got the core" : "The core is gone", ""), News.CoreCold => ("The core went cold", ""),
+            News.Bounty => (b.Length > 0 && !mine ? $"{b} is worn out" : a.Length > 0 && !me ? $"{a} is worn out" : "A rival is worn out", "Bring it down now for a reward"), News.BountyPaid => ("Bounty earned", ""), News.BountyLost => ("It got away", ""),
+            News.Dare => ("A dare", dare == Dare.Eat ? $"Eat {value:0} things before the time is up" : $"Grow by {value * 100:0} % before the time is up"), News.DareDone => ("Dare won", "It counts toward your stars"), News.DareLost => ("Dare lost", ""),
+            _ => ("", ""),
+        };
+    }
+    public static (string title, string line) End(Match m) => m.Ending switch
+    {
+        Ending.Won when m.Setup.Kind == ModeKind.Feast => ("The island is yours", "There is nothing left to eat."),
+        Ending.Won when m.Left <= 0 => ("Victory", "Time is up, and you are the biggest."), Ending.Won when m.Kills[m.Hero.Id] > 0 && m.Minds.Count == 1 => ("Victory", $"You swallowed {Name(m.Minds[0].M.Species)} whole."), Ending.Won when m.Minds.Count == 1 => ("Victory", $"You outlasted {Name(m.Minds[0].M.Species)}."), Ending.Won => ("Victory", "You are the last one standing."),
+        Ending.Lost when !m.Hero.Alive => ("Devoured", "You were swallowed whole."), Ending.Lost => ("Defeat", "Time is up, and a rival is bigger."), _ => ("Time is up", $"You devoured {m.Devoured * 100:0} % of the island."),
+    };
+    /// <summary>Survival: the news as the person hears it.</summary>
+    public static (string big, string small) Of(News n, Monster who) => n switch
+    {
+        News.Spotted => ("It sees you", $"{(who != null ? Name(who.Species) : "It")} is coming. Get out of its sight"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
+    };
+    public static (string title, string line) End(Survival g) => g.Escaped ? ("Rescued", "You made it to the helicopter.") : g.Ending == Ending.Won ? ("Survived", "You outlasted the clock, but the helicopter left without you.") : ("Swallowed", g.Rescue >= 0 ? "So close: the helicopter was already there." : "One of them caught you.");
+    public static string Of(Hunt h, bool open) => h switch { Hunt.Search => "Searching for you", Hunt.Lured => "Lured away", Hunt.Stare => "Has seen you", Hunt.Chase => "Hunting you", _ => open ? "On the prowl" : "Feeding" };
+    public static string Of(SpotKind k) => k switch { SpotKind.Car => "Set off the car alarm", SpotKind.RescueCar => "Take a flare", _ => "Climb down the manhole" };
+    public static string Of(Goal g) => g switch
+    {
+        Goal.SwallowRival => "Swallow your rival", Goal.NeverDown => "Win without falling once", Goal.WinOnHard => "Win on Hard or Brutal", Goal.InFiveMinutes => "Win within five minutes", Goal.HalfTheIsland => "Eat half the island", Goal.FiveEvents => "Win five events",
+        Goal.AllOfIt => "Eat all of the island", Goal.LastOrLargest => "Be the last or the largest", Goal.SwallowAll => "Swallow every rival", Goal.Outlast => "Outlast the clock", Goal.Helicopter => "Reach the helicopter", Goal.OneChaseAtMost => "Be chased once at most", _ => "",
+    };
+}

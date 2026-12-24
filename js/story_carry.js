@@ -55,7 +55,7 @@ export function cleanAt(at) {
 /** abilities as text: ['Dash', 'Heat Ray II', ...] */
 export const abilNames = (lvl) => IDS.filter((k) => lvl[k] > 0).map((k) => ABIL[k].name + ROMAN[clamp(lvl[k] | 0, 0, 3)]);
 /** the totals of one life: what it has eaten and how long it has been played */
-export const lifeText = (r) => { const m = Math.max(1, Math.round((r.secs || 0) / 60)); return `${Math.round(r.eaten || 0).toLocaleString('en-US')} things eaten in ${m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'}`; };
+export const lifeText = (r) => { const m = Math.max(1, Math.round((r.secs || 0) / 60)); return `${Math.round(r.eaten || 0).toLocaleString('en-US')} thing${Math.round(r.eaten || 0) === 1 ? '' : 's'} eaten in ${m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'}`; };
 export const heightText = (h) => fmtDispLen(h);
 
 /** the entry state of a chapter from its record (null: the state of a normal player). Plain data, it lives in cfg.carry */

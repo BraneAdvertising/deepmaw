@@ -62,5 +62,10 @@ public partial class TownView : Node3D
             n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr); if (drop > b.H + 1) falling.RemoveAt(k);
         }
     }
+    /// <summary>Takes one house out of the picture, or puts it back: a damaged house is drawn by the city lane. Its box stops hiding what is behind it only once Building.Down is set.</summary>
+    public void Show(int house, bool on)
+    {
+        var (n, f, slot, mid, _) = where[house]; var b = town.Buildings[house]; var tr = on ? new Transform3D(Basis.Identity, new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
+    }
     public void Range(float r) { foreach (var n in fine) n.VisibilityRangeEnd = r + 141; foreach (var n in plain) n.VisibilityRangeBegin = r + 141; }
 }

@@ -13,5 +13,6 @@ From strips taken at R 3 and 12 (`tools/dev/bstrip.js`: bite, tail, ray, fall, l
 | 7 | Ground floors: the street door is a white hole 3 m wide | done: js/doors.js, frames, leaves, lamps, transoms, a porch for houses. Shop windows are still flat |
 | 8 | Rooms laid open: bare pale walls, their colour changing every 3 m | colour done (one paint per room, by what it is for); few things in them: open |
 | 9 | R 40: a tower as high as the monster blinks out of existence | better: its upper part is torn off whole, the rest drops as real masses. From behind the hero little of it is seen: open |
-| 10 | Doorways between rooms are gaps up to the ceiling | open |
+| 10 | Doorways between rooms are gaps up to the ceiling | done, in torn houses only |
+| 12 | Lawn where a ground floor is gone | done: Building.footing |
 | 11 | At night the glowing edges look pale (peach, not orange) | open |

@@ -3,9 +3,9 @@
 //   ape_*  GORMAUL (the ape)   rat_*  SKRITCH (the rat)   bot_*  FERROX (the machine)   dm_*  DEEPMAW
 import { FILE, START } from './sndmix.js';
 const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), pick = (a) => a[(Math.random() * a.length) | 0];
-const COMMON = ['gulp', 'bone1', 'bone2', 'bone3', 'grab', 'grab_growl', 'crumble', 'car_alarm', 'boat_big', 'boat_small', 'crowd_panic', 'cine_impact', 'cine_whoosh', 'end_defeat', 'grow', 'level_up', 'laser_init', 'nuke_wind', 'pvp'];
+const COMMON = ['gulp', 'bone1', 'bone2', 'bone3', 'grab', 'grab_growl', 'crumble', 'car_alarm', 'boat_big', 'boat_small', 'crowd_panic', 'cine_impact', 'cine_whoosh', 'end_defeat', 'grow', 'level_up', 'laser_init', 'nuke_wind', 'pvp', 'dm_growl_l', 'heartbeat'];   /* the last two: the hunters of the deep (js/leviathan.js) */
 const SURV = ['heartbeat', 'panic1', 'panic2', 'step_person', 'spot_near', 'spot_mid', 'spot_far', 'lost_you'];
-const SPECIES = { deepmaw: ['dm_growl_l'], gormaul: ['ape_growl_s', 'ape_growl_m', 'ape_growl_l', 'ape_roar_m1', 'ape_roar_m2', 'ape_roar_l1', 'ape_roar_l2', 'ape_death'], skritch: ['rat_roar_s', 'rat_roar'], ferrox: ['bot_charge', 'bot_step_m', 'bot_step_l', 'bot_hurt', 'bot_idle', 'bot_ready'] };
+const SPECIES = { deepmaw: ['dm_growl_l'], gormaul: ['ape_growl_s', 'ape_growl_m', 'ape_growl_l', 'ape_roar_m1', 'ape_roar_m2', 'ape_roar_l1' /* ape_roar_l2 is the same file, byte for byte */, 'ape_death'], skritch: ['rat_roar_s', 'rat_roar'], ferrox: ['bot_charge', 'bot_step_m', 'bot_step_l', 'bot_hurt', 'bot_idle', 'bot_ready'] };
 const FLAT_LV = 0.5;   // level of the un-placed sounds (stings, the survivor's own body) against the master
 
 export const BANK = {
@@ -53,6 +53,7 @@ export const BANK = {
       case 'collapse': if (S.crumble && gap('cr', 2)) this.sample('crumble', x, z, vol * (0.45 + 0.5 * B), rnd(0.92, 1.05), 0, 0, 3); return false;   /* layered under the synth collapse */
       case 'crumble': if (S.crumble && gap('cr', 2.5) && Math.random() < 0.5) this.sample('crumble', x, z, 0.4 * vol, rnd(0.95, 1.1), rnd(0, 3), 2.4); return false;
       case 'tier': if (S.grow) { if (gap('tr', 1)) this.flat('grow', 0.85 * vol); return true; } return false;
+      case 'grow': if (S.grow) this.flat('grow', 0.85 * vol); return true;   /* FISSION asks for it by name */
       case 'levelup': if (S.level_up) { this.flat('level_up', 0.8 * vol); return true; } this.play('unlock', x, z, vol, R); return true;
       case 'lose': if (S.end_defeat) { this.flat('end_defeat', 0.9); return true; } return false;
       case 'pvp': if (S.pvp) this.flat('pvp', 0.8); return true;

@@ -5,7 +5,7 @@ using Rng = Deepmaw.Core.Rng;
 
 namespace Deepmaw;
 
-/// <summary>The meshes of the street, made here until the city lane brings better ones: people, cars, vans, buses, trees, and the crabs of the beach.</summary>
+/// <summary>The meshes of the street, made here until the city lane brings better ones: people, cars, vans, buses, and the crabs of the beach.</summary>
 public static class StreetShapes
 {
     static Vector3 V(float x, float y, float z) => new(x, y, z);
@@ -54,20 +54,6 @@ public static class StreetShapes
             float x = st[n / 2][1] * 0.99f; const int k = 14; for (int i = 0; i < k; i++) { float a0 = i * Mathf.Tau / k, a1 = (i + 1) * Mathf.Tau / k; Vector3 R(float a, float r, float o) => V(s * (x + o), wr0 + Mathf.Cos(a) * r, z + Mathf.Sin(a) * r);
                 void F2(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float part) { if (s > 0) Face(a, b, c, d, part); else Face(d, c, b, a, part); }
                 F2(R(a0, wr0, -0.2f), R(a0, wr0, 0.03f), R(a1, wr0, 0.03f), R(a1, wr0, -0.2f), 2); F2(R(a0, wr0, 0.03f), R(a0, wr0 * 0.66f, 0.035f), R(a1, wr0 * 0.66f, 0.035f), R(a1, wr0, 0.03f), 2); F2(R(a0, wr0 * 0.66f, 0.03f), R(a0, 0.02f, 0.045f), R(a1, 0.02f, 0.045f), R(a1, wr0 * 0.66f, 0.03f), i % 2 == 0 ? 6 : 3); }
-        }
-        return m.Done(mat);
-    }
-
-    public static ArrayMesh Tree(bool near, Material mat)
-    {
-        var m = new Mesher { Uvs = true }; var g = new Rng(5); int n = near ? 8 : 4;
-        void Limb(Vector3 a, Vector3 b, float ra, float rb) { var d = (b - a).Normalized(); var s = d.Cross(Mathf.Abs(d.Y) > 0.9f ? Vector3.Right : Vector3.Up).Normalized(); var t = d.Cross(s); int k = -1; for (int e = 0; e < 2; e++) for (int i = 0; i <= n; i++) { float q = i * Mathf.Tau / n; var o = s * Mathf.Cos(q) + t * Mathf.Sin(q); int v = m.Vert((e == 0 ? a : b) + o * (e == 0 ? ra : rb), o, 0, 0, 0, 0, new(i / (float)n, (e == 0 ? a : b).Y * 0.3f), new(0, 1)); if (k < 0) k = v; } for (int i = 0; i < n; i++) m.Quad(k + i + 1, k + i, k + n + 1 + i, k + n + 2 + i); }
-        Limb(V(0, -0.2f, 0), V(0.1f, 2.6f, 0.05f), 0.24f, 0.16f); Limb(V(0.1f, 2.6f, 0.05f), V(0, 5.6f, 0), 0.16f, 0.06f); if (near) for (int i = 0; i < 6; i++) { float a = i * 1.05f; Limb(V(0.08f, 2.4f + i * 0.35f, 0.04f), V(Mathf.Cos(a) * 1.7f, 4.2f + i * 0.32f, Mathf.Sin(a) * 1.7f), 0.09f, 0.03f); }
-        var mid = V(0, 5.0f, 0); int cards = near ? 110 : 26; for (int i = 0; i < cards; i++)
-        {
-            float y = 1 - 2 * (i + 0.5f) / cards, r = Mathf.Sqrt(1 - y * y), a = i * 2.39996f; var d = V(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r); float lump = 0.82f + 0.22f * Mathf.Sin(a * 3 + y * 5) + g.Range(-0.12f, 0.08f), k = i % 4 == 3 ? 0.55f : 0.86f; var p = mid + V(d.X * 2.5f, d.Y * 2.15f, d.Z * 2.5f) * lump * k; float s = (near ? g.Range(0.85f, 1.25f) : g.Range(1.5f, 2.0f));
-            var nx = (d + V(g.Range(-.7f, .7f), g.Range(-.5f, .7f), g.Range(-.7f, .7f))).Normalized(); var ux = nx.Cross(Vector3.Up).Normalized(); if (ux.LengthSquared() < 0.1f) ux = Vector3.Right; var uy = ux.Cross(nx); float turn = g.Range(0, 6.28f); (ux, uy) = (ux * Mathf.Cos(turn) + uy * Mathf.Sin(turn), uy * Mathf.Cos(turn) - ux * Mathf.Sin(turn)); int q = g.Int(4); float u0 = (q % 2) * 0.5f, v0 = (q / 2) * 0.5f; var no = (d * 0.8f + V(0, 0.35f, 0)).Normalized(); float shade = Mathf.Lerp(0.55f, 1.15f, Mathf.Clamp((p.Y - 2.9f) / 4.2f, 0, 1)) * (k < 0.6f ? 0.6f : 1);
-            int b = m.Vert(p - ux * s - uy * s, no, 0, 0, 0, 0, new(u0, v0 + 0.5f), new(1, shade)); m.Vert(p - ux * s + uy * s, no, 0, 0, 0, 0, new(u0, v0), new(1, shade)); m.Vert(p + ux * s + uy * s, no, 0, 0, 0, 0, new(u0 + 0.5f, v0), new(1, shade)); m.Vert(p + ux * s - uy * s, no, 0, 0, 0, 0, new(u0 + 0.5f, v0 + 0.5f), new(1, shade)); m.Quad(b, b + 1, b + 2, b + 3);
         }
         return m.Done(mat);
     }
