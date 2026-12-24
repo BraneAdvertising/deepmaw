@@ -3809,3 +3809,14 @@ Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in h
 - **Not verified:** Survival online with two or more on the screen; the dive and being helped up in motion; an alarm set off in a real match (only in the line-up); real graphics card.
 - **Commits:** 1dc1da70, merge 5da6c94d, and the one of this entry.
 - **Open:** a crouching person holds its hands over its head (the movement of the frightened crowd); a pose of its own would suit creeping better.
+## 2026-12-24 · look lane (h33/sky), port part 7 · clouds with thickness, a giant that stands in the water
+**Goal (lead session):** the clouds below looked like a flat white stencil; the hero at R 1200 to 2500 like a cut-out before the sea. Before that: does anything float above the bent horizon on port/next 97ed7084?
+- **FOUND:** `cloud_map.png` was imported without mip levels, so every "softer reading far off" in the shaders did nothing: that was the hard, ragged grain. `mipmaps/generate=true` now (milkyway.jpg too). Whoever reads a picture with `textureLod`: look into its .import, Godot's default is off.
+- **Clouds** (`shaders/look/deck.gdshader`, `shade.gdshaderinc`, `game/Look/Deck.cs`): a ray walks down through a field of heights, long steps above the clouds, short ones inside: 12 / 16 / 24 / 36 steps on Low .. Ultra, about 5 texture readings a step above and 15 inside. Lit tops, shaded sides, grey feet, towers in large systems, haze to the horizon, shadows on the sea from the same field, moved by the sun. Heights grow with the eye: 500 m of thickness first, 9 km at most.
+- **Contact with the water:** in `sea.gdshader` from R 40 to 220 on: white water where a leg cuts the surface (from the depth picture, so it fits every monster; flat shelves of islands left out), loose foam and darker water round the body. `game/Look/Mist.cs`, `mist.gdshader`: 26 soft sprites in one draw call round the legs, only in water.
+- **Ball:** army, soldiers, rotors, chunks, flesh, smoke, sparks, dust, cars, people, animals, street things, wrecks and the sea bed bend now too. Home island with harbour and suburbs seen from 3.8 km at R 200: sits on the sea. The veil over the hero's back at R 45 (nature lane, far_forests.jpg) was the old haze; not there any more in a new picture.
+- `tools/port/look.sh` takes one picture at a time now (J=2 for two): with the whole town two games do not fit into 16 GB.
+**Picture:** docs/art/port/look_8.jpg, left before, right now: R 2500, R 1200, R 600; last row the clouds alone from 2.6 and 12 km.
+**Tests:** builds; no core file changed. programs.sh, story, Survival and Online NOT run on this state.
+**Not verified:** a real card (the clouds are the dearest thing in the picture from R 600 on, 24 steps on High); motion; story and Survival under the ball; vehicles and smoke seen from far away; the storm zigzag.
+**Open:** fine level lines on near clouds in still pictures; FSR 2 may take them away in play, not seen.
