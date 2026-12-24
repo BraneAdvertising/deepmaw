@@ -405,7 +405,12 @@ export class Story {
   }
   /** a closing picture of the chapter's own, with its closing lines C (null: none) */
   lastLook(C) {
-    const g = this.g, P = g.player, id = this.ch.id; if (!C) return null; const sh = (o, c) => [Object.assign({ dur: Math.max(4.6, C.end - 2 + 0.4), ease: 'sine', occlude: false, on: [...C.on.map((e) => Object.assign({}, e, { t: Math.max(0.4, e.t - 2) })), { t: Math.max(4.6, C.end - 2 + 0.4) - 0.8, do: 'fade', to: 'black', dur: 0.7 }] }, o, { cam: c })];
+    const g = this.g, P = g.player, id = this.ch.id;
+    if (id === 'solar') {   /* the Sun is out: the only light left walks away into the dark until it is one star among the others */
+      const d = 9.5; let gl = 0; return [{ dur: d, ease: 'inOut', timeScale: 0.7, occlude: false, tick: (c, u, rdt) => { if ((gl -= rdt) <= 0) { gl = 0.16; g.fx.glow(P.x, P.y + 1.3 * P.R, P.z, P.R * (2.2 + 14 * u), 0.5, 0xffd9a0, 0.5 + 0.9 * u); } } /* it shines more the farther it goes */, cam: { from: { at: 'hero', orbit: [Math.PI - 0.5, 9, 2.6], look: { at: 'hero', off: [0, 1.2, 0] }, fov: 45 }, to: { at: 'hero', orbit: [Math.PI - 0.15, 120, 38], look: { at: 'hero', off: [0, 1.2, 0] }, fov: 38 } },
+        on: [{ t: 0.6, do: 'caption', text: 'The Sun set once more, permanently.', dur: 2.8 }, { t: 4.2, do: 'caption', text: 'It is dark, and you are not.', dur: 3.4 }, { t: d - 1.1, do: 'fade', to: 'black', dur: 1 }] }];
+    }
+    if (!C) return null; const sh = (o, c) => [Object.assign({ dur: Math.max(4.6, C.end - 2 + 0.4), ease: 'sine', occlude: false, on: [...C.on.map((e) => Object.assign({}, e, { t: Math.max(0.4, e.t - 2) })), { t: Math.max(4.6, C.end - 2 + 0.4) - 0.8, do: 'fade', to: 'black', dur: 0.7 }] }, o, { cam: c })];
     try {
       if (id === 'spawn') {   /* a crab on the sand watches it go */
         let crab = null, bd = 1e9; g.ents.query(P.x, P.z, 90, (e) => { if (!e.alive || e.abs || e.k.ai !== 'crab' || e.y < SEA + 0.05) return; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d > 2 && d < bd) { bd = d; crab = e; } }); if (!crab) return null;

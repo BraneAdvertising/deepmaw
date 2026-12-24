@@ -1862,3 +1862,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Seen by eye: the shore on High at three spots, before and after; heat ray at three levels.
 - Not verified: any real graphics card, phones, sound by ear. The cause of the wrecked Ultra picture on the owner's computer was NOT found; the crash at a change of level could not be reproduced, only its measured cause is gone.
 - Port, port/next d22170d: speed test for Windows built and sent to the owner (never started on Windows), interface as main scene, modes, online, open sea joined; builds with 0 errors, godot/test all PASS. tools/port/shot.sh imports new fonts and pictures by itself.
+## 2026-12-24 Round 33, story lane (branch h33/story), part 2: the end of chapter 12, the front page on every screen
+- js/story.js lastLook: chapter 12 closes on the hero walking off as the only light left, until it is one star among the others (two written lines from docs/STORY_SCRIPT.md). No program compiled by it (174 before and after).
+- js/story_paper.js: the page keeps its shape on every screen; upright phones got a tall strip with letters running out of it. Measured as a page of its own, not in the game, at 390x844, 844x390, 1280x720, 3440x1440: it fits and stays clear of the subtitle.
+- Seen on screen now: one written title of chapter 12 ("The red planet. Dry, but filling.").
+- Tests: story.js open PASS; chapter.js solar END=1: errs [].
+- Picture: docs/art/r33/story_ch12_end.jpg.
+- Not verified: the titles of chapter 13; a real phone. Not started: the defeat scenes of the story.
