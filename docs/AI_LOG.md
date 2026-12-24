@@ -5501,3 +5501,10 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Triangles and draw calls: R 1 at night the same as before (1,597,644 / 465), R 1200 at night the same (1,381,613 / 479).
 - Only shaders changed: no rule test run after part 26. Whether the new shader text builds a program in play was not measured. Not verified: a real card, motion.
 - Not begun from the lead's list: balconies, roofs, entrances anew, materials from free libraries, pipes in torn houses.
+
+## 2026-12-24, port, city lane (branch h33/build), part 28: pipes in torn houses
+
+- `core/City/Ruin.cs`: in four of ten rooms that lie open a pipe runs up a corner and one under the ceiling ends in the hole. Only near by, not in shadows, not in falling pieces: at most 20 triangles for such a room, no draw call more. So torn houses do have a few more triangles near by.
+- `shaders/city/front.gdshaderinc`: a white upright line in a shop window (a sign error where one looks straight in) is gone.
+- Picture: docs/art/port/city_18.jpg (scene demo/city.tscn: floors, rooms, furniture, bent steel, pipes).
+- Tests: city 34 passed, 0 failed, before the last shader line. Not run: all others. Not measured: triangles in the battle after this. Not verified: a real card, motion.
