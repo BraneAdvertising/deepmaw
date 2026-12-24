@@ -11,12 +11,12 @@ int bad = 0; void Check(string name, bool ok, string info) { Console.WriteLine($
 if (Arg("rehearse") != null) { var q = Stopwatch.StartNew(); Rehearsal.Start().Join(); Console.WriteLine($"rehearsal {q.ElapsedMilliseconds} ms"); }
 if (Arg("mode") != null || Arg("r") != null) { Play(Arg("mode") ?? "free", ArgF("r", 0.4f), ArgF("minutes", 10), (uint)ArgF("seed", 7), Arg("breaking") != null, true); return 0; }
 Play("free", 4, 0.2f, 1, false, false);   // the compiler warms up
-foreach (var (mode, r, min) in new[] { ("free", 0.4f, 4f), ("free", 8f, 4f), ("free", 40f, 4f), ("duel", 5f, 3f), ("feast", 1f, 3f) })
+foreach (var (mode, r, min) in new[] { ("free", 0.4f, 4f), ("free", 8f, 4f), ("free", 40f, 4f), ("free", 17000f, 2f), ("duel", 5f, 3f), ("feast", 1f, 3f) })
 {
-    var q = Play(mode, r, min, 7, false, true);
+    var q = Play(mode, r, min, 7, false, true); int most = r > 1000 ? 512 : 256;   // a giant flattens the whole first city in these two minutes: a thousand houses are opened as rooms, 36 KB each, once
     Check($"{mode} R {r}: a step has room in a frame", q.P99 < 4 && q.Mid < 2, $"middle {q.Mid:0.00} ms, 99 % {q.P99:0.00} ms (asked: 2 and 4)");
     Check($"{mode} R {r}: no step stalls the picture", q.Longest < 12, $"longest {q.Longest:0.0} ms (asked: 12)");
-    Check($"{mode} R {r}: hardly any garbage", q.Garbage < 256, $"{q.Garbage:0.0} KB per second of play (asked: 256; what is kept does not count)");
+    Check($"{mode} R {r}: hardly any garbage", q.Garbage < most, $"{q.Garbage:0.0} KB per second of play (asked: {most}; what is kept does not count)");
 }
 Console.WriteLine(bad == 0 ? "PERF PASS" : $"PERF FAIL {bad}"); return bad == 0 ? 0 : 1;
 
@@ -24,7 +24,7 @@ Console.WriteLine(bad == 0 ? "PERF PASS" : $"PERF FAIL {bad}"); return bad == 0 
 static Result Play(string mode, float r, float minutes, uint seed, bool breaking, bool print)
 {
     var setup = mode switch { "duel" => Setup.Duel(seed), "feast" => Setup.Feast(seed), _ => Setup.Free(seed, 3) }; setup.StartR = r;
-    var began = Stopwatch.StartNew(); var w = new World(new MatchSetup { Seed = seed, Hour = 16, StartR = r, Rules = setup }); Populate.Town(w); w.Isles = new Isles(w, false); w.Match = new Match(w, setup, new Brawl(), w.Town); w.Match.Hero.Frenzy = new Frenzy();
+    var began = Stopwatch.StartNew(); var w = new World(new MatchSetup { Seed = seed, Hour = 16, StartR = r, Rules = setup }); Populate.Town(w); w.Isles = new Isles(w, setup.Far); w.Match = new Match(w, setup, new Brawl(), w.Town); w.Match.Hero.Frenzy = new Frenzy();
     if (breaking && w.Town is object t && t is IHouses h) w.Systems.Add(new Breaking(w, h)); var pilot = new Pilot(w.Match, 0.6f, seed); double built = began.Elapsed.TotalMilliseconds;
     var parts = new List<Timed>(); for (int i = 0; i < w.Systems.Count; i++) { var q = new Timed(w.Systems[i]); w.Systems[i] = q; parts.Add(q); }
     int steps = (int)(minutes * 3600), n = 0; var ms = new double[steps]; var worst = new List<(double Ms, string What)>(); GC.Collect(); GC.WaitForPendingFinalizers(); long live0 = GC.GetTotalMemory(true), a0 = GC.GetAllocatedBytesForCurrentThread(), pg = 0; double pt = 0; int g0 = GC.CollectionCount(0), g2 = GC.CollectionCount(2); long inParts = 0; double floor = 0;

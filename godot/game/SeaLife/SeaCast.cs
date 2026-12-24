@@ -60,7 +60,7 @@ public partial class SeaCast : Node3D
         if (on.TryGetValue(id, out var b) && b.Kind != kind) { Rest(b, true); spare[b.Kind].Push(b); on.Remove(id); b = null; }
         if (b == null) { if (!SeaAnimal.Ready(kind)) return; if (!spare.TryGetValue(kind, out var s)) spare[kind] = s = new(); b = s.Count > 0 ? s.Pop() : Fresh(kind); on[id] = b; Rest(b, false); }
         if (kind == "nightgape") { var way = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); Lure = p + way * 0.45f * len + Vector3.Up * 0.155f * len; LureSize = 0.085f * len; Lure += (eye - Lure.Value).Normalized() * 0.055f * len; /* before the bulb, not behind it */ }
-        b.Seen = frame; b.Far = p.DistanceTo(eye) / len; float k = len / b.It.Length, cp = MathF.Cos(pitch); var to = new Vector3(MathF.Sin(yaw) * cp, MathF.Sin(pitch), MathF.Cos(yaw) * cp); var side = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); b.It.Transform = new Transform3D(new Basis(side, side.Cross(to), -to).Scaled(Vector3.One * k), p);
+        b.Seen = frame; b.Far = p.DistanceTo(eye) / len; float k = len / b.It.Length, cp = MathF.Cos(pitch); var to = new Vector3(MathF.Sin(yaw) * cp, MathF.Sin(pitch), MathF.Cos(yaw) * cp); var side = new Vector3(-MathF.Cos(yaw), 0, MathF.Sin(yaw)); b.It.Transform = new Transform3D(new Basis(side, side.Cross(to), -to).Scaled(Vector3.One * k), p); b.It.Grown(k);
         if (b.It.Player == null) return; bool bite = jaws > 0.35f && b.It.Can("bite"); if (bite && !b.Biting) b.It.Do("bite"); b.Biting = bite; b.It.Effort = (0.85f + 1.5f * haste) / MathF.Sqrt(MathF.Max(0.2f, k));
     }
     /// <summary>One fish of a shoal. beat: phase of its tail in radians.</summary>

@@ -44,9 +44,9 @@ def lid(c, r, fwd, a0, a1, n=9, m=5):
         for k in range(n - 1): a = i * n + k; f += [(a, a + 1, a + n + 1), (a, a + n + 1, a + n)]
     v, f = np.array(v), np.array(f); s = np.sign((np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f[:, 0]] - c)).sum()); return v, f if s > 0 else f[:, ::-1]
 
-BUDGET = {'skin': ([9000, 9400, 15500, 16500], [3300, 3400, 5600, 6000], [850, 850, 900, 950]), 'cards': ([2300, 2300, 4200, 4600], [900, 900, 1500, 1700], [0, 0, 0, 0])}
+BUDGET = {'skin': ([9000, 9400, 15500, 16500], [3300, 3400, 5600, 6000], [850, 850, 900, 950]), 'cards': ([1350, 1350, 3100, 3300], [700, 700, 1350, 1500], [0, 0, 0, 0])}
 # the engine version: up to 60k triangles near for the titans, half of that for the young
-BIG = {'skin': ([12500, 13000, 25500, 26500], [6000, 6200, 8600, 9000], [1100, 1100, 1300, 1400]), 'cards': ([2600, 2600, 6200, 6400], [1100, 1100, 2100, 2200], [0, 0, 0, 0])}
+BIG = {'skin': ([11500, 11800, 25000, 25500], [6000, 6200, 8600, 9000], [1100, 1100, 1300, 1400]), 'cards': ([1700, 1700, 5000, 5100], [900, 900, 1900, 2000], [0, 0, 0, 0])}
 if os.environ.get('APE_BIG'): BUDGET = BIG
 def make(i, log=print):
     a = ape.AGE[i]; t0 = time.time(); J, F = ape.whole(a, 12.0, .0070); hv, hf = F.mesh(); hd = J['head']; g = ape.HEAD(a); log('sculpt', len(hf), round(time.time() - t0, 1))

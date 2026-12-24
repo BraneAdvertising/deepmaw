@@ -27,6 +27,10 @@ public static class StoryTexts
             No, Array.Empty<Remark>(), No, "The army goes home to fetch something bigger.", "Contained. The army holds a parade. You are the float.") { Close = "The cordon held for six hours. The press were told nine." },
         ["fort"] = new(new[] { "FORT CALDER · RESTRICTED AREA", "Here the taxpayer's money is hard at work.", "Hangar 9 does not appear on any map.", "Please mind the fence. While there is one." }, new[] { "Radar destroyed. The base is now guessing.", "Fuel tanks destroyed. A lovely evening for it.", "Barracks destroyed. Reveille is cancelled.", "Hangars destroyed. All but one.", "46 m. The tallest thing at Fort Calder. For now." },
             No, Array.Empty<Remark>(), No, null, "Fort Calder stands. You are on display in Hangar 3.") { Close = "Fort Calder is destroyed. Hangar 9 is open." },
+        ["deep"] = new(new[] { "THE COAST · THE MORNING AFTER", "The army's new machine wades out to finish the job.", "It is taller. It is stronger. It does not float.", "You do." }, new[] { "Ambushes landed. The fishing fleet is now a dinghy.", null, "70 m. Big enough to stop hiding." },
+            No, Array.Empty<Remark>(), No, "Then it turned around.", "Caught in the shallows. Machines 1, nature 0.") { Close = "It hid for a week and ate for all seven days." },
+        ["fission"] = new(new[] { "THE HARBOR · HIGH TIDE", "In this corner: nine thousand tons of national pride.", "In the other: a fish that got ideas.", "The harbor master has left for the day." }, new[] { "FERROX staggered. Its warranty is void.", "FERROX destroyed. The reactor has other plans." },
+            No, Array.Empty<Remark>(), No, null, "Scrapped by a robot. The army orders six more."),
     };
     static readonly Dictionary<Order, string[]> Line = new()
     {

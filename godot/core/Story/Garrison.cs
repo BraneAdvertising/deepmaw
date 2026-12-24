@@ -18,7 +18,9 @@ public abstract class Garrison : ISystem
     protected float ShotHp = 0.0028f, SquadGap = 14, FleeR = 99, Floor; protected int MostMen = 34, MostSquads = 4; protected float NextSquad = 20; protected float T; float seenAt = -99, manAt = -99, engagedAt = -99; bool known, hot, armour, air; int squads; readonly bool night;
     protected Garrison(World w, Monster hero, ShoreLife life, ICover cover, Crossings net, uint seed) { W = w; Hero = hero; Life = life; Cover = cover; Net = net; R = new Rng(seed ^ 0xa12e); soldier = Shore.IndexOf("soldier"); Lx = hero.X; Lz = hero.Z; float h = w.Setup.Hour; night = h < 6 || h > 19; }
     protected void Say(Order o) => Said?.Invoke(o); public int Level => Math.Min(5, (int)(Alert + 0.5f));
-    protected float Dist(float x, float z) => MathF.Sqrt((Hero.X - x) * (Hero.X - x) + (Hero.Z - z) * (Hero.Z - z)); protected float Ground(float x, float z) => W.Island.HeightAt(x, z);
+    /// <summary>Two together: the one nearer to this place that is on its feet. Alone the hero.</summary>
+    protected Monster Of(float x, float z) => Life.Friend == null ? Hero : Life.Nearer(x, z);
+    protected float Dist(float x, float z) { var m = Of(x, z); return MathF.Sqrt((m.X - x) * (m.X - x) + (m.Z - z) * (m.Z - z)); } protected float Ground(float x, float z) => W.Island.HeightAt(x, z);
 
     // ------------------------------------------------------------------ men
     protected Trooper Add(float x, float z, float yaw, Watch watch, bool rocket = false, bool holds = false)
@@ -32,11 +34,19 @@ public abstract class Garrison : ISystem
     }
     /// <summary>Where the next squad comes from.</summary>
     protected abstract bool Muster(out float x, out float z, out float yaw);
-    public virtual void Ate(int food) { foreach (var t in Troops) if (t.Food == food) { t.Food = -1; Eaten++; Alert = MathF.Min(5, MathF.Max(Alert, 1.5f) + 0.6f); Lx = Hero.X; Lz = Hero.Z; if (T - manAt > 8) { manAt = T; Say(Order.ManDown); } return; } if ((FoodKind)W.Food.Kind[food] is FoodKind.Tank or FoodKind.Police) { Alert = MathF.Min(5, Alert + 0.8f); Lx = Hero.X; Lz = Hero.Z; } }
-    protected void Rouse(float least, float more) { Alert = MathF.Min(5, MathF.Max(Alert, least) + more); Lx = Hero.X; Lz = Hero.Z; }
+    public virtual void Ate(int food, Monster by) { foreach (var t in Troops) if (t.Food == food) { t.Food = -1; Eaten++; Alert = MathF.Min(5, MathF.Max(Alert, 1.5f) + 0.6f); Lx = by.X; Lz = by.Z; if (T - manAt > 8) { manAt = T; Say(Order.ManDown); } return; } if ((FoodKind)W.Food.Kind[food] is FoodKind.Tank or FoodKind.Police) { Alert = MathF.Min(5, Alert + 0.8f); Lx = by.X; Lz = by.Z; } }
+    protected void Rouse(float least, float more, Monster by = null) { by ??= Hero; Alert = MathF.Min(5, MathF.Max(Alert, least) + more); Lx = by.X; Lz = by.Z; }
+    /// <summary>Online, on a guest (core/Net/GarrisonNet.cs): the host's word about all of them; their shots are light and noise there.</summary>
+    internal void Tell(float alert, float lx, float lz, bool eyes) { Alert = alert; Lx = lx; Lz = lz; Eyes = eyes; }
+    internal void Fires(Trooper t, float dt)
+    {
+        t.Recoil = MathF.Max(0, t.Recoil - 9 * dt); if (!t.Sees || t.Deed != Deed.Film) { t.Fire = 0.5f; t.Burst = 0; return; } var m = Of(t.X, t.Z); float dx = m.X - t.X, dz = m.Z - t.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; if (d > 95 || m.Downed > 0) return;
+        if (t.Burst > 0) { if ((t.Rest -= dt) <= 0) { t.Burst--; t.Rest = 0.085f; Shoot(t, dx, dz, d); } } else if ((t.Fire -= dt) <= 0) { t.Fire = R.Range(1.2f, 2.3f); t.Burst = 3 + R.Int(3); t.Rest = 0; }
+    }
 
     bool See(Trooper t)
     {
+        var Hero = Of(t.X, t.Z); 
         float dx = Hero.X - t.X, dz = Hero.Z - t.Z, d = MathF.Sqrt(dx * dx + dz * dz), size = Hero.R; if (!Hero.Alive || Hero.Sunk > 0.4f * size || Hero.Wade > 0.75f && size < 7) return false; float reach = (55 + 9 * size) * (night ? 0.6f : 1) * (Hero.SpeedNow > 4 ? 1.15f : Hero.SpeedNow < 0.4f ? 0.85f : 1); if (d > reach || MathF.Abs(Num.AngDiff(t.Yaw, MathF.Atan2(dx, dz))) > 1.25f && d > 4 + size) return false;
         float y = W.Food.Y[t.Food] + 1.6f, k = MathF.Max(0, 1 - 0.55f * size / (d + 0.01f)); return !Cover.Blocks(t.X, y, t.Z, t.X + dx * k, y + (Hero.Y + 1.5f * size - y) * k, t.Z + dz * k);
     }
@@ -53,7 +63,7 @@ public abstract class Garrison : ISystem
     }
     void One(Trooper t, float dt)
     {
-        if (!W.Food.Alive[t.Food]) { t.Dead = true; return; } t.T += dt; t.For += dt; t.Recoil = MathF.Max(0, t.Recoil - 9 * dt); float dx = Hero.X - t.X, dz = Hero.Z - t.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, to = MathF.Atan2(dx, dz), size = Hero.R; if ((t.Look -= dt) <= 0) { t.Look = d > 200 ? 0.4f : 0.18f; t.Vis = See(t); }
+        if (!W.Food.Alive[t.Food]) { t.Dead = true; return; } t.T += dt; t.For += dt; t.Recoil = MathF.Max(0, t.Recoil - 9 * dt); var Hero = Of(t.X, t.Z); float dx = Hero.X - t.X, dz = Hero.Z - t.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, to = MathF.Atan2(dx, dz), size = Hero.R; if ((t.Look -= dt) <= 0) { t.Look = d > 200 ? 0.4f : 0.18f; t.Vis = See(t); }
         if (t.Vis) { t.Aware = MathF.Min(1.4f, t.Aware + dt * (0.8f + 9 / (1 + d / 8)) * (Alert >= 2 ? 2.2f : 1)); t.Blind = 0; } else { t.Blind += dt; t.Aware = MathF.Max(0, t.Aware - dt * (t.Sees ? 0.15f : 0.28f)); } bool was = t.Sees; t.Sees = t.Aware >= 1 && t.Blind < 2;
         if (t.Sees) { Lx = Hero.X; Lz = Hero.Z; seenAt = T; Eyes = true; if (!was) { Alert = MathF.Max(Alert, 2.2f); if (!known) Say(Order.Spotted); known = true; } if (t.Watch != Watch.Flee) t.Watch = Watch.Engage; } if (size >= FleeR && d < 6 + 1.6f * size && t.Watch != Watch.Flee) { t.Watch = Watch.Flee; t.T = 0; }
         switch (t.Watch)
@@ -76,18 +86,20 @@ public abstract class Garrison : ISystem
     }
     void Shoot(Trooper t, float dx, float dz, float d)
     {
+        var Hero = Of(t.X, t.Z); 
         float size = Hero.R, hit = Math.Clamp(0.78f - d / 150 - Hero.SpeedNow * 0.02f + 0.03f * size, 0.15f, 0.9f); bool ok = R.Chance(hit); float off = ok ? 0.3f * size : 2 + size; t.Recoil = 1;
-        Bangs.Add(new(t.X + dx / d * 0.8f, W.Food.Y[t.Food] + 1.5f, t.Z + dz / d * 0.8f, Hero.X + R.Range(-off, off), Hero.Y + R.Range(0.9f, 1.8f) * size, Hero.Z + R.Range(-off, off), ok)); if (ok) Life.Wound(ShotHp * Harm * MathF.Min(1, 3 / size) /* the bigger it is, the less a rifle does */, dx / d, dz / d, 0, Shore.First + soldier);
+        Bangs.Add(new(t.X + dx / d * 0.8f, W.Food.Y[t.Food] + 1.5f, t.Z + dz / d * 0.8f, Hero.X + R.Range(-off, off), Hero.Y + R.Range(0.9f, 1.8f) * size, Hero.Z + R.Range(-off, off), ok)); if (ok) Life.Wound(ShotHp * Harm * MathF.Min(1, 3 / size) /* the bigger it is, the less a rifle does */, dx / d, dz / d, 0, Shore.First + soldier, 0, Hero == Life.Friend ? 1 : 0);
     }
 
     // ------------------------------------------------------------------ what the monster does to things that stand about
     /// <summary>Damage of this step to something round: jaws, tail, stomp, ray, a run into it. About 1 breaks a roadblock.</summary>
-    protected float Wear(float x, float y, float z, float r)
+    protected float Wear(float x, float y, float z, float r) { float a = Wear(Hero, x, y, z, r); if (Life.Friend is { Alive: true } o) a += Wear(o, x, y, z, r); return a; }
+    float Wear(Monster Hero, float x, float y, float z, float r)
     {
-        if (W.Fights?[Hero.Id] is not { } f) return 0; float size = Hero.R, d = Dist(x, z) - r, a = 0, dt = World.Dt; float k = Math.Clamp(size / 8, 0.5f, 3);
+        if (W.Fights?[Hero.Id] is not { } f) return 0; float size = Hero.R, d = MathF.Sqrt((Hero.X - x) * (Hero.X - x) + (Hero.Z - z) * (Hero.Z - z)) - r, a = 0, dt = World.Dt; float k = Math.Clamp(size / 8, 0.5f, 3);
         if (d < 0.45f * size + 1.5f) a += dt * 0.22f * k * (Hero.SpeedNow > 1 ? 1 : 0.35f) * (f.DashT > 0 ? 6 : 1); if (d < 1.7f * size && W.Time - f.BitAt < 0.5f * dt && MathF.Cos(Num.AngDiff(Hero.Yaw, MathF.Atan2(x - Hero.X, z - Hero.Z))) > 0.2f) a += 0.16f * k; if (f.Sweeping && d < 2.3f * size) a += 1.6f * k * dt;
         if (f.Beam.Lit) { ref var b = ref f.Beam; float bx = b.ToX - b.X, by = b.ToY - b.Y, bz = b.ToZ - b.Z, u = Num.Clamp01(((x - b.X) * bx + (y - b.Y) * by + (z - b.Z) * bz) / (bx * bx + by * by + bz * bz + 1e-6f)), ex = b.X + bx * u - x, ez = b.Z + bz * u - z; if (MathF.Sqrt(ex * ex + ez * ez) < r + b.Width) a += dt * (0.5f + 0.35f * b.Level); }
-        for (int i = 0; i < W.Fights.Waves; i++) { ref readonly var q = ref W.Fights.WaveAt(i); float ex = q.X - x, ez = q.Z - z; if (MathF.Sqrt(ex * ex + ez * ez) < 0.7f * q.R + r) a += 0.5f * k; } return a;
+        if (Hero == this.Hero) for (int i = 0; i < W.Fights.Waves; i++) { ref readonly var q = ref W.Fights.WaveAt(i); float ex = q.X - x, ez = q.Z - z; if (MathF.Sqrt(ex * ex + ez * ez) < 0.7f * q.R + r) a += 0.5f * k; } return a;
     }
 
     // ------------------------------------------------------------------ 60 times a second
@@ -96,7 +108,7 @@ public abstract class Garrison : ISystem
         Bangs.Clear(); Always(dt); if (Life.Safe) return; if (T == 0) Say(Order.Line); T += dt; Eyes = false; for (int i = 0; i < Troops.Count; i++) if (Troops[i].Food >= 0) One(Troops[i], dt); for (int i = Troops.Count - 1; i >= 0; i--) if (Troops[i].Food < 0 || Troops[i].Dead && ++Troops[i].Old > 2) Troops.RemoveAt(i);
         float ago = T - seenAt; if (!Eyes && ago > 12) Alert = MathF.Max(Floor, Alert - dt * (Alert > 2 ? 0.06f : 0.04f)); if (hot && Alert < 2 && known) Say(Order.Lost); hot = Alert >= 2;
         NextSquad -= dt; int want = Alert < 0.6f ? 0 : Math.Min(MostSquads, (int)MathF.Ceiling(Alert - 0.4f)), men = 0; foreach (var t in Troops) if (t.Squad >= 0 && t.Watch is not (Watch.Guard or Watch.Return)) men++; if (want * 4 > men + 2 && NextSquad <= 0) { NextSquad = SquadGap; if (Muster(out float x, out float z, out float yaw)) Squad(x, z, yaw, 4); }
-        if (!armour && W.Troops is { Called: true }) { armour = true; Rouse(2.5f, 0); Say(Order.Armour); } if (!air && Hero.R >= Army.Gunships) { air = true; Say(Order.Air); } Tick(dt);
+        if (!armour && W.Troops is { Called: true }) { armour = true; Rouse(2.5f, 0); Say(Order.Armour); } if (!air && MathF.Max(Hero.R, Life.Friend?.R ?? 0) >= Army.Gunships) { air = true; Say(Order.Air); } Tick(dt);
     }
     protected abstract void Tick(float dt); /// <summary>Goes on in scenes, too.</summary>
     protected virtual void Always(float dt) { }
@@ -126,7 +138,9 @@ public sealed class Cordon : Garrison
             for (int k = 0; k < 2; k++) { var p = n.At(k == 0 ? -4.4f : 4.4f, k == 0 ? -7.5f : -9.2f); n.Jeeps[k] = Life.Put(jeep, p.X, Ground(p.X, p.Z), p.Z, n.Yaw + (k == 0 ? 0.5f : -0.35f) + MathF.PI / 2, 1, Habit.Still, 0); } foreach (var (x, z) in new[] { (-3.5f, -2.8f), (3.8f, 1), (0.4f, -5.6f) }) { var p = n.At(x, z); Add(p.X, p.Z, n.Yaw, Watch.Guard, x > 3 && n.No % 2 == 0); }
         }
     }
-    float Far(float x, float z) => MathF.Sqrt((x - Cx) * (x - Cx) + (z - Cz) * (z - Cz)); public float FromMiddle => Far(Hero.X, Hero.Z);
+    float Far(float x, float z) => MathF.Sqrt((x - Cx) * (x - Cx) + (z - Cz) * (z - Cz)); /* both have to be out */ public float FromMiddle => Life.Friend is { Alive: true } o ? MathF.Min(Far(Hero.X, Hero.Z), Far(o.X, o.Z)) : Far(Hero.X, Hero.Z);
+    /// <summary>Online, on a guest: that roadblock is broken, by somebody who stood there.</summary>
+    internal void Told(int i, float fx, float fz, float force) { if ((uint)i >= (uint)Blocks.Count || Blocks[i].Broken) return; var b = Blocks[i]; b.BrokeAt = W.Time; b.FromX = fx; b.FromZ = fz; b.Force = force; Down++; } internal void TellOut() => Out = true;
     void Patrols() { for (int k = 0, n = 0; k < 60 && n < 2; k++) { int i = R.Int(Net.Columns), j = R.Int(Net.Rows); if (!Net.Open(i, j)) continue; float x = Net.X(i), z = Net.Z(j), d = Far(x, z); if (d < 40 || d > Radius - 50 || Dist(x, z) < 90) continue; n++; for (int m = 0; m < 3; m++) Add(x + 1.6f * m, z + 0.8f * m, 0, Watch.Search); } }
     protected override bool Muster(out float x, out float z, out float yaw)
     {
@@ -137,13 +151,15 @@ public sealed class Cordon : Garrison
     public Roadblock Nearest(float x, float z, bool standing = false) { Roadblock b = null; float bd = 1e9f; foreach (var q in Blocks) { float d = MathF.Abs(q.X - x) + MathF.Abs(q.Z - z); if ((!standing || !q.Broken) && d < bd) { bd = d; b = q; } } return b; }
     void Break(Roadblock b)
     {
-        b.BrokeAt = W.Time; b.FromX = Hero.X; b.FromZ = Hero.Z; b.Force = 7 + Hero.R; Down++; W.Emit(EventKind.Break, b.X, b.Y + 1, b.Z, 4, Hero.Id); Rouse(2, 1.2f); Say(Order.Breach); foreach (var t in Troops) if (t.Food >= 0 && MathF.Abs(t.X - b.X) + MathF.Abs(t.Z - b.Z) < 20) { t.Aware = 1.2f; t.Blind = 0; t.Watch = Watch.Engage; }
+        var Hero = Of(b.X, b.Z);
+        b.BrokeAt = W.Time; b.FromX = Hero.X; b.FromZ = Hero.Z; b.Force = 7 + Hero.R; Down++; W.Emit(EventKind.Break, b.X, b.Y + 1, b.Z, 4, Hero.Id); Rouse(2, 1.2f, Hero); Say(Order.Breach); foreach (var t in Troops) if (t.Food >= 0 && MathF.Abs(t.X - b.X) + MathF.Abs(t.Z - b.Z) < 20) { t.Aware = 1.2f; t.Blind = 0; t.Watch = Watch.Engage; }
     }
+    static void Tread(Roadblock b, Monster Hero, float dt) { var (x, z) = b.In(Hero.X, Hero.Z); float r = 0.45f * Hero.R; if (MathF.Abs(z) < 4 + r && MathF.Abs(x) < 9 + r) b.Health -= dt * (0.7f + 0.12f * Hero.SpeedNow) * Math.Clamp(Hero.R / 3, 0.4f, 3); }
     protected override void Tick(float dt)
     {
         foreach (var b in Blocks)
         {
-            if (b.Broken) continue; b.Health -= Wear(b.X, b.Y + 1, b.Z, 6); var (x, z) = b.In(Hero.X, Hero.Z); float r = 0.45f * Hero.R; if (MathF.Abs(z) < 4 + r && MathF.Abs(x) < 9 + r) b.Health -= dt * (0.7f + 0.12f * Hero.SpeedNow) * Math.Clamp(Hero.R / 3, 0.4f, 3); for (int k = 0; k < 2; k++) if (b.Jeeps[k] >= 0 && !W.Food.Alive[b.Jeeps[k]]) { b.Jeeps[k] = -1; b.Health -= 0.35f; } if (b.Health <= 0) Break(b);
+            if (b.Broken) continue; b.Health -= Wear(b.X, b.Y + 1, b.Z, 6); Tread(b, Hero, dt); if (Life.Friend is { Alive: true } o) Tread(b, o, dt); for (int k = 0; k < 2; k++) if (b.Jeeps[k] >= 0 && !W.Food.Alive[b.Jeeps[k]]) { b.Jeeps[k] = -1; b.Health -= 0.35f; } if (b.Health <= 0) Break(b);
         }
         if (!Out && FromMiddle > Radius + 25 && Hero.Wade < 0.3f && W.Island.Inland(Hero.X, Hero.Z) > 0) { Out = true; Rouse(0, 1.5f); Say(Order.Out); }
     }
