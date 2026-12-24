@@ -21,7 +21,7 @@ public partial class Main : Node3D
     /// <summary>What the self-test sets instead of the command line.</summary>
     public static System.Collections.Generic.Dictionary<string, string> Force;
     /// <summary>True until the loading tour is over.</summary>
-    public bool Loading => warm;
+    public bool Loading => warm; public static bool Shooting => Arg("shot") != null || Arg("strip") != null;
     public static string Arg(string name, string fallback = null)
     {
         if (Force != null && Force.TryGetValue(name, out var forced)) return forced; foreach (var a in OS.GetCmdlineUserArgs()) if (a == "--" + name) return "1"; else if (a.StartsWith("--" + name + "=")) return a[(name.Length + 3)..];
@@ -74,7 +74,7 @@ public partial class Main : Node3D
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
     async void Warm(CanvasLayer over)
     {
-        warm = true; var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect); over.AddChild(sheet); var t = Stopwatch.StartNew(); while (corals is { Placed: false } || rehearsal is { IsAlive: true }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await stage.Warm(camera, Player, () => { sea.Follow(camera.GlobalPosition, World.Time); Waters(0); }); sheet.QueueFree(); warm = false; GD.Print($"WARM {t.ElapsedMilliseconds} ms");
+        warm = true; var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; over.AddChild(sheet); sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var t = Stopwatch.StartNew(); while (corals is { Placed: false } || rehearsal is { IsAlive: true }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); await stage.Warm(camera, Player, () => { sea.Follow(camera.GlobalPosition, World.Time); Waters(0); }); sheet.QueueFree(); warm = false; GD.Print($"WARM {t.ElapsedMilliseconds} ms");
     }
 
     public override void _Process(double delta)

@@ -8,13 +8,15 @@ namespace Deepmaw;
 /// <summary>Follows the hero from behind and above; the arm grows with it (web: updateCamera in js/game.js). Footsteps and landings shake it by their size.</summary>
 public partial class ChaseCamera : Camera3D
 {
-    readonly Monster who; readonly RandomNumberGenerator rnd = new();
+    Monster who; readonly RandomNumberGenerator rnd = new();
     public float Yaw, Pitch = 0.24f, Zoom = 1; float arm, shake, room = 1, dip; public float Arm => arm; Vector3 target; bool first = true;
     /// <summary>Set by scenes other than Main (online).</summary>
     public Island Ground;
     /// <summary>Stands aside in a fight (fight lane).</summary>
     public readonly FightView Fight = new();
     public ChaseCamera() { }
+    /// <summary>Follows somebody else from now on: whoever is out of an online match watches the others.</summary>
+    public void On(Monster m) { if (m == null || m == who) return; who = m; first = true; }
     public ChaseCamera(Monster m) { who = m; Yaw = m.Yaw; Fov = 55; ProcessPriority = 10; }
 
     public void Apply(List<SimEvent> events)

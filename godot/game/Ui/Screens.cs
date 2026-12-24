@@ -43,6 +43,8 @@ public abstract partial class ColumnScreen : Control
     {
         now = show; foreach (var c in Body.GetChildren()) { Body.RemoveChild(c); c.QueueFree(); } Settings = null; back.Visible = path.Count > 0; back.GetParent<Control>().Visible = true; show(); var f = Items(Body); if (Settings != null) Settings.FocusFirst(); else if (f.Count > 0) f[focus >= 0 && focus < f.Count ? focus : 0].GrabFocus();
     }
+    /// <summary>The same page anew, after a choice that changes what stands on it; the light stays.</summary>
+    protected void Refresh() => Show(now, FocusIndex());
     public bool Back() { if (path.Count == 0) return false; var (s, i) = path.Pop(); Show(s, i); return true; }
     protected void Root(Action show) { path.Clear(); Show(show); }
     int FocusIndex() => Items(Body).FindIndex(c => c.HasFocus());
@@ -66,8 +68,8 @@ public partial class TitleScreen : ColumnScreen
     public Action<string, bool> Story; public bool AllChapters;
     /// <summary>The save; the demo puts one of its own here, which is never written.</summary>
     public Profile Mine; Profile Now => Mine ?? Progress.Keep.Now; void Keep() { if (Mine == null) Progress.Keep.Save(); } bool Can(Chapter c) => AllChapters || c.Ready;
-    /// <summary>Online: "host" or an address, the monster, the number of seats; null = the item is not shown. LeftTogether: the player went away from that page.</summary>
-    public Action<string, string, int> Together; public Action LeftTogether;
+    /// <summary>Online: "host" or an address, the monster, the host's choice; null = the item is not shown. LeftTogether: the player went away from that page.</summary>
+    public Action<string, string, Deepmaw.Net.PartySetup> Together; public Action LeftTogether;
     public override void _Ready() { base._Ready(); Home(); }
     public void Home() => Root(() =>
     {
@@ -91,7 +93,7 @@ public partial class TitleScreen : ColumnScreen
     }
 
     // ---- together: host, matches found in this house, an address
-    Deepmaw.Game.Net.LanFinder finder; VBoxContainer found; Label status; int shown = -1; string friendHero = "deepmaw"; int seats = 2; string typed = "";
+    Deepmaw.Game.Net.LanFinder finder; VBoxContainer found; Label status; int shown = -1; string friendHero = "deepmaw"; readonly Deepmaw.Net.PartySetup party = new() { Kind = Deepmaw.Net.PartyKind.Duel, Players = 2, Hour = 16 }; string typed = "";
     public void OpenTogether() => Go(TogetherPage);
     /// <summary>One line under the page: connecting, or why it did not work.</summary>
     public string TogetherLine => IsInstanceValid(status) ? status.Text : "";
@@ -99,11 +101,21 @@ public partial class TitleScreen : ColumnScreen
     void TogetherPage()
     {
         Title("Together"); var page = Scroll(Body); page.AddThemeConstantOverride("separation", 9); void H(string t) => page.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); H("Your monster"); page.Add(new Faces(false, friendHero, x => friendHero = x));
-        H("Players"); page.Add(new Choice(new[] { ("2", "2"), ("3", "3"), ("4", "4") }, seats.ToString(), x => seats = int.Parse(x))); var host = page.Add(Main("HOST A MATCH", "host")); host.Pressed += () => { TogetherSays("Opening the match\u2026"); Together?.Invoke("host", friendHero, seats); };
+        var host = page.Add(Main("HOST A MATCH", "host")); host.Pressed += () => Go(HostPage);
         H("Matches in this house"); found = page.Add(new VBoxContainer()); shown = -1; finder?.Dispose(); finder = new(false); H("Or a friend's address"); var row = page.Add(new HBoxContainer()); row.AddThemeConstantOverride("separation", 8); var a = row.Add(new LineEdit { Name = "address", PlaceholderText = "192.168.1.20", Text = typed, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 46), MaxLength = 80 }); var join = row.Add(new Button { Text = "Join", Name = "join", CustomMinimumSize = new Vector2(110, 0) });
         void Typed() { typed = a.Text.Trim(); if (typed.Length == 0) { TogetherSays("Type the address your friend sees in the pause menu."); return; } Join(typed); } a.TextSubmitted += _ => Typed(); join.Pressed += Typed; status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false;
     }
-    void Join(string to) { TogetherSays("Connecting\u2026"); Together?.Invoke(to, friendHero, 0); }
+    /// <summary>What the host chooses before the match is opened: the friends' computers build the same world from it.</summary>
+    void HostPage()
+    {
+        Title("Host a match"); var page = Scroll(Body); page.AddThemeConstantOverride("separation", 9); void F(string t, (string, string)[] o, string now, Action<string> set) { page.Add(UiStyle.Text(t, 14, 750, UiStyle.Dim)); page.Add(new Choice(o, now, x => { set(x); party.Fit(); CallDeferred(MethodName.RefreshPage); })); } var P = party;
+        F("Mode", new[] { ("Duel", "Duel"), ("Feast", "Feast"), ("Free", "Free Play"), ("Last", "Last one") }, P.Kind.ToString(), x => P.Kind = Enum.Parse<Deepmaw.Net.PartyKind>(x)); page.Add(UiStyle.Text(PartyScreen.About(P.Kind), 15, 600, UiStyle.Bone, true));
+        if (P.Kind != Deepmaw.Net.PartyKind.Duel) F("Players", P.Kind == Deepmaw.Net.PartyKind.Last ? new[] { ("3", "3"), ("4", "4") } : new[] { ("2", "2"), ("3", "3"), ("4", "4") }, P.Players.ToString(), x => P.Players = int.Parse(x)); if (P.Kind is Deepmaw.Net.PartyKind.Free or Deepmaw.Net.PartyKind.Last) F("Computer rivals", new[] { ("0", "0"), ("1", "1"), ("2", "2"), ("3", "3") }, P.Rivals.ToString(), x => P.Rivals = int.Parse(x));
+        F("Time of day", new[] { ("13", "Day"), ("17.5", "Sunset"), ("23", "Night") }, P.Hour > 20 ? "23" : P.Hour > 17 ? "17.5" : "13", x => P.Hour = float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)); F("Weather", new[] { ("Clear", "Clear"), ("Rain", "Rain"), ("Storm", "Storm"), ("Mist", "Mist") }, P.Weather.ToString(), x => P.Weather = Enum.Parse<Weather>(x));
+        var go = Body.Add(Main("OPEN THE MATCH", "open")); status = Body.Add(UiStyle.Text("", 16, 750, UiStyle.Amber, true)); status.Visible = false; go.Pressed += () => { TogetherSays("Opening the match\u2026"); Together?.Invoke("host", friendHero, P); };
+    }
+    public void RefreshPage() => Refresh();
+    void Join(string to) { TogetherSays("Connecting\u2026"); Together?.Invoke(to, friendHero, null); }
     public override void _Process(double dt)
     {
         if (finder == null) return; bool here = IsInstanceValid(found) && found.IsInsideTree() && !found.IsQueuedForDeletion(); if (!here || !Visible) { finder.Dispose(); finder = null; if (!here) LeftTogether?.Invoke(); return; }
@@ -200,7 +212,7 @@ public partial class EndScreen : Control
     }
     /* a key still held from the fight must not press a button: both answer only after 0.6 s */
     public override void _Process(double dt) { if (Visible) age += dt; }
-    static Button Btn(string t, bool main) { var b = new Button { Text = t, Name = t.Replace(' ', '_'), SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 52) }; b.AddThemeFontOverride("font", UiStyle.Font(850)); b.AddThemeFontSizeOverride("font_size", 18); if (main) { b.AddThemeStyleboxOverride("normal", UiStyle.Box(UiStyle.Bone, 3)); b.AddThemeStyleboxOverride("hover", UiStyle.Box(Colors.White, 3)); foreach (var c in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" }) b.AddThemeColorOverride(c, UiStyle.Ink); } return b; }
+    public static Button Btn(string t, bool main) { var b = new Button { Text = t, Name = t.Replace(' ', '_'), SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 52) }; b.AddThemeFontOverride("font", UiStyle.Font(850)); b.AddThemeFontSizeOverride("font_size", 18); if (main) { b.AddThemeStyleboxOverride("normal", UiStyle.Box(UiStyle.Bone, 3)); b.AddThemeStyleboxOverride("hover", UiStyle.Box(Colors.White, 3)); foreach (var c in new[] { "font_color", "font_hover_color", "font_focus_color", "font_pressed_color" }) b.AddThemeColorOverride(c, UiStyle.Ink); } return b; }
 }
 
 /// <summary>Subtitles: who speaks in amber, the words in white on a soft dark field, their size from the settings.</summary>

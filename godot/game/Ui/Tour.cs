@@ -62,7 +62,7 @@ public partial class Tour : Node
     async Task Settings()
     {
         await Reach("Settings"); await Press("ok"); await Pictures(4); Ok(Focus().StartsWith("tab_"), "settings: the light is on the tabs", Focus());
-        foreach (var (p, i) in new[] { ("picture", 0), ("sound", 1), ("controls", 2), ("game", 3) }) { if (i > 0) { await Press("next"); if (!pad) await Press("ok"); } await Shot("settings_" + p); string seen = ""; for (int k = 0; k < 30; k++) { await Press("down"); if (Focus() == seen) break; seen = Focus(); } Ok(seen.Length > 0 && !seen.StartsWith("tab_"), $"settings {p}: down goes into the page", seen); await Shot("settings_" + p + "_end"); for (int k = 0; k < 40 && !Focus().StartsWith("tab_"); k++) await Press("up"); Ok(Focus().StartsWith("tab_"), $"settings {p}: up comes back to the tabs", Focus()); }
+        foreach (var (p, i) in new[] { ("picture", 0), ("sound", 1), ("controls", 2), ("game", 3) }) { if (i > 0) { await Press("next"); if (!pad) await Press("ok"); } await Shot("settings_" + p); string seen = ""; ulong last = 0; for (int k = 0; k < 30; k++) { await Press("down"); ulong id = GetViewport().GuiGetFocusOwner()?.GetInstanceId() ?? 0; if (id == last) break; last = id; seen = Focus(); } Ok(seen.Length > 0 && !seen.StartsWith("tab_"), $"settings {p}: down goes into the page", seen); await Shot("settings_" + p + "_end"); for (int k = 0; k < 40 && !Focus().StartsWith("tab_"); k++) await Press("up"); Ok(Focus().ToLower() == "tab_" + p, $"settings {p}: up comes back to its own tab", Focus()); }
         await Press("back"); await Title("settings"); await Top();
     }
     async Task Pause(string name, bool settings)
@@ -70,7 +70,7 @@ public partial class Tour : Node
         await Press("pause"); await Pictures(4); var u = Ui(); Ok(u?.Pause.IsVisibleInTree() == true, name + ": the menu opens"); Ok(u?.Hud.Visible == false, name + ": the HUD is gone behind it"); Ok(Focus() == "Resume", name + ": the light is on Resume", Focus()); await Shot(name + "_pause"); if (!settings) return;
         await Reach("Settings"); await Press("ok"); await Shot(name + "_pause_settings"); await Press("back"); await Pictures(3); Ok(Focus() == "Settings", name + ": back from the settings to the list", Focus()); await Press("back"); await Pictures(3); Ok(u?.Pause.Visible == false && u.Hud.Visible, name + ": back closes the menu"); Ok(!GetTree().Paused, name + ": the game goes on"); await Press("pause"); await Pictures(3);
     }
-    async Task Leave(string name, string item = "Quit_to_menu") { if (await Reach(item)) await Press("ok"); await Title(name); await Top(); }
+    async Task Leave(string name, string item = "Quit_to_menu") { if (Focus() == item || await Reach(item)) await Press("ok"); await Title(name); await Top(); }
     async Task Match(ModeKind m, string item)
     {
         string name = m.ToString().ToLower(); if (!await Reach("Hunt")) return; await Press("ok"); await Pictures(3); if (item == "Duel") await Shot("hunt"); if (!await Reach(item)) return; await Press("ok"); await Pictures(3); await Shot(name + "_setup"); if (await Reach("more")) { await Press("ok"); await Reach("start"); await Shot(name + "_setup_more"); } else return;
@@ -83,6 +83,6 @@ public partial class Tour : Node
     }
     async Task Together()
     {
-        if (!await Reach("Together")) return; await Press("ok"); await Wait(1); await Shot("together"); if (!await Reach("host")) return; await Press("ok"); bool on = await Until(() => Ui()?.Playing == true, 90); Ok(on, "together: hosting begins"); if (!on) return; await Wait(3); await Shot("together_play"); await Pause("together", false); Ok(!GetTree().Paused, "together: the match goes on behind the menu"); await Leave("together", "Leave_the_match");
+        if (!await Reach("Together")) return; await Press("ok"); await Wait(1); await Shot("together"); if (!await Reach("host")) return; await Press("ok"); await Shot("host"); if (!await Reach("open")) return; await Press("ok"); bool on = await Until(() => Ui()?.Party.Visible == true, 120); Ok(on, "together: the lobby opens"); if (!on) return; await Wait(1.5); await Shot("lobby"); Ok(Focus() == "Leave", "together: alone, only Leave can be pressed", Focus()); await Press("pause"); await Pictures(4); Ok(Ui().Pause.IsVisibleInTree() && !Ui().Party.Visible, "together: the menu opens over the lobby"); Ok(!GetTree().Paused, "together: the match goes on behind the menu"); await Shot("lobby_pause"); await Press("back"); await Pictures(4); Ok(Ui().Party.Visible, "together: back in the lobby"); await Wait(1); await Leave("together", "Leave");
     }
 }
