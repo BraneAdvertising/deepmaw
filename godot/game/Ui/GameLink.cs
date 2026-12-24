@@ -111,7 +111,7 @@ public partial class GameLink : Node
     public void OpenChapter(string id) => Tell(id, false);
     async void Tell(string id, bool goOn)
     {
-        if (loading) return; loading = true; try { await Sign(); } finally { loading = false; } chapter = true; Still(); Stop(); var save = Progress.Keep.Now; if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); } back.Visible = false; ui.Visible = false; GetViewport().GuiReleaseFocus(); AddChild(new Deepmaw.Story.StoryGame { ProcessMode = ProcessModeEnum.Pausable /* this node runs on while the menu is open, the chapter must not */, Chapter = Core.Progress.StoryMap.Find(id), From = save.Check?.Chapter == id ? save.Check : null, Name = "Story" });
+        if (loading) return; loading = true; try { await Sign(); } finally { loading = false; } chapter = true; Still(); Stop(); var save = Progress.Keep.Now; if (!goOn && save.Check?.Chapter == id) { save.Check = null; Progress.Keep.Save(); } back.Visible = false; ui.Visible = false; GetViewport().GuiReleaseFocus(); AddChild(new Deepmaw.Story.StoryGame { ProcessMode = ProcessModeEnum.Pausable /* this node runs on while the menu is open, the chapter must not */, Chapter = Core.Progress.StoryMap.Find(id), From = save.Check?.Chapter == id ? save.Check : null, Name = "Story" });
         if (GetNodeOrNull<Deepmaw.Story.StoryGame>("Story") is { Stands: false } half) { RemoveChild(half); half.QueueFree(); Back("The chapter could not begin", new InvalidOperationException("the chapter was not built to its end")); }
     }
 
