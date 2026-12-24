@@ -170,7 +170,8 @@ export class Fission {
         on: [{ t: 0.2, do: 'caption', text: 'Something is coming up the harbor.', dur: 2 }, { t: 2.6, do: 'card', title: 'FERROX', sub: 'ENGINE OF RUIN', dur: 2.4, style: 'defeat' }] },
       { dur: 4, blend: 0.8, ease: 'sine', occlude: false, cam: { at: 'hero', orbit: [Math.PI * 0.82, 3.4, 1.6], look: { at: bossA, off: [0, 1.4, 0] }, fov: 50 }, on: [{ t: 0.2, do: 'caption', text: ch.tip, dur: 3.6 }] },
     ];
-    const pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: P, boss: bossA } }); if (this.story.carry) this.story.carry.strip(pr); return pr;
+    if (this.story.carry) this.story.carry.hold(true); this.story.holdRivals(); const over = () => this.story.introOver();   /* played again: nobody eats while it runs, as the first time */
+    const pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: P, boss: bossA } }); if (pr && pr.then) pr.then(over, over); else over(); if (this.story.carry) this.story.carry.strip(pr); return pr;
   }
   /** where the newborns appear: a park block between the blast and the city centre (the zoo), and a street crossing (the sewer) */
   places() {

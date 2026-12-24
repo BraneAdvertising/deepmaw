@@ -1,0 +1,63 @@
+#nullable enable
+using System;
+using Deepmaw.Core;
+
+namespace Deepmaw.Net;
+
+/// <summary>
+/// People and cars online. Who is eaten is a lasting change like any other (its number in Food), so it is the same everywhere. Where they walk, every PC works out with the same core/Street/Crowd, in the step in which the own body
+/// is; away from monsters that alone gives the same streets. Near monsters it drifts, because a guest sees the others a moment late: with every snapshot the host tells the true places of a few, those near this guest first, everybody in turn.
+/// </summary>
+public sealed partial class WorldSim
+{
+    private const int Few = 16, OneBits = 70; private const float Walk32 = 32;
+    private int[][]? _toldAt; private readonly int[] _best = new int[Few]; private readonly float[] _score = new float[Few];
+    private static uint Place(float v) => (uint)Math.Clamp((int)MathF.Round(v * Walk32) + 65536, 0, 131071); private static float Place(uint v) => ((int)v - 65536) / Walk32;
+
+    public void Extra(int seat, ref BitWriter w, int bits)
+    {
+        Crowd? c = World.Crowd; if (c == null || c.People + c.Cars == 0 || c.People > 4096 || c.Cars > 512 || w.Bits + 5 + OneBits > bits) { if (w.Bits < bits) w.U(0, 5); return; }
+        _toldAt ??= new int[NetConst.MaxPlayers][]; int[] told = _toldAt[seat] ??= new int[c.People + c.Cars]; Monster? me = null; for (int i = 0; i < _seat.Length; i++) if (_seat[i] == seat && i < World.Monsters.Count) me = World.Monsters[i]; float mx = me?.X ?? 0, mz = me?.Z ?? 0, near = 8 * (me?.R ?? 1) + 15;
+        int n = 0, most = Math.Min(Few, (bits - w.Bits - 5) / OneBits); bool[] alive = World.Food.Alive;
+        for (int i = 0; i < told.Length; i++)
+        {
+            bool car = i >= c.People; int k = car ? i - c.People : i; if (!alive[car ? c.CarFood[k] : c.PersonFood[k]]) continue; float dx = (car ? c.Cx[k] : c.X[k]) - mx, dz = (car ? c.Cz[k] : c.Z[k]) - mz, u = (dx * dx + dz * dz) / (near * near), s = (_tick - told[i]) / (1 + 2 * u) * (car || c.Fear[k] < 0.05f ? 1 : 2);
+            if (n == most && s <= _score[n - 1]) continue; int at = n < most ? n++ : n - 1; for (; at > 0 && _score[at - 1] < s; at--) { _score[at] = _score[at - 1]; _best[at] = _best[at - 1]; } _score[at] = s; _best[at] = i;
+        }
+        w.U((uint)n, 5);
+        for (int q = 0; q < n; q++)
+        {
+            int i = _best[q]; told[i] = _tick; bool car = i >= c.People; w.Bool(car);
+            if (car) { i -= c.People; w.U((uint)i, 9); w.U(Place(c.s[i]), 17); w.U(Place(c.laneNow[i]), 17); w.U(Place(c.lane[i]), 17); w.Bool(c.cd[i] > 0); w.U((uint)Math.Clamp((int)MathF.Round(c.Cv[i] * 8), 0, 255), 8); }
+            else { w.U((uint)i, 12); w.U(Place(c.X[i]), 17); w.U(Place(c.Z[i]), 17); w.U((uint)Turn16(c.Yaw[i]) >> 8, 8); w.U((uint)MathF.Round(c.Fear[i] * 15), 4); w.Bool(c.dir[i] > 0); w.U((uint)c.block[i], 10); }
+        }
+    }
+    /// <summary>how far people were from where the host has them, when it said so: all of them together, how many, the largest (tests)</summary>
+    public double CrowdOff { get; private set; }
+    public int CrowdTold { get; private set; }
+
+    public void TakeExtra(ref BitReader r, int tick, int now)
+    {
+        int n = (int)r.U(5); Crowd? c = World.Crowd; if (c == null) return; float since = Math.Clamp((_crowd < 0 ? now : _crowd) - tick, 0, 60) * World.Dt;
+        for (int q = 0; q < n && !r.Bad; q++)
+        {
+            if (r.Bool())
+            {
+                int i = (int)r.U(9); float s = Place(r.U(17)), ln = Place(r.U(17)), lane = Place(r.U(17)); int d = r.Bool() ? 1 : -1; float v = r.U(8) / 8f; if (r.Bad || i >= c.Cars) return; s += d * v * since; float off = MathF.Abs(s - c.s[i]) + MathF.Abs(ln - c.laneNow[i]), k = off < 6 && d == c.cd[i] ? 0.4f : 1; Off(off);
+                c.s[i] += (s - c.s[i]) * k; c.laneNow[i] += (ln - c.laneNow[i]) * k; c.lane[i] = lane; if (d != c.cd[i]) { c.cd[i] = (sbyte)d; c.Cyaw[i] = c.alongX[i] ? d * MathF.PI / 2 : d > 0 ? 0 : MathF.PI; } c.Cv[i] = v; if (World.Food.Alive[c.CarFood[i]]) c.Placed(i, true);
+            }
+            else
+            {
+                int i = (int)r.U(12); float x = Place(r.U(17)), z = Place(r.U(17)), yaw = r.U(8) * (Num.Tau / 256), fear = r.U(4) / 15f; int d = r.Bool() ? 1 : -1, block = (int)r.U(10); if (r.Bad || i >= c.People || block >= World.Town!.Block.Length) return;
+                float v = MathF.Sqrt(c.Vx[i] * c.Vx[i] + c.Vz[i] * c.Vz[i]); x += MathF.Sin(yaw) * v * since; z += MathF.Cos(yaw) * v * since; float off = MathF.Sqrt((x - c.X[i]) * (x - c.X[i]) + (z - c.Z[i]) * (z - c.Z[i])), k = off < 4 ? 0.4f : 1; Off(off);
+                c.X[i] += (x - c.X[i]) * k; c.Z[i] += (z - c.Z[i]) * k; c.Yaw[i] = yaw; c.Fear[i] = fear; c.dir[i] = (sbyte)d; c.block[i] = block; c.Vx[i] = MathF.Sin(yaw) * v; c.Vz[i] = MathF.Cos(yaw) * v; if (World.Food.Alive[c.PersonFood[i]]) c.Placed(i, false);
+            }
+        }
+        void Off(float o) { CrowdOff += o; CrowdTold++; }
+    }
+    private int _crowd = -1;
+    private void CrowdFollows(int now)
+    {
+        if (World.Crowd == null) return; if (_crowd < 0 || now - _crowd > 60 || _crowd - now > 30) _crowd = now - 1; long shown = World.Tick; while (_crowd < now) { World.At(++_crowd); World.Crowd.Step(World, World.Dt); } World.At(shown);
+    }
+}

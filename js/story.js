@@ -301,6 +301,15 @@ export class Story {
     const g = this.g, ch = this.ch; if (!g.cine) return; if (this.fission) return this.fission.card();   /* STORY:atomic */
     return this.cardOf(openShots(this));
   }
+  /** nobody eats, hunts or shoots at the hero while an introduction runs, the first time a chapter is seen and every time after it: it would cost the player who watches it. (Chapter 7's hunter waits by itself, js/story_deep.js.)
+   *  this.free gives everybody back, and the minute of peace begins then */
+  holdRivals() {
+    const g = this.g, P = g.player, c0 = g.cfg, t0 = g.elapsed || 0, held = []; if (this.deep || this.free || !P) return;
+    for (const m of g.monsters) if (!m.isPlayer && m.brain) { held.push([m, m.brain]); m.brain = null; m.invuln = Math.max(m.invuln || 0, 99); /* the army shoots at them too */ m.in.x = m.in.z = 0; m.in.bite = m.in.breath = false; } P.invuln = Math.max(P.invuln || 0, 99);
+    this.free = () => { this.free = null; for (const [m, b] of held) { if (!m.brain) m.brain = b; m.invuln = Math.min(m.invuln || 0, 1.5); } P.invuln = Math.min(P.invuln || 0, 1.5); if (c0.truce > 0 && g.cfg === c0) g.cfg = Object.assign({}, c0, { truce: c0.truce + (g.elapsed || 0) - t0, truce0: c0.truce }); };
+  }
+  /** play begins: the hero may grow, the others are free */
+  introOver() { if (this.carry) this.carry.hold(false); if (this.free) this.free(); }
   /** the hero's card, after the opening shots O (null: none) */
   cardOf(O) {
     const g = this.g, ch = this.ch, S = this.cardLines(undefined, !!O);   /* the place first (js/story_open.js), then the hero: what happened since the last chapter, how this one is played */
@@ -308,9 +317,9 @@ export class Story {
     const shots = [{ dur: S.end, blend: 0 /* a cut: it blended in from wherever the camera was, a close-up of the ground or the inside of the sea */, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9 * sd, 8.4, 2.1], look: { at: 'hero', off: [0, 1.25, 0] }, fov: 44 }, to: { at: 'hero', orbit: [(land ? Math.PI - 0.4 : 0.4) * sd, 6.6, 1.7], look: { at: 'hero', off: [0, 1.3, 0] }, fov: 44 } },   /* the look sits at its chest: aimed at its knees the upper bar cut its head off. a chapter that opens on land ends its card behind the hero, looking where it is going (play picks the camera up from there) */
       on: [...(O ? [] : [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act}`, dur: 2.6, style: 'time' }]), { t: 0.02, do: 'fn', fn: () => { const e = g.player && g.player.ent; if (e) e.go = true; /* an entrance that waited for this shot */ if (this.carry) this.carry.strip(pr); } }, ...S.on] }];
     if (O) shots.unshift(...O.shots); else if (this.hosp && this.hosp.cardShots) shots.unshift(...this.hosp.cardShots());   /* STORY:hospital an establishing shot of the hospital first */
-    if (g.cfg.truce0) g.cfg = Object.assign({}, g.cfg, { truce: g.cfg.truce0, truce0: 0 }); const c0 = g.cfg, t0 = g.elapsed || 0;   /* Restart takes the last match's cfg */
-    if (this.carry) this.carry.hold(true);
-    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: (ctx, why) => { const P = g.player, e = P && P.ent; if (why !== 'done' && P && P.intro > 0 && e && e.hold !== undefined) { e.go = true; P.introT = Math.max(P.introT || 0, 0.75 * P.intro); } /* who skips wants to play: an entrance that waited for its shot is nearly over */ if (O) { O.onEnd(); if (c0.truce > 0) g.cfg = Object.assign({}, c0, { truce: c0.truce + g.elapsed - t0, truce0: c0.truce }); /* the minute of peace begins when play does */ } if (this.carry) this.carry.hold(false); } }, { actors: { hero: g.player } });
+    if (g.cfg.truce0) g.cfg = Object.assign({}, g.cfg, { truce: g.cfg.truce0, truce0: 0 });   /* Restart takes the last match's cfg */
+    if (this.carry) this.carry.hold(true); this.holdRivals();
+    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: (ctx, why) => { const P = g.player, e = P && P.ent; if (why !== 'done' && P && P.intro > 0 && e && e.hold !== undefined) { e.go = true; P.introT = Math.max(P.introT || 0, 0.75 * P.intro); } /* who skips wants to play: an entrance that waited for its shot is nearly over */ if (!(this.late && this.late.introduces())) this.introOver(); /* else the rivals' own introduction follows and ends it */ } }, { actors: { hero: g.player } });
     if (land && pr && pr.then) pr.then(() => { if (g.story === this && g.player && !g.ended) g.camYaw = g.player.yaw; }, () => {});   /* skipped or not, play starts looking where the hero looks */
     return pr;
   }

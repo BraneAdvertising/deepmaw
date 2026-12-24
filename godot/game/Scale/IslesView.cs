@@ -99,10 +99,13 @@ public partial class IslesView : Node3D
             else if (small.Remove(e.Target, out var s)) { flying.Add(new Fly { Of = s.node, Slot = s.slot, From = s.node.GlobalTransform * s.node.Multimesh.GetInstanceTransform(s.slot), To = to, Size = e.Size }); }
         }
     }
+    bool shade = true;
+    /// <summary>The islands stand a kilometre away: their shadows are worked out only for a hero whose shadows reach that far.</summary>
+    void Shade(bool on) { if (on == shade) return; shade = on; foreach (var n in FindChildren("*", "GeometryInstance3D", true, false)) ((GeometryInstance3D)n).CastShadow = on ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off; }
     /// <param name="ahead">false: nothing of the next sea is made in this call (tests that play on without drawing)</param>
     public void Follow(float dt, bool ahead = true)
     {
-        if (ahead) { float r = 0; foreach (var m in world.Monsters) if (m.Alive) r = MathF.Max(r, m.R); Prepare(r); }
+        float r = 0, big = 0; foreach (var m in world.Monsters) { if (m.IsPlayer) r = m.R; if (m.Alive) big = MathF.Max(big, m.R); } Shade(r > 30); if (ahead) Prepare(big);
         if (isles.Ships.Length > 0) Sail();
         for (int i = flying.Count - 1; i >= 0; i--)
         {

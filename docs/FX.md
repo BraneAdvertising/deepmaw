@@ -32,7 +32,7 @@ Judged from strips of moments through the player's own camera (`tools/dev/fxshot
 | 13 | done for blasts of 3.4 m and up (tank, lorry, bus, depot): a small front of dust that runs along the open street | js/destroy.js explode | |
 | 10 | looked at again close up: ball, stem and cap hold; the ring of the shock front is a hard white band | js/nuke.js (fight lane) | open |
 | 11 | done: soldiers with limbs, kit, helmet and rifle, both hands on it; rounds that travel instead of a line; an armoured patrol car for the jeep | js/model_soldier.js, js/npc.js, js/military.js, js/model_army.js patrol | police and doctors keep the box figures (the police aim with one arm out sideways: the same wrong sign in js/npc.js); no army lorries; ships only from tier 1 on |
-| 12 | open | | |
+| 12 | done for blasts of 3.4 m and up: plates of road stand in a broken ring round the scorch mark for 70 to 110 s | js/destroy.js craterRim | the ground itself stays flat |
 
 ## A bug found on the way
 Every loose piece in the game (rubble, chips, shards, falling blocks) was drawn **white times its texture**: js/shards.js asked for `USE_INSTANCING_COLOR` in the fragment shader, which three.js r170 only defines in the vertex shader (the fragment shader gets `USE_COLOR`). Repaired in one line. The colours that had been tuned by eye against the bug may now be a little dark: the buildings lane should look at its rubble again.

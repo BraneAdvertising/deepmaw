@@ -11,9 +11,12 @@ public partial class ReefView : Node3D
 {
     Reef reef; readonly float half; 
     public ReefView() { }
-    /// <summary>Places the reef on another thread; until it is ready nothing is drawn.</summary>
-    public ReefView(Island isle, uint seed) { half = isle.Half; job = Task.Run(() => Sort(new Reef(isle, seed))); }
-    public ReefView(Reef r, Island isle) { half = isle.Half; job = Task.FromResult(Sort(r)); }
+    /// <summary>Dresses the reef on another thread; until it is ready nothing is drawn.</summary>
+    public ReefView(World w) { half = w.Island.Half; food = w.Food; var r = w.Reef ?? new Reef(w.Island, w.Setup.Seed); job = Task.Run(() => Sort(r.Dress())); }
+    readonly Food food; bool stale;
+    /// <summary>A head that was eaten or crushed goes with everything that grew on it. True: this event was one.</summary>
+    public bool Apply(in SimEvent e) { if (e.Kind is not (EventKind.Eat or EventKind.Crush) || food == null || e.Target < 0 || food.Kind[e.Target] != (byte)Reef.Coral) return false; stale = true; return true; }
+    public ReefView(Reef r, Island isle) { half = isle.Half; job = Task.FromResult(Sort(r.Dress())); }
     readonly Task<(Reef, Reef.Piece[], int[])> job; static readonly bool still = Main.Arg("shot") != null;
     /// <summary>The pieces by squares of 16 m, so that only squares near the lens are looked at.</summary>
     (Reef, Reef.Piece[], int[]) Sort(Reef r)
@@ -57,7 +60,7 @@ public partial class ReefView : Node3D
     {
         if (reef == null) { if (!still && !job.IsCompleted) return; (reef, piece, start) = job.Result; }   // a picture for a check waits for it
         var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; bool under = eye.Y < level; float step = 1.2f + 0.35f * r, gone = eye.DistanceTo(at); bool first = at.X > 1e8f, jump = first || gone > 12 * step;
-        if (row < 0) { if (under == was && gone < step && to.Dot(look) > 0.992f) return; Begin(eye, to, cam.Fov, under, step); }
+        if (row < 0) { if (!stale && under == was && gone < step && to.Dot(look) > 0.992f) return; stale = false; Begin(eye, to, cam.Fov, under, step); }
         long t0 = Stopwatch.GetTimestamp(); float budget = jump ? 1e9f : to.Dot(look) < 0.92f ? 1.2f : 0.35f; do { Step(); } while (row >= 0 && Stopwatch.GetElapsedTime(t0).TotalMilliseconds < budget);   // a quick turn may take more of a frame
         float took = (float)Stopwatch.GetElapsedTime(t0).TotalMilliseconds; if (!jump) longest = MathF.Max(longest, took);
         if (first && row < 0) while (Triangles > Budget && tight < 12) { Begin(eye, to, cam.Fov, under, step); while (row >= 0) Step(); }
@@ -80,7 +83,7 @@ public partial class ReefView : Node3D
         row = i < x1 ? row + 1 : (j + 1) * side + x0; int a = start[j * side + i], b = start[j * side + i + 1]; if (a == b || Hidden(new Vector3((i + 0.5f) * Cell - half, piece[a].Y, (j + 0.5f) * Cell - half), Cell * 0.9f + margin, at, look, open, reach)) return; bool under = was;
         for (int q = a; q < b; q++)
         {
-            ref var p = ref piece[q]; float high = p.High, big = MathF.Max(p.Size, high); var c = new Vector3(p.X, p.Y + 0.5f * high, p.Z); float d = MathF.Max(0.3f, c.DistanceTo(at) - margin); if (big / d < small || Hidden(c, big + margin, at, look, open, reach)) continue;
+            ref var p = ref piece[q]; if (p.Head >= 0 && food != null && reef.First >= 0 && !food.Alive[reef.First + p.Head]) continue; float high = p.High, big = MathF.Max(p.Size, high); var c = new Vector3(p.X, p.Y + 0.5f * high, p.Z); float d = MathF.Max(0.3f, c.DistanceTo(at) - margin); if (big / d < small || Hidden(c, big + margin, at, look, open, reach)) continue;
             float deep = MathF.Max(0.3f, -p.Y - 0.8f * high); if (!under && deep * d / MathF.Max(0.5f, height + deep) > 26) continue;   // so much water on the way that nothing of it comes up
             int k = (int)p.Kind * 2; bool low = (p.Kind == Reef.Kind.Kelp ? 2 * p.Size : p.Size) / d < near || n[k] >= CapNear[k >> 1]; if (low) { k++; if (n[k] >= CapFar[k >> 1]) continue; }
             int o = n[k]++ * 16; var f = data[k]; float s = MathF.Sin(p.Yaw) * p.Size, e = MathF.Cos(p.Yaw) * p.Size;

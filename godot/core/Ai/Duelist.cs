@@ -99,8 +99,10 @@ public sealed class Duelist
         if (v.Charge > 0.3f && a.Rest <= 0 && Mood is not (Mood.Rush or Mood.Finish) && d < 3.2f * reach) { heading = a.M.Yaw; Set(Mood.Rush, 3); if (g.CanDash(a) && d > 1.3f * reach) a.M.In.Dash = true; return; }   // an Atomic Breath is broken by whoever gets there in time
         if (!danger) { seen = false; seenAt = -1; return; } if (seen) return; if (seenAt < 0) { seenAt = 0; return; } seenAt += dt; if (seenAt < a.Skill.Read * 0.6f) return; seen = true;
         if (!w.Rng.Chance((v.Computer ? DodgeShare : HumanShare) * a.Skill.Dodge)) return; if (Mood is Mood.Rush or Mood.Tell && w.Rng.Chance(a.Style.Meet)) return;   // it meets the attack head-on
-        if (Plants(a, w)) { a.Braced = true; Set(Mood.Watch, 0.7f); return; } if (w.Rng.Chance(0.5f)) turn = -turn; Set(Mood.Evade, w.Rng.Range(0.35f, 0.6f) * SizeTime(a.M.R));
+        if (Plants(a, w)) { a.Braced = true; Set(Mood.Watch, 0.7f); return; } if (w.Rng.Chance(0.5f)) turn = -turn; if (v.Beam.Lit && g.Walls != null) { if (Hides(g, a, v, turn, d)) { } else if (Hides(g, a, v, -turn, d)) turn = -turn; }   /* out of the ray, and behind a house if one is near */ Set(Mood.Evade, w.Rng.Range(0.35f, 0.6f) * SizeTime(a.M.R));
     }
+    /// <summary>Would a few steps to this side bring a house between it and the foe?</summary>
+    static bool Hides(Brawl g, Fighter a, Fighter v, float side, float d) { var m = a.M; var o = v.M; float at = MathF.Atan2(o.X - m.X, o.Z - m.Z) + side * (MathF.PI / 2 + 0.75f), s = 3.5f * m.R; return g.Walls.Blocks(o.X, o.Y + 1.75f * o.R, o.Z, m.X + MathF.Sin(at) * s, m.ChestY, m.Z + MathF.Cos(at) * s); }
     static bool Plants(Fighter a, World w) => a.M.Species == Species.Ferrox ? w.Rng.Chance(0.7f) : w.Rng.Chance(0.15f);
     /// <summary>It wants to walk and does not get anywhere.</summary>
     bool Blocked(Monster m, float dt) { stuck = m.SpeedNow > 0.05f * m.Speed && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.1f * m.SpeedNow * dt ? stuck + dt : 0; if (stuck < 0.5f) return false; stuck = 0; return true; }

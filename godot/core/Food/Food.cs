@@ -19,6 +19,8 @@ public sealed class Food
     public byte[] Kind = new byte[1024]; public bool[] Alive = new bool[1024];
     /// <summary>A tree that was pushed over: it lies there, in nobody's way, until it is eaten. FallYaw: where its top points.</summary>
     public bool[] Felled = new bool[1024]; public float[] FallYaw = new float[1024];
+    /// <summary>Which tree it is, for the picture only: 0 as the dice and the height fall, 1 fir, 2 oak, 3 birch, 4 bush. Whoever lays out a street sets it right after Add.</summary>
+    public byte[] Form = new byte[1024];
     int[] next = new int[1024], cellOf = new int[1024]; readonly int[] head; readonly int side; readonly float half;
     public float MaxSize { get; private set; } float maxSolid;
 
@@ -38,7 +40,7 @@ public sealed class Food
     }
     void Grow()
     {
-        int n = X.Length * 2; Array.Resize(ref X, n); Array.Resize(ref Y, n); Array.Resize(ref Z, n); Array.Resize(ref Yaw, n); Array.Resize(ref Size, n); Array.Resize(ref Mass, n); Array.Resize(ref Kind, n); Array.Resize(ref Alive, n); Array.Resize(ref Felled, n); Array.Resize(ref FallYaw, n); Array.Resize(ref next, n); Array.Resize(ref cellOf, n);
+        int n = X.Length * 2; Array.Resize(ref X, n); Array.Resize(ref Y, n); Array.Resize(ref Z, n); Array.Resize(ref Yaw, n); Array.Resize(ref Size, n); Array.Resize(ref Mass, n); Array.Resize(ref Kind, n); Array.Resize(ref Alive, n); Array.Resize(ref Felled, n); Array.Resize(ref FallYaw, n); Array.Resize(ref Form, n); Array.Resize(ref next, n); Array.Resize(ref cellOf, n);
     }
     ref int Head(int c) => ref (c <= -20000 ? ref headH[-20000 - c] : ref (c <= -2 ? ref headL[-2 - c] : ref head[c]));
     void Link(int i, int c) { cellOf[i] = c; ref int h = ref Head(c); next[i] = h; h = i; }
@@ -49,6 +51,8 @@ public sealed class Food
     }
     /// <summary>Moves a thing; only touches the grid when it changes cell.</summary>
     public void Move(int i, float x, float y, float z, float yaw) { X[i] = x; Y[i] = y; Z[i] = z; Yaw[i] = yaw; int c = Size[i] >= Large ? Outer(Size[i], x, z) : CellAt(x, z); if (c != cellOf[i]) { Unlink(i); Link(i, c); } }
+    /// <summary>Online guest: it seemed eaten, but the host says it is not.</summary>
+    public void Revive(int i) { if (Alive[i]) return; Alive[i] = true; Link(i, Size[i] >= Large ? Outer(Size[i], X[i], Z[i]) : CellAt(X[i], Z[i])); }
     public void Remove(int i) { if (!Alive[i]) return; Alive[i] = false; Unlink(i); }
 
     /// <summary>Radius of what a body bumps into: a trunk, a rock. 0: nothing in the way (bushes, saplings, a tree that lies).</summary>
