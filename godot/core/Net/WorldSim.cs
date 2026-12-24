@@ -12,8 +12,8 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed class WorldSim : INetSim
 {
-    public const byte Gone = 1; public const ushort Run = 1, Jump = 2, Bite = 4, Sweep = 8, Breath = 16, Guard = 32, Up = 64, Down = 128;
-    public readonly World World; private readonly bool _host; private readonly ActorState[] _a = new ActorState[NetConst.MaxActors]; private readonly int[] _seat = new int[NetConst.MaxActors]; private readonly List<WorldEvent> _new = new(256); private int _taken; private bool[] _was = Array.Empty<bool>(); private Monster? _guess;
+    public const byte Gone = 1, Fallen = 2; public const ushort Run = 1, Jump = 2, Bite = 4, Sweep = 8, Breath = 16, Guard = 32, Up = 64, Down = 128;
+    public readonly World World; private readonly bool _host; private readonly ActorState[] _a = new ActorState[NetConst.MaxActors]; private readonly int[] _seat = new int[NetConst.MaxActors]; private readonly List<WorldEvent> _new = new(256); private int _taken; private bool[] _was = Array.Empty<bool>(), _lay = Array.Empty<bool>(); private Monster? _guess;
     /// <summary>born: makes the body of a player who comes to that seat (species as asked)</summary>
     public WorldSim(World world, bool host, Func<int, int, Monster>? born = null) { World = world; _host = host; Array.Fill(_seat, -1); _make = born ?? ((seat, species) => Shore(world, seat, species)); Watch(); for (int i = 0; i < world.Monsters.Count; i++) Take(i); }
     private readonly Func<int, int, Monster> _make;
@@ -46,16 +46,18 @@ public sealed class WorldSim : INetSim
     {
         Monster m = World.Monsters[i]; ref ActorState a = ref _a[i]; a.X = Q(m.X); a.Y = Q(m.Y); a.Z = Q(m.Z); a.VX = Q(m.Vx); a.VY = Q(m.Vy); a.VZ = Q(m.Vz); a.Yaw = Turn16(m.Yaw); a.AimYaw = Turn16(m.In.AimYaw); a.AimPitch = (int)(m.In.AimPitch * 1000);
         a.Size = (int)MathF.Round(m.R * NetConst.SizeUnit); a.Health = 1000; a.Flags = (m.Alive ? (int)ActorFlags.Alive : 0) | (m.Air ? (int)ActorFlags.Air : 0) | (m.Depth > 0.3f * m.R ? (int)ActorFlags.Water : 0); a.Target = -1; a.LimbsA = a.LimbsB = -1; a.Food = (int)(1000 * m.Stomach / m.Mass);
-        a.KnockX = Q(m.KnockX); a.KnockZ = Q(m.KnockZ); a.Heavy = (int)MathF.Round(m.Heavy * 4096); a.Stride = (int)MathF.Round(m.Stride * 4096); a.Rooted = (int)MathF.Round(m.RootedFor * NetConst.Rate); a.Species = (int)m.Species; a.Seat = _seat[i] >= 0 ? _seat[i] : -1;
+        a.KnockX = Q(m.KnockX); a.KnockZ = Q(m.KnockZ); a.Heavy = (int)MathF.Round(m.Heavy * 4096); a.Stride = (int)MathF.Round(m.Stride * 4096); a.Rooted = (int)MathF.Round(m.RootedFor * NetConst.Rate); a.Species = (int)m.Species; a.Depth = Q(m.Depth); a.Seat = _seat[i] >= 0 ? _seat[i] : -1;
     }
-    private static void Put(Monster m, in ActorState a) { m.X = a.X / NetConst.Unit; m.Y = a.Y / NetConst.Unit; m.Z = a.Z / NetConst.Unit; m.Vx = a.VX / NetConst.Unit; m.Vy = a.VY / NetConst.Unit; m.Vz = a.VZ / NetConst.Unit; m.Yaw = a.Yaw * (Num.Tau / 65536); m.KnockX = a.KnockX / NetConst.Unit; m.KnockZ = a.KnockZ / NetConst.Unit; m.Heavy = a.Heavy / 4096f; m.Stride = a.Stride / 4096f; m.RootedFor = a.Rooted / (float)NetConst.Rate; m.Air = (a.Flags & (int)ActorFlags.Air) != 0; }
+    private static void Put(Monster m, in ActorState a) { m.X = a.X / NetConst.Unit; m.Y = a.Y / NetConst.Unit; m.Z = a.Z / NetConst.Unit; m.Vx = a.VX / NetConst.Unit; m.Vy = a.VY / NetConst.Unit; m.Vz = a.VZ / NetConst.Unit; m.Yaw = a.Yaw * (Num.Tau / 65536); m.KnockX = a.KnockX / NetConst.Unit; m.KnockZ = a.KnockZ / NetConst.Unit; m.Heavy = a.Heavy / 4096f; m.Stride = a.Stride / 4096f; m.RootedFor = a.Rooted / (float)NetConst.Rate; m.Depth = a.Depth / NetConst.Unit; m.Air = (a.Flags & (int)ActorFlags.Air) != 0; }
 
     // ---- what is gone for good. Compared with the last step in blocks, so it needs no word from whoever removes something and loses nothing
-    private void Watch() { Food f = World.Food; if (_was.Length != f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); Array.Copy(f.Alive, _was, f.Count); _seen = f.Count; }
+    private void Watch() { Food f = World.Food; if (_was.Length != f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); Array.Copy(f.Alive, _was, f.Count); if (_lay.Length != f.Felled.Length) Array.Resize(ref _lay, f.Felled.Length); Array.Copy(f.Felled, _lay, f.Count); _seen = f.Count; }
     private int _seen;
     private void Missing()
     {
         Food f = World.Food; if (_was.Length < f.Alive.Length) Array.Resize(ref _was, f.Alive.Length); for (int i = _seen; i < f.Count; i++) _was[i] = f.Alive[i]; _seen = f.Count;
+        if (_lay.Length < f.Felled.Length) Array.Resize(ref _lay, f.Felled.Length);   // trees that went over, before what is gone: a tree can do both in one step
+        for (int b = 0; b < f.Count; b += 512) { int n = Math.Min(512, f.Count - b); if (f.Felled.AsSpan(b, n).SequenceEqual(_lay.AsSpan(b, n))) continue; for (int i = b; i < b + n; i++) if (f.Felled[i] && !_lay[i]) { _lay[i] = true; _new.Add(new WorldEvent { Kind = Fallen, A = i, B = Turn16(f.FallYaw[i]) }); } }
         for (int b = 0; b < f.Count; b += 512) { int n = Math.Min(512, f.Count - b); if (f.Alive.AsSpan(b, n).SequenceEqual(_was.AsSpan(b, n))) continue; for (int i = b; i < b + n; i++) if (_was[i] && !f.Alive[i]) { _was[i] = false; _new.Add(new WorldEvent { Kind = Gone, A = i }); } else _was[i] = f.Alive[i]; }
     }
     public int TakeEvents(Span<WorldEvent> into) { int n = Math.Min(into.Length, _new.Count - _taken); for (int i = 0; i < n; i++) into[i] = _new[_taken + i]; _taken += n; if (_taken == _new.Count) { _new.Clear(); _taken = 0; } return n; }
@@ -63,6 +65,7 @@ public sealed class WorldSim : INetSim
     // ---- guest
     public void Apply(in WorldEvent e)
     {
+        if (e.Kind == Fallen) { Food t = World.Food; if ((uint)e.A < (uint)t.Count && !t.Felled[e.A]) { t.Fell(e.A, e.B * (Num.Tau / 65536)); World.Emit(EventKind.Fell, t.X[e.A], t.Y[e.A], t.Z[e.A], t.Size[e.A], -1, e.A); } return; }
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
         foreach (Monster m in World.Monsters) { float dx = m.X - f.X[e.A], dz = m.Z - f.Z[e.A], d = (dx * dx + dz * dz) / (m.R * m.R); if (m.Alive && d < best) { best = d; by = m.Id; } }   // the picture and the sound want to know who; not worth sending
         f.Remove(e.A); World.Emit(by >= 0 && f.Size[e.A] < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
@@ -71,8 +74,8 @@ public sealed class WorldSim : INetSim
     {
         int own = Own; Monster g = _guess ??= new Monster((Species)s.Species, 0, 0, 1); float r = s.Size / NetConst.SizeUnit; g.Id = own; g.R = r; g.Mass = Growth.MassOf(r); Put(g, s); g.In = Unpack(input);
         Monster? me = own >= 0 && own < World.Monsters.Count ? World.Monsters[own] : null; int n = World.Events.Count; bool alive = me != null && me.Alive; if (me != null) me.Alive = false;   // not in its own way
-        Newest(); g.Move(World, World.Dt); Back(); if (me != null) me.Alive = alive; World.Events.RemoveRange(n, World.Events.Count - n);   // a guess makes no noise: Show does
-        s.X = Q(g.X); s.Y = Q(g.Y); s.Z = Q(g.Z); s.VX = Q(g.Vx); s.VY = Q(g.Vy); s.VZ = Q(g.Vz); s.Yaw = Turn16(g.Yaw); s.AimYaw = input.AimYaw; s.KnockX = Q(g.KnockX); s.KnockZ = Q(g.KnockZ); s.Heavy = (int)MathF.Round(g.Heavy * 4096); s.Stride = (int)MathF.Round(g.Stride * 4096); s.Rooted = (int)MathF.Round(g.RootedFor * NetConst.Rate); s.Flags = g.Air ? s.Flags | (int)ActorFlags.Air : s.Flags & ~(int)ActorFlags.Air;
+        long shown = World.Tick; World.At(tick); Newest(); g.Move(World, World.Dt); Back(); World.At(shown);   /* the waves of that tick, not of the picture */ if (me != null) me.Alive = alive; World.Events.RemoveRange(n, World.Events.Count - n);   // a guess makes no noise: Show does
+        s.X = Q(g.X); s.Y = Q(g.Y); s.Z = Q(g.Z); s.VX = Q(g.Vx); s.VY = Q(g.Vy); s.VZ = Q(g.Vz); s.Yaw = Turn16(g.Yaw); s.AimYaw = input.AimYaw; s.KnockX = Q(g.KnockX); s.KnockZ = Q(g.KnockZ); s.Heavy = (int)MathF.Round(g.Heavy * 4096); s.Stride = (int)MathF.Round(g.Stride * 4096); s.Rooted = (int)MathF.Round(g.RootedFor * NetConst.Rate); s.Depth = Q(g.Depth); s.Flags = g.Air ? s.Flags | (int)ActorFlags.Air : s.Flags & ~(int)ActorFlags.Air;
     }
     /// <summary>The others are drawn in the past, but my body meets them at their newest reported place. Tried and measured (net_test, Scuffle): guessing them further ahead, by speed or by the way covered, makes the corrections
     /// up to three times as large, because bodies that push each other change direction all the time.</summary>
@@ -87,11 +90,12 @@ public sealed class WorldSim : INetSim
     /// <summary>Guest, once per picture before drawing: the world's monsters as the session shows them. Previous and present place are the same, so the views need no change.</summary>
     public void Show(GuestSession g)
     {
+        World.At((long)g.ViewTick); World.Isles?.Step(World, 0);   // ships, and what goes with a swallowed island: from the clock and the list, as on the host
         Own = g.Actor; _from = g; for (int i = 0; i < NetConst.MaxActors; i++)
         {
             ActorState a; float x, y, z; if (i == g.Actor) a = g.Own(out x, out y, out z); else if (!g.Seen(i, out a, out x, out y, out z)) { if (i < World.Monsters.Count) World.Monsters[i].Alive = false; continue; }
             while (World.Monsters.Count <= i) World.Add(new Monster((Species)a.Species, x, z, Math.Max(0.05f, a.Size / NetConst.SizeUnit)) { Alive = false }); Monster m = World.Monsters[i]; if (m.Species != (Species)a.Species) m.Species = (Species)a.Species;
-            float r = Math.Max(0.02f, a.Size / NetConst.SizeUnit), foot = MathF.Floor(m.Stride * 2); Put(m, a); m.X = m.PrevX = x; m.Y = m.PrevY = y; m.Z = m.PrevZ = z; m.PrevYaw = m.Yaw; m.R = m.PrevR = r; m.PeakR = MathF.Max(m.PeakR, r); m.Mass = Growth.MassOf(r); m.Stomach = a.Food * 0.001f * m.Mass; m.Alive = (a.Flags & (int)ActorFlags.Alive) != 0; m.IsPlayer = a.Seat >= 0; m.SpeedNow = MathF.Sqrt(m.Vx * m.Vx + m.Vz * m.Vz); m.Depth = MathF.Max(0, Island.Sea - World.Island.HeightAt(x, z));
+            float r = Math.Max(0.02f, a.Size / NetConst.SizeUnit), foot = MathF.Floor(m.Stride * 2); Put(m, a); m.X = m.PrevX = x; m.Y = m.PrevY = y; m.Z = m.PrevZ = z; m.PrevYaw = m.Yaw; m.R = m.PrevR = r; m.PeakR = MathF.Max(m.PeakR, r); m.Mass = Growth.MassOf(r); m.Stomach = a.Food * 0.001f * m.Mass; m.Alive = (a.Flags & (int)ActorFlags.Alive) != 0; m.IsPlayer = a.Seat >= 0; m.SpeedNow = MathF.Sqrt(m.Vx * m.Vx + m.Vz * m.Vz);
             if (MathF.Floor(m.Stride * 2) != foot && !m.Air) World.Emit(EventKind.Step, x, y, z, r, i); int form = Growth.Form(m.PeakR); if (form != m.Form) { m.Form = form; World.Emit(EventKind.Grow, x, y, z, r, i); }
         }
     }

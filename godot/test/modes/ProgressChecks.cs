@@ -1,13 +1,14 @@
-using System; using System.IO; using System.Linq; using System.Text; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Progress;
+using System; using System.IO; using System.Linq; using System.Text; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Combat; using Deepmaw.Core.Progress;
 static class ProgressChecks
 {
     static Profile Full()
     {
         var p = new Profile { Hero = Species.Ferrox, SeenIntro = true, StoryLevel = Level.Hard }; p.Species.Add(Species.Ferrox); var d = p.Of(ModeKind.Duel); d.Played = 9; d.Won = 4; d.Stars = 2; d.Score = 1234.5; d.Fastest = 98.25; d.Tallest = 41.5; d.Medals.Add(Goal.NeverDown); d.Medals.Add(Goal.SwallowRival);
-        p.Beat[2] = 4; p.LostTo[1] = 3; p.Done.Add("spawn"); p.Done.Add("beach"); p.Enter["wanted"] = new Life { HeightM = 2.25, Levels = new[] { 0, 1, 0, 2, 0 }, Counts = new[] { 0, 3.5, 0, 9, 0 }, Eaten = 321, Seconds = 400, Gone = { Species.Skritch } }; return p;
+        p.Beat[2] = 4; p.LostTo[1] = 3; p.Done.Add("spawn"); p.Done.Add("beach"); p.Enter["wanted"] = new Life { HeightM = 2.25, Levels = new[] { 0, 1, 0, 2, 0 }, Counts = new[] { 0, 3.5, 0, 9, 0 }, Eaten = 321, Seconds = 400, Gone = { Species.Skritch } };
+        p.Check = new Checkpoint { Chapter = "wanted", Name = "Eat people", Tries = 2, Hero = new Life { HeightM = 3.125, Levels = new[] { 0, 1, 0, 2, 0 }, Counts = new[] { 11, 3.5, 0, 9, 0 }, Eaten = 377, Seconds = 512, Gone = { Species.Skritch } }, Counts = { ["people"] = 10, ["cops"] = 1 }, Got = { "people" } }; return p;
     }
     static void Set(Match m, string what, object v) => typeof(Match).GetProperty(what).SetValue(m, v);
-    static Match Over(Setup s, Action<Match> arrange) { var w = new World(s.Seed); Scatter.Fill(w); var g = new Match(w, s, new Sparring()); w.Step(); arrange(g); return g; }
+    static Match Over(Setup s, Action<Match> arrange) { var w = new World(s.Seed); Scatter.Fill(w); var g = new Match(w, s, new Brawl()); w.Step(); arrange(g); return g; }
 
     public static void Run(Action<string, bool, string> Check)
     {

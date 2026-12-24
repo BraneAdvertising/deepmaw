@@ -15,13 +15,21 @@ namespace Deepmaw.Game.Net;
 public partial class OnlineGame : Node3D
 {
     private World _w = null!; private WorldSim _sim = null!; private PeerTransport? _t; private HostSession? _h; private GuestSession? _g; private LanFinder? _lan; private readonly Clock _clock = new();
-    private FoodView? _food; private ChaseCamera? _cam; private Controls? _ctl; private SeaView? _sea; private readonly Dictionary<int, KaijuView> _bodies = new();
+    private FoodView? _food; private ChaseCamera? _cam; private Controls? _ctl; private SeaView? _sea; private IslesView? _isles; private PlantsView? _plants; private FarLook? _look; private readonly Dictionary<int, KaijuView> _bodies = new();
     private readonly Label _text = new(), _msg = new(); private readonly VBoxContainer _page = new(), _list = new(); private readonly LineEdit _addr = new(); private string _shot = ""; private int _port = PeerTransport.DefaultPort, _players = 4; private double _secs = -1, _t0, _quiet = 1e9, _hint, _worst; private float _r = 0.4f; private bool _bot, _find, _left, _breakList; private uint _seed = 7; private PlayerInput _in; private readonly Random _rnd = new(); private int _species;
+    // ---- for the menu (game/Ui/GameLink.cs). Go null = the command line and the page of this file decide, as before
+    public string? Go; public int Hero, Seats = 2; public uint Seed = 7; /* Idle: the menu is open, the own monster stands */ public bool Idle;
+    public World? World => _w; public ChaseCamera? Eye => _cam; public Controls? Hands => _ctl; public Monster? Player => _w != null && Me >= 0 && Me < _w.Monsters.Count ? _w.Monsters[Me] : null; public bool Hosting => _h != null; public string Line => _msg.Text; public bool Over => _left || Go != null && _t == null;
+    public int Seated { get { int n = 0; if (_w != null) foreach (Monster m in _w.Monsters) if (m.IsPlayer && m.Alive) n++; return n; } }
+    /// <summary>says goodbye and frees this node a moment later, so that the word still gets out</summary>
+    public async void Leave() { if (_t != null) { _g?.Bye(); _h?.Close(); _h?.Step(); } Visible = false; _cam?.ClearCurrent(); _ctl?.QueueFree(); _ctl = null; await ToSignal(GetTree().CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout); QueueFree(); }
+    public override void _ExitTree() { _t?.Dispose(); _t = null; _lan?.Dispose(); _lan = null; }
     private readonly ulong _token = (ulong)Random.Shared.NextInt64();
 
     public override void _Ready()
     {
         var ui = new CanvasLayer(); AddChild(ui); foreach (Label l in new[] { _text, _msg }) { l.AddThemeFontSizeOverride("font_size", 20); l.AddThemeConstantOverride("outline_size", 6); l.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f)); ui.AddChild(l); } _text.Position = new Vector2(24, 18); _msg.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide); _msg.OffsetTop = 90; _msg.HorizontalAlignment = HorizontalAlignment.Center;
+        if (Go != null) { ui.Visible = false; _species = Hero; _players = Math.Clamp(Seats, 2, 4); _seed = Seed; if (Go == "host") Host(); else { _addr.Text = Go; Typed(); } return; }
         string mode = "", to = ""; foreach (string a in OS.GetCmdlineUserArgs()) { string[] p = a.Split('=', 2); string v = p.Length > 1 ? p[1] : ""; var c = CultureInfo.InvariantCulture; switch (p[0]) { case "--host": mode = "host"; break; case "--join": mode = "join"; to = v; break; case "--find": mode = "find"; break; case "--port": _port = int.Parse(v); break; case "--players": _players = int.Parse(v); break; case "--secs": _secs = double.Parse(v, c); break; case "--quiet": _quiet = double.Parse(v, c); break; case "--r": _r = float.Parse(v, c); break; case "--bot": _bot = true; break; case "--shot": _shot = v; break; case "--other-island": _breakList = true; break; case "--species": _species = int.Parse(v); break; } }
         if (mode == "") Page(ui); else if (mode == "host") Host(); else if (mode == "join") Join(to, _port); else { _find = true; _lan = new LanFinder(false); }
     }
@@ -50,7 +58,9 @@ public partial class OnlineGame : Node3D
     }
     private void Build()
     {
-        _w = new World(_seed); Scatter.Fill(_w); AddChild(new LookStandIn(16)); AddChild(new IslandView(_w.Island)); AddChild(_sea = new SeaView(_w.Island, new Core.Sea(_w.Island))); AddChild(_food = new FoodView(_w.Food));
+        _w = new World(_seed); Scatter.Fill(_w); _w.Isles = new Isles(_w, true);   // the wide sea is open on every PC, or the lists of things differ
+        IslandView ground; AddChild(new LookStandIn(16)); AddChild(ground = new IslandView(_w.Island)); AddChild(_sea = new SeaView(_w.Island, _w.Sea)); AddChild(_food = new FoodView(_w.Food)); AddChild(_plants = new PlantsView(_w));
+        AddChild(_isles = new IslesView(_w)); _isles.OfHome.AddRange(new Node3D[] { ground, _food, _plants }); _isles.HomeTaken += _sea.NoCoast; _look = new FarLook(this);
     }
     /// <summary>a guest knows its world only after the host's welcome; until then there is nothing to simulate</summary>
     private sealed class Later : INetSim
@@ -64,23 +74,27 @@ public partial class OnlineGame : Node3D
     private void Say(string s) { _msg.Text = s; _hint = s == "" ? 0 : 4; }
     private int Me => _h?.ActorOf(0) ?? _g?.Actor ?? -1;
 
+    /// <summary>Real time since the last picture. Godot's own delta stops at about an eighth of a second, so on a slow PC the match would fall behind everybody else's.</summary>
+    private double Real(double dt) { ulong t = Time.GetTicksUsec(); double d = _lastPic == 0 ? dt : (t - _lastPic) / 1e6; _lastPic = t; return d; }
+    private ulong _lastPic;
     public override void _Process(double dt)
     {
+        dt = Real(dt);
         _t0 += dt; _lan?.Update(dt); Refresh(); if (_find && _t == null && _lan != null) foreach (var f in _lan.Matches.Values) { Join(f.Address, f.Port); break; }
         ulong u = Time.GetTicksUsec(); if (_t != null) Play((float)dt); if (_t0 > 5) _worst = Math.Max(_worst, (Time.GetTicksUsec() - u) / 1000.0); if ((_hint -= dt) < 0 && !_left) _msg.Text = _g is { State: GuestState.Playing, Silence: > 2 } ? "Connection lost. Waiting\u2026" : "";
         if (_secs > 0 && _t0 >= _secs) { _secs = -1; Report(); }
     }
     private void Play(float dt)
     {
-        if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (_bot) Bot(); if (_t0 > _quiet) _in = default;
-        if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt); for (int i = 0; i < n; i++) _h.Step(); }
+        if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (Idle) _in = default; if (_bot) Bot(); if (_t0 > _quiet) _in = default;
+        if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt, 15); for (int i = 0; i < n; i++) _h.Step(); }
         else if (_g != null)
         {
             _g.Input = _in; _g.Update(dt); if (_g.State == GuestState.Playing && _sim != null) _sim.Show(_g); else if (_g.State != GuestState.Connecting && _g.State != GuestState.Playing && !_left) { _left = true; _msg.Text = _g.State switch { GuestState.Refused => _g.Why switch { Refusal.Full => "This match is full.", Refusal.Version => "Your friend has another version of the game.", _ => "This match is closed." }, GuestState.Ended => "The host has ended the match.", _ => _t!.Error != "" ? "Nobody answers at that address." : "The connection to the host was lost." }; }
         }
         if (_sim == null || _food == null) return; float blend = _h != null ? _clock.Blend : 1; for (int i = 0; i < _w.Monsters.Count; i++) if (!_bodies.ContainsKey(i)) { var v = new KaijuView(_w.Monsters[i]); AddChild(v); _bodies[i] = v; var l = new Label3D { Text = "Player " + (i + 1), Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true, PixelSize = 0.0012f, FontSize = 40, OutlineSize = 12, NoDepthTest = true }; AddChild(l); _names[i] = l; }
         if (_cam == null && Me >= 0 && Me < _w.Monsters.Count) { AddChild(_cam = new ChaseCamera(_w.Monsters[Me]) { Ground = _w.Island }); AddChild(_ctl = new Controls(_cam)); }
-        _food.Apply(_w.Events); _cam?.Apply(_w.Events); _w.Events.Clear(); foreach (var (i, v) in _bodies) { v.Visible = _w.Monsters[i].Alive; v.Draw(blend, dt); Monster m = _w.Monsters[i]; Label3D l = _names[i]; l.Visible = m.Alive && m.IsPlayer && i != Me; l.Position = v.Position + new Vector3(0, (Growth.ModelHeight + 0.5f) * m.R, 0); } _cam?.Follow(blend, dt); if (_cam != null) _sea?.Follow(_cam.GlobalPosition, _w.Time);
+        _food.Apply(_w.Events); _isles?.Apply(_w.Events); _plants?.Apply(_w.Events); _isles?.Follow(dt); if (Player is { } own) { _look?.Follow(own.R); if (_cam != null) { _plants?.Draw(_cam, own, dt); _sea?.Body(own, _w.Monsters, dt); } } _cam?.Apply(_w.Events); _w.Events.Clear(); foreach (var (i, v) in _bodies) { v.Visible = _w.Monsters[i].Alive; v.Draw(blend, dt); Monster m = _w.Monsters[i]; Label3D l = _names[i]; l.Visible = m.Alive && m.IsPlayer && i != Me; l.Position = v.Position + new Vector3(0, (Growth.ModelHeight + 0.5f) * m.R, 0); } _cam?.Follow(blend, dt); if (_cam != null) _sea?.Follow(_cam.GlobalPosition, _w.Time);
         if (Me >= 0 && Me < _w.Monsters.Count) { int n = 0; foreach (Monster m in _w.Monsters) if (m.IsPlayer && m.Alive) n++; _text.Text = $"{Growth.ModelHeight * _w.Monsters[Me].R:F1} m tall    {n} of {_players} players" + (_g != null ? $"    {_g.ViewLag * 1000 / 60} ms" : ""); }
     }
     private int _prey = -1; private double _since;

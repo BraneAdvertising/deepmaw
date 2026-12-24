@@ -38,6 +38,11 @@ project/assembly_name="DEEPMAW"
 [rendering]
 
 occlusion_culling/use_occlusion_culling=true
+textures/vram_compression/import_s3tc_bptc=true
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/16_bits=true
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 
 [shader_globals]
 
@@ -69,3 +74,7 @@ look_wet={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+
+[threading]
+
+worker_pool/low_priority_thread_ratio=0.75

@@ -5,14 +5,14 @@ using Godot;
 
 namespace Deepmaw;
 
-/// <summary>demo/look.tscn: a stand-in city with the hero, for the light alone. -- --hour=17 --weather=rain --level=high --view=street|sky|sun|high|dome --r=2 --shot=file.png; --day=60 lets a day pass in that many seconds.</summary>
+/// <summary>demo/look.tscn: a stand-in city with the hero, for the light alone. -- --hour=17 --weather=rain --quality=high --view=street|sky|sun|high|dome --r=2 --shot=file.png; --day=60 lets a day pass in that many seconds.</summary>
 public partial class LookDemo : Node3D
 {
     Look look; Camera3D cam; int frames; readonly string shot = Main.Arg("shot"); float day = Main.ArgF("day", 0);
     public override void _Ready()
     {
         if (Main.Arg("size") is string z && z.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
-        AddChild(look = new Look(Main.ArgF("hour", 17), Main.Arg("weather", "clear"), Main.Arg("level")));
+        AddChild(new Quality()); AddChild(look = new Look(Main.ArgF("hour", 17), Main.Arg("weather", "clear")));
         AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(3000, 3000), Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/standin_ground.gdshader") } } });
         var rnd = new RandomNumberGenerator { Seed = 11 }; var t = new List<Transform3D>(); var id = new List<Color>(); var places = new List<(Vector3, float)>();
         for (int bx = -9; bx < 9; bx++) for (int bz = -9; bz < 9; bz++)
@@ -34,10 +34,8 @@ public partial class LookDemo : Node3D
             default: cam.LookAtFromPosition(at + new Vector3(-0.1f * arm, 0.22f * arm, -arm), at + new Vector3(0, 0.15f * arm, 0)); break;
         }
     }
-    bool warm;
     public override void _Process(double delta)
     {
-        if (Main.Arg("switch") != null && !warm) { warm = true; _ = look.Warm(); }
         if (day > 0) look.Hour = (look.Hour + (float)delta * 24 / day) % 24;
         if (Main.Arg("flash") != null && frames == (int)Main.ArgF("frames", 12) - 2) look.Strike();
         if (Main.Arg("switch") != null) Switch(delta); else if (shot != null && ++frames == (int)Main.ArgF("frames", 12)) Shoot();
@@ -48,8 +46,8 @@ public partial class LookDemo : Node3D
     {
         long now = System.Diagnostics.Stopwatch.GetTimestamp(); double ms = tick == 0 ? 0 : System.Diagnostics.Stopwatch.GetElapsedTime(tick, now).TotalMilliseconds; tick = now;   // delta itself is capped by the engine
         if (turn >= 0) worst = Math.Max(worst, ms); if (wait < 10) calm = calm == 0 ? ms : calm * .8 + ms * .2; if (--wait > 0) return; wait = 25;
-        if (turn >= 0) GD.Print($"SWITCH to {look.Level.Name}: slowest {worst:F0} ms, usual there {calm:F0} ms, compiled {Look.Compiled() - had}"); worst = calm = 0; had = Look.Compiled();
-        if (++turn >= 9) { Shoot(); return; } look.Use(LookLevels.All[turn % 4]);
+        if (turn >= 0) GD.Print($"SWITCH to {Quality.Now.Id}: slowest {worst:F0} ms, usual there {calm:F0} ms, compiled {Look.Compiled() - had}"); worst = calm = 0; had = Look.Compiled();
+        if (++turn >= 9) { Shoot(); return; } Quality.It.Set(Quality.Levels[turn % 4]);
     }
     async void Shoot()
     {

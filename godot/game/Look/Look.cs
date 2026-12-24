@@ -14,7 +14,7 @@ public struct LookWeather
 /// <summary>Sun, moon, sky, clouds, haze, rain and the finishing of the picture. Everything follows Hour and Now, which may change at any time.</summary>
 public partial class Look : Node3D
 {
-    public float Hour = 16; public LookWeather Now = LookWeather.Of("clear"); public LookLevel Level { get; private set; } = LookLevels.High;
+    public float Hour = 16; public LookWeather Now = LookWeather.Of("clear");
     /// <summary>Direction to the light that throws the shadows (sun or moon), its strength 0..1 by day; for the sea and the depth.</summary>
     public Vector3 SunDir { get; private set; } = Vector3.Up; public Tone Tone { get; private set; }
     public float Wet { get; private set; }
@@ -23,30 +23,38 @@ public partial class Look : Node3D
     public Texture2D Picture => dome.A;
     DirectionalLight3D sun; Godot.Environment env; ShaderMaterial sky; SkyDome dome, next; Rain rain; Lamps lamps; DirectionalLight3D fill; float boltAt = -9, boltNext = 4, boltX = 1, boltZ; readonly RandomNumberGenerator luck = new() { Seed = 3 }; float seconds, stale; bool first = true;
     public Look() { }
-    public Look(float hour, string weather = "clear", string level = null) { Hour = hour; Now = LookWeather.Of(weather); Wet = Now.Rain > 0 ? 1 : 0; if (level != null) Level = LookLevels.Named(level); }
+    public Look(float hour, string weather = "clear") { Hour = hour; Now = LookWeather.Of(weather); Wet = Now.Rain > 0 ? 1 : 0; }
     public override void _Ready()
     {
         AddChild(sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits, LightAngularDistance = 0.55f, DirectionalShadowBlendSplits = true, DirectionalShadowFadeStart = 0.85f, ShadowBias = 0.04f, ShadowNormalBias = 1.2f });
         AddChild(fill = new DirectionalLight3D { ShadowEnabled = false, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, LightSpecular = 0, LightVolumetricFogEnergy = 0 /* otherwise wet streets mirror a lamp that is not there, and the haze glows */, LightColor = new Color(.62f, .76f, 1) });   // at night: a weak cool light from beyond what one looks at, so that bodies keep an edge against the dark; also the flash of lightning
         sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/sky.gdshader") }; sky.SetShaderParameter("moon_tex", GD.Load<Texture2D>("res://assets/sky/moon_near.png")); sky.SetShaderParameter("milky_tex", GD.Load<Texture2D>("res://assets/sky/milkyway.jpg")); sky.SetShaderParameter("shape_tex", GD.Load<Texture3D>("res://assets/sky/cloud_shape_128.png")); sky.SetShaderParameter("wind", SkyDome.Wind);
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
-            TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.55f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
+            TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.55f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, SsaoIntensity = 1.8f, SsaoPower = 1.4f, SsrMaxSteps = 48, SsrFadeIn = 0.1f, SsrFadeOut = 1.5f, SsrDepthTolerance = 0.6f, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
         AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain());
-        Use(Level); Apply();
+        Use(); Apply();
     }
-    /// <summary>Switches the quality. Only values change, no shader is compiled.</summary>
-    public void Use(LookLevel l)
+    /// <summary>What a level of game/Look/Quality.cs means for the things only the look knows: size of the cloud picture, rain drops, lamps with real lights.</summary>
+    static readonly (string id, int dome, int drops, int lights)[] Parts = { ("low", 512, 1500, 0), ("medium", 768, 4000, 12), ("high", 1024, 9000, 32), ("ultra", 1536, 14000, 64) };
+    int lights = 32; float mist = -1;
+    void Use()
     {
-        Level = l; if (env == null) return;
-        next?.QueueFree(); next = null; SkyDome Make(bool quiet) { Aim(); var d = new SkyDome(l.Dome, 16) { Quiet = quiet, Sun = SunDir, Cover = Cover(), Heavy = Now.Dark * Now.Dark }; if (quiet) d.Km = dome.Km; AddChild(d); return d; }
-        if (dome == null) { dome = Make(false); dome.Changed = Pictures; Pictures(); } else if (dome.Size != l.Dome) next = Make(true);   // the old clouds stay until the new picture is whole
-        sun.DirectionalShadowMaxDistance = l.ShadowReach; env.SsaoEnabled = l.Ao; env.SsaoRadius = 1.6f; env.SsaoIntensity = 1.8f; env.SsaoPower = 1.4f; env.SsilEnabled = l.Bounce; env.SsrEnabled = l.Mirror && Wet > 0.05f; env.SsrMaxSteps = l.MirrorSteps; env.SsrFadeIn = 0.1f; env.SsrFadeOut = 1.5f; env.SsrDepthTolerance = 0.6f; env.VolumetricFogEnabled = l.Volume; rain.Count(l.Drops);
-        var v = GetViewport(); v.Scaling3DMode = l.Scale < 1 ? Viewport.Scaling3DModeEnum.Fsr2 : Viewport.Scaling3DModeEnum.Bilinear; v.Scaling3DScale = l.Scale; v.FsrSharpness = 0.3f; v.UseTaa = l.Taa && l.Scale >= 1; v.ScreenSpaceAA = l.Taa || l.Scale < 1 ? Viewport.ScreenSpaceAAEnum.Disabled : Viewport.ScreenSpaceAAEnum.Fxaa;
+        if (env == null) return; var l = Array.Find(Parts, p => p.id == Quality.Now.Id); if (l.id == null) l = Parts[2];
+        next?.QueueFree(); next = null; SkyDome Make(bool quiet) { Aim(); var d = new SkyDome(l.dome, 16) { Quiet = quiet, Sun = SunDir, Cover = Cover(), Heavy = Now.Dark * Now.Dark }; if (quiet) d.Km = dome.Km; AddChild(d); return d; }
+        if (dome == null) { dome = Make(false); dome.Changed = Pictures; Pictures(); } else if (dome.Size != l.dome) next = Make(true);   // the old clouds stay until the new picture is whole
+        lights = l.lights; if (lamps != null) lamps.Lights = lights; rain.Count(l.drops);
     }
+    public static Look It { get; private set; }
+    /// <summary>Grows with the hero (game/Scale/FarLook.cs): haze and corners of a giant's world are wider.</summary>
+    public float Far { get => far; set { if (MathF.Abs(far - value) < .002f * far) return; far = value; Haze(); } }
+    float far = 1;
+    /// <summary>How far shadows reach: sharp blades of grass for a hatchling, whole streets for a giant.</summary>
+    public void Fit(float arm, float k = 1) { if (sun != null) sun.DirectionalShadowMaxDistance = Mathf.Clamp(arm * 22, 60, Quality.Now.ShadowFar * k); }
+    void Haze() { if (env == null) return; env.FogDensity = mist / MathF.Pow(far, .85f); env.SsaoRadius = MathF.Min(16, 1.6f * far); }
+    public override void _EnterTree() { It = this; Quality.Changed += Use; }
+    public override void _ExitTree() { Quality.Changed -= Use; if (It == this) It = null; }
     /// <summary>Street lamps: (foot of the pole, where the head points).</summary>
-    public void Light(System.Collections.Generic.List<(Vector3, float)> places) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Lights = Level.Lights }); }
-    /// <summary>Behind the loading screen: every level is drawn for a moment, so that a switch in play has nothing left to compile.</summary>
-    public async System.Threading.Tasks.Task Warm() { var want = Level; foreach (var l in LookLevels.All) { Use(l); for (int i = 0; i < 2; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } Use(want); }
+    public void Light(System.Collections.Generic.List<(Vector3, float)> places) { lamps?.QueueFree(); AddChild(lamps = new Lamps(places) { Lights = lights }); }
     /// <summary>Pipelines the renderer has compiled so far.</summary>
     public static long Compiled() { long n = 0; foreach (var i in new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }) n += (long)RenderingServer.GetRenderingInfo(i); return n; }
     /// <summary>Waits until nothing is being compiled any more: a game told to quit in the middle of it never ends (Godot 4.8).</summary>
@@ -65,8 +73,8 @@ public partial class Look : Node3D
         void S(string n, Variant v) => sky.SetShaderParameter(n, v);
         S("top", t.Top); S("horizon", t.Hor); S("away", t.Away); S("mid", t.Mid); S("ground", t.Ground); S("sun_col", t.Sun * MathF.Min(1, t.Power / 1.7f) * (1 - t.Night) * (1 - .97f * d)); S("disc", 1 - d); S("night", t.Night * (1 - 0.9f * Mathf.SmoothStep(0.2f, 0.7f, d))); S("lit", t.Lit); S("shade", t.Shade); S("city", new Vector3(.017f, .0145f, .0135f) * t.Night * d);
         env.AmbientLightSkyContribution = 1; env.AmbientLightEnergy = t.Ambient; env.TonemapExposure = t.Exposure; env.GlowIntensity = 0.30f + 0.10f * t.Night; env.GlowBloom = 0.01f; env.AdjustmentContrast = 1.05f; env.AdjustmentSaturation = 1.30f - 0.18f * d;
-        var f = (t.Hor * 0.45f + t.Away * 0.55f); env.FogLightColor = C(f); env.FogLightEnergy = 1; env.FogSunScatter = 0.12f * (1 - d) * (1 - t.Night); env.FogDensity = 0.00028f * t.Fog + 0.0005f * Now.Rain + 0.012f * Now.Fog * Now.Fog; env.FogAerialPerspective = 0.55f * (1 - Now.Fog); env.FogSkyAffect = 0.6f * Now.Fog; env.FogHeight = 30; env.FogHeightDensity = 0.004f * Now.Fog;
-        env.VolumetricFogDensity = 0.002f + 0.003f * Now.Rain + 0.03f * Now.Fog; env.VolumetricFogAlbedo = new Color(.9f, .93f, 1); env.VolumetricFogLength = 180; env.VolumetricFogAmbientInject = 0.05f; env.VolumetricFogSkyAffect = 0; env.SsrEnabled = Level.Mirror && Wet > 0.05f;
+        var f = (t.Hor * 0.45f + t.Away * 0.55f); env.FogLightColor = C(f); env.FogLightEnergy = 1; env.FogSunScatter = 0.12f * (1 - d) * (1 - t.Night); mist = 0.00028f * t.Fog + 0.0005f * Now.Rain + 0.012f * Now.Fog * Now.Fog; Haze(); env.FogAerialPerspective = 0.55f * (1 - Now.Fog); env.FogSkyAffect = 0.6f * Now.Fog; env.FogHeight = 30; env.FogHeightDensity = 0.004f * Now.Fog;
+        env.VolumetricFogDensity = 0.002f + 0.003f * Now.Rain + 0.03f * Now.Fog; env.VolumetricFogAlbedo = new Color(.9f, .93f, 1); env.VolumetricFogLength = 180; env.VolumetricFogAmbientInject = 0.05f; env.VolumetricFogSkyAffect = 0; 
         dome.Sun = SunDir; dome.Cover = Cover(); dome.Heavy = d * d;
     }
     /// <summary>Raised with the seconds until the thunder is heard and how near it is, 0..1.</summary>
@@ -78,7 +86,7 @@ public partial class Look : Node3D
         float s = seconds - boltAt; if (s >= 0 && s < 1.2f) k = Soft ? .35f * Mathf.SmoothStep(0, .35f, s) * (1 - Mathf.SmoothStep(.45f, 1.2f, s)) : s < .15f ? Mathf.SmoothStep(0, .03f, s) * (1 - .85f * Mathf.SmoothStep(.05f, .15f, s)) : .15f + .7f * Mathf.SmoothStep(.17f, .21f, s) - .85f * Mathf.SmoothStep(.24f, .8f, s);   // two flickers, never more than three in a second
         k = MathF.Max(0, k); RenderingServer.GlobalShaderParameterSet("look_flash", new Vector4(boltX, boltZ, k, 0)); var v = cam != null ? cam.GlobalBasis.Z : Vector3.Back;
         if (k > .01f) { fill.Visible = true; fill.LightEnergy = 1.6f * k * (Tone.Night > .5f ? .35f : 1); fill.LookAtFromPosition(Vector3.Zero, new Vector3(-boltX, -.7f, -boltZ)); }
-        else { fill.LightEnergy = .16f * Tone.Night; fill.Visible = Tone.Night > .05f; fill.LookAtFromPosition(Vector3.Zero, new Vector3(v.X, -.55f, v.Z).Normalized()); }
+        else { fill.LightEnergy = .42f * Tone.Night; fill.Visible = Tone.Night > .05f; fill.LookAtFromPosition(Vector3.Zero, new Vector3(v.X, -.55f, v.Z).Normalized()); }
     }
     /// <summary>For pictures: lightning now.</summary>
     public void Strike() { boltNext = 0; }
@@ -92,6 +100,6 @@ public partial class Look : Node3D
         Flash(dt);
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter("haze", 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
         var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, LampLight, dt);
-        if (cam != null) { float h = MathF.Max(1, cam.GlobalPosition.Y), want = MathF.Min(Level.ShadowReach, 70 + 14 * h), step = MathF.Pow(1.4f, MathF.Round(MathF.Log(want / 70) / MathF.Log(1.4f))) * 70; sun.DirectionalShadowMaxDistance = MathF.Min(step, Level.ShadowReach); }   // sharp shadows for a hatchling, far ones for a giant; in steps, or they would swim
+        bool mirror = Wet > .05f; if (Quality.WantSsr != mirror) { Quality.WantSsr = mirror; Quality.It?.Refresh(); }
     }
 }

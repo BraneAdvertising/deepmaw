@@ -39,11 +39,14 @@ public sealed class Powers
         {
             case FoodKind.Person: case FoodKind.Animal: case FoodKind.Fish: have[(int)Power.Atomic]++; break;
             case FoodKind.Car: case FoodKind.Truck: case FoodKind.Boat: have[(int)Power.Dash]++; break;
-            case FoodKind.Bench: case FoodKind.Debris: have[(int)Power.Stomp]++; break;
+            case FoodKind.Bench: case FoodKind.Debris: case FoodKind.Rock: have[(int)Power.Stomp]++; break;
             case FoodKind.Police: case FoodKind.Tank: have[(int)Power.Sweep]++; break;
             case FoodKind.Lamp: have[(int)Power.Ray]++; break;
+            default: if ((Story.Shore.TribeOf((int)k) & Story.Tribe.Life) != 0) have[(int)Power.Atomic]++; break;   // the creatures of the shore
         }
     }
+    /// <summary>What was eaten before (the story carries it from chapter to chapter).</summary>
+    public void SetHave(Power p, int n) => have[(int)p] = Math.Max(0, n);
     /// <summary>For what is not a thing in Food: a storey of a building for Stomp, for example.</summary>
     public void Add(Power p, int n = 1) => have[(int)p] += n;
 

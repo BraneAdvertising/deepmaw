@@ -8,3 +8,7 @@ speedtest/assets/deepmaw_*
 # pictures that Godot takes out of the .glb files when it imports them
 assets/kaiju/*.webp
 assets/kaiju/*.webp.import
+# pictures that Godot takes out of the .glb files when it imports them
+assets/kaiju/*.webp
+assets/kaiju/*.webp.import
+speedtest/assets/deepmaw_*
