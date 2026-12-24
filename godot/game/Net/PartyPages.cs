@@ -35,7 +35,7 @@ public partial class PartyPages : CanvasLayer
     }
     public override void _Process(double dt)
     {
-        if (_choosing || !_g.OwnPages) return; if (_g.Rules is not { } q) { if (_card.Visible) Hide_(); _big.Text = ""; return; }
+        if (_choosing || !_g.OwnPages) return; if (_g.Rules is not { } q || _g.Rejoining || _g.Gone && !_g.HostGone) { if (_card.Visible) Hide_(); _big.Text = ""; return; }
         float back = _g.Me < 0 ? 0 : q.BackIn(_g.Me); _big.Text = q.Stage == PartyPhase.Countdown ? MathF.Ceiling(q.StartsIn).ToString("0") : q.Stage == PartyPhase.Play && back > 0 ? $"Back in {MathF.Ceiling(back):0}" : q.Stage == PartyPhase.Play && back < 0 ? "You are out" : ""; _over = q.Stage == PartyPhase.Over ? _over + dt : 0;
         if (q.Stage == PartyPhase.Lobby) Lobby(q); else if (q.Stage == PartyPhase.Over && _over > 2) Result(q); else Hide_();
     }

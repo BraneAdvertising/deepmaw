@@ -15,7 +15,7 @@ public partial class LipSpray : MultiMeshInstance3D
     public LipSpray(Island i, Core.Sea s) { isle = i; sea = s; }
     public override void _Ready()
     {
-        Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = Max }; CastShadow = ShadowCastingSetting.Off; CustomAabb = new Aabb(-4000, -50, -4000, 8000, 200, 8000);
+        Multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = new QuadMesh { Size = Vector2.One }, InstanceCount = Max }; CastShadow = ShadowCastingSetting.Off; CustomAabb = new Aabb(-55000, -50, -55000, 110000, 1000, 110000);
         MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/spray.gdshader"), RenderPriority = 5 };
     }
     void Drop(Vector3 p, Vector3 v, float s, float t) { int i = next; next = (next + 1) % Max; at[i] = p; go[i] = v; size[i] = s; life[i] = full[i] = t; }
@@ -34,6 +34,19 @@ public partial class LipSpray : MultiMeshInstance3D
     }
     /// <summary>For pictures: plays the spray in small steps up to this time, the first time from two seconds before.</summary>
     public void Run(Vector3 eye, float time) { if (last < 0) Follow(eye, time - 2); while (last < time - 1e-3f) Follow(eye, MathF.Min(time, last + 1 / 30f)); }
+    readonly float[] wet = new float[64];
+    /// <summary>Water that runs and falls off whoever came out of it. Call before Follow.</summary>
+    public void Shed(System.Collections.Generic.List<Monster> all, Vector3 eye, float dt)
+    {
+        foreach (var m in all)
+        {
+            int i = m.Id & 63; if (!m.Alive) { wet[i] = 0; continue; } bool lies = !m.Air && (m.Sunk > 0.25f * m.R || m.Depth > 0.8f * m.R); if (lies) { wet[i] = 1; continue; } if (wet[i] <= 0) continue; wet[i] -= dt / (1.6f + 0.5f * MathF.Sqrt(m.R)); if ((eye - new Vector3(m.X, m.Y, m.Z)).Length() > 60 + 25 * m.R) continue;
+            float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), n = 520 * wet[i] * wet[i] * dt + r.Next(); for (int k = 0; k < (int)n; k++)
+            {   // from the back, the flanks and the jaws, in strings
+                float along = r.Range(-1.9f, 1.5f) * m.R, side = r.Range(-0.55f, 0.55f) * m.R, up = r.Range(0.35f, 1.0f) * (along > 0 ? 2.1f : 1.5f) * m.R; Drop(new Vector3(m.X + s * along + c * side, m.Y + up, m.Z + c * along - s * side), new Vector3(m.Vx * 0.8f + r.Range(-0.5f, 0.5f), m.Vy * 0.75f - r.Range(0, 1.2f), m.Vz * 0.8f + r.Range(-0.5f, 0.5f)), r.Range(0.25f, 0.65f) * m.R, r.Range(0.5f, 1.0f) * MathF.Sqrt(MathF.Max(0.5f, m.R)));
+            }
+        }
+    }
     int coast = -1;   // the island beyond the first one whose surf is near, -1: the first one
     void Birth(Vector3 eye, float time, float dt)
     {
