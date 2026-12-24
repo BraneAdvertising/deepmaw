@@ -10,7 +10,8 @@ public enum EventKind { Step, Eat, Crush, Land, Jump, Splash, Grow, Bite, Hurt, 
     /* the army (core/Combat/Army.cs): Actor is the index in Army.Units, Target the monster. Impact: Size is the radius of the blast */ Siren, Shot, Impact, Wreck,
     /* online: a thing that seemed eaten is still there */ Back,
     /* a smaller one is seized before it is swallowed: Actor has it, Target struggles; if it gets away: Free */ Seize,
-    /* hunters of the sea (core/Combat/Hunters.cs): Actor is the index in Hunters.All, Size its length. Seen first, about to come, has bitten, beaten or eaten */ Fin, Lunge, Maul, Beaten }
+    /* hunters of the sea (core/Combat/Hunters.cs): Actor is the index in Hunters.All, Size its length. Seen first, about to come, has bitten, beaten or eaten */ Fin, Lunge, Maul, Beaten,
+    /* online: a thing that seemed eaten is still there */ Back }
 
 public readonly record struct SimEvent(EventKind Kind, float X, float Y, float Z, float Size, int Actor, int Target);
 
