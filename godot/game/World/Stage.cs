@@ -35,7 +35,7 @@ public partial class Stage : Node3D
     void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); FarRange?.Invoke(350 * l.Near); houses?.Range(350 * l.Near * TownView.Small); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } if (things != null) things.Fine = l.Things; }
     /// <summary>One house out of the picture, or back (TownView.Away).</summary>
     public void Away(int house, bool away) { if (house < w.Town.Here && !w.Town.Opened.ContainsKey(house) && w.Town.Buildings[house].Down <= 0) town?.Away(house, away); }
-    public void Apply(List<SimEvent> events) { if (Main.Arg("shells") != null) Shells(events); Lap.Mark("town events"); food.Apply(events); Lap.Mark("food events"); plants.Apply(events); Lap.Mark("plant events"); Fx.Apply(events, w, Force); army.Apply(events, Force); debris.Apply(events); Splash.Apply(events); Lap.Mark("effect events"); }
+    public void Apply(List<SimEvent> events) { if (FarPeople.Told.Count > 0 && ReferenceEquals(events, w.Events)) { events.AddRange(FarPeople.Told); FarPeople.Told.Clear(); } if (Main.Arg("shells") != null) Shells(events); Lap.Mark("town events"); food.Apply(events); Lap.Mark("food events"); plants.Apply(events); Lap.Mark("plant events"); Fx.Apply(events, w, Force); army.Apply(events, Force); debris.Apply(events); Splash.Apply(events); Lap.Mark("effect events"); }
     /// <summary>--shells: for pictures in any mode, a camera on the shore and a shell into the sea before it every 0.4 s.</summary>
     Camera3D shore; void Shells(List<SimEvent> events)
     {
@@ -58,6 +58,6 @@ public partial class Stage : Node3D
             /* night and rain: lamps, drops and mirrors have programs of their own */
             Tell(l); look.Hour = 22; look.Now = LookWeather.Of("rain"); cam.LookAtFromPosition(new Vector3(4, 7, 40), new Vector3(0, 5, -80)); houses?.Sample(new Vector3(4, 7, 26), w.Time); Draw(1, cam, hero, 0); also(); for (int i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Unveil.Stop(); }
         Tell(was); houses?.EndSample(); if (Main.Arg("play") != null) GD.Print($"READY warm-up took {(Time.GetTicksMsec() - from) / 1000f:F1} s"); houses?.EndSample(); toured = true; look.Warming = false; look.Hour = hr; look.Now = sky; look.Dry(sky);
-        q.Set(was); cam.GlobalTransform = at;
+        q.Set(was); cam.GlobalTransform = at; SeaModels.SeaAnimal.First(); await Look.Built(this);
     }
 }

@@ -11,7 +11,7 @@ public sealed class Heavens : ISystem
     public Monster Rival => Match.Minds[0].M; public int Planets => planets; /// <summary>The radius from which on the Sun fits the mouth.</summary>
     public float ForSun { get; } public bool SunEaten { get; private set; } public (float X, float Z) Sun => sun < 0 ? (0, 0) : (w.Food.X[sun], w.Food.Z[sun]);
     /// <summary>0 to 1: how far to the end of everything, by what is eaten or by size.</summary>
-    public float Share => Match.Ending == Ending.Won || Match.Finale != null ? 1 : MathF.Min(0.999f, MathF.Max(skies.Eaten / 0.8f, MathF.Log(MathF.Max(1, hero.R / Ladder.Stages[5].From)) / MathF.Log(Ladder.Stages[5].To / Ladder.Stages[5].From)));
+    public float Share => Match.Ending == Ending.Won || Match.Finale != null ? 1 : MathF.Min(0.999f, MathF.Max(skies.Eaten / 0.8f, MathF.Log(MathF.Max(1, Match.Big.R / Ladder.Stages[5].From)) / MathF.Log(Ladder.Stages[5].To / Ladder.Stages[5].From)));
     public Heavens(World world, Match m, ShoreLife shore, bool last)
     {
         w = world; Match = m; hero = m.Hero; life = shore; Last = last; skies = w.Isles.Skies; foreach (var o in skies.Orbs) if (o.Kind == OrbKind.Sun) { sun = o.Food; ForSun = 1.02f * o.Size / Growth.EatMax; }
@@ -37,7 +37,7 @@ public sealed class Heavens : ISystem
     }
     public void Step(World _, float dt)
     {
-        var o = Rival; if (life.Safe) { Match.Elapsed = 0; o.In = default; o.GrowthMul = 0; return; } t += dt; quiet += dt;
+        var o = Rival; if (life.Safe) { Match.Elapsed = 0; o.In = default; o.GrowthMul = 0; return; } t += dt; quiet += dt; Match.Mates(dt, life.Friend != null); var hero = Match.Big;
         if (o.Alive)
         {
             /* it stays near the hero's size; too small for the Sun; in the cosmos never much bigger than the hero, who may outgrow it and eat it */

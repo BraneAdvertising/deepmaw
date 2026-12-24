@@ -13,6 +13,17 @@ namespace Deepmaw;
 public partial class ProgramsDemo : Node3D
 {
     static readonly string[] Skies = { "clear", "rain", "storm", "mist" }; Look look; int sky = -1; Main main; long[] last; bool on; int pictures, bad; double worst; float next; readonly Dictionary<EventKind, int> seen = new(); readonly List<string> recent = new(); int fallen; ulong at; string[] names = { "canvas", "mesh", "surface", "draw", "specialization" }; readonly long[] total = new long[5];
+    /// <summary>What can be drawn and was not there, was hidden or had another mesh or material in the picture before: one of these asked for the program.</summary>
+    readonly Dictionary<ulong, string> there = new();
+    List<string> New()
+    {
+        var o = new List<string>(); foreach (var g in main.FindChildren("*", "GeometryInstance3D", true, false).OfType<GeometryInstance3D>())
+        {
+            Mesh m = g is MeshInstance3D a ? a.Mesh : g is MultiMeshInstance3D b ? b.Multimesh?.Mesh : null; string is_ = $"{g.IsVisibleInTree()} {m?.GetInstanceId()} {g.MaterialOverride?.GetInstanceId()} {g.MaterialOverlay?.GetInstanceId()} {g.CastShadow}"; if (there.TryGetValue(g.GetInstanceId(), out var was) && was == is_) continue; there[g.GetInstanceId()] = is_; if (was == null && !on || !g.IsVisibleInTree()) continue;
+            var mat = g.MaterialOverride ?? (m != null && m.GetSurfaceCount() > 0 ? m.SurfaceGetMaterial(0) : null); if (g is MeshInstance3D c && g.MaterialOverride == null && c.GetSurfaceOverrideMaterialCount() > 0) mat = c.GetSurfaceOverrideMaterial(0) ?? mat; o.Add($"{(was == null ? "came" : "changed")} {main.GetPathTo(g)} {g.GetClass()} mesh {m?.GetClass()} form {(m is ArrayMesh q && q.GetSurfaceCount() > 0 ? ((long)q.SurfaceGetFormat(0)).ToString("x") : "")} material {(mat is ShaderMaterial h ? h.Shader?.ResourcePath : mat?.GetClass())} shadow {g.CastShadow}");
+        }
+        return o;
+    }
     static long[] Count() => new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }.Select(i => (long)RenderingServer.GetRenderingInfo(i)).ToArray();
     sealed class Ear : ISystem { public Action<World> Hear; public void Step(World w, float dt) => Hear(w); }
     public override void _Ready()
@@ -22,9 +33,9 @@ public partial class ProgramsDemo : Node3D
     }
     public override void _Process(double delta)
     {
-        if (main.World.Time < 0.05f) return; if (!on) { on = true; last = Count(); GD.Print($"START after loading: {string.Join(" ", names.Zip(last, (n, c) => $"{n} {c}"))}"); return; }
+        if (main.World.Time < 0.05f) return; if (!on) { on = true; last = Count(); New(); GD.Print($"START after loading: {string.Join(" ", names.Zip(last, (n, c) => $"{n} {c}"))}"); return; }
         pictures++; var now = Count(); var m = main.Player; float T = main.World.Time; double ms = (Time.GetTicksUsec() - at) / 1000.0; at = Time.GetTicksUsec(); if (pictures > 2) worst = Math.Max(worst, ms);
-        if (!now.SequenceEqual(last)) { if (!now.Take(4).SequenceEqual(last.Take(4))) bad++; for (int i = 0; i < 5; i++) total[i] += now[i] - last[i]; GD.Print($"BUILT at {T:F1} s, R {m.R:F1}, picture {ms:F0} ms: {string.Join(" ", names.Select((n, i) => (n, d: now[i] - last[i])).Where(x => x.d > 0).Select(x => $"{x.n} +{x.d}"))}; just before: {string.Join(" ", recent)}"); last = now; }
+        if (!now.SequenceEqual(last)) { if (!now.Take(4).SequenceEqual(last.Take(4))) bad++; for (int i = 0; i < 5; i++) total[i] += now[i] - last[i]; GD.Print($"BUILT at {T:F1} s, R {m.R:F1}, picture {ms:F0} ms: {string.Join(" ", names.Select((n, i) => (n, d: now[i] - last[i])).Where(x => x.d > 0).Select(x => $"{x.n} +{x.d}"))}; just before: {string.Join(" ", recent)}"); foreach (var x in New().Take(40)) GD.Print("  NEW " + x); last = now; } else New();
         /* the day runs round in the match, each hour of it in the next weather */
         if (look == null) look = main.FindChildren("*", "", true, false).OfType<Look>().FirstOrDefault(); if (look != null) { look.Hour = (main.Setup.Hour + T * 24 / Main.ArgF("day", 200)) % 24; int k = (int)(T / Main.ArgF("weather_every", 14)); if (k != sky) { sky = k; string name = Skies[k % Skies.Length]; look.Now = LookWeather.Of(name); recent.Add($"weather {name} at {look.Hour:F0} h"); } }
         recent.RemoveAll(x => !x.StartsWith("weather")); if (T > next) { next += 30; recent.Clear(); GD.Print($"AT {T:F0} s R {m.R:F1} alive {main.World.Monsters.Count(x => x.Alive)} houses down {main.World.Town?.Buildings.Count(b => b.Down > 0)}"); }
