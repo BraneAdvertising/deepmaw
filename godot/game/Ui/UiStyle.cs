@@ -105,5 +105,17 @@ public partial class Choice : HBoxContainer
             var b = new Button { Text = t, ToggleMode = true, ButtonGroup = g, ButtonPressed = v == value, SizeFlagsHorizontal = SizeFlags.ExpandFill, Name = "o_" + v.Replace('.', '_') };
             b.Pressed += () => { Value = v; Picked?.Invoke(v); }; AddChild(b);
         }
+        Land(this);
+    }
+    /// <summary>Whoever comes into a row of choices with the arrows or the gamepad lands on what is chosen, not on what lies nearest; inside the row the light goes from one to the next.</summary>
+    public static void Land(Container row)
+    {
+        ulong left = ulong.MaxValue; foreach (var n in row.GetChildren()) if (n is Button b)
+            {
+                b.FocusExited += () => left = Engine.GetProcessFrames(); b.FocusEntered += () =>
+                {
+                    if (left == Engine.GetProcessFrames() || b.ButtonPressed || Input.IsMouseButtonPressed(MouseButton.Left)) return; foreach (var m in row.GetChildren()) if (m is Button { ButtonPressed: true } on) { left = Engine.GetProcessFrames(); Callable.From(() => { if (IsInstanceValid(on) && on.IsInsideTree()) on.GrabFocus(); }).CallDeferred(); return; }
+                };
+            }
     }
 }

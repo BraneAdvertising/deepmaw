@@ -10,7 +10,7 @@ namespace Deepmaw;
 public sealed class FightView
 {
     /// <summary>Added to the yaw of the picture; the point it looks at, from the hero's own; how much longer the arm is.</summary>
-    public float Swing { get; private set; } public Vector3 Shift { get; private set; } public float Far { get; private set; } = 1;
+    public float Swing { get; private set; } public Vector3 Shift { get; private set; } public float Far { get; private set; } = 1; /* the end of a fight, 0 to 1: KnockOut.cs */ public float Close;
     /// <summary>Reduced motion: it stays where the player looks.</summary>
     public bool Still;
     float weight, held, look, side = 1; Monster foe;
