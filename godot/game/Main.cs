@@ -22,7 +22,7 @@ public partial class Main : Node3D
     public static System.Collections.Generic.Dictionary<string, string> Force;
     /// <summary>True until the loading tour is over.</summary>
     public bool Loading => warm;
-    static System.Collections.Generic.Dictionary<string, string> words;   /* read once: asking the engine makes every word anew, and some views ask in every picture */
+    static System.Collections.Generic.Dictionary<string, string> words;   /* read once: asking the engine makes every word anew, and some views ask in every picture */ public static bool Shooting => Arg("shot") != null || Arg("strip") != null;
     public static string Arg(string name, string fallback = null)
     {
         if (Force != null && Force.TryGetValue(name, out var forced)) return forced;
@@ -76,7 +76,7 @@ public partial class Main : Node3D
     /// <summary>Everything is drawn once at every level behind a dark sheet; the match waits.</summary>
     async void Warm(CanvasLayer over)
     {
-        warm = true; Safety.Loading(); var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect); over.AddChild(sheet); var t = Stopwatch.StartNew(); void Step(string what) { if (Arg("tour") != null) GD.Print($"LOAD {t.ElapsedMilliseconds} ms: {what}, {Look.Compiled()} programs"); } while (corals is { Placed: false }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Step("corals placed"); for (int k = 0; rehearsal is { IsAlive: true }; k++) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (k < 9) Step("picture"); } Step("rules rehearsed"); Lap.Load("waiting for the reef and the rehearsal"); await stage.Warm(camera, Player, () => { sea.Follow(camera.GlobalPosition, World.Time); Waters(0); }); sheet.QueueFree(); warm = false; Safety.Clear(); Lap.Load("everything drawn once"); Lap.Load(null); GD.Print($"WARM {t.ElapsedMilliseconds} ms, {Log.Memory()}");
+        warm = true; Safety.Loading(); var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; over.AddChild(sheet); sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var t = Stopwatch.StartNew(); void Step(string what) { if (Arg("tour") != null) GD.Print($"LOAD {t.ElapsedMilliseconds} ms: {what}, {Look.Compiled()} programs"); } while (corals is { Placed: false }) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); Step("corals placed"); for (int k = 0; rehearsal is { IsAlive: true }; k++) { await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); if (k < 9) Step("picture"); } Step("rules rehearsed"); Lap.Load("waiting for the reef and the rehearsal"); await stage.Warm(camera, Player, () => { sea.Follow(camera.GlobalPosition, World.Time); Waters(0); }); sheet.QueueFree(); warm = false; Safety.Clear(); Lap.Load("everything drawn once"); Lap.Load(null); GD.Print($"WARM {t.ElapsedMilliseconds} ms, {Log.Memory()}");
     }
 
     public override void _Process(double delta)
@@ -91,7 +91,7 @@ public partial class Main : Node3D
         Lap.Mark("rules"); stage.Apply(World.Events); Lap.Mark("stage events"); isles.Apply(World.Events); isles.Follow((float)delta); Lap.Mark("isles"); splash.Apply(World.Events); sound?.Apply(World.Events); drift.Apply(World.Events, corals); life?.Apply(World.Events, drift); camera.Apply(World.Events); World.Events.Clear(); Lap.Mark("other events");
         foreach (var (m, v) in others) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, (float)delta); }
         if (bot && World.Match != null) camera.Watch(World, (float)delta); hero.Draw(clock.Blend, (float)delta); Lap.Mark("monsters"); camera.Follow(clock.Blend, (float)delta); Lap.Mark("camera"); if (Arg("close") != null && Nearest() is { } near) { float c = ArgF("close", 12), q = near.Yaw + 0.7f; var o = new Vector3(near.X, near.Y + 1.5f, near.Z); camera.LookAtFromPosition(o + new Vector3(MathF.Sin(q) * c, 0.35f * c, MathF.Cos(q) * c), o); } sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); Lap.Mark("sea"); stage.Draw(clock.Blend, camera, Player, (float)delta); Lap.Mark("stage"); splash.Draw((float)delta); Lap.Mark("splashes"); Waters((float)delta); Lap.Mark("under water, reef, drift");  Lap.Mark("effects");
-        hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls"; Lap.Mark("text");
+        hud.Text = $"{Ui.UiSettings.Length(Growth.ModelHeight * Player.R)} tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls"; Lap.Mark("text");
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
         if (playFor > 0 && World.Time >= playFor) { playFor = 0; GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}"); QuitGuard.Now(GetTree()); }
     }

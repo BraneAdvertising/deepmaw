@@ -22,7 +22,7 @@ public partial class OnlineGame : Node3D
     /// <summary>What the host chose; set before the node enters the tree, or on the page of this file. On a guest: what the host sent. null on the host = the open island without rules (tests).</summary>
     public PartySetup? Party; /* false: the interface has its own pages for lobby and result */ public bool OwnPages = true;
     /// <summary>Everything a lobby, a countdown or a result page needs: Stage, Roster, StartsIn, BackIn, End, Standings, AllYes, Match. null until the world is there.</summary>
-    public WorldSim? Rules => _sim?.Party != null ? _sim : null;
+    public bool Preparing => _warming; public WorldSim? Rules => _sim?.Party != null ? _sim : null;
     /// <summary>ready in the lobby; wants another match at the end</summary>
     public bool Yes; public int Round { get; private set; } /* the host has left or is gone: there is a result, but no other match */ public bool HostGone { get; private set; }
     /// <summary>host only; false: not enough people</summary>
@@ -129,7 +129,7 @@ public partial class OnlineGame : Node3D
         _splash?.Apply(E); _drift?.Apply(E, _corals); _life?.Apply(E, _drift); /* effects and army: the stage */ _cam?.Apply(E); _sound?.Apply(E); foreach (SimEvent e in E) if (e.Kind == EventKind.Wreck) _wrecks++; else if (e.Kind == EventKind.Siren) _sirens++; else if (e.Kind == EventKind.Fin) _fins++; E.Clear(); _isles?.Follow(dt); Watch(); if (_sim.Hunters != null) foreach (var h in _sim.Hunters.All) if (h.Live) { _hunted++; break; }
         foreach (var (i, v) in _bodies) { Monster m = _w.Monsters[i]; v.Fighter = _sim.Brawl[i]; v.Visible = m.Alive; if (m.Alive) v.Draw(blend, dt); Label3D l = _names[i]; l.Visible = m.Alive && i != Me; l.Position = v.Position + new Vector3(0, (Growth.ModelHeight + 0.5f) * m.R, 0); } if (Watched is not { } own || _cam == null) return; _look?.Follow(own.R); _cam.Follow(blend, dt);
         Vector3 eye = _cam.GlobalPosition; float level = _w.Sea.Height(eye.X, eye.Z, _w.Time); _sea?.Body(own, _w.Monsters, dt); _sea?.Follow(eye, _w.Time); _stage.Draw(blend, _cam, own, dt); _splash?.Draw(dt); Waters(dt, eye, level, own.R, blend);
-        if (Me >= 0 && Me < _w.Monsters.Count) { int n = 0; foreach (Monster m in _w.Monsters) if (m.IsPlayer && m.Alive) n++; _text.Text = $"{Growth.ModelHeight * _w.Monsters[Me].R:F1} m tall    {n} of {_players} players" + (_g != null ? $"    {_g.ViewLag * 1000 / 60} ms" : ""); }
+        if (Me >= 0 && Me < _w.Monsters.Count) { int n = 0; foreach (Monster m in _w.Monsters) if (m.IsPlayer && m.Alive) n++; _text.Text = $"{Ui.UiSettings.Length(Growth.ModelHeight * _w.Monsters[Me].R)} tall    {n} of {_players} players" + (_g != null ? $"    {_g.ViewLag * 1000 / 60} ms" : ""); }
     }
     private void Waters(float dt, Vector3 eye, float level, float r, float blend) { _under?.Light(_stage!.Look.SunDir, _stage.Look.Day); _spray?.Follow(eye, _w.Time); _corals?.Follow(_cam!, r, level); _drift?.Follow(eye, level, dt); _life?.Follow(_cam!, level, blend); _under?.Follow(eye, level, _w.Island.HeightAt(eye.X, eye.Z), _w.Sea.Gale); }
     private int _watch = -1, _wrecks, _sirens, _fins, _hunted; private bool _next;
@@ -143,7 +143,7 @@ public partial class OnlineGame : Node3D
     /// <summary>As in Main: everything is drawn once behind a dark sheet, so that nothing is made ready in play. The match itself goes on meanwhile; the own monster stands.</summary>
     private async void Warm()
     {
-        _warming = true; var layer = new CanvasLayer { Layer = 5 }; AddChild(layer); var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect); layer.AddChild(sheet); ulong t = Time.GetTicksMsec();
+        _warming = true; var layer = new CanvasLayer { Layer = 5 }; AddChild(layer); var sheet = new ColorRect { Color = new Color(0.02f, 0.03f, 0.05f) }; layer.AddChild(sheet); sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); ulong t = Time.GetTicksMsec();
         await _stage!.Warm(_cam!, _w.Monsters[Me], () => { _sea?.Follow(_cam!.GlobalPosition, _w.Time); Waters(0, _cam!.GlobalPosition, _w.Sea.Height(_cam.GlobalPosition.X, _cam.GlobalPosition.Z, _w.Time), _w.Setup.StartR, 1); }); if (!IsInstanceValid(this) || !IsInsideTree()) return; layer.QueueFree(); _warming = false; GD.Print($"WARM {Time.GetTicksMsec() - t} ms");
     }
     private readonly Dictionary<int, ulong> _towns = new(); private string Towns() { var b = new System.Text.StringBuilder("{"); foreach (var (t, h) in _towns) b.Append(b.Length > 1 ? "," : "").Append('"').Append(t).Append("\":\"").Append(h.ToString("x")).Append('"'); return b.Append('}').ToString(); }

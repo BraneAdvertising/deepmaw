@@ -35,7 +35,7 @@ public partial class StoryGame : Node3D
     }
     bool warming;
     static readonly string[] Heat = { "calm", "reported", "searching", "pursuit", "manhunt", "lockdown" };
-    static string Keys(string s) => s.Replace("{dive}", UiSettings.Label("dive")).Replace("{atomic}", UiSettings.Label("atomic"));
+    static string Keys(string s) => s.StartsWith("{length ") && s.EndsWith("}") && double.TryParse(s[8..^1], System.Globalization.CultureInfo.InvariantCulture, out var m) ? UiSettings.Length((float)m) : s.Replace("{dive}", UiSettings.Label("dive")).Replace("{atomic}", UiSettings.Label("atomic"));
     /// <summary>Four miles down: black water, dust that sinks, and the lure.</summary>
     void Deep()
     {

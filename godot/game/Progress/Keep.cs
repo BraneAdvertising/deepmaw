@@ -9,7 +9,7 @@ public static class Keep
 {
     static Profile now; static readonly string file = ProjectSettings.GlobalizePath("user://progress.json");
     /// <summary>Pictures, demos and the bot never touch the player's own save.</summary>
-    static bool Mute => Main.Arg("saveas") == null && (Main.Arg("shot") != null || Main.Arg("uishot") != null || Main.Arg("bot") != null);
+    static bool Mute => Main.Arg("saveas") == null && (Main.Arg("shot") != null || Main.Arg("uishot") != null || Main.Arg("tour") != null || Main.Arg("bot") != null);
     static string At => Main.Arg("saveas") ?? file;
     /// <summary>False when the last write failed (disk full, no rights): progress then lasts only until the game is closed.</summary>
     public static bool Safe { get; private set; } = true;
