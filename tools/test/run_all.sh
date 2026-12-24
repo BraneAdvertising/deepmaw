@@ -48,6 +48,7 @@ run cheats  node cheats.js
 run restart node restart_chunks.js
 run combo   node combo.js
 run menu    node menu.js
+run ui      node ui.js
 run weight  node weight.js
 run moves  node moves.js
 run truce   node truce.js

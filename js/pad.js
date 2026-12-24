@@ -6,6 +6,7 @@ import { clamp } from './util.js';
 
 const DZ = 0.18; // stick dead zone (radial)
 const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const SONY = { A: '\u2715', B: '\u25cb', X: '\u25a1', Y: '\u25b3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' };
 export const PAD_GLYPH = { roar: 'Y', dash: 'B', stomp: 'A', whirl: 'X', breath: 'LT' };
 const CAST = [[B.Y, 'roar'], [B.B, 'dash'], [B.A, 'stomp'], [B.X, 'whirl']];
 const OVERLAYS = ['dm-note' /* js/platform.js */, 'ctx-lost', 'help', 'end', 'pause', 'menu'];
@@ -35,10 +36,14 @@ export class Pad {
     if (!p || !p.connected) { p = null; for (const q of ps) if (q && q.connected) { p = q; this.idx = q.index; break; } }
     return p;
   }
+  /** what is printed on the button of an ability on the pad in use (PlayStation pads have shapes) */
+  sony() { const p = this.get(); return !!p && /054c|dualsense|dualshock|playstation|sony/i.test(p.id || ''); }
+  glyph(id) { const n = PAD_GLYPH[id] || id; return this.sony() ? SONY[n] || n : n; }
   clear() { this.lx = this.ly = this.rx = this.ry = this.lt = this.rt = 0; this.cur.fill(0); this.prev.fill(0); }
   setActive(on) {
     if (on === this.on) return; this.on = on; document.body.classList.toggle('pad', on);
-    for (const el of document.querySelectorAll('#h-abil .slot')) { const k = el.querySelector('.key'); if (!k) continue; if (k.dataset.kb === undefined) k.dataset.kb = k.textContent; k.textContent = on ? (PAD_GLYPH[el.dataset.id] || k.dataset.kb) : k.dataset.kb; k.classList.toggle('w', (on ? k.textContent : k.dataset.kb).length > 1); }
+    if (on) for (const e of document.querySelectorAll('[data-pad]')) e.textContent = this.glyph(e.dataset.pad);
+    for (const el of document.querySelectorAll('#h-abil .slot')) { const k = el.querySelector('.key'); if (!k) continue; if (k.dataset.kb === undefined) k.dataset.kb = k.textContent; k.textContent = on ? (PAD_GLYPH[el.dataset.id] ? this.glyph(el.dataset.id) : k.dataset.kb) : k.dataset.kb; k.classList.toggle('w', (on ? k.textContent : k.dataset.kb).length > 1); }
   }
   down(i) { return this.cur[i] > 0.5; }
   hit(i) { return this.cur[i] > 0.5 && this.prev[i] <= 0.5; }
@@ -89,10 +94,12 @@ export class Pad {
       if (f.type === 'range' && (d === 'l' || d === 'r')) { if (d === 'l') f.stepDown(); else f.stepUp(); f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); return; }
       let n = this.nearest(f, items, d); if (n && n.matches('.chap') && !f.matches('.chap')) { const on = items.find((e) => e.matches('.chap.on')); if (on) n = on; } /* STORY:pad stepping into the chapter list lands on the picked chapter */ if (n) this.focus(n);
     }
+    if (window.__dmPrefs && (this.hit(B.LB) || this.hit(B.RB))) window.__dmPrefs.step(this.hit(B.RB) ? 1 : -1);
     if (this.hit(B.A)) { if (!f) this.focus(items.find((e) => e.matches('.mode.on')) || items.find((e) => e.matches('.btn.pri')) || items[0]); /* STORY:pad */ else if (f.type !== 'range') f.click(); }
     if (this.hit(B.B)) {
       if (root.id === 'dm-note') { const b = root.querySelector('[data-back]'); if (b) b.click(); }
       else if (root.id === 'help') root.classList.add('hidden');
+      else if (root.id === 'pause' && window.__dmPrefs && window.__dmPrefs.back()) { /* from the settings to the list */ }
       else if (root.id === 'pause') { const r = document.getElementById('p-resume'); if (r) r.click(); }
       else if (root.id === 'menu') { const bk = root.querySelector('.mn-view:not(.hidden) .mn-back'); if (bk) bk.click(); }   /* the title screen: B goes back one view */
     }

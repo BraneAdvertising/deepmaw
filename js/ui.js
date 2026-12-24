@@ -9,6 +9,7 @@ import { clamp, fmtTime, fmtSize, fmtNum, TAU } from './util.js';
 import { WEATHERS } from './weather.js';
 import { SEA_EDGE0 } from './farsea.js';   /* OPEN SEA */
 import { ICON, paintFallback } from './ui_art.js';
+import { label as keyLabel } from './keys.js';
 import { snapPortrait } from './ui_portrait.js';
 import { fillPortraits } from './ui_menuart.js';
 
@@ -50,7 +51,7 @@ function survUi(on) {
 export class HUD {
   constructor() {
     this.root = $('hud'); this.acc = 0; this.mapAcc = 0; this.hintT = 0; this.slots = {}; this.rows = {}; this.mapBase = null; this.built = false; this.clock = 0; this.stage = -1; this.ws = [];
-    this.mapC = $('h-map'); this.mapX = this.mapC.getContext('2d'); this.toasts = [];
+    this.mapC = $('h-map'); this.mapX = this.mapC.getContext('2d'); this.mapW = this.mapC.width; this.mapK = 1; this.toasts = [];
     this.buildHealth(); this.buildAbilityBar(); this.bindPause(); this.tierUI = new TierHud(); // ---- SCALE ----
     if (!document.body.dataset.stage) document.body.dataset.stage = '2';
   }
@@ -111,9 +112,9 @@ export class HUD {
       bar.appendChild(d); this.slots[id] = { el: d, ic: d.querySelector('.ic'), pips: d.querySelectorAll('.pips i'), cdo: d.querySelector('.cdo'), cdn: d.querySelector('.cdn'), n: d.querySelector('.n'), pb: d.querySelector('.pb'), base: 'slot' };
     }
   }
-  bindPause() {
-    this.muteEl = $('p-mute');
-  }
+  bindPause() {}
+  /** the caps on the claws: the player's own keys (js/keys.js), or the gamepad's buttons while one is in use */
+  keyCaps() { const pad = this.game && this.game.pad; for (const id of ORDER) { const k = this.slots[id].el.querySelector('.key'), kb = keyLabel(id); k.dataset.kb = kb; k.textContent = pad && pad.on ? pad.glyph(id) : kb; k.classList.toggle('w', k.textContent.length > 1); } }
   /* STORY: the story object is made after reset(), so game.begin() calls this again once it exists (or is gone) */
   modeLabel(g) { put($('h-mode'), g.cfg.story && g.story && g.story.ch ? `CHAPTER ${g.story.ch.n} · ${g.story.ch.title}` : { duel: 'DUEL', solo: 'SOLO FEAST', free: 'FREE PLAY', survival: 'SURVIVAL' }[g.cfg.mode] || ''); }
   reset(g) {
@@ -135,8 +136,8 @@ export class HUD {
     this.tierUI.update(g, true); if (g.player) { this.setForm(g.player); this.setStage(stageOf(g, g.player)); }
   } // ---- SCALE ---- after an ascension: new minimap, chip, dots
   showHud(on) { this.root.classList.toggle('hidden', !on); document.body.classList.toggle('playing', on); }
-  showPause(p) { $('pause').classList.toggle('hidden', !p); if (p) { const g = this.game, c = g && g.story && g.story.checkCfg ? g.story.checkCfg() : null; $('p-check').classList.toggle('hidden', !c); }   /* STORY: the last checkpoint */ if (p) $('p-mute').textContent = this.game && this.game.audio.muted ? 'Sound: OFF' : 'Sound: ON'; }
-  setMuted(m) { if ($('p-mute')) $('p-mute').textContent = m ? 'Sound: OFF' : 'Sound: ON'; }
+  showPause(p) { $('pause').classList.toggle('hidden', !p); if (p) { const g = this.game, c = g && g.story && g.story.checkCfg ? g.story.checkCfg() : null; $('p-check').classList.toggle('hidden', !c); }   /* STORY: the last checkpoint */ }
+  setMuted(m) { if (this.game && this.game.state === 'play') this.feed(m ? 'Sound off' : 'Sound on'); }
   setForm(m) { const fm = m.pal.forms[formOf(m)]; put($('h-name'), document.body.classList.contains('touch') ? fm : `${m.name} · ${fm}`); }   // phones: the form title alone (the full line was clipped)
   get feel() { return FEEL; } // the game reaches the Katamari-feel layer through hud.feel (optional-chained there)
   // toasts / banners are routed through the feel.js director (own container under the timer; queue, merge, rate cap)
@@ -228,9 +229,9 @@ export class HUD {
   buildMapBase(g) {
     this.isleMap = null; this.pctShown = undefined;
     if (g.tier > 0 && g.world.isles) { this.seamMap(g, 0); return; }
-    if (g.tier > 0) { const o = mapBaseTier(g, this.mapC.width); this.mapExt = o.ext; this.mapS = o.s; this.mapBaseCanvas = o.canvas; this.mapBlocks = new Map(); this.mapT = 0; return; } // ---- SCALE ---- tier worlds: macro texture / height field, no buildings
-    const S = this.mapC.width, W = g.world, ext = W.R0 * 1.42; this.mapExt = ext; this.mapS = S / (2 * ext);
-    const b = (this.mapBase = document.createElement('canvas')); b.width = b.height = S; const c = b.getContext('2d');
+    if (g.tier > 0) { const o = mapBaseTier(g, this.mapW * 2); this.mapExt = o.ext; this.mapS = o.s / 2; this.mapBaseCanvas = o.canvas; this.mapBlocks = new Map(); this.mapT = 0; return; } // ---- SCALE ---- tier worlds: macro texture / height field, no buildings
+    const S = this.mapW, W = g.world, ext = W.R0 * 1.42; this.mapExt = ext; this.mapS = S / (2 * ext);
+    const b = (this.mapBase = document.createElement('canvas')); b.width = b.height = S * 2; const c = b.getContext('2d'); c.scale(2, 2);
     const gr = c.createRadialGradient(S / 2, S / 2, S * 0.1, S / 2, S / 2, S * 0.72); gr.addColorStop(0, '#0f5a78'); gr.addColorStop(1, '#06223a'); c.fillStyle = gr; c.fillRect(0, 0, S, S);
     const toM = (x, z) => [(x + ext) * this.mapS, (z + ext) * this.mapS];
     const path = (rf) => { c.beginPath(); for (let i = 0; i <= 160; i++) { const th = (i / 160) * TAU, r = W.coastR(th) * rf; const [px, pz] = toM(Math.cos(th) * r, Math.sin(th) * r); i ? c.lineTo(px, pz) : c.moveTo(px, pz); } c.closePath(); };
@@ -241,7 +242,7 @@ export class HUD {
   // ---- ONE WORLD ---- the map of a sea world. One canvas of the whole sea (islands by height), drawn through a view (centre + half extent) that starts as exactly the
   // previous map and widens with the hero's size; the previous map itself stays on top of its patch as the close-up (inset) while that patch is large on screen.
   seamMap(g, K) {
-    const W = g.world, S = this.mapC.width, old = this.isleMap, P = g.player;
+    const W = g.world, S = this.mapW, old = this.isleMap, P = g.player;
     const inset = K ? { cv: old ? old.cv : this.mapBaseCanvas, ext: (old ? old.E : this.mapExt) * K, blocks: old ? null : this.mapBlocks, K, isl: W.home || null } : null;
     const ext = K ? (old ? old.ext : this.mapExt) * K : Math.max(8, (W.home ? W.home.rad : 10) * 1.3);
     this.isleMap = { W, E: W.E, N: 640, cv: null, inset, ext, cx: old ? old.cx * K : 0, cz: old ? old.cz * K : 0, ext0: ext, R0: P ? P.R : 1.4, dead: -1 };
@@ -286,7 +287,8 @@ export class HUD {
     c.restore();
   }
   drawMap(g) {
-    const c = this.mapX, S = this.mapC.width; c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 1, 0, TAU); c.clip();
+    const c = this.mapX, S = this.mapW, k = document.body.classList.contains('touch') ? 1 : Math.min(3, Math.max(1, (window.__dmUz || 1) * Math.min(2, window.devicePixelRatio || 1)));   /* as many dots as the map has on the screen */
+    if (k !== this.mapK) { this.mapK = k; this.mapC.width = this.mapC.height = Math.round(S * k); } c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 1, 0, TAU); c.clip();
     if (this.isleMap) return this.drawMapIsles(g, c, S);
     /* OPEN SEA: out at sea the map zooms out so that the island and the swimmer both stay on it, with the reef banks as pale spots and the reach of the swim as a faint ring */
     const P0 = g.player, F = g.world.far, zw = F && P0 ? Math.max(1, Math.hypot(P0.x, P0.z) / (0.86 * this.mapExt)) : 1; this.mapZ = this.mapZ > 0 && Math.abs(this.mapZ - zw) < 1.5 ? this.mapZ + (zw - this.mapZ) * 0.35 : zw; if (this.mapZ < 1.01) this.mapZ = 1;
@@ -296,7 +298,7 @@ export class HUD {
       for (const m of F.marks) { if (m.type !== 'bank' && !(m.type === 'mount' && m.top < 130)) continue; const [px, pz] = toM(m.x, m.z), r = Math.max(2.5, m.r * 1.5 * ms); c.fillStyle = m.type === 'bank' ? 'rgba(110,215,205,0.75)' : 'rgba(70,140,170,0.6)'; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); }
       const w = S / Z; c.save(); c.beginPath(); c.arc(S / 2, S / 2, w / 2 - 1, 0, TAU); c.clip(); c.drawImage(this.mapBaseCanvas, (S - w) / 2, (S - w) / 2, w, w); c.restore();
       if (g.world.guests) for (const q of g.world.guests) { if (q.up <= 0) continue; const [px, pz] = toM(q.cx, q.cz); c.fillStyle = '#c9b27c'; c.beginPath(); c.arc(px, pz, Math.max(2, q.rad * 0.85 * ms), 0, TAU); c.fill(); c.fillStyle = '#5f8f3e'; c.beginPath(); c.arc(px, pz, Math.max(1.2, q.rad * 0.7 * ms), 0, TAU); c.fill(); }
-    } else c.drawImage(this.mapBaseCanvas, 0, 0);
+    } else c.drawImage(this.mapBaseCanvas, 0, 0, S, S);
     this.mapT += 0.12; if (this.mapT > 0.5 || !this.mapF) { this.mapT = 0; this.mapF = true; for (const o of this.mapBlocks.values()) { let n = 0, n0 = 0; for (const b of o.bs) { n += b.count; n0 += b.initialCount; } o.f = n0 ? n / n0 : 0; } }
     for (const o of this.mapBlocks.values()) { const [px, pz] = toM(o.x, o.z); c.fillStyle = `rgba(${Math.round(200 - 140 * (1 - o.f))},${Math.round(190 - 130 * (1 - o.f))},${Math.round(170 - 110 * (1 - o.f))},${0.35 + 0.5 * o.f})`; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); if (o.f < 0.4) { c.fillStyle = 'rgba(30,20,20,0.5)'; c.fillRect(px - bw / 2, pz - bw / 2, bw, bw); } }
     for (const m of g.monsters) { if (!m.alive) continue; const [px, pz] = toM(m.x, m.z), r = m === g.player ? 5 : 4; c.fillStyle = m.pal.ui; c.shadowColor = m.pal.ui; c.shadowBlur = 8; c.beginPath(); c.arc(px, pz, r, 0, TAU); c.fill(); c.shadowBlur = 0; if (m === g.player) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, pz, r + 2, 0, TAU); c.stroke(); const a = g.camYaw; c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.moveTo(px, pz); c.arc(px, pz, 34, -a + Math.PI / 2 - 0.5 - Math.PI / 2 * 0, -a + Math.PI / 2 + 0.5 - Math.PI / 2 * 0); c.closePath(); } }
