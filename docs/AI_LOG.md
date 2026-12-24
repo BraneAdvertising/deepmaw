@@ -3367,6 +3367,85 @@ Added after part 9: the hospital was looked at in the town of seed 7 (wing at -6
 **Not verified:** a real graphics card; the thrusters and wounds in a match; GORMAUL at R 40 still goes down to 0.46 of its hip height at a start.
 **Open:** the new GORMAUL model has not come on h33/late (no new files in kaiju/gormaul).
 
+## 2026-12-24 Round 33, story lane (branch h33/story), part 3: last web piece, the first minute
+- Asked by the lead (play lane's finding): the newsreel took over a minute, the first minute of play brought 1 to 3 creatures.
+- js/story.js: the newsreel runs 36 s (71 s before; asked for were about 30); its other recorded lines are no longer used. Chapter 1 goes straight to the hero's card (js/story_open.js has no entry for it any more). firstBites: 16 small shells round the hero.
+- Measured with a pilot that walks to the nearest edible thing, chapter 1, low quality off, one run: first bite after 1.0 s, the tenth after 31.6 s.
+- Credits: no line says any more that all sound is synthesised (since part 1).
+- Tests: story.js reel PASS. Not run again: the rest.
+
+
+## 2026-12-24: round 33, GORMAUL as a completely new model
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, a148e7f and b078adb (clay), 6d24ecc (model in the game), and the commit of this entry
+- Goal: replace the ape by a new, real ape after two reference pictures (docs/art/ref on h33/next): four forms, same bones and anchors, plain GLB that another engine can read, in three steps with a sheet after each.
+- Changed:
+  - `tools/ape/` (new): the ape sculpted in code, its game mesh, maps, bones, weights, face shapes and export (README there). No outside models, scans or pictures were used.
+  - `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`, `kaiju/NOTES.md`: the new model and its figures. Joint and anchor positions, triangles, charge moves and breakable nodes changed; bone names and parents did not. Forms 0 to 2 have five extra tail bones, `x_tail_1` .. `x_tail_5`.
+  - `js/skinlight.js`: GORMAUL's branch was a net of basalt cracks over the whole body; it is leather now, the rock is in the model. `js/weight.js`: the new `fur` material counts as hard material, not as skin.
+  - `js/swim.js`, `js/kaijuAnim.js`: float height, dive pitch and a stretch of the dived spine, because the new trunk stands steeper (swim_anim failed three GORMAUL checks before).
+  - `tools/dev/apeshots.js` (new): pictures of the ape in the game.
+- Size, new against old: form 3 37,806 / 13,341 / 1,345 triangles (41,914 / 12,990 / 1,568), 10.4 MB (9.9); form 0 23,668 / 9,495 / 1,336 triangles, more than before (about 18,700 / 7,200 / 1,600), 4.8 MB. Draw calls per ape at LOD0: 17 (60).
+- Tests on 6d24ecc, all PASS: melee, smoke, combat (23 PASS), mobile, wet_fight, body, weight, units, restart_chunks, alive. On the same js and models before the commit, all PASS: swim_anim (85), kaiju, skin, kaiju_assets. alive failed once in an earlier run on a DEEPMAW check (1.976 against 1.908) and passed in the two runs after it. run_all.sh was not run as a whole; no story chapter was run.
+- Frame time new / old (a90fac9), software renderer, 960x540, medium, day, medians of three: R 1.5 1.00, R 26 1.02. Both at LOD1, the level the game chose at that distance.
+- An independent glTF importer reads forms 0 to 3 and one phone file: 39 bones (44 with the tail), one clip. Not opened in Godot.
+- Looked at: docs/art/r33/ape_1_clay.jpg (an earlier state of the shape), ape_2_textured.jpg, ape_3_game.jpg (standing, walking, roaring, biting, wounded, charged, swimming; day; standing and roaring at night).
+- IMPORTANT before any publishing: `kaiju/assets.json` and `assets.main.json` still point to the uploads of the OLD ape. Its eight GLBs (4 forms, 4 phone files) must be uploaded and both maps changed together with game.json and the side maps, or the online game puts the old mesh on the new bones and maps.
+- Open: weaker than the reference are the hair (reads as clumps, not strands, close up), the closed mouth, which looks calm instead of angry, and the hands, which are always fists (one bone for all fingers). The shapes chg_2, chg_5 and wound_open are gone (the bones and maps still show charge and wounds). Clearance of limbs against the body has not been swept for the new shape.
+- Not verified: a real graphics card, phones by eye, online, Godot, motion by eye, High and Ultra, the merge with h33/next (js/flesh.js there also works on these models).
+
+## 2026-12-24: round 33, GORMAUL, second pass: head, proportions, hair, chest beating
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, bf67994 (merge of h33/next 1e63e72), 4f3b24b (head, tools only), and the commit of this entry (models, js, pictures)
+- Goal: the lead's two lists after the first pass: face like the reference with the mouth shut and open, smaller low head, no forehead spike, real hair, no white fringe at night, fingers apart, crouching young form, weight in the walk, chest beating.
+- Changed:
+  - `tools/ape/ape.py`, `sdf.py`, `parts.py`, `mesh.py`, `rig.py`, `paint.py`: skull, brow, eyes, nose, lip, folds and teeth anew; creases that follow the surface; heavier forearms and fists, separate fingers and thumb, smaller titan head carried low; the young form is the same beast in small, crouching; brow thorns; rock slabs with one raised edge; hair as narrow locks that lie on the skin, six strips of fine hairs. `headclay.py` (new): the bare head in clay.
+  - `tools/ape/glb.py`, `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`, `kaiju/NOTES.md`: new models; side maps in one `_maps.webp` per form.
+  - `js/flesh.js`: GORMAUL's part removed, it shaped the old body. In the merge of `js/skinlight.js` GORMAUL keeps the leather, FERROX has the panels of h33/next.
+  - `js/bc7.js`: the compressor threw alpha away, so the hair cards were solid planks. Blocks with an uneven alpha now keep it; blocks that are fully opaque take the same path as before.
+  - `js/kaijuModel.js`, `js/skinlight.js`, `js/weight.js`: hair is lit on both sides like the skin below it and takes a third of the rim light; GORMAUL's rim is 0.45 of the others'.
+  - `js/kaijuAnim.js`: the roar beats the chest, one fist after the other, slower the larger it is (measured: distance of the fists from the chest bone 0.76 against 1.35 R, changing sides); the shoulders roll over the planted fist in the walk. `js/swim.js`: float height.
+- Size: form 3 43,060 / 13,909 / 1,260 triangles, 10.7 MB; form 0 26,538 / 9,630 / 1,318, 5.2 MB. Geometry in memory at medium against the old model as h33/next draws it: 8.5 MB against 16.8 (R 26), 5.8 against 10.9 (R 1.5). The textures have the same number and size as before.
+- Frame time new / old (h33/next 1e63e72), software renderer, 960x540, medium, day: R 26 about 1.05 (two runs each), R 1.5 about 1.11 (four runs each; single runs scatter by 15 percent). More than the first pass; the hair is the likely reason, not proven.
+- Tests, PASS: kaiju, kaiju_assets, melee, smoke, combat, speed, body, skin, weight, alive, units, restart_chunks, mobile, wet_fight, moves. After them only the float height in js/swim.js changed. swim_anim failed two GORMAUL checks before that change; after it, it failed once on a FERROX check (foot_L jumps 0.449 when it runs aground) and passed (85) on the repeat. run_all.sh and the story chapters were not run.
+- Looked at: docs/art/r33/ape_4_head.jpg (head beside the references, hair not yet done), ape_5_game.jpg (in the game, day and night).
+- STILL TRUE before any publishing: `kaiju/assets.json` and `assets.main.json` point to the uploads of the OLD ape; the eight GLBs must be uploaded and both maps changed together with game.json and the _maps files.
+- Open: one bone moves all fingers, so a hand opens only as a whole; the FERROX check above is not steady; the web copy is the only one made (no 60k / 4K version for the other engine yet).
+- Not verified: a real graphics card (the alpha blocks of js/bc7.js ran only on the software renderer), phones by eye, online, Godot, motion by eye, High and Ultra.
+
+## 2026-12-24: round 33, GORMAUL, third pass: coat, colour, eyes, plates, fingers
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, the commit of this entry (models, js, pictures)
+- Goal: the lead's finishing list: lids that cut the iris and a glow only as a rim, hair round the face, charcoal instead of brown, ears, pale thin brow thorns, larger overlapping plates with lava in the gaps, finger bones; one sheet by day, night and rain.
+- Changed:
+  - `tools/ape/*`, `kaiju/gormaul/*`, `kaiju/game.json`, `kaiju/manifest.json`, `kaiju/NOTES.md`: all of the above. New bones `x_thumb`, `x_finger_1`, `x_finger_2` per hand (the last two move two fingers each); every old bone keeps its name and parent.
+  - `js/kaijuAnim.js`: GORMAUL's fingers open for sweeps, jumps, strokes, lying down and a little as a hand leaves the ground; fists otherwise. `js/skinlight.js`: its colour tones are neutral instead of warm.
+  - `tools/dev/apeshots.js`: MOOD=rain; it lets the spray settle before a titan's picture.
+- Size: form 3 41,918 / 13,281 / 1,164 triangles, 10.5 MB; form 0 25,092 / 8,835 / 1,168, 5.0 MB. Geometry in memory, medium, new against old model: R 26 8.4 / 16.8 MB, R 1.5 5.6 / 10.9 MB.
+- Frame time new / old (h33/next 1e63e72), software renderer, 960x540, medium, day, two runs each: R 26 1.02 and 1.02; R 1.5 1.00 and 1.10.
+- Tests on this state, all PASS: kaiju, kaiju_assets, swim_anim (85), melee, smoke, combat, speed, body, skin, weight, alive, units, restart_chunks, mobile, wet_fight, moves. run_all.sh and the story chapters were not run.
+- Looked at: docs/art/r33/ape_6_final.jpg (R 26 and R 1.5, day, night, rain, beside the references). The cheeks that stretched at the widest roar are covered by hair and hold at 74 degrees in the renders. The pale patch on the titan's crown is the side of the crest that the sun lights.
+- STILL TRUE before any publishing: the eight GLBs must be uploaded and `kaiju/assets.json` and `assets.main.json` changed together with game.json and the _maps files.
+- Open: the titan's ears are mostly hidden by its hair; the young form's lava shows on the hands, little on the shoulders; a thin light line on hands, feet and rock while it roars; no 60k / 4K copy for the other engine yet.
+- Not verified: a real graphics card, phones by eye, online, Godot, motion by eye, High and Ultra.
+
+## 2026-12-24: GORMAUL for the engine version
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, ab3465f and d57fba3 (merges of port/next), ae7092f, and the commit of this entry
+- Goal: the larger copy of the new ape in godot/assets/kaiju, read by the engine like the other monsters: 60k triangles near, 4K colour and normal, half for the young forms, hair cut by alpha that keeps its density with distance; a sheet in the town beside DEEPMAW.
+- Changed:
+  - `godot/assets/kaiju/gormaul_f0..3.glb`: new. Triangles near / middle / far: 29,792 / 12,042 / 1,420; 30,282 / 12,248 / 1,388; 57,772 / 16,994 / 1,538; 59,118 / 17,400 / 1,612. Pictures: colour and normal 4096 (forms 2, 3) and 2048 (0, 1), the rest half that. Files 6.2, 6.3, 14.1, 14.4 MB. Packed for the card, form 3 takes about 51 MB (sizes of the imported files), without the second skin.
+  - `godot/assets/kaiju/gormaul_f*_hurt, _torn, _when.webp`: made from the new model; the ones on port/next belonged to the old ape's atlas and would have put wounds in the wrong places. `tools/port/kaiju_maps.py` leaves GORMAUL out now, `tools/ape/engine.py` makes them.
+  - `godot/game/Kaiju/KaijuModel.cs`: the material `fur` keeps the engine's own material, like eyes and mouth, because kaiju_skin.gdshader does not cut by alpha (the hair was solid planks). So hair shows no wounds and no charge light.
+  - `tools/port/textures.py`, `kaiju_import.sh`: "preserve alpha test coverage" for GORMAUL's colour. A working copy that ran neither has thinner hair far away.
+  - `godot/game/Kaiju/PairDemo.cs`, `godot/demo/pair.tscn` (new): monsters side by side in the town, by hour and weather.
+  - `tools/ape/`: engine.py (new), large budgets (APE_BIG=1), pictures painted in bands, ears of the titan clearer of its hair, lava on the young one's shoulders. The last two are NOT in the web models.
+- Tests: godot/test 203 PASS, 1 FAIL: "body: GORMAUL R 0.4 turn", slip 2.179 (the old ape had 1.222): the smallest one spinning on the spot slides on its fists, which stand further out than the old ones. Not fixed; walk, stop, hill, kerbs and swimming pass at every size. The web game's tools/test/kaiju.js passes on ab3465f. The other test sets of the port were not run.
+- Looked at, Vulkan Forward+ on a software card: docs/art/port/ape_town.jpg (R 8, 1.2 and 26; day, night, rain, late sun), standing, walking, roaring, wounded and charging in the kaiju scene.
+- Web version: whoever takes the ape into the web beta should merge ba8b7a8, not the head of this branch, because port/next brings web changes marked NOT TESTED YET.
+- Open: the port's roar has no chest beating (angles in js/kaijuAnim.js, DRUM) and does not use the finger bones; the slide above.
+- Not verified: a real graphics card, frame time in the engine, the Windows build, motion by eye.
+
 ## 2026-12-24 · speed lane (h33/speed) · port: cost of the merges, loading, memory, exported game
 **Goal** (lead session): find and cut what the last merges cost; loading time; memory by part; the exported game with falling houses. All numbers: docs/PORT_SPEED.md, first section.
 **Fault found:** export_presets.cfg said `build.txtassets/sound/*.pak` (a comma missing), so build.txt and the recorded sounds (cues.pak, beds.pak) were not asked for in exported games. Fixed; the name cues.pak is in the new Linux build. Not listened to.
@@ -3433,3 +3512,12 @@ Cost: the picture of the test's torn house has 9732 triangles, before 6138; work
 **Tests, port/next merged in (31c44854):** godot/test 214 passed, 0 failed (8 new, `HabitChecks.cs`); fight all passed (52 / 49 / 47 / 52 %). modes, city, scale, sound, story, net_test not run (no rule touched here).
 **Pictures:** docs/art/port/kaiju_moods.jpg, kaiju_torpedo.jpg.
 **Not verified:** GORMAUL's throw in a picture; the eyes close up (the head turning is checked and seen); all of it in a played match; a real graphics card.
+
+## 2026-12-24 · kaiju lane (h33/anim) · the engine's GORMAUL from h33/late; what the fight lane saw in its strips
+**Merged:** h33/late 2b64ddd2. Its finer ape (up to 60k triangles, 4K colour and relief) went through `tools/port/kaiju_maps.py <his .glb files>`, which takes the pictures out as for the others; his _hurt, _torn, _when are the late lane's, moved to assets/kaiju/hide. KaijuModel.cs and kaiju_import.sh kept from here, with the late lane's "preserve alpha test coverage" for his hair and its cut at 0.5. GORMAUL has tail bones in the small forms now; he still sweeps with his arms.
+**The fight lane's five points:** (1) DEEPMAW rams with its skull from the side, SKRITCH rises, leans in and rakes; (2) fists are laid on the victim's trunk, back and knees bend for a small one, arm sweeps go lower for it; (3) guard is a pose of its own for each species, readable from behind; (4) a beaten one falls away from the blow, by Monster.KnockX/KnockZ (from straight ahead or behind still by chance); (5) heads look down at small rivals (to 44 degrees, was 16).
+**Also:** GORMAUL beats his breast in the roar, with the late lane's angles, slower the bigger he is.
+**Tests:** godot/test 218 passed, 0 failed (4 new: the side of the fall); fight all passed (52 / 49 / 47 / 52 %). modes, city, scale, sound, story, net_test not run.
+**Pictures:** docs/art/port/kaiju_blows.jpg (against equal, half and double size), kaiju_guard.jpg (from behind, and the roar).
+**Not verified:** video memory and loading time with the 4K ape; arm sweeps against a small one in a picture; a played match; a real graphics card.
+**Open:** fur shows neither wounds nor charge light; finger bones not used.
