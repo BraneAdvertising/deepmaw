@@ -58,6 +58,6 @@ public partial class Stage : Node3D
             /* night and rain: lamps, drops and mirrors have programs of their own */
             Tell(l); look.Hour = 22; look.Now = LookWeather.Of("rain"); cam.LookAtFromPosition(new Vector3(4, 7, 40), new Vector3(0, 5, -80)); houses?.Sample(new Vector3(4, 7, 26), w.Time); Draw(1, cam, hero, 0); also(); for (int i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); }
         Tell(was); houses?.EndSample(); if (Main.Arg("play") != null) GD.Print($"READY warm-up took {(Time.GetTicksMsec() - from) / 1000f:F1} s"); houses?.EndSample(); toured = true; look.Warming = false; look.Hour = hr; look.Now = sky; look.Dry(sky);
-        q.Set(was); cam.GlobalTransform = at;
+        q.Set(was); cam.GlobalTransform = at; SeaModels.SeaAnimal.First(); await Look.Built(this);
     }
 }
