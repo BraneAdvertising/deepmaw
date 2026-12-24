@@ -21,6 +21,12 @@ public interface IBrawl : ISystem
     void Rest(int id);
     bool Fighting(int id);
     void Heal(int id, float share);
+    /// <summary>Asked in every step in which one could swallow the other. True: now. False: not yet, it struggles in the jaws or has just got away.</summary>
+    bool Seize(int id, int prey) => true;
+    /// <summary>It has that one in its jaws to swallow it.</summary>
+    bool Seizes(int id, int prey) => false;
+    /// <summary>In somebody's jaws: pulling (bite, again and again) helps.</summary>
+    bool Held(int id) => false;
     /// <summary>Whoever lies on the ground stays there this much longer.</summary>
     void Stay(int id, float seconds);
     /// <summary>A monster comes into the match.</summary>
