@@ -34,7 +34,7 @@ public partial class KaijuView : Node3D
     /// <summary>For demos without a match: it stands on this island.</summary>
     public KaijuView(Monster monster, Island isle) { m = monster; ground = new MatchGround(isle); }
     /// <summary>One grown form of this monster in the scene, with the shapes of its face looked up once.</summary>
-    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2, Tongue = -2; public bool Licks; public float Lit; }
+    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public readonly Dictionary<string, ShaderMaterial> Plain = new(); public bool Own; public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2, Tongue = -2; public bool Licks; public float Lit; }
     public override void _Ready()
     {
         if (m.Species == Species.Ferrox) AddChild(jets = new FerroxJets());
@@ -43,7 +43,7 @@ public partial class KaijuView : Node3D
     }
     Body Make(KaijuModel model)
     {
-        var b = new Body(); b.Node = model.Body(out b.Bones, out b.Pack, b.Hides); b.Node.Visible = false; AddChild(b.Node); Fx.Body(b.Node); /* burnt ground is not painted on it */
+        var b = new Body(); b.Node = model.Body(out b.Bones, out b.Pack, b.Hides, b.Plain); b.Node.Visible = false; AddChild(b.Node); Fx.Body(b.Node); /* burnt ground is not painted on it */
         for (int k = 0; k < Mover.ShapeNames.Length; k++) foreach (var n in b.Pack.Pictures) { int i = n.FindBlendShapeByName(Mover.ShapeNames[k]); if (i >= 0) b.Faces.Add((k, n, i)); }
         foreach (var p in b.Pack.Parts) if (p.EndsWith("_broken")) b.Plates.Add(p[..^7]); return b;
     }
@@ -53,10 +53,13 @@ public partial class KaijuView : Node3D
     {
         ground ??= World() is World w ? new MatchGround(w.Island) : new Level();
         if (shown != m.Form) { if (shown >= 0) bodies[shown].Node.Visible = false; bodies[shown = m.Form].Node.Visible = true; }
-        float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; Fighter ??= World()?.Match?.Brawl is Brawl b ? b[m.Id] : null;
+        float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; float nx = Num.Lerp(m.PrevX, m.X, blend), ny = Num.Lerp(m.PrevY, m.Y, blend), nz = Num.Lerp(m.PrevZ, m.Z, blend);
+        /* a rival that is small in the picture gets a new pose only every second or fourth time; between them it is carried along as it is. Not while it fights, is held, falls or has just changed its form */
+        owed += dt; if (!m.IsPlayer && posed == shown && Saving && Every() is > 1 and var every && ++skipped < every) { Position += new Vector3(nx - lastX, ny - lastY, nz - lastZ); (lastX, lastY, lastZ) = (nx, ny, nz); return; }
+        dt = owed; owed = 0; skipped = 0; posed = shown; (lastX, lastY, lastZ) = (nx, ny, nz); Posed++; Fighter ??= World()?.Match?.Brawl is Brawl b ? b[m.Id] : null;
         if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(f.Phase == Phase.Hold && f.Attack is not (Attack.Seize or Attack.Blow) && f.Site != Part.Trunk ? o.Mover.PlaceOf(f.Site) : o.Mover.Nearest(new(m.X, m.Y, m.Z)), o.Fighter?.Down > 0);   // the jaws go to the place they bite
         { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
-        mv.Update(m, ground, Num.Lerp(m.PrevX, m.X, blend), Num.Lerp(m.PrevY, m.Y, blend), Num.Lerp(m.PrevZ, m.Z, blend), m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt, Fighter);
+        mv.Update(m, ground, nx, ny, nz, m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt, Fighter);
         float left = Left(out var mouth); var root = new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z); if (left < 1 && mouth is Vector3 into) root = root.Lerp(into - Vector3.Up * 0.6f * r * left, Num.Smooth(1, 0.45f, left));   // down the throat
         Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r * left), root);
         var it = bodies[shown]; var body = it.Bones; Dress(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
@@ -72,12 +75,16 @@ public partial class KaijuView : Node3D
     {
         mouth = null; if (Fighter is { Holder: >= 0 } f) foreach (var o in live) if (o.m.Id == f.Holder && o.Fighter != null && o.Fighter.Victim == m.Id) { if (o.Fighter.Finish is Finish.None or Finish.Gulp or Finish.Smash && o.Mover != null) { var q = o.Mover.MouthAt; mouth = new Vector3(q.X, q.Y, q.Z); } return Brawl.Left(o.Fighter); } return 1;
     }
+    float owed, lastX, lastY, lastZ, seen; int skipped, posed = -1; public static bool Saving = Main.Arg("everypose") == null; /// <summary>For measuring: how many poses were worked out.</summary>
+    public static long Posed;
+    /// <summary>A new pose every so many pictures: 2 from a tenth of the picture's height down, 4 from a twentieth.</summary>
+    int Every() => seen < 20 || Fighter is { } f && (f.Attack != Attack.None || f.Holder >= 0 || f.Down > 0 || f.Stun > 0 || f.SweepT >= 0 || f.RayTime > 0 || f.Flying) || m.Air ? 1 : seen < 40 ? 2 : 4;
     /// <summary>Where the light on DEEPMAW's stalk hangs (after Draw); null for the others.</summary>
     public Vector3? Lure() { if (shown < 0 || m.Species != Species.Deepmaw) return null; var b = bodies[shown]; if (b.Tip == -2) b.Tip = b.Bones.FindBone("x_lure_3"); return b.Tip < 0 ? null : b.Bones.GlobalTransform * b.Bones.GetBoneGlobalPose(b.Tip).Origin; }
     /// <summary>Face, broken plates, glow and how finely it is drawn. Writes only what has changed.</summary>
     void Dress(Body b, Mover mv)
     {
-        if (GetViewport().GetCamera3D() is Camera3D eye) { float far = eye.GlobalPosition.DistanceTo(GlobalPosition) / Scale.X * Mathf.Tan(Mathf.DegToRad(eye.Fov) / 2) * 1.75f; int want = far < (m.IsPlayer ? 17 : 8) * (1 - (level > 0 ? 0.15f : 0)) ? 0 : far < 70 * (1 - (level > 1 ? 0.15f : 0)) ? 1 : 2; if (want != level) level = want; } b.Pack.Lod(level);   // the height in the picture decides: the second stage below a quarter of it for a rival, an eighth for a player's own monster
+        if (GetViewport().GetCamera3D() is Camera3D eye) { float far = eye.GlobalPosition.DistanceTo(GlobalPosition) / Scale.X * Mathf.Tan(Mathf.DegToRad(eye.Fov) / 2) * 1.75f; int want = far < (m.IsPlayer ? 17 : 8) * (1 - (level > 0 ? 0.15f : 0)) ? 0 : far < 70 * (1 - (level > 1 ? 0.15f : 0)) ? 1 : 2; if (want != level) level = want; seen = far; bool own = eye is ChaseCamera c && c.Who == m; if (own != b.Own) { b.Own = own; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("own"), own ? 1f : 0f); foreach (var h in b.Plain.Values) h.SetShaderParameter(Names.Of("own"), own ? 1f : 0f); } } b.Pack.Lod(level);   // the height in the picture decides: the second stage below a quarter of it for a rival, an eighth for a player's own monster
         if (level < 2) for (int i = 0; i < b.Faces.Count; i++) { var (shape, mesh, index) = b.Faces[i]; float w = mv.Face[shape]; if (mesh.Visible && Mathf.Abs(mesh.GetBlendShapeValue(index) - w) > 0.012f) mesh.SetBlendShapeValue(index, w); }
         int broken = Mathf.FloorToInt(mv.Broken * (b.Plates.Count + 0.99f)); while (b.Broken < broken && b.Broken < b.Plates.Count) b.Pack.Break(b.Plates[b.Broken++], true); while (b.Broken > broken) b.Pack.Break(b.Plates[--b.Broken], false);
         if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; foreach (var h in b.Hides) h.SetShaderParameter(Names.Of("charge"), b.Lit); }

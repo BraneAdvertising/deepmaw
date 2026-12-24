@@ -14,7 +14,7 @@ public sealed class Reel
         main = m; file = f; acts = Main.Arg("acts", "walk,run,turn").Split(','); n = (int)Main.ArgF("n", 8); at = Place(Main.Arg("at"), new(4, 40)); var w = m.World.Island; yaw = Main.ArgF("yaw", MathF.PI); float th = Main.ArgF("place", MathF.PI / 2), r = m.Player.R, d = w.CoastAt(th) + 60 + 9 * r; sea = Place(Main.Arg("sea"), new(MathF.Cos(th) * d, MathF.Sin(th) * d));
     }
     /// <summary>How long an act is filmed, and how long it has gone on before.</summary>
-    (float lead, float len) Times(string a) { float k = MathF.Sqrt(MathF.Max(1.4f, main.Player.R) / 1.4f); return a switch { "walk" => (2, 1.1f * main.Player.StrideLength / MathF.Max(0.1f, 0.6f * main.Player.Speed)), "run" => (2, 0.8f * main.Player.StrideLength / main.Player.Speed), "jump" => (1, 1.2f * MathF.Pow(k, 0.7f)), "eat" => (0.5f, 2.2f * MathF.Pow(k, 0.4f)), "emerge" => (2.2f * k, 2.6f * k), "dive" => (1.5f, 2.6f * k), "idle" => (5.8f, 5 * MathF.Sqrt(k)), "swim" => (2, 2.4f * MathF.Sqrt(k)), _ => (1.2f, 1.8f * MathF.Pow(k, 0.5f)) }; }
+    (float lead, float len) Times(string a) { float k = MathF.Sqrt(MathF.Max(1.4f, main.Player.R) / 1.4f); return a switch { "walk" => (2, 1.1f * main.Player.StrideLength / MathF.Max(0.1f, 0.6f * main.Player.Speed)), "run" => (2, 0.8f * main.Player.StrideLength / main.Player.Speed), "jump" => (1, 1.2f * MathF.Pow(k, 0.7f)), "eat" => (0.5f, 2.2f * MathF.Pow(k, 0.4f)), "emerge" => (2.2f * k, 2.6f * k), "dive" => (1.5f, 2.6f * k), "lens" or "between" => (0.07f, 1.6f), "idle" => (5.8f, 5 * MathF.Sqrt(k)), "swim" => (2, 2.4f * MathF.Sqrt(k)), _ => (1.2f, 1.8f * MathF.Pow(k, 0.5f)) }; }
     public bool Wet(string a) => a is "swim" or "dive" or "emerge" or "swimturn";
     /// <summary>The keys of an act at a moment (t from the first picture on).</summary>
     public void Keys(ref Command k)
@@ -23,7 +23,7 @@ public sealed class Reel
         switch (a)
         {
             case "run": k.Run = true; break; case "turn" or "swimturn": go += MathF.Max(0, t) * 1.3f; break; case "about": if (t > 0) go += MathF.PI; break; case "stop": on = t < 0 ? 1 : 0; break; case "start": on = t < 0 ? 0 : 1; break;
-            case "jump": k.Jump = t is > 0 and < 0.3f; break; case "eat": on = -1; break; case "roar" or "idle" or "stand": on = 0; break; case "bite": k.Bite = t is > 0 and < 0.2f; on = 0; break; case "sweep": k.Sweep = t is > 0 and < 0.2f; on = 0; break;
+            case "jump": k.Jump = t is > 0 and < 0.3f; break; case "eat": on = -1; break; case "roar" or "idle" or "stand" or "lens" or "between": on = 0; break; case "bite": k.Bite = t is > 0 and < 0.2f; on = 0; break; case "sweep": k.Sweep = t is > 0 and < 0.2f; on = 0; break;
             case "ray": k.Breath = t > 0; k.AimYaw = yaw; on = 0; break; case "guard": k.Guard = t > 0; on = 0; break; case "stomp": k.Stomp = t is > 0 and < 0.2f; on = 0; break; case "dash": k.Dash = t is > 0 and < 0.2f; break; case "dive": k.Down = t > 0; break; case "emerge": k.Down = t < -0.15f; k.Jump = t >= -0.15f; on = 0.6f; break;
         }
         if (on < 0) main.HuntOnce(ref k); else { k.MoveX = MathF.Sin(go) * on; k.MoveZ = MathF.Cos(go) * on; if (a == "walk") { k.MoveX *= 0.6f; k.MoveZ *= 0.6f; } }
@@ -36,7 +36,7 @@ public sealed class Reel
         {
             started = true; t = -lead; var p = main.Player; var o = Wet(a) ? sea : at; float r = main.Start; p.R = p.PrevR = r; p.Mass = Growth.MassOf(r); p.X = p.PrevX = o.X; p.Z = p.PrevZ = o.Y; p.Y = p.PrevY = Wet(a) ? -1.25f * r : main.World.Island.HeightAt(o.X, o.Y); p.Vx = p.Vz = p.Vy = 0; p.Sunk = 0; p.Air = false; p.Yaw = p.PrevYaw = Wet(a) ? yaw + MathF.PI : yaw; main.Eye.Yaw = p.Yaw; main.Eye.Pitch = Main.ArgF("pitch", 0.22f); if (a == "roar") main.Body.Mover?.Roar(1.4f);
         }
-        if (Main.Arg("hud") == null) foreach (var c in main.GetTree().Root.FindChildren("*", "CanvasLayer", true, false)) ((CanvasLayer)c).Visible = false; float next = len * taken / n; do { play(Dt); t += Dt; } while (t < next); shoot = true;
+        if (Main.Arg("hud") == null) foreach (var c in main.GetTree().Root.FindChildren("*", "CanvasLayer", true, false)) ((CanvasLayer)c).Visible = false; float next = len * taken / n; do { play(Dt); t += Dt; if (a is "lens" or "between" && main.World.Monsters.Count > 1) { var o = main.World.Monsters[1]; var p = main.Player; float b = a == "lens" ? 4.2f : 2.6f; o.R = o.PrevR = p.R * Main.ArgF("victim", 1); o.X = o.PrevX = p.X - MathF.Sin(yaw + 0.25f) * b * p.R; o.Z = o.PrevZ = p.Z - MathF.Cos(yaw + 0.25f) * b * p.R; o.Y = o.PrevY = main.World.Island.HeightAt(o.X, o.Z); o.In = default; o.Yaw = o.PrevYaw = yaw; } } while (t < next); shoot = true;
     }
     bool shoot;
     /// <summary>After the engine has drawn: takes the picture.</summary>
