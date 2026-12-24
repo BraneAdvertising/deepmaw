@@ -4980,3 +4980,17 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
+
+## 2026-12-24, port, effects lane (branch h33/fx), step 18: chapters 5, 6 and 8 looked at, falling towers seen from the player's place
+
+- Goal: the lead's order of 21:14 UTC: chapter 8's explosion, the soldiers of chapters 5 and 6, a tower falling next to the hero at R 12 and R 40, film strips on High, mend what looks poor.
+- Chapter 8: `StoryGame.cs`: the picture mode let the story run ahead and left the effects standing in chapters without soldiers, so every picture showed the first flash as a white dome. Only the pictures were wrong, not the game. They age along now. `Mushroom.cs`: the ring at the foot is a closed wall instead of loose balls (84 puffs, was 64), the stem a column instead of a string of beads (40, was 34).
+- Chapters 5 and 6, nothing to mend: tongue out, soldier gripped, drawn up, into the mouth, jaw shut (chapter 5 at 0:58, chapter 6 at 1:24, test player, High). The picture mode prints `MEAL soldier n at s` and names pictures to the hundredth of a second. A series has to begin before the meal; one that begins after it shows an empty mouth.
+- Towers, `FxTower.cs`: (1) the mass strikes with fast low dust, rubble and glass along its whole length when it comes to lie; before, the heap lay in clean air for about a second. (2) Seen from more than 90 m away a fall of a high mass raises a plume above the roofs, fewer puffs each when several fall at once. The first try hid the hero and cost 5.57 layers; now 1.45 at most.
+- Seen, not changed: at R 40 no tower topples whole beside the hero. Its body grinds the houses, they come down in pieces of 40 to 110 rooms. The strip at R 40 therefore shows it walking through midtown. In narrow midtown the camera often has a tower between itself and the hero (camera lane).
+- `FxGame.cs`: `--scene=tower --beside=1 [--along]`: the hero at the foot of the tower, the game's own camera; new `--scene=wade [--x --z --stop]`.
+- Cost: R 12 at most 4.53 layers for a moment (4.35 before; goal 2.8 is still missed there), up to 0.75 ms on one core in the run before the last changes; R 40 at most 1.45 layers, 1408 puffs, up to 1.2 ms on one core.
+- Pictures: docs/art/port/fx_step18_chapter5_tongue.jpg, _chapter6_tongue.jpg (enlarged and brightened), _chapter8_explosion.jpg (rows 1 and 2: before left, after right; row 3: after), _tower_r12.jpg, _wade_r40.jpg.
+- Tests: godot/test first run 304 passed, 1 failed ("the street lives", which has a time limit: 1.748 ms a step), second run on the same code 305 passed, 0 failed (0.969 ms). The first ran while other work was starting; that this was the reason is an assumption. story, fight, modes, net not run (only pictures changed).
+- Own mistakes: two rebuilds of the R 40 scene on a wrong guess (a struct compared by reference; a hero that had already felled the house); one game killed for memory because a stopped run had left its game behind.
+- Not verified: a real graphics card, anything in motion, the last R 12 strip was taken before the plume was made smaller (at R 12 the plume is off or small: not checked separately), Online.
