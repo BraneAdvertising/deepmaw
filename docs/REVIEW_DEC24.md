@@ -1,6 +1,133 @@
 # Code review of Dec 24 (read only, nothing was run; every point has to be proved before it is mended)
 
 
+# Texts a player sees
+
+# DEEPMAW text review (read-only: nothing edited, built or run)
+
+**How to use the table**
+- A script checked that every "old" text sits exactly on the line given. Every "new" text is the same length or shorter.
+- `\n` and `{...}` are literal code. Paths are relative to `godot/` unless they start with `tools/`.
+- **[V]** = recorded voice line. The recording is found by an exact match on the line's text or caption in `snd/vo/lines.json`. Change the matching entry there too, or the line goes silent.
+- `godot/game/Net/PartyPages.cs` has its own older wording. The menu switches those pages off (`OwnPages = false`), so I left it out.
+
+**Found while checking facts (from reading the code only, not run)**
+- **Seven settings look like they are never saved:** Look speed, Invert look, Vibration, Hold/Press once, Quick presses, Flashing and Hints. The save table at `game/Ui/UiSettings.cs:114-116` does not list them, and I found no other place that saves them. Someone who turns Flashing off for health reasons would get it back at the next start.
+- **How to play gives wrong heights:** forms change at R 1.8 / 6 / 17 times 2.3, which is about 4, 14 and 39 m, not 5, 13 and 30 (row 1).
+- **"Eat what is smaller than you" is not true:** the limit is 1.25 R against a height of 2.3 R, so about half your height. The HUD's own "eats up to" line shows this (rows 4-6).
+
+## A. Table, worst first
+
+| # | File:line | Old | New | Why |
+|---|---|---|---|---|
+| 1 | game/Ui/Screens.cs:61 | `{UiSettings.Length(5)}, {UiSettings.Length(13)} and {UiSettings.Length(30)}` | `{UiSettings.Length(4)}, {UiSettings.Length(14)} and {UiSettings.Length(39)}` | untrue numbers |
+| 2 | game/Story/StoryGame.cs:152 | `You have fallen too often.` | `Not this time.` | also shown when police catch you or a rival swallows you, so untrue |
+| 3 | game/Look/LevelOffer.cs:17 | `"Back" : "F9"` | `"View" : "F9"` | no "Back" button on today's pads, and the rest of the game says View. Better: `UiSettings.PadName((int)JoyButton.Back)`, which also gives Share on PlayStation |
+| 4 | game/Ui/Screens.cs:61 | `Touch anything smaller than you to eat it, and you grow. Bite what is too big to swallow.` | `Touch things up to half your size to eat them and grow. Bite whatever is too big to eat.` | untrue |
+| 5 | core/Progress/StoryMap.cs:32 | `Touch what is smaller than you to eat it.` | `Touch things half your size to eat them.` | untrue, stiff |
+| 6 | game/Ui/Coach.cs:22 | `Touch things *smaller than you* to eat them. *You grow.*` | `Touch things *half your size* to eat them. *You grow.*` | same |
+| 7 | game/Story/StoryGame.cs:145 | ` in a moment. Three times in all, for both of you, and it is over` | ` in a moment. Lives you share: Three` | unreadable; "Three" must stay, the code replaces it |
+| 8 | core/Progress/StoryMap.cs:64 | `Smash the checkpoints on the red line` | `Smash the roadblocks on the red line` | the goal says roadblocks; "checkpoint" is also the save point |
+| 9 | core/Progress/StoryMap.cs:90 | `Atomic breath on a downed FERROX` | `Blast FERROX while it is down` | goal has no verb (also a copy in UiDemo.cs) |
+| 10 | game/Ui/Coach.cs:34 | `Your first claw is full: ` | `Your power is ready: ` | nobody knows what a "claw" is |
+| 11 | game/Ui/Coach.cs:39 | ` fill this claw: *` | ` unlock *` | gives "Cars unlock Dash" |
+| 12 | game/Ui/Screens.cs:61 | `Food fills your claws. ` | `Food unlocks powers. ` | same |
+| 13 | game/Ui/Hud.cs:86 | `"hold it "` and `"again and again "` | `"hold "` and `"tap fast "` | urgent text; now reads "[click] tap fast to break free" |
+| 14 | game/Ui/PartyScreen.cs:19 | `Who eats the most? Whoever is swallowed comes back after five seconds.` | `Eat the most before 60% of the island is gone. Swallowed? You return.` | the end of the match was never explained |
+| 15 | game/Ui/Screens.cs:81 | `Choose the rivals, their number and your size` | `Choose your rivals. Grow until you are a star` | Free Play had no stated goal |
+| 16 | game/Ui/Screens.cs:111 | `Type the address your friend sees in the pause menu.` | `Type the address your friend sent you.` | the host copies it in the lobby |
+| 17 | core/Progress/StoryMap.cs:48 | `Stay out of the torchlight.` | `Avoid the flashlights.` | a US torch is a burning stick |
+| 18 | game/Ui/Coach.cs:30 | `You hardly grow here. The *white sign* leads to where there is much for your size.` | `Not much left here. The *white sign* points to more food for your size.` | stiff |
+| 19 | game/Ui/Coach.cs:31 | `The *gold sign* leads to what the goal asks for.` | `The *gold sign* points to your next goal.` | stiff |
+| 20 | game/Ui/Coach.cs:37 | `a manhole brings you elsewhere.` | `a manhole gets you away.` | stiff |
+| 21 | game/Ui/Coach.cs:28 | `Get houses between you and them, or go under water, until they lose you.` | `Hide behind buildings or dive until they lose you.` | too long during a chase |
+| 22 | game/Ui/Coach.cs:26 | `follow the *gold sign* to the *column of light* and eat it before the others do.` | `follow the *gold sign* and eat it before your rivals do.` | too long |
+| 23 | game/Ui/Coach.cs:27 | `is a rival that is worn out. Bring it down for a reward.` | `marks a tired rival. Knock it down for a reward.` | stiff |
+| 24 | game/Ui/Hud.cs:73 | `"Breath"` | `"Energy"` | the stamina bar clashes with Atomic Breath |
+| 25 | game/Ui/Hud.cs:68 | `("jump", "Dive")` | `("jump", "Leap")` | "Dive" means going under water everywhere else |
+| 26 | game/Ui/GameLink.cs:147 | `Not ready after all` | `Not ready yet` | odd |
+| 27 | game/Ui/GameLink.cs:147 | `"Begin now" : "Begin"` | `"Start now" : "Start"` | the set-up screens say START |
+| 28 | game/Ui/GameLink.cs:147 | `Begin alone, a friend may come later` | `Start alone, a friend can join later` | same |
+| 29 | game/Ui/GameLink.cs:146 | `The host begins the match.` | `The host starts the match.` | same |
+| 30 | game/Ui/GameLink.cs:145 | `"Free place"` | `"Open slot"` | not native |
+| 31 | game/Ui/GameLink.cs:145 | `"line cut"` | `"offline"` | not native; tools/port/net_test contains the same words, check it |
+| 32 | game/Ui/GameLink.cs:156 | `No word for some seconds` | `Waiting for a signal` | not native |
+| 33 | game/Ui/GameLink.cs:159 | `You watch {Who(o.Id)}. ` and `: the next one` | `Watching {Who(o.Id)}. ` and `: next player` | not native |
+| 34 | game/Ui/GameLink.cs:159 | `You were swallowed. You come back small` | `Swallowed. You will come back small` | shorter |
+| 35 | game/Ui/GameLink.cs:188 | `In the same house: the match stands in your friend's list. If not, they type ` | `Same house: the match shows up in your friend's list. If not, they type ` | "stands in" |
+| 36 | game/Ui/GameLink.cs:193 | `Elsewhere: your provider puts several homes behind one address, so nobody can reach you directly. Let your friend open the match, or use a free private network such as Tailscale on both computers.` | `Elsewhere: your internet provider shares one address between homes, so nobody can reach you. Let your friend host the match, or install Tailscale (free) on both computers.` | clearer |
+| 37 | game/Ui/PartyScreen.cs:20 | `The connection to the host was lost. This is what your computer knew.` | `Lost connection to the host. These are the last known results.` | odd |
+| 38 | game/Ui/PartyScreen.cs:20 | `You have fallen too often.` | `Knocked down too often.` | "fallen" sounds like tripping |
+| 39 | game/Story/StoryGame.cs:132 | `ONE MORE FALL AND IT IS OVER` | `ONE MORE KNOCKDOWN ENDS IT` | same word everywhere |
+| 40 | game/Ui/Words.cs:58 | `Win without falling once` | `Win without going down` | same |
+| 41 | game/Ui/GameLink.cs:270 | `Times you fell` | `Knocked down` | same |
+| 42 | game/Ui/Words.cs:59 | `Be chased once at most` | `One chase at most` | stiff |
+| 43 | game/Ui/Words.cs:18 | `From now on you can hurt each other` | `You can hurt each other now` | stiff |
+| 44 | game/Story/StoryGame.cs:133 | `slim pickings` | `on dry land` | the check is "out of the water"; the player needs that fact |
+| 45 | core/Progress/StoryMap.cs:114 | `Kill a rival kaiju` | `Kill a rival` | "kaiju" and "rival" both used; rival wins |
+| 46 | core/Progress/StoryMap.cs:130 | `Eat the last kaiju` | `Eat the last rival` | same |
+| 47 | game/Look/LevelOffer.cs:17 | `is too much for this computer here.` | `is running slowly here.` | "computer here" is not native |
+| 48 | game/Look/Readying.cs:21 | `The first time the pictures are prepared for your graphics card. This can take a minute or two, and the bar may stand still.` | `Preparing the graphics for your video card. The first time can take a minute or two, and the bar may pause.` | "pictures" sounds like photos |
+| 49 | game/Look/Prepared.cs:47 | `Preparing the pictures for your graphics card.\nOnly at the first start.` | `Unpacking the graphics for your PC.\nOnly the first time.` | same words as row 48 for a different wait, which makes "only" look false |
+| 50 | game/Ui/GameLink.cs:290 | `Your computer is still preparing the pictures.` | `Your computer is still preparing the graphics.` | same |
+| 51 | game/Look/Prepared.cs:71 | ` MB of prepared pictures on this computer once, and none of these folders took them:` | ` MB of game data on this computer, but could not write to any of these folders:` | unclear error |
+| 52 | game/Safety.cs:29 | `The last start did not finish, so the graphics are on Low now.\nSettings, Picture brings them back.` | `The game did not finish loading last time, so graphics are now Low.\nChange: Settings, Picture.` | stiff |
+| 53 | game/Safety.cs:40 | `DEEPMAW cannot draw on this computer yet` | `DEEPMAW cannot run on this computer yet` | "draw" is odd |
+| 54 | game/Safety.cs:43 | `Cards from about 2016 on can do it. A log for asking is in ` | `Most cards since 2016 support it. The log file is in ` | not native |
+| 55 | tools/port/pack/README.txt:22 | `"The driver does not offer Vulkan": install the newest graphics driver` | `"DEEPMAW cannot run on this computer yet": install the newest driver` | quote the headline players see (goes with row 53) |
+| 56 | tools/port/pack/README.txt:59 | `"Your friend has another version": both unpack the same file again.` | `"different versions of the game": both unpack the same file again.` | the game never says the old quote |
+| 57 | tools/port/pack/README.txt:65 | `Settings, Graphics: Low, Medium, High, Ultra. It changes at once.` | `Settings, Picture, Graphics: Low, Medium, High or Ultra.` | wrong path; a new level can mean another wait. README-mac.txt:17 has the same path error |
+| 58 | tools/port/pack/README.txt:20 | `Easiest to begin with: Free Play.` | `Best place to start: Story.` | Story chapter 1 teaches the game |
+| 59 | tools/port/pack/README.txt:44 | `When your friend stands in the list: Begin.` | `When your friend is in the list: Start.` | goes with row 27 |
+| 60 | tools/port/pack/README-mac.txt:7 | `DEEPMAW.app lies beside it.` | `DEEPMAW.app appears.` | not native |
+| 61 | game/Ui/SettingsPanel.cs:80 | `"Colour-blind"` | `"Color-blind"` | US spelling |
+| 62 | game/Ui/SettingsPanel.cs:67 | `"Press once"` | `"Toggle"` | the usual word |
+| 63 | game/Ui/SettingsPanel.cs:67 | `"Quick presses"` | `"Rapid taps"` | unclear |
+| 64 | game/Ui/SettingsPanel.cs:61 | `Toggle("New music", "Off", "On"` | `Toggle("Tracks", "Old", "New"` | "Off" sounds like no music |
+| 65 | game/Ui/SettingsPanel.cs:55 | `"Size of text"` | `"Text size"` | native order |
+| 66 | game/Ui/UiSettings.cs:34 | `"Sound off"` | `"Mute"` | it also turns sound back on |
+| 67 | game/Ui/Screens.cs:145 | `(4, "Frenzy")` | `(4, "Wild")` | Frenzy is already the combo meter |
+| 68 | game/Ui/Screens.cs:217 | `Score, a new best` | `New best score` | native order |
+| 69 | game/Ui/Screens.cs:79 | `closed to the game.` | `write-protected.` | unclear |
+| 70 | game/Ui/Screens.cs:61 and game/Ui/Coach.cs:42 | `Electric things: ` and `Street lamps and power poles` | `Streetlights: ` and `Streetlights and power poles` | one name, US word |
+| 71 | game/Ui/CreditsPage.cs:32 | `Head("Licences")` | `Head("Licenses")` | US spelling; line 33 has "MIT licence" too. The file LICENCES.txt is made by game.sh and mac.sh |
+| 72 | game/Look/SpeedTest.cs:86, 89, 90 | `pictures a second` | `frames per second` | the usual word |
+| 73 | SettingsPanel.cs:46; Words.cs:26, 34; GameLink.cs:76, 85, 231, 235, 248; SurvivalGame.cs:151; StoryGame.cs:133, 144 | space before `%` in shown text | no space (`60%`) | US style, and the story goals already write 80% |
+| 74 | core/Story/StoryTexts.cs:59 **[V]** | `Torch on it now.` | `Light on it now.` | British; needs a new recording |
+| 75 | core/Story/StoryTexts.cs:27 **[V]** | `The press were told nine.` | `The press was told nine.` | British; new recording |
+| 76 | core/Story/StoryTexts.cs:21 **[V]** | `Swim between the flags.` | `Stay in the shallows.` | a British/Australian beach rule, the joke is lost in the US; new recording |
+| 77 | core/Story/StoryTexts.cs:36 and StoryRun.cs:196 **[V]** | ` Ascend."` | `"` | sounds like an order, but there is no key for it; trim the audio |
+| 78 | core/Story/StoryRun.cs:266 **[V]** | `Code Grey, ground floor. Code Grey is not` | `Code Gray, ground floor. Code Gray is not` | sounds the same, spelling only |
+| 79 | core/Story/Voyage.cs:16 (twice) **[V]** | `CANCELLED` | `CANCELED` | US spelling, sounds the same |
+| 80 | core/Story/StoryTexts.cs:16, 22, 24, 26, 28, 30, 34 **[V]** | captions starting `70 cm. ` / `3.7 m. ` / `7 m. ` / `18 m. ` / `46 m. ` / `70 m. ` / `276 m. ` | drop the number, keep the joke | with Imperial on, the goal shows feet and the caption shows meters. Change the caption only; the voice still says meters |
+
+`godot/test/story/Program.cs` contains some of the lines in rows 75, 77, 78 and 80, so update that test with them.
+
+**Too close to another company's work (owner's decision)**
+- **"Atomic Breath"** is the best-known move of a very famous Japanese kaiju, and AGENTS.md says nothing may be Godzilla-like by name.
+  - `Gamma Breath` is one letter shorter, and `Gamma` for the HUD's `Atomic`. No recorded line uses the word "atomic".
+  - Places: UiSettings.cs:33, GameLink.cs:265, Screens.cs:61, StoryMap.cs:88 and 112, StoryGame.cs:135 and 137, HudState.cs, both READMEs. UiDemo.cs and PORT_LOOK.md also repeat goal texts.
+- **`1954 · SOMEWHERE IN THE PACIFIC`** (core/Story/Scenes.cs:23, [V]): a 1954 atomic test that wakes a sea monster is that film's year and premise. Use `SOMEWHERE IN THE PACIFIC` and cut the audio.
+- "EVENT HORIZON" and "THREE TITANS" are common enough words. I would keep them.
+
+The deadpan newsreel and ticker humor works well. I would not touch it beyond the rows above.
+
+## B. Ten places where a new player will likely be stuck
+
+1. **Powers.** Locked slots show only "Vehicles", "Electric" or "at 12 m". A power needs both food and size, and that is never said. Add to How to play: "Eat the food named under a slot, then grow to the size shown."
+2. **Shift does two things.** The hint says "Hold to run", while Settings and the HUD call the same key "Dash". Hint when Dash unlocks: "Hold Shift to run. Tap it to dash."
+3. **Survival controls.** The keys change meaning (Q flare, E use, C crouch, Space leap) and How to play has nothing about it. Add a line: "On foot: E use, Q flare, C crouch, Space leap, Shift sprint."
+4. **How Free Play ends.** Nothing on screen says you have to outgrow the Earth and eat 80% of the universe. First notice: "Outgrow the city, the sea, the Earth. Eat it all."
+5. **Leaving the city (Free Play, chapters 9-10).** "Ascend" has no button. Say: "Swim out to sea. Keep eating to rise."
+6. **Chapter 7, "Ambush prey from below" and "Ram FERROX from below".** The keys are missing. Say: "Hold C to dive, swim under a boat, then bite."
+7. **Chapter 8, knocking FERROX down three times.** The status only says "knock it down". Say: "Bite and tail-sweep FERROX until it falls. Three times."
+8. **Chapter 11, "Step off the Earth".** It sounds like an action but happens by itself once you are big enough and a rival is dead. Say: "Kill a rival, then keep growing."
+9. **Rival panel, "1.10×, need 1.3×".** The numbers have no label. Say: "Grow a bit more to swallow it", or for a knocked-down rival: "Down: swallow it now". A downed rival can be swallowed at 1.12×, and the game never tells you.
+10. **Frenzy meter and playing online.** The ×2 to ×10 meter is never explained. Say: "Eat fast to keep the frenzy going." In the lobby, "Friend elsewhere" does not read like a button that opens your router. Say "Invite online", with the line "Press it, copy the address, send it to your friend." If you rename it, change GameLink.cs:196 and 202, OnlineGame.cs:35 and both READMEs together.
+
+**Not verified:** how any text looks or fits on screen, the works listed in the credits file, words painted into textures, and the README's "eleven places" and "five to six minutes" for the speed test.
+
+
 # Rivals, sea hunters, army, street
 
 REVIEW: Combat, Ai, Street, Sea/SeaLife (godot/core)
@@ -117,6 +244,91 @@ These are hand counts, not measurements.
 - **Seeking through houses:** Mind.cs:104 (Seek) refreshes the hero's true place every 0.3 s through houses. I left it out of the finds because it may be intended. Changing it also needs an "arrived, not found, go and eat" rule.
 - **Not checked:** whether one Brawl is reused in an online rematch.
 
+
+
+# Rules: what nobody had read
+
+Read-only review of the left-out parts of godot/core. Nothing was edited, built or run. Every find comes from reading only and none was reproduced. All paths are under godot/. I checked REVIEW_DEC24.md and found none of these seven in it.
+
+## Finds, worst first
+
+**1. A story checkpoint is never written to disk when it is made**
+- **Where:** core/Story/StoryRun.cs:274 (`Save`) and game/Story/StoryGame.cs:147.
+- **Cause:** `StoryRun.Save` only sets `Profile.Check = Checked = c` in memory. StoryGame calls `Keep.Save()` only when a chapter is won (:147) and on "From the start" (:154). The other callers of `Keep.Save` / `Keep.Finish` are the end of an ordinary match, the story pages of the menu, and `Tell`, where it erases the checkpoint. The Quit path saves nothing.
+- **In play:** chapter 10, "Outgrow the ISLES" (5,914 m) is reached and the checkpoint made. The player goes to the title and quits, or the game crashes. At the next start the checkpoint is gone and chapter 10 begins again at its entry size (276 m by default). It survives only if something else happens to save first. `Tries++` in `Lose` (:282) is lost the same way.
+- **Repair:** in StoryGame add a field `Checkpoint kept;` and put this in `Panel()` just before the Lost/Won line:
+  `if (Run.Checked != kept) { kept = Run.Checked; if (dir == null && bot == null && (Linked == null || Run.Profile == Keep.Now)) Keep.Save(); }`
+- **Sure:** 97 %. I searched every `Keep.` call in game/.
+
+**2. Opening any chapter from the list deletes the checkpoint of the chapter in progress**
+- **Where:** game/Ui/GameLink.cs:113 (`Tell`) and core/Story/StoryRun.cs:274.
+- **Cause:** `if (!goOn && save.Check != null) { save.Check = null; Progress.Keep.Save(); }`. The chapter list passes `goOn = false`.
+- **In play:** with a checkpoint in chapter 10, clicking chapter 2 to replay it silently erases the chapter 10 checkpoint and writes that to disk. A checkpoint made during the replay would overwrite it as well.
+- **Repair, three parts:**
+  - In `Tell`: `if (!goOn && save.Check?.Chapter == id) {...}`
+  - In `StoryRun.Save`, replace the last statement: `Checked = c; if (Profile.Check == null || Profile.Check.Chapter == Chapter.Id || !Profile.Done.Contains(Chapter.Id)) Profile.Check = c;`
+  - In StoryGame.cs:152, so that a replay can still offer its own checkpoint: `check = Run.Profile.Check?.Chapter == Chapter.Id ? Run.Profile.Check : Run.Checked`
+- `Rewards.Finish` already clears only the checkpoint of its own chapter, so it needs no change.
+- **Sure:** 97 %.
+
+**3. "Swallow every rival" is given without swallowing every rival**
+- **Where:** core/Modes/Stars.cs:16, `new(Goal.SwallowAll, kills >= g.Setup.Rivals.Count)`.
+- **In play:**
+  - With 0 rivals, 0 >= 0 is true. Any Free Play match that ends, also by the clock or a defeat, gives the star and the lasting medal.
+  - In the wide world rivals come back after 120 s, so swallowing the same one twice counts as two.
+- **Repair:** count different victims:
+  `var eaten = new HashSet<int>(); foreach (var n in g.Notices) if (n.What == News.Swallowed && n.Who == g.Hero.Id) eaten.Add(n.Whom);`
+  then `new(Goal.SwallowAll, g.Setup.Rivals.Count > 0 && eaten.Count >= g.Setup.Rivals.Count)`.
+  `Rewards.Of` reads the same notices the same way. The only `Notices.Clear` I found is in Rehearsal.
+- **Sure:** 97 % for 0 rivals. About 85 % for the double count: I did not check that a returning rival keeps its id.
+
+**4. In space the hero can dive without a bottom and is safe from every rival there**
+- **Where:** core/Monster/Monster.cs:161-163 (`Fall`) and core/Monster/Monster.Dive.cs:26.
+- **Cause:** in space the ground is -1e10 and `sea = 1.25 R`, so `Depth` is about 1e10 and `deep` is always true.
+- **In play:** holding dive in chapters 12 and 13, or in Free Play off the Earth, sinks the hero at half its pace for as long as the key is held. Below about 1.2 R it is `Hidden`, so rivals ignore it. Beyond 1.6 R nobody can swallow it, and it can eat almost nothing. It is not a trap: on release it rises at 0.4 of its pace, so coming up takes about 1.25 times as long as going down.
+- **Intent:** the port notes say of the web version's swimming "not in space".
+- **Repair:** `bool deep = Depth > 1.27f * R && g > -1e9f;`
+- **Watch for:** `deep` is used again lower in `Fall`, for the plunge after a jump. In space that part would then set `Vy = 0`, which looks right to me.
+- **Sure:** 85 %. I found nothing that masks `In.Down` in space.
+
+**5. "Restart" in the pause menu does not restart a story chapter**
+- **Where:** game/Story/StoryGame.cs:32 with :27.
+- **Cause:** Restart calls `Open(Chapter, null)`, but `_Ready` then does `From ??= save.Check` when the checkpoint belongs to this chapter. "From the start" on the defeat screen sets the checkpoint to null first, for this very reason.
+- **In play:** after a checkpoint, Restart goes back to the checkpoint and never to the chapter's start.
+- **Repair:** `ui.Restarted += () => { if (dir == null && bot == null && save.Check?.Chapter == Chapter.Id) { save.Check = null; Keep.Save(); } Open(Chapter, null); };`
+  If going to the checkpoint is what you want, rename the button instead.
+- **Sure:** 95 % about the behaviour. Whether it is intended is your call.
+
+**6. Free Play in "The city" can be set up so that it never ends**
+- **Where:** core/Modes/Match.cs:139-147 (`Judge`).
+- **In play:** choose Free Play, "The city", no time limit (the default), and either 0 rivals or "Fighting starts: Never". The 90 % devoured ending is for Feast only, there is no clock, and with Truce = float.MaxValue nobody can be swallowed. The only way out is the pause menu. The match then keeps `Ending.None`, so `Rewards.Of` records nothing: no stars, score or tallest.
+- **Repair:** in the devoured line use
+  `(Setup.Kind == ModeKind.Feast || Setup.Kind == ModeKind.Free && !Wide && (Minds.Count == 0 || Setup.Truce > 1e9f)) && Devoured >= 0.9f`
+- **Sure:** 95 % about the logic. It may be meant as a sandbox.
+
+**7. Skipping in the first 0.4 s of a scene silences it without skipping it (small)**
+- **Where:** game/Story/StoryGame.cs:62 and core/Story/StoryRun.cs:128.
+- **Cause:** `SceneRun.Skip` refuses before 0.4 s, but `film.Skipped(); voice.Hush();` run anyway. They remove the title card and stop the voice.
+- **In play:** a player still pressing a button when a scene starts sees it run on without its card and first line.
+- **Repair:** let `StoryRun.Skip()` return bool (false on both early returns). In the solo branch: `else if (!Run.Skip()) { GetViewport().SetInputAsHandled(); return; }`
+- **Sure:** 90 %.
+
+## Dropped after checking
+- **`Profile.Num` clamps at 1e18:** harmless. No saved value gets that high. Chapter 13 has only one required goal, so it never makes a checkpoint, and `Tallest` uses the true size, not the told one.
+
+## Suspected, not proven
+- `Suburb.Branch` avoids gardens but not the `taken` areas, so a side street could be painted through a warehouse row. Farm lanes avoid only paved ground and could cross another farm. Both would be mostly cosmetic.
+- `Rewards.Finish` overwrites the entry of the next chapter on a replay, also with a smaller hero. The comment there suggests this is intended.
+- `MoveK` is 0 while a monster is headless, so one that loses its head under water would hang there until that ends. I did not check whether this can happen.
+
+## Read and found clean
+- **Story:** Scenes and Scene (line counts match the texts, cues survive a skip, no scene that hangs), Crossings, StoryTexts, Voice.
+- **City:** Doors, FarHouses, FarPlan, Joiner, Kinds, and Suburb apart from the above. No endless loop, and no far blocks in each other or in water.
+- **Others:** Pack, Play, Sound, SafeFile (beyond what REVIEW_DEC24 has), Fingerprint, Rehearsal, MatchSetup.
+- **MathF:** sine and cosine give NaN from |x| >= 1e9. `Sea.Height` guards at 1e8, and I found no other caller with such large values in what I read.
+- **State into a second match:** the mutable statics are tuning values, the kit cache, `StoryNet.Voice` and the rehearsal counter. None carries play over.
+
+**Read only in part, so not vouched for:** City/Ruin.cs (most of it; no fault seen), City/KitData (generated data, first parts only), Story/StoryPilot.cs (only the start of its lines; a test player).
 
 
 # Interface, saves, settings
