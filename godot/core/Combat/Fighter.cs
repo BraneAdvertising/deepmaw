@@ -22,7 +22,7 @@ public sealed class Fighter
     // the attack under way
     public Attack Attack; public Phase Phase; public float T, Wind, Contact, Hold, Recoil, Rest, Lunge; public int Victim = -1; public bool Torn, Missed; public Part Site; public int Chomps;
     /// <summary>Who has it in its jaws, how often it has pulled to get loose, and how often it must.</summary>
-    public int Holder = -1; public float Pulls, PullsNeeded, FreeAt = -1, NoHold; internal float tapAt = -9, autoAt;
+    public int Holder = -1; public float Pulls, PullsNeeded, FreeAt = -1, NoHold; public float BitAt = -9, ShelledAt = -99; internal float tapAt = -9, autoAt;
     /// <summary>Thrown, and lying after it.</summary>
     public bool Flying; public float Prone; public int ThrownBy = -1;
 

@@ -5,6 +5,7 @@ string mode = args.Length > 0 ? args[0] : ""; int num = args.Length > 1 ? int.Pa
 void Check(string name, bool ok, string info) { Console.WriteLine($"{(ok ? "PASS" : "FAIL")}  {name}  {info}"); if (!ok) bad++; }
 var all = Enum.GetValues<Species>();
 
+if (mode == "army") { ArmyChecks.Run(Check); return bad; }   // only police and army
 if (mode == "table")
 {
     int n = num > 0 ? num : 200; foreach (Level l in Enum.GetValues<Level>()) { var won = new float[4]; var cnt = new float[4]; var L = new List<Out>(); foreach (var a in all) foreach (var b in all) { if (a == b) continue; var r = Many(n / 4, s => Duel(s, a, b, l, l)); L.AddRange(r); foreach (var x in r) if (x.Winner >= 0) { won[(int)(x.Winner == 0 ? a : b)]++; cnt[(int)a]++; cnt[(int)b]++; } } Console.WriteLine($"{l,-7} {string.Join("  ", all.Select(s => $"{s} {100 * won[(int)s] / cnt[(int)s]:F0} %"))}   {Say(L)}"); }
@@ -49,6 +50,7 @@ if (mode == "watch") { Duel((uint)Math.Max(1, num), Species.Deepmaw, Species.Gor
 { float Rate(Level a, Level b) { var r = all.SelectMany(s1 => Many(100, s => Duel(s, s1, (Species)(((int)s1 + 1 + s % 3) % 4), a, b))).ToList(); return r.Count(x => x.Winner == 0) / (float)Math.Max(1, r.Count(x => x.Winner >= 0)); } float e = Rate(Level.Easy, Level.Normal), h = Rate(Level.Hard, Level.Normal), b = Rate(Level.Brutal, Level.Normal); Check("harder levels win more", e < 0.45f && h > 0.55f && b > h, $"against Normal: Easy {e:P0}, Hard {h:P0}, Brutal {b:P0}"); }
 { var won = new float[4]; var c = new float[4]; foreach (var a in all) foreach (var b in all) if (a != b) foreach (var r in Many(150, s => Duel(s, a, b, Level.Normal, Level.Normal))) if (r.Winner >= 0) { won[(int)(r.Winner == 0 ? a : b)]++; c[(int)a]++; c[(int)b]++; } Check("no species wins more than 60 or less than 40 of a hundred", all.All(s => won[(int)s] / c[(int)s] is > 0.4f and < 0.6f), string.Join(", ", all.Select(s => $"{s} {won[(int)s] / c[(int)s]:P0}"))); }
 { var (w, g) = Arena(6, Species.Deepmaw, Species.Gormaul, 6, 3, 6, true); for (int i = 0; i < 1200; i++) Run(w, 1); long b0 = GC.GetAllocatedBytesForCurrentThread(); var t = Stopwatch.StartNew(); for (int i = 0; i < 6000; i++) { Run(w, 1); g[0].Health = MathF.Max(g[0].Health, 0.5f); g[1].Health = MathF.Max(g[1].Health, 0.5f); } double us = t.Elapsed.TotalMilliseconds * 1000 / 6000; b0 = GC.GetAllocatedBytesForCurrentThread() - b0; Check("the interface can read it", MathF.Abs(g[0].M.Health - g[0].Health) < 0.5f && g[0].M.Powers.Level(Power.Ray) == 1, $"health {g[0].M.Health:F2}"); Check("a step makes no garbage", b0 < 40000, $"{b0} bytes in 6000 steps, {us:F1} us a step"); }
+ArmyChecks.Run(Check);
 Console.WriteLine(bad == 0 ? "all passed" : $"{bad} FAILED"); Console.WriteLine($"{T.Elapsed.TotalSeconds:F1} s"); return bad;
 
 /* a player of the same size, guard held, starts running backwards this long after the jaws were drawn back */
