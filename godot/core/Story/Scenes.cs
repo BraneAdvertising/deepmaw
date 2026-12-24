@@ -64,7 +64,7 @@ public static class Scenes
     };
 
     /// <summary>The first one to notice: a gull, and this is what it sees.</summary>
-    public static Scene Gull(Voice v) { var r = new Row(v, 0.2f).Say("A gull circles overhead, doing arithmetic."); return new("gull", new Shot[] { new(MathF.Max(4, r.T), Hero(2.2f, 6, 9, 0, 40), Hero(0.7f, 3, 4.4f, 0, 26), r.Done) { Slow = 0.6f } }); }
+    public static Scene Gull(Voice v) { var r = new Row(v, 0.2f).Say("A gull circles overhead, doing arithmetic."); return new("gull", new Shot[] { new(MathF.Max(4, r.T), Hero(2.2f, 6, 9, 0, 40), Hero(0.7f, 5.2f, 6.4f, 0.4f, 32), r.Done) { Slow = 0.6f } }); }
     /// <summary>Somebody on the beach looks twice, and the beach empties.</summary>
     public static Scene Lifeguard(Voice v)
     {
