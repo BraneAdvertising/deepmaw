@@ -21,7 +21,19 @@ public partial class IslandView : Node3D
         var arrays = new Godot.Collections.Array[n * n]; var rougher = new Godot.Collections.Dictionary[n * n];
         var dark = new Godot.Collections.Array[n * n]; Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q, out rougher[k], out dark[k]));
         for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arrays[k], null, rougher[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-            if (dark[k] != null) { var q = new ArrayMesh(); q.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, dark[k]); q.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = q, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly }); } }
+        }
+        Shadows(dark, n, mat);
+    }
+    /// <summary>What throws the shadow of the ground, four squares together: every mesh is up to four draw calls.</summary>
+    void Shadows(Godot.Collections.Array[] dark, int n, Material mat)
+    {
+        for (int b = 0; b < n; b += 2) for (int a = 0; a < n; a += 2)
+        {
+            var v = new System.Collections.Generic.List<Vector3>(); var nn = new System.Collections.Generic.List<Vector3>(); var ix = new System.Collections.Generic.List<int>();
+            for (int j = b; j < Math.Min(n, b + 2); j++) for (int i = a; i < Math.Min(n, a + 2); i++) { if (dark[j * n + i] is not { } d) continue; int from = v.Count; v.AddRange((Vector3[])d[(int)Mesh.ArrayType.Vertex]); nn.AddRange((Vector3[])d[(int)Mesh.ArrayType.Normal]); foreach (int q in (int[])d[(int)Mesh.ArrayType.Index]) ix.Add(from + q); }
+            if (ix.Count == 0) continue; var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v.ToArray(); arr[(int)Mesh.ArrayType.Normal] = nn.ToArray(); arr[(int)Mesh.ArrayType.Index] = ix.ToArray();
+            var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly });
+        }
     }
     /// <summary>Metres to the waterline, so that the ground knows where beach, streets and hills are.</summary>
     Image CoastMap()
