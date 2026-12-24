@@ -21,6 +21,8 @@ public sealed class GuestSession
     public int Actor { get; private set; } = -1;
     public byte[] Match { get; private set; } = Array.Empty<byte>();
     public int Tick { get; private set; }
+    /// <summary>tests: another build of the game</summary>
+    public uint Build = NetConst.Build;
     public PlayerInput Input;
     /// <summary>called once when the host has let us in: build the world from Match before the first event arrives</summary>
     public Action? Welcomed;
@@ -80,7 +82,7 @@ public sealed class GuestSession
     private void Hear()
     {
         if (_card && State == GuestState.Playing) { _card = false; var c = new BitWriter(_out); c.U((uint)Msg.Card, 8); c.U((uint)_species, 8); CardText.Write(ref c, _name); Send(_out.AsSpan(0, c.Bytes), true); }
-        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); Send(_out.AsSpan(0, w.Bytes), true); }
+        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); Send(_out.AsSpan(0, w.Bytes), true); }
         while (_net.Poll(_buf, out _, out int len, out NetSignal sig))
         {
             if (sig == NetSignal.Connected) continue; if (sig == NetSignal.Gone) { if (State is GuestState.Playing or GuestState.Connecting) State = GuestState.Lost; continue; }

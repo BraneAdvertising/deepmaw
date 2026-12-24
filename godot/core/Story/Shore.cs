@@ -128,7 +128,7 @@ public sealed class ShoreLife : ISystem
     public ShoreLife(World world, uint seed) { w = world; r = new Rng(seed ^ 0x77ab); }
     readonly bool[] fell = new bool[2];
     public int Count => all.Count; public int Index(int i) => all[i]; public float ScaleOf(int food) => food < slot.Length && slot[food] >= 0 ? scale[slot[food]] : 1;
-    public Habit HabitOf(int food) => habit[slot[food]]; public bool Owns(int food) => food < slot.Length && slot[food] >= 0;
+    public Habit HabitOf(int food) => habit[slot[food]]; public float RoomOf(int food) => area[slot[food]]; public bool Owns(int food) => food < slot.Length && slot[food] >= 0;
 
     public int Put(int k, float x, float y, float z, float yaw, float s, Habit h, float room, bool hunter = false)
     {
