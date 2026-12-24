@@ -133,6 +133,6 @@ By part:
 Other lanes' work is in these differences too. The other places have no valid number from before. The battle row is from the run just before f6012fe3, with the same drawing.
 
 Still over 400 calls: battle 571, beach 417, street R 0.8 403, rain 403.
-- Battle: 118 calls are the shadows of about 30 torn houses in up to four rings. All of them in one MultiMesh of blocks (as TownView.Boxes) would save about 110, at the price that the sun no longer falls into open rooms; or only for the small ones.
+- Battle: 118 of the 571 calls were the shadows of about 30 torn houses. The city lane has joined them since (HouseView.Together) and measured 486 calls, 2.14 million triangles, at 960x540 and without the savings of f6012fe3. Both together have not been measured.
 - Beach: the houses are 187 calls in pieces of 200 m. From above they are one herd a kind already; low down that would take away the hiding of whole pieces behind houses.
 
