@@ -60,6 +60,8 @@ public static class Scenes
     {
         /* a holiday beach at sunset, seen from the dunes, along the sand, and then from the water */
         "beach" => new View[] { new(Shore(104, -78, 19, -60, 6, 0, 46), Shore(76, -70, 12, -60, 6, 0, 42), 1, 4), new(Shore(-34, -38, 1.9f, 70, 24, 1, 42), Shore(-26, -36, 1.7f, 70, 14, 1, 40), 1), new(Shore(26, 30, 0.7f, 4, -40, 3, 44), Shore(14, 16, 0.5f, 0, -40, 3, 40), 1) },
+        /* a street downtown at night, then low over the asphalt, at the height of what is coming */
+        "wanted" => new View[] { new(new(Stand.Avenue, new(0, 13, 4), new(0, 8, 150), 48), new(Stand.Avenue, new(0, 8, 22), new(0, 7, 150), 46), 2), new(new(Stand.Street, new(2.5f, 0.7f, 6), new(-2, 5, 90), 52), new(Stand.Street, new(2.5f, 0.8f, 16), new(-2, 5, 90), 50), 1) },
         _ => Array.Empty<View>(),   // chapter 1 has none: the newsreel is its opening
     };
 

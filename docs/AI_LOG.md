@@ -2296,3 +2296,15 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - demo/under.tscn: --weed=kelp or grass, --swim=3 (lens in motion, for the cost). Picture docs/art/port/kelp_1.jpg.
 - Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
 - Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
+
+## 2026-12-24 · Port: story lane, chapter 3 MOST WANTED (branch h33/story)
+
+- **Goal:** chapter 3 with police that search, see and lose the monster, played from start to end by a test player and shown in demo/story.tscn (`--chapter=wanted`).
+- **Rules:** `core/Story/Police.cs` (heat, cruisers on the street grid, two officers each, sight past houses, torches, pistols, the circle they search, radio in the recorded lines), `Downtown.cs` (where it begins, what stands and walks on the pavements, `TownWalls` for bodies). Houses come through `ICover`: today `BlockTown`, later the city lane's town.
+- **Different from the web, my decision:** first cruiser after 3 s instead of 16, pistols 0.1 instead of 0.04, officers follow each new sighting; with the web's numbers the monster had outgrown the police before they found it. If officers are still wanted and the town is quiet, a new report comes after 15 s, or the chapter could not be finished. A size goal does not end the appetite here, because growing to 6.8 m is a way out.
+- **On the screen:** `TownView` (stand-in houses with lit windows and shops, 30 shining lamps), `PoliceView` (light bars, headlamps, torches, ? and !, shots), the search circle on the map, a camera that stays out of the houses.
+- **Fixed:** people had an open umbrella and a phone (the web's shader folds them away); the picture script let the camera lag, so the hero was not in the picture.
+- **Tests:** godot/test/story, all passed (32 checks). 24 lives each, share won: Easy 95 to 100 %, Normal 83 % for a newcomer to 100 % for a very good player, Hard 79 to 95 %; 99 to 113 s of play (median). None got stuck.
+- **Pictures:** docs/art/port/story_1.jpg (chapters 1 and 2, people without umbrellas now), story_2.jpg (chapter 3).
+- **Not verified:** sound, a real graphics card (chapter 3 draws about 1100 calls and up to 50 lights), a gamepad, a human player. An officer eaten at close range was tested by the rules, not looked at.
+- **Open:** rain of this chapter; officers do not walk with their legs; wounds and roars; chapter 4 needs rooms inside a building.

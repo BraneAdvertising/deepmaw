@@ -3,11 +3,11 @@ namespace Deepmaw.Core.Story;
 
 public enum Habit : byte { Still, Drift, Swim, Bob, Scuttle, Roam, Walk }
 /// <summary>What a goal asks for: sea creatures, critters of the sand, a dog, a person; anything else is a thing.</summary>
-[Flags] public enum Tribe : byte { Thing = 0, Life = 1, Sand = 2, Dog = 4, Person = 8 }
+[Flags] public enum Tribe : byte { Thing = 0, Life = 1, Sand = 2, Dog = 4, Person = 8, Officer = 16 }
 
 /// <summary>One kind of small thing on the shore: its model in assets/story/shore.glb, its size and weight at scale 1 (web: def() in js/kinds.js; the numbers come from tools/port/story_assets.mjs), its speed in m/s,
-/// how deep it swims below the surface at scale 1.</summary>
-public sealed record ShoreKind(string Name, float Size, float Mul, Habit Habit = Habit.Still, float Speed = 0, Tribe Tribe = Tribe.Thing, float Deep = 0);
+/// how deep it swims below the surface at scale 1. Along: the model lies along x (cars), not z.</summary>
+public sealed record ShoreKind(string Name, float Size, float Mul, Habit Habit = Habit.Still, float Speed = 0, Tribe Tribe = Tribe.Thing, float Deep = 0, bool Along = false);
 
 /// <summary>The starter shore: a hatchling of 23 cm finds food of every size on its way to 2.5 m (web: STARTER and starterShore in js/city.js), and the beach life around it.</summary>
 public static class Shore
@@ -24,11 +24,14 @@ public static class Shore
         new("tuna", 1.6820f, 1, Habit.Swim, 3.6f, L, 0.5f), new("sandcastle", 0.8618f, 0.5f), new("dog", 0.6714f, 1, Habit.Roam, 2.4f, Tribe.Life | Tribe.Dog), new("barrel", 0.9201f, 1), new("bin", 0.9f, 1), new("cone", 0.7f, 1), new("crate", 1.25f, 1),
         new("person0", 1.2714f, 1, Habit.Walk, 1.5f, P), new("person1", 1.2714f, 1, Habit.Walk, 1.5f, P), new("person2", 1.2714f, 1, Habit.Walk, 1.5f, P), new("person3", 1.2714f, 1, Habit.Walk, 1.5f, P), new("person4", 1.2714f, 1, Habit.Walk, 1.5f, P), new("person5", 1.2714f, 1, Habit.Walk, 1.5f, P),
         new("umbrella", 2.6f, 1), new("lounger", 2, 1), new("surfboard", 2.2f, 0.5f),
+        /* the town (models in assets/story/town.glb). An officer is food from 2.5 m on, a cruiser from 6.4 m: numbers of js/police.js */
+        new("cop", 1.35f, 1, Habit.Still, 1.5f, P | Tribe.Officer), new("personB0", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB1", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB2", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB3", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB4", 1.2714f, 1, Habit.Walk, 1.5f, P), new("personB5", 1.2714f, 1, Habit.Walk, 1.5f, P),
+        new("car", 3.5459f, 0.9f, Along: true), new("carS", 3.5459f, 0.9f, Along: true), new("taxi", 3.5898f, 0.9f, Along: true), new("van", 4.4516f, 0.9f, Along: true), new("police", 3.47f, 0.9f, Along: true), new("hydrant", 0.8f, 1), new("mailbox", 1.2f, 1), new("bench", 1.7f, 1), new("dumpster", 2.2120f, 1), new("lamp", 4, 0.5f), new("trafficlight", 3, 0.5f), new("busstop", 3.4f, 0.5f),
     };
     public static bool Is(int foodKind) => foodKind >= First && foodKind < First + Kinds.Length;
     public static ShoreKind Of(int foodKind) => Kinds[foodKind - First];
     public static Tribe TribeOf(int foodKind) => Is(foodKind) ? Of(foodKind).Tribe : (FoodKind)foodKind switch { FoodKind.Animal or FoodKind.Fish => Tribe.Life, FoodKind.Person or FoodKind.Police => P, _ => Tribe.Thing };
-    static byte Index(string name) => (byte)Array.FindIndex(Kinds, k => k.Name == name);
+    static byte Index(string name) => (byte)IndexOf(name); public static int IndexOf(string name) => Array.FindIndex(Kinds, k => k.Name == name);
 
     /// <summary>Sea: 4 to 48 m off the beach. Float: on the surface, 2 to 30 m off. Wet: the waterline. Dry: the sand.</summary>
     enum Zone { Sea, Float, Wet, Dry }
@@ -107,6 +110,8 @@ public sealed class ShoreLife : ISystem
     float mercy, sinceHurt = 99; int gang;
     /// <summary>Whose shore it is. Difficulty: what a blow costs. Safe: nobody attacks, nothing hurts (a scene runs). Scare: seconds in which people run from it from far away.</summary>
     public Monster Hero; public float Harm = 1, Scare; public bool Safe;
+    /// <summary>What walks in a town goes round its houses.</summary>
+    public Modes.ICover Cover;
     /// <summary>Kind of what struck last, how often the hero fell; what is wound up for a blow right now (food indices) for the engine side to mark.</summary>
     public int StruckBy = -1, Falls, Blows; public readonly List<int> Winding = new(8);
 
@@ -180,11 +185,13 @@ public sealed class ShoreLife : ISystem
     {
         var F = w.Food; var h = habit[i]; float x = F.X[f] + MathF.Sin(dir) * sp * dt, z = F.Z[f] + MathF.Cos(dir) * sp * dt, g = w.Island.HeightAt(x, z), yaw = Turn(F.Yaw[f], h == Habit.Scuttle && scale[i] > 0.3f && Shore.Of(F.Kind[f]).Size > 0.3f ? dir + MathF.PI / 2 : dir, 6 * dt);   // crabs walk sideways
         if (h == Habit.Swim) { if (g > -0.3f || w.Island.Inland(x, z) < -60) { aim[i] = MathF.Atan2(-x, -z) + (g > -0.3f ? MathF.PI : 0) + r.Range(-0.6f, 0.6f); until[i] = 2; return; } F.Move(f, x, F.Y[f], z, yaw); }
-        else { if (g < (h == Habit.Scuttle ? -0.05f : 0.12f) || g > 6) { aim[i] = MathF.Atan2(hx[i] - x, hz[i] - z); until[i] = 1; return; } F.Move(f, x, g, z, yaw); }
+        else { if (g < (h == Habit.Scuttle ? -0.05f : 0.12f) || g > 6 && Cover == null || Cover != null && Cover.Solid(x, g + 1, z)) { aim[i] = MathF.Atan2(hx[i] - x, hz[i] - z); until[i] = 1; return; } F.Move(f, x, g, z, yaw); }
     }
-    void Strike(int f, float blow, float dx, float dz)
+    void Strike(int f, float blow, float dx, float dz) { if (mercy <= 0) Wound(blow * Harm, dx, dz, Mercy, w.Food.Kind[f], 0.22f); }
+    /// <summary>Takes health and a little of the mass, never below 85 % of the most it had; at nothing left it goes down. rest: seconds in which nothing else hurts it; root: it stands still that long.</summary>
+    public void Wound(float blow, float dx, float dz, float rest, int by, float root = 0)
     {
-        var m = Hero; if (mercy > 0 || m.Downed > 0) return; blow *= Harm; mercy = Mercy; sinceHurt = 0; StruckBy = w.Food.Kind[f]; Blows++; m.Health -= blow; m.KnockX += dx * 3 * m.R; m.KnockZ += dz * 3 * m.R; m.RootedFor = MathF.Max(m.RootedFor, 0.22f);
+        var m = Hero; if (m.Downed > 0 || Safe) return; mercy = MathF.Max(mercy, rest); sinceHurt = 0; StruckBy = by; Blows++; m.Health -= blow; if (root > 0) { m.KnockX += dx * 3 * m.R; m.KnockZ += dz * 3 * m.R; m.RootedFor = MathF.Max(m.RootedFor, root); }
         float least = PeakFloor * Growth.MassOf(m.PeakR); if (m.Mass > least) { m.Mass = MathF.Max(least, m.Mass * (1 - 0.2f * blow)); m.R = Growth.RadiusOf(m.Mass); }
         w.Emit(EventKind.Hurt, m.X, m.Y + m.R, m.Z, blow, m.Id); if (m.Health <= 0) { m.Health = 0; m.Downed = 3; Falls++; }
     }
