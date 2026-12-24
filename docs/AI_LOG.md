@@ -2438,3 +2438,13 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Pictures:** docs/art/port/kaiju_walk.jpg, kaiju_fight.jpg, kaiju_four.jpg (before and after), kaiju_grapple.jpg.
 **Not verified:** a real graphics card; a person playing; the three new models inside a match (only in the demo scene); feet on roofs and rubble.
 **Open:** swimming and leaving the water (next), wounds, charge glow, blinking, coarser meshes far away, a roar called by the rules, hopping on one leg.
+
+## 2026-12-24 · kaiju lane (h33/anim) · port step 4: swimming, wading, leaving the water; monsters were invisible outside Main
+**A fault of mine, repaired:** since 9c6192e `KaijuView` drew nothing when it was not under `Main`: in the story, Survival, online, the city demo and the sea demos the monsters were missing. It now takes the world (`new KaijuView(monster, world)`), and without one it stands on level ground instead of showing nothing. Seen again in the story (chapter 1), the city demo and the sea demo; Survival, online and the underwater demo not looked at.
+**Swimming** (`core/Body/Mover.Swim.cs`, from js/swim.js and js/kaijuAnim.js): DEEPMAW lies level just under the surface, only the head out, back and tail drive it with a wave; SKRITCH the same with small quick hind feet; GORMAUL paddles; FERROX lies flat. The mouth is kept over the water, also while wading in and out. In the shallows the feet are lifted higher and the arms kept up; ashore the animals shake the water off (not looked at closely).
+**On land:** SKRITCH's chest and head went into the ground on slopes and at a stop; the chest has a floor of its own now, and mouth and throat keep off rising ground. The check for it is new: nobody had measured it.
+**Tests:** godot/test 172 passed, 0 failed (48 new for the water); godot/test/story all passed; a pose 0.011 ms, no garbage. The rules were not touched, so fight, modes and net_test were not run again after f6f2566.
+**A limit set wide on purpose:** on steps with sharp edges up to 0.3 R the throat of SKRITCH may brush the edge (limit -0.12 R, kerbs only).
+**Pictures:** docs/art/port/kaiju_swim.jpg, kaiju_sea.jpg.
+**Not verified:** a real graphics card, a person playing, swimming in waves over time (only single pictures and a flat sea), a fight in the water.
+**Open:** diving and breaching (the rules of the port have no diving yet), FERROX's thrusters, wounds, charge glow, blinking, coarser meshes far away.
