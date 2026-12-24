@@ -4630,6 +4630,19 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Not verified: a real graphics card, frame time, Windows, mouth and roar in motion by eye.
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
 
+## 2026-12-24 Port, STREET lane, step 10: words on shops and boards, three things looked at in motion (branch h33/city, on port/next 04da2aac)
+
+- **Goal (lead session):** modes, fight and city tests with step 8 in; pictures from running scenes of what step 8 listed as not seen in motion, and mending; no blank boards on seeds 1 to 12.
+- **Tests asked for** (state 7202f4c8, port/next f2484cf2): `godot/test/modes` 31 passed, `fight` 90 passed, `city` 30 passed, no FAIL. So the calmer walkers changed no check there.
+- **Boards:** every shop sign was random white blocks (some by chance empty), the blue plates and the kiosk's board were blank, the speed sign had two bars. Now words: `tools/port/words.py` draws `godot/assets/street/words.png` (24 ordinary shops, 8 for boards) with Inter, which is in the game already (SIL OFL, line in `godot/LICENSES.md`). `shaders/city/front.gdshaderinc` and `front_head.gdshaderinc`, `game/City/TownView.cs`, `HouseView.cs`, `KindsDemo.cs` (build lane's files: the words and one texture handed over), `shaders/street/thing.gdshader`, `game/Street/FurnitureView.cs`. Open shops light their sign at night. The seeds 1 to 12 were not looked at one by one: the number of the word is always one of the 24, whatever the seed, and the boards have fixed words. Seen on seed 7. The white boards on the beach of chapters 1 and 2 (playtest #7) are the story lane's things and not touched.
+- **Lens at R 0.4, six pictures 0.2 s apart:** wheels and bumpers of a car that drove through the camera hung in the air. `shaders/street/lens.gdshaderinc`: everything nearer than 5.5 m (or than the monster, if that is less) thins out. A faint grain of wheels is still there. R 3 looked at as well: nothing missing.
+- **People leaving a house that is hit, six pictures 0.4 s apart:** they come out and run, the street with them. Fault left: at landmarks with steps before the door (a school) they run through the steps, not over them.
+- **Creeping in Survival at 21:00, four moments:** stooped, legs in turn. `--creep=way` in `game/Modes/SurvivalGame.cs` (for pictures: the test player never creeps).
+- **Demo:** `game/Street/StreetDemo.cs`: `--series=6 --every=0.2`, `--hit=1`, `--find=sign|kiosk|shelter`. Picture: `docs/art/port/street_8.jpg`.
+- **Tests after the merge:** core 300 passed, 0 failed ("the street lives" 1.006 and 1.227 ms in two runs), city 31 passed (before the last conflict in TownView.cs, which is drawing only, was solved), same 24 passed.
+- **Not verified:** real frames one after the other (the series are pictures from one running world with steps between them); modes and fight again after this merge; a real card; the cost of one more texture in the fronts.
+- **Commits:** 98e899e4, merge 04fe63fc, and the one of this entry.
+
 
 ## 2026-12-24 Port, interface lane (h33/ui), third entry of the day: the coach's order, rows of choices
 **Goal (lead, from the play lane's list, no. 5, 7, 22):** the first lesson was "Hold to dive"; rows of choices were entered at the first value.
@@ -4868,3 +4881,17 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - godot/test: see the line below. Build 0 errors.
 - Not verified: jets, a real card, in motion.
 - godot/test for step 17: 301 passed, 0 failed.
+
+## 2026-12-24 Port, STREET lane, step 11: life on the beach where every match begins (branch h33/city, on port/next 9d795f9a)
+
+- **Goal (lead session):** harbour life, boats that put to sea when a monster comes, swimmers, beach guests; gain in speed first.
+- **Rules:** `godot/core/Street/Beach.cs` (new): 220 guests on 300 m of beach before the town, by day (8 to 19:30) and without rain or storm. They are people of the crowd (3220 now, the net allows 4096): food by the same rule as all others, told online like all others. They lie, kneel, talk, stroll along the water, swim; look up at a monster, run from it, fear spreads within 5 m, on sand they are slower than in the street and stumble; swimmers make for the shore. 14 boats (9 sailing, 5 motor; food of kind Boat, radius 3.2 and 2.6) lie at anchor and sail out for good when a monster of R 0.7 or more is within 80 + 30 R metres. Not in the story (its chapters have a shore of their own), not in the harbour.
+- **Online:** boats follow the rule on every PC and are not corrected by the host: a guest sees the others a moment late, so a boat may lie a few metres off there. Not measured.
+- **Drawing:** `game/Street/BoatsView.cs` (new, own shapes, on the waves), `CrowdView.cs` (nobody in a suit on the beach), `core/Street/Furniture.cs` and `FurnitureView.cs` (towels, parasols), `FoodView.cs`, `Stage.cs`, `core/World/Populate.cs`.
+- **Speed:** `Crowd.cs`: cars look about 20 times a second instead of 60 and drive on in between. "The street lives" with the guests: 0.991, 1.309, 1.118 ms in three runs of one evening on this machine; so the guests are paid for, and the noise is as before.
+- **Effect on the matches** (`godot/test/play`, before / now): feast 4, R after one minute 1.9 2.0 2.2 1.6 / 2.9 2.5 2.8 2.8, after ten 36.4 30.1 36.1 32.9 / 36.1 35.5 36.7 36.9; duel 6: 3 won of 6 / 5 won of 6 (six matches say little). `godot/test/modes` all passed. These runs were made before guests were made slower on sand; not run again after it.
+- **Tests:** core 303 passed, 0 failed (new: guests stay on their beach and are the same in two worlds; a monster empties the beach and boats sail; nobody there at night); city 31 passed; same: 5 FAIL "as stored" (things, match), as the world has more things now: to be stored anew. net_test: people and cars all right; FAIL in story "deep" (what the friend eats counts, its meals vanish at once), the same two without this step; Survival's friend was "129 m off" in the one step in which it went through a manhole, the check allows that now as its neighbour did.
+- **Two mistakes of mine on the way:** guests at first ran faster than a small monster for ever, and a computer player starved behind them (core test "ten minutes in the town"); fixed by sand and stumbling.
+- **Seen in pictures:** `docs/art/port/street_9.jpg` (the start of a match at R 0.4, R 4, and from the sea at R 8).
+- **Not verified:** a real card; movement live; a match online with boats.
+- **Commits:** 8883c51d and the one of this entry.
