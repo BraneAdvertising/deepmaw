@@ -207,12 +207,12 @@ void main(){
 #endif
 }`;
 
-const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x66793c), T_GRASS2 = new THREE.Color(0x526a34), T_FOREST = new THREE.Color(0x384d2b) /* NATURE: the green of grass, not of paint */, T_ROCK = new THREE.Color(0x77736a), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
+const T_SAND = new THREE.Color(0xd8c48e), T_WET = new THREE.Color(0x9c8c64), T_GRASS = new THREE.Color(0x66793c), T_GRASS2 = new THREE.Color(0x526a34), T_FOREST = new THREE.Color(0x384d2b) /* NATURE: the green of grass, not of paint */, T_ROCK = new THREE.Color(0x77736a), T_SHOAL = new THREE.Color(0xc4b88e), T_UNDER = new THREE.Color(0x7aa8a0), T_DEEP = new THREE.Color(0x24506a);
 /** vertex colour of the island terrain at (x, z): height h, slope. One function for the city island and for every miniature island of the bigger worlds (js/tiers/mini.js). */
-export function terrainColor(n, x, z, h, slope, c) {
+export function terrainColor(n, x, z, h, slope, c, far = false) {
   const noise = h >= 2.2 ? n.fbm(x * 0.03, z * 0.03, 3) * 0.5 + 0.5 : 0, fine = n.n2(x * 0.3, z * 0.3) * 0.08;   // the grass-mix noise is only used above 2.2 m (~80 % of the grid is sea)
-  if (h < -0.3) c.copy(T_UNDER).lerp(T_DEEP, smoothstep(2, 30, -h));
-  else if (h < 0.5) c.copy(T_WET).lerp(T_SAND, smoothstep(-0.3, 0.5, h));
+  if (h < -0.3) { c.copy(T_UNDER).lerp(T_DEEP, far ? smoothstep(2, 30, -h) : smoothstep(8, 34, -h)); if (h > -12 && !far) c.lerp(T_SHOAL, smoothstep(-12, -4, h)); }   /* sand goes on under the water: the teal of the sea bed began right at the waterline and stood as a dark belt between beach and sea. far: the big lands seen from kilometres up keep their turquoise rim */
+  else if (h < 0.5) c.copy(far ? T_WET : T_SHOAL).lerp(T_SAND, smoothstep(-0.3, 0.5, h));
   else if (h < 2.2) c.copy(T_SAND).lerp(T_GRASS, smoothstep(1.6, 2.2, h) * 0.8);
   else { c.copy(T_GRASS).lerp(T_GRASS2, noise); if (h > PLAT + 5) c.lerp(T_FOREST, smoothstep(PLAT + 5, PLAT + 15, h) * (0.4 + 0.6 * noise)); }
   if (h > PLAT + 1 && slope > 0.5) c.lerp(T_ROCK, smoothstep(0.5, 0.9, slope)); if (h > PLAT + 28) c.lerp(T_ROCK, smoothstep(PLAT + 28, PLAT + 40, h) * 0.7);
@@ -229,7 +229,7 @@ export function beachColor(h, c, dim, n = 0) {
 const T_DRY = new THREE.Color(0x9a8f5e), T_SNOW = new THREE.Color(0xf1f3f5);
 /** the same palette on a land far bigger than an island (h in the land's own model metres, top: its highest ground): beach, grass, forest patches, dry highland, rock, snow */
 export function landColor(n, x, z, h, slope, c, top = 150) {
-  if (h < 2.2) return terrainColor(n, x, z, h, slope, c);
+  if (h < 2.2) return terrainColor(n, x, z, h, slope, c, true);
   const a = n.fbm(x * 0.006, z * 0.006, 3) * 0.5 + 0.5, f = n.fbm(x * 0.017 + 31, z * 0.017 + 17, 3) * 0.5 + 0.5, t = h / top;
   c.copy(T_GRASS).lerp(T_GRASS2, a); c.lerp(T_FOREST, smoothstep(0.44, 0.6, f) * 0.9 * (1 - smoothstep(0.42, 0.66, t)));
   c.lerp(T_DRY, smoothstep(0.26, 0.55, t) * 0.55);
