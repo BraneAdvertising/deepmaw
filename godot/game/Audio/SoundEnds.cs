@@ -41,7 +41,7 @@ public partial class SoundView
     public void Closes(Monster star, bool won, bool swallowed)
     {
         if (ending >= 0 || hit == null) return; ending = now; if (swallowed && star != null) { Play(bones, V(star), star.R, 1.1f); After(gulp, V(star), star.R, 0.45f, 1); }   /* the swallow itself comes with the death; then it roars (KaijuView.Finale) */
-        if (Bank.One($"end.{Score.Playing}.{(won ? "won" : "lost")}") is { } t) { held7 = new AudioStreamPlayer { Stream = t.Stream, Bus = "Music", VolumeDb = -21 - t.M, ProcessMode = ProcessModeEnum.Always }; AddChild(held7); held7.Play(); Heard(won ? "end.won" : "end.lost", -21); }
+        /* the held notes are in the keys of the new music; with the owner's tracks the end sounds as in the web version */ if (Bank.One(Bank.NewMusic ? $"end.{Score.Playing}.{(won ? "won" : "lost")}" : won ? "win" : "lose") is { } t) { held7 = new AudioStreamPlayer { Stream = t.Stream, Bus = "Music", VolumeDb = -21 - t.M, ProcessMode = ProcessModeEnum.Always }; AddChild(held7); held7.Play(); Heard(won ? "end.won" : "end.lost", -21); }
     }
     void After(Cue c, Vector3 at, float r, float after, float vol) { float big = Core.Sound.Hearing.Of(r); if (c.Pick(big, out float speed) is not { } t) return; var h = HeardAt(at, c.Carry, r); if (h.Gain * vol > 0.004f) Send(new Later { Cue = c, Take = t, At = at, When = now + after, Db = c.LevelAt(big) - t.M + Mathf.LinearToDb(h.Gain * vol), Speed = speed, Bus = Band(h.Cutoff), Kin = c.Kin, Score = c.Pri, On = true }, after); }
     /// <summary>0 while the match runs, 1 when the picture of its end is over: music and world fade under the held note.</summary>

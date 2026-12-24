@@ -228,7 +228,17 @@ Until now each feeling had one loop: 74 s (small), 63 s (big), 80 s (Survival), 
 | Survival | 7 | 15 min 33 s |
 | space | 5 | 15 min 28 s |
 
-`SoundScore.cs` plays them as a list that is sample-exact with the layers, holds it when the feeling changes and goes on there, and begins the next match with the next piece. `--soundlog` prints `PIECE` with every change. The title has its one track of 48 s, and `--music=old` the web version's loops.
+(Only with the option "New music".) `SoundScore.cs` plays them as a list that is sample-exact with the layers, holds it when the feeling changes and goes on there, and begins the next match with the next piece. `--soundlog` prints `PIECE` with every change.
+
+### The owner's choice comes first
+
+The owner chose the music and the effects of the web version by hand. So `SoundBank` reads `owner.pak` before all other packs, and `music_old.pak` as the music (`core/Sound/Packs.cs`).
+
+- Voices, steps, signals, loops: only the owner's recording where there is one. Eating, bones, grabbing, falling houses, screams, the car alarm: the owner's three times out of four, a CC0 recording of the same thing the fourth time (`Cue.Beside`).
+- A monster keeps one voice: it hunts with the takes of its roar and dies with those of its pain, slowed to 0.72; GORMAUL dies with `ape_death`.
+- Levels are as before: they belong to the event (`levels.json`), not to the recording.
+- `SoundOwner.cs`: moments the port had no sound for (the crack before the ray, wind-up of the atomic blast, hum of the machine, SPOTTED / LOST YOU, heart and panting in Survival, titles, cuts and goals of the story, fighting opens, the first atomic breath).
+- The option "New music" (Settings, Sound) reads `music.pak` and `pieces.pak` instead; without it neither is read. On the title it changes at once, in a match with the next match. `--music=new` for one start.
 
 ### Off the Earth
 

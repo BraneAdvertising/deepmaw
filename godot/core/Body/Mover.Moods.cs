@@ -19,7 +19,7 @@ public sealed partial class Mover
                 act.ArmLeftOnly = s; act.Twist += s * (0.62f * b - 0.6f * g); act.Bow += -0.06f * b + 0.24f * g; act.Forward += -0.08f * b + 0.24f * g; act.Crouch += 0.1f * b; act.ArmsUp += 0.75f * b + 1.42f * g; act.Elbow += 1.35f * b - 0.15f * g; act.ArmsOut += 0.12f * b; act.NeckY -= s * (0.45f * b - 0.45f * g); Lower(g); if (s > 0) act.FistLeft = g; else act.FistRight = g; break;
             case Species.Gormaul:
             {
-                bool left = f.Parts.ArmLeft(true), right = f.Parts.ArmLeft(false); float up = MathF.Max(b, g); if (left) act.FreeLeft = up; if (right) act.FreeRight = up;
+                bool left = f.Parts.ArmLeft(true), right = f.Parts.ArmLeft(false); float up = MathF.Max(b, g); fists = up; if (left) act.FreeLeft = up; if (right) act.FreeRight = up;
                 act.Rear += 0.62f * b + 0.2f * g; act.ArmsUp += 2.35f * b + 0.75f * g; act.Elbow += 0.55f * b; act.ArmsOut += -0.12f * up; act.Bow += -0.22f * b + 0.36f * g; act.Forward += 0.2f * g; act.NeckX += -0.25f * b + 0.2f * g; act.Jaw += 0.5f * b + 0.75f * g; act.Crouch += 0.1f * g; Lower(g); act.FistLeft = act.FistRight = 0.9f * g; break;
             }
             case Species.Skritch:
