@@ -5248,6 +5248,24 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Found: on a slow card World/Unveil.cs went down to one thing in each picture, Story's 967 things took 264 s. Never below 24 now: 16 s (this time with a filled driver cache, so not the same comparison).
 - Rule tests: city 32, core 306, modes 32, fight 92, same 25, sound 10, scale 25, perf 19 lines passed, 0 failed. perf and scale had failed on times while games were drawn beside them; alone they pass. rounds.sh 2 of 2 on 2 and 4 cores.
 - Merged port/next 81ada4dc after that; story suite with 13 chapters "all passed", 484.6 s on this state.
+
+## 2026-12-24, story lane (h33/story): tour of all thirteen chapters with drawing, hospital walls, easier Hard
+
+**Goal given:** every chapter 1 to 13 once from opening to end with drawing and the test player on Normal, error lines counted; the open points of the play test for chapters 1 to 6; Hard of chapter 8 at 55 to 65 % for newcomers.
+
+**Changed, and why**
+- `godot/core/Story/Reactor.cs`: on Hard the boss hits with 0.46 of its force instead of 0.6 (newcomers got through 25 % of the time). In the fallout scene one blast instead of two: the second burnt the picture of the ape white.
+- `godot/core/Story/Titans.cs`: on Hard the rivals hit with 0.56 instead of 0.64 (newcomers 38 %).
+- `godot/core/Story/StoryRun.cs`: cars and trucks round the hero are taken away before the closing scenes of chapters 3, 4 and 5 (a bus stood in the picture).
+- `godot/core/Story/Hospital.cs`, `godot/game/Story/WardView.cs`: 14 more pieces of furniture; hand rails, colour band, boards, posters, cupboards, clocks and wall lamps on the inside walls; bars and ducts under the ceiling that stay when the roof is taken away.
+- `docs/art/port/story_4b.jpg`: the new halls.
+
+**Tests**
+- Story suite with these changes: "all passed", 577.3 s, 0 FAIL.
+- Newcomers on Hard, 16 seeds each: chapter 8 62 %, chapter 9 56 % (practised player 100 % and 81 %).
+- Tour with drawing (software renderer, test player of skill 0.8, Normal), all 13 chapters returned 0. Script errors and exceptions: none. Chapters 10, 11 and 12 each show one engine line at exit ("shaders were never freed"), chapter 13 the same line and six times `Condition "!res" is true`. Chapter 6 on seed 7 was LOST by the test player (fell too often, 3:22); on seed 8 it had been won earlier.
+
+**Not verified:** a real graphics card; frame times; the scenes of chapters 11 to 13 on Easy and Hard; the lines `!res` have no known cause yet.
 - Afterwards, for the nature lane's two points and the longer story: on foot the coach's line stands in the upper third, off the person and off the hint for using things; the panel says "Nobody sees you", the news "It sees you" and the coach's warning go as soon as it has lost the person. Chapter list: 13 chapters, it opens where the story stands; told to the end the button says "AGAIN: 13. EVENT HORIZON". Host a match, Story: chapters 1 to 10 in two rows of numbers with the chosen title below (ten titles in one row did not fit). Interface demo all PASS (83 checks), pictures of the demo looked at; not seen in a running Survival, and chapters 11 to 13 not played by me.
 
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 20: the open sea by a wave spectrum, community work first
@@ -5331,21 +5349,18 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Boat: `--scene=flight`: the hero swims after it at 11 to 20 m; its engine is heard and climbs with its speed.
 - Staged: `--scene=leave` (the Earth lets go).
 
-## 2026-12-24, story lane (h33/story): tour of all thirteen chapters with drawing, hospital walls, easier Hard
+## 2026-12-24, story lane (h33/story): crabs, shells and rifles were never drawn; the police check; openings of chapters 3 and 8
 
-**Goal given:** every chapter 1 to 13 once from opening to end with drawing and the test player on Normal, error lines counted; the open points of the play test for chapters 1 to 6; Hard of chapter 8 at 55 to 65 % for newcomers.
+**Goal given (lead):** find out why "the police matter" fails after the joins (96 / 78 / 60 %) and mend the game or the limit with the reason; the lamp post in chapter 3; the uniforms in chapter 5; both monsters in the first picture of chapter 8.
+
+**Found: everything small in the story was invisible.** `ShoreView`, `CastView` and `CordonView` gave their batches a `VisibilityRangeEnd`. The engine measures it from the middle of the batch's box, and that is the middle of the island. On the beach, 400 m from there, crabs, starfish, shells, balls and bottles were in the rules and could be eaten, but were not drawn; the soldiers' rifles likewise, and by the same rule the officers' pistols (not looked at). The ranges are gone (`docs/art/port/story_1c.jpg`: left before, right after). Chapter 1 at 40 s: 490 draw calls before (960x540), 570 after (1280x720). Other views use the same property (Sea, Scale, City, Look): not checked, not my files.
 
 **Changed, and why**
-- `godot/core/Story/Reactor.cs`: on Hard the boss hits with 0.46 of its force instead of 0.6 (newcomers got through 25 % of the time). In the fallout scene one blast instead of two: the second burnt the picture of the ape white.
-- `godot/core/Story/Titans.cs`: on Hard the rivals hit with 0.56 instead of 0.64 (newcomers 38 %).
-- `godot/core/Story/StoryRun.cs`: cars and trucks round the hero are taken away before the closing scenes of chapters 3, 4 and 5 (a bus stood in the picture).
-- `godot/core/Story/Hospital.cs`, `godot/game/Story/WardView.cs`: 14 more pieces of furniture; hand rails, colour band, boards, posters, cupboards, clocks and wall lamps on the inside walls; bars and ducts under the ceiling that stay when the roof is taken away.
-- `docs/art/port/story_4b.jpg`: the new halls.
-
-**Tests**
-- Story suite with these changes: "all passed", 577.3 s, 0 FAIL.
-- Newcomers on Hard, 16 seeds each: chapter 8 62 %, chapter 9 56 % (practised player 100 % and 81 %).
-- Tour with drawing (software renderer, test player of skill 0.8, Normal), all 13 chapters returned 0. Script errors and exceptions: none. Chapters 10, 11 and 12 each show one engine line at exit ("shaders were never freed"), chapter 13 the same line and six times `Condition "!res" is true`. Chapter 6 on seed 7 was LOST by the test player (fell too often, 3:22); on seed 8 it had been won earlier.
+- `godot/core/Story/StoryRun.cs`: in chapter 3 the police's shots hurt with 0.7 of their force. The limit of the check is unchanged (82 to 98 % on Normal). Reason: the share of newcomers who get away went 91, 84, 78 % as the town changed; 96 lives have an error of about 4 points, so part of it may be chance. Which change of the town did it: not found out. Now 90 % over 150 lives. Cars leave the street at each cut of chapter 3's opening. In chapter 8 the machine rises from the first picture on.
+- `godot/core/Story/Scenes.cs`: chapter 8 opens over the hero's shoulder with the machine coming up out of the harbour (`story_7b.jpg`).
+- `godot/core/Story/Scene.cs`: the side the hero is filmed from is chosen with the street's furniture (lamp posts, traffic lights) counted, at three points of the lens's way, and the lens may go farther round when both sides are blocked (`story_3b.jpg`).
+- `godot/shaders/street/person.gdshader`: camouflage and a belt for the story's soldiers, the pattern of `fx/soldier.gdshader`. `ShoreView.cs`: the jeep is painted with `fx/army` (its wheels were white).
+- `godot/game/Ui/HudQuiet.cs` (PC lane's file, one line): a rival's size is written smaller when it would run over its name ("1.6 million km").
 
 **Not verified:** a real graphics card; frame times; the scenes of chapters 11 to 13 on Easy and Hard; the lines `!res` have no known cause yet.
 
@@ -5463,3 +5478,10 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - **Tests on this state:** build 0 errors; godot/test 383 passed, 0 failed; `tools/port/programs.sh --r=3 --at=-11685,2534 --seconds=12 --hour=11 --skip=0.1` (High): RESULT PASS, 0 of 64 pictures waited. Not run again: same, fight, modes, story, net (nothing under `core/` was touched).
 - **Not verified:** a real graphics card; frame time of the two further texture reads; the arms' foam in motion, and whether it falls together with the drawn strokes (it follows the way swum, not the pose); the pictures of the wake at dusk were taken before the way was counted per body.
 - **Open:** the surf's spray at the beach still stands in clumps with an edge.
+
+### Tests of the story lane's last step (24 December, on the merge with port/next 9e7f7521)
+- Story suite: "all passed", 616.2 s; "the police matter" 100 / 92 / 81 % (Easy / Normal / Hard, 24 / 96 / 48 lives).
+- Real start of chapter 5: loading ended after 104 s (software renderer, suite beside it); two tries before it, with 25 and 150 s on a busier machine, were cut off before the end of loading. Chapter 1 tried once with 25 s: cut off, not repeated.
+- Pictures looked at: chapters 1, 2, 3, 4, 5, 8 after the changes, 12 (the size of the rival).
+- Not verified: frame rate of chapters 1 and 2 with the small things drawn again (a real graphics card is needed); the officers' pistols from near; the online game and `all.sh` after these changes; chapters 11 to 13 on Easy and Hard with their scenes.
+- Open: an army of the lands in chapter 10 at 1 and 20 km. The danger there is the ambush of a rival; an army of that size needs new units and was not begun.

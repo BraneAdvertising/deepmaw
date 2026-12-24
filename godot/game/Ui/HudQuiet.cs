@@ -24,7 +24,7 @@ public partial class HudQuiet : Hud
         float y = 0; foreach (var r in S.Rivals)
         {
             var (word, col, icon) = Relation(r); float a = r.Dead ? 0.45f : 1, R = b.Size.X; var c = new Vector2(R - 28, y + 28); b.Box(new Rect2(18, y + 4, R - 46, 48), Plate); b.Disc(c, 28, new Color("050c10")); b.Disc(c, 25, new Color(SpeciesColour(r.Species), 0.28f)); b.Face(UiStyle.Portrait(r.Species), c, 25, new Color(1, 1, 1, a)); b.Arc(c, 26.5f, 0, Mathf.Tau, new Color(col, a), 3);
-            b.Say(r.Name, 30, y + 24, 14, 800, new Color(SpeciesColour(r.Species), a)); b.Say(UiSettings.Length(r.HeightM), R - 64, y + 24, 16, 900, new Color(1, 1, 1, a), 1); b.Say(word, 30, y + 41, 12, 700, new Color(col, col.A * a)); if (r.Word.Length == 0) b.Rect(R - 116, y + 33, 52, 6, new Color(UiStyle.Bone, 0.16f)); if (r.Word.Length == 0) b.Rect(R - 116 + 52 * (1 - r.Health), y + 33, 52 * r.Health, 6, HealthColour(r.Health)); y += 66;
+            b.Say(r.Name, 30, y + 24, 14, 800, new Color(SpeciesColour(r.Species), a)); string tall = UiSettings.Length(r.HeightM); int px = 16; float left = R - 64 - 30 - 8 - b.Wide(r.Name, 14, 800); while (px > 9 && b.Wide(tall, px, 900) > left) px--;   /* "1.6 million km" ran over the name */ b.Say(tall, R - 64, y + 24, px, 900, new Color(1, 1, 1, a), 1); b.Say(word, 30, y + 41, 12, 700, new Color(col, col.A * a)); if (r.Word.Length == 0) b.Rect(R - 116, y + 33, 52, 6, new Color(UiStyle.Bone, 0.16f)); if (r.Word.Length == 0) b.Rect(R - 116 + 52 * (1 - r.Health), y + 33, 52 * r.Health, 6, HealthColour(r.Health)); y += 66;
         }
     }
     protected override void DrawMap(Block b)
