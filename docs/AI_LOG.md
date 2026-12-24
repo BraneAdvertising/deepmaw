@@ -1816,3 +1816,8 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: godot/test/modes all passed, godot/test 12 PASS, the interface's checks PASS, DEEPMAW.csproj builds.
 - Stand-ins still in it: fighting (core/Modes/Sparring), rivals' models, the city (no houses, so no ambushes on the screen).
 - Not verified: played by hand, a click on START, Play again and Main menu after a real match, a real graphics card, whether the first core compiles a shader in play (it is made under the ground while loading; not measured).
+## 2026-12-24 Web Survival measured (modes lane): no repair
+- Question: is Survival in the beta candidate too hard, as this lane had suspected from the port's rules? Measured on h33/cand 1dbbaac, untouched, default set-up, Medium, tools/dev/modes.js survival (the test player that hides, uses alarms, flares and manholes).
+- 13 of 19 matches outlasted the clock (5 of 9 on seeds from 100 to 111, 8 of 10 on seeds 109 to 113 and 120 to 124; three seeds may stand in both, but no two runs are alike). The lead's line for a repair was a third: nothing was changed. The suspicion was wrong.
+- One browser page crashed ("Target crashed") in the first batch while other heavy programs ran on the machine; it cost three matches. Not seen again in ten matches. Cause not looked for.
+- Not known: how this test player compares with a person who plays for the first time.
