@@ -13,6 +13,8 @@ public interface IHouses
     House Open(int id);
     /// <summary>Opened for nothing: no room of it was hit, it is a whole house again.</summary>
     void Shut(int id) { }
+    /// <summary>False only if no room of this untouched house can lie within r of the line a-b: then it need not be opened.</summary>
+    bool Reaches(int id, float ax, float ay, float az, float bx, float by, float bz, float r) => true;
     /// <summary>Nothing of it stands any more.</summary>
     void Gone(int id);
 }
@@ -75,7 +77,7 @@ public sealed class Breaking : ISystem
         Array.Sort(near, 0, n);   // the order of the town's lists must not decide who is hit first
         for (int i = 0; i < n && all < most; i++)
         {
-            var known = Houses.TryGetValue(near[i], out var h); if (!known) h = town.Open(near[i]); if (h == null || h.Count == 0) continue;
+            var known = Houses.TryGetValue(near[i], out var h); if (!known) { if (!town.Reaches(near[i], ax, ay, az, bx, by, bz, r)) continue; h = town.Open(near[i]); } if (h == null || h.Count == 0) continue;
             int k = h.Carve(ax, ay, az, bx, by, bz, r, gone.AsSpan(0, Math.Min(gone.Length, most - all)), kind == BlowKind.Ray ? 0.9f : 0, world.Time); if (k == 0) { if (!known) town.Shut(near[i]); continue; }
             if (!known) Houses[near[i]] = h; all += k; Wrecked += k * RoomMass; float sx = 0, sy = 0, sz = 0; for (int q = 0; q < k; q++) { var (x, y, z) = h.Middle(gone[q]); sx += x; sy += y; sz += z; }
             h.HitX = ax; h.HitZ = az; Hit(h, kind, sx / k, sy / k, sz / k, r, k, who);
