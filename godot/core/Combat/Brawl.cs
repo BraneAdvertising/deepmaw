@@ -47,7 +47,7 @@ public sealed class Brawl : IBrawl
     /// <summary>Hit by the army: health and flesh, a small push. It never fells anybody and never costs more than a little of what a body has gained.</summary>
     public void Shelled(int id, float health, float mass, float dx, float dz)
     {
-        var a = f[id]; if (a.Safe > 0 || a.Down > 0) return; var m = a.M; if (m.Mass > 0.85f * Growth.MassOf(m.PeakR)) m.Lose(mass); a.ShelledAt = w.Time; if (a.Health > Army.Spare) a.Health = MathF.Max(Army.Spare, a.Health - health * (a.Braced ? Brace : 1)); float k = 2 * MathF.Max(0.2f, Growth.Small(m.R)); m.KnockX += dx * k; m.KnockZ += dz * k;
+        var a = f[id]; if (a.Safe > 0 || a.Down > 0) return; var m = a.M; if (m.Mass > 0.85f * Growth.MassOf(m.PeakR)) m.Lose(mass); if (health > 0.02f) a.ShelledAt = w.Time; /* a scratch does not keep wounds open */ if (a.Health > Army.Spare) a.Health = MathF.Max(Army.Spare, a.Health - health * (a.Braced ? Brace : 1)); float k = 2 * MathF.Max(0.2f, Growth.Small(m.R)); m.KnockX += dx * k; m.KnockZ += dz * k;
         w.Emit(EventKind.Hurt, m.X, m.ChestY, m.Z, m.R, id, -1);
     }
 
