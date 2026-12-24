@@ -37,6 +37,8 @@ public partial class Look : Node3D
     /// <summary>Quality.cs is in charge of the window, the shadows and which effects are on; this follows its level with the sky, the rain and the lamps.</summary>
     void Follow() { var l = SkyLevels.Named(Quality.Now.Id); if (l != Level) Use(l); }
     float far = 1, haze;
+    /// <summary>The ground as this weather would have left it, at once.</summary>
+    public void Dry(LookWeather w) => Wet = w.Rain > 0 ? 1 : 0;
     /// <summary>Daylight 0..1, for the sea.</summary>
     public float Day => MathF.Max(0.04f, MathF.Sin((Hour - 6) / 12 * MathF.PI));
     public float ShadowReach => sun.DirectionalShadowMaxDistance;

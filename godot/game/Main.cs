@@ -18,9 +18,13 @@ public partial class Main : Node3D
     Controls controls; ChaseCamera camera; Stage stage; bool warm; KaijuView hero; readonly System.Collections.Generic.List<(Monster m, KaijuView v)> others = new(); Label hud; SeaView sea; IslesView isles; UnderWater under; LipSpray spray; ReefView corals; Drift drift; Splashes splash;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
 
+    /// <summary>What the self-test sets instead of the command line.</summary>
+    public static System.Collections.Generic.Dictionary<string, string> Force;
+    /// <summary>True until the loading tour is over.</summary>
+    public bool Loading => warm;
     public static string Arg(string name, string fallback = null)
     {
-        foreach (var a in OS.GetCmdlineUserArgs()) if (a == "--" + name) return "1"; else if (a.StartsWith("--" + name + "=")) return a[(name.Length + 3)..];
+        if (Force != null && Force.TryGetValue(name, out var forced)) return forced; foreach (var a in OS.GetCmdlineUserArgs()) if (a == "--" + name) return "1"; else if (a.StartsWith("--" + name + "=")) return a[(name.Length + 3)..];
         return fallback;
     }
     public static float ArgF(string name, float fallback) => float.TryParse(Arg(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
