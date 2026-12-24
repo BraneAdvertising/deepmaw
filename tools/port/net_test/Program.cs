@@ -11,7 +11,7 @@ int bad = 0; void Ok(bool c, string t, string v = "") { if (!c) bad++; Console.W
 Bits(); Snapshots();
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Scuffle(); Stalls(); Seats(); Fair(); Rubbish(); Memory();
+Scuffle(); Stalls(); Slow(); Seats(); Fair(); Rubbish(); Memory();
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
 void Bits()
@@ -92,6 +92,16 @@ void Stalls()
         void Run(double s) { for (double end = L.Now + s; L.Now < end;) { L.Now += 1 / 60.0; H.Step(); hw.Events.Clear(); if (still > 0) { still -= 1 / 60.0; continue; } g.Input = WorldSim.Pack(new Command { MoveX = MathF.Sin((float)L.Now), MoveZ = MathF.Cos((float)L.Now) }); g.Update(1 / 60.0); if (g.State == GuestState.Playing) gs.Show(g); gs.World.Events.Clear(); } }
         Run(stop + 3); int m0 = H.InputTrouble(1).missing; Run(5); int a = H.InputTrouble(1).missing - m0; still = Math.Min(stop, 8); Run(still + 3); m0 = H.InputTrouble(1).missing; Run(5); int b = H.InputTrouble(1).missing - m0; int lag = g.ViewLag;
         Ok(g.State == GuestState.Playing && a < 20 && b < 20 && lag > 5, $"stood still for {stop} s: three seconds later its inputs are in time again", $"{g.State}, in {H.IsIn(1)}, missing {a} and {b} of 300, sees the others {lag * 1000 / 60} ms ago");
+    }
+}
+
+void Slow()
+{
+    Console.WriteLine("-- PCs that draw very slowly, 90 s"); foreach (var (hostPic, guestPic) in new[] { (1 / 60.0, 0.2), (1 / 60.0, 1.0), (1 / 60.0, 3.0), (0.12, 1 / 60.0), (0.2, 1 / 60.0), (0.4, 1 / 60.0), (1.0, 1 / 60.0), (3.0, 1 / 60.0), (1.0, 1.5) })
+    {
+        World Make() { var w = new World(7); Scatter.Fill(w); return w; } var L = new BadLine { Delay = 0.03, Jitter = 0.01, Loss = 0.01 }; var hw = Make(); var H = new HostSession(L.Host, new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 3)), 2, 0, new byte[] { 1 }); var gs = new WorldSim(Make(), false); var g = new GuestSession(L.Guest(), gs, 1, 3); var clock = new Clock(); double nh = 0, ng = 0; bool stayed = true; int moved = 0; float x0 = 0;
+        while (L.Now < 90) { L.Now += 1 / 240.0; if (L.Now >= nh) { nh += hostPic; for (int n = clock.Advance(hostPic, 5); n > 0; n--) H.Step(); hw.Events.Clear(); if (hw.Monsters.Count > 1 && hw.Monsters[1].X != x0) { moved++; x0 = hw.Monsters[1].X; } } if (L.Now >= ng) { ng += guestPic; g.Input = WorldSim.Pack(new Command { MoveX = MathF.Sin((float)L.Now), MoveZ = MathF.Cos((float)L.Now) }); g.Update(guestPic); if (g.State == GuestState.Playing) gs.Show(g); gs.World.Events.Clear(); } if (L.Now > 12 && (g.State != GuestState.Playing || !H.IsIn(1))) stayed = false; }
+        Ok(stayed && moved > 5, $"a picture takes the host {hostPic:0.00} s, the guest {guestPic:0.00} s: the guest stays in and can move", $"{g.State}, host's clock {H.Tick / 60.0:0} s of 90, inputs missing {100 * H.InputTrouble(1).missing / Math.Max(1, H.Tick)} %");
     }
 }
 
