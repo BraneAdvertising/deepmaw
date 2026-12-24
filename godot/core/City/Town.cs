@@ -20,7 +20,12 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     public const int Cols = 16, Rows = 22, HalfCols = Cols / 2, HalfRows = Rows / 2;
     public readonly Island Island; public readonly List<Building> Buildings = new(); public readonly List<TreeSpot> Trees = new();
     /// <summary>The fields round the town.</summary>
-    public readonly Farm Farm;
+    public readonly Farm Farm; /// <summary>Suburbs, country roads, farms and the harbour round the town.</summary>
+    public readonly Suburb Edge; readonly List<int>[] outer = new List<int>[OuterN * OuterN]; const int OuterN = 64; const float OuterCell = 32;
+    int Outer(float v) => Math.Clamp((int)MathF.Floor(v / OuterCell) + OuterN / 2, 0, OuterN - 1);
+    /// <summary>On a road or drive outside of the town.</summary>
+    public bool OutRoad(float x, float z) => Edge != null && Edge.RoadAt(x, z) < 0; /// <summary>The lawn of a garden, the yard of a farm.</summary>
+    public bool Garden(float x, float z) => Edge != null && Edge.Garden(x, z); public List<Lot> Lots => Edge.Lots;
     /// <summary>0 no block here, 1 houses, 2 park.</summary>
     public readonly byte[] Block = new byte[Cols * Rows]; readonly int[] first = new int[Cols * Rows + 1];
 
@@ -40,12 +45,14 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     /// <summary>openWing: the hospital's wing is left out, the story builds it.</summary>
     public Town(Island island, uint seed, bool openWing = false)
     {
-        this.openWing = openWing; Island = island; var g = new Rng(seed ^ 0x51ab);
+        this.openWing = openWing; Island = island; island.Wild(); var g = new Rng(seed ^ 0x51ab);
         for (int r = 0; r < Rows; r++) for (int c = 0; c < Cols; c++) if (Fits(ColX(c), RowZ(r))) Block[r * Cols + c] = (byte)(g.Chance(0.07f) && c != HalfCols && c != HalfCols - 1 ? 2 : 1);
         var own = Places(new Rng(seed ^ 0x7e11));
         for (int i = 0; i < Block.Length; i++) { first[i] = Buildings.Count; if (Block[i] == 1) { Houses(g, i); if (own[i] is { } name) Alone(i, name, seed); else Variety(i, seed); } else if (Block[i] == 2) for (int k = 0; k < 30; k++) Plant(ColX(i % Cols) + g.Range(5, BlockW - 5), RowZ(i / Cols) + g.Range(5, BlockD - 5), g.Range(0.8f, 1.5f), g, (byte)(k % 3 == 0 ? 3 : 2)); }
         first[Block.Length] = Buildings.Count;
         for (int r = 0; r < Rows; r++) for (int s = -1; s <= 1; s += 2) if (At(s < 0 ? HalfCols - 1 : HalfCols, r) != 0) for (float z = RowZ(r) + 3; z < RowZ(r) + BlockD; z += 12.5f) Plant(s * (HalfBoulevard - 5.5f), z, g.Range(0.85f, 1.2f), g, 2);
+        Edge = new Suburb(this, seed); for (int i = first[Block.Length]; i < Buildings.Count; i++) { var b = Buildings[i]; for (int k = Outer(b.Z - b.D / 2), k1 = Outer(b.Z + b.D / 2); k <= k1; k++) for (int c = Outer(b.X - b.W / 2), c1 = Outer(b.X + b.W / 2); c <= c1; c++) (outer[k * OuterN + c] ??= new()).Add(i); }
+        Edge.PlantStandIn((x, z, size, form) => Plant(x, z, size, g, form)); bool Paved(float x, float z) => this.Paved(x, z) || Edge.Taken(x, z);
         Farm = new Farm(island, seed, Paved); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); int most = Trees.Count + 1700;
         // woods on the hills and loose trees behind the beach
         var n = new Noise(seed + 5); for (int k = 0; k < 9000 && Trees.Count < most; k++) { float x = g.Range(-1.3f, 1.3f) * island.R0, z = g.Range(-1.3f, 1.3f) * island.R0, u = island.Inland(x, z); if (u < 34 || Paved(x, z) || Farm.At(x, z) != Farm.Kind.None) continue; float wood = n.Fbm(x * 0.012f, z * 0.012f, 2); if (wood < (u > 90 ? -0.05f : 0.25f)) continue; Plant(x, z, g.Range(0.7f, 1.45f), g); }
@@ -69,7 +76,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
             float zw = cz + s * (edge - 16.5f), zt = zw - s * 21.5f; int bay = back ? -1 : 1, wing = -1; if (!openWing) { wing = Buildings.Count; Put("mercywing", cx, zw); } Hospital = new(cx, y, zw, back ? MathF.PI : 0, Buildings.Count, wing, bay); Put("mercytower", cx, zt); return;
         }
         var k = Kind.Of(Kind.Shape(name)); Put(name, cx, cz + s * (edge - k.D / 2 - k.Porch)); foreach (int q in new[] { -1, 1 }) if (BlockW / 2 - k.W / 2 > 14) for (int t = 0; t < 4; t++) Plant(cx + q * g.Range(k.W / 2 + 6, BlockW / 2 - 6), cz + g.Range(-edge + 5, edge - 5), g.Range(0.8f, 1.3f), g, 2);
-        void Put(string what, float x, float z) { int shape = Kind.Shape(what, back); var o = Kind.Of(shape); Buildings.Add(new Building { X = x, Z = z, Y = y, W = o.W, D = o.D, H = o.H, Shape = shape, Skin = o.Skins[0], Seed = Math.Clamp(g.Next(), 0.001f, 0.999f) }); }
+        void Put(string what, float x, float z) { int shape = Kind.Shape(what, back ? 2 : 0); var o = Kind.Of(shape); Buildings.Add(new Building { X = x, Z = z, Y = y, W = o.W, D = o.D, H = o.H, Shape = shape, Skin = o.Skins[0], Seed = Math.Clamp(g.Next(), 0.001f, 0.999f) }); }
     }
     /// <summary>The open ground round a landmark: trees stand on its pavement.</summary>
     public bool Square(float x, float z) { int c = ColAt(x), r = RowAt(z); return At(c, r) == 1 && first[r * Cols + c] < Buildings.Count && Kind.Of(Buildings[first[r * Cols + c]].Shape) is { Alone: true }; }
@@ -81,7 +88,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
         {
             var b = Buildings[n]; int pick = -1; float sum = 0; bool back = b.Z < mid; if (!g.Chance(0.62f)) { last = -1; continue; }
             for (int k = 0; k < Kind.All.Length; k++) { var o = Kind.All[k]; if (o.Alone || k == last || b.W / o.W is < 0.86f or > 1.16f || b.D < 0.86f * o.D || b.H / o.H is < 0.62f or > 1.7f) continue; sum += 1; if (g.Next() * sum < 1) pick = k; }
-            last = pick; if (pick < 0) continue; var own = Kind.All[pick]; float d = MathF.Min(b.D, 1.12f * own.D); b.Z += (back ? -1 : 1) * (b.D - d) / 2; b.D = d; b.H = own.H; b.Shape = Kind.First + 2 * pick + (back ? 1 : 0); b.Skin = own.Skins[g.Int(own.Skins.Length)]; Buildings[n] = b;
+            last = pick; if (pick < 0) continue; var own = Kind.All[pick]; float d = MathF.Min(b.D, 1.12f * own.D); b.Z += (back ? -1 : 1) * (b.D - d) / 2; b.D = d; b.H = own.H; b.Shape = Kind.First + 4 * pick + (back ? 2 : 0); b.Skin = own.Skins[g.Int(own.Skins.Length)]; Buildings[n] = b;
         }
     }
     void Plant(float x, float z, float size, Rng g, byte form = 0) => Trees.Add(new TreeSpot { X = x, Z = z, Y = Island.HeightAt(x, z), Size = size, Turn = g.Range(0, Num.Tau), Food = -1, Form = form });
@@ -106,9 +113,9 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     }
     /// <summary>Is this place street, pavement or lot of the town?</summary>
     public bool Paved(float x, float z)
-    {
-        int c = ColAt(x), r = RowAt(z); if (At(c, r) != 0) return true; float fx = MathF.Abs(x) - HalfBoulevard, fz = z - MathF.Floor(z / PitchZ) * PitchZ; bool roadZ = fx < 0 || fx % PitchX > BlockW, roadX = fz < 8 || fz > 64; if (!roadZ && !roadX) return false;
-        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (At(c + i, r + j) != 0) return true; return false;
+    {   // word for word what shaders/city/ground.gdshader paints
+        int c = ColAt(x), r = RowAt(z); if (At(c, r) != 0) return true; float fx = MathF.Abs(x) - HalfBoulevard, fz = z - MathF.Floor(z / PitchZ) * PitchZ; bool wide = fx < 0, roadZ = wide || fx % PitchX > BlockW, roadX = fz < 8 || fz > 64; int near = fz < 36 ? -1 : 1, o = wide ? Cols - 1 - c : c + (x < 0 ? -1 : 1);
+        return roadX && At(c, r + near) != 0 || roadZ && (At(o, r) != 0 || roadX && At(o, r + near) != 0);
     }
 
     /// <summary>In a park: there the grass is mown.</summary>
@@ -116,7 +123,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     /// <summary>May grass stand here: outside the town, and on the lawns of its parks.</summary>
     public bool Meadow(float x, float z)
     {
-        int c = ColAt(x), r = RowAt(z); if (At(c, r) != 2) return !Paved(x, z); float fx = x - ColX(c), fz = z - RowZ(r); if (fx < 3.5f || fx > BlockW - 3.5f || fz < 3.5f || fz > BlockD - 3.5f) return !Paved(x, z); float gx = MathF.Abs(x) - HalfBoulevard; gx -= MathF.Floor(gx / PitchX) * PitchX; return MathF.Abs(fz - 28 - MathF.Sin(gx * 0.09f) * 9) > 1.6f;
+        int c = ColAt(x), r = RowAt(z); if (At(c, r) != 2) return !Paved(x, z) && !OutRoad(x, z) && !Garden(x, z); float fx = x - ColX(c), fz = z - RowZ(r); if (fx < 3.5f || fx > BlockW - 3.5f || fz < 3.5f || fz > BlockD - 3.5f) return !Paved(x, z); float gx = MathF.Abs(x) - HalfBoulevard; gx -= MathF.Floor(gx / PitchX) * PitchX; return MathF.Abs(fz - 28 - MathF.Sin(gx * 0.09f) * 9) > 1.6f;
     }
 
     // ---------------------------------------------------------------- walls and roofs
@@ -125,7 +132,13 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     {
         int n = 0, c0 = Math.Clamp(ColAt(x - r) - 1, 0, Cols - 1), c1 = Math.Clamp(ColAt(x + r) + 1, 0, Cols - 1), r0 = Math.Clamp(RowAt(z - r), 0, Rows - 1), r1 = Math.Clamp(RowAt(z + r), 0, Rows - 1); var all = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Buildings);
         for (int j = r0; j <= r1; j++) for (int i = c0; i <= c1; i++) for (int k = first[j * Cols + i], e = first[j * Cols + i + 1]; k < e; k++) { ref var b = ref all[k]; if (b.Down > 0 || MathF.Abs(x - b.X) > b.W / 2 + r || MathF.Abs(z - b.Z) > b.D / 2 + r) continue; found[n++] = k; if (n == found.Length) return n; }
-        return n;
+        return NearOuter(x, z, r, found, n);
+    }
+    /// <summary>The houses outside of the blocks, each once.</summary>
+    int NearOuter(float x, float z, float r, Span<int> found, int n)
+    {
+        int start = n; for (int k = Outer(z - r), k1 = Outer(z + r); k <= k1; k++) for (int c = Outer(x - r), c1 = Outer(x + r); c <= c1; c++) if (outer[k * OuterN + c] is { } l) foreach (int i in l)
+                    { if (n == found.Length) return n; var b = Buildings[i]; if (b.Down > 0 || MathF.Abs(x - b.X) > b.W / 2 + r || MathF.Abs(z - b.Z) > b.D / 2 + r || found[start..n].Contains(i)) continue; found[n++] = i; } return n;
     }
     public void Collide(ref float x, ref float z, float radius, float y0, float y1)
     {

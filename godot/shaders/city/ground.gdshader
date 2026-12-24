@@ -6,6 +6,7 @@ uniform sampler2DArray ground_col : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2DArray ground_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float half_size = 980.0;
 uniform sampler2D fields : filter_nearest, repeat_disable;        // 48 x 48 parcels: core/World/Farm.cs, Kind
+uniform sampler2D lanes : filter_linear, repeat_disable;            // roads and gardens outside of the town: core/City/Suburb.cs, Map
 #include "../look/wet.gdshaderinc"
 varying vec3 wp; varying vec3 wn;
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + vec2(1), vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
@@ -45,6 +46,9 @@ void fragment() {
 	} else {
 		lay(5.0, 24.0, 1.0, c, n); vec3 g = c, gn = n; lay(2.0, mix(3.0, 9.0, smoothstep(20.0, 80.0, dist)), 1.0, g, gn); float steep = smoothstep(0.1, 0.32, slope + wear * 0.1); c = mix(g * vec3(0.24, 0.4, 0.17), c * vec3(0.5, 0.56, 0.52), steep); n = mix(gn, n, steep); c *= mix(0.65, 1.1, n2(wp.xz * 0.02));
 		field(wear, dist, c, n);
+		vec2 lane_m = texture(lanes, (wp.xz + half_size) / (2.0 * half_size)).rg; float off = lane_m.x * 16.0 - 4.0 + (wear - 0.5) * 0.3, lawn = smoothstep(0.17, 0.23, lane_m.y);
+		if (lawn > 0.0) { vec3 s = c, sn = n; lay(2.0, 2.2, 1.0, s, sn); s *= vec3(0.26, 0.44, 0.15) * mix(0.9, 1.12, wear) * mix(0.93, 1.07, step(0.5, fract(wp.x / 2.4))); c = mix(c, s, lawn); n = mix(n, sn, lawn); }
+		if (off < 2.0) { vec3 verge = c, r = c, rn = n; lay(3.0, 3.0, 1.0, verge, rn); verge *= vec3(1.0, 0.86, 0.66); c = mix(c, verge, (1.0 - smoothstep(0.2, 1.4, off + (wear - 0.5) * 1.2)) * 0.75 * (1.0 - lawn)); lay(0.0, 6.0, 1.0, r, rn); r *= mix(0.8, 1.3, wear); float on = 1.0 - smoothstep(-0.12, 0.12, off), rim = smoothstep(0.32, 0.2, abs(off + 0.45)) * 0.35; c = mix(c, mix(r, vec3(0.6), rim), on); n = mix(n, rn, on); }
 		float beach = smoothstep(33.0, 25.0, inland + (wear - 0.5) * 9.0); if (beach > 0.0) { vec3 s = c, sn = n; lay(3.0, mix(1.6, 6.0, smoothstep(12.0, 60.0, dist)), 1.0, s, sn); s = mix(s, vec3(dot(s, vec3(0.33))), 0.45) * vec3(2.4, 2.1, 1.7); c = mix(c, s, beach); n = mix(n, sn, beach); }
 	}
 	float wet = 1.0 - smoothstep(0.05, 0.45, wp.y + 0.12 * wear); c *= mix(1.0, 0.45, wet); n.b = mix(n.b, 0.22, wet);

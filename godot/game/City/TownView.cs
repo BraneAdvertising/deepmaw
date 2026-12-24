@@ -17,12 +17,12 @@ public partial class TownView : Node3D
     public override void _Ready()
     {
         var mat = Surfaces.Mat("city/house", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")));
-        var groups = new Dictionary<((int, int), int), List<int>>(); for (int i = 0; i < town.Buildings.Count; i++) { var k = (At(town.Buildings[i]), town.Buildings[i].Shape); if (!groups.TryGetValue(k, out var l)) groups[k] = l = new(); l.Add(i); }
-        where = new (MultiMesh, MultiMesh, int, Vector3, (int, int))[town.Buildings.Count]; var near = new ArrayMesh[Kind.Shapes]; var far = new ArrayMesh[Kind.Shapes]; for (int i = 0; i < near.Length; i++) { near[i] = TownShapes.House(i, true, mat); far[i] = TownShapes.House(i, false, mat); }
+        var groups = new Dictionary<((int, int), int), List<int>>(); for (int i = 0; i < town.Buildings.Count; i++) { var k = (At(town.Buildings[i]), Kind.Straight(town.Buildings[i].Shape)); if (!groups.TryGetValue(k, out var l)) groups[k] = l = new(); l.Add(i); }
+        where = new (MultiMesh, MultiMesh, int, Vector3, (int, int))[town.Buildings.Count]; var near = new ArrayMesh[Kind.Shapes]; var far = new ArrayMesh[Kind.Shapes]; 
         foreach (var ((at, shape), l) in groups)
         {
-            var mid = new Vector3((at.Item1 + 0.5f) * Piece, 0, (at.Item2 + 0.5f) * Piece); var buf = new float[l.Count * 16]; float top = 0; for (int i = 0; i < l.Count; i++) { var b = town.Buildings[l[i]]; Surfaces.Put(buf, i * 16, 0, 1, b.X - mid.X, b.Y, b.Z - mid.Z); buf[i * 16 + 12] = b.W; buf[i * 16 + 13] = b.D; buf[i * 16 + 14] = b.H; buf[i * 16 + 15] = Kind.Paint(b); top = Mathf.Max(top, b.Y + b.H); }
-            var mm = new[] { Surfaces.Many(near[shape], l.Count, buf), Surfaces.Many(far[shape], l.Count, buf) }; for (int v = 0; v < 2; v++) { var n = new MultiMeshInstance3D { Multimesh = mm[v], Position = mid, CustomAabb = new Aabb(new(-Piece / 2 - 20, -3, -Piece / 2 - 20), new(Piece + 40, top + 12, Piece + 40)) }; AddChild(n); (v == 0 ? fine : plain).Add(n); }
+            var mid = new Vector3((at.Item1 + 0.5f) * Piece, 0, (at.Item2 + 0.5f) * Piece); var buf = new float[l.Count * 16]; float top = 0; for (int i = 0; i < l.Count; i++) { var b = town.Buildings[l[i]]; int turn = Kind.Turn(b.Shape); Surfaces.Put(buf, i * 16, turn * Mathf.Pi / 2, 1, b.X - mid.X, b.Y, b.Z - mid.Z); buf[i * 16 + 12] = (turn & 1) == 0 ? b.W : b.D; buf[i * 16 + 13] = (turn & 1) == 0 ? b.D : b.W; buf[i * 16 + 14] = b.H; buf[i * 16 + 15] = Kind.Paint(b); top = Mathf.Max(top, b.Y + b.H); }
+            var mm = new[] { Surfaces.Many(near[shape] ??= TownShapes.House(shape, true, mat), l.Count, buf), Surfaces.Many(far[shape] ??= TownShapes.House(shape, false, mat), l.Count, buf) }; for (int v = 0; v < 2; v++) { var n = new MultiMeshInstance3D { Multimesh = mm[v], Position = mid, CustomAabb = new Aabb(new(-Piece / 2 - 20, -3, -Piece / 2 - 20), new(Piece + 40, top + 12, Piece + 40)) }; AddChild(n); (v == 0 ? fine : plain).Add(n); }
             for (int i = 0; i < l.Count; i++) where[l[i]] = (mm[0], mm[1], i, mid, at);
         }
         foreach (var ((at, _), _) in groups) if (!hide.ContainsKey(at)) { AddChild(hide[at] = new OccluderInstance3D()); Hide(at); }
@@ -42,7 +42,7 @@ public partial class TownView : Node3D
     /// <summary>Takes one house out of the picture, or puts it back: a damaged house is drawn by the city lane. Its box stops hiding what is behind it only once Building.Down is set.</summary>
     public void Show(int house, bool on)
     {
-        var (n, f, slot, mid, _) = where[house]; var b = town.Buildings[house]; var tr = on ? new Transform3D(Basis.Identity, new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
+        var (n, f, slot, mid, _) = where[house]; var b = town.Buildings[house]; var tr = on ? new Transform3D(new Basis(Vector3.Up, Kind.Turn(b.Shape) * Mathf.Pi / 2), new Vector3(b.X, b.Y, b.Z) - mid) : new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), new(0, -900, 0)); n.SetInstanceTransform(slot, tr); f.SetInstanceTransform(slot, tr);
     }
     public void Range(float r) { foreach (var n in fine) n.VisibilityRangeEnd = r + 141; foreach (var n in plain) n.VisibilityRangeBegin = r + 141; }
 }

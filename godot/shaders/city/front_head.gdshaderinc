@@ -8,8 +8,11 @@ const vec3 SHOP[6] = vec3[](vec3(0.45, 0.07, 0.05), vec3(0.05, 0.16, 0.28), vec3
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // The colours of the kit (tools/port/city_kit.py), and how much of each shines at night.
-const vec3 KIT[16] = vec3[](vec3(0.2, 0.115, 0.06), vec3(0.32, 0.12, 0.07), vec3(0.62, 0.61, 0.57), vec3(0.09, 0.095, 0.1), vec3(0.16, 0.34, 0.27), vec3(0.1, 0.105, 0.115), vec3(0.5, 0.46, 0.38), vec3(0.035, 0.05, 0.06), vec3(0.75, 0.6, 0.36), vec3(0.6, 0.05, 0.035), vec3(0.04, 0.16, 0.36), vec3(0.07, 0.2, 0.08), vec3(0.65, 0.42, 0.05), vec3(0.36, 0.355, 0.34), vec3(0.6, 0.4, 0.12), vec3(0.2, 0.08, 0.04));
-const float SHINE[16] = float[](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.6, 5.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0);
+const vec3 KIT[18] = vec3[](vec3(0.2, 0.115, 0.06), vec3(0.32, 0.12, 0.07), vec3(0.62, 0.61, 0.57), vec3(0.09, 0.095, 0.1), vec3(0.16, 0.34, 0.27), vec3(0.1, 0.105, 0.115), vec3(0.5, 0.46, 0.38), vec3(0.035, 0.05, 0.06), vec3(0.75, 0.6, 0.36), vec3(0.6, 0.05, 0.035), vec3(0.04, 0.16, 0.36), vec3(0.07, 0.2, 0.08), vec3(0.65, 0.42, 0.05), vec3(0.36, 0.355, 0.34), vec3(0.6, 0.4, 0.12), vec3(0.2, 0.08, 0.04), vec3(0.34, 0.06, 0.04), vec3(0.05, 0.24, 0.34));
+const float SHINE[18] = float[](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.6, 5.0, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
 void kit_part(int c, vec3 at, inout vec3 col, inout vec3 nr, inout float metal, inout float spec, inout vec3 lit) {
-	col = KIT[c] * (c == 7 ? 1.0 : 0.86 + 0.28 * h2(floor(at.xz * 1.7) + floor(at.y * 2.3))); lit = KIT[c] * SHINE[c]; nr = vec3(0.5, 0.5, c == 7 ? 0.06 : c == 14 ? 0.3 : c == 3 || c == 4 ? 0.5 : 0.8); metal = c == 14 ? 0.8 : c == 3 ? 0.4 : 0.0; spec = c == 7 ? 0.9 : 0.5;
+	col = KIT[c] * (c == 7 ? 1.0 : 0.93 + 0.14 * h2(floor(at.xz * 1.7) + floor(at.y * 2.3))); 
+	if (c == 5 || c == 1) { float w = fwidth(at.y) * 5.0, rowd = floor(at.y * 5.0), k = 1.0 - smoothstep(0.25, 0.8, w); col *= mix(1.0, (0.72 + 0.34 * smoothstep(0.0, 0.3, fract(at.y * 5.0))) * (0.88 + 0.24 * h2(vec2(floor((at.x + at.z) * 3.6 + 0.5 * mod(rowd, 2.0)), rowd))), k); }   /* rows of tiles */
+	else if (c == 0) { float q = (at.x + at.z) * 6.0, k = 1.0 - smoothstep(0.25, 0.8, fwidth(q)); col *= mix(1.0, (0.8 + 0.4 * h2(vec2(floor(q), 3.0))) * smoothstep(0.0, 0.12, fract(q)), k); }   /* boards */
+	lit = KIT[c] * SHINE[c]; nr = vec3(0.5, 0.5, c == 7 || c == 17 ? 0.06 : c == 14 ? 0.3 : c == 3 || c == 4 ? 0.5 : 0.8); metal = c == 14 ? 0.8 : c == 3 ? 0.4 : 0.0; spec = c == 7 ? 0.9 : 0.5;
 }

@@ -14,7 +14,7 @@ public partial class IslandView : Node3D
     Texture2D Blocks() { var img = Image.CreateEmpty(Town.Cols, Town.Rows, false, Image.Format.R8); if (town != null) for (int r = 0; r < Town.Rows; r++) for (int c = 0; c < Town.Cols; c++) img.SetPixel(c, r, new Color(town.At(c, r) * 0.5f, 0, 0)); return ImageTexture.CreateFromImage(img); }
     public override void _Ready()
     {
-        ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()), ("fields", ImageTexture.CreateFromImage(Image.CreateFromData(Farm.N, Farm.N, false, Image.Format.R8, town.Farm.Parcels))));
+        ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()), ("fields", ImageTexture.CreateFromImage(Image.CreateFromData(Farm.N, Farm.N, false, Image.Format.R8, town.Farm.Parcels))), ("lanes", ImageTexture.CreateFromImage(Image.CreateFromData(Suburb.S, Suburb.S, false, Image.Format.Rg8, town.Edge.Map()))));
         var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter(Names.Of("coast"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half);
         int n = (I.N - 1 + Q - 1) / Q;   // the last squares may be narrower: rounded down, 40 m of sea bed were missing on two sides
         var made = new ArrayMesh[n * n]; var arrays = new Godot.Collections.Array[n * n];

@@ -9,6 +9,7 @@ uniform sampler2DArray wall_nrm : filter_linear_mipmap_anisotropic, repeat_enabl
 uniform sampler2DArray ground_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray ground_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float match_time = 0.0;
+instance uniform float house_turn = 0.0; // quarter turns: the front is worked out as on the whole house, which is one mesh turned
 instance uniform vec4 house = vec4(27.0, 24.0, 30.0, 11.3); // width, depth, height, skin + seed
 varying vec3 mp; varying flat vec3 ln; varying vec4 what;
 #include "front_head.gdshaderinc"
@@ -17,12 +18,12 @@ float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 	return mix(mix(mix(h2(i.xy + z), h2(i.xy + e.yx + z), f.x), mix(h2(i.xy + e.xy + z), h2(i.xy + e.yy + z), f.x), f.y), mix(mix(h2(i.xy + z + 37.0), h2(i.xy + e.yx + z + 37.0), f.x), mix(h2(i.xy + e.xy + z + 37.0), h2(i.xy + e.yy + z + 37.0), f.x), f.y), f.z); }
 const vec3 PAINT[9] = vec3[](vec3(0.62, 0.55, 0.42), vec3(0.42, 0.5, 0.44), vec3(0.5, 0.27, 0.17), vec3(0.72, 0.69, 0.6), vec3(0.31, 0.42, 0.52), vec3(0.62, 0.41, 0.33), vec3(0.7, 0.71, 0.68), vec3(0.6, 0.52, 0.28), vec3(0.47, 0.38, 0.5));
 void vertex() {
-	what = CUSTOM0; mp = VERTEX; ln = NORMAL; vec3 n = NORMAL;
+	what = CUSTOM0; { float c = cos(house_turn * 1.5707963), s = sin(house_turn * 1.5707963); mp = vec3(c * VERTEX.x - s * VERTEX.z, VERTEX.y, s * VERTEX.x + c * VERTEX.z); ln = round(vec3(c * NORMAL.x - s * NORMAL.z, NORMAL.y, s * NORMAL.x + c * NORMAL.z) * 1e4) / 1e4; } vec3 n = NORMAL;
 	if (abs(n.y) < 0.4) { TANGENT = normalize(vec3(n.z, 0.0, -n.x)); BINORMAL = vec3(0.0, 1.0, 0.0); } else { TANGENT = vec3(1.0, 0.0, 0.0); BINORMAL = normalize(cross(n, vec3(1.0, 0.0, 0.0))); }
 }
 void fragment() {
 	float shade = what.w > 1.5 ? what.w - 2.0 : what.w; bool lamp_on = what.w > 1.5;   /* the lamp of the room is on */
-	vec3 lit = vec3(0.0); vec4 inst = house; float seed = fract(inst.w) * 1.0001, skin = floor(inst.w); bool shops = skin < 31.5; skin = mod(skin, 32.0); vec3 tint = TINT[int(h1(seed * 91.7) * 7.99)]; int k = int(what.x + 0.5);
+	vec3 lit = vec3(0.0); vec4 inst = house; float seed = fract(inst.w) * 1.0001, skin = floor(inst.w); bool blank = skin > 63.5; skin = mod(skin, 64.0); bool shops = skin < 31.5; skin = mod(skin, 32.0); vec3 tint = TINT[int(h1(seed * 91.7) * 7.99)]; int k = int(what.x + 0.5);
 	float u = abs(ln.y) < 0.4 ? dot(mp, normalize(vec3(ln.z, 0.0, -ln.x))) : mp.x; vec3 col; vec3 nr = vec3(0.5, 0.5, 0.8); float metal = 0.0, spec = 0.5, dist = length(VERTEX), grit = noise(mp * 3.1) * 0.6 + noise(mp * 11.0) * 0.4;
 	if (k == 0) {
 #include "front.gdshaderinc"
@@ -36,7 +37,7 @@ void fragment() {
 	else if (k == 8) { vec3 uv = vec3((u + mp.z * step(0.4, abs(ln.y))) / 4.0, mp.y / 4.0, 2.0); col = texture(wall_col, uv).rgb * mix(vec3(0.95), tint, 0.6) * 1.15; nr = texture(wall_nrm, uv).rgb; }
 	else if (k == 9) { col = mix(vec3(0.42, 0.43, 0.44), vec3(0.6, 0.6, 0.58), h1(seed * 9.0 + floor(mp.x))) * (0.85 + 0.15 * step(0.5, fract(mp.y * 6.0))); nr = vec3(0.5, 0.5, 0.5); metal = 0.35; }
 	else if (k == 10) { vec3 uv = vec3(mp.z / 3.0, mp.x / 3.0, 4.0); vec3 rt = h1(seed * 19.0) < 0.5 ? vec3(1.9, 1.05, 0.8) : vec3(1.2, 1.2, 1.25); col = texture(ground_col, uv).rgb * rt; nr = texture(ground_nrm, uv).rgb; }
-	else if (k == 12) kit_part(int(shade * 16.0), mp, col, nr, metal, spec, lit);
+	else if (k == 12) kit_part(int(shade * 32.0), mp, col, nr, metal, spec, lit);
 	else if (k == 11) {   /* rubble: shards of the walls lying every way, over grit */
 		col = vec3(0.3, 0.27, 0.23) * (0.7 + 0.6 * grit); nr = vec3(0.5, 0.5, 0.95); for (int i = 0; i < 2; i++) { float s = i == 0 ? 0.95 : 0.42; vec2 g = mp.xz / s + float(i) * 7.3, id = floor(g), f = fract(g) - 0.5; float r1 = h2(id + 3.1), r2 = h2(id + 9.7), a = r1 * 6.283; f = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * f; vec2 half_s = vec2(0.2 + 0.24 * r2, 0.12 + 0.2 * h2(id + 5.5)), e = abs(f) - half_s; float aa = max(fwidth(g.x), fwidth(g.y)) + 0.02, in_s = 1.0 - smoothstep(-aa, aa, max(e.x, e.y)), kind_s = h2(id + 1.3);
 			vec3 stone = kind_s < 0.45 ? mix(vec3(0.34, 0.13, 0.08), vec3(0.45, 0.22, 0.14), r2) : kind_s < 0.85 ? vec3(0.5, 0.48, 0.44) * (0.7 + 0.5 * r2) : PAINT[int(r1 * 8.99)] * 0.8; col = mix(col * mix(1.0, 0.55, 1.0 - smoothstep(0.0, 0.16, abs(max(e.x, e.y)))), stone * (0.75 + 0.5 * grit), in_s * step(0.18, r2)); nr.rg = mix(nr.rg, vec2(0.5) + (vec2(r1, r2) - 0.5) * 0.7, in_s); }

@@ -3383,3 +3383,24 @@ Picture: `docs/art/port/city_6.jpg`.
 Cost: the picture of the test's torn house has 9732 triangles, before 6138; worked out in 2.64 ms on a worker thread. Whole scene in a heavy moment at night (R 12): 921 draw calls, 4.5 million triangles, software drawing.
 
 **Not verified:** a real card; the time for handing over meshes in play was not measured again. Falling pieces carry no furniture.
+
+## 2026-12-24, port, city lane (branch h33/build), part 11: the edge of the town
+
+**Goal (from the lead session):** the town ended like a slab laid on the grass; give it suburbs, a petrol station, a water tower, a harbour, country roads and farms.
+
+**Changed** (after merging origin/port/next)
+- `godot/core/City/Suburb.cs` (new): the streets of the town go on with houses in gardens, side streets, country lanes to four farms, a harbour of 1 to 5 quays with cranes, containers and warehouses in the flat valley. Kept as a map of distances to the road's edge; `Town.OutRoad`, `Garden`, `Lots`, `Edge`.
+- `godot/core/City/Kinds.cs`: 14 more kinds (5 homes with fence, shed, pool or swing, farmhouse, barn, silo, water tower, petrol station, warehouse, quay, crane, containers). Every kind can now look four ways; it is drawn as one mesh that is turned (`Kind.Straight`, `Turn`), so there are fewer meshes and groups. Walls without windows (`Blank`).
+- `godot/core/World/Island.cs`: `Level` flattens a lot and lets it run into the slope, `Wild` gives the land back as it was (a town begins with that). Lots side by side share a level.
+- `godot/core/City/Town.cs`: `Paved` now says exactly what the ground shader paints; before it said "street" up to one block too far out. `Near` also finds the houses outside of the blocks.
+- `godot/shaders/city/ground.gdshader` (roads, verges, lawns), `house.gdshader`, `ruin.gdshader`, `front*.gdshaderinc` (turned houses, rows of tiles, boards), `game/World/IslandView.cs`, `game/City/*`.
+- 29 parts more in `tools/port/city_kit.py` (67 now).
+- `tools/port/net_test/Houses.cs`: rubble too is compared at the guest's own step. `godot/test/TownChecks.cs`: harbour buildings may stand in the water.
+Picture: `docs/art/port/city_7.jpg`.
+
+**Tests:** `godot/test/city` ALL GOOD, new: in 12 towns at least 106 homes, 4 farms, 1 quay, none in the way or on a slope, the same town for the same seed. Core 206 passed, 0 failed. Fight, story, modes, scale: all passed. `net_test houses`: all passed.
+Whole houses against opened ones: 0.001 % of the pixels differ by more than 24 (suburb by day), 0.0004 % (town at night). The first comparison showed other curtains behind some windows of turned houses; fixed.
+Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above (R 40), 825 and 3.17 million in the town at night (R 12).
+
+**Not explained:** in one state of the town `net_test houses` failed "the same people and cars are eaten" (2 given back); it has passed in all states since, I did not find the cause. The online lane should know.
+**Not verified:** breaking a suburb house and the harbour in play was not looked at; no people or cars in the suburbs; a real card. In small harbours there may be a single quay. The gardens' trees are a stand-in until the nature lane plants them.
