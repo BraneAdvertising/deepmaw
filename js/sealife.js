@@ -388,6 +388,7 @@ export class SeaLife {
         const e = s.m[i], o = i * 4, w = s.o[o + 3], wb = Math.sin(g.t * 0.7 + w) * 0.25;
         const nx = s.x + (s.o[o] + wb) * sp, ny = bot ? (this.world.heightAt(e.x, e.z) + (S.hover || 0.1) * L * e.s / u) : s.y + (s.o[o + 1] + Math.cos(g.t * 0.5 + w) * 0.15) * spv, nz = s.z + (s.o[o + 2] - wb) * sp;
         const vx = nx - e.x, vz = nz - e.z; e.x = nx; e.y = ny > top ? top : ny; e.z = nz;
+        if (under && L > 0.2 * this.R) { /* a big animal does not swim into the lens: it goes round it */ const lx = e.x - cx, ly = e.y - cy, lz = e.z - cz, ld = Math.hypot(lx, ly, lz), lk = 1.5 * L * e.s / u; if (ld < lk && ld > 1e-4) { const q = lk / ld; e.x = cx + lx * q; if (!bot) e.y = Math.min(top, cy + ly * q); e.z = cz + lz * q; } }
         if (S.spd > 0.001 || s.fl > 0.05) e.yaw = s.hd + Math.sin(g.t * 0.9 + w) * 0.25 * (1 - s.fl) + (vx * vx + vz * vz > 1e-12 && s.fl > 0.3 ? 0 : 0);
         e.pitch = bot ? 0 : pt;
         if (e.hk !== null) g.ents.hashMove(e); g.ents.write(e);

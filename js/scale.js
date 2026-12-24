@@ -180,7 +180,7 @@ export class TierRuntime {
       if (pack.world.sun && pack.world.sun.castShadow) { scene.traverse(cast); for (const c of g.scene.children) if (c !== g.world.group && c !== g.grp && !c.isCamera && !c.isLight) c.traverse(cast); }
       const prev = r.getRenderTarget(); let left = 0; const t0 = performance.now();
       const fin = () => { if (--left <= 0) { pack.compiling = false; const f = pack.afterCompile; if (f) { pack.afterCompile = null; f(); } } };
-      const syncOne = (o, tgt = scene) => { try { r.setRenderTarget(g.composer.readBuffer); r.compile(o, cam, tgt); } catch (e) { console.warn('compile', e); } finally { r.setRenderTarget(prev); } };
+      const syncOne = (o, tgt = scene) => { try { r.setRenderTarget(g.composer.readBuffer); r.compile(o, cam, o.userData.ownScene || tgt); /* ownScene: drawn in a small scene of its own (js/tiers/skydeck.js) */ } catch (e) { console.warn('compile', e); } finally { r.setRenderTarget(prev); } };
       // the PERSISTENT objects always take the synchronous, sliced path: compileAsync polls their materials from a detached timer, and a restart / quit meanwhile disposes them (pageerror 'reading isReady')
       for (const o of persList) { syncOne(o); yield; if (!par) yield* settle(); }
       for (const o of liveList) { syncOne(o, g.scene); yield; if (!par) yield* settle(); }
@@ -188,7 +188,7 @@ export class TierRuntime {
       if (par) {
         // pack.compiling: three polls the programs of the pack's materials from a timer until they are ready; disposing one of them meanwhile makes that poll throw,
         // so cancelPregen() defers the disposal of a pending pack to pack.afterCompile
-        try { r.setRenderTarget(g.composer.readBuffer); pack.compiling = true; left = packList.length; if (!left) pack.compiling = false; for (const o of packList) { try { r.compileAsync(o, cam, scene).then(fin, fin); } catch (e) { fin(); } } } catch (e) { left = 0; fin(); console.warn('compileAsync', e); } finally { r.setRenderTarget(prev); }
+        try { r.setRenderTarget(g.composer.readBuffer); pack.compiling = true; left = packList.length; if (!left) pack.compiling = false; for (const o of packList) { try { r.compileAsync(o, cam, o.userData.ownScene || scene).then(fin, fin); } catch (e) { fin(); } } } catch (e) { left = 0; fin(); console.warn('compileAsync', e); } finally { r.setRenderTarget(prev); }
         while (left > 0 && performance.now() - t0 < 10000) yield 'wait';   // 'wait': stepPregen returns to the frame at once (a compile in flight needs the event loop, not our CPU)
         pack.compiling = false;
       } else {

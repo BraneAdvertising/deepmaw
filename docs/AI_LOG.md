@@ -1448,6 +1448,20 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Open: a duel on Normal lasts about a minute (median 57 s), at the short end of 60 to 120 s, and most end with the first knock-down. h33/play lets nobody be swallowed in Duel below 1.3 times its size, so after that merge duels will be longer: measure again before touching pvpHp. In streets roofs still cover part of the hero at R 8. Monsters are almost black at night (ultra lane). GORMAUL's sweep at R 70 takes about 5 s. No new taunts beyond the roar after a torn limb.
 - Merge with h33/play: a trial merge conflicted only in js/ai.js (two lines: keep both the 'duel' truce of play and fightLen of fight) and this log. story_diff.js sets the boss's ray on top of rayBoss.
 - Commits: 768b73e d7f639b 46cb529 392d182 94e19af 4936cbd c08374c d103842 2797814, merges of h33/body and h33/moves, and the one with this entry.
+
+## 2026-12-24 Round 33, PC release lane (branch h33/pc): the app as a PC game
+- Goal (brief in docs/ROUND33.md): build and start the Linux app, list what a buyer would miss, work from the top. The ranked list with its state: docs/PC.md. Store page draft, pictures, papers, checklist: docs/STORE.md. How things work: docs/DESKTOP.md.
+- New files: desktop/src/crash.js (mark of a running game, crash reports, failed starts), desktop/src/displays.js (which monitor), js/rumble.js (the pad's motors), js/credits.js, tools/test/pad.js, tools/dev/app.js (drives the packed app), miniwm.py (window manager for Xvfb), xkey.py (real keys), docs/PC.md, docs/STORE.md.
+- desktop/src/main.js, preload.js, savefile.js: starts again after a crash and says so, safe start, question when the game hangs, older saves in backups/, choice of monitor, F12 picture. desktop/build/pack.js: takes the search text out of index.html.
+- js/platform.js: rows Monitor, Frame limit (even divisions of the refresh rate), Rumble; Older saves, Credits, Quit game in the pause menu; menus drawn at about 60; the page's own Window row is hidden in the app; a change from or to Low offers to load again.
+- js/pad.js: a pulled cable pauses, PlayStation and Nintendo names, mouse movement ends pad use. js/device.js: cardLevel (first graphics level from the card's name, only used by the app). These two and rumble also reach the web version, except cardLevel.
+- Insertions outside the lane: js/melee_feel.js and js/coop.js (one expression each: the printed name of the button), run_all.sh (one line). js/pad.js is in nobody's list; I took it.
+- Found: the light models and textures of Low are chosen once at page load (LO in js/model_fx.js), so choosing Medium after starting on Low only half works until a reload. True on the web as well, where nothing says so. Found: the splash of a swallowed rival ignores Gore Off (js/eatfx.js, ichor without GORE.on). Neither file changed.
+- Tests on the last build, packed Linux app under Xvfb: desktop.js PART=menu, PART=play, PART=bad all PASS (killed, crashed, hung, safe start, full screen and back, F11, Alt+Enter, F12). File layout PART=menu all PASS before the last change (load again after Low), not repeated since. Web: pad PASS, combat 23 PASS, smoke errs [], mobile ERRS []; menu all PASS, run before the gamepad change.
+- PART=bad needs the packed app and is not in run_all.sh: run it by hand (APP=1 PART=bad).
+- Windows folder built (501 MB), never started. Download sizes: Linux zip 262 MB, with the stronger compression of stores about 224 MB.
+- Not verified: Windows, any real graphics card (so the classes in cardLevel are a guess), a second monitor (choosing is tested with made-up lists, moving the window is not), fast monitors and evenness of motion, a real gamepad and its rumble, the two system questions by hand (safe start, hang: that they appear is inferred from the log and report), frame cost of rumble (no pad: nothing runs; not measured with one).
+- Open: origin and licence of sounds, voices, music and models; code signing; online play in the app; achievements and cloud saves; the two system questions need a mouse.
 ## 2026-12-24 Round 33 part 4: the second big beta (lead)
 - Goal (owner): the feedback list from playing the beta (laser, whirl, eating and fighting, story carry-over, beach), then the launch push: publish what is tested, let the other lanes go on.
 - Merged into h33/beta, all from h33/*: body and moves (limbs that come off and grow back, laser from a standing monster, tail sweep instead of the whirl), fight steps 2 to 4 (contact, reactions, holds, shoving, death roll, fight camera), shore and sea with one sea per quality level (js/game.js SEAQ, ?sea=old|plain|full), story carry-over, checkpoints and difficulty, play lane parts 1 and 2, city parts 1 and 2, skin and daylight, desktop app. Fixes by the lead: js/moves.js (sweep reaches a sea giant 1 R in front of a diver), tools/test/ocean.js (whole sweep in front and behind), tools/test/run_all.sh (storywx first, 2400 s).
@@ -1500,3 +1514,124 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not run: run_all.sh as a whole, seam_city since the merge of h33/next, frame cost. story_weather was started and not finished when this was written.
 - Not verified: sound by ear, real graphics card, real phones, a gamepad since the first stage, the changed closing shot of chapter 4, plate and tag texts in play, chapter 7's checkpoint in play, a whole match of Free Play.
 - Added after the merge of h33/next (2c4203f, only this file conflicted): PASS citylife (medium), siege, smoke, seam_city, places, combat, tris, light, destruction, look. Triangles / draw calls on it, medium, R 0.4, 2, 8, 20, 70: 1691k / 496, 1257k / 445, 1483k / 493, 1587k / 470, 1656k / 495. The two notes above about js/sealife.js and the sea mesh of js/world.js were already dealt with on h33/next (6a41e8b).
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 8: fish, sharks, rays and whales
+- h33/next (0abe16e) taken in first.
+- js/sealife_models.js: one builder for smooth surfaces (surf, body, finS); fishM (21 kinds), the three rays and the three whales are rebuilt on it: a body with a profile and a root of the tail, curved fins with rays, gill covers, a second fin below, wings that are thick in the middle and swept to the tips, a blunt sperm whale, small eyes. Turtle, seal, squids, jellies and the creatures of the abyss with models of their own are unchanged. Kinds, sizes, food value and animations are the same.
+- js/sealife.js: an animal bigger than a fifth of the hero keeps one and a half lengths away from the lens under water.
+- Found by looking: the sperm whale had broken corners at first (a cosine a hair below zero); all sea kinds checked: no broken numbers.
+- Triangles of the swimming life at 520 animals: about 90 to 100 k before, 170 to 190 k now; the limit (420 k) is unchanged.
+- Cost under water, Medium, 13 pairs, ratio of medians to 0abe16e: 1.02 (R 0.76), 1.06 (R 3), single pairs 0.81 to 1.62. Low R 0.76: 0.85, median of pairs 0.96, that is noise, not a gain.
+- Tests on this code, exit 0: sealife, smoke, ocean, tris, dive, shore, mobile.
+- Picture docs/art/r33/sea_fish.jpg: the same twelve kinds before (top) and after.
+- Not verified: how they swim, by eye in motion; the lens rule in motion (an animal may slide aside); Low's models by eye; tiers 1 and up; the kinds of the deep in their own light.
+## 2026-12-24 Round 33 part 5: quick update of the beta (lead)
+- The beta was published at 04:26 UTC from cb29614 (version 1798086387-6760); 24 files under js/tiers/ that nothing loads were left out, because the page may hold 512 files at most (now 489).
+- Why this update: the play lane's pilot lost chapter 11 three times out of three on Normal and Hard. Merged 9e826b1 and 91f8b5a from h33/play alone: a minute of peace in chapter 11, rivals that do not outgrow the hero for good, "Make it easier" after two defeats, denser islets in chapter 10, checkpoints in chapter 7, Feast on one island for 27 minutes, a beaten duel rival tires.
+- Tests on 6ad87ca, all PASS: smoke, combat, duel, mobile, menu, play 1 and 2, check rules, fort, easier, isles, fission, menu, carry keep and rules, carry life 7-9, 10-11, 11-13, chapter world, H_BETA=0 smoke and menu.
+- Known: FISSION is easy on Normal in this build (pilot 10 of 10); the retuned numbers are in h33/next. The full suite was not repeated.
+
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 1: the army's machines, their shots and their wrecks; fire and flashes
+- Goal (lead): what makes destruction and the army look and feel real. Began with strips of the present effects; ranked list in docs/FX.md, worked from the top (points 1 to 8).
+- New files: js/model_army.js (tank with turret and gun, launcher lorry, attack helicopter, jet, rocket, burnt versions; all invented), js/army.js (turrets that aim, recoil, muzzle blast, tracers, rockets with trails, hits, helicopters and jets that go down burning, wrecks that stay), tools/test/fxlook.js, tools/dev/fxshot.js (strips through the player's camera), tools/dev/fxclose.js (twelve moments from close up), tools/dev/ba.py (before/after sheet), docs/FX.md.
+- Changed in the lane: js/smoke_draw.js (fireball as one mass, flashes with a small hot heart instead of a flat disc, wider flames), js/envfx.js (cinders are small and go out one by one), js/destroy.js (wrecks through army.js, twice the tongues per fire), js/siege.js (the rotor of a falling helicopter slows).
+- Insertions outside the lane: js/game.js (import, armySetup, armyOff, armyTick, one line each in blast, fire, explodeProjectile, updateProjectiles; colours and size of the bits in blast), js/reactions.js (tank: the turret aims instead of the hull, a launcher fires rockets at 1/1.65 of the old rate, which keeps its damage about equal; heli and jet: armyFall, shots leave the pods), js/shards.js (one line, see next), tools/test/run_all.sh (one line).
+- Bug found and fixed in js/shards.js (buildings lane): every loose piece in the game was drawn white, because the fragment shader asked for USE_INSTANCING_COLOR, which three.js r170 defines only in the vertex shader. Rubble colours tuned by eye against it may now be a little dark.
+- Behaviour that changes play: a helicopter or jet hit by ray, nuke or blast dies two to four seconds later, where it comes down (a second hit after 1.5 s finishes it); a tank shoots only when its turret points at the target.
+- Tests on this code, exit 0, no FAIL: fxlook (15 checks), smoke, smoke_fire, combat, seam_city, mobile, restart_chunks, destruction, smoke_low. Exit 0 too, but js/rayfx.js (part 2) was already in the tree when they ran: siege, alive, citylife, heat. Not run: run_all.sh as a whole, story chapters (fort uses these tanks), nuke, duel, play.
+- Cost, software renderer, medium, 960x540, R 8, 18 frames each, old 7818647 against new: ratio of medians 1.007 with six tanks and two helicopters in view, 1.000 without any; 3 more draw calls and 16k more triangles with them.
+- Picture: docs/art/r33/fx_army.jpg.
+- Not verified: a real GPU, phones by eye, online play with a second player (turrets on the guest's screen), the fort chapter by eye, sound against the later death of helicopters, sunset, R above 8 by eye.
+- Open: docs/FX.md points 9 to 13.
+## 2026-12-23: round 33, late lane: the stages after the city
+- Who: automated Claude Code session (cloud), started by the round's lead session
+- Branch / commits: `h33/late`, 876d6c0 b8324f5 682912f e2ff873 609afc3 6199d89 463ba02 219d40d, and the commit of this entry
+- Goal: make the stages after the city (isles, archipelago, continents, solar system, cosmos) photo-like, enormous and fun; seamless; within the frame budget. What was wrong before: docs/LATEGAME.md.
+- Changed:
+  - `js/tiers/skydeck.js` (new): cloud deck the monster grows through and tears open, thin air, sun glint, city lights at night, cyclones, shock rings in the clouds; coarse sea grid from high up. It patches THIS world's copy of the sea and sky shaders of js/world.js by matching text. If world.js changes those lines the console says "skydeck: ... hooks missing" and the plain sea or sky is drawn.
+  - `js/tiers/late_play.js` (new): one small goal at a time per stage (not online, not in story chapters), missile volleys from towns, cyclones to swallow, solar storm and supernova fronts.
+  - `js/tiers/noise3.js`, `spacemat.js`, `space_models.js` (new): per-pixel planets, rings, corona, galaxies, gas, black holes. Sizes and masses still come from the old models, so the balance of what can be eaten is unchanged.
+  - `js/tiers/spacekit.js`, `space.js`, `spaceplace.js`, `drift.js`, `t4_*.js`, `t5_*.js`: new sky with a baked glow, dust instead of the blue floor, the globe hangs in black space instead of in front of a grey wall, space guns every 2 s.
+  - `js/tiers/isles_world.js`, `seas.js`, `t1_isles.js`: the deck, evening and night light carried over from the city, trees not drawn past 5.6 km, slivers of islands left out from orbit, carrier groups.
+  - Insertions outside this lane's files: `js/game.js` (onEat: one call to `late.eat`), `js/water_spray.js` (uniform `uThin`), `js/water_fx.js` (`clear()` resets it).
+  - `tools/test/late.js` (new) and four lines in `tools/test/run_all.sh` (T is passed with `env`, because the runner uses T for its time limit). `tools/dev/late*.js`: pictures, costs, profiles, bot. `tools/dev/sheet.py`: skips missing files.
+- Tests (single runs; run_all.sh as a whole was NOT run):
+  - After the last js change (219d40d): seam, seam_city, smoke, mobile errs []; combat 23 PASS; restart_chunks, tris, speed PASS; units and look no FAIL, errs []; chapter.js END=0 titans, isles, world, solar, horizon errs []; late.js T=2,3 PASS.
+  - On 463ba02 (before the cyclone and town light change): late.js T=1, 4, 5, chain, mem4, mem2 PASS. Geometries over five builds: stage 4 240 every time; stage 2 492, 537, 537, 537, 537.
+  - Bot, 60 s per stage, longest time without a bite, hit or event: 7.8 s (1), 8.2 s (3), 8.4 s (5); at most 8.6 s in stages 2 and 4 on an earlier build.
+- Frame time new / old, median, software renderer, medium, 960x540, by day:
+  - isles 0.60 (R 3), 0.36 (R 16); archipelago 1.18 (R 2), 0.95 (R 20); continents 1.27 (R 2), 1.20 (R 20); solar 1.10 (R 2), 0.83 (R 20); cosmos 1.12 (R 2), 0.94 (R 20).
+  - The 3 % budget is therefore MISSED in archipelago R 2, continents at both sizes, and solar and cosmos at R 2. In the seas it is the cloud deck, one full-screen layer (about 70 ms of 420 when profiled in continents). Other runs on the same machine varied by 10 % and more. Measured before the cyclone and town light change.
+- Pictures: docs/art/r33/late_seas.jpg (pairs old | new, same size and time of day), late_space.jpg, late_events.jpg (carrier group, volley, cyclone, solar storm, supernova, then the way from the last sea into space).
+- Not verified: a real graphics card, real phones, the high quality level, online play, sound by ear, motion by eye (only stills and numbers). Whether the new threats are fun was not judged by a person.
+- Open problems / next steps:
+  - Continents cost (above). Cheapest next cut: draw the deck at half resolution.
+  - Not done: footprints that stay in the land, land relief and snow lines from above, burning towns seen from height. Fights between two monsters got only the shock rings in the clouds.
+  - The isles at the smallest sizes still show the old regular wave pattern: the new sea fades in from about 125 m of body radius and is complete at 800 m. The carrier group is hard to make out in its picture.
+  - Solar stage: the test bot only held its size in 30 s (R 3.00 to 3.04), so growth there may be too slow.
+  - The bright flash behind the monster in stage 1 at night is an explosion of things being eaten, gone within half a second.
+
+## 2026-12-24: round 33, late lane, part 2: merge, cost, land, pace, the ending
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, 2e20a46, 3e970e7 (merge of h33/base e5a268e), 34998fd, e1857af, a6b6368, 71ed86e, 469c5cc, 7def19b, 4352b71, a6a0a81, and the commit of this entry. a6b6368, 71ed86e and 7def19b were saved unfinished; use the head of the branch.
+- Goal: merge the base; seas within 3 % on medium, solar and cosmos within 10 % on high and 3 % below; the picture faults the lead listed; a pace that does not drag; the end of the game as its best picture.
+- Changed:
+  - `js/world.js` (sea lane's file): named markers `/*@name*/` in SKY_FRAG and WATER_FRAG. `js/tiers/skydeck.js` inserts its lines only there; a missing marker is named in the console ("shader hooks missing"). Four declarations in WATER_FRAG became declare-then-assign for this.
+  - `js/tiers/skydeck.js`: clouds with billowed edges, folds and a shadow clear of them, painted at half size once a frame (drawn directly on the curling globe); closed cyclones with an eye; ripples stay round the monster instead of running to the horizon; far shores and clear air skipped.
+  - `js/tiers/relief.js` (new; not on phones): ridges, forest, rivers, roads and beaches on the lands, footprints that stay, burnt ground. In the isles it fades in after the hand-off from the city. `js/tiers/mini.js`, `t1_isles.js`, `isles_world.js`: hooked up; islands that are slivers from orbit are left out.
+  - `js/tiers/late_play.js`, `drift.js`: footprints, towns that burn round a monster, a wave when one falls at sea, a moon knocked loose in the solar system.
+  - `js/tiers/spacekit.js`, `spacemat.js`, `space_models.js`, `t4_*.js`, `t5_*.js`, `spaceplace.js`: thin Milky Way and nebulae with filaments, different per stage; sunlit side for the hero; distant and tiny bodies of the cosmos recede; smooth grey probes; more small food in the solar system (and a little in the cosmos); space guns ignore a monster below R 3.2.
+  - `js/starform.js`: star with a boiling face and a crown, torn cloud of gas, a black hole that bends light; built and warmed at session start. Low and mobile keep the old hole and cloud, with the new star surface.
+  - `tools/test/late.js`: new checks (clouds painted once a frame, footprints, burning town, wave, loose moon) and T=end (the finale). `tools/dev/`: lateparts, landshot, finaleshot, foodmap, lateprof_cpu.
+- Correction: 34998fd claimed half size clouds but skipped them whenever a game started in a sea stage; e1857af is where they really run.
+- Tests:
+  - 469c5cc: seam, seam_city, smoke, mobile, speed, combat, units, look, restart_chunks, tris, shore, melee, late.js T=3, 5, chain, mem4, mem2, chapters titans, isles, world, solar, horizon (END=0) and horizon with its ending: 23 of 23 PASS.
+  - 4352b71: seam, seam_city, smoke, tris, late.js T=1, 2, 3, 4, end, mem4, chapters isles, solar: 12 of 12 PASS.
+  - a6a0a81 (last js change): seam, smoke, mobile, restart_chunks, late.js T=4, 5, chain, end, chapters solar, horizon: 10 of 10 PASS.
+  - tools/test/run_all.sh as a whole was NOT run.
+- Frame time new / merged base (e5a268e), software renderer, 960x540, day, monster R 2 / R 20:
+  - medium: isles 0.68 (R 2.4, one run); archipelago 1.00 / 0.92, continents 1.06 / 0.87, cosmos 1.03 / 0.96 (medians of three, 4352b71); solar 1.10 / 0.96 (median of five, a6a0a81; single runs 1.03 to 1.13).
+  - high, R 2: solar 1.11, cosmos 1.05 (medians of three, a6a0a81); archipelago 1.06, continents 1.09 (one run, 4352b71).
+  - MISSED: solar with a small monster (goal 1.03 on medium, 1.10 on high), continents with a small monster on medium. The solar extra is the per-pixel shading of rocks and planets.
+  - Game logic (step) in the solar system at R 20: about 15 ms against 8 to 9 in the base. The cause was not looked into; the added small bodies are the likely one.
+- Pace, one bot run per stage before the food change: isles about 285 s, archipelago 170 to 240, continents 205 to 280, solar about 430, over half of it below R 4.7. Edible mass within 12 R in the solar system, in units of the monster's own mass, median: 0.04 / 0.10 / 0.16 at R 1.5 / 2.2 / 3.2 before, 0.15 / 0.25 / 0.37 after (0.2 to 0.36 in the sea stages); that was measured before the extra food was limited to rocks, ice, moons and gas. Whole-stage bot runs after the change were too noisy to give a time (one 325 s, one still at R 10 after 400 s).
+- Pictures: docs/art/r33/late_part2.jpg (left column: before the round, at a different size in the isles, solar and cosmos rows; the rest: now), late_ending.jpg. In the globe row the new picture was taken before the world had started to curl. late_space.jpg and late_seas.jpg show an earlier state.
+- Not verified: a real graphics card, real phones, online, sound, motion by eye, whether the fights and the pace feel right to a person. The credits were not looked at. In the first picture of the ending the HUD still covers the star: the picture tool runs faster than the HUD's fade, so this may not happen in play, but it was not checked at real speed.
+- Open problems / next steps: solar shading and step cost; continents at small size; the wave trains close to the monster in the isles belong to the sea lane; `h33/sea` conflicts with this branch in docs/AI_LOG.md, js/water_spray.js and js/world.js (trial merge on 2026-12-24): keep the markers.
+
+## 2026-12-24: round 33, late lane, part 3: the new sea merged, cost limits met, the ending at normal speed
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, d5f7de9 (merge of h33/sea 66b0655), 3c4ffac, 2cd1e7f, 7b2e4e6 (merge of h33/sea 6a41e8b, last js change), and the commit of this entry
+- Goal: take the sea lane's random waves, solar under 1.05 on medium with a switch per level, find the step time of 15 ms, look at the HUD and the credits in the ending at normal speed.
+- Changed:
+  - `js/tiers/spacemat.js`, `spacekit.js`, `t4_solar.js`, `t5_cosmos.js`: picture level of the space stages. High and ultra draw everything; medium and below leave out the finest ground layers, the faint stars and some steps through gas, and have a fainter Milky Way. Bodies no longer draw their far side.
+  - `js/tiers/skydeck.js`, `js/scale.js`, `js/game.js`: the program of the small cloud picture is linked in the warm-up against its own scene (`userData.ownScene`). Before, it linked in one go during city play, and a second variant when the first clouds appeared.
+  - `tools/test/late.js`: nothing links when the first clouds appear; the roar test waits until a missile is in reach (it roared at a fixed moment and failed once, on 7b2e4e6, when none was; the game was not at fault).
+  - `tools/dev/`: pregencost, finalelive.
+- Correction to part 2: the solar step of "about 15 ms against 8 to 9" was a measuring error. In steady state the step is the same (3.25 against 3.24 ms). The rest is the next stage being built in slices during play, which was going on in one build and over in the other when the measurement ran. Building the cosmos: 1.07 s in all, worst step about 50 ms, before 1.61 s and 490 ms. Building the solar system during the continents: 1.46 s and 523 ms, before 1.34 s and 690 ms. The median step while building (11 to 14 ms) comes from the slice budget in js/scale.js, unchanged; the single step of about half a second was there before and is still there.
+- Tests on 7b2e4e6: 19 of 20 PASS: seam, seam_city, shore, smoke, mobile, speed, restart_chunks, tris, chapters isles, solar, horizon (END=0), late.js T=1, 2, 4, 5, chain, end, mem2, mem4. late.js T=3 failed on the roar as said; with the corrected test T=2 and T=3 pass twice each. combat, chapters titans and world last ran on d5f7de9 (PASS); melee, units, look on 469c5cc (PASS). run_all.sh as a whole was NOT run.
+- Frame time new / h33/sea 6a41e8b, software renderer, 960x540, medium, medians of three, monster R 2 / R 20: archipelago 0.99 / 0.87, continents 0.99 / 0.88, solar 1.01 / 0.91, cosmos 1.03 / 0.93; isles 0.66 / 0.34 (R 2.4 / 16, one run). High: solar 1.02 at R 2 (one run); the rest of the high round was stopped.
+- Looked at: archipelago and continents with the new waves (medium, day). The ending at normal speed: the HUD is gone from the first moment. The credits roll to THE END without errors.
+- Not verified: a real graphics card, phones, online, sound, high quality beyond the one run above.
+- Open: the credits say all sound is "synthesised in your browser", but snd/ holds recorded sounds: the line needs a correction by its owner.
+## 2026-12-24 Round 34, start (lead)
+- The owner reviewed the beta of 04:26 UTC: docs/FEEDBACK34.md (word for word, with the record of the stalls and two pictures of the ape in docs/art/ref/).
+- Decided by the owner: the game moves to Godot, models are made in Blender, free work of others may be used (code, models, textures, sounds), everything stays free. Plan, lanes, licences: docs/PORT.md on branch port/next. The owner also said: "handle everything autonomously if you can". Still the owner's: promotion to the main game, anything that costs money or needs an account.
+- Why: 22 to 36 ms of script per frame on a GTX 1660 SUPER with 12 cores; seven steps down in graphics did not help. Tried here: Godot 4.8 (C#) installed, drew DEEPMAW's GLB with 4000 towers on a software card, exported a Windows .exe from Linux. Not verified: any speed on a real card.
+- The web version gets repairs only. Repairs under way: graphics switch (h33/play), Ultra (h33/ultra), beam width by level (h33/fx), beam sound (h33/audio), dark lines at the shore (h33/sea).
+- Merged into h33/next, syntax checked, NOT tested as a whole after 536e7f0 (which passed smoke and combat): h33/ultra a7d977d, h33/late a90fac9.
+
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 2: the heat ray on a house, dust in the street
+- Goal: points 9 and 13 of docs/FX.md.
+- New: js/rayfx.js (rayBurn: fire and gas thrown back off the wall, molten drops that fall to the street, smoke, and the hole is set alight when the beam moves on or every 1.4 s). Changed: js/destroy.js explode (blasts of 3.4 m and up let go a small dust front), tools/test/fxlook.js (two checks), tools/dev/fxshot.js (finds a crossing with a free view of a house for the ray).
+- Insertion outside the lane: js/moves.js (import and one call in impact).
+- Tests on this code, exit 0, no FAIL: fxlook (17 checks), nuke, moves, smoke, combat, destruction, smoke_fire, mobile, seam_city, restart_chunks, duel, check PART=fort, chapter CH=fort END=0. The last edit after these runs was in fxlook.js only.
+- Cost, software renderer, medium, 960x540, the hero at R 8 burning a house, 18 frames each, old 7818647 against this code (parts 1 and 2 together): ratio of medians 1.002.
+- Picture: docs/art/r33/fx_ray_dust.jpg (ray at night and blast by day, before and after).
+- Seen by eye: the ray at R 8 by day and at night, the blast of 6 m by day, the atomic breath by day (unchanged but for the new fire shader).
+- Not verified: the ray at other sizes and by the other species, sunset, rain, Low and phones by eye, a real GPU. The added fires can burn plants near the hole and count as the shooter's; the effect on growth was not measured.
+- Open: points 10 (shock ring), 11 (soldiers, jeep), 12 (craters).
+
+### h33/pc, after merging h33/next at f97882b (new settings panel and pause menu)
+- js/pad.js: both sides kept (button names for three makes, LB / RB change the settings page). js/platform.js: the app's rows sit in the Picture and Controls pages, Quit game in the new pause list, the frame limit goes through governor.cap, the app's dialogs have the dark look of the menus. The old rows in the pause card are gone.
+- Tests after the merge, packed Linux app: desktop.js PART=menu, play, bad all PASS (bad ran before the last colour change of the dialogs). File layout PART=menu all PASS. Web: ui all PASS, pad PASS, smoke errs []. Not repeated after the merge: menu, combat, mobile.
+- Picture: docs/art/r33/pc/app_dialogs.jpg.

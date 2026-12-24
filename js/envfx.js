@@ -32,7 +32,7 @@ function atlasCanvas() {
   };
   cell(0, () => { const arms = 7; for (let i = 0; i < arms; i++) branch(S / 2, S / 2, (i / arms) * TAU + r.next() * 0.5, S * (0.36 + r.next() * 0.12), (3.2 - (i % 3) * 0.6) * K, 0); blob(S / 2, S / 2, S * 0.1, '10,8,6', 0.7); });
   cell(1, () => { for (let i = 0; i < 38; i++) { const a = r.next() * TAU, d = r.next() * S * 0.26; blob(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, S * (0.12 + r.next() * 0.2), '12,9,7', 0.3 + r.next() * 0.3); } blob(S / 2, S / 2, S * 0.2, '6,5,4', 0.5); });
-  cell(2, () => { blob(S / 2, S / 2, S * 0.5, '40,34,28', 0.55); blob(S / 2, S / 2, S * 0.3, '10,8,6', 0.8); for (let i = 0; i < 70; i++) { const a = r.next() * TAU, d = S * (0.27 + r.next() * 0.2); x.fillStyle = `rgba(${150 + (r.next() * 50) | 0},${135 + (r.next() * 40) | 0},${115 + (r.next() * 30) | 0},${0.35 + r.next() * 0.4})`; x.fillRect(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, (2 + r.next() * 4) * K, (2 + r.next() * 3) * K); } });
+  cell(2, () => { blob(S / 2, S / 2, S * 0.5, '40,34,28', 0.55); blob(S / 2, S / 2, S * 0.3, '10,8,6', 0.8); for (let i = 0; i < 70; i++) { const a = r.next() * TAU, d = S * (0.27 + r.next() * 0.2); x.fillStyle = `rgba(${150 + (r.next() * 50) | 0},${135 + (r.next() * 40) | 0},${115 + (r.next() * 30) | 0},${0.35 + r.next() * 0.4})`; x.beginPath(); x.ellipse(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, (0.5 + r.next() * 1.7) * K, (0.5 + r.next()) * K, r.next() * 3, 0, TAU); x.fill(); } });
   cell(3, () => { for (let i = 0; i < 12; i++) blob(S / 2 + (r.next() - 0.5) * S * 0.2, S * 0.5 + (r.next() - 0.5) * S * 0.7, S * (0.1 + r.next() * 0.12), '8,7,6', 0.2 + r.next() * 0.2); });
   cell(4, () => { x.fillStyle = 'rgba(14,12,10,0.55)'; for (const oy of [-8 * K, 8 * K]) { x.beginPath(); x.moveTo(6, S / 2 + oy - 1.5 * K); x.lineTo(S - 6, S / 2 + oy - 0.8 * K); x.lineTo(S - 6, S / 2 + oy + 0.8 * K); x.lineTo(6, S / 2 + oy + 1.5 * K); x.fill(); } for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(20,16,12,${0.12 + r.next() * 0.25})`; x.fillRect(6 + r.next() * (S - 12), S / 2 + (r.next() - 0.5) * 30 * K, (3 + r.next() * 10) * K, (1 + r.next() * 2) * K); } });
   cell(5, () => { for (let i = 0; i < 22; i++) { const a = r.next() * TAU, d = r.next() * S * 0.22; blob(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, S * (0.14 + r.next() * 0.16), '168,158,140', 0.25 + r.next() * 0.25); } });
@@ -71,7 +71,7 @@ function atlasCanvas() {
   // 13 ember: a bed of cinders (dense specks glow while hot, stay as black flecks on a soot stain)
   cell(13, () => {
     for (let i = 0; i < 16; i++) { const a = r.next() * TAU, d = r.next() * S * 0.2; blob(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, S * (0.14 + r.next() * 0.14), '10,8,7', 0.3 + r.next() * 0.25); }
-    for (let i = 0; i < 150; i++) { const a = r.next() * TAU, d = Math.pow(r.next(), 0.8) * S * 0.36, rr = (0.8 + r.next() * 2.4) * K; x.fillStyle = 'rgba(5,4,3,1)'; x.beginPath(); x.arc(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, rr, 0, TAU); x.fill(); }
+    for (let i = 0; i < 520; i++) { const a = r.next() * TAU, q = r.next(), d = Math.pow(r.next(), 0.75) * S * 0.38, rr = (0.3 + q * q * q * 1.5) * K * (1.15 - d / S); x.fillStyle = `rgba(5,4,3,${0.75 + 0.25 * r.next()})`; x.beginPath(); x.ellipse(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, rr * (1 + r.next()), rr, r.next() * 3, 0, TAU); x.fill(); }
   });
   // 14 foot: a three-toed print pointing along +X, pressed into the ground (dark bowl, light pushed-up rim)
   cell(14, () => {
@@ -98,7 +98,8 @@ void main(){ vUv = uv; vDec = aDec; vec4 mvPosition = modelViewMatrix * instance
 const DEC_F = `uniform sampler2D uMap; varying vec2 vUv; varying vec4 vDec;
 #include <fog_pars_fragment>
 void main(){ float kd = floor(vDec.x + 0.5), cx = mod(kd, 4.), cy = floor(kd * 0.25 + 0.01);   // (rounded: an interpolated 8.0 may arrive as 7.9999 and would sample the wrong cell)
-  vec2 uv = vec2((cx + vUv.x) * 0.25, 1. - (cy + 1. - vUv.y) * 0.25); vec4 t = texture2D(uMap, uv); float a = t.a * vDec.y; float h = vDec.w * smoothstep(0.5, 0.92, t.a);
+  vec2 uv = vec2((cx + vUv.x) * 0.25, 1. - (cy + 1. - vUv.y) * 0.25); vec4 t = texture2D(uMap, uv); float a = t.a * vDec.y; float h = vDec.w * smoothstep(0.5, 0.92, t.a); if (kd > 12.5 && kd < 13.5) { vec2 q = floor(vUv * 26.); float n = fract(sin(dot(q, vec2(12.99, 78.23))) * 43758.5); h *= smoothstep(n * 0.9, n * 0.9 + 0.3, vDec.w) * (0.35 + 0.65 * n) * (1.25 - 1.5 * length(vUv - 0.5)); }   /* cinders go out one by one, the outer ones first */
+ 
   if (a < 0.004 && h < 0.004) discard; vec3 col = t.rgb * vDec.z; vec3 hot = mix(vec3(1.5, 0.2, 0.03), vec3(3.4, 1.9, 0.55), clamp(h * h, 0., 1.)); col = mix(col, hot, clamp(h * 1.4, 0., 1.)); gl_FragColor = vec4(col, max(a, clamp(h, 0., 1.) * t.a));
 #include <fog_fragment>
 }`;
