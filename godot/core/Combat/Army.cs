@@ -213,7 +213,7 @@ public sealed partial class Army : ISystem
         foreach (var m in w.Monsters)
         {
             if (!m.Alive || m == Friend) continue; float dx = m.X - q.X, dz = m.Z - q.Z, reach = 0.62f * m.R + 1; if (dx * dx + dz * dz > reach * reach || q.Y < m.Y - 1 || q.Y > m.Y + Growth.ModelHeight * m.R + 1) continue;
-            float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; Struck++; Harm(m, Might * (q.Rocket ? RocketHealth : ShellHealth), Might * (q.Rocket ? 0.008f : 0.005f) * MathF.Min(m.Mass, Growth.MassOf(Giant)) + 0.3f, dx / d, dz / d); End(ref q, m.Id); return;
+            float d = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f; Struck++; Harm(m, Might * (q.Rocket ? RocketHealth : ShellHealth), Might * ((q.Rocket ? 0.008f : 0.005f) * MathF.Min(m.Mass, Growth.MassOf(Giant)) + 0.3f), dx / d, dz / d); End(ref q, m.Id); return;
         }
         if (q.Left <= 0 || q.Y < MathF.Max(0, w.Island.HeightAt(q.X, q.Z)) + 0.2f || cover != null && cover.Solid(q.X, q.Y, q.Z)) End(ref q, -1);
     }
