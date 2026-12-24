@@ -11,7 +11,7 @@ public partial class StoryGame : Node3D
     public Chapter Chapter; public Checkpoint From;
     /// <summary>Online, a chapter for two (game/Net/OnlineGame.cs): world and chapter are given and moved by the match, this node draws them, films and speaks. Mine: the own monster (the hero is the host's). Between: how far the picture is between two
     /// steps. Skip, Onward: only on the host. Home: back to the title.</summary>
-    public World Shared; public StoryRun Linked; /* what the friend is called */ public Func<string> Called; public Func<Monster> Mine; public Func<float> Between; public Action Skip, Home; public Action<Chapter, Checkpoint> Onward;
+    public World Shared; public StoryRun Linked; /* what the friend is called */ public Func<string> Called, /* somebody does not answer: what to say, or "" */ Silent; public Func<Monster> Mine; public Func<float> Between; public Action Skip, Home; public Action<Chapter, Checkpoint> Onward;
     /// <summary>The own monster, its body on the screen.</summary>
     Monster Me => Mine?.Invoke() ?? hero; KaijuView mate; Label3D tag; KaijuView Own => mate != null && Me != hero ? mate : body; float Pace => Linked != null ? 1 : Run.Slow;
     /// <summary>Online: what the keys say.</summary>
@@ -89,6 +89,13 @@ public partial class StoryGame : Node3D
         mate.Visible = f.Alive && !Run.Places.Sunk; if (f.Alive) mate.Draw(blend, dt); var o = Me == hero ? f : hero; tag.Visible = o.Alive && Run.Playing; tag.Position = (Me == hero ? mate : body).Position + new Vector3(0, (Growth.ModelHeight + 0.6f) * o.R, 0);
     }
     /// <summary>The camera behind the hero stays out of the houses: as near as the first wall on its way, and back out slowly.</summary>
+    /// <summary>Two together: this one is where both have to be, the other not yet.</summary>
+    string Waits()
+    {
+        if (Silent?.Invoke() is { Length: > 0 } quiet) return quiet; if (Linked == null || !Run.Playing || Run.Friend is not { Alive: true } f) return null; var o = Me == hero ? f : hero; string who = Called?.Invoke() is { Length: > 0 } n ? n : "your friend";
+        if (Run.Fort is { Chase: true }) return Me.Depth > 0.55f * Me.R && o.Depth <= 0.55f * o.R ? $"hidden: wait for {who}" : null;
+        if (Run.Cordon is { Out: false, Down: > 0 } c) { bool Out(Monster m) => (m.X - c.Cx) * (m.X - c.Cx) + (m.Z - c.Cz) * (m.Z - c.Cz) > (Cordon.Radius + 25) * (Cordon.Radius + 25); return Out(Me) && !Out(o) ? $"outside: wait for {who}" : null; } return null;
+    }
     void Indoors()
     {
         var hero = Me; var body = Own;
@@ -120,7 +127,7 @@ public partial class StoryGame : Node3D
     /// <summary>The goals in the interface's own panel, and the words at the end.</summary>
     void Panel()
     {
-        var hero = Me;         ui.Hud.Visible = Run.Playing && !ui.Pause.Visible; Powers(); Lessons(); ui.Hud.S.Marks.Clear(); var s = ui.Hud.S; s.Species = "deepmaw"; s.Name = "DEEPMAW"; s.HeightM = Growth.ModelHeight * hero.R; s.EatsUpToM = hero.MaxFood; s.Health = hero.Health; s.Mode = $"Chapter {Chapter.N}"; s.Clock = $"{(int)Run.Seconds / 60}:{(int)Run.Seconds % 60:00}"; s.Progress = $"{hero.Eaten:N0} things eaten"; s.GoalsTitle = $"CHAPTER {Chapter.N} · {Chapter.Title}"; s.Yaw = Mathf.Pi / 2 - chase.Yaw; s.Map = map ??= GameLink.Chart(world.Island); if (Run.Police != null) Circle(); float wide = world.Island.R0 * 2.84f; s.Dots.Clear(); if (Run.Playing && Run.Next(out float nx, out float nz)) s.Dots.Add(new() { X = nx / wide + 0.5f, Y = nz / wide + 0.5f, Species = "gormaul" }); if (Run.Abyss != null && Run.Playing) s.Dots.Add(new() { X = Run.Abyss.Proto.X / wide + 0.5f, Y = Run.Abyss.Proto.Z / wide + 0.5f, Species = "ferrox" }); Sign(); s.Dots.Add(new() { X = hero.X / wide + 0.5f, Y = hero.Z / wide + 0.5f, Me = true, Species = "deepmaw" }); if (Linked != null && Run.Friend is { Alive: true } f2 && (hero == Run.Hero ? f2 : Run.Hero) is { } pal) s.Dots.Add(new() { X = pal.X / wide + 0.5f, Y = pal.Z / wide + 0.5f, Species = "deepmaw" });
+        var hero = Me;         ui.Hud.Visible = Run.Playing && !ui.Pause.Visible; Powers(); Lessons(); ui.Hud.S.Marks.Clear(); var s = ui.Hud.S; s.Species = "deepmaw"; s.Name = "DEEPMAW"; s.HeightM = Growth.ModelHeight * hero.R; s.EatsUpToM = hero.MaxFood; s.Health = hero.Health; s.Mode = $"Chapter {Chapter.N}"; s.Clock = $"{(int)Run.Seconds / 60}:{(int)Run.Seconds % 60:00}"; s.Progress = $"{hero.Eaten:N0} things eaten"; s.GoalsTitle = $"CHAPTER {Chapter.N} · {Chapter.Title}"; s.Yaw = Mathf.Pi / 2 - chase.Yaw; s.Map = map ??= GameLink.Chart(world.Island); if (Run.Police != null) Circle(); float wide = world.Island.R0 * 2.84f; s.Dots.Clear(); if (Run.Playing && Run.Next(out float nx, out float nz, Me)) s.Dots.Add(new() { X = nx / wide + 0.5f, Y = nz / wide + 0.5f, Species = "gormaul" }); if (Run.Abyss != null && Run.Playing) s.Dots.Add(new() { X = Run.Abyss.Proto.X / wide + 0.5f, Y = Run.Abyss.Proto.Z / wide + 0.5f, Species = "ferrox" }); Sign(); s.Dots.Add(new() { X = hero.X / wide + 0.5f, Y = hero.Z / wide + 0.5f, Me = true, Species = "deepmaw" }); if (Linked != null && Run.Friend is { Alive: true } f2 && (hero == Run.Hero ? f2 : Run.Hero) is { } pal) s.Dots.Add(new() { X = pal.X / wide + 0.5f, Y = pal.Z / wide + 0.5f, Species = "deepmaw" });
         if (Run.Shore.Falls != falls) { falls = Run.Shore.Falls; if (falls == Run.Rigour.Falls - 1 && Run.Playing) { s.Notice = "ONE MORE FALL AND IT IS OVER"; s.NoticeSub = "Eat to heal. Keep away from what is bigger than you."; notice = 4; } } if (notice > 0 && (notice -= 1 / 60f) <= 0) s.Notice = s.NoticeSub = "";
         int shown = Run.GoalCount - (Run.Fort is { Revealed: false } ? 1 : 0), all = shown + (Chapter.Or != null ? 1 : 0); while (s.Goals.Count < all) s.Goals.Add(new()); while (s.Goals.Count > all) s.Goals.RemoveAt(s.Goals.Count - 1);   /* the retreat is no goal before there is something to run from */ if (Chapter.Or is { } or) { var o = s.Goals[Run.GoalCount]; o.Optional = true; o.Text = or.Text.Replace("{height}", UiSettings.Length((float)Run.OrHeight)); o.Count = $"{Math.Min(100, 100 * Growth.ModelHeight * hero.R / Run.OrHeight):0} %"; o.Done = Run.Outgrown; } if (Run.Abyss is { } deep7) { s.Progress = (hero.Hidden ? "hidden" : Abyss.Dry(hero) ? "slim pickings" : "in sight") + (deep7.Stunned ? " · it reels" : deep7.Mood switch { Hunting.Chase => " · hunted", Hunting.Search => " · searching", _ => "" }); if (deep7.Ambushes > struck) { struck = deep7.Ambushes; if (Run.Seconds > 1) { s.Notice = "AMBUSH"; s.NoticeSub = "Snatched from below"; notice = 1.6f; } } if (deep7.Rams > rammed) { rammed = deep7.Rams; s.Notice = "RAMMED"; s.NoticeSub = "The machine reels"; notice = 2; } } if (Run.Reactor is { } R8)
         {
@@ -128,6 +135,7 @@ public partial class StoryGame : Node3D
             if (s.Rivals.Count == 0) s.Rivals.Add(new()); var b8 = s.Rivals[0]; b8.Species = "ferrox"; b8.Name = "FERROX"; b8.HeightM = Growth.ModelHeight * R8.Boss.R; b8.Health = R8.Health; b8.Ratio = hero.R / R8.Boss.R; b8.Dead = R8.Dead; b8.Near = true; b8.Alarm = R8.Phase - 1; b8.Word = R8.Dead ? "" : Reactor.Names[R8.Phase].ToLowerInvariant();
             if (R8.Phase != phase) { phase = R8.Phase; s.Notice = Reactor.Names[phase]; s.NoticeSub = phase == 2 ? "Its armor is cracking. Now it charges an atomic breath of its own." : "Knock it down once more, then use your atomic breath."; notice = 4; } else if (R8.Downs != downs) { downs = R8.Downs; if (phase >= 3) { s.Notice = "REACTOR EXPOSED"; s.NoticeSub = $"It is down. {UiSettings.Label("atomic")}: hold steady and face it."; notice = 4; } } if (R8.Melting && s.Notice != "MELTDOWN") { s.Notice = "MELTDOWN"; s.NoticeSub = "Its core is going critical. Get clear!"; notice = 5; }
         } if (Run.Army is { } men) s.Progress = Calls[men.Level]; if (Run.Police is { } pol) s.Progress = pol.Level == 0 ? "nobody is looking for you" : $"{Heat[pol.Level]}{(pol.Leaving ? " · they are losing you" : pol.Eyes ? " · seen" : "")}"; for (int i = 0; i < shown; i++) { var g = Chapter.Goals[i]; var o = s.Goals[i]; o.Done = Run.Met(i); o.Optional = g.Bonus; o.Text = g.Text.Replace("{height}", UiSettings.Length((float)Run.HeightOf(i))) + (g.Bonus ? " (bonus)" : ""); o.Count = g.Id == "shake" ? Run.Police.Clear ? "clear" : "wanted" : Run.HeightOf(i) > 0 ? $"{Run.Share(i) * 100:0} %" : g.Id == "ram" ? Run.Met(i) ? "done" : "" : g.Id == "out" ? Run.Met(i) ? "out" : UiSettings.Length(MathF.Max(0, Cordon.Radius + 25 - Run.Cordon.FromMiddle)) : g.Id == "sea" && Run.Fort != null ? "" : g.Id == "empty" ? Run.Met(i) ? "empty" : $"{Run.Hospital.Within + Run.Hospital.Above} inside" : $"{Math.Min(Run.Count(i), Run.Need(i))}/{Run.Need(i)}"; }
+        if (Waits() is { } wait) s.Progress = wait;
         if (Run.Act == Core.Story.Act.Lost && !over) { over = true; End(); } else if (Run.Act == Core.Story.Act.Won && !over) { over = true; if (dir == null && bot == null && (Linked == null || Run.Profile == Keep.Now)) Keep.Save(); var next = StoryMap.After(Chapter); film.Fade(1, 0.2f); End(); }
     }
     /// <summary>The interface's end screen: what was reached and what can be done now.</summary>
@@ -147,7 +155,7 @@ public partial class StoryGame : Node3D
     void Sign()
     {
         var hero = Me; var marks = ui.Hud.S.Marks; marks.Clear(); if (!Run.Playing) return; var kind = HudState.MarkKind.Goal; string word = "";
-        if (!Run.Next(out float x, out float z))
+        if (!Run.Next(out float x, out float z, Me))
         {
             /* what a goal counts: the nearest of it, looked up twice a second; with only growing left, where there is food */
             if (Run.Hospital != null || Run.Fort is { Revealed: true }) return;

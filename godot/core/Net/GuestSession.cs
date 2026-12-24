@@ -12,7 +12,7 @@ public enum GuestState { Connecting, Playing, Refused, Ended, Lost, /* the host 
 public sealed class GuestSession
 {
     private const int Ring = 128;
-    private readonly ITransport _net; private readonly INetSim _sim; private int _species; private string _name = ""; private bool _card; private readonly ulong _token; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
+    private readonly ITransport _net; private readonly INetSim _sim; private int _species; private string _name = ""; private bool _card, _awake; private readonly ulong _token; private readonly byte[] _buf = new byte[4096], _out = new byte[NetConst.MaxPacket];
     private readonly PlayerInput[] _in = new PlayerInput[Ring]; private readonly ActorState[] _pred = new ActorState[Ring]; private readonly Frame[] _snap = new Frame[32]; private readonly Frame _scratch = new(); private int _head;
     private double _frac, _view, _hostTick, _jit; private int _sinceHeard, _events, _newest = -1; private float _ex, _ey, _ez; private bool _hello;
     public GuestState State { get; private set; } = GuestState.Connecting;
@@ -36,6 +36,7 @@ public sealed class GuestSession
     public string Clock => $"gap {_gap:0.0} jitter {_jit:0.0} behind {_hostTick - _view:0.0} newest {_newest - _view:0.0}";
     public long BytesOut { get; private set; }
     /// <summary>seconds without a word from the host: show "connection lost" after 2</summary>
+    public int Patience = NetConst.LostTicks; /* ticks: longer in the lobby */
     public float Silence => _sinceHeard / (float)NetConst.Rate;
     public double ViewTick => _view;
     /// <summary>the host's newest word about everybody</summary>
@@ -65,7 +66,7 @@ public sealed class GuestSession
 
     private void Step()
     {
-        Tick++; _sinceHeard++; if (_sinceHeard > NetConst.LostTicks) { State = GuestState.Lost; return; }
+        Tick++; _sinceHeard++; if (_sinceHeard > Patience) { State = GuestState.Lost; return; }
         int k = Tick % Ring; _in[k] = Input; ActorState s = _pred[(Tick - 1 + Ring) % Ring]; if (Actor >= 0 && _newest >= 0) _sim.PredictOwn(ref s, Input, Tick); _pred[k] = s;
         if (Tick % NetConst.InputEvery == 0) SendInput(); int doubt = _sim.Doubt(); if (doubt >= 0) { var w = new BitWriter(_out); w.U((uint)Msg.Doubt, 8); w.U((uint)doubt, 16); Send(_out.AsSpan(0, w.Bytes), true); }
     }
@@ -79,10 +80,13 @@ public sealed class GuestSession
 
     /// <summary>how I want to be called, and as which monster; the host hears it as soon as I am in</summary>
     public void Card(int species, string name) { _species = species; _name = name; _card = true; }
+    /// <summary>true while this PC builds the world and makes its pictures ready: it may be silent for a long time then, and the host waits</summary>
+    public bool Busy;
     private void Hear()
     {
+        if (!Busy && !_awake && State == GuestState.Playing) { _awake = true; var c = new BitWriter(_out); c.U((uint)Msg.Awake, 8); Send(_out.AsSpan(0, c.Bytes), true); }
         if (_card && State == GuestState.Playing) { _card = false; var c = new BitWriter(_out); c.U((uint)Msg.Card, 8); c.U((uint)_species, 8); CardText.Write(ref c, _name); Send(_out.AsSpan(0, c.Bytes), true); }
-        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); Send(_out.AsSpan(0, w.Bytes), true); }
+        if (!_hello) { _hello = true; var w = new BitWriter(_out); w.U((uint)Msg.Hello, 8); w.U(NetConst.Version, 16); w.U((uint)_species, 8); w.U((uint)_token, 32); w.U((uint)(_token >> 32), 32); w.U(Build, 32); CardText.Write(ref w, _name); _card = false; Send(_out.AsSpan(0, w.Bytes), true); }
         while (_net.Poll(_buf, out _, out int len, out NetSignal sig))
         {
             if (sig == NetSignal.Connected) continue; if (sig == NetSignal.Gone) { if (State is GuestState.Playing or GuestState.Connecting) State = GuestState.Lost; continue; }

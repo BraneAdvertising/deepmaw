@@ -71,6 +71,7 @@ public partial class Quality : Node
     public static LookLevel Find(string id) => Array.Find(Levels, l => l.Id == id) ?? Levels[2];
     public override void _Ready()
     {
+        /* the title picture still stands behind the Loading sheet while a match gets ready: its own goes, this one takes over */ if (IsInstanceValid(It) && It != this && It.GetParent() is Ui.TitleStage title) { if (It.Warming) warmed = false; var old = It; title.RemoveChild(old); old.QueueFree(); }
         if (IsInstanceValid(It) && It != this && It.IsInsideTree() && !It.IsQueuedForDeletion()) GD.PushError("TWO Quality nodes: they fight over the level. Main, the story and Survival bring their own."); guard = new ShadowGuard(GetTree()); It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
         string fix = Main.Arg("quality"); if (fix != null || Main.Arg("shot") != null) { Dynamic = Main.Arg("dynamic") != null; Set(Find(fix ?? "high")); Warm(); return; }
         var f = new ConfigFile(); if (f.Load(File) == Error.Ok && f.GetValue("quality", "picked", false).AsBool()) { Set(Find(UiSettings.Quality)); Warm(); return; }
