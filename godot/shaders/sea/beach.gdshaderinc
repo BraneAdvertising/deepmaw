@@ -9,7 +9,7 @@ float sand_noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2
 /* seconds since the last wave ran off this place; h: metres over the still sea. 99: none of the last two came this far */
 float dry_time(float h, vec2 p) {
 	float u = along(p), q = phase(0.0, p), n = floor(q), f = q - n, best = 99.0;
-	for (int i = 0; i < 2; i++) { float top = run_size(int(n) - i, u), y = (h + 0.02) / top; if (y > 0.28 || (i == 0 && f < 0.12 && pow(f + 0.02, 0.45) * exp(-3.2 * f) < y)) continue;   // over its highest edge, or not there yet
+	for (int i = 0; i < 2; i++) { float top = run_size(int(n) - i, u), y = (h + 0.02) / top; if (y > 0.28 || (i == 0 && f < 0.2 && smoothstep(0.0, 0.2, f) * pow(f + 1e-6, 0.45) * exp(-3.2 * f) < y)) continue;   // over its highest edge, or not there yet
 		if (y <= 0.02) return 0.0; float l = log(y), g = 0.45; for (int k = 0; k < 4; k++) g = clamp((0.45 * log(g + 0.02) - l) / 3.2, 0.12, 1.0);   // when the falling water passes this height
 		best = min(best, max(0.0, (f + float(i) - g) * PERIOD)); }
 	return best; }
