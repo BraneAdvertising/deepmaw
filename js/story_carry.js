@@ -107,8 +107,10 @@ export class Carry {
     if (ch.id === 'fission') r = [this.C.R * 1.1, Math.min(58, this.C.R * 1.45)]; else if (ch.id === 'solar') r = [23, 27.5]; else if (gl && !ch.alt) { const R = this.goalR(gl); r = [R, R * FULL]; }
     return (this.rg = r);
   }
+  /** while the introduction runs what it steps on does not fill it: play begins at the height the card shows (it stood in a beach full of things for twenty seconds) */
+  hold(on) { const P = this.g.player; if (!this.on || !P || this.rec) return; this.held = on; P.growth = on ? 0 : this.base * this.land; }
   tick() {
-    const g = this.g, P = g.player, r = this.on && this.range(); if (!P || !this.on || this.rec) return; if (!r) { if (this.land !== this.landWas) { this.landWas = this.land; P.growth = this.base * this.land; } return; } const k = P.R <= r[0] ? 1 : 1 - smoothstep(r[0], r[1], P.R);
+    if (this.held) return; const g = this.g, P = g.player, r = this.on && this.range(); if (!P || !this.on || this.rec) return; if (!r) { if (this.land !== this.landWas) { this.landWas = this.land; P.growth = this.base * this.land; } return; } const k = P.R <= r[0] ? 1 : 1 - smoothstep(r[0], r[1], P.R);
     P.growth = this.base * this.land * k; if (k < 1) { const top = rToMass(r[1]); if (P.massTarget > top) P.massTarget = Math.max(P.mass, top);
       if (!this.fullT && k < 0.75) { this.fullT = true; if (g.hud && g.hud.toast) g.hud.toast('FULL', this.st.ch.id === 'fission' ? 'Enough eaten. The machine is waiting.' : 'It will not grow much more here. Finish the chapter.', 'tier'); } }
   }

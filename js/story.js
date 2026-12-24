@@ -300,7 +300,8 @@ export class Story {
     const shots = [{ dur: S.end, blend: 0 /* a cut: it blended in from wherever the camera was, a close-up of the ground or the inside of the sea */, ease: 'sine', timeScale: 0.6, cam: { from: { at: 'hero', orbit: [0.9 * sd, 8.4, 2.1], look: { at: 'hero', off: [0, 1.25, 0] }, fov: 44 }, to: { at: 'hero', orbit: [(land ? Math.PI - 0.4 : 0.4) * sd, 6.6, 1.7], look: { at: 'hero', off: [0, 1.3, 0] }, fov: 44 } },   /* the look sits at its chest: aimed at its knees the upper bar cut its head off. a chapter that opens on land ends its card behind the hero, looking where it is going (play picks the camera up from there) */
       on: [...(O ? [] : [{ t: 0.2, do: 'card', title: ch.title, sub: `CHAPTER ${ch.n} · ${ch.act}`, dur: 2.6, style: 'time' }]), { t: 0.02, do: 'fn', fn: () => { const e = g.player && g.player.ent; if (e) e.go = true; /* an entrance that waited for this shot */ if (this.carry) this.carry.strip(pr); } }, ...S.on] }];
     if (O) shots.unshift(...O.shots); else if (this.hosp && this.hosp.cardShots) shots.unshift(...this.hosp.cardShots());   /* STORY:hospital an establishing shot of the hospital first */
-    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: O ? O.onEnd : null }, { actors: { hero: g.player } });
+    if (this.carry) this.carry.hold(true);
+    let pr = null; pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, skipTo: O ? O.shots.length : 0, shots, onEnd: () => { if (O) O.onEnd(); if (this.carry) this.carry.hold(false); } }, { actors: { hero: g.player } });
     if (land && pr && pr.then) pr.then(() => { if (g.story === this && g.player && !g.ended) g.camYaw = g.player.yaw; }, () => {});   /* skipped or not, play starts looking where the hero looks */
     return pr;
   }

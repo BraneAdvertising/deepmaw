@@ -116,13 +116,13 @@ const OPEN = {
   isles(K, g) {
     const { P } = K, R = P.R, y = Math.max(P.y, SEA), at = (a, d, h) => { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); return [P.x + (s * d + c * a) * R, y + h * R, P.z + (c * d - s * a) * R]; };
     return [
-      { from: key(at(-16, -40, 26), at(6, 40, 0), 50), to: key(at(-10, -26, 16), at(6, 40, 0), 47), n: 2, title: true },
+      { from: key(at(-14, -30, 9), at(8, 60, 0), 48), to: key(at(-8, -20, 5.5), at(6, 60, 0.5), 45), n: 2, title: true },
       { from: key(at(9, 24, 1.2), at(0, 0, 1), 40), to: key(at(6, 17, 0.8), at(0, 0, 1.1), 38), n: 1, min: 3 }];
   },
   /** what is left of the Earth, and the other two */
   world(K, g, st) {
-    const { P } = K, R = P.R, y = Math.max(P.y, SEA), rv = g.monsters.filter((m) => !m.isPlayer && m.alive).slice(0, 2), at = (a, d, h) => { const s = Math.sin(P.yaw), c = Math.cos(P.yaw); return [P.x + (s * d + c * a) * R, y + h * R, P.z + (c * d - s * a) * R]; }; if (st.late) st.late.introduced = true;
-    return [{ from: key(at(24, -44, 34), at(-4, 40, 0), 50), to: key(at(16, -30, 22), at(-4, 40, 0), 47), n: 2, title: true },
+    const { P } = K, R = P.R, y = Math.max(P.y, SEA), rv = g.monsters.filter((m) => !m.isPlayer && m.alive).slice(0, 2), to = rv.length ? Math.atan2(rv[0].x - P.x, rv[0].z - P.z) : P.yaw, at = (a, d, h) => { const s = Math.sin(to), c = Math.cos(to); return [P.x + (s * d + c * a) * R, y + h * R, P.z + (c * d - s * a) * R]; }; if (st.late) st.late.introduced = true;
+    return [{ from: key(at(-9, -17, 5), at(3, 30, 0.6), 48), to: key(at(-6, -12, 3.2), at(2, 30, 0.8), 44), n: 2, title: true },
       ...rv.map((m, i) => ({ from: orb(live(m), [i ? -0.5 : 0.5, 8.6, 1.6], 0.7, 44), to: orb(live(m), [i ? -0.2 : 0.2, 7.4, 1.3], 0.8, 43), n: 1, min: 3.2, on: [{ t: 0.4, do: 'roar', who: m }, { t: 0.5, do: 'card', title: m.name, sub: i ? 'one of you stays here' : 'it followed you up', dur: 2, style: 'defeat', pos: 'low' }] }))];
   },
   /** no narrator from here on: written titles only, as in a silent film */

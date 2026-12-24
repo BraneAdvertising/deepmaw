@@ -181,7 +181,7 @@ export class Fission {
     const zp = at(0.55, 120), park = near(blocks.filter((b) => b.kind === 'park'), zp, (b) => ({ x: b.cx, z: b.cz })) || near(blocks, zp, (b) => ({ x: b.cx, z: b.cz }));
     const zoo = park ? { x: park.cx, z: park.cz } : zp;
     const sp = at(0.6, -160), node = C && C.nodeList ? near(C.nodeList.filter((n) => n.adj.length >= 3 && Math.hypot(n.x - zoo.x, n.z - zoo.z) > 150), sp, (n) => n) : null;
-    const sewer = node ? { x: node.x + 3.2, z: node.z + 3.2 } : sp;
+    const sewer = node ? { x: node.x, z: node.z } : sp;
     /* it comes up looking down a street, and the camera stands in that street: from between the houses only a roof was to be seen */
     sewer.yaw = Math.atan2(s.x - sewer.x, s.z - sewer.z); if (node) { let bd = 9; for (const q of node.adj) { if (Math.hypot(q.x - node.x, q.z - node.z) < 60) continue; const a = Math.atan2(q.x - node.x, q.z - node.z), d = Math.abs(Math.atan2(Math.sin(a - sewer.yaw), Math.cos(a - sewer.yaw))); if (d < bd) { bd = d; sewer.dir = a; } } if (sewer.dir !== undefined) sewer.yaw = sewer.dir; }
     return { s, ix, iz, il, zoo, sewer, cx, cz };
@@ -213,7 +213,7 @@ export class Fission {
     const falloutRain = (c, n) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = Math.random() * 8 * Math.max(1, c.R); g.fx.glow(c.x + Math.cos(a) * r, c.y + (2 + Math.random() * 8) * Math.max(1, c.R), c.z + Math.sin(a) * r, 0.6 * Math.max(1, c.R), 0.5, fall, 1.4); } };
     const burst = () => { for (const b of this.bars) b.visible = false; g.fx.burstDebris(A.x, A.y + 1.5, A.z, 2, 12, [0x5e656c, 0x9a968c, 0x444444], 6); g.sfx('crash', A.x, A.z, 1, 2); };
     /* STORY:voice with the scene's nine narrator lines recorded they are its captions: the blasts, the cloud, the zoo and the sewer each come with the line that names them */
-    const vo = this.story && this.story.vo, N0 = vo && vo.caps('x3'), N = N0 && N0.length >= 9 ? N0 : null, done = { do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory', hold: 0.5 };
+    const vo = this.story && this.story.vo, N0 = vo && vo.caps('x3'), N = N0 && N0.length >= 9 ? N0 : null, done = { do: 'card', title: 'CHAPTER COMPLETE', sub: ch.title, dur: 2.4, style: 'victory', pos: 'low', hold: 0.5 };
     const V1 = N ? vo.seq(Math.max(0.4, vo.busy() + 0.3), [N[0], N[1], { do: 'fn', fn: spread(0.4, 130), dt: 0.3 }, { do: 'fn', fn: spread(0.8, 130), dt: 2.1 }, N[2], { do: 'fade', to: '#7dff6a', alpha: 0.2, dur: 1.6, dt: 0.6 }, N[3]]) : null;
     const V2 = N ? vo.seq(0.3, [N[4]]) : null, V3 = N ? vo.seq(0.3, [N[5]]) : null, V4 = N ? vo.seq(0.4, [N[6], N[7], done, N[8]]) : null;
     const shots = [
