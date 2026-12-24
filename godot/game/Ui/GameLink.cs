@@ -49,6 +49,7 @@ public partial class GameLink : Node
     }
     void Apply(string what)
     {
+        if (what == "quality" && game != null) Callable.From(() => game?.Level()).CallDeferred();   /* after Quality has set it */
         if (ui == null) return; var eyes = foot != null ? foot.Eye : cam; var hands = foot != null ? foot.Controls : controls; if (game == null && foot == null && !joined) return; eyes.Fov = UiSettings.Fov - 7; hands.MouseSpeed = 0.0026f * UiSettings.LookSpeed; hands.StickSpeed = 2.6f * UiSettings.LookSpeed; hands.InvertY = UiSettings.InvertLook;   // Main's camera stands at 55 where the web version had 62
     }
     /// <summary>The island as a map: 256 x 256, drawn once.</summary>
@@ -69,7 +70,7 @@ public partial class GameLink : Node
 
     public override void _Process(double dt)
     {
-        Log.Late(); Ahead.Look(); if (ui == null) return; Cover(game is { Loading: true } && !Main.Shooting || foot is { Loading: true } || net is { Preparing: true }); if (net == null && foot != null && ui.Playing) { if (!foot.Loading) Walk(dt); return; } if (net != null && !Online()) return; if (net != null && foot != null) { Walk(dt); return; } if (game == null && net == null || !ui.Playing) return; var w = net?.World ?? game.World; var p = net?.Player ?? game.Player; var M = w.Match; var s = ui.Hud.S;
+        Log.Late(); if (Main.Arg("savemats") is string mats && Engine.GetProcessFrames() % 60 == 59) PlainMaterials.Save(GetTree().Root, mats); Ahead.Look(); if (ui == null) return; Cover(game is { Loading: true } && !Main.Shooting || foot is { Loading: true } || net is { Preparing: true }); if (net == null && foot != null && ui.Playing) { if (!foot.Loading) Walk(dt); return; } if (net != null && !Online()) return; if (net != null && foot != null) { Walk(dt); return; } if (game == null && net == null || !ui.Playing) return; var w = net?.World ?? game.World; var p = net?.Player ?? game.Player; var M = w.Match; var s = ui.Hud.S;
         if (net == null && M != null && M.Ending != Ending.None) { if (Main.Arg("reel") == null /* a film plays the end itself */ && (Main.Shooting || !game.Closing(dt))) Finish(); return; }
         s.Species = Id(p.Species); s.Name = s.Species.ToUpper(); s.Form = FormOf(p); s.HeightM = Growth.ModelHeight * p.R; s.EatsUpToM = p.MaxFood; s.Health = Hp(M, p); double u = Math.Log(p.R / Growth.StartR) / Math.Log(1.18); s.Growth = (float)(u - Math.Floor(u));
         s.Mode = net != null ? net.Party != null ? PartyScreen.Name(net.Party.Kind) : "Together" : M == null ? "" : Modes[(int)M.Setup.Kind]; s.Clock = Time(net != null && M == null ? (float)since : M != null && float.IsFinite(M.Left) ? M.Left : w.Time); bool feast = M?.Setup.Kind == ModeKind.Feast; s.Progress = M != null && !M.Open && (M.Minds.Count > 0 || net != null) ? $"fighting starts in {Time(M.Setup.Truce - M.Elapsed)}" : net != null && M != null && net.Party.Kind is Deepmaw.Net.PartyKind.Feast or Deepmaw.Net.PartyKind.Free ? $"{M.Devoured * 100:0} of 60 % eaten" : net != null ? (net.Seated < 2 ? "waiting for friends" : $"{net.Seated} players") : feast ? $"{M.Devoured * 100:0} % of the island devoured" : $"{p.Eaten:N0} things eaten"; s.World = feast ? M.Devoured : 0; s.Map = map; s.Yaw = Mathf.Pi / 2 - cam.Yaw;
@@ -255,14 +256,15 @@ public partial class GameLink : Node
     }
     ColorRect cover; bool covered;
     /// <summary>While everything is drawn once before a match, nobody sees it: a dark sheet, no HUD, no menu.</summary>
-    Label slow; double coverFor;
+    Label slow, count; double coverFor;
     void Cover(bool on)
     {
         if (on && net != null)
         {
             coverFor += GetProcessDeltaTime(); if (coverFor > 20 && slow != null && !slow.Visible) slow.Visible = true; if (coverFor > 20 && Input.IsActionJustPressed("ui_cancel")) { coverFor = 0; Stop(); ui.Visible = true; ui.ShowTitle(); Alive(); return; }
         }
-        if (on == covered) return; covered = on; coverFor = 0; if (slow != null) slow.Visible = false; if (cover == null) { var l = new CanvasLayer { Layer = 25 }; AddChild(l); cover = l.Add(new ColorRect { Color = new Color(0.008f, 0.03f, 0.04f), MouseFilter = Control.MouseFilterEnum.Stop }); cover.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var t = cover.Add(UiStyle.Text("Loading", 30, 900, Colors.White)); t.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); t.GrowHorizontal = Control.GrowDirection.Both; t.GrowVertical = Control.GrowDirection.Both; slow = cover.Add(UiStyle.Text("Your computer is still preparing the pictures. The first time can take a minute or two.\nEscape: back to the title.", 17, 600, UiStyle.Bone)); slow.HorizontalAlignment = HorizontalAlignment.Center; slow.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); slow.GrowHorizontal = Control.GrowDirection.Both; slow.OffsetTop = 44; slow.OffsetBottom = 100; slow.Visible = false; }
+        if (on && covered && count != null) { bool some = Unveil.All > 0; count.Visible = some; count.Text = $"{Unveil.Done} of {Unveil.All}" + (Unveil.Seconds > 8 ? "\nThe first time takes longer: the graphics card prepares everything once." : ""); }
+        if (on == covered) return; covered = on; coverFor = 0; if (slow != null) slow.Visible = false; if (cover == null) { var l = new CanvasLayer { Layer = 25 }; AddChild(l); cover = l.Add(new ColorRect { Color = new Color(0.008f, 0.03f, 0.04f), MouseFilter = Control.MouseFilterEnum.Stop }); cover.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); var t = cover.Add(UiStyle.Text("Loading", 30, 900, Colors.White)); t.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); t.GrowHorizontal = Control.GrowDirection.Both; t.GrowVertical = Control.GrowDirection.Both; count = cover.Add(UiStyle.Text("", 17, 600, UiStyle.Bone)); count.HorizontalAlignment = HorizontalAlignment.Center; count.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); count.GrowHorizontal = Control.GrowDirection.Both; count.OffsetTop = 34; count.OffsetBottom = 80; slow = cover.Add(UiStyle.Text("Your computer is still preparing the pictures. The first time can take a minute or two.\nEscape: back to the title.", 17, 600, UiStyle.Bone)); slow.HorizontalAlignment = HorizontalAlignment.Center; slow.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center); slow.GrowHorizontal = Control.GrowDirection.Both; slow.OffsetTop = 90; slow.OffsetBottom = 150; slow.Visible = false; }
         cover.GetParent<CanvasLayer>().Visible = on; ui.Busy = on;
     }
     bool loading; async void Load(MatchSetup m) { if (loading) return; loading = true; setup = m; await Sign(); Begin(); loading = false; }
@@ -279,7 +281,7 @@ public partial class GameLink : Node
         for (int i = 0; i < n; i++)
         {
             string mode = new[] { "free", "survival", "duel", "feast" }[i % 4]; ui.Title.OpenSetup(Enum.Parse<ModeKind>(mode, true), mode); await Real(0.2); double at = t.Elapsed.TotalSeconds; ((Button)ui.Title.FindChild("start", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
-            while (!ui.Playing || game is { Loading: true } || foot is { Loading: true } || !((foot?.World ?? game?.World)?.Time > 3)) await Real(0.05); GD.Print($"ROUND {i + 1} {mode}: three seconds played {t.Elapsed.TotalSeconds - at:0.0} s after START"); ui.ShowTitle(); Stop(); Alive(); await Real(0.5);
+            while (!ui.Playing || game is { Loading: true } || foot is { Loading: true } || !((foot?.World ?? game?.World)?.Time > 3)) await Real(0.05); GD.Print($"ROUND {i + 1} {mode}: three seconds played {t.Elapsed.TotalSeconds - at:0.0} s after START"); if (game != null && i % 4 == 2) { UiSettings.Set("quality", () => UiSettings.Quality = "medium", GetWindow()); await Real(0.2); while (game.Loading) await Real(0.05); GD.Print($"ROUND {i + 1}: level {Quality.Now.Id} in the middle of the match"); } ui.ShowTitle(); Stop(); Alive(); await Real(0.5);
         }
         GD.Print($"ROUNDS PASS {n} in {t.Elapsed.TotalSeconds:0} s"); QuitGuard.Now(GetTree());
     }

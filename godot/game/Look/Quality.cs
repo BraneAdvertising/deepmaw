@@ -102,10 +102,10 @@ public partial class Quality : Node
         foreach (var n in root.FindChildren("*", "WorldEnvironment", true, false)) if (n is WorldEnvironment w && w.Environment != null) env = w.Environment;
     }
 
-    // ---------------------------------------------------------------- loading: every level is drawn once, so that the first switch in play finds its programs made
+    // ---- loading: only the level at work is made ready; every level at once (--alllevels) is far more drawing programs before the first match. Another level chosen later: Main.Level
     /// <summary>True for the first pictures of the program: the loading screen stays up until it is false.</summary>
     public bool Warming => warm >= 0; int warm = -1; LookLevel after; static bool warmed;
-    void Warm() { if (warmed || Main.Arg("shot") != null) return; warmed = true; after = Now; warm = 0; }
+    void Warm() { if (Main.Arg("alllevels") == null || warmed || Main.Arg("shot") != null) return; warmed = true; after = Now; warm = 0; }
     bool WarmStep() { if (warm < 0) return false; if (warm < 2 * Levels.Length) { if (warm % 2 == 0) Set(Levels[warm / 2]); warm++; return true; } warm = -1; if (pick != null) Try(); else Set(after); return true; }
 
     // ---------------------------------------------------------------- the first start
