@@ -41,7 +41,7 @@ export class Beats {
   play() {
     const g = this.g, L = this.def.make(this.st, g); if (!L) { this.next = 2; return; } this.done = true; const vo = this.st.vo, P = g.player, actors = { hero: P }; let T = 0;
     const shots = L.map((s) => { if (s.other) actors.other = s.other; const d = s.say ? Math.max(s.dur, ((vo && vo.durOf(s.say)) || 0) + 0.9) : s.dur; T += d; return Object.assign({}, s, { dur: d, on: [...(s.say ? [{ t: 0.35, do: 'caption', text: (s.who ? s.who + ': ' : '') + s.say, dur: d - 0.8 }] : []), ...(s.on || [])] }); });
-    P.invuln = Math.max(P.invuln || 0, T + 1.5); g.cine.play({ id: 'story-beat', letterbox: true, skippable: true, skipAfter: 0.3, shots, onEnd: () => { P.invuln = Math.min(P.invuln, 1.5); } }, { actors });
+    P.invuln = Math.max(P.invuln || 0, T + 1.5); const yaw = g.camYaw, back = () => { if (g.story === this.st) g.camYaw = yaw; }; g.cine.play({ id: 'story-beat', letterbox: true, skippable: true, skipAfter: 0.3, shots, onEnd: () => { P.invuln = Math.min(P.invuln, 1.5); } }, { actors }).then(back, back);   /* the player goes on looking where they looked before */
   }
   onEat(e) { const n = e && e.k && e.k.name; if (!n || !this.rows.length) return; const i = this.rows.findIndex((r) => r[0].test(n)); if (i < 0) return; if (this.q.length < 2) this.q.push(this.rows[i][1]); this.rows.splice(i, 1); }
   titles(dt) {
