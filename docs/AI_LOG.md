@@ -3254,6 +3254,15 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Giants: the army takes at most a quarter of a giant's health in a minute (R 20 and up: measured 24 %), and after 30 s of a fight between two giants it looks on.
 - Tests: test/fight all pass (6 new), test/modes all pass (newcomer 79 / 42 / 31 % on the meadow), test 191 passed, 0 failed; the game builds.
 - Not verified: on screen; soldiers do not break, climb or enter anything and do not carry rockets.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): cover, refit, a fight between houses
+- core/Ai/Refuge.cs (new), one insertion in core/Modes/Mind.cs: a hurt rival of Hard or Brutal runs into the sea and dives if deep water is near (check: 8.4 of 20 s under water with a foe 40 m behind). Rivals of every level already step behind a house when a ray hits them.
+- Tried and left out: running behind houses. With somebody as fast 60 m behind it was out of sight for 10 % of the time and lost half its lead.
+- Tuning.Might: fitted again (`-- fit 60`: 1.084, 1.21, 1.13, 0.673), measured and not kept: the species are as even with 1.127, 1.176, 1.073, 0.702 (52 / 49 / 47 / 52 against 48 / 52 / 53 / 47 %), and with the new ones a newcomer won 34 instead of 42 % on Normal. So 1.127, 1.176, 1.073, 0.702 stay.
+- Breaking.Strike for tail, dash and ray: done since dd07420 (core/Combat/Collateral.cs), now seen on screen: docs/art/port/fight_houses.jpg, DEEPMAW and GORMAUL at R 7.8 in a street, a house beside them broken open, dust.
+- Seen in that picture: the eye comes very close when houses stand all round.
+- Not verified: diving rivals and soldiers on screen; a real graphics card.
+
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 11: what a diver sees; the nightgape; breaching; footprints (port/next 564077b and h33/nature joined)
 - Depth: whatever lies deep gets less daylight, red first (under_dim.gdshader), so 80 m down is dark. There DEEPMAW's lure lights up: a glow in the water and one real lamp without shadows, off near the surface by day (GlowView.cs, KaijuView.Lure). Jellyfish that glow drift in the dark below some 42 m (12 m at night), one draw call, a picture only. Specks near a body that moves flash up in the deep. Nothing of this is drawn while the lens is over the water.
 - Wrecks (core/Sea/Wrecks.cs, WreckView.cs, wreck.gdshader): two freighters broken in two, four fishing boats, three aeroplanes, three whale skeletons on the bed, 11 to 51 m down for seed 7. They are food (kind 31) for whoever is big enough and dives; worth 0.3 of their size, bones 0.15. All made in code.
@@ -3381,3 +3390,6 @@ Added after part 9: the hospital was looked at in the town of seed 7 (wing at -6
 - Tests: net_test all passed, new in it: `parties` (every end, rematch, a line cut for 15 s), `dives` (60 s at 60 to 90 ms, 3 % lost: 35 s under water, 6 leaps, 0 corrections after joining; scuffle now at most 1.18 m), `forces` (siren, 2 wrecks, 22 moments of hunters on both guests at their step and place; hunters 0.36 m off on average, 2.3 at most). net_proof.js PARTY= with real programs, 150 to 180 ms, 3 % lost: duel with rematch, swallow (2 programs), free, feast, last, leaves (4), dies (3): all passed. godot/test: core 191, fight 66, modes 30, scale 17, city 19, same 24, story 32 PASS, 0 FAIL.
 - Known: one guest of one PARTY=last run crashed inside the engine (native trace, output lost); not reproduced so far, see the next entry. A giant of R 600 that watches the first island being swallowed: with 3 of 12 patterns of loss one correction of 405 to 444 m (less than its own radius; the test allows 360, its own pattern gives 291).
 - Not verified: Windows, two computers, a real graphics card, the pages by eye, a gamepad on them, hunters and wrecks on a guest by eye, returning at a third of the size when that is more than the size at the start.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): merge with port/next 8e3b2b7d
+- Conflict in core/Modes/Mind.cs: the modes lane had built diving for hurt rivals at the same time, more complete than mine. Theirs is kept; core/Ai/Refuge.cs and godot/test/fight/RefugeChecks.cs of cfd25bfc are removed again.
