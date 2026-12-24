@@ -18,11 +18,13 @@ public sealed class StoryRun : ISystem
 
     public readonly World World; public readonly Chapter Chapter; public readonly Profile Profile; public readonly Monster Hero; public readonly Voice Voice; public readonly ShoreLife Shore; public readonly Places Places; public readonly Life Entry; public readonly Rigour Rigour; public readonly Police Police; public readonly Hospital Hospital; public readonly Garrison Army; public Cordon Cordon => Army as Cordon; public Fort Fort => Army as Fort; /// <summary>Chapter 7: the sea and the machine that hunts there.</summary>
     public readonly Abyss Abyss; /// <summary>The other monster of this chapter, or null.</summary>
-    public Monster Rival => Fort?.Proto ?? Abyss?.Proto ?? Reactor?.Boss ?? Titans?.Ape; /// <summary>Chapter 8: the machine, finished.</summary>
+    public Monster Rival => Fort?.Proto ?? Abyss?.Proto ?? Reactor?.Boss ?? Titans?.Ape ?? Voyage?.Ape; /// <summary>Chapter 8: the machine, finished.</summary>
     public readonly Reactor Reactor; /// <summary>Chapter 9: three at the same city.</summary>
-    public readonly Titans Titans;
+    public readonly Titans Titans; /// <summary>Chapter 10: the seas.</summary>
+    public readonly Voyage Voyage; /// <summary>The match with rivals this chapter is played in, or null.</summary>
+    public Match Match => Titans?.Match ?? Voyage?.Match;
     /// <summary>The other monsters the caller has to draw (the machines of chapters 6 and 7 have views of their own); it may grow.</summary>
-    public IEnumerable<Monster> Giants { get { if (Reactor is { } r) { yield return r.Boss; if (r.Ape != null) { yield return r.Ape; yield return r.Rat; } } if (Titans is { } t) { yield return t.Ape; yield return t.Rat; } } } public readonly ICover Town; public readonly Crossings Net; public readonly Checkpoint From;
+    public IEnumerable<Monster> Giants { get { if (Reactor is { } r) { yield return r.Boss; if (r.Ape != null) { yield return r.Ape; yield return r.Rat; } } if (Titans is { } t) { yield return t.Ape; yield return t.Rat; } if (Voyage is { } v) { yield return v.Ape; yield return v.Rat; } } } public readonly ICover Town; public readonly Crossings Net; public readonly Checkpoint From;
     readonly ChapterTexts texts; readonly int[] counts; readonly bool[] got, told; readonly double[] height; readonly Rng rnd; readonly Queue<Scene> soon = new();
     /// <summary>A second player's monster (online), or null: what both eat counts, a size is reached when one of them has it, falls are shared.</summary>
     public Monster Friend { get; private set; }
@@ -40,9 +42,10 @@ public sealed class StoryRun : ISystem
         for (int i = 0; i < n; i++) { var g = c.Goals[i]; height[i] = g.HeightM > 0 ? Math.Max(g.HeightM, Step_ * came) : 0; if (From != null) { counts[i] = From.Counts.GetValueOrDefault(g.Id); told[i] = got[i] = From.Got.Contains(g.Id); } }
         float hx = MathF.Cos(a) * d, hz = MathF.Sin(a) * d, yaw = c.Id == "fission" ? MathF.Atan2(hx, hz) : MathF.Atan2(-hx, -hz); (float X, float Z, float Dx, float Dz) at = default; Lot lot = default; bool ownLot = true; if (c.Id == "mercy") { Net = Crossings.Of(w.Town); lot = Hospital.At(w.Town, Net, a, out ownLot); Town = w.Town; float f = MathF.Cos(lot.Turn); at = (net0(lot.X, lot.Z + f * lot.Front).X, lot.Z + f * lot.Front, 0, -f); hx = lot.X; hz = lot.Z + f * (lot.Front + 9.6f); yaw = lot.Turn + MathF.PI; } if (c.Id == "wanted") { Net = w.Town != null ? Crossings.Of(w.Town) : Crossings.Grid(w); at = Downtown.Start(w.Island, a, Net); Town = w.Town ?? (ICover)new BlockTown(w.Island); w.Obstacles ??= new TownWalls(Town); float kerb = w.Town != null ? 9.6f : 8.6f; hx = at.X + kerb * (at.Dx != 0 ? at.Dx : 1); hz = at.Z + kerb * (at.Dz != 0 ? at.Dz : 1); yaw = MathF.Atan2(at.Dx, at.Dz); }   // out of the alley onto a back street
         bool war = c.Id is "cordon" or "fort"; if (war) { Net = Crossings.Of(w.Town); Town = w.Town; }
+        if (c.Id == "isles") (hx, hz, yaw) = Voyage.Start(w, r);
         Hero = w.Add(new Monster(w.Setup.Hero, hx, hz, r, yaw) { IsPlayer = true }); for (int i = 0; i < 5; i++) { Hero.Powers.SetLevel((Power)i, Entry.Levels[i]); Hero.Powers.SetHave((Power)i, (int)Math.Min(1e9, Entry.Counts[i])); }
         Hero.Powers.Allowed = q => q != Power.Atomic || c.N >= 8;   /* the Atomic Breath is FISSION's */
-        Shore = c.Id is "deep" or "fission" or "titans" ? new ShoreLife(w, w.Setup.Seed) : war ? new ShoreLife(w, w.Setup.Seed) { Cover = Town } : w.Town != null && Town != null ? Downtown.Fill(w, Net, at.X, at.Z, w.Setup.Seed, w.Town) : Town != null ? Downtown.Fill(w, at.X, at.Z, w.Setup.Seed, Town) : Core.Story.Shore.Fill(w, a, w.Setup.Seed, 2, c.N == 2); Shore.Hero = Hero; Shore.Harm = Rigour.Harm; w.Systems.Add(Shore);
+        Shore = c.Id is "deep" or "fission" or "titans" or "isles" ? new ShoreLife(w, w.Setup.Seed) : war ? new ShoreLife(w, w.Setup.Seed) { Cover = Town } : w.Town != null && Town != null ? Downtown.Fill(w, Net, at.X, at.Z, w.Setup.Seed, w.Town) : Town != null ? Downtown.Fill(w, at.X, at.Z, w.Setup.Seed, Town) : Core.Story.Shore.Fill(w, a, w.Setup.Seed, 2, c.N == 2); Shore.Hero = Hero; Shore.Harm = Rigour.Harm; w.Systems.Add(Shore);
         if (c.Id == "mercy") { Hospital = new Hospital(w, w.Town, Net, Shore, Hero, lot, Core.Story.Hospital.FloorsFor((float)(StoryMap.Entry(p, c).HeightM / Growth.ModelHeight)), w.Setup.Seed) { Harm = Rigour.Harm, Own = ownLot }; Town = Hospital; w.Obstacles = Hospital; Shore.Cover = Hospital; Hospital.Said += Hear; }
         if (war)
         {
@@ -66,6 +69,10 @@ public sealed class StoryRun : ISystem
         {
             Titans.Rebuild(w.Food); var b = new Combat.Brawl(); var m = new Match(w, Titans.Rules(w.Setup.Seed, r, p.StoryLevel), b, w.Town, Hero); w.Fights = b; w.Troops = m.Army; m.Army.Might *= Rigour.Harm; m.Spared = Rigour.Falls - 1; Titans.Temper(b, m, p.StoryLevel); Net = Crossings.Of(w.Town);
             Titans = new Titans(w, m, Shore, p.StoryLevel, Pace); Titans.Said += Hear; w.Systems.Add(Titans);
+        }
+        if (c.Id == "isles")
+        {
+            var b = new Combat.Brawl(); var m = new Match(w, Voyage.Rules(w.Setup.Seed, r, p.StoryLevel), b, w.Town, Hero); m.Spared = Rigour.Falls - 1; Titans.Temper(b, m, p.StoryLevel); w.Fights = b; Voyage = new Voyage(w, m, Shore); Voyage.Said += s => Say(s); w.Systems.Add(Voyage);
         }
         w.Systems.Add(this); Places = new Places(w, Hero, a) { Town = Town }; if (Rival != null) Places.Rival = Rival; if (Fort is { } fo) { var (u, v) = fo.Hangar(0); var q = fo.At(u, v); Places.Lay(q.X, fo.Nine.Y, q.Z, fo.Yaw, 1); Places.Rival = fo.Proto; } if (Cordon is { Blocks.Count: > 0 } ring) { var q = ring.Nearest(Hero.X, Hero.Z); Places.Lay(q.X, q.Y, q.Z, q.Yaw, 1); } if (Town != null) Places.Streets(at.X, at.Z, at.Dx, at.Dz, w.Town != null); if (Hospital != null) Places.Lay(lot.X, lot.Y, lot.Z, lot.Turn, lot.Bay); beatAt = 12;
         (float X, float Z) net0(float x, float z) => (Net.X(Net.Column(x)), z);
@@ -100,7 +107,7 @@ public sealed class StoryRun : ISystem
     /// <summary>The bigger of the two.</summary>
     float Best => Friend is { Alive: true } f ? MathF.Max(f.R, Hero.R) : Hero.R;
     /// <summary>How fast a meal becomes size. Chapter 4 would be over in 50 s.</summary>
-    float Pace => Chapter.Id == "mercy" ? 0.6f : Chapter.Id == "cordon" ? 0.65f : 1;
+    float Pace => Chapter.Id == "mercy" ? 0.6f : Chapter.Id == "cordon" ? 0.65f : Chapter.Id == "isles" ? 1.3f : 1;
 
     /// <summary>Once per picture, in real seconds, before the world's steps.</summary>
     public void Frame(float dt)
@@ -124,6 +131,8 @@ public sealed class StoryRun : ISystem
     public void TellScene(string id) { if (id == "fallout") { if (Reactor == null) return; Born(); } var s = id switch { "newsreel" => Scenes.Newsreel(Voice), "opening" => Scenes.Opening(Chapter, Voice, Fill(Chapter.Since), Fill(Chapter.Tip)), "gull" => Scenes.Gull(Voice), "lifeguard" => Scenes.Lifeguard(Voice), "reveal" => Scenes.Reveal(Voice), "fallout" => Scenes.Fallout(Voice), _ => Fort != null ? Scenes.AtSea(Voice) : Scenes.Closing(Last(Chapter), texts.Second, Voice) }; if (id == "lifeguard") Bystander(true); Show(s); if (id == "newsreel" || Chapter.N == 1 && id == "opening" && !risen) riseT = -1; }
     /// <summary>Nothing has begun yet.</summary>
     public void TellWait() { Act = Act.Scene; Hold(true); }
+    /// <summary>a guest: the chapter's clock as the host has it, however slow the own pictures are</summary>
+    public void TellClock(float seconds) { if (Act == Act.Play) Seconds = seconds; }
     public void TellPlay(float seconds) { if (Scene != null || Act != Act.Play) Begin(); Seconds = seconds; }
     public void TellGoal(int i, int count, bool done) { if ((uint)i >= (uint)counts.Length) return; counts[i] = count; if (done && !told[i]) { told[i] = true; if (height[i] > 0) got[i] = true; GoalMet?.Invoke(i); } }
     public void TellEnd(Act a) { Scene = null; Act = a; Hold(true); } public void TellLine(string text) { var l = Voice.Find(text); Spoken.Add(new(l, l.Dur + 0.25f)); }
@@ -159,7 +168,7 @@ public sealed class StoryRun : ISystem
         for (int i = 0; i < height.Length; i++) if (height[i] > 0 && !got[i] && h >= height[i] - 1e-4) got[i] = true; if (Titans is { Finished: true }) got[0] = true;
         for (int i = 0; i < told.Length; i++) if (!told[i] && Met(i) && !Chapter.Goals[i].Last) { told[i] = true; Reached(i); }
         if (Fort != null) { for (int i = 0; i < counts.Length; i++) if (Work(Chapter.Goals[i].Id) is { } k) counts[i] = Fort.Gone(k); if (!Fort.Revealed && Calm && Others(counts.Length - 1)) { Show(Scenes.Reveal(Voice)); return; } } if (Cordon != null) counts[0] = Math.Max(counts[0], Cordon.Down); if (Police != null) { Police.Wanted = false; for (int i = 0; i < counts.Length; i++) if (Chapter.Goals[i].Id == "cops") Police.Wanted = !Met(i); }
-        if (Abyss != null) { counts[0] = Math.Max(counts[0], Abyss.Ambushes); counts[1] = Math.Max(counts[1], Abyss.Rams); } if (Reactor != null) counts[0] = Math.Max(counts[0], Reactor.Phase - 1); if (Titans != null) counts[1] = Titans.Swallowed; if (Hospital != null) Hospital.Short = !(Met(0) && Met(1)); Appetite(); if (Titans == null ? Shore.Falls >= Rigour.Falls : Titans.Eaten /* here a fall is only a danger: who lies there is swallowed */) { Lose(); return; } if (Police is { Captured: true }) { Lose(); return; }
+        if (Abyss != null) { counts[0] = Math.Max(counts[0], Abyss.Ambushes); counts[1] = Math.Max(counts[1], Abyss.Rams); } if (Reactor != null) counts[0] = Math.Max(counts[0], Reactor.Phase - 1); if (Titans != null) counts[1] = Titans.Swallowed; if (Voyage != null) counts[2] = Voyage.Swallowed; if (Hospital != null) Hospital.Short = !(Met(0) && Met(1)); Appetite(); if (Match == null ? Shore.Falls >= Rigour.Falls : Match.Ending == Ending.Lost /* here a fall is only a danger: who lies there is swallowed */) { Lose(); return; } if (Police is { Captured: true }) { Lose(); return; }
         if (Calm) { if (AllMet() || Outgrown) { Win(); return; } if (want != null) { Save(want); want = null; } }
         if ((look -= dt) > 0) return; look = 0.5f; Beat(); Remarks();
     }
@@ -176,7 +185,7 @@ public sealed class StoryRun : ISystem
     /// <summary>A moment in which nobody minds a scene.</summary>
     bool Calm => Hero.Alive && Hero.Downed <= 0 && !Hero.Air && Hero.Health >= 0.35f;
     /// <summary>Once its size is reached the hero fills up, so that a long stay does not finish the next chapter in advance (web: appetite).</summary>
-    void Appetite() { if (Chapter.Or != null) return; /* growing on is a way out here */ for (int i = 0; i < height.Length; i++) if (height[i] > 0) { float g = (float)height[i]; Hero.GrowthMul = Pace * (1 - Num.Clamp01((Growth.ModelHeight * Hero.R - g) / ((Full - 1) * g))); if (Friend != null) Friend.GrowthMul = Pace * (1 - Num.Clamp01((Growth.ModelHeight * Friend.R - g) / ((Full - 1) * g))); return; } }
+    void Appetite() { if (Chapter.Or != null) return; /* growing on is a way out here */ for (int i = height.Length - 1; i >= 0; i--) /* the last size: chapter 10 has two */ if (height[i] > 0) { float g = (float)height[i]; Hero.GrowthMul = Pace * (1 - Num.Clamp01((Growth.ModelHeight * Hero.R - g) / ((Full - 1) * g))); if (Friend != null) Friend.GrowthMul = Pace * (1 - Num.Clamp01((Growth.ModelHeight * Friend.R - g) / ((Full - 1) * g))); return; } }
 
     void Beat()
     {

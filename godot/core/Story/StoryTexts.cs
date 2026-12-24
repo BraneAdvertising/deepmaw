@@ -33,6 +33,8 @@ public static class StoryTexts
             No, Array.Empty<Remark>(), No, null, "Scrapped by a robot. The army orders six more."),
         ["titans"] = new(new[] { "THE CITY · ONE MONTH AFTER THE BLAST", "The zoo is short one ape. The sewers, one rat.", "Both have been found. From a great distance.", "The city is now a buffet with three guests." }, new[] { "276 m. The skyline is now below your chin.", null },
             No, Array.Empty<Remark>(), No, null, "Eaten by a rival. Third place in a field of three.") { Close = "The city has been eaten. All three want seconds." },
+        ["isles"] = new(new[] { "THE ARCHIPELAGO · HOLIDAY SEASON", "Sun-kissed islands, each a short swim apart.", "For some visitors, a short step.", "The tourist board advises against all travel." }, new[] { "Islands eaten. The sea is now a puddle. Ascend.", "Seas crossed. The continent is next. Ascend.", null },
+            No, Array.Empty<Remark>(), No, null, "Eaten at sea. The rival does not send flowers.") { Close = "The islands are gone. The atlas is now a pamphlet." },
     };
     static readonly Dictionary<Order, string[]> Line = new()
     {
