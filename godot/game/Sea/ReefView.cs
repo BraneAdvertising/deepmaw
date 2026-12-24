@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using Deepmaw.Core;
 using Godot;
 
@@ -8,9 +9,18 @@ namespace Deepmaw;
 /// <summary>Draws the reefs: at most twenty draw calls and half a million triangles, wherever the lens is.</summary>
 public partial class ReefView : Node3D
 {
-    readonly Reef reef; readonly float half; 
+    Reef reef; readonly float half; 
     public ReefView() { }
-    public ReefView(Reef r, Island isle) { reef = r; half = isle.Half; }
+    /// <summary>Places the reef on another thread; until it is ready nothing is drawn.</summary>
+    public ReefView(Island isle, uint seed) { half = isle.Half; job = Task.Run(() => Sort(new Reef(isle, seed))); }
+    public ReefView(Reef r, Island isle) { half = isle.Half; job = Task.FromResult(Sort(r)); }
+    readonly Task<(Reef, Reef.Piece[], int[])> job; static readonly bool still = Main.Arg("shot") != null;
+    /// <summary>The pieces by squares of 16 m, so that only squares near the lens are looked at.</summary>
+    (Reef, Reef.Piece[], int[]) Sort(Reef r)
+    {
+        int n = (int)(2 * half / Cell) + 1; var start = new int[n * n + 1]; var piece = new Reef.Piece[r.Pieces.Count]; int Of(in Reef.Piece p) => Math.Clamp((int)((p.X + half) / Cell), 0, n - 1) + n * Math.Clamp((int)((p.Z + half) / Cell), 0, n - 1);
+        foreach (var p in r.Pieces) start[Of(p) + 1]++; for (int i = 0; i < n * n; i++) start[i + 1] += start[i]; var put = (int[])start.Clone(); foreach (var p in r.Pieces) piece[put[Of(p)]++] = p; return (r, piece, start);
+    }
     static readonly int[] Style = { 0, 0, 1, 2, 3, 4, 5, 6, 7, 8 };
     static readonly uint[][] Tints = {   // colours of living coral: mostly brown, olive and cream, a few loud ones
         new uint[] { 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff }, new uint[] { 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff }, new uint[] { 0xa07a4c, 0x7a7f46, 0xb8955f, 0x6f6888, 0x5a7a88, 0xa86a72 },
@@ -24,6 +34,8 @@ public partial class ReefView : Node3D
     readonly MultiMesh[] mm = new MultiMesh[Reef.Kinds * 2]; readonly MultiMeshInstance3D[] node = new MultiMeshInstance3D[Reef.Kinds * 2]; readonly float[][] data = new float[Reef.Kinds * 2][]; readonly int[] n = new int[Reef.Kinds * 2], tris = new int[Reef.Kinds * 2];
     Reef.Piece[] piece; int[] start; int side; Vector3 at = new(1e9f, 0, 0), look = Vector3.Up; bool was; float tight = 1;
     public int Triangles { get; private set; }
+    /// <summary>False while the corals are still being placed on the other thread.</summary>
+    public bool Placed => job.IsCompleted;
     public int Drawn { get; private set; }
     public override void _Ready()
     {
@@ -38,13 +50,12 @@ public partial class ReefView : Node3D
                 AddChild(node[q] = new MultiMeshInstance3D { Multimesh = mm[q], CastShadow = q == 0 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-half, -60, -half, 2 * half, 80, 2 * half) });   // only the rock near by throws a shadow
             }
         }
-        side = (int)(2 * half / Cell) + 1; start = new int[side * side + 1]; piece = new Reef.Piece[reef.Pieces.Count];   // sorted by squares of 16 m, so that only squares near the lens are looked at
-        int Of(in Reef.Piece p) => Math.Clamp((int)((p.X + half) / Cell), 0, side - 1) + side * Math.Clamp((int)((p.Z + half) / Cell), 0, side - 1);
-        foreach (var p in reef.Pieces) start[Of(p) + 1]++; for (int i = 0; i < side * side; i++) start[i + 1] += start[i]; var put = (int[])start.Clone(); foreach (var p in reef.Pieces) piece[put[Of(p)]++] = p;
+        side = (int)(2 * half / Cell) + 1;
     }
     /// <summary>Once a frame. r: size of the monster (its lens stands that much farther off); level: height of the water at the lens. A refill runs over several frames: first the squares are looked through, then two shapes a frame go to the card.</summary>
     public void Follow(Camera3D cam, float r, float level)
     {
+        if (reef == null) { if (!still && !job.IsCompleted) return; (reef, piece, start) = job.Result; }   // a picture for a check waits for it
         var eye = cam.GlobalPosition; var to = -cam.GlobalBasis.Z; bool under = eye.Y < level; float step = 1.2f + 0.35f * r, gone = eye.DistanceTo(at); bool first = at.X > 1e8f, jump = first || gone > 12 * step;
         if (row < 0) { if (under == was && gone < step && to.Dot(look) > 0.992f) return; Begin(eye, to, cam.Fov, under, step); }
         long t0 = Stopwatch.GetTimestamp(); float budget = jump ? 1e9f : to.Dot(look) < 0.92f ? 1.2f : 0.35f; do { Step(); } while (row >= 0 && Stopwatch.GetElapsedTime(t0).TotalMilliseconds < budget);   // a quick turn may take more of a frame
@@ -77,5 +88,5 @@ public partial class ReefView : Node3D
         }
     }
     static bool Hidden(Vector3 c, float rad, Vector3 eye, Vector3 to, float open, float reach) { var v = c - eye; float l = v.Length(); if (l < rad) return false; if (l - rad > reach) return true; return MathF.Acos(Math.Clamp(v.Dot(to) / l, -1, 1)) > open + MathF.Asin(MathF.Min(1, rad / l)); }
-    public override string ToString() { var s = $"reef: {reef.Heads} heads, {reef.Pieces.Count} pieces; drawn {Drawn}, {Triangles} triangles, limits x{tight:F2}, most time in one frame {longest:F2} ms;"; for (int k = 0; k < Reef.Kinds; k++) s += $" {(Reef.Kind)k} {n[k * 2]}x{tris[k * 2]}+{n[k * 2 + 1]}x{tris[k * 2 + 1]}"; return s; }
+    public override string ToString() { if (reef == null) return "reef: not placed yet"; var s = $"reef: {reef.Heads} heads, {reef.Pieces.Count} pieces; drawn {Drawn}, {Triangles} triangles, limits x{tight:F2}, most time in one frame {longest:F2} ms;"; for (int k = 0; k < Reef.Kinds; k++) s += $" {(Reef.Kind)k} {n[k * 2]}x{tris[k * 2]}+{n[k * 2 + 1]}x{tris[k * 2 + 1]}"; return s; }
 }

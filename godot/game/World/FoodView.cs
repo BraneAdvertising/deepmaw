@@ -8,12 +8,14 @@ namespace Deepmaw;
 /// <summary>Stand-in for the city and street lanes: simple shapes, one draw call for each kind.</summary>
 public partial class FoodView : Node3D
 {
-    readonly Food food; readonly MultiMeshInstance3D[] kinds = new MultiMeshInstance3D[16]; int[] slot; readonly int[] used = new int[16]; const int Spare = 256;   // room for things that are laid down during play
+    readonly Food food; readonly bool crowd; readonly MultiMeshInstance3D[] kinds = new MultiMeshInstance3D[16]; int[] slot; readonly int[] used = new int[16]; const int Spare = 256;   // room for things that are laid down during play
     public FoodView() { }
-    public FoodView(Food f) { food = f; }
+    /// <summary>crowd: CrowdView draws people, cars and the animals of the beach; this one only what is left.</summary>
+    public FoodView(Food f, bool crowd = false) { food = f; this.crowd = crowd; }
+    bool Mine(int i) { var k = (FoodKind)food.Kind[i]; return k != FoodKind.Tree && food.Kind[i] < 16 /* PlantsView and IslesView draw them */ && !(crowd && (k is FoodKind.Person or FoodKind.Car or FoodKind.Truck or FoodKind.Animal)); }
     public override void _Ready()
     {
-        var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = food.Kind[i] == (byte)FoodKind.Tree || food.Kind[i] >= 16 ? -1 /* PlantsView and IslesView draw them */ : count[food.Kind[i]]++;
+        var count = new int[16]; slot = new int[food.Count]; for (int i = 0; i < food.Count; i++) slot[i] = Mine(i) ? count[food.Kind[i]]++ : -1;
         for (int k = 0; k < 16; k++) if (count[k] > 0 || (FoodKind)k == FoodKind.Debris)
             {
                 var (mesh, color) = Shape((FoodKind)k); mesh.SurfaceSetMaterial(0, new StandardMaterial3D { AlbedoColor = color, Roughness = 0.7f, VertexColorUseAsAlbedo = true });

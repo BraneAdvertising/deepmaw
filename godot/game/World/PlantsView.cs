@@ -76,11 +76,11 @@ public partial class PlantsView : Node3D
     }
     void Meadow()
     {
-        var I = w.Island; const int S = 1024; var b = new float[S * S * 2]; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) { float x = -I.Half + (i + 0.5f) * 2 * I.Half / S, z = -I.Half + (j + 0.5f) * 2 * I.Half / S; b[2 * (j * S + i)] = I.HeightAt(x, z); b[2 * (j * S + i) + 1] = I.Inland(x, z); } });
+        var I = w.Island; const int S = 1024; var b = new float[S * S * 2]; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) { float x = -I.Half + (i + 0.5f) * 2 * I.Half / S, z = -I.Half + (j + 0.5f) * 2 * I.Half / S; b[2 * (j * S + i)] = I.HeightAt(x, z); b[2 * (j * S + i) + 1] = w.Town != null && !w.Town.Meadow(x, z) ? 0 : I.Inland(x, z); } });
         var by = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, by, 0, by.Length); var tex = ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rgf, by));
         for (int g = 0; g < 2; g++)
         {
-            var mat = grass[g] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/grass.gdshader") }; int side = g == 0 ? 110 : 90; mat.SetShaderParameter("ground", tex); mat.SetShaderParameter("half_size", I.Half); mat.SetShaderParameter("side", side); mat.SetShaderParameter("cell", g == 0 ? 0.27f : 0.9f); mat.SetShaderParameter("grow", g == 0 ? 0.8f : 1.35f); mat.SetShaderParameter("inner", g == 0 ? 0f : 12f); mat.SetShaderParameter("block", Scatter.Block); mat.SetShaderParameter("street", Scatter.Street);
+            var mat = grass[g] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/grass.gdshader") }; int side = g == 0 ? 110 : 90; mat.SetShaderParameter("ground", tex); mat.SetShaderParameter("half_size", I.Half); mat.SetShaderParameter("side", side); mat.SetShaderParameter("cell", g == 0 ? 0.27f : 0.9f); mat.SetShaderParameter("grow", g == 0 ? 0.8f : 1.35f); mat.SetShaderParameter("inner", g == 0 ? 0f : 12f); mat.SetShaderParameter("block", Scatter.Block); mat.SetShaderParameter("street", w.Town != null ? -20 : Scatter.Street);
             var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Tuft(mat, g), InstanceCount = side * side }; for (int i = 0; i < side * side; i++) m.SetInstanceTransform(i, Transform3D.Identity); AddChild(new MultiMeshInstance3D { Multimesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-I.Half, -10, -I.Half), new Vector3(2 * I.Half, 120, 2 * I.Half)) });
         }
     }
