@@ -1968,3 +1968,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Found and fixed on the way: bodies of R 40 were put 7 m apart, inside each other, and pushed each other 14 m off the guess; now they stand 3.2 R apart and the guess is right to 3 cm.
 - Tests: net_test all passed (stand-in and real rules), net_proof all passed with the stand-in world and with REAL=1 on the real island. Picture docs/art/port/online_page_host_guest.jpg: page, host, guest.
 - Not verified and open: see docs/PORT_ONLINE.md. The lighting in the picture is the core lane's stand-in in the software renderer.
+## 2026-12-24 Port, city lane (branch h33/build), part 1: houses that break, first pictures
+- godot/core/City: House.cs (rooms of about 3 m, soot, time of burning), Statics.cs (what hangs free, what cannot carry itself; from js/stress.js), Breaking.cs (ISystem: bites, blows, rays, notice, falling masses, rubble; judged on a worker thread, the verdict used six steps later everywhere), Ruin.cs (the mesh of a torn house or of a falling piece, plain arrays).
+- godot/game/City: HouseView.cs (meshes made on worker threads, at most three handed over per picture), CityDemo.cs; shaders/city/ruin.gdshader (front taken from speedtest/shaders/building.gdshader); demo/city.tscn. Textures are read from speedtest/assets for now (CC0, listed in LICENSES.md).
+- Picture: docs/art/port/city_1.jpg: a ray's hole, a monster of R 8 going through a house, a house opened to its rooms. Drawn with Vulkan Forward+ on a software card.
+- godot/test/city: 13 checks, all pass at the last run. Numbers there and in the demo are from a busy machine.
+- NOT done: the real town (Town.cs of the core lane is not pushed), whole houses in MultiMesh, dust, glass, furniture, rubble in the picture, sound; a falling tower was not looked at in a picture. NOT verified: a real card, two computers with the same match.
+- Known: handing a mesh to the card took up to 90 ms on the software card, measured while pictures wait for all meshes at once; not measured in ordinary play.
