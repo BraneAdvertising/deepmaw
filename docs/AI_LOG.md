@@ -2469,3 +2469,51 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Tests: godot/test and test/city exit 0. test/modes: 1 check FAILS ("a newcomer wins about half of the Normal duels", 90 / 59 / 35 %), with the same numbers on unchanged port/next.
 - Picture: docs/art/port/look_4.jpg (day, sunset, night, rainy night at R 3, dusk at R 30, beach at R 0.4).
 - Not verified: card time; Story, Survival and Online still use their own light; ruins at night (they have no lit windows); a passing day; the sea's light does not follow Look yet. Walls in the shade are nearly black at night.
+
+## 2026-12-24 · core lane (h33/pc) · triangles of the street from 6.65 to 2.14 million
+**Cause:** the crowd was one batch as large as the island, drawn whole into every ring of the shadow map: 3.6 of 4.7 million shadow triangles at R 3.
+**Changed:** `game/Street/CrowdView.cs` (near: fine, with shadow, small bounds; far: rough mesh, no shadow, only what the camera sees), `StreetShapes.cs` (rough versions), `game/Scale/IslesView.cs` (islands cast shadows only from R 30 on), `game/World/IslandView.cs` (squares four times as large), `Stage.cs`; new `game/World/Parts.cs` (`--shot=... --parts` prints what each part costs, camera and shadows apart). The speed lane (h33/ultra) made the crowd smaller at the same time; its version replaces this one when it is merged.
+**Numbers (High, 960 x 540, software drawing), camera + shadows:** R 0.4: 1.80 million triangles, 264 calls. R 3: 2.14 million, 343 calls (before: 6.65 million, 441). R 20, before the larger squares: 2.36 million, 551 calls.
+**Tests:** builds; duel from a plain start plays and closes (exit 0); pictures at R 0.4 and 3 looked at, nobody missing at the edges. The rule tests were not run again: no rule was changed.
+**Not verified:** a real graphics card; the step from the fine to the rough version while walking (only still pictures were looked at).
+## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 2: lightning, snow, even drift, h33/next merged
+- Lightning (js/sky.js uFl, js/weather.js): it stands in the clouds, bright round the bolt, instead of turning the whole sky grey; a thinner bolt that tapers.
+- Snow, a new weather in Free Play, Feast and Duel (js/snow.js new, js/weather.js, js/wx.js WX.snow and WX.white): flakes come from the same draw call as the rain; whatever faces up under the open sky turns white, in patches that close; two wheel tracks in each lane; nothing under roofs. Compiled only in a match with snow. A story chapter can ask for it (snow: 0..1 in its cfg.wx). It is not among the kinds of "changing".
+- js/sky.js: each of the two dome pictures is shifted by its age, so clouds drift evenly and no edge doubles while one fades into the other; a tile every tenth of a second.
+- tools/test/sky.js: 4 more checks (snow). tools/test/weather.js: the menu row has six weathers, named; the rain's draw calls are counted while no time passes (a dome tile was counted by chance).
+- Cost, software, 960x540, Medium, ratio of medians to 8b32cd8, before the last merge: clear day street 1.02 and beach 0.97 (32 frames a build), night beach 1.00, rain street 1.01 and beach 1.00. Snow, street: 1.07 against a clear match of the old build. Single short runs scatter up to 1.10.
+- Tests, exit 0: weather, menu on c202f54; light, shore, mobile on 6b68945; ui on 3bf2837; on the merge 54dc233 smoke, sky, mobile, seam_city, light, restart_chunks, combat, look, seam, late. menu.js failed once on 3bf2837 (3 more geometries after two duels, limit 2) and passed on c202f54 (1 more); the unchanged 8b32cd8 has 2 more: near its limit without this lane.
+- Pictures: docs/art/r33/sky_snow_lightning_mist.jpg.
+- Looked at by eye: Low, Medium, High, Ultra; stage 1 at R 2, 20 and 60; clouds over 24 s as a row of six pictures. On the merge also the late lane's cloud deck over the new sky.
+- Not verified: a real graphics card; phones by eye; stages 2 and 3 by eye; the change from one weather to the next by eye; snow in co-op or online (there is no weather online); cost in stage 1; story chapters by eye; run_all.sh as a whole.
+- Not started: day passing into night within a match. Window light, lamp pools, bounced light and the far shadows are made once when a world is built, so this touches the building, ultra and speed lanes: the lead should decide.
+- For the city lane: the broken streaks of lamps in wet streets are still blotchy when seen steeply (js/surfaces.js dmLamps, the lead's file).
+
+## 2026-12-24 Port, look lane (branch h33/sky), part 1: sky, clouds, moon, lamps, rain in Godot
+- Goal (lead, docs/PORT.md): replace LookStandIn; day, sunset, night and rainy night of the same places at R 0.4 and R 8.
+- Free work used (godot/LICENSES.md): cloud noise and density function of clayjohn/godot-volumetric-cloud-demo (MIT); moon map (MIT) and the ESO Milky Way (CC BY 4.0, NEEDS A CREDIT IN THE GAME) through Sky3D. Sky3D itself and "Clouds for Little Planets" were NOT tried in 4.8. The demo's own way, 54 to 96 steps for each pixel, was rejected on reading, not by measurement.
+- godot/game/Look: Look.cs (sun, moon, sky, fog, exposure; Hour and Now may change at any time), Tones.cs (the light of an hour, mixed by the height of the sun; under clouds), SkyDome.cs (the clouds of the whole sky as a picture, 1 of 256 tiles every 20th of a second, two pictures fade over, each shifted by its age), Lamps.cs (all lamps glow and throw a pool, the nearest 12 to 64 have real lights), Rain.cs, LookLevels.cs (Low, Medium, High, Ultra as data), LookDemo.cs with demo/look.tscn (stand-in city; --view=street|sky|sun|high|dome, --day=60).
+- godot/shaders/look: dome, sky, rain, pool, lamphead, wet.gdshaderinc (lk_wet: wet ground for any material), two stand-ins for the demo.
+- Outside the lane: Main.cs (Look instead of LookStandIn, --weather=, --level=, lamps, waits before quitting), shaders/ground.gdshader (include and one call), project.godot (three shader globals), LICENSES.md. LookStandIn.cs is still there, unused by Main.
+- Fault found: the game often did not end after a picture (5 of 6 runs in rain at night or on Low, always at shutdown, never in 16 runs of the old state). Quitting now waits until the compile counters stand still (Look.Settled): 6 of 6 end. That Godot cannot quit while it compiles in the background is my inference, not proven; quitting from the menu does not wait yet.
+- tools/port/look.sh: several pictures, two at a time.
+- Tests: core tests godot/test/city and modes passed (before the last changes, which touch no rules); godot/test/CoreTests not run. Pictures: docs/art/port/look_1.jpg (left stand-in, right new), look_2.jpg.
+- Not verified: card time (the budget is 6 ms on a GTX 1660 SUPER; nothing here can measure it); switching levels in play; a day passing (--day) by eye; clouds in motion; storm and mist; lightning is in the sky shader but nothing sets it off yet.
+- Open: monsters nearly black at night; sand very bright by day at R 0.4; the moon's glint on the sea stays bright in rain (sea shader, probably); windows of the stand-in are flat.
+
+## 2026-12-24 · core lane (h33/pc) · speed lane and look lane joined: sky, weather and night over the real town, inside the triangle budget
+**Merged:** h33/ultra 35be527 (its crowd and tree drawing replaces mine; joined with the felled trees and rocks of the nature lane; its KaijuPack stays unused, because the kaiju lane's KaijuModel already makes one mesh), h33/sky d98bbbe.
+**Changed:** `Look/Look.cs` (no longer touches the window or the shadow reach; follows Quality; `Fit`, `Day`, `ShadowReach`; LightAngularDistance 0 against dots in the shade), `LookLevels.cs` renamed `SkyLevels.cs` (the name LookLevel was taken by Quality.cs), `Look/Lamps.cs` (`Lamps.Of(town)`; pieces of 200 m with a reach, poles without shadow), `shaders/city/ground.gdshader` (wet streets), `shaders/city/house.gdshader` (windows lit at night, wet walls), `World/Stage.cs`, `Main.cs` (`--weather=`, starts at 14:00 instead of 16:00, when the street lies in the shade; `Look.Settled` before quitting after a picture). FarLook is used only for its factor K.
+**Numbers (High, 960 x 540, software drawing), triangles / draw calls:** street R 3 1.75 million / 349, night 1.83 / 379, rain 1.78 / 355, beach R 0.4 1.35 / 249, over the town R 20 2.18 / 432 (goal: 2 million / 400).
+**Tests:** core, city, fight, scale, sound, story, quality: no FAIL. modes 1 FAILED and net_test 3 FAIL with the same numbers as before (see the entry above). A plain start on foot plays and closes (exit 0); duel not run again after this merge.
+**Weak:** shade in the street is too dark and too blue, the hero is a black shape at night, cars have no light cone.
+**Not verified:** a real graphics card; the step between the sizes of the shadow reach in motion; hours moving on in play.
+**Picture:** docs/art/port/town_hours.jpg (14:00, 17:40, 21:30, rain).
+
+## 2026-12-24 Port, look lane (branch h33/sky), part 4: core's join taken over; daylight shade, monsters at night, head lamps
+- Core (h33/pc fc02953) and I joined the look into the town at the same time. Theirs is the base now: Look.cs, Lamps.cs, SkyLevels.cs, Stage, Main and both city shaders; my own join of part 3 is replaced (its picture look_4.jpg shows the old one). Carried over: lightning, night fill light, cloud pictures that grow quietly when the level changes, haze fixes, brighter night.
+- Shade by day: 42 % of the light in the shade now comes warm from sunlit walls and streets instead of the blue sky; a little less contrast and saturation.
+- Look.Edge(monster): a cool edge light at night that lights monsters only (render layer 19). Main calls it for all of them.
+- game/Look/HeadLamps.cs, shaders/look/beam.gdshader: head lamps on the road, all cars in one draw call, nothing by day. shaders/street/car.gdshader: lamps glow at night. shaders/city/house.gdshader: windows half as bright.
+- Pictures: docs/art/port/look_5.jpg (day, dusk on the beach, night, rain, night at R 8 and R 40; the last two with the edge light at 0.85 instead of 0.48).
+- Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
