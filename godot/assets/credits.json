@@ -1263,7 +1263,7 @@
      "u": ""
     },
     {
-     "t": "Music (five tracks, their layers, the calls of victory)",
+     "t": "Music of the option \"New music\" (23 pieces, layers, calls of victory)",
      "a": "DEEPMAW",
      "l": "",
      "u": ""
@@ -1286,8 +1286,14 @@
      "u": ""
     },
     {
-     "t": "The old music (mus_small, mus_big, mus_survival, mus_space, mus_menu)",
-     "a": "",
+     "t": "Music of the game (mus_small, mus_big, mus_survival, mus_space, mus_menu)",
+     "a": "supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale",
+     "l": "",
+     "u": ""
+    },
+    {
+     "t": "Sound effects of the web version (roars, growls, steps, eating, ray, atomic blast, sirens, screams, signals and others)",
+     "a": "supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale",
      "l": "",
      "u": ""
     }
