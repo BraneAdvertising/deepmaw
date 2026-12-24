@@ -37,6 +37,7 @@ public sealed class Hunters : ISystem
 
     public void Step(World _, float dt)
     {
+        if (w.Isles is { HomeThere: false }) { foreach (var h in All) h.Live = false; return; }   // a hero of a kilometre has no shark to fear
         foreach (var m in w.Monsters)
         {
             int i = m.Id & 63; if (m.Downed > 0) felled[i] = w.Time; swim[i] = m.Alive && m.Wade > 0.85f ? swim[i] + dt : 0;

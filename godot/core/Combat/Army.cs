@@ -70,7 +70,7 @@ public sealed partial class Army : ISystem
     public float Might = 1; /// <summary>A monster of the army's own (Hangar 9): nobody shoots at it.</summary>
     public Monster Friend;
     readonly Streets streets; readonly Rng r; readonly int[] have = new int[6], want = new int[6];
-    float think = 3, called, refill;
+    float think = 3, called, refill; bool over;
     /// <summary>Shells that ended in this step without hitting a monster, for the houses.</summary>
     public int Burst { get; private set; } readonly Burst[] bursts = new Burst[16]; public ref readonly Burst BurstAt(int i) => ref bursts[i];
 
@@ -86,7 +86,7 @@ public sealed partial class Army : ISystem
 
     public void Step(World _, float dt)
     {
-        Burst = 0; Patience(dt); if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
+        Burst = 0; if (w.Isles is { HomeThere: false }) /* its island is swallowed: nobody is left to come, and looking for a giant's feet cost 30 ms a step */ { if (!over) { over = true; foreach (var v in Units) v.Live = false; for (int i = 0; i < Shots.Length; i++) Shots[i].Live = false; foreach (var s in Soldiers) s.Live = false; } return; } Patience(dt); if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
         for (int i = 0; i < Units.Length; i++) if (Units[i].Live) Drive(i, Units[i], dt);
         for (int i = 0; i < Shots.Length; i++) if (Shots[i].Live) Fly(ref Shots[i], dt);
         StepSoldiers(dt);

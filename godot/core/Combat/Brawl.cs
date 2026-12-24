@@ -377,6 +377,7 @@ public sealed partial class Brawl : IBrawl
     float Clear(float x, float y, float z, float dx, float dy, float dz, float max)
     {
         if (w.Obstacles is IRayStop wall) max = MathF.Min(max, wall.Cast(x, y, z, dx, dy, dz, max)); if (Walls == null) return max;
+        if (max > 3000) { if (w.Isles is { HomeThere: false }) return max; /* the town is the only thing that stops a ray, and it lies within 1.5 km of the middle */ float near = MathF.Max(0, MathF.Sqrt(x * x + z * z) - 1500); if (near >= max) return max; }
         for (float t = 1; t < max; t += 1.5f) if (Walls.Solid(x + dx * t, y + dy * t, z + dz * t)) { if (t <= 1) return 1; float lo = t - 1.5f, hi = t; for (int i = 0; i < 4; i++) { float q = 0.5f * (lo + hi); if (Walls.Solid(x + dx * q, y + dy * q, z + dz * q)) hi = q; else lo = q; } return hi; } return max;
     }
     float Ground(float x, float y, float z, float dx, float dy, float dz, float max)

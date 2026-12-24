@@ -181,8 +181,10 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     public bool Solid(float x, float y, float z) { Span<int> f = stackalloc int[8]; int n = Near(x, z, 0, f); for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; if (y < b.Y + b.H && (!Opened.TryGetValue(f[k], out var o) || o.Solid(x, y, z))) return true; } return false; }
     public bool Blocks(float ax, float ay, float az, float bx, float by, float bz)
     {
-        float dx = bx - ax, dy = by - ay, dz = bz - az, l = MathF.Sqrt(dx * dx + dz * dz); int n = Math.Max(1, (int)(l / 3));
-        for (int i = 1; i < n; i++) { float u = i / (float)n; if (Solid(ax + dx * u, ay + dy * u, az + dz * u)) return true; } return false;
+        float dx = bx - ax, dy = by - ay, dz = bz - az, l = MathF.Sqrt(dx * dx + dz * dz); int n = Math.Max(1, (int)(l / 3)), i0 = 1, i1 = n - 1;
+        if (n > 700) { if (World?.Isles is { HomeThere: false }) return false; float u0 = 0, u1 = 1; Clip(ax, dx, ref u0, ref u1); Clip(az, dz, ref u0, ref u1); if (u0 > u1) return false; i0 = Math.Max(1, (int)(u0 * n) - 1); i1 = Math.Min(n - 1, (int)(u1 * n) + 2); }   // only where the line crosses the town: between two giants out at sea these were 300 000 steps of 3 m
+        static void Clip(float a, float d, ref float u0, ref float u1) { const float Half = 1100; if (MathF.Abs(d) < 1e-3f) { if (MathF.Abs(a) > Half) u1 = -1; return; } float p = (-Half - a) / d, q = (Half - a) / d; u0 = MathF.Max(u0, MathF.Min(p, q)); u1 = MathF.Min(u1, MathF.Max(p, q)); }
+        for (int i = i0; i <= i1; i++) { float u = i / (float)n; if (Solid(ax + dx * u, ay + dy * u, az + dz * u)) return true; } return false;
     }
     public bool House(float x, float z, float reach, out float hx, out float hz, out float half)
     {

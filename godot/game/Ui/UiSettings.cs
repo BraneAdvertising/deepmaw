@@ -146,8 +146,17 @@ public static class UiSettings
     static void Bus(string name, float v) { int i = AudioServer.GetBusIndex(name); if (i < 0) return; AudioServer.SetBusVolumeDb(i, Mathf.LinearToDb(Mathf.Max(v, 0.0001f))); AudioServer.SetBusMute(i, v <= 0); }
     public static void Set(string what, Action change, Window w) { change(); Save(); Apply(w, what is "window" or "monitor"); Changed?.Invoke(what); }
 
+    /// <summary>How tall a kaiju of radius r is said to be.</summary>
+    public static string Tall(float r) => Length(Deepmaw.Core.Growth.ModelHeight * r);
+    /// <summary>From where the Earth is left on the told length runs ahead of the drawn one, up to light years (core Ladder.Height).</summary>
+    static string FarLength(double h)
+    {
+        const double AU = 1.495978707e11, LY = 9.4607e15; string N(double v) => v < 10 ? v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : Math.Round(v).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        return h < 1e9 ? N(h / 1000) + " km" : h < 0.3 * AU ? N(h / 1e9) + " million km" : h < 0.1 * LY ? N(h / AU) + " AU" : h < 1e6 * LY ? N(h / LY) + " light years" : h < 1e9 * LY ? N(h / LY / 1e6) + " million light years" : h < 8e25 ? N(h / LY / 1e9) + " billion light years" : "the universe";
+    }
     public static string Length(float m)
     {
+        if (m > Deepmaw.Core.Growth.ModelHeight * Deepmaw.Core.Ladder.Stages[4].From) { double far = Deepmaw.Core.Ladder.Height(m / Deepmaw.Core.Growth.ModelHeight); if (!Imperial || far > 9e6) return FarLength(far); }
         if (Imperial) { float ft = m * 3.28084f; return ft < 1 ? $"{ft * 12:0} in" : ft < 10 ? $"{ft:0.0} ft" : ft < 5280 ? $"{ft:0} ft" : $"{ft / 5280:0.0} mi"; }
         return m < 1 ? $"{m * 100:0} cm" : m < 10 ? $"{m:0.0} m" : m < 1000 ? $"{m:0} m" : $"{m / 1000:0.0} km";
     }
