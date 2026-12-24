@@ -2733,3 +2733,17 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
   - `node --input-type=module --check < file` passed for all 269 JS and four MJS files added or changed, and again on both follow-up files. `bash -n` passed for 13 shell scripts, Python parsing passed for eight files. `git diff --check 63b5d333 -- js tools/test index.html` and the two-file follow-up were clean. Relative to the old friend tip five whitespace flags remain in upstream audio, environment, space and gait files. No unmerged paths. Both earlier histories preserved.
 - **Not verified** The other 103 test shards, packaged desktop builds, the Godot prototype, phones, multiplayer on real devices, sound by ear and publication on the live artifacts. No claim of a full suite pass.
 - **Open problems / next steps** No remaining miss in these seeded cases. Recheck the combat forms and skin sites when the separate Gormaul redesign reaches main. Main’s own log tracks remaining multiplayer, smoke and story issues.
+
+## 2026-12-24 — Pier Nine, a Chapter 8 audio preview
+- **Who** Caleb Telander with Codex
+- **Branch / commits** `friend`, `fe6f7d9e` (preview, pushed to origin/friend). This log entry follows it.
+- **Goal** “Let’s hear what you can do” with generated audio for DEEPMAW.
+- **Changed**
+  - `art/Pier-Nine.mp3` is a standalone 30-second take on the Fission harbor encounter. Sound supplied nine original recordings for this mix. Ferrox calls across the water, Deepmaw answers below the pier, and a watch officer radios in. The mix uses harbor ambience, radio squelch, a breach, a second creature vocal, a metal impact and an instrumental score. Edited the calls for distance and direction, brought the whisper forward, layered the two animal sounds and timed the impact to the score. The game does not load the preview.
+  - `docs/AI_LOG.md` appends this record. The WAV master, original recordings and local listening checks stayed outside the repository. Left the pre-existing deletion of `art/Abyssal-360.mp4` unstaged.
+- **Tests**
+  - Verified byte counts on all nine source pairs. Listened to each recorded source, checked the words and timing of the radio warning, and listened through the final WAV and decoded MP3. The two calls were distinct and the final “right under me” was clear before the breach.
+  - `python3 -I check_wav.py Pier-Nine.wav` reported 30.0 s, peak −2.42 dBFS, RMS −17.88 dBFS, near_silent false, quiet tail 0.5 s. FFmpeg `ebur128=peak=true` measured −14.7 LUFS integrated and 9.8 LU range for both files, with true peaks −2.4 dBTP WAV and −2.3 dBTP MP3.
+  - `ffmpeg -v error -xerror -i Pier-Nine.mp3 -c:a pcm_s16le review/decoded.wav` exited 0. Sample counts via scipy.io.wavfile matched for master and decode, each exactly 1,440,000 stereo frames at 48 kHz (30.0 s), zero full-scale samples. `cmp` on the exported MP3 and the 708,463-byte repo copy and `git diff --cached --check -- art/Pier-Nine.mp3` both exited 0.
+- **Not verified** In-game playback, balance against the live sound mix and physical speaker playback. No runtime or JS changes, so the browser suite was not run.
+- **Open problems / next steps** None for the listening demo. No existing sound was replaced.
