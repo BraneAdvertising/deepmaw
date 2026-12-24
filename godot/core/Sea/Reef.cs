@@ -31,12 +31,12 @@ public sealed class Reef
     const float Spacing = 6.6f, From = 3.6f, To = 24;
 
     /// <summary>Uneven, about -1..1, the same shape for every head.</summary>
-    static float Lump(float x, float z, float k, float s) => 0.55f * MathF.Sin(k * x + 1.7f * s + 1.3f * MathF.Sin(k * 0.8f * z + s)) * MathF.Sin(k * 1.1f * z + s) + 0.45f * MathF.Sin(2.3f * s + MathF.Sin(k * 1.6f * x)) * MathF.Sin(k * 1.7f * x + k * 1.3f * z - s);
+    static float Lump(float x, float z, float k, float s) => 0.55f * Exact.Sin(k * x + 1.7f * s + 1.3f * Exact.Sin(k * 0.8f * z + s)) * Exact.Sin(k * 1.1f * z + s) + 0.45f * Exact.Sin(2.3f * s + Exact.Sin(k * 1.6f * x)) * Exact.Sin(k * 1.7f * x + k * 1.3f * z - s);
     /// <summary>Height of a head of radius 1 at (x, z): steep at the rim, uneven on top; the rim goes deep into the sand, because the bed slopes.</summary>
     public static float HeadY(float x, float z)
     {
         float r = x * x + z * z; if (r >= 1) return -0.42f;
-        return MathF.Pow(1 - r, 0.42f) * (0.34f + 0.15f * Lump(x, z, 3.1f, 4) + 0.05f * Lump(x, z, 8.3f, 1)) - 0.42f * MathF.Pow(r, 3.5f);
+        return Exact.Pow(1 - r, 0.42f) * (0.34f + 0.15f * Lump(x, z, 3.1f, 4) + 0.05f * Lump(x, z, 8.3f, 1)) - 0.42f * Exact.Pow(r, 3.5f);
     }
     static readonly (Kind kind, float share, float small, float big)[] Mix =
         { (Kind.Branch, 5, 0.45f, 1.25f), (Kind.Table, 2.0f, 0.45f, 1.35f), (Kind.Brain, 3.2f, 0.35f, 1.2f), (Kind.Fan, 1.3f, 0.6f, 1.2f), (Kind.Soft, 3.2f, 0.35f, 0.8f), (Kind.Sponge, 1.2f, 0.4f, 0.9f) };
@@ -48,8 +48,8 @@ public sealed class Reef
             {
                 var r = new Rng((uint)(seed * 31 + (i + 4096) * 73856093 + (j + 4096) * 19349663)); if (r.Chance(0.14f)) continue;
                 float x = (i + r.Range(0.15f, 0.85f)) * Spacing, z = (j + r.Range(0.15f, 0.85f)) * Spacing, y = isle.HeightAt(x, z); if (y > -From || y < -To) continue;
-                if (isle.Harbour(MathF.Atan2(z, x)) > 0.2f || noise.Fbm(x / 70 + 11, z / 70 - 4, 3) < -0.06f) continue;   // reefs come in patches, none in the harbour
-                float big = MathF.Min(1.3f + 2.1f * MathF.Pow(r.Next(), 1.5f), (-y - 1.4f) / 1.1f), yaw = r.Range(0, Num.Tau), tall = r.Range(0.75f, 1.35f); if (big < 0.7f) continue;
+                if (isle.Harbour(Exact.Atan2(z, x)) > 0.2f || noise.Fbm(x / 70 + 11, z / 70 - 4, 3) < -0.06f) continue;   // reefs come in patches, none in the harbour
+                float big = MathF.Min(1.3f + 2.1f * Exact.Pow(r.Next(), 1.5f), (-y - 1.4f) / 1.1f), yaw = r.Range(0, Num.Tau), tall = r.Range(0.75f, 1.35f); if (big < 0.7f) continue;
                 Rocks.Add(new Rock(x, y, z, yaw, big, tall, r.Next())); dice.Add(r);
             }
     }
@@ -62,7 +62,7 @@ public sealed class Reef
         {
             int n = (int)(isle.Half / space); for (int j = -n; j <= n; j++) for (int i = -n; i <= n; i++)
                 {
-                    var r = new Rng((uint)(seed * 31 + (int)kind * 7907 + (i + 4096) * 73856093 + (j + 4096) * 19349663)); if (r.Chance(0.2f)) continue; float x = (i + r.Next()) * space, z = (j + r.Next()) * space, y = isle.HeightAt(x, z); if (y > -from || y < -to || isle.Harbour(MathF.Atan2(z, x)) > 0.2f) continue;
+                    var r = new Rng((uint)(seed * 31 + (int)kind * 7907 + (i + 4096) * 73856093 + (j + 4096) * 19349663)); if (r.Chance(0.2f)) continue; float x = (i + r.Next()) * space, z = (j + r.Next()) * space, y = isle.HeightAt(x, z); if (y > -from || y < -to || isle.Harbour(Exact.Atan2(z, x)) > 0.2f) continue;
                     if (noise.Fbm(x / 70 + 11, z / 70 - 4, 3) > -0.10f) continue; float patch = kind == Kind.Kelp ? noise.Fbm(x / 60 - 13, z / 60 + 2, 3) - 0.12f : noise.Fbm(x / 30 + 5, z / 30 + 9, 3); if (patch < 0.12f * r.Next()) continue;   // the woods thin out at their edge
                     Pieces.Add(kind == Kind.Kelp ? new Piece(kind, x, y - 0.05f, z, r.Range(0, Num.Tau), r.Range(0.8f, 1.25f), MathF.Min(14, (-y - 0.7f) * r.Range(0.6f, 0.97f)), r.Next()) : new Piece(kind, x, y - 0.03f, z, r.Range(0, Num.Tau), r.Range(0.8f, 1.5f), r.Range(0.7f, 1.2f), r.Next()));
                 }
@@ -70,13 +70,13 @@ public sealed class Reef
     }
     void Head(int id)
     {
-        var k0 = Rocks[id]; var r = dice[id]; float x = k0.X, y = k0.Y, z = k0.Z, big = k0.Size, tall = k0.Tall, c = MathF.Cos(k0.Yaw), s = MathF.Sin(k0.Yaw);
+        var k0 = Rocks[id]; var r = dice[id]; float x = k0.X, y = k0.Y, z = k0.Z, big = k0.Size, tall = k0.Tall, c = Exact.Cos(k0.Yaw), s = Exact.Sin(k0.Yaw);
         Pieces.Add(new Piece(Kind.Head, x, y, z, k0.Yaw, big, tall, k0.Tint, id)); int n = (int)(8 + 4.6f * big * big);
         for (int i = 0; i < n; i++)
         {   // a spiral with some disorder: they crowd, but none stands in another
-            float d = 0.93f * MathF.Sqrt((i + 0.6f) / n), a = i * 2.39996f + 0.5f * r.Next(), hx = MathF.Cos(a) * d, hz = MathF.Sin(a) * d, q = r.Next() * all; var m = Mix[0]; foreach (var k in Mix) { q -= k.share; if (q <= 0) { m = k; break; } }
-            Pieces.Add(new Piece(m.kind, x + (hx * c + hz * s) * big, y + HeadY(hx, hz) * tall * big - 0.05f, z + (hz * c - hx * s) * big, r.Range(0, Num.Tau), Num.Lerp(m.small, m.big, MathF.Pow(r.Next(), 1.4f)), r.Range(0.8f, 1.15f), r.Next(), id));
+            float d = 0.93f * MathF.Sqrt((i + 0.6f) / n), a = i * 2.39996f + 0.5f * r.Next(), hx = Exact.Cos(a) * d, hz = Exact.Sin(a) * d, q = r.Next() * all; var m = Mix[0]; foreach (var k in Mix) { q -= k.share; if (q <= 0) { m = k; break; } }
+            Pieces.Add(new Piece(m.kind, x + (hx * c + hz * s) * big, y + HeadY(hx, hz) * tall * big - 0.05f, z + (hz * c - hx * s) * big, r.Range(0, Num.Tau), Num.Lerp(m.small, m.big, Exact.Pow(r.Next(), 1.4f)), r.Range(0.8f, 1.15f), r.Next(), id));
         }
-        for (int i = 0; i < 7; i++) { float a = r.Range(0, Num.Tau), d = big * r.Range(0.95f, 1.6f), px = x + MathF.Cos(a) * d, pz = z + MathF.Sin(a) * d, u = r.Next(); Pieces.Add(new Piece(Kind.Rubble, px, isle.HeightAt(px, pz) + 0.02f, pz, r.Range(0, Num.Tau), 0.12f + 0.4f * u * u, 1, r.Next(), id)); }
+        for (int i = 0; i < 7; i++) { float a = r.Range(0, Num.Tau), d = big * r.Range(0.95f, 1.6f), px = x + Exact.Cos(a) * d, pz = z + Exact.Sin(a) * d, u = r.Next(); Pieces.Add(new Piece(Kind.Rubble, px, isle.HeightAt(px, pz) + 0.02f, pz, r.Range(0, Num.Tau), 0.12f + 0.4f * u * u, 1, r.Next(), id)); }
     }
 }

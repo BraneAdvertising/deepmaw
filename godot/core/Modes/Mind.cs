@@ -92,11 +92,17 @@ public sealed class Mind
         if (best == null) { next = g.Elapsed + 6; return; } foe = best.Id; Outings++; if (grudge[foe] >= Nature.Pride) { Revenges++; g.Tell(News.Revenge, M.Id, foe); }
         until = g.Elapsed + 40 + Dist(best) / M.Speed; x = best.X; z = best.Z; if (w.Rng.Chance(Nature.Sneak) && Den(w, best)) { Ambushes++; wait = -1; until = g.Elapsed + 30; Become(Wish.Lurk); } else Become(Wish.Seek);
     }
-    /// <summary>A spot behind a house beside the other one's way.</summary>
+    /// <summary>A spot beside the other one's way that is free to stand in and cannot be seen from there: behind a corner, in a yard, in a side street. The nearest of two dozen tries.</summary>
     bool Den(World w, Monster o)
     {
-        if (g.Cover == null || Dist(o) > 34 * M.R + 60) return false; float px = o.X + 5 * o.Vx, pz = o.Z + 5 * o.Vz; if (!g.Cover.House(px, pz, 13 * M.R + 60, out float hx, out float hz, out float half)) return false;
-        float ax = hx - o.X, az = hz - o.Z, l = MathF.Sqrt(ax * ax + az * az) + 1e-3f; x = hx + ax / l * (1.45f * half + 0.8f * M.R); z = hz + az / l * (1.45f * half + 0.8f * M.R); return w.Island.HeightAt(x, z) > 0.3f;
+        if (g.Cover == null || Dist(o) > 34 * M.R + 60 && g.Setup.Kind != ModeKind.Duel) return false; float px = o.X + 4 * o.Vx, pz = o.Z + 4 * o.Vz, best = 1e9f;
+        for (int i = 0; i < 24; i++)
+        {
+            float a = w.Rng.Range(0, Num.Tau), d = w.Rng.Range(8 * M.R, 16 * M.R + 30), dx = px + MathF.Sin(a) * d, dz = pz + MathF.Cos(a) * d, y = w.Island.HeightAt(dx, dz), way = MathF.Sqrt((dx - M.X) * (dx - M.X) + (dz - M.Z) * (dz - M.Z)); if (y < 0.3f || way > best) continue;
+            float qx = dx, qz = dz; w.Obstacles?.Collide(ref qx, ref qz, 0.7f * M.R, y + 0.3f * M.R, y + 2 * M.R); if (MathF.Abs(qx - dx) + MathF.Abs(qz - dz) > 0.01f || g.Cover.Solid(dx, y + M.R, dz)) continue;
+            if (!g.Cover.Blocks(px, w.Island.HeightAt(px, pz) + 1.6f * o.R, pz, dx, y + 1.1f * M.R, dz)) continue; best = way; x = dx; z = dz;
+        }
+        return best < 1e8f;
     }
     /// <summary>On its way to the den or lying there. False: given up.</summary>
     bool Lie(World w)
