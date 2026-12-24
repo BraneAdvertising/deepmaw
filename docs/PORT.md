@@ -95,3 +95,12 @@ How it hangs together: `core/Sim/World.cs` holds everything of a match and steps
 **Quitting and background work (project.godot, `threading/worker_pool/low_priority_thread_ratio=0.75`): do not remove.** The engine's default gives background work 30 % of its threads, one on a 4-core computer; with enough different materials that one waits for itself and the game never closes.
 
 **Who sets what in the picture:** `Look/Quality.cs` alone sets the window's resolution and upscaling, shadow map, shadow splits, and which effects are on. `Look/Look.cs` sets sun, sky, air, tones, rain, wetness, lamps, and follows Quality's level (`SkyLevels.cs`). `Stage.Draw` calls `Look.Fit` for the reach of shadows and haze. Keep `LightAngularDistance` at 0: a wide sun shows as dots with the cheap shadow filter.
+
+## The Mac file (tools/port/mac.sh)
+`bash tools/port/setup.sh templates mac` once, then `bash tools/port/mac.sh`: godot/out/mac/DEEPMAW-mac.zip, about 372 MB, about two minutes on 4 cores. No Mac, no Apple account, no cost.
+- One app for Apple's and Intel's processors. Godot exports the Intel half; the arm64 engine from the template is joined to it and .NET for arm64 is published beside it, because Godot refuses an arm64 export without a second copy of 457 pictures in ETC2/ASTC. The Mac reads BC7 and S3TC on both kinds of processor: the engine asks the card (supportsBCTextureCompression) and unpacks them itself if not.
+- Signed ad hoc with rcodesign (free, MPL-2.0, only a tool), without Apple's hardened runtime, with the rights .NET needs. Not notarized: the player has to allow the first start in System Settings (pack/README-mac.txt).
+- The renderer is Metal on Apple's processors, Vulkan through MoltenVK on Intel's (the engine's own choice). The translated shaders are not in this file: translating for Metal needs Apple's tools, so the first start is longer.
+- Save folder: ~/Library/Application Support/DEEPMAW-game. Needs macOS 14: that is what .NET 10 supports; the libraries themselves would allow 13 (arm64) and 12 (Intel).
+- Together, Mac with Windows: the core has its own sine, power and so on and no fused multiply-add. godot/test/same for arm64 under qemu (one processor, TieredCompilation=0): all eight sums, up to 120 s of a duel, bit for bit the stored ones.
+- `tools/port/mac_check.py` checks structure, processors, signatures, seal, plist. Never started on a real Mac.
