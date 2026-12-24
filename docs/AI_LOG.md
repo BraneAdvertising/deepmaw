@@ -4119,3 +4119,12 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Mist: clear near by, thick far off, the sky goes with it (it was thickest right in front of the hero).
 - programs.sh, Free Play at dusk with changing weather, 30 s: RESULT PASS, 0 of 87 pictures waited; run before the last two numbers for mist were changed. Far sea and FarSea's warm-up were part of it.
 - Not verified: a real card; High against Medium in rain, mist and at night; the moment the haze comes in, in motion.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): every move looked at, part 2; what the rarer poses save
+- Looked at through the player's camera (tools/dev/fstrip.sh), eight pictures each: bite, blow, sweep, stomp, ray, dash of SKRITCH at 3 m; bite, blow, sweep, stomp, ray, throw of DEEPMAW and FERROX at 20 m; those of GORMAUL at 20 m before. The two throws were cut off by the length of the film before the prey left the jaws. Blows at 0.4 and 90 m, and idle and roar in the running game, not looked at.
+- Mended: the stomp was one pose from the ground to the ground. On four legs it rears up and comes down fists first, on two it leans back and lands feet first; every landing goes deep into the knees (core/Body/Mover.Moods.cs, Leap).
+- The missing shadows at 90 m (part 1) were no fault of the game: the film had recorded the first pictures, in which every quality level is drawn once. game/Main.cs waits them out now when filming.
+- Measured (one DEEPMAW, 4000 calls of KaijuView.Draw, debug build, this machine's processor): 0.07 to 0.10 ms a picture; at half rate 0.04 to 0.05, at quarter rate 0.023.
+- "the street lives" fails on an untouched port/next too (1.62 ms a step, limit 1.5).
+- Picture: docs/art/port/kaiju_stomp.jpg.
+- Tests: godot/test 262 passed, 1 failed; failed: the street lives  2116 of 3000 people and 473 of 500 c; test/fight all passed before the change of the stomp's pose (which the rules do not see).
