@@ -43,6 +43,8 @@ public sealed class World
     public Reef Reef;
     /// <summary>The animals of the sea round the first island; null: none (core/Sea).</summary>
     public SeaLife Life;
+    /// <summary>Wrecks and bones on its bed.</summary>
+    public Wrecks Wrecks;
 
     public World(MatchSetup setup, float islandRadius = 560) : this(setup.Seed, islandRadius) { Setup = setup; Sea.Gale = setup.Weather switch { Weather.Storm => 1, Weather.Rain => 0.3f, _ => 0 }; }
     public World(uint seed, float islandRadius = 560) { Setup ??= new MatchSetup { Seed = seed }; Rng = new Rng(seed ^ 0x9e37); Island = new Island(seed, islandRadius); Sea = new Sea(Island, seed); Food = new Food(Island.Half); }

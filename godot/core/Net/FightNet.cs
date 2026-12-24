@@ -67,8 +67,8 @@ public sealed partial class WorldSim
         if (SeenBy == null || id >= NetConst.MaxActors) return; int seat = _seat[id]; if (seat <= 0) return; int n = Math.Min(World.Monsters.Count, NetConst.MaxActors);
         for (int i = 0; i < n; i++)
         {
-            Monster m = World.Monsters[i]; if (i == id || !m.Alive) continue; if (!on) { (m.X, m.Z, m.R, m.Mass) = _keep[i]; continue; }
-            _keep[i] = (m.X, m.Z, m.R, m.Mass); ActorState s = SeenBy(seat, i); float x = s.X / NetConst.Unit, z = s.Z / NetConst.Unit, dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz), k = d > m.R ? m.R / d : 1; if (d > 12 * m.R + 4) k = 0; m.X += dx * k; m.Z += dz * k;
+            Monster m = World.Monsters[i]; if (i == id || !m.Alive) continue; if (!on) { (m.X, m.Z, m.R, m.Mass, m.Y, m.Yaw) = _keep[i]; continue; }
+            _keep[i] = (m.X, m.Z, m.R, m.Mass, m.Y, m.Yaw); ActorState s = SeenBy(seat, i); float x = s.X / NetConst.Unit, z = s.Z / NetConst.Unit, dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz), k = d > m.R ? m.R / d : 1; if (d > 12 * m.R + 4) k = 0; m.X += dx * k; m.Z += dz * k;
         }
     }
 

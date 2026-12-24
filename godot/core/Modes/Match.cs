@@ -35,9 +35,11 @@ public sealed class Match : ISystem
     public float Devoured { get; internal set; }
     public readonly int[] Falls = new int[16], Kills = new int[16]; readonly int things; readonly bool[] wasDown = new bool[16]; bool told; float sweep;
 
+    /// <summary>Everybody comes ashore on both sides of the boulevard, where the town meets the sea. From anywhere on the coast most fights took place on the meadows and the city was only their backdrop.</summary>
+    public static bool ByTown = true;
     public Match(World w, Setup s, IBrawl brawl, ICover cover = null)
     {
-        World = w; Setup = s; Brawl = brawl; brawl.Open = Open; Cover = cover; var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau);
+        World = w; Setup = s; Brawl = brawl; brawl.Open = Open; Cover = cover; var I = w.Island; float a0 = w.Rng.Range(0, Num.Tau); if (w.Town != null && ByTown) a0 = MathF.PI / 2 + w.Rng.Range(-0.12f, 0.12f) - (s.Rivals.Count > 0 ? 0.5f * MathF.Max(s.Apart, 16 * s.StartR) / I.CoastAt(MathF.PI / 2) : 0);
         Hero = Place(s.Hero, a0, s.StartR); Hero.IsPlayer = true; Arm(Hero, s.Powers); brawl.Enter(Hero, new Skill(1, 1, 0, 0.3f, 0.12f, 0, 1, 1), false);
         for (int i = 0; i < s.Rivals.Count; i++)
         {
@@ -51,7 +53,7 @@ public sealed class Match : ISystem
     public readonly bool Party; public bool Running;
     public Match(World w, Setup s, Combat.Brawl brawl, ICover cover, bool host)
     {
-        Party = true; World = w; Setup = s; Brawl = brawl; Cover = cover; brawl.Open = false; brawl.Walls = w.Obstacles as ICover; for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) FoodAtStart += w.Food.Mass[i];
+        Party = true; World = w; Setup = s; Brawl = brawl; Cover = cover; brawl.Open = false; brawl.Walls = w.Obstacles as ICover; things = w.Food.Count; for (int i = 0; i < things; i++) if (w.Food.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) FoodAtStart += w.Food.Mass[i];
         if (s.Army) Army = new Combat.Army(w, brawl, cover); if (s.Hunters) Hunters = new Combat.Hunters(w, brawl); if (!host) return; w.Systems.Add(brawl); if (Army != null) w.Systems.Add(Army); w.Systems.Add(new Combat.Collateral(brawl, Army)); if (Hunters != null) w.Systems.Add(Hunters); w.Systems.Add(this);
     }
     internal Monster Rival(RivalSetup v, float x, float z, float yaw)

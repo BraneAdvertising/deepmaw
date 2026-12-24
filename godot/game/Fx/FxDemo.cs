@@ -65,7 +65,7 @@ public partial class FxDemo : Node3D
     {
         world.Step(); world.Step(); world.Events.Clear(); var t1 = troops.Units[1]; t1.PrevZ = t1.Z; t1.Z -= 2.4f * Dt; var h = troops.Units[3]; h.PrevX = h.X; h.X += 5 * Dt; h.Roll = 0.12f; foreach (var v in troops.Units) v.Recoil = MathF.Max(0, v.Recoil - Dt);
         for (int i = 0; i < troops.Shots.Length; i++) { ref var q = ref troops.Shots[i]; if (!q.Live) continue; q.PrevX = q.X; q.PrevY = q.Y; q.PrevZ = q.Z; q.X += q.Vx * Dt; q.Y += q.Vy * Dt; q.Z += q.Vz * Dt; if (q.Rocket) q.Vy -= 6 * Dt; if (new Vector2(q.X, q.Z).Length() < 0.9f * r || q.Y < 0) { q.Live = false; world.Emit(EventKind.Impact, q.X, MathF.Max(q.Y, 0.2f), q.Z, q.Rocket ? 4.5f : 3.2f, -1, 0); } }
-        if (Once(0.4f)) Shoot(0, false); if (Once(0.95f)) Shoot(1, false); if (Once(0.6f)) Shoot(2, true); if (Once(0.85f)) Shoot(2, true); if (Once(1.5f)) Kill(5); if (Once(1.8f)) Kill(6); fx.Apply(world.Events, world); army.Apply(world.Events, troops); world.Events.Clear(); army.Draw(troops, eye, 1, Dt);
+        if (Once(0.4f)) Shoot(0, false); if (Once(0.95f)) Shoot(1, false); if (Once(0.6f)) Shoot(2, true); if (Once(0.85f)) Shoot(2, true); if (Once(1.5f)) Kill(5); if (Once(1.8f)) Kill(6); fx.Apply(world.Events, world, troops); army.Apply(world.Events, troops); world.Events.Clear(); army.Draw(troops, eye, 1, Dt);
         void Kill(int i) { var v = troops.Units[i]; v.Live = false; world.Emit(EventKind.Wreck, v.X, v.Y, v.Z, 2.8f, i, 0); }
     }
     void Tick() { hero.Draw(1, Dt); Script(); if (show == "army") Drill(); fx.Draw(eye, Dt); worst = Math.Max(worst, fx.CpuMs); t += Dt; }

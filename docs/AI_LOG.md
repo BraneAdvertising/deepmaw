@@ -1826,7 +1826,6 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Not verified: a real graphics card; phones by eye; High by eye; clouds in motion by eye; stages 1 and up by eye; story_weather.js still running at the time of this entry; the ratio in rain.
 - Seen, not mine, also in the old build: on Low at R 40 the hero is see-through and fills the lens (staged camera, perhaps only there).
 
-
 - Web, asked for by the lead: js/prefs.js says "Complete after you reload the game." when the graphics level goes from or to Low / Mobile (LO in js/model_fx.js is decided when the page loads). tools/test/ui.js checks it: 24 checks, all PASS.
 
 ## 2026-12-24 Round 33, nature lane (branch h33/nature), part 1: firs, boulders, broadleaf trees, turf and grass
@@ -2601,7 +2600,6 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - New check in godot/test/fight/SeizeChecks.cs: before the fix 120 repeats in two seconds and 49.9 radii a second, after it none and 6.2. test/fight and test/modes all pass (newcomer 86 / 58 / 34 %); the game builds.
 - Not verified: on screen, online after this change.
 
-
 ### h33/nature, after merging port/next (Survival in the town)
 - KaijuView and SurvivalGame from port/next: another lane had fixed the undrawn monsters at the same time. Stage.Draw takes `watched`, or trees between you and the hunter in Survival would vanish.
 - Tests: core 54, city 13, modes 30, fight 27, scale 12, sound 9, story 24 PASS, exit code 0. net_test 88 PASS, 3 FAIL (known: "the same things are eaten" twice, "the guess holds in a scuffle"). Survival started, town and land drawn. Not started after this merge: online, story scene.
@@ -2610,8 +2608,6 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Reported by the story lane: with the lens at 25 cm only the foam of a breaker was drawn above the horizon, its face was see-through. Seen again with demo/sea.tscn --eye=0.25 --back=3. Cause: sea.gdshader measured the water downwards from what lies behind it; behind a wave above the horizon is sky, higher than the wave, so the water had no depth. Now the length of the way through counts there.
 - The surface is drawn "from below" only when the lens is under water (`eye_wet`, set by SeaView.Follow); before, backs of crests showed as thin green lines.
 - Seen: docs/art/port/sea_low_eye.jpg (3, 5, 7 s; under water), also at 1.7 m, at sunset, and from the sea towards the land. `--probe --gale=1` PASS. No rules touched, rules tests not run again. Not verified: the story scene itself, the moment the lens crosses the surface, a real card.
-
-
 
 ## 2026-12-24 Port, fight lane (branch h33/fight): a freed prey was freed again in every step
 - Found by the online lane: after a seized one had torn itself free, the eater's attack stayed Seize in Phase.Recoil and Clutch went on running, so the prey was pushed and torn again in every step. core/Combat/Brawl.cs: Clutch only in Phase.Hold (their condition), and Seizes and Seize look at the phase too; the recoil after a grab has its own length.
@@ -2800,6 +2796,7 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - core/Combat/Army.cs: a shell does not grow with its target (Hide: from R 14 on it does less and less, and takes no more flesh than at R 14); whoever swims more than 250 m off the coast is left alone; After(id) says how many armed vehicles see a monster and answer to it, for the mind of a rival. core/Combat/Brawl.cs: a hit of 2 % or less does not stop wounds from closing. Below R 14 nothing changes.
 - Two new checks (both failed before): R 45 keeps its health and mass under fire, and the army lets go of who swims out. test/fight all pass; test/modes has the same 2 FAIL as before (newcomer 72 / 43 / 31 %, Feast), the newer state is on h33/modes.
 - Not verified: the Free Play match of the modes lane (three monsters from R 45, seed 2); between R 14 and R 45 nothing was measured; at R 45 the army now does no lasting harm at all.
+
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 9b: port/next (f4d8bba) joined; the hunters of a match are drawn
 - The fight lane had brought core/Combat/Hunters at the same time as my sharks. Theirs do the hunting in a match; the sharks and squid of SeaLife then only live there (`SeaLife.Hunting`, on only when walking free, in Main.cs).
 - SeaLifeView draws World.Match.Hunters with the shark, whale and squid models, jaws opening by Hunter.Jaws. The nightgape is drawn as a shark for now: it needs a body of its own. demo/under.tscn --hunter=GreatWhite --long=6.
@@ -2820,6 +2817,21 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: motion by eye, the cost on a real card (the sea looks up three small textures more away from the first island), swallowing an island and watching its surf go (only the rule is checked), online.
 - Open: on the bed a faint line can still be seen where the two grounds meet. LipSpray (drops off the lip) knows only the first island. Below the water the islets end after a few metres.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): bodies with a back
+- The kaiju lane measured how far behind the point of the rules (where the jaws bite) the drawn trunk stands: DEEPMAW 1.26 R, GORMAUL 1.19, SKRITCH 2.04, FERROX 0.26. From the side or behind one body stood inside the other.
+- core/Monster/Monster.cs (core lane's file): Behind; Trunks pushes jaws against trunk and trunk against trunk (radius 0.6 R, softly, about 30 a second); Toward gives the nearest place of a body between jaws and trunk. core/Combat/Brawl.cs: bites and tail reach for that nearest place, the ray also hits the trunk; a seized prey hangs higher (1.9 R - 0.6 r, their estimate). Duelist, Pilot and Match.Swallows measure to the nearest place too. Shells, dash, stomp and sea hunters still use the point alone.
+- Tuning.Might fitted again (`-- fit 60`): 1.127, 1.176, 1.073, 0.702. h33/modes has 1.147, 1.185, 1.090, 0.655, fitted without the trunks: after a merge take these and measure.
+- Tests: new check "nobody walks into another one's back" (fails without Trunks: nearest 0.00). test/fight: all others passed; species 47 / 57 / 54 / 42 %.
+- test/modes: 2 FAIL, both there before this change on port/next f4d8bba: newcomer 72 / 43 / 31 % (before 70 / 45 / 33), and Feast eats only 15 % of the island. The modes lane's newer state is not in port/next yet; I tried to merge it here and gave up at eight conflicts in files of other lanes.
+- Picture: docs/art/port/fight_gormaul.jpg (50 s and 62 s of a duel in the town, GORMAUL's own model; drawn before the push was made firmer). The pale balls are torn flesh as FoodView draws Debris: they need a look of their own.
+- Not verified: how it feels to be pushed by a back, online, a giant beside a small one.
+- Added after the push of c0809f64: godot/test has 126 passed, 1 failed: "houses stop the small and fall before the big" (R 3 stands at x 43, limit 40). The same failure with the same numbers on 0557af0a, before this change: it came with the breaking houses, which a body from R 1.92 on eats its way into. For the city lane.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the army and the giants
+- Found by the modes lane: from R 45 on the army held rivals at a tenth of their health for minutes. Reproduced: standing at R 45, 0.08 after 572 hits in 150 s.
+- core/Combat/Army.cs: a shell does not grow with its target (Hide: from R 14 on it does less and less, and takes no more flesh than at R 14); whoever swims more than 250 m off the coast is left alone; After(id) says how many armed vehicles see a monster and answer to it, for the mind of a rival. core/Combat/Brawl.cs: a hit of 2 % or less does not stop wounds from closing. Below R 14 nothing changes.
+- Two new checks (both failed before): R 45 keeps its health and mass under fire, and the army lets go of who swims out. test/fight all pass; test/modes has the same 2 FAIL as before (newcomer 72 / 43 / 31 %, Feast), the newer state is on h33/modes.
+- Not verified: the Free Play match of the modes lane (three monsters from R 45, seed 2); between R 14 and R 45 nothing was measured; at R 45 the army now does no lasting harm at all.
 
 ## 2026-12-24 · modes lane (h33/modes) · the archipelago (to 127 km), islands that count in matches, the same world on every PC
 **Goal (from the lead session):** the next stage prepared on other threads; islands real in matches; think about float precision; report the longest frame with drawing. From the online session: a world that cannot differ between two computers.
@@ -2933,6 +2945,15 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Known: the hero does not show in demo/fx.tscn since the merge (new KaijuView, cause not looked for). From straight behind, the monster's head hides most of its ray: a matter for the camera.
 - Next: the army in the real game by eye, soldiers.
 
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 10b: port/next joined again; a body under water was seen twice; spray on every coast
+- sea.gdshader: the colour of the water was taken from the depth at the straight look, the picture under it at the bent look, so a swimmer had a second, pale, unbroken outline (reported by the speed lane). Both now use the bent look.
+- LipSpray.cs: drops fly off the breakers of the nearest island, not only of the first one.
+- core/Sea (SeaLife, Reef, Coasts): sines and powers from `Exact`, so that every computer makes the same sea. The lands of the next sea (the play lane's new work) have no surf: they are only met at sizes for which it is a line of foam.
+- godot/test/scale: the fingerprint of the world changed to 0AB78B8B824B00D7, because reef and animals are now part of it. It was already failing on port/next (EB1D56AFE6BE1735). Stable over two runs here; not compared with another kind of computer.
+- Tests on the merged code: fight 62 PASS; scale 18 PASS (once, with other tests running beside it, "the two seas are made quickly" failed at 489 ms); godot/test 1 FAIL (houses), story 31 PASS 1 FAIL (police), modes 28 PASS 2 FAIL (newcomer 70 / 35 / 29 %, Feast 17 % eaten, R 22.9). Those four failures come from untouched port/next too, with the same numbers except Feast (R 20.2 there). "In a match everybody goes on to the islands" fails on port/next and passes here.
+- Picture docs/art/port/coasts_2.jpg.
+- Not verified: a real card, motion by eye, online.
+
 ## 2026-12-24 · core lane (h33/pc) · sky lane's better shade and night, port/next f4d8bba8, monsters' pictures packed for the card
 **Merged:** h33/sky (its Look files and town shaders whole, so that the two lanes stop crossing), port/next f4d8bba8 (sums that are the same on every PC, sharks, seizing, online town).
 **New:** `tools/port/textures.py`, run by `tools/port/game.sh`: the monsters' pictures are packed in the form a graphics card reads (BC7, BC5 for normals). They lay uncompressed on the card. Street at High: 539 -> 411 MB video memory. Only in the package build, because the first import then takes about three minutes.
@@ -2960,7 +2981,6 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Picture: docs/art/port/fight_gormaul.jpg (50 s and 62 s of a duel in the town, GORMAUL's own model; drawn before the push was made firmer). The pale balls are torn flesh as FoodView draws Debris: they need a look of their own.
 - Not verified: how it feels to be pushed by a back, online, a giant beside a small one.
 - Added after the push of c0809f64: godot/test has 126 passed, 1 failed: "houses stop the small and fall before the big" (R 3 stands at x 43, limit 40). The same failure with the same numbers on 0557af0a, before this change: it came with the breaking houses, which a body from R 1.92 on eats its way into. For the city lane.
-
 
 ## 2026-12-24 · kaiju lane (h33/anim) · port step 4: swimming, wading, leaving the water; monsters were invisible outside Main
 **A fault of mine, repaired:** since 9c6192e `KaijuView` drew nothing when it was not under `Main`: in the story, Survival, online, the city demo and the sea demos the monsters were missing. It now takes the world (`new KaijuView(monster, world)`), and without one it stands on level ground instead of showing nothing. Seen again in the story (chapter 1), the city demo and the sea demo; Survival, online and the underwater demo not looked at.
@@ -3001,6 +3021,7 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Tests on the merged code: godot/test 1 FAIL ("houses stop the small", R 3 at x 43); modes 2 FAIL (newcomer 70 / 45 / 33 %; Feast R 22.3, 17 % eaten); story 31 PASS, 1 FAIL (police, 100 / 100 / 83 %); scale 12 PASS. The same four fail on untouched port/next f4d8bba (houses, police and newcomer with the same numbers, Feast there R 20.2), so they are not from this branch. godot/test/fight not run.
 - Pictures: life_1.jpg, life_2.jpg (a hunter posed before the lens, not one met in play).
 - Not verified: a hunter met on screen in a running match (two tries at sea, none in the frame); online: guests do not get the hunters' places as far as I can see (nothing about them in core/Net), so they would not see them.
+
 ## 2026-12-24 Port, effects lane (branch h33/fx), step 4: the army in the real town; the cost of smoke
 - Seen in the real game (docs/art/port/fx_army_city.jpg): tank, patrol car, gunship, hits on the hero, the ray at R 9. In one run at R 14 after 20 s: 17 vehicles, 18 shots, 13 hits, 2 lost.
 - Patrol car: colour and wheels baked in by tools/port/army_glb.js (they came out white). Glass a little rougher after the picture was taken, not looked at again.
@@ -3068,7 +3089,6 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Seen: docs/art/port/storm_land.jpg (storm in the wheat, on the beach; clear day). The full scene needs so much memory now that three at a time were killed on this machine: one at a time.
 - Tests: city, fight 62, scale, sound PASS. New check "the weather of the match moves the sea" PASS. FAIL, all of them also on plain port/next f4d8bba with the same numbers: core 1 ("houses stop the small", R 3 at x 43, limit 40), modes 2 (newcomer 70 / 45 / 33 %; Feast never won), story 1 (police 100 / 100 / 83 %). net_test 1: the giants test that depends on the loss pattern (459 m, limit 360).
 - Not verified: real card, motion, Survival in a storm, thunder and wind sounds (SoundView has its own Gale, not linked by me).
-
 
 ## 2026-12-24, port, city lane (branch h33/build), part 6: merged with h33/pc; one front for whole and torn houses; the same rubble online
 
@@ -3156,6 +3176,7 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Picture docs/art/port/coasts_1.jpg.
 - Not verified: motion by eye, the cost on a real card (the sea looks up three small textures more away from the first island), swallowing an island and watching its surf go (only the rule is checked), online.
 - Open: on the bed a faint line can still be seen where the two grounds meet. LipSpray (drops off the lip) knows only the first island. Below the water the islets end after a few metres.
+
 ## 2026-12-24 · modes lane (h33/modes) · merged with port/next (71 commits) and the fight lane's repairs (5 commits)
 - Conflicts in Food, Forage, Match, Setup, Populate, Scatter, Main, IslesView, Tuning. `core/Sim/Exact.cs` is gone: the online lane's `core/MathF.cs` does the same for all of core. Might is the fight lane's new fit. My accuracy check of the sines went with Exact; `core/MathF.cs` is checked here only through the fingerprint of the world (new again: animals and fields).
 - The duel runner leaves the swimming animals out (`SeaLife`, more than half the cost of a step on the meadow); without that the suites ran into their time limit and looked green with 4 of 30 checks done.
@@ -3177,7 +3198,6 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - `godot/test/TownChecks.cs`: "houses stop the small" now uses R 1.5 instead of 3. The check had failed since houses became rooms (a mouth takes rooms from R 1.92 on, as in the web game), so that failure came from the city lane, not from h33/pc as I had written: h33/pc already contained my work.
 **Tests:** `godot/test/city` ALL GOOD with two new checks (lumps stop the small and are trodden flat by the big; 16 cars wait before a heap, 0 drive through, nobody stands inside). `net_test houses` all passed. `godot/test/fight` no FAIL (run before the change to the crowd). Core tests: 127 passed, 0 failed.
 **Not verified / known:** the lumps were tested in the rules, not by playing; a car waits for good, nobody clears the road; online a big guest does not tread lumps flat on its own screen by its own guess (it walks without walls), whether lumps go flat at the same moment on two computers was not tested; not looked at: cars before a heap.
-
 
 ### kaiju lane: rivals coarser sooner
 - `KaijuView.Dress`: a rival takes the second stage of detail below about a quarter of the picture height (was an eighth), on the ultra lane's request (budget: two monsters 200 k triangles, 50 calls). Builds, demo scene runs; the saving was not measured, the change of stage not watched in motion.
@@ -3210,7 +3230,6 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
-<<<<<<< HEAD
 
 ## 2026-12-24 Port, STREET lane, step 2: shared far shapes, ten vehicles (branch h33/city, on port/next 564077b)
 - Goal, from the lead: one far and shadow shape for the people, then cars of at least eight kinds with police car, ambulance, fire engine, bus and taxi.
@@ -3223,7 +3242,7 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Weak: windows are dark, nobody sits inside; the steps of the mesh show at the edge of the rear lamps; the van's side stripe and lamp overlap; only a flattened car, no dents; far away a fire engine has the outline of a short bus. The headlight pool of the look lane still knows only car and bus.
 - Not verified: a real graphics card, blue lights in motion, a flattened car of the new kinds by eye, online (SameTest numbers change), the exported game.
 - Not started: road surface and crossings, lamps and signs, shop fronts, doors, waiting at crossings, dogs and pigeons, 600 cars and 3000 people.
-=======
+
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 10b: port/next joined again; a body under water was seen twice; spray on every coast
 - sea.gdshader: the colour of the water was taken from the depth at the straight look, the picture under it at the bent look, so a swimmer had a second, pale, unbroken outline (reported by the speed lane). Both now use the bent look.
 - LipSpray.cs: drops fly off the breakers of the nearest island, not only of the first one.
@@ -3244,12 +3263,25 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Giants: the army takes at most a quarter of a giant's health in a minute (R 20 and up: measured 24 %), and after 30 s of a fight between two giants it looks on.
 - Tests: test/fight all pass (6 new), test/modes all pass (newcomer 79 / 42 / 31 % on the meadow), test 191 passed, 0 failed; the game builds.
 - Not verified: on screen; soldiers do not break, climb or enter anything and do not carry rockets.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 11: what a diver sees; the nightgape; breaching; footprints (port/next 564077b and h33/nature joined)
+- Depth: whatever lies deep gets less daylight, red first (under_dim.gdshader), so 80 m down is dark. There DEEPMAW's lure lights up: a glow in the water and one real lamp without shadows, off near the surface by day (GlowView.cs, KaijuView.Lure). Jellyfish that glow drift in the dark below some 42 m (12 m at night), one draw call, a picture only. Specks near a body that moves flash up in the deep. Nothing of this is drawn while the lens is over the water.
+- Wrecks (core/Sea/Wrecks.cs, WreckView.cs, wreck.gdshader): two freighters broken in two, four fishing boats, three aeroplanes, three whale skeletons on the bed, 11 to 51 m down for seed 7. They are food (kind 31) for whoever is big enough and dives; worth 0.3 of their size, bones 0.15. All made in code.
+- The nightgape has a body of its own: jaws, needle teeth, sail, two rows of lights that go out before it strikes.
+- Hunters.cs (fight lane's file, one line): a hunter that stalks a hidden diver comes down to it.
+- A leap or a fall leaves a hole, a column and rings in the water (sea.gdshader, SeaView.Plunge; a picture only, the rules' water stays flat), and water runs off the body for a few seconds (LipSpray.Shed).
+- Footprints on the sand of all islands (PrintsView.cs, one draw call); the wash that runs over them takes them away, else they fade in two minutes.
+- Found on the way: LipSpray had a box of 4 km, so spray at islands farther out would not have been drawn.
+- For pictures: --keys=breach --lead=3.4 (Main), --wreck=Stern (demo/under.tscn).
+- The fingerprint of the world in the scale test changed again, since the wrecks are part of it.
+- Tests so far: godot/test all PASS (two new: wrecks; hunters come down to a diver, 25 of 27 rushes hit somebody who stays 30 m down); scale 17 PASS. story, fight and modes were still running at this commit.
+- Pictures: docs/art/port/dive_1.jpg.
+- Not verified: motion by eye, prints being washed away in the picture, the jellyfish close by, a nightgape met in a match, the cost on a real card, online.
 ### Correction to the entry above (h33/nature 3cf41a9), and what it led to
 - "Seen: ... start of a match" was not true: that picture had not been looked at when the entry was written. Seen since, it had a fault: the film of water on the beach ended in a straight upright edge.
 - Not from the merge (the formula is the same in 2cbb55b): the wash of each wave began with a jump, 8.6 cm on the beach in the check, and since a wave comes a little earlier here than there, the jump ran along the beach. shore.gdshaderinc run_up and core/Sea/Surf.cs RunUp now rise from what the wave before left; the foam at the edge had the same jump (`fresh`). These are the shore session's files; it is told.
 - New check in ShoreChecks.cs, "the wash runs up the sand without a jump": 8.6 cm with the old formula (FAIL), 0.1 cm now. core 180 PASS, 1 FAIL (houses stop the small, known). same: only the sum of the waves changed, stored again. `--probe --gale=1` PASS. The picture of the same moment has no edge any more. Not run: the other suites, storm on the beach, the wash in motion by eye.
 - beach.gdshaderinc dry_time: the damp sand follows the slower rise, or it would darken before the water comes. Seen once (R 1, 2.6 s).
->>>>>>> origin/port/next
 
 ## 2026-12-24 Port, STREET lane, step 3: road, lights, things on the pavement, life (branch h33/city)
 - Goal, from the lead: road surface and crossings first, then lamps, signs and shop fronts, then what makes a street alive; far steps of cars earlier, no inner wheel parts at the second step, a driver's outline.
@@ -3266,3 +3298,105 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Pictures: docs/art/port/street_3.jpg.
 - Not done: shop fronts and doors (houses, needs the build session), street lamps are still the look lane's plain poles, signs have no words, people do not go in and out, 600 cars and 3000 people.
 - Not verified: a real graphics card (the road shader is much longer than before and fills the picture: its cost there is the open question), pigeons and dogs in motion, online, the exported game, a crossing with a crowd by eye.
+
+## 2026-12-24 Port, STREET lane, step 2: shared far shapes, ten vehicles (branch h33/city, on port/next 564077b)
+- Goal, from the lead: one far and shadow shape for the people, then cars of at least eight kinds with police car, ambulance, fire engine, bus and taxi.
+- Far shapes: game/Street/CrowdView.cs, PeopleSet.cs, shaders/street/person.gdshader; three silhouettes (trousers, skirt, child) stand for the twelve figures far away and in every shadow, three (car, van, bus) for the ten vehicles. game/World/Herd.cs (core lane's): Put now tells whether it drew, and can draw a shadow only.
+- Vehicles: game/Street/CarShapes.cs (new, own work): saloon, van, bus, hatchback, offroader, pickup, taxi, police car, ambulance, fire engine from a few cross sections each, three levels, wheels with spokes, arches, doors, lamps, plates, mirrors. shaders/street/car.gdshader rewritten: lacquer, dirt, liveries, blue lights. core/Street/Crowd.cs: kinds 3 to 9 are new, 0 to 2 mean what they did (HeadLamps unchanged); the same throws of the dice as before. Mind.cs: Alarm, the blue lights turn while people run and 20 s after.
+- demo/street.tscn: --cars shows one of each.
+- Cost of people, cars, animals and shadows together, High, software card: R 0.4 72 draw calls (was 122) and 707k triangles (689k); R 3 62 (112) and 635k (612k); R 20 34 (88) and 374k (368k).
+- Tests: godot/test 191 passed, 0 failed.
+- Pictures: docs/art/port/street_2.jpg (day from the front and the back, R 0.4, 3, 20 with the game's camera, night in the rain).
+- Weak: windows are dark, nobody sits inside; the steps of the mesh show at the edge of the rear lamps; the van's side stripe and lamp overlap; only a flattened car, no dents; far away a fire engine has the outline of a short bus. The headlight pool of the look lane still knows only car and bus.
+- Not verified: a real graphics card, blue lights in motion, a flattened car of the new kinds by eye, online (SameTest numbers change), the exported game.
+- Not started: road surface and crossings, lamps and signs, shop fronts, doors, waiting at crossings, dogs and pigeons, 600 cars and 3000 people.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 6: effects, army and debris in every scene
+- Goal (lead): Fx, ArmyView and DebrisView also in Story, Survival and Online, in one shared place. port/next 564077b merged.
+- godot/game/World/Stage.cs makes, feeds and draws all three; Main's own wiring is gone. A scene that has a Stage has them. Stage.Fights and Stage.Troops: for scenes whose fight and army are not in World.Match (online: core/Net). Stage.Fx.Water: where there are Splashes (Main, Online). Stage.Effects(blend, dt): for pictures that play ahead without drawing.
+- KaijuView marks its bodies itself (Fx.Body), also forms that are made later.
+- Seen: Story chapter 3 at 15 s, Survival at 25 s, Online as host at R 14 (a jet of the army in the sky), Main (tank blown up). No error or exception of ours in the logs.
+- godot/test: 191 PASS, 0 FAIL. No core file differs from port/next.
+- Not verified: a blast, ray or shot in Story, Survival or Online by eye (they ran without one in the picture); a guest online; the cost in these scenes; shells on water in Story and Survival (no Splashes there: nothing is seen).
+- Next: soldiers, as soon as the fight lane has Army.Soldiers.
+
+## 2026-12-24 · modes lane (h33/modes) · matches in the real town, Free Play fair, rivals that dive, Survival in the town
+- **Merged** port/next 564077b (one conflict, Mind.cs).
+- **Fights in the city:** looking at four matches showed all of them on the meadows. Now everybody comes ashore on both sides of the boulevard (`Match.ByTown`) and the glowing cores lie on streets among houses (`Happenings.Lay`; they still followed the old stand-in's grid). Share of fight time among houses, 45 m or nearer: Duel 44 -> 59 %, Free Play 39 -> 67 % (16 matches before, 48 after).
+- **No two on one:** in 21 of 48 Free Play matches both rivals were on the hero at once. A rival no longer begins with somebody who already has an opponent, unless it was bitten or bears a grudge (`Mind.Taken`): 6 of 48.
+- **Diving:** a badly hurt rival near the coast (32 R + 90 m), or one with more than two army vehicles on it, runs into the sea, dives and comes up again when it is well or after 16 s (`Mind.Under`). 46 dives in 22 of 48 Free Play matches in the town, 6 in 5 of 48 duels.
+- **Newcomer in the real town:** Normal duel 56 % (48 duels, standard error 7), median 109 s; Free Play 40 % (48, error 7; 6 of them not decided after 15 min, where the measurement stopped). Meadow: 81 / 39 / 30 %, Free Play 30 % (60 matches).
+- **Survival in the real town** (24 runs a line): newcomer outlasts the clock 67 / 62 / 21 % (Wary, Hungry, Relentless), standing still 0 %. In the old blocks 71 / 54 / 12 %. The better test player does no better than the newcomer (54 %): a weakness of the test player that is not new.
+- **Tests, each seen to its end:** modes 30, scale 17, fight 66 PASS on the final code; city 19 and story 32 PASS before the diving. Not run: godot/test, interface, net_test.
+- **Pictures:** docs/art/port/matches_town.jpg (two duels, two Free Play). Two engines at once no longer fit into the 16 GB of this machine.
+- **Not verified:** a person playing; a dive seen in a picture; Easy and Hard in the town after this change.
+
+## 2026-12-24, port, city lane (branch h33/build), part 9: 18 more kinds of houses, landmarks, the hospital of chapter 4
+
+**Goal (from the lead session):** more variety of houses, 12 to 16 types made by script, silhouette first, a hospital for story chapter 4.
+
+**Changed** (after merging origin/port/next 564077bc)
+- `tools/port/city_kit.py` (new): 31 parts modelled in Blender 5.3.1 by script (water tank, fire escape, balcony, spire, dome, glass vault, clock, helipad, signs ...), 8365 triangles together, written to `godot/core/City/KitData.cs`. Our own work, no foreign files. Blender is only needed to change them.
+- `godot/core/City/Kinds.cs` (new): each kind is described once, as blocks and parts; rooms (`House`), ruin (`Ruin`), picture near and far (`TownShapes`), what it hides (`TownView`) follow from it. The picture near by is the untouched ruin itself. Every part belongs to one room and goes with it.
+  In the rows: tank, corner (dome), deco (116 m and a spire), flats, court, twins, wedge, hotel, terrace, mansard, boards. Alone on a block: hospital (tower and wing), station, opera, needle (134 m), 2 schools, 2 churches. The five old shapes stay.
+- `godot/core/City/Town.cs`: `Places`, `Alone`, `Variety`, `Hospital`, `Square`; `Populate.Town(w, hospital: true)` leaves the hospital's wing out for the story. The plan of the streets is as before, but the houses are others: 364 instead of 433.
+- Shaders: colours of the kit, signs and clocks shine at night, houses without shops. `game/City/KindsDemo.cs`, `demo/kinds.tscn`: all kinds side by side (`--from --count --far --torn`).
+- `godot/core/City/Breaking.cs`: a second `if (Follows) return;` had come in with a merge, so online guests got no rubble (port/next 564077bc has this fault). Removed.
+- Changed checks: `TreesChecks` allows trees on the open ground round a landmark; `TownChecks` "fall before the big" counts houses more than half gone (19 of 21), because only 1 is gone completely in the new town; `net_test/Houses.cs` compares a guest with the host at the guest's own step, not with the host a moment later.
+
+**Tests:** `godot/test/city` ALL GOOD, with two new checks (every kind fills its foot and every part hangs on a room; the hospital is there in 40 of 40 towns, its wing empty for the story). Core 191 passed, 0 failed. Modes and story: all passed (run before the last changes to Breaking and the checks). Fight: no FAIL (same). `net_test houses` all passed. `net_test` in full: 3 FAIL (scuffle, island, same things left), the same three with the same numbers on 564077bc.
+Whole house against opened one, one street: 0.002 % of the pixels differ by more than 24.
+Cost, same two views before and after: 480 to 670 and 531 to 709 draw calls, 2.10 to 2.35 and 2.65 to 2.73 million triangles, whole scene, software drawing.
+
+**Not verified:** a real card; the hospital was not looked at in the town; win rates of the modes in the new town; `test/same` not run (its stored sums must be made again, the town is another one); the tower of the hospital is 28.7 m, 30 with the pad, not 31.
+**Seen, not fixed:** in the online test monsters of R 16 that stand still drift up to 4 m in 20 s and go on biting; cause not looked for.
+
+Added after part 9: the hospital was looked at in the town of seed 7 (wing at -66, -172; both signs lit at night; the canopy of the ambulances was out of view). The parts are listed in godot/LICENSES.md.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 7: soldiers on foot
+- h33/fight f9b3eaa4 (core/Combat/Soldiers.cs) merged. The rules are theirs; this lane draws.
+- godot/game/Fx/SoldierView.cs, shaders/fx/soldier.gdshader: the police figure of the street lane with its own movements (idle, walk, run, fall; "film", both hands before the face, serves for aiming) in camouflage. Helmet, vest, pouches, pack and rifle are made in code, cut to the size of the figure's bones; the rifle lies in the right hand and points at the monster with the pitch of the rules. Three levels of detail, only what is in the picture. Drawn through the stage, so in every scene that has an army.
+- Fx: the event Rifle gives a flash, three tracers and a spark where they hit.
+- demo/fx_game.tscn --scene=soldiers. The demo now lets the game choose anew who is in the picture after it has moved the camera; before, people and soldiers were missing in it.
+- Picture: docs/art/port/fx_soldiers.jpg, both from the real game, R 6.
+- godot/test: 191 PASS, 0 FAIL. Build 0 errors.
+- Not verified: running, falling and lying soldiers by eye, flash and tracers by eye, soldiers eaten, night, movement, the cost of 48 soldiers; online they do not come yet (Army.March, fight lane).
+
+## 2026-12-24 · sound lane (h33/audio) · army, sea, storm, giants, loudness of every mode
+- Goal (lead session): sound for what is new in port/next (merged at 564077bc): houses of rooms, storms, diving, atomic breath, army, sea animals, thunder; sirens on real police cars; giants longer and deeper; music that follows the match; every mode measured, no sudden jumps.
+- **Events and world:** `Seize` and the army and sea events (Siren, Shot, Impact, Wreck, Fin, Lunge, Maul, Beaten); patrol cars carry the sirens (the two sirens without a car are gone), nearest two helicopters and two vehicles, jets, air raid siren for 24 s when the army is called; whale's breath; rain and thunder from Look, wind and surf from Sea.Gale; cruisers and pistols of story chapter 3. `Houses` is the match's Breaking by itself.
+- **Water:** dull under water, the hero's own voice loud, a new sound when it breaks the surface on a leap, swimming.
+- **Giants:** see docs/SOUND.md. Measured alone (docs/art/port/sound_9_giants.ogg), R 8 / 40 / 120 / 500: centre of the roar 424 / 311 / 219 / 199 Hz, time until it is 20 dB down 2.3 / 4.1 / 4.3 / 4.3 s (the window ended at 4.3); steps 132 / 78 / 81 / 47 Hz.
+- **Music:** hunted now also by army, police and beasts of the sea; a fight above R 40 or against a much longer beast brings the third layer in. Own tracks only.
+- **Loudness** (`tools/port/sound/loud.sh`, one run each, computer player, no screen; whole / loudest 3 s in LUFS / largest step up in LU): Duel -19.9 / -17.4 / 1.7, Feast -24.4 / -22.8 / 1.8, Free Play R 2 -24.3 / -23.0 / 0.9, R 12 -16.7 / -14.5 / 3.3, R 25 -17.2 / -15.2 / 3.4, R 60 -18.1 / -14.8 / 2.7, storm -21.6 / -18.7 / 3.7, Story 2 -23.1 / -18.8 / 2.5, Story 3 -22.0 / -18.7 / 4.8, Online host -23.9 / -22.7 / 1.2. Before: R 25 -14.7 / -11.4, Story 3 a step of 10.3 (a line from the radio: the recordings differed by up to 14 dB, now evened out by lines.py). A compressor on the bus World.
+- Survival was the quietest at -29.6; its music is 4 dB louder since.
+- Files of others: Main.cs, SurvivalGame.cs, OnlineGame.cs, StoryGame.cs (one line each), VoiceBox.cs (loudness of a line).
+- Tests: godot/test/sound 10 PASS, build 0 errors. No file under godot/core changed, so the other test programs were not run.
+- Not verified: by ear, a real sound card; a dive, a leap and a pistol shot in a real match (dive and leap only in the demo with the real rules, pistols never fired in the recording); an attack of a beast of the sea; an online guest; an exported game.
+
+## 2026-12-24 · kaiju lane (h33/anim) · wounded hide, charge light, FERROX's thrusters; big bodies no longer sit down
+**Goal (lead session):** thrusters in water and dash, wounded hide, charge glow; then start, stop, turn and blows of all four side by side at R 1.4, 8, 40, with weight that grows with size.
+**Hide:** `shaders/kaiju_skin.gdshader` shows the pack's second skin place by place as health falls (`Mover.Wounds`), and lets the light of the charge run along the body. Its pictures are cut from kaiju/*/*_maps.webp by `tools/port/kaiju_maps.py` (half size, three per form, 10 MB in all). `tools/port/kaiju_import.sh` stores all pictures of the monsters compressed for the graphics card: the same view showed 498 MB of video memory instead of 638 (port/next had changed in between as well).
+**Thrusters:** `game/Kaiju/FerroxJets.cs`: two ducts behind the shins while it swims, two burners on its back in the dash. No bubbles or foam from them yet.
+**Weight** (`core/Body/Mover.cs`; pictures side by side showed what single strips had hidden): at a start, a hard turn and a blow the hips of big bodies went down to half their height, because the standing foot was left far behind. Now one foot goes at once with half a step; a foot in the air follows the uneven clock of the steps instead of seconds counted at lift-off (foot slip of DEEPMAW at R 8: 0.025 instead of about 0.07, walking); a shove is caught with quick steps; the hips have a higher floor. The first blow of a match used to get no reaction at all.
+**New checks:** `test/FeelChecks.cs` (12; `dotnet run --project godot/test -- feel` prints the table). A half turn takes 0.62 / 1.95 / 3.33 s at R 1.4 / 8 / 40, full pace 0.27 / 0.33 / 0.58 s; those come from the rules and were not changed.
+**Tests, port/next 564077b merged in:** godot/test 203 passed, 0 failed; fight and story: see their exit codes in the report of this step, no FAIL; modes, city, scale, sound, net_test not run (the rules were not touched).
+**Pictures:** docs/art/port/kaiju_wounds.jpg, kaiju_weight.jpg (before and after).
+**Not verified:** a real graphics card; the thrusters and wounds in a match; GORMAUL at R 40 still goes down to 0.46 of its hip height at a start.
+**Open:** the new GORMAUL model has not come on h33/late (no new files in kaiju/gormaul).
+
+## 2026-12-24 · speed lane (h33/speed) · port: cost of the merges, loading, memory, exported game
+**Goal** (lead session): find and cut what the last merges cost; loading time; memory by part; the exported game with falling houses. All numbers: docs/PORT_SPEED.md, first section.
+**Fault found:** export_presets.cfg said `build.txtassets/sound/*.pak` (a comma missing), so build.txt and the recorded sounds (cues.pak, beds.pak) were not asked for in exported games. Fixed; the name cues.pak is in the new Linux build. Not listened to.
+**Changed:** Main.cs (command line read once, load marks), Look/Lap.cs (`Lap.Load`, with `--load`), Stage.cs (load marks), names through `Names.Of` in eleven views, Kaiju/KaijuBake.cs + demo/bake.tscn (new), KaijuPack.cs (`Store`, `Stored`), KaijuModel.cs (`File`: joined form if there is one, else the .glb), Ui/Ahead.cs, tools/port/game.sh (joins before the export, takes the files away after it), .gitignore, export_presets.cfg.
+**Tests:** godot/test 191 passed, 0 failed (before the last merge); godot/test/perf PERF PASS; Windows and Linux builds made; the Linux build plays 20 s without a window and 1 s with the software card, no error; pictures raw against packed 0.20, .glb against joined 0.09 mean difference of 255, one view each.
+**Not verified:** a real PC or card, Windows, the length of the drawing tour on a real card, the sounds by ear, two monsters of the same species in the exported game (their breaking plates use their own copies, as before), Story, Survival and online in the exported game.
+**Tried and dropped:** joining on worker threads (no gain).
+
+## 2026-12-24, round 34, fifth part (lead): the port's lanes joined after the limit was renewed
+- Goal: go on with the port and the next web beta; build the first Windows game for the owner.
+- port/next: joined online, ultra, fight, city, fx, anim, modes, build, audio, pc, nature, speed and ui, each at its newest state (last merge 7423812). By hand: surf of all islands (IslesView, Isles, isle.gdshader), Herd.Put (shadow only and early way out together), Main and OnlineGame (effects, army and debris only through World/Stage.cs), KaijuModel (wound pictures are found for the joined models of the package too).
+- Faults that only the PACKED game showed, all repaired: no sound, no people data and no build number (a comma lost in export_presets.cfg); the monsters' second skin (wounds, charge light) was made by a script and ignored by git, so no fresh copy and no package had it (now in the repo; GORMAUL's belong to the OLD ape until the new one is in the engine). tools/port/game.sh now takes a picture in three modes from the packed Linux twin and runs tools/port/packed.sh; any error stops it.
+- Tests on 1cf33bd: core 204 passed 0 failed, city, scale, sound pass; net_test all passed on f98d9f1. same: only the match, houses and things differ, because the town is new (364 houses, 23 kinds). modes, fight, story: see the next entry.
+- h33/next (web, next beta) 472a020: new GORMAUL (h33/late ba8b7a8), ten repairs of h33/review, swept ray, rubble light, at most one new program a frame in a change of world, DEEPMAW's ram. Tested by the qa session, not published. GORMAUL's 8 models are not uploaded yet: the ape gets another pass first (head, mouth, muscles, plates are still far from the owner's pictures).
+- NOT verified: Windows, a real graphics card, sound by ear, a person playing.

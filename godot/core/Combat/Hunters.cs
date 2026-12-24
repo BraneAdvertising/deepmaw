@@ -73,7 +73,7 @@ public sealed class Hunters : ISystem
         /* not onto the beach: it turns along the shore */
         float ahead = 0.8f * L; if (Water(h.X + MathF.Sin(want) * ahead, h.Z + MathF.Cos(want) * ahead) < 0.12f * L + 0.5f) { if (h.Mood == Chase.Rush) { h.Passes++; Set(h, Chase.Turn, q.CoolMin); } want = MathF.Atan2(h.X, h.Z); bend = MathF.Max(bend, 2.5f); }
         h.Yaw += Math.Clamp(Num.AngDiff(h.Yaw, want), -bend * dt, bend * dt); h.Speed = Num.Damp(h.Speed, go, h.Mood == Chase.Rush ? 6 : 2.5f, dt); h.X += MathF.Sin(h.Yaw) * h.Speed * dt; h.Z += MathF.Cos(h.Yaw) * h.Speed * dt; h.Jaws = Num.Damp(h.Jaws, jaws ? 1 : 0, 9, dt);
-        float floor = w.Island.HeightAt(h.X, h.Z) + 0.12f * L, deep = h.Mood is Chase.Rush or Chase.Tell ? m.Y + 0.5f * m.R : h.Mood == Chase.Flee ? -0.5f * L - 0.4f * L * h.T : -0.16f * L; h.Y = Num.Damp(h.Y, MathF.Max(floor, MathF.Min(deep, -0.06f * L)), h.Mood == Chase.Rush ? 4 : 1.2f, dt);
+        float floor = w.Island.HeightAt(h.X, h.Z) + 0.12f * L, deep = h.Mood is Chase.Rush or Chase.Tell ? m.Y + 0.5f * m.R : h.Mood == Chase.Flee ? -0.5f * L - 0.4f * L * h.T : m.Hidden ? MathF.Max(m.Y + 0.6f * m.R, floor) /* it comes down to a diver */ : -0.16f * L; h.Y = Num.Damp(h.Y, MathF.Max(floor, MathF.Min(deep, -0.06f * L)), h.Mood == Chase.Rush ? 4 : 1.2f, dt);
     }
 
     /// <summary>What a monster does to it: a bite counts by size, ray, tail, leap and waves as well. True: it is gone.</summary>

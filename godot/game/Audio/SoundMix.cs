@@ -13,9 +13,10 @@ public sealed class SoundMix
     int hits, tune, world; float duck, duckFor, cut = 20500, wet = 0.04f, back = -60;
     public SoundMix()
     {
-        world = Bus("World", "Effects", lens, room); hits = Bus("Hits", "World"); Bus("Near", "Hits"); Bus("Mid", "Hits", new AudioEffectLowPassFilter { CutoffHz = 5200, Resonance = 0.4f }); Bus("Far", "Hits", new AudioEffectLowPassFilter { CutoffHz = 1300, Resonance = 0.4f });
+        world = Bus("World", "Effects", lens, room, new AudioEffectCompressor { Threshold = -10, Ratio = 2.5f, AttackUs = 15000, ReleaseMs = 260, Gain = 0 });   /* a battle of giants is a crowd of sounds: it gets denser, not louder and louder */ hits = Bus("Hits", "World"); Bus("Near", "Hits"); Bus("Mid", "Hits", new AudioEffectLowPassFilter { CutoffHz = 5200, Resonance = 0.4f }); Bus("Far", "Hits", new AudioEffectLowPassFilter { CutoffHz = 1300, Resonance = 0.4f });
         Bus("Cries", "World", echo); Bus("Town", "World"); Bus("TownFar", "Town", new AudioEffectLowPassFilter { CutoffHz = 1900, Resonance = 0.4f }); Bus("Air", "World"); tune = Bus("Tune", "Music", lensMusic);
         Bus("Reel", "Effects", new AudioEffectHighPassFilter { CutoffHz = 60 }, new AudioEffectLowPassFilter { CutoffHz = 4300, Resonance = 0.6f });
+        Bus("Own", "Effects", new AudioEffectLowPassFilter { CutoffHz = 2600, Resonance = 0.5f });   // the hero's own voice when head and ear are under water: in the bones, not through the water
         int m = AudioServer.GetBusIndex("Master"); bool has = false; for (int i = 0; i < AudioServer.GetBusEffectCount(m); i++) has |= AudioServer.GetBusEffect(m, i) is AudioEffectHardLimiter; if (!has) AudioServer.AddBusEffect(m, new AudioEffectHardLimiter { CeilingDb = -1.5f, Release = 0.15f });
     }
     static int Bus(string name, string to, params AudioEffect[] fx)
