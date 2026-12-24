@@ -390,7 +390,7 @@ export class GameAudio {
   /** a new voice asks for a place: score = priority x level at the listener. Full: the weakest voice is cut for it, or it is refused (null). Opens the voice: the sources made until vClose are its own. */
   vBegin(name, pri, lvl, life) {
     const c = this.ctx; if (!c) return null; const now = c.currentTime, sc = pri * Math.max(0.005, fin(lvl, 0)), back = BACK.has(name); let nb = 0; for (const o of this.vl) if (o.back) nb++; if (back && nb >= BACK_CAP) { this.stats.dropped++; return null; }   /* the town's voices: places of their own (js/crush.js) */
-    if (!back && this.vl.length - nb >= this.cap) { const w = this.vWeak(now); if (!w || (pri < 50 && this.vEff(w, now) >= sc)) { this.stats.dropped++; this.dropBy[name] = (this.dropBy[name] || 0) + 1; return null; } this.vSteal(w); }
+    if (!back && this.vl.length - nb >= this.cap - BACK_CAP) { const w = this.vWeak(now); if (!w || (pri < 50 && this.vEff(w, now) >= sc)) { this.stats.dropped++; this.dropBy[name] = (this.dropBy[name] || 0) + 1; return null; } this.vSteal(w); }
     const r = { name, back, pri, sc, t: now, life: Math.max(0.1, fin(life, 1)), src: [], fade: [], nodes: null, live: 0, closed: false, gone: false, sub: false, step: false, sg: null, tmo: 0, prev: this._cv };
     this.vl.push(r); this.nlive[name] = (this.nlive[name] || 0) + 1; this._cv = r; return r;
   }

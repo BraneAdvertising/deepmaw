@@ -19,7 +19,7 @@ export function sndPlace(g, P, o) {
   const vw = g.swim && g.swim.view; o.under = !!(vw && vw.under) || !!(g.wx && g.wx.under); o.street = 0; o.shore = 0; o.town = 0; o.park = 0;
   if (tier === 0 && w && w.heightAt) {
     const gy = Math.max(0, w.heightAt(c.x, c.z)); o.high = sm(Math.log(Math.max(1, (c.y - gy) / 6)) / Math.log(60)); let n = 0, wet = 0; const C = g.city;
-    if (C && C.nearBuildings && C.bgrid) { const L = C.nearBuildings(c.x, c.z, 42, o.list || (o.list = [])); for (let i = 0; i < L.length; i++) n += clamp((L[i].topY - c.y) / 8, 0, 1); o.town = sm(L.length / 5) * (1 - 0.8 * o.high); o.street = sm(n / 4); o.park = L.length < 3 ? 1 : 0.35; }
+    if (C && C.nearBuildings && C.bgrid) { const L = C.nearBuildings(c.x, c.z, Math.min(110, 38 + 2 * P.R), o.list || (o.list = [])); for (let i = 0; i < L.length; i++) n += clamp((L[i].topY - c.y) / 8, 0, 1); o.town = sm(L.length / 5) * (1 - 0.8 * o.high); o.street = sm(n / 4); o.park = L.length < 3 ? 1 : 0.35; }
     for (const [r, k] of [[25, 0.6], [80, 0.4]]) { let q = 0; for (let i = 0; i < 8; i += 2) { const d = DIR[(i + (r > 30 ? 1 : 0)) & 7]; if (w.heightAt(P.x + d[0] * (r + u), P.z + d[1] * (r + u)) < 0) q++; } wet += k * Math.min(1, q / 1.5); }
     o.shore = clamp(wet, 0, 1) * (1 - 0.6 * o.high);
   } else { o.high = tier >= 4 ? 0 : 0.7; o.shore = tier >= 1 && tier <= 2 ? 0.7 : 0; }
