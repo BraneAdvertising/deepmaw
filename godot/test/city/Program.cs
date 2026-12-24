@@ -38,8 +38,9 @@ var L = new List<int>(); var gone = new int[4096];
   Check("every kind fills its foot and every part hangs on a room", wrong == "", wrong == "" ? $"{Kind.All.Length} kinds, {Kind.All.Sum(k => k.Stands.Count)} parts, {Kit.All.Length} models" : wrong); }
 {   // chapter 4: the hospital is in both towns at the same place, and with openWing nothing stands where the story builds
   var I = new World(7).Island; var a = new Town(I, 5); var b = new Town(I, 5, true); var p = a.Hospital!.Value; var q = b.Hospital!.Value; Span<int> f = stackalloc int[16]; int inA = a.Near(p.X, p.Z, 14, f), inB = b.Near(q.X, q.Z, 14, f); var t = b.Buildings[q.Tower];
+  string Seven() { var w = new World(7); Populate.Town(w); var h = w.Town.Hospital!.Value; return $"{h.X:F0}, {h.Z:F0} turn {h.Turn:F2}, tower {h.Tower}, bay {h.Bay}"; }
   int every = 0; for (uint s = 0; s < 40; s++) if (new Town(I, s, true).Hospital is { Tower: >= 0, Wing: -1 }) every++;
-  Check("the hospital stands at the same place in both towns, its wing left empty for the story", p.X == q.X && p.Z == q.Z && p.Turn == q.Turn && inA == 1 && inB == 0 && Kind.Of(t.Shape).Name == "mercytower" && MathF.Abs(MathF.Abs(t.Z - q.Z) - 21.5f) < 0.01f && every == 40, $"wing at {q.X:F0}, {q.Z:F0}, ground {q.Y:F1}, tower {t.W} x {t.D} x {t.H:F1}, in {every} of 40 towns"); }
+  Check("the hospital stands at the same place in both towns, its wing left empty for the story", p.X == q.X && p.Z == q.Z && p.Turn == q.Turn && inA == 1 && inB == 0 && Kind.Of(t.Shape).Name == "mercytower" && MathF.Abs(MathF.Abs(t.Z - q.Z) - 21.5f) < 0.01f && every == 40, $"wing at {q.X:F0}, {q.Z:F0}, ground {q.Y:F1}, tower {t.W} x {t.D} x {t.H:F1}, in {every} of 40 towns; in the town of seed 7: {Seven()}"); }
 Console.WriteLine(bad == 0 ? "ALL GOOD" : $"{bad} BAD"); return bad;
 
 /// <summary>A street with towers on both sides, a stand-in for the town.</summary>

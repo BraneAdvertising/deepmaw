@@ -3243,3 +3243,5 @@ Cost, same two views before and after: 480 to 670 and 531 to 709 draw calls, 2.1
 
 **Not verified:** a real card; the hospital was not looked at in the town; win rates of the modes in the new town; `test/same` not run (its stored sums must be made again, the town is another one); the tower of the hospital is 28.7 m, 30 with the pad, not 31.
 **Seen, not fixed:** in the online test monsters of R 16 that stand still drift up to 4 m in 20 s and go on biting; cause not looked for.
+
+Added after part 9: the hospital was looked at in the town of seed 7 (wing at -66, -172; both signs lit at night; the canopy of the ambulances was out of view). The parts are listed in godot/LICENSES.md.
