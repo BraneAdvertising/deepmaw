@@ -1758,6 +1758,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Pictures: docs/art/r33/sound_places.jpg, sound_score.jpg, sound_ray.jpg.
 - Commits: 21e3547 f45fc61 1ec2214 2113571 6eb73f2 6097290 bd5ae9e, two merges of h33/next, and the one with this entry.
 
+
 ## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 1: a new sky, the moon, streets at night, finer rain
 - Goal (lead's brief): clouds, haze, sunset, stars, moon, rain, storm; pools of light in the streets at night. Ranked from pictures through the player's camera (Medium): 1 the night sky (a carpet of equal dots, no moon to be seen), 2 clouds (smears in every light), 3 sunset pink all the way round, 4 streets at night evenly grey, 5 rain like needles, 6 a pale storm.
 - js/sky.js (new; the sky's shaders moved here from js/world.js with their markers decl, hor, air): clouds are a layer with volume. A ray walks through it in 16 steps, but only for a picture of the dome (1024 on Medium, 1536 above), one of 64 tiles at most every 16th of a second; three pictures take turns and fade over. The picture holds shapes, no colours, so weather, lightning and later stages act at once. Stars on the sphere, two sizes; the Milky Way; the moon with its seas and phase. Low and phones: one look into the noise tile instead of the dome.
@@ -1828,6 +1829,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 
 
 - Web, asked for by the lead: js/prefs.js says "Complete after you reload the game." when the graphics level goes from or to Low / Mobile (LO in js/model_fx.js is decided when the page loads). tools/test/ui.js checks it: 24 checks, all PASS.
+
 
 ## 2026-12-24 Round 33, nature lane (branch h33/nature), part 1: firs, boulders, broadleaf trees, turf and grass
 - Goal (docs/ROUND33.md): plants and rocks no longer the weakest part of the picture; no more triangles or draw calls in an ordinary frame.
@@ -2196,6 +2198,66 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Seen by eye: the shore on High at three spots, before and after; heat ray at three levels.
 - Not verified: any real graphics card, phones, sound by ear. The cause of the wrecked Ultra picture on the owner's computer was NOT found; the crash at a change of level could not be reproduced, only its measured cause is gone.
 - Port, port/next d22170d: speed test for Windows built and sent to the owner (never started on Windows), interface as main scene, modes, online, open sea joined; builds with 0 errors, godot/test all PASS. tools/port/shot.sh imports new fonts and pictures by itself.
+## 2026-12-24 Round 33, story lane (branch h33/story), part 2: the end of chapter 12, the front page on every screen
+- js/story.js lastLook: chapter 12 closes on the hero walking off as the only light left, until it is one star among the others (two written lines from docs/STORY_SCRIPT.md). No program compiled by it (174 before and after).
+- js/story_paper.js: the page keeps its shape on every screen; upright phones got a tall strip with letters running out of it. Measured as a page of its own, not in the game, at 390x844, 844x390, 1280x720, 3440x1440: it fits and stays clear of the subtitle.
+- Seen on screen now: one written title of chapter 12 ("The red planet. Dry, but filling.").
+- Tests: story.js open PASS; chapter.js solar END=1: errs [].
+- Picture: docs/art/r33/story_ch12_end.jpg.
+- Not verified: the titles of chapter 13; a real phone. Not started: the defeat scenes of the story.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 10: the black lines between beach and sea and between beach and land
+- Goal: the owner's words about the live beta: "on all graphics levels, there's some sort of weird black separater between the beach and the ocean and also on the land side".
+- Cause: the ground of the first island was coloured far too dark for sand (the detail map takes two thirds of the light) and dark teal just below sea level. Low showed that everywhere. Medium and up paint finer sand over it, but only between about 2 m below and 1.7 m above the sea, so the rest stood as a dark edge toward the grass and under the edge of the water. On top of that wet sand was darkened twice, to about 0.30 of dry sand, and Medium's shallow water let only 0.2 to 0.46 of the sand's light through (High 0.54 to 0.8).
+- cc9193c (made on main 9ec733c, can be taken alone): js/world.js beachColor: bright sand, wet sand and shallow bed as vertex colours, only for the first island, dry grass between sand and meadow, darker at night; js/beach.js and js/shore.js: wet sand with its film about half as bright as dry; Medium's shallow water as clear as High's.
+- 9b8a514 (needs cc9193c): shaders of sea and sand no longer take pow() of a number that can be negative: that is undefined and can come out black on some cards. A precaution: not seen in the software renderer, so not proven to be part of what the owner saw.
+- Cost: no new work per frame (vertex colours are computed once when the island is built; some constants changed). Not measured.
+- Tests on 9b8a514, exit 0: shore, smoke, mobile, seam, units.
+- Picture docs/art/r33/shore_lines.jpg, before and after side by side: rows 1 to 4 Low and Medium at R 0.4, 2, 8 and looking inland; row 5 High; row 6 Medium at sunset (taken before the dry grass was added) and two views of Ultra after.
+- Looked at as well, after only: Medium at night at R 1, 6 and 25; Medium and Low from inland at R 6 and 25 and at a second beach.
+- Not verified: a real graphics card, so whether this is all the owner saw; Ultra before the change; Low, High and Ultra at sunset and night; Low and Ultra at R 20; the harbour; the beaches of tiers 1 and up, which keep the old colours.
+- Left as it is: Low's jagged edge of the water at R 0.4.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 11: reefs and sea bed of the first island (one commit; no more work on it, the web version gets repairs only)
+- js/sealife.js, js/sealife_models.js: patch reefs: heads of dead coral rock crowded with corals, rubble round the foot, few corals alone; ripples in the sand; the bed lies at its true height, so nothing floats; under water what the view or the haze hides is left out piece by piece; branch corals have half the triangles.
+- js/beach.js, js/world.js: the fine woven grid on the sand is gone: it was a dither between the land's mesh and the sea floor. One lobed line at about 3 m depth now, on Low too.
+- js/deepblue.js: under water at night dark blue instead of teal; bed and corals lit less at night and in a storm.
+- From above, pieces too faint to be seen are left out from 0.03 on all levels (Medium had 0.1). Since Medium's shallows are clearer (part 10) the old limit dropped visible pieces; shore.js found it on this branch before this commit was pushed. Looking down at R 1: 132 k of 1.13 M triangles, 250 of 518,400 pixels differ by more than 10 of 255, none by more than 25.
+- Scenery triangles under water in one reef view at R 0.76, Medium: 610 k before, 477 k now.
+- Tests: on the code before the 0.03 (ce29836), exit 0: smoke, ocean, swim_anim, sealife, dive, tris; shore FAILED the culling check. On this commit: see the commit that follows.
+- Picture docs/art/r33/sea_reef.jpg: Medium before and after; Low and Medium at night after.
+- Not verified: frame time; High and Ultra by eye; tiers 1 and up by eye; motion.
+
+## 2026-12-24 Round 33, story lane (branch h33/story), part 3: last web piece, the first minute
+- Asked by the lead (play lane's finding): the newsreel took over a minute, the first minute of play brought 1 to 3 creatures.
+- js/story.js: the newsreel runs 36 s (71 s before; asked for were about 30); its other recorded lines are no longer used. Chapter 1 goes straight to the hero's card (js/story_open.js has no entry for it any more). firstBites: 16 small shells round the hero.
+- Measured with a pilot that walks to the nearest edible thing, chapter 1, low quality off, one run: first bite after 1.0 s, the tenth after 31.6 s.
+- Credits: no line says any more that all sound is synthesised (since part 1).
+- Tests: story.js reel PASS. Not run again: the rest.
+
+## 2026-12-24 Round 33, sky and weather lane (branch h33/sky), part 2: lightning, snow, even drift, h33/next merged
+- Lightning (js/sky.js uFl, js/weather.js): it stands in the clouds, bright round the bolt, instead of turning the whole sky grey; a thinner bolt that tapers.
+- Snow, a new weather in Free Play, Feast and Duel (js/snow.js new, js/weather.js, js/wx.js WX.snow and WX.white): flakes come from the same draw call as the rain; whatever faces up under the open sky turns white, in patches that close; two wheel tracks in each lane; nothing under roofs. Compiled only in a match with snow. A story chapter can ask for it (snow: 0..1 in its cfg.wx). It is not among the kinds of "changing".
+- js/sky.js: each of the two dome pictures is shifted by its age, so clouds drift evenly and no edge doubles while one fades into the other; a tile every tenth of a second.
+- tools/test/sky.js: 4 more checks (snow). tools/test/weather.js: the menu row has six weathers, named; the rain's draw calls are counted while no time passes (a dome tile was counted by chance).
+- Cost, software, 960x540, Medium, ratio of medians to 8b32cd8, before the last merge: clear day street 1.02 and beach 0.97 (32 frames a build), night beach 1.00, rain street 1.01 and beach 1.00. Snow, street: 1.07 against a clear match of the old build. Single short runs scatter up to 1.10.
+- Tests, exit 0: weather, menu on c202f54; light, shore, mobile on 6b68945; ui on 3bf2837; on the merge 54dc233 smoke, sky, mobile, seam_city, light, restart_chunks, combat, look, seam, late. menu.js failed once on 3bf2837 (3 more geometries after two duels, limit 2) and passed on c202f54 (1 more); the unchanged 8b32cd8 has 2 more: near its limit without this lane.
+- Pictures: docs/art/r33/sky_snow_lightning_mist.jpg.
+- Looked at by eye: Low, Medium, High, Ultra; stage 1 at R 2, 20 and 60; clouds over 24 s as a row of six pictures. On the merge also the late lane's cloud deck over the new sky.
+- Not verified: a real graphics card; phones by eye; stages 2 and 3 by eye; the change from one weather to the next by eye; snow in co-op or online (there is no weather online); cost in stage 1; story chapters by eye; run_all.sh as a whole.
+- Not started: day passing into night within a match. Window light, lamp pools, bounced light and the far shadows are made once when a world is built, so this touches the building, ultra and speed lanes: the lead should decide.
+- For the city lane: the broken streaks of lamps in wet streets are still blotchy when seen steeply (js/surfaces.js dmLamps, the lead's file).
+## 2026-12-24 Round 33, city lane, part 3 continued (branch h33/city): the next world in smaller steps, a cap on near people, the road at night
+- Goal, from the lead: single steps of js/scale.js of 90 to 415 ms divided (target 30); full figures for the nearest 16 or so on medium (target 3 % worst case); the wet street checked at R 0.4, 0.9, 3, 8 beside the dry one. Trees and ground went to h33/nature, houses to h33/build: not touched.
+- Steps. Cause, measured by timing the WebGL calls: not the draw, not the instances. The first question to a program waits until it is linked, and for every link queued before it. js/scale.js warmGen now asks program by program, a step each (polls where the browser has KHR_parallel_shader_compile). Shadow programs were missing from the warm-up (their key holds the number of lights): three were compiled in the draws; now ready before (casters, without fog and with the colour map, as the shadow pass has them).
+- Also in steps: js/textures.js makeAtlasGen, js/tiers/mini.js miniMatsGen, homeIslandGen, skirtOf, js/tiers/isles_world.js finishIsles, js/world.js (two yields in buildWaterGen). The speed lane had meanwhile put the atlas behind the loading screen: both kept (primed one first, a later world paints in steps).
+- Longest step on the game's own thread, medium, software renderer, one run each, h33/next 3a71dba or later | with this: from the city 39.8 | 17.2 ms, from the isles 25.8 | 18.0, to the solar system 36.0 | 43.3, to the cosmos 38.0 | 35.4. Over 30 ms remain: the upload of one 2048 x 2048 picture (to the solar system and the cosmos, 35 to 43 ms) and one populate step of the solar system (37 ms, not looked into).
+- NOT solved: the graphics side's own time for the first draw of a program, up to about 1 s here for one (from the city), the same before and after. One draw cannot be divided. What it is on a graphics card is not known.
+- tools/test/slices.js (new, in run_all.sh): counts, no times: at most two programs a step (one object of the solar system has two), none in the draws, none in the first frames after the change from the city. tools/dev/slices.js: the times.
+- People: js/entities.js cull(): on medium the nearest 16 have the full figure, the rest the plain one, with the 10 % band there was; who only stands in the shadow disc behind the camera is plain. High and Ultra no cap, phones and low have the plain figure anyway. Worst case (48 people within 7 m): 1.054 to 1.073 in seven runs, before 1.079 to 1.178. The 3 % are NOT reached: 8 figures would (1.020 to 1.029 in three runs), but then the second row, two steps away, has no faces. citylife checks the cap and that nobody flips.
+- Road, js/surfaces.js: by night the daylight colour of the road (up to four times brighter, warm) was applied under the street lamps too: that was the sandy brown of the DRY road. Far wet streets had turned into a pale fog by the blurred light of the windows. docs/art/r33/city_10.jpg, two sizes: dry before | after, wet before | after. R 0.9 and 8 were looked at before this fix only.
+- Tests on 970da89, all PASS: slices, seam, seam_city, siege, light, weather, surfaces, bench, swim, citylife (medium), smoke, combat, speed, tris, places, destruction, restart_chunks, mobile, ultra, dive, chapters isles and wanted (END=0).
+- Tests on 4e9dc82 (merged with h33/next), all PASS: slices, seam, seam_city, siege, light, late, citylife (medium), smoke, combat, speed, tris, places, destruction, restart_chunks, mobile, weather, chapters isles and solar (END=0).
+- Not run: run_all.sh as a whole, citylife on high and low after this. Not verified: a real graphics card (the branch with KHR_parallel_shader_compile has never run here), phones, online, frame cost of the road change.
+- Commits: 2257b4f, 238df33, 970da89, 4e9dc82 and the one that adds this entry.
 
 ## 2026-12-24 Round 33, movement lane (branch h33/anim), part 1: feet, falling and rising, roars, body carriage, hills
 - Goal (docs/ROUND33.md, "The movement lane"): weight and personality in how the four monsters stand, walk, turn, stop, wade, climb, roar and get up; feet that do not slide or sink; the step rate untouched.
@@ -2415,3 +2477,22 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - port/next merged: the monster walks on its bones (`KaijuView` gets the island as ground).
 - Commits before this one name the lead's session in their footer instead of this lane's; the helper is corrected.
 - Not verified: the warning about the last fall was not seen on screen.
+
+### h33/fx, after merging h33/next at 9d943b3
+- One conflict, in this log only (both sides kept). index.html: script list written again (227 files, tools/preload.mjs check: right).
+- Tests on the merge, three at a time, exit 0, no FAIL: fxlook, net_houses, smoke, combat, destruction, ui, siege, restart_chunks, seam_city, chapter CH=fort, mobile. net_fight (4 checks of durations) and net_coop ("the host leaves") failed in that run; alone, one after the other, both pass on clean h33/next and on the merge: once each. They do not stand a busy machine.
+
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 4: craters; the last of the web effects
+- js/destroy.js craterRim: a blast of 3.4 m and up on land leaves plates of road standing in a broken ring (at most about 18 loose pieces, 70 to 110 s). Picture docs/art/r33/fx_crater.jpg (taken before the plates were made one step darker).
+- Heat ray commit e1a7005: fxlook, moves and mobile exit 0, no FAIL, on a clean copy of that commit.
+- tools/test/smoke_fire.js: its last check ("restart: clean air") failed now and then: the one puff was the hero's own breath on a cold night (js/alive.js vapour; same colour, and it fails on h33/cand 7dc8f39 too). The check now switches the breath off; 3 of 3 runs pass.
+- Tests with the craters and the thicker ray together, exit 0, no FAIL: fxlook, destruction, combat, smoke, chapter CH=fort, mobile, moves; smoke_fire after the repair. Before the ray was merged in also seam_city, restart_chunks, nuke. Cost of the craters not measured.
+- Not verified: craters at night, by a giant, on slopes and in the later worlds.
+- By order of the lead no more new web effects from this lane. Open in docs/FX.md: point 10.
+
+## 2026-12-24 Web, story lane: rivals wait at every start of a chapter (branch h33/story, on h33/next)
+
+- Found by the play lane: only the first time a chapter was opened in a visit did the rivals wait for the introduction; after a defeat or Restart they ate alone for 13 to 22 s while the hero was held.
+- js/story.js `holdRivals` / `introOver`: brains, untouchability and the minute of peace are held for every introduction, with or without opening shots, and also over the rivals' own introduction (js/story_late.js) and the card of chapter 8 (js/story_fission.js). Taken out of js/story_open.js. Chapter 7 stays the exception.
+- Test: tools/test/story.js PART=again builds chapter 9 twice (in run_all.sh as story_again): rivals 0.83 and 0.82 of the hero both times: PASS. story.js PART=open PASS; chapter.js END=0 for chapters 8 and 11: errs [].
+- Not run again: check.js, carry.js; run_all.sh as a whole.
