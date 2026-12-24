@@ -51,7 +51,7 @@ public partial class BudgetDemo : Node3D
     /// <summary>Every view that draws: the children of Main, and of a plain container (Stage) its children.</summary>
     void Collect(Node n)
     {
-        foreach (var c in n.GetChildren()) if (c is Node3D v and not Camera3D and not Light3D) { if (v.GetType().Name is "Stage" or "Node3D") Collect(v); else if (v is VisualInstance3D || v.FindChildren("*", "VisualInstance3D", true, false).Any(x => x is not Light3D)) views.Add((v.GetType().Name, v)); }
+        foreach (var c in n.GetChildren()) if (c is Node3D v and not Camera3D and not Light3D) { if (v.GetType().Name is "Stage" or "Node3D" or "Look") Collect(v); else if (v is VisualInstance3D || v.FindChildren("*", "VisualInstance3D", true, false).Any(x => x is not Light3D)) views.Add((v.GetType().Name, v)); }
     }
     static long Programs() => (long)(RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsCanvas) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsMesh) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsSurface) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsDraw) + RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsSpecialization));
     static long MB(RenderingServer.RenderingInfo i) => (long)(RenderingServer.GetRenderingInfo(i) / 1048576);

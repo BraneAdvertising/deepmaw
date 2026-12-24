@@ -90,10 +90,15 @@ public partial class PlantsView : Node3D
         var by = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, by, 0, by.Length); var tex = ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rgf, by));
         for (int g = 0; g < 2; g++)
         {
-            var mat = grass[g] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/grass.gdshader") }; int side = g == 0 ? 110 : 90; mat.SetShaderParameter(Names.Of("ground"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half); mat.SetShaderParameter(Names.Of("side"), side); mat.SetShaderParameter(Names.Of("cell"), g == 0 ? 0.27f : 0.9f); mat.SetShaderParameter(Names.Of("grow"), g == 0 ? 0.8f : 1.35f); mat.SetShaderParameter(Names.Of("inner"), g == 0 ? 0f : 12f); mat.SetShaderParameter(Names.Of("block"), Scatter.Block); mat.SetShaderParameter(Names.Of("street"), w.Town != null ? -20 : Scatter.Street);
-            var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Tuft(mat, g), InstanceCount = side * side }; for (int i = 0; i < side * side; i++) m.SetInstanceTransform(i, Transform3D.Identity); AddChild(new MultiMeshInstance3D { Multimesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-I.Half, -10, -I.Half), new Vector3(2 * I.Half, 120, 2 * I.Half)) });
+            var mat = grass[g] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/grass.gdshader") }; int side = SideOf(g, Most); mat.SetShaderParameter(Names.Of("ground"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half); mat.SetShaderParameter(Names.Of("side"), side); mat.SetShaderParameter(Names.Of("cell"), g == 0 ? 0.27f : 0.9f); mat.SetShaderParameter(Names.Of("grow"), g == 0 ? 0.8f : 1.35f); mat.SetShaderParameter(Names.Of("inner"), g == 0 ? 0f : 12f); mat.SetShaderParameter(Names.Of("block"), Scatter.Block); mat.SetShaderParameter(Names.Of("street"), w.Town != null ? -20 : Scatter.Street);
+            var m = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = Tuft(mat, g), InstanceCount = side * side }; for (int i = 0; i < side * side; i++) m.SetInstanceTransform(i, Transform3D.Identity); meadow[g] = m; AddChild(new MultiMeshInstance3D { Multimesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-I.Half, -10, -I.Half), new Vector3(2 * I.Half, 120, 2 * I.Half)) });
         }
+        Quality.Changed += Mow; Mow();
     }
+    const float Most = 1.5f; readonly MultiMesh[] meadow = new MultiMesh[2]; static int SideOf(int g, float k) => (int)((g == 0 ? 110 : 90) * k);
+    /// <summary>The meadow is as wide as the graphics level says; the room for the widest is there from the start.</summary>
+    void Mow() { for (int g = 0; g < 2; g++) { int side = SideOf(g, MathF.Min(Most, Quality.Now.Grass)); grass[g].SetShaderParameter(Names.Of("side"), side); meadow[g].VisibleInstanceCount = side * side; } }
+    public override void _ExitTree() => Quality.Changed -= Mow;
     /// <summary>Seven blades of one triangle. CUSTOM0: where the blade stands in the tuft, where its tip leans.</summary>
     static ArrayMesh Tuft(Material mat, int coarse)
     {
