@@ -4197,6 +4197,25 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 **Pictures:** docs/art/port/ui_title_monsters.jpg, ui_map_party.jpg, ui_credits_lines.jpg. The two map pictures are older than the wider size panel: the words "eats up to" stand over its edge there, not in the game any more.
 **Not verified:** the signs to food in a picture of the running game (seen only in its output, after 22 s); arrows above the coach's line by eye; a real gamepad, a real card, sound, two real computers, play by hand.
 **For the owner:** the voice lines and the old music stand in the credits without author or licence, because their origin is not confirmed.
+## 2026-12-24 · core lane (h33/pc) · why the packed game died now and then, and the repair
+**What was seen:** "malloc_consolidate(): unaligned fastbin chunk", "Parameter mem is null", signal 11 or no word at all, mostly while loading, mostly just after "READY people".
+**Cause:** the engine's C# layer (GodotSharp 4.8.0) hands the engine bare addresses and does not hold the objects. In optimised code an object whose last use is that very call may be collected while the engine works with it. Packages have been optimised only since today, and Beforehand translates everything in optimised form from the start.
+**Proof:** (1) a tiny project of one loop with a thread that collects garbage: AddSurfaceFromArrays without blend shapes and levels of detail died in 4 of 4 runs, with containers held by us 0 faults in about 280,000 calls; LoadThreadedGetStatus without its array died in 2 of 2, held 0 in 950,000. (2) A core dump of the game with names: Lamps._Ready, SurfaceSetMaterial(0, steel), the material already freed.
+**Repair:** `tools/port/keepalive` rewrites GodotSharp.dll when packing (MIT; named in LICENSES.md): every method that calls the engine holds itself, its arguments, the objects inside values (Variant, Callable), and containers it makes for arguments left out, until the call is over. 17,154 methods. It stops the build for another engine version, an unheld method, a method .NET cannot translate, and when the packed twin does not play five seconds. `tools/port/loose.sh`: the two calls above are not allowed bare, because the editor and unpacked runs use the library as it is.
+**Before and after,** same time, same machine, garbage collector running all the time, freed memory overwritten (starts of 16 to 20 s unless said):
+| | starts | died | with error messages |
+|---|---|---|---|
+| Free Play, library as it is | 258 | 4 | 11 |
+| Free Play, first version of the repair | 258 | 0 | 0 |
+| Free Play / Survival, library as it is | 95 / 97 | 3 / 4 | 5 / 11 |
+| Free Play / Survival, extended version (the one in use) | 94 / 94 | 0 / 0 | 0 / 0 |
+| Story, extended | 75 | 0 | 0 |
+| Free Play of 75 s, extended | 20 | 0 | 0 |
+**Cost:** one minute of play without drawing, 3,600 pictures: 10.4 to 10.6 s before, 10.5 to 11.3 s after; about 0.05 to 0.1 ms a picture. Start time the same.
+**A fault of mine on the way:** 2be369d4 broke the start of the packed game (private fields read from outside their type); found before anything was sent, repaired in 6b3b155b.
+**Not covered:** objects whose only holder is a span handed to the engine (`params ReadOnlySpan<Variant>`, as in Call or EmitSignal); the game hardly uses these. The crash in the engine's sound mixer found by the online lane is a different one; their guard stays.
+**Also:** speed test and budget have two more places, above the clouds at R 1200 and the battle; `tools/port/hammer.sh`; `--hammer`. The two new places have not been run yet.
+**Tests (before the merges of the evening):** core, fight, city, sound without a FAIL; modes and perf ran into the time limit while the machine was full, modes with one FAIL before that (89 / 57 / 40 %); scale 1 FAIL that is a time measurement.
 ## 2026-12-24, port, city lane (branch h33/build), part 16: the budget tool measured Low instead of High
 
 - `godot/game/Look/BudgetDemo.cs`: no second `Quality` beside the one Main makes. With two, the loading tour remembered the level while the first one was still walking through all of them, and set Low at the end (seen in a trace of `budget.sh isles`; also Low in the run for a view over the sea). So the table in docs/PORT_BUDGET.md that says High is most likely one of Low. `QualityDemo.cs:20` has the same second Quality, not changed.
