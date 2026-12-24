@@ -20,7 +20,7 @@ public sealed class ToySim : INetSim
     public int QuietFrom = int.MaxValue;
     public ToySim(uint seed, int rivals) { _seed = seed; Array.Fill(Floors, (byte)12); _rivals = rivals; for (int i = 0; i < rivals; i++) Spawn(-1); }
     private int Spawn(int seat) { int i = _n++; _a[i] = new ActorState { Seat = seat, X = (int)((i * 9 - 20) * NetConst.Unit), Z = (int)(i % 3 * 8 * NetConst.Unit), Size = (int)(2 * NetConst.SizeUnit), Health = 1000, Flags = (int)ActorFlags.Alive, HeldAt = -1, LimbsA = -1, LimbsB = -1 }; return i; }
-    public int ActorCount => _n;
+    public int ActorCount => _n; public bool There(int i) => i < _n;
     public ref ActorState Actor(int i) => ref _a[i];
     public int Join(int seat, int species) { for (int i = 0; i < _n; i++) if (_a[i].Seat == -2 - seat) { _a[i].Seat = seat; return i; } return Spawn(seat); }
     public void Leave(int seat) { for (int i = 0; i < _n; i++) if (_a[i].Seat == seat) _a[i].Seat = -2 - seat; }
