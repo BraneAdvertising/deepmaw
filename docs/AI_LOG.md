@@ -1949,3 +1949,15 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests with the craters and the thicker ray together, exit 0, no FAIL: fxlook, destruction, combat, smoke, chapter CH=fort, mobile, moves; smoke_fire after the repair. Before the ray was merged in also seam_city, restart_chunks, nuke. Cost of the craters not measured.
 - Not verified: craters at night, by a giant, on slopes and in the later worlds.
 - By order of the lead no more new web effects from this lane. Open in docs/FX.md: point 10.
+## 2026-12-24, round 34, fourth part (lead): the beta with the owner's feedback of Dec 24 is out
+- Goal: publish the fixes for docs/FEEDBACK34.md on the beta after a complete test, then the port.
+- Published: beta version 1798097489-38dc = code 2ba122b (371 files, each compared by sha256 with the commit: no difference). Two steps, because one call takes 256 paths and one version 512 files: 1798097460-86d5 (185 files sent, 60 removed), then 132 leftovers removed. The main game was not touched. No GLB, sound, lib or channel file changed.
+- What a player gets: laser as thick as its level; rivals start at least about 155 m away; no black line at the shore; quieter footsteps; laser on houses without the ticking, sirens stay; Ultra is locked until the performance test has passed, and a change of level takes effect with the next match; new title, HUD, story openings, army, sky and sea of round 33.
+- Last fixes before publication: 9f10ab3 (houses more than about 90 m away had lost their shadows on the street; the far map now has its own boxes), 2ba122b (performance test: a bite carried over from the big fight could film the deep sea from up to 334 m away, which could have locked or unlocked Ultra wrongly).
+- Tests. The whole list ran in four parts by four sessions on 205c590, repeats alone on 3f64d8e. Quarter 1: 21 of 27, quarter 2: 23 or more, quarter 3: 24 of 27, quarter 4: 22 of 27. Every FAIL was followed up:
+  - faults, fixed: bounce (9f10ab3), bench (f24fec3, 2ba122b). Test out of date, corrected: speed, truce, ultra (merge). Reference moved on purpose: citylife (114 more lamps, food +0.19 %).
+  - pass alone, failed beside others: net_again, net_line, net_tier, story_open; gait and flesh needed more time. audio_distance: 24 PASS four times alone.
+  - open: net_fight (falls 0.6 s shorter on the guest's PC in three runs; may be the test), smoke_fire (one puff right after a restart, 2 of 3), carry_2 (test counts one frame too late), fight (SKRITCH stuck 1.5 s, also in the old version).
+  - On 9f10ab3: smoke, speed (new near and far check), bounce, restart_chunks, seam_city PASS. On 3d594a6: smoke, ultra, seam, raysound PASS. bench PASS with 2ba122b's change (qa session).
+- NOT verified: any real graphics card, phones, sound by ear, real online play. The cause of the wrecked Ultra picture on the owner's PC was NOT found, the crash at a change of level was not reproduced; only what was measured as heavy was removed. The published page was not played, only its files compared.
+- Next: h33/next (snow, craters, movement, new GORMAUL, the city's life) as the following beta; port/next (docs/PORT.md).
