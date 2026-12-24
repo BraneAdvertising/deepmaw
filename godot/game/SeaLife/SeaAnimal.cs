@@ -22,7 +22,7 @@ public partial class SeaAnimal : Node3D
     public static bool Ready(string kind)
     {
         if (scenes.ContainsKey(kind)) return true; if (still) { Scene(kind); return true; } string path = $"res://assets/sea_life/{kind}.glb"; if (asked.Add(kind)) { ResourceLoader.LoadThreadedRequest(path); return false; }
-        if (ResourceLoader.LoadThreadedGetStatus(path) != ResourceLoader.ThreadLoadStatus.Loaded) return false; scenes[kind] = (PackedScene)ResourceLoader.LoadThreadedGet(path); return true;
+        if (Held.LoadStatus(path) != ResourceLoader.ThreadLoadStatus.Loaded) return false; scenes[kind] = (PackedScene)ResourceLoader.LoadThreadedGet(path); return true;
     }
     public static int Loaded => scenes.Count;
     /// <summary>The three meshes of a kind, finest first.</summary>
