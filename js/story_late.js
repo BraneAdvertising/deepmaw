@@ -8,6 +8,7 @@
 import { dispH, fmtDispLen, TIERS } from './scale.js';
 import { ulen } from './units.js';   /* the Units setting */
 import { rToMass, massToR } from './util.js';
+import { SDIFF, diffOf } from './story_diff.js';
 import { Pods } from './story_pods.js';   /* chapters 10 and 11: whales and ships on the empty stretches, and a cruising speed */
 
 const LATE_IDS = ['titans', 'isles', 'world'];
@@ -37,7 +38,7 @@ function food(st, t) {
   const out = []; for (const b of bins.values()) { const e = b.e, d = Math.hypot(e.x - P.x, e.z - P.z), v = Math.pow(b.m, 0.6) / (d + q); if (out.length === 3 && v <= out[2].v) continue; out.push({ e, x: e.x, y: e.y, z: e.z, h: e.size, d, v }); out.sort((x, y) => y.v - x.v); if (out.length > 3) out.length = 3; }
   st.foodC = { t, at: g.t, out }; return out;
 }
-const killGoal = { id: 'kill', text: 'Kill a rival kaiju', mk: (st) => alive(st.g).map((m) => ({ m, x: m.x, y: m.y, z: m.z, h: 2.3 * m.R, near: 0 })), fn: (st) => { const g = st.g, n = heroKills(g), none = !alive(g).length; return { ok: n >= 1 || none, txt: n >= 1 ? '' : none ? 'none left' : '0/1' }; } };
+const killGoal = { id: 'kill', text: 'Kill a rival kaiju', mk: (st) => alive(st.g).map((m) => ({ m, x: m.x, y: m.y, z: m.z, h: 2.3 * m.R, near: 0, dim: st.g.player.R < 1.2 * m.R && !(m.downed > 0) /* pale until it can be beaten: the brightest pin led a hero that had to eat first into the jaws of a bigger rival */ })), fn: (st) => { const g = st.g, n = heroKills(g), none = !alive(g).length; return { ok: n >= 1 || none, txt: n >= 1 ? '' : none ? 'none left' : '0/1' }; } };
 const swallowBonus = { id: 'gulp', text: 'Swallow a rival (bonus)', optional: true, fn: (st) => { const n = heroKills(st.g); return { ok: n >= 1, txt: n >= 1 ? '' : '0/1' }; } };
 const leaveGoal = { id: 'leave', text: 'Step off the Earth', fn: (st) => { const L = st.late; return { ok: !!(L && L.left), txt: '' }; } };
 
@@ -56,7 +57,7 @@ export const LATE = {
     done: 'The lands are crumbs. The Earth is starting to feel small.',
   },
   world: {
-    cfg: { startTier: 3, reach: 'cosmos', mood: 'day', military: false, atomicKill: true, entrance: 'wade', rivals: [{ pal: 'gormaul', diff: 'hard', growth: 1.1 }, { pal: 'skritch', diff: 'normal', growth: 1.15 }] },
+    cfg: { startTier: 3, truce: 60 /* the two of them were on it before it had eaten anything */, reach: 'cosmos', mood: 'day', military: false, atomicKill: true, entrance: 'wade', rivals: [{ pal: 'gormaul', diff: 'hard', growth: 1.1 }, { pal: 'skritch', diff: 'normal', growth: 1.15 }] },
     goals: [killGoal, sizeGoal('size', 30, 3, () => `Grow to ${fmtDispLen(TIERS[3].dispH1)}: the Earth curls under your feet`), leaveGoal],
     tip: 'Only two of you can leave the Earth. Knock a rival down, then swallow it or hit it with a fully charged atomic breath, and grow until the world is a ball under your feet.',
     done: 'Two monsters left the Earth. Nobody was left to miss them.',
@@ -119,10 +120,16 @@ export class LateEarth {
     const st = this.st, g = this.g; if (st.done || g.ended) return;
     for (const gl of st.ch.goals) if (gl.fn && !this.toasted[gl.id] && gl.fn(st).ok) { this.toasted[gl.id] = true; if (gl.id !== 'leave') st.toast(gl); }
     if (this.pods) this.pods.tick(dt);
+    this.pace();
     if (g.tier !== this.tier) { this.tier = g.tier; this.since = 0; if (this.id === 'isles') this.follow(); } this.since += dt;
     if (this.id === 'world' && !this.left && g.tier >= 4 && this.since > 0.8) this.left = true;
     if (this.id === 'world' && g.tier === 3 && !this.lifted && g.player && g.player.R >= 22 && heroKills(g) >= 1) { this.lifted = true; this.follow(0.7, 'to the edge of the world'); }   /* the last rival comes along to the hand-off (else the re-base leaves it behind) */   /* the hand-off happened: the outro is the step-off scene */
     if (this.id === 'world' && g.tier === 3 && g.player && g.player.R >= 30 && !killGoal.fn(st).ok) { this.holdT = (this.holdT || 0) - dt; if (this.holdT <= 0 && g.hud && g.hud.toast) { this.holdT = 12; g.hud.toast('THE EARTH HOLDS YOU', 'Kill a rival before you can leave', 'tier'); if (st.vo) st.vo.event('held'); /* STORY:voice */ } }
+  }
+  /** the rivals follow the hero up, they do not leave it behind: past `cap` x its size they hardly gain (js/story_diff.js) */
+  pace() {
+    const P = this.g.player, cap = SDIFF[diffOf(this.g.cfg.sdiff)].cap; if (!P || !P.alive) return;
+    for (const m of rivals(this.g)) { if (!m.alive) continue; if (m._g0 === undefined) m._g0 = m.growth; const over = m.R > cap * P.R; m.growth = m._g0 * (over ? 0.05 : 1); if (over && m.massTarget > m.mass * 1.02) m.massTarget = m.mass * 1.02; }
   }
   /** the chapter's closing scene (Story.outro asks here first); null = the default "chapter complete" scene */
   outro(kind) {
