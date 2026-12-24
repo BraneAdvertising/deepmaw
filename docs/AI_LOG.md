@@ -5196,3 +5196,8 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Picture: docs/art/port/kaiju_knockout.jpg (FERROX beaten by GORMAUL; below, the tail before and after).
 - Tests, on the merge with port/next of 21:27: godot/test 377 passed, 0 failed; test/fight all passed; net_test 539 PASS, no FAIL.
 - Not verified: R 300 filmed again with the new start (only the rules were traced); feet on slopes and in the running game by eye; a graphics card.
+
+## 2026-12-24 Port, core lane (branch h33/pc), later: drawn check of the new loading, tests after the merge
+- Drawn (software card, Low, 960 x 540): Survival, Story chapter 2 and Free Play load bit by bit and play. Programs built after loading: Survival 3 and Story 2, all for signs on the screen; Free Play 3 of the same and 11 "Mesh" ones, which the engine makes when the model of a sea animal is loaded (with --play; the title loads them before).
+- Found: on a slow card World/Unveil.cs went down to one thing in each picture, Story's 967 things took 264 s. Never below 24 now: 16 s (this time with a filled driver cache, so not the same comparison).
+- Rule tests: city 32, core 306, modes 32, fight 92, same 25, sound 10, scale 25, perf 19 lines passed, 0 failed. perf and scale had failed on times while games were drawn beside them; alone they pass. rounds.sh 2 of 2 on 2 and 4 cores.
