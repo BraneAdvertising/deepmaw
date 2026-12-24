@@ -5,19 +5,21 @@ namespace Deepmaw.Core.Story;
 public sealed class StoryPilot
 {
     readonly StoryRun g; readonly float skill; readonly Rng rnd; readonly int[] near = new int[512]; int prey = -1; float until, stuck, idle, dodge, dx0, dz0; readonly int[] skip = new int[6]; int skips;
-    /// <summary>who: plays the friend instead of the hero</summary>
+    /// <summary>friend: plays the friend instead of the hero</summary>
     readonly bool friend; public StoryPilot(StoryRun run, float skill, uint seed, bool friend = false) { this.friend = friend; g = run; this.skill = skill; rnd = new Rng(seed * 131 + 7); }
+    public string Say => $"prey {prey} gun {gun} hide {hideFor:F1} free {free:F1} wedged {wedged:F1} way {way.Count}@{step} idle {idle:F1} in {g.Hero.In.MoveX:F2},{g.Hero.In.MoveZ:F2} next {(g.Next(out float a, out float b) ? $"{a:F0},{b:F0}" : "-")}";
     public void Step(World w)
     {
-        var m = friend ? g.Friend : g.Hero; if (m == null) return; if (!g.Playing || m.Downed > 0) { m.In = default; return; } var F = w.Food; m.In.Run = false; if ((idle -= World.Dt) > 0) { m.In.MoveX = m.In.MoveZ = 0; return; }
-        if (g.Police != null) { if (free > 0) { free -= World.Dt; var (nx, nz) = g.Police.At(Around(w, m, m.X, m.Z, true)); if (free > 0.02f) { nx = g.Police.Net.X(g.Police.Net.Column(m.X)); nz = g.Police.Net.Z(g.Police.Net.Row(m.Z)); } Head(m, nx, nz); return; } wedged = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.1f && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.15f * m.Speed * World.Dt ? wedged + World.Dt : 0; if (wedged > 0.8f) { wedged = 0; free = 1.5f; again = 0; if (prey >= 0) skip[skips++ % skip.Length] = prey; prey = -1; return; } if (Town(w, m)) return; }
+        var m = friend ? g.Friend : g.Hero; if (m == null) return; m.In.Breath = false; if (!g.Playing || m.Downed > 0) { m.In = default; return; } var F = w.Food; m.In.Run = false; if ((idle -= World.Dt) > 0) { m.In.MoveX = m.In.MoveZ = 0; return; }
+        if (g.Town != null) { if (free > 0) { free -= World.Dt; var (nx, nz) = g.Net.At(Around(w, m, m.X, m.Z, true)); if (free > 0.02f) { nx = g.Net.X(g.Net.Column(m.X)); nz = g.Net.Z(g.Net.Row(m.Z)); } Head(m, nx, nz); return; } wedged = m.In.MoveX * m.In.MoveX + m.In.MoveZ * m.In.MoveZ > 0.1f && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.15f * m.Speed * World.Dt ? wedged + World.Dt : 0; if (wedged > 0.8f + 0.35f * MathF.Max(0, m.R - 3) /* a heavy body needs its time to turn */) { wedged = 0; free = g.Hospital != null && g.Hospital.Inside(m.X, m.Z, 6) ? 0.35f : 1.5f; again = inAgain = 0; after = -1; if (prey >= 0) skip[skips++ % skip.Length] = prey; prey = -1; return; } if (g.Police != null && Town(w, m)) return; if (g.Army != null && War(w, m)) return; if (g.Hospital != null && Wards(w, m)) return; }
+        if (g.Army != null && prey >= 0 && w.Town.Blocks(m.X, m.Y + 1.5f * m.R, m.Z, F.X[prey], F.Y[prey] + 1, F.Z[prey])) { skip[skips++ % skip.Length] = prey; prey = -1; }   /* behind a house: not worth the way */
         /* something raises its claws: out of the way, if it notices */
         if (dodge <= 0) foreach (int f in g.Shore.Winding) { float ax = m.X - F.X[f], az = m.Z - F.Z[f], a = MathF.Sqrt(ax * ax + az * az) + 1e-3f; if (a < 1.2f * F.Size[f] + m.R && rnd.Chance(skill * 0.12f)) { dodge = 0.7f; dx0 = ax / a; dz0 = az / a; } }
         if (dodge > 0) { dodge -= World.Dt; m.In.MoveX = dx0; m.In.MoveZ = dz0; m.In.Run = true; return; }
         if (prey >= 0 && (!F.Alive[prey] || F.Size[prey] > m.MaxFood)) { prey = -1; if (rnd.Chance(0.35f * (1 - skill))) { idle = rnd.Range(0.2f, 1.6f); return; } }
         if (prey < 0 || w.Time > until) { prey = Pick(w, m); until = w.Time + 5; stuck = 0; }
-        if (prey < 0 && g.Town != null) { var (tx, tz) = g.Police.At(Around(w, m, m.X, m.Z, true)); Head(m, tx, tz); return; } if (prey < 0) { float c = MathF.Atan2(m.Z, m.X) + 0.05f, d = w.Island.CoastAt(c) - 6; Head(m, MathF.Cos(c) * d, MathF.Sin(c) * d); return; }   // nothing here: along the beach
-        float x = F.X[prey] - m.X, z = F.Z[prey] - m.Z, q = MathF.Sqrt(x * x + z * z); if (q < 1.2f * m.R + 0.3f && (stuck += World.Dt) > 1.5f) { skip[skips++ % skip.Length] = prey; prey = -1; stuck = 0; return; } m.In.Run = q > 4 * m.R + 1; if (g.Town != null && Shut(w, m, F.X[prey], F.Z[prey])) { Way(w, m, F.X[prey], F.Z[prey]); return; } Head(m, F.X[prey], F.Z[prey]);
+        if (prey < 0 && g.Town != null) { var (tx, tz) = g.Net.At(Around(w, m, m.X, m.Z, true)); Head(m, tx, tz); return; } if (prey < 0) { float c = MathF.Atan2(m.Z, m.X) + 0.05f, d = w.Island.CoastAt(c) - 6; Head(m, MathF.Cos(c) * d, MathF.Sin(c) * d); return; }   // nothing here: along the beach
+        float x = F.X[prey] - m.X, z = F.Z[prey] - m.Z, q = MathF.Sqrt(x * x + z * z); if (q < 1.2f * m.R + 0.3f && (stuck += World.Dt) > 1.5f) { skip[skips++ % skip.Length] = prey; prey = -1; stuck = 0; return; } m.In.Run = q > 4 * m.R + 1; if (g.Town != null && g.Fort is not { } && Shut(w, m, F.X[prey], F.Z[prey])) { Way(w, m, F.X[prey], F.Z[prey]); return; } Head(m, F.X[prey], F.Z[prey]);
     }
     // ------------------------------------------------------------------ chapter 3: streets and police
     readonly System.Collections.Generic.List<int> way = new(64); int step; float again, free, wedged, gx, gz, flee, seenAt = -9; bool leaving;
@@ -25,20 +27,54 @@ public sealed class StoryPilot
     /// <summary>Along the streets to a point.</summary>
     void Way(World w, Monster m, float x, float z)
     {
-        if (w.Time > again || MathF.Abs(x - gx) + MathF.Abs(z - gz) > 20) { again = w.Time + 4; gx = x; gz = z; g.Police.Route(m.X, m.Z, x, z, way); step = 0; if (way.Count > 1) { var (ax, az) = g.Police.At(way[0]); var (bx, bz) = g.Police.At(way[1]); if ((bx - ax) * (m.X - ax) + (bz - az) * (m.Z - az) > 0 && !Shut(w, m, bx, bz)) step = 1; } }
-        if (step >= way.Count) { Head(m, x, z); return; } var (tx, tz) = g.Police.At(way[step]); if (MathF.Abs(tx - m.X) + MathF.Abs(tz - m.Z) < 4 + m.R) step++; Head(m, tx, tz);
+        if (g.Fort is { } base_) { if (base_.Inside(m.X, m.Z, hideFor > 0 ? 6 : 4)) { if (!base_.Inside(x, z, 4)) { var (u, v) = base_.In(m.X, m.Z); (x, z) = base_.At(MathF.Abs(u) > base_.HalfU - 12 ? MathF.Sign(u) * (base_.HalfU + 9) : 0, base_.HalfV + 40); } Head(m, x, z); return; } if (hideFor > 0 && base_.Inside(m.X, m.Z, 40) && base_.In(m.X, m.Z) is { V: var v0 } && v0 < base_.HalfV + 6) { var (ex, ez) = base_.At(MathF.Sign(base_.In(m.X, m.Z).U) * (base_.HalfU + 9), base_.HalfV + 40); Head(m, ex, ez); return; } if (base_.Inside(x, z, 4) && base_.Inside(m.X, m.Z, 60)) { Head(m, x, z); return; } }
+        if (g.Hospital is { } H)
+        {
+            bool here = H.Inside(m.X, m.Z, 14), there = H.Inside(x, z, 14); if (here || there)
+            {
+                if (!here && MathF.Abs(m.X - H.Lot.X) + MathF.Abs(m.Z - H.Lot.Z) > 90) { (x, z) = H.Of(0, -H.Lot.Front); }
+                else { if (w.Time > inAgain || MathF.Abs(x - ix) + MathF.Abs(z - iz) > 3) { inAgain = w.Time + 1.5f; ix = x; iz = z; H.Path(m.X, m.Z, x, z, rooms); at = 0; } while (at + 1 < rooms.Count && MathF.Abs(rooms[at].X - m.X) + MathF.Abs(rooms[at].Z - m.Z) < 1.6f + 0.4f * m.R) at++; Head(m, rooms[at].X, rooms[at].Z); return; }
+            }
+        }
+        if (w.Time > again || MathF.Abs(x - gx) + MathF.Abs(z - gz) > 20) { again = w.Time + 4; gx = x; gz = z; g.Net.Route(m.X, m.Z, x, z, way); step = 0; if (way.Count > 1) { var (ax, az) = g.Net.At(way[0]); var (bx, bz) = g.Net.At(way[1]); if ((bx - ax) * (m.X - ax) + (bz - az) * (m.Z - az) > 0 && !Shut(w, m, bx, bz)) step = 1; } }
+        if (step >= way.Count) { Head(m, x, z); return; } var (tx, tz) = g.Net.At(way[step]); if (MathF.Abs(tx - m.X) + MathF.Abs(tz - m.Z) < 4 + m.R) step++; Head(m, tx, tz);
     }
     /// <summary>A crossing next to this place that nobody who hunts it can see; or simply the next one.</summary>
     int Around(World w, Monster m, float x, float z, bool any)
     {
-        var net = g.Police.Net; int i0 = net.Column(m.X), j0 = net.Row(m.Z), best = g.Police.NodeAt(i0, j0); float bs = -1e9f;
+        var net = g.Net; int i0 = net.Column(m.X), j0 = net.Row(m.Z), best = g.Net.NodeAt(i0, j0); float bs = -1e9f;
         for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++)
             {
                 if (!net.Open(i0 + i, j0 + j) || i == 0 && j == 0) continue; float px = net.X(i0 + i), pz = net.Z(j0 + j), s = any ? rnd.Range(0, 60) : 0; s -= 0.35f * (MathF.Abs(px - m.X) + MathF.Abs(pz - m.Z));
-                if (!any) { s += 0.4f * MathF.Min(260, MathF.Sqrt((px - x) * (px - x) + (pz - z) * (pz - z))); foreach (var c in g.Police.Fleet) foreach (var o in c.Crew) if (o.Food >= 0) { float d = MathF.Sqrt((px - o.X) * (px - o.X) + (pz - o.Z) * (pz - o.Z)); s += MathF.Min(0.5f * d, 40); if (!g.Town.Blocks(o.X, m.Y + 1.4f, o.Z, px, m.Y + 1, pz)) s -= 40; if ((px - m.X) * (o.X - m.X) + (pz - m.Z) * (o.Z - m.Z) > 0 && MathF.Abs(o.X - m.X) + MathF.Abs(o.Z - m.Z) < 60) s -= 60; } }
-                if (s > bs) { bs = s; best = g.Police.NodeAt(i0 + i, j0 + j); }
+                if (!any) { s += 0.4f * MathF.Min(260, MathF.Sqrt((px - x) * (px - x) + (pz - z) * (pz - z))); if (g.Police != null) foreach (var c in g.Police.Fleet) foreach (var o in c.Crew) if (o.Food >= 0) { float d = MathF.Sqrt((px - o.X) * (px - o.X) + (pz - o.Z) * (pz - o.Z)); s += MathF.Min(0.5f * d, 40); if (!g.Town.Blocks(o.X, m.Y + 1.4f, o.Z, px, m.Y + 1, pz)) s -= 40; if ((px - m.X) * (o.X - m.X) + (pz - m.Z) * (o.Z - m.Z) > 0 && MathF.Abs(o.X - m.X) + MathF.Abs(o.Z - m.Z) < 60) s -= 60; } }
+                if (s > bs) { bs = s; best = g.Net.NodeAt(i0 + i, j0 + j); }
             }
         return best;
+    }
+    readonly System.Collections.Generic.List<(float X, float Z)> rooms = new(16); int at, after = -1; float ix, iz, inAgain, afterUntil;
+    /// <summary>In the hospital: somebody a goal still asks for, or where the next ones come down the stairs.</summary>
+    bool Wards(World w, Monster m)
+    {
+        var H = g.Hospital; if (H.Empty) return false; if (after >= 0 && (after >= H.People.Count || H.People[after].Gone || w.Time > afterUntil)) { after = -1; if (rnd.Chance(0.3f * (1 - skill))) { idle = rnd.Range(0.2f, 1.2f); return true; } }
+        if (after < 0) { float bs = 1e9f; for (int i = 0; i < H.People.Count; i++) { var n = H.People[i]; if (n.Gone || !g.Wanted(w.Food.Kind[n.Food])) continue; bool within = H.Inside(n.X, n.Z, 1); float d = MathF.Sqrt((n.X - m.X) * (n.X - m.X) + (n.Z - m.Z) * (n.Z - m.Z)); if (!within && d > 45) continue; if (H.Blocks(m.X, m.Y + 1, m.Z, n.X, m.Y + 1, n.Z)) d = 1.4f * d + 12; d /= rnd.Range(skill, 1); if (d < bs) { bs = d; after = i; } } afterUntil = w.Time + 8; }
+        if (after >= 0) { var n = H.People[after]; m.In.Run = true; if (H.Blocks(m.X, m.Y + 1, m.Z, n.X, m.Y + 1, n.Z)) Way(w, m, n.X, n.Z); else Head(m, n.X, n.Z); return true; }
+        if (H.Within + H.Above == 0) return false; var (x, z) = H.StairsAt; if (MathF.Abs(x - m.X) + MathF.Abs(z - m.Z) > 5) Way(w, m, x, z); return true;
+    }
+    float hideFor, soonAt, armsAt, rayFor, rayYaw; int gun = -1;
+    /// <summary>What a player does with the other keys: the ray at a machine or a building in reach, the tail when they are close, and now and then it goes for a tank to eat it.</summary>
+    void Arms(World w, Monster m)
+    {
+        if (w.Fights?[m.Id] is not { } f) return; if (rayFor > 0) { rayFor -= World.Dt; m.In.Breath = true; m.In.AimYaw = rayYaw; m.In.AimPitch = -0.05f; } if (w.Time < armsAt) return; armsAt = w.Time + rnd.Range(0.6f, 2.4f) * (1.3f - skill); gun = -1; float bd = 110 + 5 * m.R, fx = 0, fz = 0; int close = 0; bool any = false;
+        foreach (var v in w.Troops.Units) { if (!v.Live || v.Falling >= 0 || v.Kind is Combat.Unit.Patrol or Combat.Unit.Eye) continue; float d = MathF.Sqrt((v.X - m.X) * (v.X - m.X) + (v.Z - m.Z) * (v.Z - m.Z)); if (d < 2.6f * m.R && !v.Flies) close++; if (d < bd && (v.Food >= 0 || f.RayLevel > 0) && (d < 45 || !Shut(w, m, v.X, v.Z))) { bd = d; any = true; fx = v.X; fz = v.Z; gun = !v.Flies && d < 60 + 2 * m.R && !Shut(w, m, v.X, v.Z) && rnd.Chance(0.3f + 0.6f * skill) ? v.Food : -1; } }
+        if (close > 0 && rnd.Chance(skill)) m.In.Sweep = true; if (!any && g.Fort is { Chase: false } && g.Next(out float x, out float z)) { any = MathF.Abs(x - m.X) + MathF.Abs(z - m.Z) < 9 * m.R; fx = x; fz = z; } if (any && f.RayLevel > 0 && f.Heat > 0.5f && rnd.Chance(0.35f + 0.6f * skill)) { rayFor = 1.2f; rayYaw = MathF.Atan2(fx - m.X, fz - m.Z) + rnd.Range(-0.25f, 0.25f) * (1 - skill); }
+    }
+    /// <summary>Chapters 5 and 6: hurt, it leaves and eats elsewhere; otherwise to the next thing to break, with a meal on the way.</summary>
+    bool War(World w, Monster m)
+    {
+        var A = g.Army; if (m.Health < 0.25f + 0.2f * skill && hideFor <= 0) { hideFor = 9; goal = Around(w, m, A.Lx, A.Lz, false); again = 0; if (g.Fort is { } f0 && f0.Inside(g.Net.At(goal).X, g.Net.At(goal).Z, 8)) { var (gx0, gz0) = f0.At(0, f0.HalfV + 110); goal = g.Net.NodeAt(g.Net.Column(gx0), g.Net.Row(gz0)); } }
+        if (hideFor > 0 && g.Fort is not { Chase: true }) { hideFor -= World.Dt; if (m.Health > 0.75f) hideFor = 0; var (hx, hz) = g.Net.At(goal); m.In.Run = true; if (MathF.Abs(hx - m.X) + MathF.Abs(hz - m.Z) < 6 + m.R) { goal = Around(w, m, A.Lx, A.Lz, false); again = 0; } Way(w, m, hx, hz); return true; }
+        if (g.Fort is { Chase: true } fo) { var (sx, sz) = fo.Sea; m.In.Run = true; if (Shut(w, m, sx, sz) && w.Island.Inland(m.X, m.Z) > 60) Way(w, m, sx, sz); else Head(m, sx, sz); return true; } Arms(w, m); if (gun >= 0 && w.Food.Alive[gun] && w.Food.Size[gun] <= m.MaxFood) { m.In.Run = true; Head(m, w.Food.X[gun], w.Food.Z[gun]); return true; } if (!g.Next(out float x, out float z)) return false; float d = MathF.Sqrt((x - m.X) * (x - m.X) + (z - m.Z) * (z - m.Z)); if (g.Fort is { } fort && prey >= 0 && w.Food.Alive[prey] && (FoodKind)w.Food.Kind[prey] == FoodKind.Debris && w.Food.Size[prey] < m.MaxFood) return false; if (prey >= 0 && d > 14 && w.Food.Alive[prey] && MathF.Abs(w.Food.X[prey] - m.X) + MathF.Abs(w.Food.Z[prey] - m.Z) < 12 + 3 * m.R || d > 14 && (g.Fort == null || m.R < 12) && w.Time > soonAt && (soonAt = w.Time + rnd.Range(1.5f, 5) * (1.4f - skill)) > 0) return false;
+        m.In.Run = true; if (d < (g.Fort != null ? 60 : 14) + 2 * m.R && (g.Fort != null || !Shut(w, m, x, z))) { if (d < 3) { x = m.X + MathF.Sin(m.Yaw) * 9; z = m.Z + MathF.Cos(m.Yaw) * 9; } Head(m, x, z); if (w.Tick % 40 == 0) m.In.Bite = true; } else Way(w, m, x, z); return true;
     }
     int goal = -1;
     bool Town(World w, Monster m)
@@ -48,7 +84,7 @@ public sealed class StoryPilot
         if (flee > 0) { flee -= World.Dt; var (x, z) = P.At(goal); m.In.Run = true; if (MathF.Abs(x - m.X) + MathF.Abs(z - m.Z) < 6 + m.R) { if (P.Eyes || m.Health < 0.7f && P.Heat > 0.3f) { goal = Around(w, m, P.Lx, P.Lz, false); again = 0; } else flee = 0; } Way(w, m, x, z); return true; }
         if (!leaving || P.Heat <= 0) return false; if (goal < 0 || w.Time > until) { until = w.Time + 6; goal = Around(w, m, P.Lx, P.Lz, false); again = 0; } var (gx1, gz1) = P.At(goal); m.In.Run = true; Way(w, m, gx1, gz1); return true;
     }
-    static void Head(Monster m, float x, float z) { float dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; m.In.MoveX = dx / d; m.In.MoveZ = dz / d; }
+    void Head(Monster m, float x, float z) { if (g.Fort is { } f) f.Round(m, 0.5f * m.R + 2, ref x, ref z); float dx = x - m.X, dz = z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; m.In.MoveX = dx / d; m.In.MoveZ = dz / d; }
     int Pick(World w, Monster m)
     {
         var F = w.Food; int best = -1; float bs = 0;

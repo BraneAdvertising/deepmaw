@@ -34,7 +34,7 @@ public partial class SurvivalGame : Node3D
     {
         shot = Main.Arg("shot"); shotAfter = Main.ArgF("after", 2); if (Main.Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
         if (Linked != null) { World = Of; Game = Linked; town = World.Town; shot = null; } else { World = new World(Setup); Populate.Town(World); town = World.Town; Game = new Survival(World, Setup.Rules, town); Game.Settle(town, Setup.Seed); } var p = Game.Person; if (Linked == null && (shot != null || Main.Arg("bot") != null)) runner = new Runner(Game, Main.ArgF("skill", 0.6f), Setup.Seed);
-        AddChild(stage = new Stage(World, World.Setup.Hour)); AddChild(new Quality()); AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); Things(); Helicopter();
+        AddChild(stage = new Stage(World, World.Setup.Hour)); AddChild(new Quality()); AddChild(sea = new SeaView(World.Island, World.Sea)); stage.Splash.Sea = sea; AddChild(under = new UnderWater()); Things(); Helicopter();
         foreach (var h in Game.Hunters) { var v = new KaijuView(h.M, World); AddChild(v); Look.Edge(v); CoreView.Dress(v, h.M.Species); views.Add((h.M, v)); }
         aim = new ChaseCamera(Game.Hunters[0].M) { Yaw = MathF.Atan2(-p.X, -p.Z), Pitch = 0.12f, Near = 0.05f, Far = 6000 }; Eye = aim; AddChild(aim); aim.MakeCurrent(); AddChild(Controls = new Controls(aim)); Keep(); if (shot == null) { AddChild(sound = new Sounds.SoundView(World, null) { Arm = 6, ListenerR = 0.35f, Sky = stage.Look }); sound.Around.Survival = true; }
     }

@@ -26,6 +26,6 @@ public partial class CoreView : Node3D
     }
     static Color Coat(Species s) => s switch { Species.Gormaul => new Color(0.75f, 0.16f, 0.05f, 0.55f), Species.Skritch => new Color(0.55f, 0.6f, 0.05f, 0.55f), Species.Ferrox => new Color(0.55f, 0.58f, 0.65f, 0.6f), _ => new Color(0.1f, 0.3f, 0.6f, 0.4f) };
     /// <summary>Nothing to do once the species has its own models.</summary>
-    public static void Dress(Node view, Species s) { if (ResourceLoader.Exists($"res://assets/kaiju/{s.ToString().ToLowerInvariant()}_f0.glb")) return; Put(view, new StandardMaterial3D { AlbedoColor = Coat(s), Roughness = 0.8f, Transparency = BaseMaterial3D.TransparencyEnum.Alpha }); }
+    public static void Dress(Node view, Species s) { if (ResourceLoader.Exists(KaijuModel.File(s, 0))) return; Put(view, new StandardMaterial3D { AlbedoColor = Coat(s), Roughness = 0.8f, Transparency = BaseMaterial3D.TransparencyEnum.Alpha }); }
     static void Put(Node n, Material coat) { if (n is GeometryInstance3D g) g.MaterialOverlay = coat; foreach (var c in n.GetChildren()) Put(c, coat); }
 }

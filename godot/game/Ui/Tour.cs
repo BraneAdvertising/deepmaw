@@ -23,7 +23,7 @@ public partial class Tour : Node
         if (pad) { var b = a switch { "up" => JoyButton.DpadUp, "down" => JoyButton.DpadDown, "left" => JoyButton.DpadLeft, "right" => JoyButton.DpadRight, "ok" => JoyButton.A, "back" => JoyButton.B, "next" => JoyButton.RightShoulder, "pause" => JoyButton.Start, _ => JoyButton.Invalid }; if (b == JoyButton.Invalid) { int p = UiSettings.PadOf(a); return p >= UiSettings.Trigger ? new InputEventJoypadMotion { Axis = (JoyAxis)(p - UiSettings.Trigger), AxisValue = down ? 1 : 0 } : new InputEventJoypadButton { ButtonIndex = (JoyButton)p, Pressed = down }; } return new InputEventJoypadButton { ButtonIndex = b, Pressed = down }; }
         var k = a switch { "up" => Key.Up, "down" => Key.Down, "left" => Key.Left, "right" => Key.Right, "ok" => Key.Enter, "back" or "pause" => Key.Escape, "next" => Key.Right, _ => UiSettings.KeyOf(a) }; return new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = down };
     }
-    async Task Press(string a) { Input.ParseInputEvent(Event(a, pad, true)); await Pictures(2); Input.ParseInputEvent(Event(a, pad, false)); await Pictures(2); }
+    async Task Press(string a) { Input.ParseInputEvent(Event(a, pad, true)); await Pictures(2); Input.ParseInputEvent(Event(a, pad, false)); await Pictures(2); if (Main.Arg("tell") != null) GD.Print($"TOUR      {a} -> {Focus()}"); }
     void Stick(float v) { if (pad) Input.ParseInputEvent(new InputEventJoypadMotion { Axis = JoyAxis.LeftY, AxisValue = -v }); else Input.ParseInputEvent(new InputEventKey { Keycode = Key.W, PhysicalKeycode = Key.W, Pressed = v > 0 }); }
 
     // ---- what an eye sees

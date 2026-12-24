@@ -12,6 +12,8 @@ public partial class ChaseCamera : Camera3D
     public float Yaw, Pitch = 0.24f, Zoom = 1; float arm, shake, room = 1, dip, think, swing, lift, toSwing, toLift, aside, hand = 1; public float Arm => arm; Vector3 target; bool first = true;
     /// <summary>Set by scenes other than Main (online).</summary>
     public Island Ground;
+    /// <summary>The world and the fight, for the duel view, in scenes other than Main.</summary>
+    public World Scene; public Core.Combat.Brawl Fights;
     /// <summary>The houses it must not stand in; Main's own without this.</summary>
     public Town Houses;
     /// <summary>Stands aside in a fight (fight lane).</summary>
@@ -36,7 +38,7 @@ public partial class ChaseCamera : Camera3D
     public void Follow(float blend, float dt)
     {
         float r = Num.Lerp(who.PrevR, who.R, blend); var p = new Vector3(Num.Lerp(who.PrevX, who.X, blend), Num.Lerp(who.PrevY, who.Y, blend), Num.Lerp(who.PrevZ, who.Z, blend));
-        float want = (4.8f * r + 5.5f * Growth.Small(r)) * Zoom; Fight.Follow((GetParent() as Main)?.World, who, Yaw, want, dt); want *= Fight.Far; float yaw = Yaw + Fight.Swing; bool start = first; arm = first ? want : Num.Damp(arm, want, 3, dt);
+        float want = (4.8f * r + 5.5f * Growth.Small(r)) * Zoom; Fight.Follow((GetParent() as Main)?.World ?? Scene, Fights, who, Yaw, want, dt); want *= Fight.Far; float yaw = Yaw + Fight.Swing; bool start = first; arm = first ? want : Num.Damp(arm, want, 3, dt);
         var goal = p + Vector3.Up * 1.35f * r + Fight.Shift; target = first ? goal : target.Lerp(goal, 1 - MathF.Exp(-12 * dt)); first = false; var town = Houses ?? (GetParent() as Main)?.World.Town; Find(town, yaw, r, start ? 0 : dt); if (start) { swing = toSwing; lift = toLift; }
         var dir = Way(yaw + swing, Pitch + lift);
         // a house between the hero and the eye: come closer at once, go back slowly

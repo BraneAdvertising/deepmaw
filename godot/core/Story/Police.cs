@@ -18,7 +18,7 @@ public sealed class Police : ISystem
 {
     const int Cars = 4; const float FirstCall = 3, Gap = 6, CarSpeed = 17, SightNight = 20, SightTorch = 34, TorchCone = 0.32f, Fov = 1.15f, Gain = 0.9f, GainNear = 7, HotMul = 2.2f, Loss = 0.3f, Grace = 1.6f, AimTime = 0.55f, FireGap = 0.75f, FireJitter = 0.7f, ShotHp = 0.065f, ShotRef = 1.7f, ShotMin = 0.08f,
         SeenHeat = 2.2f, EatSeen = 0.65f, EatHidden = 0.12f, CopHeat = 1.2f, CarHeat = 0.6f, Witness = 22, CoolDelay = 10, CoolHot = 0.07f, CoolLow = 0.05f, SearchTime = 18, AreaBase = 70, AreaPer = 16, AreaHold = 1.5f, AreaCool = 1.1f, Run = 5.2f, Walk = 1.8f, Look = 1.3f, Engage = 26;
-    readonly World w; readonly Monster hero; readonly ShoreLife life; readonly ICover cover; readonly Rng r; readonly int copKind, carKind; readonly int[] from; readonly int[] queue; readonly int[] near = new int[64];
+    readonly World w; readonly Monster hero; readonly ShoreLife life; readonly ICover cover; readonly Rng r; readonly int copKind, carKind; readonly int[] near = new int[64];
     public readonly Cruiser[] Fleet = new Cruiser[Cars]; public readonly List<Bang> Bangs = new(16); public event Action<Radio> Said;
     public float Heat { get; private set; } = 1.8f; public float Lx { get; private set; } public float Lz { get; private set; } public bool Eyes { get; private set; } public bool Leaving { get; private set; } public bool Captured { get; private set; } public int Eaten { get; private set; }
     float t, lastSeen = -99, call = -99, next = FirstCall, outside, spoke = -99; bool hot = true, saidOut; public float Harm = 1;
@@ -30,21 +30,19 @@ public sealed class Police : ISystem
 
     public Police(World w, Monster hero, ShoreLife life, ICover cover, uint seed, Crossings streets = null)
     {
-        this.w = w; this.hero = hero; this.life = life; this.cover = cover; r = new Rng(seed ^ 0x90a1); Lx = hero.X; Lz = hero.Z; copKind = Shore.IndexOf("cop"); carKind = Shore.IndexOf("police"); net = streets ?? Crossings.Grid(w); int n = net.Columns * net.Rows; from = new int[n]; queue = new int[n]; for (int i = 0; i < Cars; i++) { Fleet[i] = new Cruiser(); foreach (var o in Fleet[i].Crew) o.Car = i; }
+        this.w = w; this.hero = hero; this.life = life; this.cover = cover; r = new Rng(seed ^ 0x90a1); Lx = hero.X; Lz = hero.Z; copKind = Shore.IndexOf("cop"); carKind = Shore.IndexOf("police"); net = streets ?? Crossings.Grid(w); for (int i = 0; i < Cars; i++) { Fleet[i] = new Cruiser(); foreach (var o in Fleet[i].Crew) o.Car = i; }
     }
     void Say(Radio s) => Said?.Invoke(s);
+    /// <summary>How many cruisers there are for this chapter.</summary>
+    public int Most = Cars;
+    /// <summary>Nobody is looking for it yet (chapter 4 begins like that).</summary>
+    public void Cold() { Heat = 0; hot = false; t = 0.001f; }
+    /// <summary>A guard telephones: it is here (web: callPolice in js/story_hospital.js).</summary>
+    public void Call(float x, float z) { Heat = MathF.Min(3.2f, MathF.Max(Heat, 1.4f) + 0.4f); Lx = x; Lz = z; lastSeen = t; next = MathF.Min(next, 4); }
 
     // ------------------------------------------------------------------ the streets: crossings of columns and rows
-    const float Lane = 0.21f * Scatter.Street; readonly Crossings net; int Node(int i, int j) => j * net.Columns + i; int Ni(int n) => n % net.Columns; int Nj(int n) => n / net.Columns;
-    int Nearest(float x, float z) { int a = net.Column(x), b = net.Row(z), best = -1; float bd = 1e9f; for (int j = b - 3; j <= b + 3; j++) for (int i = a - 3; i <= a + 3; i++) { if (!net.Open(i, j)) continue; float d = MathF.Abs(net.X(i) - x) + MathF.Abs(net.Z(j) - z); if (d < bd) { bd = d; best = Node(i, j); } } return best; }
-    /// <summary>The way from crossing to crossing, fewest first; into way.</summary>
-    public bool Route(float ax, float az, float bx, float bz, List<int> way)
-    {
-        way.Clear(); int a = Nearest(ax, az), b = Nearest(bx, bz); if (a < 0 || b < 0) return false; Array.Fill(from, -1); int h = 0, e = 0; queue[e++] = b; from[b] = b;
-        while (h < e && from[a] < 0) { int n = queue[h++], i = Ni(n), j = Nj(n); for (int k = 0; k < 4; k++) { int x = i + (k == 0 ? 1 : k == 1 ? -1 : 0), z = j + (k == 2 ? 1 : k == 3 ? -1 : 0); if (!net.Open(x, z) || !net.Joined(i, j, x, z)) continue; int q = Node(x, z); if (from[q] >= 0) continue; from[q] = n; queue[e++] = q; } }
-        if (from[a] < 0) return false; for (int n = a, g = 0; g < 300; g++) { way.Add(n); if (n == b) break; n = from[n]; } return true;
-    }
-    public (float X, float Z) At(int node) => (net.X(Ni(node)), net.Z(Nj(node))); public Crossings Net => net; public int NodeAt(int i, int j) => Node(i, j);
+    const float Lane = 0.21f * Scatter.Street; readonly Crossings net; int Ni(int n) => n % net.Columns; int Nj(int n) => n / net.Columns;
+    public bool Route(float ax, float az, float bx, float bz, List<int> way) => net.Route(ax, az, bx, bz, way); public (float X, float Z) At(int node) => net.At(node); public Crossings Net => net; public int NodeAt(int i, int j) => net.NodeAt(i, j);
     bool Blocked(float ax, float az, float bx, float bz, float y) => cover.Blocks(ax, y + 1.4f, az, bx, y + MathF.Max(0.6f, MathF.Min(1.6f * hero.R, 3)), bz);
 
     // ------------------------------------------------------------------ what the monster does
@@ -72,7 +70,7 @@ public sealed class Police : ISystem
         bool away = Heat > 0 && !Eyes && Dist(Lx, Lz) > AreaR; outside = away ? outside + dt : 0; Leaving = outside > AreaHold; if (Leaving) { if (Heat >= 0.3f && !saidOut) { saidOut = true; Say(Radio.Outside); } Heat = MathF.Max(0, Heat - dt * AreaCool); } else if (Heat >= 0.3f && !away) saidOut = false;
         if (hot && Heat < 0.3f) { Say(Radio.Lost); foreach (var c in Fleet) foreach (var o in c.Crew) if (o.Food >= 0) { o.Duty = Duty.Return; o.Aware = 0; } } hot = Heat >= 0.3f;
         still = Heat <= 0 && Wanted ? still + dt : 0; if (still > 15) { still = 0; Reported(1.2f); call = t; Say(Radio.Report); }
-        next -= dt; int want = Heat < 0.3f ? 0 : Math.Min(Cars, (int)MathF.Ceiling(Heat - 0.2f)); if (want > active && next <= 0) { next = Gap; Send(); }
+        next -= dt; int want = Heat < 0.3f ? 0 : Math.Min(Most, (int)MathF.Ceiling(Heat - 0.2f)); if (want > active && next <= 0) { next = Gap; Send(); }
     }
     float Dist(float x, float z) => MathF.Sqrt((hero.X - x) * (hero.X - x) + (hero.Z - z) * (hero.Z - z));
 

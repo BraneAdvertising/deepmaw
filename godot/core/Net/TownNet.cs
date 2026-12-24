@@ -12,11 +12,11 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    private const byte Struck = 4, Sum = 5, Rooms = 6; private const float Grid = 64; private Breaking? Broken => World.Breaking;
+    private const byte Struck = 4, Sum = 5, Rooms = 6, Dug = 12; private const float Grid = 64; private Breaking? Broken => World.Breaking;
     private readonly List<int> _sorted = new(); private readonly Queue<int> _wanted = new();
 
     // ---- host
-    private void TownBegins() { if (Broken == null) return; if (_host) Broken.Told = Tell; else Broken.Follows = true; }
+    private void TownBegins() { if (Broken == null) return; if (_host) { Broken.Told = Tell; Broken.ToldDug = (t, x, z, r, v) => { _lastHit = (int)t; _new.Add(new WorldEvent { Kind = Dug, A = (int)t, C = G(x), D = G(z), E = G(r), F = G(v) }); }; } else Broken.Follows = true; }
     private static int G(float v) => (int)MathF.Round(v * Grid);
     private int _lastHit; private bool _sumDue; private void Tell(Breaking.Struck s) { _lastHit = (int)s.Tick; _new.Add(new WorldEvent { Kind = Struck, A = (int)s.Tick, B = (int)s.Kind | (s.Late ? 4 : 0) | s.Most << 3, C = G(s.Ax), D = G(s.Ay), E = G(s.Az), F = G(s.R), G = G(s.Bx - s.Ax), H = G(s.By - s.Ay), I = G(s.Bz - s.Az), J = s.Who + 1 }); }
     private readonly Dictionary<int, int> _summed = new(); private readonly List<int> _order = new(); private readonly HashSet<int> _known = new(); private int _turn;
@@ -56,6 +56,7 @@ public sealed partial class WorldSim
         {
             WorldEvent e = _hits[_hitAt]; if (e.A > _town || !late && (e.Kind == Sum || e.Kind == Struck && (e.B & 4) != 0)) return;
             if (e.Kind == Struck) { float x = e.C / Grid, y = e.D / Grid, z = e.E / Grid; Broken!.Strike((BlowKind)(e.B & 3), x, y, z, x + e.G / Grid, y + e.H / Grid, z + e.I / Grid, e.F / Grid, e.J - 1, e.B >> 3); }
+            else if (e.Kind == Dug) Broken!.Mounds.Take(e.C / Grid, e.D / Grid, e.E / Grid, e.F / Grid);
             else if (e.Kind == Sum) { if (!Broken!.Houses.TryGetValue(e.B, out House? h) || SumOf(h) != e.C) { HousesSetRight++; if (!_doubts.Contains(e.B)) _doubts.Enqueue(e.B); } }
             else Become(e);
         }
