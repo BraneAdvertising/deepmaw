@@ -55,9 +55,9 @@ FRIEND    the others join. It costs nothing and needs no account.
 
 SLOW?     Settings, Graphics: Low, Medium, High, Ultra. It changes at once.
 
-SEND ME   Please double click "Speed test.cmd" once. It plays nine places at
-          every graphics level by itself, about five minutes, then shows a
-          table. Press "Copy the result" and paste it into your message.
+SEND ME   Please double click "Speed test.cmd" once. It plays eleven
+          places at every graphics level by itself, five to six minutes, then
+          shows a table. Press "Copy the result" and paste it into your message.
 
           The numbers are also in "DEEPMAW speed test result.txt" beside
           DEEPMAW.exe.

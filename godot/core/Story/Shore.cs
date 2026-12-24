@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic;
 namespace Deepmaw.Core.Story;
 
-public enum Habit : byte { Still, Drift, Swim, Bob, Scuttle, Roam, Walk }
+public enum Habit : byte { Still, Drift, Swim, Bob, Scuttle, Roam, Walk, /* boats: a round on the open water */ Sail }
 /// <summary>What a goal asks for: sea creatures, critters of the sand, a dog, a person; anything else is a thing.</summary>
 [Flags] public enum Tribe : byte { Thing = 0, Life = 1, Sand = 2, Dog = 4, Person = 8, Officer = 16 }
 
@@ -32,6 +32,7 @@ public static class Shore
         new("ward_bed", 1.6f, 0.6f), new("cot", 1.4f, 0.4f), new("table", 1.7f, 0.6f), new("chair", 0.62f, 0.5f), new("desk", 1.2f, 0.5f), new("counter", 1.6f, 0.6f), new("reception", 2, 0.6f), new("cabinet", 1.05f, 0.6f), new("plantpot", 0.9f, 0.4f), new("ambulance", 4.1f, 0.9f),
         /* the army on foot (models in assets/story/army.glb; the jeep is the patrol car of assets/army) */
         new("soldier", 1.35f, 1, Habit.Still, 1.5f, P | Tribe.Officer), new("jeep", 3.7f, 0.8f),
+        /* chapter 7, out at sea; what they weigh is set by core/Story/Abyss.cs */ new("trawler", 7.5f, 1, Habit.Sail, 4.2f), new("yacht", 5.5f, 1, Habit.Sail, 5), new("ferry", 11, 1, Habit.Sail, 5.5f),
     };
     public static bool Is(int foodKind) => foodKind >= First && foodKind < First + Kinds.Length;
     public static ShoreKind Of(int foodKind) => Kinds[foodKind - First];
@@ -131,7 +132,7 @@ public sealed class ShoreLife : ISystem
 
     public int Put(int k, float x, float y, float z, float yaw, float s, Habit h, float room, bool hunter = false)
     {
-        var K = Shore.Kinds[k]; if (h == Habit.Swim || h == Habit.Bob) y = -r.Range(0.04f, 0.22f) * MathF.Min(1, s * K.Size * 2);
+        var K = Shore.Kinds[k]; if (h is Habit.Swim or Habit.Bob) y = -r.Range(0.04f, 0.22f) * MathF.Min(1, s * K.Size * 2);
         /* the web weighs a thing as half a cube of its size, a monster as a ball: 0.5 / 4.19 */
         int f = w.Food.Add((FoodKind)(Shore.First + k), x, y, z, yaw, K.Size * s, 0.11937f * K.Mul), i = all.Count; all.Add(f);
         if (i == scale.Length) { int n = i * 2; Array.Resize(ref scale, n); Array.Resize(ref hx, n); Array.Resize(ref hz, n); Array.Resize(ref area, n); Array.Resize(ref aim, n); Array.Resize(ref until, n); Array.Resize(ref tired, n); Array.Resize(ref ready, n); Array.Resize(ref wind, n); Array.Resize(ref chase, n); Array.Resize(ref habit, n); Array.Resize(ref hunts, n); }
@@ -151,7 +152,7 @@ public sealed class ShoreLife : ISystem
         for (int i = 0; i < all.Count; i++) if (wind[i] >= 0) gang++;
         for (int i = 0; i < all.Count; i++)
         {
-            int f = all[i]; var F = w.Food; if (!F.Alive[f] || habit[i] == Habit.Still) continue; float dx = Hero.X - F.X[f], dz = Hero.Z - F.Z[f], d2 = dx * dx + dz * dz; int who = 0; if (Friend is { Alive: true } o) { float ex = o.X - F.X[f], ez = o.Z - F.Z[f], e2 = ex * ex + ez * ez; if (e2 < d2) { dx = ex; dz = ez; d2 = e2; who = 1; } } int each = d2 < 1600 ? 1 : d2 < 10000 ? 4 : 16; if (each > 1 && (w.Tick + i) % each != 0) continue;
+            int f = all[i]; var F = w.Food; if (!F.Alive[f] || habit[i] == Habit.Still) continue; float dx = Hero.X - F.X[f], dz = Hero.Z - F.Z[f], d2 = dx * dx + dz * dz; int who = 0; if (Friend is { Alive: true } o) { float ex = o.X - F.X[f], ez = o.Z - F.Z[f], e2 = ex * ex + ez * ez; if (e2 < d2) { dx = ex; dz = ez; d2 = e2; who = 1; } } int each = d2 < 1600 || habit[i] == Habit.Sail ? 1 : d2 < 10000 ? 4 : 16; if (each > 1 && (w.Tick + i) % each != 0) continue;
             One(i, f, dx, dz, MathF.Sqrt(d2) + 1e-3f, dt * each, who);
         }
     }
@@ -182,6 +183,7 @@ public sealed class ShoreLife : ISystem
         bool prey = size < 0.98f * m.MaxFood && !Safe;
         switch (h)
         {
+            case Habit.Sail: { float a = MathF.Atan2(x - hx[i], z - hz[i]) + sp / MathF.Max(20, area[i]) * dt, gx = hx[i] + MathF.Sin(a) * area[i], gz = hz[i] + MathF.Cos(a) * area[i]; if (MathF.Abs(gx - x) + MathF.Abs(gz - z) > 3) { yaw = Turn(yaw, MathF.Atan2(gx - x, gz - z), 0.5f * dt); x += MathF.Sin(yaw) * sp * dt; z += MathF.Cos(yaw) * sp * dt; } else { yaw = Turn(yaw, a + MathF.PI / 2, 0.5f * dt); x = gx; z = gz; } F.Move(f, x, w.Sea.Height(x, z, w.Time), z, yaw); return; }
             case Habit.Drift: F.Move(f, x, w.Sea.Height(x, z, w.Time), z, yaw + 0.1f * dt); return;
             case Habit.Bob: { float t = w.Time * 0.5f + i; F.Move(f, x + MathF.Sin(t) * 0.12f * dt, -K.Deep * s * 0.5f + 0.06f * s * MathF.Sin(t * 2.2f), z + MathF.Cos(t * 0.8f) * 0.12f * dt, yaw); return; }
             case Habit.Swim:

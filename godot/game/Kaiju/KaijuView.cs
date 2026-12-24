@@ -91,7 +91,8 @@ public partial class KaijuView : Node3D
     void Flesh(Body b, Mover mv)
     {
         bool on = mv.Wobble > 0.001f && level == 0; if (!on && !soft) return; soft = on; for (int i = 0; i < Mover.Softs; i++) { var a = mv.SoftAt[i]; var y = mv.SoftBy[i]; var z = mv.SoftLate[i]; softAt[i] = new(a.X, a.Y, a.Z, a.W); softBy[i] = new(y.X, y.Y, y.Z, y.W); softLate[i] = new(z.X, z.Y, z.Z, z.W); }
-        void Give(ShaderMaterial h) { h.SetShaderParameter(Names.Of("fleshy"), on ? 1f : 0f); if (!on) return; h.SetShaderParameter(Names.Of("flesh_at"), softAt); h.SetShaderParameter(Names.Of("flesh_by"), softBy); h.SetShaderParameter(Names.Of("flesh_late"), softLate); } foreach (var h in b.Hides) Give(h); if (b.Plain.TryGetValue("fur", out var fur)) Give(fur);
+        using Variant at = softAt, by = softBy, late = softLate; /* wrapped once for all materials and let go at once: left to the finalizers these were nine tenths of all handles of a match */
+        void Give(ShaderMaterial h) { h.SetShaderParameter(Names.Of("fleshy"), on ? 1f : 0f); if (!on) return; h.SetShaderParameter(Names.Of("flesh_at"), at); h.SetShaderParameter(Names.Of("flesh_by"), by); h.SetShaderParameter(Names.Of("flesh_late"), late); } foreach (var h in b.Hides) Give(h); if (b.Plain.TryGetValue("fur", out var fur)) Give(fur);
     }
     int level; FerroxJets jets;
     /// <summary>What is torn off is drawn in to a stump; it grows out again from there.</summary>

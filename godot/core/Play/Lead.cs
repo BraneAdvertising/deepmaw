@@ -18,8 +18,9 @@ public sealed class Lead
     /// <summary>Once a step or once a picture; it works once a second.</summary>
     public void Step(World w, Monster m)
     {
-        if (w.Time < next) return; next = w.Time + 1; if (!m.Alive) { Reset(); next = w.Time + 1; return; }
-        float all = m.Mass + m.Stomach, was = past[seconds % past.Length]; past[seconds++ % past.Length] = all;
+        if (w.Time < next) return; if (!m.Alive) { Reset(); next = w.Time + 1; return; }
+        /* a slow picture may cover several seconds: each of them counts */
+        float all = m.Mass + m.Stomach, was = all; if (next <= 0) next = w.Time; for (int i = 0; i < 2 * past.Length && next <= w.Time; i++, next++) { was = past[seconds % past.Length]; past[seconds++ % past.Length] = all; } if (next <= w.Time) next = w.Time + 1;
         if (On)
         {
             /* there, or fed on the way: the sign has done its work. Every ten seconds it looks again, the place may be empty by now */
