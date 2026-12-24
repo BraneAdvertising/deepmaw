@@ -34,14 +34,14 @@ Kept by the sound lane. Nobody in this lane can hear: everything here is measure
 
 | | before | after |
 |---|---|---|
-| step | -15 / -15 / -15 / -15 | -31 / -25 / -22 / -19 |
-| roar of DEEPMAW | -18 / -18 / -18 / -18 | -25 / -18 / -16 / -13 |
-| blow that lands | -29 / -26 / -24 / -22 | -26 / -22 / -18 / -16 |
-| chomp | -31 / -27 / -26 / -24 | -28 / -21 / -19 / -17 |
+| step | -15 / -15 / -15 / -15 | -31 / -26 / -21 / -19 |
+| roar of DEEPMAW | -18 / -18 / -18 / -18 | -24 / -19 / -15 / -14 |
+| blow that lands | -29 / -26 / -24 / -22 | -26 / -21 / -18 / -17 |
+| chomp | -31 / -27 / -26 / -24 | -28 / -22 / -19 / -18 |
 | heat ray, held | -17 / -15 / -14 / -13 | -24 / -20 / -19 / -18 |
 | car alarm | -48 | -27 / -27 / -28 / -30 |
 
-Spectrograms: docs/art/r33/sound_places.jpg (places), sound_score.jpg (seams, and calm / hunt / fight / boss).
+Spectrograms: docs/art/r33/sound_places.jpg (places), sound_score.jpg (seams, and calm / hunt / fight / boss), sound_ray.jpg (the ray on houses at R 45, before and after; the calls of one recorded play laid over each other five times). Voices are chosen by chance, so single measurements differ by 2 dB or so.
 
 ## The recorded files
 
