@@ -4,8 +4,8 @@
 # Rendering is software, so timings mean nothing: trust error lists and counts.
 cd "$(dirname "$0")"; mkdir -p out; export H_PORT=${H_PORT:-8890}; fail=0
 JOBS=${JOBS:-1}; n=0
-one() { local name=$1 port=$2; shift 2; if H_PORT=$port timeout ${T:-480} "$@" > out/$name.log 2>&1 && ! grep -qE 'errs \[".|ERRS \[".|FAIL' out/$name.log; then echo "PASS $name"; else echo "FAIL $name (see tools/test/out/$name.log)"; echo $name >> out/failed.txt; fi; }
-: > out/failed.txt
+one() { local name=$1 port=$2 t0=$SECONDS; shift 2; if H_PORT=$port timeout ${T:-480} "$@" > out/$name.log 2>&1 && ! grep -qE 'errs \[".|ERRS \[".|FAIL|^EXC' out/$name.log; then echo "PASS $name"; else echo "FAIL $name (see tools/test/out/$name.log)"; echo $name >> out/failed.txt; fi; echo "$((SECONDS-t0)) $name" >> out/times.txt; }
+: > out/failed.txt; : > out/times.txt   # times.txt: seconds and name of every test
 # JOBS=3 runs three tests at a time, each on its own port (4 cores: not more than 3); what depends on real time (audio_stress) then runs alone at the end.
 run() { local name=$1; n=$((n+1)); if [ "$JOBS" -gt 1 ]; then if [ "$name" = audio_stress ]; then late=1; return; fi; while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; T=$([ "$name" = storywx ] && echo 2400 || echo 900) one "$name" $((H_PORT+n)) "${@:2}" & else one "$name" $H_PORT "${@:2}"; fi; }
 run storywx node story_weather.js
@@ -38,7 +38,8 @@ run dive    node dive.js
 run breach  node breach.js
 run wet_fight node wet_fight.js
 run swim_anim node swim_anim.js
-run sealife node sealife.js
+run sealife_medium env QS=medium node sealife.js
+run sealife_low env QS=low node sealife.js
 run ocean   node ocean.js
 run shore   node shore.js
 run tris    node tris.js
