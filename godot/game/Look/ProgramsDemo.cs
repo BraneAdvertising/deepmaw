@@ -25,6 +25,7 @@ public partial class ProgramsDemo : Node3D
         return o;
     }
     static long[] Count() => new[] { RenderingServer.RenderingInfo.PipelineCompilationsCanvas, RenderingServer.RenderingInfo.PipelineCompilationsMesh, RenderingServer.RenderingInfo.PipelineCompilationsSurface, RenderingServer.RenderingInfo.PipelineCompilationsDraw, RenderingServer.RenderingInfo.PipelineCompilationsSpecialization }.Select(i => (long)RenderingServer.GetRenderingInfo(i)).ToArray();
+    int raised, page, moves; float shared;   /* --to=high: after two seconds the player asks for this level in the settings, then the match goes on */
     sealed class Ear : ISystem { public Action<World> Hear; public void Step(World w, float dt) => Hear(w); }
     public override void _Ready()
     {
@@ -34,6 +35,8 @@ public partial class ProgramsDemo : Node3D
     public override void _Process(double delta)
     {
         if (main.World.Time < 0.05f) return; if (!on) { on = true; last = Count(); New(); GD.Print($"START after loading: {string.Join(" ", names.Zip(last, (n, c) => $"{n} {c}"))}"); return; }
+        if (Main.Arg("to") is string to) { if (raised == 0 && main.World.Time > 2) { raised = 1; ProcessMode = ProcessModeEnum.Always; main.ProcessMode = ProcessModeEnum.Pausable; GetTree().Paused = true; GetTree().CreateTimer(0.1).Timeout += () => { Ui.UiSettings.Path = "user://no_settings.cfg"; Ui.UiSettings.Set("quality", () => Ui.UiSettings.Quality = to, GetWindow()); raised = 2; }; Readying.Begin(); }
+            if (raised is 1 or 2) { if (raised == 2 && ++page == 4 && Main.Arg("pageshot") is string f) GetViewport().GetTexture().GetImage().SavePng(f); if (Readying.Share != shared) { shared = Readying.Share; moves++; } if (raised == 2 && Readying.Share >= 1) { raised = 3; GetTree().Paused = false; last = Count(); GD.Print($"RAISED to {Quality.Now.Id}, the bar moved {moves} times"); } else return; } }
         pictures++; var now = Count(); var m = main.Player; float T = main.World.Time; double ms = (Time.GetTicksUsec() - at) / 1000.0; at = Time.GetTicksUsec(); if (pictures > 2) worst = Math.Max(worst, ms);
         if (!now.SequenceEqual(last)) { if (!now.Take(4).SequenceEqual(last.Take(4))) bad++; for (int i = 0; i < 5; i++) total[i] += now[i] - last[i]; GD.Print($"BUILT at {T:F1} s, R {m.R:F1}, picture {ms:F0} ms: {string.Join(" ", names.Select((n, i) => (n, d: now[i] - last[i])).Where(x => x.d > 0).Select(x => $"{x.n} +{x.d}"))}; just before: {string.Join(" ", recent)}"); foreach (var x in New().Take(40)) GD.Print("  NEW " + x); last = now; } else New();
         /* the day runs round in the match, each hour of it in the next weather */
@@ -41,6 +44,6 @@ public partial class ProgramsDemo : Node3D
         recent.RemoveAll(x => !x.StartsWith("weather")); if (T > next) { next += 30; recent.Clear(); GD.Print($"AT {T:F0} s R {m.R:F1} alive {main.World.Monsters.Count(x => x.Alive)} houses down {main.World.Town?.Buildings.Count(b => b.Down > 0)}"); }
         float skip = Main.ArgF("skip", 0.25f); if (skip > 0) main.Ahead(() => main.World.Time >= T + skip);   // the time between two pictures is played, not drawn: an effect lasts longer than that
         if (T < Main.ArgF("seconds", 480) && main.World.Match is not { Ending: not Core.Modes.Ending.None } && m.Alive) return;
-        string wrong = Main.Arg("quality") is string asked && Quality.Now.Id != asked ? $" LEVEL {Quality.Now.Id} instead of {asked}," : ""; GD.Print($"RESULT {(bad == 0 && wrong == "" ? "PASS" : "FAIL")}{wrong} level {Quality.Now.Id}, {pictures} pictures, {T:F0} s of a match, {bad} of them waited for new programs; built after loading: {string.Join(" ", names.Zip(total, (n, c) => $"{n} {c}"))}; seen: {string.Join(" ", seen.Select(k => $"{k.Key} {k.Value}"))}; houses down {main.World.Town?.Buildings.Count(b => b.Down > 0)}; at the end R {m.R:F1} at {m.X:F0},{m.Z:F0}"); OS.Kill(OS.GetProcessId());
+        string wrong = Main.Arg("quality") is string asked && Main.Arg("to") == null && Quality.Now.Id != asked ? $" LEVEL {Quality.Now.Id} instead of {asked}," : ""; GD.Print($"RESULT {(bad == 0 && wrong == "" ? "PASS" : "FAIL")}{wrong} level {Quality.Now.Id}, {pictures} pictures, {T:F0} s of a match, {bad} of them waited for new programs; built after loading: {string.Join(" ", names.Zip(total, (n, c) => $"{n} {c}"))}; seen: {string.Join(" ", seen.Select(k => $"{k.Key} {k.Value}"))}; houses down {main.World.Town?.Buildings.Count(b => b.Down > 0)}; at the end R {m.R:F1} at {m.X:F0},{m.Z:F0}"); OS.Kill(OS.GetProcessId());
     }
 }
