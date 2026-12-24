@@ -1,0 +1,63 @@
+using System;
+
+namespace Deepmaw.Core.Combat;
+
+/// <summary>Every number of the fight. Lengths are in radii of the body they belong to, times in seconds, damage in shares of a full health bar (web: CMB in js/combat_core.js, MEL in js/melee.js, BODY in js/body.js).</summary>
+public static class Tuning
+{
+    // health
+    public const float HealthMass = 0.12f;          // a hit that takes this share of the victim's mass empties a full bar ...
+    public const float PvpScale = 0.4f; public static float PvpHealth = 0.62f;   // ... after these two factors between monsters
+    /// <summary>Two rivals take longer over each other, so that the player can find them at it.</summary>
+    public const float RivalsHealth = 0.7f;
+    public const float MaxHit = 0.6f, RegenDelay = 3, Regen = 0.03f, EatHeal = 1.6f, EatHealMost = 0.05f, EatHot = 0.2f;
+    public const float LimpBelow = 0.35f, LimpSlow = 0.18f;
+    // knock-down
+    public const float DownTime = 2.6f, UpHealth = 0.45f, UpSafe = 1.5f, Shed = 0.12f, ShedKeep = 0.7f, Finisher = 3;
+    public const float StunMost = 1.4f, StunGap = 2.5f;
+    // the chomp
+    public const float Chomp = 0.081f, Heavy = 0.55f, CapMass = 2.2f, QuickShare = 0.55f, FreeShare = 0.45f, ClashShare = 0.3f, Tie = 0.055f, TearAt = 0.7f, Guard = 1, FreeGuard = 2.2f, VictimMove = 0.3f;
+    public const float BiteGap = 0.35f, BlowPower = 0.8f;
+    public const float Brace = 0.55f;
+    /// <summary>How long a player's jaws are drawn back (a Normal rival: 0.3): it starts at once, but biting without a thought is answered.</summary>
+    public static float PlayerWind = 0.3f;
+    // the heat ray: levels 1 to 3 differ in width most of all (the owner's wish: level 1 thin, level 3 thick)
+    public static readonly float[] RayWidth = { 0.12f, 0.24f, 0.44f }, RayDamage = { 0.066f, 0.082f, 0.098f }, RayDrain = { 0.26f, 0.22f, 0.18f };
+    public const float RayPvp = 0.45f, RayFill = 0.2f, RayLock = 2.2f, RayBurnLimb = 0.21f;
+    // the sweep
+    public const float SweepDamage = 0.085f, SweepPerLevel = 0.03f, SweepPush = 8.5f;
+    // the dash: a leap along the ground that rams what it meets
+    public const float DashFar = 2.6f, DashTime = 0.45f, RamShare = 0.35f, RamPush = 6;
+    /// <summary>What a beam on its body leaves of a runner's speed.</summary>
+    public const float RaySlow = 0.6f;
+    // the throw
+    public const int ThrowEvery = 3;
+
+    /// <summary>0 a hatchling, 1 a titan: the bigger, the slower (web: big() in js/melee.js).</summary>
+    public static float Big(float r) => Num.Clamp01(MathF.Log2(1 + r / 3) / 4.5f);
+    /// <summary>How much slower a body of this size does things (web: sizeT in js/moves.js).</summary>
+    public static float SizeTime(float r) => Math.Clamp(MathF.Pow(MathF.Max(0.5f, r) / 8, 0.3f), 0.7f, 2);
+    /// <summary>Length of a blow (web: szT in js/blows.js).</summary>
+    public static float BlowTime(float r) => Math.Clamp(0.8f + 0.75f * MathF.Pow(Math.Clamp(r, 0.5f, 150) / 14, 0.42f), 0.85f, 3);
+    public static float RayDraw(float r) => 0.27f * SizeTime(r);
+    public static float RayLength(float r, int level) => ((10 + 7 * r) * (1 + 0.18f * (level - 1)) + 10) * 1.3f;
+    /// <summary>Centre distance at which a's bite can start on v.</summary>
+    public static float Reach(float ra, float rv) => 1.7f * ra + 0.7f * rv;
+    /// <summary>How long a beaten body of this size takes to fall (web: js/finish.js).</summary>
+    public static float FallTime(Species s, float r) { float b = Big(r); (float tot, float fall) = s switch { Species.Gormaul => (0.7f, 1.23f), Species.Skritch => (0.5f, 0.75f), Species.Ferrox => (1, 1.63f), _ => (1.15f, 1) }; return (0.12f + 0.34f * b) * tot + (0.3f + 0.85f * b) * fall; }
+}
+
+/// <summary>How a species uses its body (web: STYLE in js/duel.js, SET in js/blows.js).</summary>
+public sealed record Style(float Ring, float Pace, float CircleMin, float CircleMax, float HoldMin, float HoldMax, float Lunge, float Tell, float Second, float BackTime, float BackPace, float Flank, float Ray, float Sweep, float Meet, float Grit, bool Turns, float Blows)
+{
+    /// <summary>How hard a species hits, so that four ways of fighting are worth the same. Fitted with `test/fight -- fit`.</summary>
+    public static readonly float[] Might = { 1.147f, 1.157f, 1.090f, 0.691f };
+    static readonly Style[] all =
+    {
+        new(1.22f, 0.42f, 1.2f, 2.4f, 0.3f, 0.8f, 0.75f, 0.62f, 0.2f, 0.9f, 0.7f, 0, 0.5f, 0.7f, 0.55f, 1.2f, false, 0.25f),      // DEEPMAW bites and holds
+        new(1.7f, 0.34f, 0.8f, 1.6f, 1, 2.2f, 0.5f, 0.5f, 0.1f, 1.2f, 0.62f, 0, 0.95f, 0.9f, 0.9f, 1, false, 0.5f),               // FERROX keeps away, braces, fires
+        new(1.3f, 0.5f, 0.7f, 1.5f, 0.3f, 0.7f, 0.9f, 0.8f, 0.35f, 0.6f, 0.5f, 0, 0.35f, 0.6f, 0.8f, 0.8f, false, 0.55f),          // GORMAUL charges, pounds, throws
+        new(1.35f, 0.72f, 0.8f, 1.9f, 0.1f, 0.3f, 1, 0.2f, 0, 1.5f, 1, 0.55f, 0.35f, 0.8f, 0.2f, 2.2f, true, 0.25f),              // SKRITCH darts in at the side and out again
+    };
+    public static Style Of(Species s) => all[(int)s];
+}

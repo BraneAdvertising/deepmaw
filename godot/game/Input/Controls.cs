@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// <summary>Mouse, keys and gamepad become one Command. Actions live in Godot's input map, so the settings screen can change them.</summary>
 public partial class Controls : Node
 {
-    readonly ChaseCamera camera; Vector2 mouse;
+    readonly ChaseCamera camera; Vector2 mouse; double dash;
     public float MouseSpeed = 0.0026f, StickSpeed = 2.6f; public bool InvertY;
     public Controls() { }
     public Controls(ChaseCamera c) { camera = c; }
@@ -36,13 +36,14 @@ public partial class Controls : Node
 
     public Command Read()
     {
+        if (Input.IsActionJustPressed("run")) dash = 0.05; else dash -= GetProcessDeltaTime();   // a press lasts a few pictures: at 144 a second not every picture has a step of the rules
         var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down") * StickSpeed * (float)GetProcessDeltaTime();
         camera.Yaw -= mouse.X * MouseSpeed + stick.X; camera.Pitch = Math.Clamp(camera.Pitch + (mouse.Y * MouseSpeed + stick.Y) * (InvertY ? -1 : 1), -0.25f, 1.35f); mouse = Vector2.Zero;
         var mv = Input.GetVector("left", "right", "back", "forward"); float s = MathF.Sin(camera.Yaw), c = MathF.Cos(camera.Yaw);
         return new Command
         {
             MoveX = s * mv.Y - c * mv.X, MoveZ = c * mv.Y + s * mv.X, AimYaw = camera.Yaw, AimPitch = -camera.Pitch,
-            Run = Input.IsActionPressed("run"), Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite"), Sweep = Input.IsActionPressed("sweep"), Breath = Input.IsActionPressed("breath"), Guard = Input.IsActionPressed("guard"),
+            Run = Input.IsActionPressed("run"), Dash = dash > 0, Jump = Input.IsActionPressed("jump"), Bite = Input.IsActionPressed("bite"), Sweep = Input.IsActionPressed("sweep"), Breath = Input.IsActionPressed("breath"), Guard = Input.IsActionPressed("guard"),
         };
     }
 }
