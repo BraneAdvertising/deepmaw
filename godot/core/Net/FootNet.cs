@@ -14,7 +14,7 @@ namespace Deepmaw.Net;
 /// </summary>
 public sealed partial class WorldSim
 {
-    public const int OnFoot = 24, Walker = 8; private const byte PFoot = 12; private enum Said { News, Used, Flare, Alarm, Hunter, Land, Sum }
+    public const int OnFoot = 24, Walker = 8; private const byte PFoot = 14; private enum Said { News, Used, Flare, Alarm, Hunter, Land, Sum }
     /// <summary>the rules of Survival, null in every other mode; on a guest it shows the host's word</summary>
     public Survival? Foot { get; private set; }
     /// <summary>the person of this seat, null: nobody</summary>

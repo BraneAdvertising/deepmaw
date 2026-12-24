@@ -3426,6 +3426,31 @@ Added after part 9: the hospital was looked at in the town of seed 7 (wing at -6
 ## 2026-12-24 Port, fight lane (branch h33/fight): merge with port/next 8e3b2b7d
 - Conflict in core/Modes/Mind.cs: the modes lane had built diving for hurt rivals at the same time, more complete than mine. Theirs is kept; core/Ai/Refuge.cs and godot/test/fight/RefugeChecks.cs of cfd25bfc are removed again.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): how a blow feels, part 1
+- Tool: godot/demo/fight.tscn (game/Camera/FightDemo.cs) and tools/dev/fstrip.sh: every blow as 8 pictures through the player's camera or from the side, with time, phase, health, distance and push written on them. One run films a whole list. Picture: docs/art/port/fight_strips.jpg.
+- Looked at: chomp and blow of all four species against half, equal and double size from the side; sweep, dash, throw, stomp, ray, guard, knock-down and grab as samples, not in every pairing.
+- Faults found and mended in the rules (core/Combat/Brawl.cs, Tuning.cs, core/Monster/Monster.cs):
+  - A bitten one hardly gave way: both stayed tied together after the piece was off. Now it is thrown back (TearPush 3.2, BlowPush 4.4 radii a second), and by weight: half the size flies, double the size sways (Heft).
+  - A small one bit into the air before a much bigger one. It runs in under DEEPMAW's head now; against the others it bites the front legs.
+  - The dash ended short and never rammed anybody. It keeps its speed all the way, and rivals leap only from where they reach (DashReach).
+  - A guard did not help against bites: being held took it away. Now the jaws slip off (30 % gets through), the biter stands open half as long again; somebody 1.6 times as big bites through, a throw always does.
+  - A thrown one hung in the air and landed beside the thrower: nothing brakes a body in the air any more (0.5 instead of 3.5 a second).
+  - core/Combat/Collateral.cs: whoever is knocked against a house or falls on it breaks it (two new checks).
+  - The duel view starts before the first blow (game/Camera/FightView.cs).
+- Tuning.Might fitted again, needed because of the guard (FERROX won 60 %, DEEPMAW 40 %): 1.195, 1.1, 1.09, 0.697; species 49 / 48 / 55 / 47 %.
+- Newcomer: meadow 85 / 49 / 37 %; real town 71 / 44 / 39 % (80 duels each, 5 to 6 points more or less).
+- Insertions: Camera/ChaseCamera.cs (Scene, Fights for scenes other than Main).
+- Left to the kaiju lane, told: blows of DEEPMAW and SKRITCH do not reach, arms go over a small victim, the guard cannot be told from standing, the side of a fall.
+- Not verified: a player's hands on it; breaking by knock-down on screen; online the leap is guessed with its old speed until the host answers (FightNet line 191).
+
+## 2026-12-24 Port, fight lane (branch h33/fight): finishers, one per species
+- core/Combat/Finishers.cs (new, part of Brawl): whoever swallows somebody that lies beaten does it in its own way, three seconds, an Attack.Seize with Fighter.Finish: DEEPMAW lifts and swallows it whole (Gulp), GORMAUL heaves it over its head, smashes it on the ground twice (which also breaks houses) and eats it (Smash), SKRITCH gnaws it in seven bites (Gnaw), FERROX holds it off, burns it out and ends in a flash (Harvest). A smaller one that still stands is seized for 1.1 s as before.
+- A blow against the eater breaks it off: the other one is free, untouchable for a second. A beaten player can also pull free, but needs twice as many pulls as a standing one.
+- Monster.Carried (core lane's file): bodies do not push away whoever is in jaws or fists. KaijuView (kaiju lane's file): the prey is drawn smaller towards the end and goes to the drawn mouth.
+- Test: godot/test/fight/SeizeChecks.cs, all four ways last 3.0 s and are broken off by a third monster. test/fight, test/modes (85 / 49 / 37 %) and test (206) all pass.
+- Picture: docs/art/port/fight_finishers.jpg (from the side and from the player's camera).
+- Not verified: online (guests know the hold and its time; Fighter.Finish is not sent), in the town, poses of their own for GORMAUL, SKRITCH and FERROX: all use the pose of the grab.
+
 ## 2026-12-24, port, city lane (branch h33/build), part 10: furniture and lit rooms behind the walls
 
 **Changed:** seven pieces of furniture in `tools/port/city_kit.py` (desk, bed, sofa, shelf, table, kitchen, ceiling lamp), 38 parts and 9043 triangles together now. `godot/core/City/Ruin.cs`: `Furnish` puts one piece into a room next to a hole, against a wall that still stands: shops on the ground floor, offices in houses of steel, homes in the others; always the same one in the same room. About half of the rooms have their lamp on (`Light`, told to the shader with the colour of the wall). `shaders/city/ruin.gdshader`: these rooms glow warm at night. Untouched houses have none of it and cost nothing more. `KindsDemo`: `--heat` for a burnt hole.
@@ -3551,6 +3576,15 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - net_proof and the level switch were run before the merge, not again after it.
 - One game with everything warmed up takes 8.5 to 9.2 GB with the software card (pictures and buffers included): two at once were killed for lack of memory on a 16 GB machine.
 
+## 2026-12-24 · fight lane (h33/fight) · rivals with a character
+**Goal (lead session):** SKRITCH darts and steals food, GORMAUL waits and charges, FERROX keeps its distance and uses the ray.
+**Changed:** `core/Ai/Duelist.cs` (FERROX leaps back when closer than 1.35 reach and fires from beyond 1.5; GORMAUL announces a charge, then dashes; SKRITCH takes flesh off the ground between its attacks, every 5 to 9 s), `core/Combat/Fighter.cs` (`Warns`, 0 to 1: the big attack is being announced), `core/Combat/Tuning.cs` (rings of FERROX, GORMAUL, SKRITCH; Might fitted anew: 1.35, 0.957, 1.028, 0.75 for DEEPMAW, FERROX, GORMAUL, SKRITCH), `test/fight/Character.cs` (new; three checks; `-- character` prints the table), `test/fight/Program.cs`.
+**Measured:** FERROX is beyond 1.6 reach 41 % of the time (DEEPMAW 14 %) and fires 8.6 rays a minute (2.6). GORMAUL stands 14 % (7 %), leaps 4.1 times a minute (1.6). SKRITCH eats 9.1 pieces of flesh a minute (3.5).
+**Tests:** fight all passed (species 51 / 51 / 51 / 48 %); godot/test 217 passed, 0 failed; DEEPMAW.csproj 0 errors. **modes: 1 FAILED** with the present Skill.Of: a newcomer wins 89 / 57 / 41 % on the meadow, Normal and Hard too easy because the hero's Might rose.
+**For the modes lane, which owns Skill.Of (not changed here):** tried in a local copy, modes "all passed" (90 / 47 / 36 %), real town 120 duels each 78 / 57 / 43 % (about +-4.5): Easy 0.915, 0.93, 0.3, 0.78, 0.4, 0.32, 1.15, 1; Normal 1.028, 1.043, 0.7, 0.3, 0.28, 0.535, 0.63, 1; Hard 1.045, 1.07, 0.88, 0.23, 0.24, 0.59, 0.58, 1; Brutal as it is.
+**Not verified:** the characters by eye in a played match; story and online with the new Might.
+
+
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 13: real corals and dwellers on the reef; the sea models shrunk
 - New game/SeaLife/ReefCast.cs, still.gdshader: thirteen real models (corals, sponges, sea fan, anemone, clam, starfish, crab, lobster) on the reef heads within 42 m of the lens, three stages of detail; octopus, moray, lionfish, puffer and stingray alone at some heads; five pods of dolphins off the coast. All follows from the number of the head and the clock. Only a picture: they cannot be eaten and give way to monsters. A coral goes with its head.
 - Cost in one picture on the reef: 72544 triangles for these corals, 26756 for the eleven big animals, 520036 in all, 69 draw calls.
@@ -3592,6 +3626,27 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Test: godot/test/fight/SeizeChecks.cs, all four ways last 3.0 s and are broken off by a third monster. test/fight, test/modes (85 / 49 / 37 %) and test (206) all pass.
 - Picture: docs/art/port/fight_finishers.jpg (from the side and from the player's camera).
 - Not verified: online (guests know the hold and its time; Fighter.Finish is not sent), in the town, poses of their own for GORMAUL, SKRITCH and FERROX: all use the pose of the grab.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): each species eats in its own way, and ends a beaten one in its own way
+- Goal (lead session): the eating of each species as js/eatfx.js shows; the finishers of the fight lane.
+- core/Body/Mover.Eat.cs (new, part of Mover): what the rules have eaten is on its way into the mouth for another 1 to 1.8 s (longer for large ones). DEEPMAW lashes its tongue out (the tongue's bones, made longer), snaps and throws its head back; FERROX hands it into the grinder; GORMAUL picks it up, bites it in two and chews; SKRITCH sits up and gnaws it between its paws, or in its jaws while it runs. At most three things at once; a blow, a bite or a roar hurries them. Things under 0.06 R are crumbs and not shown.
+- The same file: poses for Finish.Smash, Gnaw and Harvest (core/Combat/Finishers.cs); Gulp keeps the pose of the grab. Online, where only the length is known, the species tells which one it is.
+- core/Monster/Monster.cs: Meal, Ate, Meals, Noted (the largest thing eaten in the last tenth of a second). core/Net/WorldSim.cs: two short insertions, so that a guest notes meals too.
+- game/Street/CrowdView.cs: people, cars and beach animals that are being eaten are drawn in the hands or jaws with their own meshes; nothing new is compiled.
+- game/Kaiju/KaijuView.cs: length of the tongue; KaijuView.Chewed (who, where, size, kind) for each bite, for crumbs, sparks and sounds. Nobody listens to it yet.
+- Mended on the way: MouthTo made 72 bytes of garbage a call (every bite, and SKRITCH in nearly every picture while it walks).
+- Tools: godot/game/Scale/Reel.cs and tools/dev/reel.sh film moves in the running game through the player's camera; Main has --who and --reel. Demo acts eat, eatwalk.
+- Tests: godot/test all passed (21 new in EatChecks.cs), test/fight all passed.
+- Pictures (Vulkan Forward+, software card): docs/art/port/kaiju_eat.jpg, docs/art/port/kaiju_finish.jpg.
+- Not verified: trees, boats, police, soldiers and tanks are still gone at once when eaten (their views are other lanes'); online on screen; a real card; a person playing.
+
+## 2026-12-24 · fight lane (h33/fight) · rivals with a character
+**Goal (lead session):** SKRITCH darts and steals food, GORMAUL waits and charges, FERROX keeps its distance and uses the ray.
+**Changed:** `core/Ai/Duelist.cs` (FERROX leaps back when closer than 1.35 reach and fires from beyond 1.5; GORMAUL announces a charge, then dashes; SKRITCH takes flesh off the ground between its attacks, every 5 to 9 s), `core/Combat/Fighter.cs` (`Warns`, 0 to 1: the big attack is being announced), `core/Combat/Tuning.cs` (rings of FERROX, GORMAUL, SKRITCH; Might fitted anew: 1.35, 0.957, 1.028, 0.75 for DEEPMAW, FERROX, GORMAUL, SKRITCH), `test/fight/Character.cs` (new; three checks; `-- character` prints the table), `test/fight/Program.cs`.
+**Measured:** FERROX is beyond 1.6 reach 41 % of the time (DEEPMAW 14 %) and fires 8.6 rays a minute (2.6). GORMAUL stands 14 % (7 %), leaps 4.1 times a minute (1.6). SKRITCH eats 9.1 pieces of flesh a minute (3.5).
+**Tests:** fight all passed (species 51 / 51 / 51 / 48 %); godot/test 217 passed, 0 failed; DEEPMAW.csproj 0 errors. **modes: 1 FAILED** with the present Skill.Of: a newcomer wins 89 / 57 / 41 % on the meadow, Normal and Hard too easy because the hero's Might rose.
+**For the modes lane, which owns Skill.Of (not changed here):** tried in a local copy, modes "all passed" (90 / 47 / 36 %), real town 120 duels each 78 / 57 / 43 % (about +-4.5): Easy 0.915, 0.93, 0.3, 0.78, 0.4, 0.32, 1.15, 1; Normal 1.028, 1.043, 0.7, 0.3, 0.28, 0.535, 0.63, 1; Hard 1.045, 1.07, 0.88, 0.23, 0.24, 0.59, 0.58, 1; Brutal as it is.
+**Not verified:** the characters by eye in a played match; story and online with the new Might.
 ## 2026-12-24 · sound lane (h33/audio) · rare sounds proved in play, steps by ground, crowd, new voices from CC0, cost in the packed game
 - Goal: five points of the lead session. Merged port/next 1cf33bd first.
 - **1. Proved in the real game** (`game/Audio/SoundProof.cs`, demo/sound_play.tscn; docs/art/port/sound_13_dive_match, 14_sea_beast, 15_pistols): dive and leap in a match by the hero's own keys; a great white of 6.3 m, called for by hand, came and bit by the rules at 33 s; chapter 3, hero standing still: 61 shots within ten seconds, 24 of them heard singly. Soldiers' rifles (`Rifle`) had no sound yet: they have the pistol's.
@@ -3786,12 +3841,13 @@ Goal: a Windows file for the owner; all lanes on one state.
 ## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 15: smaller normal maps, the sperm whale
 - port/next 97ed7084 or newer joined. Normal maps of the sea animals 512, giants 1024 (tools/port/sea_life/pack.py): imported 96 -> 75 MB. godot/test 221 PASS.
 - The sperm whale is our own work: sculpted by tools/port/sea_life/sculpt.py, which h33/deep had written but not built (bpy 5.3.1 from PyPI, 80 s). 12998 / 3571 / 712 triangles. It is the Old Bull of the hunters and one of five whales. No free model was looked for, as this one was ready. Picture docs/art/port/sperm_whale.jpg (posed).
+
 ## 2026-12-24 · sound lane (h33/audio) · rights: nothing of doubtful origin in the shipped sounds; new music; tour for the owner
 - Goal (lead session): replace every recording without proven origin, music last with the old one behind a switch; a one-minute tour of voices and steps; the step in loudness in chapter 3. Merged port/next 97ed7084 first.
 - **Packs:** new `flesh` (gulp, swallow, bones, grab, crumble, topple, collapse, crash, car alarm) and `loops` (ray, charge, swim, sirens, air raid, atomic blast) from CC0 clips; `cues` and `extra` rendered again by the web engine without any recording. Checked: eleven cues rendered, the engine held no recording and asked for none; bake.js now stops if a file from snd/ is asked for. What is still open is in `docs/PORT_SOUND.md`: the spoken lines, the old music, the web version.
 - **Music:** `tools/port/sound/music.py`, all of it written and synthesised there: five tracks on one theme, 48 to 80 s, layers hunted, fight, giant, and a call of victory when the hero swallows a rival. Old music: `--music=old`, or "Old music.cmd" beside the Windows game. It is still in the package for that.
 - **Tour:** docs/art/port/voices_and_steps_tour.mp3 (60 s, 1.4 MB; also sound_18_tour.ogg). The new music: sound_19_score.ogg. All other samples recorded again.
-- **Chapter 3:** spoken lines lay 3 dB higher than reckoned (one channel, heard on two). Largest step up in the first 45 s after the opening: 3.3 LU (was 5.4), 6.1 LU at the first spoken word. Chapter 2: 4.9.
+- **Chapter 3:** spoken lines lay 3 dB higher than reckoned (one channel, heard on two). The radio's extra 2 dB are gone as well. In three runs of 55 s the largest step up in play was 4.8, 3.6 and 4.9 LU (one earlier run 5.2, before the change 5.4), each time where somebody begins to speak over a quiet street; 4 to 6 LU at the very first word. So it is a little better, not gone: less would make the lines hard to follow. Chapter 2: 4.9.
 - Loudness, whole, LUFS (before): Duel -19.5 (-21.0), Free Play R 2 -24.5 (-24.5), R 12 -18.3 (-22.1), R 25 -15.5 (-15.8), storm -20.8 (-21.7), Survival -25.8 (-26.1), Story 2 -24.5 (-22.8), Story 3 -22.4 (-21.8). One run each; the course of a match differs from run to run.
 - Files of others: tools/port/game.sh (copies Old music.cmd), tools/port/pack.
 - Not verified: by ear, the music above all: it was written by rule and never heard. The title screen still has no music.
@@ -3821,3 +3877,71 @@ Hitch: `demo/match.tscn`, R 14, 12 s of a match, 720 pictures: 17 over 2 ms in h
 - **Tests:** `dotnet run --project godot/test`: 225 passed, 0 failed.
 - **Not verified:** the change of body while moving; a real card.
 - **Commits:** merge 4971e5d4, 1a25f092, and the one of this entry.
+
+- **Goal (play lane's list, #8, by way of the lead session):** in Survival the person was a capsule, the cars one can use were two boxes, the manholes thick yellow discs.
+- **Files:** `godot/game/Street/Guests.cs` (new: persons and cars that are not of the crowd are drawn with it, by the same meshes and in the same draw calls; the movements of a player: stand, walk, run, creep, dive, lie, be helped up), `game/Street/CrowdView.cs`, `game/World/Stage.cs` (`Crowd`), `game/Modes/SurvivalGame.cs` (modes lane's file: only the drawing of person, cars and lids; four players are four different figures), `game/Street/StreetShapes.cs` (`Lid`: iron cover with studs, frame, worn yellow ring to find it by), `shaders/street/car.gdshader` (parked: empty and dark; an alarm lights all its lamps), `game/Street/StreetDemo.cs` (`--guests=1`). The car with flares is an ambulance now. The helicopter is still a stand-in.
+- **Rules are unchanged:** nothing in core was touched by this step.
+- **Also:** step 5 had committed `assets/sea_life/sea_fan_sea_fan_color.webp` and its import file by mistake (left over from an older import, nothing refers to them); taken out again.
+- **Tests after the merge:** `dotnet run --project godot/test`: 224 passed, 0 failed.
+- **Seen in pictures:** Survival played by the test player at 3, 14, 30, 55 s by day and 90 s at 21:00; the line-up of all poses, parked car, ringing ambulance and lids by day and at 22:00 (`docs/art/port/street_5.jpg`).
+- **Not verified:** Survival online with two or more on the screen; the dive and being helped up in motion; an alarm set off in a real match (only in the line-up); real graphics card.
+- **Commits:** 1dc1da70, merge 5da6c94d, and the one of this entry.
+- **Open:** a crouching person holds its hands over its head (the movement of the frightened crowd); a pose of its own would suit creeping better.
+## 2026-12-24 · look lane (h33/sky), port part 7 · clouds with thickness, a giant that stands in the water
+**Goal (lead session):** the clouds below looked like a flat white stencil; the hero at R 1200 to 2500 like a cut-out before the sea. Before that: does anything float above the bent horizon on port/next 97ed7084?
+- **FOUND:** `cloud_map.png` was imported without mip levels, so every "softer reading far off" in the shaders did nothing: that was the hard, ragged grain. `mipmaps/generate=true` now (milkyway.jpg too). Whoever reads a picture with `textureLod`: look into its .import, Godot's default is off.
+- **Clouds** (`shaders/look/deck.gdshader`, `shade.gdshaderinc`, `game/Look/Deck.cs`): a ray walks down through a field of heights, long steps above the clouds, short ones inside: 12 / 16 / 24 / 36 steps on Low .. Ultra, about 5 texture readings a step above and 15 inside. Lit tops, shaded sides, grey feet, towers in large systems, haze to the horizon, shadows on the sea from the same field, moved by the sun. Heights grow with the eye: 500 m of thickness first, 9 km at most.
+- **Contact with the water:** in `sea.gdshader` from R 40 to 220 on: white water where a leg cuts the surface (from the depth picture, so it fits every monster; flat shelves of islands left out), loose foam and darker water round the body. `game/Look/Mist.cs`, `mist.gdshader`: 26 soft sprites in one draw call round the legs, only in water.
+- **Ball:** army, soldiers, rotors, chunks, flesh, smoke, sparks, dust, cars, people, animals, street things, wrecks and the sea bed bend now too. Home island with harbour and suburbs seen from 3.8 km at R 200: sits on the sea. The veil over the hero's back at R 45 (nature lane, far_forests.jpg) was the old haze; not there any more in a new picture.
+- `tools/port/look.sh` takes one picture at a time now (J=2 for two): with the whole town two games do not fit into 16 GB.
+**Picture:** docs/art/port/look_8.jpg, left before, right now: R 2500, R 1200, R 600; last row the clouds alone from 2.6 and 12 km.
+**Tests:** builds; no core file changed. programs.sh, story, Survival and Online NOT run on this state.
+**Not verified:** a real card (the clouds are the dearest thing in the picture from R 600 on, 24 steps on High); motion; story and Survival under the ball; vehicles and smoke seen from far away; the storm zigzag.
+**Open:** fine level lines on near clouds in still pictures; FSR 2 may take them away in play, not seen.
+Correction to part 13: commit 8890ff14 stood at 4.06 million triangles, not 3.95, because the fences had become part of the outline. Now only their panels are, the posts are drawn near by; the old plain houses change to their simple form at 0.7 of the reach. Measured on this state: 3.98 million (R 12, night, 997 draw calls), 3.64 million (R 30 in the town by day, 799). `godot/test/city` ALL GOOD. The limit is met by a hair; the largest single part are people and cars with about 1.6 million.
+
+## 2026-12-24 Port, lead session, eighth part: the package repaired, chapters 1 to 6 joined, a guard for the engine crash
+- **Goal (owner):** "Go ahead with the port and our full plan."; the first Windows file, then lanes joined as they come.
+- **Tests on 97ed7084 (missing in the seventh part):** fight 76 PASS 0 FAIL, story 42 PASS 0 FAIL.
+- **Joined since:** online (Survival for two, Story for two chapters 1 and 2), story (chapters 4 to 6), ui, sea, ultra, pc, play, city (lamps can be eaten; Survival with real people and cars), speed (package), fx, nature (gardens), sky (clouds with thickness), audio (CC0 or made sounds, new music), build (fewer triangles). Not joined on purpose: h33/fight 3452cbe7 (rivals with a character), which waits for the modes lane's numbers.
+- **Package, cause of a failed check:** `godot/export_presets.cfg` had been committed on the speed lane with the temporary list of one build in it; 17 of the 46 sea models stayed out and Free Play died with "No loader found for resource: coral_staghorn.glb". Clean list restored (4b94d452); `tools/port/unused.py` stops when a list is already there; `tools/port/game.sh` hides the file from git while it runs (21745f05).
+- **Engine crash:** found by the online lane from a trace and the engine's source (AudioServer frees bus details the mixer may still read). Guard in `godot/game/Audio/SoundView.cs`. The crash could not be forced, so it is not proven that the guard ends it, nor that the crash while loading is the same one.
+- **By hand:** `core/City/Town.cs` (gardens and wood), `game/City/TownView.cs` (hiding per house together with the story's `Away`), `game/World/Stage.cs`. Sums of `test/same` stored anew after the gardens.
+- **Tests on 0b1c40dc:** core 225 passed, 0 failed; same all passed. On b6606f4d also city ALL GOOD, sound without FAIL. Package from 30788acb: free, story and survival start and play when packed.
+- **Not verified:** fight, story, modes, scale, perf and net_test on the state after these merges; the package's long self-test (running at the time of this entry); Windows; a real graphics card; any sound by ear.
+- **Open:** growth in Feast with edible lamps (R 70 to 76 instead of 9 to 33, city lane); bites too hard to escape and Normal too hard (fight and modes lanes).
+- **Commits:** 4b94d452, 21745f05, merges 68abfe04 to 0b1c40dc.
+**Sound lane, merged with port/next after 97ed7084:** packed Linux game played without a screen, 30 s, with the new and with the old music: exit 0, no errors, -21.2 and -21.3 LUFS. One frame of 33 ms spent in sound in the first run, 13 ms in the second (both ran at once on 4 cores). godot/test/sound 10 PASS. godot/test 223 passed, 1 FAILED twice: "the street lives" (3 people in walls, 1.6 ms a step); nothing under godot/core differs from port/next here. City, fight, modes, scale, story, net_test, packed.sh not run.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 16: the first minute at the beach, seen as a player sees it
+Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them were made before the crabs changed). Four faults found and repaired:
+- A straight wall of clear water stood at the edge of the wash. Near the waterline the height of a wave was faded out before the rule asked whether it had broken, so a broken one was taken for a clear swell again. Now the fading comes after (dying / Dying), and the crest line is ragged in the last 16 m (frill / Frill). shore.gdshaderinc and Surf.cs together; --probe PASS. The same moment looked at before and after.
+- Drops of spray close to the lens were white balls: finer ones there (spray.gdshader).
+- The crabs of the beach were made of rods: now the real model (game/Street/BeachCrab.cs, crab.gdshader; CrowdView.cs is the street lane's).
+- They also never moved: new core/World/Scurry.cs. They run from feet, tire after two seconds, are caught, and go home later. My first version followed from clock and place alone; with it nobody could ever catch one, and the test player starved at R 0.4. So they have a memory; a guest's PC runs its own copy for the picture.
+- Tests: godot/test no FAIL (new: a crab runs 1.65 m and is caught after 1.3 s, goes home, no garbage; ten minutes in the town R 12.8). scale no FAIL. story, fight, modes and net_test were running at this commit.
+- Not verified: the crabs' legs in motion by eye, crabs online with a second player, a real card.
+
+## 2026-12-24 · fight lane (h33/fight) · a throw that lifts, strips with the new poses
+**Changed:** `core/Combat/Brawl.cs` (`Heave`: before the throw GORMAUL lifts its catch, half its size 1.6 R high, an equal one 0.8 R, one 1.6 times as big not at all), `core/Combat/Finishers.cs` (SKRITCH's prey no longer shrinks to half while it is gnawed), `test/fight/Program.cs` (check for the lift).
+**Looked at:** strips of sweep, blow and dash against equal, half and double size, throw, guard, stomp, knock-down and the four finishers with the anim lane's poses: blows touch, bodies give way away from the blow and by weight, guards read. The camera case between houses (duel, seed 5, r 7, after 75 s) is clear now: both fighters in full view, in that one picture. Picture: docs/art/port/fight_throw.jpg.
+**Left for poses:** DEEPMAW's wind-up for the blow is weak; a beaten FERROX sits upright instead of lying.
+**Tests:** fight all passed; godot/test 221 passed, 0 failed; modes 1 FAILED (90 / 57 / 42 %), waiting for Skill.Of from the modes lane, as before.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): in the lens, the warning, jumps, distant rivals
+- Goal (lead session; docs/PLAYTEST_PORT.md on h33/play, 11 and 12): whoever stands between the lens and the hero thins out, the camera slides aside; a pose for Fighter.Warns of the fight lane; cheaper skeletons far away.
+- shaders/kaiju_lens.gdshaderinc (new), kaiju_skin.gdshader, kaiju_plain.gdshader and kaiju_fur.gdshader (new, instead of the engine's stock materials for eyes, mouth, visor and fur): a monster dissolves in fine grain from 0.82 to 0.34 of the camera's arm before the lens, the hero itself only from 0.30 to 0.13. One number for all, `kaiju_arm` in project.godot, set by ChaseCamera; 0 without such a camera (menus, demos). No variant is switched in play.
+- game/Camera/ChaseCamera.cs: Find also goes round monsters (Crowded), not only houses; works without a town too. Who tells whom it follows.
+- core/Body/Mover.Moods.cs: Warn, one per species: GORMAUL beats its breast on two legs, FERROX opens its arms and glows, DEEPMAW rears with its jaws open, SKRITCH puts up its quills; in the last quarter each gathers itself to go.
+- core/Body/Mover.cs, Mover.Acts.cs: legs in a jump: stretched from the push, drawn up at the top, reaching for the ground (before: one pose all the way).
+- game/Kaiju/KaijuView.cs: a rival below a tenth of the picture's height gets a new pose every second picture, below a twentieth every fourth; not while it fights, falls or is held. --everypose switches it off.
+- Tests: godot/test 242 passed, 0 failed; test/fight all passed.
+- Pictures: docs/art/port/kaiju_lens.jpg (the running game, a rival put behind the hero on purpose), docs/art/port/kaiju_warn.jpg.
+- Not verified: how much the rarer poses save (not measured in a match), number 12 in a real fight between houses, a real card.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): out of the sea with the jump key held
+- Goal (lead session): the owner wants it dramatic, like the web's breach (js/swim.js surgeStep, launch, breachStep).
+- core/Monster/Monster.Dive.cs: jump held under water gathers speed over the way up; who breaks the surface fast is thrown 2.3 to 2.7 R high and forward (before: 1.3 R), from a shallow dive less. Monster.Burst (0..1, until it is back in the water) tells pose, camera and sound.
+- core/Body/Mover.Moods.cs OutOfTheDeep: arms laid back and jaws open on the way up, flung wide and rolling over at the top, nose first back in. game/Camera/ChaseCamera.cs: draws back by up to 40 % and shakes when it breaks out.
+- Tests: godot/test 242 passed (DiveChecks: 1.88, 2.64, 2.69 and 2.34 R at R 0.4, 1.4, 8 and 40); test/fight all passed.
+- Picture: docs/art/port/kaiju_emerge.jpg, the running game, DEEPMAW 8 m, one picture every 0.8 s.
+- Not done: the roar as a sound (told the sound lane: Monster.Burst). Not verified: online (it follows from the state that is sent; no net test run on it yet), a person playing.
