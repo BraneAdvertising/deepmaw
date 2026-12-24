@@ -5486,3 +5486,10 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Not verified: frame rate of chapters 1 and 2 with the small things drawn again (a real graphics card is needed); the officers' pistols from near; the online game and `all.sh` after these changes; chapters 11 to 13 on Easy and Hard with their scenes.
 - Open: an army of the lands in chapter 10 at 1 and 20 km. The danger there is the ambush of a rival; an army of that size needs new units and was not begun.
 - In space (play test): the coach no longer teaches diving and leaping there (Coach.Space); the small map shows the bodies of space round the hero, suns yellow, planets brown, galaxies violet, and the place the sign to food points to (MapView.cs, also on Earth); a rival's panel grows to the left when name and size need the room (HudQuiet.FoeLeft; the comic HUD has them on two lines already). A check for each in the interface demo (86, all PASS), one picture of the demo looked at; not seen in a running match in space.
+
+## 2026-12-24, port, city lane (branch h33/build), part 26: the quay in the first town; shops with something behind the glass
+
+- `core/City/Town.cs`: the step rule of part 25 holds for every quay, also at home. Chapter 9 keeps its end (276 m), so no number was stored anew. Tests: city 34, story 72, same 24 passed, 0 failed.
+- `shaders/city/front.gdshaderinc`: behind each shop window and door lies a room 3.4 m deep with shelves, goods, tiles and lamps, worked out along the line of sight, for whole and torn houses; up to 55 m, faded out at 90. No geometry: 1,609,941 triangles and 429 draw calls by day, 1,597,644 and 465 at night, both the same before and after. Our own work, no foreign parts.
+- Pictures before (left) and after (right), R 1, noon and night: docs/art/port/city_15.jpg.
+- Not verified: the cost of the longer shader on a real card; the look in motion; phones or weak cards.
