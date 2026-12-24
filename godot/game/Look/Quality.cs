@@ -1,0 +1,101 @@
+// The four graphics levels: Low, Medium, High, Ultra. All data is in Levels; Quality puts it to work, holds 60 pictures a second with the resolution and picks a level at the first start.
+// Rules of the engine measured by godot/speedtest: every switch used here acts from one picture to the next WITHOUT building programs again. RenderingServer.DirectionalSoftShadowFilterSetQuality
+// is the exception (it throws the programs of all materials away, 5 s in software): the same at every level, never set here.
+using System;
+using Deepmaw.Ui;
+using Godot;
+
+namespace Deepmaw;
+
+/// <summary>One level. Min, Max: the resolution allowed (share of the window's height). Near, Things, Trees: how far the other views draw, 1 = High.</summary>
+public sealed record LookLevel(string Id, Viewport.Scaling3DModeEnum Up, float Min, float Max, int ShadowSize, float ShadowFar, bool FourSplits, bool Ssao, bool Ssil, bool Ssr, bool Sdfgi, bool Glow, bool Air, float Lod, bool Fxaa, float Near, float Things, float Trees);
+
+public partial class Quality : Node
+{
+    // Chosen by pictures and time in godot/demo/quality.tscn, street of stand-in houses, R 0.4 to 20 (software renderer; look again when city and sky are in):
+    //   SSIL (bounce light of the picture) changes at most 2 % of the pixels by more than 8 of 255 and costs 5 to 16 %: off. SSR shows on wet ground only: WantSsr. SDFGI darkens the ground of a street, costs 20 % and more,
+    //   and builds 17 programs when it is switched on (6 s here): off, and never to be switched in play.
+    public static readonly LookLevel[] Levels =
+    {
+        new("low",    Viewport.Scaling3DModeEnum.Bilinear, 0.50f, 0.74f, 2048, 260, false, false, false, false, false, false, false, 3, true, 0.35f, 0.4f, 0.4f),
+        new("medium", Viewport.Scaling3DModeEnum.Fsr2,     0.50f, 0.74f, 4096, 480, true, true, false, false, false, true, false, 1.5f, false, 0.6f, 0.7f, 0.65f),
+        new("high",   Viewport.Scaling3DModeEnum.Fsr2,     0.57f, 0.85f, 4096, 800, true, true, false, true, false, true, true, 1, false, 1, 1, 1),
+        new("ultra",  Viewport.Scaling3DModeEnum.Fsr2,     0.65f, 1.00f, 8192, 1300, true, true, false, true, false, true, true, 0.7f, false, 1.8f, 1.5f, 1.9f),
+    };
+    /// <summary>The level at work. Other views read their distances here and listen to Changed.</summary>
+    public static LookLevel Now { get; private set; } = Levels[2]; public static event Action Changed;
+    /// <summary>What the look of the moment asks for (weather, under water): a level can only take away. Whoever changes one of these calls Refresh.</summary>
+    public static bool WantGlow = true, WantAir = true, WantSsr = false;   // WantSsr: set it when the ground is wet
+    public static Quality It { get; private set; }
+
+    /// <summary>What the governor sees, for the display of frames and for the speed test.</summary>
+    public float GpuMs { get; private set; } public float CpuMs { get; private set; } public float Scale => gov.Scale; public bool Picking => pick != null;
+    /// <summary>The level is too heavy even with the smallest picture: ten seconds long. The interface may offer the next lower one.</summary>
+    public event Action TooSlow;
+    /// <summary>false: one fixed resolution (pictures, tests).</summary>
+    public bool Dynamic = true;
+
+    const string File = "user://quality.cfg";
+    readonly ResolutionGovernor gov = new(); QualityPicker pick; readonly float[] ms = new float[64]; int got, skip; bool told; Rid vp; DirectionalLight3D sun; Godot.Environment env;
+
+    public static LookLevel Find(string id) => Array.Find(Levels, l => l.Id == id) ?? Levels[2];
+    public override void _Ready()
+    {
+        It = this; ProcessMode = ProcessModeEnum.Always; vp = GetViewport().GetViewportRid(); RenderingServer.ViewportSetMeasureRenderTime(vp, true); UiSettings.Changed += OnSetting;
+        string fix = Main.Arg("quality"); if (fix != null || Main.Arg("shot") != null) { Dynamic = Main.Arg("dynamic") != null; Set(Find(fix ?? "high")); Warm(); return; }
+        var f = new ConfigFile(); if (f.Load(File) == Error.Ok && f.GetValue("quality", "picked", false).AsBool()) { Set(Find(UiSettings.Quality)); Warm(); return; }
+        pick = new QualityPicker(); if (RenderingServer.GetVideoAdapterType() == RenderingDevice.DeviceType.Cpu && Main.Arg("trial") == null) { pick.Weak(); Picked(); } else Try(); Warm();
+    }
+    public override void _ExitTree() { UiSettings.Changed -= OnSetting; if (It == this) It = null; }
+    void OnSetting(string what)
+    {
+        if (what == "cap") Budget(); if (what != "quality") return; if (pick != null) { pick = null; Keep(); }   /* the player's own choice ends the trial */ Set(Find(UiSettings.Quality));
+    }
+    void Budget() => gov.Budget = 1000f / (UiSettings.Cap > 0 ? Math.Min(60, UiSettings.Cap) : 60);
+
+    /// <summary>A level at once, in play as well.</summary>
+    public void Set(LookLevel l)
+    {
+        Now = l; told = false; Budget(); gov.Range(l.Min, l.Max); var v = GetViewport(); v.Scaling3DMode = l.Up; v.FsrSharpness = 0.3f; v.ScreenSpaceAA = l.Fxaa ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled; v.MeshLodThreshold = l.Lod; v.Scaling3DScale = gov.Scale;
+        RenderingServer.DirectionalShadowAtlasSetSize(l.ShadowSize, true); Refresh(); Changed?.Invoke();
+    }
+    /// <summary>Sun and air of the running world; called again by whoever puts a new sun or a new Environment into the scene.</summary>
+    public void Refresh()
+    {
+        var l = Now; Find(GetTree().Root); if (sun != null) { sun.DirectionalShadowMode = l.FourSplits ? DirectionalLight3D.ShadowMode.Parallel4Splits : DirectionalLight3D.ShadowMode.Parallel2Splits; sun.DirectionalShadowMaxDistance = l.ShadowFar; sun.DirectionalShadowBlendSplits = l.FourSplits; sun.DirectionalShadowSplit1 = l.FourSplits ? 0.05f : 0.22f; sun.DirectionalShadowSplit2 = 0.15f; sun.DirectionalShadowSplit3 = 0.4f; }
+        if (env == null) return; env.SsaoEnabled = l.Ssao; env.SsilEnabled = l.Ssil; env.SsrEnabled = l.Ssr && WantSsr; env.SdfgiEnabled = l.Sdfgi; env.GlowEnabled = l.Glow && WantGlow; env.VolumetricFogEnabled = l.Air && WantAir;
+    }
+    void Find(Node root)
+    {
+        if (!IsInstanceValid(sun) || !sun.IsInsideTree()) sun = null; env = GetViewport().World3D?.Environment ?? env; if (sun != null && env != null) return;
+        foreach (var n in root.FindChildren("*", "DirectionalLight3D", true, false)) if (sun == null && n is DirectionalLight3D d && d.ShadowEnabled) sun = d;
+        foreach (var n in root.FindChildren("*", "WorldEnvironment", true, false)) if (n is WorldEnvironment w && w.Environment != null) env = w.Environment;
+    }
+
+    // ---------------------------------------------------------------- loading: every level is drawn once, so that the first switch in play finds its programs made
+    /// <summary>True for the first pictures of the program: the loading screen stays up until it is false.</summary>
+    public bool Warming => warm >= 0; int warm = -1; LookLevel after; static bool warmed;
+    void Warm() { if (warmed || Main.Arg("shot") != null) return; warmed = true; after = Now; warm = 0; }
+    bool WarmStep() { if (warm < 0) return false; if (warm < 2 * Levels.Length) { if (warm % 2 == 0) Set(Levels[warm / 2]); warm++; return true; } warm = -1; if (pick != null) Try(); else Set(after); return true; }
+
+    // ---------------------------------------------------------------- the first start
+    void Try() { Set(Levels[pick.Level]); got = 0; skip = 12; }   // the first pictures after a switch are not typical
+    void Picked() { UiSettings.Quality = Levels[pick.Level].Id; UiSettings.Save(); pick = null; Keep(); Set(Find(UiSettings.Quality)); GD.Print($"QUALITY picked {UiSettings.Quality}"); }
+    static void Keep() { var f = new ConfigFile(); f.SetValue("quality", "picked", true); f.Save(File); }
+    public static void ForgetPick() { if (FileAccess.FileExists(File)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(File)); }
+
+    public override void _Process(double delta)
+    {
+        if (sun != null && !IsInstanceValid(sun)) sun = null; if (sun == null) Refresh();
+        GpuMs = (float)RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp); CpuMs = (float)(RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp) + RenderingServer.GetFrameSetupTimeCpu() + 1000 * Performance.GetMonitor(Performance.Monitor.TimeProcess));
+        if (WarmStep()) return;
+        if (pick != null)
+        {
+            if (skip-- > 0) return; ms[got++] = GpuMs > 0 ? GpuMs : (float)delta * 1000; if (got < 45) return;
+            pick.Result(QualityPicker.Middle(ms, got)); if (pick.Done) Picked(); else Try(); return;
+        }
+        if (!Dynamic || GetTree().Paused) return;
+        if (gov.Tick((float)delta, GpuMs, (float)delta * 1000, CpuMs)) GetViewport().Scaling3DScale = gov.Scale;
+        if (gov.Stuck > 10 && !told) { told = true; TooSlow?.Invoke(); }
+    }
+}
