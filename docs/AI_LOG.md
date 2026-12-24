@@ -4326,6 +4326,13 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Not verified: a real graphics card, frame time in the engine, the Windows build, phones by eye, run_all.sh as a whole, story chapters, the web models on this branch's own js (it carries port/next).
 - Open: hair still reads as clumps; the small form shows little lava by day on the web; one dark shard between the fingers in the reaching pose; swim_anim is unsteady for DEEPMAW and FERROX. Next: DEEPMAW for the engine (60k triangles, 4K), then SKRITCH and FERROX.
 
+## 2026-12-24 · core lane (h33/pc) · ten minutes of play under the hammer; the two new places measured
+**Play, repaired library, garbage collector running all the time, freed memory overwritten, no drawing, the test player plays:** Free Play, Duel, Survival, Story 1, Story 6, Story 7, 620 s each: 0 deaths, 0 error messages. Memory of the whole program after 8 minutes: 0.53 to 0.57 GB, so nothing piles up. (Package of 2be369d4 with the library of 6b3b155b.)
+**New places** (High, 960 x 540, software drawing; `bash tools/port/budget.sh clouds battle`):
+- above the clouds, R 1200: 0.94 million triangles, 390 calls, 648 MB. Inside the goal, the calls only just.
+- battle, R 14: **2.94 million triangles, 1029 calls, 1144 MB. Over the goal of 2 million and 400.** HouseView 801 thousand triangles, 637 of them shadow; TownView 396 calls, 376 of them for shadows. The rules take 2.1 ms there, the crowd 1.8 of it.
+**Not verified:** a real graphics card; the whole speed test with eleven places from start to end, so also whether it stays under six minutes.
+**Pictures:** docs/art/port/budget_clouds.jpg, budget_battle.jpg.
 ## 2026-12-24, port, city lane (branch h33/build), part 17: real houses in the towns of the far islands
 
 **Goal (from the lead session):** who swims to a far town at R 8 to 30 must find real houses, without a visible change on the way; then eat those towns, picture by picture.
