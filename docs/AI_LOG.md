@@ -2903,3 +2903,6 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - **Tests:** godot/test 174 passed, 1 failed (the houses check that port/next f4d8bba brought); a pose with the face 0.016 ms, no garbage in core. The rules were not touched.
 - **Not verified:** a blink was not caught in a picture; the change between stages of detail in motion; FERROX's face; garbage and time of KaijuView itself in the engine; how much longer loading takes, since every monster now has a scene of its own for each form it can grow into; a real graphics card.
 - **Open:** the pack's wounded hide (second set of maps) is not used, FERROX's thrusters, sliding plates in the charge (only turning ones move), diving.
+
+### kaiju lane: rivals coarser sooner
+- `KaijuView.Dress`: a rival takes the second stage of detail below about a quarter of the picture height (was an eighth), on the ultra lane's request (budget: two monsters 200 k triangles, 50 calls). Builds, demo scene runs; the saving was not measured, the change of stage not watched in motion.

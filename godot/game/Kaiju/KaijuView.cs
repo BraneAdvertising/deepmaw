@@ -60,7 +60,7 @@ public partial class KaijuView : Node3D
     /// <summary>Face, broken plates, glow and how finely it is drawn. Writes only what has changed.</summary>
     void Dress(Body b, Mover mv)
     {
-        if (GetViewport().GetCamera3D() is Camera3D eye) { float far = eye.GlobalPosition.DistanceTo(GlobalPosition) / Scale.X * Mathf.Tan(Mathf.DegToRad(eye.Fov) / 2) * 1.75f; int want = far < 17 * (1 - (level > 0 ? 0.15f : 0)) ? 0 : far < 70 * (1 - (level > 1 ? 0.15f : 0)) ? 1 : 2; if (want != level) level = want; } b.Pack.Lod(level);   // R over the height of the picture decides
+        if (GetViewport().GetCamera3D() is Camera3D eye) { float far = eye.GlobalPosition.DistanceTo(GlobalPosition) / Scale.X * Mathf.Tan(Mathf.DegToRad(eye.Fov) / 2) * 1.75f; int want = far < (m.IsPlayer ? 17 : 8) * (1 - (level > 0 ? 0.15f : 0)) ? 0 : far < 70 * (1 - (level > 1 ? 0.15f : 0)) ? 1 : 2; if (want != level) level = want; } b.Pack.Lod(level);   // the height in the picture decides: the second stage below a quarter of it for a rival, an eighth for a player's own monster
         if (level < 2) for (int i = 0; i < b.Faces.Count; i++) { var (shape, mesh, index) = b.Faces[i]; float w = mv.Face[shape]; if (mesh.Visible && Mathf.Abs(mesh.GetBlendShapeValue(index) - w) > 0.012f) mesh.SetBlendShapeValue(index, w); }
         int broken = Mathf.FloorToInt(mv.Broken * (b.Plates.Count + 0.99f)); while (b.Broken < broken && b.Broken < b.Plates.Count) b.Pack.Break(b.Plates[b.Broken++], true); while (b.Broken > broken) b.Pack.Break(b.Plates[--b.Broken], false);
         if (Mathf.Abs(b.Lit - mv.Charge) > 0.01f || mv.Charge == 0 && b.Lit != 0) { b.Lit = mv.Charge; for (int i = 0; i < b.Glows.Count; i++) b.Glows[i].EmissionEnergyMultiplier = b.Energy[i] * (1 + 3 * b.Lit); }
