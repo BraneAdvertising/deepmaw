@@ -2517,3 +2517,4 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - game/Look/HeadLamps.cs, shaders/look/beam.gdshader: head lamps on the road, all cars in one draw call, nothing by day. shaders/street/car.gdshader: lamps glow at night. shaders/city/house.gdshader: windows half as bright.
 - Pictures: docs/art/port/look_5.jpg (day, dusk on the beach, night, rain, night at R 8 and R 40; the last two with the edge light at 0.85 instead of 0.48).
 - Not verified: card time, the sea at dusk (core asked), a rival at night, Story, Survival and Online.
+- Added to part 4: demo/look.tscn has its --switch test back (core's version had none, so my first run of it on the merge tested nothing). On the merged state, software: slowest picture after a switch 0.23 to 0.55 s, 3 programs compiled at the very first switch, none after.
