@@ -1,4 +1,4 @@
-using System; using Deepmaw.Core;
+using System; using System.Collections.Generic; using Deepmaw.Core;
 namespace Deepmaw.Tests;
 
 /// <summary>The rules of the street (street lane): lights, crossings, the things on the pavement.</summary>
@@ -17,6 +17,14 @@ public static class StreetChecks
             var p = w.Poles.All[n / 2]; var m = w.Add(new Monster(Species.Deepmaw, p.X, p.Z + 5, 2.8f, 0)); for (int i = 0; i < 240 && w.Food.Alive[p.Food]; i++) { m.In.MoveX = MathF.Sign(p.X - m.X) * MathF.Min(1, MathF.Abs(p.X - m.X)); m.In.MoveZ = MathF.Sign(p.Z - m.Z); w.Step(); w.Events.Clear(); }
             var s = v.Add(new Monster(Species.Deepmaw, p.X, p.Z + 3, 1.5f, 0)); for (int i = 0; i < 240; i++) { s.In.MoveZ = MathF.Sign(p.Z - s.Z); v.Step(); v.Events.Clear(); }
             T.Check("street lamps are food for the Heat Ray", n > 100 && same == n && !w.Food.Alive[p.Food] && m.Powers.Have(Power.Ray) > 0 && v.Food.Alive[p.Food], $"{n} lamps, {same} the same in two worlds; R 2.8 ate {m.Powers.Have(Power.Ray)}, R 1.5 leaves them");
+        }
+        {
+            World Make() { var q = new World(7); Populate.Town(q); q.Add(new Monster(Species.Deepmaw, 0, 3000, 0.3f, 0)); return q; }
+            var w = Make(); var v = Make(); var c = w.Crowd; int went = 0, came = 0, start = 0, found = 0, now = 0, same = 0, wall = 0; var was = new byte[c.People]; Array.Copy(c.Inside, was, was.Length); foreach (byte b in was) if (b == 2) start++; var near = new int[4096];
+            for (int i = 0; i < 60 * 120; i++) { w.Step(); w.Events.Clear(); v.Step(); v.Events.Clear(); if (i % 6 == 0) for (int p = 0; p < c.People; p++) { byte b = c.Inside[p]; if (b == 2 && was[p] != 2) went++; if (b != 2 && was[p] == 2) came++; was[p] = b; } }
+            for (int p = 0; p < c.People; p++) { if (c.Inside[p] == v.Crowd.Inside[p] && c.X[p] == v.Crowd.X[p]) same++; if (c.Inside[p] == 0 && w.Food.Alive[c.PersonFood[p]] && w.Town.Solid(c.X[p], c.Y[p] + 1, c.Z[p])) wall++; if (c.Inside[p] != 2) continue; now++; int n = w.Food.Near(c.X[p], c.Z[p], 0.5f, near); for (int k = 0; k < n; k++) if (near[k] == c.PersonFood[p]) found++; }
+            T.Check("people go through the doors of the town and come out again", c.Doors.Count > 300 && start > 100 && went > 100 && came > 100 && now > 80 && now < 900 && found == 0 && wall < 12, $"{c.Doors.Count} doors; inside {start} at first, {now} after two minutes; {went} went in, {came} came out; {found} of those inside can be found, {wall} stand in a wall"); T.Check("doors: the same in two worlds", same == c.People, $"{same} of {c.People}");
+            int home = -1, most = 0; var count = new System.Collections.Generic.Dictionary<int, int>(); for (int p = 0; p < c.People; p++) if (c.Inside[p] == 2) { int h = c.Doors[c.GoesTo[p]].House; count[h] = count.GetValueOrDefault(h) + 1; if (count[h] > most) { most = count[h]; home = h; } } var hb = w.Town.Buildings[home]; w.Breaking.Strike(BlowKind.Blow, hb.X, hb.Y + 6, hb.Z, hb.X, hb.Y + 6, hb.Z, 5, 0); for (int i = 0; i < 60; i++) { w.Step(); w.Events.Clear(); } int left = 0; for (int p = 0; p < c.People; p++) if (c.Inside[p] == 2 && c.Doors[c.GoesTo[p]].House == home) left++; T.Check("whoever is inside runs out when the house is hit", most > 1 && left == 0, $"{most} were in the house, {left} a second later");
         }
         { int both = 0, go = 0; for (int x = -4; x <= 4; x++) for (int z = -9; z <= 9; z++) for (float s = 0; s < 44; s += 0.25f) { float cx = x == 0 ? 0 : MathF.CopySign(118 + (Math.Abs(x) - 1) * 104, x); bool a = Crowd.Light(s, cx, z * 72, true) == 0, b = Crowd.Light(s, cx, z * 72, false) == 0; if (a && b) both++; if (a) go++; } T.Check("the lights never let both ways go", both == 0 && go > 1000, $"{both} moments with green for both"); }
         {

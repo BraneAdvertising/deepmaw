@@ -33,6 +33,8 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     /// <summary>0 no block here, 1 houses, 2 park.</summary>
     public readonly byte[] Block = new byte[Cols * Rows]; readonly int[] first = new int[Cols * Rows + 1];
 
+    /// <summary>The numbers of the houses of a block, one after the other.</summary>
+    public IEnumerable<int> HousesOf(int block) { for (int i = first[block]; i < first[block + 1]; i++) yield return i; }
     public static float ColX(int c) => c < HalfCols ? -HalfBoulevard - BlockW - (HalfCols - 1 - c) * PitchX : HalfBoulevard + (c - HalfCols) * PitchX;
     public static float RowZ(int r) => (r - HalfRows) * PitchZ + Street / 2;
     public static int ColAt(float x) { float b = MathF.Abs(x) - HalfBoulevard; int k = Math.Max(0, (int)MathF.Floor(b / PitchX)); return x < 0 ? HalfCols - 1 - k : HalfCols + k; }
