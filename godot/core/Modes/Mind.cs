@@ -22,6 +22,9 @@ public sealed class Mind
     /// <summary>It smells blood: somebody hurt this much, who is worse off than itself, it runs after faster (by Chase times its aggression). Without it running away and healing beat every fight: a newcomer won 97 % of the Normal duels that way and 60 % by standing.</summary>
     public static float Scent = 0.5f, Chase = 0.4f;
     public readonly Ai.Steer Way = new();
+    /// <summary>Fighting somebody within reach: its feet belong to the fight, no house lies between the two.</summary>
+    public bool AtGrips { get { if (foe < 0 || !g.Brawl.Fighting(M.Id)) return false; var o = g.World.Monsters[foe]; return Dist(o) < Close * Combat.Tuning.Reach(M.R, o.R); } }
+    public static float Close = 1.5f;
     public int Outings, Ambushes, Pounces, Revenges, Prizes, LastStands;
 
     public Mind(Match match, Monster m, Skill s, RivalSetup v) { g = match; M = m; Skill = s; Nature = Nature.Of(m.Species); growth = s.Growth * v.Growth; speed = m.SpeedMul; think = 0.1f * m.Id; }
@@ -37,7 +40,8 @@ public sealed class Mind
         switch (Wish)
         {
             case Wish.Eat: food.Go(w, M); break;
-            case Wish.Prize: case Wish.Seek: Forage.Head(M, x, z); break;
+            case Wish.Seek: if (!food.OnTheWay(w, M, x, z)) Forage.Head(M, x, z); break;
+            case Wish.Prize: Forage.Head(M, x, z); break;
             case Wish.Lurk: if ((x - M.X) * (x - M.X) + (z - M.Z) * (z - M.Z) > M.R * M.R) Forage.Head(M, x, z); else M.In.MoveX = M.In.MoveZ = 0; break;
             case Wish.Flee: var o = w.Monsters[foe]; float dx = M.X - o.X, dz = M.Z - o.Z, l = MathF.Sqrt(dx * dx + dz * dz) + 1e-3f, r = MathF.Sqrt(M.X * M.X + M.Z * M.Z) + 1e-3f, edge = Num.Smooth(120, 20, w.Island.Inland(M.X, M.Z)) * Num.Smooth(60, 30, M.R); /* a big one may as well swim */ M.In.MoveX = dx / l - 1.3f * edge * M.X / r; M.In.MoveZ = dz / l - 1.3f * edge * M.Z / r; M.In.Run = true; M.In.Dash = l < 3.5f * (M.R + o.R) && MathF.Cos(Num.AngDiff(M.Yaw, MathF.Atan2(M.In.MoveX, M.In.MoveZ))) > 0.5f && M.Powers.Ready(Power.Dash); /* a leap out of its jaws */ ran += dt; break;
         }
@@ -67,7 +71,7 @@ public sealed class Mind
             /* nobody turns to lunch beside a foe, or lets a weaker one go */
             bool on = od < 7 * M.R || g.Setup.Kind == ModeKind.Duel && Hp(foe) < hp; if (o.Alive && (t < until || on) && od < 30 * M.R + 60 * small) return; rest = t + (g.Minds.Count > 1 ? 8 : 4) + 4 * w.Rng.Next(); Become(Wish.Eat); next = MathF.Max(next, rest); }
         if (Wish == Wish.Lurk && Lie(w)) return;
-        bool bitten = equal != null && g.Brawl.HurtBy(M.Id) == equal.Id && w.Time - g.Brawl.HurtAt(M.Id) < 3; if (equal != null && (t > rest || bitten || ed < 3 * M.R) && (ed < 6 * M.R || ed < 25 * M.R + 60 * small && w.Rng.Chance(0.5f * Skill.Aggression))) { Start(equal, w); return; }
+        bool bitten = equal != null && g.Brawl.HurtBy(M.Id) == equal.Id && w.Time - g.Brawl.HurtAt(M.Id) < 3; if (equal != null && (t > rest || bitten || ed < 3 * M.R) && (ed < 6 * M.R || ed < 12 * M.R + 30 * small /* from farther off it comes, but eats on its way: a rival that walked 150 m with an empty mouth met a hero a quarter bigger */ && w.Rng.Chance(0.5f * Skill.Aggression))) { Start(equal, w); return; }
         if (Wish == Wish.Seek) { var o = w.Monsters[foe]; if (!o.Alive || t > until || o.R > 1.1f * Nature.Bold * M.R) { Become(Wish.Eat); Pause(w); } else { x = o.X; z = o.Z; return; } }
         if (g.Happenings is { } H && H.Prize is { } p && p.Id != prize && p.Fits(M)) { float d = MathF.Sqrt((p.X - M.X) * (p.X - M.X) + (p.Z - M.Z) * (p.Z - M.Z)); if (d < 14 * M.Speed + 60 * small) { prize = p.Id; if (w.Rng.Chance(Nature.Greed * (0.6f + 0.6f * Skill.Aggression))) { Prizes++; Become(Wish.Prize); } } }
         if (Wish == Wish.Prize) { if (g.Happenings?.Prize is { } q && q.Id == prize) { x = q.X; z = q.Z; return; } Become(Wish.Eat); }

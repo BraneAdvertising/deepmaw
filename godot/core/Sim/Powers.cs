@@ -29,6 +29,8 @@ public sealed class Powers
     public int Need(Power p) => Meals[(int)p][Math.Min(2, level[(int)p])];
     /// <summary>The size R that the next level still waits for, or 0.</summary>
     public float NeedR(Power p, float r) { int l = level[(int)p]; return l < 3 && have[(int)p] >= Meals[(int)p][l] && r < Sizes[(int)p][l] ? Sizes[(int)p][l] : 0; }
+    /// <summary>The size R of the next level, whatever has been eaten.</summary>
+    public float SizeFor(Power p) => Sizes[(int)p][Math.Min(2, level[(int)p])];
     public void SetLevel(Power p, int l) => level[(int)p] = Math.Clamp(l, 0, 3);
 
     public bool Use(Power p) { int i = (int)p; if (!Ready(p)) return false; wait[i] = waitMax[i] = Waits[i][level[i] - 1]; return true; }
