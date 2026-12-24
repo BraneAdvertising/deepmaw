@@ -67,12 +67,12 @@ public sealed partial class WorldSim : INetSim
     // ---- guest
     public void Apply(in WorldEvent e)
     {
-        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms or Dug) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == PFoot) { _foot.Add(e); return; } if (e.Kind == PStory) { _tale.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
+        if (e.Kind >= WorldEvent.Moment) { _soon.Add(e); return; } if (e.Kind is Struck or Sum or Rooms or Dug) { _hits.Add(e); return; } if (e.Kind is >= PStart and <= POver) { PartyApply(e); return; } if (e.Kind == PFoot) { _foot.Add(e); return; } if (e.Kind == PStory) { _tale.Add(e); return; } if (e.Kind == New) { if (e.A == World.Food.Count) { float nx = e.C / NetConst.Unit, nz = e.D / NetConst.Unit; if (!ToShore(e, nx, nz)) World.Food.Add((FoodKind)(e.B - 1), nx, World.Island.HeightAt(nx, nz), nz, e.A * 2.4f % Num.Tau, e.E / 4096f); } return; }
         if (e.Kind == Fallen) { Food t = World.Food; if ((uint)e.A < (uint)t.Count && !t.Felled[e.A]) { t.Fell(e.A, e.B * (Num.Tau / 65536)); World.Emit(EventKind.Fell, t.X[e.A], t.Y[e.A], t.Z[e.A], t.Size[e.A], -1, e.A); } return; }
         if (e.Kind == Gone && _meal.Remove(e.A)) { MealsRight++; return; }   // eaten in this picture already
         if (e.Kind != Gone || (uint)e.A >= (uint)World.Food.Count || !World.Food.Alive[e.A]) return; Food f = World.Food; int by = -1; float best = float.MaxValue;
         foreach (Monster m in World.Monsters) { float dx = m.X - f.X[e.A], dz = m.Z - f.Z[e.A], d = (dx * dx + dz * dz) / (m.R * m.R); if (m.Alive && d < best) { best = d; by = m.Id; } }   // the picture and the sound want to know who; not worth sending
-        f.Remove(e.A); World.Emit(by >= 0 && f.Size[e.A] < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
+        f.Remove(e.A); if (best > 64 && DroveOff(e.A)) return; World.Emit(by >= 0 && f.Size[e.A] < Growth.EatMin * World.Monsters[by].R ? EventKind.Crush : EventKind.Eat, f.X[e.A], f.Y[e.A], f.Z[e.A], f.Size[e.A], by, e.A);
     }
     public void PredictOwn(ref ActorState s, in PlayerInput input, int tick)
     {
@@ -111,7 +111,7 @@ public sealed partial class WorldSim : INetSim
             if (MathF.Floor(m.Stride * 2) != foot && !m.Air) World.Emit(EventKind.Step, x, y, z, r, i); int form = Growth.Form(m.PeakR); if (form != m.Form) { m.Form = form; World.Emit(EventKind.Grow, x, y, z, r, i); }
         }
         foreach (Monster m in World.Monsters) m.Carried = Brawl[m.Id] is { Holder: >= 0 } held && Brawl[held.Holder] is { Attack: Core.Combat.Attack.Seize };   // it lies in somebody's jaws: no body pushes it away
-        if (Story != null) StoryShow(g); CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
+        if (Story != null) { StoryShow(g); CopsFollow(now); } CrowdFollows(g.Tick); Meals(g); ForcesFollow(now); Play(now);
     }
     // ---- a guest's own meals: gone at once in its picture, a round trip before the host's word; back again if that word does not come
     private readonly Dictionary<int, int> _meal = new(); private readonly int[] _near = new int[256]; private readonly List<int> _given = new(); private readonly HashSet<int> _refused = new();
