@@ -32,13 +32,13 @@ void main(){
   vec3 d=normalize(vDir); float h=d.y; vec3 col=mix(uTop,uHor,exp(-abs(h)*5.));
   // the glow of the Milky Way and the far nebulae is baked once into a small cube (bakeGlow); a: how thick the stars stand there
   vec4 g=textureCube(uGlow,d); if(uGlowK>.002) g=mix(g,textureCube(uGlowB,d),uGlowK); col+=g.rgb;
-  vec3 st=stars(d,46.,.86,.055)*1.45+stars(d,150.,.84,.055)*(.55+1.0*g.a); if(g.a>.05) st+=stars(d,350.,.60,.065)*g.a*1.15; col+=st*uStars*1.7;
+  vec3 st=stars(d,46.,.86,.055)*1.45+stars(d,150.,.84,.055)*(.55+1.0*g.a); if(g.a>.25) st+=stars(d,350.,.60,.065)*(g.a-.25)*1.6; col+=st*uStars*1.7;
   float s=max(dot(d,uSunDir),0.); col+=uSunCol*uSunAmt*(pow(s,8.)*.018+pow(s,60.)*.07+pow(s,700.)*.5);
   gl_FragColor=vec4(col,uFade);
 }`;
 /** generator: the soft light of a space sky (a grainy river with dark lanes of dust, faint nebulae) into a small half-float cube. On the CPU, in slices: no shader to compile, no fragment work per frame */
 function* bakeGlow(U, N) {
-  const im = [], n = U.uBandN.value, bc = U.uBandCol.value, na = U.uNebA.value, nb = U.uNebB.value, ba = U.uBandAmt.value, ne = U.uNebAmt.value, sm = smoothstep, H = THREE.DataUtils.toHalfFloat; let cx = n.y * 1 - n.z * 0.1, cy = n.z * 0.35 - n.x * 1, cz = n.x * 0.1 - n.y * 0.35; const cl0 = 1 / Math.hypot(cx, cy, cz); cx *= cl0; cy *= cl0; cz *= cl0;
+  const im = [], n = U.uBandN.value, bc = U.uBandCol.value, na = U.uNebA.value, nb = U.uNebB.value, ba = U.uBandAmt.value, ne = U.uNebAmt.value, sm = smoothstep, ns = 3 + n.x * 5, H = THREE.DataUtils.toHalfFloat; let cx = n.y * 1 - n.z * 0.1, cy = n.z * 0.35 - n.x * 1, cz = n.x * 0.1 - n.y * 0.35; const cl0 = 1 / Math.hypot(cx, cy, cz); cx *= cl0; cy *= cl0; cz *= cl0;
   for (let f = 0; f < 6; f++) {
     const a = new Uint16Array(N * N * 4); for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
@@ -46,7 +46,9 @@ function* bakeGlow(U, N) {
         const l = 1 / Math.hypot(x, y, z); x *= l; y *= l; z *= l; const bd = x * n.x + y * n.y + z * n.z, mid = sm(-0.2, 1, x * cx + y * cy + z * cz), band = Math.exp(-bd * bd * lerp(70, 26, mid * mid)) * (0.35 + 1.15 * mid * mid); let r = 0, g = 0, b = 0, al = 0;
         if (band > 0.01 && ba > 0) { const wx = x * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 0) - 0.5), wy = y * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 1) - 0.5), wz = z * 3.1 + 0.55 * (n4c(x * 2.3, y * 2.3, z * 2.3, 2) - 0.5), cl = fbc(wx * 3.6, wy * 3.6, wz * 3.6), dn = fbc(wx * 5.2 + 4, wy * 5.2 + 4, wz * 5.2 + 4);
           const ln = sm(0.52, 0.74, dn + 0.2 * Math.exp(-bd * bd * 160) - 0.04) * Math.exp(-bd * bd * 42), k = ba * band * (0.26 + 0.34 * cl) * (1 - 0.5 * ln) * 0.55, q = mid * 0.6; r = lerp(bc.r, 1, q) * k; g = lerp(bc.g, 0.8, q) * k; b = lerp(bc.b, 0.58, q) * k; al = band * (1 - 0.6 * ln) * (0.5 + 1.1 * cl); }
-        if (ne > 0.001) { const w = sm(0.5, 0.78, fbc(x * 1.9 + 3, y * 1.9 + 1, z * 1.9 + 7)); if (w > 0) { const k = ne * w * (0.3 + 1.1 * fbc(x * 5 + 2, y * 5, z * 5)) * 0.55, t = n4c(x * 2.7, y * 2.7, z * 2.7, 0); r += lerp(na.r, nb.r, t) * k; g += lerp(na.g, nb.g, t) * k; b += lerp(na.b, nb.b, t) * k; } }
+        if (ne > 0.001) { const w = sm(0.5, 0.74, fbc(x * 1.7 + ns, y * 1.7 + 1, z * 1.7 + 7)); if (w > 0) {   // a nebula: a few regions of the sky, folded veils with bright threads, cut by lanes of dust, hot in the middle and cold at the rim
+          const ux = x * 4 + 1.5 * (n4c(x * 3.1, y * 3.1, z * 3.1, 0) - 0.5), uy = y * 4 + 1.5 * (n4c(x * 3.1, y * 3.1, z * 3.1, 1) - 0.5), uz = z * 4 + 1.5 * (n4c(x * 3.1, y * 3.1, z * 3.1, 2) - 0.5), veil = fbc(ux * 1.3, uy * 1.3, uz * 1.3), rd = 1 - Math.abs(2 * fbc(ux * 2.1 + 5, uy * 2.1, uz * 2.1 + 3) - 1), th = Math.pow(rd, 9), du = sm(0.47, 0.6, fbc(ux * 1.7 + 9, uy * 1.7 + 2, uz * 1.7));
+          const k = ne * w * (0.10 + 1.5 * veil * veil + 1.3 * th * w) * (1 - 0.85 * du) * 0.8, t = sm(0.2, 0.85, w + 0.5 * (veil - 0.5)); r += lerp(nb.r, na.r, t) * k; g += lerp(nb.g, na.g, t) * k; b += lerp(nb.b, na.b, t) * k; } }
         const o = (j * N + i) * 4; a[o] = H(r); a[o + 1] = H(g); a[o + 2] = H(b); a[o + 3] = H(al);
       }
       if ((j & 7) === 7) yield;
@@ -126,7 +128,7 @@ export class SpaceWorld extends TierWorld {
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,   // stays in the opaque list; uFade < 1 only while it is laid over the previous world's sky
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(10000, 32, 16), this.skyMat); this.sky.renderOrder = -10; this.sky.frustumCulled = false; group.add(this.sky);
-    { const U = this.skyMat.uniforms; U.uGlow.value = U.uGlowB.value = yield* bakeGlow(U, this.lowEnd ? 96 : 176); }
+    { const U = this.skyMat.uniforms; U.uGlow.value = U.uGlowB.value = yield* bakeGlow(U, this.lowEnd ? 96 : 224); }
     yield; this.buildEnv(renderer); yield;
     yield* this.buildTerrainGen(group); yield;
     this.buildDecor(group); yield;

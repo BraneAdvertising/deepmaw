@@ -34,6 +34,11 @@ export const DRIFT = {
     const c = Math.cos(e.th), s = Math.sin(e.th), sg = d.w < 0 ? -1 : 1; e.x = d.cx + c * d.r; e.z = d.cz + s * d.r; e.yaw = Math.atan2(-s * sg, c * sg);
     e.y = base(ents, e.x, e.z) + (d.h ?? 0);
   },
+  /** knocked out of its orbit: it flies off, tumbling, slower and slower, and turns back at the edge of the world */
+  loose(e, dt, ctx, ents) {
+    const d = e.dr, k = Math.exp(-0.22 * dt); d.vx *= k; d.vz *= k; e.x += d.vx * dt; e.z += d.vz * dt; const r = Math.hypot(e.x, e.z), L = d.lim ?? 400; if (r > L) { const nx = e.x / r, nz = e.z / r, q = d.vx * nx + d.vz * nz; e.x = nx * L; e.z = nz * L; if (q > 0) { d.vx -= 1.6 * q * nx; d.vz -= 1.6 * q * nz; } }
+    e.yaw += Math.min(2, 0.1 * Math.hypot(d.vx, d.vz)) * dt; e.y = base(ents, e.x, e.z) + (d.h ?? 0);
+  },
   spin(e, dt, ctx, ents) {
     const d = e.dr; e.yaw += (d.rate ?? 0.3) * dt; e.oy = d.bob ? Math.sin(ents.t * 0.9 + e.phase) * d.bob : 0;
   },

@@ -10,6 +10,7 @@ import { KINDS } from './kit.js';
 import { BEND } from '../bend.js';
 import { clamp, smoothstep, TAU } from '../util.js';
 import { PACE } from '../monster.js';
+import { seaBlast } from '../nuke_sea.js';
 
 export const LATE = { every: [24, 36], flight: 7.5, hp: 0.018, frontEvery: [55, 75], frontV: 46, frontHp: 0.035, reward: 0.04, stormBack: 35 };   /* seconds between volleys, flight time, health per missile, seconds between fronts, their speed (units/s), mass share per goal */
 const is = (...k) => (e) => k.includes(e.kk);
@@ -26,7 +27,7 @@ const _p = { x: 0, y: 0, z: 0 }, _e = { k: null, kk: '', size: 0 }, rnd = (a, b)
 class Director {
   constructor(g, w, tier) {
     this.g = g; this.w = w; this.tier = tier; this.i = 0; this.n = 0; this.t = 0; this.next = rnd(9, 14); this.M = Array.from({ length: 6 }, () => ({ on: false, t: 0, T: 1, x: 0, y: 0, z: 0, tx: 0, tz: 0, px: 0, pz: 0, tr: 0, tel: 0, src: null })); this.queue = 0; this.qt = 0; this.src = []; this.srcT = 0;
-    this.front = null; this.down = new Map(); this.roar = 0; this.stormT = 0; this.flT = 0; this.text = ''; this.stat = { volleys: 0, hits: 0, shot: 0, fronts: 0, shaded: 0, goals: 0, storms: 0 };
+    this.front = null; this.down = new Map(); this.roar = 0; this.stormT = 0; this.tnT = 0; this.fires = []; this.flT = 0; this.text = ''; this.stat = { volleys: 0, hits: 0, shot: 0, fronts: 0, shaded: 0, goals: 0, storms: 0 };
   }
   get goal() { const L = GOALS[this.tier]; return !L || this.g.cfg.story ? null : L[this.i] || null; }
   /** Game.onEat for the hero */
@@ -44,15 +45,28 @@ class Director {
     const g = this.g, P = g.player; if (!P || !P.alive || dt <= 0) return; this.t += dt; const G = this.goal, cut = g.cine && g.cine.active;
     if (this.t > 4) { this.line(false); if (!this.said && G) { this.said = true; g.hud.toast(G.t.toUpperCase(), G.f && G.n > 1 ? `0 of ${G.n}` : '', 'tier'); } }
     if (G && G.R && P.R >= G.R(this.w)) this.done(G);
-    this.bodies(); if (cut) return;
+    this.bodies(); this.ground(dt); if (cut) return;
     if (this.tier === 2 || this.tier === 3) { this.volleys(dt); this.storms(dt); } else if (this.tier > 3) this.fronts(dt);
   }
   /** a body that goes down, lands or roars is felt in the air round it */
   bodies() {
     const g = this.g, D = this.w.deck; for (let i = 0; i < g.monsters.length; i++) {
       const m = g.monsters[i]; if (!m.alive || m.leftBehind) continue; let s = this.down.get(m); if (!s) this.down.set(m, (s = { n: m.downN || 0, r: false, a: false }));
-      const n = m.downN || 0, r = m.roarT > 0, a = !!m.air; if (n > s.n) { if (D) D.shock(m.x, m.z, 22 * m.R, 1); else g.fx.ring(m.x, m.y + 0.2 * m.R, m.z, 7 * m.R, 0xffd0a0, 1.6); } else if (r && !s.r) { if (D) D.shock(m.x, m.z, 14 * m.R, 0.8); } else if (!a && s.a && D) D.shock(m.x, m.z, 9 * m.R, 0.6); s.n = n; s.r = r; s.a = a;
+      const n = m.downN || 0, r = m.roarT > 0, a = !!m.air; if (n > s.n) { this.crash(m); if (D) D.shock(m.x, m.z, 22 * m.R, 1); else g.fx.ring(m.x, m.y + 0.2 * m.R, m.z, 7 * m.R, 0xffd0a0, 1.6); } else if (r && !s.r) { if (D) D.shock(m.x, m.z, 14 * m.R, 0.8); } else if (!a && s.a && D) D.shock(m.x, m.z, 9 * m.R, 0.6); s.n = n; s.r = r; s.a = a;
     }
+  }
+  /** what the land remembers: footprints, towns set on fire by a monster that stands among them, burnt ground where a town was */
+  ground(dt) {
+    const g = this.g, w = this.w, S = w.mats && w.mats.scars; if (!S || this.tier > 3) return; if (S.lv !== this.tier) { if (S.lv) S.scale(1.4 / 30); S.lv = this.tier; } S.tick(dt);
+    for (const m of g.monsters) { if (!m.alive || m.leftBehind) continue; let s = this.down.get(m); if (!s || s.f === m.stepPh) continue; const first = s.f === undefined; s.f = m.stepPh; if (first || m.air || m.inWater || (m.swim && m.swim.on)) continue; const k = m.stepPh & 1 ? 0.4 : -0.4, c = Math.cos(m.yaw), q = Math.sin(m.yaw); S.foot(m.x + (c * k + q * 0.2) * m.R, m.z + (-q * k + c * 0.2) * m.R, 0.36 * m.R); }
+    if (w.towns && (this.tnT -= dt) <= 0) { this.tnT = 0.3; for (const t of w.towns) { if (t.hot || (t.land && t.land.dead)) continue; let near = t.dead; if (!near) for (const m of g.monsters) if (m.alive && !m.leftBehind && Math.hypot(m.x - t.wx, m.z - t.wz) < 0.8 * t.rad + 1.6 * m.R) near = true; if (!near) continue; t.hot = true; S.burn(t.wx, t.wz, t.rad * 1.25); if (this.fires.length < 5) this.fires.push({ t, T: 28 }); } }
+    for (let i = this.fires.length - 1; i >= 0; i--) { const f = this.fires[i], t = f.t; f.T -= dt; if (f.T <= 0 || (t.land && t.land.dead)) { this.fires.splice(i, 1); continue; } if (Math.random() > dt * 5) continue; const a = Math.random() * TAU, r = t.rad * Math.sqrt(Math.random()) * 0.9, x = t.wx + Math.cos(a) * r, z = t.wz + Math.sin(a) * r; this.at(x, 0.12 * t.rad, z); if (Math.random() < 0.5) g.fx.fire(_a[0], _a[1], _a[2], t.rad * 0.16, 2); g.fx.smoke(_a[0], _a[1] + 0.2 * t.rad, _a[2], t.rad * 0.3, 1, 0x2c2826); }
+  }
+  /** a monster goes down: the sea takes the blow as a wave that runs over the islands; out in space the nearest moon is torn from its orbit */
+  crash(m) {
+    if (this.tier <= 3) { if (m.inWater || this.w.heightAt(m.x, m.z) < 0) seaBlast(this.w, m.x, m.z, 1.5 * m.R); return; } if (this.tier !== 4) return; let b = null, bd = 34 * m.R;
+    for (const n of ['t4_moon', 't4_icemoon', 't4_moonlet']) { const B = KINDS[n] && KINDS[n].batch; if (B) for (const e of B.list) { if (!e.alive || e.abs || !e.dr) continue; const d = Math.hypot(e.x - m.x, e.z - m.z); if (d < bd) { bd = d; b = e; } } } if (!b) return;
+    const d = bd || 1, v = 7 + 1.6 * m.R; b.dr = { type: 'loose', vx: (b.x - m.x) / d * v, vz: (b.z - m.z) / d * v, lim: this.w.limit * 0.96 }; this.stat.loose = (this.stat.loose || 0) + 1; if (this.stat.loose === 1) this.g.hud.toast('A MOON BREAKS LOOSE', '', 'tier');
   }
   reduced() { const F = this.g.hud && this.g.hud.feel; return !!(F && F.reduced); }
   hurt(m, hp, x, z) { const a = PACE.armor ? 1 + PACE.armor * m.R : 1; return m.hurt(null, hp * 0.25 * m.mass * a, 'shell', m.x - x, m.z - z, hp * a); }

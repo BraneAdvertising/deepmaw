@@ -107,7 +107,7 @@ export function* macroT4(w, rng, S) {
 /** SpaceWorld configuration of the solar system: lighting, sky, star shells, dust, the Sun's corona */
 export const SPACE_T4 = {
   fogMul: 0.28, key: { elev: 34, side: 1.5 }, rim: { color: 0xfff1dc, i: 4.2, at: { x: 0, y: 17.5, z: 0 } },
-  sky: { band: [0.25, 0.8, 0.5], bandCol: 0xb4bcd8, bandAmt: 0.13, nebA: 0x301420, nebB: 0x0c1c30, nebAmt: 0.10, stars: 1, sunAmt: 0.55, sunCol: 0xffc480 },
+  sky: { band: [0.25, 0.8, 0.5], bandCol: 0xb4bcd8, bandAmt: 0.13, nebA: 0x9a4038, nebB: 0x1c3a5c, nebAmt: 0.16, stars: 1, sunAmt: 0.55, sunCol: 0xffc480 },
   sunAt: { x: 0, y: 17.5, z: 0, kind: 't4_sun' },
   shells: [{ n: 700, r: 640, size: 1.7, k: 1, bright: 0.85 }, { n: 260, r: 600, size: 2.3, k: 0.9, bright: 1 }, { n: 90, r: 560, size: 3.0, k: 0.78, bright: 1 }],
   dust: { n: 360, col: 0xaac4ff, col2: 0xffe2b8, gain: 1 },
