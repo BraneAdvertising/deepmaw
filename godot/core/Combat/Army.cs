@@ -34,6 +34,12 @@ public sealed class Streets
         int half = (int)(w.Island.R0 * 1.3f / Scatter.Block) + 1; var a = new float[2 * half + 1]; for (int i = 0; i < a.Length; i++) a[i] = (i - half) * Scatter.Block;
         return new Streets(a, a, (x, z) => w.Island.Inland(x, z) > 34);
     }
+    /// <summary>The town's streets with the boulevard in the middle (core/City/Town.cs).</summary>
+    public static Streets Of(Town t)
+    {
+        const float half = Town.Street / 2; var a = new float[Town.Cols + 1]; for (int c = 0; c < Town.Cols; c++) a[c < Town.HalfCols ? c : c + 1] = c < Town.HalfCols ? Town.ColX(c) - half : Town.ColX(c) + Town.BlockW + half;
+        var b = new float[Town.Rows + 1]; for (int r = 0; r <= Town.Rows; r++) b[r] = Town.RowZ(r) - half; return new Streets(a, b, t.Paved);
+    }
     public int Columns => xs.Length; public int Rows => zs.Length; public float X(int i) => xs[i]; public float Z(int j) => zs[j];
     public bool Open(int i, int j) => i >= 0 && j >= 0 && i < xs.Length && j < zs.Length && open(xs[i], zs[j]);
 }
@@ -49,7 +55,7 @@ public sealed class Army : ISystem
     /// <summary>Health a hit takes, less for a big one (Armour times R). Never below Spare: the army alone does not fell anybody.</summary>
     public const float ShellHealth = 0.035f, RocketHealth = 0.06f, Armour = 0.02f, Spare = 0.08f;
     public const float ShellSpeed = 90, RocketSpeed = 62, ShellBlast = 3.2f, RocketBlast = 4.5f;
-    const float Think = 3.5f, Burst = 14, Refill = 9;
+    const float Think = 3.5f, Rush = 14, Refill = 9;
 
     public readonly Vehicle[] Units = new Vehicle[32]; public readonly Shell[] Shots = new Shell[64];
     /// <summary>The first tank has been called.</summary>
@@ -57,10 +63,12 @@ public sealed class Army : ISystem
     public int Fired, Struck, Lost;
     readonly World w; readonly Brawl brawl; readonly ICover cover; readonly Streets streets; readonly Rng r; readonly int[] have = new int[6], want = new int[6];
     float think = 3, called, refill;
+    /// <summary>Shells that ended in this step without hitting a monster, for the houses.</summary>
+    public int Burst { get; private set; } readonly Burst[] bursts = new Burst[16]; public ref readonly Burst BurstAt(int i) => ref bursts[i];
 
     public Army(World world, Brawl fights, ICover houses = null, Streets roads = null)
     {
-        w = world; brawl = fights; cover = houses; streets = roads ?? Streets.Grid(world); r = new Rng((world.Setup?.Seed ?? 1) ^ 0xa51u); for (int i = 0; i < Units.Length; i++) Units[i] = new Vehicle();
+        w = world; brawl = fights; cover = houses; streets = roads ?? (houses is Town t ? Streets.Of(t) : Streets.Grid(world)); r = new Rng((world.Setup?.Seed ?? 1) ^ 0xa51u); for (int i = 0; i < Units.Length; i++) Units[i] = new Vehicle();
     }
 
     public static float SizeOf(Unit k) => k switch { Unit.Patrol => 1.7f, Unit.Tank or Unit.Launcher => 2.8f, Unit.Jet => 3.6f, _ => 3.2f };
@@ -70,7 +78,7 @@ public sealed class Army : ISystem
 
     public void Step(World _, float dt)
     {
-        if ((think -= dt) <= 0) { think = Called && w.Time - called < Burst ? 0.8f : Think; Muster(); }
+        Burst = 0; if ((think -= dt) <= 0) { think = Called && w.Time - called < Rush ? 0.8f : Think; Muster(); }
         for (int i = 0; i < Units.Length; i++) if (Units[i].Live) Drive(i, Units[i], dt);
         for (int i = 0; i < Shots.Length; i++) if (Shots[i].Live) Fly(ref Shots[i], dt);
     }
@@ -85,7 +93,7 @@ public sealed class Army : ISystem
         want[(int)Unit.Gunship] = most >= Gunships ? Math.Min(5, (int)(most / 5)) : 0; want[(int)Unit.Jet] = most >= Jets ? Math.Min(3, (int)(most / 12) + 1) : 0;
         if (war && !Called) { Called = true; called = w.Time; think = 0.6f; w.Emit(EventKind.Siren, biggest.X, biggest.Y, biggest.Z, biggest.R, -1, biggest.Id); }
         if (w.Time < refill) return;
-        for (int k = 0; k < 6; k++) if (have[k] < want[k] && Send((Unit)k, biggest) && w.Time - called > Burst) { refill = w.Time + (k == 0 ? 2 : Refill * 0.5f); return; }
+        for (int k = 0; k < 6; k++) if (have[k] < want[k] && Send((Unit)k, biggest) && w.Time - called > Rush) { refill = w.Time + (k == 0 ? 2 : Refill * 0.5f); return; }
     }
     bool Send(Unit k, Monster m)
     {
@@ -173,7 +181,7 @@ public sealed class Army : ISystem
         }
         if (q.Left <= 0 || q.Y < MathF.Max(0, w.Island.HeightAt(q.X, q.Z)) + 0.2f || cover != null && cover.Solid(q.X, q.Y, q.Z)) End(ref q, -1);
     }
-    void End(ref Shell q, int hit) { q.Live = false; w.Emit(EventKind.Impact, q.X, q.Y, q.Z, q.Rocket ? RocketBlast : ShellBlast, q.By, hit); }
+    void End(ref Shell q, int hit) { q.Live = false; if (hit < 0 && Burst < bursts.Length) bursts[Burst++] = new Burst(q.X, q.Y, q.Z, q.Rocket ? RocketBlast : ShellBlast, -1, false); w.Emit(EventKind.Impact, q.X, q.Y, q.Z, q.Rocket ? RocketBlast : ShellBlast, q.By, hit); }
 
     // ---------------------------------------------------------------- what a monster does to them
     /// <summary>Ray, tail, leap, stomp and Atomic Breath, and jaws that reach a low flyer. True: it is gone, or going down.</summary>

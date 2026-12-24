@@ -7,7 +7,7 @@ public enum Attack : byte { None, Chomp, Quick, Blow, Throw }
 public enum Phase : byte { Reach, Hold, Recoil }
 
 /// <summary>The line of a heat ray in this step, for the picture and for the city.</summary>
-public struct Beam { public bool Lit; public float X, Y, Z, ToX, ToY, ToZ, Width, Length; public int Level, Hit; }
+public struct Beam { /* Wall: a house stops it */ public bool Lit, Wall; public float X, Y, Z, ToX, ToY, ToZ, Width, Length; public int Level, Hit; }
 
 /// <summary>Everything one monster is doing in a fight. The rules are in Brawl; pictures and sounds only read.</summary>
 public sealed class Fighter
