@@ -79,7 +79,6 @@ public sealed class Monster
 
         float gait = 1 - 0.55f * Heavy * MathF.Cos(2 * Stride * Num.Tau) * Num.Clamp01(SpeedNow / MathF.Max(0.01f, 0.45f * sp));
         float nx = X + (Vx * gait + KnockX) * dt, nz = Z + (Vz * gait + KnockZ) * dt;
-        if (!guard && want) { float side = Middle * R * Num.Lerp(0.6f, 1, Heavy) * turning * dt; nx += MathF.Cos(Yaw) * side; nz -= MathF.Sin(Yaw) * side; }   // it turns about its middle: the jaws swing round, not the hind legs
         w.Obstacles?.Collide(ref nx, ref nz, 0.5f * R, Y + 0.35f * Growth.Small(R), Y + Growth.ModelHeight * R);
         foreach (var o in w.Monsters)
         {
@@ -122,7 +121,6 @@ public sealed class Monster
             f.Fell(e, MathF.Atan2(vx / v + 0.6f * dx / d, vz / v + 0.6f * dz / d)); w.Emit(EventKind.Fell, f.X[e], f.Y[e], f.Z[e], f.Size[e], Id, e);
         }
     }
-    const float Middle = 0.75f;
     /// <summary>Metres covered by one full stride (two steps).
     /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).</summary>
     public float StrideLength => Num.Lerp(5.9f, 3.1f, Heavy) * R * (0.5f + 0.5f * Num.Clamp01(SpeedNow / MathF.Max(0.01f, Speed)));
