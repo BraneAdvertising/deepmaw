@@ -160,7 +160,7 @@ function fallRise(S, c, mon, st, dt, R) {
 function roarArc(S, st, dt) {
   const o = S.rr || (S.rr = { t: 9, k: 0, a: 0, w: 0, on: false }), on = (st.roar || 0) > 0.25, sf = S.wt ? S.wt.sf : 1, sl = 0.45 + 0.55 * sf, Ta = 0.2 / sl;
   if (on && !o.on && o.k < 0.4) o.t = 0; o.on = on; o.t += dt; const u = o.t / Ta, go = on && u > 0.75 ? 1 : 0;
-  o.a = on ? sm(0, 0.6, u) * (1 - sm(0.8, 1.9, u)) : o.a * Math.exp(-9 * dt); o.k = damp(o.k, go, go ? 7.2 * sl : 4 + 5 * sl /* down again soon: what bites at it aims at where it stands */, dt); if (o.k < 0.002 && !go) o.k = 0; o.w = Math.sin(Math.max(0, o.t - Ta) * 3.4 * sl); return o.k;
+  o.a = on ? sm(0, 0.6, u) * (1 - sm(0.8, 1.9, u)) : o.a * Math.exp(-9 * dt); o.k = damp(o.k, go, (go ? 7.2 : 5) * sl, dt); if (o.k < 0.002 && !go) o.k = 0; o.w = Math.sin(Math.max(0, o.t - Ta) * 3.4 * sl); return o.k;
 }
 
 export function poseKaiju(S, c, M, st, dt) {
