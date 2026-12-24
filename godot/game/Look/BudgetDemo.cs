@@ -89,7 +89,7 @@ public partial class BudgetDemo : Node3D
             float d = cam.GlobalPosition.DistanceTo(box.GetCenter()); if (n.VisibilityRangeEnd > 0 && d > n.VisibilityRangeEnd || d < n.VisibilityRangeBegin) continue; bool seen = true; foreach (var p in planes) { var c = new Vector3(p.Normal.X > 0 ? box.Position.X : box.End.X, p.Normal.Y > 0 ? box.Position.Y : box.End.Y, p.Normal.Z > 0 ? box.Position.Z : box.End.Z); if (p.DistanceTo(c) > n.ExtraCullMargin) { seen = false; break; } } if (!seen) continue;
             long t = 0; for (int q = 0; q < mesh.GetSurfaceCount(); q++) t += mesh is ArrayMesh a ? a.SurfaceGetArrayIndexLen(q) / 3 : ((int[])mesh.SurfaceGetArrays(q)[(int)Mesh.ArrayType.Index]).Length / 3; string key = $"{name}, mesh of {t}"; var old = sum.GetValueOrDefault(key); sum[key] = (old.tris + t * count, old.nodes + 1, old.things + count);
         }
-        foreach (var (k, v) in sum.OrderByDescending(x => x.Value.tris).Take(14)) GD.Print($"HEAP|{k}|{v.tris}|{v.nodes} nodes|{v.things} things");
+        foreach (var (k, v) in sum.OrderByDescending(x => x.Value.tris).Take(40)) GD.Print($"HEAP|{k}|{v.tris}|{v.nodes} nodes|{v.things} things");
     }
 
     // ---------------------------------------------------------------- times: the hero walks and turns, the rules and the views work, nothing is drawn

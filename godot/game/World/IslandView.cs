@@ -19,8 +19,9 @@ public partial class IslandView : Node3D
         var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter(Names.Of("coast"), tex); mat.SetShaderParameter(Names.Of("half_size"), I.Half); ground = mat; Quality.Changed += Road; Road();
         int n = (I.N - 1 + Q - 1) / Q;   // the last squares may be narrower: rounded down, 40 m of sea bed were missing on two sides
         var arrays = new Godot.Collections.Array[n * n]; var rougher = new Godot.Collections.Dictionary[n * n];
-        Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q, out rougher[k]));
-        for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arrays[k], null, rougher[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m }); }
+        var dark = new Godot.Collections.Array[n * n]; Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q, out rougher[k], out dark[k]));
+        for (int k = 0; k < n * n; k++) { var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arrays[k], null, rougher[k]); m.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = m, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            if (dark[k] != null) { var q = new ArrayMesh(); q.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, dark[k]); q.SurfaceSetMaterial(0, mat); AddChild(new MeshInstance3D { Mesh = q, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly }); } }
     }
     /// <summary>Metres to the waterline, so that the ground knows where beach, streets and hills are.</summary>
     Image CoastMap()
@@ -31,7 +32,9 @@ public partial class IslandView : Node3D
     const float Apron = 2.5f;
     /// <summary>One square of the ground with rougher versions of itself: every second, fourth ... point, given to the engine with the metres by which each is wrong at most; it takes them by what that makes on the screen. A flat square is two triangles
     /// at any distance. Neighbours of different roughness do not meet exactly, so every square has an apron that hangs down all round.</summary>
-    Godot.Collections.Array Square(int i0, int j0, out Godot.Collections.Dictionary rougher)
+    /* dark: what throws its shadow. Flat ground and the bed of the sea throw none; the rest takes the roughest version that is wrong by 1.2 m at most (steep ground: every second point), each point laid as much lower as it stands above the true ground near it, so that the ground never lies in its own shadow (from above the town
+       the shadow of the ground was 336,000 triangles in the four rings, more than all houses, people and trees). */
+    Godot.Collections.Array Square(int i0, int j0, out Godot.Collections.Dictionary rougher, out Godot.Collections.Array dark)
     {
         const int w = Q + 1; int n = w * w; var v = new Vector3[n + 4 * w]; var nn = new Vector3[n + 4 * w]; float c = I.Cell;
         for (int j = 0; j < w; j++) for (int i = 0; i < w; i++)
@@ -47,15 +50,19 @@ public partial class IslandView : Node3D
             for (int j = 0; j < Q; j += s) for (int i = 0; i < Q; i += s) { int a = j * w + i, u = s * w; ix[k++] = a; ix[k++] = a + s; ix[k++] = a + u; ix[k++] = a + s; ix[k++] = a + u + s; ix[k++] = a + u; }
             for (int e = 0; e < 4; e++) for (int q = 0; q < Q; q += s) { int a = Edge(e, q), b = Edge(e, q + s), d = n + e * w + q; ix[k++] = a; ix[k++] = d; ix[k++] = b; ix[k++] = b; ix[k++] = d; ix[k++] = d + s; } return ix;
         }
-        rougher = new(); float last = 0; for (int s = 2; s <= Q; s *= 2)
+        int coarse = 2; rougher = new(); float last = 0; for (int s = 2; s <= Q; s *= 2)
         {
             float worst = 0; for (int j = 0; j < Q; j++) for (int i = 0; i < Q; i++)
             {
                 int i1 = i / s * s, j1 = j / s * s; float fx = (float)(i - i1) / s, fz = (float)(j - j1) / s; float A = v[j1 * w + i1].Y, B = v[j1 * w + i1 + s].Y, C = v[(j1 + s) * w + i1].Y, D = v[(j1 + s) * w + i1 + s].Y, y = fx + fz <= 1 ? A + fx * (B - A) + fz * (C - A) : D + (1 - fx) * (C - D) + (1 - fz) * (B - D);
                 worst = MathF.Max(worst, MathF.Abs(y - v[j * w + i].Y));
             }
-            last = MathF.Max(last * 1.01f, MathF.Max(worst, 0.0004f * s)); rougher[last] = With(s); if (worst > 12) break;
+            last = MathF.Max(last * 1.01f, MathF.Max(worst, 0.0004f * s)); rougher[last] = With(s); if (worst <= 1.2f) coarse = s; if (worst > 12) break;
         }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Normal] = nn; arr[(int)Mesh.ArrayType.Index] = With(1); return arr;
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v; arr[(int)Mesh.ArrayType.Normal] = nn; arr[(int)Mesh.ArrayType.Index] = With(1);
+        float lo = 1e9f, hi = -1e9f; for (int k = 0; k < n; k++) { lo = MathF.Min(lo, v[k].Y); hi = MathF.Max(hi, v[k].Y); } if (hi < -2 || hi - lo < 0.5f) { dark = null; return arr; }
+        int d1 = Q / coarse + 1; var low = new float[d1 * d1]; for (int j = 0; j < Q; j++) for (int i = 0; i < Q; i++) { int p = i / coarse, q = j / coarse, i1 = p * coarse, j1 = q * coarse; float fx = (float)(i - i1) / coarse, fz = (float)(j - j1) / coarse, A = v[j1 * w + i1].Y, B = v[j1 * w + i1 + coarse].Y, C = v[(j1 + coarse) * w + i1].Y, D = v[(j1 + coarse) * w + i1 + coarse].Y, over = (fx + fz <= 1 ? A + fx * (B - A) + fz * (C - A) : D + (1 - fx) * (C - D) + (1 - fz) * (B - D)) - v[j * w + i].Y; foreach (int k in stackalloc[] { q * d1 + p, q * d1 + p + 1, (q + 1) * d1 + p, (q + 1) * d1 + p + 1 }) low[k] = MathF.Max(low[k], over); }
+         var dv = new Vector3[d1 * d1]; var dn = new Vector3[d1 * d1]; var di = new int[(d1 - 1) * (d1 - 1) * 6]; int at = 0; for (int j = 0; j < d1; j++) for (int i = 0; i < d1; i++) { int a = j * d1 + i; dv[a] = v[j * coarse * w + i * coarse] + Vector3.Down * low[a]; dn[a] = nn[j * coarse * w + i * coarse]; if (i + 1 < d1 && j + 1 < d1) { di[at++] = a; di[at++] = a + 1; di[at++] = a + d1; di[at++] = a + 1; di[at++] = a + d1 + 1; di[at++] = a + d1; } }
+        dark = new(); dark.Resize((int)Mesh.ArrayType.Max); dark[(int)Mesh.ArrayType.Vertex] = dv; dark[(int)Mesh.ArrayType.Normal] = dn; dark[(int)Mesh.ArrayType.Index] = di; return arr;
     }
 }
