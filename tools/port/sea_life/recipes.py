@@ -1,0 +1,97 @@
+"""What to do with each source: size in metres, which way it lies in its file, triangles of the three levels, colours of the living animal, how it swims. Steps of `look`: sealib.alive."""
+import numpy as np
+R = {}
+FISH = (5200, 1500, 320); BIG = (11000, 3200, 700)
+
+
+def side(**k): return lambda S, o, L: S.rig_swim(o, L, 'side', **k)
+def updown(**k): return lambda S, o, L: S.rig_swim(o, L, 'updown', **k)
+def wings(half, **k): return lambda S, o, L: S.rig_wings(o, L, half * L, **k)
+
+
+# ---- sharks
+SH = dict(tex=2048, lod=BIG, rough=.46)
+R['hammerhead'] = dict(SH, L=3.4, straight=3, look=[('unred', .9), ('sat', .7), ('back', .36, .38, .37, .75, -.1, .7), ('belly', .86, .87, .85, .7, .1, .7), ('gain', 1.05)], rig=side(amp=.085, wave=1.0, seconds=1.7))
+R['reef_shark'] = dict(SH, L=1.8, straight=3, look=[('unred', 1), ('sat', .75), ('back', .42, .43, .42, .7, -.1, .7), ('belly', .88, .88, .86, .75, .1, .7), ('gain', 1.05)], rig=side(amp=.09, wave=1.05, seconds=1.25))
+R['swell_shark'] = dict(SH, L=1., tex=1024, lod=(8000, 2400, 500), straight=3, look=[('unred', .35), ('contrast', 1.1)], rough=.5, rig=side(amp=.1, wave=1.25, seconds=1.6))
+R['angel_shark'] = dict(SH, L=1.5, tex=1024, lod=(8000, 2400, 500), straight=2, look=[('unred', .5), ('tint', .55, .47, .36, .35)], rough=.55, rig=side(amp=.08, wave=1.0, seconds=1.8, root=.5))
+R['great_white'] = dict(SH, L=4.8, nose='-Y', straight=2, parts=0, look=[('gain', 1.0)], rig=side(amp=.085, wave=.95, seconds=1.9))
+R['tiger_shark'] = dict(SH, L=4.2, nose='-Y', straight=2, parts=0, look=[], rig=side(amp=.09, wave=1.0, seconds=2.0))
+R['megalodon'] = dict(SH, sub=1, L=16., nose='+Z', up='+Y', straight=2, parts=0, look=[], rig=side(amp=.08, wave=.9, seconds=3.6))
+
+# ---- whales: the fluke beats up and down, slowly
+WH = dict(tex=2048, lod=BIG, rough=.4, parts=0)
+R['blue_whale'] = dict(WH, sub=1, L=25., nose='-Y', look=[('sat', .8), ('gain', 1.25)], rig=updown(amp=.075, wave=.62, seconds=6., root=.4, head=.3, wings=dict(x=.105, s=.27, z=-.035, tip=(.22, .46, -.1), s0=.2, s1=.56, flap=9)))
+R['humpback'] = dict(WH, sub=1, L=14., src='humpback_b', nose='-X', look=[], rig=updown(amp=.08, wave=.65, seconds=4.6, root=.4, head=.3, wings=dict(x=.09, s=.3, z=-.04, tip=(.28, .45, -.12), s0=.22, s1=.66, flap=13)))
+R['orca'] = dict(WH, L=7., src='orca_b', nose='-Y', look=[], rig=updown(amp=.085, wave=.7, seconds=2.6, root=.42, head=.3, wings=dict(x=.09, s=.25, z=-.05, tip=(.25, .4, -.08), s0=.16, s1=.5, flap=8)))
+R['dolphin'] = dict(WH, L=2.6, tex=1024, lod=(7000, 2200, 450), nose='-X', look=[('back', .33, .37, .42, .8, -.1, .7), ('belly', .84, .84, .82, .8, .1, .7)], rough=.32, rig=updown(amp=.1, wave=.75, seconds=1.1, root=.4, head=.35))
+R['seal'] = dict(WH, L=1.7, tex=1024, lod=(7000, 2200, 450), nose='-Y', straight_z=3, look=[], rough=.6, rig=updown(amp=.07, wave=.9, seconds=1.4, root=.35, head=.3))
+R['fin_whale'] = dict(WH, sub=1, L=20., src='humpback', nose='-Y', look=[('gain', 1.1)], rig=updown(amp=.075, wave=.62, seconds=5., root=.4, head=.3, wings=dict(x=.085, s=.27, z=-.03, tip=(.27, .4, -.03), s0=.2, s1=.5, flap=9)))
+
+# ---- rays: the wings beat
+RY = dict(tex=2048, lod=(9000, 2800, 600), rough=.45)
+R['manta'] = dict(RY, sub=1, L=5.5, nose='+Y', parts=0, look=[], rig=wings(.42, amp=30, seconds=3.4, root=.62))
+R['eagle_ray'] = dict(RY, L=1.9, look=[('unred', .4), ('gain', 1.2)], rig=wings(.28, amp=32, seconds=1.9, root=.5))
+R['stingray'] = dict(RY, L=1.5, tex=1024, look=[], rig=wings(.32, amp=16, wave=.3, seconds=1.8, root=.5, lag=.14))
+
+# ---- squid, cuttlefish, octopus
+SQ = dict(nose='+X', tex=1024, lod=(9000, 2800, 600), rough=.32)
+def arms(**k): return lambda S, o, L: S.rig_arms(o, L, **k)
+R['flying_squid'] = dict(SQ, L=.8, look=[('gain', 1.05)], rig=arms(body=.6, head=.7, fins=dict(x=.06, s0=0, s1=.2)))
+R['reef_squid'] = dict(SQ, L=.6, look=[], rig=arms(body=.6, head=.72, fins=dict(x=.07, s0=0, s1=.5, amp=.3)))
+R['cuttlefish'] = dict(SQ, L=.45, look=[], rough=.5, rig=arms(body=.62, head=.74, spread=.12, fins=dict(x=.13, s0=0, s1=.55, amp=.3), seconds=2.8))
+R['octopus'] = dict(SQ, L=1.6, look=[('sat', .95)], rough=.45, rig=arms(body=.27, head=.36, spread=.3, wave=.3, seconds=2.6))
+
+# ---- giant squid: body, head and arms of a real flying squid, the arms drawn out, two long tentacles with clubs added (in life they reach twice the length of all the rest)
+def _gs_drop(v):          # the scan's own tentacles are folded back along the body: away with them
+    s = .5 - v[:, 1]; return (np.abs(v[:, 0]) > .062 + .03 * (s > .66)) & (s > .44) & (s < .93)
+def _gs_shape(v, L):
+    s = .5 - v[:, 1] / L; k = np.where(s < .7, s * .46, .322 + (s - .7) * .95); w = np.where(s < .7, .5, .5 * (1 - .35 * (s - .7) / .3)); return np.stack([v[:, 0] * w, (.5 - k) * L, v[:, 2] * w * 1.1], 1)
+def _gs_add(S, L):
+    out = []
+    for x in (-1, 1):
+        t = np.linspace(0, 1, 90); club = np.clip((t - .84) / .16, 0, 1); p = np.stack([x * L * (.012 + .028 * np.sin(t * 2.6) ** 2 + .010 * np.sin(t * 9 + x)), L * (.5 - .335 - .665 * t), L * (.012 * np.sin(t * 7 + 1.2 * x) - .004)], 1); r = L * (.0042 - .0014 * t + .0085 * np.sin(np.pi * club) ** .7 * (1 - .35 * club)); r[-1] = L * .0004
+        c = np.array([.42, .10, .075])[None] * (1 - club[:, None]) + np.array([.62, .30, .24])[None] * club[:, None]; out.append(S.tube('tentacle', p, r, c, 12, 1 - .45 * club))
+    return out
+def _gs_paint(c, pos, d, L, S):
+    n = S.noise(pos / L * 60, 5)[..., None]; m = S.noise(pos / L * 260, 9, 3)[..., None]; l = (c * (.3, .6, .1)).sum(-1, keepdims=True); l = l / (np.median(l) + 1e-4); red = np.array([.36, .055, .04]); pale = np.array([.62, .33, .27]); k = np.clip(.75 + .5 * (n - .5) * 2 - .25 * S.ss(.2, .9, -d[..., 2:3]), 0, 1); return (pale * (1 - k) + red * k) * np.clip(l, .25, 2.2) ** .75 * (1 - .28 * (m - .5) * 2)
+R['giant_squid'] = dict(SQ, src='flying_squid', L=12., tex=2048, lod=(14000, 4200, 900), ext=.004, drop=_gs_drop, shape=_gs_shape, add=_gs_add, paint=_gs_paint, rough=.3, rig=arms(body=.276, head=.33, n=9, spread=.12, wave=.2, seconds=4.6, split=.004, fins=dict(x=.03, s0=0, s1=.095)))
+R['giant_octopus'] = dict(SQ, src='octopus', L=9., tex=2048, lod=(12000, 3600, 800), look=[('sat', 1.15), ('gain', .62, .45, .42), ('contrast', 1.25)], rough=.4, rig=arms(body=.27, head=.36, spread=.34, wave=.32, seconds=5.))
+
+# ---- turtles
+def _tkeep(v, s): return 1.
+R['hawksbill'] = dict(L=.95, nose='-Y', parts=0, tex=2048, lod=(9000, 2800, 600), rough=.45, look=[])
+R['sea_turtle'] = dict(L=1.2, nose='-Y', parts=0, tex=2048, lod=(9000, 2800, 600), rough=.5, look=[])
+
+# ---- fish. Scans of fresh fish; `look` brings back what fades after death
+FT = dict(tex=1024, lod=(4200, 1200, 260), rough=.33, straight=3)
+def fish(n, L, seconds=.7, amp=.09, wave=1.0, look=(), **k): R[n] = dict(FT, L=L, look=list(look), rig=side(amp=amp, wave=wave, seconds=seconds, n=k.pop('bones', 5)), **k)
+fish('bluefin_tuna', 2.4, .8, .06, .9, tex=2048, lod=(7000, 2000, 400), rough=.27, look=[('gain', 1.15), ('back', .10, .15, .24, .6, .2, .9)])
+fish('yellowfin_tuna', 1.8, .75, .06, .9, tex=2048, lod=(7000, 2000, 400), rough=.27, look=[('gain', 1.15), ('sat', 1.3), ('back', .10, .16, .26, .5, .2, .9)])
+fish('barracuda', 1.2, .8, .06, 1.1, rough=.27, look=[('gain', 1.2), ('sat', .7)])
+fish('trevally', .8, .6, .07, look=[('gain', 1.2), ('sat', .8)], rough=.28)
+fish('yellowtail', 1.1, .7, .07, look=[('gain', 1.15), ('sat', 1.2)], rough=.28)
+fish('mackerel', .4, .45, .08, look=[('gain', 1.15), ('sat', 1.3)], rough=.26)
+fish('sardine', .22, .4, .09, look=[('gain', 1.25), ('sat', 1.2)], rough=.25, lod=(2600, 700, 160))
+fish('parrotfish', .6, .8, look=[('sat', 1.35), ('gain', 1.25)])
+fish('blacktip_grouper', .4, .9, look=[('sat', 1.15), ('gain', 1.15)])
+fish('barred_grouper', .9, 1.1, .08, look=[('sat', 1.1), ('gain', 1.1)])
+fish('snapper', .4, .7, look=[('sat', 1.25), ('gain', 1.2)])
+fish('seabream', .6, .8, look=[('gain', 1.1)])
+fish('goatfish', .35, .7, look=[('sat', 1.1), ('gain', 1.1)])
+fish('wrasse', .25, .6, look=[('sat', 1.2), ('gain', 1.15)])
+fish('boarfish', .5, .9, .07, look=[('sat', 1.2), ('gain', 1.15)])
+fish('cardinalfish', .1, .5, look=[('sat', 1.3), ('gain', 1.4)], lod=(2600, 700, 160))
+fish('filefish', .28, 1.0, .06, look=[('gain', 1.15)])
+fish('puffer', .28, .9, .07, look=[('gain', 1.1)])
+fish('lionfish', .35, 1.4, .05, look=[('sat', 1.2), ('gain', 1.15)], lod=(9000, 2600, 500), ext=.004)
+fish('scorpionfish', .35, 1.4, .05, look=[('sat', 1.1)])
+fish('needlefish', .9, .7, .06, 1.5, look=[('gain', 1.2)], bones=7, rough=.25)
+fish('flyingfish', .35, .5, .07, look=[('gain', 1.2)])
+fish('remora', .6, .7, .07, 1.2)
+fish('moray', 1.3, 1.8, .1, 1.6, bones=10, lod=(6000, 1700, 360), look=[('sat', 1.1), ('gain', 1.1)], rough=.38)
+fish('cutlassfish', 1.5, 1.6, .06, 1.8, bones=10, rough=.22, look=[('gain', 1.2), ('sat', .6)])
+fish('grenadier', .7, 1.8, .07, 1.3, bones=8)
+fish('goosefish', 1.1, 2.2, .05, tex=1024, lod=(6000, 1700, 360), rough=.5)
+fish('coffinfish', .3, 1.6, .05, look=[('gain', 1.1)])
+fish('dory', .14, .8, look=[('gain', 1.15)], lod=(2600, 700, 160))
