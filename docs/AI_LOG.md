@@ -4340,3 +4340,12 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 **Side effect, for the modes lane:** its newcomer wins Free Play with two rivals more often: 100 matches each, 65 % before, 76 % now (standard error about 4.5). Making up for missed meals (CatchUp 1.8) hardly changes it: the hero gains because the rivals are hurt.
 **Tests:** fight all passed, modes all passed, core 275 passed 0 failed, same all passed with the stored sums (nothing to store anew), all run before CatchUp was added.
 **Not verified:** by hand; online.
+## 2026-12-24 Port, effects lane (branch h33/fx), step 10: the white blobs in the rain
+- Goal (lead, from docs/PORT_LOOK.md of h33/qa, points 2 and 5). port/next merged first.
+- Cause: the flakes of spume in shaders/plants/blown.gdshader (nature lane's Blown.cs, "what a storm carries past the lens"): smooth ovals whose size grew with the camera's distance, already in ordinary rain near the shore. First suspect was the water that runs off a wet body (Sea/LipSpray.cs); switched off, the blobs stayed, so it is not that.
+- Mended there: spume only from strong wind on (storm, not rain), flakes of 1 to 6 cm at R 3 whatever the size of the hero, torn, drawn out along the wind.
+- The blob in the chapter 1 picture is another thing: by its look the splash of a foot in the shallows (Sea/Splashes.cs), half behind the buttons. Judged from the picture, not reproduced; left as it is.
+- Point 5, coarse dots: not from the effects lane. No shader or view of effects fades by dots (searched); the dots are in people that are faded and in soft shadows.
+- Test scene: demo/fx_game.tscn --scene=wet --weather=rain|storm --hour=12|22, the hero walks out of the sea.
+- Picture: docs/art/port/fx_spume.jpg, left before, right after: rain day, rain night, storm day, storm night, same place and moment.
+- Build 0 errors. Not verified: in motion, on a real card, at other sizes than R 3, the leaves over land in a storm (their part was not changed). godot/test not repeated for this step (only a shader and a demo changed after the merge).
