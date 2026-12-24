@@ -32,7 +32,7 @@ public partial class KaijuView : Node3D
     /// <summary>For demos without a match: it stands on this island.</summary>
     public KaijuView(Monster monster, Island isle) { m = monster; ground = new MatchGround(isle); }
     /// <summary>One grown form of this monster in the scene, with the shapes of its face looked up once.</summary>
-    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken; public float Lit; }
+    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2; public float Lit; }
     public override void _Ready()
     {
         if (m.Species == Species.Ferrox) AddChild(jets = new FerroxJets());
@@ -61,6 +61,8 @@ public partial class KaijuView : Node3D
         if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, dt);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
+    /// <summary>Where the light on DEEPMAW's stalk hangs (after Draw); null for the others.</summary>
+    public Vector3? Lure() { if (shown < 0 || m.Species != Species.Deepmaw) return null; var b = bodies[shown]; if (b.Tip == -2) b.Tip = b.Bones.FindBone("x_lure_3"); return b.Tip < 0 ? null : b.Bones.GlobalTransform * b.Bones.GetBoneGlobalPose(b.Tip).Origin; }
     /// <summary>Face, broken plates, glow and how finely it is drawn. Writes only what has changed.</summary>
     void Dress(Body b, Mover mv)
     {

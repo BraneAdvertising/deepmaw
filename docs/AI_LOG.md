@@ -2819,6 +2819,21 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Picture docs/art/port/coasts_1.jpg.
 - Not verified: motion by eye, the cost on a real card (the sea looks up three small textures more away from the first island), swallowing an island and watching its surf go (only the rule is checked), online.
 - Open: on the bed a faint line can still be seen where the two grounds meet. LipSpray (drops off the lip) knows only the first island. Below the water the islets end after a few metres.
+## 2026-12-24 Port, fight lane (branch h33/fight): bodies with a back
+- The kaiju lane measured how far behind the point of the rules (where the jaws bite) the drawn trunk stands: DEEPMAW 1.26 R, GORMAUL 1.19, SKRITCH 2.04, FERROX 0.26. From the side or behind one body stood inside the other.
+- core/Monster/Monster.cs (core lane's file): Behind; Trunks pushes jaws against trunk and trunk against trunk (radius 0.6 R, softly, about 30 a second); Toward gives the nearest place of a body between jaws and trunk. core/Combat/Brawl.cs: bites and tail reach for that nearest place, the ray also hits the trunk; a seized prey hangs higher (1.9 R - 0.6 r, their estimate). Duelist, Pilot and Match.Swallows measure to the nearest place too. Shells, dash, stomp and sea hunters still use the point alone.
+- Tuning.Might fitted again (`-- fit 60`): 1.127, 1.176, 1.073, 0.702. h33/modes has 1.147, 1.185, 1.090, 0.655, fitted without the trunks: after a merge take these and measure.
+- Tests: new check "nobody walks into another one's back" (fails without Trunks: nearest 0.00). test/fight: all others passed; species 47 / 57 / 54 / 42 %.
+- test/modes: 2 FAIL, both there before this change on port/next f4d8bba: newcomer 72 / 43 / 31 % (before 70 / 45 / 33), and Feast eats only 15 % of the island. The modes lane's newer state is not in port/next yet; I tried to merge it here and gave up at eight conflicts in files of other lanes.
+- Picture: docs/art/port/fight_gormaul.jpg (50 s and 62 s of a duel in the town, GORMAUL's own model; drawn before the push was made firmer). The pale balls are torn flesh as FoodView draws Debris: they need a look of their own.
+- Not verified: how it feels to be pushed by a back, online, a giant beside a small one.
+- Added after the push of c0809f64: godot/test has 126 passed, 1 failed: "houses stop the small and fall before the big" (R 3 stands at x 43, limit 40). The same failure with the same numbers on 0557af0a, before this change: it came with the breaking houses, which a body from R 1.92 on eats its way into. For the city lane.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the army and the giants
+- Found by the modes lane: from R 45 on the army held rivals at a tenth of their health for minutes. Reproduced: standing at R 45, 0.08 after 572 hits in 150 s.
+- core/Combat/Army.cs: a shell does not grow with its target (Hide: from R 14 on it does less and less, and takes no more flesh than at R 14); whoever swims more than 250 m off the coast is left alone; After(id) says how many armed vehicles see a monster and answer to it, for the mind of a rival. core/Combat/Brawl.cs: a hit of 2 % or less does not stop wounds from closing. Below R 14 nothing changes.
+- Two new checks (both failed before): R 45 keeps its health and mass under fire, and the army lets go of who swims out. test/fight all pass; test/modes has the same 2 FAIL as before (newcomer 72 / 43 / 31 %, Feast), the newer state is on h33/modes.
+- Not verified: the Free Play match of the modes lane (three monsters from R 45, seed 2); between R 14 and R 45 nothing was measured; at R 45 the army now does no lasting harm at all.
 
 
 ## 2026-12-24 · modes lane (h33/modes) · the archipelago (to 127 km), islands that count in matches, the same world on every PC
@@ -2932,6 +2947,15 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Not verified: army, wrecks, hits on water, Blast and Quake IN the real game (the pictures there show none of them; the code ran only in the demo or not at all), online, a real card, movement.
 - Known: the hero does not show in demo/fx.tscn since the merge (new KaijuView, cause not looked for). From straight behind, the monster's head hides most of its ray: a matter for the camera.
 - Next: the army in the real game by eye, soldiers.
+
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 10b: port/next joined again; a body under water was seen twice; spray on every coast
+- sea.gdshader: the colour of the water was taken from the depth at the straight look, the picture under it at the bent look, so a swimmer had a second, pale, unbroken outline (reported by the speed lane). Both now use the bent look.
+- LipSpray.cs: drops fly off the breakers of the nearest island, not only of the first one.
+- core/Sea (SeaLife, Reef, Coasts): sines and powers from `Exact`, so that every computer makes the same sea. The lands of the next sea (the play lane's new work) have no surf: they are only met at sizes for which it is a line of foam.
+- godot/test/scale: the fingerprint of the world changed to 0AB78B8B824B00D7, because reef and animals are now part of it. It was already failing on port/next (EB1D56AFE6BE1735). Stable over two runs here; not compared with another kind of computer.
+- Tests on the merged code: fight 62 PASS; scale 18 PASS (once, with other tests running beside it, "the two seas are made quickly" failed at 489 ms); godot/test 1 FAIL (houses), story 31 PASS 1 FAIL (police), modes 28 PASS 2 FAIL (newcomer 70 / 35 / 29 %, Feast 17 % eaten, R 22.9). Those four failures come from untouched port/next too, with the same numbers except Feast (R 20.2 there). "In a match everybody goes on to the islands" fails on port/next and passes here.
+- Picture docs/art/port/coasts_2.jpg.
+- Not verified: a real card, motion by eye, online.
 
 ## 2026-12-24 · core lane (h33/pc) · sky lane's better shade and night, port/next f4d8bba8, monsters' pictures packed for the card
 **Merged:** h33/sky (its Look files and town shaders whole, so that the two lanes stop crossing), port/next f4d8bba8 (sums that are the same on every PC, sharks, seizing, online town).
@@ -3230,6 +3254,19 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Giants: the army takes at most a quarter of a giant's health in a minute (R 20 and up: measured 24 %), and after 30 s of a fight between two giants it looks on.
 - Tests: test/fight all pass (6 new), test/modes all pass (newcomer 79 / 42 / 31 % on the meadow), test 191 passed, 0 failed; the game builds.
 - Not verified: on screen; soldiers do not break, climb or enter anything and do not carry rockets.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 11: what a diver sees; the nightgape; breaching; footprints (port/next 564077b and h33/nature joined)
+- Depth: whatever lies deep gets less daylight, red first (under_dim.gdshader), so 80 m down is dark. There DEEPMAW's lure lights up: a glow in the water and one real lamp without shadows, off near the surface by day (GlowView.cs, KaijuView.Lure). Jellyfish that glow drift in the dark below some 42 m (12 m at night), one draw call, a picture only. Specks near a body that moves flash up in the deep. Nothing of this is drawn while the lens is over the water.
+- Wrecks (core/Sea/Wrecks.cs, WreckView.cs, wreck.gdshader): two freighters broken in two, four fishing boats, three aeroplanes, three whale skeletons on the bed, 11 to 51 m down for seed 7. They are food (kind 31) for whoever is big enough and dives; worth 0.3 of their size, bones 0.15. All made in code.
+- The nightgape has a body of its own: jaws, needle teeth, sail, two rows of lights that go out before it strikes.
+- Hunters.cs (fight lane's file, one line): a hunter that stalks a hidden diver comes down to it.
+- A leap or a fall leaves a hole, a column and rings in the water (sea.gdshader, SeaView.Plunge; a picture only, the rules' water stays flat), and water runs off the body for a few seconds (LipSpray.Shed).
+- Footprints on the sand of all islands (PrintsView.cs, one draw call); the wash that runs over them takes them away, else they fade in two minutes.
+- Found on the way: LipSpray had a box of 4 km, so spray at islands farther out would not have been drawn.
+- For pictures: --keys=breach --lead=3.4 (Main), --wreck=Stern (demo/under.tscn).
+- The fingerprint of the world in the scale test changed again, since the wrecks are part of it.
+- Tests so far: godot/test all PASS (two new: wrecks; hunters come down to a diver, 25 of 27 rushes hit somebody who stays 30 m down); scale 17 PASS. story, fight and modes were still running at this commit.
+- Pictures: docs/art/port/dive_1.jpg.
+- Not verified: motion by eye, prints being washed away in the picture, the jellyfish close by, a nightgape met in a match, the cost on a real card, online.
 ### Correction to the entry above (h33/nature 3cf41a9), and what it led to
 - "Seen: ... start of a match" was not true: that picture had not been looked at when the entry was written. Seen since, it had a fault: the film of water on the beach ended in a straight upright edge.
 - Not from the merge (the formula is the same in 2cbb55b): the wash of each wave began with a jump, 8.6 cm on the beach in the check, and since a wave comes a little earlier here than there, the jump ran along the beach. shore.gdshaderinc run_up and core/Sea/Surf.cs RunUp now rise from what the wave before left; the foam at the edge had the same jump (`fresh`). These are the shore session's files; it is told.
