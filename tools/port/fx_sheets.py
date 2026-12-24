@@ -66,7 +66,7 @@ def own(i, a): a = np.clip(a, 0, 1) * np.clip((1 - rr) * 8, 0, 1); put(p0, i, np
 own(50, np.maximum(0, 1 - rr) ** 2.2)
 spikes = sum(np.exp(-(np.abs((th - t + np.pi) % (2 * np.pi) - np.pi) / 0.05) ** 1.3) * np.exp(-rr / l) for t, l in zip(rng.uniform(-np.pi, np.pi, 15), rng.uniform(0.12, 0.42, 15))); own(51, np.exp(-(rr / 0.16) ** 2) * 1.4 + spikes)
 own(52, np.exp(-((rr - 0.86) / 0.035) ** 2) + 0.22 * np.clip((rr - 0.35) / 0.5, 0, 1) ** 3 * (rr < 0.88))
-u = np.clip((X + 0.95) / 1.7, 0, 1); own(53, np.exp(-(np.abs(Y) / (0.02 + 0.30 * np.sin(np.pi * u ** 0.6) * (1 - 0.35 * u))) ** 2.2) * (X > -0.95) * (1 - u) ** 0.5 * (0.75 + 0.25 * np.sin(23 * u + 6 * Y)) * 1.6)
+u = np.clip((X + 0.95) / 1.7, 0, 1); own(53, np.exp(-(np.abs(Y) / (0.02 + 0.30 * np.sin(np.pi * u ** 0.6) * (1 - 0.35 * u))) ** 2.2) * (X > -0.95) * (1 - u) ** 2 * (0.75 + 0.25 * np.sin(23 * u + 6 * Y)) * 1.6)
 for at, n, k in ((0, 'Cloud01_8x8', 1), (32, 'WispySmoke01_8x8', 1.1)):
     q = exr(n); top = bright(q, 1)
     for i, c in enumerate(cells(q, 8, 8)[::2]): put(p1, at + i, pack(grey(c[..., 1], top), c[..., 1] * 0, np.clip(c[..., 3] * k, 0, 1), 256, 256), 8)

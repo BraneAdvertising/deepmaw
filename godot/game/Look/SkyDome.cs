@@ -25,15 +25,15 @@ public partial class SkyDome : Node
         for (int i = 0; i < 3; i++)
         {
             view[i] = new SubViewport { Size = new Vector2I(Size, Size), Disable3D = true, TransparentBg = true, RenderTargetClearMode = SubViewport.ClearMode.Never, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled, GuiDisableInput = true };
-            mat[i] = new ShaderMaterial { Shader = shader }; mat[i].SetShaderParameter("shape_tex", shape); mat[i].SetShaderParameter("detail_tex", detail);
+            mat[i] = new ShaderMaterial { Shader = shader }; mat[i].SetShaderParameter(Names.Of("shape_tex"), shape); mat[i].SetShaderParameter(Names.Of("detail_tex"), detail);
             rect[i] = new ColorRect { Material = mat[i], Size = new Vector2(Size, Size) }; view[i].AddChild(rect[i]); AddChild(view[i]);
         }
         if (Quiet) { a = b = 1; w = 0; } else Fill();
     }
     /// <summary>The whole picture at once: while loading, or when the weather is set from outside.</summary>
     public void Fill() { a = b = 0; w = 1; tile = 0; fade = 0; See(0); Part(0, 0, 0, Size); Whole = true; Changed?.Invoke(); }
-    void See(int i) { seen[i] = km; var m = mat[i]; m.SetShaderParameter("sun", Sun); m.SetShaderParameter("cover", Cover); m.SetShaderParameter("heavy", Heavy); m.SetShaderParameter("drift", Wind * km); }
-    void Part(int i, int x, int y, int s) { rect[i].Position = new Vector2(x, y); rect[i].Size = new Vector2(s, s); mat[i].SetShaderParameter("part", new Vector4((float)x / Size, (float)y / Size, (float)s / Size, (float)s / Size)); view[i].RenderTargetUpdateMode = SubViewport.UpdateMode.Once; }
+    void See(int i) { seen[i] = km; var m = mat[i]; m.SetShaderParameter(Names.Of("sun"), Sun); m.SetShaderParameter(Names.Of("cover"), Cover); m.SetShaderParameter(Names.Of("heavy"), Heavy); m.SetShaderParameter(Names.Of("drift"), Wind * km); }
+    void Part(int i, int x, int y, int s) { rect[i].Position = new Vector2(x, y); rect[i].Size = new Vector2(s, s); mat[i].SetShaderParameter(Names.Of("part"), new Vector4((float)x / Size, (float)y / Size, (float)s / Size, (float)s / Size)); view[i].RenderTargetUpdateMode = SubViewport.UpdateMode.Once; }
     public void Step(float dt, float seconds)
     {
         km += Speed * dt; wait += dt;
@@ -47,6 +47,6 @@ public partial class SkyDome : Node
             wait = 0; if (tile == Tiles * Tiles) { a = b; b = w; w = 3 - a - b; if (w == a || w == b || w > 2) w = 0; while (w == a || w == b) w++; tile = 0; fade = 0; Changed?.Invoke(); }
             if (tile == 0) See(w); int c = Size / Tiles; Part(w, tile % Tiles * c, tile / Tiles * c, c); tile++; fade = a == b ? 0 : (float)tile / (Tiles * Tiles);
         }
-        RenderingServer.GlobalShaderParameterSet("look_sky", new Vector4(fade, km - seen[a], km - seen[b], seconds));
+        RenderingServer.GlobalShaderParameterSet(Names.Of("look_sky"), new Vector4(fade, km - seen[a], km - seen[b], seconds));
     }
 }

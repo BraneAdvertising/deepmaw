@@ -19,6 +19,8 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     public const float BlockW = 88, BlockD = 56, Street = 16, PitchX = BlockW + Street, PitchZ = BlockD + Street, HalfBoulevard = 22, Walk = 3.2f;
     public const int Cols = 16, Rows = 22, HalfCols = Cols / 2, HalfRows = Rows / 2;
     public readonly Island Island; public readonly List<Building> Buildings = new(); public readonly List<TreeSpot> Trees = new();
+    /// <summary>The fields round the town.</summary>
+    public readonly Farm Farm;
     /// <summary>0 no block here, 1 houses, 2 park.</summary>
     public readonly byte[] Block = new byte[Cols * Rows]; readonly int[] first = new int[Cols * Rows + 1];
 
@@ -35,8 +37,9 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
         for (int i = 0; i < Block.Length; i++) { first[i] = Buildings.Count; if (Block[i] == 1) Houses(g, i); else if (Block[i] == 2) for (int k = 0; k < 30; k++) Plant(ColX(i % Cols) + g.Range(5, BlockW - 5), RowZ(i / Cols) + g.Range(5, BlockD - 5), g.Range(0.8f, 1.5f), g, (byte)(k % 3 == 0 ? 3 : 2)); }
         first[Block.Length] = Buildings.Count;
         for (int r = 0; r < Rows; r++) for (int s = -1; s <= 1; s += 2) if (At(s < 0 ? HalfCols - 1 : HalfCols, r) != 0) for (float z = RowZ(r) + 3; z < RowZ(r) + BlockD; z += 12.5f) Plant(s * (HalfBoulevard - 5.5f), z, g.Range(0.85f, 1.2f), g, 2);
+        Farm = new Farm(island, seed, Paved); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); int most = Trees.Count + 1700;
         // woods on the hills and loose trees behind the beach
-        var n = new Noise(seed + 5); for (int k = 0; k < 9000 && Trees.Count < 2600; k++) { float x = g.Range(-1.3f, 1.3f) * island.R0, z = g.Range(-1.3f, 1.3f) * island.R0, u = island.Inland(x, z); if (u < 34 || Paved(x, z)) continue; float wood = n.Fbm(x * 0.012f, z * 0.012f, 2); if (wood < (u > 90 ? -0.05f : 0.25f)) continue; Plant(x, z, g.Range(0.7f, 1.45f), g); }
+        var n = new Noise(seed + 5); for (int k = 0; k < 9000 && Trees.Count < most; k++) { float x = g.Range(-1.3f, 1.3f) * island.R0, z = g.Range(-1.3f, 1.3f) * island.R0, u = island.Inland(x, z); if (u < 34 || Paved(x, z) || Farm.At(x, z) != Farm.Kind.None) continue; float wood = n.Fbm(x * 0.012f, z * 0.012f, 2); if (wood < (u > 90 ? -0.05f : 0.25f)) continue; Plant(x, z, g.Range(0.7f, 1.45f), g); }
     }
     void Plant(float x, float z, float size, Rng g, byte form = 0) => Trees.Add(new TreeSpot { X = x, Z = z, Y = Island.HeightAt(x, z), Size = size, Turn = g.Range(0, Num.Tau), Food = -1, Form = form });
     bool Fits(float x, float z)
@@ -97,7 +100,9 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
     }
     public float FloorAt(float x, float z, float y, float radius)
     {
-        Span<int> f = stackalloc int[32]; int n = Near(x, z, radius * 0.3f, f); float top = float.NaN; for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; float t = Opened.TryGetValue(f[k], out var o) ? o.FloorAt(x, z, y) : b.Y + b.H; if (t <= y + 0.3f && !(top >= t)) top = t; } return top;
+        Span<int> f = stackalloc int[32]; int n = Near(x, z, radius * 0.3f, f); float top = float.NaN; for (int k = 0; k < n; k++) { var b = Buildings[f[k]]; float t = Opened.TryGetValue(f[k], out var o) ? o.FloorAt(x, z, y) : b.Y + b.H; if (t <= y + 0.3f && !(top >= t)) top = t; }
+        if (World?.Breaking is { Mounds.Changes: > 0 } br && br.Mounds.HeightAt(x, z) is > 0.05f and var up) { float t = MathF.Min(Island.HeightAt(x, z) + up, y + 0.3f); if (!(top >= t)) top = t; }   // rubble never bars the way: who meets a high edge climbs it a step at a time
+        return top;
     }
 
     // ---------------------------------------------------------------- what the modes ask (core/Modes/ICover.cs)

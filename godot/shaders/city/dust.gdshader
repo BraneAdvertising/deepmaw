@@ -13,6 +13,6 @@ void vertex() {
 }
 void fragment() {
 	float r = length(q), f = fbm(q * 1.7 + seed * 40.0 + life.z * 0.05), d = smoothstep(1.0, 0.25, r + (f - 0.5) * 1.1); float a = d * smoothstep(0.0, 0.06, life.x) * pow(1.0 - life.x, 1.3) * 0.85;
-	float z = texture(depth_tex, SCREEN_UV).r; vec4 w = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0); a *= clamp((VERTEX.z - w.z / w.w) / max(life.y * 0.35, 0.05), 0.0, 1.0) * smoothstep(0.3, 2.5, -VERTEX.z);
+	float z = texture(depth_tex, SCREEN_UV).r; vec4 w = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0); a *= clamp((VERTEX.z - w.z / w.w) / max(life.y * 0.35, 0.05), 0.0, 1.0) * smoothstep(0.3, 2.5 + life.y * 2.5, -VERTEX.z);
 	vec3 e = normalize(vec3(q * 0.75 + (vec2(n2(q * 3.0 + seed * 9.0), n2(q * 3.0 + 5.0 + seed * 9.0)) - 0.5) * 0.9, 0.75)); NORMAL = e; ALBEDO = mix(vec3(0.34, 0.31, 0.27), vec3(0.52, 0.49, 0.43), life.w) * (0.75 + 0.5 * f); ROUGHNESS = 1.0; BACKLIGHT = vec3(0.25, 0.23, 0.2); ALPHA = a;
 }

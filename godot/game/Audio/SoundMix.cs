@@ -15,7 +15,8 @@ public sealed class SoundMix
     {
         world = Bus("World", "Effects", lens, room); hits = Bus("Hits", "World"); Bus("Near", "Hits"); Bus("Mid", "Hits", new AudioEffectLowPassFilter { CutoffHz = 5200, Resonance = 0.4f }); Bus("Far", "Hits", new AudioEffectLowPassFilter { CutoffHz = 1300, Resonance = 0.4f });
         Bus("Cries", "World", echo); Bus("Town", "World"); Bus("TownFar", "Town", new AudioEffectLowPassFilter { CutoffHz = 1900, Resonance = 0.4f }); Bus("Air", "World"); tune = Bus("Tune", "Music", lensMusic);
-        int m = AudioServer.GetBusIndex("Master"); bool has = false; for (int i = 0; i < AudioServer.GetBusEffectCount(m); i++) has |= AudioServer.GetBusEffect(m, i) is AudioEffectHardLimiter; if (!has) AudioServer.AddBusEffect(m, new AudioEffectHardLimiter { CeilingDb = -1, Release = 0.15f });
+        Bus("Reel", "Effects", new AudioEffectHighPassFilter { CutoffHz = 60 }, new AudioEffectLowPassFilter { CutoffHz = 4300, Resonance = 0.6f });
+        int m = AudioServer.GetBusIndex("Master"); bool has = false; for (int i = 0; i < AudioServer.GetBusEffectCount(m); i++) has |= AudioServer.GetBusEffect(m, i) is AudioEffectHardLimiter; if (!has) AudioServer.AddBusEffect(m, new AudioEffectHardLimiter { CeilingDb = -1.5f, Release = 0.15f });
     }
     static int Bus(string name, string to, params AudioEffect[] fx)
     {
