@@ -96,10 +96,11 @@ public sealed partial class Town
     }
     void Fell(int i, float when) { var h = Buildings[i]; h.Down = when; Buildings[i] = h; }
     /// <summary>The first island is swallowed: its houses are nobody's food and in nobody's way any more. Those on other islands stay.</summary>
-    internal void HomeSunk(float now) { for (int i = 0; i < Here; i++) if (Buildings[i].Down <= 0) Fell(i, MathF.Max(0.001f, now)); }
+    internal void HomeSunk(float now) { World?.Breaking?.Mounds.Sink(-1); for (int i = 0; i < Here; i++) if (Buildings[i].Down <= 0) Fell(i, MathF.Max(0.001f, now)); }
     /// <summary>The island is swallowed: nothing of its town stands any more, ruins included.</summary>
     internal void FarSunk(int isle, float now)
     {
+        World?.Breaking?.Mounds.Sink(isle);
         for (int k = 0; k < FarBlocks.Length; k++) { ref var b = ref FarBlocks[k]; if (b.Isle != isle) continue; if (b.Food >= 0) farFood.Remove(b.Food); b.State = FarState.Swallowed; for (int i = b.First; i < b.First + b.Count; i++) { if (Opened.TryGetValue(i, out var h)) for (int c = 0; c < h.Cells.Length; c++) h.Take(c); Fell(i, MathF.Max(0.001f, now)); } }
     }
 }

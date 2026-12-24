@@ -7,7 +7,7 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>Fights set up inside the running game, with town, sea and HUD, and pictures of them in a row (fight lane):
-/// start.tscn -- --mode=free --company=three|pair|sea|giant|end --out=folder/name --from=4 --every=0.5 --n=8. tools/dev/fgame.sh does it.</summary>
+/// start.tscn -- --mode=free --company=three|pair|sea|giant|end|fall --out=folder/name --from=4 --every=0.5 --n=8. tools/dev/fgame.sh does it.</summary>
 public partial class FightStage : Node
 {
     readonly Main main; readonly string scene; readonly string file; readonly float from, every; readonly int n; int taken; bool set, taking; float zero, hit = -1, last = -9, shown, told;
@@ -19,21 +19,22 @@ public partial class FightStage : Node
     }
     void Place(World w, Brawl b)
     {
-        set = true; var g = w.Match; g.Setup.Truce = 0; g.Minds.Clear(); var P = main.Player; var a = w.Monsters[1]; var c = w.Monsters[2]; float r = scene == "giant" ? 300 : scene == "sea" ? 12 : 7, x = 0, z = 0; if (scene is "sea") z = w.Island.R0 + 700; if (scene == "giant") z = w.Island.R0 + 4000; for (int i = 1; i < w.Monsters.Count; i++) if (i > 2 || scene is "sea" or "giant" or "end" && i > 1) w.Monsters[i].Alive = false;
+        set = true; var g = w.Match; g.Setup.Truce = 0; g.Minds.Clear(); var P = main.Player; var a = w.Monsters[1]; var c = w.Monsters[2]; float r = scene == "giant" ? 300 : scene == "sea" ? 12 : 7, x = 0, z = 0; if (scene is "sea") z = w.Island.R0 + 700; if (scene == "giant") z = w.Island.R0 + 4000; for (int i = 1; i < w.Monsters.Count; i++) if (i > 2 || scene is "sea" or "giant" or "end" or "fall" && i > 1) w.Monsters[i].Alive = false;
         Size(P, r, x, z, 0, w); Size(a, scene == "giant" ? 0.8f * r : r, x, z + (scene == "giant" ? 1.9f : scene == "pair" ? 9 : 3) * r, MathF.PI, w); if (c.Alive) Size(c, r, x + 4 * r, z + (scene == "pair" ? 10 : -1) * r, -MathF.PI / 2, w);
         if (scene == "pair") { b.Fight(a.Id, c.Id); b.Fight(c.Id, a.Id); } else if (scene != "giant") { b.Fight(a.Id, 0); if (c.Alive) b.Fight(c.Id, 0); } if (scene == "end") b[a.Id].Health = 0.03f;
     }
     void Lead()
     {
-        var w = main.World; if (main.Loading || w.Match?.Brawl is not Brawl b) return; if (!set) { zero = w.Time; Place(w, b); } var P = main.Player; float t = w.Time - zero; P.In = default; b[P.Id].Health = MathF.Max(b[P.Id].Health, 0.35f); var o = w.Monsters[1]; float dx = o.X - P.X, dz = o.Z - P.Z; P.In.AimYaw = MathF.Atan2(dx, dz);
+        var w = main.World; if (main.Loading || w.Match?.Brawl is not Brawl b) return; if (!set) { zero = w.Time; Place(w, b); } var P = main.Player; float t = w.Time - zero; P.In = default; if (scene != "fall") b[P.Id].Health = MathF.Max(b[P.Id].Health, 0.35f); else if (b[P.Id].Falls == 0) b[P.Id].Health = 0.03f; else return; var o = w.Monsters[1]; float dx = o.X - P.X, dz = o.Z - P.Z; P.In.AimYaw = MathF.Atan2(dx, dz);
         if (Main.Arg("tell") != null && t - told > 0.5f) { told = t; var f = b[o.Id]; GD.Print($"T {t:F1} time x{main.Knock.Scale:F2} | me {b.Say(P.Id)} | {o.Species} {b.Say(o.Id)} down {f.Down:F1} falls {f.Falls} at {MathF.Sqrt(dx * dx + dz * dz):F0} m"); }
         if (scene == "end" && b[o.Id].Falls == 0 && b[o.Id].Down <= 0) b[o.Id].Health = MathF.Min(b[o.Id].Health, 0.03f);
         if (scene == "giant") { P.In.Sweep = t > 2 && hit < 0; if (P.In.Sweep) hit = t; return; } if (scene == "pair") return;
+        if (scene == "fall") return;
         P.GuardYaw = MathF.Atan2(dx, dz); if (MathF.Sqrt(dx * dx + dz * dz) < 0.95f * Tuning.Reach(P.R, o.R) && t > (scene == "end" ? 2.5f : 3) && t - last > (scene == "end" ? 1.2f : 3.5f)) { P.In.Bite = true; last = t; }
     }
     public override async void _Process(double delta)
     {
-        if (set && scene == "end" && (main.Knock.Scale < 1 || shown > 0)) shown += 1 / 15f;   // by the clock of who looks on, from the first moment that is slow
-        if (!set || taking || taken >= n || (scene == "end" ? shown : main.World.Time - zero) < from + taken * every) return; taking = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{file}_{taken:D2}.png"); var b = main.World.Match.Brawl as Brawl; var s = $"PIC {taken} at {main.World.Time - zero:F2} s, time x{main.Knock.Scale:F2}, close {main.Knock.Close:F2}, sound x{AudioServer.PlaybackSpeedScale:F2}, knock-outs {main.Knock.Times} took {main.Knock.Took:F2} s"; foreach (var m in main.World.Monsters) if (m.Alive) s += $" | {m.Species} {b.Say(m.Id)} at {m.X:F0},{m.Y:F0},{m.Z:F0} down {b[m.Id].Down:F1}"; GD.Print(s); taking = false; if (++taken >= n) QuitGuard.Now(GetTree());
+        if (set && scene is "end" or "fall" && (main.Knock.Scale < 1 || shown > 0)) shown += 1 / 15f;   // by the clock of who looks on, from the first moment that is slow
+        if (!set || taking || taken >= n || (scene is "end" or "fall" ? shown : main.World.Time - zero) < from + taken * every) return; taking = true; await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng($"{file}_{taken:D2}.png"); var b = main.World.Match.Brawl as Brawl; var s = $"PIC {taken} at {main.World.Time - zero:F2} s, time x{main.Knock.Scale:F2}, close {main.Knock.Close:F2}, sound x{AudioServer.PlaybackSpeedScale:F2}, knock-outs {main.Knock.Times} took {main.Knock.Took:F2} s"; foreach (var m in main.World.Monsters) if (m.Alive) s += $" | {m.Species} {b.Say(m.Id)} at {m.X:F0},{m.Y:F0},{m.Z:F0} down {b[m.Id].Down:F1}"; GD.Print(s); taking = false; if (++taken >= n) QuitGuard.Now(GetTree());
     }
 }
