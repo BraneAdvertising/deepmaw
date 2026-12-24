@@ -3563,3 +3563,10 @@ Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above
 - grass.gdshader: the kind of growth is read without blending; before, tall tufts stood on kerbs, drives and park paths, because the way from "nothing" to "lawn" led through "tall meadow".
 - Seen, eight and then six places one by one: docs/art/port/gardens_park.jpg. Seen there, not mine: the camera goes behind garden fences and looks at boards; it avoids houses, not fences.
 - Tests: core 218 (new: gardens), city 23, modes 31, scale 17, sound 10 PASS, 0 FAIL; same: sums stored again. story, net_test, fight: still running when this was written. Not verified: real card, motion, other seeds than 7, fields: only 48 are left, the suburbs took their ground.
+
+### Nature lane, 2026-12-24: the one failure of net_test after the gardens
+- Goal: find out why net_test "the same people and cars are eaten" failed once after 82aebb16 (host had one piece of debris more than the guests).
+- Cause (measured): that piece was made at step 2580, the very last step of the test; the guests were at step 2562. The check compared the guests with the host's list of now; the checks beside it compare with the host's list at the guest's own step. Not a fault of the game.
+- Changed: `tools/port/net_test/Houses.cs` keeps the host's list for every step and compares step with step; it also says when the last new thing came.
+- Tests: `net_test houses` all passed (before: 1 FAIL, same numbers otherwise). `godot/test/fight` on 82aebb16: 73 PASS, 0 FAIL. Plain port/next and h33/build passed the houses check too: there no house fell in the last step.
+- Not verified: the whole net_test after this change (only its part "houses").
