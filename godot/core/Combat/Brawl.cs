@@ -176,6 +176,7 @@ public sealed partial class Brawl : IBrawl
             /* the two are tied together: the lighter one is dragged, with every haul a little further */
             float share = Math.Clamp(v.M.Mass / (v.M.Mass + m.Mass), 0.08f, 1), pull = 0.16f * MathF.Min(m.R, v.M.R) * MathF.Sin(MathF.Min(1, u / TearAt) * 3 * Num.Tau) * u, e = (d - Touch(m, v.M) + pull) * (1 - MathF.Exp(-14 * dt));
             Shift(m, dx / d * e * share, dz / d * e * share); Shift(v.M, -dx / d * e * (1 - share), -dz / d * e * (1 - share)); m.Yaw += Num.AngDiff(m.Yaw, ang) * (1 - MathF.Exp(-8 * dt)); m.GuardYaw = m.Yaw;
+            if (a.Attack == Attack.Throw && !a.Torn) Heave(m, v.M, u);
             if (!a.Torn && u >= TearAt) { Tear(a, v, 1); if (a.Attack == Attack.Throw && v.M.Alive && v.Down <= 0) { Throw(a, v, dx / d, dz / d); return; } }
             if (u >= 1) Back(a); return;
         }
@@ -223,6 +224,12 @@ public sealed partial class Brawl : IBrawl
     void Free(Fighter a, Fighter v, float dx, float dz)
     {
         Tear(a, v, FreeShare); float k = MathF.Min(a.M.R, v.M.R); Back(a); v.NoHold = FreeGuard; v.Safe = MathF.Max(v.Safe, 0.5f); a.M.KnockX -= dx * 4 * k; a.M.KnockZ -= dz * 4 * k; v.M.KnockX += dx * 3 * k; v.M.KnockZ += dz * 3 * k; Daze(a, 0.45f); w.Emit(EventKind.Free, v.M.X, v.M.ChestY, v.M.Z, v.M.R, v.M.Id, a.M.Id);
+    }
+    /// <summary>Before the throw GORMAUL lifts its catch: one of half its size over its shoulders, an equal one off its feet, a much bigger one not at all.</summary>
+    static void Heave(Monster m, Monster o, float u)
+    {
+        float light = Num.Clamp01(1.5f - o.R / m.R), up = 1.6f * m.R * light * Num.Smooth(0.2f, TearAt, u); if (up <= 0) return;
+        o.Y = MathF.Max(o.Y, m.Y + up); o.Vx = o.Vy = o.Vz = 0; o.RootedFor = MathF.Max(o.RootedFor, 0.05f); o.Carried = true;
     }
     void Throw(Fighter a, Fighter v, float dx, float dz)
     {

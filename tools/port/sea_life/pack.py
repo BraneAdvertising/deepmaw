@@ -5,7 +5,7 @@ Run after build.py has made new models:  python3 tools/port/sea_life/pack.py"""
 import glob, io, json, os, struct, sys
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../godot'); D = os.path.join(ROOT, 'assets/sea_life')
-GIANT = 'humpback fin_whale blue_whale orca megalodon nightgape giant_squid'.split()
+GIANT = 'sperm_whale humpback fin_whale blue_whale orca megalodon nightgape giant_squid'.split()
 BIG = 'sea_turtle hawksbill manta eagle_ray reef_shark hammerhead tiger_shark bull_shark great_white dolphin octopus stingray moray lionfish coral_staghorn coral_elkhorn_reef coral_brain_reef coral_star mushroom_coral sponge_barrel sponge_tube giant_clam'.split()
 SMALL = 'sardine mackerel yellowtail trevally barracuda blue_tang snapper butterflyfish parrotfish goatfish angelfish puffer bat_star spiny_lobster snow_crab sea_fan anemone'.split()
 IMPORT = open(os.path.join(ROOT, 'assets/kaiju/hide/deepmaw_f0_hurt.webp.import')).read().split('[params]')[1]

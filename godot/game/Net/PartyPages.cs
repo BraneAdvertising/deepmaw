@@ -23,8 +23,8 @@ public partial class PartyPages : CanvasLayer
     private void Hide_() { _shown = ""; if (!_card.Visible) return; _card.Visible = false; if (DisplayServer.GetName() != "headless") Input.MouseMode = Input.MouseModeEnum.Captured; }
     private Button Key(string text, Action a, bool on = true) { var b = new Button { Text = text, CustomMinimumSize = new Vector2(0, 46), Disabled = !on }; b.Pressed += a; _body.AddChild(b); return b; }
     private void Row(string name, (string text, string value)[] all, string now, Action<string> pick) { _body.AddChild(UiStyle.Text(name, 14, 750, UiStyle.Dim)); var row = new HBoxContainer(); _body.AddChild(row); foreach (var (t, v) in all) { var b = new Button { Text = t, ToggleMode = true, ButtonPressed = v == now, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 40) }; b.Pressed += () => pick(v); row.AddChild(b); } }
-    public static string Name(PartyKind k) => k switch { PartyKind.Duel => "Duel", PartyKind.Feast => "Feast", PartyKind.Free => "Free Play", PartyKind.Survive => "Survival", _ => "Last one standing" };
-    private static string About(PartyKind k) => k switch { PartyKind.Duel => "Two players. Swallow the other one; after 8 minutes the bigger one wins.", PartyKind.Feast => "Who eats most? The swallowed come back after 5 seconds.", PartyKind.Free => "As Feast, with computer rivals and the islands beyond.", PartyKind.Survive => "You are people on foot. Hide until the helicopter comes; help each other up.", _ => "Three or four players. Whoever is swallowed is out." };
+    public static string Name(PartyKind k) => k switch { PartyKind.Duel => "Duel", PartyKind.Feast => "Feast", PartyKind.Free => "Free Play", PartyKind.Survive => "Survival", PartyKind.Story => "Story", _ => "Last one standing" };
+    private static string About(PartyKind k) => k switch { PartyKind.Duel => "Two players. Swallow the other one; after 8 minutes the bigger one wins.", PartyKind.Feast => "Who eats most? The swallowed come back after 5 seconds.", PartyKind.Free => "As Feast, with computer rivals and the islands beyond.", PartyKind.Survive => "You are people on foot. Hide until the helicopter comes; help each other up.", PartyKind.Story => "A chapter of the story for two. What both of you eat counts.", _ => "Three or four players. Whoever is swallowed is out." };
 
     /// <summary>the host's choice before the match is opened</summary>
     public void Choose(PartySetup p)
@@ -37,7 +37,7 @@ public partial class PartyPages : CanvasLayer
     {
         if (_choosing || !_g.OwnPages) return; if (_g.Rules is not { } q || _g.Rejoining || _g.Gone && !_g.HostGone) { if (_card.Visible) Hide_(); _big.Text = ""; return; }
         float back = _g.Me < 0 ? 0 : q.BackIn(_g.Me); _big.Text = q.Stage == PartyPhase.Countdown ? MathF.Ceiling(q.StartsIn).ToString("0") : q.Stage == PartyPhase.Play && back > 0 ? $"Back in {MathF.Ceiling(back):0}" : q.Stage == PartyPhase.Play && back < 0 ? "You are out" + (q.Foot != null ? ". Your friend goes on" : "") : ""; _over = q.Stage == PartyPhase.Over ? _over + dt : 0;
-        if (q.Stage == PartyPhase.Lobby) Lobby(q); else if (q.Stage == PartyPhase.Over && _over > 2) Result(q); else Hide_();
+        if (q.Stage == PartyPhase.Lobby) Lobby(q); else if (q.Stage == PartyPhase.Over && _over > 2 && q.Story == null) Result(q); else Hide_();
     }
     private string Who(int actor) => actor == _g.Me ? "You" : _g.Who(actor);
     private bool Changed(string now) { if (now == _shown && _card.Visible) return false; _shown = now; return true; }
@@ -45,7 +45,7 @@ public partial class PartyPages : CanvasLayer
     {
         string now = $"L{q.Seated}{_g.Yes}{_g.Hosting}"; foreach (WorldSim.SeatState s in q.Roster) now += $"{s.In}{s.Yes}{s.Species}"; if (!Changed(now)) return; PartySetup p = q.Party!; Clear(Name(p.Kind)); _body.AddChild(UiStyle.Text(About(p.Kind), 15, 600, UiStyle.Dim, true));
         for (int i = 0; i < p.Players; i++) { var s = q.Roster[i]; _body.AddChild(UiStyle.Text(s.In ? $"{(s.Actor == _g.Me ? "You" : $"Player {i + 1}")}   {(q.Foot != null ? "" : s.Species.ToString().ToUpperInvariant() + "   ")}{(i == 0 ? "host" : s.Yes ? "ready" : "not ready yet")}" : "Free place", 18, 700, s.In ? UiStyle.Bone : UiStyle.Dim)); }
-        if (p.Rivals > 0) _body.AddChild(UiStyle.Text($"{p.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(p.Rivals > 1 ? "s" : "")}", 18, 700, UiStyle.Dim)); if (_g.Hosting) Key(q.Seated < 2 ? "Waiting for friends\u2026" : "Start", () => _g.StartMatch(), q.Seated > 1).CallDeferred(Control.MethodName.GrabFocus); else Key(_g.Yes ? "Not ready after all" : "I am ready", () => _g.Yes = !_g.Yes).CallDeferred(Control.MethodName.GrabFocus);
+        if (p.Rivals > 0) _body.AddChild(UiStyle.Text($"{p.Rivals} {(q.Foot != null ? "monster" : "computer rival")}{(p.Rivals > 1 ? "s" : "")}", 18, 700, UiStyle.Dim)); if (_g.Hosting) Key(q.Seated < 2 && q.Story == null ? "Waiting for friends\u2026" : "Start", () => _g.StartMatch(), q.Seated > 1 || q.Story != null).CallDeferred(Control.MethodName.GrabFocus); else Key(_g.Yes ? "Not ready after all" : "I am ready", () => _g.Yes = !_g.Yes).CallDeferred(Control.MethodName.GrabFocus);
     }
     public static string Why(PartyEnd e) => e switch { PartyEnd.Swallowed => "Swallowed whole.", PartyEnd.Time => "Time is up.", PartyEnd.Eaten => "80 % of the island is eaten.", PartyEnd.LastStanding => "One is left.", PartyEnd.PlayersLeft => "The others have left.", PartyEnd.HostLeft => "The host has ended the match.", PartyEnd.Rescued => "The helicopter has got away with whoever was in it.", PartyEnd.LineLost => "The connection to the host was lost. This is what your PC knew.", _ => "" };
     private void Result(WorldSim q)

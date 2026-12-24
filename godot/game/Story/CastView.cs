@@ -19,7 +19,7 @@ public partial class CastView : Node3D
     {
         float h = w.Island.Half; var all = new Aabb(new(-h, -5, -h), new(2 * h, 80, 2 * h)); void Make(int figure, int role, int room)
         {
-            var g = PeopleSet.It.All[figure]; var m = new Mesh[g.Levels.Length]; for (int l = 0; l < m.Length; l++) { m[l] = g.Levels[l]; if (role < 0) continue; m[l] = (Mesh)g.Levels[l].Duplicate(); ((ArrayMesh)m[l]).SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", PeopleSet.It.Moves), ("figure", figure), ("rough", l == 2), ("role", role))); }
+            var g = PeopleSet.It.All[figure]; var m = new Mesh[g.Levels.Length]; for (int l = 0; l < m.Length; l++) { m[l] = g.Levels[l]; m[l] = (Mesh)g.Levels[l].Duplicate(); ((ArrayMesh)m[l]).SurfaceSetMaterial(0, Surfaces.Mat("street/person", ("moves", PeopleSet.It.Moves), ("figure", figure), ("rough", l == 2), ("outfit", role < 0 ? figure : role))); }
             groups[Key(figure, role)] = new Group { Room = room, Herd = new Herd(this, $"Cast{g.Name}{role}", all, room, 1.8f, m, new[] { 200f, 40, 3.5f }, new[] { 10, 60, room }, 60) };
         }
         var need = new HashSet<string>(); for (int i = 0; i < life.Count; i++) need.Add(Shore.Of(w.Food.Kind[life.Index(i)]).Name); if (police != null) need.Add("cop"); if (casts.Length > 0 && casts[0] != null && need.Contains("nurse")) need.Add("medic");

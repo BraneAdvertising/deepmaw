@@ -2,7 +2,6 @@ using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.Intrinsics;
 using System.Threading.Tasks;
 
 namespace Deepmaw.Core;
@@ -38,7 +37,7 @@ public static class Blocks
         var q0 = Vector4.Clamp(Floor(v * 0.5f + new Vector4(0.5f)), Vector4.Zero, new(127)) * 2; var q1 = Vector4.Clamp(Floor((v - Vector4.One) * 0.5f + new Vector4(0.5f)), Vector4.Zero, new(127)) * 2 + Vector4.One;
         if (Vector4.DistanceSquared(v, q0) <= Vector4.DistanceSquared(v, q1)) { e = q0; p = 0; } else { e = q1; p = 1; }
     }
-    static Vector4 Floor(Vector4 v) => Vector128.Floor(v.AsVector128()).AsVector4();
+    static Vector4 Floor(Vector4 v) => Vector4.Truncate(v);   /* nothing below 0 comes here; Vector128 is not allowed in core: godot/test/same */
     static float Fit(ReadOnlySpan<Vector4> c, Vector4 a, Vector4 b, out Vector4 A, out Vector4 B, out int p0, out int p1, Span<int> ix, ReadOnlySpan<int> w)
     {
         Quant(a, out A, out p0); Quant(b, out B, out p1); var d = B - A; float l = Vector4.Dot(d, d), err = 0, il = l > 0 ? 15 / l : 0; Span<Vector4> line = stackalloc Vector4[16]; for (int j = 0; j < 16; j++) line[j] = Floor(((64 - w[j]) * A + w[j] * B + new Vector4(32)) * (1 / 64f));
