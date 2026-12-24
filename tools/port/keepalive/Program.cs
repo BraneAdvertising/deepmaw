@@ -32,7 +32,7 @@ foreach (var path in args)
             foreach (var p in ps)
             {
                 if (p.ParameterType.IsGenericParameter) { var skip = il.Create(OpCodes.Nop); var q = new GenericInstanceMethod(hasRefs); q.GenericArguments.Add(p.ParameterType); Add(il.Create(OpCodes.Call, q)); Add(il.Create(OpCodes.Brfalse, skip)); Add(il.Create(OpCodes.Ldarg, p)); Add(il.Create(OpCodes.Box, p.ParameterType)); Add(il.Create(OpCodes.Call, hold)); Add(skip); generic++; }
-                else if (p.ParameterType.IsValueType) foreach (var x in Inner(p.ParameterType)) { Add(il.Create(OpCodes.Ldarga, p)); Add(il.Create(OpCodes.Ldfld, x)); Add(il.Create(OpCodes.Call, hold)); inside++; }
+                else if (p.ParameterType.IsValueType) foreach (var x in Inner(p.ParameterType)) { if (x.IsPrivate) x.Attributes = x.Attributes & ~FieldAttributes.FieldAccessMask | FieldAttributes.Assembly; /* else only its own type may read it */ Add(il.Create(OpCodes.Ldarga, p)); Add(il.Create(OpCodes.Ldfld, x)); Add(il.Create(OpCodes.Call, hold)); inside++; }
                 else { Add(il.Create(OpCodes.Ldarg, p)); Add(il.Create(OpCodes.Call, hold)); objects++; }
             }
             Add(il.Create(OpCodes.Ret));
@@ -40,6 +40,12 @@ foreach (var path in args)
         f.Body.OptimizeMacros(); methods++; if (!f.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "KeepAlive" })) { unheld++; Console.WriteLine($"unheld: {f.FullName}"); }
     }
     m.Types.Add(new TypeDefinition("Godot", "DeepmawKeepsAlive", TypeAttributes.NotPublic | TypeAttributes.Abstract | TypeAttributes.Sealed, m.TypeSystem.Object)); var o = new MemoryStream(); a.Write(o); File.WriteAllBytes(path, o.ToArray());
+    /* .NET itself translates every method of the result: one that is not valid shows here and not in the game */
+    int wrong = 0, sound = 0; var load = new System.Runtime.Loader.AssemblyLoadContext("check", true); var made2 = load.LoadFromStream(new MemoryStream(o.ToArray())); const System.Reflection.BindingFlags All = (System.Reflection.BindingFlags)62;
+    foreach (var t in made2.GetTypes()) foreach (var f in t.GetMethods(All)) { if (f.IsAbstract || f.GetMethodBody() == null || f.DeclaringType != t) continue; try { if (t.ContainsGenericParameters || f.ContainsGenericParameters) { if (Open(t, f) is not { } g) continue; System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(g.MethodHandle, g.DeclaringType.IsGenericType ? g.DeclaringType.GetGenericArguments().Select(x => x.TypeHandle).ToArray() : null); } else System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(f.MethodHandle); sound++; } catch (Exception e) when (e is InvalidProgramException or FieldAccessException or MethodAccessException or MissingMethodException or TypeLoadException) { if (wrong++ < 5) Console.WriteLine($"not valid: {t}.{f.Name}: {e.Message}"); } catch (Exception) { } }
+    /* open types are tried with string */
+    static System.Reflection.MethodBase Open(Type t, System.Reflection.MethodInfo f) { try { if (t.ContainsGenericParameters) { var c = t.MakeGenericType(t.GetGenericArguments().Select(_ => typeof(string)).ToArray()); f = (System.Reflection.MethodInfo)c.GetMethods((System.Reflection.BindingFlags)62).First(x => x.MetadataToken == f.MetadataToken); } return f.IsGenericMethodDefinition ? null : f; } catch (Exception) { return null; } }
+    Console.WriteLine($"  translated {sound} methods, {wrong} not valid"); if (wrong > 0 || sound < 20000) { Console.WriteLine("FAIL: the changed library is not sound"); failed = 1; }
     Console.WriteLine($"{path}: version {version}; {methods} methods hold {objects} objects, {inside} inside values, {generic} of open type, {made} made for arguments left out; unheld {unheld}"); if (methods < 15000 || made < 200 || inside < 100 || unheld > 0) { Console.WriteLine("FAIL: not what was found when this was checked"); failed = 1; }
 }
 return failed;
