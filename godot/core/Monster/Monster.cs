@@ -114,19 +114,20 @@ public sealed class Monster
     void Eat(World w)
     {
         float reach = 0.95f * R + 0.12f * Growth.Small(R), s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), mx = X + s * 0.45f * R, mz = Z + c * 0.45f * R;
-        int n = w.Food.Near(mx, mz, reach * 0.6f, near);
+        int n = w.Food.Near(mx, mz, reach * 0.6f, near, 0.01f * R);
         for (int k = 0; k < n; k++)
         {
             int e = near[k]; float size = w.Food.Size[e]; if (size > MaxFood || MathF.Abs(w.Food.Y[e] - Y) > 2 * R + size) continue;
             bool crumb = size < Growth.EatMin * R;
             w.Emit(crumb ? EventKind.Crush : EventKind.Eat, w.Food.X[e], w.Food.Y[e], w.Food.Z[e], size, Id, e);
-            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R)); Eaten++; Powers.Ate((FoodKind)w.Food.Kind[e]); }
+            if (!crumb) { Gain(w.Food.Mass[e] * Growth.EarlyBonus(R), Growth.LateBonus(R)); Eaten++; Powers.Ate((FoodKind)w.Food.Kind[e]); }
             w.Food.Remove(e);
         }
     }
+    /// <param name="filling">how much more of it goes into growth; the score does not count that</param>
     /// <summary>Flesh torn off: it gets smaller, but never smaller than it began.</summary>
     public void Lose(float mass) { Mass = MathF.Max(MathF.Min(Mass, StartMass), Mass - mass); R = Growth.RadiusOf(Mass); }
-    public void Gain(float mass) { Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul, Mass * (Growth.StomachMax - 1)); }
+    public void Gain(float mass, float filling = 1) { Frenzy?.Ate(mass * GrowthMul / Mass, mass); Stomach = MathF.Min(Stomach + mass * GrowthMul * filling, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)
     {

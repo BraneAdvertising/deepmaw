@@ -16,6 +16,7 @@ public partial class SeaDemo : Node3D
         float th = Main.ArgF("place", 1), d = isle.CoastAt(th) - Main.ArgF("back", 14), x = MathF.Cos(th) * d, z = MathF.Sin(th) * d, look = th + Main.ArgF("turn", 0.35f), p = Main.ArgF("pitch", -0.06f);
         if (Main.ArgF("swim", 0) is var r && r > 0) { Swimmer(isle, sea, r, th); return; }
         AddChild(cam = new Camera3D { Fov = 60, Far = 20000, Near = 0.1f }); var eye = new Vector3(x, MathF.Max(isle.HeightAt(x, z), 0) + Main.ArgF("eye", 1.7f), z); cam.LookAtFromPosition(eye, eye + new Vector3(MathF.Cos(look), MathF.Tan(p), MathF.Sin(look))); cam.MakeCurrent();
+        if (Main.ArgF("splash", 0) is var q && q > 0) { var sw = new World(7); AddChild(splash = new Splashes(sw)); float far = 14 + 9 * q; splash.Burst(x + MathF.Cos(look) * far, z + MathF.Sin(look) * far, q); splash.Draw(Main.ArgF("age", 0.3f)); }
     }
     /// <summary>--swim=R: a DEEPMAW of that size swims out to sea, seen from behind. The pose is a stand-in: the model leans forward until only head and back show.</summary>
     void Swimmer(Island isle, Core.Sea sea, float r, float th)
@@ -34,8 +35,8 @@ public partial class SeaDemo : Node3D
         AddChild(new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, AmbientLightSource = Godot.Environment.AmbientSource.Sky, TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapExposure = night ? 1.5f : 1.25f, GlowEnabled = true, GlowIntensity = 0.4f, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = 0.00018f, FogLightColor = rim, FogSkyAffect = 0, FogAerialPerspective = 0.8f,
             Sky = new Sky { SkyMaterial = new ProceduralSkyMaterial { SkyTopColor = top, SkyHorizonColor = rim, SkyCurve = 0.13f, GroundBottomColor = rim * 0.4f, GroundHorizonColor = rim, SunAngleMax = night ? 3 : 12, SunCurve = 0.05f } } } });
     }
-    Monster body; Core.Sea sea; Island isle; int strip, made;
-    /// <summary>--strip=8 --every=0.3: that many pictures with the same camera (file_0.png ...). --bend=0.3: the swimmer turns, in radians a second. --gale=1: storm. --probe: heights of card and rules compared, no picture.</summary>
+    Monster body; Splashes splash; Core.Sea sea; Island isle; int strip, made;
+    /// <summary>--strip=8 --every=0.3: that many pictures with the same camera (file_0.png ...). --splash=2: a body of that radius has just fallen into the water 30 m out. --bend=0.3: the swimmer turns, in radians a second. --gale=1: storm. --probe: heights of card and rules compared, no picture.</summary>
     public override void _Process(double delta)
     {
         if (frames == 0 && Main.Arg("probe") != null) { frames = -100000; Probe(); return; } if (frames < 0) return;
@@ -44,7 +45,7 @@ public partial class SeaDemo : Node3D
     }
     async void Take()
     {
-        int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { t += Main.ArgF("every", 0.3f); view.Follow(cam.GlobalPosition, t); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
+        int n = (int)Main.ArgF("strip", 1); for (int i = 0; i < n; i++) { if (i > 0) { t += Main.ArgF("every", 0.3f); splash?.Draw(Main.ArgF("every", 0.3f)); view.Follow(cam.GlobalPosition, t); for (int k = 0; k < 2; k++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame); } await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw); GetViewport().GetTexture().GetImage().SavePng(n > 1 ? shot.Replace(".png", $"_{i}.png") : shot); }
         GD.Print($"SHOT {shot} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} card {RenderingServer.GetVideoAdapterName()}"); GetTree().Quit();
     }
     async void Probe()
