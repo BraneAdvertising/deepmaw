@@ -2198,6 +2198,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture docs/art/port/reef_1.jpg (bottom right: before the last changes of colours and shapes).
 - Not verified: a real card; how sets appear at the end of their range while swimming; giants over a reef; night with the final colours.
 - Open: kelp and sea grass, fish, bubbles, reefs that can be eaten or crushed, spray of the lip, footprints.
+## 2026-12-24 Round 33, effects lane: the heat ray gets thicker with its level (on h33/cand 7dc8f39)
+- Goal (owner, through the lead): DEEPMAW's laser is too thin; thickness follows the level of the ability, for rivals and online too.
+- js/moves.js: beamK 1 / 1.6 / 2.4. Drawn radius 0.25 / 0.4 / 0.6 R (was 0.25 / 0.27 / 0.29), hit width 0.3 R x beamK + 0.8 m; flare at the mouth, glow where it hits, burn marks follow. js/beam.js: a thick beam opens right at the mouth (uniform uK, same program). js/light.js: light of beam and hit. js/monster.js: the atomic breath is drawn at least 0.78 R thick, so it stays thicker than a ray of level 3. js/rayfx.js: the version of h33/fx 0c7c312 (fires scale up to giants).
+- Every monster runs the same code with its own level, the guest's copies too; NOT looked at online.
+- Damage a second to monsters and sea animals: the formulas are untouched; a wider beam is easier to hit with and leaves wider wounds. Small things in its path: a wider beam catches more of them. Houses: a wider bite takes more at once, so bites come less often. Cells taken by a held beam in 2.2 s, one run each, 7dc8f39 / now: R 20 level 1 80 / 79, level 2 109 / 70, level 3 155 / 201; R 2 5 / 6, 7 / 7, 7 / 10. A quickly swept thick beam therefore leaves gaps in its cut.
+- Tests on this code: combat and smoke exit 0, no FAIL.  new checks in fxlook: drawn width and hit width grow with the level. Shader programs 141 at every level and size. mobile: not run yet.
+- Picture: docs/art/r33/fx_ray_levels.jpg (night, player's camera, the same house each time). tools/dev/raylevels.js makes it.
+- Not verified: the other three species by eye, online, phones, a real GPU, levels while swimming.
 
 ### h33/fx, after merging h33/next at 9d943b3
 - One conflict, in this log only (both sides kept). index.html: script list written again (227 files, tools/preload.mjs check: right).
@@ -2571,3 +2579,33 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Pictures:** docs/art/port/kaiju_walk.jpg, kaiju_fight.jpg, kaiju_four.jpg (before and after), kaiju_grapple.jpg.
 **Not verified:** a real graphics card; a person playing; the three new models inside a match (only in the demo scene); feet on roofs and rubble.
 **Open:** swimming and leaving the water (next), wounds, charge glow, blinking, coarser meshes far away, a roar called by the rules, hopping on one leg.
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 4: craters; the last of the web effects
+- js/destroy.js craterRim: a blast of 3.4 m and up on land leaves plates of road standing in a broken ring (at most about 18 loose pieces, 70 to 110 s). Picture docs/art/r33/fx_crater.jpg (taken before the plates were made one step darker).
+- Heat ray commit e1a7005: fxlook, moves and mobile exit 0, no FAIL, on a clean copy of that commit.
+- tools/test/smoke_fire.js: its last check ("restart: clean air") failed now and then: the one puff was the hero's own breath on a cold night (js/alive.js vapour; same colour, and it fails on h33/cand 7dc8f39 too). The check now switches the breath off; 3 of 3 runs pass.
+- Tests with the craters and the thicker ray together, exit 0, no FAIL: fxlook, destruction, combat, smoke, chapter CH=fort, mobile, moves; smoke_fire after the repair. Before the ray was merged in also seam_city, restart_chunks, nuke. Cost of the craters not measured.
+- Not verified: craters at night, by a giant, on slopes and in the later worlds.
+- By order of the lead no more new web effects from this lane. Open in docs/FX.md: point 10.
+
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 6: the swept ray cuts without gaps; "Gore off" when something is swallowed
+- Who: automated session of the owner's team; the lead asked for these two repairs before the port.
+- js/moves.js (beamTick): a ray that is turned bites along its way on the wall since its last bite (at most six smaller bites, together what the time allows); when it leaps to another house it finishes the old cut and starts the new one at once. A ray that is held still digs as before.
+- js/eatfx.js: the splash when a rival is swallowed asks GORE.on, as the other splashes do.
+- tools/dev/raylevels.js: SWEEP=0.2 turns the view; prints how much of the line the ray drew on the walls was bitten.
+- Measured, R 20, level 3, 2.2 s, "share of the ray's line on the walls that was bitten / rooms taken", before (1 to 4 runs of the old code) -> now (1 run): one wall, view turned 0.2 rad to each side: 52 % / 1179 to 1197 -> 93 % / 1164. Fast over several towers, 0.5 rad: 15 to 25 % / 1253 to 1428 -> 55 % / 942: a quarter fewer rooms, and what stays unbitten is mostly the first moment on each new tower. View not turned (it only settles at the start): 17 % / 197 -> 100 % / 260. Level 1: 94 % / 79 -> 93 % / 62. Counts of rooms differ from run to run by some 15 %.
+- Tests on the final js/moves.js, exit 0, no FAIL: combat, moves, smoke, fxlook. On the step before it (it did not yet ask whether the ray had turned): destruction and mobile exit 0; melee exit 1, one FAIL, the side view during a meal: the camera jumped 2.2 and 3.9 where under 1 is allowed, while the machine was full of other runs. Repeated on clean copies: 2 of 2 PASS on this commit, 2 of 2 PASS on the code before it, jump 0.6 to 0.7 each time. So probably load, not proven. `node tools/preload.mjs check`: right.
+- Not verified: "Gore off" in the swallow scene by eye (only the condition was added), sweeps by the other species, a phone.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 1: ray, blasts, fire, smoke, dust, guns
+- Who: automated session of the owner's team; goal from the lead: godot/game/Fx, the heat ray with its three levels, fire, smoke, dust and rubble, from the player's camera at R 0.4, 3, 8, 20.
+- Work of others, used first (rule 7): the smoke, fire and blast sequences of Unity Labs Paris, CC0, listed in godot/LICENSES.md. tools/port/fx_sheets.py packs them into three sheets (5.1 MB in the repo, 17 MB on the card, BC7). They must stay lossless: ordinary WebP halves the colour channels and gives blocks.
+- godot/game/Fx/Puffs.cs: all soft things in one list and one draw call, sorted from far to near, so fire shines through the smoke before it. Lit by the scene's own sun, sky and lamps; soft where it meets walls.
+- Sparks.cs: sparks, drops, tracers; and small solid pieces that bounce and lie. RayView.cs with shaders/fx/ray.gdshader: the ray as a body of light, right from the side and from behind; width by level as on the web (0.25, 0.4, 0.6 R).
+- Fx.cs is what other lanes call: Boom, Dust, Curtain (a house comes down), Ring, Foot, Fire, Steam, Muzzle, Shot, Trail, Scorch, RayAt; Amount for the quality levels; Shake for the camera; Fx.Body(node) keeps burnt patches off a new monster model. Everything is drawn once in the first pictures.
+- New for the rules: core/Sim/RayState.cs and Monster.Ray. The fight lane fills it each step, Fx.Rays draws it. Nobody fills it yet, so there is no ray in the real game. No event was added. Main.cs wires Fx in five places.
+- Demo: godot/demo/fx.tscn (-- --show=ray|boom|fire|curtain|dust|guns|battle --level=3 --r=8 --times=0.5,2 --shot=x.png). Its town is made of plain boxes, its light is the stand-in. Picture: docs/art/port/fx_four_sizes.jpg (left 1 s, right 3.1 s; R 0.4, 3, 8, 20; ray level 1, 1, 2, 3).
+- Cost: 0.3 to 1.1 ms on one core for 200 to 475 puffs, debug build, on a busy cloud machine.
+- Tests: godot/DEEPMAW.csproj builds with 0 errors; godot/test 15 PASS, 0 FAIL; the demo ran at all four sizes on Vulkan Forward+ (software card) without an error line; the real game was looked at once at R 3 and R 12 (footstep dust, since then made softer and not looked at again).
+- Not verified: the 3 ms goal on a real card, stalls at first use on a real card, night, rain, fog and the look lane's own light, the real city, the ray colours of the other three species, live movement (only still pictures were seen).
+- Known weak: right against the camera at R 0.4 a thin dust cloud still shows a few square steps. Ray end on bodies and at sea never ran. Water splashes belong to Sea/Splashes.Burst, not called yet.
+- Next: tanks, launchers, helicopters, jets and soldiers with levels of detail and their wrecks.
