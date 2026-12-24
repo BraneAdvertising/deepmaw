@@ -3528,3 +3528,38 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - On the merged state: godot/test "206 passed, 0 failed", city "ALL GOOD", modes exit 0. `tools/port/programs.sh`: Free Play from 17:36 into the night, 60 s, RESULT PASS (0 of 173 pictures waited, 10 specializations in the background); Duel in a storm at R 6, 30 s, RESULT PASS (0 of 87, 5 in the background). Survival at 21:00 looked at in one picture, no hunter in it.
 - net_proof and the level switch were run before the merge, not again after it.
 - One game with everything warmed up takes 8.5 to 9.2 GB with the software card (pictures and buffers included): two at once were killed for lack of memory on a 16 GB machine.
+
+## 2026-12-24, port, city lane (branch h33/build), part 11: the edge of the town
+
+**Goal (from the lead session):** the town ended like a slab laid on the grass; give it suburbs, a petrol station, a water tower, a harbour, country roads and farms.
+
+**Changed** (after merging origin/port/next)
+- `godot/core/City/Suburb.cs` (new): the streets of the town go on with houses in gardens, side streets, country lanes to four farms, a harbour of 1 to 5 quays with cranes, containers and warehouses in the flat valley. Kept as a map of distances to the road's edge; `Town.OutRoad`, `Garden`, `Lots`, `Edge`.
+- `godot/core/City/Kinds.cs`: 14 more kinds (5 homes with fence, shed, pool or swing, farmhouse, barn, silo, water tower, petrol station, warehouse, quay, crane, containers). Every kind can now look four ways; it is drawn as one mesh that is turned (`Kind.Straight`, `Turn`), so there are fewer meshes and groups. Walls without windows (`Blank`).
+- `godot/core/World/Island.cs`: `Level` flattens a lot and lets it run into the slope, `Wild` gives the land back as it was (a town begins with that). Lots side by side share a level.
+- `godot/core/City/Town.cs`: `Paved` now says exactly what the ground shader paints; before it said "street" up to one block too far out. `Near` also finds the houses outside of the blocks.
+- `godot/shaders/city/ground.gdshader` (roads, verges, lawns), `house.gdshader`, `ruin.gdshader`, `front*.gdshaderinc` (turned houses, rows of tiles, boards), `game/World/IslandView.cs`, `game/City/*`.
+- 29 parts more in `tools/port/city_kit.py` (67 now).
+- `tools/port/net_test/Houses.cs`: rubble too is compared at the guest's own step. `godot/test/TownChecks.cs`: harbour buildings may stand in the water.
+Picture: `docs/art/port/city_7.jpg`.
+
+**Tests:** `godot/test/city` ALL GOOD, new: in 12 towns at least 106 homes, 4 farms, 1 quay, none in the way or on a slope, the same town for the same seed. Core 206 passed, 0 failed. Fight, story, modes, scale: all passed. `net_test houses`: all passed.
+Whole houses against opened ones: 0.001 % of the pixels differ by more than 24 (suburb by day), 0.0004 % (town at night). The first comparison showed other curtains behind some windows of turned houses; fixed.
+Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above (R 40), 825 and 3.17 million in the town at night (R 12).
+
+**Not explained:** in one state of the town `net_test houses` failed "the same people and cars are eaten" (2 given back); it has passed in all states since, I did not find the cause. The online lane should know.
+**Not verified:** breaking a suburb house and the harbour in play was not looked at; no people or cars in the suburbs; a real card. In small harbours there may be a single quay. The gardens' trees are a stand-in until the nature lane plants them.
+
+## 2026-12-24, port, city lane (branch h33/build), part 12: eating rubble lowers the heap
+
+**Changed:** `core/City/Breaking.cs`: a heap is now made of the pieces that can be eaten, each with a small mound of its own (`Heap`, `Dig`); a piece that is gone takes its mound away. `Mounds.Take`. `core/Net/TownNet.cs`, `WorldSim.cs`: event 12 `Dug` tells the guests, in the ordered list of the hits. `game/City/MoundView.cs`: a piece of ground is never drawn by two workers at once (an old picture could have come last).
+**Tests:** `godot/test/city` ALL GOOD; new: a tower's 71 pieces, 5394 m3, half eaten 2209, all eaten 0.0 m3 and flat. `net_test houses` all passed: the same heaps on host and guests, now with eaten ones (968 m3 in 52 steps of change).
+**Not verified:** not looked at in play; the big solid lumps stay their 70 s even when the rubble round them is eaten.
+
+## 2026-12-24 Port, land (branch h33/nature): gardens, parks, country roads
+- Goal: point 2 of the lead's list, agreed with the city lane (h33/build): it lays out roads, houses, fences and lots, this lane plants. h33/build merged; Town.Paved in its version (both lanes had made the same correction), my wood keeps off its lots and roads.
+- core/World/Gardens.cs (new): fruit trees, a tree at the front, hedges inside the back fence, shrubs, beds of flowers and vegetables for the 147 lots; 103 trees along the roads out of town (seed 7). Replaces Suburb.PlantStandIn, which nobody calls now. Beds are only drawn, by the grass.
+- Benches, planters and tables stood on the pavements already (core/Street/Furniture.cs of the street lane). Added there: benches and bins along the paths of the parks.
+- grass.gdshader: the kind of growth is read without blending; before, tall tufts stood on kerbs, drives and park paths, because the way from "nothing" to "lawn" led through "tall meadow".
+- Seen, eight and then six places one by one: docs/art/port/gardens_park.jpg. Seen there, not mine: the camera goes behind garden fences and looks at boards; it avoids houses, not fences.
+- Tests: core 218 (new: gardens), city 23, modes 31, scale 17, sound 10 PASS, 0 FAIL; same: sums stored again. story, net_test, fight: still running when this was written. Not verified: real card, motion, other seeds than 7, fields: only 48 are left, the suburbs took their ground.
