@@ -29,7 +29,7 @@ public partial class Look : Node3D
         AddChild(sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits, LightAngularDistance = 0 /* a wide sun shows as dots in the shade at the cheap shadow filter */, DirectionalShadowBlendSplits = true, DirectionalShadowFadeStart = 0.85f, ShadowBias = 0.04f, ShadowNormalBias = 1.2f });
         AddChild(fill = new DirectionalLight3D { ShadowEnabled = false, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, LightSpecular = 0, LightVolumetricFogEnergy = 0 /* otherwise wet streets mirror a lamp that is not there, and the haze glows */, LightColor = new Color(.62f, .76f, 1) });   // at night: a weak cool light from beyond what one looks at, so that bodies keep an edge against the dark; also the flash of lightning
         AddChild(edge = new DirectionalLight3D { ShadowEnabled = false, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, LightCullMask = EdgeLayer, LightSpecular = 1.4f, LightVolumetricFogEnergy = 0, LightColor = new Color(.60f, .76f, 1) });   // for the monsters alone
-        sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/sky.gdshader") }; sky.SetShaderParameter("moon_tex", GD.Load<Texture2D>("res://assets/sky/moon_near.png")); sky.SetShaderParameter("milky_tex", GD.Load<Texture2D>("res://assets/sky/milkyway.jpg")); sky.SetShaderParameter("shape_tex", GD.Load<Texture3D>("res://assets/sky/cloud_shape_128.png")); sky.SetShaderParameter("wind", SkyDome.Wind);
+        sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/sky.gdshader") }; sky.SetShaderParameter(Names.Of("moon_tex"), GD.Load<Texture2D>("res://assets/sky/moon_near.png")); sky.SetShaderParameter(Names.Of("milky_tex"), GD.Load<Texture2D>("res://assets/sky/milkyway.jpg")); sky.SetShaderParameter(Names.Of("shape_tex"), GD.Load<Texture3D>("res://assets/sky/cloud_shape_128.png")); sky.SetShaderParameter(Names.Of("wind"), SkyDome.Wind);
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
         AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain());
@@ -66,11 +66,11 @@ public partial class Look : Node3D
     /// <summary>Waits until nothing is being compiled any more: a game told to quit in the middle of it never ends (Godot 4.8).</summary>
     public static async System.Threading.Tasks.Task Settled(Node n) { long last = -1; for (int calm = 0, i = 0; calm < 8 && i < 240; i++) { await n.ToSignal(n.GetTree(), SceneTree.SignalName.ProcessFrame); long c = Compiled(); calm = c == last ? calm + 1 : 0; last = c; } GD.Print($"compiled {last}"); }
     float Cover() => Mathf.Lerp(0.44f, 1, Mathf.SmoothStep(0, 0.55f, Now.Dark));
-    void Pictures() { sky.SetShaderParameter("dome_a", dome.A); sky.SetShaderParameter("dome_b", dome.B); }
+    void Pictures() { sky.SetShaderParameter(Names.Of("dome_a"), dome.A); sky.SetShaderParameter(Names.Of("dome_b"), dome.B); }
     void Aim()
     {
         float a = (Hour - 6) / 12 * MathF.PI, up = 0.92f * MathF.Sin(a), n = Mathf.SmoothStep(-0.03f, -0.10f, up); Tone = Tone.At(up).Under(Now.Dark);
-        var s = new Vector3(MathF.Cos(a), up, 0.45f).Normalized(); var m = new Vector3(0.62f, 0.42f, -0.55f).Normalized(); SunDir = n > 0.5f ? m : s; sky?.SetShaderParameter("moon_dir", m); sky?.SetShaderParameter("sun_dir", s);
+        var s = new Vector3(MathF.Cos(a), up, 0.45f).Normalized(); var m = new Vector3(0.62f, 0.42f, -0.55f).Normalized(); SunDir = n > 0.5f ? m : s; sky?.SetShaderParameter(Names.Of("moon_dir"), m); sky?.SetShaderParameter(Names.Of("sun_dir"), s);
     }
     void Apply()
     {
@@ -90,7 +90,7 @@ public partial class Look : Node3D
         var cam = GetViewport().GetCamera3D(); float k = 0;
         if (Now.Storm > .5f) { if ((boltNext -= dt) < 0) { boltNext = luck.RandfRange(4, 11); boltAt = seconds; float a = luck.RandfRange(-.8f, .8f), far = luck.RandfRange(.3f, 3.3f); var f = cam != null ? -cam.GlobalBasis.Z : Vector3.Forward; float y = MathF.Atan2(f.X, f.Z) + a; boltX = MathF.Sin(y); boltZ = MathF.Cos(y); Thunder?.Invoke(far / .34f, 1 - far / 3.3f); } }
         float s = seconds - boltAt; if (s >= 0 && s < 1.2f) k = Soft ? .35f * Mathf.SmoothStep(0, .35f, s) * (1 - Mathf.SmoothStep(.45f, 1.2f, s)) : s < .15f ? Mathf.SmoothStep(0, .03f, s) * (1 - .85f * Mathf.SmoothStep(.05f, .15f, s)) : .15f + .7f * Mathf.SmoothStep(.17f, .21f, s) - .85f * Mathf.SmoothStep(.24f, .8f, s);   // two flickers, never more than three in a second
-        k = MathF.Max(0, k); RenderingServer.GlobalShaderParameterSet("look_flash", new Vector4(boltX, boltZ, k, 0)); var v = cam != null ? cam.GlobalBasis.Z : Vector3.Back;
+        k = MathF.Max(0, k); RenderingServer.GlobalShaderParameterSet(Names.Of("look_flash"), new Vector4(boltX, boltZ, k, 0)); var v = cam != null ? cam.GlobalBasis.Z : Vector3.Back;
         if (k > .01f) { fill.Visible = true; fill.LightEnergy = 1.6f * k * (Tone.Night > .5f ? .35f : 1); fill.LookAtFromPosition(Vector3.Zero, new Vector3(-boltX, -.7f, -boltZ)); }
         else { fill.LightEnergy = .42f * Tone.Night; fill.Visible = Tone.Night > .05f; fill.LookAtFromPosition(Vector3.Zero, new Vector3(v.X, -.55f, v.Z).Normalized()); }
     }
@@ -107,8 +107,8 @@ public partial class Look : Node3D
         if (!last.Equals(Now) || MathF.Abs(Hour - shown) > 0.004f || float.IsNaN(shown)) { shown = Hour; last = Now; Apply(); }
         dome.Step(dt, seconds % 4096); if (next != null) { next.Step(dt, seconds % 4096); if (next.Whole) { dome.QueueFree(); dome = next; next = null; dome.Changed = Pictures; Pictures(); dome.Step(0, seconds % 4096); } }
         Flash(dt); { var e = GetViewport().GetCamera3D(); float k = Mathf.SmoothStep(.25f, 1, LampLight); edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .48f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * .55f - b.X * .75f + Vector3.Down * .85f).Normalized()); } }
-        RenderingServer.GlobalShaderParameterSet("look_wet", new Vector4(Now.Rain, Wet, LampLight, seconds % 512));
-        stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter("haze", 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
+        RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, LampLight, seconds % 512));
+        stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
         var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, LampLight, dt);
         bool wet = Wet > 0.05f; if (wet != Quality.WantSsr) { Quality.WantSsr = wet; Quality.It?.Refresh(); }
     }

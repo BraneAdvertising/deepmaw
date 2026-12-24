@@ -80,6 +80,12 @@ public sealed class PlantMeshes
     }
     static readonly Color[] Oaks = { Hex(0x5a7038), Hex(0x4d6632), Hex(0x667a3e), Hex(0x465c30) }, Birches = { Hex(0x7a8c48), Hex(0x6c8242), Hex(0x88964e) }, Hedge = { Hex(0x4c6236), Hex(0x587040), Hex(0x425731) };
     public static PlantMeshes Oak(bool far) { var m = new PlantMeshes(); m.Stem(4.3f, 0.29f, 0.17f, m.Leaves(new Crown(2.75f, 4.95f, 2.35f, 9, 0.42f, 118, 38, Oaks, 5), far), 4, far, Hex(0x4d4a44)); return m; }
+    /// <summary>A palm, 8 m, for the islands far out: a ringed stem, a head of hanging fronds.</summary>
+    public static PlantMeshes Palm()
+    {
+        var m = new PlantMeshes(); var r = new Dice(77); var wood = Hex(0x7a6a52); m.Tube(Vector3.Zero, new Vector3(0, 7, 0), 0.24f, 0.13f, wood, 5); Color[] G = { Hex(0x5f7a34), Hex(0x4f6a2e), Hex(0x72883f) };
+        for (int i = 0; i < 13; i++) m.Bough(i * 2.39996f, 6.9f, 2.7f + 0.7f * r.Next(), 0.75f - 0.075f * i, -0.62f, 0.62f, G[i % 3], 0.95f + 0.2f * r.Next(), 2, 0.02f, 1.1f); return m;
+    }
     public static PlantMeshes Birch(bool far) { var m = new PlantMeshes(); m.Stem(2.9f, 0.085f, 0.045f, m.Leaves(new Crown(1.25f, 2.95f, 1.35f, 8, 0.4f, 64, 20, Birches, 3, 1.5f, 0.95f, 0.45f, 0.3f, 0x4a5a2c), far), 0, far, Hex(0xa9a69c)); return m; }
     public static PlantMeshes Bush(bool far) { var m = new PlantMeshes(); m.Leaves(new Crown(0.86f, 0.5f, 0.62f, 6, 0.5f, 52, 18, Hedge, 7, 1.5f, 0.95f, 0.8f, 0.34f, 0x35472a), far); return m; }
 }

@@ -59,7 +59,7 @@ public sealed class HostSession
         {
             Guest g = _g[s]; if (!g.In) { if (g.GoneAt >= 0 && Tick - g.GoneAt > 60 * NetConst.Rate) { g.Token = 0; g.GoneAt = -1; } continue; }
             if (Tick - g.LastHeard > (g.Heard < 5 * NetConst.Rate / NetConst.InputEvery ? NetConst.BuildTicks : NetConst.LostTicks)) { int p = g.Peer; Leave(g, true); _net.Drop(p); continue; }
-            SendEvents(g); if ((Tick + s) % NetConst.SnapEvery == 0) SendSnap(g);   // not all guests in the same tick
+            SendEvents(g); if ((Tick + s) % NetConst.SnapEvery == 0 || _sim.Urgent) SendSnap(g);   // not all guests in the same tick
         }
     }
 
@@ -139,7 +139,7 @@ public sealed class HostSession
     /// <summary>The changes of the last moments once more with every snapshot: a lost packet is made good 50 ms later, not a round trip later (houses must break in time with the picture).</summary>
     private void Again(ref BitWriter w, Guest g)
     {
-        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 60 && w.Bits < (NetConst.MaxPacket - 400) * 8; w.Bool(some); if (some) Changes(ref w, from, w.Bits + 300 * 8);
+        int from = Tick > 10 ? Math.Min(_told[(Tick - 10) % Ring], g.EventsSent) : 0; bool some = from < g.EventsSent && g.EventsSent - from < 60 && w.Bits < (NetConst.MaxPacket - 420) * 8; w.Bool(some); if (some) Changes(ref w, from, w.Bits + 300 * 8);
     }
     private int Changes(ref BitWriter w, int from, int bits)
     {

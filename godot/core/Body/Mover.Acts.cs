@@ -59,6 +59,7 @@ public sealed partial class Mover
         if (f.Braced || f.Lock >= 0) { float k = 1; act.Crouch += 0.12f * k; act.Bow += 0.14f * k; act.NeckX -= 0.1f; act.ArmsUp += 0.7f * k; act.ArmsOut += 0.15f; act.Elbow += 0.7f * k; if (f.Lock >= 0) { lockUp = Num.Damp(lockUp, 1, 6 * slow, dt); act.FreeLeft = act.FreeRight = lockUp; act.Rear += four ? 0.5f * lockUp : 0; act.Bow += 0.16f; act.Side += 0.05f * MathF.Sin(time * 7 * slow); act.Shake += 0.4f; } }
         // ---- the jaws
         if (f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw) Bite(f, slow);
+        else if (f.Attack == Attack.Seize) Gulp(f);
         else if (f.Attack == Attack.Blow) Strike(f);
         else if (f.Holder >= 0) { act.Bow -= 0.16f; act.NeckX -= 0.3f; act.NeckY += 0.3f * MathF.Sin(time * 6.5f * slow); act.Side += 0.08f * MathF.Sin(time * 5.2f * slow); act.Jaw += 0.5f; act.ArmsUp += 0.5f + 0.3f * MathF.Sin(time * 7 * slow); act.Tail += 0.06f * MathF.Sin(time * 6 * slow); }   // held: it strains away
         // ---- the ray: it braces, rears its head back while it draws, then leans into the thrust
@@ -87,6 +88,13 @@ public sealed partial class Mover
             act.Grip = hasAim && !torn ? 1 : 0; act.Jaw += torn ? 0.12f : 0.3f; act.Crouch += 0.13f; act.Bow += 0.2f - 0.16f * MathF.Max(0, haul); act.Forward += 0.12f - 0.14f * MathF.Max(0, haul); act.Side += 0.1f * wring; act.Twist += 0.2f * wring; if (torn) { float k = Bell(tear, 1.05f, u); act.NeckX -= 0.75f * k; act.Bow -= 0.35f * k; act.NeckY += 0.4f * k * MathF.Sin(time * 14 * slow); } else act.NeckY += 0.12f * wring; act.ArmsUp += 0.7f; act.Elbow += 0.3f; act.Tail += 0.05f * wring;
         }
         else { float u = f.PhaseU, k = 1 - Num.Smooth(0.2f, 1, u); act.Bow += 0.06f * k; act.NeckX -= 0.3f * k * (f.Missed ? 0.3f : 1); act.Jaw += f.Missed ? 0.5f * k : 0.3f * MathF.Max(0, MathF.Sin(u * 3 * Num.Tau)) * (1 - 0.5f * u); }   // it swallows what it tore off; a miss leaves the mouth open
+    }
+    /// <summary>A smaller monster in the jaws: they snap shut, the head lifts it high and shakes it, then it is thrown back and swallowed.</summary>
+    void Gulp(Fighter f)
+    {
+        float u = Num.Clamp01(f.T / MathF.Max(0.1f, f.Hold)), lift = Num.Smooth(0.08f, 0.6f, u), toss = Num.Smooth(0.78f, 1, u), shake = MathF.Sin(u * 7 * Num.Tau) * lift * (1 - toss);
+        act.Grip = hasAim ? Num.Smooth(0, 0.12f, u) * (1 - 0.95f * toss) : 0; act.Jaw += 0.95f * (1 - Num.Smooth(0.04f, 0.16f, u)) + 0.42f + 0.6f * toss; act.Crouch += 0.12f * (1 - lift); act.Bow += 0.2f * (1 - lift) - 0.28f * lift - 0.12f * toss; act.NeckX -= 0.3f * lift + 0.5f * toss;
+        act.NeckY += 0.16f * shake; act.Twist += 0.1f * shake; act.ArmsUp += 0.6f; act.Elbow += 0.3f; act.Tail += 0.04f * shake; act.Rear += four ? 0.2f * lift : 0;
     }
     void Strike(Fighter f)
     {

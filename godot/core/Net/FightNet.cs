@@ -30,6 +30,7 @@ public sealed partial class WorldSim
     private sealed class Count { public float Down, Fall, Stun, Prone, Safe, Dash, Lock; public int Act = -1, Vic = -1, Holder = -1, LockWith = -1, Falls; public bool Flying, Ray, Charge, Sweep; public readonly float[] Wait = new float[Powers.Count]; }
     private readonly Count[] _c = new Count[NetConst.MaxActors];
     /// <summary>The tick at which a clock that loses Dt a step is over. Counted, not divided: a sum of 1/60 is not exactly a second.</summary>
+    public bool Urgent { get { if (_tick == 0) return false; int n = ActorCount; for (int i = 0; i < n; i++) { ref ActorState a = ref _a[i]; if (a.HeldAt == _tick || a.LockAt == _tick || a.DownAt == _tick || a.DownEnd == _tick || a.Health == -_tick || a.ActAt == _tick && (a.Act & 7) != 0) return true; } return false; } }
     private static int EndOf(int tick, float left) { int n = 0; while (left > 0 && n < 100000) { left -= World.Dt; n++; } return tick + n; }
     private static void Watch(ref int at, ref int end, ref float was, float left, int tick)
     {
@@ -47,7 +48,7 @@ public sealed partial class WorldSim
         Watch(ref Unsafe(ref a, D_StunAt), ref Unsafe(ref a, D_StunEnd), ref c.Stun, f.Stun, tick); Watch(ref Unsafe(ref a, D_ProneAt), ref Unsafe(ref a, D_ProneEnd), ref c.Prone, f.Prone, tick); Watch(ref none, ref Unsafe(ref a, D_SafeEnd), ref c.Safe, f.Safe, tick); Watch(ref Unsafe(ref a, D_DashAt), ref Unsafe(ref a, D_DashEnd), ref c.Dash, f.DashT, tick); Watch(ref none, ref Unsafe(ref a, D_LockEnd), ref c.Lock, f.HeatLock, tick);
         int act = (int)f.Attack | (int)f.Phase << 3; if (f.Attack == Attack.None) act = 0;
         if (act != c.Act || f.Attack != Attack.None && f.T <= World.Dt * 0.5f || f.Victim != c.Vic || f.Flying != c.Flying) { c.Act = act; c.Vic = f.Victim; c.Flying = f.Flying; a.ActAt = tick; a.Times = Long(f.Wind) | Long(f.Contact) << 12; a.Times2 = Long(f.Hold) | Long(f.Recoil) << 12; }
-        a.Act = act | (int)f.Site << 5 | (f.Torn ? 256 : 0) | (f.Missed ? 512 : 0) | (f.Braced ? 1024 : 0) | (f.Flying ? 2048 : 0) | (f.SweepLeft ? 4096 : 0) | (f.Stomping ? 8192 : 0) | (f.Beam.Lit ? 16384 : 0);
+        a.Act = act | (int)f.Site << 5 | (f.Torn ? 256 : 0) | (f.Missed ? 512 : 0) | (f.Braced ? 1024 : 0) | (f.Flying ? 2048 : 0) | (f.SweepLeft ? 4096 : 0) | (f.Stomping ? 8192 : 0) | (f.Beam.Lit ? 16384 : 0) | (f.Beam.Lit && f.Beam.Wall ? 32768 : 0);
         if (f.Holder != c.Holder) { c.Holder = f.Holder; a.HeldAt = tick; } if (f.Lock != c.LockWith) { c.LockWith = f.Lock; a.LockAt = tick; } a.Tied = Six(f.Victim, f.Holder, f.Lock); a.By = Six(f.HurtBy, f.ThrownBy, 0); a.HurtAt = f.HurtAt < 0 ? 0 : (int)MathF.Round(f.HurtAt * NetConst.Rate);
         a.Pulls = Math.Clamp((int)(f.Pulls * 4), 0, 4095) | Math.Clamp((int)(f.PullsNeeded * 4), 0, 4095) << 12;
         bool sw = f.SweepT >= 0; if (sw && !c.Sweep) { a.SweepAt = tick; a.SweepTimes = Ticks(f.SweepWind) | Ticks(f.SweepTurn) << 10 | Ticks(f.SweepEnd) << 20; } else if (!sw && c.Sweep) a.SweepTimes = Cut(a.SweepTimes, tick - a.SweepAt + 1); c.Sweep = sw;
@@ -86,8 +87,8 @@ public sealed partial class WorldSim
             if (Brawl.Down(i)) continue;
             for (int j = 0; j < n; j++)
             {
-                Monster b = L[j]; if (i == j || !b.Alive || _f[j] == null || Brawl.Falling(j)) continue; float need = !Brawl.Down(j) ? Match.Swallow : MathF.Max(Match.FallLeast, Match.Swallow - Match.FallStep * _f[j]!.Falls); if (a.R < need * b.R) continue; float dx = b.X - a.X, dz = b.Z - a.Z;
-                if (dx * dx + dz * dz > MathF.Pow(1.15f * a.R + 0.6f * b.R, 2) || MathF.Abs(Num.AngDiff(a.Yaw, MathF.Atan2(dx, dz))) > 1.1f) continue;
+                Monster b = L[j]; if (i == j || !b.Alive || _f[j] == null || Brawl.Falling(j)) continue; bool has = Brawl.Seizes(i, j); float need = !Brawl.Down(j) ? Match.Swallow : MathF.Max(Match.FallLeast, Match.Swallow - Match.FallStep * _f[j]!.Falls); if (!has && a.R < need * b.R) continue; float dx = b.X - a.X, dz = b.Z - a.Z;
+                if (!has && (dx * dx + dz * dz > MathF.Pow(1.15f * a.R + 0.6f * b.R, 2) || MathF.Abs(Num.AngDiff(a.Yaw, MathF.Atan2(dx, dz))) > 1.1f) || !Brawl.Seize(i, j)) continue;
                 b.Alive = false; a.Gain(0.9f * b.Mass); Swallowed[j]++; _back[j] = ComeBack; World.Emit(EventKind.Death, b.X, b.Y, b.Z, b.R, j, i);
             }
         }
@@ -100,10 +101,12 @@ public sealed partial class WorldSim
     }
 
     // ---------------------------------------------------------------- moments: what is heard and seen for an instant
-    private static bool IsMoment(EventKind k) => k is EventKind.Bite or EventKind.Hurt or EventKind.Death or EventKind.Unlock || k is >= EventKind.Blow and <= EventKind.Fizzle;
+    private static bool IsMoment(EventKind k) => k is EventKind.Bite or EventKind.Hurt or EventKind.Death or EventKind.Unlock || k is >= EventKind.Blow and <= EventKind.Fizzle || Theirs(k) || k == EventKind.Seize;
+    /// <summary>moments of the army and of the hunters of the sea: Actor is no monster</summary>
+    private static bool Theirs(EventKind k) => k is EventKind.Siren or EventKind.Shot or EventKind.Impact or EventKind.Wreck or EventKind.Fin or EventKind.Lunge or EventKind.Maul or EventKind.Beaten;
     private void Moments(int from)
     {
-        var L = World.Events; for (int i = from; i < L.Count; i++) { SimEvent e = L[i]; if (!IsMoment(e.Kind) || e.Actor < 0) continue; _new.Add(new WorldEvent { Kind = (byte)(WorldEvent.Moment + (int)e.Kind), A = e.Actor + 1 | e.Target + 1 << 8, B = _tick, C = Q(e.X), D = Q(e.Z), E = (int)(e.Size * 256) }); }
+        var L = World.Events; for (int i = from; i < L.Count; i++) { SimEvent e = L[i]; if (!IsMoment(e.Kind) || e.Actor < 0 && !Theirs(e.Kind)) continue; int vx = 0, vy = 0, vz = 0; if (e.Kind is EventKind.Shot or EventKind.Impact) ShotBook.Add((e.Kind == EventKind.Shot, _tick)); if (e.Kind == EventKind.Shot) Aim(e.Actor, ref vx, ref vy, ref vz); _new.Add(new WorldEvent { Kind = (byte)(WorldEvent.Moment + (int)e.Kind), A = e.Actor + 1 | e.Target + 1 << 8, B = _tick, C = Q(e.X), D = Q(e.Z), E = (int)(e.Size * 256), F = Theirs(e.Kind) || e.Kind is EventKind.Blast or EventKind.Quake ? (int)(e.Y * 32) : 0, G = vx, H = vy, I = vz }); }
     }
     private readonly List<WorldEvent> _soon = new(64);
     /// <summary>guest: moments shown so far, and how many came after their time</summary>
@@ -113,8 +116,8 @@ public sealed partial class WorldSim
     {
         for (int i = 0; i < _soon.Count; i++)
         {
-            WorldEvent e = _soon[i]; if (e.B > view) continue; _soon.RemoveAt(i--); int who = (e.A & 255) - 1, whom = (e.A >> 8) - 1; EventKind k = (EventKind)(e.Kind - WorldEvent.Moment); if (view - e.B > 60 || (uint)who >= (uint)World.Monsters.Count) { LateMoments++; continue; } if (who == Own && Mine(k)) continue;
-            if (view - e.B > 2) LateMoments++; Shown++; float x = e.C / NetConst.Unit, z = e.D / NetConst.Unit; Monster at = World.Monsters[(uint)whom < (uint)World.Monsters.Count && k is EventKind.Blow ? whom : who]; World.Emit(k, x, k is EventKind.Quake or EventKind.Down or EventKind.Up or EventKind.Dash or EventKind.Sweep ? at.Y : at.ChestY, z, e.E / 256f, who, whom);
+            WorldEvent e = _soon[i]; if (e.B > view) continue; _soon.RemoveAt(i--); int who = (e.A & 255) - 1, whom = (e.A >> 8) - 1; EventKind k = (EventKind)(e.Kind - WorldEvent.Moment); bool other = Theirs(k); if (view - e.B > 60 || !other && (uint)who >= (uint)World.Monsters.Count) { LateMoments++; continue; } if (who == Own && Mine(k)) continue;
+            if (view - e.B > 2) LateMoments++; Shown++; float x = e.C / NetConst.Unit, z = e.D / NetConst.Unit; if (other) { Act(k, who, whom, x, e.F / 32f, z, e); World.Emit(k, x, e.F / 32f, z, e.E / 256f, who, whom); continue; } Monster at = World.Monsters[(uint)whom < (uint)World.Monsters.Count && k is EventKind.Blow ? whom : who]; World.Emit(k, x, k is EventKind.Blast or EventKind.Quake ? e.F / 32f : k is EventKind.Quake or EventKind.Down or EventKind.Up or EventKind.Dash or EventKind.Sweep ? at.Y : at.ChestY, z, e.E / 256f, who, whom);
         }
     }
 
@@ -129,13 +132,13 @@ public sealed partial class WorldSim
         if (q.SweepAt <= view) { a.SweepAt = q.SweepAt; a.SweepTimes = q.SweepTimes; } if (Math.Abs(q.RayAt) <= view) { a.RayAt = q.RayAt; a.RayYaw = q.RayYaw; a.RayPitch = q.RayPitch; a.RayLen = q.RayLen; } if (Math.Abs(q.ChargeAt) <= view) { a.ChargeAt = q.ChargeAt; a.RayYaw = q.RayYaw; a.RayPitch = q.RayPitch; }
     }
     /// <summary>at this tick the body is not its player's to move</summary>
-    private static bool Bound(in ActorState a, int t) => t >= a.DownAt && t < a.DownEnd || t >= a.StunAt && t < a.StunEnd || t >= a.ProneAt && t < a.ProneEnd || Six(a.Tied, 1) >= 0 || Six(a.Tied, 2) >= 0 || (a.Act & 2048) != 0 || (a.Act & 7) != 0 && (a.Act >> 3 & 3) == (int)Phase.Hold && (Attack)(a.Act & 7) is Attack.Chomp or Attack.Throw;
+    private static bool Bound(in ActorState a, int t) => t >= a.DownAt && t < a.DownEnd || t >= a.StunAt && t < a.StunEnd || t >= a.ProneAt && t < a.ProneEnd || Six(a.Tied, 1) >= 0 || Six(a.Tied, 2) >= 0 || (a.Act & 2048) != 0 || (a.Act & 7) != 0 && (a.Act >> 3 & 3) == (int)Phase.Hold && (Attack)(a.Act & 7) is Attack.Chomp or Attack.Throw or Attack.Seize;
 
     /// <summary>a fighter as it was at a tick, from a state</summary>
     private void Fill(Fighter f, in ActorState a, int t)
     {
         const float dt = World.Dt; Monster m = f.M; f.Health = Math.Max(0, a.Health) * 0.001f; f.Heat = a.Heat * 0.001f; f.Falls = a.Falls; f.Down = t >= a.DownAt ? MathF.Max(0, a.DownEnd - t) * dt : 0; f.Fall = f.Down > 0 ? MathF.Max(0, a.FallEnd - t) * dt : 0; if (a.FallEnd > a.DownAt) f.FallTime = (a.FallEnd - a.DownAt) * dt; f.Stun = t >= a.StunAt ? MathF.Max(0, a.StunEnd - t) * dt : 0; f.Prone = t >= a.ProneAt ? MathF.Max(0, a.ProneEnd - t) * dt : 0; f.Safe = MathF.Max(0, a.SafeEnd - t) * dt; f.DashT = t >= a.DashAt ? MathF.Max(0, a.DashEnd - t) * dt : 0; f.HeatLock = MathF.Max(0, a.LockEnd - t) * dt;
-        f.Attack = (Attack)Math.Min(a.Act & 7, 4); f.Phase = (Phase)Math.Min(a.Act >> 3 & 3, 2); f.Site = (Part)Math.Min(a.Act >> 5 & 7, 6); f.Torn = (a.Act & 256) != 0; f.Missed = (a.Act & 512) != 0; f.Braced = (a.Act & 1024) != 0; f.Flying = (a.Act & 2048) != 0; f.SweepLeft = (a.Act & 4096) != 0; f.Stomping = (a.Act & 8192) != 0;
+        f.Attack = (Attack)Math.Min(a.Act & 7, (int)Attack.Seize); f.Phase = (Phase)Math.Min(a.Act >> 3 & 3, 2); f.Site = (Part)Math.Min(a.Act >> 5 & 7, 6); f.Torn = (a.Act & 256) != 0; f.Missed = (a.Act & 512) != 0; f.Braced = (a.Act & 1024) != 0; f.Flying = (a.Act & 2048) != 0; f.SweepLeft = (a.Act & 4096) != 0; f.Stomping = (a.Act & 8192) != 0;
         f.Wind = (a.Times & 4095) * dt; f.Contact = (a.Times >> 12 & 4095) * dt; f.Hold = (a.Times2 & 4095) * dt; f.Recoil = (a.Times2 >> 12 & 4095) * dt; f.T = f.Attack == Attack.None ? 0 : MathF.Min(MathF.Max(0, t - a.ActAt + (f.Phase == Phase.Reach ? 1 : 0)) * dt, f.Phase == Phase.Reach ? f.Contact : f.Phase == Phase.Hold ? f.Hold : f.Recoil);
         f.Victim = Known(Six(a.Tied, 0)); if (f.Victim < 0) f.Attack = Attack.None; f.Holder = Known(Six(a.Tied, 1)); f.Lock = Known(Six(a.Tied, 2)); f.LockT = f.Lock >= 0 ? MathF.Max(0, t - a.LockAt) * dt : 0; f.HurtBy = Known(Six(a.By, 0)); f.ThrownBy = Known(Six(a.By, 1)); f.HurtAt = a.HurtAt > 0 ? a.HurtAt * dt : -99; f.Pulls = (a.Pulls & 4095) / 4f; f.PullsNeeded = (a.Pulls >> 12 & 4095) / 4f;
         f.SweepWind = (a.SweepTimes & 1023) * dt; f.SweepTurn = (a.SweepTimes >> 10 & 1023) * dt; f.SweepEnd = (a.SweepTimes >> 20 & 1023) * dt; int st = t - a.SweepAt + 1; f.SweepT = a.SweepAt > 0 && st > 0 && st < (a.SweepTimes & 1023) + (a.SweepTimes >> 10 & 1023) + (a.SweepTimes >> 20 & 1023) ? st * dt : -1;
@@ -147,7 +150,7 @@ public sealed partial class WorldSim
     private int Known(int id) => id < World.Monsters.Count ? id : -1;
     private static void Light(Fighter f, in ActorState a)
     {
-        Monster m = f.M; ref Beam b = ref f.Beam; b.Lit = f.RayTime > 0 && a.RayLen > 0; if (!b.Lit) return; int level = Math.Clamp(f.RayLevel, 1, 3); float s = MathF.Sin(f.AimYaw), c = MathF.Cos(f.AimYaw), cp = MathF.Cos(f.AimPitch); b.X = m.X + s * 0.95f * m.R; b.Y = m.Y + 1.75f * m.R; b.Z = m.Z + c * 0.95f * m.R; b.Level = level; b.Width = Tuning.RayWidth[level - 1] * m.R; b.Length = a.RayLen / NetConst.Unit; b.ToX = b.X + s * cp * b.Length; b.ToY = b.Y + MathF.Sin(f.AimPitch) * b.Length; b.ToZ = b.Z + c * cp * b.Length; b.Hit = -1;
+        Monster m = f.M; ref Beam b = ref f.Beam; b.Lit = f.RayTime > 0 && a.RayLen > 0; if (!b.Lit) return; int level = Math.Clamp(f.RayLevel, 1, 3); float s = MathF.Sin(f.AimYaw), c = MathF.Cos(f.AimYaw), cp = MathF.Cos(f.AimPitch); b.X = m.X + s * 0.95f * m.R; b.Y = m.Y + 1.75f * m.R; b.Z = m.Z + c * 0.95f * m.R; b.Level = level; b.Width = Tuning.RayWidth[level - 1] * m.R; b.Length = a.RayLen / NetConst.Unit; b.ToX = b.X + s * cp * b.Length; b.ToY = b.Y + MathF.Sin(f.AimPitch) * b.Length; b.ToZ = b.Z + c * cp * b.Length; b.Hit = -1; b.Wall = (a.Act & 32768) != 0;
     }
 
     // the own monster: what its player pressed is shown at once, until the host has spoken about that tick

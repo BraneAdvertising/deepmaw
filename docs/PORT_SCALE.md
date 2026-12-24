@@ -16,13 +16,19 @@ In the web's own table the heights go up exactly with the radius from 0.23 m to 
 ## The other stages
 | stage | heights | what is needed |
 |---|---|---|
-| Isles | 276 m to 5.91 km | done here in a first form |
-| Archipelago | to 127 km | The same again: about 1000 km of sea with lands. Made on other threads when the hero passes about 1 km, meshes handed to the card one a frame, first seen in the haze at the horizon. The 48 km around the first island become one spot in it. |
+| Isles | 276 m to 5.91 km | done in a first form |
+| Archipelago | to 127 km | Done in a first form: the same recipe 21 times larger, 73 lands of 10 to 66 km out to 1000 km, forests and cities on them as food for whoever is still smaller than a land. The places are known from the start (106 ms with the isles), so indices never change during play. Only the pictures are made later, on other threads from 529 m of height on, and handed to the card in pieces, at most a few ms a picture. |
 | Continents | to 2716 km | The same, and the ground has to bend to a ball: in the vertex shaders, by distance from the hero, growing slowly from about 100 km |
 | Solar system, cosmos | above | Here one change of unit is needed: mass (radius cubed) leaves the range of a 32-bit number above about 1e12 m, and the web's heights stop being proportional. It is done in black space, between two steps, with everything in view divided by the same number: the picture cannot tell. |
 
+## Is a moving origin needed?
+Not on Earth, as far as I can compute it. A position is stored to 6 cm at 1000 km from the middle. Whoever gets there is at least 2.5 km of radius, and one point of the picture is then about 12 m wide: the error is some 200 times smaller. At the rim of the continents (21,000 km) it is 2 m against points of 260 m. A small monster far out would shake (4 mm at 48 km, 6 cm at 1000 km), so nobody small should be put down there. If it is needed one day: shift by whole multiples of 65,536 m in the step the host names.
+
+## The same world on every computer
+Whether an islet exists is decided by comparing rounded numbers, and the system's own sine may differ in the last digit from PC to PC. `core/Sim/Exact.cs` has sine, arc tangent and power made of plain sums, the same everywhere; Island, Scatter and Isles use only these. `godot/test/scale` compares the world of seed 5 with a fixed fingerprint: run it once on Windows. Whoever adds things to the world while it is made: use `Exact`, not `MathF.Sin/Cos/Pow`.
+
 ## For the other lanes
-- **core / pc:** `World.Isles = new Isles(World, open)` after the city is filled. `open` false: islands are only a view (all match modes now). Large heroes grew too slowly: the web's lateK and lateGov (from R 8 up) were missing and are in now.
+- **core / pc:** `World.Isles = new Isles(World, open)` after the city is filled. `open` false: islands are only a view (Duel, Feast, Survival; Free Play has `Setup.Far` = true). Large heroes grew too slowly: the web's lateK and lateGov (from R 8 up) were missing and are in now.
 - **city:** buildings must go when `Isles.HomeThere` is false; hang their view into `IslesView.OfHome`. Between 70 and 276 m the hero needs your buildings as food.
 - **sea:** only the first island has surf. `SeaView.NoCoast()` is called when it is swallowed. The sea now reaches 130 km.
 - **look:** `FarLook` changes whatever sun and environment it finds. Replace it if your light does this itself. Far towns have no light at night yet.
