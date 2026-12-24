@@ -28,7 +28,7 @@ public static class Words
     public static (string title, string line) End(Match m) => m.Ending switch
     {
         Ending.Won when m.Setup.Kind == ModeKind.Feast => ("The island is yours", "There is nothing left to eat."),
-        Ending.Won when m.Left <= 0 => ("Victory", "Time is up, and you are the biggest."), Ending.Won when m.Minds.Count == 1 => ("Victory", $"You outlasted {Name(m.Minds[0].M.Species)}."), Ending.Won => ("Victory", "You are the last one standing."),
+        Ending.Won when m.Left <= 0 => ("Victory", "Time is up, and you are the biggest."), Ending.Won when m.Kills[m.Hero.Id] > 0 && m.Minds.Count == 1 => ("Victory", $"You swallowed {Name(m.Minds[0].M.Species)} whole."), Ending.Won when m.Minds.Count == 1 => ("Victory", $"You outlasted {Name(m.Minds[0].M.Species)}."), Ending.Won => ("Victory", "You are the last one standing."),
         Ending.Lost when !m.Hero.Alive => ("Devoured", "You were swallowed whole."), Ending.Lost => ("Defeat", "Time is up, and a rival is bigger."), _ => ("Time is up", $"You devoured {m.Devoured * 100:0} % of the island."),
     };
     public static string Of(Goal g) => g switch
