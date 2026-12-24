@@ -3969,3 +3969,14 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 - **Tests:** `dotnet run --project godot/test`: 225 passed, 0 failed.
 - **Not verified:** the change of body while moving; a real card.
 - **Commits:** merge 4971e5d4, 1a25f092, and the one of this entry.
+
+## 2026-12-24 · look lane (h33/sky), port part 8 · stages judged and repaired, panes that mirror the street
+**Goal (lead session):** all stages in one sheet, judged hard, the three weakest repaired; reflections in windows and wet roads.
+- **Weakest 1, the storm by day:** grey without one light. From dark clouds on (`Now.Dark` above .72) lamps, windows, shops and headlights are lit; `Look.Lamp(most)` makes them stronger when the eye is less open than at night (up to 1.8 for `look_wet.z`, 3.2 for the lamps).
+- **Weakest 2, dusk in the street:** the hero sank into one brown-pink. A low sun gives the monsters an outline in its own colour (the edge light, warm).
+- **Weakest 3, windows at night from R 20 on:** flat white tiles. `lit_room` in `front_head.gdshaderinc`: lamp under the ceiling, darker below, curtains, furniture; far fewer cold white rooms; fewer lit ones in office fronts. Whole and torn houses.
+- **Panes** (`shaders/look/glass.gdshaderinc`, all levels, no screen reflections): the mirrored ray meets an imagined row of houses 24 m off, so glass shows houses below and sky above. Wet roads are as before (SSR on High and Ultra when wet).
+- **My own fault on the way, repaired before this push:** a name in glass.gdshaderinc clashed with ruin.gdshader, torn houses were flat grey.
+**Picture:** docs/art/port/look_9.jpg: storm R 3 before / after; dusk R 3 before / after; night R 20 before / after; noon R 3 and storm R 20 now; dusk R 90 and night R 300 now. (NOT all 24 combinations: 17 taken in all, the rest not.)
+**Tests on 46b8ef1a:** programs.sh Free Play, R 700 to 882 in the town, 12 s: RESULT PASS (0 of 36 pictures waited). Story chapter 3 warmed up and ran without errors, Survival at 21:00 too (its picture not looked at). After that only shaders and Look.cs changed; no shader errors in the last two pictures, one of them with torn houses.
+**Not verified:** a real card; motion; programs.sh, Story, Survival on the last state; a torn house close by at night; Online; the zigzag.
