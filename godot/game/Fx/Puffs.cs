@@ -39,7 +39,7 @@ public partial class Puffs : MultiMeshInstance3D
     {
         var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = new Vector3[] { new(-0.5f, 0.5f, 0), new(0.5f, 0.5f, 0), new(-0.5f, -0.5f, 0), new(0.5f, -0.5f, 0) };
         a[(int)Mesh.ArrayType.Normal] = new Vector3[] { Vector3.Back, Vector3.Back, Vector3.Back, Vector3.Back }; a[(int)Mesh.ArrayType.TexUV] = new Vector2[] { new(0, 0), new(1, 0), new(0, 1), new(1, 1) }; a[(int)Mesh.ArrayType.Index] = new[] { 0, 1, 2, 2, 1, 3 };
-        var q = new ArrayMesh(); q.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a); q.SurfaceSetMaterial(0, m); return q;
+        var q = new ArrayMesh(); q.Surface(Mesh.PrimitiveType.Triangles, a); q.SurfaceSetMaterial(0, m); return q;
     }
     public void Add(in Puff q) { if (n + now < most) p[n++] = q; else Dropped++; }
     /// <summary>For this picture only: its place and look are reckoned anew by who draws it.</summary>
