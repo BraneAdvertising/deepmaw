@@ -28,6 +28,14 @@ Not judged: movement, frame rate, sound, Together, chapters 7 and 8, High agains
 
 If only three are done: 1, 2, 4. They are met in the first minutes, and by everybody.
 
+## Looked at again on c64b85b1 (chapters 1, 3, 4, Survival, R 300, rain; [sheet](art/port_look/again.jpg))
+- **1, partly better.** Cars and buses before the hero now thin out to dots: in chapter 4 at 0:14 the whole hero can be made out behind the bus. Still there: the hospital corner that cuts the hero in two at 0:03. New picture: chapter 3 at 0:14, the hero's own near half is a cloud of red-lit dots over a third of the screen (the test player walked elsewhere this time, so it is not the same spot).
+- **2, gone in the rain** in the same picture as before. The one white blob in chapter 1 at 0:03, between Dash and Stomp, is still there.
+- **3, unchanged**: FERROX in the air over the sea beside GORMAUL.
+- **5, unchanged**, and met more often now that cars thin out by dots as well.
+- **11, not looked at again** (chapters 5 and 6 were not repeated). **12, better**: the line now stands beside the goals in chapters 3 and 4.
+- **13, unchanged.** **4, little better**: the person now crouches properly and is lighter, but still sits at the lower edge above the buttons. **17, unchanged.**
+
 ## Good, please keep
 Title cards of chapters 2, 3 and 5. The beach of chapters 1 and 2, now real things instead of toys. The town at night from R 20 (old). Water, wet sand and foam at every size. R 60 over the coast (old): scale is felt at once. Hero's skin in every light. Fields run up to hedges now, no more razor-edged rectangles.
 

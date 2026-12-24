@@ -49,7 +49,7 @@ def body(a, h=0.0125, F=None):
     F.cone(ch + V(0, .12, L(.33, .52)), ch + V(0, -.70, L(.33, .50)), L(.016, .024), L(.012, .018), .022, 's')
     # the belly: three pairs of plates and a long one below, each with its own bulge; slanting muscles at the side
     bl = lambda y: float(np.interp(y, [-.75, -.55, -.35, -.15], [L(.20, .30), L(.265, .425), L(.285, .450), L(.285, .435)]))
-    for i, (y, w, hh, tl) in enumerate(((-.205, .98, .92, -.16), (-.330, 1.0, 1.0, -.05), (-.455, .95, 1.02, .06), (-.600, .82, 1.45, .05))): F.ell(ch + V(L(.068, .122), y * L(.92, 1), bl(y) - L(.034, .052)), (L(.076, .134) * w, L(.064, .078) * hh, L(.038, .060)), .052, dir=(.24, -.12 - .10 * i, 1), up=(tl, 1, 0), pw=2.5)
+    for i, (y, w, hh, tl) in enumerate(((-.205, .98, .92, -.16), (-.330, 1.0, 1.0, -.05), (-.455, .95, 1.02, .06), (-.600, .82, 1.45, .05))): F.ell(ch + V(L(.068, .122), y * L(.92, 1), bl(y) - L(.034, .052)), (L(.076, .134) * w, L(.064, .078) * hh, L(.034, .052)), .074, dir=(.24, -.12 - .10 * i, 1), up=(tl, 1, 0), pw=2.5)
     F.chain([ch + V(L(.055, .10), y, bl(y) - L(.150, .235)) for y in (-.12, -.28, -.44, -.60, -.74)], [L(.110, .185), L(.115, .195), L(.115, .195), L(.110, .180), L(.100, .160)], .03); F.chain([ch + V(L(.150, .265), y, L(.080, .120)) for y in (-.14, -.30, -.46, -.60)], [L(.105, .180), L(.105, .180), L(.100, .170), L(.090, .150)], .03)      # solid flesh behind the plates: no tunnels under them
     for i in range(4): q = ch + V(L(.205, .375) - .012 * i, L(-.165, -.150) - .086 * i, L(.165, .235) - .012 * i); F.ell(q, (L(.034, .054), L(.028, .040), L(.075, .125)), .030, dir=(-.62, -.55, .8))      # teeth of the serratus
     for i in range(3): F.cone(ch + V(L(.255, .435), L(-.36, -.35) - .085 * i, L(.02, .03)), ch + V(L(.150, .265), L(-.46, -.48) - .070 * i, L(.225, .330)), L(.030, .048), L(.022, .034), .070)
@@ -96,7 +96,8 @@ def head(a, gape=12.0, h=0.0065, F=None):
     F.ell(H(0, .13, .01), G(.142, .150, .180), .06); F.ell(H(0, L(.190, .212), L(-.045, -.065)), G(L(.104, .098), L(.120, .138), L(.155, .190)), .11, dir=(0, -.35, 1)); F.ell(H(.080, .150, .02), G(.070, .105, .130), .07)
     F.ell(H(0, .075, .150), G(.150, .130, .125), .07)                                                                  # the mask of the face
     # brow: two heavy arcs of bone that meet low over the nose; everything below them lies in their shade
-    F.chain([H(0, .170, .300), H(.045, .182, .320), H(.095, .200, .308), H(.142, .194, .256), H(.168, .152, .190)], [.030 * g, L(.029, .032) * g, L(.028, .032) * g, L(.028, .031) * g, .028 * g], L(.050, .038))
+    F.chain([H(0, .168, .286), H(.045, .182, .299), H(.095, .200, .286), H(.142, .194, .238), H(.166, .152, .182)], [.030 * g, L(.029, .032) * g, L(.028, .032) * g, L(.028, .031) * g, .028 * g], L(.050, .038))
+    F.ell(H(0, .205, .185), G(.132, .062, .100), .060); F.ell(H(.070, .215, .170), G(.075, .050, .090), .055)      # the forehead slopes from the brow into the skull
     F.chain([H(.176, .150, .175), H(.156, .078, .200), H(.112, .052, .262)], [.030 * g, .038 * g, .034 * g], .055); F.chain([H(.156, .072, .195), H(.172, .050, .110), H(.170, .03, .02)], [.040 * g, .046 * g, .055 * g], .06)       # cheek bone, running back to the ear
     F.ell(H(0, .168, .225), G(.150, .058, .085), .035); F.ell(H(.070, .125, .205), G(.085, .070, .055), .03); F.chain([H(.150, .185, .235), H(.160, .130, .215), H(.150, .085, .210)], [.028 * g, .030 * g, .030 * g], .03)      # bone behind the brow and round the outside of the socket: nothing shows through beside the eye
     # ---- muzzle: a long blunt dome that begins between the eyes, narrower than the brow
@@ -104,7 +105,7 @@ def head(a, gape=12.0, h=0.0065, F=None):
     F.ell(H(.164, -.004, .205), G(.024, .042, .050), .050, 's', dir=(.55, 0, 1))                                          # hollow under the cheek bone
     # nose: a flat broad heart that lies on the muzzle; thick rims round slanting nostrils
     F.cone(H(0, .130, .300), H(0, .080, .340), .020 * g, .028 * g, .03); F.ell(H(0, .058, .352), G(.036, .030, .026), .022); F.ell(H(.047, .042, .344), G(.045, .031, .033), .018)
-    op = min(1, max(0, (gape - 12) / 45)); F.chain([H(0, -.057 + .024 * op, .366), H(.062, -.055 + .038 * op, .344), H(.108, -.062 + .012 * op, .284), H(.132, -.072 - .030 * op, .205)], [.024 * g, .025 * g, .027 * g, .028 * g], .035)      # the thin edge of the upper lip follows the row of teeth
+    op = min(1, max(0, (gape - 12) / 45)); F.chain([H(0, -.066 + .033 * op, .364), H(.062, -.064 + .047 * op, .342), H(.108, -.062 + .012 * op, .284), H(.132, -.072 - .030 * op, .205)], [.024 * g, .025 * g, .027 * g, .028 * g], .035)      # the thin edge of the upper lip follows the row of teeth
     # eyes: small, deep in their sockets, the upper edge slanting down to the nose
     ep, er = EYE(a); e = H(*ep); er *= g; F.ell(e + V(.004, .0, .034) * g, G(L(.040, .035), L(.030, .024), .036), .016, 's', dir=(.28, -.05, 1), up=(-.25, 1, 0)); F.ell(e, (er * 1.32,) * 3, .010); F.ell(e + V(.08 * er, -.04 * er, er * .95), (er * 1.05, er * L(.52, .50), er * .72), .004, 's', dir=(.22, 0, 1), up=(-.36, 1, 0))
     U = lambda *p: [(hd[0] + x * g, hd[1] + y * g) for x, y in p]
@@ -147,15 +148,15 @@ def mouth(a, gape=12.0):
     """teeth, gums, tongue: list of (name, bone, v, f)"""
     J = joints(a); hd, jp, g = J['head'], J['jaw'], HEAD(a); L = lambda x, y: float(x + (y - x) * a); op = min(1, max(0, (gape - 12) / 45)); H = lambda x, y, z: hd + V(x, y, z) * g; Q = lambda x, y, z: rot_x(H(x, y, z), jp, gape - 12.0); out = []
     #         x     z     width  length sharp   along the arch from the middle to the back
-    U = [(.015, .342, .032, .052, 0), (.045, .336, .028, .045, 0), (.084, .327, .050, L(.106, .120), 1), (.099, .272, .036, .040, 0), (.106, .232, .040, .036, 0), (.110, .188, .042, .028, 0)]
-    D = [(.014, .322, .026, .036, 0), (.039, .315, .025, .034, 0), (.066, .296, .048, L(.084, .100), 1), (.093, .262, .036, .038, 0), (.101, .222, .038, .028, 0), (.106, .178, .042, .026, 0)]
+    U = [(.015, .330, .027, .036, 0), (.045, .324, .023, .030, 0), (.084, .327, .050, L(.106, .120), 1), (.099, .272, .036, .040, 0), (.106, .232, .040, .036, 0), (.110, .188, .042, .028, 0)]
+    D = [(.014, .314, .023, .028, 0), (.039, .307, .021, .026, 0), (.066, .296, .048, L(.084, .100), 1), (.093, .262, .036, .038, 0), (.101, .222, .038, .028, 0), (.106, .178, .042, .026, 0)]
     rt = np.random.default_rng(41); odd = lambda w, l, k: (w * (1 if k else .78 + .40 * rt.random()), l * (.90 + .2 * rt.random() if k else .55 + .75 * rt.random()))
     for s, S in ((1, 'L'), (-1, 'R')):
         for i, (x, z, w, l, k) in enumerate(U): w, l = odd(w, l, k); x, z = x + (.006 * rt.random() - .003) * (not k), z + (.012 * rt.random() - .006) * (not k); v, f = tooth(H(s * x, -.058 + .020 * (i < 3) * op, z), V(s * .12 if k else .26 * rt.random() - .13, -1, .24 if k else .22 * rt.random() - .08), l * g, w * g, (.034 if k else .024 + .008 * (i > 2)) * g, -.16 if k else 0, (s * x * 3, 0, .3), k); out.append(('canine_' + S if k else 'tooth_upper_%s%d' % (S, i), 'head', v, f))
         for i, (x, z, w, l, k) in enumerate(D):
             w, l = odd(w, l, k); b = H(s * x, -.112, z); v, f = tooth(b, V(s * .14 if k else .30 * rt.random() - .15, 1, .12 if k else .24 * rt.random() - .10), l * g, w * g, (.032 if k else .023 + .008 * (i > 2)) * g, -.14 if k else 0, (s * x * 3, 0, .3), k); v = np.stack([rot_x(p, jp, gape - 12.0) for p in v]); out.append(('tooth_lower_%s%d' % (S, i), 'jaw', v, f))
     # gums and tongue as their own small sculpts
-    F = Field((0, hd[1] - .45, hd[2]), (.22, hd[1] + .05, hd[2] + .5), .006, far=.2); A = [H(x, -.046 + (.020 * op if x < .09 else 0), z - .004) for x, z, *_ in U]; F.chain([H(0, -.046 + .020 * op, .350)] + A + [H(.112, -.056, .14)], [.0235 * g] * 8, .012); v, f = F.mesh(); out.append(('gum_upper', 'head', v, f))
+    F = Field((0, hd[1] - .45, hd[2]), (.22, hd[1] + .05, hd[2] + .5), .006, far=.2); A = [H(x, -.046 + (.020 * op if x < .09 else 0), z - .004) for x, z, *_ in U]; F.chain([H(0, -.046 + .020 * op, .338)] + A + [H(.112, -.056, .14)], [.0235 * g] * 8, .012); v, f = F.mesh(); out.append(('gum_upper', 'head', v, f))
     F = Field((0, hd[1] - .55, hd[2] - .05), (.22, hd[1] + .05, hd[2] + .5), .006, far=.2); A = [Q(x, -.118, z - .006) for x, z, *_ in D]; F.chain([Q(0, -.118, .332)] + A + [Q(.108, -.112, .13)], [.0235 * g] * 8, .012); v, f = F.mesh(); out.append(('gum_lower', 'jaw', v, f))
     F = Field((0, hd[1] - .55, hd[2] - .05), (.22, hd[1] + .05, hd[2] + .5), .006, far=.2)
     for i in range(6): t = i / 5; F.ell(Q(0, -.108 + .030 * np.sin(t * 2.6) , .085 + .200 * t), (.066 * g * (1 - .30 * t * t), .020 * g, .046 * g), .025)
