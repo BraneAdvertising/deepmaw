@@ -5376,9 +5376,7 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Not verified: anything by ear, the new music above all; chapters 11 to 13 to their ends, the Sun swallowed and the silence after it; Windows, a real sound card, a guest online; the start of the game with 27 MB more to read.
 - Tests after the merge of port/next at 22:14 UTC: godot/test 311 passed, 0 failed; godot/test/sound 10 passed; Duel, chapter 11 and Survival played 20 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
 - Samples: docs/art/port/sound_24_space.ogg (leaving the Earth, chapters 12 and 13, the boat), sound_25_new_music.ogg (24 s each of six of the new pieces, for the owner to judge).
-<<<<<<< HEAD
 - **Last check of step 13**, state bd4ea54d (port/next up to 22:36 UTC in it): `net_pages.js` duel, feast, survive, hostleaves, knocks and (just before) silent: 19 passed, 0 failed; interface test (`demo/ui.tscn --test`) 83 passed, 0 failed. `godot/core` has not changed since the whole net_test. The page test had failed once before that: another test had got a switch of the same name, `--rounds`; this one's is `--matches` now.
-=======
 
 ## 2026-12-24, port, street lane (branch h33/city), step 14: people and cars from others against ours
 
@@ -5459,6 +5457,7 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Not verified: Windows, a Mac, a real card; slow rule tests on 14f90740.
 - Package of 18d113db: the build ended with 1, "FAIL drawing programs built in play": 7 late programs in the first scene of the self-test (beach, 0.9 m), 0 in the other five; cause not looked for, not from the interface as far as I know. Its keyboard tour found 8 flaws with one cause: a chapter got ready for 164 s behind a black screen without a word, the scenes could not be skipped, and Quit in the menu did nothing meanwhile. Changed in fb208d7e: the Loading sheet with its count stands over the story too, no menu opens before the chapter does (StoryGame.cs, GameLink.cs `Telling`); LevelOffer.cs no longer runs out of a small window. Tour of the story alone in the project: all ok, twice; the sheet seen in a picture.
 
+<<<<<<< HEAD
 ### fight lane: last merge of the day
 - Story chapter 3 ("most newcomers get away"): port/next 150b563a without anything of this lane gives the same 96 / 78 / 60 %. Not from here; for the story or city lane.
 - The slow end of a fight in `game/Main.cs` as the sound lane left it (26fd4409) read again: slow only until the match is closed, then Knock.Reset (time and pitch 1), a new match has a new KnockOut, leaving or pausing calls Hush. In the filmed duel time and pitch are 1.00 after "Won". Two matches one after the other were not played. StoryGame does not use it.
@@ -5526,8 +5525,26 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - **Gull a white paper plane**: `godot/game/Story/GullView.cs`, new `godot/shaders/story/gull.gdshader`: half the size and more; feathers, grey back, an eye.
 - Pictures: `docs/art/port/story_13.jpg` (chapter 13 at 20 s before and after, newsreel, gull, sign in chapter 4).
 - `all.sh` was started on 0654dab4 and stopped by me after build and city (33 passed), because these files had to change: no result for the rest.
->>>>>>> origin/port/next
 
 ## 2026-12-24 Port, ONLINE lane, step 14: Windows with a Mac, hostile packets, bad lines, coming back (branch h33/online)
 
 - **Windows with a Mac would have been refused.** The version check compared the module id of Deepmaw.Core.dll. Measured: four publishes of one source gave four ids (win-x64, osx-arm64, osx-x64, and win-x64 from another folder). Now `Core.csproj` hashes the text of all sources of the core while building (sorted, line endings and folder do not count) and `NetConst.Build` is that number: the same for win-x64, osx-x64, osx-arm64, linux-x64 and for a copy in another folder with CRLF. Both packages must still come from the same core sources, or the two are told that their versions differ.
+=======
+## 2026-12-24 Port, look lane (branch h33/sky): night light, chapter 3's white ball, space, under water, ground shade
+**Goal (lead):** monsters readable at night; chapters 3 and 4 looked at with it; the golden hour stays; the look of space on the new climb; the hero visible under water; no pasted-on monsters on dark beaches; land on the ball green and brown.
+- **Night light on bodies** (84cd98c8; shaders/look/body.gdshaderinc, Look.Bodies): body brightness of 255 at R 1.4 in rain, High, before -> then: DEEPMAW 21 -> 51, FERROX 17 -> 57, GORMAUL 10 -> 35, SKRITCH 18 -> 43, surroundings 37 to 43; share of black body 59..79 % -> 0..11 %. On Low 7..13 -> 33..57. Sheet look_14_night.jpg.
+- **Clouds from above** (9ce59b02): streaks at thin edges, combs and hard edges mended; High and Medium differ by at most 2 of 255 on a clear day, High is about 10 % brighter in rain (wanted).
+- **Sunset stays** (88f347f3; core/Modes/DayClock.cs): begun at 17:30 it is 18:02 after 7 minutes and 20:48 after 10:40. Rule checked, not watched.
+- **The white ball in wet streets** (chapter 3 and Free Play; look/beam.gdshader, 9ea17331): pow() of a negative number in the headlamps' beam gave "no number", and the glow made a ball of it, bigger than a car. Same view at R 3: headlamps hidden, no ball; shader mended, no ball. Two earlier guesses were wrong or half right: light in the haze (no difference at all), and the mirror of the police torches (241275a5, share 0.5 -> 0.06; that patch did go, and it stays so). The glow is capped at 6 now. OPEN: a warm spot on wet grass seen once at 0:09, not taken again.
+- Chapters 3 and 4 looked at with R 1.4 and 4 (new: --big=4 for story pictures): hero readable; chapter 3 is won at once at R 4.
+- **Space** (9451e7cc and later): the rim of air goes by the true angle and gets thinner with distance (it filled the whole sky); the smooth sea of the look lane and the sea lane's mesh lay in one place and tore each other to rings: the mesh sinks beyond 126 km and is not drawn above 72 km; shadows of clouds were read finer than the clouds and gave grains; bodies get light from stars and ball; galaxy band and thin mist in the sky; continents on the ball; the night side has lights of towns (NOT seen in a picture: the game turns to day above the air).
+- **Under water** (37b317ec): sheet look_15_under.jpg. The layer that takes colour out of deep water also took the body's own light; the lure was off by day near the surface; chapter 7 gave the water a fixed size of 4.
+- **Ground shade** (bf4b57eb; Look/FootShade.cs): one decal under each monster at night and under closed clouds; bodies get less light where no street lamp stands near.
+- **Tools:** tools/port/space.sh (all sizes to the star in one start, about 3 minutes; --jump in Scale/Strip.cs, also deep:80 and star:8), night.sh --shore.
+- **Rain** (9ea17331; sheet look_16_rain.jpg, R 0.4, 3, 12 at 23:00). Looked for others' work first: "Rain Puddles V3" by GloriousGlider8 (MIT, godot/LICENSES.md) has the published four-layer rings; ported into look/wet.gdshaderinc with a map of our own (tools/port/rain_map.py). Its puddles and mirrors were not taken: it marches reflections itself, the engine already does it for the whole wet street. Own: streaks light up near the 8 nearest street lamps. Water running down walls (look/run.gdshaderinc) is in, but could NOT be made out in the one picture taken for it. Not done: drops on the lens, light of shop windows in the rain.
+- **Climb** as one strip on High: look_13_climb.jpg, R 300 to the beginning of the star.
+**Tests:** on 5c4c490a godot/test 311 passed 0 failed, modes all passed, scale all passed. Not run again after the later merge (fcc63786), which built with 0 errors.
+- programs.sh on fcc63786, R 3, 22:00, clear, rain, storm, mist: PASS, 0 of 36 pictures waited for new programs. In space it was NOT run through (two tries ended at their time limit while loading).
+**Seen on the way, not mine:** loading step by step (World/Unveil.cs) fell to one thing in a picture on the software card and took over eight minutes; mended by its lane in 7e69dd2f, space.sh uses --atonce.
+**Not verified:** a real graphics card; anything in motion; frame times of the new parts (decal, rain, solid sea, lure); 20 m of depth with R 20 (the lens was above the water); Online by eye.
+>>>>>>> origin/h33/sky
