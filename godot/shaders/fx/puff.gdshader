@@ -1,6 +1,6 @@
 shader_type spatial;
 // Smoke, dust, steam, fire and blasts: one sheet, one draw call, sorted from far to near by game/Fx/Puffs.cs.
-// The three columns of the instance are not a matrix: (half width, half height, turn), (stretch along the movement, metres), (soft edge, floor height, light from fire beneath).
+// The three columns of the instance are not a matrix: (half width, half height, turn), (stretch along the movement, metres), (soft edge, whose fire it is, light from fire beneath).
 render_mode blend_premul_alpha, depth_draw_never, cull_disabled, specular_disabled, shadows_disabled, skip_vertex_transform;
 uniform sampler2DArray sheet : filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
@@ -10,6 +10,12 @@ uniform vec3 fire_top : source_color = vec3(1.0, 0.92, 0.74);
 varying flat vec4 tint; varying flat vec4 info; varying flat vec4 cell; varying flat vec4 cell2; varying flat vec2 page; varying flat vec4 more; varying flat vec2 turn; varying float soft_z;
 
 vec4 cell_of(float n, float pg) { float cols = pg > 1.5 ? 16.0 : 8.0; vec2 s = vec2(1.0 / cols, 0.125); return vec4(vec2(mod(n, cols), floor(n / cols)) * s, s); }
+
+// a fire lit by a monster's ray burns in its colour for a while: info number + strength, 1 Deepmaw, 2 Ferrox, 3 Gormaul, 4 Skritch
+void own(float code, inout vec3 low, inout vec3 mid, inout vec3 top) {
+	float k = fract(code) * 1.02; vec3 a, b, c; if (code < 2.0) { a = vec3(0.01, 0.22, 0.75); b = vec3(0.03, 0.62, 0.95); c = vec3(0.62, 0.98, 1.0); } else if (code < 3.0) { a = vec3(0.75, 0.01, 0.05); b = vec3(1.0, 0.07, 0.10); c = vec3(1.0, 0.66, 0.62); } else if (code < 4.0) { a = vec3(0.80, 0.07, 0.0); b = vec3(1.0, 0.26, 0.02); c = vec3(1.0, 0.80, 0.36); } else { a = vec3(0.07, 0.42, 0.01); b = vec3(0.36, 0.92, 0.05); c = vec3(0.86, 1.0, 0.55); }
+	low = mix(low, a, k); mid = mix(mid, b, k); top = mix(top, c, k);
+}
 
 void vertex() {
 	vec3 a = MODEL_MATRIX[0].xyz, st = MODEL_MATRIX[1].xyz, c = MODEL_MATRIX[2].xyz, p = MODEL_MATRIX[3].xyz;
@@ -36,7 +42,7 @@ void fragment() {
 	float a = t.a * tint.a; a = clamp(mix(a, smoothstep(1.0 - tint.a, 1.15 - 0.15 * tint.a, t.a * (0.55 + 0.45 * t.r) + 0.12), 0.45) * step(0.004, t.a) * step(0.001, tint.a), 0.0, 1.0);   // it thins out in holes instead of fading like glass
 	vec4 dp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0); float gap = (dp.z / dp.w - VERTEX.z) * -1.0;
 	float soft = clamp(gap / max(more.x, 0.001), 0.0, 1.0) * more.w; a *= soft;
-	float h = max((exp2(t.g * 4.6439) - 1.0) * info.z - 0.02, 0.0), l = clamp(log2(1.0 + h) * 0.33, 0.0, 1.0); vec3 fire = mix(mix(fire_low, fire_mid, smoothstep(0.0, 0.5, l)), fire_top, smoothstep(0.45, 1.0, l)) * h * soft;
+	float h = max((exp2(t.g * 4.6439) - 1.0) * info.z - 0.02, 0.0), l = clamp(log2(1.0 + h) * 0.33, 0.0, 1.0); vec3 lo = fire_low, mi = fire_mid, hi = fire_top; if (more.y >= 1.0) own(more.y, lo, mi, hi); vec3 fire = mix(mix(lo, mi, smoothstep(0.0, 0.5, l)), hi, smoothstep(0.45, 1.0, l)) * h * soft;
 	float f = clamp(max(a, max(fire.r, max(fire.g, fire.b))), 0.0, 1.0); if (f < 0.002) discard;
 	ALPHA = a; PREMUL_ALPHA_FACTOR = f;
 	ALBEDO = tint.rgb * (0.42 + 0.75 * t.r) * a / f; AO = 0.55 + 0.45 * t.r; ROUGHNESS = 1.0;
