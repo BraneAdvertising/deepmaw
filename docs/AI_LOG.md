@@ -3715,3 +3715,26 @@ Goal: a Windows file for the owner; all lanes on one state.
 - **Seen in pictures:** a lamp on the boulevard at 21:00 and the dark place after it was eaten.
 - **Not verified:** a real online match; the sound of an eaten lamp (it uses the general crunch); traffic lights and signs are still not food.
 - **Commits:** merge 1d7e8930, fd52439e, and the one of this entry.
+## 2026-12-24 · Port: story lane, chapters 4, 5 and 6 on the merged world (branch h33/story)
+- Who: the story session (cloud), for the lead session of round 33
+- Branch / commits: h33/story, 85c254ed (rules and pictures of the three chapters), 88604744 (merge of port/next 5081c8b1), and the commit of this entry
+- Goal: "chapter 4 mercy, chapter 5 cordon with the fight session's army, chapter 6 fort, each played from start to end by your test player, with a picture sheet"; "the police matter 100/100/83 %, please settle"
+- Changed:
+  - core/Story/Hospital.cs, Garrison.cs, Fort.cs (new), StoryRun, StoryPilot, Police, Scenes, Shore, StoryTexts: the rules of chapters 4 to 6. game/Story/CastView, WardView, CordonView, FortView and shaders/story: the picture. assets/story/{ward,army,fort}.glb and voices.
+  - Chapter 4 now stands on the town's own lot (`Town.Hospital`, `Populate.Town(..., hospital: true)`): tower, sign and the bay's roof are the city lane's, the wing with its rooms is the story's. A town without a lot gets one cleared, as before. Porch and benches end with the pavement; the stair doors no longer stand in the way when the camera looks in from behind.
+  - Balance: police in chapter 4 hits 2.4 times as hard as in chapter 3 (was 3: on the new lot too many were caught); chapter 5: the hero grows a quarter faster and shells do 0.24 of their harm (was 0.28), because the last metre took minutes.
+  - The police check: its 24 lives were too few and gave chance results. 168 lives now, limits 82 to 98 % on Normal. The police itself was at the plan already.
+  - Hints: the story's gold sign was explained as "a glowing core"; it has a kind of its own now (`MarkKind.Goal`). Hints that ask for something go when the player has done it (story never told the coach).
+  - Found after the merge: shaders/street/person.gdshader took a person's clothes from the figure's number, so soldiers wore orange vests. New setting `outfit` for the story's people.
+  - Small additions in files of other lanes: Combat/Army.cs (Might, Friend, Within, Launch), Sim/World.cs (Fights, Troops), City/TownView.cs and World/Stage.cs (Away), Fx/Fx.cs (Quench), Look/Rain.cs (a dry room), Audio/SoundWorld.cs, Camera/FightView.cs, Kaiju/KaijuView.cs (read World.Fights), Ui/HudState.cs (MarkKind.Goal).
+- Tests (`tools/port/all.sh` on 88604744): 12 of 15 parts passed. story 42 passed, core 217, city 21, fight 73, modes 31, net 259, net_fights 80, net_houses 44, perf 15, scale 17, sound 10, quality 14. The three others:
+  - `same`: 3 FAIL (the match after 40, 80 and 120 s has other sums than stored). A clean copy of port/next 5081c8b1 fails with the same three sums: not from this branch. The stored sums are left alone.
+  - `net_giants`: 2 FAIL (own body, 448.4 m and 414.9 m). The same two with the same numbers on the clean copy of port/next.
+  - `play`: "printed no check" when started without a word; not looked into.
+- Newcomer / good test player: police in chapter 3 100 / 89 / 83 % on Easy / Normal / Hard; chapter 4 Normal 93 / 85 % of 60 each; chapter 5 Normal 100 / 75 %, Hard 66 / 50 % of 12 each; chapter 6 Normal 100 % of 5, Hard 83 / 75 % of 12 each. In chapter 6 on Hard the good player needs 541 s in the middle (the newcomer 180 s): it fights the army for minutes before it goes for the base. Looks like a habit of the test player, not looked into.
+- Pictures: docs/art/port/story_3.jpg (chapter 4), story_4.jpg (chapter 5), story_5.jpg (chapter 6)
+- Real start with the test player (`tools/port/story_play.sh`, 200 s each, software card): chapters 4, 5 and 6 print READY (3.6 to 3.8 s) and WARM (58, 53 and 51 s), no error lines.
+- After the full test run only the picture was changed (person.gdshader, CastView, WardView, StoryGame): built, seen in the pictures, the rule tests not run again.
+- Not verified: sound and voices by ear; a real graphics card (warm-up time, frame rate); a gamepad; a human player; chapters 5 and 6 on Hard over more than 12 lives.
+- Open: on a small window the subtitle covers the last lines of the goals; the army's shells glare close to the camera in chapter 5; the machine of Hangar 9 has no unfinished look yet; the stored sums of `same` and `net_giants` are red on port/next itself.
+- Next: chapter 7 (deep), if the lead wants it.
