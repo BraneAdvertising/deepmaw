@@ -434,8 +434,10 @@ export class World {
         .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\nif (uDetW.x + uDetW.y + uDetW.z > 0.001 DM_NOSAND) { vec3 iv = 1.0 / max(textureLod(map, vec2(0.5), 8.0).rgb, vec3(0.02)); vec3 c1 = clamp(texture2D(map, vMapUv * 3.0).rgb * iv, 0.45, 1.9), c2 = clamp(texture2D(map, vMapUv * 9.0 + 0.37).rgb * iv, 0.45, 1.9), c3 = clamp(texture2D(map, vMapUv * 27.0 + 0.71).rgb * iv, 0.45, 1.9); diffuseColor.rgb *= mix(vec3(1.0), c1, uDetW.x) * mix(vec3(1.0), c2, uDetW.y) * mix(vec3(1.0), c3, uDetW.z); }\n#endif');
       sh.fragmentShader = sh.fragmentShader.replace('DM_NOSAND', this.shore ? '&& ( uSandK < 0.5 || vSandW.y > 1.1 || vSandW.y < -0.8 )' : '');   /* sand has grains of its own */
       if (this.shore) sandShader(sh, this.shore);   /* SHORE */
+      else if (!this.def) { sh.uniforms.uUw = UW.uUw; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vUwW;').replace('#include <project_vertex>', '#include <project_vertex>\n vUwW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec4 uUw; varying vec3 vUwW;\nvoid main() {\n if ( uUw.x > 0. && vUwW.y + 0.4 * sin( vUwW.x * 0.41 + sin( vUwW.z * 0.23 ) ) < -2.8 ) discard;'); }   /* seen from under water the sea life's own floor takes over, as in js/beach.js */
     };
-    this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' + (this.shore.lite ? 'L' : this.shore.mid ? 'M' : '') : '');
+    this.terrainMat.customProgramCacheKey = () => 'terrain' + (this.shore ? 'S' + (this.shore.lite ? 'L' : this.shore.mid ? 'M' : '') : this.def ? '' : 'U');
     if (this.waterSeg >= 200) addGrit(this.terrainMat, { amp: 0.2, relief: 0.55, key: 'terrain' }); { const M = this.terrainMat, pb = M.onBeforeCompile; M.onBeforeCompile = (sh, r) => { pb.call(M, sh, r); if (this.shore) sandGrit(sh); }; }   /* ---- GFX ---- sand and soil with grains at every size */
     this.terrainMeshes = []; this.terrainTiles = [];
     // skirts (terrainLod only): every tile border vertex gets a copy 4 m lower; strips between them hide the cracks that appear where a
