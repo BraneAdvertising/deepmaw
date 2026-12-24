@@ -38,7 +38,7 @@ public partial class ArmyView : Node3D
     static Mesh Take(string name) { var s = GD.Load<PackedScene>($"res://assets/army/{name}.glb").Instantiate(); Mesh m = null; void Look(Node n) { if (n is MeshInstance3D q) m = q.Mesh; foreach (var c in n.GetChildren()) Look(c); } Look(s); s.Free(); return m; }
     public override void _Ready()
     {
-        var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/army.gdshader") }; mat.SetShaderParameter("noise", new NoiseTexture2D { Width = 256, Height = 256, Seamless = true, Normalize = true, GenerateMipmaps = true, Noise = new FastNoiseLite { Seed = 8, Frequency = 0.03f, FractalOctaves = 5 } });
+        var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/army.gdshader") }; mat.SetShaderParameter(Names.Of("noise"), new NoiseTexture2D { Width = 256, Height = 256, Seamless = true, Normalize = true, GenerateMipmaps = true, Noise = new FastNoiseLite { Seed = 8, Frequency = 0.03f, FractalOctaves = 5 } });
         int room = 32; foreach (var p in Parts) { b[p] = new Batch(this, Take(p), mat, room, true); b[p + "_far"] = new Batch(this, Take(p + "_far"), mat, room, false); if (p is not ("jet" or "patrol")) b["wreck_" + p] = new Batch(this, Take("wreck_" + p), mat, room, true); }
         b["rocket"] = new Batch(this, Take("rocket"), mat, 128, false); b["rotor"] = new Batch(this, new PlaneMesh { Size = new Vector2(2, 2) }, new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/rotor.gdshader") }, room, false);
         foreach (var q in b.Values) q.Add(new Transform3D(Basis.FromScale(Vector3.One * 0.001f), new Vector3(0, -50, 0))); foreach (var q in b.Values) q.Send();   // each is drawn once while the game loads

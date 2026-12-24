@@ -37,7 +37,7 @@ public partial class Drift : Node3D
     /// <summary>Once a frame, after the camera. level: height of the water at the lens.</summary>
     public void Follow(Vector3 eye, float level, float dt)
     {
-        bool under = eye.Y < level; if (Visible != under) Visible = under; if (w != null) Monsters(eye, dt, under); if (!under && Alive == 0) return; speckMat.SetShaderParameter(Names.Of("eye"), eye); dt = MathF.Min(dt, 0.1f);
+        bool under = eye.Y < level; if (Visible != under) Visible = under; if (w != null) Monsters(eye, dt, under); if (!under && Alive == 0) return; speckMat.SetShaderParameter(Names.Of("eye"), eye); speckMat.SetShaderParameter(Names.Of("dark"), Num.Smooth(18, 70, level - eye.Y)); { Monster by = null; if (w != null) foreach (var m in w.Monsters) if (m.Alive && (by == null || (m.X - eye.X) * (m.X - eye.X) + (m.Z - eye.Z) * (m.Z - eye.Z) < (by.X - eye.X) * (by.X - eye.X) + (by.Z - eye.Z) * (by.Z - eye.Z))) by = m; speckMat.SetShaderParameter(Names.Of("stir"), by == null ? Vector4.Zero : new Vector4(by.X, by.Y + by.R, by.Z, by.R * (0.8f + 2.2f * Num.Clamp01(by.SpeedNow / by.Speed)))); } dt = MathF.Min(dt, 0.1f);
         int n = 0; for (int i = 0; i < Max; i++)
         {
             if (life[i] <= 0) continue; life[i] -= dt; if (life[i] <= 0) continue; float age = 1 - life[i] / full[i];

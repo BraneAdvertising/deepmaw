@@ -18,7 +18,7 @@ export class NetWorld {
   constructor(net, g, me, rm) {
     this.net = net; this.g = g; this.me = me; this.rm = rm; this.host = net.host; this.T = zero(g.tier); const T = () => this.T;
     if (this.host) {
-      const h0 = rm.hurt, s0 = rm.stunFor, g0 = rm.grab; rm.hurt = function (src, a, kind = 'hit', ...r) { if (byWorld(rm, src, kind)) { rm._byW = g.t; return 0; } return h0.call(rm, src, a, kind, ...r); };
+      const h0 = rm.hurt, s0 = rm.stunFor, g0 = rm.grab, f0 = rm.gain; this.free = () => { rm.hurt = h0; rm.stunFor = s0; rm.grab = g0; rm.gain = f0; };   /* its player has left: it lives here from now on */ rm.hurt = function (src, a, kind = 'hit', ...r) { if (byWorld(rm, src, kind)) { rm._byW = g.t; return 0; } return h0.call(rm, src, a, kind, ...r); };
       rm.stunFor = (t) => { if (rm._byW !== g.t) s0.call(rm, t); }; rm.gain = () => {}; rm.grab = (e) => { const mt = rm.massTarget, hp = rm.hp, sc = rm.score; g0.call(rm, e); rm.massTarget = mt; rm.hp = hp; rm.score = sc; };   /* its copy still empties the streets here, but it is fed over there */
     } else {
       const n0 = me.gain, c0 = me.addCount, g0 = me.grab; me.gain = (...a) => { n0.apply(me, a); T()[3] += me.lastGain; }; me.addCount = (c, u) => { c0.call(me, c, u); const i = CNT.indexOf(c); if (i >= 0) T()[4 + i] += u; };

@@ -24,7 +24,12 @@ public partial class SettingsPanel : VBoxContainer
     }
     public override void _ExitTree() => UiSettings.Changed -= OnChanged;
     void OnChanged(string what) { if (what is "keys" or "device") DrawKeys(); }
-    public void Open(int i) { at = i = (i + pages.Count) % pages.Count; for (int k = 0; k < pages.Count; k++) { pages[k].p.Visible = k == i; pages[k].b.SetPressedNoSignal(k == i); } }
+    public void Open(int i) { at = i = (i + pages.Count) % pages.Count; for (int k = 0; k < pages.Count; k++) { pages[k].p.Visible = k == i; pages[k].b.SetPressedNoSignal(k == i); } Way(); }
+    /// <summary>Up from the first row comes back to the tab of this page, not to the one that happens to stand above; down from the tab goes into the page.</summary>
+    void Way()
+    {
+        var (tab, p) = pages[at]; Control first = null; foreach (var row in p.GetChild(0).GetChild(0).GetChildren()) { foreach (var n in row.FindChildren("*", "Control", true, false)) if (n is Control { FocusMode: FocusModeEnum.All } c) { first ??= c; c.FocusNeighborTop = c.GetPathTo(tab); } if (first != null) break; } if (first != null) tab.FocusNeighborBottom = tab.GetPathTo(first);
+    }
     public void FocusFirst() => pages[at].b.GrabFocus();
     public bool Waiting => waiting != null;
 

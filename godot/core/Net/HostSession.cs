@@ -37,8 +37,15 @@ public sealed class HostSession
         if (match.Length > 1000) throw new ArgumentException("match settings too long");
         _net = net; _sim = sim; _seats = Math.Clamp(players, 1, NetConst.MaxPlayers); _match = match.ToArray(); _g = new Guest[_seats]; _in = new PlayerInput[_seats];
         for (int i = 0; i < _seats; i++) _g[i] = new Guest { Seat = i }; for (int i = 0; i < Ring; i++) _past[i] = new Frame();
-        _g[0].In = true; _g[0].Actor = sim.Join(0, species);
+        _g[0].In = true; _g[0].Species = species; _g[0].Actor = sim.Join(0, species);
     }
+    /// <summary>Another match with the same people: everybody keeps the seat, gets the word, builds the new world and comes in again.</summary>
+    public HostSession(HostSession old, INetSim sim, ReadOnlySpan<byte> match) : this(old._net, sim, old._seats, old._g[0].Species, match)
+    {
+        for (int s = 1; s < _seats; s++) { Guest o = old._g[s]; if (!o.In) continue; _g[s].Token = o.Token; _g[s].GoneAt = 0; var w = new BitWriter(_out); w.U((uint)Msg.Again, 8); Send(o.Peer, _out.AsSpan(0, w.Bytes), true); }
+    }
+    /// <summary>the line of that seat is cut, but it may still come back</summary>
+    public bool Waiting(int seat) => !_g[seat].In && _g[seat].GoneAt >= 0;
     /// <summary>every lasting change so far, in order</summary>
     public IReadOnlyList<WorldEvent> Log => _log;
     public int ActorOf(int seat) => _g[seat].Actor;

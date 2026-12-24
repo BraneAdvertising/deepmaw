@@ -84,7 +84,7 @@ public partial class Quality : Node
     // ---------------------------------------------------------------- the first start
     void Try() { Set(Levels[pick.Level]); got = 0; skip = 12; }   // the first pictures after a switch are not typical
     void Picked() { UiSettings.Quality = Levels[pick.Level].Id; UiSettings.Save(); pick = null; Keep(); Set(Find(UiSettings.Quality)); GD.Print($"QUALITY picked {UiSettings.Quality}"); }
-    static void Keep() { var f = new ConfigFile(); f.SetValue("quality", "picked", true); f.Save(File); }
+    public static void Keep() { var f = new ConfigFile(); f.SetValue("quality", "picked", true); f.Save(File); }
     public static void ForgetPick() { if (FileAccess.FileExists(File)) DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(File)); }
 
     public override void _Process(double delta)
