@@ -31,6 +31,9 @@ public partial class Drift : Node3D
     /// <summary>Sand thrown up from the bed: it billows outwards, hangs and sinks.</summary>
     public void Silt(Vector3 p, float big, int count) { for (int i = 0; i < count; i++) { float a = r.Range(0, Num.Tau), k = r.Range(0.3f, 1) * MathF.Sqrt(big); Put(p + new Vector3(MathF.Cos(a) * 0.45f, 0.22f, MathF.Sin(a) * 0.45f) * big, new Vector3(MathF.Cos(a) * k, r.Range(0.25f, 0.8f) * k, MathF.Sin(a) * k), r.Range(0.5f, 0.95f) * big, r.Range(2.5f, 4.5f) * MathF.Sqrt(MathF.Max(1, big)), true); } }
 
+    /// <summary>A reef head that is bitten off or stamped on goes up in sand, chips and the air that sat in its holes.</summary>
+    public void Apply(System.Collections.Generic.List<SimEvent> events, ReefView reef) { foreach (var e in events) if (reef != null && reef.Apply(e)) { var p = new Vector3(e.X, e.Y + 0.2f * e.Size, e.Z); Silt(p, 1.3f * e.Size, 16); Bubbles(p, e.Size, 12); } }
+
     /// <summary>Once a frame, after the camera. level: height of the water at the lens.</summary>
     public void Follow(Vector3 eye, float level, float dt)
     {

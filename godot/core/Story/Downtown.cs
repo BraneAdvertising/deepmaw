@@ -23,7 +23,7 @@ public static class Downtown
         for (int j = 1; j + 1 < net.Rows; j++) for (int i = 1; i + 1 < net.Columns; i++) { if (!net.Open(i, j) || !net.Joined(i, j, i + 1, j) || !net.Joined(i, j, i - 1, j) || !net.Joined(i, j, i, j + 1) || !net.Joined(i, j, i, j - 1)) continue; float x = net.X(i), z = net.Z(j), s = MathF.Abs(x - ax) + MathF.Abs(z - az) + (MathF.Abs(x) < 1 ? 60 : 0); if (s < bs) { bs = s; bi = i; bj = j; } }
         float px = net.X(bi), pz = net.Z(bj); bool alongX = MathF.Abs(px) > MathF.Abs(pz); return (px, pz, alongX ? -MathF.Sign(px) : 0, alongX ? 0 : pz == 0 ? 1 : -MathF.Sign(pz));
     }
-    /// <summary>The real town has its own people, cars and trees: only lamps and what a hatchling can eat are laid along its pavements.</summary>
+    /// <summary>The real town has its own people, cars and trees: only what a hatchling can eat, benches and dumpsters are laid along its pavements.</summary>
     public static ShoreLife Fill(World w, Crossings net, float cx, float cz, uint seed, Town town)
     {
         var life = new ShoreLife(w, seed) { Cover = town }; var r = new Rng(seed * 16807 + 3); var isle = w.Island; int ci = net.Column(cx), cj = net.Row(cz);
@@ -33,7 +33,6 @@ public static class Downtown
                     void Put(string n, float d, float side, float off, float yaw, float s, Habit h, float room) { float x = x0 + dx * d - dz * off * side, z = z0 + dz * d + dx * off * side; if (!town.Solid(x, isle.HeightAt(x, z) + 1, z)) life.Put(Shore.IndexOf(n), x, isle.HeightAt(x, z), z, yaw, s, h, room); }
                     float yaw0 = MathF.Atan2(dx, dz); for (int side = -1; side <= 1; side += 2)
                     {
-                        for (float d = from + 5 + (side > 0 ? 0 : 12); d < to; d += 27) Put("lamp", d, side, half + 0.5f, yaw0 + (side > 0 ? -1 : 1) * MathF.PI / 2 + MathF.PI, 1, Habit.Still, 0);
                         if (gone < 230) for (float d = from + 2 + 6 * r.Next(); d < to; d += r.Range(11, 23)) { string n = Scrap[r.Int(Scrap.Length)]; Put(n, d, side, half + r.Range(0.9f, 2.7f), r.Range(0, Num.Tau), n == "dog" ? 0.9f : r.Range(0.85f, 1.1f), n == "dog" ? Habit.Roam : Habit.Still, n == "dog" ? 6 : 0); }
                         if (r.Chance(0.3f)) Put("bench", r.Range(from + 3, to - 3), side, half + 2.6f, yaw0 + side * -MathF.PI / 2, 1, Habit.Still, 0); if (r.Chance(0.25f)) Put("dumpster", r.Range(from + 3, to - 3), side, half + 2.3f, yaw0, 1, Habit.Still, 0);
                     }

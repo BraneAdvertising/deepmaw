@@ -8,7 +8,9 @@ namespace Deepmaw;
 /// <summary>Water thrown up: a body that falls into the sea, steps in the shallows, and whatever calls Burst (blasts, shells). Ten bursts at most, all made at the start; the oldest gives way.</summary>
 public partial class Splashes : Node3D
 {
-    const int Pieces = 220, Bursts = 10; readonly World w; readonly MultiMeshInstance3D[] b = new MultiMeshInstance3D[Bursts]; readonly float[] age = new float[Bursts], end = new float[Bursts]; int next; float dice;
+    const int Pieces = 220, Bursts = 10; readonly World w; readonly MultiMeshInstance3D[] b = new MultiMeshInstance3D[Bursts]; readonly float[] age = new float[Bursts], end = new float[Bursts], wide = new float[Bursts], force = new float[Bursts]; int next;
+    /// <summary>Where the foam goes that stays on the water when the burst has fallen back.</summary>
+    public SeaView Sea; float dice;
     public Splashes() { }
     public Splashes(World world) { w = world; }
     public override void _Ready()
@@ -20,7 +22,7 @@ public partial class Splashes : Node3D
     /// <summary>size: radius in metres of what hits the water at (x, z); strength 1: thrown about twice as high as that.</summary>
     public void Burst(float x, float z, float size, float strength = 1)
     {
-        float high = MathF.Max(0.15f, 2.1f * size * strength); int i = next; next = (i + 1) % Bursts; age[i] = 0; end[i] = 3.4f * MathF.Sqrt(2 * high / 9.81f); dice = (dice + 0.618f) % 1;
+        float high = MathF.Max(0.15f, 2.1f * size * strength); int i = next; next = (i + 1) % Bursts; age[i] = 0; wide[i] = size + 0.5f * high; force[i] = Math.Clamp(0.65f + 0.35f * strength, 0, 1); end[i] = 3.4f * MathF.Sqrt(2 * high / 9.81f); dice = (dice + 0.618f) % 1;
         b[i].Position = new Vector3(x, w.Sea.Height(x, z, w.Time), z); b[i].CustomAabb = new Aabb(new Vector3(-size - 2 * high, -size, -size - 2 * high), new Vector3(2 * size + 4 * high, size + 2.5f * high, 2 * size + 4 * high)); b[i].SetInstanceShaderParameter("burst", new Vector4(size, high, dice, 0)); b[i].SetInstanceShaderParameter("age", 0f); b[i].Visible = true;
     }
     public void Apply(List<SimEvent> events)
@@ -31,5 +33,5 @@ public partial class Splashes : Node3D
             else if (e.Kind == EventKind.Step && e.Actor >= 0 && e.Actor < w.Monsters.Count) { var m = w.Monsters[e.Actor]; float deep = m.Depth / m.R; if (deep > 0.04f && deep < 1.1f) Burst(e.X, e.Z, 0.28f * m.R, 0.35f + 0.6f * Num.Clamp01(m.SpeedNow / MathF.Max(0.1f, m.Speed))); }
         }
     }
-    public void Draw(float dt) { for (int i = 0; i < Bursts; i++) { if (!b[i].Visible) continue; age[i] += dt; if (age[i] > end[i]) b[i].Visible = false; else b[i].SetInstanceShaderParameter("age", age[i]); } }
+    public void Draw(float dt) { for (int i = 0; i < Bursts; i++) { if (!b[i].Visible) continue; float was = age[i] / end[i]; age[i] += dt; float now = age[i] / end[i]; if (now > 0.3f && was < 0.85f && Sea != null) Sea.Foam(b[i].Position.X, b[i].Position.Z, wide[i] * (0.6f + 0.6f * now), force[i] * Num.Smooth(0.3f, 0.6f, now)); if (age[i] > end[i]) b[i].Visible = false; else b[i].SetInstanceShaderParameter("age", age[i]); } }
 }

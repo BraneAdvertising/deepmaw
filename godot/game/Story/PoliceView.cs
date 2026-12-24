@@ -1,24 +1,6 @@
 using System; using System.Collections.Generic; using Deepmaw.Core; using Deepmaw.Core.Modes; using Deepmaw.Core.Story; using Godot;
 namespace Deepmaw.Story;
 
-/// <summary>The light of the street lamps: thirty of them, nearest the camera, really shine.</summary>
-public partial class LampView : Node3D
-{
-    readonly World w; readonly ShoreLife life; readonly List<OmniLight3D> pool = new(); readonly List<Vector3> heads = new(); float next; const int Lights = 30;
-    public LampView() { } public LampView(World world, ShoreLife l) { w = world; life = l; }
-    public override void _Ready()
-    {
-        int lamp = Shore.First + Shore.IndexOf("lamp"); for (int i = 0; i < life.Count; i++) { int f = life.Index(i); if (w.Food.Kind[f] != lamp) continue; float a = w.Food.Yaw[f]; heads.Add(new Vector3(w.Food.X[f] + MathF.Sin(a) * 1.2f, w.Food.Y[f] + 6.7f, w.Food.Z[f] + MathF.Cos(a) * 1.2f)); }
-        var bulbs = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new SphereMesh { Radius = 0.17f, Height = 0.2f, RadialSegments = 8, Rings = 4 }, InstanceCount = heads.Count }; for (int i = 0; i < heads.Count; i++) bulbs.SetInstanceTransform(i, new Transform3D(Basis.Identity, heads[i])); AddChild(new MultiMeshInstance3D { Multimesh = bulbs, MaterialOverride = new StandardMaterial3D { EmissionEnabled = true, Emission = new Color(1, 0.72f, 0.4f), EmissionEnergyMultiplier = 5, AlbedoColor = Colors.Black }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        for (int i = 0; i < Lights; i++) { var l = new OmniLight3D { LightColor = new Color(1, 0.7f, 0.4f), LightEnergy = 3.2f, OmniRange = 19, OmniAttenuation = 1.1f, Position = new(0, -500, 0) }; AddChild(l); pool.Add(l); }
-    }
-    readonly List<(float d, int i)> order = new();
-    public void Draw(Vector3 eye, float dt)
-    {
-        if ((next -= dt) > 0) return; next = 0.25f; order.Clear(); for (int i = 0; i < heads.Count; i++) order.Add((heads[i].DistanceSquaredTo(eye), i)); order.Sort((a, b) => a.d.CompareTo(b.d)); for (int k = 0; k < Lights && k < order.Count; k++) pool[k].Position = heads[order[k].i];
-    }
-}
-
 /// <summary>Cruisers' blue and red, the officers' torches, what they have noticed, and their shots. Bodies and cars are drawn by ShoreView like everything else that can be eaten.</summary>
 public partial class PoliceView : Node3D
 {

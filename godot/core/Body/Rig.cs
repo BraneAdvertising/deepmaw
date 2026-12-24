@@ -16,7 +16,7 @@ public sealed class Rig
     /// <summary>A leg or, for those who walk on them, an arm: two long bones and the foot.</summary>
     public sealed class Limb
     {
-        public int Upper, Lower, End, Toe = -1, Root; public bool Fore, Left, Walks; public float Length, A, B;
+        public int Upper, Lower, End, Toe = -1, Root; public bool Fore, Left, Walks; public float Length, A, B, Span;
         /// <summary>Resting place of the ankle, of the ball of the foot, and the ball seen from the ankle.</summary>
         public Vector3 Home, Ball;
     }
@@ -69,7 +69,7 @@ public sealed class Pose
     {
         Bone(l.Upper); Vector3 a = P[l.Upper], d = to - a; var root = Q[l.Root]; float want = d.Length(), far = l.Length * 0.995f, c = Math.Clamp(want, MathF.Abs(l.A - l.B) + 0.12f * l.Length, far); if (want < 1e-5f) return 0;
         var u = d / want; Vector3 t = Vector3.Transform(Rig.Rest[l.Lower], root), s = Vector3.Transform(Rig.Rest[l.End], root), line = Vector3.Normalize(t + s), pole = t - line * Vector3.Dot(t, line);
-        pole -= u * Vector3.Dot(pole, u); if (pole.LengthSquared() < 1e-8f) pole = Vector3.Transform(l.Fore ? -Vector3.UnitZ : Vector3.UnitZ, root); pole = Vector3.Normalize(pole);
+        pole = Vector3.Transform(pole, Arc(line, u)); /* turned with the limb, not laid flat on it: that changed sides when a leg trailed almost level behind a tilted body */ pole -= u * Vector3.Dot(pole, u); if (pole.LengthSquared() < 1e-8f) pole = Vector3.Transform(l.Fore ? -Vector3.UnitZ : Vector3.UnitZ, root); pole = Vector3.Normalize(pole);
         float x = (l.A * l.A - l.B * l.B + c * c) / (2 * c), h = MathF.Sqrt(MathF.Max(0, l.A * l.A - x * x)); var knee = u * x + pole * h;
         var q1 = Arc(t, knee) * root; var q2 = Arc(Vector3.Transform(Rig.Rest[l.End], q1), u * c - knee) * q1;
         Turn[l.Upper] = Quaternion.Conjugate(root) * q1; Turn[l.Lower] = Quaternion.Conjugate(q1) * q2; Turn[l.End] = Quaternion.Conjugate(q2) * foot; Bone(l.Upper); Bone(l.Lower); Bone(l.End);

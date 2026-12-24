@@ -21,6 +21,8 @@ public sealed class Setup
     /// <summary>Metres along the shore between two starting places.</summary>
     public float Apart = 300;
     public bool Events = true;
+    /// <summary>The city defends itself (core/Combat/Army.cs).</summary>
+    public bool Army = true;
     /// <summary>Dash, tail sweep and heat ray the hero begins with, 0 to 3.</summary>
     public int Powers;
     public readonly List<RivalSetup> Rivals = new();
@@ -44,12 +46,12 @@ public sealed class Setup
 /// <summary>How good a computer rival is (web: DIFF in js/ai.js; the fight itself reads Read, Wind, Dodge and Rest).</summary>
 public readonly record struct Skill(float Growth, float Speed, float Aggression, float Read, float Wind, float Dodge, float Rest, float Damage)
 {
-    public static readonly Skill EasyOne = new(0.94f, 0.95f, 0.36f, 0.68f, 0.36f, 0.37f, 1.03f, 0.98f);
+    public static readonly Skill EasyOne = new(0.94f, 0.95f, 0.36f, 0.68f, 0.36f, 0.37f, 1.03f, 1);
     public static Skill Of(Level l) => l switch
     {
         Level.Easy => EasyOne,
-        Level.Hard => new(1.03f, 1.05f, 0.7f, 0.3f, 0.26f, 0.54f, 0.76f, 1.08f),
-        Level.Brutal => new(1.05f, 1.08f, 0.95f, 0.22f, 0.22f, 0.62f, 0.66f, 1.12f),
-        _ => new(1, 1, 0.45f, 0.5f, 0.3f, 0.47f, 0.87f, 1.03f),
+        Level.Hard => new(1.03f, 1.05f, 0.7f, 0.3f, 0.26f, 0.54f, 0.76f, 1),
+        Level.Brutal => new(1.05f, 1.08f, 0.95f, 0.22f, 0.22f, 0.62f, 0.66f, 1),
+        _ => new(1, 1, 0.45f, 0.5f, 0.3f, 0.47f, 0.87f, 1),
     };
 }
