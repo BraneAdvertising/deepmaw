@@ -14,7 +14,9 @@ public sealed partial class Crowd
     public bool Waits(int i) => over[i] == 1;
     /// <summary>Seconds the town's sirens still sound: somebody is running.</summary>
     public float Alarm { get; private set; }
-    float caught, seen, seenR, seenX, seenZ;
+    float caught, seen, seenR, seenX, seenZ; int fallen;   // fallen: somebody near who lies on the ground, or -1
+    /// <summary>How many were helped up so far (tests).</summary>
+    public int Helped { get; private set; }
     public const float FallTime = 0.9f, Lies = 1.4f;
 
     void Mind(int people) { Doing = new Deed[people]; For = new float[people]; Stands = new bool[people]; face = new float[people]; down = new float[people]; over = new sbyte[people]; way = new sbyte[people]; Array.Fill(Doing, Deed.Walk); }
@@ -56,6 +58,8 @@ public sealed partial class Crowd
         if (caught > 0.55f && Fear[i] < caught - 0.12f) Fear[i] = MathF.Min(caught - 0.12f, Fear[i] + dt * 1.6f);
         float fear = Fear[i]; int beat = (int)(w.Tick / (Think * 20)) + i;   // a new throw of the dice every second, not for all at once
         if (gd < 1e8f && fear > 0.85f && gd < 2.4f * seenR + 2 && Dice(i, 7) < 0.16f) { Do(i, Deed.Cower, dt); return true; }
+        // two in five stop for somebody who has fallen, unless the monster is right behind them: they kneel down, and the other is up sooner
+        if (fallen >= 0 && fear > 0.3f && down[i] <= 0 && gd > 3.5f * seenR + 6 && Dice(i, 77) < 0.4f) { int j = fallen; Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(X[j] - X[i], Z[j] - Z[i])) * MathF.Min(1, dt * 8); if (Doing[i] == Deed.Crouch && For[i] > 0.3f && down[j] > 0.6f) { down[j] = 0.6f; Helped++; } Do(i, Deed.Crouch, dt); return true; }
         if (fear > 0.7f && For[i] > 1 && w.Tick / Think % 20 == i % 20 && Dice(i, beat * 3 + 5) < 0.035f) { down[i] = FallTime + Lies; Do(i, Deed.Fall, 0); return true; }
         if (w.Tick / Think % 20 == i % 20 && !Sits[i] && !Stands[i]) Seek(i, beat, gd);
         if (fear > 0.3f) { Alarm = 20; over[i] = 0; Sits[i] = false; Stands[i] = false; Do(i, Dice(i, 9) < 0.35f ? Deed.Panic : Deed.Run, dt); return false; }
@@ -63,6 +67,11 @@ public sealed partial class Crowd
         float sight = Math.Clamp(20 * seenR, 14, 220); if (seen < sight && !(Sits[i] && seen > 0.4f * sight) && Dice(i, 11) < 0.62f && Dice(i, 100 + (beat >> 3)) < 0.75f)
         {
             Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(-seenX, -seenZ)) * MathF.Min(1, dt * 5); float q = Dice(i, 13); Sits[i] = false; Do(i, q < 0.38f ? Deed.Film : q < 0.52f ? Deed.Point : Deed.Stare, dt); return true;
+        }
+        // heard before it is seen: a heavy one shakes the street two or three streets away. Now and then somebody stops and listens, and more go indoors
+        if (seenR > 1.6f && seen < 2.1f * sight && !Sits[i])
+        {
+            if (w.Tick / Think % 20 == i % 20 && !Stands[i] && Dice(i, beat * 11 + 41) < 0.012f) Seek(i, beat, gd, true); if (Inside[i] == 0 && Dice(i, 300 + (beat >> 1)) < 0.22f) { Yaw[i] += Num.AngDiff(Yaw[i], MathF.Atan2(-seenX, -seenZ)) * MathF.Min(1, dt * 4); Do(i, Deed.Stare, dt); return true; }
         }
         if (Sits[i]) { Do(i, Deed.Sit, dt); return true; }
         if (Stands[i]) { Yaw[i] += Num.AngDiff(Yaw[i], face[i]) * MathF.Min(1, dt * 4); Do(i, Dice(i / 4, 50 + (int)(w.Time / 6)) * 4 is var t && (int)t == i % 4 ? Deed.Talk : Deed.Idle, dt); return true; }

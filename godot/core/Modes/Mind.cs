@@ -75,7 +75,7 @@ public sealed partial class Mind
 
     void Decide(World w)
     {
-        float hp = Hp(M.Id), t = g.Elapsed; bool blood = Wish is Wish.Fight or Wish.Seek && foe >= 0 && Hp(foe) < Scent && hp > Hp(foe) + 0.1f && !g.Brawl.Down(foe); M.SpeedMul = speed * (hp < Hurt + 0.05f ? Limp : g.Wide && winded > Breath ? Tired : blood ? 1 + Chase * Skill.Aggression : 1);
+        float hp = Hp(M.Id), t = g.Elapsed; bool blood = Wish is Wish.Fight or Wish.Seek && foe >= 0 && Hp(foe) < Scent && hp > Hp(foe) + 0.1f && !g.Brawl.Down(foe); M.SpeedMul = speed * (hp < Hurt + 0.05f ? Limp : g.Wide && winded > Breath || Wish == Wish.Flee && g.Happenings?.Bounty == M.Id /* "worn out", so the news said: at the same pace a hero ran after it for forty seconds */ ? Tired : blood ? 1 + Chase * Skill.Aggression : 1);
         { float q = g.Hero.Mass / M.Mass; M.GrowthMul = growth * (q > 1 ? MathF.Min(MathF.Pow(q, 0.3f), 1.45f) : g.Wide ? MathF.Sqrt(q) * Num.Clamp01((Ahead - M.R / g.Hero.R) * 10) /* on a way of half an hour one lucky minute of a rival must not decide it: it outgrows the player only so far (Normal 1.11 times, less than swallowing takes), the better ones farther */ : MathF.Max(MathF.Sqrt(q), 0.45f)); }   // rubber band (web: catchup)
         int by = g.Brawl.HurtBy(M.Id); if (by >= 0 && g.Brawl.HurtAt(M.Id) > felt + 0.4f) { felt = g.Brawl.HurtAt(M.Id); Bear(by, 0.06f); } if (g.Falls[M.Id] > falls) { falls = g.Falls[M.Id]; if (by >= 0) Bear(by, 0.6f); }
         if (hp > Well) { well = true; ran = 0; }

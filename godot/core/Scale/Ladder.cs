@@ -26,6 +26,12 @@ public static class Ladder
         double h = Growth.ModelHeight * (double)r; float a = Stages[4].From, b = Stages[5].From, c = Stages[5].To; if (r <= a) return h; float ha = Growth.ModelHeight * a; const float hb = 3e12f, hc = 1e26f;
         return r <= b ? ha * MathF.Pow(hb / ha, MathF.Log(r / a) / MathF.Log(b / a)) : hb * MathF.Pow(hc / hb, MathF.Min(1.05f, MathF.Log(r / b) / MathF.Log(c / b)));
     }
+    /// <summary>The other way round: the radius of who is told to be so tall.</summary>
+    public static float RadiusOf(double h)
+    {
+        float a = Stages[4].From, b = Stages[5].From, c = Stages[5].To; double ha = Growth.ModelHeight * (double)a; const double hb = 3e12, hc = 1e26; if (h <= ha) return (float)(h / Growth.ModelHeight);
+        return h <= hb ? a * MathF.Pow(b / a, MathF.Log((float)(h / ha)) / MathF.Log((float)(hb / ha))) : b * MathF.Pow(c / b, MathF.Log((float)(h / hb)) / MathF.Log((float)(hc / hb)));   // our own maths, so that every computer gets the same
+    }
     public static int StageOf(float r) { int i = 0; while (i + 1 < Stages.Length && r >= Stages[i + 1].From) i++; return i; }
     /// <summary>0 at the size where the stage begins, 1 once its own laws hold alone.</summary>
     public static float Into(float r) { var s = Stages[StageOf(r)]; return s.Unit == 1 ? 1 : Num.Smooth(0, MathF.Log(Slide), MathF.Log(r / s.From)); }

@@ -20,6 +20,8 @@ public sealed class Island
         Seed = seed; R0 = r0; Cell = cell; Half = MathF.Ceiling(r0 * 1.75f / cell) * cell; N = (int)(2 * Half / cell) + 1;
         noise = new Noise(seed); var r = new Rng(seed + 77); ph1 = r.Range(0, Num.Tau); ph2 = r.Range(0, Num.Tau); HarbourAngle = r.Range(0, Num.Tau);
         for (int i = 0; i < coast.Length; i++) coast[i] = CoastRaw(i * Num.Tau / (coast.Length - 1));
+        {   /* the trench: a third of the way round from the town's beach, on the side away from the harbour */
+            float a = MathF.PI / 4, b = 3 * MathF.PI / 4; TrenchAngle = MathF.Abs(Num.AngDiff(HarbourAngle, a)) > MathF.Abs(Num.AngDiff(HarbourAngle, b)) ? a : b; float d = CoastAt(TrenchAngle) + 330; TrenchX = MathF.Cos(TrenchAngle) * d; TrenchZ = MathF.Sin(TrenchAngle) * d; }
         H = new float[N * N];
         Parallel.For(0, N, j => { for (int i = 0; i < N; i++) H[j * N + i] = Raw(-Half + i * Cell, -Half + j * Cell); });
     }
@@ -33,16 +35,28 @@ public sealed class Island
     }
     /// <summary>Metres to the waterline: positive on land, negative at sea.</summary>
     public float Inland(float x, float z) => Beyond is { HomeThere: false } ? -1e5f : CoastAt(MathF.Atan2(z, x)) - MathF.Sqrt(x * x + z * z);
+    /// <summary>The ground as it would be without the trench.</summary>
+    public float Shelf(float x, float z) { float h = HeightAt(x, z); if (h >= 0 || Beyond is { HomeThere: false } || MathF.Abs(x) >= Half || MathF.Abs(z) >= Half) return h; return MathF.Max(h, -SeaDepth(MathF.Max(0, -Inland(x, z)))); }
     /// <summary>1 inside the harbour valley, 0 outside.</summary>
     public float Harbour(float th) => 1 - Num.Smooth(0.14f, 0.3f, MathF.Abs(Num.AngDiff(HarbourAngle, th)));
 
     /// <summary>A beach that goes in gently, then the shelf, then the drop (web: seaDepth).</summary>
     public static float SeaDepth(float off) => off < 60 ? 0.045f * off + 0.0009f * off * off : 5.94f + 60 * Num.Smooth(60, 420, off) + 0.05f * (off - 60);
 
+    /// <summary>A trench before the coast, where the giants of the deep can come within reach of the beach (core/Combat/Hunters needs 200 to 300 m of water for them; the shelf round it has 60). Its middle, and the direction of it from the middle of the island.</summary>
+    public readonly float TrenchAngle, TrenchX, TrenchZ; public const float TrenchDeep = 400, TrenchLong = 340, TrenchWide = 195;
+    /// <summary>How much deeper than the shelf the bed lies here.</summary>
+    public float Trench(float x, float z, float off)
+    {
+        float dx = x - TrenchX, dz = z - TrenchZ; if (dx * dx + dz * dz > 1.7f * TrenchLong * TrenchLong || off < 60) return 0; float c = MathF.Cos(TrenchAngle), s = MathF.Sin(TrenchAngle), u = (dx * c + dz * s) / TrenchWide, t = (dz * c - dx * s) / TrenchLong; u += 0.22f * MathF.Sin(2.6f * t + ph1) * (1 - t * t);   /* it winds a little */
+        float e = MathF.Sqrt(u * u + t * t) * (1 + 0.22f * noise.Fbm(x * 0.008f + 60, z * 0.008f - 30, 4)); if (e >= 1) return 0; float wall = Num.Smooth(1, 0.32f, e), step = 0.035f * MathF.Sin(wall * 25) * wall * (1 - wall) * 4;   /* ledges in the wall */
+        return TrenchDeep * MathF.Max(0, wall + step + 0.05f * wall * noise.Fbm(x * 0.03f, z * 0.03f, 2)) * Num.Smooth(60, 130, off) * Num.Smooth(20, 110, Half - MathF.Max(MathF.Abs(x), MathF.Abs(z)));
+    }
+
     float Raw(float x, float z)
     {
         float d = MathF.Sqrt(x * x + z * z), th = MathF.Atan2(z, x), cr = CoastAt(th), u = cr - d;
-        if (u < 0) return -SeaDepth(-u);
+        if (u < 0) return -SeaDepth(-u) - Trench(x, z, -u);
         float t = d / cr, hw = Harbour(th), ramp = 90 - 74 * hw;
         float h = Plate * Num.Smooth(0, ramp, u);
         if (u < 90) h += 0.15f * noise.Fbm(x * 0.05f, z * 0.05f, 2) * Num.Smooth(0, 30, u);
