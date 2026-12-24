@@ -142,7 +142,7 @@ export class GameAudio {
       const dk = (to) => { const g = c.createGain(); g.gain.value = 1; g.connect(to); return g; };
       this.airInit(c);   /* the lens under water: lensF over the effects, lensM over the score */ this.fxDkV = dk(this.lensF); this.fxDk = dk(this.fxDkV); this.musDkV = dk(this.lensM); this.musDk = dk(this.musDkV);
       this.musOut = c.createGain(); this.musOut.gain.value = 1; this.roarDkM = dk(this.musDk); this.musOut.connect(this.roarDkM);   /* the recorded score, the stingers, the title music */
-      this.voxBus = c.createGain(); this.voxBus.gain.value = 1; this.voxBus.connect(this.mix);   /* voice lines, flat stings, the spotted / lost stings */
+      this.voxBus = c.createGain(); this.voxBus.gain.value = 1; this.voxBus.connect(this.mix); this.voBus = c.createGain(); this.voBus.connect(this.voxBus);   /* voice lines (voBus: the player's Voices level), flat stings, the spotted / lost stings */
       this.bigBus = c.createGain(); this.bigBus.gain.value = BIG_LV; this.bigBus.connect(this.lensF);   /* blasts, the charge, the great beam: loud, but under the limiter now */
       this.fxOut = c.createGain(); this.fxOut.gain.value = FX_OUT; this.roarDk = dk(this.fxDk); this.fxOut.connect(this.roarDk); this.mixInit(c, dk); this.airEcho(c);   /* the monsters' voices: beside the effects, which step back under them (js/sndmix.js roarDuck) */
       this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -17; this.comp.knee.value = 14; this.comp.ratio.value = 3.2; this.comp.attack.value = 0.012; this.comp.release.value = 0.24; this.comp.connect(this.fxOut);
@@ -171,21 +171,21 @@ export class GameAudio {
         F.subSat = shaper(c, subSatF); F.subSat.connect(hp); this.farSub = c.createGain(); this.farSub.gain.value = SUB_LV / FAR_T; this.farSub.connect(F.subSat); subHarmOf(this.farSub, F.comp);
         this.farOf = new Map([[this.sfxBus, this.farBus], [this.stepIn, this.farStep], [this.subBus, this.farSub]]); }
       // ---- music bus with ducking ----
-      this.duckG = c.createGain(); this.duckG.gain.value = 1; this.duckG.connect(this.comp);
+      this.duckG = c.createGain(); this.duckG.gain.value = 1; this.musU = c.createGain(); this.duckG.connect(this.musU); this.musU.connect(this.comp);
       this.musBus = c.createGain(); this.musBus.gain.value = 0.26; this.musBus.connect(this.duckG);
       // ---- reverbs: `verb` = the hall the score uses; verbL = long dark hall for huge events; verbS = short room for small ones ----
       this.verb = c.createConvolver(); this.verb.buffer = makeIR(c, 2.4, 2.4, 7000, 1400, 0); this.verbG = c.createGain(); this.verbG.gain.value = 0.35; this.verb.connect(this.verbG); this.verbG.connect(this.comp);
-      this.musBus.connect(this.verb);
+      { const v = c.createGain(); this.musBus.connect(v); v.connect(this.verb); this.musV = v; }
       if (lite) { this.verbL = this.verb; this.verbS = null; } else {
-        this.verbL = c.createConvolver(); this.verbL.buffer = makeIR(c, 4.6, 2.0, 2600, 320, 0); const lg = this.roomL = c.createGain(); lg.gain.value = 0.5; this.verbL.connect(lg); lg.connect(this.comp);
-        this.verbS = c.createConvolver(); this.verbS.buffer = makeIR(c, 0.8, 2.4, 9000, 2200, 7); const sg = this.roomS = c.createGain(); sg.gain.value = 0.3; this.verbS.connect(sg); sg.connect(this.comp);
+        this.verbL = c.createConvolver(); this.verbL.buffer = makeIR(c, 4.6, 2.0, 2600, 320, 0); const lg = this.roomL = c.createGain(); lg.gain.value = 0.5; this.verbL.connect(lg); this.verbLG = c.createGain(); lg.connect(this.verbLG); this.verbLG.connect(this.comp);   /* room (js/ambience.js), then the player's own level (setMix) */
+        this.verbS = c.createConvolver(); this.verbS.buffer = makeIR(c, 0.8, 2.4, 9000, 2200, 7); const sg = this.roomS = c.createGain(); sg.gain.value = 0.3; this.verbS.connect(sg); this.verbSG = c.createGain(); sg.connect(this.verbSG); this.verbSG.connect(this.comp);
       }
       // ---- source buffers: white noise, brown noise (rumble) and "dust" (sparse grains: rubble, shards, gravel, crackle) ----
       const sr = c.sampleRate, nb = c.createBuffer(1, sr * 2, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.noiseBuf = nb;
       const bb = c.createBuffer(1, sr * 3, sr), bd = bb.getChannelData(0); { let y = 0, pk = 0; for (let i = 0; i < bd.length; i++) { y = (y + 0.02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = y; if (Math.abs(y) > pk) pk = Math.abs(y); } const k = 0.9 / pk; for (let i = 0; i < bd.length; i++) bd[i] *= k; } this.brownBuf = bb;
       const db = c.createBuffer(1, sr * 3, sr), dd = db.getChannelData(0); { let left = 0, amp = 0; for (let i = 0; i < dd.length; i++) { if (left <= 0 && Math.random() < 0.0035) { left = 4 + Math.floor(Math.random() * 14); amp = Math.pow(Math.random(), 2); } if (left > 0) { dd[i] = (Math.random() * 2 - 1) * amp * Math.min(1, left / 6); left--; } } } this.dustBuf = db;
       this.grit = (x) => Math.tanh(3.2 * x + 0.6 * x * x * x); // voice-level distortion curve (roar, beam)
-      this.ready = true;
+      this.ready = true; if (this.mx) this.setMix();
     } catch (e) { console.warn('audio init failed', e); this.ctx = null; }
   }
   resume() { if (this.ctx && this.ctx.state !== 'running') { try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
@@ -221,7 +221,12 @@ export class GameAudio {
     const c = this.ctx, a = c.createGain(), b = c.createGain(); a.gain.value = 1 - w; b.gain.value = w; node.connect(a); node.connect(b); a.connect(bus); b.connect(far); if (N) { N.push(a, b); N.fa = a; N.fb = b; }
   }
   /** the effects buses and their levels (pause, hush, stinger duck) */
-  busLv() { return [[this.sfxBus, SFX_LV], [this.subBus, SUB_LV], [this.farBus, SFX_LV / FAR_T], [this.farSub, SUB_LV / FAR_T], [this.crBus, CR_LV], [this.crSub, CR_SUB], [this.ambBus, AMB_LV]]; }
+  busLv() { const k = this.mx ? this.mx.sfx : 1; return [[this.sfxBus, SFX_LV * k], [this.subBus, SUB_LV * k], [this.farBus, SFX_LV / FAR_T * k], [this.farSub, SUB_LV / FAR_T * k], [this.crBus, CR_LV * k], [this.crSub, CR_SUB * k], [this.ambBus, AMB_LV * k]]; }
+  /** the player's own mix (js/prefs.js): music, effects, voices, 0..1 each, on top of the volume */
+  setMix(m) {
+    this.mx = m || this.mx; const M = this.mx, c = this.ctx; if (!M || !c || !this.mix) return; const t = c.currentTime, to = (n, v) => { if (n) n.gain.setTargetAtTime(v, t, 0.05); };
+    to(this.musOut, M.mus); to(this.musU, M.mus); to(this.musV, M.mus); to(this.voBus, M.vox); to(this.bigBus, BIG_LV * M.sfx); if (this.verbLG) to(this.verbLG, M.sfx); if (this.verbSG) to(this.verbSG, M.sfx); if (this.flatBus) to(this.flatBus, this.flatBus._lv * M.sfx); this.sfxLevel(this.sfxPaused);
+  }
   /** LOOPS: the handle of a held sound: its distance nodes and the level it started at (follow() sets the distance gain to now / start) */
   heldOf(h, N, g0) { h.dg = N.dg; h.lp = N.lp || null; h.pn = N.pn || null; h.fa = N.fa || null; h.fb = N.fb || null; h.g0 = g0; h.done = false; try { h.s.addEventListener('ended', () => { h.done = true; }); } catch (e) { /* old engine */ } return h; }
   /** LOOPS: once a frame (from ambient): every held sound that belongs to a monster (the Heat Ray, the atomic charge and its layers) follows it. Level, low-pass and pan are set again

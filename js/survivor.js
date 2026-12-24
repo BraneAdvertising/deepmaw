@@ -6,6 +6,7 @@ import { clamp, lerp, damp, dampAngle, TAU, skR } from './util.js';
 import { SEA } from './world.js';
 import { KIND_LIST } from './kinds.js';
 import { furnCollide } from './indoor.js';   // ---- HOUSE ----
+import { ESC } from './escape.js';   /* the search, the flares, the car alarms, the manholes */
 
 export const HUMAN_H = 1.75;                 // metres
 export const HUMAN_R = 0.76;                 // monster-equivalent radius of a person (a monster stands ~2.3 R tall)
@@ -66,7 +67,7 @@ export function survivorSpawn(G, rnd = Math.random) {
   const W = G.world, C = G.city, cx = C.center ? C.center.x : 0, cz = C.center ? C.center.z : 0, pts = [];
   for (const k of KIND_LIST) if (k.group === 'person' && k.batch) for (const e of k.batch.list) if (e.alive && !e.abs && !e.indoor) pts.push(e);
   let best = null, bs = -1e9;
-  for (let i = 0; i < Math.min(60, pts.length * 2); i++) { const e = pts[(rnd() * pts.length) | 0]; if (!e) continue; const a = Math.atan2(e.z, e.x), coast = W.coastR(a), r = Math.hypot(e.x, e.z), s = -Math.abs(r / coast - 0.45) * 100 - Math.hypot(e.x - cx, e.z - cz) * 0.02 + rnd() * 6; if (s > bs && W.heightAt(e.x, e.z) > SEA + 0.3) { bs = s; best = e; } }
+  for (let i = 0; i < Math.min(160, pts.length * 2); i++) { const e = pts[(rnd() * pts.length) | 0]; if (!e) continue; const a = Math.atan2(e.z, e.x), coast = W.coastR(a), r = Math.hypot(e.x, e.z), da = G.spawnAngles && G.spawnAngles.length > 1 ? Math.abs(Math.atan2(Math.sin(a - G.spawnAngles[1]), Math.cos(a - G.spawnAngles[1]))) : 0, s = -Math.abs(r / coast - 0.58) * 100 - 45 * Math.max(0, da - 0.25) /* within a minute's walk of the shore where the first one lands: from the far side it took two */ - Math.hypot(e.x - cx, e.z - cz) * 0.02 + rnd() * 6; if (s > bs && W.heightAt(e.x, e.z) > SEA + 0.3) { bs = s; best = e; } }
   if (best) return { x: best.x + 0.6, z: best.z + 0.6 };
   return { x: cx + 20, z: cz + 20 };
 }
@@ -77,7 +78,7 @@ export function makeHuman(m, cfg) {
   m.intro = 0; m.invuln = 2.5; m.hp = 1; m.stamina = 1; m.winded = 0; m.diveT = 0; m.diveCd = 0; m.dead = 0; m.dist = 0; m.close = 0; m._closeT = 0; m.lvl.breath = 1; m.lvl.stomp = 1; m.lvl.dash = 0; m.heat = 1; m.crouch = 0; m.crouchTog = false;
   m.cdMax.stomp = 0.6; m.cdMax.bite = DIVE_CD; m.y = Math.max(m.ground(m.x, m.z, 50), SEA - 1.2); m.yaw = m.yaw || 0;
   m.humanTick = (dt) => tick(m, dt);
-  m.cast = (id) => { if (id === 'stomp') return jump(m); if (id === 'dash') return false; /* Shift is the sprint key; pad B and the touch dash slot crouch (tick reads them) */ return dive(m); };
+  m.cast = (id) => { if (id === 'stomp') return jump(m); if (G.escape && G.escape.solo) { if (id === 'whirl') return G.escape.use(); if (id === 'roar') return G.escape.flare(); } if (id === 'dash') return false; /* Shift is the sprint key; pad B and the touch dash slot crouch (tick reads them) */ return dive(m); };
   m.bite = () => { dive(m); };
   m.hurt = (src, amount, kind, dx, dz, hpAmt) => hurtHuman(m, src, amount, kind, dx, dz, hpAmt);
   m.stunFor = (t) => { if (m.invuln > 0 || m.dead || m.ko) return; m.stun = Math.max(m.stun, Math.min(t, 1.2)); };
@@ -220,15 +221,15 @@ export function survivalAI(G, dt) {
   if (G.net && G.net.guest) return;   /* online co-op: the host's PC runs every monster (js/coop.js) */
   const hs = (G.coop ? G.coop.targets() : [G.player]).filter((x) => x && x.human && x.alive && !x.dead && !x.aboard); if (!hs.length) return;   /* co-op: either survivor (not one already aboard the helicopter) */
   G._svT = (G._svT || 0) - dt; const think = G._svT <= 0; if (think) G._svT = 0.25;
-  const aggr = clamp(+G.cfg.aggr || 0.5, 0, 1), grace = G.elapsed < (G.cfg.truce ?? 40);   /* same clock as the HUD's 'MONSTERS HUNT IN' (showdownTime) */
+  const aggr = clamp(+G.cfg.aggr || 0.5, 0, 1), grace = G.elapsed < (G.cfg.truce ?? 40); if (think && G.escape) G.escape.think(hs, 0.25, !grace);   /* same clock as the HUD's 'MONSTERS HUNT IN' (showdownTime) */
   const loudOf = (x) => { const mv = Math.hypot(x.vx || 0, x.vz || 0); return x.ko ? 1.35 : mv > 5 ? 1.2 : (x.crouch || 0) > 0.5 ? (mv < 0.5 ? 0.55 : 0.65) : mv < 0.5 ? 0.75 : 1; };   /* a sprinting figure catches the eye, a still one does not, a crouching one even less; a downed one (co-op) cries out */
   for (const o of G.monsters) {
     if (o.human || !o.alive || o.intro > 0 || !o.brain) continue;
-    const B = o.brain, canEat = o.R >= 1.3 * HUMAN_R, early = o.R <= SV_EARLY_R, range = (x) => Math.min(80, (22 + 5 * o.R) * (0.7 + 0.6 * aggr)) * loudOf(x);
+    const B = o.brain, canEat = o.R >= 1.3 * HUMAN_R, early = o.R <= (G.escape ? ESC.hard : SV_EARLY_R), range = (x) => Math.min(80, (22 + 5 * o.R) * (0.7 + 0.6 * aggr)) * loudOf(x);
     if (B.prey && B.prey.human && !hs.includes(B.prey)) { B.prey = null; B.huntT = 0; }   /* its prey is gone (eaten, aboard): forget it */
     const h = B.prey && B.prey.human ? B.prey : null, hunting = !!h && B.huntT > G.t;
     // swallow: only a hunter that has reached you (mouth reach, a little generous so a lunge connects)
-    if (hunting && canEat && !grace) { const d = Math.hypot(h.x - o.x, h.z - o.z); if (d < 1.0 * o.R + 0.45 && h.y < o.y + 2.4 * o.R && h.invuln <= 0) { G.swallow(o, h); h.deathMsg = `${o.name} swallowed you whole.`; if (!G.coop) return; continue; } }
+    if (hunting && canEat && !grace && !(B.stareT > G.t)) { const d = Math.hypot(h.x - o.x, h.z - o.z); if (d < 1.0 * o.R + 0.45 && h.y < o.y + 2.4 * o.R && h.invuln <= 0) { G.swallow(o, h); h.deathMsg = `${o.name} swallowed you whole.`; if (!G.coop) return; continue; } }
     if (!think) continue;
     if (grace || !canEat || (!early && !hunting)) { if (h) { B.prey = null; B.huntT = 0; } continue; }
     if (hunting) {
@@ -237,7 +238,7 @@ export function survivalAI(G, dt) {
       else { const ls = Math.hypot((B.svX ?? h.x) - o.x, (B.svZ ?? h.z) - o.z); if (ls < 0.8 * o.R + 1 || G.t - (B.svT || 0) > 5) { B.prey = null; B.huntT = 0; B.goal = null; B.goalT = 0; } else B.huntT = Math.max(B.huntT, G.t + 0.5); }
     } else if (B.mode === 'forage') {   /* the nearest visible survivor (a downed one counts as much nearer) */
       let best = null, bs = 1e9; for (const x of hs) { const d = Math.hypot(x.x - o.x, x.z - o.z), r = range(x); if (d < r && !x.inside && sees(G, o, x)) { const sc = d / r - (x.ko ? 0.5 : 0); if (sc < bs) { bs = sc; best = x; } } }
-      if (best && Math.random() < aggr * (best.ko ? 0.9 : 0.5)) { B.prey = best; B.svX = best.x; B.svZ = best.z; B.svT = G.t; B.huntT = G.t + 4; }
+      if (best && Math.random() < aggr * (best.ko ? 0.9 : 0.5) * (B.sniff && !B.sniff.lure ? 1.6 : B.sniff ? 0.35 : Math.min(1, SV_EARLY_R / o.R)) /* one that is looking for you notices sooner; one that follows a noise later; a giant hardly */) { B.prey = best; B.svX = best.x; B.svZ = best.z; B.svT = G.t; B.huntT = G.t + 4; if (G.escape && !(G.t - (B.stareT || -99) < 12)) { B.stareT = G.t + ESC.stare; o.roarT = 1.1; G.sfx('roar', o.x, o.z, 0.8, o.R, o); } }
     }
   }
 }

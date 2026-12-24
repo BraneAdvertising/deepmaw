@@ -23,7 +23,7 @@ export const BANK = {
   /** a sound with no place in the world, straight to the master */
   flat(n, vol = 1, rate = 1, off = 0, dur = 0) {
     const b = this.smp && this.smp[n], c = this.ctx; if (!b || !c || this.muted || !this.master) return null;
-    if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus.gain.value = FLAT_LV; this.flatBus.connect(this.voxBus || this.master); }   /* MIX BUS: under the limiter */
+    if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus._lv = FLAT_LV; this.flatBus.gain.value = FLAT_LV * (this.mx ? this.mx.sfx : 1); this.flatBus.connect(this.voxBus || this.master); }   /* MIX BUS: under the limiter */
     const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = b; s.playbackRate.value = rate; vol *= this._trim * (FILE[n] ? Math.pow(10, FILE[n] / 20) : 1); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.03);
     if (dur > 0) { g.gain.setValueAtTime(vol, t + dur * 0.75); g.gain.linearRampToValueAtTime(0.0001, t + dur); }
     s.connect(g); g.connect(this.flatBus); s.start(t, Math.min(off, b.duration - 0.05)); if (dur > 0) s.stop(t + dur + 0.05); s.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } }; return { s, g };
@@ -33,7 +33,7 @@ export const BANK = {
   loopTo(n, v, tc = 0.4, flat = true) {
     const L = this.bLoops || (this.bLoops = {}), c = this.ctx; let l = L[n];
     if (!l) { const b = this.smp && this.smp[n]; if (!b || v <= 0.001 || !c) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g);
-      if (flat) { if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus.gain.value = FLAT_LV; this.flatBus.connect(this.voxBus || this.master); } g.connect(this.flatBus); } else g.connect(this.sfxBus);
+      if (flat) { if (!this.flatBus) { this.flatBus = c.createGain(); this.flatBus._lv = FLAT_LV; this.flatBus.gain.value = FLAT_LV * (this.mx ? this.mx.sfx : 1); this.flatBus.connect(this.voxBus || this.master); } g.connect(this.flatBus); } else g.connect(this.sfxBus);
       s.start(0, Math.random() * b.duration * 0.9); l = L[n] = { s, g }; if (this.regLoop) { const ll = l; this.regLoop('b:' + n, s, g, { lease: 2, onStop: () => { if (L[n] === ll) delete L[n]; } }); } }
     if (this.touchLoop) this.touchLoop('b:' + n);   /* LOOPS: alive only while its driver (the frame loop) keeps setting it: Quit, the end screen or another hero's game let it go */
     l.g.gain.setTargetAtTime(this.muted ? 0 : v, c.currentTime, tc);
