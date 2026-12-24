@@ -1,7 +1,7 @@
 /* THE MONSTERS' SKIN AND THE LIGHT ON IT (round 33). One patch in the materials of the four rigged species (js/kaijuModel.js), hooked in by js/bounce.js, which already gives them the light of their street.
    No textures (their shaders have no unit left), no lights, no geometry. Everything sits in the body's own bind space (vBmP, vWtN: js/bitemarks.js, js/weight.js), in shares of its height, so it neither swims on a
    moving limb nor changes its size on the body when the monster grows; each size of detail fades before it gets finer than a pixel.
-     hide      scales (DEEPMAW), basalt with pores and fine cracks (GORMAUL), oily strands (SKRITCH), brushed and scratched steel with run-down grime (FERROX): relief, uneven gloss, tone per scale
+     hide      scales (DEEPMAW), leather with pores (GORMAUL), oily strands (SKRITCH), brushed and scratched steel with run-down grime (FERROX): relief, uneven gloss, tone per scale
      colour    darker back, pale belly, large patches of another hue, brighter than before: a body must read against a street in the shade
      light     Ultra: the sun's real shadows on the body itself (the head shades the chest). All: the sky from above on ridges, a rim from the sky behind it, light through thin edges against the sun
      eye       a wet film with the sky's window in it, dark at the lids, the iris lit from the far side; mouth: wet flesh, darker towards the throat
@@ -45,9 +45,9 @@ if ( uSkOn > 0.0 && uWtM.x > 0.3 ) {
     else if ( uSkA.x < 1.5 ) { /* steel: brushed along the plates, scratched to the bare metal at random, grime running down */
       float br = mix( 0.5, bmN3( p * vec3( 160.0, 9.0, 160.0 ) ), w2 ), sc = mix( 0.0, smoothstep( 0.74, 0.8, bmN3( vec3( p.x * 11.0 + p.y * 37.0, p.y * 9.0 - p.x * 41.0, p.z * 34.0 ) ) ) * step( 0.5, bmN3( p * 5.0 + 9.0 ) ), w2 ), run = smoothstep( 0.52, 0.85, mix( 0.5, bmN3( vec3( p.x * 26.0, p.y * 2.2, p.z * 26.0 ) ), w1 ) ) * ( 1.0 - abs( bn.y ) );
       tone = ( 0.9 + 0.2 * br ) * ( 1.0 - 0.45 * run ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.42, 0.43 ), 0.7 * sc ); metalnessFactor = mix( metalnessFactor, 0.9, sc ); gl = 0.34 * run + 0.2 * ( mid - 0.5 ) + 0.14 * ( br - 0.5 ) - 0.22 * sc; hg = - 0.0016 * sc + 0.0006 * br; }
-    else if ( uSkA.x < 2.5 ) { /* basalt: pores, a net of fine cracks, flakes that catch the light */
-      vec3 c = w1 > 0.0 ? skCell( p * 15.0 ) : vec3( 0.4, 0.7, 0.5 ); float cr = 1.0 - smoothstep( 0.0, 0.09, c.y - c.x ), po = mix( 0.5, bmN3( p * 58.0 ), w2 ), fl = mix( 0.5, bmN3( p * vec3( 34.0, 90.0, 34.0 ) ), w2 ), gr = mix( 0.5, bmN3( p * 150.0 ), w3 );
-      hg = w1 * ( - 0.0022 * cr + 0.012 * ( mid - 0.5 ) + 0.002 * c.z ) + 0.008 * ( po - 0.5 ) * w2 + 0.002 * gr * w3; tone = ( 1.0 - 0.62 * cr * w1 ) * ( 0.8 + 0.4 * po ) * ( 0.86 + 0.28 * c.z ) * ( 0.9 + 0.2 * gr ); gl = 0.24 * ( po - 0.5 ) - 0.22 * smoothstep( 0.62, 0.8, fl ) * w2 + 0.12 + 0.5 * cr * w1; }
+    else if ( uSkA.x < 2.5 ) { /* an ape's hide: fine leather, pores, a little unevenness; its rock, cracks and hair are in the model and its maps */
+      vec3 c = w2 > 0.0 ? skCell( p * 88.0 ) : vec3( 0.4, 0.7, 0.5 ); float g1 = smoothstep( 0.0, 0.22, c.y - c.x ), po = mix( 0.5, bmN3( p * 150.0 ), w3 );
+      hg = w1 * 0.004 * ( mid - 0.5 ) + w2 * 0.0007 * g1 + w3 * 0.0008 * po; tone = mix( 1.0, 0.86 + 0.16 * g1, w2 ) * ( 0.94 + 0.12 * mid ) * ( 0.94 + 0.12 * po ); gl = 0.12 * ( mid - 0.5 ) - 0.08 * g1 * w2 + 0.04; }
     else { /* fur: strands that run back along the body, clumped with grease */
       float q = p.z * 5.0 + 1.6 * big; vec3 s = vec3( p.x * 1.0 + 0.12 * sin( q ), p.y + 0.35 * abs( p.x ), p.z * 0.11 ); float cl = mix( 0.5, bmN3( s * 21.0 ), w1 ), st = mix( 0.5, bmN3( s * 90.0 ), w2 ), fi = mix( 0.5, bmN3( s * 230.0 ), w3 ), bare = smoothstep( 0.12, 0.3, col.r - col.g );   /* pink skin has no fur */
       float k = 1.0 - 0.8 * bare; hg = k * ( 0.013 * cl * w1 + 0.007 * st * w2 + 0.0022 * fi * w3 ) + bare * 0.004 * ( mid - 0.5 ) * w1; tone = mix( 1.0, ( 0.6 + 0.8 * cl ) * ( 0.66 + 0.68 * st ) * ( 0.8 + 0.4 * fi ), k ) * mix( 1.0, 0.86 + 0.28 * mid, bare ); gl = k * ( 0.2 - 0.5 * smoothstep( 0.45, 0.8, cl ) ) - 0.12 * bare; }
