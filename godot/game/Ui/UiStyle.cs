@@ -1,0 +1,109 @@
+using Godot;
+using System.Collections.Generic;
+
+namespace Deepmaw.Ui;
+
+/// <summary>Colours, letters and the shared theme. One font (Inter, OFL) in a few weights; nothing here is drawn from pictures, so it is sharp at any size.</summary>
+public static class UiStyle
+{
+    public static readonly Color Bone = new("ece5d3"), Dim = new(0.925f, 0.898f, 0.827f, 0.66f), Faint = new(0.925f, 0.898f, 0.827f, 0.2f), Ink = new("04080a"), Night = new(0.012f, 0.04f, 0.055f, 0.72f), Lure = new("56e3ff"), Gold = new("ffe08a"), Amber = new("ffc56b"), Red = new("ff7a66");
+    static readonly Dictionary<int, Font> fonts = new();
+    static readonly Dictionary<string, Texture2D> pics = new();
+    static Theme theme;
+
+    /// <summary>The font in a weight from 400 to 900.</summary>
+    public static Font Font(int weight = 600)
+    {
+        if (fonts.TryGetValue(weight, out var f)) return f;
+        var v = new FontVariation { BaseFont = GD.Load<Font>("res://ui/fonts/Inter.ttf") };
+        var tag = TextServerManager.GetPrimaryInterface();
+        v.VariationOpentype = new Godot.Collections.Dictionary { { tag.NameToTag("wght"), weight }, { tag.NameToTag("opsz"), weight >= 850 ? 32 : 16 } };
+        v.OpentypeFeatures = new Godot.Collections.Dictionary { { tag.NameToTag("tnum"), 1 } };   // digits of one width: a clock does not jitter
+        return fonts[weight] = v;
+    }
+
+    public static Texture2D Icon(string n) => Pic($"res://ui/icons/{n}.svg");
+    public static Texture2D Portrait(string n) => Pic($"res://ui/portraits/{n}.png");
+    static Texture2D Pic(string p) => pics.TryGetValue(p, out var t) ? t : pics[p] = ResourceLoader.Exists(p) ? GD.Load<Texture2D>(p) : null;
+
+    public static StyleBoxFlat Box(Color bg, float radius = 3, Color? line = null, float width = 1, float padX = 0, float padY = 0)
+    {
+        var b = new StyleBoxFlat { BgColor = bg, CornerDetail = 6, AntiAliasing = true, ContentMarginLeft = padX, ContentMarginRight = padX, ContentMarginTop = padY, ContentMarginBottom = padY };
+        b.SetCornerRadiusAll((int)radius); if (line is { } l) { b.BorderColor = l; b.SetBorderWidthAll((int)width); }
+        return b;
+    }
+
+    public static Label Text(string t, int size = 16, int weight = 600, Color? col = null, bool wrap = false)
+    {
+        var l = new Label { Text = t }; l.AddThemeFontOverride("font", Font(weight)); l.AddThemeFontSizeOverride("font_size", size); l.AddThemeColorOverride("font_color", col ?? Bone);
+        if (wrap) { l.AutowrapMode = TextServer.AutowrapMode.WordSmart; l.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; }
+        return l;
+    }
+
+    /// <summary>The theme of every screen: quiet dark fields, one light field for what is chosen, a blue ring for the focus.</summary>
+    public static Theme Theme()
+    {
+        if (theme != null) return theme;
+        var t = theme = new Theme { DefaultFont = Font(600), DefaultFontSize = 16 };
+        var no = Box(new Color(Bone, 0.05f), 4, Faint, 1, 14, 9); var hov = Box(new Color(Bone, 0.1f), 4, new Color(Lure, 0.7f), 1, 14, 9); var on = Box(Bone, 4, Bone, 1, 14, 9);
+        var focus = Box(Colors.Transparent, 5, Lure, 2); focus.ExpandMarginLeft = focus.ExpandMarginRight = focus.ExpandMarginTop = focus.ExpandMarginBottom = 2; focus.DrawCenter = false;
+        t.SetStylebox("normal", "Button", no); t.SetStylebox("hover", "Button", hov); t.SetStylebox("pressed", "Button", on); t.SetStylebox("hover_pressed", "Button", on); t.SetStylebox("focus", "Button", focus); t.SetStylebox("disabled", "Button", no);
+        t.SetFont("font", "Button", Font(750)); t.SetFontSize("font_size", "Button", 15);
+        t.SetColor("font_color", "Button", new Color(Bone, 0.86f)); t.SetColor("font_hover_color", "Button", Colors.White); t.SetColor("font_focus_color", "Button", Colors.White); t.SetColor("font_pressed_color", "Button", Ink); t.SetColor("font_hover_pressed_color", "Button", Ink); t.SetColor("font_disabled_color", "Button", new Color(Bone, 0.3f));
+        var track = Box(new Color(Bone, 0.2f), 2); track.ContentMarginTop = track.ContentMarginBottom = 2; var fill = Box(Lure, 2); fill.ContentMarginTop = fill.ContentMarginBottom = 2;
+        t.SetStylebox("slider", "HSlider", track); t.SetStylebox("grabber_area", "HSlider", fill); t.SetStylebox("grabber_area_highlight", "HSlider", fill); t.SetStylebox("focus", "HSlider", focus);
+        var g = Dot(18); t.SetIcon("grabber", "HSlider", g); t.SetIcon("grabber_highlight", "HSlider", g); t.SetConstant("center_grabber", "HSlider", 0);
+        var bar = Box(Colors.Transparent, 2); bar.ContentMarginLeft = bar.ContentMarginRight = 3; var grab = Box(new Color(Bone, 0.3f), 3);
+        t.SetStylebox("scroll", "VScrollBar", bar); foreach (var s in new[] { "grabber", "grabber_highlight", "grabber_pressed" }) t.SetStylebox(s, "VScrollBar", grab);
+        return t;
+    }
+
+    static Texture2D Dot(int d)
+    {
+        int n = d * 3; var im = Image.CreateEmpty(n, n, false, Image.Format.Rgba8); float r = n / 2f;
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) im.SetPixel(x, y, new Color(Lure, Mathf.Clamp(r - new Vector2(x + 0.5f - r, y + 0.5f - r).Length(), 0, 1)));
+        var t = ImageTexture.CreateFromImage(im); t.SetSizeOverride(new Vector2I(d, d)); return t;
+    }
+
+    public static T Named<T>(this T c, string n) where T : Node { c.Name = n; return c; }
+    public static T Add<T>(this Node p, T c) where T : Node { p.AddChild(c); return c; }
+}
+
+/// <summary>A big word of a list, with the lure's light beside the one under the cursor or the focus.</summary>
+public partial class MenuItem : Button
+{
+    readonly string sub; float lit; readonly int size;
+    public MenuItem() { }
+    public MenuItem(string word, int size = 30, string sub = "")
+    {
+        this.sub = sub; this.size = size; Text = word.ToUpper(); Alignment = HorizontalAlignment.Left; Flat = false; MouseDefaultCursorShape = CursorShape.PointingHand;
+        var e = new StyleBoxEmpty { ContentMarginLeft = 26, ContentMarginRight = 8, ContentMarginTop = 2, ContentMarginBottom = sub.Length > 0 ? 24 : 2 };
+        foreach (var s in new[] { "normal", "hover", "pressed", "focus", "hover_pressed" }) AddThemeStyleboxOverride(s, e);
+        AddThemeFontOverride("font", UiStyle.Font(900)); AddThemeFontSizeOverride("font_size", size); AddThemeColorOverride("font_color", UiStyle.Bone); AddThemeColorOverride("font_pressed_color", Colors.White);
+        MouseEntered += () => GrabFocus();   // one light, never two: the mouse moves the focus
+    }
+    public override void _Process(double dt) { float to = HasFocus() || IsHovered() ? 1 : 0; if (lit == to) return; lit = Mathf.MoveToward(lit, to, (float)dt * 6); QueueRedraw(); }
+    public override void _Draw()
+    {
+        if (sub.Length > 0) DrawString(UiStyle.Font(600), new Vector2(26, Size.Y - 8), sub, HorizontalAlignment.Left, -1, 14, UiStyle.Dim);
+        if (lit <= 0) return; float y = (Size.Y - (sub.Length > 0 ? 22 : 0)) / 2; var c = new Vector2(9, y);
+        for (int i = 6; i > 0; i--) DrawCircle(c, 4 + i * 2.2f * lit, new Color(UiStyle.Lure, 0.09f * lit), true, -1, true);
+        DrawCircle(c, 4.5f * lit, new Color("effdff"), true, -1, true);
+    }
+}
+
+/// <summary>A row of buttons of which one is chosen.</summary>
+public partial class Choice : HBoxContainer
+{
+    public System.Action<string> Picked; public string Value { get; private set; }
+    public Choice() { }
+    public Choice((string v, string t)[] opts, string value, System.Action<string> picked = null)
+    {
+        AddThemeConstantOverride("separation", 6); SizeFlagsHorizontal = SizeFlags.ExpandFill; Picked = picked; Value = value; var g = new ButtonGroup();
+        foreach (var (v, t) in opts)
+        {
+            var b = new Button { Text = t, ToggleMode = true, ButtonGroup = g, ButtonPressed = v == value, SizeFlagsHorizontal = SizeFlags.ExpandFill, Name = "o_" + v.Replace('.', '_') };
+            b.Pressed += () => { Value = v; Picked?.Invoke(v); }; AddChild(b);
+        }
+    }
+}

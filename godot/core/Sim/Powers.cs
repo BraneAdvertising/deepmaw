@@ -1,0 +1,62 @@
+using System;
+
+namespace Deepmaw.Core;
+
+public enum Power { Atomic, Dash, Stomp, Sweep, Ray }
+
+/// <summary>
+/// The five claws of a monster: what it ate unlocks and strengthens them (web: ABIL and unlockAbility in js/monster.js). Unlocking is done here; whoever carries out a power reads Level
+/// and calls Use, which starts the cooldown.
+/// </summary>
+public sealed class Powers
+{
+    public const int Count = 5;
+    /// <summary>Meals and size needed for levels 1 to 3, and the seconds between two uses at each level.</summary>
+    static readonly int[][] Meals = { new[] { 120, 400, 1200 }, new[] { 3, 20, 80 }, new[] { 40, 300, 2500 }, new[] { 1, 6, 12 }, new[] { 2, 15, 60 } };
+    static readonly float[][] Sizes = { new[] { 28f, 50, 85 }, new[] { 2.2f, 5.5f, 11 }, new[] { 6f, 9, 12 }, new[] { 4f, 8, 12 }, new[] { 2.8f, 6.5f, 12 } };
+    static readonly float[][] Waits = { new[] { 270f, 270, 270 }, new[] { 7f, 6, 5 }, new[] { 9f, 8, 7 }, new[] { 8f, 7, 6 }, new[] { 0f, 0, 0 } };
+    static readonly Power[] Order = { Power.Dash, Power.Ray, Power.Sweep, Power.Atomic, Power.Stomp };   // who comes first when several are earned at once
+    const float GapAny = 2.5f, GapNew = 20;                                                      // seconds between two unlocks, and between two new powers
+
+    readonly int[] have = new int[Count], level = new int[Count]; readonly float[] wait = new float[Count], waitMax = new float[Count]; readonly bool[] active = new bool[Count];
+    float sinceAny = 1e6f, sinceNew = 1e6f, look;
+    /// <summary>False holds a power back for now (a rival must not get the Atomic Breath early); set by the rules of the fight.</summary>
+    public Func<Power, bool> Allowed;
+
+    public int Have(Power p) => have[(int)p]; public int Level(Power p) => level[(int)p]; public float Cooldown(Power p) => wait[(int)p]; public float CooldownMax(Power p) => waitMax[(int)p];
+    public bool Ready(Power p) => level[(int)p] > 0 && wait[(int)p] <= 0; public bool Active(Power p) => active[(int)p]; public void SetActive(Power p, bool on) => active[(int)p] = on;
+    /// <summary>Meals for the next level (the last level's when there is none).</summary>
+    public int Need(Power p) => Meals[(int)p][Math.Min(2, level[(int)p])];
+    /// <summary>The size R that the next level still waits for, or 0.</summary>
+    public float NeedR(Power p, float r) { int l = level[(int)p]; return l < 3 && have[(int)p] >= Meals[(int)p][l] && r < Sizes[(int)p][l] ? Sizes[(int)p][l] : 0; }
+    public void SetLevel(Power p, int l) => level[(int)p] = Math.Clamp(l, 0, 3);
+
+    public bool Use(Power p) { int i = (int)p; if (!Ready(p)) return false; wait[i] = waitMax[i] = Waits[i][level[i] - 1]; return true; }
+
+    public void Ate(FoodKind k)
+    {
+        switch (k)
+        {
+            case FoodKind.Person: case FoodKind.Animal: case FoodKind.Fish: have[(int)Power.Atomic]++; break;
+            case FoodKind.Car: case FoodKind.Truck: case FoodKind.Boat: have[(int)Power.Dash]++; break;
+            case FoodKind.Bench: case FoodKind.Debris: case FoodKind.Rock: have[(int)Power.Stomp]++; break;
+            case FoodKind.Police: case FoodKind.Tank: have[(int)Power.Sweep]++; break;
+            case FoodKind.Lamp: have[(int)Power.Ray]++; break;
+            default: if ((Story.Shore.TribeOf((int)k) & Story.Tribe.Life) != 0) have[(int)Power.Atomic]++; break;   // the creatures of the shore
+        }
+    }
+    /// <summary>What was eaten before (the story carries it from chapter to chapter).</summary>
+    public void SetHave(Power p, int n) => have[(int)p] = Math.Max(0, n);
+    /// <summary>For what is not a thing in Food: a storey of a building for Stomp, for example.</summary>
+    public void Add(Power p, int n = 1) => have[(int)p] += n;
+
+    public void Step(World w, Monster m, float dt)
+    {
+        for (int i = 0; i < Count; i++) wait[i] = MathF.Max(0, wait[i] - dt); sinceAny += dt; sinceNew += dt; if ((look -= dt) > 0) return; look = 0.4f;
+        foreach (var p in Order)
+        {
+            int i = (int)p, l = level[i]; if (l >= 3 || have[i] < Meals[i][l] || m.R < Sizes[i][l] || sinceAny < GapAny || (l == 0 && sinceNew < GapNew) || (Allowed != null && !Allowed(p))) continue;
+            level[i] = l + 1; sinceAny = 0; if (l == 0) sinceNew = 0; w.Emit(EventKind.Unlock, m.X, m.Y, m.Z, l + 1, m.Id, i); return;
+        }
+    }
+}

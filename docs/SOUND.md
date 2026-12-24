@@ -119,3 +119,10 @@ Origin as far as git tells (full history, 2026-12-24). No file carries a tag tha
 | stomp | 1.9 | -7 | monster footsteps, quake | in the first import (f2b1606), nothing said about it |
 | swim | 22.1 | -19 | swimming, loop | in the first import (f2b1606), nothing said about it |
 `snd/vo/*.mp3` (16 files, 32 kHz mono): spoken story lines, Japanese, one file per chapter (c1 to c11, prologue p, cut-scenes x1 to x4), added in da70a8f as "recorded takes ... cut into lines by speech recognition". Who speaks is not said. Used by js/vo.js.
+
+## Free sounds in store
+
+39 CC0 masters (OGG, 48 kHz, mono, 4.7 MB) lie in `tools/snd_src/free/`, named by purpose; `snd/LICENSES.md` names clip, author and change for each; `tools/snd_src/build.py` makes both. **Nothing in the web version plays them yet.** Chosen by title, description and measured level, not by ear.
+
+Covered: big cats, howler monkeys, an angry dog, rats, ship horns, a mechanical stomp, creaking steel, glass, rubble, bones, a blast, tank and howitzer shots, helicopters, jets, a digger's engine, city, traffic, surf, coast at night, gulls, crickets, rain, wind.
+Still missing: a real house coming down, large sheets of glass, tearing flesh, true under-water ambience, a crowd in panic without laughter, tracks of a tank, a reptile for DEEPMAW, real mountain wind. opengameart.org shuts AI agents out in its robots.txt and was left alone; kenney.nl answered 403; Wikimedia Commons answered 429 (too many requests) and can be tried again; archive.org and NASA answered and were not searched yet.
