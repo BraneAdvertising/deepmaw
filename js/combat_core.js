@@ -9,11 +9,12 @@ export const CMB = {
   // ---- health ----
   hpMass: 0.12,        // a hit that removes this fraction of the victim's current mass empties a full health bar
   maxHit: 0.45,        // one hit from the world (car, crab, shell...) removes at most this much hp
+  pvpHp: 0.72,         // FIGHT: a blow or bite of a monster takes this share of the health it used to: hands strike too now, and a duel of equals should last a minute or two
   maxHitPvp: 0.6,      // one hit from a monster removes at most this much hp
   regenDelay: 3.0,     // seconds without damage before hp starts to come back
   regen: 0.03,         // hp per second out of combat ...
   regenLvl: [1, 1.7, 2.5, 3.6],   // ... x this for Verdant Skin level 0..3
-  eatHeal: 1.6, eatHealMax: 0.05, // eating heals: hp += eatHeal * (item mass / own mass), at most eatHealMax per item
+  eatHeal: 1.6, eatHealMax: 0.05, eatHot: 0.2, /* FIGHT: with another monster at its throat a mouthful of street heals a fifth: two that fought through a block healed faster than they could bite */ // eating heals: hp += eatHeal * (item mass / own mass), at most eatHealMax per item
   limpHp: 0.35, limpSlow: 0.18,   // below limpHp the monster limps: speed falls by up to limpSlow at hp 0
   // ---- knock-down ----
   downT: 2.6,          // seconds on the ground
@@ -32,7 +33,7 @@ export const CMB = {
   // ---- monster vs monster ----
   windBite: 0.28, windWhirl: 0.3,   // AI wind-up (telegraph) before a bite / tail whirl
   brace: 0.55,         // a CPU monster that read the attack and planted its feet (Monster.braced, js/duel.js) takes this share of it and is not staggered
-  rayPvp: 0.6,         // the heat ray against another monster (it used to decide a fight of equals from ten body lengths away in four seconds: bites, dodges and charges never happened). Story bosses take it in full
+  rayPvp: 0.45, rayBoss: 0.6, /* FIGHT: a story boss's ray, which beat every clumsy player */         // the heat ray against another monster (it used to decide a fight of equals from ten body lengths away in four seconds: bites, dodges and charges never happened). Story bosses take it in full
   clashStun: 0.7, clashKb: 9,
   stunMax: 1.4, stunGap: 2.5,       // longest stun from one hit; seconds after a stun ends before the same monster can be stunned again (no stun-locking)
   // ---- knock-overs ----
@@ -60,7 +61,7 @@ const _col = new THREE.Color(), _meat = new THREE.Color();
 export function worldList(G, key) { const of = key + 'Of'; if (G[of] !== G.ents || !G[key]) { G[key] = []; G[of] = G.ents; } return G[key]; }
 export function hpLoss(m, amount, hpAmt, isMon) {
   if (m.downed > 0) return 0;
-  const raw = hpAmt >= 0 ? hpAmt : amount / (CMB.hpMass * Math.max(1e-9, m.mass));
+  const raw = hpAmt >= 0 ? hpAmt : amount * (isMon ? CMB.pvpHp : 1) / (CMB.hpMass * Math.max(1e-9, m.mass));
   return Math.min(raw, isMon ? CMB.maxHitPvp : CMB.maxHit);
 }
 
@@ -101,7 +102,7 @@ export function tickHealth(m, dt) {
   if (m.hp < 1 && G.t - m.lastHurt > CMB.regenDelay) { m.hp = Math.min(1, m.hp + CMB.regen * CMB.regenLvl[m.lvl.regen | 0] * dt); if (m.lvl.regen > 0 && m.hp < 0.995) fxHeal(m, 1.5); }
 }
 /** eating heals a little (called from Monster.grab) */
-export function eatHeal(m, mass) { if (m.hp < 1 && !(m.downed > 0)) m.hp = Math.min(1, m.hp + Math.min(CMB.eatHealMax, CMB.eatHeal * mass / Math.max(1e-9, m.mass))); }
+export function eatHeal(m, mass) { if (m.hp < 1 && !(m.downed > 0)) m.hp = Math.min(1, m.hp + Math.min(CMB.eatHealMax, CMB.eatHeal * mass / Math.max(1e-9, m.mass)) * (m.hurtBy && m.game && m.game.t - m.lastHurt < 6 ? CMB.eatHot : 1)); }
 
 // ---- shed chunks ----
 function spawnChunks(G, m, mass) {
@@ -112,7 +113,7 @@ function spawnChunks(G, m, mass) {
   for (let i = 0; i < n; i++) {
     const a = a0 + (i / n) * TAU + (Math.random() - 0.5) * 0.6, c = Math.cos(a), sn = Math.sin(a);
     const e = ents.add('mchunk', m.x + c * 0.4 * R, m.y + (0.6 + 0.6 * Math.random()) * R, m.z + sn * 0.4 * R, { s: s * (0.85 + 0.3 * Math.random()), yaw: Math.random() * TAU }); if (!e) break;
-    e.mass = mass / n; e.chunk = true; e.born = G.t; e.tint = m.pal.glowHex; K.batch.mesh.setColorAt(e.slot, _col.set(m.pal.glowHex)); K.batch.cdirty = true;
+    e.mass = mass / n; e.chunk = true; e.born = G.t; e.tint = m.pal.glowHex; K.batch.mesh.setColorAt(e.slot, _col.set(m.pal.glowHex).lerp(_meat.set(m.palKey === 'ferrox' ? 0x17181a : 0x2a070b), 0.93)); K.batch.cdirty = true;
     const vy = 4.5 * sq + 0.5 + Math.random() * 2 * sq, v = (CMB.chunkThrow + 1.4 * Math.random()) * R / (vy / 12);   // lands chunkThrow..+1.4 radii away: out of the fallen monster's own reach
     ents.launch(e, c * v, vy, sn * v, 2 + Math.random() * 4); list.push(e);
   }
@@ -127,7 +128,7 @@ export function dropPieces(G, m, mass, x, y, z, n, size, dx, dz) {
   n = Math.max(1, Math.min(n, CMB.chunkMax - list.length)); if (list.length >= CMB.chunkMax) return 0; const R = m.R, s = size / K.size, sq = Math.sqrt(R), a0 = Math.atan2(dz, dx); let k = 0;
   for (let i = 0; i < n; i++) {
     const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * 1.8 : 0) + (Math.random() - 0.5) * 0.7, c = Math.cos(a), sn = Math.sin(a), g = ents.groundY(x, z), e = ents.add('mchunk', x + c * 0.1 * R, Math.max(g, y - 0.4 * size), z + sn * 0.1 * R, { s: s * (n > 1 ? 0.75 + 0.5 * Math.random() : 1), yaw: Math.random() * TAU }); if (!e) break;
-    e.mass = mass / n; e.chunk = true; e.torn = true; e.born = G.t; e.tint = m.pal.glowHex; K.batch.mesh.setColorAt(e.slot, _col.set(m.pal.glowHex).lerp(_meat.set(m.palKey === 'ferrox' ? 0x17181a : 0x24060a), 0.9)); /* BODY: a lump of flesh with a glow in it, not a lamp */ K.batch.cdirty = true; const vy = 2.6 * sq * (0.8 + 0.5 * Math.random()) + 0.3, v = (0.9 + 0.8 * Math.random()) * R / (vy / 6);
+    e.mass = mass / n; e.chunk = true; e.torn = true; e.born = G.t; e.tint = m.pal.glowHex; K.batch.mesh.setColorAt(e.slot, _col.set(m.pal.glowHex).lerp(_meat.set(m.palKey === 'ferrox' ? 0x17181a : 0x24060a), 0.975)); /* BODY: a lump of flesh with a glow in it, not a lamp */ K.batch.cdirty = true; const vy = 2.6 * sq * (0.8 + 0.5 * Math.random()) + 0.3, v = (0.9 + 0.8 * Math.random()) * R / (vy / 6);
     ents.launch(e, c * v, vy, sn * v, 2 + Math.random() * 4); list.push(e); k++;
   }
   if (k && k < n) for (let i = list.length - k; i < list.length; i++) list[i].mass = mass / k; return k;

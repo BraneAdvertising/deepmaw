@@ -246,7 +246,7 @@ export function poseKaiju(S, c, M, st, dt) {
 
   // ---------------- charge (atomic breath and heat ray) and injury
   const nAll = S.nk > 0.001 ? S.nk : 0, chg = mon ? (mon.nukeFire > 0 ? 1 : mon.breathOn ? 0.35 : nAll) : 0; S.chg = damp(S.chg || 0, chg, chg > (S.chg || 0) ? 10 : 3, dt); c.setCharge(S.chg);
-  if (Math.abs(hurt - S.dmg) > 0.01 || S.dmg < 0) { S.dmg = hurt; c.setDamage(hurt); }
+  if (Math.abs(hurt - S.dmg) > 0.01 || S.dmg < 0) { S.dmg = hurt; c.setDamage(Math.min(0.16, 0.2 * hurt));   /* FIGHT: the second skin of the pack (all of the hide raw below half health) looked painted on: real wounds show the damage now (js/body.js, js/bitemarks.js), this only adds scrapes */ }
 
   // ---------------- jaw (the procedural bite / roar / eat / breath / hang) and head aim
   let jaw = clamp(p.jaw.rotation.x * 57.29578 * 1.15, 0, 75) + 40 * S.fire + 45 * lg + 60 * sky;
