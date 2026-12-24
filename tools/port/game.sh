@@ -10,6 +10,7 @@ git update-index --skip-worktree export_presets.cfg   # nobody commits the list 
 rm -f assets/kaiju/*.webp assets/kaiju/*.webp.import   # left over in older copies from when these pictures were inside the .glb files; now they are in hide/, and both would be packed
 "$GODOT" --headless --path . --import >out/import.log 2>&1
 python3 -I ../tools/port/unused.py
+python3 -I ../tools/port/credits.py   # the credits page of the menus, from LICENSES.md and docs/PORT_SOUND.md
 for P in Windows Linux; do "$GODOT" --headless --path . --export-release $P >"out/export-$P.log" 2>&1 || true; if grep -E "^ERROR|error CS|Exception" "out/export-$P.log" | sort -u | head -8 | grep .; then echo "FAILED: $P"; exit 1; fi; done
 python3 -I ../tools/port/slim.py "$B/windows/DEEPMAW.pck"; python3 -I ../tools/port/slim.py "$B/linux/deepmaw.pck"; dotnet run --project ../tools/port/prune "$B/windows" "$B/linux"   # the big pictures as small originals; the game packs them at its first start
 for P in windows linux; do { sed 's/DEEPMAW Speed Test/DEEPMAW/' speedtest/LICENCES.txt; echo; echo "Everything made by others that is in the game:"; echo; cat LICENSES.md; } | sed 's/$/\r/' > "$B/$P/LICENCES.txt"; done

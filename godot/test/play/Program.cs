@@ -19,7 +19,7 @@ Console.WriteLine($"== {mode}: seized {r.Sum(x => x.Seized)}, tore free {r.Sum(x
 Out Run(uint seed, bool trace)
 {
     var s = mode switch { "duel" => Setup.Duel(seed, (Species)(1 + seed % 3)), "duel-easy" => Setup.Duel(seed, (Species)(1 + seed % 3), Level.Easy), "free-easy" => Setup.Free(seed, 3, Level.Easy), "feast" => Setup.Feast(seed), _ => Setup.Free(seed, 3) };
-    var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); var p = new HumanPilot(g, seed); var P = g.Hero;
+    var w = new World(new MatchSetup { Seed = seed, StartR = s.StartR, Rules = s }); Populate.Town(w); var g = w.Match = new Match(w, s, new Brawl(), w.Town); g.Hero.Frenzy = new Frenzy(); var p = new HumanPilot(g, seed) { Sign = Environment.GetEnvironmentVariable("SIGN") == "1" ? new Lead() : null }; var P = g.Hero;
     var o = new Out { G = g, P = p, First = -1 }; float last = 0, said = -1; int ate = 0; var time = new float[7]; float at = 0; int falls = 0, seized = 0, freed = 0; float seizedAt = -9; int hurt = 0, unlock = 0; var sizes = new List<string>(); int heard = 0;
     while (g.Ending == Ending.None && w.Time < 1850)
     {
