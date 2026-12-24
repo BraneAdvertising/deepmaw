@@ -10,6 +10,8 @@ From strips taken at R 3 and 12 (`tools/dev/bstrip.js`: bite, tail, ray, fall, l
 | 4 | A house cut off at its foot hovers for half a second over a clean lawn, its ground floor gone in one frame | done: js/breakup.js crush, the storey is squashed as the house comes down on it |
 | 5 | Rubble is one carpet of equal slabs, no piece of the house is recognisable in it | done for big pieces: js/breakup.js settle, up to 7 lie crooked in the heap for about a minute, a monster that walks into one brings it down (no food, no collision) |
 | 6 | Falling pieces sink into the ground whole | done, see 5; one in five and small ones still sink |
-| 7 | Ground floors: shop windows are flat, doors are flat | open |
+| 7 | Ground floors: the street door is a white hole 3 m wide | done: js/doors.js, frames, leaves, lamps, transoms, a porch for houses. Shop windows are still flat |
 | 8 | Rooms laid open: bare pale walls, their colour changing every 3 m | colour done (one paint per room, by what it is for); few things in them: open |
-| 9 | R 40 not yet looked at | open |
+| 9 | R 40: a tower as high as the monster blinks out of existence | better: its upper part is torn off whole, the rest drops as real masses. From behind the hero little of it is seen: open |
+| 10 | Doorways between rooms are gaps up to the ceiling | open |
+| 11 | At night the glowing edges look pale (peach, not orange) | open |
