@@ -15,18 +15,25 @@ public partial class HouseView : Node3D
     sealed class Piece { public MeshInstance3D Node; public Fall Fall; public House House; public float Rest; }
     const int Resting = 10; const float RestFor = 70;
     readonly Breaking breaking; readonly ShaderMaterial skin; readonly Func<int, Vector4> look; readonly Dictionary<int, Drawn> drawn = new(); readonly List<Piece> pieces = new(); readonly HashSet<int> seen = new(); readonly ConcurrentQueue<Job> done = new(); readonly Stack<Job> idle = new();
+    /// <summary>Called when a house is first drawn here: whoever drew it whole takes it out of its picture.</summary>
+    public Action<int> Took;
     readonly DustView dust = new(); public double WorstUpload; public int Triangles;
 
     public HouseView() { }
     /// <summary>look: width, depth, height, skin + seed of a building, as the shader of whole houses takes them.</summary>
     public HouseView(Breaking b, ShaderMaterial material, Func<int, Vector4> look) { breaking = b; skin = material; this.look = look; }
 
+    public static HouseView Of(World w)
+    {
+        var m = Surfaces.Mat("city/ruin", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")));
+        return new HouseView(w.Breaking, m, i => { var b = w.Town.Buildings[i]; return new Vector4(b.W, b.D, b.H, b.Skin + b.Seed); });
+    }
     public override void _Ready() => AddChild(dust);
-    static Vector3 Foot(House h) => new(h.X0 + h.Nx * h.Cx / 2, h.Y0, h.Z0 + h.Nz * h.Cz / 2);
+    static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
     void Ask(House h, Fall f)
     {
         var j = idle.Count > 0 ? idle.Pop() : null; if (j == null) { var k = j = new Job(); k.Run = () => { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Fall != null); Pack(k); done.Enqueue(k); }; }
-        j.House = h; j.Fall = f; j.Version = h.Version; if (j.Cells == null || j.Cells.Length < h.Whole) j.Cells = new byte[h.Whole]; if (f == null) Array.Copy(h.Cells, j.Cells, h.Whole); else { Array.Clear(j.Cells); foreach (int k in f.Rooms) j.Cells[k] = 1; }
+        j.House = h; j.Fall = f; j.Version = h.Version; if (j.Cells == null || j.Cells.Length < h.Cells.Length) j.Cells = new byte[h.Cells.Length]; if (f == null) Array.Copy(h.Cells, j.Cells, h.Cells.Length); else { Array.Clear(j.Cells); foreach (int k in f.Rooms) j.Cells[k] = 1; }
         Task.Run(j.Run);
     }
     static void Pack(Job j)
@@ -56,7 +63,7 @@ public partial class HouseView : Node3D
             var d = drawn[j.House.Id];
             if (j.Fall != null) { var n = Put(j.House); n.Mesh = Hand(j); pieces.Add(new Piece { Node = n, Fall = j.Fall, House = j.House }); d.Pieces--; }
             else if (d.Pieces > 0 && !wait) { done.Enqueue(j); if (done.Count == 1) break; continue; }   // the piece first, or there would be a hole for a moment
-            else { d.Node ??= Put(j.House); d.Node.Mesh = Hand(j); d.Version = j.Version; d.Busy = false; }
+            else { if (d.Node == null) { d.Node = Put(j.House); Took?.Invoke(j.House.Id); } d.Node.Mesh = Hand(j); d.Version = j.Version; d.Busy = false; }
             idle.Push(j); double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds; WorstUpload = Math.Max(WorstUpload, ms); if (ms > 2 && !wait) break;
         }
         int rest = 0; for (int i = pieces.Count - 1; i >= 0; i--) { var p = pieces[i]; Pose(p, blend); if (!p.Fall.Landed) continue; if (p.Rest == 0) p.Rest = time; float old = time - p.Rest; if (++rest > Resting || old > RestFor + 6 || p.Fall.Rooms.Length < 14 && old > 0.1f) { p.Node.QueueFree(); pieces.RemoveAt(i); } }

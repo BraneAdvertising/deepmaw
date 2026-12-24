@@ -21,7 +21,7 @@ public sealed class World
     /// <summary>What stands in the way of a body; the city sets it.</summary>
     public IObstacles Obstacles;
     /// <summary>Set by Scatter.Fill; null in tests of a bare island.</summary>
-    public Town Town; public Crowd Crowd;
+    public Town Town; public Crowd Crowd; public Breaking Breaking;
     /// <summary>Filled during a step, read by the engine side, then cleared by it.</summary>
     public readonly List<SimEvent> Events = new(256);
     public readonly Rng Rng;
