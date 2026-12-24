@@ -2,7 +2,7 @@
 // Growing out of the continents every rival used to stand one or two body lengths beside the hero, and one that "followed" it in chapter 11 came back at four.
 /** the least distance between the hero and a monster that is put into the world: it grows with both of them */
 export const minGap = (g, P, m) => gapOf(g, P.R, m.R);
-export const gapOf = (g, Rp, Rm) => 12 * (Rp + Rm) + (g.tier > 0 ? 0 : 25);
+export const gapOf = (g, Rp, Rm) => (g.tier > 0 ? 10 * (Rp + Rm) : 8 * (Rp + Rm) + 25);
 /** moves every living rival that stands nearer than that away: behind the hero if there is room (out of its sight), on land where the world has land, never into another monster */
 export function apart(g, list) {
   const P = g.player, w = g.world; if (!P || !w) return 0; let n = 0; const lim = (w.limit || w.E || 1e9) * 0.94, land = (x, z) => { try { return g.tier > 3 || (w.isLand ? w.isLand(x, z) : w.heightAt(x, z) > 0.2); } catch (e) { return true; } };
