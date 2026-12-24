@@ -4207,6 +4207,10 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 **Changed:** HouseView.cs, MoundView.cs (memory), Town.cs, Breaking.cs (lines of sight, blows), Fx.cs, SoundMix.cs, Prepared.cs, Main.cs (last stop of the loading tour, a collection behind the sheet), Soak.cs, Lap.cs, unused.py (leaves out what git does not know: a package here had grown to 552 MB from left-over pictures), mip levels for the coral ground, the sea fan and the moon. New tests: SightChecks.cs, a late stage in godot/test/perf, soak.sh, firststart.sh.
 **Not verified:** Windows (its messages for a full or protected disk, OneDrive), a real card, a disk that fills up while the files are written, whether the 150 MB between the two rounds go on growing after an hour.
 
+### fight lane, after merging port/next (64efdd0f)
+- One conflict in game/Ui/GameLink.cs: the player's name from the interface lane and my line about company both kept.
+- Tests on the merged state: fight all passed; godot/test 275 passed, 0 failed; same all passed (stored sums unchanged); net_test all passed; story all passed; DEEPMAW.csproj 0 errors; modes 1 FAILED (88 / 57 / 38 %, Skill.Of, the modes lane is on it).
+
 ### look lane, port part 9, second addition: where the two seas meet; cost at R 600
 - At R 22000 waves and far sea stood through each other in stripes. The far sea now lies 22 m over the waves and fades in, from 55 to 122 km off and from 25 to 70 km of camera height. docs/art/port/look_12.jpg: R 22000 before / after; R 17000 now, R 30000 by day and at 23:00 and R 60000 (these three with the seas still trading places by height).
 - New place `giant` (R 600, over the isles) in tools/port/budget.sh: 1.04 M triangles, 116 draw calls, 506 MB on the card (High, 960 x 540): isles 78 calls, sea 4, monster 13. So the 790 calls named above came from the home town in the same picture.
@@ -4310,3 +4314,10 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Tests: city 30 (one new), core 275, same 24, scale 17, net_giants 84 passed, 0 failed. story, fight, modes, net not run again.
 - Seen in two pictures with a temporary line that broke five far houses and gave the first island away (not committed): the island flies off, the five ruins stay. Not verified: the same in a real match by a real giant, and online.
 - Part 16, answer of the speed lane: its own runs show Low in most places too; it merges the repair and makes the measuring tools check their level.
+## 2026-12-24 · fight lane (h33/fight) · rivals join, quarrel and leave
+**Goal (lead session):** in Free Play with three rivals they fight each other 25 to 35 % of the time without the player, join others' fights, and leave when outnumbered or badly hurt.
+**Changed:** `core/Modes/Mind.Company.cs` (new, one method of the modes lane's Mind; `Mind.cs` itself: `partial` and one line in Decide), `test/fight/Crowd.cs` (two checks, more numbers).
+**Measured** with the play lane's test player: rivals fight each other 14 % of a whole match before, 21 % now; since the truce ended 29 % (24 matches) and 36 % (another 8). Two on the hero stay under 1 %.
+**Side effect, for the modes lane:** its newcomer wins Free Play with two rivals more often: 100 matches each, 65 % before, 76 % now (standard error about 4.5). Making up for missed meals (CatchUp 1.8) hardly changes it: the hero gains because the rivals are hurt.
+**Tests:** fight all passed, modes all passed, core 275 passed 0 failed, same all passed with the stored sums (nothing to store anew), all run before CatchUp was added.
+**Not verified:** by hand; online.
