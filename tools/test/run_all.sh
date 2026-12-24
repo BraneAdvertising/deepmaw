@@ -12,6 +12,8 @@ run storywx node story_weather.js
 run smoke   node smoke.js
 run combat  node combat.js
 run melee   node melee.js
+run review_fight env PART=fight node review.js
+run review_seam env PART=seam node review.js
 run body    node body.js
 run clinch  node clinch.js
 run destruction node destruction.js
