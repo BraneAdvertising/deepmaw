@@ -5413,3 +5413,19 @@ Addition to step 18 (effects lane), corrects three lines above: the plume also r
 - Package of 14f90740: 20 starts with 8 matches each under the hammer, 4 at a time, without drawing: 160 matches, 0 deaths, 0 errors in play. At the very end each log lists resources "still in use at exit": only with --hammer, whose thread goes on collecting while the engine closes; two ordinary ends are clean.
 - Not verified: Windows, a Mac, a real card; slow rule tests on 14f90740.
 - Package of 18d113db: the build ended with 1, "FAIL drawing programs built in play": 7 late programs in the first scene of the self-test (beach, 0.9 m), 0 in the other five; cause not looked for, not from the interface as far as I know. Its keyboard tour found 8 flaws with one cause: a chapter got ready for 164 s behind a black screen without a word, the scenes could not be skipped, and Quit in the menu did nothing meanwhile. Changed in fb208d7e: the Loading sheet with its count stands over the story too, no menu opens before the chapter does (StoryGame.cs, GameLink.cs `Telling`); LevelOffer.cs no longer runs out of a small window. Tour of the story alone in the project: all ok, twice; the sheet seen in a picture.
+
+### late lane, addition: web tests of GORMAUL's sixth pass
+- On h33/next 95f05eb6 with the web models of 191b8c6d: body, kaiju, kaiju_assets, swim_anim, skin, melee, weight, smoke, combat, alive, units, restart_chunks, speed, mobile, wet_fight, moves: no FAIL. They ran on the files from before the corners were mended; kaiju and kaiju_assets again on the mended ones, both pass. `docs/art/r33/ape_9_game.jpg` was taken before the mend and still shows the white square.
+
+## 2026-12-24: late lane (h33/late), the form of space for all four monsters
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`: 0147d701, the merge of port/next after it, and the commit that holds this entry
+- Goal (lead, 18:19 UTC): from the size of a continent the hide darkens to star-lit rock with each species' own light in its seams, growing without a jump, from the existing pictures, readable against black in every pose; just before the end cracks of light from inside.
+- Changed:
+  - `godot/shaders/kaiju_space.gdshaderinc` (new), used by `kaiju_skin.gdshader` and `kaiju_fur.gdshader`: DEEPMAW cold blue with small stars in the hide, FERROX core and vents, GORMAUL lava, SKRITCH embers that flare and die; a thin rim; white cracks. The seams are the charge picture (`when`, blue). No new files, no new pictures.
+  - `godot/game/Kaiju/KaijuView.cs` (`Far`), `KaijuModel.cs` (`kin`): how far, from the size (stages of core/Scale/Ladder.cs), what has been eaten and the Finale. `PairDemo.cs`: `--space=`, `--cracks=`.
+  - `godot/core/Body/Mover.Swim.cs`: REPAIR. A body started at R 400,000 km was not in the picture at all: it asked the sea for its waves at places hundreds of millions of metres out, got no number, and the whole body went with it ("!v.is_finite()" every step). From 20 km radius on no wave moves a body.
+- Sheets: `docs/art/port/space_form.jpg` (played by the bot: solar system and near the end, left DEEPMAW with FERROX and SKRITCH), `space_form_close.jpg`.
+- Tests: godot/test 396 passed, 0 failed; build 0 errors; `programs.sh --seconds=10 --r=8` RESULT PASS, 0 of 30 pictures waited. No "is_finite" line any more in a match from R 4e8 to 6e8 m (260 before).
+- Not verified: a real graphics card, Windows, the change from the ordinary hide to this one watched in motion, the cracks together with the start of the Finale, FERROX and GORMAUL close up after the last change of strength, programs.sh in space (it failed there before for another reason, see above). No test in godot/test covers the repaired fault yet.
+- Not done: the plainer space shader for Low (nobody has asked for it yet).
