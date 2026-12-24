@@ -21,7 +21,7 @@ public sealed partial class WorldSim
 
     private void ForcesBegin()
     {
-        if (World.Town == null) return; if (Match != null) { Army = Match.Army; Hunters = Match.Hunters; if (_host || Army == null || Hunters == null) return; } else { Brawl.Walls = World.Obstacles as ICover; Army = new Army(World, Brawl, World.Town); Hunters = new Hunters(World, Brawl); } if (_host) { World.Systems.Add(Army); World.Systems.Add(new Collateral(Brawl, Army)); World.Systems.Add(Hunters); return; }
+        if (World.Town == null) return; if (Match != null) { Army = Match.Army; Hunters = Match.Hunters; if (Army != null) Army.March = true; if (_host || Army == null || Hunters == null) return; } else { Brawl.Walls = World.Obstacles as ICover; Army = new Army(World, Brawl, World.Town); Hunters = new Hunters(World, Brawl); } if (_host) { World.Systems.Add(Army); World.Systems.Add(new Collateral(Brawl, Army)); World.Systems.Add(Hunters); return; }
         _unit = new Word[Army.Units.Length, Kept]; _hunter = new Word[Hunters.Most, Kept]; for (int i = 0; i < Army.Units.Length; i++) for (int k = 0; k < Kept; k++) _unit[i, k].Tick = -1; for (int i = 0; i < Hunters.Most; i++) for (int k = 0; k < Kept; k++) _hunter[i, k].Tick = -1;
     }
 
@@ -73,7 +73,7 @@ public sealed partial class WorldSim
     private double _forcesAt = -1;
     private void ForcesFollow(double view)
     {
-        if (Army == null || _unit == null || _hunter == null) return; float dt = _forcesAt < 0 ? 0 : (float)Math.Clamp((view - _forcesAt) / NetConst.Rate, 0, 0.25); _forcesAt = view; Food f = World.Food;
+        if (Army == null || _unit == null || _hunter == null) return; float dt = _forcesAt < 0 ? 0 : (float)Math.Clamp((view - _forcesAt) / NetConst.Rate, 0, 0.25); _forcesAt = view; Food f = World.Food; MenFollow(view, dt);
         for (int i = 0; i < Army.Units.Length; i++)
         {
             Vehicle v = Army.Units[i]; bool was = v.Live; v.Live = Round(_unit, i, view, out Word a, out float u, out Word b); if (!v.Live) continue; if (!was || (int)v.Kind != a.Kind) { v.Age = 0; v.Recoil = 0; v.Falling = -1; } v.Kind = (Unit)a.Kind; v.Age += dt; v.Recoil = MathF.Max(0, v.Recoil - dt / 1.1f); v.Food = a.Food < f.Count ? a.Food : -1; v.Falling = !a.Falling ? -1 : v.Falling < 0 ? 0 : v.Falling + dt;
