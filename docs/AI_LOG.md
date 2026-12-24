@@ -5584,3 +5584,4 @@ Merged state (port/next of 22:18 UTC and h33/fx): builds with 0 errors, godot/te
 - Loudness now: Duel -15.5, Survival -20.9 LUFS over 6 minutes. Chapters 1, 5, 6, 9, 10, 11 over 130 s: -19.2 -20.5 -20.5 -22.0 -20.9 -20.8; chapter 1 then 0.8 dB down, chapter 9 1.2 dB up. The other seven not measured again.
 - Tests: godot/test 397 passed, 0 failed (state 6827dfa2); godot/test/sound 12 PASS; menu click with `--clicktest`.
 - **Not verified:** anything by ear; servo, clunk, zap, fire and the news chord in a running match; Windows, packed build, online guest.
+- Added 23:49 UTC: measured again after the last change, 95 s each: chapter 9 -20.5, chapter 1 -19.9, Duel -16.5 LUFS. Heard in running matches since: servo, zap, fire, ooh, skid, the news chord; staged: the great beam (`nuke.beam`) and clunk, see the report.
