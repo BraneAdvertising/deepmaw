@@ -20,6 +20,7 @@ public sealed partial class TitleMusic : Node
     public override void _Process(double delta)
     {
         if (tape != null) Record((float)delta); if (none) return; bool on = !(Match?.Invoke() ?? false);
+        if (on && player != null && SoundBank.Ready is { } b && b.Retuned()) { player.QueueFree(); player = null; Now = 0; }   /* the option "New music" was changed */
         if (player == null) { if (!on || SoundBank.Ready is not { } bank) return; if (bank.One("mus_menu") is not { } t) { none = true; return; } m = t.M; AddChild(player = new AudioStreamPlayer { Stream = t.Stream, Bus = "Music", VolumeDb = -80 }); }
         /* a long picture (a world being built) must not end the fade in one step */
         Now = Mathf.MoveToward(Now, on ? 1 : 0, MathF.Min(0.1f, (float)delta) / (on ? In : Out)); if (Now <= 0) { if (player.Playing) player.Stop(); return; } if (!player.Playing) player.Play(); player.VolumeDb = Level - m + Mathf.LinearToDb(MathF.Max(1e-4f, MathF.Sin(Now * MathF.PI / 2)));

@@ -35,23 +35,34 @@ public sealed class SoundBank
 {
     const string Home = "res://assets/sound/";
     readonly Dictionary<string, List<Take>> takes = new(); readonly Dictionary<string, Cue> cues = new(); readonly Dictionary<string, float[]> levels = new();
-    public int Count { get; private set; } public double Milliseconds { get; private set; }
+    public int Count { get; private set; } public double Milliseconds { get; private set; } /// <summary>How much of that the music took.</summary>
+    public double MusicMilliseconds { get; private set; }
 
     static SoundBank kept; static System.Threading.Tasks.Task<SoundBank> coming; /// <summary>Reads them on another thread, behind the title.</summary>
     public static void Begin() { if (kept == null) coming ??= System.Threading.Tasks.Task.Run(() => new SoundBank()); }
     /// <summary>What Begin has read, once it is there; never waits.</summary>
     public static SoundBank Ready => kept ?? (coming is { IsCompletedSuccessfully: true } t ? kept = t.Result : null);
     /// <summary>The recordings stay in memory from the first match on; what a match made of them does not.</summary>
-    public static SoundBank Again() { if (kept == null) return kept = coming?.GetAwaiter().GetResult() ?? new SoundBank(); kept.cues.Clear(); return kept; }
+    public static SoundBank Again() { if (kept == null) kept = coming?.GetAwaiter().GetResult() ?? new SoundBank(); else kept.cues.Clear(); if (kept.NewMusic != Chosen) kept.Tune(kept.Tunes(Chosen), Chosen); return kept; }
+    /// <summary>Which music: the owner's five tracks from the web version (as delivered), or, by the option "New music", the pieces written here. Only the chosen one is read. --music=new or --music=old decides for one start.</summary>
+    static bool Chosen => Main.Arg("music") is string m ? m == "new" : Ui.UiSettings.NewMusic;
+    public bool NewMusic { get; private set; } static System.Threading.Tasks.Task<Dictionary<string, List<Take>>> tuning; static bool tuningNew;
+    /// <summary>For the title, every picture: has the option been changed? The other music is read behind the picture; true once it is there.</summary>
+    public bool Retuned()
+    {
+        if (tuning == null) { if (NewMusic == Chosen) return false; bool q = tuningNew = Chosen; tuning = System.Threading.Tasks.Task.Run(() => Tunes(q)); return false; } if (!tuning.IsCompleted) return false;
+        var t = tuning; tuning = null; if (!t.IsCompletedSuccessfully || tuningNew != Chosen) return false; Tune(t.Result, tuningNew); return true;
+    }
+    Dictionary<string, List<Take>> Tunes(bool fresh) { var l = new Dictionary<string, List<Take>>(); foreach (var p in fresh ? new[] { "music", "pieces" } : new[] { "music_old" }) Read(p, l); return l; }
+    void Tune(Dictionary<string, List<Take>> l, bool fresh) { foreach (var k in new List<string>(takes.Keys)) if (k.StartsWith("mus_")) { Count -= takes[k].Count; takes.Remove(k); } foreach (var (k, v) in l) { takes[k] = v; Count += v.Count; } NewMusic = fresh; }
     SoundBank()
     {
-        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "deep", "ends", "more", "space", "beds", Main.Arg("music") == "old" ? "music_old" : "music", Main.Arg("music") == "old" ? "" : "pieces" }) Read(p);
+        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "deep", "ends", "more", "space", "beds" }) Read(p, takes); foreach (var l in takes.Values) Count += l.Count; double was = t.Elapsed.TotalMilliseconds; bool q = Chosen; Tune(Tunes(q), q); MusicMilliseconds = t.Elapsed.TotalMilliseconds - was;
         if (FileAccess.FileExists(Home + "levels.json") && Json.ParseString(FileAccess.GetFileAsString(Home + "levels.json")).AsGodotDictionary() is { } d) foreach (var (k, v) in d) levels[k.AsString()] = v.AsFloat32Array();
         Milliseconds = t.Elapsed.TotalMilliseconds;
     }
-    void Read(string pack)
+    static void Read(string pack, Dictionary<string, List<Take>> takes)
     {
-        if (pack == "") return;
         if (!FileAccess.FileExists(Home + pack + ".json") || !FileAccess.FileExists(Home + pack + ".pak")) { GD.PushWarning($"sound pack {pack} is missing"); return; }
         var all = FileAccess.GetFileAsBytes(Home + pack + ".pak");
         foreach (var e in Json.ParseString(FileAccess.GetFileAsString(Home + pack + ".json")).AsGodotArray())
@@ -60,7 +71,7 @@ public sealed class SoundBank
             var s = AudioStreamOggVorbis.LoadFromBuffer(all.AsSpan(at, len).ToArray()); if (s == null) { GD.PushWarning($"sound {name} cannot be read"); continue; }
             if (d.TryGetValue("loop", out var from)) { s.Loop = true; s.LoopOffset = from.AsDouble(); }
             if (d.TryGetValue("beats", out var beats)) { s.Loop = false; s.BeatCount = beats.AsInt32(); s.Bpm = d["bpm"].AsDouble(); }   /* a piece of music with its rest: played in a list */
-            if (!takes.TryGetValue(name, out var l)) takes[name] = l = new(); l.Add(new Take { Stream = s, M = d["m"].AsSingle(), Seconds = d["sec"].AsSingle() }); Count++;
+            if (!takes.TryGetValue(name, out var l)) takes[name] = l = new(); l.Add(new Take { Stream = s, M = d["m"].AsSingle(), Seconds = d["sec"].AsSingle() });
         }
     }
     public Take One(string name) => takes.TryGetValue(name, out var l) ? l[0] : null;
