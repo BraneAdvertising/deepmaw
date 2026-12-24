@@ -5295,3 +5295,11 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - For the fist: `x_finger_1`, `x_finger_2` turned by about +62 degrees round x, `x_thumb` (20, 0, -30 on the right). The thumb lies beside the fist, not across it.
 - Tests: godot/test 305 passed, 0 failed (before the corners were mended). Web tests: see the next addition.
 - Not verified: a real graphics card, frame time (the hair has twice as many strips, the same triangles), Windows, phones by eye, the roar in motion.
+
+## 2026-12-24 Port, sound lane (branch h33/audio): chapters 11 to 13, all chapters at one loudness, a boat that flees, music for hours
+- Goal (from the lead): (1) sound for chapters 11 to 13: thin air, then only body and radio, planets, Sun, star, burst, hole, end; nothing over the voice; (2) all thirteen chapters within 2 LU; (3) a fleeing boat close by; (4) no piece of music twice within 15 minutes.
+- game/Audio/SoundSpace.cs, new pack godot/assets/sound/space (free.py space, no new recordings). Holds in Free Play as well.
+- Music: tools/port/sound/music.py pieces: 27 pieces with rests, new pack godot/assets/sound/pieces (**about 27 MB more in the package**), played as a list (SoundScore.cs, SoundBank.cs). Before: one loop of 63 to 80 s for each feeling. One round is now 15:05 (small), 16:21 (big), 15:33 (Survival), 15:28 (space). The new 23 pieces were composed by rules in the script; **nobody has heard them**, only levels, lengths and spectra were looked at.
+- Chapters: SoundView.TrimOf, a fixed number of dB for each, on everything but the voices.
+- Boat: `--scene=flight`: the hero swims after it at 11 to 20 m; its engine is heard and climbs with its speed.
+- Staged: `--scene=leave` (the Earth lets go).
