@@ -5007,3 +5007,8 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+
+## 2026-12-24 Port, core lane (branch h33/pc), later: drawn check of the new loading, tests after the merge
+- Drawn (software card, Low, 960 x 540): Survival, Story chapter 2 and Free Play load bit by bit and play. Programs built after loading: Survival 3 and Story 2, all for signs on the screen; Free Play 3 of the same and 11 "Mesh" ones, which the engine makes when the model of a sea animal is loaded (with --play; the title loads them before).
+- Found: on a slow card World/Unveil.cs went down to one thing in each picture, Story's 967 things took 264 s. Never below 24 now: 16 s (this time with a filled driver cache, so not the same comparison).
+- Rule tests: city 32, core 306, modes 32, fight 92, same 25, sound 10, scale 25, perf 19 lines passed, 0 failed. perf and scale had failed on times while games were drawn beside them; alone they pass. rounds.sh 2 of 2 on 2 and 4 cores.
