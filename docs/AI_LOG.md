@@ -2492,6 +2492,15 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests on the code merged with port/next 9db6212: core 46, city 13, fight 27, scale 12, sound 9, story 24 PASS, exit code 0 each. FAIL: modes 1 ("a newcomer wins about half of the Normal duels", 90 / 59 / 35 %), net_test 3 ("the same things are eaten everywhere" twice, because only 1 thing was eaten and the test wants more; "the guess holds in a scuffle", 19 corrections a second). Plain port/next 9db6212 gives the same four with the same numbers, and 9f4f01f did not have them: they came with the merge of the movement lane (h33/anim).
 - Not verified: a splash or wake in motion by eye, a real card.
 
+## 2026-12-24 Port, fight lane (branch h33/fight): the army, rules only
+- Goal, from the lead: police and army. The searching police of chapter 3 stays with the story lane (core/Story/Police.cs on h33/story); this is what the city sends in matches, and later in chapter 5.
+- New: godot/core/Combat/Army.cs (from updateMilitary in js/game.js, js/reactions.js, js/social.js siegeStep): patrols from R 2.4, an unarmed helicopter from 3.3, tanks from 5.7 (one siren), launchers from 6, gunships from 7, jets from 10. Vehicles on the ground drive the streets (class Streets: a grid, others can be handed in) and lie in World.Food, so they can be eaten and feed the tail sweep. Turrets turn before they fire, rockets steer, shells do not.
+- Different from the web, on purpose: a house between them stops the shot, and who is not seen is not shot at (web: shells flew through houses); the army brings health down to 8 % at the least and never fells anybody; a new vehicle comes about every 4.5 s instead of 3.5 s once the first wave is there; no roadblocks and no soldiers on foot yet.
+- Against them: jaws, ray, tail, dash, stomp, Atomic Breath. A flyer that is hit goes down for some seconds and then breaks.
+- Changed: core/Combat/Brawl.cs (Shelled, Waves, BitAt), Fighter.cs (BitAt, ShelledAt). Insertions in files of others: core/Sim/World.cs (events Siren, Shot, Impact, Wreck, at the end of the list), core/Modes/Setup.cs (Army = true), core/Modes/Match.cs (makes it, Match.Army).
+- Tests: godot/test/fight/ArmyChecks.cs, 14 checks, all pass (`-- army` runs only these); about 6 microseconds a step with the whole world, no garbage. Matches with the army: newcomer 86 / 58 / 34 % (Easy, Normal, Hard), Free Play 40 % against 44 % without it (100 matches each, within chance); Feast ends at R 32.7 instead of 37.8.
+- Not verified: anything on screen (nobody draws the army yet; its patrols and tanks appear at best as FoodView's stand-ins), sound, the real town's streets, online play with an army, houses that really break from a shell.
+
 ## 2026-12-24 · core lane (h33/pc) · port/next joined twice more (854df68, 9db6212): real fighting, reef on its own thread, DEEPMAW walks in the town
 **Changed:** `game/Main.cs` (Brawl with the town as cover, spray, corals, drift; `Waters`: what follows the camera in the sea), `World/Stage.cs` (the loading tour has a place under water and waits for the corals), `Sea/ReefView.cs` (`Placed`), `World/FoodView.cs` (rocks left to PlantsView).
 **Numbers (software drawing, 960 x 540, High):** the street at R 3 went from 1181 to 447 draw calls since the kaiju are one mesh; duel on the meadow 370. Triangles: 6.5 million in the street, over the goal of 2 million.
@@ -2609,3 +2618,17 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Not verified: the 3 ms goal on a real card, stalls at first use on a real card, night, rain, fog and the look lane's own light, the real city, the ray colours of the other three species, live movement (only still pictures were seen).
 - Known weak: right against the camera at R 0.4 a thin dust cloud still shows a few square steps. Ray end on bodies and at sea never ran. Water splashes belong to Sea/Splashes.Burst, not called yet.
 - Next: tanks, launchers, helicopters, jets and soldiers with levels of detail and their wrecks.
+## 2026-12-24 Port, fight lane (branch h33/fight): houses in a fight
+- Goal, from the lead: houses as cover.
+- core/Combat/Collateral.cs (new, ISystem after Brawl and Army): the ray bores room by room (about 0.8 s a room at R 3, 0.3 s at R 8, faster at higher levels), tail, dash, thrown bodies, stomp, Atomic Breath and shells break rooms through Breaking.Strike. Below R 1.92 a body only scratches. It looks for a Breaking in World.Systems and does nothing without one.
+- Brawl.Walls: a ray ends at a house. Match sets it to World.Obstacles when that also answers ICover: what stops a body stops a ray (the test runner's stand-in houses stop neither). Beam.Wall says that a house stops the beam.
+- Duelist: hit by a ray, it steps to the side where a house comes between, if there is one. Army: Streets.Of(Town), the streets of the real town.
+- Tests: godot/test/fight/HouseChecks.cs, 6 checks; test/fight and test/modes all pass (newcomer 86 / 58 / 34 %).
+- Measured apart from the repository, with the real town and the breaking houses of h33/build fe2df1a: newcomer 96 / 71 / 46 % (Easy, Normal, Hard), only 24 duels each, so 9 points more or less; Normal median 108 s. Ambushes hardly happen there (0 to 0.08 a match; 0.07 to 0.2 on the stand-in): for the modes lane to look at.
+- Not verified: on screen; the cost of many bored houses at once; that the pieces look right.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the duel view
+- In the picture of a duel the rival's back stood between the eye and the hero. New: godot/game/Camera/FightView.cs, from duelView in js/meleecam.js: in a fight the eye stands aside, looks between the two and goes a little further back; steering and aim do not change, and it does nothing while the hero breathes fire or charges. `camera.Fight.Still = true` switches it off (reduced motion): not wired to the settings yet.
+- Insertions in files of the core lane: Camera/ChaseCamera.cs (field Fight, three places in Follow, Watch for the test player), Main.cs (with --bot in a match the camera turns to the rival by itself, and in the seconds before a picture it is already following).
+- Picture: docs/art/port/fight_street.jpg (seed 7, 48 s and 62 s of a duel, software Vulkan, Forward+). The red coat is the stand-in for rivals without models of their own; the pale ball is torn flesh drawn by FoodView.
+- Not verified: with a mouse in motion, a gamepad, a real graphics card, more than one rival, how it feels when the rival circles fast.

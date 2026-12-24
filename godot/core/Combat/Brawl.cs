@@ -9,6 +9,9 @@ namespace Deepmaw.Core.Combat;
 public interface IRayStop { /// <summary>Metres to the first wall along the line, or more than max.</summary>
     float Cast(float x, float y, float z, float dx, float dy, float dz, float max); }
 
+/// <summary>A wave that went out in this step: along the ground (a stomp) or a ball of fire.</summary>
+public readonly record struct Burst(float X, float Y, float Z, float R, int By, bool Ground);
+
 /// <summary>The rules of a fight between monsters: health, chomps that hold and tear, blows, throws, the shoving match, tail sweep, heat ray, knock-downs, lost parts.
 /// A system of the world: it runs after the monsters have walked and sets what they may do in the next step. It never allocates in a step.</summary>
 public sealed class Brawl : IBrawl
@@ -39,10 +42,19 @@ public sealed class Brawl : IBrawl
     public void Fight(int id, int foe) { if (f[id].Foe == foe) return; f[id].Foe = foe; minds[id]?.Begin(); }
     public void Rest(int id) { var a = f[id]; if (a.Foe < 0) return; a.Foe = -1; a.Braced = false; a.M.GuardYaw = float.NaN; }
 
+    /// <summary>The stomps and blasts of this step, for whatever else stands there (army, houses).</summary>
+    public int Waves { get; private set; } readonly Burst[] waves = new Burst[8]; public ref readonly Burst WaveAt(int i) => ref waves[i];
+    /// <summary>Hit by the army: health and flesh, a small push. It never fells anybody and never costs more than a little of what a body has gained.</summary>
+    public void Shelled(int id, float health, float mass, float dx, float dz)
+    {
+        var a = f[id]; if (a.Safe > 0 || a.Down > 0) return; var m = a.M; if (m.Mass > 0.85f * Growth.MassOf(m.PeakR)) m.Lose(mass); a.ShelledAt = w.Time; if (a.Health > Army.Spare) a.Health = MathF.Max(Army.Spare, a.Health - health * (a.Braced ? Brace : 1)); float k = 2 * MathF.Max(0.2f, Growth.Small(m.R)); m.KnockX += dx * k; m.KnockZ += dz * k;
+        w.Emit(EventKind.Hurt, m.X, m.ChestY, m.Z, m.R, id, -1);
+    }
+
     // ---------------------------------------------------------------- one step
     public void Step(World world, float dt)
     {
-        w = world;
+        w = world; Waves = 0;
         for (int i = 0; i < n; i++) if (f[i] is { } a) if (a.M.Alive) Body(a, dt); else if (a.Attack != Attack.None || a.Holder >= 0 || a.Lock >= 0) LetGo(a);
         for (int i = 0; i < n; i++) if (f[i] is { } a && a.M.Alive) Want(a, dt);
         for (int i = 0; i < n; i++) if (f[i] is { } a && a.M.Alive)
@@ -58,7 +70,7 @@ public sealed class Brawl : IBrawl
         var m = a.M; float now = w.Time; a.Safe -= dt; a.NoHold -= dt; a.Rest -= dt; a.Scorched -= dt; a.StunFree -= dt; if (a.Stun > 0 && (a.Stun -= dt) <= 0) a.StunFree = StunGap;
         float have = m.Mass + m.Stomach, ate = have - a.fed; a.fed = have; bool hot = now - a.HurtAt < 6; float calm = Calm(m) ? 1 : Hunted;
         if (ate > 0 && a.Health < 1) a.Health = MathF.Min(1, a.Health + MathF.Min(EatHealMost, EatHeal * ate / m.Mass) * (hot ? EatHot : 1) * calm);
-        if (a.Down <= 0 && a.Health < 1 && now - a.HurtAt > RegenDelay) a.Health = MathF.Min(1, a.Health + Regen * calm * dt);
+        if (a.Down <= 0 && a.Health < 1 && now - MathF.Max(a.HurtAt, a.ShelledAt) > RegenDelay) a.Health = MathF.Min(1, a.Health + Regen * calm * dt);
         a.Parts.Step(dt, now - a.HurtAt > Parts.Calm);
         if (a.Flying && !m.Air) { a.Flying = false; a.Prone = 0.8f + 0.5f * Big(m.R); w.Emit(EventKind.Down, m.X, m.Y, m.Z, m.R, m.Id, a.ThrownBy); }
         if (a.Prone > 0) a.Prone -= dt;
@@ -102,7 +114,7 @@ public sealed class Brawl : IBrawl
             var o = f[i]; if (o == null || o == a || !o.M.Alive) continue; float dx = o.M.X - m.X, dz = o.M.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz);
             if (d > Reach(m.R, o.M.R) || MathF.Abs(o.M.Y - m.Y) > 2 * MathF.Max(m.R, o.M.R) || MathF.Cos(Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz))) < 0.35f) continue; if (d - 0.7f * o.M.R < best) { best = d - 0.7f * o.M.R; v = o; gap = d; }
         }
-        w.Emit(EventKind.Bite, m.X, m.ChestY, m.Z, m.R, m.Id, v?.M.Id ?? -1); if (v == null || !Open) return;
+        a.BitAt = w.Time; w.Emit(EventKind.Bite, m.X, m.ChestY, m.Z, m.R, m.Id, v?.M.Id ?? -1); if (v == null || !Open) return;
         float b = Big(m.R), q = m.R / v.M.R; bool quick = v.Holder >= 0 || v.NoHold > 0 || v.Flying || v.Sweeping || v.Safe > 0;
         bool blow = !quick && a.Computer && v.Down <= 0 && w.Rng.Chance(a.Style.Blows) && (a.Parts.ArmLeft(true) || a.Parts.ArmLeft(false));
         a.Attack = blow ? Attack.Blow : quick ? Attack.Quick : Attack.Chomp; a.Phase = Phase.Reach; a.T = 0; a.Victim = v.M.Id; a.Torn = a.Missed = false;
@@ -267,12 +279,12 @@ public sealed class Brawl : IBrawl
     void StartStomp(Fighter a) { if (!CanStomp(a)) return; var m = a.M; m.Powers.Use(Power.Stomp); a.Stomping = true; m.Air = true; m.Vy = MathF.Sqrt(2 * Growth.Gravity(m.R) * StompJump * m.R); w.Emit(EventKind.Jump, m.X, m.Y, m.Z, m.R, m.Id); }
     void Stomp(Fighter a)
     {
-        var m = a.M; if (a.Down > 0) { a.Stomping = false; return; } if (m.Air) return; a.Stomping = false; m.RootedFor = MathF.Max(m.RootedFor, 0.3f * SizeTime(m.R)); int level = Math.Max(1, m.Powers.Level(Power.Stomp)); float rad = StompRadius(m.R, level); w.Emit(EventKind.Quake, m.X, m.Y, m.Z, rad, m.Id); Wave(a, m.X, m.Z, rad, StompDamage + StompPerLevel * level, StompPush, 0.6f, true);
+        var m = a.M; if (a.Down > 0) { a.Stomping = false; return; } if (m.Air) return; a.Stomping = false; m.RootedFor = MathF.Max(m.RootedFor, 0.3f * SizeTime(m.R)); int level = Math.Max(1, m.Powers.Level(Power.Stomp)); float rad = StompRadius(m.R, level); w.Emit(EventKind.Quake, m.X, m.Y, m.Z, rad, m.Id); Wave(a, m.X, m.Y, m.Z, rad, StompDamage + StompPerLevel * level, StompPush, 0.6f, true);
     }
     /// <summary>Everybody within the radius, the nearer the harder; who is in the air feels nothing of a quake.</summary>
-    void Wave(Fighter a, float x, float z, float rad, float share, float push, float stun, bool ground)
+    void Wave(Fighter a, float x, float y, float z, float rad, float share, float push, float stun, bool ground)
     {
-        if (!Open) return;
+        if (Waves < waves.Length) waves[Waves++] = new Burst(x, y, z, rad, a.M.Id, ground); if (!Open) return;
         for (int i = 0; i < n; i++)
         {
             var v = f[i]; if (v == null || v == a || !v.M.Alive || v.Safe > 0 || ground && v.M.Air) continue; float dx = v.M.X - x, dz = v.M.Z - z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, k = 1 - Num.Smooth(0.35f, 1, (d - 0.5f * v.M.R) / rad); if (k <= 0) continue;
@@ -287,9 +299,9 @@ public sealed class Brawl : IBrawl
         var m = a.M; if (!a.Able || a.Parts.Headless || a.HurtAt > w.Time - 0.02f && a.Stun > 0) { a.Charge = -1; w.Emit(EventKind.Fizzle, m.X, m.ChestY, m.Z, m.R, m.Id); return; }
         a.Charge += dt; m.RootedFor = MathF.Max(m.RootedFor, 0.05f); float turn = 1.2f / SizeTime(m.R) * dt; a.AimYaw += Math.Clamp(Num.AngDiff(a.AimYaw, m.In.AimYaw), -turn, turn); a.AimPitch += Math.Clamp(Math.Clamp(m.In.AimPitch, -1, 0.8f) - a.AimPitch, -turn, turn); m.GuardYaw = a.AimYaw; if (a.Charge < AtomicCharge(m.R)) return;
         a.Charge = -1; m.Powers.Use(Power.Atomic); int level = Math.Max(1, m.Powers.Level(Power.Atomic)); float s = MathF.Sin(m.Yaw), c = MathF.Cos(m.Yaw), cp = MathF.Cos(a.AimPitch), dx = s * cp, dy = MathF.Sin(a.AimPitch), dz = c * cp; var b = new Beam { X = m.X + s * 0.95f * m.R, Y = m.Y + 1.75f * m.R, Z = m.Z + c * 0.95f * m.R, Width = 0.6f * m.R };
-        float len = RayLength(m.R, 3) * 1.6f; if (w.Obstacles is IRayStop wall) len = MathF.Min(len, wall.Cast(b.X, b.Y, b.Z, dx, dy, dz, len)); len = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); Fighter hit = null; for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive) { float t = Meet(ref b, dx, dy, dz, o.M); if (t < len) { len = t; hit = o; } }
+        float len = RayLength(m.R, 3) * 1.6f; len = Clear(b.X, b.Y, b.Z, dx, dy, dz, len); len = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); Fighter hit = null; for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive) { float t = Meet(ref b, dx, dy, dz, o.M); if (t < len) { len = t; hit = o; } }
         float x = b.X + dx * len, y = b.Y + dy * len, z = b.Z + dz * len; w.Emit(EventKind.Blast, x, y, z, AtomicRadius(m.R, level), m.Id, hit?.M.Id ?? -1); if (Open && hit != null && hit.Safe <= 0) { Hits[m.Id & 63]++; Damage(a, hit, 10 * hit.M.Mass * HealthMass, 0, 9, dx, dz); hit.Safe = MathF.Max(hit.Safe, 0.05f); }   // the most one hit can do, and not the wave on top: a healthy one just survives it
-        Wave(a, x, z, AtomicRadius(m.R, level), AtomicBlast, 8, 0.8f, false);
+        Wave(a, x, y, z, AtomicRadius(m.R, level), AtomicBlast, 8, 0.8f, false);
     }
 
     // ---------------------------------------------------------------- the heat ray
@@ -304,11 +316,19 @@ public sealed class Brawl : IBrawl
         float off = Num.AngDiff(m.Yaw, a.AimYaw); if (MathF.Abs(off) > 0.9f) { m.GuardYaw = a.AimYaw - MathF.CopySign(0.85f, off); a.AimYaw = m.Yaw + Math.Clamp(off, -1.25f, 1.25f); } else m.GuardYaw = m.Yaw;
         ref var b = ref a.Beam; float s = MathF.Sin(a.AimYaw), c = MathF.Cos(a.AimYaw), cp = MathF.Cos(a.AimPitch), dy = MathF.Sin(a.AimPitch); b.X = m.X + s * 0.95f * m.R; b.Y = m.Y + 1.75f * m.R; b.Z = m.Z + c * 0.95f * m.R; b.Level = level; b.Width = RayWidth[level - 1] * m.R; b.Hit = -1;
         if (!(a.RayTime >= RayDraw(m.R))) { b.Lit = false; return; } b.Lit = true; if ((a.Heat -= RayDrain[level - 1] * dt) <= 0) { a.Heat = 0; a.HeatLock = RayLock; b.Lit = false; a.RayTime = 0; return; }
-        float dx = s * cp, dz = c * cp, len = RayLength(m.R, level); if (w.Obstacles is IRayStop wall) len = MathF.Min(len, wall.Cast(b.X, b.Y, b.Z, dx, dy, dz, len)); len = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); Fighter v = null;
-        for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive) { float t = Meet(ref b, dx, dy, dz, o.M); if (t < len) { len = t; v = o; } }
+        float dx = s * cp, dz = c * cp, len = RayLength(m.R, level); float open = Clear(b.X, b.Y, b.Z, dx, dy, dz, len); b.Wall = open < len; len = open; float land = Ground(b.X, b.Y, b.Z, dx, dy, dz, len); if (land < len) { len = land; b.Wall = false; } Fighter v = null;
+        for (int i = 0; i < n; i++) if (f[i] is { } o && o != a && o.M.Alive) { float t = Meet(ref b, dx, dy, dz, o.M); if (t < len) { len = t; v = o; b.Wall = false; } }
         b.Length = len; b.ToX = b.X + dx * len; b.ToY = b.Y + dy * len; b.ToZ = b.Z + dz * len; if (v == null) return; b.Hit = v.M.Id; if (!Open || v.Safe > 0) return; v.Scorched = 0.25f;
         Damage(a, v, RayDamage[level - 1] * RayPvp * MathF.Min(m.Mass, v.M.Mass * CapMass) * a.Might * (v.Braced ? Brace : 1) * dt, 0, 0.9f * dt, dx, dz);
         if (v.Down <= 0 && v.Parts.Burn(PartAt(v.M, b.ToX, b.ToY, b.ToZ), RayBurnLimb * (0.75f + 0.25f * level) * MathF.Min(2, m.R / v.M.R) * dt)) w.Emit(EventKind.Tear, b.ToX, b.ToY, b.ToZ, v.M.R, v.M.Id, m.Id);
+    }
+    /// <summary>The houses, if there are any: behind them nobody is hit by a ray.</summary>
+    public ICover Walls;
+    /// <summary>Metres along a line until a house stands in the way.</summary>
+    float Clear(float x, float y, float z, float dx, float dy, float dz, float max)
+    {
+        if (w.Obstacles is IRayStop wall) max = MathF.Min(max, wall.Cast(x, y, z, dx, dy, dz, max)); if (Walls == null) return max;
+        for (float t = 1; t < max; t += 1.5f) if (Walls.Solid(x + dx * t, y + dy * t, z + dz * t)) { if (t <= 1) return 1; float lo = t - 1.5f, hi = t; for (int i = 0; i < 4; i++) { float q = 0.5f * (lo + hi); if (Walls.Solid(x + dx * q, y + dy * q, z + dz * q)) hi = q; else lo = q; } return hi; } return max;
     }
     float Ground(float x, float y, float z, float dx, float dy, float dz, float max)
     {
