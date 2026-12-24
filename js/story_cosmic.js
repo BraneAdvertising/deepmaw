@@ -12,6 +12,8 @@ import { SUN_SWELL } from './story_carry.js';
 import { CMPF } from './scale.js';
 import SPECIES from './species/index.js';
 import { STAR_AT } from './starpct.js';
+import { albumHtml } from './story_paper.js';   /* the photographs of this story, for the credits */
+import { lifeText } from './story_carry.js';
 
 export const PLANETS = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
 export const SUN_R = 22;     // the hero must be this big (local R, tier 4) before the Sun can be swallowed (the Sun is 33 m across: normally edible from R 26.4)
@@ -150,7 +152,8 @@ class Hole {   // what is left: a black sphere, a tilted accretion disc, a pale 
     this.sg = new THREE.SphereGeometry(1, 40, 20); this.dg = new THREE.RingGeometry(1.2, 4.0, 128, 4);
     this.ball = new THREE.Mesh(this.sg, new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })); this.disc = new THREE.Mesh(this.dg, discMat()); this.disc.rotation.x = -Math.PI / 2 + 0.32; this.disc2 = new THREE.Mesh(this.dg, discMat()); this.disc2.rotation.x = 0.2; this.disc2.scale.setScalar(0.6);
     this.glow = new THREE.Sprite(spriteMat(0xcfe0ff, 0.5)); this.glow.renderOrder = 5; this.ball.renderOrder = 8; this.disc.renderOrder = 9; this.disc2.renderOrder = 9;
-    for (const o of [this.glow, this.ball, this.disc, this.disc2]) { o.frustumCulled = false; this.grp.add(onLayer(o)); }
+    for (const o of [this.glow, this.ball, this.disc, this.disc2]) { o.frustumCulled = false; this.grp.add(onLayer(o)); o.material.depthTest = false; }   /* drawn over whatever is there: the floor of the universe cut it in half, and a quasar stood before it */
+    this.ball.material.transparent = true;   /* in the same pass as its discs, after everything else */
     this.grp.scale.setScalar(1e-3);
   }
   update(rdt) {
@@ -202,14 +205,15 @@ function creditsMusic(g, len) {
 }
 
 // ================================================================================================ credits
-const CR_CSS = `#dm-credits{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden;opacity:1;transition:opacity 1.2s;cursor:pointer;font-family:var(--ui,system-ui,sans-serif);color:#e9e2ff}
+const CR_CSS = `#dm-credits figure{margin:0 auto 34px;width:min(420px,70vw)}#dm-credits figure img{display:block;width:100%;border:6px solid #e9e1cc;border-bottom-width:9px;box-sizing:border-box;transform:rotate(var(--r,-1deg))}#dm-credits figcaption{margin-top:14px;font:italic 500 15px/1.4 Georgia,'Times New Roman',serif;opacity:.85}#dm-credits{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden;opacity:1;transition:opacity 1.2s;cursor:pointer;font-family:var(--ui,system-ui,sans-serif);color:#e9e2ff}
 #dm-credits.out{opacity:0;pointer-events:none}#dm-credits .roll{position:absolute;left:0;right:0;top:100%;text-align:center;will-change:transform}
 #dm-credits h1{font:900 clamp(44px,9vw,110px)/1 var(--disp,var(--ui,system-ui));letter-spacing:.14em;color:#f3ecff;text-shadow:0 0 24px rgba(196,173,255,.9),0 0 70px rgba(120,90,255,.7);margin:0 0 10px}
 #dm-credits h2{font:800 13px/1 system-ui,sans-serif;letter-spacing:.32em;color:#9a8ad0;margin:64px 0 18px}#dm-credits .who{font:900 clamp(22px,3.4vw,34px)/1.15 var(--disp,var(--ui,system-ui));letter-spacing:.12em;margin-top:16px}
 #dm-credits .as{font:600 15px/1.4 system-ui,sans-serif;letter-spacing:.12em;opacity:.75}#dm-credits p{font:600 16px/1.6 system-ui,sans-serif;max-width:640px;margin:8px auto;opacity:.85;padding:0 20px}
 #dm-credits .end{font:900 clamp(30px,6vw,64px)/1 var(--disp,var(--ui,system-ui));letter-spacing:.3em;margin-top:120px;color:#fff}#dm-credits .skip{position:absolute;right:16px;bottom:12px;font:800 11px/1 system-ui,sans-serif;letter-spacing:.14em;opacity:.45;text-transform:uppercase}`;
 /** roll the credits over black (len seconds); resolves when they end or are skipped (any key / click after 1.5 s) */
-export function rollCredits(g, len = 38) {
+export function rollCredits(g, len = 0) {
+  const album = albumHtml(), C = g.story && g.story.carry, r = C && (C.rec || C.C); len = len || 38 + (album ? 3.2 * album.n : 0);
   return new Promise((resolve) => {
     if (typeof document === 'undefined') return resolve('none');
     if (!document.getElementById('dm-credits-css')) { const s = document.createElement('style'); s.id = 'dm-credits-css'; s.textContent = CR_CSS; document.head.appendChild(s); }
@@ -217,8 +221,10 @@ export function rollCredits(g, len = 38) {
     const sp = (k) => { const s = SPECIES[k]; return `<div class="who" style="color:${s.ui}">${s.name}</div><div class="as">${s.title}</div>`; };
     el.innerHTML = `<div class="roll"><h1>DEEPMAW</h1><div class="as">a story in thirteen bites</div>
 <h2>STARRING</h2>${sp('deepmaw')}<h2>WITH</h2>${sp('ferrox')}${sp('gormaul')}${sp('skritch')}
-<h2>ALSO APPEARING (EATEN)</h2><p>crabs, jellyfish and one brave gull · the dogs of the boardwalk · the night shift of the city police · St. Mercy hospital · the army, the cordon and Fort Calder · the harbour</p><p>the islands · the seas · the continents · the Earth · eight planets and their moons · the Sun · every star, nebula and galaxy · the universe</p>
-<h2>SOUND</h2><p>synthesised in your browser, every time</p><h2>THANK YOU FOR PLAYING</h2><div class="end">THE END</div><p style="margin-top:28px;opacity:.6">...or the first light of the next one.</p><div style="height:45vh"></div></div><div class="skip">${g.touchMode ? 'tap' : 'press any key'} to skip</div>`;
+<h2>ALSO APPEARING (EATEN)</h2><p>crabs, jellyfish and one brave gull · the dogs of the boardwalk · the night shift of the city police · St. Mercy hospital · the army, the cordon and Fort Calder · the harbor</p><p>the islands · the seas · the continents · the Earth · eight planets and their moons · the Sun · every star, nebula and galaxy · the universe</p>
+${album ? `<h2>FROM THE FILES OF THE HARBOR HERALD</h2>${album.html}` : ''}
+${r && r.eaten ? `<h2>THIS LIFE</h2><p>${lifeText(r)}</p><p>from 23 centimeters to everything there was</p>` : ''}
+<h2>MADE WITH</h2><p>three.js, and the patience of one small city</p><h2>THANK YOU FOR PLAYING</h2><div class="end">THE END</div><p style="margin-top:28px;opacity:.6">...or the first light of the next one.</p><div style="height:45vh"></div></div><div class="skip">${g.touchMode ? 'tap' : 'press any key'} to skip</div>`;
     document.body.appendChild(el); const roll = el.querySelector('.roll'), music = creditsMusic(g, len + 4), t0 = performance.now(); let done = false, raf = 0;
     const fin = (why) => { if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(to); window.removeEventListener('keydown', key, true); el.removeEventListener('pointerdown', key); music.stop(); resolve(why); };
     const key = () => { if (performance.now() - t0 > 1500) fin('skip'); };

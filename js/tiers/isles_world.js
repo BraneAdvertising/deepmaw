@@ -36,6 +36,17 @@ export class IslesWorld extends TierWorld {
     const L = this.grid[j * G + i]; let h = this.bathy ? bathyAt(this.bathy, x, z) : this.sea0; if (this.near && this.bathy) h = this.nearMix(x, z, h);   /* ---- DEEP SEA ---- the floor between the islands (js/tiers/bathy.js) */ if (L) for (let n = 0; n < L.length; n++) { const o = L[n]; if (o.dead) continue; const t = o.h(x, z); if (t > h) h = t; }
     return h;
   }
+  /** SPEED: the land at (x, z), 0 on the sea: heightAt without the floor (the floor is never above 0) */
+  landTop(x, z) {
+    if (this.gDirty !== false) this.buildGrid(); const G = this.gN, E = this.gE, K = this.gK; let i = ((x + E) * K) | 0, j = ((z + E) * K) | 0; if (i < 0) i = 0; else if (i >= G) i = G - 1; if (j < 0) j = 0; else if (j >= G) j = G - 1;
+    const L = this.grid[j * G + i]; let h = 0; if (L) for (let n = 0; n < L.length; n++) { const o = L[n]; if (o.dead) continue; const t = o.h(x, z); if (t > h) h = t; } return h;
+  }
+  /** SPEED: is the water at (x, z) deeper than d? The islands first; the floor from the stored map where that is far deeper than asked, worked out only where it is close */
+  isSea(x, z, d) {
+    if (this.gDirty !== false) this.buildGrid(); const G = this.gN, E = this.gE, K = this.gK; let i = ((x + E) * K) | 0, j = ((z + E) * K) | 0; if (i < 0) i = 0; else if (i >= G) i = G - 1; if (j < 0) j = 0; else if (j >= G) j = G - 1;
+    const L = this.grid[j * G + i]; if (L) for (let n = 0; n < L.length; n++) { const o = L[n]; if (!o.dead && o.h(x, z) >= -d) return false; }
+    if (!this.bathy) return this.sea0 < -d; const b = bathyAt(this.bathy, x, z); return !this.near || b < -4 * d - 150 * this.unit ? b < -d : this.nearMix(x, z, b) < -d;
+  }
   /** OPEN SEA: round the home island the floor is the city world's own (js/farsea.js), so nothing under a swimmer moves when the city becomes an island of this sea; it runs
    *  into this world's floor b between 4.6 and 7 km out. The other islands stand on steep flanks there, as they do on the city's horizon (guestTop) */
   nearMix(x, z, b) {

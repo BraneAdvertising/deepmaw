@@ -1,6 +1,7 @@
 // THE SCALE LADDER: tier table (+ display-size mapping + unit formatting) and TierRuntime (pregen, trigger, cinematic, swap/rebase, rival rebasing).
 // Each tier is the same game replayed at a new scale: local R stays in ~[1.4, 30]; at rAsc the world is replaced by the next tier's world and R drops to rStart.
 // Only the displayed (logical) size keeps growing: dispH(R, tier). The tierDef contract is documented in js/tiers/README.md.
+import { apart } from './apart.js';
 import { UNITS, fmtImpLen } from './units.js';   /* the Units setting */
 import * as THREE from 'three';
 import { TIERS } from './tiers/index.js';
@@ -408,8 +409,10 @@ export class TierRuntime {
     activateTierKinds(to); nw.attach(g.scene); g.scene.add(pack.grp); g.fx.carry = true; try { this.adopt(pack); } finally { g.fx.carry = false; } if (pm) { g.projMesh = pm; pm.count = 0; }
     if (S.after) S.after(g, pack);
     // 4. every monster: same place, same pose, same relative size
+    const far = to === 4 && !g.net ? g.monsters.filter((m) => m !== P && m.alive && Math.hypot(m.x - P.x, m.z - P.z) > 5 * (P.R + m.R)) : null;
     for (const m of g.monsters) this.rescaleOne(m, K, B, O, S, g);
     for (const m of g.monsters) { m.leftBehind = !g.net && m !== P && m.alive && m.R < 0.2 * P.R; if (g.net && m !== P && m.alive) this.netCatchUp(m, P, B); }   /* ONLINE: two players, nobody is left behind (see netCatchUp) */
+    if (far && far.length) apart(g, far.filter((m) => !m.leftBehind));   /* the map has curled into a ball: who was on the other side of the world stood next to the hero. One it was near to stays */
     // 5. particles, debris, marks on the ground, rings and spray on the sea; then the camera
     g.fx.rescale(K, O); if (g.waterfx) g.waterfx.rescale(K, O, nw);
     g.camTarget.multiplyScalar(K); if (g.camCur) g.camCur.multiplyScalar(K); g.camDist *= K; if (g._armDd !== undefined) g._armDd *= K; g.camera.position.multiplyScalar(K); g.zoomK = 1;
@@ -438,7 +441,7 @@ export class TierRuntime {
     m.x *= K; m.z *= K; m.y *= K; m.groundY *= K; m.vx *= K; m.vz *= K; m.vy *= K; m.kx *= K; m.kz *= K; if (m.startPos) { m.startPos.x *= K; m.startPos.z *= K; }
     if (O) { m.x += O.x; m.z += O.z; m.y += O.y; m.groundY += O.y; if (m.startPos) { m.startPos.x += O.x; m.startPos.z += O.z; } }
     { const w = m.swim; if (w) { for (const k of ['vyS', 'vMaxL', 'heave', 'bobV', 'offY', 'hi', 'lo', 'G', 'netY']) if (typeof w[k] === 'number') w[k] *= K; if (w.br) { w.br.G *= K; w.br.v0 *= K; } } }   // a swimmer's own speeds and heights: left in the old unit, a sink rate of a few cm/s became a plunge of a third of the body
-    m.toy = null; m.lastTier = m.tierOf(m.R); m._prevR = m.R; m._lodFar = false; m.eatBudget = 0; m.updateMouth(); m.applyTransform();
+    m.toy = null; if (m.sw) m.sw.fresh = true; /* MOVES: the tail's last line is in the old numbers: the sweep struck across the whole map */ m.lastTier = m.tierOf(m.R); m._prevR = m.R; m._lodFar = false; m.eatBudget = 0; m.updateMouth(); m.applyTransform();
     if (m.brain) { const b = m.brain; b.goal = null; b.goalT = 0; b.tgt = null; b.rival = null; if (b.bl) b.bl.clear(); b.arriveT = 0; b.eligTier = -99; b.elig = []; b.stuckT = 0; b.lastPos = { x: m.x, z: m.z }; b.unT = 0; b.catchT = 0; }
   }
   dropOld(old) {
@@ -478,6 +481,7 @@ export class TierRuntime {
   startSpot(i, rival) { const sp = this.startPack.spawns, s = sp[i % sp.length], B = this.def; return { x: s.x, z: s.z, yaw: s.yaw, R: B.rStart * (rival ? 0.9 : 1) }; }
   afterStart(mons) {
     const B = this.def; for (const m of mons) { m.maxForm = 3; m.model.form = 3; m.startMass = rToMass(B.rStart); m.lastTier = m.tierOf(m.R); m._prevR = m.R; m.intro = Math.min(m.intro, 1.4 + 0.3 * m.id); }
+    if (!this.g.net) apart(this.g, mons);
   }
 
   // ---------- rebasing ----------
@@ -501,6 +505,7 @@ export class TierRuntime {
       // 0.8 rStart: Monster clamps mass >= 0.5 startMass (R >= 0.794 rStart); a smaller target would be silently raised on its first update
       const Rn = Math.max(B.rStart * clamp(m.R / A.rTop, 0.3, 1.3), fl, 0.8 * B.rStart); this.rebaseOne(m, Rn, B, sp[i % sp.length], world);
     });
+    if (!g.net) apart(g);   /* js/apart.js: no rival beside the hero in the new world */
   }
   rebaseOne(m, Rn, B, s, world) {
     const old = m.R, newMass = rToMass(Rn), f = newMass / m.mass, peakRatio = Math.max(1, m.peakR / old);
