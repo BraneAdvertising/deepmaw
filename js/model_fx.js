@@ -134,6 +134,12 @@ if ( dmAn != 0.0 ) { float c = cos( dmAn ), s = sin( dmAn ); objectNormal.yz = v
   vec3 objectTangent = vec3( tangent.xyz );
 #endif
 `;
+/* a crumpled car, a bent pole; also in the shadow (plantDepth) */
+const DENT_GLSL = `if ( dmDent > 0.5 ) { vec3 q = position; float h1 = dmHash * 6.283;
+  if ( dmDent < 3.5 ) { float k = dmDent * 0.333, top = smoothstep( 0.75, 1.35, q.y ); vec3 w = sin( q.yzx * vec3( 5.3, 4.1, 3.7 ) + h1 + q.zxy * 2.3 );   /* a crumpled car: the roof comes down on one side, panels buckle, the nose or the tail is pushed in */
+    q.y -= top * k * ( 0.30 + 0.16 * sin( q.x * 1.9 + h1 ) + 0.14 * sin( q.z * 2.3 + h1 * 2.0 ) ) * min( q.y, 2.2 ) * 0.8; q += w * vec3( 0.06, 0.05, 0.08 ) * k * smoothstep( 0.2, 0.5, q.y ); float e = q.x * ( h1 > 3.1 ? 1.0 : - 1.0 ), ex = max( e - 1.05, 0.0 ); q.x -= ( h1 > 3.1 ? 1.0 : - 1.0 ) * ex * 0.34 * k; q.y += ex * ex * 0.16 * k * smoothstep( 0.5, 0.9, q.y ); }
+  else { float k = ( dmDent - 3.0 ) * 0.25, b = max( q.y - 0.7, 0.0 ); float a = k * 0.42 * b / ( 1.0 + 0.12 * b ); q.x += sin( h1 ) * a * b * 0.42; q.z += cos( h1 ) * a * b * 0.42; q.y -= a * a * b * 0.16; }   /* a bent pole */
+  transformed += q - position; }`;
 const BEGIN_VERT = `
 vec3 transformed = vec3( position );
 if ( dmHide > 1.5 && position.y < dmJy ) transformed.x *= 0.3 + 0.7 * smoothstep( dmJy - 0.3, dmJy, position.y );   /* both hands meet in front (a phone) or on the head */
@@ -145,11 +151,7 @@ if ( dmAng != 0.0 ) { float c = cos( dmAng ), s = sin( dmAng ); vec2 q = transfo
 #endif
 vDmOP = position;
 #ifdef USE_INSTANCING
-if ( dmDent > 0.5 ) { vec3 q = position; float h1 = dmHash * 6.283;
-  if ( dmDent < 3.5 ) { float k = dmDent * 0.333, top = smoothstep( 0.75, 1.35, q.y ); vec3 w = sin( q.yzx * vec3( 5.3, 4.1, 3.7 ) + h1 + q.zxy * 2.3 );   /* a crumpled car: the roof comes down on one side, panels buckle, the nose or the tail is pushed in */
-    q.y -= top * k * ( 0.30 + 0.16 * sin( q.x * 1.9 + h1 ) + 0.14 * sin( q.z * 2.3 + h1 * 2.0 ) ) * min( q.y, 2.2 ) * 0.8; q += w * vec3( 0.06, 0.05, 0.08 ) * k * smoothstep( 0.2, 0.5, q.y ); float e = q.x * ( h1 > 3.1 ? 1.0 : - 1.0 ), ex = max( e - 1.05, 0.0 ); q.x -= ( h1 > 3.1 ? 1.0 : - 1.0 ) * ex * 0.34 * k; q.y += ex * ex * 0.16 * k * smoothstep( 0.5, 0.9, q.y ); }
-  else { float k = ( dmDent - 3.0 ) * 0.25, b = max( q.y - 0.7, 0.0 ); float a = k * 0.42 * b / ( 1.0 + 0.12 * b ); q.x += sin( h1 ) * a * b * 0.42; q.z += cos( h1 ) * a * b * 0.42; q.y -= a * a * b * 0.16; }   /* a bent pole */
-  transformed += q - position; }
+` + DENT_GLSL + `
 #endif
 ` + (LO ? '' : `if ( dmSurf > 4.5 && dmSurf < 9.5 ) {
   #ifdef USE_INSTANCING
@@ -307,9 +309,13 @@ let plantD = null; export function plantDepth() {
 #ifdef USE_INSTANCING
 M = modelMatrix * instanceMatrix;
 #endif
-if ( s > 4.5 && s < 9.5 ) transformed = dmPlant( position, normal, s, aFx, M ); }`);
+if ( s > 4.5 && s < 9.5 ) transformed = dmPlant( position, normal, s, aFx, M );
+#if defined( USE_INSTANCING ) && defined( USE_INSTANCING_COLOR )
+else { vec3 ic = instanceColor.xyz; float dmDent = floor( ic.b * 0.5 + 0.001 ); if ( dmDent > 0.5 ) { ic.b -= 2.0 * dmDent; ic.g -= 2.0 * floor( ic.g * 0.5 + 0.001 ); float dmHash = fract( dot( ic, vec3( 61.7, 113.3, 197.9 ) ) + ( min( ic.r, ic.g ) > 0.999 ? dot( instanceMatrix[3].xz, vec2( 0.371, 0.619 ) ) : 0.0 ) ); ` + DENT_GLSL + ` } }
+#endif
+ }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmCd; uniform sampler2D uDmLeafT;').replace('#include <map_fragment>', '#include <map_fragment>\nif ( vDmCd.z > 7.5 && vDmCd.z < 9.5 && texture2D( uDmLeafT, vec2( ( clamp( vDmCd.x * 0.5 + 0.5, 0.004, 0.996 ) + step( 8.5, vDmCd.z ) ) * 0.5, vDmCd.y * 0.5 + 0.5 ) ).r < 0.36 ) discard;'); };
-  plantD.customProgramCacheKey = () => 'dm-plant-depth-2'; return plantD;
+  plantD.customProgramCacheKey = () => 'dm-plant-depth-3'; return plantD;
 }
 
 /** a stand-in with the plant shadow as its material, never drawn: the warm-up compiles what hangs in the scene, and a shadow material only shows up there in the first shadow it casts */
