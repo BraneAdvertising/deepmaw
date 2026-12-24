@@ -268,7 +268,7 @@ export class Monster {
     let nx = this.x + (this.vx * gait + this.kx) * dt, nz = this.z + (this.vz * gait + this.kz) * dt; if (this.sw) { const q = sweepStep(this) * R; if (this.sw.kind === 'torso') { this.vx = Math.sin(this.yaw) * q; this.vz = Math.cos(this.yaw) * q; /* FERROX really walks these steps */ } nx = this.x + (Math.sin(this.yaw) * q + this.kx) * dt; nz = this.z + (Math.cos(this.yaw) * q + this.kz) * dt; }
     const turnMax = lerp(7, 1.25, hv) / (1 + 0.012 * Math.max(0, hR - 9));
     if (face) { const gd = angDiff(this.yaw, this.guardYaw), rt = clamp(gd * 5, -Math.min(turnMax, 3.2), Math.min(turnMax, 3.2)); this.guardW = damp(this.guardW || 0, rt, 7, dt); this.yaw += this.guardW * dt; this.anim.turn = damp(this.anim.turn, clamp(gd * 0.8, -1, 1), 6, dt); }
-    else if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { this.yaw += clamp(hd * 5 * dt, -turnMax * dt, turnMax * dt); this.anim.turn = damp(this.anim.turn, clamp(hd * 0.8, -1, 1), 6, dt); }
+    else if (hv > 0 && want && can && this.whirlT <= 0 && !this.breathOn) { if (this.swim && this.swim.on) this.yaw += clamp(hd * 5 * dt, -turnMax * dt, turnMax * dt); else { this.turnW = damp(this.turnT === undefined || G.t - this.turnT > 0.2 || G.t < this.turnT ? 0 : this.turnW, clamp(hd * 3.4, -turnMax, turnMax), 8, dt); this.turnT = G.t; const w = lerp(clamp(hd * 5, -turnMax, turnMax), this.turnW, hv), pv = 0.6 * hv * (this.model.kz && this.model.kz.shift || 0) * R * w * dt; this.yaw += w * dt; nx += Math.cos(this.yaw) * pv; nz -= Math.sin(this.yaw) * pv; }   /* MOVEMENT: a heavy body gathers way into a turn and turns about its middle (the jaws swing round), not about its own mouth */ this.anim.turn = damp(this.anim.turn, clamp(hd * 0.8, -1, 1), 6, dt); }
     else if (spd > 0.5 * Math.max(0.2, skR(R)) && can && !rooted) { const ty = Math.atan2(this.vx, this.vz); const before = this.yaw; this.yaw = dampAngle(this.yaw, ty, (this.swim && this.swim.on ? 3.2 : 9) / (1 + 0.02 * heavyR(R)), dt);   /* SWIM: a long body swims round in an arc, it does not spin on the spot */  this.anim.turn = damp(this.anim.turn, clamp(angDiff(before, ty) * 0.8, -1, 1), 6, dt); } else if (!firing) this.anim.turn = damp(this.anim.turn, 0, 6, dt);
     // collisions: buildings (small), big entities, other monsters
     const p = { x: nx, z: nz };
@@ -290,8 +290,8 @@ export class Monster {
     const g = this.ground(this.x, this.z, this.y); this.groundY = g; const floorY = wadeFloor(G.world, g, R, this.x, this.z); /* ---- P1:water ---- feet under the surface at every size */
     const depth = Math.max(0, SEA - g); this.inWater = depth > 0.15 * R; this.wading = clamp((depth - 0.12 * R) / (1.0 * R), 0, 1);
     const wasAir = this.air;
-    if (this.swim && this.swim.step(this, g, floorY, dt)) { /* STORY:water a swimmer floats, dives and lunges (js/swim.js; only monsters given a Swimmer) */ }
-    else if (this.stompState === 1 || this.vy > 0 || this.y > floorY + 0.15 * UNIT.u + 0.1 * R * smoothstep(10, 60, R / UNIT.u) /* a giant walking downhill steps down, it does not take off */) {
+    if (this.swim && this.swim.step(this, g, floorY, dt)) { /* STORY:water a swimmer floats, dives and lunges (js/swim.js; only monsters given a Swimmer) */ if (this.thrown && !this.air) this.thrown = null; }
+    else if (this.stompState === 1 || this.vy > 0 || this.thrown /* down to the ground, or it never crashes */ || this.y > floorY + 0.15 * UNIT.u + 0.1 * R * smoothstep(10, 60, R / UNIT.u) /* a giant walking downhill steps down, it does not take off */) {
       this.vy -= jumpG(R) * dt; this.y += this.vy * dt; this.air = true;
       if (this.y <= floorY) { this.y = floorY; this.air = false; if (this.thrown) crash(G, this); if (this.vy < -4 * UNIT.u) this.land(-this.vy / UNIT.u); this.vy = 0; if (this.stompState === 1) { this.stompState = 0; this.shockwave(); } }
     } else { this.air = false; const k = this.y < floorY ? 1 - Math.exp(-22 * dt) : 1 - Math.exp(-30 * dt); this.y += (floorY - this.y) * k; if (Math.abs(this.y - floorY) < 0.005) this.y = floorY; }
@@ -431,8 +431,8 @@ export class Monster {
         let got = 0, gx = 0, gy = 0, gz = 0, ng = 0;
         for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
           const px = b.x0 + (i + 0.5) * bs, py = b.baseY + (j + 0.5) * bs, pz = b.z0 + (k + 0.5) * bs;
-          const dx = px - cx, dy = py - cy, dz = pz - cz; if (dx * dx + dy * dy + dz * dz > rz * rz) continue;
-          const n = b.eatBlock(i, j, k, L, null); if (!n) continue;
+          const dx = px - cx, dy = py - cy, dz = pz - cz, rd = Math.sqrt(dx * dx + dy * dy + dz * dz), rq = rd <= rz ? rz + 0.3 * bs : rz - 0.3 * bs; /* a block is taken when its middle is in reach, as ever; its far corners stay, and of the next blocks what lies well inside goes: a round hole */ if (rd > (L ? rz + 0.57 * bs : rz)) continue;
+          const n = b.eatBlock(i, j, k, L, null, cx, cy, cz, rq); if (!n) continue;
           got += n; ng++; gx += px; gy += py; gz += pz;
           const x0 = i * s, y0 = j * s, z0 = k * s;
           G.ents.removeInCells(b, x0, y0, z0, x0 + s, y0 + s, z0 + s, (e) => { this.gain(e.mass, e.cat, 1, e); G.eatenMass += e.mass; G.onEat(this, e); });

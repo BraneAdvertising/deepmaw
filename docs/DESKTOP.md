@@ -13,7 +13,7 @@ For playtests use `DEEPMAW with all chapters.cmd` in the same folder: every stor
 
 **From the source folder:** install Node.js 22 or newer from nodejs.org, then double-click `desktop\play-from-source.cmd`. The first start downloads Electron (about 130 MB).
 
-Keys of the app: **F11** or **Alt+Enter** full screen / window. **Quit** is on the title screen.
+Keys of the app: **F11** or **Alt+Enter** full screen / window. **F12** saves a picture to Pictures / DEEPMAW. **Quit** is on the title screen and in the pause menu.
 
 **Take the browser save along:** in the browser version (beta for now) open Settings, press *Copy my save for the PC app*; in the app open Settings, press *Bring my save from the browser*, then *Paste it*.
 
@@ -43,7 +43,7 @@ Sizes (round 33): game files 191 MB (models 144, sounds 44), Windows folder 500 
 | Sound | browsers wait for a click | starts by itself, also for a player with only a gamepad |
 | Loss of focus | the game pauses on `blur`; not if the focus went while a world was loading | pauses in both cases and goes silent |
 | `navigator.clipboard`, `wakeLock`, vibration | optional everywhere | clipboard for the save; the app keeps the screen awake while it has the focus |
-| `meta name="claude:search"` in `index.html` | text for claude.ai's search | unused. It compares the game with another company's title: take it out of a store build |
+| `meta name="claude:search"` in `index.html` | text for claude.ai's search | taken out when the app is packed |
 | Address flags (`?beta=1`, `?q=`, `?tier=`...) | for tests | cannot be typed in the app; `--beta` on the command line sets that one |
 
 **The platform layer is `js/platform.js`.** It runs before `js/main.js`. Without `window.dmDesktop` (every web page) it does nothing, except in the beta, where it adds the *Copy my save for the PC app* link to Settings. `js/channel.js` decides that, as for the other beta features.
@@ -51,13 +51,22 @@ Sizes (round 33): game files 191 MB (models 144, sounds 44), Windows folder 500 
 ### Saves
 - Windows: `%APPDATA%\DEEPMAW\saves\save.json`. Linux: `~/.config/DEEPMAW/saves/save.json`.
 - Written to a temporary file, flushed to the disk, then renamed over the old one; the save before it stays as `save.bak.json`. A checksum finds damage: then the game takes the good copy, tells the player, and keeps the bad file as `save.damaged.json`.
-- An import keeps the old save as `save.before-import.json`.
+- **Older saves** (Settings) goes back to an earlier one. They lie in `backups/` beside `saves/`: the first save of each day (ten days) and the save as it was just before chapters were lost (ten). They are also the last resort when every file in `saves/` is damaged.
+- An import keeps the old save as `save.before-import.json` too.
 - Not in the save, because they belong to one computer: display settings (`display.json`), drawn monster portraits, the flight recorder. `log.txt` in the same folder holds errors and the graphics card's name: ask for it with bug reports.
 
 ### Display
 - **Full screen** is a borderless window over the whole screen. Chromium has no "exclusive" full screen, so there is no third mode; switching to another program is instant.
 - **Resolution** 100 / 85 / 70 / 55 % scales the picture inside the window; menus stay sharp. It multiplies with the graphics level's own limit and with the automatic governor.
-- The game follows the monitor's refresh rate. From 100 Hz on, a **Frame limit** (60, from 200 Hz also 120) appears, for quiet laptops. There is no limit of 30: the governor would read it as a slow computer and lower the picture.
+- **Monitor** (only with more than one): numbered from left to right. Full screen returns to the chosen one at the next start and when it is plugged in again; if it is gone the game moves to one that is there. F11 in a window goes full screen on the monitor the window is on.
+- The game follows the monitor's refresh rate. **Frame limit** offers the rates that divide it evenly (144: 72, 48, 36; 60: 30), so every picture stays equally long. The governor is told about it and does not take it for a slow computer. Title screen and pause draw at about 60.
+
+### When it goes wrong
+- **Crash:** the game process starts again by itself, the title screen says so and offers the report. A second crash within three minutes asks: safe start, normal start or quit.
+- **Report:** `crashes/crash-<time>.txt` in the data folder (`%APPDATA%\DEEPMAW`, `~/.config/DEEPMAW`): reason, version, computer, end of the log, the game's flight recorder; the player's home folder is written as `~`. The newest ten stay. `crashes/dumps` holds Chromium's memory pictures for a developer. Nothing is sent.
+- **Cut off** (killed, power cut): `running.json` was still there, so the next start says it and writes a report.
+- **Safe start:** `--safe`, or offered after two starts in a row that never reached the title screen. Window, low graphics, 55 % resolution; the player's own display settings stay in the file until changed.
+- **No answer** for 20 s: a question, wait, start again or quit.
 
 ### Graphics card
 The app asks Chromium for the fast card on laptops with two, ignores Chromium's list of "bad" drivers, and shows the name of the card in use at the bottom of Settings. Drawing without the card brings a warning; no WebGL 2 at all brings a message that says what to install, not a black window.
@@ -101,4 +110,4 @@ Escape opens the pause menu and frees the mouse in one press, as in the browser.
 
 ## Tests
 
-`node tools/test/desktop.js` serves the packed file layout to Chromium through the app's own server code. `APP=1 node tools/test/desktop.js` runs the packed Linux app itself (needs `npm run pack:linux` and Xvfb). Both block or refuse everything outside.
+`node tools/test/desktop.js` serves the packed file layout to Chromium through the app's own server code. `APP=1 node tools/test/desktop.js` runs the packed Linux app itself (needs `npm run pack:linux` and Xvfb). Both block or refuse everything outside. `APP=1 PART=bad` kills, crashes and hangs the packed app and checks what the player finds afterwards. By hand: `tools/dev/app.js` starts it with a window manager (`miniwm.py`) and takes pictures, `tools/dev/xkey.py` presses real keys.
