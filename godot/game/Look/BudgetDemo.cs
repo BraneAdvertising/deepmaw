@@ -17,7 +17,7 @@ public partial class BudgetDemo : Node3D
     public static readonly Spot[] Spots =
     {
         new("beach",  "beach, R 0.4",          0.4f, float.NaN, float.NaN, float.NaN, 0.2f), new("walk",   "street, R 0.8", 0.8f, 6, 60, MathF.PI, 0.2f), new("street", "street, R 3", 3, 60, 72, -MathF.PI / 2, 0.22f), new("houses", "street, R 8", 8, 0, 100, MathF.PI, 0.24f),
-        new("town",   "over the town, R 20",   20, 0, 260, MathF.PI, 0.45f), new("isles",  "isles, R 100", 100, 0, 700, MathF.PI, 0.3f), new("under",  "under water, R 3", 3, float.NaN, float.NaN, float.NaN, -0.1f), new("fight",  "fight with ray, R 8", 8, 0, 100, MathF.PI, 0.24f, true),
+        new("town",   "over the town, R 20",   20, 0, 260, MathF.PI, 0.45f), new("skyline", "over the town, looking ahead, R 20", 20, 0, 200, MathF.PI, 0.24f), new("isles",  "isles, R 100", 100, 0, 700, MathF.PI, 0.3f), new("under",  "under water, R 3", 3, float.NaN, float.NaN, float.NaN, -0.1f), new("fight",  "fight with ray, R 8", 8, 0, 100, MathF.PI, 0.24f, true),
     };
     Main main; Spot spot; int frame; bool still; Rid vp; readonly List<(string name, Node3D node)> views = new(); readonly List<(string name, Count c)> shares = new(); Count all, noShadow; DirectionalLight3D sun; int turn = -1;
     readonly record struct Count(long Tris, long Calls, long ShadowTris, long ShadowCalls) { public static Count operator -(Count a, Count b) => new(a.Tris - b.Tris, a.Calls - b.Calls, a.ShadowTris - b.ShadowTris, a.ShadowCalls - b.ShadowCalls); public override string ToString() => $"{Tris}|{Calls}|{ShadowTris}|{ShadowCalls}"; }
