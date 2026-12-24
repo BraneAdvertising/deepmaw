@@ -18,7 +18,7 @@ public partial class FilmView : CanvasLayer
     public void Step(float dt, bool scene, string key)
     {
         t += dt; shown = scene ? shown + dt : 0; bars = Mathf.MoveToward(bars, scene ? 1 : 0, dt * 2.5f); if (!scene) { darkTo = 0; rate = 2; Film = false; } dark = Mathf.MoveToward(dark, darkTo, rate * dt); black.Color = new Color(0, 0, 0, dark);
-        var size = GetViewport().GetVisibleRect().Size; float h = MathF.Max(0, (size.Y - size.X / 2.35f) / 2) * bars * bars * (3 - 2 * bars); top.OffsetBottom = h; low.OffsetTop = -h; Bar = h; film.Visible = Film; if (Film) { look.SetShaderParameter("clock", t); look.SetShaderParameter("flash", Flash); }
+        var size = GetViewport().GetVisibleRect().Size; float h = MathF.Max(0, (size.Y - size.X / 2.35f) / 2) * bars * bars * (3 - 2 * bars); top.OffsetBottom = h; low.OffsetTop = -h; Bar = h; film.Visible = Film; if (Film) { look.SetShaderParameter(Names.Of("clock"), t); look.SetShaderParameter(Names.Of("flash"), Flash); }
         cardAge += dt; card.Visible = cardAge < cardFor; card.Modulate = new Color(1, 1, 1, Math.Clamp(MathF.Min(cardAge / 0.45f, (cardFor - cardAge) / 0.5f), 0, 1)); skip.Visible = scene && shown > 1; skip.Text = key; skip.Modulate = new Color(1, 1, 1, Math.Clamp(shown - 1, 0, 1));
     }
 }

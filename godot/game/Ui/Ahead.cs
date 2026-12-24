@@ -8,7 +8,7 @@ namespace Deepmaw.Ui;
 public static class Ahead
 {
     static readonly Dictionary<string, Resource> have = new(); static readonly HashSet<string> asked = new();
-    static IEnumerable<string> Files(Species s) { for (int i = 0; i < 4; i++) { string f = $"res://assets/kaiju/{s.ToString().ToLowerInvariant()}_f{i}.glb"; if (ResourceLoader.Exists(f)) yield return f; } }
+    static IEnumerable<string> Files(Species s) { for (int i = 0; i < 4; i++) { string f = KaijuModel.File(s, i); if (ResourceLoader.Exists(f)) yield return f; } }
     public static void Want(Species s) { foreach (var f in Files(s)) if (!have.ContainsKey(f) && asked.Add(f)) ResourceLoader.LoadThreadedRequest(f); }
     /// <summary>To be called once a picture: takes over what is ready.</summary>
     public static void Look()

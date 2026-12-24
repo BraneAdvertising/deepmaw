@@ -13,3 +13,4 @@ assets/kaiju/*.webp.import
 !assets/kaiju/*_torn.webp
 !assets/kaiju/*_when.webp
 build.txt
+assets/kaiju/joined/

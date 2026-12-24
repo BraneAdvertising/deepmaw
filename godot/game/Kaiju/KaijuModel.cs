@@ -11,9 +11,12 @@ public sealed class KaijuModel
 {
     public readonly Rig Rig; readonly string path; readonly Species who; static readonly Color[] light = { new(0.22f, 0.94f, 1), new(1, 0.23f, 0.29f), new(1, 0.69f, 0.23f), new(0.71f, 1, 0.23f) }; static readonly Dictionary<(Species, int), KaijuModel> made = new();
     public static KaijuModel Of(Species s, int form) => made.TryGetValue((s, form), out var m) ? m : made[(s, form)] = new KaijuModel(s, form);
+    /// <summary>The model of a form: in an exported game the one that is joined already (KaijuBake), in a working copy the .glb.</summary>
+    public static string File(Species s, int form) { string n = $"{s.ToString().ToLowerInvariant()}_f{form}", j = $"{Joined}{n}.scn"; return ResourceLoader.Exists(j) ? j : $"res://assets/kaiju/{n}.glb"; }
+    public const string Joined = "res://assets/kaiju/joined/";
     KaijuModel(Species s, int form)
     {
-        who = s; path = $"res://assets/kaiju/{s.ToString().ToLowerInvariant()}_f{form}.glb"; var scene = GD.Load<PackedScene>(path).Instantiate(); var bones = Find<Skeleton3D>(scene); int n = bones.GetBoneCount(); var names = new string[n]; var up = new int[n]; var off = new System.Numerics.Vector3[n];
+        who = s; path = File(s, form); var scene = GD.Load<PackedScene>(path).Instantiate(); var bones = Find<Skeleton3D>(scene); int n = bones.GetBoneCount(); var names = new string[n]; var up = new int[n]; var off = new System.Numerics.Vector3[n];
         for (int i = 0; i < n; i++) { names[i] = bones.GetBoneName(i); up[i] = bones.GetBoneParent(i); var o = bones.GetBoneRest(i).Origin; off[i] = new(o.X, o.Y, o.Z); }
         var mouth = new System.Numerics.Vector3(0, -0.14f, 0.87f); foreach (var a in scene.FindChildren("*anchor_mouth*", "Node3D", true, false).OfType<Node3D>()) { mouth = new(a.Position.X, a.Position.Y, a.Position.Z); break; }
         Rig = new Rig(names, up, off, mouth, s); scene.Free();
@@ -31,7 +34,7 @@ public sealed class KaijuModel
     /// <summary>The model's own pictures in the shader that can also show wounds and the charge (shaders/kaiju_skin.gdshader).</summary>
     ShaderMaterial Hide(StandardMaterial3D b)
     {
-        var h = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_skin.gdshader"), ResourceName = b.ResourceName }; string more = path[..^4]; Texture2D T(string n) => GD.Load<Texture2D>(more + n + ".webp");
+        var h = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_skin.gdshader"), ResourceName = b.ResourceName }; string more = $"res://assets/kaiju/{System.IO.Path.GetFileNameWithoutExtension(path)}"; /* the model itself may be the joined one */ Texture2D T(string n) => GD.Load<Texture2D>(more + n + ".webp");
         h.SetShaderParameter("skin", b.AlbedoTexture); h.SetShaderParameter("relief", b.NormalTexture); h.SetShaderParameter("orm", b.RoughnessTexture); h.SetShaderParameter("light", b.EmissionTexture); h.SetShaderParameter("bump", b.NormalScale); h.SetShaderParameter("hurt_skin", T("_hurt")); h.SetShaderParameter("hurt_relief", T("_torn")); h.SetShaderParameter("when", T("_when"));
         h.SetShaderParameter("colour", light[(int)who]); h.SetShaderParameter("machine", who == Species.Ferrox ? 1f : 0f); h.SetShaderParameter("hurt", 0f); h.SetShaderParameter("charge", 0f); return h;
     }
