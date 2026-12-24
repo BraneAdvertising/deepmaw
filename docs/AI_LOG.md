@@ -3657,6 +3657,19 @@ Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above
 **Tests:** builds; no core file changed, so the core tests were not run again.
 **Not verified:** a real card; a climb in motion (only still pictures at five sizes); that the zigzag itself is gone (the same storm not taken again yet); online; programs.sh; everything above 130 km from the hero, where the sea's mesh ends.
 
+## 2026-12-24 Port, STREET lane, step 4: cars fly and lie dented, people sit, 3000 people and 500 cars (branch h33/city, on port/next 97ed7084)
+
+- **Goal (from the lead session):** benches and tables, cars that crash and are thrown, dents, then more people and cars; a cheaper road for Low and Medium behind one switch in the level table; take entries out of this log that stand here twice word for word.
+- **Rules:** `godot/core/Street/Wrecks.cs` (new): blows from the events of the step (landing, sweep, blast, body) throw cars and people; cars turn over, get dents on the side that was hit, lie there and are towed away after 75 s when no monster is within 160 m. `Seat`: people on benches and at tables. Walkers see tables, benches, bins and tubs ahead and go round them; no group talks in the middle of a table any more (seen in a picture, then fixed). `Crowd.cs` (3000 people, 500 cars), `Mind.cs`, `core/Sim/World.cs` (`Fresh`: first event of this step), `core/World/Populate.cs`.
+- **Drawing:** `game/Street/CrowdView.cs`, `shaders/street/car.gdshader` (dents, cracked glass, scraped paint, flat), far steps of cars begin earlier. `game/Look/Quality.cs` `LookLevel.Road`: Low 0 plain, Medium 1 patches and drains, High and Ultra 2 everything; `game/World/IslandView.cs` hands it to `shaders/city/ground.gdshader`. In the merge the function `lanes` became `carriageway`, because port/next has a map of that name now.
+- **Tools and tests:** `game/Street/StreetDemo.cs` (`--blow=x,z,size,when`, `--find=wreck|flat|sit`), `test/StreetChecks.cs` (landing; walking round things). Picture: `docs/art/port/street_4.jpg`.
+- **Tests after the merge:** `dotnet run --project godot/test`: 223 passed, 0 failed. Landing: 9 cars and 11 people in the air, up to 2.1 m; 30 s later 9 cars lie there, 0 inside houses; 0 bytes. 3 of 27900 looks found somebody standing in a table, bench, bin or tub. The street lives: 2152 of 3000 people and 473 of 500 cars moved, 3 in walls, 1.233 ms a step (first version of the walking round: 4.8 to 5.6 ms, that test failed; now one cell per look).
+- **Cost, people, vehicles, animals and things with shadows (software card):** High 118 calls / 932k triangles, 128 / 985k (pavement of the boulevard, just under the million), 68 / 490k from 60 m up; Low 37 / 264k.
+- **This log:** 6 entries taken out that stood here a second (third, fourth) time word for word, 83 lines; the first of each stays. Entries with the same heading but other text are left alone.
+- **Not verified:** any real graphics card (what the road switch saves is not measured); online (3000 people and 500 cars change its stored fingerprints); the exported game; cars trodden flat were not seen in a picture; night and rain on dents; movement seen only in single pictures and numbers.
+- **Open:** doors with people going in and out (with the build session), shop fronts and words on signs.
+- **Commits:** 586309f4, merge 021c9267, and the one of this entry.
+
 ## 2026-12-24, port to Godot, seventh part: twelve lanes joined, why the package had grown
 
 Goal: a Windows file for the owner; all lanes on one state.
@@ -3691,3 +3704,14 @@ Goal: a Windows file for the owner; all lanes on one state.
 **Done**, numbers in docs/PORT_SPEED.md: Look/Beforehand.cs; Ui/Ahead.cs `Common`; the package went from 368 MB (the lead's figure) to 226 MB. New: core/Pack/Blocks.cs, game/Look/Prepared.cs (first start), PackDemo, FormsDemo, tools/port/pictures.py, unused.py, slim.py, prune. Changed: game.sh, export_presets.cfg (the .pck lies beside the .exe now), KaijuBake.cs, KaijuModel.cs, GameLink.cs (one line), SoundBank.cs, SeaCast.cs, the .import files of the sea pictures (quick form). Removed: tools/port/textures.py.
 **Tests:** Windows and Linux builds; the packed Linux game plays Free, Story and Survival from an empty player folder without an error. In one run Survival ended with "21 RID allocations leaked at exit" while two builds overlapped; not seen again in 4 runs.
 **Not verified:** Windows itself, a real card, a full disk at the first start, a player folder that cannot be written.
+
+## 2026-12-24 Port, STREET lane, step 5: street lamps can be eaten, the Heat Ray can be earned (branch h33/city, on port/next 3be7c732)
+
+- **Goal (play lane's list, #3, by way of the lead session):** nothing of the kind Lamp existed in the world, so the ray never came.
+- **Files:** `godot/core/Street/Poles.cs` (new: the places of the lamps, worked out from the town without dice, each one food: size 3.4, a bite for R 2.72 and up; weight as in the web version, half of a size 4); `core/World/Populate.cs` (added last, so all other things keep their numbers), `core/Sim/World.cs` (`Poles`); `game/Look/Lamps.cs`, `Look.cs`, `game/World/Stage.cs` (drawn from that list; an eaten lamp goes with its head, its pool and its real light); `game/World/FoodView.cs` (does not draw them a second time); `test/StreetChecks.cs`.
+- **Tests:** `dotnet run --project godot/test`: 224 passed, 0 failed (384 lamps, the same in two worlds; R 2.8 eats one, R 1.5 leaves them). `godot/test/play -- claws 4`: ray first at 219, 165, 184, 160 s, level 3 in all four (before: never).
+- **It makes Feast much faster, please judge:** `godot/test/play -- feast 4`, R after 600 s: before 31.7, 8.7, 33.3, 25.3; now 73.9, 74.1, 75.6, 70.4 (61 to 80 % of the world). With a tenth of the lamps' weight: 42.4, 29.6, 39.9, 37.6. So part of it is the ray itself, the larger part the weight. The switch is `Heavy` in Poles.cs.
+- **godot/test/same: 7 FAIL "as stored"**: the numbers of this step's things and of the crowd differ from sums.txt; "houses" differs as well, which this step does not touch (not looked into). The online lane stores them anew.
+- **Seen in pictures:** a lamp on the boulevard at 21:00 and the dark place after it was eaten.
+- **Not verified:** a real online match; the sound of an eaten lamp (it uses the general crunch); traffic lights and signs are still not food.
+- **Commits:** merge 1d7e8930, fd52439e, and the one of this entry.
