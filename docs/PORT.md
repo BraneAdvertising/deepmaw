@@ -71,3 +71,5 @@ How it hangs together: `core/Sim/World.cs` holds everything of a match and steps
 - `game/World/Stage.cs`: everything of the world that is not a kaiju, the sea or the interface. Main makes one. Distances come from `game/Look/Quality.cs` (graphics lane).
 - `Main`: `--at=x,z --yaw= --pitch= --quality= --play=seconds` for tests. A plain start draws everything once at every level behind a dark sheet.
 - The game for Windows: `bash tools/port/game.sh`.
+
+**Quitting and background work (project.godot, `threading/worker_pool/low_priority_thread_ratio=0.75`): do not remove.** The engine's default gives background work 30 % of its threads, one on a 4-core computer; with enough different materials that one waits for itself and the game never closes.
