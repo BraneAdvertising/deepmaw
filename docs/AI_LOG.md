@@ -4655,3 +4655,8 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Picture: docs/art/port/kaiju_beaten.jpg.
 - Tests: godot/test 302 passed, 0 failed (a first run failed on FERROX falling away from a blow from the side; it leans 0.3 to that side now, the check asks for that and for back and face, HabitChecks.cs). test/fight not run again (only poses changed).
 - Not verified: in the running game with the slow motion; getting up from the face.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the end of a match without signs
+- Played with real keys to the result page (tools/port/play.sh, a duel of 30 s with the new `--length=30`): the clock ends it, DEEPMAW hangs its head, the page "Defeat" comes about 3.6 s later. Before, the whole interface stayed on the picture, even an old lesson; GameLink.cs hides it now for those seconds, in matches and in Survival (Survival not filmed again).
+- PlayDriver.cs: the pictures of the end were stale in the last commit (drawing was switched off again in the same step); mended.
+- Not verified: an end by swallowing, with the slow motion before it, in a played match.
