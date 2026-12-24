@@ -10,15 +10,18 @@ namespace Deepmaw.SeaModels;
 /// shoals are one MultiMesh for each kind of fish and level of detail. Each frame: Begin, then Put and Fish, then End. (SeaLifeView decides who is seen; this only draws.)</summary>
 public partial class SeaCast : Node3D
 {
-    static readonly string[] Turtles = { "sea_turtle", "hawksbill" }, Rays = { "manta", "manta", "eagle_ray" }, Sharks = { "reef_shark", "hammerhead", "tiger_shark", "reef_shark", "bull_shark", "great_white" }, Whales = { "humpback", "fin_whale", "blue_whale", "humpback", "orca" }, Squids = { "giant_squid" };
+    static readonly string[] Turtles = { "sea_turtle", "hawksbill" }, Rays = { "manta", "manta", "eagle_ray" }, Sharks = { "reef_shark", "hammerhead", "tiger_shark", "reef_shark", "bull_shark", "great_white" }, Whales = { "humpback", "fin_whale", "blue_whale", "sperm_whale", "orca" }, Squids = { "giant_squid" };
     /// <summary>Which model animal number i of a kind of SeaLife gets.</summary>
     public static string Of(SeaLife.Kind k, int i) { var l = k switch { SeaLife.Kind.Turtle => Turtles, SeaLife.Kind.Manta => Rays, SeaLife.Kind.Shark => Sharks, SeaLife.Kind.Whale => Whales, _ => Squids }; return l[i % l.Length]; }
-    public static string Of(Beast b) => b switch { Beast.BullShark => "bull_shark", Beast.TigerShark => "tiger_shark", Beast.GreatWhite => "great_white", Beast.Megatooth => "megalodon", Beast.OldBull => "orca" /* the sperm whale is not made yet */, Beast.ColossalSquid => "giant_squid", _ => "nightgape" };
+    public static string Of(Beast b) => b switch { Beast.BullShark => "bull_shark", Beast.TigerShark => "tiger_shark", Beast.GreatWhite => "great_white", Beast.Megatooth => "megalodon", Beast.OldBull => "sperm_whale", Beast.ColossalSquid => "giant_squid", _ => "nightgape" };
 
     // ---- shoals: which fish, how big beside the fish of the rules, over the reef or in open water
     static readonly (string Kind, float Size, bool Reef)[] Sorts = { ("sardine", 0.62f, false), ("mackerel", 1, false), ("yellowtail", 1.7f, false), ("trevally", 1.35f, false), ("barracuda", 1.9f, false), ("blue_tang", 0.62f, true), ("snapper", 0.95f, true), ("butterflyfish", 0.5f, true), ("parrotfish", 1.2f, true), ("goatfish", 0.85f, true), ("angelfish", 0.8f, true) };
     static readonly int[] Cap = { 40, 160, 700 }; const int Open = 5;
     readonly MultiMeshInstance3D[] node = new MultiMeshInstance3D[Sorts.Length * 3]; readonly float[][] data = new float[Sorts.Length * 3][]; readonly int[] n = new int[Sorts.Length * 3], tris = new int[Sorts.Length * 3]; readonly float[] body = new float[Sorts.Length];
+    static string[][] Big => new[] { Turtles, Rays, Sharks, Whales, Squids, new[] { "megalodon", "nightgape" } };
+    /// <summary>All that a match loads at its start (Ui/Ahead.cs).</summary>
+    public static IEnumerable<string> Kinds { get { foreach (var s in Sorts) yield return s.Kind; foreach (var l in Big) foreach (var k in l) yield return k; } }
     /// <summary>The kind of fish of shoal i, in water of this depth.</summary>
     public static int Sort(int i, float depth) => depth > 13 ? i % Open : Open + i % (Sorts.Length - Open);
 

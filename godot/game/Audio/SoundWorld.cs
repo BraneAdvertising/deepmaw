@@ -141,7 +141,7 @@ public partial class SoundView
                 case EventKind.Fizzle: Play(steam, at, r); break;
                 case EventKind.Break: Broken(e, at); break;
                 case EventKind.Boom: Play(e.Size > 6 ? blast : e.Size > 2.5f ? explode : boom, at, MathF.Max(1, e.Size), Math.Clamp(0.4f + 0.08f * e.Size, 0.4f, 1.1f)); break;
-                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { Play(swallow, at, o.R); Roar(o); } break;
+                case EventKind.Death: if (m != null) Play(dying[(int)m.Species], at, r); if (o != null) { Play(swallow, at, o.R); Roar(o); if (o == hero) Score.Triumph(); } break;
             }
         }
     }

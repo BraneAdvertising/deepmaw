@@ -48,7 +48,7 @@ public partial class FxGame : Node3D
     {
         if (busy) return; if (frames++ < 3) { main._Process(1 / 60.0); return; } const float dt = 1 / 30f;
         if (since < 0) { for (int i = 0; i < 40; i++) { main._Process(dt); waited += dt; if (Ready1()) { since = 0; GD.Print($"READY {scene} after {waited:F1} s"); break; } } if (waited > 90) { GD.Print($"ERROR {scene} did not happen in {waited:F0} s"); busy = true; QuitGuard.Now(GetTree()); } if (since < 0) return; }
-        while (since < times[taken]) { main._Process(dt); since += dt; } View(); main.Again(); busy = true; Take();
+        while (since < times[taken]) { main._Process(dt); since += dt; if (since > times[taken] - 6 && (scene is "town" or "tower")) { View(); main.Again(); } /* the smoke is held within its limit for the camera that looks: let that be this one */ } View(); main.Again(); busy = true; Take();
     }
     void View()
     {

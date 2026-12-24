@@ -1,0 +1,9 @@
+[
+{"name": "siren", "at": 0, "len": 69618, "m": -7.0, "sec": 9.6, "loop": 0},
+{"name": "ambulance", "at": 69618, "len": 100910, "m": -15.1, "sec": 11.1, "loop": 0},
+{"name": "airraid", "at": 170528, "len": 174296, "m": -13.0, "sec": 24.0, "loop": 0},
+{"name": "ray", "at": 344824, "len": 62109, "m": -9.5, "sec": 6.4, "loop": 0},
+{"name": "charge", "at": 406933, "len": 38458, "m": -14.6, "sec": 4.0, "loop": 0},
+{"name": "swim", "at": 445391, "len": 110663, "m": -13.8, "sec": 10.4, "loop": 0},
+{"name": "nuke:0", "at": 556054, "len": 80839, "m": -7.0, "sec": 8.999}
+]
