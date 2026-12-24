@@ -3,8 +3,8 @@ render_mode cull_disabled;
 #include "res://shaders/kaiju_lens.gdshaderinc"
 #include "res://shaders/kaiju_plain.gdshaderinc"
 #include "res://shaders/kaiju_flesh.gdshaderinc"
-#include "res://shaders/kaiju_wet.gdshaderinc"
 #include "res://shaders/look/body.gdshaderinc"
+#include "res://shaders/kaiju_wet.gdshaderinc"
 void vertex() { high = VERTEX.y; flesh(VERTEX, NORMAL); }
 void fragment() {
 	if (in_lens(VERTEX, FRAGCOORD.xy)) discard;
