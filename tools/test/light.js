@@ -1,7 +1,7 @@
 // LIGHT AND AIR (js/atmos.js, js/air_glsl.js): the far shadow map, the flags it borrows, the haze's rules and its continuity over the swap from the city to the islands.
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ title: false, viewport: { width: 960, height: 540 } }), p = t.page, bad = []; let fails = 0; p.on('console', (m) => { const s = m.text(); if (/not patched|SSAO disabled|SSAO unavailable|Shader Error|INVALID_/i.test(s)) bad.push(s.slice(0, 400)); });
+  const t = await H.start({ viewport: { width: 960, height: 540 } }), p = t.page, bad = []; let fails = 0; p.on('console', (m) => { const s = m.text(); if (/not patched|SSAO disabled|SSAO unavailable|Shader Error|INVALID_/i.test(s)) bad.push(s.slice(0, 400)); });
   const check = (n, ok, x) => { if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + n + '  ' + JSON.stringify(x ?? '')); };
   const start = (mood, tier = 0, R = 1.4) => p.evaluate(async ([mood, tier, R]) => { const g = window.__dm; await g.build({ mode: 'free', seed: 7, mood, size: 1, density: 1, timer: 0, military: false, startR: R, growth: 1, hero: 'deepmaw', rivals: [], reach: 'cosmos', startTier: tier }, () => {}); g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false; for (let i = 0; i < 200 && g.player.intro > 0; i++) g.step(1 / 30); for (let i = 0; i < 4; i++) { g.step(1 / 30); g.render(1 / 30); } }, [mood, tier, R]);
   try {

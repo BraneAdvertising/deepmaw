@@ -8,7 +8,7 @@
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js');
 (async () => {
-  const q = process.env.Q || 'medium', t = await H.start({ title: false, device: 'desktop', viewport: { width: 480, height: 270 } }), pg = t.page; let bad = 0; const ck = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') + n, JSON.stringify(v)); };
+  const q = process.env.Q || 'medium', t = await H.start({ device: 'desktop', viewport: { width: 480, height: 270 } }), pg = t.page; let bad = 0; const ck = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'PASS ' : 'FAIL ') + n, JSON.stringify(v)); };
   try {
     await t.load('?seed=7&q=' + q); await t.manual();
     await pg.evaluate(() => { const g = window.__dm; window.S = { nap: () => new Promise((r) => setTimeout(r, 5)),

@@ -4,7 +4,7 @@
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js');
 (async () => {
-  const want = (process.env.T || '1,2,3,4,5,chain,end,mem4,mem2').split(','), t = await H.start({ title: false, viewport: { width: 400, height: 225 } }), pg = t.page; let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+  const want = (process.env.T || '1,2,3,4,5,chain,end,mem4,mem2').split(','), t = await H.start({ viewport: { width: 400, height: 225 } }), pg = t.page; let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
   try {
     await t.load('?seed=7&q=' + (process.env.Q || 'medium')); await t.manual();
     await pg.evaluate(async () => {

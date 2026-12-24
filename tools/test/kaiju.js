@@ -3,7 +3,7 @@
 // and a grab / roar / knock-down / swim pass runs. Prints PASS / FAIL lines and 'errs [...]'.  Usage: node tools/test/kaiju.js  (SP=deepmaw,ferrox)
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js');
-(async () => { const t = await H.start({ title: false, device: 'desktop' }); let bad = 0; try {
+(async () => { const t = await H.start({ device: 'desktop' }); let bad = 0; try {
   await t.load('?seed=7&q=low&kaiju=1'); await t.manual();
   const run = (fn, arg) => t.page.evaluate(fn, arg);
   for (const sp of (process.env.SP || 'deepmaw,ferrox,gormaul,skritch').split(',')) {

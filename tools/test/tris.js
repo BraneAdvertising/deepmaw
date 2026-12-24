@@ -7,7 +7,7 @@ process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules';
 const H = require('./h.js'), { SL_LIB } = require('./sealife_lib.js');
 const BUDGET = +(process.env.BUDGET || 550000);
 (async () => {
-  const t = await H.start({ title: false, device: 'iphone-land' }); const pg = t.page; let ok = true;
+  const t = await H.start({ device: 'iphone-land' }); const pg = t.page; let ok = true;
   try {
     await t.load('?seed=7&q=mobile'); await t.manual(); await pg.evaluate(SL_LIB);
     await pg.evaluate(() => window.SLT.build(1));

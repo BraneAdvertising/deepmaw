@@ -30,7 +30,7 @@ const WANT = { u2: [-10, -6], u5: [-19, -10.5], u10: [-30, -19] };   /* the whol
 const WANT_CLASS = { u2: [-11, -2.5], u5: [-23, -9.5], u10: [-36, -18] };   /* each class alone (the mix bus compresses a full battle a little; a single class less). At 10 L a quiet class may already be cut (a light footstep): only the upper bound */
 const CLASSES = ['roar', 'hit', 'beam', 'step'];
 (async () => {
-  const t = await H.start({ title: false, viewport: { width: 640, height: 360 } }); const pg = t.page; let fails = 0;
+  const t = await H.start({ viewport: { width: 640, height: 360 } }); const pg = t.page; let fails = 0;
   const ok = (c, msg, info) => { console.log((c ? 'PASS ' : 'FAIL ') + msg + (info !== undefined ? ' ' + JSON.stringify(info) : '')); if (!c) fails++; };
   try {
     await pg.addInitScript((code) => { window.__tapURL = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); }, TAP);

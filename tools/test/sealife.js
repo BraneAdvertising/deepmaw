@@ -9,7 +9,7 @@ process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules';
 const H = require('./h.js'), { SL_LIB } = require('./sealife_lib.js');
 const ZN = ['sunlit', 'twilight', 'midnight', 'abyss', 'hadal'], ZD = [[2, 150], [250, 900], [1200, 3800], [4200, 5900], [6300, 11000]];
 (async () => {
-  const t = await H.start({ title: false, device: 'desktop', viewport: { width: 800, height: 450 } }); const pg = t.page; let ok = true;
+  const t = await H.start({ device: 'desktop', viewport: { width: 800, height: 450 } }); const pg = t.page; let ok = true;
   const fail = (m) => { ok = false; console.log('FAIL', m); };
   try {
     for (const q of (process.env.QS || 'medium,low').split(',')) {

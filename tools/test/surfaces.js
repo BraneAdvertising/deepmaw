@@ -2,7 +2,7 @@
 // night keeps its level, that nothing is compiled in the middle of play, that a falling piece keeps its place, and that phones / the low tier keep the plain materials.
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ title: false, viewport: { width: 640, height: 360 } }), p = t.page, bad = []; let fails = 0; p.on('console', (m) => { const s = m.text(); if (/not patched|Shader Error|INVALID_/i.test(s)) bad.push(s.slice(0, 400)); });
+  const t = await H.start({ viewport: { width: 640, height: 360 } }), p = t.page, bad = []; let fails = 0; p.on('console', (m) => { const s = m.text(); if (/not patched|Shader Error|INVALID_/i.test(s)) bad.push(s.slice(0, 400)); });
   const check = (n, ok, x) => { if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + n + '  ' + JSON.stringify(x ?? '')); };
   const start = (mood, tier = 0) => p.evaluate(async ([mood, tier]) => { const g = window.__dm; await g.build({ mode: 'free', seed: 7, mood, size: 1, density: 1, timer: 0, military: false, startR: 1.4, growth: 1, hero: 'deepmaw', rivals: [], reach: 'cosmos', startTier: tier }, () => {}); g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false;
     for (let i = 0; i < 200 && g.monsters.some((m) => m.intro > 0); i++) g.step(1 / 30); for (let i = 0; i < 6; i++) { g.step(1 / 30); g.render(1 / 30); } g.fade = g.fadeTarget = 1;

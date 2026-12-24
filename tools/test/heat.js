@@ -1,7 +1,7 @@
 // The heat shimmer (js/heat.js): only with a large fire or a big breath in the picture, a small and local shift, none with reduced motion, no program compiled, next to no cost.
 //   NODE_PATH=... H_ROOT=... H_PORT=... node tools/test/heat.js      PIC=1 writes out/heat_{off,on}.png
 const H = require('./h.js'), fs = require('fs'); (async () => {
-  const t = await H.start({ title: false, viewport: { width: 960, height: 540 } }), pg = t.page; let bad = 0; const ok = (c, n, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x === undefined ? '' : ' ' + x); };
+  const t = await H.start({ viewport: { width: 960, height: 540 } }), pg = t.page; let bad = 0; const ok = (c, n, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x === undefined ? '' : ' ' + x); };
   try {
     await t.load('?seed=7&q=medium'); await t.manual();
     const r = await pg.evaluate(async () => {

@@ -2,7 +2,7 @@
 // must not be pressed into the hero's back, must not jump, and nothing may compile in play. Before js/camarm.js: up to 19 % of the frames inside, 30 % pressed in, 30-60 jumps in 30 s.
 const H = require('./h.js');
 (async () => {
-  const t = await H.start({ title: false, viewport: { width: 640, height: 360 } }), p = t.page; let fails = 0; const check = (n, ok, x) => { if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + n + '  ' + JSON.stringify(x ?? '')); };
+  const t = await H.start({ viewport: { width: 640, height: 360 } }), p = t.page; let fails = 0; const check = (n, ok, x) => { if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + n + '  ' + JSON.stringify(x ?? '')); };
   const build = (hero = 'deepmaw') => p.evaluate(async (hero) => { const g = window.__dm; await g.build({ mode: 'free', seed: 7, mood: 'day', size: 1, density: 1, timer: 0, military: false, startR: 1.4, growth: 1, hero, rivals: [], reach: 'cosmos', startTier: 0 }, () => {}); g.begin(); g.paused = false; if (g.governor) g.governor.enabled = false; for (let i = 0; i < 400 && g.player.intro > 0; i++) g.step(1 / 30); for (let i = 0; i < 4; i++) { g.step(1 / 30); g.render(1 / 30); } }, hero);
   try {
     await t.load('?seed=7&q=medium'); await t.manual(); await build();

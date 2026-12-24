@@ -12,7 +12,7 @@
 process.env.NODE_PATH = process.env.NODE_PATH || '/opt/node22/lib/node_modules'; require('module').Module._initPaths();
 const H = require('./h.js'), path = require('path');
 (async () => {
-  const t = await H.start({ title: false, device: process.env.DEV || 'desktop', viewport: { width: +(process.env.VW || 960), height: Math.round(+(process.env.VW || 960) * 9 / 16) } }); const pg = t.page; let ok = true, npass = 0;
+  const t = await H.start({ device: process.env.DEV || 'desktop', viewport: { width: +(process.env.VW || 960), height: Math.round(+(process.env.VW || 960) * 9 / 16) } }); const pg = t.page; let ok = true, npass = 0;
   const fail = (m) => { ok = false; console.log('FAIL', m); }, pass = (m) => { npass++; if (process.env.V) console.log('PASS', m); };
   const ck = (c, m, d) => (c ? pass(m) : fail(m + (d !== undefined ? ' ' + JSON.stringify(d) : '')));
   const setup = async (rivals, tier = 1) => {
