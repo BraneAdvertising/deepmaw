@@ -22,6 +22,10 @@ public partial class SoundView : Node3D
     public Vector3? Ear; public float Arm;
     /// <summary>False: the scene itself says what is around (the demo); true: crowd, cars, hunters and rays are read from the world.</summary>
     public bool Hears = true;
+    /// <summary>Survival: the listener is a person, not a monster (no hero): how big, in metres. Around.Danger and Around.Boss are then set by the scene.</summary>
+    public float ListenerR;
+    /// <summary>Somebody speaks: the music steps back. Silent: a film with a sound of its own runs, nothing of the world is heard.</summary>
+    public bool Talk, Silent;
     public SoundScore Score { get; private set; } public SoundBank Bank { get; private set; } public SoundMix Mix { get; private set; } public int Started;
     readonly World world; readonly Monster hero; readonly float hour;
 
@@ -41,7 +45,7 @@ public partial class SoundView : Node3D
 
     public override void _Ready()
     {
-        Mix = new SoundMix(); Bank = new SoundBank(); var b = Bank;
+        Mix = new SoundMix(); Bank = SoundBank.Again(); var b = Bank;
         step = b.Cue("step.any", pri: 2.5f, carry: 2.4f, gap: 0.1f, levelsOf: "step"); stepIron = b.Cue("step.ferrox", pri: 2.5f, carry: 2.4f, gap: 0.1f, levelsOf: "step"); string[] gs = { "grass", "sand", "street", "shallow" }; for (int i = 0; i < 4; i++) ground[i] = b.Cue("ground." + gs[i], pri: 2, carry: 1, gap: 0.08f, levelsOf: "step", db: i == 2 ? -3 : i == 3 ? 0 : -4);
         string[] who = { "deepmaw", "ferrox", "gormaul", "skritch" }; for (int i = 0; i < 4; i++) { roar[i] = b.Cue(who[i] + ".roar", pri: 7, carry: 1.8f, gap: 0.25f, mood: 0.12f, levelsOf: "roar"); hurt[i] = b.Cue(who[i] + ".hurt", pri: 5, carry: 1.4f, gap: 0.12f, mood: 0.25f, levelsOf: "hurt"); muttering[i] = b.Cue(who[i] + ".mutter", pri: 3, carry: 2.2f, gap: 1, levelsOf: "mutter"); }
         hit = b.Cue("hit", pri: 4, carry: 1.5f, mood: 0.2f); bite = b.Cue("bite", mood: 0.05f); chomp = b.Cue("chomp", pri: 4, carry: 1.3f, mood: 0.16f); tear = b.Cue("tear", pri: 4, carry: 1.3f, mood: 0.25f); down = b.Cue("down", pri: 7, carry: 2.5f, gap: 0.4f, mood: 0.5f); jump = b.Cue("jump", carry: 1.3f, gap: 0.2f); thud = b.Cue("thud", pri: 4, carry: 1.6f, gap: 0.1f); quake = b.Cue("quake", pri: 8, carry: 3, gap: 0.5f);
@@ -56,13 +60,13 @@ public partial class SoundView : Node3D
     static string Band(float cutoff) => cutoff > 9000 ? "Near" : cutoff > 2600 ? "Mid" : "Far";
 
     Vector3 ear; float arm = 10;
-    public Heard HeardAt(Vector3 p, float carry, float sourceR = 0) => Hearing.At(p.DistanceTo(ear), arm, carry, sourceR, hero?.R ?? 0);
+    public Heard HeardAt(Vector3 p, float carry, float sourceR = 0) => Hearing.At(p.DistanceTo(ear), arm, carry, sourceR, hero?.R ?? ListenerR);
     int PlayingOf(Kin k) => Places.Count(k, now);
 
     /// <summary>One sound at a place. r: the size of the monster (or thing) that makes it; vol 0..1.2.</summary>
     public bool Play(Cue c, Vector3 at, float r, float vol = 1)
     {
-        if (now - c.Last < c.Gap && c.Kin != Kin.Breaking) return false; var h = HeardAt(at, c.Carry, r); float g = h.Gain * vol; if (g < 0.004f) return false;
+        if (Silent || now - c.Last < c.Gap && c.Kin != Kin.Breaking) return false; var h = HeardAt(at, c.Carry, r); float g = h.Gain * vol; if (g < 0.004f) return false;
         if (c.Kin == Kin.Breaking && !Rubble.Alone(c.Id, now, c.Weight * MathF.Min(1.2f, vol), h.Gain, c.Few, c.Many, rayNear, PlayingOf(Kin.Breaking), c.Big, at.X, at.Y, at.Z, c.Glass)) return false;
         float big = Hearing.Of(r); var t = c.Pick(big, out float speed); if (t == null) return false; c.Last = now; float db = c.LevelAt(big) - t.M + Mathf.LinearToDb(g); if (c.Mood > 0) Mood.Blow(c.Mood * MathF.Min(1, vol), h.Gain);
         bool cry = c.Name.EndsWith(".roar") || c.Name.EndsWith(".hurt") || c.Name.EndsWith(".mutter"); if (cry && c.Pri >= 7) Mix.Roar(MathF.Min(1, vol) * MathF.Pow(h.Gain, 0.6f) * (0.35f + 0.65f * Num.Smooth(0, 0.6f, big)), 0.4f + 1.3f * big);
@@ -74,8 +78,8 @@ public partial class SoundView : Node3D
         int i = Places.Ask(l.Kin, l.Score, now, l.Take.Seconds / l.Speed, out _, l.Cue.Id); if (i < 0) return false; var p = voices[i].P; Started++;
         p.Stream = l.Take.Stream; p.Bus = l.Bus; p.VolumeDb = l.Db; p.MaxDb = 24; p.PitchScale = l.Speed; p.GlobalPosition = l.At; p.Play(); if (Tally != null) { Tally.TryGetValue(l.Cue.Name, out int n); Tally[l.Cue.Name] = n + 1; } return true;
     }
-    /// <summary>Tests (--soundlog): how often each sound was started; printed when the scene ends. --soundrec=file.wav: everything that was heard; works without a screen (--headless), in real time.</summary>
-    public SortedDictionary<string, int> Tally; int mostAtOnce;
+    /// <summary>Tests (--soundlog): how often each sound was started; printed when the scene ends. --soundrec=file.wav: everything that was heard; works without a screen (--headless), in real time. --soundfor=40: ends by itself.</summary>
+    public SortedDictionary<string, int> Tally; int mostAtOnce; float secs = Main.ArgF("soundfor", float.MaxValue);
     AudioEffectRecord tape;
     public override void _ExitTree() { if (tape != null) { tape.GetRecording()?.SaveToWav(Main.Arg("soundrec")); tape.SetRecordingActive(false); } if (Tally != null) GD.Print($"SOUNDS {now:F0} s, {Started} started, at most {mostAtOnce} at once, thrown out {Places.Stolen} (town {Places.StolenFromTown}), refused {Places.Refused}, heat {Mood.Heat:F2}, {Score.Playing}, held {string.Join(' ', heldEver)} | {string.Join(", ", Tally)}"); }
     readonly SortedSet<string> heldEver = new();
@@ -101,7 +105,7 @@ public partial class SoundView : Node3D
         float big = Hearing.Of(r), lv = Mathf.Lerp(-23, -17.5f, Num.Clamp01(big / 0.65f)) + (level - 1); if (!held.ContainsKey(("ray", monster)) && Bank.Has("blast")) Play(sonic, mouth, r, 0.6f);
         Hold("ray", monster, lv, mouth, 2, Mathf.Lerp(1.05f, 0.66f, big), "Near", r); rays++; if (HeardAt(mouth, 2, r).Gain > 0.3f) rayNow = true;
     }
-    bool rayNow;
+    bool rayNow; float talk;
     /// <summary>A siren that stands or drives: two of them are heard at most, the nearest.</summary>
     public void Siren(int id, Vector3 at, bool ambulance = false) => sirens.Add((id, at, ambulance)); readonly List<(int id, Vector3 at, bool amb)> sirens = new(16); static readonly Comparison<(int id, Vector3 at, bool amb)> nearer = (a, b) => a.at.LengthSquared().CompareTo(b.at.LengthSquared());
     public void AirRaid(Vector3 tower) => Hold("airraid", 0, -21, tower, 5, 1, "Town");
@@ -127,12 +131,12 @@ public partial class SoundView : Node3D
 
     public override void _Process(double delta)
     {
-        float dt = (float)Math.Min(delta, 0.1); now += dt; frame++; var cam = GetViewport().GetCamera3D(); if (Ear.HasValue) ear = Ear.Value; else if (cam != null) ear = cam.GlobalPosition; if (hero != null) arm = Arm > 0 ? Arm : MathF.Max(5 * hero.R, ear.DistanceTo(V(hero)));
+        float dt = (float)Math.Min(delta, 0.1); now += dt; frame++; var cam = GetViewport().GetCamera3D(); if (Ear.HasValue) ear = Ear.Value; else if (cam != null) ear = cam.GlobalPosition; arm = Arm > 0 ? Arm : hero != null ? MathF.Max(5 * hero.R, ear.DistanceTo(V(hero))) : 5; talk = Mathf.MoveToward(talk, Silent ? 60 : Talk ? 7 : 0, dt * (Silent ? 60 : 14));
         for (int i = 0; i < later.Length; i++) if (later[i].On && later[i].When <= now) { later[i].On = false; Start(later[i]); }
         rayNear = rayNow; rayNow = false; rays = 0; Rubble.Step(dt, rayNear); if (world != null) { Look(); if (Hears) Listen(dt); } var A = Around;
         // the roar of what breaks: how much breaks is one thing, how far away it is another
         float lv = Rubble.Level, big = Hearing.Of(hero?.R ?? 1); if (lv > 0) { var p = new Vector3(Rubble.X, Rubble.Y, Rubble.Z); float db = -19.5f + Mathf.LinearToDb(lv), sp = Mathf.Lerp(1.25f, 0.7f, big); Hold("grind", 0, db, p, 1.6f, sp, "Near"); Hold("rubblelow", 0, db - 2, p, 1.6f, sp, "Near"); if (rayNear) Hold("molten", 0, db - 4, p, 1.6f, sp, "Near"); if (Rubble.Glass > 0.03f) Hold("shards", 0, db - 5 + Mathf.LinearToDb(MathF.Min(1, Rubble.Glass)), p, 1.6f, 1, "Near"); }
-        Beds(dt); Mood.Step(dt, A.Danger, A.Boss, hero?.Alive ?? true); Score.Step(dt, Mood, hero?.R ?? 1, A.Stage, A.Survival); Mix.Step(dt, A.Under, A.Street, A.Space); Mutter(dt); if (Tally != null) { int n = 0; foreach (var q in Places.At) if (q.Taken && q.Until > now) n++; mostAtOnce = Math.Max(mostAtOnce, n); foreach (var (k, h) in held) if (h.Db > -60) heldEver.Add(k.Item1); }
+        Beds(dt); Mood.Step(dt, A.Danger, A.Boss, hero?.Alive ?? true); Score.Aside = talk; Score.Step(dt, Mood, hero?.R ?? 1, A.Stage, A.Survival); Mix.Step(dt, A.Under, A.Street, A.Space); Mutter(dt); if (Tally != null) { if (now > secs) { secs = float.MaxValue; GetTree().Quit(); } int n = 0; foreach (var q in Places.At) if (q.Taken && q.Until > now) n++; mostAtOnce = Math.Max(mostAtOnce, n); foreach (var (k, h) in held) if (h.Db > -60) heldEver.Add(k.Item1); }
         if (sirens.Count > 0) { for (int i = 0; i < sirens.Count; i++) sirens[i] = (sirens[i].id, sirens[i].at - ear, sirens[i].amb); sirens.Sort(nearer); for (int i = 0; i < Math.Min(Places.ForSirens, sirens.Count); i++) Hold(sirens[i].amb ? "ambulance" : "siren", 1000 + sirens[i].id, -23, sirens[i].at + ear, 2, 1, "Town"); sirens.Clear(); }
         foreach (var (k, h) in held)
         {
@@ -149,7 +153,7 @@ public partial class SoundView : Node3D
     }
     void Beds(float dt)
     {
-        var A = Around; float gust = 0.72f + 0.28f * MathF.Sin(now * 0.37f + 2 * MathF.Sin(now * 0.11f)); float L(float full, float w) => w < 0.02f ? -80 : full + Mathf.LinearToDb(w); float dry = A.Under ? 0 : 1;
+        if (Silent) return; var A = Around; float gust = 0.72f + 0.28f * MathF.Sin(now * 0.37f + 2 * MathF.Sin(now * 0.11f)); float L(float full, float w) => w < 0.02f ? -80 : full + Mathf.LinearToDb(w); float dry = A.Under ? 0 : 1;
         Hold("traffic", 0, L(-38, dry * A.Town * (1 - A.High) * (A.Night ? 0.5f : 1))); Hold("city", 0, L(-39, dry * A.Town * (0.4f + 0.6f * A.High))); Hold("surf", 0, L(-36, dry * A.Shore)); Hold("wind", 0, L(-36, dry * (A.Space ? 0 : MathF.Min(1.5f, 0.12f + 0.88f * A.High + A.Gale)) * gust)); Hold("rain", 0, L(-30, dry * A.Rain)); Hold("deep", 0, A.Under ? -36 : -80); Hold("space", 0, A.Space ? -36 : -80);
         Hold("gulls", 0, L(-42, dry * A.Shore * (A.Night || A.Rain > 0.3f ? 0 : 1))); Hold("crickets", 0, L(-46, dry * (A.Night ? 1 : 0) * (1 - A.Shore) * (1 - A.High) * (1 - 0.8f * A.Town)));
         if (A.Under != wasUnder) { wasUnder = A.Under; if (now > 1) Play((hero?.R ?? 1) > 6 ? bigsplash : splash, ear, hero?.R ?? 1, 0.5f); }

@@ -50,8 +50,8 @@ public partial class SoundView
             if (m == hero || hero == null || !hero.Alive || !m.Alive) continue; float d = MathF.Sqrt((m.X - hero.X) * (m.X - hero.X) + (m.Z - hero.Z) * (m.Z - hero.Z)), size = m.R / hero.R; if (size < 0.75f) continue;
             float near = 1 - Num.Smooth(12 * MathF.Max(m.R, hero.R), 40 * MathF.Max(m.R, hero.R), d); danger = MathF.Max(danger, near * Math.Clamp(0.4f + 0.5f * (size - 0.75f), 0.4f, 1)); boss |= size > 1.8f && near > 0.6f;
         }
-        A.Danger = danger; A.Boss = boss; A.Stage = Ladder.StageOf(hero?.R ?? 1); A.Gale = world.Sea.Gale;
-        if (world.Town is not { } town) { A.Town = A.Street = 0; crowdNow = trafficNow = 0; return; }
+        if (hero != null) { A.Danger = danger; A.Boss = boss; } A.Stage = Ladder.StageOf(hero?.R ?? 1); A.Gale = world.Sea.Gale;
+        if (world.Town is not { } town) { if (hero != null) A.Town = A.Street = 0; crowdNow = trafficNow = 0; return; }
         int stand = 0, c0 = Town.ColAt(ear.X), r0 = Town.RowAt(ear.Z); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (town.At(c0 + i, r0 + j) != 0) stand++; float up = ear.Y - MathF.Max(0, world.Island.HeightAt(ear.X, ear.Z)); A.Town = Num.Lerp(A.Town, stand / 9f, 0.15f); A.Street = Num.Lerp(A.Street, stand >= 5 ? 1 - Num.Smooth(18, 70, up) : 0, 0.3f);
         if (world.Crowd is not { } crowd) return;
         // people: a third of them each time
@@ -119,6 +119,9 @@ public partial class SoundView
             }
         }
     }
+    /// <summary>A person on foot (Survival): one step.</summary>
+    public void PersonStep(Vector3 at, bool running, bool sneaking) { float v = sneaking ? 0.25f : running ? 0.9f : 0.6f; Play(step, at, 0.25f, 0.6f * v); Play(ground[(int)GroundOf(at)], at, 0.25f, v); }
+    public void Explosion(Vector3 at, float r) => Play(blast, at, r); public void Hiss(Vector3 at) => Hold("molten", 7, -34, at, 1, 1.6f, "Near"); public void CarAlarm(Vector3 at) => Play(Bank.Cue("carAlarm", Kin.Town, 2, 1.5f, 1), at, 1); public void Splash(Vector3 at, float r) => Play(splash, at, r);
     Monster Who(int id) => id >= 0 && id < world.Monsters.Count ? world.Monsters[id] : null;
     FoodKind Food(int i) => (uint)i < (uint)world.Food.Count ? (FoodKind)world.Food.Kind[i] : FoodKind.Tree;
     void Eaten(in SimEvent e, Vector3 at, float r)

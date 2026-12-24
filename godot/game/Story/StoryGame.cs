@@ -9,7 +9,7 @@ namespace Deepmaw.Story;
 public partial class StoryGame : Node3D
 {
     public Chapter Chapter; public Checkpoint From;
-    public StoryRun Run { get; private set; } World world; Monster hero; readonly Clock clock = new(); VoiceBox voice; FilmView film; UiRoot ui; ChaseCamera chase; Camera3D lens; Controls controls; KaijuView body; ShoreView shore; SeaView sea; UnderWater under; FoodView food; PlantsView plants; IslandView land; ReelStage reel; Node3D deep; Godot.Environment dark; readonly List<Light3D> suns = new(); StoryPilot bot; StoryLook look; float hour; bool deepNow; static Voice lines;
+    public StoryRun Run { get; private set; } World world; Monster hero; readonly Clock clock = new(); VoiceBox voice; FilmView film; UiRoot ui; ChaseCamera chase; Camera3D lens; Controls controls; KaijuView body; ShoreView shore; SeaView sea; UnderWater under; FoodView food; PlantsView plants; IslandView land; ReelStage reel; Node3D deep; Godot.Environment dark; readonly List<Light3D> suns = new(); StoryPilot bot; StoryLook look; Sounds.SoundView sound; float hour; bool deepNow; static Voice lines;
     string dir; readonly Queue<(string scene, float at)> marks = new(); int settle; readonly RandomNumberGenerator rnd = new();
 
     public override void _Ready()
@@ -21,7 +21,7 @@ public partial class StoryGame : Node3D
         hour = Chapter.Light switch { "sunset" => 17.6f, "night" => 21, _ => 14 }; world = new World(new MatchSetup { Seed = (uint)Main.ArgF("seed", 7), Hour = hour }); Run = new StoryRun(world, Chapter, save, lines, From, true, Keys); hero = Run.Hero; Inland();
         AddChild(look = new StoryLook(Chapter.Light, Run.Places)); suns.Add(look.Sun); AddChild(land = new IslandView(world.Island)); AddChild(sea = new SeaView(world.Island, world.Sea)); AddChild(under = new UnderWater()); under.Light(look.ToSun, look.Power);
         AddChild(food = new FoodView(world.Food)); AddChild(plants = new PlantsView(world)); AddChild(shore = new ShoreView(world, Run.Shore)); AddChild(body = new KaijuView(hero)); AddChild(chase = new ChaseCamera(hero) { Ground = world.Island }); AddChild(controls = new Controls(chase)); AddChild(lens = new Camera3D { Near = 0.05f, Far = 12000 });
-        if (Chapter.N == 1 && Run.Scene?.Scene.Id == "newsreel") { AddChild(reel = new ReelStage(Run.Places)); reel.Sun(look.ToSun); } Deep(); AddChild(voice = new VoiceBox()); AddChild(film = new FilmView()); ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = dir == null && Main.Arg("size") == null; AddChild(ui); ui.ShowPlay(); ui.Restarted += () => Open(Chapter, null); ui.ToTitle += () => GetTree().ChangeSceneToFile("res://game/start.tscn");
+        if (Chapter.N == 1 && Run.Scene?.Scene.Id == "newsreel") { AddChild(reel = new ReelStage(Run.Places)); reel.Sun(look.ToSun); } Deep(); AddChild(voice = new VoiceBox()); if (dir == null) AddChild(sound = new Sounds.SoundView(world, hero)); AddChild(film = new FilmView()); ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = dir == null && Main.Arg("size") == null; AddChild(ui); ui.ShowPlay(); ui.Restarted += () => Open(Chapter, null); ui.ToTitle += () => GetTree().ChangeSceneToFile("res://game/start.tscn");
         if (Main.Arg("bot") != null || dir != null) bot = new StoryPilot(Run, Main.ArgF("skill", 0.6f), world.Setup.Seed); GD.Print($"READY {began.ElapsedMilliseconds} ms, chapter {Chapter.N}, {world.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}");
     }
     /// <summary>Trees, people and cars behind the beach until the city lane's town stands there.</summary>
@@ -57,7 +57,7 @@ public partial class StoryGame : Node3D
     void Tick(float dt, bool blind)
     {
         Run.Frame(dt); if (Run.Playing) { if (bot == null) hero.In = controls.Read(); } else if (bot == null) controls.Read(); clock.Scale = Run.Slow; int n = clock.Advance(dt); for (int i = 0; i < n; i++) { bot?.Step(world); world.Step(); }
-        food.Apply(world.Events); plants.Apply(world.Events); chase.Apply(world.Events); world.Events.Clear(); Obey();
+        food.Apply(world.Events); plants.Apply(world.Events); chase.Apply(world.Events); if (sound != null) { sound.Apply(world.Events); sound.Talk = voice.Speaking; sound.Silent = reel != null; } world.Events.Clear(); Obey();
         var S = Run.Scene; film.Step(dt, S != null, bot != null ? "" : "SPACE  skip"); reel?.Step(dt * Run.Slow); if (reel != null) film.Flash = reel.Flash; if (dir != null) ui.Subs._Process(dt); { float h = ui.Subs.OffsetBottom - ui.Subs.OffsetTop, low = S != null ? -film.Bar - 10 : -205; if (h > 1) { ui.Subs.OffsetBottom = low; ui.Subs.OffsetTop = low - h; } /* just above the lower bar */ } if (blind) return;
         var P = Run.Places; if (P.Sunk != deepNow) { deepNow = P.Sunk; deep.Visible = deepNow; land.Visible = sea.Visible = food.Visible = plants.Visible = shore.Visible = !deepNow; foreach (var l in suns) l.Visible = !deepNow; lens.Environment = deepNow ? dark : null; }
         body.Draw(clock.Blend, dt * Run.Slow); if (P.Sunk) { body.Position = Of(P.Deep); body.Rotation = new Vector3(0, P.HeroYaw, 0); } else body.Position -= Vector3.Up * 2.7f * hero.R * Run.Under;
