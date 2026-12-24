@@ -48,6 +48,20 @@ class Field:
     def chain(s, pts, rs, k=0.05, op='u', **kw):
         for i in range(len(pts) - 1): s.cone(pts[i], pts[i + 1], rs[i], rs[i + 1], k, op, **kw)
         return s
+    def front(s, x, y):
+        """z of the foremost surface over (x, y)"""
+        i = int(round((abs(x) - s.lo[0]) / s.h)); j = int(round((y - s.lo[1]) / s.h)); c = s.d[min(max(i, 0), s.n[0] - 1), min(max(j, 0), s.n[1] - 1)]; k = np.where(c < 0)[0]
+        if not len(k): return None
+        k = k[-1]; return s.lo[2] + s.h * (k + (c[k] / (c[k] - c[k + 1]) if k + 1 < len(c) else 0))
+    def groove(s, pts, r, k=0.008, sink=.35, steps=5, sign='s'):
+        """a crease (or, with sign 'u', a fold) that follows the surface seen from the front: pts (x, y); it thins out at both ends"""
+        P = [np.asarray(p, float) for p in pts]; L = [P[i] + (P[i + 1] - P[i]) * t / steps for i in range(len(P) - 1) for t in range(steps)] + [P[-1]]; n = len(L) - 1; Q = []
+        for i, p in enumerate(L):
+            z = s.front(*p)
+            if z is not None: w = r * (.35 + .65 * np.sin(np.pi * i / n)); Q.append((np.array([p[0], p[1], z + w * (sink if sign == 's' else -sink)]), w))
+        for (a, ra), (b, rb) in zip(Q[:-1], Q[1:]):
+            if abs(a[2] - b[2]) < .05: s.cone(a, b, ra, rb, k, sign)
+        return s
     def mesh(s):
         """closed surface (both halves)"""
         d = s.d

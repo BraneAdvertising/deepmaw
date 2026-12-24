@@ -22,5 +22,5 @@ if __name__ == '__main__':
     for p in M['parts']:
         if '_broken' not in p['name']: put(p['name'], posed(M, p, p['rv'], S, mo), A)
     q = M['fur']; H = 1 - .125; uv = q['vuv'].copy(); uv[:, 1] = H + uv[:, 1] * .125 * .995 + .0004; put('fur', posed(M, q, dict(v=q['v'], f=q['f'], n=q['n'], uv=uv), S), B); clay.stage((size, size), 24); hy, hz = J['head'][1], J['head'][2]
-    s = bpy.context.scene; s.cycles.transparent_max_bounces = 24; V_ = dict(nape=(150, 25, 2.6, (0, -(hz - .2), hy + .05)), three=(38,), front=(0,), side=(90,), back=(205,), face=(28, 2, 2.6, (0, -(hz + .18), hy + .06)))
+    s = bpy.context.scene; s.cycles.transparent_max_bounces = 24; V_ = dict(headf=(0, 0, 2.6, (0, -(hz + .18), hy + .06)), nape=(150, 25, 2.6, (0, -(hz - .2), hy + .05)), three=(38,), front=(0,), side=(90,), back=(205,), face=(28, 2, 2.6, (0, -(hz + .18), hy + .06)))
     for v in want: clay.shot(f'{out}_{v}.png', *V_[v])
