@@ -301,6 +301,23 @@ for name, frames in record["clips"].items():
             results["clearance"] = [
                 round(float(step.min(axis=1).max()), 4) for step in np.split(dy[:-1], 2)
             ]
+            # Check the visible pads. A stagger in the keys alone can still
+            # look like a simultaneous landing if the next sole skims the floor.
+            results["followThrough"] = {}
+            for key, contact in results["landings"].items():
+                paw = list(feet).index(key)
+                if key in ("hand_L", "foot_R"):
+                    gap = dy[np.array(contact) - 3, paw]
+                    assert gap.min() > (0.32 if key == "hand_L" else 0.1), (key, gap)
+                if key.startswith("hand"):
+                    # Blender +Y points back. Follow the paw after it leaves
+                    # the ground, through the fold and into the next reach.
+                    indices = np.add.outer(contact, np.arange(18)) % len(contacts)
+                    swing = tracks[indices, paw, 1]
+                    trail = swing[:, 7] - swing[:, 4]
+                    assert np.all(swing.argmax(axis=1) == 7) and trail.min() > 0.5
+                    assert np.ptp(swing, axis=1).min() > 1.5
+                    results["followThrough"][key] = trail.round(4).tolist()
         results["spanRatios"] = {
             key: [round(float(r.min()), 4), round(float(r.max()), 4)]
             for key, r in zip(sections, np.array(widths).transpose(1, 0, 2))
@@ -331,15 +348,17 @@ run = stats["Run"]
 assert run["frames"] == 37 and record["fps"] == 30
 assert run["landings"] == {
     "hand_R": [0, 18],
-    "hand_L": [2, 20],
+    "hand_L": [3, 21],
     "foot_L": [6, 24],
-    "foot_R": [7, 25],
+    "foot_R": [9, 27],
 }
 assert run["contactIntervals"] == [8] * 4
-assert run["flight"] == [*range(12, 18), *range(30, 36)]
+assert run["flight"] == [*range(14, 18), *range(32, 36)]
 high, low = run["clearance"]
 assert high > low + 0.04 and low > 0.18 and min(run["lift"]) > 0.28
-print("PASS two distinct bounds, planted paws and six airborne frames per stride")
+print(
+    "PASS staggered gallop, front paw follow-through and four airborne frames per stride"
+)
 print("PASS 10 recessed tail openings and tail tip clearance on all frames")
 print(
     "PASS",

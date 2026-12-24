@@ -16,7 +16,7 @@ small{color:#a0b6bf}body.film header,body.film footer{display:none}
 @media(max-width:680px){header,footer{padding:10px 12px;gap:8px}button,select{font-size:13px;padding:7px 8px}nav,.bar{gap:5px}small{font-size:10px}h1{font-size:18px}#play{min-width:55px}}
 </style>
 <header><h1><span>ABYSSAL</span>Hatchling</h1>
-<nav id="views" aria-label="Camera"><button>Studio</button><button>Face</button><button>Profile</button><button>Chase</button><button>Tail</button><button>Hind legs</button><button>Overhead</button></nav></header>
+<nav id="views" aria-label="Camera"><button>Studio</button><button>Face</button><button>Profile</button><button>Chase</button><button>Tail</button><button>Hind legs</button><button>Overhead</button><button>Front</button></nav></header>
 <main><canvas aria-label="Interactive 3D model"></canvas></main>
 <footer><nav id="moves" aria-label="Animation"></nav>
 <div class="bar"><button id="play">Pause</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Playback position"><output></output>
@@ -123,7 +123,7 @@ function select(id){
 }
 function setView(id){
   view=id;
-  [angle,pitch,zoom]=[[-1,.13,1],[-.92,.08,2.04],[-Math.PI/2,.1,1],[Math.PI-.18,.44,1.05],[-1.33,.19,1],[-1.83,.1,1.92],[-Math.PI/2,1.565,1]][id];
+  [angle,pitch,zoom]=[[-1,.13,1],[-.92,.08,2.04],[-Math.PI/2,.1,1],[Math.PI-.18,.44,1.05],[-1.33,.19,1],[-1.83,.1,1.92],[-Math.PI/2,1.565,1],[0,.035,1.07]][id];
   [...$('#views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===id));
 }
 function draw(){
@@ -132,7 +132,7 @@ function draw(){
   model.updateMatrixWorld(true);
   const a=canvas.clientWidth/canvas.clientHeight, swim=clip.name==='Swim', charge=clip.name==='AtomicBreath';
   const raised=charge||clip.name==='Roar';
-  const size=(view===4?Math.max(charge?.93:.68,1.25/a):Math.max(raised?4.55:3.48,6.9/a))/zoom;
+  const size=(view===4?Math.max(charge?.93:.68,1.25/a):Math.max(raised?4.55:3.48,(view===7?3.7:6.9)/a))/zoom;
   Object.assign(cam,{left:-size*a/2,right:size*a/2,top:size/2,bottom:-size/2});
   cam.updateProjectionMatrix();
   const target=new T.Vector3(0,raised?1.53:clip.name==='Run'?1.30:1.12,-.76);

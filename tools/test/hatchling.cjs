@@ -74,7 +74,7 @@ async function launch() {
     await page.waitForFunction(()=>window.inspectModel);
     const frame=async ([name,...params])=>Buffer.from(await page.evaluate(
       p=>inspectModel.frame(...p),[stats.clips.indexOf(name),...params]),'base64');
-    assert.equal(await page.locator('#views button').count(),7);
+    assert.equal(await page.locator('#views button').count(),8);
     for(const [id,t] of [['Idle',0],['Swim',.67],['AtomicBreath',2.7]]){
       const png=await frame([id,t,-1.33,.19,1,4]);
       fs.writeFileSync(path.join(output,'Tail-'+id+'.png'),png);
@@ -103,11 +103,12 @@ async function launch() {
     }
     assert.equal(n,movie?570:7);
     if(movie){
-      // Show the gallop at speed, then use half speed for the hind leg detail.
+      // Slow the front approach and the opposite profile to show the staggered catches.
       for(const [clip,period,count,views] of [
         ['Walk',30,60,[[-1.44,.13,1.02,0],[-Math.PI/2,.045,2.06,5],
                [-2.75,.15,1.78,5],[1.09,.18,1.03,0]]],
-        ['Run',36,72,[[-Math.PI/2,.06,1.025,0],[-.84,.16,1.04,0],
+        ['Run',36,72,[[-Math.PI/2,.06,1.025,0],[0,.035,.84,7,.5,1.09],
+               [-.84,.16,1.04,0],[Math.PI/2,.05,1.025,0,.5],
                [-1.78,.1,1.74,5,.5],[2.35,.17,.99,0]]],
         ['Swim',45,90,[[-Math.PI/2,1.565,1,6],[-1.04,.52,1.01,0],
                [-2.84,.39,1.05,3],[Math.PI/2,.13,1.02,0]]]
@@ -116,9 +117,10 @@ async function launch() {
         const folder=path.join(output,label+'-frames');
         fs.mkdirSync(folder,{recursive:true});
         let step=0;
-        for(const [yaw,tilt,scale,focus,speed=1] of views){
+        for(const [yaw,tilt,scale,focus,speed=1,endScale=scale] of views){
           for(let i=0;i<count;i++){
-            const png=await frame([clip,(i*speed%period)/30,yaw,tilt,scale,focus]);
+            const zoom=scale+(endScale-scale)*i/(count-1);
+            const png=await frame([clip,(i*speed%period)/30,yaw,tilt,zoom,focus]);
             fs.writeFileSync(path.join(folder,String(step++).padStart(4,'0')+'.png'),png);
           }
         }
@@ -142,7 +144,7 @@ async function launch() {
       console.log('PASS tail close-up,',k,'frames');
     }
     assert.deepEqual(issues,[]);
-    console.log('PASS two layouts, seven views, seven clips, offline,',n,'frames, errors',issues);
+    console.log('PASS two layouts, eight views, seven clips, offline,',n,'frames, errors',issues);
   } finally { await browser.close() }
 }
 launch().catch(e=>{console.error(e);process.exitCode=1});
