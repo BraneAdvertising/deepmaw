@@ -6,14 +6,14 @@
 // Read by the match when it begins (cfg.sdiff), so Restart, a checkpoint and the next chapter keep it; a change in the menu counts from the next start on.
 export const SDIFF = {
   easy: { name: 'Easy', in: 0.6, step: -1, boss: { ray: 0.35, hit: 1.35, ai: 'normal', aggr: 0.5, falls: 6 } },
-  normal: { name: 'Normal', in: 1, step: 0, boss: { ray: 1.07, hit: 0.92, ai: 'hard', aggr: 0.9, falls: 3 } },
+  normal: { name: 'Normal', in: 1, step: 0, boss: { ray: 1, hit: 0.95, ai: 'hard', aggr: 0.9, falls: 3 } },
   hard: { name: 'Hard', in: 1.3, step: 1, boss: { ray: 1.1, hit: 0.8, ai: 'brutal', aggr: 0.95, falls: 2 } },
 };
 const AI = ['easy', 'normal', 'hard', 'brutal'];
 export const diffOf = (k) => (Object.prototype.hasOwnProperty.call(SDIFF, k) ? k : 'normal');
 /** the match of a chapter at difficulty k */
-export function withDiff(cfg, k) {
-  cfg.sdiff = diffOf(k); const D = SDIFF[cfg.sdiff]; cfg.rivals = (cfg.rivals || []).map((r) => Object.assign({}, r, { diff: cfg.fission ? D.boss.ai : AI[Math.max(0, Math.min(3, AI.indexOf(r.diff || 'normal') + D.step))] })); return cfg;
+export function withDiff(cfg, k, only) {   /* only: the rivals already have their step (a chapter's own match from storyCfg) */
+  cfg.sdiff = diffOf(k); if (only) return cfg; const D = SDIFF[cfg.sdiff]; cfg.rivals = (cfg.rivals || []).map((r) => Object.assign({}, r, { diff: cfg.fission ? D.boss.ai : AI[Math.max(0, Math.min(3, AI.indexOf(r.diff || 'normal') + D.step))] })); return cfg;
 }
 /** Story.begin: the monsters exist */
 export function applyDiff(g) {
