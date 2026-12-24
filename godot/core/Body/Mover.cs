@@ -16,7 +16,7 @@ public sealed partial class Mover
 
     float time, soft = 1, px, py, pz, vx, vz, omega, phase, walk, duty = 0.6f, run, effort, breath, idle, offX, offZ, heading, middle, centre; bool fresh = true, wasAir;
     Spring dip, hipY, baseY, pitch, squash, lean, tilt, neckX, neckY, danglerX, danglerZ, lookX, lookY; float lookToX, lookToY, lookNext; readonly float[] tailY, tailYv, tailX, tailXv; readonly Rng rng;
-    readonly bool four; readonly float legReach;
+    readonly bool four; readonly float legReach; float lockUp; IGround world;
 
     public Mover(Rig rig, Species s, uint seed = 1)
     {
@@ -61,7 +61,7 @@ public sealed partial class Mover
         float af = ax * s + az * c, al = ax * c - az * s; lean.V -= (af > 0 ? 0.2f : 0.34f) * af; tilt.V += 0.2f * al; neckX.V -= (af > 0 ? 0.16f : 0.34f) * af - 0.6f * ay; neckY.V -= 0.02f * omega * dt * 60; danglerX.V -= 0.8f * af; danglerZ.V += 0.8f * al - 0.3f * turned * 6; squash.V -= 1.4f * ay;
         Step(m, ground, jump, walking, w, stride, rate, s, c, r, dt);
         float k = C.Stiff * soft; squash.Step(0, 1.4f * k, C.Damping, dt); lean.Step(0, k, C.Damping, dt); tilt.Step(-Math.Clamp(0.05f * vm * omega, -0.1f, 0.1f), k, 0.5f, dt); neckX.Step(0, 1.3f * k, C.Damping, dt); neckY.Step(0, 1.1f * k, 0.5f, dt); danglerX.Step(0, 8 * soft, 0.16f, dt); danglerZ.Step(0, 8 * soft, 0.16f, dt);
-        Trunk(m, w, dt); if (act.Grip > 0) MouthTo(ToModel(aim), act.Grip * (1 - lying)); if (act.AimHead > 0) HeadAlong(aimYaw, aimPitch, act.AimHead * (1 - lying)); hasAim = false; Legs(m, s, c, r, dt); Follow(m, w, turned, af, al, ground, s, c, r, dt); fresh = false;
+        Trunk(m, w, dt); if (act.Grip > 0) MouthTo(ToModel(aim), act.Grip * (1 - lying)); if (act.AimHead > 0) HeadAlong(aimYaw, aimPitch, act.AimHead * (1 - lying)); hasAim = false; world = ground; Legs(m, s, c, r, dt); world = null; Follow(m, w, turned, af, al, ground, s, c, r, dt); fresh = false;
     }
 
     /// <summary>Where in the stride a limb is: the left hind foot lands at 0, the right at 0.5. On four legs each fore foot lands a quarter of a stride after the hind foot of its side, as elephants go: at every moment a foot is on the ground, though each stands for less than half of the stride. (Crosswise, as it was, the short legs had to stand far longer than they reach, and the chest sank to the ground.)</summary>
@@ -133,7 +133,7 @@ public sealed partial class Mover
         if (run > 0) { float p = phase * 2; p -= MathF.Floor(p); fly = 0.045f * run * (1 + MathF.Cos(Num.Tau * (p - (duty + 0.5f)))); }   // highest in the middle of the flight, lowest over the standing leg
         float low = 0; if (four && !air) for (int i = 2; i < 4; i++)   // the shoulders come down to an arm that would not reach
         {
-            ref var f = ref Feet[i]; if (lost[i - 1] > 0.3f) continue; var l = Rig.Limbs[i]; var a = ToModel(f.Down ? f.At : f.To); var q = P.P[l.Upper]; float hx = a.X - q.X, hz = a.Z - q.Z - (f.Down ? 0 : go * (1 - f.Air) * f.SwingTime), top = a.Y + l.Home.Y + MathF.Sqrt(MathF.Max(0.05f, l.Length * l.Length * 0.94f - hx * hx - hz * hz)), need = q.Y + dip.X - top; low = MathF.Max(low, need * (f.Down ? 1 : Num.Smooth(0.25f, 0.95f, f.Air)));
+            ref var f = ref Feet[i]; if (lost[i - 1] > 0.3f) continue; var l = Rig.Limbs[i]; var a = ToModel(f.Down ? f.At : f.To); var q = P.P[l.Upper]; float hx = a.X - q.X, hz = a.Z - q.Z - (f.Down ? 0 : go * (1 - f.Air) * f.SwingTime), top = a.Y + l.Home.Y + MathF.Sqrt(MathF.Max(0.05f, l.Length * l.Length * 0.94f - hx * hx - hz * hz)), need = q.Y + dip.X - top; low = MathF.Max(low, need * (1 - (l.Left ? act.FreeLeft : act.FreeRight)) * (f.Down ? 1 : Num.Smooth(0.25f, 0.95f, f.Air)));
         }
         dip.Step(MathF.Min(low, 0.5f), 20 * MathF.Max(0.6f, soft), 1, dt);
         float down = MathF.Max(squash.X, -0.3f * rest) - 0.05f * heavy * walk * MathF.Pow(MathF.Max(0, MathF.Cos(2 * w)), 3), crouch = MathF.Max(0, -down) + 0.6f * act.Crouch; down -= act.Crouch; float lieY = lie[(int)Species].H, over = lying * 1.42f * fallSide;
@@ -171,6 +171,14 @@ public sealed partial class Mover
             var q = lie * Quaternion.CreateFromAxisAngle(Vector3.UnitY, Num.AngDiff(Yaw, f.Yaw)); var ball = l.Ball; Vector3 ankle;
             if (f.Roll > 0 && l.Toe >= 0) { var rolled = q * Quaternion.CreateFromAxisAngle(Vector3.UnitX, f.Roll); ankle = a + Vector3.Transform(new Vector3(0, l.Home.Y, 0) + ball, q) - Vector3.Transform(ball, rolled); q = rolled; Pose.Turn[l.Toe] = Pose.Euler(-0.9f * f.Roll, 0, 0); }   // the heel comes up over the ball of the foot
             else { ankle = a + Vector3.Transform(new Vector3(0, l.Home.Y, 0), q); if (f.Roll < 0) q *= Quaternion.CreateFromAxisAngle(Vector3.UnitX, f.Roll); }
+            float free = l.Fore ? l.Left ? act.FreeLeft : act.FreeRight : 0;
+            if (free > 0)   // the arm of one on four legs, off the ground: the fist goes where the act wants it, seen from the shoulder
+            {
+                float side = l.Left ? 1 : -1, up1 = 0.35f + act.ArmsUp, wide = Math.Clamp(act.ArmsOut, -0.2f, 1.45f), long1 = l.Length * Math.Clamp(0.92f - 0.45f * MathF.Max(0, act.Elbow), 0.45f, 0.95f); var root = Pose.Q[l.Root]; Pose.Bone(l.Upper);
+                var fist = Pose.P[l.Upper] + long1 * Vector3.Transform(new Vector3(side * MathF.Sin(wide), -MathF.Cos(up1) * MathF.Cos(wide), MathF.Sin(up1) * MathF.Cos(wide)), root);
+                ankle = Vector3.Lerp(ankle, fist, free); q = Quaternion.Slerp(q, root * Pose.Euler(-0.6f * act.ArmsUp, 0, side * 0.6f * wide), free);
+                if (free > 0.9f) { var home = Home(l, s, c, r); f.At = home; f.At.Y = Height(world, home.X, home.Z, r); f.Yaw = Yaw; f.Air = 0; f.Lift = 0; f.Since = 0; Slope(ref f, world, r); }   // it is set down again where the body then stands
+            }
             Pose.Reach(l, ankle, q); if (l.Toe >= 0) Pose.Bone(l.Toe); if (lying > 0) Limp(l);
         }
     }

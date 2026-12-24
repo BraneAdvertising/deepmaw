@@ -8,7 +8,7 @@ using Godot;
 namespace Deepmaw;
 
 /// <summary>The kaiju lane's own scene: one monster on a floor of squares one radius wide, filmed as a strip.
-/// SCENE=res://demo/kaiju.tscn bash tools/port/shot.sh strip.png --act=walk|stand|turn|stop|start|hill|down|kerbs|roar|bite|held|sweep|ray|guard|fall|getup|hit --lost=LegL,Tail,Head --r=8 --n=8 --cam=side|back|front --who=deepmaw</summary>
+/// SCENE=res://demo/kaiju.tscn bash tools/port/shot.sh strip.png --act=walk|stand|turn|stop|start|hill|down|kerbs|roar|bite|held|sweep|ray|blow|lock|guard|fall|getup|hit --lost=LegL,Tail,Head --r=8 --n=8 --cam=side|back|front --who=deepmaw</summary>
 public partial class KaijuDemo : Node3D
 {
     sealed class Floor : IGround { public Func<float, float, float> H; public float HeightAt(float x, float z, float y) => H(x, z); }
@@ -23,19 +23,19 @@ public partial class KaijuDemo : Node3D
         var mat = new StandardMaterial3D { AlbedoTexture = ImageTexture.CreateFromImage(img), Roughness = 1, Uv1Triplanar = true, Uv1WorldTriplanar = true, Uv1Scale = Vector3.One / r, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
         float tilt = act == "hill" ? -MathF.Atan(0.35f) : act == "down" ? MathF.Atan(0.35f) : 0; if (act == "kerbs") for (int i = -12; i < 40; i++) { float h = 0.15f * r * ((i % 3 + 3) % 3); AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(30 * r, 4 * r, 1.7f * r) }, MaterialOverride = mat, Position = new Vector3(0, 4 + h - 2 * r, 1.7f * r * (i + 0.5f)) }); }
         else AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = Vector2.One * 1600 * r }, MaterialOverride = mat, Position = new Vector3(0, 4, 0), Rotation = new Vector3(tilt, 0, 0) });
-        brawl = new Brawl(); w.Systems.Add(brawl); brawl.Enter(m, Skill.Of(Level.Normal), false); bool two = act is "bite" or "held";
+        brawl = new Brawl(); w.Systems.Add(brawl); brawl.Enter(m, Skill.Of(Level.Normal), false); bool two = act is "bite" or "held" or "blow" or "lock";
         if (two) { other = w.Add(new Monster(Species.Deepmaw, 0, 1.42f * r, r, MathF.PI * 0.85f)); brawl.Enter(other, Skill.Of(Level.Normal), false); AddChild(v2 = new KaijuView(other, g) { Fighter = brawl[1] }); }
         m.Powers.SetLevel(Power.Sweep, 3); m.Powers.SetLevel(Power.Ray, 3);
         if (Main.Arg("lost") is string gone) foreach (var p in gone.Split(',')) for (int i = 0; i < 12; i++) brawl[0].Parts.Tear(Enum.Parse<Part>(p, true), 1, true, true, 1);
-        AddChild(v = new KaijuView(m, g) { Fighter = brawl[0] }); AddChild(cam = new Camera3D { Fov = 34, Near = 0.05f * r, Far = 400 * r }); dur = Main.ArgF("t", act switch { "bite" or "held" => 0.8f + 1.5f * Tuning.Big(r) * 2, "sweep" => 0.62f * MathF.Pow(MathF.Max(1, r) / 4, 0.42f) * 2.6f, "ray" => 2, "fall" => 1.6f, "getup" => 2.4f, "roar" => 2.6f, "hit" => 1.2f, _ => act is "walk" or "hill" or "down" or "kerbs" ? 1.05f * m.StrideLength / m.Speed * 1.05f : 2.4f }); GD.Print($"READY {act} R {r} card {RenderingServer.GetVideoAdapterName()}, {KaijuModel.Of(m.Species, m.Form).Triangles} triangles");
+        AddChild(v = new KaijuView(m, g) { Fighter = brawl[0] }); AddChild(cam = new Camera3D { Fov = 34, Near = 0.05f * r, Far = 400 * r }); dur = Main.ArgF("t", act switch { "bite" or "held" or "blow" => 0.8f + 1.5f * Tuning.Big(r) * 2, "sweep" => 0.62f * MathF.Pow(MathF.Max(1, r) / 4, 0.42f) * 2.6f, "ray" => 2, "fall" => 1.6f, "getup" => 2.4f, "roar" => 2.6f, "hit" => 1.2f, _ => act is "walk" or "hill" or "down" or "kerbs" ? 1.05f * m.StrideLength / m.Speed * 1.05f : 2.4f }); GD.Print($"READY {act} R {r} card {RenderingServer.GetVideoAdapterName()}, {KaijuModel.Of(m.Species, m.Form).Triangles} triangles");
     }
     void Go()
     {
         bool on = t >= 0; m.In.MoveX = 0; m.In.MoveZ = act switch { "walk" or "hill" or "down" or "kerbs" => 1, "stop" => on ? 0 : 1, "start" => on ? 1 : 0, _ => 0 }; if (act == "turn" && on) m.In.MoveX = 1;
-        var f = brawl[0]; m.In.Bite = m.In.Sweep = m.In.Breath = false; if (act is "ray") { m.In.Breath = on; m.In.AimYaw = 0.6f * MathF.Sin(1.6f * MathF.Max(0, t)); m.In.AimPitch = 0.35f * MathF.Sin(2.3f * MathF.Max(0, t)); } if (act is "guard") f.Braced = on;
+        var f = brawl[0]; m.In.Bite = m.In.Sweep = m.In.Breath = false; if (act is "ray") { m.In.Breath = on; m.In.AimYaw = 0.6f * MathF.Sin(1.6f * MathF.Max(0, t)); m.In.AimPitch = 0.35f * MathF.Sin(2.3f * MathF.Max(0, t)); }
         if (act is "getup" && !fired) { fired = true; f.Down = lead + 0.9f; } 
-        if (on && !fired) { fired = true; if (act == "bite") m.In.Bite = true; if (act == "held") other.In.Bite = true; if (act == "sweep") m.In.Sweep = true; if (act == "roar") v.Mover.Roar(1.7f); if (act == "fall") { f.FallTime = f.Fall = Tuning.FallTime(m.Species, r); f.Down = 5; } if (act == "hit") { f.HurtAt = w.Time; m.KnockX = 3 * r; m.KnockZ = -3 * r; } }
-        w.Step(); w.Events.Clear(); foreach (var q in w.Monsters) { q.Y = q.PrevY = g.H(q.X, q.Z); q.Air = false; } if (other != null) { other.In.Bite = false; } v2?.Draw(1, World.Dt); v.Draw(1, World.Dt); t += World.Dt;
+        if (on && !fired) { fired = true; if (act is "bite" or "blow") m.In.Bite = true; if (act == "lock") { var o = brawl[1]; f.Lock = o.M.Id; o.Lock = m.Id; f.LockT = o.LockT = 0; f.LockEnd = o.LockEnd = 1.7f; } if (act == "held") other.In.Bite = true; if (act == "sweep") m.In.Sweep = true; if (act == "roar") v.Mover.Roar(1.7f); if (act == "fall") { f.FallTime = f.Fall = Tuning.FallTime(m.Species, r); f.Down = 5; } if (act == "hit") { f.HurtAt = w.Time; m.KnockX = 3 * r; m.KnockZ = -3 * r; } }
+        w.Step(); if (act == "guard") f.Braced = on; if (act == "blow" && f.Attack == Core.Combat.Attack.Chomp) f.Attack = Core.Combat.Attack.Blow; w.Events.Clear(); foreach (var q in w.Monsters) { q.Y = q.PrevY = g.H(q.X, q.Z); q.Air = false; } if (other != null) { other.In.Bite = false; } v2?.Draw(1, World.Dt); v.Draw(1, World.Dt); t += World.Dt;
     }
     public override void _Process(double delta)
     {

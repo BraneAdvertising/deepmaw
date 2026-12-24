@@ -15,6 +15,7 @@ public sealed partial class Mover
         public float Grip;                                     // 0..1: the mouth is laid on Aim
         public float AimHead;                                  // 0..1: the head points along AimYaw, AimPitch
         public float Shake;
+        public float FreeLeft, FreeRight;                      // 0..1: on four legs, how far this fore limb has left the ground to strike, swing or grapple
     }
     Act act; Vector3 aim; bool hasAim; float aimYaw, aimPitch, roarT = -1, roarLong, roarUp, hurtSeen = -99, spin; bool wasSweeping;
     readonly float[] lost = new float[7]; bool striking; float strikeSide = 1;
@@ -55,7 +56,7 @@ public sealed partial class Mover
         // ---- wounded: the head hangs, the back is round
         float hurt = Num.Clamp01((1 - f.Health - 0.12f) / 0.76f) * (1 - lying); act.NeckX += 0.24f * hurt; act.Bow += 0.1f * hurt; act.Side -= 0.05f * hurt; effort = MathF.Max(effort, 0.7f * hurt);
         // ---- guard and the shoving match
-        if (f.Braced || f.Lock >= 0) { float k = 1; act.Crouch += 0.12f * k; act.Bow += 0.14f * k; act.NeckX -= 0.1f; act.ArmsUp += 0.7f * k; act.ArmsOut += 0.15f; act.Elbow += 0.7f * k; if (f.Lock >= 0) { act.Bow += 0.16f; act.Side += 0.05f * MathF.Sin(time * 7 * slow); act.Shake += 0.4f; } }
+        if (f.Braced || f.Lock >= 0) { float k = 1; act.Crouch += 0.12f * k; act.Bow += 0.14f * k; act.NeckX -= 0.1f; act.ArmsUp += 0.7f * k; act.ArmsOut += 0.15f; act.Elbow += 0.7f * k; if (f.Lock >= 0) { lockUp = Num.Damp(lockUp, 1, 6 * slow, dt); act.FreeLeft = act.FreeRight = lockUp; act.Rear += four ? 0.5f * lockUp : 0; act.Bow += 0.16f; act.Side += 0.05f * MathF.Sin(time * 7 * slow); act.Shake += 0.4f; } }
         // ---- the jaws
         if (f.Attack is Attack.Chomp or Attack.Quick or Attack.Throw) Bite(f, slow);
         else if (f.Attack == Attack.Blow) Strike(f);
@@ -65,8 +66,9 @@ public sealed partial class Mover
         {
             float draw = Tuning.RayDraw(r), u = Num.Clamp01(f.RayTime / draw), k = f.Beam.Lit ? 1 : 0; aimYaw = Num.AngDiff(Yaw, f.AimYaw); aimPitch = f.AimPitch; act.AimHead = Num.Smooth(0, 0.9f, u); act.Crouch += 0.1f * u; act.Bow += -0.2f * u * (1 - k) + 0.05f * k; act.Jaw += 0.2f * u + 0.9f * k; act.ArmsOut += 0.45f * u; act.ArmsUp -= 0.4f * u; act.Elbow += 0.3f * u; act.Shake += 0.5f * k; act.Forward -= 0.05f * k;
         }
+        if (f.Lock < 0) lockUp = 0;
         if (f.DashT > 0) { act.Bow += 0.22f; act.NeckX -= 0.2f; act.ArmsUp -= 0.5f; act.Crouch += 0.08f; }
-        if (f.Flying) { act.ArmsUp += 0.8f + 0.5f * MathF.Sin(time * 9); act.ArmsOut += 0.6f; act.Jaw += 0.6f; }
+        if (f.Flying) { act.ArmsUp += 0.8f + 0.5f * MathF.Sin(time * 9); act.ArmsOut += 0.6f; act.Jaw += 0.6f; act.FreeLeft = act.FreeRight = 1; }
         if (Rig.Tail.Length > 0) Spin(m, f, r, dt); else if (f.SweepT >= 0) Swing(f);
         act.Side += 0.14f * (lost[4] - lost[3]);   // it leans over the leg it has left
     }
@@ -88,9 +90,10 @@ public sealed partial class Mover
     }
     void Strike(Fighter f)
     {
-        if (!striking) { striking = true; strikeSide = f.Parts.ArmLeft(true) && (strikeSide < 0 || !f.Parts.ArmLeft(false)) ? 1 : -1; } float side = strikeSide; if (f.Phase == Phase.Reach) { float b = Num.Smooth(0, f.Wind, f.T) * (1 - Num.Smooth(f.Wind, f.Contact, f.T)), g = Num.Smooth(f.Wind, f.Contact, f.T); act.Twist += side * (0.45f * b - 0.5f * g); act.Bow += -0.1f * b + 0.22f * g; act.Forward += 0.16f * g; act.ArmLeftOnly = side; act.ArmsUp += -0.6f * b + 1.5f * g; act.ArmsOut += 0.5f * b + 0.2f * g; act.Elbow += 0.9f * b - 0.2f * g; act.NeckY += -side * (0.3f * b - 0.4f * g); }
-        else { float k = f.Phase == Phase.Hold ? 1 : 1 - Num.Smooth(0, 1, f.PhaseU); act.Twist -= side * 0.5f * k; act.Bow += 0.22f * k; act.Forward += 0.16f * k; act.ArmLeftOnly = side; act.ArmsUp += 1.5f * k; act.ArmsOut += 0.2f * k; act.NeckY += side * 0.4f * k; }
+        if (!striking) { striking = true; strikeSide = f.Parts.ArmLeft(true) && (strikeSide < 0 || !f.Parts.ArmLeft(false)) ? 1 : -1; } float side = strikeSide; if (f.Phase == Phase.Reach) { float b = Num.Smooth(0, f.Wind, f.T) * (1 - Num.Smooth(f.Wind, f.Contact, f.T)), g = Num.Smooth(f.Wind, f.Contact, f.T); act.Twist += side * (0.45f * b - 0.5f * g); act.Bow += -0.1f * b + 0.22f * g; act.Forward += 0.16f * g; act.ArmLeftOnly = side; act.ArmsUp += -0.6f * b + 1.5f * g; act.ArmsOut += 0.5f * b + 0.2f * g; act.Elbow += 0.9f * b - 0.2f * g; act.NeckY += -side * (0.3f * b - 0.4f * g); Free(side, Num.Smooth(0, 0.6f * f.Wind, f.T)); }
+        else { float k = f.Phase == Phase.Hold ? 1 : 1 - Num.Smooth(0, 1, f.PhaseU); act.Twist -= side * 0.5f * k; act.Bow += 0.22f * k; act.Forward += 0.16f * k; act.ArmLeftOnly = side; act.ArmsUp += 1.5f * k; act.ArmsOut += 0.2f * k; act.NeckY += side * 0.4f * k; Free(side, k); }
     }
+    void Free(float side, float k) { if (side > 0) act.FreeLeft = MathF.Max(act.FreeLeft, k); else act.FreeRight = MathF.Max(act.FreeRight, k); if (four) act.Rear += 0.16f * k; }
     /// <summary>The tail sweep: it winds up against the turn, then goes once round on one foot, the tail stiff and low, and catches itself on the other. The rules leave the heading alone, so the turn is only in the picture.</summary>
     void Spin(Monster m, Fighter f, float r, float dt)
     {
@@ -104,7 +107,7 @@ public sealed partial class Mover
     void Swing(Fighter f)
     {
         float side = f.SweepLeft ? 1 : -1, w = f.SweepWind, t = f.SweepTurn, x = f.SweepT, up = Num.Smooth(0, w, x) * (1 - Num.Smooth(w + t, w + t + f.SweepEnd, x)), u = Num.Clamp01((x - w) / t), way = x < w ? -Num.Smooth(0, w, x) : -MathF.Cos(MathF.PI * u * u * (3 - 2 * u));
-        act.Twist += side * 0.75f * way * up; spin = side * 0.55f * way * up; act.ArmsOut += 1.3f * up; act.ArmsUp += 0.9f * up; act.Rear += four ? 0.42f * up : 0; act.Bow += 0.12f * up; act.NeckY += side * 0.4f * way * up; act.Jaw += 0.5f * up; act.Crouch += 0.08f * up;
+        act.Twist += side * 0.75f * way * up; spin = side * 0.55f * way * up; act.ArmsOut += 1.3f * up; act.ArmsUp += 0.9f * up; act.Rear += four ? 0.62f * up : 0; act.FreeLeft = act.FreeRight = up; act.Bow += 0.12f * up; act.NeckY += side * 0.4f * way * up; act.Jaw += 0.5f * up; act.Crouch += 0.08f * up;
     }
 
     void FallAndRise(Monster m, Fighter f, float down, float r, float dt)
