@@ -1,0 +1,38 @@
+using System;
+using Godot;
+
+namespace Deepmaw.Sounds;
+
+/// <summary>The buses under Music and Effects (res://game/buses.tres holds only what the player sets). Made at the start:
+///   Near, Mid, Far (each duller) -> Hits -> World;   Cries, Town, Air -> World -> Effects.   Drums and tracks -> Tune -> Music.   A limiter on the master.
+/// Hits steps back a little under a roar, Tune more. World carries the room: street, open field, under water.</summary>
+public sealed class SoundMix
+{
+    readonly AudioEffectLowPassFilter lens = new() { CutoffHz = 20500, Resonance = 0.5f }, lensMusic = new() { CutoffHz = 20500, Resonance = 0.5f };
+    readonly AudioEffectReverb room = new() { Dry = 1, Wet = 0.04f, RoomSize = 0.4f, Damping = 0.6f, Hipass = 0.05f, PredelayMsec = 20 }; readonly AudioEffectDelay echo = new() { Dry = 1, FeedbackActive = false, Tap1Active = true, Tap1DelayMs = 460, Tap1LevelDb = -60, Tap1Pan = 0.3f, Tap2Active = true, Tap2DelayMs = 790, Tap2LevelDb = -60, Tap2Pan = -0.4f };
+    int hits, tune, world; float duck, duckFor, cut = 20500, wet = 0.04f, back = -60;
+    public SoundMix()
+    {
+        world = Bus("World", "Effects", lens, room); hits = Bus("Hits", "World"); Bus("Near", "Hits"); Bus("Mid", "Hits", new AudioEffectLowPassFilter { CutoffHz = 5200, Resonance = 0.4f }); Bus("Far", "Hits", new AudioEffectLowPassFilter { CutoffHz = 1300, Resonance = 0.4f });
+        Bus("Cries", "World", echo); Bus("Town", "World"); Bus("TownFar", "Town", new AudioEffectLowPassFilter { CutoffHz = 1900, Resonance = 0.4f }); Bus("Air", "World"); tune = Bus("Tune", "Music", lensMusic);
+        Bus("Reel", "Effects", new AudioEffectHighPassFilter { CutoffHz = 60 }, new AudioEffectLowPassFilter { CutoffHz = 4300, Resonance = 0.6f });
+        int m = AudioServer.GetBusIndex("Master"); bool has = false; for (int i = 0; i < AudioServer.GetBusEffectCount(m); i++) has |= AudioServer.GetBusEffect(m, i) is AudioEffectHardLimiter; if (!has) AudioServer.AddBusEffect(m, new AudioEffectHardLimiter { CeilingDb = -1.5f, Release = 0.15f });
+    }
+    static int Bus(string name, string to, params AudioEffect[] fx)
+    {
+        int i = AudioServer.GetBusIndex(name); if (i >= 0) { AudioServer.RemoveBus(i); }   // a second match: the old one's effects go
+        i = AudioServer.BusCount; AudioServer.AddBus(); AudioServer.SetBusName(i, name); AudioServer.SetBusSend(i, AudioServer.GetBusIndex(to) >= 0 ? to : "Master"); foreach (var f in fx) AudioServer.AddBusEffect(i, f); return i;
+    }
+    /// <summary>a: how much of the air a roar takes, 0..1; seconds: how long it lasts.</summary>
+    public void Roar(float a, float seconds) { if (a < 0.08f) return; duck = MathF.Max(duck, a); duckFor = MathF.Max(duckFor, seconds); }
+    float now;
+    /// <summary>street: houses higher than the ear stand close, 0..1.</summary>
+    public void Step(float dt, bool under, float street, bool space)
+    {
+        duckFor -= dt; if (duckFor <= 0) duck *= MathF.Exp(-dt / 0.45f); now += (duck - now) * (1 - MathF.Exp(-dt / 0.05f));
+        AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Hits"), -3 * now); AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Tune"), -6 * now);
+        cut *= MathF.Pow((under ? 620 : 20500) / cut, 1 - MathF.Exp(-dt / (under ? 0.05f : 0.09f))); lens.CutoffHz = cut; lensMusic.CutoffHz = MathF.Max(900, cut);
+        float k = 1 - MathF.Exp(-dt / 0.4f); wet += ((under ? 0.28f : space ? 0.22f : 0.03f + 0.17f * street) - wet) * k; room.Wet = wet; room.RoomSize = under ? 0.85f : space ? 0.9f : 0.35f + 0.25f * street; room.Damping = under ? 0.9f : 0.55f;
+        back += ((under || space ? -60 : -26 + 14 * street) - back) * k; echo.Tap1LevelDb = back; echo.Tap2LevelDb = back - 5;
+    }
+}

@@ -1,0 +1,37 @@
+using System;
+using Deepmaw.Core.Sound;
+using Godot;
+
+namespace Deepmaw.Sounds;
+
+/// <summary>The owner's tracks, and over each three loops of drums and low tones in its key and on its beat. Track and layers run in one synchronised stream, so they can never drift apart.</summary>
+public sealed class SoundScore
+{
+    sealed class Track { public string Name; public AudioStreamSynchronized Sync; public AudioStreamPlayer Player; public float Now, M; public readonly float[] LayerM = new float[3], Layer = new float[3]; }
+    readonly Track[] tracks; bool big;
+    /// <summary>LUFS of the bare track, and of the layers when they are fully in. LayerDb turns drums and tones down (or, at -60, off).</summary>
+    public float Level = -30, LayerDb = 0;
+    /// <summary>How many dB it steps back for a voice.</summary>
+    public float Aside; static readonly float[] LayerLevel = { -34, -29, -27 }; static readonly string[] LayerName = { "hunt", "fight", "boss" };
+    public string Playing { get; private set; }
+    public SoundScore(Node home, SoundBank bank)
+    {
+        tracks = Array.ConvertAll(new[] { "mus_small", "mus_big", "mus_space", "mus_survival" }, n =>
+        {
+            var t = new Track { Name = n }; var main = bank.One(n); if (main == null) return t; t.M = main.M; t.Sync = new AudioStreamSynchronized { StreamCount = 4 }; t.Sync.SetSyncStream(0, main.Stream);
+            for (int i = 0; i < 3; i++) if (bank.One($"{n}.{LayerName[i]}") is { } l) { t.Sync.SetSyncStream(i + 1, l.Stream); t.LayerM[i] = l.M; t.Sync.SetSyncStreamVolume(i + 1, -80); }
+            home.AddChild(t.Player = new AudioStreamPlayer { Stream = t.Sync, Bus = "Tune", VolumeDb = -80 }); return t;
+        });
+    }
+    public void Step(float dt, Mood mood, float r, int stage, bool survival)
+    {
+        big = stage > 0 || Mood.BigTrack(r, big); string want = survival ? "mus_survival" : stage >= 4 ? "mus_space" : big ? "mus_big" : "mus_small"; Playing = want;
+        foreach (var t in tracks)
+        {
+            if (t.Player == null) continue; bool on = t.Name == want; t.Now = Mathf.MoveToward(t.Now, on ? 1 : 0, dt / 5); if (t.Now <= 0) { if (t.Player.Playing) t.Player.Stop(); continue; } if (!t.Player.Playing) t.Player.Play();
+            t.Player.VolumeDb = Mathf.LinearToDb(MathF.Sin(t.Now * MathF.PI / 2)) - Aside; float calm = t.Name == "mus_big" ? -2.5f * (1 - Num01(mood.Heat / 0.45f)) : 0; t.Sync.SetSyncStreamVolume(0, Level - t.M + calm - mood.Heat);
+            for (int i = 0; i < 3; i++) { float w = i == 0 ? mood.Hunt : i == 1 ? mood.Fight : mood.Boss; t.Layer[i] += (w - t.Layer[i]) * (1 - MathF.Exp(-dt / 0.5f)); t.Sync.SetSyncStreamVolume(i + 1, t.Layer[i] < 0.01f ? -80 : LayerLevel[i] - t.LayerM[i] + LayerDb + Mathf.LinearToDb(t.Layer[i])); }
+        }
+    }
+    static float Num01(float x) => Math.Clamp(x, 0, 1);
+}

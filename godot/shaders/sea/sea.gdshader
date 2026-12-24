@@ -1,0 +1,63 @@
+shader_type spatial;
+render_mode cull_disabled, depth_draw_always, specular_schlick_ggx;
+// The sea. Large waves and breakers move the mesh (the same sums as core/Sea/Sea.cs), ripples and foam come from two tiles made at the start (game/Sea/SeaTiles.cs).
+uniform sampler2D ripples : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D foam_tile : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform bool eye_wet = false;   // the lens is under water (or as good as): only then the surface is seen from below
+uniform vec4 body = vec4(0.0, 0.0, 1.0, 0.0);   // x, z, radius, how deep it lies 0..1
+uniform sampler2D wake : filter_linear, repeat_enable;   // churned water behind every body that swims (game/Sea/SeaWake.cs)
+uniform vec3 wake_at = vec3(0.0, 0.0, 1.0);   // middle x, z and side of the square it covers
+uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
+#include "waves.gdshaderinc"
+#include "under.gdshaderinc"
+varying vec3 wp;
+varying vec4 shore;   // metres off, phase, crest 0..1, lean
+void vertex() {
+	vec2 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; float away = length(p - CAMERA_POSITION_WORLD.xz), cell = away * (away < 90.0 ? 0.014 : 0.05), e = 0.10 + 0.012 * away; vec4 a, b;
+	vec3 o = surface(p, cell, a), u = surface(p + vec2(e, 0.0), cell, b), v = surface(p + vec2(0.0, e), cell, b);
+	wp = o; shore = vec4(p.x, a.y, p.y, a.w); NORMAL = normalize(cross(v - o, u - o)); VERTEX = (inverse(MODEL_MATRIX) * vec4(o, 1.0)).xyz; }
+vec3 behind(vec2 uv, mat4 inv) { float z = max(textureLod(depth_tex, uv, 0.0).r, 1e-6); /* the sky is far, not nowhere */ vec4 v = inv * vec4(uv * 2.0 - 1.0, z, 1.0); return v.xyz / v.w; }
+// The lace of foam, never finer than the picture can show: from high up its larger folds are seen. With one size it melted into grey there and every fleck of foam had a hard, full outline.
+vec3 lace(vec2 q, float grow) { float o = floor(grow), k = exp2(-o); vec2 x = dFdx(q) * k, y = dFdy(q) * k; return mix(textureGrad(foam_tile, q * k, x, y).xyz, textureGrad(foam_tile, q * k * 0.5 + 0.37, x * 0.5, y * 0.5).xyz, grow - o); }
+void fragment() {
+	vec2 p = shore.xz; float far = length(VERTEX), s = off_shore(p); vec3 N = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); if (N.y < 0.0) N = -N;
+	vec2 w = vec2(0.76, 0.65); vec3 r1 = texture(ripples, p / 23.0 - w * time * 0.055).xyz, r2 = texture(ripples, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 6.1 - w.yx * time * 0.12).xyz, r3 = texture(ripples, mat2(vec2(0.28, -0.96), vec2(0.96, 0.28)) * p / 71.0 - w * time * 0.022).xyz;
+	r1 = mix(vec3(0.5), r1, exp(-far * 0.0035)); r2 = mix(vec3(0.5), r2, exp(-far * 0.012)); vec3 r4 = texture(ripples, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p / 389.0 - w * time * 0.008).xyz;   // each size of ripple goes before its tile can be made out
+	float calm = mix(0.32, 1.0, smoothstep(0.0, 45.0, s)), gust = 0.65 + 0.7 * r3.z; vec2 sl = ((r1.xy - 0.5) * 0.55 + (r2.xy - 0.5) * 0.42 + (r3.xy - 0.5) * 0.45 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.3) * calm * (1.0 + 0.5 * gale) * gust * (0.6 + 0.8 * r4.z); float flat_far = exp(-far * 0.0006);
+	N = normalize(N + vec3(-sl.x, 0.0, -sl.y) * mix(0.45, 1.0, flat_far));
+	if (eye_wet && CAMERA_POSITION_WORLD.y < wp.y && dot(CAMERA_POSITION_WORLD - wp, N) < 0.0) {   // seen from below (under.gdshaderinc)
+		vec3 eye = CAMERA_POSITION_WORLD, v = normalize(wp - eye); vec2 fine = ((r2.xy - 0.5) * 1.1 + (r1.xy - 0.5) * 0.7) * exp(-far * 0.03); vec3 n = normalize(N + vec3(-fine.x, 0.0, -fine.y)), go = refract(v, -n, 1.33);
+		float win = water_window(v, n); vec4 at = PROJECTION_MATRIX * VIEW_MATRIX * vec4(eye + go * 4000.0, 1.0); vec2 look = at.w > 0.0 ? clamp(at.xy / at.w * 0.5 + 0.5, 0.002, 0.998) : SCREEN_UV;
+		vec3 above = textureLod(screen_tex, look, 2.0).rgb, deepc = water_mirror(v, n, max(0.0, wp.y - eye.y), eye); float white = shore_foam(s, shore.y, along(p), shore.w, 1.0); float pat0 = texture(foam_tile, p / 5.3).x;
+		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; EMISSION = mix(mix(deepc, above * vec3(0.86, 0.97, 0.98), win), sea_tint.rgb * 2.2 + 0.12 * sea_sun.w, 0.8 * smoothstep(1.0 - white, 1.22 - 0.72 * white, pat0) * smoothstep(0.0, 0.12, white)); }
+	else {
+	vec3 Vw = normalize(CAMERA_POSITION_WORLD - wp); N = normalize(N + Vw * max(0.0, 0.06 - dot(N, Vw)) * 1.2); vec3 R = reflect(-Vw, N); R.y = 0.5 * (R.y + sqrt(R.y * R.y + 0.03)); N = normalize(Vw + normalize(R));   // a facet that turns away from the eye is hidden by the one before it: what is seen there mirrors the sky low down
+	float melt = smoothstep(25.0, 700.0, far) * 0.88; vec3 Ns = N; N = normalize(mix(N, normalize(vec3(N.x * 0.35, 1.0, N.z * 0.35)), melt)); float nv = max(dot(normalize(mix(Ns, vec3(0.0, 1.0, 0.0), 0.6 + 0.3 * melt)), Vw), 0.02);   // far off a pixel holds many slopes: what one facet did there becomes roughness
+	// the water between the eye and what lies behind it; the bent look first, the straight one if that would show something in front
+	vec3 bed = behind(SCREEN_UV, INV_PROJECTION_MATRIX); float thick = max(0.0, VERTEX.z - bed.z); vec2 uv = SCREEN_UV + (VIEW_MATRIX * vec4(N.x, 0.0, N.z, 0.0)).xy * vec2(1.0, -1.0) * 0.06 * clamp(thick, 0.0, 1.5) / max(1.0, far * 0.12);
+	vec3 bed2 = behind(uv, INV_PROJECTION_MATRIX); if (bed2.z > VERTEX.z) { uv = SCREEN_UV; bed2 = bed; } float path = length(bed2 - VERTEX), under_it = wp.y - (INV_VIEW_MATRIX * vec4(bed, 1.0)).y, deep = max(under_it, 0.25 * path * smoothstep(0.05, -0.05, under_it));   // seen from low down a wave has the sky or the land behind it, higher than itself: then its thickness counts, or it would be glass
+	vec3 keep = exp(-path * vec3(0.42, 0.085, 0.07) - 0.06 * path * smoothstep(40.0, 4.0, s));   // red goes first; stirred sand near the beach
+	vec3 murk = mix(vec3(0.004, 0.030, 0.045), vec3(0.030, 0.120, 0.115), exp(-deep * 0.22)); 
+	// foam: born where the wave falls, left behind it, eaten up from its thin places
+	float fo = shore_foam(s, shore.y, along(p), shore.w, deep);
+	float px = length(fwidth(p)), sea_only = smoothstep(60.0, 120.0, s), sharp = mix(0.215, 0.135, gale) /* passed by under 1 % of a fair sea, a tenth of a storm */, torn = 0.10 * (r1.z - 0.5) + 0.10 * (r2.z - 0.5) * exp(-far * 0.01) + 0.05 * (r3.z - 0.5) + 0.10 * (texture(foam_tile, p / 31.0).x - 0.5);   // a crest breaks where waves crowd together, in a ragged strip; behind it the foam thins out into lace
+	vec2 fold = sea_only > 0.0 ? crowd(p, px) : vec2(0.0); fo = max(fo, sea_only * max(mix(0.95, 0.8, smoothstep(30.0, 220.0, far)) * smoothstep(sharp, sharp + 0.17, fold.x + torn), 0.52 * smoothstep(sharp - 0.03, sharp + 0.09, fold.y + torn)));
+	if (gale > 0.0) { vec2 along = vec2(dot(p, w), dot(p, vec2(-w.y, w.x))); float str = texture(foam_tile, vec2(along.x / 95.0, along.y / 9.0)).x; fo = max(fo, gale * 0.62 * smoothstep(0.35, 0.75, texture(foam_tile, along / vec2(260.0, 73.0) + 0.21).x + 0.5 * (r3.z - 0.5)) * smoothstep(0.22, 0.6, str) * (0.7 + 0.6 * r4.z) * smoothstep(60.0, 120.0, s) * exp(-far * 0.0012)); }   // foam drawn out in streaks down the wind
+	if (body.w > 0.0) { vec2 g = (p - body.xy) / body.z, h = body_go.xy; float along = dot(g, h), side = abs(g.x * h.y - g.y * h.x), pace = smoothstep(0.0, 0.45, body_go.z / sqrt(9.81 * body.z));
+		float hull = length(vec2(side / 0.62, (along + 0.35) / 1.5)), ring = smoothstep(1.4, 1.05, hull) * smoothstep(0.72, 1.0, hull) * (0.4 + 0.4 * pace);
+		fo = max(fo, body.w * ring); }
+	vec2 wq = abs(p - wake_at.xy) / wake_at.z; if (max(wq.x, wq.y) < 0.49) fo = max(fo, dot(texture(wake, p / wake_at.z).rg, vec2(1.0)) * smoothstep(0.49, 0.42, max(wq.x, wq.y)));
+	vec2 drift = p + vec2(0.35 * sin(time * 0.7 + p.y * 0.4), 0.35 * cos(time * 0.6 + p.x * 0.4)); float grow = max(0.0, log2(max(px, 1e-4) * 9.0)); vec3 t1 = lace(drift / 5.3, grow), t2 = lace(drift.yx / 1.7 + 0.3, grow); float pat = 0.62 * t1.x + 0.38 * t2.x, foam = smoothstep(1.0 - fo, 1.22 - 0.72 * fo, pat) * smoothstep(0.0, 0.12, fo);
+	float film = smoothstep(0.0, 0.03, deep);   // the last film of water has no rim of its own: it runs into the sand
+	float fres = 0.02 + 0.98 * pow(1.0 - nv, 5.0) / (1.0 + 2.2 * melt * (1.0 - nv)); fres *= 1.0 - 0.35 * smoothstep(0.0, 900.0, far);
+	vec3 seen = textureLod(screen_tex, uv, 0.0).rgb * mix(vec3(0.62, 0.6, 0.58), vec3(1.0), 1.0 - film * 0.35);
+	float lip = s < 110.0 && s > 1.0 ? shore_glow(s, shore.y, along(p)) : 0.0;   // light through the thin top of a wave
+	vec3 tone = murk * (1.0 - keep) + vec3(0.02, 0.16, 0.13) * lip * 0.5;
+	ALBEDO = mix(tone * (1.0 - fres), vec3(0.80, 0.83, 0.84) * (0.72 + 0.28 * t2.y), foam);
+	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
+	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(mix(0.045, 0.34, sqrt(melt)), 0.85, foam); METALLIC = 0.0;
+	NORMAL = normalize((VIEW_MATRIX * vec4(mix(N, normalize(N + vec3(t1.y - 0.5, 0.0, t1.z - 0.5) * 0.9), foam), 0.0)).xyz);
+	}
+}

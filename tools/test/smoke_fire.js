@@ -35,7 +35,7 @@ boot({ mode: 'free', military: false, startR: 3, reach: 'city' }, async (t, run)
 { const nw = g.renderer.info.programs.filter((p) => !was.has(p.id)).map((p) => p.name + ' ' + String(p.cacheKey).slice(-60)); ok('no program compiled in play', nw.length === 0, [p0, prog(), nw]); }
     window.__cfg = { mode: 'free', seed: 7, mood: 'night', size: 1, density: 1, timer: 0, military: false, startR: 3, growth: 1, hero: 'deepmaw', rivals: [], reach: 'city' };
   });
-  await run(async () => { await g.build(window.__cfg, () => {}); g.begin(); g.paused = false; const f = g.fx; ok('restart: clean air', [f.norm, f.sm].every((p) => !p.life.some((v) => v > 0)) && f.plumes.every((p) => p.t < 0) && f.trails.every((p) => p.t < 0), f.stat()); });
+  await run(async () => { (await import('./js/alive.js')).AL.vapour = false; /* the hero's own breath on a cold night is no smoke of the last match */ await g.build(window.__cfg, () => {}); g.begin(); g.paused = false; const f = g.fx; ok('restart: clean air', [f.norm, f.sm].every((p) => !p.life.some((v) => v > 0)) && f.plumes.every((p) => p.t < 0) && f.trails.every((p) => p.t < 0), f.stat()); });
   if ((process.env.Q || 'medium') !== 'low') await run(async () => {
     steps(5); const f = g.fx, cam = g.camera, P = g.player, THREE = await import('three'); g.governor && (g.governor.enabled = false); for (const p of [f.norm, f.add, f.sm]) p.life.fill(0);
     for (let i = 0; i < 40; i++) { const a = i * 2.4, e = Math.asin(1 - 2 * (i + 0.5) / 40), id = f.sm.spawn(P.x + Math.cos(a) * Math.cos(e) * 9, 260 + Math.sin(e) * 9, P.z - 60 + Math.sin(a) * Math.cos(e) * 9, 0, 0, 0, 50, 10, 10, [0.7, 0.7, 0.7, 0.9], [0, 0, 0, 0], 0, 0); f.sm.as(id, 1); f.sm.col[id * 4 + 3] = 0.9; }
