@@ -2929,3 +2929,10 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - No FAIL: city, fight, scale, sound, quality.
 **Not verified:** Windows, a real graphics card, a person playing.
 **Pictures:** docs/art/port/game_fight.jpg, game_day.jpg, game_night.jpg.
+
+## 2026-12-24 · core lane (h33/pc) · the packed game used with real keys and clicks
+**Done in the packed Linux program (337d886d), under a virtual screen with real key presses and mouse clicks:** title, Hunt, Duel, start by click, "Loading", match, walking, the truce ends, pause, settings opened in the pause, back to the title, Quit: closed after 2 s, exit 0.
+**Changed after it:** a match begins with the look to the town instead of out to sea (`Main.cs`); the log file is written line by line, so that the last lines before a crash are in it (`run/flush_stdout_on_print`).
+**Seen, not changed:** the match's interface shows through the pause and settings pages; at 960 x 540 the title's last entries lie below the edge of the window (they scroll); the console says "Chunks: faces look inwards" (game/Fx/Sparks.cs) once.
+**Not verified:** changing the graphics level by the settings page in the package (only opened); Story and Together from the title; Windows; a real graphics card.
+**Picture:** docs/art/port/game_start.jpg.
