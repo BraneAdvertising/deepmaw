@@ -16,6 +16,7 @@ import { rToMass, clamp } from './util.js';
 import { startMeltdown } from './atomic_kill.js';
 import { SDIFF, diffOf } from './story_diff.js';
 import { SEA } from './world.js';
+import { openShots } from './story_open.js';
 
 export const BOSS = { ratio: 1.1, downLong: 8, roarCd: 28, introT: 6, names: ['', 'ARMOURED', 'OVERHEATING', 'REACTOR EXPOSED'] };
 const CSS = `#fis-boss{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:6;width:min(460px,40vw);text-align:center;pointer-events:none;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:.1em;color:#fff3e0;text-shadow:0 2px 0 #23243a,0 0 8px rgba(0,0,0,.6)}
@@ -154,7 +155,10 @@ export class Fission {
   killGoal() { const ok = !!this.deadT && this.t - this.deadT > 4.2;   /* long enough for the narrator's line over the blast */ return { ok, txt: ok ? '' : this.boss && this.boss.meltdown ? 'critical' : '' }; }
 
   // ------------------------------------------------------------------ scenes
+  /** FERROX waits under the water until its shot begins */
+  hush() { const B = this.boss; if (B && B.alive) { B.intro = BOSS.introT; B.introT = 0; B.y = -2.7 * B.R; if (B.applyTransform) B.applyTransform(); } }
   card() {
+    const O = openShots(this.story); if (O) return this.story.cardOf(O);
     const g = this.g, ch = this.story.ch, P = g.player, B = this.boss; if (!g.cine) return null;
     const bossA = () => ({ x: B ? B.x : P.x, y: B ? Math.max(B.y, SEA - 0.6 * B.R) : P.y, z: B ? B.z : P.z, R: B ? B.R : P.R, yaw: B ? B.yaw : 0 });
     const since = this.story.carry ? this.story.carry.since() : '', sd = since ? 6.6 : 3.4;
@@ -165,7 +169,7 @@ export class Fission {
         on: [{ t: 0.2, do: 'caption', text: 'Something is coming up the harbour.', dur: 2 }, { t: 2.6, do: 'card', title: 'FERROX', sub: 'ENGINE OF RUIN', dur: 2.4, style: 'defeat' }] },
       { dur: 4, blend: 0.8, ease: 'sine', occlude: false, cam: { at: 'hero', orbit: [Math.PI * 0.82, 3.4, 1.6], look: { at: bossA, off: [0, 1.4, 0] }, fov: 50 }, on: [{ t: 0.2, do: 'caption', text: ch.tip, dur: 3.6 }] },
     ];
-    return g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: P, boss: bossA } });
+    const pr = g.cine.play({ id: 'story-card', letterbox: true, skippable: true, skipAfter: 0.4, shots }, { actors: { hero: P, boss: bossA } }); if (this.story.carry) this.story.carry.strip(pr); return pr;
   }
   /** where the newborns appear: a park block between the blast and the city centre (the zoo), and a street crossing (the sewer) */
   places() {

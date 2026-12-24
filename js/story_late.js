@@ -9,6 +9,7 @@ import { dispH, fmtDispLen, TIERS } from './scale.js';
 import { ulen } from './units.js';   /* the Units setting */
 import { rToMass, massToR } from './util.js';
 import { SDIFF, diffOf } from './story_diff.js';
+import { shoot } from './story_paper.js';
 import { Pods } from './story_pods.js';   /* chapters 10 and 11: whales and ships on the empty stretches, and a cruising speed */
 
 const LATE_IDS = ['titans', 'isles', 'world'];
@@ -100,7 +101,7 @@ export class LateEarth {
   }
   /** after the chapter card: the rivals introduce themselves (chapters 9 and 11) */
   begin(cardPromise) {
-    if (this.id === 'isles') return; const g = this.g;
+    if (this.id === 'isles' || this.introduced) return; const g = this.g;
     Promise.resolve(cardPromise).then(() => { if (this.st.done || g.ended || !this.st.el || g.story !== this.st) return; return this.intro(); }).catch((e) => console.error('late intro', e));
   }
   intro() {
@@ -140,10 +141,10 @@ export class LateEarth {
   /** chapters 9 and 10: the camera climbs away from the hero until the world it outgrew is a toy */
   pullBack() {
     const g = this.g, ch = this.st.ch, T = TIERS[g.tier] || TIERS[0];
-    const vo = this.st.vo, caps = vo && vo.closeCaps(), C = caps ? vo.seq(Math.max(3, vo.busy() + 0.4), caps) : null;   /* STORY:voice the recorded closing lines are the captions */
-    const shots = [{ dur: C ? Math.max(5.2, C.end + 0.2) : 5.2, blend: 0.6, ease: 'sine', timeScale: 0.4, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 6, 2], look: { at: 'hero', off: [0, 0.8, 0] }, fov: 46 }, to: { at: 'hero', orbit: [1.3, 26, 14], look: { at: 'hero', off: [0, 0, 0] }, fov: 52 } },
-      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.4, do: 'card', title: 'CHAPTER COMPLETE', sub: `${ch.title} · ${T.name} SCALE`, dur: 2.4, style: 'victory' }, ...(C ? C.on : [{ t: 3, do: 'caption', text: ch.done || '', dur: 2 }])] }];
-    return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots }, { actors: { hero: g.player } });
+    const vo = this.st.vo, caps = vo && vo.closeCaps(), end = { at: 'hero', orbit: [1.3, 26, 14], look: { at: 'hero', off: [0, 0, 0] }, fov: 52 }, N = this.st.paperShot(end, caps);   /* the front page closes these two as well (js/story_paper.js) */
+    const shots = [{ dur: 5.4, ease: 'sine', timeScale: 0.4, occlude: false, cam: { from: { at: 'hero', orbit: [0.6, 6.4, 1.8], look: { at: 'hero', off: [0, 1.2, 0] }, fov: 45 }, to: end },
+      on: [{ t: 0.1, do: 'roar', who: 'hero' }, { t: 0.4, do: 'card', title: 'CHAPTER COMPLETE', sub: `${ch.title} · ${T.name} SCALE`, dur: 2.4, style: 'victory', pos: 'low' }, { t: 2.6, do: 'fn', fn: () => shoot(g) }] }, N.shot];
+    return g.cine.play({ id: 'story-done', letterbox: true, skippable: true, skipAfter: 0.5, shots, onEnd: N.off }, { actors: { hero: g.player } });
   }
   /** chapter 11: the hero and the last rival stand on the globe the map curled into and walk off it, toward the Sun */
   stepOff() {
