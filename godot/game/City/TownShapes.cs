@@ -64,7 +64,7 @@ public static class TownShapes
             for (int i = 0; i < r.Corners; i += 3) m.Tri(r.Index[i], r.Index[i + 1], r.Index[i + 2]); return m.Done(mat);
         }
         foreach (var b in k.Blocks) Box(m, V(b.X0 / k.W, b.Y0 / k.H, b.Z0 / k.D), default, V(b.X1 / k.W, b.Y1 / k.H, b.Z1 / k.D), default, Wall, Flat);
-        foreach (var s in k.Stands) if (s.Far) Core.Ruin.Emit(s, 1, 1, (x, y, z, nx, ny, nz, c) => m.Vert(new Vector3(x, y, z) / size, new(nx, ny, nz), 0, 0, 0, Kit + (c + 0.5f) / 16 * 0.99f), m.Tri); return m.Done(mat);
+        foreach (var s in k.Stands) if (s.Far) Core.Ruin.Emit(s, 1, 1, (x, y, z, nx, ny, nz, c) => m.Vert(new Vector3(x, y, z) / size, new(nx, ny, nz), 0, 0, 0, Kit + (c + 0.5f) / 32 * 0.99f), m.Tri); return m.Done(mat);
     }
     const float Kit = 5;
     static void Ledge(Mesher m, float x0, float z0, float x1, float z1, float y)

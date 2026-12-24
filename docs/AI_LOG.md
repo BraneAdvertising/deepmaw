@@ -3746,3 +3746,29 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Not verified: by ear; Windows; a real sound card; whether the voices are liked: they are new and sound different from the web version's.
 
 **Merged port/next (5081c8b1) into h33/audio:** conflicts in Main.cs (both sides kept) and this log. After a complete import: Duel, Free Play R 25 and Online played 25 s each without a screen, exit 0; godot/test 217 passed, godot/test/sound 10 PASS. The package was not built again after the merge.
+## 2026-12-24, port, city lane (branch h33/build), part 11: the edge of the town
+
+**Goal (from the lead session):** the town ended like a slab laid on the grass; give it suburbs, a petrol station, a water tower, a harbour, country roads and farms.
+
+**Changed** (after merging origin/port/next)
+- `godot/core/City/Suburb.cs` (new): the streets of the town go on with houses in gardens, side streets, country lanes to four farms, a harbour of 1 to 5 quays with cranes, containers and warehouses in the flat valley. Kept as a map of distances to the road's edge; `Town.OutRoad`, `Garden`, `Lots`, `Edge`.
+- `godot/core/City/Kinds.cs`: 14 more kinds (5 homes with fence, shed, pool or swing, farmhouse, barn, silo, water tower, petrol station, warehouse, quay, crane, containers). Every kind can now look four ways; it is drawn as one mesh that is turned (`Kind.Straight`, `Turn`), so there are fewer meshes and groups. Walls without windows (`Blank`).
+- `godot/core/World/Island.cs`: `Level` flattens a lot and lets it run into the slope, `Wild` gives the land back as it was (a town begins with that). Lots side by side share a level.
+- `godot/core/City/Town.cs`: `Paved` now says exactly what the ground shader paints; before it said "street" up to one block too far out. `Near` also finds the houses outside of the blocks.
+- `godot/shaders/city/ground.gdshader` (roads, verges, lawns), `house.gdshader`, `ruin.gdshader`, `front*.gdshaderinc` (turned houses, rows of tiles, boards), `game/World/IslandView.cs`, `game/City/*`.
+- 29 parts more in `tools/port/city_kit.py` (67 now).
+- `tools/port/net_test/Houses.cs`: rubble too is compared at the guest's own step. `godot/test/TownChecks.cs`: harbour buildings may stand in the water.
+Picture: `docs/art/port/city_7.jpg`.
+
+**Tests:** `godot/test/city` ALL GOOD, new: in 12 towns at least 106 homes, 4 farms, 1 quay, none in the way or on a slope, the same town for the same seed. Core 206 passed, 0 failed. Fight, story, modes, scale: all passed. `net_test houses`: all passed.
+Whole houses against opened ones: 0.001 % of the pixels differ by more than 24 (suburb by day), 0.0004 % (town at night). The first comparison showed other curtains behind some windows of turned houses; fixed.
+Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above (R 40), 825 and 3.17 million in the town at night (R 12).
+
+**Not explained:** in one state of the town `net_test houses` failed "the same people and cars are eaten" (2 given back); it has passed in all states since, I did not find the cause. The online lane should know.
+**Not verified:** breaking a suburb house and the harbour in play was not looked at; no people or cars in the suburbs; a real card. In small harbours there may be a single quay. The gardens' trees are a stand-in until the nature lane plants them.
+
+## 2026-12-24, port, city lane (branch h33/build), part 12: eating rubble lowers the heap
+
+**Changed:** `core/City/Breaking.cs`: a heap is now made of the pieces that can be eaten, each with a small mound of its own (`Heap`, `Dig`); a piece that is gone takes its mound away. `Mounds.Take`. `core/Net/TownNet.cs`, `WorldSim.cs`: event 12 `Dug` tells the guests, in the ordered list of the hits. `game/City/MoundView.cs`: a piece of ground is never drawn by two workers at once (an old picture could have come last).
+**Tests:** `godot/test/city` ALL GOOD; new: a tower's 71 pieces, 5394 m3, half eaten 2209, all eaten 0.0 m3 and flat. `net_test houses` all passed: the same heaps on host and guests, now with eaten ones (968 m3 in 52 steps of change).
+**Not verified:** not looked at in play; the big solid lumps stay their 70 s even when the rubble round them is eaten.
