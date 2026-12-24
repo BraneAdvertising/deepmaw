@@ -4,6 +4,7 @@ import { Game, QUALITY } from './game.js';
 import { openBench } from './bench.js';   /* the performance test */
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
+import { dropCheck } from './story.js';
 import * as DEV from './device.js'; // namespace import: device.js is owned by the PERF agent, every call is guarded
 import { initMobile } from './mobile.js';
 import { initBlackbox } from './blackbox.js';
@@ -173,12 +174,16 @@ try { installCheats(game); } catch (e) { console.warn('cheats', e); }
 $('p-mute').addEventListener('click', () => { audio.setMuted(!audio.muted); hud.setMuted(audio.muted); });
 // on touch, Restart / Quit need a second tap (a stray thumb must not throw the run away); desktop acts on the first click as before
 const confirmed = (id, fn) => { const el = $(id), label = el.textContent; let t = 0; el.addEventListener('click', () => { if (!game.touchMode || t) { clearTimeout(t); t = 0; el.textContent = label; fn(); return; } el.textContent = 'Tap again to confirm'; t = setTimeout(() => { t = 0; el.textContent = label; }, 3000); }); };
-confirmed('p-restart', () => { const cfg = Object.assign({}, game.cfg); $('pause').classList.add('hidden'); game.state = 'idle'; startGame(cfg); });
+/** Restart, Play again: a story chapter begins at its beginning, and its checkpoint is forgotten */
+const fromStart = () => { const c = game.cfg; if (c && c.story) dropCheck(); return Object.assign({}, c && c.cpBase || c); };
+confirmed('p-restart', () => { const cfg = fromStart(); $('pause').classList.add('hidden'); game.state = 'idle'; startGame(cfg); });
+confirmed('p-check', () => { const cfg = game.story && game.story.checkCfg(); if (!cfg) return; $('pause').classList.add('hidden'); game.state = 'idle'; startGame(cfg); });
+$('e-check').addEventListener('click', () => { const cfg = game.checkCfg; if (!cfg) return; $('end').classList.add('hidden'); startGame(cfg); });   /* STORY: from the last checkpoint */
 confirmed('p-quit', () => { if (game.net) netClose(); game.state = 'idle'; audio.stopMusic(); toMenu(); });
 // vibration on/off (only present where navigator.vibrate exists; mobile.js removes the rows elsewhere)
 for (const id of ['m-hap', 'p-hap']) { const el = $(id); if (!el) continue; const set = () => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.v === '1') === (settings.haptic !== false))); set(); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; settings.haptic = b.dataset.v === '1'; dmHaptic.enabled = settings.haptic; save(); for (const x of ['m-hap', 'p-hap']) { const o = $(x); if (o) o.querySelectorAll('button').forEach((y) => y.classList.toggle('on', y.dataset.v === b.dataset.v)); } if (settings.haptic) dmHaptic('ability'); }); }
 $('e-next').addEventListener('click', () => { const cfg = game.nextCfg; if (!cfg) return; $('end').classList.add('hidden'); startGame(Object.assign({}, cfg)); });   /* STORY: next chapter */
-$('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = Object.assign({}, game.cfg); $('end').classList.add('hidden'); startGame(cfg); });
+$('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = fromStart(); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-menu').addEventListener('click', () => { audio.stopMusic(); toMenu(); });
 /* the performance test (js/bench.js): Settings, or ?bench=1 */
 const bench = () => openBench(game, { q: settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });

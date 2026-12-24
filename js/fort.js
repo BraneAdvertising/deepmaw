@@ -110,6 +110,7 @@ export class Fort extends MilSys {
     super(g, story, { alert: 0.4, firstSquad: 25, maxTroops: 24, maxSquads: 3, squadGap: 14, shotHp: 0.005, shotMass: 0.0018, fleeR: 14, spotText: 'FORT CALDER · YOU HAVE BEEN SEEN' });
     this.st = []; this.fence = null; this.burning = []; this.rubbleN = 0; this.h9 = null; this.proto = null; this.protoGen = null; this.alarmT = 0; this.armT = -99; this.lostT = 0; this.wrecked = 0;
     try { this.locate(); this.clear(); this.pad(); this.buildFence(); this.layout(); this.garrison(); } catch (e) { console.error('fort build', e); }
+    if (g.cfg.cp) { try { this.loadCheck(g.cfg.cp.sys); } catch (e) { console.error('fort check', e); } }
     try { this.protoGen = primeMonsterGen('ferrox', PROTO_SEED); } catch (e) { console.error('proto', e); this.protoGen = null; }
     this.flags.armor = this.flags.air = true; this.say('COMMAND: Fort Calder, condition red. The creature is coming ashore.');
     this.warm((tmp) => { const m = mmesh(new THREE.BoxGeometry(1, 1, 1), charMat()); tmp.add(m); if (this.fence) tmp.add(new THREE.InstancedMesh(this.fence.geometry, this.fence.material, 1)); tmp.add(new THREE.Mesh(new THREE.SphereGeometry(1), redMat())); });
@@ -199,6 +200,12 @@ export class Fort extends MilSys {
     if (s.dead || s.wrecking) return; const g = this.g;
     if (s.armored) { if (this.t - this.armT > 9) { this.armT = this.t; if (g.hud && g.hud.toast) g.hud.toast('HANGAR 9', 'Blast doors. Nothing you have can open them.', 'tier'); this.say('COMMAND: Hangar 9 is holding. Hold the creature off Hangar 9!'); } g.fx.sparks(s.x, s.y + 20, s.z, 3, 6, 0xffe0a0); return; }
     s.hp -= a; s.hitT = 0.25; if (s.hp <= 0) this.wreck(s, why);
+  }
+  /** CHECKPOINT (js/story_check.js): how many buildings of each type are down; and taking them away again before the first picture, without a bang */
+  saveCheck() { const n = {}; for (const s of this.st) if (s.dead) n[s.type] = (n[s.type] || 0) + 1; return { down: n }; }
+  loadCheck(o) {
+    const n = Object.assign({}, o && o.down); for (const s of this.st) { if (s.dead || s.armored || !(n[s.type] > 0)) continue; n[s.type]--; s.dead = s.wrecking = s.eaten = true; s.hp = 0; this.wrecked++; const e = s.ent; if (e && e.alive && !e.abs) { e.cg = null; s.root.userData.end = null; this.g.ents.remove(e); } s.root.visible = false; }
+    this.alert = Math.max(this.alert, 2.2);
   }
   onCarve(ax, ay, az, bx, by, bz, r) {
     for (const s of this.st) { if (s.dead) continue; const d = segDist(s.x, s.y + s.h * 0.45, s.z, ax, ay, az, bx, by, bz) - s.r * 0.9; if (d < r) s.acc += 0.06 * r * (1 - 0.6 * clamp(d / Math.max(1, r), 0, 1)); }

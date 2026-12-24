@@ -31,6 +31,8 @@ const FACADE = {
   deco: { win: [TILE.PIER, TILE.PIER_L], wide: [TILE.PIER, TILE.PIER_L], plain: TILE.EXT, curt: [TILE.PIER, TILE.PIER_L] },
   stone: { win: [TILE.STONE, TILE.STONE_L], wide: [TILE.STONE, TILE.STONE_L], plain: TILE.EXT, curt: [TILE.STONE, TILE.STONE_L] },
 };
+/* CITY LIFE: the second kind of window that goes with a front */
+const ALT_FAC = { concrete: ['punch', 'ribbon', 'stone'], glassG: ['glassB', 'deco', 'glassB'], glassB: ['glassG', 'deco', 'glassG'], ribbon: ['glassG', 'punch', 'deco'], punch: ['glassB', 'ribbon', 'stone'], deco: ['stone', 'glassB', 'punch'], stone: ['deco', 'glassG', 'punch'], brick: ['stone', 'ribbon', 'punch'], siding: ['ribbon', 'punch', 'glassG'], clap: ['stone', 'punch', 'ribbon'] };
 const SHOPS = [[TILE.SHOP, TILE.SHOP_L], [TILE.SHOP2, TILE.SHOP2_L], [TILE.SHOP3, TILE.SHOP3_L]];
 // ---- HOUSE ---- real glazing (Survival, buildings near the survivor: Building.glass): the panes painted in each facade tile, in tile pixels [x0, y0, x1, y1] (y from the top), become
 // openings in the wall with a transparent pane (City.glassMat); the rest of the tile stays the frame. Building.rayBlocked lets monster sight through these panes on every building.
@@ -417,8 +419,24 @@ export class Building {
   buildSection(s) { const w = _w; w.reset(); _gw.reset(); const y0 = s * SEC; this.meshRange(w, y0, Math.min(this.ny, y0 + SEC), false); const d = w.finish(); if (_gw.ic) d.glass = _gw.finish(); return d; }
   // ---- HOUSE ---- the facade tile of an exterior wall (unlit variant) and its glazed openings, or null (the same choice meshRange.emit makes)
   wallHoles(ty, X, Y, Z, axis) {
-    if (ty !== T_WIN && ty !== T_CURT && ty !== T_SHOP) return null; if (ty === T_CURT && this.plantFloor(Y)) return null; if (ty === T_CURT && Y === 0) return holesOf(TILE.LOBBY); const fac = FACADE[this.facade] || FACADE.concrete; if (ty !== T_SHOP && this.crown && Y >= this.ny - this.crown) return null;
+    if (ty !== T_WIN && ty !== T_CURT && ty !== T_SHOP) return null; if (ty === T_CURT && this.plantFloor(Y)) return null; if (ty === T_CURT && Y === 0) return holesOf(TILE.LOBBY); let fac = FACADE[this.facade] || FACADE.concrete; if (ty === T_CURT) { const q = this.bay(axis, X, Y, Z); if (q === 2) return null; if (q === 1) fac = FACADE[this.look().alt]; } if (ty !== T_SHOP && this.crown && Y >= this.ny - this.crown) return null;
     const tile = ty === T_WIN ? (hash3(X, Y, Z + this.id) < 0.35 ? fac.wide : fac.win)[0] : ty === T_CURT ? (fac.curt ? fac.curt[0] : TILE.CURT) : SHOPS[(this.shopVar | 0) % 3][0]; return holesOf(tile);
+  }
+  /** CITY LIFE: how this front is composed (a hash of the building, no random draw): so that two neighbours never share a pattern and no window grid runs over a whole face */
+  look() {
+    if (this._look) return this._look; const h = (a) => hash3(this.id * 13 + 7, a, 23), big = this.style === 'skyscraper' || this.style === 'office', A = ALT_FAC[this.facade] || ALT_FAC.concrete;
+    return (this._look = { s: big && this.ny >= 4 ? 1 + ((h(1) * 6) | 0) : 0, alt: A[(h(2) * A.length) | 0], a: 2 + ((h(3) * 3) | 0), b: 1 + ((h(4) * 2) | 0), c: h(5), d: 0.3 + 0.4 * h(6), band: 3 + ((h(7) * 5) | 0), t: h(8), roof: h(9), warm: h(10), screen: h(11) });
+  }
+  /** one bay of an office front: 0 the main window, 1 the second kind, 2 a blind wall (lifts, stairs) */
+  bay(axis, X, Y, Z) {
+    const k = this.look(); if (!k.s) return 0; const L = axis === 0 ? Z : X, n = axis === 0 ? this.nz : this.nx, m = Math.floor(n * k.d), core = (axis === 0) === (k.c < 0.5);
+    if (this.ny >= 8 && n >= 6 && !(k.s === 3 || k.s === 5)) { const w = Math.max(1, Math.round(n * 0.17)); if (core ? L === 0 || L === n - 1 : L >= (n >> 1) - w && L < n - (n >> 1) + w) return Y < this.ny - 2 ? 1 : 0; }   /* a tall face is never one grid: other corners on one pair of fronts, a broad bay up the middle of the other */
+    if (k.s === 1) return core && n >= 6 && L >= m && L < m + k.b ? 2 : 0;                                  /* a blind shaft up one pair of fronts */
+    if (k.s === 2) return Y < Math.max(2, Math.round(this.ny * k.d)) ? 1 : 0;                               /* a base of another kind */
+    if (k.s === 3) return L % (k.a + 2) === (k.b % (k.a + 2)) ? 1 : 0;                                      /* every few bays a strip of the second kind */
+    if (k.s === 4) return core && n >= 6 ? (L < m ? 1 : L === m ? 2 : 0) : 0;                               /* two houses in one, a shaft between them */
+    if (k.s === 5) return hash3(this.id + (L >> 2) * 5, Math.floor(Y / (k.band * 2)), axis + 40) < 0.42 ? 1 : 0;   /* large panels of the second kind */
+    return Y % (k.band + 2) === 1 ? 1 : L === 0 || L === n - 1 ? 2 : 0;                                      /* closed corners, a belt every few floors */
   }
   /** CITY LIFE: towers have a floor of machinery behind louvres every so often */
   plantFloor(Y) { const n = this.ny; if (n < 12 || Y === 0 || (this.style !== 'skyscraper' && this.style !== 'office')) return false; const p = 9 + ((this.id * 7) % 5); return Y === (n < 22 ? n - 2 : -1) || (n >= 22 && Y % p === p - 1 && Y < n - 1); }
@@ -448,7 +466,9 @@ export class Building {
     const intCols = this._pc || (this._pc = this.palette.map((c) => tmpCol(c)));
     const shopVar = (this.shopVar | 0) % 3, crownY = this.crown ? this.ny - this.crown : 1e9;
     const lit0 = (this.litChance ?? 0.5) * (this.litMul ?? 1), pitched = !!this.pitched, aoG = this.aoLow ?? 0.7, aoF = this.aoFloor ?? 0.9;
-    const roofR = roofC[0] * 0.6 + 0.4, roofG = roofC[1] * 0.6 + 0.4, roofB = roofC[2] * 0.6 + 0.4;
+    /* CITY LIFE: what lies on a flat roof: 0 tar, 1 gravel, 2 white sheet, 3 red paint, 4 a garden, 5 green paint */
+    const lk = this.look(), rk = (this.style === 'skyscraper' || this.style === 'office') ? (lk.roof < 0.28 ? 2 : lk.roof < 0.55 ? 1 : lk.roof < 0.8 ? 0 : 4) : (this.style === 'warehouse' || this.style === 'industrial' || this.style === 'station') ? (lk.roof < 0.3 ? 0 : lk.roof < 0.55 ? 1 : lk.roof < 0.8 ? 2 : 5) : lk.roof < 0.36 ? 0 : lk.roof < 0.58 ? 1 : lk.roof < 0.7 ? 2 : lk.roof < 0.8 ? 3 : lk.roof < 0.93 ? 4 : 5;
+    const RK = this.decor === 0 || !DECOR_LV || pitched ? null : ROOFK[rk], rj = 0.88 + 0.24 * lk.warm, roofR = RK ? RK[0] * rj : roofC[0] * 0.6 + 0.4, roofG = RK ? RK[1] * rj : roofC[1] * 0.6 + 0.4, roofB = RK ? RK[2] * rj : roofC[2] * 0.6 + 0.4;
     // ---- MODELS ---- decoration helpers (quads only: destroy.js tints section meshes quad by quad)
     const dec = this.decor ?? DECOR_LV, hid = this.id * 7 + 3, gear = this.gearCells || null;
     const trim = [Math.min(1, wallC[0] * 0.8 + 0.24), Math.min(1, wallC[1] * 0.8 + 0.24), Math.min(1, wallC[2] * 0.8 + 0.23)], awn = AWN_COLS[(hash3(hid, 5, 1) * 8) | 0];
@@ -491,6 +511,10 @@ export class Building {
           gq(Pt(s0, ya, E), Pt(s1, ya, E), Pt(s1, yb, E), Pt(s0, yb, E), ox, 0, oz, TILE.EDGE, 0.2, 0.2, 0.22); gq(Pt(s0, yb, 0.04), Pt(s1, yb, 0.04), Pt(s1, yb, E), Pt(s0, yb, E), 0, 1, 0, TILE.EDGE, 0.2, 0.2, 0.22);
         }
         return;
+      }
+      if (topExt && Y === this.ny - 1 && lk.s && this.ny >= 8 && lk.screen < 0.42 && !this.lmTop) {   /* CITY LIFE: a tower's machines hide behind a screen on the roof edge; on some a line of light runs along it */
+        const y0 = hgt + topExt, H = lk.screen < 0.2 ? 2.6 : lk.screen < 0.3 ? 4.4 : 1.5, tl = lk.screen < 0.3 ? TILE.LOUV : TILE.METAL, c = lk.screen < 0.12 ? 0.5 : 0.95; gq(Pt(a0, y0, 0), Pt(a1, y0, 0), Pt(a1, y0 + H, 0), Pt(a0, y0 + H, 0), ox, 0, oz, tl, c, c, c); gq(Pt(a0, y0, -0.12), Pt(a1, y0, -0.12), Pt(a1, y0 + H, -0.12), Pt(a0, y0 + H, -0.12), -ox, 0, -oz, tl, c * 0.6, c * 0.6, c * 0.6); gq(Pt(a0, y0 + H, -0.12), Pt(a1, y0 + H, -0.12), Pt(a1, y0 + H, 0), Pt(a0, y0 + H, 0), 0, 1, 0, TILE.EDGE, 1, 1, 1);
+        if (lk.warm < 0.45) gq(Pt(a0, y0 + H - 0.5, 0.06), Pt(a1, y0 + H - 0.5, 0.06), Pt(a1, y0 + H - 0.2, 0.06), Pt(a0, y0 + H - 0.2, 0.06), ox, 0, oz, TILE.CROWN, lk.warm < 0.15 ? 0.5 : 1, lk.warm < 0.15 ? 0.85 : 0.92, lk.warm < 0.15 ? 1 : 0.75);
       }
       if (topExt) {   // cornice under the parapet's coping
         const yT = hgt + topExt;
@@ -543,7 +567,15 @@ export class Building {
         box(ax, bx, rt, rt + tier.h, az, bz, TILE.SIDING, trim[0] * 0.8, trim[1] * 0.8, trim[2] * 0.82, TILE.ROOF, roofR, roofG, roofB);   // plant room
         if (!mid || lm) return;
         const mh = 5 + this.ny * 0.3, y0 = rt + tier.h;
-        if (tvar < 0.4) { box(cxm - 0.95, cxm + 0.95, y0, y0 + 2.2, czm - 0.95, czm + 0.95, TILE.HVAC, G, G, G); box(cxm - 0.1, cxm + 0.1, y0 + 2.2, y0 + 2.2 + mh, czm - 0.1, czm + 0.1, TILE.EDGE, 0.75, 0.76, 0.8); box(cxm - 0.16, cxm + 0.16, y0 + 2.2 + mh, y0 + 2.5 + mh, czm - 0.16, czm + 0.16, TILE.SIGN, 1, 0.2, 0.15); }
+        const q0 = tier.r * CELL + CELL / 2 - 0.05, cone = (b0, b1, ya, yb, n, tile, r, g, b) => { for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * 6.28319, a2 = (k + 1.5) / n * 6.28319, c = Math.cos(a), s = Math.sin(a), c2 = Math.cos(a2), s2 = Math.sin(a2), sh = 0.86 + 0.14 * Math.sin(k * 2.4); gq([cxm + c * b0, ya, czm + s * b0], [cxm + c2 * b0, ya, czm + s2 * b0], [cxm + c2 * b1, yb, czm + s2 * b1], [cxm + c * b1, yb, czm + s * b1], c + c2, b0 > b1 ? 0.6 : 0, s + s2, tile, r * sh, g * sh, b * sh); } };
+        let gt = false; if (gear) for (let j = -tier.r; j <= tier.r; j++) for (let i = -tier.r; i <= tier.r; i++) if (gear.has((z + j) * nx + x + i)) gt = true;
+        /* CITY LIFE: crowns of other shapes, where nothing stands on the plant room: a copper or slate pyramid, a drum with a dome, a slanted glass wedge */
+        if (!gt && tier.r > 0 && tvar < 0.42) { const y1 = y0 + 4 + this.ny * 0.22, cp = lk.warm < 0.5 ? [0.32, 0.56, 0.48] : [0.3, 0.32, 0.38];
+          if (tvar < 0.16) { cone(q0 * 1.4142, 0.12, y0, y1, 4, TILE.METAL, cp[0], cp[1], cp[2]); box(cxm - 0.07, cxm + 0.07, y1 - 0.4, y1 + 3, czm - 0.07, czm + 0.07, TILE.EDGE, 0.7, 0.6, 0.3); }
+          else if (tvar < 0.29) { const R = q0 * 0.92, h1 = y0 + 2.4; cone(R, R, y0, h1, 12, TILE.PIER_L, 1, 1, 1); let r0 = R * 1.04, ya = h1; for (let k = 1; k <= 4; k++) { const t = k / 4 * 1.5708, r1 = R * 1.04 * Math.cos(t), yb = h1 + R * 0.85 * Math.sin(t); cone(r0, Math.max(r1, 0.1), ya, yb, 12, TILE.METAL, cp[0], cp[1], cp[2]); r0 = r1; ya = yb; } box(cxm - 0.06, cxm + 0.06, ya, ya + 2.6, czm - 0.06, czm + 0.06, TILE.EDGE, 0.8, 0.68, 0.3); }
+          else { const h2 = Math.min(9, q0 * 1.6), A = [cxm - q0, y0, czm - q0], B = [cxm + q0, y0, czm - q0], C = [cxm + q0, y0, czm + q0], D = [cxm - q0, y0, czm + q0], E = [cxm - q0, y0 + h2, czm - q0], F = [cxm + q0, y0 + h2, czm - q0]; gq(D, C, F, E, 0, 1, 1, TILE.CURT_B, 0.9, 1, 1.05); gq(A, B, F, E, 0, 0, -1, TILE.LOUV, 0.9, 0.9, 0.9); gq(D, A, E, [D[0], y0 + h2 / 2, czm], -1, 0, 0, TILE.EXT, trim[0], trim[1], trim[2]); gq(C, B, F, [C[0], y0 + h2 / 2, czm], 1, 0, 0, TILE.EXT, trim[0], trim[1], trim[2]); }
+          return; }
+        if (tvar < 0.4 || tvar > 0.56) { if (tvar > 0.56) { for (const s of [-1, 1]) { box(cxm + s * 1.6 - 0.08, cxm + s * 1.6 + 0.08, y0, y0 + mh * (s > 0 ? 1.25 : 0.8), czm - 0.08, czm + 0.08, TILE.EDGE, 0.85, 0.3, 0.24); } } box(cxm - 0.95, cxm + 0.95, y0, y0 + 2.2, czm - 0.95, czm + 0.95, TILE.HVAC, G, G, G); box(cxm - 0.1, cxm + 0.1, y0 + 2.2, y0 + 2.2 + mh, czm - 0.1, czm + 0.1, TILE.EDGE, 0.75, 0.76, 0.8); box(cxm - 0.16, cxm + 0.16, y0 + 2.2 + mh, y0 + 2.5 + mh, czm - 0.16, czm + 0.16, TILE.SIGN, 1, 0.2, 0.15); }
         else {   // tapering spire
           const b0 = 1.35, b1 = 0.14, y1 = y0 + mh * 1.8, c = [trim[0] * 0.9, trim[1] * 0.92, trim[2] * 0.98];
           for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const px = -sz, pz = sx; gq([cxm + sx * b0 - px * b0, y0, czm + sz * b0 - pz * b0], [cxm + sx * b0 + px * b0, y0, czm + sz * b0 + pz * b0], [cxm + sx * b1 + px * b1, y1, czm + sz * b1 + pz * b1], [cxm + sx * b1 - px * b1, y1, czm + sz * b1 - pz * b1], sx, 0.1, sz, TILE.METAL, c[0], c[1], c[2]); }
@@ -551,8 +583,27 @@ export class Building {
         return;
       }
       if (this.stair && Y === this.ny - 1 && x === this.stair.x && z === this.stair.z) { box(ax + 0.3, bx - 0.3, rt, rt + 2.5, az + 0.3, bz - 0.3, TILE.EXT, wallC[0] * 0.9, wallC[1] * 0.9, wallC[2] * 0.9, TILE.ROOF, roofR, roofG, roofB); return; }   // stair head
-      if (gear && gear.has(z * nx + x)) return;   // an entity prop stands here
-      const lim = dec >= 2 ? 0.26 : 0, h = hash3(hid + x * 3, z * 5 + Y, 9); if (h >= lim) return; const t = h / lim;
+      /* CITY LIFE: seams, patches and stains, the dirt along the parapet, gardens */
+      const y4 = rt + 0.045, hp = hash3(hid + x * 5, z * 7 + Y, 15), lay = (xa, xb, za, zb, y, t, r, g, b) => fy(y, xa, xb, za, zb, 1, t, r, g, b); let green = false;
+      if (dec >= 2) {
+        const W = !this.has(x - 1, Y, z), E = !this.has(x + 1, Y, z), N = !this.has(x, Y, z - 1), S = !this.has(x, Y, z + 1), rim1 = W || E || N || S; green = rk === 4 && !rim1 && Y === this.ny - 1;
+        if (green) { const path = (x + z * 2 + this.id) % 4 === 0, hq = hash3(hid + x, z, 16);
+          if (path) lay(ax, bx, az, bz, y4, TILE.WOOD, 0.62, 0.5, 0.4); else { box(ax, bx, rt, rt + 0.34, az, bz, TILE.EDGE, 0.5, 0.46, 0.4, TILE.CARPET, 0.3 + 0.16 * hq, 0.5 + 0.1 * hp, 0.1); if (!(gear && gear.has(z * nx + x))) for (let k = 0; k < 3; k++) { const u = hash3(hid + x * 3 + k, z * 5, 17), v = hash3(hid + x * 3, z * 5 + k, 18), s = 0.3 + 0.5 * hash3(x + k, z, 19); box(ax + 0.5 + u * 2 - s * 0.5, ax + 0.5 + u * 2 + s * 0.5, rt + 0.3, rt + 0.45 + s * 1.3, az + 0.5 + v * 2 - s * 0.5, az + 0.5 + v * 2 + s * 0.5, TILE.CARPET, 0.16 + 0.3 * u * u, 0.36 + 0.2 * v, 0.07); } } }
+        else {
+          if (rk === 0 || rk === 2 || rk === 5) { const s = rk === 2 ? 0.72 : 0.6; if (hid & 1) lay(ax, bx, az + 1.42, az + 1.54, y4, TILE.ROOF, roofR * s, roofG * s, roofB * s); else lay(ax + 1.42, ax + 1.54, az, bz, y4, TILE.ROOF, roofR * s, roofG * s, roofB * s); }
+          if (hp < 0.24) { const u = 0.2 + 1.1 * hash3(x, z + hid, 20), v = 0.2 + 1.1 * hash3(x + hid, z, 21), s = hp < 0.09 ? 1.45 : hp < 0.17 ? 0.62 : 0.76; lay(ax + u, ax + u + 0.7 + hp * 4, az + v, az + v + 1.5 - hp * 3, y4 + 0.012, TILE.ROOF, roofR * s, roofG * s, roofB * s); }
+          const d = 0.62, m = 0.45; if (W) lay(ax + WT, ax + d, az, bz, y4 + 0.006, TILE.ROOF, roofR * d, roofG * d, roofB * d); if (E) lay(bx - d, bx - WT, az, bz, y4 + 0.006, TILE.ROOF, roofR * d, roofG * d, roofB * d); if (N) lay(ax, bx, az + WT, az + m, y4 + 0.004, TILE.ROOF, roofR * d, roofG * d, roofB * d); if (S) lay(ax, bx, bz - m, bz - WT, y4 + 0.004, TILE.ROOF, roofR * d, roofG * d, roofB * d);
+        }
+      }
+      if ((gear && gear.has(z * nx + x)) || green) return;   // an entity prop stands here
+      const lim = dec >= 2 ? 0.4 : 0, h = hash3(hid + x * 3, z * 5 + Y, 9); if (h >= lim) return; const t = h / lim;
+      if (t > 0.65) { const u = (t - 0.65) / 0.35, flat = this.style === 'apartment' || this.style === 'shop';   /* CITY LIFE: more kinds of roof gear */
+        if (u < 0.3) { for (const s of [-1, 1]) { box(cxm + s * 0.75 - 0.6, cxm + s * 0.75 + 0.6, rt + 0.25, rt + 1.7, czm - 0.6, czm + 0.6, TILE.HVAC, 0.9, 0.9, 0.88, TILE.EDGE, 0.16, 0.17, 0.18); } box(cxm - 1.3, cxm + 1.3, rt, rt + 0.25, czm - 0.5, czm + 0.5, TILE.EDGE, 0.3, 0.3, 0.32); }   /* cooling towers */
+        else if (u < 0.52) for (let k = 0; k < 4; k++) { const px = cxm - 0.9 + k * 0.6, H = 1.6 + 2.6 * hash3(x + k, z, 22); box(px - 0.035, px + 0.035, rt, rt + H, czm - 0.035, czm + 0.035, TILE.EDGE, 0.5, 0.5, 0.52); box(px - 0.24, px + 0.24, rt + H - 0.3, rt + H - 0.25, czm - 0.02, czm + 0.02, TILE.EDGE, 0.5, 0.5, 0.52); }   /* aerials */
+        else if (u < 0.76 && flat) { for (const s of [-1, 1]) box(cxm + s * 1.3 - 0.05, cxm + s * 1.3 + 0.05, rt, rt + 1.9, czm - 0.05, czm + 0.05, TILE.EDGE, 0.4, 0.4, 0.42); for (let k = 0; k < 4; k++) { const px = cxm - 1.1 + k * 0.58, C = [[0.8, 0.8, 0.76], [0.5, 0.18, 0.14], [0.2, 0.32, 0.5], [0.75, 0.6, 0.25]][(k + x + z) & 3]; for (const d of [1, -1]) fz(czm, px, px + 0.46, rt + 0.95 + 0.25 * (k & 1), rt + 1.82, d, TILE.CARPET, C[0], C[1], C[2]); } }   /* washing on a line */
+        else if (u < 0.88) { box(ax, bx, rt + 0.2, rt + 0.42, czm - 0.12, czm + 0.12, TILE.METAL, 0.55, 0.52, 0.48); box(cxm - 0.12, cxm + 0.12, rt + 0.2, rt + 0.42, az, czm, TILE.METAL, 0.55, 0.52, 0.48); }   /* pipes */
+        else { box(cxm - 1.1, cxm + 1.1, rt, rt + 0.9, czm - 0.8, czm + 0.8, TILE.EXT, wallC[0] * 0.8, wallC[1] * 0.8, wallC[2] * 0.8, TILE.ROOF, roofR, roofG, roofB); box(cxm - 0.5, cxm + 0.5, rt + 0.9, rt + 1.3, czm - 0.5, czm + 0.5, TILE.LOUV, 1, 1, 1); }
+        return; }
       if (t < 0.3) box(cxm - 0.95, cxm + 0.95, rt, rt + 1.15, czm - 0.7, czm + 0.7, TILE.HVAC, G, G, G);                                                                  // air handler
       else if (t < 0.5) { box(cxm - 0.35, cxm + 0.35, rt, rt + 1.7, czm - 0.35, czm + 0.35, TILE.EXT, trim[0], trim[1], trim[2]); box(cxm - 0.48, cxm + 0.48, rt + 1.7, rt + 1.84, czm - 0.48, czm + 0.48, TILE.EDGE, 0.3, 0.3, 0.32); }   // vent stack
       else if (t < 0.68) box(cxm - 0.9, cxm + 0.9, rt, rt + 0.42, czm - 1.1, czm + 1.1, TILE.EDGE, 0.85, 0.86, 0.88, TILE.CURT, 1, 1, 1);                                  // skylight
@@ -578,11 +629,13 @@ export class Building {
       let ty = t & 127; if (ty === T_DOOR && dec >= 2) facade(ty, axis, pos, a0, a1, outward, fl + FH, 0);
       let pop = false; if (ty === T_OPEN) { if (!brk0 || rim.st(X + (axis === 0 ? outward : 0), Y, Z + (axis === 0 ? 0 : outward)) >= 0) return; pop = true; ty = Y === 0 && this.front === (axis === 0 ? (outward > 0 ? 1 : 3) : outward > 0 ? 2 : 0) && (this.style === 'shop' || this.style === 'apartment' || this.style === 'station') ? T_SHOP : this.style === 'skyscraper' || this.style === 'office' ? T_CURT : T_WIN; }   /* ---- BREAK ---- an outside edge without a wall: its window was blown out (AbilFX.popGlass), a ragged frame is left */
       if (ty === T_DOOR) return;
-      const lit = hash3(this.id * 31 + X, Y * 17 + Z, axis) < lit0 ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
-      let tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
-      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) { tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; if (Y === 0) tile = hash3(this.id, 3, 1) < lit0 + 0.3 ? TILE.LOBBY_L : TILE.LOBBY; else if (this.plantFloor(Y)) tile = TILE.LOUV; } else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
+      /* CITY LIFE: lamps burn by rooms and by floors: whole floors at work, whole floors dark, the rest in twos and threes */
+      const L0 = axis === 0 ? Z : X, big = lk.s > 0, fq = big ? hash3(this.id * 7 + 1, Y, 61) : 0.5, lp = big ? (fq < 0.1 ? 0.95 : fq < 0.38 ? lit0 * 0.25 : lit0 * 1.15) : lit0, lit = (big ? hash3(this.id * 31 + Math.floor((L0 + Y * 2) / 3), Y * 17 + outward, axis) : hash3(this.id * 31 + X, Y * 17 + Z, axis)) < lp ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
+      let blind = false, second = false, tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
+      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) { tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; if (Y === 0) tile = hash3(this.id, 3, 1) < lit0 + 0.3 ? TILE.LOBBY_L : TILE.LOBBY; else if (this.plantFloor(Y)) tile = TILE.LOUV; else { const q = this.bay(axis, X, Y, Z); if (q === 2) { tile = TILE.EXT; blind = true; } else if (q === 1) { tile = FACADE[lk.alt].curt[lit]; second = true; } } } else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
       else if (ty === T_SOLID && (this.style === 'warehouse' || this.style === 'industrial')) tile = TILE.SIDING;
-      if (ty === T_CURT) { r = wallC[0] * 0.35 + 0.65; g = wallC[1] * 0.35 + 0.65; b = wallC[2] * 0.35 + 0.65; }
+      if (ty === T_CURT) { r = wallC[0] * 0.35 + 0.65; g = wallC[1] * 0.35 + 0.65; b = wallC[2] * 0.35 + 0.65; if (blind) { r = trim[0] * 0.86; g = trim[1] * 0.86; b = trim[2] * 0.86; } else if (second) { const w = lk.warm; r *= w < 0.5 ? 0.66 : 0.86; g *= w < 0.5 ? 0.7 : 0.74; b *= w < 0.5 ? 0.78 : 0.6; } }   /* the second kind has a tone of its own, or from afar it is the same grid */
+      if (dec && ty !== T_SHOP) { const dk = (1 - 0.13 * hash3(this.id + L0 * 7, axis * 2 + outward, 71) * ((Y + 1) / this.ny)) * (lk.t < 0.45 && Math.floor(Y / lk.band) & 1 ? 0.88 : 1) * (Y === 0 ? 0.9 : 1); r *= dk; g *= dk; b *= dk; }   /* weather runs down in strips from the top; on some houses the floors go in bands */
       if (Y >= crownY && (ty === T_CURT || ty === T_WIN)) { tile = TILE.CROWN; r = g = b = 1; }   // lit glass crown of a landmark tower
       const hgt = fl + FH, topExt = (sl & 2) && !pitched ? 0.9 + ROOFT : 0;
       const inner = outward > 0 ? pos - WT : pos + WT, lo = pos < inner ? pos : inner, hi = pos < inner ? inner : pos;
@@ -706,6 +759,7 @@ export class Building {
 // ---- MODELS ---- decoration level of the building meshes: 0 none (phones / low tier), 1 roofs only (miniature islands), 2 full. Building.decor overrides it per building.
 // Every decoration quad is emitted by meshRange() while it meshes the cell that carries it, so a cut, a bite or a collapse that removes the cell re-meshes the section without it.
 export const DECOR_LV = LO ? 0 : 2;
+const ROOFK = [[0.3, 0.3, 0.33], [0.74, 0.66, 0.54], [1.12, 1.13, 1.12], [0.6, 0.3, 0.22], [0.52, 0.5, 0.45], [0.34, 0.46, 0.38]];
 const AWN_COLS = [[0.42, 0.07, 0.055], [0.06, 0.2, 0.12], [0.06, 0.12, 0.26], [0.5, 0.33, 0.1], [0.24, 0.07, 0.12], [0.07, 0.2, 0.22], [0.4, 0.17, 0.06], [0.13, 0.13, 0.14]];
 // ---- CITY ---- optional hooks installed by Entities (lazy furnishing of exposed floors): expose(b, section) after a section is opened, beforeEat(b, y0, y1) before an eat removes cells
 Building.hooks = { expose: null, beforeEat: null };

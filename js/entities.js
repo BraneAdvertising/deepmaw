@@ -23,6 +23,8 @@ const _bp = { x: 0, y: 0, z: 0 };
 const litC = (c, e) => { if (e.lit) c.r += 2 * e.lit; if (e.dent) c.b += 2 * e.dent; if (e.pose) c.g += 2 * e.pose; /* CITY LIFE: 1 .. 3 crumpled, 4 .. 7 bent (model_fx.js) */ return c; };
 /* CITY LIFE: no two cars leave the factory in one colour: a few steps of brightness and warmth, which also seeds each vehicle's dirt, dents and livery in the shader */
 const jit = (t, id) => { const h = Math.imul(id * 2654435761 >>> 0, 1597334677) >>> 0, a = (h & 15) - 8, b = ((h >>> 5) & 7) - 4, q = (v, d) => Math.max(0, Math.min(254, v + d)); return (q((t >> 16) & 255, a + b) << 16) | (q((t >> 8) & 255, a) << 8) | q(t & 255, a - b); };   /* ---- NIGHT ---- the room-lit flag rides in the instance colour's red (see model_fx.js COLOR_VERT) */
+/* CITY LIFE: kinds whose shadow is moved like themselves: plants in the wind, crumpled cars, bent poles */
+const ownShadow = (k) => !!(k.geo.userData.leafy || k.cat === 'vehicle' || k === KINDS.lamp || k === KINDS.trafficlight || k === KINDS.powerpole || k === KINDS.antenna);
 export class Entities {
   constructor(group, world, city, fx) {
     initKinds(); this.group = group; this.world = world; this.city = city; this.fx = fx;
@@ -51,7 +53,7 @@ export class Entities {
     const cap = this.capHint[k.name] ? Math.ceil(this.capHint[k.name] * 1.2 + 64) : (k.group === 'person' ? 900 : k.name === 'rubble' ? 1500 : 4000);
     const mesh = new THREE.InstancedMesh(k.geo, k.mat || (k.glow ? this.glowMat : this.propMat), cap); /* SEALIFE: k.mat, a kind's own material (js/sealife.js) */ mesh.count = 0; mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.setColorAt(0, _c.set(0xffffff)); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    mesh.castShadow = k.size >= 2.2 && !k.furn && !k.mat; if (k.geo.userData.leafy) mesh.customDepthMaterial = plantDepth(); /* SURFACES */ mesh.receiveShadow = true; if (!this.view) this.group.add(mesh);
+    mesh.castShadow = k.size >= 2.2 && !k.furn && !k.mat; if (ownShadow(k)) mesh.customDepthMaterial = plantDepth(); /* SURFACES */ mesh.receiveShadow = true; if (!this.view) this.group.add(mesh);
     if (k.cullR === undefined) { const g = k.geo; if (!g.boundingSphere) g.computeBoundingSphere(); k.cullR = g.boundingSphere.center.length() + g.boundingSphere.radius; }
     // rad / vis: per-slot cull radius (world units) and "was visible last frame" flag, kept in typed arrays so cull() never has to touch the entity objects of the ~90 % it rejects
     k.batch = { mesh, list: [], cap, dirty: false, cdirty: false, view: null, vcap: 0, viewF: null, fcap: 0, far: k.geoFar ? new Uint8Array(cap) : null, rad: new Float32Array(cap), vis: new Uint8Array(cap) }; return k.batch;
@@ -81,14 +83,14 @@ export class Entities {
   dropFar(b) { if (b.viewF) { this.group.remove(b.viewF); b.viewF.dispose(); b.viewF = null; b.fcap = 0; } }
   ensureFar(b, k, need) {
     if (b.viewF && need <= b.fcap) return b.viewF; this.dropFar(b); const cap = Math.min(b.cap, Math.max(64, Math.ceil(need * 1.25) + 16)), v = new THREE.InstancedMesh(k.geoFar, this.propMat, cap); v.count = 0; v.frustumCulled = false; v.visible = false;
-    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage); v.castShadow = this.entShadow && k.size >= 2.2; if (k.geoFar.userData.leafy) v.customDepthMaterial = plantDepth(); v.receiveShadow = true; v.renderOrder = PROP_ORDER; this.group.add(v); b.viewF = v; b.fcap = cap; return v;
+    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage); v.castShadow = this.entShadow && k.size >= 2.2; if (ownShadow(k)) v.customDepthMaterial = plantDepth(); v.receiveShadow = true; v.renderOrder = PROP_ORDER; this.group.add(v); b.viewF = v; b.fcap = cap; return v;
   }
   ensureView(b, k, need) {
     if (b.view && need <= b.vcap) return b.view;
     const vcap = Math.min(b.cap, Math.max(64, Math.ceil(need * 1.25) + 16)), old = b.view;
     const v = new THREE.InstancedMesh(k.geo, k.mat || (k.glow ? this.glowMat : this.propMat), vcap); v.count = 0; v.frustumCulled = false; v.visible = false;
     v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (k.geo.userData.leafy) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; if (!v.material.transparent) v.renderOrder = PROP_ORDER; /* SPEED: after the houses */ this.group.add(v);
+    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (ownShadow(k)) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; if (!v.material.transparent) v.renderOrder = PROP_ORDER; /* SPEED: after the houses */ this.group.add(v);
     if (old) { this.group.remove(old); old.dispose(); }
     b.view = v; b.vcap = vcap; return v;
   }

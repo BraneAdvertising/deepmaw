@@ -1,0 +1,23 @@
+# The sea: what is wrong with it, worst first (round 33, sea lane)
+
+Seen through the player's own camera (tools/dev/sea.js), medium, 960x540, seed 7. "Before" is cebb3a3.
+
+| # | Fault before | State |
+|---|---|---|
+| 1 | The beach sea cost 4.3 to 9.5 times the frame of the old build (software renderer) | Medium has a plain sea: 1.28 / 1.19 / 1.26 / 1.11 at R 0.1 / 0.76 / 3 / 20 (asked: 1.3). High 1.96 / 1.89 / 1.46 at R 0.1 / 0.76 / 20. Low as the old build. SEAQ in js/game.js, ?sea=old, plain, full |
+| 2 | Under water everything is one flat turquoise | done for day: light from above, dark below, shafts, a real surface seen from below; night and bigger worlds not looked at |
+| 3 | The sea floor ends in dark steps at 18 m depth | done |
+| 4 | Sand: flat, grey, a faint weave, bright at night | relief, weed, shells, damp band; darker at night. Weed still looks cut out with scissors |
+| 5 | Glitter near the lens is a broad white blob | smaller, broken patches; at R 0.15 still patches rather than sparkles |
+| 6 | Slivers of sky in the seam of the near sea (white dashes on the horizon) | done |
+| 7 | Waves only spill | High and Ultra: a wave stands up green with a white edge (docs/art/r33/sea_medium_high.jpg); a full barrel not seen. Medium: they spill |
+| 8 | Storm surf is tame. Cause: js/weather.js raises the sea only for a story chapter that brings its own weather; in a free-play storm the gale stayed 0 | done: the shore reads the wind of any storm; heaving sea, white caps, big surf (seen at R 0.76 and 8) |
+| 9 | Fish look like toys: rays are flat plates with a white triangle, bodies are balls | open |
+| 10 | Hard white puffs near the sea | not the sea: the growth effect (Game.onEvolve), set off by my picture tool when it changes the size |
+| 11 | Corals stand alone on bare sand, little life in them | open |
+| 12 | The shore line far along the beach is stepped | not looked at again |
+| 13 | Footprints, drying line | in the code; footprints NOT yet seen in a picture |
+| 14 | DEEPMAW dived: the hind legs are bent up, feet above the back (js/swim.js) | open |
+| 15 | Brown clouds under water look like dust; bubbles or silt belong there | open |
+
+Tools: `tools/dev/lab.sh TAG mood weather [R]` opens a page that stays open, `tools/dev/job.sh TAG name 'return await V(0.76,"stand")'` sets a view and takes a picture; `tools/dev/sea_cost.js` compares two checkouts.

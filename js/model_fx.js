@@ -114,11 +114,12 @@ vDmSurf = dmSurf; vDmRoom = 0.0;
     float A = abs( aFx.y ); if ( aFx.z > 0.55 && A > 0.4 && A < 0.53 && A != 0.5 ) { float sd = sign( aFx.y ), fw = sign( instanceMatrix[2].x + 0.83 * instanceMatrix[2].z + 1e-4 ), run = dmPose > 6.5 ? 1.0 : 0.0;
       if ( A > 0.51 ) { dmJy = aFx.z * 0.56; float lift = max( 0.0, - sd * fw * cos( ph ) ); dmAng *= 1.0 + 0.75 * run; dmJ = ( 0.75 + 0.75 * run ) * lift + 0.12 * run; if ( dmPose > 5.5 && dmPose < 6.5 ) { dmAng = - 1.42; dmJ = 1.4; } }
       else if ( A > 0.417 ) { dmJy = aFx.z * 0.787; dmJ = - 0.22 - 1.15 * run; dmAng *= 1.0 + 0.9 * run; float rt = step( 0.0, sd );
-        if ( dmPose > 0.5 && dmPose < 1.5 ) { dmAng = - 1.35; dmJ = - 0.5; dmHide = 2.0; } else if ( dmPose > 1.5 && dmPose < 2.5 ) { dmAng = - 2.35 + 0.06 * sin( ph ); dmJ = - 1.5; dmHide = 2.0; } else if ( dmPose > 2.5 && dmPose < 3.5 ) { if ( rt > 0.5 ) { dmAng = - 1.62; dmJ = 0.0; } }
+        if ( dmPose > 0.5 && dmPose < 1.5 ) { dmAng = - 1.35; dmJ = - 0.5; dmHide = 2.0; } else if ( dmPose > 1.5 && dmPose < 2.5 ) { dmAng = - 2.2 + 0.06 * sin( ph ); dmJ = - 2.15; dmHide = 2.0; } else if ( dmPose > 2.5 && dmPose < 3.5 ) { if ( rt > 0.5 ) { dmAng = - 1.62; dmJ = 0.0; } }
         else if ( dmPose > 4.5 && dmPose < 5.5 ) { if ( rt > 0.5 ) { dmAng = - 0.7; dmJ = - 1.3; } } else if ( dmPose > 5.5 && dmPose < 6.5 ) { dmAng = - 0.55; dmJ = - 0.75; } }
       else { dmAng = 0.0; dmHide = A > 0.41 ? ( dmPose > 4.5 && dmPose < 5.5 ? 0.0 : 1.0 ) : ( dmPose > 0.5 && dmPose < 1.5 ? 0.0 : 1.0 ); } } }
 #endif
 ` + (LO ? '' : `if ( dmSurf < 4.5 ) vDmLf = vec2( dmHash, dmDent );
+else if ( dmSurf > 19.5 && dmSurf < 22.5 && aFx.y < - 0.5 ) { if ( dmPose > 0.5 && dmPose < 7.5 && dmPose != 5.0 && dmPose != 6.0 ) { vDmLf.x -= 0.5; if ( dmPose == 1.0 || dmPose == 4.0 ) vDmLf.y += 0.0625; } }   /* a face: staring or screaming (print.js faceX1, faceX2) */
 else if ( dmSurf > 19.5 && dmSurf < 22.5 ) { float n = floor( aFx.y + 1e-4 ); vDmLf.y -= ( aFx.y - n ) * floor( fract( dmHash * 7.31 ) * n * 0.9999 ); }
 #ifdef USE_INSTANCING
 else if ( dmSurf > 22.5 ) { vec3 f = instanceMatrix[0].xyz; float l = max( length( f ), 1e-4 ), a = - dot( instanceMatrix[3].xyz, f ) / ( l * l * max( abs( aFx.y ), 0.05 ) ), c = cos( a ), s = sin( a ); vec2 q = vec2( aFx.z * c - aFx.w * s, aFx.z * s + aFx.w * c );
@@ -133,6 +134,12 @@ if ( dmAn != 0.0 ) { float c = cos( dmAn ), s = sin( dmAn ); objectNormal.yz = v
   vec3 objectTangent = vec3( tangent.xyz );
 #endif
 `;
+/* a crumpled car, a bent pole; also in the shadow (plantDepth) */
+const DENT_GLSL = `if ( dmDent > 0.5 ) { vec3 q = position; float h1 = dmHash * 6.283;
+  if ( dmDent < 3.5 ) { float k = dmDent * 0.333, top = smoothstep( 0.75, 1.35, q.y ); vec3 w = sin( q.yzx * vec3( 5.3, 4.1, 3.7 ) + h1 + q.zxy * 2.3 );   /* a crumpled car: the roof comes down on one side, panels buckle, the nose or the tail is pushed in */
+    q.y -= top * k * ( 0.30 + 0.16 * sin( q.x * 1.9 + h1 ) + 0.14 * sin( q.z * 2.3 + h1 * 2.0 ) ) * min( q.y, 2.2 ) * 0.8; q += w * vec3( 0.06, 0.05, 0.08 ) * k * smoothstep( 0.2, 0.5, q.y ); float e = q.x * ( h1 > 3.1 ? 1.0 : - 1.0 ), ex = max( e - 1.05, 0.0 ); q.x -= ( h1 > 3.1 ? 1.0 : - 1.0 ) * ex * 0.34 * k; q.y += ex * ex * 0.16 * k * smoothstep( 0.5, 0.9, q.y ); }
+  else { float k = ( dmDent - 3.0 ) * 0.25, b = max( q.y - 0.7, 0.0 ); float a = k * 0.42 * b / ( 1.0 + 0.12 * b ); q.x += sin( h1 ) * a * b * 0.42; q.z += cos( h1 ) * a * b * 0.42; q.y -= a * a * b * 0.16; }   /* a bent pole */
+  transformed += q - position; }`;
 const BEGIN_VERT = `
 vec3 transformed = vec3( position );
 if ( dmHide > 1.5 && position.y < dmJy ) transformed.x *= 0.3 + 0.7 * smoothstep( dmJy - 0.3, dmJy, position.y );   /* both hands meet in front (a phone) or on the head */
@@ -144,11 +151,7 @@ if ( dmAng != 0.0 ) { float c = cos( dmAng ), s = sin( dmAng ); vec2 q = transfo
 #endif
 vDmOP = position;
 #ifdef USE_INSTANCING
-if ( dmDent > 0.5 ) { vec3 q = position; float h1 = dmHash * 6.283;
-  if ( dmDent < 3.5 ) { float k = dmDent * 0.333, top = smoothstep( 0.75, 1.35, q.y ); vec3 w = sin( q.yzx * vec3( 5.3, 4.1, 3.7 ) + h1 + q.zxy * 2.3 );   /* a crumpled car: the roof comes down on one side, panels buckle, the nose or the tail is pushed in */
-    q.y -= top * k * ( 0.30 + 0.16 * sin( q.x * 1.9 + h1 ) + 0.14 * sin( q.z * 2.3 + h1 * 2.0 ) ) * min( q.y, 2.2 ) * 0.8; q += w * vec3( 0.06, 0.05, 0.08 ) * k * smoothstep( 0.2, 0.5, q.y ); float e = q.x * ( h1 > 3.1 ? 1.0 : - 1.0 ), ex = max( e - 1.05, 0.0 ); q.x -= ( h1 > 3.1 ? 1.0 : - 1.0 ) * ex * 0.34 * k; q.y += ex * ex * 0.16 * k * smoothstep( 0.5, 0.9, q.y ); }
-  else { float k = ( dmDent - 3.0 ) * 0.25, b = max( q.y - 0.7, 0.0 ); float a = k * 0.42 * b / ( 1.0 + 0.12 * b ); q.x += sin( h1 ) * a * b * 0.42; q.z += cos( h1 ) * a * b * 0.42; q.y -= a * a * b * 0.16; }   /* a bent pole */
-  transformed += q - position; }
+` + DENT_GLSL + `
 #endif
 ` + (LO ? '' : `if ( dmSurf > 4.5 && dmSurf < 9.5 ) {
   #ifdef USE_INSTANCING
@@ -306,9 +309,13 @@ let plantD = null; export function plantDepth() {
 #ifdef USE_INSTANCING
 M = modelMatrix * instanceMatrix;
 #endif
-if ( s > 4.5 && s < 9.5 ) transformed = dmPlant( position, normal, s, aFx, M ); }`);
+if ( s > 4.5 && s < 9.5 ) transformed = dmPlant( position, normal, s, aFx, M );
+#if defined( USE_INSTANCING ) && defined( USE_INSTANCING_COLOR )
+else { vec3 ic = instanceColor.xyz; float dmDent = floor( ic.b * 0.5 + 0.001 ); if ( dmDent > 0.5 ) { ic.b -= 2.0 * dmDent; ic.g -= 2.0 * floor( ic.g * 0.5 + 0.001 ); float dmHash = fract( dot( ic, vec3( 61.7, 113.3, 197.9 ) ) + ( min( ic.r, ic.g ) > 0.999 ? dot( instanceMatrix[3].xz, vec2( 0.371, 0.619 ) ) : 0.0 ) ); ` + DENT_GLSL + ` } }
+#endif
+ }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmCd; uniform sampler2D uDmLeafT;').replace('#include <map_fragment>', '#include <map_fragment>\nif ( vDmCd.z > 7.5 && vDmCd.z < 9.5 && texture2D( uDmLeafT, vec2( ( clamp( vDmCd.x * 0.5 + 0.5, 0.004, 0.996 ) + step( 8.5, vDmCd.z ) ) * 0.5, vDmCd.y * 0.5 + 0.5 ) ).r < 0.36 ) discard;'); };
-  plantD.customProgramCacheKey = () => 'dm-plant-depth-2'; return plantD;
+  plantD.customProgramCacheKey = () => 'dm-plant-depth-3'; return plantD;
 }
 
 /** a stand-in with the plant shadow as its material, never drawn: the warm-up compiles what hangs in the scene, and a shadow material only shows up there in the first shadow it casts */

@@ -70,10 +70,11 @@ const VDEF = `attribute vec4 bdA; uniform float uBdOn; uniform vec4 uBdL[${NP}];
 const VERT = `
   vBdK = vec2( - 9.0, 0.0 ); if ( uBdOn > 0.5 && bdA.w > 0.02 ) { float bw = bdA.w * 8.0; int bp = int( floor( bw ) ) - 1; float bs = ( fract( bw ) - 0.01 ) / 0.98; vec4 bl = uBdL[ bp ]; if ( bl.x < 1.0 ) { transformed += ( bdA.xyz * ${SC.toFixed(1)} - position ) * bl.y * smoothstep( bl.w, bl.x, bs ); vBdK = vec2( ( bs - bl.x ) * bl.z, 1.0 ); } }
 `;
-const FDEF = `uniform float uBdOn; uniform int uBdN; uniform vec4 uBdH[${NW}], uBdD[${NW}], uBdI[${NW}]; uniform vec3 uBdF, uBdG; uniform float uBdV, uBdC; varying vec2 vBdK; float bdE = 0.0, bdQ = 0.0; vec2 bdHt = vec2( 0.0 );
+const FDEF = `uniform float uBdNear; uniform float uBdOn; uniform int uBdN; uniform vec4 uBdH[${NW}], uBdD[${NW}], uBdI[${NW}]; uniform vec3 uBdF, uBdG; uniform float uBdV, uBdC; varying vec2 vBdK; float bdE = 0.0, bdQ = 0.0; vec2 bdHt = vec2( 0.0 );
 `;
 /* before the textures: what is gone is gone. bdE: how near the torn edge is, bdHt: heat and char there */
 const FCUT = `
+  if ( uBdNear > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < uBdNear ) discard;   /* the camera sits in its back (js/camarm.js ownBack) */
   if ( uBdOn > 0.5 ) { float bn = bmN3( vBmP * 17.0 ) - 0.5;
     if ( vBdK.y > 0.001 ) { float k = vBdK.x + 0.05 * bn; if ( k > 0.0 && vBdK.y > 0.5 ) discard; bdE = vBdK.y * smoothstep( - 0.085, - 0.005, k ); }
     for ( int i = 0; i < ${NW}; i ++ ) { if ( i >= uBdN ) break; vec3 d = vBmP - uBdH[i].xyz; float r = uBdH[i].w, h = dot( d, uBdD[i].xyz ); vec3 t = d - uBdD[i].xyz * h; float hh = min( h, 0.0 ) / uBdD[i].w, q = sqrt( dot( t, t ) + hh * hh ) / r; if ( q > 2.2 || h > 1.5 * r ) continue;
@@ -125,7 +126,7 @@ const RW = 7, RS = 8, VW = (RW * (ANG + 1)), VS = (RS * (ANG + 1)), NV = VW * NW
 /** everything the body engine keeps for one creature (made while it loads) */
 export function bodyOf(c) {
   if (c.BD) return c.BD; limbAttr(c); const v4 = (n) => Array.from({ length: n }, () => new V4()), sp = c.sp || 'deepmaw', meat = meatUniforms(sp);
-  const skin = { uBdOn: { value: 0 }, uBdN: { value: 0 }, uBdL: { value: v4(NP) }, uBdH: { value: v4(NW) }, uBdD: { value: v4(NW) }, uBdI: { value: v4(NW) }, uBdF: meat.uMl, uBdG: meat.uMg, uBdV: meat.uMv, uBdC: { value: 1 } }; for (const q of skin.uBdL.value) q.set(1, 0, 1, 1);
+  const skin = { uBdNear: { value: 0 }, uBdOn: { value: 0 }, uBdN: { value: 0 }, uBdL: { value: v4(NP) }, uBdH: { value: v4(NW) }, uBdD: { value: v4(NW) }, uBdI: { value: v4(NW) }, uBdF: meat.uMl, uBdG: meat.uMg, uBdV: meat.uMv, uBdC: { value: 1 } }; for (const q of skin.uBdL.value) q.set(1, 0, 1, 1);
   const U = (c.BD = { skin, meat, on: false, ver: -1, shadow: false }); U.depth = depthMat(U); U.mat = meatMat(U);
   const g = new THREE.BufferGeometry(), F = (n, k) => new THREE.BufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', F(NV, 3)); g.setAttribute('normal', F(NV, 3)); g.setAttribute('aB', F(NV, 3)); g.setAttribute('aM', F(NV, 4)); g.setAttribute('skinWeight', F(NV, 4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(NV * 4), 4).setUsage(THREE.DynamicDrawUsage));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array((NW * (RW - 1) + NP * (RS - 1)) * ANG * 6), 1).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 3); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 8);
