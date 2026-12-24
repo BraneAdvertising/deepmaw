@@ -3125,3 +3125,35 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - Tests: build 0 errors; the runs of the real game without an error line. godot/test not repeated (nothing in core changed since step 3).
 - Not verified: the budget of 2 ms on a GTX 1660; wrecks, launcher and jet close up in the real game; hits on water; Atomic; online.
 - Next: wrecks and water hits by eye, soldiers.
+## 2026-12-24, port, city lane (branch h33/build), part 3: where the draw calls go, warm-up of the ruin shaders
+
+**Changed:** `godot/game/World/Stage.cs`: `--hide=HouseView,TownView,...` leaves parts of the world out of a picture, for measuring; the warm-up in loading also draws a torn house and dust and, with `--play`, prints how long it took. `godot/game/City/HouseView.cs`: `Sample` / `EndSample` for that; an error while a ruin's mesh is made is printed (before, a worker thread swallowed it). `godot/game/City/DustView.cs`: `Clear`.
+
+**Measured** (R 14 walking through the town, 5 s, much falling, 1280x720, High, software drawing; whole scene 1649 draw calls):
+- without the opened houses, falling lumps and dust: 1480, so they cost 169. Without the town: 1493, so 156. The city together: about 325 of its 1000.
+- without the ground 1473 (176), plants 1587 (62), people 1619 (30), food 1647 (2).
+- without all of these 1053 are left. The monster's model has 148 to 178 mesh nodes per form (counted in the .glb files), each drawn again for depth and for the splits of the shadow; it is most likely the bulk of the 1053, but it was not measured by hiding it.
+- This corrects part 2, which left the draw calls open as the city's problem.
+- Handing over meshes in play (11 s of the match): 260 meshes, 4 pictures over 2 ms, worst 5.1 ms: mostly, not always, inside the 2 ms.
+- The warm-up took 24.9 s in software drawing; how long it took before this change was not measured.
+
+**Tests:** `godot/test/city`: 15 PASS.
+
+**Found, not fixed (not this lane's files):** the full game does not end after `GetTree().Quit()` in a `--shot` run: the picture is written, then the process hangs until it is stopped (every run that was timed). It happens with R 2, with the occluders off, and whether meshes are made on worker threads or on the main thread. `demo/city.tscn` ends cleanly. One `--play` run was stopped by my script 3 s after it ended, so quitting from ordinary play was not tested. Cause unknown.
+
+## 2026-12-24, port, city lane (branch h33/build), part 4: bricks at their true size, whole house against opened house
+
+**Changed:** `godot/shaders/city/house.gdshader`, `ruin.gdshader` (same lines in both): each wall photo is laid at the size its bricks have (39, 12, 12 and 19 courses per photo; before, all were 3.4 m wide, so bricks were up to 28 cm high); every height of the photo starts elsewhere and wide stains lie over it, against the repeat. `godot/game/World/Stage.cs`: `--open` draws the untouched houses within 60 m as rooms, to compare.
+**Checked:** same street picture (R 1.5 at 10,36), houses whole and as rooms: mean difference 0.02 of 255, 0.003 % of the pixels differ by more than 24; 49 more draw calls show that the houses were really opened. A first comparison that gave exactly 0 was void: the build had failed.
+**Not verified:** other places, roofs from above, night; card time of the two extra texture reads; the photographed office fronts keep their size.
+
+## 2026-12-24, port, city lane (branch h33/build), part 5: rubble to walk on
+
+**Changed**
+- `godot/core/City/Mounds.cs` (new): heights of rubble on a grid of 3 m over the town; every landing spreads its volume (5.4 m3 a room) along the line it fell on, at most 8 m high. `Breaking.cs` fills it, `Town.FloorAt` lets monsters stand on it: they climb an edge a step at a time, rubble never bars the way.
+- `godot/game/City/MoundView.cs` (new), `HouseView.cs`, `shaders/city/ruin.gdshader` (face kind 11): draws the same heights as broken brick, plaster and grit, in pieces of 48 m made on worker threads.
+- Picture: `docs/art/port/city_3.jpg` (the pile of a fallen tower; the town with R 14 and R 20; the street with bricks at true size).
+
+**Tests:** `godot/test/city`: ALL GOOD, 17 PASS. New: all rubble lies on the ground (19889 of 20093 m3; 204 m3 cut off at the highest a heap may be); a monster of R 1.5 walks over a heap of 3.3 m, at most 0.21 m off its surface, biggest step 0.09 m. The check "same walk, same ruins" now covers the rubble too.
+
+**Not done / not verified:** rubble that is eaten does not lower the heap; people, cars and plants ignore the heaps (a car can stand inside one); heaps throw no shadow; the big lumps are only a picture, a small monster walks through them; outside the town's grid nothing is heaped; draw calls and time of the mounds were not measured apart; climbing was checked in the rules only, not looked at in the game; nothing measured on a real card; two computers online not tested.

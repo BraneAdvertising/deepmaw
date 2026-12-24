@@ -30,12 +30,21 @@ public partial class HouseView : Node3D
         var m = Surfaces.Mat("city/ruin", ("facade_col", Surfaces.Layers("facades_col")), ("facade_nrm", Surfaces.Layers("facades_nrm")), ("wall_col", Surfaces.Layers("walls_col")), ("wall_nrm", Surfaces.Layers("walls_nrm")), ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")));
         return new HouseView(w.Breaking, m, i => { var b = w.Town.Buildings[i]; return new Vector4(b.W, b.D, b.H, b.Skin + b.Seed); });
     }
-    public override void _Ready() => AddChild(dust);
+    MoundView mounds;
+    public override void _Ready() { AddChild(dust); AddChild(mounds = new MoundView(breaking.Mounds, breaking.GroundAt, skin)); }
     public override void _ExitTree() { if (Main.Arg("play") != null) GD.Print($"READY houses: {handed} meshes handed over, {over} pictures over 2 ms, worst {WorstUpload:F1} ms"); }
+    MeshInstance3D sample;
+    /// <summary>In loading: a torn house and some dust at that place, so that their drawing programs exist before the first bite. EndSample takes them away.</summary>
+    public void Sample(Vector3 at, float now)
+    {
+        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); Pack(j); sample = new MeshInstance3D { Mesh = Hand(j) }; AddChild(sample); sample.SetInstanceShaderParameter("house", new Vector4(9, 9, 9, 11.3f)); }
+        sample.Position = at - new Vector3(0, 4, 0); dust.Puff(at.X, at.Y, at.Z, 3, 2, 0, 0, 3, 1, now - 0.3f);
+    }
+    public void EndSample() { sample?.QueueFree(); sample = null; dust.Clear(); }
     static Vector3 Foot(House h) => new(h.X0 + h.Xs[h.Nx] / 2, h.Y0, h.Z0 + h.Zs[h.Nz] / 2);
     Job Blank(House h)
     {
-        var j = idle.Count > 0 ? idle.Pop() : null; if (j == null) { var k = j = new Job(); k.Run = () => { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Piece != null); Pack(k); k.Made = Hand(k); done.Enqueue(k); }; }
+        var j = idle.Count > 0 ? idle.Pop() : null; if (j == null) { var k = j = new Job(); k.Run = () => { try { k.Ruin.Build(k.House, k.Cells, k.Mesh, k.Piece != null); Pack(k); k.Made = Hand(k); } catch (Exception e) { GD.PrintErr($"ERROR ruin of house {k.House.Id}: {e}"); k.Made = new ArrayMesh(); } done.Enqueue(k); }; }
         j.House = h; j.Piece = null; j.Lump = null; j.Version = h.Version; if (j.Cells == null || j.Cells.Length < h.Cells.Length) j.Cells = new byte[h.Cells.Length]; return j;
     }
     void Ask(House h) { var j = Blank(h); Array.Copy(h.Cells, j.Cells, h.Cells.Length); Task.Run(j.Run); }
@@ -70,7 +79,7 @@ public partial class HouseView : Node3D
     /// <summary>Once per picture. blend: how far between the last two steps.</summary>
     public void Draw(float blend, float time, bool wait = false)
     {
-        skin.SetShaderParameter("match_time", time);
+        skin.SetShaderParameter("match_time", time); mounds.Draw(wait);
         dust.Time(time); foreach (var b in breaking.Blows) { float s = MathF.Cbrt(b.Rooms) * 1.5f; if (b.Kind != BlowKind.Ray) dust.Puff(b.X, b.Y, b.Z, Math.Min(4 + b.Rooms / 6, 16), s, s * 0.8f, 1, 1.5f + s * 0.8f, 2.6f, time); else dust.Puff(b.X, b.Y, b.Z, 2, s, 1, 2, 1.4f + s * 0.4f, 1.8f, time); }
         foreach (var f in breaking.Landed) { float s = MathF.Min(f.Wide * 0.7f, 24), reach = f.Sinks ? 0 : MathF.Sin(MathF.Min(f.Angle, 1.5f)) * f.Tall * 0.55f, x = f.HingeX + f.DirX * reach, z = f.HingeZ + f.DirZ * reach; int n = Math.Clamp(f.Rooms.Length / 5, 5, 110); dust.Puff(x, f.Ground, z, n, s, 4 + s * 0.9f, 1.5f, 3 + s * 0.45f, 8, time, 0.5f); dust.Puff(x, f.Ground + s * 0.3f, z, n / 2, s * 0.8f, 2, 3 + f.Tall * 0.12f, 3 + s * 0.5f, 9, time, 0.8f); }
         breaking.Blows.Clear(); breaking.Landed.Clear();

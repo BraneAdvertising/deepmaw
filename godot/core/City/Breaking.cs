@@ -41,7 +41,7 @@ public sealed class Breaking : ISystem
     const int SmallGroup = 14;
     readonly World world; readonly IHouses town;
     public readonly Dictionary<int, House> Houses = new();
-    public readonly List<Fall> Falls = new();
+    public readonly List<Fall> Falls = new(); public readonly Mounds Mounds = new(); public float GroundAt(float x, float z) => world.Island.HeightAt(x, z);
     /// <summary>Falls that landed and blows since the picture last looked; the picture clears them.</summary>
     public readonly List<Blow> Blows = new(64); public readonly List<Fall> Landed = new(8);
     /// <summary>A house being judged on a worker thread. The verdict is used Delay steps later, never sooner, so that fast and slow computers break the same rooms in the same step.</summary>
@@ -178,7 +178,7 @@ public sealed class Breaking : ISystem
     /// <summary>All of its mass lies there as rubble that can be eaten: nothing of the world is lost by breaking it.</summary>
     void Heap(Fall f, float x0, float z0, float x1, float z1, float r, float mass)
     {
-        int n = Math.Clamp((int)(mass / RoomMass) / 10, 1, 40); float each = mass / n, size = Growth.RadiusOf(each * 0.5f); var h = Houses[f.House]; Rubble += mass;
+        int n = Math.Clamp((int)(mass / RoomMass) / 10, 1, 40); float each = mass / n, size = Growth.RadiusOf(each * 0.5f); var h = Houses[f.House]; Rubble += mass; Mounds.Add(x0, z0, x1, z1, MathF.Max(4, r * 1.5f), mass / RoomMass * Mounds.PerRoom);
         for (int i = 0; i < n; i++) { float a = h.Hash(f.Id, i, 1) * Num.Tau, d = MathF.Sqrt(h.Hash(f.Id, i, 2)) * r * 1.3f, u = h.Hash(f.Id, i, 3), px = x0 + (x1 - x0) * u + MathF.Cos(a) * d, pz = z0 + (z1 - z0) * u + MathF.Sin(a) * d; int e = world.Food.Add(FoodKind.Debris, px, world.Island.HeightAt(px, pz), pz, a, size); world.Food.Mass[e] = each * Feeds; }
     }
 }
