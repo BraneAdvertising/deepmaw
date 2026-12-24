@@ -4442,3 +4442,15 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Trap: two programs with the software card need 7 to 10 GB each on High; a machine with 16 GB kills them. Low and 960x540 fit twice.
 - Tests: builds 0 errors. The other lanes' tests were not run.
 - Not verified: sound, frame rate, loading time, a real card; the gamepad in pause, set-up and Together pages (tour killed for memory); chapters 4 to 6 and the isles on the newest state; more than two people online.
+
+## 2026-12-24, port, city lane (branch h33/build), part 19: streets, parks and harbours in the far towns
+
+**Goal (from the lead session):** ground under the far houses, a road to the beach, a small harbour, so that it reads as a town from R 5 on.
+- `godot/core/City/FarPlan.cs` (new, `Isle.Plan`): squares of 66 m (houses, park, square), the streets on their borders as a list (`Streets`: from, to, half width, metres from the middle of the island, for the street lane), the place of the harbour. It follows from the island alone.
+- `FarHouses.cs`: quays, a crane, containers as a block of its own, one more mouthful for a big one. `core/Scale/Isles.cs`: far towns are laid out before the food of the sea is counted.
+- `shaders/scale/isle.gdshader`: asphalt, lines, crossings, kerbs, pavements, yards, lawns, parks with paths, squares, harbour yard, with the ground pictures of the first town. `IsleTrees.cs`: trees in the parks.
+- `FarTownView.cs`, `TownView.cs`: cranes and quays keep their form from afar; far towns are drawn in pieces of 420 m instead of 200.
+**Pictures:** docs/art/port/city_12.jpg. Cost: 0.59 to 0.96 million triangles, 217 to 577 draw calls (577 in the water before the harbour, 666 with the smaller pieces: over the goal of 400).
+**Tests:** city 31, core 278, scale 17, net_houses 44, net_giants 84 passed, 0 failed. same: "houses", "things" and "list for a match" stored anew (harbours are new food), the matches unchanged. story, fight, modes, net not run.
+**Not verified:** a real card; eating the harbour in play; the streets at the edge of steep ground on every island (four places on one island were looked at).
+**Open:** no street lamps; no people or cars yet (street lane).
