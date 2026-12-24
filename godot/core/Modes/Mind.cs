@@ -10,7 +10,7 @@ public readonly record struct Nature(float SeekMin, float SeekMax, float Sneak, 
 public enum Wish { Eat, Prize, Seek, Lurk, Fight, Flee, LastStand }
 
 /// <summary>What a rival wants: eat, go for somebody, lie in wait, run, and at the end stand (web: Brain.decide in js/ai.js and js/instinct.js). How it fights is the brawl's business.</summary>
-public sealed class Mind
+public sealed partial class Mind
 {
     /// <summary>Below Hurt it breaks off. A hurt one limps and bleeds: it can be caught. After RunMost seconds of flight, all flights since it was last well taken together, it turns round and fights to the end.</summary>
     public const float Hurt = 0.3f, Well = 0.6f, Limp = 0.72f, RunMost = 9;
@@ -85,6 +85,7 @@ public sealed class Mind
         if (!well && equal != null) { if (ed < 7 * M.R) { threat = equal; td = ed; } equal = null; prey = null; }
         if (threat != null && td < 9 * threat.R + 60 * small) { if (ran > RunMost && td < 12 * M.R + 20 * small) { foe = threat.Id; LastStands++; Become(Wish.LastStand); g.Brawl.Fight(M.Id, foe); return; } foe = threat.Id; if (Wish != Wish.Flee) { Become(Wish.Flee); diving = hp < Well && SeaNear(w, threat) && w.Rng.Chance(0.75f); } return; }
         if (prey != null && (pd < 12 * M.R + 140 * small || g.Setup.Kind == ModeKind.Duel)) { foe = prey.Id; Become(Wish.Fight); g.Brawl.Fight(M.Id, foe); return; }
+        if (Company(w, hp, t, small)) return;   // three and more in one place: Mind.Company.cs
         if (Wish == Wish.Fight) { var o = w.Monsters[foe]; float od = Dist(o);
             /* nobody turns to lunch beside a foe, or lets a weaker one go */
             bool on = od < 7 * M.R || g.Setup.Kind == ModeKind.Duel && Hp(foe) < hp; if (o.Alive && !o.Unseen(M) && (t < until || on) && od < 30 * M.R + 60 * small) return; rest = t + (g.Minds.Count > 1 ? 8 : 4) + 4 * w.Rng.Next(); Become(Wish.Eat); next = MathF.Max(next, rest); }

@@ -31,3 +31,4 @@ for d,_,fs in os.walk('.'):
 P
 ls -la "$B" "$B/windows" "$B/linux" | grep -v "^total\|^d"
 [ -n "$NOTEST" ] || bash "$(dirname "$B")/../../tools/port/packed.sh"   # NOTEST=1 leaves the check out
+[ -n "$NOTEST" ] || bash "$(dirname "$B")/../../tools/port/title_check.sh" "$B/linux/deepmaw.x86_64"

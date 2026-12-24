@@ -11,11 +11,21 @@ public partial class IslesView : Node3D
 {
     readonly World world; readonly Isles isles;
     readonly Dictionary<int, Node3D> land = new(); readonly Dictionary<int, (MultiMeshInstance3D node, int slot)> small = new(); MultiMesh ships;
-    sealed class Fly { public Node3D Node; public MultiMeshInstance3D Of; public int Slot; public Transform3D From; public Monster To; public float T, Size; public IsleTrees.Grove Grove; }
+    sealed class Fly { public Node3D Node; public bool Once; /* made for this way only */ public MultiMeshInstance3D Of; public int Slot; public Transform3D From; public Monster To; public float T, Size; public IsleTrees.Grove Grove; }
     readonly List<Fly> flying = new(); readonly Dictionary<int, IsleTrees.Grove> groves = new();
     /// <summary>What belongs to the first island (ground, streets, things): goes when that is swallowed.</summary>
     public readonly List<Node3D> OfHome = new();
     public event Action HomeTaken;
+    readonly List<FarTownView> towns = new(); Dictionary<int, int> blockOf;
+    /// <summary>A house of a far town is drawn by HouseView from now on.</summary>
+    public void Open(int house) { foreach (var t in towns) if (t.Has(house)) t.Show(house, false); }
+    /// <summary>How far the fine houses of the towns reach (World/Stage.cs).</summary>
+    public void Range(float r) { foreach (var t in towns) t.Range(r); }
+    Node3D Block(int food)
+    {
+        if (world.Town is not { FarBlocks: { Length: > 0 } B }) return null; if (blockOf == null) { blockOf = new(); for (int i = 0; i < B.Length; i++) if (B[i].Food >= 0) blockOf[B[i].Food] = i; }
+        if (!blockOf.TryGetValue(food, out int k)) return null; foreach (var t in towns) if (t.Has(B[k].First) && t.Take(B[k]) is { } n) { AddChild(n); return n; } return null;
+    }
     static void Lift(Node3D n) { if (n is MeshInstance3D m) m.SetInstanceShaderParameter(Names.Of("lifted"), 1f); foreach (var c in n.GetChildren()) if (c is MeshInstance3D k) k.SetInstanceShaderParameter(Names.Of("lifted"), 1f); }
     public IslesView() { }
     public IslesView(World w) { world = w; isles = w.Isles; }
@@ -52,7 +62,8 @@ public partial class IslesView : Node3D
     {
         var o = isles.All[i]; var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top)); mat.SetShaderParameter(Names.Of("unit"), o.Unit); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); m.SurfaceSetMaterial(0, mat);
         var n = Seen(new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }, o.R0); if (o.Food >= 0) { if (!isles.There(o.Food)) return; land[o.Food] = n; } if (Main.Arg("noplants") == null) { if (IsleTrees.Grow(o, n) is { } trees) far.Add(new(trees, IsleTrees.FineOf(o.X, o.Z), IsleTrees.SpeckOf(o.X, o.Z), 8, 1.2f * o.R0, new Vector3(o.X, 0, o.Z))); } AddChild(n);
-        if (o.Blocks.Count > 0)
+        if (o.Blocks.Count > 0 && world.Town is { FarBlocks.Length: > 0 }) { var t = new FarTownView(world.Town, i, n.Position); n.AddChild(t); towns.Add(t); }
+        else if (o.Blocks.Count > 0)
         {
             // each block of houses in one of a few outlines (game/City/FarTown.cs)
             var of = new List<int>[FarTown.Count]; for (int k = 0; k < o.Blocks.Count; k++) (of[FarTown.Pick(o.Blocks[k].Tall, k * 5 + i)] ??= new()).Add(k);
@@ -124,6 +135,7 @@ public partial class IslesView : Node3D
             if (e.Kind is not (EventKind.Eat or EventKind.Crush) || e.Target < 0 || world.Food.Kind[e.Target] < 16) continue; var to = world.Monsters[e.Actor];
             if (e.Target == isles.Home) { HomeTaken?.Invoke(); foreach (var n in OfHome) { Lift(n); flying.Add(new Fly { Node = n, From = n.GlobalTransform, To = to, Size = e.Size }); } }
             else if (land.Remove(e.Target, out var n)) { Lift(n); flying.Add(new Fly { Node = n, From = n.GlobalTransform, To = to, Size = e.Size }); }
+            else if (world.Food.Kind[e.Target] == (byte)Isles.BlockKind && Block(e.Target) is { } houses) flying.Add(new Fly { Node = houses, Once = true, From = houses.GlobalTransform, To = to, Size = e.Size });
             else if (stoneOf.Remove(e.Target, out int no))
             {
                 var rock = loose[nextLoose++ % loose.Length]; flying.RemoveAll(f => f.Node == rock); var q = isles.Islets[no]; rock.Transform = new Transform3D(new Basis(Vector3.Up, Core.Isles.IsletYaw(no)).Scaled(Vector3.One * q.Size), new Vector3(q.X, 0, q.Z)); rock.Visible = true;
@@ -161,7 +173,7 @@ public partial class IslesView : Node3D
     /// <param name="ahead">false: nothing of the next sea is made in this call (tests that play on without drawing)</param>
     public void Follow(float dt, bool ahead = true)
     {
-        Sink();
+        Sink(); if (towns.Count > 0 && GetViewport()?.GetCamera3D() is { } eye) foreach (var t in towns) t.Follow(eye.GlobalPosition);
         float hero = 0; foreach (var m in world.Monsters) if (m.IsPlayer) hero = m.R; Shade(hero > 30);
         if (ahead) { float r = 0; foreach (var m in world.Monsters) if (m.Alive) r = MathF.Max(r, m.R); Prepare(r); }
         if (isles.Ships.Length > 0) Sail(); if (GetViewport().GetCamera3D() is { } cam) { Distances(cam); Draw(cam); }
@@ -171,7 +183,7 @@ public partial class IslesView : Node3D
             var at = f.From.Origin.Lerp(mouth, up) + Vector3.Up * MathF.Sin(k * MathF.PI) * 0.25f * f.Size; float s = MathF.Max(1e-5f, 1 - up * up); var t = new Transform3D(f.From.Basis.Scaled(Vector3.One * s), at);
             if (f.Node != null) f.Node.GlobalTransform = t; else { t.Origin -= f.Of.GlobalPosition; f.Of.Multimesh.SetInstanceTransform(f.Slot, t); }
             if (f.Grove is { } g) { var move = new Transform3D(t.Basis, at) * f.From.AffineInverse(); var o = g.Of.GlobalTransform; var back = o.AffineInverse(); for (int q = 0; q < g.Stood.Length; q++) g.Of.Multimesh.SetInstanceTransform(g.First + q, back * move * o * g.Stood[q]); }   // its trees come along
-            if (k < 1) continue; if (f.Node != null) f.Node.Visible = false; flying.RemoveAt(i);
+            if (k < 1) continue; if (f.Node != null) { f.Node.Visible = false; if (f.Once) f.Node.QueueFree(); } flying.RemoveAt(i);
         }
     }
 

@@ -117,7 +117,7 @@ public partial class OnlineGame : Node3D
         if (Party != null) _w = Party.Build(); else { _w = new World(_seed); Populate.Town(_w); _w.Isles = new Isles(_w, true); }   // the wide sea is open on every PC, or the lists of things differ
         if (Party is { Kind: PartyKind.Survive or PartyKind.Story }) return;   // SurvivalGame, StoryGame draw it
         _place.AddChild(_stage = new Stage(_w, Party?.Hour ?? 16)); if (Quality.It == null) AddChild(new Quality()); _place.AddChild(_sea = new SeaView(_w.Island, _w.Sea)); _place.AddChild(_under = new UnderWater()); _place.AddChild(_spray = new LipSpray(_w.Island, _w.Sea)); _place.AddChild(_corals = new ReefView(_w)); _place.AddChild(_drift = new Drift(_w)); _splash = _stage.Splash; _splash.Sea = _sea; _place.AddChild(_life = new SeaLifeView(_w, _splash));
-        _place.AddChild(_isles = new IslesView(_w)); _isles.OfHome.AddRange(_stage.OfHome); _isles.OfHome.Add(_corals); _isles.OfHome.Add(_life); _isles.HomeTaken += _sea.NoCoast; _isles.HomeTaken += _stage.NoTown; World w = _w; 
+        _place.AddChild(_isles = new IslesView(_w)); _isles.OfHome.AddRange(_stage.OfHome); _isles.OfHome.Add(_corals); _isles.OfHome.Add(_life); _isles.HomeTaken += _sea.NoCoast; _isles.HomeTaken += _stage.NoTown; _stage.Far(_isles); World w = _w; 
     }
     /// <summary>a guest knows its world only after the host's welcome; until then there is nothing to simulate</summary>
     private sealed class Later : INetSim
