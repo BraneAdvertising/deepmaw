@@ -27,7 +27,7 @@ public partial class IslesView : Node3D
         for (int i = 0; i < all.Count; i++)
         {
             var o = all[i]; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i]); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter("rise", MathF.Max(40, top[i])); mat.SetShaderParameter("home_at", new Vector2(o.X, o.Z)); m.SurfaceSetMaterial(0, mat);
-            var n = new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }; AddChild(n); if (o.Food >= 0) land[o.Food] = n; if (o.Blocks.Count == 0) continue;
+            var n = new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }; AddChild(n); if (o.Food >= 0) land[o.Food] = n; if (Main.Arg("noplants") == null) IsleTrees.Grow(o, n); if (o.Blocks.Count == 0) continue;
             var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = block, InstanceCount = o.Blocks.Count }; var town = new MultiMeshInstance3D { Multimesh = mm }; n.AddChild(town);
             for (int k = 0; k < o.Blocks.Count; k++) { var b = o.Blocks[k]; uint h = (uint)(k * 7 + i * 131) * 2654435761; mm.SetInstanceTransform(k, new Transform3D(Basis.FromScale(new Vector3(b.W, b.Tall, b.D)), new Vector3(b.X - o.X, b.Y + b.Tall / 2, b.Z - o.Z))); mm.SetInstanceColor(k, Color.FromHsv(0.05f + (h >> 8 & 255) / 2600f, 0.05f + (h >> 16 & 255) / 1700f, 0.42f + (h >> 24 & 255) / 700f)); if (b.Food >= 0) small[b.Food] = (town, k); }
         }

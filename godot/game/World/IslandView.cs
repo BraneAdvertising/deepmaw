@@ -13,7 +13,7 @@ public partial class IslandView : Node3D
     Texture2D Blocks() { var img = Image.CreateEmpty(Town.Cols, Town.Rows, false, Image.Format.R8); if (town != null) for (int r = 0; r < Town.Rows; r++) for (int c = 0; c < Town.Cols; c++) img.SetPixel(c, r, new Color(town.At(c, r) * 0.5f, 0, 0)); return ImageTexture.CreateFromImage(img); }
     public override void _Ready()
     {
-        ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()));
+        ShaderMaterial mat; if (town == null) { mat = Surfaces.Mat("ground", ("block", Scatter.Block), ("street", Scatter.Street)); } else mat = Surfaces.Mat("city/ground", ("ground_col", Surfaces.Layers("ground_col")), ("ground_nrm", Surfaces.Layers("ground_nrm")), ("blocks", Blocks()), ("fields", ImageTexture.CreateFromImage(Image.CreateFromData(Farm.N, Farm.N, false, Image.Format.R8, town.Farm.Parcels))));
         var tex = ImageTexture.CreateFromImage(CoastMap()); mat.SetShaderParameter("coast", tex); mat.SetShaderParameter("half_size", I.Half);
         int n = (I.N - 1) / Q; var made = new ArrayMesh[n * n]; var arrays = new Godot.Collections.Array[n * n];
         Parallel.For(0, n * n, k => arrays[k] = Square(k % n * Q, k / n * Q));

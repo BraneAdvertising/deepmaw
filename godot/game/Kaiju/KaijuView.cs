@@ -13,12 +13,16 @@ public partial class KaijuView : Node3D
         readonly World w; public MatchGround(World world) { w = world; }
         public float HeightAt(float x, float z, float y) => w.Island.HeightAt(x, z);
     }
+    /// <summary>Without a world (demos): as high as the monster itself. A body on no ground was never drawn.</summary>
+    sealed class Flat : IGround { readonly Monster m; public Flat(Monster who) { m = who; } public float HeightAt(float x, float z, float y) => m.Y; }
     readonly Monster m; IGround ground; readonly Mover[] movers = new Mover[4]; readonly Skeleton3D[] bodies = new Skeleton3D[4]; int shown = -1;
     public Mover Mover => shown < 0 ? null : movers[shown];
     public KaijuView() { }
     public KaijuView(Monster monster) { m = monster; }
     /// <param name="g">what the feet stand on; without it the island of the match</param>
     public KaijuView(Monster monster, IGround g) { m = monster; ground = g; }
+    /// <summary>For scenes that are not Main: the world it lives in.</summary>
+    public KaijuView(Monster monster, World w) { m = monster; ground = new MatchGround(w); }
     public override void _Ready()
     {
         for (int i = m.Form; i < 4; i++) { var model = KaijuModel.Of(m.Species, i); movers[i] = new Mover(model.Rig, m.Species, (uint)m.Id + 1); AddChild(bodies[i] = model.Skeleton()); bodies[i].Visible = false; }   // the grown forms too: nothing is loaded in play
@@ -26,7 +30,7 @@ public partial class KaijuView : Node3D
     }
     public void Draw(float blend, float dt)
     {
-        ground ??= World() is World w ? new MatchGround(w) : null; if (ground == null) return;
+        ground ??= World() is World w ? new MatchGround(w) : new Flat(m);
         if (shown != m.Form) { if (shown >= 0) bodies[shown].Visible = false; bodies[shown = m.Form].Visible = true; }
         float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown];
         mv.Update(m, ground, Num.Lerp(m.PrevX, m.X, blend), Num.Lerp(m.PrevY, m.Y, blend), Num.Lerp(m.PrevZ, m.Z, blend), m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt);
