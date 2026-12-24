@@ -339,7 +339,7 @@ export class Entities {
       // nearest-monster distance: min of squared distances, one sqrt (Math.hypot was ~15x slower; equal to hypot up to 1 ulp, 1e9 when there is no monster)
       let d2m = 1e18; for (const m of mons) { const dx = m.x - e.x, dz = m.z - e.z, d2 = dx * dx + dz * dz; if (d2 < d2m) d2m = d2; }
       const dmin = Math.sqrt(d2m);
-      e.dmin = dmin; e.nm = null; { let fm = this.farMask(dmin, ctx.maxR); if (fm < 3 && dmin > (ctx.maxR < 12 ? 24 + 5 * ctx.maxR : 60 + 2 * ctx.maxR) && e.slot >= 0) { const v = e.k.batch.vis; if (v && this.view && !v[e.slot] && !e.phys && SLOW[e.ai]) fm = 3; else if (fm === 0 && dmin > 90 * (this.simK || 1) * e.size && SLOW[e.ai]) fm = 1; else if (fm === 0 && this.half && SLOW[e.ai] && !e.phys && dmin > 8 + 3 * ctx.maxR) fm = 1; } e.fm = fm; }   /* SPEED: who is not on the screen and not near a monster moves every fourth step, who is a few pixels tall every second (the time adds up in e.acc) */
+      e.dmin = dmin; e.nm = null; { let fm = this.farMask(dmin, ctx.maxR); if (fm < 3 && dmin > (ctx.maxR < 12 ? 24 + 5 * ctx.maxR : 60 + 2 * ctx.maxR) && e.slot >= 0) { const v = e.k.batch.vis; if (v && this.view && !v[e.slot] && !e.phys && SLOW[e.ai]) fm = 3; else if (fm === 0 && dmin > 90 * e.size && SLOW[e.ai]) fm = 1; } e.fm = fm; }   /* SPEED: who is not on the screen and not near a monster moves every fourth step, who is a few pixels tall every second (the time adds up in e.acc) */
       const dtt = e.acc; e.acc = 0;
       if (e.phys) { this.updatePhys(e, dtt, ctx); continue; }
       switch (e.ai) {
@@ -355,7 +355,7 @@ export class Entities {
   // ---- CITY ---- far sim LOD helper (shared with the CARS / social updaters): frame-skip mask for an entity `dmin` metres from the nearest monster. 0 = every frame
   // (within 260 + 30 R), 3 = every 4th frame (up to 3x that range), 7 = every 8th beyond. The skipped time is accumulated in e.acc, so every update* already receives
   // dt = (time since this entity was last updated) and motion stays exact. A per-entity updater that wants to throttle its own extra work can test `e.fm` (the current mask) the same way.
-  farMask(dmin, maxR) { const nr = (260 + (maxR > 0 ? maxR : 1) * 30) * (this.simK || 1); return dmin < nr ? 0 : dmin < nr * 3 ? 3 : 7; }
+  farMask(dmin, maxR) { const nr = 260 + (maxR > 0 ? maxR : 1) * 30; return dmin < nr ? 0 : dmin < nr * 3 ? 3 : 7; }
   nearestMon(e, mons) { let best = null, bd = 1e18; for (const m of mons) { const dx = m.x - e.x, dz = m.z - e.z, d2 = dx * dx + dz * dz; if (d2 < bd) { bd = d2; best = m; } } return [best, Math.sqrt(bd)]; }
   groundY(x, z) { return Math.max(this.world.heightAt(x, z), this.city.groundY(x, z)); }
 

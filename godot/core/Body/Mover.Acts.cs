@@ -25,6 +25,11 @@ public sealed partial class Mover
     public float Lying => lying;
 
     /// <summary>A place in the world for the jaws: the part it bites. Set by the view before Update, from the pose of the other monster.</summary>
+    /// <summary>The place of the trunk, from the throat to the root of the tail, that is nearest to a point: where jaws from behind or from the side close (rules: Monster.Toward).</summary>
+    public Vector3 Nearest(Vector3 from)
+    {
+        var a = PlaceOf(Part.Trunk); var b = ToWorld(Pose.P[Rig.Hips]); var c = b - a; from.Y = a.Y; float t = Vector3.Dot(from - a, c) / MathF.Max(1e-6f, c.LengthSquared()); return a + c * Num.Clamp01(t);
+    }
     public void Aim(Vector3 world) { aim = world; hasAim = true; }
     /// <summary>It roars for so many seconds.</summary>
     public void Roar(float seconds) { roarT = 0; roarLong = seconds; }
