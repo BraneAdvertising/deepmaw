@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -38,6 +39,8 @@ public sealed class HostSession
         for (int i = 0; i < _seats; i++) _g[i] = new Guest { Seat = i }; for (int i = 0; i < Ring; i++) _past[i] = new Frame();
         _g[0].In = true; _g[0].Actor = sim.Join(0, species);
     }
+    /// <summary>every lasting change so far, in order</summary>
+    public IReadOnlyList<WorldEvent> Log => _log;
     public int ActorOf(int seat) => _g[seat].Actor;
     public bool IsIn(int seat) => seat >= 0 && seat < _seats && _g[seat].In;
     /// <summary>inputs that came too late / were not there at their tick, since the start</summary>
