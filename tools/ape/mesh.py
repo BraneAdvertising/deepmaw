@@ -1,7 +1,7 @@
 """The game mesh of one form: skin (head and body from one closed surface), stones, teeth, gums, tongue, eyes, lids, fur cards; three levels of detail and one atlas.
 python mesh.py <form> <out.npz>"""
 import sys, numpy as np, bpy, bmesh, time, pickle
-sys.path.insert(0, __file__.rsplit('/', 1)[0]); import ape, sdf, parts
+sys.path.insert(0, __file__.rsplit('/', 1)[0]); import ape, sdf, parts, os
 from sdf import *
 from scipy.spatial import cKDTree
 V = lambda *p: np.array(p, float)
@@ -45,6 +45,9 @@ def lid(c, r, fwd, a0, a1, n=9, m=5):
     v, f = np.array(v), np.array(f); s = np.sign((np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f[:, 0]] - c)).sum()); return v, f if s > 0 else f[:, ::-1]
 
 BUDGET = {'skin': ([9000, 9400, 15500, 16500], [3300, 3400, 5600, 6000], [850, 850, 900, 950]), 'cards': ([2300, 2300, 4200, 4600], [900, 900, 1500, 1700], [0, 0, 0, 0])}
+# the engine version: up to 60k triangles near for the titans, half of that for the young
+BIG = {'skin': ([12500, 13000, 25500, 26500], [6000, 6200, 8600, 9000], [1100, 1100, 1300, 1400]), 'cards': ([2600, 2600, 6200, 6400], [1100, 1100, 2100, 2200], [0, 0, 0, 0])}
+if os.environ.get('APE_BIG'): BUDGET = BIG
 def make(i, log=print):
     a = ape.AGE[i]; t0 = time.time(); J, F = ape.whole(a, 12.0, .0070); hv, hf = F.mesh(); hd = J['head']; g = ape.HEAD(a); log('sculpt', len(hf), round(time.time() - t0, 1))
     bpy.ops.wm.read_factory_settings(use_empty=True)

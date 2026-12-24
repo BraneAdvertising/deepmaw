@@ -8,6 +8,7 @@ for p in sorted(glob.glob('assets/kaiju/*.webp.import')):
     t = re.sub(r'compress/mode=\d', 'compress/mode=2', s)
     t = re.sub(r'compress/high_quality=\w+', 'compress/high_quality=' + ('false' if normal or glow else 'true'), t)
     t = re.sub(r'compress/normal_map=\d', 'compress/normal_map=' + ('1' if normal else '2'), t)
+    if 'gormaul' in p and '_basecolor' in p: t = t.replace('mipmaps/preserve_alpha_test_coverage=false', 'mipmaps/preserve_alpha_test_coverage=true')   # its hair is cut out of the picture at 0.5: without this it gets bald with distance
     if t != s: open(p, 'w').write(t); n += 1
 print(f'{n} pictures to be packed for the card')
 sys.exit(0)
