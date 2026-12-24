@@ -51,7 +51,7 @@ public partial class SoundView
             float near = 1 - Num.Smooth(12 * MathF.Max(m.R, hero.R), 40 * MathF.Max(m.R, hero.R), d); danger = MathF.Max(danger, near * Math.Clamp(0.4f + 0.5f * (size - 0.75f), 0.4f, 1)); boss |= size > 1.8f && near > 0.6f;
         }
         if (hero != null) { A.Danger = danger; A.Boss = boss; } A.Stage = Ladder.StageOf(hero?.R ?? 1); A.Gale = world.Sea.Gale;
-        if (world.Town is not { } town) { if (hero != null) A.Town = A.Street = 0; crowdNow = trafficNow = 0; return; }
+        if (world.Town is not { } town) { A.Town = A.Street = 0; crowdNow = trafficNow = 0; return; }
         int stand = 0, c0 = Town.ColAt(ear.X), r0 = Town.RowAt(ear.Z); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (town.At(c0 + i, r0 + j) != 0) stand++; float up = ear.Y - MathF.Max(0, world.Island.HeightAt(ear.X, ear.Z)); A.Town = Num.Lerp(A.Town, stand / 9f, 0.15f); A.Street = Num.Lerp(A.Street, stand >= 5 ? 1 - Num.Smooth(18, 70, up) : 0, 0.3f);
         if (world.Crowd is not { } crowd) return;
         // people: a third of them each time
@@ -72,10 +72,10 @@ public partial class SoundView
     /// <summary>Until the police of the port drives (whoever calls Siren takes over), a town that is being eaten is heard to call for help: two sirens a few streets away that never come nearer than that.</summary>
     void Alarm(float dt)
     {
-        if (sirens.Count > 0) { called = now; return; } if (now - called < 5 || world.Town == null || hero == null || Around.Under || hero.R > 60) return; float want = Num.Smooth(6, 40, damage) * Num.Smooth(0.15f, 0.5f, Around.Town); alarm = Mathf.MoveToward(alarm, want, dt / 6); if (alarm < 0.05f) return;
+        if (sirens.Count > 0) { called = now; return; } if (now - called < 5 || world.Town == null || Around.Under || hero?.R > 60) return; float want = Num.Smooth(6, 40, damage) * Num.Smooth(0.15f, 0.5f, Around.Town); alarm = Mathf.MoveToward(alarm, want, dt / 6); if (alarm < 0.05f) return;
         for (int i = 0; i < posts.Length; i++)
         {
-            if (i == 1 && alarm < 0.6f) break; float a = now * (0.021f + 0.008f * i) + 2.4f * i + world.Island.Seed, d = MathF.Max(110, 2.6f * arm) * (1 + 0.25f * MathF.Sin(now * 0.09f + i)), x = hero.X + MathF.Cos(a) * d, z = hero.Z + MathF.Sin(a) * d; posts[i] = new Vector3(x, MathF.Max(0, world.Island.HeightAt(x, z)) + 2, z); Siren(900 + i, posts[i], i == 1);
+            if (i == 1 && alarm < 0.6f) break; float a = now * (0.021f + 0.008f * i) + 2.4f * i + world.Island.Seed, d = MathF.Max(110, 2.6f * arm) * (1 + 0.25f * MathF.Sin(now * 0.09f + i)), x = (hero?.X ?? ear.X) + MathF.Cos(a) * d, z = (hero?.Z ?? ear.Z) + MathF.Sin(a) * d; posts[i] = new Vector3(x, MathF.Max(0, world.Island.HeightAt(x, z)) + 2, z); Siren(900 + i, posts[i], i == 1);
         }
     }
 

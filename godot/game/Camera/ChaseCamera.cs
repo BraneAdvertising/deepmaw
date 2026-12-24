@@ -30,7 +30,7 @@ public partial class ChaseCamera : Camera3D
         // a house between the hero and the eye: come closer at once, go back slowly
         float free = 1; var town = (GetParent() as Main)?.World.Town; if (town != null) for (int i = 1; i <= 16; i++) { var q = target + dir * arm * (i / 16f); if (town.Solid(q.X, q.Y, q.Z)) { free = Math.Max(0.22f, (i - 1) / 16f); break; } } room = free < room ? free : Num.Damp(room, free, 1.6f, dt); var pos = target + dir * arm * room;
         float ground = (Ground ?? GetParent<Main>().World.Island).HeightAt(pos.X, pos.Z); pos.Y = Math.Max(pos.Y, Math.Max(ground, 0) + 0.12f * arm * 0.5f + 0.1f);
-        shake = Num.Damp(shake, 0, 6, dt); pos += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * arm;
+        shake = Num.Damp(shake, 0, 6, dt); pos += new Vector3(rnd.Randfn(), rnd.Randfn(), rnd.Randfn()) * shake * Ui.UiSettings.Shake * arm;
         Near = Math.Clamp(0.05f * r, 0.03f, 2); Far = 9000 + 150 * r; LookAtFromPosition(pos, target);
     }
 }
