@@ -4715,3 +4715,14 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - godot/test 278 passed, 0 failed. `tools/port/programs.sh --seconds=25 --r=8` (Free Play, High): RESULT PASS, 0 of 73 pictures waited for new programs, 11 specializations in the background; Hurt 13 times. So the shader change was exercised in a short match. A run of the full 480 s was cut off by me and gave no result.
 - One picture of DEEPMAW at level Low looked at: scales still clear.
 - After merging the newest port/next: core 301, city 31, same 24, modes 31 PASS, 0 FAIL; chapter 4 at 3, 24, 36 s and Survival at 58 s seen again. `tools/port/story_shots.sh` stood in port/next twice in one file (a merge), its second half started the story without a chapter and always said FAIL: first half taken out.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the beaten one
+- Goal (the fight lane's wishes for the end of a fight): a loser that staggers, a beaten FERROX that lies, a wind-up of DEEPMAW one can see.
+- FERROX is as broad as it is high: on its side it seemed to sit. It goes over like a tower now, on its back when hit from the front, on its face when hit from behind (Mover.Acts.cs, Mover.cs). Seen in the scene from the side, front and back, at R 8 and 90, with the finishers of SKRITCH and GORMAUL.
+- Everybody beaten: the last blow throws the head back and the arms wide, a breath long, then the knees give way (FallAndRise). Seen on FERROX and DEEPMAW.
+- DEEPMAW draws further back and up before its blow (Strike).
+- demo/kaiju.tscn --act=fall takes --knock=2 (hit from behind). PlayDriver takes a picture every 0.4 s from the last blow on.
+- Looked at without finding a fault: at R 90 blows of FERROX, SKRITCH and DEEPMAW and the sweep of FERROX, at R 0.4 bites of FERROX and SKRITCH, the blow of GORMAUL, the sweep of DEEPMAW.
+- Picture: docs/art/port/kaiju_beaten.jpg.
+- Tests: godot/test 302 passed, 0 failed (a first run failed on FERROX falling away from a blow from the side; it leans 0.3 to that side now, the check asks for that and for back and face, HabitChecks.cs). test/fight not run again (only poses changed).
+- Not verified: in the running game with the slow motion; getting up from the face.
