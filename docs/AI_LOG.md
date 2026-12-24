@@ -5243,6 +5243,16 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Play test (play lane, 65a6c4f9): on Normal nobody can lose Free Play (8 matches, swallowed 0 times), and growth stands still for minutes between the worlds. Both are with the modes lane.
 - Not verified: Windows, a real graphics card, a real Mac or Safari, sound by ear, two real computers. The web duel test "comes and goes" passed 1 of 4 runs here.
 
+## 2026-12-24 Port, core lane (branch h33/pc), last part: a death under the hammer, a loading page that stays, the first start by memory
+- Goal (lead session): one of six starts of a package died without a word (exit 139, after WARM); find it and mend it at the root. Then: does the queue of the repair climb, six drawn matches in one run, the level a Mac with 8 GB or without packed pictures gets, the READMEs.
+- **Found:** GodotSharp gives back what the collector finds dead on the collector's own thread, reading and freeing the object's handle without a lock, while the main thread may load the same file. tools/port/keepalive has a second repair: the finalizers of GodotObject, Array and Dictionary put the object into a queue, the main thread gives them back in every picture and the rest at the end. NEW race.sh, game/Look/Race.cs: old library 19 broken handles in 4 starts of 38 s (46 in 5 of 170 s), repaired 0 in 4.
+- **Not proven** that the death was this: 30 starts of the old package under load with core dumps and 9 starts of the race test on it did not die either. Repaired package (3c8e4040): 45 of 45 Free Play starts of 60 s under the hammer and 4 busy loops, 0 deaths, 0 errors.
+- The queue (--waiting), ten minutes of Free Play: 11353 right after loading, 0 at the end of every following minute, at most 4506 for a moment.
+- **Found by six drawn matches in one run (--rounds=6): "Loading" stayed for good in the third match.** SeaAnimal.First called LoadThreadedGet for models that the queue of Ahead.cs had already taken or not yet asked for, got nothing, and the tour ended with an error. It asks the queue now (Ahead.Now), loose.sh forbids the call elsewhere, and an error in the tour is written to the log and the match (or the story) begins all the same.
+- First start: QualityPicker.Fits limits the levels it tries. Shared memory (Macs, laptops) under 10 GB: Medium, under 14: High; no packed pictures (BC7): Low, from 12 GB Medium. The numbers come from the budget (1.2 GB on the card at High in a fight), not from a Mac. A card with little memory of its own is not seen, the engine does not tell. quality_test 23 PASS.
+- READMEs: what to do when it does not start, Windows and Mac together.
+- Tests: rounds.sh 4 of 4 starts on 2 and 4 cores; quality_test; loose.sh. The drawn run after the mending had passed three matches, with a change to High in the third, when this was written.
+- Not verified: all of it on Windows, a Mac, a real card.
 ## 2026-12-24: late lane (h33/late), GORMAUL, sixth pass, engine and web
 - Who: a cloud session with Claude Code, working for the lead session
 - Branch / commits: `h33/late`: 134f7b43 (tools), and the commits after it
@@ -5373,3 +5383,8 @@ Addition to part 25, on the pushed state 428d3974 (other lanes' work merged in, 
 
 Addition to step 18 (effects lane), corrects three lines above: the plume also rose at R 12, where the lens is about 90 m away (5.28 layers). It starts beyond 140 m now. Both strips were taken again with this last code: R 12 at most 4.77 layers (4.35 before step 18, goal 2.8), at most 1.20 ms on one core; R 40 unchanged, at most 1.45 layers, at most 1.28 ms. So "4.53", "0.75 ms" and "the last R 12 strip was taken before the plume was made smaller" no longer hold. godot/test was not run again after this one number (it does not contain the drawing side).
 - After merging the newest port/next (6fcca472): core 383, city 33, same 24 PASS, 0 FAIL; meadow and town seen again. `tools/port/programs.sh`: R 1.1 for 20 s and R 5e6 for 10 s both PASS, no picture waited for a new program after the changes in grass, plant, orb, street/lens and kaiju_lens. modes, fight, story, net_test not run on this state.
+
+## 2026-12-24 Port, core lane (branch h33/pc): long proof of 14f90740
+- Six drawn matches in one run (software card, Low, one change to High; just before the last merge): PASS, 0 errors, 311 s; on the title after each match 246 nodes, 0 orphans, C# 9 MB, on the card 808, 840, 890, 812, 977, 870 MB; whole program 8.0 GB, 11.6 GB after High, 12.2 GB at the end (that is the software card's own store of programs, not measured on a real one).
+- Package of 14f90740: 20 starts with 8 matches each under the hammer, 4 at a time, without drawing: 160 matches, 0 deaths, 0 errors in play. At the very end each log lists resources "still in use at exit": only with --hammer, whose thread goes on collecting while the engine closes; two ordinary ends are clean.
+- Not verified: Windows, a Mac, a real card; slow rule tests on 14f90740.
