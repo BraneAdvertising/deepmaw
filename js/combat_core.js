@@ -9,7 +9,7 @@ export const CMB = {
   // ---- health ----
   hpMass: 0.12,        // a hit that removes this fraction of the victim's current mass empties a full health bar
   maxHit: 0.45,        // one hit from the world (car, crab, shell...) removes at most this much hp
-  pvpHp: 0.72,         // FIGHT: a blow or bite of a monster takes this share of the health it used to: hands strike too now, and a duel of equals should last a minute or two
+  pvpHp: 0.6,         // FIGHT: a blow or bite of a monster takes this share of the health it used to: hands strike too now, and a duel of equals should last a minute or two
   maxHitPvp: 0.6,      // one hit from a monster removes at most this much hp
   regenDelay: 3.0,     // seconds without damage before hp starts to come back
   regen: 0.03,         // hp per second out of combat ...
