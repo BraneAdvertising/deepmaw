@@ -62,7 +62,7 @@ public sealed partial class Town : IObstacles, Modes.ICover, IHouses
         Edge = new Suburb(this, seed); for (int i = first[Block.Length]; i < Buildings.Count; i++) { var b = Buildings[i]; for (int k = Outer(b.Z - b.D / 2), k1 = Outer(b.Z + b.D / 2); k <= k1; k++) for (int c = Outer(b.X - b.W / 2), c1 = Outer(b.X + b.W / 2); c <= c1; c++) (outer[k * OuterN + c] ??= new()).Add(i); }
         Doors = Core.Doors.Make(this);
         var green = new Rng(seed ^ 0x9e11); Gardens = new Gardens(this, seed, (x, z, size, form) => Plant(x, z, size, green, form)); bool Paved(float x, float z) => this.Paved(x, z) || Edge.Taken(x, z);
-        Farm = new Farm(island, seed, Paved); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); Grove(seed); int most = Trees.Count + 1700;
+        Farm = new Farm(island, seed, (x, z) => Paved(x, z) || Edge.RoadAt(x, z) < 4 /* a green verge along the roads, where the avenue trees stand */); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); Grove(seed); int most = Trees.Count + 1700;
         // woods on the hills and loose trees behind the beach
         var n = new Noise(seed + 5); for (int k = 0; k < 9000 && Trees.Count < most; k++) { float x = g.Range(-1.3f, 1.3f) * island.R0, z = g.Range(-1.3f, 1.3f) * island.R0, u = island.Inland(x, z); if (u < 34 || Paved(x, z) || Farm.At(x, z) != Farm.Kind.None) continue; float wood = n.Fbm(x * 0.012f, z * 0.012f, 2); if (wood < (u > 90 ? -0.05f : 0.25f)) continue; Plant(x, z, g.Range(0.7f, 1.45f), g); }
     }
