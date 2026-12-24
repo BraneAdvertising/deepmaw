@@ -48,17 +48,17 @@ public partial class StoryGame : Node3D
     /// <summary>Four miles down: black water, dust that sinks, and the lure.</summary>
     void Deep()
     {
-        dark = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.002f, 0.008f, 0.014f), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.10f, 0.3f, 0.42f), AmbientLightEnergy = 0.12f, TonemapMode = Godot.Environment.ToneMapper.Agx, GlowEnabled = true, GlowIntensity = 1.1f, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = 0.25f, FogLightColor = new Color(0.004f, 0.02f, 0.03f) };
+        dark = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.002f, 0.008f, 0.014f), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.10f, 0.3f, 0.42f), AmbientLightEnergy = 0.3f, TonemapMode = Godot.Environment.ToneMapper.Agx, GlowEnabled = true, GlowIntensity = 1.1f, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, FogDensity = 0.25f, FogLightColor = new Color(0.004f, 0.02f, 0.03f) };
         var p = Run.Places.Deep; float R = hero.R; AddChild(deep = new Node3D { Position = new Vector3(p.X, p.Y, p.Z), Visible = false }); var r = new Rng(3); var dust = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new SphereMesh { Radius = 0.012f * R, Height = 0.024f * R, RadialSegments = 6, Rings = 3 }, InstanceCount = 700 };
         for (int i = 0; i < 700; i++) dust.SetInstanceTransform(i, new Transform3D(Basis.FromScale(Vector3.One * r.Range(0.4f, 1.6f)), new Vector3(r.Range(-13, 13), r.Range(-3, 9), r.Range(-13, 13)) * R)); deep.AddChild(new MultiMeshInstance3D { Multimesh = dust, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.5f, 0.7f, 0.75f), Roughness = 1 } });
-        float yaw = MathF.Atan2(-Run.Places.Out.X, -Run.Places.Out.Z); var f = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); deep.AddChild(new OmniLight3D { Position = (f * 1.5f + Vector3.Up * 2.35f) * R, LightColor = new Color(0.45f, 0.95f, 1), LightEnergy = 2.2f, OmniRange = 11 * R, OmniAttenuation = 1.3f, ShadowEnabled = true }); deep.AddChild(new OmniLight3D { Position = (f * -2.5f + Vector3.Up * 3.5f) * R, LightColor = new Color(0.1f, 0.35f, 0.6f), LightEnergy = 0.7f, OmniRange = 9 * R });
+        float yaw = MathF.Atan2(-Run.Places.Out.X, -Run.Places.Out.Z); var f = new Vector3(MathF.Sin(yaw), 0, MathF.Cos(yaw)); deep.AddChild(new OmniLight3D { Position = (f * 3.4f + Vector3.Up * 2.3f) * R /* before the face: over the skull it burnt out to white */, LightColor = new Color(0.45f, 0.95f, 1), LightEnergy = 1.5f, OmniRange = 12 * R, OmniAttenuation = 1, ShadowEnabled = true }); deep.AddChild(new OmniLight3D { Position = (f * -2.5f + Vector3.Up * 3.5f) * R, LightColor = new Color(0.1f, 0.35f, 0.6f), LightEnergy = 0.7f, OmniRange = 9 * R });
     }
     void Open(Chapter c, Checkpoint from) { Input.MouseMode = Input.MouseModeEnum.Captured; var n = new StoryGame { Chapter = c, From = from, Name = "Story" }; GetParent().AddChild(n); QueueFree(); }
 
     public override void _Input(InputEvent e)
     {
         if (e is not (InputEventKey { Pressed: true, Echo: false } or InputEventJoypadButton { Pressed: true })) return; bool go = e.IsActionPressed("jump") || e.IsActionPressed("ui_accept");
-        if (Run.Scene != null && go) { if (Linked != null) { if (Skip == null) return; Skip(); } else Run.Skip(); voice.Hush(); GetViewport().SetInputAsHandled(); }
+        if (Run.Scene != null && go) { if (Linked != null) { if (Skip == null) return; Skip(); } else Run.Skip(); film.Skipped(); voice.Hush(); GetViewport().SetInputAsHandled(); }
     }
 
     public override void _Process(double delta)
@@ -132,9 +132,17 @@ public partial class StoryGame : Node3D
     /// <summary>The next goal as a sign over the world, or at the edge of the picture where it lies.</summary>
     void Sign()
     {
-        var hero = Me;         var marks = ui.Hud.S.Marks; marks.Clear(); if (!Run.Playing || Run.Army == null && Run.Hospital is not { Seen: false } || !Run.Next(out float x, out float z)) return; float dx = x - hero.X, dz = z - hero.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 14 + 3 * hero.R) return;
+        var hero = Me;         var marks = ui.Hud.S.Marks; marks.Clear(); if (!Run.Playing || !(Run.Next(out float x, out float z) || Meal(out x, out z))) return; float dx = x - hero.X, dz = z - hero.Z, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 14 + 3 * hero.R) return;
         var at = new Vector3(x, MathF.Max(0, world.Island.HeightAt(x, z)) + 5, z); var size = GetViewport().GetVisibleRect().Size; bool behind = chase.IsPositionBehind(at); var q = behind ? Vector2.Zero : chase.UnprojectPosition(at) / size; var l = chase.GlobalTransform.AffineInverse() * at; marks.Add(new() { Kind = HudState.MarkKind.Goal, X = q.X, Y = q.Y, Off = behind || q.X < 0 || q.X > 1 || q.Y < 0 || q.Y > 1, Angle = behind ? Mathf.Atan2(MathF.Max(0.2f, MathF.Abs(l.Y)), l.X) : Mathf.Atan2(-l.Y, l.X), Species = "deepmaw", Text = UiSettings.Length(MathF.Round(d / 5) * 5) });
     }
+    /// <summary>Chapters 1 to 3: the nearest thing that counts for a goal and goes into the mouth. Looked for twice a second; the same one until it is gone or another is much nearer.</summary>
+    bool Meal(out float x, out float z)
+    {
+        x = z = 0; if (Run.Army != null || Run.Hospital != null) return false; var F = world.Food; if (meal >= 0 && (!F.Alive[meal] || !Run.Wanted(F.Kind[meal]))) { meal = -1; look = 0; }
+        if (world.Time >= look) { look = world.Time + 0.5f; float D(int f) => (F.X[f] - hero.X) * (F.X[f] - hero.X) + (F.Z[f] - hero.Z) * (F.Z[f] - hero.Z); float best = meal >= 0 ? 0.4f * D(meal) : 1e9f; for (int f = 0; f < F.Count; f++) if (F.Alive[f] && Core.Story.Shore.Is(F.Kind[f]) && F.Size[f] <= hero.MaxFood && D(f) < best && Run.Wanted(F.Kind[f])) { best = D(f); meal = f; } }
+        if (meal < 0) return false; x = F.X[meal]; z = F.Z[meal]; return true;
+    }
+    int meal = -1; float look;
     /// <summary>What the player has done, so that a hint goes when it has been followed (as in Ui/GameLink.cs).</summary>
     void Lessons()
     {
