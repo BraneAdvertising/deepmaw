@@ -91,7 +91,7 @@ public sealed partial class Monster
             if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
         }
         Trunks(w, ref nx, ref nz, dt);
-        Bump(w, ref nx, ref nz, dt); X = nx; Z = nz;
+        Bump(w, ref nx, ref nz, dt); w.Isles?.Edge(ref nx, ref nz); X = nx; Z = nz;
 
         if (Air || SpeedNow < 0.02f * sp) return;
         Stride += SpeedNow * gait * dt / StrideLength; int foot = (int)MathF.Floor(Stride * 2);
@@ -159,7 +159,7 @@ public sealed partial class Monster
     void Fall(World w, float dt)
     {
         float g = w.Island.HeightAt(X, Z), roof = w.Obstacles?.FloorAt(X, Z, Y + 0.3f * R, 0.4f * R) ?? float.NaN; if (!float.IsNaN(roof)) g = MathF.Max(g, roof);
-        float sea = g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
+        float sea = g < -1e9f ? 1.25f * R /* in space it swims where it stood */ : g < 3 ? w.Sea.Under(X, Z, R, w.Time) : Island.Sea; Depth = MathF.Max(0, sea - g); float top = sea - 1.25f * R, floor = MathF.Max(g, top); bool deep = Depth > 1.27f * R; Sunk = 0;   // a swimmer floats with its head out of the water
         if (!Air && deep && (In.Down && RootedFor <= 0 && Downed <= 0 || Y < top - 0.25f * R || MathF.Abs(Vy) > 0.3f * R)) { Dive(w, top, g, dt); if (!Air) Sunk = MathF.Max(0, top - Y); return; }
         if (In.Jump && !Air && RootedFor <= 0) { Vy = Leap; Air = true; w.Emit(EventKind.Jump, X, Y, Z, R, Id); }
         if (Air || Y > floor + 0.15f * Growth.Small(R) + 0.1f * R)

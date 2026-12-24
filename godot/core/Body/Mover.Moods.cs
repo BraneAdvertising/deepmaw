@@ -33,7 +33,8 @@ public sealed partial class Mover
     }
     /// <summary>The back bends and the knees give for a victim whose trunk is low.</summary>
     void Lower(float k) { if (!hasAim) return; float deep = Num.Clamp01((1.15f - (aim.Y - Root.Y) / Scale) / 0.9f); act.Bow += 0.5f * deep * k; act.Crouch += 0.2f * deep * k; act.Rear -= four ? 0.2f * deep * k : 0; }
-    float guard;
+    /// <summary>0..1: beaten, but alive: it sinks down and hangs its head.</summary>
+    public float Droop; float droops, guard;
     /// <summary>Guard, to be told from standing at a glance and from behind: DEEPMAW low with its skull tucked behind raised claws, FERROX with its arm plates closed before it, GORMAUL up with both fists before its face, SKRITCH flat on the ground, a hedge of quills.</summary>
     void Shield(float k)
     {
@@ -63,12 +64,12 @@ public sealed partial class Mover
             default: act.Bow += -0.3f * high + 0.3f * low; act.NeckX += -0.42f * high + 0.2f * low; act.Jaw += 1.1f * high + 0.4f * low; act.ArmsOut += 0.8f * high; act.ArmsUp += 0.5f * high; act.Crouch += 0.26f * low; act.Forward -= 0.12f * low; act.Tail += 0.05f * high * MathF.Sin(warnT * 6 * slow); act.NeckY += 0.2f * high * MathF.Sin(warnT * 4 * slow); feast = MathF.Max(feast, 0.5f * k); break;
         }
     }
-    /// <summary>GORMAUL beats its breast (angles by the late lane, found on this skeleton): one fist lies on it while the other swings back.</summary>
+    /// <summary>GORMAUL beats its breast: one fist lies on it, knuckles first, while the other swings out. Set by places, not by angles, so that it fits the arms of every form.</summary>
     void Beat(Rig.Limb l)
     {
-        float s = l.Left ? 1 : -1, p = (roarT >= 0 ? roarT : warnT) * 2.6f * (0.45f + 0.55f * soft), u = p + (l.Left ? 0 : 0.5f); u -= MathF.Floor(u); float on = u < 0.3f ? Num.Smooth(0, 0.3f, u) : 1 - Num.Smooth(0.42f, 1, u);
-        var q = Quaternion.Slerp(Pose.Euler(Rad * 30, s * Rad * -26, s * Rad * 58), Pose.Euler(Rad * 85, s * Rad * -60, s * Rad * 70), on); Pose.Turn[l.Upper] = Quaternion.Slerp(Pose.Turn[l.Upper], q, act.Drum); Pose.Turn[l.Lower] = Quaternion.Slerp(Pose.Turn[l.Lower], Pose.Euler(-Rad * (88 + 20 * on), 0, 0), act.Drum); Pose.Turn[l.End] = Quaternion.Slerp(Pose.Turn[l.End], Quaternion.Identity, act.Drum);
-        Pose.Bone(l.Upper); Pose.Bone(l.Lower); Pose.Bone(l.End); if (l.Toe >= 0) Pose.Bone(l.Toe);
+        float s = l.Left ? 1 : -1, p = (roarT >= 0 ? roarT : warnT) * 2.6f * (0.45f + 0.55f * soft), u = p + (l.Left ? 0 : 0.5f); u -= MathF.Floor(u); float on = u < 0.3f ? Num.Smooth(0, 0.3f, u) : 1 - Num.Smooth(0.42f, 1, u), k = act.Drum;
+        var c = Pose.Q[Rig.Chest]; var mid = Pose.P[Rig.Chest]; var a = Pose.P[l.Upper]; var to = Vector3.Lerp(mid + Vector3.Transform(new(s * 0.95f, -0.2f, 0.95f), c), mid + Vector3.Transform(new(s * 0.22f, -0.26f, 0.6f), c), on); var q = c * Pose.Euler(Num.Lerp(0.5f, 1.35f, on), s * -0.35f * on, 0);
+        var d = to - Vector3.Transform(Palm(l), q) - a; float far = d.Length(); if (far < 1e-3f) return; Pose.Reach(l, Vector3.Lerp(Pose.P[l.End], a + d * MathF.Min(1, 0.97f * l.Length / far), k), Quaternion.Slerp(Pose.Q[l.End], q, k), Vector3.Transform(new Vector3(s * 0.8f, -0.6f, 0), c), k); if (l.Toe >= 0) Pose.Bone(l.Toe);
     }
     /// <summary>Bitten by one that lies: the head goes up high first, then down on it.</summary>
     void Down(Fighter f)
@@ -78,6 +79,10 @@ public sealed partial class Mover
     /// <summary>GORMAUL throws: it gets both arms under its catch and stands up with it before it lets go.</summary>
     void Heave(Fighter f)
     {
+        if (f.Attack == Attack.Throw && f.Phase == Phase.Recoil && !f.Missed)   /* it follows its own swing, and only then comes down on its hands again */
+        {
+            float q = f.PhaseU, k = 1 - Num.Smooth(0.35f, 0.95f, q), over = Num.Smooth(0, 0.3f, q) * k; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, k); act.ArmsUp += 1.9f * k - 0.5f * over; act.Rear += (four ? 0.45f : 0.1f) * k; act.Bow += -0.2f * (k - over) + 0.3f * over; act.Forward += 0.16f * over; act.Twist -= 0.25f * over; act.NeckX -= 0.15f * k; act.Jaw += 0.5f * k; return;
+        }
         if (f.Attack != Attack.Throw || f.Phase != Phase.Hold) return; float u = f.PhaseU, up = Num.Smooth(0.25f, 0.8f, u) * (1 - Num.Smooth(0.9f, 1, u)), on = Num.Smooth(0, 0.25f, u); act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, on); act.ArmsUp += 0.6f * on + 1.1f * up; act.Rear += 0.12f * on + 0.5f * up; act.Bow -= 0.2f * up; act.Twist += 0.35f * up * MathF.Sin(u * 5);
     }
     /// <summary>The leap that ends in a stomp: drawn together on the way up, spread and stiff on the way down.</summary>
@@ -135,7 +140,7 @@ public sealed partial class Mover
             }
             case Species.Skritch:
             {
-                float rub = MathF.Sin(t * 13), over = MathF.Sin(t * 2.1f); act.Rear += 0.62f * e; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, e); act.ArmsUp += (1.95f + 0.12f * rub) * e; act.Elbow += (0.95f + 0.08f * rub) * e; act.ArmsOut -= 0.3f * e; act.NeckX += (1.15f + 0.1f * rub) * e; act.NeckY += 0.3f * over * e; act.Side += 0.06f * over * e; act.Bow += 0.42f * e; act.Jaw += 0.12f * e; break;
+                float stroke = MathF.Sin(t * 13), over = MathF.Sin(t * 2.1f); act.Rear += 0.7f * e; act.Bow += 0.46f * e; act.NeckX += 0.5f * e; act.FreeLeft = act.FreeRight = MathF.Max(act.FreeLeft, e); act.HandLeft = act.HandRight = e; handLift = 1; handTurn = 0.9f; sat = e; washes = new(0, 0.1f + 0.13f * stroke, -0.06f + 0.05f * stroke); act.NeckY += 0.22f * over * e; act.Side += 0.06f * over * e; act.Jaw += 0.12f * e; break;
             }
             default:
                 if (habit == 0)
