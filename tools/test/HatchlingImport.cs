@@ -35,7 +35,7 @@ public static class HatchlingImport
         {
             Debug.Log("TAKE " + c.name + " " + c.firstFrame + " " + c.lastFrame);
             c.name = c.name.Split('|').Last();
-            c.loopTime = new[]{"Idle","Walk","Swim"}.Contains(c.name);
+            c.loopTime = new[]{"Idle","Walk","Run","Swim"}.Contains(c.name);
             c.keepOriginalPositionY = c.keepOriginalPositionXZ = c.keepOriginalOrientation = true;
         }
         importer.clipAnimations = takes;
@@ -92,9 +92,11 @@ public static class HatchlingImport
         foreach(var state in machine.states) machine.RemoveState(state.state);
         var mesh = new Mesh();
         var extents = new Bounds();
-        foreach(var name in new[]{"Idle","Walk","Bite","Swim","Roar","AtomicBreath"})
+        foreach(var name in new[]{"Idle","Walk","Run","Bite","Swim","Roar","AtomicBreath"})
         {
             var clip = clips[name];
+            if(name=="Run" && (!clip.isLooping || Mathf.Abs(clip.length-1.2f)>.001f))
+                throw new Exception("Expected two looping 18-frame bounds at 30 fps");
             var state=controller.AddMotion(clip);
             if(name=="Idle") machine.defaultState=state;
             var jaw = transforms["jaw"];
@@ -109,7 +111,7 @@ public static class HatchlingImport
                 extents.Encapsulate(mesh.bounds);
                 if(!(mesh.bounds.size.magnitude>.1f && mesh.bounds.size.magnitude<12))
                     throw new Exception("Invalid bounds " + mesh.bounds);
-                samples.Add(name=="Walk"?foot.position:name=="Swim"?tip.position:jaw.position);
+                samples.Add(name=="Walk" || name=="Run" ? foot.position : name=="Swim" ? tip.position : jaw.position);
             }
             Debug.Log("SAMPLE " + name + " " + clip.length + " " + mesh.bounds + " poses " + samples.Count);
             if(samples.Count<5) throw new Exception("Missing motion " + name);
@@ -124,13 +126,18 @@ public static class HatchlingImport
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder+"Hatchling.prefab");
         var saved = prefab.GetComponent<Animator>();
         var renderer = prefab.GetComponentsInChildren<SkinnedMeshRenderer>().Single();
-        if(!saved || !saved.runtimeAnimatorController || saved.runtimeAnimatorController.animationClips.Length != 6
+        if(!saved || !saved.runtimeAnimatorController || saved.runtimeAnimatorController.animationClips.Length != 7
             || machine.defaultState.name != "Idle" || renderer.bones.Length!=30
             || renderer.sharedMaterials.Length!=8 || renderer.sharedMaterials.Any(m=>!m || m.shader!=shader)
             || renderer.sharedMaterials.Single(m=>m.name=="Iris").GetTexture("_BaseMap")==null
             || renderer.sharedMaterials.Single(m=>m.name=="Slate").GetTexture("_BumpMap")==null)
             throw new Exception("Incomplete prefab");
-        AssetDatabase.ExportPackage(Folder.TrimEnd('/'),"Hatchling.unitypackage",ExportPackageOptions.Recurse);
+        // A reused project can contain spare material copies alongside the prefab.
+        var assets = AssetDatabase.GetDependencies(Folder+"Hatchling.prefab",true)
+            .Where(path=>path.StartsWith(Folder,StringComparison.Ordinal)).ToArray();
+        if(assets.Length!=14) throw new Exception("Unexpected prefab files: " + string.Join(", ",assets));
+        UnityEditor.AssetPackage.Package.Export(new UnityEditor.AssetPackage.ExportPackageParameters(
+            assets,"Hatchling.unitypackage",ownerOrgId:"",flags:ExportPackageOptions.Default));
         Debug.Log("PASS Unity import, " + clips.Count + " clips, " + skin.bones.Length +
             " bones, " + skin.sharedMesh.triangles.Length/3 + " triangles, " + materials.Length + " materials");
     }

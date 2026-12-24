@@ -106,7 +106,7 @@ const beam=new T.Mesh(new T.PlaneGeometry(14,1.4),new T.ShaderMaterial({
 beam.rotation.y=-Math.PI/2;
 beam.position.z=7;
 ray.add(beam);
-const moves=['Idle','Walk','Bite','Swim','Roar','AtomicBreath'];
+const moves=['Idle','Walk','Run','Bite','Swim','Roar','AtomicBreath'];
 const clips=moves.map(id=>T.AnimationClip.findByName(animations,id));
 const slider=$('input'),play=$('#play'),clock=new T.Clock();
 let index=0,clip,action,running=true,t=0,angle,pitch,zoom,view=0,drag;
@@ -130,11 +130,12 @@ function draw(){
   action.time=t;
   mixer.update(0);
   model.updateMatrixWorld(true);
-  const a=canvas.clientWidth/canvas.clientHeight, swim=index===3, charge=index===5;
-  const size=(view===4?Math.max(charge?.93:.68,1.25/a):Math.max(charge||index===4?4.55:3.48,6.9/a))/zoom;
+  const a=canvas.clientWidth/canvas.clientHeight, swim=clip.name==='Swim', charge=clip.name==='AtomicBreath';
+  const raised=charge||clip.name==='Roar';
+  const size=(view===4?Math.max(charge?.93:.68,1.25/a):Math.max(raised?4.55:3.48,6.9/a))/zoom;
   Object.assign(cam,{left:-size*a/2,right:size*a/2,top:size/2,bottom:-size/2});
   cam.updateProjectionMatrix();
-  const target=new T.Vector3(0,charge||index===4?1.53:1.12,-.76);
+  const target=new T.Vector3(0,raised?1.53:clip.name==='Run'?1.30:1.12,-.76);
   if(view===1)target.lerpVectors(bones.head.getWorldPosition(new T.Vector3()), bones.anchor_mouth.getWorldPosition(new T.Vector3()),.44);
   if(view===3)target.set(0,.93,-.43);
   if(view===5)target.set(0,.8,-1.32);
@@ -177,7 +178,7 @@ function resize(){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
 function run(flag){running=flag;play.textContent=flag?'Pause':'Play'}
 for(const [i,id] of moves.entries()){
   const b=document.createElement('button');
-  b.textContent=i===5?'Atomic breath':id;
+  b.textContent=id==='AtomicBreath'?'Atomic breath':id;
   b.onclick=()=>{select(i);run(true);b.blur()};
   $('#moves').append(b);
 }

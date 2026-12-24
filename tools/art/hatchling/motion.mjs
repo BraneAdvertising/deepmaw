@@ -34,10 +34,11 @@ const pulse = (t,a,b,c,d)=>ease((t-a)/(b-a))*ease((d-t)/(d-c));
 const tau = 2*Math.PI;
 const adultStride = 1.44/(1-.84/5);
 const stride = 1.22;
+const runFrames = 18, runStride = 2.88;
 
 // A four-beat walk for the hatchling's short legs. Move each girdle over
 // its support paw, letting the shoulders counter the pelvis under the head.
-function walk(bones, cycle) {
+function walkBody(bones, cycle) {
   const beat = cycle*tau, shoulders = beat+tau*.15;
   const {hips,chest} = bones;
   hips.position.x = -.058*Math.sin(beat-.4);
@@ -45,7 +46,80 @@ function walk(bones, cycle) {
   hips.rotation.y = .076*Math.cos(beat-.24);
   chest.rotation.y = -hips.rotation.y-.055*Math.cos(shoulders-.24);
   bones.neck.rotation.y = .038*Math.cos(shoulders-.24);
-  hips.updateMatrixWorld(true);
+}
+
+// Cubic interpolation preserves the arc between the gather, push and landing.
+function arcThrough(values, t) {
+  const i = Math.floor(t), u = t-i;
+  const key = j=>values[T.MathUtils.clamp(j,0,values.length-1)];
+  return T.MathUtils.lerp(key(i),key(i+1),ease(u)) +
+    .5*u*(1-u)*((1-u)*(key(i+1)-key(i-1))-u*(key(i+2)-key(i)));
+}
+
+function runBody(bones, cycle) {
+  const beat = tau*cycle;
+  const {hips,chest,neck,neck_upper,head,jaw} = bones;
+  // Give every other bound a little more hang and a curious tilt of the head.
+  const play = Math.cos(.5*beat-2.38);
+  const frame = cycle%1*runFrames;
+  const spring = (.055*play-.035)*pulse(frame,10,13,15,18);
+  // Heights at two-frame intervals, padded on each side for the loop seam.
+  const f = 1+frame/2;
+  const rear = arcThrough([.34,.25,.13,.06,-.025,-.085,-.075,.06,.265,.34,.25,.13],f)+spring;
+  const fore = arcThrough([.29,-.02,-.129,-.166,-.12,.045,.24,.38,.417,.29,-.02,-.129],f)+spring;
+  const pitch = (rear-fore)/1.32;
+  const twist = .056*Math.sin(beat-1.35);
+  hips.position.y = skeleton.hips.world[1]+rear;
+  hips.position.x = .039*Math.sin(beat-.85);
+  hips.rotation.set(pitch,twist,-.027*Math.sin(beat-.46),'YXZ');
+  chest.rotation.set(-.34*pitch,-1.8*twist,.049*Math.sin(beat-.1));
+  neck.rotation.set(.002-.32*pitch,-.43*twist,0);
+  neck_upper.rotation.set(-.01-.23*pitch,.44*twist,0);
+  head.rotation.set(-.025+.08*Math.sin(beat-.55),.38*twist+.043*play,.047*Math.sin(beat)+.071*play);
+  jaw.rotation.x = .14-.074*Math.cos(beat-.4)+.026*play;
+
+  // The tail rides high. Delay the wag and the upward flick towards the tip.
+  let lastPitch = pitch, lastYaw = twist;
+  for(let i=0;i<10;i++){
+    const wave = beat-.28*i;
+    const tipPitch = .15+.027*i+.063*play+(.144+.01*i)*Math.cos(wave+.7);
+    const tipYaw = (.20+.048*i)*Math.sin(wave-1.85)+(.08+.029*i)*Math.sin(.5*wave+.42);
+    bones['tail_'+i].rotation.set(tipPitch-lastPitch,tipYaw-lastYaw,0);
+    lastPitch = tipPitch;
+    lastYaw = tipYaw;
+  }
+}
+
+// The rear paws drive back together. Reach with the forepaws, then flick the
+// wrists loose before the next catch. The torso rises underneath the swing.
+function bound(goal,front,sign,frame,upper){
+  const contact = front ? (sign>0 ? 2 : 0) : (sign>0 ? 6 : 7);
+  const t = (frame+runFrames-contact)%runFrames;
+  const travel = runStride/runFrames;
+  const offset = front ? -.085 : .115;
+  if(t<=4){
+    goal.z += (2-t)*travel+offset;
+    return 0;
+  }
+  const key = values=>arcThrough(values,t-3);
+  const reach = front ? [-.462,-.436,-.354,-.232,-.087,.055,.205,.34,.433,.496,.512,.46,.37] :
+                         [-.312,-.384,-.424,-.41,-.346,-.24,-.07,.08,.20,.31,.4,.48,.52];
+  goal.z += key([offset-travel,offset-2*travel,...reach,offset+2*travel,offset+travel]);
+  const dy = upper.matrixWorld.elements[13]-skeleton[upper.name].world[1];
+  const height = front ? [.057,.105,.136,.144,.148,.16,.167,.215,.278,.321,.326,.274,.165] :
+                          [.065,.176,.24,.25,.175,.13,.09,.025,-.03,-.038,-.012,.04,.047];
+  const lift = Math.sin(Math.PI*(t-4)/(runFrames-4));
+  goal.y += key([0,0,...height,0,0]) + dy*ease(Math.min(t-4,runFrames-t)/4);
+  goal.x += sign*lift*lift*(front ? .09 : .105);
+  // Let the wrists dangle as the paws come forward. Flatten the toes for impact.
+  return front ? .265*pulse(t,5,8,8.5,11.35)-.135*pulse(t,12,14.5,15.4,18)
+               : .39*pulse(t,4,8,9,12.8)-.11*pulse(t,12,14,15,18);
+}
+
+function groundGait(bones, cycle, running) {
+  if(running) runBody(bones,cycle);
+  else walkBody(bones,cycle);
+  bones.hips.updateMatrixWorld(true);
 
   // Set targets in the unrotated travel frame. Keep the sole stationary
   // through stance and swing it out past the body with a little toe roll.
@@ -53,13 +127,19 @@ function walk(bones, cycle) {
     for (const front of [false,true]) {
       const keys = front ? ['arm','elbow','hand'] : ['thigh','shin','foot'];
       const [upper,lower,paw] = keys.map(k=>bones[k+'_'+side]);
-      const stance = .6, t = (cycle+(front ? .65 : 0)+(sign>0 ? .5 : 0))%1;
-      const u = Math.max(0,(t-stance)/(1-stance));
-      const lift = Math.sin(Math.PI*u)**2;
       const goal = new T.Vector3(...skeleton[paw.name].world);
-      goal.z += stride*(stance/2-t+ease(u))+(front ? -.046 : .065);
-      goal.y += lift*(front ? .125 : .112);
-      goal.x += sign*lift*(front ? .042 : .058);
+      let roll;
+      if(running){
+        roll = bound(goal,front,sign,cycle*runFrames,upper);
+      } else {
+        const t = (cycle+(front ? .65 : 0)+(sign>0 ? .5 : 0))%1;
+        const u = Math.max(0,(t-.6)/.4);
+        const lift = Math.sin(Math.PI*u)**2;
+        goal.z += stride*(.3-t+ease(u))+(front ? -.046 : .065);
+        goal.y += lift*(front ? .125 : .112);
+        goal.x += sign*lift*(front ? .042 : .058);
+        roll = .17*lift*Math.sin(tau*u);
+      }
 
       // Rotate the fixed-length chain out to the paw's lane, then solve
       // the two segments in that plane. A clamped reach would slide the paw.
@@ -74,9 +154,16 @@ function walk(bones, cycle) {
       const top = Math.atan2(a.z,-a.y)-line-bend*Math.acos((d*d+l*l-r*r)/(2*d*l));
       const bottom = Math.atan2(b.z,-b.y)-line+bend*Math.acos((d*d+r*r-l*l)/(2*d*r));
       upper.rotation.set(top,0,spread,'ZXY');
+      if(running){
+        // Swivel the bent knee or elbow outward about the shoulder-to-paw
+        // line so the limb clears the ribs without moving the contact point.
+        const flex = ease((-bend*top-.25)/.74);
+        const swivel = -sign*bend*flex*(front ? .135 : .22);
+        upper.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(delta.normalize(),swivel));
+      }
       lower.rotation.x = bottom-top;
       paw.quaternion.copy(upper.quaternion).multiply(lower.quaternion).invert();
-      paw.rotateX(.17*lift*Math.sin(tau*u));
+      paw.rotateX(roll);
       upper.quaternion.premultiply(upper.parent.getWorldQuaternion(new T.Quaternion()).invert());
     }
   }
@@ -129,7 +216,7 @@ function swim(bones, phase) {
 }
 
 const clips = {};
-for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, Roar:75, AtomicBreath:183})) {
+for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, Roar:75, AtomicBreath:183, Run:2*runFrames})) {
   const scene = new T.Group(), bones = {};
   for (const [id,{parent,local}] of Object.entries(skeleton)) {
     const b = bones[id] = new T.Bone();
@@ -163,7 +250,6 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
       mon.nukeFire=t>=3 && t<4.15 ? 4.15-t : 0;
     }
     rig.pose(mon,state,1/(fps*2),0);
-    if(fit && name==='Walk' && f>=0) walk(bones,t);
     // The new jaws are parted in bind pose. The adult starts with a wider gape.
     bones.jaw.rotation.x = .77*(bones.jaw.rotation.x+.21);
     if(name==='Bite') bones.jaw.rotation.x -= .139*pulse(t,.47,.55,.615,.83);
@@ -175,6 +261,10 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
       }
     }
     if(name==='Swim') swim(bones,phase);
+    if(fit && f>=0){
+      if(name==='Walk') groundGait(bones,f/(2*frames),false);
+      if(name==='Run') groundGait(bones,f/(2*runFrames),true);
+    }
     if(f%2 || f<0) continue;
     const sample={};
     for (const [id,b] of Object.entries(bones)) {
@@ -185,7 +275,7 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
     data.push(sample);
   }
   // Remove the low-amplitude breathing phase offset at the loop boundary.
-  if (['Idle','Walk','Swim'].includes(name)) {
+  if (['Idle','Walk','Swim','Run'].includes(name)) {
     for (const id in bones) {
       const a=data[0][id], b=data[frames][id];
       for(let i=1;i<=frames;i++){
@@ -197,5 +287,5 @@ for (const [name,frames] of Object.entries({Idle:90, Walk:30, Bite:30, Swim:45, 
   }
   console.log(name,data.length,'jaw min/max',...['min','max'].map(op=>Math[op](...data.map(d=>2*Math.asin(d.jaw[3]))).toFixed(3)));
 }
-if(path) writeFileSync(path+'/motion.json',JSON.stringify({fps,stride,skeleton,clips}));
+if(path) writeFileSync(path+'/motion.json',JSON.stringify({fps,stride,runStride,skeleton,clips}));
 else console.log(Object.keys(skeleton));

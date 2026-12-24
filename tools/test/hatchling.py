@@ -15,7 +15,7 @@ record = json.loads((out / "motion.json").read_text())
 eyes = [o for o in sc.objects if o.name.startswith("Eye.")]
 teeth = [o for o in sc.objects if o.name.startswith(("Upper.", "Lower.", "Tusk."))]
 assert len(eyes) == 6 and len(teeth) == 42
-assert len(rig.data.bones) == 30 and len(record["clips"]) == 6
+assert len(rig.data.bones) == 30 and len(record["clips"]) == 7
 assert all(
     (b.parent.name if b.parent else None) == record["skeleton"][b.name].get("parent")
     for b in rig.data.bones
@@ -180,8 +180,8 @@ def collision_check(include):
 check_legs = collision_check(
     lambda c: abs(c.x) > 0.15 and -0.715 < c.y < 2 and c.z < 1.43
 )
-# The tucked claws now reach back past the thigh and beside the swinging tail.
-check_swim = collision_check(lambda c: c.y > -0.85 or c.z < 1)
+# Include the tail and the sides of the torso when the legs fold up.
+check_body = collision_check(lambda c: c.y > -0.85 or c.z < 1)
 swim_sections = [
     y < -1.7,  # snout
     (y > 1.35) & (y < 1.55) & (abs(x) < 0.21) & (z > 0.8),
@@ -206,16 +206,18 @@ for name, frames in record["clips"].items():
         sc.frame_set(f)
         graph = bpy.context.evaluated_depsgraph_get()
         evaluated = coords(skin.evaluated_get(graph))
-        if name == "Walk":
+        if name in ("Walk", "Run"):
             widths.append(spans(evaluated) / rest_spans)
+        if name == "Walk":
             check_legs(evaluated)
-        if name == "Swim":
-            check_swim(evaluated)
-            sweep.append([evaluated[mask, 0].mean() for mask in swim_sections])
+        if name in ("Swim", "Run"):
+            check_body(evaluated)
             if f:
                 sc.frame_set(f - 1, subframe=0.5)
-                check_swim(coords(skin.evaluated_get(graph)))
+                check_body(coords(skin.evaluated_get(graph)))
                 sc.frame_set(f)
+        if name == "Swim":
+            sweep.append([evaluated[mask, 0].mean() for mask in swim_sections])
         assert np.isfinite(evaluated).all()
         depths.append(check_vents(graph, evaluated))
         if f == 0:
@@ -277,10 +279,11 @@ for name, frames in record["clips"].items():
             assert np.max(abs(track[:, 0])) < 1.2, key
             assert track[:, 1].min() > (0.7 if key.startswith("hand") else 2.3), key
         print("PASS swim wave, tucked paws and limb clearance")
-    if name == "Walk":
+    if name in ("Walk", "Run"):
         # Subtract the forward travel the game supplies to an in-place stride.
         steps = np.diff(tracks, axis=0)
-        steps[:, :, 1] -= record["stride"] / record["fps"]
+        distance = 2 * record["runStride"] if name == "Run" else record["stride"]
+        steps[:, :, 1] -= distance / (len(frames) - 1)
         # Exclude first/last toe rolls when only the nail touches.
         planted = (dy[1:] < 0.001) & (dy[:-1] < 0.001)
         results["contactIntervals"] = planted.sum(axis=0).tolist()
@@ -288,6 +291,16 @@ for name, frames in record["clips"].items():
             np.linalg.norm(steps[planted], axis=1).max()
         )
         results["minPlanted"] = int((dy < 0.001).sum(axis=1).min())
+        if name == "Run":
+            contacts = dy[:-1] < 0.001
+            results["landings"] = {
+                key: np.flatnonzero(row & ~np.roll(row, 1)).tolist()
+                for key, row in zip(feet, contacts.T)
+            }
+            results["flight"] = np.flatnonzero(~contacts.any(axis=1)).tolist()
+            results["clearance"] = [
+                round(float(step.min(axis=1).max()), 4) for step in np.split(dy[:-1], 2)
+            ]
         results["spanRatios"] = {
             key: [round(float(r.min()), 4), round(float(r.max()), 4)]
             for key, r in zip(sections, np.array(widths).transpose(1, 0, 2))
@@ -300,17 +313,33 @@ for name, results in stats.items():
     assert not results["palateIntersections"], name
     assert results["minVentDepth"] > 0.008, name
     assert results["maxRotationError"] < 0.00001
-    if name in ("Idle", "Walk", "Swim"):
+    if name in ("Idle", "Walk", "Run", "Swim"):
         assert results["closure"] < 0.00002
     if name != "Swim":
-        assert results["minZ"] > -0.015 and results["support"] < 0.02, name
+        assert results["minZ"] > -0.015, name
+        if name != "Run":
+            assert results["support"] < 0.02, name
+    if name in ("Walk", "Run"):
+        for key, (low, high) in results["spanRatios"].items():
+            assert 0.94 <= low <= high <= 1.06, (name, key, low, high)
+        assert results["maxSlidePerFrame"] < 0.0001
 assert min(stats["Walk"]["lift"]) > 0.065
-for key, (low, high) in stats["Walk"]["spanRatios"].items():
-    assert 0.94 <= low <= high <= 1.06, (key, low, high)
 assert min(stats["Walk"]["contactIntervals"]) >= 16
 assert stats["Walk"]["minPlanted"] >= 2
-assert stats["Walk"]["maxSlidePerFrame"] < 0.0001
 print("PASS stable calf and forearm sections, grounded walk and planted paw travel")
+run = stats["Run"]
+assert run["frames"] == 37 and record["fps"] == 30
+assert run["landings"] == {
+    "hand_R": [0, 18],
+    "hand_L": [2, 20],
+    "foot_L": [6, 24],
+    "foot_R": [7, 25],
+}
+assert run["contactIntervals"] == [8] * 4
+assert run["flight"] == [*range(12, 18), *range(30, 36)]
+high, low = run["clearance"]
+assert high > low + 0.04 and low > 0.18 and min(run["lift"]) > 0.28
+print("PASS two distinct bounds, planted paws and six airborne frames per stride")
 print("PASS 10 recessed tail openings and tail tip clearance on all frames")
 print(
     "PASS",

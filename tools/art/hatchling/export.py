@@ -68,7 +68,12 @@ for name, frames in data["clips"].items():
     action.use_frame_range = True
     action.frame_start = 0
     action.frame_end = len(frames) - 1
-    action.use_cyclic = name in ("Walk", "Idle", "Swim")
+    action.use_cyclic = name in ("Walk", "Run", "Idle", "Swim")
+    if name == "Run":
+        # Match the game interpolation at the sharp change from reach to contact.
+        for curve in action.fcurves:
+            for key in curve.keyframe_points:
+                key.interpolation = "LINEAR"
 rig.animation_data.action = bpy.data.actions["Idle"]
 scene.frame_start = 0
 scene.frame_end = len(data["clips"]["Idle"]) - 1
