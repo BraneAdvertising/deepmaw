@@ -8,7 +8,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { dayGrade } from './daylight.js'; import { createUltra, EYE as UEYE } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
+import { birdsSetup } from './birds.js'; import { dayGrade } from './daylight.js'; import { createUltra, EYE as UEYE } from './ultra.js'; import { UL } from './ultra_glsl.js';   /* ULTRA: the highest level's own chain */
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Air, lookOf } from './atmos.js';   /* LIGHT AND AIR */
 import { aoWanted, createAO } from './ssao.js';   // ---- AO ---- desktop-only depth-only SSAO pass (js/ssao.js)
@@ -341,6 +341,7 @@ export class Game {
     syncIndoor(this);   /* ---- HOUSE ---- compile the indoor-cut shader variant (person player) before the warm-up */
     if (!this.nukes && this.fx) this.nukes = new Nukes(this);   /* a game started in a later tier (?tier=N, story chapters with startTier) is built by scale.buildStart, which made no blast rig: its atomic blasts had no cloud at all */
     try { weatherSetup(this); } catch (e) { console.error('weather', e); }   /* WEATHER: before the warm-up, which compiles it */
+    try { birdsSetup(this); } catch (e) { console.error('birds', e); }   /* gulls round a giant: before the warm-up, which compiles them */
     await this.warmup();
     bs.total = performance.now() - bs.t0; progress(1, 'Ready'); await new Promise((r) => setTimeout(r, 16));
   }
