@@ -11,7 +11,7 @@ public sealed class CoralMesh
     readonly List<Vector3> v = new(), n = new(); readonly List<Color> c = new(); readonly List<int> ix = new();
     int Add(Vector3 p, Vector3 normal, float tip = 0, float sway = 0, float open = 1) { v.Add(p); n.Add(normal.Normalized()); c.Add(new Color(tip, sway, open)); return v.Count - 1; }
     void Quad(int a, int b, int d, int e) { ix.Add(a); ix.Add(b); ix.Add(d); ix.Add(b); ix.Add(e); ix.Add(d); }
-    ArrayMesh Done() { var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = v.ToArray(); a[(int)Mesh.ArrayType.Normal] = n.ToArray(); a[(int)Mesh.ArrayType.Color] = c.ToArray(); a[(int)Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a); return m; }
+    ArrayMesh Done() { var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max); a[(int)Mesh.ArrayType.Vertex] = v.ToArray(); a[(int)Mesh.ArrayType.Normal] = n.ToArray(); a[(int)Mesh.ArrayType.Color] = c.ToArray(); a[(int)Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, a); return m; }
 
     /// <summary>A bent, tapering branch; returns where it ends and where it points.</summary>
     (Vector3, Vector3) Limb(Vector3 from, Vector3 dir, Vector3 pull, float len, float r0, float r1, int sides, int steps, float tip0, float tip1, float sway0 = 0, float sway1 = 0, float open0 = 1, bool cap = true)

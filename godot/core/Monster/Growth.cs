@@ -24,6 +24,8 @@ public static class Growth
         float v = r >= RefR ? 4.6f + 2.2f * MathF.Pow(r, 0.8f) : (4.6f + 2.2f * MathF.Pow(RefR, 0.8f)) * MathF.Pow(r / RefR, 0.7f);
         return MathF.Max(v, 1.25f * r);
     }
+    /// <summary>A knock carries a big body as far in its own lengths as a small one, but slowly: 1 up to R 8, twice the time from R 80 on (fight lane; the pace of SizeTime in Combat/Tuning.cs).</summary>
+    public static float Inertia(float r) => r <= 8 ? 1 : MathF.Min(2, MathF.Pow(r / 8, 0.3f));
     public static float Gravity(float r) => 34 * MathF.Max(1, r / 20);
     /// <summary>Early meals count more, so the first minutes move on (web: gain).</summary>
     public static float EarlyBonus(float r) => r <= 120 ? StageBonus(0, r) : Ladder.Rate(bonus, r);

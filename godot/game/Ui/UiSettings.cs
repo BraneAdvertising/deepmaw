@@ -23,7 +23,7 @@ public static class UiSettings
     /// <summary>PressOnce: running, guarding, crouching and the heat ray stay on after one press until the next. HoldToTap: holding the key counts as pressing it again and again.</summary>
     public static bool PressOnce, HoldToTap;
     // game
-    public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; /* Flashing: off = nothing on the screen may flash; every effect has to ask */ public static bool Flashing = true, Hints = true; public static string HudLook = "quiet";
+    public static bool Imperial, ColourBlind, LessMotion; public static float Shake = 1; public static bool Gore = true; /* Flashing: off = nothing on the screen may flash; every effect has to ask */ public static bool Flashing = true, Hints = true; public static string HudLook = "quiet", /* how friends see this player online, "" = by number */ Called = "";
 
     /// <summary>The names are those of game/Input/Controls.cs, the keys those of the web version. Alt: a second key that stays as long as nothing else uses it.</summary>
     public record Act(string Id, string Name, Key Key, JoyButton Pad = JoyButton.Invalid, MouseButton Mouse = MouseButton.None, Key Alt = Key.None);
@@ -113,7 +113,7 @@ public static class UiSettings
     {
         ("picture", "quality", () => Quality, v => Quality = v.AsString()), ("picture", "window", () => Window, v => Window = v.AsString()), ("picture", "monitor", () => Monitor, v => Monitor = v.AsInt32()), ("picture", "cap", () => Cap, v => Cap = v.AsInt32()), ("picture", "fov", () => Fov, v => Fov = Mathf.Clamp(v.AsSingle(), 50, 80)), ("picture", "text_size", () => TextSize, v => TextSize = Mathf.Clamp(v.AsSingle(), 0.85f, 1.2f)), ("picture", "show_fps", () => ShowFps, v => ShowFps = v.AsBool()),
         ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "subtitles", () => Subtitles, v => Subtitles = Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)),
-        ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()),
+        ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()), ("game", "called", () => Called, v => Called = Deepmaw.Net.CardText.Clean(v.AsString())),
     };
     static bool Whole(string text) => text.Length > 0 && new ConfigFile().Parse(text) == Error.Ok;
     public static void Load()
@@ -149,6 +149,6 @@ public static class UiSettings
     public static string Length(float m)
     {
         if (Imperial) { float ft = m * 3.28084f; return ft < 1 ? $"{ft * 12:0} in" : ft < 10 ? $"{ft:0.0} ft" : ft < 5280 ? $"{ft:0} ft" : $"{ft / 5280:0.0} mi"; }
-        return m < 1 ? $"{m * 100:0} cm" : m < 10 ? $"{m:0.0} m" : m < 1000 ? $"{m:0} m" : $"{m / 1000:0.0} km";
+        return m < 0.995f ? $"{m * 100:0} cm" : m < 10 ? $"{m:0.0} m" : m < 1000 ? $"{m:0} m" : $"{m / 1000:0.0} km";
     }
 }

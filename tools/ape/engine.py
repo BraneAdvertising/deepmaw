@@ -1,5 +1,6 @@
 """The larger copy of one form for the engine version: godot/assets/kaiju/gormaul_f<form>.glb. Same bones, names and node layout as the web copy, more triangles and pixels.
-APE_BIG=1 python mesh.py F m.pkl && python paint.py m.pkl out SIZE && APE_BIG=1 python engine.py out F ../../godot/assets/kaiju     (SIZE: 2048 for forms 2 and 3, 1024 for 0 and 1: occlusion, roughness and glow; colour and normal are painted here at twice that)"""
+APE_BIG=1 python mesh.py F m.pkl && python paint.py m.pkl out SIZE && APE_BIG=1 python engine.py out F X/kaiju/gormaul     (SIZE: 2048 for forms 2 and 3, 1024 for 0 and 1: occlusion, roughness and glow; colour and normal are painted here at twice that)
+Then, from the repository: python tools/port/kaiju_maps.py X (takes the pictures out of the models), and the _hurt, _torn and _when files of X/kaiju/gormaul into godot/assets/kaiju/hide/."""
 import sys, os, json, pickle, io, numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0]); import mesh, glb, paint
 from PIL import Image

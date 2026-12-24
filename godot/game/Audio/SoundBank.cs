@@ -39,11 +39,13 @@ public sealed class SoundBank
 
     static SoundBank kept; static System.Threading.Tasks.Task<SoundBank> coming; /// <summary>Reads them on another thread, behind the title.</summary>
     public static void Begin() { if (kept == null) coming ??= System.Threading.Tasks.Task.Run(() => new SoundBank()); }
+    /// <summary>What Begin has read, once it is there; never waits.</summary>
+    public static SoundBank Ready => kept ?? (coming is { IsCompletedSuccessfully: true } t ? kept = t.Result : null);
     /// <summary>The recordings stay in memory from the first match on; what a match made of them does not.</summary>
     public static SoundBank Again() { if (kept == null) return kept = coming?.GetAwaiter().GetResult() ?? new SoundBank(); kept.cues.Clear(); return kept; }
     SoundBank()
     {
-        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "beds", Main.Arg("music") == "old" ? "music_old" : "music" }) Read(p);
+        var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var p in new[] { "cues", "voices", "steps", "extra", "town", "flesh", "loops", "life", "beds", Main.Arg("music") == "old" ? "music_old" : "music" }) Read(p);
         if (FileAccess.FileExists(Home + "levels.json") && Json.ParseString(FileAccess.GetFileAsString(Home + "levels.json")).AsGodotDictionary() is { } d) foreach (var (k, v) in d) levels[k.AsString()] = v.AsFloat32Array();
         Milliseconds = t.Elapsed.TotalMilliseconds;
     }

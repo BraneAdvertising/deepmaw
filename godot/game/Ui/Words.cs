@@ -38,16 +38,16 @@ public static class Words
         News.Spotted => ("It sees you", $"{(who != null ? Name(who.Species) : "It")} is coming. Get out of its sight"), News.Lost => ("It lost you", "Stay low"), News.Rescue => ("The helicopter is coming", "Follow the sign and get in"), _ => ("", ""),
     };
     /// <summary>The same with friends: whose news it is.</summary>
-    public static (string big, string small) Together(Notice q, World w, int me)
+    public static (string big, string small) Together(Notice q, World w, int me, System.Func<int, string> called)
     {
-        var m = q.Who >= 0 && q.Who < w.Monsters.Count ? w.Monsters[q.Who] : null; bool mine = q.Whom == me; string friend = $"Player {q.Whom + 1}", other = $"Player {q.Who + 1}";
+        var m = q.Who >= 0 && q.Who < w.Monsters.Count ? w.Monsters[q.Who] : null; bool mine = q.Whom == me; string friend = called(q.Whom), other = called(q.Who);
         return q.What switch { News.Spotted when !mine => ($"It sees {friend}", ""), News.Lost => ("", ""), News.Swallowed => mine ? ("Swallowed", "Your friend goes on") : ($"{friend} was swallowed", "Survive for both of you"), News.Down => q.Who == me ? ("", "") : ($"{other} is down", "Go there and help them up"), News.Up => q.Who == me ? ("Back on your feet", "Stay together") : ($"{other} is up again", ""), News.Died => q.Who == me ? ("Too late", "Nobody could help you up") : ($"{other} did not make it", ""), _ => Of(q.What, m) };
     }
     public static (string title, string line) End(Survival g) => g.Escaped ? ("Rescued", "You made it to the helicopter.") : g.Ending == Ending.Won ? ("Survived", "You outlasted the clock, but the helicopter left without you.") : ("Swallowed", g.Rescue >= 0 ? "So close: the helicopter was already there." : "One of them caught you.");
     /// <summary>What a match brought, as one line; medals are marked at their goals instead. A score is named where it stands.</summary>
     public static string Of(System.Collections.Generic.List<Reward> news)
     {
-        var l = new System.Collections.Generic.List<string>(); foreach (var q in news) { string t = q.Gain switch { Gain.BestStars => q.Value > 1 ? $"most stars so far: {q.Value:0}" : "your first star here", Gain.FastestWin => $"your fastest win: {(int)q.Value / 60}:{(int)q.Value % 60:00}", Gain.Tallest => $"your tallest yet: {UiSettings.Length((float)q.Value)}", Gain.Species => $"the first {Name(q.Species)} you swallowed", Gain.Chapter when StoryMap.Find(q.Chapter) is { Ready: true } c => $"chapter {c.N} is open", _ => "" }; if (t.Length > 0) l.Add(t); }
+        var l = new System.Collections.Generic.List<string>(); foreach (var q in news) { string t = q.Gain switch { Gain.BestStars => q.Value > 1 ? $"most stars so far: {q.Value:0}" : "your first star here", Gain.FastestWin => $"your fastest win: {(int)q.Value / 60}:{(int)q.Value % 60:00}", Gain.Tallest => $"your tallest yet: {UiSettings.Length((float)q.Value)}", Gain.Species => $"the first {Name(q.Species)} you beat", Gain.Chapter when StoryMap.Find(q.Chapter) is { Ready: true } c => $"chapter {c.N} is open", _ => "" }; if (t.Length > 0) l.Add(t); }
         return l.Count == 0 ? "" : "New: " + string.Join(", ", l);
     }
     public static string Of(Hunt h, bool open) => h switch { Hunt.Search => "Searching for you", Hunt.Lured => "Lured away", Hunt.Stare => "Has seen you", Hunt.Chase => "Hunting you", _ => open ? "On the prowl" : "Feeding" };

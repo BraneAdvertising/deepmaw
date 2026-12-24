@@ -7,7 +7,7 @@ namespace Deepmaw;
 /// <summary>Sparks, molten drops and tracers: streaks of light that fly, fall and bounce once. No sorting: light only adds.</summary>
 public partial class Sparks : MultiMeshInstance3D
 {
-    struct S { public float X, Y, Z, Vx, Vy, Vz, Age, Life, W, R, G, B, Power, Fall, Drag, Floor, Long; }
+    struct S { public float X, Glint, Y, Z, Vx, Vy, Vz, Age, Life, W, R, G, B, Power, Fall, Drag, Floor, Long; }
     const int Stride = 16; S[] p; int n, most; float[] buf; MultiMesh mm; public int Count => n;
     public Sparks() { }
     public Sparks(int capacity) { most = capacity; p = new S[capacity]; buf = new float[capacity * Stride]; }
@@ -17,8 +17,8 @@ public partial class Sparks : MultiMeshInstance3D
         CustomAabb = new Aabb(new Vector3(-5000, -500, -5000), new Vector3(10000, 5000, 10000)); CastShadow = ShadowCastingSetting.Off;
     }
     /// <summary>width: half width in metres; stretch: seconds of movement the streak shows; floor: height it bounces on.</summary>
-    public void Add(Vector3 at, Vector3 v, float life, float width, Color c, float power, float fall = 9.8f, float drag = 0.4f, float floor = -1e9f, float stretch = 0.03f)
-    { if (n < most) p[n++] = new S { X = at.X, Y = at.Y, Z = at.Z, Vx = v.X, Vy = v.Y, Vz = v.Z, Life = life, W = width, R = c.R, G = c.G, B = c.B, Power = power, Fall = fall, Drag = drag, Floor = floor, Long = stretch }; }
+    public void Add(Vector3 at, Vector3 v, float life, float width, Color c, float power, float fall = 9.8f, float drag = 0.4f, float floor = -1e9f, float stretch = 0.03f, float glint = 0 /* glass: keeps its colour and flashes so many times a second */)
+    { if (n < most) p[n++] = new S { Glint = glint, X = at.X, Y = at.Y, Z = at.Z, Vx = v.X, Vy = v.Y, Vz = v.Z, Life = life, W = width, R = c.R, G = c.G, B = c.B, Power = power, Fall = fall, Drag = drag, Floor = floor, Long = stretch }; }
     public void Draw(float dt)
     {
         int o = 0;
@@ -26,7 +26,7 @@ public partial class Sparks : MultiMeshInstance3D
         {
             ref var q = ref p[i]; q.Age += dt; if (q.Age >= q.Life) { p[i--] = p[--n]; continue; }
             float k = MathF.Exp(-q.Drag * dt); q.Vx *= k; q.Vz *= k; q.Vy = q.Vy * k - q.Fall * dt; q.X += q.Vx * dt; q.Y += q.Vy * dt; q.Z += q.Vz * dt; if (q.Y < q.Floor && q.Vy < 0) { q.Y = q.Floor; q.Vy *= -0.35f; q.Vx *= 0.5f; q.Vz *= 0.5f; }
-            float u = q.Age / q.Life, cool = 1 - u; buf[o] = q.W * (0.55f + 0.45f * cool); buf[o + 4] = q.Power * cool * cool; buf[o + 8] = 0; buf[o + 1] = q.Vx * q.Long; buf[o + 5] = q.Vy * q.Long; buf[o + 9] = q.Vz * q.Long; buf[o + 2] = buf[o + 6] = buf[o + 10] = 0; buf[o + 3] = q.X; buf[o + 7] = q.Y; buf[o + 11] = q.Z;
+            float u = q.Age / q.Life, cool = 1 - u, shine = 1; if (q.Glint > 0) { float w = MathF.Sin(q.Age * q.Glint + i * 1.7f); shine = 0.06f + w * w * w * w; cool = u > 0.8f ? (1 - u) * 5 : 1; } buf[o] = q.W * (0.55f + 0.45f * cool); buf[o + 4] = q.Power * cool * cool * shine; buf[o + 8] = 0; buf[o + 1] = q.Vx * q.Long; buf[o + 5] = q.Vy * q.Long; buf[o + 9] = q.Vz * q.Long; buf[o + 2] = buf[o + 6] = buf[o + 10] = 0; buf[o + 3] = q.X; buf[o + 7] = q.Y; buf[o + 11] = q.Z;
             buf[o + 12] = q.R; buf[o + 13] = q.G * (0.35f + 0.65f * cool); buf[o + 14] = q.B * cool; buf[o + 15] = 1; o += Stride;
         }
         if (n > 0) RenderingServer.MultimeshSetBuffer(mm.GetRid(), buf); mm.VisibleInstanceCount = n;

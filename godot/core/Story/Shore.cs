@@ -116,6 +116,8 @@ public sealed class ShoreLife : ISystem
     /* of the hero, of the friend */ readonly float[] mercy = new float[2], sinceHurt = { 99, 99 }; int gang;
     /// <summary>Whose shore it is. Difficulty: what a blow costs. Safe: nobody attacks, nothing hurts (a scene runs). Scare: seconds in which people run from it from far away.</summary>
     public Monster Hero; /// <summary>A second player's monster (online), or null. Animals and people turn to the nearer one.</summary>
+    /// <summary>The one of the two that is nearer to this place and on its feet; alone always the hero.</summary>
+    public Monster Nearer(float x, float z) { if (Friend is not { Alive: true } f) return Hero; if (f.Downed > 0 != Hero.Downed > 0) return f.Downed > 0 ? Hero : f; return (f.X - x) * (f.X - x) + (f.Z - z) * (f.Z - z) < (Hero.X - x) * (Hero.X - x) + (Hero.Z - z) * (Hero.Z - z) ? f : Hero; }
     public Monster Friend; /// <summary>Online, on a guest: they move, but what they do to anybody is the host's word (core/Net/StoryNet.cs).</summary>
     public bool Follows; public float Harm = 1, Scare; public bool Safe;
     /// <summary>What walks in a town goes round its houses.</summary>
