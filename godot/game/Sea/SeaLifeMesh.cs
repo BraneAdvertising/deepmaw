@@ -40,6 +40,64 @@ public sealed class SeaLifeMesh
     }
     void Eye(Vector3 p, float r, float beat, int sides = 6) { int first = v.Count, rings = 3; for (int s = 0; s <= rings; s++) for (int k = 0; k < sides; k++) { float t = MathF.PI * s / rings, a = k * Num.Tau / sides; Add(p + new Vector3(MathF.Cos(t) * 0.7f, MathF.Sin(t) * MathF.Cos(a), MathF.Sin(t) * MathF.Sin(a)) * r, 0.5f, beat); } for (int s = 0; s < rings; s++) for (int k = 0; k < sides; k++) { int k1 = (k + 1) % sides, a = first + s * sides; Quad(a + k, a + k1, a + sides + k, a + sides + k1); } }
     static Vector3 V(float x, float y, float z) => new(x, y, z);
+    /// <summary>A bent rod through the given points.</summary>
+    void Tube(Vector3[] p, float r0, float r1, int sides, float part, float beat = 0, float arm = 0, float open = 1)
+    {
+        int last = -1; for (int s = 0; s < p.Length; s++)
+        {
+            var d = (p[Math.Min(s + 1, p.Length - 1)] - p[Math.Max(s - 1, 0)]).Normalized(); var side = d.Cross(MathF.Abs(d.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized(); var up = d.Cross(side); float r = Num.Lerp(r0, r1, s / (float)(p.Length - 1)); int now = v.Count;
+            for (int k = 0; k < sides; k++) { float a = k * Num.Tau / sides; Add(p[s] + (side * MathF.Cos(a) + up * MathF.Sin(a)) * r, part, beat, open, arm); } if (last >= 0) for (int k = 0; k < sides; k++) { int k1 = (k + 1) % sides; Quad(last + k, now + k, last + k1, now + k1); } last = now;
+        }
+    }
+    void Box(Vector3 mid, Vector3 half, float part) { for (int f = 0; f < 6; f++) { int ax = f / 2; float s = f % 2 * 2 - 1; Vector3 n = default, a = default, b = default; n[ax] = s; a[(ax + 1) % 3] = 1; b[(ax + 2) % 3] = 1; int q = v.Count; for (int k = 0; k < 4; k++) Add(mid + half * (n + a * ((k & 1) * 2 - 1) + b * ((k >> 1) * 2 - 1)), part, 0); if (s > 0) Quad(q, q + 1, q + 2, q + 3); else Quad(q + 1, q, q + 3, q + 2); } }
+    /// <summary>The nightgape: an armoured eel whose head is mostly jaw, needle teeth too long to close over, a ragged sail of spines, two rows of cold lights along its flanks. Arm 1: belongs to the lower jaw.</summary>
+    void Nightgape()
+    {
+        Body(new[] { (0.495f, 0.022f, 0.012f, 0.012f, 0.006f), (0.46f, 0.022f, 0.044f, 0.032f, 0.012f), (0.38f, 0.016f, 0.060f, 0.052f, 0.018f), (0.30f, 0.006f, 0.062f, 0.062f, 0.046f), (0.22f, 0, 0.054f, 0.060f, 0.060f), (0.10f, 0, 0.044f, 0.052f, 0.050f), (-0.05f, 0, 0.036f, 0.045f, 0.042f), (-0.22f, 0, 0.025f, 0.033f, 0.030f), (-0.38f, 0, 0.012f, 0.019f, 0.017f), (-0.5f, 0, 0.002f, 0.004f, 0.004f) }, 40, 16);
+        int j0 = v.Count; Body(new[] { (0.505f, -0.030f, 0.012f, 0.006f, 0.014f), (0.46f, -0.030f, 0.043f, 0.008f, 0.024f), (0.38f, -0.030f, 0.056f, 0.008f, 0.034f), (0.29f, -0.028f, 0.052f, 0.012f, 0.034f), (0.22f, -0.024f, 0.030f, 0.010f, 0.026f) }, 12, 14); for (int i = j0; i < v.Count; i++) c[i] = new Color(0, 0, 1, 1);
+        var r = new Rng(5); for (int row = 0; row < 2; row++) for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 9; i++)
+                { float t = i / 8f, z = 0.488f - 0.165f * t, w = 0.055f * MathF.Sqrt(MathF.Min(1, 0.06f + 1.6f * t)), h = (row == 0 ? 0.030f : 0.052f) * r.Range(0.65f, 1.15f) * (1 - 0.45f * t); bool low = row == 1; var a = V(s * w * 0.94f, low ? -0.026f : 0.008f, z); Tube(new[] { a, a + V(s * 0.003f, low ? 0.55f * h : -0.55f * h, 0.002f), a + V(-s * 0.002f, low ? h : -h, -0.010f) }, 0.0042f, 0.0005f, 4, 0.75f, 0, low ? 1 : 0); }
+        foreach (int s in new[] { -1, 1 })
+        {
+            Eye(V(s * 0.050f, 0.046f, 0.385f), 0.0125f, 0, 9); for (int i = 0; i < 4; i++) { var a = V(s * (0.040f + 0.004f * i), 0.052f + 0.004f * i, 0.42f - 0.032f * i); Tube(new[] { a, a + V(s * 0.008f, 0.018f, -0.018f), a + V(s * 0.012f, 0.026f + 0.006f * i, -0.046f) }, 0.007f, 0.0008f, 5, 0.75f); }
+            for (int i = 0; i < 30; i++) { float z = 0.23f - i * 0.0225f, k = 1 - i / 30f, w = 0.019f + 0.036f * k; int e = v.Count; Eye(V(s * w * 0.985f, 0.010f * k, z), 0.0024f + 0.0030f * k, 0.5f - z, 5); for (int q = e; q < v.Count; q++) c[q] = new Color(0.9f, 0.5f - z, 1, k); }
+            Fin(V(s * 0.05f, -0.02f, 0.20f), V(s * 0.045f, -0.025f, 0.15f), V(s * 0.15f, -0.075f, 0.09f), V(s * 0.14f, -0.075f, 0.05f), V(s * 0.01f, 0, 0.012f), 5, 3, 0.25f, 0.35f);
+        }
+        for (int i = 0; i < 22; i++) { float z = 0.27f - i * 0.031f, k = i / 22f, y = 0.058f - 0.042f * k, h = 0.012f + 0.056f * MathF.Sin(MathF.PI * MathF.Min(1, 0.12f + k)) * r.Range(0.75f, 1.2f); Tube(new[] { V(0, y - 0.006f, z), V(0, y + 0.6f * h, z - 0.3f * h), V(0, y + h, z - 0.75f * h) }, 0.0042f, 0.0006f, 4, 0.75f, 0.5f - z); if (i < 21) Fin(V(0, y - 0.004f, z), V(0, y - 0.006f, z - 0.031f), V(0, y + 0.8f * h, z - 0.5f * h), V(0, y + 0.42f * h, z - 0.031f - 0.2f * h), V(0, 0, 0), 2, 1, 0.5f - z, 0.52f - z); }
+        Fin(V(0, 0.016f, -0.34f), V(0, 0, -0.5f), V(0, 0.066f, -0.45f), V(0, 0.05f, -0.53f), V(0, 0, 0), 4, 3, 0.86f, 1); Fin(V(0, -0.016f, -0.34f), V(0, 0, -0.5f), V(0, -0.06f, -0.45f), V(0, -0.046f, -0.53f), V(0, 0, 0), 4, 3, 0.86f, 1);
+    }
+    public static ArrayMesh Gape() { var m = new SeaLifeMesh(); m.Nightgape(); return m.Done(); }
+
+    /// <summary>Wrecks, one long, the bow at +0.5, the keel near y 0. Vertex colour r: 0 plating (full of holes), 0.25 thin things that stay whole, 0.5 deck, 0.75 bone.</summary>
+    public static ArrayMesh Of(Wrecks.Kind k) { var m = new SeaLifeMesh(); switch (k) { case Wrecks.Kind.Bow: m.Ship(-0.42f, 0.5f, 0); break; case Wrecks.Kind.Stern: m.Ship(-0.5f, 0.42f, 1); break; case Wrecks.Kind.Trawler: m.Ship(-0.5f, 0.5f, 2); break; case Wrecks.Kind.Plane: m.Plane(); break; default: m.Bones(); break; } return m.Done(); }
+    void Ship(float z0, float z1, int kind)
+    {   // kind 0: the fore part of a freighter, 1: the aft part with its house, 2: a whole fishing boat
+        float wide = kind == 2 ? 0.145f : 0.17f, high = kind == 2 ? 0.17f : 0.23f; float W(float z) => wide * (kind != 1 ? MathF.Pow(MathF.Max(0, 1 - MathF.Pow(Math.Clamp((z - (kind == 2 ? 0 : 0.05f)) / (kind == 2 ? 0.5f : 0.45f), 0, 1), 2.4f)), 0.75f) : 1) * (kind != 0 ? 1 - 0.45f * MathF.Pow(Math.Clamp((-z - 0.15f) / 0.35f, 0, 1), 2) : 1); float Top(float z) => high * (1 + (kind != 1 ? 0.35f * MathF.Pow(Math.Clamp(z / 0.5f, 0, 1), 2) : 0) + (kind == 2 ? 0.12f * MathF.Pow(Math.Clamp(-z / 0.5f, 0, 1), 2) : 0));
+        const int N = 34, M = 18; int first = v.Count; for (int i = 0; i <= N; i++) { float z = Num.Lerp(z0, z1, i / (float)N), w = W(z), top = Top(z); for (int j = 0; j <= M; j++) { float a = MathF.PI * j / M, x = -MathF.Cos(a), y = MathF.Sin(a); x = MathF.Sign(x) * MathF.Pow(MathF.Abs(x), 0.45f); y = MathF.Pow(y, 0.55f); float rake = kind != 1 ? 0.05f * (1 - y) * MathF.Pow(Math.Clamp(z / 0.5f, 0, 1), 6) : 0; Add(V(x * w * (1 - 0.25f * y * Math.Clamp(z * 2, 0, 1)), top * (1 - y), z + rake), 0, 0); } }
+        for (int i = 0; i < N; i++) for (int j = 0; j < M; j++) { int o = first + i * (M + 1) + j; Quad(o, o + 1, o + M + 1, o + M + 2); }
+        for (int i = 1; i < 13; i++) { float z = Num.Lerp(z0, z1 - 0.06f, i / 13f), w = W(z) * 0.97f, top = Top(z); var p = new Vector3[11]; for (int j = 0; j < 11; j++) { float a = MathF.PI * j / 10, x = -MathF.Cos(a), y = MathF.Sin(a); p[j] = V(MathF.Sign(x) * MathF.Pow(MathF.Abs(x), 0.45f) * w, top * (1 - 0.97f * MathF.Pow(y, 0.55f)), z); } Tube(p, 0.0035f, 0.0035f, 4, 0.25f); }   // frames, seen through the holes
+        first = v.Count; for (int i = 0; i <= N; i++) { float z = Num.Lerp(z0, z1 - 0.02f, i / (float)N), w = W(z) * 0.97f, top = Top(z) * 0.86f; for (int j = 0; j <= 6; j++) Add(V((j / 3f - 1) * w, top, z), 0.5f, 0); } for (int i = 0; i < N; i++) for (int j = 0; j < 6; j++) { float z = Num.Lerp(z0, z1, (i + 0.5f) / N); if (kind < 2 && j is > 1 and < 5 - 1 && (kind == 0 ? z < 0.25f : z > 0) && i % 8 < 6) continue; int o = first + i * 7 + j; Quad(o, o + 7, o + 1, o + 8); }   // deck with its hatches
+        if (kind == 1) { Box(V(0, 0.30f, -0.30f), V(0.13f, 0.085f, 0.085f), 0); Box(V(0, 0.42f, -0.29f), V(0.105f, 0.04f, 0.065f), 0); Tube(new[] { V(0, 0.45f, -0.35f), V(0, 0.58f, -0.37f) }, 0.032f, 0.03f, 10, 0); Tube(new[] { V(0, 0.2f, 0.16f), V(0.01f, 0.5f, 0.15f), V(0.05f, 0.62f, 0.10f) }, 0.009f, 0.005f, 6, 0.25f); }
+        else if (kind == 0) { Tube(new[] { V(0, 0.2f, 0.05f), V(-0.02f, 0.55f, 0.06f) }, 0.010f, 0.006f, 6, 0.25f); Tube(new[] { V(-0.01f, 0.27f, 0.05f), V(0.10f, 0.42f, -0.20f) }, 0.006f, 0.004f, 5, 0.25f); Tube(new[] { V(0.01f, 0.27f, 0.05f), V(-0.24f, 0.10f, 0.28f) }, 0.006f, 0.004f, 5, 0.25f); }
+        else { Box(V(0, 0.23f, 0.06f), V(0.07f, 0.075f, 0.075f), 0); Tube(new[] { V(0, 0.16f, -0.08f), V(0, 0.55f, -0.10f) }, 0.009f, 0.005f, 6, 0.25f); Tube(new[] { V(0, 0.20f, -0.09f), V(0.05f, 0.42f, -0.42f) }, 0.007f, 0.004f, 5, 0.25f); Tube(new[] { V(-0.12f, 0.16f, -0.40f), V(-0.10f, 0.34f, -0.40f), V(0.10f, 0.34f, -0.40f), V(0.12f, 0.16f, -0.40f) }, 0.007f, 0.007f, 5, 0.25f); }
+    }
+    void Plane()
+    {   // two engines, on its belly, one wing bent
+        Body(new[] { (0.5f, 0.055f, 0.012f, 0.010f, 0.012f), (0.42f, 0.055f, 0.045f, 0.040f, 0.045f), (0.25f, 0.062f, 0.060f, 0.068f, 0.058f), (0.0f, 0.062f, 0.058f, 0.060f, 0.055f), (-0.25f, 0.066f, 0.036f, 0.040f, 0.032f), (-0.5f, 0.075f, 0.008f, 0.018f, 0.010f) }, 26, 14);
+        foreach (int s in new[] { -1, 1 })
+        {
+            float bend = s > 0 ? 0.02f : -0.03f; for (int face = -1; face <= 1; face += 2) Fin(V(s * 0.04f, 0.045f + face * 0.010f, 0.20f), V(s * 0.04f, 0.045f + face * 0.003f, 0.02f), V(s * 0.62f, 0.06f + bend + face * 0.003f, 0.12f), V(s * 0.62f, 0.06f + bend + face * 0.001f, 0.04f), V(0, 0.01f, 0), 12, 5, 0, 0, 0);
+            Body(new[] { (0.31f, 0.05f, 0.022f, 0.022f, 0.022f), (0.24f, 0.05f, 0.036f, 0.036f, 0.036f), (0.12f, 0.05f, 0.030f, 0.028f, 0.030f), (0.02f, 0.05f, 0.006f, 0.006f, 0.006f) }, 8, 10); for (int i = v.Count - 9 * 10 - 2; i < v.Count; i++) v[i] += V(s * 0.20f, 0, 0); for (int b = 0; b < 3; b++) { float a = b * 2.094f + s; var m = V(s * 0.20f, 0.05f, 0.322f); var o = V(MathF.Sin(a), MathF.Cos(a), b == 1 ? -0.5f : 0); Fin(m + V(0.008f, 0, 0), m - V(0.008f, 0, 0), m + o * 0.10f + V(0.007f, 0, 0), m + o * 0.10f - V(0.007f, 0, 0), V(0, 0, 0), 3, 1, 0, 0); }
+            Fin(V(s * 0.01f, 0.085f, -0.38f), V(s * 0.01f, 0.085f, -0.48f), V(s * 0.20f, 0.09f, -0.43f), V(s * 0.20f, 0.09f, -0.485f), V(0, 0, 0), 4, 2, 0, 0, 0);
+        }
+        Fin(V(0, 0.09f, -0.36f), V(0, 0.08f, -0.5f), V(0, 0.23f, -0.46f), V(0, 0.22f, -0.52f), V(0, 0, 0), 4, 3, 0, 0, 0);
+    }
+    void Bones()
+    {
+        var spine = new Vector3[17]; for (int i = 0; i < 17; i++) { float z = 0.22f - i * 0.045f; spine[i] = V(0.012f * MathF.Sin(i * 0.5f), 0.115f * MathF.Exp(-MathF.Max(0, -z) * 4) + 0.012f, z); Box(spine[i] + V(0, 0.012f, 0), V(0.006f, 0.022f, 0.010f), 0.75f); Box(spine[i], V(0.028f, 0.005f, 0.009f), 0.75f); } Tube(spine, 0.013f, 0.005f, 7, 0.75f);
+        for (int i = 0; i < 11; i++) foreach (int s in new[] { -1, 1 }) { if (i == 4 && s > 0) continue; float z = 0.20f - i * 0.032f, big = MathF.Sin(MathF.PI * (0.25f + 0.62f * i / 10f)) * 0.125f; var p = new Vector3[8]; for (int j = 0; j < 8; j++) { float a = j / 7f * 2.35f; p[j] = V(s * (0.012f + big * MathF.Sin(a)), 0.118f - 0.13f * (1 - MathF.Cos(a)) * 0.58f, z - 0.03f * j / 7f); } Tube(p, 0.0065f, 0.0035f, 5, 0.75f); }
+        Body(new[] { (0.27f, 0.07f, 0.055f, 0.05f, 0.045f), (0.33f, 0.07f, 0.062f, 0.045f, 0.04f), (0.40f, 0.055f, 0.038f, 0.022f, 0.02f), (0.5f, 0.03f, 0.010f, 0.008f, 0.008f) }, 12, 12, 0.75f); foreach (int s in new[] { -1, 1 }) Tube(new[] { V(s * 0.06f, 0.03f, 0.27f), V(s * 0.095f, 0.016f, 0.38f), V(s * 0.05f, 0.012f, 0.49f), V(s * 0.01f, 0.012f, 0.53f) }, 0.010f, 0.006f, 6, 0.75f);
+    }
 
     public static ArrayMesh Of(SeaLife.Kind kind) { var m = new SeaLifeMesh(); switch (kind) { case SeaLife.Kind.Shoal: m.Fish(); break; case SeaLife.Kind.Turtle: m.Turtle(); break; case SeaLife.Kind.Manta: m.Manta(); break; case SeaLife.Kind.Shark: m.Shark(); break; case SeaLife.Kind.Whale: m.Whale(); break; default: m.Squid(); break; } return m.Done(); }
     void Fish()

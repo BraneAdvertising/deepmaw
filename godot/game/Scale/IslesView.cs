@@ -38,7 +38,7 @@ public partial class IslesView : Node3D
     static T Seen<T>(T n, float size) where T : GeometryInstance3D { n.VisibilityRangeEnd = 320 * size; return n; }
     void Isle(int i, Godot.Collections.Array a, float top)
     {
-        var o = isles.All[i]; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter("rise", MathF.Max(40, top)); mat.SetShaderParameter("unit", o.Unit); mat.SetShaderParameter("home_at", new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); m.SurfaceSetMaterial(0, mat);
+        var o = isles.All[i]; var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, null, rougher.TryRemove(o, out var l) ? l : null); var mat = new ShaderMaterial { Shader = shader }; mat.SetShaderParameter(Names.Of("rise"), MathF.Max(40, top)); mat.SetShaderParameter(Names.Of("unit"), o.Unit); mat.SetShaderParameter(Names.Of("home_at"), new Vector2(o.X, o.Z)); if (o.Unit == 1) CoastTables.Of(isles.Coasts).Give(mat); m.SurfaceSetMaterial(0, mat);
         var n = Seen(new MeshInstance3D { Mesh = m, Position = new Vector3(o.X, 0, o.Z) }, o.R0); if (o.Food >= 0) { if (!isles.There(o.Food)) return; land[o.Food] = n; } if (Main.Arg("noplants") == null) IsleTrees.Grow(o, n); AddChild(n);
         if (o.Blocks.Count > 0)
         {
@@ -95,7 +95,7 @@ public partial class IslesView : Node3D
         }
         return d;
     }
-    ShaderMaterial Small(Shader s, float unit) { var m = new ShaderMaterial { Shader = s }; if (unit == 1) CoastTables.Of(isles.Coasts).Give(m); m.SetShaderParameter(Names.Of("rise"), 70f * unit); m.SetShaderParameter("unit", unit); return m; }
+    ShaderMaterial Small(Shader s, float unit) { var m = new ShaderMaterial { Shader = s }; if (unit == 1) CoastTables.Of(isles.Coasts).Give(m); m.SetShaderParameter(Names.Of("rise"), 70f * unit); m.SetShaderParameter(Names.Of("unit"), unit); return m; }
 
     // ------------------------------------------------------------------ each picture
     void Sail() { for (int i = 0; i < isles.Ships.Length; i++) { var s = isles.Ships[i]; if (!isles.There(s.Food)) continue; var (x, z, yaw) = isles.ShipAt(i, world.Time); ships.SetInstanceTransform(i, new Transform3D(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * s.Length), new Vector3(x, 0, z))); } }

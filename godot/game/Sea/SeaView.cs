@@ -17,8 +17,11 @@ public partial class SeaView : MeshInstance3D
         const int S = 1024; var b = new float[S * S]; float h = island.Half; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) b[j * S + i] = island.Inland(-h + (i + 0.5f) * 2 * h / S, -h + (j + 0.5f) * 2 * h / S); });
         var bytes = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, bytes, 0, bytes.Length); mat.SetShaderParameter(Names.Of("coast"), ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rf, bytes))); mat.SetShaderParameter(Names.Of("half_size"), h);
         wake = new SeaWake(); mat.SetShaderParameter(Names.Of("wake"), wake.Texture); mat.SetShaderParameter(Names.Of("ripples"), SeaTiles.Ripples()); mat.SetShaderParameter(Names.Of("foam_tile"), SeaTiles.Foam());
-        if (island.Beyond is { } far) { others = CoastTables.Of(far.Coasts); others.Give(mat); } AddChild(bed = Bed()); Waves();
+        if (island.Beyond is { } far) { others = CoastTables.Of(far.Coasts); others.Give(mat); } AddChild(bed = Bed()); Waves(); Quality.Changed += Mirror; Mirror();
     }
+    /// <summary>Whether the sea mirrors the shore too is a matter of the graphics level; a value, no other shader.</summary>
+    void Mirror() => mat.SetShaderParameter(Names.Of("mirror_steps"), Main.Arg("mirror") is string n ? int.Parse(n) : Quality.Now.SeaMirror);
+    public override void _ExitTree() => Quality.Changed -= Mirror;
     CoastTables others;
     const int Wedges = 8; readonly MeshInstance3D[] wedge = new MeshInstance3D[Wedges];
     /// <summary>Hides the wedges of the circle that lie wholly outside the picture. The engine cannot do that: every wedge begins under the lens, so its box always touches the view.</summary>
@@ -48,13 +51,16 @@ public partial class SeaView : MeshInstance3D
     }
     float gale = -1; readonly Vector4[] w = new Vector4[Core.Sea.Count]; readonly Vector2[] pt = new Vector2[Core.Sea.Count];
     void Waves() { gale = sea.Gale; for (int i = 0; i < w.Length; i++) { w[i] = new Vector4(sea.Dx[i], sea.Dz[i], sea.K[i], sea.A[i]); pt[i] = new Vector2(sea.W[i], sea.P[i]); } mat.SetShaderParameter(Names.Of("waves"), w); mat.SetShaderParameter(Names.Of("wave_t"), pt); mat.SetShaderParameter(Names.Of("gale"), gale); }
-    public void Follow(Vector3 eye, float time) { if (sea.Gale != gale) Waves(); others?.Look(); Cull(eye); Position = new Vector3(Mathf.Snapped(eye.X, 0.5f), 0, Mathf.Snapped(eye.Z, 0.5f)); mat.SetShaderParameter(Names.Of("time"), time); mat.SetShaderParameter(Names.Of("eye_wet"), eye.Y < sea.Height(eye.X, eye.Z, time) + 0.05f); RenderingServer.GlobalShaderParameterSet("sea_time", time); RenderingServer.GlobalShaderParameterSet("sea_gale", sea.Gale); /* the wet sand follows the same waves */ }
+    public void Follow(Vector3 eye, float time) { now = time; if (lastHole > -100 && (time > lastHole + 25 || time < lastHole - 1)) { lastHole = -100; mat.SetShaderParameter(Names.Of("plunged"), false); } if (sea.Gale != gale) Waves(); others?.Look(); Cull(eye); Position = new Vector3(Mathf.Snapped(eye.X, 0.5f), 0, Mathf.Snapped(eye.Z, 0.5f)); mat.SetShaderParameter(Names.Of("time"), time); mat.SetShaderParameter(Names.Of("eye_wet"), eye.Y < sea.Height(eye.X, eye.Z, time) + 0.05f); RenderingServer.GlobalShaderParameterSet(Names.Of("sea_time"), time); RenderingServer.GlobalShaderParameterSet(Names.Of("sea_gale"), sea.Gale); /* the wet sand follows the same waves */ }
     /// <summary>The body that stirs the water: foam where it breaks the surface and two arms of a wake; behind it and behind all others churned water. dt 0: time stands still.</summary>
     public void Body(Monster m, System.Collections.Generic.List<Monster> all, float dt) { wake.Begin(m.X, m.Z, m.R, dt); if (all == null) wake.Body(m); else foreach (var o in all) if (o.Alive) wake.Body(o); wake.Arms(dt); wake.End(mat); bool afloat = m.Depth > 0.15f * m.R && !m.Air; float k = afloat ? Num.Clamp01(m.Depth / m.R) : 0; mat.SetShaderParameter(Names.Of("body"), new Vector4(m.X, m.Z, m.R, k)); mat.SetShaderParameter(Names.Of("body_go"), new Vector3(MathF.Sin(m.Yaw), MathF.Cos(m.Yaw), m.SpeedNow)); }
+    readonly Vector4[] holes = new Vector4[4]; int nextHole; float now, lastHole = -100;
+    /// <summary>A body of this radius breaks the surface here: a hole, a column where it closes, rings that run out. Only a picture; the rules' water stays flat.</summary>
+    public void Plunge(float x, float z, float size) { holes[nextHole] = new Vector4(x, z, size, now); nextHole = (nextHole + 1) % holes.Length; lastHole = now; mat.SetShaderParameter(Names.Of("plunge"), holes); mat.SetShaderParameter(Names.Of("plunged"), true); }
     /// <summary>Lays foam on the water: a round patch of radius r, ragged, that dies away like a wake.</summary>
     public void Foam(float x, float z, float r, float strength) => wake.Patch(x, z, r, strength);
     /// <summary>For pictures that play ahead without drawing: the wakes go on, every sixth step, so that they are as old as the swim.</summary>
-    public void Ahead(World world, Monster m) { if (world.Tick % 6 != 0) return; wake.Begin(m.X, m.Z, m.R, 6 * World.Dt); foreach (var o in world.Monsters) if (o.Alive) wake.Body(o); wake.Arms(6 * World.Dt); }
+    public void Ahead(World world, Monster m) { now = world.Time; if (world.Tick % 6 != 0) return; wake.Begin(m.X, m.Z, m.R, 6 * World.Dt); foreach (var o in world.Monsters) if (o.Alive) wake.Body(o); wake.Arms(6 * World.Dt); }
     /// <summary>A small picture of heights drawn by the card with the same uniforms, for the check against core.</summary>
     public ShaderMaterial Probe(Vector4 area) { var p = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/probe.gdshader") }; foreach (var n in new[] { "coast", "half_size", "time", "waves", "wave_t", "gale", "isle_near", "isle_info", "isle_line", "isle_reach" }) p.SetShaderParameter(n, mat.GetShaderParameter(n)); p.SetShaderParameter(Names.Of("area"), area); return p; }
     static ArrayMesh Rings(int part)

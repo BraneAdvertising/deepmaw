@@ -30,6 +30,7 @@ public partial class LookDemo : Node3D
             case "sky": cam.LookAtFromPosition(new Vector3(0, 260, 0), new Vector3(0.2f, 260.42f, 1)); break;
             case "sun": { var s = look.SunDir; cam.LookAtFromPosition(new Vector3(0, 60, 0), new Vector3(s.X, 60.18f, s.Z)); break; }
             case "high": cam.LookAtFromPosition(new Vector3(-60, 95, -190), new Vector3(20, 45, 60)); break;
+            case "deck": cam.Far = 90000; cam.LookAtFromPosition(new Vector3(0, 2600, 0), new Vector3(0, 2360, 1000)); break;   // above the clouds
             case "dome": { var l = new CanvasLayer(); AddChild(l); l.AddChild(new TextureRect { Texture = look.Picture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = new Vector2(540, 540) }); break; }
             default: cam.LookAtFromPosition(at + new Vector3(-0.1f * arm, 0.22f * arm, -arm), at + new Vector3(0, 0.15f * arm, 0)); break;
         }
@@ -37,7 +38,7 @@ public partial class LookDemo : Node3D
     public override void _Process(double delta)
     {
         if (day > 0) look.Hour = (look.Hour + (float)delta * 24 / day) % 24;
-        if (Main.Arg("flash") != null && frames == (int)Main.ArgF("frames", 12) - 2) look.Strike();
+        if (Main.Arg("flash") != null && frames == (int)Main.ArgF("frames", 12) - 2) { if (Main.Arg("bolt") != null) look.Strike(Main.ArgF("bolt", .2f), Main.ArgF("km", 1)); else look.Strike(); }
         if (Main.Arg("switch") != null) Switch(delta); else if (shot != null && ++frames == (int)Main.ArgF("frames", 12)) Shoot();
     }
     /// <summary>--switch: goes through all levels and says how long the slowest picture after each change took and what was compiled.</summary>

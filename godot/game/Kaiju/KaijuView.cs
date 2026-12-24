@@ -32,7 +32,7 @@ public partial class KaijuView : Node3D
     /// <summary>For demos without a match: it stands on this island.</summary>
     public KaijuView(Monster monster, Island isle) { m = monster; ground = new MatchGround(isle); }
     /// <summary>One grown form of this monster in the scene, with the shapes of its face looked up once.</summary>
-    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken; public float Lit; }
+    sealed class Body { public Node3D Node; public Skeleton3D Bones; public KaijuPack Pack; public readonly List<ShaderMaterial> Hides = new(); public float Hurt; public readonly List<(int shape, MeshInstance3D mesh, int index)> Faces = new(); public readonly List<string> Plates = new(); public int Broken, Tip = -2; public float Lit; }
     public override void _Ready()
     {
         if (m.Species == Species.Ferrox) AddChild(jets = new FerroxJets());
@@ -52,7 +52,8 @@ public partial class KaijuView : Node3D
         ground ??= World() is World w ? new MatchGround(w.Island) : new Level();
         if (shown != m.Form) { if (shown >= 0) bodies[shown].Node.Visible = false; bodies[shown = m.Form].Node.Visible = true; }
         float r = Num.Lerp(m.PrevR, m.R, blend); var mv = movers[shown]; Fighter ??= World()?.Match?.Brawl is Brawl b ? b[m.Id] : null;
-        if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(f.Phase == Phase.Hold && f.Attack != Attack.Seize && f.Site != Part.Trunk ? o.Mover.PlaceOf(f.Site) : o.Mover.Nearest(new(m.X, m.Y, m.Z)));   // the jaws go to the place they bite
+        if (Fighter is { Victim: >= 0 } f && f.Attack != Attack.None) foreach (var o in live) if (o.m.Id == f.Victim && o.Mover != null) mv.Aim(f.Phase == Phase.Hold && f.Attack != Attack.Seize && f.Site != Part.Trunk ? o.Mover.PlaceOf(f.Site) : o.Mover.Nearest(new(m.X, m.Y, m.Z)), o.Fighter?.Down > 0);   // the jaws go to the place they bite
+        { KaijuView eyed = null; float near = 16 * r + 12; foreach (var o in live) if (o != this && o.m.Alive && o.Mover != null && !o.m.Unseen(m)) { float d = Mathf.Sqrt((o.m.X - m.X) * (o.m.X - m.X) + (o.m.Z - m.Z) * (o.m.Z - m.Z)) - 4 * o.m.R; if (Fighter?.Foe == o.m.Id) d *= 0.4f; if (d < near) { near = d; eyed = o; } } if (eyed != null) mv.Watch(eyed.Mover.PlaceOf(Part.Head)); }   // its eyes follow the nearest other one, its foe before all
         mv.Update(m, ground, Num.Lerp(m.PrevX, m.X, blend), Num.Lerp(m.PrevY, m.Y, blend), Num.Lerp(m.PrevZ, m.Z, blend), m.PrevYaw + Num.AngDiff(m.PrevYaw, m.Yaw) * blend, r, dt, Fighter);
         Transform = new Transform3D(new Basis(Vector3.Up, mv.Yaw).Scaled(Vector3.One * r), new Vector3(mv.Root.X, mv.Root.Y, mv.Root.Z));
         var it = bodies[shown]; var body = it.Bones; Dress(it, mv); var turn = mv.Pose.Turn; for (int i = 0; i < turn.Length; i++) { var q = turn[i]; body.SetBonePoseRotation(i, new Quaternion(q.X, q.Y, q.Z, q.W)); }
@@ -61,6 +62,8 @@ public partial class KaijuView : Node3D
         if (m.Species == Species.Ferrox) jets.Draw(mv, Fighter?.DashT > 0, m.SpeedNow / r, dt);
         if (Fighter != null && (Fighter.Parts.Missing > 0 || stumps)) Stumps(body, mv.Rig);
     }
+    /// <summary>Where the light on DEEPMAW's stalk hangs (after Draw); null for the others.</summary>
+    public Vector3? Lure() { if (shown < 0 || m.Species != Species.Deepmaw) return null; var b = bodies[shown]; if (b.Tip == -2) b.Tip = b.Bones.FindBone("x_lure_3"); return b.Tip < 0 ? null : b.Bones.GlobalTransform * b.Bones.GetBoneGlobalPose(b.Tip).Origin; }
     /// <summary>Face, broken plates, glow and how finely it is drawn. Writes only what has changed.</summary>
     void Dress(Body b, Mover mv)
     {

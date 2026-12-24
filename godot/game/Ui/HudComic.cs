@@ -39,7 +39,7 @@ public partial class HudComic : Hud
     }
     protected override void DrawMap(Block b)
     {
-        var c = b.Size / 2; float r = c.X - 7; b.Disc(c + new Vector2(0, 5), r + 6, new Color(0, 0, 0, 0.35f)); b.Disc(c, r + 7, Edge); b.Disc(c, r + 4, Rim); b.Disc(c, r, Edge); if (S.Map != null) b.Face(S.Map, c, r - 2, Colors.White); foreach (var d in S.Dots) { var p = new Vector2(d.X, d.Y) * b.Size; b.Disc(p, d.Me ? 8 : 6.5f, Colors.White); b.Disc(p, d.Me ? 5.5f : 4.5f, SpeciesColour(d.Species)); }
+        var c = b.Size / 2; float r = c.X - 7; b.Disc(c + new Vector2(0, 5), r + 6, new Color(0, 0, 0, 0.35f)); b.Disc(c, r + 7, Edge); b.Disc(c, r + 4, Rim); b.Disc(c, r, Edge); DrawLands(b, c, r - 2, Colors.White); foreach (var d in S.Dots) { var p = new Vector2(d.X, d.Y) * b.Size; b.Disc(p, d.Me ? 8 : 6.5f, Colors.White); b.Disc(p, d.Me ? 5.5f : 4.5f, SpeciesColour(d.Species)); }
     }
     protected override void DrawClaws(Block b)
     {

@@ -70,22 +70,22 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 
 ## Difficulty: the pilot's results by chapter
 
-`node tools/dev/bouts.js <chapter> <easy|normal|hard> <runs>`. Won / runs, game time of the wins. Small samples; a bot is not a beginner. The base changed while this was measured (closer fighting came in): chapters 8 and 11 were measured again on the final values, the others are from h33/next plus this branch at 9e826b1, before the changes to chapters 7 and 11.
+`node tools/dev/bouts.js <chapter> <easy|normal|hard> <runs>`. Won / runs, game time of the wins. Measured on h33/next 1e63e72 (closer fighting, slower army fire, rivals that wait during the introduction). Small samples; a bot is not a beginner, and it skips the introductions. No page errors in any run. "(older)": measured on 08a646b, before the army and the introductions changed.
 
 | Ch. | Easy | Normal | Hard |
 |---|---|---|---|
-| 3 Most Wanted | 1/1, 2:16 | 1/2, 3:16; also 1/1, 3:12 when entered at 2.9 m | 1/1, 2:44 |
-| 5 Containment | 1/1, 1:58 | 2/2, 2:00 to 2:06 | 1/1, 1:56 |
-| 6 Fort Calder | 1/1, 3:56 | 2/2, 3:58 to 4:08 | 1/1, 3:51 |
-| 7 Into the Deep | 1/1, 5:34 | 2/2, 7:26 to 7:55 | 1/1, 3:41 |
-| 8 Fission | 2/3, the third not decided after 6:00 | 4/6, 1:52 to 3:47 | 1/5, 5:22 |
-| 9 Three Titans | 1/1, 3:03 | 2/2, 4:32 to 4:42 | 1/1, 3:07 |
-| 10 Isles and Seas | 1/1, 9:21 | 2/2, 8:17 to 11:12 | 1/1, 8:15 |
-| 11 Worldbreaker | 1/1, 8:06 | 4/4, 5:07 to 9:16 | 1/2, 4:20; the other not decided after 12:00 |
-| 12 Solar Feast | 1/1, 7:33 | 2/2, 7:09 to 9:30 | 1/1, 6:49 |
-| 13 Event Horizon | 1/1, 8:32 | 2/2, 7:44 to 8:36 | 1/1, 7:48 |
+| 3 Most Wanted | 1/1, 3:03 | 2/2, 2:20 to 2:26 | 1/1, 3:05 |
+| 5 Containment | 1/1, 2:00 | 2/2, 1:55 to 2:02 | 1/1, 2:03 |
+| 6 Fort Calder | 1/1, 4:19 | 2/2, 4:22 to 4:26 | 1/1, 4:51 |
+| 7 Into the Deep (older) | 1/1, 4:53 | 2/2, 2:52 to 5:06 | 1/1, 6:10 |
+| 8 Fission | 3/3, 1:27 to 1:59 | 6/8, 1:43 to 7:02, median 3:16 | 5/13, 2:54 to 6:28 |
+| 9 Three Titans | 1/1, 3:03 (older) | 3/3, 3:15 to 6:45 | 2/2, 3:16 to 3:52 |
+| 10 Isles and Seas | 1/1, 9:07 (older) | 1/1, 7:50 | 1/1, 8:54 (older) |
+| 11 Worldbreaker | 1/1, 8:18 (older) | 3/3, 4:07 to 8:03 | 2/2, 5:54 to 5:56 |
+| 12 Solar Feast | not played | 1/1, 4:53 | 1/1, 4:35 |
+| 13 Event Horizon | not played | 3/3, 6:21 to 8:04 | 1/1, 6:07 |
 
-Only chapters 8 and 11 tell the three levels apart. In the others Hard costs more health but no runs.
+Only chapter 8 tells the three levels apart. In the others Hard costs more health but no runs. FERROX on Hard with other values: ray 1.5, blow 1.5, two falls 0/4 (longest fight 3:26); ray and blow 1.25, own blows .84, three falls 3/4; 1.4, .8, three falls 4/8.
 
 ## How long each chapter took the pilot (game time, cut-scenes skipped)
 

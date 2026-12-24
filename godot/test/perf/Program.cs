@@ -16,7 +16,7 @@ foreach (var (mode, r, min) in new[] { ("free", 0.4f, 4f), ("free", 8f, 4f), ("f
     var q = Play(mode, r, min, 7, false, true);
     Check($"{mode} R {r}: a step has room in a frame", q.P99 < 4 && q.Mid < 2, $"middle {q.Mid:0.00} ms, 99 % {q.P99:0.00} ms (asked: 2 and 4)");
     Check($"{mode} R {r}: no step stalls the picture", q.Longest < 12, $"longest {q.Longest:0.0} ms (asked: 12)");
-    Check($"{mode} R {r}: hardly any garbage", q.Garbage < 256, $"{q.Garbage:0.0} KB per second of play (asked: 256; broken houses make 100 to 210)");
+    Check($"{mode} R {r}: hardly any garbage", q.Garbage < 256, $"{q.Garbage:0.0} KB per second of play (asked: 256; what is kept does not count)");
 }
 Console.WriteLine(bad == 0 ? "PERF PASS" : $"PERF FAIL {bad}"); return bad == 0 ? 0 : 1;
 
@@ -27,7 +27,7 @@ static Result Play(string mode, float r, float minutes, uint seed, bool breaking
     var began = Stopwatch.StartNew(); var w = new World(new MatchSetup { Seed = seed, Hour = 16, StartR = r, Rules = setup }); Populate.Town(w); w.Isles = new Isles(w, false); w.Match = new Match(w, setup, new Brawl(), w.Town); w.Match.Hero.Frenzy = new Frenzy();
     if (breaking && w.Town is object t && t is IHouses h) w.Systems.Add(new Breaking(w, h)); var pilot = new Pilot(w.Match, 0.6f, seed); double built = began.Elapsed.TotalMilliseconds;
     var parts = new List<Timed>(); for (int i = 0; i < w.Systems.Count; i++) { var q = new Timed(w.Systems[i]); w.Systems[i] = q; parts.Add(q); }
-    int steps = (int)(minutes * 3600), n = 0; var ms = new double[steps]; var worst = new List<(double Ms, string What)>(); GC.Collect(); GC.WaitForPendingFinalizers(); long a0 = GC.GetAllocatedBytesForCurrentThread(), pg = 0; double pt = 0; int g0 = GC.CollectionCount(0), g2 = GC.CollectionCount(2); long inParts = 0; double floor = 0;
+    int steps = (int)(minutes * 3600), n = 0; var ms = new double[steps]; var worst = new List<(double Ms, string What)>(); GC.Collect(); GC.WaitForPendingFinalizers(); long live0 = GC.GetTotalMemory(true), a0 = GC.GetAllocatedBytesForCurrentThread(), pg = 0; double pt = 0; int g0 = GC.CollectionCount(0), g2 = GC.CollectionCount(2); long inParts = 0; double floor = 0;
     for (; n < steps && w.Match.Ending == Ending.None; n++)
     {
         long b = GC.GetAllocatedBytesForCurrentThread(), s = Stopwatch.GetTimestamp(); pilot.Step(w); long s1 = Stopwatch.GetTimestamp(); pg += GC.GetAllocatedBytesForCurrentThread() - b; pt += (s1 - s) * 1000.0 / Stopwatch.Frequency; foreach (var q in parts) q.Last = 0;
@@ -35,11 +35,11 @@ static Result Play(string mode, float r, float minutes, uint seed, bool breaking
         if (print && d > floor) { double own = d; string top = ""; foreach (var q in parts.OrderByDescending(q => q.Last).Take(2)) top += $" {q.Name} {q.Last:0.00}"; foreach (var q in parts) own -= q.Last; worst.Add((d, $"at {n / 60f:0.0} s, R {w.Match.Hero.R:0.0}:{top}, monsters and pilot {own:0.00}, events {w.Events.Count}")); if (worst.Count > 5) { worst.Sort((x, y) => y.Ms.CompareTo(x.Ms)); worst.RemoveAt(5); floor = worst[4].Ms; } }
         w.Events.Clear(); w.Match.Notices.Clear();
     }
-    long all = GC.GetAllocatedBytesForCurrentThread() - a0; var o = ms.Take(n).OrderBy(x => x).ToArray(); double sec = n / 60.0; foreach (var q in parts) inParts += q.Bytes;
-    var res = new Result(o[n / 2], o[(int)(n * 0.99)], o[^1], all / 1024.0 / sec);
+    long all = GC.GetAllocatedBytesForCurrentThread() - a0; int c0 = GC.CollectionCount(0) - g0, c2 = GC.CollectionCount(2) - g2; long kept = Math.Clamp(GC.GetTotalMemory(true) - live0, 0, all); GC.KeepAlive(w); var o = ms.Take(n).OrderBy(x => x).ToArray(); double sec = n / 60.0; foreach (var q in parts) inParts += q.Bytes;
+    var res = new Result(o[n / 2], o[(int)(n * 0.99)], o[^1], (all - kept) / 1024.0 / sec);
     if (!print) return res;
     Console.WriteLine($"\n== {mode} from R {r}, seed {seed}: {sec / 60:0.0} minutes, hero R {w.Match.Hero.R:0.0}, {w.Match.Ending}, {w.Food.Count} things, {w.Monsters.Count} monsters; world made in {built:0} ms");
-    Console.WriteLine($"   step ms: middle {res.Mid:0.000}, 95 % {o[(int)(n * 0.95)]:0.000}, 99 % {res.P99:0.000}, longest {res.Longest:0.00}; over 4 ms: {o.Count(x => x > 4)}, over 8 ms: {o.Count(x => x > 8)}; garbage {res.Garbage:0.0} KB/s, collections {GC.CollectionCount(0) - g0} (large {GC.CollectionCount(2) - g2}), heap {GC.GetTotalMemory(false) / 1048576} MB");
+    Console.WriteLine($"   step ms: middle {res.Mid:0.000}, 95 % {o[(int)(n * 0.95)]:0.000}, 99 % {res.P99:0.000}, longest {res.Longest:0.00}; over 4 ms: {o.Count(x => x > 4)}, over 8 ms: {o.Count(x => x > 8)}; thrown away {res.Garbage:0.0} KB/s, kept {kept / 1048576.0:0.0} MB (rooms of opened houses), collections {c0} (large {c2}), heap {GC.GetTotalMemory(false) / 1048576} MB");
     foreach (var q in parts.OrderByDescending(q => q.Sum)) Console.WriteLine($"   {q.Sum / n:0.0000} ms a step  longest {q.Most,6:0.00}  {q.Bytes / 1024.0 / sec,8:0.0} KB/s  {q.Name}");
     Console.WriteLine($"   {(ms.Take(n).Sum() - parts.Sum(q => q.Sum) - pt) / n:0.0000} ms a step                  {(all - inParts - pg) / 1024.0 / sec,8:0.0} KB/s  the monsters themselves (Monster.Step)\n   {pt / n:0.0000} ms a step                  {pg / 1024.0 / sec,8:0.0} KB/s  the pilot (only in tests)");
     foreach (var (m, what) in worst.OrderByDescending(x => x.Ms)) Console.WriteLine($"   long: {m:0.00} ms {what}"); return res;

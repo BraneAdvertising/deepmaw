@@ -38,7 +38,7 @@ public partial class HouseView : Node3D
     /// <summary>In loading: a torn house and some dust at that place, so that their drawing programs exist before the first bite. EndSample takes them away.</summary>
     public void Sample(Vector3 at, float now)
     {
-        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sample.SetInstanceShaderParameter("house", new Vector4(9, 9, 9, 11.3f)); }
+        if (sample == null) { var h = new House(0, 0, 0, 0, 9, 9, 9, 3); Span<int> cut = stackalloc int[64]; h.Carve(4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 4.5f, 2, cut, 0, 0); var j = new Job { House = h, Cells = (byte[])h.Cells.Clone() }; j.Ruin.Build(h, j.Cells, j.Mesh, false); sample = new MeshInstance3D { Mesh = Hand(j.Mesh) }; AddChild(sample); sample.SetInstanceShaderParameter(Names.Of("house"), new Vector4(9, 9, 9, 11.3f)); }
         sample.Position = at - new Vector3(0, 4, 0); dust.Puff(at.X, at.Y, at.Z, 3, 2, 0, 0, 3, 1, now - 0.3f);
     }
     public void EndSample() { sample?.QueueFree(); sample = null; dust.Clear(); }

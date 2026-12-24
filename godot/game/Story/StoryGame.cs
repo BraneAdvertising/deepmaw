@@ -20,7 +20,7 @@ public partial class StoryGame : Node3D
         Chapter ??= StoryMap.Find(Main.Arg("chapter")) ?? StoryMap.Current(save); if (!Chapter.Ready) Chapter = StoryMap.Chapters.Last(c => c.Ready); if (dir == null) From ??= save.Check?.Chapter == Chapter.Id ? save.Check : null;
         hour = Chapter.Light switch { "sunset" => 17.6f, "night" => 21, _ => 14 }; world = new World(new MatchSetup { Seed = (uint)Main.ArgF("seed", 7), Hour = hour }); Populate.Town(world, false); Run = new StoryRun(world, Chapter, save, lines, From, true, Keys); hero = Run.Hero;
         AddChild(new Quality()); AddChild(stage = new Stage(world, hour, Chapter.Id == "wanted" ? "rain" : "clear")); AddChild(sea = new SeaView(world.Island, world.Sea)); AddChild(under = new UnderWater()); under.Light(stage.Look.SunDir, stage.Look.Day); if (Chapter.Light == "night") AddChild(own = new HeroLight());
-        AddChild(shore = new ShoreView(world, Run.Shore)); if (Run.Police != null) AddChild(police = new PoliceView(world, Run.Police)); AddChild(body = new KaijuView(hero, world)); if (Chapter.N <= 2) AddChild(gulls = new GullView(world.Island, body)); AddChild(chase = new ChaseCamera(hero) { Ground = world.Island }); AddChild(controls = new Controls(chase)); AddChild(lens = new Camera3D { Near = 0.05f, Far = 12000 });
+        AddChild(shore = new ShoreView(world, Run.Shore)); if (Run.Police != null) AddChild(police = new PoliceView(world, Run.Police)); AddChild(body = new KaijuView(hero, world)); if (own == null) Look.Edge(body); /* night chapters have a lamp of their own for it */ if (Chapter.N <= 2) AddChild(gulls = new GullView(world.Island, body)); AddChild(chase = new ChaseCamera(hero) { Ground = world.Island }); AddChild(controls = new Controls(chase)); AddChild(lens = new Camera3D { Near = 0.05f, Far = 12000 });
         if (Chapter.N == 1 && Run.Scene?.Scene.Id == "newsreel") { AddChild(reel = new ReelStage(Run.Places)); reel.Sun(stage.Look.SunDir); } Deep(); AddChild(voice = new VoiceBox()); if (dir == null) AddChild(sound = new Sounds.SoundView(world, hero) { Sky = stage.Look, Police = Run.Police }); AddChild(film = new FilmView()); ui = GD.Load<PackedScene>("res://ui/Ui.tscn").Instantiate<UiRoot>(); ui.OwnsWindow = dir == null && Main.Arg("size") == null; AddChild(ui); ui.ShowPlay(); ui.Restarted += () => Open(Chapter, null); ui.ToTitle += () => GetTree().ChangeSceneToFile("res://game/start.tscn");
         if (dir == null) Warm();
         if (Main.Arg("bot") != null || dir != null) bot = new StoryPilot(Run, Main.ArgF("skill", 0.6f), world.Setup.Seed); GD.Print($"READY {began.ElapsedMilliseconds} ms, chapter {Chapter.N}, {world.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}");
@@ -35,7 +35,7 @@ public partial class StoryGame : Node3D
     }
     bool warming;
     static readonly string[] Heat = { "calm", "reported", "searching", "pursuit", "manhunt", "lockdown" };
-    static string Keys(string s) => s.Replace("{dive}", UiSettings.Label("dive")).Replace("{atomic}", UiSettings.Label("atomic"));
+    static string Keys(string s) => s.StartsWith("{length ") && s.EndsWith("}") && double.TryParse(s[8..^1], System.Globalization.CultureInfo.InvariantCulture, out var m) ? UiSettings.Length((float)m) : s.Replace("{dive}", UiSettings.Label("dive")).Replace("{atomic}", UiSettings.Label("atomic"));
     /// <summary>Four miles down: black water, dust that sinks, and the lure.</summary>
     void Deep()
     {
