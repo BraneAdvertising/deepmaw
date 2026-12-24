@@ -11,12 +11,18 @@ public readonly record struct Stand(int Part, float X, float Y, float Z, int Tur
 /// <summary>One kind of house, told once: its rooms (House), its ruin and its picture (Ruin, game/City/TownShapes) and what it hides (TownView) all follow from this. A building may be a little wider or deeper than its kind, never higher.</summary>
 public sealed class Kind
 {
-    public string Name = ""; public float W, D, H; public int[] Skins = Array.Empty<int>(); /* shop fronts along the street */ public bool Shops = true; /* a single one, on a block of its own */ public bool Alone;
+    public string Name = ""; public float W, D, H; public int[] Skins = Array.Empty<int>(); /* shop fronts along the street */ public bool Shops = true; /* a single one, on a block of its own */ public bool Alone; /* a wall without windows */ public bool Blank; /* stands at the edge of the town: core/City/Suburb.cs */ public bool Edge; /* the garden */ public float LotW, LotD;
     public readonly List<Hull> Blocks = new(); public readonly List<Stand> Stands = new();
     /// <summary>How far steps, columns and canopies reach out before the front.</summary>
     public float Porch { get { float f = 1; foreach (var q in Stands) if (q.Turn == 0 && q.Z > D / 2 - 0.1f) f = MathF.Max(f, q.Z - D / 2 + 1.5f * q.SZ); return MathF.Min(f, 9); } }
-    /// <summary>The same house with its front towards -z.</summary>
-    internal Kind Turned() { var k = new Kind { Name = Name, W = W, D = D, H = H, Skins = Skins, Shops = Shops, Alone = Alone }; foreach (var b in Blocks) k.Blocks.Add(new(-b.X1, -b.Z1, -b.X0, -b.Z0, b.Y0, b.Y1, b.Rim)); foreach (var s in Stands) k.Stands.Add(s with { X = -s.X, Z = -s.Z, AX = -s.AX, AZ = -s.AZ, Turn = s.Turn + 2 & 3 }); return k; }
+    /// <summary>The same house turned by quarters: 0 looks to +z, 1 to +x, 2 to -z, 3 to -x.</summary>
+    internal Kind Turned(int t)
+    {
+        if (t == 0) return this; var k = new Kind { Name = Name, W = (t & 1) == 0 ? W : D, D = (t & 1) == 0 ? D : W, H = H, Skins = Skins, Shops = Shops, Alone = Alone, Blank = Blank, Edge = Edge };
+        (float x, float z) R(float x, float z) => t switch { 1 => (z, -x), 2 => (-x, -z), _ => (-z, x) };
+        foreach (var b in Blocks) { var (ax, az) = R(b.X0, b.Z0); var (bx, bz) = R(b.X1, b.Z1); k.Blocks.Add(new(MathF.Min(ax, bx), MathF.Min(az, bz), MathF.Max(ax, bx), MathF.Max(az, bz), b.Y0, b.Y1, b.Rim)); }
+        foreach (var s in Stands) { var (x, z) = R(s.X, s.Z); var (ax, az) = R(s.AX, s.AZ); k.Stands.Add(s with { X = x, Z = z, AX = ax, AZ = az, Turn = s.Turn + t & 3 }); } return k;
+    }
     public bool Inside(float x, float y, float z) { foreach (var b in Blocks) if (x > b.X0 && x < b.X1 && z > b.Z0 && z < b.Z1 && y > b.Y0 && y < b.Y1) return true; return false; }
     /// <summary>Has the roof at this height here a rim?</summary>
     public bool Rim(float x, float y, float z) { foreach (var b in Blocks) if (!b.Rim && x > b.X0 && x < b.X1 && z > b.Z0 && z < b.Z1 && MathF.Abs(y - b.Y1) < 0.1f) return false; return true; }
@@ -31,14 +37,22 @@ public sealed class Kind
     Kind At(string part, float x, float y, float z, int turn = 0, float sx = 1, float sy = 1, float sz = 1, bool far = false) { float ox = turn == 1 ? 1 : turn == 3 ? -1 : 0, oz = turn == 0 ? 1 : turn == 2 ? -1 : 0; Stands.Add(new(Kit.Find(part), x, y, z, turn, sx, sy, sz, x - ox, y + 0.4f, z - oz, far)); return this; }
     Kind Each(int from, int to, Action<Kind, float> f) { for (int i = from; i <= to; i++) f(this, i * 3.5f); return this; }
 
+    static Kind Home(string n, float w, float d, int[] skins, bool shops = false) => new() { Name = n, W = w, D = d, Skins = skins, Shops = shops, Alone = true, Edge = true }; static Kind Works(string n, float w, float d, int[] skins) => new() { Name = n, W = w, D = d, Skins = skins, Shops = false, Alone = true, Blank = true, Edge = true };
+    /// <summary>Beside the house, on the ground; it goes when the nearest room does.</summary>
+    Kind Out(string part, float x, float z, int turn, float y = 0) { Stands.Add(new(Kit.Find(part), x, y, z, turn, 1, 1, 1, Math.Clamp(x, 1 - W / 2, W / 2 - 1), 1, Math.Clamp(z, 1 - D / 2, D / 2 - 1), part.StartsWith("box"))); return this; }
+    /// <summary>A fence round the lot, open at the drive; the house stands 8 m behind the street side. White in front, boards at the sides and behind.</summary>
+    static Kind Yard(Kind k, float w, float d) { k.LotW = w; k.LotD = d; float f = k.D / 2 + 8, b = f - d, x = w / 2; void Run(string part, float px, float pz, int turn, float len) => k.Stands.Add(new(Kit.Find(part), px, 0, pz, turn, len, 1, 1, Math.Clamp(px, 1 - k.W / 2, k.W / 2 - 1), 1, Math.Clamp(pz, 1 - k.D / 2, k.D / 2 - 1), false)); Run("fence", -x + (w - 6) / 4, f, 0, (w - 6) / 2); Run("fence", -x + (w - 6) * 0.75f, f, 0, (w - 6) / 2); Run("boards", -x / 2, b, 0, x); Run("boards", x / 2, b, 0, x); foreach (int s in new[] { -1, 1 }) { Run("fence", s * x, f - 4, 1, 8); Run("boards", s * x, f - 8 - (d - 8) / 4, 1, (d - 8) / 2); Run("boards", s * x, b + (d - 8) / 4, 1, (d - 8) / 2); } return k; }
     /// <summary>The first shapes (0 to 4) are older and stretch to any size: House, Ruin and TownShapes know them by number.</summary>
-    public const int First = 5; public static readonly Kind[] All = Make(); public static int Shapes => First + All.Length * 2;
+    public const int First = 5; public static readonly Kind[] All = Make(); public static int Shapes => First + All.Length * 4;
     /// <summary>The kind of a shape number, turned as it stands; null for the first five.</summary>
     public static Kind Of(int shape) => shape < First ? null : turned[shape - First]; static readonly Kind[] turned = Pairs();
-    static Kind[] Pairs() { var t = new Kind[All.Length * 2]; for (int i = 0; i < All.Length; i++) { t[2 * i] = All[i]; t[2 * i + 1] = All[i].Turned(); } return t; }
-    public static int Shape(string name, bool back = false) { for (int i = 0; i < All.Length; i++) if (All[i].Name == name) return First + 2 * i + (back ? 1 : 0); throw new ArgumentException(name); }
+    static Kind[] Pairs() { var t = new Kind[All.Length * 4]; for (int i = 0; i < t.Length; i++) t[i] = All[i >> 2].Turned(i & 3); return t; }
+    public static int Shape(string name, int turn = 0) { for (int i = 0; i < All.Length; i++) if (All[i].Name == name) return First + 4 * i + turn; throw new ArgumentException(name); }
+    /// <summary>How many quarters a building is turned; the older shapes are not.</summary>
+    public static int Turn(int shape) => shape < First ? 0 : shape - First & 3; /// <summary>The shape as it is drawn: one mesh for all four turns.</summary>
+    public static int Straight(int shape) => shape - Turn(shape);
     /// <summary>Skin and seed in one number for the shaders; 32 more: no shops at street level.</summary>
-    public static float Paint(in Building b) => b.Skin + b.Seed + (Of(b.Shape) is { Shops: false } ? 32 : 0);
+    public static float Paint(in Building b) => b.Skin + b.Seed + (Of(b.Shape) is { } k ? (k.Shops ? 0 : 32) + (k.Blank ? 64 : 0) : 0);
 
     static Kind[] Make()
     {
@@ -65,6 +79,21 @@ public sealed class Kind
             K("opera", 46, 31, new[] { 14 }, false, true).Add(-23, -15.5f, 23, 15.5f, 0, 4).Add(-11, -8.5f, 11, 11.5f, 4, 6, false).On("dome", 0, 1.5f, 6, 0, 21, 17, 21, true).At("pediment", 0, 9.4f, 18.5f, 0, 28, 6, 6.5f, true).At("podium", 0, 0, 18.7f, 0, 30, 0.8f, 6.4f, true).At("steps", 0, 0, 21.9f, 0, 4.2f, 1, 1)
                 .At("column", -11.5f, 0.75f, 19.3f, 0, 1.1f, 1.1f, 1.1f, true).At("column", -7, 1, 19.3f, 0, 1.1f, 1.1f, 1.1f, true).At("column", -2.4f, 0.75f, 19.3f, 0, 1.1f, 1.1f, 1.1f, true).At("column", 2.4f, 0.75f, 19.3f, 0, 1.1f, 1.1f, 1.1f, true).At("column", 7, 1, 19.3f, 0, 1.1f, 1.1f, 1.1f, true).At("column", 11.5f, 0.75f, 19.3f, 0, 1.1f, 1.1f, 1.1f, true).At("opera", 0, 10.6f, 21.9f, 0, 1.1f, 1.1f, 1),
             K("needle", 30, 30, new[] { 12 }, false, true).Add(-15, -15, 15, 15, 0, 2).Add(-5, -5, 5, 5, 2, 38, false).On("saucer", 0, 0, 38, 0, 34, 12, 34, true).On("mast", 0, 0, 38, 0, 1.4f, 2, 1.4f, true).On("garden", -10, 9, 2).On("garden", 10, -9, 2).On("garden", 10, 9, 2),
+            // ---- the edge of the town: lots of about 20 x 28 m, the house 8 m behind the fence
+            Yard(Home("cottage", 11, 9, brick).Add(-5.5f, -4.5f, 5.5f, 4.5f, 0, 1, false).On("tiled", 0, 0, 1, 0, 11, 4.2f, 9, true).On("chimney", 3, -1.2f, 1, 0, 1.01f, 3, 1.01f).At("door", -1.5f, 0, 4.5f), 20, 28).Out("shed", 5.5f, -13.5f, 3).Out("swing", -4, -11, 0).Out("car_a", 7.6f, 7, 0),
+            Yard(Home("bungalow", 17, 9, pale).Add(-8.5f, -4.5f, 3.5f, 4.5f, 0, 1, false).Add(3.5f, -4.5f, 8.5f, 4.5f, 0, 1).On("dark", -2.5f, 0, 1, 0, 12, 3, 9, true).At("door", -3, 0, 4.5f).At("gate", 6, 0, 4.5f), 22, 28).Out("pool", -3, -11.5f, 0).Out("car_b", 6, 9, 0),
+            Yard(Home("villa", 13, 11, new[] { 12, 14, 13, 10 }).Add(-6.5f, -5.5f, 6.5f, 5.5f, 0, 2, false).On("hip", 0, 0, 2, 0, 13, 3.6f, 11, true).On("chimney", 4, 1, 2, 0, 1.01f, 2.4f, 1.01f).At("porch", 0, 0, 5.5f, 0, 9, 1, 1, true).At("door", 0, 0.2f, 5.5f), 22, 30).Out("pool", 3, -12.5f, 0).Out("shed", -7, -14, 1).Out("car_c", 8.8f, 6, 0),
+            Yard(Home("double", 18, 10, brick).Add(-9, -5, 9, 5, 0, 2, false).On("dark", 0, 0, 2, 0, 18, 4, 10, true).On("chimney", -4, 1.5f, 2, 0, 1.01f, 2.2f, 1.01f).On("chimney", 4, 1.5f, 2, 0, 1.01f, 2.2f, 1.01f).At("door", -5, 0, 5).At("door", 5, 0, 5), 22, 28).Out("shed", -8, -12, 1).Out("shed", 8, -12, 3).Out("swing", 1, -10, 0),
+            Yard(Home("steep", 9, 12, new[] { 13, 12, 14 }).Add(-4.5f, -6, 4.5f, 6, 0, 2, false).On("tiled", 0, 0, 2, 1, 12, 6, 9, true).At("door", 0, 0, 6).At("balcony", 0, 4.4f, 6), 18, 30).Out("glasshouse", 5, -13, 0).Out("car_b", 6.4f, 6, 0),
+            Home("farmhouse", 14, 10, new[] { 13, 14, 10 }).Add(-7, -5, 7, 5, 0, 2, false).On("tiled", 0, 0, 2, 0, 14, 4.8f, 10, true).On("chimney", -5, 0.5f, 2, 0, 1.01f, 2.8f, 1.01f).At("porch", 0, 0, 5, 0, 13, 1, 1, true).At("door", 0, 0.2f, 5).Out("glasshouse", -13, -4, 0).Out("car_c", 10, 3, 0),
+            Works("barn", 14, 22, new[] { 10 }).Add(-7, -11, 7, 11, 0, 2, false).On("barnroof", 0, 0, 2, 1, 22, 6, 14, true).At("barndoor", 0, 0, 11, 0, 1.2f, 1.3f, 1, true).At("barndoor", 7, 0, 0, 1),
+            Works("silo", 5, 5, new[] { 12 }).Add(-2.5f, -2.5f, 2.5f, 2.5f, 0, 3, false).At("silo", 0, 0, 2, 0, 7.4f, 13.5f, 7.4f, true),
+            Works("watertower", 5, 5, new[] { 12 }).Add(-2.5f, -2.5f, 2.5f, 2.5f, 0, 6, false).On("bigtank", 0, 0, 6, 0, 1.01f, 1, 1.01f, true),
+            Home("petrol", 16, 8, pale, true).Add(-8, -4, 8, 4, 0, 1).At("pumps", 0, 0, 13, 0, 1, 1, 1, true).At("price", -11, 0, 16, 0, 1, 1, 1, true).Out("car_a", -2.4f, 13, 1).Out("car_b", 6.6f, 13.2f, 1),
+            Works("warehouse", 42, 22, new[] { 12, 13, 10 }).Add(-21, -11, 21, 11, 0, 2, false).On("barnroof", -14, 0, 2, 1, 22, 3.4f, 14, true).On("barnroof", 0, 0, 2, 1, 22, 3.4f, 14, true).On("barnroof", 14, 0, 2, 1, 22, 3.4f, 14, true).At("hangar", -14, 0, 11).At("hangar", 0, 0, 11).At("hangar", 14, 0, 11),
+            Works("quay", 30, 24, new[] { 12 }).Add(-15, -12, 15, 12, 0, 2, false).Out("bollards", -8, 11.6f, 0, 7).Out("bollards", 8, 11.6f, 0, 7).Out("bollards", 0, 11.6f, 0, 7),
+            Works("crane", 9, 11, new[] { 12 }).Add(-4.5f, -5.5f, 4.5f, 5.5f, 0, 1).At("crane", 0, 0, 0, 0, 1, 1, 1, true),
+            Works("boxes", 24, 4.8f, new[] { 12 }).Add(-12, -2.4f, 12, 2.4f, 0, 1, false).Out("box_a", -6.2f, 1.25f, 0).Out("box_b", 6.2f, 1.25f, 0).Out("box_c", -6.2f, -1.25f, 0).Out("box_a", 6.2f, -1.25f, 0).Out("box_d", -6, 1.25f, 0, 2.59f).Out("box_c", 6.3f, -1.25f, 0, 2.59f).Out("box_b", -6.3f, -1.25f, 0, 2.59f).Out("box_a", 6.1f, 1.25f, 0, 2.59f),
             K("church", 20, 42, new[] { 14 }, false, true).Add(-10, -21, 10, 11, 0, 4, false).Add(-5, 11, 5, 21, 0, 9, false).On("gable", 0, -5, 4, 1, 32, 9, 20, true).On("spire", 0, 16, 9, 0, 10.6f, 26, 10.6f, true).At("clock", 0, 26, 21, 0, 0.9f, 0.9f, 1, true).At("steps", 0, 0, 21),
         };
     }

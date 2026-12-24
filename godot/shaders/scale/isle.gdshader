@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "../look/ball.gdshaderinc"
 // Islands seen from a kilometre up: beach, fields, forest, rock and snow by height above the sea and slope. COLOR.r: metres to the waterline / 100, COLOR.g: 1 where a town stands.
 uniform vec2 home_at = vec2(0.0);   // where it lay
 uniform float unit = 1.0;   // 21 on the lands of the next sea: fields, woods and beaches as much larger
@@ -13,7 +14,7 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; if (lifted > 0.0) wp = VERTEX + vec3(home_at.x, 0.0, home_at.y); what = COLOR;
 	if (lifted > 0.0) { float k = smoothstep(-4.0, -50.0, VERTEX.y); VERTEX.xz *= 1.0 - k; VERTEX.y *= 1.0 + 3.0 * k; }   // torn out of the sea: the bed round it folds in underneath
-}
+	if (lifted <= 0.0) VERTEX = bend(VERTEX, MODEL_MATRIX); }
 void fragment() {
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float far = length(VERTEX) / unit, fine = exp(-far * 0.0005), inland = what.r * 100.0; vec2 at = wp.xz / unit;
 	float a = noise(at / 210.0), b = noise(at / 47.0 + 7.0), c = mix(0.5, noise(at / 9.0), fine), g = a * 0.45 + b * 0.35 + c * 0.2;

@@ -55,6 +55,18 @@ public sealed class Island
         }
         return h;
     }
+    float[] raw;
+    /// <summary>The land as it was before anybody built on it; a town begins with this.</summary>
+    public void Wild() { if (raw != null) Array.Copy(raw, H, H.Length); }
+    /// <summary>Builders level a piece of land (middle, size): flat inside, running into the slope within so many metres. Places that keep says true of stay as they are.</summary>
+    public void Level(float x, float z, float w, float d, float to, float run, Func<float, float, bool> keep)
+    {
+        raw ??= (float[])H.Clone(); int I(float v) => Math.Clamp((int)MathF.Round((v + Half) / Cell), 0, N - 1);
+        for (int k = I(z - d / 2 - run); k <= I(z + d / 2 + run); k++) for (int i = I(x - w / 2 - run); i <= I(x + w / 2 + run); i++)
+            {
+                float px = -Half + i * Cell, pz = -Half + k * Cell, ex = MathF.Max(0, MathF.Abs(px - x) - w / 2 - 0.99f * Cell), ez = MathF.Max(0, MathF.Abs(pz - z) - d / 2 - 0.99f * Cell), far = MathF.Sqrt(ex * ex + ez * ez); if (far >= run || far > 0 && keep(px, pz)) continue; ref float h = ref H[k * N + i]; h = Num.Lerp(to, h, Num.Smooth(0, run, far));
+            }
+    }
     public float HeightAt(float x, float z)
     {
         float fx = (x + Half) / Cell, fz = (z + Half) / Cell;
