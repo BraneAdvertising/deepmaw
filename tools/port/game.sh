@@ -19,3 +19,4 @@ for d,_,fs in os.walk('.'):
     for f in fs: z.write(os.path.join(d,f),os.path.relpath(os.path.join('DEEPMAW',d,f)))
 P
 ls -la "$B" "$B/windows" "$B/linux" | grep -v "^total\|^d"
+[ -n "$NOTEST" ] || bash "$(dirname "$B")/../../tools/port/packed.sh"   # NOTEST=1 leaves the check out
