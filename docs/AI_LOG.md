@@ -3382,3 +3382,20 @@ Added after part 9: the hospital was looked at in the town of seed 7 (wing at -6
 - STILL TRUE before any publishing: the eight GLBs must be uploaded and `kaiju/assets.json` and `assets.main.json` changed together with game.json and the _maps files.
 - Open: the titan's ears are mostly hidden by its hair; the young form's lava shows on the hands, little on the shoulders; a thin light line on hands, feet and rock while it roars; no 60k / 4K copy for the other engine yet.
 - Not verified: a real graphics card, phones by eye, online, Godot, motion by eye, High and Ultra.
+
+## 2026-12-24: GORMAUL for the engine version
+- Who: automated Claude Code session (cloud), tasked by the round's lead session
+- Branch / commits: `h33/late`, ab3465f and d57fba3 (merges of port/next), ae7092f, and the commit of this entry
+- Goal: the larger copy of the new ape in godot/assets/kaiju, read by the engine like the other monsters: 60k triangles near, 4K colour and normal, half for the young forms, hair cut by alpha that keeps its density with distance; a sheet in the town beside DEEPMAW.
+- Changed:
+  - `godot/assets/kaiju/gormaul_f0..3.glb`: new. Triangles near / middle / far: 29,792 / 12,042 / 1,420; 30,282 / 12,248 / 1,388; 57,772 / 16,994 / 1,538; 59,118 / 17,400 / 1,612. Pictures: colour and normal 4096 (forms 2, 3) and 2048 (0, 1), the rest half that. Files 6.2, 6.3, 14.1, 14.4 MB. Packed for the card, form 3 takes about 51 MB (sizes of the imported files), without the second skin.
+  - `godot/assets/kaiju/gormaul_f*_hurt, _torn, _when.webp`: made from the new model; the ones on port/next belonged to the old ape's atlas and would have put wounds in the wrong places. `tools/port/kaiju_maps.py` leaves GORMAUL out now, `tools/ape/engine.py` makes them.
+  - `godot/game/Kaiju/KaijuModel.cs`: the material `fur` keeps the engine's own material, like eyes and mouth, because kaiju_skin.gdshader does not cut by alpha (the hair was solid planks). So hair shows no wounds and no charge light.
+  - `tools/port/textures.py`, `kaiju_import.sh`: "preserve alpha test coverage" for GORMAUL's colour. A working copy that ran neither has thinner hair far away.
+  - `godot/game/Kaiju/PairDemo.cs`, `godot/demo/pair.tscn` (new): monsters side by side in the town, by hour and weather.
+  - `tools/ape/`: engine.py (new), large budgets (APE_BIG=1), pictures painted in bands, ears of the titan clearer of its hair, lava on the young one's shoulders. The last two are NOT in the web models.
+- Tests: godot/test 203 PASS, 1 FAIL: "body: GORMAUL R 0.4 turn", slip 2.179 (the old ape had 1.222): the smallest one spinning on the spot slides on its fists, which stand further out than the old ones. Not fixed; walk, stop, hill, kerbs and swimming pass at every size. The web game's tools/test/kaiju.js passes on ab3465f. The other test sets of the port were not run.
+- Looked at, Vulkan Forward+ on a software card: docs/art/port/ape_town.jpg (R 8, 1.2 and 26; day, night, rain, late sun), standing, walking, roaring, wounded and charging in the kaiju scene.
+- Web version: whoever takes the ape into the web beta should merge ba8b7a8, not the head of this branch, because port/next brings web changes marked NOT TESTED YET.
+- Open: the port's roar has no chest beating (angles in js/kaijuAnim.js, DRUM) and does not use the finger bones; the slide above.
+- Not verified: a real graphics card, frame time in the engine, the Windows build, motion by eye.

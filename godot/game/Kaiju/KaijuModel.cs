@@ -24,7 +24,7 @@ public sealed class KaijuModel
         var scene = GD.Load<PackedScene>(path).Instantiate<Node3D>(); bones = Find<Skeleton3D>(scene); pack = KaijuPack.Of(scene, path); var own = new Dictionary<Material, Material>(); var room = new Aabb(new(-2.6f, -1, -4.2f), new(5.2f, 5, 8.4f)); foreach (var s in pack.Shadows) s.CustomAabb = room;
         foreach (var p in pack.Pictures)
         {
-            p.CustomAabb = room; for (int i = 0; i < p.Mesh.GetSurfaceCount(); i++) if (p.Mesh.SurfaceGetMaterial(i) is BaseMaterial3D b) { b.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic; if (b.ResourceName is "eye" or "mouth" or "visor") continue; if (!own.TryGetValue(b, out var g)) { var h = Hide((StandardMaterial3D)b); own[b] = g = h; hides.Add(h); } p.SetSurfaceOverrideMaterial(i, g); }
+            p.CustomAabb = room; for (int i = 0; i < p.Mesh.GetSurfaceCount(); i++) if (p.Mesh.SurfaceGetMaterial(i) is BaseMaterial3D b) { b.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic; if (b.ResourceName is "eye" or "mouth" or "visor" or "fur" /* GORMAUL's hair is cut out of its picture by the alpha, which the hide shader does not do */) continue; if (!own.TryGetValue(b, out var g)) { var h = Hide((StandardMaterial3D)b); own[b] = g = h; hides.Add(h); } p.SetSurfaceOverrideMaterial(i, g); }
         }
         return scene;
     }
