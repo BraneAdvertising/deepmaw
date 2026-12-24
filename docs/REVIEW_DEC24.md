@@ -295,6 +295,103 @@ If time is short, do 1, 2 and 3 first.
 
 
 
+# Shaders: bad numbers
+
+Shader review of godot. I read every shader in shaders/ and speedtest/shaders/, plus most of the C# that feeds the candidates. It was reading only: nothing was run, built or changed. No fault below has been seen on screen and no replacement has been compiled.
+Paths are relative to godot/shaders/.
+
+"Certain" means the maths allows the invalid input and nothing upstream prevents it. How often it shows depends on the card.
+Cause of 1-4: the dot of two unit vectors can round to 1.0000001, so 1 - dot is a hair below 0. That hits single pixels where a surface faces the eye exactly.
+
+## A. NaN, certain, worst first
+
+1. **sea/sea.gdshader:71** (feeds the pow at :94)
+   - When: looking steeply down on water. The player's pitch goes to 1.35 rad (game/Input/Controls.cs:42), so the point straight below can be in the picture.
+   - Seen: fres turns NaN and goes into colour and emission, giving a flickering white ball on the sea.
+   - Fix: `float nv = clamp(dot(normalize(mix(Ns, vec3(0.0, 1.0, 0.0), 0.6 + 0.3 * melt)), Vw), 0.02, 1.0);`
+
+2. **scale/orb.gdshader:24** (feeds the pows at :24, :63, :64, :66)
+   - When/seen: the middle of any planet, moon, rock or star. NaN times air = 0 is still NaN.
+   - Fix: `mu = clamp(dot(N, VIEW), 0.0, 1.0)`
+
+3. **look/far_sea.gdshaderinc:7** (feeds SPECULAR at :9)
+   - When/seen: the sea point right below the eye, from high up or space.
+   - Fix: `float nv = clamp(dot(up, v), 0.02, 1.0)` in place of `max(dot(up, v), 0.02)`; the rest of the line stays.
+
+4. **sea_life/jelly.gdshader:13**
+   - When/seen: every clear animal has a point facing the lens; alpha and emission turn NaN.
+   - Fix: `float rim = pow(max(1.0 - abs(dot(normalize(NORMAL), VIEW)), 0.0), 2.2);`
+
+5. **story/beam.gdshader:6** (police torches)
+   - When: `far` is clamped only in the vertex stage. The cone is 10 m high (game/Story/PoliceView.cs:15), so far is exactly 1 on its end ring and can interpolate past it. blend_add.
+   - Fix: replace `pow(1.0 - far, 1.7)` with `pow(max(1.0 - far, 0.0), 1.7)`
+
+6. **look/bolt.gdshader:18**
+   - When: Bolt.cs:16 sets UV.x to exactly +-1 at the ribbon's edge. Additive and bright.
+   - Fix: `halo = pow(max(1.0 - x, 0.0), 3.0)`
+
+7. **kaiju_jet.gdshader:8**
+   - When: the tip of the jet; FerroxJets.cs:13 gives y exactly 0..1. Additive.
+   - Fix: `fade = pow(max(1.0 - along, 0.0), 1.6)`
+
+8. **pow(negative, 2.0) over whole areas.** Undefined by the language, but many compilers turn it into x*x, so it can look right on one card and break on another. Add `float hump(float a) { return exp(-a * a); }` to both files, then:
+   - scale/cloud.gdshader:21 (half of every comet tail): dust `hump((off - 0.22 * along * along) / (0.05 + 0.22 * max(along, 0.0)))`, gas `hump(off / (0.025 + 0.05 * max(along, 0.0)))`
+   - scale/cloud.gdshader:26 (inside of a sun's arcs): `hump((length(u - m) - size) * 130.0)`
+   - scale/cloud.gdshader:35 (burst stars): `shell = hump((in_ - 0.93) * 6.5), shock = hump((in_ - 1.10) * 34.0)`
+   - scale/orb.gdshader:13 (inside of craters): `rim = hump((d - 1.05) * 4.0)`
+   - scale/orb.gdshader:41 (Jupiter's spot): `hump((r - 1.12) * 5.0)`
+   - scale/orb.gdshader:64 (rim of the black hole): `hump((mu - 0.16) * 16.0)`
+
+9. **sea/life.gdshader:28** (very likely)
+   - When: far from the origin, a pixel on a near animal is smaller than the float step of world position (about 1 mm at 10 km, 8 mm at 100 km). The derivatives become 0 or parallel, and normalize gives NaN.
+   - Seen: white sparks on fins.
+   - Fix: compute the face normal in view space with a guard. Declare in this order: `vec3 n = normalize(wn), fc = mat3(INV_VIEW_MATRIX) * cross(dFdy(VERTEX), dFdx(VERTEX)), face = dot(fc, fc) > 1e-30 ? normalize(fc) : n` and keep the remaining declarations.
+
+## B. Certain, but not NaN
+
+10. **city/ground.gdshader:106 and :111**
+    - When: the texture size passed to lay() changes with distance, so uv = position / size(distance) shears.
+    - Seen: meadow 20-80 m and beach 12-60 m from the lens looks squeezed and slides as the camera moves. Worse the further one is from the town's middle.
+    - Fix :106: `lay(2.0, 3.0, 1.0, g, gn); lay(2.0, 9.0, smoothstep(20.0, 80.0, dist), g, gn);`
+    - Fix :111: `lay(3.0, 1.6, 1.0, s, sn); lay(3.0, 6.0, smoothstep(12.0, 60.0, dist), s, sn);`
+    - Cost: three more texture reads for each.
+
+11. **city/front.gdshaderinc:12 and :19** (same pattern in speedtest/shaders/building.gdshader:34, :41)
+    - When/seen: fwidth of a fract() value jumps at the wrap, giving a faint 1-2 pixel line between bays and storeys.
+    - Fix :12: `w = fwidth(g) * vec2(half_w * 2.0 / bays, 3.5) + 0.004`
+    - Fix :19: `w = fwidth(g.x) * half_w * 2.0 / n + 0.004`
+
+## C. Possible, less sure
+
+- **sin/cos slightly outside -1..1** (Intel cards; from memory, not checked).
+  - sea/beach.gdshaderinc:18: `k = max(0.5 + 0.5 * sin(ph + 0.45 * sin(ph)), 0.0)`
+  - Wrap the base of the pow in `max(..., 0.0)` in kaiju_space.gdshaderinc:13, scale/cloud.gdshader:43 (twice), fx/ray.gdshader:22, sea/jelly.gdshader:7, sea/specks.gdshader:10 (twice).
+- **sea/drift.gdshader:12**, low to medium: age can round to 1. `pow(max(1.0 - d.x, 0.0), 1.4)`
+- **look/sky.gdshader:27**, medium: 0/0 straight down, only at extreme height (about 3.7e10 m, or 3.7e7 m once the Earth is swallowed). `fine = max(min(1.0, 0.42 * sqrt(max(1.0 - dip * dip, 0.0)) / max(dip, 0.05)), 1e-4)`
+- **sea/sea.gdshader:32**, uncertain: with the sea some 4 million m from the origin, p + e == p, so the normal is NaN; normals are coarse from about 1 million m. `e = max(0.10 + 0.012 * away, 1e-6 * max(abs(p.x), abs(p.y)))`. I did not check whether the hero can be that far out while waves are drawn.
+- **Unguarded normalize**, low: scale/orb.gdshader:15, story/beach.gdshader:24, street/person.gdshader:48. Use the guard rock and coral have: `vec3 m = abs(d) * n - g; return dot(m, m) > 1e-30 ? normalize(m) : n;`. sea/sea.gdshader:88 needs the same kind of guard on its cross product.
+- **Very low**: scale/orb.gdshader:48, exact pole of Mars, `normalize(p.xz + 1e-6)`. fx/ray.gdshader:28, looking exactly along the ray.
+- **look/pool.gdshader:7**: on the lowest quality level Lights = 0, so `real` = 0 (Lamps.cs:56) and smoothstep gets equal edges. That is undefined, though in practice it gives 1, which is wanted. Safe: `k = smoothstep(real * 0.65, real * 0.95 + 0.01, distance(c, CAMERA_POSITION_WORLD))`
+- **Missing bend**, medium: sea/splash, sea/spray and sea/thrown do not follow the bent sea. It matters only above 250 m eye height; a splash 5 km off can hang up to about 39 m above the water. Include `../look/ball.gdshaderinc`, then:
+  - splash:25: `vec3 at = ball(MODEL_MATRIX[3].xyz) + c`
+  - spray:8: `vec4 c = VIEW_MATRIX * vec4(ball(MODEL_MATRIX[3].xyz), 1.0)`
+  - thrown:9: end with `VERTEX = bend(VERTEX, MODEL_MATRIX);`
+- **Mip seams**: lay() inside the pavement/road branches of city/ground.gdshader may give thin seams at kerbs on some cards.
+
+## D. Checked and refuted
+
+- look/dome.gdshader:21-22 (0/0 when cv = 0): cover is never below 0.44 (Look.cs:86), so cv stays at about 0.14 or more.
+- city/isle.gdshader:38, city/dust, ruin, puff, shore, blast, deck, mist, rain, grass, plant, rock, car: inputs are clamped, flat or guarded.
+- look/beam.gdshader (head lamps) is already repaired.
+- street/person.gdshader:29, division by k: the crowd sends at least 0.02, and 1 for far figures (CrowdView.cs:55). Not checked for CastView, eaten people, or fx/soldier.gdshader:21.
+- Loops: every one has a constant or uniform limit.
+- Other shaders without bend (story/*, plants/leaffall, sea/coral, sea_life/*, prints) seem to be seen only from low or close, where the drop is about 0. I did not prove this for each.
+- smoothstep with reversed edges is used on purpose throughout. Formally undefined, works in practice.
+
+Do 1-7 first: small clamps that cannot change a valid pixel. Item 8 should look the same wherever it already works; 10 and 11 change the picture, so compare before and after.
+
+
+
 # Views and memory
 
 Read-only review of World, City, Street, SeaLife, Story and Look in godot. Nothing was edited, built, run or committed. Everything below comes from reading the code; nothing was seen on a screen. Paths are relative to that godot folder.
