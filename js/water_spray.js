@@ -55,7 +55,7 @@ void main(){
   }
   gl_Position = projectionMatrix*mv;
 }`;
-const FRAG = `uniform vec3 uTint, uFogC, uCam; uniform float uFogD, uLight, uT, uUnder;
+const FRAG = `uniform vec3 uTint, uFogC, uCam; uniform float uFogD, uLight, uT, uUnder, uThin;
 varying vec2 vQ; varying float vA, vK, vS, vU; varying vec3 vW;
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }
@@ -82,7 +82,7 @@ void main(){
   a *= vA; if (a < 0.004) discard;
   float L = length(vW - uCam), f = 1. - exp(-pow(L*uFogD, 2.)); col = mix(col*mix(1., uLight, uUnder), uFogC, f);
   if (uUnder < 0.5) col = max(col, uFogC);   // above the water: lit by the sky, never darker than the haze behind it
-  gl_FragColor = vec4(col, a);
+  gl_FragColor = vec4(col, a * uThin);   /* LATE: from kilometres up a splash is a thin veil (js/tiers/skydeck.js) */
 }`;
 
 let _mat = null, _warm = null, _no = null;
@@ -91,7 +91,7 @@ export function noSurf() { if (!_no) { _no = new THREE.DataTexture(new Float32Ar
 /** the spray material (one per page; never disposed, so its program stays compiled) */
 export function sprayMat() {
   if (_mat) return _mat;
-  _mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uSea: { value: SEA }, uUnder: { value: 0 }, uTint: { value: new THREE.Color(0xeaf6ff) }, uFogC: { value: new THREE.Color(0xbfd6e6) }, uFogD: { value: 0 }, uCam: { value: new THREE.Vector3() }, uLight: { value: 1 }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uSfT: { value: noSurf() }, uSfW: { value: noSurf() }, uSfC: { value: 1 }, uSfA: { value: new THREE.Vector4(0, 5.6, 60, 0) }, uSfB: { value: new THREE.Vector4(100, 300, 1000, 0) } },
+  _mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uThin: { value: 1 }, uSea: { value: SEA }, uUnder: { value: 0 }, uTint: { value: new THREE.Color(0xeaf6ff) }, uFogC: { value: new THREE.Color(0xbfd6e6) }, uFogD: { value: 0 }, uCam: { value: new THREE.Vector3() }, uLight: { value: 1 }, dmBend: { value: BEND.v }, dmBendM: { value: BEND.m }, uTime: { value: 0 }, uSfT: { value: noSurf() }, uSfW: { value: noSurf() }, uSfC: { value: 1 }, uSfA: { value: new THREE.Vector4(0, 5.6, 60, 0) }, uSfB: { value: new THREE.Vector4(100, 300, 1000, 0) } },
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   return _mat;
 }

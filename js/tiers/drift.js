@@ -18,9 +18,9 @@ export const DRIFT = {
     e.heading += Math.sin(t * 0.37 + e.phase) * (d.turn ?? 0.9) * dt;
     const dx = e.x - hx, dz = e.z - hz; if (dx * dx + dz * dz > rad * rad) e.heading = dampAngle(e.heading, Math.atan2(-dx, -dz), 2.2, dt);
     const nx = e.x + Math.sin(e.heading) * sp * dt, nz = e.z + Math.cos(e.heading) * sp * dt, w = ents.world;
-    const ok = d.keep === 'land' ? w.isLand(nx, nz) : d.keep === 'sea' ? w.heightAt(nx, nz) < -(d.depth ?? 1) : true;
+    const sea = d.keep === 'sea', hh = sea ? w.heightAt(nx, nz) : 0, ok = d.keep === 'land' ? w.isLand(nx, nz) : sea ? hh < -(d.depth ?? 1) : true;
     if (ok) { e.x = nx; e.z = nz; } else e.heading += 2.6 * dt + 0.4;
-    e.yaw = e.heading; e.y = base(ents, e.x, e.z) + (d.h ?? 0); e.oy = d.bob ? Math.sin(t * 1.3 + e.phase) * d.bob : 0;
+    e.yaw = e.heading; e.y = (sea ? 0 /* afloat: no second look at the sea floor */ : base(ents, e.x, e.z)) + (d.h ?? 0); e.oy = d.bob ? Math.sin(t * 1.3 + e.phase) * d.bob : 0;
   },
   path(e, dt, ctx, ents) {
     const d = e.dr, pts = d.pts, n = pts.length; if (!n) return; const sp = d.spd ?? e.spd; let i = e.pi | 0; if (i >= n) i = 0;
@@ -33,6 +33,11 @@ export const DRIFT = {
     const d = e.dr; if (e.th === undefined) e.th = d.a0 ?? Math.atan2(e.z - d.cz, e.x - d.cx); e.th += d.w * dt; if (e.th > TAU) e.th -= TAU; else if (e.th < -TAU) e.th += TAU;
     const c = Math.cos(e.th), s = Math.sin(e.th), sg = d.w < 0 ? -1 : 1; e.x = d.cx + c * d.r; e.z = d.cz + s * d.r; e.yaw = Math.atan2(-s * sg, c * sg);
     e.y = base(ents, e.x, e.z) + (d.h ?? 0);
+  },
+  /** knocked out of its orbit: it flies off, tumbling, slower and slower, and turns back at the edge of the world */
+  loose(e, dt, ctx, ents) {
+    const d = e.dr, k = Math.exp(-0.22 * dt); d.vx *= k; d.vz *= k; e.x += d.vx * dt; e.z += d.vz * dt; const r = Math.hypot(e.x, e.z), L = d.lim ?? 400; if (r > L) { const nx = e.x / r, nz = e.z / r, q = d.vx * nx + d.vz * nz; e.x = nx * L; e.z = nz * L; if (q > 0) { d.vx -= 1.6 * q * nx; d.vz -= 1.6 * q * nz; } }
+    e.yaw += Math.min(2, 0.1 * Math.hypot(d.vx, d.vz)) * dt; e.y = base(ents, e.x, e.z) + (d.h ?? 0);
   },
   spin(e, dt, ctx, ents) {
     const d = e.dr; e.yaw += (d.rate ?? 0.3) * dt; e.oy = d.bob ? Math.sin(ents.t * 0.9 + e.phase) * d.bob : 0;

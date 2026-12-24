@@ -523,7 +523,7 @@ export class Destruction {
   explode(x, y, z, R, power = 1, by = null, src = null) {
     const G = this.game, fx = G.fx; this.dbg.explosions++; const gy = this.gy(x, z), sk = clamp(R / 3, 1, 10);
     fx.fireball(x, Math.max(gy, y - R * 0.3), z, R); fx.shock(x, gy + 0.2, z, R * 3.2, 0.7, 0xffc080, 0.55, 0.15); G.fx.decal(DECAL.scorch, x, z, R * 3.4, (a, b) => this.gy(a, b), Math.random() * TAU, 0.9, 220); if (R >= 3) fx.decal(DECAL.crater, x, z, R * 1.8, (a, b) => this.gy(a, b), Math.random() * TAU, 0.8, 240);
-    fx.glow(x, gy + R * 0.6, z, R * 4.5, 0.6, 0xff8a30, 0.7); if (R >= 3) fx.haze(x, gy + R * 0.5, z, R * 1.6, 2, 0x7a736a);
+    fx.glow(x, gy + R * 0.6, z, R * 4.5, 0.6, 0xff8a30, 0.7); if (R >= 3) fx.haze(x, gy + R * 0.5, z, R * 1.6, 3, 0x7a736a); if (R >= 3.4) fx.front(x, gy, z, Math.min(46, R * 3.4), -0.28 + 0.03 * Math.min(8, R), 0x8f8779);   /* the street stays full of dust for a while: a small front that runs along the open ground and climbs the walls */
     if (!this.quiet) this.sfx('explode', x, z, clamp(R / 8 + 0.35, 0.4, 1), Math.max(1, R * 0.4)); const P = G.player; if (P) { const d = Math.hypot(P.x - x, P.z - z), reach = 60 + R * 14; if (d < reach) fx.addShake(clamp(0.1 + R * 0.05, 0.1, 0.7) * (1 - d / reach)); }
     this.carve(x, y, z, x, y, z, R * 1.15, by, 0.25, 300, 1e9, { heat: 0.9, sk });
     this.charSphere(x, y, z, R * 1.8, 230);
