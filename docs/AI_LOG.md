@@ -4695,3 +4695,21 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Tests on the merged code (port/next e049cce5 with mine):** core 296 passed, city 30, fight 90, modes 31, same 24, sound 10, story 48, net_fights 80, net_giants 84, net_houses 44, quality 14, perf 18, scale 17, 0 FAIL; LOOSE PASS. **net: 2 FAIL** in the story chapter played to the end by two ("what the friend eats counts", "and its meals vanish at once": the friend ate 1); the very same two with the same numbers in port/next without my commits.
 - **Mistake on the way:** `all.sh list` deleted the outputs of a run that was going on; it leaves them alone now. A drawn soak and the tests side by side ran the machine out of memory.
 - **Not verified:** Windows (its heap, and whether giving memory back does anything there), a real card, by hand. No pictures were compared: the grass map is equal place by place, the sea's tiles come from the same code, the flesh and the sounds get the same values.
+## 2026-12-24: late lane (h33/late), smaller pictures for two monsters, half size on Low and Medium, wounds and charge light looked at
+- Who: a cloud session with Claude Code, working for the lead session
+- Branch / commits: `h33/late`: 72e77a4d (pictures), and the commit that holds this entry
+- Goal (lead, 17:58 UTC): SKRITCH and FERROX back to 2048 with the finer triangles; DEEPMAW 4096, but 2048 at most on Low and Medium; look at wounds and charge light on the new pictures.
+- Changed:
+  - `tools/hero/finer.py`, `godot/assets/kaiju/hide/{skritch,ferrox}_f2, f3`: colour and relief stored at 2048. Files of the three species 98 MB (115 before, 69 before the refinement).
+  - `godot/game/Kaiju/KaijuModel.cs`: `Smaller`: on Low and Medium a picture wider than 2048 is read from its second size on; the large one is never read. Counts for GORMAUL too. A change of the level in play counts from the next time a monster's pictures are loaded.
+  - `godot/game/Look/PackDemo.cs`: checks that. `godot/game/Kaiju/PairDemo.cs`: `--wounds=`, `--charge=`.
+  - `godot/shaders/kaiju_skin.gdshader`: near death the "edge" of the wounds covered all whole hide (wound order 0): FERROX turned orange all over, the others got 60% darker. Fixed by one factor; no new uniform.
+  - `tools/ape/paint.py`, `engine.py`, `hide/gormaul_*_{hurt,torn,when}`: his wound order covered the whole body, so his lava went out and his teeth turned red when he was hurt; now only the wounds open, and they are larger.
+  - Sheet: `docs/art/port/wounds_charge.jpg` (wounds 0.5, wounds 1, charge 1).
+- Tests: godot/demo/pack.tscn: half sizes of DEEPMAW and GORMAUL 2048 instead of 4096, 34.4 to 38.1 dB against the original made half as large; FERROX left alone. godot/test and one picture at level Low: see the numbers in the message to the lead of this evening; build 0 errors.
+- Not verified: the half size in a finished package (it relies on the .import files, which the engine needs there too), memory on a real card, programs.sh after the shader change, wounds in a played fight.
+- Note: the web's models were not rebuilt. At the next build of the web's GORMAUL the third channel of the order picture is no longer empty and his wounds are larger; look at them there.
+
+### late lane, addition to the entry above
+- godot/test 278 passed, 0 failed. `tools/port/programs.sh --seconds=25 --r=8` (Free Play, High): RESULT PASS, 0 of 73 pictures waited for new programs, 11 specializations in the background; Hurt 13 times. So the shader change was exercised in a short match. A run of the full 480 s was cut off by me and gave no result.
+- One picture of DEEPMAW at level Low looked at: scales still clear.
