@@ -15,7 +15,8 @@ public static class SeaSpectrum
     public const float WideA = 37, WideB = 7.3f, LoopA = 9, LoopB = 4; public const float Slope = 1.0f;
     static Task<Image[]> a, b; static readonly object gate = new();
     public static void Begin() { lock (gate) { a ??= Task.Run(() => Film(WideA, LoopA, 1.0f, 9, 3)); b ??= Task.Run(() => Film(WideB, LoopB, 0.12f, 1.0f, 8)); } }
-    public static Texture2DArray A() { Begin(); return Pack(a.Result); } public static Texture2DArray B() { Begin(); return Pack(b.Result); }
+    public static Texture2DArray A() { Begin(); return Pack(Await(a)); } public static Texture2DArray B() { Begin(); return Pack(Await(b)); }
+    static Image[] Await(Task<Image[]> t) { var w = System.Diagnostics.Stopwatch.StartNew(); var r = t.Result; Told += $"loading waited {w.ElapsedMilliseconds} ms for it; "; return r; }
     static Texture2DArray Pack(Image[] f) { var t = new Texture2DArray(); t.CreateFromImages(new Godot.Collections.Array<Image>(f)); return t; }
 
     const float G = 9.81f, KM = 370, CM = 0.23f; static float Sq(float x) => x * x; static float Omega(float k) => MathF.Sqrt(G * k * (1 + Sq(k / KM)));
