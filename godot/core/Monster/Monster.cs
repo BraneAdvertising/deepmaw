@@ -11,7 +11,7 @@ public struct Command
     public float MoveX, MoveZ;
     /// <summary>Where the eyes look (yaw 0 = +Z).</summary>
     public float AimYaw, AimPitch;
-    public bool Run, Jump, Bite, Sweep, Breath, Guard, Up, Down;
+    public bool Run, Jump, Bite, Sweep, Breath, Guard, Up, Down, Dash;
 }
 
 /// <summary>One kaiju: walking with weight, jumping, wading, eating, growing. Fights (core/Combat), lost parts (core/Body) and minds (core/Ai) build on it.</summary>
@@ -26,13 +26,17 @@ public sealed class Monster
     public float Stride, SpeedNow, Heavy, TurnNow;    // for the animation: stride in turns, speed in m/s, 0..1 weight, turning -1..1
     public int Form; public int Eaten; public float GrowthMul = 1, SpeedMul = 1;
     public float RootedFor;                           // seconds the feet stay planted (heat ray, tail sweep, being held)
+    /// <summary>The way the body faces while the feet go elsewhere: circling, stepping back, aiming (web: guardYaw). NaN: it faces where it walks.</summary>
+    public float GuardYaw = float.NaN;
+    /// <summary>What wounds, a hold or a limp leave of walking and turning (core/Combat sets them every step).</summary>
+    public float MoveK = 1, TurnK = 1;
     int lastFoot; readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
     { Species = s; X = PrevX = x; Z = PrevZ = z; Yaw = PrevYaw = yaw; R = PrevR = PeakR = r; Mass = StartMass = Growth.MassOf(r); Form = Growth.Form(r); }
 
     public float MaxFood => Growth.EatMax * R;
-    public float Speed => Growth.Speed(R) * SpeedMul * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade);
+    public float Speed => Growth.Speed(R) * SpeedMul * MoveK * (In.Run ? 1.35f : 1) * (1 - (0.2f + 0.18f * Growth.Small(R)) * Wade);
     /// <summary>0 dry, 1 chest deep.</summary>
     public float Wade => Num.Clamp01((Depth - 0.12f * R) / R);
     public float ChestY => Y + 1.35f * R;
@@ -50,17 +54,18 @@ public sealed class Monster
         RootedFor = MathF.Max(0, RootedFor - dt); bool rooted = RootedFor > 0; if (rooted) { ix = iz = il = 0; }
         bool want = il > 0.05f; float sp = Speed, hr = MathF.Min(R, 60);
         Heavy = Num.Damp(Heavy, Air || rooted ? 0 : Num.Smooth(2.5f, 9, hr), 6, dt);
-        float tx = ix * sp, tz = iz * sp, turnMax = Num.Lerp(7, 1.25f, Heavy) / (1 + 0.012f * MathF.Max(0, hr - 9)), hd = 0;
-        if (want) hd = Num.AngDiff(Yaw, MathF.Atan2(ix, iz));
-        if (want && Heavy > 0)
+        float tx = ix * sp, tz = iz * sp, turnMax = Num.Lerp(7, 1.25f, Heavy) / (1 + 0.012f * MathF.Max(0, hr - 9)), hd = 0; bool guard = !float.IsNaN(GuardYaw); turnMax *= TurnK;
+        if (guard) hd = Num.AngDiff(Yaw, GuardYaw); else if (want) hd = Num.AngDiff(Yaw, MathF.Atan2(ix, iz));
+        if (guard && want) { float back = 0.5f - 0.5f * MathF.Cos(Num.AngDiff(Yaw, MathF.Atan2(ix, iz))); tx *= 1 - 0.3f * back; tz *= 1 - 0.3f * back; }   // backwards it is slower than forwards
+        else if (want && Heavy > 0)
         {
             float al = MathF.Max(0, MathF.Cos(hd)), k = il * (0.2f + 0.8f * al * MathF.Sqrt(al));
             tx = Num.Lerp(tx, MathF.Sin(Yaw) * sp * k, Heavy); tz = Num.Lerp(tz, MathF.Cos(Yaw) * sp * k, Heavy);
         }
-        float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : 1);
+        float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
         Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); KnockX = Num.Damp(KnockX, 0, 3.5f, dt); KnockZ = Num.Damp(KnockZ, 0, 3.5f, dt);
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
-        if (want) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
+        if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
         else TurnNow = Num.Damp(TurnNow, 0, 6, dt);
 
         float gait = 1 - 0.55f * Heavy * MathF.Cos(2 * Stride * Num.Tau) * Num.Clamp01(SpeedNow / MathF.Max(0.01f, 0.45f * sp));
@@ -111,6 +116,8 @@ public sealed class Monster
             w.Food.Remove(e);
         }
     }
+    /// <summary>Flesh torn off: it gets smaller, but never smaller than it began.</summary>
+    public void Lose(float mass) { Mass = MathF.Max(MathF.Min(Mass, StartMass), Mass - mass); R = Growth.RadiusOf(Mass); }
     public void Gain(float mass) => Stomach = MathF.Min(Stomach + mass * GrowthMul, Mass * (Growth.StomachMax - 1));
 
     void Digest(World w, float dt)

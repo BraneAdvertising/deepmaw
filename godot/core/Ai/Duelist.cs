@@ -1,0 +1,109 @@
+using System;
+using Deepmaw.Core.Combat;
+using static Deepmaw.Core.Combat.Tuning;
+
+namespace Deepmaw.Core.Ai;
+
+public enum Mood : byte { Approach, Stare, Circle, Watch, Tell, Rush, Recover, Trade, Finish, Back, Evade, Ray }
+
+/// <summary>How a computer rival fights somebody of its own size (web: js/duel.js). Modes say who and when; this says how, through nothing but the commands a player has.
+/// It sees only what its foe STARTS (a bite drawn back, a sweep, a ray), and answers after Skill.Read seconds: rightly with the chance Skill.Dodge, or it is baited.
+/// It keeps the ring of its species, shows its own big attack before it comes, steps back out after an exchange, and stands and trades when it is not left alone.</summary>
+public sealed class Duelist
+{
+    /// <summary>Not every attack is read, even by the best: two that dodge everything never finish.</summary>
+    public static float DodgeShare = 0.8f, HumanShare = 1;
+    /// <summary>How much sooner it comes back at a person than at another computer (share of Skill.Rest).</summary>
+    public static float HumanRest = 0.2f, HumanPunish = 1.2f;
+    public Mood Mood { get; private set; }
+    float t, until, rest, turn = 1, heading, crowd, seenAt = -1, ringK = 1, lastGap, closing, rayFor, stuck, trade, hurry = 1; bool punished; bool seen, wasMine, wasHeld, tired, stared, landed;
+
+    public void Begin() { Set(Mood.Approach); rest = 0; crowd = 0; seen = wasMine = wasHeld = tired = false; seenAt = -1; lastGap = -1; }
+    void Set(Mood m, float length = 0) { Mood = m; t = 0; until = length; }
+
+    public void Step(World w, Brawl g, Fighter a, Fighter v, float dt)
+    {
+        var m = a.M; var o = v.M; ref var c = ref m.In; float run = 0; c.Bite = c.Sweep = c.Breath = c.Jump = c.Guard = c.Dash = false; c.Run = false; c.MoveX = c.MoveZ = 0; a.Braced = false; if (!o.Alive) { m.GuardYaw = float.NaN; return; }
+        float dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, at = MathF.Atan2(dx, dz), reach = Reach(m.R, o.R), ring = a.Style.Ring * reach * ringK, off = MathF.Abs(Num.AngDiff(m.Yaw, at)); t += dt; rest -= dt; rayFor -= dt; hurry = v.Computer ? 1 : HumanRest; if (lastGap < 0) lastGap = d; closing = Num.Damp(closing, (lastGap - d) / dt, 6, dt); lastGap = d;
+        if (a.Holder >= 0 || a.Lock >= 0) { m.GuardYaw = float.NaN; wasHeld |= a.Holder >= 0; return; }
+        if (!a.Able || a.Parts.Headless) { tired = true; m.GuardYaw = float.NaN; return; }
+        if (tired) { tired = false; if (w.Rng.Chance(0.35f + 0.5f * a.Skill.Dodge) && d < 1.4f * reach) Attack(w, a, true); else Out(w, a); }
+        bool mine = a.Attack != Combat.Attack.None; if (mine) { landed = !a.Missed; wasMine = true; seenAt = -1; return; }
+        if (wasMine) { wasMine = false; After(w, a, v, d, reach); }
+        if (wasHeld) { wasHeld = false; if (w.Rng.Chance(0.5f)) Attack(w, a, true); else Out(w, a); }
+        if (a.SweepT >= 0) return;
+        crowd = d < 0.95f * reach ? crowd + dt : MathF.Max(0, crowd - 1.5f * dt);
+        Sense(w, g, a, v, d, reach, dt);
+        if (v.Down > 0 && Mood != Mood.Finish) Set(Mood.Finish); else if (v.Down <= 0 && Mood == Mood.Finish) Out(w, a);
+
+        float want = at, pace = 1; bool guard = true;
+        switch (Mood)
+        {
+            case Mood.Approach:   // from afar it runs, facing where it goes; near the ring it takes its guard
+                guard = d < 2.2f * reach; run = d > 2.6f * reach ? 1 : 0; want = at + (d > 1.6f * reach ? a.Style.Flank * turn : 0); if (d > 1.15f * reach && closing < 0.25f * m.Speed && v.M.SpeedNow > 0.4f * v.M.Speed)   // it runs away: a leap after it, or the ray in its back
+                {
+                    if (d < 1.3f * reach + DashFar * m.R && off < 0.5f && g.CanDash(a) && w.Rng.Chance((1 + 3 * a.Skill.Aggression) * dt)) { c.Dash = true; Set(Mood.Rush, 1.4f); heading = at; break; }
+                    if (d < 0.85f * RayLength(m.R, a.RayLevel) && off < 0.6f && a.Heat > 0.5f && g.CanFire(a) && w.Rng.Chance((0.4f + 1.6f * a.Style.Ray) * dt)) { Set(Mood.Ray, w.Rng.Range(1.6f, 2.8f)); break; }
+                }
+                if (d < 1.25f * ring) { if (!stared && w.Rng.Chance(0.7f)) Set(Mood.Stare, w.Rng.Range(0.7f, 1.3f)); else Ring(w, a); stared = true; } break;
+            case Mood.Stare: pace = 0; if (t > until || d < 0.9f * reach) Ring(w, a); break;
+            case Mood.Circle:
+                { float need = (d - ring) / reach; want = at + turn * MathF.PI / 2 * Num.Clamp01(1 - MathF.Abs(need) * 1.4f); if (need < -0.12f) want = at + turn * (MathF.PI / 2 + 1.1f * Num.Clamp01(-need * 2.5f)); pace = MathF.Min(1, a.Style.Pace + 0.8f * MathF.Abs(need)); if (d > 2 * ring) { Set(Mood.Approach); break; } if (Blocked(m, dt)) turn = -turn; if (t > until) Choose(w, g, a, v, d, reach, off); break; }
+            case Mood.Watch: pace = d < 0.9f * ring ? 0.5f : 0; want = at + MathF.PI; a.Braced = m.Species == Species.Ferrox || v.Winding; if (t > until) Choose(w, g, a, v, d, reach, off); break;
+            case Mood.Tell:   // the warning before the big one: rooted, and at the end it no longer turns
+                pace = 0; if (t < 0.7f * until) heading = at; if (t > until) { Set(Mood.Rush, 2.6f); run = 1; } break;
+            case Mood.Rush:
+                run = 1; if (t < 0.35f || a.Skill.Aggression > 0.8f) heading += Num.AngDiff(heading, at) * MathF.Min(1, 3 * dt); want = heading; guard = false; if (d > 1.2f * reach && d < reach + DashFar * m.R && off < 0.4f && g.CanDash(a) && w.Rng.Chance((a.Style.Turns ? 4 : 1.6f) * dt)) c.Dash = true; if (d < 0.92f * reach && off < 0.75f && a.Rest <= 0) { c.Bite = true; break; } if (t > until || t > 0.4f && MathF.Cos(Num.AngDiff(heading, at)) < 0.1f) Set(Mood.Recover, 0.7f * a.Skill.Rest); break;
+            case Mood.Recover: pace = 0; guard = false; if (t > until) Out(w, a); break;   // it missed: a moment to punish it
+            case Mood.Trade:
+                pace = d > 0.8f * reach ? 0.8f : 0; trade -= dt; if (d < 0.95f * reach && off < 0.7f && a.Rest <= 0 && rest <= 0) { c.Bite = true; rest = a.Skill.Rest * hurry * w.Rng.Range(0.25f, 0.7f); } else if (d < 0.9f * reach && w.Rng.Chance(0.7f * a.Style.Sweep * dt)) c.Sweep = true; if (d > 1.6f * reach || trade < 0) Out(w, a); break;
+            case Mood.Finish:
+                guard = false; run = d > 1.5f * reach ? 1 : 0; pace = d < 0.62f * (m.R + o.R) * 1.1f ? 0.1f : 1; if (v.Fall <= 0 && d < 0.9f * reach && off < 0.7f && a.Rest <= 0) c.Bite = true; break;
+            case Mood.Back:
+                want = at + MathF.PI + 0.35f * turn; guard = !a.Style.Turns || d < 0.9f * reach; pace = a.Style.BackPace; if (a.Style.Turns) run = 1; if (t > until || d > 1.35f * ring) { if (rest <= 0 && d < 1.3f * ring && w.Rng.Chance(0.4f)) Choose(w, g, a, v, d, reach, off); else Ring(w, a); } break;
+            case Mood.Evade: want = at + turn * (MathF.PI / 2 + 0.75f); run = 1; pace = 1; if (t > until) { if (d < 1.15f * reach && (v.Phase == Phase.Recoil || v.Missed || v.SweepT >= 0) && !v.Sweeping) Attack(w, a, true); else Ring(w, a); } break;
+            case Mood.Ray:
+                pace = 0; if (!g.CanFire(a) && a.RayTime <= 0 || t > until || d < 0.85f * reach || off > 1.2f) { rayFor = w.Rng.Range(8, 13) / (0.7f + a.Style.Ray); Set(Mood.Watch, 0.2f); break; }
+                float err = (0.11f - 0.09f * a.Skill.Aggression) * (0.55f + 0.75f * MathF.Exp(-0.9f * a.RayTime)), q = w.Time * 1.7f + 2.1f * m.Id; c.Breath = true; c.AimYaw = at + err * MathF.Sin(q); c.AimPitch = MathF.Atan2(o.Y + 1.1f * o.R - (m.Y + 1.75f * m.R), MathF.Max(1, d - 0.95f * m.R)) + 0.6f * err * MathF.Sin(1.37f * q + 1); break;
+        }
+        if (crowd > a.Style.Grit * (0.5f + a.Skill.Read) && Mood is Mood.Circle or Mood.Watch or Mood.Back or Mood.Stare) { crowd = 0; trade = w.Rng.Range(1.6f, 3.4f); Set(Mood.Trade); }   // it is not left alone: it stands its ground
+        if (Shore(w, m, ref want)) pace = MathF.Max(pace, 0.4f);
+        c.Run = run > 0; c.MoveX = MathF.Sin(want) * pace; c.MoveZ = MathF.Cos(want) * pace; if (Mood != Mood.Ray || a.RayTime <= 0) m.GuardYaw = guard ? at : float.NaN;
+    }
+
+    void Ring(World w, Fighter a) { ringK = w.Rng.Range(0.92f, 1.12f); if (w.Rng.Chance(0.4f)) turn = -turn; Set(Mood.Circle, w.Rng.Range(a.Style.CircleMin, a.Style.CircleMax) * MathF.Sqrt(a.Skill.Rest)); }
+    void Out(World w, Fighter a) { if (w.Rng.Chance(0.4f)) turn = -turn; Set(Mood.Back, a.Style.BackTime * w.Rng.Range(0.8f, 1.3f)); rest = a.Skill.Rest * hurry * w.Rng.Range(0.5f, 1.3f); }
+    void Attack(World w, Fighter a, bool snap) { heading = a.M.Yaw; if (snap) Set(Mood.Rush, 1.2f); else Set(Mood.Tell, a.Style.Tell * (0.6f + a.Skill.Wind) * SizeTime(a.M.R)); }
+    /// <summary>What to do next when it has circled or watched long enough.</summary>
+    void Choose(World w, Brawl g, Fighter a, Fighter v, float d, float reach, float off)
+    {
+        if (rest > 0) { if (Mood == Mood.Circle && w.Rng.Chance(0.45f)) Set(Mood.Watch, w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax) * a.Skill.Rest); else Ring(w, a); return; }
+        if (rayFor <= 0 && off < 0.6f && d > 1.15f * reach && d < 0.85f * RayLength(a.M.R, a.RayLevel) && a.Heat > 0.5f && g.CanFire(a) && w.Rng.Chance(a.Style.Ray)) { Set(Mood.Ray, w.Rng.Range(1.3f, 2.4f)); return; }
+        if (d < 1.05f * reach && g.CanSweep(a) && w.Rng.Chance(0.45f * a.Style.Sweep)) { a.M.In.Sweep = true; rest = 0.5f; Ring(w, a); return; }
+        bool weary = v.Health < 0.4f || v.Stun > 0 || v.Phase == Phase.Recoil && v.Attack != Combat.Attack.None; if (weary || w.Rng.Chance(0.35f + 0.6f * a.Skill.Aggression)) Attack(w, a, !w.Rng.Chance(a.Style.Lunge)); else if (w.Rng.Chance(0.5f)) Set(Mood.Watch, w.Rng.Range(a.Style.HoldMin, a.Style.HoldMax)); else Ring(w, a);
+    }
+    void After(World w, Fighter a, Fighter v, float d, float reach)
+    {
+        if (v.Down > 0) { Set(Mood.Finish); return; } if (!landed) { Set(Mood.Recover, 0.55f * a.Skill.Rest); return; }
+        if (w.Rng.Chance(a.Style.Second) && d < 1.1f * reach) { rest = 0; trade = 1.5f; Set(Mood.Trade); return; } Out(w, a);
+    }
+    /// <summary>The foe starts something: seen after Read seconds, answered rightly with the chance Dodge. FERROX plants its feet instead of stepping aside.</summary>
+    void Sense(World w, Brawl g, Fighter a, Fighter v, float d, float reach, float dt)
+    {
+        /* its jaws are still closing after a bite: the moment to strike back */
+        bool open = v.Attack != Combat.Attack.None && v.Phase == Phase.Recoil || v.SweepT > v.SweepWind + v.SweepTurn; if (!open) punished = false;
+        else if (!punished && d < 1.25f * reach && a.Rest <= 0 && Mood is not (Mood.Rush or Mood.Tell or Mood.Trade or Mood.Finish)) { punished = true; if (w.Rng.Chance((v.Computer ? 0.15f : HumanPunish) * (0.6f + a.Skill.Aggression))) { Attack(w, a, true); return; } }
+        bool danger = v.Winding && (v.Attack == Combat.Attack.None ? d < 1.15f * Brawl.SweepReach(v.M, a.M) : v.Victim == a.M.Id) || v.Beam.Hit == a.M.Id && v.Beam.Lit;
+        if (!danger) { seen = false; seenAt = -1; return; } if (seen) return; if (seenAt < 0) { seenAt = 0; return; } seenAt += dt; if (seenAt < a.Skill.Read * 0.6f) return; seen = true;
+        if (!w.Rng.Chance((v.Computer ? DodgeShare : HumanShare) * a.Skill.Dodge)) return; if (Mood is Mood.Rush or Mood.Tell && w.Rng.Chance(a.Style.Meet)) return;   // it meets the attack head-on
+        if (Plants(a, w)) { a.Braced = true; Set(Mood.Watch, 0.7f); return; } if (w.Rng.Chance(0.5f)) turn = -turn; Set(Mood.Evade, w.Rng.Range(0.35f, 0.6f) * SizeTime(a.M.R));
+    }
+    static bool Plants(Fighter a, World w) => a.M.Species == Species.Ferrox ? w.Rng.Chance(0.7f) : w.Rng.Chance(0.15f);
+    /// <summary>It wants to walk and does not get anywhere.</summary>
+    bool Blocked(Monster m, float dt) { stuck = m.SpeedNow > 0.05f * m.Speed && MathF.Abs(m.X - m.PrevX) + MathF.Abs(m.Z - m.PrevZ) < 0.1f * m.SpeedNow * dt ? stuck + dt : 0; if (stuck < 0.5f) return false; stuck = 0; return true; }
+    /// <summary>Not backwards into the sea.</summary>
+    static bool Shore(World w, Monster m, ref float want)
+    {
+        float s = 3 * m.R; if (w.Island.HeightAt(m.X + MathF.Sin(want) * s, m.Z + MathF.Cos(want) * s) > -0.4f * m.R) return false; float home = MathF.Atan2(-m.X, -m.Z); if (MathF.Cos(Num.AngDiff(want, home)) > 0.2f) return false; want += Num.AngDiff(want, home) * 0.7f; return true;
+    }
+}
