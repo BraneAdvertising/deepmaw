@@ -32,10 +32,15 @@ public partial class SoundProof : Node3D
         if (w.Match.Hunters.Bites > bangs) { bangs = w.Match.Hunters.Bites; GD.Print($"BITTEN at {s:F1} s"); }
     }
     /// <summary>chase: a survival round in which the first hunter is set on the person at 8 s and loses it at 20 s.</summary>
-    SurvivalGame walk; static MatchSetup Setup_() { var su = Core.Modes.Setup.Survival(7); return new MatchSetup { Seed = 7, Hour = 21, Rules = su }; }
+    SurvivalGame walk; static MatchSetup Setup_() { var su = Core.Modes.Setup.Survival(7); su.Length = Main.ArgF("length", su.Length); return new MatchSetup { Seed = 7, Hour = 21, Rules = su }; }
     void Hunted()
     {
         var g = walk.Game; if (g == null || g.Hunters.Count == 0) return; var h = g.Hunters[0]; var p = g.Person; float s = g.World.Time;
+        if (Main.Arg("whole") != null)   /* a whole round: nobody eats the person, and every 40 s another hunter is set on it for 18 s, from 10, 25 and 60 m */
+        {
+            p.Safe = 2; int k = (int)(s / 40); float u = s % 40; h = g.Hunters[k % g.Hunters.Count]; if (u > 12 && bangs <= k) { bangs = k + 1; float far = new[] { 25f, 10, 60 }[k % 3]; h.M.X = h.M.PrevX = p.X + far; h.M.Z = h.M.PrevZ = p.Z; h.Prey = p.No; h.State = Core.Modes.Hunt.Chase; h.T = 60; GD.Print($"SEEN at {s:F1} s, {far} m"); }
+            if (bangs == k + 1 && u is > 12 and < 30) { h.X = p.X; h.Z = p.Z; h.SeenAt = g.Elapsed; p.WantSprint = true; } if (u > 30 && seen <= k) { seen = k + 1; h.State = Core.Modes.Hunt.Feed; h.BlindTill = g.Elapsed + 20; GD.Print($"LOST at {s:F1} s"); } return;
+        }
         if (s > 8 && !asked) { asked = true; h.M.X = h.M.PrevX = p.X + Main.ArgF("far", 25); h.M.Z = h.M.PrevZ = p.Z; h.Prey = p.No; h.X = p.X; h.Z = p.Z; h.SeenAt = g.Elapsed; h.T = 30; h.State = Core.Modes.Hunt.Chase; GD.Print($"SEEN at {s:F1} s"); }
         if (asked && s < 20) { p.Safe = 2; p.WantSprint = true; h.SeenAt = g.Elapsed; } if (s > 20 && seen == 0) { seen = 1; h.State = Core.Modes.Hunt.Feed; h.BlindTill = g.Elapsed + 60; GD.Print($"LOST at {s:F1} s"); }
     }
