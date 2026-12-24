@@ -7,9 +7,9 @@ namespace Deepmaw;
 /// <summary>Mouse, keys and gamepad become one Command. Actions live in Godot's input map, so the settings screen can change them.</summary>
 public partial class Controls : Node
 {
-    readonly ChaseCamera camera; Vector2 mouse; readonly System.Collections.Generic.Dictionary<string, double> press = new();
+    readonly ChaseCamera camera; Vector2 mouse; readonly System.Collections.Generic.Dictionary<string, ulong> press = new();
     /// <summary>A press lasts a few pictures: at 144 a second not every picture has a step of the rules. The rules take it once.</summary>
-    bool Press(string a) { if (!InputMap.HasAction(a)) return false; if (Input.IsActionJustPressed(a)) press[a] = 0.05; else if (press.TryGetValue(a, out var t)) press[a] = t - GetProcessDeltaTime(); return press.TryGetValue(a, out var left) && left > 0; }
+    bool Press(string a) { if (!InputMap.HasAction(a)) return false; ulong now = Time.GetTicksMsec(); if (Input.IsActionJustPressed(a)) press[a] = now + 50; return press.TryGetValue(a, out var end) && now < end; }
     public float MouseSpeed = 0.0026f, StickSpeed = 2.6f; public bool InvertY;
     public Controls() { }
     public Controls(ChaseCamera c) { camera = c; }

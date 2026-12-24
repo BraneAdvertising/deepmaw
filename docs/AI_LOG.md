@@ -2490,3 +2490,19 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 **Tests:** core, city, fight, scale, sound, story, quality: no FAIL. **Failing:** modes (newcomer's win rates 90 / 59 / 35 %, 1 FAILED) and tools/port/net_test (3 FAIL: 1 of 7726 things eaten differently, twice; 19 corrections a second in a scuffle). The same failures with the same numbers come from an untouched copy of origin/port/next 9db6212, so they came in with that state, not with this merge; not repaired here.
 Before the merge of 9db6212 all nine programs passed, and plain starts on foot and as a duel played and closed by themselves (exit 0). After it only the two pictures were made (exit 0, no errors).
 **Pictures:** docs/art/port/game_walk3.jpg, game_duel.jpg.
+
+## 2026-12-24 Port, interface lane (branch h33/ui): gamepad, living title, first five minutes, accessibility; story and Survival in the real game
+- Goal (lead): gamepad through everything with pictures and remapping; a title with the real engine scene; the coach for the engine version; accessibility. Also: messages of the fight, story and modes lanes.
+- Merged h33/fight, h33/online, port/next (town, sky, quality levels, story).
+- Gamepad: game/Ui/Glyph.cs draws keys, mouse and buttons, whichever device was used last; every button can be changed (triggers too), a button in use changes places; trembling when hurt or caught.
+- Title: game/Ui/TitleStage.cs (island, one DEEPMAW, slow camera, hour of the wall clock), the still picture stays until it is ready; Quality's first warm-up happens there. game/Ui/Ahead.cs loads models in the background; START to match 1.9 s instead of 3.4 s (software machine, before the merge of the town; not measured again after it). A sign says Loading.
+- Coach: new lessons (caught, core, worn-out rival, dive, first power, heat of the ray, guard), a key to skip one, hints can be off. Bug found by the check: in Survival "Move" stood in the way of "It has seen you"; urgent lines come first now.
+- Accessibility: press once or hold (run, guard, crouch, ray), hold instead of quick presses, flashing off (story flash, Survival's lights), camera shake is really applied now (the setting did nothing before), a bounty is a star and a prize a diamond, not only another colour.
+- Story from the title (list, checkpoint, start over), chapters end on the interface's end screen (game/Story/StoryGame.cs, offered by the story lane). "Chapter 3 is open" is said only if it can be played.
+- Survival in the real town with its people and traffic: street start, parked cars and lids along the real streets, helicopter lands in a street.
+- Fixed: the new KaijuView found its ground only under Main, so monsters were invisible in Survival and on the title; online and the story had the same call. It has a constructor with the World now (game/Kaiju/KaijuView.cs, kaiju lane). Stomp and Atomic Breath had no input at all (reported by the fight lane): game/Input/Controls.cs, and a check that every action reaches the rules.
+- Tests on the final code: interface demo 61 checks PASS; godot/test 52 passed; test/fight, test/modes, test/story all passed; net_proof REAL=1 all passed; host and guests through the menu.
+- Pictures: docs/art/port/ui_title_pad_survival.jpg.
+- Not verified: anything by hand, a real gamepad (events were made by the program), trembling, a real graphics card, cost of the title scene, that Survival is as hard in the real town as the modes lane measured on its stand-in (houses now stop the monsters), the chapter-failed screen by eye, sound.
+- Seen, not mine: in the duel at 1:08 the camera is inside the hero's head when a wall is behind it.
+- Open: the small map shows only the first island (wish of the modes lane); World scale as a choice; online does not carry Dash, Stomp and Atomic; the person, parked cars, lids and helicopter are still plain shapes.
