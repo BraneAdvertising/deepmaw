@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Deepmaw.Core;
 
@@ -41,6 +42,10 @@ public sealed class Breaking : ISystem
     public readonly List<Fall> Falls = new();
     /// <summary>Falls that landed and blows since the picture last looked; the picture clears them.</summary>
     public readonly List<Blow> Blows = new(64); public readonly List<Fall> Landed = new(8);
+    /// <summary>A house being judged on a worker thread. The verdict is used Delay steps later, never sooner, so that fast and slow computers break the same rooms in the same step.</summary>
+    sealed class Verdict { public House House; public int By, Seen, Cut; public bool Go; public long Due; public Task Work; public readonly List<int> Loose = new(), Weak = new(); public Action Run; public Verdict() { Run = () => { var s = Still; Statics.Loose(s, Loose); if (Loose.Count > 0) foreach (int k in Loose) s.Take(k); Cut = Statics.Weak(s, Weak); }; } public House Still; }
+    const int Delay = 6;
+    readonly List<Verdict> court = new(); readonly Stack<Verdict> idle = new();
     readonly Queue<(int House, int By)> judge = new(); readonly HashSet<int> waiting = new();
     readonly List<(int House, int By, float Time)> strained = new();
     public int StrainedCount => strained.Count;
@@ -48,8 +53,6 @@ public sealed class Breaking : ISystem
     int falls; float biteIn; public double Wrecked, Eaten, Rubble;
 
     public Breaking(World w, IHouses t) { world = w; town = t; }
-
-    House Open(int id) { if (!Houses.TryGetValue(id, out var h)) Houses[id] = h = town.Open(id); return h; }
 
     /// <summary>Takes the rooms within r of the line a-b out of every house there. Returns how many; nothing is paid here.</summary>
     public int Strike(BlowKind kind, float ax, float ay, float az, float bx, float by, float bz, float r, int who, int most = 400)
@@ -74,11 +77,12 @@ public sealed class Breaking : ISystem
     public void Step(World w, float dt)
     {
         if ((biteIn -= dt) <= 0) { biteIn = 0.05f; for (int i = 0; i < w.Monsters.Count; i++) if (w.Monsters[i].Alive) Bite(w.Monsters[i]); }
-        for (int left = 2; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); waiting.Remove(id); Judge(Houses[id], by); }
-        for (int i = strained.Count - 1, let = 1; i >= 0; i--)
+        for (int left = 4; left > 0 && judge.Count > 0; left--) { var (id, by) = judge.Dequeue(); if (InCourt(id)) { judge.Enqueue((id, by)); continue; } waiting.Remove(id); if (Houses[id].Count > 0) Sue(Houses[id], by, false); }
+        for (int i = 0, let = 1; i < court.Count && let > 0; i++) { var v = court[i]; if (v.Due > w.Tick) continue; v.Work.Wait(); court.RemoveAt(i--); let--; Sentence(v); idle.Push(v); }
+        for (int i = strained.Count - 1; i >= 0; i--)
         {
-            var s = strained[i]; if ((s.Time -= dt) > 0 || let == 0) { strained[i] = s; continue; }
-            strained.RemoveAt(i); var h = Houses[s.House]; if (h.Count == 0) continue; int cut = Statics.Weak(h, rooms); if (rooms.Count == 0) continue; let--; Release(h, s.By, cut >= 0); Again(h, s.By);
+            var s = strained[i]; if ((s.Time -= dt) > 0 || InCourt(s.House)) { strained[i] = s; continue; }
+            strained.RemoveAt(i); var h = Houses[s.House]; if (h.Count > 0) Sue(h, s.By, true);
         }
         for (int i = Falls.Count - 1; i >= 0; i--) if (Move(Falls[i], dt)) { var f = Falls[i]; Falls.RemoveAt(i); Land(f); }
     }
@@ -90,12 +94,21 @@ public sealed class Breaking : ISystem
         if (n > 0) { m.Gain(n * RoomMass * Feeds); Eaten += n * RoomMass; }
     }
 
-    void Judge(House h, int by)
+    bool InCourt(int id) { foreach (var v in court) if (v.House.Id == id) return true; return false; }
+    /// <summary>Asks what cannot hold. go: the notice is over, what is weak comes down at once.</summary>
+    void Sue(House h, int by, bool go)
     {
-        if (h.Count == 0) return; Statics.Loose(h, rooms); if (rooms.Count > 0) { Release(h, by, false); if (h.Count == 0) return; }
-        for (int i = 0; i < strained.Count; i++) if (strained[i].House == h.Id) return;
-        Statics.Weak(h, rooms); if (rooms.Count > 0) strained.Add((h.Id, by, Statics.Notice(rooms.Count)));
+        var v = idle.Count > 0 ? idle.Pop() : new Verdict(); v.House = h; v.Still = h.Still(); v.By = by; v.Go = go; v.Seen = h.Version; v.Due = world.Tick + Delay; v.Work = Task.Run(v.Run); court.Add(v);
     }
+    void Sentence(Verdict v)
+    {
+        var h = v.House; bool changed = h.Version != v.Seen; if (Those(h, v.Loose)) Release(h, v.By, false);
+        if (v.Go) { if (Those(h, v.Weak)) Release(h, v.By, v.Cut >= 0); Again(h, v.By); return; }
+        if (v.Weak.Count > 0 && h.Count > 0) { bool told = false; foreach (var s in strained) told |= s.House == h.Id; if (!told) strained.Add((h.Id, v.By, Statics.Notice(v.Weak.Count))); }
+        if (changed) Again(h, v.By);
+    }
+    /// <summary>Those of the rooms that are still there, into the working list.</summary>
+    bool Those(House h, List<int> from) { rooms.Clear(); foreach (int k in from) if (h.Cells[k] != 0) rooms.Add(k); return rooms.Count > 0; }
 
     /// <summary>The rooms in the list leave the house, each connected group as one falling mass.</summary>
     void Release(House h, int by, bool crushed)

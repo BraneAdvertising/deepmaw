@@ -10,6 +10,8 @@ public enum FoodKind : byte { Person, Car, Truck, Tree, Lamp, Bench, Boat, Anima
 public sealed class Food
 {
     public const float GridCell = 16;
+    /// <summary>From this size on a thing belongs to the open sea (ships, houses of far towns, islands): those lie in a grid of their own, 1 km a cell, out to 50 km.</summary>
+    public const float Large = 20, LargeCell = 1000, LargeHalf = 50000; const int LargeSide = 101; int[] headL; float maxL;
     public int Count { get; private set; }
     public float[] X = new float[1024], Y = new float[1024], Z = new float[1024], Yaw = new float[1024], Size = new float[1024], Mass = new float[1024];
     public byte[] Kind = new byte[1024]; public bool[] Alive = new bool[1024];
@@ -20,26 +22,29 @@ public sealed class Food
 
     public Food(float worldHalf) { half = worldHalf; side = (int)MathF.Ceiling(2 * half / GridCell) + 1; head = new int[side * side]; Array.Fill(head, -1); }
 
+    int LargeAt(float x, float z) => -2 - (Math.Clamp((int)((z + LargeHalf) / LargeCell), 0, LargeSide - 1) * LargeSide + Math.Clamp((int)((x + LargeHalf) / LargeCell), 0, LargeSide - 1));
     int CellAt(float x, float z) => Math.Clamp((int)((z + half) / GridCell), 0, side - 1) * side + Math.Clamp((int)((x + half) / GridCell), 0, side - 1);
 
     public int Add(FoodKind kind, float x, float y, float z, float yaw, float size, float massMul = 1)
     {
         if (Count == X.Length) Grow();
         int i = Count++; X[i] = x; Y[i] = y; Z[i] = z; Yaw[i] = yaw; Size[i] = size; Mass[i] = Growth.MassOf(size) * massMul; Kind[i] = (byte)kind; Alive[i] = true;
-        MaxSize = MathF.Max(MaxSize, size); maxSolid = MathF.Max(maxSolid, Solid(i)); Link(i, CellAt(x, z)); return i;
+        if (size >= Large) { if (headL == null) { headL = new int[LargeSide * LargeSide]; Array.Fill(headL, -1); } maxL = MathF.Max(maxL, size); Link(i, LargeAt(x, z)); } else { MaxSize = MathF.Max(MaxSize, size); Link(i, CellAt(x, z)); }
+        maxSolid = MathF.Max(maxSolid, Solid(i)); return i;
     }
     void Grow()
     {
         int n = X.Length * 2; Array.Resize(ref X, n); Array.Resize(ref Y, n); Array.Resize(ref Z, n); Array.Resize(ref Yaw, n); Array.Resize(ref Size, n); Array.Resize(ref Mass, n); Array.Resize(ref Kind, n); Array.Resize(ref Alive, n); Array.Resize(ref Felled, n); Array.Resize(ref FallYaw, n); Array.Resize(ref next, n); Array.Resize(ref cellOf, n);
     }
-    void Link(int i, int c) { cellOf[i] = c; next[i] = head[c]; head[c] = i; }
+    ref int Head(int c) => ref (c <= -2 ? ref headL[-2 - c] : ref head[c]);
+    void Link(int i, int c) { cellOf[i] = c; ref int h = ref Head(c); next[i] = h; h = i; }
     void Unlink(int i)
     {
-        int c = cellOf[i], p = head[c]; if (p == i) { head[c] = next[i]; return; }
+        int c = cellOf[i]; ref int h = ref Head(c); int p = h; if (p == i) { h = next[i]; return; }
         while (p >= 0) { if (next[p] == i) { next[p] = next[i]; return; } p = next[p]; }
     }
     /// <summary>Moves a thing; only touches the grid when it changes cell.</summary>
-    public void Move(int i, float x, float y, float z, float yaw) { X[i] = x; Y[i] = y; Z[i] = z; Yaw[i] = yaw; int c = CellAt(x, z); if (c != cellOf[i]) { Unlink(i); Link(i, c); } }
+    public void Move(int i, float x, float y, float z, float yaw) { X[i] = x; Y[i] = y; Z[i] = z; Yaw[i] = yaw; int c = Size[i] >= Large ? LargeAt(x, z) : CellAt(x, z); if (c != cellOf[i]) { Unlink(i); Link(i, c); } }
     public void Remove(int i) { if (!Alive[i]) return; Alive[i] = false; Unlink(i); }
 
     /// <summary>Radius of what a body bumps into: a trunk, a rock. 0: nothing in the way (bushes, saplings, a tree that lies).</summary>
@@ -62,9 +67,15 @@ public sealed class Food
         return n;
     }
     /// <summary>Fills found with everything alive whose edge lies within r of the point; returns how many.</summary>
-    public int Near(float x, float z, float r, Span<int> found)
+    /// <param name="least">things all smaller than this are not looked for: a giant does not search the lawn</param>
+    public int Near(float x, float z, float r, Span<int> found, float least = 0)
     {
-        int n = 0; float q = r + MaxSize;
+        int n = 0; float q = r + maxL; if (headL != null)
+        {
+            int a0 = Math.Clamp((int)((x - q + LargeHalf) / LargeCell), 0, LargeSide - 1), a1 = Math.Clamp((int)((x + q + LargeHalf) / LargeCell), 0, LargeSide - 1), b0 = Math.Clamp((int)((z - q + LargeHalf) / LargeCell), 0, LargeSide - 1), b1 = Math.Clamp((int)((z + q + LargeHalf) / LargeCell), 0, LargeSide - 1);
+            for (int j = b0; j <= b1; j++) for (int i = a0; i <= a1; i++) for (int e = headL[j * LargeSide + i]; e >= 0; e = next[e]) { float dx = X[e] - x, dz = Z[e] - z, rr = r + Size[e]; if (dx * dx + dz * dz < rr * rr) { found[n++] = e; if (n == found.Length) return n; } }
+        }
+        if (MaxSize < least) return n; q = r + MaxSize;
         int i0 = Math.Clamp((int)((x - q + half) / GridCell), 0, side - 1), i1 = Math.Clamp((int)((x + q + half) / GridCell), 0, side - 1);
         int j0 = Math.Clamp((int)((z - q + half) / GridCell), 0, side - 1), j1 = Math.Clamp((int)((z + q + half) / GridCell), 0, side - 1);
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++)

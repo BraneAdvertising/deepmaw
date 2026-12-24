@@ -12,7 +12,7 @@ Bits(); Snapshots();
 if (args.Length > 0 && args[0] == "trees") { Trees(); return bad; }
 if (args.Length == 0 || args[0] != "real") foreach (var (name, d, j, l) in new[] { ("good line", 0.005, 0.002, 0.0), ("60 to 90 ms each way, 2 % lost", 0.06, 0.03, 0.02), ("120 to 180 ms each way, 10 % lost", 0.12, 0.06, 0.10) }) Match(name, d, j, l);
 foreach (var (r, d, j, l) in new[] { (0.4f, 0.005, 0.002, 0.0), (0.4f, 0.06, 0.03, 0.03), (12f, 0.06, 0.03, 0.03), (40f, 0.1, 0.05, 0.05) }) Real(r, d, j, l);
-Trees(); Scuffle(); Seats(); Fair(); Rubbish(); Memory();
+Trees(); Scuffle(); Stalls(); Seats(); Fair(); Rubbish(); Memory();
 Console.WriteLine(bad == 0 ? "all passed" : bad + " FAIL"); return bad == 0 ? 0 : 1;
 
 void Bits()
@@ -98,6 +98,17 @@ void Scuffle()
     for (int i = 0; i < 33 * 60; i++) { L.Now += 1 / 60.0; Command To(Monster a, Monster b, float side) { float x = b.X - a.X + side * MathF.Sin(i / 90f) * 6, z = b.Z - a.Z + side * MathF.Cos(i / 70f) * 6, d = MathF.Sqrt(x * x + z * z) + 0.01f; return new Command { MoveX = x / d, MoveZ = z / d, Run = side > 0 }; }
         if (hw.Monsters.Count > 1) { Monster a = hw.Monsters[0], b = hw.Monsters[1]; H.Input = WorldSim.Pack(To(a, b, 1)); g.Input = WorldSim.Pack(To(b, a, -1)); if (i > 180) { steps++; if (Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z)) < 0.63 * (a.R + b.R)) touch++; } } H.Step(); hw.Events.Clear(); g.Update(1 / 60.0); if (g.State == GuestState.Playing) { gs.Show(g); if (i > 180) sum = Math.Max(sum, g.LargestCorrection); } gs.World.Events.Clear(); }
     Ok(touch > steps / 10, "they do touch", $"{100 * touch / steps} % of the time"); Ok(g.LargestCorrection < 1.5, "the guess holds in a scuffle", $"{g.Corrections / 33.0:0.0} corrections a second, largest {g.LargestCorrection:0.00} m, body of 3 m, together {g.CorrectionSum:0.0} m"); _ = sum;
+}
+
+void Stalls()
+{
+    Console.WriteLine("-- a guest whose PC stands still: while it builds the island, and in the middle of the match"); foreach (double stop in new[] { 0.5, 1.5, 3, 8, 25 })
+    {
+        World Make() { var w = new World(7); Scatter.Fill(w); return w; } var L = new BadLine { Delay = 0.06, Jitter = 0.03, Loss = 0.03 }; var hw = Make(); var H = new HostSession(L.Host, new WorldSim(hw, true, (s, k) => WorldSim.Shore(hw, s, k, 3)), 2, 0, new byte[] { 1 }); var gs = new WorldSim(Make(), false); double still = 0; var g = new GuestSession(L.Guest(), gs, 1, 3); g.Welcomed = () => still = stop;
+        void Run(double s) { for (double end = L.Now + s; L.Now < end;) { L.Now += 1 / 60.0; H.Step(); hw.Events.Clear(); if (still > 0) { still -= 1 / 60.0; continue; } g.Input = WorldSim.Pack(new Command { MoveX = MathF.Sin((float)L.Now), MoveZ = MathF.Cos((float)L.Now) }); g.Update(1 / 60.0); if (g.State == GuestState.Playing) gs.Show(g); gs.World.Events.Clear(); } }
+        Run(stop + 3); int m0 = H.InputTrouble(1).missing; Run(5); int a = H.InputTrouble(1).missing - m0; still = Math.Min(stop, 8); Run(still + 3); m0 = H.InputTrouble(1).missing; Run(5); int b = H.InputTrouble(1).missing - m0; int lag = g.ViewLag;
+        Ok(g.State == GuestState.Playing && a < 20 && b < 20 && lag > 5, $"stood still for {stop} s: three seconds later its inputs are in time again", $"{g.State}, in {H.IsIn(1)}, missing {a} and {b} of 300, sees the others {lag * 1000 / 60} ms ago");
+    }
 }
 
 void Seats()

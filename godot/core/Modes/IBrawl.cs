@@ -8,6 +8,10 @@ public interface IBrawl : ISystem
     float Health(int id);
     /// <summary>On the ground, helpless.</summary>
     bool Down(int id);
+    /// <summary>Beaten, but not on the ground yet: nobody swallows it before it lies there.</summary>
+    bool Falling(int id);
+    /// <summary>A bite or blow is being drawn back: what a watchful player can see and step out of.</summary>
+    bool Winding(int id);
     /// <summary>World time of the last blow it took from another monster, and whose it was (-1 nobody).</summary>
     float HurtAt(int id);
     int HurtBy(int id);

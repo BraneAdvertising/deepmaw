@@ -22,7 +22,7 @@ public partial class PlantsView : Node3D
         leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter("leaves", GD.Load<Texture2D>("res://assets/plants/leaves.png"));
         Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
         for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); near[k] = Many(a, true); far[k] = Many(b, true); down[k] = Many(a, true); }
-        Take(); Meadow(); AddChild(rocks = new RocksView(w));
+        Visible = Main.Arg("noplants") == null; Take(); Meadow(); AddChild(rocks = new RocksView(w));
     }
     MultiMesh Many(Mesh m, bool shadow) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = 64, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-w.Island.Half, -10, -w.Island.Half), new Vector3(2 * w.Island.Half, 140, 2 * w.Island.Half)) }); return mm; }
     static float Dice(int i, uint m) => (((uint)i * m ^ 0x9e3779b9u) * 2654435761u >> 8 & 65535) / 65536f;
@@ -72,10 +72,11 @@ public partial class PlantsView : Node3D
             Fill(down[k], n);
         }
     }
-    public void Draw(Camera3D cam, Monster hero, float dt)
+    /// <summary>hero: crowns lean out of its way. watched: middle and radius of what the camera follows, if that is somebody else (Survival).</summary>
+    public void Draw(Camera3D cam, Monster hero, float dt, Vector4? watched = null)
     {
         var eye = cam.GlobalPosition; float reach = 55; Fall(dt); if (dirty || eye.DistanceSquaredTo(last) > 16) { Bins(eye, reach); last = eye; dirty = false; } rocks.Draw(eye);
-        var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaf.SetShaderParameter("wind", wind); leaf.SetShaderParameter("hero", h); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter("wind", wind); grass[i].SetShaderParameter("hero", h); }
+        var wind = new Vector4(0.8f, 0.6f, 1 + 1.6f * w.Sea.Gale, w.Time % 6283); var h = new Vector4(hero.X, hero.Y, hero.Z, hero.R); leaf.SetShaderParameter("wind", wind); leaf.SetShaderParameter("hero", h); leaf.SetShaderParameter("watched", watched ?? new Vector4(hero.X, hero.Y + 1.3f * hero.R, hero.Z, hero.R)); for (int i = 0; i < 2; i++) { grass[i].SetShaderParameter("wind", wind); grass[i].SetShaderParameter("hero", h); }
     }
     void Meadow()
     {

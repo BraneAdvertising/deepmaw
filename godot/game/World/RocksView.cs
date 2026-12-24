@@ -15,10 +15,10 @@ public partial class RocksView : Node3D
     public override void _Ready()
     {
         var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/rock.gdshader") }; uint[] tint = { 0x696762, 0x5f5e5b, 0x716e67, 0x64625c };
-        for (int k = 0; k < Shapes; k++) { var c = new Color((tint[k] >> 16 & 255) / 255f, (tint[k] >> 8 & 255) / 255f, (tint[k] & 255) / 255f).SrgbToLinear(); near[k] = Many(Boulder(k * 9 + 3, 3, c, 11), mat); far[k] = Many(Boulder(k * 9 + 3, 1, c, 11), mat); }
+        for (int k = 0; k < Shapes; k++) { var c = new Color((tint[k] >> 16 & 255) / 255f, (tint[k] >> 8 & 255) / 255f, (tint[k] & 255) / 255f).SrgbToLinear(); near[k] = Many(Boulder(k * 9 + 3, 3, c, 11), mat, true); far[k] = Many(Boulder(k * 9 + 3, 1, c, 11), mat, false); }
         Take();
     }
-    MultiMesh Many(ArrayMesh m, Material mat) { m.SurfaceSetMaterial(0, mat); var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = 64, VisibleInstanceCount = 0 }; float H = w.Island.Half; AddChild(new MultiMeshInstance3D { Multimesh = mm, CustomAabb = new Aabb(new Vector3(-H, -10, -H), new Vector3(2 * H, 140, 2 * H)) }); return mm; }
+    MultiMesh Many(ArrayMesh m, Material mat, bool shadow) { m.SurfaceSetMaterial(0, mat); var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = 64, VisibleInstanceCount = 0 }; float H = w.Island.Half; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-H, -10, -H), new Vector3(2 * H, 140, 2 * H)) }); return mm; }
     void Take() { for (; seen < w.Food.Count; seen++) if ((FoodKind)w.Food.Kind[seen] == FoodKind.Rock) { rock.Add(seen); dirty = true; } }
     public void Apply(List<SimEvent> events) { if (seen < w.Food.Count) Take(); foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && e.Target >= 0 && e.Target < w.Food.Count && (FoodKind)w.Food.Kind[e.Target] == FoodKind.Rock) dirty = true; }
     static float Dice(int i, uint m) => (((uint)i * m ^ 0x9e3779b9u) * 2654435761u >> 8 & 65535) / 65536f;

@@ -13,7 +13,7 @@ public sealed class HostSession
     private const int Ring = 64;                             // ticks of inputs and of history
     private sealed class Guest
     {
-        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag;
+        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag, Heard;
         public ulong Token; public bool In; public int GoneAt = -1;
         public PlayerInput Last; public int LastTick = -1; public readonly PlayerInput[] In_ = new PlayerInput[Ring]; public readonly int[] InTick = new int[Ring];
         public readonly Frame[] Held = new Frame[32]; public int Late, Missing;
@@ -58,7 +58,7 @@ public sealed class HostSession
         for (int s = 1; s < _seats; s++)
         {
             Guest g = _g[s]; if (!g.In) { if (g.GoneAt >= 0 && Tick - g.GoneAt > 60 * NetConst.Rate) { g.Token = 0; g.GoneAt = -1; } continue; }
-            if (Tick - g.LastHeard > NetConst.LostTicks) { int p = g.Peer; Leave(g, true); _net.Drop(p); continue; }
+            if (Tick - g.LastHeard > (g.Heard < 5 * NetConst.Rate / NetConst.InputEvery ? NetConst.BuildTicks : NetConst.LostTicks)) { int p = g.Peer; Leave(g, true); _net.Drop(p); continue; }
             SendEvents(g); if ((Tick + s) % NetConst.SnapEvery == 0) SendSnap(g);   // not all guests in the same tick
         }
     }
@@ -97,7 +97,7 @@ public sealed class HostSession
         if (seat == null && ver == NetConst.Version && !Closed) { for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In) seat = _g[s]; }
         var w = new BitWriter(_out);
         if (seat == null) { w.U((uint)Msg.Refused, 8); w.U((uint)(ver != NetConst.Version ? Refusal.Version : Closed ? Refusal.Closed : Refusal.Full), 8); Send(peer, _out.AsSpan(0, w.Bytes), true); return; }
-        seat.In = true; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = Tick; seat.Newest = seat.Acked = -1; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
+        seat.In = true; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = Tick; seat.Newest = seat.Acked = -1; seat.Heard = 0; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
         seat.Actor = _sim.Join(seat.Seat, species);
         w.U((uint)Msg.Welcome, 8); w.U((uint)seat.Seat, 4); w.U((uint)seat.Actor, 5); w.U((uint)Tick, 32); w.U((uint)_match.Length, 10); foreach (byte b in _match) w.U(b, 8); Send(peer, _out.AsSpan(0, w.Bytes), true); Changed?.Invoke(seat.Seat, true);
     }
@@ -107,7 +107,7 @@ public sealed class HostSession
     private void TakeInput(Guest g, ref BitReader r)
     {
         int newest = (int)r.U(32), acked = (int)r.U(32), lag = (int)r.U(6), n = (int)r.U(4); if (r.Bad || newest < 0 || newest > Tick + Ring - 2) return;   // further ahead than the ring holds: not believed
-        g.LastHeard = Tick; if (acked > g.Acked && acked <= Tick) g.Acked = acked; g.ViewLag = lag; PlayerInput p = default;
+        g.LastHeard = Tick; g.Heard++; if (acked > g.Acked && acked <= Tick) g.Acked = acked; g.ViewLag = lag; PlayerInput p = default;
         for (int i = 0; i < n; i++)
         {
             if (i == 0 || r.Bool()) { p.MoveX = (sbyte)r.U(8); p.MoveZ = (sbyte)r.U(8); p.AimYaw = (ushort)r.U(16); p.AimPitch = (sbyte)r.U(8); p.Buttons = (ushort)r.U(16); }

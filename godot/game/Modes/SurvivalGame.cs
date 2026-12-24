@@ -76,7 +76,7 @@ public partial class SurvivalGame : Node3D
         int n = shot != null ? clock.Advance(1 / 15.0) : clock.Advance(delta); for (int i = 0; i < n; i++) Step(); food.Apply(World.Events); plants.Apply(World.Events); World.Events.Clear();
         foreach (var (m, v) in views) { v.Visible = m.Alive; if (m.Alive) v.Draw(clock.Blend, dt); }
         if (runner != null && Game.Hunters.Count > 0) { Hunterward(); }
-        Draw(clock.Blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); plants.Draw(Eye, Game.Hunters[0].M, dt); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
+        Draw(clock.Blend, dt); sea.Body(Game.Hunters[0].M, World.Monsters, dt); sea.Follow(Eye.GlobalPosition, World.Time); plants.Draw(Eye, Game.Hunters[0].M, dt, new Vector4(Game.Person.X, Game.Person.Y + 1, Game.Person.Z, 0.6f)); if (shot != null && (World.Time >= shotAfter || Game.Ending != Ending.None)) { shot = null; TakeShot(); }
     }
     static bool On(string a) => InputMap.HasAction(a) && Input.IsActionPressed(a);
     static bool Hit(string a) => InputMap.HasAction(a) && Input.IsActionJustPressed(a);
