@@ -3735,3 +3735,14 @@ Whole scene, software drawing: 757 draw calls, 2.47 million triangles from above
 **Picture:** docs/art/port/look_7.jpg: R 1200 before, R 2500 now; R 150, R 600; R 20000 at 15:00 and 17:30; night at R 150, 9 km from home; the old zigzag (top right of the last picture).
 **Tests:** builds; no core file changed, so the core tests were not run again.
 **Not verified:** a real card; a climb in motion (only still pictures at five sizes); that the zigzag itself is gone (the same storm not taken again yet); online; programs.sh; everything above 130 km from the hero, where the sea's mesh ends.
+
+## 2026-12-24, port to Godot, seventh part: twelve lanes joined, why the package had grown
+
+Goal: a Windows file for the owner; all lanes on one state.
+
+- Before: 5081c8b1 (movement 8028d174 and sky ba1b1ac1 joined; core 217 passed).
+- The package of cb600cd1 passed its own checks (Free Play, Story, Survival pictures; self-test with 0 programs built late in five places), but the zip had 1,081,551,070 bytes instead of 368 MB. Cause, measured from the export's file list: about 600 MB were the 92 sea animals, whose pictures a fresh copy put uncompressed into the models; most of the models were never loaded by the game.
+- Joined now, in this order: sea (46 models kept, pictures beside them), story (chapters 4 to 6), fight (finishers), anim, audio, build (suburbs, farms, harbour, rubble eaten), fx, nature (wood between beach and town), online (Survival for two), sky (round Earth from 250 m), speed (methods translated while loading, tools/port/unused.py), ultra. Result 97ed7084.
+- Joined by hand: Story draws army, debris and effects through World/Stage.cs now (World.Fights, World.Troops); its own Fx, ArmyView, DebrisView are gone. Combat/Army.cs: the story's Might and the capped harm together. City/Town.cs: the wood keeps clear of the suburbs. tools/port/pictures.py not taken over: git has the sea pictures now.
+- Tests on 97ed7084: godot/test 221 passed, 0 failed; city ALL GOOD; scale all passed. fight and story: running when this was written. modes, net_test, perf, sound, same: NOT run on this state (asked the test lane).
+- Open: a crash inside the engine once while loading Free Play in the packed game (not seen again in more than ten loads), the online lane saw one of its kind; both were in a background thread of the engine as far as traced. Growth is slower than it was. Loading 9.6 s and 1169 MB video memory reported by the nature lane. Never run on Windows or a real graphics card.
