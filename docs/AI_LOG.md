@@ -1445,3 +1445,14 @@ Goal given by the lead: slimmer top panel on desktop, fix list items 19 and 21 t
 - Picture: docs/art/r33/fx_army.jpg.
 - Not verified: a real GPU, phones by eye, online play with a second player (turrets on the guest's screen), the fort chapter by eye, sound against the later death of helicopters, sunset, R above 8 by eye.
 - Open: docs/FX.md points 9 to 13.
+
+## 2026-12-24 Round 33, effects lane (branch h33/fx), part 2: the heat ray on a house, dust in the street
+- Goal: points 9 and 13 of docs/FX.md.
+- New: js/rayfx.js (rayBurn: fire and gas thrown back off the wall, molten drops that fall to the street, smoke, and the hole is set alight when the beam moves on or every 1.4 s). Changed: js/destroy.js explode (blasts of 3.4 m and up let go a small dust front), tools/test/fxlook.js (two checks), tools/dev/fxshot.js (finds a crossing with a free view of a house for the ray).
+- Insertion outside the lane: js/moves.js (import and one call in impact).
+- Tests on this code, exit 0, no FAIL: fxlook (17 checks), nuke, moves, smoke, combat, destruction, smoke_fire, mobile, seam_city, restart_chunks, duel, check PART=fort, chapter CH=fort END=0. The last edit after these runs was in fxlook.js only.
+- Cost, software renderer, medium, 960x540, the hero at R 8 burning a house, 18 frames each, old 7818647 against this code (parts 1 and 2 together): ratio of medians 1.002.
+- Picture: docs/art/r33/fx_ray_dust.jpg (ray at night and blast by day, before and after).
+- Seen by eye: the ray at R 8 by day and at night, the blast of 6 m by day, the atomic breath by day (unchanged but for the new fire shader).
+- Not verified: the ray at other sizes and by the other species, sunset, rain, Low and phones by eye, a real GPU. The added fires can burn plants near the hole and count as the shooter's; the effect on growth was not measured.
+- Open: points 10 (shock ring), 11 (soldiers, jeep), 12 (craters).
