@@ -1091,3 +1091,21 @@ Goal given: play the game from the first click as a demanding first-time player 
 - Not verified: sound by ear, a real graphics card, real phones, the desktop app; chapter 7 after the ambush change; FERROX's switched-off swallow and the sea predator crash were not provoked again in play; the 7 to 9 minutes chapters by hand; Feast, Survival and online play; Easy and Hard; a gamepad in play (only in the menus, test menu.js); reduced motion; loss of focus and resize in play.
 - Open, for others (numbers in docs/PLAYTEST.md): 27 FISSION balance, 28 Duel is dull, 26 St. Mercy in 27 s, 43 no checkpoint in chapter 10, 41 its empty sea, 47 camera in the hero's own back inside buildings, 12 and 20 reef and sand look cheap, 31 coloured bands on wet roads.
 - Cost, whole drawn frame, new against 56da6cc, software renderer, medium, 960x540, day, alternating: ratio 1.000 (R 8), 0.998 (R 24), 0.996 (R 70). The search behind the pins of chapters 10 and 11 takes 1 to 4 ms every 1.6 s and was not part of this view. No new materials, programs or lights.
+
+## 2026-12-24 Round 33, carry lane (branch h33/carry): the story is one continuous life
+- Goal: size and abilities carry over from chapter to chapter; the chapters follow from one another.
+- What a player keeps: the exact height, all ability levels, the counts toward the next level, the body form, and the totals of things eaten and time (the totals are saved, no screen shows them yet). Not kept: score, health, position. One record per chapter in `dm_story` (field `at`); Continue, Next chapter and the list use it, Restart and Play again give the entry state, New story clears it. No record: the chapter's own size and the abilities of a normal player. Atomic Breath stays FISSION's (held back before it, and the game says so).
+- Files:
+  - js/story_carry.js (new): record, entry state, appetite, growth pace, start-card strip, "Carried on" block of the end screen.
+  - js/story.js: uses it; bridges on the cards; closing lines of chapters 4, 5, 7; chapter 7 by day; chapter 5 ends at the shore; roadblock goal takes its number from the cordon.
+  - js/story_late.js, js/story_fission.js, js/story_cosmic.js: closing line of chapter 11, card of chapter 8, the Sun swells the hero to the size chapter 13 begins with.
+  - js/story_hospital.js: 2:10 AM; up to five upper floors come down the stairs for a big hero, with higher staff and patient goals and more police cars.
+  - Outside the lane: js/game.js (two insertions: applyCarry in resetSession, settle in endScreen), js/military.js (one line: up to six roadblocks), tools/test/run_all.sh (11 lines).
+  - tools/test/carry.js (new), docs/STORY.md (table).
+- origin/h33/play merged in 03d3ffa, no conflicts, its fixes kept.
+- Length with the play lane's pilot, one run each, entry R: St. Mercy 3.2 27 s (play lane's figure) -> 129 s, 2.7 110 s (both with the first version of the floors), 2.2 48 -> 132 s, 1.9 81 s (STILL SHORT); Containment 4.3 74 -> 106 s, 3.0 (normal) 105 s; Fort Calder 9.6 204 s; Into the Deep 24.4 149 s; Three Titans 58 247 s. No page errors in these runs. Beach not measured; Most Wanted 0.91 not evaluated.
+- Tests BEFORE the merge of the play lane: carry rules PASS; keep PASS; life 1 to 13 PASS (every chapter starts at the height and with the abilities the one before ended with); story_weather ALL OK; menu all PASS; smoke no errors.
+- carry PART=keep failed 3 checks in earlier versions: the test read the HUD while the start card still covered it, where it holds the old number. Test fault, fixed in d900392; passed once after that, before the merge.
+- NOT RUN: any test on the merged state (the lead runs the suite); carry PART=list and PART=full (never run at all, the last change to PART=full only checked for syntax); combat, seam_city, mobile (stopped half way), cheats, restart_chunks, units, duel; chapter.js except mercy, cordon and fort with END=1 (no errors, before the merge).
+- Not verified: frame cost (not measured), phones after the last end-screen change, the stairs doors and the groups by eye, a real GPU, online.
+- Open: St. Mercy between about 4 and 4.7 m is under two minutes. Everything ready to try: floorsFor in js/story_hospital.js (all five floors from R 1.8). carry_list and carry_full in run_all.sh may be longer than its 480 s limit on a busy machine.

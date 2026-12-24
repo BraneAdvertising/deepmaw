@@ -12,7 +12,7 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 2 | blocker | End screen, 1280x720 | No **Next chapter** button: it lies below the edge of the card and nothing says that the card scrolls ([before](art/r33/play/end_screen_no_button.jpg), [after](art/r33/play/end_screen_fixed.jpg)) | finish any chapter in a 720p window | Fixed: buttons always on the card, smaller title in low windows (checked at 1024x600, 1280x720, 1920x1080) |
 | 3 | blocker | Ch. 1, in the sea | The goal pins sit on reef fish a metre down that can only be eaten with the head under water. Swimming over them does nothing: 14/25 for eight minutes | chapter 1, swim out | Fixed: a pin never marks what cannot be eaten from where you are |
 | 4 | serious | Every cut-scene | The mouse is dead afterwards until you click, and that click bites | capture the mouse, let any scene play | Fixed: the scene gives the mouse back. Tested in headless Chromium only, not in the desktop app |
-| 5 | serious | Ch. 7 | INTO THE DEEP won in 53 s without one dive: eat a few towers ashore, outgrow the machine, done | chapter 7, turn round and walk into town | Fixed: food ashore gives 12 % in this chapter, and one ambush counts once (a school of fish was 10/6 in one burst). The water route took 1:47 before the ambush change |
+| 5 | serious | Ch. 7 | INTO THE DEEP won in 53 s without one dive: eat a few towers ashore, outgrow the machine, done | chapter 7, turn round and walk into town | Fixed: food ashore gives 12 % in this chapter, and one ambush counts once (a school of fish was 10/6 in one burst). The water route took 1:47 before the ambush change, 3:31 with the final rules (won, ambush 6 of 6) |
 | 6 | serious | Ch. 8 | "Neither of you can swallow the other", then FERROX HARVESTED YOU and defeat | lose mass in a knock-down next to it | Fixed (its swallow is off in this chapter); not provoked again on purpose |
 | 7 | serious | Ch. 8 | FERROX is back at 100 % eight seconds after a lost round, so a player who retreats to heal never gets anywhere | hurt it, walk 300 m away | Changed: it wins back at most a fifth of its health per phase. See "Fission" below |
 | 8 | serious | Fights | The camera stands inside the rival: a screen of red metal ([now](art/r33/play/rival_camera_fixed.jpg)) | turn the camera so that FERROX is behind you | Fixed: the camera is lifted over the other body, without a pop |
@@ -69,7 +69,7 @@ What this cannot judge: sound by ear, the real frame rate, real phones, whether 
 | 4 St. Mercy | 0:27, 0:21 (arriving at 6.8 m) | a small hero (3.7 m) had not finished after 1:41 when the run was stopped |
 | 5 Containment | 1:56, 1:27 | all goals but the size are met after about a minute |
 | 6 Fort Calder | 4:11 | the best chapter: clear, varied, a real turn |
-| 7 Into the Deep | 1:47 | before the rule "one strike, one ambush"; longer now, not measured |
+| 7 Into the Deep | 3:31 | with the rule "one strike, one ambush"; 1:47 before it. One run |
 | 8 Fission | not won | longest try 4:02. To repeat: `BETA=1 NEW=1 TAG=x MAX=420 node tools/dev/play.js story fission fission` (story worlds always use seed 1954; the pilot is tools/dev/play_page.js; the fight itself is random) |
 | 9 Three Titans | 3:30; a second run looking for fights lost at 3:01 | |
 | 10 Isles and Seas | lost at 10:15 | first world 7 minutes |
