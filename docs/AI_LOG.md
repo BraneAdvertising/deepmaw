@@ -1117,8 +1117,27 @@ Owner's feedback from the beta: "rain reflect does not look good on streets; ver
   - js/game.js: grade (olive greens, grey shade), exposure from the eye. js/light.js: dayFrame / dayAfter. js/model_fx.js (shared): LEAF_DAY, darker leaves. js/ultra_glsl.js: uUlD.
   - tools/dev/lab.js (new): a page that stays open for tuning light. tools/test/ultra.js extended.
 - Rejected: three's AgX tone curve, compared on the same view at R 70: flatter and greyer than today's curve.
-- Tests: TESTLINE2
-- Cost (software renderer, 640x360, day, R 3), new / before round 33: high 0.997, medium 1.000. Ultra against High (day, R 0.8): COSTLINE
+- Tests, on a frozen copy of 45ea213: PASS ultra, weather, smoke, bench, look, alive, light, surfaces, menu, mobile, seam_city, restart_chunks, tris, combat, bounce (15 of 15). The rest of run_all.sh was not run.
+- Dry streets (45ea213, on the lead's order): dmDry in js/surfaces.js. Without rain 0.3 % of the road under water instead of 5.2 % (worked out from the shader's formula), back to today's puddles from SURF.rain 0.25 on; every desktop level
+- Cost (software renderer, 640x360, day, R 3), new / before round 33: high 0.997, medium 1.000. Ultra against High (day, R 0.8): 1112 against 629 ms, 1.77 x
 - Motion: strips of 8 pictures of walking (R 3), a turn of 180 degrees a second and a bite (R 8) were looked at: no trails behind bodies.
 - Not verified: a real graphics card; the cut-scene lens was compiled but never looked at in a cut-scene; story chapters, online play and the survivor at Ultra.
 - Open problems: single near trees in full sun still lean toward lime. Volumetric light still is the 16-step march of before (its amounts changed, not its method). No parallax. Fast debris smears a little.
+
+## 2026-12-24: round 33, ultra lane, part D: the monsters
+- Who: helper session (ultra lane), on the lead's order
+- Branch / commits: `h33/ultra`, d9ea3ab, 51bb775 and the commit of this entry
+- Goal: the monsters must not be flat dark masses that sink into the shade: skin, light on the body, eyes and mouth, cues of size, for all four species.
+- What was wrong: the rigged models never received the sun's shadows (one height of shade for the whole body), their colour was even from back to belly, and nothing drew their edge at night.
+- Changed:
+  - js/skinlight.js (new): one procedural patch in the materials of the rigged models: scales, basalt, fur, steel (relief, gloss, tone), dark back and pale belly, wet eye and mouth, light through thin edges, a rim from the sky or the lit city, haze about a giant's feet, dust from wrecked houses that water washes off, DEEPMAW's lure as a real local light. At Ultra the sun's shadow maps lie on the body. SKIN.on = 0 shows the picture without the patch.
+  - js/bounce.js: skinK in shadeK, skinPatch in shadePatch. js/light.js: skinTick, birdsTick. None of the biting lane's files is touched.
+  - js/birds.js (new): gulls round a hero from R 18 on, by day, one draw call. js/game.js: one line before the warm-up, one import.
+  - js/ultra.js: the cut-scene lens is sharp at once after a cut.
+  - tools/test/skin.js (new), tools/dev/lab.js: portraits (PO). Pictures: docs/art/r33/monsters_before_after.jpg ("before" is the patch and the body's shadows switched off in the same scene).
+- Cost, software renderer, 640x360, the monster filling the picture, against 45ea213: medium 1.014, high 1.015, ultra 1.028 (ultra before the last change).
+- Shimmer while the camera creeps, old / new (mean change per picture on the body): medium 2.92 / 2.97, high 3.42 / 3.79, ultra 1.53 / 1.50.
+- Texture units of the skin's program after a merge with h33/body: 15 of 16. Trial merge with h33/body: clean apart from this; one fight ran at Ultra without shader errors or late programs.
+- Tests, on a frozen copy of 51bb775: 19 tests started; PASS so far: smoke, combat. The other 17 (skin ultra light kaiju kaiju_assets bounce weather menu restart melee wet_fight weight camera mobile bench seam_city tris) were still running when this was committed; their results follow in a later entry.
+- Not verified: a real graphics card. The lens was looked at with my own camera in a scene played by the cut-scene engine, and its numbers in the opening card of chapter 'beach'; no chapter was watched through. The wet look in rain on the new skin and the dust were tested as numbers, not looked at.
+- Open problems: FERROX and SKRITCH gain less than DEEPMAW and GORMAUL. The pupil does not adapt (it is geometry). No saliva strands. "Thin" is a guess from the angle, not from the thickness.
