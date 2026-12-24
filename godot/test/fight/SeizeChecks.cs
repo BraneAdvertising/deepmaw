@@ -10,6 +10,11 @@ static class SeizeChecks
         if (late > 0) next = 1e9f; for (int i = 0; i < 260 && prey.Alive && !free; i++) { if (pull > 0 && w.Time >= next) { prey.In.Bite = true; next = w.Time + pull; } if (!preyIsHero) eater.In = default; w.Step(); foreach (var e in w.Events) { if (e.Kind == EventKind.Seize) { seized = true; at = w.Time; if (late > 0) next = at + late; } if (e.Kind == EventKind.Free) free = true; } w.Events.Clear(); if (!seized) { eater.X = 0; eater.Z = -0.75f * (eater.R + prey.R); eater.Yaw = 0; prey.X = prey.Z = 0; } }
         return (g, w, b, prey.Alive ? -1 : w.Time - (at > 0 ? at : t0), seized, free);
     }
+    static (bool hope, bool free) Hoping(float q, uint seed)
+    {
+        var s = Setup.Duel(seed, Species.Gormaul); s.Truce = 0; s.StartR = 3; s.Army = s.Events = false; var w = new World(seed); var b = new Brawl(); var g = new Match(w, s, b); var P = g.Hero; var o = g.Minds[0].M; o.Mass = Growth.MassOf(3 * q); o.R = o.PrevR = o.PeakR = 3 * q; w.Step(); w.Events.Clear(); bool hope = false; float next = 1e9f;
+        for (int i = 0; i < 260 && P.Alive; i++) { if (next > 1e8f) { P.X = P.Z = o.X = 0; o.Z = -0.75f * (o.R + P.R); o.Yaw = 0; } P.In = default; if (w.Time >= next) { P.In.Bite = true; next += 0.1f; } w.Step(); foreach (var e in w.Events) { if (e.Kind == EventKind.Seize) { hope = b[P.Id].Hope(b[o.Id].Hold); next = w.Time + 0.35f; } if (e.Kind == EventKind.Free) return (hope, true); } w.Events.Clear(); } return (hope, false);
+    }
     public static void Run(Action<string, bool, string> Check)
     {
         {
@@ -27,6 +32,11 @@ static class SeizeChecks
             float Out(float q, float down = 0, float rate = 6) { int n = 0; for (uint i = 1; i <= 300; i++) if (Meet(q, 1 / rate, i, down: down, late: 0.25f + 0.25f * (i % 11) / 10).free) n++; return n / 300f; }
             float a = Out(1.3f), b = Out(1.5f), c = Out(2.1f), d = Out(1.3f, 6), slow = Out(1.3f, 0, 4); Check("grab: six taps a second get out one time in two, one in four from a bigger one, hardly ever from one twice as big", a is > 0.4f and < 0.65f && b is > 0.17f and < 0.35f && c < 0.05f, $"1.3 times {a:P0}, 1.5 times {b:P0}, 2.1 times {c:P0}; lying beaten {d:P0}; four taps a second {slow:P0}");
             Check("grab: one who lies beaten has a chance too, a smaller one", d > 0.08f && d < 0.8f * a, $"{d:P0}");
+        }
+        {
+            /* the screen asks for taps only where eight a second can do it */
+            int asked = 0, silent = 0, lied = 0; foreach (float q in new[] { 1.3f, 1.6f, 2, 2.6f, 3.2f, 4 }) for (uint i = 1; i <= 25; i++) { var v = Hoping(q, i); if (v.hope) { asked++; if (!v.free) lied++; } else silent++; }
+            Check("grab: the screen asks for taps only where they help", asked > 25 && silent > 50 && lied <= asked / 12, $"asked {asked}, did not ask {silent}; asked and ten taps a second were not enough {lied}");
         }
         { var r = Meet(1.5f, 0.09f); Check("grab: who pulls hard enough gets away, hurt but alive", r.free && r.eaten < 0 && r.b.Health(0) is > 0.1f and < 1, $"health {r.b.Health(0):F2}"); for (int i = 0; i < 150; i++) { r.w.Step(); r.w.Events.Clear(); } Check("grab: and is not seized again at once", r.g.Hero.Alive, ""); }
         {

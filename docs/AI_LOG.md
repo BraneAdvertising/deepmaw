@@ -3937,3 +3937,10 @@ Six pictures at R 0.4 to 1 (docs/art/port/first_minute.jpg; s4 and s6 of them we
 ### fight lane, after merging port/next (d10050b3)
 - Tests on the merged state: fight all passed; godot/test 251 passed, 0 failed; DEEPMAW.csproj 0 errors; modes 1 FAILED (89 / 57 / 40 %), waiting for Skill.Of.
 - PLAYTEST_PORT no. 13 (Feast at 8 to 13 % health): hardly to be seen now. test/play `weak 8`: 7 of 8 matches never under 12 %, one for 37 of 600 s. Nothing changed for it.
+
+## 2026-12-24 · fight lane (h33/fight) · the screen asks for taps only where they help
+**Goal (lead session):** no promise on the screen that does not hold, above all for one who lies beaten.
+**Changed:** `core/Combat/Fighter.cs` (`Hope`: eight taps a second are enough), `core/Combat/Tuning.cs` (SeizeDown 1.76, SeizeFall 0.12, SeizeHope 8), `test/fight/SeizeChecks.cs`, `test/fight/Jaws.cs`. In the interface lane's files, small: `HudState.cs` (Hope), `GameLink.cs`, `Hud.cs` and `Coach.cs` (no bar and no "press again" without hope).
+**Measured:** six taps a second, lying, first fall, 1.3 times: 39 % get out (standing 52 %). 150 grabs of 1.3 to 4 times: asked 37 times, and ten taps a second were enough in all 37. In 96 town duels with 1.65 / 0.15, just before the last touch: lying 18 of 66 got away (before 6 of 53).
+**Tests:** fight all passed; godot/test 251 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors; modes 1 FAILED (89 / 57 / 40 %, Skill.Of not yet set).
+**Not verified:** by hand, online.

@@ -48,7 +48,7 @@ public static class Tuning
     public static float AtomicCharge(float r) => 2.4f * SizeTime(r);
     public static float AtomicRadius(float r, int level) => (4 + level) * r;
     // being swallowed is a fight as well (web: GRAB in js/melee_grab.js): seconds the prey can struggle, from which size ratio on it is only a morsel, the pulls it needs, seconds it is then safe from this eater
-    public const float SeizeTime = 1.8f, Morsel = 8, SeizePulls = 7.6f, SeizePullsQ = 14f, SeizeDaze = 1.4f, SeizeDown = 1.6f, SeizeFall = 0.4f, SeizeNever = 3.5f, SeizeSafe = 3.5f, SeizeAgain = 1.2f, SeizeTorn = 0.6f;
+    public const float SeizeTime = 1.8f, Morsel = 8, SeizePulls = 7.6f, SeizePullsQ = 14f, SeizeDaze = 1.4f, SeizeDown = 1.76f, SeizeFall = 0.12f, SeizeHope = 8, SeizeNever = 3.5f, SeizeSafe = 3.5f, SeizeAgain = 1.2f, SeizeTorn = 0.6f;
     // the throw
     public const int ThrowEvery = 3;
 
