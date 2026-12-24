@@ -131,6 +131,10 @@ look_clouds={
 "type": "sampler2D",
 "value": "res://assets/sky/cloud_map.png"
 }
+look_drops={
+"type": "sampler2D",
+"value": "res://assets/sky/drops.png"
+}
 look_wet={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

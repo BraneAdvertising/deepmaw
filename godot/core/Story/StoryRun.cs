@@ -125,7 +125,8 @@ public sealed class StoryRun : ISystem
     {
         if (riseT >= 0) riseT += dt; if (speaking > 0) speaking -= dt; if (Scene == null) return; if (Match != null && Scene.Scene.Id == "opening") Places.Rival = Match.Minds[Scene.Index == 2 && Match.Minds.Count > 1 ? 1 : 0].M; if (Reactor != null) { if (Scene.Scene.Id == "fallout") { Reactor.Fallout(Scene.Index, Scene.T); Places.Rival = Scene.Index == 2 ? Reactor.Rat : Reactor.Ape; } else Reactor.Rise = MathF.Min(1, Reactor.Rise + dt / 6); /* it comes up behind the hero in the first picture and is up in the second */ } int was = Cues.Count, view = Scene.Index; Scene.Step(dt, Cues); if (Chapter.Id == "wanted" && Scene.Index != view && !Scene.Over) Sweep(70); /* no car before the lens that stands on the street */ Hear(was); if (Scene.Over) After();
     }
-    public void Skip() { if (Scene == null) return; int was = Cues.Count; if (!Scene.Skip(Cues)) return; bool reel = Scene.Scene.Id == "newsreel"; Hear(was); speaking = 0; if (Scene.Over) After(); if (reel && Act == Act.Scene) Say("Newsreel skipped. History happened anyway."); }
+    /// <summary>False: nothing to skip, or too early (the first 0.4 s).</summary>
+    public bool Skip() { if (Scene == null) return false; int was = Cues.Count; if (!Scene.Skip(Cues)) return false; bool reel = Scene.Scene.Id == "newsreel"; Hear(was); speaking = 0; if (Scene.Over) After(); if (reel && Act == Act.Scene) Say("Newsreel skipped. History happened anyway."); return true; }
     void After() { string id = Scene.Scene.Id; Scene = null; if (Follows) { if (id == "newsreel") Places.Sunk = false; return; } if (id == "newsreel") { Profile.SeenIntro = true; Places.Sunk = false; } if (ending) { Act = Act.Won; return; } if (soon.Count > 0) Next(); else Begin(); }
     void Hear(int from)
     {
@@ -271,7 +272,7 @@ public sealed class StoryRun : ISystem
     public Life Now() { var l = new Life { HeightM = Ladder.Height(Hero.R), Eaten = Entry.Eaten + Hero.Eaten, Seconds = Entry.Seconds + Seconds }; l.Gone.AddRange(Entry.Gone); if (Voyage is { } v11 && Match.Kept >= 0) foreach (var q in Match.Minds) if (q.M.Id != Match.Kept) l.Gone.Add(q.M.Species); if (Heavens is { Rival.Alive: false }) l.Gone.Add(Other); for (int i = 0; i < 5; i++) { l.Levels[i] = Hero.Powers.Level((Power)i); l.Counts[i] = Hero.Powers.Have((Power)i); } return l; }
     void Save(string name)
     {
-        var c = new Checkpoint { Chapter = Chapter.Id, Name = name, Hero = Now(), Tries = From?.Tries ?? 0 }; for (int i = 0; i < counts.Length; i++) { if (counts[i] > 0) c.Counts[Chapter.Goals[i].Id] = counts[i]; if (told[i]) c.Got.Add(Chapter.Goals[i].Id); } Profile.Check = Checked = c;
+        var c = new Checkpoint { Chapter = Chapter.Id, Name = name, Hero = Now(), Tries = From?.Tries ?? 0 }; for (int i = 0; i < counts.Length; i++) { if (counts[i] > 0) c.Counts[Chapter.Goals[i].Id] = counts[i]; if (told[i]) c.Got.Add(Chapter.Goals[i].Id); } Checked = c; if (Profile.Check == null || Profile.Check.Chapter == Chapter.Id || !Profile.Done.Contains(Chapter.Id)) Profile.Check = c;   /* an old chapter played again leaves the place in the one that is not done yet alone */
     }
     /// <summary>No bus before the lens in the last picture. The police's cars and what a chapter itself put there stay.</summary>
     void Sweep(float r) { var F = World.Food; for (int i = 0; i < F.Count; i++) if (F.Alive[i] && (FoodKind)F.Kind[i] is (FoodKind.Car or FoodKind.Truck) && !Shore.Owns(i) && (F.X[i] - Hero.X) * (F.X[i] - Hero.X) + (F.Z[i] - Hero.Z) * (F.Z[i] - Hero.Z) < r * r) F.Remove(i); }

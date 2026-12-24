@@ -133,7 +133,8 @@ public partial class SurvivalGame : Node3D
     {
         if (sound == null) return; sound.Apply(World.Events); var p = Seen; var at = new Vector3(p.X, p.Y, p.Z); float danger = 0; bool boss = false;
         foreach (var h in Game.Hunters) { if (!h.M.Alive) continue; float d = Dist(h.M.X, h.M.Z, p.X, p.Z), k = h.State is Hunt.Chase ? 1 : h.State is Hunt.Search or Hunt.Stare ? 0.7f : 0.35f; danger = MathF.Max(danger, k * (1 - Num.Smooth(20, 160, d))); boss |= h.State == Hunt.Chase && d < 70; }
-        sound.Around.Danger = danger; sound.Around.Boss = boss; if (p.Moved - stepAt > (p.Speed > 5 ? 1.5f : 0.85f)) { stepAt = p.Moved; if (p.Under <= 0 && !p.Aboard) sound.PersonStep(at, p.Speed > 5, p.Crouch > 0.5f); }
+        sound.Around.Danger = danger; sound.Around.Boss = boss;
+        bool after = false; float nearest = 1e9f; foreach (var h in Game.Hunters) { if (!h.M.Alive) continue; bool me = h.State == Hunt.Chase && h.Prey == p.No; float d = Dist(h.M.X, h.M.Z, p.X, p.Z) - 0.5f * h.M.R; if (me || !after) nearest = me && !after ? d : MathF.Min(nearest, d); after |= me; } bool lives = p.Alive && !p.Down && !p.Aboard; sound.Chased(lives && after, nearest); sound.Lives(lives, after, nearest, p.Winded > 0 || p.Stamina < 0.25f, p.Speed > 4); if (p.Moved - stepAt > (p.Speed > 5 ? 1.5f : 0.85f)) { stepAt = p.Moved; if (p.Under <= 0 && !p.Aboard) sound.PersonStep(at, p.Speed > 5, p.Crouch > 0.5f); }
         if (flareLeft > 0) sound.Hiss(flare.Position); if (Game.Alarms > rang) { rang = Game.Alarms; sound.CarAlarm(flash.Position); } if (Game.Rescue >= 0) sound.Helicopter(0, heli.Position + Vector3.Up * 2);
     }
     /// <summary>Online: the keys as the net carries them. The host counts a press once, however long the key is down.</summary>

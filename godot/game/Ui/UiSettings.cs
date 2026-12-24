@@ -17,7 +17,7 @@ public static class UiSettings
     // picture
     public static string Quality = "high"; public static string Window = "full"; public static int Monitor = 0; public static int Cap = 0; public static float Fov = 62; public static float TextSize = 0; public static bool ShowFps;
     // sound
-    public static float Volume = 0.8f, Music = 1, Effects = 1, Voices = 1; public static float Subtitles = 1;
+    public static float Volume = 0.8f, Music = 1, Effects = 1, Voices = 1; public static float Subtitles = 1; /* off: the tracks of the web version */ public static bool NewMusic;
     // controls
     public static float LookSpeed = 1; public static bool InvertLook, Vibration = true;
     /// <summary>PressOnce: running, guarding, crouching and the heat ray stay on after one press until the next. HoldToTap: holding the key counts as pressing it again and again.</summary>
@@ -112,7 +112,7 @@ public static class UiSettings
     static readonly (string sec, string key, Func<Variant> get, Action<Variant> set)[] Table =
     {
         ("picture", "quality", () => Quality, v => Quality = v.AsString()), ("picture", "window", () => Window, v => Window = v.AsString()), ("picture", "monitor", () => Monitor, v => Monitor = v.AsInt32()), ("picture", "cap", () => Cap, v => Cap = v.AsInt32()), ("picture", "fov", () => Fov, v => Fov = Mathf.Clamp(v.AsSingle(), 50, 80)), ("picture", "text_size", () => TextSize, v => TextSize = v.AsSingle() < 0.5f ? 0 : Mathf.Clamp(v.AsSingle(), 0.85f, 1.2f)), ("picture", "show_fps", () => ShowFps, v => ShowFps = v.AsBool()),
-        ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "subtitles", () => Subtitles, v => Subtitles = Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)),
+        ("sound", "volume", () => Volume, v => Volume = v.AsSingle()), ("sound", "music", () => Music, v => Music = v.AsSingle()), ("sound", "effects", () => Effects, v => Effects = v.AsSingle()), ("sound", "voices", () => Voices, v => Voices = v.AsSingle()), ("sound", "new_music", () => NewMusic, v => NewMusic = v.AsBool()), ("sound", "subtitles", () => Subtitles, v => Subtitles = Mathf.Clamp(v.AsSingle(), 0.85f, 1.35f)),
         ("game", "imperial", () => Imperial, v => Imperial = v.AsBool()), ("game", "colour_blind", () => ColourBlind, v => ColourBlind = v.AsBool()), ("game", "less_motion", () => LessMotion, v => LessMotion = v.AsBool()), ("game", "shake", () => Shake, v => Shake = v.AsSingle()), ("game", "gore", () => Gore, v => Gore = v.AsBool()), ("game", "hud", () => HudLook, v => HudLook = v.AsString()), ("game", "called", () => Called, v => Called = Deepmaw.Net.CardText.Clean(v.AsString())),
     };
     static bool Whole(string text) => text.Length > 0 && new ConfigFile().Parse(text) == Error.Ok;

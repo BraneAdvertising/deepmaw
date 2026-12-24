@@ -113,7 +113,8 @@ public partial class WardView : Node3D
     public override void _ExitTree() => Rain.RoofSize = Vector3.Zero;
     Label3D Sign(string text, Vector3 at, float pixel, Color c) { var l = new Label3D { Text = text, Font = Ui.UiStyle.Font(900), FontSize = 128, PixelSize = pixel, OutlineSize = 0, Position = at, Rotation = new(0, MathF.PI, 0), Modulate = c * (night ? 1.5f : 1), Shaded = false, DoubleSided = false }; AddChild(l); return l; }
     /// <summary>After each step of the world.</summary>
-    public void Apply() { foreach (var z in h.Zaps) zaps.Add(z); foreach (var q in h.Fell) { var m = walls[q]; m.Reparent(this); falling.Add((m, new Vector3(0, 0, 0), alongX(q) ? new(1, 0, 0) : new(0, 0, 1))); } static bool alongX(Wall q) => q.Az == q.Bz; }
+    static void Set(MeshInstance3D n, bool seen) { var c = seen ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; if (n.CastShadow != c) n.CastShadow = c; }
+    public void Apply() { foreach (var z in h.Zaps) zaps.Add(z); foreach (var q in h.Fell) { var m = walls[q]; m.Reparent(this); Set(m, true); /* one hidden for the lens would fall as a shadow only */ falling.Add((m, new Vector3(0, 0, 0), alongX(q) ? new(1, 0, 0) : new(0, 0, 1))); } static bool alongX(Wall q) => q.Az == q.Bz; }
     public void Draw(Vector3 eye, Vector3 hero, float size, float dt, Core.World w, float yaw = 0)
     {
         t += dt; zaps.Draw(dt); var e = h.In(eye.X, eye.Z); var m = h.In(hero.X, hero.Z); bool under = h.Inside(hero.X, hero.Z, 0.4f), lens = h.Inside(eye.X, eye.Z), low = eye.Y < h.Lot.Y + Hospital.High - 0.3f; int hidden = 0; float fx = MathF.Sin(yaw) * size, fz = MathF.Cos(yaw) * size; for (int i = 0; i < part.Length; i++) { float u = -1.8f + i * 0.3f; part[i] = h.In(hero.X + u * fx, hero.Z + u * fz); } TowerInTheWay = MathF.Abs(m.X) < 34 && m.Z < 15.5f && Through(e.X, e.Z, m.X, m.Z) && eye.DistanceTo(hero) < 60;
@@ -121,7 +122,7 @@ public partial class WardView : Node3D
         bool gone = under ? !lens || !low : hidden > 0 && lens; Set(roof, !gone && h.Broken < 3); Set(stairs, e.Z < 15); /* seen from behind they would stand in the way without their wall */ foreach (var c in roof.GetChildren()) ((MeshInstance3D)c).Visible = !gone && h.Broken < 3;
         for (int i = falling.Count - 1; i >= 0; i--) { var (n, v, spin) = falling[i]; v.Y += 9 * dt; v.X += dt; n.Position += Vector3.Down * v.Y * dt; n.Scale = new(1, MathF.Max(0.05f, n.Scale.Y - 1.3f * dt), 1); if (n.Position.Y < -9) { n.Visible = false; falling.RemoveAt(i); } else falling[i] = (n, v, spin); }
         for (int i = 0; i < 2; i++) { var a = h.Fleet[i]; bool on = a.Food >= 0; if (!on) { red[i].Position = bar[i].Position = new(0, -500, 0); continue; } var at = new Vector3(a.X, w.Food.Y[a.Food], a.Z); float beat = a.Lights ? MathF.Max(0, MathF.Sin(t * 11 + i)) : 0; var f = new Vector3(MathF.Sin(a.Yaw), 0, MathF.Cos(a.Yaw)); red[i].Position = at + Vector3.Up * 2.8f + f * 0.55f; red[i].LightEnergy = 6 * beat; bar[i].Position = at + Vector3.Up * 2.42f + f * 0.55f; bar[i].Rotation = new(0, a.Yaw, 0); ((StandardMaterial3D)bar[i].MaterialOverride).EmissionEnergyMultiplier = 0.2f + 7 * beat; }
-        static void Set(MeshInstance3D n, bool seen) { var c = seen ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.ShadowsOnly; if (n.CastShadow != c) n.CastShadow = c; }
+
     }
     /// <summary>The tower stands between the lens and the hero.</summary>
     public bool TowerInTheWay { get; private set; } static bool Through(float ax, float az, float bx, float bz) { for (int i = 0; i <= 24; i++) { float u = i / 24f, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (MathF.Abs(x) < 22.6f && z is > 15.6f and < 27.6f) return true; } return false; }

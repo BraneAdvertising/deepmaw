@@ -4,8 +4,8 @@ using Godot;
 
 namespace Deepmaw.Sounds;
 
-/// <summary>The music: for each of the four feelings a list of pieces (tools/port/sound/music.py pieces), all in one key and tempo, each with a rest behind it, and over them three loops of drums and low tones in that key and on that beat. List and layers run in one synchronised stream, so they can never drift apart.
-/// The list goes on where it was left, over changes of the feeling and from match to match, so a piece comes again only after a quarter of an hour. With --music=old: the web version's tracks, one loop each.</summary>
+/// <summary>The music. As delivered: the owner's tracks of the web version (music_old.pak), each a loop without a seam, chosen as there: small, big from R 4.6 on, space, survival; over them three loops of drums and low tones on their beat and in their key. With the option "New music": for each of the four feelings a list of pieces (tools/port/sound/music.py pieces), all in one key and tempo, each with a rest behind it, and over them three loops of drums and low tones in that key and on that beat. List and layers run in one synchronised stream, so they can never drift apart.
+/// The list goes on where it was left, over changes of the feeling and from match to match, so a piece comes again only after a quarter of an hour.</summary>
 public sealed class SoundScore
 {
     sealed class Track { public string Name; public AudioStreamSynchronized Sync; public AudioStreamPlayer Player; public float Now, M, At; public float[] Ends; public int Piece = -1, First; public readonly float[] LayerM = new float[3], Layer = new float[3]; }
@@ -30,7 +30,7 @@ public sealed class SoundScore
     }
     public void Step(float dt, Mood mood, float r, int stage, bool survival)
     {
-        since += dt; clock += dt; big = stage > 0 || Mood.BigTrack(r, big); string want = survival ? "mus_survival" : stage >= 4 ? "mus_space" : big ? "mus_big" : "mus_small"; Playing = want;
+        since += dt; clock += dt; big = stage > 0 || Mood.BigTrack(r, big); string want = Packs.Track(survival, stage, big); Playing = want;
         foreach (var t in tracks)
         {
             if (t.Player == null) continue; bool on = t.Name == want; t.Now = Mathf.MoveToward(t.Now, on ? 1 : 0, dt / 5); if (t.Now <= 0) { if (t.Player.Playing) t.Player.StreamPaused = true; continue; } if (t.Player.StreamPaused) t.Player.StreamPaused = false; if (!t.Player.Playing) t.Player.Play();

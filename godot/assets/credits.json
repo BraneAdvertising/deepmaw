@@ -329,6 +329,13 @@
      "c": 1
     },
     {
+     "t": "Leaves LeafSet016 (oak), LeafSet024 (beech)",
+     "a": "ambientCG (Lennart Demes)",
+     "l": "CC0 1.0",
+     "u": "https://ambientcg.com/a/",
+     "c": 1
+    },
+    {
      "t": "Walls brick_wall_006, dark_brick_wall, concrete_wall_008, painted_plaster_wall, white_sandstone_bricks_03, mixed_brick_wall",
      "a": "Poly Haven",
      "l": "CC0 1.0",
@@ -368,6 +375,13 @@
      "a": "GPoSM, through Sky3D",
      "l": "MIT",
      "u": "https://github.com/TokisanGames/Sky3D",
+     "c": 1
+    },
+    {
+     "t": "Rings of drops; not its reflections or puddles",
+     "a": "GloriousGlider8",
+     "l": "MIT",
+     "u": "https://godotshaders.com/shader/rain-puddles-v1/",
      "c": 1
     },
     {
@@ -1263,7 +1277,7 @@
      "u": ""
     },
     {
-     "t": "Music (five tracks, their layers, the calls of victory)",
+     "t": "Music of the option \"New music\" (23 pieces, layers, calls of victory)",
      "a": "DEEPMAW",
      "l": "",
      "u": ""
@@ -1286,8 +1300,14 @@
      "u": ""
     },
     {
-     "t": "The old music (mus_small, mus_big, mus_survival, mus_space, mus_menu)",
-     "a": "",
+     "t": "Music of the game (mus_small, mus_big, mus_survival, mus_space, mus_menu)",
+     "a": "supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale",
+     "l": "",
+     "u": ""
+    },
+    {
+     "t": "Sound effects of the web version (roars, growls, steps, eating, ray, atomic blast, sirens, screams, signals and others)",
+     "a": "supplied by the owner, who says it may be used commercially; source and licence text to be added by the owner before a sale",
      "l": "",
      "u": ""
     }

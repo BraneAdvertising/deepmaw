@@ -85,7 +85,7 @@ public partial class Tour : Node
     }
     async Task Story()
     {
-        if (Focus() != "Story" && !await Reach("Story", "up", 8)) return; await Press("ok"); await Shot("story"); if (!await Reach("continue", "up", 6)) return; var before = Ui(); await Press("ok"); bool on = await Until(() => Ui() is { } u && u != before, 90); Ok(on, "story: a chapter opens"); if (!on) return; await Wait(5); await Shot("story_scene"); for (int i = 0; i < 14 && Ui()?.Hud.Visible != true; i++) { await Press("jump"); await Wait(1.5); } Ok(Ui()?.Hud.Visible == true, "story: the scenes can be skipped"); await Wait(1); Stick(1); await Wait(3); await Shot("story_play"); Stick(0); await Pause("story", false); await Leave("story");
+        if (Focus() != "Story" && !await Reach("Story", "up", 8)) return; await Press("ok"); await Shot("story"); if (!await Reach("continue", "up", 6)) return; var before = Ui(); await Press("ok"); await Until(() => Ui() is { Busy: true } u && u != before, 90); await Shot("story_loading"); bool on = await Until(() => Ui() is { Busy: false, Playing: true } u && u != before, 600); Ok(on, "story: a chapter opens"); if (!on) return; await Wait(5); await Shot("story_scene"); for (int i = 0; i < 14 && Ui()?.Hud.Visible != true; i++) { await Press("jump"); await Wait(1.5); } Ok(Ui()?.Hud.Visible == true, "story: the scenes can be skipped"); await Wait(1); Stick(1); await Wait(3); await Shot("story_play"); Stick(0); await Pause("story", false); await Leave("story");
     }
     async Task Together()
     {
