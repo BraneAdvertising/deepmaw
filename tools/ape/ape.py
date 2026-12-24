@@ -88,7 +88,7 @@ def foot(F, J, a, L):
     b = V(to[0] - .085 * g, .06 * g, an[2] + .10 * g); k = V(to[0] - .185 * g, .066 * g, to[2] + .005 * g); e = V(to[0] - .195 * g, .036 * g, to[2] + .115 * g); F.cone(b, k, .056 * g, .048 * g, .03); F.ell(k, (.05 * g,) * 3, .012); F.cone(k, e, .045 * g, .036 * g, .012)      # the great toe stands off like a thumb
 
 HEAD = lambda a: 1.16 - .10 * a          # the head's own scale
-EYE = lambda a: (mix((.088, .130, .266), (.086, .129, .274), a), float(.0285 + (.0265 - .0285) * a))
+EYE = lambda a: (mix((.088, .130, .266), (.084, .130, .254), a), float(.0268 + (.0248 - .0268) * a))
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def short(x, y, z):
     """the muzzle is short and broad: everything below the eyes and before the cheeks is drawn back and out (head units)"""
@@ -103,7 +103,7 @@ def head(a, gape=12.0, h=0.0065, F=None):
     F.chain([H(0, .160, .290), H(.045, .170, .305), H(.095, .183, .295), H(.142, .178, .246), H(.168, .142, .186)], [.033 * g, L(.033, .036) * g, L(.032, .035) * g, L(.031, .034) * g, .030 * g], L(.050, .038))
     F.ell(H(0, .205, .185), G(.132, .062, .100), .060); F.ell(H(.070, .215, .170), G(.075, .050, .090), .055)      # the forehead slopes from the brow into the skull
     F.chain([H(.176, .150, .175), H(.156, .078, .200), H(.112, .052, .262)], [.030 * g, .038 * g, .034 * g], .055); F.chain([H(.156, .072, .195), H(.172, .050, .110), H(.170, .03, .02)], [.040 * g, .046 * g, .055 * g], .06)       # cheek bone, running back to the ear
-    F.ell(H(0, .168, .225), G(.150, .058, .085), .035); F.ell(H(.070, .125, .205), G(.085, .070, .055), .03); F.chain([H(.150, .185, .235), H(.160, .130, .215), H(.150, .085, .210)], [.028 * g, .030 * g, .030 * g], .03)      # bone behind the brow and round the outside of the socket: nothing shows through beside the eye
+    F.ell(H(0, .168, .225), G(.150, .058, .085), .035); F.ell(H(.070, .125, .205), G(.085, .070, .055), .03); F.chain([H(.146, .176, .256), H(.150, .130, .246), H(.136, .088, .246)], [.030 * g, .030 * g, .030 * g], .03)      # bone behind the brow and round the outside of the socket: nothing shows through beside the eye
     # ---- muzzle: a long blunt dome that begins between the eyes, narrower than the brow
     F.ell(H(0, -.012, .225), G(.150, .096, .140), .045, pw=2.2); F.ell(H(.050, -.020, .310), G(.084, .062, .060), .035); F.cone(H(0, .110, .270), H(0, .020, .318), .040 * g, .056 * g, .05); F.ell(H(.128, -.040, .130), G(.040, .070, .075), .06)
     F.ell(H(.164, -.004, .205), G(.010, .030, .040), .050, 's', dir=(.55, 0, 1))                                          # hollow under the cheek bone

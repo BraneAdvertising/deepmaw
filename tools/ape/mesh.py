@@ -80,7 +80,7 @@ def make(i, log=print):
     r = ape.EYE(a)[1] * g; ev, ef, lv, lf, side = [], [], [], [], []
     for s, S_ in ((1, 'L'), (-1, 'R')):
         e = J['eye_' + S_]; x, y = sphere(e, r, 14 if i > 1 else 12, 7 if i > 1 else 6, 0, np.pi * .62, unit(V(s * .16, -.02, 1))); add('eye_' + S_, 'eye', x, y, 'eye_' + S_, 2.6)
-        for up in (1, -1): x, y = lid(e, r * 1.10, unit(V(s * .22, 0, 1)), np.radians(100 * up), np.radians((16 if up > 0 else -34)), 7, 3); add('lid_%s%s' % ('u' if up > 0 else 'd', S_), 'skin', x, y, 'head', 1.2, lid=(e, r * 1.10, s, up))
+        for up in (1, -1): x, y = lid(e, r * 1.10, unit(V(s * .22, 0, 1)), np.radians(100 * up), np.radians((7 if up > 0 else -24)), 7, 3); add('lid_%s%s' % ('u' if up > 0 else 'd', S_), 'skin', x, y, 'head', 1.2, lid=(e, r * 1.10, s, up))
     # ---- one atlas
     lay(P); log('uv', round(time.time() - t0, 1))
     FC = parts.cards(S, RK, BUDGET['cards'][0][i], seg=1); FC['mat'] = 'fur'; FC['name'] = 'fur'; log('tris', {p['name']: len(p['f']) for p in P}, len(FC['f']), 'total', sum(len(p['f']) for p in P if '_broken' not in p['name']) + len(FC['f']), round(time.time() - t0, 1))
