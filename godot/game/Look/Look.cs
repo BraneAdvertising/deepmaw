@@ -37,7 +37,8 @@ public partial class Look : Node3D
         AddChild(new WorldEnvironment { Environment = env }); AddChild(rain = new Rain()); AddChild(bolt = new Bolt()); AddChild(deck = new Deck()); AddChild(mist = new Mist()); AddChild(beyond = new FarSea());
         Quality.Changed += Follow; Level = Quality.Now; Use(Level); Apply();
     }
-    public override void _ExitTree() => Quality.Changed -= Follow;
+    /// <summary>The next picture is the title, on a flat Earth and by its own light.</summary>
+    public override void _ExitTree() { Quality.Changed -= Follow; Ball.Again(); Ball.Follow(Vector3.Zero, Vector3.Zero); RenderingServer.GlobalShaderParameterSet(Names.Of("look_body_sky"), Vector4.Zero); }
     /// <summary>Quality.cs is in charge of the window, the shadows and which effects are on; this follows its level with the sky, the rain and the lamps.</summary>
     void Follow() { var l = Quality.Now; if (l != Level) Use(l); }
     float far = 1, haze, air, stand = 20, thin = 1;

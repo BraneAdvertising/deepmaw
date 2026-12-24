@@ -14,7 +14,7 @@ public partial class Sparks : MultiMeshInstance3D
     public override void _Ready()
     {
         Multimesh = mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Puffs.Quad(new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/spark.gdshader"), RenderPriority = 2 }), InstanceCount = most, VisibleInstanceCount = 0 };
-        CustomAabb = new Aabb(new Vector3(-5000, -500, -5000), new Vector3(10000, 5000, 10000)); CastShadow = ShadowCastingSetting.Off;
+        CustomAabb = Herd.Wide; CastShadow = ShadowCastingSetting.Off;
     }
     /// <summary>width: half width in metres; stretch: seconds of movement the streak shows; floor: height it bounces on.</summary>
     public void Add(Vector3 at, Vector3 v, float life, float width, Color c, float power, float fall = 9.8f, float drag = 0.4f, float floor = -1e9f, float stretch = 0.03f, float glint = 0 /* glass: keeps its colour and flashes so many times a second */)
@@ -43,7 +43,7 @@ public partial class Chunks : MultiMeshInstance3D
     public override void _Ready()
     {
         Multimesh = mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = Shape(new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/fx/chunk.gdshader") }), InstanceCount = most, VisibleInstanceCount = 0 };
-        CustomAabb = new Aabb(new Vector3(-5000, -500, -5000), new Vector3(10000, 5000, 10000));
+        CustomAabb = Herd.Wide;
     }
     /// <summary>A broken block: a cube whose corners are knocked in, with flat faces.</summary>
     public static ArrayMesh Shape(Material m)

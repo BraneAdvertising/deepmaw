@@ -35,7 +35,7 @@ public partial class SkiesView : Node3D
     public FinaleView End { get; private set; }
     /// <summary>Where the sun stands that is a thing to swallow: the light turns there while the hero leaves the air.</summary>
     public Vector3 ToSun { get; private set; } = Vector3.Up;
-    public void Apply(List<SimEvent> events) { foreach (var e in events) if (e.Kind is EventKind.Eat or EventKind.Crush && skies.Of(e.Target) is > 0 and var n) flying.Add(new Fly { Orb = n, To = world.Monsters[e.Actor] }); }
+    public void Apply(List<SimEvent> events) { foreach (var e in events) if (e.Actor >= 0 && (e.Kind is EventKind.Eat or EventKind.Crush) && skies.Of(e.Target) is > 0 and var n) flying.Add(new Fly { Orb = n, To = world.Monsters[e.Actor] }); }
     /// <summary>What was gone before the picture began (story, chapter 13: the solar system) is not drawn.</summary>
     public void Forget() { for (int n = 1; n < skies.Orbs.Count; n++) if (!world.Food.Alive[skies.Orbs[n].Food] && parts.TryGetValue(n, out var p)) foreach (var (lot, slot) in p) lot.Mesh.SetInstanceTransform(slot, new Transform3D(Basis.FromScale(Vector3.One * 1e-5f), lot.All[slot].t.Origin)); }
     public void Follow(float hero, float dt)
