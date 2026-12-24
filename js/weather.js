@@ -14,6 +14,7 @@ import { lookOf } from './atmos.js';
 import { lightPulse } from './locallight.js';
 import { NL_U } from './nightlight.js';
 import { SURF } from './surfaces.js';
+import { skyFill } from './sky.js';
 import { FH, ROOFT, CELL } from './building.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sm = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, lerp = (a, b, k) => a + (b - a) * k;
@@ -196,8 +197,8 @@ class Weather {
     if (K.env) { const e = K.env.read(); K.env.set(e * (1 - 0.45 * (d - this.bakeD)) * (1 - 0.35 * eve) * (1 + 0.6 * fl)); }
     const I = this.land; if (I && I.tc) { I.tc.tint(0, 1 - 0.38 * wet, 1, 1, 1); I.tr.set(lerp(I.tr.read(), 0.62, wet)); } if (I && I.pc) { I.pc.tint(0, 1 - 0.2 * wet, 1, 1, 1); I.pr.set(lerp(I.pr.read(), 0.4, wet)); }
     /* the haze: a length in metres for the mist and one for the rain, on top of the air of a clear day */
-    const L = lookOf(w), r = (this.g.player ? this.g.player.R : 1) / UNIT.u, clear = (420 + 34 * r) * L.haze, inv = 1 / clear + f / (34 + 8.5 * r) + WX.rain / (900 + 34 * r); w.airK = inv * clear; w.airH = lerp(lerp(1, 2.2, WX.rain * (1 - f)), 0.17, sm(0, 0.8, f));   /* mist lies low: thick in the street, thin over the roofs; rain fills the air up to the clouds */
-    const X = (w.airWx = this.look), A = L.amb, wm = Math.max(eve, f * 0.8); X.ambK = lerp(L.ambK, 0.55, wm); X.amb[0] = lerp(A[0], 0.72, wm); X.amb[1] = lerp(A[1], 0.86, wm); X.amb[2] = lerp(A[2], 1.0, wm);
+    const L = lookOf(w), r = (this.g.player ? this.g.player.R : 1) / UNIT.u, clear = (420 + 34 * r) * L.haze, inv = 1 / clear + f / (34 + 8.5 * r) + WX.rain / (900 + 34 * r); w.airK = inv * clear; w.airH = lerp(lerp(1, 1.25, WX.rain * (1 - f)), 0.17, sm(0, 0.8, f));   /* mist lies low: thick in the street, thin over the roofs; rain fills the air up to the clouds */
+    const X = (w.airWx = this.look), A = L.amb, wm = Math.max(eve, f * 0.8); X.ambK = lerp(L.ambK, 0.55, wm); X.amb[0] = lerp(A[0], 0.72, wm); X.amb[1] = lerp(A[1], 0.86, wm); X.amb[2] = lerp(A[2], 1.0, wm); if (!set && !night) { const q = 0.85 * d * (1 - f); X.ambK = lerp(X.ambK, 1, q); X.amb[0] = lerp(X.amb[0], 0.60, q); X.amb[1] = lerp(X.amb[1], 0.70, q); X.amb[2] = lerp(X.amb[2], 0.76, q); }   /* under a grey sky the air is grey and dim, not blue */
     X.glow = 1 - 0.9 * eve;   /* the sun is behind the clouds: no wide glow in the wet air, only the strip under them */
     X.band.setRGB(0.92, 0.37, 0.13).multiplyScalar(set ? 0.8 * eve * (1 - 0.75 * f) * (1 - 0.45 * sm(0.75, 1, WX.dark)) : 0);
     { const u = UNIT.u, c = u * (13 + 2.2 * r), t = this.g.elapsed; X.bank.set(0.85 * sm(0.13, 0.6, f), 1 / c, (this.wx * t * 0.35 * u) / c, (this.wz * t * 0.35 * u) / c); }
@@ -284,7 +285,7 @@ export function weatherOff(g) {
 /** a match with weather: made before the warm-up, so every program it needs is compiled behind the loading screen */
 export function weatherSetup(g) {
   const mode = weatherOf(g.cfg); if (!mode) return null; cur = new Weather(g, mode); if (g.city && !LO) { DEF(g.city.mat, true); DEF(g.city.groundMat, true); if (g.ents) DEF((cur.propM = g.ents.propMat), true); /* wet leaves */ }
-  cur.tick(0, true); cur.bake(true); return cur;
+  cur.tick(0, true); if (g.world) skyFill(g.renderer, g.world.skyMat); cur.bake(true); return cur;
 }
 /** once a step, after the world's own update */
 export function weatherTick(g, dt) { if (cur) { try { cur.tick(dt); } catch (e) { if (!cur.err) { cur.err = 1; console.error('weather', e); } } } }

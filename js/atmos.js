@@ -7,7 +7,7 @@
 // Everything is measured in the hero's size and the world's city metre (UNIT.u), so nothing jumps when the world is swapped for the next bigger one.
 import * as THREE from 'three';
 import { UNIT, clamp, smoothstep } from './util.js';
-import './ultra_glsl.js';   /* ULTRA: soft shadows by distance, only in programs of that level */
+import { skyTick } from './sky.js'; import './ultra_glsl.js';   /* ULTRA: soft shadows by distance, only in programs of that level */
 
 export const AIR = {
   a: new Float32Array(4),   // cloud shade: plane offset x, y, 1 / cell size, strength
@@ -75,7 +75,7 @@ export function makeFarSun(size = 2048) {
 export class Air {
   constructor(game) { this.g = game; this.off = []; this.on = []; this.t = 0; this.last = -99; this.ver = -1; this.key = null; this.n = 0; this._r = new THREE.Vector3(); this._u = new THREE.Vector3(); }
   frame(dt) {
-    const g = this.g, w = g.world, P = g.player, A = AIR.a, B = AIR.b; this.t += dt; if (!w || !w.sun || !w.sun.castShadow || !w.farSun) { A[3] = 0; B[2] = 0; return; }
+    const g = this.g, w = g.world, P = g.player, A = AIR.a, B = AIR.b; this.t += dt; if (w && w.skyMat && w.mode !== 'space' && g.camera.position.y > 0) skyTick(g.renderer, w.skyMat, dt); if (!w || !w.sun || !w.sun.castShadow || !w.farSun) { A[3] = 0; B[2] = 0; return; }
     const u = UNIT.u, R = P ? P.R / u : 1, S = w.shadowS || 47, L = lookOf(w), city = g.city && !g.city.isTierCity && g.tier === 0 && !w.def;
     // cloud shade: the plane that faces the sun, in world units
     const T = w.sun.target.position, d = w.sunDir, r = this._r.set(d.z, 0, -d.x).normalize(), up = this._u.crossVectors(d, r);
