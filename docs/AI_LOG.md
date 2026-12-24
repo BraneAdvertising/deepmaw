@@ -5089,3 +5089,11 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - `game/City/HouseView.cs` (`Together`): torn houses that have been quiet for 0.6 s throw their shadows from one mesh for the region, joined on a worker; a house that is being bitten keeps its own until then, so nothing flickers.
 - Measured at High, 960x540: battle 486 draw calls (611 before), shadow calls of the houses 16 (127 before), 2.14 million triangles. Home street, R 8: 387 calls, 1.77 million (718 and 2.16 in the afternoon; most of it the graphics lane's herds). Water before the largest far harbour: 372 (577). Goal 400: met but for the battle.
 - port/next merged. Tests: city 32, core 305, same 24, scale 24 passed, 0 failed; the others not run. Seen: two still pictures. Not verified: the change-over in motion, a real card.
+
+## 2026-12-24 Port, sound lane (branch h33/audio): chapters 11 to 13, all chapters at one loudness, a boat that flees, music for hours
+- Goal (from the lead): (1) sound for chapters 11 to 13: thin air, then only body and radio, planets, Sun, star, burst, hole, end; nothing over the voice; (2) all thirteen chapters within 2 LU; (3) a fleeing boat close by; (4) no piece of music twice within 15 minutes.
+- game/Audio/SoundSpace.cs, new pack godot/assets/sound/space (free.py space, no new recordings). Holds in Free Play as well.
+- Music: tools/port/sound/music.py pieces: 27 pieces with rests, new pack godot/assets/sound/pieces (**about 27 MB more in the package**), played as a list (SoundScore.cs, SoundBank.cs). Before: one loop of 63 to 80 s for each feeling. One round is now 15:05 (small), 16:21 (big), 15:33 (Survival), 15:28 (space). The new 23 pieces were composed by rules in the script; **nobody has heard them**, only levels, lengths and spectra were looked at.
+- Chapters: SoundView.TrimOf, a fixed number of dB for each, on everything but the voices.
+- Boat: `--scene=flight`: the hero swims after it at 11 to 20 m; its engine is heard and climbs with its speed.
+- Staged: `--scene=leave` (the Earth lets go).
