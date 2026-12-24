@@ -8,6 +8,7 @@ import { clamp, lerp, smoothstep } from './util.js';
 import { LO } from './model_fx.js';
 import { skel, sitesOf, siteMat } from './melee_rig.js';
 import { GORE, bmOf } from './bitemarks.js';
+import { KZN } from '../kaiju/runtime.js';
 
 export const NW = 8, NP = 6;            // wounds and limbs a shader knows
 const ANG = 22, SC = 8;                 // points around a bowl or a stump; range of the packed axis points
@@ -161,7 +162,7 @@ function shadowWarm(c) {
 /** behind the loader: show everything once, so that the programs (inside, torn pieces, shadow) exist. Returns the undo */
 export function bodyWarm(c) {
   const U = bodyOf(c); U.mesh.visible = true; shadowWarm(c); const g = new THREE.Group(), t = new THREE.BufferGeometry(), z = (n) => new THREE.BufferAttribute(new Float32Array(3 * n), n); t.setAttribute('position', z(3)); t.setAttribute('normal', z(3)); t.setAttribute('uv', z(2)); t.setAttribute('aB', z(3)); t.setAttribute('aM', z(4));
-  for (const m of [propMat(c, 'skin'), propMat(c, 'hard'), U.mat]) { const o = new THREE.Mesh(t, m); o.frustumCulled = false; o.castShadow = true; o.receiveShadow = m === U.mat; g.add(o); } c.scene.add(g); return () => { U.mesh.visible = false; c.scene.remove(g); t.dispose(); if (SW && SW.g.parent) SW.g.parent.remove(SW.g); };
+  for (const m of [propMat(c, 'skin'), propMat(c, 'hard'), U.mat]) { const o = new THREE.Mesh(t, m); o.frustumCulled = false; o.castShadow = true; if (m !== U.mat) o.customDepthMaterial = PDEP; o.receiveShadow = m === U.mat; g.add(o); } c.scene.add(g); return () => { U.mesh.visible = false; c.scene.remove(g); t.dispose(); if (SW && SW.g.parent) SW.g.parent.remove(SW.g); };
 }
 
 // ------------------------------------------------------------------------------------------------ bowls
@@ -215,15 +216,18 @@ export function drawBody(c, b, G) {
   const mx = LO ? 4 : NW; let n = 0; for (const w of b.W) { if (n >= mx || w.r < 0.012) continue; S.uBdH.value[n].set(w.x, w.y, w.z, w.r); if (w.ax === undefined) woundAxis(w, _t1.set(0.3, 1, 0.2)); S.uBdD.value[n].set(w.nx, w.ny, w.nz, DK * w.dk); S.uBdI.value[n].set(w.heat, w.char, w.kind === 'burn' ? 1 : 0, w.seed); S.uBdA.value[n].set(w.ax, w.ay, w.az, clamp(w.r / Math.max(0.02, w.r1 || w.r), 0, 1)); bowl(g, w); n++; }
   S.uBdN.value = n; for (const k of ['position', 'normal', 'aB', 'aM', 'skinIndex', 'skinWeight']) g.attributes[k].needsUpdate = true; g.index.needsUpdate = true; g.setDrawRange(0, ii); U.mesh.visible = ii > 0; shadows(c, true);
 }
-function shadows(c, on) { const U = c.BD; if (U.shadow === on) return; U.shadow = on; c.scene.traverse((o) => { if (o.isSkinnedMesh && !o.userData.bdOwn && o.castShadow) o.customDepthMaterial = on ? U.depth : undefined; }); }
+function shadows(c, on) { const U = c.BD; if (U.shadow === on) return; U.shadow = on; c.scene.traverse((o) => { if (o.isSkinnedMesh && !o.userData.bdOwn && o.castShadow) o.customDepthMaterial = on ? U.depth : o.userData.dep; }); }
 /** weights and place of a wound on creature c at its skin point i */
 export function woundAt(c, w, i) { const S = sitesOf(c); w.I = [0, 1, 2, 3].map((q) => S.I[i * 4 + q]); w.W = [0, 1, 2, 3].map((q) => S.W[i * 4 + q]); w.form = c.form; if (w.ax === undefined) woundAxis(w, _tv.set(0.3, 1, 0.2)); w.rim = rimOf(c, w.x, w.y, w.z, w.nx, w.ny, w.nz, w.r, w); w.r0 = w.r; w.bone = S.bone[i]; return w; }
 export function nearSite(c, x, y, z) { const S = sitesOf(c); let b = -1, bd = 1e9; for (let i = 0; i < S.n; i++) { const d = (S.P[i * 3] - x) ** 2 + (S.P[i * 3 + 1] - y) ** 2 + (S.P[i * 3 + 2] - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
 
 // ------------------------------------------------------------------------------------------------ the torn piece: the real limb (or patch of hide), frozen in the pose it had
+/* the shadow of a torn piece: a material of its own, compiled by bodyWarm. three.js shares one among all plain meshes and may link its two-sided variant only when the first piece flies */
+const PDEP = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
 /** plain materials of the piece, with the creature's own textures */
 export function propMat(c, name) {
-  const U = bodyOf(c), P = U.pm || (U.pm = {}); if (P[name]) return P[name]; const s = c.mats.find((m) => m.name === name) || c.mats[0]; const m = (P[name] = new THREE.MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, metalnessMap: s.metalnessMap, emissiveMap: s.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: s.roughness, metalness: s.metalness, side: THREE.DoubleSide })); m.name = 'piece_' + name; return m;
+  const U = bodyOf(c), P = U.pm || (U.pm = {}); if (P[name]) return P[name]; const s = c.mats.find((m) => m.name === name) || c.mats[0]; const m = (P[name] = new THREE.MeshStandardMaterial({ map: s.map, normalMap: s.normalMap, roughnessMap: s.roughnessMap, metalnessMap: s.metalnessMap, emissiveMap: s.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: s.roughness, metalness: s.metalness, side: THREE.DoubleSide })); m.name = 'piece_' + name;
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = KZN + sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.split('texture2D( normalMap, vNormalMapUv ).xyz').join('kzN( texture2D( normalMap, vNormalMapUv ).xyz )')); }; m.customProgramCacheKey = () => 'kz-piece'; return m;   /* SPEED: normal maps without blue (js/bc7.js) */
 }
 const _m = new M4(), _mb = new M4(), _mi = new M4();
 /** limb k from s on (or, k < 0, the hide inside wound w) as a Group in a frame at the tear: +X along the limb (or out of the skin), 1 unit = the victim's R. Null when there is nothing */
@@ -237,7 +241,7 @@ export function tearOff(c, k, s, w, R) {
     const inn = (i) => { if (l) { const q = a.bdA.getW(i) * 8; return Math.floor(q) === k + 1 && (q - Math.floor(q) - 0.01) / 0.98 > s; } _p.set(a.position.getX(i) - w.x, a.position.getY(i) - w.y, a.position.getZ(i) - w.z); const h = _p.x * w.nx + _p.y * w.ny + _p.z * w.nz; return h > -0.6 * w.r && h < 1.4 * w.r && _p.lengthSq() - h * h < 1.15 * w.r * w.r; };
     for (let i = 0; i < I.length; i += 3) { if (!inn(I[i]) || !inn(I[i + 1]) || !inn(I[i + 2])) continue; if (++tris > 9000) return; for (let q = 0; q < 3; q++) { const j = I[i + q]; const e = _m.elements; for (let r = 0; r < 16; r++) e[r] = 0; for (let b = 0; b < 4; b++) { const x = a.skinWeight.getComponent(j, b); if (x > 0) { const f = mats[a.skinIndex.getComponent(j, b)].elements; for (let r = 0; r < 16; r++) e[r] += f[r] * x; } } _p.fromBufferAttribute(a.position, j).applyMatrix4(_m).applyMatrix4(_mi); N.fromBufferAttribute(a.normal, j).transformDirection(_m).transformDirection(_mi); T[0].push(_p.x, _p.y, _p.z); T[1].push(N.x, N.y, N.z); T[2].push(a.uv.getX(j), a.uv.getY(j)); } }
   });
-  const grp = new THREE.Group(); let mx = 0; for (const n of ['skin', 'hard']) { const T = out[n]; if (!T[0].length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T[0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(T[1], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T[2], 2)); g.computeBoundingSphere(); for (let i = 0; i < T[0].length; i += 3) if (T[0][i] > mx) mx = T[0][i]; const o = new THREE.Mesh(g, propMat(c, n)); o.castShadow = true; grp.add(o); }
+  const grp = new THREE.Group(); let mx = 0; for (const n of ['skin', 'hard']) { const T = out[n]; if (!T[0].length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T[0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(T[1], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T[2], 2)); g.computeBoundingSphere(); for (let i = 0; i < T[0].length; i += 3) if (T[0][i] > mx) mx = T[0][i]; const o = new THREE.Mesh(g, propMat(c, n)); o.castShadow = true; o.customDepthMaterial = PDEP; grp.add(o); }
   /* the raw side */
   { const n = l ? VS : VW, g = new THREE.BufferGeometry(), F = (q) => new THREE.BufferAttribute(new Float32Array(n * q), q); g.setAttribute('position', F(3)); g.setAttribute('normal', F(3)); g.setAttribute('aB', F(3)); g.setAttribute('aM', F(4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(((l ? RS : RW) - 1) * ANG * 6), 1)); vi = ii = 0; const fake = { mach: bodyOf(c).meat.uMv.value > 0.5, attributes: { ...g.attributes, skinIndex: { array: new Uint16Array(n * 4) }, skinWeight: { array: new Float32Array(n * 4) } }, index: g.index }; if (l) cap(fake, l, s, 1, 0, Math.random() * 9 + 1, -1); else bowl(fake, w);
     const P = g.attributes.position, Q = g.attributes.normal, SI = fake.attributes.skinIndex.array, SW = fake.attributes.skinWeight.array; for (let i = 0; i < n; i++) { const e = _m.elements; for (let r = 0; r < 16; r++) e[r] = 0; for (let b = 0; b < 4; b++) { const x = SW[i * 4 + b]; if (x > 0) { const f = mats[SI[i * 4 + b]].elements; for (let r = 0; r < 16; r++) e[r] += f[r] * x; } } _p.fromBufferAttribute(P, i).applyMatrix4(_m).applyMatrix4(_mi); P.setXYZ(i, _p.x, _p.y, _p.z); _p.fromBufferAttribute(Q, i).transformDirection(_m).transformDirection(_mi); if (!l) _p.negate(); Q.setXYZ(i, _p.x, _p.y, _p.z); }

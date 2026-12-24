@@ -4,7 +4,10 @@
 import { KINDS, scatterByMass, TAU, clamp, lerp } from './kit.js';
 import { DRIFT } from './drift.js';
 import './t4_models.js';
-import { SpaceWorld } from './spacekit.js';
+import './t5_models.js';
+import { thin } from './space_models.js';
+import { SpaceWorld, spaceLv } from './spacekit.js';
+import { lateTick } from './late_play.js';
 import { spaceKit } from './spaceplace.js';
 import { T4L, sitesT4, macroT4, SPACE_T4 } from './t4_world.js';
 import { homeSeam, homeProxy, homeTick, followsSea } from './space.js';
@@ -100,7 +103,7 @@ const groups = (mil) => {
     { kind: 't4_missile', weight: 0.3, minSize: 3, maxSize: 11, place: mixPlace(ZINNER, ZKUI, 0.5), claim: true, claimK: 0.4, opts: hostile(0, 1, 4.2) },
     { kind: 't4_fortress', weight: 0.07, minSize: 12, maxSize: 26, place: ZALL, claim: true, claimK: 0.45, opts: hostile(0, 1, 3.6) },
   );
-  return G;
+  return thin(G);
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -145,14 +148,16 @@ function landmarks(ctx) {
 export const T4 = {
   id: 4, key: 'solar', name: 'SOLAR SYSTEM', short: 'SOLAR', noun: 'solar system', tagline: 'Planets are marbles', rStart: 1.4, rAsc: 30, dispH0: 5914 * (30 / 1.4) ** 2, dispH1: 3e12, govMul: 3.8, scoreMul: 81, music: 'solar',
   nowEdible: ['Dust', 'Asteroids', 'Satellites', 'Comets'],
-  mood: { name: 'Space', elev: 25, sunColor: 0xfff0d8, sunI: 3.4, hemiSky: 0x3a4a9a, hemiGround: 0x14122c, hemiI: 0.8, fog: 0x04050e, skyTop: 0x000004, skyHor: 0x070a1c, skyGround: 0x02030a, glow: 1.4, exposure: 1.1, bloom: 0.7, cloud: 0, stars: 1, deep: 0x000000, shallow: 0x000000, env: 0.55, cloudCol: 0x000000 },
+  mood: { name: 'Space', elev: 25, sunColor: 0xfff0dc, sunI: 3.6, hemiSky: 0x36405a, hemiGround: 0x181a22, hemiI: 0.8, fog: 0x04050e, skyTop: 0x000002, skyHor: 0x020308, skyGround: 0x000002, glow: 1.4, exposure: 1.1, bloom: 0.45, cloud: 0, stars: 1, deep: 0x000000, shallow: 0x000000, env: 0.55, cloudCol: 0x000000 },
   world: { mode: 'space', sea: false, E: 480, landR: 380, detScale: 0.04, detK: 0.6, spawnInland: 24, sites: sitesT4, macroGen: macroT4, space: SPACE_T4 },
-  createWorld(g, cfg) { return new SpaceWorld(cfg.seed, T4, { mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: false, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 }); },
+  createWorld(g, cfg) { return new SpaceWorld(cfg.seed, T4, { level: spaceLv(g), mood: cfg.mood, sunAz: undefined, waterSeg: g.Q.waterSeg, terrainLod: false, lowRes: !!g.Q.fpsCap, macroSize: g.Q.fpsCap ? 1024 : 2048 }); },
   *populateGen(game, ctx) {
     const mob = !!(game && game.Q && game.Q.fpsCap);   // phone: no specks below ~0.55 m (they are ~1/3 of the entities and cost the most to draw / cull); the starter packs still hand out small food
     ctx.sLo = mob ? 0.55 : 0.14; ctx.sHi = 20; const w = ctx.world, E = w.sites.byKey.earth; w.homeMode = followsSea(game, w);
-    starterPacks(ctx); if (w.homeMode) starterPacks(ctx, 16, { x: E.x, z: E.z, r0: E.rad + 1.2, r1: 30 }); yield; landmarks(ctx); yield;
+    starterPacks(ctx, 26); if (w.homeMode) starterPacks(ctx, 28, { x: E.x, z: E.z, r0: E.rad + 1.2, r1: 30 }); yield; landmarks(ctx); yield;
     const mil = game && game.cfg ? game.cfg.military !== false : true;
+    /* PACE: a bot needed 220 s from R 1.4 to 4.7 (a bite every 3 s) and 60 s for the last two thirds of the stage: a pass of small and middling bodies first, so there is always a next bite */
+    { const lo = ctx.sLo, hi = ctx.sHi, G = groups(false).filter((q) => /^t4_(dust|rock|iceball|comet|moon|moonlet|wisp|flare)$/.test(q.kind)); ctx.sLo = 0.7; ctx.sHi = 7; yield* scatterByMass(ctx, G, Math.max(1, ctx.budget - ctx.mass) * 0.06, { alpha: 2.1 }); ctx.sLo = lo; ctx.sHi = hi; }
     yield* scatterByMass(ctx, groups(mil), Math.max(1, ctx.budget - ctx.mass), { alpha: 1.5 });
   },
   /** spawn angles snap to the 12 starter-pack angles; the hero faces the Sun */
@@ -163,12 +168,9 @@ export const T4 = {
     for (let i = 0; i < P.length; i++) { const dx = x - P[i].x, dz = z - P[i].z; if (dx * dx + dz * dz < r * r) return true; }
     return false;
   },
-  // slow rotation of the planets that show it (Earth's continents, Jupiter's red spot ...): static kinds (they block the hero while they are bigger than 2R), so the tier turns their instances itself
   seam(game, prev, pack) { const w = pack.world; return w.homeMode ? homeSeam(game, prev, pack, w.sites.byKey.earth, Y_TOP) : null; },
   tierTick(game, dt, pack) {
-    homeTick(game, pack.world);
-    const ents = game.ents; if (!ents) return; let L = pack.spin; if (!L) { L = pack.spin = []; for (const [k, r] of [['t4_earth', 0.06], ['t4_jupiter', 0.09], ['t4_mars', 0.05], ['t4_venus', 0.03], ['t4_mercury', 0.03], ['t4_neptune', 0.06], ['t4_sun', 0.012]]) { const b = KINDS[k] && KINDS[k].batch; if (b) for (const e of b.list) L.push([e, r]); } }
-    for (let i = 0; i < L.length; i++) { const e = L[i][0]; if (e.alive && !e.abs && e.slot >= 0) { e.yaw += L[i][1] * dt; ents.write(e); } }
+    homeTick(game, pack.world); lateTick(game, dt, pack);
   },
 };
 T4.kinds = ['Asteroids', 'Comets', 'Satellites', 'Moons', 'Planets', 'The Sun'];

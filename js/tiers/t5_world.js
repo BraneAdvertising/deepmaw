@@ -50,7 +50,7 @@ export function* macroT5(w, rng, S) {
   for (const nd of W.nodes) { const R = (nd.hub ? 90 : 42) * nd.w * sPx, X = sx(nd.x), Z = sz(nd.z), gr = dg.createRadialGradient(X, Z, 0, X, Z, R); gr.addColorStop(0, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); dg.fillStyle = gr; dg.fillRect(X - R, Z - R, 2 * R, 2 * R); }
   const dens = dg.getImageData(0, 0, s, s).data; yield;
   // ---- 2. per-pixel dust + nebula clouds (a quarter of the final resolution, upscaled with smoothing) ----
-  const cBase0 = [5, 4, 20], cBase1 = [15, 9, 42], cMag = [150, 38, 128], cTeal = [26, 118, 168], cAmber = [210, 120, 56], cViolet = [86, 50, 190];
+  const cBase0 = [0, 0, 1], cBase1 = [4, 3, 9], cMag = [66, 26, 44], cTeal = [16, 46, 72], cAmber = [96, 62, 40], cViolet = [30, 28, 58];
   for (let j = 0; j < s; j++) {
     for (let i = 0; i < s; i++) {
       const x = ((i + 0.5) / s * 2 - 1) * E, z = (1 - (j + 0.5) / s * 2) * E, r = Math.hypot(x, z), rr = r / E, k = (j * s + i) * 4, dn = Math.min(1, dens[k] / 255 * 1.15);
@@ -65,23 +65,23 @@ export function* macroT5(w, rng, S) {
     if ((j & 15) === 15) yield;
   }
   sg.putImageData(id, 0, 0); yield;
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.fillStyle = '#04031a'; g.fillRect(0, 0, S, S); g.drawImage(small, 0, 0, S, S); yield;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.fillStyle = '#000001'; g.fillRect(0, 0, S, S); g.drawImage(small, 0, 0, S, S); yield;
 
   // ---- 3. faint grid (speed read): 16 m cells, a stronger line every 80 m ----
   g.save(); g.beginPath(); g.arc(S / 2, S / 2, S * 0.5 * 0.97, 0, TAU); g.clip(); const lw = Math.max(1, S / 1024);
-  for (let m = -432; m <= 432; m += 16) { const major = m % 80 === 0, a = major ? 0.05 : 0.02; g.strokeStyle = `rgba(170,150,255,${a})`; g.lineWidth = major ? lw * 1.4 : lw; const p = (m / E + 1) * 0.5 * S; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(S, p); g.stroke(); }
+  for (let m = -432; m <= 432; m += 16) { const major = m % 80 === 0, a = 0; if (!a) continue; g.strokeStyle = `rgba(170,150,255,${a})`; g.lineWidth = major ? lw * 1.4 : lw; const p = (m / E + 1) * 0.5 * S; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(S, p); g.stroke(); }
   g.restore(); yield;
 
   // ---- 4. glowing threads (soft halo + thin hot core + fine side filaments) and node glows ----
   g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round'; const sp = rng;
   for (const e of W.edges) {
     const th = thread(e, 0, 14, 1);
-    stroke(g, th, SX, SZ, 9 * px * e.w, 'rgba(150,90,255,0.07)'); stroke(g, th, SX, SZ, 3.2 * px * e.w, 'rgba(255,150,220,0.16)'); stroke(g, th, SX, SZ, Math.max(1.4, 0.9 * px) * e.w, 'rgba(255,220,240,0.42)');
-    for (let q = 1; q <= 3; q++) { const t2 = thread(e, q, 22 + 8 * q, 1.0 + 0.3 * q); stroke(g, t2, SX, SZ, Math.max(1, 0.5 * px), `rgba(${q === 2 ? '120,220,255' : '255,180,230'},${0.16 / q + 0.05})`); }
+    stroke(g, th, SX, SZ, 9 * px * e.w, 'rgba(110,90,190,0.05)'); stroke(g, th, SX, SZ, 3.2 * px * e.w, 'rgba(200,150,190,0.05)'); stroke(g, th, SX, SZ, Math.max(1.4, 0.9 * px) * e.w, 'rgba(255,220,220,0.07)');
+    for (let q = 1; q <= 3; q++) { const t2 = thread(e, q, 22 + 8 * q, 1.0 + 0.3 * q); stroke(g, t2, SX, SZ, Math.max(1, 0.5 * px), `rgba(${q === 2 ? '120,220,255' : '255,180,230'},${0.05 / q})`); }
   }
   for (const nd of W.nodes) {
     const X = SX(nd.x), Z = SZ(nd.z), R = (nd.hub ? 80 : 34) * nd.w * px, gr = g.createRadialGradient(X, Z, 0, X, Z, R);
-    gr.addColorStop(0, nd.hub ? 'rgba(255,240,255,0.55)' : 'rgba(255,230,210,0.5)'); gr.addColorStop(0.3, nd.hub ? 'rgba(200,140,255,0.22)' : 'rgba(255,170,200,0.2)'); gr.addColorStop(1, 'rgba(120,60,220,0)'); g.fillStyle = gr; g.fillRect(X - R, Z - R, 2 * R, 2 * R);
+    gr.addColorStop(0, nd.hub ? 'rgba(255,240,255,0.22)' : 'rgba(255,230,210,0.16)'); gr.addColorStop(0.3, nd.hub ? 'rgba(200,170,190,0.07)' : 'rgba(230,180,170,0.05)'); gr.addColorStop(1, 'rgba(90,70,110,0)'); g.fillStyle = gr; g.fillRect(X - R, Z - R, 2 * R, 2 * R);
   }
   yield;
 
@@ -104,10 +104,10 @@ export function* macroT5(w, rng, S) {
 
 /** SpaceWorld configuration of the cosmos: lighting (headlamp + coloured rim), sky, four parallax star shells, dust motes, the Universe's aura, background galaxies */
 export const SPACE_T5 = {
-  fogMul: 0.2, key: { elev: 40, side: 0.5 }, rim: { color: 0xff6ec8, i: 1.4, elev: 14, side: -0.7 },
-  sky: { band: [0.2, 0.78, 0.55], bandCol: 0x9a6ad0, bandAmt: 0.5, nebA: 0x6a1a8a, nebB: 0x0a5a8a, nebAmt: 0.5, stars: 1.2, sunAmt: 0 },
+  fogMul: 0.2, key: { elev: 34, side: 1.5 }, rim: { color: 0xffe2c8, i: 4.2, at: { x: 0, y: 21, z: 0 } },
+  sky: { band: [-0.75, 0.35, 0.55], bandCol: 0x7a86d0, bandAmt: 0.05, nebA: 0x7c5258, nebB: 0x1c5a74, nebAmt: 0.27, stars: 0.8, sunAmt: 0 },
   shells: [{ n: 900, r: 640, size: 1.7, k: 1, bright: 0.9 }, { n: 360, r: 600, size: 2.4, k: 0.92, bright: 1 }, { n: 140, r: 560, size: 3.3, k: 0.8, bright: 1 }, { n: 50, r: 520, size: 4.4, k: 0.66, bright: 1, cols: [0xffffff, 0xffd0f0, 0xc0e0ff] }],
   dust: { n: 380, col: 0xc8b0ff, col2: 0xffd0e8, gain: 1 },
-  galaxies: { n: 70, r: 700, size: 120 },
-  halos: [{ kind: 't5_universe', x: 0, y: T5L.uni.y, z: 0, size: 190, color: 0xa88aff, i: 1.25, near: [12, 80], nearMin: 0.3, stops: [[0, 'rgba(230,214,255,1)'], [0.12, 'rgba(176,136,255,0.5)'], [0.4, 'rgba(112,72,230,0.16)'], [1, 'rgba(60,30,170,0)']] }],
+  galaxies: { n: 60, r: 700, size: 95 },
+  halos: [{ kind: 't5_universe', x: 0, y: T5L.uni.y, z: 0, size: 150, color: 0xffe6cc, i: 0.42, near: [12, 80], nearMin: 0.3, stops: [[0, 'rgba(255,238,214,0.9)'], [0.16, 'rgba(255,214,176,0.34)'], [0.45, 'rgba(190,150,170,0.09)'], [1, 'rgba(60,50,90,0)']] }],
 };

@@ -16,6 +16,7 @@ import { hitStop, grabPrompt } from './melee_feel.js';
 import { contacts, seaContacts } from './contact.js';
 import { pickHold, holdZ, gripPose, throwPose, hurl } from './holds.js';
 import { lockTick, lockStart, lockHands, lockEnd, canLock } from './clinch.js';
+import { finishTick } from './finish.js';
 import { wetHit, loose, blowFar, SET, setupBlow, blowStance, blowHands, land, jolt, skid } from './blows.js';   /* FIGHT: hands, skulls, and the answer of the body that is hit */
 import { biteBody, siteBias, mayBehead, gripK, lost, headless, partHp } from './body.js';   /* BODY: pieces and limbs come off */
 
@@ -98,7 +99,7 @@ export function latched(o, by) { const e = o.mel; return !!(e && e.on && e.v ===
 
 // ------------------------------------------------------------------------------------------------ the clock: once per Game.step, after every monster has moved and posed
 export function meleeTick(G, dt) {
-  contacts(G, dt); seaContacts(G, dt); lockTick(G, dt);   /* FIGHT: bodies stop at each other; two that push lock up */
+  contacts(G, dt); seaContacts(G, dt); lockTick(G, dt); finishTick(G, dt);   /* FIGHT: bodies stop at each other; two that push lock up */
   const L = G.monsters; let n = 0; if (G._melTier !== G.tier) { G._melTier = G.tier; for (const m of L) meleeClear(m); }
   for (const m of L) { const e = m.mel; if (e && e.on) { n++; if (!m.alive || !e.v || !e.v.alive || e.v.swallowed || e.v.caught || m.caught || m.intro > 0 || !(dt >= 0) || G.ended && !e.v) { end(m); continue; } step(G, m, e, dt); } }
   for (const m of L) { if (m.jl) skid(G, m, dt); if (m.lock) lockHands(m); }

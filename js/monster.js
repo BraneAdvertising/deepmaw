@@ -11,7 +11,7 @@ import { CMB, downNeed, hpLoss, knockDown, tickHealth, eatHeal, fxHit, popBig } 
 import { grabFx } from './eatfx.js';
 import { tryGrab, heldTick } from './melee_grab.js';   /* MELEE: held before it is swallowed, and may break free */
 import { tryBite, pushK, latched, heldBite } from './melee.js';   /* MELEE: the clinch and the chomp */
-import { crash } from './holds.js'; import { bossRay } from './blows.js'; import { ringK } from './contact.js';   /* FIGHT: bodies with substance */
+import { crash } from './holds.js'; import { fallDown, falling } from './finish.js'; import { bossRay } from './blows.js'; import { ringK } from './contact.js';   /* FIGHT: bodies with substance */
 import { canUse, moveK, lost } from './body.js';   /* BODY: lost parts */
 import { aimTick, aimDir, ignite, quench, moveAfter, sweepStart, sweepTick, sweepStep, pivotOff, sizeT } from './moves.js';   /* MOVES: the aimed beam and the tail sweep */
 import { attachKaiju } from './kaijuModel.js';   /* KAIJU: GLB models over the procedural one */   /* ---- EAT FX ---- grab -> mouth -> gulp presentation */
@@ -313,7 +313,7 @@ export class Monster {
     if (this.swipeT > 0) { this.swipeT -= dt; const u = clamp(1 - this.swipeT / 0.5, 0, 1); a.swipe = Math.sin(Math.PI * u); a.swipeU = u; a.swipeSide = this.swipeSide; } else a.swipe = 0;
     a.eat = damp(a.eat, this.eatT > 0 ? 1 : 0, 14, dt); a.roar = damp(a.roar, this.roarT > 0 ? 1 : 0, 10, dt); a.breath = damp(a.breath, this.breathOn || this.nukeFire > 0 ? 1 : 0, 10, dt);
     a.crouch = damp(a.crouch, this.stompState === 1 ? 0 : Math.max(this.inWater ? 0.18 * this.wading : 0, 0.75 * this.low), this.low > 0 ? 5 : 8, dt); a.hit = this.hit; a.air = damp(a.air, this.air ? 1 : 0, 10, dt);
-    a.hurt = damp(a.hurt, 1 - this.hp, 4, dt); if (this.prone > 0) { this.prone -= dt; if (this.prone > 0.25) this.stun = Math.max(this.stun, 0.12); } a.down = damp(a.down, this.downed > 0.4 || this.prone > 0.3 ? 1 : 0, this.downed > 0 || this.prone > 0 ? 8 : 4.5, dt); a.wind = damp(a.wind, this.wind ? 1 : 0, 18, dt); this.woundFx(dt);   // ---- P1:combat ---- injury drives the model
+    a.hurt = damp(a.hurt, 1 - this.hp, 4, dt); if (this.prone > 0) { this.prone -= dt; if (this.prone > 0.25) this.stun = Math.max(this.stun, 0.12); } { const fd = fallDown(this, dt); if (fd >= 0) a.down = fd; else a.down = damp(a.down, this.downed > 0.4 || this.prone > 0.3 ? 1 : 0, this.downed > 0 || this.prone > 0 ? 8 : 4.5, dt); } a.wind = damp(a.wind, this.wind ? 1 : 0, 18, dt); this.woundFx(dt);   // ---- P1:combat ---- injury drives the model
     a.look = damp(a.look, this.guardYaw !== undefined && this.duelAt !== undefined ? clamp(angDiff(this.yaw, this.duelAt) / 0.55, -1.8, 1.8) /* DUEL: the eyes stay on the rival */ : clamp(this.in.look || 0, -1, 1), 5, dt); a.charge = damp(a.charge, this.dashT > 0 ? 1 : this.nukeT > 0 ? 0.3 + 1.5 * (1 - this.nukeT / this.nukeDur) : 0, 8, dt);
     if (!this.sw) { this.spinOff = damp(this.spinOff, Math.round(this.spinOff / TAU) * TAU, 8, dt); if (Math.abs(this.spinOff) < 0.001) this.spinOff = 0; }
     a.R = PACE.formLatch ? Math.max(R, FORM_R[this.maxForm] || 0, G.tier > 0 ? 17 : 0 /* ---- SCALE ---- full form in every tier world */) : R; animateMonster(this.model, a, dt); { const gl = 1 + 0.18 * G.tier; this.tierGlow = this.tierGlow === undefined ? gl : damp(this.tierGlow, gl, 0.4, dt); /* eased over a few seconds: the hide must not flash at the change of world */ if (this.tierGlow !== 1) this.model.U.uGlowAmt.value *= this.tierGlow; } // ---- SCALE ---- the creature glows brighter each ascension // latch: a monster that evolved never reverts to an earlier form
@@ -431,8 +431,8 @@ export class Monster {
         let got = 0, gx = 0, gy = 0, gz = 0, ng = 0;
         for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
           const px = b.x0 + (i + 0.5) * bs, py = b.baseY + (j + 0.5) * bs, pz = b.z0 + (k + 0.5) * bs;
-          const dx = px - cx, dy = py - cy, dz = pz - cz; if (dx * dx + dy * dy + dz * dz > rz * rz) continue;
-          const n = b.eatBlock(i, j, k, L, null); if (!n) continue;
+          const dx = px - cx, dy = py - cy, dz = pz - cz, rq = L ? rz + 0.87 * bs : rz; if (dx * dx + dy * dy + dz * dz > rq * rq) continue;
+          const n = b.eatBlock(i, j, k, L, null, cx, cy, cz, rz); if (!n) continue;
           got += n; ng++; gx += px; gy += py; gz += pz;
           const x0 = i * s, y0 = j * s, z0 = k * s;
           G.ents.removeInCells(b, x0, y0, z0, x0 + s, y0 + s, z0 + s, (e) => { this.gain(e.mass, e.cat, 1, e); G.eatenMass += e.mass; G.onEat(this, e); });
@@ -453,7 +453,7 @@ export class Monster {
     const G = this.game; if (this.intro > 0 || this.stun > 1.5 || !pvpOpen(G) || !canUse(this, 'bite') /* BODY: no head, no meal */) return; if (this.subm && !(this.swim && this.swim.free)) return;
     for (const o of G.monsters) {
       if (o === this || !o.alive || o.intro > 0 || o.swallowed || o.human || (o.subm && !(o.swim && o.swim.free)) /* STORY:water chapter 7's own swimmers are safe under the surface */) continue;   /* SURVIVAL: only a monster that is hunting the person swallows it (survivalAI) */
-      if (this.R < (o.downed > 0 ? downNeed(G) : SWALLOW) * o.R || latched(o, this) || this.clutch) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
+      if (this.R < (o.downed > 0 ? downNeed(G) : SWALLOW) * o.R || latched(o, this) || this.clutch || falling(o)) continue;   // ---- P1:combat ---- a knocked-down rival can be swallowed by anything its own size or bigger
       if (this.subm || o.subm) { if (wetReach(this, o, 0.95, 0.55)) G.swallow(this, o); continue; }
       const d = Math.hypot(o.x - this.x, o.z - this.z); if (d < 0.95 * this.R + 0.55 * o.R && !tryGrab(G, this, o)) G.swallow(this, o);
     }
