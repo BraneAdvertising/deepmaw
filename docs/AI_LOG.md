@@ -3223,3 +3223,12 @@ Not verified: the exported game with falling houses; a real PC; godot/test/modes
 - Not verified: a real card; movement; the blast over water; the charge by eye; Flashing off and Gore off by eye; rubble pieces by eye; flesh in a real fight; wrecks of helicopters and launchers in the real game; how much of the town the blast breaks.
 - Known: from straight behind, the hero covers much of the blast. Story, Survival and online scenes have no Fx at all: no blasts, no army, no ray there.
 - Next: soldiers with the bodies of the city's people.
+
+## 2026-12-24 Port, effects lane (branch h33/fx), step 6: effects, army and debris in every scene
+- Goal (lead): Fx, ArmyView and DebrisView also in Story, Survival and Online, in one shared place. port/next 564077b merged.
+- godot/game/World/Stage.cs makes, feeds and draws all three; Main's own wiring is gone. A scene that has a Stage has them. Stage.Fights and Stage.Troops: for scenes whose fight and army are not in World.Match (online: core/Net). Stage.Fx.Water: where there are Splashes (Main, Online). Stage.Effects(blend, dt): for pictures that play ahead without drawing.
+- KaijuView marks its bodies itself (Fx.Body), also forms that are made later.
+- Seen: Story chapter 3 at 15 s, Survival at 25 s, Online as host at R 14 (a jet of the army in the sky), Main (tank blown up). No error or exception of ours in the logs.
+- godot/test: 191 PASS, 0 FAIL. No core file differs from port/next.
+- Not verified: a blast, ray or shot in Story, Survival or Online by eye (they ran without one in the picture); a guest online; the cost in these scenes; shells on water in Story and Survival (no Splashes there: nothing is seen).
+- Next: soldiers, as soon as the fight lane has Army.Soldiers.
