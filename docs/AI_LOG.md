@@ -4647,6 +4647,15 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Tests: godot/test on the merged state 278 passed, 0 failed; build 0 errors; import without errors. Not run: fight, modes, city, story, net_test.
 - Not verified: a real graphics card, frame time, Windows, mouth and roar in motion by eye.
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
+## 2026-12-24 · Port: story lane, chapter 10 ISLES AND SEAS (branch h33/story)
+- Who: the story session (cloud); goal: the story goes on after chapter 9 (offered to the lead, no answer yet when this was built).
+- core/Story/Voyage.cs (new): the wide world of Free Play (Modes/Match.cs with Far, Scale/Isles.cs) with the story's hero: it starts at 276 m in the sea before the nearest town, the old island is gone, GORMAUL and SKRITCH swim beside it; one that is eaten has a successor after 60 s. Two sizes to reach, 5.9 km and 126.7 km, with a checkpoint after the first. Lost only when a rival swallows the hero.
+- StoryRun (`Match`: the match of chapters 9 and 10; growth fades above the last size, not the first), StoryGame (IslesView, the map that widens, far lens), scenes, texts, voice file c10. Goal texts shortened, they did not fit their box.
+- Pictures: docs/art/port/story_9.jpg (made before the goal texts were shortened).
+- Test player, 10 lives each: won 100 % on every level, median 358 to 469 s (Easy to Hard). So there is hardly any danger in it, like in Free Play.
+- Tests: story suite with chapter 10 "all passed", 538.0 s (chapters 1 to 10, port/next 3466fe2d). tools/port/all.sh on 66ff8676: 13 of 14 parts, 1015 s; net failed two counts in chapter 7 for two (the friend ate 4 things where more than 5 were asked: the test player of the story now wins it in 80 s). The two numbers in net_test/Tales.cs are lower for that chapter; `net_test story deep 7` then 15 PASS, 0 FAIL; the whole net_test was not run again.
+- tools/port/story_play.sh was in its file twice after a merge, the second half ran with empty words; one copy again.
+- Not verified: a real start of chapter 10 to the end of loading (280 s beside other work were not enough; running alone now), chapter 10 for two online (not built), the change of size in motion, a real graphics card, a human player.
 
 ## 2026-12-24 Port, STREET lane, step 10: words on shops and boards, three things looked at in motion (branch h33/city, on port/next 04da2aac)
 
@@ -5052,3 +5061,16 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Played 150 s by the test player: chapter 9 -17.3 LUFS (loudest 3 s -13.3), chapter 10 -18.5 (-14.5); the limiter worked in 0.3 and 0.1 % of the pictures. Seen started: press, wire, islands, helicopter and tank in chapter 9, the last blow (staged fight), the squid's hold (staged), guests and sails.
 - Not verified: anything by ear; motor boats that flee, heard near by; chapters 9 and 10 to their ends; Windows, a real sound card, a guest online.
 - Sample: docs/art/port/sound_23_late.ogg.
+## 2026-12-24 · Port: story lane, chapter 11 WORLDBREAKER (branch h33/story)
+- Who: the story session (cloud); goal: the story up to the edge of the Earth.
+- core/Story/Voyage.cs: the same wide world, from 127 km. The two rivals keep up with the hero (0.82 of its size, so none can be swallowed standing); one has to die, swallowed or by the Atomic Breath while it lies there. Until then the Earth holds the hero at 2,770 km. After it the one that is left is out of danger (`Match.Kept`), there is a truce, and both grow until the hero steps off the Earth (Skies.Out). If two have eaten the Earth bare too early, the hero grows on slowly by itself after 40 s without a meal; without that every seventh test game never ended.
+- StoryGame: the ball of the Earth, the sky above the air, the hero turns to the sun in the last scene (it stood there black). Other lanes' files: Modes/Match.cs (`Kept`).
+- Repaired: ten tools in tools/port (budget, climb, look, loose, match, night, play, soak, speedtest, story_play .sh) held their old and their new version one after the other since a merge and ran twice; only the new one is kept (the first nine compared with 3e78f579: identical).
+- Pictures: docs/art/port/story_10.jpg.
+## 2026-12-24 · Port: story lane, chapters 12 SOLAR FEAST and 13 EVENT HORIZON: the story is whole (branch h33/story)
+- Who: the story session (cloud); goal: the story to its end.
+- core/Story/Heavens.cs (new): off the Earth by the rules of Free Play. 12: three planets, then the Sun once the mouth is wide enough; the kaiju that left with the hero stays too small for it; the Sun ends the chapter even if planets are missing (else it could not be finished any more). 13: the cosmos without the solar system, until four fifths are eaten or the hero has outgrown it; then star, burst and hole of core/Scale/Finale.cs, black, and the last line. There is no recorded voice for these two: their lines are read, as in the web version.
+- Which kaiju survives chapter 11 is kept in the save (Life.Gone); if the hero swallows it in 12 it cuts its way out for 13, as the web tells it. Heights in the save beyond the Earth are the told ones (Ladder.Height), with the way back in Ladder.RadiusOf. Chapter 11 ends with the recorded scene of the push off the Earth.
+- **A fault of every mode, repaired:** core/Sea/Sea.cs Height gave no number (NaN) from about 1e9 m on, and the hero vanished from the picture in the cosmos. Seen in the story; Free Play uses the same function, not looked at there.
+- Other lanes' files, small: Scale/SkiesView.cs `Forget`, IslesView.cs `NoEarth` (what was swallowed before the picture began), Look/Ball.cs (no rim of air once the ball is swallowed), Scale/Ladder.cs `RadiusOf`.
+- Pictures: docs/art/port/story_11.jpg, story_12.jpg.

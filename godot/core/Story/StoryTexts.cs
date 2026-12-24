@@ -35,6 +35,12 @@ public static class StoryTexts
             No, Array.Empty<Remark>(), No, null, "Eaten by a rival. Third place in a field of three.") { Close = "The city has been eaten. All three want seconds." },
         ["isles"] = new(new[] { "THE ARCHIPELAGO · HOLIDAY SEASON", "Sun-kissed islands, each a short swim apart.", "For some visitors, a short step.", "The tourist board advises against all travel." }, new[] { "Islands eaten. The sea is now a puddle. Ascend.", "Seas crossed. The continent is next. Ascend.", null },
             No, Array.Empty<Remark>(), No, null, "Eaten at sea. The rival does not send flowers.") { Close = "The islands are gone. The atlas is now a pamphlet." },
+        ["world"] = new(new[] { "THE EARTH · WHAT IS LEFT OF IT", "Three giants now share one small planet.", "The planet has asked for volunteers to leave.", "One of the three is not going anywhere." }, new[] { "One rival dead. The Earth is now a two-seater.", null, null },
+            No, Array.Empty<Remark>(), No, null, "You were the one left behind. In several pieces.") { Close = "Two giants remain. The Earth is too small for either." },
+        ["solar"] = new(new[] { "THE SOLAR SYSTEM · NO FIXED DATE", "Out here there is no air, no sound and no newsreel.", "Only a row of planets, and something bright for dessert." }, new[] { "Planets eaten. Their orbits are now for rent.", "Big enough for the Sun. Mind your tongue.", "The Sun is eaten. It is dark, and you are not." },
+            No, Array.Empty<Remark>(), No, null, "Eaten in orbit. The planets carry on without you.") { Close = "The Sun set once more, permanently." },
+        ["horizon"] = new(new[] { "THE COSMOS · LATER THAN IT HAS EVER BEEN", "Two appetites remain in all of creation.", "Creation is not large enough for both.", "It is barely large enough for one." }, new[] { null, "Last rival eaten. You are now the whole food chain." },
+            No, Array.Empty<Remark>(), No, null, "Eaten by the last rival. It finishes the universe alone.") { Close = "It ate everything. Then there was only it." },
     };
     static readonly Dictionary<Order, string[]> Line = new()
     {
