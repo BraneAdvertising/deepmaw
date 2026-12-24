@@ -120,7 +120,7 @@ float gr(vec2 p){ vec2 q = (p + uHgA.x)*uHgA.y; if (q.x < 0. || q.y < 0. || q.x 
   float b = texelFetch(uHg, i + ivec2(1, 0), 0).r, c = texelFetch(uHg, i + ivec2(0, 1), 0).r; if (f.x + f.y < 1.) { float a = texelFetch(uHg, i, 0).r; return a + (b - a)*f.x + (c - a)*f.y; } float d = texelFetch(uHg, i + ivec2(1), 0).r; return d + (c - d)*(1. - f.x) + (b - d)*(1. - f.y); }
 void main(){
   float a = uPc.z + position.x*uPc.w, r = uPd.x*(exp(position.z*uPd.z) - 1.); vec2 p = uPc.xy + vec2(sin(a), cos(a))*r, sh = vec2(0.); vP = p; float g = gr(p), cell = (r + uPd.x)*uPd.w; vGr = g;
-  Coast C = coastAt(p); float ef = 1. - smoothstep(0.72, 0.95, r/uPd.y), h = swell(p/uVA); if (uMix > 0.002) h = mix(h, swell(p/uVB), uMix); h *= uAmp*mix(1., smoothstep(0., 40., C.s), ef*uSfA.w); float psi = uTime + sfPsi(C.l), q0 = psi + sfTau(C.s); vec3 s2 = vec3(0.); { float si = swIn(C.s); if (si > 0.) { s2 = swell2(p); h += s2.x*si*uSfA.w*(0.13 + 1.55*uSfB.w)*(1. - smoothstep(600., 1800., r)); } }
+  Coast C = coastAt(p); float ef = 1. - smoothstep(0.72, 0.95, r/uPd.y), h = swell(p/uVA); if (uMix > 0.002) h = mix(h, swell(p/uVB), uMix); h *= uAmp*mix(1., smoothstep(0., 40., C.s), ef*uSfA.w); float psi = uTime + sfPsi(C.l), q0 = psi + sfTau(C.s); vec3 s2 = vec3(0.); { float si = swIn(C.s); if (si > 0.) { s2 = swell2(p); h += s2.x*si*uSfA.w*(0.13*ef + 1.55*uSfB.w)*(1. - smoothstep(600., 1800., r)); } }
   vC = vec4(C.s, C.l - floor(C.l - uPc2 + 0.5), C.w, q0); vD = vec4(psi, sfGust(p), s2.yz); vE = vec4(C.n, s2.x, 0.); float y = h;   /* the long swell is spent before it reaches the sand: there the surf is the sea */
   if (ef > 0. && C.s < 260.) {
     Surf S = surfQ(C.s, C.l, C.w, q0); float e = ef*uSfA.w, dk = smoothstep(0., 3., -g);
@@ -251,7 +251,7 @@ vec4 shoreSea(vec3 V, float dist, float th, vec2 tN, float tF, float tD, vec2 bN
   float wc = (R1.z + R2.z)*2.1 + R3.z*3.5 + s2w.x*gale*si*0.75; wc = smoothstep(0.62 - 0.34*gale, 1.25 - 0.45*gale, wc)*smoothstep(2., 9., dep)*(0.55 + 0.45*gale); if (wc > 0.01) { vec2 f = foamCut(p, 9.3, wc*0.9, 0.2, vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (tF > 0.01) { vec2 f = foamCut(p + vec2(t*0.05, 0.), clamp(9.*uU*uSfB.w*0. + 1.6*uSc*4., 0.5, 14.), clamp(tF*0.85, 0., 0.97), 0., vec4(0.)); if (f.x > cF) { cF = f.x; rel = f.y; } }
   if (bF > 0.01) { vec2 f = foamCut(p, 21., clamp(bF, 0., 1.), 0., vec4(0.)); cF = max(cF, f.x); }
-  float fs = clamp(dot(normalize(N + vec3(0., 0.35, 0.)), L), 0., 1.); vec3 foamC = (amb*(0.5 + 0.35*abs(N.y)) + sunE*0.30*fs)*(0.42 + 0.62*rel)*vec3(0.97, 1., 1.0); float fa = cF*(0.8 + 0.2*rel)*ed;
+  float fs = clamp(dot(normalize(N + vec3(0., 0.35, 0.)), L), 0., 1.); vec3 foamC = (amb*(0.5 + 0.35*abs(N.y)) + sunE*0.30*fs)*(0.42 + 0.62*rel)*vec3(0.97, 1., 1.0); if (cF > 0.02) foamC = max(foamC, skyAt(normalize(N + vec3(0., 0.6, 0.)), 0.8)*(0.62 + 0.42*rel)); /* never darker than the light of the whole sky on something white */ float fa = cF*(0.8 + 0.2*rel)*ed;
   vec3 c = (1. - F)*(body*(1. - T) + add*T) + F*sky + sun*(1. - 0.8*fa); float a = 1. - (1. - F)*T;
   if (near) a = 1. - (1. - a)*(1. - mix(0.46, 0.2, smoothstep(0.02, 1.2, dep)));   /* sand under water is as dark as wet sand */
   c = mix(c, foamC, fa); a = mix(a, 1., fa*0.96);

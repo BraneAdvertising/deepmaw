@@ -5,7 +5,7 @@ import { makeDetailTexture } from './textures.js';
 import { addGrit, LO } from './model_fx.js';
 import { makeFarSun } from './atmos.js';   /* LIGHT AND AIR */
 import { FarSea, guestTop } from './farsea.js';   /* OPEN SEA */
-import { Shore, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { Beach, sandShader } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
+import { Shore, SURF_GLSL, SEA_GLSL, SHORE_VERT } from './shore.js'; import { WX } from './wx.js'; import { Beach, sandShader } from './beach.js'; import { UW, UW_GLSL } from './deepblue.js';   /* SHORE: the sea seen from the beach */
 import { BLAST_GLSL, blastUniforms } from './nuke_sea.js';   // ---- ATOMIC SEA ---- the wave an atomic blast drives across the sea
 
 export const SEA = 0;
@@ -90,7 +90,7 @@ void main(){ vec4 wp = modelMatrix*vec4(position,1.);
   float h = swell(wp.xz/uVA); if (uMix > 0.002) h = mix(h, swell(wp.xz/uVB), uMix);
   wp.y += h*fade*uAmp; { vec2 bg; float bf; wp.y += dmBlast(wp.xz, uTime, bg, bf); } vWorld = wp.xyz;   // ---- ATOMIC SEA ----
 #ifdef DM_SHORE
-  vP = wp.xz; vGr = 0.; if (uSfA.w > 0. && fade > 0.) { float si = swIn(coastAt(vP).s); if (si > 0.) wp.y += swell2(vP).x*si*fade*uSfA.w*(0.13 + 1.55*uSfB.w); } vWorld.y = wp.y;
+  vP = wp.xz; vGr = 0.; if (uSfA.w > 0. && fade > 0. && uSfB.w > 0.01 /* the calm swell is a hand high: only the fan near the lens carries it */) { float si = swIn(coastAt(vP).s); if (si > 0.) wp.y += swell2(vP).x*si*fade*uSfA.w*1.55*uSfB.w; } vWorld.y = wp.y;
 #endif
   // on the globe the sea is lit and seen in its own flat frame: the view ray and the sun are brought back into it
   vec3 bp = dmBendP(wp.xyz); vView = dmFlatV(cameraPosition - bp, wp.xyz); vSun = dmBend.x > 0. ? normalize(dmFlatV(uSunDir, wp.xyz)) : uSunDir;
@@ -545,7 +545,7 @@ export class World {
     this.sky.position.copy(camera.position);
     if (this.waterCell && this.water) { const c = this.waterCell, wx = Math.round(camera.position.x / c) * c, wz = Math.round(camera.position.z / c) * c; this.water.position.x = this.waterFar.position.x = wx; this.water.position.z = this.waterFar.position.z = wz; }   /* OPEN SEA */
     if (this.shore && this.water) this.water.visible = this.waterFar.visible = !(camera.position.y < SEA - 0.01);   /* from below the surface is drawn by js/swim.js (UnderView.ceil) */
-    if (this.shore) { this.shore.update(dt, time, camera, focusR, this.waterMat.uniforms.uGale.value); this.shore.beach.update(focus); }   /* SHORE */
+    if (this.shore) { const wd = WX.on ? 0.9 * smoothstep(0.3, 0.85, WX.wind.length()) : 0; this.shGale = (this.shGale ?? wd) + (wd - (this.shGale ?? wd)) * (1 - Math.exp(-0.4 * dt)); this.shore.update(dt, time, camera, focusR, Math.max(this.waterMat.uniforms.uGale.value, this.shGale)); /* js/weather.js raises uGale only for a chapter's own weather: here the wind of any storm does */ this.shore.beach.update(focus); }   /* SHORE */
     // shadow frustum follows the focus (snapped to texel grid)
     const uu = UNIT.u, S0 = 34 * uu * Math.max(0.25, Math.min(1, focusR / (1.1 * uu))) + 13 * focusR, sh = this.sun.shadow, cam = sh.camera;
     // the shadow map's texel grid depends on S, so a frustum that follows R continuously makes every shadow edge crawl with each bite: S only changes in jumps (1.2x apart, hysteresis 1.0-1.45x of the ideal)

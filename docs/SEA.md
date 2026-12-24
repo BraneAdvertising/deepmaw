@@ -11,9 +11,9 @@ Seen through the player's own camera (tools/dev/sea.js), medium, 960x540, seed 7
 | 5 | Glitter near the lens is a broad white blob | smaller, broken patches; at R 0.15 still patches rather than sparkles |
 | 6 | Slivers of sky in the seam of the near sea (white dashes on the horizon) | done |
 | 7 | Waves only spill | a lip is in the code; NOT yet seen plunging clearly in a picture |
-| 8 | Storm surf is tame | swell and surf follow the gale in the code; NOT seen: the gale was still 0 in my storm pictures |
+| 8 | Storm surf is tame. Cause: js/weather.js raises the sea only for a story chapter that brings its own weather; in a free-play storm the gale stayed 0 | done: the shore reads the wind of any storm; heaving sea, white caps, big surf (seen at R 0.76 and 8) |
 | 9 | Fish look like toys: rays are flat plates with a white triangle, bodies are balls | open |
-| 10 | Hard white puffs of spray, above and under water | open |
+| 10 | Hard white puffs near the sea | not the sea: the growth effect (Game.onEvolve), set off by my picture tool when it changes the size |
 | 11 | Corals stand alone on bare sand, little life in them | open |
 | 12 | The shore line far along the beach is stepped | not looked at again |
 | 13 | Footprints, drying line | in the code; footprints NOT yet seen in a picture |
