@@ -1675,3 +1675,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Open: end of docs/UI.md.
 - Commits: 750c6bf 149e5e4 d5f4b1b and the one with this entry.
 - After the entry above: origin/h33/next (ff2ea5d) merged into h33/ui. Two conflicts: this log, and js/ui.js (the set-ups; Survival's list of keys now names the flare, the car alarm and the manhole). On the merged code: ui 23, menu 64, combat 23 PASS, smoke and mobile without errors.
+## 2026-12-24 Round 33, sea lane (branch h33/sea), part 9: checks of the culling; foam at sunset, night and in a storm
+- js/shore.js: one function for the light on foam (sfWhite) for both seas: half of the cast of a red sky, brighter in a gale, more cover on the breakers in a gale. The Medium sea read uGale, which is 0 on the first island, so its foam never got the storm; it reads the gale of the shore now. At night in a storm Medium's foam is lifted, High's needs no lift.
+- js/sealife.js: what is too faint to be seen through the surface is left out from 0.1 on Medium, from 0.03 on High and Ultra (new).
+- The culling, same frame with and without it, pixels of 518,400 that differ by more than 10 / 25 of 255: Medium at sunset, night and in a storm at most 138 / 0. High before this change 3796 / 650 looking straight down at R 1; with 0.03: 337 / 0, triangles 598 k to 96 k.
+- In motion (walk at R 1, swim at R 2, R 8, turning all the time, five moments each, the list as the game holds it then): Medium at most 295 / 1, High at most 283 / 15. So no popping that could be seen.
+- Tests on this code, exit 0: shore, smoke, sealife, waterfx, mobile.
+- Picture: docs/art/r33/sea_foam.jpg (top left before; then day, sunset on High, night, storm on Medium and High, night storm on Medium and High).
+- Not verified: the cost of this step by measurement (a few multiplications per vertex on Medium, per pixel on High); a real GPU.
+- Found, open: under water a fine woven grid lies on the sand.
