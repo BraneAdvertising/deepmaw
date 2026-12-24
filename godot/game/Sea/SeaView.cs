@@ -45,7 +45,7 @@ public partial class SeaView : MeshInstance3D
     public ShaderMaterial Probe(Vector4 area) { var p = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/sea/probe.gdshader") }; foreach (var n in new[] { "coast", "half_size", "time", "waves", "wave_t", "gale" }) p.SetShaderParameter(n, mat.GetShaderParameter(n)); p.SetShaderParameter("area", area); return p; }
     static ArrayMesh Rings(int part)
     {
-        const int A = 448, W = A / Wedges; var ring = new System.Collections.Generic.List<float>(); for (float d = 0.5f; d < 130000; d *= d is > 5 and < 90 ? 1.013f : 1.05f) ring.Add(d); int R = ring.Count, S = W + 1; /* finest where the breakers stand */ var v = new Vector3[S * R + 1]; var ix = new int[W * 3 + (R - 1) * W * 6]; int q = 0; v[S * R] = Vector3.Zero;
+        const int A = 448, W = A / Wedges; var ring = new System.Collections.Generic.List<float>(); for (float d = 0.5f; d < 1500000; d *= d is > 5 and < 90 ? 1.013f : d < 15000 ? 1.05f : 1.12f) ring.Add(d); int R = ring.Count, S = W + 1; /* finest where the breakers stand */ var v = new Vector3[S * R + 1]; var ix = new int[W * 3 + (R - 1) * W * 6]; int q = 0; v[S * R] = Vector3.Zero;
         for (int r = 0; r < R; r++) { float d = ring[r]; for (int a = 0; a < S; a++) { float th = (part * W + a + 0.5f * (r & 1)) * Num.Tau / A; v[r * S + a] = new Vector3(MathF.Cos(th) * d, 0, MathF.Sin(th) * d); } }   // the same points at both sides of a cut, so no seam
         for (int a = 0; a < W; a++) { ix[q++] = S * R; ix[q++] = a; ix[q++] = a + 1; }
         for (int r = 0; r + 1 < R; r++) for (int a = 0; a < W; a++) { int b = a + 1, o = r * S, n = o + S; ix[q++] = o + a; ix[q++] = n + a; ix[q++] = n + b; ix[q++] = o + a; ix[q++] = n + b; ix[q++] = o + b; }

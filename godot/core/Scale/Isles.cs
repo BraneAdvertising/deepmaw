@@ -4,13 +4,16 @@ namespace Deepmaw.Core;
 /// <summary>An island beyond the first one: its shape in heights, where it lies, and its entry in World.Food (-1: only to look at).</summary>
 public sealed class Isle
 {
-    public float X, Z, R0, Half, Cell; public int N, Food = -1; public bool Town; public float[] H; public readonly List<Block> Blocks = new();
+    public float X, Z, R0, Half, Cell; public int N, Food = -1; public bool Town; public float[] H; public readonly List<Block> Blocks = new(); /* 1 in the first sea, 21 in the next: how much larger its hills, beaches and fields are drawn */ public float Unit = 1; public readonly List<int> Patches = new();
     internal float[] Coast;
     /// <summary>Metres to its own waterline, positive on land.</summary>
-    public float Inland(float dx, float dz) { float f = (MathF.Atan2(dz, dx) / Num.Tau % 1 + 1) % 1 * (Coast.Length - 1); int i = Math.Min((int)f, Coast.Length - 2); return Num.Lerp(Coast[i], Coast[i + 1], f - i) - MathF.Sqrt(dx * dx + dz * dz); }
+    public float Inland(float dx, float dz) { float f = (Exact.Atan2(dz, dx) / Num.Tau % 1 + 1) % 1 * (Coast.Length - 1); int i = Math.Min((int)f, Coast.Length - 2); return Num.Lerp(Coast[i], Coast[i + 1], f - i) - MathF.Sqrt(dx * dx + dz * dz); }
 }
 /// <summary>One block of houses of a town, W by D metres and Tall high.</summary>
 public struct Block { public float X, Y, Z, W, D, Tall; public int Food; }
+public readonly record struct Islet(float X, float Z, float Size, float Unit, int Food);
+/// <summary>A forest or a city on a land of the next sea.</summary>
+public readonly record struct Patch(float X, float Y, float Z, float Size, bool City, int Food);
 public struct Ship { public float X, Z, Way, Phase, Turn, Length; public int Food; }
 
 /// <summary>
@@ -19,74 +22,103 @@ public struct Ship { public float X, Z, Way, Phase, Turn, Length; public int Foo
 /// </summary>
 public sealed class Isles : ISystem
 {
-    public const FoodKind Rock = (FoodKind)16, IsletKind = (FoodKind)17, IsleKind = (FoodKind)18, ShipKind = (FoodKind)19, BlockKind = (FoodKind)20;
+    public const FoodKind Rock = (FoodKind)16, IsletKind = (FoodKind)17, IsleKind = (FoodKind)18, ShipKind = (FoodKind)19, BlockKind = (FoodKind)20, WoodsKind = (FoodKind)21, CityKind = (FoodKind)22;
     /// <summary>The web's length unit of this stage in metres, and how far the sea reaches from the middle.</summary>
     public static readonly float U = Ladder.Stages[1].Unit, Reach = 560 * U;
-    public readonly List<Isle> All = new(); public readonly List<(float X, float Z, float Size, int Food)> Islets = new(); public readonly Ship[] Ships;
+    public readonly List<Isle> All = new(); public readonly List<Islet> Islets = new(); public readonly List<Patch> Patches = new(); public Ship[] Ships;
     /// <summary>The first island itself as something to swallow.</summary>
     public readonly int Home = -1;
     /// <summary>False: islands and ships are only a view (modes that end with the city).</summary>
     public readonly bool Open;
-    readonly World world; readonly Food food; readonly Island home; bool homeTaken; readonly bool[] taken;
-    const float Square = 2000; readonly int side; readonly List<int>[] at;   // which islands (index) and islets (-1 - index) touch a square of the sea
+    /// <summary>The next sea: the same made 21 times larger, lands of 10 to 66 km out to 1000 km.</summary>
+    public static readonly float U2 = Ladder.Stages[2].Unit, Reach2 = 560 * U2;
+    readonly World world; readonly Food food; readonly Island home; bool homeTaken; bool[] taken; readonly int firstFood;
+    /// <summary>Which islands (index) and islets (-1 - index) touch a square of the sea; one grid for each size of sea.</summary>
+    sealed class Net { public readonly float Square, Reach; public readonly int Side; public readonly List<int>[] At; public Net(float square, float reach) { Square = square; Reach = reach; Side = (int)(2 * reach / square) + 3; At = new List<int>[Side * Side]; } public int Sq(float v) => Math.Clamp((int)((v + Reach + Square) / Square), 0, Side - 1); }
+    readonly Net near = new(2000, Reach), far = new(2000 * U2 / U, Reach2);
+    /// <summary>Did this thing belong to the city (or was it laid down later)? For rules that count how much of the first island is gone.</summary>
+    public bool OfSea(int foodIndex) => foodIndex >= firstFood && foodIndex < firstFood + seaFood; readonly int seaFood;
 
     public Isles(World w, bool open)
     {
-        world = w; food = w.Food; home = w.Island; Open = open; side = (int)(2 * Reach / Square) + 3; at = new List<int>[side * side]; var r = new Rng(home.Seed * 7919 + 101);
-        if (open) Home = food.Add(IsleKind, 0, 0, 0, 0, home.R0);
+        world = w; food = w.Food; home = w.Island; Open = open; firstFood = food.Count; var r = new Rng(home.Seed * 7919 + 101); if (open) Home = food.Add(IsleKind, 0, 0, 0, 0, home.R0);
         // towns: distance and size against the first island, as on the web
         (float d, float mul)[] towns = { (34, 0.5f), (58, 0.8f), (84, 1), (112, 0.4f), (146, 0.75f), (176, 0.5f), (214, 1), (250, 0.6f), (292, 0.85f), (338, 0.45f), (386, 0.7f) }; float a0 = r.Range(0, Num.Tau);
-        for (int i = 0; i < towns.Length; i++) { float a = a0 + (i + 1) * 2.39996f, d = towns[i].d * U, size = home.R0 * towns[i].mul; for (int t = 0; t < 12 && !Free(MathF.Cos(a) * d, MathF.Sin(a) * d, size * 1.3f + 1200); t++) { d += 16 * U; a += 0.35f; } All.Add(new Isle { X = MathF.Cos(a) * d, Z = MathF.Sin(a) * d, R0 = size, Town = true }); }
-        // wild islands lie in chains with open sea between them; few large ones, many small ones
-        var hubs = new List<(float x, float z, float a)>(); for (int t = 0; t < 400 && hubs.Count < 9; t++) { float a = r.Range(0, Num.Tau), d = r.Range(110, 480) * U, x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (!hubs.Exists(h => Far(h.x - x, h.z - z) < 150 * U)) hubs.Add((x, z, r.Range(0, Num.Tau))); }
-        for (int i = 0; i < 84; i++) for (int t = 0; t < 40; t++)
-            {
-                float size = 5.5f * U * MathF.Pow(36 / 5.5f, MathF.Pow((i + 0.5f) / 84, 1.7f)); var h = hubs[r.Int(hubs.Count)]; float u = (r.Range(0, 1) + r.Range(0, 1) + r.Range(0, 1) - 1.5f) * 120 * U, v = (r.Range(0, 1) + r.Range(0, 1) - 1) * 40 * U, x = h.x + MathF.Cos(h.a) * u - MathF.Sin(h.a) * v, z = h.z + MathF.Sin(h.a) * u + MathF.Cos(h.a) * v, d = Far(x, z);
-                if (d > 0.95f * Reach || d < 44 * U + 1.4f * size || !Free(x, z, 1.3f * size + 300)) continue; All.Add(new Isle { X = x, Z = z, R0 = size }); break;
-            }
-        Parallel.For(0, All.Count, i => Shape(All[i], (uint)(home.Seed * 31 + 977 * (i + 1)))); for (int i = 0; i < All.Count; i++) Mark(All[i].X, All[i].Z, 1.4f * All[i].R0, i);
-        foreach (var o in All) { if (open) o.Food = food.Add(IsleKind, o.X, 0, o.Z, 0, o.R0); if (o.Town) Build(o, r); }
-        // islets on a loose grid, a fixed number for each size, so that whoever swims anywhere finds mouthfuls of its own size
-        foreach (var (s0, s1, count) in new (float, float, int)[] { (0.35f, 1, 500), (1, 1.75f, 800), (1.75f, 3, 260), (3, 5, 150) })
-        {
-            float E = 0.97f * Reach, c = MathF.Sqrt(MathF.PI * E * E / count), ox = r.Range(0, c), oz = r.Range(0, c);
-            for (float gx = -E - c + ox; gx < E; gx += c) for (float gz = -E - c + oz; gz < E; gz += c) for (int t = 0; t < 6; t++)
-                    {
-                        float s = s0 * MathF.Pow(s1 / s0, r.Range(0, 1)) * U, x = gx + r.Range(0, c), z = gz + r.Range(0, c), d = Far(x, z); if (d < 26 * U + s || d > E - s || !Free(x, z, s + 60) || !Clear(x, z, s)) continue;
-                        Mark(x, z, 1.5f * s, -1 - Islets.Count); Islets.Add((x, z, s, open ? food.Add(IsletKind, x, 0, z, r.Range(0, Num.Tau), s, 0.6f) : -1)); break;
-                    }
-        }
+        for (int i = 0; i < towns.Length; i++) { float a = a0 + (i + 1) * 2.39996f, d = towns[i].d * U, size = home.R0 * towns[i].mul; for (int t = 0; t < 12 && !Free(Exact.Cos(a) * d, Exact.Sin(a) * d, size * 1.3f + 1200, 0); t++) { d += 16 * U; a += 0.35f; } All.Add(new Isle { X = Exact.Cos(a) * d, Z = Exact.Sin(a) * d, R0 = size, Town = true, Unit = 1 }); }
+        Wild(r, 84, U, Reach, 0); Islands(0, All.Count, near);
+        foreach (var o in All) if (o.Town) Build(o, r);
+        /* a loose grid of islets, a fixed number for each size, so that whoever swims anywhere finds mouthfuls of its own size */
+        Sprinkle(r, near, 1, 26 * U, new[] { (0.35f, 1f, 500), (1, 1.75f, 800), (1.75f, 3, 260), (3, 5, 150) });
         // a belt of islets round the first island: whoever outgrows the city is still slow and finds the next mouthful in sight
         foreach (var (from, to, lo, hi, count) in new (float, float, float, float, int)[] { (home.Half + 150, 2900, 28, 95, 34), (2900, 9500, 45, 190, 150) }) for (int t = 0, n = 0; t < 1500 && n < count; t++)
             {
-                float a = r.Range(0, Num.Tau), d = MathF.Sqrt(Num.Lerp(from * from, to * to, r.Range(0, 1))), s = r.Range(lo, hi), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (!Free(x, z, s) || !Clear(x, z, 1.5f * s)) continue;
-                n++; Mark(x, z, 1.5f * s, -1 - Islets.Count); Islets.Add((x, z, s, open ? food.Add(IsletKind, x, 0, z, r.Range(0, Num.Tau), s, 0.6f) : -1));
+                float a = r.Range(0, Num.Tau), d = MathF.Sqrt(Num.Lerp(from * from, to * to, r.Range(0, 1))), s = r.Range(lo, hi), x = Exact.Cos(a) * d, z = Exact.Sin(a) * d; if (!Free(x, z, s, 0) || !Clear(near, x, z, 1.5f * s)) continue; n++; Put(near, x, z, s, r, 0.6f, 1);
             }
         // ships go round in wide rings of open water: a place is a function of the time alone
         var ships = new List<Ship>(); for (int t = 0; t < 4000 && ships.Count < 150; t++)
         {
-            float a = r.Range(0, Num.Tau), d = MathF.Sqrt(r.Range(0.004f, 0.8f)) * Reach, way = r.Range(300, 900), len = r.Chance(0.4f) ? r.Range(60, 130) : r.Range(180, 330), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (d < home.R0 * 2.2f + way || !Free(x, z, way + len) || !Clear(x, z, way + len)) continue;
+            float a = r.Range(0, Num.Tau), d = MathF.Sqrt(r.Range(0.004f, 0.8f)) * Reach, way = r.Range(300, 900), len = r.Chance(0.4f) ? r.Range(60, 130) : r.Range(180, 330), x = Exact.Cos(a) * d, z = Exact.Sin(a) * d; if (d < home.R0 * 2.2f + way || !Free(x, z, way + len, 0) || !Clear(near, x, z, way + len)) continue;
             ships.Add(new Ship { X = x, Z = z, Way = way, Phase = r.Range(0, Num.Tau), Turn = (r.Chance(0.5f) ? 1 : -1) * r.Range(5, 9) / way, Length = len, Food = open ? food.Add(ShipKind, x, 0, z, 0, 0.42f * len, 0.25f) : -1 });
         }
-        Ships = ships.ToArray(); taken = new bool[All.Count]; home.Beyond = this; w.Systems.Add(this); Sail(0);
+        Ships = ships.ToArray();
+        // ---- the next sea round this one: the 48 km above are one spot in its middle
+        int first = All.Count; Wild(r, 84, U2, Reach2, first); Islands(first, All.Count, far); for (int i = first; i < All.Count; i++) Grow(All[i], r);
+        Sprinkle(r, far, U2 / U, 1.15f * Reach, new[] { (0.35f, 1f, 420), (1, 1.75f, 620), (1.75f, 3, 260), (3, 5, 150) });
+        for (int t = 0, n = 0; t < 1500 && n < 130; t++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(Num.Lerp(1.1f * 1.1f, 16, r.Range(0, 1))) * Reach, s = r.Range(0.4f, 1.9f) * U2 * (0.5f + 0.5f * d / (4 * Reach)), x = Exact.Cos(a) * d, z = Exact.Sin(a) * d; if (!Free(x, z, s, first) || !Clear(far, x, z, 1.5f * s)) continue; n++; Put(far, x, z, s, r, 0.6f, U2 / U); }
+        taken = new bool[All.Count]; seaFood = food.Count - firstFood; home.Beyond = this; w.Systems.Add(this); Sail(0);
+    }
+    /// <summary>Wild islands lie in chains with open sea between them; few large ones, many small ones.</summary>
+    void Wild(Rng r, int count, float u, float reach, int first)
+    {
+        float inner = first == 0 ? 44 * u : 1.3f * Reach; var hubs = new List<(float x, float z, float a)>(); for (int t = 0; t < 400 && hubs.Count < 9; t++) { float a = r.Range(0, Num.Tau), d = r.Range(110, 480) * u, x = Exact.Cos(a) * d, z = Exact.Sin(a) * d; if (!hubs.Exists(h => Far(h.x - x, h.z - z) < 150 * u)) hubs.Add((x, z, r.Range(0, Num.Tau))); }
+        for (int i = 0; i < count; i++) for (int t = 0; t < 40; t++)
+            {
+                float size = 5.5f * u * Exact.Pow(36 / 5.5f, Exact.Pow((i + 0.5f) / count, 1.7f)); var h = hubs[r.Int(hubs.Count)]; float p = (r.Range(0, 1) + r.Range(0, 1) + r.Range(0, 1) - 1.5f) * 120 * u, q = (r.Range(0, 1) + r.Range(0, 1) - 1) * 40 * u, x = h.x + Exact.Cos(h.a) * p - Exact.Sin(h.a) * q, z = h.z + Exact.Sin(h.a) * p + Exact.Cos(h.a) * q, d = Far(x, z);
+                if (d > 0.95f * reach || d < inner + 1.4f * size || !Free(x, z, 1.3f * size + 3.5f * u, first)) continue; All.Add(new Isle { X = x, Z = z, R0 = size, Unit = u / U }); break;
+            }
+    }
+    void Islands(int from, int to, Net net)
+    {
+        Parallel.For(from, to, i => Shape(All[i], (uint)(home.Seed * 31 + 977 * (i + 1)))); for (int i = from; i < to; i++) { var o = All[i]; Mark(net, o.X, o.Z, 1.4f * o.R0, i); if (Open) o.Food = food.Add(IsleKind, o.X, 0, o.Z, 0, o.R0); }
+    }
+    void Sprinkle(Rng r, Net net, float scale, float inner, (float lo, float hi, int count)[] kinds)
+    {
+        float u = U * scale, E = 0.97f * net.Reach; int first = scale == 1 ? 0 : All.FindIndex(o => o.Unit > 1);
+        foreach (var (s0, s1, count) in kinds)
+        {
+            float c = MathF.Sqrt(MathF.PI * E * E / count), ox = r.Range(0, c), oz = r.Range(0, c);
+            for (float gx = -E - c + ox; gx < E; gx += c) for (float gz = -E - c + oz; gz < E; gz += c) for (int t = 0; t < 6; t++)
+                    {
+                        float s = s0 * Exact.Pow(s1 / s0, r.Range(0, 1)) * u, x = gx + r.Range(0, c), z = gz + r.Range(0, c), d = Far(x, z); if (d < inner + s || d > E - s || !Free(x, z, s + 60 * scale, first) || !Clear(net, x, z, s)) continue; Put(net, x, z, s, r, 0.6f, scale); break;
+                    }
+        }
+    }
+    void Put(Net net, float x, float z, float s, Rng r, float mass, float unit) { Mark(net, x, z, 1.5f * s, -1 - Islets.Count); Islets.Add(new Islet(x, z, s, unit, Open ? food.Add(IsletKind, x, 0, z, r.Range(0, Num.Tau), s, mass) : -1)); }
+    /// <summary>A land is far too big for whoever gets there first: forests and cities on it are its food until it is big enough for the whole.</summary>
+    void Grow(Isle o, Rng r)
+    {
+        int want = Math.Clamp((int)(o.R0 / (1.1f * U2)), 4, 26); for (int t = 0, n = 0; t < 12 * want && n < want; t++)
+        {
+            float a = r.Range(0, Num.Tau), d = MathF.Sqrt(r.Range(0, 1)) * o.R0, dx = Exact.Cos(a) * d, dz = Exact.Sin(a) * d, s = r.Range(0.6f, 1.9f) * U2; if (o.Inland(dx, dz) < 1.1f * s || o.Patches.Exists(k => Far(Patches[k].X - o.X - dx, Patches[k].Z - o.Z - dz) < Patches[k].Size + s)) continue; n++; bool city = r.Chance(0.3f); float y = Height(o, dx, dz);
+            o.Patches.Add(Patches.Count); Patches.Add(new Patch(o.X + dx, y, o.Z + dz, s, city, Open ? food.Add(city ? CityKind : WoodsKind, o.X + dx, y, o.Z + dz, a, s, city ? 0.5f : 0.35f) : -1));
+        }
     }
     static float Far(float x, float z) => MathF.Sqrt(x * x + z * z);
-    bool Free(float x, float z, float r) { if (Far(x, z) < home.Half + r) return false; foreach (var o in All) if (Far(o.X - x, o.Z - z) < 1.4f * o.R0 + r) return false; return true; }
-    bool Clear(float x, float z, float r) { int i0 = Sq(x - r - 500), i1 = Sq(x + r + 500), j0 = Sq(z - r - 500), j1 = Sq(z + r + 500); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) if (at[j * side + i] is { } l) foreach (int k in l) if (k < 0) { var q = Islets[-1 - k]; if (Far(q.X - x, q.Z - z) < q.Size + r + 40) return false; } return true; }
-    int Sq(float v) => Math.Clamp((int)((v + Reach + Square) / Square), 0, side - 1);
-    void Mark(float x, float z, float r, int id) { for (int j = Sq(z - r); j <= Sq(z + r); j++) for (int i = Sq(x - r); i <= Sq(x + r); i++) (at[j * side + i] ??= new()).Add(id); }
+    bool Free(float x, float z, float r, int first) { if (Far(x, z) < (first == 0 ? home.Half : 1.02f * Reach) + r) return false; for (int i = first; i < All.Count; i++) { var o = All[i]; if (Far(o.X - x, o.Z - z) < 1.4f * o.R0 + r) return false; } return true; }
+    bool Clear(Net g, float x, float z, float r) { float m = g.Square * 0.25f; int i0 = g.Sq(x - r - m), i1 = g.Sq(x + r + m), j0 = g.Sq(z - r - m), j1 = g.Sq(z + r + m); for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) if (g.At[j * g.Side + i] is { } l) foreach (int k in l) if (k < 0) { var q = Islets[-1 - k]; if (Far(q.X - x, q.Z - z) < q.Size + r + g.Square * 0.02f) return false; } return true; }
+    void Mark(Net g, float x, float z, float r, int id) { for (int j = g.Sq(z - r); j <= g.Sq(z + r); j++) for (int i = g.Sq(x - r); i <= g.Sq(x + r); i++) (g.At[j * g.Side + i] ??= new()).Add(id); }
 
     // ------------------------------------------------------------------ shapes
     static void Shape(Isle o, uint seed)
     {
-        var n = new Noise(seed); float px = seed % 97 * 0.37f; o.Coast = new float[1025]; for (int i = 0; i < 1025; i++) { float th = (i % 1024) * Num.Tau / 1024, c = MathF.Cos(th), s = MathF.Sin(th); o.Coast[i] = o.R0 * Math.Clamp(1 + 0.42f * n.Fbm(c * 1.3f + 3.1f + px, s * 1.3f + 7.7f, 4) + 0.05f * n.Fbm(c * 9 + px, s * 9, 2), 0.55f, 1.32f); }
+        var n = new Noise(seed); float px = seed % 97 * 0.37f; o.Coast = new float[1025]; for (int i = 0; i < 1025; i++) { float th = (i % 1024) * Num.Tau / 1024, c = Exact.Cos(th), s = Exact.Sin(th); o.Coast[i] = o.R0 * Math.Clamp(1 + 0.42f * n.Fbm(c * 1.3f + 3.1f + px, s * 1.3f + 7.7f, 4) + 0.05f * n.Fbm(c * 9 + px, s * 9, 2), 0.55f, 1.32f); }
         o.Half = 1.4f * o.R0; o.N = o.R0 > 1200 ? 97 : 65; o.Cell = 2 * o.Half / (o.N - 1); o.H = new float[o.N * o.N];
         for (int j = 0; j < o.N; j++) for (int i = 0; i < o.N; i++)
             {
-                float x = -o.Half + i * o.Cell, z = -o.Half + j * o.Cell, u = o.Inland(x, z), q = 2.4f / o.R0, h; if (u < 0) { o.H[j * o.N + i] = MathF.Max(-0.10f * -u, -90); continue; }
+                float x = -o.Half + i * o.Cell, z = -o.Half + j * o.Cell, u = o.Inland(x, z), q = 2.4f / o.R0, h; if (u < 0) { o.H[j * o.N + i] = MathF.Max(0.10f * u, -90 * MathF.Sqrt(o.Unit)); continue; }
                 float t = u / o.R0, ridge = 1 - MathF.Abs(n.Fbm(x * q + 40, z * q + 40 + px, 5)) * 2.2f, hill = 0.5f + 0.5f * n.Fbm(x * q * 1.7f - 20, z * q * 1.7f + px, 4);
                 if (o.Town) { float back = Num.Smooth(0.1f, -0.55f, (x * 0.8f + z * 0.6f) / o.R0); h = 6 * Num.Smooth(0, 0.08f, t) + back * Num.Smooth(0.1f, 0.4f, t) * (20 + 90 * MathF.Max(0, ridge) * hill); }
-                else h = o.R0 * (0.02f * Num.Smooth(0, 0.05f, t) + 0.09f * hill * Num.Smooth(0.03f, 0.3f, t) + 0.17f * MathF.Max(0, ridge) * MathF.Max(0, ridge) * hill * Num.Smooth(0.08f, 0.6f, t));
+                else h = (o.Unit > 1 ? 0.32f : 1) /* mountains stop at a few kilometres */ * o.R0 * (0.02f * Num.Smooth(0, 0.05f, t) + 0.09f * hill * Num.Smooth(0.03f, 0.3f, t) + 0.17f * MathF.Max(0, ridge) * MathF.Max(0, ridge) * hill * Num.Smooth(0.08f, 0.6f, t));
                 o.H[j * o.N + i] = h;
             }
     }
@@ -95,7 +127,7 @@ public sealed class Isles : ISystem
         const float step = 66; for (float x = -o.R0; x <= o.R0; x += step) for (float z = -o.R0; z <= o.R0; z += step)
             {
                 float u = o.Inland(x, z); if (u < 45 || r.Chance(0.12f)) continue; float g = Height(o, x, z); if (g > 14) continue; float mid = 1 - Num.Clamp01(Far(x, z) / (0.7f * o.R0)), w = r.Range(34, 50), d = r.Range(34, 50), tall = r.Range(12, 30) + mid * mid * r.Range(20, 190), big = MathF.Max(tall, MathF.Max(w, d));
-                float size = 0.6f * big + 0.4f * MathF.Cbrt(w * d * tall); o.Blocks.Add(new Block { X = o.X + x, Y = g - 1, Z = o.Z + z, W = w, D = d, Tall = tall, Food = Open ? food.Add(BlockKind, o.X + x, g, o.Z + z, 0, size * 0.5f, 0.5f) : -1 });
+                float size = 0.6f * big + 0.4f * Exact.Cbrt(w * d * tall); o.Blocks.Add(new Block { X = o.X + x, Y = g - 1, Z = o.Z + z, W = w, D = d, Tall = tall, Food = Open ? food.Add(BlockKind, o.X + x, g, o.Z + z, 0, size * 0.5f, 0.5f) : -1 });
             }
     }
     static float Height(Isle o, float dx, float dz) { float fx = (dx + o.Half) / o.Cell, fz = (dz + o.Half) / o.Cell; if (!(fx >= 0 && fz >= 0 && fx < o.N - 1 && fz < o.N - 1)) return -1e9f; int i = (int)fx, j = (int)fz, k = j * o.N + i; fx -= i; fz -= j; return Num.Lerp(Num.Lerp(o.H[k], o.H[k + 1], fx), Num.Lerp(o.H[k + o.N], o.H[k + o.N + 1], fx), fz); }
@@ -105,20 +137,24 @@ public sealed class Isles : ISystem
     // ------------------------------------------------------------------ rules
     public bool There(int foodIndex) => foodIndex < 0 || food.Alive[foodIndex];
     public bool HomeThere => There(Home);
-    /// <summary>The ground away from the first island: whichever island stands there, else the sea bed. It falls to 600 m far out; from there a monster of a kilometre can stand in the open sea.</summary>
+    /// <summary>The ground away from the first island: whichever island stands there, else the sea bed. It falls to 600 m far out; from there a monster of a kilometre can stand in the open sea, and for one of ten the sea is a puddle.</summary>
     public float HeightAt(float x, float z)
     {
-        float off = MathF.Max(0, Far(x, z) - home.R0), h = HomeThere || off > 1500 ? -MathF.Min(Island.SeaDepth(off), 600) : -120; if (at[Sq(z) * side + Sq(x)] is not { } l) return h;
+        float away = Far(x, z), off = MathF.Max(0, away - home.R0), h = HomeThere || off > 1500 ? -MathF.Min(Island.SeaDepth(off), 600) : -120; h = Over(near, x, z, h); return away > Reach ? Over(far, x, z, h) : h;
+    }
+    float Over(Net g, float x, float z, float h)
+    {
+        if (g.At[g.Sq(z) * g.Side + g.Sq(x)] is not { } l) return h;
         for (int n = 0; n < l.Count; n++) { int k = l[n]; if (k >= 0) { var o = All[k]; if (There(o.Food)) h = MathF.Max(h, Height(o, x - o.X, z - o.Z)); } else { var q = Islets[-1 - k]; if (There(q.Food)) h = MathF.Max(h, q.Size * IsletAt(Far(x - q.X, z - q.Z) / q.Size)); } }
         return h;
     }
-    public (float x, float z, float yaw) ShipAt(int i, float time) { var s = Ships[i]; float a = s.Phase + s.Turn * time; return (s.X + MathF.Cos(a) * s.Way, s.Z + MathF.Sin(a) * s.Way, s.Turn > 0 ? -a : -a + MathF.PI); }
+    public (float x, float z, float yaw) ShipAt(int i, float time) { var s = Ships[i]; float a = s.Phase + s.Turn * time; return (s.X + Exact.Cos(a) * s.Way, s.Z + Exact.Sin(a) * s.Way, s.Turn > 0 ? -a : -a + MathF.PI); }
     void Sail(float time) { if (Open) for (int i = 0; i < Ships.Length; i++) if (food.Alive[Ships[i].Food]) { var (x, z, yaw) = ShipAt(i, time); food.Move(Ships[i].Food, x, 0, z, yaw); } }
     /// <summary>An island that is swallowed takes along what stood on it.</summary>
     public void Step(World w, float dt)
     {
         if (!Open) return; Sail(w.Time);
-        for (int i = 0; i < All.Count; i++) if (!taken[i] && !food.Alive[All[i].Food]) { taken[i] = true; foreach (var b in All[i].Blocks) food.Remove(b.Food); }
+        for (int i = 0; i < All.Count; i++) if (!taken[i] && !food.Alive[All[i].Food]) { taken[i] = true; foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); }
         if (!homeTaken && !HomeThere) { homeTaken = true; w.Obstacles = null; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
     }
 }

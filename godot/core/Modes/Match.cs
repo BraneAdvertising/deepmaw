@@ -44,7 +44,7 @@ public sealed class Match : ISystem
             var v = s.Rivals[i]; float r = s.StartR * v.Size, away = MathF.Max(s.Apart, 16 * s.StartR) * (i / 2 + 1) * (i % 2 == 0 ? 1 : -1); var k = Skill.Of(v.Level);
             var m = Place(v.Species, a0 + away / I.CoastAt(a0), r); m.SpeedMul = k.Speed * v.Speed; Arm(m, v.Powers); brawl.Enter(m, k, true); Minds.Add(new Mind(this, m, k, v));
         }
-        for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i]) FoodAtStart += w.Food.Mass[i];
+        for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) FoodAtStart += w.Food.Mass[i];
         if (s.Events) Happenings = new Happenings(this); w.Systems.Add(brawl); if (brawl is Combat.Brawl fights) { fights.Walls = w.Obstacles as ICover; /* what stops a body stops a ray */ if (s.Army) w.Systems.Add(Army = new Combat.Army(w, fights, cover)); w.Systems.Add(new Combat.Collateral(fights, Army)); if (s.Hunters) w.Systems.Add(Hunters = new Combat.Hunters(w, fights)); } w.Systems.Add(this);
     }
     static void Arm(Monster m, int level) { if (level > 0) { m.Powers.SetLevel(Power.Dash, level); m.Powers.SetLevel(Power.Sweep, level); m.Powers.SetLevel(Power.Ray, level); } }
@@ -59,7 +59,7 @@ public sealed class Match : ISystem
         if (Ending != Ending.None) return; Elapsed += dt; Brawl.Open = Open; if (Open && !told) { told = true; if (Minds.Count > 0) Tell(News.FightingOpen); }
         foreach (var m in w.Monsters) { bool d = m.Alive && Brawl.Down(m.Id); if (d && !wasDown[m.Id]) { Falls[m.Id]++; if (Setup.Kind == ModeKind.Duel) Brawl.Stay(m.Id, MathF.Min(StayMost, StayDown * (Falls[m.Id] - 1))); Tell(News.Down, m.Id, Brawl.HurtBy(m.Id)); } wasDown[m.Id] = d; }
         if (Open) Swallows(w);
-        for (int i = 0; i < Minds.Count; i++) Minds[i].Step(w, dt);
+        for (int i = 0; i < Minds.Count; i++) { Minds[i].Step(w, dt); if (Minds[i].M.Alive && !Minds[i].AtGrips) Minds[i].Way.Bend(w, Minds[i].M); }   // whoever set the command, the mind or the fight: round the houses
         Happenings?.Step(w, dt); Judge(w, dt);
     }
 
@@ -77,7 +77,7 @@ public sealed class Match : ISystem
     {
         if (!Hero.Alive) { End(Ending.Lost); return; }
         if (Minds.Count > 0) { bool any = false; foreach (var q in Minds) any |= q.M.Alive; if (!any) { End(Ending.Won); return; } }
-        if ((sweep -= dt) <= 0) { sweep = 2; float left = 0; var f = w.Food; for (int i = 0; i < f.Count; i++) if (f.Alive[i]) left += f.Mass[i]; Devoured = Num.Clamp01(1 - left / MathF.Max(1, FoodAtStart)); if (Setup.Kind == ModeKind.Feast && Devoured >= 0.9f) { End(Ending.Won); return; } }
+        if ((sweep -= dt) <= 0) { sweep = 2; float left = 0; var f = w.Food; for (int i = 0; i < f.Count; i++) if (f.Alive[i] && !(w.Isles?.OfSea(i) ?? false)) left += f.Mass[i]; Devoured = Num.Clamp01(1 - left / MathF.Max(1, FoodAtStart)); if (Setup.Kind == ModeKind.Feast && Devoured >= 0.9f) { End(Ending.Won); return; } }
         if (Left > 0) return; if (Minds.Count == 0) { End(Ending.Time); return; }
         float most = 0; foreach (var q in Minds) if (q.M.Alive) most = MathF.Max(most, q.M.Mass); End(Hero.Mass >= most ? Ending.Won : Ending.Lost);
     }

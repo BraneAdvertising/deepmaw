@@ -41,7 +41,7 @@ public partial class Main : Node3D
         var began = Stopwatch.StartNew(); shot = Arg("shot"); shotAfter = shot == null ? -1 : ArgF("after", 2); bot = Arg("bot") != null; walk = ArgF("walk", float.NaN);
         if (Arg("size") is string s && s.Split('x') is { Length: 2 } wh) { GetWindow().Mode = Window.ModeEnum.Windowed; GetWindow().Size = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); }
 
-        Setup ??= new MatchSetup { Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); Populate.Town(World); World.Isles = new Isles(World, Setup.Rules == null);   // a match ends with the city; walking free goes on
+        Setup ??= new MatchSetup { Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); Populate.Town(World); World.Isles = new Isles(World, Setup.Rules?.Far ?? true);
         float th = ArgF("place", MathF.PI / 2), r = Setup.StartR, d = World.Island.CoastAt(th) - (6 + 3 * r);
         if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Combat.Brawl(), World.Town); Player = World.Match.Hero; }
         else Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
@@ -94,9 +94,10 @@ public partial class Main : Node3D
         if (playFor > 0 && World.Time >= playFor) { playFor = 0; GD.Print($"PLAYED {World.Time:F1} s of the match, eaten {Player.Eaten}, R {Player.R:F2}"); GetTree().Quit(); }
     }
     /// <summary>Plays on without drawing until something is so (tests).</summary>
+    public IslesView Isles => isles;
     public void Ahead(Func<bool> until)
     {
-        for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); isles.Follow(World.Dt); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
+        for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); isles.Follow(World.Dt, false); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
     }
     Strip strip; float playFor; bool paused;
     async void TakeShot()
@@ -112,10 +113,10 @@ public partial class Main : Node3D
     {
         if (pilot != null) { pilot.Step(World); return; }   // in a match the test player fights and runs as well
         var f = World.Food; var m = Player;
-        if (prey < 0 || !f.Alive[prey])
+        if (prey < 0 || !f.Alive[prey] || World.Tick % 600 == 0)   // every ten seconds anew: a small thing inside its turning circle it would go round for ever
         {
-            prey = -1; float best = float.MaxValue;
-            for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Size[i] > m.MaxFood || f.Size[i] < 0.12f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, q = (dx * dx + dz * dz) / (f.Size[i] * f.Size[i]); if (q < best) { best = q; prey = i; } }
+            prey = -1; float best = 0;
+            for (int i = 0; i < f.Count; i++) { if (!f.Alive[i] || f.Size[i] > m.MaxFood || f.Size[i] < 0.12f * m.R) continue; float dx = f.X[i] - m.X, dz = f.Z[i] - m.Z, q = MathF.Pow(f.Mass[i], 0.6f) / (MathF.Sqrt(dx * dx + dz * dz) + 4 * m.R); if (q > best) { best = q; prey = i; } }
         }
         if (prey >= 0) { m.In.MoveX = f.X[prey] - m.X; m.In.MoveZ = f.Z[prey] - m.Z; }
     }
