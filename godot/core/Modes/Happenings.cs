@@ -54,7 +54,7 @@ public sealed class Happenings
         if (!g.Open) return false; float bs = 0.6f; foreach (var q in g.Minds) { if (!q.M.Alive || q.M.Id == bounty) continue; float k = g.Hero.R / q.M.R, hp = g.Brawl.Health(q.M.Id), s = (hp < 0.35f ? 1.2f - hp : 0) + (k > 1.5f ? 0.5f * k : 0); if (k > 0.85f && s > bs) { bs = s; bounty = q.M.Id; } }
         if (bounty < 0) return false; left = BountyTime; g.Tell(News.Bounty, bounty); return true;
     }
-    void BountyStep(World w, float dt) { var m = w.Monsters[bounty]; if (!m.Alive) { if (g.Kills[g.Hero.Id] > 0) { Won++; g.Tell(News.BountyPaid, bounty); } Done(w); } else if ((left -= dt) <= 0) { g.Tell(News.BountyLost, bounty); Done(w); } }
+    void BountyStep(World w, float dt) { var m = w.Monsters[bounty]; if (!m.Alive) { int by = g.By[bounty] - 1; if (by == g.Hero.Id || by >= 0 && by == g.Second?.Id) /* any kill of the hero counted, even when another rival swallowed this one */ { Won++; g.Tell(News.BountyPaid, bounty); } Done(w); } else if ((left -= dt) <= 0) { g.Tell(News.BountyLost, bounty); Done(w); } }
     bool Ask(World w) { var P = g.Hero; dare = (Dare)w.Rng.Int(P.R < 12 ? 2 : 1); if (P.R >= 12) dare = Dare.Grow; goal = dare == Dare.Eat ? (P.R < 3 ? 15 : 25) : 0.12f; from = dare == Dare.Eat ? P.Eaten : P.R; left = 40; daring = true; g.Tell(News.Dare, -1, (int)dare, goal); return true; }
     void DareStep(World w, float dt) { var P = g.Hero; float v = dare == Dare.Eat ? P.Eaten - from : P.R / from - 1; if (v >= goal) { Won++; g.Tell(News.DareDone, -1, (int)dare, goal); Done(w); } else if ((left -= dt) <= 0) { g.Tell(News.DareLost, -1, (int)dare, goal); Done(w); } }
 }
