@@ -38,7 +38,7 @@ public sealed class Lead
         for (int i = 0; i < f.Count; i++) if (f.Alive[i] && f.Size[i] < 0.97f * m.MaxFood && f.Size[i] > least && f.Y[i] > -1.5f * m.R) Put(f.X[i], f.Z[i], f.Mass[i]);
         if (w.Town != null && m.R >= Breaking.BiteR) for (int i = 0; i < w.Town.Buildings.Count; i++)
             {
-                var b = w.Town.Buildings[i]; if (b.H <= 0) continue; float rooms = w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / (House.Room * House.Room * House.Room); Put(b.X, b.Z, 0.5f * rooms * Breaking.RoomMass * Breaking.Feeds);   /* half: a house is work */
+                var b = w.Town.Buildings[i]; if (b.H <= 0 || i >= w.Town.Here && (b.Down > 0 || w.Town.Mouthful(i, m.MaxFood))) continue; float rooms = w.Breaking != null && w.Breaking.Houses.TryGetValue(i, out var h) ? h.Count : b.W * b.D * b.H / (House.Room * House.Room * House.Room); Put(b.X, b.Z, 0.5f * rooms * Breaking.RoomMass * Breaking.Feeds);   /* half: a house is work */
             }
         /* a body takes in only so much at one place, and the way costs time */
         float best = 0, full = 0.6f * m.Mass, floor = 0.06f * m.Mass; foreach (var c in cells.Values)

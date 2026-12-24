@@ -20,7 +20,7 @@ public partial class Stage : Node3D
     public Stage(World world, float hourOfDay, string weatherNow = null /* as the match was set up */) { w = world; hour = hourOfDay; weather = weatherNow ?? world.Setup.Weather.ToString().ToLowerInvariant(); }
     public override void _Ready()
     {
-        DebrisView.On = Fx.TellsFalls = true; Lap.Load("before the stage"); AddChild(look = new Look(hour, weather)); if (w.Poles != null) look.Light(Lamps.Of(w), i => w.Food.Alive[w.Poles.All[i].Food]); Lap.Load("sky, light"); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); Lap.Load("ground"); if (w.Town != null) { AddChild(town = new TownView(w.Town)); Lap.Load("town"); if (w.Breaking != null) { AddChild(houses = HouseView.Of(w)); houses.Took = town.Open; Lap.Load("broken houses"); } } if (w.Crowd != null) { AddChild(crowd = new CrowdView(w)); AddChild(pets = new AnimalsView(w)); if (w.Furniture != null) AddChild(things = new FurnitureView(w)); AddChild(beams = new HeadLamps(w)); Lap.Load("people and cars"); } AddChild(food = new FoodView(w.Food, w.Crowd != null)); Lap.Load("food"); AddChild(plants = new PlantsView(w)); Lap.Load("plants");
+        DebrisView.On = Fx.TellsFalls = true; Lap.Load("before the stage"); AddChild(look = new Look(hour, weather)); if (w.Poles != null) look.Light(Lamps.Of(w), i => w.Food.Alive[w.Poles.All[i].Food]); Lap.Load("sky, light"); IslandView ground; AddChild(ground = new IslandView(w.Island, w.Town)); Lap.Load("ground"); if (w.Town != null) { AddChild(town = new TownView(w.Town)); Lap.Load("town"); if (w.Breaking != null) { AddChild(houses = HouseView.Of(w)); houses.Took = i => { if (i < w.Town.Here) town.Open(i); else FarOpen?.Invoke(i); }; Lap.Load("broken houses"); } } if (w.Crowd != null) { AddChild(crowd = new CrowdView(w)); AddChild(pets = new AnimalsView(w)); if (w.Furniture != null) AddChild(things = new FurnitureView(w)); AddChild(beams = new HeadLamps(w)); Lap.Load("people and cars"); } AddChild(food = new FoodView(w.Food, w.Crowd != null)); Lap.Load("food"); AddChild(plants = new PlantsView(w)); Lap.Load("plants");
         foreach (var n in new Node3D[] { ground, town, houses, crowd, things, pets, beams, food, plants }) if (n != null) OfHome.Add(n);
         AddChild(Fx = new Fx { Ground = (x, z) => Mathf.Max(0, w.Island.HeightAt(x, z)) }); AddChild(army = new ArmyView(w, Fx)); AddChild(soldiers = new SoldierView()); AddChild(debris = new DebrisView(w, Fx)); AddChild(Splash = new Splashes(w)); Fx.Water = Splash.Burst; Fx.Tremor = (at, k) => { jolt = Mathf.Max(jolt, k); jar = at; };
         Quality.Changed += Reach; Reach();
@@ -29,9 +29,12 @@ public partial class Stage : Node3D
     /// <summary>How far the fine versions reach at the level at work (game/Look/Quality.cs).</summary>
     /// <summary>Who draws people and cars; Survival gives it its own (game/Street/Guests.cs).</summary>
     public CrowdView Crowd => crowd;
-    void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); houses?.Range(350 * l.Near * TownView.Small); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } if (things != null) things.Fine = l.Things; }
+    /// <summary>Houses of far towns that HouseView draws from now on, and how far their fine houses reach (Scale/IslesView.cs).</summary>
+    public System.Action<int> FarOpen; System.Action<float> FarRange;
+    public void Far(IslesView i) { FarOpen = i.Open; FarRange = i.Range; Reach(); }
+    void Reach() { var l = Quality.Now; town?.Range(350 * l.Near); FarRange?.Invoke(350 * l.Near); houses?.Range(350 * l.Near * TownView.Small); if (crowd != null) { crowd.Reach = 420 * l.Things; crowd.Fine = l.Things; } if (things != null) things.Fine = l.Things; }
     /// <summary>One house out of the picture, or back (TownView.Away).</summary>
-    public void Away(int house, bool away) { if (!w.Town.Opened.ContainsKey(house) && w.Town.Buildings[house].Down <= 0) town?.Away(house, away); }
+    public void Away(int house, bool away) { if (house < w.Town.Here && !w.Town.Opened.ContainsKey(house) && w.Town.Buildings[house].Down <= 0) town?.Away(house, away); }
     public void Apply(List<SimEvent> events) { if (Main.Arg("shells") != null) Shells(events); Lap.Mark("town events"); food.Apply(events); Lap.Mark("food events"); plants.Apply(events); Lap.Mark("plant events"); Fx.Apply(events, w, Force); army.Apply(events, Force); debris.Apply(events); Splash.Apply(events); Lap.Mark("effect events"); }
     /// <summary>--shells: for pictures in any mode, a camera on the shore and a shell into the sea before it every 0.4 s.</summary>
     Camera3D shore; void Shells(List<SimEvent> events)

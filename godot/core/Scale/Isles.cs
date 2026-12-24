@@ -67,7 +67,7 @@ public sealed class Isles : ISystem
         int first = All.Count; Wild(r, 84, U2, Reach2, first); Islands(first, All.Count, far); for (int i = first; i < All.Count; i++) Grow(All[i], r);
         Sprinkle(r, far, U2 / U, 1.15f * Reach, new[] { (0.35f, 1f, 420), (1, 1.75f, 620), (1.75f, 3, 260), (3, 5, 150) });
         for (int t = 0, n = 0; t < 1500 && n < 130; t++) { float a = r.Range(0, Num.Tau), d = MathF.Sqrt(Num.Lerp(1.1f * 1.1f, 16, r.Range(0, 1))) * Reach, s = r.Range(0.4f, 1.9f) * U2 * (0.5f + 0.5f * d / (4 * Reach)), x = MathF.Cos(a) * d, z = MathF.Sin(a) * d; if (!Free(x, z, s, first) || !Clear(far, x, z, 1.5f * s)) continue; n++; Put(far, x, z, s, r, 0.6f, U2 / U); }
-        taken = new bool[All.Count]; seaFood = food.Count - firstFood; Coasts = new Coasts(this); home.Beyond = this; w.Systems.Add(this); Sail(0);
+        taken = new bool[All.Count]; seaFood = food.Count - firstFood; Coasts = new Coasts(this); home.Beyond = this; w.Town?.FarTowns(this, food, home.Seed); w.Systems.Add(this); Sail(0);
     }
     /// <summary>Wild islands lie in chains with open sea between them; few large ones, many small ones.</summary>
     void Wild(Rng r, int count, float u, float reach, int first)
@@ -163,7 +163,8 @@ public sealed class Isles : ISystem
     public void Step(World w, float dt)
     {
         if (!Open) return; Sail(w.Time);
-        for (int i = 0; i < All.Count; i++) if (!taken[i] && !food.Alive[All[i].Food]) { taken[i] = true; foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); }
+        for (int i = 0; i < All.Count; i++) if (!taken[i] && !food.Alive[All[i].Food]) { taken[i] = true; if (All[i].Blocks.Count > 0) w.Town?.FarSunk(i, w.Time); foreach (var b in All[i].Blocks) food.Remove(b.Food); foreach (int k in All[i].Patches) food.Remove(Patches[k].Food); }
+        w.Town?.FarStep(w.Time, Follows);
         if (!homeTaken && !HomeThere) { homeTaken = true; w.Obstacles = null; if (Follows) return; float q = home.Half * home.Half; for (int i = 0; i < food.Count; i++) if (food.Alive[i] && food.X[i] * food.X[i] + food.Z[i] * food.Z[i] < q) food.Remove(i); }
     }
 }
