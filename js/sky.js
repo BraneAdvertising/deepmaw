@@ -1,7 +1,7 @@
 /* THE SKY (round 33): colour of the air, clouds with volume, sun, moon and stars, on one sphere, in one program. js/world.js builds the sphere and owns the uniforms, js/weather.js changes them.
    - Clouds are a layer with a flat base and lumpy tops: a ray walks through it in 16 steps, so far clouds show their sides and tops and near ones their undersides, and each step asks how much cloud
      stands between it and the sun. That is far too much for every pixel of every frame, so it is done for a picture of the whole dome (class Dome), one small tile now and then: a picture is finished in
-     about six seconds, during which the last one fades over into it. The picture holds shapes only (how much body, how much sunlight, how much of the sky is covered), no colours: those are put on in the
+     about four seconds, during which the last one fades over into it. The picture holds shapes only (how much body, how much sunlight, how much of the sky is covered), no colours: those are put on in the
      sky's own shader from the uniforms of the moment, so dusk, weather, lightning and the later stages act at once.
    - The noise is one tile, made once per page (skySheet).
    - Stars lie on the sphere itself (no rows, no stretching toward the horizon), few bright and many faint, a pixel or two wide at every resolution.
@@ -15,7 +15,7 @@ export const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(positi
 export const SKY_FRAG = `
 varying vec3 vDir; uniform vec3 uTop,uHor,uGround,uSunDir,uSunCol,uCloudCol,uFogCol; uniform float uTime,uStars,uCloud,uBelow,uDisc,uMoon; uniform vec4 uFl; /* lightning: where to, how bright */ uniform sampler2D uSkyT;
 #ifndef DM_SKYL
-uniform sampler2D uSkyA,uSkyB; uniform vec3 uSkyK; /* how far A has faded over into B, the moment each was seen */
+uniform sampler2D uSkyA,uSkyB; uniform float uSkyK;
 #endif
 ${UW_GLSL}
 float sh(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
@@ -24,8 +24,6 @@ vec3 stars(vec3 d, float n, float share, float steep, float px){
   vec3 q = d*n, id = floor(q); float r = sh(id); if (r > share) return vec3(0.); vec3 o = vec3(sh(id+17.3),sh(id+41.7),sh(id+73.1)); vec3 s = normalize(id+.2+.6*o); vec3 e = cross(d,s); float a2 = dot(e,e);
   float m = pow(fract(r*917.3/share+o.x),steep), w = px*(.44+.42*m), c = fract(o.y*7.+o.z*13.); float tw = 1.-.35*(1.-smoothstep(.1,.6,d.y))*(.5+.5*sin(uTime*(2.+3.*o.z)+o.x*40.));
   return mix(vec3(1.,.80,.62),vec3(.72,.84,1.),smoothstep(.1,.75,c))*(.05+1.9*m)*exp(-a2/(w*w))*tw; }
-/* the direction in which a picture that is some seconds old (age) shows what is now at p: the clouds have drifted on since */
-vec3 domeAt(vec2 p, float age){ p += vec2(.0050,.0026)*age; float P = dot(p,p), h = (sqrt(max(.0196*P*P-(1.+P)*(.0196*P-1.),0.))-.14*P)/(1.+P); h = max(h,0.); return vec3(p.x*(h+.14),h,p.y*(h+.14)); }
 vec2 domeUV(vec3 d){ float l = length(d.xz), t = atan(max(d.y,0.),max(l,1e-5))*.63662; return d.xz/max(l,1e-5)*(1.-pow(t,.7))*.5+.5; }
 /*@decl*/
 void main(){
@@ -63,10 +61,10 @@ void main(){
     vec2 p = d.xz/(max(h,0.)+.14) + vec2(uTime*.0050,uTime*.0026), sd = uSunDir.xz/max(uSunDir.y+.25,.3); const float S = .15; float cov = mix(mix(.06,.40,uc), 1.3, smoothstep(0.,.55,ov)) + (textureLod(uSkyT,p*.021+.4,0.).a-.5)*mix(.62,.12,ov);
     { float v = texture2D(uSkyT,p*S).r, a = smoothstep(1.-cov,1.-cov+.26+.3*ov,v)*smoothstep(0.,.2,h)*mix(uc,1.,ov), lt = clamp(.62+(v-textureLod(uSkyT,(p+sd*.35)*S,2.).r)*1.4,0.,1.); col = mix(col,mix(shade,sunny,mix(lt,lt*.12,ov))*(1.-.35*ov*v),a*.94); open *= 1.-a; }
 #else
-    { vec2 dp = d.xz/(max(h,0.)+.14); vec4 c = mix(texture2D(uSkyA,domeUV(domeAt(dp,uTime-uSkyK.y))),texture2D(uSkyB,domeUV(domeAt(dp,uTime-uSkyK.z))),uSkyK.x); c *= c;   /* x body, y sunlight (both times cover), z cover, w ice */
+    { vec2 q = domeUV(d); vec4 c = mix(texture2D(uSkyA,q),texture2D(uSkyB,q),uSkyK); c *= c;   /* x body, y sunlight (both times cover), z cover, w ice */
       float on = smoothstep(0.,.2,uCloud), ci = c.w*on; col = mix(col, mix(uCloudCol*.98,sunny,low), ci); open *= 1.-ci*.6;
       /* the picture is a little coarser than the screen: the finest frays of the edges are put back here */
-      float a = c.z, fr = texture2D(uSkyT,(dp+vec2(.0050,.0026)*uTime)*1.9).g-.5, a1 = clamp(a+fr*1.5*a*(1.-a),0.,1.); c.xy *= (a1/max(a,.004)); a = a1*on; c.xy *= on;
+      float a = c.z, fr = texture2D(uSkyT,d.xz/(max(h,0.)+.14)*1.9).g-.5, a1 = clamp(a+fr*1.5*a*(1.-a),0.,1.); c.xy *= (a1/max(a,.004)); a = a1*on; c.xy *= on;
       vec3 L = (shade*c.x + sunny*c.y)*1.6; float f = smoothstep(.0,.17,h); /* far clouds stand in the haze */ L = mix(mix(hz*a,L,.35),L,f); a *= 1.; col = col*(1.-a) + L; open *= 1.-a; lum = smoothstep(.15,.75,(c.x+c.y)*1.6/max(a,.05)); }
 #endif
     /* lightning stands in the clouds: bright round the bolt, thick parts darker, a weak light far round */
@@ -107,7 +105,7 @@ void main(){
 export const SKYU = { uFl: { value: new THREE.Vector4(0, 1, 0, 0) } };
 const TILES = 8;
 class Dome {
-  constructor() { this.n = 0; this.rt = []; this.i = 0; this.tile = 0; this.t = 0; this.key = ''; this.A = { value: null }; this.B = { value: null }; this.K = { value: new THREE.Vector3() }; this.at = [0, 0, 0]; this.fills = 0; }
+  constructor() { this.n = 0; this.rt = []; this.i = 0; this.tile = 0; this.t = 0; this.key = ''; this.A = { value: null }; this.B = { value: null }; this.K = { value: 0 }; this.fills = 0; }
   size(n) { if (this.n === n) return; for (const r of this.rt) r.dispose(); this.n = n; this.key = ''; this.tile = 0; this.rt = [0, 1, 2].map(() => { const r = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); r.texture.userData.shared = true; return r; });
     if (!this.scene) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.U = { uSkyT: { value: TEX }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uCloud: { value: 0.8 }, uTx: { value: 1 / n } };
       this.mat = new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: DOME_V, fragmentShader: DOME_F, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false, fog: false }); this.scene = new THREE.Scene(); const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; this.scene.add(m); this.cam = new THREE.Camera(); }
@@ -120,7 +118,7 @@ class Dome {
   }
   see(U) { this.U.uSunDir.value.copy(U.uSunDir.value); this.U.uTime.value = U.uTime.value; this.U.uCloud.value = U.uCloud.value; }
   /** the whole picture at once: behind the loading screen */
-  fill(r, U) { this.see(U); this.i = 0; this.draw(r, 0, 0, TILES * TILES - 1); this.A.value = this.B.value = this.rt[0].texture; this.at[0] = U.uTime.value; this.K.value.set(0, this.at[0], this.at[0]); this.tile = 0; this.fills++; }
+  fill(r, U) { this.see(U); this.i = 0; this.draw(r, 0, 0, TILES * TILES - 1); this.A.value = this.B.value = this.rt[0].texture; this.K.value = 0; this.tile = 0; this.fills++; }
 }
 let DOME = null;
 const keyOf = (U) => { const d = U.uSunDir.value; return `${d.x.toFixed(3)},${d.y.toFixed(3)},${d.z.toFixed(3)}`; };
@@ -128,11 +126,11 @@ const keyOf = (U) => { const d = U.uSunDir.value; return `${d.x.toFixed(3)},${d.
 export function skyDome(r, mat, size) { if (mat.defines.DM_SKYL) return; if (!DOME) DOME = new Dome(); const D = DOME, U = mat.uniforms; D.size(size || D.n || 1024); U.uSkyA = D.A; U.uSkyB = D.B; U.uSkyK = D.K; const k = keyOf(U); if (D.key !== k) { D.key = k; D.fill(r, U); } }
 /** drawn again as a whole: the weather of a match was set, or the graphics context came back */
 export function skyFill(r, mat) { if (DOME && mat && mat.uniforms.uSkyA && DOME.n) DOME.fill(r, mat.uniforms); }
-/** once per frame, before the picture is drawn: a tile every tenth of a second at most */
+/** once per frame, before the picture is drawn: a tile every 16th of a second at most */
 export function skyTick(r, mat, dt) {
-  const D = DOME; if (!D || !mat || !mat.uniforms.uSkyA || !D.n) return; const U = mat.uniforms, N2 = TILES * TILES; if (Math.abs(U.uCloud.value - D.U.uCloud.value) > 0.35) { D.fill(r, U); return; }   /* a sudden change (a match begins under another sky): not over six seconds */ D.t += dt; if (D.t < 0.1) return; D.t = Math.min(D.t - 0.1, 0.1);
-  if (D.tile === 0) { D.w = (D.i + 1) % 3; D.see(U); D.at[D.w] = U.uTime.value; } D.draw(r, D.w, D.tile, D.tile); D.tile++;
-  D.K.value.x = D.A.value === D.B.value ? 0 : D.tile / N2; if (D.tile >= N2) { D.A.value = D.rt[D.i].texture; D.K.value.y = D.at[D.i]; D.i = D.w; D.B.value = D.rt[D.i].texture; D.K.value.x = 0; D.K.value.z = D.at[D.i]; D.tile = 0; }
+  const D = DOME; if (!D || !mat || !mat.uniforms.uSkyA || !D.n) return; const U = mat.uniforms, N2 = TILES * TILES; if (Math.abs(U.uCloud.value - D.U.uCloud.value) > 0.35) { D.fill(r, U); return; }   /* a sudden change (a match begins under another sky): not over four seconds */ D.t += dt; if (D.t < 1 / 16) return; D.t = Math.min(D.t - 1 / 16, 1 / 16);
+  if (D.tile === 0) { D.w = (D.i + 1) % 3; D.see(U); } D.draw(r, D.w, D.tile, D.tile); D.tile++;
+  D.K.value = D.A.value === D.B.value ? 0 : D.tile / N2; if (D.tile >= N2) { D.A.value = D.rt[D.i].texture; D.i = D.w; D.B.value = D.rt[D.i].texture; D.K.value = 0; D.tile = 0; }
 }
 
 /* ------------------------------------------------------------------ the tile ------------------------------------------------------------------
