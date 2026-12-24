@@ -94,6 +94,12 @@ function calib(c, ri) {
     ri.legK = clamp(Math.abs(f1.z - f2.z) / s20, 0.2, 3); ri.armK = clamp(Math.abs(h1.z - h2.z) / s20, 0.2, 3); ri.footY0 = f0.y; ri.handY0 = h0.y;
   } catch (e) { ri.legK = ri.legL; ri.armK = ri.armL; ri.footY0 = 0.1; ri.handY0 = 0.1; }
 }
+/** BEAT: GORMAUL drums its chest, one fist after the other. Angles solved on the bones of its model (tools/ape): the fist on the breast, and swung back out. w: how much of the pose, o: 0 on the breast .. 1 out */
+const DRUM = [[85, -60, 70, -108], [30, -26, 58, -88]], _dq = new THREE.Quaternion(), _de = new THREE.Euler();
+function drum(ua, fa, sg, w, o) {
+  if (!(w > 0.001)) return; w = Math.min(1, w * 1.4); w = w * w * (3 - 2 * w); o = Math.pow(o, 0.7); const a = (k) => DRUM[0][k] + (DRUM[1][k] - DRUM[0][k]) * o;   /* a short blow, a longer swing out */
+  ua.quaternion.slerp(_dq.setFromEuler(_de.set(D2R * a(0), sg * D2R * a(1), sg * D2R * a(2))), w); fa.rotation.x += (D2R * a(3) - fa.rotation.x) * w;
+}
 const flex = (bone, j, deg) => { if (bone) bone.rotation[j.ax] += D2R * j.k * deg; };
 /** a limb pose: the pack's setLimb (thigh spread, knee fold, arm clearance) blended out by w toward a plain stride swing (w = 1 walking on the ground:
  *  the stance leg stays straight under the hip and the fore paws of a quadruped are not pushed forward by the hind leg's clearance rule) */
@@ -224,7 +230,7 @@ export function poseKaiju(S, c, M, st, dt) {
     // roar: bipeds fling the arms up and wide; GORMAUL rears and drums its chest; SKRITCH paws the air a little
     if (roar > 0.001) {
       if (!quad) { arm += roar * 55 * lk; raise += roar * 45 * lk; elb += roar * 35 * lk; }
-      else if (sp === 'gormaul') { const dr = Math.sin(t * 17 + i * 2.2); arm = arm * (1 - roar) + roar * (62 + 12 * dr); raise += roar * 10; elb += roar * (95 + 18 * dr); hip -= roar * 22; }
+      else if (sp === 'gormaul') hip -= roar * 22;   /* its arms: BEAT, below */
       else { arm += roar * 25; elb += roar * 30; hip -= roar * 10; }
     }
     if (S.gs > 0) { const g = S.gs, go = sp === 'gormaul', f = mv ? mv.inh : 0, dr = f * Math.sin(t * 15 + i * 2.6); hip -= g * (go ? 26 : 22); knee += g * 14; if (S.gsw) { arm += g * ((go ? 34 : 30) - arm); raise += g * ((go ? 78 : 24) - raise); elb += g * ((go ? 16 : 55) - elb); } else { arm += g * (-14 + 66 * f + 10 * dr - arm); raise += g * (64 - 50 * f - raise); elb += g * (38 + 56 * f + 16 * dr - elb); } }   /* arms wide for the blow; it beats its chest as it draws breath, then holds them out against the push */
@@ -247,8 +253,9 @@ export function poseKaiju(S, c, M, st, dt) {
     const th = B['thigh_' + side], sh = B['shin_' + side], ua = B['upperarm_' + side], fa = B['forearm_' + side], hd = B['hand_' + side], ft = B['foot_' + side];
     if (thz) th.rotation.z += sg * D2R * thz;
     flex(sh, ri.knee, knee); if (ua) ua.rotation.z += sg * D2R * raise; flex(fa, ri.elbow, elb);
+    if (sp === 'gormaul' && ua && fa) drum(ua, fa, sg, Math.max(roar, S.gs > 0 && !S.gsw && mv ? S.gs * mv.inh : 0) * up, 0.5 + 0.5 * Math.sin(t * 13 / (1 + 0.012 * Math.max(0, (mon && mon.R || 1) / UNIT.u)) + i * Math.PI));
     if (ft) ft.rotation.x = -(th.rotation.x + sh.rotation.x) * (0.85 * up * (1 - swim)) + swim * (sp === 'ferrox' ? 0.6 : 0.75);   /* the sole stays level with the ground; a swimmer points its feet */
-    if (hd && quad) hd.rotation.x = -(ua.rotation.x + fa.rotation.x) * 0.8 * up * (1 - swim);   /* the paw / knuckles stay flat */
+    if (hd && quad) hd.rotation.x = -(ua.rotation.x + fa.rotation.x) * 0.8 * up * (1 - swim) * (sp === 'gormaul' ? 1 - Math.min(1, 1.4 * Math.max(roar, S.gs || 0)) : 1);   /* the paw / knuckles stay flat */
   }
 
   if (sp === 'ferrox') ferroxSwim(B, swim);
@@ -275,7 +282,7 @@ export function poseKaiju(S, c, M, st, dt) {
   if (sp === 'ferrox') bend *= 1 - 0.9 * swim;   /* the spine is braced by the plates */
   if (sp === 'gormaul') bend += 9 * swim * swD;   /* its trunk stands steeper than the others': dived it stretches out */
   if (eg) bend += 5 * (eg.lunge || 0) * Math.max(0, eg.dip || 0) - 3 * (eg.toss || 0);
-  const twist = (lean * 14 + Math.cos(ph) * 5 * ag) * up + swim * Math.cos(sq) * (sp === 'gormaul' ? -9 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle + sd * e * LIE[sp].sb;
+  const twist = (lean * 14 + Math.cos(ph) * 5 * ag) * up + swim * Math.cos(sq) * (sp === 'gormaul' ? -9 * swK * (1 - swD) : 0), roll = hit * Math.sin(t * 38) * 6 * up + Math.sin(t * 1.5) * 0.6 * idle + (sp === 'gormaul' ? 5 * ag * up * (1 - swim) * Math.cos(ph) : 0) /* the shoulders sink over the planted fist */ + sd * e * LIE[sp].sb;
   for (let i = 0; i < 3; i++) { const b = B[SPINE[i]]; if (!b) continue; if (ri.swimPose) continue; b.rotation.set(D2R * bend * BEND[i], D2R * twist * TWIST[i], D2R * (roll * BEND[i] + (sp === 'gormaul' ? swim * (1 - swD) * 7 * swK * Math.cos(sq) * BEND[i] : 0)), 'XYZ'); }   /* GORMAUL rolls its shoulders into the reaching arm */
 
   // ---------------- charge (atomic breath and heat ray) and injury

@@ -5,7 +5,7 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0]); import ape, sdf, parts
 from sdf import *
 from scipy.spatial import cKDTree
 V = lambda *p: np.array(p, float)
-FUR_V = .125      # the strip of the atlas (its top in glTF coordinates) that holds the hair
+FUR_V = .1875      # the strip of the atlas (its top in glTF coordinates) that holds the hair
 
 def to_bl(name, v, f, uv=None):
     m = bpy.data.meshes.new(name); m.from_pydata([tuple(map(float, q)) for q in v], [], [tuple(map(int, q)) for q in f]); m.polygons.foreach_set('use_smooth', np.ones(len(m.polygons), bool)); o = bpy.data.objects.new(name, m); bpy.context.collection.objects.link(o)
@@ -44,7 +44,7 @@ def lid(c, r, fwd, a0, a1, n=9, m=5):
         for k in range(n - 1): a = i * n + k; f += [(a, a + 1, a + n + 1), (a, a + n + 1, a + n)]
     v, f = np.array(v), np.array(f); s = np.sign((np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]) * (v[f[:, 0]] - c)).sum()); return v, f if s > 0 else f[:, ::-1]
 
-BUDGET = {'skin': ([9000, 9400, 15500, 16500], [3300, 3400, 5600, 6000], [850, 850, 900, 950]), 'cards': ([1300, 1300, 2700, 3000], [520, 520, 1000, 1100], [0, 0, 0, 0])}
+BUDGET = {'skin': ([9000, 9400, 15500, 16500], [3300, 3400, 5600, 6000], [850, 850, 900, 950]), 'cards': ([2300, 2300, 4200, 4600], [900, 900, 1500, 1700], [0, 0, 0, 0])}
 def make(i, log=print):
     a = ape.AGE[i]; t0 = time.time(); J, F = ape.whole(a, 12.0, .0070); hv, hf = F.mesh(); hd = J['head']; g = ape.HEAD(a); log('sculpt', len(hf), round(time.time() - t0, 1))
     bpy.ops.wm.read_factory_settings(use_empty=True)

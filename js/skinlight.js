@@ -75,7 +75,7 @@ else if ( uSkOn > 0.0 && uWtM.y < 0.5 ) { /* the eye: a clear film over the pain
 const LIGHT = `
 if ( uSkOn > 0.0 ) { vec3 V = normalize( vViewPosition ), U = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ); float nv = clamp( dot( normal, V ), 0.0, 1.0 ), up = 0.5 + 0.5 * dot( normal, U );
   if ( uSkA.x != 1.0 && uWtM.x > 0.75 ) reflectedLight.directSpecular *= mix( uSkA.x > 1.5 && uSkA.x < 2.5 ? 0.3 : 0.42, 1.0, uWtA.x );   /* the sun's sheen on dry hide would bleach its colour */
-  if ( uWtM.x > 0.75 ) { vec3 sn = normalize( mix( normalize( vNormal ) * faceDirection, normal, 0.2 ) ); float fr = pow( 1.0 - clamp( dot( sn, V ), 0.0, 1.0 ), 3.5 ); reflectedLight.indirectSpecular += uSkR * fr * ( 0.25 + 0.75 * up ) * uSkOn;
+  if ( uWtM.x > 0.75 ) { vec3 sn = normalize( mix( normalize( vNormal ) * faceDirection, normal, 0.2 ) ); float fr = pow( 1.0 - clamp( dot( sn, V ), 0.0, 1.0 ), 3.5 ); reflectedLight.indirectSpecular += uSkR * fr * ( 0.25 + 0.75 * up ) * uSkOn * ( 1.0 - 0.75 * step( 0.55, uWtM.y ) * step( uWtM.y, 0.75 ) );   /* hair (0.6) catches less of the rim */
   #if NUM_DIR_LIGHTS > 0
     { vec3 L = directionalLights[ 0 ].direction; float bk = pow( clamp( - dot( V, L ), 0.0, 1.0 ), 3.0 ), wr = clamp( ( dot( normal, L ) + 0.45 ) / 1.45, 0.0, 1.0 ) - clamp( dot( normal, L ), 0.0, 1.0 ); reflectedLight.directDiffuse += directionalLights[ 0 ].color * uSkT * ( skThin * skThin * bk * 0.35 + 0.012 * wr * ( 1.0 - uWtM.y ) * step( 0.01, uSkT.x ) ) * ( 1.0 - uKzS.z ) * uSkOn * 0.32; }
   #endif

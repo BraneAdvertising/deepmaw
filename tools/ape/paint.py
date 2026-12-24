@@ -5,7 +5,7 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0]); from sdf import *
 from scipy.spatial import cKDTree
 from scipy.ndimage import map_coordinates, distance_transform_edt, gaussian_filter
 from PIL import Image
-V = lambda *p: np.array(p, float); FUR_V = .125; NVAR = 8
+V = lambda *p: np.array(p, float); FUR_V = .1875; NVAR = 6
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 mixv = lambda a, b, t: a + (np.asarray(b) - a) * t[:, None]
 unitv = lambda x: x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-12)
@@ -39,13 +39,13 @@ def ridge(p, o=3, seed=0): return sum(.5 ** i * (1 - np.abs(vnoise(p * 2.03 ** i
 def seg(p, a, b): return (lambda t: np.linalg.norm(p - a - np.clip(t, 0, 1)[:, None] * (b - a), axis=1))(((p - a) @ (b - a)) / ((b - a) @ (b - a)))
 
 def strands(R, H, seed=3):
-    """the hair strip: NVAR wet clumps, root at the bottom: colour factor, alpha, tangent normal"""
-    W = R // NVAR; sc = R / 2048; rng = np.random.default_rng(seed); C = np.zeros((H, R)); A = np.zeros((H, R)); NX = np.zeros((H, R)); Y = np.linspace(0, 1, H)[:, None]
+    """the hair strip: NVAR wet locks, root at the bottom: colour factor, alpha, tangent normal. Many fine hairs drawn towards a few points, each with a length of its own, so that a lock ends in single hairs"""
+    W = R // NVAR; px = 1 / W; rng = np.random.default_rng(seed); C = np.zeros((H, R)); A = np.zeros((H, R)); NX = np.zeros((H, R)); Y = np.linspace(0, 1, H)[:, None]
     for k in range(NVAR):
-        X = np.arange(W)[None, :] / W; tips = .5 + (np.arange(4) - 1.5) * .20 + rng.normal(size=4) * .04; top = np.full((H, W), -1.0); tl = .80 + .2 * rng.random(4)
-        for j in range(150):
-            x0 = .10 + .80 * rng.random(); g = np.argmin(np.abs(tips - x0) + rng.random(4) * .16); ln = tl[g] * (.52 + .50 * rng.random()); xt = tips[g] + rng.normal() * .035; b = rng.normal() * .035; t = Y / ln; x = x0 + (xt - x0) * np.clip(t, 0, 1) ** 1.25 + b * np.sin(np.pi * np.clip(t, 0, 1)); w = (.0125 + .008 * rng.random()) * np.sqrt(np.clip(1 - t, 0, 1)) + .0015; d = (X - x) / w; hit = (np.abs(d) < 1) & (t < 1); z = rng.random() + (1 - d * d) * .15; hit &= z > top; top[hit] = z[hit] if z.shape == top.shape else np.broadcast_to(z, top.shape)[hit]; sh = .45 + .75 * rng.random() * (.4 + .6 * np.clip(t, 0, 1)); s = np.s_[:, k * W:(k + 1) * W]; C[s][hit] = np.broadcast_to(sh * (.55 + .45 * (1 - d * d)), hit.shape)[hit]; NX[s][hit] = np.broadcast_to(d * .75, hit.shape)[hit]; A[s][hit] = 1
-    idx = distance_transform_edt(A == 0, return_distances=False, return_indices=True); C = C[tuple(idx)]; NX = NX[tuple(idx)] * (A > 0); return C, A, NX
+        X = np.arange(W)[None, :] / W; m = 5; tips = .5 + (np.arange(m) - (m - 1) / 2) * .185 + rng.normal(size=m) * .03; tl = .62 + .38 * rng.random(m); top = np.full((H, W), -1.0); s = np.s_[:, k * W:(k + 1) * W]
+        for j in range(330):
+            x0 = .06 + .88 * rng.random(); g = np.argmin(np.abs(tips - x0) + rng.random(m) * .10); stray = rng.random() < .12; ln = min(.995, tl[g] * (.45 + .55 * rng.random() ** .6)) if not stray else .6 + .38 * rng.random(); xt = tips[g] + rng.normal() * (.022 if not stray else .09); b = rng.normal() * .03; t = Y / ln; tc = np.clip(t, 0, 1); x = x0 + (xt - x0) * tc ** 1.5 + b * np.sin(np.pi * tc) + .006 * np.sin(tc * 9 + j); w = np.maximum((.0075 + .0050 * rng.random()) * (1 - tc) ** .6, .95 * px); d = (X - x) / w; hit = (np.abs(d) < 1) & (t < 1); z = rng.random() + (1 - d * d) * .12; hit &= z > top; z = np.broadcast_to(z, top.shape); top[hit] = z[hit]; sh = (.30 + .95 * rng.random()) * (.55 + .45 * tc); C[s][hit] = np.broadcast_to(sh * (.62 + .38 * (1 - d * d)), hit.shape)[hit]; NX[s][hit] = np.broadcast_to(d * .5, hit.shape)[hit]; A[s][hit] = 1
+    idx = distance_transform_edt(A == 0, return_distances=False, return_indices=True); return C[tuple(idx)], A, NX[tuple(idx)] * (A > 0)
 
 def paint(M, R, log=print):
     t0 = time.time(); a, J, P = M['a'], M['J'], M['parts']; L = lambda x, y: float(x + (y - x) * a); hd = J['head']; import mesh, ape; g = ape.HEAD(a)
@@ -77,7 +77,7 @@ def paint(M, R, log=print):
     # knuckle creases on the fingers
     fk = np.sin((m[:, 1] * 1.0 + m[:, 2]) * 170 / gg); ht[k] -= .0016 * gg * ss(.55, .98, fk) * hand
     # the coat under the cards: streaks along the lie of the hair
-    fl = np.tile(V(0, -1, -.35), (len(x), 1)); fl[hh] = V(0, -.35, -1); fl = unitv(fl - (fl * nn).sum(1, keepdims=True) * nn); sd = np.cross(nn, fl); al, ac = (x * fl).sum(1), (x * sd).sum(1); rows = np.stack([ac * 150, al * 9, (x * nn).sum(1) * 20], 1); st1 = vnoise(rows + .8 * vnoise(x * 18, 61)[:, None], 62); st2 = vnoise(rows * V(2.3, 1.8, 1), 63); ht[k] += (.0040 * st1 + .0022 * st2) * fw * gg
+    fl = np.tile(V(0, -1, -.35), (len(x), 1)); fl[hh] = V(0, -.35, -1); fl = unitv(fl - (fl * nn).sum(1, keepdims=True) * nn); sd = np.cross(nn, fl); al, ac = (x * fl).sum(1), (x * sd).sum(1); rows = np.stack([ac * 210, al * 8, (x * nn).sum(1) * 20], 1); st1 = vnoise(rows + .8 * vnoise(x * 18, 61)[:, None], 62); st2 = vnoise(rows * V(2.3, 1.8, 1), 63); ht[k] += (.0040 * st1 + .0022 * st2) * fw * gg
     # scars: old cuts on chest, arms and face
     rng = np.random.default_rng(77); cand = np.where(bare > .8)[0]; scar = np.zeros(len(x)); gash = np.zeros(len(x)); gl = np.zeros(len(x))
     for j in range(int(L(5, 16)) + 14):
@@ -89,7 +89,7 @@ def paint(M, R, log=print):
     inside = hh * (np.abs(qh[:, 0]) < .108) * ss(.36, .345, qh[:, 2]) * ss(-.060, -.068, qh[:, 1]) * ss(-.13, -.12, qh[:, 1]) * (qh[:, 2] > .02) * ss(.75, .40, deep); base = mixv(base, lin(92, 26, 26), inside); coat = np.tile(lin(46, 38, 36), (len(x), 1)) * (.75 + .5 * ss(-.7, .7, st1) + .25 * st2)[:, None]; base = mixv(base, coat, ss(.25, .7, fw)); base *= ((.45 + .55 * np.clip(cav, 0, 1.15)) * (.38 + .62 * deep))[:, None]
     # burnt skin round the stones, lava in the cracks between them
     dk = ds[k]; burn = ss(.075 * gg, .012 * gg, dk); base = mixv(base, lin(30, 26, 27), burn * .85 * (1 - hh * .5)); gap = ss(.026 * gg, .007 * gg, dk) * ss(-.25, .55, vnoise(x * 6, 95) + L(-.12, .30)) * ~hh; fl_ = .55 + .45 * vnoise(x * 30, 96); E = hot(gap * (.55 + .5 * fl_)) * gap[:, None]
-    c1_, c2_, _ = cells(x + .02 * np.stack([vnoise(x * 16, 100 + i) for i in range(3)], 1), .15 * gg, 9); vs = ss(.030, .004, c2_ - c1_) * ss(.17 * gg, .03, dk) * ss(.0, .5, vnoise(x * 5, 97) + L(-.1, .25)) * ~hh * (1 - .5 * fw); E = np.maximum(E, hot(vs * .72) * vs[:, None]); ht[k] -= .004 * gg * vs; hw[k] -= .004 * gg * vs; em[k] = E * (1 - .0 * fw)[:, None]
+    c1_, c2_, _ = cells(x + .02 * np.stack([vnoise(x * 16, 100 + i) for i in range(3)], 1), .15 * gg, 9); vs = ss(.030, .004, c2_ - c1_) * ss(.24 * gg, .04, dk) * ss(.0, .5, vnoise(x * 5, 97) + L(.0, .32)) * ~hh * (1 - .5 * fw); E = np.maximum(E, hot(vs * .82) * vs[:, None]); ht[k] -= .004 * gg * vs; hw[k] -= .004 * gg * vs; em[k] = E * (1 - .0 * fw)[:, None]
     col[k] = base; rough[k] = np.clip(.66 + .10 * fw - .04 * hand - .12 * leather * bare + .10 * vnoise(x * 25, 98) - .10 * lips - .25 * inside, .25, .95); ao[k] = np.clip(ao[k], .15, 1) * (1 - .45 * fw) * (1 - .45 * ss(.03, .0, dk))
     wcol[k] = mixv(base, lin(120, 18, 14), gl * .75); wcol[k] = mixv(wcol[k], lin(60, 6, 6), gash * .8); wem[k] = np.maximum(em[k], hot(gash * .62) * (gash ** 2)[:, None] * .8); order[k] = np.clip(.5 + .5 * vnoise(x * 3.1, 120) * .8 + .25 * vnoise(x * 11, 121) + .25 * gl, .03, .97); chv = np.maximum(np.maximum(vs, gap), ss(.045, .006, c2_ - c1_) * (.9 - .5 * hh)); chg[k] = hot(chv * .95) * chv[:, None] + lin(255, 60, 6) * (.10 * burn)[:, None]
     # ---- stones

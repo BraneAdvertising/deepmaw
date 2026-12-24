@@ -84,7 +84,7 @@ def foot(F, J, a, L):
     b = V(to[0] - .085 * g, .06 * g, an[2] + .10 * g); k = V(to[0] - .185 * g, .066 * g, to[2] + .005 * g); e = V(to[0] - .195 * g, .036 * g, to[2] + .115 * g); F.cone(b, k, .056 * g, .048 * g, .03); F.ell(k, (.05 * g,) * 3, .012); F.cone(k, e, .045 * g, .036 * g, .012)      # the great toe stands off like a thumb
 
 HEAD = lambda a: 1.16 - .10 * a          # the head's own scale
-EYE = lambda a: (mix((.088, .130, .266), (.086, .126, .262), a), float(.034 + (.027 - .034) * a))
+EYE = lambda a: (mix((.088, .130, .266), (.086, .126, .262), a), float(.031 + (.027 - .031) * a))
 def head(a, gape=12.0, h=0.0065, F=None):
     """skull, face, lips, mouth cavity. gape: how far the jaw is open (12 in the bind pose)"""
     J = joints(a); L = lambda x, y: float(x + (y - x) * a); hd = J['head']; jp = J['jaw']; F = F or Field((0, hd[1] - .50, hd[2] - .42), (.50, hd[1] + .60, hd[2] + .78), h, far=.3); g = HEAD(a); H = lambda x, y, z: hd + V(x, y, z) * g; jr = lambda p: rot_x(p, jp, gape - 12.0); G = lambda *r: tuple(x * g for x in r)
@@ -101,7 +101,7 @@ def head(a, gape=12.0, h=0.0065, F=None):
     F.cone(H(0, .130, .300), H(0, .080, .340), .020 * g, .028 * g, .03); F.ell(H(0, .058, .352), G(.036, .030, .026), .022); F.ell(H(.042, .042, .346), G(.040, .030, .032), .018)
     op = min(1, max(0, (gape - 12) / 45)); F.chain([H(0, -.057 + .024 * op, .366), H(.062, -.055 + .038 * op, .344), H(.108, -.062 + .012 * op, .284), H(.132, -.072 - .030 * op, .205)], [.024 * g, .025 * g, .027 * g, .028 * g], .035)      # the thin edge of the upper lip follows the row of teeth
     # eyes: small, deep in their sockets, the upper edge slanting down to the nose
-    ep, er = EYE(a); e = H(*ep); er *= g; F.ell(e + V(.004, .0, .034) * g, G(L(.040, .035), L(.030, .024), .036), .016, 's', dir=(.28, -.05, 1), up=(-.25, 1, 0)); F.ell(e, (er * 1.32,) * 3, .010); F.ell(e + V(.08 * er, -.04 * er, er * .95), (er * 1.05, er * L(.60, .52), er * .72), .004, 's', dir=(.22, 0, 1), up=(-.36, 1, 0))
+    ep, er = EYE(a); e = H(*ep); er *= g; F.ell(e + V(.004, .0, .034) * g, G(L(.040, .035), L(.030, .024), .036), .016, 's', dir=(.28, -.05, 1), up=(-.25, 1, 0)); F.ell(e, (er * 1.32,) * 3, .010); F.ell(e + V(.08 * er, -.04 * er, er * .95), (er * 1.05, er * L(.52, .50), er * .72), .004, 's', dir=(.22, 0, 1), up=(-.36, 1, 0))
     U = lambda *p: [(hd[0] + x * g, hd[1] + y * g) for x, y in p]
     # nostrils: wide commas that open forward and down, rims round them, the groove between
     for w, q, sg in ((.0115, .012, 'u'),): F.groove(U((.010, .060), (.026, .072), (.054, .070), (.076, .048), (.072, .022)), w * g, q, .15, 5, sg)

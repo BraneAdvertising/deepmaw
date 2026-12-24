@@ -77,7 +77,7 @@ async function creature(sp, f, show = false) {
   const K = c.K = { uKzG: { value: 1 }, uKzF: { value: new THREE.Color(0) }, uKzR: { value: new THREE.Color(0) }, uKzB: { value: new THREE.Color(0) }, ...shadeK() }; c.mats = [...mm.values()];
   for (const mat of c.mats) {
     const ob = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); bitePatch(sh, mat, c); bodyPatch(sh, mat, c); weightPatch(sh, mat, c); shadePatch(sh, K); };
+    mat.onBeforeCompile = function (sh, r) { ob.call(this, sh, r); c.U = sh.uniforms; Object.assign(sh.uniforms, K); if (mat.name === 'fur') sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal *= faceDirection; nonPerturbedNormal = normal;'); /* hair cards: both sides are lit as the skin they lie on, or their edges shine like an outline */ sh.fragmentShader = 'uniform float uKzG; uniform vec3 uKzF, uKzR, uKzB;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'totalEmissiveRadiance = totalEmissiveRadiance * uKzG + uKzF + uKzB + uKzR * ' + (mat.name === 'fur' ? '0.33 * ' : '') + 'pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );\n#include <lights_fragment_begin>'); bitePatch(sh, mat, c); bodyPatch(sh, mat, c); weightPatch(sh, mat, c); shadePatch(sh, K); };
     mat.customProgramCacheKey = () => key + '-kz4'; mat.needsUpdate = true;
   }
   for (const n of ['anchor_mouth', 'anchor_chest']) c.side[n] = scene.getObjectByName(n);
@@ -158,7 +158,7 @@ class Slot {
     const U = M.U || {}, glow = new THREE.Color(c.form.glow), F = new THREE.Color(), Rc = new THREE.Color(), v = (u, d) => (u ? u.value : d);
     Object.defineProperty(c.K.uKzG, 'value', { get: () => clamp(0.55 + 0.45 * v(U.uGlowAmt, 1), 0.4, 6), configurable: true });
     Object.defineProperty(c.K.uKzF, 'value', { get: () => F.copy(glow).lerp(_w, 0.35).multiplyScalar(1.4 * v(U.uFlash, 0)), configurable: true });
-    Object.defineProperty(c.K.uKzR, 'value', { get: () => (U.uRimC ? Rc.copy(U.uRimC.value) : Rc.copy(glow)).multiplyScalar(0.6 * Math.max(0, v(U.uRimI, 0))), configurable: true });
+    Object.defineProperty(c.K.uKzR, 'value', { get: () => (U.uRimC ? Rc.copy(U.uRimC.value) : Rc.copy(glow)).multiplyScalar((c.sp === 'gormaul' ? 0.27 /* hair and rough rock have edges everywhere: a full rim draws a white line round each */ : 0.6) * Math.max(0, v(U.uRimI, 0))), configurable: true });
   }
   materials() { return this.cur ? this.cur.mats : []; }
   /** story_cosmic.js applyCosmic: the cosmic look on this creature and every later one (js/kaijuCosmic.js) */

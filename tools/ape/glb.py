@@ -4,7 +4,7 @@ import sys, os, json, struct, pickle, hashlib, io, numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0]); import mesh, rig, ape
 from scipy.spatial import cKDTree
 from PIL import Image
-FUR_V = .125
+FUR_V = mesh.FUR_V
 def anchors(J, a, k):
     g = ape.HEAD(a); hd, c = J['head'], J['chest']; L = lambda x, y: float(x + (y - x) * a); V = lambda *p: np.array(p, float)
     return {k_: (b, p) for k_, b, p in [('anchor_chest', 'chest', c + V(0, -.04, L(.33, .50))), ('anchor_back', 'chest', c + V(0, L(.20, .34), L(-.24, -.34))), ('anchor_mouth', 'head', hd + V(0, -.085, .385) * g), ('anchor_throat', 'head', hd + V(0, -.07, .12) * g), ('anchor_eye_L', 'head', J['eye_L'] + V(0, 0, .03)), ('anchor_eye_R', 'head', J['eye_R'] + V(0, 0, .03)), ('anchor_foot_L', 'foot_L', J['toe_L'] * V(1, 0, 1) + V(0, 0, -.05)), ('anchor_foot_R', 'foot_R', J['toe_R'] * V(1, 0, 1) + V(0, 0, -.05)), ('anchor_hand_L', 'hand_L', J['claws_L'] * V(1, 0, 1) + V(0, .02, .05)), ('anchor_hand_R', 'hand_R', J['claws_R'] * V(1, 0, 1) + V(0, .02, .05)), ('anchor_vent_1', 'x_chg_vent_L', J['x_chg_vent_L'] + V(0, .06, -.12)), ('anchor_vent_2', 'x_chg_vent_R', J['x_chg_vent_R'] + V(0, .06, -.12))]}
