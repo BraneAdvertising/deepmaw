@@ -3385,3 +3385,20 @@ Added after part 9: the hospital was looked at in the town of seed 7 (wing at -6
 
 ## 2026-12-24 Port, fight lane (branch h33/fight): merge with port/next 8e3b2b7d
 - Conflict in core/Modes/Mind.cs: the modes lane had built diving for hurt rivals at the same time, more complete than mine. Theirs is kept; core/Ai/Refuge.cs and godot/test/fight/RefugeChecks.cs of cfd25bfc are removed again.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): how a blow feels, part 1
+- Tool: godot/demo/fight.tscn (game/Camera/FightDemo.cs) and tools/dev/fstrip.sh: every blow as 8 pictures through the player's camera or from the side, with time, phase, health, distance and push written on them. One run films a whole list. Picture: docs/art/port/fight_strips.jpg.
+- Looked at: chomp and blow of all four species against half, equal and double size from the side; sweep, dash, throw, stomp, ray, guard, knock-down and grab as samples, not in every pairing.
+- Faults found and mended in the rules (core/Combat/Brawl.cs, Tuning.cs, core/Monster/Monster.cs):
+  - A bitten one hardly gave way: both stayed tied together after the piece was off. Now it is thrown back (TearPush 3.2, BlowPush 4.4 radii a second), and by weight: half the size flies, double the size sways (Heft).
+  - A small one bit into the air before a much bigger one. It runs in under DEEPMAW's head now; against the others it bites the front legs.
+  - The dash ended short and never rammed anybody. It keeps its speed all the way, and rivals leap only from where they reach (DashReach).
+  - A guard did not help against bites: being held took it away. Now the jaws slip off (30 % gets through), the biter stands open half as long again; somebody 1.6 times as big bites through, a throw always does.
+  - A thrown one hung in the air and landed beside the thrower: nothing brakes a body in the air any more (0.5 instead of 3.5 a second).
+  - core/Combat/Collateral.cs: whoever is knocked against a house or falls on it breaks it (two new checks).
+  - The duel view starts before the first blow (game/Camera/FightView.cs).
+- Tuning.Might fitted again, needed because of the guard (FERROX won 60 %, DEEPMAW 40 %): 1.195, 1.1, 1.09, 0.697; species 49 / 48 / 55 / 47 %.
+- Newcomer: meadow 85 / 49 / 37 %; real town 71 / 44 / 39 % (80 duels each, 5 to 6 points more or less).
+- Insertions: Camera/ChaseCamera.cs (Scene, Fights for scenes other than Main).
+- Left to the kaiju lane, told: blows of DEEPMAW and SKRITCH do not reach, arms go over a small victim, the guard cannot be told from standing, the side of a fall.
+- Not verified: a player's hands on it; breaking by knock-down on screen; online the leap is guessed with its old speed until the host answers (FightNet line 191).

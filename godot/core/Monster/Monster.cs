@@ -71,7 +71,7 @@ public sealed partial class Monster
             tx = Num.Lerp(tx, MathF.Sin(Yaw) * sp * k, Heavy); tz = Num.Lerp(tz, MathF.Cos(Yaw) * sp * k, Heavy);
         }
         float lam = (Air ? 1.2f : want ? 8.5f : 13) / (1 + 0.03f * hr) * (rooted ? 1.6f : guard && want ? 2 : 1);   // in guard it stands on its toes
-        Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); KnockX = Num.Damp(KnockX, 0, 3.5f, dt); KnockZ = Num.Damp(KnockZ, 0, 3.5f, dt);
+        Vx = Num.Damp(Vx, tx, lam, dt); Vz = Num.Damp(Vz, tz, lam, dt); { float drag = Air ? 0.5f : 3.5f; /* in the air nothing brakes it */ KnockX = Num.Damp(KnockX, 0, drag, dt); KnockZ = Num.Damp(KnockZ, 0, drag, dt); }
         SpeedNow = MathF.Sqrt(Vx * Vx + Vz * Vz);
         if (want || guard) { float t = Math.Clamp(hd * 5, -turnMax, turnMax); turning = Num.Damp(turning, Math.Clamp(hd * 3.4f, -turnMax, turnMax), 8, dt); t = Num.Lerp(t, turning, guard ? 0 : Heavy);   // a heavy body gathers way into a turn (web: turnW)
             Yaw = (Yaw + t * dt) % Num.Tau; TurnNow = Num.Damp(TurnNow, Math.Clamp(hd * 0.8f, -1, 1), 6, dt); }
@@ -82,7 +82,7 @@ public sealed partial class Monster
         w.Obstacles?.Collide(ref nx, ref nz, 0.5f * R, Y + 0.35f * Growth.Small(R), Y + Growth.ModelHeight * R);
         foreach (var o in w.Monsters)
         {
-            if (o == this || !o.Alive) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R + o.R);
+            if (o == this || !o.Alive) continue; float dx = nx - o.X, dz = nz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f, rr = 0.62f * (R * Low(o.R) + o.R * o.Low(R));
             if (d < rr) { float push = (rr - d) * o.Mass / (o.Mass + Mass); nx += dx / d * push; nz += dz / d * push; }
         }
         Trunks(w, ref nx, ref nz, dt);
@@ -125,6 +125,8 @@ public sealed partial class Monster
     /// <summary>How far behind X, Z (where the jaws bite) the trunk stands, in R, measured on the drawn models.</summary>
     public float Behind => (Species switch { Species.Deepmaw => 1.26f, Species.Ferrox => 0.26f, Species.Gormaul => 1.19f, _ => 2.04f }) * R;
     const float TrunkR = 0.6f;
+    /// <summary>What is left of the circle round the jaws for somebody much smaller: it runs in under the head. FERROX stands on that place with its legs, the ape has its fists there.</summary>
+    float Low(float other) => Num.Lerp(1, Species switch { Species.Deepmaw => 0.25f, Species.Ferrox => 0.9f, Species.Gormaul => 0.55f, _ => 0.7f }, Num.Smooth(1.3f, 2, R / other));
     /// <summary>The trunks push as well, so that nobody stands inside another one's back; softly, because a turn can swing one into the other.</summary>
     void Trunks(World w, ref float nx, ref float nz, float dt)
     {
@@ -135,15 +137,15 @@ public sealed partial class Monster
             float os = MathF.Sin(o.Yaw), oc = MathF.Cos(o.Yaw), share = k * o.Mass / (o.Mass + Mass);
             for (int q = 1; q < 4; q++)   /* its trunk against my jaws, my trunk against its jaws, trunk against trunk */
             {
-                float mine = (q & 2) != 0 ? Behind : 0, its = (q & 1) != 0 ? o.Behind : 0, dx = nx - s * mine - (o.X - os * its), dz = nz - c * mine - (o.Z - oc * its), rr = (mine > 0 ? TrunkR : 0.62f) * R + (its > 0 ? TrunkR : 0.62f) * o.R, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
+                float mine = (q & 2) != 0 ? Behind : 0, its = (q & 1) != 0 ? o.Behind : 0, dx = nx - s * mine - (o.X - os * its), dz = nz - c * mine - (o.Z - oc * its), rr = (mine > 0 ? TrunkR : 0.62f * Low(o.R)) * R + (its > 0 ? TrunkR : 0.62f * o.Low(R)) * o.R, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f;
                 if (d < rr) { float push = (rr - d) * share; nx += dx / d * push; nz += dz / d * push; }
             }
         }
     }
-    /// <summary>From a point to the nearest place of the body, anywhere between jaws and trunk: what a bite or a tail reaches first.</summary>
-    public void Toward(float x, float z, out float dx, out float dz)
+    /// <summary>From a point to the nearest place of the body, anywhere between jaws and trunk: what a bite or a tail reaches first. from: share of the way back from the jaws below which it does not look (a small one goes in under the head).</summary>
+    public void Toward(float x, float z, out float dx, out float dz, float from = 0)
     {
-        float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), t = Math.Clamp((X - x) * s + (Z - z) * c, 0, Behind); dx = X - s * t - x; dz = Z - c * t - z;
+        float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), t = Math.Clamp((X - x) * s + (Z - z) * c, from * Behind, Behind); dx = X - s * t - x; dz = Z - c * t - z;
     }
     /// <summary>Metres covered by one full stride (two steps).
     /// A light body runs: longer steps, not quicker ones; at half its pace the steps are shorter (numbers of the web version: 2.4 steps a second at R 1, 1.2 at R 8, 0.9 at R 40).</summary>
