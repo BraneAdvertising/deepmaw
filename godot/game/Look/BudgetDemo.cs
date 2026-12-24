@@ -18,6 +18,7 @@ public partial class BudgetDemo : Node3D
     {
         new("beach",  "beach, R 0.4",          0.4f, float.NaN, float.NaN, float.NaN, 0.2f), new("walk",   "street, R 0.8", 0.8f, 6, 60, MathF.PI, 0.2f), new("street", "street, R 3", 3, 60, 72, -MathF.PI / 2, 0.22f), new("houses", "street, R 8", 8, 0, 100, MathF.PI, 0.24f),
         new("town",   "over the town, R 20",   20, 0, 260, MathF.PI, 0.45f), new("isles",  "isles, R 100", 100, 0, 700, MathF.PI, 0.3f), new("under",  "under water, R 3", 3, float.NaN, float.NaN, float.NaN, -0.25f), new("fight",  "fight with ray, R 8", 8, 0, 100, MathF.PI, 0.24f, true),
+        new("giant",  "over the isles, R 600", 600, 0, 900, MathF.PI, 0.24f),
         new("rain",   "street, night, rain", 3, 6, 60, MathF.PI, 0.2f, false, 22, "rain"),
         new("clouds", "above the clouds, R 1200", 1200, 0, 9000, MathF.PI, 0.3f, false, 14), new("battle", "battle, everything, R 14", 14, 0, -60, 0.2f, 0.24f, false, 17.6f),
     };
