@@ -4512,6 +4512,8 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Picture: docs/art/port/kaiju_ends2.jpg (FERROX wins; FERROX and GORMAUL come ashore; the end of Survival).
 - Tests: godot/test 300 passed, 0 failed, run before the last small change (FERROX's arms one after the other); after it body 145, buoy 8, entrance 12, feel 12, none failed. test/fight: all passed. net_test not run.
 - Not verified: the helicopter's climb on screen; FERROX's arms one after the other on film; prints on grass or streets (there are none); a throw at R 300 to its landing; a person playing; a graphics card.
+
+
 ## 2026-12-24 Port, sound lane (branch h33/audio): chapters 7 and 8, hunters of the sea, doors, levels between things, cost
 - Goal (from the lead): (1) chapter 7 from start to end, quieter music under speech; (2) panic out of the houses, the squid that rears and the old bull; (3) a table of twenty sounds at R 1, 8, 40, 300 and mending it, nothing may clip with three monsters fighting; (4) cost before and after.
 - Chapter 7 has no rooms, steps or doors: it plays in the open sea. It got engines, horns and breaking hulls of boats, the machine (engine, warning, short circuit), a dive, far whales, a heartbeat while it searches near a hidden hero; the hunt drives the music. Chapter 8 came in the same merge and got the burning machine and the ringing reactor. game/Audio/SoundSea.cs, StoryGame.cs, AbyssView.cs.
@@ -4522,7 +4524,7 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Clipping: `--scene=brawl` (four of a size in one heap), peaks before the limiter at most -4.3 / -2.8 / -2.5 / -1.1 dBFS at R 1 / 8 / 40 / 300; the limiter worked in 0.5 % of the pictures at R 300, else never. Measured before the last few levels were turned down.
 - Loudness of 300 s played by the test player: chapter 7 -22.5 LUFS (loudest 3 s -17.4), chapter 8 -20.5 (-14.8). Chapter 8 was -17.4 (-10.1) before the lines were levelled.
 - Cost at 60 pictures a second, one game at a time, old = 686fc7fb: Duel R 6 0.41 -> 0.40 ms a picture, mixing thread 10.4 -> 11.6 % of a core; Free Play R 12 0.51 -> 0.57 ms, 15.9 -> 17.8 %. Without a limit of pictures the wait for the mixer (AudioServer.Lock) was 0.16 to 0.46 ms before and 0.52 to 1.37 after, with other games running beside it; not looked into further.
-- Tests: godot/test 295 passed, 1 failed (credits page, mended after; see below), godot/test/sound 10 passed.
+- Tests after the last merge of port/next: godot/test 296 passed, godot/test/sound 10 passed; Duel and chapters 7 and 8 played 25 s each, exit 0. Not run: fight, city, modes, scale, story, net, packed builds.
 - Not verified: anything by ear, Windows, a real sound card, a guest online. The great hunters turn away at once in the 80 m deep sea of the first island; their order of sounds was only played staged (`--scene=beast --kind=OldBull --staged`). Not seen in a run: the machine's short circuit in chapter 7, the ringing reactor of chapter 8.
 - Sample: docs/art/port/sound_21_deep.ogg (old bull, squid, nightgape, chapter 7, chapter 8, brawl at R 40).
 
@@ -4580,3 +4582,5 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Tests: godot/test on the merged state 278 passed, 0 failed; build 0 errors; import without errors. Not run: fight, modes, city, story, net_test.
 - Not verified: a real graphics card, frame time, Windows, mouth and roar in motion by eye.
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
+
+
