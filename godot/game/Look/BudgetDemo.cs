@@ -26,7 +26,7 @@ public partial class BudgetDemo : Node3D
     public override void _Ready()
     {
         spot = Array.Find(Spots, s => s.Id == Main.Arg("spot", "beach")); GetWindow().Mode = Window.ModeEnum.Windowed; var wh = Main.Arg("size", "1920x1080").Split('x'); full = new Vector2I(int.Parse(wh[0]), int.Parse(wh[1])); GetWindow().Size = new Vector2I(480, 270);   /* loading is drawn small */ vp = GetViewport().GetViewportRid();
-        AddChild(main = new Main { Name = "Main", Setup = Setup(spot) }); main.AddChild(new Quality()); Stand(main, spot);
+        AddChild(main = new Main { Name = "Main", Setup = Setup(spot) }); Stand(main, spot);   /* Main has its own Quality; a second one here made every table one of Low: loading remembered the level while the first was still walking through all of them */
     }
     public static MatchSetup Setup(Spot s)
     {
