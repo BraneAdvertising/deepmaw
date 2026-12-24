@@ -4614,3 +4614,8 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Stronger bites: DEEPMAW twice the drops, bigger, and a wet mist; GORMAUL twice the scraps, bigger, more dust.
 - Seen: a patrol car with DEEPMAW, FERROX, GORMAUL at R 9, a soldier with SKRITCH at R 3.5: docs/art/port/fx_held.jpg. The soldier hangs a little in front of the teeth; that place comes from the pose (monster lane).
 - Not verified: tank, launcher; the sparks of the grinder and the stronger bites by eye; helicopters (they still burst when bitten); the story's own soldiers (another view, unchanged); in motion; godot/test (follows with the next step).
+
+### fight lane, after merging port/next (2529ce0e)
+- Conflicts in game/Main.cs and game/Camera/ChaseCamera.cs: the newer version taken, my four insertions put in again. When a match is over (`closed`) the anim lane's ending has the time to itself: KnockOut is off.
+- Tests on the merged state: fight, modes, same all passed (sums as stored); godot/test 300 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors. story and net_test not run on this state.
+- The hero's own fall looked at in the merged game (`fgame.sh fall`, docs/art/port/fight_fall.jpg): 1.93 s from the hit to the ground, "You are down" when it lies, the bar for breaking free is not covered any more.
