@@ -15,6 +15,7 @@ public partial class SoundProof : Node3D
     public override void _Ready()
     {
         scene = Main.Arg("scene", "dive"); if (scene == "pistols") { AddChild(story = new StoryGame { Chapter = Core.Progress.StoryMap.Find("wanted"), Name = "Story" }); return; }
+        if (scene is "finish" or "lock") { Pair(); return; } if (scene is "farm" or "harbour" or "church" or "garden" or "lamps" or "heaps") { Visit(); return; }
         float r = Main.ArgF("r", scene == "beast" ? 0.8f : 3); var rules = Core.Modes.Setup.Free(7, 0); rules.StartR = r; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = rules } }); main.Drive = Drive;
         var p = main.Player; var I = main.World.Island; float a = 1.2f, d = I.CoastAt(a); while (I.HeightAt(MathF.Cos(a) * d, MathF.Sin(a) * d) > -MathF.Max(14, 5 * r) && d < 3000) d += 5; p.X = p.PrevX = MathF.Cos(a) * d; p.Z = p.PrevZ = MathF.Sin(a) * d; p.Y = p.PrevY = -r; p.Yaw = p.PrevYaw = a;
         GD.Print($"PLACE {d:F0} m from the middle, water {-I.HeightAt(p.X, p.Z):F0} m deep");
@@ -26,6 +27,30 @@ public partial class SoundProof : Node3D
         if (scene == "beast" && s > 3 && !asked) { asked = true; typeof(Hunters).GetMethod("Come", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(w.Match.Hunters, new object[] { p }); foreach (var h in w.Match.Hunters.All) if (h.Live) GD.Print($"BEAST {h.Kind} {h.Length:F1} m"); }
         if (w.Match.Hunters.Bites > bangs) { bangs = w.Match.Hunters.Bites; GD.Print($"BITTEN at {s:F1} s"); }
     }
+    /// <summary>finish: --who=ferrox ends a beaten rival in its own way, over and over (--r is its size). lock: two that have their jaws in each other.</summary>
+    void Pair()
+    {
+        var who = Enum.Parse<Species>(Main.Arg("who", "deepmaw"), true); float r = Main.ArgF("r", 4); var su = Core.Modes.Setup.Duel(7, who == Species.Gormaul ? Species.Skritch : Species.Gormaul); su.Hero = who; su.Truce = 0; su.StartR = r; su.Army = su.Events = su.Hunters = false; su.Length = 0;
+        AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = 15, StartR = r, Rules = su } }); main.Drive = () =>
+        {
+            var w = main.World; var g = w.Match; var b = w.Fights; var e = main.Player; var p = g.Minds[0].M; e.In = default; p.In = default; if (w.Time < 3) return; if (asked && w.Time < t + 9) return; if (!p.Alive) { return; } asked = true; t = w.Time; e.X = e.PrevX = 0; e.Z = e.PrevZ = 20; e.Yaw = e.PrevYaw = 0; p.X = p.PrevX = 0; p.Z = p.PrevZ = 20 + 1.5f * r; p.Yaw = p.PrevYaw = MathF.PI;
+            if (scene == "lock") { typeof(Brawl).GetMethod("Clash", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(b, new object[] { b[e.Id], b[p.Id] }); GD.Print($"LOCK at {t:F1} s: {b[e.Id].Lock}, for {b[e.Id].LockEnd:F1} s"); return; } g.Falls[p.Id] = 2; b[p.Id].Down = 6; b[p.Id].FallTime = 0.5f; GD.Print($"FINISH of {who} at {t:F1} s");
+        };
+    }
+    /// <summary>A small one stands by a barn, the quays, a church at the full hour, in the gardens; a bigger one eats lamp after lamp, or heap after heap.</summary>
+    void Visit()
+    {
+        float r = Main.ArgF("r", scene is "lamps" or "heaps" ? 6 : 1); var su = Core.Modes.Setup.Free(7, 0); su.StartR = r; su.Army = su.Events = su.Hunters = false; AddChild(main = new Main { Setup = new MatchSetup { Seed = 7, Hour = Main.ArgF("hour", scene == "church" ? 10.93f : scene is "farm" or "garden" ? 7 : 14), StartR = r, Rules = su } });
+        var w = main.World; var town = w.Town; var p = main.Player; string of = scene == "farm" ? "barn" : scene == "church" ? "church" : "crane"; float x = 0, z = 0;
+        if (scene is "farm" or "church" or "harbour") foreach (var h in town.Buildings) if (h.Shape >= Kind.First && Kind.Of(h.Shape).Name == of) { x = h.X; z = h.Z; break; } if (scene == "garden") { x = town.Edge.Lots[5].X; z = town.Edge.Lots[5].Z; }
+        float d = MathF.Sqrt(x * x + z * z) + 1e-3f; Put(p, x - 22 * x / d, z - 22 * z / d); GD.Print($"PLACE {scene} {x:F0}, {z:F0}: {town.Edge.Farms} farms, harbour {town.Edge.Harbour}, {town.Edge.Lots.Count} gardens"); int n = 0;
+        main.Drive = () =>
+        {
+            p.In = default; if (scene is not ("lamps" or "heaps") || w.Time < 2 || w.Time < t) return; t = w.Time + 1.3f; if (scene == "lamps") { while (n < w.Poles.All.Count && !w.Food.Alive[w.Poles.All[n].Food]) n++; if (n < w.Poles.All.Count) { var q = w.Poles.All[n]; Put(p, q.X, q.Z); } p.In.Bite = true; return; }
+            for (int i = 0; i < w.Food.Count; i++) if (w.Food.Alive[i] && w.Food.Kind[i] == (byte)FoodKind.Debris) { Put(p, w.Food.X[i], w.Food.Z[i]); return; } w.Food.Add(FoodKind.Debris, p.X, p.Y, p.Z + 1, 0, 0.45f * p.R);
+        };
+    }
+    void Put(Monster p, float x, float z) { p.X = p.PrevX = x; p.Z = p.PrevZ = z; p.Y = p.PrevY = main.World.Island.HeightAt(x, z); }
     public override void _Process(double delta)
     {
         if (story == null) return; t += (float)delta; if (story.Run is not { } run) return; if (run.Scene != null) run.Skip(); if (run.Police is not { } P) return; if (P.Bangs.Count > 0) { bangs += P.Bangs.Count; if (bangs - seen >= 5 || seen == 0) { seen = bangs; GD.Print($"PISTOLS {bangs} shots by {t:F0} s"); } }

@@ -10,7 +10,7 @@ public partial class FerroxJets : Node3D
     readonly MeshInstance3D[] flame = new MeshInstance3D[4], duct = new MeshInstance3D[4]; readonly ShaderMaterial[] fire = new ShaderMaterial[2]; float swim, dash, unfold;
     public override void _Ready()
     {
-        var cone = new CylinderMesh { TopRadius = 0.03f, BottomRadius = 1, Height = 1, RadialSegments = 20, Rings = 8, CapTop = false, CapBottom = false }; var shape = new SurfaceTool(); shape.AppendFrom(cone, 0, new Transform3D(Basis.Identity, new Vector3(0, 0.5f, 0))); var up = shape.Commit();
+        var cone = new CylinderMesh { TopRadius = 0.03f, BottomRadius = 1, Height = 1, RadialSegments = 20, Rings = 8, CapTop = false, CapBottom = false }; var shape = new SurfaceTool(); shape.Append(cone, 0, new Transform3D(Basis.Identity, new Vector3(0, 0.5f, 0))); var up = shape.Commit();
         var ring = new TorusMesh { InnerRadius = 0.78f, OuterRadius = 1.12f, Rings = 24, RingSegments = 8 }; var metal = new StandardMaterial3D { AlbedoColor = new Color(0.10f, 0.11f, 0.12f), Metallic = 0.9f, Roughness = 0.38f };
         for (int i = 0; i < 2; i++) { fire[i] = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/kaiju_jet.gdshader") }; fire[i].SetShaderParameter(Names.Of("wet"), i == 0 ? 1f : 0f); fire[i].SetShaderParameter(Names.Of("colour"), i == 0 ? new Color(1, 0.3f, 0.2f) : new Color(1, 0.42f, 0.12f)); }
         for (int i = 0; i < 4; i++)

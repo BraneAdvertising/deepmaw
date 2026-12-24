@@ -22,7 +22,7 @@ public sealed class PlantMeshes
         for (int i = 0; i < v.Count; i++) { var key = (v[i], n[i], c[i], new Vector4(f[4 * i], f[4 * i + 1], f[4 * i + 2], f[4 * i + 3])); if (!at.TryGetValue(key, out int j)) { at[key] = j = keep.Count; keep.Add(i); } ix[i] = j; }
         var a = new Godot.Collections.Array(); a.Resize((int)Godot.Mesh.ArrayType.Max); a[(int)Godot.Mesh.ArrayType.Vertex] = keep.Select(i => v[i]).ToArray(); a[(int)Godot.Mesh.ArrayType.Normal] = keep.Select(i => n[i]).ToArray(); a[(int)Godot.Mesh.ArrayType.Color] = keep.Select(i => c[i]).ToArray();
         a[(int)Godot.Mesh.ArrayType.Custom0] = keep.SelectMany(i => new[] { f[4 * i], f[4 * i + 1], f[4 * i + 2], f[4 * i + 3] }).ToArray(); a[(int)Godot.Mesh.ArrayType.Index] = ix;
-        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, a, null, null, (Godot.Mesh.ArrayFormat)((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift)); return m;
+        var m = new ArrayMesh(); m.Surface(Godot.Mesh.PrimitiveType.Triangles, a, null, null, (Godot.Mesh.ArrayFormat)((long)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift)); return m;
     }
     public int Triangles => v.Count / 3;
 

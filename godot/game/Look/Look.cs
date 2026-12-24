@@ -19,7 +19,9 @@ public partial class Look : Node3D
     public Vector3 SunDir { get; private set; } = Vector3.Up; public Tone Tone { get; private set; }
     public float Wet { get; private set; }
     /// <summary>0 by day, 1 at night or under heavy clouds: street lamps and windows.</summary>
-    public float LampLight => Mathf.SmoothStep(0.10f, -0.04f, 0.92f * MathF.Sin((Hour - 6) / 12 * MathF.PI) - 0.12f * Now.Dark);
+    public float LampLight => MathF.Max(Mathf.SmoothStep(0.10f, -0.04f, 0.92f * MathF.Sin((Hour - 6) / 12 * MathF.PI) - 0.12f * Now.Dark), .9f * Mathf.SmoothStep(.72f, .98f, Now.Dark) /* a storm at noon is dark enough for them */);
+    /// <summary>Lamps are set for the wide open eye of the night; by day they have to be stronger to be seen at all.</summary>
+    float Lamp(float most) => LampLight * Mathf.Clamp(3.6f / MathF.Max(.5f, Tone.Exposure), 1, most);
     public Texture2D Picture => dome.A;
     DirectionalLight3D sun; Godot.Environment env; ShaderMaterial sky; SkyDome dome, next; Rain rain; Bolt bolt; Deck deck; Mist mist; Lamps lamps; DirectionalLight3D fill, edge; float boltAt = -9, boltNext = 4, boltX = 1, boltZ; readonly RandomNumberGenerator luck = new() { Seed = 3 }; float seconds, stale; bool first = true;
     public Look() { }
@@ -28,7 +30,7 @@ public partial class Look : Node3D
     {
         AddChild(sun = new DirectionalLight3D { ShadowEnabled = true, DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits, LightAngularDistance = 0 /* a wide sun shows as dots in the shade at the cheap shadow filter */, DirectionalShadowBlendSplits = true, DirectionalShadowFadeStart = 0.85f, ShadowBias = 0.04f, ShadowNormalBias = 1.2f });
         AddChild(fill = new DirectionalLight3D { ShadowEnabled = false, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, LightSpecular = 0, LightVolumetricFogEnergy = 0 /* otherwise wet streets mirror a lamp that is not there, and the haze glows */, LightColor = new Color(.62f, .76f, 1) });   // at night: a weak cool light from beyond what one looks at, so that bodies keep an edge against the dark; also the flash of lightning
-        AddChild(edge = new DirectionalLight3D { ShadowEnabled = false, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, LightCullMask = EdgeLayer, LightSpecular = .8f, LightVolumetricFogEnergy = 0, LightColor = new Color(.80f, .87f, 1) });   // for the monsters alone: from behind them towards the lens, so that it draws their outline and leaves the body in the light of the street
+        AddChild(edge = new DirectionalLight3D { ShadowEnabled = false, SkyMode = DirectionalLight3D.SkyModeEnum.LightOnly, LightCullMask = EdgeLayer, LightSpecular = .8f, LightVolumetricFogEnergy = 0, LightColor = cold });   // for the monsters alone: from behind them towards the lens, so that it draws their outline and leaves the body in the light of the street
         sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/look/sky.gdshader") }; sky.SetShaderParameter(Names.Of("moon_tex"), GD.Load<Texture2D>("res://assets/sky/moon_near.png")); sky.SetShaderParameter(Names.Of("milky_tex"), GD.Load<Texture2D>("res://assets/sky/milkyway.jpg")); sky.SetShaderParameter(Names.Of("shape_tex"), GD.Load<Texture3D>("res://assets/sky/cloud_shape_128.png")); sky.SetShaderParameter(Names.Of("wind"), SkyDome.Wind);
         env = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental }, AmbientLightSource = Godot.Environment.AmbientSource.Sky, ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Agx, TonemapAgxContrast = 1.42f, TonemapAgxWhite = 14, FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Exponential, GlowEnabled = true, GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen, GlowHdrThreshold = 1.1f, GlowHdrScale = 1.5f, AdjustmentEnabled = true };
@@ -46,7 +48,7 @@ public partial class Look : Node3D
     /// <summary>Daylight 0..1, for the sea.</summary>
     public float Day => MathF.Max(0.04f, MathF.Sin((Hour - 6) / 12 * MathF.PI) * (1 - .85f * Now.Dark * Now.Dark) /* closed clouds: no net of light on the bed */);
     /// <summary>The hero in this picture, for what surrounds its feet.</summary>
-    public void Feet(Core.Monster hero, float blend) => mist.Follow(hero, Tone, blend, Warming);
+    public void Feet(Core.Monster hero, float blend) => mist.Follow(hero, Tone, MathF.Min(1, .7f * Now.Rain + Now.Fog), blend, Warming);
     /// <summary>While everything is drawn once behind the dark sheet: also what is seen only later.</summary>
     public bool Warming;
     public float ShadowReach => sun.DirectionalShadowMaxDistance;
@@ -84,7 +86,7 @@ public partial class Look : Node3D
     void Apply()
     {
         skyToo = !last.Equals(skyLast) || !(MathF.Abs(Hour - skyAt) < .012f); if (skyToo) { skyAt = Hour; skyLast = last; } Aim(); var t = Tone; float d = Now.Dark;
-        sun.LookAtFromPosition(Vector3.Zero, -SunDir); sun.LightColor = C(t.Sun); sun.LightEnergy = t.Power * Mathf.SmoothStep(-0.01f, 0.05f, SunDir.Y); sun.Visible = sun.LightEnergy > 0.004f; sun.LightVolumetricFogEnergy = 1.2f; sun.ShadowOpacity = 1 - 0.75f * d * d; sun.LightSpecular = 0.7f * (1 - 0.95f * d);
+        sun.LookAtFromPosition(Vector3.Zero, -SunDir); sun.LightColor = C(t.Sun); sun.LightEnergy = t.Power * Mathf.SmoothStep(-0.01f, 0.05f, SunDir.Y); sun.Visible = sun.LightEnergy > 0.004f; sun.LightVolumetricFogEnergy = 1.2f; sun.ShadowOpacity = 1 - 0.75f * d * d; sun.LightSpecular = 0.7f * (1 - 0.95f * d) * (1 - t.Night * Mathf.SmoothStep(0.1f, 0.5f, d)); /* no moon in the puddles under rain clouds: it was a white spot that stayed at one place of the screen */
         void S(string n, Variant v) { if (skyToo) sky.SetShaderParameter(Names.Of(n), v); }
         S("top", t.Top); S("horizon", t.Hor); S("away", t.Away); S("mid", t.Mid); S("ground", t.Ground); S("sun_col", t.Sun * MathF.Min(1, t.Power / 1.7f) * (1 - t.Night) * (1 - .97f * d)); S("disc", 1 - d); S("night", t.Night * (1 - 0.9f * Mathf.SmoothStep(0.2f, 0.7f, d))); S("lit", t.Lit); S("shade", t.Shade); S("city", new Vector3(.017f, .0145f, .0135f) * t.Night * d);
         env.AmbientLightSkyContribution = 1 - (.10f + .32f * Mathf.SmoothStep(.05f, .40f, t.Up)) /* a low sun leaves the shade to the blue sky */ * (1 - t.Night) * (1 - d); env.AmbientLightColor = C((t.Sun * MathF.Min(1, t.Power / 2.6f) * new Vector3(.95f, .92f, .86f) + t.Away * .35f) * .62f); env.AmbientLightEnergy = t.Ambient * (1 + .25f * (1 - t.Night) * (1 - d));   /* shade is not lit by the blue sky alone: sunlit walls and streets give warm light back */ env.TonemapExposure = t.Exposure; env.GlowIntensity = 0.30f + 0.10f * t.Night; env.GlowBloom = 0.01f; env.AdjustmentContrast = 1.05f; env.AdjustmentSaturation = 1.22f - 0.12f * d - (.22f - .19f * d) * t.Night; /* by moonlight colours fade */
@@ -106,6 +108,7 @@ public partial class Look : Node3D
     /// <summary>For pictures: lightning now.</summary>
     public void Strike(float side = float.NaN, float km = 1) { boltNext = 0; wantSide = side; wantKm = km; }
     float wantSide = float.NaN, wantKm;
+    static readonly Color cold = new(.80f, .87f, 1), warm = new(1, .70f, .42f);
     const uint EdgeLayer = 1u << 18;
     /// <summary>This monster gets an edge of light at night, so that it stands out against dark streets; nothing else is lit by it.</summary>
     public static void Edge(Node monster) { foreach (var n in monster.FindChildren("*", "GeometryInstance3D", true, false)) ((GeometryInstance3D)n).Layers |= EdgeLayer; }
@@ -116,10 +119,10 @@ public partial class Look : Node3D
         float dt = (float)Math.Min(delta, 0.1); seconds += dt; Wet = Now.Rain > 0.05f ? MathF.Min(1, Wet + dt * Now.Rain / 22) : MathF.Max(0, Wet - dt / 130);
         if (!last.Equals(Now) || MathF.Abs(Hour - shown) > 0.002f || float.IsNaN(shown)) { shown = Hour; last = Now; Apply(); }
         dome.Step(dt, seconds % 4096); if (next != null) { next.Step(dt, seconds % 4096); if (next.Whole) { dome.QueueFree(); dome = next; next = null; dome.Changed = Pictures; Pictures(); dome.Step(0, seconds % 4096); } }
-        Flash(dt); { var e = GetViewport().GetCamera3D(); float k = MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)); edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
-        RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, LampLight, seconds % 512));
+        Flash(dt); { var e = GetViewport().GetCamera3D(); float low = Mathf.SmoothStep(.42f, .12f, Tone.Up) * (1 - Tone.Night) * (1 - Now.Dark), k = MathF.Max(MathF.Max(Mathf.SmoothStep(.25f, 1, LampLight), .8f * Mathf.SmoothStep(.6f, 1, Now.Dark)), 1.9f * low); edge.LightColor = cold.Lerp(warm, low); /* a low sun draws the outline of the monsters in its own colour, or they sink into the street */ edge.Visible = k > .01f && e != null; if (edge.Visible) { var b = e.GlobalBasis; edge.LightEnergy = .6f * k; edge.LookAtFromPosition(Vector3.Zero, (b.Z * 1.0f - b.X * .55f + Vector3.Down * .45f).Normalized()); } }
+        RenderingServer.GlobalShaderParameterSet(Names.Of("look_wet"), new Vector4(Now.Rain, Wet, Lamp(1.8f), seconds % 512));
         stale += dt; if (stale > 6) { stale = 0; sky.SetShaderParameter(Names.Of("haze"), 0.17f + 0.0001f * (seconds % 2)); }   // the light the sky gives is taken again now and then
-        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, LampLight, dt);
+        var cam = GetViewport().GetCamera3D(); rain.Follow(cam, Now, Tone, dt); bolt.Follow(cam, Now.Rain); deck.Stand = stand; deck.Follow(cam, Now, Tone, SunDir, dt, Warming); lamps?.Follow(cam?.GlobalPosition ?? Vector3.Zero, Lamp(3.2f), dt);
         bool wet = Wet > 0.05f; if (wet != Quality.WantSsr) { Quality.WantSsr = wet; Quality.It?.Refresh(); }
     }
 }

@@ -19,6 +19,8 @@ public static class Log
     public static void Begin()
     {
         if (begun) return; begun = true; foreach (var s in Machine()) GD.Print(s);
+        /* --hammer: the garbage collector runs without a pause, so that whatever is freed too early shows at once (tools/port/hammer.sh) */
+        if (Main.Arg("hammer") != null) new System.Threading.Thread(() => { while (true) { GC.Collect(); GC.WaitForPendingFinalizers(); System.Threading.Thread.Sleep(1); } }) { IsBackground = true, Name = "hammer" }.Start();
         AppDomain.CurrentDomain.UnhandledException += (_, e) => GD.PrintErr("END " + e.ExceptionObject); System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) => { GD.PrintErr("TASK " + e.Exception); e.SetObserved(); };
     }
 }

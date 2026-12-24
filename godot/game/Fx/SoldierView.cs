@@ -16,7 +16,7 @@ public partial class SoldierView : Node3D
         for (int l = 0; l < levels.Length; l++)
         {
             var mat = Surfaces.Mat("fx/soldier", ("moves", PeopleSet.It.Moves), ("figure", PeopleSet.Police), ("rough", l == 2), ("hand", mid[HandR])); var m = new ArrayMesh(); var body = (ArrayMesh)g.Levels[l]; var how = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.Rgba8Unorm << (int)Mesh.ArrayFormat.FormatCustom0Shift | (long)Mesh.ArrayCustomFormat.Rgba8Unorm << (int)Mesh.ArrayFormat.FormatCustom1Shift);
-            m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, body.SurfaceGetArrays(0), null, null, how); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Gear(l, lo, hi, mid), null, null, how); m.SurfaceSetMaterial(0, mat); m.SurfaceSetMaterial(1, mat); m.CustomAabb = new Aabb(new(-1.4f, -0.2f, -1.4f), new(2.8f, 2.8f, 2.8f)); levels[l] = m;
+            m.Surface(Mesh.PrimitiveType.Triangles, body.SurfaceGetArrays(0), null, null, how); m.Surface(Mesh.PrimitiveType.Triangles, Gear(l, lo, hi, mid), null, null, how); m.SurfaceSetMaterial(0, mat); m.SurfaceSetMaterial(1, mat); m.CustomAabb = new Aabb(new(-1.4f, -0.2f, -1.4f), new(2.8f, 2.8f, 2.8f)); levels[l] = m;
         }
         men = new Herd(this, "Soldiers", new Aabb(new(-3000, -100, -3000), new(6000, 600, 6000)), Army.MostSoldiers, 1.9f, levels, new[] { 230f, 46, 3.5f }, new[] { 16, 60, 96 }, 60); Array.Fill(gone, 1); Array.Fill(last, -1);
     }

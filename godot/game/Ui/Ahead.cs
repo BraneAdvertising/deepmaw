@@ -24,7 +24,7 @@ public static class Ahead
     /// <summary>To be called once a picture: takes over what is ready.</summary>
     public static void Look()
     {
-        if (asked.Count == 0) return; string done = null; foreach (var f in asked) { var s = ResourceLoader.LoadThreadedGetStatus(f); if (s == ResourceLoader.ThreadLoadStatus.Loaded) { have[f] = ResourceLoader.LoadThreadedGet(f); done = f; break; } if (s != ResourceLoader.ThreadLoadStatus.InProgress) { done = f; break; } } if (done != null) asked.Remove(done);
+        if (asked.Count == 0) return; string done = null; foreach (var f in asked) { var s = Held.LoadStatus(f); if (s == ResourceLoader.ThreadLoadStatus.Loaded) { have[f] = ResourceLoader.LoadThreadedGet(f); done = f; break; } if (s != ResourceLoader.ThreadLoadStatus.InProgress) { done = f; break; } } if (done != null) asked.Remove(done);
     }
     public static bool Ready(Species s, int from = 0) { foreach (var f in Files(s, from)) if (!have.ContainsKey(f)) return false; return true; }
     /// <summary>Forgets everybody but these: a big form is over 200 MB on the graphics card.</summary>

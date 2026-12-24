@@ -93,6 +93,16 @@ People are not monsters: they are actors of their own (number 24 + seat). A gues
 Only together: a monster that walks over somebody it does not hunt knocks them down; they bleed for 30 s, a friend within 2.4 m who holds the use key helps them up in 3 s (js/coop.js). Swallowed is out for good. The web version had a health bar as well (debris, cars); the port has none, alone or together.
 Checked: net_test `foot` (three matches, 30 or 150 ms and more each way, 3 % lost): the friend 0.02 m off on average, 0.14 at most; the monsters 0.05 m; who is hunted, cars, flares, falls and the table the same on both; about 35 kbit/s. Two real programs: PARTY=foot.
 
+## The story for two (core/Net/StoryNet.cs, PoliceNet.cs, core/Story)
+Chapters 1 to 3, from the menu (Together, Story; `StoryGame.Together` is the last chapter offered). The host plays its own hero with its own save; the friend is a second DEEPMAW beside it, as big as the hero at the start of the chapter, and keeps no save.
+- Together: what either of them eats counts for the goals, the taller one counts for the height, both have their own health, falls of both count against the same limit. The host skips scenes. A friend who leaves is taken out, the host plays on alone; whoever comes late or again starts beside the hero.
+- The host runs the chapter (`StoryRun`, with `Friend`). A guest's `StoryRun` has `Follows` and is moved by events: scene, skip, goal, line, end, each with its step. The scenes themselves run on every PC.
+- The small animals move on every PC by the same rules; the host sets up to 14 near a player right with each snapshot.
+- Police (chapter 3): the host drives and walks them and tells five times a second where each car and officer is and what it does, a guest shows them between two such words. An officer goes for the nearer one that is on its feet; the circle of the search is left when both have left it. Alone, being down beside an officer loses the chapter; for two only when the other one is not on its feet either. Shots on a guest are light and noise, the health is the host's word.
+- Not for two yet: chapters 4 to 6 (`Hospital`, `Cordon` and `Fort` know one hero).
+
+Checked (net_test `tale` and `wanted`, each chapter won by two test players, up to 180 ms each way, 3 % lost): same scenes, goals and lines on both; animals 0.02 to 0.06 m off on average, police 0.11 m; the friend's meals vanish at once (43 right, 11 given back in the town). Alone the chapters give the same numbers as before (StoryTest `play`). Two real programs: PARTY=story and PARTY=police.
+
 ## Measured
 In one process, simulated time, four players and three rivals (tools/port/net_test), bytes with all headers:
 
