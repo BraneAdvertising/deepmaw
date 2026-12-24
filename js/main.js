@@ -1,7 +1,7 @@
 import { initPrefs } from './prefs.js';   /* the settings, for the title screen and the pause menu */
 import { inText } from './keys.js';
 import { Game, QUALITY } from './game.js';
-import { openBench } from './bench.js';   /* the performance test */
+import { openBench } from './bench.js'; import { may as ultraMay } from './ultrarule.js';   /* the performance test */
 import { GameAudio } from './audio.js';
 import { HUD, Menu } from './ui.js';
 import { dropCheck, easier, storyCfg } from './story.js';
@@ -33,6 +33,7 @@ let isTouch = false; try { isTouch = !!(DEV.isTouchDevice && DEV.isTouchDevice()
 const wantTouch = params.get('touch') === '1' ? true : params.get('touch') === '0' ? false : isTouch;
 if (wantTouch && !settings.qSet) { try { if (DEV.defaultQuality) settings.q = DEV.defaultQuality(); } catch (e) {} }
 if (!QUALITY[settings.q]) settings.q = 'medium';
+if (settings.q === 'ultra' && !ultraMay()) settings.q = 'high';   /* chosen before the rule, or failed since */
 if (params.get('q') && QUALITY[params.get('q')]) settings.q = params.get('q');
 dmHaptic.enabled = settings.haptic !== false;
 
@@ -141,7 +142,7 @@ function netAfterMatch() {
   if (game.coop) { try { game.coop.dispose(); } catch (e) { console.error(e); } } if (game.net) game.net = null; netUnhook(game); if (net) { net.g = null; net.ph = 'lobby'; net.cfg = null; }
 }
 $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
-const prefs = window.__dmPrefs = initPrefs(game, audio, settings, save, { touch: wantTouch });   /* every setting, the pause menu's pages, keys, the size of the interface */
+const prefs = window.__dmPrefs = initPrefs(game, audio, settings, save, { touch: wantTouch, bench: (q) => bench(q) });   /* every setting, the pause menu's pages, keys, the size of the interface */
 
 // pause / end buttons
 $('p-resume').addEventListener('click', () => { game.setPaused(false); game.requestLock(); });
@@ -160,7 +161,7 @@ $('e-next').addEventListener('click', () => { const cfg = game.nextCfg; if (!cfg
 $('e-again').addEventListener('click', () => { if (game.cfg && game.cfg.net) { $('end').classList.add('hidden'); toMenu(); return; } const cfg = fromStart(); $('end').classList.add('hidden'); startGame(cfg); });
 $('e-menu').addEventListener('click', () => { audio.stopMusic(); toMenu(); });
 /* the performance test (js/bench.js): Settings, or ?bench=1 */
-const bench = () => openBench(game, { q: settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });
+const bench = (q) => openBench(game, { q: typeof q === 'string' ? q : settings.q, busy: () => busy, start() { busy = true; $('menu').classList.add('hidden'); if (audio.menuMusic) audio.menuMusic(false); }, done() { toMenu(); } });
 $('m-bench').addEventListener('click', bench);
 $('c').addEventListener('click', () => { if (game.state === 'play' && !game.paused && !game.mouse.locked && !game.lockFail) game.requestLock(); });
 

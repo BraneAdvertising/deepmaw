@@ -74,6 +74,7 @@ run latech env T=chain,end node late.js
 run latemem env T=mem4,mem2 node late.js
 run bench node bench.js
 run ultra node ultra.js
+run ultrarule node ultrarule.js
 run skin node skin.js
 run flesh node flesh.js
 run desktop_menu env PART=menu node desktop.js
