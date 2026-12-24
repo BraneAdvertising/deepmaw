@@ -215,3 +215,9 @@ The files come from the public Objaverse collection, which keeps models of Sketc
 | ブリ 🐟 Five-ray Yellowtail, S. quinqueradiata | ffish.asia / floraZia.com | https://sketchfab.com/3d-models/e27d30bd4d7347238e428a8e36d9fde4 | CC0 1.0 | read 2026-12-24 | assets/sea_life/yellowtail.glb | one mesh, new UV, colours adjusted, fewer triangles in three levels, new skeleton and swimming clip |
 <!-- end of sea life -->
 | FSD50K, the collection through which the free sounds were found (selection and labels, none of it is in the game) | E. Fonseca, X. Favory, J. Pons, F. Font, X. Serra | https://zenodo.org/records/4060432 | CC BY 4.0; the clips themselves are CC0 1.0, one by one above | read 2026-12-24 | none | none |
+
+## Fine waves of the open sea (game/Sea/SeaSpectrum.cs)
+
+- Wind spectrum ported to C# from three.js r110, `examples/jsm/shaders/OceanShaders.js` (npm package three 0.110.0): MIT, Copyright © 2010-2019 three.js authors; that file by Aleksandr Albert, after a wave demo by David Li. The spectrum itself: Elfouhaily, Chapron, Katsaros, Vandemark 1997.
+- Ideas from a published text, own code: J. Tessendorf, "Simulating Ocean Water" (course notes 2004): drawing the crests together, the folding measure for foam, the film that closes.
+- MIT: permission is granted, free of charge, to use, copy, modify, merge, publish, distribute, sublicense and sell copies, provided that the copyright notice and this permission notice are included in all copies or substantial portions. The software is provided "as is", without warranty of any kind.

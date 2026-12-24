@@ -17,7 +17,7 @@ public static class Ahead
     /// <summary>What every match needs whoever plays: pictures of the town, the sky, the sea and the effects, plants, army, the common fish, the recordings; and .NET's own work (Beforehand, Rehearsal). Begun behind the title.</summary>
     public static void Common()
     {
-        if (begun) return; begun = true; SeaTiles.Begin(); Rehearsal.Start(); Beforehand.Start(); Sounds.SoundBank.Begin();
+        if (begun) return; begun = true; SeaTiles.Begin(); SeaSpectrum.Begin(); Rehearsal.Start(); Beforehand.Start(); Sounds.SoundBank.Begin();
         foreach (string d in new[] { "town", "sky", "fx", "sea", "plants", "army" }) foreach (string n in DirAccess.GetFilesAt("res://assets/" + d)) { string f = "res://assets/" + d + "/" + n.Replace(".import", "").Replace(".remap", ""); if (n.EndsWith(".import") && ResourceLoader.Exists(f) && all.Add(f) && asked.Add(f)) line.AddLast(f); }
         foreach (string k in SeaModels.SeaCast.Kinds) { string f = $"res://assets/sea_life/{k}.glb"; if (asked.Add(f)) line.AddLast(f); } Next();
     }
