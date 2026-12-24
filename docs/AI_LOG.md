@@ -4632,3 +4632,15 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Tests after the merge:** core 300 passed, 0 failed ("the street lives" 1.006 and 1.227 ms in two runs), city 31 passed (before the last conflict in TownView.cs, which is drawing only, was solved), same 24 passed.
 - **Not verified:** real frames one after the other (the series are pictures from one running world with steps between them); modes and fight again after this merge; a real card; the cost of one more texture in the fronts.
 - **Commits:** 98e899e4, merge 04fe63fc, and the one of this entry.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): Survival's end mended, the throw at R 300, wet hides at night
+- Goal (lead session): the camera of Survival's end past the lamp post; wet and night light together on High and Low; the throw at R 300; GORMAUL eating and swimming at 90 m.
+- Survival's end (SurvivalGame.cs): the camera picks the side with the fewest lamp posts, trees, vans and houses before the hunter. The rescue helicopter was a red capsule, and the camera stood right below it: now the army's model (ArmyView.Take) and a camera 15 m off.
+- Throw at R 300, filmed to its end through the thrown one's camera (fstrip.sh with --longest=14): it turns over once in flight, lands on its side, slides, lies and gets up. Nothing changed. Only GORMAUL throws.
+- GORMAUL at 90 m: eating through the town from the side and swimming from behind: no tears seen, nothing changed.
+- Night, storm, 22 h, coming ashore: GORMAUL on High, Medium and Low; SKRITCH and DEEPMAW on Medium only. Wet hide and night light together do not burn out. GORMAUL is a good deal brighter than the beach and the rocks around it and shows no shadow there: a matter of the look lane's night light.
+- reel.sh always filmed on Medium, whatever quality was asked for (the first word counts): `Q=high` or `Q=low` before it now.
+- Merged with the fight lane's KnockOut.cs: it ends where the match ends, Main.Closing begins there.
+- Picture: docs/art/port/kaiju_throw300.jpg (throw from the flight to getting up, DEEPMAW and SKRITCH; Survival's two ends).
+- Not verified: slow motion and Closing one after the other in a real match; a throw into the sea; GORMAUL's swimming from the front; a graphics card; a person playing.
+- Tests, on the merged state: godot/test 301 passed, 0 failed; test/fight all passed. net_test not run.
