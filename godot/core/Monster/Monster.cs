@@ -30,6 +30,8 @@ public sealed class Monster
     public float Health = 1, Downed;
     /// <summary>What it ate unlocks its five powers (core/Sim/Powers.cs).</summary>
     public readonly Powers Powers = new();
+    /// <summary>The score of a player's monster (core/Sim/Frenzy.cs); null for the others.</summary>
+    public Frenzy Frenzy;
     int lastFoot; readonly int[] near = new int[256];
 
     public Monster(Species s, float x, float z, float r, float yaw = 0)
@@ -44,7 +46,7 @@ public sealed class Monster
     public void Step(World w, float dt)
     {
         PrevX = X; PrevY = Y; PrevZ = Z; PrevYaw = Yaw; PrevR = R;
-        Walk(w, dt); Fall(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt);
+        Walk(w, dt); Fall(w, dt); if (!Air) Eat(w); Digest(w, dt); Powers.Step(w, this, dt); Frenzy?.Step(dt);
     }
 
     /// <summary>From house size up a body cannot turn on the spot: it walks where it faces, and every footfall checks its advance (web: js/monster.js, "weight").</summary>
@@ -115,7 +117,7 @@ public sealed class Monster
             w.Food.Remove(e);
         }
     }
-    public void Gain(float mass) => Stomach = MathF.Min(Stomach + mass * GrowthMul, Mass * (Growth.StomachMax - 1));
+    public void Gain(float mass) { Frenzy?.Ate(mass * GrowthMul / Mass); Stomach = MathF.Min(Stomach + mass * GrowthMul, Mass * (Growth.StomachMax - 1)); }
 
     void Digest(World w, float dt)
     {

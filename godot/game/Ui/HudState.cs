@@ -12,6 +12,9 @@ public sealed class HudState
     public readonly List<Rival> Rivals = new();
     public readonly List<Goal> Goals = new(); public string GoalsTitle = "";
     public readonly List<MapDot> Dots = new(); public Godot.Texture2D Map; public float Yaw;
+    public int Mult = 1; public float MultNext, MultLeft; public double Score;   // the frenzy: x2 to x10, 0..1 to the next, 0..1 of the time left
+    /// <summary>Signs over the world: X, Y 0..1 on the screen; Off = outside it, then Angle points there. Moved for every picture.</summary>
+    public readonly List<Mark> Marks = new(); public enum MarkKind { Prize, Bounty, Rival } public struct Mark { public MarkKind Kind; public float X, Y, Angle; public bool Off; public string Species, Text; }
     public string Notice = "", NoticeSub = "";                // the big words, one at a time
 
     public sealed class Power { public readonly string Id, Name, Food; public int Level, Have, Need; public float NeedHeight; public float Cooldown, CooldownMax; public bool Active; public Power(string id, string name, string food) { Id = id; Name = name; Food = food; } public bool Ready => Level > 0 && Cooldown <= 0; }

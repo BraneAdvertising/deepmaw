@@ -1695,3 +1695,14 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Tests: godot/test/modes 13 checks PASS in about 10 s; godot/test 7 PASS; godot/DEEPMAW.csproj builds.
 - Known weak: better players are hardly better in Survival (42 and 45 % against the newcomer's 50 %): the test player's use of its skill is poor, so nothing can be said about good players. Easy is too easy (100 %). Feast eats only 24 % of the stand-in's island: its food is not the city's. In Survival the monsters do not fight each other yet (they do on the web). Monster cannot walk backwards while facing somebody (web: guardYaw), so a real fight needs that in core/Monster.
 - Not verified: anything in the engine, on the screen or by hand.
+
+## 2026-12-24 Port, interface lane (branch h33/ui): main scene, set-up, audio buses, marks over the world, frenzy
+- Goal (lead): interface scene as the main scene; set-up as a plain class in core; HUD joined to fight and modes; audio buses; marks over the world and the frenzy counter.
+- Commit bc4f32e: godot/game/start.tscn is the main scene; core/Sim/MatchSetup.cs, core/Sim/Powers.cs; game/buses.tres (Music, Effects, Voices); game/Ui/Words.cs. The modes branch was merged for World.Match.
+- The commit of this entry: core/Sim/Frenzy.cs (rules and numbers of js/combo.js; without its bonus for events), marks and frenzy in game/Ui/Hud.cs for both looks, score, best frenzy and best score on the end screen, game/Ui/README.md.
+- Files of other lanes changed: core/Sim/World.cs (constructor with MatchSetup, Match, event Unlock, a swallowed rival counts for the frenzy), core/Monster/Monster.cs (Health, Downed, Powers, Frenzy), game/Main.cs (set-up, match, views of all monsters, frenzy of the player), game/Kaiju/KaijuView.cs (a missing model shows DEEPMAW's), game/World/FoodView.cs (food added in play), project.godot, test/Program.cs (powers, frenzy).
+- Found by the new check: in a very small window the arrows threw an exception. They are left out under 400 x 300 now.
+- Tests: interface demo --test 34 checks PASS; godot/test 12 PASS; godot/test/modes all passed (these two ran before the last changes, which were in game/Ui only). Builds without errors.
+- Pictures: docs/art/port/ui_marks_frenzy.jpg, ui_in_game.jpg. Looked at: duel, feast, free play, end screen at 960x540; both looks at 1920x1080 in the demo.
+- Not verified: played by hand, a real gamepad, a real graphics card, full screen, an exported game, sound, the bounty mark in a real match (only in the demo), colour-blind colours of the marks by eye, whether a score of 100,000 after a minute of Free Play is what is wanted.
+- Open: health only falls by the modes' stand-in fight until core/Combat is joined; GORMAUL, SKRITCH and FERROX show DEEPMAW's model where theirs is missing; Survival, Story and Online are not in the menus. For the owner: which HUD look (quiet is the default), light of the title screen (web ?title=b).

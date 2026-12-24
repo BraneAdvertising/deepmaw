@@ -42,6 +42,7 @@ public partial class Main : Node3D
         if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Modes.Sparring()); Player = World.Match.Hero; }   // Sparring stands in for the fight lane's own IBrawl
         else Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
+        Player.Frenzy = new Frenzy();
         AddChild(new LookStandIn(Setup.Hour));
         AddChild(new IslandView(World.Island));
         AddChild(sea = new SeaView(World.Island, new Core.Sea(World.Island)));

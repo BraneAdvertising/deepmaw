@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 namespace Deepmaw.Ui;
@@ -9,12 +10,13 @@ namespace Deepmaw.Ui;
 public abstract partial class Hud : Control
 {
     public HudState S = new();
-    protected Block Me, Top, Foes, Map, Claws, Goals, Notice; double acc;
+    protected Block Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Marks; double acc; bool marked;
     public Coach Coach;
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); MouseFilter = MouseFilterEnum.Ignore; Theme = UiStyle.Theme();
+        Marks = Put(DrawMarks, Vector2.Zero, Vector2.Zero, 0, 0); Marks.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); Frenzy = Put(DrawFrenzy, new(24, -190), new(230, 80), 0, 1);
         Me = Put(DrawMe, new(24, 22), new(400, 130), 0, 0); Goals = Put(DrawGoals, new(24, 176), new(290, 320), 0, 0); Top = Put(DrawTop, new(-140, 0), new(280, 100), 0.5f, 0); Foes = Put(DrawFoes, new(-274, 22), new(250, 320), 1, 0);
         Map = Put(DrawMap, new(-206, -206), new(182, 182), 1, 1); Claws = Put(DrawClaws, new(-240, -128), new(480, 118), 0.5f, 1); Notice = Put(DrawNotice, new(-400, 118), new(800, 90), 0.5f, 0);
         Coach = this.Add(new Coach { Name = "Coach" }); UiSettings.Changed += OnChanged;
@@ -25,8 +27,11 @@ public abstract partial class Hud : Control
     {
         var b = new Block { Paint = draw, MouseFilter = MouseFilterEnum.Ignore, AnchorLeft = ax, AnchorRight = ax, AnchorTop = ay, AnchorBottom = ay, OffsetLeft = at.X, OffsetTop = at.Y, OffsetRight = at.X + size.X, OffsetBottom = at.Y + size.Y }; AddChild(b); return b;
     }
-    public override void _Process(double dt) { if ((acc += dt) < 1 / 15.0) return; acc = 0; Redraw(); }
-    public void Redraw() { foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice }) if (b != null && b.Stale(Key(b))) b.QueueRedraw(); }
+    public override void _Process(double dt)
+    {
+        if (S.Marks.Count > 0 || marked) { marked = S.Marks.Count > 0; Marks.QueueRedraw(); }   // they move with the camera
+        if ((acc += dt) < 1 / 15.0) return; acc = 0; Redraw(); }
+    public void Redraw() { foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy }) if (b != null && b.Stale(Key(b))) b.QueueRedraw(); }
 
     /// <summary>A number that changes when a block has to be drawn again.</summary>
     int Key(Block b)
@@ -39,10 +44,38 @@ public abstract partial class Hud : Control
         else if (b == Goals) { h.Add(S.GoalsTitle); foreach (var g in S.Goals) { h.Add(g.Text); h.Add(g.Count); h.Add(g.Done); } }
         else if (b == Notice) { h.Add(S.Notice); h.Add(S.NoticeSub); }
         else if (b == Map) { h.Add(S.Map); h.Add((int)(S.Yaw * 60)); foreach (var d in S.Dots) { h.Add((int)(d.X * 400)); h.Add((int)(d.Y * 400)); } }
+        else if (b == Frenzy) { h.Add(S.Mult); h.Add((int)(S.MultNext * 60)); h.Add((int)(S.MultLeft * 60)); if (S.Mult > 1) h.Add((int)S.Score); }
         return h.ToHashCode();
     }
 
     protected abstract void DrawMe(Block b); protected abstract void DrawTop(Block b); protected abstract void DrawFoes(Block b); protected abstract void DrawMap(Block b); protected abstract void DrawClaws(Block b); protected abstract void DrawGoals(Block b); protected abstract void DrawNotice(Block b);
+
+    // ------------------------------------------------------------------ the same in both looks
+    void DrawFrenzy(Block b)
+    {
+        if (S.Mult < 2) return; var c = new Vector2(36, 38); var hot = S.Mult >= 8 ? new Color("ff6a3a") : S.Mult >= 5 ? UiStyle.Amber : UiStyle.Gold; b.Disc(c, 34, UiStyle.Night); b.Arc(c, 31, 0, Mathf.Tau, new Color(UiStyle.Bone, 0.16f), 5); b.Arc(c, 31, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * S.MultLeft, hot, 5);
+        b.Say($"\u00d7{S.Mult}", c.X, 48, 27, 900, Colors.White, 0); b.Say(S.Mult >= Core.Frenzy.Most ? "Full frenzy" : "Frenzy", 80, 33, 18, 900, hot, -1, 0.5f); b.Rect(80, 41, 104, 4, new Color(0, 0, 0, 0.45f)); b.Rect(80, 41, 104 * S.MultNext, 4, hot); b.Say($"{S.Score:N0}", 80, 65, 15, 750, UiStyle.Bone, -1, 0.5f);
+    }
+    readonly Vector2[] placed = new Vector2[8]; int put; /* where the arrows at the edge ended up */ public System.ReadOnlySpan<Vector2> Arrows => placed.AsSpan(0, put);
+    void DrawMarks(Block b)
+    {
+        if (b.Size.X < 400 || b.Size.Y < 300) { put = 0; return; }
+        /* the free part of each edge: between the panels that are up now */
+        float leftTop = S.Goals.Count > 0 ? 176 + 40 + 24 * S.Goals.Count + 24 : 176, leftEnd = S.Mult > 1 ? b.Size.Y - 230 : b.Size.Y - 170, rightTop = 40 + 66 * Mathf.Min(3, S.Rivals.Count) + 20, rightEnd = b.Size.Y - 260; put = 0;
+        foreach (var m in S.Marks)
+        {
+            var col = m.Kind == HudState.MarkKind.Rival ? SpeciesColour(m.Species) : UiStyle.Gold; const float l = 46, r = 46, t = 132, d = 170; var at = new Vector2(m.X * b.Size.X, m.Y * b.Size.Y); bool off = m.Off || at.X < l || at.X > b.Size.X - r || at.Y < t || at.Y > b.Size.Y - d; if (!off && m.Kind == HudState.MarkKind.Rival) continue;
+            if (off)
+            {
+                var mid = new Vector2(b.Size.X / 2, (t + b.Size.Y - d) / 2); var dir = m.Off ? Vector2.FromAngle(m.Angle) : (at - mid).Normalized(); float k = Mathf.Min((b.Size.X / 2 - l) / Mathf.Max(0.001f, Mathf.Abs(dir.X)), (b.Size.Y - d - t) / 2 / Mathf.Max(0.001f, Mathf.Abs(dir.Y))); at = mid + dir * k; var s = dir.Orthogonal();
+                if (at.X < 320) at.Y = Mathf.Clamp(at.Y, leftTop, Mathf.Max(leftTop, leftEnd)); else if (at.X > b.Size.X - 290) at.Y = Mathf.Clamp(at.Y, rightTop, Mathf.Max(rightTop, rightEnd));
+                for (int go = 0; go < 6; go++) { bool hit = false; for (int i = 0; i < put; i++) if (Mathf.Abs(placed[i].X - at.X) < 130 && Mathf.Abs(placed[i].Y - at.Y) < 46) { bool left = at.X < b.Size.X / 2; at.Y = placed[i].Y + 47; hit = true; if (at.Y > (left ? leftEnd : rightEnd)) at = new Vector2(at.X + (left ? 140 : -140), left ? leftTop : rightTop); } if (!hit) break; }
+                if (put < placed.Length) placed[put++] = at;
+                b.DrawColoredPolygon(new[] { at + dir * 17, at - dir * 9 + s * 13, at - dir * 9 - s * 13 }, new Color(0, 0, 0, 0.6f)); b.DrawColoredPolygon(new[] { at + dir * 13, at - dir * 7 + s * 9.5f, at - dir * 7 - s * 9.5f }, col); float w = b.Wide(m.Text, 14, 800) / 2; b.Say(m.Text, Mathf.Clamp(at.X, w + 14, b.Size.X - w - 14), at.Y + (dir.Y > 0.4f ? -20 : 32), 14, 800, Colors.White, 0, 0.65f);
+            }
+            else { b.DrawColoredPolygon(new[] { at, at + new Vector2(-10, -15), at + new Vector2(0, -30), at + new Vector2(10, -15) }, new Color(0, 0, 0, 0.6f)); b.DrawColoredPolygon(new[] { at + new Vector2(0, -4), at + new Vector2(-7, -15), at + new Vector2(0, -26), at + new Vector2(7, -15) }, col); b.Say(m.Text, at.X, at.Y - 36, 14, 800, Colors.White, 0, 0.65f); }
+        }
+    }
 
     // ------------------------------------------------------------------ shared words and colours
     public static Color SpeciesColour(string s) => s switch { "gormaul" => new("ff9d2e"), "skritch" => new("a8f03c"), "ferrox" => new("ff5a5a"), _ => new("38f0ff") };
