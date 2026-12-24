@@ -13,7 +13,7 @@ public sealed class HostSession
     private const int Ring = 64;                             // ticks of inputs and of history
     private sealed class Guest
     {
-        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag, Heard;
+        public int Peer = -1, Seat, Actor = -1, Species, LastHeard, Newest = -1, Acked = -1, EventsSent, First, Snap, ViewLag, Heard, Seq;
         public ulong Token; public bool In; public int GoneAt = -1;
         public PlayerInput Last; public int LastTick = -1; public readonly PlayerInput[] In_ = new PlayerInput[Ring]; public readonly int[] InTick = new int[Ring];
         public readonly Frame[] Held = new Frame[32]; public int Late, Missing;
@@ -97,7 +97,7 @@ public sealed class HostSession
         if (seat == null && ver == NetConst.Version && !Closed) { for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In && _g[s].GoneAt < 0) seat = _g[s]; for (int s = 1; s < _seats && seat == null; s++) if (!_g[s].In) seat = _g[s]; }
         var w = new BitWriter(_out);
         if (seat == null) { w.U((uint)Msg.Refused, 8); w.U((uint)(ver != NetConst.Version ? Refusal.Version : Closed ? Refusal.Closed : Refusal.Full), 8); Send(peer, _out.AsSpan(0, w.Bytes), true); return; }
-        seat.In = true; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = Tick; seat.Newest = seat.Acked = -1; seat.Heard = 0; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
+        seat.In = true; seat.Peer = peer; seat.Token = token; seat.Species = species; seat.GoneAt = -1; seat.LastHeard = Tick; seat.LastTick = Tick; seat.Newest = seat.Acked = -1; seat.Heard = seat.Seq = 0; seat.EventsSent = 0; seat.Last = default; Array.Fill(seat.InTick, -1); foreach (Frame f in seat.Held) f.Clear();
         seat.Actor = _sim.Join(seat.Seat, species);
         w.U((uint)Msg.Welcome, 8); w.U((uint)seat.Seat, 4); w.U((uint)seat.Actor, 5); w.U((uint)Tick, 32); w.U((uint)_match.Length, 10); foreach (byte b in _match) w.U(b, 8); Send(peer, _out.AsSpan(0, w.Bytes), true); Changed?.Invoke(seat.Seat, true);
     }
@@ -106,14 +106,14 @@ public sealed class HostSession
 
     private void TakeInput(Guest g, ref BitReader r)
     {
-        int newest = (int)r.U(32), acked = (int)r.U(32), lag = (int)r.U(6), n = (int)r.U(4); if (r.Bad || newest < 0 || newest > Tick + Ring - 2) return;   // further ahead than the ring holds: not believed
-        g.LastHeard = Tick; g.Heard++; if (acked > g.Acked && acked <= Tick) g.Acked = acked; g.ViewLag = lag; PlayerInput p = default;
+        int seq = (int)r.U(16), newest = (int)r.U(32), acked = (int)r.U(32), lag = (int)r.U(6), n = (int)r.U(4); if (r.Bad || newest < 0) return; bool latest = g.Heard == 0 || (short)(seq - g.Seq) > 0; if (latest) { g.Seq = seq; g.Newest = newest; }
+        g.LastHeard = Tick; g.Heard++; if (acked > g.Acked && acked <= Tick) g.Acked = acked; if (latest) g.ViewLag = lag; if (newest > Tick + Ring - 2) return;   // further ahead than the ring holds: heard, but not played; the snapshot tells the guest how far off its clock is
+        PlayerInput p = default;
         for (int i = 0; i < n; i++)
         {
             if (i == 0 || r.Bool()) { p.MoveX = (sbyte)r.U(8); p.MoveZ = (sbyte)r.U(8); p.AimYaw = (ushort)r.U(16); p.AimPitch = (sbyte)r.U(8); p.Buttons = (ushort)r.U(16); }
-            if (r.Bad) return; int t = newest - i; if (t <= Tick) { if (i == 0) g.Late++; break; } int k = t % Ring; if (g.InTick[k] != t) { g.InTick[k] = t; g.In_[k] = p; }
+            if (r.Bad) return; int t = newest - i; if (t <= Tick) { if (i == 0) g.Late++; break; } int k = t % Ring; if (latest || g.InTick[k] != t) { g.InTick[k] = t; g.In_[k] = p; }
         }
-        if (newest > g.Newest) g.Newest = newest;
     }
 
     private void SendSnap(Guest g)
@@ -121,7 +121,7 @@ public sealed class HostSession
         Frame? basis = null; if (g.Acked >= 0 && Tick - g.Acked < 250) foreach (Frame f in g.Held) if (f.Tick == g.Acked) basis = f;
         g.Snap = (g.Snap + 1) % g.Held.Length; Frame held = g.Held[g.Snap]; if (held == basis) { g.Snap = (g.Snap + 1) % g.Held.Length; held = g.Held[g.Snap]; }
         var w = new BitWriter(_out); w.U((uint)Msg.Snap, 8); w.U((uint)Tick, 32); w.U((uint)(basis == null ? 0 : Tick - basis.Tick), 8);
-        w.U((uint)(Math.Clamp(g.Newest - Tick, -127, 127) + 127), 8); w.U((uint)g.Missing & 255, 8);   // how many ticks early the guest's inputs are here: it sets its clock by this, and by how many were missing
+        w.Bool(g.Newest >= 0); w.U((uint)g.Seq, 16); w.U((uint)(Math.Clamp((long)g.Newest - Tick, -32000, 32000) + 32768), 16); w.U((uint)g.Missing & 255, 8);   // which of the guest's packets came last and how many ticks early it was: it sets its clock by this, and by how many were missing
         Snapshot.Write(ref w, _now, basis, held, g.First, NetConst.MaxPacket * 8 - 8, out int cut); g.First = cut >= 0 ? cut : 0;
         if (!w.Overflow) Send(g.Peer, _out.AsSpan(0, w.Bytes), false); else held.Clear();
     }
