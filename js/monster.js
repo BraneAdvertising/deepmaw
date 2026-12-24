@@ -55,7 +55,7 @@ const heavyR = (R) => Math.min(R / UNIT.u, HEAVY_R);
 // Showdown gate: seconds before monster-vs-monster damage/stun and swallowing are enabled (0 = no rivals, no gate). HUD countdown uses this.
 export function showdownTime(G) {
   const c = G.cfg; if (c && c.mode === 'survival') return c.truce ?? 40;   /* SURVIVAL: the monsters start fighting each other after a short truce */
-  if (!c || c.mode === 'solo' || !(c.rivals && c.rivals.length)) return 0; if ((c.mode === 'free' || c.mode === 'duel') && c.truce >= 0) return c.truce;   /* FREE PLAY: 'Monsters can fight' in the menu; 0 = from the first second */
+  if (c && c.story && c.truce > 0) return c.truce; if (!c || c.mode === 'solo' || !(c.rivals && c.rivals.length)) return 0; if ((c.mode === 'free' || c.mode === 'duel') && c.truce >= 0) return c.truce;   /* FREE PLAY: 'Monsters can fight' in the menu; 0 = from the first second */
   return Math.min(Math.max(PACE.showdownMin, 300), Math.max(PACE.showdownMin, PACE.showdownFrac * (c.timer > 0 ? c.timer : PACE.showdownDefault)));   // capped: the default duel timer follows World scale (up to 60:00), the truce must not last 30 minutes
 }
 export const pvpOpen = (G) => G.elapsed >= showdownTime(G);
