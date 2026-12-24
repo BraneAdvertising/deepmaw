@@ -43,7 +43,7 @@ public partial class Main : Node3D
 
         Setup ??= new MatchSetup { Seed = (uint)ArgF("seed", 7), Hour = ArgF("hour", 14), StartR = ArgF("r", 0.4f), Rules = Rules() }; World = new World(Setup); Populate.Town(World); World.Isles = new Isles(World, Setup.Rules?.Far ?? true);
         float th = ArgF("place", MathF.PI / 2), r = Setup.StartR, d = World.Island.CoastAt(th) - (6 + 3 * r);
-        if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Combat.Brawl(), World.Town); Player = World.Match.Hero; }
+        if (Setup.Rules != null) { World.Match = new Core.Modes.Match(World, Setup.Rules, new Core.Combat.Brawl(), World.Town); Player = World.Match.Hero; Player.Yaw = Player.PrevYaw = MathF.Atan2(-Player.X, -Player.Z); /* the first look goes to the town, not out to sea */ }
         else Player = World.Add(new Monster(Setup.Hero, MathF.Cos(th) * d, MathF.Sin(th) * d, r, MathF.Atan2(-MathF.Cos(th), -MathF.Sin(th))) { IsPlayer = true });
 
         Player.Frenzy = new Frenzy();
@@ -61,7 +61,7 @@ public partial class Main : Node3D
         var layer = new CanvasLayer(); AddChild(layer);
         layer.AddChild(hud = new Label { Position = new Vector2(24, 18) }); hud.AddThemeFontSizeOverride("font_size", 20); hud.AddThemeConstantOverride("outline_size", 6); hud.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.6f));
         if (shot == null) Warm(layer);
-        playFor = ArgF("play", -1);   // a plain start, as a player has it, for so many seconds of the match
+        playFor = ArgF("playfor", -1);   // a plain start, as a player has it, for so many seconds of the match
         if (Arg("strip") is string way) AddChild(strip = new Strip(this, way));
         GD.Print($"READY {began.ElapsedMilliseconds} ms, {World.Food.Count} things, card {RenderingServer.GetVideoAdapterName()}");
     }
@@ -79,7 +79,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        if (warm || paused) return;
+        if (warm) return;
         t += delta; frameAvg += (delta * 1000 - frameAvg) * 0.05;
         Player.In = controls.Read(); if (!float.IsNaN(walk)) { Player.In.MoveX = MathF.Sin(walk); Player.In.MoveZ = MathF.Cos(walk); } if (bot) Hunt(); Breathe();
         if (shot != null) while (World.Time < shotAfter - 0.2f) { Breathe(); if (bot) { Hunt(); if (World.Time > shotAfter - 6) { camera.Watch(World, World.Dt); camera.Follow(1, World.Dt); } } World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); splash.Apply(World.Events); splash.Draw(World.Dt); drift.Apply(World.Events, corals); fx.Apply(World.Events, World); army.Apply(World.Events, World.Match?.Army); fx.Rays(World, 1, World.Dt); army.Draw(World.Match?.Army, camera, 1, World.Dt); fx.Draw(camera, World.Dt); World.Events.Clear(); }   // a picture: play ahead without drawing
@@ -99,13 +99,12 @@ public partial class Main : Node3D
     {
         for (int i = 0; i < 60 * 1200 && !until(); i++) { if (bot) Hunt(); long a = Stopwatch.GetTimestamp(); World.Step(); sea.Ahead(World, Player); stage.Apply(World.Events); isles.Apply(World.Events); isles.Follow(World.Dt, false); strip?.Work(Stopwatch.GetElapsedTime(a).TotalMilliseconds); World.Events.Clear(); }
     }
-    Strip strip; float playFor; bool paused;
+    Strip strip; float playFor;
     async void TakeShot()
     {
         string file = Arg("shot"); await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         GetViewport().GetTexture().GetImage().SavePng(file);
         if (corals != null) GD.Print($"READY {corals}"); GD.Print($"SHOT {file} R {Player.R:F2} at {Player.X:F0},{Player.Y:F1},{Player.Z:F0} eaten {Player.Eaten} rules {stepMs:F3} ms draw calls {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} triangles {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame)} video memory {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576} MB");
-        if (Arg("parts") != null) { paused = true; await Parts.Print(this); }
         await Look.Settled(this); QuitGuard.Now(GetTree());
     }
     int prey = -1; Core.Modes.Pilot pilot;
