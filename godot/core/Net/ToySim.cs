@@ -55,6 +55,6 @@ public sealed class ToySim : INetSim
         if (vx * vx + vz * vz > 0.01f) s.Yaw = (int)(MathF.Atan2(vx, vz) * 65536f / MathF.Tau) & 65535; s.AimYaw = p.AimYaw; s.AimPitch = p.AimPitch;
     }
     public void Between(ref ActorState a, in ActorState newer, double view) { }
-    public ushort Presses => 0; public void Extra(int seat, ref BitWriter w, int bits) { } public void TakeExtra(ref BitReader r, int tick, int now) { } public int Doubt() => -1; public void Doubted(int id) { }
+    public bool Urgent => false; public ushort Presses => 0; public void Extra(int seat, ref BitWriter w, int bits) { } public void TakeExtra(ref BitReader r, int tick, int now) { } public int Doubt() => -1; public void Doubted(int id) { }
     public ulong WorldHash() { ulong h = 14695981039346656037; foreach (byte b in Floors) h = (h ^ b) * 1099511628211; foreach (bool b in Eaten) h = (h ^ (b ? 1u : 0u)) * 1099511628211; return h; }
 }

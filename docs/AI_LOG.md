@@ -2497,12 +2497,52 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Learned: who draws the bite back faster decides matches more than any other number (player 0.3 to 0.36 against a Normal rival's 0.3 took a newcomer from 86 to 59 % in my version). Shorter wind-ups for rivals break the check that a bite which is seen can be stepped out of.
 - Not verified: play by hand; that the pilot plays like a real newcomer; Ray and Sweep earned from nothing (the stand-in world has no lamps and no police).
 - Open: Stomp and Atomic Breath do not arrive from the controls (Controls.Read sets neither, on h33/ui 8f5c6ef too); told to the interface lane.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the army, rules only
+- Goal, from the lead: police and army. The searching police of chapter 3 stays with the story lane (core/Story/Police.cs on h33/story); this is what the city sends in matches, and later in chapter 5.
+- New: godot/core/Combat/Army.cs (from updateMilitary in js/game.js, js/reactions.js, js/social.js siegeStep): patrols from R 2.4, an unarmed helicopter from 3.3, tanks from 5.7 (one siren), launchers from 6, gunships from 7, jets from 10. Vehicles on the ground drive the streets (class Streets: a grid, others can be handed in) and lie in World.Food, so they can be eaten and feed the tail sweep. Turrets turn before they fire, rockets steer, shells do not.
+- Different from the web, on purpose: a house between them stops the shot, and who is not seen is not shot at (web: shells flew through houses); the army brings health down to 8 % at the least and never fells anybody; a new vehicle comes about every 4.5 s instead of 3.5 s once the first wave is there; no roadblocks and no soldiers on foot yet.
+- Against them: jaws, ray, tail, dash, stomp, Atomic Breath. A flyer that is hit goes down for some seconds and then breaks.
+- Changed: core/Combat/Brawl.cs (Shelled, Waves, BitAt), Fighter.cs (BitAt, ShelledAt). Insertions in files of others: core/Sim/World.cs (events Siren, Shot, Impact, Wreck, at the end of the list), core/Modes/Setup.cs (Army = true), core/Modes/Match.cs (makes it, Match.Army).
+- Tests: godot/test/fight/ArmyChecks.cs, 14 checks, all pass (`-- army` runs only these); about 6 microseconds a step with the whole world, no garbage. Matches with the army: newcomer 86 / 58 / 34 % (Easy, Normal, Hard), Free Play 40 % against 44 % without it (100 matches each, within chance); Feast ends at R 32.7 instead of 37.8.
+- Not verified: anything on screen (nobody draws the army yet; its patrols and tanks appear at best as FoodView's stand-ins), sound, the real town's streets, online play with an army, houses that really break from a shell.
+
 ## 2026-12-24 · core lane (h33/pc) · port/next joined twice more (854df68, 9db6212): real fighting, reef on its own thread, DEEPMAW walks in the town
 **Changed:** `game/Main.cs` (Brawl with the town as cover, spray, corals, drift; `Waters`: what follows the camera in the sea), `World/Stage.cs` (the loading tour has a place under water and waits for the corals), `Sea/ReefView.cs` (`Placed`), `World/FoodView.cs` (rocks left to PlantsView).
 **Numbers (software drawing, 960 x 540, High):** the street at R 3 went from 1181 to 447 draw calls since the kaiju are one mesh; duel on the meadow 370. Triangles: 6.5 million in the street, over the goal of 2 million.
 **Tests:** core, city, fight, scale, sound, story, quality: no FAIL. **Failing:** modes (newcomer's win rates 90 / 59 / 35 %, 1 FAILED) and tools/port/net_test (3 FAIL: 1 of 7726 things eaten differently, twice; 19 corrections a second in a scuffle). The same failures with the same numbers come from an untouched copy of origin/port/next 9db6212, so they came in with that state, not with this merge; not repaired here.
 Before the merge of 9db6212 all nine programs passed, and plain starts on foot and as a duel played and closed by themselves (exit 0). After it only the two pictures were made (exit 0, no errors).
 **Pictures:** docs/art/port/game_walk3.jpg, game_duel.jpg.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): houses in a fight
+- Goal, from the lead: houses as cover.
+- core/Combat/Collateral.cs (new, ISystem after Brawl and Army): the ray bores room by room (about 0.8 s a room at R 3, 0.3 s at R 8, faster at higher levels), tail, dash, thrown bodies, stomp, Atomic Breath and shells break rooms through Breaking.Strike. Below R 1.92 a body only scratches. It looks for a Breaking in World.Systems and does nothing without one.
+- Brawl.Walls: a ray ends at a house. Match sets it to World.Obstacles when that also answers ICover: what stops a body stops a ray (the test runner's stand-in houses stop neither). Beam.Wall says that a house stops the beam.
+- Duelist: hit by a ray, it steps to the side where a house comes between, if there is one. Army: Streets.Of(Town), the streets of the real town.
+- Tests: godot/test/fight/HouseChecks.cs, 6 checks; test/fight and test/modes all pass (newcomer 86 / 58 / 34 %).
+- Measured apart from the repository, with the real town and the breaking houses of h33/build fe2df1a: newcomer 96 / 71 / 46 % (Easy, Normal, Hard), only 24 duels each, so 9 points more or less; Normal median 108 s. Ambushes hardly happen there (0 to 0.08 a match; 0.07 to 0.2 on the stand-in): for the modes lane to look at.
+- Not verified: on screen; the cost of many bored houses at once; that the pieces look right.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): the duel view
+- In the picture of a duel the rival's back stood between the eye and the hero. New: godot/game/Camera/FightView.cs, from duelView in js/meleecam.js: in a fight the eye stands aside, looks between the two and goes a little further back; steering and aim do not change, and it does nothing while the hero breathes fire or charges. `camera.Fight.Still = true` switches it off (reduced motion): not wired to the settings yet.
+- Insertions in files of the core lane: Camera/ChaseCamera.cs (field Fight, three places in Follow, Watch for the test player), Main.cs (with --bot in a match the camera turns to the rival by itself, and in the seconds before a picture it is already following).
+- Picture: docs/art/port/fight_street.jpg (seed 7, 48 s and 62 s of a duel, software Vulkan, Forward+). The red coat is the stand-in for rivals without models of their own; the pale ball is torn flesh drawn by FoodView.
+- Not verified: with a mouse in motion, a gamepad, a real graphics card, more than one rival, how it feels when the rival circles fast.
+
+## 2026-12-24 Port, fight lane (branch h33/fight): grabbing a smaller one
+- From js/melee_grab.js: before a monster swallows another one it has it in its jaws for 1.1 s; the prey pulls itself free with bite pressed again and again (5 to 7 pulls at the limit of size, more for bigger eaters, no chance from 3.5 times the size on). Rivals get away by chance (on top of their Dodge), a beaten one never. From 8 times the size on it is a morsel and goes down at once. Who gets away has lost flesh, is untouchable for 1 s and safe from this eater for 3.5 s.
+- It is one more Attack, `Seize`, always in Phase.Hold, the prey has Holder: poses, HUD and the online state read it as any hold. New event Seize; getting away is Free as before. Every swallow goes through it: the prey is moved to the jaws and lifted.
+- Changed: core/Combat/Brawl.cs, Fighter.cs, Tuning.cs; insertions: core/Sim/World.cs (event), core/Modes/IBrawl.cs (Seize, Seizes, Held), core/Modes/Match.cs (Swallows asks first), core/Modes/Pilot.cs (the test player pulls when it is about to be swallowed, a newcomer 2.8 times a second).
+- Tests: godot/test/fight/SeizeChecks.cs, 6 checks; test/fight, test/modes (newcomer 86 / 58 / 34 %) and test (52) all pass; the game builds.
+- Seen on the way: if the test player also pulls during ordinary bites, a newcomer wins 68 instead of 58 % on Normal (500 duels). Whoever really hammers the key there has that advantage.
+- Not verified: on screen, online, five different ways of holding as on the web (here one for all species).
+
+## 2026-12-24 Port, fight lane (branch h33/fight): hunters of the sea, rules only
+- godot/core/Combat/Hunters.cs, from js/leviathan.js with its sizes: bull, tiger and great white shark, megatooth, old bull whale, colossal squid, nightgape, by the size of the swimmer and the depth of the water. They circle and are seen, stop and open their jaws, rush in a nearly straight line, pass, and must turn. Nothing in the first 40 s of a match or the first 10 s of a swim, none on land or on somebody who lies beaten, one per swimmer, three in all. They wound (never below 8 % health) and never swallow. Bites, tail, dash, stomp and ray hurt them; at 35 % they flee; one that is small enough is eaten whole; a beaten one leaves pieces of flesh.
+- Not carried over: the squid holds nobody (it bites, 13 % instead of 6.5 % a hit), hunters lose no body parts, no ribbon of a dark shape on the water, no names called out.
+- Insertions: core/Sim/World.cs (events Fin, Lunge, Maul, Beaten), core/Modes/Setup.cs (Hunters = true), core/Modes/Match.cs (makes them, Match.Hunters).
+- Tests: godot/test/fight/SeaChecks.cs, 8 checks (91 % of the rushes hit who stays, 1 % who swims aside at the warning); test/fight and test/modes all pass, newcomer 86 / 58 / 34 %.
+- Not verified: on screen (nobody draws them yet), the giants in really deep water, a hero that dives, rivals that should swim aside (they do not).
 
 ## 2026-12-24 Port, interface lane (branch h33/ui): gamepad, living title, first five minutes, accessibility; story and Survival in the real game
 - Goal (lead): gamepad through everything with pictures and remapping; a title with the real engine scene; the coach for the engine version; accessibility. Also: messages of the fight, story and modes lanes.
@@ -2555,3 +2595,10 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 **Tests:** net_test all passed; godot/test/same all passed, also without the processor's special instructions; TOWN=1 all passed. The other test programs (godot/test, fight, modes, scale, city, story) were not run again after this merge.
 **FIGHT=1, four programs, three runs today after own meals:** `net_proof.js` now fails when a single fall, hold, throw or shoving match is off; before, up to 2 % of all events could be, whatever they were. In one earlier run two events per guest were off and the kind was not printed. Since then: falls and holds exact in all runs, one bite of about 110 events off by 5 steps in some.
 **Not explained for certain:** in one run a guest listed three living monsters of four and the check failed. It fits a swallowed one that was not back yet, but the report did not show the dead. It does now; in the next run nobody was swallowed, so this is not confirmed.
+
+## 2026-12-24 (online lane): police and army online
+**Goal given by the lead:** police and army when the fight session has them, with a check of four programs over a bad line.
+**Done:** h33/fight 62661a3 merged. `godot/core/Net/ArmyNet.cs` (new): vehicles, shots, hunters of the sea. `FightNet.cs`: the grab before a swallow (`Attack.Seize`), moments of the army, a ray that a house stops; players now swallow each other through `Brawl.Seize`. `Breaking.cs`: a hit after the judging of a step is told as such (before, guests broke those rooms one step later; found by the check). `HostSession.cs`: when something in a fight begins or ends, a snapshot goes out in that step. `GuestSession.cs`: the picture ran one step further ahead than meant, so on a good line the next state was often missing.
+**Fault found in the fight lane's rules, mended here (one condition in `Brawl.Strike`):** after a seized one had torn itself free, `Clutch` went on running in the recoil and freed it again in every step; the push added up to 120 m/s. It happens offline too.
+**Tests:** net_test all passed. Four programs, 150 to 180 ms, 3 % lost: FIGHT=1 all passed, 118 to 130 events per guest, none off. TOWN=1 all passed after one correction of the check itself: it compared with the host's last 40 changes only, and the army goes on shooting after the guests have left; now 400. godot/test/same stored anew (the rules changed), all passed, also without the processor's special instructions. fight 62, modes 30, scale 12, city 15, story 24 PASS; godot/test 51 PASS and the one FAIL reported before ("houses stop the small ..."). These six were run before the last changes to `HostSession`, `GuestSession` and `ArmyNet`.
+**Not verified:** hunters, wrecks and the siren online (none happened in a check); army and hunters by eye, no view draws them online yet; Windows; two computers.

@@ -54,10 +54,10 @@ public sealed class Breaking : ISystem
     readonly int[] near = new int[256], gone = new int[32768]; readonly List<int> rooms = new(4096), group = new(4096); byte[] mark = new byte[4096]; int[] stack = new int[4096];
     int falls; float biteIn; public double Wrecked, Eaten, Rubble;
 
-    // ---- online (core/Net/TownNet.cs). The host tells every hit that took rooms, with the step before whose judging it belongs (Late: what a landing mass wrecked, at the end of the step); a guest strikes the same and
+    // ---- online (core/Net/TownNet.cs). The host tells every hit that took rooms, with its step (Late: after the judging of that step, by a landing mass, a shell, a tail); a guest strikes the same and
     // works out the rest itself: what hangs free, what gives way, and when.
     public readonly record struct Struck(BlowKind Kind, long Tick, bool Late, float Ax, float Ay, float Az, float Bx, float By, float Bz, float R, int Who, int Most);
-    public Action<Struck> Told; /* guest: nobody bites here, and landing masses wreck nothing by themselves */ public bool Follows; long judged = -1; bool landing;
+    public Action<Struck> Told; /* guest: nobody bites here, and landing masses wreck nothing by themselves */ public bool Follows; long judged = -1; bool landing; /* Late: after the judging of this step */
     /// <summary>Guest: nothing is under way, so steps can be skipped.</summary>
     public bool Still => judge.Count == 0 && court.Count == 0 && strained.Count == 0 && Falls.Count == 0;
     static float Even(float v) => MathF.Round(v * 64) / 64;   // hits lie on a grid of 1.6 cm: what is sent is exactly what was struck
@@ -76,7 +76,7 @@ public sealed class Breaking : ISystem
             if (!known) Houses[near[i]] = h; all += k; Wrecked += k * RoomMass; float sx = 0, sy = 0, sz = 0; for (int q = 0; q < k; q++) { var (x, y, z) = h.Middle(gone[q]); sx += x; sy += y; sz += z; }
             Hit(h, kind, sx / k, sy / k, sz / k, r, k, who);
         }
-        if (all > 0) Told?.Invoke(new Struck(kind, landing || judged < world.Tick ? world.Tick : world.Tick + 1, landing, ax, ay, az, bx, by, bz, r, who, most)); return all;
+        if (all > 0) Told?.Invoke(new Struck(kind, world.Tick, landing || judged == world.Tick, ax, ay, az, bx, by, bz, r, who, most)); return all;
     }
     void Hit(House h, BlowKind kind, float x, float y, float z, float r, int n, int who)
     {
