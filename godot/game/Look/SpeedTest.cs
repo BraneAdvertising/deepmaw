@@ -49,7 +49,7 @@ public partial class SpeedTest : Node
         foreach (var n in main.GetChildren().OfType<CanvasLayer>()) foreach (var c in n.GetChildren().OfType<Label>()) c.Visible = false; Input.MouseMode = Input.MouseModeEnum.Visible; RenderingServer.ViewportSetMeasureRenderTime(vp, true); Cover(false);
     }
     void Place(BudgetDemo.Spot s) { var p = main.Player; p.Mass = Growth.MassOf(s.R); p.R = p.PrevR = p.PeakR = s.R; p.Form = Growth.Form(s.R); BudgetDemo.Stand(main, s); }
-    async Task Measure(float s, bool ray) { Clear(); Input.ActionPress("forward"); if (ray) Input.ActionPress("breath"); run = true; await Wait(s); run = false; Input.ActionRelease("forward"); if (ray) Input.ActionRelease("breath"); if (ms.Count == 0) ms.Add(1000); }
+    async Task Measure(float s, bool ray) { Clear(); Input.ActionPress("forward"); if (ray) Input.ActionPress("breath"); run = true; await Wait(s); while (ms.Count < 8) await Next(1); run = false; Input.ActionRelease("forward"); if (ray) Input.ActionRelease("breath"); }
     void Clear() { ms.Clear(); gpu.Clear(); cpu.Clear(); code.Clear(); seen = 0; }
     public override void _Process(double delta)
     {
