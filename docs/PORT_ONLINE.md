@@ -129,12 +129,23 @@ Real programs, stand-in world (tools/port/net_proof.js): one host and three gues
 
 NOT verified: two machines, a home router, the firewall question Windows asks at the first hosting, a real line, two PCs that really compute differently (Windows and Linux), other species than DEEPMAW online (no models yet), the name tags over friends by eye, a gamepad on the page.
 
+## A PC that stands still, a line that is cut
+
+| where | silent for 2 s | given up after | then |
+|---|---|---|---|
+| lobby | the row says "does not answer" | 60 s, both sides | the guest knocks again by itself for 120 s |
+| the first knock | "No answer yet, still trying…" | 60 s (the engine itself gives up after 30, so it knocks again) | what to check: match open, firewall, "Friend elsewhere" |
+| loading (the island, the first pictures) | "loading…"; the host cannot begin before everybody has loaded | 120 s | as in the lobby |
+| match | "Waiting for Bo…" on the host, "Waiting for Ana…" on the guest | 15 s, both sides | "Connection lost, trying again… 40" on the guest, "Bo has lost the connection, the place is kept for a minute" on the host; back in the same body |
+
+If nobody answers within the 40 s the guest gets the result page of what its computer knew. Checked with programs that were held for 12 and 24 seconds: `node tools/port/net_pages.js <game> silent`; what everybody reads in Duel, Feast and Survival with up to four, when one comes late, leaves, or the host goes: the same script with `duel`, `feast`, `survive`, `hostleaves`.
+
 ## How friends find each other for free
 | way | cost | what friends do | state, source |
 |---|---|---|---|
 | same house | none | "Find" | built (LanFinder) |
 | address | none | the host opens UDP 47623 in the router and tells friends the address | built. Does not work behind a provider's shared address (CGNAT) |
-| router opens the port itself (UPnP) | none | the host presses "Friend elsewhere" in the lobby, "Copy the address", and sends it | built (Door.cs), checked against a stand-in for a router (tools/port/net_door.js: opens, only rules without an end, says no, provider shares the address, no router), not with a real one. Many routers have it off: the lobby says so and what to do. The port is closed again when the match ends, at the latest after four hours |
+| router opens the port itself (UPnP) | none | the host presses "Friend elsewhere" in the lobby, "Copy the address", and sends it | built (Door.cs), checked against a stand-in for a router (tools/port/net_door.js: opens, only rules without an end, says no, provider shares the address, no router), not with a real one. Many routers have it off: the lobby says so and what to do. Nothing is opened without the button. The rule is made for ten minutes and renewed every five while the match is open; it is taken out when the match or the program ends, and after a crash it runs out by itself within ten minutes. Routers that only take rules without an end: the port is written down (user://door.txt) and the next match on that PC takes a left rule out |
 | own private network, e.g. Tailscale | free personal plan ("for free, indefinitely", tailscale.com/pricing, read 2026-12-24) | both install it, then as "address" | nothing to build; needs an account there |
 | **Steam: invite a friend** | the relay network costs us nothing extra that we found; the game itself costs 100 USD once per app, credited back after 1000 USD of revenue (partner.steamgames.com/doc/gettingstarted/appfee) | click on the friend | **recommended for the release.** Connections between players on Steam go through Valve's relays, no ports, addresses hidden (partner.steamgames.com/doc/features/multiplayer/steamdatagramrelay). Only for Steam partners; the open source library of Valve has no access to the relays (same page) |
 | Epic Online Services | said to be free with relay, also outside Steam | needs a plugin and a registration | only read in a forum (forum.godotengine.org/t/.../93807); Epic's own page could not be read from here: check before relying on it |

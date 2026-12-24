@@ -35,7 +35,7 @@ public abstract partial class Hud : Control
         dark = Mathf.MoveToward(dark, S.Foot is { Under: > 0.35f } ? 1 : 0, (float)dt * 4); if (under.Visible = dark > 0) under.Color = new Color(0, 0, 0, dark);   // in the manhole
         if (S.Held && Fight != null) { if (S.Share > share + 0.01f) flash = 1; share = S.Share; flash = Mathf.MoveToward(flash, 0, (float)dt * 7); Fight.QueueRedraw(); } else { share = 0; flash = 0; }   /* every frame while it is held: each tap must be seen at once */
         if ((acc += dt) < 1 / 15.0) return; acc = 0; Redraw(); }
-    public void Redraw() { foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt, Fight }) if (b != null && b.Stale(Key(b))) b.QueueRedraw(); }
+    public void Redraw() { if (Goals != null) MeasureGoals(Goals, 13, 650); foreach (var b in new[] { Me, Top, Foes, Map, Claws, Goals, Notice, Frenzy, Prompt, Fight }) if (b != null && b.Stale(Key(b))) b.QueueRedraw(); }
 
     /// <summary>A number that changes when a block has to be drawn again.</summary>
     int Key(Block b)
@@ -55,7 +55,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
     }
 
     /// <summary>A long goal is written smaller, so that it does not run into its number.</summary>
-    protected static int Fit(Block b, HudState.Goal g, int weight) { float room = b.Size.X - 34 - 16 - (g.Count.Length > 0 ? b.Wide(g.Count, 14, 850) + 10 : 0); int px = 14; while (px > 10 && b.Wide(g.Text, px, weight) > room) px--; return px; }
+    protected int Fit(Block b, HudState.Goal g, int weight) { float room = GoalsWide - 34 - 16 - (g.Count.Length > 0 ? b.Wide(g.Count, 14, 850) + 10 : 0); int px = 14; while (px > 10 && b.Wide(g.Text, px, weight) > room) px--; return px; }
     protected abstract void DrawMe(Block b); protected abstract void DrawTop(Block b); protected abstract void DrawFoes(Block b); protected abstract void DrawMap(Block b); protected abstract void DrawClaws(Block b); protected abstract void DrawGoals(Block b); protected abstract void DrawNotice(Block b);
 
     // ------------------------------------------------------------------ the same in both looks
@@ -87,6 +87,11 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
         Glyph.Draw(b, k, x, 27, 17); b.Say(t, x + kw + 12, 34, 19, 850, Colors.White); b.Rect(24, 56, b.Size.X - 48, 12, new Color(UiStyle.Bone, 0.16f)); b.Rect(24, 56, (b.Size.X - 48) * Mathf.Clamp(S.Share, 0, 1), 12, S.Held ? UiStyle.Lure.Lerp(Colors.White, 0.8f * flash) : S.Share >= 0.5f ? Safe : Danger); if (S.Held) { float full = 24 + (b.Size.X - 48) * Mathf.Clamp(S.Share, 0, 1); b.Rect(full - 2, 52 - 4 * flash, 4, 20 + 8 * flash, Colors.White); b.Rect(24, 73, (b.Size.X - 48) * Mathf.Clamp(S.Time, 0, 1), 4, Danger); } if (S.Shove) b.Rect(m - 1.5f, 52, 3, 20, Colors.White);
     }
     /// <summary>Sea, the first island from its picture, the others as shores of sand with green or a town on them.</summary>
+    /// <summary>Where a sign stands on the round map; what lies beyond it stands at its rim, in the right direction.</summary>
+    protected static Vector2 OnMap(Block b, HudState.MapDot d, float r) { var p = new Vector2(d.X, d.Y) * b.Size - b.Size / 2; return b.Size / 2 + p.LimitLength(r); }
+    /// <summary>The list of goals is as wide as its longest line needs, between 290 and 420.</summary>
+    public float GoalsWide { get; private set; } = 290;
+    protected float MeasureGoals(Block b, int head, int weight) { float w = b.Wide(S.GoalsTitle, head, 850) + 34; foreach (var g in S.Goals) w = Mathf.Max(w, 34 + b.Wide(g.Text, 14, weight) + (g.Count.Length > 0 ? 18 + b.Wide(g.Count, 14, 850) : 0) + 18); return GoalsWide = Mathf.Clamp(w, 290, 420); }
     protected void DrawLands(Block b, Vector2 c, float r, Color tint)
     {
         b.Disc(c, r, new Color("0f4a63") * tint); if (S.Map != null && !S.HomeGone) b.Part(S.Map, c, r, tint, new Vector2(S.MapX, S.MapY), S.MapZoom); if (S.MapZoom > 0.999f) return;
@@ -109,7 +114,7 @@ static int Size(float m) => (int)(System.MathF.Log2(System.MathF.Max(m, 1e-3f)) 
             if (off)
             {
                 var mid = new Vector2(b.Size.X / 2, (t + b.Size.Y - d) / 2); var dir = m.Off ? Vector2.FromAngle(m.Angle) : (at - mid).Normalized(); float k = Mathf.Min((b.Size.X / 2 - l) / Mathf.Max(0.001f, Mathf.Abs(dir.X)), (b.Size.Y - d - t) / 2 / Mathf.Max(0.001f, Mathf.Abs(dir.Y))); at = mid + dir * k; var s = dir.Orthogonal();
-                if (at.X < 320) at.Y = Mathf.Clamp(at.Y, leftTop, Mathf.Max(leftTop, leftEnd)); else if (at.X > b.Size.X - 290) at.Y = Mathf.Clamp(at.Y, rightTop, Mathf.Max(rightTop, rightEnd));
+                if (at.X < (S.Goals.Count > 0 ? GoalsWide + 30 : 320)) at.Y = Mathf.Clamp(at.Y, leftTop, Mathf.Max(leftTop, leftEnd)); else if (at.X > b.Size.X - 290) at.Y = Mathf.Clamp(at.Y, rightTop, Mathf.Max(rightTop, rightEnd));
                 for (int go = 0; go < 6; go++) { bool hit = false; for (int i = 0; i < put; i++) if (Mathf.Abs(placed[i].X - at.X) < 130 && Mathf.Abs(placed[i].Y - at.Y) < 46) { bool left = at.X < b.Size.X / 2; at.Y = placed[i].Y + 47; hit = true; if (at.Y > (left ? leftEnd : rightEnd)) at = new Vector2(at.X + (left ? 140 : -140), left ? leftTop : rightTop); } if (!hit) break; }
                 if (put < placed.Length) placed[put++] = at;
                 b.DrawColoredPolygon(new[] { at + dir * 17, at - dir * 9 + s * 13, at - dir * 9 - s * 13 }, new Color(0, 0, 0, 0.6f)); b.DrawColoredPolygon(new[] { at + dir * 13, at - dir * 7 + s * 9.5f, at - dir * 7 - s * 9.5f }, col); float w = b.Wide(m.Text, 14, 800) / 2; b.Say(m.Text, Mathf.Clamp(at.X, w + 14, b.Size.X - w - 14), at.Y + (dir.Y > 0.4f ? -20 : 32), 14, 800, Colors.White, 0, 0.65f);
