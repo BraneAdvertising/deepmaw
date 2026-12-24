@@ -159,7 +159,10 @@ export class Brain {
       this.goal = dl > 2.5 * m.R ? { x: L.x, z: L.z, kind: 'search' } : { x: L.x + Math.cos(this.sOrb) * r, z: L.z + Math.sin(this.sOrb) * r, kind: 'search' }; this.goalT = 2;
     } else { if (this.mode !== 'forage') { this.goal = null; this.goalT = 0; } this.mode = 'forage'; this.forageAbilities();
       /* a DUEL with the short truce: somebody has to come. Soon after the fighting is open (Easy takes its time) it walks over, and again after every round; within its usual range the duel starts by itself */
-      const meal = rival || prey; if (meal && pvp && G.cfg.mode === 'duel' && G.cfg.apart > 0 && !spent && !this.heal && G.elapsed > (G.cfg.truce || 0) + 50 * (1 - d.aggr) ** 2) { this.goal = { x: meal.x, z: meal.z, kind: 'come' }; this.goalT = 3; } }
+      const meal = rival || prey; if (meal && pvp && G.cfg.mode === 'duel' && G.cfg.apart > 0 && !spent && !this.heal && G.elapsed > (G.cfg.truce || 0) + 50 * (1 - d.aggr) ** 2) {
+        /* thirty seconds of coming that bring it no nearer (the other one swims about far out): it eats for half a minute, and then comes again. It used to swim after it for three minutes and did not grow */
+        const cd = meal === rival ? rd : pd; if (this.comeAt === undefined || G.t - this.comeL > 4 || cd < this.comeD - 6 * m.R) { this.comeAt = G.t; this.comeD = cd; } this.comeL = G.t; if (G.t - this.comeAt > 30) { this.comeOff = G.t + 30; this.comeAt = undefined; }
+        if (!(G.t < this.comeOff)) { this.goal = { x: meal.x, z: meal.z, kind: 'come' }; this.goalT = 3; } } }
     if (this.rival) this.foe = this.rival;
     this.water();
   }
