@@ -27,7 +27,7 @@ public partial class Coach : RichLine
         new("bounty", _ => "The *star* is a rival that is worn out. Bring it down for a reward.", When: c => c.Marked(HudState.MarkKind.Bounty), Secs: 8),
         new("chased", _ => "They chase you while they *see* you. Get houses between you and them, or go under water, until they lose you.", When: c => c.Chased, Secs: 9, Now: true),
         new("islands", _ => "*Small islands are food now.* Swim into one.", When: c => c.Islands, Secs: 8),
-        new("food", _ => "You hardly grow here. The *green sign* leads to where there is much for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
+        new("food", _ => "You hardly grow here. The *white sign* leads to where there is much for your size.", When: c => c.Marked(HudState.MarkKind.Food), Secs: 8),
         new("goal", _ => "The *gold sign* leads to what the goal asks for.", When: c => c.Marked(HudState.MarkKind.Goal), Secs: 7),
         new("dive", _ => K(UiSettings.Label("dive")) + " Hold to dive. *Under water nobody on land sees you.*", c => c.Under, c => c.known.Contains("eat") && c.swum > 2 || c.Chased && c.swum > 0),
         new("leap", _ => "Hold " + K(UiSettings.Label("jump")) + " under water: you shoot up and *leap out of the sea.*", c => c.Leapt, c => c.Under || c.known.Contains("dive") && c.Swimming),
