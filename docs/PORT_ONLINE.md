@@ -20,7 +20,7 @@ Two to four players. One of them is the host: that PC alone runs the world. No s
 2. Things are known by their number in `Food`: both PCs have to add the same things in the same order. Things added during a match (torn flesh, prizes) are sent by `WorldSim` by itself, in their order. Things that move: see People and cars.
 3. Houses: see the next section. Whatever breaks rooms goes through `Breaking.Strike` on the host; it is sent by itself.
 4. Bites and blows of a player (core/Combat): judge them with `HostSession.SeenBy`. Done for core/Combat (next section).
-5. Both PCs make the list of things from the seed. Computers may round differently: a guest compares number, kinds and order with the host's on joining and says so if they differ (WorldSim.ListOf). Never let a rounded place decide whether a thing exists; whether two different computers really agree has not been tried.
+5. Both PCs make the list of things from the seed; a guest compares number, kinds, order and the houses' shapes with the host's on joining (WorldSim.ListOf). So that two systems compute alike, core has its own sine, power and the like (godot/core/MathF.cs); godot/test/same checks it, and the game prints the sums with `-- --same`: two PCs that print the same can play together. Not yet compared on Windows.
 6. Whatever `Monster.Move` reads from the step before must be in `ActorState` (the depth of the water was missing), and what depends on time must ask `World.Time`: a guest sets it for every step it guesses. MoveK, TurnK, GuardYaw and SpeedMul are sent since fights are online.
 7. The list of changes only grows (about 2 bytes for an eaten thing); it can start anew when a tier ends.
 
@@ -54,7 +54,7 @@ The host sends every hit that took rooms (`Breaking.Told`), on a grid of 1.6 cm,
 
 ## People and cars (core/Net/CrowdNet.cs)
 Who is eaten is a lasting change by its number in `Food`. Where they walk, every PC works out with the same core/Street/Crowd in the step of its own body; with every snapshot the host gives the true place of 16, near this guest first, the rest in turn.
-Not done: what one eats oneself vanishes when the host's word is here, a round trip later (0.3 s on a bad line). What others eat vanishes at once and not when their jaws get there in the picture.
+What one eats oneself vanishes in the same picture and comes back if the host does not confirm it (in the checks: 811 shown at once, 1 given back). Things of 20 m and more and rocks wait for the host. What others eat vanishes when the word is here, up to half a second before their jaws get there in the picture.
 
 Compared (bots that walk through the town; net_test `houses`, net_proof.js `TOWN=1`):
 
