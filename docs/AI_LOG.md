@@ -3647,3 +3647,12 @@ Tests on the merged state: tools/port/game.sh complete with "packed game plays" 
 - Package of 1cf33bd: plays free, story, survival in the Linux twin; its self-test ran out of time (400 s, software drawing beside the tests), so it was not sent.
 - Open: growth (R 5.24 after ten minutes in the town, once 15.29) with the modes lane; package size (368 MB) with speed and sea; net_giants 448 m correction with qa and online.
 - NOT verified: Windows, a real card, sound by ear, two real PCs.
+
+## 2026-12-24 · kaiju lane (h33/anim) · blows of each species, eyes, habits, FERROX as a torpedo
+**Goal (lead session):** poses for each blow, wind-up and finisher; the other three swimmers looked at through a full stroke; faces and eyes that follow the rival; a habit for each species after 6 s without a key.
+**Changed:** `core/Body/Mover.Moods.cs` (new). Blows: DEEPMAW throws its shoulder and rakes, FERROX punches straight, GORMAUL brings both fists down, SKRITCH rakes left and right. New poses for the throw, the leap of the stomp and the bite on one that lies. Head and eyes follow the nearest rival, the foe before all (`Mover.Watch`, set by KaijuView; not one that has dived out of sight). Habits: DEEPMAW stretches and yawns or snaps at its own lure, FERROX tests its joints, GORMAUL beats the ground, SKRITCH washes its face; not with a rival near, and dropped in 0.3 s for a key or a blow.
+**Swimming:** DEEPMAW and SKRITCH need nothing. FERROX's legs hung under it: now locked out straight behind with the thrusters at their ends, and the hull rides the water.
+**Breath in the cold: not done.** The port has no cold weather (Clear, Rain, Storm, Mist), so nothing would call for it.
+**Tests, port/next merged in (31c44854):** godot/test 214 passed, 0 failed (8 new, `HabitChecks.cs`); fight all passed (52 / 49 / 47 / 52 %). modes, city, scale, sound, story, net_test not run (no rule touched here).
+**Pictures:** docs/art/port/kaiju_moods.jpg, kaiju_torpedo.jpg.
+**Not verified:** GORMAUL's throw in a picture; the eyes close up (the head turning is checked and seen); all of it in a played match; a real graphics card.
