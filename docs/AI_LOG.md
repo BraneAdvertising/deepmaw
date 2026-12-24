@@ -4990,3 +4990,14 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+
+## 2026-12-24 Port, camera, last round (branch h33/nature): the bus, chapter 3 at 0:14, pumping, Survival with its interface
+- Goal: the lead's list of 19:10 and 21:14 UTC. Play test no. 16 is the entry before this one.
+- `shaders/street/lens.gdshaderinc` (street lane's file, two numbers): cars, people and posts open before the hero as wide as his body, 0.27 to 0.36 of the arm instead of 0.16 to 0.30, with a shorter edge. Chapter 4 at 0:14: the bus no longer hides him.
+- `game/Camera/ChaseCamera.cs`: a small hero (below R 1.6, less and less up to R 4) looks for a freer direction sooner; chapter 3 at 0:14 shows him whole, still near. The arm goes out again only when the way has been free for 1.5 s, and slower. `Room`: how much of the arm the walls leave.
+- Pumping: the "5 turns in 22 s" of chapter 4 reported before were the distance from the eye to the body. Measured apart now (15 s of chapter 4 at 30 pictures a second): the arm stayed at its full length all the time, no turn; the turns come from the body running ahead of the eye and stopping. The biggest step from picture to picture in chapter 4 went from 10 % to 3 %. Chapter 3: 2 turns in 22 s; its arm alone not measured.
+- `game/Modes/SurvivalGame.cs`: looks a little lower. Seen with the interface on at 4, 45 and 66 s: the feet stand above the buttons, crouching too.
+- Seen there, not mine: the coach's line lies across the body and over the hint of the manhole; "Nobody has seen you" and "It sees you" at the same time (interface, modes).
+- Sheet: docs/art/port/camera_last.jpg.
+- net_test on 88a5e629, whose core and net_test were the same as port/next defe7b75: 5 FAIL (a guest that is silent for long, the own body with three rivals, story deep for two). Four of them (silence, deep) came the same on plain defe7b75; the fifth was not run there. fight on 88a5e629: 91 PASS, 0 FAIL.
+- Tests with port/next 65a6c4f9 or newer merged: core 305 PASS 0 FAIL (exit 0); city 32 PASS 0 FAIL (exit 0); same 24 PASS 0 FAIL (exit 0); modes 31 PASS 0 FAIL (exit 0). story and net_test still running when this was pushed.
