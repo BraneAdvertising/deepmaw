@@ -4181,3 +4181,13 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Pictures: docs/art/port/story_6.jpg
 - Not verified: the sonar's sound, the wave motion of the boats and the leap in motion, a real graphics card, a human player. Core, city, fight, net tests not run on this state.
 - Chapter 8 is in the tree and can be played, but it is not finished (no picture looked at, balance open).
+
+## 2026-12-24 Port, land (branch h33/nature): swallowed islets, the woods of the second sea, fields at night, the camera and garden fences
+- Goal: the lead's list of 16:40 UTC. (1) trees flying into the mouth, seen in the running game; (2) trees on the second sea's islets; (3) fields in rain and at night; (4) the camera behind garden fences.
+- (1) `game/World/WalkShots.cs`: a fifth number below 0 lets the player hunt until an islet is really eaten and takes pictures in a row from the side; `--settle=` pictures to wait. Seen: the islet rises with its trees and shrinks into the mouth, nothing stays in the air; its ring of surf goes a few pictures later. A field itself is not food, its hedges and trees are eaten one by one: that was not looked at.
+- (2) Those islets are 0.6 to 9 km wide, a tree cannot be seen there. First try, carpets of forest lying on them: thrown away, they floated over the distant islets and looked like plates. Now `shaders/scale/isle.gdshader` paints woods with ragged edges on everything of the second sea. Found on the way: the forests of the big lands (`IslesView.Woods`) had a material that does not bend with the round sea and would float the same way; new `shaders/scale/woods.gdshader`, with glades and a ragged edge. No forest of that kind could be made out for certain in the pictures taken.
+- (3) Seen, nothing to repair: puddles in the hollows of the ploughed field, moonlight on the furrows.
+- (4) `core/City/Suburb.cs`: `Boards`, the 441 high board fences as lines (the white ones in front are low). `game/Camera/ChaseCamera.cs`: they count in the search for a free direction (8c550a81) only for a hero up to R 2.5 and only when they hide at least two of feet, middle and head; then the eye goes up or aside. Seen from three places inside gardens at R 0.5 and 1.2. The tail goes through the boards, as before; sheds do not count.
+- Sheet: docs/art/port/islets_swallowed.jpg.
+- Tests, before the last merge: core 275 (new: fences), city 25, scale 17, same 24, sound 10 PASS, 0 FAIL; modes 30 PASS, 1 FAIL, the known one (duels on the meadow, 57 %).
+- Not verified: the camera in motion by eye; online; a real card; net_test, fight and story not run again (no rule changed).
