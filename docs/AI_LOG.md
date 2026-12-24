@@ -2619,6 +2619,7 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Conflicts: OnlineGame.cs taken from port/next (the online lane had added the plants itself), Main.cs from port/next, net_test keeps both lists of tests.
 - Tests on the merged code: core 21, city 13, modes 28, fight 27, scale 12, sound 9, story 24 PASS, exit code 0 each. tools/port/net_test: 1 FAIL, "the own body (it eats the ground under its feet...)", largest correction 448.9 m, limit 360 m. Not from this branch: with 60 other patterns of packet loss each, plain port/next is over the limit in 21 and this branch in 21 (median 326 and 329 m, highest 476 and 502 m). The test passes on port/next only because its fixed loss pattern happens to be a mild one. Limit not changed; for the online lane.
 
+
 ## 2026-12-24 Port, fight lane (branch h33/fight): difficulty of whole matches, second step
 - Goal, from the lead: rivals earn powers by eating as the player does and hunt for the right food; a newcomer (pilot 0.3) wins 80 to 90 % on Easy, 55 to 65 on Normal, 30 to 40 on Hard, without cheating in health or damage.
 - The modes lane had tuned the same thing at the same time (4872a9a). Its version is kept; my own parallel tuning of the player's wind-up, the chase and the running away was dropped.
@@ -2842,6 +2843,25 @@ Before the merge of 9db6212 all nine programs passed, and plain starts on foot a
 - Test: tools/test/story.js PART=again builds chapter 9 twice (in run_all.sh as story_again): rivals 0.83 and 0.82 of the hero both times: PASS. story.js PART=open PASS; chapter.js END=0 for chapters 8 and 11: errs [].
 - Not run again: check.js, carry.js; run_all.sh as a whole.
 
+## 2026-12-24 · core lane (h33/pc) · port/next joined twice more (854df68, 9db6212): real fighting, reef on its own thread, DEEPMAW walks in the town
+**Changed:** `game/Main.cs` (Brawl with the town as cover, spray, corals, drift; `Waters`: what follows the camera in the sea), `World/Stage.cs` (the loading tour has a place under water and waits for the corals), `Sea/ReefView.cs` (`Placed`), `World/FoodView.cs` (rocks left to PlantsView).
+**Numbers (software drawing, 960 x 540, High):** the street at R 3 went from 1181 to 447 draw calls since the kaiju are one mesh; duel on the meadow 370. Triangles: 6.5 million in the street, over the goal of 2 million.
+**Tests:** core, city, fight, scale, sound, story, quality: no FAIL. **Failing:** modes (newcomer's win rates 90 / 59 / 35 %, 1 FAILED) and tools/port/net_test (3 FAIL: 1 of 7726 things eaten differently, twice; 19 corrections a second in a scuffle). The same failures with the same numbers come from an untouched copy of origin/port/next 9db6212, so they came in with that state, not with this merge; not repaired here.
+Before the merge of 9db6212 all nine programs passed, and plain starts on foot and as a duel played and closed by themselves (exit 0). After it only the two pictures were made (exit 0, no errors).
+**Pictures:** docs/art/port/game_walk3.jpg, game_duel.jpg.
+
+## 2026-12-24 · Port: story lane, chapter 3 on the real town (branch h33/story)
+
+- **What:** all three chapters play on the island with the real town (`Populate.Town`, houses, people and cars of the h33/pc lane); in chapter 3 people are the town's own, the police drive its streets (`core/Story/Crossings.cs`: crossings as columns and rows, for this town and for the old stand-in). My stand-in houses are gone, and with the next merge also my light, lamps and lit windows: the scenes use `Stage` with the look lane's sky, lamps and rain.
+- **Changed elsewhere:** core/World/Populate.cs: `Town(w, animals: false)` leaves out the small animals of the beach (the story lays its own food).
+- **Balance:** the town's blocks are longer than the stand-in's, the way to the next corner under fire too: a pistol hit costs 0.065 instead of 0.1. Newcomers (24 lives each) get away in 79 % on Normal and 75 % on Hard; in the test's own 24 lives 100 / 92 / 71 % on Easy / Normal / Hard. Two dozen lives are few: read these as rough.
+- **Scene cameras** stay out of houses and choose the free side.
+- **Tests:** godot/test/story all passed (32 checks, 73 s now, most of it 72 lives in the real town).
+- **Pictures:** docs/art/port/story_2.jpg.
+- **Not verified:** a real graphics card (up to 30 lamps, 8 torches, 12 car lights at once), sound, a human player. Cruisers drive through the town's own cars.
+- **Open:** people of the beach and of the town are different models.
+- Other test programs on this state: core 52 pass (its "street lives" check missed its time limit once while five programs ran, passes alone), city 13, sound 9, scale 12, fight 27 pass; modes 1 FAIL, "a newcomer wins about half of the Normal duels" 90 / 59 / 35 %: the same three numbers on an untouched copy of port/next (0d25b41), so not from this branch.
+
 ## 2026-12-24 (online lane): fights online in the Godot version
 **Goal given by the lead:** fights seen alike by all players; a fall and a hold begin and end on the same step.
 **Done:** `godot/core/Net/FightNet.cs` (new): the host runs core/Combat/Brawl and sends the steps at which things begin and end; guests show them when their picture gets there. `Practice.cs` (new): the book of beginnings and ends, and a bot that fights. `NetTypes.cs`: a body has 64 numbers now, in groups that cost a bit when unchanged; protocol version 5. `HostSession.cs`: a press that comes too late counts in the next step. `GuestSession.cs`, `WorldSim.cs`, `ToySim.cs`, `game/Net/OnlineGame.cs` (`--fight`), `tools/port/net_test/Fights.cs`, `tools/port/net_proof.js` (`FIGHT=1`).
@@ -3063,3 +3083,11 @@ Handing over meshes in ordinary play (13 s of the match, R 14 walking through th
 - **Tests:** godot/test 174 passed, 1 failed (the houses check that port/next f4d8bba brought); a pose with the face 0.016 ms, no garbage in core. The rules were not touched.
 - **Not verified:** a blink was not caught in a picture; the change between stages of detail in motion; FERROX's face; garbage and time of KaijuView itself in the engine; how much longer loading takes, since every monster now has a scene of its own for each form it can grow into; a real graphics card.
 - **Open:** the pack's wounded hide (second set of maps) is not used, FERROX's thrusters, sliding plates in the charge (only turning ones move), diving.
+## 2026-12-24 · Port: story lane, on the look lane's sky (branch h33/story)
+
+- port/next merged (interface, look, sea, city, kaiju lanes). The scenes stand on `Stage`: real sky and clouds, the sun of chapter 2 goes down over the sea of its beach (the beach is chosen for it), chapter 3 in rain with the look lane's lamps and lit windows. Gone from this lane: its own light, lamps and houses, and the `town_night` number.
+- The interface lane's changes in game/Story/StoryGame.cs are kept (end screen, key names, settings for flashes and shaking).
+- New: before the first scene everything is drawn once behind black (`StoryGame.Warm`: the world by `Stage.Warm`, then the film look, the cloud, the ships, the deep).
+- Balance in the test's own 24 lives each: 100 / 96 / 83 % get away on Easy / Normal / Hard, a little easier than before the merge.
+- Tests: godot/test/story all passed (32 checks). Pictures: docs/art/port/story_1.jpg (chapters 1 and 2), story_2.jpg (chapter 3), both new.
+- Other test programs: city 15, sound 9, fight 47, scale 12 pass; core 126 pass, 1 FAIL ("houses stop the small and fall before the big": R 20 stopped by 3 houses at x 296), modes 2 FAIL (Normal duels 70 / 45 / 33 %; Feast 0 % won). The same three fail with the same numbers on an untouched copy of port/next, so they are not from this branch.
