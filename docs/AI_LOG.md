@@ -4177,6 +4177,7 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Not run on the state of this commit: the slow tests.
 - The play lane's more human player won 6 of 24 Normal duels and 17 of 24 Easy ones (measured by the modes lane, seen in its running work): the simple newcomer of test/modes flatters.
 
+
 ## 2026-12-24 Port, online lane (branch h33/online), step 10: the story for two, chapters 4 to 6
 - Goal: the story for two as far as the port has chapters.
 - core/Net/WardNet.cs, GarrisonNet.cs (new); core/Story Hospital, Garrison, Fort, Police, Shore, StoryRun, StoryPilot; core/Combat/Brawl.cs and Monster.cs (`World.Mates`: the two players walk through each other and do each other no harm); ArmyNet, FightNet, StoryNet, WorldSim; game/Story/StoryGame.cs (shots of soldiers and tasers on a guest, roof and hangar hidden by where the own monster stands, the friend's name over it), menu up to chapter 6. How it works and the rules for two: docs/PORT_ONLINE.md, "The story for two".
@@ -4368,3 +4369,17 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Picture: docs/art/port/fx_spume.jpg, left before, right after: rain day, rain night, storm day, storm night, same place and moment.
 - Build 0 errors. Not verified: in motion, on a real card, at other sizes than R 3, the leaves over land in a storm (their part was not changed). godot/test not repeated for this step (only a shader and a demo changed after the merge).
 - After merging the newest port/next into this step: core 276, city 25, same 24, modes 31 PASS, 0 FAIL (the duels are right again); three pictures seen: garden fence, islets, fields.
+
+
+
+## 2026-12-24 Port, online lane (branch h33/online), step 11: playing with a friend as a player does it; chapters 7 and 8 for two
+- **The host that hung on "Loading"** (found by the play lane on 3be7c732): the match took the `Quality` of the title picture instead of one of its own, and the menu frees the title picture while the match gets ready; the exception left the dark sheet up for ever. Now the match always has its own (game/Net/OnlineGame.cs), and if getting ready ever fails the sheet goes and the match goes on. Seen through the real title page with real clicks (play.tscn): open a match, a guest joins, Begin, 42 s of play. After 20 s the sheet says what it does, Escape goes back; "Connecting" counts and says what it waits for.
+- **Friends in other houses:** the lobby showed only the address inside the house, which can never work from outside. New: "Friend elsewhere" asks the router (UPnP, game/Net/Door.cs), shows the outside address and copies it; plain sentences when the router is silent, says no, or the provider shares one address. Only when pressed. tools/port/net_door.js: 5 PASS against a stand-in. Plain words for players in tools/port/pack/README.txt ("WITH A FRIEND").
+- **Different files:** every build has a fingerprint (NetConst.Build) in the hello; two that differ get "You and your friend have different versions of the game. Both unpack the same file, then it works." Protocol version 14.
+- Survival with friends (play lane's notes): distances were measured from player 1, "They see you" was told to everybody whoever was hunted, no reason when one is out, a monster's face for a person: all four mended.
+- **Chapters 7 and 8 for two** (core/Net/AbyssNet.cs, core/Story/Abyss.cs, Reactor.cs): rules in docs/PORT_ONLINE.md. The menu offers 1 to 8. Positions of shore things reach 2 km now (were clamped at 1 km: boats up to 184 m wrong); lines that stand in no list travel as text.
+- Questions of the lead: (1) "165 words": nothing is left out, the count varies with how often an animal is near; 87 to 97 % of those times are told, the test asks for that share now. (2) 6 cm in the fort: one moment on every seed, the cut to Hangar 9, where the scene puts the hero 600 m away while the picture is black; the guest jumps with the next word, at most two steps later. The limit stays, the test leaves out the steps round such a jump. (3) 194 to 378 corrections in "wanted": with this state 5 to 39 on seeds 8 to 12; the cause was friends pushing each other, ended by World.Mates in 77d981b3. net_test takes two seeds for each chapter from 3 on.
+- Alone: StoryTest `play 4` the same as before for deep; fission was still being compared.
+- Tests: chapters one by one (wanted 8 to 12, deep, fission) passed; the full net_test was still running at this commit. demo/ui.tscn --test not run again after the change of the pages.
+- Picture: docs/art/port/online_lobby.jpg.
+- Not verified: a real router, Windows and its firewall question, two computers, Tailscale (words from its documentation as known, not tried), a gamepad.
