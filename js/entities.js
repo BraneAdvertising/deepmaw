@@ -3,7 +3,7 @@ import { KINDS, KIND_LIST, initKinds } from './kinds.js';
 import { clamp, lerp, damp, dampAngle, angDiff, RNG, TAU } from './util.js';
 import { BEND, bendable } from './bend.js';
 import { PLAT, SEA } from './world.js';
-import { PROP_ORDER } from './shadowproxy.js';
+import { PROP_ORDER, CAST } from './shadowproxy.js';
 import { PITCH, HALF } from './city.js';
 import { furnishFloor } from './interior.js';
 import { Building, CELL, FH, SEC } from './building.js';
@@ -24,10 +24,14 @@ const litC = (c, e) => { if (e.lit) c.r += 2 * e.lit; if (e.dent) c.b += 2 * e.d
 /* CITY LIFE: no two cars leave the factory in one colour: a few steps of brightness and warmth, which also seeds each vehicle's dirt, dents and livery in the shader */
 const jit = (t, id) => { const h = Math.imul(id * 2654435761 >>> 0, 1597334677) >>> 0, a = (h & 15) - 8, b = ((h >>> 5) & 7) - 4, q = (v, d) => Math.max(0, Math.min(254, v + d)); return (q((t >> 16) & 255, a + b) << 16) | (q((t >> 8) & 255, a) << 8) | q(t & 255, a - b); };   /* ---- NIGHT ---- the room-lit flag rides in the instance colour's red (see model_fx.js COLOR_VERT) */
 /* CITY LIFE: kinds whose shadow is moved like themselves: plants in the wind, crumpled cars, bent poles */
+/* the shadow pass draws the first userData.ns instances of a batch, the picture all of them */
+function SC_ON() { const u = this.userData; u.n0 = this.count; if (u.ns !== undefined) this.count = Math.min(u.ns, this.count); } function SC_OFF() { this.count = this.userData.n0; }
+const mv = (M, C, a, b) => { const o = a * 16, q = b * 16; for (let j = 0; j < 16; j++) M[q + j] = M[o + j]; const o3 = a * 3, q3 = b * 3; C[q3] = C[o3]; C[q3 + 1] = C[o3 + 1]; C[q3 + 2] = C[o3 + 2]; };
+const SLOW = { walker: 1, animal: 1, crab: 1, fish: 1, jelly: 1 };
 const ownShadow = (k) => !!(k.geo.userData.leafy || k.cat === 'vehicle' || k === KINDS.lamp || k === KINDS.trafficlight || k === KINDS.powerpole || k === KINDS.antenna);
 export class Entities {
   constructor(group, world, city, fx) {
-    initKinds(); this.group = group; this.world = world; this.city = city; this.fx = fx;
+    initKinds(); this.group = group; CAST.group = this.castOnly = new THREE.Group(); this.castOnly.visible = false; this.castOnly.name = 'castOnly'; this.group.add(this.castOnly); this.world = world; this.city = city; this.fx = fx;
     this.hash = new Map(); this.dyn = []; this.absorbing = []; this.count = 0; this.nextId = 1; this.t = 0; this.rng = new RNG(world.seed + 99); this.frame = 0;
     this.propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05, envMapIntensity: 0.6 });
     propFx(this.propMat); // ---- P1:models ----
@@ -58,11 +62,11 @@ export class Entities {
     // rad / vis: per-slot cull radius (world units) and "was visible last frame" flag, kept in typed arrays so cull() never has to touch the entity objects of the ~90 % it rejects
     k.batch = { mesh, list: [], cap, dirty: false, cdirty: false, view: null, vcap: 0, viewF: null, fcap: 0, far: k.geoFar ? new Uint8Array(cap) : null, rad: new Float32Array(cap), vis: new Uint8Array(cap) }; return k.batch;
   }
-  resetKinds() { for (const k of KIND_LIST) { if (k.batch) { this.group.remove(k.batch.mesh); k.batch.mesh.dispose(); if (k.batch.view) { this.group.remove(k.batch.view); k.batch.view.dispose(); } this.dropFar(k.batch); k.batch = null; } } }
+  resetKinds() { for (const k of KIND_LIST) { if (k.batch) { this.group.remove(k.batch.mesh); k.batch.mesh.dispose(); this.dropTwin(k.batch); if (k.batch.view) { this.group.remove(k.batch.view); k.batch.view.dispose(); } this.dropFar(k.batch); k.batch = null; } } }
   // free the GPU buffers of every batch (called from Game.teardown); the CPU arrays go with the objects
   disposeAll() {
     if (Building.hooks.owner === this) { Building.hooks.owner = null; Building.hooks.expose = null; Building.hooks.beforeEat = null; } this.needFurn.clear();   // ---- CITY ----
-    for (const k of KIND_LIST) { const b = k.batch; if (!b) continue; this.group.remove(b.mesh); b.mesh.dispose(); if (b.view) { this.group.remove(b.view); b.view.dispose(); b.view = null; } this.dropFar(b); }
+    for (const k of KIND_LIST) { const b = k.batch; if (!b) continue; this.group.remove(b.mesh); b.mesh.dispose(); this.dropTwin(b); if (b.view) { this.group.remove(b.view); b.view.dispose(); b.view = null; } this.dropFar(b); }
     RX.dispose(this); // SOCIAL: phone-flash sprites
     this.traffic.dispose(); this.life.dispose(); // ---- CARS ----
   }
@@ -74,24 +78,26 @@ export class Entities {
       for (const k of KIND_LIST) {
         const b = k.batch; if (!b) continue;
         if (on) { this.group.remove(b.mesh); if (b.list.length) this.ensureView(b, k, b.list.length); }
-        else { if (b.view) { this.group.remove(b.view); b.view.dispose(); b.view = null; b.vcap = 0; } this.dropFar(b); this.group.add(b.mesh); b.dirty = b.cdirty = true; }
+        else { this.dropTwin(b); if (b.view) { this.group.remove(b.view); b.view.dispose(); b.view = null; b.vcap = 0; } this.dropFar(b); this.group.add(b.mesh); b.dirty = b.cdirty = true; }
       }
     }
-    if (on) for (const k of KIND_LIST) { const b = k.batch; if (b && b.view) { b.view.castShadow = shadow && k.size >= 2.2 && !k.furn && !k.mat; if (b.viewF) b.viewF.castShadow = b.view.castShadow; } }
+    if (on) for (const k of KIND_LIST) { const b = k.batch; if (b && b.view) { const c = shadow && k.size >= 2.2 && !k.furn && !k.mat; b.view.castShadow = c && !b.twin; if (b.twin) b.twin.castShadow = c; if (b.viewF) b.viewF.castShadow = c; } }
   }
   /* CITY LIFE: the second visible set of a kind, drawn with its plain model (k.geoFar) where it is small on the screen */
   dropFar(b) { if (b.viewF) { this.group.remove(b.viewF); b.viewF.dispose(); b.viewF = null; b.fcap = 0; } }
+  dropTwin(b) { if (b.twin) { this.castOnly.remove(b.twin); b.twin = null; } }
   ensureFar(b, k, need) {
     if (b.viewF && need <= b.fcap) return b.viewF; this.dropFar(b); const cap = Math.min(b.cap, Math.max(64, Math.ceil(need * 1.25) + 16)), v = new THREE.InstancedMesh(k.geoFar, this.propMat, cap); v.count = 0; v.frustumCulled = false; v.visible = false;
-    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage); v.castShadow = this.entShadow && k.size >= 2.2; if (ownShadow(k)) v.customDepthMaterial = plantDepth(); v.receiveShadow = true; v.renderOrder = PROP_ORDER; this.group.add(v); b.viewF = v; b.fcap = cap; return v;
+    v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage); v.castShadow = this.entShadow && k.size >= 2.2; if (ownShadow(k)) v.customDepthMaterial = plantDepth(); v.receiveShadow = true; v.renderOrder = PROP_ORDER; v.onBeforeShadow = SC_ON; v.onAfterShadow = SC_OFF; this.group.add(v); b.viewF = v; b.fcap = cap; return v;
   }
   ensureView(b, k, need) {
     if (b.view && need <= b.vcap) return b.view;
     const vcap = Math.min(b.cap, Math.max(64, Math.ceil(need * 1.25) + 16)), old = b.view;
     const v = new THREE.InstancedMesh(k.geo, k.mat || (k.glow ? this.glowMat : this.propMat), vcap); v.count = 0; v.frustumCulled = false; v.visible = false;
     v.instanceMatrix.setUsage(THREE.DynamicDrawUsage); v.setColorAt(0, _c.set(0xffffff)); v.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (ownShadow(k)) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; if (!v.material.transparent) v.renderOrder = PROP_ORDER; /* SPEED: after the houses */ this.group.add(v);
-    if (old) { this.group.remove(old); old.dispose(); }
+    v.castShadow = this.entShadow && k.size >= 2.2 && !k.furn && !k.mat; if (ownShadow(k)) v.customDepthMaterial = plantDepth(); /* SURFACES */ v.receiveShadow = true; v.onBeforeShadow = SC_ON; v.onAfterShadow = SC_OFF; if (!v.material.transparent) v.renderOrder = PROP_ORDER; /* SPEED: after the houses */ this.group.add(v);
+    if (old) { this.group.remove(old); old.dispose(); } this.dropTwin(b);
+    if (k.geoFar && k.cat === 'vehicle' && v.castShadow) { const t = new THREE.InstancedMesh(k.geoFar, v.material, 0); t.instanceMatrix = v.instanceMatrix; t.instanceColor = v.instanceColor; t.frustumCulled = false; t.castShadow = true; t.customDepthMaterial = v.customDepthMaterial; v.castShadow = false; this.castOnly.add(t); b.twin = t; }   /* SPEED: a car near the camera throws the shadow of its plain model: a twin on the same buffers that only the shadow passes see (js/shadowproxy.js) */
     b.view = v; b.vcap = vcap; return v;
   }
   // Rebuild the per-kind visible sets. Call once per rendered frame after the camera matrices are final (and after update()).
@@ -109,12 +115,14 @@ export class Entities {
     const m2 = vm[2], m6 = vm[6], m10 = vm[10], m14 = vm[14], f1 = px > 0 ? focal / px : 1e9, f2 = px > 0 ? focal / (px * 0.8) : 1e9, usePx = px > 0;
     const W = this.world, deepY = W && W.water && camera.position.y > SEA + 0.02 ? SEA - 14 * (W.unit || 1) : -1e9;
     const life = this.life && this.life.on && kindList === KIND_LIST ? this.life : null; if (life) life.begin();   /* CITY LIFE */
+    /* SPEED: the sharp shadow map covers a square round the hero (about 50 m to each side for a small one): in every batch the things inside it come first, and the shadow pass draws only those (SC_ON) */
+    const sun = W && W.sun, SH = sun && sun.castShadow && sun.shadow && sun.shadow.camera, sm4 = SH && SH.matrixWorldInverse ? SH.matrixWorldInverse.elements : null, sO = sm4 && SH.isOrthographicCamera ? Math.max(SH.right, SH.top) + 8 * (W.unit || 1) + 0.12 * Math.max(SH.right, SH.top) : 1e9, l0 = sm4 ? sm4[0] : 0, l4 = sm4 ? sm4[4] : 0, l8 = sm4 ? sm4[8] : 0, l12 = sm4 ? sm4[12] : 0, l1y = sm4 ? sm4[1] : 0, l5 = sm4 ? sm4[5] : 0, l9 = sm4 ? sm4[9] : 0, l13 = sm4 ? sm4[13] : 0;
     let total = 0, shown = 0, kinds = 0; const bent = BEND.on && !!this.bent, kp = !!keep, kx = kp ? keep.x : 0, kz = kp ? keep.z : 0, kr2 = kp ? keep.r * keep.r : 0;
     for (const k of kindList) {
-      const b = k.batch; if (!b) continue; const L = b.list, nL = L.length, pc = k.pxCap && px > k.pxCap ? px / k.pxCap : 1;   /* pxCap: land kinds of the sea worlds stay drawn down to that many pixels whatever the governor asks (they read as land rising in front of the hero) */
-      if (!nL) { if (b.view && b.view.visible) { b.view.visible = false; b.view.count = 0; } if (b.viewF) { b.viewF.visible = false; b.viewF.count = 0; } continue; }
+      const b = k.batch; if (!b) continue; const L = b.list, nL = L.length, pc = k.pxCap && px > k.pxCap ? px / k.pxCap : 1, tiny = k.furn ? 9 : k.deco ? 5 : 0, tp = tiny > px, g1 = tp ? focal / tiny : f1, g2 = tp ? focal / (tiny * 0.8) : f2, useP = usePx || tp;   /* SPEED: furniture (seen through a window) and the small things of the street leave the picture earlier */   /* pxCap: land kinds of the sea worlds stay drawn down to that many pixels whatever the governor asks (they read as land rising in front of the hero) */
+      if (!nL) { if (b.view && b.view.visible) { b.view.visible = false; b.view.count = 0; if (b.twin) b.twin.visible = false; } if (b.viewF) { b.viewF.visible = false; b.viewF.count = 0; } continue; }
       const v = this.ensureView(b, k, nL), dm = v.instanceMatrix.array, dc = v.instanceColor.array, sm = b.mesh.instanceMatrix.array, sc = b.mesh.instanceColor.array, rad = b.rad, vis = b.vis;
-      let n = 0, nf = 0; const dy = k.mat ? deepY : -1e9, F = b.far, fv = F ? this.ensureFar(b, k, nL) : null, fm = F ? fv.instanceMatrix.array : null, fc = F ? fv.instanceColor.array : null, l1 = F ? focal / (k.farPx * this.lodK) : 0, bl = life && k.blob ? k.blob : null;
+      let n = 0, nf = 0, ns = 0, nfs = 0; const casts = v.castShadow || !!b.twin, sF = k.geo.userData.leafy ? 1e9 : focal / 12 /* a shadow of something under 12 pixels is not worth drawing */, dy = k.mat ? deepY : -1e9, F = b.far, fv = F ? this.ensureFar(b, k, nL) : null, fm = F ? fv.instanceMatrix.array : null, fc = F ? fv.instanceColor.array : null, l1 = F ? focal / (k.farPx * this.lodK) : 0, bl = life && k.blob ? k.blob : null;
       for (let i = 0; i < nL; i++) {                 // position comes from the master matrix (exactly what the unculled renderer would have drawn)
         const s = i << 4, r = rad[i]; let x = sm[s + 12], y = sm[s + 13], z = sm[s + 14];
         if (y + r < dy) { vis[i] = 0; continue; }   /* SPEED: too deep to be seen from above the water */
@@ -123,15 +131,16 @@ export class Entities {
         let ok = d - r <= dFog
           && a0 * x + b0 * y + c0 * z + d0 >= -r && a1 * x + b1 * y + c1 * z + d1 >= -r && a2 * x + b2 * y + c2 * z + d2 >= -r && a3 * x + b3 * y + c3 * z + d3 >= -r && a4 * x + b4 * y + c4 * z + d4 >= -r;
         if (!ok && kp) { const dx = x - kx, dz = z - kz; ok = dx * dx + dz * dz < kr2; }   // ---- CITY ---- shadow keep disc
-        if (ok && usePx) ok = d <= L[i].size * pc * (vis[i] ? f2 : f1);
+        if (ok && useP) ok = d <= L[i].size * pc * (vis[i] ? g2 : g1);
         vis[i] = ok ? 1 : 0; if (!ok) continue;
-        if (F && (F[i] = d > L[i].size * l1 * (F[i] ? 0.9 : 1) ? 1 : 0)) { const o = nf * 16, s3 = i * 3, o3 = nf * 3; for (let j = 0; j < 16; j++) fm[o + j] = sm[s + j]; fc[o3] = sc[s3]; fc[o3 + 1] = sc[s3 + 1]; fc[o3 + 2] = sc[s3 + 2]; nf++; continue; }   /* CITY LIFE */
+        if (F && (F[i] = d > L[i].size * l1 * (F[i] ? 0.9 : 1) ? 1 : 0)) { let at = nf; if (casts && d <= L[i].size * sF && Math.abs(l0 * sm[s + 12] + l4 * sm[s + 13] + l8 * sm[s + 14] + l12) < sO + r && Math.abs(l1y * sm[s + 12] + l5 * sm[s + 13] + l9 * sm[s + 14] + l13) < sO + r) { at = nfs++; if (at < nf) mv(fm, fc, at, nf); } const o = at * 16, s3 = i * 3, o3 = at * 3; for (let j = 0; j < 16; j++) fm[o + j] = sm[s + j]; fc[o3] = sc[s3]; fc[o3 + 1] = sc[s3 + 1]; fc[o3 + 2] = sc[s3 + 2]; nf++; continue; }   /* CITY LIFE */
         if (bl && d < 70) life.blob(L[i], bl);
-        const o = n * 16; for (let j = 0; j < 16; j++) dm[o + j] = sm[s + j];
-        const s3 = i * 3, o3 = n * 3; dc[o3] = sc[s3]; dc[o3 + 1] = sc[s3 + 1]; dc[o3 + 2] = sc[s3 + 2]; n++;
+        let at = n; if (casts && d <= L[i].size * sF && Math.abs(l0 * sm[s + 12] + l4 * sm[s + 13] + l8 * sm[s + 14] + l12) < sO + r && Math.abs(l1y * sm[s + 12] + l5 * sm[s + 13] + l9 * sm[s + 14] + l13) < sO + r) { at = ns++; if (at < n) mv(dm, dc, at, n); }
+        const o = at * 16; for (let j = 0; j < 16; j++) dm[o + j] = sm[s + j];
+        const s3 = i * 3, o3 = at * 3; dc[o3] = sc[s3]; dc[o3 + 1] = sc[s3 + 1]; dc[o3 + 2] = sc[s3 + 2]; n++;
       }
       total += nL; shown += n + nf; if (n || nf) kinds++; if (F) { fv.count = nf; fv.visible = nf > 0; if (nf) { const im = fv.instanceMatrix, ic = fv.instanceColor; im.clearUpdateRanges(); im.addUpdateRange(0, nf * 16); im.needsUpdate = true; ic.clearUpdateRanges(); ic.addUpdateRange(0, nf * 3); ic.needsUpdate = true; } }
-      v.count = n; v.visible = n > 0;
+      v.count = n; v.visible = n > 0; v.userData.ns = ns; if (fv) fv.userData.ns = nfs; if (b.twin) { b.twin.count = ns; b.twin.visible = ns > 0; }
       if (n) { const im = v.instanceMatrix, ic = v.instanceColor; im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true; ic.clearUpdateRanges(); ic.addUpdateRange(0, n * 3); ic.needsUpdate = true; }
     }
     if (life) life.end(camera); const cs = this.cullStats; cs.total = total; cs.shown = shown; cs.kinds = kinds;
@@ -151,7 +160,8 @@ export class Entities {
   add(name, x, y, z, o = {}) {
     const k = KINDS[name]; if (!k) return null; const b = this.batch(k); if (b.list.length >= b.cap) return null;
     const s = o.s ?? 1;
-    const e = { id: this.nextId++, k, x, y, z, yaw: o.yaw ?? 0, s, sx: 1, sy: 1, sz: 1, oy: 0, pitch: 0, roll: 0, size: k.size * s, r: k.radius * s, mass: k.mass * s * s * s, cat: k.cat, alive: true, slot: b.list.length, hk: null, hi: 0, di: -1, state: 0, abs: null, phys: null, bld: o.bld || null, cell: o.cell || null, spec: o.spec || null, lit: k.glow ? 0 : (o.lit | 0) /* ---- NIGHT ---- 1 / 2: stands in a lit room (model_fx.js PROP_FX.room) */ };
+    const e = { id: this.nextId++, k, x, y, z, yaw: o.yaw ?? 0, s, sx: 1, sy: 1, sz: 1, oy: 0, pitch: 0, roll: 0, size: k.size * s, r: k.radius * s, mass: k.mass * s * s * s, cat: k.cat, alive: true, slot: b.list.length, hk: null, hi: 0, di: -1, state: 0, abs: null, phys: null, bld: o.bld || null, cell: o.cell || null, spec: o.spec || null, lit: k.glow ? 0 : (o.lit | 0) /* ---- NIGHT ---- 1 / 2: stands in a lit room (model_fx.js PROP_FX.room) */,
+      /* SPEED: every field a thing may get later is there from the start, so that all of them have one layout (2468 walkers had 33) */ tint: 0xffffff, ai: undefined, walk: null, area: null, drive: null, boat: null, swim: null, heading: 0.5, phase: 0.5, spd: 0.5, acc: 0.5, fixedY: null, indoor: false, dmin: 1e9, nm: null, fm: 0, stand: null, pose: 0, dent: 0, rx: null, idle: 0.5, tx: undefined, tz: undefined, fs: 0 }; e.idle = 0; e.acc = 0;
     if (o.mk) e.mass *= o.mk; if (o.stand) e.stand = o.stand; /* CITY LIFE */ b.list.push(e);
     const tint = k.tint ? k.tint[(o.tintI ?? Math.floor(this.rng.next() * k.tint.length)) % k.tint.length] : 0xffffff; e.tint = k.cat === 'vehicle' && !k.tier ? jit(tint, e.id) : tint;
     b.mesh.setColorAt(e.slot, litC(_c.set(e.tint), e)); b.cdirty = true;
@@ -175,7 +185,14 @@ export class Entities {
     return e;
   }
   write(e) {
-    const k = e.k, b = k.batch; _e.set(e.pitch, e.yaw + (k.yawOff || 0), e.roll, 'YXZ'); _q.setFromEuler(_e);
+    const k = e.k, b = k.batch;
+    if (!e.top && !e.cg) {   /* SPEED: the common case straight into the buffer (the same matrix as below: turn about y, then x, then z), no objects in between */
+      const M = b.mesh.instanceMatrix.array, o = e.slot * 16, yw = e.yaw + (k.yawOff || 0), c = Math.cos(yw), d = Math.sin(yw), sc = e.s, X = sc * e.sx, Y = sc * e.sy, Z = sc * e.sz;
+      if (e.pitch === 0 && e.roll === 0) { M[o] = c * X; M[o + 1] = 0; M[o + 2] = -d * X; M[o + 4] = 0; M[o + 5] = Y; M[o + 6] = 0; M[o + 8] = d * Z; M[o + 9] = 0; M[o + 10] = c * Z; }
+      else { const A = Math.cos(e.pitch), B = Math.sin(e.pitch), E = Math.cos(e.roll), F = Math.sin(e.roll), dB = d * B, cB = c * B; M[o] = (c * E + dB * F) * X; M[o + 1] = A * F * X; M[o + 2] = (cB * F - d * E) * X; M[o + 4] = (dB * E - c * F) * Y; M[o + 5] = A * E * Y; M[o + 6] = (d * F + cB * E) * Y; M[o + 8] = A * d * Z; M[o + 9] = -B * Z; M[o + 10] = A * c * Z; }
+      M[o + 3] = M[o + 7] = M[o + 11] = 0; M[o + 12] = e.x; M[o + 13] = e.y + e.oy; M[o + 14] = e.z; M[o + 15] = 1; b.dirty = true; const q = e.sx > e.sy ? e.sx : e.sy; b.rad[e.slot] = k.cullR * sc * (q > e.sz ? q : e.sz); return;
+    }
+    _e.set(e.pitch, e.yaw + (k.yawOff || 0), e.roll, 'YXZ'); _q.setFromEuler(_e);
     const sc = e.s; _p.set(e.x, e.y + e.oy, e.z);
     if (e.top) { const t = e.top, a = t.a; _ax.set(t.uz, 0, -t.ux); _q2.setFromAxisAngle(_ax, a); _q.premultiply(_q2); _p.y += (0.5 * t.wb * Math.abs(Math.sin(a)) + t.h * Math.max(0, -Math.cos(a))) * sc * e.sy; }   // ---- P1:combat ---- knocked-over things: tilt about the base, lifted so they lie ON the ground
     if (e.cg) _s.set(0, 0, 0); else _s.set(sc * e.sx, sc * e.sy, sc * e.sz); _m.compose(_p, _q, _s); b.mesh.setMatrixAt(e.slot, _m); b.dirty = true;
@@ -319,7 +336,7 @@ export class Entities {
       // nearest-monster distance: min of squared distances, one sqrt (Math.hypot was ~15x slower; equal to hypot up to 1 ulp, 1e9 when there is no monster)
       let d2m = 1e18; for (const m of mons) { const dx = m.x - e.x, dz = m.z - e.z, d2 = dx * dx + dz * dz; if (d2 < d2m) d2m = d2; }
       const dmin = Math.sqrt(d2m);
-      e.dmin = dmin; e.nm = null; e.fm = this.farMask(dmin, ctx.maxR);
+      e.dmin = dmin; e.nm = null; { let fm = this.farMask(dmin, ctx.maxR); if (fm < 3 && dmin > (ctx.maxR < 12 ? 24 + 5 * ctx.maxR : 60 + 2 * ctx.maxR) && e.slot >= 0) { const v = e.k.batch.vis; if (v && this.view && !v[e.slot] && !e.phys && SLOW[e.ai]) fm = 3; else if (fm === 0 && dmin > 90 * e.size && SLOW[e.ai]) fm = 1; } e.fm = fm; }   /* SPEED: who is not on the screen and not near a monster moves every fourth step, who is a few pixels tall every second (the time adds up in e.acc) */
       const dtt = e.acc; e.acc = 0;
       if (e.phys) { this.updatePhys(e, dtt, ctx); continue; }
       switch (e.ai) {

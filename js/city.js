@@ -21,6 +21,7 @@ const WALL_PAL = {
   warehouse: [0xc4c8cc, 0xb0b8c0, 0xcfc8b8],
   industrial: [0xb8bcc0, 0xa8b0b8, 0xc8c4b8],
 };
+const LP = [0, 1, 2, 3].map(() => ({ x: 0.5, z: 0.5, yaw: 0.5 })); LP.i = 0;
 const ROOF_PAL = { house: [0x8a3f32, 0x5a4a44, 0x3e4650, 0x6a4a30], other: [0x6a6c70, 0x5a5e62, 0x7a766e] };
 const INT_PAL = [0xf0e8da, 0xd8e4ec, 0xeadcd0, 0xe0e8d8, 0xf0dcc8, 0xd8d8ec];
 
@@ -383,10 +384,9 @@ export class City {
   people(x, z, ctx, rng) { this.S('person' + rng.int(0, 5), x, z, { y: PLAT + 0.2, area: ctx.area }); }
   loopPos(b, s, edge) { // position along the sidewalk loop at parameter s (0..8*edge)
     const L = 2 * edge; s = ((s % (4 * L)) + 4 * L) % (4 * L); const side = Math.floor(s / L), t = s - side * L - edge;
-    if (side === 0) return { x: b.cx + t, z: b.cz - edge, yaw: Math.PI / 2 };
-    if (side === 1) return { x: b.cx + edge, z: b.cz + t, yaw: 0 };
-    if (side === 2) return { x: b.cx - t, z: b.cz + edge, yaw: -Math.PI / 2 };
-    return { x: b.cx - edge, z: b.cz - t, yaw: Math.PI };
+    const p = LP[LP.i = (LP.i + 1) & 3];   /* SPEED: four objects in turn; nobody keeps one */
+    if (side === 0) { p.x = b.cx + t; p.z = b.cz - edge; p.yaw = Math.PI / 2; } else if (side === 1) { p.x = b.cx + edge; p.z = b.cz + t; p.yaw = 0; } else if (side === 2) { p.x = b.cx - t; p.z = b.cz + edge; p.yaw = -Math.PI / 2; } else { p.x = b.cx - edge; p.z = b.cz - t; p.yaw = Math.PI; }
+    return p;
   }
 
   scatterOutside() {
