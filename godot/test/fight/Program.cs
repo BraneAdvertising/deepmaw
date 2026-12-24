@@ -8,6 +8,7 @@ var all = Enum.GetValues<Species>();
 if (args.Length > 0 && args[0] == "crowd") { for (int k = 1; k < 4; k++) { var r = Crowd.Gang(k, 48); Console.WriteLine($"{k} on one that stands still: strike at once {r.both:P0} of the time, a hit every {r.gap:F1} s, down after {r.len:F0} s, {r.hits:F0} hits"); } Crowd.Print(args.Length > 1 ? int.Parse(args[1]) : 12); return 0; }
 if (args.Length > 1 && args[0] == "trace") { GiantTrace.Run(float.Parse(args[1]), 2); return 0; }
 if (args.Length > 0 && args[0] == "giants") { Giants.Print(args.Length > 1 ? int.Parse(args[1]) : 48); return 0; }
+if (args.Length > 0 && args[0] == "levels") { Jaws.Levels(args.Length > 1 ? int.Parse(args[1]) : 80); return 0; }
 if (args.Length > 0 && args[0] == "jaws") { Jaws.Print(args.Length > 1 ? int.Parse(args[1]) : 48, args.Length > 2); return 0; }
 if (mode == "character") { Character.Print(); return 0; }
 if (mode == "army") { ArmyChecks.Run(Check); HouseChecks.Run(Check); SeizeChecks.Run(Check); SeaChecks.Run(Check); return bad; }   // only police and army

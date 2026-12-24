@@ -4225,3 +4225,11 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - programs.sh, High, R 25 in the open sea with the old bull, 14 s: RESULT PASS (0 of 168 pictures waited). A first run on an overloaded machine said FAIL (23 mesh programs came after loading instead of before; the sum is the same 34).
 - **Not verified:** a real graphics card; motion by eye; frame time of the finer giants on real hardware; online with a second player; the spray at night looks rather bright against the dark sea.
 - **Commits:** 6ccaadd0, merge fe589d99, 506e6b3a, ee7a6fb0, e7476082, and the one of this entry.
+
+## 2026-12-24 · fight lane (h33/fight) · rivals join, quarrel and leave
+**Goal (lead session):** in Free Play with three rivals they fight each other 25 to 35 % of the time without the player, join others' fights, and leave when outnumbered or badly hurt.
+**Changed:** `core/Modes/Mind.Company.cs` (new, one method of the modes lane's Mind; `Mind.cs` itself: `partial` and one line in Decide), `test/fight/Crowd.cs` (two checks, more numbers).
+**Measured** with the play lane's test player: rivals fight each other 14 % of a whole match before, 21 % now; since the truce ended 29 % (24 matches) and 36 % (another 8). Two on the hero stay under 1 %.
+**Side effect, for the modes lane:** its newcomer wins Free Play with two rivals more often: 100 matches each, 65 % before, 76 % now (standard error about 4.5). Making up for missed meals (CatchUp 1.8) hardly changes it: the hero gains because the rivals are hurt.
+**Tests:** fight all passed, modes all passed, core 275 passed 0 failed, same all passed with the stored sums (nothing to store anew), all run before CatchUp was added.
+**Not verified:** by hand; online.
