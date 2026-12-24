@@ -17,7 +17,7 @@ public sealed class Lead
     /// <summary>Growth counts as standing still when the mass has grown by less than this share in Window seconds.</summary>
     public const float Slow = 0.1f, Window = 20;
     readonly float[] past = new float[(int)Window]; int seconds; float next, since, had; Dictionary<long, (double mass, double x, double z, float top, int thing)> cells = new();
-    public void Reset() { On = false; seconds = 0; next = 0; islet = -1; eaten = 0; }
+    public void Reset() { On = false; seconds = 0; next = 0; islet = named = -1; eaten = 0; look = 0; }
 
     /// <summary>At once, without waiting for the growth to stand still (pictures: --sign).</summary>
     public void Show(World w, Monster m) { if (On = Find(w, m, out float x, out float z)) { X = x; Z = z; What = Name(w, most); High = most >= 0 && w.Isles?.Skies is { Out: true } ? w.Food.Y[most] : null; had = m.Mass + m.Stomach; since = next = w.Time; } }
@@ -27,11 +27,20 @@ public sealed class Lead
     /// <summary>Points at the next small island that fits into the jaws, until a few have been eaten. True: it does.</summary>
     public bool Outward(World w, Monster m)
     {
-        var f = w.Food; if (islet >= 0 && !f.Alive[islet]) { islet = -1; eaten++; if (On) { On = false; seconds = 0; } } if (w.Isles is not { Open: true, Skies: not { Out: true } } sea || m.R < OutR || eaten >= Lessons) { if (islet >= 0) { islet = -1; On = false; } return false; }
+        if (w.Isles?.Skies is { Out: true } sky) return Named(w, m, sky); var f = w.Food; if (islet >= 0 && !f.Alive[islet]) { islet = -1; eaten++; if (On) { On = false; seconds = 0; } } if (w.Isles is not { Open: true, Skies: not { Out: true } } sea || m.R < OutR || eaten >= Lessons) { if (islet >= 0) { islet = -1; On = false; } return false; }
         if (islet >= 0) { if (f.Size[islet] < m.MaxFood) return On = true; islet = -1; }
         float best = 0, full = 0.6f * m.Mass; foreach (var q in sea.Islets) { if (q.Food < 0 || !f.Alive[q.Food] || f.Size[q.Food] > 0.97f * m.MaxFood) continue; float dx = q.X - m.X, dz = q.Z - m.Z, v = MathF.Min(full, f.Mass[q.Food]) / (MathF.Sqrt(dx * dx + dz * dz) + 20 * m.R + 30); if (v > best) { best = v; islet = q.Food; X = q.X; Z = q.Z; } }
         if (islet < 0) return false; What = "Small islands"; High = null; return On = true;
     }
+
+    int named = -1;
+    /// <summary>In space: the planets one by one, each with its name, as soon as it fits into the jaws.</summary>
+    bool Named(World w, Monster m, Skies sky)
+    {
+        if (islet >= 0) { islet = -1; On = false; } if (w.Time < look && named >= 0 && w.Food.Alive[sky.Orbs[named].Food]) return On = true; if (w.Time < look && named < 0) return false; look = w.Time + 1; int was = named; named = sky.Next(m.MaxFood); if (named < 0) { if (was >= 0) { On = false; seconds = 0; } return false; }
+        int e = sky.Orbs[named].Food; X = w.Food.X[e]; Z = w.Food.Z[e]; High = w.Food.Y[e]; What = Skies.NameOf(sky.Orbs[named]); return On = true;
+    }
+    float look;
 
     /// <summary>Once a step or once a picture; it works once a second.</summary>
     public void Step(World w, Monster m)
