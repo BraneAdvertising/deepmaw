@@ -430,7 +430,7 @@ export class Building {
   /** one bay of an office front: 0 the main window, 1 the second kind, 2 a blind wall (lifts, stairs) */
   bay(axis, X, Y, Z) {
     const k = this.look(); if (!k.s) return 0; const L = axis === 0 ? Z : X, n = axis === 0 ? this.nz : this.nx, m = Math.floor(n * k.d), core = (axis === 0) === (k.c < 0.5);
-    if (this.ny >= 16 && n >= 6 && !(k.s === 3 || k.s === 5)) { const w = Math.max(1, Math.round(n * 0.17)); if (core ? L === 0 || L === n - 1 : L >= (n >> 1) - w && L < n - (n >> 1) + w) return Y < this.ny - 2 ? 1 : 0; }   /* a tall face is never one grid: other corners on one pair of fronts, a broad bay up the middle of the other */
+    if (this.ny >= 8 && n >= 6 && !(k.s === 3 || k.s === 5)) { const w = Math.max(1, Math.round(n * 0.17)); if (core ? L === 0 || L === n - 1 : L >= (n >> 1) - w && L < n - (n >> 1) + w) return Y < this.ny - 2 ? 1 : 0; }   /* a tall face is never one grid: other corners on one pair of fronts, a broad bay up the middle of the other */
     if (k.s === 1) return core && n >= 6 && L >= m && L < m + k.b ? 2 : 0;                                  /* a blind shaft up one pair of fronts */
     if (k.s === 2) return Y < Math.max(2, Math.round(this.ny * k.d)) ? 1 : 0;                               /* a base of another kind */
     if (k.s === 3) return L % (k.a + 2) === (k.b % (k.a + 2)) ? 1 : 0;                                      /* every few bays a strip of the second kind */
@@ -631,10 +631,10 @@ export class Building {
       if (ty === T_DOOR) return;
       /* CITY LIFE: lamps burn by rooms and by floors: whole floors at work, whole floors dark, the rest in twos and threes */
       const L0 = axis === 0 ? Z : X, big = lk.s > 0, fq = big ? hash3(this.id * 7 + 1, Y, 61) : 0.5, lp = big ? (fq < 0.1 ? 0.95 : fq < 0.38 ? lit0 * 0.25 : lit0 * 1.15) : lit0, lit = (big ? hash3(this.id * 31 + Math.floor((L0 + Y * 2) / 3), Y * 17 + outward, axis) : hash3(this.id * 31 + X, Y * 17 + Z, axis)) < lp ? 1 : 0; const wide = hash3(X, Y, Z + this.id) < 0.35;
-      let blind = false, tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
-      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) { tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; if (Y === 0) tile = hash3(this.id, 3, 1) < lit0 + 0.3 ? TILE.LOBBY_L : TILE.LOBBY; else if (this.plantFloor(Y)) tile = TILE.LOUV; else { const q = this.bay(axis, X, Y, Z); if (q === 2) { tile = TILE.EXT; blind = true; } else if (q === 1) tile = FACADE[lk.alt].curt[lit]; } } else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
+      let blind = false, second = false, tile = fac.plain, r = wallC[0] * shade, g = wallC[1] * shade, b = wallC[2] * shade;
+      if (ty === T_WIN) tile = (wide ? fac.wide : fac.win)[lit]; else if (ty === T_CURT) { tile = fac.curt ? fac.curt[lit] : lit ? TILE.CURT_L : TILE.CURT; if (Y === 0) tile = hash3(this.id, 3, 1) < lit0 + 0.3 ? TILE.LOBBY_L : TILE.LOBBY; else if (this.plantFloor(Y)) tile = TILE.LOUV; else { const q = this.bay(axis, X, Y, Z); if (q === 2) { tile = TILE.EXT; blind = true; } else if (q === 1) { tile = FACADE[lk.alt].curt[lit]; second = true; } } } else if (ty === T_SHOP) { tile = SHOPS[shopVar][lit]; r = g = b = 1; }
       else if (ty === T_SOLID && (this.style === 'warehouse' || this.style === 'industrial')) tile = TILE.SIDING;
-      if (ty === T_CURT) { r = wallC[0] * 0.35 + 0.65; g = wallC[1] * 0.35 + 0.65; b = wallC[2] * 0.35 + 0.65; if (blind) { r = trim[0] * 0.86; g = trim[1] * 0.86; b = trim[2] * 0.86; } }
+      if (ty === T_CURT) { r = wallC[0] * 0.35 + 0.65; g = wallC[1] * 0.35 + 0.65; b = wallC[2] * 0.35 + 0.65; if (blind) { r = trim[0] * 0.86; g = trim[1] * 0.86; b = trim[2] * 0.86; } else if (second) { const w = lk.warm; r *= w < 0.5 ? 0.66 : 0.86; g *= w < 0.5 ? 0.7 : 0.74; b *= w < 0.5 ? 0.78 : 0.6; } }   /* the second kind has a tone of its own, or from afar it is the same grid */
       if (dec && ty !== T_SHOP) { const dk = (1 - 0.13 * hash3(this.id + L0 * 7, axis * 2 + outward, 71) * ((Y + 1) / this.ny)) * (lk.t < 0.45 && Math.floor(Y / lk.band) & 1 ? 0.88 : 1) * (Y === 0 ? 0.9 : 1); r *= dk; g *= dk; b *= dk; }   /* weather runs down in strips from the top; on some houses the floors go in bands */
       if (Y >= crownY && (ty === T_CURT || ty === T_WIN)) { tile = TILE.CROWN; r = g = b = 1; }   // lit glass crown of a landmark tower
       const hgt = fl + FH, topExt = (sl & 2) && !pitched ? 0.9 + ROOFT : 0;
