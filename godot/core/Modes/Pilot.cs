@@ -9,9 +9,11 @@ public sealed class Pilot
     /// <summary>False: it never runs from a fight to heal (to see what running is worth).</summary>
     public bool Runs = true;
     public Pilot(Match m, float skill, uint seed) { g = m; this.skill = skill; rnd = new Rng(seed * 31 + 5); }
-    readonly Ai.Steer way = new();
+    /// <summary>What it is after, for tests.</summary>
+    public Forage Meal => food;
+    readonly Ai.Steer way = new(); bool eats;
     /// <summary>A person sees the house in its way.</summary>
-    public void Step(World w) { Play(w); if (g.Hero.Alive) way.Bend(w, g.Hero); }
+    public void Step(World w) { eats = false; Play(w); if (g.Hero.Alive && !(eats && food.AtHouse)) way.Bend(w, g.Hero); }
     void Play(World w)
     {
         var P = g.Hero; if (!P.Alive || g.Brawl.Down(P.Id)) { P.In = default; return; } P.In.Run = P.In.Breath = P.In.Sweep = P.In.Dash = false; bool caught = false; foreach (var q in g.Minds) caught |= g.Brawl.Seizes(q.M.Id, P.Id); if (caught) { P.In.Bite = false; if (w.Time > pull) { P.In.Bite = true; pull = w.Time + rnd.Range(0.7f, 1.3f) / (1 + 6 * this.skill); } return; }   /* about to be swallowed: it pulls, a newcomer less than three times a second. An ordinary bite is over before a newcomer has understood it */ Monster foe = null; float fd = 1e9f; if (g.Open) foreach (var q in g.Minds) if (q.M.Alive && !q.Hidden) { float d = MathF.Sqrt((q.M.X - P.X) * (q.M.X - P.X) + (q.M.Z - P.Z) * (q.M.Z - P.Z)); if (d < fd) { fd = d; foe = q.M; } }
@@ -21,7 +23,8 @@ public sealed class Pilot
             foe.Toward(P.X, P.Z, out float dx, out float dz); fd = MathF.Sqrt(dx * dx + dz * dz);
             bool big = foe.R > 1.22f * P.R, small = P.R > g.NeedToSwallow(foe.Id) * foe.R, close = fd < 14 * P.R + 20, hunt = g.Happenings != null && g.Happenings.Bounty == foe.Id; dx /= fd + 1e-3f; dz /= fd + 1e-3f;
             if ((big || rest) && fd < 10 * foe.R + 10) { P.In.MoveX = -dx + 0.4f * dz * side; P.In.MoveZ = -dz - 0.4f * dx * side; Shore(w, P); P.In.Run = true; return; }
-            if (!big && !rest && (close || small && fd < 60 * P.R || hunt || g.Setup.Kind == ModeKind.Duel && g.Elapsed > g.Setup.Truce + 20 && fd < 40 * P.R + 60))
+            /* who does not get nearer to one that runs lets it go after a while */ if (small && fd > 5 * P.R) { if (w.Time > chaseFrom + 14) { if (fd > 0.75f * chaseAt) quit = w.Time + 25; chaseFrom = w.Time; chaseAt = fd; } } else { chaseFrom = w.Time; chaseAt = fd; }
+            if (!big && !rest && !(w.Time < quit && fd > 5 * P.R) && (close || small && fd < 60 * P.R || hunt || g.Setup.Kind == ModeKind.Duel && g.Elapsed > g.Setup.Truce + 20 && fd < 40 * P.R + 60))
             {
                 /* a bite is being drawn back: does it notice, and in time? */
                 bool wind = g.Brawl.Winding(foe.Id); if (wind && seen < 0) { seen = 0; react = rnd.Chance(skill) ? 0.32f - 0.22f * skill : 9; } if (!wind) seen = -1; else if ((seen += World.Dt) > react && fd < 1.3f * Combat.Tuning.Reach(foe.R, P.R)) { dodge = 0.55f; seen = -99; if (rnd.Chance(0.5f)) side = -side; }
@@ -30,8 +33,9 @@ public sealed class Pilot
             }
         }
         if (g.Happenings?.Prize is { } p && p.Fits(P)) { Forage.Head(P, p.X, p.Z); return; }
-        food.Go(w, P);
+        eats = true; food.Go(w, P);
     }
+    float chaseFrom, chaseAt = 1e9f, quit = -1;
     float rayFor; 
     /// <summary>Powers: a newcomer remembers them now and then, a good player when they are worth it.</summary>
     void Use(Monster P, Monster foe, float d)

@@ -27,10 +27,9 @@ def strip(f):
     assert not any('meshopt' in e or 'draco' in e for e in used)
     t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4); out += b'\0' * (-len(out) % 4); open(f'godot/assets/kaiju/{name}.glb', 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(out)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(out), b'BIN\0') + out); return len(b), len(t) + len(out)
 
-# GORMAUL's engine model is a finer one with an atlas of its own (tools/ape/engine.py), never from the web's kaiju/: kaiju_maps.py gormaul_f0.glb ... cuts only those and leaves its _hurt, _torn and _when; kaiju_maps.py <folder> takes everything in <folder>/kaiju/
-mine = lambda g: src != '.' or 'gormaul' not in g
-for f in only or [g for g in sorted(glob.glob(src + '/kaiju/*/*_f[0-3].glb')) if mine(g)]: print(os.path.basename(f), *strip(f))
-for f in [] if only else [g for g in sorted(glob.glob(src + '/kaiju/*/*_f[0-3]_maps.webp')) if mine(g)]:
+# The engine's models are finer than the web's (GORMAUL: tools/ape/engine.py, with an atlas of its own; DEEPMAW, SKRITCH, FERROX: tools/hero/finer.py <species> <form> <folder>), so models never come from the web's kaiju/: kaiju_maps.py gormaul_f0.glb ... cuts only those and leaves _hurt, _torn and _when; kaiju_maps.py <folder> takes everything in <folder>/kaiju/; without either only the _hurt, _torn and _when of the other three are made
+for f in only or ([] if src == '.' else sorted(glob.glob(src + '/kaiju/*/*_f[0-3].glb'))): print(os.path.basename(f), *strip(f))
+for f in [] if only else [g for g in sorted(glob.glob(src + '/kaiju/*/*_f[0-3]_maps.webp')) if src != '.' or 'gormaul' not in g]:
     b, at, pics = open(f, 'rb').read(), 0, []
     while at + 12 <= len(b) and b[at:at + 4] == b'RIFF': n = 8 + struct.unpack('<I', b[at + 4:at + 8])[0]; pics.append(Image.open(io.BytesIO(b[at:at + n])).convert('RGB')); at += n + (n & 1)
     assert len(pics) == 6, f; size = max(512, pics[0].width // 2); small = [p.resize((size, size), Image.BOX) for p in pics]; out = 'godot/assets/kaiju/hide/' + os.path.basename(f)[:-10]

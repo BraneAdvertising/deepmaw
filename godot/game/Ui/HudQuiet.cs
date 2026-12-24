@@ -47,7 +47,7 @@ public partial class HudQuiet : Hud
     protected override void DrawGoals(Block b)
     {
         if (S.Goals.Count == 0) return; float h = 40 + S.Goals.Count * 24; b.Box(new Rect2(0, 0, b.Size.X, h), Plate); b.Say(S.GoalsTitle, 16, 25, 13, 800, UiStyle.Amber); float y = 49;
-        foreach (var g in S.Goals) { var c = g.Done ? new Color(Safe, 0.85f) : g.Optional ? UiStyle.Dim : UiStyle.Bone; if (g.Done) b.Disc(new Vector2(20, y - 5), 4.5f, Safe); else b.Arc(new Vector2(20, y - 5), 4, 0, Mathf.Tau, c, 1.6f); b.Say(g.Text, 34, y, 14, 600, c); b.Say(g.Count, b.Size.X - 16, y, 14, 800, c, 1); y += 24; }
+        foreach (var g in S.Goals) { var c = g.Done ? new Color(Safe, 0.85f) : g.Optional ? UiStyle.Dim : UiStyle.Bone; if (g.Done) b.Disc(new Vector2(20, y - 5), 4.5f, Safe); else b.Arc(new Vector2(20, y - 5), 4, 0, Mathf.Tau, c, 1.6f); b.Say(g.Text, 34, y, Fit(b, g, 600), 600, c); b.Say(g.Count, b.Size.X - 16, y, 14, 800, c, 1); y += 24; }
     }
     protected override void DrawNotice(Block b) { if (S.Notice.Length == 0) return; float m = b.Size.X / 2; b.Say(S.Notice, m, 36, 32, 900, Colors.White, 0, 0.5f); if (S.NoticeSub.Length > 0) b.Say(S.NoticeSub, m, 60, 16, 650, UiStyle.Bone, 0, 0.6f); }
 }

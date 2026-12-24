@@ -29,7 +29,7 @@ void vertex() {
 	float d = -v.z; v += normalize(v) * -min(0.5 * a.x, 0.3 * d);   // towards the eye, so that the ground cuts less of it
 	v *= 1.0; v.xy += q * (d - min(0.5 * a.x, 0.3 * d)) / max(d, 0.01);
 	VERTEX = v; NORMAL = vec3(0.0, 0.0, 1.0); POSITION = PROJECTION_MATRIX * vec4(v, 1.0);
-	float near = smoothstep(0.35 * a.x, 1.4 * a.x, d); more = vec4(c, near); UV.y = 1.0 - UV.y * 1.0; UV = vec2(VERTEX_ID == 0 || VERTEX_ID == 2 ? 0.0 : 1.0, VERTEX_ID < 2 ? 0.0 : 1.0); soft_z = a.x;
+	float near = smoothstep(0.75 * a.x, 1.9 * a.x, d);   /* Puffs.Draw leaves out what is nearer than that */ more = vec4(c, near); UV.y = 1.0 - UV.y * 1.0; UV = vec2(VERTEX_ID == 0 || VERTEX_ID == 2 ? 0.0 : 1.0, VERTEX_ID < 2 ? 0.0 : 1.0); soft_z = a.x;
 }
 
 vec4 pic(vec2 uv, vec4 c) { return texture(sheet, vec3(c.xy + clamp(uv, 0.004, 0.996) * c.zw, page.x)); }

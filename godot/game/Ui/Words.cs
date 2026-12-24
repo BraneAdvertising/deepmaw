@@ -20,7 +20,7 @@ public static class Words
             News.Grudge => mine ? ($"{a} has a grudge", "It will come back for you") : ("", ""),
             News.Revenge => mine ? ($"{a} wants revenge", "") : ("", ""),
             News.Ambush => mine || whom == null ? ("Ambush!", a.Length > 0 ? $"{a} was waiting for you" : "") : ("", ""),
-            News.CoreLies => ("A core is glowing", "Eat it before the others do"), News.CoreEaten => me ? ("Core eaten", "You grow faster for a while") : (a.Length > 0 ? $"{a} got the core" : "The core is gone", ""), News.CoreCold => ("The core went cold", ""),
+            News.Arrives => (a.Length > 0 ? $"Another {a}" : "", "It came out of the sea"), News.CoreLies => ("A core is glowing", "Eat it before the others do"), News.CoreEaten => me ? ("Core eaten", "You grow faster for a while") : (a.Length > 0 ? $"{a} got the core" : "The core is gone", ""), News.CoreCold => ("The core went cold", ""),
             News.Bounty => (b.Length > 0 && !mine ? $"{b} is worn out" : a.Length > 0 && !me ? $"{a} is worn out" : "A rival is worn out", "Bring it down now for a reward"), News.BountyPaid => ("Bounty earned", ""), News.BountyLost => ("It got away", ""),
             News.Dare => ("A dare", dare == Dare.Eat ? $"Eat {value:0} things before the time is up" : $"Grow by {value * 100:0} % before the time is up"), News.DareDone => ("Dare won", "It counts toward your stars"), News.DareLost => ("Dare lost", ""),
             _ => ("", ""),
@@ -29,7 +29,7 @@ public static class Words
     public static (string title, string line) End(Match m) => m.Ending switch
     {
         Ending.Won when m.Setup.Kind == ModeKind.Feast => ("The island is yours", "There is nothing left to eat."),
-        Ending.Won when m.Left <= 0 => ("Victory", "Time is up, and you are the biggest."), Ending.Won when m.Kills[m.Hero.Id] > 0 && m.Minds.Count == 1 => ("Victory", $"You swallowed {Name(m.Minds[0].M.Species)} whole."), Ending.Won when m.Minds.Count == 1 => ("Victory", $"You outlasted {Name(m.Minds[0].M.Species)}."), Ending.Won => ("Victory", "You are the last one standing."),
+        Ending.Won when m.Finale != null => ("A star", "You became a star, and the star swallowed everything."), Ending.Won when m.Left <= 0 => ("Victory", "Time is up, and you are the biggest."), Ending.Won when m.Kills[m.Hero.Id] > 0 && m.Minds.Count == 1 => ("Victory", $"You swallowed {Name(m.Minds[0].M.Species)} whole."), Ending.Won when m.Minds.Count == 1 => ("Victory", $"You outlasted {Name(m.Minds[0].M.Species)}."), Ending.Won => ("Victory", "You are the last one standing."),
         Ending.Lost when !m.Hero.Alive => ("Devoured", "You were swallowed whole."), Ending.Lost => ("Defeat", "Time is up, and a rival is bigger."), _ => ("Time is up", $"You devoured {m.Devoured * 100:0} % of the island."),
     };
     /// <summary>Survival: the news as the person hears it.</summary>
@@ -47,14 +47,14 @@ public static class Words
     /// <summary>What a match brought, as one line; medals are marked at their goals instead. A score is named where it stands.</summary>
     public static string Of(System.Collections.Generic.List<Reward> news)
     {
-        var l = new System.Collections.Generic.List<string>(); foreach (var q in news) { string t = q.Gain switch { Gain.BestStars => q.Value > 1 ? $"most stars so far: {q.Value:0}" : "your first star here", Gain.FastestWin => $"your fastest win: {(int)q.Value / 60}:{(int)q.Value % 60:00}", Gain.Tallest => $"your tallest yet: {UiSettings.Length((float)q.Value)}", Gain.Species => $"the first {Name(q.Species)} you swallowed", Gain.Chapter when StoryMap.Find(q.Chapter) is { Ready: true } c => $"chapter {c.N} is open", _ => "" }; if (t.Length > 0) l.Add(t); }
+        var l = new System.Collections.Generic.List<string>(); foreach (var q in news) { string t = q.Gain switch { Gain.BestStars => q.Value > 1 ? $"most stars so far: {q.Value:0}" : "your first star here", Gain.FastestWin => $"your fastest win: {(int)q.Value / 60}:{(int)q.Value % 60:00}", Gain.Tallest => $"your tallest yet: {UiSettings.Length((float)q.Value)}", Gain.Species => $"the first {Name(q.Species)} you beat", Gain.Chapter when StoryMap.Find(q.Chapter) is { Ready: true } c => $"chapter {c.N} is open", _ => "" }; if (t.Length > 0) l.Add(t); }
         return l.Count == 0 ? "" : "New: " + string.Join(", ", l);
     }
     public static string Of(Hunt h, bool open) => h switch { Hunt.Search => "Searching for you", Hunt.Lured => "Lured away", Hunt.Stare => "Has seen you", Hunt.Chase => "Hunting you", _ => open ? "On the prowl" : "Feeding" };
     public static string Of(SpotKind k) => k switch { SpotKind.Car => "Set off the car alarm", SpotKind.RescueCar => "Take a flare", _ => "Climb down the manhole" };
     public static string Of(Goal g) => g switch
     {
-        Goal.SwallowRival => "Swallow your rival", Goal.NeverDown => "Win without falling once", Goal.WinOnHard => "Win on Hard or Brutal", Goal.InFiveMinutes => "Win within five minutes", Goal.HalfTheIsland => "Eat half the island", Goal.FiveEvents => "Win five events",
+        Goal.SwallowRival => "Swallow your rival", Goal.NeverDown => "Win without falling once", Goal.WinOnHard => "Win on Hard or Brutal", Goal.InFiveMinutes => "Win within five minutes", Goal.QuarterOfTheIsland => "Eat a quarter of the island", Goal.HalfTheIsland => "Eat half the island", Goal.FiveEvents => "Win five events",
         Goal.AllOfIt => "Eat all of the island", Goal.LastOrLargest => "Be the last or the largest", Goal.SwallowAll => "Swallow every rival", Goal.Outlast => "Outlast the clock", Goal.Helicopter => "Reach the helicopter", Goal.OneChaseAtMost => "Be chased once at most", _ => "",
     };
 }

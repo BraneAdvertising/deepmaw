@@ -28,7 +28,7 @@ public partial class SquidArms : Node3D
             float x = (count & 1) == 0 ? 0.40f : -0.40f; int o = v.Count; for (int r = 0; r < 4; r++) for (int k = 0; k <= S; k++) { float a = k * Num.Tau / S; v.Add(new Vector3(x + rad[r] * MathF.Sin(a), 0.64f + high[r], rad[r] * MathF.Cos(a))); float lean = r == 0 ? 0.9f : r == 1 ? 0.8f : r == 2 ? -0.2f : -0.8f; n.Add(new Vector3(lean * MathF.Sin(a), r == 2 ? 1 : 0.5f, lean * MathF.Cos(a)).Normalized()); uv.Add(new Vector2(t, 1 + r * 0.1f)); }
             for (int r = 0; r < 3; r++) for (int k = 0; k < S; k++) { int q = o + r * (S + 1) + k; ix.Add(q); ix.Add(q + 1); ix.Add(q + S + 1); ix.Add(q + 1); ix.Add(q + S + 2); ix.Add(q + S + 1); }
         }
-        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v.ToArray(); arr[(int)Mesh.ArrayType.Normal] = n.ToArray(); arr[(int)Mesh.ArrayType.TexUV] = uv.ToArray(); arr[(int)Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr); return m;
+        var arr = new Godot.Collections.Array(); arr.Resize((int)Mesh.ArrayType.Max); arr[(int)Mesh.ArrayType.Vertex] = v.ToArray(); arr[(int)Mesh.ArrayType.Normal] = n.ToArray(); arr[(int)Mesh.ArrayType.TexUV] = uv.ToArray(); arr[(int)Mesh.ArrayType.Index] = ix.ToArray(); var m = new ArrayMesh(); m.Surface(Mesh.PrimitiveType.Triangles, arr); return m;
     }
     /// <summary>Nobody fights: they sink.</summary>
     public void Rest(float time) { if (warm < 3) { warm++; return; } float dt = last < 0 ? 0 : Math.Clamp(time - last, 0, 0.1f); last = time; up = MathF.Max(0, up - dt); grab = 0; if (up <= 0) { body.Visible = false; Holes = 0; } }

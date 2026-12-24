@@ -15,7 +15,8 @@ public partial class PlantsView : Node3D
     int seen;
     void Shed(int i, int k, float dx, float dz) { float h = ScaleOf(i, k) * tall[k]; leaves.Shed(new Vector3(w.Food.X[i], w.Food.Y[i], w.Food.Z[i]), h, dx, dz, k == 3 ? 0 : 0.9f * MathF.Sqrt(h / 7), Lost[k]); }
     public PlantsView() { }
-    public PlantsView(World world) { w = world; }
+    /// <param name="lawns">GrassMap.Of of this world, begun earlier</param>
+    public PlantsView(World world, Task<float[]> lawns = null) { w = world; this.lawns = lawns; } Task<float[]> lawns;
     /// <summary>Bytes for one tree: a 3 x 4 matrix, a colour, four free numbers.</summary>
     const int Stride = 20;
 
@@ -24,8 +25,9 @@ public partial class PlantsView : Node3D
         leaf = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/plants/plant.gdshader") }; leaf.SetShaderParameter(Names.Of("leaves"), GD.Load<Texture2D>("res://assets/plants/leaves.png"));
         var fine = new Mesh[4]; var plain = new Mesh[4]; Func<bool, PlantMeshes>[] make = { PlantMeshes.Fir, PlantMeshes.Oak, PlantMeshes.Birch, PlantMeshes.Bush };
         for (int k = 0; k < 4; k++) { var a = make[k](false).Mesh(); a.SurfaceSetMaterial(0, leaf); var b = make[k](true).Mesh(); b.SurfaceSetMaterial(0, leaf); fine[k] = a; plain[k] = b; down[k] = Many(a, true); }
-        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { fine[k], plain[k] }, new[] { 130f, k == 3 ? 5 : 1.6f }, new[] { 220, many }, many, true) { ShadowFrom = 16 }; } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
+        Visible = Main.Arg("noplants") == null; Take(); Meadow(); var all = new Aabb(new(-3000, -60, -3000), new(6000, 400, 6000)); for (int k = 0; k < 4; k++) { int many = kinds[k] + 200; herd[k] = new Herd(this, "Trees" + k, all, many, tall[k], new[] { fine[k], plain[k], Speck(k) }, new[] { 130f, 24, k == 3 ? 5 : 1.6f }, new[] { 220, many, many }, many, true, plain[k]) { ShadowFrom = 16 }; } AddChild(rocks = new RocksView(w)); AddChild(leaves = new LeafFall()); AddChild(blown = new Blown());
     }
+    ArrayMesh Speck(int k) { var m = PlantMeshes.Speck(k).Mesh(); m.SurfaceSetMaterial(0, leaf); return m; }
     MultiMesh Many(Mesh m, bool shadow) { var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = m, InstanceCount = 64, VisibleInstanceCount = 0 }; AddChild(new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(new Vector3(-w.Island.Half, -10, -w.Island.Half), new Vector3(2 * w.Island.Half, 140, 2 * w.Island.Half)) }); return mm; }
     static float Dice(int i, uint m) => (((uint)i * m ^ 0x9e3779b9u) * 2654435761u >> 8 & 65535) / 65536f;
     void Take()
@@ -87,8 +89,7 @@ public partial class PlantsView : Node3D
     }
     void Meadow()
     {
-        var I = w.Island; const int S = 1024; var b = new float[S * S * 2]; Parallel.For(0, S, j => { for (int i = 0; i < S; i++) { float x = -I.Half + (i + 0.5f) * 2 * I.Half / S, z = -I.Half + (j + 0.5f) * 2 * I.Half / S; b[2 * (j * S + i)] = I.HeightAt(x, z); b[2 * (j * S + i) + 1] = w.Town != null && w.Town.Edge.RoadAt(x, z) < 0.8f ? 0 : w.Town != null && w.Town.Garden(x, z) ? 1000 : w.Town != null && w.Town.Park(x, z) && !(w.Town.Meadow(x, z - 0.9f) && w.Town.Meadow(x, z + 0.9f)) ? 0 : w.Town != null && !w.Town.Meadow(x, z) ? 0 : w.Town != null && w.Town.Park(x, z) ? 1000 : w.Town != null && w.Town.Farm.Track(x, z) ? 0 : w.Town?.Farm.Crop(x, z) switch { Farm.Kind.Wheat => 2000, Farm.Kind.Ploughed or Farm.Kind.Rows => 0, Farm.Kind.Orchard or Farm.Kind.Mown => 1000, _ => I.Inland(x, z) }; } });
-        if (w.Town != null) foreach (var q in w.Town.Gardens.Beds) { int C(float v) => Math.Clamp((int)MathF.Round((v + I.Half) / (2 * I.Half) * S - 0.5f), 0, S - 1); for (int j = C(q.Z - q.B + 0.5f); j <= C(q.Z + q.B - 0.5f); j++) for (int i = C(q.X - q.A + 0.5f); i <= C(q.X + q.A - 0.5f); i++) b[2 * (j * S + i) + 1] = q.Rows ? 1200 : 1400; }
+        var I = w.Island; const int S = GrassMap.S; var b = (lawns ?? Task.Run(() => GrassMap.Of(w))).Result; lawns = null;
         var by = new byte[b.Length * 4]; Buffer.BlockCopy(b, 0, by, 0, by.Length); var tex = ImageTexture.CreateFromImage(Image.CreateFromData(S, S, false, Image.Format.Rgf, by));
         for (int g = 0; g < 2; g++)
         {
