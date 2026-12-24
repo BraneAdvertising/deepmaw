@@ -3993,6 +3993,7 @@ Correction to part 14: "the street lives" in core passes when the program runs a
 - Trap: two programs with the software card need 7 to 10 GB each on High; a machine with 16 GB kills them. Low and 960x540 fit twice.
 - Tests: builds 0 errors. The other lanes' tests were not run.
 - Not verified: sound, frame rate, loading time, a real card; the gamepad in pause, set-up and Together pages (tour killed for memory); chapters 4 to 6 and the isles on the newest state; more than two people online.
+
 ## 2026-12-24 · Port: story lane, what the play lane found in chapters 1 to 3 (branch h33/story)
 - Who: the story session (cloud); goal: the play lane's list (docs/PLAYTEST_PORT.md on h33/play), numbers in brackets. port/next 17b96d6f merged in.
 - Changed:
@@ -4486,15 +4487,6 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - Tests: godot/test 300 passed, 0 failed, run before the last small change (FERROX's arms one after the other); after it body 145, buoy 8, entrance 12, feel 12, none failed. test/fight: all passed. net_test not run.
 - Not verified: the helicopter's climb on screen; FERROX's arms one after the other on film; prints on grass or streets (there are none); a throw at R 300 to its landing; a person playing; a graphics card.
 
-## 2026-12-24 Play lane (branch h33/play), part 6: the engine version, round 2
-- Goal (lead): chapters 4 to 6, large sizes and the isles, Together with two programs, a gamepad; then "the first evening" on the newest state, ranked, the worst five first.
-- docs/PLAYTEST_PORT.md: round 2 on top, round 1 kept below with what became of its points. Pictures in docs/art/port/play/r2_*.jpg.
-- Tools: PlayDriver.cs plays Together (--go=Together,host,o_Duel,open and Together,@match, LIVE=1 for real seconds), with a gamepad (--pad), chapters already done (--unlock=...), and goes on to the next chapter. HumanPilot.cs taps when it is seized lying down (it did not in round 1) and looks farther when large. test/play: hunters, loose, grab, claws, camera.
-- Main results on c6c6fc76: Together, Duel, never opens when started from the title (3 of 3 tries, both programs); cause and a tested one-line fix sent to the online lane, not in this branch. First Free Play Easy won 4:25, Duel 1:58, chapters 1 to 3 in 86, 72 and 100 s, Survival lost at 1:44. Newcomer wins of 24: Free Play Easy 14, Normal 11; Duel Easy 15, Normal 7.
-- Trap: two programs with the software card need 7 to 10 GB each on High; a machine with 16 GB kills them. Low and 960x540 fit twice.
-- Tests: builds 0 errors. The other lanes' tests were not run.
-- Not verified: sound, frame rate, loading time, a real card; the gamepad in pause, set-up and Together pages (tour killed for memory); chapters 4 to 6 and the isles on the newest state; more than two people online.
-
 ## 2026-12-24 (night) - speed lane: leftover engine handles, two hours of the same matches, loading
 - **Goal (from the lead session):** who makes the 87,000 engine handles behind the 101 ms collection; what grows by 150 MB between the rounds of the soak; loading below 5 s if something cheap is left; the cost of the repaired GodotSharp.dll.
 - **Handles (beb0b7ff, a713cb5b):** two makers. `KaijuView.Flesh` wrapped three arrays anew for every material of every monster in every picture; `SoundView.Hold` set the bus of every held sound by plain text in every picture. Now wrapped once and let go, and `Names.Of`. Tools: `MORE=--handles=names` in match.sh, `--census=40` in the soak. Waiting after 40 s at R 12: 28,700 -> 170.
@@ -4505,6 +4497,7 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - **Tests on the merged code (port/next e049cce5 with mine):** core 296 passed, city 30, fight 90, modes 31, same 24, sound 10, story 48, net_fights 80, net_giants 84, net_houses 44, quality 14, perf 18, scale 17, 0 FAIL; LOOSE PASS. **net: 2 FAIL** in the story chapter played to the end by two ("what the friend eats counts", "and its meals vanish at once": the friend ate 1); the very same two with the same numbers in port/next without my commits.
 - **Mistake on the way:** `all.sh list` deleted the outputs of a run that was going on; it leaves them alone now. A drawn soak and the tests side by side ran the machine out of memory.
 - **Not verified:** Windows (its heap, and whether giving memory back does anything there), a real card, by hand. No pictures were compared: the grass map is equal place by place, the sea's tiles come from the same code, the flesh and the sounds get the same values.
+
 ## 2026-12-24, port, city lane (branch h33/build), part 19: streets, parks and harbours in the far towns
 
 **Goal (from the lead session):** ground under the far houses, a road to the beach, a small harbour, so that it reads as a town from R 5 on.
@@ -4562,6 +4555,7 @@ Addition to part 17, films in the running game (tools/dev: `--reel`, a picture e
 - **Shipping caches.** The translated shaders can be shipped and are now (shader_baker; export with a renderer, not --headless; tools/port/bake.py writes a material for each of the 75 shaders because the exporter only looks at materials in files; Look/PlainMaterials.cs --savemats did the same for the engine's plain materials, shaders/plain). 246 files, all 117 the first start needed are among them. It saves 10 of 260 s here and makes the zip 50 MB larger (322 to 372). The exporter remembers what it has looked at and left them all out of the second package: .godot/exported is removed before each export, and game.sh stops below 200 files.
 - The programs themselves cannot be shipped: they are made by and for one card and one driver. They are kept by the driver; the engine's own file for it lies in the player's data folder, whose name does not change with our version. Here the engine never wrote that file (folder vulkan stays empty, also after a clean end): not verified whether it does on a real card.
 - **What the player reads.** World/Unveil.cs: the things of the world are handed to the engine some at a time instead of all in one picture; "Loading, 812 of 3034", a true count of things and stops of the tour; after 8 s a line says that the first time takes longer. Free Play, Story, Survival, online. The first picture is the same (mean difference 0.2 of 255). Empty caches 222 s against 235 s all at once, full caches 57 against 50 s (software card).
+
 ## 2026-12-24 Port, interface lane (h33/ui), third entry of the day: the coach's order, rows of choices
 **Goal (lead, from the play lane's list, no. 5, 7, 22):** the first lesson was "Hold to dive"; rows of choices were entered at the first value.
 **Changed:** game/Ui/Coach.cs: walk, look, eat (food near), run, bite (something too big near); diving after eating was learned and 2 s in the water, or hunted in the water; claws after eating; a line goes 0.7 s after it was done; 12 s on the screen count as learned, in every later chapter too; "Small islands are food now" from R 25 when an islet fits into the jaws. core/Play/Lead.cs `Around` tells what is near, GameLink.cs and StoryGame.cs ask twice a second. game/Ui/UiStyle.cs `Choice.Land`: up and down land on what is chosen, also for the monsters.
@@ -4647,6 +4641,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Tests: godot/test on the merged state 278 passed, 0 failed; build 0 errors; import without errors. Not run: fight, modes, city, story, net_test.
 - Not verified: a real graphics card, frame time, Windows, mouth and roar in motion by eye.
 - Open: at 21 h he is black but for lava and rim light (the scene's light, look lane). Hands got no extra triangles. The web's models (159066b3) do NOT have this pass; the tools would give it to them at the next build.
+
 ## 2026-12-24 · Port: story lane, chapter 10 ISLES AND SEAS (branch h33/story)
 - Who: the story session (cloud); goal: the story goes on after chapter 9 (offered to the lead, no answer yet when this was built).
 - core/Story/Voyage.cs (new): the wide world of Free Play (Modes/Match.cs with Far, Scale/Isles.cs) with the story's hero: it starts at 276 m in the sea before the nearest town, the old island is gone, GORMAUL and SKRITCH swim beside it; one that is eaten has a successor after 60 s. Two sizes to reach, 5.9 km and 126.7 km, with a checkpoint after the first. Lost only when a rival swallows the hero.
@@ -4689,12 +4684,6 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - godot/test 278 passed, 0 failed. `tools/port/programs.sh --seconds=25 --r=8` (Free Play, High): RESULT PASS, 0 of 73 pictures waited for new programs, 11 specializations in the background; Hurt 13 times. So the shader change was exercised in a short match. A run of the full 480 s was cut off by me and gave no result.
 - One picture of DEEPMAW at level Low looked at: scales still clear.
 
-## 2026-12-24 Port, interface lane (h33/ui), third entry of the day: the coach's order, rows of choices
-**Goal (lead, from the play lane's list, no. 5, 7, 22):** the first lesson was "Hold to dive"; rows of choices were entered at the first value.
-**Changed:** game/Ui/Coach.cs: walk, look, eat (food near), run, bite (something too big near); diving after eating was learned and 2 s in the water, or hunted in the water; claws after eating; a line goes 0.7 s after it was done; 12 s on the screen count as learned, in every later chapter too; "Small islands are food now" from R 25 when an islet fits into the jaws. core/Play/Lead.cs `Around` tells what is near, GameLink.cs and StoryGame.cs ask twice a second. game/Ui/UiStyle.cs `Choice.Land`: up and down land on what is chosen, also for the monsters.
-**Tests:** interface demo all PASS (80 checks), godot/test 296 passed, 0 failed (port/next e0196d8d merged in). fight, modes, story, net_proof not run.
-**Size on 4K:** Auto gives the same share of the picture at 3840 x 2160 as at 1920 x 1080 (compared side by side); 1280 x 800 in ui_sizes.jpg is drawn as a handheld, a step larger.
-**Not verified:** the new order in a played chapter 1; the islands line in a running match.
 ## 2026-12-24 Port, effects lane (branch h33/fx), step 13: soldiers and army vehicles in the mouth
 - Goal (lead): they vanished at once when eaten. port/next merged first.
 - Fx/SoldierView.cs and Fx/ArmyView.cs draw them where the eater's pose has them (Mover.Prey, CrowdView.Held, now internal), like the street's people and cars. ArmyView: the parts of a machine are put together in one place (Body) for both cases.
@@ -4707,6 +4696,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Conflicts in game/Main.cs and game/Camera/ChaseCamera.cs: the newer version taken, my four insertions put in again. When a match is over (`closed`) the anim lane's ending has the time to itself: KnockOut is off.
 - Tests on the merged state: fight, modes, same all passed (sums as stored); godot/test 300 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors. story and net_test not run on this state.
 - The hero's own fall looked at in the merged game (`fgame.sh fall`, docs/art/port/fight_fall.jpg): 1.93 s from the hit to the ground, "You are down" when it lies, the bar for breaking free is not covered any more.
+
 ## 2026-12-24 Port, STREET lane, step 11: life on the beach where every match begins (branch h33/city, on port/next 9d795f9a)
 
 - **Goal (lead session):** harbour life, boats that put to sea when a monster comes, swimmers, beach guests; gain in speed first.
@@ -4735,19 +4725,6 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 **Picture:** docs/art/port/fight_end.jpg, 0.4 s from one to the next by the watcher's clock.
 **Not verified:** the sound by ear; the hero's own fall; the feel in the hand; a gamepad.
 - Fourth part: the sign to food leads through the whole climb (lead's order, Free Play from R 20): it names what lies there (Houses, Towns, Small islands, Islands, Lands, Continents, Asteroids, Moons, Planets, Stars, Galaxies), in space at the height of the body and without a distance. Measured, `dotnet run -c Release --project godot/test/play -- climb 3` (alone in the world, somebody who eats what lies within thirty body radii before the eyes, 25 minutes, 3 runs each): without the sign 3 of 3 reach R 2571, 1 of 3 R 20 000 and nobody R 400 000 (ends 4112, 5887, 220 150); with it 3 of 3 reach R 5e8, the end, after about 1477 s. Check in godot/test (Lead) at 16 sizes. Not verified: seen in a running match; with rivals.
-
-## 2026-12-24 Port, STREET lane, step 10: words on shops and boards, three things looked at in motion (branch h33/city, on port/next 04da2aac)
-
-- **Goal (lead session):** modes, fight and city tests with step 8 in; pictures from running scenes of what step 8 listed as not seen in motion, and mending; no blank boards on seeds 1 to 12.
-- **Tests asked for** (state 7202f4c8, port/next f2484cf2): `godot/test/modes` 31 passed, `fight` 90 passed, `city` 30 passed, no FAIL. So the calmer walkers changed no check there.
-- **Boards:** every shop sign was random white blocks (some by chance empty), the blue plates and the kiosk's board were blank, the speed sign had two bars. Now words: `tools/port/words.py` draws `godot/assets/street/words.png` (24 ordinary shops, 8 for boards) with Inter, which is in the game already (SIL OFL, line in `godot/LICENSES.md`). `shaders/city/front.gdshaderinc` and `front_head.gdshaderinc`, `game/City/TownView.cs`, `HouseView.cs`, `KindsDemo.cs` (build lane's files: the words and one texture handed over), `shaders/street/thing.gdshader`, `game/Street/FurnitureView.cs`. Open shops light their sign at night. The seeds 1 to 12 were not looked at one by one: the number of the word is always one of the 24, whatever the seed, and the boards have fixed words. Seen on seed 7. The white boards on the beach of chapters 1 and 2 (playtest #7) are the story lane's things and not touched.
-- **Lens at R 0.4, six pictures 0.2 s apart:** wheels and bumpers of a car that drove through the camera hung in the air. `shaders/street/lens.gdshaderinc`: everything nearer than 5.5 m (or than the monster, if that is less) thins out. A faint grain of wheels is still there. R 3 looked at as well: nothing missing.
-- **People leaving a house that is hit, six pictures 0.4 s apart:** they come out and run, the street with them. Fault left: at landmarks with steps before the door (a school) they run through the steps, not over them.
-- **Creeping in Survival at 21:00, four moments:** stooped, legs in turn. `--creep=way` in `game/Modes/SurvivalGame.cs` (for pictures: the test player never creeps).
-- **Demo:** `game/Street/StreetDemo.cs`: `--series=6 --every=0.2`, `--hit=1`, `--find=sign|kiosk|shelter`. Picture: `docs/art/port/street_8.jpg`.
-- **Tests after the merge:** core 300 passed, 0 failed ("the street lives" 1.006 and 1.227 ms in two runs), city 31 passed (before the last conflict in TownView.cs, which is drawing only, was solved), same 24 passed.
-- **Not verified:** real frames one after the other (the series are pictures from one running world with steps between them); modes and fight again after this merge; a real card; the cost of one more texture in the fronts.
-- **Commits:** 98e899e4, merge 04fe63fc, and the one of this entry.
 
 ## 2026-12-24 Lead session: joins from 04b9b3d5 to 2e487483, checks of the owner's second Windows file (state 471119eb)
 
@@ -4788,6 +4765,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Pictures:** docs/art/port/sea_fight.jpg (squid, fluke, squid at night, jaw, nightgape, the great shark), docs/art/port/sea_close.jpg.
 - **Not verified:** a real graphics card, above all what ten arms (about 80,000 triangles, estimated) and up to 1500 pieces of spray cost there; motion by eye; a hold seen by a second player online; story and modes were not run again.
 - **Commits:** 16c58177, the one before the merge, and the one of this entry.
+
 ## 2026-12-24: late lane (h33/late), the looks of space in the engine version
 - Who: a cloud session with Claude Code, working for the lead session, on top of the modes lane's climb
 - Branch / commits: `h33/late`, the commit that holds this entry
@@ -4802,18 +4780,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Not verified: how long the new shaders take on a real card (they compute more per pixel than before; all of it in the software renderer here), programs.sh with them, Windows, the way up played through without a start in the middle.
 - Found, not mine to mend: a match that STARTS at R 6e8 (this demo) prints "!v.is_finite()" from instance_set_transform in Main.Play every step; none in the climb up to 4,000 km. Told to the modes lane.
 - `tools/port/programs.sh --seconds=12 --r=30000000`: RESULT FAIL, 1 of 36 pictures waited (23 mesh programs in the first second or so of the match). The same with the old two shaders in place, same counts: it was there before this change. Told to the lead and the modes lane.
-## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 18: the giants of the open sea have faces, arms and weight; a leap in online play repaired
-- **Goal (lead session):** (1) the bull is no grey sausage: head, jaw or fluke every few seconds, wrinkles, wet sheen, broken scars; (2) the squid's arms bend, curl round the hero and pull, with suckers; (3) spray only where body and water meet, at night lit by moon and lure; (4) find out how often "nobody's own body leaps" fails and whose fault it is; one close picture of each giant.
-- **Bull:** new skin and pictures (`tools/port/sea_life/sculpt.py`: scars of changing width, strength and curve, with gaps; deeper furrows), `hide.gdshader`: wet film, water that runs down, dark soaked line at the sea. `SeaLifeView.Rear`: it lifts head and open jaw when it attacks, bows once it has gone by so that the fluke stands out of the sea, looks round between attacks. Its colour picture is packed in the finer format (about 2.7 MB more video memory).
-- **Squid:** `game/Sea/SquidArms.cs`, `shaders/sea_life/arm.gdshader`: eight arms and two tentacles with suckers, bent along fourteen points each; they rise before its head, close round neck and shoulders of whoever it goes for and hold until it has passed. The model's own arms are cut away meanwhile. **Picture only: the pull is the push the rules gave before; no rule was changed.**
-- **Spray:** `game/Sea/Thrown.cs`, `shaders/sea/thrown.gdshader`: torn water and veils, started only where the skin of a hunter or an arm goes through the surface; no light of its own, near the lure it takes the lure's; thin right before the lens so that the hero stays visible. The round bursts of the hunters are gone.
-- **"Own body leaps":** in step 17 I wrote that the check passed alone. That was wrong: I had run `leaps`, the check lives in `fights`. The test runs on its own clock, a load changes nothing (output the same to the byte, alone and beside eight busy loops). What changes is the line: over 30 different lines the old state (fe589d99) failed 4 times (at most 9.51 m a picture, body of 14 m). **The leap was at fault, not the test:** who is thrown by somebody else hears of it a round trip later, and the glide to the right place began at its full speed. It now sets off gently (`GuestSession.Glide`, 5 % left after 0.34 s instead of 0.30). The same 30 lines: 0 failures, at most 5.66 m; on newer code 7.49 to 5.19 m. The limit was not touched. `net_test leaping 30` repeats it.
-- **For pictures:** `--shot` with `--beast` now lets camera and sea life live through the last four seconds; before, spray and arms were missing in pictures though they are there in play. `SIZE=1600x900` for shot.sh; `--show=thrown` in demo/sea_life.tscn.
-- **Tests on the merged state (port/next 067d7b56):** core 301 passed 0 failed; fight 91 PASS, no FAIL. net_test in full: 5 FAIL. Four in the chapter "deep" ("what the friend eats counts", "its meals vanish at once", twice): the same with the old glide, so not from this step. One in "wanted", seed 12 ("the small animals are near", 0.131 m, limit 0.12): one animal is 5.2 m off with the old glide too (0.115 m on average there); the player's other way leaves fewer readings. Before this merge the full net_test passed with the new glide.
-- **programs.sh, R 40, squid: RESULT FAIL, not from this step.** 23 "mesh" programs are built 0.7 s after the start (3 to 5 s on the software card). My commit alone on dc896346: PASS, as dc896346 itself. port/next at 66a4647e, without this step: the same FAIL. So it came in between dc896346 and 66a4647e.
-- **Pictures:** docs/art/port/sea_fight.jpg (squid, fluke, squid at night, jaw, nightgape, the great shark), docs/art/port/sea_close.jpg.
-- **Not verified:** a real graphics card, above all what ten arms (about 80,000 triangles, estimated) and up to 1500 pieces of spray cost there; motion by eye; a hold seen by a second player online; story and modes were not run again.
-- **Commits:** 16c58177, the one before the merge, and the one of this entry.
+
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): Survival's end mended, the throw at R 300, wet hides at night
 - Goal (lead session): the camera of Survival's end past the lamp post; wet and night light together on High and Low; the throw at R 300; GORMAUL eating and swimming at 90 m.
 - Survival's end (SurvivalGame.cs): the camera picks the side with the fewest lamp posts, trees, vans and houses before the hunter. The rescue helicopter was a red capsule, and the camera stood right below it: now the army's model (ArmyView.Take) and a camera 15 m off.
@@ -4831,17 +4798,6 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Conflicts in game/Main.cs and game/Camera/ChaseCamera.cs: the newer version taken, my four insertions put in again. When a match is over (`closed`) the anim lane's ending has the time to itself: KnockOut is off.
 - Tests on the merged state: fight, modes, same all passed (sums as stored); godot/test 300 passed, 0 failed; ui all PASS; DEEPMAW.csproj 0 errors. story and net_test not run on this state.
 - The hero's own fall looked at in the merged game (`fgame.sh fall`, docs/art/port/fight_fall.jpg): 1.93 s from the hit to the ground, "You are down" when it lies, the bar for breaking free is not covered any more.
-
-## 2026-12-24 (night) - speed lane: leftover engine handles, two hours of the same matches, loading
-- **Goal (from the lead session):** who makes the 87,000 engine handles behind the 101 ms collection; what grows by 150 MB between the rounds of the soak; loading below 5 s if something cheap is left; the cost of the repaired GodotSharp.dll.
-- **Handles (beb0b7ff, a713cb5b):** two makers. `KaijuView.Flesh` wrapped three arrays anew for every material of every monster in every picture; `SoundView.Hold` set the bus of every held sound by plain text in every picture. Now wrapped once and let go, and `Names.Of`. Tools: `MORE=--handles=names` in match.sh, `--census=40` in the soak. Waiting after 40 s at R 12: 28,700 -> 170.
-- **Memory (4778d78c):** nothing leaks: engine memory in use, objects and resources stay level over four rounds. The C library on Linux kept what was let go; `Log.GiveBack` returns it behind the loading picture.
-- **Loading (81658148):** `core/World/GrassMap.cs` (new, checked place by place in `godot/test/GrassChecks.cs`), the sea's tiles on other threads (`SeaTiles.Begin`).
-- **Library of the pc lane:** no measurable cost.
-- **Numbers:** docs/PORT_SPEED.md, "State of 2026-12-24, night".
-- **Tests on the merged code (port/next e049cce5 with mine):** core 296 passed, city 30, fight 90, modes 31, same 24, sound 10, story 48, net_fights 80, net_giants 84, net_houses 44, quality 14, perf 18, scale 17, 0 FAIL; LOOSE PASS. **net: 2 FAIL** in the story chapter played to the end by two ("what the friend eats counts", "and its meals vanish at once": the friend ate 1); the very same two with the same numbers in port/next without my commits.
-- **Mistake on the way:** `all.sh list` deleted the outputs of a run that was going on; it leaves them alone now. A drawn soak and the tests side by side ran the machine out of memory.
-- **Not verified:** Windows (its heap, and whether giving memory back does anything there), a real card, by hand. No pictures were compared: the grass map is equal place by place, the sea's tiles come from the same code, the flesh and the sounds get the same values.
 
 ## 2026-12-24: late lane (h33/late), smaller pictures for two monsters, half size on Low and Medium, wounds and charge light looked at
 - Who: a cloud session with Claude Code, working for the lead session
@@ -4887,6 +4843,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Played with real keys to the result page (tools/port/play.sh, a duel of 30 s with the new `--length=30`): the clock ends it, DEEPMAW hangs its head, the page "Defeat" comes about 3.6 s later. Before, the whole interface stayed on the picture, even an old lesson; GameLink.cs hides it now for those seconds, in matches and in Survival (Survival not filmed again).
 - PlayDriver.cs: the pictures of the end were stale in the last commit (drawing was switched off again in the same step); mended.
 - Not verified: an end by swallowing, with the slow motion before it, in a played match.
+
 ## 2026-12-24, port, city lane (branch h33/build), part 20: rubble on far islands; what a landing there costs
 
 - `core/City/Mounds.cs`: every far town gets a field of rubble of its own when the first wall falls there; asked, filled and emptied through the one of the first island, so walking, sound, online play and eating follow the same rule. `FarHouses.cs`, `Isles.cs`: a swallowed island takes its field along. `HouseView.cs`, `MoundView.cs`: drawn on worker threads as at home. Picture: docs/art/port/city_13.jpg (a house felled for the picture, the heap behind it).
@@ -4898,12 +4855,14 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
   - Drawing programs: R 10, landing and 339 breaks in 16 s at the far town (end at -1011, 2733): 0 of 47 pictures waited for a new program.
 **Not verified:** what the card itself does at a landing (first drawing of meshes and pictures) on real hardware; the web version, where the players saw the stalls, was not looked at.
 **Tests of part 20** after merging port/next (afd1175e): city 32, core 300, scale 24, same 24, net_houses 44, net_giants 84, net_fights 80, fight 91, modes 31 passed, 0 failed. story 47 passed, 1 FAIL ("deep: ... nobody is ever stuck", longest 1500 s); net 508 passed, 4 FAIL (story for two, deep: "what the friend eats counts" and "its meals vanish at once", twice). An untouched copy of port/next (04da2aac) gives the same failures with the same numbers: chapter 7, not from this branch. perf, sound, quality and play were not run.
+
 ## 2026-12-24 · Port: story lane, chapter 11 WORLDBREAKER (branch h33/story)
 - Who: the story session (cloud); goal: the story up to the edge of the Earth.
 - core/Story/Voyage.cs: the same wide world, from 127 km. The two rivals keep up with the hero (0.82 of its size, so none can be swallowed standing); one has to die, swallowed or by the Atomic Breath while it lies there. Until then the Earth holds the hero at 2,770 km. After it the one that is left is out of danger (`Match.Kept`), there is a truce, and both grow until the hero steps off the Earth (Skies.Out). If two have eaten the Earth bare too early, the hero grows on slowly by itself after 40 s without a meal; without that every seventh test game never ended.
 - StoryGame: the ball of the Earth, the sky above the air, the hero turns to the sun in the last scene (it stood there black). Other lanes' files: Modes/Match.cs (`Kept`).
 - Repaired: ten tools in tools/port (budget, climb, look, loose, match, night, play, soak, speedtest, story_play .sh) held their old and their new version one after the other since a merge and ran twice; only the new one is kept (the first nine compared with 3e78f579: identical).
 - Pictures: docs/art/port/story_10.jpg.
+
 ## 2026-12-24 · Port: story lane, chapters 12 SOLAR FEAST and 13 EVENT HORIZON: the story is whole (branch h33/story)
 - Who: the story session (cloud); goal: the story to its end.
 - core/Story/Heavens.cs (new): off the Earth by the rules of Free Play. 12: three planets, then the Sun once the mouth is wide enough; the kaiju that left with the hero stays too small for it; the Sun ends the chapter even if planets are missing (else it could not be finished any more). 13: the cosmos without the solar system, until four fifths are eaten or the hero has outgrown it; then star, burst and hole of core/Scale/Finale.cs, black, and the last line. There is no recorded voice for these two: their lines are read, as in the web version.
@@ -4911,7 +4870,6 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **A fault of every mode, repaired:** core/Sea/Sea.cs Height gave no number (NaN) from about 1e9 m on, and the hero vanished from the picture in the cosmos. Seen in the story; Free Play uses the same function, not looked at there.
 - Other lanes' files, small: Scale/SkiesView.cs `Forget`, IslesView.cs `NoEarth` (what was swallowed before the picture began), Look/Ball.cs (no rim of air once the ball is swallowed), Scale/Ladder.cs `RadiusOf`.
 - Pictures: docs/art/port/story_11.jpg, story_12.jpg.
-
 
 ## 2026-12-24 Lead session: second and third Windows file sent to the owner
 
@@ -4924,7 +4882,6 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - The look lane's Ball is used everywhere; my own bend of the Earth was thrown away. Taken over on both sides of the merge: far towns as real houses, islets as a herd.
 - Second push, repairs on top of the lead's merge (port/next 067d7b56): the steeper growth curve of the first push is taken back (Growth.cs), it left one player in twenty of chapter 7 stuck for ever; Free Play gets its speed in Match.Step instead. Story rivals and the story's test player do not go for houses. Far towns can be eaten after the first island is gone. Titans.Rich 22 -> 27, or chapter 9 ended at 266 instead of 276 m (the story lane's number: please look at it).
 - Tests on that state: scale 24, godot/test 301, fight 91, city 31, same 24 (match sums stored anew), story 56, modes 31, interface 82: all pass. net_test: the chapter deep fails 'what the friend eats counts' and 'its meals vanish at once' on plain port/next too; the chapter fort, seed 7, was lost by the two test players in two runs and won in the last one; 'the small animals are near where the host has them' fails twice in the last run (0.13 m off on average; not in the runs before; not looked into).
-
 
 ## 2026-12-24 Port, ONLINE lane, step 12: PCs that stand still, who comes late or leaves, the port that is closed again (branch h33/online)
 
@@ -4941,6 +4898,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - **Drawn title page (software card), Together, host, open, a guest without a screen:** lobby, countdown, play, pictures; "TWO Quality" 0 times.
 - **net_test**, two seeds a chapter: 519 passed and 2 failed (the two "too few meals" checks of chapter 7, now judged by the shoal part); with the changes after it only the parts deep and shoal were run again: 0 failed. Chapter 6 played alone by the test player is the same line for line as before `SeaFor` (12 of 12 lines). One line in eight with 10 % of the packets lost has a burst that sets the own body right by about two metres (16 lines, the same in commit 55927434): the limit of that one line is now 2.5 m, of the others still 1 m.
 - **Not verified:** a real router, Windows and its firewall, two computers, a real card, a gamepad; "loading…" in the lobby with real pictures on the guest (only in net_test); ears.
+
 ## 2026-12-24, port, city lane (branch h33/build), part 21: far towns, what the lead saw in the picture
 
 - `shaders/scale/isle.gdshader`: yards are plots side by side, paved or green, with straight kerbs instead of soft spots; squares have four beds. `Scale/IsleTrees.cs`: 26 trees tried for each park (fewer stand, the paths stay free), four for each square, none in the streets.
@@ -4951,6 +4909,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 **Tests:** city 32 (the check of the rooms now takes the far houses too: 3315), core 301, scale 24, same 24, net_houses 44, net_giants 84 passed, 0 failed. Numbers stored anew because there are new ships and monuments: same ("houses", "things", "list for a match"), scale (fingerprint of seed 5). story, fight, modes, net not run.
 **Landing with a filled cache of drawing programs** (`programs.tscn`, R 10, evening, 14 s, 551 breaks, end at -1010, 2715): 0 of 42 pictures waited. With an empty cache: still running when this was written.
 **Not verified:** a real card; the lamps while somebody walks from the first town to another; no lamp falls when it is trodden on.
+
 ## 2026-12-24 · Port: story lane, chapter 10 ISLES AND SEAS (branch h33/story)
 - Who: the story session (cloud); goal: the story goes on after chapter 9 (offered to the lead, no answer yet when this was built).
 - core/Story/Voyage.cs (new): the wide world of Free Play (Modes/Match.cs with Far, Scale/Isles.cs) with the story's hero: it starts at 276 m in the sea before the nearest town, the old island is gone, GORMAUL and SKRITCH swim beside it; one that is eaten has a successor after 60 s. Two sizes to reach, 5.9 km and 126.7 km, with a checkpoint after the first. Lost only when a rival swallows the hero.
@@ -4966,19 +4925,6 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - A full duel played with real keys from the title (tools/port/play.sh, DEEPMAW against FERROX, 4:17): FERROX goes down with the fight lane's slow motion, is swallowed, the interface disappears, the camera swings before DEEPMAW, which roars, then the page "Victory". The two lanes' parts follow each other without a break in the pictures (one every 0.4 s).
 - Nothing changed. Picture: docs/art/port/kaiju_match_end.jpg.
 - Not verified: sound, the same end with the other species or as the loser, a graphics card, a person playing.
-
-## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 18: the giants of the open sea have faces, arms and weight; a leap in online play repaired
-- **Goal (lead session):** (1) the bull is no grey sausage: head, jaw or fluke every few seconds, wrinkles, wet sheen, broken scars; (2) the squid's arms bend, curl round the hero and pull, with suckers; (3) spray only where body and water meet, at night lit by moon and lure; (4) find out how often "nobody's own body leaps" fails and whose fault it is; one close picture of each giant.
-- **Bull:** new skin and pictures (`tools/port/sea_life/sculpt.py`: scars of changing width, strength and curve, with gaps; deeper furrows), `hide.gdshader`: wet film, water that runs down, dark soaked line at the sea. `SeaLifeView.Rear`: it lifts head and open jaw when it attacks, bows once it has gone by so that the fluke stands out of the sea, looks round between attacks. Its colour picture is packed in the finer format (about 2.7 MB more video memory).
-- **Squid:** `game/Sea/SquidArms.cs`, `shaders/sea_life/arm.gdshader`: eight arms and two tentacles with suckers, bent along fourteen points each; they rise before its head, close round neck and shoulders of whoever it goes for and hold until it has passed. The model's own arms are cut away meanwhile. **Picture only: the pull is the push the rules gave before; no rule was changed.**
-- **Spray:** `game/Sea/Thrown.cs`, `shaders/sea/thrown.gdshader`: torn water and veils, started only where the skin of a hunter or an arm goes through the surface; no light of its own, near the lure it takes the lure's; thin right before the lens so that the hero stays visible. The round bursts of the hunters are gone.
-- **"Own body leaps":** in step 17 I wrote that the check passed alone. That was wrong: I had run `leaps`, the check lives in `fights`. The test runs on its own clock, a load changes nothing (output the same to the byte, alone and beside eight busy loops). What changes is the line: over 30 different lines the old state (fe589d99) failed 4 times (at most 9.51 m a picture, body of 14 m). **The leap was at fault, not the test:** who is thrown by somebody else hears of it a round trip later, and the glide to the right place began at its full speed. It now sets off gently (`GuestSession.Glide`, 5 % left after 0.34 s instead of 0.30). The same 30 lines: 0 failures, at most 5.66 m; on newer code 7.49 to 5.19 m. The limit was not touched. `net_test leaping 30` repeats it.
-- **For pictures:** `--shot` with `--beast` now lets camera and sea life live through the last four seconds; before, spray and arms were missing in pictures though they are there in play. `SIZE=1600x900` for shot.sh; `--show=thrown` in demo/sea_life.tscn.
-- **Tests on the merged state (port/next 067d7b56):** core 301 passed 0 failed; fight 91 PASS, no FAIL. net_test in full: 5 FAIL. Four in the chapter "deep" ("what the friend eats counts", "its meals vanish at once", twice): the same with the old glide, so not from this step. One in "wanted", seed 12 ("the small animals are near", 0.131 m, limit 0.12): one animal is 5.2 m off with the old glide too (0.115 m on average there); the player's other way leaves fewer readings. Before this merge the full net_test passed with the new glide.
-- **programs.sh, R 40, squid: RESULT FAIL, not from this step.** 23 "mesh" programs are built 0.7 s after the start (3 to 5 s on the software card). My commit alone on dc896346: PASS, as dc896346 itself. port/next at 66a4647e, without this step: the same FAIL. So it came in between dc896346 and 66a4647e.
-- **Pictures:** docs/art/port/sea_fight.jpg (squid, fluke, squid at night, jaw, nightgape, the great shark), docs/art/port/sea_close.jpg.
-- **Not verified:** a real graphics card, above all what ten arms (about 80,000 triangles, estimated) and up to 1500 pieces of spray cost there; motion by eye; a hold seen by a second player online; story and modes were not run again.
-- **Commits:** 16c58177, the one before the merge, and the one of this entry.
 
 ## 2026-12-24 Port, effects lane (branch h33/fx), step 14: out of the sea
 - Goal (lead, the owner's wish): bursting out of the sea with water sheeting off the back for two or three seconds, wet footprints, a dark wet skin that dries. And: dust and splash of giants (R 90, 160, 300) never more than a moment before the hero.
@@ -5021,20 +4967,6 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - Not verified: jets, a real card, in motion.
 - godot/test for step 17: 301 passed, 0 failed.
 
-## 2026-12-24 Port, STREET lane, step 11: life on the beach where every match begins (branch h33/city, on port/next 9d795f9a)
-
-- **Goal (lead session):** harbour life, boats that put to sea when a monster comes, swimmers, beach guests; gain in speed first.
-- **Rules:** `godot/core/Street/Beach.cs` (new): 220 guests on 300 m of beach before the town, by day (8 to 19:30) and without rain or storm. They are people of the crowd (3220 now, the net allows 4096): food by the same rule as all others, told online like all others. They lie, kneel, talk, stroll along the water, swim; look up at a monster, run from it, fear spreads within 5 m, on sand they are slower than in the street and stumble; swimmers make for the shore. 14 boats (9 sailing, 5 motor; food of kind Boat, radius 3.2 and 2.6) lie at anchor and sail out for good when a monster of R 0.7 or more is within 80 + 30 R metres. Not in the story (its chapters have a shore of their own), not in the harbour.
-- **Online:** boats follow the rule on every PC and are not corrected by the host: a guest sees the others a moment late, so a boat may lie a few metres off there. Not measured.
-- **Drawing:** `game/Street/BoatsView.cs` (new, own shapes, on the waves), `CrowdView.cs` (nobody in a suit on the beach), `core/Street/Furniture.cs` and `FurnitureView.cs` (towels, parasols), `FoodView.cs`, `Stage.cs`, `core/World/Populate.cs`.
-- **Speed:** `Crowd.cs`: cars look about 20 times a second instead of 60 and drive on in between. "The street lives" with the guests: 0.991, 1.309, 1.118 ms in three runs of one evening on this machine; so the guests are paid for, and the noise is as before.
-- **Effect on the matches** (`godot/test/play`, before / now): feast 4, R after one minute 1.9 2.0 2.2 1.6 / 2.9 2.5 2.8 2.8, after ten 36.4 30.1 36.1 32.9 / 36.1 35.5 36.7 36.9; duel 6: 3 won of 6 / 5 won of 6 (six matches say little). `godot/test/modes` all passed. These runs were made before guests were made slower on sand; not run again after it.
-- **Tests:** core 303 passed, 0 failed (new: guests stay on their beach and are the same in two worlds; a monster empties the beach and boats sail; nobody there at night); city 31 passed; same: 5 FAIL "as stored" (things, match), as the world has more things now: to be stored anew. net_test: people and cars all right; FAIL in story "deep" (what the friend eats counts, its meals vanish at once), the same two without this step; Survival's friend was "129 m off" in the one step in which it went through a manhole, the check allows that now as its neighbour did.
-- **Two mistakes of mine on the way:** guests at first ran faster than a small monster for ever, and a computer player starved behind them (core test "ten minutes in the town"); fixed by sand and stumbling.
-- **Seen in pictures:** `docs/art/port/street_9.jpg` (the start of a match at R 0.4, R 4, and from the sea at R 8).
-- **Not verified:** a real card; movement live; a match online with boats.
-- **Commits:** 8883c51d and the one of this entry.
-
 ## 2026-12-24: late lane (h33/late), the looks of space in the engine version
 - Who: a cloud session with Claude Code, working for the lead session, on top of the modes lane's climb
 - Branch / commits: `h33/late`, the commit that holds this entry
@@ -5051,6 +4983,7 @@ Hooks: `game/Main.cs` (the time of a picture times the scale; the camera keeps r
 - `tools/port/programs.sh --seconds=12 --r=30000000`: RESULT FAIL, 1 of 36 pictures waited (23 mesh programs in the first second or so of the match). The same with the old two shaders in place, same counts: it was there before this change. Told to the lead and the modes lane.
 - After merging the newest port/next: core, city, same, modes run again, see the next line for the numbers; the film at R 300 and chapter 3 at 14 and 20 s seen or measured again, the same.
 - core 302 PASS 0 FAIL (exit 0); city 32 PASS 0 FAIL (exit 0); same 24 PASS 0 FAIL (exit 0); modes 31 PASS 0 FAIL (exit 0). net_test, fight, story still running when this was pushed.
+
 ## 2026-12-24: test lane, checks that passed without anything run, repair of doubled engine scripts, port looked at again
 - Who: test lane, automated session of round 33
 - Branch / commits: `h33/qa` 3e78f579, 3c6b6903, e0aad431, da56df9a and the one with this entry
@@ -5077,6 +5010,7 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Seen: the same view with the old and the new shadow; one edge of a shadow lies about a metre lower, because the rim of the roof throws none now.
 - Tests: city 32, core 301, net_houses 44 passed, 0 failed. story, fight, modes, net, same, scale not run after this (only pictures changed).
 - Not verified: a real card; light falling into torn rooms was not compared from close by.
+
 ## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
 - Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
 - Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
@@ -5140,6 +5074,7 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 **Pictures of the running game:** docs/art/port/ui_sign_sky.jpg: the sign at R 40, 300, 5000 with three rivals, the HUD against a bright sky at true 1280 x 800 and 3840 x 2160. (tools/port/shot.sh puts its own --size=960x540 first, a --size after it is not heard; these were made without it.)
 **Tests on b2d81de2 (port/next merged in):** godot/test 305 passed, 0 failed; fight, modes, story and net_proof all passed; interface demo all PASS (82 checks).
 **Not verified:** a real graphics card, a real gamepad, sound, Windows, two real computers, play by a person; memory with a real driver.
+
 ## 2026-12-24 · fight lane (h33/fight) · a match to its end on film, one blow of each species
 **A real duel to its end** (`MODE=duel tools/dev/fgame.sh match --seed=6 --skill=0.9`: the test player plays it, pictures from shortly before the last blow; docs/art/port/fight_match.jpg): last blow, slow fall 1.93 s, "GORMAUL is down", DEEPMAW lifts and swallows it at normal speed, then the anim lane's Closing without HUD. The two do not get in each other's way.
 **One blow of each species**, High, 14 h, in the running game (`fgame.sh move --who= --act=`; fight_moves.jpg, fight_bite.jpg, fight_ray.jpg):
@@ -5170,12 +5105,7 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - Played 150 s by the test player: chapter 9 -17.3 LUFS (loudest 3 s -13.3), chapter 10 -18.5 (-14.5); the limiter worked in 0.3 and 0.1 % of the pictures. Seen started: press, wire, islands, helicopter and tank in chapter 9, the last blow (staged fight), the squid's hold (staged), guests and sails.
 - Not verified: anything by ear; motor boats that flee, heard near by; chapters 9 and 10 to their ends; Windows, a real sound card, a guest online.
 - Sample: docs/art/port/sound_23_late.ogg.
-## 2026-12-24 · Port: story lane, chapter 11 WORLDBREAKER (branch h33/story)
-- Who: the story session (cloud); goal: the story up to the edge of the Earth.
-- core/Story/Voyage.cs: the same wide world, from 127 km. The two rivals keep up with the hero (0.82 of its size, so none can be swallowed standing); one has to die, swallowed or by the Atomic Breath while it lies there. Until then the Earth holds the hero at 2,770 km. After it the one that is left is out of danger (`Match.Kept`), there is a truce, and both grow until the hero steps off the Earth (Skies.Out). If two have eaten the Earth bare too early, the hero grows on slowly by itself after 40 s without a meal; without that every seventh test game never ended.
-- StoryGame: the ball of the Earth, the sky above the air, the hero turns to the sun in the last scene (it stood there black). Other lanes' files: Modes/Match.cs (`Kept`).
-- Repaired: ten tools in tools/port (budget, climb, look, loose, match, night, play, soak, speedtest, story_play .sh) held their old and their new version one after the other since a merge and ran twice; only the new one is kept (the first nine compared with 3e78f579: identical).
-- Pictures: docs/art/port/story_10.jpg.
+
 ## 2026-12-24 · Port: story lane, chapters 12 SOLAR FEAST and 13 EVENT HORIZON: the story is whole (branch h33/story)
 - Who: the story session (cloud); goal: the story to its end.
 - core/Story/Heavens.cs (new): off the Earth by the rules of Free Play. 12: three planets, then the Sun once the mouth is wide enough; the kaiju that left with the hero stays too small for it; the Sun ends the chapter even if planets are missing (else it could not be finished any more). 13: the cosmos without the solar system, until four fifths are eaten or the hero has outgrown it; then star, burst and hole of core/Scale/Finale.cs, black, and the last line. There is no recorded voice for these two: their lines are read, as in the web version.
@@ -5190,18 +5120,6 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - `game/City/HouseView.cs` (`Together`): torn houses that have been quiet for 0.6 s throw their shadows from one mesh for the region, joined on a worker; a house that is being bitten keeps its own until then, so nothing flickers.
 - Measured at High, 960x540: battle 486 draw calls (611 before), shadow calls of the houses 16 (127 before), 2.14 million triangles. Home street, R 8: 387 calls, 1.77 million (718 and 2.16 in the afternoon; most of it the graphics lane's herds). Water before the largest far harbour: 372 (577). Goal 400: met but for the battle.
 - port/next merged. Tests: city 32, core 305, same 24, scale 24 passed, 0 failed; the others not run. Seen: two still pictures. Not verified: the change-over in motion, a real card.
-## 2026-12-24 · Port: story lane, the first chapters after the play test, danger in chapter 10 (branch h33/story)
-- Who: the story session (cloud); goals of the lead (messages 17:29 to 21:14 UTC). port/next 65a6c4f9 merged in.
-- Whole story: suite with all 13 chapters "all passed", 588.4 s, on the merged state before the changes below. Newcomers on Normal / Hard: mercy 100 / 88, cordon 83 / 100, fort 100 / 100, deep 100 / 80, fission 62 / 62, titans 100 / 62, isles, world, solar, horizon 100 / 100 %.
-- Chapter 1: after 16 sea creatures a big fish comes for the hatchling; it cannot follow into water under 70 cm and gives up after 26 s (Shore.cs Send, Hunt; goal "Get away from the big fish"; warning and red dot on the map). Growth slower: 175 s of play instead of 86.
-- Chapter 2: new goal "Scare people off the beach" (12). 150 s instead of 72; Normal 100 %, Hard about 70 % of 16.
-- Chapter 3: a wound heals at a quarter while the police look for the hero. About 170 s instead of 100; 66 to 75 % of 12 on Normal BEFORE that quarter (it was an eighth then); not measured again alone.
-- Hard and Brutal in chapters 1 and 2: hunters notice from farther off and stay longer; Easy and Normal are gentler on the beach.
-- Lessons: diving is taught to the hatchling only after twelve meals. Gull: small, over the beach. Newsreel: more light on the hero's face.
-- Chapter 5 begins 110 m before the nearest roadblock, looking at it, no longer in the meadow. Test player, 8 each: Normal 87 / 100 %, Hard newcomer 87 %, median 131 to 181 s, first roadblock down after 13 to 20 s.
-- Chapter 8: the camera starts half to the side, so that the hero does not cover FERROX.
-- Chapter 10: once in each sea (Hard: also a third time) one of the two comes up beside the hero and grows past it, for 18 s; hunters of the sea up to 2 km. Newcomer / good player: Normal 80 / 100 %, Hard 60 / 70 % of 10 each. An army of the lands at 20 km is not built.
-- Pictures: docs/art/port/story_1b.jpg.
 
 ## 2026-12-24 Port, camera, last round (branch h33/nature): the bus, chapter 3 at 0:14, pumping, Survival with its interface
 - Goal: the lead's list of 19:10 and 21:14 UTC. Play test no. 16 is the entry before this one.
@@ -5223,8 +5141,6 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - `godot/test/city/Program.cs`: a check that repeats this for 100 s at R 9.
 **Tests** on this state (port/next 3e93f7cc merged in): city 33, story 59, fight 91, modes 31, net 539 passed, 0 failed; core 305, same 24, scale 24 in part 23. perf, sound, quality, play, net_houses, net_giants, net_fights not run after part 23.
 **Not verified:** computer players there in the running game, seen by eye; online.
-
-
 
 ## 2026-12-24 Port, ONLINE lane, step 13: chapters 9 and 10 for two, street furniture, rubble and the bitten helicopter on guests (branch h33/online)
 
@@ -5258,7 +5174,6 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Seen in pictures:** `docs/art/port/street_10.jpg` (far towns, helping, listening), the harbour before and after, the school's steps.
 - **Not verified:** the sound of a far person that is caught (only that the event is handed on); movement live; a real card; a real match online.
 - **Commits:** ee60ffa3, 94a74c87, and the one of this entry.
-## 2026-12-24 Lead session: joins from 7e408f6f to 65a6c4f9; checks of the third file; fourth file begun
 
 ## 2026-12-24, port, city lane (branch h33/build), part 23: one shadow for all torn houses
 
@@ -5269,6 +5184,25 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Changed:** the lead's push check builds every slow test too.
 - **Open:** 23 mesh programs built just after the start at R 40 and R 30,000,000 (speed lane); "!v.is_finite()" in the ending when started at R 600,000,000 (modes lane); a Mac file (core lane).
 - **Not verified:** Windows, a real graphics card, a Mac, two real computers.
+## 2026-12-24 Port, camera at R 4000, in space and in chapters 11 to 13 (branch h33/nature)
+- Filmed with `Reel` act crowd (three rivals round the hero, 114 pictures each): R 4000, 5e6, 2e8, 2e9. The hero is never hidden; the largest rival takes 13, 11, 6 and 3 % of the picture. At 2e9 the ending of the match begins by itself.
+- New act `rise` (`--to=3`): the hero grows from R 9.5e5 to 2.5e6, over the limit where the Earth is left (1.18e6 and 1.3e6): the largest step of the eye between two pictures is 0.08 of his radius, no jump.
+- Chapters 11, 12, 13 at 4, 15, 30 s of play looked at. One fault: chapter 12 at 30 s, a planet before the hero's head. `shaders/scale/orb.gdshader`: bodies in space open before the hero like cars in the street (street/lens.gdshaderinc). Seen again at 4, 30, 34 s.
+- Seen, not mine: from about 15 s of chapter 12 on, and in 13, the hero is pale grey without his own colour (light, kaiju look); "GORMAUL" and its size run into each other above 10,000 km; the map shows nothing.
+- Sheet: docs/art/port/camera_space.jpg (R 4000, R 5e6, leaving the Earth, chapter 12 before and after). story 59 PASS, 0 FAIL on 9dd7c5fd. After the change of the shader no tests were run, no rules changed; whether a program is built in mid-play was not measured.
+
+## 2026-12-24 Port, land (branch h33/nature): grass from close by
+- Goal (lead, 21:52 UTC, the owner's rule: look at the community's work first): grass at R 0.4 and 3, noon and evening, without more triangles.
+- Looked for: grass projects for Godot 4. GodotGrass shows no licence in what I found and was not opened or used; a MIT one (chaoticbyte, blades with translucency) and OpenGrass (MIT) were found, not opened: ours already places its tufts on the card without a multimesh of blades. Taken were ideas only, as others describe them from the talk "Procedural Grass in Ghost of Tsushima" (GDC 2021) and from GPUOpen's article on procedural grass; the code is our own, so nothing to enter in LICENSES.md.
+- `shaders/plants/grass.gdshader`: blades close by are half as wide again; the normal is rounded across the flat blade and turns up again far off; neighbours within 1.7 m share a direction and a tone; darker at the foot, light through the tips. Wind in gusts and grass that lies down under the hero were there before.
+- Seen: before and after at three places, noon and 17.6 h: docs/art/port/grass_close.jpg. Triangles: the same mesh, 1.15 M and 1.36 M in the whole picture (before 1.15 and 1.39).
+- Not verified: frame time; night and storm with the new blades; a real card.
+
+## 2026-12-24 Port, land (branch h33/nature): leaves from photographs
+- Goal: the same message: trees and bushes from close by; the test lane had called the crowns flat paper shapes.
+- `tools/port/leaves.py` puts the twigs of `godot/assets/plants/leaves.png` together from photographed oak and beech leaves (ambientCG LeafSet016 and 024, CC0, entered in godot/LICENSES.md) instead of drawn ones, covering as many points as before (0.45 and 0.27), so that crowns keep their density; the bough of needles stays drawn. Shader, meshes and triangles are the same.
+- `shaders/plants/plant.gdshader`: the dark core of a bush goes with its leaves when they make way before the camera; it stood there as a black ellipse.
+- Seen: old beside new at full size at noon, the new ones at 17.6 h at R 0.4, 2, 10, 30: docs/art/port/leaves_close.jpg (left old, right new; below: evening). Not verified: fir from close by is as before; frame time; storm; a real card.
 
 ## 2026-12-24 Port, kaiju lane (branch h33/anim): feet that stand, the giants' start, the square on the tail
 - Goal (lead session): the hero knocked out and then swallowed; FERROX in the air at R 300; the dark square at DEEPMAW's tail; feet must not slide.
@@ -5307,6 +5241,7 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - **Web beta**: version 1798149725-0e40 (h33/next 95f05eb6), one line in js/game.js: no key stays down after Cmd on a Mac. smoke.js without errors. Before publishing, all 372 live files equalled 22b5b174.
 - Play test (play lane, 65a6c4f9): on Normal nobody can lose Free Play (8 matches, swallowed 0 times), and growth stands still for minutes between the worlds. Both are with the modes lane.
 - Not verified: Windows, a real graphics card, a real Mac or Safari, sound by ear, two real computers. The web duel test "comes and goes" passed 1 of 4 runs here.
+
 ## 2026-12-24: late lane (h33/late), GORMAUL, sixth pass, engine and web
 - Who: a cloud session with Claude Code, working for the lead session
 - Branch / commits: `h33/late`: 134f7b43 (tools), and the commits after it
@@ -5436,3 +5371,4 @@ Addition to part 25, on the pushed state 428d3974 (other lanes' work merged in, 
 - Not verified: a real graphics card, anything in motion, the last R 12 strip was taken before the plume was made smaller (at R 12 the plume is off or small: not checked separately), Online.
 
 Addition to step 18 (effects lane), corrects three lines above: the plume also rose at R 12, where the lens is about 90 m away (5.28 layers). It starts beyond 140 m now. Both strips were taken again with this last code: R 12 at most 4.77 layers (4.35 before step 18, goal 2.8), at most 1.20 ms on one core; R 40 unchanged, at most 1.45 layers, at most 1.28 ms. So "4.53", "0.75 ms" and "the last R 12 strip was taken before the plume was made smaller" no longer hold. godot/test was not run again after this one number (it does not contain the drawing side).
+- After merging the newest port/next (6fcca472): core 383, city 33, same 24 PASS, 0 FAIL; meadow and town seen again. `tools/port/programs.sh`: R 1.1 for 20 s and R 5e6 for 10 s both PASS, no picture waited for a new program after the changes in grass, plant, orb, street/lens and kaiju_lens. modes, fight, story, net_test not run on this state.
