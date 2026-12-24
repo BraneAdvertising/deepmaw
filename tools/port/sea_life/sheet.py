@@ -3,7 +3,7 @@
 import bpy, math, os, sys
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFont
-HERE = os.path.dirname(os.path.abspath(__file__)); DIR = os.environ.get('SEA_OUT') or os.path.join(HERE, '../../../godot/assets/sea_life'); A = sys.argv[1:]; O = dict(cols='3', cell='560x330', view='three', lod='0', phase='.3', samples='24')
+HERE = os.path.dirname(os.path.abspath(__file__)); DIR = os.environ.get('SEA_OUT') or os.path.join(HERE, '../../../godot/assets/sea_life'); A = sys.argv[1:]; O = dict(cols='3', cell='560x330', view='three', lod='0', phase='.3', samples='12')
 out = A.pop(0); names = []
 while A:
     a = A.pop(0)
@@ -27,7 +27,7 @@ def shot(name, W, H, view, lod, phase):
     for o in M:
         if o.hide_render: continue
         e = o.evaluated_get(dg); m = e.to_mesh(); P += [e.matrix_world @ v.co for v in m.vertices]; e.to_mesh_clear()
-    v = {'side': (1, 0.0, .06), 'three': (1, .62, .28), 'top': (.12, .1, 1), 'front': (.35, 1, .1), 'below': (.8, .6, -.6)}[view]; v = Vector(v).normalized(); q = (-v).to_track_quat('-Z', 'Y'); r = q @ Vector((1, 0, 0)); u = q @ Vector((0, 1, 0)); xs = [p.dot(r) for p in P]; ys = [p.dot(u) for p in P]; zs = [p.dot(v) for p in P]; w, h = max(xs) - min(xs), max(ys) - min(ys); s = max(w * 1.1, h * 1.16 * W / H, 1e-4)
+    v = {'side': (1, 0.0, .06), 'three': (1, .62, .28), 'top': (.12, .1, 1), 'front': (.35, 1, .1), 'below': (.8, .6, -.6)}[view]; v = Vector(v).normalized(); q = (-v).to_track_quat('-Z', 'Y'); r = q @ Vector((1, 0, 0)); u = q @ Vector((0, 1, 0)); xs = [p.dot(r) for p in P]; ys = [p.dot(u) for p in P]; zs = [p.dot(v) for p in P]; w, h = max(xs) - min(xs), max(ys) - min(ys); s = max(w * 1.16, h * 1.2 * W / H, 1e-4) + (max(zs) - min(zs)) * .22
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); cam.data.lens = 85; dist = s * 85 / 36; cam.location = r * (max(xs) + min(xs)) / 2 + u * (max(ys) + min(ys)) / 2 + v * (dist + (max(zs) + min(zs)) / 2); cam.rotation_euler = q.to_euler(); cam.data.clip_end = dist * 9; cam.data.clip_start = dist * .01; sc.collection.objects.link(cam); sc.camera = cam
     w = bpy.data.worlds.new('w'); w.use_nodes = True; nt = w.node_tree; g = nt.nodes['Background']; c = nt.nodes.new('ShaderNodeTexCoord'); x = nt.nodes.new('ShaderNodeSeparateXYZ'); m = nt.nodes.new('ShaderNodeMapRange'); m.inputs[1].default_value = -1; nt.links.new(c.outputs['Generated'], x.inputs[0]); nt.links.new(x.outputs[2], m.inputs[0]); k = nt.nodes.new('ShaderNodeValToRGB'); k.color_ramp.elements[0].color = (.008, .035, .06, 1); k.color_ramp.elements[1].color = (.55, .95, 1.1, 1); e = k.color_ramp.elements.new(.52); e.color = (.045, .17, .25, 1); nt.links.new(m.outputs[0], k.inputs[0]); nt.links.new(k.outputs[0], g.inputs[0]); g.inputs[1].default_value = 1.15; sc.world = w
     for rot, en, col, an in (((.35, .35, 0), 3.4, (1, .97, .88), .12), ((1.15, 0, 1.1), .7, (.75, .9, 1), .6)):

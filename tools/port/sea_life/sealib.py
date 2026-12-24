@@ -213,18 +213,18 @@ def noise(p, seed=0, octaves=4):
 
 def alive(c, pos, nrm, L, T):
     """From the colours of a scan to those of a living animal. c linear colour, pos metres, nrm the direction of the skin, L length. T: list of steps [name, ...]."""
-    y = .5 - pos[..., 1] / L; z = pos[..., 2] / L; lum = lambda q: (q * (.25, .65, .1)).sum(-1, keepdims=True)
+    y = .5 - pos[..., 1] / L; z = pos[..., 2] / L; lum = lambda q: (q * (.25, .65, .1)).sum(-1, keepdims=True); med = lambda l: max(1e-3, float(np.median(l[l > 1e-4]))) if (l > 1e-4).any() else 1.
     for s in T:
         k, a = s[0], s[1:]
         if k == 'gain': c = c * np.array(a if len(a) == 3 else [a[0]] * 3, np.float32)
         elif k == 'gamma': c = np.power(np.clip(c, 0, None), a[0])
         elif k == 'sat': l = lum(c); c = np.clip(l + (c - l) * a[0], 0, None)
-        elif k == 'contrast': l = max(1e-4, float(np.median(lum(c)))); c = l * np.power(np.clip(c / l, 1e-4, None), a[0])
+        elif k == 'contrast': l = med(lum(c)); c = l * np.power(np.clip(c / l, 1e-4, None), a[0])
         elif k == 'unred':   # bruises and blood under the skin of a dead animal
             r = np.clip((c[..., :1] - np.maximum(c[..., 1:2], c[..., 2:3])) / (c[..., :1] + 1e-4) * 2.4, 0, 1) * a[0]; g = c[..., 1:2]; c = c * (1 - r) + np.concatenate([g * 1.03, g, g * .97], -1) * 1.12 * r
         elif k == 'tint': l = lum(c); t = linear(np.array(a[:3], np.float32)); c = c * (1 - a[3]) + t * l / max(1e-4, float(lum(t[None])[0, 0])) * a[3]
-        elif k == 'back': w = (ss(a[4], a[5], nrm[..., 2:3]) * a[3]); t = linear(np.array(a[:3], np.float32)); l = lum(c); m = float(np.median(l)); c = c * (1 - w) + t * np.power(np.clip(l / m, .2, 3), .7) * w       # r g b amount from to: where the skin looks up
-        elif k == 'belly': w = (ss(a[4], a[5], -nrm[..., 2:3]) * a[3]); t = linear(np.array(a[:3], np.float32)); l = lum(c); m = float(np.median(l)); c = c * (1 - w) + t * np.power(np.clip(l / m, .3, 2), .35) * w     # where it looks down
+        elif k == 'back': w = (ss(a[4], a[5], nrm[..., 2:3]) * a[3]); t = linear(np.array(a[:3], np.float32)); l = lum(c); m = med(l); c = c * (1 - w) + t * np.power(np.clip(l / m, .2, 3), .7) * w       # r g b amount from to: where the skin looks up
+        elif k == 'belly': w = (ss(a[4], a[5], -nrm[..., 2:3]) * a[3]); t = linear(np.array(a[:3], np.float32)); l = lum(c); m = med(l); c = c * (1 - w) + t * np.power(np.clip(l / m, .3, 2), .35) * w     # where it looks down
         elif k == 'dark_top': c = c * (1 - a[0] * ss(-.2, .9, nrm[..., 2:3]))
         elif k == 'mottle': n = noise(pos / L * a[1], 3)[..., None]; c = c * (1 + a[0] * (n - .5) * 2)
         elif k == 'floor': l = lum(c); c = c * np.maximum(1, a[0] / np.maximum(l, 1e-4)) ** .7
@@ -364,7 +364,7 @@ def export(path, arm, objs, fmt='AUTO'):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs + ([arm] if arm else []): o.select_set(True)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_animations=bool(arm), export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_frame_step=2, export_optimize_animation_size=True, export_skins=bool(arm), export_tangents=False, export_materials='EXPORT', export_image_format=fmt, export_attributes=False, export_def_bones=False, export_morph=False, export_extras=False, export_cameras=False, export_lights=False)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_animations=bool(arm), export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_frame_step=2, export_optimize_animation_size=True, export_skins=bool(arm), export_tangents=False, export_materials='EXPORT', export_image_format=fmt, export_vertex_color='ACTIVE' if objs[0].data.color_attributes and objs[0].data.color_attributes[0].name == 'Color' else 'NONE', export_attributes=False, export_def_bones=False, export_morph=False, export_extras=False, export_cameras=False, export_lights=False)
 
 
 def seg_w(v, a, b, r0, r1):

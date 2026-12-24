@@ -11,8 +11,11 @@ CACHE = os.environ.get('SEA_CACHE') or os.path.expanduser('~/.dmport/sea_src'); 
 
 
 def build(name):
-    r = dict(R[name]); t0 = time.time(); S.reset(TH); L = r['L']; src = r.get('src', name); hi = S.load(os.path.join(CACHE, src + '.glb'), r.get('skip', ()), r.get('frame'))
-    S.clean(hi, r.get('parts', .01), r.get('weld', 2e-5)); S.place(hi, r.get('nose', '-X'), r.get('up', '+Z'), L, r.get('rot', (0, 0, 0)), r.get('straight', 0), r.get('span'), r.get('straight_z', 0))
+    r = dict(R[name]); t0 = time.time(); S.reset(TH); L = r['L']
+    if r.get('make'):
+        objs, arm, size = r['make'](S, name, L); return finish(name, objs, arm, size, t0)
+    src = r.get('src', name); hi = S.load(os.path.join(CACHE, src + '.glb'), r.get('skip', ()), r.get('frame'))
+    S.clean(hi, r.get('parts', .01), r.get('weld', 2e-5)); S.cut(hi, r.get('fine', 360000)); S.place(hi, r.get('nose', '-X'), r.get('up', '+Z'), L, r.get('rot', (0, 0, 0)), r.get('straight', 0), r.get('span'), r.get('straight_z', 0))
     if r.get('sub'): S.subdivide(hi, r['sub'])
     if r.get('drop'): S.delete(hi, r['drop'](S.co(hi.data) / L))
     if r.get('shape'): S.put(hi.data, r['shape'](S.co(hi.data), L))
@@ -20,15 +23,30 @@ def build(name):
     S.smooth(hi); S.say('loaded', S.tris(hi), 'triangles', round(time.time() - t0), 's'); lod = r.get('lod', (9000, 2600, 500)); size = r.get('tex', 1024); ext = L * r.get('ext', .006)
     lo = S.dup(hi, name + '_LOD0')
     if r.get('remesh'): S.remesh(lo, L * r['remesh'])
-    S.cut(lo, lod[0]); S.smooth(lo); S.unwrap(lo, r.get('angle', 66)); a = lambda k, **kw: S.bake(lo, hi, size, k, ext, **kw)
+    S.cut(lo, lod[0]); skin(S, r, lo, hi, name, size, ext, L); S.say('pictures taken', round(time.time() - t0), 's'); objs = [lo]
+    for i, k in enumerate(lod[1:]):
+        n = '%s_LOD%d' % (name, i + 1); o = S.cut(S.dup(objs[-1], n), k)
+        if S.tris(o) > k * 1.35:          # the seams of the UV hold it up: a skin of its own, with smaller pictures
+            import bpy; bpy.data.objects.remove(o); o = S.dup(lo, n); o.data.uv_layers.remove(o.data.uv_layers[0]); S.cut(o, k)
+            if S.tris(o) > k * 1.35: bpy.data.objects.remove(o); o = S.dup(hi, n); S.remesh(o, L * r.get('grain', .006)); S.cut(o, k)
+            skin(S, r, o, hi, n, size >> (i + 1), ext * (1.6 + i), L)
+        S.smooth(o); objs.append(o)
+    import bpy; bpy.data.objects.remove(hi); arm = r['rig'](S, objs, L) if r.get('rig') else None; finish(name, objs, arm, size, t0)
+
+
+def skin(S, r, lo, hi, name, size, ext, L):
+    """New UV and pictures for `lo`, taken from the fine model `hi`."""
+    name = name.replace('_LOD0', ''); S.smooth(lo); S.unwrap(lo, r.get('angle', 66)); a = lambda k, **kw: S.bake(lo, hi, size, k, ext, **kw)
     col = a('color')[..., :3]; nor = a('normal', samples=4)[..., :3]; pos = a('pos')[..., :3]; d = a('dir')[..., :3]; al = a('alpha')[..., :1] if r.get('alpha') else None
-    S.say('pictures taken', round(time.time() - t0), 's')
     col = S.alive(np.clip(col, 0, None), pos, d, L, r.get('look', []))
     if r.get('paint'): col = r['paint'](col, pos, d, L, S)
+    if r.get('fade') and al is not None: al = r['fade'](al, pos, d, L, S)
     if r.get('ao'): col = col * (1 - r['ao'] * (1 - a('ao', samples=24)[..., :1]))
-    c = S.srgb(col); im = S.image(name + '_color', np.concatenate([c, al], -1) if al is not None else c, alpha=al is not None, q=88); n = S.image(name + '_normal', nor, data=True, q=88); mat = S.material(name, im, n, r.get('rough', .42), alpha=(r['alpha'] if al is not None else False), double=r.get('double', al is not None), emit=r.get('glow'), spec=r.get('spec', .5)); lo.data.materials.append(mat); objs = [lo]
-    for i, k in enumerate(lod[1:]): objs.append(S.cut(S.dup(objs[-1], '%s_LOD%d' % (name, i + 1)), k)); S.smooth(objs[-1])
-    import bpy; bpy.data.objects.remove(hi); arm = r['rig'](S, objs, L) if r.get('rig') else None
+    c = S.srgb(col); im = S.image(name + '_color', np.concatenate([c, al], -1) if al is not None else c, alpha=al is not None, q=88); n = S.image(name + '_normal', nor, data=True, q=86)
+    lo.data.materials.append(S.material(name, im, n, r.get('rough', .42), alpha=(r['alpha'] if al is not None else False), double=r.get('double', al is not None), emit=r.get('glow'), spec=r.get('spec', .5)))
+
+
+def finish(name, objs, arm, size, t0):
     f = os.path.join(OUT, name + '.glb'); S.export(f, arm, objs, 'AUTO'); print('%s: %s triangles, %d px, %.2f MB, %d s' % (name, ' / '.join(str(S.tris(o)) for o in objs), size, os.path.getsize(f) / 1e6, time.time() - t0), flush=True)
 
 

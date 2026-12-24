@@ -16,16 +16,16 @@ R['reef_shark'] = dict(SH, L=1.8, straight=3, look=[('unred', 1), ('sat', .75), 
 R['swell_shark'] = dict(SH, L=1., tex=1024, lod=(8000, 2400, 500), straight=3, look=[('unred', .35), ('contrast', 1.1)], rough=.5, rig=side(amp=.1, wave=1.25, seconds=1.6))
 R['angel_shark'] = dict(SH, L=1.5, tex=1024, lod=(8000, 2400, 500), straight=2, look=[('unred', .5), ('tint', .55, .47, .36, .35)], rough=.55, rig=side(amp=.08, wave=1.0, seconds=1.8, root=.5))
 R['great_white'] = dict(SH, L=4.8, nose='-Y', straight=2, parts=0, look=[('gain', 1.0)], rig=side(amp=.085, wave=.95, seconds=1.9))
-R['tiger_shark'] = dict(SH, L=4.2, nose='-Y', straight=2, parts=0, look=[], rig=side(amp=.09, wave=1.0, seconds=2.0))
+R['tiger_shark'] = dict(SH, L=4.2, nose='-Y', straight=2, parts=0, look=[('gain', .8), ('contrast', 1.15)], rig=side(amp=.09, wave=1.0, seconds=2.0))
 R['megalodon'] = dict(SH, sub=1, L=16., nose='+Z', up='+Y', straight=2, parts=0, look=[], rig=side(amp=.08, wave=.9, seconds=3.6))
 
 # ---- whales: the fluke beats up and down, slowly
 WH = dict(tex=2048, lod=BIG, rough=.4, parts=0)
 R['blue_whale'] = dict(WH, sub=1, L=25., nose='-Y', look=[('sat', .8), ('gain', 1.25)], rig=updown(amp=.075, wave=.62, seconds=6., root=.4, head=.3, wings=dict(x=.105, s=.27, z=-.035, tip=(.22, .46, -.1), s0=.2, s1=.56, flap=9)))
-R['humpback'] = dict(WH, sub=1, L=14., src='humpback_b', nose='-X', look=[], rig=updown(amp=.08, wave=.65, seconds=4.6, root=.4, head=.3, wings=dict(x=.09, s=.3, z=-.04, tip=(.28, .45, -.12), s0=.22, s1=.66, flap=13)))
+R['humpback'] = dict(WH, sub=1, L=14., src='humpback_b', nose='-X', look=[('gain', .42, .43, .45), ('contrast', 1.25)], rig=updown(amp=.08, wave=.65, seconds=4.6, root=.4, head=.3, wings=dict(x=.09, s=.3, z=-.04, tip=(.28, .45, -.12), s0=.22, s1=.66, flap=13)))
 R['orca'] = dict(WH, L=7., src='orca_b', nose='-Y', look=[], rig=updown(amp=.085, wave=.7, seconds=2.6, root=.42, head=.3, wings=dict(x=.09, s=.25, z=-.05, tip=(.25, .4, -.08), s0=.16, s1=.5, flap=8)))
 R['dolphin'] = dict(WH, L=2.6, tex=1024, lod=(7000, 2200, 450), nose='-X', look=[('back', .33, .37, .42, .8, -.1, .7), ('belly', .84, .84, .82, .8, .1, .7)], rough=.32, rig=updown(amp=.1, wave=.75, seconds=1.1, root=.4, head=.35))
-R['seal'] = dict(WH, L=1.7, tex=1024, lod=(7000, 2200, 450), nose='-Y', straight_z=3, look=[], rough=.6, rig=updown(amp=.07, wave=.9, seconds=1.4, root=.35, head=.3))
+R['seal'] = dict(WH, L=1.7, tex=1024, lod=(7000, 2200, 450), nose='-Y', straight_z=2, look=[('gain', .8)], rough=.6, rig=updown(amp=.07, wave=.9, seconds=1.4, root=.35, head=.3))
 R['fin_whale'] = dict(WH, sub=1, L=20., src='humpback', nose='-Y', look=[('gain', 1.1)], rig=updown(amp=.075, wave=.62, seconds=5., root=.4, head=.3, wings=dict(x=.085, s=.27, z=-.03, tip=(.27, .4, -.03), s0=.2, s1=.5, flap=9)))
 
 # ---- rays: the wings beat
@@ -95,3 +95,13 @@ fish('grenadier', .7, 1.8, .07, 1.3, bones=8)
 fish('goosefish', 1.1, 2.2, .05, tex=1024, lod=(6000, 1700, 360), rough=.5)
 fish('coffinfish', .3, 1.6, .05, look=[('gain', 1.1)])
 fish('dory', .14, .8, look=[('gain', 1.15)], lod=(2600, 700, 160))
+
+# ---- plants
+import plants as P
+R['kelp'] = dict(L=14., src=None, make=lambda S, n, L: P.kelp(S, n, L))
+R['kelp_young'] = dict(L=5., src=None, make=lambda S, n, L: P.kelp(S, n, L, stipes=3, step=.26, seed=8, tex=512))
+R['sea_grass'] = dict(L=.9, src=None, make=lambda S, n, L: P.grass(S, n, L))
+
+# ---- jellies: clear bells, so the picture keeps its alpha. nose +Y = top of the bell = the way they swim
+JL = dict(tex=1024, lod=(8000, 2400, 500), rough=.12, alpha='blend', double=True, parts=0, ext=.004)
+def bell(**k): return lambda S, o, L: S.rig_bell(o, L, **k)
