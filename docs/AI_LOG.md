@@ -5295,3 +5295,10 @@ Addition to part 21: the landing with an empty cache of drawing programs: 0 of 4
 - For the fist: `x_finger_1`, `x_finger_2` turned by about +62 degrees round x, `x_thumb` (20, 0, -30 on the right). The thumb lies beside the fist, not across it.
 - Tests: godot/test 305 passed, 0 failed (before the corners were mended). Web tests: see the next addition.
 - Not verified: a real graphics card, frame time (the hair has twice as many strips, the same triangles), Windows, phones by eye, the roar in motion.
+
+## 2026-12-24 Port, kaiju lane (branch h33/anim): the shallows are no hiding place; all four heroes beaten and swallowed
+- The hero knocked out in slow motion and then swallowed, played with real input to the result page: DEEPMAW by FERROX, FERROX by GORMAUL, GORMAUL by FERROX, SKRITCH by DEEPMAW. Nothing changed in the pictures.
+- Found on the way: GORMAUL standing 0.75 of its body deep in the sea was never beaten by SKRITCH, which stayed 36 m away for the whole match. core/Ai/Duelist.cs, Shore ("not backwards into the sea") also stopped the way forward to a foe in the water, and its turn towards home flipped left and right, so a heavy body never turned. It held for every rival: 40 s without one hit for 7 of 8 cases. A rival walks in now after a foe that stands more than 0.3 of a body deep. New godot/test/ShallowChecks.cs: 7 of 8 fail without the line, 8 of 8 pass with it. The fight lane has been told; it is their file.
+- R 300 filmed again at 2 s: FERROX runs in the shallows, his feet at the height his distance asks for.
+- Tests, merged with port/next of 22:13 (75d2da60): godot/test 391 passed, 0 failed; test/fight all passed; net_test all passed, 543 PASS.
+- Not verified: the fight in the shallows filmed; how it feels to a player who flees into the sea; a graphics card.
