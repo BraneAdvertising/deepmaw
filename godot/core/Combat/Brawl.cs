@@ -161,7 +161,7 @@ public sealed partial class Brawl : IBrawl
             if (a.Attack == Attack.Quick) { Tear(a, v, QuickShare); return; }
             if (a.Attack == Attack.Chomp && v.Braced && m.R < WardBig * v.M.R && MathF.Cos(side) > 0.3f)   /* it saw the bite coming and holds its guard: the jaws slip off, and the biter stands open */
             {
-                Hurt(a, v, WardShare / Brace, 0, 2.2f, dx / d, dz / d); a.Torn = true; Back(a); a.Recoil *= WardOpen; m.KnockX -= dx / d * 2.5f * m.R; m.KnockZ -= dz / d * 2.5f * m.R; w.Emit(EventKind.Clash, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return;
+                Hurt(a, v, WardShare / Brace, 0, 2.2f, dx / d, dz / d); a.Torn = true; Back(a); a.Recoil *= WardOpen; { float k = 2.5f * m.R / Growth.Inertia(m.R); m.KnockX -= dx / d * k; m.KnockZ -= dz / d * k; } w.Emit(EventKind.Clash, v.M.X, v.M.ChestY, v.M.Z, m.R, m.Id, v.M.Id); return;
             }
             v.Holder = m.Id; v.Pulls = 0; v.PullsNeeded = (5 + 2.5f * MathF.Max(0, m.R / v.M.R - 1)) * (1.2f - 0.2f * v.Health) * a.Parts.Grip; v.FreeAt = v.Computer && w.Rng.Chance(0.02f + 0.16f * MathF.Max(0, v.Skill.Dodge - 0.25f)) ? a.Hold * w.Rng.Range(0.35f, 0.65f) : -1; if (v.Beam.Lit) { v.HeatLock = MathF.Max(v.HeatLock, 0.7f); }
             if (v.Attack != Attack.None && v.Phase == Phase.Reach) End(v); return;
@@ -224,7 +224,7 @@ public sealed partial class Brawl : IBrawl
     }
     void Free(Fighter a, Fighter v, float dx, float dz)
     {
-        Tear(a, v, FreeShare); float k = MathF.Min(a.M.R, v.M.R); Back(a); v.NoHold = FreeGuard; v.Safe = MathF.Max(v.Safe, 0.5f); a.M.KnockX -= dx * 4 * k; a.M.KnockZ -= dz * 4 * k; v.M.KnockX += dx * 3 * k; v.M.KnockZ += dz * 3 * k; Daze(a, 0.45f); w.Emit(EventKind.Free, v.M.X, v.M.ChestY, v.M.Z, v.M.R, v.M.Id, a.M.Id);
+        Tear(a, v, FreeShare); float k = MathF.Min(a.M.R, v.M.R) / Growth.Inertia(MathF.Min(a.M.R, v.M.R)); Back(a); v.NoHold = FreeGuard; v.Safe = MathF.Max(v.Safe, 0.5f); a.M.KnockX -= dx * 4 * k; a.M.KnockZ -= dz * 4 * k; v.M.KnockX += dx * 3 * k; v.M.KnockZ += dz * 3 * k; Daze(a, 0.45f); w.Emit(EventKind.Free, v.M.X, v.M.ChestY, v.M.Z, v.M.R, v.M.Id, a.M.Id);
     }
     /// <summary>Before the throw GORMAUL lifts its catch: one of half its size over its shoulders, an equal one off its feet, a much bigger one not at all.</summary>
     static void Heave(Monster m, Monster o, float u)
@@ -248,7 +248,7 @@ public sealed partial class Brawl : IBrawl
     {
         var o = v.M; float mass = amount * PvpScale; o.Lose(mass); v.HurtAt = w.Time; v.HurtBy = a.M.Id; if (v.Down > 0) return mass;
         v.Health -= MathF.Min(MaxHit, mass / (HealthMass * o.Mass) * PvpHealth * (a.Computer && v.Computer ? RivalsHealth : 1)); if (stun > 0) Daze(v, stun);
-        if (push > 0) { float k = push * MathF.Min(a.M.R, o.R) * Heft(a.M.R / o.R) * (v.Braced ? 0.45f : 1); o.KnockX += dx * k; o.KnockZ += dz * k; }
+        if (push > 0) { float k = push * MathF.Min(a.M.R, o.R) * Heft(a.M.R / o.R) * (v.Braced ? 0.45f : 1); k /= Growth.Inertia(o.R); o.KnockX += dx * k; o.KnockZ += dz * k; }
         if (v.Health <= 0) Fell(a, v); return mass;
     }
     /// <summary>How a blow moves a body, by their sizes: one of half the size flies, one of double the size sways.</summary>
@@ -280,7 +280,7 @@ public sealed partial class Brawl : IBrawl
         float dx = o.X - m.X, dz = o.Z - m.Z, d = MathF.Sqrt(dx * dx + dz * dz) + 1e-4f; dx /= d; dz /= d; a.LockT += dt; b.LockT = a.LockT; float Will(Fighter q) => q.M.Mass * q.Parts.Grip * (0.8f + 0.2f * q.Health) * (1 + (q.Computer ? 0.35f * q.Skill.Aggression : MathF.Min(0.6f, 0.09f * q.Pulls)));
         float s = MathF.Log(Will(a) / Will(b)) + a.FreeAt; a.LockPush += s * dt; float v = Math.Clamp(1.1f * s, -0.9f, 0.9f) * MathF.Min(m.R, o.R) * dt, e = (d - 0.62f * (m.R + o.R) * 1.02f) * (1 - MathF.Exp(-10 * dt)); Shift(m, dx * (v + 0.5f * e), dz * (v + 0.5f * e)); Shift(o, dx * (v - 0.5f * e), dz * (v - 0.5f * e));
         m.Yaw += Num.AngDiff(m.Yaw, MathF.Atan2(dx, dz)) * (1 - MathF.Exp(-6 * dt)); o.Yaw += Num.AngDiff(o.Yaw, MathF.Atan2(-dx, -dz)) * (1 - MathF.Exp(-6 * dt)); if (a.LockT < a.LockEnd) return;
-        a.Lock = b.Lock = -1; bool won = a.LockPush >= 0; var win = won ? a : b; var los = won ? b : a; float sg = won ? 1 : -1, k = 5 * MathF.Min(m.R, o.R); los.M.KnockX += sg * dx * k; los.M.KnockZ += sg * dz * k; los.StunFree = 0; Daze(los, 0.6f); win.Rest = 0; w.Emit(EventKind.Blow, los.M.X, los.M.ChestY, los.M.Z, win.M.R, win.M.Id, los.M.Id);
+        a.Lock = b.Lock = -1; bool won = a.LockPush >= 0; var win = won ? a : b; var los = won ? b : a; float sg = won ? 1 : -1, k = 5 * MathF.Min(m.R, o.R) / Growth.Inertia(los.M.R); los.M.KnockX += sg * dx * k; los.M.KnockZ += sg * dz * k; los.StunFree = 0; Daze(los, 0.6f); win.Rest = 0; w.Emit(EventKind.Blow, los.M.X, los.M.ChestY, los.M.Z, win.M.R, win.M.Id, los.M.Id);
     }
 
     // ---------------------------------------------------------------- the sweep
