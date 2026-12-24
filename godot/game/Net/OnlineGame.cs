@@ -152,11 +152,12 @@ public partial class OnlineGame : Node3D
 
     /// <summary>Real time since the last picture. Godot's own delta stops at about an eighth of a second, so on a slow PC the match would fall behind everybody else's.</summary>
     private double Real(double dt) { ulong t = Time.GetTicksUsec(); double d = _lastPic == 0 ? dt : (t - _lastPic) / 1e6; _lastPic = t; return d; }
-    private ulong _lastPic;
+    private ulong _lastPic; private string _was = "";
     public override void _Process(double dt)
     {
         if (_pic > 0) System.Threading.Thread.Sleep(_pic); dt = Real(dt);
         _t0 += dt; _lan?.Update(dt); Refresh(); if (_find && _t == null && _lan != null) foreach (var f in _lan.Matches.Values) { Join(f.Address, f.Port); break; }
+        if (_secs > 0) { string at = $"{(_h != null ? $"host, in {(_h.IsIn(1) ? 1 : 0)} loading {_h.Loading(1)}" : $"guest {_g?.State} busy {_g?.Busy}")} {Rules?.Stage}"; if (at != _was) { _was = at; GD.Print($"ONLINE {_t0:0.0} s {at}, {Engine.GetProcessFrames()} pictures"); } }
         ulong u = Time.GetTicksUsec(); if (_t != null) Play((float)dt); if (_t0 > 5) _worst = Math.Max(_worst, (Time.GetTicksUsec() - u) / 1000.0); if ((_hint -= dt) < 0 && !_left) _msg.Text = _g is { State: GuestState.Playing, Silence: > 2 } ? "Connection lost. Waiting\u2026" : "";
         if (_secs > 0 && _t0 >= _secs) { _secs = -1; Report(); }
     }
