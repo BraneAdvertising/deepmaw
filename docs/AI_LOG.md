@@ -2250,3 +2250,10 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - demo/under.tscn: --weed=kelp or grass, --swim=3 (lens in motion, for the cost). Picture docs/art/port/kelp_1.jpg.
 - Not verified: motion by eye (sway, pieces coming and going, empty edges in a fast turn); a real card; night; kelp seen from above.
 - Open: bubbles and silt, reefs that can be eaten or crushed, a smaller sea mesh, surf round the other islands, footprints, then life in the sea.
+
+## 2026-12-24 Port, online lane, step 5: PCs that draw very slowly
+- Reported by the interface lane (one program drawing in software, the other headless): "connection to the host lost", and a host that no longer counts its guest.
+- Found while repeating it: with a host in slow motion the guest was told "too early" about inputs it had sent before it set its clock back, set it back again and again, and crashed (negative tick). godot/core/Net: input packets are numbered and the host says which one it means; inputs too far ahead are not played but heard. Protocol version 2.
+- godot/game/Net: real time instead of Godot's delta, which stops at about an eighth of a second (a slow PC's match fell behind the others'); a host does up to 15 steps a picture (5 before).
+- h33/ui 69983d0 merged (page "Together", hooks in OnlineGame.cs).
+- Tests: net_test, new: 90 s with pictures of 0.12 to 3 s on either side, the guest stays in and moves; all passed. Four pairs of real programs, one side at 1 to 2.5 pictures a second for 40 s: nobody lost. net_proof REAL=1 all passed. The interface lane's own case (menu, --meet, one side drawing in software for 80 to 95 real seconds): both stay in, either way round. A program that is simply ended still leaves "connection was lost" on the other side, not "ended the match".

@@ -72,8 +72,12 @@ public partial class OnlineGame : Node3D
     private void Say(string s) { _msg.Text = s; _hint = s == "" ? 0 : 4; }
     private int Me => _h?.ActorOf(0) ?? _g?.Actor ?? -1;
 
+    /// <summary>Real time since the last picture. Godot's own delta stops at about an eighth of a second, so on a slow PC the match would fall behind everybody else's.</summary>
+    private double Real(double dt) { ulong t = Time.GetTicksUsec(); double d = _lastPic == 0 ? dt : (t - _lastPic) / 1e6; _lastPic = t; return d; }
+    private ulong _lastPic;
     public override void _Process(double dt)
     {
+        dt = Real(dt);
         _t0 += dt; _lan?.Update(dt); Refresh(); if (_find && _t == null && _lan != null) foreach (var f in _lan.Matches.Values) { Join(f.Address, f.Port); break; }
         ulong u = Time.GetTicksUsec(); if (_t != null) Play((float)dt); if (_t0 > 5) _worst = Math.Max(_worst, (Time.GetTicksUsec() - u) / 1000.0); if ((_hint -= dt) < 0 && !_left) _msg.Text = _g is { State: GuestState.Playing, Silence: > 2 } ? "Connection lost. Waiting\u2026" : "";
         if (_secs > 0 && _t0 >= _secs) { _secs = -1; Report(); }
@@ -81,7 +85,7 @@ public partial class OnlineGame : Node3D
     private void Play(float dt)
     {
         if (_ctl != null) _in = WorldSim.Pack(_ctl.Read()); if (Idle) _in = default; if (_bot) Bot(); if (_t0 > _quiet) _in = default;
-        if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt); for (int i = 0; i < n; i++) _h.Step(); }
+        if (_h != null) { _h.Input = _in; int n = _clock.Advance(dt, 15); for (int i = 0; i < n; i++) _h.Step(); }
         else if (_g != null)
         {
             _g.Input = _in; _g.Update(dt); if (_g.State == GuestState.Playing && _sim != null) _sim.Show(_g); else if (_g.State != GuestState.Connecting && _g.State != GuestState.Playing && !_left) { _left = true; _msg.Text = _g.State switch { GuestState.Refused => _g.Why switch { Refusal.Full => "This match is full.", Refusal.Version => "Your friend has another version of the game.", _ => "This match is closed." }, GuestState.Ended => "The host has ended the match.", _ => _t!.Error != "" ? "Nobody answers at that address." : "The connection to the host was lost." }; }
