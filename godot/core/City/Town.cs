@@ -9,7 +9,7 @@ public struct TreeSpot { public byte Form /* which tree: Food.Form */; public fl
 
 /// <summary>The town on the island's flat plate: a boulevard along z through the middle, a grid of streets, blocks of houses, parks, trees; high in the middle, low at the rim.
 /// Streets along x have their middle at z = 72 k, streets along z at x = +-(118 + 104 k); the boulevard is x -22 .. 22. shaders/city/ground.gdshader paints the same numbers.</summary>
-public sealed class Town : IObstacles, Modes.ICover, IHouses
+public sealed partial class Town : IObstacles, Modes.ICover, IHouses
 {
     /// <summary>Houses that something has begun to break, as rooms (core/City/Breaking.cs). The others are whole boxes.</summary>
     public readonly Dictionary<int, House> Opened = new(); internal World World;
@@ -56,6 +56,7 @@ public sealed class Town : IObstacles, Modes.ICover, IHouses
         first[Block.Length] = Buildings.Count;
         for (int r = 0; r < Rows; r++) for (int s = -1; s <= 1; s += 2) if (At(s < 0 ? HalfCols - 1 : HalfCols, r) != 0) for (float z = RowZ(r) + 3; z < RowZ(r) + BlockD; z += 12.5f) Plant(s * (HalfBoulevard - 5.5f), z, g.Range(0.85f, 1.2f), g, 2);
         Edge = new Suburb(this, seed); for (int i = first[Block.Length]; i < Buildings.Count; i++) { var b = Buildings[i]; for (int k = Outer(b.Z - b.D / 2), k1 = Outer(b.Z + b.D / 2); k <= k1; k++) for (int c = Outer(b.X - b.W / 2), c1 = Outer(b.X + b.W / 2); c <= c1; c++) (outer[k * OuterN + c] ??= new()).Add(i); }
+        Doors = Core.Doors.Make(this);
         var green = new Rng(seed ^ 0x9e11); Gardens = new Gardens(this, seed, (x, z, size, form) => Plant(x, z, size, green, form)); bool Paved(float x, float z) => this.Paved(x, z) || Edge.Taken(x, z);
         Farm = new Farm(island, seed, Paved); Farm.Plant(seed, (x, z, size, form) => { if (!Paved(x, z) && island.Inland(x, z) > 36) Plant(x, z, size / 1.9f, g, form); }); Grove(seed); int most = Trees.Count + 1700;
         // woods on the hills and loose trees behind the beach

@@ -20,5 +20,10 @@
 			float glass = (1.0 - smoothstep(-w, w, abs(x) - hw + 0.28)) * step(0.55, mp.y) * step(mp.y, 3.0) * smoothstep(0.03, 0.03 + w, abs(abs(x) - hw * 0.45)); vec3 stone = texture(wall_col, vec3(u / 3.4, mp.y / 3.4, 2.0)).rgb * 0.8;
 			col = mix(stone, sign_c, step(3.12, mp.y) * step(mp.y, 3.95) * (1.0 - smoothstep(-w, w, abs(x) - hw + 0.12))); float ink = step(0.5, h2(vec2(floor(x * 3.6), id + floor(seed * 99.0)))) * step(abs(mp.y - 3.52), 0.17) * step(abs(x), hw * 0.55); col = mix(col, vec3(0.86, 0.82, 0.72), ink * smoothstep(120.0, 40.0, dist));
 			vec3 inside = mix(vec3(0.03, 0.03, 0.035), vec3(0.3, 0.23, 0.15), h1(id * 3.1 + seed * 77.0) * smoothstep(0.4, 2.6, mp.y)); col = mix(col, inside, glass); nr = mix(vec3(0.5, 0.5, 0.75), vec3(0.5, 0.5, 0.05), glass); spec = mix(0.4, 0.9, glass); lit = WARM * glass * step(0.35, h1(id * 7.7 + seed * 19.0)) * 1.3;
+			// the door in the middle of every bay (core/City/Doors.cs says which of them people use): two leaves of glass in a frame of the sign's colour, a handle, a step of stone
+			float dw = 0.66, dh = 2.35, leaf = max(abs(x) - dw, mp.y - dh), way = 1.0 - smoothstep(-w, w, leaf); if (way > 0.0 && hw > 1.4) {
+				float rail = max(smoothstep(-0.09 - w, -0.09 + w, leaf), max(1.0 - smoothstep(0.03, 0.03 + w, abs(x)), 1.0 - smoothstep(0.22, 0.24 + w, mp.y))), grip = (1.0 - smoothstep(0.015, 0.015 + w, abs(abs(x) - 0.1))) * step(0.85, mp.y) * step(mp.y, 1.45);
+				vec3 wood = mix(sign_c * 0.8, vec3(0.1, 0.085, 0.07), step(0.6, h1(id * 5.3 + seed * 41.0))); vec3 d = mix(inside * 1.1, wood, rail); d = mix(d, vec3(0.6, 0.55, 0.42), grip); d = mix(d, vec3(0.3, 0.29, 0.27), step(mp.y, 0.1));
+				col = mix(col, d, way); nr = mix(nr, mix(vec3(0.5, 0.5, 0.05), vec3(0.5, 0.5, 0.6), rail), way); spec = mix(spec, mix(0.9, 0.5, rail), way); lit = mix(lit, WARM * (1.0 - rail) * step(0.35, h1(id * 7.7 + seed * 19.0)) * 1.3, way); }
 		}
 		col *= mix(0.72, 1.0, smoothstep(0.0, 7.0, mp.y)) * mix(1.0, 0.86, smoothstep(2.5, 0.0, inst.z - mp.y) * h2(vec2(floor(u * 1.7), seed)));
