@@ -1842,3 +1842,12 @@ Goal given by the lead: build what was left of the playtest's list (checkpoints,
 - Picture docs/art/port/shore_1.jpg: top left the state before; a wave standing up and falling over, wet sand, storm, evening.
 - Not verified: a real card and its frame time; the wash at a terrain finer than 4 m; the game scene main.tscn (only the sea demo was drawn).
 - Open: under water, reefs, footprints, spray of the lip, the sand far off, the front of the wash is straight on a small scale.
+## 2026-12-24 Port, sea lane, shore half (branch h33/sea), step 2: under water
+- New godot/shaders/sea/under.gdshaderinc (colour of the water by direction and depth, haze, shafts, the window and the mirror of the surface), under_dim.gdshader and under_haze.gdshader (two layers over the picture while the lens is under water; the waterline cuts the picture where it crosses the lens), godot/game/Sea/UnderWater.cs, demo/under.tscn with game/Sea/UnderDemo.cs.
+- beach.gdshaderinc: the bed has ripples of the swell and the moving net of light the waves gather; both also show from above through shallow water.
+- Night is dark blue; a storm dims it and thickens the haze.
+- Touched outside my files: sea.gdshader (what is seen from below, in front of the rest), Main.cs (creates UnderWater, Light, Follow), project.godot (sea_sun, sea_tint). UnderWater.Light(direction to the sun, strength) is for the look lane to call; Main.cs sets it once from --hour.
+- Checks: demo/sea.tscn --probe PASS. main.tscn drawn on the beach at R 1 and wading at R 2: no shader error.
+- Picture docs/art/port/under_1.jpg: R 0.8 at 110 m off, half in half out, looking up, R 3 at 300 m, storm, night, wading in the game, the beach.
+- Not verified: a real card and its frame time; the two layers cover the whole picture, so their price has to be measured there; motion; the lens at the waterline in the game itself.
+- Open: reefs and plants, bubbles and silt, footprints, spray of the lip; at night the surface from below is almost flat; the shadow of the sea floor beyond 120 m.

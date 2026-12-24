@@ -13,7 +13,7 @@ public partial class Main : Node3D
     public World World { get; private set; }
     public Monster Player { get; private set; }
     readonly Clock clock = new();
-    Controls controls; ChaseCamera camera; FoodView food; KaijuView hero; Label hud; SeaView sea;
+    Controls controls; ChaseCamera camera; FoodView food; KaijuView hero; Label hud; SeaView sea; UnderWater under;
     double shotAfter = -1, stepMs, frameAvg = 16; string shot; float walk = float.NaN; bool bot; double t;
 
     public static string Arg(string name, string fallback = null)
@@ -34,7 +34,7 @@ public partial class Main : Node3D
 
         AddChild(new LookStandIn(ArgF("hour", 16)));
         AddChild(new IslandView(World.Island));
-        AddChild(sea = new SeaView(World.Island, World.Sea));
+        AddChild(sea = new SeaView(World.Island, World.Sea)); AddChild(under = new UnderWater()); { float hr = ArgF("hour", 16), h = MathF.Sin((hr - 6) / 12.6f * MathF.PI); under.Light(new Vector3(0.5f, MathF.Max(0.1f, h), 0.4f).Normalized(), MathF.Max(0.04f, h)); }   // the look lane calls Light when its sun moves
         AddChild(food = new FoodView(World.Food));
         AddChild(hero = new KaijuView(Player));
         AddChild(camera = new ChaseCamera(Player));
@@ -53,7 +53,7 @@ public partial class Main : Node3D
         for (int i = 0; i < n; i++) World.Step();
         if (n > 0) stepMs += (Stopwatch.GetElapsedTime(t0).TotalMilliseconds / n - stepMs) * 0.05;
         food.Apply(World.Events); camera.Apply(World.Events); World.Events.Clear();
-        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time);
+        hero.Draw(clock.Blend, (float)delta); camera.Follow(clock.Blend, (float)delta); sea.Body(Player, World.Monsters, (float)delta); sea.Follow(camera.GlobalPosition, World.Time); { var eye = camera.GlobalPosition; under.Follow(eye, World.Sea.Height(eye.X, eye.Z, World.Time), World.Island.HeightAt(eye.X, eye.Z), World.Sea.Gale); }
         hud.Text = $"{Growth.ModelHeight * Player.R:F1} m tall    eaten {Player.Eaten}\n{1000 / frameAvg:F0} pictures a second    rules {stepMs:F2} ms    {RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame)} draw calls";
         if (shot != null && World.Time >= shotAfter) { TakeShot(); shot = null; }
     }

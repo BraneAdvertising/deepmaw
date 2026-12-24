@@ -11,6 +11,7 @@ uniform sampler2D wake : filter_linear, repeat_enable;   // churned water behind
 uniform vec3 wake_at = vec3(0.0, 0.0, 1.0);   // middle x, z and side of the square it covers
 uniform vec3 body_go = vec3(0.0, 1.0, 0.0);   // where it heads, how fast
 #include "waves.gdshaderinc"
+#include "under.gdshaderinc"
 varying vec3 wp;
 varying vec4 shore;   // metres off, phase, crest 0..1, lean
 void vertex() {
@@ -24,6 +25,12 @@ void fragment() {
 	r1 = mix(vec3(0.5), r1, exp(-far * 0.0035)); r2 = mix(vec3(0.5), r2, exp(-far * 0.012)); vec3 r4 = texture(ripples, mat2(vec2(0.6, 0.8), vec2(-0.8, 0.6)) * p / 389.0 - w * time * 0.008).xyz;   // each size of ripple goes before its tile can be made out
 	float calm = mix(0.32, 1.0, smoothstep(0.0, 45.0, s)), gust = 0.65 + 0.7 * r3.z; vec2 sl = ((r1.xy - 0.5) * 0.55 + (r2.xy - 0.5) * 0.42 + (r3.xy - 0.5) * 0.45 * exp(-far * 0.0012) + (r4.xy - 0.5) * 0.3) * calm * (1.0 + 0.5 * gale) * gust * (0.6 + 0.8 * r4.z); float flat_far = exp(-far * 0.0006);
 	N = normalize(N + vec3(-sl.x, 0.0, -sl.y) * mix(0.45, 1.0, flat_far));
+	if (CAMERA_POSITION_WORLD.y < wp.y && dot(CAMERA_POSITION_WORLD - wp, N) < 0.0) {   // seen from below (under.gdshaderinc)
+		vec3 eye = CAMERA_POSITION_WORLD, v = normalize(wp - eye); vec2 fine = ((r2.xy - 0.5) * 1.1 + (r1.xy - 0.5) * 0.7) * exp(-far * 0.03); vec3 n = normalize(N + vec3(-fine.x, 0.0, -fine.y)), go = refract(v, -n, 1.33);
+		float win = water_window(v, n); vec4 at = PROJECTION_MATRIX * VIEW_MATRIX * vec4(eye + go * 4000.0, 1.0); vec2 look = at.w > 0.0 ? clamp(at.xy / at.w * 0.5 + 0.5, 0.002, 0.998) : SCREEN_UV;
+		vec3 above = textureLod(screen_tex, look, 2.0).rgb, deepc = water_mirror(v, n, max(0.0, wp.y - eye.y), eye); float white = shore_foam(s, shore.y, along(p), shore.w, 1.0); float pat0 = texture(foam_tile, p / 5.3).x;
+		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; EMISSION = mix(mix(deepc, above * vec3(0.86, 0.97, 0.98), win), sea_tint.rgb * 2.2 + 0.12 * sea_sun.w, 0.8 * smoothstep(1.0 - white, 1.22 - 0.72 * white, pat0) * smoothstep(0.0, 0.12, white)); }
+	else {
 	vec3 Vw = normalize(CAMERA_POSITION_WORLD - wp); N = normalize(N + Vw * max(0.0, 0.06 - dot(N, Vw)) * 1.2); vec3 R = reflect(-Vw, N); R.y = 0.5 * (R.y + sqrt(R.y * R.y + 0.03)); N = normalize(Vw + normalize(R));   // a facet that turns away from the eye is hidden by the one before it: what is seen there mirrors the sky low down
 	float melt = smoothstep(25.0, 700.0, far) * 0.88; vec3 Ns = N; N = normalize(mix(N, normalize(vec3(N.x * 0.35, 1.0, N.z * 0.35)), melt)); float nv = max(dot(normalize(mix(Ns, vec3(0.0, 1.0, 0.0), 0.6 + 0.3 * melt)), Vw), 0.02);   // far off a pixel holds many slopes: what one facet did there becomes roughness
 	// the water between the eye and what lies behind it; the bent look first, the straight one if that would show something in front
@@ -49,4 +56,5 @@ void fragment() {
 	EMISSION = mix(seen, seen * keep * (1.0 - fres), film) * (1.0 - foam);
 	SPECULAR = mix(0.0, mix(0.43 /* 2.9 %: below 0.38 the engine also dims what is seen at a flat angle */, 0.1, foam), film); ROUGHNESS = mix(mix(0.045, 0.34, sqrt(melt)), 0.85, foam); METALLIC = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(N, normalize(N + vec3(t1.y - 0.5, 0.0, t1.z - 0.5) * 0.9), foam), 0.0)).xyz);
+	}
 }
